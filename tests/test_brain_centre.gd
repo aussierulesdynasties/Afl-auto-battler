@@ -327,6 +327,8 @@ func run() -> void:
 	_t("_test_a_caught_man_handballs_hangs_on_or_spills")
 	_t("_test_a_handball_meets_a_running_man")
 	_t("_test_a_handball_is_hit_harder_the_further")
+	_t("_test_where_he_kicks_it")
+	_t("_test_vision_decides_whether_he_sees_where_to_kick_it")
 	_t("_test_his_handball_goes_to_his_nearest_team_mate")
 	_t("_test_one_of_theirs_may_get_a_hand_in_on_a_handball")
 	_t("_test_a_spill_runs_on_and_nobody_grabs_it_at_once")
@@ -1585,7 +1587,8 @@ func _test_world_refuses_by_name() -> void:
 	cases.append(["a man with no Speed rating", bw.make(d, g, no_speed, sides[1], WORLD_SEED, minds, null),
 			"no Speed rating"])
 	for rating in [["contested_ball", "Contested ball"], ["pressure", "Pressure"], ["strength", "Strength"],
-			["handballing", "Handballing"], ["vision", "Vision"]]:
+			["handballing", "Handballing"], ["vision", "Vision"], ["kicking", "Kicking"],
+			["contested_marking", "Contested marking"], ["one_on_one", "One-on-one"]]:
 		for wrong in [null, "eighty", 0, -5, NAN, INF]:
 			var no_rating := _with_change(sides[1], "IL", func(p):
 				(p["attr"] as Dictionary).erase(rating[0])
@@ -4466,7 +4469,9 @@ func _choice_world(h: int, there: Array):
 			(p["attr"] as Dictionary)["speed"] = t[2]
 			(p["attr"] as Dictionary)["strength"] = t[3]
 			(p["attr"] as Dictionary)["vision"] = t[4] if (t as Array).size() > 4 else 50
-			(p["attr"] as Dictionary)["pressure"] = t[5] if (t as Array).size() > 5 else NEXT_TO_NOTHING)
+			(p["attr"] as Dictionary)["pressure"] = t[5] if (t as Array).size() > 5 else NEXT_TO_NOTHING
+			if (t as Array).size() > 6:
+				(p["attr"] as Dictionary).merge(t[6], true))
 	var w = _whole(_world(_players(two), WORLD_SEED, null, two), "a choice")
 	if w == null:
 		return null
@@ -4596,6 +4601,134 @@ func _test_he_can_miss_the_open_man() -> void:
 							"home" if side == 1 else "away", c[0], missed, LOOKS, p * LOOKS, str(other), moved])
 
 
+## Where he kicks it when he sees it (body.json kick_goes, DIR-2026-12-13-KICK, "A. Vision
+## picks the contest (Recommended)"): "to an open man, or with none, to the forward with the
+## best edge on his man", between 15 m (Law 15.1) and as far as he can kick. Every case is
+## asked of both sides, the away side's the same scene turned half round.
+func _test_where_he_kicks_it() -> void:
+	var off := Vector2(0.0, 2.0)
+	var near := Vector2(0.5, 0.0)   # how far a forward's man stands from him
+	var daicos := 52.4   # how far a Kicking of 64 goes
+	# [what, his team-mates' [index, place from him, Contested marking, his man's One-on-one (0 for
+	# nobody on him)], whom he kicks it to, how far]. 12 to 17 are the forwards, 9 and 10 the wings.
+	var cases := [
+		["the board's: de Goey on Bowey, Elliott on McDonald, Anderson on Lever",
+				[[14, Vector2(38.0, 12.0), 44, 40], [13, Vector2(36.0, -14.0), 24, 68], [12, Vector2(35.0, 0.0), 11, 78]], 14, -1.0],
+		["the better mark has the better man on him", [[12, Vector2(35.0, 0.0), 80, 90], [13, Vector2(36.0, 9.0), 30, 25]], 13, -1.0],
+		["every forward is beaten: the one beaten by least", [[12, Vector2(35.0, 0.0), 20, 60], [15, Vector2(40.0, 9.0), 40, 70]], 15, -1.0],
+		["the best edge is a metre out of his range", [[17, Vector2(daicos + 1.0, 0.0), 99, 10], [13, Vector2(30.0, 9.0), 20, 60]], 13, -1.0],
+		["the best edge is just inside it", [[17, Vector2(daicos - 0.5, 0.0), 99, 10], [13, Vector2(30.0, 9.0), 20, 60]], 17, -1.0],
+		["the best edge is 14 m off, no mark there", [[12, Vector2(14.0, 0.0), 99, 10], [13, Vector2(30.0, 9.0), 20, 60]], 13, -1.0],
+		["the best edge is behind him", [[12, Vector2(-25.0, 0.0), 99, 10], [13, Vector2(30.0, 9.0), 20, 60]], 13, -1.0],
+		["a mid with a better edge is no forward", [[7, Vector2(25.0, 0.0), 99, 10], [13, Vector2(30.0, 9.0), 20, 60]], 13, -1.0],
+		["the wing open and level", [[10, Vector2(0.0, 26.0), 10, 0], [12, Vector2(35.0, 0.0), 99, 10]], 10, -1.0],
+		["the wing open, 2.9 m behind him", [[10, Vector2(-2.9, 26.0), 10, 0], [12, Vector2(35.0, 0.0), 99, 10]], 10, -1.0],
+		["the wing open, 3.1 m behind him", [[10, Vector2(-3.1, 26.0), 10, 0], [12, Vector2(35.0, 0.0), 99, 10]], 12, -1.0],
+		["the wing has a man on him", [[10, Vector2(0.0, 26.0), 99, 10], [12, Vector2(35.0, 0.0), 30, 60]], 12, -1.0],
+		["an open man 14.9 m off", [[7, Vector2(14.9, 0.0), 10, 0], [12, Vector2(35.0, 0.0), 30, 60]], 12, -1.0],
+		["an open man 15.1 m off", [[7, Vector2(15.1, 0.0), 10, 0], [12, Vector2(35.0, 0.0), 30, 60]], 7, -1.0],
+		["an open man out of his range", [[17, Vector2(daicos + 1.0, 5.0), 10, 0], [12, Vector2(35.0, 0.0), 30, 60]], 12, -1.0],
+		["two open, the first on the list further from goal", [[9, Vector2(0.0, -26.0), 10, 0], [10, Vector2(8.0, 26.0), 10, 0]], 10, -1.0],
+		["no forward in range: at the nearest, as far as he can", [[17, Vector2(70.0, 0.0), 99, 10], [13, Vector2(54.0, 9.0), 10, 90]], 13, daicos],
+		["no forward ahead of him: at goal, as far as he can", [[12, Vector2(-20.0, 0.0), 99, 10]], -1, daicos],
+	]
+	for side in [1, -1]:
+		var h := 6 if side == 1 else 24
+		var ours := 0 if side == 1 else 18
+		var theirs := 18 if side == 1 else 0
+		var at := Vector2(1.0, 2.0)
+		for c in cases:
+			# Two on him, so he has to get rid of it, and nobody to handball it to.
+			var there := [[h, at * side, 50, 50, 82, 50, {"kicking": 64}], [theirs + 6, (at + off) * side, 50, 50], [theirs + 7, (at - off) * side, 50, 50]]
+			for n in (c[1] as Array).size():
+				var m: Array = c[1][n]
+				there.append([ours + int(m[0]), (at + (m[1] as Vector2)) * side, 50, 50, 50, 50, {"contested_marking": m[2]}])
+				if int(m[3]) > 0:
+					there.append([theirs + 12 + n, (at + (m[1] as Vector2) + near) * side, 50, 50, 50, 50, {"one_on_one": m[3], "contested_marking": 50}])
+			# The rest of both sides, far behind him and each with a man beside him.
+			for k in 18:
+				for t in [ours, theirs]:
+					if not there.any(func(e): return int(e[0]) == t + k):
+						there.append([t + k, Vector2(-60.0, 20.0 - 2.5 * k + (0.6 if t == ours else 0.0)) * side, 50, 50])
+			var w = _choice_world(h, there)
+			if w == null:
+				return
+			var dice := RandomNumberGenerator.new()
+			dice.seed = WORLD_SEED
+			var out: Dictionary = w._minds[h].think(h, w.view(h), w.ground, dice)
+			var to: int = ours + int(c[2]) if int(c[2]) >= 0 else -1
+			var here: Vector2 = at * side
+			var goal: Vector2 = w.ground.goal_centre(side)
+			var aim: Vector2 = w.men[to]["move"].pos if to >= 0 else goal
+			if float(c[3]) > 0.0:
+				aim = here + (aim - here).normalized() * float(c[3])
+			_check(str(out.get("ball", "")) == "kick" and int(out.get("to", -9)) == to and (out.get("at", Vector2.INF) as Vector2).distance_to(aim) < 1.0e-3,
+					"%s, %s: he kicks it to %d at %s: %s" % ["home" if side == 1 else "away", c[0], to, str(aim), str(out)])
+
+
+## Whether he sees it goes by his Vision and the Pressure of the nearest man within 3 m, as
+## missing the open man does and on the same one look (DIR-2026-12-13-KICK: Daicos misses it 6
+## times in 100 and Crisp 20 with a usual presser on him, 9 and 28 with Viney). If he misses it
+## he blazes away, straight at goal, whoever is open. With nobody within 3 m he sees it.
+func _test_vision_decides_whether_he_sees_where_to_kick_it() -> void:
+	var d = _d()
+	if d == null:
+		return
+	var at := Vector2(1.0, 2.0)
+	# [what, his Vision, [place from him, Pressure] of each of theirs near him, misses in 100]
+	for c in [["Daicos, a usual presser and another", 82, [[Vector2(0.0, 2.0), 67], [Vector2(0.0, -2.8), 95]], 6],
+			["Daicos, Viney the nearer, second on the list", 82, [[Vector2(0.0, 2.8), 20], [Vector2(0.0, -2.0), 95]], 9],
+			["Crisp, a usual presser", 44, [[Vector2(0.0, 2.0), 67]], 20], ["Crisp, Viney", 44, [[Vector2(0.0, 2.0), 95]], 28],
+			["Crisp, nobody within 3 m", 44, [[Vector2(0.0, 3.1), 95]], 0]]:
+		for side in [1, -1]:
+			var h := 6 if side == 1 else 24
+			var ours := 0 if side == 1 else 18
+			var theirs := 18 if side == 1 else 0
+			var there := [[h, at * side, 50, 50, c[1], 50, {"kicking": 64}], [ours + 10, (at + Vector2(0.0, 26.0)) * side, 50, 50]]
+			for n in (c[2] as Array).size():
+				there.append([theirs + 6 + n, (at + (c[2][n][0] as Vector2)) * side, 50, 50, 50, c[2][n][1]])
+			for k in 18:
+				for t in [ours, theirs]:
+					if not there.any(func(e): return int(e[0]) == t + k):
+						there.append([t + k, Vector2(-60.0, 20.0 - 2.5 * k + (0.6 if t == ours else 0.0)) * side, 50, 50])
+			var w = _choice_world(h, there)
+			if w == null:
+				return
+			var mind = w._minds[h]
+			var dice := RandomNumberGenerator.new()
+			dice.seed = WORLD_SEED
+			var straight: Vector2 = at * side + (w.ground.goal_centre(side) - at * side).normalized() * 52.4
+			var missed := 0
+			var odd := 0
+			var looks := LOOKS / 2
+			for n in looks:
+				w.happen("gather", h)
+				var out: Dictionary = mind.think(h, w.view(h), w.ground, dice)
+				w._heard[h] = (w.happenings as Array).size()
+				if int(c[3]) == 0:   # nobody near him: he runs, and kicks once his run is up
+					odd += 0 if str(out["ball"]) == "run" else 1
+					mind._run_up = w.now()
+					out = mind.think(h, w.view(h), w.ground, dice)
+				if str(out["ball"]) != "kick" or int(out["to"]) not in [-1, ours + 10] or (int(out["to"]) == -1 and (out["at"] as Vector2).distance_to(straight) > 1.0e-3):
+					odd += 1
+				missed += 1 if int(out["to"]) == -1 else 0
+				if int((mind.think(h, w.view(h), w.ground, dice) as Dictionary)["to"]) != int(out["to"]):
+					odd += 1   # his one look stands
+			var p := float(c[3]) / 100.0
+			_check(w.ok() and odd == 0 and absf(missed - p * looks) <= PACK_SPREADS * sqrt(looks * p * (1.0 - p)) + 0.005 * looks * signf(p),
+					"%s, %s: told %d in 100, he blazes away %d times in %d, %d odd" % ["home" if side == 1 else "away", c[0], c[3], missed, looks, odd])
+	# The same look: a man who missed the open man to handball to does not see where to kick it.
+	var w = _choice_world(6, [[6, at, 50, 50, 44, 50], [24, at + Vector2(0.0, 2.0), 60, 60, 50, 95], [10, at + Vector2(0.0, 26.0), 50, 50]])
+	if w == null:
+		return
+	var dice := RandomNumberGenerator.new()
+	for look in [0, 1]:
+		w._minds[6].think(6, w.view(6), w.ground, dice)
+		w._minds[6]._look = look
+		var out: Dictionary = w._minds[6].think(6, w.view(6), w.ground, dice)
+		_check(out["ball"] == "kick" and int(out["to"]) == (10 if look == 0 else -1), "his look went %d: he kicks it to %s" % [look, str(out)])
+
+
 ## A man nobody has caught can handball it straight to the nearest of theirs within 3 m of
 ## him, by his Handballing and that man's Pressure (DIR-2026-12-13-ASTRAY, "A. Handballing +
 ## who's on him (Recommended)"), as often as the box said; that man has it, whoever else is
@@ -4669,7 +4802,7 @@ func _test_who_gets_there_first() -> void:
 		return
 	var mid := Vector2(3.0, 2.0)
 	var by := mid + Vector2(0.0, 0.7)
-	var kick := {"ball": "kick"}
+	var kick := {"ball": "kick", "at": Vector2(40.0, 0.0)}
 	# [what, his Contested ball and Strength, [place, Pressure] of each of theirs, what he
 	# means to do, steps he has held it past his 0.7 s, first in 100, caught in 100]
 	for c in [["Daicos, Viney on him, kicks", 78, 50, [[by, 95]], kick, 0, 45, 36],
@@ -4692,7 +4825,7 @@ func _test_who_gets_there_first() -> void:
 			var w = _tackle_world(h, there)
 			if w == null:
 				return
-			w._minds[0].plays[h] = {"ball": c[4]["ball"], "to": h + int((c[4] as Dictionary).get("to", 0))}   # should he think again
+			w._minds[0].plays[h] = {"ball": c[4]["ball"], "to": h + int((c[4] as Dictionary).get("to", -1 - h)), "at": mid * 9.0}   # should he think again
 			var first := 0
 			var caught := 0
 			var tangled := 0
@@ -4816,7 +4949,7 @@ func _test_the_world_does_what_he_decides() -> void:
 		var w = _tackle_world(24, there)
 		if w == null:
 			return
-		w._minds[0].plays[24] = {"ball": c[0], "to": c[1]}
+		w._minds[0].plays[24] = {"ball": c[0], "to": c[1], "at": Vector2(-40.0, 5.0)}
 		w.step()
 		var from: int = w._held_from
 		var did := -1
@@ -4838,6 +4971,7 @@ func _test_the_world_does_what_he_decides() -> void:
 			w.step()
 			_check(w.ok() and did == w.react_steps and said == [["kick", 24]] and w.over == "kick" and int(w.steps) == stood,
 					"he kicks it 0.7 s after he has it, and play there is over: step %d, %s %s" % [did, str(said), w.over])
+			_check(w.kicked == {"by": 24, "from": mid, "to": -1, "at": Vector2(-40.0, 5.0)}, "the kick is kept: %s" % str(w.kicked))
 		else:
 			_check(w.ok() and said.is_empty() and int(w.ball.holder) == 24 and w.over == "", "\"%s\": he keeps it: %s" % [c[0], str(said)])
 	# Caught as his 0.7 s is up: the kick he meant never goes.
@@ -4847,18 +4981,22 @@ func _test_the_world_does_what_he_decides() -> void:
 	if w == null:
 		return
 	w._strength[24] = NEXT_TO_NOTHING
-	w._minds[0].plays[24] = {"ball": "kick"}
+	w._minds[0].plays[24] = {"ball": "kick", "at": Vector2.ZERO}
 	for n in 60:
 		w.step()
 		if int(w.caught_by) >= 0:
 			break
 	var said: Array = (w.happenings as Array).map(func(h): return [h["kind"], h["i"]])
-	_check(w.ok() and said == [["tackle", 6]] and w.over == "", "caught, he cannot kick it: %s" % str(said))
-	for c in [["hug", -1], ["handball", 6], ["handball", 24], ["handball", -1], ["handball", 36]]:
+	_check(w.ok() and said == [["tackle", 6]] and w.over == "" and (w.kicked as Dictionary).is_empty(), "caught, he cannot kick it: %s" % str(said))
+	for c in [["hug", -1], ["handball", 6], ["handball", 24], ["handball", -1], ["handball", 36], ["kick", 6, Vector2.ZERO],
+			["kick", 24, Vector2.ZERO], ["kick", 36, Vector2.ZERO], ["kick", -2, Vector2.ZERO], ["kick", 25], ["kick", -1, Vector2(NAN, 0.0)],
+			["kick", -1, Vector2.INF], ["kick", -1, 7]]:
 		var v = _tackle_world(24, there)
 		if v == null:
 			return
 		v._minds[0].plays[24] = {"ball": c[0], "to": c[1]}
+		if (c as Array).size() > 2:
+			v._minds[0].plays[24]["at"] = c[2]
 		for n in 12:
 			v.step()
 		_check(not v.ok() and str(v.problems).contains("cannot be done"), "%s to %d stops the world: %s" % [c[0], c[1], str(v.problems)])

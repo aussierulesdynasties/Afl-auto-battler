@@ -888,15 +888,39 @@
 		"note": "No source found says why handballs fail. The director was told a third was the builder's, and that all handballs together are kept at the real 82 in 100 (handball_reach_in_share)."
 	},
 	"good_position": {
-		"text": "An open team-mate is in a good position when he is nearer the goal they kick to than the man with it, and near enough for a handball. His words give no measure.",
+		"text": "An open team-mate is in a good position when he is nearer the goal they kick to than the man with it, and near enough for a handball; for a kick, when he is ahead of the man with it or no more than 3 m behind. His words give no measure.",
 		"gap": "S-good-position"
 	},
 	"carry_way": {
 		"text": "Which way he runs with it: quicker than his man, away from him and towards the goal he kicks to, the two in equal parts; stronger, or with nobody near, straight at that goal. No source found says.",
 		"gap": "S-carry-way"
 	},
+	"kick_goes": {
+		"text": "Where a man kicks it out of a ball-up goes by his Vision and the Pressure of the man on him, as missing the open man does (miss_open) and on the same one look. If he sees it he kicks to an open team-mate, or with none to the forward with the best edge on his man, Contested marking against One-on-one. If he misses it he blazes away as far as he can, straight at goal.",
+		"src": [
+			"DIR-2026-12-13-KICK",
+			"DIR-2026-12-05-VISION"
+		],
+		"note": "The builder's readings: the Pressure is that of the nearest man within 3 m, and with nobody that near he sees it; an open man more than 3 m behind him up the ground is not in a good position (good_position), one on the wing level with him is; of two open men, the one nearest goal; the edge is one rating less the other; his man is the opponent nearest him; a forward is one of the six of the forward line, and only one nearer goal than the kicker counts."
+	},
+	"kick_range": {
+		"text": "How far a man can kick goes by his Kicking: 30 m and 0.35 m more for each point, so Daicos (64) 52 m and Viney (38) 43 m. With no forward that near he kicks as far as he can at the nearest one. The game's one function for it (MatchSim.kick_range) is used, not a copy.",
+		"src": [
+			"DIR-2026-11-03-RANGE",
+			"REPO-KICK-RANGE"
+		]
+	},
+	"kick_mark_least_m": {
+		"value": 15,
+		"unit": "m",
+		"text": "A kick has to travel at least 15 m to be marked (Law 15.1(b)), so nobody nearer is a man to kick to.",
+		"src": [
+			"LAWS26"
+		],
+		"note": "That he looks for no kick shorter than one that can be marked is the builder's reading."
+	},
 	"kick_off_boot": {
-		"text": "How long a kick takes from making up his mind to leaving the boot, how hard it goes and where to: no source found says for a kick out of a ball-up. The ball-up is over as he kicks it.",
+		"text": "How long a kick takes from making up his mind to leaving the boot, how hard and how high it goes and how far it strays: no source found says for a kick out of a ball-up. The ball-up is over as he kicks it.",
 		"gap": "S-first-kick"
 	},
 	"tackle_arrives_s": {

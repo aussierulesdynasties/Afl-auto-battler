@@ -7,8 +7,8 @@ extends RefCounted
 ## Built from the legal centre setup (BrainCentreSetup.place, then its own check
 ## problems_of) or not at all: a world that cannot be played whole holds no men
 ## and says why (data that did not read clean, a setup refused or faulted, a man
-## left out, a man with no Speed, Contested ball, Pressure, Strength or Handballing
-## rating or no known hand, a ball that cannot move, the wrong minds). Never half-built.
+## left out, a man with no Speed, Contested ball, Pressure, Strength, Handballing, Vision,
+## Kicking, Contested marking or One-on-one rating or no known hand, a ball that cannot move, the wrong minds). Never half-built.
 ##
 ## The men are numbered home 0-17 then away 18-35, each side in the team
 ## screen's slot order (BrainRules.SLOT_KEYS); home is side 1 and kicks to +x.
@@ -63,7 +63,8 @@ extends RefCounted
 ## a tackle (the builder's reading: his words were about the tackle). Now and then a
 ## handball goes straight to the nearest opponent within 3 m, who has it (body.json
 ## handball_astray, DIR-2026-12-13-ASTRAY); the luck of it is drawn as it leaves his hands.
-## A kick ends play in this world (`over`): how it flies and where to wait for a source (gap
+## A kick ends play in this world (`over`): where it goes is his mind's to say and is kept
+## (`kicked`); how it flies, how far it strays and how long it takes off the boot wait (gap
 ## S-first-kick). When a tackler is due his go in the same step as he is due to kick or
 ## handball it, he gets it away first by his Contested ball's share of his Contested ball and
 ## the nearest such tackler's Pressure (body.json tackle_or_away, DIR-2026-12-13-FIRST); else
@@ -108,8 +109,9 @@ extends RefCounted
 ## ruck in the air. Nobody steers clear of a man he can see coming (gap
 ## S-avoidance).
 ##
-## With the ball, a mind may give back {ball, to} as well: what he does with it, "run",
-## "handball" (to man `to`, one of his own) or "kick". It stands until he thinks again.
+## With the ball, a mind may give back {ball, to, at} as well: what he does with it, "run",
+## "handball" (to man `to`, one of his own) or "kick" (at the place `at`, to man `to`, one of
+## his own, or -1 for nobody). It stands until he thinks again.
 ##
 ## His job: a mind may give back {job, why} with his target. The world keeps
 ## it, hands the log each change, and lets him answer a change as news; it never
@@ -198,6 +200,8 @@ var gone_at: Array = []
 ## Why play is over in this world, "" while it goes on: "ball-up" once a caught man
 ## is held with it, "kick" once the man with it kicks it.
 var over := ""
+## The kick once made: {by, from, to (the man it is for, -1 for nobody), at (the place)}.
+var kicked := {}
 ## The 0.7 s reaction in steps.
 var react_steps := 0
 ## The ball-up's tap once made, for tests and films: {t (s after the release),
@@ -236,10 +240,11 @@ var _next_man := NAN
 var _caught_from := 0
 var _caught_pace := Vector2.ZERO
 ## What the man with the ball has made up his mind to do with it ("" for nothing yet), whose
-## mind that was, and the man he means to handball it to.
+## mind that was, the man he means it for, and the place he kicks it at.
 var _plan := ""
 var _plan_by := -1
 var _plan_to := -1
+var _plan_at := Vector2.INF
 ## The step the ball last left a man's hands by, -1 once somebody has it, and
 ## the man it was meant for (-1 for nobody).
 var _out_from := -1
@@ -341,7 +346,8 @@ func _init(brain_data: BrainData, on: BrainGround, placed: Dictionary, dice: Ran
 	for m in men:
 		var r := {"id": m["id"], "side": m["side"], "slot": m["slot"], "number": m["number"], "name": m["name"],
 				"club": m["club"], "hand": m["hand"], "speed": m["speed"], "strength": _strength[roster.size()],
-				"pressure": _pressure[roster.size()], "vision": m["vision"]}
+				"pressure": _pressure[roster.size()], "vision": m["vision"],
+				"contested_marking": m["contested_marking"], "one_on_one": m["one_on_one"]}
 		r.make_read_only()
 		roster.append(r)
 	roster.make_read_only()
@@ -659,6 +665,7 @@ func _play_it() -> void:
 		return
 	if _plan == "kick":
 		over = "kick"
+		kicked = {"by": _holder, "from": (men[_holder]["move"] as BrainMovement).pos, "to": _plan_to, "at": _plan_at}
 		happen("kick", _holder)
 	else:
 		var theirs := _nearest_of_theirs(_holder)
@@ -772,14 +779,21 @@ func _think(k: int, seen: BrainView) -> bool:
 	if ball.mode == BrainBall.Mode.HELD and ball.holder == k:
 		var plan := str((intent as Dictionary).get("ball", ""))
 		var mate := int((intent as Dictionary).get("to", -1))
-		if (plan != "" and not PLAYS.has(plan)) or (plan == "handball"
-				and (mate < 0 or mate >= MEN or mate == k or (mate < A_SIDE) != (k < A_SIDE))):
-			problems.append("world: man %d's mind wants to do with the ball what cannot be done at %.3f s: %s to %d" % [
-					k, now(), plan, mate])
+		var at_place = (intent as Dictionary).get("at")
+		var his_own := mate >= 0 and mate < MEN and mate != k and (mate < A_SIDE) == (k < A_SIDE)
+		var can := plan == "" or PLAYS.has(plan)
+		if plan == "handball":
+			can = his_own
+		elif plan == "kick":
+			can = (his_own or mate == -1) and at_place is Vector2 and (at_place as Vector2).is_finite()
+		if not can:
+			problems.append("world: man %d's mind wants to do with the ball what cannot be done at %.3f s: %s to %d, at %s" % [
+					k, now(), plan, mate, str(at_place)])
 			return false
 		_plan = plan
 		_plan_by = k
 		_plan_to = mate
+		_plan_at = at_place if plan == "kick" else Vector2.INF
 	var changed: bool = (intent as Dictionary).has("job") and str(intent["job"]) != _jobs[k]
 	if changed:
 		_jobs[k] = str(intent["job"])
@@ -940,9 +954,12 @@ func _men_of(placed_men: Array) -> Array:
 			var strength := _rating_of(p, "strength")
 			var handballing := _rating_of(p, "handballing")
 			var vision := _rating_of(p, "vision")
+			var in_the_air := _rating_of(p, "contested_marking")
+			var one_on_one := _rating_of(p, "one_on_one")
 			var lacks := ""
 			for r in [["Contested ball", contested], ["Pressure", pressure], ["Strength", strength], ["Handballing", handballing],
-					["Vision", vision]]:
+					["Vision", vision], ["Kicking", _rating_of(p, "kicking")], ["Contested marking", in_the_air],
+					["One-on-one", one_on_one]]:
 				if lacks == "" and is_nan(r[1]):
 					lacks = r[0]
 			if lacks != "":
@@ -966,7 +983,8 @@ func _men_of(placed_men: Array) -> Array:
 				continue
 			out.append({"side": side, "slot": slot, "player": p, "id": str(p.get("id", "")),
 					"name": str(p.get("name", "")), "number": int(p.get("num", -1)), "club": str(p.get("club", "")),
-					"hand": hand, "speed": speed, "vision": vision, "move": mv})
+					"hand": hand, "speed": speed, "vision": vision, "contested_marking": in_the_air,
+					"one_on_one": one_on_one, "move": mv})
 			_reach_top.append(ratio * float(tall) / 100.0)
 			_hip.append(ratio * float(tall) / 100.0 - 2.0 * arm)
 			_handballing.append(handballing)

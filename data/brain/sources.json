@@ -970,6 +970,11 @@
 			"path": "docs/research/wheelo/afl_player_stats_2026.json",
 			"what": "HandballEfficiency against the Handballing rating in data/attributes_2026.csv for the 479 men with 40 or more handballs, each counted by how many he gave: 82.5 in 100 at a rating of 47.9, and 1.72 in 100 more for every 10 points (a straight line, correlation 0.44)."
 		},
+		"REPO-KICK-RANGE": {
+			"kind": "repo",
+			"path": "scripts/sim/MatchSim.gd",
+			"what": "kick_range: how far a man can kick, 30 m and 0.35 m more for each point of his Kicking."
+		},
 		"REPO-WET-FUMBLE": {
 			"kind": "repo",
 			"path": "scripts/sim/MatchSim.gd",
@@ -1184,6 +1189,27 @@
 			"where": "question box, 13 Dec 2026, answered about 16:30 AEDT",
 			"what": "How hard a man hits a handball. Option A: '27 km/h up to 5 m, climbing to 35 at 6.5 m and 37 at 10 m. Long handballs go flatter and faster, and men in space stop doing so much worse than men being tackled.' He was told: until then every handball left at about 27 km/h unless that could not reach, a figure from a target only 5 m away; Daicos to Pendlebury 8 m off goes from 1.3 s in the air to 0.9 s and from 2 m above his hands to 1 m; handballs that reach their own side go from 75 to 80 in 100 for a man in space, 88 to 84 for a caught man and 81 to 82 together; the two faster figures come from one player and measure his hand, not the ball, and no speed for the ball itself was found; the steady climb between the distances is the builder's; and so is an opponent at the receiver's elbow getting a hand in a bit more often, to keep the total at 82."
 		},
+		"DIR-2026-12-13-KICK": {
+			"kind": "director",
+			"date": "2026-12-13",
+			"words": "A. Vision picks the contest (Recommended)",
+			"where": "question box, 13 Dec 2026, answered about 17:40 AEDT",
+			"what": "Where the first kick out of a ball-up goes. Option A: 'If he sees it, he kicks to an open man, or with none, to the forward with the best edge on his man (de Goey). If he misses it, he blazes away as far as he can, straight at goal.' He was told: in 1,753 ball-ups a team-mate in the clear was in range 7 times in 100 and almost never up the ground, as nobody leads yet; Daicos against Melbourne has de Goey on Bowey (Contested marking 44 against One-on-one 40), Elliott on McDonald (24 against 68) and Anderson on Lever (11 against 78) in range; seeing the best one goes by Vision with the odds he picked for the open man, so Daicos (82) misses it 6 times in 100 and Crisp (44) 20 with a usual presser on him, 9 and 28 with Viney; how often each kick is marked is not known until marking contests are built; no real figure was found for how often such a kick goes to the best match-up; and the downside, that a hurried man with good Vision may look too clever. How a kick flies and strays was left for later."
+		},
+		"DIR-2026-12-05-VISION": {
+			"kind": "director",
+			"date": "2026-12-05",
+			"words": "yeah, youre basically correct, vision pretty much = decision making, do they see the best option? A player with bad vision might just blaze away and kick long to a contest, a player with elite vision will spot the open man on the wing / the pressure will impact the vision but elite vision players still make better choices than poor vision players,",
+			"where": "two messages, 5 Dec 2026 02:51 and 03:07 AEDT (.claude/skills/footybrain/references/rulings.md)",
+			"what": "What Vision does for a man with the ball, and that pressure hurts it."
+		},
+		"DIR-2026-11-03-RANGE": {
+			"kind": "director",
+			"date": "2026-11-03",
+			"words": "no: the receiver is capped by a maximum kick distance from the kicker's kicking rating; better kickers reach further; nearest teammate when nobody is in range",
+			"where": "docs/DIRECTOR_BIBLE.md 2.26",
+			"what": "Who a kicker can kick to. Said of the match engine before the brain; the brain uses the same one function for how far (REPO-KICK-RANGE)."
+		},
 		"DIR-2026-12-13-MISSED": {
 			"kind": "director",
 			"date": "2026-12-13",
@@ -1339,7 +1365,7 @@
 		},
 		"S-good-position": {
 			"section": "spec",
-			"what": "When an open team-mate is in a good position, the better option than taking a man on: his words give no measure. Nearer the goal they kick to than the man with it, and near enough for a handball, stands in."
+			"what": "When an open team-mate is in a good position, the better option than taking a man on: his words give no measure. Nearer the goal they kick to than the man with it, and near enough for a handball, stands in; for a kick, no more than 3 m behind him up the ground, as the director's own example is the open man on the wing, who is level with him."
 		},
 		"S-carry-way": {
 			"section": "spec",
@@ -1355,7 +1381,7 @@
 		},
 		"S-first-kick": {
 			"section": "spec",
-			"what": "The first kick out of a centre ball-up: how long from his mind to the boot, how hard, how high and to whom. Not sourced, not ruled. It leaves at once, and the ball-up ends with it."
+			"what": "The first kick out of a centre ball-up: how long from his mind to the boot, how hard, how high and how far it strays. Not sourced, not ruled. It leaves at once, and the ball-up ends with it. Where he means it to go is ruled (DIR-2026-12-13-KICK)."
 		},
 		"S-tackle-order": {
 			"section": "spec",

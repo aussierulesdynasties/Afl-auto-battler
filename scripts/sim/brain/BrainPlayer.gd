@@ -50,8 +50,15 @@ extends RefCounted
 ##   or has run his 2 to 4 s, he gets rid of it as in a crowd. He can miss the open man
 ##   (body.json miss_open, DIR-2026-12-13-MISSED): one look each time he wins the ball, by
 ##   his Vision and the Pressure of the man on him, and then he does what he would with
-##   nobody open. Seeing a forward on a lead waits for leads (gap F11) and the flight of a
-##   kick (gap S-first-kick).
+##   nobody open. Seeing a forward on a lead waits for leads (gap F11).
+## Where he kicks it (body.json kick_goes, DIR-2026-12-13-KICK) goes by the same one look,
+## taken now if he has not had it, with the nearest man on him; with nobody within 3 m he
+## sees it. He looks between 15 m, the shortest kick that can be marked, and as far as he can
+## kick (MatchSim.kick_range, the one function for it). If he sees it: the open man level with
+## him or ahead (a stand-in, gap S-good-position), or with two the one nearest goal; with
+## none, the forward ahead of him with the best edge, his
+## Contested marking less the One-on-one of the man nearest him; with no forward in range, as
+## far as he can at the nearest. If he misses it: as far as he can, straight at goal.
 ## Which way he runs is a stand-in too (gap S-carry-way): away from his man and at goal in
 ## equal parts on his legs, else straight at goal.
 ## A man with no live job stands where he is: his place in the team's shape is
@@ -127,6 +134,9 @@ var _miss: Array = []
 var _miss_vision: Array = []
 var _usual := NAN
 var _look := -1
+## The shortest kick that can be marked, and how far he can kick, in m.
+var _mark_m := NAN
+var _range := NAN
 
 
 ## The 36 minds for `home` v `away` (FormationView.assign lists; the bench is
@@ -199,6 +209,10 @@ func _init(data: BrainData, me: int, slot: String, player: Dictionary, opposite:
 	_usual = data.need("usual_pressure")
 	if _miss.is_empty() or _miss_vision.is_empty() or is_nan(_usual):
 		problems.append("mind %d: no sourced miss_open_share, miss_open_vision or usual_pressure" % me)
+	_mark_m = data.need("kick_mark_least_m")
+	if is_nan(_mark_m):
+		problems.append("mind %d: no sourced kick_mark_least_m" % me)
+	_range = MatchSim.kick_range(player)
 	_ball = BrainBall.new(data)
 	problems.append_array(_ball.problems)
 	var duties = ((data.rules["slots"] as Dictionary)[slot] as Dictionary)["phases"][PHASE].get("duty", [])
@@ -342,13 +356,102 @@ func _with_the_ball(view: BrainView, ground: BrainGround, dice, out: Dictionary)
 			out["target"] = here + way * here.distance_to(goal)
 			return
 	var to := -1 if near.is_empty() or blind else _mate_in_the_clear(view, here)
-	out["ball"] = "kick" if to < 0 else "handball"
+	if to >= 0:
+		out["ball"] = "handball"
+		out["to"] = to
+		out["why"] = "he gets rid of it: to a team-mate in the clear"
+	else:
+		_kick_it(view, goal, near, dice, out)
+
+
+## Where he kicks it (see the class notes), into `out`: at the place `at`, to man `to`, -1
+## when he blazes away. `near` is who is within 3 m of him.
+func _kick_it(view: BrainView, goal: Vector2, near: Array, dice, out: Dictionary) -> void:
+	var here := view.pos_of(_me)
+	out["ball"] = "kick"
+	out["to"] = -1
+	out["at"] = here + (goal - here).limit_length(_range)
+	out["why"] = "he kicks it: he blazes away at goal"
+	if not near.is_empty() and _misses(view, _nearest_of(view, here, near), dice):
+		return
+	var to := _open_for_a_kick(view, here, goal)
+	out["why"] = "he kicks it: to the open man"
+	if to < 0:
+		to = _best_contest(view, here, goal)
+		out["why"] = "he kicks it: to the forward with the best edge on his man"
+	if to < 0:
+		to = _nearest_of(view, here, _forwards_ahead(view, here, goal))
+		out["why"] = "he kicks it: nobody is in range, so as far as he can at the nearest forward"
+	if to < 0:
+		out["why"] = "he kicks it: no forward is ahead of him, so at goal"
+		return
 	out["to"] = to
-	out["why"] = "he gets rid of it: %s" % ("he kicks it" if to < 0 else "to a team-mate in the clear")
+	out["at"] = here + (view.pos_of(to) - here).limit_length(_range)
+
+
+## The team-mate in the clear he can kick to who is nearest `goal`, -1 for none. One further
+## behind him than a man near him can be is no good to him.
+func _open_for_a_kick(view: BrainView, here: Vector2, goal: Vector2) -> int:
+	var best := -1
+	var best_d := INF
+	for i in view.roster.size():
+		var at := view.pos_of(i)
+		if i == _me or int(view.roster[i]["side"]) != _side or not _in_kicking_range(here, at) \
+				or (here.x - at.x) * float(_side) > _crowd or at.distance_to(goal) >= best_d or not _theirs_within(view, at, _clear).is_empty():
+			continue
+		best = i
+		best_d = at.distance_to(goal)
+	return best
+
+
+## The forward ahead of him and in range with the best edge on the man nearest him, -1 for
+## none (the first listed of two level).
+func _best_contest(view: BrainView, here: Vector2, goal: Vector2) -> int:
+	var best := -1
+	var best_edge := -INF
+	for f in _forwards_ahead(view, here, goal):
+		var at := view.pos_of(f)
+		if not _in_kicking_range(here, at):
+			continue
+		var his_man := _nearest_of(view, at, _theirs_within(view, at, INF))
+		var edge := float(view.roster[f]["contested_marking"]) - float(view.roster[his_man]["one_on_one"])
+		if edge > best_edge:
+			best = f
+			best_edge = edge
+	return best
+
+
+## His side's forwards nearer `goal` than `here`.
+func _forwards_ahead(view: BrainView, here: Vector2, goal: Vector2) -> Array:
+	var out: Array = []
+	for i in view.roster.size():
+		if i != _me and int(view.roster[i]["side"]) == _side \
+				and BrainCentreSetup.FORWARDS.has(str(view.roster[i]["slot"])) \
+				and view.pos_of(i).distance_to(goal) < here.distance_to(goal):
+			out.append(i)
+	return out
+
+
+## True when a kick from `here` to `at` can be marked and is no further than he can kick.
+func _in_kicking_range(here: Vector2, at: Vector2) -> bool:
+	var d := here.distance_to(at)
+	return d >= _mark_m and d <= _range
+
+
+## The man of `men` nearest `from`, -1 for none (the first listed of two as near).
+func _nearest_of(view: BrainView, from: Vector2, men: Array) -> int:
+	var best := -1
+	var best_d := INF
+	for i in men:
+		var d := view.pos_of(i).distance_to(from)
+		if d < best_d:
+			best = i
+			best_d = d
+	return best
 
 
 ## True when he misses the open man (body.json miss_open): one look each time he wins the
-## ball, taken the first time he has one man, `k`, on him, and it stands whoever comes next.
+## ball, taken the first time it matters with man `k` on him, and it stands whoever comes next.
 func _misses(view: BrainView, k: int, dice) -> bool:
 	if _look < 0:
 		_look = 1 if dice.randf() < miss_chance(float(view.roster[_me]["vision"]), float(view.roster[k]["pressure"])) else 0
