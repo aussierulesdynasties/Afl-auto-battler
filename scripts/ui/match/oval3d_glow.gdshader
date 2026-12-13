@@ -8,6 +8,7 @@ uniform float strength = 1.0;     // 0 off .. 1 a night game
 uniform float core = 0.12;        // the core's radius, a share of the quad's half width
 uniform float brightness = 1.0;   // the core's brightness, added over the finished picture
 uniform float halo_amount = 0.45; // the soft light round it, in the night air
+uniform float halo_power = 2.5;   // how fast the halo falls off (lower = wider)
 uniform vec3 tint = vec3(0.96, 0.98, 1.0);
 
 void vertex() {
@@ -23,7 +24,7 @@ void vertex() {
 void fragment() {
 	float r = length(UV - 0.5) * 2.0;
 	float c = 1.0 - smoothstep(core * 0.6, core, r);
-	float halo = pow(max(0.0, 1.0 - r), 2.5) * halo_amount;
+	float halo = pow(max(0.0, 1.0 - r), halo_power) * halo_amount;
 	ALBEDO = tint * (c * brightness + halo) * strength;
 	ALPHA = 1.0;
 }

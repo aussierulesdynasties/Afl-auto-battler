@@ -98,7 +98,7 @@ static func apply(cls: Array, year: int) -> void:
 			break
 		used_countries[str(c["id"])] = true
 		var slot := rng.randi_range(min_rank - 1, cls.size() - 1)
-		while used_slots.has(slot) or bool(cls[slot].get("unicorn", false)):   # the class's Unicorn stays
+		while used_slots.has(slot):
 			slot = rng.randi_range(min_rank - 1, cls.size() - 1)
 		used_slots[slot] = true
 		var taken := {}   # surnames already in this class, bar the player he replaces

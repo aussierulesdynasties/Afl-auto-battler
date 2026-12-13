@@ -56,6 +56,8 @@ const GLOW_PRIORITY := Material.RENDER_PRIORITY_MAX
 const DOT_SIZE := 1.6
 ## The least gap between two roof-line lights (m).
 const DOT_EVERY := 3.0
+## A roof floodlight's night glow, core and halo (m across), as in photo n1 (_roof_lights).
+const HEAD_GLOW := 6.0
 
 ## The ground's slug (build).
 var slug := ""
@@ -238,9 +240,13 @@ func set_level(k: float) -> void:
 		g.visible = on
 	if _glow_mat != null:
 		_glow_mat.set_shader_parameter("strength", minf(1.0, level * 4.0))
+	var nt := _night_share(level)
 	if _roofline != null:
 		_roofline.visible = on
+		(_roofline.material_override as ShaderMaterial).set_shader_parameter("strength", lerpf(HEAD_GLOW_DAY, 1.0, nt))
 	for l in _lamps:
+		if l.size() > 3:   # a roof lamp face: the day's brightness with the towers on by day, the night share at night
+			(l[2] as BaseMaterial3D).emission_energy_multiplier = lerpf(float(l[3]), float(l[4]), nt)
 		(l[0] as MeshInstance3D).set_surface_override_material(int(l[1]), l[2] if on else null)
 
 
@@ -303,9 +309,71 @@ static func bank_middles(pts: PackedVector3Array) -> Array[Vector3]:
 	return out
 
 
+## The model's own roof floodlights (the MCG's, built under its roofs as in photo R2): material ROOF_LAMP.
+const ROOF_LAMP := "roof_lamp"
+## Their faces' glow while the towers are on, a share of the model's own (the day's, which matches R2): night photo n1's
+## lamps saturate over ~123 px each at our lamp spacing (28 px from R2's camera); at full glow the game's faces saturated
+## whole, 226 px each (13 Dec). Their size stays the day photo's; only the night brightness follows n1 (a proxy: the north
+## stand's lamps, date unknown; there is no night photo of these). Measured in R2's night frame (wet, rain off; the lens
+## glow) on the light's tree (169627d6, lit slats 13 Dec) at 0.004 / 0.006 / 0.008 / 0.010 / 0.013 / 0.016 / 0.02: 77 / 104
+## / 126 / 139 / 150 / 158 / 165 px each, so 0.008. Refit on heads round 2 (13 Dec: 3 lenses, 2 slats at slat glow 0.1,
+## so less of each face is lit): 0.006 / 0.008 / 0.010 -> 75 / 107 / 128 px each, so 0.010. The share depends on the night
+## light on the faces, so fit it again when the deck night light lands.
+const ROOF_LAMP_NIGHT := 0.010
+## How the roof lamps' glow is hidden (oval3d_glow_lens): its quads reach up through the roof just above the lamps, and
+## the depth test cut them off there in a straight line no night photo shows (13 Dec). R2's night frame, grey 0.2 lamp
+## spacings below that line -> on it: depth test 72 -> 20 (the cut); faded out before the surface behind, 72 -> 12 (still
+## a cut); the lamp's whole glow while its middle is in sight, 75 -> 54, but the V truss in front vanished into it. So:
+## the whole glow, hidden only by what stands over 1 m nearer than the lamp, faded in over 2 m: 72 -> 52, the V stays dark.
+const HEAD_GLOW_FADE := 2.0
+const HEAD_GLOW_NEAR := 1.0
+## The roof lamps by day with the towers on (a wet day, a late afternoon): R2 is that case (overcast day, every head lit)
+## and shows bright faces with at most a 4-8 px rim, where the night glow (fitted to n1) drew blobs 4-6 faces wide over
+## them and the faces took the night share (13 Dec). The night look is reached as the towers go from a day's level
+## (DAY_TOWER_LEVEL, the twilight level a wet day is lifted to) to a night game's 1.0, in a straight line.
+const DAY_TOWER_LEVEL := 0.12
+## The head glow's strength by day with the towers on (1.0 = the night's), fitted once to R2 on R2's camera with the towers
+## on (8 Jun 15:16 wet, level 0.12; 13 Dec): 1.0 / 0.1 / 0.03 / 0 -> grey just outside the faces (1-4 px) 22 / 4.2 / 1.7 /
+## -1.7 (R2 8.3) but the area round them lifted +140 / +53 / +25 / 0: the night glow is wide, so any of it washes far past
+## R2's 4-8 px rim (R2's grey there is its underside, not glow). So none by day; R2's rim on its blown-out faces is the
+## camera's own bloom, which this glow cannot draw.
+const HEAD_GLOW_DAY := 0.0
+
+
+## How far the roof lamps are into their night look: 0 at a day's tower level or under, 1 at a night game's.
+static func _night_share(k: float) -> float:
+	return clampf((k - DAY_TOWER_LEVEL) / (1.0 - DAY_TOWER_LEVEL), 0.0, 1.0)
+
+
 ## The lights along the roof's front edge: at each step round the ground, the roof's point
-## nearest the ground's middle, a small bright light just under it. None where no roof is.
+## nearest the ground's middle, a small bright light just under it. None where no roof is. A model that
+## builds its roof floodlights (ROOF_LAMP) gets the light on each of them instead: the edge scan put the
+## MCG's off its lamps, mid-deck and down on the Ponsford stand's face (R2 at night, 13 Dec).
 func _roof_lights(model: Node3D, oval: Node3D) -> MultiMeshInstance3D:
+	var heads := roof_heads(model, oval)
+	if not heads.is_empty():
+		for mi: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):   # the faces, dimmed at night
+			for si in (mi.mesh.get_surface_count() if mi.mesh != null else 0):
+				var m := mi.mesh.surface_get_material(si) as BaseMaterial3D
+				# the slats between a face's bands are lit too (pale, R2 13 Dec), so they dim with it
+				if m != null and m.resource_name.to_lower() in [ROOF_LAMP, ROOF_LAMP + "_slat"] and m.emission_enabled:
+					var dim := m.duplicate() as BaseMaterial3D
+					dim.emission_energy_multiplier = m.emission_energy_multiplier * ROOF_LAMP_NIGHT
+					# + the day and night brightness: set_level slides between them by how dark it is (_night_share)
+					_lamps.append([mi, si, dim, m.emission_energy_multiplier, dim.emission_energy_multiplier])
+		# Fitted to night photo n1's radial curve round its far row's lamps (13 Dec): grey level by distance from the
+		# nearest lamp, in lamp spacings, over 0-1.2 spacings (n1 247 at the middle, 198 at 0.5, 145 at 1.0). The game
+		# side was modelled exactly: these quads add linear light after the film, drawn at the 3D view's half size, over
+		# the picture under them (taken px by px from a night frame); rms 9 grey levels. The core (0.06 of the quad's
+		# half width, 0.18 m) lies inside the lamp's lit face, which saturates on its own; the halo makes the ring.
+		var glow := _dots(heads, HEAD_GLOW, 0.06, 0.428, 2.09)
+		var mat := glow.material_override as ShaderMaterial
+		# the web's renderer drew no lens glow at all (R2 night, 13 Dec), so the web keeps the depth-tested glow
+		if RenderingServer.get_current_rendering_method() != "gl_compatibility":
+			mat.shader = preload("res://scripts/ui/match/oval3d_glow_lens.gdshader")
+		mat.set_shader_parameter("fade_m", HEAD_GLOW_FADE)
+		mat.set_shader_parameter("near_m", HEAD_GLOW_NEAR)
+		return glow
 	const BUCKETS := 720
 	var best := []
 	best.resize(BUCKETS)
@@ -341,8 +409,52 @@ func _roof_lights(model: Node3D, oval: Node3D) -> MultiMeshInstance3D:
 		last = p
 	if pts.size() < 12:
 		return null
+	return _dots(pts)
+
+
+## The middle of each roof floodlight a model builds (ROOF_LAMP faces), in the oval's space, a little toward the
+## field so its light is not lost in the lamp's own face. Empty for a model without them.
+static func roof_heads(model: Node3D, oval: Node3D) -> PackedVector3Array:
+	var to_oval := oval.global_transform.affine_inverse()
+	var mids: Array[Vector3] = []
+	for mi: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
+		if mi.mesh == null:
+			continue
+		var xf := to_oval * mi.global_transform
+		for si in mi.mesh.get_surface_count():
+			var m := mi.mesh.surface_get_material(si)
+			if m == null or m.resource_name.to_lower() != ROOF_LAMP:
+				continue
+			var arr := mi.mesh.surface_get_arrays(si)
+			var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+			var idx = arr[Mesh.ARRAY_INDEX]
+			if idx == null or (idx as PackedInt32Array).is_empty():
+				idx = PackedInt32Array(range(v.size()))
+			for t in range(0, idx.size() - 2, 3):
+				mids.append(xf * ((v[idx[t]] + v[idx[t + 1]] + v[idx[t + 2]]) / 3.0))
+	# A lamp's face is four bands of two triangles: their middles lie within 0.6 m of the first, the next lamp's 0.8 m
+	# or more away (327 heads in the model), so they merge into the lamp's middle.
+	var out := PackedVector3Array()
+	var taken := {}
+	for i in mids.size():
+		if taken.has(i):
+			continue
+		var sum := mids[i]
+		var n := 1
+		for j in range(i + 1, mids.size()):
+			if not taken.has(j) and mids[i].distance_to(mids[j]) < 0.7:
+				taken[j] = true
+				sum += mids[j]
+				n += 1
+		var p := sum / n
+		out.append(p - Vector3(p.x, 0.0, p.z).normalized() * 0.3)
+	return out
+
+
+## A glow at each point, the roof lights' look.
+func _dots(pts: PackedVector3Array, size := DOT_SIZE, core := 0.4, halo := 0.35, halo_power := 2.5) -> MultiMeshInstance3D:
 	var q := QuadMesh.new()
-	q.size = Vector2(DOT_SIZE, DOT_SIZE)
+	q.size = Vector2(size, size)
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.mesh = q
@@ -355,8 +467,9 @@ func _roof_lights(model: Node3D, oval: Node3D) -> MultiMeshInstance3D:
 	var mat := ShaderMaterial.new()
 	mat.shader = preload("res://scripts/ui/match/oval3d_glow.gdshader")
 	mat.render_priority = GLOW_PRIORITY
-	mat.set_shader_parameter("halo_amount", 0.35)
-	mat.set_shader_parameter("core", 0.4)
+	mat.set_shader_parameter("halo_amount", halo)
+	mat.set_shader_parameter("halo_power", halo_power)
+	mat.set_shader_parameter("core", core)
 	mat.set_shader_parameter("brightness", 2.4)
 	mmi.material_override = mat
 	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

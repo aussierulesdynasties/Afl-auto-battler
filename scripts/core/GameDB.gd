@@ -172,6 +172,11 @@ var LIST_ADDITION_STATS_CSV := "res://data/list_additions_stats.csv"
 ## docs/RATING_REBUILD.md §2; tools/wheelo/attributes.py). The attributes are
 ## the only thing a rating is: OVR is worked out from them (Rating.ovr).
 var ATTRIBUTES_CSV := "res://data/attributes_2026.csv"
+## Each real player's roles from the director's roles doc (13 Dec 2026):
+## data/player_roles_2026.csv, columns club, first, last, role (his primary,
+## one of PLAYER_ROLES) and role2 (a second role, "Utility", or blank).
+## Read into p["roles"] by mark_player_roles. "" for a dataset with none.
+var PLAYER_ROLES_CSV := "res://data/player_roles_2026.csv"
 ## Which players who played a 2026 game were on a rookie list, not the senior
 ## list (data/list_types_2026.csv, from DraftGuru's 2026 lists, club by club):
 ## "rookie" (Category A) or "cat_b" (Category B). Everyone else in
@@ -340,6 +345,8 @@ func reload(dataset := Datasets.DEFAULT) -> void:
 	# them too; a row that matched nobody in either list is reported.
 	_apply_potential_overrides(list_additions)
 	override_unmatched = _report_unmatched_overrides()
+	_player_roles = _load_player_roles()
+	mark_player_roles(players + list_additions)
 	# Football DNA (director, #2344 sign-off, 2026-11-29): the curated lists and
 	# each player's 2026 production numbers, for the 2026 start only.
 	dna_unmatched = []
@@ -390,6 +397,7 @@ func _use_dataset(id: String, row: Dictionary) -> void:
 	LIST_ADDITIONS_CSV = str(row.get("list_additions", ""))
 	LIST_ADDITION_STATS_CSV = str(row.get("list_addition_stats", ""))
 	ATTRIBUTES_CSV = str(row.get("attributes", ""))
+	PLAYER_ROLES_CSV = str(row.get("player_roles", ""))
 	LIST_TYPES_CSV = str(row.get("list_types", ""))
 	DEPARTURES_CSV = str(row.get("departures", ""))
 	CLUB_MOVES_CSV = str(row.get("club_moves", ""))
@@ -685,69 +693,67 @@ func all_draftees_sorted() -> Array:
 	return out
 
 
-## The Unicorns at the start of a career, picked by the director
-## (2026-10-08): real players and the 2026 draft class, by their own names.
+## The Unicorns, picked by the director, by their own names: only utilities
+## who can ruck (director 2026-12-13: "Our unicorn badge should only apply to
+## utilities who can ruck"). Each is in UTILITIES with RUCK among his lines.
+## Mac Andrew too, but not the other ruck utilities (director 2026-12-13:
+## "Petty and McDonald no, Mac Andrew yes"). Sam Darcy and Xavier Ladbrook
+## lost it that day, and no draft class makes one.
 ## Traits.is_unicorn reads the flag this sets.
-const UNICORNS := ["Luke Jackson", "Sam Darcy", "Mark Blicavs", "Xavier Ladbrook"]
+const UNICORNS := ["Mark Blicavs", "Rory Lobb", "Luke Jackson", "Mac Andrew"]
 
 
 ## Flag the hand-picked Unicorns among `list` by real name (a player keeps
-## his name wherever the draft sends him), never a generated player. A save
-## from before the flag gets it back on load (GameState).
+## his name wherever the draft sends him), and take it off everyone else,
+## generated players included. A save from before gets the same list on load
+## (GameState): a Unicorn not on it loses the trait.
 func mark_unicorns(list: Array) -> void:
 	pristine = false
 	for p in list:
-		if bool(p.get("generated", false)):
-			continue
-		if UNICORNS.has("%s %s" % [str(p.get("first", "")), str(p.get("last", ""))]):
+		var named := UNICORNS.has("%s %s" % [str(p.get("first", "")), str(p.get("last", ""))])
+		if named and not bool(p.get("generated", false)):
 			p["unicorn"] = true
+		else:
+			p.erase("unicorn")
 
 
 ## The utilities (director 2026-12-13): players a club throws wherever it
 ## needs to win, moving lines within quarters ("Nick Daicos is a player they
 ## throw wherever they need to win"). Picked by hand by the director, because
-## a season's line only shows where a player starts. Keyed by his club in the
-## data season and his real name (two Bailey Williamses), each with the lines
-## he plays: 3+ seasons of 5+ games there since 2019, Daicos's by the
-## director's word. Luke Jackson's too (director 2026-12-13: "an inside
-## mid/ruck/keyfwd"). A utility's headline OVR is Rating.UTILITY_BONUS higher,
-## and selection can pick him in each of his lines (Ratings.second_positions).
+## a season's line only shows where a player starts, and each one's lines set
+## by hand too (director 2026-12-13, as "Primary/utility (other roles)", e.g.
+## "Nick Daicos: playmaker/utility (half back/gen. Fwd)": MID, DEF, FWD).
+## Keyed by his club in the data season and his real name (two Bailey
+## Williamses). A utility's headline OVR is Rating.UTILITY_BONUS higher, and
+## selection can pick him in each of his lines (Ratings.second_positions).
 const UTILITIES := {
+	"ADE|Daniel Curtin": ["MID", "FWD"],
 	"ADE|Isaac Cumming": ["DEF", "MID"],
-	"ADE|Jordan Dawson": ["DEF", "MID"],
-	"ADE|Rory Laird": ["DEF", "MID"],
-	"BRL|Dayne Zorko": ["DEF", "MID"],
-	"CAR|Mitch McGovern": ["DEF", "FWD"],
-	"CAR|Oliver Florent": ["DEF", "MID"],
-	"COL|Harry Perryman": ["DEF", "MID"],
-	"COL|Jack Crisp": ["DEF", "MID"],
+	"ADE|Jordan Dawson": ["DEF", "MID", "FWD"],
 	"COL|Nick Daicos": ["DEF", "MID", "FWD"],
+	"COL|Steele Sidebottom": ["DEF", "MID", "FWD"],
 	"ESS|Andrew McGrath": ["DEF", "MID"],
-	"FRE|Hayden Young": ["DEF", "MID"],
-	"FRE|Luke Jackson": ["MID", "RUCK", "FWD"],
-	"GCS|Daniel Rioli": ["DEF", "FWD"],
-	"GCS|Lachie Weller": ["DEF", "MID"],
-	"GEE|Jack Bowes": ["DEF", "MID"],
-	"GEE|Mark Blicavs": ["DEF", "RUCK"],
-	"GWS|Lachie Whitfield": ["DEF", "MID"],
-	"HAW|Will Day": ["DEF", "MID"],
-	"MEL|Harrison Petty": ["DEF", "FWD"],
-	"MEL|Tom McDonald": ["DEF", "FWD"],
-	"PAD|Darcy Byrne-Jones": ["DEF", "FWD"],
-	"PAD|Jack Lukosius": ["DEF", "FWD"],
-	"PAD|Kane Farrell": ["DEF", "MID"],
-	"STK|Hunter Clark": ["DEF", "MID"],
-	"SYD|Callum Mills": ["DEF", "MID"],
-	"WBD|Bailey Williams": ["DEF", "MID"],
+	"FRE|Jaeger O'Meara": ["DEF", "MID"],
+	"FRE|Luke Jackson": ["MID", "FWD", "RUCK"],
+	"GCS|Mac Andrew": ["DEF", "FWD", "RUCK"],
+	"GEE|Mark Blicavs": ["MID", "RUCK"],
+	"MEL|Ed Langdon": ["DEF", "MID", "FWD"],
+	"MEL|Harrison Petty": ["DEF", "FWD", "RUCK"],
+	"MEL|Tom McDonald": ["DEF", "FWD", "RUCK"],
+	"NTH|Harry Sheezel": ["DEF", "MID", "FWD"],
+	"PAD|Connor Rozee": ["DEF", "MID", "FWD"],
+	"PAD|Jack Lukosius": ["DEF", "MID", "FWD"],
+	"STK|Mason Wood": ["DEF", "MID", "FWD"],
+	"STK|Nasiah Wanganeen-Milera": ["DEF", "MID", "FWD"],
 	"WBD|Ed Richards": ["DEF", "MID"],
-	"WBD|Rory Lobb": ["FWD", "RUCK"],
+	"WBD|Rory Lobb": ["DEF", "FWD", "RUCK"],
 }
 
 
 ## Flag the utilities among `list` (UTILITIES): p["utility"] holds his lines.
 ## Never a generated player. A save from before the flag gets it on load
 ## (GameState), wherever he now plays, by his data-season club; a saved POT
-## below his new OVR comes up to it.
+## below his new OVR comes up to it. A player taken off the list loses it.
 func mark_utilities(list: Array) -> void:
 	for p in list:
 		if bool(p.get("generated", false)):
@@ -758,6 +764,48 @@ func mark_utilities(list: Array) -> void:
 			# A saved POT under his new headline OVR comes up to it.
 			if p.has("potential"):
 				p["potential"] = maxi(int(p["potential"]), int(Rating.ovr(p, 0)))
+		else:
+			# No longer one (director 2026-12-13: e.g. "Zorko: not a utility").
+			p.erase("utility")
+
+
+## The director's 17 player roles (13 Dec 2026), in his words. A player's
+## p["roles"] is [primary] or [primary, second]; the second can also be
+## "Utility" (GameDB.UTILITIES). Each role should play differently in matches.
+const PLAYER_ROLES := [
+	"Tap ruck", "Mobile ruck", "Power ruck",
+	"Inside mid", "Wing", "Playmaker", "Defensive mid",
+	"Key forward", "General forward", "High half forward", "Pressure forward", "Goal sneak",
+	"Key defender", "Dashing half back", "Interceptor", "Lockdown small defender", "Distributor",
+]
+
+
+## PLAYER_ROLES_CSV's rows keyed "club|first last" ({} when there is none).
+var _player_roles := {}
+
+
+func _load_player_roles() -> Dictionary:
+	var out := {}
+	if PLAYER_ROLES_CSV == "" or not FileAccess.file_exists(PLAYER_ROLES_CSV):
+		return out
+	for row in _read_dicts(PLAYER_ROLES_CSV):
+		var roles := [str(row.get("role", ""))]
+		if str(row.get("role2", "")) != "":
+			roles.append(str(row["role2"]))
+		out["%s|%s %s" % [row.get("club", ""), row.get("first", ""), row.get("last", "")]] = roles
+	return out
+
+
+## Give each real player in `list` his roles (p["roles"]) from the roles file,
+## by his data-season club and name, so a traded player keeps his. A save from
+## before gets them on load (GameState). Never a generated player.
+func mark_player_roles(list: Array) -> void:
+	for p in list:
+		if bool(p.get("generated", false)):
+			continue
+		var key := "%s|%s %s" % [str(p.get("data_club", "")), str(p.get("first", "")), str(p.get("last", ""))]
+		if _player_roles.has(key):
+			p["roles"] = (_player_roles[key] as Array).duplicate()
 
 
 ## data/draftees_2026.csv - the real 2026 national-draft class, 77 players

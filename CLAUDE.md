@@ -31,6 +31,28 @@ distributions.**
 - A red PR is fixed at once, by you. Watch your PR until it lands. Close what you abandon, saying why.
 - Never force-push or rebase shared branches (a hook enforces this).
 
+## Player roles (director, 13 Dec 2026)
+Use these words exactly. Never guess a player's role, and never use the old Forward-Mid / Mid-Forward blends.
+- Rucks: Tap ruck (Gawn), Mobile ruck (Luke Jackson), Power ruck (Nankervis).
+- Mids: Inside mid (Oliver), Wing (Langdon), Playmaker (Wanganeen-Milera), Defensive mid (Dunkley).
+- Forwards: Key forward (Hogan), General forward (Fritsch), High half forward (Neal-Bullen), Pressure forward
+  (Schultz), Goal sneak (Papley).
+- Defenders: Key defender (Weitering), Dashing half back (Jordan Clark), Interceptor (Lever), Lockdown small defender
+  (Hardwick), Distributor (Bowey).
+- A player holds up to two: Primary/Second ("Wing/Goal sneak", "Key defender/Key forward"). Every player's roles are
+  in `data/player_roles_2026.csv` (columns `role` = primary, `role2` = second, "Utility" or blank), loaded into
+  `p["roles"]` (e.g. `["Inside mid", "Playmaker"]`; names in `GameDB.PLAYER_ROLES`). `p["role"]` is still the line
+  (MID, DEF...). Change a player's roles only on his word.
+- Each role should play differently in matches: an Inside mid wins clearances and handballs out, a Wing runs wide and
+  links up, a Playmaker hits targets going forward, a Defensive mid goes head to head with the other side's best mid.
+- Utilities are Primary/Utility, +2 OVR and pickable in each of their lines. The 20 are `GameDB.UTILITIES`, with
+  the lines he set (e.g. Nick Daicos: Playmaker/Utility, half back and general forward). Change them only on his word.
+- The 20 utilities' primaries, in his words, each /Utility: Cumming def, Dawson inside mid, Nick Daicos playmaker,
+  McGrath lockdown def, Luke Jackson mobile ruck, Blicavs ruck, Petty key fwd, McDonald key back, Lukosius
+  distributor, Ed Richards playmaker, Lobb key def, Langdon wing, Rozee playmaker, Wanganeen-Milera playmaker, Curtin
+  wing, Sheezel playmaker, O'Meara defensive mid, Mac Andrew full back, Sidebottom wing, Mason Wood wing.
+- Unicorns are only Blicavs, Lobb, Luke Jackson and Mac Andrew (`GameDB.UNICORNS`); no draft class makes one.
+
 ## Talking to him
 Short and plain. No jargon or bare PR numbers. Times in Melbourne time.
 

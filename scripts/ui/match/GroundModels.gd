@@ -350,24 +350,18 @@ const MATERIAL_FIX := {
 		"roof_north": {"metallic": 0.0, "roughness": 1.0, "metallic_specular": 0.2, "albedo_color": Color(1.111, 1.118, 1.171)},
 		"roof_mint": {"metallic": 0.0, "roughness": 1.0, "metallic_specular": 0.2, "albedo_color": Color(1.228, 1.164, 1.205)},
 		"roof_walk": {"metallic": 0.0, "roughness": 1.0, "metallic_specular": 0.2, "albedo_color": Color(0.944, 0.95, 0.995)},
-		# The roof's underside from the field (photo R2, 2022, overcast; judged in the wet light): the sheet dark grey,
-		# the north's (59, 59, 58); the Warne side's in four strips front to back fitted to R2's left roof rows (76 to 34, neutral grey; one paint read warm
-		# and flat, 44, 40, 38); its trusses and lamp gantry black steel (49, 48, 52); the north's
-		# clear band pale (210, 205, 199) with the sky through it; the turf's bounce had turned the plain soffit a flat green
-		# (25, 38, 36). Paints are neutral grey (the sheet's true colour): a light's cast is fixed in the light, never
-		# cancelled in paint (a tint tuned in the wet light turned the underside lilac in sun, 12 Dec). Each name keeps "soffit": the stand shader greys a soffit sliver seen from above (t66d) and the
-		# night roof lights are placed on soffit surfaces (Oval3DTowers).
-		"roof_soffit_n": {"metallic": 0.0, "roughness": 1.0, "metallic_specular": 0.1, "albedo_color": Color(1.43, 1.43, 1.43)},
-		"roof_soffit_s0": {"metallic": 0.0, "roughness": 1.0, "metallic_specular": 0.1, "albedo_color": Color(1.921, 1.921, 1.921)},
-		"roof_soffit_s1": {"metallic": 0.0, "roughness": 1.0, "metallic_specular": 0.1, "albedo_color": Color(1.527, 1.527, 1.527)},
-		"roof_soffit_s2": {"metallic": 0.0, "roughness": 1.0, "metallic_specular": 0.1, "albedo_color": Color(1.14, 1.14, 1.14)},
-		"roof_soffit_s3": {"metallic": 0.0, "roughness": 1.0, "metallic_specular": 0.1, "albedo_color": Color(0.835, 0.835, 0.835)},
-		"roof_soffit_c": {"metallic": 0.0, "roughness": 1.0, "metallic_specular": 0.1, "albedo_color": Color(4.891, 4.891, 4.891)},
-		# its steel: a shade darker than the sheet, as in R2 (plain dark steel read near black, 3.2 read paler than the sheet)
-		"roof_rafter": {"metallic": 0.0, "roughness": 1.0, "metallic_specular": 0.1, "albedo_color": Color(2.0, 1.78, 1.6)},
-		# the north's steel under its glass: R2's dark steel there reads 57-59 (median below 80, x 1100-1368 y 90-225 of
-		# 1368); 2.0 read 44-45 (12 Dec, round 2)
-		"roof_rafter_n": {"metallic": 0.0, "roughness": 1.0, "metallic_specular": 0.1, "albedo_color": Color(3.0, 2.67, 2.4)},
+		# the north's clear band seen from below: clear sheeting, so the sky and the steel above show through it, dimmed by
+		# the sheet's colour (a multiply over what is behind: its transmission); its top (roof_mint) is drawn from above
+		# only (FRONT_ONLY) and still casts its shadow
+		"roof_soffit_c": {"transparency": BaseMaterial3D.TRANSPARENCY_ALPHA, "blend_mode": BaseMaterial3D.BLEND_MODE_MUL,
+				"shading_mode": BaseMaterial3D.SHADING_MODE_UNSHADED, "disable_fog": true, "albedo_color": Color(1.0, 1.0, 1.0)},
+		# The roof's underside sheets (roof_soffit_n, roof_soffit_s0..s3, mb.py ALIAS: main's roof_soffit paint and texture) and
+		# its steel (roof_rafter, roof_rafter_n: main's steel_dark) take no fix here. Fitted on R2 (night): held at main's
+		# values until the P02 day-photo fit (43fdc94f 13 Dec 20:32). The end trusses and the hung box (roof_end, roof_pa) are
+		# main's steel_dark too (mb.py ALIAS), untinted; the guy strut and the cabinet (roof_strut, roof_cab) are main's
+		# steel_galv, its paint below copied by name.
+		"roof_strut": {"metallic": 0.0, "roughness": 0.55, "albedo_color": Color(0.9, 0.9, 0.88)},
+		"roof_cab": {"metallic": 0.0, "roughness": 0.55, "albedo_color": Color(0.9, 0.9, 0.88)},
 		# The north stands' masts and ties: pale painted tubes in Google Earth, not dark galvanised.
 		"steel_galv": {"metallic": 0.0, "roughness": 0.55, "albedo_color": Color(0.9, 0.9, 0.88)},
 		# PC GPU check against the 2022-26 photos (2026-11-30): the six light towers are painted white, they rendered
@@ -528,6 +522,13 @@ const MATERIAL_FIX := {
 		"podium": {"metallic": 0.0, "roughness": 1.0, "albedo_color": Color(0.62, 0.58, 0.52)},
 	},
 }
+
+## Ribbed steel sheet under a roof, by ground and material: [pitch m, at radius m, shade peak to peak], drawn by the stand
+## shader (oval3d_stand.gdshader rib_*). MCG, the Warne side's underside (roof_soffit_s0..s3), photo R2 (2022, 13 Dec):
+## ribs front to back every 150 mm (period 7.3 px at 48.7 px/m, r 101-108; 149-151 mm in three bands). The shade (8-9% in
+## R2) is a brightness read: fitted on R2 (night), held at 0 until the P02 day-photo fit (43fdc94f 13 Dec 20:32).
+const RIBS := {"mcg": {"roof_soffit_s0": [0.15, 105.0, 0.0], "roof_soffit_s1": [0.15, 105.0, 0.0],
+		"roof_soffit_s2": [0.15, 105.0, 0.0], "roof_soffit_s3": [0.15, 105.0, 0.0]}}
 
 ## The MCC's rooms behind the glass, lit after dark (the stand shader's lit_room: their own paint, warm, times this).
 ## mcc_glaze_b's paint is about 1.46 x mcc_glaze's (MATERIAL_FIX), so its share is smaller for the same light.
@@ -955,6 +956,8 @@ static func instantiate(slug: String, base := "") -> Node3D:
 				_paint_vertex_colours(model)
 			if MATERIAL_FIX.has(slug):
 				_fix_materials(model, MATERIAL_FIX[slug])
+			if FRONT_ONLY.has(slug):
+				_front_only(model, FRONT_ONLY[slug])
 			_plain_alpha(model)
 			if OPEN_GROUND.has(slug):
 				_open_ground(model, OPEN_GROUND[slug])
@@ -3425,6 +3428,42 @@ static func _sign_depth(model: Node) -> void:
 			mi.set_surface_override_material(i, done[m])
 
 
+## Sheets drawn from their front (normal) side only, by material: the stand shader (Oval3DTurf.light_stands) is
+## double-sided, so these are marked in each mesh's "faces" meta (3: front face only, its shadow from both). The MCG's
+## clear band: its top (roof_mint, every normal up) seen from above as before, nothing from below, where the sky shows
+## through the clear sheet's underside (roof_soffit_c, see MATERIAL_FIX).
+const FRONT_ONLY := {"mcg": ["roof_mint"]}
+
+
+static func _front_only(model: Node, names: Array) -> void:
+	for mi: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
+		if mi.mesh == null:
+			continue
+		var faces: Dictionary = mi.get_meta("faces", {})
+		for i in mi.mesh.get_surface_count():
+			var m := mi.get_active_material(i)
+			if m != null and m.resource_name in names:
+				faces[m.resource_name] = 3
+		if not faces.is_empty():
+			mi.set_meta("faces", faces)
+
+## A multiply (BLEND_MODE_MUL) material's colour for the renderer in use. Cause: the Mobile renderer stores the picture
+## at half its light (its luminance multiplier, 0.5, so a 10-bit target has headroom) and a surface's own output is
+## halved with it, so a multiply there scales what is behind by half its colour: the MCG's clear band read 0.29 of the
+## sky on Mobile and 0.58 on Forward+ in the same frame (film hidden), for a sheet of 0.546. Doubled in linear light on
+## Mobile; Forward+ and Compatibility (web) store full light and are unchanged. Another rendering method warns, so a
+## renderer change is seen rather than silently drawing the band at half or double.
+static func mul_colour(c: Color) -> Color:
+	match RenderingServer.get_current_rendering_method():
+		"forward_plus", "gl_compatibility", "dummy":
+			return c
+		"mobile":
+			var l := c.srgb_to_linear()
+			return Color(l.r * 2.0, l.g * 2.0, l.b * 2.0, l.a).linear_to_srgb()
+	push_warning("mul_colour: rendering method %s not measured; multiply colour left as is" % RenderingServer.get_current_rendering_method())
+	return c
+
+
 ## MATERIAL_FIX: each named material on `model` gets its own copy with the listed values.
 static func _fix_materials(model: Node, fixes: Dictionary) -> void:
 	var done := {}
@@ -3440,6 +3479,8 @@ static func _fix_materials(model: Node, fixes: Dictionary) -> void:
 				var f: Dictionary = fixes[m.resource_name]
 				for k: String in f:
 					own.set(k, f[k])
+				if own.blend_mode == BaseMaterial3D.BLEND_MODE_MUL:
+					own.albedo_color = mul_colour(own.albedo_color)
 				done[m] = own
 			mi.set_surface_override_material(i, done[m])
 

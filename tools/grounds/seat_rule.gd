@@ -117,7 +117,8 @@ func check(slug: String, parent: Node, write := false) -> Dictionary:
 			var fl = _ray(p + Vector3(0, 0.25, 0), p - Vector3(0, LOOK_DOWN, 0))
 			var drop := INF if fl == null else p.y - float(fl.y)
 			var base := p.y - 0.3 if fl == null else float(fl.y)
-			var up = _ray(Vector3(p.x, maxf(base, p.y) + 0.05, p.z), Vector3(p.x, base + HEADROOM + 0.05, p.z))
+			# headroom from the tread up (a roof or tier between the tread and the seat counts too)
+			var up = _ray(Vector3(p.x, base + 0.05, p.z), Vector3(p.x, base + HEADROOM + 0.05, p.z))
 			var clear := INF if up == null else float(up.y) - base
 			var g := fit * p
 			var in_field := pow(g.x / fence.x, 2) + pow(g.z / fence.y, 2) < 1.0

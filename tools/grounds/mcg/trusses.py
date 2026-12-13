@@ -34,6 +34,17 @@ MAST_W = 2.0                   # lattice section, m a side
 BOOM_W = 1.6
 CHORD = 0.22
 BRACE = 0.12
+# The bracket on each frame's head. FIT on 07 (no other view measures it): photo 07 (Shane Warne roof, 2013, from the
+# city end's seats) shows each frame above the roof's front edge only as two posts and a crossbar, no diagonals,
+# standing on the edge line. Measured on the full-size photo at the 6 middle frames (bearings 161-192) and projected
+# through its camera: post centres 1.41-1.43 m apart along the roof edge, tips 5.56-5.71 m over the roof (the head,
+# mcg.json trusses.top, sits 3.51 m over it), posts ~2 px wide (0.35 m), the crossbar 1-1.5 px deep and AT the posts'
+# tips: a Π with nothing above the bar (photo 07 zoomed 10x at the frames at x 523 and 657, orchestrator 13 Dec 22:26).
+PI_GAP = 1.42      # post centres, m along the roof edge
+PI_H = 2.17        # posts' height over the frame's head
+PI_POST = 0.35
+PI_BAR = 0.25
+PI_BAR_DOWN = 0.0  # crossbar's top under the posts' tips (none: the bar is the top)
 
 verts = []
 
@@ -87,6 +98,20 @@ def lattice(a, b, w, col=STEEL):
                 box(p + c1, q + c0, BRACE, col)
 
 
+def bracket(top):
+    """The bracket on a frame's head (PI_*): a plate capping the mast's lattice, two posts on it 1.42 m apart along the
+    roof edge, a crossbar between them along their tips."""
+    bb = math.atan2(top[0], -top[2])
+    t = np.array([math.cos(bb), 0.0, math.sin(bb)])  # along the roof edge (the bearing's tangent)
+    up = np.array([0.0, 1.0, 0.0])
+    box(top - up * CHORD, top, MAST_W + CHORD, STEEL)
+    feet = [top + t * s * PI_GAP / 2 for s in (-1, 1)]
+    for f in feet:
+        box(f, f + up * PI_H, PI_POST, STEEL)
+    yb = PI_H - PI_BAR_DOWN - PI_BAR / 2
+    box(feet[0] + up * yb, feet[1] + up * yb, PI_BAR, STEEL)
+
+
 def frames(tris):
     """Each truss frame of the model: (mast foot, mast top, boom foot), glTF metres."""
     P = tris.reshape(-1, 3)
@@ -102,8 +127,8 @@ def frames(tris):
     out = []
     for g in groups:
         Q = P[g]
-        if Q[:, 1].max() - Q[:, 1].min() < 8.0:
-            continue        # the short ties between frames: kept as built (see ties())
+        if Q[:, 1].max() - Q[:, 1].min() < 2.0:
+            continue        # the short ties between frames (0.35 m tall; a frame 3.8-6.7 m): kept as built (see ties())
         r = np.hypot(Q[:, 0], Q[:, 2])
         top = Q[np.argmax(Q[:, 1])]
         foot = np.array([top[0], Q[:, 1].min(), top[2]])
@@ -123,8 +148,52 @@ def ties(tris):
             verts.append(list(p) + list(n / ln) + list(STEEL))
 
 
+class Underside:
+    """The roof's underside (its soffit faces): the height of the lowest one over a point, or None off the roof."""
+
+    def __init__(self, meshes):
+        t = np.concatenate([t for name, mat, t in meshes if str(mat).startswith("roof_soffit")])
+        self.t = t
+        self.c = t[:, :, [0, 2]].mean(1)
+
+    def at(self, p):
+        near = np.nonzero(np.hypot(*(self.c - (p[0], p[2])).T) < 4.0)[0]
+        best = None
+        for k in near:
+            a, b, c = self.t[k]
+            d = (b[0] - a[0]) * (c[2] - a[2]) - (c[0] - a[0]) * (b[2] - a[2])
+            if abs(d) < 1e-9:
+                continue
+            u = ((b[0] - p[0]) * (c[2] - p[2]) - (c[0] - p[0]) * (b[2] - p[2])) / d
+            v = ((c[0] - p[0]) * (a[2] - p[2]) - (a[0] - p[0]) * (c[2] - p[2])) / d
+            if min(u, v, 1 - u - v) < -1e-6:
+                continue
+            y = u * a[1] + v * b[1] + (1 - u - v) * c[1]
+            best = y if best is None else min(best, y)
+        return best
+
+
+def clear_of(under, a, b, drop):
+    """Raise end b of a lattice a->b until no chord hangs below the roof's underside, its lowest chord being drop below
+    the line (the R2 view from the seats showed teal chords under the Warne roof: booms 0.2-0.3 m through it, mast feet
+    0.8 m below it)."""
+    b = np.asarray(b, float).copy()
+    for _ in range(40):
+        low = 0.0
+        for f in np.linspace(0.0, 1.0, 25):
+            p = a + (b - a) * f
+            z = under.at(p)
+            if z is not None:
+                low = max(low, z + 0.1 - (p[1] - drop))
+        if low <= 0.0:
+            break
+        b[1] += min(low, 0.25)
+    return b
+
+
 def main():
     _, meshes = load(GLB)
+    under = Underside(meshes)
     tris = np.concatenate([t for name, mat, t in meshes if name == "trusses"])
     fr = frames(tris)
     keep = []
@@ -139,14 +208,20 @@ def main():
         # down to its foot on the roof; a light box caps the mast.
         out = np.array([top[0], 0.0, top[2]])
         out /= np.linalg.norm(out)
-        lattice(foot - np.array([0.0, 4.0, 0.0]), top, MAST_W)
+        # (no end hangs below the roof's underside: under the roof the seats see it, and the photos show none)
+        # (a mast's back chords stand 1 m behind its line, where the underside is ~0.2 m lower)
+        lattice(clear_of(under, top, foot - np.array([0.0, 4.0, 0.0]), 0.45), top, MAST_W)
         head = top - np.array([0.0, MAST_W * 0.5, 0.0])
-        lattice(head, front, BOOM_W)
+        tip = clear_of(under, head, front, BOOM_W * 0.75)
+        lattice(head, tip, BOOM_W)
         # The back stay: from the mast's head down and out to the stand's back wall.
-        lattice(head, foot + out * 7.0 - np.array([0.0, 3.0, 0.0]), BOOM_W * 0.8)
-        # The plate at the boom's tip, seen from above as a dash at each frame.
-        d = (head - front) / np.linalg.norm(head - front)
-        box(front - d * 0.3 + np.array([0, 0.6, 0]), front + d * 1.2 + np.array([0, 0.6, 0]), 0.9, NODE)
+        lattice(head, clear_of(under, head, foot + out * 7.0 - np.array([0.0, 3.0, 0.0]), BOOM_W * 0.6), BOOM_W * 0.8)
+        bracket(top)
+        # The plate at the boom's tip, seen from above as a dash at each frame: on the boom's own axis, inside its 1.6 m
+        # section (it stood 0.6 m over the model's front point, and at the frame at bearing 228.6 that put it 3.7 px over
+        # the roof's edge from photo 07's seat, where the photo shows only sky; orchestrator 13 Dec 23:2x).
+        d = (head - tip) / np.linalg.norm(head - tip)
+        box(tip - d * 0.3, tip + d * 1.2, 0.9, NODE)
     a = np.array(verts, "<f4")
     a.tofile(OUT)
     print("frames", len(fr), "triangles", len(a) // 3)

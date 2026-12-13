@@ -899,8 +899,8 @@ func _test_learning_a_position() -> void:
 				"Switching plan ends the project; this season's chance is spent")
 
 
-## A Unicorn is born, not trained (director, 2026-10-08): a hand-picked few
-## and a rare tall draft prospect. He plays forward, midfield and back, and on
+## A Unicorn is born, not trained (director, 2026-10-08): a hand-picked few,
+## only utilities who can ruck (director 2026-12-13). He plays forward, midfield and back, and on
 ## the ground fills one missing place in one synergy, in his line for a line
 ## synergy.
 func _test_unicorn() -> void:
@@ -915,34 +915,37 @@ func _test_unicorn() -> void:
 	_check(Traits.is_unicorn(born) and Traits.of(born).has("unicorn")
 			and Ratings.positions(born).has("FWD") and Ratings.positions(born).has("MID")
 			and Ratings.positions(born).has("DEF"), "A born Unicorn can be picked at forward, midfield and back")
-	# The director's three at the start, and nobody else; a move keeps it.
+	# The director's four at the start, utilities who can ruck, and nobody else; a move keeps it.
 	var start := []
 	for p in GameDB.players:
 		if Traits.is_unicorn(p):
 			start.append("%s %s" % [p["first"], p["last"]])
 	start.sort()
-	_check(start == ["Luke Jackson", "Mark Blicavs", "Sam Darcy"], "The Unicorns at the start: %s" % str(start))
+	_check(start == ["Luke Jackson", "Mac Andrew", "Mark Blicavs", "Rory Lobb"], "The Unicorns at the start: %s" % str(start))
+	_check(not start.has("Harrison Petty") and not start.has("Tom McDonald"),
+			"Petty and McDonald ruck as utilities but are not Unicorns (director 2026-12-13)")
+	for name in GameDB.UNICORNS:
+		var lines: Array = []
+		for key in GameDB.UTILITIES:
+			if str(key).ends_with("|" + str(name)):
+				lines = GameDB.UTILITIES[key]
+		_check(lines.has("RUCK"), "Every Unicorn is a utility who can ruck: %s (%s)" % [name, str(lines)])
+	var darcy := {"first": "Sam", "last": "Darcy", "unicorn": true}
+	GameDB.mark_unicorns([darcy])
+	_check(not Traits.is_unicorn(darcy), "Sam Darcy loses it in a save from before (director 2026-12-13)")
 	var moved := {"first": "Luke", "last": "Jackson", "club": "COL"}
 	GameDB.mark_unicorns([moved])
 	_check(Traits.is_unicorn(moved), "A Unicorn keeps it wherever the draft sends him (a save from before)")
 	var fake := {"first": "Luke", "last": "Jackson", "generated": true}
 	GameDB.mark_unicorns([fake])
 	_check(not Traits.is_unicorn(fake), "A generated player who shares the name is not one")
-	# Rare in later classes: about two in five, its tallest non-ruck 194 cm+.
-	var with_one := 0
-	var bad := ""
+	# No draft class makes one (director 2026-12-13): only the hand-picked few.
+	var made := 0
 	for y in range(2027, 2057):
-		var n := 0
 		for p in Prospects.generate_class(y, 77):
 			if Traits.is_unicorn(p):
-				n += 1
-				if str(p["role"]) == "RUCK" or float(p["height_cm"]) < Prospects.UNICORN_MIN_CM:
-					bad = "%d: %s %.0f" % [y, p["role"], float(p["height_cm"])]
-		if n > 1:
-			bad = "%d: %d in one class" % [y, n]
-		with_one += 1 if n == 1 else 0
-	_check(bad == "" and with_one >= 6 and with_one <= 18,
-			"A Unicorn in %d of 30 classes, never more than one, always tall (%s)" % [with_one, bad])
+				made += 1
+	_check(made == 0, "No Unicorn in 30 later draft classes (%d)" % made)
 	u["unicorn"] = true
 	# Built from the synergy rules, so the test holds whatever the counts are.
 	var er: Dictionary = Traits.SYNERGIES["engine_room"]["needs"]

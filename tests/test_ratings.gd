@@ -441,7 +441,7 @@ func _test_save_carries_no_ovr() -> void:
 	_check(int(Rating.ovr(q)) == right, "his OVR reads the same after a load (%d, was %d)" % [int(Rating.ovr(q)), right])
 
 
-## The utilities (director 2026-12-13): 28 hand-picked players, each +2 on his
+## The utilities (director 2026-12-13): 20 hand-picked players, each +2 on his
 ## headline OVR and pickable in each of his lines. Keyed by club and name, so
 ## West Coast's Bailey Williams (a ruck) is not the Bulldogs' half back.
 func _test_utilities() -> void:
@@ -456,8 +456,8 @@ func _test_utilities() -> void:
 			holmes = p
 		if key == "WCE|Bailey Williams":
 			wce_williams = p
-	_check(found.size() == GameDB.UTILITIES.size() and GameDB.UTILITIES.size() == 28,
-			"All 28 utilities load at the start (%d found)" % found.size())
+	_check(found.size() == GameDB.UTILITIES.size() and GameDB.UTILITIES.size() == 20,
+			"All 20 utilities load at the start (%d found)" % found.size())
 	_check(not holmes.is_empty() and not holmes.has("utility"), "Max Holmes, a pure mid, is not a utility")
 	_check(not wce_williams.is_empty() and not wce_williams.has("utility"),
 			"West Coast's Bailey Williams is not the Bulldogs' utility")
@@ -477,3 +477,9 @@ func _test_utilities() -> void:
 	GameDB.mark_utilities([old_save])
 	_check(old_save.has("utility") and int(old_save["potential"]) == int(Rating.ovr(old_save)),
 			"A save from before: his POT comes up to his new OVR (%d)" % int(old_save["potential"]))
+	# Taken off the list (director 2026-12-13: "Zorko: not a utility").
+	var dropped := {"first": "Dayne", "last": "Zorko", "data_club": "BRL", "utility": ["DEF", "MID"]}
+	GameDB.mark_utilities([dropped])
+	_check(not dropped.has("utility"), "Zorko, taken off the list, loses it in an old save")
+	_check(GameDB.UTILITIES.get("GEE|Mark Blicavs", []) == ["MID", "RUCK"],
+			"Blicavs's lines are the director's: inside mid, wing and ruck")

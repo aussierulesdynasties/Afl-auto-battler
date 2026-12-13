@@ -50,7 +50,8 @@ const SECOND_TIER_KEY := "second_tier"
 ## Every shipped dataset by id. A row holds data_season, start_year and
 ## start_date, then a path for each file key it has (FILE_KEYS) and the
 ## STATE_LEAGUES_KEY or SECOND_TIER_KEY folder. The 2026 row also names
-## "indigenous", "national_draft" and "bests", which FILE_KEYS does not list.
+## "indigenous", "national_draft", "bests" and "player_roles" (the director's
+## roles for each player, GameDB.mark_player_roles), which FILE_KEYS does not list.
 const _TABLE := {
 	# The 2020 start: lists rated on 2019, built by
 	# tools/legacy_1990s/build_start_2020.py (TODO row 142). 2020 plays its
@@ -80,6 +81,7 @@ const _TABLE := {
 		"list_additions": "res://data/list_additions_2026.csv",
 		"list_addition_stats": "res://data/list_additions_stats.csv",
 		"attributes": "res://data/attributes_2026.csv",
+		"player_roles": "res://data/player_roles_2026.csv",
 		"list_types": "res://data/list_types_2026.csv",
 		"departures": "res://data/departures_2026.csv",
 		"club_moves": "res://data/club_moves_2026.csv",

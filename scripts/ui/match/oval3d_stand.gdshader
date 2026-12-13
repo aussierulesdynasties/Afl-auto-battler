@@ -16,6 +16,14 @@ uniform float grey_out = 0.0;   // takes this share of the colour toward grey (a
 // a roof's olive underside (soffit) seen from above it, as a sliver along the rails: grey, as the roof's steel reads
 // (C2, the cloud's air view of the shut roof: an olive band along each rail)
 uniform bool soffit = false;
+// A roof's ribbed steel sheet seen from below (GroundModels.RIBS): ribs running front to back (radial from the ground's
+// centre in the model's own frame), rib_pitch metres apart at rib_r metres out, shading the sheet by rib_shade of its
+// colour peak to peak in a sine across each rib (photo R2, 2022, the Warne roof: 150 mm, 8-9%). Faded out where a rib is
+// under ~2 px on screen, so a far roof stays a flat sheet instead of shimmering. rib_pitch 0: no ribs.
+uniform float rib_pitch = 0.0;
+uniform float rib_r = 105.0;
+uniform float rib_shade = 0.0;
+varying vec3 model_pos;
 uniform float roughness_v = 0.85;
 // The model's occlusion map, when it has one (glTF occlusion, red): it dims the sky's light and not the sun's.
 uniform bool use_ao = false;
@@ -77,6 +85,7 @@ uniform float facing_reach = 0.0;
 // whose windows light after dark (oval_night, 0 by day .. 1 at night).
 uniform bool lit_windows = false;
 uniform int faces = 0;   // a sheet drawn twice (GroundModels.SHELL "both"): 1 its front face only, 2 its back only
+// 3 (GroundModels.FRONT_ONLY): its front face only, but both cast its shadow (the MCG clear band's top: seen through from below, its sun shadow as before)
 uniform float windows_from = 0.0;   // no office windows inside this many metres of the centre (the stadium's own glass)
 global uniform float oval_night;
 // A paint warmed against the day's blue sky light (GroundModels.night_tint) is taken back to its grey under the night
@@ -118,13 +127,22 @@ vec4 sheet(vec2 uv, vec2 pick) {
 	return c;
 }
 
+void vertex() {
+	model_pos = VERTEX;
+}
+
 void fragment() {
-	if ((faces == 1 && !FRONT_FACING) || (faces == 2 && FRONT_FACING)) {
+	if ((faces == 1 && !FRONT_FACING) || (faces == 2 && FRONT_FACING) || (faces == 3 && !FRONT_FACING && !IN_SHADOW_PASS)) {
 		discard;
 	}
 	vec4 a = (atlas ? sheet(UV, UV2) : texture(albedo_tex, UV * uv_scale.xy + uv_offset.xy)) * albedo_col;
 	if (use_vcol) {
 		a.rgb *= COLOR.rgb;
+	}
+	if (rib_pitch > 0.0) {
+		float rs = atan(model_pos.x, -model_pos.z) * rib_r / rib_pitch;   // ribs counted round the ground
+		float fade = 1.0 - smoothstep(0.25, 0.5, fwidth(rs));
+		a.rgb *= 1.0 + 0.5 * rib_shade * fade * sin(6.2831853 * rs);
 	}
 	// A shut roof seen from above it (the aerial orbit: the trusses stand over the roof sheet) is outdoors: none of the
 	// indoor greying or shade, and the day's sun on every face that sees the sky (round 19 orbit: shaded as from below,

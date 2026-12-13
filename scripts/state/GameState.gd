@@ -1705,6 +1705,7 @@ func _restore_career(state: Dictionary) -> bool:
 	_migrate_injury_logs()
 	_mark_unicorns()
 	_mark_utilities()
+	_mark_player_roles()
 	_backfill_potential()
 	ensure_contracts()
 	if season != null and board.is_empty() and my_club != "":
@@ -1783,6 +1784,8 @@ func ensure_temperaments() -> int:
 ## A save from before born Unicorns (2026-10-08): the hand-picked ones get
 ## their flag back wherever they now play. A Unicorn made by training under
 ## the old rule stays a player of his learned positions, without the trait.
+## Since 2026-12-13 only GameDB.UNICORNS keep it: Sam Darcy, Xavier Ladbrook
+## and any draft-class Unicorn in an older save lose it on load.
 func _mark_unicorns() -> void:
 	var all: Array = my_list + free_agents + GameDB.draftees
 	if season != null:
@@ -1800,6 +1803,16 @@ func _mark_utilities() -> void:
 		for code in season.lists:
 			all.append_array(season.lists[code])
 	GameDB.mark_utilities(all)
+
+
+## A save from before the director's player roles (2026-12-13): each real
+## player gets his roles (GameDB.mark_player_roles), wherever he now plays.
+func _mark_player_roles() -> void:
+	var all: Array = my_list + free_agents + GameDB.draftees
+	if season != null:
+		for code in season.lists:
+			all.append_array(season.lists[code])
+	GameDB.mark_player_roles(all)
 
 
 ## Career records (Career.gd) arrived with save format 1; a listed player's
