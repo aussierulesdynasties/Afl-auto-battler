@@ -4016,7 +4016,7 @@ const GPS_TAGGER_MULT := 1.08
 const GPS_TAGGED_MULT := 1.06
 ## The rating from which a player rotates on the policy's star line
 ## instead of its role line.
-const STAR_OVR := 80
+const STAR_OVR := 85
 ## Energy below which a player is rotated off: stars are ridden harder.
 const ROTATION_POLICIES := {
 	"hard": {"label": "Protect freshness", "role": 80.0, "star": 68.0,

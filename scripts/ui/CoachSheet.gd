@@ -50,6 +50,10 @@ static func open(host: Control, c: Dictionary, on_close: Callable = Callable()) 
 		var fit := _row("Fit for this job", Coaches.grade(Coaches.role_fit(c, job)))
 		fit.name = "CoachFit"
 		skills.add_child(fit)
+		if c.has("wage") and not str(c.get("club", "")).is_empty():
+			var pay := _row("Wage", "%s a season" % ClubMoney.text(int(c["wage"]), GameState.money_year()))
+			pay.name = "CoachWage"
+			skills.add_child(pay)
 
 	v.add_child(what)
 

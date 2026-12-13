@@ -15,6 +15,17 @@ extends RefCounted
 ## Each man is {side, slot, player, id, name, number, club, hand, move}, move
 ## his BrainMovement.
 ##
+## A world made with ball_up starts with a centre ball-up (step C1,
+## BrainRuckContest): the umpire's throw drawn from the world's dice once the
+## setup has drawn, before any mind; the two rucks start their run in
+## ruck_runin_lead_s before the ball leaves the umpire's hand, everyone else
+## stands where the setup put him until it does. From then on the contest
+## moves the two rucks, not their own BrainMovement, until the hit is settled
+## and both are back on the ground: "throwup" happens as the ball leaves the
+## hand, then "hitout" by the winner, or "no_hitout" (for the minds only)
+## when neither ruck wins it. Where the hit sends the ball is step C2: until
+## then the ball flies on as thrown.
+##
 ## Each step, in this order:
 ## 1. thinks: every man due thinks, in man order, each from his own BrainView of
 ##    the world as it stood at the start of the step. He thinks every quarter
@@ -27,15 +38,17 @@ extends RefCounted
 ##    DIR-2026-12-11-REACT); else he just heads for it (set_target), which never
 ##    starts or stretches a carry, so a man re-reckoning a moving target never
 ##    stops because something happened elsewhere.
-## 2. every man moves one step;
+## 2. every man moves one step: the rucks in a ball-up by its contest, which
+##    also settles their only contact so far (chest to chest), and nobody else
+##    before the throw;
 ## 3. the ball: a held ball goes with its holder at the height he took it, any
 ##    other ball moves by itself (BrainBall.step);
-## 4. contacts: none yet (step C);
-## 5. the clock moves on a step; every 0.1 s the log, if there is one, is handed
+## 4. the clock moves on a step; the throw leaves the hand, and the hit is told,
+##    at the step they fall on; every 0.1 s the log, if there is one, is handed
 ##    a frame of the world as it now stands.
 ##
-## One set of dice per world: the setup draws first, then the minds in man
-## order. The world hands its log things and never reads it back, so a run with
+## One set of dice per world: the setup draws first, then the throw (a
+## ball-up only), then the minds in man order. The world hands its log things and never reads it back, so a run with
 ## a log, with none, or with one that keeps nothing plays the same to the bit.
 ##
 ## A mind is any object with think(i, view, ground, dice) -> {target: Vector2,
@@ -45,6 +58,9 @@ extends RefCounted
 
 const MEN := 36
 const A_SIDE := 18
+## The two rucks: the RUCK slot of each side (BrainRules.SLOT_KEYS).
+const HOME_RUCK := 11
+const AWAY_RUCK := A_SIDE + 11
 
 var data: BrainData
 var ground: BrainGround
@@ -63,6 +79,10 @@ var label := ""
 var problems: Array = []
 ## Everything that has happened: read-only {t, kind, i}, oldest first.
 var happenings: Array = []
+## The ball-up's two rucks while it holds them, else null.
+var ruck_contest: BrainRuckContest = null
+## The step at which the ball-up's throw leaves the hand, -1 with none.
+var throw_step := -1
 
 var _dice: RandomNumberGenerator
 var _minds: Array = []
@@ -72,23 +92,24 @@ var _roster: Array = []
 ## Each man's first think step, and how many happenings he had seen at his last.
 var _first := PackedInt32Array()
 var _heard := PackedInt32Array()
+var _hit_told := false
 
 
 ## The world for `home` v `away` (FormationView.assign lists) on `on`, its dice
 ## seeded with `with_seed`, man i decided by `minds[i]`, frames handed to
-## `to_log` or to nobody.
+## `to_log` or to nobody; with `ball_up`, play starts with a centre ball-up.
 static func make(brain_data: BrainData, on: BrainGround, home: Array, away: Array, with_seed: int,
-		minds: Array, to_log = null) -> BrainWorld:
+		minds: Array, to_log = null, ball_up := false) -> BrainWorld:
 	var dice := RandomNumberGenerator.new()
 	dice.seed = with_seed
 	var placed := BrainCentreSetup.place(on, brain_data, home, away, dice)
-	return BrainWorld.new(brain_data, on, placed, dice, minds, to_log)
+	return BrainWorld.new(brain_data, on, placed, dice, minds, to_log, ball_up)
 
 
 ## The world from a setup already placed (`placed`, BrainCentreSetup.place's
 ## result) with the dice that placed it; make() is the usual way in.
 func _init(brain_data: BrainData, on: BrainGround, placed: Dictionary, dice: RandomNumberGenerator, minds: Array,
-		to_log = null) -> void:
+		to_log = null, ball_up := false) -> void:
 	data = brain_data
 	ground = on
 	_dice = dice
@@ -117,6 +138,12 @@ func _init(brain_data: BrainData, on: BrainGround, placed: Dictionary, dice: Ran
 		return
 	men = built
 	ball = b
+	if ball_up:
+		_centre_ball_up()
+		if not problems.is_empty():
+			men = []
+			ball = null
+			return
 	_minds = minds.duplicate()
 	_log = to_log
 	_heard.resize(MEN)
@@ -194,16 +221,80 @@ func step() -> void:
 		for k in due:
 			if not _think(k, _view_of(places.duplicate(), speeds.duplicate(), _news(k))):
 				return
-	for m in men:
-		(m["move"] as BrainMovement).step(step_s)
+	var standing := throw_step >= 0 and steps < throw_step
+	for i in MEN:
+		if ruck_contest != null and (i == HOME_RUCK or i == AWAY_RUCK):
+			continue
+		if not standing:
+			(men[i]["move"] as BrainMovement).step(step_s)
+	if ruck_contest != null:
+		ruck_contest.step()
+		_place_rucks()
 	if ball.mode == BrainBall.Mode.HELD:
 		var at: Vector2 = (men[ball.holder]["move"] as BrainMovement).pos
 		ball.carry(Vector3(at.x, at.y, ball.pos.z))
 	else:
 		ball.step(step_s)
 	steps += 1
+	if steps == throw_step:
+		ball.launch(ruck_contest.release_at, ruck_contest.release_vel, true)
+		happen("throwup")
+	if ruck_contest != null:
+		_tell_hit()
 	if _log != null and steps % log_every == 0:
 		_hand_frame()
+
+
+## The centre ball-up from where the setup put the men (see the class notes):
+## the world stops, with the problem named, when its rucks cannot contest
+## (no known height, weight or Ruck rating: no line gives a default).
+func _centre_ball_up() -> void:
+	var who: Array = []
+	for i in [HOME_RUCK, AWAY_RUCK]:
+		var m: Dictionary = men[i]
+		var mv: BrainMovement = m["move"]
+		var p: Dictionary = m["player"]
+		var attr = p.get("attr", null)
+		who.append({"out_m": absf(mv.pos.x), "top": mv.top, "tau": mv.tau, "height_cm": p.get("height_cm", null),
+				"ruck": (attr as Dictionary).get("ruck", null) if attr is Dictionary else null,
+				"weight_kg": p.get("weight_kg", null), "hand": m["hand"], "side": m["side"]})
+	var c := BrainRuckContest.new(data, step_s, who[0], who[1])
+	if not c.ok():
+		problems.append_array(c.problems)
+		return
+	c.throw_up(_dice)
+	ruck_contest = c
+	throw_step = steps + c.release_step
+	_hit_told = false
+	ball.set_dead(c.release_at)
+	_place_rucks()
+
+
+## The rucks where the contest has them; handed back to their own movement
+## once it is done. From the umpire's step on, the contest moves them: each
+## stands back where his run-in started (his setup spot plus the ground his
+## lead covers) and half a shoulder off the line, so the setup's ruck spot is
+## not where he is when the ball goes up. The setup's mids keep their own spots.
+func _place_rucks() -> void:
+	for k in 2:
+		var mv: BrainMovement = men[HOME_RUCK if k == 0 else AWAY_RUCK]["move"]
+		mv.pos = ruck_contest.place(k)
+		mv.set_velocity(ruck_contest.velocity(k))
+
+
+## Tell the hit at the step it is settled; let the rucks go once both are down.
+func _tell_hit() -> void:
+	if not _hit_told and ruck_contest.result != "":
+		_hit_told = true
+		match ruck_contest.result:
+			"home":
+				happen("hitout", HOME_RUCK)
+			"away":
+				happen("hitout", AWAY_RUCK)
+			_:
+				happen("no_hitout")
+	if ruck_contest.done():
+		ruck_contest = null
 
 
 ## Man `k` thinks from `seen`; false (and the world stops) when his mind gives

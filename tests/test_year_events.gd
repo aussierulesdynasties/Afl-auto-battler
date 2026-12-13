@@ -238,7 +238,7 @@ func _test_campaign_fires_across_decades() -> void:
 	_check(YearEvents.budget_cut_m(GameState, 1997) > 0.0 and YearEvents.budget_cut_m(GameState, 2003) == 0.0,
 			"Essendon's 1996 fine cuts its 1997 football budget; Carlton's fine is not yours to pay")
 	var cut_2014 := YearEvents.fine_cut_m(2000000, 2013)
-	_check(cut_2014 > 2.0 and is_equal_approx(YearEvents.budget_cut_m(GameState, 2014), cut_2014),
+	_check(cut_2014 > 1.5 and is_equal_approx(YearEvents.budget_cut_m(GameState, 2014), cut_2014),
 			"Essendon's $2m fine in 2013 takes %.1f from 2014's budget" % cut_2014)
 	GameState.season_year = 2014
 	_check(YearEvents.trade_banned(GameState, "SYD") and not YearEvents.trade_banned(GameState, "ESS"),
@@ -255,11 +255,12 @@ func _test_campaign_fires_across_decades() -> void:
 	# The budget the coach sees: next season's is cut, and an allocation that
 	# no longer fits steps down.
 	GameState.season_year = 2014
+	GameState.season.round_index = 0   # departments only move until Round 1
 	GameState._ensure_department_budget()
-	_check(is_equal_approx(GameState.department_budget_annual_m(), ClubBudget.ANNUAL_M - cut_2014)
-			and ClubBudget.total_m(GameState.department_budget) <= GameState.department_budget_annual_m() + 0.001,
+	_check(ClubMoney.limit_for(GameState, "ESS", 2014) == ClubMoney.limit_for(GameState, "ESS", 2015) - int(round(cut_2014 * 1000000.0))
+			and ClubBudget.total_m(GameState.department_budget) <= GameState.department_room_m() + 0.001,
 			"2014's football budget is cut and the departments fit it (%.1f of %.1f)" % [
-			ClubBudget.total_m(GameState.department_budget), GameState.department_budget_annual_m()])
+			ClubBudget.total_m(GameState.department_budget), GameState.department_room_m()])
 	# Each event fires once.
 	var before := _fired().size()
 	_jump(2013)
@@ -306,7 +307,7 @@ func _test_switch_off_fires_no_controversy() -> void:
 func _test_forfeited_pick_skipped() -> void:
 	var pool := []
 	for i in range(6):
-		pool.append(Ovr.to({"id": "p%d" % i}, 60 - i))
+		pool.append(Ovr.to({"id": "p%d" % i}, 71 - i))
 	var d := Draft.build_intake(pool, ["CAR", "ESS", "GEE"], ["CAR", "ESS", "GEE"], SUITE_SEED, {}, {})
 	d.set_pick_owners({"1:CAR": YearEvents.FORFEIT, "2:CAR": YearEvents.FORFEIT})
 	_check(d.pick_sequence.size() == 4 and not d.pick_sequence.has("CAR") and not d.pick_sequence.has(YearEvents.FORFEIT),

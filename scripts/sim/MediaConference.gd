@@ -62,7 +62,13 @@ const UPSET_GAP := 8
 const UPSET_FROM_ROUND := 6
 ## The day's other stories, held back the round after any conference.
 const STORY_KEYS := ["comeback", "blown_lead", "milestone", "debut", "upset_loss", "upset_win",
-		"losing_run", "winning_run", "wayward"]
+		"losing_run", "winning_run", "wayward", "big_contract", "over_cap", "afl_help"]
+## Asked once a season: the off-season's news doesn't change until the next.
+const YEARLY_KEYS := ["over_cap", "afl_help"]
+## A wage the press asks about (director 2026-12-13: $1m or more).
+const BIG_WAGE := 1000000
+## A poor game for him: among this many lowest rated of your side.
+const POOR_LAST := 4
 ## Rounds after any conference before a story of the day can be asked.
 const STORY_GAP := 2
 ## The losing run first asked about, then every second loss after it.
@@ -334,6 +340,8 @@ static func pick(ctx: Dictionary, recent: Dictionary) -> Dictionary:
 				"Our forwards have to kick straighter.", "We're creating the shots. They'll come.",
 				"They'll kick them next week. I back them."))
 
+	candidates.append_array(_money_questions(ctx, asked, round_no))
+
 	# Not every ordinary match earns a conference. A notable factual trigger is required.
 	var last_any := -999
 	for k in recent:
@@ -343,6 +351,8 @@ static func pick(ctx: Dictionary, recent: Dictionary) -> Dictionary:
 	for q in candidates:
 		var key := str(q["key"])
 		var last = recent.get(key, -999)
+		if key in YEARLY_KEYS and last is Dictionary and int(last.get("year", 0)) == year:
+			continue
 		# {"year", "round"}: rounds restart each season, so last year's ask is off cooldown.
 		if last is Dictionary:
 			last = int(last.get("round", -999)) if int(last.get("year", 0)) == int(ctx.get("year", 0)) else -999
@@ -352,7 +362,7 @@ static func pick(ctx: Dictionary, recent: Dictionary) -> Dictionary:
 		# after a conference: fewer, weightier pressers.
 		if key in STORY_KEYS and round_no - last_any < STORY_GAP:
 			continue
-		var wait := YOUNG_SIDE_COOLDOWN if key == "young_side" else COOLDOWN_ROUNDS
+		var wait := YOUNG_SIDE_COOLDOWN if key in ["young_side", "big_contract"] else COOLDOWN_ROUNDS
 		if round_no - int(last) > wait:
 			# A young side moves the odds of every answer (see chance()).
 			q["young"] = young
@@ -1212,6 +1222,42 @@ static func _ordinal(n: int) -> String:
 			2: suffix = "nd"
 			3: suffix = "rd"
 	return "%d%s" % [n, suffix]
+
+
+## The club's money in the news (director 2026-12-13: "A big contract, Over the salary cap,
+## AFL help"), behind every question about the match itself.
+static func _money_questions(ctx: Dictionary, asked: Dictionary, round_no: int) -> Array:
+	var out := []
+	var fine := str(ctx.get("breach", ""))
+	if fine != "":
+		out.append(_q("over_cap", "muckraker", "The AFL caught you over the salary cap and took %s off this year's cap. Was it worth it?" % fine,
+				round_no, "Only if these players win us games.", "We backed our plan and paid for it.",
+				"These players were worth every dollar."))
+	var help: Dictionary = ctx.get("afl_help", {})
+	if not help.is_empty() and bool(help["mine"]):
+		out.append(_q("afl_help", "muckraker", "The AFL gave you an extra pick after three years under five wins. Do you need its help to win?",
+				round_no, "We do if the players keep losing.", "It's one pick. Our plan does the rest.",
+				"No. This group can win without it."))
+	elif not help.is_empty():
+		out.append(_q("afl_help", "bogan", "%s got an extra pick for three years under five wins. Is that fair on your mob?" % str(help["name"]),
+				round_no, "Our players get no favours. They have to earn it.", "Same rule for every club. We plan around it.",
+				"My players don't need a leg-up.", {}, 1))
+	var deal: Dictionary = ctx.get("contract", {})
+	if not deal.is_empty():
+		var great := bool(deal["great"])
+		var v := _turn(asked, "big_contract", 2)
+		var who := [str(deal["name"]), str(deal["wage"])]
+		if great:
+			out.append(_q("big_contract", "sycophant", ("%s is on %s this year and was your best today. Is that what you pay for?" if v == 0
+					else "%s earns %s and led the way today. Is he a bargain?") % who, round_no,
+					"For that money we need it every week.", "Yes. We built the plan around him.",
+					"He's worth it. The group knows it.", {}, v))
+		else:
+			out.append(_q("big_contract", "muckraker", ("%s is on %s this year. Was that good enough today?" if v == 0
+					else "%s earns %s and you barely saw him today. Are you getting your money's worth?") % who, round_no,
+					"No. He has to give us more.", "We didn't get him into the game. We'll fix that.",
+					"One quiet day. I'd sign him again.", {}, v + 2))
+	return out
 
 
 ## Builds one question: its key, the written version's id, round, words and journalist, and the three answers (criticise, method, back) plus a fourth about a named player when one is given.

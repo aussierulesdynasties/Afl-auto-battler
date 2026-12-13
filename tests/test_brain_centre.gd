@@ -6,20 +6,23 @@ extends RefCounted
 ## men, the ball, the clock, each man thinking every quarter second), the view
 ## each man thinks from, the reaction counted from the happening his mind
 ## answers, and the position log piece 2 reads and measures (tests (a), (f) and
-## (i) in the world). Tests (c)-(e), (g) and (h) wait for the steps that build
-## them. Where a line is missing (the shape of a ground with no line) the
-## classes refuse by name, and these tests check the refusal.
+## (i) in the world); and step C1: the centre ball-up's throw and the two rucks'
+## hit (BrainRuckContest), checked against the reference port it was written
+## from and in the world, with test (h). Tests (c)-(e) and (g) wait for the
+## steps that build them. Where a line is missing (the shape of a ground with no
+## line, a ruck with no known weight) the classes refuse by name, and these
+## tests check the refusal.
 ## Run through tests/run_brain_centre_tests.gd.
 ## Seeded by design: every setup draws from a RandomNumberGenerator seeded per
-## test (40000-40199; the world's passages 40000, 7, 21 and 3003); no match,
-## season or draft is played.
+## test (40000-40199; the world's passages 40000, 7, 21 and 3003; the rucks'
+## ball-ups 41000-41199); no match, season or draft is played.
 
 var failures: Array[String] = []
 var checks := 0
 
 const DIR := "res://scripts/sim/brain/"
 const CLASSES := ["BrainData", "BrainGround", "BrainBall", "BrainMovement", "BrainCentreSetup", "BrainWorld",
-		"BrainView", "BrainLog"]
+		"BrainView", "BrainLog", "BrainRuckContest"]
 ## The position-log checker piece 2 reads with (tools only; tests may load it,
 ## the brain never does).
 const POSLOG := "res://tools/balance/poslog.gd"
@@ -89,6 +92,77 @@ const HELD_Z := 1.0
 const HOLD_RUN := Vector2(0.0, 30.0)
 ## How far the reaction test sends each man. A test setting, not football.
 const RUN_M := 30.0
+## Step C1, the rucks' hit (BrainRuckContest). Six ball-ups worked out by the
+## reference port it was written from (Python, game_port.py, kept with the
+## review files in .claude/review/n3c_proto/), one of each result in each way
+## the rucks meet: the throw's top and where it comes down (x, y); each man's
+## [distance out at the release, top speed, sprint tau, height, Ruck rating,
+## weight, hitting hand], home then away; the port's [take-offs home and away,
+## first touches home and away (-1: none), met in the air, result]; a label
+## (how they meet first).
+const RUCK_GOLDEN := [
+		[4.943025582528576, -0.1777798672203321, -0.078584635260526,
+			[4.384271555967536, 7.66519012348825, 0.9590425738328703, 200.72717821956763, 58.67257773842765, 97.30152758018087, "L"],
+			[3.730234937865415, 7.657908010036444, 0.9579711700612334, 197.28813997051563, 82.42096175300165, 98.94819538228694, "L"],
+			[0.8529360570886624, 0.9531563053189294, 1.3346708782856134, 1.3418346169666504, false, "home"], "shoulder home LL"],
+		[5.098499888301282, -0.18771401346312033, -0.07401087058973939,
+			[3.944824080325203, 7.9594797636369385, 0.9987265112206256, 203.6333016420586, 75.24308973099382, 100.35725917125417, "R"],
+			[4.214466801550766, 8.165627192056467, 1.0225111437010312, 208.4806068328392, 45.64740737375311, 87.72011612475518, "R"],
+			[0.9880597957253712, 0.9841661405499484, 1.3764444160579552, 1.3730813826521329, false, "away"], "shoulder away RR"],
+		[4.9, 0.0, 0.12,
+			[3.944824080325203, 7.9594797636369385, 0.9987265112206256, 203.6333016420586, 75.24308973099382, 100.35725917125417, "R"],
+			[3.944824080325203, 7.9594797636369385, 0.9987265112206256, 203.6333016420586, 75.24308973099382, 100.35725917125417, "R"],
+			[0.9240597957253712, 0.9240597957253712, 1.313260835322046, 1.313260835322046, false, "loose"], "shoulder loose RR"],
+		[4.646037015423169, -0.18394505900806113, 0.14054714793328668,
+			[4.247552438024967, 8.76748432971193, 1.074683140537247, 202.70091271487388, 84.33495280842305, 103.6938535455616, "R"],
+			[4.167162609814865, 9.165911410649915, 1.0963087995201857, 196.07380364099419, 42.139166827592966, 102.98854254858551, "L"],
+			[0.7902767934272514, 0.8242847308105878, 1.208955818841547, 1.2352923443467199, true, "home"], "chest home RL"],
+		[4.64718622558581, -0.023066522564498287, -0.2836997794310485,
+			[4.3066518886830165, 8.828378394676559, 1.078622203969521, 210.55504385238467, 61.11004579883522, 112.02507817991136, "L"],
+			[3.9374408199891286, 9.137973392433043, 1.0951047240667826, 202.09160341361218, 87.43192003530397, 102.18422495153528, "R"],
+			[0.7975724346006707, 0.7867680429964736, 1.2106694271671299, 1.2042608258334988, true, "loose"], "chest loose LR"],
+		[4.374090862619543, 0.10924386972235291, -0.16647395420060374,
+			[4.496484300694626, 8.43286437777701, 1.0487340097620228, 203.49614358751546, 79.74697191342209, 93.34488698991657, "R"],
+			[3.344498852411858, 8.86772503732283, 1.0810432038531346, 211.9267579081554, 90.4129329695717, 94.4583165104665, "L"],
+			[0.8470403392148063, 0.6407388126817419, 1.1551288159939737, 1.0619129849259994, true, "away"], "chest away RL"],
+]
+## Slack for a take-off or touch time against the port's: both are worked in
+## doubles from the same formulas. A test-only numerical setting, not football.
+const RUCK_EPS := 1e-8
+## A contest is over long before 10 s of 1/40 s steps. A test setting.
+const RUCK_MAX_STEPS := 400
+## Ball-ups per share, throws per paired test, and the first seed. Test
+## settings, not football.
+const RUCK_N := 2000
+const RUCK_PAIRS := 200
+const RUCK_SEED := 41000
+## The rucks the port's figures use, changed one thing at a time: 205 cm, Ruck
+## 78, Speed 34, 100 kg, right-handed. Test settings.
+const RUCK_STD := [205.0, 78.0, 34.0, 100.0]
+## Test (h)'s lower Ruck rating; the higher is 30 more.
+const RUCK_LOW := 60.0
+## The port's figures over 40,000 ball-ups each (port_figures.py, kept with
+## game_port.py), both men's distances drawn across ruck_at_throw_m: [home wins
+## less away wins, its standard error, the loose share, its standard error],
+## as shares of all ball-ups.
+const RUCK_REF := {
+	"equal_shoulder": [-0.000575, 0.004221299176127534, 0.287225, 0.0022623372835134463],
+	"equal_chest": [-0.0093, 0.004432165131174604, 0.21415, 0.0020511568534609926],
+	"height_211_199": [0.97895, 0.001020501071777977, 0.0, 0.0],
+	"speed_60_34": [-0.113725, 0.004023498553420269, 0.339525, 0.0023677403488083317],
+	"weight_111_84": [0.1862, 0.00436041729654399, 0.2048, 0.0020177769946156093],
+}
+## How far (in standard errors, the port's and this run's together) a share may
+## sit off the port's. A test-only band, not football.
+const RUCK_SES := 3.0
+## The grand final's throw-to-hit time that throw_top_m is fitted to (GF26), and
+## the slack on the middle one. The slack is a test setting.
+const GF_HIT_S := 1.24
+const HIT_SLACK_S := 0.03
+## The frame-rate check: 40 ball-ups (seeds 41000-41039), 3 s each. Test
+## settings, not football.
+const FRAME_SEEDS := 40
+const FRAME_STEPS := 120
 
 var _s := {}
 var _data = null
@@ -124,6 +198,16 @@ func run() -> void:
 	_t("_test_world_stops_on_a_bad_intent")
 	_t("_test_world_ball_in_play_logged")
 	_t("_test_world_events_reach_the_probe")
+	_t("_test_ruck_contest_matches_the_reference")
+	_t("_test_ruck_hands_set_the_layout")
+	_t("_test_ruck_equal_rucks_even")
+	_t("_test_ruck_hit_time")
+	_t("_test_ruck_mirror")
+	_t("_test_ruck_height")
+	_t("_test_ruck_speed_and_weight")
+	_t("_test_world_ball_up")
+	_t("_test_world_ball_up_refuses_by_name")
+	_t("_test_world_ball_up_frame_rate")
 	print(Ran.line("Brain centre", self))
 
 
@@ -922,15 +1006,16 @@ func _test_setup_check_refuses_illegal() -> void:
 ## Step B's world on `ground_name`, from the two team sheets the game's own team
 ## screen deals (Geelong v Hawthorn unless `sides` is given), its dice seeded
 ## with `seed`, every man decided by `mind`, handing its frames to `log` (or to
-## nobody). Null when a class is missing.
-func _world(mind, dice_seed := WORLD_SEED, log = null, sides := [], ground_name := WORLD_GROUND):
+## nobody), starting with a centre ball-up when `ball_up`. Null when a class is
+## missing.
+func _world(mind, dice_seed := WORLD_SEED, log = null, sides := [], ground_name := WORLD_GROUND, ball_up := false):
 	var bw = _cls("BrainWorld")
 	var d = _d()
 	var g = _ground(ground_name)
 	if bw == null or d == null or g == null:
 		return null
 	var two: Array = sides if not sides.is_empty() else _sides()
-	return bw.make(d, g, two[0], two[1], dice_seed, _minds(mind), log)
+	return bw.make(d, g, two[0], two[1], dice_seed, _minds(mind), log, ball_up)
 
 
 ## The same mind for all 36 men.
@@ -1752,6 +1837,486 @@ func _test_world_events_reach_the_probe() -> void:
 # Step B's test minds (tests only, never shipped). The world hands each the
 # man's number, the view of now, the ground and the world's own dice, and takes
 # back an intent {target}, with react_at when the target answers a happening.
+
+# Step C1: the two rucks' hit at the centre ball-up (BrainRuckContest), on its
+# own and in the world.
+
+## A ruck for the contest: his height, Ruck rating, Speed, weight and hitting
+## hand, his sprint curve his own BrainMovement's. Empty when a class is
+## missing.
+func _ruck(height: float, rating: float, speed: float, kg: float, hand := "R") -> Dictionary:
+	var bm = _cls("BrainMovement")
+	var d = _d()
+	if bm == null or d == null:
+		return {}
+	var mv = bm.new(speed, d, Vector2.ZERO)
+	return {"top": mv.top, "tau": mv.tau, "height_cm": height, "ruck": rating, "weight_kg": kg, "hand": hand}
+
+
+## The contest of `home` (from -x) v `away` (from +x), standing `out_home` and
+## `out_away` m from the middle at the release, at the world's step or
+## `step_s`; built, not yet thrown. Null when the class is missing.
+func _contest(home: Dictionary, away: Dictionary, out_home: float, out_away: float, step_s := 0.0):
+	var rc = _cls("BrainRuckContest")
+	var d = _d()
+	if rc == null or d == null:
+		return null
+	var h := home.duplicate()
+	h["out_m"] = out_home
+	h["side"] = 1
+	var a := away.duplicate()
+	a["out_m"] = out_away
+	a["side"] = -1
+	return rc.new(d, step_s if step_s > 0.0 else float(d.need("move_step_s")), h, a)
+
+
+## Step `rc` until the result is known and both men are down; false if that
+## never comes.
+func _play_out(rc) -> bool:
+	for n in RUCK_MAX_STEPS:
+		if rc.done():
+			return true
+		rc.step()
+	return rc.done()
+
+
+## `n` ball-ups of `home` v `away` from seed `from_seed`: each ruck where the
+## setup draws him at the throw (ruck_at_throw_m), the throw as the contest
+## draws it. {home, away, loose: counts; hits: the first touches; bad: why it
+## stopped, or ""}.
+func _ball_ups(home: Dictionary, away: Dictionary, n: int, from_seed: int) -> Dictionary:
+	var out := {"home": 0, "away": 0, "loose": 0, "hits": [], "bad": ""}
+	var d = _d()
+	if d == null:
+		out["bad"] = "no data"
+		return out
+	var at: Array = d.range_of("ruck_at_throw_m")
+	var dice := RandomNumberGenerator.new()
+	dice.seed = from_seed
+	for i in n:
+		var rc = _contest(home, away, dice.randf_range(at[0], at[1]), dice.randf_range(at[0], at[1]))
+		if rc == null or not rc.ok():
+			out["bad"] = "the contest was not built: %s" % (str(rc.problems) if rc != null else "no class")
+			return out
+		rc.throw_up(dice)
+		if not _play_out(rc):
+			out["bad"] = "ball-up %d never ended" % i
+			return out
+		out[rc.result] += 1
+		var first := minf(rc.touch(0), rc.touch(1))
+		if first < INF:
+			(out["hits"] as Array).append(first)
+	return out
+
+
+## "" when `r` (from _ball_ups over `n`) is the reference port's `ref`
+## (RUCK_REF) within RUCK_SES standard errors, the two errors combined, on both
+## the home wins less the away wins and the loose share; else the numbers.
+func _off_ref(r: Dictionary, n: int, ref: Array) -> String:
+	var ph := float(r["home"]) / n
+	var pa := float(r["away"]) / n
+	var loose := float(r["loose"]) / n
+	var gap := ph - pa
+	# Each ball-up scores +1, -1 or 0, so its spread is ph + pa - gap^2.
+	var se_gap := sqrt((ph + pa - gap * gap) / n + float(ref[1]) * float(ref[1]))
+	var se_loose := sqrt(loose * (1.0 - loose) / n + float(ref[3]) * float(ref[3]))
+	var said := "home %.1f, away %.1f, loose %.1f in 100 (port: home less away %.1f, loose %.1f)" % [ph * 100.0,
+			pa * 100.0, loose * 100.0, float(ref[0]) * 100.0, float(ref[2]) * 100.0]
+	if absf(gap - float(ref[0])) > RUCK_SES * se_gap or absf(loose - float(ref[2])) > RUCK_SES * se_loose:
+		return "OUT: " + said
+	return ""
+
+
+## The middle value of `values`.
+func _median(values: Array) -> float:
+	var v := values.duplicate()
+	v.sort()
+	return float(v[v.size() / 2]) if v.size() % 2 == 1 else (float(v[v.size() / 2 - 1]) + float(v[v.size() / 2])) / 2.0
+
+
+## The contest is the reference port's, line for line: six ball-ups worked out
+## in Python (one of each outcome) give the same take-offs and touches, to
+## rounding, the same meeting and the same result.
+func _test_ruck_contest_matches_the_reference() -> void:
+	var rc_cls = _cls("BrainRuckContest")
+	if rc_cls == null or _d() == null:
+		return
+	var bad: Array = []
+	for c in RUCK_GOLDEN:
+		var men: Array = []
+		for k in 2:
+			var m: Array = c[3 + k]
+			men.append({"top": m[1], "tau": m[2], "height_cm": m[3], "ruck": m[4], "weight_kg": m[5], "hand": m[6]})
+		var rc = _contest(men[0], men[1], float(c[3][0]), float(c[4][0]))
+		if rc == null or not rc.ok():
+			bad.append("not built: %s" % (str(rc.problems) if rc != null else "null"))
+			continue
+		rc.throw_up_to(float(c[0]), Vector2(float(c[1]), float(c[2])))
+		if not _play_out(rc):
+			bad.append("%s never ended" % str(c[6]))
+			continue
+		var want: Array = c[5]
+		var got := [rc.take_off(0), rc.take_off(1), rc.touch(0), rc.touch(1)]
+		for j in 4:
+			var w := float(want[j])
+			var off: bool = (absf(float(got[j]) - w) > RUCK_EPS) if w >= 0.0 else (float(got[j]) != INF)
+			if off:
+				bad.append("%s: %s, port %s" % [str(c[6]), str(got), str(want.slice(0, 4))])
+				break
+		if rc.layout != str(c[6]).get_slice(" ", 0) or bool(rc.met) != bool(want[4]) or rc.result != str(want[5]):
+			bad.append("%s: %s, met %s, %s; port met %s, %s" % [str(c[6]), rc.layout, str(rc.met), rc.result,
+					str(want[4]), str(want[5])])
+	_check(bad.is_empty(), "the ruck contest gives the reference port's take-offs, touches and results: %s" % str(bad))
+
+
+## Test (h): two identical rucks, each seed's throw played both ways round
+## (the two men's places swapped): each side wins 40-60% of at least 150 taps.
+## A ruck rated 30 higher in Ruck wins more on the same seeds (McNemar, on the
+## seeds where the two runs differ). The share that goes to neither is printed
+## for AC-5 (real: about 21 in 100), not checked here: that is the director's
+## call on the numbers; the contest's own share is checked against the port.
+func _test_ruck_equal_rucks_even() -> void:
+	var d = _d()
+	if d == null or _cls("BrainRuckContest") == null:
+		return
+	var at: Array = d.range_of("ruck_at_throw_m")
+	var low := _ruck(205.0, RUCK_LOW, 34.0, 100.0)
+	var high := _ruck(205.0, RUCK_LOW + 30.0, 34.0, 100.0)
+	var won := {"home": 0, "away": 0, "loose": 0}
+	var bad := ""
+	var gained := 0   # seeds the higher-rated man wins and his equal did not
+	var lost := 0     # seeds his equal wins and he does not
+	for s in RUCK_PAIRS:
+		var outs := []
+		var ends := []
+		for run in 3:
+			var dice := RandomNumberGenerator.new()
+			dice.seed = RUCK_SEED + s
+			var o1 := dice.randf_range(at[0], at[1])
+			var o2 := dice.randf_range(at[0], at[1])
+			var rc = _contest(high if run == 2 else low, low, o2 if run == 1 else o1, o1 if run == 1 else o2)
+			rc.throw_up(dice)
+			if not _play_out(rc):
+				bad = "seed %d run %d never ended" % [s, run]
+				break
+			ends.append(rc.result)
+		if bad != "":
+			break
+		won[ends[0]] += 1
+		won[ends[1]] += 1
+		if ends[2] == "home" and ends[0] != "home":
+			gained += 1
+		elif ends[0] == "home" and ends[2] != "home":
+			lost += 1
+	var n := 2 * RUCK_PAIRS
+	var loose := 100.0 * float(won["loose"]) / n
+	var hit := float(won["home"] + won["away"])
+	var home_share := 100.0 * float(won["home"]) / maxf(hit, 1.0)
+	_check(bad == "", "identical rucks: every ball-up ended %s" % bad)
+	print("Test (h): identical rucks (205 cm, Ruck %d, Speed 34, 100 kg, right v right), %d ball-ups: home %d, away %d, neither %.1f in 100 (AC-5: about 21)." % [
+			int(RUCK_LOW), n, int(won["home"]), int(won["away"]), loose])
+	_check(bad == "" and hit >= 150.0 and home_share >= 40.0 and home_share <= 60.0,
+			"identical rucks: the home ruck wins %.1f%% of the %d hits someone wins, inside 40-60 of at least 150" % [
+			home_share, int(hit)])
+	# McNemar: (b - c)^2 / (b + c) over 3.84 is one-sided past 1 in 40.
+	var chi := float((gained - lost) * (gained - lost)) / maxf(float(gained + lost), 1.0)
+	_check(bad == "" and gained > lost and chi > 3.84,
+			"a ruck rated 30 higher in Ruck wins more on the same throws: %d seeds gained, %d lost (McNemar %.1f)" % [
+			gained, lost, chi])
+
+
+## From the throw to the hit, the middle ball-up of 2,000 comes within
+## 0.03 s of the grand final's 1.24 s (GF26, the time throw_top_m is fitted
+## to), shoulder to shoulder and chest to chest.
+func _test_ruck_hit_time() -> void:
+	var std := _ruck(RUCK_STD[0], RUCK_STD[1], RUCK_STD[2], RUCK_STD[3])
+	var lefty := _ruck(RUCK_STD[0], RUCK_STD[1], RUCK_STD[2], RUCK_STD[3], "L")
+	if std.is_empty():
+		return
+	for pair in [[std, std, "shoulder to shoulder"], [lefty, std, "chest to chest"]]:
+		var r := _ball_ups(pair[0], pair[1], RUCK_N, RUCK_SEED + 1)
+		var mid := _median(r["hits"]) if not (r["hits"] as Array).is_empty() else NAN
+		_check(r["bad"] == "" and absf(mid - GF_HIT_S) <= HIT_SLACK_S,
+				"%s, the middle hit comes %.3f s after the throw, within %.2f s of %.2f s %s" % [pair[2], mid,
+				HIT_SLACK_S, GF_HIT_S, str(r["bad"])])
+
+
+## The same ball-up turned half round (the two men's places swapped,
+## the throw coming down on the other side of the middle) gives the swapped
+## result, with each man's take-off and touch the same, every time.
+func _test_ruck_mirror() -> void:
+	var d = _d()
+	if d == null or _cls("BrainRuckContest") == null:
+		return
+	var at: Array = d.range_of("ruck_at_throw_m")
+	var pairs := [[_ruck(208.0, 70.0, 45.0, 104.0), _ruck(201.0, 88.0, 30.0, 94.0)],
+			[_ruck(208.0, 70.0, 45.0, 104.0, "L"), _ruck(201.0, 88.0, 30.0, 94.0)]]
+	var swap := {"home": "away", "away": "home", "loose": "loose"}
+	var bad: Array = []
+	var dice := RandomNumberGenerator.new()
+	dice.seed = RUCK_SEED + 2
+	for pair in pairs:
+		for s in RUCK_PAIRS:
+			var o1 := dice.randf_range(at[0], at[1])
+			var o2 := dice.randf_range(at[0], at[1])
+			var a = _contest(pair[0], pair[1], o1, o2)
+			a.throw_up(dice)
+			var b = _contest(pair[1], pair[0], o2, o1)
+			b.throw_up_to(a.top_m, -a.drift)
+			if not _play_out(a) or not _play_out(b):
+				bad.append("a ball-up never ended")
+				break
+			if b.result != swap[a.result] or b.layout != a.layout or absf(b.take_off(0) - a.take_off(1)) > RUCK_EPS \
+					or absf(b.take_off(1) - a.take_off(0)) > RUCK_EPS or not _same_time(b.touch(0), a.touch(1)) \
+					or not _same_time(b.touch(1), a.touch(0)):
+				bad.append("%s %s: %s, turned round %s" % [str(a.layout), str(s), a.result, b.result])
+	_check(bad.is_empty(), "the ball-up turned half round gives the swapped result every time: %s" % str(bad.slice(0, 4)))
+
+
+## Two touch times the same to rounding (INF, no touch, only equals INF).
+func _same_time(a: float, b: float) -> bool:
+	return a == b if (a == INF or b == INF) else absf(a - b) <= RUCK_EPS
+
+
+## 211 cm v 199 cm, the same Ruck rating, 2,000 ball-ups: the
+## reference port's shares within three standard errors. What a centimetre is
+## worth is in the message: half the gap between the two men's shares, per cm,
+## is how far each cm moves a man off an even split (records: 0.8-1.0).
+func _test_ruck_height() -> void:
+	var tall := _ruck(211.0, RUCK_STD[1], RUCK_STD[2], RUCK_STD[3])
+	var short := _ruck(199.0, RUCK_STD[1], RUCK_STD[2], RUCK_STD[3])
+	if tall.is_empty():
+		return
+	var r := _ball_ups(tall, short, RUCK_N, RUCK_SEED + 3)
+	var off := _off_ref(r, RUCK_N, RUCK_REF["height_211_199"])
+	var gap := 100.0 * float(r["home"] - r["away"]) / RUCK_N
+	_check(r["bad"] == "" and off == "", "211 v 199 cm: the reference's shares (each cm moves a man %.2f in 100 off an even split): %s %s" % [
+			gap / 12.0 / 2.0, off, str(r["bad"])])
+
+
+## Speed 60 v 34 (shoulder to shoulder) and 111 v 84 kg (chest to
+## chest), the same height, 2,000 ball-ups each: the reference port's shares
+## within three standard errors.
+func _test_ruck_speed_and_weight() -> void:
+	var quick := _ruck(RUCK_STD[0], RUCK_STD[1], 60.0, RUCK_STD[3])
+	var slow := _ruck(RUCK_STD[0], RUCK_STD[1], 34.0, RUCK_STD[3])
+	var heavy := _ruck(RUCK_STD[0], RUCK_STD[1], RUCK_STD[2], 111.0)
+	var light := _ruck(RUCK_STD[0], RUCK_STD[1], RUCK_STD[2], 84.0, "L")
+	if quick.is_empty():
+		return
+	var r := _ball_ups(quick, slow, RUCK_N, RUCK_SEED + 4)
+	var off := _off_ref(r, RUCK_N, RUCK_REF["speed_60_34"])
+	_check(r["bad"] == "" and off == "", "Speed 60 v 34: the reference's shares %s %s" % [off, str(r["bad"])])
+	r = _ball_ups(heavy, light, RUCK_N, RUCK_SEED + 5)
+	off = _off_ref(r, RUCK_N, RUCK_REF["weight_111_84"])
+	_check(r["bad"] == "" and off == "", "111 v 84 kg chest to chest: the reference's shares %s %s" % [off,
+			str(r["bad"])])
+
+
+## The hands set how the rucks meet. The same hitting hand (right
+## and right, or left and left) passes shoulder to shoulder with the dead-heat
+## window; opposite hands meet chest to chest with ruck_clash_chest_s, and two
+## identical rucks who meet that way send about 21 in 100 loose (RUCK-RATES:
+## the window's own sizing), the reference port's shares within three
+## standard errors. Shoulder to shoulder, identical rucks are the port's too.
+func _test_ruck_hands_set_the_layout() -> void:
+	var d = _d()
+	var r_hand := _ruck(RUCK_STD[0], RUCK_STD[1], RUCK_STD[2], RUCK_STD[3])
+	var l_hand := _ruck(RUCK_STD[0], RUCK_STD[1], RUCK_STD[2], RUCK_STD[3], "L")
+	if d == null or r_hand.is_empty():
+		return
+	var want := [[r_hand, r_hand, "shoulder", "ruck_clash_same_hands_s"], [l_hand, l_hand, "shoulder",
+			"ruck_clash_same_hands_s"], [l_hand, r_hand, "chest", "ruck_clash_chest_s"], [r_hand, l_hand, "chest",
+			"ruck_clash_chest_s"]]
+	for w in want:
+		var rc = _contest(w[0], w[1], 3.5, 3.5)
+		_check(rc != null and rc.ok() and rc.layout == w[2] and rc.window_s == float(d.need(w[3])),
+				"%s v %s hands meet %s, window %s" % [str(w[0]["hand"]), str(w[1]["hand"]), str(w[2]), str(w[3])])
+	var r := _ball_ups(l_hand, r_hand, RUCK_N, RUCK_SEED + 6)
+	var off := _off_ref(r, RUCK_N, RUCK_REF["equal_chest"])
+	_check(r["bad"] == "" and off == "", "identical rucks chest to chest: the reference's shares %s %s" % [off,
+			str(r["bad"])])
+	r = _ball_ups(r_hand, r_hand, RUCK_N, RUCK_SEED + 7)
+	off = _off_ref(r, RUCK_N, RUCK_REF["equal_shoulder"])
+	_check(r["bad"] == "" and off == "", "identical rucks shoulder to shoulder: the reference's shares %s %s" % [off,
+			str(r["bad"])])
+
+
+## The ball-up in the world (Geelong v Hawthorn on the MCG): before any step
+## the rucks stand back where their run starts, on their own line either side
+## of the middle, and the ball is in the umpire's hand; nobody else moves until
+## the throw, which comes ruck_runin_lead_s after the run starts, logged as the
+## throw-up, with each ruck where the setup put him at that moment; the hit is
+## told once, as a hit-out by the ruck who won it or no hit-out, at the step the
+## contest knows it, and logged; once both rucks are down they are their own men
+## again, no faster than their top speed.
+func _test_world_ball_up() -> void:
+	var bb = _cls("BrainBall")
+	var cs = _cls("BrainCentreSetup")
+	var d = _d()
+	var g = _ground(WORLD_GROUND)
+	var log = _log()
+	var mind := PlanMind.new()
+	var w = _whole(_world(mind, WORLD_SEED, log, [], WORLD_GROUND, true), "the ball-up")
+	if bb == null or cs == null or d == null or g == null or log == null or w == null:
+		return
+	var rc = w.ruck_contest
+	var rucks := [_slot_index("RUCK"), 18 + _slot_index("RUCK")]
+	_check(rc != null and w.HOME_RUCK == rucks[0] and w.AWAY_RUCK == rucks[1],
+			"the world runs a ruck contest between its two rucks (men %d and %d)" % rucks)
+	if rc == null:
+		return
+	# Where the setup put each ruck: the world's own dice, drawn the same way.
+	var dice := RandomNumberGenerator.new()
+	dice.seed = WORLD_SEED
+	var sides := _sides()
+	var placed: Dictionary = cs.place(g, d, sides[0], sides[1], dice)
+	var set_at := [Vector2.INF, Vector2.INF]
+	for m in placed["men"]:
+		if str(m["slot"]) == "RUCK":
+			set_at[0 if int(m["side"]) == 1 else 1] = m["at"]
+	var lead := float(d.need("ruck_runin_lead_s"))
+	_check(int(w.throw_step) == roundi(lead / float(w.step_s)), "the throw comes %s s after the run starts, step %d" % [
+			str(lead), int(w.throw_step)])
+	var start: Array = []
+	for i in 36:
+		start.append(w.men[i]["move"].pos)
+		if not i in rucks:
+			mind.targets[i] = (w.men[i]["move"].pos as Vector2) + Vector2(0.0, 20.0)
+	var half := float(d.need("ruck_half_width_m"))
+	var back := true
+	for k in 2:
+		var at: Vector2 = start[rucks[k]]
+		back = back and absf(absf(at.y) - half) < EPS and absf(at.x) > absf(set_at[k].x) + EPS \
+				and signf(at.x) == signf(set_at[k].x)
+	_check(_frame_is_world(log.rows()[0], w, bb) == "" and back and start[rucks[0]].x < 0.0
+			and int(w.ball.mode) == bb.Mode.DEAD and w.ball.pos == rc.release_at,
+			"the first frame shows the rucks back where their run starts (%s, %s; set at %s, %s), the ball in the umpire's hand" % [
+			str(start[rucks[0]]), str(start[rucks[1]]), str(set_at[0]), str(set_at[1])])
+	var still := true
+	var closing := true
+	var early := false
+	var last := [absf(start[rucks[0]].x), absf(start[rucks[1]].x)]
+	while int(w.steps) < int(w.throw_step):
+		if not (w.happenings as Array).is_empty():
+			early = true
+		w.step()
+		for i in 36:
+			if not i in rucks and w.men[i]["move"].pos != start[i]:
+				still = false
+		for k in 2:
+			var x := absf(w.men[rucks[k]]["move"].pos.x)
+			closing = closing and x < float(last[k])
+			last[k] = x
+	_check(still and closing and not early, "before the throw nobody but the rucks moves, and they run in")
+	var said: Array = (w.happenings as Array).map(func(h): return "%s@%.3f" % [str(h["kind"]), float(h["t"])])
+	_check(said == ["throwup@%.3f" % lead] and int(w.ball.mode) == bb.Mode.UP and w.ball.pos == rc.release_at
+			and w.ball.vel == rc.release_vel, "the umpire throws it up at %.2f s: %s" % [lead, str(said)])
+	var on_mark := true
+	for k in 2:
+		var at: Vector2 = w.men[rucks[k]]["move"].pos
+		on_mark = on_mark and absf(at.x - set_at[k].x) < PLACE_EPS and absf(absf(at.y) - half) < EPS
+	_check(on_mark, "at the throw each ruck is where the setup put him: %s, %s (set at %s, %s)" % [
+			str(w.men[rucks[0]]["move"].pos), str(w.men[rucks[1]]["move"].pos), str(set_at[0]), str(set_at[1])])
+	var known_at := -1
+	w.step()
+	if rc.result != "":
+		known_at = int(w.steps)
+	var moved := false
+	for i in 36:
+		if not i in rucks and w.men[i]["move"].pos != start[i]:
+			moved = true
+	_check(moved, "after the throw the others are off")
+	var n := 0
+	while w.ruck_contest != null and n < RUCK_MAX_STEPS:
+		w.step()
+		n += 1
+		if known_at < 0 and rc.result != "":
+			known_at = int(w.steps)
+	var hits: Array = (w.happenings as Array).filter(func(h): return str(h["kind"]) in ["hitout", "no_hitout"])
+	var who := {"home": rucks[0], "away": rucks[1], "loose": -1}
+	var want_kind := "no_hitout" if rc.result == "loose" else "hitout"
+	var told_at := roundi(float(hits[0]["t"]) / float(w.step_s)) if hits.size() == 1 else -1
+	_check(rc.done() and w.ruck_contest == null and hits.size() == 1 and str(hits[0]["kind"]) == want_kind
+			and int(hits[0]["i"]) == int(who.get(rc.result, -2)) and told_at == known_at,
+			"the hit (%s) is told once, at the step it is known (%d, told %d): %s" % [rc.result, known_at, told_at,
+			str(hits)])
+	var logged: Array = log.rows().filter(func(r): return (r as Dictionary).has("e")).map(
+			func(r): return "%s@%.3f:%s" % [str(r["e"]), float(r["t"]), str(int(r["i"])) if (r as Dictionary).has("i") else "-"])
+	var want_log := ["throwup@%.3f:-" % lead]
+	if want_kind == "hitout":
+		want_log.append("hitout@%.3f:%d" % [float(told_at) * float(w.step_s), int(who[rc.result])])
+	_check(logged == want_log, "the log has the throw-up and the hit-out (no word for no hit-out): %s" % str(logged))
+	var before: Vector2 = w.men[rucks[0]]["move"].pos
+	mind.targets[rucks[0]] = before + Vector2(0.0, 30.0)
+	var top: float = w.men[rucks[0]]["move"].top
+	var free := true
+	for k in 40:
+		w.step()
+		var now: Vector2 = w.men[rucks[0]]["move"].pos
+		free = free and (now - before).length() <= top * float(w.step_s) + EPS
+		before = now
+	_check(w.ok() and free and before.y > start[rucks[0]].y,
+			"after the contest the home ruck is his own man again, no faster than his top speed: %s" % str(before))
+
+
+## A ball-up needs each ruck's height, weight and Ruck rating (no line gives a
+## default): a world whose ruck has none is not built, and says which.
+func _test_world_ball_up_refuses_by_name() -> void:
+	var bw = _cls("BrainWorld")
+	var d = _d()
+	var g = _ground(WORLD_GROUND)
+	if bw == null or d == null or g == null:
+		return
+	var sides := _sides()
+	var minds := _minds(PlanMind.new())
+	var cases := [
+		["the home ruck with no weight", _with_change(sides[0], "RUCK", func(p): p["weight_kg"] = 0), sides[1],
+				"the home ruck has no known weight_kg"],
+		["the away ruck with no height", sides[0], _with_change(sides[1], "RUCK", func(p): p.erase("height_cm")),
+				"the away ruck has no height_cm"],
+		["the home ruck with no Ruck rating", _with_change(sides[0], "RUCK", func(p): (p["attr"] as Dictionary).erase(
+				"ruck")), sides[1], "the home ruck has no ruck"],
+	]
+	for c in cases:
+		var w = bw.make(d, g, c[1], c[2], WORLD_SEED, minds, null, true)
+		_check(w != null and not w.ok() and (w.men as Array).is_empty() and _said(w).contains(str(c[3])),
+				"no ball-up is played with %s, and it says why: %s" % [c[0], _said(w) if w != null else "null"])
+	var good = bw.make(d, g, sides[0], sides[1], WORLD_SEED, minds, null, true)
+	_check(good.ok() and good.ruck_contest != null, "the same sheets whole play a ball-up: %s" % _said(good))
+
+
+## The world stepped from a frame clock (each frame's time banked,
+## a step for each whole step banked) at 60 and at 120 frames a second plays
+## every ball-up as stepping it straight does: the same happenings and every
+## man and the ball in the same place after 3 s.
+func _test_world_ball_up_frame_rate() -> void:
+	var bad: Array = []
+	for s in FRAME_SEEDS:
+		var ends: Array = []
+		for fps in [0, 60, 120]:
+			var w = _whole(_world(DiceMind.new(), RUCK_SEED + s, null, [], WORLD_GROUND, true), "frame rate")
+			if w == null:
+				return
+			if fps == 0:
+				for n in FRAME_STEPS:
+					w.step()
+			else:
+				# The clock in 1/120 s ticks: a 60 fps frame is 2, a 120 fps frame
+				# is 1, a 1/40 s step is 3 (whole numbers, so nothing drifts).
+				var bank := 0
+				var frame: int = 120 / int(fps)
+				var tick := roundi(float(w.step_s) * 120.0)
+				while int(w.steps) < FRAME_STEPS:
+					bank += frame
+					while bank >= tick and int(w.steps) < FRAME_STEPS:
+						bank -= tick
+						w.step()
+			ends.append([str((w.happenings as Array).map(func(h): return [h["kind"], h["t"], h["i"]])), _state(w)])
+		if ends[1] != ends[0] or ends[2] != ends[0]:
+			bad.append(RUCK_SEED + s)
+	_check(bad.is_empty(), "at 60 and 120 frames a second every ball-up plays as stepped straight: %s" % str(bad))
+
 
 ## A new target in the middle of the ground at every think, from the world's own
 ## dice: within 60% of the way to each goal line and 30% of the width either

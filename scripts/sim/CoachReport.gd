@@ -208,10 +208,10 @@ static func influence(st: Dictionary) -> float:
 
 ## What a player of this rating would normally produce by this stage. Stars are
 ## expected to carry more ball, so a quiet star reads as down while a quiet
-## depth defender reads as par. Calibrated so overall 50 ≈ 9 influence at
-## half-time and overall 90 ≈ 22.
+## depth defender reads as par. Calibrated so overall 64 ≈ 9 influence at
+## half-time and overall 92 ≈ 22 (50 and 90 before the 12 Dec rescale).
 static func expected_influence(overall: int, quarters := 2) -> float:
-	var per_q := 4.5 + (float(overall) - 50.0) * 0.16
+	var per_q := 4.5 + (float(overall) - 63.6) * 0.2222
 	per_q = maxf(1.5, per_q)
 	return per_q * float(maxi(1, quarters))
 
@@ -273,7 +273,7 @@ static func rank_side(roster_side: Array, player_stats: Dictionary, quarters := 
 			continue
 		var pid := str((p as Dictionary).get("id", ""))
 		var st: Dictionary = player_stats.get(pid, {})
-		var ov := int((p as Dictionary).get("overall", 50))
+		var ov := int((p as Dictionary).get("overall", 64))
 		var inf := influence(st)
 		var exp := expected_influence(ov, quarters)
 		out.append({
@@ -676,7 +676,7 @@ static func _second_half_keys(res: Dictionary, my_side: int, opp_side: int, my_t
 
 	# 2. Our quiet star - a high-rated player well below par.
 	for p in my_ranked:
-		if int(p["overall"]) >= 80 and float(p["delta"]) <= -4.0:
+		if int(p["overall"]) >= 85 and float(p["delta"]) <= -4.0:
 			keys.append("%s has been quiet: %s." % [str(p["name"]), str(p["line"])])
 			break
 

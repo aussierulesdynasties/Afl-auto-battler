@@ -81,7 +81,7 @@ static func seasons_left(p: Dictionary) -> int:
 
 ## What stays on the cap if he is released now.
 static func dead_money(p: Dictionary) -> int:
-	return int(round(float(p.get("salary", 0)) * seasons_left(p) * RELEASE_DEAD_SHARE))
+	return int(round(float(CapRules.still_owed(p)) * RELEASE_DEAD_SHARE))
 
 
 ## The release gate's [upside, downside] lines.
