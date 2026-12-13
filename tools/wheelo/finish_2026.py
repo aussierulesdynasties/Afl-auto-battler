@@ -78,9 +78,11 @@ GAMES_SHARE = 0.1       # Durability's part of the three-season overall
 REGULAR_GAMES = 12      # 2026 games (the players file's gm) that make a regular
 # Each position's regulars' average overall in the file of 12 Dec 2026, the
 # last before step 7 (Rating.gd's scale, unrounded; a dual role the blend of
-# its two; the 14 Wings left out). Step 7 keeps it.
+# its two). Step 7 keeps it. The Wings' is the 78 their average sum was set to
+# read that day (Rating.gd MU, 50.58); they were left out until the new Work
+# Rate (14 Dec 2026) lifted all 14 by about 2.6, Langdon's card to 89.
 AVERAGE_12DEC = {"Key Defender": 79.274, "Gen. Defender": 79.552, "Midfielder": 79.74, "Mid-Forward": 76.056,
-                 "Forward-Mid": 83.579, "Gen. Forward": 79.727, "Key Forward": 78.983, "Ruck": 80.169}
+                 "Forward-Mid": 83.579, "Gen. Forward": 79.727, "Key Forward": 78.983, "Ruck": 80.169, "Wing": 78.0}
 
 
 def key(r) -> tuple:

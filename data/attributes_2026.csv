@@ -1,725 +1,725 @@
 club,first,last,src,apos,line2,speed_src,speed,endurance,strength,work_rate,kicking,handballing,marking,contested_marking,one_on_one,contested_ball,goalkicking,ruck,vision,reading_play,pressure,forward_craft,discipline,durability
-ADE,Jordan,Dawson,2026,Mid-Forward,,est,62,78,58,73,65,45,65,35,29,61,63,12,66,45,85,34,31,81
-ADE,Sam,Berry,2026,Midfielder,,20m,61,24,68,15,48,45,21,33,29,72,19,28,47,38,85,7,31,88
-ADE,Izak,Rankine,2026,Forward-Mid,FWD,gps,92,64,67,54,61,45,50,36,16,75,62,14,62,35,75,38,45,81
-ADE,Josh,Worrell,2026,Gen. Defender,,20m,46,83,23,52,70,45,57,17,55,33,2,3,22,90,33,2,54,88
-ADE,Wayne,Milera,2026,Gen. Defender,,gps,75,58,47,50,71,55,61,25,38,31,32,4,37,72,37,7,52,74
-ADE,Rory,Laird,2026,Gen. Defender,MID,gps,76,49,58,13,56,56,58,15,28,29,25,3,33,71,39,3,58,74
-ADE,James,Peatling,2026,Midfielder,FWD,20m,58,23,47,10,46,45,26,10,26,63,29,11,47,32,74,10,56,77
-ADE,Brayden,Cook,2026,Wing,FWD,20m,50,58,36,36,55,37,48,30,27,35,44,5,42,43,42,19,57,88
-ADE,Josh,Rachele,2026,Gen. Forward,,est,66,65,49,33,48,32,48,21,8,38,80,5,63,22,50,57,34,92
-ADE,Alex,Neal-Bullen,2026,Gen. Forward,MID,gps,79,80,50,38,46,43,52,12,5,36,39,4,55,33,71,31,63,85
-ADE,Ben,Keays,2026,Gen. Forward,MID,20m,39,89,60,32,41,36,45,18,8,32,69,3,70,16,61,50,55,92
-ADE,Jake,Soligo,2026,Mid-Forward,,est,60,43,61,24,42,42,44,15,47,48,49,6,53,33,74,25,38,81
-ADE,Max,Michalanney,2026,Gen. Defender,,20m,60,65,27,10,63,42,52,39,50,20,19,2,27,51,46,4,59,92
-ADE,Riley,Thilthorpe,2026,Key Forward,,20m,62,62,58,49,48,24,93,95,29,35,72,15,54,14,34,79,55,81
-ADE,Daniel,Curtin,2026,Midfielder,,est,60,48,57,34,54,40,43,53,39,47,29,23,49,38,60,11,56,67
+ADE,Jordan,Dawson,2026,Mid-Forward,,est,62,78,58,75,65,45,65,35,29,61,63,12,66,45,85,34,31,81
+ADE,Sam,Berry,2026,Midfielder,,20m,61,22,66,19,46,43,19,33,29,70,17,28,45,38,83,7,29,88
+ADE,Izak,Rankine,2026,Forward-Mid,FWD,gps,92,65,68,39,62,46,51,37,16,76,63,14,63,35,76,39,46,81
+ADE,Josh,Worrell,2026,Gen. Defender,,20m,46,84,23,35,71,46,58,18,56,33,2,3,23,91,34,2,55,88
+ADE,Wayne,Milera,2026,Gen. Defender,,gps,75,58,47,44,71,55,61,25,38,31,32,4,37,72,37,7,52,74
+ADE,Rory,Laird,2026,Gen. Defender,MID,gps,76,48,58,50,55,55,57,14,27,29,25,3,32,70,38,3,57,74
+ADE,James,Peatling,2026,Midfielder,FWD,20m,58,22,46,16,45,44,25,10,26,62,28,11,46,32,73,10,55,77
+ADE,Brayden,Cook,2026,Wing,FWD,20m,50,55,36,22,52,34,45,30,27,35,44,5,39,40,39,19,54,88
+ADE,Josh,Rachele,2026,Gen. Forward,,est,66,66,49,31,49,32,49,22,8,38,81,5,64,22,51,58,35,92
+ADE,Alex,Neal-Bullen,2026,Gen. Forward,MID,gps,79,80,50,58,46,43,52,12,5,36,39,4,55,33,71,31,63,85
+ADE,Ben,Keays,2026,Gen. Forward,MID,20m,39,91,60,37,43,36,47,20,8,32,71,3,72,16,63,52,57,92
+ADE,Jake,Soligo,2026,Mid-Forward,,est,60,42,60,23,41,41,43,14,47,47,48,6,52,33,73,24,37,81
+ADE,Max,Michalanney,2026,Gen. Defender,,20m,60,64,27,28,62,41,51,38,49,20,19,2,26,50,45,4,58,92
+ADE,Riley,Thilthorpe,2026,Key Forward,,20m,62,62,58,38,48,24,93,95,29,35,72,15,54,14,34,79,55,81
+ADE,Daniel,Curtin,2026,Midfielder,,est,60,48,57,24,54,40,43,53,39,47,29,23,49,38,60,11,56,67
 ADE,Lachlan,McAndrew,2026,Ruck,,est,35,51,52,36,33,31,48,45,51,63,25,80,47,25,60,11,17,88
-ADE,Luke,Nankervis,2026,Gen. Defender,MID,est,65,25,40,1,41,47,47,23,43,27,28,3,24,59,41,10,56,67
-ADE,Zac,Taylor,2026,Gen. Forward,MID,est,65,35,35,21,49,34,36,9,18,27,50,3,52,22,49,25,67,81
-ADE,Hugo,Hall-Kahan,2026,Gen. Defender,,est,65,40,38,47,65,42,41,7,45,26,22,3,28,46,34,8,57,48
-ADE,Isaac,Cumming,2026,Mid-Forward,DEF,gps,78,41,52,19,53,53,46,33,34,31,48,5,43,40,52,20,49,63
-ADE,James,Borlase,2026,Key Defender,,20m,26,54,62,10,38,36,56,59,87,21,2,2,13,61,24,2,69,70
-ADE,Taylor,Walker,2026,Key Forward,,est,47,38,64,41,51,23,83,61,18,22,87,2,52,10,30,76,47,67
-ADE,Darcy,Fogarty,2026,Key Forward,,est,47,48,53,32,47,16,84,57,11,27,88,2,46,9,31,80,41,59
-ADE,Mark,Keane,2026,Key Defender,,est,47,66,46,39,52,36,65,60,85,22,2,2,17,79,25,2,33,41
-ADE,Nick,Murray,2026,Key Defender,,est,47,63,52,49,57,37,58,34,78,20,11,2,19,60,28,5,48,41
-ADE,Jordon,Butts,2026,Key Defender,,est,46,49,20,27,45,39,68,55,64,25,3,3,13,71,20,4,43,34
-ADE,Callum,Ah Chee,2026,Gen. Forward,MID,est,66,36,39,33,49,33,48,13,16,25,47,3,50,18,47,41,49,34
-ADE,Luke,Pedlar,2026,Gen. Forward,,est,65,18,40,21,37,13,45,28,8,25,60,3,33,17,40,34,62,37
-ADE,Toby,Murray,2026,Ruck,,est,34,10,41,16,42,17,48,28,48,34,39,38,34,14,35,26,45,48
-ADE,Hugh,Bond,2026,Gen. Defender,,est,65,56,40,2,44,36,45,4,41,22,19,3,16,53,38,4,57,26
-BRL,Lachie,Neale,2026,Midfielder,,gps,69,72,89,33,53,57,48,10,18,82,18,17,65,34,60,12,66,92
-BRL,Will,Ashcroft,2026,Midfielder,,est,65,71,54,66,50,62,43,4,5,64,36,15,73,27,59,24,44,92
-BRL,Josh,Dunkley,2026,Midfielder,,est,61,62,64,25,42,55,52,46,18,59,23,9,54,38,99,13,46,92
-BRL,Zac,Bailey,2026,Gen. Forward,,est,61,79,60,56,52,48,56,39,7,47,56,9,74,20,58,43,40,89
-BRL,Darcy,Wilmot,2026,Gen. Defender,,est,67,67,33,28,65,50,69,27,52,27,29,4,31,74,39,3,50,92
-BRL,Levi,Ashcroft,2026,Midfielder,,est,60,54,49,11,50,53,56,36,14,41,45,6,52,33,49,23,73,92
-BRL,Jaspa,Fletcher,2026,Gen. Defender,MID,est,66,69,34,29,62,60,57,18,30,26,37,3,34,56,43,7,55,92
-BRL,Cam,Rayner,2026,Gen. Forward,,est,65,73,62,52,53,40,60,32,18,42,49,8,74,20,53,43,47,92
-BRL,Dayne,Zorko,2026,Gen. Defender,MID,est,66,52,52,70,78,43,61,19,26,23,33,4,48,59,46,10,60,58
-BRL,Jarrod,Berry,2026,Midfielder,,gps,78,40,54,35,54,46,58,28,29,48,23,7,47,48,52,15,61,75
-BRL,Ryan,Lester,2026,Gen. Defender,,gps,79,52,35,37,52,51,71,29,52,22,5,3,26,72,34,8,60,79
-BRL,Kai,Lohmann,2026,Gen. Forward,,20m,60,56,36,29,38,32,56,34,5,34,72,4,53,17,55,65,29,92
-BRL,Harris,Andrews,2026,Key Defender,,gps,82,82,55,34,50,43,86,91,88,26,1,2,21,90,25,3,61,82
-BRL,Charlie,Cameron,2026,Gen. Forward,,gps,84,56,31,27,42,23,63,21,11,23,75,3,52,18,40,74,50,92
-BRL,Logan,Morris,2026,Key Forward,,est,47,33,43,30,37,16,82,52,11,23,84,7,55,10,25,90,58,89
-BRL,Hugh,McCluggage,2026,Mid-Forward,,est,69,30,63,31,52,49,54,28,15,58,48,10,55,23,73,36,49,58
-BRL,Bruce,Reville,2026,Wing,,est,59,30,40,19,51,36,47,43,14,31,31,5,37,28,33,16,48,62
-BRL,Darcy,Fort,2026,Ruck,,est,34,15,55,37,34,37,60,48,55,55,24,53,48,27,36,14,38,89
-BRL,Sam,Draper,2026,Ruck,,est,33,29,70,44,36,34,56,48,30,54,32,69,49,24,27,23,30,89
-BRL,Conor,McKenna,2026,Gen. Forward,DEF,gps,78,52,53,48,44,35,27,1,10,20,58,2,57,18,40,37,54,72
-BRL,Keidean,Coleman,2026,Gen. Defender,,gps,76,16,31,18,57,38,55,13,48,22,23,2,34,58,30,7,67,45
-BRL,Noah,Answerth,2026,Gen. Defender,,gps,81,48,44,8,59,36,43,7,42,18,2,2,28,51,42,2,51,55
-BRL,Ty,Gallop,2026,Key Defender,FWD,est,47,46,41,32,49,9,65,44,67,20,2,4,18,52,31,7,44,72
-BRL,Darcy,Gardiner,2026,Key Defender,FWD,est,47,40,45,19,37,35,56,43,64,20,2,2,15,57,22,3,37,55
-BRL,James,Tunstill,2026,Mid-Forward,,est,60,37,27,5,44,30,43,8,31,33,25,5,34,27,51,14,70,38
-BRL,Eric,Hipwood,2026,Key Forward,,gps,79,21,22,44,43,9,72,53,27,23,61,2,40,18,30,59,40,48
-BRL,Oscar,Allen,2026,Key Forward,,est,47,30,40,31,42,18,68,35,27,20,76,6,38,9,29,63,64,52
-BRL,Lincoln,McCarthy,2026,Gen. Forward,,gps,82,47,64,25,44,17,51,19,14,28,49,3,45,29,42,31,36,28
-BRL,Sam,Marshall,2026,Midfielder,,est,61,33,38,14,32,33,25,32,18,32,1,8,33,38,48,14,33,8
-BRL,Darragh,Joyce,2026,Key Defender,,est,46,51,36,26,49,34,66,44,66,16,3,3,13,57,21,4,57,11
-CAR,Sam,Walsh,2026,Midfielder,,est,63,62,59,42,53,70,41,3,15,64,23,12,55,41,75,15,30,92
-CAR,Patrick,Cripps,2026,Midfielder,,est,64,65,78,24,40,66,43,59,11,90,20,16,52,22,75,22,3,92
-CAR,Jagga,Smith,2026,Midfielder,,20m,58,47,37,18,41,68,29,5,7,63,31,12,55,29,56,16,54,92
-CAR,Oliver,Florent,2026,Gen. Defender,MID,est,66,59,44,56,64,48,47,5,36,31,12,4,32,63,41,4,46,92
-CAR,George,Hewett,2026,Midfielder,,est,60,38,63,19,49,60,49,48,8,63,46,12,56,28,71,22,49,77
-CAR,Adam,Cerra,2026,Gen. Defender,MID,est,66,37,45,26,59,42,47,24,42,34,26,5,38,39,61,8,54,81
-CAR,Ben,Ainsworth,2026,Gen. Forward,,20m,76,65,43,38,52,42,62,10,5,24,59,4,56,16,44,49,60,92
-CAR,Lachlan,Cowan,2026,Gen. Defender,,est,65,58,35,27,55,42,61,27,46,21,2,3,26,62,38,3,56,88
-CAR,Nick,Haynes,2026,Gen. Defender,,est,66,72,42,22,57,45,72,21,53,18,15,2,25,78,29,5,59,70
-CAR,Will,Hayward,2026,Gen. Forward,,gps,84,62,46,40,50,36,72,53,11,26,62,2,43,25,41,47,43,77
-CAR,Nic,Newman,2026,Gen. Defender,,est,66,52,36,40,73,60,59,16,50,15,23,2,32,56,52,5,54,59
+ADE,Luke,Nankervis,2026,Gen. Defender,MID,est,65,25,40,13,41,47,47,23,43,27,28,3,24,59,41,10,56,67
+ADE,Zac,Taylor,2026,Gen. Forward,MID,est,65,35,35,26,49,34,36,9,18,27,50,3,52,22,49,25,67,81
+ADE,Hugo,Hall-Kahan,2026,Gen. Defender,,est,65,41,38,27,66,43,42,8,46,26,22,3,29,47,35,8,58,48
+ADE,Isaac,Cumming,2026,Mid-Forward,DEF,gps,78,41,52,17,53,53,46,33,34,31,48,5,43,40,52,20,49,63
+ADE,James,Borlase,2026,Key Defender,,20m,26,54,62,15,38,36,56,59,87,21,2,2,13,61,24,2,69,70
+ADE,Taylor,Walker,2026,Key Forward,,est,47,38,64,35,51,23,83,61,18,22,87,2,52,10,30,76,47,67
+ADE,Darcy,Fogarty,2026,Key Forward,,est,47,48,53,34,47,16,84,57,11,27,88,2,46,9,31,80,41,59
+ADE,Mark,Keane,2026,Key Defender,,est,47,66,46,25,52,36,65,60,85,22,2,2,17,79,25,2,33,41
+ADE,Nick,Murray,2026,Key Defender,,est,47,63,52,30,57,37,58,34,78,20,11,2,19,60,28,5,48,41
+ADE,Jordon,Butts,2026,Key Defender,,est,46,49,20,25,45,39,68,55,64,25,3,3,13,71,20,4,43,34
+ADE,Callum,Ah Chee,2026,Gen. Forward,MID,est,66,37,39,31,50,33,49,14,16,25,48,3,51,18,48,42,50,34
+ADE,Luke,Pedlar,2026,Gen. Forward,,est,65,17,40,15,36,13,44,27,8,25,59,3,32,17,39,33,61,37
+ADE,Toby,Murray,2026,Ruck,,est,34,9,40,24,41,16,47,27,48,33,39,37,33,14,34,26,45,48
+ADE,Hugh,Bond,2026,Gen. Defender,,est,65,56,40,5,44,36,45,4,41,22,19,3,16,53,38,4,57,26
+BRL,Lachie,Neale,2026,Midfielder,,gps,69,73,90,49,54,58,49,10,18,83,19,17,66,34,61,12,67,92
+BRL,Will,Ashcroft,2026,Midfielder,,est,65,73,56,60,52,64,45,4,5,66,38,15,75,27,61,24,46,92
+BRL,Josh,Dunkley,2026,Midfielder,,est,61,63,65,54,43,56,53,46,18,60,24,9,55,38,99,13,47,92
+BRL,Zac,Bailey,2026,Gen. Forward,,est,61,80,60,58,53,48,57,40,7,47,57,9,75,20,59,44,41,89
+BRL,Darcy,Wilmot,2026,Gen. Defender,,est,67,67,33,35,65,50,69,27,52,27,29,4,31,74,39,3,50,92
+BRL,Levi,Ashcroft,2026,Midfielder,,est,60,53,48,42,49,52,55,36,14,40,44,6,51,33,48,23,72,92
+BRL,Jaspa,Fletcher,2026,Gen. Defender,MID,est,66,70,34,38,63,61,58,19,31,26,37,3,35,57,44,7,56,92
+BRL,Cam,Rayner,2026,Gen. Forward,,est,65,74,62,46,54,40,61,33,18,42,50,8,75,20,54,44,48,92
+BRL,Dayne,Zorko,2026,Gen. Defender,MID,est,66,53,52,53,79,44,62,20,27,23,33,4,49,60,47,10,61,58
+BRL,Jarrod,Berry,2026,Midfielder,,gps,78,41,55,39,55,47,59,28,29,49,24,7,48,48,53,15,62,75
+BRL,Ryan,Lester,2026,Gen. Defender,,gps,79,52,35,67,52,51,71,29,52,22,5,3,26,72,34,8,60,79
+BRL,Kai,Lohmann,2026,Gen. Forward,,20m,60,56,36,28,38,32,56,34,5,34,72,4,53,17,55,65,29,92
+BRL,Harris,Andrews,2026,Key Defender,,gps,82,82,55,39,50,43,86,91,88,26,1,2,21,90,25,3,61,82
+BRL,Charlie,Cameron,2026,Gen. Forward,,gps,84,56,31,24,42,23,63,21,11,23,75,3,52,18,40,74,50,92
+BRL,Logan,Morris,2026,Key Forward,,est,47,33,43,34,37,16,82,52,11,23,84,7,55,10,25,90,58,89
+BRL,Hugh,McCluggage,2026,Mid-Forward,,est,69,30,63,39,52,49,54,28,15,58,48,10,55,23,73,36,49,58
+BRL,Bruce,Reville,2026,Wing,,est,59,27,40,14,48,33,44,43,14,31,31,5,34,25,30,16,45,62
+BRL,Darcy,Fort,2026,Ruck,,est,34,15,55,34,34,37,60,48,55,55,24,53,48,27,36,14,38,89
+BRL,Sam,Draper,2026,Ruck,,est,33,29,70,17,36,34,56,48,30,54,32,69,49,24,27,23,30,89
+BRL,Conor,McKenna,2026,Gen. Forward,DEF,gps,78,52,53,18,44,35,27,1,10,20,58,2,57,18,40,37,54,72
+BRL,Keidean,Coleman,2026,Gen. Defender,,gps,76,16,31,22,57,38,55,13,48,22,23,2,34,58,30,7,67,45
+BRL,Noah,Answerth,2026,Gen. Defender,,gps,81,47,44,18,58,35,42,6,41,18,2,2,27,50,41,2,50,55
+BRL,Ty,Gallop,2026,Key Defender,FWD,est,47,46,41,24,49,9,65,44,67,20,2,4,18,52,31,7,44,72
+BRL,Darcy,Gardiner,2026,Key Defender,FWD,est,47,40,45,23,37,35,56,43,64,20,2,2,15,57,22,3,37,55
+BRL,James,Tunstill,2026,Mid-Forward,,est,60,35,25,18,42,28,41,6,31,31,23,5,32,27,49,12,68,38
+BRL,Eric,Hipwood,2026,Key Forward,,gps,79,21,22,39,43,9,72,53,27,23,61,2,40,18,30,59,40,48
+BRL,Oscar,Allen,2026,Key Forward,,est,47,30,40,26,42,18,68,35,27,20,76,6,38,9,29,63,64,52
+BRL,Lincoln,McCarthy,2026,Gen. Forward,,gps,82,47,64,28,44,17,51,19,14,28,49,3,45,29,42,31,36,28
+BRL,Sam,Marshall,2026,Midfielder,,est,61,32,37,13,31,32,24,32,18,31,1,8,32,38,47,14,32,8
+BRL,Darragh,Joyce,2026,Key Defender,,est,46,51,36,35,49,34,66,44,66,16,3,3,13,57,21,4,57,11
+CAR,Sam,Walsh,2026,Midfielder,,est,63,60,57,78,51,68,39,3,15,62,21,12,53,41,73,15,28,92
+CAR,Patrick,Cripps,2026,Midfielder,,est,64,65,78,30,40,66,43,59,11,90,20,16,52,22,75,22,3,92
+CAR,Jagga,Smith,2026,Midfielder,,20m,58,48,38,36,42,69,30,5,7,64,32,12,56,29,57,16,55,92
+CAR,Oliver,Florent,2026,Gen. Defender,MID,est,66,61,44,39,66,50,49,7,38,31,12,4,34,65,43,4,48,92
+CAR,George,Hewett,2026,Midfielder,,est,60,39,64,49,50,61,50,48,8,64,47,12,57,28,72,22,50,77
+CAR,Adam,Cerra,2026,Gen. Defender,MID,est,66,36,45,46,58,41,46,23,41,34,26,5,37,38,60,8,53,81
+CAR,Ben,Ainsworth,2026,Gen. Forward,,20m,76,64,43,78,51,42,61,9,5,24,58,4,55,16,43,48,59,92
+CAR,Lachlan,Cowan,2026,Gen. Defender,,est,65,59,35,31,56,43,62,28,47,21,2,3,27,63,39,3,57,88
+CAR,Nick,Haynes,2026,Gen. Defender,,est,66,72,42,59,57,45,72,21,53,18,15,2,25,78,29,5,59,70
+CAR,Will,Hayward,2026,Gen. Forward,,gps,84,63,46,57,51,36,73,54,11,26,63,2,44,25,42,48,44,77
+CAR,Nic,Newman,2026,Gen. Defender,,est,66,51,36,61,72,59,58,15,49,15,23,2,31,55,51,5,53,59
 CAR,Billy,Wilson,2026,Gen. Defender,,20m,72,39,24,36,65,51,46,5,24,22,18,3,29,46,44,4,57,63
-CAR,Francis,Evans,2026,Gen. Forward,,est,66,50,43,35,47,31,41,8,7,31,55,3,57,23,59,37,48,85
-CAR,Harry,McKay,2026,Key Forward,,est,47,65,56,46,51,23,91,82,34,36,69,9,37,17,33,71,47,85
-CAR,Marc,Pittonet,2026,Ruck,,est,34,46,72,21,15,36,36,54,56,63,32,70,37,23,39,15,17,81
-CAR,Brodie,Kemp,2026,Key Forward,DEF,20m,66,82,26,28,32,25,84,30,31,19,56,2,48,12,35,74,55,92
+CAR,Francis,Evans,2026,Gen. Forward,,est,66,51,43,29,48,31,42,9,7,31,56,3,58,23,60,38,49,85
+CAR,Harry,McKay,2026,Key Forward,,est,47,65,56,41,51,23,91,82,34,36,69,9,37,17,33,71,47,85
+CAR,Marc,Pittonet,2026,Ruck,,est,34,46,72,16,15,36,36,54,56,63,32,70,37,23,39,15,17,81
+CAR,Brodie,Kemp,2026,Key Forward,DEF,20m,66,82,26,46,32,25,84,30,31,19,56,2,48,12,35,74,55,92
 CAR,Mitch,McGovern,2026,Key Forward,DEF,gps,84,34,49,34,37,38,68,34,42,22,58,2,40,18,35,55,63,92
-CAR,Harry,Dean,2026,Key Defender,,est,47,28,29,16,41,30,61,44,65,19,7,2,16,70,30,2,60,81
-CAR,Blake,Acres,2026,Wing,,gps,81,61,51,25,44,38,48,21,36,32,13,5,47,35,45,18,48,45
-CAR,Oliver,Hollands,2026,Wing,DEF,est,61,74,26,24,51,42,43,35,16,30,34,5,40,42,61,13,39,52
-CAR,Cooper,Lord,2026,Midfielder,,est,60,48,48,17,46,46,45,35,9,31,38,6,42,31,52,16,56,41
+CAR,Harry,Dean,2026,Key Defender,,est,47,28,29,34,41,30,61,44,65,19,7,2,16,70,30,2,60,81
+CAR,Blake,Acres,2026,Wing,,gps,81,53,51,51,36,30,40,21,36,32,13,5,39,27,37,18,40,45
+CAR,Oliver,Hollands,2026,Wing,DEF,est,61,76,26,38,53,44,45,35,16,30,34,5,42,44,63,13,41,52
+CAR,Cooper,Lord,2026,Midfielder,,est,60,47,47,40,45,45,44,35,9,30,37,6,41,31,51,16,55,41
 CAR,Matthew,Cottrell,2026,Gen. Forward,MID,gps,74,60,29,37,40,39,46,22,12,24,35,2,50,27,50,25,68,52
-CAR,Wade,Derksen,2026,Key Defender,,est,47,39,41,23,41,25,66,30,67,23,2,2,19,72,20,3,56,56
-CAR,Jacob,Weitering,2026,Key Defender,,est,52,65,59,28,51,43,77,61,90,21,2,8,15,83,22,2,68,52
-CAR,Talor,Byrne,2026,Gen. Forward,,est,66,22,29,10,38,36,53,21,6,24,41,2,46,14,58,38,56,74
-CAR,Zac,Williams,2026,Gen. Defender,FWD,est,66,19,53,29,52,43,38,16,21,40,28,6,28,46,42,9,47,34
-CAR,Lewis,Young,2026,Key Defender,,est,46,12,49,21,34,30,59,46,76,27,4,13,20,59,23,10,42,52
-CAR,Matt,Carroll,2026,Midfielder,DEF,est,60,22,39,28,57,42,50,62,26,34,39,4,44,43,42,23,51,37
-CAR,Elijah,Hollands,2026,Mid-Forward,FWD,est,59,47,51,31,41,48,44,17,6,39,58,5,44,37,49,26,43,23
-CAR,Jack,Ison,2026,Gen. Forward,,est,65,32,36,31,35,32,44,4,11,29,29,2,48,20,43,26,47,30
-COL,Nick,Daicos,2026,Midfielder,,est,64,91,46,91,65,74,41,32,5,69,54,15,81,38,58,35,33,88
-COL,Josh,Daicos,2026,Wing,DEF,est,65,72,46,49,70,66,48,4,30,31,5,5,46,53,48,6,55,92
-COL,Dan,Houston,2026,Gen. Defender,,est,65,57,44,41,68,51,64,20,31,26,32,3,36,69,44,10,55,92
-COL,Jack,Crisp,2026,Midfielder,,gps,79,64,66,39,57,68,56,25,28,52,35,7,47,49,78,14,56,92
-COL,Jordan,de Goey,2026,Gen. Forward,,gps,81,59,65,45,40,42,57,39,5,42,57,8,67,21,44,31,49,84
-COL,Darcy,Cameron,2026,Ruck,,est,35,75,67,33,25,31,65,57,26,69,21,69,42,48,49,10,27,88
-COL,Patrick,Lipinski,2026,Midfielder,FWD,est,60,72,47,31,47,66,47,22,9,35,38,6,51,32,59,22,59,77
-COL,Scott,Pendlebury,2026,Midfielder,,est,59,23,62,18,44,74,44,45,24,53,29,10,67,30,55,15,61,65
-COL,Isaac,Quaynor,2026,Gen. Defender,,est,66,62,53,30,62,57,57,16,49,22,13,2,25,66,49,2,57,81
-COL,Ned,Long,2026,Mid-Forward,,est,61,36,54,22,32,48,35,10,13,45,37,7,47,23,92,17,42,84
-COL,Steele,Sidebottom,2026,Midfielder,,est,61,65,62,29,52,55,55,48,37,43,38,6,38,42,60,12,69,81
-COL,Beau,McCreery,2026,Gen. Forward,,gps,83,54,41,58,52,54,29,33,10,36,42,5,52,21,80,22,37,88
-COL,Edward,Allan,2026,Midfielder,,20m,84,27,34,20,50,59,15,29,28,46,27,8,37,27,81,10,35,73
-COL,Lachie,Schultz,2026,Gen. Forward,,est,66,59,50,22,45,37,66,24,8,29,39,3,55,18,74,47,50,84
-COL,Brayden,Maynard,2026,Gen. Defender,,gps,79,47,52,35,69,48,50,19,48,23,25,2,32,65,51,5,40,65
-COL,Jeremy,Howe,2026,Key Defender,,gps,82,57,38,44,60,36,69,39,78,20,5,2,21,75,22,4,54,69
-COL,Billy,Frampton,2026,Key Defender,,est,46,89,31,34,49,45,70,43,77,20,1,2,15,79,22,2,44,92
-COL,Roan,Steele,2026,Midfielder,,est,59,60,45,6,48,58,41,40,12,39,51,6,47,34,56,26,70,73
-COL,Harry,Perryman,2026,Gen. Defender,,est,65,34,38,22,55,47,48,22,60,20,16,2,27,55,45,2,63,62
-COL,Daniel,McStay,2026,Key Forward,,est,47,34,60,34,34,32,77,59,41,32,78,12,41,13,38,66,53,92
-COL,Tim,Membrey,2026,Key Forward,,gps,90,59,48,23,39,22,88,33,17,20,69,2,39,11,30,80,66,77
-COL,Angus,Anderson,2026,Gen. Forward,,est,66,25,35,34,43,33,37,11,10,29,64,3,48,21,60,36,55,65
-COL,Sam,Swadling,2026,Midfielder,,est,60,18,36,30,50,52,39,5,29,39,41,7,32,42,43,20,58,35
-COL,Jamie,Elliott,2026,Gen. Forward,,gps,78,69,52,7,35,28,61,16,7,25,76,3,54,12,45,56,54,43
-COL,Harvey,Harrison,2026,Gen. Forward,,20m,81,36,47,26,43,40,47,9,9,18,36,3,50,15,51,25,67,46
-COL,Jack,Buller,2026,Key Forward,,est,46,39,52,23,33,22,75,58,16,20,41,4,24,9,29,55,40,39
-COL,Will,Hayes,2026,Gen. Forward,,20m,63,20,42,12,40,39,37,18,5,18,51,2,34,12,45,33,71,39
-COL,Oscar,Steene,2026,Ruck,,est,34,12,29,9,24,26,44,30,30,46,32,48,31,28,33,17,40,31
-COL,Charlie,West,2026,Key Forward,,20m,69,26,48,26,41,19,63,67,21,26,66,15,31,6,30,45,62,35
-COL,Wil,Parker,2026,Gen. Defender,,est,65,34,45,3,43,33,41,4,31,24,3,2,16,57,37,4,44,20
-ESS,Zach,Merrett,2026,Midfielder,,gps,87,83,69,49,60,62,49,43,29,54,49,10,57,38,84,18,54,92
-ESS,Archie,Roberts,2026,Gen. Defender,,est,66,69,43,71,70,46,53,19,27,31,26,4,35,65,32,6,38,84
-ESS,Sam,Durham,2026,Midfielder,,gps,80,46,48,35,51,65,53,50,17,64,39,11,61,29,78,20,19,80
-ESS,Andrew,McGrath,2026,Gen. Defender,,est,66,56,60,37,67,68,46,13,30,31,25,4,46,65,49,5,73,80
-ESS,Jacob,Farrow,2026,Gen. Defender,,est,66,52,38,26,62,51,51,34,40,22,24,3,30,48,41,7,68,84
-ESS,Jaxon,Prior,2026,Gen. Defender,,est,66,64,29,33,64,43,56,24,38,20,15,2,31,59,42,5,66,88
-ESS,Darcy,Parish,2026,Midfielder,,est,60,42,54,28,47,52,35,7,5,60,20,14,56,25,56,11,32,56
-ESS,Zach,Reid,2026,Key Defender,,20m,41,62,18,38,56,44,66,38,53,16,4,5,14,60,31,4,62,92
-ESS,Jye,Caldwell,2026,Midfielder,,est,61,29,64,14,49,42,32,30,27,59,38,10,47,22,81,15,51,68
-ESS,Kyle,Langford,2026,Key Defender,FWD,est,64,60,41,6,38,39,64,19,51,28,18,2,29,59,31,18,46,76
-ESS,Xavier,Duursma,2026,Mid-Forward,,est,60,56,32,6,44,57,56,45,41,39,45,5,34,40,56,22,67,72
-ESS,Mason,Redman,2026,Gen. Defender,,gps,76,50,48,39,71,47,57,26,53,20,29,3,39,57,36,7,65,64
-ESS,Dyson,Sharp,2026,Mid-Forward,,est,60,33,52,19,39,44,45,25,39,47,37,9,45,29,69,16,58,60
-ESS,Will,Setterfield,2026,Midfielder,,est,61,55,51,30,53,38,35,31,14,52,28,10,43,33,72,14,25,45
-ESS,Sullivan,Robey,2026,Mid-Forward,,est,61,48,53,33,42,45,35,15,48,53,57,10,37,18,65,21,28,60
-ESS,Archer,Day-Wicks,2026,Gen. Forward,,est,66,54,39,30,45,28,45,34,22,23,34,2,35,22,62,26,49,84
-ESS,Nate,Caddy,2026,Key Forward,,20m,61,68,36,32,36,8,79,39,15,22,63,7,42,13,26,78,52,88
-ESS,Archie,Perkins,2026,Gen. Forward,MID,20m,72,55,51,45,48,37,65,12,8,20,43,2,43,18,42,31,66,64
-ESS,Peter,Wright,2026,Key Forward,RUCK,est,34,99,65,22,49,27,78,34,52,37,80,42,43,27,40,58,45,72
-ESS,Isaac,Kako,2026,Gen. Forward,,est,67,56,44,18,36,36,37,22,5,31,50,3,41,18,60,31,50,60
-ESS,Lachlan,Blakiston,2026,Key Defender,,est,47,37,53,32,53,33,44,29,64,34,7,28,20,49,42,5,19,68
-ESS,Elijah,Tsatas,2026,Midfielder,,est,60,27,41,16,42,48,31,6,7,50,24,11,30,28,50,13,54,25
-ESS,Nick,Bryan,2026,Ruck,,20m,60,45,30,24,32,39,26,32,50,51,18,68,34,23,44,10,24,52
-ESS,Ben,McKay,2026,Key Defender,,est,47,74,46,18,42,50,80,37,61,22,12,8,17,62,33,18,58,60
-ESS,Max,Kondogiannis,2026,Midfielder,,est,59,34,36,5,50,59,25,4,22,31,24,5,30,29,52,9,58,48
-ESS,Saad,El-Hawli,2026,Gen. Defender,MID,est,66,19,29,10,43,45,42,3,23,26,21,3,18,51,33,8,57,33
-ESS,Zak,Johnson,2026,Gen. Defender,,est,65,42,26,11,49,54,41,6,38,17,18,2,26,44,32,4,69,29
-ESS,Jordan,Ridley,2026,Key Defender,,est,47,3,45,26,55,43,65,37,47,15,2,15,17,57,21,3,59,29
-ESS,Nik,Cox,2026,Mid-Forward,,20m,66,58,19,18,38,43,40,21,9,33,44,19,34,25,47,17,66,33
-ESS,Jaxon,Artemis,2026,Gen. Defender,,20m,69,41,32,4,44,48,38,7,28,23,18,3,21,45,45,4,56,25
-FRE,Andrew,Brayshaw,2026,Midfielder,,gps,78,65,67,39,62,75,36,4,37,60,34,11,65,36,91,13,38,92
-FRE,Jordan,Clark,2026,Gen. Defender,,gps,87,70,36,77,78,62,55,17,50,29,19,4,51,62,44,5,51,92
-FRE,Shai,Bolton,2026,Midfielder,,gps,76,59,65,71,57,60,33,23,27,56,44,11,83,25,60,30,29,89
-FRE,Caleb,Serong,2026,Midfielder,,20m,49,59,85,42,56,65,31,28,8,84,44,17,69,37,83,17,61,82
-FRE,Murphy,Reid,2026,Gen. Forward,,est,67,80,46,70,54,43,44,21,5,39,36,6,69,22,54,28,54,85
-FRE,Luke,Ryan,2026,Gen. Defender,,gps,76,69,57,50,81,47,65,27,44,18,18,2,31,67,39,2,50,89
-FRE,Karl,Worner,2026,Gen. Defender,,est,66,55,38,43,68,51,61,22,53,21,10,2,23,70,35,4,49,92
-FRE,Luke,Jackson,2026,Ruck,,20m,47,74,42,26,38,42,57,58,50,68,52,74,56,30,59,30,21,92
+CAR,Wade,Derksen,2026,Key Defender,,est,47,39,41,34,41,25,66,30,67,23,2,2,19,72,20,3,56,56
+CAR,Jacob,Weitering,2026,Key Defender,,est,52,65,59,48,51,43,77,61,90,21,2,8,15,83,22,2,68,52
+CAR,Talor,Byrne,2026,Gen. Forward,,est,66,22,29,22,38,36,53,21,6,24,41,2,46,14,58,38,56,74
+CAR,Zac,Williams,2026,Gen. Defender,FWD,est,66,19,53,8,52,43,38,16,21,40,28,6,28,46,42,9,47,34
+CAR,Lewis,Young,2026,Key Defender,,est,46,12,49,14,34,30,59,46,76,27,4,13,20,59,23,10,42,52
+CAR,Matt,Carroll,2026,Midfielder,DEF,est,60,22,39,11,57,42,50,62,26,34,39,4,44,43,42,23,51,37
+CAR,Elijah,Hollands,2026,Mid-Forward,FWD,est,59,48,52,25,42,49,45,18,6,40,59,5,45,37,50,27,44,23
+CAR,Jack,Ison,2026,Gen. Forward,,est,65,32,36,32,35,32,44,4,11,29,29,2,48,20,43,26,47,30
+COL,Nick,Daicos,2026,Midfielder,,est,64,90,45,86,64,73,40,32,5,68,53,15,80,38,57,35,32,88
+COL,Josh,Daicos,2026,Wing,DEF,est,65,68,46,68,66,62,44,4,30,31,5,5,42,49,44,6,51,92
+COL,Dan,Houston,2026,Gen. Defender,,est,65,57,44,45,68,51,64,20,31,26,32,3,36,69,44,10,55,92
+COL,Jack,Crisp,2026,Midfielder,,gps,79,63,65,52,56,67,55,25,28,51,34,7,46,49,77,14,55,92
+COL,Jordan,de Goey,2026,Gen. Forward,,gps,81,59,65,46,40,42,57,39,5,42,57,8,67,21,44,31,49,84
+COL,Darcy,Cameron,2026,Ruck,,est,35,77,69,47,27,33,67,59,26,71,21,71,44,48,51,10,27,88
+COL,Patrick,Lipinski,2026,Midfielder,FWD,est,60,72,47,61,47,66,47,22,9,35,38,6,51,32,59,22,59,77
+COL,Scott,Pendlebury,2026,Midfielder,,est,59,24,63,47,45,75,45,45,24,54,30,10,68,30,56,15,62,65
+COL,Isaac,Quaynor,2026,Gen. Defender,,est,66,62,53,35,62,57,57,16,49,22,13,2,25,66,49,2,57,81
+COL,Ned,Long,2026,Mid-Forward,,est,61,37,55,37,33,49,36,11,13,46,38,7,48,23,93,18,43,84
+COL,Steele,Sidebottom,2026,Midfielder,,est,61,64,61,33,51,54,54,48,37,42,37,6,37,42,59,12,68,81
+COL,Beau,McCreery,2026,Gen. Forward,,gps,83,55,41,37,53,54,30,34,10,36,43,5,53,21,81,23,38,88
+COL,Edward,Allan,2026,Midfielder,,20m,84,27,34,21,50,59,15,29,28,46,27,8,37,27,81,10,35,73
+COL,Lachie,Schultz,2026,Gen. Forward,,est,66,59,50,44,45,37,66,24,8,29,39,3,55,18,74,47,50,84
+COL,Brayden,Maynard,2026,Gen. Defender,,gps,79,47,52,36,69,48,50,19,48,23,25,2,32,65,51,5,40,65
+COL,Jeremy,Howe,2026,Key Defender,,gps,82,57,38,34,60,36,69,39,78,20,5,2,21,75,22,4,54,69
+COL,Billy,Frampton,2026,Key Defender,,est,46,89,31,35,49,45,70,43,77,20,1,2,15,79,22,2,44,92
+COL,Roan,Steele,2026,Midfielder,,est,59,60,45,10,48,58,41,40,12,39,51,6,47,34,56,26,70,73
+COL,Harry,Perryman,2026,Gen. Defender,,est,65,34,38,28,55,47,48,22,60,20,16,2,27,55,45,2,63,62
+COL,Daniel,McStay,2026,Key Forward,,est,47,34,60,26,34,32,77,59,41,32,78,12,41,13,38,66,53,92
+COL,Tim,Membrey,2026,Key Forward,,gps,90,59,48,42,39,22,88,33,17,20,69,2,39,11,30,80,66,77
+COL,Angus,Anderson,2026,Gen. Forward,,est,66,27,35,35,45,33,39,13,10,29,66,3,50,21,62,38,57,65
+COL,Sam,Swadling,2026,Midfielder,,est,60,18,36,31,50,52,39,5,29,39,41,7,32,42,43,20,58,35
+COL,Jamie,Elliott,2026,Gen. Forward,,gps,78,68,52,25,34,28,60,15,7,25,75,3,53,12,44,55,53,43
+COL,Harvey,Harrison,2026,Gen. Forward,,20m,81,37,47,32,44,40,48,10,9,18,37,3,51,15,52,26,68,46
+COL,Jack,Buller,2026,Key Forward,,est,46,39,52,26,33,22,75,58,16,20,41,4,24,9,29,55,40,39
+COL,Will,Hayes,2026,Gen. Forward,,20m,63,19,42,10,39,39,36,17,5,18,50,2,33,12,44,32,70,39
+COL,Oscar,Steene,2026,Ruck,,est,34,11,28,19,23,25,43,29,30,45,32,47,30,28,32,17,40,31
+COL,Charlie,West,2026,Key Forward,,20m,69,26,48,9,41,19,63,67,21,26,66,15,31,6,30,45,62,35
+COL,Wil,Parker,2026,Gen. Defender,,est,65,33,45,6,42,32,40,3,30,24,3,2,15,56,36,4,43,20
+ESS,Zach,Merrett,2026,Midfielder,,gps,87,82,68,74,59,61,48,43,29,53,48,10,56,38,83,18,53,92
+ESS,Archie,Roberts,2026,Gen. Defender,,est,66,71,43,54,72,48,55,21,29,31,26,4,37,67,34,6,40,84
+ESS,Sam,Durham,2026,Midfielder,,gps,80,47,49,35,52,66,54,50,17,65,40,11,62,29,79,20,20,80
+ESS,Andrew,McGrath,2026,Gen. Defender,,est,66,55,60,28,66,67,45,12,29,31,25,4,45,64,48,5,72,80
+ESS,Jacob,Farrow,2026,Gen. Defender,,est,66,53,38,47,63,52,52,35,41,22,24,3,31,49,42,7,69,84
+ESS,Jaxon,Prior,2026,Gen. Defender,,est,66,65,29,30,65,44,57,25,39,20,15,2,32,60,43,5,67,88
+ESS,Darcy,Parish,2026,Midfielder,,est,60,43,55,34,48,53,36,7,5,61,21,14,57,25,57,11,33,56
+ESS,Zach,Reid,2026,Key Defender,,20m,41,62,18,48,56,44,66,38,53,16,4,5,14,60,31,4,62,92
+ESS,Jye,Caldwell,2026,Midfielder,,est,61,28,63,27,48,41,31,30,27,58,37,10,46,22,80,15,50,68
+ESS,Kyle,Langford,2026,Key Defender,FWD,est,64,60,41,21,38,39,64,19,51,28,18,2,29,59,31,18,46,76
+ESS,Xavier,Duursma,2026,Mid-Forward,,est,60,55,31,31,43,56,55,44,41,38,44,5,33,40,55,21,66,72
+ESS,Mason,Redman,2026,Gen. Defender,,gps,76,49,48,30,70,46,56,25,52,20,29,3,38,56,35,7,64,64
+ESS,Dyson,Sharp,2026,Mid-Forward,,est,60,32,51,32,38,43,44,24,39,46,36,9,44,29,68,15,57,60
+ESS,Will,Setterfield,2026,Midfielder,,est,61,56,52,43,54,39,36,31,14,53,29,10,44,33,73,14,26,45
+ESS,Sullivan,Robey,2026,Mid-Forward,,est,61,48,53,30,42,45,35,15,48,53,57,10,37,18,65,21,28,60
+ESS,Archer,Day-Wicks,2026,Gen. Forward,,est,66,54,39,35,45,28,45,34,22,23,34,2,35,22,62,26,49,84
+ESS,Nate,Caddy,2026,Key Forward,,20m,61,68,36,31,36,8,79,39,15,22,63,7,42,13,26,78,52,88
+ESS,Archie,Perkins,2026,Gen. Forward,MID,20m,72,55,51,54,48,37,65,12,8,20,43,2,43,18,42,31,66,64
+ESS,Peter,Wright,2026,Key Forward,RUCK,est,34,99,65,47,49,27,78,34,52,37,80,42,43,27,40,58,45,72
+ESS,Isaac,Kako,2026,Gen. Forward,,est,67,56,44,14,36,36,37,22,5,31,50,3,41,18,60,31,50,60
+ESS,Lachlan,Blakiston,2026,Key Defender,,est,47,37,53,15,53,33,44,29,64,34,7,28,20,49,42,5,19,68
+ESS,Elijah,Tsatas,2026,Midfielder,,est,60,26,40,32,41,47,30,6,7,49,23,11,29,28,49,13,53,25
+ESS,Nick,Bryan,2026,Ruck,,20m,60,45,30,31,32,39,26,32,50,51,18,68,34,23,44,10,24,52
+ESS,Ben,McKay,2026,Key Defender,,est,47,74,46,24,42,50,80,37,61,22,12,8,17,62,33,18,58,60
+ESS,Max,Kondogiannis,2026,Midfielder,,est,59,34,36,8,50,59,25,4,22,31,24,5,30,29,52,9,58,48
+ESS,Saad,El-Hawli,2026,Gen. Defender,MID,est,66,17,29,8,41,43,40,1,21,26,21,3,16,49,31,8,55,33
+ESS,Zak,Johnson,2026,Gen. Defender,,est,65,42,26,26,49,54,41,6,38,17,18,2,26,44,32,4,69,29
+ESS,Jordan,Ridley,2026,Key Defender,,est,47,3,45,36,55,43,65,37,47,15,2,15,17,57,21,3,59,29
+ESS,Nik,Cox,2026,Mid-Forward,,20m,66,57,18,20,37,42,39,20,9,32,43,19,33,25,46,16,65,33
+ESS,Jaxon,Artemis,2026,Gen. Defender,,20m,69,40,32,15,43,47,37,6,27,23,18,3,20,44,44,4,55,25
+FRE,Andrew,Brayshaw,2026,Midfielder,,gps,78,66,68,59,63,76,37,4,37,61,35,11,66,36,92,13,39,92
+FRE,Jordan,Clark,2026,Gen. Defender,,gps,87,71,36,41,79,63,56,18,51,29,19,4,52,63,45,5,52,92
+FRE,Shai,Bolton,2026,Midfielder,,gps,76,60,66,24,58,61,34,23,27,57,45,11,84,25,61,30,30,89
+FRE,Caleb,Serong,2026,Midfielder,,20m,49,58,84,28,55,64,30,28,8,83,43,17,68,37,82,17,60,82
+FRE,Murphy,Reid,2026,Gen. Forward,,est,67,79,46,80,53,43,43,20,5,39,35,6,68,22,53,27,53,85
+FRE,Luke,Ryan,2026,Gen. Defender,,gps,76,68,57,44,80,46,64,26,43,18,18,2,30,66,38,2,49,89
+FRE,Karl,Worner,2026,Gen. Defender,,est,66,56,38,35,69,52,62,23,54,21,10,2,24,71,36,4,50,92
+FRE,Luke,Jackson,2026,Ruck,,20m,47,74,42,39,38,42,57,58,50,68,52,74,56,30,59,30,21,92
 FRE,Neil,Erasmus,2026,Midfielder,,est,60,40,46,27,49,49,46,34,21,44,23,7,47,39,52,15,53,92
 FRE,Matthew,Johnson,2026,Midfielder,,est,61,45,42,31,56,61,39,51,29,45,27,8,58,28,63,11,51,89
-FRE,Heath,Chapman,2026,Gen. Defender,,20m,59,67,25,22,56,49,61,29,52,21,18,2,29,63,37,6,53,89
-FRE,Judd,McVee,2026,Gen. Defender,,est,66,49,30,23,50,63,48,21,56,26,24,3,32,60,28,3,70,82
-FRE,Hayden,Young,2026,Midfielder,DEF,20m,61,21,52,37,50,55,48,20,8,54,61,25,57,29,65,23,64,62
-FRE,Josh,Treacy,2026,Key Forward,,20m,67,84,61,41,55,31,95,66,46,28,82,2,52,20,43,93,54,92
-FRE,Sam,Switkowski,2026,Gen. Forward,,gps,79,47,39,25,36,54,47,40,10,31,40,3,53,21,62,29,72,89
-FRE,Nathan,O'Driscoll,2026,Wing,,20m,72,50,42,25,50,51,38,3,32,33,25,4,44,40,44,14,63,58
-FRE,Isaiah,Dudley,2026,Gen. Forward,,est,66,34,48,9,40,37,35,4,20,26,58,3,55,16,52,45,56,92
-FRE,Patrick,Voss,2026,Key Forward,,est,48,80,41,34,46,32,75,28,13,24,73,2,50,12,47,76,30,89
-FRE,Corey,Wagner,2026,Midfielder,DEF,est,61,41,41,37,64,52,30,3,26,36,20,6,49,34,56,6,58,55
+FRE,Heath,Chapman,2026,Gen. Defender,,20m,59,67,25,29,56,49,61,29,52,21,18,2,29,63,37,6,53,89
+FRE,Judd,McVee,2026,Gen. Defender,,est,66,49,30,9,50,63,48,21,56,26,24,3,32,60,28,3,70,82
+FRE,Hayden,Young,2026,Midfielder,DEF,20m,61,20,51,33,49,54,47,20,8,53,60,25,56,29,64,23,63,62
+FRE,Josh,Treacy,2026,Key Forward,,20m,67,84,61,44,55,31,95,66,46,28,82,2,52,20,43,93,54,92
+FRE,Sam,Switkowski,2026,Gen. Forward,,gps,79,46,39,27,35,54,46,39,10,31,39,3,52,21,61,28,71,89
+FRE,Nathan,O'Driscoll,2026,Wing,,20m,72,47,42,23,47,48,35,3,32,33,25,4,41,37,41,14,60,58
+FRE,Isaiah,Dudley,2026,Gen. Forward,,est,66,34,48,7,40,37,35,4,20,26,58,3,55,16,52,45,56,92
+FRE,Patrick,Voss,2026,Key Forward,,est,48,80,41,39,46,32,75,28,13,24,73,2,50,12,47,76,30,89
+FRE,Corey,Wagner,2026,Midfielder,DEF,est,61,41,41,24,64,52,30,3,26,36,20,6,49,34,56,6,58,55
 FRE,Michael,Frederick,2026,Gen. Forward,,gps,86,52,21,35,51,25,51,12,21,22,65,3,45,21,50,47,72,75
-FRE,Jye,Amiss,2026,Key Forward,,est,46,77,18,21,28,25,85,72,14,23,68,2,35,6,15,86,57,89
-FRE,Brennan,Cox,2026,Key Defender,,est,46,13,60,28,44,39,67,55,75,22,2,2,16,73,25,2,54,62
-FRE,Alex,Pearce,2026,Key Defender,,gps,81,25,58,19,46,46,72,67,69,28,1,2,13,75,26,2,56,82
+FRE,Jye,Amiss,2026,Key Forward,,est,46,77,18,23,28,25,85,72,14,23,68,2,35,6,15,86,57,89
+FRE,Brennan,Cox,2026,Key Defender,,est,46,13,60,26,44,39,67,55,75,22,2,2,16,73,25,2,54,62
+FRE,Alex,Pearce,2026,Key Defender,,gps,81,25,58,5,46,46,72,67,69,28,1,2,13,75,26,2,56,82
 FRE,Oscar,McDonald,2026,Key Defender,,est,47,70,54,34,50,19,63,36,81,20,8,2,22,64,23,5,45,48
-FRE,Mason,Cox,2026,Ruck,FWD,est,33,9,44,21,20,26,55,31,31,36,20,53,31,21,28,17,50,68
-FRE,Jaeger,O'Meara,2026,Midfielder,,est,60,33,53,13,47,53,36,6,8,41,21,7,50,34,56,10,56,21
-FRE,Chris,Scerri,2026,Mid-Forward,,est,66,34,36,21,43,51,22,13,9,31,39,2,39,23,51,19,59,31
-FRE,Sean,Darcy,2026,Ruck,,est,34,15,76,27,38,27,37,27,52,51,29,64,43,18,38,13,24,25
-FRE,Jeremy,Sharp,2026,Gen. Forward,,20m,68,34,36,15,46,46,39,3,9,34,52,6,36,23,46,23,50,8
-FRE,Brandon,Walker,2026,Gen. Defender,,gps,83,38,32,17,59,49,40,14,41,25,4,3,19,53,29,5,58,8
-GEE,Bailey,Smith,2026,Midfielder,,gps,67,83,57,89,70,49,42,9,10,67,42,14,77,41,72,19,37,88
-GEE,Max,Holmes,2026,Midfielder,DEF,gps,77,59,35,92,70,69,45,45,31,61,32,12,67,43,65,13,48,74
-GEE,Oliver,Dempsey,2026,Mid-Forward,FWD,est,60,92,27,24,48,61,67,67,25,42,57,6,48,41,50,42,63,92
-GEE,Tanner,Bruhn,2026,Gen. Defender,MID,est,66,18,34,39,61,51,46,6,35,34,10,5,43,46,46,6,55,85
-GEE,Lawson,Humphries,2026,Gen. Defender,,20m,63,56,42,34,68,44,56,12,51,25,35,3,30,65,41,8,63,88
-GEE,Tom,Stewart,2026,Gen. Defender,,gps,87,54,50,57,72,41,67,36,55,30,27,2,23,91,28,4,47,85
-GEE,Tom,Atkins,2026,Midfielder,,est,62,42,83,10,43,55,20,45,33,71,41,11,53,36,99,8,34,92
-GEE,Shaun,Mannagh,2026,Gen. Forward,,est,66,58,58,59,51,36,41,8,6,42,69,7,72,18,58,50,55,92
-GEE,Zach,Guthrie,2026,Gen. Defender,,gps,82,52,25,14,63,54,60,23,57,23,18,3,32,66,47,4,66,92
-GEE,Connor,O'Sullivan,2026,Key Defender,,est,47,73,43,45,56,50,74,54,71,25,2,10,22,85,32,3,48,92
-GEE,Oisin,Mullin,2026,Midfielder,DEF,gps,81,61,61,2,46,49,32,3,35,47,18,9,37,29,66,9,49,92
-GEE,Gryan,Miers,2026,Gen. Forward,,20m,38,77,49,45,51,55,50,21,6,29,44,4,67,20,62,26,72,63
-GEE,Mark,O'Connor,2026,Gen. Defender,,est,65,48,43,7,52,56,48,19,40,28,23,3,40,57,46,8,62,81
-GEE,Patrick,Dangerfield,2026,Gen. Forward,MID,gps,78,27,63,40,46,32,65,38,11,42,69,5,68,18,38,58,49,70
-GEE,Oliver,Henry,2026,Gen. Forward,,est,63,58,22,19,41,23,57,22,5,28,76,2,52,15,46,66,49,88
-GEE,Sam,De Koning,2026,Key Defender,,20m,43,2,31,26,37,52,65,44,78,42,3,23,26,70,29,3,45,70
-GEE,Jeremy,Cameron,2026,Key Forward,,gps,78,86,53,50,57,22,91,46,31,16,88,10,47,17,28,85,58,70
-GEE,Mark,Blicavs,2026,Ruck,RUCK,est,59,40,73,11,38,53,49,63,48,56,21,35,39,40,62,12,45,74
-GEE,Shannon,Neale,2026,Key Forward,,20m,58,86,49,46,50,28,81,51,19,30,90,15,56,12,46,76,31,92
-GEE,Mitchell,Edwards,2026,Ruck,,20m,53,15,27,32,39,33,37,50,41,49,23,61,40,27,42,9,25,74
-GEE,James,Worpel,2026,Midfielder,,20m,53,23,63,37,46,41,30,30,8,63,31,13,58,29,84,16,28,41
-GEE,Jack,Martin,2026,Gen. Forward,,gps,81,29,43,11,38,37,61,26,16,27,51,3,38,13,42,49,43,67
-GEE,Jack,Henry,2026,Key Defender,,gps,78,32,57,6,44,38,65,29,83,21,9,8,20,64,31,9,69,77
-GEE,Brad,Close,2026,Gen. Forward,,gps,72,60,20,24,43,48,47,15,8,24,43,2,59,18,60,35,75,67
-GEE,Oliver,Wiltshire,2026,Gen. Forward,,est,66,41,19,31,44,34,28,6,6,25,47,3,50,17,46,35,64,59
-GEE,Jack,Bowes,2026,Midfielder,DEF,est,60,29,54,31,54,54,42,32,28,41,52,6,57,34,56,23,48,34
-GEE,Jhye,Clark,2026,Gen. Defender,MID,est,65,18,42,1,39,36,50,33,29,28,19,3,27,42,38,13,41,34
-GEE,Jake,Kolodjashnij,2026,Key Defender,,est,47,25,50,24,40,47,61,51,59,19,8,2,16,63,26,3,55,41
-GEE,Jay,Polkinghorne,2026,Key Forward,,est,47,22,35,26,37,14,77,41,11,18,66,2,44,8,26,73,57,30
-ADE,Billy,Dowling,2026,Midfielder,,20m,50,40,45,21,46,36,47,44,7,49,39,9,48,26,61,26,54,12
-ADE,Finnbar,Maley,2026,Key Forward,,est,47,1,50,28,24,24,70,43,23,24,49,13,35,13,32,47,47,23
-ADE,Chayce,Jones,2026,Gen. Defender,MID,gps,86,56,42,9,61,43,39,7,25,26,4,2,21,58,33,5,60,12
-ADE,Oscar,Ryan,2026,Gen. Defender,,20m,63,35,30,25,56,46,52,23,37,25,28,3,33,58,34,9,52,8
-ADE,Charlie,Edwards,2026,Midfielder,,est,61,42,43,22,44,36,33,46,12,44,22,9,43,33,55,12,32,8
-ADE,Reilly,O'Brien,2026,Ruck,,est,34,41,68,32,39,45,62,49,33,59,14,75,44,27,49,14,30,8
-ADE,Archie,Ludowyke,2026,Key Forward,,est,47,16,27,28,31,24,68,25,17,24,54,4,44,14,30,56,52,8
-ADE,Mitch,Hinge,2026,Gen. Defender,,est,65,26,37,34,76,62,54,22,33,25,5,3,38,63,44,6,70,5
-BRL,Daniel,Annable,2026,Midfielder,,est,60,27,39,13,47,56,28,7,32,34,28,7,45,26,51,15,51,11
-BRL,Shadeau,Brain,2026,Gen. Defender,,est,65,45,39,13,50,46,45,3,20,19,4,3,26,42,22,5,52,8
-BRL,Cody,Curtin,2026,Key Forward,,est,47,23,42,31,24,29,59,28,22,19,50,8,28,12,30,46,50,14
-BRL,Zane,Zakostelsky,2026,Key Defender,,20m,69,1,30,20,51,6,54,33,37,22,7,13,17,49,25,7,49,11
-BRL,Will,McLachlan,2026,Gen. Forward,,est,66,20,38,17,38,26,30,12,10,26,41,3,31,16,37,26,45,4
-CAR,Campbell,Chesser,2026,Midfielder,,est,60,49,50,16,49,31,42,7,31,37,20,7,40,35,57,12,43,12
-CAR,Adam,Saad,2026,Gen. Defender,,gps,90,44,46,53,66,65,46,13,51,24,4,2,30,61,39,4,65,12
-CAR,Liam,Reidy,2026,Ruck,,est,35,36,59,27,21,19,31,35,33,49,21,57,35,21,44,11,17,16
-CAR,Jordan,Boyd,2026,Gen. Defender,,est,66,40,41,27,62,45,46,10,25,19,4,2,25,55,39,5,62,8
-CAR,Flynn,Young,2026,Gen. Forward,,est,65,42,27,22,37,43,34,2,7,22,43,3,44,14,40,27,60,12
-CAR,Lachie,Fogarty,2026,Gen. Forward,,est,65,45,41,26,47,41,44,17,10,31,38,3,51,18,51,34,63,8
-CAR,Ashton,Moir,2026,Gen. Forward,,est,65,43,42,21,35,37,44,5,9,25,54,4,39,14,44,39,55,8
-CAR,Hudson,O'Keeffe,2026,Ruck,FWD,20m,69,4,36,17,24,1,35,33,30,39,21,44,29,19,27,15,32,12
-CAR,Flynn,Riley,2026,Ruck,,est,34,35,50,32,35,26,41,39,29,51,33,58,34,29,37,18,35,5
+FRE,Mason,Cox,2026,Ruck,FWD,est,33,8,43,21,19,25,54,30,31,35,20,52,30,21,27,17,50,68
+FRE,Jaeger,O'Meara,2026,Midfielder,,est,60,32,52,18,46,52,35,6,8,40,20,7,49,34,55,10,55,21
+FRE,Chris,Scerri,2026,Mid-Forward,,est,66,33,35,6,42,50,21,12,9,30,38,2,38,23,50,18,58,31
+FRE,Sean,Darcy,2026,Ruck,,est,34,14,75,20,37,26,36,26,52,50,29,63,42,18,37,13,24,25
+FRE,Jeremy,Sharp,2026,Gen. Forward,,20m,68,34,36,27,46,46,39,3,9,34,52,6,36,23,46,23,50,8
+FRE,Brandon,Walker,2026,Gen. Defender,,gps,83,39,32,3,60,50,41,15,42,25,4,3,20,54,30,5,59,8
+GEE,Bailey,Smith,2026,Midfielder,,gps,67,83,57,75,70,49,42,9,10,67,42,14,77,41,72,19,37,88
+GEE,Max,Holmes,2026,Midfielder,DEF,gps,77,60,36,64,71,70,46,45,31,62,33,12,68,43,66,13,49,74
+GEE,Oliver,Dempsey,2026,Mid-Forward,FWD,est,60,92,27,31,48,61,67,67,25,42,57,6,48,41,50,42,63,92
+GEE,Tanner,Bruhn,2026,Gen. Defender,MID,est,66,18,34,38,61,51,46,6,35,34,10,5,43,46,46,6,55,85
+GEE,Lawson,Humphries,2026,Gen. Defender,,20m,63,56,42,37,68,44,56,12,51,25,35,3,30,65,41,8,63,88
+GEE,Tom,Stewart,2026,Gen. Defender,,gps,87,56,50,26,74,43,69,38,57,30,27,2,25,93,30,4,49,85
+GEE,Tom,Atkins,2026,Midfielder,,est,62,40,81,10,41,53,18,45,33,69,39,11,51,36,97,8,32,92
+GEE,Shaun,Mannagh,2026,Gen. Forward,,est,66,58,58,35,51,36,41,8,6,42,69,7,72,18,58,50,55,92
+GEE,Zach,Guthrie,2026,Gen. Defender,,gps,82,52,25,34,63,54,60,23,57,23,18,3,32,66,47,4,66,92
+GEE,Connor,O'Sullivan,2026,Key Defender,,est,47,73,43,52,56,50,74,54,71,25,2,10,22,85,32,3,48,92
+GEE,Oisin,Mullin,2026,Midfielder,DEF,gps,81,59,59,4,44,47,30,3,35,45,16,9,35,29,64,9,47,92
+GEE,Gryan,Miers,2026,Gen. Forward,,20m,38,75,49,95,49,55,48,19,6,29,42,4,65,20,60,24,70,63
+GEE,Mark,O'Connor,2026,Gen. Defender,,est,65,48,43,26,52,56,48,19,40,28,23,3,40,57,46,8,62,81
+GEE,Patrick,Dangerfield,2026,Gen. Forward,MID,gps,78,26,63,29,45,32,64,37,11,42,68,5,67,18,37,57,48,70
+GEE,Oliver,Henry,2026,Gen. Forward,,est,63,56,22,21,39,23,55,20,5,28,74,2,50,15,44,64,47,88
+GEE,Sam,De Koning,2026,Key Defender,,20m,43,2,31,20,37,52,65,44,78,42,3,23,26,70,29,3,45,70
+GEE,Jeremy,Cameron,2026,Key Forward,,gps,78,86,53,71,57,22,91,46,31,16,88,10,47,17,28,85,58,70
+GEE,Mark,Blicavs,2026,Ruck,RUCK,est,59,41,74,9,39,54,50,64,48,57,21,36,40,40,63,12,45,74
+GEE,Shannon,Neale,2026,Key Forward,,20m,58,86,49,41,50,28,81,51,19,30,90,15,56,12,46,76,31,92
+GEE,Mitchell,Edwards,2026,Ruck,,20m,53,14,26,28,38,32,36,49,41,48,23,60,39,27,41,9,25,74
+GEE,James,Worpel,2026,Midfielder,,20m,53,22,62,24,45,40,29,30,8,62,30,13,57,29,83,16,27,41
+GEE,Jack,Martin,2026,Gen. Forward,,gps,81,29,43,29,38,37,61,26,16,27,51,3,38,13,42,49,43,67
+GEE,Jack,Henry,2026,Key Defender,,gps,78,32,57,13,44,38,65,29,83,21,9,8,20,64,31,9,69,77
+GEE,Brad,Close,2026,Gen. Forward,,gps,72,60,20,25,43,48,47,15,8,24,43,2,59,18,60,35,75,67
+GEE,Oliver,Wiltshire,2026,Gen. Forward,,est,66,40,19,13,43,34,27,5,6,25,46,3,49,17,45,34,63,59
+GEE,Jack,Bowes,2026,Midfielder,DEF,est,60,27,52,26,52,52,40,32,28,39,50,6,55,34,54,23,46,34
+GEE,Jhye,Clark,2026,Gen. Defender,MID,est,65,16,42,12,37,34,48,31,27,28,19,3,25,40,36,13,39,34
+GEE,Jake,Kolodjashnij,2026,Key Defender,,est,47,25,50,27,40,47,61,51,59,19,8,2,16,63,26,3,55,41
+GEE,Jay,Polkinghorne,2026,Key Forward,,est,47,22,35,25,37,14,77,41,11,18,66,2,44,8,26,73,57,30
+ADE,Billy,Dowling,2026,Midfielder,,20m,50,39,44,27,45,35,46,44,7,48,38,9,47,26,60,26,53,12
+ADE,Finnbar,Maley,2026,Key Forward,,est,47,1,50,21,24,24,70,43,23,24,49,13,35,13,32,47,47,23
+ADE,Chayce,Jones,2026,Gen. Defender,MID,gps,86,56,42,1,61,43,39,7,25,26,4,2,21,58,33,5,60,12
+ADE,Oscar,Ryan,2026,Gen. Defender,,20m,63,34,30,17,55,45,51,22,36,25,28,3,32,57,33,9,51,8
+ADE,Charlie,Edwards,2026,Midfielder,,est,61,41,42,26,43,35,32,46,12,43,21,9,42,33,54,12,31,8
+ADE,Reilly,O'Brien,2026,Ruck,,est,34,40,67,36,38,44,61,48,33,58,14,74,43,27,48,14,30,8
+ADE,Archie,Ludowyke,2026,Key Forward,,est,47,16,27,29,31,24,68,25,17,24,54,4,44,14,30,56,52,8
+ADE,Mitch,Hinge,2026,Gen. Defender,,est,65,25,37,30,75,61,53,21,32,25,5,3,37,62,43,6,69,5
+BRL,Daniel,Annable,2026,Midfielder,,est,60,26,38,11,46,55,27,7,32,33,27,7,44,26,50,15,50,11
+BRL,Shadeau,Brain,2026,Gen. Defender,,est,65,45,39,20,50,46,45,3,20,19,4,3,26,42,22,5,52,8
+BRL,Cody,Curtin,2026,Key Forward,,est,47,23,42,25,24,29,59,28,22,19,50,8,28,12,30,46,50,14
+BRL,Zane,Zakostelsky,2026,Key Defender,,20m,69,1,30,28,51,6,54,33,37,22,7,13,17,49,25,7,49,11
+BRL,Will,McLachlan,2026,Gen. Forward,,est,66,20,38,14,38,26,30,12,10,26,41,3,31,16,37,26,45,4
+CAR,Campbell,Chesser,2026,Midfielder,,est,60,46,47,25,46,28,39,7,31,34,17,7,37,35,54,12,40,12
+CAR,Adam,Saad,2026,Gen. Defender,,gps,90,45,46,10,67,66,47,14,52,24,4,2,31,62,40,4,66,12
+CAR,Liam,Reidy,2026,Ruck,,est,35,36,59,24,21,19,31,35,33,49,21,57,35,21,44,11,17,16
+CAR,Jordan,Boyd,2026,Gen. Defender,,est,66,42,41,26,64,47,48,12,27,19,4,2,27,57,41,5,64,8
+CAR,Flynn,Young,2026,Gen. Forward,,est,65,43,27,23,38,43,35,3,7,22,44,3,45,14,41,28,61,12
+CAR,Lachie,Fogarty,2026,Gen. Forward,,est,65,44,41,22,46,41,43,16,10,31,37,3,50,18,50,33,62,8
+CAR,Ashton,Moir,2026,Gen. Forward,,est,65,44,42,27,36,37,45,6,9,25,55,4,40,14,45,40,56,8
+CAR,Hudson,O'Keeffe,2026,Ruck,FWD,20m,69,4,36,13,24,1,35,33,30,39,21,44,29,19,27,15,32,12
+CAR,Flynn,Riley,2026,Ruck,,est,34,34,49,24,34,25,40,38,29,50,33,57,33,29,36,18,35,5
 COL,Liam,Puncher,2026,Key Defender,,est,47,36,21,12,44,33,54,33,49,16,2,2,9,51,27,2,57,31
-COL,Darcy,Moore,2026,Key Defender,,est,46,18,61,34,73,43,81,64,88,20,3,2,13,80,40,3,68,16
-COL,Lachlan,Sullivan,2026,Gen. Forward,MID,est,66,34,48,23,38,29,28,1,9,24,47,3,46,22,39,26,51,9
+COL,Darcy,Moore,2026,Key Defender,,est,46,18,61,20,73,43,81,64,88,20,3,2,13,80,40,3,68,16
+COL,Lachlan,Sullivan,2026,Gen. Forward,MID,est,66,35,48,18,39,29,29,1,9,24,48,3,47,22,40,27,52,9
 COL,Mitch,Podhajski,2026,Key Forward,,est,47,31,43,27,32,8,69,36,15,25,50,4,41,15,30,58,58,9
-COL,Noah,Howes,2026,Key Defender,,est,47,26,45,33,64,41,57,36,60,22,3,3,18,61,16,4,42,9
-ESS,Jade,Gresham,2026,Gen. Forward,,est,65,57,45,10,30,40,34,8,5,23,40,3,42,13,49,35,54,29
-ESS,Hussien,El Achkar,2026,Gen. Forward,,est,66,33,33,6,31,20,28,5,6,31,61,3,40,20,58,39,69,37
-ESS,Tom,Edwards,2026,Gen. Forward,,est,65,46,26,26,38,24,51,23,11,25,54,2,47,20,43,36,57,29
-ESS,Angus,Clarke,2026,Gen. Forward,DEF,est,60,32,47,15,40,27,43,12,8,31,37,5,38,24,51,23,52,25
-ESS,Harry,Jones,2026,Gen. Defender,FWD,est,65,48,13,3,42,37,47,12,27,18,30,2,22,49,39,10,46,29
-ESS,Archie,May,2026,Key Forward,,est,47,1,41,33,38,21,70,37,41,23,72,6,31,10,39,56,34,41
+COL,Noah,Howes,2026,Key Defender,,est,47,26,45,26,64,41,57,36,60,22,3,3,18,61,16,4,42,9
+ESS,Jade,Gresham,2026,Gen. Forward,,est,65,57,45,20,30,40,34,8,5,23,40,3,42,13,49,35,54,29
+ESS,Hussien,El Achkar,2026,Gen. Forward,,est,66,31,33,1,29,20,26,3,6,31,59,3,38,20,56,37,67,37
+ESS,Tom,Edwards,2026,Gen. Forward,,est,65,45,26,18,37,24,50,22,11,25,53,2,46,20,42,35,56,29
+ESS,Angus,Clarke,2026,Gen. Forward,DEF,est,60,33,47,22,41,27,44,13,8,31,38,5,39,24,52,24,53,25
+ESS,Harry,Jones,2026,Gen. Defender,FWD,est,65,48,13,9,42,37,47,12,27,18,30,2,22,49,39,10,46,29
+ESS,Archie,May,2026,Key Forward,,est,47,1,41,19,38,21,70,37,41,23,72,6,31,10,39,56,34,41
 ESS,Jayden,Nguyen,2026,Gen. Forward,DEF,20m,76,49,31,14,30,52,35,19,17,26,27,3,26,23,39,16,59,21
-ESS,Vigo,Visentini,2026,Ruck,,est,34,47,51,29,20,11,50,24,48,43,28,58,36,32,39,16,26,13
-ESS,Brayden,Fiorini,2026,Midfielder,,est,61,60,51,26,53,49,41,8,18,45,41,8,54,35,58,23,55,9
-ESS,Rhys,Unwin,2026,Gen. Forward,,20m,74,30,37,16,32,47,33,21,8,26,37,3,37,17,51,21,45,17
-ESS,Matt,Guelfi,2026,Gen. Forward,,gps,84,8,49,28,40,35,35,35,11,28,49,3,43,17,50,32,69,13
-FRE,Bailey,Banfield,2026,Gen. Defender,FWD,est,66,59,55,28,49,48,47,12,29,26,5,3,24,58,39,6,56,4
-FRE,Tobyn,Murray,2026,Gen. Forward,,est,66,52,46,18,42,26,37,6,7,29,46,4,41,21,47,33,52,4
-GEE,George,Stevens,2026,Midfielder,,est,60,25,71,16,46,44,30,8,9,46,30,10,42,26,54,15,53,8
-GEE,Mitch,Knevitt,2026,Mid-Forward,,20m,67,43,32,19,40,22,30,9,7,35,41,6,42,23,55,18,44,8
-GEE,Rhys,Stanley,2026,Ruck,,est,34,42,66,30,33,16,44,42,41,53,16,60,53,27,36,14,38,5
-GCS,Noah,Anderson,2026,Midfielder,,20m,58,89,65,87,67,66,50,7,7,66,30,14,70,32,76,18,39,88
-GCS,John,Noble,2026,Gen. Defender,,gps,83,66,30,69,79,59,56,10,31,21,31,3,34,60,40,11,55,92
-GCS,Touk,Miller,2026,Mid-Forward,,gps,85,80,74,37,53,68,44,30,52,56,54,10,56,30,68,25,47,92
-GCS,Bodhi,Uwland,2026,Gen. Defender,,est,64,72,55,33,70,51,63,24,67,27,21,2,31,78,33,4,56,92
-GCS,Matt,Rowell,2026,Midfielder,,20m,51,68,70,43,53,52,29,34,7,90,25,19,54,38,96,10,7,72
-GCS,Christian,Petracca,2026,Midfielder,,est,60,70,87,42,54,58,49,32,7,69,54,13,68,26,58,38,43,80
-GCS,Mac,Andrew,2026,Key Defender,,est,47,75,23,53,61,58,78,39,62,25,6,12,29,92,34,5,37,92
-GCS,Daniel,Rioli,2026,Gen. Defender,,gps,84,54,40,52,64,74,44,9,37,21,30,2,38,51,50,7,58,80
-GCS,Joel,Jeffrey,2026,Gen. Defender,,est,66,32,20,43,74,52,61,28,51,21,34,3,42,52,44,12,64,88
-GCS,Wil,Powell,2026,Gen. Defender,,est,66,64,32,34,73,56,52,12,33,29,34,3,37,64,64,9,58,80
-GCS,Leo,Lombard,2026,Gen. Forward,,20m,80,71,40,45,47,36,36,11,7,33,40,4,61,19,65,36,49,92
-GCS,Sam,Collins,2026,Key Defender,,est,47,69,66,26,44,50,75,42,87,29,2,2,13,99,28,2,69,84
-GCS,Bailey,Humphrey,2026,Gen. Forward,MID,est,65,68,55,40,46,42,58,23,7,38,53,5,61,20,55,46,27,80
-GCS,Zeke,Uwland,2026,Midfielder,,est,59,31,37,23,60,39,39,26,6,30,35,4,37,36,45,15,48,68
-GCS,Ben,Long,2026,Gen. Forward,DEF,gps,80,64,38,29,44,32,64,23,14,27,69,3,57,14,50,56,43,84
-GCS,Sam,Clohesy,2026,Gen. Defender,,est,60,38,19,15,54,53,43,5,33,31,23,5,40,46,53,12,50,48
-GCS,Ben,King,2026,Key Forward,,gps,78,73,23,27,44,24,85,58,40,20,92,4,29,9,27,91,52,92
-GCS,Lachie,Weller,2026,Mid-Forward,DEF,gps,86,23,53,26,63,46,39,14,36,36,39,6,49,40,48,20,66,45
-GCS,Beau,Addinsall,2026,Midfielder,,est,60,23,44,2,31,52,29,9,7,39,25,8,36,29,53,12,51,37
-GCS,Ned,Moyle,2026,Ruck,,est,34,75,57,37,38,29,37,38,63,50,27,77,41,17,36,11,42,64
-GCS,Ethan,Read,2026,Key Forward,,20m,38,29,36,31,29,18,67,43,37,27,39,9,27,20,36,46,43,60
-GCS,Jed,Walter,2026,Key Forward,,gps,88,31,49,29,35,15,67,44,32,24,71,7,35,10,24,62,43,72
-GCS,Jarrod,Witts,2026,Ruck,,est,34,25,74,39,30,26,28,34,47,62,20,81,45,22,37,9,22,52
-GCS,Will,Graham,2026,Forward-Mid,FWD,20m,74,25,48,25,50,39,39,25,7,42,52,5,55,21,66,25,52,48
-GCS,Oscar,Adams,2026,Key Defender,,est,47,1,18,10,35,46,53,25,64,17,2,2,10,57,25,2,35,52
-GCS,Jai,Murray,2026,Midfielder,,est,60,32,38,24,46,33,37,5,12,31,21,5,41,33,45,8,45,37
-GCS,Lachlan,Gulbin,2026,Gen. Forward,,est,65,39,35,33,45,36,37,14,11,22,36,2,41,21,50,26,62,45
-GCS,Alex,Davies,2026,Mid-Forward,,est,60,1,52,20,37,47,18,6,29,54,36,9,43,32,70,14,35,25
-GCS,Charlie,Ballard,2026,Key Defender,,gps,85,18,44,6,39,42,67,57,66,20,2,2,16,63,28,3,59,45
-GCS,Jake,Rogers,2026,Gen. Forward,,est,66,14,37,7,30,37,21,32,3,28,42,3,46,19,45,22,63,37
-GCS,Nick,Holman,2026,Mid-Forward,FWD,est,60,46,48,12,40,41,33,3,16,34,52,5,33,30,56,19,40,29
-GCS,Ben,Jepson,2026,Midfielder,,est,60,30,33,10,48,42,37,12,16,33,26,6,34,28,52,10,50,21
-GCS,Dylan,Patterson,2026,Gen. Forward,,est,65,11,23,32,45,25,32,8,10,18,49,2,60,14,43,29,60,21
-GCS,Jamarra,Ugle-Hagan,2026,Key Forward,,20m,76,33,36,26,40,7,80,57,15,21,68,3,36,10,40,73,65,13
-GCS,Jy,Farrar,2026,Gen. Forward,DEF,est,65,23,23,29,56,28,44,10,9,23,48,3,49,14,50,35,65,13
-GCS,Caleb,Lewis,2026,Key Forward,,est,47,9,27,28,34,38,64,29,19,22,50,4,31,10,30,47,47,9
-GWS,Clayton,Oliver,2026,Midfielder,,est,60,65,73,36,47,64,25,7,8,86,14,18,53,33,69,10,1,92
+ESS,Vigo,Visentini,2026,Ruck,,est,34,47,51,49,20,11,50,24,48,43,28,58,36,32,39,16,26,13
+ESS,Brayden,Fiorini,2026,Midfielder,,est,61,63,54,32,56,52,44,8,18,48,44,8,57,35,61,23,58,9
+ESS,Rhys,Unwin,2026,Gen. Forward,,20m,74,31,37,13,33,47,34,22,8,26,38,3,38,17,52,22,46,17
+ESS,Matt,Guelfi,2026,Gen. Forward,,gps,84,8,49,15,40,35,35,35,11,28,49,3,43,17,50,32,69,13
+FRE,Bailey,Banfield,2026,Gen. Defender,FWD,est,66,59,55,29,49,48,47,12,29,26,5,3,24,58,39,6,56,4
+FRE,Tobyn,Murray,2026,Gen. Forward,,est,66,51,46,24,41,26,36,5,7,29,45,4,40,21,46,32,51,4
+GEE,George,Stevens,2026,Midfielder,,est,60,25,71,22,46,44,30,8,9,46,30,10,42,26,54,15,53,8
+GEE,Mitch,Knevitt,2026,Mid-Forward,,20m,67,42,31,17,39,21,29,8,7,34,40,6,41,23,54,17,43,8
+GEE,Rhys,Stanley,2026,Ruck,,est,34,41,65,27,32,15,43,41,41,52,16,59,52,27,35,14,38,5
+GCS,Noah,Anderson,2026,Midfielder,,20m,58,88,64,94,66,65,49,7,7,65,29,14,69,32,75,18,38,88
+GCS,John,Noble,2026,Gen. Defender,,gps,83,64,30,90,77,57,54,8,29,21,31,3,32,58,38,11,53,92
+GCS,Touk,Miller,2026,Mid-Forward,,gps,85,79,73,57,52,67,43,29,52,55,53,10,55,30,67,24,46,92
+GCS,Bodhi,Uwland,2026,Gen. Defender,,est,64,72,55,37,70,51,63,24,67,27,21,2,31,78,33,4,56,92
+GCS,Matt,Rowell,2026,Midfielder,,20m,51,68,70,26,53,52,29,34,7,90,25,19,54,38,96,10,7,72
+GCS,Christian,Petracca,2026,Midfielder,,est,60,71,88,36,55,59,50,32,7,70,55,13,69,26,59,38,44,80
+GCS,Mac,Andrew,2026,Key Defender,,est,47,75,23,80,61,58,78,39,62,25,6,12,29,92,34,5,37,92
+GCS,Daniel,Rioli,2026,Gen. Defender,,gps,84,54,40,34,64,74,44,9,37,21,30,2,38,51,50,7,58,80
+GCS,Joel,Jeffrey,2026,Gen. Defender,,est,66,31,20,39,73,51,60,27,50,21,34,3,41,51,43,12,63,88
+GCS,Wil,Powell,2026,Gen. Defender,,est,66,63,32,36,72,55,51,11,32,29,34,3,36,63,63,9,57,80
+GCS,Leo,Lombard,2026,Gen. Forward,,20m,80,71,40,39,47,36,36,11,7,33,40,4,61,19,65,36,49,92
+GCS,Sam,Collins,2026,Key Defender,,est,47,69,66,39,44,50,75,42,87,29,2,2,13,99,28,2,69,84
+GCS,Bailey,Humphrey,2026,Gen. Forward,MID,est,65,69,55,32,47,42,59,24,7,38,54,5,62,20,56,47,28,80
+GCS,Zeke,Uwland,2026,Midfielder,,est,59,29,35,21,58,37,37,26,6,28,33,4,35,36,43,15,46,68
+GCS,Ben,Long,2026,Gen. Forward,DEF,gps,80,64,38,21,44,32,64,23,14,27,69,3,57,14,50,56,43,84
+GCS,Sam,Clohesy,2026,Gen. Defender,,est,60,37,19,29,53,52,42,4,32,31,23,5,39,45,52,12,49,48
+GCS,Ben,King,2026,Key Forward,,gps,78,73,23,24,44,24,85,58,40,20,92,4,29,9,27,91,52,92
+GCS,Lachie,Weller,2026,Mid-Forward,DEF,gps,86,22,52,7,62,45,38,13,36,35,38,6,48,40,47,19,65,45
+GCS,Beau,Addinsall,2026,Midfielder,,est,60,23,44,22,31,52,29,9,7,39,25,8,36,29,53,12,51,37
+GCS,Ned,Moyle,2026,Ruck,,est,34,75,57,24,38,29,37,38,63,50,27,77,41,17,36,11,42,64
+GCS,Ethan,Read,2026,Key Forward,,20m,38,29,36,28,29,18,67,43,37,27,39,9,27,20,36,46,43,60
+GCS,Jed,Walter,2026,Key Forward,,gps,88,31,49,15,35,15,67,44,32,24,71,7,35,10,24,62,43,72
+GCS,Jarrod,Witts,2026,Ruck,,est,34,25,74,27,30,26,28,34,47,62,20,81,45,22,37,9,22,52
+GCS,Will,Graham,2026,Forward-Mid,FWD,20m,74,26,49,14,51,40,40,26,7,43,53,5,56,21,67,26,53,48
+GCS,Oscar,Adams,2026,Key Defender,,est,47,1,18,25,35,46,53,25,64,17,2,2,10,57,25,2,35,52
+GCS,Jai,Murray,2026,Midfielder,,est,60,31,37,19,45,32,36,5,12,30,20,5,40,33,44,8,44,37
+GCS,Lachlan,Gulbin,2026,Gen. Forward,,est,65,39,35,29,45,36,37,14,11,22,36,2,41,21,50,26,62,45
+GCS,Alex,Davies,2026,Mid-Forward,,est,60,1,52,12,37,47,18,6,29,54,36,9,43,32,70,14,35,25
+GCS,Charlie,Ballard,2026,Key Defender,,gps,85,18,44,17,39,42,67,57,66,20,2,2,16,63,28,3,59,45
+GCS,Jake,Rogers,2026,Gen. Forward,,est,66,14,37,3,30,37,21,32,3,28,42,3,46,19,45,22,63,37
+GCS,Nick,Holman,2026,Mid-Forward,FWD,est,60,46,48,15,40,41,33,3,16,34,52,5,33,30,56,19,40,29
+GCS,Ben,Jepson,2026,Midfielder,,est,60,30,33,15,48,42,37,12,16,33,26,6,34,28,52,10,50,21
+GCS,Dylan,Patterson,2026,Gen. Forward,,est,65,10,23,17,44,25,31,7,10,18,48,2,59,14,42,28,59,21
+GCS,Jamarra,Ugle-Hagan,2026,Key Forward,,20m,76,33,36,24,40,7,80,57,15,21,68,3,36,10,40,73,65,13
+GCS,Jy,Farrar,2026,Gen. Forward,DEF,est,65,24,23,27,57,28,45,11,9,23,49,3,50,14,51,36,66,13
+GCS,Caleb,Lewis,2026,Key Forward,,est,47,9,27,24,34,38,64,29,19,22,50,4,31,10,30,47,47,9
+GWS,Clayton,Oliver,2026,Midfielder,,est,60,66,74,36,48,65,26,7,8,87,15,18,54,33,70,10,2,92
 GWS,Lachie,Ash,2026,Gen. Defender,,gps,87,67,39,90,77,71,60,4,50,27,23,4,44,58,36,7,44,92
-GWS,Lachie,Whitfield,2026,Gen. Defender,,est,65,54,38,50,74,70,51,8,20,24,23,3,42,60,49,5,50,84
-GWS,Finn,Callaghan,2026,Midfielder,,est,63,71,51,91,64,77,33,8,29,55,42,12,57,32,65,15,28,76
-GWS,Connor,Idun,2026,Gen. Defender,,20m,73,87,54,23,54,50,55,22,58,28,2,2,19,80,30,2,58,92
-GWS,Toby,Greene,2026,Gen. Forward,FWD,est,59,70,65,60,51,30,59,44,12,56,60,10,77,23,57,55,16,84
-GWS,Harvey,Thomas,2026,Midfielder,FWD,est,61,64,42,14,49,49,37,29,36,45,31,6,39,41,64,16,44,88
+GWS,Lachie,Whitfield,2026,Gen. Defender,,est,65,54,38,80,74,70,51,8,20,24,23,3,42,60,49,5,50,84
+GWS,Finn,Callaghan,2026,Midfielder,,est,63,72,52,67,65,78,34,8,29,56,43,12,58,32,66,15,29,76
+GWS,Connor,Idun,2026,Gen. Defender,,20m,73,86,54,42,53,49,54,21,57,28,2,2,18,79,29,2,57,92
+GWS,Toby,Greene,2026,Gen. Forward,FWD,est,59,70,65,31,51,30,59,44,12,56,60,10,77,23,57,55,16,84
+GWS,Harvey,Thomas,2026,Midfielder,FWD,est,61,64,42,16,49,49,37,29,36,45,31,6,39,41,64,16,44,88
 GWS,Harry,Himmelberg,2026,Key Defender,,gps,76,77,51,27,60,49,70,29,81,25,29,2,23,77,31,7,51,92
-GWS,Joe,Fonti,2026,Gen. Defender,,gps,84,60,15,23,49,55,60,14,54,19,25,2,20,65,41,6,29,88
-GWS,Stephen,Coniglio,2026,Mid-Forward,,est,60,42,62,14,33,45,34,13,50,38,56,6,57,26,53,24,58,84
-GWS,Ryan,Angwin,2026,Midfielder,,est,60,65,48,23,55,50,36,22,20,44,39,7,45,38,65,14,56,80
-GWS,Jake,Stringer,2026,Key Forward,,est,48,65,59,39,43,20,69,41,13,34,79,3,57,17,41,72,48,92
-GWS,Jayden,Laverde,2026,Key Defender,,est,46,38,49,28,44,41,68,53,64,23,1,2,14,77,26,2,44,76
-GWS,Toby,Bedford,2026,Mid-Forward,FWD,gps,76,50,38,8,46,64,28,7,48,40,58,5,54,26,81,28,53,68
-GWS,Phoenix,Gothard,2026,Gen. Forward,,20m,68,39,37,24,38,45,36,10,5,34,46,4,46,20,61,42,57,64
-GWS,Xavier,O'Halloran,2026,Midfielder,FWD,20m,69,44,54,34,52,46,29,50,18,45,31,7,52,32,61,14,52,56
-GWS,Kieren,Briggs,2026,Ruck,,est,34,39,73,39,35,27,33,32,54,63,18,75,44,29,49,9,34,72
-GWS,Aaron,Cadman,2026,Key Forward,,est,47,87,47,34,46,18,79,43,19,23,83,2,46,14,40,72,59,72
-GWS,Harry,Rowston,2026,Mid-Forward,,20m,59,7,51,6,43,46,29,27,28,38,43,7,47,30,55,16,42,48
-GWS,Callum,Brown,2026,Gen. Forward,,gps,85,45,54,27,47,26,57,37,17,23,67,9,40,16,45,46,55,72
-GWS,Brent,Daniels,2026,Forward-Mid,FWD,gps,82,38,67,35,52,47,27,26,9,55,69,10,62,22,77,34,43,41
-GWS,Sam,Taylor,2026,Key Defender,,gps,79,35,51,26,43,45,77,53,96,25,2,2,15,79,33,3,60,48
+GWS,Joe,Fonti,2026,Gen. Defender,,gps,84,59,15,46,48,54,59,13,53,19,25,2,19,64,40,6,28,88
+GWS,Stephen,Coniglio,2026,Mid-Forward,,est,60,42,62,20,33,45,34,13,50,38,56,6,57,26,53,24,58,84
+GWS,Ryan,Angwin,2026,Midfielder,,est,60,65,48,21,55,50,36,22,20,44,39,7,45,38,65,14,56,80
+GWS,Jake,Stringer,2026,Key Forward,,est,48,65,59,34,43,20,69,41,13,34,79,3,57,17,41,72,48,92
+GWS,Jayden,Laverde,2026,Key Defender,,est,46,38,49,34,44,41,68,53,64,23,1,2,14,77,26,2,44,76
+GWS,Toby,Bedford,2026,Mid-Forward,FWD,gps,76,48,36,13,44,62,26,5,48,38,56,5,52,26,79,26,51,68
+GWS,Phoenix,Gothard,2026,Gen. Forward,,20m,68,38,37,27,37,45,35,9,5,34,45,4,45,20,60,41,56,64
+GWS,Xavier,O'Halloran,2026,Midfielder,FWD,20m,69,44,54,12,52,46,29,50,18,45,31,7,52,32,61,14,52,56
+GWS,Kieren,Briggs,2026,Ruck,,est,34,38,72,27,34,26,32,31,54,62,18,74,43,29,48,9,34,72
+GWS,Aaron,Cadman,2026,Key Forward,,est,47,87,47,36,46,18,79,43,19,23,83,2,46,14,40,72,59,72
+GWS,Harry,Rowston,2026,Mid-Forward,,20m,59,6,50,14,42,45,28,26,28,37,42,7,46,30,54,15,41,48
+GWS,Callum,Brown,2026,Gen. Forward,,gps,85,45,54,25,47,26,57,37,17,23,67,9,40,16,45,46,55,72
+GWS,Brent,Daniels,2026,Forward-Mid,FWD,gps,82,39,68,21,53,48,28,27,9,56,70,10,63,22,78,35,44,41
+GWS,Sam,Taylor,2026,Key Defender,,gps,79,35,51,27,43,45,77,53,96,25,2,2,15,79,33,3,60,48
 GWS,Max,Gruzewski,2026,Key Forward,,est,46,29,31,24,38,18,75,46,40,20,61,2,33,9,22,66,75,60
-GWS,Conor,Stone,2026,Mid-Forward,DEF,20m,50,22,35,8,40,49,33,2,25,31,32,5,43,36,45,14,56,41
-GWS,Nick,Madden,2026,Ruck,,est,35,17,72,24,25,28,37,49,42,50,19,61,34,34,43,10,25,37
-GWS,Jake,Riccardi,2026,Key Forward,,est,47,32,40,34,39,30,65,37,15,20,75,16,46,15,33,56,32,37
-GWS,Jack,Buckley,2026,Key Defender,,est,46,43,43,23,55,47,65,45,73,21,2,2,14,77,31,3,55,37
-GWS,Josaia,Delana,2026,Mid-Forward,,est,66,36,51,17,31,48,24,19,10,32,32,4,52,24,60,18,44,37
-GWS,Toby,McMullin,2026,Gen. Defender,FWD,20m,77,1,46,1,45,44,34,19,25,22,9,2,32,41,35,5,42,33
+GWS,Conor,Stone,2026,Mid-Forward,DEF,20m,50,22,35,6,40,49,33,2,25,31,32,5,43,36,45,14,56,41
+GWS,Nick,Madden,2026,Ruck,,est,35,18,73,31,26,29,38,50,42,51,19,62,35,34,44,10,25,37
+GWS,Jake,Riccardi,2026,Key Forward,,est,47,32,40,39,39,30,65,37,15,20,75,16,46,15,33,56,32,37
+GWS,Jack,Buckley,2026,Key Defender,,est,46,43,43,22,55,47,65,45,73,21,2,2,14,77,31,3,55,37
+GWS,Josaia,Delana,2026,Mid-Forward,,est,66,36,51,8,31,48,24,19,10,32,32,4,52,24,60,18,44,37
+GWS,Toby,McMullin,2026,Gen. Defender,FWD,20m,77,1,46,1,43,42,32,17,23,22,9,2,30,39,33,5,40,33
 GWS,Jesse,Hogan,2026,Key Forward,,gps,80,79,75,30,59,12,99,55,12,21,72,2,35,11,43,86,71,37
 GWS,Riley,Hamilton,2026,Gen. Forward,,est,66,37,29,18,25,33,32,20,8,25,33,3,33,15,53,26,46,33
-GWS,James,Leake,2026,Gen. Defender,,est,65,32,26,4,40,43,42,22,36,23,3,3,16,45,32,5,57,21
-GWS,Leek,Aleer,2026,Ruck,DEF,est,35,4,31,8,23,31,33,25,50,41,21,36,27,29,43,14,38,29
-GWS,Jack,Ough,2026,Midfielder,,est,60,1,42,15,40,43,21,6,7,46,31,9,38,28,50,12,54,21
-GWS,Harrison,Oliver,2026,Gen. Defender,,est,65,15,45,1,44,38,36,8,27,16,26,3,29,39,34,6,45,21
-GWS,Oliver,Hannaford,2026,Gen. Forward,,20m,70,1,53,12,25,18,38,4,5,27,30,3,33,12,46,26,50,21
-GWS,Cody,Angove,2026,Gen. Forward,,est,66,27,48,24,41,44,35,1,8,26,43,4,44,16,37,29,49,5
-HAW,Jai,Newcombe,2026,Midfielder,,est,62,62,74,40,54,66,40,36,30,84,29,20,62,32,75,14,11,92
-HAW,Josh,Ward,2026,Midfielder,,est,61,48,47,18,48,64,39,7,27,57,35,12,61,33,71,12,49,92
-HAW,Connor,Macdonald,2026,Gen. Forward,,est,66,63,42,64,48,55,48,27,5,42,36,6,65,23,62,30,56,92
-HAW,Jarman,Impey,2026,Gen. Defender,,gps,83,49,55,53,68,51,64,34,38,23,28,3,41,72,35,8,54,85
-HAW,James,Sicily,2026,Key Defender,,gps,83,65,57,80,64,50,75,62,64,30,8,2,34,93,28,6,43,88
-HAW,Massimo,D'Ambrosio,2026,Wing,DEF,est,60,65,55,29,58,51,44,30,35,32,17,5,44,41,47,11,55,92
-HAW,Cam,Mackenzie,2026,Midfielder,FWD,est,61,26,47,23,46,53,21,7,27,51,20,10,54,21,70,9,51,85
-HAW,Josh,Battle,2026,Key Defender,,est,50,91,51,72,63,47,68,66,66,23,3,6,20,83,31,3,49,85
-HAW,Jack,Ginnivan,2026,Gen. Forward,,est,65,64,38,63,50,34,54,27,19,29,58,4,64,28,50,35,57,88
-HAW,Dylan,Moore,2026,Gen. Forward,,gps,75,94,37,36,48,56,56,26,7,29,61,3,70,22,59,42,63,88
-HAW,Blake,Hardwick,2026,Gen. Defender,,est,65,91,44,15,65,48,68,55,43,22,34,2,30,71,44,15,54,92
-HAW,Karl,Amon,2026,Wing,DEF,20m,77,60,23,51,78,52,49,4,22,17,14,2,44,50,52,3,66,74
-HAW,Josh,Weddle,2026,Gen. Defender,,20m,72,68,53,49,62,58,64,39,48,25,15,5,44,54,48,14,61,81
-HAW,Nick,Watson,2026,Gen. Forward,,gps,82,48,49,18,44,37,47,50,7,41,90,4,55,21,37,73,54,85
-HAW,Mitch,Lewis,2026,Key Forward,,est,47,40,40,46,42,25,85,54,22,24,82,5,46,12,35,70,52,88
-HAW,Lloyd,Meek,2026,Ruck,,est,34,24,78,33,28,37,46,50,29,58,15,77,47,26,51,10,32,92
-HAW,Will,Day,2026,Midfielder,,20m,57,24,30,35,53,53,46,53,12,58,42,12,48,37,71,23,28,48
-HAW,Harry,Morrison,2026,Wing,,est,60,68,50,5,46,46,45,25,21,36,32,6,51,43,53,15,52,56
-HAW,Jack,Gunston,2026,Key Forward,,est,47,78,33,21,41,13,85,42,10,18,92,2,33,7,29,94,51,70
-HAW,Conor,Nash,2026,Midfielder,,gps,75,38,60,19,39,48,20,30,29,66,33,14,44,30,70,12,39,37
-HAW,Mabior,Chol,2026,Key Forward,,gps,75,23,39,40,39,13,81,67,45,31,62,10,48,15,44,66,44,74
-HAW,Tom,Barrass,2026,Key Defender,,gps,79,36,55,18,48,39,75,69,77,21,6,2,12,75,26,3,61,77
+GWS,James,Leake,2026,Gen. Defender,,est,65,31,26,9,39,42,41,21,35,23,3,3,15,44,31,5,56,21
+GWS,Leek,Aleer,2026,Ruck,DEF,est,35,4,31,12,23,31,33,25,50,41,21,36,27,29,43,14,38,29
+GWS,Jack,Ough,2026,Midfielder,,est,60,1,41,4,39,42,20,6,7,45,30,9,37,28,49,12,53,21
+GWS,Harrison,Oliver,2026,Gen. Defender,,est,65,14,45,2,43,37,35,7,26,16,26,3,28,38,33,6,44,21
+GWS,Oliver,Hannaford,2026,Gen. Forward,,20m,70,1,53,19,26,18,39,5,5,27,31,3,34,12,47,27,51,21
+GWS,Cody,Angove,2026,Gen. Forward,,est,66,27,48,20,41,44,35,1,8,26,43,4,44,16,37,29,49,5
+HAW,Jai,Newcombe,2026,Midfielder,,est,62,63,75,37,55,67,41,36,30,85,30,20,63,32,76,14,12,92
+HAW,Josh,Ward,2026,Midfielder,,est,61,48,47,39,48,64,39,7,27,57,35,12,61,33,71,12,49,92
+HAW,Connor,Macdonald,2026,Gen. Forward,,est,66,63,42,89,48,55,48,27,5,42,36,6,65,23,62,30,56,92
+HAW,Jarman,Impey,2026,Gen. Defender,,gps,83,50,55,51,69,52,65,35,39,23,28,3,42,73,36,8,55,85
+HAW,James,Sicily,2026,Key Defender,,gps,83,65,57,61,64,50,75,62,64,30,8,2,34,93,28,6,43,88
+HAW,Massimo,D'Ambrosio,2026,Wing,DEF,est,60,65,55,30,58,51,44,30,35,32,17,5,44,41,47,11,55,92
+HAW,Cam,Mackenzie,2026,Midfielder,FWD,est,61,26,47,27,46,53,21,7,27,51,20,10,54,21,70,9,51,85
+HAW,Josh,Battle,2026,Key Defender,,est,50,91,51,63,63,47,68,66,66,23,3,6,20,83,31,3,49,85
+HAW,Jack,Ginnivan,2026,Gen. Forward,,est,65,64,38,88,50,34,54,27,19,29,58,4,64,28,50,35,57,88
+HAW,Dylan,Moore,2026,Gen. Forward,,gps,75,94,37,62,48,56,56,26,7,29,61,3,70,22,59,42,63,88
+HAW,Blake,Hardwick,2026,Gen. Defender,,est,65,89,44,28,63,46,66,53,41,22,34,2,28,69,42,15,52,92
+HAW,Karl,Amon,2026,Wing,DEF,20m,77,55,23,44,73,47,44,4,22,17,14,2,39,45,47,3,61,74
+HAW,Josh,Weddle,2026,Gen. Defender,,20m,72,69,53,32,63,59,65,40,49,25,15,5,45,55,49,14,62,81
+HAW,Nick,Watson,2026,Gen. Forward,,gps,82,47,49,1,43,37,46,49,7,41,89,4,54,21,36,72,53,85
+HAW,Mitch,Lewis,2026,Key Forward,,est,47,40,40,47,42,25,85,54,22,24,82,5,46,12,35,70,52,88
+HAW,Lloyd,Meek,2026,Ruck,,est,34,25,79,36,29,38,47,51,29,59,15,78,48,26,52,10,32,92
+HAW,Will,Day,2026,Midfielder,,20m,57,23,29,29,52,52,45,53,12,57,41,12,47,37,70,23,27,48
+HAW,Harry,Morrison,2026,Wing,,est,60,65,50,25,43,43,42,25,21,36,32,6,48,40,50,15,49,56
+HAW,Jack,Gunston,2026,Key Forward,,est,47,78,33,48,41,13,85,42,10,18,92,2,33,7,29,94,51,70
+HAW,Conor,Nash,2026,Midfielder,,gps,75,38,60,21,39,48,20,30,29,66,33,14,44,30,70,12,39,37
+HAW,Mabior,Chol,2026,Key Forward,,gps,75,23,39,29,39,13,81,67,45,31,62,10,48,15,44,66,44,74
+HAW,Tom,Barrass,2026,Key Defender,,gps,79,36,55,8,48,39,75,69,77,21,6,2,12,75,26,3,61,77
 HAW,Bailey,Macdonald,2026,Gen. Defender,,est,66,30,29,1,48,58,26,14,27,22,20,2,20,52,48,3,55,52
-HAW,Ned,Reeves,2026,Ruck,,est,34,7,33,20,22,15,18,19,53,48,20,72,42,16,35,12,39,56
-HAW,Jack,Scrimshaw,2026,Key Defender,,est,47,36,43,34,46,59,54,28,58,27,2,3,21,75,28,3,31,23
-HAW,Sam,Butler,2026,Forward-Mid,FWD,20m,67,37,33,14,35,32,41,11,38,30,39,5,42,16,60,22,59,30
-HAW,Finn,Maginness,2026,Mid-Forward,FWD,20m,69,40,39,10,36,40,26,9,8,36,34,5,36,29,50,17,46,23
-HAW,Flynn,Perez,2026,Gen. Defender,,est,65,35,37,1,45,49,34,14,29,20,3,2,26,48,46,3,40,26
-HAW,Noah,Mraz,2026,Key Defender,,est,47,41,45,34,39,53,70,48,79,27,4,9,21,73,25,9,46,16
-HAW,Jack,Dalton,2026,Gen. Forward,,est,66,30,51,26,38,36,37,5,8,27,42,3,39,22,52,28,53,19
-HAW,Cameron,Nairn,2026,Mid-Forward,,est,60,36,31,13,33,38,39,2,51,25,12,5,40,28,48,12,47,16
-HAW,Bodie,Ryan,2026,Gen. Defender,,20m,62,38,34,1,49,39,44,13,38,15,3,2,22,43,30,3,40,19
-HAW,Ollie,Greeves,2026,Gen. Forward,,est,65,1,33,27,22,46,46,6,7,27,38,4,46,20,35,26,58,16
-HAW,Calsher,Dear,2026,Key Forward,,est,48,48,39,32,38,17,77,37,16,25,43,3,36,18,44,63,65,19
-HAW,Will,McCabe,2026,Mid-Forward,,est,60,34,25,27,38,59,31,8,10,22,44,5,32,22,43,17,54,16
-HAW,Max,Beattie,2026,Gen. Forward,,est,65,1,35,18,41,31,36,8,6,23,44,2,42,16,41,32,60,16
-HAW,Henry,Hustwaite,2026,Midfielder,,est,61,34,29,19,30,37,23,9,9,44,4,11,34,36,50,14,37,5
+HAW,Ned,Reeves,2026,Ruck,,est,34,7,33,15,22,15,18,19,53,48,20,72,42,16,35,12,39,56
+HAW,Jack,Scrimshaw,2026,Key Defender,,est,47,36,43,41,46,59,54,28,58,27,2,3,21,75,28,3,31,23
+HAW,Sam,Butler,2026,Forward-Mid,FWD,20m,67,38,34,23,36,33,42,12,38,31,40,5,43,16,61,23,60,30
+HAW,Finn,Maginness,2026,Mid-Forward,FWD,20m,69,40,39,11,36,40,26,9,8,36,34,5,36,29,50,17,46,23
+HAW,Flynn,Perez,2026,Gen. Defender,,est,65,34,37,6,44,48,33,13,28,20,3,2,25,47,45,3,39,26
+HAW,Noah,Mraz,2026,Key Defender,,est,47,41,45,33,39,53,70,48,79,27,4,9,21,73,25,9,46,16
+HAW,Jack,Dalton,2026,Gen. Forward,,est,66,30,51,28,38,36,37,5,8,27,42,3,39,22,52,28,53,19
+HAW,Cameron,Nairn,2026,Mid-Forward,,est,60,37,32,30,34,39,40,3,51,26,13,5,41,28,49,13,48,16
+HAW,Bodie,Ryan,2026,Gen. Defender,,20m,62,37,34,11,48,38,43,12,37,15,3,2,21,42,29,3,39,19
+HAW,Ollie,Greeves,2026,Gen. Forward,,est,65,1,33,38,23,46,47,7,7,27,39,4,47,20,36,27,59,16
+HAW,Calsher,Dear,2026,Key Forward,,est,48,48,39,33,38,17,77,37,16,25,43,3,36,18,44,63,65,19
+HAW,Will,McCabe,2026,Mid-Forward,,est,60,35,26,24,39,60,32,9,10,23,45,5,33,22,44,18,55,16
+HAW,Max,Beattie,2026,Gen. Forward,,est,65,1,35,4,40,31,35,7,6,23,43,2,41,16,40,31,59,16
+HAW,Henry,Hustwaite,2026,Midfielder,,est,61,34,29,21,30,37,23,9,9,44,4,11,34,36,50,14,37,5
 HAW,Max,Ramsden,2026,Key Forward,,est,47,44,15,32,30,25,68,61,21,27,47,4,34,15,28,53,52,8
-HAW,Matt,Hill,2026,Gen. Forward,,est,65,17,24,26,32,42,31,8,7,30,47,4,43,20,43,33,48,8
-HAW,Aidan,Schubert,2026,Key Forward,,est,47,37,25,37,34,19,71,49,15,20,53,10,45,11,31,59,52,5
-MEL,Jack,Steele,2026,Midfielder,,gps,75,50,77,30,50,67,40,9,28,70,24,13,56,42,87,11,49,92
-MEL,Kysaiah,Pickett,2026,Forward-Mid,FWD,gps,92,78,60,58,60,37,48,54,13,64,48,12,76,33,77,42,29,92
-MEL,Tom,Sparrow,2026,Midfielder,FWD,gps,77,39,58,40,49,50,27,3,17,60,36,14,52,27,89,19,28,92
-MEL,Max,Gawn,2026,Ruck,,est,34,88,80,68,41,37,67,69,46,75,22,83,56,44,27,20,28,92
-MEL,Ed,Langdon,2026,Wing,,gps,79,90,44,24,55,60,51,16,29,33,43,4,44,48,43,21,58,92
-MEL,Koltyn,Tholstrup,2026,Gen. Defender,MID,20m,57,56,53,25,55,35,51,15,34,30,22,3,27,65,25,6,59,92
-MEL,Jake,Bowey,2026,Gen. Defender,,20m,70,61,33,58,73,53,37,2,35,31,24,4,30,59,42,6,63,62
-MEL,Harvey,Langford,2026,Midfielder,,est,60,51,52,14,57,52,64,42,20,47,62,6,47,39,52,32,62,92
-MEL,Kade,Chandler,2026,Gen. Forward,,gps,88,74,55,51,51,50,36,22,17,42,61,6,67,21,74,37,54,88
-MEL,Trent,Rivers,2026,Gen. Defender,,20m,58,34,43,54,68,57,56,17,18,24,23,3,44,61,44,7,66,65
-MEL,Jake,Lever,2026,Key Defender,,20m,37,87,41,39,55,43,69,31,77,19,2,1,18,86,24,3,44,84
-MEL,Caleb,Windsor,2026,Mid-Forward,DEF,gps,82,34,36,44,45,42,23,13,51,36,50,5,53,27,61,20,57,81
-MEL,Harry,Sharp,2026,Gen. Forward,MID,est,67,63,19,45,48,39,31,7,10,27,51,4,50,14,50,35,50,92
-MEL,Blake,Howes,2026,Gen. Defender,,est,64,51,31,1,49,49,48,17,47,22,18,2,24,54,36,3,57,77
-MEL,Daniel,Turner,2026,Key Defender,FWD,est,47,64,37,46,51,37,68,66,65,25,14,2,21,78,23,4,47,77
-MEL,Bayley,Fritsch,2026,Gen. Forward,,est,65,89,38,34,51,30,65,32,13,27,74,3,57,16,46,59,69,84
-MEL,Jacob,van Rooyen,2026,Key Forward,,20m,55,56,57,32,43,26,79,48,32,33,79,9,43,11,27,72,56,84
-MEL,Changkuoth,Jiath,2026,Gen. Defender,MID,gps,78,17,25,25,57,40,59,37,37,20,13,2,30,61,33,3,53,62
+HAW,Matt,Hill,2026,Gen. Forward,,est,65,16,24,14,31,42,30,7,7,30,46,4,42,20,42,32,47,8
+HAW,Aidan,Schubert,2026,Key Forward,,est,47,37,25,60,34,19,71,49,15,20,53,10,45,11,31,59,52,5
+MEL,Jack,Steele,2026,Midfielder,,gps,75,51,78,37,51,68,41,9,28,71,25,13,57,42,88,11,50,92
+MEL,Kysaiah,Pickett,2026,Forward-Mid,FWD,gps,92,80,62,24,62,39,50,56,13,66,50,12,78,33,79,44,31,92
+MEL,Tom,Sparrow,2026,Midfielder,FWD,gps,77,40,59,28,50,51,28,3,17,61,37,14,53,27,90,19,29,92
+MEL,Max,Gawn,2026,Ruck,,est,34,89,81,57,42,38,68,70,46,76,22,84,57,44,28,20,28,92
+MEL,Ed,Langdon,2026,Wing,,gps,79,90,44,32,55,60,51,16,29,33,43,4,44,48,43,21,58,92
+MEL,Koltyn,Tholstrup,2026,Gen. Defender,MID,20m,57,56,53,6,55,35,51,15,34,30,22,3,27,65,25,6,59,92
+MEL,Jake,Bowey,2026,Gen. Defender,,20m,70,63,33,26,75,55,39,4,37,31,24,4,32,61,44,6,65,62
+MEL,Harvey,Langford,2026,Midfielder,,est,60,50,51,17,56,51,63,42,20,46,61,6,46,39,51,32,61,92
+MEL,Kade,Chandler,2026,Gen. Forward,,gps,88,75,55,33,52,50,37,23,17,42,62,6,68,21,75,38,55,88
+MEL,Trent,Rivers,2026,Gen. Defender,,20m,58,35,43,38,69,58,57,18,19,24,23,3,45,62,45,7,67,65
+MEL,Jake,Lever,2026,Key Defender,,20m,37,87,41,55,55,43,69,31,77,19,2,1,18,86,24,3,44,84
+MEL,Caleb,Windsor,2026,Mid-Forward,DEF,gps,82,33,35,20,44,41,22,12,51,35,49,5,52,27,60,19,56,81
+MEL,Harry,Sharp,2026,Gen. Forward,MID,est,67,64,19,27,49,39,32,8,10,27,52,4,51,14,51,36,51,92
+MEL,Blake,Howes,2026,Gen. Defender,,est,64,50,31,26,48,48,47,16,46,22,18,2,23,53,35,3,56,77
+MEL,Daniel,Turner,2026,Key Defender,FWD,est,47,64,37,38,51,37,68,66,65,25,14,2,21,78,23,4,47,77
+MEL,Bayley,Fritsch,2026,Gen. Forward,,est,65,89,38,35,51,30,65,32,13,27,74,3,57,16,46,59,69,84
+MEL,Jacob,van Rooyen,2026,Key Forward,,20m,55,56,57,34,43,26,79,48,32,33,79,9,43,11,27,72,56,84
+MEL,Changkuoth,Jiath,2026,Gen. Defender,MID,gps,78,15,25,21,55,38,57,35,35,20,13,2,28,59,31,3,51,62
 MEL,Joel,Fitzgerald,2026,Midfielder,,est,60,1,46,19,32,50,18,30,27,50,25,10,48,30,67,11,42,43
-MEL,Bailey,Laurie,2026,Gen. Forward,MID,20m,38,1,45,26,34,21,34,13,6,24,45,3,45,13,48,30,60,65
-MEL,Harrison,Petty,2026,Key Forward,DEF,est,48,63,23,33,43,35,82,49,41,26,66,11,44,34,44,56,41,77
-MEL,Christian,Salem,2026,Gen. Defender,,gps,84,18,44,27,61,42,38,19,33,26,20,3,35,55,40,6,61,35
-MEL,Latrelle,Pickett,2026,Gen. Forward,,est,68,13,29,58,35,35,30,15,7,26,39,4,45,18,42,29,44,62
-MEL,Matthew,Jefferson,2026,Key Forward,,est,47,32,32,24,35,16,68,46,15,26,52,9,42,11,36,50,60,62
-MEL,Tom,McDonald,2026,Key Defender,FWD,est,47,68,63,34,58,44,66,50,64,18,13,8,18,68,33,8,47,43
-MEL,Xavier,Lindsay,2026,Gen. Defender,MID,est,65,15,24,14,51,33,25,9,34,23,14,3,23,41,36,6,60,28
-MEL,Paddy,Cross,2026,Forward-Mid,,est,59,26,28,8,50,26,43,30,50,32,58,4,40,18,60,28,56,43
-MEL,Jai,Culley,2026,Midfielder,,est,60,26,47,12,47,38,48,41,11,45,26,7,51,31,56,16,63,28
-MEL,Brody,Mihocek,2026,Key Forward,,gps,76,15,55,28,38,7,72,63,11,21,72,8,36,9,26,62,53,39
-MEL,Jake,Melksham,2026,Gen. Forward,,est,65,52,40,27,38,22,58,24,12,22,70,2,48,16,44,48,51,28
-MEL,Max,Heath,2026,Ruck,,20m,43,6,41,20,29,17,39,40,18,42,18,53,37,22,31,12,39,28
-MEL,Xavier,Taylor,2026,Gen. Defender,,20m,50,45,32,15,32,52,41,14,37,25,4,2,19,49,32,6,50,12
-MEL,Lukas,Cooke,2026,Key Defender,,est,46,1,18,30,49,42,63,46,58,22,4,3,16,62,16,5,48,9
-MEL,Andy,Moniz-Wakefield,2026,Gen. Forward,DEF,est,65,1,28,12,26,24,21,12,9,26,35,3,24,18,33,17,46,9
-MEL,Luker,Kentfield,2026,Key Forward,,est,47,1,43,28,44,5,66,37,19,23,50,12,34,15,28,48,42,12
-MEL,Jack,Viney,2026,Midfielder,,est,61,39,81,22,59,54,47,9,10,61,30,9,54,36,74,15,60,5
-MEL,Aidan,Johnson,2026,Ruck,FWD,est,34,21,42,3,15,8,27,17,28,37,16,39,28,23,26,14,8,5
-NTH,Harry,Sheezel,2026,Midfielder,DEF,est,65,71,56,42,54,66,59,34,8,62,27,12,62,35,80,23,38,88
-NTH,Caleb,Daniel,2026,Gen. Defender,MID,gps,79,72,53,21,70,68,43,6,13,26,19,4,42,50,38,3,65,92
-NTH,Luke,Parker,2026,Gen. Defender,MID,est,65,69,59,37,54,49,57,13,36,27,37,3,24,62,26,7,44,92
-NTH,Luke,Davies-Uniacke,2026,Midfielder,,est,61,74,65,64,61,66,48,56,8,74,28,15,63,36,76,15,19,92
-NTH,Jy,Simpkin,2026,Mid-Forward,,gps,83,80,45,33,58,55,60,22,21,46,35,8,56,34,56,27,39,92
-NTH,Colby,McKercher,2026,Gen. Forward,DEF,gps,72,81,31,90,61,51,30,5,3,18,42,3,46,22,52,18,45,92
-NTH,Dylan,Stephens,2026,Wing,,gps,74,77,23,26,53,48,40,11,6,32,17,6,35,32,38,11,35,92
-NTH,Finn,O'Sullivan,2026,Midfielder,DEF,20m,65,69,32,10,51,53,39,8,12,48,20,10,50,25,64,14,34,76
-NTH,Cameron,Zurhaar,2026,Gen. Defender,FWD,gps,81,51,52,24,52,39,67,33,42,23,26,2,35,51,28,19,45,92
-NTH,Tristan,Xerri,2026,Ruck,,est,35,59,65,30,28,29,54,58,57,80,26,63,45,34,58,15,11,76
-NTH,Tom,Blamires,2026,Midfielder,,est,60,45,42,29,56,51,34,3,30,35,31,5,41,36,46,11,64,68
-NTH,Luke,McDonald,2026,Gen. Defender,,est,64,74,46,26,66,53,51,16,48,18,20,2,31,52,38,4,51,72
-NTH,George,Wardlaw,2026,Midfielder,,est,61,3,60,16,48,43,28,39,31,65,46,11,45,35,82,15,30,64
-NTH,Charlie,Comben,2026,Key Defender,FWD,20m,49,71,19,29,47,42,76,69,78,21,5,2,16,80,30,3,37,88
-NTH,Paul,Curtis,2026,Gen. Forward,,est,66,61,29,21,41,31,61,29,11,29,71,3,57,19,58,64,34,80
-NTH,Charlie,Spargo,2026,Gen. Forward,,est,65,36,37,21,38,41,43,5,3,16,45,2,54,14,41,29,58,76
-NTH,Jack,Darling,2026,Key Forward,,est,47,10,59,30,38,15,79,72,39,31,69,7,43,9,32,64,62,88
-NTH,Nick,Larkey,2026,Key Forward,,est,47,90,46,27,45,28,91,57,39,22,71,2,40,7,32,87,75,92
-NTH,Cooper,Trembath,2026,Key Forward,,est,47,50,48,26,43,29,77,58,40,25,76,19,38,12,44,62,70,92
-NTH,Aidan,Corr,2026,Key Defender,,gps,81,24,53,26,54,36,50,31,69,17,2,2,13,60,24,2,48,64
-NTH,Griffin,Logue,2026,Key Defender,,gps,88,34,66,27,41,48,60,31,56,23,2,2,12,70,23,2,49,64
-NTH,Cooper,Harvey,2026,Gen. Defender,FWD,est,64,36,46,8,48,44,45,13,32,17,3,2,19,42,22,4,43,29
-NTH,Tom,Powell,2026,Gen. Forward,MID,gps,77,55,30,32,46,41,47,7,9,29,41,5,49,23,49,27,56,33
+MEL,Bailey,Laurie,2026,Gen. Forward,MID,20m,38,1,45,27,34,21,34,13,6,24,45,3,45,13,48,30,60,65
+MEL,Harrison,Petty,2026,Key Forward,DEF,est,48,63,23,36,43,35,82,49,41,26,66,11,44,34,44,56,41,77
+MEL,Christian,Salem,2026,Gen. Defender,,gps,84,21,44,8,64,45,41,22,36,26,20,3,38,58,43,6,64,35
+MEL,Latrelle,Pickett,2026,Gen. Forward,,est,68,13,29,12,35,35,30,15,7,26,39,4,45,18,42,29,44,62
+MEL,Matthew,Jefferson,2026,Key Forward,,est,47,32,32,14,35,16,68,46,15,26,52,9,42,11,36,50,60,62
+MEL,Tom,McDonald,2026,Key Defender,FWD,est,47,68,63,31,58,44,66,50,64,18,13,8,18,68,33,8,47,43
+MEL,Xavier,Lindsay,2026,Gen. Defender,MID,est,65,16,24,1,52,34,26,10,35,23,14,3,24,42,37,6,61,28
+MEL,Paddy,Cross,2026,Forward-Mid,,est,59,26,28,5,50,26,43,30,50,32,58,4,40,18,60,28,56,43
+MEL,Jai,Culley,2026,Midfielder,,est,60,25,46,7,46,37,47,41,11,44,25,7,50,31,55,16,62,28
+MEL,Brody,Mihocek,2026,Key Forward,,gps,76,15,55,20,38,7,72,63,11,21,72,8,36,9,26,62,53,39
+MEL,Jake,Melksham,2026,Gen. Forward,,est,65,52,40,22,38,22,58,24,12,22,70,2,48,16,44,48,51,28
+MEL,Max,Heath,2026,Ruck,,20m,43,6,41,14,29,17,39,40,18,42,18,53,37,22,31,12,39,28
+MEL,Xavier,Taylor,2026,Gen. Defender,,20m,50,44,32,3,31,51,40,13,36,25,4,2,18,48,31,6,49,12
+MEL,Lukas,Cooke,2026,Key Defender,,est,46,1,18,24,49,42,63,46,58,22,4,3,16,62,16,5,48,9
+MEL,Andy,Moniz-Wakefield,2026,Gen. Forward,DEF,est,65,1,28,4,26,24,21,12,9,26,35,3,24,18,33,17,46,9
+MEL,Luker,Kentfield,2026,Key Forward,,est,47,1,43,19,44,5,66,37,19,23,50,12,34,15,28,48,42,12
+MEL,Jack,Viney,2026,Midfielder,,est,61,38,80,29,58,53,46,9,10,60,29,9,53,36,73,15,59,5
+MEL,Aidan,Johnson,2026,Ruck,FWD,est,34,21,42,10,15,8,27,17,28,37,16,39,28,23,26,14,8,5
+NTH,Harry,Sheezel,2026,Midfielder,DEF,est,65,69,54,90,52,64,57,34,8,60,25,12,60,35,78,23,36,88
+NTH,Caleb,Daniel,2026,Gen. Defender,MID,gps,79,70,53,41,68,66,41,4,11,26,19,4,40,48,36,3,63,92
+NTH,Luke,Parker,2026,Gen. Defender,MID,est,65,70,59,51,55,50,58,14,37,27,37,3,25,63,27,7,45,92
+NTH,Luke,Davies-Uniacke,2026,Midfielder,,est,61,75,66,45,62,67,49,56,8,75,29,15,64,36,77,15,20,92
+NTH,Jy,Simpkin,2026,Mid-Forward,,gps,83,80,45,48,58,55,60,22,21,46,35,8,56,34,56,27,39,92
+NTH,Colby,McKercher,2026,Gen. Forward,DEF,gps,72,81,31,94,61,51,30,5,3,18,42,3,46,22,52,18,45,92
+NTH,Dylan,Stephens,2026,Wing,,gps,74,77,23,33,53,48,40,11,6,32,17,6,35,32,38,11,35,92
+NTH,Finn,O'Sullivan,2026,Midfielder,DEF,20m,65,69,32,32,51,53,39,8,12,48,20,10,50,25,64,14,34,76
+NTH,Cameron,Zurhaar,2026,Gen. Defender,FWD,gps,81,51,52,23,52,39,67,33,42,23,26,2,35,51,28,19,45,92
+NTH,Tristan,Xerri,2026,Ruck,,est,35,60,66,29,29,30,55,59,57,81,26,64,46,34,59,15,11,76
+NTH,Tom,Blamires,2026,Midfielder,,est,60,44,41,16,55,50,33,3,30,34,30,5,40,36,45,11,63,68
+NTH,Luke,McDonald,2026,Gen. Defender,,est,64,74,46,38,66,53,51,16,48,18,20,2,31,52,38,4,51,72
+NTH,George,Wardlaw,2026,Midfielder,,est,61,1,58,8,46,41,26,39,31,63,44,11,43,35,80,15,28,64
+NTH,Charlie,Comben,2026,Key Defender,FWD,20m,49,71,19,34,47,42,76,69,78,21,5,2,16,80,30,3,37,88
+NTH,Paul,Curtis,2026,Gen. Forward,,est,66,62,29,33,42,31,62,30,11,29,72,3,58,19,59,65,35,80
+NTH,Charlie,Spargo,2026,Gen. Forward,,est,65,36,37,32,38,41,43,5,3,16,45,2,54,14,41,29,58,76
+NTH,Jack,Darling,2026,Key Forward,,est,47,10,59,23,38,15,79,72,39,31,69,7,43,9,32,64,62,88
+NTH,Nick,Larkey,2026,Key Forward,,est,47,90,46,34,45,28,91,57,39,22,71,2,40,7,32,87,75,92
+NTH,Cooper,Trembath,2026,Key Forward,,est,47,50,48,33,43,29,77,58,40,25,76,19,38,12,44,62,70,92
+NTH,Aidan,Corr,2026,Key Defender,,gps,81,24,53,24,54,36,50,31,69,17,2,2,13,60,24,2,48,64
+NTH,Griffin,Logue,2026,Key Defender,,gps,88,34,66,29,41,48,60,31,56,23,2,2,12,70,23,2,49,64
+NTH,Cooper,Harvey,2026,Gen. Defender,FWD,est,64,35,46,22,47,43,44,12,31,17,3,2,18,41,21,4,42,29
+NTH,Tom,Powell,2026,Gen. Forward,MID,gps,77,55,30,53,46,41,47,7,9,29,41,5,49,23,49,27,56,33
 NTH,Zane,Duursma,2026,Gen. Forward,,20m,57,1,23,8,34,33,49,31,7,21,48,2,32,13,34,36,69,60
-NTH,Jacob,Konstanty,2026,Gen. Forward,,est,66,48,38,3,31,33,39,14,9,28,40,3,32,15,48,30,41,41
-NTH,Riley,Hardeman,2026,Gen. Defender,,est,65,33,25,16,58,36,42,7,45,15,24,2,27,43,33,5,63,29
-NTH,Josh,Goater,2026,Gen. Defender,,est,65,17,26,15,48,46,50,16,42,18,20,2,20,51,25,3,56,25
-NTH,Zac,Banch,2026,Gen. Forward,,est,66,28,40,26,43,43,43,4,10,20,42,3,48,12,43,36,42,33
-NTH,Toby,Pink,2026,Key Defender,FWD,est,46,58,44,32,53,34,49,20,72,19,2,2,14,57,17,3,49,21
-NTH,Wil,Dawson,2026,Ruck,DEF,est,34,11,23,14,26,31,35,46,34,32,16,41,28,16,40,11,50,41
-NTH,Lachy,Dovaston,2026,Gen. Forward,,est,66,1,31,21,35,27,41,11,6,27,37,3,42,15,45,29,61,25
-NTH,Callum,Coleman-Jones,2026,Ruck,FWD,est,34,7,60,12,14,26,30,17,25,48,19,45,28,18,28,11,17,21
-NTH,Bailey,Scott,2026,Midfielder,,est,60,47,32,23,53,52,48,7,18,42,32,7,43,26,65,13,60,13
-NTH,Matt,Whitlock,2026,Key Forward,,20m,57,12,32,30,34,24,61,16,15,20,50,3,35,9,19,47,53,13
-NTH,Zac,Fisher,2026,Gen. Defender,FWD,est,66,43,42,10,54,53,46,12,20,22,5,2,24,49,35,5,59,5
-NTH,Taylor,Goad,2026,Ruck,,20m,68,6,35,26,35,10,32,25,30,41,14,54,29,21,32,12,39,9
-PAD,Zak,Butters,2026,Midfielder,,gps,81,71,51,66,62,65,38,46,18,74,18,15,62,49,73,14,28,68
-PAD,Jase,Burgoyne,2026,Midfielder,DEF,est,60,71,30,40,53,47,56,42,43,51,28,8,57,55,58,19,53,92
-PAD,Jason,Horne-Francis,2026,Forward-Mid,,gps,84,58,58,38,54,33,63,38,10,67,60,15,64,28,59,45,10,84
-PAD,Darcy,Byrne-Jones,2026,Gen. Defender,FWD,gps,74,45,39,17,51,45,43,13,35,30,25,3,28,65,46,8,62,88
-PAD,Willem,Drew,2026,Midfielder,,est,61,65,47,25,44,49,26,45,39,65,14,12,49,33,88,9,47,88
-PAD,Ollie,Wines,2026,Midfielder,,est,60,6,85,24,40,59,44,51,18,64,26,10,61,30,67,13,48,76
-PAD,Joe,Richards,2026,Gen. Forward,,20m,59,65,41,44,45,39,45,27,11,42,31,8,52,26,70,22,54,80
-PAD,Aliir,Aliir,2026,Key Defender,,gps,82,92,58,42,56,32,85,78,61,24,5,2,17,96,20,3,41,88
-PAD,Logan,Evans,2026,Gen. Defender,,20m,55,69,29,30,58,43,55,19,41,18,27,2,20,56,36,5,41,76
-PAD,Joe,Berry,2026,Gen. Forward,,est,65,47,34,36,47,35,43,4,7,28,37,3,48,21,51,29,57,92
-PAD,Jordon,Sweet,2026,Ruck,,est,34,76,72,37,34,23,40,33,50,61,24,80,46,21,39,18,7,88
-PAD,Miles,Bergman,2026,Gen. Defender,,20m,66,44,29,32,62,50,66,44,56,29,26,4,32,57,44,9,58,64
-PAD,Mitch,Georgiades,2026,Key Forward,,gps,79,88,24,17,41,25,94,51,31,21,81,2,42,9,30,98,40,84
-PAD,Lachie,Jones,2026,Gen. Defender,,gps,79,27,48,35,55,37,47,23,68,21,13,2,20,65,33,5,65,80
-PAD,Kane,Farrell,2026,Gen. Defender,,gps,80,47,29,63,76,41,47,9,49,21,28,3,32,46,41,6,55,52
-PAD,Josh,Lai,2026,Gen. Defender,,est,64,45,43,15,61,40,64,32,25,20,2,2,24,69,36,2,65,76
-PAD,Jacob,Wehr,2026,Midfielder,,est,59,45,33,19,54,40,30,30,14,31,22,5,40,29,53,7,54,68
-PAD,Corey,Durdin,2026,Gen. Forward,,est,65,58,44,3,33,29,50,10,7,25,63,2,44,14,42,48,56,92
-PAD,Jack,Whitlock,2026,Key Forward,,est,47,64,38,26,32,11,75,49,41,22,40,9,32,11,37,57,60,92
-PAD,Christian,Moraes,2026,Mid-Forward,MID,est,65,14,29,27,39,53,29,6,5,20,37,3,41,20,45,20,54,48
-PAD,Ewan,Mackinlay,2026,Midfielder,,est,61,50,50,12,51,50,38,32,8,36,36,5,37,30,60,16,71,56
-PAD,Todd,Marshall,2026,Key Forward,,est,47,29,30,47,48,26,75,34,46,17,50,2,33,26,35,45,69,60
-PAD,Jack,Watkins,2026,Mid-Forward,,est,59,1,31,6,29,39,31,28,21,30,40,5,38,26,49,16,56,45
-PAD,Jackson,Mead,2026,Mid-Forward,,20m,54,31,47,33,41,31,41,19,38,33,38,6,41,23,58,11,47,41
-PAD,Xavier,Bamert,2026,Gen. Forward,,est,65,44,27,27,40,22,45,18,7,19,37,2,43,19,43,30,65,41
-PAD,Dante,Visentini,2026,Ruck,,est,34,48,48,14,25,29,43,28,61,37,29,47,31,24,40,16,30,60
-PAD,Jack,Lukosius,2026,Gen. Forward,FWD,20m,66,33,28,39,56,22,56,36,39,29,53,4,51,26,44,28,53,33
-PAD,Esava,Ratugolea,2026,Key Defender,,gps,82,34,58,29,44,34,74,64,63,25,2,2,19,83,18,2,52,33
-PAD,Tom,Anastasopoulos,2026,Gen. Forward,,est,65,42,20,20,36,26,38,4,10,18,41,2,30,18,47,25,59,21
-PAD,Will,Lorenz,2026,Gen. Defender,MID,20m,55,29,23,16,45,47,31,1,14,31,20,4,14,41,30,4,41,13
-PAD,Mitch,Zadow,2026,Gen. Forward,,est,65,23,49,15,33,6,40,4,9,25,48,3,37,16,45,36,41,37
-PAD,Connor,Rozee,2026,Midfielder,DEF,gps,82,48,46,48,61,54,55,8,11,58,40,9,51,38,70,15,48,9
-PAD,Balyn,O'Brien,2026,Gen. Defender,,est,65,30,27,2,39,41,34,8,44,24,19,3,18,44,37,3,59,25
-PAD,Will,Brodie,2026,Midfielder,,est,60,13,60,17,47,41,27,8,8,55,10,11,44,35,58,12,44,9
-PAD,Harrison,Ramm,2026,Key Defender,,est,47,32,44,17,23,37,51,59,82,27,2,8,13,55,28,3,44,25
-PAD,Brandon,Zerk-Thatcher,2026,Key Defender,,est,47,63,38,19,61,48,68,43,54,18,3,2,13,65,34,3,51,17
-PAD,Alex,Van Wyk,2026,Ruck,,est,34,11,45,22,24,12,41,46,22,44,20,57,30,19,28,12,43,13
-PAD,Tom,Cochrane,2026,Gen. Forward,,est,65,28,47,25,30,13,40,5,7,27,43,3,47,14,43,31,50,13
-PAD,Ollie,Lord,2026,Key Forward,,est,47,39,32,29,24,18,62,32,40,28,51,11,37,14,30,51,47,5
-RIC,Tim,Taranto,2026,Midfielder,,est,61,62,73,30,40,54,37,35,7,80,38,16,53,31,78,26,48,84
-RIC,Jayden,Short,2026,Gen. Defender,,est,65,61,40,47,75,49,55,7,28,18,26,2,28,53,34,7,55,84
-RIC,Jack,Ross,2026,Midfielder,,20m,71,48,64,31,52,64,36,34,8,64,33,18,52,39,73,14,44,76
-RIC,Seth,Campbell,2026,Gen. Forward,,est,68,64,33,52,49,36,45,25,21,35,50,5,50,21,63,34,51,92
-RIC,Nick,Vlastuin,2026,Gen. Defender,,est,65,67,54,33,64,53,61,35,40,28,18,2,25,82,46,3,49,88
-RIC,Patrick,Retschko,2026,Gen. Defender,,est,61,88,37,43,59,53,48,10,37,30,21,5,35,43,47,8,59,72
-RIC,Dion,Prestia,2026,Midfielder,,est,61,33,71,22,49,57,37,6,7,47,16,8,51,33,70,8,50,68
-RIC,Nathan,Broad,2026,Key Defender,,est,64,62,43,14,50,44,66,29,74,19,17,2,18,68,27,3,74,84
-RIC,Sam,Grlj,2026,Gen. Defender,,20m,72,34,26,15,55,48,33,9,36,19,21,3,34,44,60,5,72,84
-RIC,Sam,Banks,2026,Gen. Defender,MID,est,65,28,20,20,64,52,36,19,14,20,21,2,25,45,42,4,62,72
-RIC,Ben,Miller,2026,Key Defender,RUCK,20m,73,82,51,53,65,40,66,48,78,17,2,5,15,65,30,2,50,84
-RIC,Tom,Brown,2026,Gen. Defender,,20m,66,32,26,36,62,41,60,39,44,25,21,3,33,58,33,7,56,72
-RIC,Jacob,Hopper,2026,Midfielder,,est,60,39,70,27,44,43,22,44,8,70,17,13,42,26,52,7,19,48
-RIC,Tyler,Sonsie,2026,Mid-Forward,FWD,est,59,67,36,18,46,35,40,18,47,36,30,5,34,43,43,16,56,60
-RIC,James,Trezise,2026,Gen. Defender,MID,est,65,48,25,1,44,49,52,20,22,24,13,3,25,50,40,7,55,56
-RIC,Steely,Green,2026,Gen. Forward,,est,66,64,39,18,39,29,40,12,7,25,41,3,44,15,56,34,54,80
-RIC,Sam,Cumming,2026,Mid-Forward,,20m,67,34,47,13,52,42,40,33,17,43,47,8,40,26,61,23,45,56
-RIC,Noah,Balta,2026,Key Defender,,gps,86,36,69,41,46,32,75,64,57,35,18,22,25,49,27,22,40,68
-RIC,Toby,Nankervis,2026,Ruck,,est,35,54,78,28,31,39,35,45,44,73,25,74,38,24,54,9,14,48
-RIC,Kane,McAuliffe,2026,Midfielder,,20m,72,33,55,30,54,38,32,8,28,45,25,9,47,42,57,12,20,41
-RIC,Hugo,Ralphsmith,2026,Forward-Mid,DEF,20m,67,76,24,34,57,40,42,9,47,38,62,5,44,32,53,25,55,52
-RIC,Sam,Lalor,2026,Gen. Forward,FWD,est,60,40,56,33,58,34,47,21,7,43,64,21,54,21,55,30,32,48
-RIC,Mykelti,Lefau,2026,Key Forward,,gps,83,72,51,32,30,20,71,41,24,26,64,8,27,13,52,53,52,84
-RIC,Luke,Trainor,2026,Gen. Defender,,est,65,56,32,24,45,30,54,22,39,16,11,2,16,45,32,4,17,45
-RIC,Tom,Lynch,2026,Key Forward,,est,47,61,57,27,37,20,85,61,17,27,41,4,39,10,35,66,52,60
-RIC,Taj,Hotton,2026,Mid-Forward,FWD,20m,77,29,51,3,28,43,24,16,9,48,36,7,40,27,65,12,47,41
-RIC,Kye,Annand,2026,Key Defender,,est,46,52,29,41,52,31,60,31,77,20,2,2,11,65,19,3,55,45
-RIC,Campbell,Gray,2026,Key Defender,,est,47,2,39,21,47,26,52,30,48,18,6,6,11,52,31,4,38,41
-RIC,Jonty,Faull,2026,Key Forward,,est,47,48,40,27,37,14,59,39,23,20,46,6,27,10,33,41,65,41
-RIC,Oliver,Hayes-Brown,2026,Ruck,,est,34,7,75,30,36,20,26,17,43,56,27,48,32,20,29,9,42,29
-RIC,Maurice,Rioli,2026,Gen. Forward,,gps,91,32,38,17,36,25,33,15,8,27,30,3,44,20,65,20,56,41
-RIC,Rhyan,Mansell,2026,Gen. Forward,,gps,85,43,26,22,41,21,58,19,11,25,53,3,42,23,54,46,52,25
-RIC,Jasper,Alger,2026,Gen. Forward,,20m,72,24,35,5,43,29,52,25,14,26,66,3,37,13,45,52,48,33
-RIC,Tom,Burton,2026,Gen. Forward,,est,66,52,32,30,43,41,30,6,6,25,36,3,38,18,41,21,57,21
-RIC,Samson,Ryan,2026,Ruck,,20m,52,13,34,28,31,12,40,32,44,38,29,50,33,21,29,15,29,25
-RIC,Liam,Fawcett,2026,Key Forward,,20m,53,43,30,28,36,17,69,21,15,19,68,2,33,12,27,64,59,29
-RIC,Judson,Clarke,2026,Midfielder,FWD,est,60,33,34,11,44,45,32,7,28,41,21,8,35,37,46,12,55,13
-RIC,Noah,Roberts-Thomson,2026,Gen. Forward,,20m,74,35,26,21,56,29,32,6,8,21,58,3,31,13,42,36,60,13
-RIC,Zane,Peucker,2026,Gen. Forward,,20m,76,30,30,24,50,50,43,13,7,23,46,3,41,18,40,28,47,9
-RIC,Harry,Armstrong,2026,Key Forward,,est,47,33,48,23,46,23,70,40,14,18,59,3,26,9,35,53,72,17
-RIC,Josh,Gibcus,2026,Key Defender,,20m,58,35,26,29,42,27,57,43,66,24,3,3,16,66,23,4,48,5
-STK,Bradley,Hill,2026,Wing,DEF,gps,92,71,45,32,57,46,44,13,34,20,45,3,37,33,27,16,43,92
-STK,Hugo,Garcia,2026,Midfielder,,20m,75,40,49,18,44,55,20,29,33,66,33,15,53,25,78,18,41,92
-STK,Max,Hall,2026,Mid-Forward,FWD,est,62,69,61,57,56,55,54,8,37,54,68,11,69,21,75,39,54,92
-STK,Marcus,Windhager,2026,Midfielder,DEF,est,60,75,60,37,56,53,39,3,15,44,25,8,47,42,62,10,45,92
-STK,Callum,Wilkie,2026,Key Defender,,est,48,92,45,67,61,54,83,65,68,24,1,2,17,96,29,2,58,92
-STK,Nasiah,Wanganeen-Milera,2026,Midfielder,DEF,est,64,55,28,91,68,50,42,39,27,48,47,9,77,34,54,35,35,68
-STK,Darcy,Wilson,2026,Wing,,gps,81,72,31,56,39,49,38,7,50,33,43,6,46,20,50,29,42,88
-STK,Jack,Sinclair,2026,Gen. Defender,,est,66,52,49,59,76,55,50,7,39,26,32,4,45,61,41,6,65,60
-STK,Rowan,Marshall,2026,Ruck,,est,34,74,81,42,38,36,71,66,32,70,30,56,51,26,41,31,21,84
-STK,Mattaes,Phillipou,2026,Mid-Forward,FWD,20m,65,35,51,25,41,51,36,3,47,40,46,7,44,20,70,19,52,84
-STK,Mason,Wood,2026,Gen. Defender,,est,59,59,46,18,53,41,67,47,39,36,21,5,42,39,46,24,65,80
-STK,Jack,Silvagni,2026,Key Defender,FWD,est,47,74,45,34,47,45,74,50,65,26,12,2,18,81,33,11,33,92
-STK,Sam,Flanders,2026,Midfielder,FWD,20m,62,46,54,45,61,56,48,4,32,42,29,8,40,41,61,11,61,48
-STK,Mitch,Owens,2026,Key Forward,,est,47,65,44,33,35,33,68,64,39,35,55,7,48,19,32,54,52,80
-STK,Jack,Macrae,2026,Midfielder,FWD,est,60,5,60,20,41,60,28,4,8,68,25,12,48,35,68,8,50,48
-STK,Liam,Stocker,2026,Gen. Defender,,est,64,30,45,4,54,31,51,17,46,22,2,2,18,63,33,2,49,72
-STK,Tom,De Koning,2026,Ruck,,est,34,66,55,40,45,27,63,64,27,53,19,63,52,23,34,23,6,80
-STK,Ryan,Byrnes,2026,Midfielder,DEF,20m,60,61,48,4,49,45,43,41,24,32,25,6,39,36,47,14,60,60
-STK,Cooper,Sharman,2026,Key Forward,,20m,39,71,35,34,44,33,83,57,21,26,63,7,64,18,41,66,70,84
-STK,Jack,Carroll,2026,Wing,DEF,20m,61,42,33,26,56,41,47,16,39,16,16,2,30,40,31,5,57,48
-STK,Jack,Higgins,2026,Gen. Forward,,20m,50,60,50,3,40,24,58,36,9,27,63,2,43,13,48,65,64,64
-STK,Hugh,Boxshall,2026,Midfielder,,est,61,41,38,1,33,37,39,34,10,43,26,8,26,37,74,20,32,41
-STK,Liam,O'Connell,2026,Gen. Defender,,est,65,45,38,1,36,46,42,18,30,24,15,3,16,48,43,5,64,52
-STK,Anthony,Caminiti,2026,Key Defender,FWD,est,47,37,33,6,41,40,52,32,79,27,12,3,14,51,38,13,46,72
-STK,Liam,Ryan,2026,Gen. Forward,,gps,87,41,30,7,37,28,53,32,9,23,68,2,46,12,34,63,55,68
-STK,Campbell,Lake,2026,Gen. Forward,,est,66,36,37,17,33,42,34,4,6,32,49,3,39,19,68,27,53,41
-STK,Hunter,Clark,2026,Gen. Defender,MID,est,65,1,39,10,45,39,43,11,22,25,3,2,21,51,34,5,60,29
+NTH,Jacob,Konstanty,2026,Gen. Forward,,est,66,48,38,12,31,33,39,14,9,28,40,3,32,15,48,30,41,41
+NTH,Riley,Hardeman,2026,Gen. Defender,,est,65,33,25,17,58,36,42,7,45,15,24,2,27,43,33,5,63,29
+NTH,Josh,Goater,2026,Gen. Defender,,est,65,18,26,26,49,47,51,17,43,18,20,2,21,52,26,3,57,25
+NTH,Zac,Banch,2026,Gen. Forward,,est,66,28,40,18,43,43,43,4,10,20,42,3,48,12,43,36,42,33
+NTH,Toby,Pink,2026,Key Defender,FWD,est,46,58,44,34,53,34,49,20,72,19,2,2,14,57,17,3,49,21
+NTH,Wil,Dawson,2026,Ruck,DEF,est,34,11,23,23,26,31,35,46,34,32,16,41,28,16,40,11,50,41
+NTH,Lachy,Dovaston,2026,Gen. Forward,,est,66,1,31,13,34,27,40,10,6,27,36,3,41,15,44,28,60,25
+NTH,Callum,Coleman-Jones,2026,Ruck,FWD,est,34,6,59,17,13,25,29,16,25,47,19,44,27,18,27,11,17,21
+NTH,Bailey,Scott,2026,Midfielder,,est,60,44,29,30,50,49,45,7,18,39,29,7,40,26,62,13,57,13
+NTH,Matt,Whitlock,2026,Key Forward,,20m,57,12,32,29,34,24,61,16,15,20,50,3,35,9,19,47,53,13
+NTH,Zac,Fisher,2026,Gen. Defender,FWD,est,66,41,42,16,52,51,44,10,18,22,5,2,22,47,33,5,57,5
+NTH,Taylor,Goad,2026,Ruck,,20m,68,6,35,19,35,10,32,25,30,41,14,54,29,21,32,12,39,9
+PAD,Zak,Butters,2026,Midfielder,,gps,81,72,52,47,63,66,39,46,18,75,19,15,63,49,74,14,29,68
+PAD,Jase,Burgoyne,2026,Midfielder,DEF,est,60,72,31,36,54,48,57,42,43,52,29,8,58,55,59,19,54,92
+PAD,Jason,Horne-Francis,2026,Forward-Mid,,gps,84,60,60,37,56,35,65,40,10,69,62,15,66,28,61,47,12,84
+PAD,Darcy,Byrne-Jones,2026,Gen. Defender,FWD,gps,74,45,39,32,51,45,43,13,35,30,25,3,28,65,46,8,62,88
+PAD,Willem,Drew,2026,Midfielder,,est,61,66,48,26,45,50,27,45,39,66,15,12,50,33,89,9,48,88
+PAD,Ollie,Wines,2026,Midfielder,,est,60,7,86,40,41,60,45,51,18,65,27,10,62,30,68,13,49,76
+PAD,Joe,Richards,2026,Gen. Forward,,20m,59,66,41,62,46,39,46,28,11,42,32,8,53,26,71,23,55,80
+PAD,Aliir,Aliir,2026,Key Defender,,gps,82,92,58,52,56,32,85,78,61,24,5,2,17,96,20,3,41,88
+PAD,Logan,Evans,2026,Gen. Defender,,20m,55,69,29,31,58,43,55,19,41,18,27,2,20,56,36,5,41,76
+PAD,Joe,Berry,2026,Gen. Forward,,est,65,47,34,35,47,35,43,4,7,28,37,3,48,21,51,29,57,92
+PAD,Jordon,Sweet,2026,Ruck,,est,34,77,73,29,35,24,41,34,50,62,24,81,47,21,40,18,7,88
+PAD,Miles,Bergman,2026,Gen. Defender,,20m,66,44,29,31,62,50,66,44,56,29,26,4,32,57,44,9,58,64
+PAD,Mitch,Georgiades,2026,Key Forward,,gps,79,88,24,48,41,25,94,51,31,21,81,2,42,9,30,98,40,84
+PAD,Lachie,Jones,2026,Gen. Defender,,gps,79,27,48,19,55,37,47,23,68,21,13,2,20,65,33,5,65,80
+PAD,Kane,Farrell,2026,Gen. Defender,,gps,80,47,29,37,76,41,47,9,49,21,28,3,32,46,41,6,55,52
+PAD,Josh,Lai,2026,Gen. Defender,,est,64,45,43,12,61,40,64,32,25,20,2,2,24,69,36,2,65,76
+PAD,Jacob,Wehr,2026,Midfielder,,est,59,45,33,12,54,40,30,30,14,31,22,5,40,29,53,7,54,68
+PAD,Corey,Durdin,2026,Gen. Forward,,est,65,58,44,9,33,29,50,10,7,25,63,2,44,14,42,48,56,92
+PAD,Jack,Whitlock,2026,Key Forward,,est,47,64,38,32,32,11,75,49,41,22,40,9,32,11,37,57,60,92
+PAD,Christian,Moraes,2026,Mid-Forward,MID,est,65,15,30,36,40,54,30,7,5,21,38,3,42,20,46,21,55,48
+PAD,Ewan,Mackinlay,2026,Midfielder,,est,61,48,48,4,49,48,36,32,8,34,34,5,35,30,58,16,69,56
+PAD,Todd,Marshall,2026,Key Forward,,est,47,29,30,38,48,26,75,34,46,17,50,2,33,26,35,45,69,60
+PAD,Jack,Watkins,2026,Mid-Forward,,est,59,1,30,8,28,38,30,27,21,29,39,5,37,26,48,15,55,45
+PAD,Jackson,Mead,2026,Mid-Forward,,20m,54,32,48,20,42,32,42,20,38,34,39,6,42,23,59,12,48,41
+PAD,Xavier,Bamert,2026,Gen. Forward,,est,65,44,27,34,40,22,45,18,7,19,37,2,43,19,43,30,65,41
+PAD,Dante,Visentini,2026,Ruck,,est,34,48,48,30,25,29,43,28,61,37,29,47,31,24,40,16,30,60
+PAD,Jack,Lukosius,2026,Gen. Forward,FWD,20m,66,33,28,30,56,22,56,36,39,29,53,4,51,26,44,28,53,33
+PAD,Esava,Ratugolea,2026,Key Defender,,gps,82,34,58,21,44,34,74,64,63,25,2,2,19,83,18,2,52,33
+PAD,Tom,Anastasopoulos,2026,Gen. Forward,,est,65,41,20,25,35,26,37,3,10,18,40,2,29,18,46,24,58,21
+PAD,Will,Lorenz,2026,Gen. Defender,MID,20m,55,29,23,17,45,47,31,1,14,31,20,4,14,41,30,4,41,13
+PAD,Mitch,Zadow,2026,Gen. Forward,,est,65,23,49,4,33,6,40,4,9,25,48,3,37,16,45,36,41,37
+PAD,Connor,Rozee,2026,Midfielder,DEF,gps,82,49,47,44,62,55,56,8,11,59,41,9,52,38,71,15,49,9
+PAD,Balyn,O'Brien,2026,Gen. Defender,,est,65,29,27,1,38,40,33,7,43,24,19,3,17,43,36,3,58,25
+PAD,Will,Brodie,2026,Midfielder,,est,60,12,59,21,46,40,26,8,8,54,9,11,43,35,57,12,43,9
+PAD,Harrison,Ramm,2026,Key Defender,,est,47,32,44,8,23,37,51,59,82,27,2,8,13,55,28,3,44,25
+PAD,Brandon,Zerk-Thatcher,2026,Key Defender,,est,47,63,38,25,61,48,68,43,54,18,3,2,13,65,34,3,51,17
+PAD,Alex,Van Wyk,2026,Ruck,,est,34,11,45,23,24,12,41,46,22,44,20,57,30,19,28,12,43,13
+PAD,Tom,Cochrane,2026,Gen. Forward,,est,65,28,47,14,30,13,40,5,7,27,43,3,47,14,43,31,50,13
+PAD,Ollie,Lord,2026,Key Forward,,est,47,39,32,30,24,18,62,32,40,28,51,11,37,14,30,51,47,5
+RIC,Tim,Taranto,2026,Midfielder,,est,61,62,73,27,40,54,37,35,7,80,38,16,53,31,78,26,48,84
+RIC,Jayden,Short,2026,Gen. Defender,,est,65,62,40,52,76,50,56,8,29,18,26,2,29,54,35,7,56,84
+RIC,Jack,Ross,2026,Midfielder,,20m,71,48,64,34,52,64,36,34,8,64,33,18,52,39,73,14,44,76
+RIC,Seth,Campbell,2026,Gen. Forward,,est,68,65,33,39,50,36,46,26,21,35,51,5,51,21,64,35,52,92
+RIC,Nick,Vlastuin,2026,Gen. Defender,,est,65,67,54,13,64,53,61,35,40,28,18,2,25,82,46,3,49,88
+RIC,Patrick,Retschko,2026,Gen. Defender,,est,61,88,37,40,59,53,48,10,37,30,21,5,35,43,47,8,59,72
+RIC,Dion,Prestia,2026,Midfielder,,est,61,33,71,32,49,57,37,6,7,47,16,8,51,33,70,8,50,68
+RIC,Nathan,Broad,2026,Key Defender,,est,64,62,43,23,50,44,66,29,74,19,17,2,18,68,27,3,74,84
+RIC,Sam,Grlj,2026,Gen. Defender,,20m,72,32,26,18,53,46,31,7,34,19,21,3,32,42,58,5,70,84
+RIC,Sam,Banks,2026,Gen. Defender,MID,est,65,29,20,23,65,53,37,20,15,20,21,2,26,46,43,4,63,72
+RIC,Ben,Miller,2026,Key Defender,RUCK,20m,73,82,51,41,65,40,66,48,78,17,2,5,15,65,30,2,50,84
+RIC,Tom,Brown,2026,Gen. Defender,,20m,66,33,26,14,63,42,61,40,45,25,21,3,34,59,34,7,57,72
+RIC,Jacob,Hopper,2026,Midfielder,,est,60,41,72,17,46,45,24,44,8,72,19,13,44,26,54,7,21,48
+RIC,Tyler,Sonsie,2026,Mid-Forward,FWD,est,59,67,36,19,46,35,40,18,47,36,30,5,34,43,43,16,56,60
+RIC,James,Trezise,2026,Gen. Defender,MID,est,65,47,25,25,43,48,51,19,21,24,13,3,24,49,39,7,54,56
+RIC,Steely,Green,2026,Gen. Forward,,est,66,63,39,26,38,29,39,11,7,25,40,3,43,15,55,33,53,80
+RIC,Sam,Cumming,2026,Mid-Forward,,20m,67,33,46,17,51,41,39,32,17,42,46,8,39,26,60,22,44,56
+RIC,Noah,Balta,2026,Key Defender,,gps,86,36,69,20,46,32,75,64,57,35,18,22,25,49,27,22,40,68
+RIC,Toby,Nankervis,2026,Ruck,,est,35,54,78,35,31,39,35,45,44,73,25,74,38,24,54,9,14,48
+RIC,Kane,McAuliffe,2026,Midfielder,,20m,72,33,55,23,54,38,32,8,28,45,25,9,47,42,57,12,20,41
+RIC,Hugo,Ralphsmith,2026,Forward-Mid,DEF,20m,67,77,25,24,58,41,43,10,47,39,63,5,45,32,54,26,56,52
+RIC,Sam,Lalor,2026,Gen. Forward,FWD,est,60,41,56,18,59,34,48,22,7,43,65,21,55,21,56,31,33,48
+RIC,Mykelti,Lefau,2026,Key Forward,,gps,83,72,51,28,30,20,71,41,24,26,64,8,27,13,52,53,52,84
+RIC,Luke,Trainor,2026,Gen. Defender,,est,65,58,32,27,47,32,56,24,41,16,11,2,18,47,34,4,19,45
+RIC,Tom,Lynch,2026,Key Forward,,est,47,61,57,19,37,20,85,61,17,27,41,4,39,10,35,66,52,60
+RIC,Taj,Hotton,2026,Mid-Forward,FWD,20m,77,27,49,2,26,41,22,14,9,46,34,7,38,27,63,10,45,41
+RIC,Kye,Annand,2026,Key Defender,,est,46,52,29,31,52,31,60,31,77,20,2,2,11,65,19,3,55,45
+RIC,Campbell,Gray,2026,Key Defender,,est,47,2,39,12,47,26,52,30,48,18,6,6,11,52,31,4,38,41
+RIC,Jonty,Faull,2026,Key Forward,,est,47,48,40,22,37,14,59,39,23,20,46,6,27,10,33,41,65,41
+RIC,Oliver,Hayes-Brown,2026,Ruck,,est,34,7,75,19,36,20,26,17,43,56,27,48,32,20,29,9,42,29
+RIC,Maurice,Rioli,2026,Gen. Forward,,gps,91,31,38,9,35,25,32,14,8,27,29,3,43,20,64,19,55,41
+RIC,Rhyan,Mansell,2026,Gen. Forward,,gps,85,43,26,29,41,21,58,19,11,25,53,3,42,23,54,46,52,25
+RIC,Jasper,Alger,2026,Gen. Forward,,20m,72,23,35,13,42,29,51,24,14,26,65,3,36,13,44,51,47,33
+RIC,Tom,Burton,2026,Gen. Forward,,est,66,51,32,15,42,41,29,5,6,25,35,3,37,18,40,20,56,21
+RIC,Samson,Ryan,2026,Ruck,,20m,52,12,33,20,30,11,39,31,44,37,29,49,32,21,28,15,29,25
+RIC,Liam,Fawcett,2026,Key Forward,,20m,53,43,30,20,36,17,69,21,15,19,68,2,33,12,27,64,59,29
+RIC,Judson,Clarke,2026,Midfielder,FWD,est,60,33,34,1,44,45,32,7,28,41,21,8,35,37,46,12,55,13
+RIC,Noah,Roberts-Thomson,2026,Gen. Forward,,20m,74,34,26,13,55,29,31,5,8,21,57,3,30,13,41,35,59,13
+RIC,Zane,Peucker,2026,Gen. Forward,,20m,76,30,30,25,50,50,43,13,7,23,46,3,41,18,40,28,47,9
+RIC,Harry,Armstrong,2026,Key Forward,,est,47,33,48,15,46,23,70,40,14,18,59,3,26,9,35,53,72,17
+RIC,Josh,Gibcus,2026,Key Defender,,20m,58,35,26,28,42,27,57,43,66,24,3,3,16,66,23,4,48,5
+STK,Bradley,Hill,2026,Wing,DEF,gps,92,60,45,67,46,35,33,13,34,20,45,3,26,22,16,16,32,92
+STK,Hugo,Garcia,2026,Midfielder,,20m,75,39,48,28,43,54,19,29,33,65,32,15,52,25,77,18,40,92
+STK,Max,Hall,2026,Mid-Forward,FWD,est,62,70,62,68,57,56,55,9,37,55,69,11,70,21,76,40,55,92
+STK,Marcus,Windhager,2026,Midfielder,DEF,est,60,74,59,56,55,52,38,3,15,43,24,8,46,42,61,10,44,92
+STK,Callum,Wilkie,2026,Key Defender,,est,48,92,45,92,61,54,83,65,68,24,1,2,17,96,29,2,58,92
+STK,Nasiah,Wanganeen-Milera,2026,Midfielder,DEF,est,64,57,30,36,70,52,44,39,27,50,49,9,79,34,56,35,37,68
+STK,Darcy,Wilson,2026,Wing,,gps,81,72,31,57,39,49,38,7,50,33,43,6,46,20,50,29,42,88
+STK,Jack,Sinclair,2026,Gen. Defender,,est,66,52,49,66,76,55,50,7,39,26,32,4,45,61,41,6,65,60
+STK,Rowan,Marshall,2026,Ruck,,est,34,75,82,54,39,37,72,67,32,71,30,57,52,26,42,31,21,84
+STK,Mattaes,Phillipou,2026,Mid-Forward,FWD,20m,65,35,51,36,41,51,36,3,47,40,46,7,44,20,70,19,52,84
+STK,Mason,Wood,2026,Gen. Defender,,est,59,59,46,35,53,41,67,47,39,36,21,5,42,39,46,24,65,80
+STK,Jack,Silvagni,2026,Key Defender,FWD,est,47,74,45,42,47,45,74,50,65,26,12,2,18,81,33,11,33,92
+STK,Sam,Flanders,2026,Midfielder,FWD,20m,62,48,56,55,63,58,50,4,32,44,31,8,42,41,63,11,63,48
+STK,Mitch,Owens,2026,Key Forward,,est,47,65,44,27,35,33,68,64,39,35,55,7,48,19,32,54,52,80
+STK,Jack,Macrae,2026,Midfielder,FWD,est,60,4,59,31,40,59,27,4,8,67,24,12,47,35,67,8,49,48
+STK,Liam,Stocker,2026,Gen. Defender,,est,64,30,45,9,54,31,51,17,46,22,2,2,18,63,33,2,49,72
+STK,Tom,De Koning,2026,Ruck,,est,34,64,53,38,43,25,61,62,27,51,19,61,50,23,32,23,6,80
+STK,Ryan,Byrnes,2026,Midfielder,DEF,20m,60,61,48,28,49,45,43,41,24,32,25,6,39,36,47,14,60,60
+STK,Cooper,Sharman,2026,Key Forward,,20m,39,71,35,36,44,33,83,57,21,26,63,7,64,18,41,66,70,84
+STK,Jack,Carroll,2026,Wing,DEF,20m,61,39,33,29,53,38,44,16,39,16,16,2,27,37,28,5,54,48
+STK,Jack,Higgins,2026,Gen. Forward,,20m,50,60,50,14,40,24,58,36,9,27,63,2,43,13,48,65,64,64
+STK,Hugh,Boxshall,2026,Midfielder,,est,61,41,38,13,33,37,39,34,10,43,26,8,26,37,74,20,32,41
+STK,Liam,O'Connell,2026,Gen. Defender,,est,65,44,38,3,35,45,41,17,29,24,15,3,15,47,42,5,63,52
+STK,Anthony,Caminiti,2026,Key Defender,FWD,est,47,37,33,1,41,40,52,32,79,27,12,3,14,51,38,13,46,72
+STK,Liam,Ryan,2026,Gen. Forward,,gps,87,42,30,1,38,28,54,33,9,23,69,2,47,12,35,64,56,68
+STK,Campbell,Lake,2026,Gen. Forward,,est,66,35,37,20,32,42,33,3,6,32,48,3,38,19,67,26,52,41
+STK,Hunter,Clark,2026,Gen. Defender,MID,est,65,1,39,10,43,37,41,9,20,25,3,2,19,49,32,5,58,29
 STK,Dan,Butler,2026,Gen. Forward,,gps,83,24,41,19,31,41,25,40,5,22,47,3,36,18,62,26,38,41
-STK,Tobie,Travaglia,2026,Gen. Defender,,est,65,1,17,1,46,56,43,19,35,23,3,3,16,43,31,3,59,29
-STK,Liam,Henry,2026,Gen. Forward,MID,20m,55,1,19,16,29,32,46,9,7,20,34,2,42,23,39,36,63,33
-STK,Angus,Hastie,2026,Gen. Defender,MID,est,65,18,11,8,48,42,40,5,31,13,3,2,18,40,37,6,68,29
-STK,Dougal,Howard,2026,Key Defender,,gps,81,27,35,26,50,33,63,30,55,14,3,2,14,52,20,3,46,29
-STK,Alix,Tauru,2026,Gen. Defender,,20m,63,4,49,4,40,33,52,26,44,19,27,2,23,44,36,13,62,37
-STK,Charlie,Banfield,2026,Midfielder,,est,60,28,36,17,44,30,47,29,10,39,25,7,33,34,56,16,56,13
-STK,Isaac,Keeler,2026,Key Forward,,est,47,12,27,33,21,22,59,41,30,28,52,8,41,12,20,46,42,9
-STK,Max,King,2026,Key Forward,,gps,78,16,32,33,36,31,77,58,15,25,65,4,35,11,35,65,63,5
-SYD,Nick,Blakey,2026,Gen. Defender,,gps,91,67,22,93,79,65,54,21,53,25,30,3,56,75,35,8,39,81
-SYD,Isaac,Heeney,2026,Midfielder,FWD,gps,82,59,70,36,52,65,58,62,28,77,73,16,73,41,71,51,37,74
-SYD,Callum,Mills,2026,Gen. Defender,MID,est,66,39,39,55,67,69,54,23,39,26,17,3,26,68,41,3,67,85
-SYD,Chad,Warner,2026,Mid-Forward,,est,63,57,61,91,60,56,38,33,9,60,61,12,88,35,68,45,31,81
-SYD,Brodie,Grundy,2026,Ruck,,est,35,74,73,48,26,45,41,29,29,80,34,83,55,33,50,14,1,85
-SYD,Jake,Lloyd,2026,Gen. Forward,MID,est,66,86,45,47,55,57,54,16,10,28,50,3,47,32,50,32,67,92
-SYD,Jai,Serong,2026,Midfielder,DEF,20m,57,83,40,34,55,56,57,37,41,47,32,7,48,49,61,13,57,88
-SYD,Errol,Gulden,2026,Midfielder,,est,62,57,55,86,66,56,35,25,14,53,24,12,72,39,69,15,17,48
-SYD,Riley,Bice,2026,Gen. Defender,,est,68,52,34,40,56,60,52,9,50,22,30,2,39,57,38,7,60,74
-SYD,Tom,McCartin,2026,Key Defender,,20m,47,76,45,52,50,59,75,46,67,26,2,2,18,95,26,2,34,81
-SYD,Angus,Sheldrick,2026,Midfielder,,20m,57,3,77,25,43,61,23,3,4,56,21,9,56,35,64,12,34,74
-SYD,Matt,Roberts,2026,Midfielder,DEF,est,60,75,54,32,62,53,44,45,19,36,31,6,42,50,53,10,68,77
-SYD,James,Rowbottom,2026,Mid-Forward,,est,61,41,48,27,43,47,21,7,50,57,45,9,59,30,97,20,62,85
-SYD,James,Jordon,2026,Midfielder,,est,61,76,46,8,50,61,25,44,30,44,45,7,46,29,78,12,64,81
-SYD,Sam,Wicks,2026,Gen. Defender,FWD,gps,84,54,30,40,57,52,37,14,44,23,18,2,28,49,39,4,36,74
-SYD,Justin,McInerney,2026,Midfielder,,est,60,55,29,30,48,73,45,23,10,45,48,9,68,34,52,33,37,52
-SYD,Tom,Papley,2026,Gen. Forward,,gps,87,41,47,59,45,41,46,29,22,33,59,4,79,19,48,55,38,74
-SYD,Charlie,Curnow,2026,Key Forward,,est,47,69,62,30,41,15,86,79,21,29,87,2,41,12,28,88,36,88
-SYD,Logan,McDonald,2026,Key Forward,,20m,59,39,31,30,45,43,76,47,44,25,92,7,48,19,29,77,62,85
-SYD,Dane,Rampe,2026,Gen. Defender,,gps,85,21,52,30,55,56,40,24,68,26,1,3,18,69,32,2,56,63
-SYD,Harry,Cunningham,2026,Gen. Defender,,gps,84,27,38,1,47,42,45,16,43,17,19,2,23,42,42,7,64,52
-SYD,Will,Edwards,2026,Key Defender,,20m,78,46,58,34,58,47,56,37,81,26,2,2,19,72,23,2,36,52
-SYD,Caiden,Cleary,2026,Mid-Forward,,est,66,36,43,20,41,42,37,2,10,31,23,3,40,19,57,23,38,41
-SYD,Malcolm,Rosas,2026,Gen. Forward,,gps,85,20,35,18,36,43,22,7,10,27,68,3,39,17,56,37,60,59
-SYD,Harry,Kyle,2026,Gen. Defender,,est,65,36,30,5,45,54,34,5,49,24,25,3,19,52,37,4,57,45
-SYD,Braeden,Campbell,2026,Gen. Forward,MID,gps,77,56,36,52,48,50,29,14,8,35,40,5,67,30,54,24,52,30
-SYD,Joel,Amartey,2026,Key Forward,,est,47,27,48,24,30,19,73,49,18,25,57,7,36,11,33,72,55,56
-SYD,Lewis,Melican,2026,Key Defender,,gps,78,31,55,29,45,40,59,50,57,23,2,2,22,70,26,3,63,41
-SYD,Billy,Cootee,2026,Gen. Forward,,est,66,31,42,21,39,33,41,7,8,25,54,3,45,16,52,40,49,41
-SYD,Hayden,McLean,2026,Key Forward,RUCK,est,47,7,43,30,32,34,66,69,32,33,59,16,35,11,35,52,56,45
-SYD,Joel,Hamling,2026,Key Defender,,gps,86,41,43,15,34,39,61,28,84,23,5,2,18,60,19,7,55,41
-SYD,Tom,Hanily,2026,Gen. Forward,,est,65,11,49,23,42,49,40,19,10,24,45,2,43,20,43,27,51,26
-SYD,Jesse,Dattoli,2026,Gen. Forward,,est,65,19,64,27,33,29,45,17,8,32,29,4,55,17,38,33,58,19
-SYD,Corey,Warner,2026,Gen. Forward,MID,20m,67,3,34,31,43,44,28,5,8,19,34,2,46,15,43,24,50,19
+STK,Tobie,Travaglia,2026,Gen. Defender,,est,65,1,17,7,45,55,42,18,34,23,3,3,15,42,30,3,58,29
+STK,Liam,Henry,2026,Gen. Forward,MID,20m,55,1,19,17,28,32,45,8,7,20,33,2,41,23,38,35,62,33
+STK,Angus,Hastie,2026,Gen. Defender,MID,est,65,17,11,17,47,41,39,4,30,13,3,2,17,39,36,6,67,29
+STK,Dougal,Howard,2026,Key Defender,,gps,81,27,35,43,50,33,63,30,55,14,3,2,14,52,20,3,46,29
+STK,Alix,Tauru,2026,Gen. Defender,,20m,63,4,49,5,40,33,52,26,44,19,27,2,23,44,36,13,62,37
+STK,Charlie,Banfield,2026,Midfielder,,est,60,27,35,13,43,29,46,29,10,38,24,7,32,34,55,16,55,13
+STK,Isaac,Keeler,2026,Key Forward,,est,47,12,27,32,21,22,59,41,30,28,52,8,41,12,20,46,42,9
+STK,Max,King,2026,Key Forward,,gps,78,16,32,28,36,31,77,58,15,25,65,4,35,11,35,65,63,5
+SYD,Nick,Blakey,2026,Gen. Defender,,gps,91,68,22,41,80,66,55,22,54,25,30,3,57,76,36,8,40,81
+SYD,Isaac,Heeney,2026,Midfielder,FWD,gps,82,58,69,28,51,64,57,62,28,76,72,16,72,41,70,51,36,74
+SYD,Callum,Mills,2026,Gen. Defender,MID,est,66,40,39,41,68,70,55,24,40,26,17,3,27,69,42,3,68,85
+SYD,Chad,Warner,2026,Mid-Forward,,est,63,58,62,31,61,57,39,34,9,61,62,12,89,35,69,46,32,81
+SYD,Brodie,Grundy,2026,Ruck,,est,35,75,74,41,27,46,42,30,29,81,34,84,56,33,51,14,1,85
+SYD,Jake,Lloyd,2026,Gen. Forward,MID,est,66,86,45,59,55,57,54,16,10,28,50,3,47,32,50,32,67,92
+SYD,Jai,Serong,2026,Midfielder,DEF,20m,57,83,40,37,55,56,57,37,41,47,32,7,48,49,61,13,57,88
+SYD,Errol,Gulden,2026,Midfielder,,est,62,58,56,64,67,57,36,25,14,54,25,12,73,39,70,15,18,48
+SYD,Riley,Bice,2026,Gen. Defender,,est,68,51,34,33,55,59,51,8,49,22,30,2,38,56,37,7,59,74
+SYD,Tom,McCartin,2026,Key Defender,,20m,47,76,45,59,50,59,75,46,67,26,2,2,18,95,26,2,34,81
+SYD,Angus,Sheldrick,2026,Midfielder,,20m,57,2,76,9,42,60,22,3,4,55,20,9,55,35,63,12,33,74
+SYD,Matt,Roberts,2026,Midfielder,DEF,est,60,75,54,29,62,53,44,45,19,36,31,6,42,50,53,10,68,77
+SYD,James,Rowbottom,2026,Mid-Forward,,est,61,41,48,21,43,47,21,7,50,57,45,9,59,30,97,20,62,85
+SYD,James,Jordon,2026,Midfielder,,est,61,77,47,18,51,62,26,44,30,45,46,7,47,29,79,12,65,81
+SYD,Sam,Wicks,2026,Gen. Defender,FWD,gps,84,54,30,4,57,52,37,14,44,23,18,2,28,49,39,4,36,74
+SYD,Justin,McInerney,2026,Midfielder,,est,60,55,29,41,48,73,45,23,10,45,48,9,68,34,52,33,37,52
+SYD,Tom,Papley,2026,Gen. Forward,,gps,87,41,47,26,45,41,46,29,22,33,59,4,79,19,48,55,38,74
+SYD,Charlie,Curnow,2026,Key Forward,,est,47,69,62,23,41,15,86,79,21,29,87,2,41,12,28,88,36,88
+SYD,Logan,McDonald,2026,Key Forward,,20m,59,39,31,32,45,43,76,47,44,25,92,7,48,19,29,77,62,85
+SYD,Dane,Rampe,2026,Gen. Defender,,gps,85,21,52,18,55,56,40,24,68,26,1,3,18,69,32,2,56,63
+SYD,Harry,Cunningham,2026,Gen. Defender,,gps,84,27,38,9,47,42,45,16,43,17,19,2,23,42,42,7,64,52
+SYD,Will,Edwards,2026,Key Defender,,20m,78,46,58,12,58,47,56,37,81,26,2,2,19,72,23,2,36,52
+SYD,Caiden,Cleary,2026,Mid-Forward,,est,66,36,43,28,41,42,37,2,10,31,23,3,40,19,57,23,38,41
+SYD,Malcolm,Rosas,2026,Gen. Forward,,gps,85,19,35,5,35,43,21,6,10,27,67,3,38,17,55,36,59,59
+SYD,Harry,Kyle,2026,Gen. Defender,,est,65,36,30,1,45,54,34,5,49,24,25,3,19,52,37,4,57,45
+SYD,Braeden,Campbell,2026,Gen. Forward,MID,gps,77,56,36,27,48,50,29,14,8,35,40,5,67,30,54,24,52,30
+SYD,Joel,Amartey,2026,Key Forward,,est,47,27,48,23,30,19,73,49,18,25,57,7,36,11,33,72,55,56
+SYD,Lewis,Melican,2026,Key Defender,,gps,78,31,55,19,45,40,59,50,57,23,2,2,22,70,26,3,63,41
+SYD,Billy,Cootee,2026,Gen. Forward,,est,66,31,42,19,39,33,41,7,8,25,54,3,45,16,52,40,49,41
+SYD,Hayden,McLean,2026,Key Forward,RUCK,est,47,7,43,15,32,34,66,69,32,33,59,16,35,11,35,52,56,45
+SYD,Joel,Hamling,2026,Key Defender,,gps,86,41,43,8,34,39,61,28,84,23,5,2,18,60,19,7,55,41
+SYD,Tom,Hanily,2026,Gen. Forward,,est,65,11,49,17,42,49,40,19,10,24,45,2,43,20,43,27,51,26
+SYD,Jesse,Dattoli,2026,Gen. Forward,,est,65,19,64,23,33,29,45,17,8,32,29,4,55,17,38,33,58,19
+SYD,Corey,Warner,2026,Gen. Forward,MID,20m,67,3,34,23,43,44,28,5,8,19,34,2,46,15,43,24,50,19
 SYD,Peter,Ladhams,2026,Ruck,,est,34,33,39,12,7,7,31,32,46,47,30,52,23,23,22,15,30,8
-SYD,Will,Green,2026,Ruck,,est,34,28,33,27,49,12,41,29,40,45,19,52,45,19,39,14,30,12
-WCE,Harley,Reid,2026,Midfielder,,20m,63,61,73,58,57,59,20,41,11,83,35,17,53,31,69,21,1,92
-WCE,Tim,Kelly,2026,Midfielder,,est,60,46,63,47,56,61,35,3,27,65,15,13,61,38,63,7,52,84
-WCE,Tom,McCarthy,2026,Gen. Defender,,est,67,53,52,77,73,42,59,23,41,25,19,3,30,62,40,4,66,88
-WCE,Liam,Duggan,2026,Gen. Defender,,est,66,56,44,43,66,51,60,21,44,19,17,2,37,59,43,5,65,88
-WCE,Willem,Duursma,2026,Mid-Forward,,20m,65,49,31,35,52,37,49,41,32,44,46,7,43,32,70,22,59,88
-WCE,Elliot,Yeo,2026,Midfielder,DEF,gps,76,27,67,29,55,38,41,20,24,63,30,11,51,19,81,22,43,84
-WCE,Liam,Baker,2026,Gen. Defender,MID,gps,84,60,49,14,52,58,47,16,25,34,31,4,42,65,50,14,28,80
-WCE,Milan,Murdock,2026,Gen. Forward,,est,67,51,45,35,38,31,30,31,6,38,64,3,47,29,62,36,61,80
-WCE,Tylar,Young,2026,Key Defender,,est,46,58,54,47,63,38,63,31,59,20,2,2,16,74,23,2,47,92
-WCE,Brady,Hough,2026,Gen. Defender,MID,est,65,55,14,9,59,50,53,16,29,21,31,3,31,45,53,11,57,92
-WCE,Hamish,Davis,2026,Midfielder,,est,59,42,46,8,43,48,40,33,14,37,24,5,33,41,53,9,67,84
-WCE,Jake,Waterman,2026,Key Forward,,est,47,86,52,34,49,27,93,49,11,17,69,2,49,11,29,93,60,92
-WCE,Josh,Lindsay,2026,Gen. Defender,,est,65,35,44,20,68,45,39,8,35,20,23,2,24,45,32,4,58,60
-WCE,Bailey,Williams,2026,Ruck,,est,35,64,56,35,27,19,45,26,30,62,27,71,47,26,42,16,32,76
-WCE,Bo,Allan,2026,Midfielder,DEF,20m,65,54,43,11,54,47,47,48,25,37,34,5,36,41,46,14,42,76
-WCE,Jack,Graham,2026,Mid-Forward,FWD,gps,81,46,59,28,45,41,24,4,5,46,46,8,54,27,90,16,18,52
-WCE,Marcus,Herbert,2026,Gen. Defender,,est,68,50,47,38,53,52,49,16,25,25,20,3,20,58,38,3,40,41
-WCE,Ryan,Maric,2026,Midfielder,DEF,est,60,56,50,19,55,43,31,47,16,35,23,5,39,38,52,7,59,48
-WCE,Tom,Cole,2026,Gen. Forward,DEF,est,66,59,37,30,46,36,47,7,24,23,44,3,36,26,43,23,44,68
-WCE,Jobe,Shanahan,2026,Key Forward,,est,47,88,35,27,40,26,81,47,23,23,71,2,26,20,35,58,60,92
-WCE,Reuben,Ginbey,2026,Key Defender,MID,20m,72,50,28,34,38,32,60,32,79,28,2,2,21,85,22,3,59,52
-WCE,Rhett,Bazzo,2026,Key Defender,,est,47,49,29,19,42,39,62,32,65,22,2,2,12,75,23,2,43,56
-WCE,Cooper,Duff-Tytler,2026,Gen. Forward,,20m,73,8,31,39,32,27,55,21,50,32,27,16,33,17,46,32,53,64
-WCE,Brandon,Starcevich,2026,Gen. Defender,,gps,81,38,48,24,59,40,48,29,17,24,28,2,22,53,39,4,48,45
-WCE,Jack,Williams,2026,Key Forward,,est,47,37,46,34,37,25,65,58,40,30,51,12,40,11,38,44,50,48
-WCE,Deven,Robertson,2026,Midfielder,,gps,79,32,47,14,32,41,19,7,10,47,1,10,31,33,58,11,33,17
-WCE,Oliver,Francou,2026,Midfielder,,est,61,29,57,19,39,21,31,7,6,52,20,9,34,37,71,10,27,17
-WCE,Elijah,Hewett,2026,Mid-Forward,,20m,69,37,53,13,43,35,35,28,5,36,36,5,38,20,58,15,43,25
-WCE,Harvey,Johnston,2026,Gen. Forward,DEF,est,65,37,33,4,31,32,30,13,5,20,42,2,31,13,46,23,59,33
-WCE,Harry,Schoenberg,2026,Gen. Forward,MID,20m,46,52,43,20,31,33,32,5,6,27,35,4,37,15,43,22,54,21
-WCE,Malakai,Champion,2026,Gen. Forward,,20m,72,34,38,5,27,41,33,11,10,27,45,3,32,15,48,26,48,33
+SYD,Will,Green,2026,Ruck,,est,34,29,34,25,50,13,42,30,40,46,19,53,46,19,40,14,30,12
+WCE,Harley,Reid,2026,Midfielder,,20m,63,61,73,20,57,59,20,41,11,83,35,17,53,31,69,21,1,92
+WCE,Tim,Kelly,2026,Midfielder,,est,60,47,64,39,57,62,36,3,27,66,16,13,62,38,64,7,53,84
+WCE,Tom,McCarthy,2026,Gen. Defender,,est,67,53,52,41,73,42,59,23,41,25,19,3,30,62,40,4,66,88
+WCE,Liam,Duggan,2026,Gen. Defender,,est,66,56,44,47,66,51,60,21,44,19,17,2,37,59,43,5,65,88
+WCE,Willem,Duursma,2026,Mid-Forward,,20m,65,49,31,36,52,37,49,41,32,44,46,7,43,32,70,22,59,88
+WCE,Elliot,Yeo,2026,Midfielder,DEF,gps,76,25,65,19,53,36,39,20,24,61,28,11,49,19,79,22,41,84
+WCE,Liam,Baker,2026,Gen. Defender,MID,gps,84,60,49,10,52,58,47,16,25,34,31,4,42,65,50,14,28,80
+WCE,Milan,Murdock,2026,Gen. Forward,,est,67,51,45,33,38,31,30,31,6,38,64,3,47,29,62,36,61,80
+WCE,Tylar,Young,2026,Key Defender,,est,46,58,54,42,63,38,63,31,59,20,2,2,16,74,23,2,47,92
+WCE,Brady,Hough,2026,Gen. Defender,MID,est,65,56,14,29,60,51,54,17,30,21,31,3,32,46,54,11,58,92
+WCE,Hamish,Davis,2026,Midfielder,,est,59,40,44,13,41,46,38,33,14,35,22,5,31,41,51,9,65,84
+WCE,Jake,Waterman,2026,Key Forward,,est,47,86,52,51,49,27,93,49,11,17,69,2,49,11,29,93,60,92
+WCE,Josh,Lindsay,2026,Gen. Defender,,est,65,36,44,19,69,46,40,9,36,20,23,2,25,46,33,4,59,60
+WCE,Bailey,Williams,2026,Ruck,,est,35,65,57,17,28,20,46,27,30,63,27,72,48,26,43,16,32,76
+WCE,Bo,Allan,2026,Midfielder,DEF,20m,65,54,43,5,54,47,47,48,25,37,34,5,36,41,46,14,42,76
+WCE,Jack,Graham,2026,Mid-Forward,FWD,gps,81,46,59,34,45,41,24,4,5,46,46,8,54,27,90,16,18,52
+WCE,Marcus,Herbert,2026,Gen. Defender,,est,68,49,47,31,52,51,48,15,24,25,20,3,19,57,37,3,39,41
+WCE,Ryan,Maric,2026,Midfielder,DEF,est,60,53,47,31,52,40,28,47,16,32,20,5,36,38,49,7,56,48
+WCE,Tom,Cole,2026,Gen. Forward,DEF,est,66,60,37,33,47,36,48,8,24,23,45,3,37,26,44,24,45,68
+WCE,Jobe,Shanahan,2026,Key Forward,,est,47,88,35,28,40,26,81,47,23,23,71,2,26,20,35,58,60,92
+WCE,Reuben,Ginbey,2026,Key Defender,MID,20m,72,50,28,26,38,32,60,32,79,28,2,2,21,85,22,3,59,52
+WCE,Rhett,Bazzo,2026,Key Defender,,est,47,49,29,31,42,39,62,32,65,22,2,2,12,75,23,2,43,56
+WCE,Cooper,Duff-Tytler,2026,Gen. Forward,,20m,73,7,31,27,31,27,54,20,50,32,26,16,32,17,45,31,52,64
+WCE,Brandon,Starcevich,2026,Gen. Defender,,gps,81,38,48,4,59,40,48,29,17,24,28,2,22,53,39,4,48,45
+WCE,Jack,Williams,2026,Key Forward,,est,47,37,46,27,37,25,65,58,40,30,51,12,40,11,38,44,50,48
+WCE,Deven,Robertson,2026,Midfielder,,gps,79,32,47,8,32,41,19,7,10,47,1,10,31,33,58,11,33,17
+WCE,Oliver,Francou,2026,Midfielder,,est,61,28,56,24,38,20,30,7,6,51,19,9,33,37,70,10,26,17
+WCE,Elijah,Hewett,2026,Mid-Forward,,20m,69,36,52,18,42,34,34,27,5,35,35,5,37,20,57,14,42,25
+WCE,Harvey,Johnston,2026,Gen. Forward,DEF,est,65,36,33,17,30,32,29,12,5,20,41,2,30,13,45,22,58,33
+WCE,Harry,Schoenberg,2026,Gen. Forward,MID,20m,46,52,43,24,31,33,32,5,6,27,35,4,37,15,43,22,54,21
+WCE,Malakai,Champion,2026,Gen. Forward,,20m,72,34,38,4,27,41,33,11,10,27,45,3,32,15,48,26,48,33
 WCE,Sandy,Brock,2026,Key Defender,,gps,80,40,33,26,47,44,55,34,68,20,2,3,13,58,28,4,45,25
-WCE,Jamie,Cripps,2026,Gen. Forward,,est,66,68,48,37,46,28,62,19,8,24,63,3,52,18,60,46,66,21
-WCE,Jack,Hutchinson,2026,Forward-Mid,MID,est,65,5,49,25,32,23,41,17,9,33,40,3,33,16,58,33,60,25
-WCE,Tom,Gross,2026,Gen. Forward,MID,est,65,23,25,16,36,35,31,3,6,27,27,3,34,20,39,22,56,17
-WCE,Matt,Flynn,2026,Ruck,,est,35,55,73,28,25,30,39,30,40,60,25,67,44,25,53,13,17,17
-WCE,Archer,Reid,2026,Key Forward,,est,47,32,29,30,26,26,66,50,15,26,38,13,42,8,25,45,57,25
-WCE,Matthew,Owies,2026,Gen. Forward,,est,66,44,58,24,43,44,55,33,10,26,36,3,43,19,50,36,53,13
-WCE,Jacob,Newton,2026,Gen. Forward,,20m,72,48,41,14,28,46,33,7,6,29,38,4,36,16,50,28,63,13
-WCE,Harry,Edwards,2026,Key Defender,,est,46,15,41,20,74,30,67,49,67,22,3,3,13,70,36,4,69,9
-WBD,Marcus,Bontempelli,2026,Midfielder,,gps,73,79,73,77,67,60,48,45,21,74,60,18,76,34,71,36,43,88
-WBD,Ed,Richards,2026,Midfielder,DEF,gps,72,65,55,91,66,51,36,31,28,71,65,16,75,26,77,29,35,88
-WBD,Matthew,Kennedy,2026,Midfielder,,est,61,40,70,34,49,51,49,49,7,67,41,16,51,34,74,22,21,88
-WBD,Bailey,Dale,2026,Gen. Defender,,gps,78,63,48,72,76,46,53,15,33,27,20,3,36,76,33,5,58,74
-WBD,Ryley,Sanders,2026,Midfielder,,est,61,66,59,12,43,59,28,30,16,52,29,10,42,34,69,10,40,85
-WBD,Joel,Freijah,2026,Mid-Forward,DEF,20m,66,73,56,37,43,49,41,7,55,55,44,11,62,31,72,20,28,92
-WBD,Lachlan,Bramble,2026,Gen. Defender,MID,est,67,55,32,29,67,48,42,21,30,23,35,3,45,47,47,7,73,92
-WBD,Bailey,Williams,2026,Gen. Defender,MID,gps,79,64,47,37,68,56,61,22,17,28,23,3,33,63,40,14,58,70
-WBD,Rhylee,West,2026,Gen. Forward,,est,66,60,55,34,47,38,55,23,21,38,49,4,55,22,60,40,46,88
-WBD,Cooper,Hynes,2026,Mid-Forward,FWD,est,59,47,46,22,45,43,32,6,30,32,44,5,34,29,55,20,56,85
-WBD,Michael,Sellwood,2026,Key Defender,,est,64,63,51,8,55,42,64,36,57,24,18,2,16,78,42,2,48,88
-WBD,Buku,Khamis,2026,Key Defender,FWD,est,46,86,32,15,46,38,61,31,57,18,11,2,15,67,21,5,56,92
-WBD,Aaron,Naughton,2026,Key Forward,,20m,51,54,44,27,37,26,93,62,16,28,66,4,60,9,32,90,60,88
-WBD,Connor,Budarick,2026,Gen. Defender,FWD,gps,78,33,38,4,54,37,41,8,28,20,22,3,20,43,41,5,62,59
-WBD,Tom,Liberatore,2026,Midfielder,,est,60,38,71,33,52,59,33,30,9,74,30,14,58,30,74,11,63,41
-WBD,Tim,English,2026,Ruck,,est,34,71,44,40,44,47,66,37,22,51,23,73,48,38,45,19,40,63
-WBD,Rory,Lobb,2026,Key Defender,RUCK,est,34,99,66,38,51,33,72,49,71,37,9,36,32,46,50,16,57,81
-WBD,Arthur,Jones,2026,Gen. Forward,,est,66,43,30,20,51,34,60,25,6,26,62,2,45,20,51,53,47,74
-WBD,Sam,Davidson,2026,Mid-Forward,,20m,66,47,38,8,52,45,49,42,41,32,35,4,42,28,58,24,60,67
-WBD,James,O'Donnell,2026,Key Defender,,est,46,72,32,34,55,40,58,28,80,18,2,5,16,65,23,2,59,77
-WBD,Nick,Coffield,2026,Gen. Defender,,20m,74,49,27,24,49,34,51,10,43,16,2,2,15,50,26,3,63,48
-WBD,Lachie,Jaques,2026,Gen. Defender,,est,65,36,33,16,51,35,44,8,41,18,17,2,29,47,35,4,59,37
-WBD,Josh,Dolan,2026,Gen. Forward,,est,66,20,33,23,31,35,34,2,3,24,30,3,42,20,50,21,68,48
-WBD,Jordan,Croft,2026,Key Forward,,est,48,19,17,35,39,20,49,40,17,24,44,7,31,18,41,37,48,63
-WBD,Cody,Weightman,2026,Gen. Forward,,20m,62,45,42,28,36,22,50,17,9,34,30,4,42,17,56,37,58,41
-WBD,Jedd,Busslinger,2026,Key Defender,,est,48,66,17,52,55,34,46,14,78,18,2,2,20,57,15,2,27,30
-WBD,Oskar,Baker,2026,Gen. Forward,MID,gps,81,17,41,24,42,29,48,12,14,21,54,3,29,20,33,33,39,34
-WBD,Will,Lewis,2026,Key Forward,,est,48,35,35,28,42,20,62,40,12,26,62,5,38,13,47,51,28,48
+WCE,Jamie,Cripps,2026,Gen. Forward,,est,66,68,48,40,46,28,62,19,8,24,63,3,52,18,60,46,66,21
+WCE,Jack,Hutchinson,2026,Forward-Mid,MID,est,65,7,51,23,34,25,43,19,9,35,42,3,35,16,60,35,62,25
+WCE,Tom,Gross,2026,Gen. Forward,MID,est,65,21,25,12,34,35,29,1,6,27,25,3,32,20,37,20,54,17
+WCE,Matt,Flynn,2026,Ruck,,est,35,55,73,30,25,30,39,30,40,60,25,67,44,25,53,13,17,17
+WCE,Archer,Reid,2026,Key Forward,,est,47,32,29,20,26,26,66,50,15,26,38,13,42,8,25,45,57,25
+WCE,Matthew,Owies,2026,Gen. Forward,,est,66,44,58,19,43,44,55,33,10,26,36,3,43,19,50,36,53,13
+WCE,Jacob,Newton,2026,Gen. Forward,,20m,72,48,41,12,28,46,33,7,6,29,38,4,36,16,50,28,63,13
+WCE,Harry,Edwards,2026,Key Defender,,est,46,15,41,9,74,30,67,49,67,22,3,3,13,70,36,4,69,9
+WBD,Marcus,Bontempelli,2026,Midfielder,,gps,73,81,75,62,69,62,50,45,21,76,62,18,78,34,73,36,45,88
+WBD,Ed,Richards,2026,Midfielder,DEF,gps,72,67,57,49,68,53,38,31,28,73,67,16,77,26,79,29,37,88
+WBD,Matthew,Kennedy,2026,Midfielder,,est,61,39,69,38,48,50,48,49,7,66,40,16,50,34,73,22,20,88
+WBD,Bailey,Dale,2026,Gen. Defender,,gps,78,64,48,28,77,47,54,16,34,27,20,3,37,77,34,5,59,74
+WBD,Ryley,Sanders,2026,Midfielder,,est,61,66,59,38,43,59,28,30,16,52,29,10,42,34,69,10,40,85
+WBD,Joel,Freijah,2026,Mid-Forward,DEF,20m,66,73,56,45,43,49,41,7,55,55,44,11,62,31,72,20,28,92
+WBD,Lachlan,Bramble,2026,Gen. Defender,MID,est,67,55,32,14,67,48,42,21,30,23,35,3,45,47,47,7,73,92
+WBD,Bailey,Williams,2026,Gen. Defender,MID,gps,79,65,47,47,69,57,62,23,18,28,23,3,34,64,41,14,59,70
+WBD,Rhylee,West,2026,Gen. Forward,,est,66,61,55,39,48,38,56,24,21,38,50,4,56,22,61,41,47,88
+WBD,Cooper,Hynes,2026,Mid-Forward,FWD,est,59,46,45,20,44,42,31,5,30,31,43,5,33,29,54,19,55,85
+WBD,Michael,Sellwood,2026,Key Defender,,est,64,63,51,5,55,42,64,36,57,24,18,2,16,78,42,2,48,88
+WBD,Buku,Khamis,2026,Key Defender,FWD,est,46,86,32,26,46,38,61,31,57,18,11,2,15,67,21,5,56,92
+WBD,Aaron,Naughton,2026,Key Forward,,20m,51,54,44,31,37,26,93,62,16,28,66,4,60,9,32,90,60,88
+WBD,Connor,Budarick,2026,Gen. Defender,FWD,gps,78,34,38,16,55,38,42,9,29,20,22,3,21,44,42,5,63,59
+WBD,Tom,Liberatore,2026,Midfielder,,est,60,38,71,37,52,59,33,30,9,74,30,14,58,30,74,11,63,41
+WBD,Tim,English,2026,Ruck,,est,34,71,44,72,44,47,66,37,22,51,23,73,48,38,45,19,40,63
+WBD,Rory,Lobb,2026,Key Defender,RUCK,est,34,99,66,47,51,33,72,49,71,37,9,36,32,46,50,16,57,81
+WBD,Arthur,Jones,2026,Gen. Forward,,est,66,42,30,22,50,34,59,24,6,26,61,2,44,20,50,52,46,74
+WBD,Sam,Davidson,2026,Mid-Forward,,20m,66,46,37,15,51,44,48,41,41,31,34,4,41,28,57,23,59,67
+WBD,James,O'Donnell,2026,Key Defender,,est,46,72,32,27,55,40,58,28,80,18,2,5,16,65,23,2,59,77
+WBD,Nick,Coffield,2026,Gen. Defender,,20m,74,48,27,27,48,33,50,9,42,16,2,2,14,49,25,3,62,48
+WBD,Lachie,Jaques,2026,Gen. Defender,,est,65,35,33,19,50,34,43,7,40,18,17,2,28,46,34,4,58,37
+WBD,Josh,Dolan,2026,Gen. Forward,,est,66,20,33,21,31,35,34,2,3,24,30,3,42,20,50,21,68,48
+WBD,Jordan,Croft,2026,Key Forward,,est,48,19,17,26,39,20,49,40,17,24,44,7,31,18,41,37,48,63
+WBD,Cody,Weightman,2026,Gen. Forward,,20m,62,45,42,22,36,22,50,17,9,34,30,4,42,17,56,37,58,41
+WBD,Jedd,Busslinger,2026,Key Defender,,est,48,66,17,43,55,34,46,14,78,18,2,2,20,57,15,2,27,30
+WBD,Oskar,Baker,2026,Gen. Forward,MID,gps,81,18,41,37,43,29,49,13,14,21,55,3,30,20,34,34,40,34
+WBD,Will,Lewis,2026,Key Forward,,est,48,35,35,24,42,20,62,40,12,26,62,5,38,13,47,51,28,48
 WBD,Lachlan,McNeil,2026,Mid-Forward,FWD,est,59,9,50,3,37,42,26,17,37,37,46,4,35,27,52,22,67,41
-WBD,Luke,Kennedy,2026,Forward-Mid,,est,66,29,50,16,29,31,28,16,6,34,44,4,34,17,67,24,65,30
-WBD,Adam,Treloar,2026,Gen. Forward,MID,est,65,22,63,45,47,54,53,50,8,30,54,5,47,18,52,39,73,19
-WBD,Sam,Darcy,2026,Key Forward,,est,47,35,39,38,42,16,78,75,35,31,74,14,46,9,38,72,34,23
-WBD,Louis,Emmett,2026,Ruck,,est,35,7,35,12,18,12,29,24,25,37,16,34,23,15,42,12,45,26
-WBD,Harvey,Gallagher,2026,Mid-Forward,DEF,20m,72,37,46,18,45,36,26,7,28,40,26,7,40,27,47,15,54,12
-WBD,Laitham,Vandermeer,2026,Gen. Forward,DEF,gps,83,24,41,31,43,41,40,11,9,26,47,3,45,14,44,34,51,8
-WBD,Ryan,Gardner,2026,Key Defender,,est,46,1,34,18,39,3,46,24,62,15,7,10,13,45,20,6,57,16
-WBD,Lachlan,Smith,2026,Ruck,,20m,46,28,55,21,28,19,37,27,28,50,22,52,31,25,39,14,32,8
-WBD,Luke,Cleary,2026,Gen. Defender,,est,65,16,22,25,61,67,50,17,32,20,4,3,30,53,38,6,63,8
-WBD,Lachlan,Carmichael,2026,Gen. Defender,,est,65,19,24,10,50,56,43,7,35,16,4,2,19,43,29,5,53,8
+WBD,Luke,Kennedy,2026,Forward-Mid,,est,66,30,51,21,30,32,29,17,6,35,45,4,35,17,68,25,66,30
+WBD,Adam,Treloar,2026,Gen. Forward,MID,est,65,21,63,49,46,54,52,49,8,30,53,5,46,18,51,38,72,19
+WBD,Sam,Darcy,2026,Key Forward,,est,47,35,39,31,42,16,78,75,35,31,74,14,46,9,38,72,34,23
+WBD,Louis,Emmett,2026,Ruck,,est,35,7,35,22,18,12,29,24,25,37,16,34,23,15,42,12,45,26
+WBD,Harvey,Gallagher,2026,Mid-Forward,DEF,20m,72,38,47,6,46,37,27,8,28,41,27,7,41,27,48,16,55,12
+WBD,Laitham,Vandermeer,2026,Gen. Forward,DEF,gps,83,25,41,30,44,41,41,12,9,26,48,3,46,14,45,35,52,8
+WBD,Ryan,Gardner,2026,Key Defender,,est,46,1,34,12,39,3,46,24,62,15,7,10,13,45,20,6,57,16
+WBD,Lachlan,Smith,2026,Ruck,,20m,46,28,55,23,28,19,37,27,28,50,22,52,31,25,39,14,32,8
+WBD,Luke,Cleary,2026,Gen. Defender,,est,65,17,22,20,62,68,51,18,33,20,4,3,31,54,39,6,64,8
+WBD,Lachlan,Carmichael,2026,Gen. Defender,,est,65,18,24,11,49,55,42,6,34,16,4,2,18,42,28,5,52,8
 ADE,Sid,Draper,2025,Mid-Forward,,est,59,1,30,1,30,33,20,41,5,28,30,4,27,16,44,16,46,37
-ADE,Lachlan,Sholl,2024,Midfielder,,est,59,80,48,33,51,41,50,16,13,39,45,6,38,44,56,22,56,80
-BRL,Tom,Doedee,2023,Gen. Defender,,gps,81,61,32,6,41,50,47,11,46,23,2,2,10,58,19,2,41,45
-BRL,Luke,Beecken,2025,Midfielder,,est,60,1,45,11,52,29,31,8,10,40,10,9,38,27,48,13,47,4
-BRL,Henry,Smith,2025,Key Forward,,est,47,25,18,34,36,34,58,26,22,23,63,12,35,10,19,52,27,8
-BRL,Jack,Payne,2025,Key Defender,,est,46,56,23,34,44,23,74,43,79,18,2,2,17,74,15,3,59,45
-CAR,Jesse,Motlop,2025,Gen. Forward,,gps,82,58,33,23,31,46,37,30,5,30,32,5,42,14,59,31,31,92
-CAR,Lucas,Camporeale,2025,Midfielder,,est,60,25,48,7,40,22,23,6,13,44,9,8,38,27,50,9,52,13
-CAR,Harry,O'Farrell,2025,Key Defender,,est,47,34,24,34,54,36,66,51,35,19,27,1,12,68,19,5,43,25
-COL,Tew,Jiath,2024,Gen. Defender,,est,65,40,30,24,62,52,45,6,17,21,5,3,27,46,34,5,44,5
-COL,Bobby,Hill,2025,Gen. Forward,,gps,90,46,28,24,45,60,52,19,7,25,44,3,60,12,41,50,43,52
-COL,Jakob,Ryan,2023,Gen. Defender,,est,65,21,30,30,44,34,49,14,21,23,5,3,26,56,32,4,57,4
-COL,Reef,McInnes,2024,Key Forward,,20m,88,1,29,20,40,23,60,24,17,25,77,3,24,7,31,58,54,37
-ESS,Lewis,Hayes,2025,Gen. Defender,,est,65,44,31,31,43,49,41,8,25,22,5,3,21,48,29,5,47,5
-ESS,Nic,Martin,2025,Mid-Forward,DEF,est,62,93,43,84,43,76,61,46,19,32,51,5,53,40,46,25,55,64
-ESS,Liam,McMahon,2025,Key Forward,,20m,73,28,30,26,43,43,63,27,16,28,76,3,27,11,18,59,56,29
-FRE,Sam,Sturt,2024,Gen. Forward,,20m,68,59,30,20,43,35,46,10,8,24,78,2,41,15,44,48,53,52
-FRE,Hugh,Davies,2024,Key Defender,,est,47,46,24,26,34,50,56,31,53,22,4,2,13,56,21,4,41,9
-FRE,Cooper,Simpson,2025,Gen. Defender,,est,65,9,25,16,53,50,39,4,24,16,25,2,19,40,22,7,49,12
-FRE,Josh,Draper,2025,Key Defender,,est,47,40,31,18,51,51,44,26,56,25,2,9,11,53,26,2,41,43
-FRE,Dominic,Bedendo,2022,Midfielder,,20m,70,45,52,22,34,45,39,16,8,44,23,8,40,33,61,15,32,9
-GCS,Caleb,Graham,2022,Key Defender,,est,46,60,27,34,55,37,53,31,77,19,47,6,11,59,22,3,58,63
-GEE,Toby,Conway,2024,Ruck,,est,35,71,63,36,19,12,41,21,57,59,21,63,37,33,49,12,14,19
-GEE,Tyson,Stengle,2025,Gen. Forward,,gps,68,79,37,15,38,32,64,33,8,30,55,3,72,16,53,58,58,85
-GEE,Jed,Bews,2023,Gen. Defender,,gps,86,40,33,1,47,38,38,7,43,28,17,2,14,57,34,2,54,60
-GWS,Darcy,Jones,2025,Gen. Forward,,gps,90,75,44,41,53,33,27,33,17,38,51,4,54,18,62,30,68,88
-GWS,Tom,Green,2025,Midfielder,,est,60,78,99,63,44,54,35,20,26,95,41,16,74,34,66,18,29,88
-GWS,Josh,Kelly,2025,Midfielder,,est,60,72,58,43,58,54,38,22,14,50,50,8,52,38,65,11,49,58
-HAW,James,Blanck,2023,Key Defender,,est,46,37,24,8,36,47,48,32,63,20,2,2,9,50,24,2,39,60
-MEL,Steven,May,2025,Key Defender,,gps,76,79,31,63,59,39,81,62,69,19,2,1,19,78,18,2,49,64
-MEL,Shane,McAdam,2023,Gen. Forward,,est,65,37,29,5,33,32,53,3,13,21,50,2,31,11,34,44,35,29
-MEL,Jed,Adams,2025,Key Defender,,est,47,56,23,31,59,43,61,38,73,22,3,2,16,61,22,4,41,5
-MEL,Tom,Campbell,2021,Ruck,,est,34,83,49,19,34,8,63,33,45,46,37,44,33,29,33,25,23,38
-MEL,Jack,Henderson,2025,Gen. Forward,,est,65,39,35,9,23,30,34,31,9,30,37,3,33,16,41,23,53,21
-NTH,Jackson,Archer,2024,Gen. Defender,,est,64,49,31,1,35,54,51,22,46,22,2,2,14,58,37,2,50,60
-NTH,Robert,Hansen,2025,Mid-Forward,FWD,est,60,1,28,10,50,52,20,4,7,25,38,4,45,20,32,14,67,48
-PAD,Sam,Powell-Pepper,2025,Gen. Forward,,est,66,73,36,43,48,52,57,47,12,27,53,3,52,16,49,44,34,64
-PAD,Josh,Sinn,2025,Gen. Defender,,gps,80,3,23,12,63,49,30,11,49,17,23,2,18,39,26,2,68,80
-PAD,Ivan,Soldo,2024,Ruck,,est,35,86,45,26,8,32,43,23,57,47,25,74,49,27,45,21,6,29
-PAD,Mani,Liddy,2025,Midfielder,,est,59,51,37,18,34,48,42,32,6,32,13,6,41,33,51,10,52,37
-RIC,Tom,Sims,2025,Key Forward,,est,47,31,33,30,50,4,58,35,24,27,43,10,26,12,36,34,59,45
-RIC,Kaleb,Smith,2025,Gen. Defender,,20m,77,1,30,7,50,35,45,15,31,24,3,3,18,44,22,3,55,33
-STK,Lance,Collard,2025,Gen. Forward,,20m,73,2,23,15,38,56,25,12,6,22,35,2,35,12,38,28,63,48
-STK,Paddy,Dow,2024,Midfielder,,est,60,25,57,22,43,44,24,4,11,53,28,11,38,22,59,14,61,41
-STK,Alex,Dodson,2025,Key Forward,,est,47,33,27,37,35,31,69,40,16,22,55,8,37,12,23,55,38,5
-SYD,Taylor,Adams,2024,Mid-Forward,,est,59,40,58,18,31,39,32,18,9,50,27,7,46,28,62,24,49,68
-WBD,Riley,Garcia,2025,Mid-Forward,FWD,est,60,34,47,17,47,34,19,4,6,44,18,8,47,20,54,14,38,33
-WBD,James,Harmes,2025,Midfielder,,gps,79,39,52,7,49,36,48,23,14,44,37,6,37,40,51,24,62,52
-WCE,Tyler,Brockman,2025,Gen. Forward,,est,65,55,39,15,25,40,42,27,11,35,35,5,37,15,49,30,44,80
-WCE,Noah,Long,2025,Gen. Forward,,est,65,26,24,16,50,35,29,12,8,20,26,3,33,12,38,22,68,41
-WCE,Clay,Hall,2025,Midfielder,,est,60,45,58,10,48,52,19,3,14,54,11,9,37,31,58,7,38,52
-WCE,Harry,Barnett,2024,Ruck,,est,34,64,49,27,25,12,38,21,33,46,15,59,32,28,38,14,21,5
-WCE,Lucca,Grego,2025,Midfielder,,est,60,54,52,26,38,48,42,27,27,46,9,9,38,37,50,12,44,5
-WCE,Tyrell,Dewar,2025,Midfielder,FWD,est,60,32,31,28,67,46,33,29,16,24,33,4,38,27,36,12,50,64
-WCE,Finlay,Macrae,2024,Mid-Forward,,est,59,2,35,18,41,56,18,6,7,33,32,6,38,17,49,17,68,37
+ADE,Lachlan,Sholl,2024,Midfielder,,est,59,80,48,70,51,41,50,16,13,39,45,6,38,44,56,22,56,80
+BRL,Tom,Doedee,2023,Gen. Defender,,gps,81,62,32,13,42,51,48,12,47,23,2,2,11,59,20,2,42,45
+BRL,Luke,Beecken,2025,Midfielder,,est,60,1,45,1,52,29,31,8,10,40,10,9,38,27,48,13,47,4
+BRL,Henry,Smith,2025,Key Forward,,est,47,25,18,30,36,34,58,26,22,23,63,12,35,10,19,52,27,8
+BRL,Jack,Payne,2025,Key Defender,,est,46,56,23,36,44,23,74,43,79,18,2,2,17,74,15,3,59,45
+CAR,Jesse,Motlop,2025,Gen. Forward,,gps,82,58,33,19,31,46,37,30,5,30,32,5,42,14,59,31,31,92
+CAR,Lucas,Camporeale,2025,Midfielder,,est,60,24,47,9,39,21,22,6,13,43,8,8,37,27,49,9,51,13
+CAR,Harry,O'Farrell,2025,Key Defender,,est,47,34,24,31,54,36,66,51,35,19,27,1,12,68,19,5,43,25
+COL,Tew,Jiath,2024,Gen. Defender,,est,65,40,30,21,62,52,45,6,17,21,5,3,27,46,34,5,44,5
+COL,Bobby,Hill,2025,Gen. Forward,,gps,90,46,28,9,45,60,52,19,7,25,44,3,60,12,41,50,43,52
+COL,Jakob,Ryan,2023,Gen. Defender,,est,65,21,30,22,44,34,49,14,21,23,5,3,26,56,32,4,57,4
+COL,Reef,McInnes,2024,Key Forward,,20m,88,1,29,8,40,23,60,24,17,25,77,3,24,7,31,58,54,37
+ESS,Lewis,Hayes,2025,Gen. Defender,,est,65,45,31,30,44,50,42,9,26,22,5,3,22,49,30,5,48,5
+ESS,Nic,Martin,2025,Mid-Forward,DEF,est,62,92,42,92,42,75,60,45,19,31,50,5,52,40,45,24,54,64
+ESS,Liam,McMahon,2025,Key Forward,,20m,73,28,30,8,43,43,63,27,16,28,76,3,27,11,18,59,56,29
+FRE,Sam,Sturt,2024,Gen. Forward,,20m,68,60,30,29,44,35,47,11,8,24,79,2,42,15,45,49,54,52
+FRE,Hugh,Davies,2024,Key Defender,,est,47,46,24,23,34,50,56,31,53,22,4,2,13,56,21,4,41,9
+FRE,Cooper,Simpson,2025,Gen. Defender,,est,65,10,25,7,54,51,40,5,25,16,25,2,20,41,23,7,50,12
+FRE,Josh,Draper,2025,Key Defender,,est,47,40,31,8,51,51,44,26,56,25,2,9,11,53,26,2,41,43
+FRE,Dominic,Bedendo,2022,Midfielder,,20m,70,45,52,27,34,45,39,16,8,44,23,8,40,33,61,15,32,9
+GCS,Caleb,Graham,2022,Key Defender,,est,46,60,27,12,55,37,53,31,77,19,47,6,11,59,22,3,58,63
+GEE,Toby,Conway,2024,Ruck,,est,35,71,63,33,19,12,41,21,57,59,21,63,37,33,49,12,14,19
+GEE,Tyson,Stengle,2025,Gen. Forward,,gps,68,79,37,25,38,32,64,33,8,30,55,3,72,16,53,58,58,85
+GEE,Jed,Bews,2023,Gen. Defender,,gps,86,42,33,1,49,40,40,9,45,28,17,2,16,59,36,2,56,60
+GWS,Darcy,Jones,2025,Gen. Forward,,gps,90,76,44,28,54,33,28,34,17,38,52,4,55,18,63,31,69,88
+GWS,Tom,Green,2025,Midfielder,,est,60,79,99,44,45,55,36,20,26,96,42,16,75,34,67,18,30,88
+GWS,Josh,Kelly,2025,Midfielder,,est,60,73,59,41,59,55,39,22,14,51,51,8,53,38,66,11,50,58
+HAW,James,Blanck,2023,Key Defender,,est,46,37,24,1,36,47,48,32,63,20,2,2,9,50,24,2,39,60
+MEL,Steven,May,2025,Key Defender,,gps,76,79,31,44,59,39,81,62,69,19,2,1,19,78,18,2,49,64
+MEL,Shane,McAdam,2023,Gen. Forward,,est,65,37,29,19,33,32,53,3,13,21,50,2,31,11,34,44,35,29
+MEL,Jed,Adams,2025,Key Defender,,est,47,56,23,27,59,43,61,38,73,22,3,2,16,61,22,4,41,5
+MEL,Tom,Campbell,2021,Ruck,,est,34,82,48,32,33,7,62,32,45,45,37,43,32,29,32,25,23,38
+MEL,Jack,Henderson,2025,Gen. Forward,,est,65,39,35,10,23,30,34,31,9,30,37,3,33,16,41,23,53,21
+NTH,Jackson,Archer,2024,Gen. Defender,,est,64,48,31,1,34,53,50,21,45,22,2,2,13,57,36,2,49,60
+NTH,Robert,Hansen,2025,Mid-Forward,FWD,est,60,1,28,1,50,52,20,4,7,25,38,4,45,20,32,14,67,48
+PAD,Sam,Powell-Pepper,2025,Gen. Forward,,est,66,72,36,46,47,52,56,46,12,27,52,3,51,16,48,43,33,64
+PAD,Josh,Sinn,2025,Gen. Defender,,gps,80,2,23,2,62,48,29,10,48,17,23,2,17,38,25,2,67,80
+PAD,Ivan,Soldo,2024,Ruck,,est,35,87,46,30,9,33,44,24,57,48,25,75,50,27,46,21,6,29
+PAD,Mani,Liddy,2025,Midfielder,,est,59,52,38,23,35,49,43,32,6,33,14,6,42,33,52,10,53,37
+RIC,Tom,Sims,2025,Key Forward,,est,47,31,33,18,50,4,58,35,24,27,43,10,26,12,36,34,59,45
+RIC,Kaleb,Smith,2025,Gen. Defender,,20m,77,1,30,1,49,34,44,14,30,24,3,3,17,43,21,3,54,33
+STK,Lance,Collard,2025,Gen. Forward,,20m,73,2,23,2,38,56,25,12,6,22,35,2,35,12,38,28,63,48
+STK,Paddy,Dow,2024,Midfielder,,est,60,24,56,14,42,43,23,4,11,52,27,11,37,22,58,14,60,41
+STK,Alex,Dodson,2025,Key Forward,,est,47,33,27,34,35,31,69,40,16,22,55,8,37,12,23,55,38,5
+SYD,Taylor,Adams,2024,Mid-Forward,,est,59,39,57,27,30,38,31,17,9,49,26,7,45,28,61,23,48,68
+WBD,Riley,Garcia,2025,Mid-Forward,FWD,est,60,34,47,5,47,34,19,4,6,44,18,8,47,20,54,14,38,33
+WBD,James,Harmes,2025,Midfielder,,gps,79,39,52,18,49,36,48,23,14,44,37,6,37,40,51,24,62,52
+WCE,Tyler,Brockman,2025,Gen. Forward,,est,65,55,39,18,25,40,42,27,11,35,35,5,37,15,49,30,44,80
+WCE,Noah,Long,2025,Gen. Forward,,est,65,27,24,8,51,35,30,13,8,20,27,3,34,12,39,23,69,41
+WCE,Clay,Hall,2025,Midfielder,,est,60,44,57,14,47,51,18,3,14,53,10,9,36,31,57,7,37,52
+WCE,Harry,Barnett,2024,Ruck,,est,34,64,49,26,25,12,38,21,33,46,15,59,32,28,38,14,21,5
+WCE,Lucca,Grego,2025,Midfielder,,est,60,55,53,15,39,49,43,27,27,47,10,9,39,37,51,12,45,5
+WCE,Tyrell,Dewar,2025,Midfielder,FWD,est,60,33,32,11,68,47,34,29,16,25,34,4,39,27,37,12,51,64
+WCE,Finlay,Macrae,2024,Mid-Forward,,est,59,1,34,1,40,55,17,5,7,32,31,6,37,17,48,16,67,37

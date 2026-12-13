@@ -51,7 +51,7 @@ percentile 99. A stat a season does not record is left out. Height and weight st
 | Physical | Speed | GPS top speed, 32.5 km/h = 70 up to 36.0+ km/h = 98 (`C:/kt/speed`); no GPS, a combine 20 m time: 2.80 s = 90 up to 3.10 s = 50; neither: estimate (below) | Open-field separation, line-breaking runs, chase-down tackles (tackling 20%) |
 | | Endurance | Time on ground 40 + uncontested possessions 30 + pressure acts 30, the blend re-scaled onto the 2nd-98th percentile 1-99 (director, 2026-11-27: "re-scale the blended result back onto the league's 2nd–98th percentile (1–99) scale so elite gut-runners still reach 95–99") | How fast he tires (`MatchSim:5899`, `Workload:65`); tackling 20% |
 | | Strength | Weight for height 50 + contested possessions a game 50 | Breaking tackles, one-on-one and ruck contests |
-| | Work Rate | Pressure acts 30 + bounces 25 + (inside 50s + rebound 50s) 25 + uncontested possessions 20, against what his position, height and weight usually produce | Transition spread, uncontested link-up chains, repeat defensive pressure |
+| | Work Rate | Uncontested possessions 50 + uncontested marks 30 + pressure acts 20 (director, 14 Dec 2026), against what his position, height and weight usually produce | How hard he runs when the ball isn't coming to him: spread, link-up, second efforts |
 | Technical | Kicking | Efficiency 50 + metres gained per kick 50 | Kick range, ball use, disposal (56%) |
 | | Handballing | Efficiency 60 + handball metres gained 40 | Holding the ball, disposal (44%) |
 | | Marking | Uncontested marks a game | Marks off kicks, kick-or-handball choice |
@@ -78,10 +78,23 @@ Small (Gen Def, Gen Fwd) 62, Mid (Mid, Mid-Fwd) 56, Key (KD, KF) 45, Ruck 32, pl
 acts a game, capped at 68 so no estimate passes a measured sprinter; no height penalty; his card marks it estimated.
 Strength: weight for height is his weight against the list's line for his height (84.2 kg at 188 cm, +0.89 kg a cm),
 2nd percentile 1, 98th 99. Work Rate: the blend's residual after position, height and weight (least squares over
-12+ game players), 2nd percentile 1, 98th 99; handball receives are in none of our data. Uncontested possessions =
+12+ game players), 2nd percentile 1, 98th 99. Uncontested possessions =
 contested possessions x (100 - CP rate) / CP rate. A combine 20 m time with no GPS (132 listed players): a straight
 line, 2.80 s = 90 and 3.10 s = 50, whatever his position (director, question box). Speed records spell clubs as a
 code, a name or not at all: a name two listed players share matches only a record whose club is his.
+
+**Work Rate's mix (director, 14 Dec 2026).** Asked what Work Rate does in the brain: "a: but we need to rework the
+weights i guess" (a = how hard he runs when the ball isn't coming to him). His idea: "i guess uncontested marks would be
+a decent metric too, maybe? shows ability to get into space". Shown two mixes with names: "a: but needs to be tuned a bit,
+89 is too high for langdon". The mix is uncontested possessions 50 (handball receives plus uncontested marks: the two add
+up to it at 0.997 over 2026), uncontested marks 30 again, pressure acts 20 (out since 29 Nov, back on this answer). It
+replaces inside 50s and rebound 50s 80, bounces 20. Seasons before 2012: uncontested possessions 50, uncontested marks 30.
+Check, never a setting: the AFL published the average km a game of each club's top five runners in 2020 and 2021
+(afl.com.au news 511202 and 686230, 180 entries). Take one of them and a club-mate outside the five: the mix rates the
+runner higher 71 times in 100, the old mix 61, a coin toss 50; uncontested marks alone 68, bounces alone 52.
+Langdon: the new mix lifted all 14 Wings by about 2.6, because Wings were the one position step 7 did not hold on its
+average. They are now (`AVERAGE_12DEC`), and his card is 86, not 89 (84 before). Ratings benchmark, 31 targets: average
+gap 2.6 (2.2 before). 300 of 724 overalls move, 232 of them by 1 and 16 by 3 or 4; the league's average card stays 76.2.
 
 **The 2026 start's own steps (`tools/wheelo/finish_2026.py`, 12 Dec 2026).** `data/attributes_2026.csv` is the recipes
 above and then these, in this order. Until 12 Dec they lived only in the file, so a rebuild undid them. Past starts are
@@ -95,7 +108,7 @@ the recipes alone.
 | Roles | 67 players rated at a position other than Wheelo's: 7 his calls, 14 Wings (his call, 12 Dec; the four Champion Data lists as defenders keep the back line as their second), 42 by the shape of their skills, 4 in the file only | 1 Dec, #2415; 12 Dec |
 | Landing | 36 players' last point or two onto the signed-off list, on one skill (two take more) | 1 Dec, #2415 |
 | After | McCluggage's skills up 9; five rucks' Ruck on their own hit-out numbers. The shape stays; the overall is the three seasons' (Gawn 95) | 4 Dec, #2521; 11 Dec, #2650 |
-| Three seasons | Every player with a season in 2024-26 (720 of 724) lands on his three-season overall. His skills are as the recipes rate each season; a season of under 6 games is left out unless it is all he has; 2026 weighs half, 2025 0.3, 2024 0.2, each times its games out of 22; his games (Durability) are a tenth of the overall; each position's regulars (12+ games in 2026) keep the average they read on 12 Dec; a Wing reads his Wing weights alone. Speed never moves: his other weighted skills move together, whole points, until the game's overall reads it, then a last point on one skill. Replaces the 4 Dec lift-only raise (#2521) | 12 Dec |
+| Three seasons | Every player with a season in 2024-26 (720 of 724) lands on his three-season overall. His skills are as the recipes rate each season; a season of under 6 games is left out unless it is all he has; 2026 weighs half, 2025 0.3, 2024 0.2, each times its games out of 22; his games (Durability) are a tenth of the overall; each position's regulars (12+ games in 2026) keep the average they read on 12 Dec, the Wings 78 (14 Dec); a Wing reads his Wing weights alone. Speed never moves: his other weighted skills move together, whole points, until the game's overall reads it, then a last point on one skill. Replaces the 4 Dec lift-only raise (#2521) | 12 Dec |
 | Picks | The director's own overalls, landed the same way, last: Dawson 89, Xerri 84, Elliott 83, Idun 83, McCreery 81, Hill 80 and Acres 76 (both Wings) (`picks.csv`) | 12 Dec |
 
 The one-off decisions are tables in `tools/wheelo/start_2026/`, a reason on each row. `heights.csv` there holds the
