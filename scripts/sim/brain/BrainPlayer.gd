@@ -380,7 +380,7 @@ func _kick_it(view: BrainView, goal: Vector2, near: Array, dice, out: Dictionary
 		to = _best_contest(view, here, goal)
 		out["why"] = "he kicks it: to the forward with the best edge on his man"
 	if to < 0:
-		to = _nearest_of(view, here, _forwards_ahead(view, here, goal))
+		to = _nearest_of(view, here, _forwards_ahead(view, here, goal).filter(func(f): return view.pos_of(f).distance_to(here) >= _mark_m))
 		out["why"] = "he kicks it: nobody is in range, so as far as he can at the nearest forward"
 	if to < 0:
 		out["why"] = "he kicks it: no forward is ahead of him, so at goal"

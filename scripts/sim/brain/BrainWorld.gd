@@ -681,7 +681,6 @@ func _play_it() -> void:
 	if not _is_due_to_play():
 		return
 	if _plan == "kick":
-		over = "kick"
 		var from: Vector2 = (men[_holder]["move"] as BrainMovement).pos
 		var on_him := _nearest_of_theirs(_holder)
 		var off := _dice.randfn(0.0, deg_to_rad(kick_stray_deg(_kicking[_holder], _pressure[on_him] if on_him >= 0 else 0.0)))
@@ -692,6 +691,7 @@ func _play_it() -> void:
 		if out == Vector3.ZERO:
 			problems.append("world: man %d kicks it to no real place, %s, at %.3f s" % [_holder, str(_plan_at), now()])
 			return
+		over = "kick"
 		ball.launch_kick(ball.pos, out, _kick_air)
 		happen("kick", _holder)
 	else:

@@ -4635,6 +4635,8 @@ func _test_where_he_kicks_it() -> void:
 		["an open man out of his range", [[17, Vector2(daicos + 1.0, 5.0), 10, 0], [12, Vector2(35.0, 0.0), 30, 60]], 12, -1.0],
 		["two open, the first on the list further from goal", [[9, Vector2(0.0, -26.0), 10, 0], [10, Vector2(8.0, 26.0), 10, 0]], 10, -1.0],
 		["no forward in range: at the nearest, as far as he can", [[17, Vector2(70.0, 0.0), 99, 10], [13, Vector2(54.0, 9.0), 10, 90]], 13, daicos],
+		["none in range and one 14 m off, no mark there", [[12, Vector2(14.0, 0.0), 99, 10], [13, Vector2(54.0, 9.0), 10, 90]], 13, daicos],
+		["the only one ahead is 14 m off: at goal", [[12, Vector2(14.0, 0.0), 99, 10]], -1, daicos],
 		["no forward ahead of him: at goal, as far as he can", [[12, Vector2(-20.0, 0.0), 99, 10]], -1, daicos],
 	]
 	for side in [1, -1]:
@@ -4956,7 +4958,7 @@ func _test_the_ball_he_kicks_comes_down_where_it_goes() -> void:
 		w._plan_by = h
 		w._plan_at = Vector2.INF
 		w.step()
-		_check(not w.ok() and str(w.problems).contains("no real place"), "a kick to nowhere stops the world by name: %s" % str(w.problems))
+		_check(not w.ok() and w.over == "" and w.ball.mode == load(DIR + "BrainBall.gd").Mode.HELD and str(w.problems).contains("no real place"), "a kick to nowhere stops the world by name: %s" % str(w.problems))
 
 
 ## A man nobody has caught can handball it straight to the nearest of theirs within 3 m of
