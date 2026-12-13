@@ -1705,6 +1705,7 @@ func _restore_career(state: Dictionary) -> bool:
 	_migrate_injury_logs()
 	_mark_unicorns()
 	_mark_utilities()
+	_mark_player_roles()
 	_backfill_potential()
 	ensure_contracts()
 	if season != null and board.is_empty() and my_club != "":
@@ -1802,6 +1803,16 @@ func _mark_utilities() -> void:
 		for code in season.lists:
 			all.append_array(season.lists[code])
 	GameDB.mark_utilities(all)
+
+
+## A save from before the director's player roles (2026-12-13): each real
+## player gets his roles (GameDB.mark_player_roles), wherever he now plays.
+func _mark_player_roles() -> void:
+	var all: Array = my_list + free_agents + GameDB.draftees
+	if season != null:
+		for code in season.lists:
+			all.append_array(season.lists[code])
+	GameDB.mark_player_roles(all)
 
 
 ## Career records (Career.gd) arrived with save format 1; a listed player's
