@@ -44,7 +44,7 @@ Speed, Strength and Work Rate are the director's own rules of 2026-11-25:
              what his position, height and weight usually produce.
 
 The 2026 start then takes its own steps (the 1 Dec 2026 build, the director's
-list, the three seasons, the Wings): finish_2026.py. With them the file rebuilds
+list, the Wings, his own picks): finish_2026.py. With them the file rebuilds
 exactly as the game has it: Speed from the speed records in C:/kt/speed, or
 the file's own where they are not.
 

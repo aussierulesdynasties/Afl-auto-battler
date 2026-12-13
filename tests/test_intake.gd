@@ -540,6 +540,9 @@ func _test_career_spots_match_draft() -> void:
 	for p in GameState.my_list:
 		p["contract_years"] = 3
 		p.erase("retiring")   # retirements were announced as the off-season opened
+	# He has worked his list, so the club makes no trades of its own before the draft.
+	GameState.my_list[0]["resigned"] = true
+	_check(not GameState.coach_left_list_alone(), "The list is the coach's own work")
 	var s := GameState.draft_list_spots()
 	var picks: Array = s["picks"]
 	_check(picks.size() >= 3, "The coach holds at least three picks (%s)" % str(picks))

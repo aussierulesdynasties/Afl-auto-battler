@@ -94,18 +94,22 @@ the recipes alone.
 | Volume | Kicking and Handballing: 60% the recipe, 40% kicks or handballs a game (5+ games) | 1 Dec, #2415 |
 | Roles | 67 players rated at a position other than Wheelo's: 7 his calls, 14 Wings (his call, 12 Dec; the four Champion Data lists as defenders keep the back line as their second), 42 by the shape of their skills, 4 in the file only | 1 Dec, #2415; 12 Dec |
 | Landing | 36 players' last point or two onto the signed-off list, on one skill (two take more) | 1 Dec, #2415 |
-| After | McCluggage's skills up 9; five rucks' Ruck on their own hit-out numbers. The shape stays; the overall is the three seasons' (Gawn 95) | 4 Dec, #2521; 11 Dec, #2650 |
-| Three seasons | Every player with a season in 2024-26 (720 of 724) lands on his three-season overall. His skills are as the recipes rate each season; a season of under 6 games is left out unless it is all he has; 2026 weighs half, 2025 0.3, 2024 0.2, each times its games out of 22; his games (Durability) are a tenth of the overall; each position's regulars (12+ games in 2026) keep the average they read on 12 Dec; a Wing reads his Wing weights alone. Speed never moves: his other weighted skills move together, whole points, until the game's overall reads it, then a last point on one skill. Replaces the 4 Dec lift-only raise (#2521) | 12 Dec |
-| Picks | The director's own overalls, landed the same way, last: Dawson 89, Xerri 84, Elliott 83, Idun 83, McCreery 81, Hill 80 and Acres 76 (both Wings) (`picks.csv`) | 12 Dec |
+| After | McCluggage's skills up 9; five rucks' Ruck on their own hit-out numbers | 4 Dec, #2521; 11 Dec, #2650 |
+| Picks | The director's own overalls, the only players landed on one: Butters 92, Anderson 90, Dawson 89, Xerri 84, Elliott 83, Idun 83, McCreery 81, Hill 80 and Acres 76 (`picks.csv`). His weighted skills but Speed move together, whole points, until the game's overall reads it, then a last point on one skill | 12 and 13 Dec |
+
+**Nobody else is moved to fit an overall (director, 14 Dec 2026):** "skills come from real data, and the overall follows
+from them". From 12 to 14 Dec a step before the picks landed 720 players on a three-season overall (#2679); he had it
+taken out ("Yes, stop it"). With it went the three-season weighing and the pinned position averages, so a rating reads
+2026 again, or the last season he played. As the recipes always have, shot quality and the two efficiencies lean a
+third on the season before, and a short season leans on his position's average.
 
 The one-off decisions are tables in `tools/wheelo/start_2026/`, a reason on each row. `heights.csv` there holds the
 heights these ratings were worked out on, for the 178 players whose height the 11 Dec club lists changed.
-`python3 tools/wheelo/attributes.py 2026 --diff` shows how a rebuild differs from the file (nothing, as of 12 Dec).
+`python3 tools/wheelo/attributes.py 2026 --diff` shows how a rebuild differs from the file (nothing, as of 14 Dec).
 Speed comes from the speed records in `C:/kt/speed`; where they are not, a rebuild keeps the file's Speed and
 speed_src, so it gives the same file anywhere. Change a 2026 rating in these tables or steps, never in the file alone.
-The list's skill moves were worked out on the 1 Dec weights. For the 720 players the three seasons land, the list,
-landing and after rows now leave only the shape they give his skills (and any Speed they move); their overalls
-(on the 1 Dec scale) no longer decide his.
+The list, landing and after rows were worked out on the 1 Dec weights and scale, so a player's overall today is not the
+number written beside him there.
 
 **In-match modifiers:** fitness (energy ×0.80-1.05), form, wet weather and opponent pressure. **No out-of-position
 cut (director ruling on #2344, 30 Nov 2026):** a player in another line plays with his own attributes; `Rating.cut`
