@@ -532,37 +532,11 @@ static func generate_class(year: int, career_seed := 0) -> Array:
 				p.erase("type")
 				project(p)
 				rucks += 1
-	_maybe_unicorn(out, year, career_seed)
 	roll_fine_wine(out, "class-%d-%d" % [year, career_seed])
 	FootballDNA.roll_innate(out, "class-%d-%d" % [year, career_seed])
 	GameDB.assign_aliases(out)
 	InternationalProspects.apply(out, year)
 	return out
-
-
-## About one class in UNICORN_CLASS_CHANCE has a Unicorn (director,
-## 2026-10-08): its tallest prospect who isn't a ruck, if he stands 194 cm or
-## more - a key-position body with a smaller player's game. Its own dice, so
-## the class itself rolls as it always did.
-const UNICORN_CLASS_CHANCE := 0.4
-## The shortest a Unicorn may be.
-const UNICORN_MIN_CM := 194.0
-
-
-## At UNICORN_CLASS_CHANCE, makes the class's tallest non-ruck at UNICORN_MIN_CM or more a Unicorn.
-static func _maybe_unicorn(cls: Array, year: int, career_seed: int) -> void:
-	var rng := _rng_for("unicorn-%d-%d" % [year, career_seed])
-	if rng.randf() >= UNICORN_CLASS_CHANCE:
-		return
-	var best: Dictionary = {}
-	for p in cls:
-		if str(p.get("role", "")) == "RUCK" or float(p.get("height_cm", 0.0)) < UNICORN_MIN_CM:
-			continue
-		if best.is_empty() or float(p["height_cm"]) > float(best["height_cm"]):
-			best = p
-	if not best.is_empty():
-		best["unicorn"] = true
-		best["note"] = "%d cm and moves like a much smaller player" % int(best["height_cm"])
 
 
 ## A real draftee born this year or earlier is not rolled for Fine Wine: his
