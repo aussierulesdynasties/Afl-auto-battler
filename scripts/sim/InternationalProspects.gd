@@ -154,14 +154,17 @@ static func _make(p: Dictionary, c: Dictionary, year: int, rng: RandomNumberGene
 	var group := _pick_weighted(c["groups"], rng)
 	var first := str(group["first"][rng.randi_range(0, (group["first"] as Array).size() - 1)])
 	var last := str(group["last"][rng.randi_range(0, (group["last"] as Array).size() - 1)])
+	# A new name rolls its own dice: who else is in his class never changes his
+	# position or his height, only what he is called.
+	var names := Prospects._rng_for("intl-name-%d-%s" % [year, str(p["id"])])
 	for _t in range(30):   # no two players in a class share a surname
 		if not taken.has(last):
 			break
-		last = str(group["last"][rng.randi_range(0, (group["last"] as Array).size() - 1)])
+		last = str(group["last"][names.randi_range(0, (group["last"] as Array).size() - 1)])
 	for _t in range(30):   # nor does he share a full name with an earlier class's man
 		if not given.has("%s %s" % [first, last]):
 			break
-		first = str(group["first"][rng.randi_range(0, (group["first"] as Array).size() - 1)])
+		first = str(group["first"][names.randi_range(0, (group["first"] as Array).size() - 1)])
 	var role := _pick_role(c["roles"], rng)
 	var h := float(_span(c["height"], rng))
 	match role:

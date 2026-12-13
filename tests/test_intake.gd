@@ -449,9 +449,26 @@ func _test_draft_room_gate() -> void:
 	var other := str(GameDB.CLUB_ORDER[1]) if str(GameDB.CLUB_ORDER[1]) != me else str(GameDB.CLUB_ORDER[0])
 	for pk in mine.slice(1):
 		GameState.pick_owner["%d:%d:%s" % [int(pk["year"]), int(pk["round"]), str(pk.get("origin", me))]] = other
+	# A fourth-round pick can't be traded, so a class deep enough to run one leaves it.
+	var deep: Array = GameState.draft_list_spots()["picks"]
+	_check(deep.size() == 2, "The fourth-round pick can't be traded away and still counts (%s)" % str(deep))
+	_three_round_class()
 	var left: Array = GameState.draft_list_spots()["picks"]
 	_check(left.size() == 1, "Trading away all but one pick leaves one (%s)" % str(left))
 	_check(GameState.draft_room_short() == 0, "One pick and three open spots: the rule is met")
+
+
+## Cuts this year's class to 50, so its draft runs three rounds: every pick can be traded.
+func _three_round_class() -> void:
+	var kept := 0
+	var pool := []
+	for p in GameState.draftee_pool:
+		if int(p.get("draft_year", 0)) == GameState.season_year:
+			kept += 1
+			if kept > 50:
+				continue
+		pool.append(p)
+	GameState.draftee_pool = pool
 
 
 ## Row 221 (director's playtest 2026-12-04, Forge club "the Sharks"): a list
@@ -472,6 +489,7 @@ func _test_draft_room_counts_ties() -> void:
 				and not GameState.drafted_draftees.has(str(p["id"])):
 			p["tied_club"] = me
 			ties += 1
+	_three_round_class()
 	# The Sharks' list had no rookies. One list: the season holds the same array.
 	GameState.my_list = GameState.my_list.filter(func(q): return not RookieList.is_rookie(q) and not GameState.retiring_now(q))
 	GameState.season.lists[me] = GameState.my_list

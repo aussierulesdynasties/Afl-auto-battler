@@ -12427,11 +12427,30 @@ func trade_pick_rounds(year: int) -> int:
 		# The night runs the rounds it was planned with; the pool shrinking
 		# pick by pick does not take a round off the table.
 		return mini(TRADE_PICK_ROUNDS, maxi(1, draft.planned_rounds()))
-	if year > season_year:
-		year = season_year  # next year's class isn't known yet: assume one like this year's
+	return mini(TRADE_PICK_ROUNDS, _draft_rounds(year))
+
+
+## Rounds `year`'s draft will run before the extra ones (Draft.build_intake):
+## as many as its class fills, four at most. The last can't be traded.
+func _draft_rounds(year: int) -> int:
 	var clubs := maxi(1, GameDB.active_clubs(season_year).size())
-	var rounds := clampi(ceili(float(_open_class(year).size()) / float(clubs)), 1, 4)
-	return mini(TRADE_PICK_ROUNDS, rounds)
+	# Next year's class isn't known yet: assume one like this year's.
+	return clampi(ceili(float(_open_class(mini(year, season_year)).size()) / float(clubs)), 1, 4)
+
+
+## Your club's picks this year past the rounds that can be traded, by number.
+## Example: a class of 110 runs four rounds, so a club with its own three
+## picks holds a fourth-round one too, and it can pass like any other.
+func _late_spots(code: String) -> Array:
+	var out := []
+	if not _draft_order().has(code):
+		return out
+	var prospects := _open_class(season_year).size()
+	for rnd in range(trade_pick_rounds(season_year) + 1, _draft_rounds(season_year) + 1):
+		var spot := draft_spot(season_year, rnd, code)
+		if spot <= prospects:   # no pick is made with nobody left to take
+			out.append(spot)
+	return out
 
 
 ## Players and picks for a trade, by id: {"assets": [...], "error": ""}.
@@ -14257,6 +14276,7 @@ func draft_list_spots(moved := false) -> Dictionary:
 	for pk in club_picks(my_club):
 		if int(pk["year"]) == season_year and int(pk.get("spot", 0)) > 0:
 			picks.append(int(pk["spot"]))
+	picks.append_array(_late_spots(my_club))
 	picks.append_array(_extra_spots(my_club))
 	picks.sort()
 	var left := mini(int(out["cap"]) - held, Contracts.max_list() - in_44)
