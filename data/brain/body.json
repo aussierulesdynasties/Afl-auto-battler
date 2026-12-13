@@ -640,6 +640,14 @@
 		],
 		"note": "His table gives Speed and Endurance a fifth of tackling each. They count here only by who gets there. Being heavier does not count by itself: Strength does, which is half weight for height and half contested possessions. A new gather, even by the man who just lost it, gives every tackler a new go."
 	},
+	"tackle_or_away": {
+		"text": "When a tackler is due his go at the same moment as the man is due to kick or handball it, the man gets it away first by his Contested ball's share of his Contested ball and the tackler's Pressure: Daicos (78) before Viney (95) 45 times in 100, Sidebottom (39) 29. Otherwise the tackler has his go, and a man who breaks it then gets it away. A man who runs always has to beat the tackle.",
+		"src": [
+			"DIR-2026-12-13-FIRST",
+			"REPO-RATINGS"
+		],
+		"note": "With more than one tackler there it goes by the nearest, who would go first, the builder's reading: he was asked about one."
+	},
 	"tackle_reach": {
 		"value": 1,
 		"unit": "m",
@@ -660,7 +668,7 @@
 		"src": [
 			"DIR-2026-12-13-TACKLE"
 		],
-		"note": "He asked for diminishing returns and for stoppages to match real AFL; the half is the builder's starting figure, not his and not measured. It is to be set against the real figure (centre_cleared_pct) once the man with the ball can run, handball or kick. His other idea, more free kicks against a gang tackle, is held until that shows it is needed."
+		"note": "He asked for diminishing returns and for stoppages to match real AFL; the half is the builder's starting figure, not his and not measured. Beside the real figure (centre_cleared_pct: at most 12.3 in 100 ball-ups end in another) it hardly matters: counting the second man for nothing took repeats from 26 in 100 to 23, and what brought them to 12 was who gets there first (tackle_or_away). So his other idea, more free kicks against a gang tackle, is not needed for that."
 	},
 	"caught_goes": {
 		"text": "Caught with it, he tries the handball first: his chance is his Handballing's share of his Handballing and the tackler's Pressure. If he cannot get it away, his Contested ball's share of his Contested ball and the tackler's Pressure says whether he hangs on, and then it is a ball-up; if he does not, it spills. Viney (95) on Nick Daicos (73 and 78): away 43 times in 100, spills 31, held 26.",
@@ -722,13 +730,13 @@
 		"note": "The director asked for spills closer to real footy; these two figures, every way away from the tackler being as likely as any other, and the half of each man's pace are the builder's pick, not his and not measured. They are judged by how long the ball is loose and how far it goes beside 26 filmed tackle spills (docs/research/LOOSE_BALL_TRAVEL.md), a check, not a setting."
 	},
 	"handball_reach_in_share": {
-		"value": 0.25,
+		"value": 0.2,
 		"unit": "of his Contested ball",
-		"text": "A handball is the waiting man's, but an opponent within reach of it as it gets there may get a hand in: his Contested ball counts this much of the waiting man's, the builder's starting figure. With it Oliver (89) at Pendlebury's (53) elbow takes it 30 times in 100.",
+		"text": "A handball is the waiting man's, but an opponent within reach of it as it gets there may get a hand in: his Contested ball counts this much of the waiting man's, the builder's starting figure. With it Oliver (89) at Pendlebury's (53) elbow takes it 25 times in 100.",
 		"src": [
 			"DIR-2026-12-13-LOOSE"
 		],
-		"note": "The director asked for handballs out of a tackle to be closer to real footy; the figure, the way it works, and using it for a handball by a man nobody has caught are the builder's pick, not his. It is judged by how many of all handballs reach his own side, those he gives straight to the tackler (handball_astray) among them; 82 in 100 AFL handballs do (JSS23), a check, not a setting. It was 0.4 until those were added. The tackler's arms are full and team-mates leave it to him."
+		"note": "The director asked for handballs out of a tackle to be closer to real footy; the figure, the way it works, and using it for a handball by a man nobody has caught are the builder's pick, not his. It is judged by how many of all handballs reach his own side, those he gives straight to the tackler (handball_astray) among them; 82 in 100 AFL handballs do (JSS23), a check, not a setting. It was 0.4 until those and tackle_or_away were added. The tackler's arms are full and team-mates leave it to him."
 	},
 	"loose_hands": {
 		"text": "When the ball comes out of a tackle nobody can put his hands on it until he has had his 0.7 s to react (reaction_s), but the man a handball is meant for, who is waiting for it, and (the builder's reading) an opponent who can get a hand in on that handball (handball_reach_in_share). A handball by a man nobody has caught goes by the same (the builder's reading too). Without it a spill is picked up in 0.02 s and a handball that got away goes to the other side half the time.",

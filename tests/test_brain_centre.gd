@@ -322,6 +322,7 @@ func run() -> void:
 	_t("_test_only_men_who_reach_it_share_it")
 	_t("_test_a_tackle_goes_by_pressure_against_strength")
 	_t("_test_a_tackler_reacts_then_has_one_go")
+	_t("_test_who_gets_there_first")
 	_t("_test_a_caught_man_stays_put")
 	_t("_test_a_caught_man_handballs_hangs_on_or_spills")
 	_t("_test_a_handball_meets_a_running_man")
@@ -4593,6 +4594,79 @@ func _test_a_handball_can_go_straight_to_the_tackler() -> void:
 			_check(w.ok() and got + int(won.get(h + 1, 0)) == STRAYS and absf(got - p * STRAYS) <= PACK_SPREADS * sqrt(STRAYS * p * (1.0 - p)),
 					"%s, %s: %d of %d go straight to him, %.0f expected: %s %s" % ["home" if side == 1 else "away", c[0], got, STRAYS,
 							p * STRAYS, str(won), _said(w)])
+
+
+## When a tackler is due his go as the man is due to kick or handball it, the man gets it
+## away first by his Contested ball's share of his Contested ball and the tackler's Pressure
+## (DIR-2026-12-13-FIRST, "A. Contested ball v Pressure (Recommended)"), and so is caught as
+## often as the box's table said. With two there the nearest counts. It is the same when the
+## tackler gets there later. A man who runs, or has nobody he can handball it to, always has
+## to beat the tackle, and with nobody within a metre he always gets it away.
+func _test_who_gets_there_first() -> void:
+	var d = _d()
+	if d == null:
+		return
+	var mid := Vector2(3.0, 2.0)
+	var by := mid + Vector2(0.0, 0.7)
+	var kick := {"ball": "kick"}
+	# [what, his Contested ball and Strength, [place, Pressure] of each of theirs, what he
+	# means to do, steps he has held it past his 0.7 s, first in 100, caught in 100]
+	for c in [["Daicos, Viney on him, kicks", 78, 50, [[by, 95]], kick, 0, 45, 36],
+			["Daicos, Viney on him, handballs", 78, 50, [[by, 95]], {"ball": "handball", "to": 1}, 0, 45, 36],
+			["Sidebottom, Viney on him", 39, 57, [[by, 95]], kick, 0, 29, 44], ["Neale, a usual presser", 90, 94, [[by, 67]], kick, 0, 57, 18],
+			["Dangerfield, Viney gets there 1 s later", 52, 69, [[by, 95]], kick, 40, 35, 37],
+			["two there, the second on the list nearer", 78, 50, [[mid + Vector2(0.0, 0.9), 20], [mid - Vector2(0.0, 0.6), 95]], kick, 0, 45, -1],
+			["he runs", 78, 50, [[by, 95]], {"ball": "run"}, 0, 0, 66],
+			["nobody he can handball it to", 78, 50, [[by, 95]], {"ball": "handball", "to": 2}, 0, 0, 66],
+			["Viney 1.1 m off", 78, 50, [[mid + Vector2(0.0, 1.1), 95]], kick, 0, 100, 0]]:
+		for side in [1, -1]:
+			var h := 6 if side == 1 else 24
+			var o := 24 if side == 1 else 6
+			var there := [[h, mid, 50, c[2], 50, c[1]], [h + 1, mid + Vector2(4.0, 0.0), 50, 50]]
+			for n in (c[3] as Array).size():
+				there.append([o + n, c[3][n][0], c[3][n][1], 50])
+			for k in 36:
+				if not there.any(func(t): return int(t[0]) == k):
+					there.append([k, Vector2(-40.0 if k < 18 else 40.0, 20.0 - 2.5 * (k % 18)), 50, 50])
+			var w = _tackle_world(h, there)
+			if w == null:
+				return
+			w._minds[0].plays[h] = {"ball": c[4]["ball"], "to": h + int((c[4] as Dictionary).get("to", 0))}   # should he think again
+			var first := 0
+			var caught := 0
+			var tangled := 0
+			for n in TACKLES:
+				_stand(w, there)
+				_hand_ball(w, h)
+				w._holder = h
+				w._held_from = w.steps + 1 - w.react_steps - int(c[5])
+				w._took_at = HELD_Z
+				w.gone_at = []
+				w.caught_by = -1
+				w._plan = str((c[4] as Dictionary)["ball"])
+				w._plan_by = h
+				w._plan_to = h + int((c[4] as Dictionary).get("to", 0))
+				var seen: int = (w.happenings as Array).size()
+				w.step()
+				var kinds: Array = (w.happenings as Array).slice(seen).map(func(e): return str(e["kind"]))
+				var away: bool = kinds.has("kick") or kinds.has("handball")
+				var gone: bool = kinds.has("tackle") or kinds.has("broken_tackle")
+				first += 1 if away and not gone else 0
+				caught += 1 if kinds.has("tackle") else 0
+				tangled += 1 if (kinds.has("tackle") and away) or kinds.find("broken_tackle") > maxi(kinds.find("kick"), kinds.find("handball")) and away else 0
+				w.over = ""
+				w._meant_for = -1
+				(w.happenings as Array).clear()
+				w._heard.fill(0)
+			var says := "%s, %s:" % ["home" if side == 1 else "away", c[0]]
+			for q in [["gets it away first", first, c[6]], ["is caught", caught, c[7]]]:
+				if int(q[2]) < 0:
+					continue
+				var p := float(q[2]) / 100.0
+				# the box's figures are whole numbers: half of one either way, and the luck
+				_check(absf(float(q[1]) - p * TACKLES) <= (0.005 * TACKLES if p > 0.0 and p < 1.0 else 0.0) + PACK_SPREADS * sqrt(TACKLES * p * (1.0 - p)),
+						"%s he %s %d times in %d, told %d in 100" % [says, q[0], q[1], TACKLES, q[2]])
+			_check(w.ok() and tangled == 0, "%s %d times he is tackled after it has gone, or gets it away caught %s" % [says, tangled, _said(w)])
 
 
 ## He runs for 2 to 4 s (body.json carry_s) from when he has had his 0.7 s, then gets rid

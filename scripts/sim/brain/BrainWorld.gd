@@ -62,9 +62,12 @@ extends RefCounted
 ## ready for a handball, and the hand an opponent can get in on it, are the same as out of
 ## a tackle (the builder's reading: his words were about the tackle). Now and then a
 ## handball goes straight to the nearest opponent within 3 m, who has it (body.json
-## handball_astray, DIR-2026-12-13-ASTRAY); the luck of it is drawn as it leaves his hands. A kick ends play in this world (`over`): how it flies
-## and where to wait for a source (gap S-first-kick). When a tackler's go and his own 0.7 s
-## fall in the same step, the tackler has his go first.
+## handball_astray, DIR-2026-12-13-ASTRAY); the luck of it is drawn as it leaves his hands.
+## A kick ends play in this world (`over`): how it flies and where to wait for a source (gap
+## S-first-kick). When a tackler is due his go in the same step as he is due to kick or
+## handball it, he gets it away first by his Contested ball's share of his Contested ball and
+## the nearest such tackler's Pressure (body.json tackle_or_away, DIR-2026-12-13-FIRST); else
+## they have their go at him first. A man who means to run always has to beat the tackle.
 ##
 ## The tackle (body.json tackle_goes, DIR-2026-12-13-TACKLE): once the other side
 ## has had its 0.7 s to react to the gather (reaction_s), every one of them within
@@ -603,6 +606,10 @@ func _tackle() -> void:
 		if off <= _tackle_m:
 			there.append([off, i])
 	there.sort()
+	if not there.is_empty() and _is_due_to_play() \
+			and _dice.randf() < _contested[_holder] / (_contested[_holder] + _pressure[there[0][1]]):
+		_play_it()
+		return
 	for t in there:
 		var i: int = t[1]
 		var chance := pow(_next_man, gone_at.size()) * _pressure[i] / (_pressure[i] + _strength[_holder])
@@ -643,20 +650,28 @@ func _get_rid() -> void:
 ## The man with the ball whom nobody has caught does what he has made up his mind to (see
 ## the class notes). One who runs just runs: his target is where his mind sends him.
 func _play_it() -> void:
-	if over != "" or ball.mode != BrainBall.Mode.HELD or ball.holder != _holder or caught_by >= 0:
-		return
-	if _plan_by != _holder or steps - _held_from < react_steps:
+	if not _is_due_to_play():
 		return
 	if _plan == "kick":
 		over = "kick"
 		happen("kick", _holder)
-	elif _plan == "handball" and _can_reach(_plan_to):
+	else:
 		var theirs := _nearest_of_theirs(_holder)
 		_astray = theirs >= 0 and _dice.randf() < astray_chance(_handballing[_holder], _pressure[theirs]) \
 				and _handball_to(_holder, theirs)
 		if not _astray:
 			_handball_to(_holder, _plan_to)
 		_let_go_by = -1
+
+
+## True when the man with the ball kicks or handballs it this step, if no tackler stops him:
+## nobody has caught him, he has had his 0.7 s, and he means to and can.
+func _is_due_to_play() -> bool:
+	if over != "" or ball.mode != BrainBall.Mode.HELD or ball.holder != _holder or caught_by >= 0:
+		return false
+	if _plan_by != _holder or steps - _held_from < react_steps:
+		return false
+	return _plan == "kick" or (_plan == "handball" and _can_reach(_plan_to))
 
 
 ## How often a man of `handballing` whom nobody has caught handballs it straight to one of
