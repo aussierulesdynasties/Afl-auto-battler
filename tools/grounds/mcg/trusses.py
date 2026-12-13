@@ -38,13 +38,13 @@ BRACE = 0.12
 # city end's seats) shows each frame above the roof's front edge only as two posts and a crossbar, no diagonals,
 # standing on the edge line. Measured on the full-size photo at the 6 middle frames (bearings 161-192) and projected
 # through its camera: post centres 1.41-1.43 m apart along the roof edge, tips 5.56-5.71 m over the roof (the head,
-# mcg.json trusses.top, sits 3.51 m over it), posts ~2 px wide (0.35 m), the crossbar 1-1.5 px deep with its top 1.8-2 px
-# (0.35 m) under the posts' tips.
+# mcg.json trusses.top, sits 3.51 m over it), posts ~2 px wide (0.35 m), the crossbar 1-1.5 px deep and AT the posts'
+# tips: a Π with nothing above the bar (photo 07 zoomed 10x at the frames at x 523 and 657, orchestrator 13 Dec 22:26).
 PI_GAP = 1.42      # post centres, m along the roof edge
 PI_H = 2.17        # posts' height over the frame's head
 PI_POST = 0.35
 PI_BAR = 0.25
-PI_BAR_DOWN = 0.35  # crossbar's top under the posts' tips
+PI_BAR_DOWN = 0.0  # crossbar's top under the posts' tips (none: the bar is the top)
 
 verts = []
 
@@ -100,7 +100,7 @@ def lattice(a, b, w, col=STEEL):
 
 def bracket(top):
     """The bracket on a frame's head (PI_*): a plate capping the mast's lattice, two posts on it 1.42 m apart along the
-    roof edge, a crossbar between them under their tips."""
+    roof edge, a crossbar between them along their tips."""
     bb = math.atan2(top[0], -top[2])
     t = np.array([math.cos(bb), 0.0, math.sin(bb)])  # along the roof edge (the bearing's tangent)
     up = np.array([0.0, 1.0, 0.0])
