@@ -65,8 +65,9 @@ extends RefCounted
 ## handball_astray, DIR-2026-12-13-ASTRAY); the luck of it is drawn as it leaves his hands.
 ## A kick ends play in this world (`over`): where he aims it is his mind's to say, and
 ## it strays to one side or the other by his Kicking and the Pressure of the nearest opponent
-## within 3 m (body.json kick_strays, DIR-2026-12-13-STRAY). Both are kept (`kicked`). How it
-## flies and how long it takes off the boot wait (gap S-first-kick). When a tackler is due his go in the same step as he is due to kick or
+## within 3 m (body.json kick_strays, DIR-2026-12-13-STRAY). Both are kept (`kicked`). It
+## leaves his boot with his run and what the boot adds, and the air holds it back (body.json
+## kick_flies). How long it takes off the boot waits (gap S-first-kick). When a tackler is due his go in the same step as he is due to kick or
 ## handball it, he gets it away first by his Contested ball's share of his Contested ball and
 ## the nearest such tackler's Pressure (body.json tackle_or_away, DIR-2026-12-13-FIRST); else
 ## they have their go at him first. A man who means to run always has to beat the tackle.
@@ -284,6 +285,13 @@ var _stray := NAN
 var _stray_rating := NAN
 var _stray_per_point := NAN
 var _stray_pressed := NAN
+## How a kick flies (body.json kick_flies): the pace the boot adds at two distances, and how
+## hard the air holds the ball back (BrainBall.kick_air).
+var _adds_short := NAN
+var _adds_short_m := NAN
+var _adds_long := NAN
+var _adds_long_m := NAN
+var _kick_air := NAN
 ## Each man's job as his mind last gave it ("" for none).
 var _jobs := PackedStringArray()
 ## The ball-up's tap (a ball-up only).
@@ -679,6 +687,12 @@ func _play_it() -> void:
 		var off := _dice.randfn(0.0, deg_to_rad(kick_stray_deg(_kicking[_holder], _pressure[on_him] if on_him >= 0 else 0.0)))
 		kicked = {"by": _holder, "from": from, "to": _plan_to, "at": _plan_at, "off": off,
 				"goes": from + (_plan_at - from).rotated(off)}
+		var out := BrainBall.kick_velocity(ball.pos, kicked["goes"], (men[_holder]["move"] as BrainMovement).vel,
+				kick_adds(_plan_at.distance_to(from)), _kick_air, _g)
+		if out == Vector3.ZERO:
+			problems.append("world: man %d kicks it to no real place, %s, at %.3f s" % [_holder, str(_plan_at), now()])
+			return
+		ball.launch_kick(ball.pos, out, _kick_air)
 		happen("kick", _holder)
 	else:
 		var theirs := _nearest_of_theirs(_holder)
@@ -697,6 +711,11 @@ func _is_due_to_play() -> bool:
 	if _plan_by != _holder or steps - _held_from < react_steps:
 		return false
 	return _plan == "kick" or (_plan == "handball" and _can_reach(_plan_to))
+
+
+## How much pace the boot adds to the ball in a kick of `far` m (body.json kick_flies).
+func kick_adds(far: float) -> float:
+	return _adds_short + (_adds_long - _adds_short) * (far - _adds_short_m) / (_adds_long_m - _adds_short_m)
 
 
 ## How far off line a man of `kicking` kicks with one of `pressure` on him (0 for nobody), in
@@ -922,6 +941,14 @@ func _timing() -> void:
 	_stray_pressed = data.need("kick_stray_pressed")
 	if is_nan(_stray + _stray_rating + _stray_per_point + _stray_pressed):
 		problems.append("world: no sourced kick_stray_deg, kick_stray_rating, kick_stray_per_point or kick_stray_pressed")
+		return
+	_adds_short = data.need("kick_adds_short_mps")
+	_adds_short_m = data.need("kick_adds_short_m")
+	_adds_long = data.need("kick_adds_long_mps")
+	_adds_long_m = data.need("kick_adds_long_m")
+	_kick_air = BrainBall.kick_air(data)
+	if is_nan(_adds_short + _adds_short_m + _adds_long + _adds_long_m + _kick_air):
+		problems.append("world: no sourced kick_adds_short_mps, kick_adds_short_m, kick_adds_long_mps, kick_adds_long_m, kick_drag or air_density_kgm3")
 		return
 	react_steps = _whole(reaction, "a reaction (reaction_s)")
 

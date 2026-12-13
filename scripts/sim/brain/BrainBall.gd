@@ -37,7 +37,10 @@ extends RefCounted
 ##   turns as it rolls.
 ## A bounce that would rise less than ROLL_BELOW_M rolls along the grass
 ## instead (its turning is kept, its tilt no longer followed).
-## Left out, each a gap with no line yet: air drag; turning about the long axis;
+## The air slows a kicked ball and nothing else (body.json kick_flies, kick_drag): it pulls
+## back along its line, harder with the square of its pace. Taken in small steps of the
+## Runge-Kutta sum, so there too the step size does not change where it ends up.
+## Left out, each a gap with no line yet: the air on a handball, a tap or a throw; turning about the long axis;
 ## the ball's turning changing how high it bounces; a ball on real grass (Cross
 ## dropped onto carpet); a held ball fumbled.
 ##
@@ -61,6 +64,18 @@ const HALVINGS := 40
 ## The line ids of Cross's table, each followed by its tilt in whole degrees.
 const UP_PREFIX := "bounce_up_ratio_t"
 const KICK_PREFIX := "bounce_kick_ratio_t"
+## The longest step, in seconds, for adding up a kick's flight when working out how to kick
+## it or where it comes down: a setting of the arithmetic, not football (four times finer
+## moves where a 50 m kick lands by under a millimetre).
+const FLIGHT_STEP := 0.1
+## How finely a kick is worked out, settings of the arithmetic too: halvings for its angle
+## (to about a millimetre at 50 m), cuts for the angle that goes furthest (to about a degree,
+## where how far it goes hardly moves), and passes for a pace harder than the usual and for
+## when it comes down.
+const KICK_HALVINGS := 16
+const FURTHEST_CUTS := 8
+const HARDER_PASSES := 4
+const DOWN_PASSES := 5
 ## Straight up in this frame (z is height; Godot's Vector3.UP is y, along the
 ## ground here).
 const STRAIGHT_UP := Vector3(0.0, 0.0, 1.0)
@@ -81,6 +96,10 @@ var has_bounced := false
 var landings := 0
 ## Why the ball cannot move (missing sourced numbers), [] when it can.
 var problems: Array = []
+
+## How hard the air holds this ball back: what it slows by for each m/s of its pace squared,
+## a metre (0 for anything but a kick).
+var air := 0.0
 
 var _g := NAN
 var _roll_decel := NAN
@@ -149,6 +168,7 @@ func _init(data: BrainData) -> void:
 ## Dead at `at`: play has stopped.
 func set_dead(at: Vector3) -> void:
 	mode = Mode.DEAD
+	air = 0.0
 	pos = at
 	vel = Vector3.ZERO
 	spin = Vector3.ZERO
@@ -167,6 +187,7 @@ func point(long_axis: Vector3) -> void:
 ## bounced.
 func launch(from: Vector3, velocity: Vector3, thrown_up := false, turning := Vector3.ZERO) -> void:
 	mode = Mode.UP if thrown_up else Mode.FLIGHT
+	air = 0.0
 	pos = from
 	vel = velocity
 	spin = turning
@@ -174,9 +195,17 @@ func launch(from: Vector3, velocity: Vector3, thrown_up := false, turning := Vec
 	has_bounced = false
 
 
+## Kicked from `from` at `velocity`: as launch, with the air holding it back by `held_back`
+## (kick_air).
+func launch_kick(from: Vector3, velocity: Vector3, held_back: float) -> void:
+	launch(from, velocity)
+	air = held_back
+
+
 ## Rolling along the grass from `from` at `velocity` (x, y).
 func roll(from: Vector2, velocity: Vector2) -> void:
 	mode = Mode.LOOSE
+	air = 0.0
 	pos = Vector3(from.x, from.y, 0.0)
 	vel = Vector3(velocity.x, velocity.y, 0.0)
 	spin = Vector3.ZERO
@@ -187,6 +216,7 @@ func roll(from: Vector2, velocity: Vector2) -> void:
 ## Held by man `id` at `at`.
 func hold(id: int, at: Vector3) -> void:
 	mode = Mode.HELD
+	air = 0.0
 	holder = id
 	pos = at
 	vel = Vector3.ZERO
@@ -220,15 +250,19 @@ func step(dt: float) -> void:
 		_roll(left)
 
 
-## Where a ball launched from `from` at `velocity` first meets the grass under
-## gravity alone, and when: {at: Vector3, t: float}; {} if it never does.
-func landing(from: Vector3, velocity: Vector3) -> Dictionary:
+## Where a ball launched from `from` at `velocity` first meets the grass, and when:
+## {at: Vector3, t: float}; {} if it never does. Under gravity alone, or with the air
+## holding it back by `held_back` too (a kick).
+func landing(from: Vector3, velocity: Vector3, held_back := 0.0) -> Dictionary:
 	if is_nan(_g) or _g <= 0.0:
 		return {}
 	# On or a hair under the grass (a single-precision step can end a micron
 	# low) and not rising: it meets the grass now, never later.
 	if from.z <= 0.0 and velocity.z <= 0.0:
 		return {"at": Vector3(from.x, from.y, 0.0), "t": 0.0}
+	if held_back > 0.0:
+		var down := _down_to(from, velocity, held_back, _g, 0.0)
+		return {"at": Vector3(down[0].x, down[0].y, 0.0), "t": down[2]}
 	# z(t) = z0 + vz t - g t^2 / 2 = 0, the later root.
 	var disc := velocity.z * velocity.z + 2.0 * _g * from.z
 	if disc < 0.0:
@@ -292,6 +326,8 @@ func can_gather(hand: Vector3, hand_vel: Vector3) -> bool:
 ## Fly up to `dt` s; the time left over when it meets the grass (and bounces
 ## or starts to roll), else 0.
 func _fly(dt: float) -> float:
+	if air > 0.0:
+		return _fly_kick(dt)
 	var to_ground := landing(pos, vel)
 	if to_ground.is_empty() or float(to_ground["t"]) > dt:
 		pos += vel * dt + Vector3(0.0, 0.0, -0.5 * _g * dt * dt)
@@ -302,6 +338,24 @@ func _fly(dt: float) -> float:
 	pos = to_ground["at"]
 	vel.z -= _g * t
 	_turn(t)
+	landings += 1
+	_bounce()
+	return dt - t
+
+
+## _fly with the air holding it back.
+func _fly_kick(dt: float) -> float:
+	var next := _moved(pos, vel, air, _g, dt)
+	var t := dt
+	if next[0].z <= 0.0 and next[1].z < 0.0:
+		t = _when_at(pos, vel, air, _g, dt, 0.0)
+		next = _moved(pos, vel, air, _g, t)
+	pos = next[0]
+	vel = next[1]
+	_turn(t)
+	if t == dt and pos.z > 0.0:
+		return 0.0
+	pos.z = 0.0
 	landings += 1
 	_bounce()
 	return dt - t
@@ -389,3 +443,124 @@ static func handball_velocity(from: Vector2, at: Vector2, run: Vector2, aimed: f
 			else:
 				high = s
 	return Vector3(off.x * low + run.x, off.y * low + run.y, g / (2.0 * low))
+
+
+## How hard the air holds a kicked ball back, for `air`: half the air's weight times the
+## ball's size across its middle times kick_drag, over what the ball weighs. NAN with a line
+## missing.
+static func kick_air(data: BrainData) -> float:
+	var half_width := data.need("ball_short_semi_m")
+	return 0.5 * data.need("air_density_kgm3") * PI * half_width * half_width * data.need("kick_drag") / data.need("ball_mass_kg")
+
+
+## How a kick leaves `from` to come down to that height at `at`, from a man running at `run`
+## whose boot adds `adds` m/s: as flat as gets there, or as hard as it takes when that does
+## not get there at all; ZERO when `at` is where he stands or no real place. `held_back` is kick_air, `g`
+## gravity.
+static func kick_velocity(from: Vector3, at: Vector2, run: Vector2, adds: float, held_back: float, g: float) -> Vector3:
+	var off := at - Vector2(from.x, from.y)
+	var far := off.length()
+	if far == 0.0 or not is_finite(far):
+		return Vector3.ZERO
+	var line := off / far
+	# The ball has his run as he drops it. What of it goes along the line carries on; what
+	# goes across he takes out with the boot.
+	var along := run.dot(line)
+	var across := line.cross(run)
+	var boot := sqrt(maxf(adds * adds - across * across, 1.0))
+	var best := _longest(boot, along, held_back, g)
+	if best[1] < far:
+		var short := best
+		var hard := boot
+		while best[1] < far:
+			boot = hard
+			short = best
+			hard *= 1.5
+			best = _longest(hard, along, held_back, g)
+		# How far it goes climbs almost evenly with the pace, so the straight line between a
+		# pace too soft and one hard enough all but finds it.
+		for n in HARDER_PASSES:
+			var mid := lerpf(boot, hard, (far - short[1]) / (best[1] - short[1]))
+			var got := _longest(mid, along, held_back, g)
+			if got[1] < far:
+				boot = mid
+				short = got
+			else:
+				hard = mid
+				best = got
+		boot = hard
+	var low := 0.0
+	var high: float = best[0]
+	for n in KICK_HALVINGS:
+		var mid := (low + high) * 0.5
+		if _reach_of(boot, mid, along, held_back, g) < far:
+			low = mid
+		else:
+			high = mid
+	var out := line * (along + boot * cos(high))
+	return Vector3(out.x, out.y, boot * sin(high))
+
+
+## The angle up that carries a kick furthest, and how far that is.
+static func _longest(boot: float, along: float, held_back: float, g: float) -> Array:
+	var low := 0.0
+	var high := 0.5 * PI
+	for n in FURTHEST_CUTS:
+		var a := lerpf(low, high, 0.45)
+		var b := lerpf(low, high, 0.55)
+		if _reach_of(boot, a, along, held_back, g) < _reach_of(boot, b, along, held_back, g):
+			low = a
+		else:
+			high = b
+	var up := (low + high) * 0.5
+	return [up, _reach_of(boot, up, along, held_back, g)]
+
+
+## How far off a ball kicked at `up` radians comes down to the height it left from.
+static func _reach_of(boot: float, up: float, along: float, held_back: float, g: float) -> float:
+	var out := Vector3(along + boot * cos(up), 0.0, boot * sin(up))
+	if out.z <= 0.0:
+		return 0.0
+	return _down_to(Vector3.ZERO, out, held_back, g, 0.0)[0].x
+
+
+## A kicked ball followed until it comes down to `height`: [where, how fast, how long].
+static func _down_to(from: Vector3, velocity: Vector3, held_back: float, g: float, height: float) -> Array:
+	var at := from
+	var v := velocity
+	var t := 0.0
+	while true:
+		var next := _moved(at, v, held_back, g, FLIGHT_STEP)
+		if next[0].z <= height and next[1].z < 0.0:
+			var left := _when_at(at, v, held_back, g, FLIGHT_STEP, height)
+			next = _moved(at, v, held_back, g, left)
+			return [next[0], next[1], t + left]
+		at = next[0]
+		v = next[1]
+		t += FLIGHT_STEP
+	return []
+
+
+## When, inside the next `dt` s, a kicked ball comes down to `height`, when it is below it
+## and falling by the end of them. Stepping back from there along its fall lands a little
+## late each time and never early, as a ball in the air only ever falls away faster.
+static func _when_at(at: Vector3, v: Vector3, held_back: float, g: float, dt: float, height: float) -> float:
+	var t := dt
+	for n in DOWN_PASSES:
+		var there := _moved(at, v, held_back, g, t)
+		t -= (there[0].z - height) / there[1].z
+	return clampf(t, 0.0, dt)
+
+
+## A ball at `at` going `v`, `dt` s on, under gravity with the air holding it back by
+## `held_back`: [where, how fast] (one Runge-Kutta step).
+static func _moved(at: Vector3, v: Vector3, held_back: float, g: float, dt: float) -> Array:
+	var down := Vector3(0.0, 0.0, -g)
+	var a1 := down - v * (held_back * v.length())
+	var v2 := v + a1 * (0.5 * dt)
+	var a2 := down - v2 * (held_back * v2.length())
+	var v3 := v + a2 * (0.5 * dt)
+	var a3 := down - v3 * (held_back * v3.length())
+	var v4 := v + a3 * dt
+	var a4 := down - v4 * (held_back * v4.length())
+	return [at + (v + (v2 + v3) * 2.0 + v4) * (dt / 6.0), v + (a1 + (a2 + a3) * 2.0 + a4) * (dt / 6.0)]

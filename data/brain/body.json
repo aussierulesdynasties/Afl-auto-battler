@@ -969,8 +969,70 @@
 		],
 		"note": "General-play shots against set shots. Some general-play shots have nobody near the kicker and some are snaps, so it is a rough two."
 	},
+	"kick_flies": {
+		"text": "How a kick flies. The boot adds so much pace to the ball, more the further he kicks it (22.1 m/s for 30 m, 25.0 for 50, steadily between and on past both), on top of the pace it already has from his run. He kicks it as flat as still gets it there; when that is not hard enough to get there at all he kicks it as hard as it takes. The air slows it all the way: a drop punt turns end over end, so it meets the air at every angle in turn. From a standstill 45 m takes about 3.1 s and 25 m 1.5 s; on the run it is flatter and quicker.",
+		"src": [
+			"BALL07",
+			"ALAM12",
+			"NASA-AIR"
+		],
+		"note": "The builder's readings: it leaves from where he holds it and comes down to that height where he means it to; the steady climb between and past the two measured distances; and the same pace for every man, however good his Kicking (his range and how far it strays are where that counts). A check, not a setting: a 45 to 50 m kick in the 2021 grand final was in the air about 3 s (GF21)."
+	},
+	"kick_adds_short_mps": {
+		"value": 22.1,
+		"unit": "m/s",
+		"text": "How much pace the boot adds to the ball in a kick of kick_adds_short_m: eight elite players.",
+		"src": [
+			"BALL07"
+		]
+	},
+	"kick_adds_short_m": {
+		"value": 30.0,
+		"unit": "m",
+		"text": "How far the short kicks in that study went.",
+		"src": [
+			"BALL07"
+		]
+	},
+	"kick_adds_long_mps": {
+		"value": 25.0,
+		"unit": "m/s",
+		"text": "How much pace the boot adds to the ball in a kick of kick_adds_long_m: the same eight.",
+		"src": [
+			"BALL07"
+		]
+	},
+	"kick_adds_long_m": {
+		"value": 50.0,
+		"unit": "m",
+		"text": "How far the long kicks in that study went.",
+		"src": [
+			"BALL07"
+		]
+	},
+	"kick_drag": {
+		"value": 0.34,
+		"unit": "drag coefficient",
+		"text": "How much the air holds back a kicked ball turning end over end: 0.10 point first and 0.55 side on, 0.34 averaged over the half turn between its two ends, at 80 and 100 km/h. For the ball's size across its middle.",
+		"src": [
+			"ALAM12"
+		],
+		"note": "Averaged over the Australian ball's curve in that paper's Figure 4; the paper prints only the two ends."
+	},
+	"air_density_kgm3": {
+		"value": 1.229,
+		"unit": "kg/m3",
+		"text": "How heavy the air is: sea level, 15 degrees.",
+		"src": [
+			"NASA-AIR"
+		]
+	},
+	"kick_turns": {
+		"text": "How fast a kick turns end over end as it flies: not known.",
+		"gap": "S-kick-turn"
+	},
 	"kick_off_boot": {
-		"text": "How long a kick takes from making up his mind to leaving the boot, how hard and how high it goes, and how far it falls short or carries past: no source found says for a kick out of a ball-up. The ball-up is over as he kicks it.",
+		"text": "How long a kick takes from making up his mind to leaving the boot, and how far it falls short or carries past: no source found says for a kick out of a ball-up. The ball-up is over as he kicks it.",
 		"gap": "S-first-kick"
 	},
 	"tackle_arrives_s": {

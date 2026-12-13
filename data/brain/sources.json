@@ -433,6 +433,12 @@
 			"year": "2012",
 			"url": "University of Melbourne AFMC 2012 proceedings, paper 346"
 		},
+		"NASA-AIR": {
+			"kind": "behaviour",
+			"source": "NASA Glenn Research Center, Beginner's Guide to Aeronautics, Air properties definitions",
+			"year": "?",
+			"url": "https://www.grc.nasa.gov/www/K-12/airplane/airprop.html"
+		},
 		"PEAC17": {
 			"kind": "behaviour",
 			"source": "Peacock, Ball and Taylor, The impact phase of drop punt kicking",
@@ -1405,7 +1411,11 @@
 		},
 		"S-first-kick": {
 			"section": "spec",
-			"what": "The first kick out of a centre ball-up: how long from his mind to the boot, how hard and how high, and how far it falls short or carries past. Not sourced, not ruled. It leaves at once, and the ball-up ends with it. Where he means it to go is ruled (DIR-2026-12-13-KICK), and so is how far to one side it strays (DIR-2026-12-13-STRAY)."
+			"what": "The first kick out of a centre ball-up: how long from his mind to the boot, and how far it falls short or carries past. Not sourced, not ruled. It leaves at once, and the ball-up ends with it. Where he means it to go is ruled (DIR-2026-12-13-KICK), and so is how far to one side it strays (DIR-2026-12-13-STRAY). How it flies is sourced (body.json kick_flies)."
+		},
+		"S-kick-turn": {
+			"section": "spec",
+			"what": "How fast a drop punt turns end over end. Not sourced. It flies with no turning of its own, so which way up it lands, and how it bounces, is not right yet."
 		},
 		"S-tackle-order": {
 			"section": "spec",

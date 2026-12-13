@@ -330,6 +330,8 @@ func run() -> void:
 	_t("_test_where_he_kicks_it")
 	_t("_test_vision_decides_whether_he_sees_where_to_kick_it")
 	_t("_test_a_kick_strays_by_his_kicking_and_who_is_on_him")
+	_t("_test_a_kick_flies_through_the_air")
+	_t("_test_the_ball_he_kicks_comes_down_where_it_goes")
 	_t("_test_his_handball_goes_to_his_nearest_team_mate")
 	_t("_test_one_of_theirs_may_get_a_hand_in_on_a_handball")
 	_t("_test_a_spill_runs_on_and_nobody_grabs_it_at_once")
@@ -1601,7 +1603,8 @@ func _test_world_refuses_by_name() -> void:
 			"handball_aimed_to_m", "handball_firm_mps", "handball_firm_at_m", "handball_most_at_m",
 			"handball_reach_in_share", "spill_pace_mps", "handball_good_share", "handball_good_rating",
 			"handball_good_per_point", "handball_own_fault_share", "usual_pressure",
-			"kick_stray_deg", "kick_stray_rating", "kick_stray_per_point", "kick_stray_pressed"]:
+			"kick_stray_deg", "kick_stray_rating", "kick_stray_per_point", "kick_stray_pressed",
+			"kick_adds_short_mps", "kick_adds_short_m", "kick_adds_long_mps", "kick_adds_long_m", "kick_drag", "air_density_kgm3"]:
 		var no_line: Dictionary = (d.rules as Dictionary).duplicate(true)
 		(no_line["body"] as Dictionary).erase(gone)
 		var less = bd.from_parts(no_line, d.grounds, d.boundaries)
@@ -4759,13 +4762,15 @@ func _test_a_kick_strays_by_his_kicking_and_who_is_on_him() -> void:
 				return
 			w._kicking[h] = float(c[1])
 			w._kicking[o] = 99.0   # another man's Kicking counts for nothing
+			w._adds_short = 30.0   # a boot that always gets there: quicker to work out, same line
+			w._adds_long = 30.0
 			var at := mid + Vector2(27.0, -36.0) * float(side)   # 45 m off
 			w._minds[0].plays[h] = {"ball": "kick", "to": -1, "at": at}
 			var lefts := 0
 			var inside := 0
 			var far := 0
 			var odd := 0
-			var looks := TACKLES
+			var looks := 1000
 			for n in looks:
 				_stand(w, there)
 				_hand_ball(w, h)
@@ -4794,6 +4799,164 @@ func _test_a_kick_strays_by_his_kicking_and_who_is_on_him() -> void:
 					and absf(far - 0.82 * looks) <= room + 0.01 * looks,
 					"%s, %s: of %d kicks %d go left, %d land within %.1f m and %d within twice that, %d odd" % [
 							"home" if side == 1 else "away", c[0], looks, lefts, inside, c[3], far, odd])
+
+
+## A kicked ball followed here by its own sum, a millisecond at a time: what the air and
+## gravity do to it until it is back down at `height`: [where, how long, how high].
+func _kick_by_hand(d, from: Vector3, v: Vector3, height: float) -> Array:
+	var g := float(d.number("gravity_mps2"))
+	var across := PI * pow(float(d.number("ball_short_semi_m")), 2.0)
+	var at := from
+	var t := 0.0
+	var top := from.z
+	while t < 12.0:
+		var pull := -0.5 * float(d.number("air_density_kgm3")) * across * float(d.number("kick_drag")) * v.length() / float(d.number("ball_mass_kg"))
+		var next := v + (v * pull + Vector3(0.0, 0.0, -g)) * 0.001
+		at += (v + next) * 0.0005
+		v = next
+		t += 0.001
+		top = maxf(top, at.z)
+		if v.z < 0.0 and at.z <= height:
+			return [at, t, top]
+	return [Vector3.INF, t, top]
+
+
+## How a kick flies (body.json kick_flies): the boot's pace on top of his run, the air
+## holding it back, as flat as gets there, as hard as it takes when that is not hard enough.
+func _test_a_kick_flies_through_the_air() -> void:
+	var d = _d()
+	var bb = _cls("BrainBall")
+	if d == null or bb == null:
+		return
+	var g := float(d.number("gravity_mps2"))
+	var k: float = bb.kick_air(d)
+	var from := Vector3(3.0, -2.0, 1.0)
+	var worst := 0.0
+	var bad: Array = []
+	var flew := 0
+	for far in [15.0, 30.0, 45.0, 58.0]:
+		for run in [Vector2.ZERO, Vector2(6.0, 0.0), Vector2(0.0, 6.0), Vector2(0.0, -6.0), Vector2(-4.0, 0.0)]:
+			for adds in [20.0, 25.0]:
+				var off := Vector2(far, 0.0).rotated(2.1)
+				var his := (run as Vector2).rotated(2.1)
+				var to := Vector2(from.x, from.y) + off
+				var out: Vector3 = bb.kick_velocity(from, to, his, adds, k, g)
+				var there := _kick_by_hand(d, from, out, from.z)
+				worst = maxf(worst, Vector2(there[0].x, there[0].y).distance_to(to))
+				var boot := out - Vector3(his.x, his.y, 0.0)
+				flew += 1
+				var up := atan2(boot.z, Vector2(boot.x, boot.y).length())
+				# Three degrees either way with the same boot along the same line: flatter always
+				# falls short, and when he had to kick it harder than usual, higher does as well.
+				var line := off.normalized()
+				var his_along := his.dot(line)
+				var boot_along := Vector2(out.x, out.y).dot(line) - his_along
+				var gets := []
+				for turn in [-0.05, 0.05]:
+					var turned := Vector2(boot_along, boot.z).rotated(turn)
+					var flat := line * (his_along + turned.x)
+					var t := _kick_by_hand(d, from, Vector3(flat.x, flat.y, turned.y), from.z)
+					gets.append((Vector2(t[0].x, t[0].y) - Vector2(from.x, from.y)).length())
+				var harder := boot.length() > float(adds) + 0.001
+				if boot.length() < float(adds) - 0.001 or gets[0] > far - 0.001 or (harder and gets[1] > far - 0.001) \
+						or (not harder and gets[1] < far):
+					bad.append([far, run, adds, boot.length(), rad_to_deg(up), gets])
+	_check(bad.is_empty() and flew == 40 and worst < 0.05, "%d kicks come down where he meant, %.4f m off at worst, as flat and no harder than it takes: %s" % [
+			flew, worst, str(bad.slice(0, 4))])
+	for nowhere in [Vector2(from.x, from.y), Vector2.INF, Vector2(NAN, 0.0)]:
+		_check(bb.kick_velocity(from, nowhere, Vector2.ZERO, 22.0, k, g) == Vector3.ZERO, "to %s is no kick" % str(nowhere))
+	# The ball follows the same path whatever the step, meets the grass where landing() says,
+	# and bounces; only a kick is held back.
+	var out: Vector3 = bb.kick_velocity(from, Vector2(48.0, -2.0), Vector2.ZERO, 25.0, k, g)
+	var grass := _kick_by_hand(d, from, out, 0.0)
+	for step in [0.025, 0.1, 0.7]:
+		var ball = bb.new(d)
+		ball.launch_kick(from, out, k)
+		var told: Dictionary = ball.landing(from, out, k)
+		_check((told["at"] as Vector3).distance_to(Vector3(grass[0].x, grass[0].y, 0.0)) < 0.05 and absf(float(told["t"]) - float(grass[1])) < 0.005,
+				"a kick is told down at %s after %.3f s, it is %s after %.3f" % [str(told["at"]), told["t"], str(grass[0]), grass[1]])
+		var t := 0.0
+		while t + float(step) < float(told["t"]):
+			ball.step(step)
+			t += float(step)
+		_check(ball.landings == 0 and ball.mode == bb.Mode.FLIGHT, "still up after %.3f s in steps of %.3f" % [t, step])
+		ball.step(float(told["t"]) - t + 1.0e-4)
+		_check(ball.landings == 1 and ball.has_bounced and ball.pos.distance_to(told["at"]) < 0.02 and ball.vel.z > 0.0,
+				"and bounces there in steps of %.3f: %s" % [step, str(ball.pos)])
+	var ball = bb.new(d)
+	for what in ["launch", "hold", "roll", "set_dead"]:
+		ball.launch_kick(from, out, k)
+		match what:
+			"launch": ball.launch(from, out)
+			"hold": ball.hold(3, from)
+			"roll": ball.roll(Vector2.ZERO, Vector2(3.0, 0.0))
+			_: ball.set_dead(from)
+		_check(ball.air == 0.0, "the air holds back nothing but a kick: %s" % what)
+	# As real kicks look: 45 m from a standstill is up about 3 s (the 2021 grand final's
+	# 45-50 m kicks; a check, not a setting), and a man on the run kicks it flatter and quicker.
+	var still := _kick_by_hand(d, from, bb.kick_velocity(from, Vector2(48.0, -2.0), Vector2.ZERO, 24.3, k, g), from.z)
+	var ran := _kick_by_hand(d, from, bb.kick_velocity(from, Vector2(48.0, -2.0), Vector2(6.0, 0.0), 24.3, k, g), from.z)
+	_check(still[1] > 2.7 and still[1] < 3.4 and ran[1] < still[1] - 0.4 and ran[2] < still[2] - 3.0,
+			"45 m takes %.2f s and gets %.1f m up from a standstill, %.2f and %.1f on the run" % [still[1], still[2], ran[1], ran[2]])
+
+
+## In the world the ball leaves his boot for where the kick goes, stray and all, with his
+## run in it, and comes down there.
+func _test_the_ball_he_kicks_comes_down_where_it_goes() -> void:
+	var d = _d()
+	var bb = _cls("BrainBall")
+	if d == null or bb == null:
+		return
+	for side in [1, -1]:
+		var h := 6 if side == 1 else 24
+		var mid := Vector2(3.0, 2.0)
+		var there := [[h, mid, 50, 50]]
+		for k in 36:
+			if k != h:
+				there.append([k, Vector2(-40.0 if k < 18 else 40.0, 20.0 - 2.5 * (k % 18)), 50, 50])
+		var w = _tackle_world(h, there)
+		if w == null:
+			return
+		for far in [20.0, 30.0, 40.0, 50.0]:
+			var run := Vector2(5.0, 2.0) * float(side)
+			var at: Vector2 = mid + Vector2(far, 0.0) * float(side)
+			_stand(w, there)
+			_hand_ball(w, h)
+			w.over = ""
+			w._holder = h
+			w._held_from = w.steps + 1 - w.react_steps
+			w.gone_at = []
+			w.caught_by = -1
+			w._plan = "kick"
+			w._plan_by = h
+			w._plan_to = -1
+			w._plan_at = at
+			w._minds[0].plays[h] = {"ball": "kick", "to": -1, "at": at}
+			w._first[h] = w.steps + 1   # he has made up his mind: no thinking on the way
+			w.men[h]["move"].set_velocity(run)
+			w.men[h]["move"].set_target(mid + run * 20.0)
+			w.step()
+			var kicked: Dictionary = w.kicked
+			var his: Vector2 = w.men[h]["move"].vel
+			_check(w.ok() and w.over == "kick" and w.ball.mode == bb.Mode.FLIGHT and w.ball.holder == -1 and w.ball.air > 0.0,
+					"the ball is off his boot: %s" % str(w.problems))
+			var adds := 22.1 + 2.9 * (at.distance_to(kicked["from"]) - 30.0) / 20.0
+			var boot: float = (w.ball.vel - Vector3(his.x, his.y, 0.0)).length()
+			_check(absf(boot - adds) < 0.01 or (far > 35.0 and boot > adds), "%.0f m off the boot adds %.2f m/s, %.2f here" % [far, boot, adds])
+			var down := _kick_by_hand(d, w.ball.pos, w.ball.vel, w.ball.pos.z)
+			_check(his.length() > 3.0 and Vector2(down[0].x, down[0].y).distance_to(kicked["goes"]) < 0.05,
+					"running %s it comes down at %s, meant for %s" % [str(his), str(down[0]), str(kicked["goes"])])
+		_stand(w, there)
+		_hand_ball(w, h)
+		w.over = ""
+		w._holder = h
+		w._held_from = w.steps + 1 - w.react_steps
+		w._first[h] = w.steps + 1
+		w._plan = "kick"
+		w._plan_by = h
+		w._plan_at = Vector2.INF
+		w.step()
+		_check(not w.ok() and str(w.problems).contains("no real place"), "a kick to nowhere stops the world by name: %s" % str(w.problems))
 
 
 ## A man nobody has caught can handball it straight to the nearest of theirs within 3 m of
@@ -4907,6 +5070,7 @@ func _test_who_gets_there_first() -> void:
 				w._plan = str((c[4] as Dictionary)["ball"])
 				w._plan_by = h
 				w._plan_to = h + int((c[4] as Dictionary).get("to", 0))
+				w._plan_at = mid * 9.0
 				var seen: int = (w.happenings as Array).size()
 				w.step()
 				var kinds: Array = (w.happenings as Array).slice(seen).map(func(e): return str(e["kind"]))

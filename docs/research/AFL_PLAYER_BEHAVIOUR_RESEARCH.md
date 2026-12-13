@@ -1007,6 +1007,7 @@ Notes on the evidence (second pass):
 | BALL07 | Ball, weighted balls and foot-ball interaction (JSSM Suppl 10) | 2007 | https://www.jssm.org/suppls/10/Suppl.10.p44-46.pdf |
 | VU-BALL | Farrow, Ball and Westerbeek, VU/AFL ball study, executive summary | ? | s.afl.com.au (AFL BALL Executive Summary; full URL not kept) |
 | ALAM12 | Alam et al., Aerodynamics of oval shaped sports balls (AFMC 2012) | 2012 | University of Melbourne AFMC 2012 proceedings, paper 346 |
+| NASA-AIR | NASA Glenn Research Center, Beginner's Guide to Aeronautics, Air properties definitions | ? | https://www.grc.nasa.gov/www/K-12/airplane/airprop.html |
 | PEAC17 | Peacock, Ball and Taylor, The impact phase of drop punt kicking | 2017 | https://europepmc.org/article/MED/28112577 |
 | PARR09 | Parrington et al., Biomechanical analysis of the handball in Australian football | 2009 | https://ojs.ub.uni-konstanz.de/cpa/article/view/3225 |
 | PARR12 | Parrington, Ball and MacMahon, Square to the target? Coaching cues and technical analysis of the Australian football handball (ISBS 2012) | 2012 | https://ojs.ub.uni-konstanz.de/cpa/article/view/5255 |
