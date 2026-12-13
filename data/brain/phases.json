@@ -1306,7 +1306,7 @@
 			{
 				"value": null,
 				"gap": "F11",
-				"text": "Lead distances and spill-zone distances."
+				"text": "Lead distances and spill-zone distances in metres (who leads where after a centre ball-up is in jobs.json lead)."
 			}
 		]
 	},

@@ -416,7 +416,7 @@ func _roll(dt: float) -> void:
 ## when even that does not get there. `g` is gravity.
 static func handball_velocity(from: Vector2, at: Vector2, run: Vector2, aimed: float, most: float, g: float) -> Vector3:
 	var off := at - from
-	if off == Vector2.ZERO:
+	if off == Vector2.ZERO or off.length() > most * most / g:
 		return Vector3.ZERO
 	# In the air for t seconds and taken as high as it left, the ball goes off + run * t
 	# along the ground and leaves going up at g * t / 2. By s = 1 / t, the pace that takes
@@ -499,6 +499,24 @@ static func kick_velocity(from: Vector3, at: Vector2, run: Vector2, adds: float,
 			high = mid
 	var out := line * (along + boot * cos(high))
 	return Vector3(out.x, out.y, boot * sin(high))
+
+
+## How long a kick of `far` m is in the air, from a man running at `along` m/s down its line.
+static func kick_secs(far: float, along: float, adds: float, held_back: float, g: float) -> float:
+	var out := kick_velocity(Vector3.ZERO, Vector2(far, 0.0), Vector2(along, 0.0), adds, held_back, g)
+	return 0.0 if out == Vector3.ZERO else float(_down_to(Vector3.ZERO, out, held_back, g, 0.0)[2])
+
+
+## What the boot adds to a kick (body.json kick_flies): the pace at the short distance, that
+## distance, and the same for the long one. NAN where a line is missing.
+static func kick_boot(data: BrainData) -> Array:
+	return [data.need("kick_adds_short_mps"), data.need("kick_adds_short_m"),
+			data.need("kick_adds_long_mps"), data.need("kick_adds_long_m")]
+
+
+## How much pace the boot adds in a kick of `far` m, by `boot` (kick_boot).
+static func kick_adds(far: float, boot: Array) -> float:
+	return float(boot[0]) + (float(boot[2]) - float(boot[0])) * (far - float(boot[1])) / (float(boot[3]) - float(boot[1]))
 
 
 ## The angle up that carries a kick furthest, and how far that is.

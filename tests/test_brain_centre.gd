@@ -4881,8 +4881,7 @@ func _test_a_kick_strays_by_his_kicking_and_who_is_on_him() -> void:
 				return
 			w._kicking[h] = float(c[1])
 			w._kicking[o] = 99.0   # another man's Kicking counts for nothing
-			w._adds_short = 30.0   # a boot that always gets there: quicker to work out, same line
-			w._adds_long = 30.0
+			w._boot = [30.0, 0.0, 30.0, 1.0]   # a boot that always gets there: quicker to work out, same line
 			var at := mid + Vector2(27.0, -36.0) * float(side)   # 45 m off
 			w._minds[0].plays[h] = {"ball": "kick", "to": -1, "at": at}
 			var lefts := 0

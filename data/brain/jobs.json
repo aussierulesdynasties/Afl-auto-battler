@@ -182,7 +182,17 @@
 				]
 			},
 			{
-				"text": "After a centre tap a forward leads. Where to and when: no source found says (the page once cited for it does not).",
+				"text": "After the ball is hit, by role, while his side has it or is first to it: a Key forward leads hard at the ball, and when his man beats him, or he is out of room, he turns back for goal for one over the top. A General forward leads into the space the nearest Key forward left; with no Key forward in the side he leads as one. A High half forward is off up the ground as soon as the ball is hit, to be in the clear for the short kick.",
+				"src": [
+					"DIR-2026-12-13-FWDROLES",
+					"YC24",
+					"SEN25F",
+					"DIR-2026-12-13-ROLES17"
+				],
+				"note": "The builder's readings: his man has beaten him when an opponent within 2 m of him (body clear_of_m) is nearer the ball than he is; out of room is the shortest kick that can be marked from the ball (body kick_mark_least_m); the space is where that Key forward stood as the ball was hit; the short kick is that shortest kick and an arm's reach off the ball. Until the ball is hit forwards hold their place."
+			},
+			{
+				"text": "Where and when a forward with no forward role leads after a centre tap: no source found says.",
 				"gap": "F11"
 			}
 		],
@@ -251,6 +261,14 @@
 				"src": [
 					"TW-KI"
 				]
+			},
+			{
+				"text": "A Pressure forward heads for whoever is about to get it for them: the opponent first to a loose ball, the man with it, or, while his own side has it, the opponent nearest our man.",
+				"src": [
+					"DIR-2026-12-13-FWDROLES",
+					"DIR-2026-12-13-ROLES17"
+				],
+				"note": "The builder's readings: who is about to get it; and with two Pressure forwards in a side the nearer goes and the other plays as before, so they do not swarm."
 			}
 		],
 		"ratings": [
@@ -309,6 +327,15 @@
 					"DIR-2026-12-13-BLOCKS",
 					"GF26"
 				]
+			},
+			{
+				"text": "Once his side has it, by role: a Dashing half back runs forward for the handball, up to within a handball of the man with it and then past him at goal, the nearest way nobody can shut. A Distributor finds the clear behind the ball, a handball's length back, to take a short one; with it, and nobody within 3 m, he kicks as soon as there is somebody to kick to.",
+				"src": [
+					"DIR-2026-12-13-DEFROLES",
+					"AFLV26",
+					"DIR-2026-12-13-ROLES17"
+				],
+				"note": "The builder's readings: a handball's length is body handball_most_at_m; and with two of them in a side the nearer goes and the other stays with his man."
 			}
 		],
 		"ratings": [
@@ -420,6 +447,16 @@
 					"DIR-2026-12-11-BACKS",
 					"DIR-2026-12-11-MANFIRST"
 				]
+			},
+			{
+				"text": "By role, once the ball is hit: a Key defender stays an arm's reach goal side of his man, whoever has the ball, and runs with him on the lead. A Lockdown small defender is right on his man, touching him, wherever he goes: shoulder to shoulder with him when he runs the defender's way, not in his path, because a block is a free kick unless the ball is within 5 m. Every other defender minds his man the same as a Key defender until his own job starts.",
+				"src": [
+					"DIR-2026-12-13-DEFROLES",
+					"WAFB14",
+					"YC24",
+					"DIR-2026-12-13-ROLES17",
+					"LAWS26"
+				]
 			}
 		],
 		"ratings": [
@@ -517,6 +554,15 @@
 				"src": [
 					"GF21"
 				]
+			},
+			{
+				"text": "A Goal sneak stays near goal while his side has it or is first to it, no further from goal than he was when the ball was hit, sliding across to stay in front of it on the ball's line, and gets to the front of the pack when it comes in.",
+				"src": [
+					"DIR-2026-12-13-FWDROLES",
+					"GF21",
+					"DIR-2026-12-13-ROLES17"
+				],
+				"note": "Not played yet: getting to the front of the pack starts with the first kick, where the play still stops."
 			}
 		],
 		"ratings": [
@@ -571,6 +617,16 @@
 					"ABC15",
 					"SPEN19"
 				]
+			},
+			{
+				"text": "An Interceptor drops off his man once the other side has the ball, to the nearest place in the line of the kick: between the man with it and the goal he defends, far enough off for the kick to be marked and no further than that man can kick.",
+				"src": [
+					"DIR-2026-12-13-DEFROLES",
+					"ABC15",
+					"SPEN19",
+					"DIR-2026-12-13-ROLES17"
+				],
+				"note": "The builder's reading: with two Interceptors in a side the nearer to that line goes and the other stays with his man."
 			}
 		],
 		"ratings": [

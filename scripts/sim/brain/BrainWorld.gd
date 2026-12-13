@@ -292,12 +292,9 @@ var _stray := NAN
 var _stray_rating := NAN
 var _stray_per_point := NAN
 var _stray_pressed := NAN
-## How a kick flies (body.json kick_flies): the pace the boot adds at two distances, and how
+## How a kick flies (body.json kick_flies): what the boot adds (BrainBall.kick_boot), and how
 ## hard the air holds the ball back (BrainBall.kick_air).
-var _adds_short := NAN
-var _adds_short_m := NAN
-var _adds_long := NAN
-var _adds_long_m := NAN
+var _boot: Array = []
 var _kick_air := NAN
 ## Each man's job as his mind last gave it ("" for none).
 var _jobs := PackedStringArray()
@@ -732,7 +729,7 @@ func _is_due_to_play() -> bool:
 
 ## How much pace the boot adds to the ball in a kick of `far` m (body.json kick_flies).
 func kick_adds(far: float) -> float:
-	return _adds_short + (_adds_long - _adds_short) * (far - _adds_short_m) / (_adds_long_m - _adds_short_m)
+	return BrainBall.kick_adds(far, _boot)
 
 
 ## How far off line a man of `kicking` kicks with one of `pressure` on him (0 for nobody), in
@@ -965,12 +962,9 @@ func _timing() -> void:
 	if is_nan(_stray + _stray_rating + _stray_per_point + _stray_pressed):
 		problems.append("world: no sourced kick_stray_deg, kick_stray_rating, kick_stray_per_point or kick_stray_pressed")
 		return
-	_adds_short = data.need("kick_adds_short_mps")
-	_adds_short_m = data.need("kick_adds_short_m")
-	_adds_long = data.need("kick_adds_long_mps")
-	_adds_long_m = data.need("kick_adds_long_m")
+	_boot = BrainBall.kick_boot(data)
 	_kick_air = BrainBall.kick_air(data)
-	if is_nan(_adds_short + _adds_short_m + _adds_long + _adds_long_m + _kick_air):
+	if _boot.any(is_nan) or is_nan(_kick_air):
 		problems.append("world: no sourced kick_adds_short_mps, kick_adds_short_m, kick_adds_long_mps, kick_adds_long_m, kick_drag or air_density_kgm3")
 		return
 	react_steps = _whole(reaction, "a reaction (reaction_s)")

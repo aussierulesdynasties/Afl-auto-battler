@@ -1282,6 +1282,20 @@
 			"where": "question box, 13 Dec 2026, late evening AEDT, clip jackson_nankervis, after his \"hows it possible? sounds like match log scripting to me\"",
 			"what": "What two rucks' bodies do once the ball is hit: they bump bodies and land shoulder to shoulder, so Nankervis can get his body in front of Jackson. Option B was flying past each other as before and landing about 2.5 m apart. The catch he was told: Nankervis only blocks the path; being stronger doesn't count in the pushing yet, and Jackson won't step around him yet, so he can be held up longer than he really would be."
 		},
+		"DIR-2026-12-13-FWDROLES": {
+			"kind": "director",
+			"date": "2026-12-13",
+			"words": "A. Each his own job (Recommended)",
+			"where": "question box, 13 Dec 2026, late evening AEDT: \"Say their mid wins the tap and runs clear with the ball. What should each forward be doing before he kicks it?\"",
+			"what": "What each forward role does before the first kick. The option: Hogan (Key) leads hard at the kicker, and turns back for one over the top if his man beats him. Fritsch (General) leads into the space Hogan leaves. Neal-Bullen (High half) runs up the ground as soon as the ball is hit, to be the short kick. Schultz (Pressure) heads for whoever is about to get it for them. Papley (Goal sneak) stays near goal, then gets to the front of the pack. The catch he was told: with Neal-Bullen and Schultz up the ground, fewer are left near goal."
+		},
+		"DIR-2026-12-13-DEFROLES": {
+			"kind": "director",
+			"date": "2026-12-13",
+			"words": "A. Each his own job (Recommended)",
+			"where": "question box, 13 Dec 2026, late evening AEDT: \"What should each defender be doing from when the ball is hit until the first kick?\"",
+			"what": "What each defender role does before the first kick. The option: Weitering (Key) goal side of his man, and runs with him on the lead. Hardwick (Lockdown small) right on his man, wherever he goes. Lever (Interceptor), once they have the ball, drops off his man into the line of the kick. Clark (Dashing half back), once his side has it, runs forward for the handball. Bowey (Distributor), once his side has it, finds space behind the ball to take a short one and pick out a target. The catch he was told: Lever's man can be open for a short kick, and Clark's is loose if they win it back."
+		},
 		"DIR-2026-12-05-VISION": {
 			"kind": "director",
 			"date": "2026-12-05",

@@ -773,7 +773,7 @@
 	"handball_most_mps": {
 		"value": 10.4,
 		"unit": "m/s",
-		"text": "The hardest he can hit a handball: an elite AFL player's hand reaches 10.4 m/s flat out. In the air that carries a ball about 11 m, as far as game handballs go (under 2 m to over 10 m).",
+		"text": "The hardest he can hit a handball: an elite AFL player's hand reaches 10.4 m/s flat out. In the air that carries a ball about 11 m, as far as game handballs go (under 2 m to over 10 m), so a man further off than that as it leaves gets none, however fast he is running in.",
 		"src": [
 			"DIR-2026-12-13-PACE",
 			"PARR09"
@@ -933,7 +933,7 @@
 			"DIR-2026-12-13-KICK",
 			"DIR-2026-12-05-VISION"
 		],
-		"note": "The builder's readings: the Pressure is that of the nearest man within 3 m, and with nobody that near he sees it; an open man more than 3 m behind him up the ground is not in a good position (good_position), one on the wing level with him is; of two open men, the one nearest goal; the edge is one rating less the other; his man is the opponent nearest him; a forward is one of the six of the forward line, and only one nearer goal than the kicker counts."
+		"note": "The builder's readings: the Pressure is that of the nearest man within 3 m, and with nobody that near he sees it; an open man more than 3 m behind him up the ground is not in a good position (good_position), one on the wing level with him is; of two open men, the one nearest goal; the edge is one rating less the other; his man is the opponent nearest him; a forward is one of the six of the forward line, and only one nearer goal than the kicker counts. A kick goes to where a running man will be as it comes down if he keeps his line, and how far it is and whether he is in range go by that place; an open man has nobody within 2 m of him as it leaves, and nobody who will be within 2 m of that place when it gets there."
 	},
 	"kick_range": {
 		"text": "How far a man can kick goes by his Kicking: 30 m and 0.35 m more for each point, so Daicos (64) 52 m and Viney (38) 43 m. With no forward that near he kicks as far as he can at the nearest one. The game's one function for it (MatchSim.kick_range) is used, not a copy.",

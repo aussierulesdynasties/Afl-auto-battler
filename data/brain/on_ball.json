@@ -60,7 +60,7 @@
 			"src": [
 				"DIR-2026-12-13-HOLDER"
 			],
-			"note": "Not played yet: where and when a forward leads is gap F11. How Vision decides where a kick out of a ball-up goes is body.json kick_goes."
+			"note": "Forwards lead now (jobs.json lead), and a man who means to kick it sees them; running past a chance to kick to one is still open. How Vision decides where a kick out of a ball-up goes is body.json kick_goes."
 		},
 		{
 			"text": "If he has marked in space, he looks for a short kick he can keep; if it is covered, he kicks long down the line or switches.",
