@@ -4486,8 +4486,8 @@ func _test_what_he_does_goes_by_who_is_near_him() -> void:
 ## (DIR-2026-12-13-MISSED, "B. Vision and who's on him"), as often as the box's table said.
 ## When he does he does what he would with nobody open: the quicker runs, the stronger takes
 ## him on, the man who is neither kicks, though a clear mate stands behind him. One look
-## each time he wins the ball: it stands however often he thinks, and the next gather is a
-## new one. With two on him, or nobody, he never misses.
+## each time he wins the ball: it stands however often he thinks and whoever comes at him
+## next, and the next gather is a new one. With two on him, or nobody, he never misses.
 func _test_he_can_miss_the_open_man() -> void:
 	var d = _d()
 	var pl = _cls("BrainPlayer")
@@ -4513,6 +4513,8 @@ func _test_he_can_miss_the_open_man() -> void:
 					[h + 1, (at + (c[3] as Vector2)) * side, 70, 50]]
 			if int(c[5]) == 2:
 				there.append([o + 1, (at + Vector2(-2.9, 0.0)) * side, 50, 50, 50, 95])
+			else:   # the man who comes next: as quick and as strong as the first
+				there.append([o + 2, (at + off * 5.0) * side, 70, 50])
 			var w = _choice_world(h, there)
 			if w == null:
 				return
@@ -4528,8 +4530,15 @@ func _test_he_can_miss_the_open_man() -> void:
 					missed += 1
 					other[str(out["ball"])] = int(other.get(str(out["ball"]), 0)) + 1
 				for q in 2:
+					# another man of theirs, who presses nobody, takes the first one's place
+					if q == 1 and int(c[5]) == 1:
+						w.men[o]["move"].pos = (at + off * 5.0) * side
+						w.men[o + 2]["move"].pos = (at + off) * side
 					if str((mind.think(h, w.view(h), w.ground, dice) as Dictionary)["ball"]) != str(out["ball"]):
 						moved += 1
+				w.men[o]["move"].pos = (at + off) * side
+				if int(c[5]) == 1:
+					w.men[o + 2]["move"].pos = (at + off * 5.0) * side
 			var p: float = mind.miss_chance(44.0, 95.0) if int(c[5]) == 1 else 0.0
 			_check(w.ok() and absf(missed - p * LOOKS) <= PACK_SPREADS * sqrt(LOOKS * p * (1.0 - p)) and moved == 0
 					and (p == 0.0 or other.keys() == [c[4]]),
@@ -4547,7 +4556,7 @@ func _test_a_handball_can_go_straight_to_the_tackler() -> void:
 	if d == null or bb == null:
 		return
 	var mid := Vector2(3.0, 2.0)
-	for c in [["Daicos, Viney 2 m off", 73, 95, [Vector2(0.0, 2.0)], 0, 6], ["Dangerfield, Viney 2 m off", 26, 95, [Vector2(0.0, 2.0)], 0, 10],
+	for c in [["Daicos, Viney 2 m off", 73, 95, [Vector2(0.0, 2.0)], 0, 6], ["Dangerfield, Viney 2.9 m off", 26, 95, [Vector2(0.0, 2.9)], 0, 10],
 			["Daicos, a usual presser", 73, 67, [Vector2(0.0, 2.0)], 0, 4], ["Dangerfield, a usual presser", 26, 67, [Vector2(0.0, 2.0)], 0, 7],
 			["two of theirs, the second on the list nearer", 26, 95, [Vector2(0.0, 2.8), Vector2(-1.6, 0.0)], 1, 10],
 			["nobody within 3 m", 26, 95, [Vector2(0.0, 3.1)], -1, 0]]:
@@ -4557,7 +4566,7 @@ func _test_a_handball_can_go_straight_to_the_tackler() -> void:
 			var there := [[h, mid, 50, 99, c[1], 50], [h + 1, mid + Vector2(4.0, 0.0), 50, 50],
 					[h + 2, mid + (c[3][maxi(c[4], 0)] as Vector2) * 1.2, 50, 50, 50, 99]]   # a mate at that man's elbow
 			for n in (c[3] as Array).size():
-				there.append([o + n, mid + (c[3][n] as Vector2), c[2], 50])
+				there.append([o + n, mid + (c[3][n] as Vector2), c[2], 50, 99, 50])   # a fine handballer himself
 			for k in 36:
 				if not there.any(func(t): return int(t[0]) == k):
 					there.append([k, Vector2(-40.0 if k < 18 else 40.0, 20.0 - 2.5 * (k % 18)), 50, 50])
@@ -4567,9 +4576,10 @@ func _test_a_handball_can_go_straight_to_the_tackler() -> void:
 			w._minds[0].plays[h] = {"ball": "handball", "to": h + 1}
 			var p: float = w.astray_chance(float(c[1]), float(c[2])) if int(c[4]) >= 0 else 0.0
 			_check(absf(p * 100.0 - float(c[5])) <= 0.5, "%s: told %d in 100, the game has %.1f" % [c[0], c[5], p * 100.0])
-			if c[0].begins_with("Daicos") or c[0].ends_with("usual presser"):
+			if c[0].ends_with("usual presser"):
 				continue
 			var won := {}
+			var stale := 0
 			for n in STRAYS:
 				_stand(w, there)
 				_hand_ball(w, h)
@@ -4587,11 +4597,12 @@ func _test_a_handball_can_go_straight_to_the_tackler() -> void:
 						break
 					w.step()
 				won[int(w.ball.holder)] = int(won.get(int(w.ball.holder), 0)) + 1
+				stale += 1 if w._astray else 0   # the next man's own handball is open to a hand in again
 				(w.happenings as Array).clear()
 				w._heard.fill(0)
 			var to := o + maxi(c[4], 0)
 			var got := int(won.get(to, 0))
-			_check(w.ok() and got + int(won.get(h + 1, 0)) == STRAYS and absf(got - p * STRAYS) <= PACK_SPREADS * sqrt(STRAYS * p * (1.0 - p)),
+			_check(w.ok() and stale == 0 and got + int(won.get(h + 1, 0)) == STRAYS and absf(got - p * STRAYS) <= PACK_SPREADS * sqrt(STRAYS * p * (1.0 - p)),
 					"%s, %s: %d of %d go straight to him, %.0f expected: %s %s" % ["home" if side == 1 else "away", c[0], got, STRAYS,
 							p * STRAYS, str(won), _said(w)])
 
@@ -4599,8 +4610,8 @@ func _test_a_handball_can_go_straight_to_the_tackler() -> void:
 ## When a tackler is due his go as the man is due to kick or handball it, the man gets it
 ## away first by his Contested ball's share of his Contested ball and the tackler's Pressure
 ## (DIR-2026-12-13-FIRST, "A. Contested ball v Pressure (Recommended)"), and so is caught as
-## often as the box's table said. With two there the nearest counts. It is the same when the
-## tackler gets there later. A man who runs, or has nobody he can handball it to, always has
+## often as the box's table said. With two there the nearest counts. It is the same however
+## long he has held it. A man who runs, or has nobody he can handball it to, always has
 ## to beat the tackle, and with nobody within a metre he always gets it away.
 func _test_who_gets_there_first() -> void:
 	var d = _d()
@@ -4614,7 +4625,7 @@ func _test_who_gets_there_first() -> void:
 	for c in [["Daicos, Viney on him, kicks", 78, 50, [[by, 95]], kick, 0, 45, 36],
 			["Daicos, Viney on him, handballs", 78, 50, [[by, 95]], {"ball": "handball", "to": 1}, 0, 45, 36],
 			["Sidebottom, Viney on him", 39, 57, [[by, 95]], kick, 0, 29, 44], ["Neale, a usual presser", 90, 94, [[by, 67]], kick, 0, 57, 18],
-			["Dangerfield, Viney gets there 1 s later", 52, 69, [[by, 95]], kick, 40, 35, 37],
+			["Dangerfield, who has held it 1 s longer, Viney on him", 52, 69, [[by, 95]], kick, 40, 35, 37],
 			["two there, the second on the list nearer", 78, 50, [[mid + Vector2(0.0, 0.9), 20], [mid - Vector2(0.0, 0.6), 95]], kick, 0, 45, -1],
 			["he runs", 78, 50, [[by, 95]], {"ball": "run"}, 0, 0, 66],
 			["nobody he can handball it to", 78, 50, [[by, 95]], {"ball": "handball", "to": 2}, 0, 0, 66],

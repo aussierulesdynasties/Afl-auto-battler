@@ -121,12 +121,12 @@ var _g := NAN
 var _got_at := 0.0
 var _run_up := INF
 ## Missing the open man (body.json miss_open): [low, high] of how often, the two Vision
-## ratings those are for, high share first, and a usual presser; and how good his one look
-## since he gathered it was, from 0 (he misses) to 1, NAN before he has taken it.
+## ratings those are for, high share first, and a usual presser; and how his one look since
+## he gathered it went: 1 he missed, 0 he did not, -1 before he has taken it.
 var _miss: Array = []
 var _miss_vision: Array = []
 var _usual := NAN
-var _look := NAN
+var _look := -1
 
 
 ## The 36 minds for `home` v `away` (FormationView.assign lists; the bench is
@@ -243,7 +243,7 @@ func think(_i: int, view: BrainView, ground: BrainGround, dice) -> Dictionary:
 				if h["kind"] == "gather" and int(h["i"]) == _me:
 					_got_at = at
 					_run_up = INF
-					_look = NAN
+					_look = -1
 			"handball", "spill":
 				out_at = float(h["t"])
 	if job != "":
@@ -347,12 +347,12 @@ func _with_the_ball(view: BrainView, ground: BrainGround, dice, out: Dictionary)
 	out["why"] = "he gets rid of it: %s" % ("he kicks it" if to < 0 else "to a team-mate in the clear")
 
 
-## True when, with man `k` on him, he misses the open man (body.json miss_open): one look
-## each time he wins the ball, its luck drawn the first time he needs it.
+## True when he misses the open man (body.json miss_open): one look each time he wins the
+## ball, taken the first time he has one man, `k`, on him, and it stands whoever comes next.
 func _misses(view: BrainView, k: int, dice) -> bool:
-	if is_nan(_look):
-		_look = dice.randf()
-	return _look < miss_chance(float(view.roster[_me]["vision"]), float(view.roster[k]["pressure"]))
+	if _look < 0:
+		_look = 1 if dice.randf() < miss_chance(float(view.roster[_me]["vision"]), float(view.roster[k]["pressure"])) else 0
+	return _look == 1
 
 
 ## How often a man of `vision` misses the open man with one of `pressure` on him.

@@ -736,7 +736,7 @@
 		"src": [
 			"DIR-2026-12-13-LOOSE"
 		],
-		"note": "The director asked for handballs out of a tackle to be closer to real footy; the figure, the way it works, and using it for a handball by a man nobody has caught are the builder's pick, not his. It is judged by how many of all handballs reach his own side, those he gives straight to the tackler (handball_astray) among them; 82 in 100 AFL handballs do (JSS23), a check, not a setting. It was 0.4 until those and tackle_or_away were added. The tackler's arms are full and team-mates leave it to him."
+		"note": "The director asked for handballs out of a tackle to be closer to real footy; the figure, the way it works, and using it for a handball by a man nobody has caught are the builder's pick, not his. It is judged by how many of all handballs reach his own side, those he gives straight to the tackler (handball_astray) among them; 82 in 100 AFL handballs do (JSS23), a check, not a setting. It was 0.4 until those and tackle_or_away were added. One figure serves every handball, so a caught man's comes off more often than a free man's (88 and 75 in 100 over 3,800 ball-ups): his go a metre or so, and a free man's past 6 m lobs at about 50 degrees at the pace of handball_aimed. The tackler's arms are full and team-mates leave it to him."
 	},
 	"loose_hands": {
 		"text": "When the ball comes out of a tackle nobody can put his hands on it until he has had his 0.7 s to react (reaction_s), but the man a handball is meant for, who is waiting for it, and (the builder's reading) an opponent who can get a hand in on that handball (handball_reach_in_share). A handball by a man nobody has caught goes by the same (the builder's reading too). Without it a spill is picked up in 0.02 s and a handball that got away goes to the other side half the time.",
@@ -771,7 +771,7 @@
 		"src": [
 			"DIR-2026-12-13-MISSED"
 		],
-		"note": "In a crowd of two or more he never misses a clear team-mate: the director was asked only about one man on him."
+		"note": "The builder's readings: in a crowd of two or more he never misses a clear team-mate, as the director was asked only about one man on him; when he misses he misses every one of them, the one behind him too, so a man who is neither quicker nor stronger kicks; and his one look is taken the first time he has one man on him and stands whoever comes next."
 	},
 	"miss_open_share": {
 		"range": [
@@ -784,7 +784,7 @@
 			"DIR-2026-12-13-MISSED",
 			"KAS22"
 		],
-		"note": "The two figures are what skilled and less skilled players got wrong in a video test (92 and 76 in 100 right, Woods 2016 as KAS22 gives it). No source found says how often it happens in matches; the director was told so, and that it is checked once full matches play."
+		"note": "The two figures are what skilled and less skilled players got wrong in a video test (92 and 76 in 100 right, Woods 2016 as KAS22 gives it). No source found says how often it happens in matches; the director was told so, and that it is checked once full matches play. The curve between and beyond the two figures is the builder's: he picked from the table it makes."
 	},
 	"miss_open_vision": {
 		"range": [
@@ -812,7 +812,7 @@
 		"src": [
 			"DIR-2026-12-13-ASTRAY"
 		],
-		"note": "The director was asked about one opponent near him; with more, it goes to the nearest of them, the builder's reading. A caught man's handball keeps its own rule (caught_goes). A shanked kick waits for the first kick's flight (gap S-first-kick)."
+		"note": "The builder's readings: the director was asked about one opponent near him, and with more it goes to the nearest of them; and near is within 3 m, as it is when he chooses, so a man 2.9 m off gets it as often as one at his elbow. A caught man's handball keeps its own rule (caught_goes). A shanked kick waits for the first kick's flight (gap S-first-kick)."
 	},
 	"handball_good_share": {
 		"value": 0.825,
@@ -833,7 +833,7 @@
 	"handball_good_per_point": {
 		"value": 0.00172,
 		"unit": "of his handballs a point",
-		"text": "How many more of his handballs come off for each point of Handballing. The gap is small: 78 in 100 at 20, 87 at 73.",
+		"text": "How many more of his handballs come off for each point of Handballing, a straight line fitted to the season. The gap is small: 78 in 100 at 20, 87 at 73.",
 		"src": [
 			"REPO-HANDBALL26"
 		]
