@@ -296,7 +296,7 @@ static func role_at(p: Dictionary, bars: Dictionary) -> String:
 ## The deal the new club signs him on: what a rival club offers a player it
 ## re-signs (the least he takes, over the term a club gives his age).
 static func terms(p: Dictionary) -> Dictionary:
-	var years := Contracts.ai_years(p)
+	var years := Contracts.signing_years(p)
 	return {"years": years, "salary": Contracts.lowest(p, years)}
 
 

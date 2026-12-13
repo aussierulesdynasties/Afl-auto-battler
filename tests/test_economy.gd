@@ -207,10 +207,15 @@ func _test_afl_help_pick() -> void:
 				at.append(k)
 			elif d.comp_at(k).is_empty() and int(d.pick_rounds[k]) == 1:
 				firsts.append(k)
+		# Free agency settles as the draft opens: a compensation pick it puts in round one
+		# moves the help picks back one from where the off-season had them.
+		var comps: int = range(d.pick_sequence.size()).filter(func(k):
+			var extra: Dictionary = d.comp_at(k)
+			return int(d.pick_rounds[k]) == 1 and extra.has("player")).size()
 		_check(firsts.size() == order.size() - (1 if lost != "" else 0) and at.size() == 2
 				and at.map(func(k): return str(d.pick_sequence[k])) == want
 				and at == [firsts[-1] + 1, firsts[-1] + 2] and int(d.pick_rounds[at[1] + 1]) == 2
-				and at[0] == int(with_help[0]) and listed.has(int(at[want.find("ESS")]) + 1),
+				and at[0] == int(with_help[0]) + comps and listed.has(int(at[want.find("ESS")]) + 1 - comps),
 				"The help picks come last in round one, the lower club first, at the numbers the off-season lists %s (%s lost)" % [listed, lost])
 
 

@@ -343,6 +343,10 @@ var department_budget_year := 0
 ## (ClubBudget.ai_allocation). Yours is department_budget; your club's entry
 ## here waits unused in case you leave it. Saved.
 var rival_budgets := {}
+## {club: "contending", "building" or "rebuilding"}: set once the trades and the
+## draft are done and kept until they are done again (director 2026-12-13, "the
+## label is applied after trade and draft period"), so no trade moves it.
+var club_labels := {}
 ## The off-season briefing shown before Round 1. Saved.
 var season_wrap := {}            # the off-season briefing shown before Round 1 (season_wrap_lines)
 ## Your National Draft picks ([id, pick]) carried into the rollover for the briefing. Not saved.
@@ -1252,6 +1256,7 @@ func _save_state() -> Dictionary:
 		"department_budget": department_budget,
 		"department_budget_year": department_budget_year,
 		"rival_budgets": rival_budgets,
+		"club_labels": club_labels,
 		"season_wrap": season_wrap,
 		"offseason_log": offseason_log,
 		"trade_offers": trade_offers,
@@ -1592,6 +1597,7 @@ func _restore_career(state: Dictionary) -> bool:
 	department_budget_year = int(state.get("department_budget_year", season_year))
 	# A save from before rivals had budgets: Standard until the next off-season or new season sets them.
 	rival_budgets = state.get("rival_budgets", {})
+	club_labels = state.get("club_labels", {})
 	Season.beat()
 	season_wrap = state.get("season_wrap", {})
 	offseason_log = state.get("offseason_log", [])
@@ -2475,6 +2481,7 @@ func reset(next_dataset := Datasets.DEFAULT) -> void:
 	department_budget = ClubBudget.defaults()
 	department_budget_year = 0
 	rival_budgets = {}
+	club_labels = {}
 	season_wrap = {}
 	_wrap_picks = []
 	news = []
@@ -3760,10 +3767,12 @@ func _start_next_season(next_year: int, signed: int) -> void:
 		postseason_intro_seen = true
 	# Where every club finished: next season's board reads it (ClubLife.board_goal).
 	_last_finish = {}
+	var last_top: Array = []
 	if season != null:
 		var table := season.ladder_sorted()
 		for k in range(table.size()):
 			_last_finish[str(table[k]["code"])] = k + 1
+		last_top = [str(season.finals.get("premier", "")), str(season.finals.get("runner_up", ""))]
 	# Undecided assistants stay; then no staff job starts the season empty.
 	_settle_staff_contracts()
 	_fill_open_staff()
@@ -3950,6 +3959,7 @@ func _start_next_season(next_year: int, signed: int) -> void:
 	ensure_contracts()
 	ExpansionBuild.set_relief(self, next_year)
 	season_year = next_year
+	_label_clubs(_last_finish, last_top)
 	_set_rival_budgets(next_year, true)  # a club in its first season has no split yet
 	# The clubs as they were this year (the Bears until 1997); today's years change nothing.
 	GameDB.apply_era(season_year)
@@ -4518,6 +4528,7 @@ func start_season(club_code: String, list: Array, save := true) -> void:
 	if department_budget_year <= 0:
 		department_budget_year = season_year
 	_ensure_department_budget()
+	_label_first()
 	_set_rival_budgets(season_year, true)
 	_open_board_season()
 	_captaincy_refresh()
@@ -5170,6 +5181,7 @@ func open_preseason(save := true) -> void:
 	if offseason:
 		_slip_plan_known()
 	_ensure_plan_known()
+	_draft_class_news()
 	mark_dirty()
 	if save:
 		autosave()
@@ -10683,12 +10695,14 @@ func _earliest_spot(code: String) -> int:
 
 
 ## The expiring player `code` would delist first to make cap room for `keep`:
-## the least valuable one outside its best 22, or {}.
+## the least valuable one outside its best 22 who is no high-POT kid
+## (Contracts.high_upside), or {}.
 func _spare_expiring(code: String, keep: Dictionary, on: Array = []) -> Dictionary:
 	var list: Array = on if not on.is_empty() else season.lists.get(code, [])
 	var spare := {}
 	for q in Contracts.expiring(list):
-		if q == keep or retiring_now(q) or bool(q.get("resigned", false)) or Contracts.needed(q, list) 				or ListStings.release_held(q, season_year + 1):
+		if q == keep or retiring_now(q) or bool(q.get("resigned", false)) or Contracts.needed(q, list) \
+				or Contracts.high_upside(q, list) or ListStings.release_held(q, season_year + 1):
 			continue
 		if spare.is_empty() or Contracts.worth(q) < Contracts.worth(spare) \
 				or (Contracts.worth(q) == Contracts.worth(spare) and str(q["id"]) < str(spare["id"])):
@@ -10727,7 +10741,7 @@ func _decide_retirements() -> void:
 			p["retiring"] = year
 			if str(code) == my_club or not Retirement.can_ask(p, list, year):
 				continue
-			var res := _rival_answer(p)
+			var res := _asked_again(p)
 			Retirement.apply(p, res, year)
 			if bool(res["stays"]) and int(Rating.ovr(p, 0)) >= NEWS_MIN_OVR:
 				add_news("retirement", "%s (%s) has decided to play on in %d." % [
@@ -10824,9 +10838,7 @@ func talk_round(player_id: String) -> Dictionary:
 	var year := season_year + 1
 	if p.is_empty() or not offseason_open() or not Retirement.can_ask(p, my_list, year):
 		return {}
-	var rng := RandomNumberGenerator.new()
-	rng.seed = hash("%d|ask_again|%s|%d" % [career_seed, str(p["id"]), year])
-	var res := Retirement.answer(p, season_year, season_games(player_id), career_facts, rng.randf())
+	var res := _asked_again(p)
 	Retirement.apply(p, res, year)
 	var name := GameDB.player_display_name(p)
 	add_news("retirement", ("%s will go around again in %d." % [name, year]) if bool(res["stays"])
@@ -12048,7 +12060,7 @@ func projected_compensation(p: Dictionary) -> Dictionary:
 	var clubs := GameDB.active_clubs(season_year).size()
 	if not comp_tenure_ok(p):
 		return {"after": 0, "words": "", "reason": "He hasn't been here two seasons, so losing him earns no pick."}
-	var years := Contracts.ai_years(p)
+	var years := Contracts.signing_years(p)
 	var after := Contracts.compensation_after(Contracts.compensation_value(p, Contracts.lowest(p, years), years), clubs)
 	if after <= 0:
 		return {"after": 0, "words": "", "reason": "Losing him wouldn't earn a draft pick."}
@@ -12216,7 +12228,7 @@ func _pick_asset_at(id: String, year: int, rnd: int, origin: String) -> Dictiona
 	else:
 		positions = future_spots(rnd, origin)
 	return {"pick": true, "id": id, "year": year, "round": rnd, "origin": origin,
-			"owner": owner, "positions": positions, "spot": spot,
+			"owner": owner, "positions": positions, "spot": spot, "super": super_draft_known(year),
 			"name": _pick_name(year, rnd, origin, spot)}
 
 
@@ -12311,6 +12323,8 @@ func _pick_name(year: int, rnd: int, origin: String, at: int) -> String:
 	var nth: String = ["first", "second", "third", "fourth"][clampi(rnd - 1, 0, 3)]
 	var name := "%s %d %s-round pick" % [CopyRules.possessive(GameDB.club_name(origin)),
 			year, nth]
+	if super_draft_known(year):
+		name += " (super draft)"
 	return name + (" (No. %d)" % at if at > 0 else "")
 
 
@@ -12360,7 +12374,33 @@ func trade_prospects() -> Dictionary:
 	for year in trade_pick_years():
 		# Next year's class isn't known yet: this year's stands in for it, whole
 		# (tonight's picks don't thin a class that hasn't been drafted).
-		out[str(year)] = TradeValue.rank_prospects(_open_class(mini(int(year), season_year), int(year) <= season_year))
+		out[str(year)] = _forecast_class(TradeValue.rank_prospects(
+				_open_class(mini(int(year), season_year), int(year) <= season_year)), int(year))
+	return out
+
+
+## This year's class, best first, standing in for `year`'s: lifted to a super
+## draft's level when one is known to be coming (super_draft_known), and
+## brought back to an ordinary class's when this year's is the super one.
+## Example: with a super draft next year a pick in the twenties is read as a
+## late first-rounder, and the first pick as a POT 95 talent.
+func _forecast_class(ranked: Array, year: int) -> Array:
+	if year <= season_year:
+		return ranked
+	var now := _class_tier(season_year)
+	var then := "super" if super_draft_known(year) else ("normal" if now == "super" else now)
+	if now == then:
+		return ranked
+	var out := []
+	for i in ranked.size():
+		var a := Prospects.class_shifts(now, i + 1)
+		var b := Prospects.class_shifts(then, i + 1)
+		var q: Dictionary = (ranked[i] as Dictionary).duplicate(true)
+		q["attr"] = Rating.shift_to(q["attr"], Rating.apos_of(q), float(Rating.ovr_at_own(q, 0)) + float(b[0]) - float(a[0]))
+		q["potential"] = clampi(roundi(float(q.get("potential", 0)) + float(b[1]) - float(a[1])), 1, Potential.MAX_POT)
+		if then == "super" and i == 0:
+			q["potential"] = maxi(int(q["potential"]), int(Potential.GENERATIONAL))
+		out.append(q)
 	return out
 
 
@@ -12529,7 +12569,7 @@ func trade_context(club: String) -> Dictionary:
 		if str(trade_requests[id]["club"]) == club:
 			asked[str(id)] = true
 	return {"phase": club_phase(club), "games": games, "name": GameDB.club_name(club), "asked": asked,
-			"year": season_year}
+			"year": season_year, "franchise": franchise_players(club)}
 
 
 ## Where a club is in its cycle - "rebuilding", "building" or "contending" -
@@ -12616,8 +12656,52 @@ func _league_fingerprint() -> String:
 	return "|".join(parts)
 
 
-## A club's phase from its standing and the average age of its best 23 (TradeValue.phase).
+## Labels every club for the year ahead from where it finished last season, the
+## premier first and the beaten Grand Finalist second, and the list it has now.
+## `finish`: {club: ladder place}; `top`: [premier, runner-up].
+## Example: Brisbane, real 2026 premiers with the tenth-ranked list, start 2027
+## contending.
+func _label_clubs(finish: Dictionary, top: Array) -> void:
+	var order := finish.keys()
+	order.sort_custom(func(a, b):
+		var pa: int = top.find(str(a)) if top.has(str(a)) else top.size() + int(finish[a])
+		var pb: int = top.find(str(b)) if top.has(str(b)) else top.size() + int(finish[b])
+		return pa < pb)
+	var labels := {}
+	for code in season.lists:
+		var at := order.find(code)
+		labels[str(code)] = _phase_from(str(code), -1.0 if at < 0 else float(at) / float(maxi(1, order.size() - 1)))
+	club_labels = labels
+	_phase_cache = {}
+
+
+## The labels a new career opens with: a real-lists career reads the real
+## final ladder before it; any other league has its lists alone.
+func _label_first() -> void:
+	if season == null:
+		return
+	var finish := {}
+	var top := ["", ""]
+	if start_mode == "real" and season_year == GameDB.START_YEAR:
+		for r in GameDB.ladder_of(GameDB.DATA_SEASON):
+			finish[str(r["club"])] = int(r["pos"])
+			if str(r["finals"]) == "premiers":
+				top[0] = str(r["club"])
+			elif str(r["finals"]) == "runners_up":
+				top[1] = str(r["club"])
+	_label_clubs(finish, top)
+
+
+## A club's label (club_labels). One it has none for - an older save, a new
+## club - is worked out once from its standing now, then kept.
 func _club_phase(club: String) -> String:
+	if not club_labels.has(club):
+		club_labels[club] = _phase_from(club, float(_standing(club)[0]))
+	return str(club_labels[club])
+
+
+## A club's phase from its finish, its list's rank and the average age of its best 23 (TradeValue.phase).
+func _phase_from(club: String, finish: float) -> String:
 	var standing := _standing(club)
 	var side := TradeValue.side_of(season.lists[club])
 	var ages := 0.0
@@ -12625,7 +12709,37 @@ func _club_phase(club: String) -> String:
 	for q in (side["ground"] as Array) + (side["bench"] as Array):
 		ages += float(q.get("age", 25.0))
 		n += 1
-	return TradeValue.phase(float(standing[0]), float(standing[1]), ages / float(maxi(1, n)))
+	return TradeValue.phase(finish, float(standing[1]), ages / float(maxi(1, n)))
+
+
+## franchise_players, kept while the league is unchanged.
+var _franchise_cache := {}
+
+
+## `club`'s franchise players, who cost double in a trade (TradePrice). Its
+## captain is one unless it has a new senior coach for next season and is
+## rebuilding (director 2026-12-13); a man who has asked out never is.
+func franchise_players(club: String) -> Dictionary:
+	if season == null or not season.lists.has(club):
+		return {}
+	var key := _league_fingerprint()
+	if str(_franchise_cache.get("key", "")) != key:
+		_franchise_cache = {"key": key}
+	if not _franchise_cache.has(club):
+		_franchise_cache[club] = TradePrice.franchise_of(season.lists[club],
+				[] if _new_coach_rebuilds(club) else Captaincy.ids(captaincy.get(club, {}), "captain"))
+	return (_franchise_cache[club] as Dictionary).duplicate()
+
+
+## Has `club` a new senior coach for next season, and is it rebuilding?
+func _new_coach_rebuilds(club: String) -> bool:
+	if club_phase(club) != "rebuilding":
+		return false
+	for cid in coaches:
+		var c: Dictionary = coaches[cid]
+		if str(c.get("club", "")) == club and str(c.get("status", "")) == "club" and str(c.get("job", "")) == "SC":
+			return int(c.get("sc_since", 0)) == season_year + 1
+	return false
 
 
 ## What anyone can see of where a club stands: [finish_t (0 premiers .. 1
@@ -12829,7 +12943,7 @@ func _night_prospects(club: String) -> Dictionary:
 	# Only this year's picks buy from what is left tonight; a future pick is
 	# judged against the whole stand-in class.
 	for year in trade_pick_years():
-		out[str(year)] = left if int(year) <= season_year else whole
+		out[str(year)] = left if int(year) <= season_year else _forecast_class(whole, int(year))
 	return out
 
 
@@ -13095,6 +13209,7 @@ func _open_trade_market() -> void:
 	var prospects := trade_prospects()
 	_freeze_league(true)
 	_requested_trades(prospects)
+	_super_draft_trades(prospects)
 	_ai_trades(prospects)
 	if you:
 		_make_trade_offers(prospects)
@@ -13183,10 +13298,31 @@ func _bids(buyer: String, most: float, prospects: Dictionary, to := "") -> Array
 					out.append([[pool[i][0], pool[j][0], pool[k][0]], three,
 							idi + "," + str(pool[j][0]["id"]) + "," + str(pool[k][0]["id"]),
 							vi + float(pool[j][1]) + float(pool[k][1])])
+	out.append_array(_star_bids(pool, most))
 	out.sort_custom(func(x, y):
 		if float(x[1]) != float(y[1]):
 			return float(x[1]) < float(y[1])
 		return str(x[2]) < str(y[2]))
+	return out
+
+
+## A star's price in picks alone (TradePrice): three or four of the buyer's
+## first-round picks expected in the top 12, from `pool` as _bids builds it.
+func _star_bids(pool: Array, most: float) -> Array:
+	var firsts := pool.filter(func(e): return Contracts.is_pick(e[0]) and float(e[1]) > 0.0 \
+			and TradePrice.pick_spot(e[0]["positions"]) <= 12.0)
+	var out := []
+	for n in [3, 4]:
+		if firsts.size() < n:
+			break
+		var some := firsts.slice(0, n)
+		var worth := TradeValue.package(some.map(func(e): return float(e[1])))
+		if worth > most:
+			break
+		var cost := 0.0
+		for e in some:
+			cost += float(e[1])
+		out.append([some.map(func(e): return e[0]), worth, ",".join(some.map(func(e): return str(e[0]["id"]))), cost])
 	return out
 
 
@@ -13274,6 +13410,42 @@ func _ai_trades(prospects: Dictionary) -> void:
 			done += 1
 			dealt = true
 			out.erase(buyer)
+
+
+## Clubs plan for a super draft too (director 2026-12-13: "ai clubs know the
+## superdraft is coming too, so they will also make plans for it, and they will
+## value draft picks in that class much higher"): once it is known, each has
+## one turn an off-season to buy a pick in it from a rival it is worth more to,
+## as it would a player (_negotiate). Never paid for with another pick in it.
+func _super_draft_trades(prospects: Dictionary) -> void:
+	var year := season_year if super_draft_known(season_year) else season_year + 1
+	if not super_draft_known(year):
+		return
+	for buyer in _club_order("super_draft"):
+		if _deals(buyer) >= DEALS_PER_CLUB:
+			continue
+		var found := []
+		for seller in _club_order("super_sellers"):
+			if seller == buyer or _deals(seller) >= DEALS_PER_CLUB:
+				continue
+			for pk in club_picks(seller):
+				if int(pk["year"]) == year:
+					var mine := _worth_to(buyer, pk, prospects)
+					var theirs := _worth_to(seller, pk, prospects)
+					if theirs > 0.0 and mine > theirs:
+						found.append([mine / theirs, seller, pk, mine])
+		found.sort_custom(func(a, b):
+			if a[0] != b[0]:
+				return a[0] > b[0]
+			return str(a[2]["id"]) < str(b[2]["id"]))
+		for f in found.slice(0, TARGET_TRIES):
+			var bids := _bids(buyer, float(f[3]) / (1.0 + Contracts.TRADE_MARGIN), prospects).filter(func(b):
+				return not (b[0] as Array).any(func(a): return Contracts.is_pick(a) and int(a["year"]) == year))
+			var pkg := _negotiate(buyer, str(f[1]), f[2], bids, prospects)
+			if pkg.is_empty() or _trade_ban_breaks(buyer, str(f[1]), pkg, [f[2]]):
+				continue
+			_log_ai_trade(buyer, str(f[1]), f[2], pkg, "")
+			break
 
 
 ## One club's turn as a buyer in the trade market (_ai_trades): the player it
@@ -13412,8 +13584,22 @@ func _collect_trade_requests() -> void:
 				continue
 			ask["club"] = str(code)
 			trade_requests[id] = ask
+			_captain_asked(str(code), id)
 			if str(code) == my_club or (ask["to"] as Array).has(my_club):
 				add_news("trade", _request_line(p, ask))
+
+
+## A captain who asks out (director 2026-12-13): "he can go, if you can find a
+## trade, no special treatment, big hit to your relationship though - you will
+## probably pick a new captain next year too". Yours thinks less of you; a
+## rival that keeps him names another at the rollover (_captaincy_refresh).
+func _captain_asked(club: String, id: String) -> void:
+	if not Captaincy.ids(captaincy.get(club, {}), "captain").has(id):
+		return
+	captaincy[club]["asked_out"] = {"id": id, "year": season_year}
+	if club == my_club:
+		Trust.change(relations, Trust.player_key(id), Captaincy.ASKED_OUT_TRUST, "Your captain asked to leave",
+				season_year, "Off-season")
 
 
 ## The requests that concern you while trades are open: your players who
@@ -13466,10 +13652,71 @@ func _wont_go(assets: Array, to: String) -> String:
 	return ""
 
 
-## Rival clubs a player asked to join try to get him first, each bidding by
-## its own valuation; his club, knowing it can't keep him, takes less
-## (TradeRequests.KEEP). Yours are left to you (offers come to you instead).
+## The chance (percent) his club talks `id` into staying
+## (TradeRequests.stay_chance); 0 for one who hasn't asked out.
+func request_stay_chance(id: String) -> int:
+	if not trade_requests.has(id):
+		return 0
+	var ask: Dictionary = trade_requests[id]
+	return TradeRequests.stay_chance(str(ask["why"]),
+			Opinion.coach_opinion(relations, Opinion.player_key(id), str(ask["club"]) == my_club))
+
+
+## His club's one try at talking a player who asked out into staying. He
+## stays: his request is gone, and every offer for him you had with it. One
+## draw a player a season, so a reload never changes his answer.
+func _ask_to_stay(id: String) -> bool:
+	var ask: Dictionary = trade_requests[id]
+	ask["talked"] = true
+	if not StoryEngine.risk_hit(career_seed, season_year, 0, "talk_round|" + id, request_stay_chance(id)):
+		return false
+	trade_requests.erase(id)
+	for o in trade_offers:
+		if str(o["status"]) == "open" and (o["take"] as Array).has(id):
+			o["status"] = "withdrawn"
+	var club := str(ask["club"])
+	if club == my_club or (ask["to"] as Array).has(my_club):
+		add_news("trade", "%s stays at %s after talks with the coach." % [GameDB.player_display_name(_find_player(id)),
+				GameDB.club_name(club)])
+	return true
+
+
+## Can you still try to talk your player who asked out into staying?
+func can_ask_to_stay(id: String) -> bool:
+	return offseason_open() and trade_requests.has(id) and str(trade_requests[id]["club"]) == my_club \
+			and str(trade_requests[id]["why"]) != "story" and not bool(trade_requests[id].get("talked", false))
+
+
+## You try to talk your player who asked out into staying, once an
+## off-season. {"ok", "stays", "reason"}.
+func talk_into_staying(id: String) -> Dictionary:
+	if not can_ask_to_stay(id):
+		return {"ok": false, "stays": false, "reason": "You have already talked to him this off-season."}
+	var who := GameDB.player_display_name(_find_player(id))
+	var stays := _ask_to_stay(id)
+	mark_dirty()
+	return {"ok": true, "stays": stays, "reason": ("%s stays with us." if stays else "%s still wants to leave.") % who}
+
+
+## Every rival tries to talk its players who asked out into staying, as you
+## can with yours, before any trade is struck.
+func _rivals_talk_round() -> void:
+	var ids := trade_requests.keys()
+	ids.sort()
+	for id in ids:
+		var ask: Dictionary = trade_requests[id]
+		if str(ask["club"]) != my_club and str(ask["why"]) != "story" and not bool(ask.get("talked", false)):
+			_ask_to_stay(str(id))
+
+
+## The players who still want out: every rival he named bids the most he is
+## worth to it, and his club takes the offer it rates highest (director
+## 2026-12-13, "All three bid, best wins"). A club that needs him more values
+## him more, so its offer is bigger. His club still counts him for less than
+## usual (TradeRequests.KEEP) when it decides whether the best will do. Yours
+## are left to you (offers come to you instead).
 func _requested_trades(prospects: Dictionary) -> void:
+	_rivals_talk_round()
 	var ids := trade_requests.keys()
 	ids.sort()
 	# The story requests go first (LegacyRollover): the club that values him
@@ -13493,15 +13740,19 @@ func _requested_trades(prospects: Dictionary) -> void:
 				target = q
 		if target.is_empty():
 			continue
+		var best := {}
 		for buyer in ask["to"]:
 			if str(buyer) == my_club or not season.lists.has(str(buyer)) or _deals(str(buyer)) >= DEALS_PER_CLUB:
 				continue
 			var most := _worth_to(str(buyer), target, prospects) / (1.0 + Contracts.TRADE_MARGIN)
-			var pkg := _negotiate(str(buyer), seller, target, _bids(str(buyer), most, prospects), prospects)
+			var pkg := _negotiate(str(buyer), seller, target, _bids(str(buyer), most, prospects), prospects, true)
 			if pkg.is_empty() or _trade_ban_breaks(str(buyer), seller, pkg, [target]):
 				continue
-			_log_ai_trade(str(buyer), seller, target, pkg, str(ask["why"]))
-			break
+			var rated := float(_club_verdict(seller, str(buyer), [target], pkg, Contracts.TRADE_MARGIN, prospects)["in"])
+			if best.is_empty() or rated > float(best["rated"]):
+				best = {"buyer": str(buyer), "pkg": pkg, "rated": rated}
+		if not best.is_empty():
+			_log_ai_trade(str(best["buyer"]), seller, target, best["pkg"], str(ask["why"]))
 
 
 ## A story request's bids (LegacyRollover, director 2026-11-25): each club he
@@ -13663,7 +13914,14 @@ func _fringe(code: String) -> Array:
 ## trade is weighed). Turned down, there's no deal. Taken, the buyer works
 ## back down a handful of cheaper bids for the least the seller would still
 ## take. Each side judges only by its own valuation. [] when there's no deal.
-func _negotiate(buyer: String, seller: String, target: Dictionary, bids: Array, prospects: Dictionary) -> Array:
+## `most`: the buyer is bidding against others (_requested_trades), so its
+## dearest bid both clubs accept stands, with no working back down.
+func _negotiate(buyer: String, seller: String, target: Dictionary, bids: Array, prospects: Dictionary,
+		most := false) -> Array:
+	# Only bids that meet the price the seller asks for him (TradePrice) are put to it.
+	var franchise := franchise_players(seller)
+	var asked := {str(target["id"]): true} if trade_requests.has(str(target["id"])) else {}
+	bids = bids.filter(func(b): return TradePrice.refuses([target], b[0], franchise, asked).is_empty())
 	if bids.is_empty():
 		return []
 	var sells := func(pkg: Array) -> bool:
@@ -13675,11 +13933,13 @@ func _negotiate(buyer: String, seller: String, target: Dictionary, bids: Array, 
 	var tries := mini(NEGOTIATE_STEPS, n)
 	for k in range(tries):
 		var at := n - 1 - int(floor(float(k) * float(n - 1) / float(maxi(1, tries - 1))))
-		if buys.call(bids[at][0]):
+		if buys.call(bids[at][0]) and (not most or sells.call(bids[at][0])):
 			top = at
 			break
 	if top < 0 or not sells.call(bids[top][0]):
 		return []
+	if most:
+		return bids[top][0]
 	var steps := mini(6, top)
 	for k in range(steps):
 		var at := int(floor(float(k) * float(top) / float(maxi(1, steps))))
@@ -13695,9 +13955,9 @@ func _negotiate(buyer: String, seller: String, target: Dictionary, bids: Array, 
 ## an offer can be well under it. At most MAX_OFFERS; an offer you turned
 ## down isn't made again the next year.
 func _make_trade_offers(prospects: Dictionary) -> void:
-	# Your players who have asked out: the first club he named that can
-	# make an offer does. These don't count against MAX_OFFERS. A story's
-	# request gets an offer from every club that can make one.
+	# Your players who have asked out: every club he named that can makes an
+	# offer, the most he is worth to it, as rivals get (_requested_trades).
+	# These don't count against MAX_OFFERS.
 	var ids := trade_requests.keys()
 	ids.sort()
 	var asked := _story_offers(ids, prospects)
@@ -13712,14 +13972,13 @@ func _make_trade_offers(prospects: Dictionary) -> void:
 			var key := "%s|%s" % [str(club), str(id)]
 			if not season.lists.has(str(club)) or (trade_declined.has(key) and int(trade_declined[key]) >= season_year - 1):
 				continue
-			var pkg := _bid(str(club), p, _worth_to(str(club), p, prospects, true), UNASKED_BID, prospects)
+			var pkg := _bid(str(club), p, _worth_to(str(club), p, prospects, true), 1.0, prospects)
 			if pkg.is_empty():
 				continue
 			trade_offers.append({"club": str(club), "give": pkg.map(func(a): return str(a["id"])),
 					"take": [str(id)], "status": "open", "request": true})
 			asked[str(id)] = true
 			add_news("trade", "%s have made an offer for %s." % [GameDB.club_name(str(club)), _names([p])])
-			break
 	var made := 0
 	for club in _club_order("offers"):
 		if made >= MAX_OFFERS:
@@ -13952,7 +14211,7 @@ func draft_list_spots(moved := false) -> Dictionary:
 	# agency closes (_ask_veterans_like_a_rival): one who would stay holds his place.
 	if fa_closed_year != season_year and alone:
 		var year := season_year + 1
-		going = going.filter(func(q): return not (Retirement.can_ask(q, my_list, year) and bool(_rival_answer(q)["stays"])))
+		going = going.filter(func(q): return not (Retirement.can_ask(q, my_list, year) and bool(_asked_again(q)["stays"])))
 	var held := RookieList.senior_count(my_list) - RookieList.draft_size(going)
 	var in_44 := RookieList.list_size(my_list) - RookieList.list_size(going)
 	var resign := 0
@@ -14477,14 +14736,14 @@ var _autopilot := false
 ## Free agency closes on a club you left alone (row 163, director 2026-12-06,
 ## "Yes, like a rival"): each of its retiring veterans you could have talked
 ## round is asked to go around again by the rule a rival asks by at the
-## rollover (_decide_retirements): his answer from what is on record, no roll.
+## rollover (_decide_retirements): his answer by the rule yours gets (_asked_again).
 ## First, as for a rival, before any trade and re-signing.
 func _ask_veterans_like_a_rival() -> void:
 	var year := season_year + 1
 	for p in my_list.duplicate():
 		if not Retirement.can_ask(p, my_list, year):
 			continue
-		var res := _rival_answer(p)
+		var res := _asked_again(p)
 		Retirement.apply(p, res, year)
 		(p["retire_talk"] as Dictionary)["autopilot"] = true
 		if bool(res["stays"]) and int(Rating.ovr(p, 0)) >= NEWS_MIN_OVR:
@@ -14492,10 +14751,13 @@ func _ask_veterans_like_a_rival() -> void:
 					GameDB.player_display_name(p), GameDB.club_name(my_club), year])
 
 
-## A retiring veteran's answer when a club asks him as a rival does
-## (_decide_retirements): from what is on record, no roll.
-func _rival_answer(p: Dictionary) -> Dictionary:
-	return Retirement.answer(p, season_year, season_games(str(p["id"])), career_facts)
+## A retiring veteran's answer when his club, yours or a rival, asks him to go
+## around again: what is on record, then his roll (ListStings.yes_chance). The
+## roll is his for the year, so asking twice never changes it.
+func _asked_again(p: Dictionary) -> Dictionary:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash("%d|ask_again|%s|%d" % [career_seed, str(p["id"]), season_year + 1])
+	return Retirement.answer(p, season_year, season_games(str(p["id"])), career_facts, rng.randf())
 
 
 ## Trades close on a club you left alone (row 163, director 2026-12-06, "Yes,
@@ -16518,26 +16780,52 @@ func _year_event_tells(code: String, words: Array) -> bool:
 	return false
 
 
-## Around halfway through the home-and-away season, recruiting has seen
-## enough of an exceptional class to call it. This is deliberately only a
-## superdraft signal: ordinary/weak/strong classes stay uncertain rather than
-## turning the news feed into a hidden numeric scouting report.
+## Does everyone know `year`'s National Draft is a super draft? The word gets
+## out going into the last home-and-away round of the season before (director
+## 2026-12-13: "the superdraft rumour should begin in the final round of the
+## season BEFORE, so that players have a full off season in advance to try to
+## accrue more draft assets"). Every club knows from then, and none sooner.
+func super_draft_known(year: int) -> bool:
+	if season == null:
+		return false
+	if year == season_year + 1 and season.round_index < season.regular_rounds() - 1:
+		return false
+	return (year == season_year or year == season_year + 1) and _class_tier(year) == "super"
+
+
+## How strong `year`'s class is: a real class by the record
+## (Prospects.REAL_TIERS), a generated one as it was made, or will be.
+func _class_tier(year: int) -> String:
+	if LegacyRollover.has_class(year):
+		return str(Prospects.REAL_TIERS.get(year, "normal"))
+	if year <= season_year:
+		return str(class_tiers.get(str(year), "normal"))
+	return Prospects.class_tier(career_seed, year)
+
+
+## Says a super draft is coming: the rumour a season ahead (super_draft_known)
+## and the confirmation in its own pre-season, with the hub's job beside it
+## (WeekChecklist). Only a super draft is ever called: ordinary, weak and strong
+## classes stay uncertain rather than turning the news feed into a hidden
+## numeric scouting report.
 func _draft_class_news() -> void:
-	if season == null or season.is_season_over():
+	if season == null:
 		return
-	var reveal_round := ceili(float(season.regular_rounds()) / 2.0)
-	if season.round_index < reveal_round:
-		return
-	if str(class_tiers.get(str(season_year), "")) != "super":
+	var next := super_draft_known(season_year + 1)
+	if not next and (season.is_season_over() or not super_draft_known(season_year)):
 		return
 	# The feed is trimmed to MAX_NEWS, so the item cannot be its own memory. An
 	# older save that already has the line in its feed is not told twice.
 	for item in news:
 		if int(item.get("year", 0)) == season_year and str(item.get("kind", "")) == "superdraft":
 			return
-	if not Milestones.tell_once(self, "superdraft|%d" % season_year):
+	if not Milestones.tell_once(self, "superdraft|%d|%d" % [season_year, int(next)]):
 		return
-	add_news("superdraft", "Recruiters believe this year's national draft is a superdraft — unusually strong at the top and deeper than a normal class. Clubs will be planning their off-season around it.")
+	if next:
+		add_news("superdraft", "Recruiters say the %d National Draft will be a super draft. Every club will want picks in it, and they can be traded for this off-season." % (season_year + 1))
+		return
+	add_news("superdraft", "Recruiters call this year's National Draft a super draft: a generational talent at the top, and a second round as good as a normal first.",
+			"Pre-season" if season.round_index == 0 else "")
 
 
 
@@ -19684,6 +19972,10 @@ func _captaincy_refresh() -> void:
 		var had_captain := not Captaincy.ids(rec, "captain").is_empty()
 		var lost_captain: String = str(Captaincy.ids(rec, "captain")[0]) if had_captain else ""
 		Captaincy.prune(rec, roster)
+		var gone: Dictionary = rec.get("asked_out", {})
+		if str(code) != my_club and int(gone.get("year", 0)) == season_year - 1 \
+				and not Captaincy.ids(rec, "vice").is_empty():
+			rec["slots"] = Captaincy.slots(rec).filter(func(s): return str(s["id"]) != str(gone["id"]))
 		if str(code) != my_club:
 			var made := Captaincy.fill(rec, roster)
 			if made != "" and not fresh_rec:

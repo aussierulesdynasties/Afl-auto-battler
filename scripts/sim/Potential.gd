@@ -103,9 +103,15 @@ static func assign(p: Dictionary) -> void:
 	# luck, not capped by position, the stars of each class tending to become
 	# the sim's stars.
 	var real_peak := float(p.get("real_peak", 0))
-	if real_peak > 0.0:
+	# The director's own number for him, when it is the higher
+	# (LegacyRollover.hand_pot): exactly that, with no luck.
+	if float(p.get("hand_pot", 0)) >= maxf(real_peak, 1.0):
+		p["potential"] = clampi(maxi(int(p["hand_pot"]), int(p.get("rating_now", 0))), ov, MAX_POT)
+		return
+	if real_peak > 0.0 or p.has("rating_now"):
 		var luck := rng.randf_range(-REAL_PEAK_LUCK, REAL_PEAK_LUCK)
-		p["potential"] = clampi(int(round(real_peak + luck)), ov, MAX_POT)
+		# Never below what he rates on today's lists (LegacyRollover.rating_now).
+		p["potential"] = clampi(maxi(int(round(real_peak + luck)), int(p.get("rating_now", 0))), ov, MAX_POT)
 		var games := float(p.get("gm", 0.0))
 		if games > 0.0 and games < REHAB_GAMES and real_peak - float(ov) >= REHAB_PEAK_GAP:
 			p["rehab"] = true
@@ -117,6 +123,8 @@ static func assign(p: Dictionary) -> void:
 		pot = float(ov) + _headroom(float(p.get("age", 26.0))) + rng.randf_range(-1.44, 2.16)
 	var cap := mini(MAX_POT, int(ROLE_CAP.get(str(p.get("role", "MID")), MAX_POT)))
 	pot = clampf(pot, float(ov), float(maxi(ov, cap)))
+	if bool(p.get("generational", false)):
+		pot = maxf(pot, rng.randf_range(GENERATIONAL, float(MAX_POT)))
 	# Real history and pedigree are not capped by position.
 	var peak := recent_peak(p)
 	if peak > 0.0:
@@ -288,6 +296,10 @@ const DRAFT_POT := [[1, 88.08, 92.4], [5, 85.2, 89.52], [18, 80.88, 86.64], [999
 const GEM_CHANCE := 1.0 / 30.0
 ## The draft rank from which a pick can be a gem.
 const GEM_FROM := 19
+## The least a super draft's generational talent can reach (director
+## 2026-12-13: "a guaranteed generational talent", POT 95 or more), whatever
+## his position's cap.
+const GENERATIONAL := 95.0
 
 
 ## A draftee's ceiling, drawn from his rank's DRAFT_POT band (a late pick may be a gem), plus his class's ceiling shift. Past MAX_PROSPECT_AGE it is his OVR plus his age's headroom instead.

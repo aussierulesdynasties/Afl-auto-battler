@@ -398,6 +398,7 @@ func _test_spots_sheet_before_offseason_opens() -> void:
 		n += 1
 	for p in GameState.my_list:
 		p["contract_years"] = 3   # nobody out of contract: the list is settled
+		p["age"] = minf(float(p["age"]), 26.0)   # and nobody old enough to retire
 	_check(not GameState.offseason_open(), "The off-season has not opened (an older save)")
 	_check(DraftSpotsSheet.needed(), "The sheet shows for a full list before the off-season opens")
 	_check(not (GameState.draft_list_spots()["passing"] as Array).is_empty(),
@@ -520,6 +521,7 @@ func _test_career_spots_match_draft() -> void:
 		n += 1
 	for p in GameState.my_list:
 		p["contract_years"] = 3
+		p.erase("retiring")   # retirements were announced as the off-season opened
 	var s := GameState.draft_list_spots()
 	var picks: Array = s["picks"]
 	_check(picks.size() >= 3, "The coach holds at least three picks (%s)" % str(picks))
@@ -1087,8 +1089,24 @@ func _test_class_tiers() -> void:
 	_check(str(Prospects.class_shifts("normal", 1)) == str([0.0, 0.0]), "A normal class is unchanged")
 	var s1: Array = Prospects.class_shifts("super", 1)
 	var s40: Array = Prospects.class_shifts("super", 40)
-	_check(float(s1[0]) > float(s40[0]) and float(s40[0]) > 0.0 and float(s1[1]) > 0.0
-			and float(s40[1]) == 0.0, "A superdraft lifts the top most, the depth a little, the top ceilings")
+	var s41: Array = Prospects.class_shifts("super", 41)
+	_check(float(s1[0]) > float(s40[0]) and float(s40[0]) > float(s41[0]) and float(s41[0]) > 0.0
+			and float(s40[1]) > 0.0 and float(s41[1]) == 0.0, "A super draft lifts the top most, then its second round")
+	# Every career gets one every 8 to 10 years (director 2026-12-13).
+	var gaps := {}
+	for seed in range(1, 60):
+		var last := 0
+		for y in range(2027, 2127):
+			if Prospects.class_tier(seed, y) == "super":
+				if last > 0:
+					gaps[y - last] = int(gaps.get(y - last, 0)) + 1
+				else:
+					_check(y <= 2036, "Career %d has its first super draft by 2036 (%d)" % [seed, y])
+				last = y
+	_check(Prospects.REAL_TIERS.keys().filter(func(y): return Prospects.REAL_TIERS[y] == "super") == [2001, 2021],
+			"The real super drafts are 2001 and 2021")
+	_check(gaps.keys().all(func(g): return int(g) >= 8 and int(g) <= 10) and gaps.size() == 3,
+			"Super drafts come 8, 9 or 10 years apart (%s)" % str(gaps))
 	_check(float(Prospects.class_shifts("weak", 1)[0]) < 0.0, "A weak class sits lower")
 	# Same year, a super roll against a normal one: the same prospects,
 	# a better top end and more high ceilings.
@@ -1122,6 +1140,15 @@ func _test_class_tiers() -> void:
 		if int(Ovr.of(p)) > 74:
 			tail_rookies = false
 	_check(tail_rookies, "A superdraft still has ordinary late picks")
+	_check(int(sup[0]["potential"]) >= 95, "Its first prospect is a generational talent (POT %d)" % int(sup[0]["potential"]))
+	var mean_pot := func(cls: Array, from: int, to: int) -> float:
+		var t := 0.0
+		for p in cls.slice(from, to):
+			t += float(p["potential"])
+		return t / float(to - from)
+	_check(float(mean_pot.call(sup, 18, 36)) >= float(mean_pot.call(nor, 5, 18)) - 1.0,
+			"Its second round is as deep as a normal first (%.1f, %.1f; a normal second %.1f)" % [
+			mean_pot.call(sup, 18, 36), mean_pot.call(nor, 5, 18), mean_pot.call(nor, 18, 36)])
 	var untouched := true
 	for p in GameDB.draftees:
 		if (p as Dictionary).has("class_shift"):
@@ -1205,12 +1232,12 @@ func _test_retirement_talk() -> void:
 		askable[str(r["p"]["id"])] = bool(r["can_ask"])
 	_check(askable.get(str(keen["id"]), false) and not askable.get(str(fringe["id"]), true),
 			"A healthy veteran can be asked; one outside the best 23 cannot")
-	# Asking is a roll (ListStings.ASK_AGAIN_YES): pick a career seed where his comes up yes.
+	# Asking is a roll (ListStings.yes_chance): pick a career seed where his comes up yes.
 	var base_seed := GameState.career_seed
 	for k in range(64):
 		var trial := RandomNumberGenerator.new()
 		trial.seed = hash("%d|ask_again|%s|%d" % [base_seed + k, str(keen["id"]), year])
-		if trial.randf() < ListStings.ASK_AGAIN_YES:
+		if trial.randf() < ListStings.yes_chance(keen):
 			GameState.career_seed = base_seed + k
 			break
 	var yes := GameState.talk_round(str(keen["id"]))

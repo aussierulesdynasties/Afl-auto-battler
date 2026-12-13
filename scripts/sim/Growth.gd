@@ -293,6 +293,10 @@ static func summer(p: Dictionary, year: int) -> int:
 		var fall := float(FALL[n % FALL.size()])
 		p["decline_n"] = n + 1
 		p["attr"] = Rating.shift_to(a, Rating.apos_of(p), float(now) - fall)
+		# His football goes, not his body: durability has its own measured fall
+		# (age_curves.csv), and taking this one off it too counted it twice.
+		if a.has("durability"):
+			p["attr"]["durability"] = int(a["durability"])
 	return int(Rating.ovr(p)) - ov
 
 
