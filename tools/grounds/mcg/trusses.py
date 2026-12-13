@@ -34,6 +34,17 @@ MAST_W = 2.0                   # lattice section, m a side
 BOOM_W = 1.6
 CHORD = 0.22
 BRACE = 0.12
+# The bracket on each frame's head. FIT on 07 (no other view measures it): photo 07 (Shane Warne roof, 2013, from the
+# city end's seats) shows each frame above the roof's front edge only as two posts and a crossbar, no diagonals,
+# standing on the edge line. Measured on the full-size photo at the 6 middle frames (bearings 161-192) and projected
+# through its camera: post centres 1.41-1.43 m apart along the roof edge, tips 5.56-5.71 m over the roof (the head,
+# mcg.json trusses.top, sits 3.51 m over it), posts ~2 px wide (0.35 m), the crossbar 1-1.5 px deep with its top 1.8-2 px
+# (0.35 m) under the posts' tips.
+PI_GAP = 1.42      # post centres, m along the roof edge
+PI_H = 2.17        # posts' height over the frame's head
+PI_POST = 0.35
+PI_BAR = 0.25
+PI_BAR_DOWN = 0.35  # crossbar's top under the posts' tips
 
 verts = []
 
@@ -87,6 +98,20 @@ def lattice(a, b, w, col=STEEL):
                 box(p + c1, q + c0, BRACE, col)
 
 
+def bracket(top):
+    """The bracket on a frame's head (PI_*): a plate capping the mast's lattice, two posts on it 1.42 m apart along the
+    roof edge, a crossbar between them under their tips."""
+    bb = math.atan2(top[0], -top[2])
+    t = np.array([math.cos(bb), 0.0, math.sin(bb)])  # along the roof edge (the bearing's tangent)
+    up = np.array([0.0, 1.0, 0.0])
+    box(top - up * CHORD, top, MAST_W + CHORD, STEEL)
+    feet = [top + t * s * PI_GAP / 2 for s in (-1, 1)]
+    for f in feet:
+        box(f, f + up * PI_H, PI_POST, STEEL)
+    yb = PI_H - PI_BAR_DOWN - PI_BAR / 2
+    box(feet[0] + up * yb, feet[1] + up * yb, PI_BAR, STEEL)
+
+
 def frames(tris):
     """Each truss frame of the model: (mast foot, mast top, boom foot), glTF metres."""
     P = tris.reshape(-1, 3)
@@ -102,8 +127,8 @@ def frames(tris):
     out = []
     for g in groups:
         Q = P[g]
-        if Q[:, 1].max() - Q[:, 1].min() < 8.0:
-            continue        # the short ties between frames: kept as built (see ties())
+        if Q[:, 1].max() - Q[:, 1].min() < 2.0:
+            continue        # the short ties between frames (0.35 m tall; a frame 3.8-6.7 m): kept as built (see ties())
         r = np.hypot(Q[:, 0], Q[:, 2])
         top = Q[np.argmax(Q[:, 1])]
         foot = np.array([top[0], Q[:, 1].min(), top[2]])
@@ -190,6 +215,7 @@ def main():
         lattice(head, clear_of(under, head, front, BOOM_W * 0.75), BOOM_W)
         # The back stay: from the mast's head down and out to the stand's back wall.
         lattice(head, clear_of(under, head, foot + out * 7.0 - np.array([0.0, 3.0, 0.0]), BOOM_W * 0.6), BOOM_W * 0.8)
+        bracket(top)
         # The plate at the boom's tip, seen from above as a dash at each frame.
         d = (head - front) / np.linalg.norm(head - front)
         box(front - d * 0.3 + np.array([0, 0.6, 0]), front + d * 1.2 + np.array([0, 0.6, 0]), 0.9, NODE)

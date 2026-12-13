@@ -3265,6 +3265,10 @@ def struct_all(col):
         a, o, h = ri(b)[0], ro(b)[0], rh(b)[0] + lip(b); return h - edge(b)[0] * (r - a) / (o - a)
     P3 = lambda b, r, z: (*pol(b, r), z)
     T = D['trusses']; rs = periodic(T['r_start']); mb = MB('trusses')
+    # T['top'] (3.1 m over roof_h): FIT on 07 (no other view measures it). Photo 07 (Shane Warne roof, 2013, from the
+    # city end's seats) shows no lattice above the roof's front edge, only each frame's bracket (trusses.py PI_*): the
+    # frame's head sits 0.3 m under that seat's sightline over the edge (3.84-3.98 m over roof_h at the 6 middle frames,
+    # bearings 161-192), one value for all 28 (was 7.0, which stood the lattice 8-12 px above photo 07's brackets).
     feet = []
     for b in T['b']:
         o = ro(b)[0]; h = rh(b)[0]; r0 = rs(b)[0]; top = P3(b, o - 1.0, h + T['top'])
