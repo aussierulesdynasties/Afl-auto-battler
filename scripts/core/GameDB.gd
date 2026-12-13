@@ -688,9 +688,11 @@ func all_draftees_sorted() -> Array:
 ## The Unicorns, picked by the director, by their own names: only utilities
 ## who can ruck (director 2026-12-13: "Our unicorn badge should only apply to
 ## utilities who can ruck"). Each is in UTILITIES with RUCK among his lines.
-## Sam Darcy and Xavier Ladbrook lost it that day, and no draft class makes one.
+## Mac Andrew too, but not the other ruck utilities (director 2026-12-13:
+## "Petty and McDonald no, Mac Andrew yes"). Sam Darcy and Xavier Ladbrook
+## lost it that day, and no draft class makes one.
 ## Traits.is_unicorn reads the flag this sets.
-const UNICORNS := ["Mark Blicavs", "Rory Lobb", "Luke Jackson"]
+const UNICORNS := ["Mark Blicavs", "Rory Lobb", "Luke Jackson", "Mac Andrew"]
 
 
 ## Flag the hand-picked Unicorns among `list` by real name (a player keeps

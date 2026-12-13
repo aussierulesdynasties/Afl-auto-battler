@@ -915,13 +915,15 @@ func _test_unicorn() -> void:
 	_check(Traits.is_unicorn(born) and Traits.of(born).has("unicorn")
 			and Ratings.positions(born).has("FWD") and Ratings.positions(born).has("MID")
 			and Ratings.positions(born).has("DEF"), "A born Unicorn can be picked at forward, midfield and back")
-	# The director's three at the start, utilities who can ruck, and nobody else; a move keeps it.
+	# The director's four at the start, utilities who can ruck, and nobody else; a move keeps it.
 	var start := []
 	for p in GameDB.players:
 		if Traits.is_unicorn(p):
 			start.append("%s %s" % [p["first"], p["last"]])
 	start.sort()
-	_check(start == ["Luke Jackson", "Mark Blicavs", "Rory Lobb"], "The Unicorns at the start: %s" % str(start))
+	_check(start == ["Luke Jackson", "Mac Andrew", "Mark Blicavs", "Rory Lobb"], "The Unicorns at the start: %s" % str(start))
+	_check(not start.has("Harrison Petty") and not start.has("Tom McDonald"),
+			"Petty and McDonald ruck as utilities but are not Unicorns (director 2026-12-13)")
 	for name in GameDB.UNICORNS:
 		var lines: Array = []
 		for key in GameDB.UTILITIES:
