@@ -352,25 +352,41 @@ const MATERIAL_FIX := {
 		"roof_walk": {"metallic": 0.0, "roughness": 1.0, "metallic_specular": 0.2, "albedo_color": Color(0.944, 0.95, 0.995)},
 		# The roof's underside: each paint its TRUE colour, never a lift fitted to a frame (13 Dec, Board U). albedo_color
 		# multiplies the texture and is read as sRGB (4.891 was 40.8x in light), so the rule is on the product: at most 1.
-		# The sheet, every strip: the texture's own pale grey (paint.py deck 196, 200, 204; 0.546 in light), an assumption
-		# to be fitted against the stands once the bounce is occluded; photo 12 (2024, floodlit from below) shows a pale
-		# ribbed sheet. What R2 shows darker than that (59, 59, 58 north; 76 to 34 Warne) is light, fixed in the light.
+		# Underside paints are flat and NEUTRAL (R = G = B): a light's cast is fixed in the light, never in the paint. Each is
+		# fitted at photo R2 (13 Dec) by its brightness over the L3 beam face, on the deck's pixels only (one rule on game
+		# and photo: drop pixels brighter than 4x the deck's median, the lamp heads and lit fascia edges).
+		# The north roof's underside (roof_soffit_n): dark grey steel, linear 0.0475, over the beam face 0.117 (photo 0.117).
+		# The south roofs' undersides (roof_soffit_s0..s3): grey steel, linear 0.122, over the beam face 0.244 (photo 0.244).
+		# At R2 the light on both is green (a neutral paint reads G/R ~1.5 there): that is a light fault, named, not painted
+		# out. FITTED UNDER BOUNCE 7.8 AT TODAY'S EXPOSURE, kept as the look; the physical bounce is 3.44: REFIT AFTER THE
+		# LIGHT LANDS, or if the stands' light cause changes the bounce (the undersides are lit mostly by the bounce).
+		# The decks' ribs (a profiled sheet, pale ribs in the photo) are not drawn: they move the photo's ratio 5% (0.123
+		# with them, 0.117 without). No sheen gradient across the north deck in the photo, so matte as before.
 		# Each name keeps "soffit": the stand shader greys a soffit sliver seen from above (t66d) and the night roof
 		# lights are placed on soffit surfaces (Oval3DTowers).
-		"roof_soffit_n": {"metallic": 0.0, "roughness": 1.0, "metallic_specular": 0.1, "albedo_color": Color(1.0, 1.0, 1.0)},
-		"roof_soffit_s0": {"metallic": 0.0, "roughness": 1.0, "metallic_specular": 0.1, "albedo_color": Color(1.0, 1.0, 1.0)},
-		"roof_soffit_s1": {"metallic": 0.0, "roughness": 1.0, "metallic_specular": 0.1, "albedo_color": Color(1.0, 1.0, 1.0)},
-		"roof_soffit_s2": {"metallic": 0.0, "roughness": 1.0, "metallic_specular": 0.1, "albedo_color": Color(1.0, 1.0, 1.0)},
-		"roof_soffit_s3": {"metallic": 0.0, "roughness": 1.0, "metallic_specular": 0.1, "albedo_color": Color(1.0, 1.0, 1.0)},
+		"roof_soffit_n": {"metallic": 0.0, "roughness": 1.0, "metallic_specular": 0.1, "albedo_texture": null, "albedo_color": Color(0.2415, 0.2415, 0.2415)},
+		"roof_soffit_s0": {"metallic": 0.0, "roughness": 1.0, "metallic_specular": 0.1, "albedo_texture": null, "albedo_color": Color(0.3847, 0.3847, 0.3847)},
+		"roof_soffit_s1": {"metallic": 0.0, "roughness": 1.0, "metallic_specular": 0.1, "albedo_texture": null, "albedo_color": Color(0.3847, 0.3847, 0.3847)},
+		"roof_soffit_s2": {"metallic": 0.0, "roughness": 1.0, "metallic_specular": 0.1, "albedo_texture": null, "albedo_color": Color(0.3847, 0.3847, 0.3847)},
+		"roof_soffit_s3": {"metallic": 0.0, "roughness": 1.0, "metallic_specular": 0.1, "albedo_texture": null, "albedo_color": Color(0.3847, 0.3847, 0.3847)},
 		# the north's clear band seen from below: clear sheeting, so the sky and the steel above show through it, dimmed by
 		# the sheet's colour (a multiply over what is behind: its transmission); its top (roof_mint) is drawn from above
 		# only (FRONT_ONLY) and still casts its shadow
 		"roof_soffit_c": {"transparency": BaseMaterial3D.TRANSPARENCY_ALPHA, "blend_mode": BaseMaterial3D.BLEND_MODE_MUL,
 				"shading_mode": BaseMaterial3D.SHADING_MODE_UNSHADED, "disable_fog": true, "albedo_color": Color(1.0, 1.0, 1.0)},
-		# the steel (trusses, rafters, gantry), both roofs: grey painted steel, flat (photo 12: grey beam faces, no texture
-		# to see; the old texture was near black steel, 0.054), 0.7 x the sheet as R2 shows them under one light (49 vs 59)
-		"roof_rafter": {"metallic": 0.0, "roughness": 1.0, "metallic_specular": 0.1, "albedo_texture": null, "albedo_color": Color(0.65, 0.65, 0.65)},
-		"roof_rafter_n": {"metallic": 0.0, "roughness": 1.0, "metallic_specular": 0.1, "albedo_texture": null, "albedo_color": Color(0.65, 0.65, 0.65)},
+		# the steel (trusses, rafters, gantry), both roofs: dark painted steel, flat, fitted per channel at R2 with the north
+		# underside (13 Dec): the girder beside it 0.57 x the underside (photo), neutral as the photo's 39, 38, 40. Linear
+		# 0.033. FITTED UNDER BOUNCE 7.8 AT TODAY'S EXPOSURE (physical 3.44): REFIT AFTER THE LIGHT LANDS.
+		"roof_rafter": {"metallic": 0.0, "roughness": 1.0, "metallic_specular": 0.1, "albedo_texture": null, "albedo_color": Color(0.1997, 0.1997, 0.1997)},
+		"roof_rafter_n": {"metallic": 0.0, "roughness": 1.0, "metallic_specular": 0.1, "albedo_texture": null, "albedo_color": Color(0.1997, 0.1997, 0.1997)},
+		# The end truss over the SW screen's tower (build.py south_end_truss), fitted at R2 (13 Dec) against the steel's own
+		# fit above (photo 39, 38, 40 = 0.1997): the lattice is blue paint, R2 51, 53, 61 (bluer than the black steel round
+		# it, under a light that reads green); the hung box R2 33 (neutral); the struts 69; the cabinet 108. SAME BOUNCE
+		# CAVEAT AS THE STEEL: REFIT AFTER THE LIGHT LANDS.
+		"roof_end": {"metallic": 0.0, "roughness": 1.0, "metallic_specular": 0.1, "albedo_texture": null, "albedo_color": Color(0.261, 0.271, 0.312)},
+		"roof_pa": {"metallic": 0.0, "roughness": 1.0, "metallic_specular": 0.1, "albedo_texture": null, "albedo_color": Color(0.169, 0.169, 0.169)},
+		"roof_strut": {"metallic": 0.0, "roughness": 1.0, "metallic_specular": 0.1, "albedo_texture": null, "albedo_color": Color(0.353, 0.353, 0.353)},
+		"roof_cab": {"metallic": 0.0, "roughness": 1.0, "metallic_specular": 0.1, "albedo_texture": null, "albedo_color": Color(0.552, 0.552, 0.552)},
 		# The north stands' masts and ties: pale painted tubes in Google Earth, not dark galvanised.
 		"steel_galv": {"metallic": 0.0, "roughness": 0.55, "albedo_color": Color(0.9, 0.9, 0.88)},
 		# PC GPU check against the 2022-26 photos (2026-11-30): the six light towers are painted white, they rendered
@@ -497,6 +513,13 @@ const MATERIAL_FIX := {
 		"podium": {"metallic": 0.0, "roughness": 1.0, "albedo_color": Color(0.62, 0.58, 0.52)},
 	},
 }
+
+## Ribbed steel sheet under a roof, by ground and material: [pitch m, at radius m, shade peak to peak], drawn by the stand
+## shader (oval3d_stand.gdshader rib_*). MCG, the Warne side's underside (roof_soffit_s0..s3), photo R2 (2022, 13 Dec):
+## ribs front to back every 150 mm (period 7.3 px at 48.7 px/m, r 101-108; 149-151 mm in three bands) and a sine across
+## each rib of 8-9% of the sheet's brightness peak to peak (8.0% at y 500, 9.1% at y 560, fold of 12 phase bins).
+const RIBS := {"mcg": {"roof_soffit_s0": [0.15, 105.0, 0.085], "roof_soffit_s1": [0.15, 105.0, 0.085],
+		"roof_soffit_s2": [0.15, 105.0, 0.085], "roof_soffit_s3": [0.15, 105.0, 0.085]}}
 
 ## The MCC's rooms behind the glass, lit after dark (the stand shader's lit_room: their own paint, warm, times this).
 ## mcc_glaze_b's paint is about 1.46 x mcc_glaze's (MATERIAL_FIX), so its share is smaller for the same light.

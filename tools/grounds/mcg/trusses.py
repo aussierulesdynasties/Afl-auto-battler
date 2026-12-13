@@ -123,8 +123,52 @@ def ties(tris):
             verts.append(list(p) + list(n / ln) + list(STEEL))
 
 
+class Underside:
+    """The roof's underside (its soffit faces): the height of the lowest one over a point, or None off the roof."""
+
+    def __init__(self, meshes):
+        t = np.concatenate([t for name, mat, t in meshes if str(mat).startswith("roof_soffit")])
+        self.t = t
+        self.c = t[:, :, [0, 2]].mean(1)
+
+    def at(self, p):
+        near = np.nonzero(np.hypot(*(self.c - (p[0], p[2])).T) < 4.0)[0]
+        best = None
+        for k in near:
+            a, b, c = self.t[k]
+            d = (b[0] - a[0]) * (c[2] - a[2]) - (c[0] - a[0]) * (b[2] - a[2])
+            if abs(d) < 1e-9:
+                continue
+            u = ((b[0] - p[0]) * (c[2] - p[2]) - (c[0] - p[0]) * (b[2] - p[2])) / d
+            v = ((c[0] - p[0]) * (a[2] - p[2]) - (a[0] - p[0]) * (c[2] - p[2])) / d
+            if min(u, v, 1 - u - v) < -1e-6:
+                continue
+            y = u * a[1] + v * b[1] + (1 - u - v) * c[1]
+            best = y if best is None else min(best, y)
+        return best
+
+
+def clear_of(under, a, b, drop):
+    """Raise end b of a lattice a->b until no chord hangs below the roof's underside, its lowest chord being drop below
+    the line (the R2 view from the seats showed teal chords under the Warne roof: booms 0.2-0.3 m through it, mast feet
+    0.8 m below it)."""
+    b = np.asarray(b, float).copy()
+    for _ in range(40):
+        low = 0.0
+        for f in np.linspace(0.0, 1.0, 25):
+            p = a + (b - a) * f
+            z = under.at(p)
+            if z is not None:
+                low = max(low, z + 0.1 - (p[1] - drop))
+        if low <= 0.0:
+            break
+        b[1] += min(low, 0.25)
+    return b
+
+
 def main():
     _, meshes = load(GLB)
+    under = Underside(meshes)
     tris = np.concatenate([t for name, mat, t in meshes if name == "trusses"])
     fr = frames(tris)
     keep = []
@@ -139,11 +183,13 @@ def main():
         # down to its foot on the roof; a light box caps the mast.
         out = np.array([top[0], 0.0, top[2]])
         out /= np.linalg.norm(out)
-        lattice(foot - np.array([0.0, 4.0, 0.0]), top, MAST_W)
+        # (no end hangs below the roof's underside: under the roof the seats see it, and the photos show none)
+        # (a mast's back chords stand 1 m behind its line, where the underside is ~0.2 m lower)
+        lattice(clear_of(under, top, foot - np.array([0.0, 4.0, 0.0]), 0.45), top, MAST_W)
         head = top - np.array([0.0, MAST_W * 0.5, 0.0])
-        lattice(head, front, BOOM_W)
+        lattice(head, clear_of(under, head, front, BOOM_W * 0.75), BOOM_W)
         # The back stay: from the mast's head down and out to the stand's back wall.
-        lattice(head, foot + out * 7.0 - np.array([0.0, 3.0, 0.0]), BOOM_W * 0.8)
+        lattice(head, clear_of(under, head, foot + out * 7.0 - np.array([0.0, 3.0, 0.0]), BOOM_W * 0.6), BOOM_W * 0.8)
         # The plate at the boom's tip, seen from above as a dash at each frame.
         d = (head - front) / np.linalg.norm(head - front)
         box(front - d * 0.3 + np.array([0, 0.6, 0]), front + d * 1.2 + np.array([0, 0.6, 0]), 0.9, NODE)

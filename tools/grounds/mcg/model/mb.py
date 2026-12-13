@@ -9,11 +9,14 @@ TILE = json.load(open(os.path.join(HERE, 'tex', 'tiles.json')))
 # along its masts; the roof's underside (photo R2): its sheet each side, the clear band, rafters and lamps.
 ALIAS = {'roof_north': 'roof_white', 'roof_mint': 'roof_teal', 'roof_walk': 'roof_white', 'roof_soffit_n': 'roof_soffit',
          'roof_soffit_s0': 'roof_soffit', 'roof_soffit_s1': 'roof_soffit', 'roof_soffit_s2': 'roof_soffit',
-         'roof_soffit_s3': 'roof_soffit', 'roof_soffit_c': 'roof_soffit', 'roof_rafter': 'steel_dark', 'roof_rafter_n': 'steel_dark', 'roof_lamp': 'roof_white'}
+         'roof_soffit_s3': 'roof_soffit', 'roof_soffit_c': 'roof_soffit', 'roof_rafter': 'steel_dark', 'roof_rafter_n': 'steel_dark', 'roof_lamp': 'roof_white',
+         'roof_strip': 'roof_white', 'roof_lamp_slat': 'roof_white',
+         'roof_end': 'steel_blue', 'roof_pa': 'mcc_dark', 'roof_cab': 'steel_galv',  # the end truss, its hung box, the cabinet,
+         'roof_strut': 'steel_galv'}  # the box's guy struts
 for _k, _v in ALIAS.items():
     TILE.setdefault(_k, TILE[_v])
 MATS = {}
-GLOW = {'mcc_conc': 0.1, 'mcc_ceil': 0.1, 'mcc_tv': 0.15, 'roof_lamp': 14.0}  # round 2: the glass glowed to 5x the photo's brightness, so
+GLOW = {'mcc_conc': 0.1, 'mcc_ceil': 0.1, 'mcc_tv': 0.15, 'roof_lamp': 14.0, 'roof_strip': 14.0, 'roof_lamp_slat': 0.1}  # round 2: the glass glowed to 5x the photo's brightness, so
 # only the concourse glows: its shopfronts, downlights and screens
 # The share of the sky's light that reaches a wall deep under the MCC's slabs (glTF occlusion; the game's stand shader
 # and material multiply the sky light and its reflection by it). Without it the walls took the open sky's blue as if

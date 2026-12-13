@@ -28,11 +28,21 @@ def pol(b, r):
 
 def tower(mb, T):
     x, y = T['xy']; zt = T['top']; hh = T['head_h']; zb = zt - hh; wt, wb = T['w_top'], T['w_bot']
-    n = 16; r0, r1 = T['r_base'], T['r_top']
-    for k in range(n):  # tapered round mast
-        a0, a1 = 2 * math.pi * k / n, 2 * math.pi * (k + 1) / n
-        p = lambda a, r, z: (x + r * math.cos(a), y + r * math.sin(a), z)
-        mb.face([p(a0, r0, 0), p(a1, r0, 0), p(a1, r1, zb + 1.0), p(a0, r1, zb + 1.0)], 'paint_white')
+    n = 16
+    # the shaft's diameter by height (mcg.json tower_shaft [[z, diameter]]): 1.90 m across where photos R2 and the rail
+    # photo see it (52-59.5 m: R2's edge read 1.90 m at 0.027 m/px, the rail's 1.81-2.01 m at 0.15 m/px; ruled 13 Dec over
+    # the page's round "two metres"), 4.2 m at the foot ("The diameter reduces from 4.2 metres at the base to two metres
+    # at the top.", mcg.org.au/about/stadium-operations/light-towers, read 13 Dec); a straight taper between
+    prof = D.get('tower_shaft') or [[0.0, 2 * T['r_base']], [zb + 1.0, 2 * T['r_top']]]
+    p = lambda a, r, z: (x + r * math.cos(a), y + r * math.sin(a), z)
+    # one even patch of the paint_white tile on every face (tile px x 656-758, y 576-678: mean 235.9 = the whole tile's,
+    # std 2.5): the tile's 2 m repeat, darker toward its foot (row means 244 -> 216), drew a ring at 54 m and a seam on
+    # each face's edge (a "collar" at T6, R2 rows 70-100, 13 Dec); R2's shaft is smooth
+    suv = [(0.65, 0.35), (0.73, 0.35), (0.73, 0.43), (0.65, 0.43)]
+    for (za, da), (zc, dc) in zip(prof, prof[1:]):
+        for k in range(n):  # tapered round mast, one ring per profile step
+            a0, a1 = 2 * math.pi * k / n, 2 * math.pi * (k + 1) / n
+            mb.face([p(a0, da / 2, za), p(a1, da / 2, za), p(a1, dc / 2, zc), p(a0, dc / 2, zc)], 'paint_white', uv=suv)
     # head faces the field centre; tilt < 0 leans its top toward the field so the lamps point down (GE n_n: top 5 m in)
     dx, dy = -x, -y; L = math.hypot(dx, dy); f = np.array([dx / L, dy / L, 0.0]); s = np.array([-f[1], f[0], 0.0])
     tl = math.radians(T['tilt']); up = np.array([0, 0, 1.0]) * math.cos(tl) - f * math.sin(tl)
@@ -196,6 +206,8 @@ def step_end_walls(mb, A, B):
                 # (removed: no change in photo 01's frame or the broadcast band, rt2/nowallC). 320.45's real step stays.
                 pieces = []
             if l4x and P is own[0][0]: pieces = []  # the stepped wall above replaces the bowls' straight difference
+            # (13 Dec, rafter option a) the north roof ends on its skewed end line (north_end_truss), not at this step
+            if P is own[1][0] and abs(A['b'] - D['roof_steps'][1]) < 1e-6 and D.get('roof_end_line_north'): pieces = []
             for p in pieces:
                 pts = [(*pol(s['b'], r), z) for r, z in p]
                 mb.face(pts, m); mb.face(pts[::-1], m)
@@ -1850,8 +1862,17 @@ def bowl_all(col):
     # roof
     mr = MB('roof')
     for A, Bs, cap in step_pairs(secs):
-        if cap or (in_screen(A['b']) and in_screen(Bs['b'])): continue  # a step's end wall: step_end_walls  # the screen box replaces the roof here
-        def ring(s, r, z): return (*pol(s['b'], r), z)
+        if cap or (roofless(A['b']) and roofless(Bs['b'])): continue  # a step's end wall: step_end_walls  # the screen box replaces the roof here
+        # a roof_over_screen run ends at its own bearing, never on into the screen box past it
+        if (roofless(A['b']) or roofless(Bs['b'])) and (roof_run(A['b']) or roof_run(Bs['b'])):
+            E = sec_over(A if roof_run(A['b']) else Bs); FE = fi(E['b'])  # its end closed, both sides
+            fs = front_sag(E['b'])
+            q = [(*pol(E['b'], r), z) for r, z in ((E['rin'], E['h'] - FE - fs), (E['rin'], E['h'] - fs), (E['rout'], E['h'] - E['ed'][0]), (E['rout'], E['h'] - E['ed'][1]))]
+            mr.face(q, 'roof_fascia'); mr.face(q[::-1], 'roof_fascia')
+            continue
+        A, Bs = sec_over(A), sec_over(Bs)
+        def ring(s, r, z):  # the front edge (r = rin) sags where R2 shows it (front_sag)
+            return (*pol(s['b'], r), z - (front_sag(s['b']) if abs(r - s['rin']) < 1e-9 else 0.0))
         mclear = D.get('roof_clear_w', 0.0)
         nn = north_roof(A['b'])  # the Northern Stand outside the MCC (the MCC keeps its approved roof)
         FI = fi(A['b'])  # inner roof edge depth: a thin lip, not a 3 m band (fi)
@@ -1870,11 +1891,14 @@ def bowl_all(col):
                  (lambda s: s['rin'] + twu(s), lambda s: zs(s, s['rin'] + twu(s)), lambda s: s['rin'], lambda s: s['h'] - FI, cm)] if cut else \
                 south_under(zs) if south(A['b']) else \
                 [(lambda s: s['rout'], lambda s: s['h'] - s['ed'][1], lambda s: s['rin'], lambda s: s['h'] - FI, und(A['b']))]
+        # (13 Dec, rafter option a) the north roof's first piece past the step starts behind the end line's back end
+        # (248.88 at r 138), so clip_end_north can cut it on the line where the line runs past the radial step
+        Ar = dict(A, b=b_end_north(A['rout']) - 0.2) if nn and end_line_north() is not None and abs(A['b'] - D['roof_steps'][1]) < 1e-6 else A
         for (ra, za, rb, zb_, m) in [(lambda s: s['rin'], lambda s: s['h'] - FI, lambda s: s['rin'], lambda s: s['h'], 'roof_rafter_n' if nn else 'roof_fascia'),
                                      (lambda s: s['rin'], lambda s: s['h'], lambda s: s['rin'] + tw(s), lambda s: zr(s, s['rin'] + tw(s)), 'roof_mint' if band else 'roof_teal'),
                                      (lambda s: s['rin'] + tw(s), lambda s: zr(s, s['rin'] + tw(s)), lambda s: s['rout'], lambda s: s['h'] - s['ed'][0], matat('roof', A['b'])),
                                      (lambda s: s['rout'], lambda s: s['h'] - s['ed'][0], lambda s: s['rout'], lambda s: s['h'] - s['ed'][1], 'roof_fascia')] + under:
-            mr.face([ring(A, ra(A), za(A)), ring(A, rb(A), zb_(A)), ring(Bs, rb(Bs), zb_(Bs)), ring(Bs, ra(Bs), za(Bs))][::-1], m)
+            mr.face([ring(Ar, ra(A), za(A)), ring(Ar, rb(A), zb_(A)), ring(Bs, rb(Bs), zb_(Bs)), ring(Bs, ra(Bs), za(Bs))][::-1], m)
         ka, kb = skirt(A['b']), skirt(Bs['b'])
         if ka and kb:  # lower outer band past the roof's back edge (GE 3D: 31-34 m out to ~128 m, 210-228 deg)
             ta, tb_ = ring(A, A['rout'], A['h'] - A['ed'][0]), ring(Bs, Bs['rout'], Bs['h'] - Bs['ed'][0])
@@ -1909,6 +1933,7 @@ def bowl_all(col):
             mr.face([(*pol(b - da, r0), zr(r0)), (*pol(b + da, r0), zr(r0)), (*pol(b + db, r1), zr(r1)), (*pol(b - db, r1), zr(r1))][::-1], 'roof_north')
         b += math.degrees(RP / max(A['rin'], 1))
     roof_under(mr, secs, n, STEP)
+    clip_end_north(mr); north_end_truss(mr, secs, n, STEP)
     mr.build(col)
     struct_all(col)
     screens_all(col)
@@ -2177,8 +2202,34 @@ def lip(b):
     return 0.0
 
 
-def edge(b):
-    """(front-to-back drop of the roof's top, of its underside) at bearing b: a raised front edge (lip) adds to both."""
+def back_under(b):
+    """The Warne roof's underside back edge lifted to photo R2 (13 Dec; mcg.json roof_back_under: [b in, b full, b full
+    end, b out, z above the turf]): R2's ribbed sheet ends at the LED strip, the junction with the smooth back wall (rib
+    test, x 160-400), at y 836 at x 300, where the old 4.9 m drop put the sheet's back edge at 957 (121 px low, below
+    R2's top seat backs). With the wall at r 124.2 (the stands builder's 28 rows of 0.795 m), the edge sits at z ~35.1;
+    the old drop would have forced the wall to r ~117 and 0.52 m rows. Returns (w, z in model metres) or None; w ramps
+    0 -> 1 -> 0 over the run's in and out bearings."""
+    for b0, b1, b2, b3, z in D.get('roof_back_under', []):
+        bb = b % 360
+        if b0 < bb < b3:
+            w = min(1.0, (bb - b0) / (b1 - b0) if bb < b1 else 1.0, (b3 - bb) / (b3 - b2) if bb > b2 else 1.0)
+            return w, z + TURF
+    return None
+
+
+def edge(b, lift=True):
+    """(front-to-back drop of the roof's top, of its underside) at bearing b: a raised front edge (lip) adds to both.
+    lift=False: without back_under, for what hangs where R2 matched it before the lift (the lamp gantry, the V trusses)."""
+    dt, db = edge0(b)
+    g = back_under(b) if lift else None
+    if g:
+        w, z = g; h = periodic(D['roof_h'])(b)[0] + lip(b)
+        db = w * (h - z) + (1 - w) * db
+        dt = min(dt, db - 0.4)  # the roof's top stays at least 0.4 m (its front lip's depth) above the lifted underside
+    return dt, db
+
+
+def edge0(b):
     L = lip(b)
     for b0, b1, dt, db in D.get('roof_edge', []):
         if b0 <= b % 360 < b1: return dt + L, db + L
@@ -2373,13 +2424,127 @@ def south(b):
     return not north_roof(b) and not in_mcc(b)
 
 
+def front_sag(b):
+    """How far the roof's front edge (its inner fascia, top and bottom) sits below the section's height h at bearing b:
+    mcg.json roof_front_sag [[bearing, drop m]], 0 outside the table. Photo R2 (13 Dec, the reference camera): the
+    left roof's fascia top runs 0.04 m (b 230.3) to 0.30 m (b 235.3) below ours, its heads with it (trace_a.py, 15
+    columns); ruled a fix by the Ground Orchestrator (13 Dec)."""
+    T = D.get('roof_front_sag')
+    if not T or not T[0][0] <= b % 360 <= T[-1][0]: return 0.0
+    return float(np.interp(b % 360, [t[0] for t in T], [t[1] for t in T]))
+
+
 def fi(b):
     """The roof's front edge depth (its inner fascia). Photo R2 (2022, the Warne roof beside the west screen): a thin pale
-    lip, about 8 px of 2196 at 119 m, so 0.4 m, over the dark sheet; it was 1.0 m, a tall pale wall. The north's thin
+    lip, about 8 px of 2196 at 119 m, so 0.4 m, over the dark sheet; it was 1.0 m, a tall pale wall. (13 Dec) Measured
+    again sky edge to sheet edge at R2 x 150, 300, 450, 600: 14 px each in the photo, 17-19 in the game at 0.4 m, so
+    0.31 m (roof_fascia_in_south). The north's thin
     gutter is Google Earth's (2026); the MCC keeps its approved 1.0 m (t66d)."""
     if north_roof(b): return D.get('roof_fascia_in_north', 0.3)
     if in_mcc(b): return D.get('roof_fascia_in', 1.0)
     return D.get('roof_fascia_in_south', 0.4)
+
+
+def end_line_north():
+    """(13 Dec, ruled by the Ground Orchestrator, rafter option a) the north roof's end against the west screen runs on
+    R2's own skewed beam, not the radial step: mcg.json roof_end_line_north [front b, front r, back b, back r], the line
+    T/lt/raffit.py fitted to R2's dark beam (rms 3.7 px). Returns its two plan points, or None."""
+    E = D.get('roof_end_line_north')
+    if not E: return None
+    return np.array(pol(E[0], E[1])), np.array(pol(E[2], E[3]))
+
+
+def b_end_north(r):
+    """The bearing where the north roof's end line crosses radius r"""
+    Pf, Pb = end_line_north(); d = Pb - Pf; a = d @ d; bq = 2 * Pf @ d; c = Pf @ Pf - r * r
+    t = (-bq + math.sqrt(bq * bq - 4 * a * c)) / (2 * a); P = Pf + t * d
+    return math.degrees(math.atan2(P[0], P[1])) % 360
+
+
+def clip_end_north(mr):
+    """Cut the roof mesh on the north end line's vertical plane: every face near it (bearings 246-254, r 95-150) keeps only
+    its part on the roof's side (higher bearings), 248.5-254 deg, r 95-150 m. The heads are left whole (mr.noclip)."""
+    L = end_line_north()
+    if L is None: return
+    Pf, Pb = L; d = Pb - Pf
+    side = lambda p: d[0] * (p[1] - Pf[1]) - d[1] * (p[0] - Pf[0])
+    sg = 1.0 if side(np.array(pol(252.0, 120.0))) > 0 else -1.0
+    keep = lambda p: sg * side(p) >= 0
+    def near(p):
+        b = math.degrees(math.atan2(p[0], p[1])) % 360; r = math.hypot(p[0], p[1])
+        return 248.5 <= b <= 254.0 and 95.0 <= r <= 150.0
+    skip = set(i for a, b in getattr(mr, 'noclip', []) for i in range(a, b))
+    V, F, M, UV = [], [], [], []; nc = {}; warn = 0
+    for fi_, (f, m, uv) in enumerate(zip(mr.F, mr.M, mr.UV)):
+        P = [mr.V[i] for i in f]; ins = [near(p) for p in P]
+        if fi_ in skip or not any(ins) or all(keep(p) for p in P):
+            out, ouv = P, uv
+        else:
+            if not all(ins): warn += 1
+            out, ouv = [], ([] if uv is not None else None)
+            for i in range(len(P)):
+                p, q = np.array(P[i]), np.array(P[(i + 1) % len(P)]); kp, kq = keep(p), keep(q)
+                if kp:
+                    out.append(tuple(p))
+                    if uv is not None: ouv.append(tuple(uv[i]))
+                if kp != kq:
+                    sp, sq = side(p), side(q); t = sp / (sp - sq)
+                    out.append(tuple(p + (q - p) * t))
+                    if uv is not None:
+                        u0, u1 = np.array(uv[i], float), np.array(uv[(i + 1) % len(P)], float); ouv.append(tuple(u0 + (u1 - u0) * t))
+            nc[m] = nc.get(m, 0) + 1
+            if len(out) < 3: continue
+            A_ = np.array(out); ar = np.linalg.norm(sum(np.cross(A_[i] - A_[0], A_[i + 1] - A_[0]) for i in range(1, len(A_) - 1)))
+            if ar < 2e-4: continue
+        i0 = len(V); V += [tuple(map(float, p)) for p in out]; F.append(list(range(i0, i0 + len(out)))); M.append(m); UV.append(ouv)
+    mr.V, mr.F, mr.M, mr.UV = V, F, M, UV
+    print('END_NORTH clip: faces cut by material', dict(sorted(nc.items())), 'straddling the window', warn)
+
+
+def north_end_truss(mr, secs, n, STEP):
+    """The north roof's end truss on its end line (roof_end_line_north): a dark box 2 x roof_end_truss_half_w wide centred
+    on the line, from the roof's top down to 1.42 m under its soffit (the depth of the separate end rafter it replaces,
+    which R2's beam fitted at rms 3.7 px), front fascia to back edge. It closes the cut sheet (clip_end_north). SOLID,
+    not a lattice (13 Dec, round 8, 43fdc94f 19:46: in R2's window the solid's dark-silhouette IoU equals the lattice's,
+    0.7258 v 0.7253, and R2's share of diagonal edges, 0.229, is nearer the solid's 0.186 than the lattice's 0.300; R2
+    shows one dark peak and no sky; the 2x crop shows a plain beam). Beside it, R2's hung box (roof_north_hung_box): the
+    Warne end truss's section (0.8 m across x 0.6 m), its height and swing fitted on R2's own top, hinge and bottom edges."""
+    L = end_line_north()
+    if L is None: return
+    s1 = D['roof_steps'][1]; A = secs[int(round((s1 + 0.25) / STEP)) % n]  # the first north section past the step
+    FI = fi(A['b']); rin, rout, h, (e0, e1) = A['rin'], A['rout'], A['h'], A['ed']
+    top = lambda r: h - e0 * (r - rin) / (rout - rin)
+    zs = lambda r: h - e1 + (r - rout) * (e1 - FI) / (rin - rout)
+    Pf, Pb = L; d = (Pb - Pf) / np.linalg.norm(Pb - Pf); nrm = np.array([-d[1], d[0]])
+    if nrm @ (np.array(pol(252.0, 120.0)) - Pf) < 0: nrm = -nrm  # toward the roof
+    q = lambda r, o: np.array(pol(b_end_north(r), r)) + nrm * o
+    M = 'roof_rafter_n'; W = D.get('roof_end_truss_half_w', 0.3)
+    def F3(p, z): return (float(p[0]), float(p[1]), float(z))
+    def quad(pts):
+        mr.face(pts, M); mr.face(pts[::-1], M)
+    for o in (-W, W):  # its two sides
+        a, b = q(rin, o), q(rout, o); ra, rb = np.hypot(*a), np.hypot(*b)
+        quad([F3(a, zs(ra) - 1.42), F3(b, zs(rb) - 1.42), F3(b, top(rb)), F3(a, top(ra))])
+    a0, b0, a1, b1 = q(rin, -W), q(rout, -W), q(rin, W), q(rout, W)
+    r_ = lambda p: np.hypot(*p)
+    quad([F3(a0, zs(r_(a0)) - 1.42), F3(a1, zs(r_(a1)) - 1.42), F3(b1, zs(r_(b1)) - 1.42), F3(b0, zs(r_(b0)) - 1.42)])  # bottom
+    quad([F3(a0, top(r_(a0)) + 0.01), F3(q(rin, 0), top(rin) + 0.01), F3(q(rout, 0), top(rout) + 0.01), F3(b0, top(r_(b0)) + 0.01)])  # top, outside the sheet
+    for r in (rin, rout):  # its ends
+        a, b = q(r, -W), q(r, W)
+        quad([F3(a, zs(r) - 1.42), F3(b, zs(r) - 1.42), F3(b, top(r)), F3(a, top(r))])
+    print('END_NORTH truss: b %.3f at r %.1f -> b %.3f at r %.1f' % (b_end_north(rin), rin, b_end_north(rout), rout))
+    hb = D.get('roof_north_hung_box')  # fitted on R2's own edges (13 Dec, 43fdc94f 20:04; T/lt/_boxfit3.py): 'top' =
+    if hb:                             # [b, r, z] where R2's top-edge ray (x 2104 row 325) meets the rafter it hangs from;
+        # 'h1' = the upper part, vertical, to R2's hinge row 372; 'h2' and 'swing' put the lower part's bottom on R2's
+        # bottom-edge ray (x 2121.75 row 443); 'dir' = the swing's level direction (x, y), the best fit to R2's sloping
+        # edges (rows 400-436, rms 2.9 px; one photo can't read the part of it along the line of sight).
+        c0 = np.array(F3(pol(hb['top'][0], hb['top'][1]), hb['top'][2])); ua = np.array([nrm[0], nrm[1], 0.0])
+        th = math.radians(hb['swing']); sd = np.array([hb['dir'][0], hb['dir'][1], 0.0])
+        c1 = c0 + np.array([0, 0, -hb['h1']]); c2 = c1 + hb['h2'] * (np.array([0, 0, -math.cos(th)]) + sd * math.sin(th))
+        obox(mr, c0, c1, ua, 0.8, 0.6, 'roof_pa'); obox(mr, c1, c2, ua, 0.8, 0.6, 'roof_pa')
+        for g0, g1 in hb.get('guys', []):  # R2's guy strut, rafter to the box's side (T/lt/_guy.py: line rms 0.4 px)
+            mr.beam(F3(pol(g0[0], g0[1]), g0[2]), F3(pol(g1[0], g1[1]), g1[2]), 0.05, 0.05, 'roof_pa')
+        print('END_NORTH hung box: top b %.3f r %.2f z %.2f, upper %.2f m, lower %.2f m swung %.1f deg' % (*hb['top'], hb['h1'], hb['h2'], hb['swing']))
 
 
 def roof_under(mr, secs, n, STEP):
@@ -2389,9 +2554,12 @@ def roof_under(mr, secs, n, STEP):
     every 2 m (30 px between lamps against ~250 px between trusses) with gaps at the trusses."""
     s0, s1 = D['roof_steps']
     deep = set(round(x, 2) for x in mast_bearings() + list(D['trusses']['b']))
-    def at(b):
-        A = secs[int(round(b / STEP)) % n]
-        f_ = fi(b)
+    def at(b, cut=True, held=False):  # cut=False: the run's capped planes without the screen's cut (the gantry's line runs on)
+        A = secs[int(round(b / STEP)) % n]  # held=True: the underside before back_under, where the gantry and V hang
+        A = sec_over(dict(A, ed=edge(A['b'], lift=False)) if held else A, cut)
+        # (13 Dec, round 4) the south fascia thinned 0.31 -> 0.28 m (R2 depth); the members and heads under it keep hanging
+        # from the 0.31 m plane (heads ruled unchanged, 17:05): the gap at the front edge is 0.03 m, ~1 px on R2
+        f_ = D.get('roof_fascia_in_south_under', fi(b)) if south(b) else fi(b)
         tw = min(A['tw'], A['rout'] - A['rin'] - 1) if A['tw'] > 0.5 else 0.0
         zs = lambda r: A['h'] - A['ed'][1] + (r - A['rout']) * (A['ed'][1] - f_) / (A['rin'] - A['rout'])
         return A, tw, zs
@@ -2406,10 +2574,12 @@ def roof_under(mr, secs, n, STEP):
         if in_mcc(b): continue  # the MCC keeps its approved flat soffit (t66d)
         keep.append(b)
     # R2: a truss also closes the roof's end against each screen
-    ends = [e for S in D.get('screens', []) for e in (S['b0'] - 0.5, S['b1'] + 0.5) if south(e)]
+    ends = [e for e in roof_ends() if south(end_mid(e))]
     south_trusses(mr, at, P3, [b for b in keep if south(b) and round(b, 2) in deep] + ends)
-    south_gantry(mr, at, P3, list(deep) + [e for S in D.get('screens', []) for e in (S['b0'] - 0.5, S['b1'] + 0.5)])
+    south_gantry(mr, at, P3, list(deep) + [end_mid(e) for e in roof_ends()])
     north_under(mr, at, P3, keep, deep)
+    wall_lamps(mr, secs, n, STEP)
+    roof_strip(mr, at)
 
 
 def north_under(mr, at, P3, keep, deep):
@@ -2434,9 +2604,15 @@ def north_under(mr, at, P3, keep, deep):
     nends = [e for S in D.get('screens', []) for e in (S['b0'] - 0.3, S['b1'] + 0.3) if north_roof(e)]
     for b in [x for x in keep if round(x, 2) in deep and ok(x)] + nends:
         A, tw, zs = at(b); r0, r1 = A['rin'] + 0.4, A['rout'] - 0.3
-        bf = front_b(b, r0, r1); F, twf, zsf = at(bf)
-        mr.beam(P3(bf, r0, zsf(r0) - 0.72), P3(b, r1, zs(r1) - 0.72), 0.6, 1.4, M)
-        raf.append((b, bf, r0, r1))
+        bf = front_b(b, r0, r1); bk = b
+        # raf keeps the rule's line: the generated heads skip by it and a set head keeps the aim of the k-th one, so moving
+        # it would hand the set heads their neighbours' aims (round 3 check: all 10 right heads' aims shifted)
+        raf.append((bk, bf, r0, r1))
+        # (13 Dec, rafter option a) the roof's end at the screen is its end truss on R2's skewed beam (north_end_truss);
+        # the separate end rafter is gone
+        if b in nends and end_line_north() is not None: continue
+        F, twf, zsf = at(bf)
+        mr.beam(P3(bf, r0, zsf(r0) - 0.72), P3(bk, r1, zs(r1) - 0.72), 0.6, 1.4, M)
 
     def raf_gap(b, r):  # metres along the arc at radius r from bearing b to the nearest deep rafter
         g = 1e9
@@ -2458,6 +2634,10 @@ def north_under(mr, at, P3, keep, deep):
             mr.beam(P3(b0, ra, zs(ra) - dz / 2 - 0.02), P3(b1, rb, zsb(rb) - dz / 2 - 0.02), w, dz, M)
     # walk the north at fine steps: glazing bars, the gantry and its lamps, the open strip's posts
     b, gprev, nb, ng, npo = 246.0, None, 0.0, 0.0, 0.0
+    nheads = []
+    SF = D.get('roof_strip_frame'); sf_prev = None
+    if SF:  # the mullions in phase with R2's (first at SF b0), stepped back to the walk's start at the b0 radius's spacing
+        d0 = math.degrees(SF['gap'] / 137.67); sf_next = SF['b0'] - math.floor((SF['b0'] - b) / d0) * d0
     while b < 425.0:
         bb = b % 360; A, tw, zs = at(bb); rin = A['rin']; step = math.degrees(0.1 / rin)
         good = ok(bb) and tw > 0.5 and not near_step(bb, 0.6)
@@ -2477,23 +2657,31 @@ def north_under(mr, at, P3, keep, deep):
             for k in range(3):
                 bl = bb + math.degrees(k * 0.95 / rg)
                 if not ok(bl % 360) or raf_gap(bl, rg) < 1.2: continue
-                h = math.degrees(0.4 / rg); zl = zg - 0.6; rl = rg - 0.3
-                mr.beam(P3(bl - h, rl, zl), P3(bl + h, rl, zl), 0.45, 0.75, 'roof_rafter')  # its housing
-                # the lit face, 0.75 m square, toward the field and tipped down 25 deg, wholly in front of the housing
-                # (its face at rl - 0.225; a face reaching back into the box showed only its bottom slit, v1)
-                rf = rl - 0.225 - 0.32 - 0.03
-                c = [P3(bl - h * 0.94, rf, zl - 0.34), P3(bl + h * 0.94, rf, zl - 0.34),
-                     P3(bl + h * 0.94, rf + 0.32, zl + 0.34), P3(bl - h * 0.94, rf + 0.32, zl + 0.34)]
-                nrm = np.cross(np.subtract(c[1], c[0]), np.subtract(c[2], c[0]))
-                mr.face(c if nrm[:2] @ (-np.array(pol(bl, 1.0))) > 0 else c[::-1], 'roof_lamp')
+                nheads.append((bl, rg - 0.71, zg - 0.6, bl))  # hung under the gantry, its face where v1's was
             ng = 3.2
-        if good and npo <= 0 and 'stand_top_drop_north' in D:  # the open strip's thin posts (R2: about every 0.8 m)
+        if SF and 'stand_top_drop_north' in D and b >= sf_next:
+            # the open strip's glazed frame (13 Dec, round 8, 43fdc94f 19:46; R2 x 2195-2655: six mullions 92 px apart =
+            # 2.472 m at r 137.7-138.3 through R2's camera onto the posts' plane, the first at bearing 250.4975; a transom
+            # 2.32 m above the stand top, R2's line fitted at rms 0.31 px over 467 columns, z 35.92 +- 0.04 at all six)
             wa = backr(bb, max(min(A['rfp'], A['rout']) - 1.5, A['S'][12][0])); zt = stand_top(bb, A['h'])
-            if zs(wa) > zt + 0.2:
-                mr.beam(P3(bb, wa, zt), P3(bb, wa, zs(wa)), 0.1, 0.1, M)
-            npo = 0.8
+            bm = sf_next % 360
+            if good and zs(wa) > zt + 0.2:
+                mr.beam(P3(bm, wa, zt), P3(bm, wa, zs(wa)), SF['w'], SF['w'], M)
+                zr = zt + SF['transom']; cur = P3(bm, wa, zr) if zr < zs(wa) - SF['w'] else None
+                if cur is not None and sf_prev is not None:
+                    mr.beam(sf_prev, cur, SF['w'], SF['w'], M)
+                sf_prev = cur
+            else:
+                sf_prev = None
+            dg = math.degrees(SF['gap'] / wa); sp = sf_next; sf_next += dg
+            if sp < SF['b0'] and sf_next > SF['b0'] - 0.5 * dg:  # snap onto R2's first mullion (the steps before it run past
+                sf_next = SF['b0']                                # the screen, where the strip's radius differs: 19 px late)
         nb -= 0.1; ng -= 0.1; npo -= 0.1
         b += step
+    for p0, p1 in D.get('roof_strip_cables', []):  # R2's plain cables in the strip, on the glazing's plane (each fitted on
+        mr.beam(P3(*p0), P3(*p1), 0.03, 0.03, M)  # R2 at rms <= 1.1 px; end points where R2 shows them)
+    i0 = len(mr.F); place_heads(mr, P3, nheads)
+    mr.noclip = getattr(mr, 'noclip', []) + [(i0, len(mr.F))]  # heads stay whole at the end line (clip_end_north)
 
 
 def south_trusses(mr, at, P3, bs):
@@ -2501,61 +2689,497 @@ def south_trusses(mr, at, P3, bs):
     2.8 m deep at the front edge tapering to 1.6 m at the back, 1.4 m wide): four chords, a vertical and a diagonal on
     each side at every 2.5 m panel, cross ties under the bottom."""
     W, M = 1.4, 'roof_rafter'
-    for b in bs:
-        A, tw, zs = at(b); r0, r1 = A['rin'] + 0.15, A['rout'] - 0.3
-        k = max(2, int(round((r1 - r0) / 2.5)))
-        rr = [r0 + (r1 - r0) * j / k for j in range(k + 1)]
-        dep = lambda r: 2.8 + (1.6 - 2.8) * (r - r0) / (r1 - r0)
-        for sd in (-1, 1):
-            o = lambda r: b + sd * math.degrees(W / 2 / r)
-            top = [P3(o(r), r, zs(r) - 0.15) for r in rr]
-            bot = [P3(o(r), r, zs(r) - dep(r)) for r in rr]
+    for e in bs:  # a bearing, or a skewed end truss (front bearing, back bearing, back radius: roof_ends)
+        if isinstance(e, tuple):
+            south_end_truss(mr, at, P3, e)
+            continue
+        else:
+            bf = bk = e; A, tw, zs = at(e); r0 = A['rin'] + 0.15
+            south_v_truss(mr, at, P3, e, r0, M)
+
+
+def obox(mr, top, bot, u, wu, wv, M):
+    """A box from its top face's centre to its bottom face's centre, wu wide along u (horizontal), wv deep across it"""
+    top, bot, u = (np.array(x, float) for x in (top, bot, u)); d = bot - top; d /= np.linalg.norm(d)
+    u = u - d * (u @ d); u /= np.linalg.norm(u); v = np.cross(d, u)
+    cs = [(-1, -1), (1, -1), (1, 1), (-1, 1)]
+    P = [top + u * x * wu / 2 + v * y * wv / 2 for x, y in cs]; Q = [bot + u * x * wu / 2 + v * y * wv / 2 for x, y in cs]
+    for i in range(4):
+        j = (i + 1) % 4; mr.face([tuple(P[i]), tuple(P[j]), tuple(Q[j]), tuple(Q[i])], M)
+    mr.face([tuple(p) for p in P[::-1]], M); mr.face([tuple(q) for q in Q], M)
+
+
+CAB_PAST, CAB_R, CAB_DZ = -0.54, -0.3, -0.15   # the cabinet: m past the walkway's end (- = short of it), m off the gantry
+# line (- = toward the field), m from head height; e2 put it at R2 x 664 row 744 (inside the screen box) v R2's 637, 751
+
+
+def south_end_truss(mr, at, P3, e):
+    """The Warne roof's end truss where it runs on over the SW screen's tower, as photo R2 shows it from the field (13 Dec,
+    1:1 at x4; R2 looks almost along it, so its width and its front face read straight off the photo, sized at the
+    front's scale, ~48.6 px/m across and ~45 px/m down there, from our own truss's corners projected through R2's camera,
+    we/endproj.py, and overlaid on R2 by its own z-buffer, we/idr.py): a blue-grey painted lattice (R2 51, 53, 61 in its
+    shade: bluer than the black steel round it, under a light that reads green, so blue paint), 1.5 m between chord
+    centres at the front (R2's front frame 655-740 = 85 px outside to outside), pulled in to 1.0 m 6% back (the front
+    frame is a portal wider than the truss behind it: R2 62 px at row 650) and 0.73 m by 58% back (45 px at row 750), ~1.9 m deep at the front; its centre line 1.2 m inside the end line at the
+    front, 1.5 m from 58% back (R2's column centre 10 px inside ours at row 650). Its top plane as the Warne frames': a
+    centre spine and, from each front corner, a diagonal to it 1 m back (R2 rows 525-545); its bottom plane X-braced (R2
+    below the box, rows 730-840). Hung in its front panel (R2 rows 552-725): two pale guy struts from the top chords'
+    sides 0.75 m down, meeting on a black box 0.8 m wide, its top 1.75 m under the truss top, in two parts, 1.1 m then
+    1.8 m tall, the lower swung a little toward the field (by its shape a loudspeaker line array). Near the
+    walkway's end, at head height, a pale grey cabinet 0.21 x 0.58 m (R2 x 632-642, rows 738-765, beside the last head;
+    by its place a floodlight control box)."""
+    bf, bk, rk = e; A, tw, zs = at(bf, False); r0, r1 = A['rin'] + 0.15, rk
+    M, MP, MC = 'roof_end', 'roof_pa', 'roof_cab'
+    s_ = lambda r: (r - r0) / (r1 - r0)
+    # past the old line's 0.9 m inside; + the end line's swing (run fascia bearing 236.6 -> 236.7 for R2's band, 13 Dec:
+    # 0.174 m out at r0, 0.082 m at s 0.58, 0 at the back point) so the truss stays where it was fitted
+    io = lambda r: float(np.interp(s_(r), [0.0, 0.58, 1.0], [0.474, 0.682, 0.603]))
+    bt = lambda r: bf + (bk - bf) * s_(r) - math.degrees(io(r) / r)   # the centre line
+    wd = lambda r: float(np.interp(s_(r), [0.0, 0.06, 0.58, 1.0], [1.5, 1.0, 0.73, 0.73]))   # e2: row 650 77 px v R2 62
+    dep = lambda r: 1.9 + (1.6 - 1.9) * s_(r)
+    k = max(2, int(round((r1 - r0) / 2.5)))
+    rr = [r0 + (r1 - r0) * j / k for j in range(k + 1)]
+    pt = lambda r, sd, lo, o=0.0: P3(bt(r) - sd * math.degrees((wd(r) / 2 + o) / r), r, zs(r) - 0.15 - (dep(r) if lo else 0.0))
+    for sd in (-1, 1):   # sd +1: the inner side (lower bearing)
+        top = [pt(r, sd, False) for r in rr]; bot = [pt(r, sd, True) for r in rr]
+        for j in range(k):
+            mr.beam(top[j], top[j + 1], 0.25, 0.25, M)
+            mr.beam(bot[j], bot[j + 1], 0.25, 0.25, M)
+            mr.beam(top[j] if j % 2 == 0 else bot[j], bot[j + 1] if j % 2 == 0 else top[j + 1], 0.14, 0.14, M)
+        for j in range(k + 1):
+            mr.beam(top[j], bot[j], 0.16, 0.16, M)
+    for lo in (False, True):   # cross ties in both planes; an X in each bottom panel
+        for j, r in enumerate(rr):
+            mr.beam(pt(r, -1, lo), pt(r, 1, lo), 0.14, 0.14, M)
+            if j < k and lo:
+                mr.beam(pt(r, -1, lo), pt(rr[j + 1], 1, lo), 0.1, 0.1, M)
+                mr.beam(pt(r, 1, lo), pt(rr[j + 1], -1, lo), 0.1, 0.1, M)
+    # the top plane's spine, and a diagonal from each front corner to it 1 m back
+    for j in range(k):
+        mr.beam(pt(rr[j], 0, False), pt(rr[j + 1], 0, False), 0.14, 0.14, M)
+    for sd in (-1, 1):
+        mr.beam(pt(r0, sd, False), pt(r0 + 1.0, 0, False), 0.1, 0.1, M)
+    # the hung box and its two guy struts
+    # refit v R2 (box 673-715 x 598-728): e4 (top 1.75 m down, lower 1.8 m) gave 605-745, e5 (1.6, 1.6) 592-728; read off
+    # those two (bottom 48.6 px per m of drop): 1.67 m down, lower cabinet 1.53 m
+    rb = r0 + 0.6; c0 = np.array(P3(bt(rb), rb, zs(rb) - 0.15 - 1.67))
+    ua = np.array(pt(rb, -1, False)) - np.array(pt(rb, 1, False))   # across the truss
+    c1 = c0 + np.array([0, 0, -1.1]); out = np.array(P3(bt(rb), rb - 1.0, 0.0)) - np.array(P3(bt(rb), rb, 0.0))
+    c2 = c1 + np.array([0, 0, -1.53]) + out * 1.53 * math.tan(math.radians(8))
+    obox(mr, c0, c1, ua, 0.8, 0.6, MP); obox(mr, c1, c2, ua, 0.8, 0.6, MP)
+    for sd in (-1, 1):  # from just outside the chords (R2 x 663 / 732 at row 552 v e4's 666 / 726)
+        q = np.array(pt(rb, sd, False, 0.065)); q[2] -= 0.75
+        mr.beam(tuple(q), tuple(c0 + np.array([0, 0, 0.05])), 0.06, 0.06, 'roof_strut')
+    # the grey cabinet near the walkway's end (where spot() stops it, 1.7 m short of the end line), at head height,
+    # on the gantry's held section as the heads are
+    run = roof_run(bf); rg = gantry_r(at(bf, False, held=True)[0])
+    for _ in range(3):
+        bc = end_b(rg, run) - math.degrees((1.7 - CAB_PAST) / rg); Ag, _t, zg_ = at(bc, False, held=True); rg = gantry_r(Ag)
+    q = np.array(P3(bc, rg + CAB_R, zg_(rg) - 1.7 + 0.65 + CAB_DZ))
+    obox(mr, q + np.array([0, 0, 0.29]), q - np.array([0, 0, 0.29]), ua, 0.21, 0.15, MC)
+
+
+def lamp_head(mr, P3, b, r, z, M='roof_rafter', ab=None):
+    """One roof floodlight as photo R2 shows them at 1:1 (13 Dec): a lit face ~0.64 m wide and 0.70 m tall in three bright
+    bands split by two slats, a dark yoke at one side, and each head aimed at its own spot on the field, so the
+    faces lean at different angles down the row (R2's tilts vary lamp to lamp). The spot is fixed per lamp from its
+    position (no randomness): 15-70 m in from the roof's edge, up to 20 m either side. Centre P3(b, r, z). ab: the
+    bearing its aim is keyed on (a head moved onto R2's ray keeps the aim it had; default b)."""
+    c = np.array(P3(b, r, z), float)
+    ab = b if ab is None else ab
+    k = int(round(ab * 1000)) * 2654435761 % 2 ** 32
+    t1, t2 = (k % 1000) / 999.0, ((k // 1000) % 1000) / 999.0
+    rt = max(5.0, r - 15.0 - 55.0 * t1); bt = ab + math.degrees((t2 * 2 - 1) * 20.0 / max(rt, 20.0))
+    n = np.array(P3(bt, rt, -4.2), float) - c; n /= np.linalg.norm(n)
+    # the heads R2 shows whole are aimed as R2 shows them (13 Dec, heads round 2): mcg.json roof_head_aims [[bearing,
+    # nx, ny, nz]] (model axes), each fitted so the head's bands slope and its face leans on R2's camera as R2's do
+    # (hd.py reads both off the photo; hfit.py projects them)
+    for hb, ax_, ay_, az_ in D.get('roof_head_aims', []):
+        if abs((ab - hb + 180.0) % 360.0 - 180.0) < 0.05:
+            n = np.array([ax_, ay_, az_], float); n /= np.linalg.norm(n)
+    u = np.cross([0.0, 0.0, 1.0], n); u /= np.linalg.norm(u); v = np.cross(n, u)
+    W, H, SL, NB = 0.64, 0.70, 0.055, 3  # R2 1:1 (13 Dec, round 2, bands split at grey 235): three lit bands, two slats
+    bh = (H - (NB - 1) * SL) / NB
+    for i in range(NB):
+        y0 = -H / 2 + i * (bh + SL); y1 = y0 + bh
+        q = [c + n * 0.02 + u * x + v * y for x, y in ((-W / 2, y0), (W / 2, y0), (W / 2, y1), (-W / 2, y1))]
+        nrm = np.cross(q[1] - q[0], q[2] - q[0])
+        mr.face([tuple(p) for p in (q if nrm @ n > 0 else q[::-1])], 'roof_lamp')
+        if i < NB - 1:   # the slat below this band: dim-lit (mb.py GLOW 0.1), fitted so slat min / lens level on R2's
+            # camera is R2's median, 0.665 (heads round 2, 13 Dec: GLOW 2.0 / 0.5 / 0.1 -> 0.93 / 0.77 / 0.68)
+            q = [c + n * 0.02 + u * x + v * y for x, y in ((-W / 2, y1), (W / 2, y1), (W / 2, y1 + SL), (-W / 2, y1 + SL))]
+            mr.face([tuple(p) for p in (q if nrm @ n > 0 else q[::-1])], 'roof_lamp_slat')
+    # the housing behind the face: its dark front shows round the face's edge
+    mr.beam(tuple(c - n * 0.03), tuple(c - n * 0.35), W + 0.06, H + 0.06, M)
+    s = 1 if t2 > 0.5 else -1
+    yk = c + u * s * (W / 2 + 0.08)
+    mr.beam(tuple(yk - v * 0.3 - n * 0.1), tuple(yk + v * 0.3 - n * 0.1), 0.08, 0.08, M)  # the yoke at one side
+
+
+def gantry_r(A):
+    """The lamp gantry's radius in a section (R2: the lamp row sits about 132 px under the front lip)."""
+    return A['rin'] + 0.38 * (A['rout'] - A['rin'])
+
+
+def south_v_truss(mr, at, P3, b, r0, M):
+    """A Warne frame's truss under the sheet as photo R2 shows it from the field (1:1 crop, 13 Dec): seen from below it
+    is a V running in from the front edge to the lamp gantry, and nothing of it below or behind the gantry (the old
+    full-depth frame ran on to the back wall and crossed the top rows from the R2 seats). Verticals and a diagonal on
+    each side every panel, cross ties under the bottom. Seen from below, a centre spine runs down the bottom from the
+    front edge to the gantry, as thick as the chords, with an X of diagonals in each panel between it and each bottom
+    chord; ~1.6 m panels; the top plane has the spine and X too.
+    Its outline is copied from R2 (13 Dec, round 3): the edges read off the photo at 15 rows (y 490-724), fitted by
+    projecting this truss through R2's camera (tools: vfit*.py, checked against the build's own z-buffer to 1-2 px):
+    1.54 m wide at the front, still 1.38 m at 69% of the way in (the taper starts there, not at the front), then in to
+    0.24 m at the gantry, where its end is a short box, not one point; its end 0.55 m above the gantry's girder level and
+    0.3 m short of the gantry line. The front is 1.0 m deep, 0.43 m at the end: R2 can't tell 0.55 m from 1.0 m (4.25 v
+    4.67 px rms), and rules out the 2.8 m drawn before (6.9 px; its front's bottom chords would show 140 px lower)."""
+    A, tw, zs = at(b, False, held=True)  # held where R2 matched it (~5-7 px) before the back edge was lifted
+    ra = gantry_r(A); za = zs(ra) - 1.7 + 0.55
+    W0, WT, ST, WP, D0, DP = 1.54, 1.38, 0.69, 0.24, 1.0, 0.43
+    z0 = zs(r0) - 0.15
+    ap = np.array(pol(b, ra), float)
+    # radial, or leaning as the end line does; R2 puts the leaning truss's front 0.12 deg further toward the end (its
+    # front 1.1 deg from its gantry end, as measured on the photo before; the line alone gives 1.0)
+    lean = end_lean(b)
+    fp = np.array(pol(b + (ra - r0) * lean + (0.12 if lean else 0.0), r0), float)
+    ap = ap - (ap - fp) / float(np.linalg.norm(ap - fp)) * 0.3
+    ax = ap - fp; L = float(np.linalg.norm(ax)); nv = np.array([-ax[1], ax[0]]) / L
+    k = max(2, int(round(L / 1.6)))
+    ss = [j / k for j in range(k + 1)]
+
+    def pt(s, sd, lo, off=0.0):  # a chord runs straight between the profile's knots: front (s 0), taper start, end (s 1)
+        w = float(np.interp(s, [0.0, ST, 1.0], [W0, WT, WP]))
+        z = za + (z0 - za) * (1.0 - s) - ((D0 + (DP - D0) * s) if lo else 0.0)
+        q = fp + ax * s + nv * (sd * (w / 2 + off))
+        return (float(q[0]), float(q[1]), z)
+    # Round 2 (R2 1:1 at x6, 13 Dec). Each side's chord is two rails, as R2's border reads: an outer rail ~8 photo px
+    # (0.13 m at the V's 0.0196-0.0202 m/px), a lighter gap ~4 px (0.065 m), an inner rail ~10 px (0.18 m); the outer
+    # face stays where the outline fit put it (w/2 + 0.125), so the fitted outline does not move.
+    OUT, INN = 0.06, -0.16    # the rails' centres from the old chord line (outer 0.13 wide, inner 0.18)
+    for sd in (-1, 1):
+        for lo in (False, True):
             for j in range(k):
-                mr.beam(top[j], top[j + 1], 0.25, 0.25, M)
-                mr.beam(bot[j], bot[j + 1], 0.25, 0.25, M)
-                mr.beam(top[j] if j % 2 == 0 else bot[j], bot[j + 1] if j % 2 == 0 else top[j + 1], 0.14, 0.14, M)
-            for j in range(k + 1):
-                mr.beam(top[j], bot[j], 0.16, 0.16, M)
-        for r in rr:
-            mr.beam(P3(b - math.degrees(W / 2 / r), r, zs(r) - dep(r)), P3(b + math.degrees(W / 2 / r), r, zs(r) - dep(r)), 0.14, 0.14, M)
+                mr.beam(pt(ss[j], sd, lo, OUT), pt(ss[j + 1], sd, lo, OUT), 0.13, 0.25, M)
+                mr.beam(pt(ss[j], sd, lo, INN), pt(ss[j + 1], sd, lo, INN), 0.18, 0.25, M)
+        top = [pt(s, sd, False, OUT) for s in ss]
+        bot = [pt(s, sd, True, OUT) for s in ss]
+        for j in range(1, k - 1):   # the side faces' diagonals, behind the first panel's closed face
+            mr.beam(top[j] if j % 2 == 0 else bot[j], bot[j + 1] if j % 2 == 0 else top[j + 1], 0.14, 0.14, M)
+        for j in range(k + 1):   # the end at the gantry is a short box too
+            mr.beam(top[j], bot[j], 0.16, 0.16, M)
+        # the first panel's side face is closed (R2: the dark border runs unbroken down from the fascia; from the field
+        # the top plane shows ~45 px above the bottom one at the front, and an open face left a pale gap between them)
+        s1 = ss[1]; dm = 0.5 * ((D0) + (D0 + (DP - D0) * s1))
+        m0, m1 = pt(0.0, sd, False, OUT), pt(s1, sd, False, OUT)
+        mr.beam((m0[0], m0[1], m0[2] - D0 / 2), (m1[0], m1[1], m1[2] - (D0 + (DP - D0) * s1) / 2), 0.04, dm + 0.25, M)
+    for s in ss:
+        mr.beam(pt(s, -1, True, INN), pt(s, 1, True, INN), 0.14, 0.14, M)
+        mr.beam(pt(s, -1, False, INN), pt(s, 1, False, INN), 0.14, 0.14, M)
+    # the front's bottom tie is a deep header (R2: a dark band across the V at rows 525-535; a 0.14 m tie left the sheet
+    # showing pale between it, row 525, and the top plane's first tie, row 520): 0.32 m deep, ~49 px/m there
+    mr.beam(pt(0.0, -1, True, INN), pt(0.0, 1, True, INN), 0.14, 0.32, M)
+    # plan bracing, R2's fishbone (no X's): the centre spine in both planes; in the bottom plane three diagonals a side,
+    # each from a spine node up and out to the inner rail (spine nodes at s 0.246 / 0.585 / 0.87, from R2's photo rows
+    # 582 / 657 / 720; rail ends screen-left s 0.02 / 0.32 / 0.48, screen-right 0.044 / 0.33 / 0.64, from rows 522 / 595 /
+    # 630 and 540 / 605 / 672, read through R2's camera); in the top plane one diagonal in the first panel, screen-left
+    # rail at s 0.163 (row 515) up to the spine's front (row 476)
+    for lo in (True, False):
+        for j in range(k):
+            mr.beam(pt(ss[j], 0, lo), pt(ss[j + 1], 0, lo), 0.25, 0.25, M)
+    for sn, cl, cr in ((0.246, 0.02, 0.044), (0.585, 0.32, 0.33), (0.87, 0.48, 0.64)):
+        for sd, sc in ((1, cl), (-1, cr)):
+            mr.beam(pt(sn, 0, True), pt(sc, sd, True, INN), 0.14, 0.14, M)
+    mr.beam(pt(0.163, 1, False, INN), pt(0.0, 0, False), 0.14, 0.14, M)
+    # the spine carries on down through the gantry (R2: from the truss's end, row ~744, through the walkway to row ~820,
+    # then curving screen-left to ~x 110, row 845, under the walkway; ~46 px/m down and ~50 px/m across there): to the
+    # gantry line at its floor, 1 m on under it, then the curve, 0.45 m out at 1.5 m under the floor
+    zg = za - 0.55; g = ap + ax / L * 0.3
+    sp = [pt(1.0, 0, True), (float(g[0]), float(g[1]), zg - 0.5)]
+    for dz, o in ((-1.5, 0.0), (-1.75, 0.1), (-1.9, 0.25), (-2.0, 0.45)):
+        q = g + nv * o; sp.append((float(q[0]), float(q[1]), zg + dz))
+    for a_, b_ in zip(sp, sp[1:]):
+        mr.beam(a_, b_, 0.25, 0.25, M)
+    # the dark box the spine curls into, under the walkway (R2 x 72-140, rows 810-905, 13 Dec; ~46 px/m down, ~50 px/m
+    # across there): a block 1.3 m wide (along the walkway) and 0.8 m tall, its top 1.85 m under the gantry line, centred
+    # on the spine's end; a 0.8 m block above its screen-left half from 1.24 m down; a tapered bottom 0.65 m deep to a 0.3 m
+    # neck. R2 shows one frame, so only the frames mcg.json roof_walk_boxes lists (R2's own, 228.8); 0.8 m deep (unseen).
+    if any(abs((b - wb + 180.0) % 360.0 - 180.0) < 0.3 for wb in D.get('roof_walk_boxes', [])):
+        n3 = (float(nv[0]), float(nv[1]), 0.0)
+        at3 = lambda o, z: tuple(float(c) for c in (*(g + nv * o), z))
+        obox(mr, at3(0.45, zg - 1.85), at3(0.45, zg - 2.65), n3, 1.3, 0.8, 'roof_pa')
+        obox(mr, at3(0.77, zg - 1.24), at3(0.77, zg - 1.85), n3, 0.8, 0.8, 'roof_pa')  # top: R2 is dark from row ~783 up to the
+        # walkway (grey 28-35 v box 23-25): the block's top is not separable from the walkway's shadow there, so left at e4's
+        rd = np.array(n3); fw2 = np.array([-n3[1], n3[0], 0.0])
+        ring = lambda c, w, d: [np.array(c) + rd * x * w / 2 + fw2 * y * d / 2 for x, y in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+        P_, Q_ = ring(at3(0.77, zg - 2.65), 0.65, 0.8), ring(at3(0.53, zg - 3.3), 0.3, 0.3)
+        for i in range(4):
+            j = (i + 1) % 4; mr.face([tuple(P_[i]), tuple(P_[j]), tuple(Q_[j]), tuple(Q_[i])], 'roof_pa')
+        mr.face([tuple(q) for q in Q_], 'roof_pa')
+
+
+def end_lean(b):
+    """How far a Warne frame's truss leans, in deg of bearing per metre from its point on the gantry out to its front:
+    0 (radial), or, for the last frame before a roof_over_screen run's skewed end line (the run starts within 8 deg past
+    b), the end line's own lean (236.6 at the front to 234.65 at r 120: 0.10 deg/m). Photo R2 1:1 (13 Dec): that
+    truss's front sits 1.1 deg toward the end from its point at 228.8 (the model: 0.94); parallel to the end line in
+    plan would be only 0.39, as the radial turns 7 deg between them."""
+    for run in D.get('roof_over_screen', []):
+        b0, b1, rmax, bk, rk = run
+        if 0.0 < b0 - b < 8.0:
+            return (b1 - bk) / (rk - periodic(D['roof_inner'])(b1)[0])
+    return 0.0
 
 
 def south_gantry(mr, at, P3, deep):
     """The Warne roof's lamp gantry (photo R2, 2022): a black lattice girder hung across the trusses at the roof's middle
     depth, level with their bottom chords, a walkway rail on it, and a bank of floodlights along it facing the field,
-    about 0.65 m wide, 0.55 m tall and every 1.2 m (12 across the 13 m between two frames), none inside a truss."""
+    about 0.65 m wide, 0.55 m tall and every 1.2 m (12 across the 13 m between two frames), none inside a truss, each
+    bay's row centred between its frames."""
     s0, s1 = D['roof_steps']; M = 'roof_rafter'
-    b, prev = 0.0, None
-    while b < 360.0:
-        A, tw, zs = at(b)
+    def spot(b):
+        A, tw, zs = at(b, False, held=True)  # held: the row matched R2 (3-7 px) before the back edge was lifted
         rg = A['rin'] + 0.38 * (A['rout'] - A['rin'])  # R2: the lamp row sits about 132 px under the front lip
-        dr = 1.7
-        zg = zs(rg) - dr
-        ok = south(b) and not in_screen(b) and not (abs(b - s0) < 0.8 or abs(b - s1) < 0.8)
-        here = (b, rg, zg)
+        run = roof_run(b)  # in a roof_over_screen run it stops 1.7 m short of the end line (inside the end truss)
+        ok = south(b) and not roofless(b) and not (abs(b - s0) < 0.8 or abs(b - s1) < 0.8) and rg < A['rout'] - 0.5 \
+            and (run is None or (end_b(rg, run) - b) * math.pi / 180 * rg > 1.7)
+        return ok, rg, zs(rg) - 1.7
+
+    # The walkway as R2 shows it at 1:1 (13 Dec, photo px at 0.0213 m/px from the 0.64 m heads): an open railing, the heads
+    # on its top rail (0.33 m under a head's middle), a knee rail 0.78 m under, the floor 1.15 m under, a post at every
+    # step (R2 ~1.3 m) and nothing below the floor. zg + 0.65 is a head's middle, so: top rail zg + 0.25, knee zg - 0.13,
+    # floor zg - 0.5. The diagonals in the front railing are laid per run below (R2: each runs ~1.75 m).
+    TOP, KNEE, FLOOR, FR, BK = 0.25, -0.13, -0.5, -0.45, 0.45
+    # where heads sit on R2's own rays (mcg.json roof_head_set), the front top rail keeps R2's 0.33 m under their middles:
+    # left heads 4-6 sank onto their rays (13 Dec) and the rail at zg + 0.25 crossed their bottom bands (ray test on the
+    # round 2 frame: 43-63 dark px in each head's lit outline on this rail); R2 shows them whole
+    hsets = [(b0, b1, sorted((hb, hz) for hb, hr, hz, k in put)) for b0, b1, put in D.get('roof_head_set', []) if south(b0)]
+    def top_z(b, z):  # the front top rail's height at bearing b: zg + TOP, or 0.33 m under the set heads' middles there
+        for b0, b1, hs in hsets:
+            if b0 <= b <= b1:
+                return min(z, float(np.interp(b, [h[0] for h in hs], [h[1] for h in hs])) - 0.33)
+        return z
+    def walk(p, q):  # one length of walkway between two points (b, rg, zg)
+        (pb, pr, pz), (b, rg, zg) = p, q
+        mr.beam(P3(pb, pr, pz + FLOOR), P3(b, rg, zg + FLOOR), 0.9, 0.06, M)          # the floor (grating)
+        # the girder under the floor (R2 1:1 x6, 13 Dec: the band under the walkway runs ~19 photo px, rows 776-795 at x
+        # 225, ours 11 px, 778-787): 0.3 m deep under the floor, at ~45 px/m there
+        mr.beam(P3(pb, pr, pz + FLOOR - 0.15), P3(b, rg, zg + FLOOR - 0.15), 0.3, 0.3, M)
+        for dr in (FR, BK):
+            t0, t1 = (top_z(pb, pz + TOP), top_z(b, zg + TOP)) if dr == FR else (pz + TOP, zg + TOP)
+            mr.beam(P3(pb, pr + dr, t0), P3(b, rg + dr, t1), 0.07, 0.07, M)    # top rail
+            mr.beam(P3(pb, pr + dr, pz + KNEE), P3(b, rg + dr, zg + KNEE), 0.05, 0.05, M)  # knee rail
+            mr.beam(P3(pb, pr + dr, pz + FLOOR), P3(b, rg + dr, zg + FLOOR), 0.05, 0.15, M)  # the floor's edge
+            mr.beam(P3(b, rg + dr, zg + FLOOR), P3(b, rg + dr, t1), 0.06, 0.06, M)     # a post
+
+    b, prev, pts = 0.0, None, []
+    while b < 360.0:
+        ok, rg, zg = spot(b)
         if ok and prev is not None:
-            pb, pr, pz = prev
-            mr.beam(P3(pb, pr, pz), P3(b, rg, zg), 0.9, 0.15, M)                      # the walkway
-            mr.beam(P3(pb, pr + 0.4, pz + 1.0), P3(b, rg + 0.4, zg + 1.0), 0.08, 0.08, M)  # its rail
-            mr.beam(P3(pb, pr, pz - 0.9), P3(b, rg, zg - 0.9), 0.2, 0.2, M)            # the girder's bottom chord
-            mr.beam(P3(pb, pr, pz), P3(b, rg, zg - 0.9), 0.1, 0.1, M)                   # its brace
-            mr.beam(P3(b, rg + 0.4, zg), P3(b, rg + 0.4, zg + 1.0), 0.06, 0.06, M)     # a rail post
-        if ok and min(abs((b - d + 180) % 360 - 180) * math.pi / 180 * rg for d in deep) > 1.1:
-            h = math.degrees(0.42 / rg)
-            mr.beam(P3(b - h, rg - 0.05, zg + 0.45), P3(b + h, rg - 0.05, zg + 0.45), 0.6, 0.8, M)  # the lamp's housing
-            # its lit face, toward the field and tipped down 25 deg (R2: each lamp about 0.8 m by 0.7 m)
-            rl = rg - 0.56  # wholly in front of the housing (its face is at rg - 0.35), or the box swallows it
-            c = [P3(b - h * 0.95, rl, zg + 0.1), P3(b + h * 0.95, rl, zg + 0.1),
-                 P3(b + h * 0.95, rl + 0.18, zg + 0.8), P3(b - h * 0.95, rl + 0.18, zg + 0.8)]
-            nrm = np.cross(np.subtract(c[1], c[0]), np.subtract(c[2], c[0]))
-            inward = -np.array(pol(b, 1.0))
-            mr.face(c if nrm[:2] @ inward > 0 else c[::-1], 'roof_lamp')
-        prev = here if ok else None
+            walk(prev, (b, rg, zg))
+        if ok:
+            pts.append((b, rg))
+        prev = (b, rg, zg) if ok else None
         b += math.degrees(1.2 / rg)
+    # the heads: centred in each bay between two frames, 1.2 m apart, none within 1.1 m of a frame. R2 1:1 (13 Dec): on a
+    # 1.2 m grid counted from bearing 0 they ran 4-20 px off R2's; centred they sit within R2's own uneven gaps (1.0-1.4 m).
+    # Where the photo shows a whole bay its head count is copied: mcg.json roof_heads [[the bay's first frame, heads]].
+    runs = []
+    for pb, pr in pts:
+        if runs and pb - runs[-1][1] < math.degrees(1.3 / pr):
+            runs[-1][1] = pb
+        else:
+            runs.append([pb, pb])
+
+    def edge(a, b):  # spot a in the run, b past its end: the run's true end between them (to ~1 mm)
+        for _ in range(24):
+            m = 0.5 * (a + b)
+            a, b = (m, b) if spot(m)[0] else (a, m)
+        return a
+    for ru in runs:  # the walkway runs on to its run's true ends, not just to the last 1.2 m step (R2: up to the end frame)
+        for j, sg in ((0, -1), (1, 1)):
+            b0 = ru[j]; b1 = edge(b0, b0 + sg * math.degrees(1.2 / spot(b0)[1]))
+            if abs(b1 - b0) * math.pi / 180 * spot(b0)[1] > 0.05:
+                p, q = (b0, *spot(b0)[1:]), (b1, *spot(b1)[1:])
+                walk(*((q, p) if sg < 0 else (p, q)))
+            ru[j] = b1
+    for s, e in runs:  # the front railing's diagonals, floor to top rail and back, each ~1.75 m along (R2 1:1)
+        rm = spot(0.5 * (s + e))[1]; n = max(1, round(math.radians(e - s) * rm / 1.75))
+        for i in range(n):
+            b0, b1 = s + (e - s) * i / n, s + (e - s) * (i + 1) / n
+            (_, r0, z0), (_, r1, z1) = spot(b0), spot(b1)
+            za, zb_ = (z0 + FLOOR, top_z(b1, z1 + TOP)) if i % 2 == 0 else (top_z(b0, z0 + TOP), z1 + FLOOR)
+            mr.beam(P3(b0, r0 + FR, za), P3(b1, r1 + FR, zb_), 0.05, 0.05, M)
+    count ={round(f, 1): n for f, n in D.get('roof_heads', [])}
+    heads = []
+    frames = sorted(d % 360 for d in deep)
+    for s, e in runs:
+        rr = at(0.5 * (s + e), False, held=True)[0]; rm = rr['rin'] + 0.38 * (rr['rout'] - rr['rin'])
+        clr = math.degrees(1.1 / rm); sp = math.degrees(1.2 / rm)
+        inside = [d for d in frames if s - clr < d < e + clr]
+        for lo, hi in zip([None] + inside, inside + [None]):
+            a = s if lo is None else max(s, lo + clr)
+            z = e if hi is None else min(e, hi - clr)
+            if z < a:
+                continue
+            n = count.get(round(lo, 1)) if lo is not None else None
+            n = n or int(math.radians(z - a) * rm / 1.2 + 1e-6) + 1
+            for i in range(n):
+                bh = 0.5 * (a + z) + sp * (i - (n - 1) / 2)
+                A, tw, zs = at(bh, False, held=True)
+                rg = A['rin'] + 0.38 * (A['rout'] - A['rin'])
+                # a head on the walkway's front edge, 0.2 m higher than v1 (R2 1:1: the row read 0-6 px low)
+                heads.append((bh, rg - 0.47, zs(rg) - 1.7 + 0.65, bh))
+    place_heads(mr, P3, heads, M)
+
+
+def place_heads(mr, P3, heads, M='roof_rafter'):
+    """Build the roof heads [(b, r, z, aim bearing)]. (13 Dec, ruled by the Ground Orchestrator) where photo R2 shows a
+    run of heads whole, each sits on R2's own ray: mcg.json roof_head_set [[b0, b1, [[b, r, z, k], ...]]] drops the
+    generated heads in b0..b1 and places the listed ones (model axes, face centre; lt/heads.py reads R2's blobs and
+    back-projects them on the reference camera); k picks the dropped head (in bearing order) whose aim it keeps, -1 =
+    its own."""
+    for b0, b1, put in D.get('roof_head_set', []):
+        if not any(b0 <= h[0] % 360 <= b1 for h in heads): continue
+        gone = sorted(h for h in heads if b0 <= h[0] % 360 <= b1)
+        heads = [h for h in heads if not b0 <= h[0] % 360 <= b1]
+        heads += [(b, r, z, gone[k][3] if 0 <= k < len(gone) else b) for b, r, z, k in put]
+    for bh, r, z, ab in heads:
+        lamp_head(mr, P3, bh, r, z, M, ab)
 
 
 def in_screen(b):
     return any(S['b0'] <= b % 360 <= S['b1'] for S in D.get('screens', []))
+
+
+def roof_run(b):
+    """The run of mcg.json roof_over_screen [b0, b1, rmax, bk, rk] covering bearing b, or None. Photo R2 (2022): the
+    Warne roof runs on in front of the SW screen's glass tower, its sheet, trusses and lamp gantry with it, and ends on a
+    straight line in plan, not a radial one: from its fascia at b1 (236.6, R2 x 762 on the fascia's ray) back to (bk, rk)
+    (234.65 at r 120, R2 x 715), so it leans back over the tower as in the photo (a radial end leans the other way).
+    rmax holds its back edge where the bowl's (125 m) is, not the screen's deeper back."""
+    for run in D.get('roof_over_screen', []):
+        if run[0] <= b % 360 <= run[1]: return run
+    return None
+
+
+def end_line(run):
+    """A roof_over_screen run's end line sampled from its fascia point to its back point: (bearings, radii), bearing
+    rising"""
+    a = pol(run[1], periodic(D['roof_inner'])(run[1])[0]); k = pol(run[3], run[4])
+    p = [(a[0] + s * (k[0] - a[0]), a[1] + s * (k[1] - a[1])) for s in np.linspace(0, 1, 61)]
+    bs = [math.degrees(math.atan2(x, y)) % 360 for x, y in p]; rs = [math.hypot(x, y) for x, y in p]
+    return bs[::-1], rs[::-1]
+
+
+def end_r(b, run):
+    """The radius the roof stops at, at bearing b, on a run's end line (inf before the line, 0 past the fascia)"""
+    bs, rs = end_line(run)
+    if b % 360 <= bs[0]: return 1e9
+    if b % 360 >= bs[-1]: return 0.0
+    return float(np.interp(b % 360, bs, rs))
+
+
+def end_b(r, run):
+    """The end line's bearing at radius r"""
+    bs, rs = end_line(run)
+    return float(np.interp(r, rs[::-1], bs[::-1]))
+
+
+def roofless(b):
+    """A bearing the screen box replaces the roof at (in a screen, not in a roof_over_screen run)."""
+    return in_screen(b) and roof_run(b) is None
+
+
+def sec_over(A, cut=True):
+    """Section A as the roof builds it: inside a roof_over_screen run its back edge capped at the run's rmax, the top and
+    underside planes kept (so the sheet runs on flush with its neighbours); cut=True also stops it on the run's end line,
+    the planes still kept.
+    No cut at the screen's face (13 Dec): R2's roof runs on in front of the tower to its end line, and the strip between
+    the end truss's outer chord and that line is R2's dark END BAND (17-22 px wide). Cut 0.3 m short of the screen face,
+    the band was gone (roof edge 9-18 px inside R2's band / glass edge, rows 600-720) and a straddling strip left a sky
+    slot; run to the end line it sits within 0-6 px (rows 600-720), and the part past the face lies inside the closed
+    screen box (sheet 31-32.6 m, box 24-42 m) until that box is refitted to R2's tower."""
+    run = roof_run(A['b'])
+    if run is None: return A
+    rin, rout = A['rin'], min(A['rout'], run[2])
+    rc = end_r(A['b'], run)
+    e0, e1 = A['ed']
+    if A['rout'] > rout:  # cap: the same planes as a section whose back edge is rmax
+        f = (rout - rin) / (A['rout'] - rin); FI = fi(A['b']); e0, e1 = e0 * f, FI + (e1 - FI) * f
+    if cut and rc < rout:
+        f = (rc - rin) / (rout - rin); FI = fi(A['b']); e0, e1, rout = e0 * f, FI + (e1 - FI) * f, rc
+    return dict(A, rout=rout, ed=(e0, e1))
+
+
+def roof_ends():
+    """The roof's end trusses against each screen: a bearing 0.5 deg short of the screen, or, where a roof_over_screen
+    run carries the roof on, a truss along its end line 0.9 m inside it (R2: the lattice runs down the roof's end, its
+    dark box hung in it), as (front bearing, back bearing, back radius)."""
+    out = []
+    for S in D.get('screens', []):
+        for e, sg in ((S['b0'], -1), (S['b1'], 1)):
+            run = roof_run(e)
+            if run and sg < 0:
+                r0 = periodic(D['roof_inner'])(run[1])[0] + 0.15; r1 = run[4] - 0.3
+                out.append((end_b(r0, run) - math.degrees(0.9 / r0), end_b(r1, run) - math.degrees(0.9 / r1), r1))
+            else:
+                out.append(e + sg * 0.5)
+    return out
+
+
+def end_mid(e):
+    """An end truss's bearing (its middle bearing, for a skewed one)"""
+    return e if not isinstance(e, tuple) else 0.5 * (e[0] + e[1])
+
+
+def wall_lamps(mr, secs, n, STEP):
+    """The round lamps on the Warne stand's back wall in the roof's end bay (photo R2, 2022: three white discs on the
+    grey wall between the top row's seat backs and the roof's underside, 0.24, 0.47 and 0.70 of the way from the last
+    truss line (wall_lamps b0) to the SW tower's near face (the screen's b0), each 28 px of that 535 px bay: 0.6 m).
+    Lit by day (roof_lamp, as the gantry's). None where the top row's backs leave the wall under 0.7 m (no wall)."""
+    W = D.get('wall_lamps')
+    if not W: return
+    b0 = W['b0']; e = min([S['b0'] for S in D.get('screens', []) if S['b0'] > b0] or [b0])
+    rd = W.get('d', 0.6) / 2
+    for f in W['f']:
+        b = b0 + f * (e - b0); i = b / STEP; ia = int(math.floor(i)); t = i - ia
+        A, B = secs[ia % n], secs[(ia + 1) % n]
+        lerp = lambda k, j: A['S'][k][j] + t * (B['S'][k][j] - A['S'][k][j])
+        rw, zb, zt = lerp(11, 0), lerp(11, 1), lerp(12, 1)
+        lo = zb + W.get('back', 0.9)  # the top row's seat backs
+        if zt - lo < 2 * rd + 0.1: continue
+        zc = 0.5 * (lo + zt); rl = rw - 0.03; u = np.array(pol(b + 90, 1.0))  # along the wall
+        c = np.array([*pol(b, rl), zc]); k = 16
+        pts = [tuple(c + np.array([*(u * rd * math.cos(2 * math.pi * j / k)), rd * math.sin(2 * math.pi * j / k)])) for j in range(k)]
+        nrm = np.cross(np.subtract(pts[1], pts[0]), np.subtract(pts[2], pts[0]))
+        mr.face(pts if nrm[:2] @ (-np.array(pol(b, 1.0))) > 0 else pts[::-1], 'roof_lamp')
+
+
+def roof_strip(mr, at):
+    """The dotted line of small lights under the Warne roof's back edge (R2 photo, 2022: photo px (147,826) to (585,854),
+    under the walkway). 13 Dec, 43fdc94f 16:02: R2's rays through each dot land on the roof's back underside
+    (roof_soffit_s3) near its back edge, in front of the stand's wall, so the row hangs there. Copied from R2 dot by dot
+    (we/u2: 67 dots on a 6.0 px pitch, 4 px wide at half max; each ray traced onto the underside): the bearings b, one lamp
+    each, 0.10 m long (0.144 m apart where R2 has no gap; R2's dark lamp and its gaps are kept), on a straight line in plan
+    (r = r1 * b + r0, rms 0.03 m); one larger lamp at the left end (8 px: 0.19 m). Each a small face looking down 3 cm
+    under the sheet (y: the underside's height there, measured from the model; zs() runs 4-10 cm above it at the back).
+    Its own material (roof_strip), so the night's lamp glows stay on the floodlights. (Was 0.1 m lamps every 0.3 m on the
+    wall's top edge: none built, the wall too short.)"""
+    U = D.get('roof_strip')
+    if not U: return
+    (r1, r0), sz, z = U['r'], U['size'], U['y'] - 0.03
+    def lamp(b, along, across):
+        r = r1 * b + r0
+        c = np.array([*pol(b, r), z]); u = np.array([*pol(b + 90, 1.0), 0.0]) * along / 2
+        v = np.array([*pol(b, 1.0), 0.0]) * across / 2
+        pts = [c - u - v, c + u - v, c + u + v, c - u + v]
+        nrm = np.cross(pts[1] - pts[0], pts[2] - pts[0])
+        mr.face([tuple(p) for p in (pts if nrm[2] < 0 else pts[::-1])], 'roof_strip')  # facing down
+    for b in U['b']:
+        lamp(b, sz[0], sz[1])
+    if U.get('end'):
+        lamp(U['end'][0], U['end'][1], sz[1])
 
 
 def screens_all(col):
@@ -2645,7 +3269,11 @@ def struct_all(col):
     for b in T['b']:
         o = ro(b)[0]; h = rh(b)[0]; r0 = rs(b)[0]; top = P3(b, o - 1.0, h + T['top'])
         mb.beam(P3(b, r0, zroof(b, r0) + 0.3), top, 0.9, 0.9, 'steel_blue')
-        sp = T['splay']; zf = h - T['foot']
+        # the A-frame's feet stand on the roof: kept 0.45 m over its underside at the foot (photo R2, 2022: no blue steel
+        # under the Warne roof; 5 m down put them, and their V ties, 1.5 m through it as teal flecks over the top row)
+        FI = fi(b); a_ = ri(b)[0]; e1 = edge(b)[1]; hl = h + lip(b)
+        zu = hl - e1 + (o - 1.0 - o) * (e1 - FI) / (a_ - o)
+        sp = T['splay']; zf = max(h - T['foot'], zu + 0.45)
         for sg in (-1, 1):  # A-frame legs splayed along the roof edge
             db = sg * math.degrees(sp / o); mb.beam(P3(b + db, o - 1.0, zf), top, 0.7, 0.7, 'steel_blue')
         mb.beam(P3(b, r0 + 0.5 * (o - r0), zroof(b, r0 + 0.5 * (o - r0)) + 0.2), P3(b, o - 1.0, 0.5 * (zf + h + T['top'])), 0.5, 0.5, 'steel_blue')
