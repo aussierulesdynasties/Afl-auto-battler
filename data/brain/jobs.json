@@ -69,7 +69,7 @@
 	"ruck": {
 		"starts": [
 			{
-				"text": "Once the ball has been hit, by role: a Tap ruck puts his body in front of the nearest opponent, and goes at the ball only when he is the first of everybody to it. A Mobile ruck goes in after it as an Inside mid does. A Power ruck holds the other ruck off it, as a Defensive mid does his man, goes at it only when he is the first of everybody, and goes at the man with it once the other side has it.",
+				"text": "Once the ball has been hit, by role: a Tap ruck puts his body in front of the nearest opponent, and goes at the ball only when he is the first of everybody to it. A Mobile ruck goes in after it as an Inside mid does, and with a man on him handballs it out, to his playmaker or else the nearest of his mids in the clear. A Power ruck holds the other ruck off it, as a Defensive mid does his man, goes at it only when he is the first of everybody, and goes at the man with it once the other side has it.",
 				"src": [
 					"DIR-2026-12-13-RUCKTYPES",
 					"DIR-2026-12-13-ROLES17"

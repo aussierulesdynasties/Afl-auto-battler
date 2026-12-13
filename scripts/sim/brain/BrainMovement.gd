@@ -130,9 +130,13 @@ func stop() -> void:
 	_carry_left = 0.0
 
 
-## Set his velocity (a hand-over from elsewhere), cut to his own top speed.
+## Set his velocity (a hand-over from elsewhere), cut to his own top speed. Stood
+## still he has no line left to carry: a ruck who has come down is off at once,
+## having seen the tap from the air.
 func set_velocity(v: Vector2) -> void:
 	vel = v.limit_length(top)
+	if vel == Vector2.ZERO:
+		_carry_left = 0.0
 
 
 ## Move him `dt` seconds.

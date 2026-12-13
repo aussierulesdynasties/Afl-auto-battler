@@ -43,6 +43,7 @@ func run() -> void:
 	_t("_test_who_goes_at_a_loose_ball")
 	_t("_test_the_defensive_mid_keeps_his_man_off_it")
 	_t("_test_each_type_of_ruck_does_his_own_job")
+	_t("_test_the_mobile_ruck_handballs_it_out")
 	_t("_test_nobody_counts_on_a_ruck_in_the_air")
 	_t("_test_he_keeps_running_for_a_ball_he_will_still_meet")
 	_t("_test_he_and_the_ball_get_there_together")
@@ -545,6 +546,32 @@ func _test_each_type_of_ruck_does_his_own_job() -> void:
 			for n in 12:
 				w.step()
 			_check(str(w.job_of(o + RUCK)) == "ruck", "before the hit a %s is his side's ruck: %s" % [type, w.job_of(o + RUCK)])
+
+
+## "goes in as an extra mid and handballs out": with one weaker, slower man on him a Mobile ruck
+## gives it to a mid in the clear, his playmaker before a nearer one, though both are further
+## from goal than he is. A Tap or Power ruck in the same place takes the man on. Both sides.
+func _test_the_mobile_ruck_handballs_it_out() -> void:
+	var base := super._sides()
+	for side in [1, -1]:
+		var o := 0 if side == 1 else 18
+		var s := 0 if side == 1 else 1
+		var f := float(side)
+		var at := Vector2(3.0, 2.0) * f
+		for type in [MOBILE, TAP, POWER]:
+			for playmaker in [true, false]:
+				var two := [base[0], base[1]]
+				two[s] = _rated(_with_roles(two[s], {"C": [PM if playmaker else IN], "IL": [IN], "IR": [IN], "RUCK": [type]}),
+						"RUCK", {"speed": 90, "strength": 90})
+				two[1 - s] = _rated(two[1 - s], "RUCK", {"speed": 50, "strength": 50, "pressure": NEXT_TO_NOTHING})
+				var out := _held(o + RUCK, o + RUCK, [[o + RUCK, at], [18 - o + RUCK, at + Vector2(0.0, 2.0) * f],
+						[o + IL, at + Vector2(-3.0, -2.0) * f], [o + C, at + Vector2(-1.0, -7.0) * f]], two)
+				var said := "a %s, %s: %s" % [type, "his playmaker clear" if playmaker else "no playmaker", str(out)]
+				if type == MOBILE:
+					_check(str(out.get("ball", "")) == "handball" and int(out.get("to", -1)) == o + (C if playmaker else IL),
+							"he handballs it out, " + said)
+				else:
+					_check(str(out.get("ball", "")) == "run", "he takes the man on, " + said)
 
 
 ## True when a man at `at` has his body between the ball and the man he blocks.

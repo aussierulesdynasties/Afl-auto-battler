@@ -310,6 +310,7 @@ func run() -> void:
 	_t("_test_ruck_height")
 	_t("_test_ruck_speed_and_weight")
 	_t("_test_world_ball_up")
+	_t("_test_a_ruck_is_off_as_soon_as_he_lands")
 	_t("_test_world_ball_up_refuses_by_name")
 	_t("_test_no_grand_final_number_in_play")
 	_t("_test_world_ball_up_frame_rate")
@@ -978,6 +979,13 @@ func _test_reaction_from_the_happening() -> void:
 		m.react(Vector2(0.0, 100.0), 0.0)
 		_check((float(m.carry_left()) == 0.0) == jostled, "at %.2f m/s, his first step being %.2f, he %s" % [
 				m.vel.length(), pace, "carries nothing" if jostled else "carries his line"])
+	# Nor has one who has come to a stop part-way through a reaction (a ruck down from his jump).
+	var down = m_s.new(70.0, d, Vector2.ZERO)
+	down.set_velocity(Vector2(4.0, 0.0))
+	down.react(Vector2(0.0, 100.0), 0.0)
+	down.set_velocity(Vector2.ZERO)
+	down.step(step)
+	_check(float(down.carry_left()) == 0.0 and float(down.pos.y) > 0.0, "a man brought to a stop has no line left: he is off at once")
 	# Re-reckoning with nothing new: no reaction, he turns at once.
 	var recount = running.call()
 	var ry: float = recount.pos.y
@@ -3172,6 +3180,34 @@ func _test_world_ball_up() -> void:
 		before = now
 	_check(w.ok() and free and before.y > start[rucks[0]].y,
 			"after the contest the home ruck is his own man again, no faster than his top speed: %s" % str(before))
+
+
+## Neither ruck stands flat-footed where he came down: whatever was thought while he was in the
+## air, once the contest lets him go he moves on the first step he has somewhere to go.
+func _test_a_ruck_is_off_as_soon_as_he_lands() -> void:
+	var d = _d()
+	if d == null or _cls("BrainPlayer") == null:
+		return
+	var seen := 0
+	var stood := []
+	for s in 12:
+		var w = _whole(_world(_players(), RUCK_SEED + s, null, [], WORLD_GROUND, true), "landed rucks")
+		if w == null:
+			return
+		while w.ok() and w.ruck_contest != null and w.steps < RUCK_MAX_STEPS + 240:
+			w.step()
+		for i in [11, 29]:
+			seen += 1
+			if float(w.men[i]["move"].carry_left()) != 0.0:
+				stood.append("%s, seed %d, %.2f s to wait" % [w.men[i]["slot"], RUCK_SEED + s, w.men[i]["move"].carry_left()])
+		for k in 4:
+			w.step()
+		for i in [11, 29]:
+			var mv = w.men[i]["move"]
+			if (mv.vel as Vector2).length() < 0.2 and (mv.target as Vector2).distance_to(mv.pos) > 1.0:
+				stood.append("%s, seed %d, standing %.1f m from where he is going" % [w.men[i]["slot"], RUCK_SEED + s,
+						(mv.target as Vector2).distance_to(mv.pos)])
+	_check(seen == 24 and stood.is_empty(), "a ruck down from his jump is off at once (%d looked at): %s" % [seen, str(stood)])
 
 
 ## A ball-up needs each ruck's height, weight and Ruck rating (no line gives a

@@ -85,7 +85,8 @@ extends RefCounted
 ## DIR-2026-12-13-TAPWHO). Once it has been hit (DIR-2026-12-13-RUCKTYPES):
 ## - Tap ruck: his body in front of the nearest opponent; at the ball only when he is the
 ##   first of everybody;
-## - Mobile ruck: in after it, as an Inside mid;
+## - Mobile ruck: in after it, as an Inside mid; with it and a man on him he handballs it out,
+##   to his playmaker or else whichever of his mids is nearest in the clear;
 ## - Power ruck: his body between the other ruck and the ball, as a Defensive mid with his
 ##   man (tag); at the ball only when he is the first of everybody; and once the other side
 ##   has it he goes at the man with it, whoever is nearer (press).
@@ -464,6 +465,13 @@ func _with_the_ball(view: BrainView, ground: BrainGround, dice, out: Dictionary)
 			out["to"] = feed
 			out["why"] = "he has won it: he feeds his playmaker on the run"
 			return
+		if _duties.has("ruck"):
+			feed = _mate_in_the_clear(view, here, Vector2.INF, _mids)
+			if feed >= 0:
+				out["ball"] = "handball"
+				out["to"] = feed
+				out["why"] = "he has won it for his mids: he handballs it out to one in the clear"
+				return
 	if near.size() < 2 and view.t < _run_up:
 		var runs := near.is_empty()
 		var way := (goal - here).normalized()
