@@ -37,6 +37,8 @@ static var _classes := {}   # year -> Array of class rows
 static var _entries := {}   # "code|year" -> Array of entry rows
 static var _entry_attrs := {}   # "year|code|first|last" -> attributes row
 static var _later := {}     # "real name|dob" -> the last off-season a real list took him
+static var _hand_pots := {}   # "real name|birth year" -> the director's hand-set potential
+static var _now := {}         # "real name|birth year" -> his overall on today's lists
 
 
 ## True for a career started on a past season's data.
@@ -70,6 +72,46 @@ static func _load() -> void:
 	for key in _entries:
 		for r in _entries[key]:
 			_note_later(r, int(str(r.get("year", "0"))) - 1)
+
+
+## The potential the director set for a man on today's lists, 0 if none
+## (data/potential_overrides.csv, fixed numbers only). A real draftee's
+## ceiling is never below it (director 2026-12-13, Sam Walsh drafted in 2018:
+## "92, your potential", not the 84 of his best real season). Matched on name
+## and birth year: two Tom Lynches and two Max Kings were drafted.
+static func hand_pot(real_name: String, dob: String) -> int:
+	_load_today()
+	return int(_hand_pots.get("%s|%s" % [real_name, dob.left(4)], 0))
+
+
+## His overall on today's lists, 0 if he is on none: the least a real
+## draftee's ceiling can be (director 2026-12-13: "jones 82 is good", Arthur
+## Jones, whose best real season so far reads 56).
+static func rating_now(real_name: String, dob: String) -> int:
+	_load_today()
+	return int(_now.get("%s|%s" % [real_name, dob.left(4)], 0))
+
+
+## Reads today's potentials and overalls once (hand_pot, rating_now).
+static func _load_today() -> void:
+	if _hand_pots.is_empty():
+		var now := Datasets.get_set(Datasets.DEFAULT)
+		var born := {}
+		for file in ["players", "list_additions"]:
+			for r in GameDB._read_dicts(str(now.get(file, ""))):
+				born["%s|%s|%s" % [str(r.get("club", "")), str(r.get("first", "")), str(r.get("last", ""))]] = str(r.get("dob", "")).left(4)
+		for r in GameDB._read_dicts(str(now.get("potential_overrides", ""))):
+			var pot := str(r.get("potential", "")).strip_edges()
+			var year := str(born.get("%s|%s|%s" % [str(r.get("club", "")), str(r.get("first", "")), str(r.get("last", ""))], ""))
+			if pot.is_valid_int() and not pot.begins_with("+") and int(pot) > 0 and year != "":
+				_hand_pots["%s %s|%s" % [str(r["first"]), str(r["last"]), year]] = int(pot)
+		for r in GameDB._read_dicts(str(now.get("attributes", ""))):
+			var year := str(born.get("%s|%s|%s" % [str(r.get("club", "")), str(r.get("first", "")), str(r.get("last", ""))], ""))
+			if year != "":
+				var a := {}
+				for k in Attributes.KEYS:
+					a[k] = float(str(r.get(k, "0")))
+				_now["%s %s|%s" % [str(r["first"]), str(r["last"]), year]] = Rating.of_attrs(a, str(r.get("apos", "")))
 
 
 ## Keeps the latest off-season `off` a real list took the man in row `r`, by
@@ -172,6 +214,12 @@ static func real_class(year: int) -> Array:
 		p["draft_class"] = true
 		if str(r.get("peak", "")) != "":
 			p["real_peak"] = int(str(r["peak"]))
+		var hand := hand_pot(str(p["real_name"]), dob)
+		if hand > 0:
+			p["hand_pot"] = hand
+		var today := rating_now(str(p["real_name"]), dob)
+		if today > 0:
+			p["rating_now"] = today
 		# His last real season (build_rollovers): he retires about then, as
 		# a start list's real player does (Prospects.should_retire).
 		if str(r.get("last_season", "")) != "":

@@ -406,7 +406,8 @@ func _retiring_detail(p: Dictionary) -> String:
 ## What asking a retiring man to go around again gains and costs.
 func _ask_stakes(p: Dictionary, info: VBoxContainer) -> void:
 	var g := GameState.season_games(str(p["id"]))
-	var gc := ListCosts.ask_lines(Retirement.no_reason(p, GameState.season_year, g, GameState.career_facts))
+	var gc := ListCosts.ask_lines(Retirement.no_reason(p, GameState.season_year, g, GameState.career_facts),
+			ListStings.yes_chance(p))
 	info.add_child(UiKit.stake_row(str(gc[0]), "AskGain"))
 	info.add_child(UiKit.stake_row(str(gc[1]), "AskCost"))
 
@@ -1209,8 +1210,8 @@ func _offers(body: VBoxContainer) -> void:
 
 
 ## Players who have asked to be traded that concern you: yours, and those
-## elsewhere who named your club - one line each, and for theirs a way to
-## start the trade.
+## elsewhere who named your club - one line each, with one try at talking
+## yours into staying, its odds shown, and for theirs a way to start the trade.
 func _requests(body: VBoxContainer) -> void:
 	var ids := GameState.my_trade_requests()
 	if ids.is_empty():
@@ -1234,7 +1235,30 @@ func _requests(body: VBoxContainer) -> void:
 				_trade_side = "mine"
 				_build())
 			row.add_child(go)
+		elif GameState.can_ask_to_stay(str(id)):
+			var talk := UiKit.btn("Talk to him", 13)
+			talk.name = "RequestTalk"
+			talk.custom_minimum_size = Vector2(0, 44)
+			talk.pressed.connect(func():
+				_notice = str(GameState.talk_into_staying(str(id))["reason"])
+				_prune_trade()
+				_build())
+			row.add_child(talk)
 		body.add_child(row)
+		if club == GameState.my_club and str(GameState.trade_requests[id]["why"]) != "story":
+			var said := ["We talked. He still wants to leave."]
+			if GameState.can_ask_to_stay(str(id)):
+				said = ["Opinion of you: %d out of 100." % GameState.opinion_of_you(str(id))]
+				match str(GameState.trade_requests[id]["why"]):
+					"home":
+						said.append("Wanting to go home halves his chance.")
+					"games":
+						said.append("Wanting a game halves his chance.")
+				said.append("One try: %d%% chance he stays." % GameState.request_stay_chance(str(id)))
+				said.append("If he says no, the offers still stand.")
+			var under := _para("\n".join(said), 13, UiKit.TEXT)
+			under.name = "RequestOdds_" + str(id)
+			body.add_child(under)
 	body.add_child(UiKit.spacer(UiKit.SECTION - 6))
 
 

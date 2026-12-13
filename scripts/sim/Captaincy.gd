@@ -34,6 +34,8 @@ const PASSED_TRUST := -2
 const STRIPPED_MORALE := -6
 ## Trust lost by a leader stripped of his role.
 const STRIPPED_TRUST := -4
+## Trust lost when your captain asks to leave: the most any one thing moves it.
+const ASKED_OUT_TRUST := -Opinion.STEP_MAX
 ## Captains you may take the armband off after round 1 in a season.
 const MID_SEASON_CHANGES := 1
 ## A rival club's chance, each week, of stripping an invented captain.

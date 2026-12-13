@@ -398,6 +398,7 @@ func _test_spots_sheet_before_offseason_opens() -> void:
 		n += 1
 	for p in GameState.my_list:
 		p["contract_years"] = 3   # nobody out of contract: the list is settled
+		p["age"] = minf(float(p["age"]), 26.0)   # and nobody old enough to retire
 	_check(not GameState.offseason_open(), "The off-season has not opened (an older save)")
 	_check(DraftSpotsSheet.needed(), "The sheet shows for a full list before the off-season opens")
 	_check(not (GameState.draft_list_spots()["passing"] as Array).is_empty(),
@@ -448,9 +449,26 @@ func _test_draft_room_gate() -> void:
 	var other := str(GameDB.CLUB_ORDER[1]) if str(GameDB.CLUB_ORDER[1]) != me else str(GameDB.CLUB_ORDER[0])
 	for pk in mine.slice(1):
 		GameState.pick_owner["%d:%d:%s" % [int(pk["year"]), int(pk["round"]), str(pk.get("origin", me))]] = other
+	# A fourth-round pick can't be traded, so a class deep enough to run one leaves it.
+	var deep: Array = GameState.draft_list_spots()["picks"]
+	_check(deep.size() == 2, "The fourth-round pick can't be traded away and still counts (%s)" % str(deep))
+	_three_round_class()
 	var left: Array = GameState.draft_list_spots()["picks"]
 	_check(left.size() == 1, "Trading away all but one pick leaves one (%s)" % str(left))
 	_check(GameState.draft_room_short() == 0, "One pick and three open spots: the rule is met")
+
+
+## Cuts this year's class to 50, so its draft runs three rounds: every pick can be traded.
+func _three_round_class() -> void:
+	var kept := 0
+	var pool := []
+	for p in GameState.draftee_pool:
+		if int(p.get("draft_year", 0)) == GameState.season_year:
+			kept += 1
+			if kept > 50:
+				continue
+		pool.append(p)
+	GameState.draftee_pool = pool
 
 
 ## Row 221 (director's playtest 2026-12-04, Forge club "the Sharks"): a list
@@ -471,6 +489,7 @@ func _test_draft_room_counts_ties() -> void:
 				and not GameState.drafted_draftees.has(str(p["id"])):
 			p["tied_club"] = me
 			ties += 1
+	_three_round_class()
 	# The Sharks' list had no rookies. One list: the season holds the same array.
 	GameState.my_list = GameState.my_list.filter(func(q): return not RookieList.is_rookie(q) and not GameState.retiring_now(q))
 	GameState.season.lists[me] = GameState.my_list
@@ -520,6 +539,7 @@ func _test_career_spots_match_draft() -> void:
 		n += 1
 	for p in GameState.my_list:
 		p["contract_years"] = 3
+		p.erase("retiring")   # retirements were announced as the off-season opened
 	var s := GameState.draft_list_spots()
 	var picks: Array = s["picks"]
 	_check(picks.size() >= 3, "The coach holds at least three picks (%s)" % str(picks))
@@ -854,6 +874,15 @@ func _test_career_rollover() -> void:
 		if GameState.season.lists.get(me) != GameState.my_list and GameState.season.lists.has(me):
 			(GameState.season.lists[me] as Array).erase(gone)
 	_check(GameState.begin_intake_draft(), "The intake draft opens after the home-and-away")
+	# A club scores the whole class at once on the night: the same as one by one.
+	var differ := 0
+	for code in ["BRL", "COL", "WCE"]:
+		var at_once: Dictionary = GameState.draft.class_scores(code)
+		differ += absi(at_once.size() - GameState.draft.pool.size())
+		for p in GameState.draft.pool:
+			if at_once.get(str(p["id"]), INF) != float(GameState.draft._ai_score(code, p)):
+				differ += 1
+	_check(GameState.draft.pool.size() > 40 and differ == 0, "A class scored at once reads as it does one by one (%d differ)" % differ)
 	var draft: Draft = GameState.draft
 	_check(draft != null and draft.intake_mode, "GameState built an intake draft")
 	# Every pick before my turn is logged, or belonged to a club whose senior
@@ -1087,8 +1116,24 @@ func _test_class_tiers() -> void:
 	_check(str(Prospects.class_shifts("normal", 1)) == str([0.0, 0.0]), "A normal class is unchanged")
 	var s1: Array = Prospects.class_shifts("super", 1)
 	var s40: Array = Prospects.class_shifts("super", 40)
-	_check(float(s1[0]) > float(s40[0]) and float(s40[0]) > 0.0 and float(s1[1]) > 0.0
-			and float(s40[1]) == 0.0, "A superdraft lifts the top most, the depth a little, the top ceilings")
+	var s41: Array = Prospects.class_shifts("super", 41)
+	_check(float(s1[0]) > float(s40[0]) and float(s40[0]) > float(s41[0]) and float(s41[0]) > 0.0
+			and float(s40[1]) > 0.0 and float(s41[1]) == 0.0, "A super draft lifts the top most, then its second round")
+	# Every career gets one every 8 to 10 years (director 2026-12-13).
+	var gaps := {}
+	for seed in range(1, 60):
+		var last := 0
+		for y in range(2027, 2127):
+			if Prospects.class_tier(seed, y) == "super":
+				if last > 0:
+					gaps[y - last] = int(gaps.get(y - last, 0)) + 1
+				else:
+					_check(y <= 2036, "Career %d has its first super draft by 2036 (%d)" % [seed, y])
+				last = y
+	_check(Prospects.REAL_TIERS.keys().filter(func(y): return Prospects.REAL_TIERS[y] == "super") == [2001, 2021],
+			"The real super drafts are 2001 and 2021")
+	_check(gaps.keys().all(func(g): return int(g) >= 8 and int(g) <= 10) and gaps.size() == 3,
+			"Super drafts come 8, 9 or 10 years apart (%s)" % str(gaps))
 	_check(float(Prospects.class_shifts("weak", 1)[0]) < 0.0, "A weak class sits lower")
 	# Same year, a super roll against a normal one: the same prospects,
 	# a better top end and more high ceilings.
@@ -1122,6 +1167,15 @@ func _test_class_tiers() -> void:
 		if int(Ovr.of(p)) > 74:
 			tail_rookies = false
 	_check(tail_rookies, "A superdraft still has ordinary late picks")
+	_check(int(sup[0]["potential"]) >= 95, "Its first prospect is a generational talent (POT %d)" % int(sup[0]["potential"]))
+	var mean_pot := func(cls: Array, from: int, to: int) -> float:
+		var t := 0.0
+		for p in cls.slice(from, to):
+			t += float(p["potential"])
+		return t / float(to - from)
+	_check(float(mean_pot.call(sup, 18, 36)) >= float(mean_pot.call(nor, 5, 18)) - 1.0,
+			"Its second round is as deep as a normal first (%.1f, %.1f; a normal second %.1f)" % [
+			mean_pot.call(sup, 18, 36), mean_pot.call(nor, 5, 18), mean_pot.call(nor, 18, 36)])
 	var untouched := true
 	for p in GameDB.draftees:
 		if (p as Dictionary).has("class_shift"):
@@ -1205,12 +1259,12 @@ func _test_retirement_talk() -> void:
 		askable[str(r["p"]["id"])] = bool(r["can_ask"])
 	_check(askable.get(str(keen["id"]), false) and not askable.get(str(fringe["id"]), true),
 			"A healthy veteran can be asked; one outside the best 23 cannot")
-	# Asking is a roll (ListStings.ASK_AGAIN_YES): pick a career seed where his comes up yes.
+	# Asking is a roll (ListStings.yes_chance): pick a career seed where his comes up yes.
 	var base_seed := GameState.career_seed
 	for k in range(64):
 		var trial := RandomNumberGenerator.new()
 		trial.seed = hash("%d|ask_again|%s|%d" % [base_seed + k, str(keen["id"]), year])
-		if trial.randf() < ListStings.ASK_AGAIN_YES:
+		if trial.randf() < ListStings.yes_chance(keen):
 			GameState.career_seed = base_seed + k
 			break
 	var yes := GameState.talk_round(str(keen["id"]))

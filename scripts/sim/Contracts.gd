@@ -823,22 +823,78 @@ static func _ordinal(n: int) -> String:
 const COMP_TENURE := 2
 
 
-## Why a rival lets an expiring player go: "" (it keeps him), "delist" (not
-## wanted: worth less than the best replacement it can get at his position -
-## `replacement`, the top free agent there or what its next pick buys - and
-## outside its best 22) or "cap" (wanted, but no room for his price - he walks
-## to free agency and can earn a pick). A club never lets a player go that it
-## cannot replace with someone better, nor one it would pick (director
-## 2026-11-03: every club acts in its best interest). Room is measured against
-## what the club re-signs him for (ai_price), the price it then pays: measured
-## against his full ask, Geelong let Corey Enright and Matthew Scarlett go in
-## 2010 for want of room it had (bug bash 2026-11-23).
+## Why a rival lets an expiring player go: "" (it keeps him), "delist" or "cap"
+## (wanted, but no room for his price - he walks to free agency and can earn a
+## pick). It delists a player outside its best 22 who is no high-POT kid
+## (high_upside) when he is worth less than the best replacement it can get at
+## his position (`replacement`: the top free agent there or what its next pick
+## buys), or when he is a fringe man of 23 to 27 (moves_on) and anyone at all
+## can come in. Room is measured against what the club re-signs him for
+## (ai_price), the price it then pays: measured against his full ask, Geelong
+## let Corey Enright and Matthew Scarlett go in 2010 for want of room it had
+## (bug bash 2026-11-23).
 static func ai_release_reason(p: Dictionary, list: Array, cap: int, replacement: float = -INF) -> String:
-	if not needed(p, list) and worth(p) < replacement:
+	if (not needed(p, list) or rarely_fit(p, list)) and not high_upside(p, list) \
+			and (worth(p) < replacement or (replacement > -INF and moves_on(p))):
 		return "delist"
 	if ai_price(p, list) > cap - payroll(list) + int(p.get("salary", 0)):
 		return "cap"
 	return ""
+
+
+## The ages a club keeps a fringe player for what he may become, and then
+## moves on from him (director 2026-12-13, "tune to real"). The real lists of
+## 2012-2025 lose 13% of their 23-25s and 11% of their 26-27s a year: over a
+## third of those with durability under 30, a tenth up to 60, almost none above.
+const PATIENCE_TO := 22
+const UPSIDE_TO := 25
+const MOVE_ON_FROM := 23
+const MOVE_ON_TO := 27
+const RARELY_FIT := 30
+const MOVE_ON_DURABILITY := 60
+
+
+## A young player his club never delists by choice, however low his rating
+## (director 2026-12-13: "make sure they arent delisting high pot, low ovr
+## young players"): 25 or under, with a POT at least the average rating of its
+## best 22; to 22, at least the weakest of them. Example: at a club whose 22
+## average 80 and bottom out at 75, a 21-year-old 64 with POT 76 stays and so
+## does a 24-year-old 70 with POT 84; a 24-year-old 70 with POT 76 gets no
+## such cover.
+static func high_upside(p: Dictionary, list: Array) -> bool:
+	var age := int(float(p.get("age", 25.0)))
+	if age > UPSIDE_TO:
+		return false
+	var side := TradeValue.side_of(list)
+	var men: Array = (side["ground"] as Array) + (side["bench"] as Array)
+	if men.is_empty():
+		return false
+	var sum := 0.0
+	var least := INF
+	for q in men:
+		var r := TradeValue.rating(q)
+		sum += r
+		least = minf(least, r)
+	return float(p.get("potential", 0.0)) >= (least if age <= PATIENCE_TO else sum / men.size())
+
+
+## Out of contract, outside the best 22, past the age a club waits on him and
+## no sure thing to be on the park (durability MOVE_ON_DURABILITY or less): it
+## gives the spot to a new player even when that player is no better yet.
+static func moves_on(p: Dictionary) -> bool:
+	var age := int(float(p.get("age", 25.0)))
+	return age >= MOVE_ON_FROM and age <= MOVE_ON_TO \
+			and int((p.get("attr", {}) as Dictionary).get("durability", 75)) <= MOVE_ON_DURABILITY
+
+
+## Good enough for its bench, never its starting side, and hardly ever fit:
+## 23 to 27 with durability under RARELY_FIT. The real lists lose over a third
+## of them a year; rated on his good days alone, a club kept nearly all.
+## Example: a 26-year-old 76 with durability 22, behind two better wingers.
+static func rarely_fit(p: Dictionary, list: Array) -> bool:
+	if not moves_on(p) or int((p.get("attr", {}) as Dictionary).get("durability", 75)) >= RARELY_FIT:
+		return false
+	return not (TradeValue.side_of(list)["ground"] as Array).any(func(q): return str(q["id"]) == str(p["id"]))
 
 
 ## What a rival club re-signs him for: the least he takes for its term
@@ -859,8 +915,18 @@ static func needed(p: Dictionary, list: Array) -> bool:
 	return ovr >= int(bars.get("bench", 999))   # or on its bench
 
 
-## The term a rival club offers: longer for the young.
+## The term a rival club offers a man outside its best 22: two years to a kid
+## it is waiting on, then a year at a time, so it can move on from him
+## (moves_on). On the two and three years it used to give to 30, only a third
+## of them came out of contract each off-season.
 static func ai_years(p: Dictionary) -> int:
+	return 1 if float(p.get("age", 25.0)) >= MOVE_ON_FROM else 2
+
+
+## The term a club signing him from elsewhere is expected to offer, longer for
+## the young: what a new club offers (ExpansionBuild.terms) and what losing him
+## is projected to bring (GameState.projected_compensation).
+static func signing_years(p: Dictionary) -> int:
 	var age := float(p.get("age", 25.0))
 	return 3 if age <= 25.0 else (2 if age <= 30.0 else 1)
 
@@ -1104,7 +1170,16 @@ static func evaluate_trade(ai_list: Array, give: Array, take: Array, cap: int,
 		out_value += TradeValue.pick_value(pk["positions"], prospects.get(str(pk["year"]), []), phase,
 				int(pk["year"]) - int(ctx.get("year", pk["year"])))
 	var out := {}
-	if in_value < out_value * (1.0 + margin):
+	# What the club asks for a player it gives up, before what the trade is
+	# worth to it (TradePrice; director 2026-12-13).
+	var price := {}
+	if ctx.has("franchise"):
+		price = TradePrice.refuses(give + give_picks, take + take_picks, ctx["franchise"], asked)
+	if not price.is_empty():
+		var who := str(price["player"])
+		out = _verdict(false, str(price["code"]), ctx, {"price": str(price["price"]),
+				"player": str((ctx.get("names", {}) as Dictionary).get(who, "he"))})
+	elif in_value < out_value * (1.0 + margin):
 		# The reason is the branch taken here (P-18): a rebuilder keeping its
 		# young cornerstone, a newcomer it wouldn't pick, or the value itself.
 		if phase == "rebuilding" and cornerstone != "":
