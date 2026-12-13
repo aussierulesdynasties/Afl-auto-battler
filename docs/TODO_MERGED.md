@@ -433,3 +433,4 @@ What has landed toward each open row of docs/TODO.md (and rows since closed), on
 - 195: Merged #2696: AFL help: an extra pick after three seasons under five wins, and money questions from the press.
 - 200: Merged #2693: Utilities: 27 hand-picked players get +2 and play each of their lines.
 - 202: Merged #2702: 3D 1.0 plan: web night black screen fixed.
+- 200: Merged #2701: Utilities: the director's hand-set lines (20 in all).
