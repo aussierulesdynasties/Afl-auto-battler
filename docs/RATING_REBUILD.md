@@ -94,7 +94,7 @@ Check, never a setting: the AFL published the average km a game of each club's t
 runner higher 71 times in 100, the old mix 61, a coin toss 50; uncontested marks alone 68, bounces alone 52.
 Langdon: the new mix lifted all 14 Wings by about 2.6, because Wings were the one position step 7 did not hold on its
 average. They are now (`AVERAGE_12DEC`), and his card is 86, not 89 (84 before). Ratings benchmark, 31 targets: average
-gap 2.6 (2.2 before). 300 of 724 overalls move, 232 of them by 1 and 16 by 3 or 4; the league's average card stays 76.2.
+gap 2.6 (2.2 before). 299 of 724 overalls move, 231 of them by 1 and 16 by 3 or 4; the league's average card stays 76.2.
 
 **The 2026 start's own steps (`tools/wheelo/finish_2026.py`, 12 Dec 2026).** `data/attributes_2026.csv` is the recipes
 above and then these, in this order. Until 12 Dec they lived only in the file, so a rebuild undid them. Past starts are
