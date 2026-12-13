@@ -42,6 +42,7 @@ func run() -> void:
 	_t("_test_trade_prices")
 	_t("_test_club_labels_hold")
 	_t("_test_super_draft_known")
+	_t("_test_pick_values_remembered")
 	_t("_test_legacy_hand_potentials")
 	_t("_test_class_fills_lists")
 	_t("_test_talk_round")
@@ -900,6 +901,25 @@ func _test_super_draft_known() -> void:
 	var after := GameState._forecast_class(now, year)
 	_check(TradeValue.pick_value([[20, 1.0]], after, "building") < TradeValue.pick_value([[20, 1.0]], now, "building"),
 			"A super draft never makes the next one look super")
+
+
+## While the market is frozen a class is valued once (TradeValue._class_best):
+## every pick must come out exactly as it does worked out afresh.
+func _test_pick_values_remembered() -> void:
+	var ranked := TradeValue.rank_prospects(GameState._open_class(GameState.season_year))
+	var asks := []
+	for phase in ["contending", "building", "rebuilding"]:
+		for at in [1, 7, 18, 40, ranked.size(), ranked.size() + 5]:
+			asks.append([[[at, 1.0]], phase])
+		asks.append([[[3, 0.5], [12, 0.3], [30, 0.2]], phase])
+	var fresh := asks.map(func(a): return TradeValue.pick_value(a[0], ranked, a[1]))
+	TradeValue.remember_bars(true)
+	var kept := asks.map(func(a): return TradeValue.pick_value(a[0], ranked, a[1]))
+	var shorter := ranked.slice(5)
+	var other := TradeValue.pick_value([[1, 1.0]], shorter, "building")
+	TradeValue.remember_bars(false)
+	_check(ranked.size() > 40 and kept == fresh, "A remembered class gives every pick the same value")
+	_check(other == TradeValue.pick_value([[1, 1.0]], shorter, "building"), "Another class never reads this one's values")
 
 
 ## A real draftee in a Legacy career can reach the director's own potential

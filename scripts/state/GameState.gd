@@ -12951,9 +12951,7 @@ func _night_prospects(club: String) -> Dictionary:
 	if not draft_night_open():
 		return out
 	var whole: Array = (draft.pool as Array).duplicate()
-	var scored := {}
-	for p in whole:
-		scored[str(p["id"])] = float(draft._ai_score(club, p))
+	var scored := draft.class_scores(club)
 	whole.sort_custom(func(a, b):
 		var sa := float(scored[str(a["id"])])
 		var sb := float(scored[str(b["id"])])
@@ -13942,7 +13940,8 @@ func _negotiate(buyer: String, seller: String, target: Dictionary, bids: Array, 
 	# Only bids that meet the price the seller asks for him (TradePrice) are put to it.
 	var franchise := franchise_players(seller)
 	var asked := {str(target["id"]): true} if trade_requests.has(str(target["id"])) else {}
-	bids = bids.filter(func(b): return TradePrice.refuses([target], b[0], franchise, asked).is_empty())
+	var known := {}
+	bids = bids.filter(func(b): return TradePrice.refuses([target], b[0], franchise, asked, known).is_empty())
 	if bids.is_empty():
 		return []
 	var sells := func(pkg: Array) -> bool:

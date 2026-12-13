@@ -81,13 +81,20 @@ static func _line(points: Array, at: float) -> float:
 ## The rating his price is read at: today's, or for a young player the rating
 ## clubs count on him reaching (TradeValue.future_rating, half of it until he
 ## has played), so a top pick after one season is not priced as a fringe man.
-static func rated(p: Dictionary) -> int:
-	return roundi(maxf(TradeValue.rating(p), TradeValue.future_rating(p)))
+## `known`: {id: rating} already worked out in this negotiation, filled here.
+static func rated(p: Dictionary, known := {}) -> int:
+	var id := str(p.get("id", ""))
+	if id != "" and known.has(id):
+		return int(known[id])
+	var r := roundi(maxf(TradeValue.rating(p), TradeValue.future_rating(p)))
+	if id != "":
+		known[id] = r
+	return r
 
 
 ## His price in points.
-static func points(p: Dictionary, franchise := false) -> float:
-	var r := rated(p)
+static func points(p: Dictionary, franchise := false, known := {}) -> float:
+	var r := rated(p, known)
 	var out := float(BANDS[BANDS.size() - 1][1])
 	for b in BANDS:
 		if r >= int(b[0]):
@@ -98,23 +105,23 @@ static func points(p: Dictionary, franchise := false) -> float:
 
 ## An asset's points: a pick's or a player's own price. A super draft's pick
 ## pays for SUPER_PICK times as much.
-static func asset_points(a: Dictionary) -> float:
+static func asset_points(a: Dictionary, known := {}) -> float:
 	if Contracts.is_pick(a):
 		return pick_points(a["positions"]) * (SUPER_PICK if bool(a.get("super", false)) else 1.0)
-	return points(a)
+	return points(a, false, known)
 
 
 ## Is one piece of `back` of his level? A player within LEVEL points of him,
 ## or an early enough pick: for a 90 a top-five pick or three from 1-12, for
 ## an 80 a top-ten pick, for a 70 a second-rounder. Under 70 anything is.
-static func equal(p: Dictionary, back: Array) -> bool:
-	var r := rated(p)
+static func equal(p: Dictionary, back: Array, known := {}) -> bool:
+	var r := rated(p, known)
 	if r < 70:
 		return true
 	var early := 0
 	for a in back:
 		if not Contracts.is_pick(a):
-			if rated(a) >= r - LEVEL:
+			if rated(a, known) >= r - LEVEL:
 				return true
 			continue
 		var at := pick_spot(a["positions"])
@@ -132,17 +139,18 @@ static func equal(p: Dictionary, back: Array) -> bool:
 ## in the deal asks for its price: the other is buying, and TradeValue guards it.
 ## Who is best is read at full price: a 90 who has asked out (2,392 points at
 ## KEEP) is still a better player than an 83 (2,448), and still needs a piece
-## of his level back.
-static func refuses(gives: Array, back: Array, franchise: Dictionary, asked: Dictionary) -> Dictionary:
+## of his level back. `known`: ratings to share between the bids of one
+## negotiation (rated): thousands are put up, from the same few players.
+static func refuses(gives: Array, back: Array, franchise: Dictionary, asked: Dictionary, known := {}) -> Dictionary:
 	var best := {}
 	var best_points := 0.0
 	var total := 0.0
 	for a in gives:
 		if Contracts.is_pick(a):
-			total += asset_points(a)
+			total += asset_points(a, known)
 			continue
 		var id := str(a["id"])
-		var v := points(a, franchise.has(id) and not asked.has(id))
+		var v := points(a, franchise.has(id) and not asked.has(id), known)
 		total += v * (TradeRequests.KEEP if asked.has(id) else 1.0)
 		if best.is_empty() or v > best_points:
 			best = a
@@ -151,13 +159,13 @@ static func refuses(gives: Array, back: Array, franchise: Dictionary, asked: Dic
 		return {}
 	var got := 0.0
 	for a in back:
-		var v := asset_points(a)
+		var v := asset_points(a, known)
 		if v >= best_points:
 			return {}
 		got += v
 	var id := str(best["id"])
 	var held := franchise.has(id) and not asked.has(id)
-	if not equal(best, back):
+	if not equal(best, back, known):
 		return {"code": "trade_no_equal", "player": id, "price": words(best, held)}
 	if got < total:
 		return {"code": "trade_franchise" if held else "trade_price", "player": id, "price": words(best, held)}

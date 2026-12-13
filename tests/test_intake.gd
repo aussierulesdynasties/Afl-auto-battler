@@ -874,6 +874,15 @@ func _test_career_rollover() -> void:
 		if GameState.season.lists.get(me) != GameState.my_list and GameState.season.lists.has(me):
 			(GameState.season.lists[me] as Array).erase(gone)
 	_check(GameState.begin_intake_draft(), "The intake draft opens after the home-and-away")
+	# A club scores the whole class at once on the night: the same as one by one.
+	var differ := 0
+	for code in ["BRL", "COL", "WCE"]:
+		var at_once: Dictionary = GameState.draft.class_scores(code)
+		differ += absi(at_once.size() - GameState.draft.pool.size())
+		for p in GameState.draft.pool:
+			if at_once.get(str(p["id"]), INF) != float(GameState.draft._ai_score(code, p)):
+				differ += 1
+	_check(GameState.draft.pool.size() > 40 and differ == 0, "A class scored at once reads as it does one by one (%d differ)" % differ)
 	var draft: Draft = GameState.draft
 	_check(draft != null and draft.intake_mode, "GameState built an intake draft")
 	# Every pick before my turn is logged, or belonged to a club whose senior
