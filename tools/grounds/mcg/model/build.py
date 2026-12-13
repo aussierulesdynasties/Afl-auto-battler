@@ -1871,7 +1871,7 @@ def bowl_all(col):
             mr.face(q, 'roof_fascia'); mr.face(q[::-1], 'roof_fascia')
             continue
         A, Bs = sec_over(A), sec_over(Bs)
-        def ring(s, r, z):  # the front edge (r = rin) sags where R2 shows it (front_sag)
+        def ring(s, r, z):  # the front edge (r = rin) sags where mcg.json roof_front_sag says (front_sag)
             return (*pol(s['b'], r), z - (front_sag(s['b']) if abs(r - s['rin']) < 1e-9 else 0.0))
         mclear = D.get('roof_clear_w', 0.0)
         nn = north_roof(A['b'])  # the Northern Stand outside the MCC (the MCC keeps its approved roof)
@@ -2192,10 +2192,13 @@ def mast_bearings():
 
 def lip(b):
     """How far the roof's front edge is raised at bearing b over roof_h, its back edge staying put (mcg.json roof_lip:
-    runs of [b, dz], interpolated along each run, 0 outside). Photo R2 (2022): the Warne roof's front edge beside the
-    west screen sits 35 px (1.4 m at 112 m) above ours, the lamp row with it; the truss booms above the roof keep their
-    height, so the edge hides them as in R2. A run must end before a roof step (roof_steps): past it, it would lift
-    the next roof's end and bare the step's face."""
+    runs of [b, dz], interpolated along each run, 0 outside). The Warne roof's run (b 200-249; its front ends at
+    b 236.7, roof_over_screen) follows photos 05 (2024, night) and 07 (2013), with no step: 0.15 m from b 204. Photo 05's
+    edge sits within 0.5 px of ours at b 176-204 and reads 0.13-0.18 m of lift over b 202-229; photo 07 sees the whole
+    span b 204-236 with no jog. Photo R2 (2022), on which the run was fitted (1.4 m from b 222), reads the edge ~1.2 m
+    higher at b 228-236, in its far-left corner, ~1900 px from the points its camera was fixed on (orchestrator 13 Dec
+    23:3x: there two agreeing photos, one of them newer, outweigh it). A run must end before a roof step (roof_steps):
+    past it, it would lift the next roof's end and bare the step's face."""
     for run in D.get('roof_lip', []):
         bb, dd = zip(*run)
         if bb[0] <= b % 360 <= bb[-1]: return float(np.interp(b % 360, bb, dd))
@@ -2208,7 +2211,8 @@ def back_under(b):
     test, x 160-400), at y 836 at x 300, where the old 4.9 m drop put the sheet's back edge at 957 (121 px low, below
     R2's top seat backs). With the wall at r 124.2 (the stands builder's 28 rows of 0.795 m), the edge sits at z ~35.1;
     the old drop would have forced the wall to r ~117 and 0.52 m rows. Returns (w, z in model metres) or None; w ramps
-    0 -> 1 -> 0 over the run's in and out bearings."""
+    0 -> 1 -> 0 over the run's in and out bearings. No table ships: the R2 fit at b 223-238.6 was reverted (Ground
+    Orchestrator, 13 Dec 23:49): R2's camera reads ~1.2 m high in that corner and no other photo sees the underside."""
     for b0, b1, b2, b3, z in D.get('roof_back_under', []):
         bb = b % 360
         if b0 < bb < b3:
@@ -2426,9 +2430,8 @@ def south(b):
 
 def front_sag(b):
     """How far the roof's front edge (its inner fascia, top and bottom) sits below the section's height h at bearing b:
-    mcg.json roof_front_sag [[bearing, drop m]], 0 outside the table. Photo R2 (13 Dec, the reference camera): the
-    left roof's fascia top runs 0.04 m (b 230.3) to 0.30 m (b 235.3) below ours, its heads with it (trace_a.py, 15
-    columns); ruled a fix by the Ground Orchestrator (13 Dec)."""
+    mcg.json roof_front_sag [[bearing, drop m]], 0 outside the table. No table ships: the R2 fit (0-0.30 m down over
+    b 228.8-236.7) was dropped (Ground Orchestrator, 13 Dec 23:38), since that span follows photos 05 + 07 (lip)."""
     T = D.get('roof_front_sag')
     if not T or not T[0][0] <= b % 360 <= T[-1][0]: return 0.0
     return float(np.interp(b % 360, [t[0] for t in T], [t[1] for t in T]))
@@ -2793,7 +2796,8 @@ def lamp_head(mr, P3, b, r, z, M='roof_rafter', ab=None):
     n = np.array(P3(bt, rt, -4.2), float) - c; n /= np.linalg.norm(n)
     # the heads R2 shows whole are aimed as R2 shows them (13 Dec, heads round 2): mcg.json roof_head_aims [[bearing,
     # nx, ny, nz]] (model axes), each fitted so the head's bands slope and its face leans on R2's camera as R2's do
-    # (hd.py reads both off the photo; hfit.py projects them)
+    # (hd.py reads both off the photo; hfit.py projects them). No table ships: the south corner's aims were R2 corner
+    # fits, reverted 13 Dec 23:49 (photo 07 reads those heads lower).
     for hb, ax_, ay_, az_ in D.get('roof_head_aims', []):
         if abs((ab - hb + 180.0) % 360.0 - 180.0) < 0.05:
             n = np.array([ax_, ay_, az_], float); n /= np.linalg.norm(n)
@@ -2903,7 +2907,9 @@ def south_v_truss(mr, at, P3, b, r0, M):
     # the dark box the spine curls into, under the walkway (R2 x 72-140, rows 810-905, 13 Dec; ~46 px/m down, ~50 px/m
     # across there): a block 1.3 m wide (along the walkway) and 0.8 m tall, its top 1.85 m under the gantry line, centred
     # on the spine's end; a 0.8 m block above its screen-left half from 1.24 m down; a tapered bottom 0.65 m deep to a 0.3 m
-    # neck. R2 shows one frame, so only the frames mcg.json roof_walk_boxes lists (R2's own, 228.8); 0.8 m deep (unseen).
+    # neck. R2 shows one frame, so only the frames mcg.json roof_walk_boxes lists; 0.8 m deep (unseen). No list ships (14 Dec
+    # 00:13 revert of corner-only R2 fits, kept 00:26): photo 07 shows one short pale box under the head row at frame 228.8
+    # (x 1260-1270, y 357-361 of its 1600 frame), not R2's tall dark one; that pale box is not modelled yet.
     if any(abs((b - wb + 180.0) % 360.0 - 180.0) < 0.3 for wb in D.get('roof_walk_boxes', [])):
         n3 = (float(nv[0]), float(nv[1]), 0.0)
         at3 = lambda o, z: tuple(float(c) for c in (*(g + nv * o), z))
@@ -2923,7 +2929,11 @@ def end_lean(b):
     0 (radial), or, for the last frame before a roof_over_screen run's skewed end line (the run starts within 8 deg past
     b), the end line's own lean (236.6 at the front to 234.65 at r 120: 0.10 deg/m). Photo R2 1:1 (13 Dec): that
     truss's front sits 1.1 deg toward the end from its point at 228.8 (the model: 0.94); parallel to the end line in
-    plan would be only 0.39, as the radial turns 7 deg between them."""
+    plan would be only 0.39, as the radial turns 7 deg between them. Ships only when mcg.json sets roof_end_lean: it is
+    unset, since the lean was an R2 fit on the one corner frame that photos 05/07 do not back (Ground Orchestrator, 14 Dec
+    00:13: a corner-only R2 fit not backed by 05/07 is reverted), so every Warne frame is radial."""
+    if not D.get('roof_end_lean'):
+        return 0.0
     for run in D.get('roof_over_screen', []):
         b0, b1, rmax, bk, rk = run
         if 0.0 < b0 - b < 8.0:
@@ -3010,6 +3020,8 @@ def south_gantry(mr, at, P3, deep):
             (_, r0, z0), (_, r1, z1) = spot(b0), spot(b1)
             za, zb_ = (z0 + FLOOR, top_z(b1, z1 + TOP)) if i % 2 == 0 else (top_z(b0, z0 + TOP), z1 + FLOOR)
             mr.beam(P3(b0, r0 + FR, za), P3(b1, r1 + FR, zb_), 0.05, 0.05, M)
+    # mcg.json roof_heads (a bay's head count) ships empty: R2's 8 at 228.8 was reverted (14 Dec 00:13; photo 07 reads ~10
+    # smaller heads there), so every bay's count comes from its span
     count ={round(f, 1): n for f, n in D.get('roof_heads', [])}
     heads = []
     frames = sorted(d % 360 for d in deep)
@@ -3038,7 +3050,7 @@ def place_heads(mr, P3, heads, M='roof_rafter'):
     run of heads whole, each sits on R2's own ray: mcg.json roof_head_set [[b0, b1, [[b, r, z, k], ...]]] drops the
     generated heads in b0..b1 and places the listed ones (model axes, face centre; lt/heads.py reads R2's blobs and
     back-projects them on the reference camera); k picks the dropped head (in bearing order) whose aim it keeps, -1 =
-    its own."""
+    its own. Only the north run ships; the south run b 231.3-234.6 was an R2 corner fit, reverted 13 Dec 23:49."""
     for b0, b1, put in D.get('roof_head_set', []):
         if not any(b0 <= h[0] % 360 <= b1 for h in heads): continue
         gone = sorted(h for h in heads if b0 <= h[0] % 360 <= b1)
@@ -3137,7 +3149,8 @@ def wall_lamps(mr, secs, n, STEP):
     """The round lamps on the Warne stand's back wall in the roof's end bay (photo R2, 2022: three white discs on the
     grey wall between the top row's seat backs and the roof's underside, 0.24, 0.47 and 0.70 of the way from the last
     truss line (wall_lamps b0) to the SW tower's near face (the screen's b0), each 28 px of that 535 px bay: 0.6 m).
-    Lit by day (roof_lamp, as the gantry's). None where the top row's backs leave the wall under 0.7 m (no wall)."""
+    Lit by day (roof_lamp, as the gantry's). None where the top row's backs leave the wall under 0.7 m (no wall).
+    No table ships (13 Dec 23:49 revert of R2's corner fits; it built nothing on the unthinned roof)."""
     W = D.get('wall_lamps')
     if not W: return
     b0 = W['b0']; e = min([S['b0'] for S in D.get('screens', []) if S['b0'] > b0] or [b0])
@@ -3165,7 +3178,8 @@ def roof_strip(mr, at):
     (r = r1 * b + r0, rms 0.03 m); one larger lamp at the left end (8 px: 0.19 m). Each a small face looking down 3 cm
     under the sheet (y: the underside's height there, measured from the model; zs() runs 4-10 cm above it at the back).
     Its own material (roof_strip), so the night's lamp glows stay on the floodlights. (Was 0.1 m lamps every 0.3 m on the
-    wall's top edge: none built, the wall too short.)"""
+    wall's top edge: none built, the wall too short.) No table ships: its height was tied to the R2-fitted underside,
+    reverted 13 Dec 23:49 (photo 07 sees none of it; 05 does not frame it)."""
     U = D.get('roof_strip')
     if not U: return
     (r1, r0), sz, z = U['r'], U['size'], U['y'] - 0.03

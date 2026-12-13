@@ -212,13 +212,16 @@ def main():
         # (a mast's back chords stand 1 m behind its line, where the underside is ~0.2 m lower)
         lattice(clear_of(under, top, foot - np.array([0.0, 4.0, 0.0]), 0.45), top, MAST_W)
         head = top - np.array([0.0, MAST_W * 0.5, 0.0])
-        lattice(head, clear_of(under, head, front, BOOM_W * 0.75), BOOM_W)
+        tip = clear_of(under, head, front, BOOM_W * 0.75)
+        lattice(head, tip, BOOM_W)
         # The back stay: from the mast's head down and out to the stand's back wall.
         lattice(head, clear_of(under, head, foot + out * 7.0 - np.array([0.0, 3.0, 0.0]), BOOM_W * 0.6), BOOM_W * 0.8)
         bracket(top)
-        # The plate at the boom's tip, seen from above as a dash at each frame.
-        d = (head - front) / np.linalg.norm(head - front)
-        box(front - d * 0.3 + np.array([0, 0.6, 0]), front + d * 1.2 + np.array([0, 0.6, 0]), 0.9, NODE)
+        # The plate at the boom's tip, seen from above as a dash at each frame: on the boom's own axis, inside its 1.6 m
+        # section (it stood 0.6 m over the model's front point, and at the frame at bearing 228.6 that put it 3.7 px over
+        # the roof's edge from photo 07's seat, where the photo shows only sky; orchestrator 13 Dec 23:2x).
+        d = (head - tip) / np.linalg.norm(head - tip)
+        box(tip - d * 0.3, tip + d * 1.2, 0.9, NODE)
     a = np.array(verts, "<f4")
     a.tofile(OUT)
     print("frames", len(fr), "triangles", len(a) // 3)
