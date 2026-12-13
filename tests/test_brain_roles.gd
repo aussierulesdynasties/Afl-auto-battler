@@ -1,10 +1,11 @@
 extends "res://tests/test_brain_centre.gd"
 ## The players' roles at a centre ball-up (footballing-brain N3, TODO row 232;
-## DIR-2026-12-13-ROLES17, -MIDROLES, -ONTHERUN, -SECOND, -TAPWHO, -BLOCKS):
+## DIR-2026-12-13-ROLES17, -MIDROLES, -ONTHERUN, -SECOND, -TAPWHO, -BLOCKS,
+## -RUCKTYPES):
 ## which part each mid plays and whom he goes head to head with (BrainRoles),
 ## where they start, whom the ruck taps it to, and that an Inside mid, a
-## Playmaker, a Defensive mid and a Wing each do something different with the
-## same ball. Builds on the centre suite's own scenes and helpers; the whole
+## Playmaker, a Defensive mid and a Wing, and the three types of ruck, each do
+## something different with the same ball. Builds on the centre suite's own scenes and helpers; the whole
 ## passages it plays are played again here with roles. Roles are set by hand, so no
 ## change to the game's list moves a test.
 ## Run through tests/run_brain_roles_tests.gd.
@@ -14,6 +15,9 @@ const IN := "Inside mid"
 const PM := "Playmaker"
 const DF := "Defensive mid"
 const WG := "Wing"
+const TAP := "Tap ruck"
+const MOBILE := "Mobile ruck"
+const POWER := "Power ruck"
 const MIDS := ["C", "IL", "IR"]
 ## The men in the middle, home: the three mids and the ruck; away the same from 18 on.
 const C := 6
@@ -21,9 +25,9 @@ const IL := 7
 const IR := 8
 const RUCK := 11
 ## The roles the whole passages are played with: a Playmaker, an Inside mid and a
-## Defensive mid each side, and a Wing on each wing.
-const HOME_ROLES := {"C": [PM], "IL": [IN], "IR": [DF], "WL": [WG], "WR": [WG]}
-const AWAY_ROLES := {"C": [IN], "IL": [DF], "IR": [PM, IN], "WL": [WG], "WR": [WG]}
+## Defensive mid each side, a Wing on each wing, and a ruck of a different type.
+const HOME_ROLES := {"C": [PM], "IL": [IN], "IR": [DF], "WL": [WG], "WR": [WG], "RUCK": [TAP]}
+const AWAY_ROLES := {"C": [IN], "IL": [DF], "IR": [PM, IN], "WL": [WG], "WR": [WG], "RUCK": [POWER, TAP]}
 const ROLE_BALL_UPS := 60
 
 
@@ -38,6 +42,9 @@ func run() -> void:
 	_t("_test_the_playmaker_is_on_the_run_before_the_hit")
 	_t("_test_who_goes_at_a_loose_ball")
 	_t("_test_the_defensive_mid_keeps_his_man_off_it")
+	_t("_test_each_type_of_ruck_does_his_own_job")
+	_t("_test_nobody_counts_on_a_ruck_in_the_air")
+	_t("_test_he_keeps_running_for_a_ball_he_will_still_meet")
 	_t("_test_he_and_the_ball_get_there_together")
 	_t("_test_the_inside_mid_feeds_his_playmaker")
 	_t("_test_a_playmaker_bursts_where_nobody_can_shut_him")
@@ -163,6 +170,7 @@ func _test_the_games_own_roles_reach_him() -> void:
 			sheets[key] = FormationView.assign(squad.ground, squad.bench)
 	_check(sheets.size() == 18, "all 18 clubs' players have roles: %d" % sheets.size())
 	var known := {"Nick Daicos": PM, "Jack Crisp": DF, "Lachie Neale": IN, "Josh Dunkley": DF}
+	var rucks := {"Max Gawn": TAP, "Luke Jackson": MOBILE, "Toby Nankervis": POWER}
 	var seen := 0
 	for key in sheets:
 		for home in [true, false]:
@@ -176,7 +184,17 @@ func _test_the_games_own_roles_reach_him() -> void:
 				if known.has(who):
 					seen += 1
 					_check(plays == known[who], "%s plays %s" % [who, plays])
-	_check(seen == 2 * known.size(), "the four looked for were all there: %d" % seen)
+			var big: Dictionary = men["RUCK"]
+			var his: String = minds[(0 if home else 18) + RUCK]._part
+			var named := "%s %s" % [big["first"], big["last"]]
+			var own: Array = big["roles"]
+			var type := own.filter(func(r): return r in [TAP, MOBILE, POWER])
+			_check(type.is_empty() == (his == "") and (type.is_empty() or his == {TAP: TAP, MOBILE: IN, POWER: POWER}[type[0]]),
+					"%s, %s, plays %s after the hit" % [named, str(own), his])
+			if rucks.has(named):
+				seen += 1
+				_check(type[0] == rucks[named], "%s is a %s" % [named, type[0]])
+	_check(seen == 2 * (known.size() + rucks.size()), "the men looked for were all there: %d" % seen)
 
 
 ## A Defensive mid has the other side's best who is not one himself; whoever he has, has
@@ -474,6 +492,114 @@ func _test_the_defensive_mid_keeps_his_man_off_it() -> void:
 		_check(str(_held(o + IR, t + C, there, two)["job"]) == "press", "his man has it: he goes at him, though a team-mate is nearer")
 
 
+## "Gawn (Tap ruck) blocks for his mid. Jackson (Mobile ruck) goes in as an extra mid and
+## handballs out. Nankervis (Power ruck) holds the other ruck off and tackles": the same ruck in
+## the same place with the same ball, only his type changed. An opponent first to it: a Mobile
+## ruck goes in, a Tap ruck gets his body between the ball and that man, a Power ruck between
+## the ball and the other ruck. A team-mate first to it: a Mobile ruck blocks for him too. Their
+## ball: a Power ruck goes at the man with it though a team-mate is nearer, the others do not.
+## First of everybody he takes it, whatever his type. And until the ball is hit each is the ruck
+## and nothing else. Both sides.
+func _test_each_type_of_ruck_does_his_own_job() -> void:
+	var base := super._sides()
+	for side in [1, -1]:
+		var o := 0 if side == 1 else 18
+		var t := 18 - o
+		var s := 0 if side == 1 else 1
+		var f := float(side)
+		var ball := Vector2(1.0, 0.5) * f
+		for type in [TAP, MOBILE, POWER]:
+			var two := [base[0], base[1]]
+			two[s] = _with_roles(two[s], {"C": [PM], "IL": [IN], "IR": [IN], "RUCK": [type]})
+			var their_man := ball + Vector2(0.0, 1.5) * f
+			var me := ball + Vector2(-5.0, -1.0) * f
+			var their_ruck := ball + Vector2(3.0, -3.0) * f
+			var there := [[t + IL, their_man], [o + IL, ball + Vector2(-3.0, 0.0) * f], [o + RUCK, me], [t + RUCK, their_ruck]]
+			var out := _loose(o + RUCK, ball, there, two)
+			var at: Vector2 = out["target"]
+			var said := "a %s: %s" % [type, str(out)]
+			_check(str(out["job"]) == {TAP: "support", MOBILE: "contest", POWER: "tag"}[type], "theirs is first to it, " + said)
+			if type != MOBILE:
+				_check(_is_a_block(at, their_man if type == TAP else their_ruck, ball), "his body is between the ball and their %s, %s" % [
+						"nearest" if type == TAP else "ruck", said])
+			their_man = ball + Vector2(3.5, 0.0) * f
+			there = [[o + IL, ball + Vector2(-1.5, 0.0) * f], [t + IL, their_man], [o + RUCK, me], [t + RUCK, their_ruck + Vector2(1.5, -1.5) * f]]
+			out = _loose(o + RUCK, ball, there, two)
+			at = out["target"]
+			said = "a %s: %s" % [type, str(out)]
+			_check(str(out["job"]) == ("tag" if type == POWER else "support"), "a team-mate first to it, " + said)
+			_check(_is_a_block(at, their_man, ball) if type != POWER else (at.distance_to(their_ruck + Vector2(1.5, -1.5) * f) < 1.0),
+					"he blocks for his mid, " + said)
+			there = [[t + IL, ball + Vector2(0.0, 1.5) * f], [o + RUCK, me], [t + RUCK, their_ruck]]
+			out = _loose(o + RUCK, ball, there, two)
+			_check((str(out["job"]) == "contest") == (type == MOBILE), "first of his side, but theirs beats him to it, a %s %s: %s" % [
+					type, "goes in" if type == MOBILE else "does not", str(out)])
+			there = [[t + IL, ball], [o + IL, ball + Vector2(-1.5, 0.0) * f], [o + RUCK, me], [t + RUCK, their_ruck]]
+			_check(str(_held(o + RUCK, t + IL, there, two)["job"]) == ("press" if type == POWER else "man"),
+					"their ball, a team-mate nearer the man with it: a %s %s" % [type, "goes at him too" if type == POWER else "minds their ruck"])
+			there = [[o + RUCK, ball + Vector2(-1.5, 0.0) * f], [o + IL, ball + Vector2(-6.0, 0.0) * f], [t + IL, ball + Vector2(7.0, 0.0) * f]]
+			_check(str(_loose(o + RUCK, ball, there, two)["job"]) == "contest", "first of everybody, a %s goes at it" % type)
+			var w = _whole(_world(_players(two), RUCK_SEED, null, two, WORLD_GROUND, true), "a ball-up")
+			if w == null:
+				return
+			for n in 12:
+				w.step()
+			_check(str(w.job_of(o + RUCK)) == "ruck", "before the hit a %s is his side's ruck: %s" % [type, w.job_of(o + RUCK)])
+
+
+## True when a man at `at` has his body between the ball and the man he blocks.
+func _is_a_block(at: Vector2, their_man: Vector2, ball: Vector2) -> bool:
+	return at.distance_to(their_man) < 0.5 and absf((at - their_man).angle_to(ball - their_man)) < 0.01
+
+
+## A ruck who has just gone up is no reason for his mids to leave the ball alone: until
+## somebody has had it an Inside mid goes in though his ruck is nearer, and once somebody has
+## he reads his ruck like any other team-mate and blocks for him, until it is thrown up
+## again. Both sides.
+func _test_nobody_counts_on_a_ruck_in_the_air() -> void:
+	var base := super._sides()
+	var two := []
+	for s in 2:
+		two.append(_with_roles(base[s], {"C": [PM], "IL": [IN], "IR": [IN], "RUCK": [MOBILE]}))
+	for side in [1, -1]:
+		var o := 0 if side == 1 else 18
+		var t := 18 - o
+		var f := float(side)
+		var ball := Vector2(1.0, 0.5) * f
+		var there := [[o + RUCK, ball + Vector2(-1.2, 0.0) * f], [o + IL, ball + Vector2(-4.0, 0.0) * f], [t + IL, ball + Vector2(6.0, 0.0) * f]]
+		for then in [[], ["gather"], ["gather", "throwup", "hitout"]]:
+			var w = _scene(two, there)
+			if w == null:
+				return
+			for kind in then:
+				w.happen(kind, t + IR if kind == "gather" else (-1 if kind == "throwup" else o + RUCK))
+			var had: bool = then.size() == 1
+			w.ball.roll(ball, Vector2(0.01, 0.0))
+			var out: Dictionary = w._minds[o + IL].think(o + IL, w.view(o + IL), w.ground, _dice())
+			_check(str(out["job"]) == ("support" if had else "contest"), "%s had it, his ruck nearer: %s" % [
+					"somebody has" if had else "nobody since the throw has", str(out)])
+
+
+## A bounce that leaves him still meeting the ball within an arm's reach of where he meant to
+## is nothing new to him: he runs on. One that takes it somewhere else is.
+func _test_he_keeps_running_for_a_ball_he_will_still_meet() -> void:
+	var base := super._sides()
+	var two := [_with_roles(base[0], {"C": [PM], "IL": [IN], "IR": [IN]}), base[1]]
+	for same in [true, false]:
+		var w = _scene(two, [[IL, Vector2(-6.0, 0.0)]])
+		if w == null:
+			return
+		w.ball.roll(Vector2(0.0, 0.0), Vector2(0.01, 0.0))
+		var mind = w._minds[IL]
+		mind.think(IL, w.view(IL), w.ground, _dice())
+		w._heard[IL] = w.happenings.size()
+		w.happen("landing")
+		w.ball.roll(Vector2(0.2, 0.0) if same else Vector2(0.0, 4.0), Vector2(0.01, 0.0))
+		var out: Dictionary = mind.think(IL, w.view(IL), w.ground, _dice())
+		_check(str(out["job"]) == "contest" and out.has("react_at") != same, "the ball lands %s: %s" % [
+				"where he was going" if same else "4 m away", str(out)])
+
+
 ## He runs onto the ball, not to a place where he stands and waits for it: coming 3 to 6 m
 ## from anywhere round it for a ball in the air, he is moving when he gets it.
 func _test_he_and_the_ball_get_there_together() -> void:
@@ -496,6 +622,20 @@ func _test_he_and_the_ball_get_there_together() -> void:
 	_check(paces.size() == 24 and float(paces[0]) > 0.5 and _median(paces) > 1.5,
 			"%d of 24 he takes on the run, at %.1f m/s in the middle and %.1f at the slowest" % [
 			paces.size(), _median(paces), float(paces[0]) if not paces.is_empty() else 0.0])
+	# Flat out for a ball he has to run for; easing up for one that hangs in the air.
+	for hangs in [false, true]:
+		var w = _scene(two, [[C, Vector2(-6.0, 0.0)]])
+		if w == null:
+			return
+		if hangs:
+			w.ball.launch(Vector3(0.0, 0.0, 2.4), Vector3(0.0, 0.0, 12.0))
+		else:
+			w.ball.roll(Vector2.ZERO, Vector2(0.01, 0.0))
+		var out: Dictionary = w._minds[C].think(C, w.view(C), w.ground, _dice())
+		var goes: float = (out["going"] as Vector2).length()
+		var top: float = w.men[C]["move"].top
+		_check(absf(goes - top) < 1e-3 if not hangs else goes < 0.6 * top, "%s he goes at %.1f m/s, his best being %.1f" % [
+				"a ball hanging in the air" if hangs else "a ball on the ground 6 m off", goes, top])
 
 
 ## "handball to the playmaker (daicos) who collects it on the run": with a man on him the

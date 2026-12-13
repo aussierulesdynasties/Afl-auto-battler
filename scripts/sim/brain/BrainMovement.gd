@@ -59,6 +59,8 @@ var instant_turns := 0
 var problems: Array = []
 
 var _carry_left := 0.0
+## How fast his sprint curve has him going one step after a standstill, in m/s.
+var _first_step := 0.0
 
 
 ## A man with Speed rating `speed_rating` standing at `at`.
@@ -73,6 +75,7 @@ func _init(speed_rating: float, data: BrainData, at: Vector2) -> void:
 		problems.append("movement: no sourced top speed or sprint curve for Speed %s" % str(speed_rating))
 	if is_nan(reaction_s):
 		problems.append("movement: no sourced reaction_s")
+	_first_step = top * (1.0 - exp(-data.need("move_step_s") / tau))
 	pos = at
 	target = at
 
@@ -100,14 +103,16 @@ func set_target(t: Vector2, with := Vector2.ZERO) -> void:
 ## where he is going: he carries his line until reaction_s after it happened,
 ## or to the end of a reaction already under way if that is later. A target
 ## that does not change is no reaction; a man standing still has no line to
-## carry. Nothing reacts before it happens: a negative `since_s` counts as now.
+## carry, nor has one only being jostled where he stands: going no faster than a
+## man is after his first step from a standstill. Nothing reacts before it
+## happens: a negative `since_s` counts as now.
 ## `with` is the velocity `t` itself moves at.
 func react(t: Vector2, since_s: float, with := Vector2.ZERO) -> void:
 	if t == target and with == going:
 		return
 	target = t
 	going = with
-	if vel.length() > 0.0:
+	if vel.length() > _first_step:
 		_carry_left = maxf(_carry_left, reaction_s - maxf(since_s, 0.0))
 
 

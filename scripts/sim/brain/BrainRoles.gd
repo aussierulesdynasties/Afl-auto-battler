@@ -19,6 +19,10 @@ extends RefCounted
 ## role is no part in the middle plays his second if that is one.
 ## A man with no such role (a generated player has none yet) has no part, "",
 ## and plays his position as he did before there were roles.
+## A ruck's part goes by the first of his roles that is a ruck's
+## (ruck_part_of, DIR-2026-12-13-RUCKTYPES): a Tap ruck blocks, a Mobile ruck
+## goes in as an Inside mid does, a Power ruck holds the other ruck off and
+## tackles.
 ##
 ## The other side's best mid is the highest rated (Rating.ovr) of their three
 ## who is not a Defensive mid himself: two taggers do not tag each other (the
@@ -33,6 +37,11 @@ const WING := "Wing"
 ## it, somebody to run with it, somebody on their best man.
 const PARTS := [INSIDE, PLAYMAKER, DEFENSIVE]
 const MIDS := ["C", "IL", "IR"]
+const TAP := "Tap ruck"
+const MOBILE := "Mobile ruck"
+const POWER := "Power ruck"
+## What each ruck plays like once the ball has been hit.
+const RUCK_PARTS := {TAP: TAP, MOBILE: INSIDE, POWER: POWER}
 
 
 ## `player`'s roles, [] for a man with none.
@@ -59,6 +68,15 @@ static func parts_of(by_slot: Dictionary) -> Dictionary:
 				out[slot] = part
 				break
 	return out
+
+
+## The part a side's ruck plays once the ball has been hit, out of the first of his roles that
+## is a ruck's; "" for a man with none.
+static func ruck_part_of(player: Dictionary) -> String:
+	for role in roles_of(player):
+		if RUCK_PARTS.has(role):
+			return RUCK_PARTS[role]
+	return ""
 
 
 ## Whom each of one side's three minds, slot -> the other side's slot: its

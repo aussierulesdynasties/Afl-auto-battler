@@ -1268,6 +1268,13 @@
 			"where": "question box, 13 Dec 2026, evening AEDT: how does the ruck choose between his playmaker and the inside contest? Worked on Collingwood (Cameron, Daicos with Dunkley tight on him, Pendlebury)",
 			"what": "The ruck looks for his playmaker first. With a man tight on him he goes to another mid instead. The better his Vision, the more often he sees it; a ruck with poor Vision hits it to the playmaker anyway, who is caught straight away. A defensive mid doing his job changes where the ball goes."
 		},
+		"DIR-2026-12-13-RUCKTYPES": {
+			"kind": "director",
+			"date": "2026-12-13",
+			"words": "Correction: my ruck answer is B, not A. I tapped A by mistake. After the tap: Gawn (Tap ruck) blocks for his mid. Jackson (Mobile ruck) goes in as an extra mid and handballs out. Nankervis (Power ruck) holds the other ruck off and tackles.",
+			"where": "session message, 13 Dec 2026, evening AEDT, correcting his answer to the question box on what each type of ruck does once the ball has been hit",
+			"what": "B in the box, Mobile ruck goes in too. Gawn (Tap) puts his body in front of the nearest opponent so his mid gets out, and grabs it himself only if he is first there. Jackson (Mobile) goes in as an extra midfielder: wins the ground ball and handballs out. Nankervis (Power) uses his size: holds the other ruck out, blocks and tackles, and lets his mids take it. The catch he was told: Nankervis wins less of the ball himself than he really does."
+		},
 		"DIR-2026-12-05-VISION": {
 			"kind": "director",
 			"date": "2026-12-05",
@@ -1473,7 +1480,7 @@
 		},
 		"S-ruck-next": {
 			"section": "spec",
-			"what": "Where a ruck goes once the ball is past both of them: no source says. He goes at the ball as a mid does until one does."
+			"what": "Where a ruck with no ruck role of his own (a made-up player has none yet) goes once the ball is past both of them: no source says. He goes at the ball as a mid does until one does."
 		},
 		"S-mid-run-in": {
 			"section": "spec",

@@ -967,6 +967,17 @@ func _test_reaction_from_the_happening() -> void:
 	_check(float(still.carry_left()) == 0.0, "a man standing still starts no carry")
 	still.step(step)
 	_check(float(still.pos.y) > 0.0, "and sets off for the new target at once")
+	# Nor has one only being jostled where he stands; one who has got going does.
+	var first = m_s.new(70.0, d, Vector2.ZERO)
+	first.set_target(Vector2(100.0, 0.0))
+	first.step(step)
+	var pace: float = first.vel.length()
+	for jostled in [true, false]:
+		var m = m_s.new(70.0, d, Vector2.ZERO)
+		m.set_velocity(Vector2(pace * (0.9 if jostled else 1.5), 0.0))
+		m.react(Vector2(0.0, 100.0), 0.0)
+		_check((float(m.carry_left()) == 0.0) == jostled, "at %.2f m/s, his first step being %.2f, he %s" % [
+				m.vel.length(), pace, "carries nothing" if jostled else "carries his line"])
 	# Re-reckoning with nothing new: no reaction, he turns at once.
 	var recount = running.call()
 	var ry: float = recount.pos.y
@@ -2149,6 +2160,8 @@ func _test_world_reaction_from_a_happening() -> void:
 	if pair.size() < 2:
 		_check(false, "two men first think at step 4")
 		return
+	# Out of their opponents' way: a man held up by a body has no line to carry.
+	_stand(w2, [[pair[0], Vector2(-15.0, 12.0)], [pair[1], Vector2(-15.0, -12.0)]])
 	for i in pair:
 		mind2.targets[i] = (w2.men[i]["move"].pos as Vector2) + Vector2(RUN_M, 0.0)
 	for n in 40:
