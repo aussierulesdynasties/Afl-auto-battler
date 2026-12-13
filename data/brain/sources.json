@@ -445,6 +445,12 @@
 			"year": "2009",
 			"url": "https://ojs.ub.uni-konstanz.de/cpa/article/view/3225"
 		},
+		"PARR12": {
+			"kind": "behaviour",
+			"source": "Parrington, Ball and MacMahon, Square to the target? Coaching cues and technical analysis of the Australian football handball (ISBS 2012)",
+			"year": "2012",
+			"url": "https://ojs.ub.uni-konstanz.de/cpa/article/view/5255"
+		},
 		"DDL25": {
 			"kind": "behaviour",
 			"source": "DigitallyDownloaded, AFL 26 review",
@@ -1170,6 +1176,13 @@
 			"words": "A. Contested ball v Pressure (Recommended)",
 			"where": "question box, 13 Dec 2026, answered about 14:45 AEDT",
 			"what": "Who gets there first when a tackler and a man about to kick or handball it are both due 0.7 s after he won it. Option A: 'His Contested ball against the tackler's Pressure. Daicos gets it away before Viney 45 times in 100, Sidebottom 29. Repeat ball-ups: 12 in 100.' He was told: until then the tackler always went first, the builder's pick he had never been asked about, and 26 ball-ups in 100 ended in another, where real footy has 12 at most; a man who chooses to run still has to beat the tackle; how often Neale, Daicos, Dangerfield and Sidebottom are then caught; no real figure was found for how often the man who wins a centre ball-up is tackled; and the downside, that both ratings already count elsewhere."
+		},
+		"DIR-2026-12-13-PACE": {
+			"kind": "director",
+			"date": "2026-12-13",
+			"words": "A. Harder the further (Recommended)",
+			"where": "question box, 13 Dec 2026, answered about 16:30 AEDT",
+			"what": "How hard a man hits a handball. Option A: '27 km/h up to 5 m, climbing to 35 at 6.5 m and 37 at 10 m. Long handballs go flatter and faster, and men in space stop doing so much worse than men being tackled.' He was told: until then every handball left at about 27 km/h unless that could not reach, a figure from a target only 5 m away; Daicos to Pendlebury 8 m off goes from 1.3 s in the air to 0.9 s and from 2 m above his hands to 1 m; handballs that reach their own side go from 75 to 80 in 100 for a man in space, 88 to 84 for a caught man and 81 to 82 together; the two faster figures come from one player and measure his hand, not the ball, and no speed for the ball itself was found; the steady climb between the distances is the builder's; and so is an opponent at the receiver's elbow getting a hand in a bit more often, to keep the total at 82."
 		},
 		"DIR-2026-12-13-MISSED": {
 			"kind": "director",

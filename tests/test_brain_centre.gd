@@ -326,6 +326,7 @@ func run() -> void:
 	_t("_test_a_caught_man_stays_put")
 	_t("_test_a_caught_man_handballs_hangs_on_or_spills")
 	_t("_test_a_handball_meets_a_running_man")
+	_t("_test_a_handball_is_hit_harder_the_further")
 	_t("_test_his_handball_goes_to_his_nearest_team_mate")
 	_t("_test_one_of_theirs_may_get_a_hand_in_on_a_handball")
 	_t("_test_a_spill_runs_on_and_nobody_grabs_it_at_once")
@@ -1593,6 +1594,7 @@ func _test_world_refuses_by_name() -> void:
 			cases.append(["a man whose %s is %s" % [rating[1], str(wrong)],
 					bw.make(d, g, sides[0], no_rating, WORLD_SEED, minds, null), "no %s rating" % rating[1]])
 	for gone in ["tackle_reach", "tackle_next_man_share", "handball_aimed_mps", "handball_most_mps",
+			"handball_aimed_to_m", "handball_firm_mps", "handball_firm_at_m", "handball_most_at_m",
 			"handball_reach_in_share", "spill_pace_mps", "handball_good_share", "handball_good_rating",
 			"handball_good_per_point", "handball_own_fault_share", "usual_pressure"]:
 		var no_line: Dictionary = (d.rules as Dictionary).duplicate(true)
@@ -4091,9 +4093,51 @@ func _test_a_handball_meets_a_running_man() -> void:
 	_check(2.0 * flat.z / g < 0.62, "of the two ways there he takes the quick flat one: %.2f s in the air" % (2.0 * flat.z / g))
 
 
+## How hard he hits it (DIR-2026-12-13-PACE, "A. Harder the further (Recommended)"): 27 km/h
+## to a man up to 5 m off, 35 at 6.5 m, 37 at 10 m, climbing steadily between; on both
+## sides, caught or not, and straight to the tackler too, as they all leave his hand here.
+func _test_a_handball_is_hit_harder_the_further() -> void:
+	var bb = _cls("BrainBall")
+	if bb == null:
+		return
+	# [how far off, the slowest and the quickest it may leave], by hand from the answer.
+	var told := [[0.6, 7.1, 7.7], [2.0, 7.1, 7.7], [4.95, 7.1, 7.7], [5.75, 8.45, 8.75], [6.5, 9.8, 9.8],
+			[8.25, 10.1, 10.1], [10.0, 10.4, 10.4], [10.9, 10.4, 10.4]]
+	for h in [6, 24]:
+		var o := 18 if h == 24 else 0
+		var mid := Vector2(3.0, 2.0)
+		var there := [[h, mid, 50, 50], [o + 7, mid + Vector2(1.0, 0.0), 50, 50]]
+		for k in 36:
+			if k != h and k != o + 7:
+				there.append([k, Vector2(-40.0 if k < 18 else 40.0, 20.0 - 2.5 * (k % 18)), 50, 50])
+		var w = _tackle_world(h, there)
+		if w == null:
+			return
+		for c in told:
+			var low := INF
+			var high := 0.0
+			var off := 0.0
+			for n in 400:
+				_stand(w, there)
+				_hand_ball(w, h)
+				var at := Vector2(w.ball.pos.x, w.ball.pos.y) + Vector2(float(c[0]), 0.0).rotated(0.1 * float(n))
+				(w.men[o + 7]["move"]).pos = at
+				if not w._handball_to(h, o + 7):
+					off = INF
+					break
+				low = minf(low, w.ball.vel.length())
+				high = maxf(high, w.ball.vel.length())
+				off = maxf(off, (Vector2(w.ball.vel.x, w.ball.vel.y) * 2.0 * w.ball.vel.z / w._g).distance_to(at - Vector2(w.ball.pos.x, w.ball.pos.y)))
+			var spread := float(c[2]) - float(c[1])
+			_check(w.ok() and low >= float(c[1]) - 0.005 and high <= float(c[2]) + 0.005 and off < 0.01
+					and high - low >= spread * 0.9 and high - low <= spread + 0.01,
+					"%s, a man %.2f m off: it leaves at %.2f to %.2f m/s (%.2f to %.2f told), %.3f m off him" % [
+					"home" if h < 18 else "away", c[0], low, high, c[1], c[2], off])
+
+
 ## The handball: 0.7 s after he is caught and no sooner, to the nearest of his own side
-## who is not in the ruck contest, at the pace of a hand that is aiming (7.1-7.7 m/s)
-## or as hard as the distance needs, never over 10.4; it meets a man running across in
+## who is not in the ruck contest, as hard as how far off he is asks (handball_pace) or
+## as the distance needs, never over 10.4; it meets a man running across in
 ## stride, and is his even with one of theirs at his elbow who never wins a ball, unless
 ## it hangs in the air past that man's 0.7 s (8 m off). A man 13 m off is too far.
 func _test_his_handball_goes_to_his_nearest_team_mate() -> void:
@@ -4127,11 +4171,15 @@ func _test_his_handball_goes_to_his_nearest_team_mate() -> void:
 		var out := -1
 		var pace := 0.0
 		var flown := 0
+		var far: Array = [0.0, 0.0]   # how far off his mate is before and after the step it leaves in
 		for n in 120:
+			if out < 0:
+				far[0] = Vector2(w.ball.pos.x, w.ball.pos.y).distance_to((w.men[25]["move"]).pos)
 			w.step()
 			if out < 0 and int(w.ball.mode) != bb.Mode.HELD:
 				out = n + 1
 				pace = w.ball.vel.length()
+				far[1] = mid.distance_to((w.men[25]["move"]).pos)
 			elif out > 0 and int(w.ball.mode) == bb.Mode.HELD:
 				flown = n + 1 - out
 				break
@@ -4146,7 +4194,9 @@ func _test_his_handball_goes_to_his_nearest_team_mate() -> void:
 				and (said[1] == ["gather", 25] or (slow and said[1] == ["gather", 6])) and slow == (c[0] == "8 m off"),
 				"%s: it goes 0.7 s after he is caught, and to him: step %d, %s %s" % [c[0], out, str(said), _said(w)])
 		var needs := sqrt(float(d.number("gravity_mps2")) * (c[1] as Vector2).length()) if run == Vector2.ZERO else 0.0
-		_check(pace >= maxf(float(aimed[0]), needs) - 0.05 and pace <= maxf(float(aimed[1]), needs) + 0.05 and pace <= most,
+		var least := minf(w.handball_pace(far[0], float(aimed[0])), w.handball_pace(far[1], float(aimed[0])))
+		var hardest := maxf(w.handball_pace(far[0], float(aimed[1])), w.handball_pace(far[1], float(aimed[1])))
+		_check(pace >= maxf(least, needs) - 0.05 and pace <= maxf(hardest, needs) + 0.05 and pace <= most + 0.001,
 				"%s: it leaves at %.2f m/s, %.2f s in the air" % [c[0], pace, flown * float(w.step_s)])
 
 

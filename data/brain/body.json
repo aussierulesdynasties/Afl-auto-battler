@@ -703,17 +703,56 @@
 			7.7
 		],
 		"unit": "m/s",
-		"text": "How fast a handball leaves the hand when he aims it at a man: hand speed in an accuracy task. No handball's ball speed has been measured, so the hand's stands for it (gap G7-ball-speeds).",
+		"text": "How fast a handball to a man no further off than handball_aimed_to_m leaves the hand: four elite players' hand speed at a target 5 m away, their hits (7.1) and their misses (7.7). No handball's ball speed has been measured, so the hand's stands for it (gap G7-ball-speeds).",
 		"src": [
-			"PAR"
+			"DIR-2026-12-13-PACE",
+			"PAR",
+			"PARR12"
 		],
-		"note": "Which measured speed applies is the builder's starting pick, not the director's. When the man is too far for it he hits it harder, up to handball_most_mps."
+		"note": "The further the man is off as it leaves, the harder he hits it: from here it climbs to handball_firm_mps and then to handball_most_mps. The steady climb between the measured distances is the builder's. When that still does not get there he hits it as hard as it needs, up to handball_most_mps."
+	},
+	"handball_aimed_to_m": {
+		"value": 5.0,
+		"unit": "m",
+		"text": "How far off a man can be and still get it at the pace of handball_aimed_mps: the target in that study was 5 m away.",
+		"src": [
+			"DIR-2026-12-13-PACE",
+			"PARR12"
+		]
+	},
+	"handball_firm_mps": {
+		"value": 9.8,
+		"unit": "m/s",
+		"text": "How fast he hits it to a man handball_firm_at_m off: one elite player's hand, aiming at a target that far away (the spread 0.6).",
+		"src": [
+			"DIR-2026-12-13-PACE",
+			"PARR09"
+		]
+	},
+	"handball_firm_at_m": {
+		"value": 6.5,
+		"unit": "m",
+		"text": "How far off that man is: the target in that study was 6.5 m away.",
+		"src": [
+			"DIR-2026-12-13-PACE",
+			"PARR09"
+		]
 	},
 	"handball_most_mps": {
 		"value": 10.4,
 		"unit": "m/s",
 		"text": "The hardest he can hit a handball: an elite AFL player's hand reaches 10.4 m/s flat out. In the air that carries a ball about 11 m, as far as game handballs go (under 2 m to over 10 m).",
 		"src": [
+			"DIR-2026-12-13-PACE",
+			"PARR09"
+		]
+	},
+	"handball_most_at_m": {
+		"value": 10.0,
+		"unit": "m",
+		"text": "How far off a man is when he gets it as hard as it can be hit: told to get the ball to a man 10 m away as fast as he could, that player hit it at handball_most_mps.",
+		"src": [
+			"DIR-2026-12-13-PACE",
 			"PARR09"
 		]
 	},
@@ -730,13 +769,14 @@
 		"note": "The director asked for spills closer to real footy; these two figures, every way away from the tackler being as likely as any other, and the half of each man's pace are the builder's pick, not his and not measured. They are judged by how long the ball is loose and how far it goes beside 26 filmed tackle spills (docs/research/LOOSE_BALL_TRAVEL.md), a check, not a setting."
 	},
 	"handball_reach_in_share": {
-		"value": 0.2,
+		"value": 0.3,
 		"unit": "of his Contested ball",
-		"text": "A handball is the waiting man's, but an opponent within reach of it as it gets there may get a hand in: his Contested ball counts this much of the waiting man's, the builder's starting figure. With it Oliver (89) at Pendlebury's (53) elbow takes it 25 times in 100.",
+		"text": "A handball is the waiting man's, but an opponent within reach of it as it gets there may get a hand in: his Contested ball counts this much of the waiting man's, the builder's starting figure. With it Oliver (89) at Pendlebury's (53) elbow takes it 34 times in 100.",
 		"src": [
-			"DIR-2026-12-13-LOOSE"
+			"DIR-2026-12-13-LOOSE",
+			"DIR-2026-12-13-PACE"
 		],
-		"note": "The director asked for handballs out of a tackle to be closer to real footy; the figure, the way it works, and using it for a handball by a man nobody has caught are the builder's pick, not his. It is judged by how many of all handballs reach his own side, those he gives straight to the tackler (handball_astray) among them; 82 in 100 AFL handballs do (JSS23), a check, not a setting. It was 0.4 until those and tackle_or_away were added. One figure serves every handball, so a caught man's comes off more often than a free man's (88 and 75 in 100 over 3,800 ball-ups): his go a metre or so, and a free man's past 6 m lobs at about 50 degrees at the pace of handball_aimed. The tackler's arms are full and team-mates leave it to him."
+		"note": "The director asked for handballs out of a tackle to be closer to real footy; the figure, the way it works, and using it for a handball by a man nobody has caught are the builder's pick, not his. It is judged by how many of all handballs reach his own side, those he gives straight to the tackler (handball_astray) among them; 82 in 100 AFL handballs do (JSS23), a check, not a setting. It was 0.4, then 0.2 once those and tackle_or_away were added, and 0.3 since long handballs are hit harder: the director was told it goes up a bit to keep the total at 82. The tackler's arms are full and team-mates leave it to him."
 	},
 	"loose_hands": {
 		"text": "When the ball comes out of a tackle nobody can put his hands on it until he has had his 0.7 s to react (reaction_s), but the man a handball is meant for, who is waiting for it, and (the builder's reading) an opponent who can get a hand in on that handball (handball_reach_in_share). A handball by a man nobody has caught goes by the same (the builder's reading too). Without it a spill is picked up in 0.02 s and a handball that got away goes to the other side half the time.",

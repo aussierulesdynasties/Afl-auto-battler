@@ -775,8 +775,9 @@ instead.
   about 0.55 side-on [ALAM12].
 - **Kicks:** foot speed 22.1 m/s for a distance kick, 17.7 m/s for a 20 m kick [PEAC17]; ball speed gained in foot
   contact 25.0 m/s (50 m kick), 22.1 m/s (30 m kick) [BALL07]; elite longest kicks 55.5-63.4 m [BALL07].
-- **Handballs:** hand speed 10.4 m/s (maximal), 9.8 m/s (accurate), one player; game handballs run from under 2 m
-  to over 10 m [PARR09].
+- **Handballs:** hand speed 10.4 m/s (to a man 10 m away, as fast as he could), 9.8 m/s (a target 6.5 m away), one
+  player; game handballs run from under 2 m to over 10 m [PARR09]. At a target 5 m away, four elite players: 7.1 m/s
+  on their hits and 7.7 on their misses [PARR12].
 - Not found: 5 and 10 m combine norms; AFL acceleration or braking in m/s²; ruck top speed against other
   positions; standing reach by position; how the ball bounces and rolls on turf; handball and hit-out ball
   speeds; how close and how slow a ground ball must be to gather; spacing in packs. `LOOSE_BALL_TRAVEL.md` gives
@@ -1008,6 +1009,7 @@ Notes on the evidence (second pass):
 | ALAM12 | Alam et al., Aerodynamics of oval shaped sports balls (AFMC 2012) | 2012 | University of Melbourne AFMC 2012 proceedings, paper 346 |
 | PEAC17 | Peacock, Ball and Taylor, The impact phase of drop punt kicking | 2017 | https://europepmc.org/article/MED/28112577 |
 | PARR09 | Parrington et al., Biomechanical analysis of the handball in Australian football | 2009 | https://ojs.ub.uni-konstanz.de/cpa/article/view/3225 |
+| PARR12 | Parrington, Ball and MacMahon, Square to the target? Coaching cues and technical analysis of the Australian football handball (ISBS 2012) | 2012 | https://ojs.ub.uni-konstanz.de/cpa/article/view/5255 |
 | DDL25 | DigitallyDownloaded, AFL 26 review | 2025 | https://www.digitallydownloaded.net/2025/05/review-afl-26-sony-playstation-5.html |
 | BA23 | BigAnt forum, AFL 23 megathread | 2023 | https://board.bigant.com/t/afl-23-megathread/22?page=58 |
 | STV23 | Stevivor, AFL 23 launch issues | 2023 | https://stevivor.com/news/afl-23-launches-on-pc-ps5-with-a-series-of-issues |

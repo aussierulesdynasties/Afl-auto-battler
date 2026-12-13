@@ -250,9 +250,14 @@ var _meant_for := -1
 var _let_go_by := -1
 var _reach_in := NAN
 var _spill_pace: Array = []
-## How fast a handball leaves the hand, in m/s: [low, high] when he aims, and flat out.
+## How fast a handball leaves the hand, in m/s, and how far off the man is for each, in m:
+## [low, high] up to `_aimed_to`, `_handball_firm` at `_firm_at`, and flat out at `_most_at`.
 var _handball_aimed: Array = []
+var _aimed_to := NAN
+var _handball_firm := NAN
+var _firm_at := NAN
 var _handball_most := NAN
+var _most_at := NAN
 var _g := NAN
 ## A handball straight to the tackler (body.json handball_astray): whether the one in the
 ## air is; how near he must be, in m; how many of a man's handballs come off at one rating
@@ -721,13 +726,25 @@ func _handball(him: int) -> bool:
 	return _handball_to(him, who)
 
 
+## How fast a handball to a man `far` m off leaves the hand, in m/s, when his short ones
+## leave at `short` (body.json handball_aimed_mps): harder the further, climbing steadily
+## from one measured distance to the next.
+func handball_pace(far: float, short: float) -> float:
+	if far <= _aimed_to:
+		return short
+	if far <= _firm_at:
+		return lerpf(short, _handball_firm, (far - _aimed_to) / (_firm_at - _aimed_to))
+	return lerpf(_handball_firm, _handball_most, minf((far - _firm_at) / (_most_at - _firm_at), 1.0))
+
+
 ## Man `him` handballs to man `who`; false, and the ball still in his hands, when he is too
 ## far off or the ball-up still has him.
 func _handball_to(him: int, who: int) -> bool:
 	if ruck_contest != null and (who == HOME_RUCK or who == AWAY_RUCK):
 		return false
 	var mate: BrainMovement = men[who]["move"]
-	var aimed := _dice.randf_range(float(_handball_aimed[0]), float(_handball_aimed[1]))
+	var aimed := handball_pace(Vector2(ball.pos.x, ball.pos.y).distance_to(mate.pos),
+			_dice.randf_range(float(_handball_aimed[0]), float(_handball_aimed[1])))
 	var out := BrainBall.handball_velocity(Vector2(ball.pos.x, ball.pos.y), mate.pos, mate.vel, aimed, _handball_most, _g)
 	if out == Vector3.ZERO:
 		return false
@@ -843,7 +860,14 @@ func _timing() -> void:
 		return
 	_g = data.need("gravity_mps2")
 	_handball_aimed = data.need_range("handball_aimed_mps")
+	_aimed_to = data.need("handball_aimed_to_m")
+	_handball_firm = data.need("handball_firm_mps")
+	_firm_at = data.need("handball_firm_at_m")
 	_handball_most = data.need("handball_most_mps")
+	_most_at = data.need("handball_most_at_m")
+	if not (_aimed_to < _firm_at and _firm_at < _most_at and _handball_firm <= _handball_most):
+		problems.append("world: no sourced handball_aimed_to_m, handball_firm_at_m and handball_most_at_m, each further than the last, or handball_firm_mps is over handball_most_mps")
+		return
 	_reach_in = data.need("handball_reach_in_share")
 	_spill_pace = data.need_range("spill_pace_mps")
 	if is_nan(_g) or _handball_aimed.is_empty() or is_nan(_handball_most) or is_nan(_reach_in) or _spill_pace.is_empty():
