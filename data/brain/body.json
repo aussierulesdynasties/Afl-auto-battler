@@ -957,7 +957,7 @@
 			"DIR-2026-12-13-STRAY",
 			"DIR-2026-12-13-MISTAKES"
 		],
-		"note": "The builder's readings: the nearest man's Pressure is the one that counts; the spread is the same angle however far he kicks, as it is for set shots; and it is the same to both sides."
+		"note": "The builder's readings: the nearest man's Pressure is the one that counts; the spread is the same angle however far he kicks, as it is for set shots; it is the same to both sides; and how far off line a very bad one can go has no limit."
 	},
 	"kick_met": {
 		"text": "A kick off line is not a lost one. The man it is for moves to where it will come down, as well as he reads the play; so may a defender. Whoever marks it has it where it came down, not where it was aimed.",
@@ -1008,7 +1008,7 @@
 			"ALAM12",
 			"NASA-AIR"
 		],
-		"note": "The builder's readings: it leaves from where he holds it and comes down to that height where he means it to; the steady climb between and past the two measured distances; and the same pace for every man, however good his Kicking (his range and how far it strays are where that counts). A check, not a setting: a 45 to 50 m kick in the 2021 grand final was in the air about 3 s (GF21)."
+		"note": "The builder's readings: it leaves from where he holds it and comes down to that height where he means it to; the steady climb between and past the two measured distances; the same pace for every man, however good his Kicking (his range and how far it strays are where that counts); the boot takes out whatever of his run goes across the line, and has that much less for the kick; and as hard as it takes has no limit. From a standstill those paces carry about 40 m through this much air, so a longer one leaves his boot harder than was measured, about a sixth harder at 50 m. A check, not a setting: a 45 to 50 m kick in the 2021 grand final was in the air about 3 s (GF21)."
 	},
 	"kick_adds_short_mps": {
 		"value": 22.1,

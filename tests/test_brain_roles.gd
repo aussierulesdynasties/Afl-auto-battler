@@ -80,6 +80,7 @@ func run() -> void:
 	_t("_test_an_interceptor_gets_into_the_line_of_the_kick")
 	_t("_test_dashing_half_backs_and_distributors_join_in")
 	_t("_test_which_forwards_and_backs_go_at_it")
+	_t("_test_no_forward_or_back_counts_on_a_ruck_in_the_air")
 	_t("_test_he_goes_round_a_man_in_his_way")
 	_t("_test_the_kick_goes_where_the_man_is_running")
 	_t("_test_a_handball_goes_no_further_than_one_carries")
@@ -1257,6 +1258,27 @@ func _test_which_forwards_and_backs_go_at_it() -> void:
 				# A Pressure forward goes all the same: that is his job.
 				_check(str(_does(side, c[0], c[3], held.merged({"IL": at + Vector2(2.0, 0.0)}), two)["job"]) == ("press" if role == PF else "man")
 						or role == IC, "%s, a team-mate nearer him: he is with his own man" % role)
+
+
+## Like the mids: until somebody has had it since the throw a ruck beside the ball counts for
+## nothing to a forward or a back, and after that he is a man like any other. Both sides.
+func _test_no_forward_or_back_counts_on_a_ruck_in_the_air() -> void:
+	for side in [1, -1]:
+		for c in [["FF", KF, "v RUCK", {"IL": Vector2(0.0, 4.0)}, "lead", "", "their ruck beside it and a team-mate next"],
+				["HBFL", KD, "RUCK", {"HBFL": Vector2(0.0, 4.0)}, "contest", "man", "his own ruck beside it and he is next"]]:
+			var two := _with_lines(side, {c[0]: [c[1]]})
+			var there: Dictionary = {c[2]: Vector2(1.2, 0.0)}.merged(c[3])
+			for had in [false, true]:
+				var w = _scene(two, _placed(side, there))
+				if w == null:
+					return
+				if had:
+					w.happen("gather", _man(side, "v IR"))
+				w.ball.roll(Vector2.ZERO, Vector2(0.01, 0.0))
+				var k := _man(side, c[0])
+				var out: Dictionary = w._minds[k].think(k, w.view(k), w.ground, _dice())
+				_check(str(out["job"]) == (c[5] if had else c[4]), "%s, %s, %s had it: %s" % [
+						c[1], c[6], "somebody has" if had else "nobody has", str(out)])
 
 
 ## Gap S-avoidance, for a man with a job to run: somebody standing in his path is gone round,
