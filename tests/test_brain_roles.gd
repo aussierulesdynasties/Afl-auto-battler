@@ -29,6 +29,7 @@ const ROLE_BALL_UPS := 60
 
 func run() -> void:
 	_t("_test_each_mid_has_his_part")
+	_t("_test_the_games_own_roles_reach_him")
 	_t("_test_a_mid_and_his_man_have_each_other")
 	_t("_test_mids_start_shoulder_to_shoulder")
 	_t("_test_the_ruck_taps_it_to_whoever_is_free")
@@ -146,6 +147,36 @@ func _test_each_mid_has_his_part() -> void:
 			men[MIDS[k]] = {"roles": c[1][k]} if c[1][k] != null else {}
 		var got: Dictionary = br.parts_of(men)
 		_check([got["C"], got["IL"], got["IR"]] == c[2], "%s: %s, not %s" % [c[0], str(c[2]), str(got)])
+
+
+## "Use each player's role from the game's data, not a guess": each club's three in the middle
+## have a part out of their own roles as the game holds them, and play it, at home and away.
+func _test_the_games_own_roles_reach_him() -> void:
+	var d = _d()
+	var bp = _cls("BrainPlayer")
+	if d == null or bp == null:
+		return
+	var sheets := {}
+	for key: String in GameDB.clubs:
+		if GameDB.club_list(key).any(func(p): return not (p.get("roles", []) as Array).is_empty()):
+			var squad := Squad.new(key, GameDB.club_list(key), true, key)
+			sheets[key] = FormationView.assign(squad.ground, squad.bench)
+	_check(sheets.size() == 18, "all 18 clubs' players have roles: %d" % sheets.size())
+	var known := {"Nick Daicos": PM, "Jack Crisp": DF, "Lachie Neale": IN, "Josh Dunkley": DF}
+	var seen := 0
+	for key in sheets:
+		for home in [true, false]:
+			var minds: Array = bp.both_sides(d, sheets[key] if home else sheets["GEE"], sheets["GEE"] if home else sheets[key])
+			var men := _sheet(sheets[key])
+			for slot in MIDS:
+				var man: Dictionary = men[slot]
+				var plays: String = minds[(0 if home else 18) + {"C": C, "IL": IL, "IR": IR}[slot]]._part
+				var who := "%s %s" % [man["first"], man["last"]]
+				_check(plays != "" and (man["roles"] as Array).has(plays), "%s plays %s, one of his own %s" % [who, plays, str(man["roles"])])
+				if known.has(who):
+					seen += 1
+					_check(plays == known[who], "%s plays %s" % [who, plays])
+	_check(seen == 2 * known.size(), "the four looked for were all there: %d" % seen)
 
 
 ## A Defensive mid has the other side's best who is not one himself; whoever he has, has
