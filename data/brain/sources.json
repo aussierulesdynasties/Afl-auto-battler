@@ -1226,6 +1226,48 @@
 			"where": "two messages, 13 Dec 2026, about 19:00 AEDT, after his answer on how far a kick strays (DIR-2026-12-13-STRAY)",
 			"what": "What a kick off line costs. It is not lost: the man it is for moves to where it will come down, by how well he reads the play and how good a mark he is. A defender may get there instead, or he marks it somewhere worse than he was meant to. Not ruled: how much each rating counts."
 		},
+		"DIR-2026-12-13-ONTHERUN": {
+			"kind": "director",
+			"date": "2026-12-13",
+			"words": "that 8/10 figure seems off. so the question doesnt make sense to me. Daicos should be reading the tap and collecting it on the run, breaking out into space if possible, he shouldnt have to beat 3 men, he shouldnt be standing flat footed waiting for anything.",
+			"where": "his answer, 13 Dec 2026, evening AEDT, to a question on how far a man kicks flat footed",
+			"what": "The playmaker reads the tap, takes it on the run and breaks into space if he can. He does not stand and wait for it."
+		},
+		"DIR-2026-12-13-MIDROLES": {
+			"kind": "director",
+			"date": "2026-12-13",
+			"words": "lol. thats not how a midfield works / what youre describing is bees to the honey pot, it might happen if all your mids are ball winning inside players, but proper midfields have players playing different roles: / the inside mid is more likely to engage the contest, get the ground ball and either scrub a quick clearance, or handball to the playmaker (daicos) who collects it on the run and bursts away either by hand or foot or with run and carry / or, the ruckmen may try to hit their playmaker from the tap, skipping the inside contest entirely / other viable methods: / inside mid extracts the hardball, sideways kick to space on the wing/forward flank > second contest there, ball up/freekick/turnover/win that contest too / ruck taps to playmaker: they are instantly caught, another ball up / etc. / nothing always happens the same way, what you built (honey pot), is a script, not a real footy brain. if the script says go to that spot, thats not football",
+			"where": "his message, 13 Dec 2026, evening AEDT",
+			"what": "What the men in the middle do by role. The inside mid goes in and gets it, then scrubs a kick or feeds the playmaker, who takes it on the run and bursts away. The ruck may tap it straight to the playmaker. Nothing always happens the same way. Not built: the sideways kick to space on the wing or forward flank, and the second contest there."
+		},
+		"DIR-2026-12-13-BLOCKS": {
+			"kind": "director",
+			"date": "2026-12-13",
+			"words": "and defensive midfielders will often lay body blocks/shepherds allowing their inside mids or playmakers easier access to the ball",
+			"where": "his message, 13 Dec 2026, evening AEDT, after DIR-2026-12-13-MIDROLES",
+			"what": "A defensive mid puts his body in the way for his own inside mids and playmakers. He gave no share for \"often\"."
+		},
+		"DIR-2026-12-13-ROLES17": {
+			"kind": "director",
+			"date": "2026-12-13",
+			"words": "The match brain doesn't know the new player roles yet and treats all mids the same. Please pull main and make the brain use these roles (set 13 Dec, with example players): / Rucks: Tap ruck (Gawn), Mobile ruck (Jackson), Power ruck (Nankervis). / Mids: Inside mid (Oliver), Wing (Langdon), Playmaker (Nas), Defensive mid (Dunkley). / Forwards: Key fwd (Hogan), General fwd (Fritsch), High half forward (Neal-Bullen), Pressure fwd (Schultz), Goalsneak (Papley). / Defenders: Key def (Weitering), Dashing half back (Clark), Interceptor (Lever), Lockdown small def (Hardwick), Distributor (Bowey). / Each player holds two roles, Primary/Second (e.g. Wing/Goalsneak, Key def/Key fwd). Utilities are Primary/Utility and can play the extra lines set for them (e.g. Nick Daicos = Playmaker/Utility, half back and general fwd). Unicorns are utilities who can ruck: Blicavs, Lobb, Luke Jackson, Mac Andrew. Two PRs merged to main today hold the 20 utilities, their lines and the Unicorns. Use each player's role from the game's data, not a guess. / Each role should play differently in matches: an Inside mid wins clearances and handballs out, a Wing runs wide and links up, a Playmaker hits targets going forward, a Defensive mid goes head to head with the other team's best mid. Same for the ruck, forward and defender roles. / First check which roles the brain treats the same today, and report with real examples: actual players and numbers, before and after. Ask before any big design choice.",
+			"where": "his message, 13 Dec 2026, evening AEDT",
+			"what": "The 17 roles and that each plays differently, from the game's own data and never a guess. He did not say how the other side's best mid is picked: the highest rated is the builder's reading."
+		},
+		"DIR-2026-12-13-SECOND": {
+			"kind": "director",
+			"date": "2026-12-13",
+			"words": "A. It fills a hole (Recommended)",
+			"where": "question box, 13 Dec 2026, evening AEDT: what does a man's second role do at a centre ball-up? Worked on Gold Coast (Rowell, Petracca, Anderson)",
+			"what": "A man's second role fills a hole. Anderson (Inside mid/Playmaker) sees nobody else is the playmaker, so he does it: he holds off the pack and takes the handball on the run, while Rowell and Petracca go in for the ball. At a club that has a playmaker already, he plays as an Inside mid."
+		},
+		"DIR-2026-12-13-TAPWHO": {
+			"kind": "director",
+			"date": "2026-12-13",
+			"words": "A. He reads who's free (Recommended)",
+			"where": "question box, 13 Dec 2026, evening AEDT: how does the ruck choose between his playmaker and the inside contest? Worked on Collingwood (Cameron, Daicos with Dunkley tight on him, Pendlebury)",
+			"what": "The ruck looks for his playmaker first. With a man tight on him he goes to another mid instead. The better his Vision, the more often he sees it; a ruck with poor Vision hits it to the playmaker anyway, who is caught straight away. A defensive mid doing his job changes where the ball goes."
+		},
 		"DIR-2026-12-05-VISION": {
 			"kind": "director",
 			"date": "2026-12-05",

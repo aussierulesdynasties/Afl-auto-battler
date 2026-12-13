@@ -27,9 +27,10 @@ extends RefCounted
 ## when neither ruck wins it.
 ##
 ## The hit (step C2). The umpire holds the ball point up (body.json
-## throw_hold). The winner taps it toward his level mid (the mid level with him
-## on his own hand's side, BrainCentreSetup) where that mid is when the hit is
-## known (at most a step after the touch): BrainTap works out his palm and push
+## throw_hold). The winner taps it toward the mid his mind has named ("tap"), or with none
+## named his level mid (the mid level with him on his own hand's side,
+## BrainCentreSetup), where that mid will be when it comes down if he is running, as he runs
+## when the hit is known (at most a step after the touch): BrainTap works out his palm and push
 ## from the ball where it was at his touch, its velocity then and his own body's
 ## then (BrainRuckContest.body_at_touch), and the ball leaves from there at the
 ## velocity and turning the hit gives it, then flies on to now. Where it comes
@@ -156,8 +157,9 @@ extends RefCounted
 ## nothing plays the same to the bit.
 ##
 ## A mind is any object with think(i, view, ground, dice) -> {target: Vector2,
-## going: Vector2, react_at: float, job: String, why: String, ball: String, to: int (all
-## optional)}. A mind that gives back no finite target or going, a react_at that is not the
+## going: Vector2, react_at: float, job: String, why: String, ball: String, to: int, tap: int
+## (all optional)}. `tap` is a ruck's alone, before the hit: the one of his mids he means to tap
+## it to, or -1. A mind that gives back no finite target or going, a react_at that is not the
 ## time of something new to him, or something to do with the ball in his hands that cannot be
 ## done, stops the world, with the problem named.
 
@@ -166,6 +168,9 @@ const A_SIDE := 18
 ## The two rucks: the RUCK slot of each side (BrainRules.SLOT_KEYS).
 const HOME_RUCK := 11
 const AWAY_RUCK := A_SIDE + 11
+## How many times a ruck re-reckons where the man he taps it to will be: a setting of the
+## arithmetic, not football.
+const LEAD_PASSES := 4
 ## What a man can do with the ball in his hands.
 const PLAYS := ["run", "handball", "kick"]
 
@@ -218,6 +223,8 @@ var _moves: Array = []
 ## Handed begin, frame, event and job only; never read.
 var _log = null
 var _roster: Array = []
+## Whom each side's ruck means to tap it to (home, away), -1 until his mind names a man.
+var _tap_to := PackedInt32Array([-1, -1])
 ## Each man's first think step, and how many happenings he had seen at his last.
 var _first := PackedInt32Array()
 var _heard := PackedInt32Array()
@@ -505,6 +512,7 @@ func _centre_ball_up() -> void:
 		return
 	_tapper = tapper
 	last_tap = {}
+	_tap_to = PackedInt32Array([-1, -1])
 	c.throw_up(_dice)
 	ruck_contest = c
 	throw_step = steps + c.release_step
@@ -553,8 +561,17 @@ func _tap(k: int) -> void:
 	var v_in := rc.ball_vel_at(t)
 	var body := rc.body_at_touch(k)
 	var ruck: int = HOME_RUCK if k == 0 else AWAY_RUCK
-	var mid: int = k * A_SIDE + BrainRules.SLOT_KEYS.find("IL" if str(men[ruck]["hand"]) == "L" else "IR")
-	var aim: Vector2 = (men[mid]["move"] as BrainMovement).pos
+	var mid := _tap_to[k]
+	var him: BrainMovement = men[mid if mid >= 0
+			else k * A_SIDE + BrainRules.SLOT_KEYS.find("IL" if str(men[ruck]["hand"]) == "L" else "IR")]["move"]
+	var aim := him.pos
+	if mid >= 0:
+		for n in LEAD_PASSES:
+			var p := _tapper.plan(at, v_in, body, aim)
+			if p.is_empty():
+				break
+			var out: Vector3 = _tapper.hit(v_in, p["n"], (p["n"] as Vector3) * float(p["arm"]) + body)["vel"]
+			aim = him.pos + him.vel * maxf(float(ball.landing(at, out).get("t", 0.0)) - (rc.now_s() - t), 0.0)
 	var made := _tapper.tap(at, v_in, body, aim, _dice)
 	if made.is_empty():
 		problems.append("world: the tap at %.3f s has nowhere to go (his level mid under the ball)" % now())
@@ -832,6 +849,12 @@ func _think(k: int, seen: BrainView) -> bool:
 		_plan_by = k
 		_plan_to = mate
 		_plan_at = at_place if plan == "kick" else Vector2.INF
+	if (intent as Dictionary).has("tap") and ruck_contest != null and (k == HOME_RUCK or k == AWAY_RUCK):
+		var mid := int(intent["tap"])
+		if mid < -1 or mid >= MEN or mid == k or (mid >= 0 and (mid < A_SIDE) != (k < A_SIDE)):
+			problems.append("world: man %d means to tap it to man %d, who is not one of his, at %.3f s" % [k, mid, now()])
+			return false
+		_tap_to[0 if k == HOME_RUCK else 1] = mid
 	var changed: bool = (intent as Dictionary).has("job") and str(intent["job"]) != _jobs[k]
 	if changed:
 		_jobs[k] = str(intent["job"])

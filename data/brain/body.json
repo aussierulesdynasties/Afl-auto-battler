@@ -123,6 +123,36 @@
 			"LAWS26"
 		]
 	},
+	"release_man_m": {
+		"range": [
+			4,
+			6
+		],
+		"unit": "m",
+		"text": "How far off the ball, on his own goal's side of it, a man holds off a contest to take the ball out of it: 4 to 6 m, measured in 3 of 8 ball-ups. The builder uses it for a playmaker while his ball winners go in, halfway between the two.",
+		"src": [
+			"GF26",
+			"DIR-2026-12-13-MIDROLES"
+		]
+	},
+	"mid_minds": {
+		"text": "Whom a Defensive mid goes head to head with: the other side's best mid, taken as the highest rated of their three in the square who is not a Defensive mid himself; a second Defensive mid takes the next. The ratings and the order are the builder's reading: he said only \"the other team's best mid\".",
+		"src": [
+			"DIR-2026-12-13-ROLES17",
+			"TAG26"
+		]
+	},
+	"mid_pairs": {
+		"text": "Opposing mids start shoulder to shoulder, an arm's reach apart: a pair where each ruck taps it, his Playmaker there if he has one, and the third pair behind one ruck or the other, even chances (some clubs put two behind, some two ahead). Which pair goes where is the builder's reading. With no roles on either side the mids start as before: one level, one ahead, one behind.",
+		"src": [
+			"GF26",
+			"ABC24"
+		]
+	},
+	"mid_stance": {
+		"text": "Where a Defensive mid stands by his man: no source found says how far off or which side. A stand-in: an arm's reach from him on his own goal's side, as a wing stands beside his; between him and the ball, touching him, once the ball is near enough to shepherd.",
+		"gap": "S-mind-stance"
+	},
 	"commit_in_2s": {
 		"text": "How far a player commits to a ball with 2 s to get there: 0.8 m at 2 m/s, 1.6 m at 4 m/s, 3.7 m at 6 m/s, 5.3 m at 8 m/s.",
 		"src": [

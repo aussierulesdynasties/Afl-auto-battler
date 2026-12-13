@@ -24,7 +24,7 @@ var checks := 0
 
 const DIR := "res://scripts/sim/brain/"
 const CLASSES := ["BrainData", "BrainGround", "BrainBall", "BrainMovement", "BrainCentreSetup", "BrainWorld",
-		"BrainView", "BrainLog", "BrainRuckContest", "BrainTap", "BrainPlayer", "BrainBodies"]
+		"BrainView", "BrainLog", "BrainRuckContest", "BrainTap", "BrainPlayer", "BrainBodies", "BrainRoles"]
 ## The position-log checker piece 2 reads with (tools only; tests may load it,
 ## the brain never does).
 const POSLOG := "res://tools/balance/poslog.gd"
@@ -1031,7 +1031,17 @@ func _test_static_assign_matches_the_screen() -> void:
 func _sides() -> Array:
 	var h := Squad.new("Geelong", GameDB.club_list("GEE"), true, "GEE")
 	var a := Squad.new("Hawthorn", GameDB.club_list("HAW"), false, "HAW")
-	return [FormationView.assign(h.ground, h.bench), FormationView.assign(a.ground, a.bench)]
+	return [_no_roles(FormationView.assign(h.ground, h.bench)), _no_roles(FormationView.assign(a.ground, a.bench))]
+
+
+## `assigned` with no man's roles (copies), as a squad of generated players has none: what
+## roles change has its own suite, tests/test_brain_roles.gd.
+func _no_roles(assigned: Array) -> Array:
+	return assigned.map(func(e):
+		var c: Dictionary = (e as Dictionary).duplicate()
+		c["player"] = (c["player"] as Dictionary).duplicate()
+		(c["player"] as Dictionary).erase("roles")
+		return c)
 
 
 ## His 9 Dec ruling (DIR-2026-12-09-HAND): a real player is right-handed

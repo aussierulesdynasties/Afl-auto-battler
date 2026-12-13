@@ -55,6 +55,7 @@ scripts/
                           BrainRuckContest.gd, the throw and the rucks' hit (C1); BrainTap.gd,
                           the winner's tap from his palm, push and body (C2); BrainPlayer.gd,
                           one man's mind: his job, why, and where it sends him (C3);
+                          BrainRoles.gd, the part each mid plays by his role and whom he minds;
                           BrainBodies.gd, solid bodies: two men stop at shoulder width
   state/                  20 scripts: the career in progress (GameState autoload), the save file,
                           rollovers and career-level records

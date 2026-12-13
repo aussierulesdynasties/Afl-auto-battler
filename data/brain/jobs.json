@@ -16,6 +16,14 @@
 				"src": [
 					"GF26"
 				]
+			},
+			{
+				"text": "By role: an Inside mid goes in for the ball unless a team-mate is first to it. A Playmaker or a Wing goes at a loose ball only when he is the first of his side to it, a Defensive mid only when he is the first of everybody. Each meets the ball at the first place on its way he can get a hand to it, so he takes it on the run.",
+				"src": [
+					"DIR-2026-12-13-MIDROLES",
+					"DIR-2026-12-13-ONTHERUN",
+					"DIR-2026-12-13-ROLES17"
+				]
 			}
 		],
 		"ratings": [
@@ -132,8 +140,10 @@
 			]
 		},
 		"tap_aim": {
-			"text": "Each ruck aims his tap back over his hitting shoulder at his level mid, where the mid stands at the hit, allowing for all of his own leap and run-in; the ball goes where the hit sends it, and whoever gets there first takes it. He misses only because his arm speed varies from hit to hit (body tap_arm_cv). His Ruck rating does not steer the tap: it wins the hit, through reach.",
+			"text": "Each ruck taps it to his playmaker, ahead of him on the run, if nobody is within 2 m of him (body clear_of_m). With a man on him, or no playmaker, he taps it to whichever of his other mids has most room, if he sees it, but never a Defensive mid, who has a man to mind: he misses it as a man with the ball misses the open man (body miss_open), by his Vision and the Pressure of the ruck against him, and then goes to the playmaker regardless, or with none to the level mid over his hitting shoulder, where the mid stands at the hit. A side with no roles always gets it at the level mid. Either way he allows for all of his own leap and run-in; the ball goes where the hit sends it, and whoever gets there first takes it. He misses only because his arm speed varies from hit to hit (body tap_arm_cv). His Ruck rating does not steer the tap: it wins the hit, through reach.",
 			"src": [
+				"DIR-2026-12-13-TAPWHO",
+				"DIR-2026-12-13-ONTHERUN",
 				"DIR-2026-12-12-AIM",
 				"DIR-2026-12-09-HAND",
 				"DIR-2026-12-11-HIT"
@@ -282,6 +292,15 @@
 				"src": [
 					"TW-CB",
 					"ABC24"
+				]
+			},
+			{
+				"text": "By role: before the hit a Playmaker holds off, then starts his run as the throw comes down, the nearest way to goal that nobody can shut. With the other side first to the ball he holds off it, on his own side of it, and a Wing holds wider; with a team-mate first to it, or once his side has it, he is off at goal for the handball, and changes his way only when somebody shuts it. An Inside mid whose team-mate is first to the ball shepherds for him.",
+				"src": [
+					"DIR-2026-12-13-MIDROLES",
+					"DIR-2026-12-13-ONTHERUN",
+					"DIR-2026-12-13-BLOCKS",
+					"GF26"
 				]
 			}
 		],
@@ -592,6 +611,14 @@
 				"text": "Follows one star. Taggers mostly control their man at stoppages; some follow him everywhere.",
 				"src": [
 					"TAG26"
+				]
+			},
+			{
+				"text": "A Defensive mid goes head to head with the other side's best mid. With the ball near enough to shepherd, he puts his body between his man and the ball, so his own inside mids and playmakers get at it; when his man has it he goes at him.",
+				"src": [
+					"DIR-2026-12-13-ROLES17",
+					"DIR-2026-12-13-BLOCKS",
+					"LAWS26"
 				]
 			}
 		],
