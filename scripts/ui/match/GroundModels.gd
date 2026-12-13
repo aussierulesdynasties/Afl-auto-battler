@@ -647,7 +647,11 @@ const SEAT_COLOURS := {
 	# 0.601), (0.624, 0.586, 0.533): a fit with the light in it.
 	# (C, 43fdc94f 13 Dec 21:50) R2 is a night photo, so its medians are not seat-colour evidence: each tier main's
 	# colour for that tier (main: seat_mcg_navy lower, seat_mcg_white middle, seat_mcg_teal top)
-	"seat_mcg_po_l1": Color(0.225, 0.24, 0.33), "seat_mcg_po_l2": Color(0.86, 0.90, 0.97),
+	# (director 14 Dec, via 43fdc94f 02:12) Ponsford lower tier "Grey, 2022 photo": (159, 152, 154), its seats only.
+	# Olympic's lower tier was in the same file; it keeps main's navy in its own (seats_seat_mcg_ol_l1.bin, b 10-70):
+	# no photo of it, not checked.
+	"seat_mcg_po_l1": Color(159.0 / 255.0, 152.0 / 255.0, 154.0 / 255.0), "seat_mcg_ol_l1": Color(0.225, 0.24, 0.33),
+	"seat_mcg_po_l2": Color(0.86, 0.90, 0.97),
 	"seat_mcg_po_l3": Color(0.80, 0.82, 0.84),
 	# The Shane Warne Stand (bearings 69-239) band by band, each fitted at exposure 1 to photo 07 (the spot, same
 	# daylight) as a ratio to that photo's own sunlit turf: L3 clear mid blue under the roof, L2b bright mid blue, L2a
@@ -665,7 +669,7 @@ const SEAT_COLOURS := {
 	# 40, 56, 75), the most open rows, as the Ponsford's middle tier took its open tiers' value; its back rows read 16, 24, 33
 	# (the ledge's and L3's shade, the light's), the whole block 24, 37, 54. Bearings 194-228 are not in R2: 07 (2013)
 	# showed blue there. The stand's main L2a (to 194) keeps 07's navy
-	"seat_mcg_sw_l2a": Color(0.03, 0.05, 0.25), "seat_mcg_sw_l2ar": Color(0.86, 0.90, 0.97),  # (C 21:50) main's middle tier, as l3r and l2br: R2 is night
+	"seat_mcg_sw_l2a": Color(0.03, 0.05, 0.25), "seat_mcg_sw_l2ar": Color(0.225, 0.24, 0.33),  # (C 21:50, 43fdc94f 23:56) main's colour at these seats by position: main's navy (its lower tier reaches 4.9 m; these rows sit 4.5-6.8), as R2, 05 and 07 show
 	"seat_mcg_sw_l1": Color(0.40, 0.47, 0.51), "seat_mcg_sw_l1r": Color(0.44, 0.46, 0.40),
 	# Marvel Stadium by level (tools/grounds/marvel/seats.py): neutral grey, as photos of the bowl show them (2026-11-22).
 	"seat_marvel_lo": Color8(110, 112, 116), "seat_marvel_mid": Color8(110, 112, 116), "seat_marvel_up": Color8(110, 112, 116),
