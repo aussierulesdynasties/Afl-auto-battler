@@ -11,8 +11,8 @@ ALIAS = {'roof_north': 'roof_white', 'roof_mint': 'roof_teal', 'roof_walk': 'roo
          'roof_soffit_s0': 'roof_soffit', 'roof_soffit_s1': 'roof_soffit', 'roof_soffit_s2': 'roof_soffit',
          'roof_soffit_s3': 'roof_soffit', 'roof_soffit_c': 'roof_soffit', 'roof_rafter': 'steel_dark', 'roof_rafter_n': 'steel_dark', 'roof_lamp': 'roof_white',
          'roof_strip': 'roof_white', 'roof_lamp_slat': 'roof_white',
-         'roof_end': 'steel_blue', 'roof_pa': 'mcc_dark', 'roof_cab': 'steel_galv',  # the end truss, its hung box, the cabinet,
-         'roof_strut': 'steel_galv'}  # the box's guy struts
+         'roof_end': 'steel_dark', 'roof_pa': 'steel_dark', 'roof_cab': 'steel_galv',  # the end truss, its hung box, the cabinet,
+         'roof_strut': 'steel_galv'}  # the box's guy struts: main's paints, untinted (R2 is night: held until the P02 fit)
 for _k, _v in ALIAS.items():
     TILE.setdefault(_k, TILE[_v])
 MATS = {}
@@ -26,6 +26,7 @@ OCC = {'mcc_conc': 0.3, 'mcc_ceil': 0.3,'mcc_glaze': 0.35, 'mcc_glaze_b': 0.35, 
 SPECIAL = {'glass': dict(rough=0.08, metal=0.0), 'steel_galv': dict(rough=0.35, metal=0.6),
            'steel_white': dict(rough=0.4), 'roof_grey': dict(rough=0.45, metal=0.35),
            'roof_tan': dict(rough=0.5, metal=0.2), 'roof_white': dict(rough=0.45, metal=0.25), 'roof_north': dict(rough=0.45, metal=0.25),
+           'roof_strut': dict(rough=0.35, metal=0.6), 'roof_cab': dict(rough=0.35, metal=0.6),  # = steel_galv
            'roof_dkgrey': dict(rough=0.45, metal=0.35), 'roof_deck': dict(rough=0.5, metal=0.2)}
 
 
