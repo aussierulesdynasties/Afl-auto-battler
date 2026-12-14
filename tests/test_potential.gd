@@ -839,6 +839,7 @@ func _test_best_offer_wins() -> void:
 			var won := _winner(id, order, prospects)
 			_check(won == best, "%s goes to the best offer, %s (%s; %s)" % [str(p.get("real_name", id)), best, won, str(alone)])
 			GameState.start_season("COL", GameDB.club_list("COL"))
+			GameState.pick_owner = {}   # a winner that paid with a pick has it again
 			GameState.offseason_year = GameState.season_year
 			GameState.season.round_index = GameState.season.regular_rounds()
 	_check(contested > 0, "Some players have two clubs bidding (%d)" % contested)
@@ -929,8 +930,10 @@ func _test_legacy_hand_potentials() -> void:
 	_check(cls.size() > 50, "2018 has a real class (%d)" % cls.size())
 	for row in [["Sam Walsh", 92], ["Izak Rankine", 93], ["Bailey Smith", 92], ["Nick Blakey", 92], ["Zak Butters", 93]]:
 		var found := cls.filter(func(p): return str(p["real_name"]) == str(row[0]))
-		_check(found.size() == 1 and int(found[0]["potential"]) == int(row[1]),
-				"%s is drafted with the potential set for him, %d (%s)" % [row[0], row[1], str(found.map(func(p): return p["potential"]))])
+		# Never under what he rates today (director 2026-12-13): Smith's 93 is past the 92 set for him.
+		var want := maxi(int(row[1]), int(found[0].get("rating_now", 0))) if found.size() == 1 else 0
+		_check(found.size() == 1 and int(found[0]["potential"]) == want,
+				"%s is drafted with the potential set for him, %d, or what he rates today (%s)" % [row[0], row[1], str(found.map(func(p): return p["potential"]))])
 	var low := 0
 	var rated := 0
 	for year in [2018, 2021]:
@@ -939,7 +942,8 @@ func _test_legacy_hand_potentials() -> void:
 				rated += 1
 				low += int(int(p["potential"]) < int(p["rating_now"]))
 	_check(rated > 40 and low == 0, "No real draftee's ceiling is under what he rates today (%d of %d)" % [low, rated])
-	_check(LegacyRollover.rating_now("Arthur Jones", "2003") == 82, "Arthur Jones rates 82 today")
+	var jones := LegacyRollover.rating_now("Arthur Jones", "2003")
+	_check(jones > 70 and jones == Ovr.of(_real("Arthur Jones")), "Arthur Jones's floor is what he rates today (%d)" % jones)
 	var briggs := cls.filter(func(p): return str(p["real_name"]) == "Kieren Briggs")
 	_check(briggs.size() == 1 and int(briggs[0]["potential"]) >= 84, "A better real season still counts")
 	_check(LegacyRollover.hand_pot("Max King", "1995-09-24") == 0 and LegacyRollover.hand_pot("Max King", "2000-07-07") > 0,

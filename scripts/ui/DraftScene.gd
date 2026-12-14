@@ -906,6 +906,7 @@ func _pc_gate(area: Vector2) -> bool:
 func _pc_fit_window() -> void:
 	if is_instance_valid(_margin):
 		_margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		_root.queue_sort()   # the rows keep the tall room otherwise, Pass off the foot of it
 
 
 ## The PC board: header, clock strip, pool, card and activity side by side,
@@ -914,10 +915,8 @@ func _show_board_pc() -> void:
 	# A room grows to its contents and never shrinks back: the club chooser, and
 	# the board's first layout before its text knows its width, leave it
 	# thousands of units tall. The PC board fits the window, so the room snaps
-	# back now and again on the next frame, once the layout has settled.
+	# back now and again on the frame after each refresh, once the layout has settled.
 	_margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	if is_inside_tree() and not get_tree().process_frame.is_connected(_pc_fit_window):
-		get_tree().process_frame.connect(_pc_fit_window, CONNECT_ONE_SHOT)
 	_root.add_theme_constant_override("separation", 8)
 	if _draft.intake_mode:
 		_root.add_child(_pc_header("%d National Draft" % GameState.season_year,
@@ -4104,6 +4103,8 @@ func _refresh() -> void:
 	# The pick log out of view (a phone on another tab) is rebuilt when it is
 	# opened, not at every pick: it grows by 30-odd rows a round.
 	_refresh_side_views()
+	if _pc and is_inside_tree() and not get_tree().process_frame.is_connected(_pc_fit_window):
+		get_tree().process_frame.connect(_pc_fit_window, CONNECT_ONE_SHOT)
 
 
 ## The cap, the position counts and needs, the next picks line, and the state
