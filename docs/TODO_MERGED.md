@@ -436,3 +436,4 @@ What has landed toward each open row of docs/TODO.md (and rows since closed), on
 - 200: Merged #2701: Utilities: the director's hand-set lines (20 in all).
 - 235: Merged #2708: Trades, lists and drafts: star prices, talk-rounds, super drafts and bodies that decide retirement.
 - 200: Merged #2712: Ratings: skills come from the stats, and the overall follows.
+- 202: Merged #2671: MCG Warne roof: underside, lamp gantry and front edge to photo R2 (part of row 202).
