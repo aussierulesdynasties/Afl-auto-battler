@@ -4,8 +4,19 @@ import bpy, math, json, os
 import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 TILE = json.load(open(os.path.join(HERE, 'tex', 'tiles.json')))
+# Materials that share another's painted texture, so the game can tint them apart: the Northern Stand's roof sheet
+# and mint band all the way round the north, the MCC's roof top too (Google Earth 2026: one pale band), and the walkways
+# along its masts; the roof's underside (photo R2): its sheet each side, the clear band, rafters and lamps.
+ALIAS = {'roof_north': 'roof_white', 'roof_mint': 'roof_teal', 'roof_walk': 'roof_white', 'roof_soffit_n': 'roof_soffit',
+         'roof_soffit_s0': 'roof_soffit', 'roof_soffit_s1': 'roof_soffit', 'roof_soffit_s2': 'roof_soffit',
+         'roof_soffit_s3': 'roof_soffit', 'roof_soffit_c': 'roof_soffit', 'roof_rafter': 'steel_dark', 'roof_rafter_n': 'steel_dark', 'roof_lamp': 'roof_white',
+         'roof_strip': 'roof_white', 'roof_lamp_slat': 'roof_white',
+         'roof_end': 'steel_dark', 'roof_pa': 'steel_dark', 'roof_cab': 'steel_galv',  # the end truss, its hung box, the cabinet,
+         'roof_strut': 'steel_galv'}  # the box's guy struts: main's paints, untinted (R2 is night: held until the P02 fit)
+for _k, _v in ALIAS.items():
+    TILE.setdefault(_k, TILE[_v])
 MATS = {}
-GLOW = {'mcc_conc': 0.1, 'mcc_ceil': 0.1, 'mcc_tv': 0.15}  # round 2: the glass glowed to 5x the photo's brightness, so
+GLOW = {'mcc_conc': 0.1, 'mcc_ceil': 0.1, 'mcc_tv': 0.15, 'roof_lamp': 14.0, 'roof_strip': 14.0, 'roof_lamp_slat': 0.1}  # round 2: the glass glowed to 5x the photo's brightness, so
 # only the concourse glows: its shopfronts, downlights and screens
 # The share of the sky's light that reaches a wall deep under the MCC's slabs (glTF occlusion; the game's stand shader
 # and material multiply the sky light and its reflection by it). Without it the walls took the open sky's blue as if
@@ -14,7 +25,8 @@ GLOW = {'mcc_conc': 0.1, 'mcc_ceil': 0.1, 'mcc_tv': 0.15}  # round 2: the glass 
 OCC = {'mcc_conc': 0.3, 'mcc_ceil': 0.3,'mcc_glaze': 0.35, 'mcc_glaze_b': 0.35, 'mcc_lounge': 0.35}
 SPECIAL = {'glass': dict(rough=0.08, metal=0.0), 'steel_galv': dict(rough=0.35, metal=0.6),
            'steel_white': dict(rough=0.4), 'roof_grey': dict(rough=0.45, metal=0.35),
-           'roof_tan': dict(rough=0.5, metal=0.2), 'roof_white': dict(rough=0.45, metal=0.25),
+           'roof_tan': dict(rough=0.5, metal=0.2), 'roof_white': dict(rough=0.45, metal=0.25), 'roof_north': dict(rough=0.45, metal=0.25),
+           'roof_strut': dict(rough=0.35, metal=0.6), 'roof_cab': dict(rough=0.35, metal=0.6),  # = steel_galv
            'roof_dkgrey': dict(rough=0.45, metal=0.35), 'roof_deck': dict(rough=0.5, metal=0.2)}
 
 
@@ -22,7 +34,7 @@ def mat(name):
     if name in MATS:
         return MATS[name]
     m = bpy.data.materials.new(name); m.use_nodes = True; nt = m.node_tree; b = nt.nodes['Principled BSDF']
-    im = bpy.data.images.load(os.path.join(HERE, 'tex', name + '.png'))
+    im = bpy.data.images.load(os.path.join(HERE, 'tex', ALIAS.get(name, name) + '.png'))
     t = nt.nodes.new('ShaderNodeTexImage'); t.image = im; t.interpolation = 'Cubic'
     nt.links.new(t.outputs['Color'], b.inputs['Base Color'])
     o = SPECIAL.get(name, {})
@@ -146,6 +158,22 @@ class MB:
         s.face(P[::-1], m); s.face(Q, m)
 
     def build(s, col=None):
+        # (step 1, 12 Dec; Boards A/B) the MCC's 'backglass' faces (bearings 305-16) go into their own
+        # mesh 'nocast_mccglass_<name>', which GroundModels renders with no sun shadow (clear glass passes the sun)
+        import os
+        if os.environ.get('NOCAST_MCC_GLASS', '1') != '0' and not s.name.startswith('nocast'):
+            g = MB('nocast_mccglass_' + s.name); keep = []
+            for f, m, uv in zip(s.F, s.M, s.UV):
+                cx = sum(s.V[i][0] for i in f) / len(f); cy = sum(s.V[i][1] for i in f) / len(f)
+                b = math.degrees(math.atan2(cx, cy)) % 360
+                if m == 'backglass' and (b >= 305.0 or b < 16.0):
+                    g.face([s.V[i] for i in f], m, uv)
+                else:
+                    keep.append((f, m, uv))
+            if g.F:
+                print('NOCAST_MCC_GLASS', s.name, len(g.F), 'faces')
+                s.F = [k[0] for k in keep]; s.M = [k[1] for k in keep]; s.UV = [k[2] for k in keep]
+                g.build(col)
         me = bpy.data.meshes.new(s.name); me.from_pydata(s.V, [], s.F); me.update()
         names = sorted(set(s.M))
         for n in names:
