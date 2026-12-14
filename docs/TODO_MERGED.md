@@ -438,3 +438,4 @@ What has landed toward each open row of docs/TODO.md (and rows since closed), on
 - 200: Merged #2712: Ratings: skills come from the stats, and the overall follows.
 - 202: Merged #2671: MCG Warne roof: underside, lamp gantry and front edge to photo R2 (part of row 202).
 - 202: Merged #2663: MCG stands: Ponsford and Olympic seats, Warne front navy, seats under the roof (part of row 202).
+- 202: Merged #2715: Big screen clock line as the real MCG screen.
