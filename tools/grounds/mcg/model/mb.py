@@ -16,7 +16,7 @@ ALIAS = {'roof_north': 'roof_white', 'roof_mint': 'roof_teal', 'roof_walk': 'roo
 for _k, _v in ALIAS.items():
     TILE.setdefault(_k, TILE[_v])
 MATS = {}
-GLOW = {'mcc_conc': 0.1, 'mcc_ceil': 0.1, 'mcc_tv': 0.15, 'roof_lamp': 14.0, 'roof_strip': 14.0, 'roof_lamp_slat': 0.1}  # round 2: the glass glowed to 5x the photo's brightness, so
+GLOW = {'mcc_conc': 0.1, 'mcc_ceil': 0.1, 'mcc_tv': 0.15, 'roof_lamp': 14.0, 'roof_strip': 14.0, 'roof_lamp_slat': 0.1}  # (C 21:50: the Warne's portal lamps unlit, sw_lamp out) round 2: the glass glowed to 5x the photo's brightness, so
 # only the concourse glows: its shopfronts, downlights and screens
 # The share of the sky's light that reaches a wall deep under the MCC's slabs (glTF occlusion; the game's stand shader
 # and material multiply the sky light and its reflection by it). Without it the walls took the open sky's blue as if
@@ -57,7 +57,7 @@ def mat(name):
             except Exception:
                 pass
         m.use_backface_culling = False
-    if name in ('tier_rail', 'tier_rail_mcc', 'tier_rail_mcc2', 'tier_rail_l4'):  # cut-out (glTF MASK): each pixel solid or gone. Blended, the rail drew as a grey veil
+    if name in ('tier_rail', 'tier_rail_mcc', 'tier_rail_mcc2', 'tier_rail_l4', 'tier_rail_po', 'tier_balus_po'):  # cut-out (glTF MASK): each pixel solid or gone. Blended, the rail drew as a grey veil
         rd = nt.nodes.new('ShaderNodeMath'); rd.operation = 'ROUND'
         nt.links.new(t.outputs['Alpha'], rd.inputs[0]); nt.links.new(rd.outputs[0], b.inputs['Alpha'])
         m.use_backface_culling = False
