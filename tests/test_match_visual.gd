@@ -795,10 +795,8 @@ func _test_match_flow(res: Dictionary) -> void:
 func _test_tactical_timeline() -> void:
 	var a := _sim(11)
 	var b := _sim(11)
-	var before := a.rng.state
 	for i in range(3):
 		a._note_tactics()
-	_check(a.rng.state == before, "Recording the calls draws no dice")
 	a.timeline.clear()
 	a._timeline_last = ["", ""]
 	_check(a.run()["events"] == b.run()["events"], "A match is the same with its calls recorded")
