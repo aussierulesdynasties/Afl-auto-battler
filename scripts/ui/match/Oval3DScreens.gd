@@ -249,6 +249,28 @@ func _add_face(f: Dictionary) -> void:
 	faces.append(mi)
 
 
+## The clock line's words on the big screen: {box: the quarter's box; left: the minute at the left, "" for none}.
+## "Q3 18'" -> {box "3rd QTR", left "18th min"}; "ET 5'" -> {box "EXTRA TIME", left "5th min"}; a break's name
+## ("3/4 time") -> {box "3/4 TIME", left ""}.
+static func clock_words(p_clock: String) -> Dictionary:
+	var c := p_clock.strip_edges()
+	var m := RegEx.create_from_string("^Q(\\d)\\s+(\\d+)'?$").search(c)
+	if m != null:
+		return {"box": "%s QTR" % ordinal(int(m.get_string(1))), "left": "%s min" % ordinal(int(m.get_string(2)))}
+	m = RegEx.create_from_string("^ET\\s+(\\d+)'?$").search(c)
+	if m != null:
+		return {"box": "EXTRA TIME", "left": "%s min" % ordinal(int(m.get_string(1)))}
+	return {"box": c.to_upper(), "left": ""}
+
+
+## 1 -> "1st", 12 -> "12th", 22 -> "22nd".
+static func ordinal(n: int) -> String:
+	var suf := "th"
+	if n % 100 < 11 or n % 100 > 13:
+		suf = {1: "st", 2: "nd", 3: "rd"}.get(n % 10, "th")
+	return "%d%s" % [n, suf]
+
+
 ## The score as the scoreboard shows it: goals and behinds each side, and the clock line
 ## ("Q2 14'", or a break's name).
 func show_score(p_goals: Array, p_behinds: Array, p_clock: String) -> void:
@@ -441,6 +463,9 @@ class _Face:
 	var screens: Oval3DScreens
 	## The scoreboard's background.
 	const BG := Color(0.035, 0.04, 0.05)
+	## The dark bezel round the lit picture, a share of the face's width, at the sides and the top
+	## (the MCG's screen in the R2 photo, row by row: 27 px left, 24 px right of a 1086 px face).
+	const BEZEL := 0.0235
 
 	## The scoreboard: each club's band with its name, goals.behinds and points, and the clock line
 	## under them; the GOAL card instead while one is up.
@@ -457,14 +482,17 @@ class _Face:
 		if not screens.goal.is_empty():
 			_draw_goal(font, w, h)
 			return
-		# Two club rows, then the clock.
-		var row_h := h * 0.36
+		# Two club rows, then the clock's bar (CLOCK_BAR of the face); the rows take the rest, 4% apart.
+		var row_h := h * (0.86 - CLOCK_BAR) * 0.5
 		for side in 2:
 			var code := home if side == 0 else away
 			var cols: Array = GameDB.club_colours(code)
 			var y := h * 0.06 + side * (row_h + h * 0.04)
-			var band := Rect2(w * 0.03, y, w * 0.94, row_h)
-			draw_rect(band, cols[0])
+			# The colour runs out to the screen's thin dark bezel, as the real screen is lit to its edges
+			# (the top band from the bezel down); the text below keeps its own margins from y.
+			var bz := w * BEZEL
+			var top := bz if side == 0 else y
+			draw_rect(Rect2(bz, top, w - 2.0 * bz, y + row_h - top), cols[0])
 			var ink: Color = Oval3DScreens.ink_on(cols[0], cols[1])
 			# The score on the right, then the name in the room left of it: the club's short
 			# name on a narrow screen, shrinking only if even that will not fit.
@@ -491,10 +519,7 @@ class _Face:
 				fs -= 2
 			var base := y + row_h * 0.5 + font.get_ascent(fs) * 0.36
 			draw_string(font, Vector2(w * 0.06, base), nm, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, ink)
-		var cfs := int(h * 0.13)
-		while cfs > 12 and font.get_string_size(clock, HORIZONTAL_ALIGNMENT_LEFT, -1, cfs).x > w * 0.92:
-			cfs -= 2
-		draw_string(font, Vector2(0, h * 0.96), clock, HORIZONTAL_ALIGNMENT_CENTER, w, cfs, Color(0.95, 0.95, 0.92))
+		_draw_clock(font, w, h, clock)
 
 	## The GOAL card in the scorer's colours with his number and name; during a replay, the replay with
 	## that line on a band at its foot.
@@ -520,6 +545,7 @@ class _Face:
 				fs -= 2
 			draw_string(font, Vector2(0, band.position.y + band.size.y * 0.5 + font.get_ascent(fs) * 0.36),
 					line, HORIZONTAL_ALIGNMENT_CENTER, w, fs, ink)
+			_draw_bezel(w, h)
 			return
 		var gfs := int(h * 0.46)
 		while gfs > 12 and font.get_string_size("GOAL", HORIZONTAL_ALIGNMENT_LEFT, -1, gfs).x > w * 0.9:
@@ -532,6 +558,54 @@ class _Face:
 			while fs > 12 and font.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > w * 0.92:
 				fs -= 2
 			draw_string(font, Vector2(0, h * 0.84), line, HORIZONTAL_ALIGNMENT_CENTER, w, fs, ink)
+		_draw_bezel(w, h)
+
+	## The bezel is the screen's hardware, so nothing shown covers it: a dark frame BEZEL x the
+	## face's width all round (on the scoreboard the bands stop at it and its foot is the dark clock line).
+	func _draw_bezel(w: float, h: float) -> void:
+		var bz := w * BEZEL
+		draw_rect(Rect2(0, 0, w, bz), BG)
+		draw_rect(Rect2(0, h - bz, w, bz), BG)
+		draw_rect(Rect2(0, 0, bz, h), BG)
+		draw_rect(Rect2(w - bz, 0, bz, h), BG)
+
+	## The clock's bar, a share of the face's height (the MCG's screen, 30 Jul 2017: 10.3%), and its colours: the
+	## bar's dark navy (the MCG 2024 day photo, 45,47,58; a night photo reads it near-black, the camera's exposure, the
+	## LEDs the same) and the quarter's box in pale yellow (255,255,175), as the photos measure.
+	const CLOCK_BAR := 0.10
+	const BAR_NAVY := Color8(45, 47, 58)
+	const BOX_YELLOW := Color8(255, 255, 175)
+	## The box's width, a share of the bar's (the 2017 photo).
+	const BOX_W := 0.177
+
+	## The clock line as the MCG's big screen draws it: a dark bar the face's width inside the bezel, the minute in
+	## white at the left ("18th min", the Docklands 2011 screen's words: the match knows minutes, not seconds) and
+	## the quarter in black on the pale yellow box at the right, the box the bar's full height. A break's short name
+	## ("3/4 TIME") goes in the box in capitals, as the photo's "FINAL SCORE", with nothing at the left; on one line
+	## (the photo's two lines read ~4 px at the goals camera, and the stand in front hides the box's top there).
+	func _draw_clock(font: Font, w: float, h: float, clock: String) -> void:
+		var bz := w * BEZEL
+		var bar_h := h * CLOCK_BAR
+		var y0 := h - bz - bar_h
+		draw_rect(Rect2(bz, y0, w - 2.0 * bz, bar_h), BAR_NAVY)
+		var words := Oval3DScreens.clock_words(clock)
+		var word: String = words["box"]
+		var bw := (w - 2.0 * bz) * BOX_W
+		var box := Rect2(w - bz - bw, y0, bw, bar_h)
+		draw_rect(box, BOX_YELLOW)
+		# one line, the words filling ~78% of the box's width, as the photo's
+		var fs := int(bar_h * 0.6)
+		while fs > 8 and font.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > bw * 0.78:
+			fs -= 1
+		draw_string(font, Vector2(box.position.x, y0 + bar_h * 0.5 + font.get_ascent(fs) * 0.36), word,
+				HORIZONTAL_ALIGNMENT_CENTER, bw, fs, Color(0, 0, 0))
+		var left: String = words["left"]
+		if left != "":
+			# the clock's figures 72% of the bar, as the photo's (58 of 80 px)
+			var cfs := int(bar_h * 1.02)
+			draw_string(font, Vector2(bz + w * 0.01, y0 + bar_h * 0.5 + font.get_ascent(cfs) * 0.36), left,
+					HORIZONTAL_ALIGNMENT_LEFT, -1, cfs, Color(1, 1, 1))
+		_draw_bezel(w, h)
 
 
 ## The two boards' picture: the home club's on the left half, the away club's on the right.

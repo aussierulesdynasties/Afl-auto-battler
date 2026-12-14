@@ -4518,9 +4518,10 @@ func _paint_clock() -> void:
 		_bug.show_score(_shown_goals[0] * 6 + _shown_behinds[0], _shown_goals[1] * 6 + _shown_behinds[1],
 				_clock_text(_shown_q, _shown_min) if words.is_empty() else str(words[words.size() - 1]))
 	if _pitch != null:
+		# the big screen's quarter box takes the break's shortest name ("3/4 time"), as the score bug does
 		var words3d: Array = CLOCK_WORDS.get(_clock_word, [])
 		_pitch.show_score_3d(_shown_goals, _shown_behinds,
-				_clock_text(_shown_q, _shown_min) if words3d.is_empty() else str(words3d[0]))
+				_clock_text(_shown_q, _shown_min) if words3d.is_empty() else str(words3d[words3d.size() - 1]))
 	if _clock == null or not is_instance_valid(_clock):
 		return
 	var base := int(_clock.get_meta("fs", 17))

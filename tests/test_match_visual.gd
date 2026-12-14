@@ -3025,6 +3025,12 @@ func _test_ground_screens() -> void:
 	sc.show_score([7, 9], [4, 11], "Q3 18'")
 	_check(sc.goals == [7, 9] and sc.behinds == [4, 11] and sc.clock == "Q3 18'",
 			"The screens show the score and clock they are given")
+	_check(Oval3DScreens.clock_words("Q3 18'") == {"box": "3rd QTR", "left": "18th min"},
+			"The big screen words the clock as the real screens: the minute at the left, the quarter in the box")
+	_check(Oval3DScreens.clock_words("3/4 time") == {"box": "3/4 TIME", "left": ""},
+			"A break's name fills the box, as the real screen's FINAL SCORE")
+	_check(Oval3DScreens.ordinal(11) == "11th" and Oval3DScreens.ordinal(22) == "22nd",
+			"The minute's ordinal is right past ten")
 	sc.show_goal(1, "Max King", 12)
 	_check(int(sc.goal["side"]) == 1, "A goal puts the GOAL card up")
 	sc.frame(Oval3DScreens.GOAL_HOLD + 0.1, false, oval.camera)
