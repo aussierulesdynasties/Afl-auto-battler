@@ -15,6 +15,8 @@ downloads would run out after a few CI checkouts.
   has changed, and skips files that are already right. `tools/run_tests.sh` and
   `tools/export_builds.sh` run it for you, and so does every CI job that uses the
   `.github/actions/epic-assets` action.
+- `tools/ground_assets.sh strays`, and every fetch, warns about each file in a ground's folder that the pin does not name:
+  the game draws every `seats_*.bin` there. It never deletes: publish what is yours, move out what is stale.
 - **Changed a ground, or added a new one?** Build it into `assets/grounds/<slug>/` as before. Then run
   `tools/ground_assets.sh publish "why" [NEW PATH...]` and commit the `tools/ground_assets.lock` that
   it updates. You only need to name paths that are new: every path already pinned is re-published

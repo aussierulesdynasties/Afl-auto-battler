@@ -3,6 +3,7 @@
 #
 #   tools/epic_assets.sh fetch               # copy the pinned files into place (skips files already right)
 #   tools/epic_assets.sh check               # exit 1 unless every pinned file is in place and matches
+#   tools/epic_assets.sh strays              # warn about files beside the pinned ones that the pin does not name
 #   tools/epic_assets.sh publish "msg" [PATH...]
 #                                            # commit the working copies of the pinned files (and any new
 #                                            # PATHs) to the private repo, push, and update the pin
@@ -13,7 +14,8 @@
 # passes it from a repo secret), else your own git credentials for github.com.
 # EPIC_ASSETS_CACHE (default ~/.cache/ard-epic-assets) holds the private repo's git objects.
 # The same script serves the ground models (tools/ground_assets.sh sets ASSETS_LOCK, ASSETS_CACHE and
-# ASSETS_WHAT; docs/GROUND_ASSETS.md).
+# ASSETS_WHAT; docs/GROUND_ASSETS.md). With ASSETS_STRAY_NOTE set (ground_assets.sh sets it), fetch also
+# lists the strays and prints that line under them.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -67,6 +69,7 @@ cmd_fetch() {
 	todo="$(stale)"
 	if [ -z "$todo" ]; then
 		echo "$TAG: all $(entries | wc -l | tr -d ' ') files in place ($COMMIT)"
+		strays_after_fetch
 		return 0
 	fi
 	cache_init
@@ -89,6 +92,40 @@ cmd_fetch() {
 	done <<< "$todo"
 	echo "$TAG: copied $n file(s) from $COMMIT"
 	cmd_check
+	strays_after_fetch
+}
+
+# Every file in a folder that holds pinned files which the pin does not name, the git repo does not track, and
+# that is not a Godot .import file. WARN ONLY, never deletes: a builder's unpublished files live in these folders
+# until they publish them. Why it matters (15 Dec 2026): fetch never removes a file the pin has dropped, and the
+# game draws every seats_*.bin in a ground's folder, so four old seat files drew 42,071 stale seats in two
+# builders' renders and a bake.
+cmd_strays() {
+	local pinned dirs found strays n
+	pinned="$(entries | cut -c67- | LC_ALL=C sort -u)"
+	dirs="$(printf '%s\n' "$pinned" | sed 's#/[^/]*$##' | LC_ALL=C sort -u)"
+	found="$(while read -r d; do
+		if [ -n "$d" ] && [ -d "$ROOT/$d" ]; then find "$ROOT/$d" -maxdepth 1 -type f | sed "s#^$ROOT/##"; fi
+	done <<< "$dirs" | LC_ALL=C sort -u)"
+	# shellcheck disable=SC2086  # the folders hold no spaces; one ls-files call for all of them
+	strays="$(LC_ALL=C comm -23 <(printf '%s\n' "$found") \
+		<({ printf '%s\n' "$pinned"; git -C "$ROOT" ls-files -- $dirs; } | LC_ALL=C sort -u) \
+		| sed '/^$/d' | grep -v '\.import$' || true)"
+	if [ -z "$strays" ]; then
+		echo "$TAG: no strays (every file beside the pinned ones is pinned or tracked)"
+		return 0
+	fi
+	n="$(printf '%s\n' "$strays" | wc -l | tr -d ' ')"
+	{
+		echo "WARNING: $n file(s) beside the $WHAT that the pin (${LOCK#"$ROOT"/}) does not name:"
+		printf '%s\n' "$strays" | sed 's/^/  /'
+		if [ -n "${ASSETS_STRAY_NOTE:-}" ]; then echo "  $ASSETS_STRAY_NOTE"; fi
+		echo "  Not deleted (unpublished work lives here): publish what is yours and current, move out what is stale. $DOC"
+	} >&2
+}
+
+strays_after_fetch() {
+	if [ -n "${ASSETS_STRAY_NOTE:-}" ]; then cmd_strays; fi
 }
 
 cmd_check() {
@@ -153,6 +190,7 @@ cmd_publish() {
 case "${1:-}" in
 	fetch) cmd_fetch ;;
 	check) cmd_check ;;
+	strays) cmd_strays ;;
 	publish) shift; cmd_publish "$@" ;;
-	*) sed -n '2,15p' "${ASSETS_SCRIPT:-$0}"; exit 2 ;;
+	*) sed -n '/^set -e/q; 2,$p' "${ASSETS_SCRIPT:-$0}"; exit 2 ;;
 esac
