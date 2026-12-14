@@ -89,23 +89,23 @@ the recipes alone.
 
 | Step | What it does | Decided |
 |---|---|---|
+| Three seasons | Each skill but Speed is his own over 2024-26: his skills as the recipes rate each season, one of under 6 games left out unless it is all he has; 2026 weighs half, 2025 0.3, 2024 0.2, each times its games out of 22. Durability is the games he played, so it takes those shares alone and counts short seasons too. Kicking and Handballing are, each season, 60% the recipe and 40% kicks or handballs a game (5+ games). The 4 players with no season in 2024-26 keep their last | 12 and 14 Dec; volume 1 Dec, #2415 |
 | Old spread | Marking, Endurance and Work Rate keep the new order of the players on the 30 Nov file's spread, 1-92; a Speed over 70 keeps 22/28 of what is over 70 | 1 Dec, #2415 |
-| His list | 72 players' weighted skills moved together until the overall read the number the director gave or passed | 1 Dec, #2415 |
-| Volume | Kicking and Handballing: 60% the recipe, 40% kicks or handballs a game (5+ games) | 1 Dec, #2415 |
 | Roles | 67 players rated at a position other than Wheelo's: 7 his calls, 14 Wings (his call, 12 Dec; the four Champion Data lists as defenders keep the back line as their second), 42 by the shape of their skills, 4 in the file only | 1 Dec, #2415; 12 Dec |
-| Landing | 36 players' last point or two onto the signed-off list, on one skill (two take more) | 1 Dec, #2415 |
-| After | McCluggage's skills up 9; five rucks' Ruck on their own hit-out numbers. The shape stays; the overall is the three seasons' (Gawn 95) | 4 Dec, #2521; 11 Dec, #2650 |
-| Three seasons | Every player with a season in 2024-26 (720 of 724) lands on his three-season overall. His skills are as the recipes rate each season; a season of under 6 games is left out unless it is all he has; 2026 weighs half, 2025 0.3, 2024 0.2, each times its games out of 22; his games (Durability) are a tenth of the overall; each position's regulars (12+ games in 2026) keep the average they read on 12 Dec; a Wing reads his Wing weights alone. Speed never moves: his other weighted skills move together, whole points, until the game's overall reads it, then a last point on one skill. Replaces the 4 Dec lift-only raise (#2521) | 12 Dec |
-| Picks | The director's own overalls, landed the same way, last: Dawson 89, Xerri 84, Elliott 83, Idun 83, McCreery 81, Hill 80 and Acres 76 (both Wings) (`picks.csv`) | 12 Dec |
+| Picks | The director's own overalls, the only players landed on one: Butters 92, Anderson 90, Dawson 89, Xerri 84, Elliott 83, Idun 83, McCreery 81, Hill 80 and Acres 76 (`picks.csv`). His weighted skills but Speed move together, whole points, until the game's overall reads it, then a last point on one skill | 12 and 13 Dec |
 
-The one-off decisions are tables in `tools/wheelo/start_2026/`, a reason on each row. `heights.csv` there holds the
-heights these ratings were worked out on, for the 178 players whose height the 11 Dec club lists changed.
-`python3 tools/wheelo/attributes.py 2026 --diff` shows how a rebuild differs from the file (nothing, as of 12 Dec).
+**Nobody else is moved to fit an overall (director, 14 Dec 2026):** "skills come from real data, and the overall follows
+from them". Asked about the 12 Dec step that landed 720 players on a three-season overall (#2679), he said "Yes, stop
+it"; on which seasons to read, "we decided on 3 already. Don't overcomplicate". The 1 Dec list's moves (72 players, 36
+last points, McCluggage's +9, and five ruck rows that only undid the list on Ruck) went with it: they too were fitted to
+an overall, and since 12 Dec had left only the shape of a man's skills. Their table of older heights went as well;
+Strength and Work Rate read the club lists' heights (no overall moves by more than 1). Speed has no hand-set moves left: his own record, or the
+estimate where there is none.
+
+The one-off decisions are tables in `tools/wheelo/start_2026/`, a reason on each row.
+`python3 tools/wheelo/attributes.py 2026 --diff` shows how a rebuild differs from the file (nothing, as of 14 Dec).
 Speed comes from the speed records in `C:/kt/speed`; where they are not, a rebuild keeps the file's Speed and
 speed_src, so it gives the same file anywhere. Change a 2026 rating in these tables or steps, never in the file alone.
-The list's skill moves were worked out on the 1 Dec weights. For the 720 players the three seasons land, the list,
-landing and after rows now leave only the shape they give his skills (and any Speed they move); their overalls
-(on the 1 Dec scale) no longer decide his.
 
 **In-match modifiers:** fitness (energy ×0.80-1.05), form, wet weather and opponent pressure. **No out-of-position
 cut (director ruling on #2344, 30 Nov 2026):** a player in another line plays with his own attributes; `Rating.cut`

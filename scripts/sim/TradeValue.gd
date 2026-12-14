@@ -204,6 +204,7 @@ static func remember_bars(on: bool) -> void:
 	_bars_memo_on = on
 	_bars_memo.clear()
 	_side_memo.clear()
+	_class_memo.clear()
 
 
 ## The bars of the list's best 22.
@@ -351,6 +352,38 @@ static func _pick_value(positions: Array, prospects: Array, phase: String) -> fl
 			first = mini(first, at)
 	if first > n:
 		return 0.0
+	var best := _class_best(prospects, phase) if _bars_memo_on else _best_from(prospects, phase, first)
+	var total := 0.0
+	var weight := 0.0
+	for pw in positions:
+		var at := int(pw[0])
+		var w := float(pw[1])
+		weight += w
+		if at < 1 or at > n:
+			continue
+		total += w * best[at]
+	return total / maxf(weight, 0.0001)
+
+
+## What every spot in a class is worth to a club in `phase`, while the market
+## is frozen (remember_bars): a class of 110 read afresh for each pick made an
+## off-season twice as slow (2026-12-13). [class, size, phase, values]; the
+## class is known by being the same array, never by its contents.
+static var _class_memo: Array = []
+
+
+static func _class_best(prospects: Array, phase: String) -> PackedFloat64Array:
+	for e in _class_memo:
+		if is_same(e[0], prospects) and int(e[1]) == prospects.size() and str(e[2]) == phase:
+			return e[3]
+	var best := _best_from(prospects, phase, 1)
+	_class_memo.append([prospects, prospects.size(), phase, best])
+	return best
+
+
+## Each spot's worth from `first` to the class's end, by spot.
+static func _best_from(prospects: Array, phase: String, first: int) -> PackedFloat64Array:
+	var n := prospects.size()
 	# Each prospect's value once, then each spot's window from the class's end
 	# back to the earliest spot asked for, keeping the best window so far.
 	var vals := PackedFloat64Array()
@@ -368,16 +401,7 @@ static func _pick_value(positions: Array, prospects: Array, phase: String) -> fl
 			sum += vals[i]
 		run = maxf(run, sum / float(hi - lo + 1))
 		best[at] = run
-	var total := 0.0
-	var weight := 0.0
-	for pw in positions:
-		var at := int(pw[0])
-		var w := float(pw[1])
-		weight += w
-		if at < 1 or at > n:
-			continue
-		total += w * best[at]
-	return total / maxf(weight, 0.0001)
+	return best
 
 
 ## Prospects best first by what a club can see of them (projected rating).

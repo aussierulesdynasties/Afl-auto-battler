@@ -873,6 +873,8 @@ func _test_full_list_before_and_during_draft() -> void:
 	var draft = _state.draft
 	if draft == null:
 		return
+	var live: int = (_state.draft_list_spots()["picks"] as Array).size()
+	_check(live == held, "The sheet counted every pick the draft runs, the fourth round's too (%d, %d)" % [held, live])
 	for i in range(400):
 		if draft.is_finished() or not draft.user_passed.is_empty():
 			break
@@ -1073,6 +1075,9 @@ func _test_draft_night_screen(size: Vector2i) -> void:
 	var dn = load("res://scripts/ui/DraftNight.gd")
 	var feel = load("res://scripts/ui/Feel.gd")
 	_offseason_open("FRE")
+	# He has worked his list, so the club makes no trades of its own before the draft.
+	_state.my_list[0]["resigned"] = true
+	_check(not _state.coach_left_list_alone(), "The list is the coach's own work (%s)" % tag)
 	# Room on the list for every pick Fremantle holds, so the coach is on the
 	# clock again after Pick for me (Back below): delist the cheapest players
 	# staying on until the picks all have a spot.

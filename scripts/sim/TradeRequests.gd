@@ -20,6 +20,9 @@ const FRINGE_GAMES := 8
 ## What his club still counts a player who has asked out for, of his usual
 ## value.
 const KEEP := 0.6
+## The share of the usual talk-round chance left when he asked to go home or
+## to get a game: liking his coach fixes neither (director 2026-12-13).
+const OTHER_REASON := 0.5
 ## Most clubs a request names.
 const MAX_CLUBS := 3
 ## Youngest age at which a player asks to be traded.
@@ -74,6 +77,18 @@ static func roll(year: int, id: String, why: String) -> float:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash([year, "trade_request", why, id])
 	return rng.randf()
+
+
+## The chance (percent) his club talks a player who asked out into staying
+## (director 2026-12-13, "Opinion, plus why he asked"): his opinion of his
+## coach out of 100, or half of it when he wants to go home or get a game.
+## One try an off-season, the same odds at every club. Example: opinion 40,
+## fell out with the coach, 40%; wants to go home, 20%. A Legacy story's move
+## is not talked around (0).
+static func stay_chance(why: String, opinion: int) -> int:
+	if why == "story":
+		return 0
+	return roundi(clampf(float(opinion), 0.0, 100.0) * (1.0 if why == "unsettled" else OTHER_REASON))
 
 
 ## Would `p` (on `club`'s list, contracted beyond this season) ask for a

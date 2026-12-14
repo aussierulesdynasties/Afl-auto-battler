@@ -1629,6 +1629,18 @@ func _terms_out() -> void:
 	_terms = {}
 
 
+## `code`'s score for every prospect in the class, taken or not: {id: score}.
+## Its view of each position is worked out once, as in a pass: once per
+## prospect made each draft-night read scout the whole class over and over.
+func class_scores(code: String) -> Dictionary:
+	_terms_in({"code": code, "terms": {}})
+	var out := {}
+	for p in pool:
+		out[str(p["id"])] = float(_ai_score(code, p))
+	_terms_out()
+	return out
+
+
 ## Weigh the pool on from the pass's place until it is all read (true) or
 ## the clock passes `until_usec` (false; -1: no limit).
 func _pass_run(scan: Dictionary, until_usec: int) -> bool:

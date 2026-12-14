@@ -187,8 +187,7 @@ const MID := 78.0
 ## (78 - 0.72 x 70), so the 12 Dec rescale left every such rule as it was.
 const SCALE_ZERO := 27.6
 ## Each position's average raw sum (it reads OVR 78). The Wing's (12 Dec
-## 2026) is its regulars' sum on their three-season skills
-## (tools/wheelo/finish_2026.py, step 7).
+## 2026) is its regulars' sum on their skills over 2024-26.
 const MU := {"Key Defender": 55.9478, "Gen. Defender": 48.3399, "Midfielder": 51.5208, "Wing": 50.58, "Mid-Forward": 49.7534,
 		"Forward-Mid": 47.3968, "Gen. Forward": 45.6293, "Key Forward": 60.8762, "Ruck": 48.907}
 ## Positions whose slope is scaled from K.

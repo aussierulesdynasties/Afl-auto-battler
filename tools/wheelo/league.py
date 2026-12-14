@@ -279,7 +279,11 @@ def main():
                 for k in CURVE_ATTRS:
                     if k != "durability":
                         deltas[k][a["_age"]].append(a2[k] - a[k])
-    # Durability: every player on a list two seasons in a row, played or not.
+    # Durability: every player on a list two seasons in a row, played or not, and
+    # still listed the season after. A man's last season on a list is mostly lost
+    # games (-18.7 at 30-31, against -5.1 for those who stay); in the game he
+    # leaves through Prospects.BODY_CHANCE, so his fall is not everyone's
+    # (director 2026-12-13: "Fix the fall and move players on").
     lists = {}
     for y in range(FIRST, LAST + 1):
         lists[y] = {}
@@ -298,8 +302,10 @@ def main():
     def age_of(y, r):
         dob = r.get("dob") or ""
         return y - int(dob[:4]) - (1 if dob[5:] > "07-01" else 0) if len(dob) >= 10 else None
-    for y in range(FIRST, LAST):
+    for y in range(FIRST, LAST - 1):
         for key, r in lists[y].items():
+            if key not in lists[y + 2]:
+                continue
             r2 = lists[y + 1].get(key)
             a, b, age = dur(y, r), dur(y + 1, r2) if r2 else None, age_of(y, r)
             if r2 is not None and a is not None and b is not None and age is not None:
@@ -308,7 +314,13 @@ def main():
     for k in CURVE_ATTRS:
         for age in sorted(deltas[k]):
             v = deltas[k][age]
-            curves.append({"attribute": k, "age": age, "change": round(sum(v) / len(v), 2), "n": len(v)})
+            # Durability from 28 to 33 is read two ages at a time (28-29, 30-31,
+            # 32-33, the bands of Prospects.BODY_CHANCE): one age alone is too few
+            # men (30 read -9.5 and 31 read +2.7).
+            mean = v
+            if k == "durability" and 28 <= age <= 33:
+                mean = deltas[k][age - age % 2] + deltas[k][age - age % 2 + 1]
+            curves.append({"attribute": k, "age": age, "change": round(sum(mean) / len(mean), 2), "n": len(v)})
 
     # Every rated player-season (PlaysLike).
     season_rows = []
