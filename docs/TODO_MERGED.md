@@ -434,3 +434,5 @@ What has landed toward each open row of docs/TODO.md (and rows since closed), on
 - 200: Merged #2693: Utilities: 27 hand-picked players get +2 and play each of their lines.
 - 202: Merged #2702: 3D 1.0 plan: web night black screen fixed.
 - 200: Merged #2701: Utilities: the director's hand-set lines (20 in all).
+- 235: Merged #2708: Trades, lists and drafts: star prices, talk-rounds, super drafts and bodies that decide retirement.
+- 200: Merged #2712: Ratings: skills come from the stats, and the overall follows.
