@@ -1579,9 +1579,19 @@ var _bake := {}
 var _bake_model: Node   # the ground model (light_stands)
 
 
-## Whether a ground ships the sky-light bake (or the film tool hands one in: PROBE_SKYLIGHT, "off" for none).
+## The film tool's switches for the bake, handed in by the tool itself (keys skylight, seatlight, seatlight_sky, skylight_k,
+## skylight_sun; each "" when absent, and the game's own bake when all are). The game never fills it: a runtime script reads
+## no process environment (access matrix, 43fdc94f 16 Dec 00:33).
+static var probe := {}
+
+
+static func _probe(key: String) -> String:
+	return str(probe.get(key, ""))
+
+
+## Whether a ground ships the sky-light bake (or the film tool hands one in: probe skylight, "off" for none).
 static func has_sky_bake(slug: String) -> bool:
-	var env_on := OS.get_environment("PROBE_SKYLIGHT")
+	var env_on := _probe("skylight")
 	if env_on != "":
 		return env_on != "off"
 	return SKY_BAKE.has(slug)
@@ -1596,15 +1606,15 @@ static func bake_strength(energy: float, colour: Color) -> float:
 
 
 ## The bake's files for this ground and look: {grid, seat_day, seat_sky (paths), key}, or {} without a bake. The film tool's
-## switches hand them in instead (PROBE_SKYLIGHT grid, PROBE_SEATLIGHT day seat file, PROBE_SEATLIGHT_SKY the sky-only one,
-## the day file when unset).
+## switches hand them in instead (probe skylight grid, seatlight day seat file, seatlight_sky the sky-only one, the day file
+## when unset).
 func _bake_files() -> Dictionary:
 	if not has_sky_bake(ground):
 		return {}
-	var g := OS.get_environment("PROBE_SKYLIGHT")
+	var g := _probe("skylight")
 	if g != "":
-		var sd := OS.get_environment("PROBE_SEATLIGHT")
-		var ss := OS.get_environment("PROBE_SEATLIGHT_SKY")
+		var sd := _probe("seatlight")
+		var ss := _probe("seatlight_sky")
 		return {"grid": g, "seat_day": sd, "seat_sky": ss if ss != "" else sd, "key": g + "|" + sd + "|" + ss}
 	var dir := GroundModels.DIR + ground + "/" + ground
 	var h := clock.kickoff if clock != null else float(Oval3DSunClock.KICKOFF[VignetteKickoff.DAY])
@@ -1615,9 +1625,9 @@ func _bake_files() -> Dictionary:
 
 
 ## The bake's K for the look drawn now: each look's measured K (SKY_LIGHT_K) mixed as the clock mixes the looks; the film
-## tool's PROBE_SKYLIGHT_K="r,g,b" in its place.
+## tool's probe skylight_k "r,g,b" in its place.
 func _bake_k() -> Vector3:
-	var kk := OS.get_environment("PROBE_SKYLIGHT_K").split_floats(",", false)
+	var kk := _probe("skylight_k").split_floats(",", false)
 	if kk.size() == 3:
 		return Vector3(kk[0], kk[1], kk[2])
 	var ka: Vector3 = _look_k(str(_bake_w[0]))
@@ -1630,9 +1640,9 @@ func _look_k(s: String) -> Vector3:
 	return row.get(weather, row[""])
 
 
-## The bake's sun strength now: _bake_s, or the film tool's PROBE_SKYLIGHT_SUN.
+## The bake's sun strength now: _bake_s, or the film tool's probe skylight_sun.
 func _bake_sun() -> float:
-	var s := OS.get_environment("PROBE_SKYLIGHT_SUN")
+	var s := _probe("skylight_sun")
 	return clampf(float(s), 0.0, 1.0) if s != "" else _bake_s
 
 
@@ -1698,8 +1708,8 @@ func _bake_light() -> void:
 static func bake_seats(slug: String) -> Dictionary:
 	if not has_sky_bake(slug):
 		return {}
-	var p := OS.get_environment("PROBE_SEATLIGHT")
-	if p == "" and OS.get_environment("PROBE_SKYLIGHT") == "":
+	var p := _probe("seatlight")
+	if p == "" and _probe("skylight") == "":
 		p = GroundModels.DIR + slug + "/" + slug + "_sea2_sky.bin"
 	return seat_light(p, slug) if p != "" else {}
 
