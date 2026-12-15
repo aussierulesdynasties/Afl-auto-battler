@@ -26,6 +26,9 @@ WALLS = ("fac_", "backclad", "backglass", "uc_back")
 # (Flickr, May 2025), the Gate 4 photo (Sept 2026) and Google Earth show no slab edge standing out. Ledges cut
 # there read as loose white fins on the PC GPU check (2026-11-30), so these walls get none.
 FLAT = ("fac_plant", "fac_east", "fac_eslot", "fac_se", "fac_se_p", "fac_podium", "fac_stair")
+# The two screens' housings (mesh "screens", its back fac_blue) hold no floors: whole-run cuts laid 29 m slab edges up
+# both their backs (builder 2, 16 Dec 02:18).
+NO_FLOORS = ("screens",)
 FIRST = 4.2          # the first floor's slab, m above the plaza
 LEVEL = 3.6          # floor to floor
 DEPTH = 0.45         # how far a slab edge stands out
@@ -33,6 +36,7 @@ THICK = 0.32
 MIN_LEN = 1.2        # shorter cuts (a triangle's tip) get no ledge
 CONCRETE = (0.70, 0.70, 0.68)
 GLASS_EDGE = (0.50, 0.52, 0.54)   # slab edges across a glass wall: the mullions' grey
+GLASS_IN = 0.15      # a glass wall's slab edge stands this far inside the glass
 
 
 def cut(t, h):
@@ -52,7 +56,7 @@ def main():
     # piece on its own length dropped the short ones, leaving the slab edge as loose dashes (PC check, 2026-11-30).
     cuts = []   # (p0, p1, outward normal, colour)
     for name, mat, tris in meshes:
-        if not mat.startswith(WALLS) or mat in FLAT:
+        if not mat.startswith(WALLS) or mat in FLAT or name in NO_FLOORS:
             continue
         col = GLASS_EDGE if "glass" in mat else CONCRETE
         nr = np.cross(tris[:, 1] - tris[:, 0], tris[:, 2] - tris[:, 0])
@@ -69,6 +73,31 @@ def main():
                 k += 1
                 if seg is not None and np.linalg.norm(seg[1] - seg[0]) > 1e-3:
                     cuts.append((seg[0], seg[1], o, col))
+    # A two-sided wall (each face twice, wound both ways) is a free-standing panel: its back copy laid a ledge out in the
+    # air in front of the glass (the tier-end panels at f34, the 16 Dec join). A cut whose middle lies on a cut facing the
+    # other way is dropped if it faces the ground, and on glass both go (a slab inside a lone pane pokes out its back).
+    cell = lambda p: (round(float(p[1]), 1), int(p[0] // 2), int(p[2] // 2))
+    grid = {}
+    for i, (p0, p1, o, _) in enumerate(cuts):
+        grid.setdefault(cell((p0 + p1) / 2), []).append(i)
+    back = set()
+    for i, (p0, p1, o, col) in enumerate(cuts):
+        m = (p0 + p1) / 2
+        if col != GLASS_EDGE and o[0] * m[0] + o[2] * m[2] >= 0:
+            continue
+        y, cx, cz = cell(m)
+        for dx in (-1, 0, 1):
+            for dz in (-1, 0, 1):
+                for j in grid.get((y, cx + dx, cz + dz), []):
+                    q0, q1, o2, _ = cuts[j]
+                    if np.dot(o, o2) > -0.985:
+                        continue
+                    s = q1 - q0
+                    f = np.clip(np.dot(m - q0, s) / (np.dot(s, s) + 1e-12), 0.0, 1.0)
+                    if np.linalg.norm(q0 + s * f - m) < 0.02:
+                        back.add(i)
+    twins = len(back)
+    cuts = [c for i, c in enumerate(cuts) if i not in back]
     # Join cuts that meet end to end (same level, same facing within 10 degrees); a run shorter than MIN_LEN gets none.
     key = lambda p: (round(float(p[0]), 2), round(float(p[1]), 2), round(float(p[2]), 2))
     parent = list(range(len(cuts)))
@@ -112,17 +141,24 @@ def main():
                 chain.append((a, b, cuts[i][2], cuts[i][3]))
                 nxt = [(j, f) for j, f in at[key(b)] if j != i and j in left]
                 i, e = nxt[0] if nxt else (None, 0)
+            # a piece keeps its own wall's colour: a run from glass onto concrete took the colour (and the glass's set-back)
+            # of whichever cut its chain began at, and the f30 wall's concrete slab edges went in behind the wall
             a, b, o, col = chain[0]
-            for c, d, o2, _ in chain[1:]:
+            for c, d, o2, col2 in chain[1:]:
                 u, v = b - a, d - c
-                if np.dot(u, v) / (np.linalg.norm(u) * np.linalg.norm(v) + 1e-9) > 0.9998:
+                if col2 == col and np.dot(u, v) / (np.linalg.norm(u) * np.linalg.norm(v) + 1e-9) > 0.9998:
                     b = d
                 else:
                     pieces.append((a, b, o, col))
-                    a, b, o = c, d, o2
+                    a, b, o, col = c, d, o2, col2
             pieces.append((a, b, o, col))
     out = []
     for p0, p1, o, col in pieces:
+        # Across a glass wall the slab stands inside the glass, its edge GLASS_IN behind it (the director's fly-around
+        # f34, 16 Dec, 43fdc94f 01:10 "slab edges inside the glass"): out in front they read as loose white blades
+        # standing off the glass. A concrete wall's edge stands DEPTH out, as before.
+        if col == GLASS_EDGE:
+            p0, p1 = p0 - o * (GLASS_IN + DEPTH), p1 - o * (GLASS_IN + DEPTH)
         q0, q1 = p0 + o * DEPTH, p1 + o * DEPTH
         dn = np.array([0.0, -THICK, 0.0])
         up = np.array([0.0, 1.0, 0.0])
@@ -135,7 +171,8 @@ def main():
                 out.append(list(p) + list(nn) + list(col))
     a = np.array(out, "<f4")
     a.tofile(OUT)
-    print("cuts", len(cuts), "pieces", len(pieces), "ledge triangles", len(a) // 3)
+    print("cuts", len(cuts), "pieces", len(pieces), "ledge triangles", len(a) // 3, "two-sided back faces left uncut",
+          twins)
 
 
 if __name__ == "__main__":

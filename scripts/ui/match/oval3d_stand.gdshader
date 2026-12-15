@@ -61,6 +61,11 @@ uniform vec3 occ_low = vec3(0.0);    // and half down
 uniform vec3 occ_level = vec3(0.0);  // and level (the mirrored light's direction only)
 // The sky's reflections are not scaled by the ambient energy as its light is: amb_* x this.
 uniform float ref_scale = 1.0;
+// A light tower's lamp face by day (Oval3DTowers): 70 m up, it sees the far stands and the city below it far more than
+// the grass, so its scattered light takes the stands' grey at the sky's own energy, as the renderer lights it (amb_* x
+// ref_scale); at the ambient energy only 40% of the green went and the MCG's white heads read sage (the director's f32,
+// 16 Dec 2026).
+uniform bool full_fix = false;
 uniform float sheen_k = 1.0;   // PROBE_SHEEN_OFF (fec7e660 15 Dec, mwt only): the grid/seat-file mirrored term x this
 uniform float paint_pass = 0.0;   // PROBE_PAINTPASS (fec7e660 15 Dec, mwt only): 1 = draw the diffuse paint only (light = lit / this)
 // A translucent roof membrane's underside (the Gabba's PTFE, a material named "membrane_lit*"): the sun
@@ -207,7 +212,7 @@ void fragment() {
 	float n_y = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y;
 	float r_y = (INV_VIEW_MATRIX * vec4(reflect(-v, NORMAL), 0.0)).y;
 	// The scattered light, for the face's direction (metal does not scatter).
-	vec3 fix = a.rgb * sky_fix(n_y) * (1.0 - metallic_v);
+	vec3 fix = a.rgb * sky_fix(n_y) * (full_fix && ref_scale > 0.0 ? ref_scale : 1.0) * (1.0 - metallic_v);
 	// The mirrored light, for the direction it mirrors: a face seen at a low angle, or metal,
 	// mirrors the grass below as much as it scatters it (Schlick's share, dulled by roughness).
 	vec3 f0 = mix(vec3(0.04), a.rgb, metallic_v);

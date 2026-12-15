@@ -754,11 +754,15 @@ const WET_LOW_SUN := 0.88
 const EXPOSURE_WET := {"day": 1.0, "twilight": 0.6, "night": 1.0}
 ## Under cloud, the grass's bounce against the sky's own grass colour (_cloud_light): the turf's own throw-back, measured
 ## with grey cards (photo R2's spot, 13 Dec 2026).
-const WET_GRASS_BOUNCE := 4.9
+## Held at the sky's own 1 since 16 Dec 2026: at 4.9 the bounce lit every face that sees the grass lime green (goal posts,
+## light-tower heads, the city, the ground outside; the director's fly-around, 43fdc94f 00:56 "fix it so white is white").
+const WET_GRASS_BOUNCE := 1.0
 ## By day the same (_sky_light, fine and hot): at 1 a grey card facing down over the open turf drew 0.051 of a flat one
 ## in the sun, against the 0.51 the turf itself reads as; at 7.8 it is the turf's own (grey cards at photo 01's light,
 ## 13 Dec 2026; the stands see it only where the grass is in view, grass_view).
-const DAY_GRASS_BOUNCE := 7.8
+## Held at the sky's own 1 since 16 Dec 2026, as on 13 Dec: at 7.8 every face that sees the grass read lime green (goal
+## posts, light-tower heads, the city and the ground outside; the director's fly-around, 43fdc94f 00:56).
+const DAY_GRASS_BOUNCE := 1.0
 ## The overcast you see on a wet day, on screen (_sky_view): near white, as a deck of cloud is in the photos, the turf
 ## under it about a fifth of its brightness (Gabba 3 Feb 2008 and Adelaide Oval 27 Nov 2008, Flickr CC BY-SA, turf to sky
 ## 0.19 and 0.16; the game 0.19 from photo 07's spot, where 0.5 drew a dark slate sky and 1.49).
@@ -1551,7 +1555,10 @@ static func seat_light(path: String, slug: String) -> Dictionary:
 ## grid (<slug>_skl3_<sun>_raw.bin, sky_light) and seat file (<slug>_sea2_<sun>.bin, seat_light), and the one sky-only seat
 ## file (<slug>_sea2_sky.bin). A morning bounce reads the morning sun's ("morning"), every other the mid-afternoon's
 ## ("afternoon"), and rain the mid-afternoon's at sun strength 0.
-const SKY_BAKE := {"mcg": {"morning": "sunm", "afternoon": "sun"}}
+## Switched off for the MCG on 16 Dec 2026 (43fdc94f 00:56): in the director's fly-around its covered stands read far darker
+## and murkier than on 13 Dec, and with the bake off they read as they did then. Its files stay; the MCG's entry was
+## {"mcg": {"morning": "sunm", "afternoon": "sun"}}.
+const SKY_BAKE := {}
 ## The fine day's sun (_sky_light), the one the bake's sun bounce was worked out under.
 const DAY_SUN_ENERGY := 3.2
 ## Its colour.

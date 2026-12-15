@@ -451,6 +451,14 @@ const MATERIAL_FIX := {
 		"mcc_tread_riser": {"metallic_specular": 0.0},
 		"mcc_cage": {"metallic_specular": 0.0},
 		"mcc_void": {"metallic_specular": 0.0},
+		# (16 Dec lv4c, orchestrator 03:00) faces no light reaches. The MCC end's void wall behind its stair (build.py
+		# MCC_VOID_F, f17): 7, 8, 16 from the director's f17 camera where photo 01 has 61, 65, 72; a lift of 3.0 read
+		# 79, 91, 108 (the measured run), so this. The Ponsford doorways' tunnel end (vom_end): R2 and his cameras see it
+		# through the opening, a lit tan wall in R2 (117, 90, 66); the light never reaches it (a 4x lift showed nothing),
+		# so it glows its own tan.
+		"mcc_void_f": {"albedo_color": Color(2.57, 2.44, 2.30), "metallic_specular": 0.0},
+		"vom_end": {"emission_enabled": true, "emission": Color(0.38, 0.30, 0.23), "emission_energy_multiplier": 1.0,
+				"metallic_specular": 0.0},
 		"mcc_hoop": {"metallic_specular": 0.0},
 		# (t62e) t62d's lifts read the ceiling teal and the cheek's foot red: each scaled to the photo's colour there
 		"mcc_void_c": {"albedo_color": Color(3.15, 2.0, 1.76), "metallic_specular": 0.0},

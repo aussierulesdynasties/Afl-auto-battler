@@ -365,17 +365,25 @@ def wall_frames():
 
 
 def wall_radius():
-    """The model's outer wall, ray-measured 1 m over its floor every degree: bearing -> metres from the centre."""
+    """The model's outer wall, ray-measured 1 m over its floor every degree: bearing -> metres from the centre.
+    (16 Dec, the director's f04 "a gap in the floor") Each degree's ray has a ray 0.1 degree either side: at 17, 27 and
+    47 degrees an undercroft's side wall lies exactly in the ray's plane, the ray slid along it into the stand (83-90 m
+    out, 55 m short of the wall) and the plaza ran in under the bottom tier as long thin slivers whose tips stood up
+    through its rows as flecks of pale paving between the seats. A ray reaching in past both its neighbours takes the
+    nearer neighbour's wall."""
     import trimesh
     sc = trimesh.load(MODEL, force="scene")
     mesh = sc.to_geometry() if hasattr(sc, "to_geometry") else sc.dump(concatenate=True)
     ray = trimesh.ray.ray_triangle.RayMeshIntersector(mesh)
-    out = []
-    for b in range(360):
+
+    def hit(b):
         t = math.radians(b)
         d = np.array([math.sin(t), 0.0, -math.cos(t)])
         loc, _, _ = ray.intersects_location([d * 400 + np.array([0, 1.0, 0])], [-d], multiple_hits=False)
-        out.append(float(np.hypot(loc[0][0], loc[0][2])) if len(loc) else 120.0)
+        return float(np.hypot(loc[0][0], loc[0][2])) if len(loc) else 120.0
+    out = []
+    for b in range(360):
+        out.append(max(hit(b), min(hit(b - 0.1), hit(b + 0.1))))
     out = np.array(out)
     return lambda b: float(np.interp(b % 360, np.arange(361), np.r_[out, out[0]]))
 
@@ -616,6 +624,32 @@ def build():
     return g
 
 
+CREASE = 30.0   # degrees: faces meeting at a point closer than this share their normal there (normals below)
+
+
+def normals(v, f):
+    """Each vertex's normal: its own face's, averaged with the faces meeting it at the same point within CREASE.
+    (f30, 16 Dec 2026: the file carried none, and the game drew every gate face lit as if it faced one way across the
+    ground; the plazas took no sun and the grass's green from the horizon, a lime or dark green-grey floor. Flat per
+    quad, the plaza's 2 m quads on the bumpy land shaded as a patchwork; a box's corners, at 90 degrees, stay sharp.)"""
+    t = v[f]
+    fn = np.cross(t[:, 1] - t[:, 0], t[:, 2] - t[:, 0])
+    n = np.zeros_like(v)
+    for k in range(3):
+        np.add.at(n, f[:, k], fn)
+    ln = np.linalg.norm(n, axis=1, keepdims=True)
+    n = np.where(ln > 1e-12, n / np.maximum(ln, 1e-12), [0.0, 1.0, 0.0])
+    _, grp = np.unique(np.round(v / 0.005).astype(np.int64), axis=0, return_inverse=True)
+    grp = grp.ravel()
+    order = np.argsort(grp, kind="stable")
+    s = n.copy()
+    for ix in np.split(order, np.flatnonzero(np.diff(grp[order])) + 1):
+        if len(ix) > 1:
+            G = n[ix]
+            s[ix] = ((G @ G.T) > math.cos(math.radians(CREASE))) @ G
+    return s / np.linalg.norm(s, axis=1, keepdims=True)
+
+
 def export(g, path):
     import trimesh
     scene = trimesh.Scene()
@@ -623,11 +657,11 @@ def export(g, path):
         im, _tile, rough, metal = g.mats[m]
         V = np.array(V, float)
         v = np.c_[V[:, 0], V[:, 2], -V[:, 1]]                 # (east, north, up) -> glTF (x, y up, z south)
-        mesh = trimesh.Trimesh(vertices=v, faces=np.array(Fc), process=False)
+        mesh = trimesh.Trimesh(vertices=v, faces=np.array(Fc), vertex_normals=normals(v, np.array(Fc)), process=False)
         mesh.visual = trimesh.visual.TextureVisuals(uv=np.array(U, float), material=trimesh.visual.material.PBRMaterial(
             name="gate_" + m, baseColorTexture=im, roughnessFactor=rough, metallicFactor=metal, doubleSided=False))
         scene.add_geometry(mesh, node_name="gate_" + m, geom_name="gate_" + m)
-    scene.export(path)
+    scene.export(path, include_normals=True)
     print("wrote", path, sum(len(p[2]) for p in g.parts.values()), "triangles,", len(g.parts), "materials")
 
 

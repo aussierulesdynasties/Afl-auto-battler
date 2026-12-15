@@ -87,6 +87,11 @@ var _order: Array[int] = []         # the banks in the order they get a shadow, 
 var _glows: Array[MeshInstance3D] = []
 ## Every lamp face: [MeshInstance3D, surface, its lit material].
 var _lamps: Array = []              # [MeshInstance3D, surface, lit material] of every lamp face
+## Each lamp face's own material while the towers are off, by its place in _lamps: the stands' light that
+## Oval3DTurf.light_stands gave it, or none. Switched off, a face had none put back, the model's plain material, so by
+## day the lamp faces alone took the sky's whole bounce off the grass: the MCG's white heads read sage green (the
+## director's f32, 16 Dec 2026).
+var _lamp_day: Array = []
 ## The glows' material.
 var _glow_mat: ShaderMaterial
 ## The roof-line lights, or null.
@@ -267,10 +272,19 @@ func set_level(k: float) -> void:
 	if _roofline != null:
 		_roofline.visible = on
 		(_roofline.material_override as ShaderMaterial).set_shader_parameter("strength", lerpf(HEAD_GLOW_DAY, 1.0, nt))
-	for l in _lamps:
+	_lamp_day.resize(_lamps.size())
+	for j in _lamps.size():
+		var l: Array = _lamps[j]
 		if l.size() > 3:   # a roof lamp face: the day's brightness with the towers on by day, the night share at night
 			(l[2] as BaseMaterial3D).emission_energy_multiplier = lerpf(float(l[3]), float(l[4]), nt)
-		(l[0] as MeshInstance3D).set_surface_override_material(int(l[1]), l[2] if on else null)
+		var mi := l[0] as MeshInstance3D
+		var cur := mi.get_surface_override_material(int(l[1]))
+		if cur != l[2]:
+			_lamp_day[j] = cur
+			if cur is ShaderMaterial and (cur as ShaderMaterial).shader.resource_path.ends_with("/oval3d_stand.gdshader"):
+				(cur as ShaderMaterial).set_shader_parameter("full_fix", true)   # the stands' grey at full strength (oval3d_stand)
+		# a roof lamp face off: its own dark unlit glass (l[5], f22); a tower head's: the light it had before (f32)
+		mi.set_surface_override_material(int(l[1]), l[2] if on else (l[5] if l.size() > 5 else _lamp_day[j]))
 
 
 ## Every lamp vertex of the model, in the oval's space; the lamp surfaces kept to light up.
@@ -343,6 +357,11 @@ const ROOF_LAMP := "roof_lamp"
 ## so less of each face is lit): 0.006 / 0.008 / 0.010 -> 75 / 107 / 128 px each, so 0.010. The share depends on the night
 ## light on the faces, so fit it again when the deck night light lands.
 const ROOF_LAMP_NIGHT := 0.010
+## Their faces with the towers off (a fine day): unlit, their paint times this, dark glass. The model bakes them lit (R2
+## is an event with every head on), and that glow showed by day as a row of white boxes over the Warne's top seats (the
+## director's fly-around f22, 16 Dec, 43fdc94f 01:10 "dark by day"). Photo 12 (2024): the unlit heads under the roof are
+## charcoal boxes; at 0.3 the faces took the grass's green bounce and read green.
+const ROOF_LAMP_OFF := 0.15
 ## How the roof lamps' glow is hidden (oval3d_glow_lens): its quads reach up through the roof just above the lamps, and
 ## the depth test cut them off there in a straight line no night photo shows (13 Dec). R2's night frame, grey 0.2 lamp
 ## spacings below that line -> on it: depth test 72 -> 20 (the cut); faded out before the surface behind, 72 -> 12 (still
@@ -382,8 +401,13 @@ func _roof_lights(model: Node3D, oval: Node3D) -> MultiMeshInstance3D:
 				if m != null and m.resource_name.to_lower() in [ROOF_LAMP, ROOF_LAMP + "_slat"] and m.emission_enabled:
 					var dim := m.duplicate() as BaseMaterial3D
 					dim.emission_energy_multiplier = m.emission_energy_multiplier * ROOF_LAMP_NIGHT
+					# with the towers off the faces are unlit glass (dark), not the model's own lit paint
+					var off := m.duplicate() as BaseMaterial3D
+					off.emission_enabled = false
+					off.albedo_color = Color(m.albedo_color * ROOF_LAMP_OFF, m.albedo_color.a)
+					mi.set_surface_override_material(si, off)
 					# + the day and night brightness: set_level slides between them by how dark it is (_night_share)
-					_lamps.append([mi, si, dim, m.emission_energy_multiplier, dim.emission_energy_multiplier])
+					_lamps.append([mi, si, dim, m.emission_energy_multiplier, dim.emission_energy_multiplier, off])
 		# Fitted to night photo n1's radial curve round its far row's lamps (13 Dec): grey level by distance from the
 		# nearest lamp, in lamp spacings, over 0-1.2 spacings (n1 247 at the middle, 198 at 0.5, 145 at 1.0). The game
 		# side was modelled exactly: these quads add linear light after the film, drawn at the 3D view's half size, over
