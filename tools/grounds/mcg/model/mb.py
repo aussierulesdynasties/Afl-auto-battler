@@ -48,7 +48,7 @@ def mat(name):
             except Exception:
                 pass
         m.use_backface_culling = False
-    if name in ('mcc_mesh', 'mcc_bx_gl', 'mcc_rglass'):  # the MCC's glass (drum stairs, the L3 box, L3's rail):
+    if name in ('mcc_mesh', 'mcc_bx_gl', 'mcc_rglass', 'scr_cheek'):  # the MCC's glass (drum stairs, the L3 box, L3's rail), the screens' side walls:
         # see-through (glTF BLEND), the texture's alpha
         nt.links.new(t.outputs['Alpha'], b.inputs['Alpha'])
         for attr, val in (('blend_method', 'BLEND'), ('surface_render_method', 'BLENDED')):

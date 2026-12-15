@@ -119,6 +119,7 @@ static func find_faces(oval: Node3D, ground: Node3D) -> Array:
 			var hit := (node_hit and not by_mat) or (mat != null and _is_screen_name(mat.resource_name))
 			if not hit:
 				continue
+			var bezel := _bezel_of(mi)
 			var arr: Array = m.surface_get_arrays(s)
 			var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
 			var idx: PackedInt32Array = arr[Mesh.ARRAY_INDEX] if arr[Mesh.ARRAY_INDEX] != null else PackedInt32Array()
@@ -139,7 +140,7 @@ static func find_faces(oval: Node3D, ground: Node3D) -> Array:
 				# Upright, and turned to the ground (a screen's sides and top are not its face).
 				if absf(nrm.y) > 0.35 or nrm.dot(inward) < 0.4:
 					continue
-				tris.append([a, b, c, nrm, area, mid])
+				tris.append([a, b, c, nrm, area, mid, bezel])
 	# Group into screens: a triangle joins the first screen it lies near.
 	var groups := []
 	for t in tris:
@@ -150,7 +151,7 @@ static func find_faces(oval: Node3D, ground: Node3D) -> Array:
 				put = true
 				break
 		if not put:
-			groups.append({"first": t[5], "tris": [t]})
+			groups.append({"first": t[5], "tris": [t], "bezel": t[6]})
 	var out := []
 	for g in groups:
 		var area := 0.0
@@ -180,7 +181,7 @@ static func find_faces(oval: Node3D, ground: Node3D) -> Array:
 		# The centre: across and up from the rectangle, out to the screen's front plane.
 		var centre := right * mid2.x + Vector3.UP * mid2.y
 		var c0 := centre - nrm * centre.dot(nrm) + nrm * (front + LIFT)
-		out.append({"centre": c0, "normal": nrm, "right": right, "up": Vector3.UP, "w": w, "h": h})
+		out.append({"centre": c0, "normal": nrm, "right": right, "up": Vector3.UP, "w": w, "h": h, "bezel": g["bezel"]})
 	# A piece of a screen found apart from it (its side panel, a second strip of its face) is
 	# not a screen of its own: a face whose middle lies on a bigger face is dropped.
 	out.sort_custom(func(p, q): return float(p["w"]) * float(p["h"]) > float(q["w"]) * float(q["h"]))
@@ -207,6 +208,16 @@ static func _is_screen_name(s: String) -> bool:
 	return SCREEN_NAMES.has(k)
 
 
+## The drawn bezel's share of a screen's width as its ground sets it (meta "screen_bezel" on the mesh or above it, from
+## GroundModels.SCREEN_BEZEL), else -1: _Face.BEZEL.
+static func _bezel_of(n: Node) -> float:
+	while n != null:
+		if n.has_meta("screen_bezel"):
+			return float(n.get_meta("screen_bezel"))
+		n = n.get_parent()
+	return -1.0
+
+
 ## Every MeshInstance3D at or under n.
 static func _meshes(n: Node) -> Array:
 	var out := []
@@ -230,6 +241,8 @@ func _add_face(f: Dictionary) -> void:
 	add_child(vp)
 	var board := _Face.new()
 	board.screens = self
+	if float(f.get("bezel", -1.0)) >= 0.0:
+		board.bezel = float(f["bezel"])
 	board.size = Vector2(vp.size)
 	vp.add_child(board)
 	_vps.append(vp)
@@ -466,6 +479,8 @@ class _Face:
 	## The dark bezel round the lit picture, a share of the face's width, at the sides and the top
 	## (the MCG's screen in the R2 photo, row by row: 27 px left, 24 px right of a 1086 px face).
 	const BEZEL := 0.0235
+	## This face's bezel: BEZEL unless its ground sets its own (GroundModels.SCREEN_BEZEL; the MCG's 0).
+	var bezel := BEZEL
 
 	## The scoreboard: each club's band with its name, goals.behinds and points, and the clock line
 	## under them; the GOAL card instead while one is up.
@@ -490,7 +505,7 @@ class _Face:
 			var y := h * 0.06 + side * (row_h + h * 0.04)
 			# The colour runs out to the screen's thin dark bezel, as the real screen is lit to its edges
 			# (the top band from the bezel down); the text below keeps its own margins from y.
-			var bz := w * BEZEL
+			var bz := w * bezel
 			var top := bz if side == 0 else y
 			draw_rect(Rect2(bz, top, w - 2.0 * bz, y + row_h - top), cols[0])
 			var ink: Color = Oval3DScreens.ink_on(cols[0], cols[1])
@@ -563,7 +578,7 @@ class _Face:
 	## The bezel is the screen's hardware, so nothing shown covers it: a dark frame BEZEL x the
 	## face's width all round (on the scoreboard the bands stop at it and its foot is the dark clock line).
 	func _draw_bezel(w: float, h: float) -> void:
-		var bz := w * BEZEL
+		var bz := w * bezel
 		draw_rect(Rect2(0, 0, w, bz), BG)
 		draw_rect(Rect2(0, h - bz, w, bz), BG)
 		draw_rect(Rect2(0, 0, bz, h), BG)
@@ -584,7 +599,7 @@ class _Face:
 	## ("3/4 TIME") goes in the box in capitals, as the photo's "FINAL SCORE", with nothing at the left; on one line
 	## (the photo's two lines read ~4 px at the goals camera, and the stand in front hides the box's top there).
 	func _draw_clock(font: Font, w: float, h: float, clock: String) -> void:
-		var bz := w * BEZEL
+		var bz := w * bezel
 		var bar_h := h * CLOCK_BAR
 		var y0 := h - bz - bar_h
 		draw_rect(Rect2(bz, y0, w - 2.0 * bz, bar_h), BAR_NAVY)

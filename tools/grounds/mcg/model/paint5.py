@@ -564,7 +564,12 @@ for n in ('sw_fascia', 'sw_board'):
     a, p = img(2.0, 1.0); rows(a, p, 0, 1.0, (200, 200, 196)); save(n, a, (2.0, 1.0))
 # (e1) L3's beam: its true grey, photo R2's median over the beam face (overcast, x 20-670 y 1350-1388: 154, 143, 141),
 # no lift in GroundModels.gd (the teal was a lift on a light grey); its darkness in shade is the light's, not the paint's
-a, p = img(2.0, 1.0); rows(a, p, 0, 1.0, (154, 143, 141)); save('sw_fascia3', a, (2.0, 1.0))
+# (ORCH 15 Dec 21:32) photos 05, 06, 07: L3's front is a thin fascia carrying the stand's LED sign ribbon, not a wide pale
+# strip. Photo 06 (2022, plain stretch x 150-450, y 58-80): the fascia's pale line 5 px, the ribbon 10 px, a dark lower
+# edge 4 px (0.26 / 0.53 / 0.21 of the band); the ribbon's base dark navy as its SHANE WARNE STAND panel (05, 06). The
+# tile 1.08 m high: the bowl's L3 face is 1.077 m on its 0.4 m lean (v = slant length / tile height, from its foot)
+a, p = img(2.0, 1.08); rows(a, p, 0, 0.28, (150, 152, 152)); rows(a, p, 0.28, 0.85, (30, 40, 62)); rows(a, p, 0.85, 1.08, (62, 66, 72))
+save('sw_fascia3', a, (2.0, 1.08))
 # (b3) the Warne's L3 front balustrade (photo R2, display y 1350-1380 at x 200-460): a pale solid panel as the fascia
 # (R2 158, 148, 147 v the fascia's 154, 143, 141 paint), a pale post every 0.765 m (rays at R2's posts, display x 174
 # and 403 at y 1365: b 229.44-232.00 over 6 gaps at r 102.6) 0.06 m wide, and a pale top rail 0.08 m, both 1.18x the
@@ -601,6 +606,31 @@ box(16.25, 16.31, MUL[0], MUL[-1], (52, 51, 52))
 # (b2, 13 Dec) paints <= 1: the s2 fit (36, 37, 41) was against the current light; back to R2's own 21, 22, 24. Refit after the light
 box(17.66, BOXH[1], BOXB[0], BOXB[1], (21, 22, 24))
 save('sw_box', a, (BOXW, BOXH[1] - BOXH[0]))
+# (C, ORCH 15 Dec 20:48: g5's blank bands) the box storey's glazing all along the stand, as photos 07 (2013) and 05
+# (2024) show it under L3's front: sw_box's lines at their heights (the wall's v is its height: tile 20 m tall from
+# model z 0), concrete under the board row, a sill, the glass to 17.66 with its transom, the dark head to the beam; a
+# mullion every 1.4 m (sw_box's spacing). L2a's back wall (sw_recess_glz) the same glass and mullions. The wall is the
+# section's face from L2a's back floor (point 8, h 9.85), its v 0 there (sw_recess_glz's v from model z 0)
+WARNE_L2A_BACK = 9.85  # build.py WARNE['L2a'][3]
+# (ORCH 21:52) the glazing's foot at the board row's top, turf 15.70 (hb 14.15 + WARNE_BRD_H 1.55): dark glass over the boards
+SWV = 20.0; yz = lambda a, h, h0: int(round((1 - (h - h0) / SWV) * a.shape[0]))
+def swglass(n, rows_, hv=4.2):  # rows_: (h0, h1, colour) bands over the glass; hv: the height at the tile's v 0
+    a, p = img(1.4, SWV, 64); a[:, :, 3] = 255; a[:, :, :3] = (82, 80, 83)
+    for h0, h1, c in rows_: a[max(0, yz(a, h1, hv)):yz(a, h0, hv), :, :3] = c
+    a[:, :int(0.04 * p), :3] = (42, 41, 42); a[:, a.shape[1] - int(0.04 * p):, :3] = (42, 41, 42); save(n, a, (1.4, SWV))
+swglass('sw_recess', [(0.0, 15.70, (145, 135, 133)), (15.70, 15.76, (52, 51, 52)), (17.66, 29.85, (21, 22, 24))],
+        hv=WARNE_L2A_BACK)  # (ORCH 21:32) over the raised board row: its sill at the row's top, no transom
+swglass('sw_recess_glz', [])
+# the board row over L2b's back row (07 and 05: mixed sponsor boards, mostly white, some blue, one red, on the dark
+# recess); (ORCH 21:32) raised to photo 05's height, the boards most of the recess: the row 2.5 m (build.py
+# WARNE_BRD_H), boards h 15.0-16.6 (L2b's back seats hide the row's foot); v 0-1 up the row, u by arc length
+BRD = [(3.6, (238, 238, 234)), (3.0, (40, 90, 170)), (4.2, (238, 238, 234)), (3.0, (120, 124, 128)),
+       (3.6, (238, 238, 234)), (3.0, (190, 40, 45)), (4.2, (238, 238, 234)), (3.0, (40, 90, 170))]
+BW = sum(w + 0.4 for w, _ in BRD); a, p = img(BW, 1.55, 64); a[:, :, 3] = 255; a[:, :, :3] = (21, 22, 24); u = 0.2
+for w, c in BRD:
+    a[int(0.03 * p):int(0.70 * p), int(u * p):int((u + w) * p), :3] = c; u += w + 0.4  # (ORCH 21:52) 0.67 m: photo 05's row
+    # ~25 px over a ~55 px seat block (0.45), its foot where it was (0.85 m over hb), dark glazing over it
+save('sw_board', a, (BW, 1.55))
 # (e2) the slab's underside over the set-back wall: the box's true concrete (its darkness is the light's)
 a, p = img(2.0, 2.0); rows(a, p, 0, 1.0, (145, 135, 133)); save('sw_conc', a, (2.0, 2.0))
 a, p = img(1.0, 1.0); rows(a, p, 0, 1.0, (250, 248, 240)); save('sw_lamp', a, (1.0, 1.0))
@@ -623,6 +653,9 @@ a, p = img(2.0, 0.35); rows(a, p, 0, 0.35, (48, 50, 56)); rows(a, p, 0.05, 0.17,
 a, p = img(1.5, 3.6); rows(a, p, 0, 3.6, (220, 222, 226)); rows(a, p, 0, 0.9, (50, 52, 56))
 for z in (1.5, 2.6): rows(a, p, z, z + 0.07, (62, 64, 70))
 a[:, :int(0.08 * p), :3] = (62, 64, 70); save('scr_glass', a, (1.5, 3.6))
+# (sb, 15 Dec) the screens' side walls: clear glass. Photo 07's left wall: its panes against the sky read 0.6-0.75 of the
+# open sky beside them (linear); a slate tint at 30% over the sky gives that (fit). Its frame is scr_frame's own beams.
+a, p = img(1.0, 1.0); rows(a, p, 0, 1.0, (40, 55, 60)); a[:, :, 3] = 77; save('scr_cheek', a, (1.0, 1.0), alpha=True)
 # (j3) the box storeys under L3 (build.py BOX), photo R2's sRGB medians x 1.25 (the j2 render's ratio there). Image row 0
 # is each band's top; the banded ones fit their band exactly (v 0-1).
 # (b2, 13 Dec) paints <= 1: the x1.25 lift reversed in the space it was applied (sRGB tile values), BK = 1.0, every
@@ -715,16 +748,10 @@ def paint_twr(TOP):  # (b2) the atlas from z 6.3 to TOP: 40.6 here (its old size
     for x in (0.0, TW / 2 - 0.05, TW - 0.1): a[int(Z(17.3) * p):int(Z(15.0) * p), int(x * p):int((x + 0.1) * p), :3] = K((60, 58, 56))
     save('twr_front', a, (TW + TR, 1.0))
 paint_twr(40.6)
-# (b1d, painted last: its grain draw leaves the other tiles as they were) the fascia under each face, its top 1.6 m (build.py screens_all: u across 28 m centred on the housing's middle,
-# v up to the face's foot). Photo R2 display y 1025-1080: grey (55, 53, 55), faint joints every ~1.5 m, louvred vent grilles
-# (39, 37, 42) ~1.33 m wide from 0.25 m under the face, centred 0, +-6.0 and +-10.5 m from the middle (x 947, 1132, 1382,
-# 1627, 1817 over the face's 862-1905 = 25.2 m)
-a, p = img(28.0, 1.6, 32); rows(a, p, 0, 1.6, (55, 53, 55))
-for k in range(-9, 10): x = int((14.0 + 1.5 * k) * p); a[:, x:x + 1, :3] = (47, 46, 49)
-for e in (-10.5, -6.0, 0.0, 6.0, 10.5):
-    x0, x1 = int((14.0 + e - 0.665) * p), int((14.0 + e + 0.665) * p); a[int(0.25 * p):, x0:x1, :3] = (39, 37, 42)
-    for k in range(int(0.25 * p) + 2, a.shape[0], 3): a[k:k + 1, x0:x1, :3] = (30, 29, 33)
-save('scr_fascia', a, (28.0, 1.6))
+# (b1d) the fascia under each face was R2's grey louvred band here; (sb r3d, ruling 3) it is now photo 07's window band,
+# painted at the end of this file. This draw is the old tile's grain draw from R, kept so every tile after it keeps its
+# seeded grain
+R.normal(0, 1.2, (int(1.6 * 32), int(28.0 * 32)))
 # (b2, 13 Dec, painted last so every tile above keeps its seeded grain) the Ponsford box band's detail from photo R2 (display
 # x 1000-1600, y 1383-1575; the zoom at ~2x shows a mullion every ~4.6 m, as the tile). Colours are R2's own medians (no lift).
 # The glazed boxes: the interior behind the glass, low in it (2.05-2.3 m down the 2.44 m band, ~17% of that strip lit
@@ -734,7 +761,10 @@ for u0, u1 in ((0.45, 1.55), (2.35, 2.95), (3.45, 4.25)):
     a[int(1.75 * p):int(2.3 * p), int(u0 * p):int(u1 * p), :3] = (40, 52, 48)
     a[int(1.75 * p):int(1.8 * p), int(u0 * p):int(u1 * p), :3] = (175, 178, 168)
     for u in np.arange(u0, u1 - 0.05, 0.55): a[int(1.75 * p):int(2.05 * p), int(u * p):int((u + 0.05) * p), :3] = (175, 178, 168)
-a[int(0.5 * p):, :int(0.12 * p), :3] = (46, 45, 45); rows(a, p, 2.3, 2.38, (120, 120, 117)); save('box_glass', a, (4.6, 1.0))
+a[int(0.5 * p):, :int(0.12 * p), :3] = (46, 45, 45); rows(a, p, 2.3, 2.38, (120, 120, 117))
+# (ORCH 15 Dec, g3's flat dark band) photo 02 (day): pale mullions about every 1.15 m across the boxes' glass
+for u in (1.15, 2.3, 3.45): a[int(0.5 * p):int(2.3 * p), int(u * p):int((u + 0.06) * p), :3] = (150, 150, 147)
+save('box_glass', a, (4.6, 1.0))
 # the floor slab: one sign every 13.8 m (R2: ~0.6 m panels, one per 8-15 m, ~3.2 m wide), the game's own name on it, no sponsor
 a, p = img(13.8, 0.8); rows(a, p, 0, 0.8, (124, 111, 103)); rows(a, p, 0, 0.05, (88, 80, 75))
 x0, x1, y0, y1 = int(1.0 * p), int(4.2 * p), int(0.12 * p), int(0.72 * p); a[y0:y1, x0:x1, :3] = (32, 84, 160)
@@ -780,7 +810,13 @@ wsec(502.802, 509.921, (193, 204, 196), 0.36); wsec(502.802, 509.921, (37, 39, 3
 for u0, u1 in ((502.802, 502.872), (503.273, 503.297), (504.003, 504.285), (505.506, 505.576), (506.868, 507.056), (508.37, 508.441),
                (509.587, 509.611), (509.754, 509.921)): wsec(u0, u1, (40, 40, 40), 0.36)
 wsec(509.921, 529.441, (27, 30, 26)); wsec(529.441, 530.018, (193, 204, 196), 0.36); wsec(529.441, 530.018, (37, 39, 33), 0.0, 0.36)
-wsec(530.018, 531.632, (27, 30, 26)); a[:, :, 3] = 255
+wsec(530.018, 531.632, (27, 30, 26))
+# (ORCH 15 Dec, the survey's g3: the Ponsford's middle level read as a blank slot) photo 02 (2016, day, the Ponsford's
+# glazed suites behind the middle tier): pale frames about every 1.5 m across the glass, a pale head line over it
+for g0, g1 in ((509.921, 529.441), (530.018, 531.632)):
+    for u in np.arange(g0 + 0.75, g1 - 0.3, 1.5): wsec(u, u + 0.1, (150, 150, 147), 0.3)
+    wsec(g0, g1, (150, 150, 147), 0.3, 0.38)
+a[:, :, 3] = 255
 save('recess_wall', a, (LW, 1.0))
 # the slab, 0.8 m: R2's signs at their own places and widths (display y 1480-1505 medians), the game's ringed mark centred
 # on each (no sponsor): dark (37, 35, 39), blue (0, 78, 137), blue (16, 84, 121), red (110, 40, 52), grey (59, 56, 57),
@@ -840,7 +876,8 @@ MAINP = {'CONC': (150, 152, 152),   # paint.py conc_grey
          'MULL': (52, 56, 60),      # glazing(): mullions
          'RAIL': (20, 22, 24),      # tier_rail's bars
          'TREAD': (92, 96, 102), 'RISER': (70, 74, 80),  # paint.py tread_dark, tread_dark_riser
-         'BAND': (204, 206, 206)}   # main's pale band under each tier lip (tier_fascia)
+         'BAND': (204, 206, 206),   # main's pale band under each tier lip (tier_fascia)
+         'GLASS07': (160, 170, 184)}  # (sb r3c) the stair towers' glass by day: photo 07's grey-blue, its level (see twr_front)
 # tier_ribbon (43fdc94f 22:38, option a): main's dark steel, the white ring + DYNASTIES kept (the real one is an LED ad
 # ribbon; the game's fence boards have no red of their own, each is drawn in the clubs' colours)
 
@@ -887,9 +924,14 @@ G = 'GLASS'
 # band over the glass; the base storeys' concrete by its ratio to the slab; the pale balustrade paint_white; the lit soffit
 # and the short tower's foot band (G2) flat concrete
 DK, CN = (45, 44, 49), (106, 96, 93)
-recolour('twr_front', [((243, 243, 241), G, None), ((243, 242, 240), G, None), ((232, 229, 228), G, None),
-    ((233, 231, 231), G, None), ((238, 232, 227), G, None), ((247, 245, 242), G, None), ((250, 250, 250), G, None),
-    ((150, 152, 147), G, None), ((192, 195, 197), G, None), ((190, 188, 193), 'PALE', None),
+# (sb r3c, 43fdc94f 15 Dec 08:05 #1) the columns beside the LED (these towers' fronts) by day as photo 07: grey-blue
+# glass at 07's level (its right column 135 mean over panes and mullions), no lift; this replaces PAINTS=MAIN for this
+# tile and scr_glass. R2 (an evening photo, lights on) is their lit look: GroundModels LIT_ROOMS lights them after dark.
+# The glass's darker runs by their ratio to it.
+GP, GW = 'GLASS07', (243, 243, 241)
+recolour('twr_front', [((243, 243, 241), GP, None), ((243, 242, 240), GP, None), ((232, 229, 228), GP, GW),
+    ((233, 231, 231), GP, GW), ((238, 232, 227), GP, GW), ((247, 245, 242), GP, None), ((250, 250, 250), GP, None),
+    ((150, 152, 147), GP, GW), ((192, 195, 197), GP, GW), ((190, 188, 193), 'PALE', None),
     ((196, 186, 181), 'CONC', None), ((128, 114, 105), 'CONC', None), ((114, 109, 106), 'CONC', None),
     ((106, 96, 93), 'CONC', CN), ((78, 70, 68), 'CONC', CN), ((50, 44, 41), 'DARK', DK), ((55, 50, 48), 'DARK', DK),
     ((45, 44, 49), 'DARK', DK), ((43, 43, 48), 'DARK', DK), ((57, 55, 61), 'DARK', DK), ((60, 58, 61), 'DARK', DK),
@@ -898,32 +940,44 @@ recolour('twr_front', [((243, 243, 241), G, None), ((243, 242, 240), G, None), (
 # the Ponsford boxes' glass: panes main's glass; the lit rooms behind (seat groups, frames) are night light -> glass too;
 # the transom and frames main's mullion; the balustrade at the foot paint_white by its ratio to R2's pale (158, 145, 141)
 recolour('box_glass', [((22, 24, 25), G, None), ((40, 52, 48), G, None), ((175, 178, 168), G, None),
-    ((46, 45, 45), 'MULL', None), ((120, 120, 117), 'PALE', (158, 145, 141))])
-# the screen housing: frame / hood / bays / fascia dark steel by their ratio to the frame (54, 53, 58); the hood and bays
+    ((46, 45, 45), 'MULL', None), ((120, 120, 117), 'PALE', (158, 145, 141)), ((150, 150, 147), 'CONC', None)])
+# the screen housing: frame / hood / bays dark steel by their ratio to the frame (54, 53, 58) (the fascia: 07's band, below); the hood and bays
 # are openings (main's screen black, by their ratio to the hood); louvre slats paint_white; tower glass main's glass
 FR = (54, 53, 58)
 recolour('scr_frame', [(FR, 'DARK', None)])
 recolour('scr_dark', [((22, 23, 27), 'BLACK', None)])
 recolour('scr_bay', [((18, 19, 22), 'BLACK', (22, 23, 27)), ((10, 10, 12), 'BLACK', (22, 23, 27))])
-recolour('scr_fascia', [((55, 53, 55), 'DARK', None), ((47, 46, 49), 'DARK', (55, 53, 55)),
-    ((39, 37, 42), 'DARK', (55, 53, 55)), ((30, 29, 33), 'DARK', (55, 53, 55))])
 recolour('scr_louvre', [((50, 50, 56), 'DARK', None), ((215, 215, 218), 'PALE', None)])
-recolour('scr_glass', [((220, 222, 226), G, None), ((50, 52, 56), 'DARK', None), ((62, 64, 70), 'DARK', (50, 52, 56))])
+# (sb r3c #1) the towers' other glass faces (and Punt Road's) the same 07 grey-blue as the city end's fronts
+recolour('scr_glass', [((220, 222, 226), GP, None), ((50, 52, 56), 'DARK', None), ((62, 64, 70), 'DARK', (50, 52, 56))])
 # the Warne's tiles (sw_*): their GroundModels tints go to 1.0 (untinted)
 recolour('sw_box', [((145, 135, 133), 'CONC', None), ((82, 80, 83), G, None), ((42, 41, 42), 'MULL', None),
     ((52, 51, 52), 'MULL', None), ((21, 22, 24), 'DARK', None)])  # its head (G2): flat dark steel
 recolour('sw_balus', [((154, 143, 141), 'CONC', None), ((182, 169, 166), 'CONC', (154, 143, 141))])
-for n in ('sw_fascia', 'sw_board', 'sw_fascia3', 'sw_conc', 'sw_recess', 'sw_recess_lo'): flat(n, 'CONC')
+for n in ('sw_fascia', 'sw_conc', 'sw_recess_lo'): flat(n, 'CONC')
+recolour('sw_fascia3', [((150, 152, 152), 'CONC', None), ((62, 66, 72), 'DARK', None)])  # the ribbon's navy kept as drawn
+# (C) the box storey's glazing and the board row: drawn lines, main's paints; the boards' colours as drawn
+SWG = [((145, 135, 133), 'CONC', None), ((82, 80, 83), G, None), ((42, 41, 42), 'MULL', None), ((52, 51, 52), 'MULL', None),
+       ((21, 22, 24), 'DARK', None)]
+recolour('sw_recess', SWG); recolour('sw_recess_glz', SWG)
+recolour('sw_board', [((21, 22, 24), G, None), ((238, 238, 234), 'PALE', None)])
 for n in ('sw_tread', 'sw_tread2'): flat(n, 'TREAD')
 for n in ('sw_tread_riser', 'sw_tread2_riser'): flat(n, 'RISER')
-flat('sw_soffit', 'DARK'); flat('sw_ribbon', 'DARK'); flat('sw_recess_glz', G)
+flat('sw_soffit', 'DARK'); flat('sw_ribbon', 'DARK')
 for n in ('sw_lamp', 'box_lamp', 'globe_lamp'): flat(n, 'PALE')  # lamps unlit (G2: no glow)
 # the box storeys' bands and recesses: concrete (their night darkness is the light's), the L2 front band main's pale band
 recolour('recess_soffit', [((38, 36, 35), 'CONC', None), ((20, 20, 22), 'CONC', (38, 36, 35))])
 for n in ('recess_col', 'void_ceil', 'void_col'): flat(n, 'CONC')
 flat('tier_band', 'BAND')
 recolour('void_back', [((22, 21, 22), 'CONC', None), ((120, 126, 120), G, None)])
-flat('recess_wall', 'CONC'); flat('box_slab', 'CONC')  # G2
+# (ORCH 15 Dec 20:48, was G2 flat: the blank back wall and slab of the survey's g3) the box level's drawn structure kept,
+# main's paints: the wall concrete, its glass (lit run and dark boxes) main's glass, frames and head concrete, doors and
+# screens dark; the slab concrete, its signs as drawn (the game's mark)
+recolour('recess_wall', [((82, 79, 72), 'CONC', None), ((193, 204, 196), G, None), ((27, 30, 26), G, None),
+    ((37, 39, 33), 'MULL', None), ((40, 40, 40), 'MULL', None), ((150, 150, 147), 'CONC', None), ((203, 212, 212), 'PALE', None),
+    ((20, 20, 22), 'BLACK', None), ((29, 29, 33), 'BLACK', None), ((64, 64, 64), 'DARK', None), ((75, 75, 74), 'DARK', None),
+    ((50, 50, 50), 'DARK', None), ((41, 52, 65), 'DARK', None), ((167, 132, 90), 'DARK', None)])
+recolour('box_slab', [((124, 111, 103), 'CONC', None), ((88, 80, 75), 'CONC', (124, 111, 103))])
 # the Ponsford L3 portal: the doorway dark steel by its ratio to the recess; the side boxes and lids paint_white
 recolour('pon_door', [((40, 38, 41), 'DARK', None), ((36, 34, 38), 'DARK', (40, 38, 41)), ((58, 54, 58), 'DARK', (40, 38, 41))])
 PB = (176, 162, 157)
@@ -935,5 +989,41 @@ recolour('tier_rail_po', [((16, 18, 20), 'RAIL', None)]); flat('tier_balus_po', 
 # the ribbon: its structure and the game's mark kept, its base main's dark steel (22:38)
 recolour('tier_ribbon', [((178, 86, 89), 'DARK', None), ((250, 250, 250), 'PALE', None)],
          ((0, 0, 0), 'PALE', (250, 250, 250)))  # the letters' soft edges by their brightness to the white
+# (sb band_r2: 43fdc94f 15 Dec 11:50, AGY) the band under each LED, between the top row and the screen's foot, as photo
+# R2 (2022; the screens were replaced after photo 07's 2013 windows, and the newer photo rules what exists): a solid dark
+# wall of 1.5 m panels with louvred vents. Measured on R2 (LED face x 862-1905 = 25.24 m, 41.3 px/m, rows 1026-1086):
+# panel joints at e = 0.75 + 1.5 k (dips at +-2.27, +-3.77, +-8.27), five vents 1.4 m wide filling the panels at e 0,
+# +-6.0, +-10.5 (edges x 917-974, 1104-1161, 1354-1410, 1601-1661, 1786-1848), their tops 0.25 m under the face
+# (10-11 px), running down behind the seats (kept to 1.6 m, the b1d read); a door 1.05 m wide in each end panel
+# (e +-11.41 to +-12.45), its head groove 0.2 m under the face. Structure from R2, colour not: R2 is an evening photo,
+# so its medians (wall 55, 53, 55; joints 47, 46, 49; vents 39, 37, 42; door 67, 65, 67) are drawn, then recoloured by
+# kind (below, the PAINTS=MAIN rule): main's dark steel by each one's ratio to the wall, so by day it is the dark panel
+# the day photos read (62 painted, 07's dark housing 60-67), the same paint as the frame above it (R2: wall 55 v frame
+# 54). Row 0 = the LED's foot; u centred on the LED (build.py screens_all: u = (e - lc + 14) / 28,
+# v = (z - (zf - 3)) / 3), so the stands' wall under it carries the same panels. Punt Road: NO PHOTO, the same tile
+# (the pattern is symmetric about the LED's centre, so mirrored it is the same)
+FW, FJ, FV, FS, FD, FG = (55, 53, 55), (47, 46, 49), (39, 37, 42), (30, 29, 33), (67, 65, 67), (41, 40, 43)
+a, p = img(28.0, 3.0, 64); X = lambda e: int((14.0 + e) * p)
+rows(a, p, 0, 3.0, FW)
+for k in range(-10, 10): a[:, X(0.75 + 1.5 * k) - 1:X(0.75 + 1.5 * k) + 1, :3] = FJ
+for e in (-10.5, -6.0, 0.0, 6.0, 10.5):
+    a[int(0.25 * p):int(1.6 * p), X(e - 0.7):X(e + 0.7), :3] = FV
+    for k in range(int(0.25 * p) + 2, int(1.6 * p), 6): a[k:k + 2, X(e - 0.7):X(e + 0.7), :3] = FS  # the slats
+for s in (-1, 1):
+    x0, x1 = sorted((X(s * 11.41), X(s * 12.45)))
+    a[int(0.2 * p):int(1.6 * p), x0:x1, :3] = FD; a[int(0.2 * p):int(0.24 * p), x0:x1, :3] = FG
+save('scr_fascia', a, (28.0, 3.0))
+recolour('scr_fascia', [(c, 'DARK', FW) for c in (FW, FJ, FV, FS, FD, FG)])
+# (sb r3g, 43fdc94f 19:29 #1) the louvred band's underside outboard of each side of the slab (build.py screen_setback,
+# 3.25 m across x 16.9 m front to face; u 0 by the slab, 1 outboard; row 0 = the front edge). R2's pale runs (rows
+# 154-420 at x 811 and 1962) cast onto the underside plane (z 41.55), offset-corrected, metres back from R2's front edge,
+# both sides alike within 0.1 m: a single slat then four pairs, 0.7 m deep each; across it a dark strip by the slab
+# (0.4 m), the slats 2.05 m, a dark outer frame 0.8 m. Pale and dark as scr_louvre's (the towers' louvres)
+a, p = img(3.25, 16.9, 32); rows(a, p, 0, 16.9, (50, 50, 56)); X = lambda e: int(e * p)
+for t0, t1 in ((0.46, 1.14), (2.71, 3.48), (3.90, 4.62), (6.21, 6.96), (7.43, 8.12), (9.74, 10.48), (10.95, 11.64),
+               (13.30, 14.02), (14.51, 15.16)):
+    a[int(t0 * p):int(t1 * p), X(0.4):X(2.45), :3] = (215, 215, 218)
+save('scr_corner', a, (3.25, 16.9))
+recolour('scr_corner', [((50, 50, 56), 'DARK', None), ((215, 215, 218), 'PALE', None)])
 json.dump(TILE, open(OUT + 'tiles.json', 'w'))
 print('tier fronts painted')

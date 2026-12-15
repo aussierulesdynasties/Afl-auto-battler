@@ -118,6 +118,12 @@ var _card_mat: ShaderMaterial
 var _meshes: Array = []      # each body dressed (Oval3DCrowdDress): its parts in UV.y
 ## Each chunk of seats as its draws: {people: a batch per body, cards: one batch}.
 var _chunks: Array = []      # [{people: [MultiMeshInstance3D per body], cards: MultiMeshInstance3D}]
+## The sky-light bake (Oval3DTurf.SKY_BAKE, fec7e660 15 Dec): each supporter lit by his seat's light in the ground's seat
+## files, as the seats are (43fdc94f's ruling 2: a crowd member gets his seat's light). His seat's index in them goes in his
+## instance numbers (_pack_light); Oval3DTurf hands over the files' light for the look drawn (bake_light).
+var _seat_front := Vector3.BACK   # the seat template's front in its own frame (the seat files')
+## Supporters whose seat is not in the bake's files (must be 0).
+var probe_missing := 0
 
 
 ## The stand round an ellipse a x b m (the fence line), STAND_DEPTH deep, rising to rise_to m,
@@ -147,6 +153,10 @@ func build_on_seats(seats: Array, tmpl: PackedVector3Array, home: Array, away: A
 	if cs == null:
 		return
 	_materials(cs, home, away, home_g, away_g)
+	var sd: Dictionary = _turf().bake_seats(slug)
+	var places: Dictionary = sd.get("at", {})
+	_seat_front = sd.get("front", Vector3.BACK)
+	probe_missing = 0
 	var spot := sitting_spot(tmpl)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 2026
@@ -170,8 +180,21 @@ func build_on_seats(seats: Array, tmpl: PackedVector3Array, home: Array, away: A
 		var th := fposmod(atan2(at.origin.z, at.origin.x), TAU)
 		var sector := int(th / TAU * SECTORS) % SECTORS
 		var tier := 0 if at.origin.y < cuts[0] else (1 if at.origin.y < cuts[1] else 2)
-		per[sector * SEAT_TIERS + tier].append(_supporter(cs, rng, at, _side_at(lay, rng, to_field * at.origin)))
+		var e := _supporter(cs, rng, at, _side_at(lay, rng, to_field * at.origin))
+		if not places.is_empty():
+			var k: int = places.get(t.origin, -1)
+			e.append(k)
+			if k < 0:
+				probe_missing += 1
+			# his SEAT's front in this node's frame (not his own: he is turned up to 0.3 rad and leans), as a byte of turn about
+			# the vertical, 1.4 degrees a step; the shader turns it into the world with crowd_turn (this node's basis now, so it
+			# follows the ground's half turn at a change of ends: fec7e660 15 Dec) and takes the world's up for the seat's
+			var fw: Vector3 = t.basis * _seat_front
+			e.append(int(roundf(fposmod(atan2(fw.x, fw.z), TAU) / TAU * 256.0)) % 256)
+		per[sector * SEAT_TIERS + tier].append(e)
 	_chunked(cs, per)
+	if not places.is_empty():
+		print("CROWDLIGHT supporters ", supporters, " without a probe ", probe_missing)
 
 
 ## Where each kind of supporter sits on this ground (_side_at reads it): pos are the seats in the
@@ -394,6 +417,29 @@ func _materials(cs: Oval3DCrowdSet, home: Array, away: Array, home_g := {}, away
 func set_now(t: float) -> void:
 	for m: ShaderMaterial in _people_mats + ([_card_mat] if _card_mat else []):
 		m.set_shader_parameter("now", t)
+	_set_turn()
+
+
+## The supporters' paint under the bake (oval3d_crowd_light crowd_paint, fec7e660 15 Dec; 43fdc94f 20:12 "match its stand/turf
+## ratio"): their colours were set under the old flat light, about twice the open sky's, as the seat paints were. Fitted at the
+## game's main camera (early afternoon, the city end's stands in their own shade) to the 2024 Essendon v Hawthorn photo
+## (Wikimedia Commons, CC BY-SA 4.0, look only): its shaded end stand's crowd reads 0.26-0.28 of the sunlit turf on screen
+## (median), the game's 0.25-0.29 at 3.0 with the frame averaged in linear light over 3 x 3 pixels first, as the photo's lens and
+## downscale average a crowd's dark and light clothes (sharp game pixels read 0.17-0.18: the median lands on the dark ones).
+const PAINT_BAKE := 3.0
+## This node's basis when the turn was last handed to the shaders (crowd_turn).
+var _turn := Basis()
+
+
+## The seats' fronts are packed in this node's frame; the shaders turn them into the world by this node's basis now, so the
+## light keeps to each man's facing when the ground turns half a turn at a change of ends.
+func _set_turn(force := false) -> void:
+	var b := global_transform.basis.orthonormalized() if is_inside_tree() else Basis()
+	if not force and b.is_equal_approx(_turn):
+		return
+	_turn = b
+	for m: ShaderMaterial in _people_mats + ([_card_mat] if _card_mat else []):
+		m.set_shader_parameter("crowd_turn", b)
 
 
 ## A goal at time t (s): side 0 (home) or 1 (away)'s supporters rise, most of them, each a
@@ -550,6 +596,47 @@ func _chunked(cs: Oval3DCrowdSet, per: Array) -> void:
 		_chunks.append(chunk)
 
 
+
+## Oval3DTurf by path, not by name: naming it would tie this class to Oval3D and GameDB at compile time, and the
+## tools that build a crowd under `godot --script` would fail before the autoloads exist (lint autoload-reach).
+static func _turf() -> GDScript:
+	return load("res://scripts/ui/match/Oval3DTurf.gd")
+
+
+## The bake's light on the supporters for the look drawn (Oval3DTurf._bake_light, whenever the look is drawn): the day seat
+## file and the sky-only one (Oval3DTurf.seat_light; {} for none), the renderer's light on an open white face turned up (k)
+## and the sun's strength over the bake's (s, 0..1): each supporter reads both files at his seat's index and mixes them by s.
+func bake_light(day: Dictionary, sky: Dictionary, k: Vector3, s: float) -> void:
+	var on := not day.is_empty() and not sky.is_empty()
+	var tex: ImageTexture = _turf().seat_tex(day) if on else null
+	for m: ShaderMaterial in _people_mats + ([_card_mat] if _card_mat else []):
+		if not on or not m.has_meta("bake_day") or m.get_meta("bake_day") != tex:
+			m.set_shader_parameter("use_crowd_light", on)
+			m.set_shader_parameter("use_seat_light", on)
+			if on:
+				m.set_shader_parameter("seat_light_max", day["max"])
+				m.set_shader_parameter("seat_front", day["front"])
+				m.set_shader_parameter("sky_light_tint_sky", day["tint_sky"])
+				m.set_shader_parameter("sky_light_tint_sun", day["tint_sun"])
+				m.set_shader_parameter("seat_tex_day", _turf().seat_tex(day))
+				m.set_shader_parameter("seat_tex_sky", _turf().seat_tex(sky))
+				m.set_meta("bake_day", tex)
+		m.set_shader_parameter("seat_light_k", k)
+		m.set_shader_parameter("seat_light_sun", s)
+		m.set_shader_parameter("crowd_paint_bake", PAINT_BAKE if on else 1.0)
+	_set_turn(true)
+
+
+## A supporter's instance numbers c with his seat's index k in the bake's seat files packed in as whole numbers above them
+## (oval3d_crowd_light.gdshaderinc): x = time (to 1/256) + k's low 16 bits, y = side + 4 zone + 16 x k's bits above 16,
+## z = his seat's turn byte + his seed (to 1/65536), w = body or idle (to 1/256) + 1.
+func _pack_light(c: Color, k: int, yaw := 0) -> Color:
+	return Color(minf(floorf(c.r * 256.0), 255.0) / 256.0 + float(k & 0xFFFF),
+			c.g + 16.0 * float(k >> 16),
+			float(yaw) + minf(floorf(c.b * 65536.0), 65535.0) / 65536.0,
+			minf(floorf(c.a * 256.0), 255.0) / 256.0 + 1.0)
+
+
 ## One draw: these seats as a batch of mesh. n_bodies >= 0 puts each seat's body in its fourth number.
 func _batch(mesh: Mesh, mat: Material, seats: Array, n_bodies: int) -> MultiMeshInstance3D:
 	var mm := MultiMesh.new()
@@ -562,6 +649,8 @@ func _batch(mesh: Mesh, mat: Material, seats: Array, n_bodies: int) -> MultiMesh
 		var c: Color = seats[i][1]
 		if n_bodies >= 0:
 			c.a = (float(seats[i][2]) + 0.5) / float(n_bodies)
+		if seats[i].size() > 4 and int(seats[i][3]) >= 0:
+			c = _pack_light(c, int(seats[i][3]), int(seats[i][4]))
 		mm.set_instance_custom_data(i, c)
 	var mmi := MultiMeshInstance3D.new()
 	mmi.multimesh = mm

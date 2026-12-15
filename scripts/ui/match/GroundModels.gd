@@ -376,10 +376,13 @@ const MATERIAL_FIX := {
 		# reaches them, and no grazing reflection (specular 0: at those angles it mirrored the grass and turned them
 		# cyan), so each is scaled per channel until it lands on the photo. Faces that look down and faces that look out
 		# take different light, so each kind has its own (one fit for both turned the upright ones maroon).
-		"mcc_glaze": {"albedo_color": Color(1.383, 1.458, 1.66), "metallic_specular": 0.0},
+		# (Board 2 item 3, 43fdc94f 15 Dec 07:39) the glass bays refit under the sky-light bake, photo 01 at exposure 6.60,
+		# per channel on their own pixels, the film's own response per channel from two rounds (fr/glass_fit_r2.json);
+		# were 1.383, 1.458, 1.66 and 1.87, 2.13, 3.24 (fitted on the old light). The lounge keeps the old fit (Board 2 later).
+		"mcc_glaze": {"albedo_color": Color(1.103, 1.067, 0.951), "metallic_specular": 0.0},
 		"mcc_lounge": {"albedo_color": Color(1.383, 1.458, 1.66), "metallic_specular": 0.0},
 		# the glazed bay right of the centre pier (build.py MCC glaze_b): photo 01 / t15-t16 there, about (1.35, 1.45, 1.95) times the rest
-		"mcc_glaze_b": {"albedo_color": Color(1.87, 2.13, 3.24), "metallic_specular": 0.0},
+		"mcc_glaze_b": {"albedo_color": Color(1.729, 1.975, 2.686), "metallic_specular": 0.0},
 		"mcc_dark": {"albedo_color": Color(2.40, 1.56, 1.60), "metallic_specular": 0.0},
 		"mcc_soffit": {"albedo_color": Color(2.74, 2.06, 1.97), "metallic_specular": 0.0},
 		"mcc_recess": {"albedo_color": Color(1.16, 1.04, 0.68), "metallic_specular": 0.0},
@@ -428,7 +431,9 @@ const MATERIAL_FIX := {
 		# photo 01 has (228-235, 237-243, 244-249) (x 570-1500, y 380-520), and the paint cannot lean further blue (its
 		# blue is at 255), so the white takes the rest here; the end wall rendered (169, 180, 191) against (178, 190, 199)
 		# at x 0-175, y 640-800. No sheen: it was worth 3 levels (t60s).
-		"mcc_white": {"albedo_color": Color(1.06, 1.035, 1.065), "metallic_specular": 0.0},
+		# (43fdc94f 15 Dec 07:45) drawn at 0.80, real white paint (it drew 0.95, brighter than any paint, and clipped at photo
+		# 01's exposure under the sky-light bake): 1.06, 1.035, 1.065 x 0.80 / 0.95
+		"mcc_white": {"albedo_color": Color(0.893, 0.872, 0.897), "metallic_specular": 0.0},
 		"mcc_l1wall": {"albedo_color": Color(1.06, 1.035, 1.065), "metallic_specular": 0.0},
 		"mcc_drum": {"metallic_specular": 0.0},
 		"mcc_slab": {"metallic_specular": 0.0},
@@ -459,6 +464,9 @@ const MATERIAL_FIX := {
 				"metallic_specular": 0.0},
 		# L3's front rail glass, the same way (t62i); a faint tint, no lift (t62l: t62k's lift read as a milky veil)
 		"mcc_rglass": {"transparency": BaseMaterial3D.TRANSPARENCY_ALPHA, "render_priority": Material.RENDER_PRIORITY_MAX,
+				"metallic_specular": 0.0},
+		# The big screens' side walls (screen set-back, 15 Dec): clear glass the score reads through (photo 07)
+		"scr_cheek": {"transparency": BaseMaterial3D.TRANSPARENCY_ALPHA, "render_priority": Material.RENDER_PRIORITY_MAX,
 				"metallic_specular": 0.0},
 		"mcc_slab_l": {"metallic_specular": 0.0},
 		"mcc_cagegl": {"metallic_specular": 0.0},
@@ -533,7 +541,17 @@ const RIBS := {"mcg": {"roof_soffit_s0": [0.15, 105.0, 0.0], "roof_soffit_s1": [
 ## The MCC's rooms behind the glass, lit after dark (the stand shader's lit_room: their own paint, warm, times this).
 ## mcc_glaze_b's paint is about 1.46 x mcc_glaze's (MATERIAL_FIX), so its share is smaller for the same light.
 ## (t65c) 0.42 of t65b's: there the night glass clipped to white over 27-36% of L2 and red over 63-82% (both Sonnets).
+## The screens' stair towers (twr_front, scr_glass) are not here: dark at night as photo 1 (a match night, the screen
+## sides black), not lit as R2 (an event evening). Orchestrator ruling, 15 Dec 08:36.
 const LIT_ROOMS := {"mcc_glaze": 0.25, "mcc_glaze_b": 0.17, "mcc_lounge": 0.35}
+## Faces lit by a faint glow in the model where they had no light of their own (the MCC's concourse and its ceiling,
+## emission 0.10 in mcg.glb): under the sky-light bake they read the bake instead, glow off (Oval3DTurf.light_stands;
+## Board 2 item 1, 43fdc94f 15 Dec 07:39).
+const FILL_LIT := ["mcc_conc", "mcc_ceil"]
+## Those faces' own lamps, on by day as in photo 01 (lit shop fronts, a warm dark ceiling): the stand shader's lamps,
+## their paint, warm, times this, the same in every look and never scaled by the sun; after dark the larger of this and
+## the lit rooms', never the sum. Fit on photo 01 at its exposure 6.60 (43fdc94f 15 Dec 07:52, Board 2 item 2).
+const DAY_LAMPS := {"mcc_conc": 0.081, "mcc_ceil": 0.022}
 ## The MCC's concrete is painted warm against the day's blue sky light; under the night lamps that warmth showed as
 ## pink-lilac fascias and plum undersides (t65 night: piers, drums and the L4 fascia went x0.79 red, x0.68 green,
 ## x0.70 blue from day to night). At night each gets this back: that measured cast taken out, and a paint warmed by
@@ -664,7 +682,11 @@ const SEAT_COLOURS := {
 	# navy treads and its front walkway) fits 07's pale blue-white field, one median over rows 884-900.
 	# (e1) the right block's L3 and L2b: photo R2's mauve-pink (2022, overcast), the sRGB medians of its seat patches
 	# (L3 x 120-570 y 1200-1320, L2b x 150-620 y 1520-1560), the true colour with no lift
-	"seat_mcg_sw_l3": Color(0.02, 0.11, 0.24), "seat_mcg_sw_l3r": Color(0.80, 0.82, 0.84),
+	# (director 15 Dec via 43fdc94f: "Follow the photos") upper tier, under the sky-light bake: left light blue, fitted at the
+	# game's own exposure to photo 07's covered box (x 100-1300 y 690-790) as a ratio to its sunlit turf, 0.229 (hue 07's;
+	# fr/b3/fit/fitpaint.py); right beige-mauve, the left's paint x photo 06's right / left in linear light (R 1.44, G 0.77,
+	# B 0.54; both blocks under the one roof). Was navy (0.02, 0.11, 0.24) and main's grey (0.80, 0.82, 0.84)
+	"seat_mcg_sw_l3": Color(0.713, 0.924, 1.000), "seat_mcg_sw_l3r": Color(0.694, 0.676, 0.694),
 	"seat_mcg_sw_l2b": Color(0.25, 0.465, 0.67), "seat_mcg_sw_l2br": Color(0.86, 0.90, 0.97),
 	# (e5) the right block's L2a: photo R2's teal (2022, overcast), the sRGB median of its front rows (x 195-625 y 1783-1826:
 	# 40, 56, 75), the most open rows, as the Ponsford's middle tier took its open tiers' value; its back rows read 16, 24, 33
@@ -712,7 +734,9 @@ const SEAT_COLOURS := {
 	# (t66b) the front block by three boxes across it (step1/box3.py): left 142,181,190 against 145,179,195, centre
 	# 154,199,209 against 155,189,205, so green +3% (l1, l1t); the right's 204,229,244 is photo 01's sunlit patch, left
 	# to the light. Behind the walkway l1m and l1r by photo over t66 at their rows: the photo's dark green 45,66,60.
-	"seat_mcg_green": Color(0.467, 0.607, 0.585), "seat_mcg_green_l3": Color(0.233, 0.333, 0.293),
+	# (15 Dec, under the sky-light bake) L4 backrest and pan x1.70 linear so L4 / L2 is photo 01's 1.186 (game 1.195; was 0.866:
+	# fitted under the old flat light, the bake gives L4 0.74 of L2's light; fr/b3/fit/fit01.py)
+	"seat_mcg_green": Color(0.591, 0.764, 0.737), "seat_mcg_green_l3": Color(0.233, 0.333, 0.293),
 	"seat_mcg_green_l2": Color(0.317, 0.460, 0.487), "seat_mcg_green_l1": Color(0.579, 0.697, 0.748),
 	"seat_mcg_green_l1m": Color(0.165, 0.198, 0.154), "seat_mcg_green_l1r": Color(0.164, 0.162, 0.124),
 	"seat_mcg_green_l1t": Color(0.437, 0.518, 0.553),
@@ -721,11 +745,14 @@ const SEAT_COLOURS := {
 	# 1.4x the L2 seats (183,217,216 against 115,153,165) where the game, one green throughout, read it alike (115,154,153).
 	# Bluer since t60g: it rendered yellow there (159,186,178 / 182,199,183 at x 450-520 y 690-740 / x 520-560
 	# y 610-650, photo 155,190,196 / 162,197,197).
-	"seat_mcg_mint": Color(0.67, 0.755, 0.765),
+	# (G4 rebuilt, 15 Dec) under the sky-light bake photo 01 reads this bank 0.64 of game paint x exact Cycles light, front and back rows
+	# alike (0.64 / 0.59), so paint, not the L4 overhang: linear R x0.52, G x0.67, B x0.66 (fr/g4_l3paint.py); was 0.67, 0.755, 0.765,
+	# its pan 0.437, 0.49, 0.495 by the same factors.
+	"seat_mcg_mint": Color(0.496, 0.629, 0.634),
 	# The MCC's seats are tip-up, folded when empty (seat_tmpl_seat_mcg_*.bin the backrest; leg_tmpl.bin the folded
 	# pan and its stem, legs_seat_mcg_pan_*.bin): the pan's underside about 0.65 of its backrest in photo 14.
 	# (t64) each scaled with its tier's backrest
-	"seat_mcg_pan_green": Color(0.300, 0.393, 0.384), "seat_mcg_pan_mint": Color(0.437, 0.49, 0.495),
+	"seat_mcg_pan_green": Color(0.383, 0.500, 0.488), "seat_mcg_pan_mint": Color(0.319, 0.405, 0.407),
 	"seat_mcg_pan_green_l1": Color(0.377, 0.451, 0.489), "seat_mcg_pan_green_l2": Color(0.516, 0.661, 0.690),
 	"seat_mcg_pan_green_l1m": Color(0.107, 0.128, 0.100), "seat_mcg_pan_green_l1r": Color(0.106, 0.105, 0.081),
 	"seat_mcg_pan_green_l1t": Color(0.285, 0.335, 0.361),
@@ -958,6 +985,10 @@ static func instantiate(slug: String, base := "") -> Node3D:
 				_fix_materials(model, MATERIAL_FIX[slug])
 			if FRONT_ONLY.has(slug):
 				_front_only(model, FRONT_ONLY[slug])
+			if NO_SHADOW.has(slug):
+				_front_only(model, NO_SHADOW[slug], 4)
+			if SCREEN_BEZEL.has(slug):
+				model.set_meta("screen_bezel", SCREEN_BEZEL[slug])
 			_plain_alpha(model)
 			if OPEN_GROUND.has(slug):
 				_open_ground(model, OPEN_GROUND[slug])
@@ -3433,9 +3464,19 @@ static func _sign_depth(model: Node) -> void:
 ## clear band: its top (roof_mint, every normal up) seen from above as before, nothing from below, where the sky shows
 ## through the clear sheet's underside (roof_soffit_c, see MATERIAL_FIX).
 const FRONT_ONLY := {"mcg": ["roof_mint"]}
+## Steel that throws no sun shadow (faces 4): the MCG's white steel standing 56-61 m up behind the roof's front edge
+## (ray cast from the match camera, 30 May 15:15) cut the sun passing over that edge into a few big diagonal bars across
+## open sun. The real shadow (Commons "2024 Essendon v Hawthorn", 16 Mar 2024 16:19) is a deep solid one with a fine
+## grid along its sunward edge, so solid-only is the closer of the two (43fdc94f 15 Dec 12:05; the grid is later).
+const NO_SHADOW := {"mcg": ["steel_white"]}
+## The dark bezel drawn round a big screen's lit picture, a share of its width (Oval3DScreens._Face.BEZEL where a ground
+## sets none). 0 at the MCG: its LED face is built to R2's lit area (25.24 m) inside the housing's own dark frame, so a
+## bezel drawn inside it as well made the lit picture small (R2: 979 v the photo's 1037 px across, ~10% short in height;
+## 07 alike) (43fdc94f 15 Dec 19:29 #2).
+const SCREEN_BEZEL := {"mcg": 0.0}
 
 
-static func _front_only(model: Node, names: Array) -> void:
+static func _front_only(model: Node, names: Array, mode := 3) -> void:   # mode 4: NO_SHADOW
 	for mi: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
 		if mi.mesh == null:
 			continue
@@ -3443,7 +3484,7 @@ static func _front_only(model: Node, names: Array) -> void:
 		for i in mi.mesh.get_surface_count():
 			var m := mi.get_active_material(i)
 			if m != null and m.resource_name in names:
-				faces[m.resource_name] = 3
+				faces[m.resource_name] = mode
 		if not faces.is_empty():
 			mi.set_meta("faces", faces)
 
