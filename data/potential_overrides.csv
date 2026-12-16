@@ -33,7 +33,7 @@ RIC,Josh,Gibcus,84,Director 2026-12-10: hand-set potentials page
 ADE,Jordan,Dawson,95,Director 2026-12-10: hand-set potentials page
 ADE,Izak,Rankine,93,Director 2026-12-10: hand-set potentials page
 ADE,Alex,Neal-Bullen,84,Director 2026-12-10: hand-set potentials page
-ADE,Jordon,Butts,78,Director 2026-12-04 (potential page): 70; before: Director 2026-10-14: butts should be 70/70
+ADE,Jordon,Butts,81,Director 2026-12-16 (re-set: the new ratings put his overall at 80 against this 78): 81; before: Director 2026-12-04 (potential page): 70; before: Director 2026-10-14: butts should be 70/70
 FRE,Shai,Bolton,91,Director 2026-12-10: hand-set potentials page
 FRE,Patrick,Voss,87,Director 2026-10-14: patrick voss should be 79/82
 FRE,Hayden,Young,94,Director 2026-12-10: hand-set potentials page
@@ -68,12 +68,12 @@ FRE,Andrew,Brayshaw,90,Director 2026-12-10: hand-set potentials page
 FRE,Brennan,Cox,87,Director 2026-12-10: hand-set potentials page
 FRE,Alex,Pearce,87,Director 2026-12-10: hand-set potentials page
 FRE,Sean,Darcy,78,Director 2026-12-10: hand-set potentials page
-COL,Darcy,Moore,78,Director 2026-12-04 (potential page): 70
+COL,Darcy,Moore,81,Director 2026-12-16 (re-set: the new ratings put his overall at 80 against this 78): 81; before: Director 2026-12-04 (potential page): 70
 GCS,Sam,Collins,87,Director 2026-12-04 (potential page): 83
 GCS,Charlie,Ballard,85,Director 2026-12-10: hand-set potentials page
 GWS,Kieren,Briggs,84,Director 2026-12-10: hand-set potentials page
-GWS,Jake,Riccardi,78,Director 2026-12-04 (potential page): 70
-GWS,Jesse,Hogan,82,Director 2026-12-04 (potential page): 75
+GWS,Jake,Riccardi,81,Director 2026-12-16 (re-set: the new ratings put his overall at 80 against this 78): 81; before: Director 2026-12-04 (potential page): 70
+GWS,Jesse,Hogan,85,Director 2026-12-16 (re-set: the new ratings put his overall at 85 against this 82): 85; before: Director 2026-12-04 (potential page): 75
 HAW,Josh,Battle,87,Director 2026-12-04 (potential page): 82
 HAW,Lloyd,Meek,83,Director 2026-12-10: hand-set potentials page
 HAW,Tom,Barrass,89,Director 2026-12-10: hand-set potentials page
@@ -121,9 +121,9 @@ HAW,Massimo,D'Ambrosio,87,Director 2026-12-10: hand-set potentials page
 ADE,Daniel,Curtin,88,Director 2026-12-10: hand-set potentials page
 RIC,Sam,Grlj,87,Director 2026-12-10: hand-set potentials page
 GCS,Ben,Long,87,Director 2026-12-10: hand-set potentials page
-STK,Jack,Sinclair,87,Director 2026-12-10: hand-set potentials page
+STK,Jack,Sinclair,91,Director 2026-12-16 (re-set: the new ratings put his overall at 90 against this 87): 91; before: Director 2026-12-10: hand-set potentials page
 SYD,Callum,Mills,87,Director 2026-12-10: hand-set potentials page
-BRL,Dayne,Zorko,87,Director 2026-12-10: hand-set potentials page
+BRL,Dayne,Zorko,87,Director 2026-12-16 (re-set: the new ratings put his overall at 89 against this 87): 87; before: Director 2026-12-10: hand-set potentials page
 CAR,Ashton,Moir,84,Director 2026-12-10: hand-set potentials page
 COL,Jordan,de Goey,87,Director 2026-12-10: hand-set potentials page
 WBD,Bailey,Dale,87,Director 2026-12-10: hand-set potentials page
@@ -175,13 +175,13 @@ STK,Cooper,Sharman,85,Director 2026-12-10: hand-set potentials page
 ADE,Luke,Nankervis,84,Director 2026-12-10: hand-set potentials page
 MEL,Latrelle,Pickett,84,Director 2026-12-10: hand-set potentials page
 HAW,Blake,Hardwick,84,Director 2026-12-10: hand-set potentials page
-CAR,George,Hewett,84,Director 2026-12-10: hand-set potentials page
+CAR,George,Hewett,84,Director 2026-12-16 (re-set: the new ratings put his overall at 85 against this 84): 84; before: Director 2026-12-10: hand-set potentials page
 ESS,Darcy,Parish,84,Director 2026-12-10: hand-set potentials page
 ESS,Andrew,McGrath,84,Director 2026-12-10: hand-set potentials page
 NTH,Griffin,Logue,84,Director 2026-12-10: hand-set potentials page
 GWS,Lachie,Whitfield,85,Director 2026-12-10: hand-set potentials page
 COL,Josh,Daicos,88,Director 2026-12-10: hand-set potentials page
-MEL,Brody,Mihocek,82,Director 2026-12-10: hand-set potentials page
+MEL,Brody,Mihocek,82,Director 2026-12-16 (re-set: the new ratings put his overall at 83 against this 82): 82; before: Director 2026-12-10: hand-set potentials page
 BRL,Conor,McKenna,82,Director 2026-12-10: hand-set potentials page
 BRL,Keidean,Coleman,84,Director 2026-12-10: hand-set potentials page
 GEE,Gryan,Miers,84,Director 2026-12-10: hand-set potentials page
@@ -202,7 +202,7 @@ HAW,Mabior,Chol,85,Director 2026-12-10: hand-set potentials page
 GEE,Brad,Close,84,Director 2026-12-10: hand-set potentials page
 ESS,Jye,Caldwell,84,Director 2026-12-10: hand-set potentials page
 GCS,Ethan,Read,84,Director 2026-12-10: hand-set potentials page
-GEE,Tom,Atkins,84,Director 2026-12-10: hand-set potentials page
+GEE,Tom,Atkins,84,Director 2026-12-16 (re-set: the new ratings put his overall at 85 against this 84): 84; before: Director 2026-12-10: hand-set potentials page
 FRE,Sam,Switkowski,84,Director 2026-12-10: hand-set potentials page
 WCE,Elliot,Yeo,84,Director 2026-12-10: hand-set potentials page
 MEL,Ed,Langdon,84,Director 2026-12-10: hand-set potentials page
@@ -224,7 +224,7 @@ RIC,Tom,Lynch,78,Director 2026-12-10: hand-set potentials page
 COL,Scott,Pendlebury,82,Director 2026-12-10: hand-set potentials page
 MEL,Christian,Salem,78,Director 2026-12-10: hand-set potentials page
 GEE,Jake,Kolodjashnij,78,Director 2026-12-10: hand-set potentials page
-ADE,James,Peatling,78,Director 2026-12-10: hand-set potentials page
+ADE,James,Peatling,80,Director 2026-12-16 (re-set: the new ratings put his overall at 80 against this 78): 80; before: Director 2026-12-10: hand-set potentials page
 WBD,Buku,Khamis,78,Director 2026-12-10: hand-set potentials page
 WCE,Brandon,Starcevich,78,Director 2026-12-10: hand-set potentials page
 STK,Liam,Henry,78,Director 2026-12-10: hand-set potentials page
@@ -238,7 +238,7 @@ GWS,Stephen,Coniglio,78,Director 2026-12-10: hand-set potentials page
 ADE,Isaac,Cumming,78,Director 2026-12-10: hand-set potentials page
 HAW,Ned,Reeves,78,Director 2026-12-10: hand-set potentials page
 FRE,Corey,Wagner,78,Director 2026-12-10: hand-set potentials page
-RIC,Mykelti,Lefau,78,Director 2026-12-10: hand-set potentials page
+RIC,Mykelti,Lefau,80,Director 2026-12-16 (re-set: the new ratings put his overall at 79 against this 78): 80; before: Director 2026-12-10: hand-set potentials page
 ESS,Xavier,Duursma,82,Director 2026-12-10: hand-set potentials page
 FRE,Jaeger,O'Meara,78,Director 2026-12-10: hand-set potentials page
 GEE,Mark,Blicavs,78,Director 2026-12-10: hand-set potentials page
