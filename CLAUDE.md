@@ -21,7 +21,7 @@ distributions.**
   box, in plain English, with one worked example.
 - No claim without evidence from a real run. Otherwise say "not checked".
 - Two similar failed fixes: stop and gather different evidence.
-- Critics: before he sees a build, brief a Haiku and a Sonnet critic on the whole job. Agents: balance-skeptic,
+- Critics: before he sees a build, brief one Sonnet critic on the whole job. Agents: balance-skeptic,
   bible-auditor, feature-gate.
 - Balance is his call. Screen play changes with `tools/balance.sh match 1000` (paired) and paste the table.
 
