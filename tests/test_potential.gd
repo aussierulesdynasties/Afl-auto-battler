@@ -317,8 +317,9 @@ func _test_age_curves() -> void:
 			"Made at 22, a player carries the changes at 19, 20 and 21 (Kicking 40 to %d) and Speed holds that young" % int(aged["kicking"]))
 
 
-## RATING_REBUILD §4: a breakout adds 4 to 6 to the three attributes his
-## position weighs most, and he keeps it.
+## Breakouts (director 2026-11-17 "Always 5 to 8", "75 and keeps it";
+## 2026-12-16 "fix"): his OVR rises 5 to 8 and he keeps it, even past his
+## potential; the points go to the three attributes his position weighs most.
 func _test_breakouts() -> void:
 	var top: Array = Growth.top_weighted("Midfielder")
 	var w: Dictionary = Rating.WEIGHTS["Midfielder"]
@@ -328,26 +329,47 @@ func _test_breakouts() -> void:
 			heaviest = false
 	_check(heaviest and top[0] == "contested_ball",
 			"A midfielder's breakout goes to the three attributes his position weighs most (%s)" % str(top))
-	var found := false
-	var shape_ok := false
-	for year in range(2030, 2080):
+	var jumps := {}
+	var shape_ok := true
+	var past_pot := false
+	for year in range(2030, 2230):
 		var p := _fifty(24.0, 0)
 		p["id"] = "breaks_%d" % year
 		p["apos"] = "Midfielder"
 		for key in p["attr"]:
 			p["attr"][key] = 54      # reads about OVR 80, inside the breakout band
+		var ov := int(Rating.ovr(p))
+		p["potential"] = ov       # already at his potential
 		var was: Dictionary = (p["attr"] as Dictionary).duplicate()
-		if Growth.breakouts("AAA", [p], year).is_empty():
+		var got := Growth.breakouts("AAA", [p], year)
+		if got.is_empty():
 			continue
-		found = true
-		var jump := int(p["attr"]["contested_ball"]) - 54
-		shape_ok = jump >= 4 and jump <= 6 and (p["breakouts"] as Array).size() == 1
+		var rise := int(Rating.ovr(p)) - ov
+		jumps[rise] = true
+		if rise < 5 or rise > 8 or int(got[0][1]) != rise or (p["breakouts"] as Array) != [[year, rise]]:
+			shape_ok = false
+		var moves := []
 		for key in Attributes.KEYS:
 			var moved := int(p["attr"][key]) - int(was[key])
-			if moved != (jump if key in top else 0):
+			if key in top:
+				moves.append(moved)
+			elif moved != 0:
 				shape_ok = false
-		break
-	_check(found and shape_ok, "A breakout adds the same 4 to 6 to those three and nothing else")
+		if moves.max() - moves.min() > 1 or moves.min() <= 0:
+			shape_ok = false
+		if int(Rating.ovr(p)) > int(p["potential"]):
+			past_pot = true
+	_check(not jumps.is_empty() and shape_ok,
+			"A breakout lifts his OVR 5 to 8, spread evenly over those three and nothing else (rises seen %s)" % str(jumps.keys()))
+	_check(jumps.size() >= 3, "Breakout rises vary across 5 to 8 (seen %s)" % str(jumps.keys()))
+	_check(past_pot, "A breakout can pass his potential and he keeps it")
+	# A player whose weighted attributes are all 99 can't rise: the lift stops.
+	var top_p := _fifty(24.0, 0)
+	top_p["apos"] = "Midfielder"
+	for key in top_p["attr"]:
+		top_p["attr"][key] = 99
+	Growth.breakout_lift(top_p, 120)
+	_check(int(Rating.ovr(top_p)) <= 99, "The breakout lift stops at 99")
 
 
 ## His career length (director 2026-11-17): a retired real player keeps his

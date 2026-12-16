@@ -42,16 +42,18 @@ const INJURY_GAMES := 10
 ## The share of a season taken off.
 const INJURY_CUT := 0.25
 ## Breakouts: about half a player a club a season, a mid-tier player (rated
-## 71 to 82, any age), +4 to +6 that he keeps on each of the three attributes
-## his position weighs most (RATING_REBUILD §4).
+## 71 to 82, any age), his OVR up 5 to 8 and he keeps it (director 2026-11-17
+## "Always 5 to 8", 2026-12-16 "fix": it had been +4 to +6 on three attributes,
+## about +1.7 OVR). The points go to the attributes his position weighs most.
 const BREAKOUTS_PER_CLUB := 0.5
 ## The lowest OVR for a breakout.
 const BREAKOUT_MIN := 71
 ## The highest OVR for a breakout.
 const BREAKOUT_MAX := 82
-## The jump's range on each attribute.
-const BREAKOUT_JUMP := [4, 6]
-## The attributes that jump.
+## The jump's range, in OVR points.
+const BREAKOUT_JUMP := [5, 8]
+## How many of his most weighted attributes share the points (round by round,
+## one point each; one at 99 hands its turn to the next most weighted).
 const BREAKOUT_ATTRS := 3
 
 ## The age curves: each attribute's average move from one season to the next
@@ -354,10 +356,12 @@ static func _take_back(a: Dictionary, gains: Dictionary, share: float) -> void:
 
 ## A club's breakouts this summer: each mid-tier player (rated BREAKOUT_MIN to
 ## BREAKOUT_MAX) has an equal share of BREAKOUTS_PER_CLUB; one who breaks out
-## gains 4 to 6 on each of the three attributes his position weighs most
-## (top_weighted) and keeps it. Returns [[id, OVR change]].
-## Example: a Midfielder who rolls +5 gains 5 Contested ball, Kicking and
-## Handballing (weights 22, 12 and 12 of 100): OVR +1.7 (+2.3 before the 12 Dec rescale).
+## rolls a jump of 5 to 8 OVR and keeps it, even past his potential (director
+## 2026-11-17 "75 and keeps it"). The points go one at a time, round by round,
+## to the three attributes his position weighs most (breakout_lift) until his
+## OVR has risen by the jump. Returns [[id, OVR change]].
+## Example: a Midfielder rated 80 who rolls +6 gains about 16 each on Contested
+## ball, Kicking and Handballing (weights 22, 12 and 12 of 100) and reads 86.
 static func breakouts(code: String, arr: Array, year: int) -> Array:
 	var eligible := []
 	for p in arr:
@@ -374,14 +378,47 @@ static func breakouts(code: String, arr: Array, year: int) -> Array:
 			continue
 		var jump := rng.randi_range(int(BREAKOUT_JUMP[0]), int(BREAKOUT_JUMP[1]))
 		var ov := int(Rating.ovr(p))
-		var a: Dictionary = p["attr"]
-		for key in top_weighted(Rating.apos_of(p)):
-			a[key] = clampi(int(a.get(key, 50)) + jump, 1, 99)
+		breakout_lift(p, ov + jump)
 		var story: Array = p.get("breakouts", [])
 		story.append([year, int(Rating.ovr(p)) - ov])
 		p["breakouts"] = story
 		out.append([str(p.get("id", "")), int(Rating.ovr(p)) - ov])
 	return out
+
+
+## Raise p's attributes until his OVR reads `target` (or 99, or every
+## weighted attribute is 99): each round adds 1 to each of the BREAKOUT_ATTRS
+## most weighted attributes still under 99, checking his OVR after every point.
+static func breakout_lift(p: Dictionary, target: int) -> void:
+	var a: Dictionary = p["attr"]
+	var order := ranked_weighted(Rating.apos_of(p))
+	target = mini(target, 99)
+	while int(Rating.ovr(p)) < target:
+		var moved := 0
+		for key in order:
+			if moved >= BREAKOUT_ATTRS:
+				break
+			if int(a.get(key, 50)) >= 99:
+				continue
+			a[key] = int(a.get(key, 50)) + 1
+			moved += 1
+			if int(Rating.ovr(p)) >= target:
+				return
+		if moved == 0:
+			return
+
+
+## Every attribute `apos` weighs, most weighted first; a tie goes to the one
+## first in Attributes.KEYS.
+static func ranked_weighted(apos: String) -> Array:
+	var w: Dictionary = Rating.WEIGHTS.get(apos, Rating.WEIGHTS["Midfielder"])
+	var keys := []
+	for k in Attributes.KEYS:
+		if w.has(k) and int(w[k]) > 0:
+			keys.append(k)
+	keys.sort_custom(func(x, y): return int(w[x]) > int(w[y]) or (int(w[x]) == int(w[y])
+			and Attributes.KEYS.find(x) < Attributes.KEYS.find(y)))
+	return keys
 
 
 ## The BREAKOUT_ATTRS attributes `apos` weighs most; a tie goes to the one

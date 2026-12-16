@@ -715,7 +715,8 @@ table, shot conversion, every best and quiet player with his numbers and
   year, runs the summer (`Growth.summer`: a rehab year's bounce, and once
   his rolled career length is up he loses the season's gains and falls 1.44, 2.16,
   1.44, 2.16 a season) and the breakouts (`Growth.breakouts`: about half a player a
-  club, rated 71-82, +4 to +6 on his three most weighted attributes), retires
+  club, rated 71-82, OVR +5 to +8 kept even past his potential, the points on his three
+  most weighted attributes), retires
   players (`Prospects.should_retire`, at most `MAX_RETIRE_PER_CLUB` (8) a
   club; never one under 22 for his rating), adds the next year's generated
   intake class (`Prospects.generate_class`), and builds a fresh 24-round

@@ -209,6 +209,8 @@ Age curves a little each round: Endurance, Durability, technical and Footy IQ me
 2012-25 (`data/age_curves.csv`, same script); Discipline XP only. Speed grows to 23, holds to 26, −1.5 a season from 27, −3 from 31; Strength grows to
 26, holds to 31, −1 a season from 32 (director, 2026-11-25, question box: "Blueprint curves").
 Breakouts: same rate, +4 to +6 on his three most heavily weighted attributes. Types retested each season.
+Changed 2026-12-16 (director "fix", to his 2026-11-17 "Always 5 to 8"): a breakout lifts his OVR 5 to 8, the points
+spread round by round over his three most weighted attributes; he keeps it, even past his potential.
 
 **Economy.** Worth = 0.50 × OVR at his best position + 0.20 × Form + 0.30 × POT − 1.08 a year past 29 (the durability factor on the part above `Rating.SCALE_ZERO`), with a
 **Durability factor (amendment)** so injury-prone players take a contract and trade discount: 0.85 at Durability 20
