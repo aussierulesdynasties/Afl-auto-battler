@@ -68,6 +68,16 @@ the option's wording, written by the builder.
 | 13 | Tuning | "idk, we need to tune what a bronze vs legend boost looks like"; "while we develop the brain, if a DNA is not playing the way its fantasy describes we can retune, rename, reallocate until the game a) plays organically like football and b) the DNA elements naturally tie into the sim" | Words |
 | 14 | The brain | "yeah uhhh, the whole brain is not written essentially, even the ruck contest will likely need to be reworked now" | Words |
 | 15 | Withdrawn | He picked "Small early, big late" for the ladder's shape, then typed "wait". Never recorded as a rule, and the real numbers did not back it (appendix). Do not use it | - |
+| 16 | Tagger: what the debuff touches | "His skills, not his body": while the Tagger is on him, his man's footy skills count lower (winning it, marking, kicking, handballing, goalkicking, seeing and reading the play); his Speed, Endurance, Strength and Work Rate stay his own | Pick |
+| 17 | Tagger: how big | "Your ladder, flipped": Bronze takes 2 off each skill, Silver 4, Gold 6, Hall of Fame 8, Legend 10; a start, then tuned | Pick |
+| 18 | Breaking a tag | "rare chance for a player to break a tag and actually play better" | Words |
+| 19 | What "actually play better" is | "The tag flips": what the Tagger was taking off, his man now gets on top | Pick |
+| 20 | How long a broken tag lasts | "The rest of the match": once broken it stays broken to the final siren (18 Dec) | Pick |
+| 21 | What decides it | "The two men, and help lifts it": rare for everyone, a little better for a better player, a little worse against a better Tagger; a half-time rally that works and a Two Way Runner disrupting the Tagger at stoppages lift it (18 Dec) | Pick |
+| 22 | How rare | "the better the player and the worse the tagger compounds to a max rate of 5/20" (18 Dec, typed into a box that asked how often the tag breaks in 20 matches with no rally and no Two Way Runner helping) | Words |
+| 23 | The rally | "coach can speak to them at half time, rally the group to help out the tagged player"; then "Instead of the usual speech": at half time the coach picks the usual speech or the rally (18 Dec) | Words, then pick |
+| 24 | Two Way Runners and taggers | "two way runners can disrupt taggers at stoppages" | Words |
+| 25 | The Tagger's own boost | "it needs a boost to his defensive tenaciousness somehow"; then "Pressure": while he is on his man his Pressure counts higher by his tier (18 Dec) | Words, then pick |
 
 Older rulings this rests on. His words: "yes every club gets it" (9 Nov); "I can't have you just fiddling with dials
 anonymously, nothing happens without my say so." (15 Dec); a locked DNA is "attached to their player
@@ -96,16 +106,17 @@ Options he picked: the pass mark "Within 10%" (17 Nov); "No hidden bonuses" (5 D
 
 ### 4.2 What gets better, DNA by DNA
 
-The quote is his, from `docs/DNA.md`. "Picked" rows are decisions 9 and 10. Every other rating is the builder's
+The quote is his, from `docs/DNA.md`. "Picked" rows are decisions 9 and 10 and, for the Tagger, the picks among
+decisions 16 to 25 (rows 18, 22 and 24 there are his own words). Every other rating is the builder's
 draft match to the game's 18 ratings and is his to say, asked as the brain reaches that DNA's part of the game (the
 centre ball-up DNA first). For six DNA his words already name what gets better; the rating beside them is still a
-draft match.
+draft match, except the Tagger's, which he picked (4.3).
 
 | DNA | His words | Rating | State |
 |---|---|---|---|
 | Tap Ruck | "increased likelihood of a) winning the hitout and b) hitting it to advantage" | Ruck | his words name it; rating DRAFT |
 | Mobile Ruck | "after the tap he will hunt the ball or run with his mids to create an option or lay a block" | Contested ball? | DRAFT, asked next |
-| Tagger | "a permanent slight debuff while hes on him"; "it needs a boost to his defensive tenaciousness somehow" | his own Pressure? | his words name it; what the debuff takes off his man is open 3 |
+| Tagger | "a permanent slight debuff while hes on him"; "it needs a boost to his defensive tenaciousness somehow" | His own Pressure up; his man's footy skills down | Picked (4.3) |
 | Contested Bull | "contested bulls think only about getting the ball in tight places" | Contested ball? | DRAFT, asked next |
 | Playmaker | "they get it on the move and push it forward with aggressive ball movement" | Kicking or Handballing, and Vision | Picked |
 | Engine | "run hard to create options either side of the ball" | Endurance or Work Rate? | DRAFT |
@@ -122,6 +133,29 @@ draft match.
 | Dasher | "either with a raking boot to take bulk metres, or running it out with leg speed and overlapping handballs" | Kicking, Speed, Handballing? | DRAFT |
 | Distributor | "he will bite off ambitious kicks that other players would not dare, and he can hit them more often" | Kicking | his words name it; rating DRAFT |
 | Lockdown | "he sticks to ground level and applies pressure, sort of like a contested bull but in the backline" | Pressure or Contested ball? | DRAFT |
+
+### 4.3 The Tagger (decisions 16 to 25)
+
+The one DNA that works on an opponent. Jarrod Berry (Silver Tagger, Pressure 52) goes to Marcus Bontempelli
+(Contested ball 76, Kicking 65, Handballing 60, Vision 81, Speed 74, Endurance 80).
+
+- **While Berry is on him.** Berry's Pressure plays as 56. Bontempelli's skills each play 4 lower: 72, 61, 56 and
+  77. His Speed 74 and Endurance 80 do not change.
+- **No tag set.** Berry plays his regular midfield role: no boost, nothing off anyone.
+- **Bontempelli breaks the tag.** Rare: his words top it out at 5 matches in 20, the better the player and the worse
+  the tagger. It flips: his skills play 4 higher than his own (80, 69, 64, 85) to the final siren. Berry keeps
+  following him.
+- **Help.** A Two Way Runner disrupting Berry at stoppages lifts Bontempelli's chance. So does a half-time rally
+  that works, which the Bulldogs coach gives instead of his usual speech. Whether help can take the chance past 5
+  in 20 is a DRAFT reading (section 5): no.
+
+Already in the rules book for the old engine (2.58, sizes of 10 Nov): the tagger "keeps about 60% of usual ball
+share and gives up 40% of his own midfield game"; the tagged man's "chance of being picked as the carrier is
+multiplied by 66% with the lowest-Pressure non-specialist on him, down to 50% with the highest, 42% with a Tagger,
+and tired legs add up to 13 points"; "hold scales with the tagger's Pressure". 2.58 also keeps tags to opposition
+midfielders ("no one tags ruckmen, this isnt a football thing") and calls a tag by a man who is no specialist
+"usually the wrong call". The brain picks no carrier, so those sizes do not carry over as they are. What they become
+is open 3.
 
 ## 5. Functional requirements (EARS)
 
@@ -156,9 +190,36 @@ draft match.
   otherwise. The brain's own documents add a NEAR band at 20%; that band is not his words (DRAFT).
 - **FR-18 Effects that are not a rating.** Where his words name an effect that is not a rating boost (Sharpshooter
   "is less impacted by weather and fatigue than other players"; Mosquito "recovers quickly when he forces a
-  turnover"; the Tagger's "slight debuff"), the data shall hold it with no value until he says how it works.
+  turnover"), the data shall hold it with no value until he says how it works.
+- **FR-19 Tagger's boost.** While an unlocked Tagger is on the man he is set to tag, the brain shall add his tier's
+  boost to his Pressure. Being on his man is the Tagger's own moment (FR-7).
+- **FR-20 Tagger's debuff.** While an unlocked Tagger is on the man he is set to tag, the brain shall take his
+  tier's ladder number (Bronze 2 to Legend 10) off each footy skill his pick names (winning it, marking, kicking,
+  handballing, goalkicking, seeing and reading the play), and shall leave that man's Speed, Endurance, Strength
+  and Work Rate as they are.
+- **FR-21 No tag.** While no tag is set, the brain shall play a Tagger in his regular role with no boost and no
+  debuff.
+- **FR-22 Breaking the tag.** While a player is tagged, the brain shall give him a rare chance to break the tag,
+  higher the better he is and the worse the Tagger is, topping out at 5 matches in 20 ("compounds to a max rate
+  of 5/20").
+- **FR-23 The flip.** When a player breaks the tag, the brain shall end the debuff, add the same number to each of
+  those skills until the final siren, and keep the Tagger following him.
+- **FR-24 Help.** While a Two Way Runner disrupts the Tagger at stoppages, or after a half-time rally that works,
+  the brain shall lift the tagged player's chance of breaking the tag.
+- **FR-25 The rally.** When a side has a tagged player at half time, the game shall let its coach give the rally in
+  place of the usual half-time speech (his pick: "Instead of the usual speech"), for every club alike.
 
-DRAFT readings, not requirements until he says (open 1 and 4):
+DRAFT readings, not requirements until he says (open 1, 3 and 4):
+
+- A locked Bronze Tagger sticks to his man, takes nothing off him and gets no boost (said to him in the question
+  box; he did not object).
+- 5 in 20 is the most the chance can be with the rally and the Two Way Runner included. His 5 in 20 answered the
+  case with no help; this reading was said to him in the next question box and he did not object.
+- The rally runs on the same roll as his 21 Nov half-time speech (`BreakTalks`): the better it goes the more it
+  lifts the chance, a backfire lowers it, and it lasts the third quarter (said to him in the question box).
+- The ratings behind the skills his pick names: Contested ball, Marking, Kicking, Handballing, Goalkicking, Vision
+  and Reading the play. Whether "marking" covers Contested marking too is open 3.
+- The Two Way Runner disrupts the Tagger on his own, as a tendency, when a team-mate is tagged: no coach call.
 
 - A player who does not hold a DNA shows none of its tendency: he plays his position inside the game plan.
 - When a boosted player contests a boosted opponent, or two holders of one DNA meet (two Tap Rucks at a hitout),
@@ -221,6 +282,18 @@ Phase in brackets. Examples that lean on a DRAFT rating or moment say so.
 - **AC-15 The table (3).** Given 1,000 matches. Then the report lists, for each DNA and tier, the picked stats per
   game beside the real 2026 numbers, each marked IN or OUT.
 - **AC-16 Same seed (2).** Given one seed. When the match is played twice. Then both results are identical.
+- **AC-17 Tagger's debuff (2).** Given Jarrod Berry (Silver Tagger) set to tag Marcus Bontempelli (Contested ball
+  76, Kicking 65, Handballing 60, Vision 81, Speed 74, Endurance 80). While Berry is on him. Then those skills count
+  as 72, 61, 56 and 77, and his Speed and Endurance count as 74 and 80.
+- **AC-18 Tagger's boost (2).** Given Berry (Pressure 52). While he is on the man he is set to tag. Then his
+  Pressure counts as 56. Given no tag is set. Then it counts as 52 and nobody's skills change.
+- **AC-19 The flip (3).** Given Bontempelli breaks Berry's tag in the second quarter. Then his skills count as 80,
+  69, 64 and 85 until the final siren, and Berry still follows him.
+- **AC-20 How rare (3).** Given 1,000 matches with a tag set and no rally or Two Way Runner helping. Then no pairing
+  sees the tag broken in more than 5 matches in 20, and a better player against a worse Tagger breaks it more often
+  than a lesser player against a better one. (With help, the same limit leans on a DRAFT reading.)
+- **AC-21 The rally (3; the coach's own screen in 4).** Given a side with a tagged player at half time. Then its
+  coach is offered the usual speech or the rally, one in place of the other, whichever club it is.
 
 ## 8. Error handling
 
@@ -232,6 +305,9 @@ Phase in brackets. Examples that lean on a DRAFT rating or moment say so.
 | The rating a boost lands on is missing on an old save | The rating's usual default, as today, then the boost |
 | Two of his DNA boost one rating in one act | The bigger boost only |
 | A holder comes on from the bench, or goes off injured | His line is already in the match's table; it applies while he is on the ground |
+| The Tagger or his man is on the bench | Nothing comes off his man and the Tagger gets no boost: both apply only while he is on him. The tag stays his: "he never goes to the bench unless his taggee does" (17 Dec); the rules book (2.58) has a benched midfielder keep the tag (relayed there, not his words) |
+| The Tagger is hurt and cannot go on | Nothing comes off his man. What happens to the tag is open 3 |
+| A man with no Tagger DNA is set to tag | He follows his man. No boost and nothing off his man from a DNA he does not hold (FR-10). The rules book (2.58) calls such a tag "usually the wrong call". Anything more is open 3 |
 | A tier no real player holds (no Legend Tap Ruck today) | The ladder still defines it. The table shows "no real players" and does not judge it |
 | A dataset with no DNA file | As today: players untouched |
 
@@ -252,17 +328,20 @@ Each phase ends with its suites and both data checks green. A phase that changes
 - **Phase 2, the centre ball-up.** Row 232 runs from the throw to the first clearance kick and is held in another
   session's draft. This phase adds DNA to that build when he says; it does not start it. Fully inside it: Tap Ruck.
   Partly inside it: Mobile Ruck, Contested Bull, Playmaker (the first kick), Two Way Runner (the pressure and the
-  block; the run back comes later), Tagger. The ruck contest is reworked around them (decision 14).
+  block; the run back comes later), Tagger (his boost and what he takes off his man; breaking the tag and the rally
+  come in phase 3). The ruck contest is reworked around them (decision 14).
   - [ ] The per-match DNA table; tendencies and boosts at the ball-up.
-  - [ ] AC-1, AC-2, AC-3 (pressure and block), AC-5, AC-6, AC-11, AC-12, AC-13, AC-16.
+  - [ ] AC-1, AC-2, AC-3 (pressure and block), AC-5, AC-6, AC-11, AC-12, AC-13, AC-16, AC-17, AC-18.
   - [ ] One real-pace film to him: he says whether each ball-up DNA reads as real footy.
 - **Phase 3, every match (row 233).** The other DNA as the brain reaches each part of the game, each asked of him
   first.
-  - [ ] AC-3 (run back), AC-4, AC-7, AC-8, AC-15.
+  - [ ] AC-3 (run back), AC-4, AC-7, AC-8, AC-15, AC-19, AC-20, AC-21 (every club's coach).
   - [ ] Tuning rounds: a row that is OUT goes to him with the table; a boost changes only on his say; he watches a
         film of each tuned DNA.
 - **Phase 4, later, each on his say.**
   - [ ] Screens show DNA and its boost: his own rating with the boost beside it (decision 5's option; look approval).
+  - [ ] The half-time screen offers the rally beside the usual speech, each with its upside, downside, size and
+        odds (AC-21; look approval).
   - [ ] The old Football DNA and the 13 Dec roles retire, and with them the old engine's Basketball edge (decision 8).
   - [ ] Sons inherit their father's DNA (`FamilyTies`; AC-10).
   - [ ] Unlocking a locked Bronze; tiers changing across seasons.
@@ -282,6 +361,10 @@ Each phase ends with its suites and both data checks green. A phase that changes
   in FR-17 is the check.
 - **Two or three ratings.** Playmaker lifts two ratings and Two Way Runner three, where a Tap Ruck lifts one. The
   same +10 is then worth more on some DNA than others. The table will show it; the fix is his call.
+- **The Tagger is worth more than its tier.** It takes its number off seven of his man's ratings for four
+  quarters and lifts the Tagger's own Pressure, where a Tap Ruck lifts one rating at the hitout. A broken tag swings
+  the other way just as hard, for the rest of the match. The table in FR-17 has no real numbers for the Tagger (he
+  picked no stat for it), so it is tuned on his say from the films.
 - **Thin tiers.** Many top tiers hold one or two real players (Tap Ruck has one each at Silver, Gold and Hall of
   Fame and no Legend). One man's season is not a target.
 - **Shape.** In the real 2026 numbers (appendix) about half the DNA rise in roughly even steps from Bronze to
@@ -299,13 +382,18 @@ Each phase ends with its suites and both data checks green. A phase that changes
 1. A player who does not hold a DNA: does he do that DNA's thing less often than a holder, or the same with no
    boost? (`docs/DNA.md`, "Not said yet".)
 2. What a higher tier does better for the 11 DNA still marked DRAFT in 4.2. Mobile Ruck and Contested Bull first.
-3. The Tagger: what the "slight debuff" takes off his man, whether it grows with the tier, and what the "boost to
-   his defensive tenaciousness" lands on.
+3. The Tagger, still not said: how close counts as "on him"; whether "marking" in his pick covers Contested
+   marking too, and the other six ratings the box did not name (One-on-one defence, Ruck, Pressure, Forward craft,
+   Discipline, Durability); the low end of the chance to break a tag, and how "better player" and "worse tagger" are
+   measured; when in a match the tag can break; how much the rally and the Two Way Runner each lift it, and whether
+   they can take it past 5 in 20 (read as no); what a rally that backfires does, and whether the rally is on offer
+   once the tag is broken; what happens to a tag when the Tagger is hurt; a Tagger who is tagged himself; whether a
+   man with no Tagger DNA who is set to tag takes anything off his man; what the old engine's 10 Nov sizes become.
 4. A boosted player against a boosted opponent, two holders of one DNA in one contest, and a holder playing out of
    his usual position (the three DRAFT readings under section 5).
 5. Sons: the tier and lock a son arrives with, and what the son of a past father gets (the men in
    `data/past_fathers.csv` are retired and hold no DNA).
-6. How the three effects in FR-18 work.
+6. How the two effects in FR-18 work.
 7. How few real players a tier can hold before its real numbers stop being a target on their own.
 
 ## Appendix: real 2026 numbers, a first cut
