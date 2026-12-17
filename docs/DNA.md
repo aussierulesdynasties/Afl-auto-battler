@@ -314,35 +314,62 @@ picked in the question box (label quoted; the rest is the option's wording, not 
   disrupting the Tagger at stoppages, lift it.
 - **How rare**: his words, not a pick: "the better the player and the worse the tagger compounds to a max rate of
   5/20". He typed it into a box that asked how often Bontempelli breaks Berry's tag in 20 matches with no rally and
-  no Two Way Runner helping. The next box said the builder reads 5 in 20 as the most it can be with that help
-  included; he did not object.
+  no Two Way Runner helping. 5 in 20 is the top on his own; help can take it higher (his 18 Dec pick, below).
 - **The rally**: "Instead of the usual speech". At half time the coach picks one: the usual speech, which lifts the
-  whole side for the third quarter, or the rally. The box said the rally runs on the same roll as his 21 Nov
-  half-time speech (`BreakTalks`): the better it goes the more it lifts the chance, a backfire lowers it, it lasts
-  the third quarter, every club's coach has it. He picked without objecting.
+  whole side for the third quarter, or the rally. Every club's coach has it. It works or it doesn't (his 18 Dec
+  words, below), not on the 21 Nov half-time roll as the box had read it.
 - **The Tagger's own boost**: "Pressure". While he is on his man his Pressure counts higher by his tier. With no tag
   set he plays his regular midfield role and gets no boost.
 
-Worked example: Jarrod Berry (Silver Tagger, Pressure 52) goes to Marcus Bontempelli (Contested ball 76, Kicking 65,
-Handballing 60, Vision 81, Speed 74, Endurance 80). While Berry is on him, Berry's Pressure plays as 56 and
-Bontempelli's skills play as 72, 61, 56 and 77; his Speed and Endurance do not change. If Bontempelli breaks the tag
-they play as 80, 69, 64 and 85 to the final siren, with Berry still following him.
+The details (18 Dec, early morning). Picks unless marked as his words:
 
-Already ruled for the old engine, and still in the rules book (2.58, sizes of 10 Nov): the tagger "keeps about 60%
-of usual ball share and gives up 40% of his own midfield game"; the tagged man's "chance of being picked as the
-carrier is multiplied by 66% with the lowest-Pressure non-specialist on him, down to 50% with the highest, 42% with
-a Tagger, and tired legs add up to 13 points"; "hold scales with the tagger's Pressure". 2.58 also keeps tags to
-opposition midfielders ("no one tags ruckmen, this isnt a football thing") and calls a tag by a man who is no
-specialist "usually the wrong call". The brain has no dice to pick a carrier with, so those sizes do not carry over
-as they are. What they become is his call.
+- **Who tags**, his words: "you're right. only taggers can tag. i will handpick more taggers so each team has about
+  1 decent one". A box earlier he had typed that a man with no Tagger DNA "works slightly, like half as much as a
+  bronze tagger"; the line above replaced it.
+- **When he is "on him"**: "Only when Berry is close". The debuff and the Tagger's Pressure boost apply only while
+  the Tagger is close enough to tackle his man or contest the ball with him. 20 m clear, his man plays at his own
+  ratings.
+- **The skills his first pick did not name**: he ticked "Contested marking" and "Forward craft"; both also count
+  lower. One-on-one and Pressure stay his man's own, and so do Ruck, Discipline and Durability.
+- **The better player**: "His overall rating". **The worse tagger**: "His Tagger tier", not his Pressure.
+- **The low end**: "About 1 in 20", a low-overall mid under a Legend Tagger with no help; between that and 5 in 20,
+  "Even steps".
+- **How it breaks**, his words: "it can happen without the coach rev up, the coach rev up brings the teammates to
+  help him break the tag and improves the likelihood with no guarantee that the player will break it. The player
+  can naturally break if if the tag is ineffective, if the player has a big quarter say 10 disposal and a goal,
+  they can break it if they are much better player". Then the pick "It opens a chance to break": a big quarter
+  gives him a chance at the quarter's end; no big quarter, no chance. What a big quarter is, his words: "if he has
+  his normal average output, if the tag does not limit him".
+- **Help**: "Help can go past 5 in 20". The Two Way Runner, his words: "two way runners cant break a tag perse, but
+  they can help the tagged player break it, if that makes sense, and yes A: by tier" (option A: a Bronze lifts the
+  chance by a quarter, a Legend doubles it).
+- **The rally**: when it works, "Doubles it"; then his words "binary works or it doesnt, not all coach actions will
+  work the same way". When it does not work, his words "c: coach has limited action points during breaks": the
+  break is wasted and the chance is unchanged. Its odds are left for coach actions: "dont stress about the rally
+  chances, just implement it and note the gaps for later / coach actions are a different area, i want to focus
+  only on dna and then brain".
+- **A hurt Tagger**: "Tag ends, plays free". His man goes back to his own ratings, no flip; the coach can set a new
+  tag at the next break.
+- **The rules book's old tag sizes** (below): "Retire them".
 
-Not said yet about the Tagger: how close counts as "on him"; whether "marking" in his pick covers Contested marking
-too; the other six ratings the box did not name (One-on-one defence, Ruck, Pressure, Forward craft, Discipline,
-Durability); the low end of the chance to break a tag, and how "better player" and "worse tagger" are measured; when
-in a match the tag can break; how much the rally and the Two Way Runner each lift the chance, and whether they can
-take it past 5 in 20; what a rally that backfires does, and whether the rally is on offer once the tag is broken;
-what happens to a tag when the Tagger is hurt; whether a man with no Tagger DNA who is set to tag takes anything off
-his man.
+Worked example: Jarrod Berry (Silver Tagger, Pressure 52) goes to Marcus Bontempelli (Contested ball 76, Contested
+marking 47, Kicking 65, Handballing 60, Vision 81, Forward craft 35, Speed 74, Endurance 80). While Berry is close to
+him, Berry's Pressure plays as 56 and Bontempelli's skills play as 72, 43, 61, 56, 77 and 31; his Speed and
+Endurance do not change. When Bontempelli runs onto a loose ball 20 m clear of Berry, he kicks like a 65. If he has
+his usual quarter despite Berry, he gets a chance to break the tag at the quarter's end. If he breaks it, those
+skills play as 80, 51, 69, 64, 85 and 39 to the final siren, with Berry still following him.
+
+The rules book (2.58, sizes of 10 Nov) still holds the old engine's sizes: the tagger "keeps about 60% of usual
+ball share and gives up 40% of his own midfield game"; the tagged man's "chance of being picked as the carrier is
+multiplied by 66% with the lowest-Pressure non-specialist on him, down to 50% with the highest, 42% with a Tagger,
+and tired legs add up to 13 points"; "hold scales with the tagger's Pressure". He picked "Retire them" on 18 Dec:
+his DNA rulings replace them. 2.58 also keeps tags to opposition midfielders ("no one tags ruckmen, this isnt a
+football thing"). Only he edits the rules book.
+
+Not said yet about the Tagger: how close "close" is in metres (tuned with the brain); a Tagger who is tagged
+himself; how the rally and a Two Way Runner combine when both help; the Two Way Runner's steps between Bronze and
+Legend; whether a locked Bronze Tagger takes anything off his man (the builder's reading, said in a box he did not
+object to: nothing). The rally's odds wait for coach actions, which he keeps out of the DNA work.
 
 Still his to say (the spec's open list): what gets better for the other 9 DNA, asked as the brain reaches each;
 whether a player without a DNA does its thing less often; the tier a son arrives with.

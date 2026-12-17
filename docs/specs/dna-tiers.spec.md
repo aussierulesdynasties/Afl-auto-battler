@@ -80,6 +80,18 @@ the option's wording, written by the builder.
 | 25 | The Tagger's own boost | "it needs a boost to his defensive tenaciousness somehow"; then "Pressure": while he is on his man his Pressure counts higher by his tier (18 Dec) | Words, then pick |
 | 26 | Mobile Ruck: what a higher tier is better at | "Winning it when he hunts it": the boost goes on Contested ball when he goes after the ball after the tap; his block and his run with the mids get none (18 Dec) | Pick |
 | 27 | Contested Bull: what a higher tier is better at | "Winning it in tight": the boost goes on Contested ball when he goes in for it at a stoppage or on the ground; his handball out gets none (18 Dec) | Pick |
+| 28 | Tagger: when he is "on him" | "Only when Berry is close": the debuff and the Tagger's boost apply only while the Tagger is close enough to tackle his man or contest the ball with him; 20 m clear, his man kicks at his own rating (18 Dec) | Pick |
+| 29 | Tagger: the skills his pick did not name | Ticked "Contested marking" and "Forward craft": both also count lower. One-on-one and Pressure not ticked; the box said Ruck, Discipline and Durability stay his own unless he said otherwise, and he did not (18 Dec) | Pick |
+| 30 | Breaking the tag: the "better player" | "His overall rating" (18 Dec) | Pick |
+| 31 | Breaking the tag: the "worse tagger" | "His Tagger tier", not his Pressure (18 Dec) | Pick |
+| 32 | Breaking the tag: the low end | "About 1 in 20": a low-overall mid under a Legend Tagger, no help; between that and 5 in 20, "Even steps" (18 Dec) | Pick |
+| 33 | Breaking the tag: how it happens | "it can happen without the coach rev up, the coach rev up brings the teammates to help him break the tag and improves the likelihood with no guarantee that the player will break it. The player can naturally break if if the tag is ineffective, if the player has a big quarter say 10 disposal and a goal, they can break it if they are much better player"; then "It opens a chance to break" (a big quarter gives him a chance at the quarter's end; no big quarter, no chance); what a big quarter is: "if he has his normal average output, if the tag does not limit him" (18 Dec) | Words, then pick, then words |
+| 34 | Help past 5 in 20 | "Help can go past 5 in 20": 5 in 20 is the top on his own; the rally and a Two Way Runner can take it higher (18 Dec). Overturns the earlier DRAFT reading that 5 in 20 was the ceiling with help | Pick |
+| 35 | The rally | A rally that works "Doubles it"; then "binary works or it doesnt, not all coach actions will work the same way"; a rally that does not work: "c: coach has limited action points during breaks" (the break is wasted, his chance unchanged). Overturns the earlier DRAFT reading that the rally runs on the 21 Nov five-result roll. Its odds: "dont stress about the rally chances, just implement it and note the gaps for later / coach actions are a different area, i want to focus only on dna and then brain" (18 Dec) | Words and picks |
+| 36 | The Two Way Runner's help | "two way runners cant break a tag perse, but they can help the tagged player break it, if that makes sense, and yes A: by tier" (option A: Bronze lifts the chance by a quarter, 2 in 20 to 2.5, up to Legend doubling it, 2 in 20 to 4) (18 Dec) | Words and pick |
+| 37 | A hurt Tagger | "Tag ends, plays free": his man goes back to his own ratings, no flip; the coach can set a new tag at the next break (18 Dec) | Pick |
+| 38 | Who can tag | "you're right. only taggers can tag. i will handpick more taggers so each team has about 1 decent one" (18 Dec). Overturns his answer a box earlier ("it works slightly, like half as much as a bronze tagger, not worth doing really but can work if youre desperate") | Words |
+| 39 | The rules book's 10 Nov tag sizes (2.58) | "Retire them": his DNA rulings replace them (18 Dec). Only he edits the rules book | Pick |
 
 Older rulings this rests on. His words: "yes every club gets it" (9 Nov); "I can't have you just fiddling with dials
 anonymously, nothing happens without my say so." (15 Dec); a locked DNA is "attached to their player
@@ -136,28 +148,36 @@ draft match, except the Tagger's, which he picked (4.3).
 | Distributor | "he will bite off ambitious kicks that other players would not dare, and he can hit them more often" | Kicking | his words name it; rating DRAFT |
 | Lockdown | "he sticks to ground level and applies pressure, sort of like a contested bull but in the backline" | Pressure or Contested ball? | DRAFT |
 
-### 4.3 The Tagger (decisions 16 to 25)
+### 4.3 The Tagger (decisions 16 to 25 and 28 to 39)
 
 The one DNA that works on an opponent. Jarrod Berry (Silver Tagger, Pressure 52) goes to Marcus Bontempelli
-(Contested ball 76, Kicking 65, Handballing 60, Vision 81, Speed 74, Endurance 80).
+(Contested ball 76, Marking 50, Contested marking 47, Kicking 65, Handballing 60, Goalkicking 60, Vision 81,
+Reading the play 33, Forward craft 35, Speed 74, Endurance 80).
 
-- **While Berry is on him.** Berry's Pressure plays as 56. Bontempelli's skills each play 4 lower: 72, 61, 56 and
-  77. His Speed 74 and Endurance 80 do not change.
+- **Who tags.** Only a man who holds the Tagger DNA can be set to tag (decision 38). The director will handpick more
+  Taggers so each club has about one decent one.
+- **While Berry is close to him** (close enough to tackle him or contest the ball with him; decision 28). Berry's
+  Pressure plays as 56. Bontempelli's footy skills each play 4 lower: Contested ball 72, Marking 46, Contested
+  marking 43, Kicking 61, Handballing 56, Goalkicking 56, Vision 77, Reading the play 29, Forward craft 31. His
+  Speed, Endurance, Strength, Work Rate, One-on-one, Pressure, Ruck, Discipline and Durability do not change.
+- **Bontempelli 20 m clear of Berry.** He plays at his own ratings: a kick there is a 65.
 - **No tag set.** Berry plays his regular midfield role: no boost, nothing off anyone.
-- **Bontempelli breaks the tag.** Rare: his words top it out at 5 matches in 20, the better the player and the worse
-  the tagger. It flips: his skills play 4 higher than his own (80, 69, 64, 85) to the final siren. Berry keeps
-  following him.
-- **Help.** A Two Way Runner disrupting Berry at stoppages lifts Bontempelli's chance. So does a half-time rally
-  that works, which the Bulldogs coach gives instead of his usual speech. Whether help can take the chance past 5
-  in 20 is a DRAFT reading (section 5): no.
-
-Already in the rules book for the old engine (2.58, sizes of 10 Nov): the tagger "keeps about 60% of usual ball
-share and gives up 40% of his own midfield game"; the tagged man's "chance of being picked as the carrier is
-multiplied by 66% with the lowest-Pressure non-specialist on him, down to 50% with the highest, 42% with a Tagger,
-and tired legs add up to 13 points"; "hold scales with the tagger's Pressure". 2.58 also keeps tags to opposition
-midfielders ("no one tags ruckmen, this isnt a football thing") and calls a tag by a man who is no specialist
-"usually the wrong call". The brain picks no carrier, so those sizes do not carry over as they are. What they become
-is open 3.
+- **Breaking the tag** (decisions 30 to 33). It comes out of the play, not a bare roll. If Bontempelli has his
+  normal average output in a quarter despite Berry, the tag did not limit him, and at the quarter's end he gets a
+  chance to break it. No such quarter, no chance. The chance is higher the higher his overall and the lower Berry's
+  Tagger tier. Over a season of tagged matches with no help, it lands between 1 in 20 (a low-overall mid under a
+  Legend Tagger) and 5 in 20 (a high-overall player under a Bronze), in even steps between.
+- **The flip.** Once broken, his skills play 4 higher than his own (Contested ball 80, Kicking 69, Handballing 64,
+  Vision 85 and so on) to the final siren. Berry keeps following him.
+- **Help** (decisions 34 to 36). A Two Way Runner can't break a tag himself but helps Bontempelli break it by
+  disrupting Berry at stoppages: Ed Richards (Bulldogs, Bronze) lifts his chance by a quarter (2 in 20 to 2.5); a
+  Legend would double it (2 in 20 to 4). At half time the coach can give the rally instead of the usual speech: it
+  works or it doesn't. When it works it doubles his chance; when it doesn't, the break is wasted and his chance is
+  unchanged. Help can take the chance past 5 in 20.
+- **Berry is hurt and goes off** (decision 37). The tag ends and Bontempelli plays free at his own ratings, no flip.
+  The coach can set a new tag at the next break.
+- **The rules book's old sizes** (2.58, 10 Nov: the tagger "keeps about 60% of usual ball share"; the tagged man
+  picked as the carrier 66% down to 42%) retire (decision 39). The director edits the rules book himself.
 
 ## 5. Functional requirements (EARS)
 
@@ -193,35 +213,43 @@ is open 3.
 - **FR-18 Effects that are not a rating.** Where his words name an effect that is not a rating boost (Sharpshooter
   "is less impacted by weather and fatigue than other players"; Mosquito "recovers quickly when he forces a
   turnover"), the data shall hold it with no value until he says how it works.
-- **FR-19 Tagger's boost.** While an unlocked Tagger is on the man he is set to tag, the brain shall add his tier's
-  boost to his Pressure. Being on his man is the Tagger's own moment (FR-7).
-- **FR-20 Tagger's debuff.** While an unlocked Tagger is on the man he is set to tag, the brain shall take his
-  tier's ladder number (Bronze 2 to Legend 10) off each footy skill his pick names (winning it, marking, kicking,
-  handballing, goalkicking, seeing and reading the play), and shall leave that man's Speed, Endurance, Strength
-  and Work Rate as they are.
+- **FR-19 Tagger's boost.** While an unlocked Tagger is close to the man he is set to tag (close enough to tackle him
+  or contest the ball with him), the brain shall add his tier's boost to his Pressure. Being close to his man is the
+  Tagger's own moment (FR-7).
+- **FR-20 Tagger's debuff.** While an unlocked Tagger is close to the man he is set to tag, the brain shall take
+  his tier's ladder number (Bronze 2 to Legend 10) off that man's Contested ball, Marking, Contested marking,
+  Kicking, Handballing, Goalkicking, Vision, Reading the play and Forward craft, and shall leave his other nine
+  ratings as they are. When the man is clear of the Tagger, he plays at his own ratings.
 - **FR-21 No tag.** While no tag is set, the brain shall play a Tagger in his regular role with no boost and no
   debuff.
-- **FR-22 Breaking the tag.** While a player is tagged, the brain shall give him a rare chance to break the tag,
-  higher the better he is and the worse the Tagger is, topping out at 5 matches in 20 ("compounds to a max rate
-  of 5/20").
+- **FR-22 Breaking the tag.** When a quarter ends in which a tagged player had his normal average output despite
+  the tag, the brain shall give him a chance to break it; after any other quarter, none. The chance shall rise with
+  his overall rating and fall with the Tagger's tier, in even steps, sized so that with no help the tag breaks in
+  1 match in 20 for a low-overall mid under a Legend Tagger and 5 in 20 for a high-overall player under a Bronze.
 - **FR-23 The flip.** When a player breaks the tag, the brain shall end the debuff, add the same number to each of
   those skills until the final siren, and keep the Tagger following him.
-- **FR-24 Help.** While a Two Way Runner disrupts the Tagger at stoppages, or after a half-time rally that works,
-  the brain shall lift the tagged player's chance of breaking the tag.
+- **FR-24 Help.** While a Two Way Runner disrupts the Tagger at stoppages, the brain shall lift the tagged player's
+  chance of breaking the tag by the runner's tier: a quarter more for a Bronze, double for a Legend. After a
+  half-time rally that works, it shall double that chance. Help may take the chance past 5 in 20. A Two Way Runner
+  never breaks a tag himself.
 - **FR-25 The rally.** When a side has a tagged player at half time, the game shall let its coach give the rally in
-  place of the usual half-time speech (his pick: "Instead of the usual speech"), for every club alike.
+  place of the usual half-time speech (his pick: "Instead of the usual speech"), for every club alike. It either
+  works or it does not; when it does not, the break is wasted and the tagged man's chance is unchanged. How often
+  it works, and what decides it, belong to coach actions, outside this plan (decision 35).
+- **FR-26 Only Taggers tag.** The game shall let a coach set a tag only with a man who holds the Tagger DNA, locked or
+  not.
+- **FR-27 A hurt Tagger.** When a Tagger goes off hurt for the match, the brain shall end the tag; his man plays at
+  his own ratings with no flip, and the coach may set a new tag at the next break.
 
 DRAFT readings, not requirements until he says (open 1, 3 and 4):
 
 - A locked Bronze Tagger sticks to his man, takes nothing off him and gets no boost (said to him in the question
-  box; he did not object).
-- 5 in 20 is the most the chance can be with the rally and the Two Way Runner included. His 5 in 20 answered the
-  case with no help; this reading was said to him in the next question box and he did not object.
-- The rally runs on the same roll as his 21 Nov half-time speech (`BreakTalks`): the better it goes the more it
-  lifts the chance, a backfire lowers it, and it lasts the third quarter (said to him in the question box).
-- The ratings behind the skills his pick names: Contested ball, Marking, Kicking, Handballing, Goalkicking, Vision
-  and Reading the play. Whether "marking" covers Contested marking too is open 3.
+  box; he did not object; not re-ruled when only Taggers were allowed to tag).
+- "His normal average output" is his own average disposals and goals a quarter, from his season so far (his
+  example: "a big quarter say 10 disposal and a goal").
+- The Two Way Runner's lift steps evenly from Bronze (a quarter more) to Legend (double).
 - The Two Way Runner disrupts the Tagger on his own, as a tendency, when a team-mate is tagged: no coach call.
+- The rally is not offered once the tag is broken.
 
 - A player who does not hold a DNA shows none of its tendency: he plays his position inside the game plan.
 - When a boosted player contests a boosted opponent, or two holders of one DNA meet (two Tap Rucks at a hitout),
@@ -285,17 +313,26 @@ Phase in brackets. Examples that lean on a DRAFT rating or moment say so.
   game beside the real 2026 numbers, each marked IN or OUT.
 - **AC-16 Same seed (2).** Given one seed. When the match is played twice. Then both results are identical.
 - **AC-17 Tagger's debuff (2).** Given Jarrod Berry (Silver Tagger) set to tag Marcus Bontempelli (Contested ball
-  76, Kicking 65, Handballing 60, Vision 81, Speed 74, Endurance 80). While Berry is on him. Then those skills count
-  as 72, 61, 56 and 77, and his Speed and Endurance count as 74 and 80.
+  76, Contested marking 47, Kicking 65, Handballing 60, Vision 81, Forward craft 35, Speed 74, Endurance 80,
+  Pressure 74). While Berry is close to him. Then those skills count as 72, 43, 61, 56, 77 and 31, and his Speed,
+  Endurance and Pressure count as 74, 80 and 74. When he is 20 m clear of Berry. Then his Kicking counts as 65.
 - **AC-18 Tagger's boost (2).** Given Berry (Pressure 52). While he is on the man he is set to tag. Then his
   Pressure counts as 56. Given no tag is set. Then it counts as 52 and nobody's skills change.
 - **AC-19 The flip (3).** Given Bontempelli breaks Berry's tag in the second quarter. Then his skills count as 80,
   69, 64 and 85 until the final siren, and Berry still follows him.
-- **AC-20 How rare (3).** Given 1,000 matches with a tag set and no rally or Two Way Runner helping. Then no pairing
-  sees the tag broken in more than 5 matches in 20, and a better player against a worse Tagger breaks it more often
-  than a lesser player against a better one. (With help, the same limit leans on a DRAFT reading.)
+- **AC-20 How rare (3).** Given 1,000 matches with a tag set and no rally or Two Way Runner helping. Then a
+  high-overall player under a Bronze Tagger breaks it in about 5 matches in 20, a low-overall mid under a Legend in
+  about 1 in 20, and pairings between land in even steps between. A tag breaks only at the end of a quarter in which
+  the tagged man had his normal average output.
 - **AC-21 The rally (3; the coach's own screen in 4).** Given a side with a tagged player at half time. Then its
-  coach is offered the usual speech or the rally, one in place of the other, whichever club it is.
+  coach is offered the usual speech or the rally, one in place of the other, whichever club it is. When the rally
+  works, the tagged man's chance in the second half is double what it would be; when it does not, it is unchanged.
+- **AC-22 The Two Way Runner (3).** Given a tagged player who would break the tag 2 matches in 20. When a Bronze Two
+  Way Runner on his side disrupts the Tagger at stoppages. Then about 2.5 in 20; with a Legend, about 4 in 20.
+- **AC-23 Only Taggers (2).** Given a man with no Tagger DNA. When the coach tries to set him to tag. Then the game
+  does not allow it, for every club.
+- **AC-24 Hurt Tagger (3).** Given Berry goes off hurt in the second quarter while tagging Bontempelli. Then
+  Bontempelli's skills count at his own ratings for the rest of the match, with no flip.
 
 ## 8. Error handling
 
@@ -308,8 +345,9 @@ Phase in brackets. Examples that lean on a DRAFT rating or moment say so.
 | Two of his DNA boost one rating in one act | The bigger boost only |
 | A holder comes on from the bench, or goes off injured | His line is already in the match's table; it applies while he is on the ground |
 | The Tagger or his man is on the bench | Nothing comes off his man and the Tagger gets no boost: both apply only while he is on him. The tag stays his: "he never goes to the bench unless his taggee does" (17 Dec); the rules book (2.58) has a benched midfielder keep the tag (relayed there, not his words) |
-| The Tagger is hurt and cannot go on | Nothing comes off his man. What happens to the tag is open 3 |
-| A man with no Tagger DNA is set to tag | He follows his man. No boost and nothing off his man from a DNA he does not hold (FR-10). The rules book (2.58) calls such a tag "usually the wrong call". Anything more is open 3 |
+| The Tagger is hurt and cannot go on | The tag ends; his man plays at his own ratings, no flip; a new tag can be set at the next break (FR-27) |
+| A man with no Tagger DNA is set to tag | Not allowed (FR-26). An old save with such a tag set drops the tag and names it in the report |
+| A club has no Tagger | It cannot set a tag. The director is handpicking more Taggers so each club has about one decent one |
 | A tier no real player holds (no Legend Tap Ruck today) | The ladder still defines it. The table shows "no real players" and does not judge it |
 | A dataset with no DNA file | As today: players untouched |
 
@@ -355,6 +393,10 @@ Each phase ends with its suites and both data checks green. A phase that changes
 - DNA for game-made draftees other than sons.
 - Any screen (phase 4 names what the screens must show).
 - The tagger and the bench: the rules book (2.58) and his 17 Dec words differ; `docs/DNA.md` records it.
+- Coach actions: how often the rally works and what decides it ("coach actions are a different area, i want to
+  focus only on dna and then brain / coach actions will tie into other systems like relationships and club politics
+  which arent within the scope of this session"; 18 Dec), and his "limited action points during breaks".
+- Who holds the Tagger DNA: he is handpicking more Taggers himself.
 
 ## 11. Risks
 
@@ -363,10 +405,10 @@ Each phase ends with its suites and both data checks green. A phase that changes
   in FR-17 is the check.
 - **Two or three ratings.** Playmaker lifts two ratings and Two Way Runner three, where a Tap Ruck lifts one. The
   same +10 is then worth more on some DNA than others. The table will show it; the fix is his call.
-- **The Tagger is worth more than its tier.** It takes its number off seven of his man's ratings for four
-  quarters and lifts the Tagger's own Pressure, where a Tap Ruck lifts one rating at the hitout. A broken tag swings
-  the other way just as hard, for the rest of the match. The table in FR-17 has no real numbers for the Tagger (he
-  picked no stat for it), so it is tuned on his say from the films.
+- **The Tagger is worth more than its tier.** It takes its number off nine of his man's ratings whenever
+  he is close to him, all match, and lifts the Tagger's own Pressure, where a Tap Ruck lifts one rating at the
+  hitout. A broken tag swings the other way just as hard, for the rest of the match. The table in FR-17 has no
+  real numbers for the Tagger (he picked no stat for it), so it is tuned on his say from the films.
 - **Thin tiers.** Many top tiers hold one or two real players (Tap Ruck has one each at Silver, Gold and Hall of
   Fame and no Legend). One man's season is not a target.
 - **Shape.** In the real 2026 numbers (appendix) about half the DNA rise in roughly even steps from Bronze to
@@ -384,13 +426,10 @@ Each phase ends with its suites and both data checks green. A phase that changes
 1. A player who does not hold a DNA: does he do that DNA's thing less often than a holder, or the same with no
    boost? (`docs/DNA.md`, "Not said yet".)
 2. What a higher tier does better for the 9 DNA still marked DRAFT in 4.2, asked as the brain reaches each.
-3. The Tagger, still not said: how close counts as "on him"; whether "marking" in his pick covers Contested
-   marking too, and the other six ratings the box did not name (One-on-one defence, Ruck, Pressure, Forward craft,
-   Discipline, Durability); the low end of the chance to break a tag, and how "better player" and "worse tagger" are
-   measured; when in a match the tag can break; how much the rally and the Two Way Runner each lift it, and whether
-   they can take it past 5 in 20 (read as no); what a rally that backfires does, and whether the rally is on offer
-   once the tag is broken; what happens to a tag when the Tagger is hurt; a Tagger who is tagged himself; whether a
-   man with no Tagger DNA who is set to tag takes anything off his man; what the old engine's 10 Nov sizes become.
+3. The Tagger, still not said: how close "close" is in metres (tuned with the brain); a Tagger who is tagged
+   himself; how the rally and a Two Way Runner combine when both help (they multiply, add, or the bigger only);
+   the Two Way Runner's steps between Bronze and Legend; whether a locked Bronze Tagger takes anything off his man
+   (DRAFT: nothing). Coach-action gaps (the rally's odds and what decides them) wait for that area (section 10).
 4. A boosted player against a boosted opponent, two holders of one DNA in one contest, and a holder playing out of
    his usual position (the three DRAFT readings under section 5).
 5. Sons: the tier and lock a son arrives with, and what the son of a past father gets (the men in
