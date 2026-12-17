@@ -665,9 +665,10 @@ func _test_real_lists_open_spots() -> void:
 ## outside the 44 (senior and Category A lists). Every club starts within
 ## both, except where the real 2026 list was over (DraftGuru's 2026 lists,
 ## less the 2026 departures): West Coast's ten Category A rookies (injury
-## replacements signed in 2026) and GWS's three Category B rookies.
+## replacements signed in 2026), and the three Category B rookies of GWS and
+## of St Kilda (its three Irish players, Kobe McDonald among them).
 const CAT_A_OVER := {"WCE": 10}
-const CAT_B_OVER := {"GWS": 3}
+const CAT_B_OVER := {"GWS": 3, "STK": 3}
 
 
 func _test_real_lists_rookie_categories() -> void:

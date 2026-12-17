@@ -1566,7 +1566,8 @@ func _test_real_lists_start() -> void:
 	var real_size := 0
 	for code in active:
 		real_size += GameDB.club_list(code).size() + GameDB.club_additions(code).size()
-	_check(real_size == 808, "The real lists are complete: 808 registered players, the 806 of 2026 and two signed in the trade period (%d)" % real_size)
+	# 807 on DraftGuru's 2026 lists (Kobe McDonald, St Kilda's Category B rookie, included 17 Dec 2026).
+	_check(real_size == 809, "The real lists are complete: 809 registered players, the 807 of 2026 and two signed in the trade period (%d)" % real_size)
 	var untried: Array = GameDB.club_additions("GEE")
 	var all_ok := untried.size() == 12
 	for q in untried:
@@ -1748,6 +1749,50 @@ func _test_real_lists_after_draft() -> void:
 	_check(who.get("Knevitt", "") == "SYD" and who.get("Ugle-Hagan", "") == "GCS"
 			and who.get("Cochrane", "") == "PAD" and who.get("Burrows", "") == "MEL",
 			"Knevitt (delisted by Geelong) is a Swan, Ugle-Hagan back at Gold Coast, Cochrane at Port, Burrows at Melbourne (%s)" % str(who))
+	# Everyone who joined a list after the draft (data/list_signings_2026.csv,
+	# the clubs' lists as they stood on 17 Dec 2026): on the list that took
+	# him, once, and neither a free agent nor a passed-over prospect.
+	var signed: Array = GameDB.list_signings
+	var found := {}
+	var off := []
+	for code in GameState.league_lists:
+		for q in GameState.league_lists[code] as Array:
+			var k: String = GameDB._look_key(q)
+			for row in signed:
+				if str(row["key"]) == k and not bool(q.get("generated", false)):
+					found[k] = int(found.get(k, 0)) + 1
+					if str(code) != str(row["club"]) or str(q["club"]) != str(row["club"]):
+						off.append("%s %s at %s" % [row["first"], row["last"], code])
+	var loose := (GameState.free_agents + GameState.draftee_pool).filter(func(q):
+			return signed.any(func(row): return str(row["key"]) == GameDB._look_key(q)))
+	_check(signed.size() == 27 and found.size() == signed.size() and found.values().all(func(n): return n == 1)
+			and off.is_empty() and loose.is_empty(),
+			"All 27 who joined a list after the draft open on it, once (%d of %d placed, wrong: %s, still loose: %d)" % [
+				found.size(), signed.size(), str(off), loose.size()])
+	var at := {}
+	for code in GameState.league_lists:
+		for q in GameState.league_lists[code] as Array:
+			if str(q.get("real_name", "")) in ["Steely Green", "Bailey Banfield", "Cody Templeton", "Liam Jones",
+					"Kai Parker", "Kobe McDonald"] and not bool(q.get("generated", false)):
+				at[str(q["real_name"])] = q
+	var green: Dictionary = at.get("Steely Green", {})
+	var banfield: Dictionary = at.get("Bailey Banfield", {})
+	_check(str(green.get("club", "")) == "RIC" and str(green.get("list_type", "")) == "rookie"
+			and str(banfield.get("club", "")) == "ESS" and str(banfield.get("data_club", "")) == "FRE"
+			and str(banfield.get("list_type", "")) == "rookie" and not banfield.has("released_by"),
+			"Delisted and taken back: Steely Green on Richmond's rookie list, Bailey Banfield (Fremantle's) on Essendon's")
+	var templeton: Dictionary = at.get("Cody Templeton", {})
+	_check(str(templeton.get("club", "")) == "ADE" and str(templeton.get("list_type", "")) == "rookie"
+			and str(templeton.get("drafted_type", "")) == "rookie" and int(templeton.get("drafted_pick", 0)) == 10
+			and int(templeton.get("drafted_year", 0)) == 2026 and bool(templeton.get("draft_class", false)),
+			"Cody Templeton, of the 2026 class, is Adelaide's Rookie Draft pick 10 (%s)" % str(templeton.get("club", "-")))
+	var jones: Dictionary = at.get("Liam Jones", {})
+	var parker: Dictionary = at.get("Kai Parker", {})
+	_check(str(jones.get("club", "")) == "GCS" and str(jones.get("list_type", "")) == "cat_b"
+			and int(jones.get("stats_year", 0)) == 2024 and str(parker.get("club", "")) == "BRL"
+			and int(parker.get("drafted_pick", 0)) == 15 and not parker.has("stats_year")
+			and str(at.get("Kobe McDonald", {}).get("club", "")) == "STK",
+			"New to the game: Liam Jones on Gold Coast's list, rated on his 2024 season; Kai Parker, Brisbane's pick 15, as a prospect; Kobe McDonald a Saint")
 	var nums_ok := true
 	for code in GameState.league_lists:
 		var seen := {}
