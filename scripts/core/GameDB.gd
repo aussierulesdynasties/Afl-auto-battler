@@ -177,24 +177,24 @@ var ATTRIBUTES_CSV := "res://data/attributes_2026.csv"
 ## one of PLAYER_ROLES) and role2 (a second role, "Utility", or blank).
 ## Read into p["roles"] by mark_player_roles. "" for a dataset with none.
 var PLAYER_ROLES_CSV := "res://data/player_roles_2026.csv"
-## Each real player's DNA jobs (director, 16-17 Dec 2026: "start fresh with dna",
+## Each real player's DNA (director, 16-17 Dec 2026: "start fresh with dna",
 ## "Stats suggest, I approve"): the stats he picked on the DNA boards suggested
 ## them and he approved every player by hand ("ok done", 17 Dec).
-## data/player_dna_2026.csv, one row per job: club, first, last, job (one of
-## DNA_JOBS), tier (DNA_TIERS), locked ("yes": greyed on his profile until he
+## data/player_dna_2026.csv, one row per DNA: club, first, last, dna (one of
+## DNA_NAMES), tier (DNA_TIERS), locked ("yes": greyed on his profile until he
 ## earns it) and source ("stats", "stats, tier by hand" or "by hand"). Read into
-## p["dna_jobs"] by mark_player_dna. "" for a dataset with none.
+## p["dna"] by mark_player_dna. "" for a dataset with none.
 var PLAYER_DNA_CSV := "res://data/player_dna_2026.csv"
-## The DNA jobs of the 2026 draft class (data/draftee_dna_2026.csv, director 17
+## The DNA of the 2026 draft class (data/draftee_dna_2026.csv, director 17
 ## Dec 2026: "I pick each on a page"; "the idea was every player has at least a
-## locked bronze, even sub 22 gamers"): one row per job, first, last, dob, job,
-## tier, locked and source, every job a locked Bronze. Read into p["dna_jobs"]
+## locked bronze, even sub 22 gamers"): one row per DNA, first, last, dob, dna,
+## tier, locked and source, every one a locked Bronze. Read into p["dna"]
 ## by mark_player_dna. "" for a dataset with none.
 var DRAFTEE_DNA_CSV := "res://data/draftee_dna_2026.csv"
-## The DNA jobs of the listed men who played no 2026 game (data/listed_dna_2026.csv,
+## The DNA of the listed men who played no 2026 game (data/listed_dna_2026.csv,
 ## director 17 Dec 2026: "the idea was every player has at least a locked
 ## bronze"): list additions and men who joined a list after the draft, keyed
-## by name and birth date, every job a locked Bronze. "" for a dataset with none.
+## by name and birth date, every one a locked Bronze. "" for a dataset with none.
 var LISTED_DNA_CSV := "res://data/listed_dna_2026.csv"
 ## Which players who played a 2026 game were on a rookie list, not the senior
 ## list (data/list_types_2026.csv, from DraftGuru's 2026 lists, club by club):
@@ -847,11 +847,13 @@ func mark_player_roles(list: Array) -> void:
 			p["roles"] = (_player_roles[key] as Array).duplicate()
 
 
-## The director's 19 DNA jobs (16 Dec 2026), in his words and his order: Ruck,
+## The director's 19 DNA (16 Dec 2026), in his words and his order: Ruck,
 ## Mids, Forwards, Key forwards, Key defenders, Defenders. Tagger he picks by
-## hand. Nothing in a match reads them yet: the brain takes them up when its
-## job layer is built.
-const DNA_JOBS := [
+## hand. Never call them jobs (17 Dec 2026: "theyre not jobs its DNA", "it
+## should indicate the way they play", "it should inform their tendencies").
+## Nothing in a match reads them yet: the brain takes them up when its
+## per-player layer is built.
+const DNA_NAMES := [
 	"Tap Ruck", "Mobile Ruck",
 	"Tagger", "Contested Bull", "Playmaker", "Engine", "Two Way Runner",
 	"Sharpshooter", "Mosquito", "Goalsneak",
@@ -859,13 +861,13 @@ const DNA_JOBS := [
 	"Interceptor", "Backline General", "Brick Wall",
 	"Dasher", "Distributor", "Lockdown",
 ]
-## A DNA job's tiers, lowest first. A locked job is always Bronze.
+## A DNA's tiers, lowest first. A locked DNA is always Bronze.
 const DNA_TIERS := ["Bronze", "Silver", "Gold", "Hall of Fame", "Legend"]
 
 
-## PLAYER_DNA_CSV's jobs keyed "club|first last", DRAFTEE_DNA_CSV's keyed
+## PLAYER_DNA_CSV's DNA keyed "club|first last", DRAFTEE_DNA_CSV's keyed
 ## _dna_key (the draft class has no club) and LISTED_DNA_CSV's "look|" and his
-## _look_key, each a list of {job, tier, locked} in the file's order ({} when
+## _look_key, each a list of {dna, tier, locked} in the file's order ({} when
 ## there is none).
 var _player_dna := {}
 
@@ -878,7 +880,7 @@ func _load_player_dna() -> Dictionary:
 		var key := "%s|%s %s" % [row.get("club", ""), row.get("first", ""), row.get("last", "")]
 		if not out.has(key):
 			out[key] = []
-		(out[key] as Array).append({"job": str(row.get("job", "")), "tier": str(row.get("tier", "")),
+		(out[key] as Array).append({"dna": str(row.get("dna", "")), "tier": str(row.get("tier", "")),
 				"locked": str(row.get("locked", "")) == "yes"})
 	if DRAFTEE_DNA_CSV != "" and FileAccess.file_exists(DRAFTEE_DNA_CSV):
 		for row in _read_dicts(DRAFTEE_DNA_CSV):
@@ -886,19 +888,19 @@ func _load_player_dna() -> Dictionary:
 					"dob": row.get("dob", "")})
 			if not out.has(key):
 				out[key] = []
-			(out[key] as Array).append({"job": str(row.get("job", "")), "tier": str(row.get("tier", "")),
+			(out[key] as Array).append({"dna": str(row.get("dna", "")), "tier": str(row.get("tier", "")),
 					"locked": str(row.get("locked", "")) == "yes"})
 	if LISTED_DNA_CSV != "" and FileAccess.file_exists(LISTED_DNA_CSV):
 		for row in _read_dicts(LISTED_DNA_CSV):
 			var key := "look|" + _look_key(row)
 			if not out.has(key):
 				out[key] = []
-			(out[key] as Array).append({"job": str(row.get("job", "")), "tier": str(row.get("tier", "")),
+			(out[key] as Array).append({"dna": str(row.get("dna", "")), "tier": str(row.get("tier", "")),
 					"locked": str(row.get("locked", "")) == "yes"})
 	return out
 
 
-## Where a player's DNA jobs are filed: his data-season club and name, or for
+## Where a player's DNA is filed: his data-season club and name, or for
 ## a man of the draft class (who has none) "draft|" and his _look_key.
 static func _dna_key(p: Dictionary) -> String:
 	if bool(p.get("draft_class", false)):
@@ -906,23 +908,25 @@ static func _dna_key(p: Dictionary) -> String:
 	return "%s|%s %s" % [str(p.get("data_club", "")), str(p.get("first", "")), str(p.get("last", ""))]
 
 
-## Give each real player in `list` his DNA jobs (p["dna_jobs"]) from the DNA
+## Give each real player in `list` his DNA (p["dna"]) from the DNA
 ## files, by his data-season club and name (a draftee by name and birth date,
 ## _dna_key; a listed man with no 2026 game by name and birth date), so a
 ## traded player keeps his. A man
 ## the file doesn't name gets [], so a save from before (GameState) loses any
-## job the file no longer gives him. Never a generated player; nothing at all
-## for a dataset with no DNA file.
+## DNA the file no longer gives him. Never a generated player; nothing at all
+## for a dataset with no DNA file. A save written on 17 Dec 2026 carries the
+## list under an older key; the erase below takes that key off every player.
 func mark_player_dna(list: Array) -> void:
 	if _player_dna.is_empty():
 		return
 	for p in list:
+		p.erase("dna_jobs")
 		if bool(p.get("generated", false)):
 			continue
-		var jobs: Variant = _player_dna.get(_dna_key(p))
-		if jobs == null and not bool(p.get("draft_class", false)):
-			jobs = _player_dna.get("look|" + _look_key(p))
-		p["dna_jobs"] = (jobs if jobs != null else []).duplicate(true)
+		var dna: Variant = _player_dna.get(_dna_key(p))
+		if dna == null and not bool(p.get("draft_class", false)):
+			dna = _player_dna.get("look|" + _look_key(p))
+		p["dna"] = (dna if dna != null else []).duplicate(true)
 
 
 ## data/draftees_2026.csv - the real 2026 national-draft class, 77 players

@@ -3,7 +3,7 @@ extends RefCounted
 ## 18 attributes in four groups, every screen's list is Attributes', each
 ## attribute appears once in every list, and each reads one label everywhere.
 ## Every real player also has the director's roles (data/player_roles_2026.csv)
-## and his DNA jobs (data/player_dna_2026.csv).
+## and his DNA (data/player_dna_2026.csv).
 ## The OVR read from them is tests/test_ratings.gd's. Run through
 ## tests/run_attributes_tests.gd.
 
@@ -27,6 +27,7 @@ func run() -> void:
 	_t("_test_player_dna")
 	_t("_test_draftee_dna")
 	_t("_test_listed_dna")
+	_t("_test_dna_old_key")
 	print(Ran.line("Attributes", self))
 
 
@@ -204,33 +205,33 @@ func _test_player_roles() -> void:
 	_check(not fake.has("roles"), "A generated player who shares the name gets none")
 
 
-## The director's DNA jobs (16-17 Dec 2026, data/player_dna_2026.csv): his 19
-## jobs and five tiers, every player who played in 2026 holds at least one ("in
+## The director's DNA (16-17 Dec 2026, data/player_dna_2026.csv): his 19
+## DNA and five tiers, every player who played in 2026 holds at least one ("in
 ## my mind bronze will be very achievable, even the worst player will have at
 ## least 1 bronze dna"), his own words hold by name, and a load re-stamps them.
 func _test_player_dna() -> void:
-	_check(GameDB.DNA_JOBS.size() == 19, "The director's 19 DNA jobs (%d)" % GameDB.DNA_JOBS.size())
+	_check(GameDB.DNA_NAMES.size() == 19, "The director's 19 DNA (%d)" % GameDB.DNA_NAMES.size())
 	_check(GameDB.DNA_TIERS == ["Bronze", "Silver", "Gold", "Hall of Fame", "Legend"], "Five tiers, Bronze to Legend")
 	var rows := GameDB._read_dicts("res://data/player_dna_2026.csv")
-	_check(rows.size() == 910, "Every approved job has a row (%d)" % rows.size())
+	_check(rows.size() == 910, "Every approved DNA has a row (%d)" % rows.size())
 	var bad := []
 	var seen := {}
 	var taggers := []
 	for row in rows:
 		var key := "%s|%s %s" % [str(row["club"]), str(row["first"]), str(row["last"])]
-		var job := str(row["job"])
-		if not GameDB.DNA_JOBS.has(job) or not GameDB.DNA_TIERS.has(str(row["tier"])):
-			bad.append("%s: %s %s" % [key, job, row["tier"]])
+		var dna := str(row["dna"])
+		if not GameDB.DNA_NAMES.has(dna) or not GameDB.DNA_TIERS.has(str(row["tier"])):
+			bad.append("%s: %s %s" % [key, dna, row["tier"]])
 		if not ["yes", "no"].has(str(row["locked"])) or (str(row["locked"]) == "yes" and str(row["tier"]) != "Bronze"):
-			bad.append("%s: %s locked %s %s" % [key, job, row["locked"], row["tier"]])
+			bad.append("%s: %s locked %s %s" % [key, dna, row["locked"], row["tier"]])
 		if not ["stats", "stats, tier by hand", "by hand"].has(str(row["source"])):
-			bad.append("%s: %s from %s" % [key, job, row["source"]])
-		if seen.has(key + "|" + job):
-			bad.append("%s: %s twice" % [key, job])
-		seen[key + "|" + job] = true
-		if job == "Tagger":
+			bad.append("%s: %s from %s" % [key, dna, row["source"]])
+		if seen.has(key + "|" + dna):
+			bad.append("%s: %s twice" % [key, dna])
+		seen[key + "|" + dna] = true
+		if dna == "Tagger":
 			taggers.append(key)
-	_check(bad.is_empty(), "Every row is one of his jobs and tiers; a locked job is Bronze (%s)" % str(bad.slice(0, 5)))
+	_check(bad.is_empty(), "Every row is one of his DNA and tiers; a locked DNA is Bronze (%s)" % str(bad.slice(0, 5)))
 	taggers.sort()
 	# "I pick them by hand" (Tagger), "Star players are never taggers": his seven.
 	_check(taggers == ["BRL|Jarrod Berry", "GEE|Oisin Mullin", "HAW|Conor Nash", "HAW|Finn Maginness",
@@ -241,53 +242,53 @@ func _test_player_dna() -> void:
 	for p in GameDB.players:
 		var key := "%s|%s %s" % [str(p.get("data_club", "")), str(p["first"]), str(p["last"])]
 		by_key[key] = p
-		if (p.get("dna_jobs", []) as Array).is_empty():
+		if (p.get("dna", []) as Array).is_empty():
 			none.append(key)
 	_check(GameDB.players.size() == 669, "The 669 who played in 2026 (%d)" % GameDB.players.size())
-	_check(none.is_empty(), "Every one of them holds at least one DNA job (%s)" % str(none.slice(0, 5)))
+	_check(none.is_empty(), "Every one of them holds at least one DNA (%s)" % str(none.slice(0, 5)))
 	var unmatched := []
 	for k in seen:
 		var who := str(k).rsplit("|", true, 1)[0]
 		if not by_key.has(who):
 			unmatched.append(who)
 	_check(unmatched.is_empty(), "Every row names a player in the game (%s)" % str(unmatched.slice(0, 5)))
-	var jobs_of := func(key: String) -> Array:
+	var dna_of := func(key: String) -> Array:
 		var out := []
-		for j in (by_key.get(key, {}) as Dictionary).get("dna_jobs", []):
-			out.append(str(j["job"]))
+		for d in (by_key.get(key, {}) as Dictionary).get("dna", []):
+			out.append(str(d["dna"]))
 		return out
 	# "key position players cannot be small defenders by definition"; "gawn small defender hall of fame? wtf"
 	for who in ["MEL|Max Gawn", "CAR|Jacob Weitering"]:
-		var j: Array = jobs_of.call(who)
-		_check(not j.is_empty() and not (j.has("Lockdown") or j.has("Dasher") or j.has("Distributor")),
-				"%s holds no small defender's job (%s)" % [who, str(j)])
+		var d: Array = dna_of.call(who)
+		_check(not d.is_empty() and not (d.has("Lockdown") or d.has("Dasher") or d.has("Distributor")),
+				"%s holds no small defender's DNA (%s)" % [who, str(d)])
 	# "Bont 'tagger'? hes literally never tagged in his career"
-	var bont: Array = jobs_of.call("WBD|Marcus Bontempelli")
+	var bont: Array = dna_of.call("WBD|Marcus Bontempelli")
 	_check(not bont.is_empty() and not bont.has("Tagger"), "Bontempelli is not a Tagger (%s)" % str(bont))
 	# "jordan clark, a defender 'leading forward' what the fk?"
-	var clark: Array = jobs_of.call("FRE|Jordan Clark")
+	var clark: Array = dna_of.call("FRE|Jordan Clark")
 	_check(not clark.is_empty() and not (clark.has("Sharpshooter") or clark.has("Mosquito") or clark.has("Goalsneak")),
-			"Jordan Clark holds no forward's job (%s)" % str(clark))
-	# His calls on the approval page (17 Dec): a tier set by hand, a job taken off,
+			"Jordan Clark holds no forward's DNA (%s)" % str(clark))
+	# His calls on the approval page (17 Dec): a tier set by hand, a DNA taken off,
 	# and key forwards' own Sharpshooter list ("Yes, own list").
 	var examples := {
-		"COL|Scott Pendlebury": {"job": "Playmaker", "tier": "Legend", "locked": false},
-		"MEL|Max Gawn": {"job": "Tap Ruck", "tier": "Gold", "locked": false},
-		"ADE|Darcy Fogarty": {"job": "Sharpshooter", "tier": "Legend", "locked": false},
-		"MEL|Harvey Langford": {"job": "Playmaker", "tier": "Bronze", "locked": true},
+		"COL|Scott Pendlebury": {"dna": "Playmaker", "tier": "Legend", "locked": false},
+		"MEL|Max Gawn": {"dna": "Tap Ruck", "tier": "Gold", "locked": false},
+		"ADE|Darcy Fogarty": {"dna": "Sharpshooter", "tier": "Legend", "locked": false},
+		"MEL|Harvey Langford": {"dna": "Playmaker", "tier": "Bronze", "locked": true},
 	}
 	for who in examples:
-		var held: Array = (by_key.get(who, {}) as Dictionary).get("dna_jobs", [])
+		var held: Array = (by_key.get(who, {}) as Dictionary).get("dna", [])
 		_check(held.has(examples[who]), "%s holds %s (%s)" % [who, str(examples[who]), str(held)])
-	var rankine: Array = jobs_of.call("ADE|Izak Rankine")
+	var rankine: Array = dna_of.call("ADE|Izak Rankine")
 	_check(not rankine.has("Engine") and not rankine.has("Mosquito"), "Rankine's Engine and Mosquito are off (%s)" % str(rankine))
 	# A load re-stamps (GameState._mark_player_dna): a traded player keeps his,
-	# a stale job goes, a man the file doesn't name holds none, a generated
+	# a stale DNA goes, a man the file doesn't name holds none, a generated
 	# player who shares a name gets none.
 	var traded := {"first": "Max", "last": "Gawn", "data_club": "MEL", "club": "COL",
-			"dna_jobs": [{"job": "Lockdown", "tier": "Hall of Fame", "locked": false}]}
+			"dna": [{"dna": "Lockdown", "tier": "Hall of Fame", "locked": false}]}
 	var nobody := {"first": "Nobody", "last": "Atall", "data_club": "GWS",
-			"dna_jobs": [{"job": "Tagger", "tier": "Gold", "locked": false}]}
+			"dna": [{"dna": "Tagger", "tier": "Gold", "locked": false}]}
 	var fake := {"first": "Max", "last": "Gawn", "data_club": "MEL", "generated": true}
 	var keep_list: Array = GameState.my_list
 	var keep_free: Array = GameState.free_agents
@@ -296,15 +297,15 @@ func _test_player_dna() -> void:
 	GameState._mark_player_dna()
 	GameState.my_list = keep_list
 	GameState.free_agents = keep_free
-	_check(traded["dna_jobs"] == by_key["MEL|Max Gawn"]["dna_jobs"],
-			"A save from before: Gawn gets his own jobs wherever he now plays (%s)" % str(traded["dna_jobs"]))
-	_check(nobody["dna_jobs"] == [], "A man the file doesn't name loses a stale job")
-	_check(not fake.has("dna_jobs"), "A generated player who shares the name gets none")
-	traded["dna_jobs"][0]["tier"] = "Silver"
-	_check(by_key["MEL|Max Gawn"]["dna_jobs"][0]["tier"] == "Gold", "Each player holds his own copy")
+	_check(traded["dna"] == by_key["MEL|Max Gawn"]["dna"],
+			"A save from before: Gawn gets his own DNA wherever he now plays (%s)" % str(traded["dna"]))
+	_check(nobody["dna"] == [], "A man the file doesn't name loses a stale DNA")
+	_check(not fake.has("dna"), "A generated player who shares the name gets none")
+	traded["dna"][0]["tier"] = "Silver"
+	_check(by_key["MEL|Max Gawn"]["dna"][0]["tier"] == "Gold", "Each player holds his own copy")
 
 
-## The 2026 draft class's DNA jobs (data/draftee_dna_2026.csv, director 17 Dec
+## The 2026 draft class's DNA (data/draftee_dna_2026.csv, director 17 Dec
 ## 2026): his picks on the draft class page ("I pick each on a page"), and every
 ## one of the 77 holds at least one ("the idea was every player has at least a
 ## locked bronze, even sub 22 gamers"), each a locked Bronze.
@@ -314,23 +315,23 @@ func _test_draftee_dna() -> void:
 	var seen := {}
 	for row in rows:
 		var key := "%s %s %s" % [row["first"], row["last"], row["dob"]]
-		if not GameDB.DNA_JOBS.has(str(row["job"])) or str(row["tier"]) != "Bronze" or str(row["locked"]) != "yes" \
-				or not ["by hand", "scout report"].has(str(row["source"])) or seen.has(key + "|" + str(row["job"])):
-			bad.append("%s: %s %s %s %s" % [key, row["job"], row["tier"], row["locked"], row["source"]])
-		seen[key + "|" + str(row["job"])] = true
-	_check(rows.size() >= 77 and bad.is_empty(), "Every row is one of his 19 jobs, a locked Bronze, set once (%d rows; %s)" % [
+		if not GameDB.DNA_NAMES.has(str(row["dna"])) or str(row["tier"]) != "Bronze" or str(row["locked"]) != "yes" \
+				or not ["by hand", "scout report"].has(str(row["source"])) or seen.has(key + "|" + str(row["dna"])):
+			bad.append("%s: %s %s %s %s" % [key, row["dna"], row["tier"], row["locked"], row["source"]])
+		seen[key + "|" + str(row["dna"])] = true
+	_check(rows.size() >= 77 and bad.is_empty(), "Every row is one of his 19 DNA, a locked Bronze, set once (%d rows; %s)" % [
 			rows.size(), str(bad.slice(0, 5))])
 	var none := []
 	var held := {}
 	for p in GameDB.draftees:
-		var jobs := []
-		for j in p.get("dna_jobs", []):
-			jobs.append(str(j["job"]))
-		held[str(p["real_name"])] = jobs
-		if jobs.is_empty():
+		var dna := []
+		for d in p.get("dna", []):
+			dna.append(str(d["dna"]))
+		held[str(p["real_name"])] = dna
+		if dna.is_empty():
 			none.append(str(p["real_name"]))
 	_check(GameDB.draftees.size() == 77 and none.is_empty(),
-			"All 77 of the class hold at least one job (%d; none: %s)" % [GameDB.draftees.size(), str(none.slice(0, 5))])
+			"All 77 of the class hold at least one DNA (%d; none: %s)" % [GameDB.draftees.size(), str(none.slice(0, 5))])
 	var by_hand := {}
 	for row in rows:
 		if str(row["source"]) == "by hand":
@@ -341,42 +342,68 @@ func _test_draftee_dna() -> void:
 			and held.get("Harry Van Hattum", []) == ["Tap Ruck", "Gorilla"] and held.get("Cooper Hodge", []) == ["Tagger"],
 			"Cochrane: Sharpshooter, Aerial Threat, Interceptor; Van Hattum: Tap Ruck, Gorilla; Hodge: Tagger (%s, %s, %s)" % [
 				held.get("Dougie Cochrane"), held.get("Harry Van Hattum"), held.get("Cooper Hodge")])
-	# A prospect still waiting in a save from before gets his jobs on load; a
+	# A prospect still waiting in a save from before gets his DNA on load; a
 	# generated prospect who shares the name gets none.
 	var cochrane: Dictionary = GameDB.draftees.filter(func(p): return str(p["real_name"]) == "Dougie Cochrane")[0]
 	var waiting := cochrane.duplicate(true)
-	waiting["dna_jobs"] = []
+	waiting["dna"] = []
 	var fake := cochrane.duplicate(true)
-	fake.erase("dna_jobs")
+	fake.erase("dna")
 	fake["generated"] = true
 	var keep_pool: Array = GameState.draftee_pool
 	GameState.draftee_pool = [waiting, fake]
 	GameState._mark_player_dna()
 	GameState.draftee_pool = keep_pool
-	_check(waiting["dna_jobs"] == cochrane["dna_jobs"] and not fake.has("dna_jobs"),
-			"A prospect in a save from before gets his jobs; a generated namesake none (%s)" % str(waiting["dna_jobs"]))
+	_check(waiting["dna"] == cochrane["dna"] and not fake.has("dna"),
+			"A prospect in a save from before gets his DNA; a generated namesake none (%s)" % str(waiting["dna"]))
 
 
 ## The listed men who played no 2026 game (data/listed_dna_2026.csv, director 17
 ## Dec 2026: "the idea was every player has at least a locked bronze"): each a
 ## locked Bronze, picked from his own 2024-26 games or his scouting report.
-## That every real man on a 2027 list holds a job: test_intake.
+## That every real man on a 2027 list holds a DNA: test_intake.
 func _test_listed_dna() -> void:
 	var rows := GameDB._read_dicts("res://data/listed_dna_2026.csv")
 	var bad := []
 	var seen := {}
 	for row in rows:
 		var key := "%s %s %s" % [row["first"], row["last"], row["dob"]]
-		if not GameDB.DNA_JOBS.has(str(row["job"])) or str(row["tier"]) != "Bronze" or str(row["locked"]) != "yes" \
-				or not ["own games", "scout report"].has(str(row["source"])) or seen.has(key + "|" + str(row["job"])):
-			bad.append("%s: %s %s %s %s" % [key, row["job"], row["tier"], row["locked"], row["source"]])
-		seen[key + "|" + str(row["job"])] = true
-	_check(rows.size() >= 107 and bad.is_empty(), "Every row is one of his 19 jobs, a locked Bronze, set once (%d rows; %s)" % [
+		if not GameDB.DNA_NAMES.has(str(row["dna"])) or str(row["tier"]) != "Bronze" or str(row["locked"]) != "yes" \
+				or not ["own games", "scout report"].has(str(row["source"])) or seen.has(key + "|" + str(row["dna"])):
+			bad.append("%s: %s %s %s %s" % [key, row["dna"], row["tier"], row["locked"], row["source"]])
+		seen[key + "|" + str(row["dna"])] = true
+	_check(rows.size() >= 107 and bad.is_empty(), "Every row is one of his 19 DNA, a locked Bronze, set once (%d rows; %s)" % [
 			rows.size(), str(bad.slice(0, 5))])
 	var held := {}
 	for p in GameDB.list_additions + GameDB.signing_players.values():
-		held[str(p["first"]) + " " + str(p["last"])] = (p.get("dna_jobs", []) as Array).map(func(j): return str(j["job"]))
+		held[str(p["first"]) + " " + str(p["last"])] = (p.get("dna", []) as Array).map(func(d): return str(d["dna"]))
 	_check(held.get("Tom Green", []) == ["Contested Bull"] and held.get("Josh Kelly", []) == ["Two Way Runner"]
 			and held.get("Kai Parker", []) == ["Lockdown"],
 			"Tom Green: Contested Bull, from his own games; Josh Kelly: Two Way Runner; Kai Parker, new to the game: Lockdown (%s, %s, %s)" % [
 				held.get("Tom Green"), held.get("Josh Kelly"), held.get("Kai Parker")])
+
+
+## A save written on 17 Dec 2026 holds each player's DNA under the key
+## "dna_jobs", each entry under "job" (the director, that day: "theyre not jobs
+## its DNA"). A load takes the old key off every player and stamps p["dna"]
+## (GameDB.mark_player_dna, through GameState._mark_player_dna).
+func _test_dna_old_key() -> void:
+	var gawn := {"first": "Max", "last": "Gawn", "data_club": "MEL", "club": "MEL",
+			"dna_jobs": [{"job": "Tap Ruck", "tier": "Gold", "locked": false}]}
+	var nobody := {"first": "Nobody", "last": "Atall", "data_club": "GWS",
+			"dna_jobs": [{"job": "Tagger", "tier": "Gold", "locked": false}]}
+	var made := {"first": "Max", "last": "Gawn", "data_club": "MEL", "generated": true,
+			"dna_jobs": [{"job": "Tap Ruck", "tier": "Gold", "locked": false}]}
+	var keep_list: Array = GameState.my_list
+	var keep_free: Array = GameState.free_agents
+	GameState.my_list = [gawn, nobody, made]
+	GameState.free_agents = []
+	GameState._mark_player_dna()
+	GameState.my_list = keep_list
+	GameState.free_agents = keep_free
+	_check(not gawn.has("dna_jobs") and (gawn.get("dna", []) as Array).has({"dna": "Tap Ruck", "tier": "Gold", "locked": false}),
+			"A save from 17 Dec: Gawn's old key is gone and he holds his DNA under the new one (%s)" % str(gawn))
+	_check(not nobody.has("dna_jobs") and nobody.get("dna") == [],
+			"A save from 17 Dec: a man the file doesn't name loses the old key and holds none (%s)" % str(nobody))
+	_check(not made.has("dna_jobs") and not made.has("dna"),
+			"A save from 17 Dec: the old key comes off a generated player too, and he gets no DNA (%s)" % str(made))
