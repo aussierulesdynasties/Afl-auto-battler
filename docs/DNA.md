@@ -22,13 +22,14 @@ Read this before any work on the players' brain, player screens, ratings or DNA.
 | The game loads the list (`data/player_dna_2026.csv` into `p["dna"]`) | done, 17 Dec |
 | The 2026 draft class: his picks on the draft class page, every one a locked Bronze (`data/draftee_dna_2026.csv`) | done, 17 Dec |
 | Every listed man with no 2026 game: a locked Bronze each (`data/listed_dna_2026.csv`) | done, 17 Dec |
-| How each DNA makes him play, his tendencies, in his words (the DNA sheet) | started 17 Dec; nothing decided yet |
+| How each DNA makes him play, his tendencies, in his words (the DNA sheet) | all 19 in his words, 17 Dec (below); no sizes set |
 | Screens show the DNA; the old Football DNA and the 13 Dec roles retire | later, needs his look approval |
 | The brain plays each DNA | blocked: the brain has no per-player layer yet (rows 232, 233) |
 
-**Nothing in a match reads `p["dna"]` yet.** No one has decided how any DNA makes a player play. Never invent it: it
-is his call, DNA by DNA ("Never invent", global rules). Until he rules, a brain line for a DNA carries `value: null`
-and a gap, like every other unsourced number (`.claude/skills/footybrain/SKILL.md` §3).
+**Nothing in a match reads `p["dna"]` yet.** How each DNA makes a player play is in his own words under "How each
+DNA makes him play" below: build only from those words, and never ask him again what they already answer. No size is
+set for any boost ("Never invent", global rules): until he rules, a brain line for a DNA carries `value: null` and a
+gap, like every other unsourced number (`.claude/skills/footybrain/SKILL.md` §3).
 
 ## The data
 
@@ -108,10 +109,147 @@ they also play fwd"; no cap on DNA ("leave it uncapped for now"); "any mid can e
   games"). It is attached to his profile but greyed out, with what he needs to unlock it.
 - He then went through every player by hand: 59 tiers changed, 52 DNA added (all 7 Taggers among them), 2 removed.
 
+## How each DNA makes him play (his DNA sheet, 17 Dec 2026)
+
+He went through all 19 on his DNA sheet page on 17 Dec and said how each one plays. Every quote below is his, spelling
+and all; " / " marks a new line in his comment. This is settled: never ask him again how a DNA plays, and never build
+from anything that is not in his words here. Nothing here is in the game yet.
+
+Rules that cover every DNA:
+
+- **A DNA is a tendency, never a must.** "DNA doesnt mean they NEVER do something else, theyre still footballers and
+  they still need to adapt to the game in front of them".
+- **Every tier does it the same amount; a higher tier is better at it.** "i think locked bronze through to legend all
+  do it the same amount, one is just better than another at it". This replaced the option he had picked earlier that
+  day ("How often he does it"): never build from that option.
+- **A locked Bronze**: "a locked bronze still does these behaviours, but without the efficacy boost".
+- **Two DNA on one player**: "good question. the player has to react to the game state, if an interceptor is not in a
+  good position to influence an aerial contest like he would like to, but he is a brick wall too, he would revert to
+  brick wall tendency. conversely, if its his opponent getting targeted, hes more than happy to brick up and shut it
+  down, if his teammates opponent is the one getting targeted he'd try to assist. i dont see these as pulling in
+  opposite directions, they make him a more complete player".
+- **Boosts his words name so far** (the builder's list, shown to him on the sheet): Tap Ruck, Tagger, Sharpshooter,
+  Mosquito, Distributor and Brick Wall. For the other 13, what a higher tier makes better is not said.
+- **Sizes get tuned.** "idk, we need to tune what a bronze vs legend boost looks like, what would you suggest? whats
+  it like in 2k". No size is set: each is a gap, never a guess. The builder's answer is on the sheet page (small steps
+  from Bronze to Gold, bigger at Hall of Fame and Legend; sizes tuned over a thousand matches against what each tier's
+  players really did in 2026). He has not answered it: it is a suggestion, not a rule.
+- **The sheet is where each DNA starts.** "while we develop the brain, if a DNA is not playing the way its fantasy
+  describes we can retune, rename, reallocate until the game a) plays organically like football and b) the DNA
+  elements naturally tie into the sim". A retune, rename or reallocation is still his call.
+- **The brain.** "yeah uhhh, the whole brain is not written essentially, even the ruck contest will likely need to be
+  reworked now".
+
+A check for tuning, not a rule: in 2026 the top tiers also did it more (running bounces a game: Legend Dashers 3.3,
+Hall of Fame 1.9, Gold 0.9, Silver 0.7, Bronze 0.8, locked Bronze 0.6). With every tier trying it the same amount,
+that gap has to come from how often it is on for him and comes off.
+
+His words on each DNA:
+
+- **Tap Ruck**: "increased likelihood of a) winning the hitout and b) hitting it to advantage" (17 Dec, sheet
+  comment, of the tap itself).
+- **Mobile Ruck**: "this is right, after the tap he will hunt the ball or run with his mids to create an option or
+  lay a block, while another ruck may be more defensively minded" (17 Dec, sheet comment); "contested ball after
+  the clearance / this is the big one" (16 Dec, picking his stat); "Mobile ruck is not a mid." (15 Dec).
+- **Tagger**: "sticks to his man and limits his impact, a permanent slight debuff while hes on him" (17 Dec,
+  question box); "everywhere he goes. he never goes to the bench unless his taggee does" (17 Dec, sheet comment);
+  "its not just putting a player on an other player, for the full 4 quarters the tagger will be doing everything in
+  his power to niggle, disturb, and make sure his taggee has a horrible day. it needs a boost to his defensive
+  tenaciousness somehow" (17 Dec, sheet comment); "regular midfield role / or forward, whatever flex position they
+  may or may not have is also fine / for example langdon can tag, does it maybe once or twice a season, but usually
+  hes a mid" (17 Dec, sheet comment, when the coach sets no tag); "the tag is set and permanent for the whole game"
+  (DIRECTOR_BIBLE 2.58); "Star players are never taggers" (16 Dec).
+- **Contested Bull** (Inside Mid): "the inside mid is more likely to engage the contest, get the ground ball and
+  either scrub a quick clearance, or handball to the playmaker" (13 Dec, of an Inside mid); "yes" (17 Dec, sheet
+  comment, of his 13 Dec line); "contested bulls think only about getting the ball in tight places" (17 Dec, sheet
+  comment).
+- **Playmaker** (Inside/Outside): "the playmaker (daicos) who collects it on the run and bursts away either by hand
+  or foot or with run and carry" (13 Dec, of a Playmaker); "good example. they get it on the move and push it
+  forward with aggressive ball movement" (17 Dec, sheet comment, of his 13 Dec line); "playmakers think about how
+  they can generate a score from their posesssion" (17 Dec, sheet comment); "he shouldnt be standing flat footed
+  waiting for anything" (13 Dec).
+- **Engine** (Outside Mid): "mostly wingmen and outside mids, they provide shape around the contest and run hard to
+  create options either side of the ball" (17 Dec, sheet comment); "it should reflect gut running" (17 Dec).
+- **Two Way Runner** (defensive mid): "yes this is something a two way runner would do. / contested bulls think
+  only about getting the ball in tight places, playmakers think about how they can generate a score from their
+  posesssion, two way runners think about how they can facilitate both processes with supporting pressure, blocking
+  at stoppages and getting fast back in defence to lend a hand" (17 Dec, sheet comment); "defensive midfielders
+  will often lay body blocks/shepherds allowing their inside mids or playmakers easier access to the ball" (13
+  Dec); "two way runner cant be achievable by mid/def, otherwise its not fair" (17 Dec). Option text he ticked in
+  the 17 Dec question box, not his words: Runs back to defend. Blocks for his own mids.
+- **Sharpshooter**: "takes tougher shots and has a higher chance of hitting them. sometimes burns a teammate but
+  has license to do so. is less impacted by weather and fatigue than other players" (17 Dec, sheet comment). Option
+  text he ticked in the 17 Dec question box, not his words: Fogarty takes the shot where another forward would pass
+  to the man 25 out or kick it to the goal square. The higher the tier, the more often.
+- **Mosquito** (pressure forward): "increased propensity to go for tackles in the front half. recovers quickly when
+  he forces a turnover and turns defence into offence" (17 Dec, sheet comment).
+- **Goalsneak**: "doesnt fly for marks, uses his body, wits and often his speed to win clean looks at goal. reads
+  the crumbs well, hitting f50 stoppages at pace for a quick snap at goal. / they are a bit like sharpshooters in
+  that htey will take a risky shot from the boundary / a good goalsneak kicks 2 a game, but on his best days he can
+  kick a bag of 5 or more" (17 Dec, sheet comment); "Goalsneak is meant to be crumber" (15 Dec).
+- **Gorilla**: "looks for body contact with his defender, crashes the packs and brings the ball to ground. a blunt
+  instrument, pure strength and offensive brutality" (17 Dec, sheet comment).
+- **Ruckcraft**: "this is it / some key forwards have learned to make it a strength of theirs, and turn f50
+  stoppages into scores" (17 Dec, sheet comment); "backup while the main rests, or, if youre running dual ruck he
+  will take forward 50 ruck contests too" (17 Dec, question box); "something only a kpf can earn" (16 Dec).
+- **Aerial Threat**: "a player who knows his best weapon is his leap and his hands. he runs and jumps toward the
+  ball carrier to claim a mark, using his pace and leap to create distance from defenders." (17 Dec, sheet
+  comment); "exactly. his leading patterns are erratic and he will sometimes use decoy leads to open room behind
+  him for other forwards like a Gorilla to impact" (17 Dec, sheet comment, of the 13 Dec Key forward option he
+  picked).
+- **Interceptor**: "is quick to react to an opponents forward entry, often leaping into action before his direct
+  opponent and impacting another marking contest either for an intercept mark or spoil, they look to create an
+  aerial outnumber whenever possible" (17 Dec, sheet comment).
+- **Backline General**: "he takes the long kick if that is the better option. DNA doesnt mean they NEVER do
+  something else, theyre still footballers and they still need to adapt to the game in front of them" (17 Dec,
+  sheet comment, of the long kick down the line); "yeah, he does the high percentage play, the team thing, if
+  defending a high ball near the boundary he will spoil it over the boundary, hes often the last man in defence
+  standing goalside of his opponent" (17 Dec, sheet comment, of the spoil); "i mean, i guess... he looks to get his
+  dashers and distributors into the game. he knows his own athletic limitations, his leadership and game sense
+  allow him to pick the best options to clear the danger. a capable all rounder in the background who provides
+  support for the back 6" (17 Dec, sheet comment, of the safe kick); "kick retention and 1%ers" (16 Dec, picking
+  his stats). Option text he ticked in the 17 Dec question box, not his words: In a marking contest he punches it
+  clear instead of trying to mark it; With the ball he picks the short or sideways kick to a free team-mate over
+  the long kick down the line.
+- **Brick Wall**: "a 1v1 specialist, he will ground aerial forwards with his elite body work, and give Gorillas
+  trouble too. Can be burnt with speed by leading forwards, but sitting under a slow entry you can be confident he
+  will at least halve the contest / he takes on the most powerful opponent forward" (17 Dec, sheet comment).
+- **Dasher**: "in defensive 50 he looks to move the ball with pace, either with a raking boot to take bulk metres,
+  or running it out with leg speed and overlapping handballs / is less defensively minded than his other backmen,
+  more of an offensive backline player who looks to attack and move the ball forward at all costs" (17 Dec, sheet
+  comment).
+- **Distributor**: "more often than not a distributor is responsible for your kick ins. in rebound 50 scenarios he
+  will bite off ambitious kicks that other players would not dare, and he can hit them more often. / you feel safe
+  when the ball is in his hands" (17 Dec, sheet comment).
+- **Lockdown**: "wrong. its not a tag, its similar but not as specific a role. its a mindset, he ddoesnt look to
+  get involved in rebound 50s and he doesnt crash packs with the keys, he sticks to ground level and applies
+  pressure, sort of like a contested bull but in the backline, plays on dangerous goalsneaks or sharpshooters" (17
+  Dec, sheet comment); "Lockdown = lockdown small defender" (15 Dec).
+
+Struck by him on the sheet. Never build these:
+
+- "a Defensive mid goes head to head with the other team's best mid": "i never said this". It reached the brain
+  session on 13 Dec inside a brief and was recorded as his words (`DIR-2026-12-13-ROLES17`, held brain branch).
+- "He stays goal side of his key forward and takes the one-on-one contest himself" (a builder's draft for Brick
+  Wall): "no. this is not a real football idea."
+- "Hardwick (Lockdown small) right on his man, wherever he goes" (text of an option he picked on 13 Dec): "wrong. its
+  not a tag".
+- "A tier is how often he does it" (the option he picked on 17 Dec, replaced the same day by "all do it the same
+  amount, one is just better than another at it").
+
+The other role options he picked on 13 Dec (ruck, forward and defender roles, held brain branch) are older than this
+sheet. Where they differ, his 17 Dec words stand.
+
+One difference from the rules book: 2.58 says the tagger is never rotated to the bench while the tag is on. On 17 Dec
+he said "he never goes to the bench unless his taggee does". Only he edits the rules book.
+
+Not said yet: what a higher tier makes better for the 13 DNA with no named boost; every size; and whether a player
+without the DNA does it less often than a holder (the replaced option said a little less than a Bronze).
+
 ## Open
 
-- How each DNA makes him play, his tendencies: his DNA sheet, started 17 Dec, nothing decided yet.
-  `data/brain/adjust.json` `identity.traits` holds three lines from the old traits, made before the DNA: tagger
+- What his DNA sheet has not said yet: the last lines of "How each DNA makes him play" above.
+- `data/brain/adjust.json` `identity.traits` holds three lines from the old traits, made before the DNA: tagger
   (brain job `tag`), interceptor (`intercept`) and crumber (`crumb`). Those three are the brain's own jobs, not DNA.
   Every effect is null (gap S-trait-effects). Whether Tagger and Interceptor keep those lines is his call.
 - Game-made draftees, other start years, and how DNA changes across seasons: later, by his say.
