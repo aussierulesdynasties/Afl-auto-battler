@@ -69,10 +69,10 @@ the option's wording, written by the builder.
 | 14 | The brain | "yeah uhhh, the whole brain is not written essentially, even the ruck contest will likely need to be reworked now" | Words |
 | 15 | Withdrawn | He picked "Small early, big late" for the ladder's shape, then typed "wait". Never recorded as a rule, and the real numbers did not back it (appendix). Do not use it | - |
 
-Older rulings this rests on, all his words: "Within 10%" (17 Nov); "yes every club gets it" (9 Nov); "I can't have
-you just fiddling with dials anonymously, nothing happens without my say so." (15 Dec); a locked DNA is "attached to
-their player profile/identity, but greyed out, with a UI element showing what he needs to achieve to activate it"
-(17 Dec); "No hidden bonuses" (5 Dec).
+Older rulings this rests on. His words: "yes every club gets it" (9 Nov); "I can't have you just fiddling with dials
+anonymously, nothing happens without my say so." (15 Dec); a locked DNA is "attached to their player
+profile/identity, but greyed out, with a UI element showing what he needs to achieve to activate it" (17 Dec).
+Options he picked: the pass mark "Within 10%" (17 Nov); "No hidden bonuses" (5 Dec).
 
 ## 4. How it plays
 
@@ -152,7 +152,7 @@ draft match.
 - **FR-15 Basketball background.** The Basketball background shall change nothing in a match.
 - **FR-16 His say.** Where a boost number is changed, the data shall carry his words and the date as its source.
 - **FR-17 The table.** When the balance tool plays matches, it shall report, for each DNA and tier, the stats he
-  picked for that DNA per game beside the real 2026 numbers, marked IN when within 10% (his "Within 10%") and OUT
+  picked for that DNA per game beside the real 2026 numbers, marked IN when within 10% (the pass mark he picked, "Within 10%") and OUT
   otherwise. The brain's own documents add a NEAR band at 20%; that band is not his words (DRAFT).
 - **FR-18 Effects that are not a rating.** Where his words name an effect that is not a rating boost (Sharpshooter
   "is less impacted by weather and fatigue than other players"; Mosquito "recovers quickly when he forces a
@@ -170,7 +170,7 @@ DRAFT readings, not requirements until he says (open 1 and 4):
 - **Values live in data.** No boost number in code. Every number sits in `data/brain` with a source. One with no
   ruling holds no value, and the reader returns nothing rather than a stand-in.
 - **Cheap at run time.** DNA names, tiers and acts become fixed numbers when the data loads. When a match starts,
-  each selected player's DNA (the 22 or 23 named, bench included, so an interchange needs no new work) is worked out
+  the DNA of every man named for the match (bench included, so an interchange needs no new work) is worked out
   once into a table of boost per act and rating. A contest reads one table entry: no text matching and nothing
   created while the ball is live.
 - **Threads.** The table belongs to its match and is never shared between matches. Rule data is loaded on the main
@@ -284,9 +284,9 @@ Each phase ends with its suites and both data checks green. A phase that changes
   same +10 is then worth more on some DNA than others. The table will show it; the fix is his call.
 - **Thin tiers.** Many top tiers hold one or two real players (Tap Ruck has one each at Silver, Gold and Hall of
   Fame and no Legend). One man's season is not a target.
-- **Shape.** In the real 2026 numbers (appendix) most DNA rise in roughly even steps from Bronze to Legend, a few
-  gain most by Gold, a few hardly differ by tier, and only the Dasher's running bounces jump at the top. Even steps
-  fits most DNA, not all.
+- **Shape.** In the real 2026 numbers (appendix) about half the DNA rise in roughly even steps from Bronze to
+  Legend, a few gain most early, a few hardly differ by tier, and only the Dasher's running bounces jump at the top.
+  Even steps fits about half of them, not all.
 - **Rules book.** His 25 Nov ratings rule says two players with the same Kicking kick the same, "modified only by
   live match state". The DNA boost adds to that list. He was shown this when he picked the ladder. The rules book
   still reads the old way, and only he edits it.

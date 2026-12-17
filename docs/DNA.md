@@ -136,7 +136,7 @@ Rules that cover every DNA:
 - **Sizes get tuned.** "idk, we need to tune what a bronze vs legend boost looks like, what would you suggest? whats
   it like in 2k". He then set where the sizes start ("What a tier is worth" below). The builder's first answer on
   the sheet page (small steps from Bronze to Gold, bigger at Hall of Fame and Legend) is dead: he picked it, typed
-  "wait", and the real numbers for all 19 DNA did not back it.
+  "wait", and the real numbers for the 18 DNA that have a picked stat did not back it.
 - **The sheet is where each DNA starts.** "while we develop the brain, if a DNA is not playing the way its fantasy
   describes we can retune, rename, reallocate until the game a) plays organically like football and b) the DNA
   elements naturally tie into the sim". A retune, rename or reallocation is still his call.
