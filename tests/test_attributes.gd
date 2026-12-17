@@ -214,7 +214,7 @@ func _test_player_dna() -> void:
 	_check(GameDB.DNA_NAMES.size() == 19, "The director's 19 DNA (%d)" % GameDB.DNA_NAMES.size())
 	_check(GameDB.DNA_TIERS == ["Bronze", "Silver", "Gold", "Hall of Fame", "Legend"], "Five tiers, Bronze to Legend")
 	var rows := GameDB._read_dicts("res://data/player_dna_2026.csv")
-	_check(rows.size() == 910, "Every approved DNA has a row (%d)" % rows.size())
+	_check(rows.size() == 923, "Every approved DNA has a row (%d)" % rows.size())
 	var bad := []
 	var seen := {}
 	var taggers := []
@@ -234,10 +234,14 @@ func _test_player_dna() -> void:
 			taggers.append(key)
 	_check(bad.is_empty(), "Every row is one of his DNA and tiers; a locked DNA is Bronze (%s)" % str(bad.slice(0, 5)))
 	taggers.sort()
-	# "I pick them by hand" (Tagger), "Star players are never taggers": his seven.
-	_check(taggers == ["BRL|Jarrod Berry", "GEE|Oisin Mullin", "HAW|Conor Nash", "HAW|Finn Maginness",
-			"MEL|Ed Langdon", "MEL|Jack Viney", "STK|Marcus Windhager"],
-			"The taggers are the seven he picked (%s)" % str(taggers))
+	# "I pick them by hand" (Tagger), "Star players are never taggers": his seven,
+	# then "i will handpick more taggers so each team has about 1 decent one" (18 Dec).
+	_check(taggers == ["ADE|Alex Neal-Bullen", "ADE|James Peatling", "ADE|Sam Berry", "BRL|Jarrod Berry",
+			"CAR|George Hewett", "COL|Edward Allan", "ESS|Will Setterfield", "FRE|Corey Wagner", "GCS|Touk Miller",
+			"GEE|Oisin Mullin", "GWS|Toby Bedford", "HAW|Conor Nash", "HAW|Finn Maginness", "MEL|Ed Langdon",
+			"MEL|Jack Viney", "NTH|Finn O'Sullivan", "PAD|Willem Drew", "STK|Marcus Windhager", "SYD|James Jordon",
+			"WCE|Brady Hough"],
+			"The taggers are the ones he picked (%s)" % str(taggers))
 	var by_key := {}
 	var none := []
 	for p in GameDB.players:
