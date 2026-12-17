@@ -155,8 +155,8 @@ The one DNA that works on an opponent. Jarrod Berry (Silver Tagger, Pressure 52)
 (Contested ball 76, Marking 50, Contested marking 47, Kicking 65, Handballing 60, Goalkicking 60, Vision 81,
 Reading the play 33, Forward craft 35, Speed 74, Endurance 80).
 
-- **Who tags.** Only a man who holds the Tagger DNA can be set to tag (decision 38). The director will handpick more
-  Taggers so each club has about one decent one. A locked Bronze Tagger follows his man "like theyre attached by a
+- **Who tags.** Only a man who holds the Tagger DNA can be set to tag (decision 38). The director handpicked more
+  Taggers on 18 Dec (20 in all, docs/DNA.md "His handpicked Taggers"); Richmond and the Western Bulldogs have none. A locked Bronze Tagger follows his man "like theyre attached by a
   cable" but takes nothing off him and gets no Pressure boost (decision 40).
 - **While Berry is close to him** (close enough to tackle him or contest the ball with him; decision 28). Berry's
   Pressure plays as 56. Bontempelli's footy skills each play 4 lower: Contested ball 72, Marking 46, Contested
@@ -350,7 +350,7 @@ Phase in brackets. Examples that lean on a DRAFT rating or moment say so.
 | The Tagger or his man is on the bench | Nothing comes off his man and the Tagger gets no boost: both apply only while he is on him. The tag stays his: "he never goes to the bench unless his taggee does" (17 Dec); the rules book (2.58) has a benched midfielder keep the tag (relayed there, not his words) |
 | The Tagger is hurt and cannot go on | The tag ends; his man plays at his own ratings, no flip; a new tag can be set at the next break (FR-27) |
 | A man with no Tagger DNA is set to tag | Not allowed (FR-26). An old save with such a tag set drops the tag and names it in the report |
-| A club has no Tagger | It cannot set a tag. The director is handpicking more Taggers so each club has about one decent one |
+| A club has no Tagger | It cannot set a tag (Richmond and the Western Bulldogs today, his 18 Dec picks) |
 | A tier no real player holds (no Legend Tap Ruck today) | The ladder still defines it. The table shows "no real players" and does not judge it |
 | A dataset with no DNA file | As today: players untouched |
 
@@ -399,7 +399,6 @@ Each phase ends with its suites and both data checks green. A phase that changes
 - Coach actions: how often the rally works and what decides it ("coach actions are a different area, i want to
   focus only on dna and then brain / coach actions will tie into other systems like relationships and club politics
   which arent within the scope of this session"; 18 Dec), and his "limited action points during breaks".
-- Who holds the Tagger DNA: he is handpicking more Taggers himself.
 
 ## 11. Risks
 

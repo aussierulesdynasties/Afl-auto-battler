@@ -35,7 +35,7 @@ and a gap, like every other unsourced number (`.claude/skills/footybrain/SKILL.m
 
 ## The data
 
-- `data/player_dna_2026.csv`: one row per DNA, 910 rows for the 669 players who played in 2026. Columns:
+- `data/player_dna_2026.csv`: one row per DNA, 923 rows for the 669 players who played in 2026. Columns:
   - club, first, last;
   - dna (one of the 19);
   - tier: Bronze, Silver, Gold, Hall of Fame or Legend;
@@ -327,6 +327,13 @@ The details (18 Dec, early morning). Picks unless marked as his words:
 - **Who tags**, his words: "you're right. only taggers can tag. i will handpick more taggers so each team has about
   1 decent one". A box earlier he had typed that a man with no Tagger DNA "works slightly, like half as much as a
   bronze tagger"; the line above replaced it.
+- **His handpicked Taggers** (18 Dec, on his Tagger page, 14 changes): Adelaide James Peatling, Alex Neal-Bullen, Sam Berry (Bronze); Brisbane Jarrod Berry (Silver); Carlton George
+  Hewett (Bronze); Collingwood Edward Allan (Bronze); Essendon Will Setterfield (Bronze); Fremantle Corey Wagner
+  (Bronze); GWS Toby Bedford (Gold); Geelong Oisin Mullin (Gold, was Silver); Gold Coast Touk Miller (locked
+  Bronze); Hawthorn Finn Maginness, Conor Nash (Silver); Melbourne Ed Langdon, Jack Viney (Bronze); North Melbourne
+  Finn O'Sullivan (Bronze); Port Adelaide Willem Drew (Hall of Fame); St Kilda Marcus Windhager (Silver); Sydney James
+  Jordon (Gold); West Coast Brady Hough (Bronze). Richmond and the Western Bulldogs: none. He saw each midfielder's
+  real tags from DFS Australia's tagger list (dfsaustralia.com/afl-taggers, 2023-26, the link he sent) on the page.
 - **When he is "on him"**: "Only when Berry is close". The debuff and the Tagger's Pressure boost apply only while
   the Tagger is close enough to tackle his man or contest the ball with him. 20 m clear, his man plays at his own
   ratings.
