@@ -25,6 +25,8 @@ const DEFAULT := "2026"
 ##   attributes, 1-99 on that season's league scale (tools/wheelo/attributes.py;
 ##   the rating rebuild, docs/RATING_REBUILD.md)
 ## departures, club_moves: who left or changed club before the first season
+## list_signings: who joined a list after the National Draft (the Rookie Draft,
+##   other signings, delisted men taken back), for the after-the-draft start
 ## ladder: the data season's final ladder (no "year" column needed)
 ## potential_overrides: the director's hand-set POTs
 ## coaches: the season's coaching staff (Coaches.seed reads either format:
@@ -85,6 +87,7 @@ const _TABLE := {
 		"list_types": "res://data/list_types_2026.csv",
 		"departures": "res://data/departures_2026.csv",
 		"club_moves": "res://data/club_moves_2026.csv",
+		"list_signings": "res://data/list_signings_2026.csv",
 		"national_draft": "res://data/national_draft_2026.csv",
 		"ladder": "res://data/ladder_2026.csv",
 		"potential_overrides": "res://data/potential_overrides.csv",

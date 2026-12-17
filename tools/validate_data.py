@@ -341,6 +341,52 @@ def check_club_moves() -> list[str]:
     return problems
 
 
+SIGNING_KINDS = ("relisted", "rookie_draft", "signed")
+
+
+def check_list_signings() -> list[str]:
+    """data/list_signings_2026.csv: who joined a 2027 list after the 2026
+    National Draft. A re-listed man was delisted (not retired) by his from
+    club in departures_2026.csv; anyone else is on no 2026 list. Each club is
+    a real club, the kind and list are known, a source and checked date are
+    given, and no player appears twice."""
+    problems: list[str] = []
+    path = os.path.join(ROOT, "data", "list_signings_2026.csv")
+    if not os.path.exists(path):
+        return problems
+    with open(path, encoding="utf-8", newline="") as f:
+        rows = list(csv.DictReader(f))
+    with open(ENRICHED_PATH, encoding="utf-8", newline="") as f:
+        listed = {(r["first"], r["last"], r["dob"]) for r in csv.DictReader(f)}
+    with open(os.path.join(ROOT, "data", "list_additions_2026.csv"), encoding="utf-8", newline="") as f:
+        listed |= {(r["first"], r["last"], r["dob"]) for r in csv.DictReader(f)}
+    with open(os.path.join(ROOT, "data", "departures_2026.csv"), encoding="utf-8", newline="") as f:
+        departed = {(r["first"], r["last"], r["dob"]): r for r in csv.DictReader(f)}
+    seen: set = set()
+    for r in rows:
+        key = (r["first"], r["last"], r["dob"])
+        who = f"{r['first']} {r['last']}"
+        if key in seen:
+            problems.append(f"signing {who}: listed twice")
+        seen.add(key)
+        if r["club"] not in CLUB_ORDER:
+            problems.append(f"signing {who}: club {r['club']!r} is not a club")
+        if r["kind"] not in SIGNING_KINDS:
+            problems.append(f"signing {who}: kind {r['kind']!r} is not one of {', '.join(SIGNING_KINDS)}")
+        if r["list"] not in ("senior", "rookie", "cat_b"):
+            problems.append(f"signing {who}: list {r['list']!r} is not senior, rookie or cat_b")
+        if r["kind"] == "relisted":
+            d = departed.get(key)
+            if d is None or d["kind"] == "retired" or d["club"] != r["from_club"]:
+                problems.append(f"signing {who}: re-listed, but not delisted by {r['from_club']} in departures_2026.csv")
+        elif key in listed:
+            problems.append(f"signing {who}: on a 2026 list, so not new (a delisted man taken back is 'relisted')")
+        if not r["source_url"].startswith("http") or not r["checked"]:
+            problems.append(f"signing {who}: needs a source URL and a checked date")
+    print(f"  list signings: {len(rows)} joined a list after the 2026 National Draft")
+    return problems
+
+
 def check_trade_volume() -> list[str]:
     """tools/balance/afl_trade_volume.json: real AFL trade volume per year
     (DraftGuru). Counts must be sane: at least one player moved per player
@@ -720,6 +766,7 @@ def main() -> int:
     problems.extend(check_trade_volume())
     problems.extend(check_player_origin())
     problems.extend(check_club_moves())
+    problems.extend(check_list_signings())
     problems.extend(check_list_types())
     problems.extend(check_forge_locations())
     problems.extend(check_identity_rules())
