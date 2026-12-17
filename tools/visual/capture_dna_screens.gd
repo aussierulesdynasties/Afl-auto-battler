@@ -4,7 +4,7 @@ extends SceneTree
 ## Western Bulldogs career that never touches a real save:
 ##   godot --path . --script tools/visual/capture_dna_screens.gd -- --out <prefix> [--only a,b]
 ## Writes <prefix>_<state>.png for: bont (Bontempelli, a Legend), richards (Ed Richards, four DNA),
-## sellwood (one active, one dormant), treloar (dormant only), each with <name>_tap (the tap on his first DNA),
+## sellwood (one active, one dormant), treloar (dormant only), west (Gold and Silver), each with <name>_tap (the tap on his first DNA),
 ## training, selection.
 
 const CLUB := "WBD"
@@ -39,7 +39,7 @@ func _run() -> void:
 	var intro_keys: Array = load("res://scripts/ui/FirstVisitIntro.gd").TEXT.keys()
 	_fresh(intro_keys)
 
-	for pair in [["bont", "Bontempelli"], ["richards", "Richards"], ["sellwood", "Sellwood"], ["treloar", "Treloar"]]:
+	for pair in [["bont", "Bontempelli"], ["richards", "Richards"], ["sellwood", "Sellwood"], ["treloar", "Treloar"], ["west", "West"]]:
 		if not _want(str(pair[0])):
 			continue
 		var p := _named(str(pair[1]))

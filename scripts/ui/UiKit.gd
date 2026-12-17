@@ -2122,8 +2122,8 @@ static func dna_ink(p: Dictionary, key: String, plain: Color) -> Color:
 ## Each tier's ink, so every tier reads apart (director 18 Dec 2026, "fix": Hall of
 ## Fame read the same as Bronze). Legend keeps LEGEND_INK. Each is 5.5:1 or more on
 ## the page, a panel and a club-red sheet. A dormant DNA is MUTED.
-const DNA_TIER_INK := {"Bronze": Color("d9a27a"), "Silver": Color("c8ced8"), "Gold": Color("e8c766"),
-		"Hall of Fame": Color("7cc7e8"), "Legend": LEGEND_INK}
+const DNA_TIER_INK := {"Bronze": Color("eea258"), "Silver": Color("a8bfe0"), "Gold": Color("e8c766"),
+		"Hall of Fame": Color("6fd3d6"), "Legend": LEGEND_INK}
 
 
 ## The ink for DNA `d`'s tier: its tier's, or MUTED when dormant.
