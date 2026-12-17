@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """
 Build data/list_additions_stats.csv: senior numbers for the 2026 list
-additions (data/list_additions_2026.csv) who have played AFL before, so GameDB
+additions (data/list_additions_2026.csv), and the men new to the game who
+signed after the 2026 National Draft (data/list_signings_2026.csv), who have
+played AFL before, so GameDB
 rates them from their record the way it rates every listed player, not as
 draft prospects.
 
@@ -104,6 +106,12 @@ def main():
         print("  %d: %d rows" % (y, n), file=sys.stderr)
         seasons[y] = idx
     adds = list(csv.DictReader(open(os.path.join(ROOT, "data", "list_additions_2026.csv"), encoding="utf-8")))
+    # Men new to the game who joined a 2027 list after the 2026 National Draft
+    # (data/list_signings_2026.csv, kind "signed" or "rookie_draft"): rated the
+    # same way, at the club that signed them.
+    signings = os.path.join(ROOT, "data", "list_signings_2026.csv")
+    if os.path.exists(signings):
+        adds += [r for r in csv.DictReader(open(signings, encoding="utf-8")) if r["kind"] in ("signed", "rookie_draft")]
     out = []
     for a in adds:
         key = (first_norm(a["first"]), norm(a["last"]))

@@ -207,6 +207,19 @@ var DEPARTURES_CSV := "res://data/departures_2026.csv"
 var club_moves := {}
 ## The trade and free agency moves file (club_moves).
 var CLUB_MOVES_CSV := "res://data/club_moves_2026.csv"
+## Who joined a 2027 list after the 2026 National Draft, as DraftGuru's 2027
+## lists have them (data/list_signings_2026.csv): one row each, {"first",
+## "last", "dob", "club", "list", "kind", "from_club", "how", "pick", "key"},
+## kind "relisted" (delisted at the end of 2026 and taken back),
+## "rookie_draft" or "signed"; pick is his Rookie Draft pick (0 if none) and
+## key his _look_key. An "After the draft" real-lists start puts each on the
+## list that took him (GameState.begin_real_lists).
+var list_signings := []
+## The men in list_signings new to the game (on no 2026 list and not in the
+## 2026 class), by key, rated as a list addition is (_load_additions).
+var signing_players := {}
+## The after-the-draft signings file (list_signings); "" for a dataset with none.
+var LIST_SIGNINGS_CSV := "res://data/list_signings_2026.csv"
 ## The real 2026 National Draft (19-20 November 2026), every selection in pick
 ## order: {"pick", "first", "last", "dob", "club", "kind", ...} as the rows of
 ## data/national_draft_2026.csv. An "After the draft" real-lists start puts each
@@ -348,6 +361,7 @@ func reload(dataset := Datasets.DEFAULT) -> void:
 	national_draft = _load_national_draft()
 	draftees = _load_draftees()
 	list_additions = _load_list_additions()
+	_load_list_signings()
 	_apply_indigenous(players, list_additions, draftees)
 	# List additions become real players here, so the hand-set POTs reach
 	# them too; a row that matched nobody in either list is reported.
@@ -412,6 +426,7 @@ func _use_dataset(id: String, row: Dictionary) -> void:
 	LIST_TYPES_CSV = str(row.get("list_types", ""))
 	DEPARTURES_CSV = str(row.get("departures", ""))
 	CLUB_MOVES_CSV = str(row.get("club_moves", ""))
+	LIST_SIGNINGS_CSV = str(row.get("list_signings", ""))
 	NATIONAL_DRAFT_CSV = str(row.get("national_draft", ""))
 	LADDER_PATH = str(row.get("ladder", ""))
 	POTENTIAL_CSV = str(row.get("potential_overrides", ""))
@@ -964,10 +979,53 @@ func _load_draftees() -> Array:
 ## listed player; everyone else is rated as a prospect (_rate_as_prospect).
 ## [] when the file is missing.
 func _load_list_additions() -> Array:
+	return _load_additions(LIST_ADDITIONS_CSV, "L")
+
+
+## LIST_SIGNINGS_CSV read into list_signings, and signing_players built for
+## the men new to the game: the rows that match no 2026 list and no man in the
+## 2026 class, rated as list additions are, ids "S<season>_<club>_<n>".
+func _load_list_signings() -> void:
+	list_signings = []
+	signing_players = {}
+	if LIST_SIGNINGS_CSV == "" or not FileAccess.file_exists(LIST_SIGNINGS_CSV):
+		return
+	var rows := _read_rows(LIST_SIGNINGS_CSV)
+	if rows.size() < 2:
+		return
+	var header: Array = rows[0]
+	var idx := {}
+	for j in range(header.size()):
+		idx[header[j]] = j
+	for i in range(1, rows.size()):
+		var cells: Array = rows[i]
+		if cells.size() < header.size() or _cell_str(cells, idx, "club") == "":
+			continue
+		var row := {}
+		for k in ["first", "last", "dob", "club", "list", "kind", "from_club", "how"]:
+			row[k] = _cell_str(cells, idx, k)
+		# "#10 Rookie 2026": his pick at the data season's Rookie Draft.
+		var how := str(row["how"])
+		row["pick"] = int(how.get_slice(" ", 0).trim_prefix("#")) if row["kind"] == "rookie_draft" \
+				and how.begins_with("#") and how.ends_with("Rookie %d" % DATA_SEASON) else 0
+		row["key"] = _look_key(row)
+		list_signings.append(row)
+	# The data names a re-listed man or a 2026 prospect as the game has him.
+	var skip := {}
+	for p in players + list_additions + draftees:
+		skip[_look_key(p)] = true
+	for p in _load_additions(LIST_SIGNINGS_CSV, "S", skip):
+		signing_players[_look_key(p)] = p
+
+
+## The players of an additions file (LIST_ADDITIONS_CSV's columns), ids
+## "<prefix><season>_<club>_<n>"; a row whose _look_key is in skip is left out
+## (its n still counted). [] when the file is missing.
+func _load_additions(path: String, prefix: String, skip := {}) -> Array:
 	var out := []
-	if not FileAccess.file_exists(LIST_ADDITIONS_CSV):
+	if path == "" or not FileAccess.file_exists(path):
 		return out
-	var rows := _read_rows(LIST_ADDITIONS_CSV)
+	var rows := _read_rows(path)
 	if rows.size() < 2:
 		return out
 	var header: Array = rows[0]
@@ -985,11 +1043,13 @@ func _load_list_additions() -> Array:
 		var p := {}
 		p["first"] = _cell_str(cells, idx, "first")
 		p["last"] = _cell_str(cells, idx, "last")
+		if skip.has(_look_key({"first": p["first"], "last": p["last"], "dob": _cell_str(cells, idx, "dob")})):
+			continue
 		p["real_name"] = "%s %s" % [p["first"], p["last"]]
 		p["generic_name"] = ""
 		p["name"] = ""
 		var club := _cell_str(cells, idx, "club")
-		p["id"] = "L%d_%s_%03d" % [DATA_SEASON, club, n]
+		p["id"] = "%s%d_%s_%03d" % [prefix, DATA_SEASON, club, n]
 		p["club"] = club
 		p["num"] = 0
 		p["src"] = "LIST"

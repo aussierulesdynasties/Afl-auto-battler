@@ -2798,6 +2798,10 @@ func begin_real_lists() -> void:
 		# signing (_fill_short_lists), as any man passed over at a draft.
 		draftee_pool.append_array(_place_real_draft(open_pool))
 		open_pool = []
+		# And everyone who joined a list after the draft, as the clubs' lists
+		# stand today (director, 2026-12-17: "look up rosters as of TODAY and
+		# then reset in your system who plays where").
+		_place_real_signings()
 	else:
 		draftee_pool = draftee_pool.filter(func(q): return str(q.get("id", "")) != custom_prospect_id)
 	# Your Club Forge club plays the first season as a new club, on the
@@ -2886,6 +2890,58 @@ func _place_real_draft(pool: Array) -> Array:
 					_real_pick(p, row, code, str(p.get("drafted_type", "national")))
 				break
 	return left
+
+
+## The real 2027 lists: everyone who joined a list after the 2026 National
+## Draft (GameDB.list_signings, data/list_signings_2026.csv) on the list that
+## took him. A delisted man taken back comes off the free agents, a 2026
+## prospect taken at the Rookie Draft out of the passed-over pool (drafted,
+## on a draftee's deal), and a man new to the game is the list addition
+## GameDB built for him. A man with no deal starts on one as any listed
+## player does (Contracts.assign_initial).
+func _place_real_signings() -> void:
+	for row in GameDB.list_signings:
+		var code := str(row["club"])
+		if not league_lists.has(code):
+			continue
+		var key := str(row["key"])
+		var p := _take_keyed(free_agents, key)
+		if not p.is_empty():
+			p.erase("released_by")
+			p.erase("comp_eligible")
+			p.erase("contract_years")
+		else:
+			p = _take_keyed(draftee_pool, key)
+			if not p.is_empty():
+				# On his list now, numbered, on a draftee's deal.
+				_assign_draftee(code, p, "rookie")
+				_mark_drafted(p, "rookie", int(row["pick"]), code, season_year)
+				p["list_type"] = "rookie"
+				continue
+			if GameDB.signing_players.has(key):
+				p = _career_copies([GameDB.signing_players[key]])[0]
+				if int(row["pick"]) > 0:
+					_mark_drafted(p, "rookie", int(row["pick"]), code, season_year)
+			else:
+				push_warning("GameState: %s %s joined %s after the draft but is not in the game" % [
+						row["first"], row["last"], code])
+				continue
+		p["club"] = code
+		p["num"] = _next_jumper_number(league_lists[code])
+		p.erase("list_type")
+		if str(row["list"]) in ["rookie", "cat_b"]:
+			p["list_type"] = str(row["list"])
+		(league_lists[code] as Array).append(p)
+
+
+## The real (not generated) player in arr with this _look_key, taken out of
+## arr; {} if none.
+func _take_keyed(arr: Array, key: String) -> Dictionary:
+	for p in arr:
+		if not bool(p.get("generated", false)) and GameDB._look_key(p) == key:
+			arr.erase(p)
+			return p
+	return {}
 
 
 ## His real pick, round and rookie deal, as finish_intake_draft gives a pick.
