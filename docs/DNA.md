@@ -22,14 +22,16 @@ Read this before any work on the players' brain, player screens, ratings or DNA.
 | The game loads the list (`data/player_dna_2026.csv` into `p["dna"]`) | done, 17 Dec |
 | The 2026 draft class: his picks on the draft class page, every one a locked Bronze (`data/draftee_dna_2026.csv`) | done, 17 Dec |
 | Every listed man with no 2026 game: a locked Bronze each (`data/listed_dna_2026.csv`) | done, 17 Dec |
-| How each DNA makes him play, his tendencies, in his words (the DNA sheet) | all 19 in his words, 17 Dec (below); no sizes set |
+| How each DNA makes him play, his tendencies, in his words (the DNA sheet) | all 19 in his words, 17 Dec (below) |
+| What a tier is worth: the boost ladder, ageing, sons | his rules, 17 Dec (below); plan in `docs/specs/dna-tiers.spec.md`; nothing built |
 | Screens show the DNA; the old Football DNA and the 13 Dec roles retire | later, needs his look approval |
 | The brain plays each DNA | blocked: the brain has no per-player layer yet (rows 232, 233) |
 
 **Nothing in a match reads `p["dna"]` yet.** How each DNA makes a player play is in his own words under "How each
-DNA makes him play" below: build only from those words, and never ask him again what they already answer. No size is
-set for any boost ("Never invent", global rules): until he rules, a brain line for a DNA carries `value: null` and a
-gap, like every other unsourced number (`.claude/skills/footybrain/SKILL.md` §3).
+DNA makes him play" below: build only from those words, and never ask him again what they already answer. Where
+the boost starts is under "What a tier is worth" below (his ladder, +2 to +10) and moves only on his say. Which
+rating a DNA's boost lands on is set for a few DNA only: until he rules on one, its brain line carries `value: null`
+and a gap, like every other unsourced number (`.claude/skills/footybrain/SKILL.md` §3).
 
 ## The data
 
@@ -129,11 +131,12 @@ Rules that cover every DNA:
   down, if his teammates opponent is the one getting targeted he'd try to assist. i dont see these as pulling in
   opposite directions, they make him a more complete player".
 - **Boosts his words name so far** (the builder's list, shown to him on the sheet): Tap Ruck, Tagger, Sharpshooter,
-  Mosquito, Distributor and Brick Wall. For the other 13, what a higher tier makes better is not said.
+  Mosquito, Distributor and Brick Wall. Later that day he picked what gets better for Playmaker and Two Way Runner
+  ("What a tier is worth" below). For the other 11, what a higher tier makes better is not said.
 - **Sizes get tuned.** "idk, we need to tune what a bronze vs legend boost looks like, what would you suggest? whats
-  it like in 2k". No size is set: each is a gap, never a guess. The builder's answer is on the sheet page (small steps
-  from Bronze to Gold, bigger at Hall of Fame and Legend; sizes tuned over a thousand matches against what each tier's
-  players really did in 2026). He has not answered it: it is a suggestion, not a rule.
+  it like in 2k". He then set where the sizes start ("What a tier is worth" below). The builder's first answer on
+  the sheet page (small steps from Bronze to Gold, bigger at Hall of Fame and Legend) is dead: he picked it, typed
+  "wait", and the real numbers for all 19 DNA did not back it.
 - **The sheet is where each DNA starts.** "while we develop the brain, if a DNA is not playing the way its fantasy
   describes we can retune, rename, reallocate until the game a) plays organically like football and b) the DNA
   elements naturally tie into the sim". A retune, rename or reallocation is still his call.
@@ -243,8 +246,46 @@ sheet. Where they differ, his 17 Dec words stand.
 One difference from the rules book: 2.58 says the tagger is never rotated to the bench while the tag is on. On 17 Dec
 he said "he never goes to the bench unless his taggee does". Only he edits the rules book.
 
-Not said yet: what a higher tier makes better for the 13 DNA with no named boost; every size; and whether a player
-without the DNA does it less often than a holder (the replaced option said a little less than a Bronze).
+Not said yet: what a higher tier makes better for 11 DNA (all but the six named above, Playmaker and Two Way Runner);
+and whether a player without the DNA does it less often than a holder (the replaced option said a little less than a
+Bronze).
+
+## What a tier is worth (17 Dec 2026, evening)
+
+He asked for the tier boost to be planned properly. The plan, with its requirements, tests and open list, is
+`docs/specs/dna-tiers.spec.md`. Nothing is built.
+
+His words:
+
+- **Ageing.** "dna is also sort of insulation against the effects of aging, you dont unlearn class".
+- **Sons.** "and his sons inherit the dna"; "its not a new detail we've discussed this a few times". The game today
+  passes only the old Basketball background from father to son (`FamilyTies`), never a DNA.
+- **Basketball background.** "basketball background is just for comedic effect, no gameplay impact". The
+  switched-off old engine still lets it trim a player's clangers a little (`MatchSim.BASKETBALL_SPACE`); the brain
+  gives it nothing.
+
+Options he picked in the question box. The label is quoted; the rest is the option's wording, not his words:
+
+- **Where the boost starts**: "15 Dec ladder, then tune". Bronze +2, Silver +4, Gold +6, Hall of Fame +8, Legend
+  +10 on the rating the DNA uses, in its own moment only. A locked Bronze gets +0. Then tuned DNA by DNA against
+  real 2026 numbers, each change on his say.
+- **Two of his DNA boost the same act**: "The bigger one only".
+- **A boost takes a rating past 99**: "Let it run past 99", inside a match only; his profile shows his own rating
+  with the boost beside it.
+- **Ageing**: "He keeps his DNA and boost for life". Ratings age as they do now; the DNA, the tier and the boost
+  never fade.
+- **Playmaker**: "Both". The boost goes on the kick or handball itself, and on Vision, when he gets it on the move
+  and sends it forward (Marcus Bontempelli, Legend: Kicking 65 to 75, Handballing 60 to 70, Vision 81 to 91).
+- **Two Way Runner**: "All three". Pressure when he tackles, chases or corrals in support; Strength on the block at
+  a stoppage; Work Rate on the run back to defend (Sam Walsh, Legend: 77 to 87, 61 to 71, 42 to 52).
+- Withdrawn, never build from it: "Small early, big late" for the ladder's shape. He picked it, then typed "wait".
+
+Worked example: Luke Ryan is a Legend Distributor with Kicking 76. On the Distributor's ambitious kick out of
+defence he kicks like an 86; everywhere else he is a 76. A locked Bronze Distributor takes the same kicks at his own
+Kicking.
+
+Still his to say (the spec's open list): what gets better for the other 11 DNA, asked as the brain reaches each; the
+Tagger's "slight debuff"; whether a player without a DNA does its thing less often; the tier a son arrives with.
 
 ## Open
 
@@ -252,4 +293,5 @@ without the DNA does it less often than a holder (the replaced option said a lit
 - `data/brain/adjust.json` `identity.traits` holds three lines from the old traits, made before the DNA: tagger
   (brain job `tag`), interceptor (`intercept`) and crumber (`crumb`). Those three are the brain's own jobs, not DNA.
   Every effect is null (gap S-trait-effects). Whether Tagger and Interceptor keep those lines is his call.
-- Game-made draftees, other start years, and how DNA changes across seasons: later, by his say.
+- Game-made draftees other than sons (sons inherit, above), other start years, and how DNA changes across seasons:
+  later, by his say. Age never takes a DNA or a tier away (above).

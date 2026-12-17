@@ -62,7 +62,8 @@ Use these words exactly. Never guess a player's role, and never use the old Forw
 - Never call them jobs: "theyre not jobs its DNA"; "it should indicate the way they play"; "it should inform their
   tendencies". His aim: "My plan for the DNA is to directly tie into their onfield behaviours for the Brain". How
   each DNA makes a player play is in his own words in docs/DNA.md (his DNA sheet, 17 Dec): build only from those
-  words, never re-ask what they answer, never invent a size. Nothing reads `p["dna"]` yet.
+  words, never re-ask what they answer, never invent a size. Nothing reads `p["dna"]` yet. What a tier is worth (his
+  17 Dec boost ladder, ageing, sons) is there too; the plan is docs/specs/dna-tiers.spec.md.
 - They replace the old Football DNA (`dna_curated`, `dna_stats`) and, later, the 13 Dec roles above.
 
 ## Talking to him

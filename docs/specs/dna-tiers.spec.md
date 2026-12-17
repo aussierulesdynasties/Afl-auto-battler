@@ -1,0 +1,345 @@
+# DNA tiers: specification and implementation plan
+
+Status: plan only, nothing built. Workshop held 2026-12-17 (fullstack-dev-skills: game-developer + feature-forge) on
+the director's words "plan it properly" and "cmon use the skills". Section 3 holds his answers. Anything marked DRAFT
+is the builder's reading: it is his to check and must not be built.
+
+His brief (2026-12-17, on his DNA sheet): "idk, we need to tune what a bronze vs legend boost looks like, what would
+you suggest? whats it like in 2k".
+
+Read first: `docs/DNA.md` (how each of his 19 DNA makes a player play, in his words).
+
+---
+
+## 1. Overview
+
+**Today.** Every real player carries his DNA (`p["dna"]`: the DNA, its tier, locked or not). Nothing in a match reads
+it, and no match is played at all until the brain plays them (work-list row 233). What a tier is worth is set nowhere.
+
+**New.** A DNA does two things.
+
+1. **Tendency: how he looks to play.** The same at every tier, locked or not.
+2. **Boost: how well it comes off.** In the DNA's own moment, the ratings that DNA uses count higher. Everywhere else
+   he plays at his own ratings. A boost never changes how often he tries it.
+
+| Level | Tendency | Boost at the start (then tuned) |
+|---|---|---|
+| Does not hold the DNA | not said yet (open 1) | 0 |
+| Locked Bronze | yes | 0 |
+| Bronze | yes | +2 |
+| Silver | yes | +4 |
+| Gold | yes | +6 |
+| Hall of Fame | yes | +8 |
+| Legend | yes | +10 |
+
+**What it is for.** His aim: "My plan for the DNA is to directly tie into their onfield behaviours for the Brain". A
+DNA "should indicate the way they play" and "inform their tendencies". The boost is counted in the same points as the
+ratings, so what a tier is worth can be read straight off. A veteran keeps his class as his body goes ("you dont
+unlearn class"), and a son carries his father's DNA.
+
+## 2. Reused, reworked, new
+
+| | What |
+|---|---|
+| Reused | `p["dna"]` and its loader (`GameDB._load_player_dna`, `mark_player_dna`, read again on every save load); `GameDB.DNA_NAMES`, `GameDB.DNA_TIERS`; the 18 ratings (`Attributes.KEYS`); the brain's rule-file format and both of its checkers; the balance tool's per-role tables as the pattern for a per-DNA table; `FamilyTies` (the game already makes sons) |
+| Reworked | The brain's ruck contest (decision 14); `data/brain/adjust.json` `identity.traits` (three old trait lines with no effect set), replaced by DNA lines; what a son gets from his father (today `FamilyTies` passes down only the old Basketball background, never a DNA); the Basketball background itself, which the switched-off old engine lets trim a player's clangers a little (`MatchSim.BASKETBALL_SPACE` 0.05), against decision 8 |
+| New | `data/brain/dna.json`: per DNA, his words as sourced lines, the acts it covers, the ratings its boost uses, and the ladder; a per-match DNA table in the brain; a "by DNA and tier" table in the balance report; a real 2026 per-tier reference file |
+| Not touched here | Who holds which DNA and at what tier. The old Football DNA (`dna_curated`, `dna_stats`, `Traits`, `FootballDNA`) and the 13 Dec roles retire on his say, in their own change |
+
+## 3. Decisions (2026-12-17 unless dated)
+
+"Words" = he typed it. "Pick" = an option he chose in the question box: the label is quoted, the rest of the row is
+the option's wording, written by the builder.
+
+| # | Matter | His answer | Kind |
+|---|---|---|---|
+| 1 | What a tier is | "i think locked bronze through to legend all do it the same amount, one is just better than another at it" | Words |
+| 2 | Locked Bronze | "a locked bronze still does these behaviours, but without the efficacy boost" | Words |
+| 3 | Where the boost starts | "15 Dec ladder, then tune": +2, +4, +6, +8, +10 from Bronze to Legend on the rating the DNA uses, in its own moment only; then tuned DNA by DNA against real 2026 numbers, each change on his say. On 15 Dec, for the DNA list he later restarted, he had picked "How he plays, plus a boost" and "+2 to +10" | Pick |
+| 4 | Two of his DNA boost the same act | "The bigger one only" | Pick |
+| 5 | A boost takes a rating past 99 | "Let it run past 99". The option read: inside a match only; his profile shows his own rating with the boost beside it | Pick |
+| 6 | Ageing | "dna is also sort of insulation against the effects of aging, you dont unlearn class"; then "He keeps his DNA and boost for life" (ratings age as they do now; the DNA, the tier and the boost never fade) | Words, then pick |
+| 7 | Sons | "and his sons inherit the dna"; "its not a new detail we've discussed this a few times" | Words |
+| 8 | Basketball background | "basketball background is just for comedic effect, no gameplay impact" | Words |
+| 9 | What a higher-tier Playmaker does better | "Both": the boost goes on the kick or handball itself, and on Vision, when he gets it on the move and sends it forward | Pick |
+| 10 | What a higher-tier Two Way Runner does better | "All three": Pressure when he tackles, chases or corrals in support; Strength on the block at a stoppage; Work Rate on the run back to defend | Pick |
+| 11 | A DNA is a tendency, never a must | "DNA doesnt mean they NEVER do something else, theyre still footballers and they still need to adapt to the game in front of them" | Words |
+| 12 | Two DNA on one player | "the player has to react to the game state ... i dont see these as pulling in opposite directions, they make him a more complete player" (whole comment in `docs/DNA.md`) | Words |
+| 13 | Tuning | "idk, we need to tune what a bronze vs legend boost looks like"; "while we develop the brain, if a DNA is not playing the way its fantasy describes we can retune, rename, reallocate until the game a) plays organically like football and b) the DNA elements naturally tie into the sim" | Words |
+| 14 | The brain | "yeah uhhh, the whole brain is not written essentially, even the ruck contest will likely need to be reworked now" | Words |
+| 15 | Withdrawn | He picked "Small early, big late" for the ladder's shape, then typed "wait". Never recorded as a rule, and the real numbers did not back it (appendix). Do not use it | - |
+
+Older rulings this rests on, all his words: "Within 10%" (17 Nov); "yes every club gets it" (9 Nov); "I can't have
+you just fiddling with dials anonymously, nothing happens without my say so." (15 Dec); a locked DNA is "attached to
+their player profile/identity, but greyed out, with a UI element showing what he needs to achieve to activate it"
+(17 Dec); "No hidden bonuses" (5 Dec).
+
+## 4. How it plays
+
+### 4.1 Worked examples (real players, real ratings)
+
+- **One rating.** Brodie Grundy is a Hall of Fame Tap Ruck with Ruck 83. At the hitout he rucks like a 91. Jarrod
+  Witts (Silver, Ruck 81) rucks like an 85.
+- **Two ratings (decision 9).** Marcus Bontempelli is a Legend Playmaker: Kicking 65, Handballing 60, Vision 81. When
+  he gets it on the move and sends it forward he kicks like a 75 or handballs like a 70, and sees the play like a 91.
+- **Three acts (decision 10).** Sam Walsh is a Legend Two Way Runner: Pressure 77, Strength 61, Work Rate 42. His
+  supporting pressure counts as 87, his block at a stoppage as 71, his run back to defend as 52.
+- **Own moment only.** Luke Ryan is a Legend Distributor with Kicking 76. His words on a Distributor: "in rebound 50
+  scenarios he will bite off ambitious kicks that other players would not dare, and he can hit them more often".
+  There Ryan kicks like an 86. Everywhere else he is a 76.
+- **Locked Bronze.** A locked Bronze Distributor takes the same ambitious kicks, at his own Kicking.
+- **Past 99.** Jacob Weitering is a Legend Brick Wall with One-on-one 91: he defends a one-on-one as a 101.
+- **Ageing.** Scott Pendlebury is 38 and a Legend Playmaker: Kicking 44, Handballing 66, Vision 60 today. His ratings
+  keep falling as they do now. His DNA, his tier and his +10 never do.
+- **Two DNA, one rating (DRAFT example).** Ryan is also a Gold Dasher (+6). If the Dasher's "raking boot" is put on
+  Kicking (open 2), a long kick as he runs it out of defence gets +10, not +16.
+
+### 4.2 What gets better, DNA by DNA
+
+The quote is his, from `docs/DNA.md`. "Picked" rows are decisions 9 and 10. Every other rating is the builder's
+draft match to the game's 18 ratings and is his to say, asked as the brain reaches that DNA's part of the game (the
+centre ball-up DNA first). For six DNA his words already name what gets better; the rating beside them is still a
+draft match.
+
+| DNA | His words | Rating | State |
+|---|---|---|---|
+| Tap Ruck | "increased likelihood of a) winning the hitout and b) hitting it to advantage" | Ruck | his words name it; rating DRAFT |
+| Mobile Ruck | "after the tap he will hunt the ball or run with his mids to create an option or lay a block" | Contested ball? | DRAFT, asked next |
+| Tagger | "a permanent slight debuff while hes on him"; "it needs a boost to his defensive tenaciousness somehow" | his own Pressure? | his words name it; what the debuff takes off his man is open 3 |
+| Contested Bull | "contested bulls think only about getting the ball in tight places" | Contested ball? | DRAFT, asked next |
+| Playmaker | "they get it on the move and push it forward with aggressive ball movement" | Kicking or Handballing, and Vision | Picked |
+| Engine | "run hard to create options either side of the ball" | Endurance or Work Rate? | DRAFT |
+| Two Way Runner | "supporting pressure, blocking at stoppages and getting fast back in defence to lend a hand" | Pressure, Strength, Work Rate | Picked |
+| Sharpshooter | "takes tougher shots and has a higher chance of hitting them" | Goalkicking | his words name it; rating DRAFT |
+| Mosquito | "increased propensity to go for tackles in the front half" | Pressure | his words name it; rating DRAFT |
+| Goalsneak | "reads the crumbs well, hitting f50 stoppages at pace for a quick snap at goal" | Forward craft or Goalkicking? | DRAFT |
+| Gorilla | "looks for body contact with his defender, crashes the packs and brings the ball to ground" | Strength or Contested marking? | DRAFT |
+| Ruckcraft | "if youre running dual ruck he will take forward 50 ruck contests too" | Ruck? | DRAFT |
+| Aerial Threat | "he runs and jumps toward the ball carrier to claim a mark, using his pace and leap to create distance from defenders" | Marking or Speed? | DRAFT |
+| Interceptor | "is quick to react to an opponents forward entry" | Reading the play? | DRAFT |
+| Backline General | "his leadership and game sense allow him to pick the best options to clear the danger" | Reading the play or Vision? | DRAFT |
+| Brick Wall | "a 1v1 specialist, he will ground aerial forwards with his elite body work" | One-on-one | his words name it; rating DRAFT |
+| Dasher | "either with a raking boot to take bulk metres, or running it out with leg speed and overlapping handballs" | Kicking, Speed, Handballing? | DRAFT |
+| Distributor | "he will bite off ambitious kicks that other players would not dare, and he can hit them more often" | Kicking | his words name it; rating DRAFT |
+| Lockdown | "he sticks to ground level and applies pressure, sort of like a contested bull but in the backline" | Pressure or Contested ball? | DRAFT |
+
+## 5. Functional requirements (EARS)
+
+- **FR-1 Tendency.** While a player holds a DNA, locked or not, the brain shall weigh that DNA's way of playing the
+  same at every tier.
+- **FR-2 Never a must.** While a holder's tendency does not suit the game in front of him, the brain shall let him
+  choose another action.
+- **FR-3 Boost.** While a player holds an unlocked DNA, when an act that DNA covers is decided, the brain shall add
+  his tier's boost to each rating that DNA uses for that act.
+- **FR-4 Same amount.** The brain shall choose whether he tries his DNA's act before any boost is added, so a boost
+  never changes how often he tries it. Where the boost is on a rating that chooses (the Playmaker's Vision), it
+  changes which option he finds, not how often he looks.
+- **FR-5 Ladder.** The brain shall read each tier's boost from data. At the start: Bronze 2, Silver 4, Gold 6, Hall
+  of Fame 8, Legend 10.
+- **FR-6 Locked.** While a DNA is locked, the brain shall apply its tendency and a boost of 0.
+- **FR-7 Own moment only.** While he is doing anything his DNA does not cover, the brain shall use his own ratings.
+- **FR-8 Bigger one only.** When two of his DNA boost the same rating in one act, the brain shall apply the larger
+  boost and no other.
+- **FR-9 Past 99.** The brain shall not cap a boosted rating at 99.
+- **FR-10 No DNA, no boost.** While a player does not hold a DNA, the brain shall give him no boost from it.
+- **FR-11 Two tendencies.** While a player holds two DNA, the brain shall choose between their tendencies from the
+  game state (his Interceptor and Brick Wall example in `docs/DNA.md`).
+- **FR-12 Every club.** The brain shall apply all of this to every club alike.
+- **FR-13 Ageing.** The game shall never remove a DNA, lower a tier or shrink a boost because of a player's age.
+  Ratings shall age as they do today.
+- **FR-14 Sons.** When a player's son enters a draft class, the game shall give the son his father's DNA. Built in
+  phase 4; the tier and lock he arrives with are open 5.
+- **FR-15 Basketball background.** The Basketball background shall change nothing in a match.
+- **FR-16 His say.** Where a boost number is changed, the data shall carry his words and the date as its source.
+- **FR-17 The table.** When the balance tool plays matches, it shall report, for each DNA and tier, the stats he
+  picked for that DNA per game beside the real 2026 numbers, marked IN when within 10% (his "Within 10%") and OUT
+  otherwise. The brain's own documents add a NEAR band at 20%; that band is not his words (DRAFT).
+- **FR-18 Effects that are not a rating.** Where his words name an effect that is not a rating boost (Sharpshooter
+  "is less impacted by weather and fatigue than other players"; Mosquito "recovers quickly when he forces a
+  turnover"; the Tagger's "slight debuff"), the data shall hold it with no value until he says how it works.
+
+DRAFT readings, not requirements until he says (open 1 and 4):
+
+- A player who does not hold a DNA shows none of its tendency: he plays his position inside the game plan.
+- When a boosted player contests a boosted opponent, or two holders of one DNA meet (two Tap Rucks at a hitout),
+  each brings his own boosted rating and nothing more is added.
+- A DNA goes with the player wherever he lines up: its moment either comes up there or it does not.
+
+## 6. Non-functional requirements
+
+- **Values live in data.** No boost number in code. Every number sits in `data/brain` with a source. One with no
+  ruling holds no value, and the reader returns nothing rather than a stand-in.
+- **Cheap at run time.** DNA names, tiers and acts become fixed numbers when the data loads. When a match starts,
+  each selected player's DNA (the 22 or 23 named, bench included, so an interchange needs no new work) is worked out
+  once into a table of boost per act and rating. A contest reads one table entry: no text matching and nothing
+  created while the ball is live.
+- **Threads.** The table belongs to its match and is never shared between matches. Rule data is loaded on the main
+  thread before background matches start.
+- **Same result everywhere.** The same seed gives the same match on PC and phone. A DNA look-up draws no random
+  number.
+- **Saves.** DNA is read again from the data on load. A player with no DNA entry must not crash anything.
+- **Nothing hidden.** A boost that changes a contest must be able to be shown to the person playing (phase 4).
+- **Cost is measured and reported, not a gate** (his 5 Dec words on the brain: "i dont care. build it, optimise
+  later").
+- **Security.** Offline, no accounts, no network: nothing to secure beyond the data checks.
+
+## 7. Acceptance criteria (Given / When / Then)
+
+Phase in brackets. Examples that lean on a DRAFT rating or moment say so.
+
+- **AC-1 Ladder (2).** Given Brodie Grundy (Hall of Fame Tap Ruck, Ruck 83). When he contests a centre hitout. Then
+  his Ruck counts as 91. (Rating DRAFT.)
+- **AC-2 Two ratings (2).** Given Marcus Bontempelli (Legend Playmaker; Kicking 65, Handballing 60, Vision 81). When
+  he gets it on the move and sends it forward. Then his kick counts as 75 or his handball as 70, and his Vision as
+  91.
+- **AC-3 Three acts (2 for the pressure and the block, 3 for the run back).** Given Sam Walsh (Legend Two Way
+  Runner; Pressure 77, Strength 61, Work Rate 42). Then his supporting pressure counts as 87, his block at a
+  stoppage as 71 and his run back to defend as 52.
+- **AC-4 Own moment only (3).** Given Luke Ryan (Legend Distributor, Kicking 76). When he kicks out of defensive 50.
+  Then his Kicking counts as 86. When he kicks anywhere else. Then it counts as 76. ("Out of defensive 50" is the
+  builder's reading of his "in rebound 50 scenarios" and "kick ins": DRAFT.)
+- **AC-5 Locked (2).** Given a locked Bronze holder. When his DNA's moment comes. Then he shows the tendency and
+  every rating counts unchanged.
+- **AC-6 Same amount (2).** Given one match situation played twice on the same seed, the holder a Bronze the first
+  time and a Legend the second. Then he chooses the same act both times; only how it comes off may differ.
+- **AC-7 Bigger one only (3).** Given a player whose two DNA boost one rating in one act, at +10 and +6. Then the
+  boost is 10.
+- **AC-8 Past 99 (3).** Given Jacob Weitering (Legend Brick Wall, One-on-one 91). When he defends a one-on-one. Then
+  it counts as 101. (Rating DRAFT.)
+- **AC-9 Ageing (1).** Given any DNA holder. When a season rolls over. Then his DNA and tiers are unchanged and his
+  ratings changed exactly as they would without DNA.
+- **AC-10 Sons (4).** Given a father with DNA. When his son enters a draft class. Then the son holds each DNA his
+  father holds, at the tier and lock the director sets (open 5).
+- **AC-11 Basketball background (2).** Given two players alike in everything but a Basketball background. When each
+  plays the same brain match on the same seed. Then every number is the same.
+- **AC-12 No DNA (2).** Given a player with no DNA entry or an empty one. When he plays. Then nothing crashes and
+  every rating counts unchanged.
+- **AC-13 Every club (2).** Given the same two lists with the club names swapped. Then every player's line in the
+  per-match DNA table is identical.
+- **AC-14 Data checks (1).** Given a boost number with no source, a DNA name outside his 19, or a tier outside the
+  five. When the data checks run. Then they fail.
+- **AC-15 The table (3).** Given 1,000 matches. Then the report lists, for each DNA and tier, the picked stats per
+  game beside the real 2026 numbers, each marked IN or OUT.
+- **AC-16 Same seed (2).** Given one seed. When the match is played twice. Then both results are identical.
+
+## 8. Error handling
+
+| Condition | What the game does |
+|---|---|
+| A player has no DNA entry (a game-made player) or an empty one | No tendency, no boost, no crash |
+| A DNA name outside the 19, or a tier outside the five | The data checks fail the build. In a match it is ignored and named in the report |
+| A boost with no value set | No boost. Never a stand-in number |
+| The rating a boost lands on is missing on an old save | The rating's usual default, as today, then the boost |
+| Two of his DNA boost one rating in one act | The bigger boost only |
+| A holder comes on from the bench, or goes off injured | His line is already in the match's table; it applies while he is on the ground |
+| A tier no real player holds (no Legend Tap Ruck today) | The ladder still defines it. The table shows "no real players" and does not judge it |
+| A dataset with no DNA file | As today: players untouched |
+
+## 9. Implementation plan
+
+Each phase ends with its suites and both data checks green. A phase that changes play also needs the balance table.
+
+- **Phase 0, now, documents only.**
+  - [ ] This spec merged; his 17 Dec tier rules in `docs/DNA.md`.
+  - [ ] He checks section 4.2 and answers the open list as each item is needed.
+- **Phase 1, data, no change to play.**
+  - [ ] `data/brain/dna.json`: each DNA's lines from his words (new `DIR-` codes), the acts it covers, the ratings
+        his words or picks name, and the ladder. Anything DRAFT stays without a value.
+  - [ ] Both checkers learn the DNA section (names against `GameDB.DNA_NAMES`, tiers against `DNA_TIERS`), with a
+        fault in the broken fixture and the test pins moved.
+  - [ ] The real 2026 per-tier reference file, from the stats he picked, re-checked (the appendix is a first cut).
+  - [ ] AC-9, AC-14.
+- **Phase 2, the centre ball-up.** Row 232 runs from the throw to the first clearance kick and is held in another
+  session's draft. This phase adds DNA to that build when he says; it does not start it. Fully inside it: Tap Ruck.
+  Partly inside it: Mobile Ruck, Contested Bull, Playmaker (the first kick), Two Way Runner (the pressure and the
+  block; the run back comes later), Tagger. The ruck contest is reworked around them (decision 14).
+  - [ ] The per-match DNA table; tendencies and boosts at the ball-up.
+  - [ ] AC-1, AC-2, AC-3 (pressure and block), AC-5, AC-6, AC-11, AC-12, AC-13, AC-16.
+  - [ ] One real-pace film to him: he says whether each ball-up DNA reads as real footy.
+- **Phase 3, every match (row 233).** The other DNA as the brain reaches each part of the game, each asked of him
+  first.
+  - [ ] AC-3 (run back), AC-4, AC-7, AC-8, AC-15.
+  - [ ] Tuning rounds: a row that is OUT goes to him with the table; a boost changes only on his say; he watches a
+        film of each tuned DNA.
+- **Phase 4, later, each on his say.**
+  - [ ] Screens show DNA and its boost: his own rating with the boost beside it (decision 5's option; look approval).
+  - [ ] The old Football DNA and the 13 Dec roles retire, and with them the old engine's Basketball edge (decision 8).
+  - [ ] Sons inherit their father's DNA (`FamilyTies`; AC-10).
+  - [ ] Unlocking a locked Bronze; tiers changing across seasons.
+
+## 10. Out of scope
+
+- Who holds which DNA, at what tier, and who can earn one.
+- How a locked Bronze is unlocked, and how a tier rises in later seasons.
+- DNA for game-made draftees other than sons.
+- Any screen (phase 4 names what the screens must show).
+- The tagger and the bench: the rules book (2.58) and his 17 Dec words differ; `docs/DNA.md` records it.
+
+## 11. Risks
+
+- **Counting twice.** Tiers were cut on the stats he picked (Legend the top 2% of the pool, Hall of Fame to 5%, Gold
+  to 7%, Silver to 14%, Bronze to a third), and ratings come from stats too. A boost on top can overshoot. The table
+  in FR-17 is the check.
+- **Two or three ratings.** Playmaker lifts two ratings and Two Way Runner three, where a Tap Ruck lifts one. The
+  same +10 is then worth more on some DNA than others. The table will show it; the fix is his call.
+- **Thin tiers.** Many top tiers hold one or two real players (Tap Ruck has one each at Silver, Gold and Hall of
+  Fame and no Legend). One man's season is not a target.
+- **Shape.** In the real 2026 numbers (appendix) most DNA rise in roughly even steps from Bronze to Legend, a few
+  gain most by Gold, a few hardly differ by tier, and only the Dasher's running bounces jump at the top. Even steps
+  fits most DNA, not all.
+- **Rules book.** His 25 Nov ratings rule says two players with the same Kicking kick the same, "modified only by
+  live match state". The DNA boost adds to that list. He was shown this when he picked the ladder. The rules book
+  still reads the old way, and only he edits it.
+- **No matches yet.** Nothing can be tuned until the brain plays whole matches (row 233).
+- **Old numbers in code.** The old Football DNA's effects are still in `MatchSim`. Retiring them must not leave both
+  systems acting on one player.
+
+## 12. Open (his to answer, each asked when the build needs it)
+
+1. A player who does not hold a DNA: does he do that DNA's thing less often than a holder, or the same with no
+   boost? (`docs/DNA.md`, "Not said yet".)
+2. What a higher tier does better for the 11 DNA still marked DRAFT in 4.2. Mobile Ruck and Contested Bull first.
+3. The Tagger: what the "slight debuff" takes off his man, whether it grows with the tier, and what the "boost to
+   his defensive tenaciousness" lands on.
+4. A boosted player against a boosted opponent, two holders of one DNA in one contest, and a holder playing out of
+   his usual position (the three DRAFT readings under section 5).
+5. Sons: the tier and lock a son arrives with, and what the son of a past father gets (the men in
+   `data/past_fathers.csv` are retired and hold no DNA).
+6. How the three effects in FR-18 work.
+7. How few real players a tier can hold before its real numbers stop being a target on their own.
+
+## Appendix: real 2026 numbers, a first cut
+
+Each DNA's main picked stat per game in 2026, each tier as a multiple of Bronze. Players with 10 or more games in
+2026 only; the tiers themselves were cut on 2024 to 2026. A builder's first cut, not yet re-checked: phase 1 makes
+the proper reference file. (n1) and (n2) mean one or two players in that tier. Tagger has no picked stat.
+
+| DNA | Stat | Locked | Silver | Gold | Hall of Fame | Legend |
+|---|---|---|---|---|---|---|
+| Tap Ruck | Hitouts to advantage | 1.09 | 0.99 (n1) | 1.28 (n1) | 1.30 (n1) | none |
+| Mobile Ruck | Contested ball after the clearance | 0.62 | 1.17 | none | 1.27 (n1) | 1.36 (n1) |
+| Contested Bull | Contested possession % | 0.97 | 1.12 | 1.12 | 1.14 | 1.27 |
+| Playmaker | Goal assists | 0.92 | 1.29 | 1.46 | 1.50 | 1.71 |
+| Engine | Time on ground % | 0.94 | 1.00 | 1.03 | 1.04 | 1.04 |
+| Two Way Runner | Pressure in the back half | 0.76 | 1.10 | 1.24 | 1.15 | 1.24 |
+| Sharpshooter | Score above expected per shot | 1.72 | 1.46 | 1.91 | 2.55 (n2) | 2.82 (n2) |
+| Mosquito | Tackles inside 50 | 0.95 | 1.08 | 1.51 | 1.56 (n2) | 1.77 (n2) |
+| Goalsneak | Crumbing | 0.88 | 0.90 | 1.04 | 1.15 (n2) | 1.29 |
+| Gorilla | One-on-one in attack | 0.87 (n2) | 0.94 | 1.34 (n2) | none | 1.09 (n1) |
+| Ruckcraft | Ruck contests | 0.66 | 2.35 | 4.36 | 4.23 (n1) | none |
+| Aerial Threat | Marks on the lead | 0.58 | 1.09 | 1.24 (n2) | 1.74 (n2) | 2.10 (n1) |
+| Interceptor | Intercept marks | 0.73 | 1.15 | 1.20 | 1.28 | 1.49 (n1) |
+| Backline General | One-percenters | 0.97 | 0.94 | 0.69 (n2) | 1.30 (n2) | 1.25 (n1) |
+| Brick Wall | One-on-one in defence | 0.99 | 1.08 | none | 0.93 (n1) | 1.09 (n1) |
+| Dasher | Rebound 50s | 0.70 | 1.22 | 1.33 | 1.44 | 1.60 (n2) |
+| Dasher | Running bounces | 0.70 | 0.86 | 1.15 | 2.46 | 4.28 (n2) |
+| Distributor | Kicking efficiency % | 1.05 (n1) | 1.02 | 0.99 | 1.09 (n2) | 1.17 (n1) |
+| Lockdown | Ground-ball gets in defensive 50 | 0.99 | 1.33 (n1) | 1.11 (n1) | 1.43 (n2) | none |
+
+## Builder notes (not for him)
+
+- His earlier words on sons inheriting DNA were searched for on 17 Dec in the rules book, `docs/DNA.md`, the memory
+  notes and every saved session: only that day's line was found. The one older trace is `FamilyTies.gd`, which
+  quotes a 29 Nov sign-off ("inherited by his father-son children") and applies it to the Basketball background.
+  Search again before asking him anything about sons.
+- 2K has five badge tiers and publishes no sizes; the ladder here is his 15 Dec pick, picked again on 17 Dec.

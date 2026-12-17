@@ -39,7 +39,8 @@ behaviour codes in the register"; `brain_rules` runs 12 functions, 396 checks.
   should inform their tendencies". His aim: "My plan for the DNA is to directly tie into their onfield behaviours
   for the Brain". The brain does not read them yet; they come in as its per-player layer is built. How each DNA
   makes a player play is in his own words in `docs/DNA.md` (his DNA sheet, 17 Dec): they become `DIR-` codes when the
-  layer is built; never re-ask what they answer. No size is set: a DNA's effect stays null with a gap until he rules.
+  layer is built; never re-ask what they answer. Where a boost starts is his 17 Dec ladder (`docs/DNA.md`, "What a
+  tier is worth"; plan in `docs/specs/dna-tiers.spec.md`); anything he has not ruled stays null with a gap.
   His words that day: "the whole brain is not written essentially, even the ruck contest will likely need to be
   reworked now".
   The brain's own jobs (`jobs.json`: what a player is doing at one moment, e.g. `tag`, `crumb`) are a different
