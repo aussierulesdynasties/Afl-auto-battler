@@ -92,6 +92,7 @@ the option's wording, written by the builder.
 | 37 | A hurt Tagger | "Tag ends, plays free": his man goes back to his own ratings, no flip; the coach can set a new tag at the next break (18 Dec) | Pick |
 | 38 | Who can tag | "you're right. only taggers can tag. i will handpick more taggers so each team has about 1 decent one" (18 Dec). Overturns his answer a box earlier ("it works slightly, like half as much as a bronze tagger, not worth doing really but can work if youre desperate") | Words |
 | 39 | The rules book's 10 Nov tag sizes (2.58) | "Retire them": his DNA rulings replace them (18 Dec). Only he edits the rules book | Pick |
+| 40 | A locked Bronze Tagger | "another brain thing. he will still do the tagging actions but with no stat bonus. brain will make him follow the taggee around like theyre attached by a cable" (18 Dec). He takes nothing off his man and gets no Pressure boost; the brain keeps him on his man | Words |
 
 Older rulings this rests on. His words: "yes every club gets it" (9 Nov); "I can't have you just fiddling with dials
 anonymously, nothing happens without my say so." (15 Dec); a locked DNA is "attached to their player
@@ -155,7 +156,8 @@ The one DNA that works on an opponent. Jarrod Berry (Silver Tagger, Pressure 52)
 Reading the play 33, Forward craft 35, Speed 74, Endurance 80).
 
 - **Who tags.** Only a man who holds the Tagger DNA can be set to tag (decision 38). The director will handpick more
-  Taggers so each club has about one decent one.
+  Taggers so each club has about one decent one. A locked Bronze Tagger follows his man "like theyre attached by a
+  cable" but takes nothing off him and gets no Pressure boost (decision 40).
 - **While Berry is close to him** (close enough to tackle him or contest the ball with him; decision 28). Berry's
   Pressure plays as 56. Bontempelli's footy skills each play 4 lower: Contested ball 72, Marking 46, Contested
   marking 43, Kicking 61, Handballing 56, Goalkicking 56, Vision 77, Reading the play 29, Forward craft 31. His
@@ -240,11 +242,12 @@ Reading the play 33, Forward craft 35, Speed 74, Endurance 80).
   not.
 - **FR-27 A hurt Tagger.** When a Tagger goes off hurt for the match, the brain shall end the tag; his man plays at
   his own ratings with no flip, and the coach may set a new tag at the next break.
+- **FR-28 A locked Tagger.** While a locked Bronze Tagger is set to tag, the brain shall keep him following his man
+  all match "like theyre attached by a cable", shall take nothing off his man and shall give him no Pressure boost
+  (decision 40).
 
 DRAFT readings, not requirements until he says (open 1, 3 and 4):
 
-- A locked Bronze Tagger sticks to his man, takes nothing off him and gets no boost (said to him in the question
-  box; he did not object; not re-ruled when only Taggers were allowed to tag).
 - "His normal average output" is his own average disposals and goals a quarter, from his season so far (his
   example: "a big quarter say 10 disposal and a goal").
 - The Two Way Runner's lift steps evenly from Bronze (a quarter more) to Legend (double).
@@ -428,8 +431,8 @@ Each phase ends with its suites and both data checks green. A phase that changes
 2. What a higher tier does better for the 9 DNA still marked DRAFT in 4.2, asked as the brain reaches each.
 3. The Tagger, still not said: how close "close" is in metres (tuned with the brain); a Tagger who is tagged
    himself; how the rally and a Two Way Runner combine when both help (they multiply, add, or the bigger only);
-   the Two Way Runner's steps between Bronze and Legend; whether a locked Bronze Tagger takes anything off his man
-   (DRAFT: nothing). Coach-action gaps (the rally's odds and what decides them) wait for that area (section 10).
+   the Two Way Runner's steps between Bronze and Legend. Coach-action gaps (the rally's odds and what decides them)
+   wait for that area (section 10).
 4. A boosted player against a boosted opponent, two holders of one DNA in one contest, and a holder playing out of
    his usual position (the three DRAFT readings under section 5).
 5. Sons: the tier and lock a son arrives with, and what the son of a past father gets (the men in
