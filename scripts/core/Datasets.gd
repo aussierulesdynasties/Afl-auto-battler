@@ -54,7 +54,7 @@ const SECOND_TIER_KEY := "second_tier"
 ## STATE_LEAGUES_KEY or SECOND_TIER_KEY folder. The 2026 row also names
 ## "indigenous", "national_draft", "bests", "player_roles" (the director's
 ## roles for each player, GameDB.mark_player_roles), "player_dna" (his DNA
-## jobs for each player, GameDB.mark_player_dna), "draftee_dna" (the draft
+## for each player, GameDB.mark_player_dna), "draftee_dna" (the draft
 ## class's) and "listed_dna" (listed men with no 2026 game), which FILE_KEYS
 ## does not list.
 const _TABLE := {

@@ -1803,7 +1803,7 @@ func _test_real_lists_after_draft() -> void:
 			seen[n] = true
 	_check(nums_ok, "Every list still has one guernsey number per player")
 	# "the idea was every player has at least a locked bronze" (director, 17 Dec
-	# 2026): every real man on a 2027 list holds a DNA job.
+	# 2026): every real man on a 2027 list holds a DNA.
 	var no_dna := []
 	var listed := 0
 	for code in GameState.league_lists:
@@ -1811,9 +1811,9 @@ func _test_real_lists_after_draft() -> void:
 			if bool(q.get("generated", false)):
 				continue
 			listed += 1
-			if (q.get("dna_jobs", []) as Array).is_empty():
+			if (q.get("dna", []) as Array).is_empty():
 				no_dna.append("%s %s (%s)" % [q.get("first", ""), q.get("last", ""), code])
-	_check(listed > 700 and no_dna.is_empty(), "Every real man on a 2027 list holds at least one DNA job (%d listed; none: %s)" % [
+	_check(listed > 700 and no_dna.is_empty(), "Every real man on a 2027 list holds at least one DNA (%d listed; none: %s)" % [
 			listed, str(no_dna.slice(0, 8))])
 	GameState.choose_real_club("MEL")
 	_check(GameState.my_club == "MEL" and GameState.draft.user_club == "MEL" and GameState.first_offseason == 0

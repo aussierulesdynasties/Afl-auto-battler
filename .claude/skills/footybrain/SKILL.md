@@ -33,12 +33,15 @@ behaviour codes in the register"; `brain_rules` runs 12 functions, 396 checks.
   contested; wingers forgotten after interchanges; the after-goal bounce while men still walk back).
 - Row 198 (animation) waits for N3. `implementation-plan.md` is stale: N2 shows "Pending", the header "Draft, waiting
   for owner approval".
-- **DNA jobs (17 Dec 2026): read `docs/DNA_JOBS.md`.** Every real player carries his DNA jobs in `p["dna_jobs"]`
-  (`data/player_dna_2026.csv`; his 19 jobs, e.g. Tagger, Mosquito, Brick Wall, each Bronze to Legend), approved by
-  him player by player. His aim: "My plan for the DNA is to directly tie into their onfield behaviours for the
-  Brain". The brain does not read them yet; they come in as its per-player job layer is built. What each job makes a
-  player do is his call, job by job, as `DIR-` codes; until then a job's effect is null with a gap. `adjust.json`
-  `identity.traits` (tagger, interceptor, crumber) comes from the old traits, made before the DNA jobs.
+- **DNA (17 Dec 2026): read `docs/DNA.md`.** Every real player carries his DNA in `p["dna"]`
+  (`data/player_dna_2026.csv`; his 19 DNA, e.g. Tagger, Mosquito, Brick Wall, each Bronze to Legend), approved by
+  him player by player. Never call them jobs: "theyre not jobs its DNA"; "it should indicate the way they play"; "it
+  should inform their tendencies". His aim: "My plan for the DNA is to directly tie into their onfield behaviours
+  for the Brain". The brain does not read them yet; they come in as its per-player layer is built. How each DNA
+  makes a player play is his call, DNA by DNA, as `DIR-` codes; until then a DNA's effect is null with a gap.
+  The brain's own jobs (`jobs.json`: what a player is doing at one moment, e.g. `tag`, `crumb`) are a different
+  thing from a player's DNA, and keep the word job. `adjust.json` `identity.traits` (tagger, interceptor, crumber)
+  comes from the old traits, made before the DNA.
 
 ## 2. The first hour
 
@@ -56,7 +59,8 @@ behaviour codes in the register"; `brain_rules` runs 12 functions, 396 checks.
    `docs/research/FOOTBALL_AI_METHODS_RESEARCH.md`.
 7. `references/learnings.md`.
 8. `references/n3-build.md`: the N3 build list, the known N3 blockers, N2's report limits, the film rules and the open points.
-9. `docs/DNA_JOBS.md`: each player's DNA jobs, the stats behind each, and what is still his call.
+9. `docs/DNA.md`: each player's DNA (never "jobs"; the brain's own jobs in `jobs.json` are a different thing), the
+   stats behind each, and what is still his call.
 
 Load game-dev:godot, afl-godot-tests, afl-proof-evidence and every skill he links: "you know when i link skills in the
 chat its not a suggestion, its a demand".
