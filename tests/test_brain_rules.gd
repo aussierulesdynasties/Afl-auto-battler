@@ -395,7 +395,10 @@ func _test_body_numbers() -> void:
 	var reaction: Dictionary = rules.body("reaction_s")
 	_check(_near(reaction.get("value"), 0.7, 0.0001) and (reaction.get("src", []) as Array).has("M-PC"),
 			"reaction 0.7 s [M-PC]")
-	for key in ["radius_m", "avoidance_m"]:
+	var width: Dictionary = rules.body("radius_m")
+	_check(_near(width.get("value"), 0.22, 0.0001) and (width.get("src", []) as Array).has("DIR-2026-12-13-SOLID"),
+			"half a body is 0.22 m across [DIR-2026-12-13-SOLID]")
+	for key in ["avoidance_m", "braking_limit"]:
 		var line: Dictionary = rules.body(key)
 		_check(line.has("value") and line["value"] == null and str(line.get("gap", "")) != "",
 				"%s is null with its gap named" % key)

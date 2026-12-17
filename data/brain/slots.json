@@ -36,7 +36,9 @@
 					{
 						"text": "After the tap, backs hold their men goal side.",
 						"src": [
-							"WAFB14"
+							"YC24",
+							"DIR-2026-12-11-BACKS",
+							"DIR-2026-12-11-MANFIRST"
 						],
 						"job": "man",
 						"until": "cover_behind"
@@ -281,7 +283,9 @@
 					{
 						"text": "After the tap, backs hold their men goal side.",
 						"src": [
-							"WAFB14"
+							"YC24",
+							"DIR-2026-12-11-BACKS",
+							"DIR-2026-12-11-MANFIRST"
 						],
 						"job": "man",
 						"until": "cover_behind"
@@ -506,7 +510,9 @@
 					{
 						"text": "After the tap, backs hold their men goal side.",
 						"src": [
-							"WAFB14"
+							"YC24",
+							"DIR-2026-12-11-BACKS",
+							"DIR-2026-12-11-MANFIRST"
 						],
 						"job": "man",
 						"until": "cover_behind"
@@ -731,7 +737,9 @@
 					{
 						"text": "After the tap, backs hold their men goal side.",
 						"src": [
-							"WAFB14"
+							"YC24",
+							"DIR-2026-12-11-BACKS",
+							"DIR-2026-12-11-MANFIRST"
 						],
 						"job": "man",
 						"until": "cover_behind"
@@ -956,7 +964,9 @@
 					{
 						"text": "After the tap, backs hold their men goal side.",
 						"src": [
-							"WAFB14"
+							"YC24",
+							"DIR-2026-12-11-BACKS",
+							"DIR-2026-12-11-MANFIRST"
 						],
 						"job": "man",
 						"until": "cover_behind"
@@ -1181,7 +1191,9 @@
 					{
 						"text": "After the tap, backs hold their men goal side.",
 						"src": [
-							"WAFB14"
+							"YC24",
+							"DIR-2026-12-11-BACKS",
+							"DIR-2026-12-11-MANFIRST"
 						],
 						"job": "man",
 						"until": "cover_behind"
@@ -2958,9 +2970,9 @@
 						]
 					},
 					{
-						"text": "After the tap, forwards lead to space.",
+						"text": "Once the ball is hit a forward does his role's job: lead (Key, General, High half), go at whoever is about to get it (Pressure) or stay near goal (Goal sneak). jobs.json has each.",
 						"src": [
-							"WAFB14"
+							"DIR-2026-12-13-FWDROLES"
 						],
 						"job": "lead"
 					}
@@ -3214,9 +3226,9 @@
 						]
 					},
 					{
-						"text": "After the tap, forwards lead to space.",
+						"text": "Once the ball is hit a forward does his role's job: lead (Key, General, High half), go at whoever is about to get it (Pressure) or stay near goal (Goal sneak). jobs.json has each.",
 						"src": [
-							"WAFB14"
+							"DIR-2026-12-13-FWDROLES"
 						],
 						"job": "lead"
 					},
@@ -3467,9 +3479,9 @@
 						]
 					},
 					{
-						"text": "After the tap, forwards lead to space.",
+						"text": "Once the ball is hit a forward does his role's job: lead (Key, General, High half), go at whoever is about to get it (Pressure) or stay near goal (Goal sneak). jobs.json has each.",
 						"src": [
-							"WAFB14"
+							"DIR-2026-12-13-FWDROLES"
 						],
 						"job": "lead"
 					},
@@ -3712,9 +3724,9 @@
 						]
 					},
 					{
-						"text": "After the tap, forwards lead to space.",
+						"text": "Once the ball is hit a forward does his role's job: lead (Key, General, High half), go at whoever is about to get it (Pressure) or stay near goal (Goal sneak). jobs.json has each.",
 						"src": [
-							"WAFB14"
+							"DIR-2026-12-13-FWDROLES"
 						],
 						"job": "lead"
 					}
@@ -3950,9 +3962,9 @@
 						]
 					},
 					{
-						"text": "After the tap, forwards lead to space.",
+						"text": "Once the ball is hit a forward does his role's job: lead (Key, General, High half), go at whoever is about to get it (Pressure) or stay near goal (Goal sneak). jobs.json has each.",
 						"src": [
-							"WAFB14"
+							"DIR-2026-12-13-FWDROLES"
 						],
 						"job": "lead"
 					}
@@ -4194,9 +4206,9 @@
 						]
 					},
 					{
-						"text": "After the tap, forwards lead to space.",
+						"text": "Once the ball is hit a forward does his role's job: lead (Key, General, High half), go at whoever is about to get it (Pressure) or stay near goal (Goal sneak). jobs.json has each.",
 						"src": [
-							"WAFB14"
+							"DIR-2026-12-13-FWDROLES"
 						],
 						"job": "lead"
 					}

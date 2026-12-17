@@ -433,6 +433,12 @@
 			"year": "2012",
 			"url": "University of Melbourne AFMC 2012 proceedings, paper 346"
 		},
+		"NASA-AIR": {
+			"kind": "behaviour",
+			"source": "NASA Glenn Research Center, Beginner's Guide to Aeronautics, Air properties definitions",
+			"year": "?",
+			"url": "https://www.grc.nasa.gov/www/K-12/airplane/airprop.html"
+		},
 		"PEAC17": {
 			"kind": "behaviour",
 			"source": "Peacock, Ball and Taylor, The impact phase of drop punt kicking",
@@ -444,6 +450,12 @@
 			"source": "Parrington et al., Biomechanical analysis of the handball in Australian football",
 			"year": "2009",
 			"url": "https://ojs.ub.uni-konstanz.de/cpa/article/view/3225"
+		},
+		"PARR12": {
+			"kind": "behaviour",
+			"source": "Parrington, Ball and MacMahon, Square to the target? Coaching cues and technical analysis of the Australian football handball (ISBS 2012)",
+			"year": "2012",
+			"url": "https://ojs.ub.uni-konstanz.de/cpa/article/view/5255"
 		},
 		"DDL25": {
 			"kind": "behaviour",
@@ -510,6 +522,30 @@
 			"source": "AFL & Cricket Australia, Handbook of Testing for Synthetic Turf (field standards)",
 			"year": "2018",
 			"url": "https://polytan.com.au/wp-content/uploads/2023/07/2B_AFL_CA_Testing_Manual_-_Mar_2018_f__AFL_CA_Synthetic_Field_Standards_-1.pdf"
+		},
+		"MENDES13": {
+			"kind": "behaviour",
+			"source": "Mendes P.C., Fuentes J.P., Mendes R., Martins F.M.L., Clemente F.M. & Couceiro M.S., \"The Variability of the Serve Toss in Tennis Under the Influence of Artificial Crosswind\", J Sports Sci Med 12(2):309-315 (12 experienced male players, 240 serves a condition; Table 1, no wind, height: toss start 180.20 cm (SD 8.12), peak 297.97 cm (SD 28.13))",
+			"year": "2013",
+			"url": "https://www.jssm.org/jssm-12-309.xml-Fulltext"
+		},
+		"VINT04": {
+			"kind": "behaviour",
+			"source": "Vint P.F. & Hinrichs R.N., \"Factors related to the development of ball speed and to the incidence of one-legged landings in the front-row volleyball attack\", ISBS 2004 Ottawa, pp. 135-138 (9 players of the 1999 USA A2 women's national team, 32 attacks: hand 11.9 +/- 0.9 m/s at contact, ball 19.4 +/- 2.3 m/s after)",
+			"year": "2004",
+			"url": "https://ojs.ub.uni-konstanz.de/cpa/article/view/1257"
+		},
+		"COLEMAN97": {
+			"kind": "behaviour",
+			"source": "Coleman S.G., \"A three-dimensional kinematic analysis of the volleyball jump serve\", ISBS 1997 (11 international players of Great Britain, one serve each: hand 16.3 +/- 1.5 m/s at impact, ball 23.7 +/- 2.1 m/s after)",
+			"year": "1997",
+			"url": "https://ojs.ub.uni-konstanz.de/cpa/article/view/3718"
+		},
+		"BUCHHOLZ88": {
+			"kind": "behaviour",
+			"source": "Buchholz B., Frederick L.J. & Armstrong T.J., \"An investigation of human palmar skin friction and the effects of materials, pinch force and moisture\", Ergonomics 31(3):317-325 (4 male and 3 female subjects; Table 2, suede: static friction 0.39 +/- 0.06 dry, 0.66 +/- 0.11 moist)",
+			"year": "1988",
+			"url": "https://stacks.cdc.gov/view/cdc/185560/cdc_185560_DS1.pdf"
 		},
 		"ISSS": {
 			"kind": "behaviour",
@@ -855,6 +891,13 @@
 			"where": "question box, 9 Dec 2026; docs/specs/todo/footballing-brain/numbers-sheet.md",
 			"what": "Win Contest at the centre ball-up: 6-6-6 holds until the throw; after it the side sends one extra man, its high half-forward, to the ball. Since DIR-2026-12-11-HHF there are two high half-forwards (the flanks); which one goes is gap S-hhf-extra-man."
 		},
+		"DIR-2026-12-11-MANFIRST": {
+			"kind": "director",
+			"date": "2026-12-11",
+			"words": "'fixed zones' doesnt really mesh with football / yes, players play in defensive zones and guard grass, but their first priority is still to mind their opponent",
+			"where": "chat, 11 Dec 2026 13:56 AEDT",
+			"what": "No player is given a fixed zone. After the throw a back stays with his man first; how far he leaves him to guard grass is still open."
+		},
 		"DIR-2026-12-11-HHF": {
 			"kind": "director",
 			"date": "2026-12-11",
@@ -923,10 +966,45 @@
 			"path": "docs/specs/todo/footballing-brain/requirements.md",
 			"what": "FR-12 Wings: at a stoppage the near-side wing joins it and the far-side wing holds width."
 		},
+		"REPO-BALL-WINNERS26": {
+			"kind": "repo",
+			"path": "data/attributes_2026.csv",
+			"what": "The 127 men rated 50 or more at Contested ball: their Vision starts its bottom tenth at 38, is 53 in the middle and starts its top tenth at 73; their middle Pressure is 67."
+		},
+		"REPO-HANDBALL26": {
+			"kind": "repo",
+			"path": "docs/research/wheelo/afl_player_stats_2026.json",
+			"what": "HandballEfficiency against the Handballing rating in data/attributes_2026.csv for the 479 men with 40 or more handballs, each counted by how many he gave: 82.5 in 100 at a rating of 47.9, and 1.72 in 100 more for every 10 points (a straight line, correlation 0.44)."
+		},
+		"REPO-SET-SHOTS": {
+			"kind": "repo",
+			"path": "docs/research/SET_SHOT_EVIDENCE.md",
+			"what": "Goals per shot from straight in front, AFL 2021 to 2025 (Champion Data, ABC News). Set shots from 20 to 50 m: 85, 71 and 54 in 100. The goals are 6.4 m wide, so as a normal spread sideways those are 5.1, 4.9 and 5.5 degrees. Shots in general play from the same three: 51, 38 and 39 in 100, or 10.5, 10.4 and 7.9 degrees; from 10 to 20 m, 13.4 degrees against 5.9. Over the four distances a general-play shot strays 1.97 times as far."
+		},
+		"REPO-KICKING26": {
+			"kind": "repo",
+			"path": "docs/research/wheelo/afl_player_stats_2026.json",
+			"what": "KickingEfficiency against the Kicking rating in data/attributes_2026.csv for the 469 men with 60 or more kicks, each counted by how many he kicked: 67 in 100 at a rating of 53, 56 at 33 and 75 at 68 (correlation 0.60). Read as the share of kicks that land inside one fixed width, the spread is 1.13% narrower for each point of Kicking."
+		},
+		"REPO-KICK-RANGE": {
+			"kind": "repo",
+			"path": "scripts/sim/MatchSim.gd",
+			"what": "kick_range: how far a man can kick, 30 m and 0.35 m more for each point of his Kicking."
+		},
 		"REPO-WET-FUMBLE": {
 			"kind": "repo",
 			"path": "scripts/sim/MatchSim.gd",
 			"what": "_wet_fumble: a wet day's pick-up fumble, 0.06 x (1.20 - 0.60 x Contested ball / 100); the 0.06 is WEATHER_SIM's wet 'fumble'."
+		},
+		"REPO-CENTRE-CLEARED26": {
+			"kind": "repo",
+			"path": "docs/research/wheelo/afl_player_stats_2026.json",
+			"what": "Centre clearances over centre ball-ups, all season: each player's CentreClearances a game times his Matches, summed, over CentreBounceAttendances summed the same way and divided by the 8 men at each. 87.67% of 29.39 a match in 2026, 84.72% of 28.0 in the 2025 file."
+		},
+		"REPO-HITOUT-FIRST26": {
+			"kind": "repo",
+			"path": "docs/research/wheelo/afl_player_stats_2026.json",
+			"what": "HitoutToFirstPossession (the share of a man's hit-outs after which a teammate got the first possession), weighted by each man's hit-outs for the season (Hitouts a game times Matches): 45.94% in 2026, 44.36% in the 2025 file."
 		},
 		"REPO-GBG26": {
 			"kind": "repo",
@@ -947,23 +1025,339 @@
 		},
 		"TAI20": {
 			"kind": "behaviour",
-			"source": "Tai et al., Biomechanical Characteristics of Single Leg Jump in Collegiate Basketball Players Based on Approach Technique, Applied Sciences 10(1):309 (run-in speed 3.96-4.31 m/s at touch-down; 1.47 m/s of it changes by take-off)",
+			"source": "Tai et al., Biomechanical Characteristics of Single Leg Jump in Collegiate Basketball Players Based on Approach Technique, Applied Sciences 10(1):309 (run-in speed 3.96-4.31 m/s at touch-down; 1.47 m/s of it changes by take-off; run-in speed lost over upward speed gained 47.9-52.3%)",
 			"year": "2020",
 			"url": "https://www.mdpi.com/2076-3417/10/1/309"
+		},
+		"TOPEND11": {
+			"kind": "behaviour",
+			"source": "Topend Sports, 2011 AFL draft combine results (running vertical jump: Brodie Grundy 85 cm, equal seventh)",
+			"year": "2011",
+			"url": "https://www.topendsports.com/sport/afl/combine/results-2011.htm"
+		},
+		"TOPEND18": {
+			"kind": "behaviour",
+			"source": "Topend Sports, 2018 AFL draft combine results (running vertical jump: Bailey Williams 94 cm, first)",
+			"year": "2018",
+			"url": "https://www.topendsports.com/sport/afl/combine/results-2018.htm"
+		},
+		"TOPEND19": {
+			"kind": "behaviour",
+			"source": "Topend Sports, 2019 AFL draft combine results (running vertical jump: Nick Bryan 85 cm, equal seventh)",
+			"year": "2019",
+			"url": "https://www.topendsports.com/sport/afl/combine/results-2019.htm"
+		},
+		"TOPEND23": {
+			"kind": "behaviour",
+			"source": "Topend Sports, 2023 AFL draft combine results (Mitchell Edwards: running vertical jump 94 cm, fifth; standing 78 cm)",
+			"year": "2023",
+			"url": "https://www.topendsports.com/sport/afl/combine/results-2023.htm"
+		},
+		"REBELO26": {
+			"kind": "behaviour",
+			"source": "Rebelo et al., jump intensity zones in professional volleyball matches, Biology of Sport 43:647-657 (13 men, 43 matches: a jump is 61.8 +- 17.3% of his best; the very high zone 81.8 +- 4.6%)",
+			"year": "2026",
+			"url": "https://doi.org/10.5114/biolsport.2026.156230"
+		},
+		"KIM23": {
+			"kind": "behaviour",
+			"source": "Kim, Coincidence anticipation timing requirements across different stimulus speeds in various sports: a pilot study, The Sport Journal (seven university volleyballers pressing a button as a light arrives: 39.4, 49.3 and 53.8 ms out on average at 3, 6 and 9 mph)",
+			"year": "2023",
+			"url": "https://thesportjournal.org/article/coincidence-anticipation-timing-requirements-across-different-stimulus-speeds-in-various-sports-a-pilot-study/"
 		},
 		"DIR-2026-12-11-RUNIN": {
 			"kind": "director",
 			"date": "2026-12-11",
 			"words": "then have them start to run in right as the umpire goes to bounce it. you dont need clips, you know the timing goal, just measure it and move on",
 			"where": "chat, 11 Dec 2026 16:20 AEDT, the step C plan",
-			"what": "Each ruck starts his run as the umpire goes to throw, a set time before the ball leaves the hand, sized so a ruck 4.1 m out at the release reaches 0.7 m out about 0.80 s after it, as the grand final's rucks did: 0.40 s before the release."
+			"what": "Each ruck starts his run as the umpire goes to throw, a set time before the ball leaves the hand, sized then to the grand final's rucks (0.40 s). The size was taken out on 12 Dec (DIR-2026-12-12-RUNOWN); his words still hold: the run starts as the umpire goes to throw."
 		},
 		"DIR-2026-12-11-HIT": {
 			"kind": "director",
 			"date": "2026-12-11",
 			"words": "A+. Ruck adds reach",
 			"where": "question box, 11 Dec 2026 22:57 AEDT, board n3_qc1_short_board",
-			"what": "Who wins the rucks' hit: the first hand to the ball wins it; two hands there within a split second send it loose; there is no chance in it. Each Ruck point above the No. 1 rucks' average adds a sliver of reach and each point below takes some away, sized so the 18 real No. 1 rucks come out near their 2026 hit-out records."
+			"what": "Who wins the rucks' hit: the first hand to the ball wins it; two hands there within a split second send it loose; as ruled then there was no chance in it (since 12 Dec his jump and his timing vary: DIR-2026-12-12-CRAFT, DIR-2026-12-12-CLOSER). Each Ruck point above the No. 1 rucks' average adds a sliver of reach and each point below takes some away, sized so the 18 real No. 1 rucks come out near their 2026 hit-out records."
+		},
+		"DIR-2026-12-12-GF": {
+			"kind": "director",
+			"date": "2026-12-12",
+			"words": "Grand Final data may only be used to check that results look right across many simulated ball-ups (distributions and ranges), never as a value written into the code or an exact test target.",
+			"where": "chat, 12 Dec 2026 02:48 AEDT, the step C2 rework order",
+			"what": "Grand final figures are checks across many simulated ball-ups (distributions and ranges), never a setting in the code or an exact test target."
+		},
+		"DIR-2026-12-12-PALM": {
+			"kind": "director",
+			"date": "2026-12-12",
+			"words": "Springs off, 1.5x (Recommended)",
+			"where": "question box, 12 Dec 2026 04:22 AEDT, board q1_contact",
+			"what": "The ball springs off the ruck's palm: along the push it leaves 1.5 times as fast as palm and ball close, as volleyball hand strikes measure."
+		},
+		"DIR-2026-12-12-SPREAD": {
+			"kind": "director",
+			"date": "2026-12-12",
+			"words": "28 cm, like different people (Recommended)",
+			"where": "question box, 12 Dec 2026 04:22 AEDT, board q2_throw",
+			"what": "One throw's top lands about its aim with the spread measured across 12 tennis players' ball tosses, 0.281 m, so the differences between umpires are in it."
+		},
+		"DIR-2026-12-12-HOLD": {
+			"kind": "director",
+			"date": "2026-12-12",
+			"words": "Point up",
+			"where": "question box, 12 Dec 2026 04:22 AEDT, board q4_hold",
+			"what": "The umpire holds the ball point up as he throws it up: long axis straight up, not turning."
+		},
+		"DIR-2026-12-12-AIM": {
+			"kind": "director",
+			"date": "2026-12-12",
+			"words": "is this a script or natural football ? / Natural, no link (Recommended)",
+			"where": "question box, 12 Dec 2026 04:22 and 04:47 AEDT, boards q3_rating and q3b_rating",
+			"what": "Every ruck hits by the same physics and allows for all of his own leap and run-in; his taps miss only by his arm speed varying 6% from hit to hit. His Ruck rating does not steer the tap; it wins the hit through reach. Replaces DIR-2026-12-09-TAP's 'a little, by Ruck rating' for the tap."
+		},
+		"DIR-2026-12-12-RUNOWN": {
+			"kind": "director",
+			"date": "2026-12-12",
+			"words": "Yes, remove them",
+			"where": "chat, 12 Dec 2026 17:01 AEDT, asked whether the six grand final numbers (the ruck's early start, take-off distance and speed kept in the air, plus where the rucks, mids and wings start) should come out of step C1 as well",
+			"what": "The six come out. For the run-in, as the question put it: each ruck times his run from his own speed and the ball's flight."
+		},
+		"DIR-2026-12-12-RUCKPLACE": {
+			"kind": "director",
+			"date": "2026-12-12",
+			"words": "A. Back of the circle (Recommended)",
+			"where": "question box, 12 Dec 2026 17:28 AEDT, board c1_places_board, part 1",
+			"what": "Each ruck stands with his heels on the back of the 10 m circle every time, the longest run-up the Laws allow."
+		},
+		"DIR-2026-12-12-MIDPLACE": {
+			"kind": "director",
+			"date": "2026-12-12",
+			"words": "B. Edge to 3 m back (Recommended)",
+			"where": "question box, 12 Dec 2026 17:28 AEDT, board c1_places_board, part 2",
+			"what": "Each mid stands from the 10 m circle's edge to 3 m back, different every ball-up: one ahead, one behind his ruck, one where his ruck taps it."
+		},
+		"DIR-2026-12-12-WINGPLACE": {
+			"kind": "director",
+			"date": "2026-12-12",
+			"words": "A. Level with the ball (Recommended)",
+			"where": "question box, 12 Dec 2026 17:28 AEDT, board c1_places_board, part 3",
+			"what": "Each wing stands on the centre square's edge level with the ball, beside his opponent, each an arm's length on his own defensive side, every time."
+		},
+		"DIR-2026-12-12-LEAP": {
+			"kind": "director",
+			"date": "2026-12-12",
+			"words": "ye gawn doesnt have the best leap, just really long arms and natural height / D. His own, and it varies (Recommended)",
+			"where": "chat, 12 Dec 2026 18:33 AEDT / question box, 12 Dec 2026 19:02 AEDT, board on the ruck's leap",
+			"what": "Each ruck has his own leap and arm length, and no two of his jumps are the same. Where a man's leap is not published it is placed from what is printed about him; the sort of the 18 was shown to him (board ruck_leap_sort) and kept. How much a jump varies was set by DIR-2026-12-12-CRAFT."
+		},
+		"DIR-2026-12-12-CRAFT": {
+			"kind": "director",
+			"date": "2026-12-12",
+			"words": "A: but make it closer to real results",
+			"where": "question box, 12 Dec 2026 20:51 AEDT, board ruck_craft_board",
+			"what": "Option A, leap and craft: the top-rated ruck gets 82% of his best leap, the lowest 62%, and a ruck's jumps vary about his usual one. The Ruck rating standing for craft, and who gets 62 or 82%, are a guess he was told is a guess. How to bring it closer to real results: DIR-2026-12-12-CLOSER."
+		},
+		"DIR-2026-12-12-CLOSER": {
+			"kind": "director",
+			"date": "2026-12-12",
+			"words": "A. Both changes (Recommended)",
+			"where": "question box, 12 Dec 2026 21:54 AEDT, board ruck_closer_board",
+			"what": "Two changes on top of DIR-2026-12-12-CRAFT. Any contest can spill: if both hands get there at almost the same moment the ball goes loose, however the rucks meet. Hands get mistimed: each ruck is out by about 47 thousandths of a second on average; half the time he is early and his hand waits, half the time he is late and the ball has dropped. Replaces DIR-2026-12-11-HIT's 'no chance in it' and its split second for chest to chest only."
+		},
+		"DIR-2026-12-13-SOLID": {
+			"kind": "director",
+			"date": "2026-12-13",
+			"words": "A. Solid bodies (Recommended)",
+			"where": "question box, 13 Dec 2026 00:47 AEDT, clip n3_solid_bodies",
+			"what": "Two men cannot stand in the same place: they stop at shoulder width, 44 cm, the width the rucks already use. Each gives way equally, and a man running past slides around. Being heavier does not help yet; that comes with the tackle. He was told the nearest man still always gets the ball, so it changes who wins about 1 in 3 ball-ups."
+		},
+		"DIR-2026-12-13-PACK": {
+			"kind": "director",
+			"date": "2026-12-13",
+			"words": "A. Contested ball (Recommended)",
+			"where": "question box, 13 Dec 2026 about 01:50 AEDT, board n3_pack_board",
+			"what": "When two or three men reach the ball at the same moment, each man's chance is his Contested ball rating's share of theirs. He was told that being 10 cm closer then counts for nothing, that it never spills (spills would come with the tackle), that the side winning the tap gets the ball 48 times in 100 (37 before, 46 in the real 2026 season, a check only), and that this is only who gets hands on it first."
+		},
+		"DIR-2026-12-13-CAUGHT": {
+			"kind": "director",
+			"date": "2026-12-13",
+			"words": "A. Handball first (Recommended)",
+			"where": "question box, 13 Dec 2026 about 04:45 AEDT, board n3_tackled_ball_board",
+			"what": "The option: he tries the handball, his Handballing against the tackler's Pressure; if that fails, Contested ball against Pressure decides held or spilt. Daicos caught by Viney: away 43, spills 31, held 26; Neale 39, 31, 30. He was told a handball goes to the man's nearest team-mate, higher ratings are better for him, a held ball is a ball-up, and holding-the-ball frees wait until he can run with it. He was not told how fast a handball travels, how long after the tackle it comes out, or how a spill runs."
+		},
+		"DIR-2026-12-13-HOLDER": {
+			"kind": "director",
+			"date": "2026-12-13",
+			"words": "a: yeah, a fast player will use his legs, a powerful player might try to break the tackle or fend off the tackler / a player who is neither fast or strong relative to his direct opponent would probably try to quickly dispose of it / that said, both the strong and the fast man may decide to simply kick or handball if they have an open teammate in a good position or if their vision is good enough to spot a forward on a lead inside 50, for example / what i mean by that is, a player wont try to take on the tackler just because they can, they will do it if they dont have a better option at that moment",
+			"where": "question box, 13 Dec 2026 about 06:00 AEDT, and two messages just after it",
+			"what": "The man with the ball and exactly one opponent within 3 m. Option A was 'Backs his legs (Recommended)': quicker than his man (the higher Speed), he runs, and gets rid of it when a second opponent is within 3 m or after 2 to 4 seconds. His words add the strong man, who takes the tackle on, and that a man takes his opponent on only when he has no better option at that moment: an open team-mate in a good position comes first. How the builder reads the rest, which he has not been asked: 'his direct opponent' is the one man within 3 m, whoever he is; 'strong' is the higher Strength; his 'might' and 'may' are every time, by any edge at all (gap S-edge-size); a man both quicker and stronger uses his legs; a team-mate level or behind is no better option, so he gets it only when the man with it is neither or his run is up; 'a good position' is nearer the goal they kick to than he is, within a handball, and he looks again every time he thinks, running or not. The forward on a lead and Vision wait for leads (gap F11) and the flight of a kick (gap S-first-kick)."
+		},
+		"DIR-2026-12-13-FIRST": {
+			"kind": "director",
+			"date": "2026-12-13",
+			"words": "A. Contested ball v Pressure (Recommended)",
+			"where": "question box, 13 Dec 2026, answered about 14:45 AEDT",
+			"what": "Who gets there first when a tackler and a man about to kick or handball it are both due 0.7 s after he won it. Option A: 'His Contested ball against the tackler's Pressure. Daicos gets it away before Viney 45 times in 100, Sidebottom 29. Repeat ball-ups: 12 in 100.' He was told: until then the tackler always went first, the builder's pick he had never been asked about, and 26 ball-ups in 100 ended in another, where real footy has 12 at most; a man who chooses to run still has to beat the tackle; how often Neale, Daicos, Dangerfield and Sidebottom are then caught; no real figure was found for how often the man who wins a centre ball-up is tackled; and the downside, that both ratings already count elsewhere."
+		},
+		"DIR-2026-12-13-PACE": {
+			"kind": "director",
+			"date": "2026-12-13",
+			"words": "A. Harder the further (Recommended)",
+			"where": "question box, 13 Dec 2026, answered about 16:30 AEDT",
+			"what": "How hard a man hits a handball. Option A: '27 km/h up to 5 m, climbing to 35 at 6.5 m and 37 at 10 m. Long handballs go flatter and faster, and men in space stop doing so much worse than men being tackled.' He was told: until then every handball left at about 27 km/h unless that could not reach, a figure from a target only 5 m away; Daicos to Pendlebury 8 m off goes from 1.3 s in the air to 0.9 s and from 2 m above his hands to 1 m; handballs that reach their own side go from 75 to 80 in 100 for a man in space, 88 to 84 for a caught man and 81 to 82 together; the two faster figures come from one player and measure his hand, not the ball, and no speed for the ball itself was found; the steady climb between the distances is the builder's; and so is an opponent at the receiver's elbow getting a hand in a bit more often, to keep the total at 82."
+		},
+		"DIR-2026-12-13-KICK": {
+			"kind": "director",
+			"date": "2026-12-13",
+			"words": "A. Vision picks the contest (Recommended)",
+			"where": "question box, 13 Dec 2026, answered about 17:40 AEDT",
+			"what": "Where the first kick out of a ball-up goes. Option A: 'If he sees it, he kicks to an open man, or with none, to the forward with the best edge on his man (de Goey). If he misses it, he blazes away as far as he can, straight at goal.' He was told: in 1,753 ball-ups a team-mate in the clear was in range 7 times in 100 and almost never up the ground, as nobody leads yet; Daicos against Melbourne has de Goey on Bowey (Contested marking 44 against One-on-one 40), Elliott on McDonald (24 against 68) and Anderson on Lever (11 against 78) in range; seeing the best one goes by Vision with the odds he picked for the open man, so Daicos (82) misses it 6 times in 100 and Crisp (44) 20 with a usual presser on him, 9 and 28 with Viney; how often each kick is marked is not known until marking contests are built; no real figure was found for how often such a kick goes to the best match-up; and the downside, that a hurried man with good Vision may look too clever. How a kick flies and strays was left for later."
+		},
+		"DIR-2026-12-13-STRAY": {
+			"kind": "director",
+			"date": "2026-12-13",
+			"words": "A. Yes, Viney makes it worse (Recommended) / pressure is 90% of defence in afl, its reasonable to make it strong",
+			"where": "question box, 13 Dec 2026, answered about 18:50 AEDT, and a message just after it",
+			"what": "How far a kick strays from where he aims it. Option A: 'The harder the presser, the worse the kick. With Viney on him, Daicos lands about 6 m to one side.' He was told: a kick under pressure misses by about twice as much as a free one, going by real shots at goal; better kickers miss by less; a shank is just a really bad miss, with no roll of its own; Daicos kicking 45 m lands about 2 m to one side with nobody on him and about 5 m with an average opponent on him; and the catch, that Viney's Pressure already helps him tackle and hurry people, which his second message answers. A first box gave the same in more detail (half of his kicks inside 2.4, 4.9 and 5.9 m, Crisp's 2.9, 5.8 and 7.0); he asked for it in simpler terms. That box also quoted 70 and 37 in 100 field kicks (BRO19); the 37 can be read two ways, so nothing here rests on it."
+		},
+		"DIR-2026-12-13-MARKER": {
+			"kind": "director",
+			"date": "2026-12-13",
+			"words": "and by the way just because a kick is slightly inaccurate doesnt mean it should be a guaranteed failure, the marker can also compensate for the bad kick if he is a good mark, and can read the play properly / like the marker wouldnt just stand there and watch the ball hit the ground 2 metres from him, he would move to where the ball is going to land / but an inaccurate kick, while still markable, may open up opportunities for defenders to intercept, or put the marker in a less dangerous position than intended (an example, daicos means to hit mcstay in the forward fifty right in the corridor for an easy shot, the miskick forces the ball a few metres toward the boundary, mcstay still marks, but his shot on goal is less easy)",
+			"where": "two messages, 13 Dec 2026, about 19:00 AEDT, after his answer on how far a kick strays (DIR-2026-12-13-STRAY)",
+			"what": "What a kick off line costs. It is not lost: the man it is for moves to where it will come down, by how well he reads the play and how good a mark he is. A defender may get there instead, or he marks it somewhere worse than he was meant to. Not ruled: how much each rating counts."
+		},
+		"DIR-2026-12-14-THREERATINGS": {
+			"kind": "director",
+			"date": "2026-12-14",
+			"words": "Reading = knowing to do it, workrate = the ability to get to the spot, marking/contested marking = the ability to mark it",
+			"where": "question box, 14 Dec 2026, about 00:45 AEDT: which rating makes a man good at getting to where a kick that goes off line comes down; his own answer in place of the three offered",
+			"what": "Three ratings, one job each, when a kick goes off line, the same for both sides. Reading the play: he knows to go. Work Rate: he gets there. Marking, or Contested marking with an opponent there: he holds it. Told with the question: the game works Reading the play out from intercepts alone, so a typical key forward has 12 and a typical key back 66. Not ruled: how much each rating counts."
+		},
+		"DIR-2026-12-14-WORKRATE": {
+			"kind": "director",
+			"date": "2026-12-14",
+			"words": "if there isnt a role for workrate that makes sense for our brain, tell me, and we can workshop it / a: but we need to rework the weights i guess",
+			"where": "a message and the question box that followed it, 14 Dec 2026, about 01:00 AEDT. The option: 'A. Running off the ball (Recommended): Reading is knowing to go, Speed gets him to the kick, Marking holds it. Work Rate is how hard he runs when the ball isn't coming to him. I'd bring you a fairer way to work out the number before using it. The catch: you won't see it until play carries on past the first kick.'",
+			"what": "Changes DIR-2026-12-14-THREERATINGS on one point: getting to where a kick comes down is his Speed, not his Work Rate. Work Rate is how hard he runs when the ball is not coming to him: spreading when his side wins it, running back when they lose it, going again after his first effort. Its weights are to be reworked first (it is worked out from inside 50s, rebound 50s and bounces: Langdon 24, Nick Daicos 91). Not ruled: the new weights, and how much it counts."
+		},
+		"DIR-2026-12-13-ONTHERUN": {
+			"kind": "director",
+			"date": "2026-12-13",
+			"words": "that 8/10 figure seems off. so the question doesnt make sense to me. Daicos should be reading the tap and collecting it on the run, breaking out into space if possible, he shouldnt have to beat 3 men, he shouldnt be standing flat footed waiting for anything.",
+			"where": "his answer, 13 Dec 2026, evening AEDT, to a question on how far a man kicks flat footed",
+			"what": "The playmaker reads the tap, takes it on the run and breaks into space if he can. He does not stand and wait for it."
+		},
+		"DIR-2026-12-13-MIDROLES": {
+			"kind": "director",
+			"date": "2026-12-13",
+			"words": "lol. thats not how a midfield works / what youre describing is bees to the honey pot, it might happen if all your mids are ball winning inside players, but proper midfields have players playing different roles: / the inside mid is more likely to engage the contest, get the ground ball and either scrub a quick clearance, or handball to the playmaker (daicos) who collects it on the run and bursts away either by hand or foot or with run and carry / or, the ruckmen may try to hit their playmaker from the tap, skipping the inside contest entirely / other viable methods: / inside mid extracts the hardball, sideways kick to space on the wing/forward flank > second contest there, ball up/freekick/turnover/win that contest too / ruck taps to playmaker: they are instantly caught, another ball up / etc. / nothing always happens the same way, what you built (honey pot), is a script, not a real footy brain. if the script says go to that spot, thats not football",
+			"where": "his message, 13 Dec 2026, evening AEDT",
+			"what": "What the men in the middle do by role. The inside mid goes in and gets it, then scrubs a kick or feeds the playmaker, who takes it on the run and bursts away. The ruck may tap it straight to the playmaker. Nothing always happens the same way. Not built: the sideways kick to space on the wing or forward flank, and the second contest there."
+		},
+		"DIR-2026-12-13-BLOCKS": {
+			"kind": "director",
+			"date": "2026-12-13",
+			"words": "and defensive midfielders will often lay body blocks/shepherds allowing their inside mids or playmakers easier access to the ball",
+			"where": "his message, 13 Dec 2026, evening AEDT, after DIR-2026-12-13-MIDROLES",
+			"what": "A defensive mid puts his body in the way for his own inside mids and playmakers. He gave no share for \"often\"."
+		},
+		"DIR-2026-12-13-ROLES17": {
+			"kind": "director",
+			"date": "2026-12-13",
+			"words": "The match brain doesn't know the new player roles yet and treats all mids the same. Please pull main and make the brain use these roles (set 13 Dec, with example players): / Rucks: Tap ruck (Gawn), Mobile ruck (Jackson), Power ruck (Nankervis). / Mids: Inside mid (Oliver), Wing (Langdon), Playmaker (Nas), Defensive mid (Dunkley). / Forwards: Key fwd (Hogan), General fwd (Fritsch), High half forward (Neal-Bullen), Pressure fwd (Schultz), Goalsneak (Papley). / Defenders: Key def (Weitering), Dashing half back (Clark), Interceptor (Lever), Lockdown small def (Hardwick), Distributor (Bowey). / Each player holds two roles, Primary/Second (e.g. Wing/Goalsneak, Key def/Key fwd). Utilities are Primary/Utility and can play the extra lines set for them (e.g. Nick Daicos = Playmaker/Utility, half back and general fwd). Unicorns are utilities who can ruck: Blicavs, Lobb, Luke Jackson, Mac Andrew. Two PRs merged to main today hold the 20 utilities, their lines and the Unicorns. Use each player's role from the game's data, not a guess. / Each role should play differently in matches: an Inside mid wins clearances and handballs out, a Wing runs wide and links up, a Playmaker hits targets going forward, a Defensive mid goes head to head with the other team's best mid. Same for the ruck, forward and defender roles. / First check which roles the brain treats the same today, and report with real examples: actual players and numbers, before and after. Ask before any big design choice.",
+			"where": "his message, 13 Dec 2026, evening AEDT",
+			"what": "The 17 roles and that each plays differently, from the game's own data and never a guess. He did not say how the other side's best mid is picked: the highest rated is the builder's reading."
+		},
+		"DIR-2026-12-13-SECOND": {
+			"kind": "director",
+			"date": "2026-12-13",
+			"words": "A. It fills a hole (Recommended)",
+			"where": "question box, 13 Dec 2026, evening AEDT: what does a man's second role do at a centre ball-up? Worked on Gold Coast (Rowell, Petracca, Anderson)",
+			"what": "A man's second role fills a hole. Anderson (Inside mid/Playmaker) sees nobody else is the playmaker, so he does it: he holds off the pack and takes the handball on the run, while Rowell and Petracca go in for the ball. At a club that has a playmaker already, he plays as an Inside mid."
+		},
+		"DIR-2026-12-13-TAPWHO": {
+			"kind": "director",
+			"date": "2026-12-13",
+			"words": "A. He reads who's free (Recommended)",
+			"where": "question box, 13 Dec 2026, evening AEDT: how does the ruck choose between his playmaker and the inside contest? Worked on Collingwood (Cameron, Daicos with Dunkley tight on him, Pendlebury)",
+			"what": "The ruck looks for his playmaker first. With a man tight on him he goes to another mid instead. The better his Vision, the more often he sees it; a ruck with poor Vision hits it to the playmaker anyway, who is caught straight away. A defensive mid doing his job changes where the ball goes."
+		},
+		"DIR-2026-12-13-RUCKTYPES": {
+			"kind": "director",
+			"date": "2026-12-13",
+			"words": "Correction: my ruck answer is B, not A. I tapped A by mistake. After the tap: Gawn (Tap ruck) blocks for his mid. Jackson (Mobile ruck) goes in as an extra mid and handballs out. Nankervis (Power ruck) holds the other ruck off and tackles.",
+			"where": "session message, 13 Dec 2026, evening AEDT, correcting his answer to the question box on what each type of ruck does once the ball has been hit",
+			"what": "B in the box, Mobile ruck goes in too. Gawn (Tap) puts his body in front of the nearest opponent so his mid gets out, and grabs it himself only if he is first there. Jackson (Mobile) goes in as an extra midfielder: wins the ground ball and handballs out. Nankervis (Power) uses his size: holds the other ruck out, blocks and tackles, and lets his mids take it. The catch he was told: Nankervis wins less of the ball himself than he really does."
+		},
+		"DIR-2026-12-13-RUCKLAND": {
+			"kind": "director",
+			"date": "2026-12-13",
+			"words": "A. Come down together (Recommended)",
+			"where": "question box, 13 Dec 2026, late evening AEDT, clip jackson_nankervis, after his \"hows it possible? sounds like match log scripting to me\"",
+			"what": "What two rucks' bodies do once the ball is hit: they bump bodies and land shoulder to shoulder, so Nankervis can get his body in front of Jackson. Option B was flying past each other as before and landing about 2.5 m apart. The catch he was told: Nankervis only blocks the path; being stronger doesn't count in the pushing yet, and Jackson won't step around him yet, so he can be held up longer than he really would be."
+		},
+		"DIR-2026-12-13-FWDROLES": {
+			"kind": "director",
+			"date": "2026-12-13",
+			"words": "A. Each his own job (Recommended)",
+			"where": "question box, 13 Dec 2026, late evening AEDT: \"Say their mid wins the tap and runs clear with the ball. What should each forward be doing before he kicks it?\"",
+			"what": "What each forward role does before the first kick. The option: Hogan (Key) leads hard at the kicker, and turns back for one over the top if his man beats him. Fritsch (General) leads into the space Hogan leaves. Neal-Bullen (High half) runs up the ground as soon as the ball is hit, to be the short kick. Schultz (Pressure) heads for whoever is about to get it for them. Papley (Goal sneak) stays near goal, then gets to the front of the pack. The catch he was told: with Neal-Bullen and Schultz up the ground, fewer are left near goal."
+		},
+		"DIR-2026-12-13-DEFROLES": {
+			"kind": "director",
+			"date": "2026-12-13",
+			"words": "A. Each his own job (Recommended)",
+			"where": "question box, 13 Dec 2026, late evening AEDT: \"What should each defender be doing from when the ball is hit until the first kick?\"",
+			"what": "What each defender role does before the first kick. The option: Weitering (Key) goal side of his man, and runs with him on the lead. Hardwick (Lockdown small) right on his man, wherever he goes. Lever (Interceptor), once they have the ball, drops off his man into the line of the kick. Clark (Dashing half back), once his side has it, runs forward for the handball. Bowey (Distributor), once his side has it, finds space behind the ball to take a short one and pick out a target. The catch he was told: Lever's man can be open for a short kick, and Clark's is loose if they win it back."
+		},
+		"DIR-2026-12-05-VISION": {
+			"kind": "director",
+			"date": "2026-12-05",
+			"words": "yeah, youre basically correct, vision pretty much = decision making, do they see the best option? A player with bad vision might just blaze away and kick long to a contest, a player with elite vision will spot the open man on the wing / the pressure will impact the vision but elite vision players still make better choices than poor vision players,",
+			"where": "two messages, 5 Dec 2026 02:51 and 03:07 AEDT (.claude/skills/footybrain/references/rulings.md)",
+			"what": "What Vision does for a man with the ball, and that pressure hurts it."
+		},
+		"DIR-2026-11-03-RANGE": {
+			"kind": "director",
+			"date": "2026-11-03",
+			"words": "no: the receiver is capped by a maximum kick distance from the kicker's kicking rating; better kickers reach further; nearest teammate when nobody is in range",
+			"where": "docs/DIRECTOR_BIBLE.md 2.26",
+			"what": "Who a kicker can kick to. Said of the match engine before the brain; the brain uses the same one function for how far (REPO-KICK-RANGE)."
+		},
+		"DIR-2026-12-13-MISSED": {
+			"kind": "director",
+			"date": "2026-12-13",
+			"words": "B. Vision and who's on him",
+			"where": "question box, 13 Dec 2026 about 07:40 AEDT",
+			"what": "How often a man with one opponent on him misses the open team-mate. Option B: by his Vision, and 'a hard presser makes him miss more. With Viney (Pressure 95) on him, Daicos misses 9 in 100, not 6', with a table (usual presser, then Viney): Warner 5 and 7, Daicos 6 and 9, Neale 9 and 12, Pendlebury 12 and 17, Oliver 14 and 19, Crisp 20 and 28, Coleman-Jones 29 and 41. He was told: one look each time he wins the ball; when he misses, he does what he would do with nobody open; the only real figure is a video test (92 and 76 in 100 right), so the numbers are a starting point to check once full matches play; and the downside, that big pressers count three times."
+		},
+		"DIR-2026-12-13-ASTRAY": {
+			"kind": "director",
+			"date": "2026-12-13",
+			"words": "A. Handballing + who's on him (Recommended)",
+			"where": "question box, 13 Dec 2026 about 07:46 AEDT",
+			"what": "How often a man nobody has caught handballs it straight to the tackler. Option A: 'Daicos (73) gives it to Viney 6 times in 100, Dangerfield (26) 10. Against an average presser it's 4 and 7.' He was told: the real season's handballs come off 82 times in 100 and good handballers only a little oftener; counting a third of the failures as the man's own fault is the builder's; all handballs together stay at the real 82, these taking the place of some an opponent now gets a hand on; a caught man keeps his own rule; shanked kicks come once kicks fly."
+		},
+		"DIR-2026-12-13-MISTAKES": {
+			"kind": "director",
+			"date": "2026-12-13",
+			"words": "but these are split second decisions, and athletic feats, nobody is perfect and people make mistakes, a man might take on the tackler when he could have passed it to the open man, lose the footy and turn it over, that is the nature of the game / or, he may correctly spot the open man but shank the kick, or handball it accidentally straight to his would be tackler (intercept)",
+			"where": "message, 13 Dec 2026 about 06:15 AEDT, while the first holder's choice was being built",
+			"what": "Two mistakes a man with the ball makes: the wrong choice (he takes the tackler on with an open man there to use), and the right choice badly done (a shanked kick, a handball straight to the tackler). He said neither how often nor which rating decides it: he was asked, and answered in DIR-2026-12-13-MISSED and DIR-2026-12-13-ASTRAY. The shanked kick waits for the first kick's flight (gap S-first-kick)."
+		},
+		"DIR-2026-12-13-LOOSE": {
+			"kind": "director",
+			"date": "2026-12-13",
+			"words": "a: but tune to be closer to real",
+			"where": "question box, 13 Dec 2026 about 05:20 AEDT",
+			"what": "Option A was 'Time to react (Recommended)': when the ball comes out of a tackle everyone needs the same 0.7 s they need to turn and run before he can get his hands on it, except the man a handball is meant for, who is waiting for it. He was told its downside: nearly every handball that gets away finds its man where about 82 in 100 of all AFL handballs do, and spills are picked up sooner than 26 filmed ones (1.2 s in the middle, the quickest 0.2). How to tune it is the builder's: he gave no number."
+		},
+		"DIR-2026-12-13-TACKLE": {
+			"kind": "director",
+			"date": "2026-12-13",
+			"words": "A: but tune it so its not a constant stoppage fest, make it match real afl as closely as you can. If gang tackling proves too effective maybe make it increase the likelihood of giving away a freekick, and give diminishing returns to the second tackler's tackle contribution",
+			"where": "question box, 13 Dec 2026 about 03:15 AEDT, board n3_tackle_board",
+			"what": "Option A was 'Every tackler has a go': each tackler's Pressure against the man's Strength, shared out like the Contested ball rule. The board showed each man's go by itself: Sparrow catches Daicos 65 times in 100, Viney 66, one or both 88. He was told caught means he can't run on or kick it; that whether he still handballs away, it spills or it is a ball-up is the next question; that a tackler needs 0.7 s to react once the ball is won and has to be within a metre; and that a single tackle sticks 53 times in 100 where a club counts 66 to 74 as effective. How much less the second tackler counts is his to tune: he gave no number."
 		}
 	},
 	"gaps": {
@@ -1079,13 +1473,57 @@
 			"section": "spec",
 			"what": "Which ratings this job reads: docs/RATING_REBUILD.md does not say."
 		},
-		"S-body-radius": {
+		"S-caught-when": {
 			"section": "spec",
-			"what": "A player's body radius: the research gives none."
+			"what": "How long after a man is caught the ball comes out or is called held: not sourced, not ruled. His 0.7 s reaction stands in."
+		},
+		"S-good-position": {
+			"section": "spec",
+			"what": "When an open team-mate is in a good position, the better option than taking a man on: his words give no measure. Nearer the goal they kick to than the man with it, and near enough for a handball, stands in; for a kick, no more than 3 m behind him up the ground, as the director's own example is the open man on the wing, who is level with him."
+		},
+		"S-carry-way": {
+			"section": "spec",
+			"what": "Which way a man runs with the ball: not sourced, not ruled. Away from his man and at goal in equal parts stands in for the quick man, straight at goal for the strong man and a man with nobody near."
+		},
+		"S-carry-height": {
+			"section": "spec",
+			"what": "How high a man carries the ball, and a handball or a spill leaves him: not sourced, not ruled. His hip, an arm below his shoulder as he stands, stands in."
+		},
+		"S-edge-size": {
+			"section": "spec",
+			"what": "How much quicker or stronger than his man a man with the ball has to be to take him on, and how often he does: the director said 'might' and 'may' and gave no measure. Any edge, every time, stands in; with both, his legs."
+		},
+		"S-first-kick": {
+			"section": "spec",
+			"what": "The first kick out of a centre ball-up: how long from his mind to the boot, and how far it falls short or carries past. Not sourced, not ruled. It leaves at once, and the ball-up ends with it. Where he means it to go is ruled (DIR-2026-12-13-KICK), and so is how far to one side it strays (DIR-2026-12-13-STRAY). How it flies is sourced (body.json kick_flies)."
+		},
+		"S-kick-turn": {
+			"section": "spec",
+			"what": "How fast a drop punt turns end over end. Not sourced. It flies with no turning of its own, so which way up it lands, and how it bounces, is not right yet."
+		},
+		"S-tackle-order": {
+			"section": "spec",
+			"what": "Which of several men near the holder is the first tackler, who counts in full: not sourced, not ruled. The nearest goes first."
+		},
+		"S-press-who": {
+			"section": "spec",
+			"what": "Which man goes at the man with the ball: the source says one does, not which. The nearest of his side goes until a source or the director says."
+		},
+		"S-mind-stance": {
+			"section": "spec",
+			"what": "How close a man who is not a back stands to the man he minds, and on which side of him: no source says. He stands as a back does until one does."
+		},
+		"S-ruck-next": {
+			"section": "spec",
+			"what": "Where a ruck with no ruck role of his own (a made-up player has none yet) goes once the ball is past both of them: no source says. He goes at the ball as a mid does until one does."
+		},
+		"S-mid-run-in": {
+			"section": "spec",
+			"what": "How far a mid runs in between the throw and the hit: the laws only say he may. He stops at the 10 m circle's edge until a source or the director says."
 		},
 		"S-avoidance": {
 			"section": "spec",
-			"what": "How far players keep from each other when running: the research gives none."
+			"what": "How far players keep from each other when running, and how a man steps round one he can see coming: the research gives none. Two men who meet stop at shoulder width (radius_m); until there is a line, one running almost dead straight at a man standing his ground leans on him for seconds before he gets past."
 		},
 		"G3-soccer-clearance": {
 			"section": "G3",

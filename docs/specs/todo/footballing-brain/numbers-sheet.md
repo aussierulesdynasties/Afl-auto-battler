@@ -46,7 +46,7 @@ middle value is in the text, the range in the data.
 | # | Number | Measured | In data/brain |
 |---|---|---|---|
 | 0 | Throw to the ruck's hit | 1.24 s (1.12-1.45 s, 6 throws) | P1; body `throw_top_m`, `throw_top_sd_m` (fitted to it with the 2.0 m release, `throw_release_m`, an estimate) |
-| 8, 7 | Where the hit comes down (the crumbing place); its speed is set by that flight | 1.3 m (0.75-5.03 m, 7) | P1 |
+| 8, 7 | Where the hit comes down (the crumbing place); its speed is set by that flight, the ball still falling as it was | 1.3 m (0.75-5.03 m, 7); every tap uses 1.3 m, toward the level mid, until the aim is sized | P1 `tap_lands_m` |
 | 16 | Hit to the first man holding the ball | 0.52 s (0.04-3.24 s, 8) | P1 |
 | 16 | Hit to his kick or handball | 2.2 s (1.0-4.4 s, 6; 5 kicks, 1 handball) | P1 |
 | 30 | Mids at the throw | 6.7 m (4.8-8.6 m, 34), on or just outside the 10 m circle | P1; C, IL, IR |
@@ -62,7 +62,7 @@ middle value is in the text, the range in the data.
 | # | Question | His words | What goes in | Source | In data/brain |
 |---|---|---|---|---|---|
 | 1 | Throw drift | "A. Straight every time" | comes down within 0.3 m of the middle | DIR-2026-12-09-THROW | body `throw_drift_m` |
-| 6 | Bounce | "A. Grass height"; asked again with the source corrected: "A. Synthetic-turf height" | a 2 m drop comes back 0.6-1.0 m (the AFL's test for synthetic turf, with a round ball; no ball has been measured bouncing on real grass); now and then it kicks sideways, up to 37 degrees off straight up, from the ball's tilt | AFLCA18, CROSS, DIR-2026-12-09-BOUNCE | P8 |
+| 6 | Bounce | "A. Grass height"; asked again with the source corrected: "A. Synthetic-turf height" | a 2 m drop comes back 0.6-1.0 m (the AFL's test for synthetic turf, with a round ball; no ball has been measured bouncing on real grass); now and then it kicks sideways, up to 37 degrees off straight up, from the ball's tilt (not followed: how far and which way are drawn, each alike); it keeps 45-70% of its speed along the ground | AFLCA18, CROSS, DIR-2026-12-09-BOUNCE | P8 `bounce_back_m`, `bounce_drop_m`, `bounce_side_deg`, `bounce_along_keep` |
 | 6 | Lone dry-day fumble | "A. Yes, now and then"; then "Find a calculation that works based on Ground Ball stats", "6 in 100 (Recommended)", "3. Wet-day formula (Recommended)" | fumbles in 100 lone pick-ups he could take clean = 6 x (1.20 - 0.60 x his ground ball gets a game / 5.96), anything above 5.96 (the 2026 top tenth) counting as 5.96: average player 4.9, Charlie Cameron 5.7, Lachie Neale 3.6. A full sprint onto the ball or a bouncing ball is past the clean pick-up limit and stays loose | DIR-2026-12-09-FUMBLE, REPO-WET-FUMBLE, REPO-GBG26 | body `lone_fumble`, `lone_fumble_rate`, `lone_fumble_scale`, `lone_fumble_full_marks` |
 | 6 | Whose ground ball gets | "B. Real figure first (Recommended)" | the opening lists carry each listed player's real figure; then the game's own record, this season's from his 5th game, last season's before that; a draftee counts as average (3.76) until his 5th game | DIR-2026-12-09-GBSOURCE, REPO-GBG26 | body `lone_fumble_whose_figure` |
 | - | Roll on grass | "A. 6.3 m/s a second (Recommended)" | a rolling ball loses 6.3 m/s every second, as a rugby league grubber does (13.7 m/s, aimed to stop within 15 m). Worked: the middle measured tap lands at about 1.5 m/s and rolls 0.2 m; the longest at about 6 m/s rolls 2.8 m | BALL2010, DIR-2026-12-09-ROLL | P8 |
