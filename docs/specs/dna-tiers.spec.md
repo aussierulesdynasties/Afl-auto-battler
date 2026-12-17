@@ -78,6 +78,8 @@ the option's wording, written by the builder.
 | 23 | The rally | "coach can speak to them at half time, rally the group to help out the tagged player"; then "Instead of the usual speech": at half time the coach picks the usual speech or the rally (18 Dec) | Words, then pick |
 | 24 | Two Way Runners and taggers | "two way runners can disrupt taggers at stoppages" | Words |
 | 25 | The Tagger's own boost | "it needs a boost to his defensive tenaciousness somehow"; then "Pressure": while he is on his man his Pressure counts higher by his tier (18 Dec) | Words, then pick |
+| 26 | Mobile Ruck: what a higher tier is better at | "Winning it when he hunts it": the boost goes on Contested ball when he goes after the ball after the tap; his block and his run with the mids get none (18 Dec) | Pick |
+| 27 | Contested Bull: what a higher tier is better at | "Winning it in tight": the boost goes on Contested ball when he goes in for it at a stoppage or on the ground; his handball out gets none (18 Dec) | Pick |
 
 Older rulings this rests on. His words: "yes every club gets it" (9 Nov); "I can't have you just fiddling with dials
 anonymously, nothing happens without my say so." (15 Dec); a locked DNA is "attached to their player
@@ -106,7 +108,7 @@ Options he picked: the pass mark "Within 10%" (17 Nov); "No hidden bonuses" (5 D
 
 ### 4.2 What gets better, DNA by DNA
 
-The quote is his, from `docs/DNA.md`. "Picked" rows are decisions 9 and 10 and, for the Tagger, the picks among
+The quote is his, from `docs/DNA.md`. "Picked" rows are decisions 9, 10, 26 and 27 and, for the Tagger, the picks among
 decisions 16 to 25 (rows 18, 22 and 24 there are his own words). Every other rating is the builder's
 draft match to the game's 18 ratings and is his to say, asked as the brain reaches that DNA's part of the game (the
 centre ball-up DNA first). For six DNA his words already name what gets better; the rating beside them is still a
@@ -115,9 +117,9 @@ draft match, except the Tagger's, which he picked (4.3).
 | DNA | His words | Rating | State |
 |---|---|---|---|
 | Tap Ruck | "increased likelihood of a) winning the hitout and b) hitting it to advantage" | Ruck | his words name it; rating DRAFT |
-| Mobile Ruck | "after the tap he will hunt the ball or run with his mids to create an option or lay a block" | Contested ball? | DRAFT, asked next |
+| Mobile Ruck | "after the tap he will hunt the ball or run with his mids to create an option or lay a block" | Contested ball, when he hunts it after the tap | Picked |
 | Tagger | "a permanent slight debuff while hes on him"; "it needs a boost to his defensive tenaciousness somehow" | His own Pressure up; his man's footy skills down | Picked (4.3) |
-| Contested Bull | "contested bulls think only about getting the ball in tight places" | Contested ball? | DRAFT, asked next |
+| Contested Bull | "contested bulls think only about getting the ball in tight places" | Contested ball, when he goes in for it at a stoppage or on the ground | Picked |
 | Playmaker | "they get it on the move and push it forward with aggressive ball movement" | Kicking or Handballing, and Vision | Picked |
 | Engine | "run hard to create options either side of the ball" | Endurance or Work Rate? | DRAFT |
 | Two Way Runner | "supporting pressure, blocking at stoppages and getting fast back in defence to lend a hand" | Pressure, Strength, Work Rate | Picked |
@@ -381,7 +383,7 @@ Each phase ends with its suites and both data checks green. A phase that changes
 
 1. A player who does not hold a DNA: does he do that DNA's thing less often than a holder, or the same with no
    boost? (`docs/DNA.md`, "Not said yet".)
-2. What a higher tier does better for the 11 DNA still marked DRAFT in 4.2. Mobile Ruck and Contested Bull first.
+2. What a higher tier does better for the 9 DNA still marked DRAFT in 4.2, asked as the brain reaches each.
 3. The Tagger, still not said: how close counts as "on him"; whether "marking" in his pick covers Contested
    marking too, and the other six ratings the box did not name (One-on-one defence, Ruck, Pressure, Forward craft,
    Discipline, Durability); the low end of the chance to break a tag, and how "better player" and "worse tagger" are

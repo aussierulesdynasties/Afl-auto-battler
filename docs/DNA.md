@@ -131,8 +131,9 @@ Rules that cover every DNA:
   down, if his teammates opponent is the one getting targeted he'd try to assist. i dont see these as pulling in
   opposite directions, they make him a more complete player".
 - **Boosts his words name so far** (the builder's list, shown to him on the sheet): Tap Ruck, Tagger, Sharpshooter,
-  Mosquito, Distributor and Brick Wall. Later that day he picked what gets better for Playmaker, Two Way Runner and
-  the Tagger ("What a tier is worth" below). For the other 11, what a higher tier makes better is not said.
+  Mosquito, Distributor and Brick Wall. Later he picked what gets better for Playmaker, Two Way Runner, the Tagger,
+  Mobile Ruck and Contested Bull ("What a tier is worth" below). For the other 9, what a higher tier makes better is
+  not said.
 - **Sizes get tuned.** "idk, we need to tune what a bronze vs legend boost looks like, what would you suggest? whats
   it like in 2k". He then set where the sizes start ("What a tier is worth" below). The builder's first answer on
   the sheet page (small steps from Bronze to Gold, bigger at Hall of Fame and Legend) is dead: he picked it, typed
@@ -250,7 +251,8 @@ sheet. Where they differ, his 17 Dec words stand.
 One difference from the rules book: 2.58 says the tagger is never rotated to the bench while the tag is on. On 17 Dec
 he said "he never goes to the bench unless his taggee does". Only he edits the rules book.
 
-Not said yet: what a higher tier makes better for 11 DNA (all but the six named above, Playmaker and Two Way Runner);
+Not said yet: what a higher tier makes better for 9 DNA (all but the six named above, Playmaker, Two Way Runner,
+Mobile Ruck and Contested Bull);
 and whether a player without the DNA does it less often than a holder (the replaced option said a little less than a
 Bronze).
 
@@ -282,6 +284,10 @@ Options he picked in the question box. The label is quoted; the rest is the opti
   and sends it forward (Marcus Bontempelli, Legend: Kicking 65 to 75, Handballing 60 to 70, Vision 81 to 91).
 - **Two Way Runner**: "All three". Pressure when he tackles, chases or corrals in support; Strength on the block at
   a stoppage; Work Rate on the run back to defend (Sam Walsh, Legend: 77 to 87, 61 to 71, 42 to 52).
+- **Mobile Ruck** (18 Dec): "Winning it when he hunts it". The boost goes on Contested ball when he goes after the
+  ball after the tap (Luke Jackson, Legend: 65 to 75). His block and his run with the mids get no tier boost.
+- **Contested Bull** (18 Dec): "Winning it in tight". The boost goes on Contested ball when he goes in for it at a
+  stoppage or on the ground (Patrick Cripps, Legend: 87 to 97). His handball out gets no tier boost.
 - Withdrawn, never build from it: "Small early, big late" for the ladder's shape. He picked it, then typed "wait".
 
 Worked example: Luke Ryan is a Legend Distributor with Kicking 76. On the Distributor's ambitious kick out of
@@ -338,7 +344,7 @@ take it past 5 in 20; what a rally that backfires does, and whether the rally is
 what happens to a tag when the Tagger is hurt; whether a man with no Tagger DNA who is set to tag takes anything off
 his man.
 
-Still his to say (the spec's open list): what gets better for the other 11 DNA, asked as the brain reaches each;
+Still his to say (the spec's open list): what gets better for the other 9 DNA, asked as the brain reaches each;
 whether a player without a DNA does its thing less often; the tier a son arrives with.
 
 ## Open
