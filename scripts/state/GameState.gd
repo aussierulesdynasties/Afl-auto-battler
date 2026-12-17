@@ -1712,6 +1712,7 @@ func _restore_career(state: Dictionary) -> bool:
 	_mark_unicorns()
 	_mark_utilities()
 	_mark_player_roles()
+	_mark_player_dna()
 	_backfill_potential()
 	ensure_contracts()
 	if season != null and board.is_empty() and my_club != "":
@@ -1819,6 +1820,17 @@ func _mark_player_roles() -> void:
 		for code in season.lists:
 			all.append_array(season.lists[code])
 	GameDB.mark_player_roles(all)
+
+
+## Every load re-stamps each real player's DNA jobs from the director's file
+## (GameDB.mark_player_dna), wherever he now plays: a save from before gets
+## them, and a job the file no longer gives him is gone.
+func _mark_player_dna() -> void:
+	var all: Array = my_list + free_agents + GameDB.draftees
+	if season != null:
+		for code in season.lists:
+			all.append_array(season.lists[code])
+	GameDB.mark_player_dna(all)
 
 
 ## Career records (Career.gd) arrived with save format 1; a listed player's
