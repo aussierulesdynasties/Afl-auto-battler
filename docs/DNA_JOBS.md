@@ -14,6 +14,7 @@ Read this before any work on the players' brain, player screens, ratings or DNA.
 | Stats suggest each job (his stat boards) | done, 17 Dec |
 | He approves every player by hand (his approval page, "ok done") | done, 17 Dec |
 | The game loads the list (`data/player_dna_2026.csv` into `p["dna_jobs"]`) | done (this file's PR) |
+| The 2026 draft class: his picks on the draft class page, every one a locked Bronze (`data/draftee_dna_2026.csv`) | done, 17 Dec |
 | What each job does on the field, in his words (the job sheet) | **not asked yet** |
 | Screens show the jobs; the old Football DNA and the 13 Dec roles retire | later, needs his look approval |
 | The brain plays each job | blocked: the brain has no per-player job layer yet (rows 232, 233) |
@@ -35,6 +36,12 @@ invent it: it is his call, job by job ("Never invent", global rules). Until he r
   and name, so a traded player keeps his. Every save load re-stamps them (`GameState._mark_player_dna`).
   `GameDB.DNA_JOBS` lists the 19 and `GameDB.DNA_TIERS` the five tiers. Test: `tests/test_attributes.gd`
   `_test_player_dna`.
+- `data/draftee_dna_2026.csv`: the 77 men of the 2026 draft class, one row per job (90 rows). Columns first, last,
+  dob, job, tier, locked, source. Every job is a locked Bronze: "the idea was every player has at least a locked
+  bronze, even sub 22 gamers". Source "by hand" is his own pick on the draft class page ("I pick each on a page"), 53
+  players. "scout report" is one job picked from the player's scouting report for the 24 he left unset, which he
+  approved ("ok looks good", 17 Dec). The draft class has no club, so `GameDB._dna_key` files them by name and birth
+  date; the re-stamp on load covers the prospects still waiting to be drafted. Test: `_test_draftee_dna`.
 - Not the old DNA: `dna_curated` and `dna_stats` (`scripts/sim/FootballDNA.gd`, `Traits.gd`) are the scrapped
   system. They are still shown on screens until they are retired.
 - Not the 13 Dec roles: `p["roles"]` (`data/player_roles_2026.csv`, CLAUDE.md "Player roles") is a separate, older list.
@@ -92,4 +99,5 @@ they also play fwd"; no cap on jobs ("leave it uncapped for now"); "any mid can 
   call.
 - 55 list additions who played no 2026 game (e.g. Tom Green, Josh Kelly, Steven May) were not on his approval page
   and hold no DNA. To ask him.
+- The 16 newcomers (6 rookie picks new to the game, 10 signings) hold no DNA either. To ask him.
 - Game-made draftees, other start years, and how jobs change across seasons: later, by his say.
