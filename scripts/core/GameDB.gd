@@ -191,6 +191,11 @@ var PLAYER_DNA_CSV := "res://data/player_dna_2026.csv"
 ## tier, locked and source, every job a locked Bronze. Read into p["dna_jobs"]
 ## by mark_player_dna. "" for a dataset with none.
 var DRAFTEE_DNA_CSV := "res://data/draftee_dna_2026.csv"
+## The DNA jobs of the listed men who played no 2026 game (data/listed_dna_2026.csv,
+## director 17 Dec 2026: "the idea was every player has at least a locked
+## bronze"): list additions and men who joined a list after the draft, keyed
+## by name and birth date, every job a locked Bronze. "" for a dataset with none.
+var LISTED_DNA_CSV := "res://data/listed_dna_2026.csv"
 ## Which players who played a 2026 game were on a rookie list, not the senior
 ## list (data/list_types_2026.csv, from DraftGuru's 2026 lists, club by club):
 ## "rookie" (Category A) or "cat_b" (Category B). Everyone else in
@@ -376,7 +381,7 @@ func reload(dataset := Datasets.DEFAULT) -> void:
 	_player_roles = _load_player_roles()
 	mark_player_roles(players + list_additions)
 	_player_dna = _load_player_dna()
-	mark_player_dna(players + list_additions + draftees)
+	mark_player_dna(players + list_additions + draftees + signing_players.values())
 	# Football DNA (director, #2344 sign-off, 2026-11-29): the curated lists and
 	# each player's 2026 production numbers, for the 2026 start only.
 	dna_unmatched = []
@@ -430,6 +435,7 @@ func _use_dataset(id: String, row: Dictionary) -> void:
 	PLAYER_ROLES_CSV = str(row.get("player_roles", ""))
 	PLAYER_DNA_CSV = str(row.get("player_dna", ""))
 	DRAFTEE_DNA_CSV = str(row.get("draftee_dna", ""))
+	LISTED_DNA_CSV = str(row.get("listed_dna", ""))
 	LIST_TYPES_CSV = str(row.get("list_types", ""))
 	DEPARTURES_CSV = str(row.get("departures", ""))
 	CLUB_MOVES_CSV = str(row.get("club_moves", ""))
@@ -857,9 +863,10 @@ const DNA_JOBS := [
 const DNA_TIERS := ["Bronze", "Silver", "Gold", "Hall of Fame", "Legend"]
 
 
-## PLAYER_DNA_CSV's jobs keyed "club|first last", and DRAFTEE_DNA_CSV's keyed
-## _dna_key (the draft class has no club), each a list of {job, tier, locked}
-## in the file's order ({} when there is none).
+## PLAYER_DNA_CSV's jobs keyed "club|first last", DRAFTEE_DNA_CSV's keyed
+## _dna_key (the draft class has no club) and LISTED_DNA_CSV's "look|" and his
+## _look_key, each a list of {job, tier, locked} in the file's order ({} when
+## there is none).
 var _player_dna := {}
 
 
@@ -881,6 +888,13 @@ func _load_player_dna() -> Dictionary:
 				out[key] = []
 			(out[key] as Array).append({"job": str(row.get("job", "")), "tier": str(row.get("tier", "")),
 					"locked": str(row.get("locked", "")) == "yes"})
+	if LISTED_DNA_CSV != "" and FileAccess.file_exists(LISTED_DNA_CSV):
+		for row in _read_dicts(LISTED_DNA_CSV):
+			var key := "look|" + _look_key(row)
+			if not out.has(key):
+				out[key] = []
+			(out[key] as Array).append({"job": str(row.get("job", "")), "tier": str(row.get("tier", "")),
+					"locked": str(row.get("locked", "")) == "yes"})
 	return out
 
 
@@ -894,7 +908,8 @@ static func _dna_key(p: Dictionary) -> String:
 
 ## Give each real player in `list` his DNA jobs (p["dna_jobs"]) from the DNA
 ## files, by his data-season club and name (a draftee by name and birth date,
-## _dna_key), so a traded player keeps his. A man
+## _dna_key; a listed man with no 2026 game by name and birth date), so a
+## traded player keeps his. A man
 ## the file doesn't name gets [], so a save from before (GameState) loses any
 ## job the file no longer gives him. Never a generated player; nothing at all
 ## for a dataset with no DNA file.
@@ -904,7 +919,10 @@ func mark_player_dna(list: Array) -> void:
 	for p in list:
 		if bool(p.get("generated", false)):
 			continue
-		p["dna_jobs"] = (_player_dna.get(_dna_key(p), []) as Array).duplicate(true)
+		var jobs: Variant = _player_dna.get(_dna_key(p))
+		if jobs == null and not bool(p.get("draft_class", false)):
+			jobs = _player_dna.get("look|" + _look_key(p))
+		p["dna_jobs"] = (jobs if jobs != null else []).duplicate(true)
 
 
 ## data/draftees_2026.csv - the real 2026 national-draft class, 77 players
