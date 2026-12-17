@@ -38,7 +38,10 @@ behaviour codes in the register"; `brain_rules` runs 12 functions, 396 checks.
   him player by player. Never call them jobs: "theyre not jobs its DNA"; "it should indicate the way they play"; "it
   should inform their tendencies". His aim: "My plan for the DNA is to directly tie into their onfield behaviours
   for the Brain". The brain does not read them yet; they come in as its per-player layer is built. How each DNA
-  makes a player play is his call, DNA by DNA, as `DIR-` codes; until then a DNA's effect is null with a gap.
+  makes a player play is in his own words in `docs/DNA.md` (his DNA sheet, 17 Dec): they become `DIR-` codes when the
+  layer is built; never re-ask what they answer. No size is set: a DNA's effect stays null with a gap until he rules.
+  His words that day: "the whole brain is not written essentially, even the ruck contest will likely need to be
+  reworked now".
   The brain's own jobs (`jobs.json`: what a player is doing at one moment, e.g. `tag`, `crumb`) are a different
   thing from a player's DNA, and keep the word job. `adjust.json` `identity.traits` (tagger, interceptor, crumber)
   comes from the old traits, made before the DNA.

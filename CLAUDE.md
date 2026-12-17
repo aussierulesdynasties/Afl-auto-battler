@@ -44,7 +44,7 @@ Use these words exactly. Never guess a player's role, and never use the old Forw
   `p["roles"]` (e.g. `["Inside mid", "Playmaker"]`; names in `GameDB.PLAYER_ROLES`). `p["role"]` is still the line
   (MID, DEF...). Change a player's roles only on his word.
 - Each role should play differently in matches: an Inside mid wins clearances and handballs out, a Wing runs wide and
-  links up, a Playmaker hits targets going forward, a Defensive mid goes head to head with the other side's best mid.
+  links up, a Playmaker hits targets going forward.
 - Utilities are Primary/Utility, +2 OVR and pickable in each of their lines. The 20 are `GameDB.UTILITIES`, with
   the lines he set (e.g. Nick Daicos: Playmaker/Utility, half back and general forward). Change them only on his word.
 - The 20 utilities' primaries, in his words, each /Utility: Cumming def, Dawson inside mid, Nick Daicos playmaker,
@@ -61,7 +61,8 @@ Use these words exactly. Never guess a player's role, and never use the old Forw
   docs/DNA.md before any brain, player-screen, ratings or DNA work.
 - Never call them jobs: "theyre not jobs its DNA"; "it should indicate the way they play"; "it should inform their
   tendencies". His aim: "My plan for the DNA is to directly tie into their onfield behaviours for the Brain". How
-  each DNA makes a player play is not decided: ask him DNA by DNA, never invent it. Nothing reads `p["dna"]` yet.
+  each DNA makes a player play is in his own words in docs/DNA.md (his DNA sheet, 17 Dec): build only from those
+  words, never re-ask what they answer, never invent a size. Nothing reads `p["dna"]` yet.
 - They replace the old Football DNA (`dna_curated`, `dna_stats`) and, later, the 13 Dec roles above.
 
 ## Talking to him
