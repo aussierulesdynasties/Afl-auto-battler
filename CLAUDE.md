@@ -53,6 +53,16 @@ Use these words exactly. Never guess a player's role, and never use the old Forw
   wing, Sheezel playmaker, O'Meara defensive mid, Mac Andrew full back, Sidebottom wing, Mason Wood wing.
 - Unicorns are only Blicavs, Lobb, Luke Jackson and Mac Andrew (`GameDB.UNICORNS`); no draft class makes one.
 
+## DNA jobs (director, 16-17 Dec 2026)
+- Each real player's on-field jobs, his 19 in his words (Tap Ruck, Mobile Ruck, Tagger, Contested Bull, Playmaker,
+  Engine, Two Way Runner, Sharpshooter, Mosquito, Goalsneak, Gorilla, Ruckcraft, Aerial Threat, Interceptor,
+  Backline General, Brick Wall, Dasher, Distributor, Lockdown), each Bronze to Legend, some locked until earned.
+  Stats he picked suggested them and he approved every player: `data/player_dna_2026.csv`, loaded into
+  `p["dna_jobs"]`. Read docs/DNA_JOBS.md before any brain, player-screen, ratings or DNA work.
+- His aim: "My plan for the DNA is to directly tie into their onfield behaviours for the Brain". What each job does
+  on the field is not decided: ask him job by job, never invent it. Nothing reads `dna_jobs` yet.
+- They replace the old Football DNA (`dna_curated`, `dna_stats`) and, later, the 13 Dec roles above.
+
 ## Talking to him
 Short and plain. No jargon or bare PR numbers. Times in Melbourne time.
 

@@ -177,6 +177,14 @@ var ATTRIBUTES_CSV := "res://data/attributes_2026.csv"
 ## one of PLAYER_ROLES) and role2 (a second role, "Utility", or blank).
 ## Read into p["roles"] by mark_player_roles. "" for a dataset with none.
 var PLAYER_ROLES_CSV := "res://data/player_roles_2026.csv"
+## Each real player's DNA jobs (director, 16-17 Dec 2026: "start fresh with dna",
+## "Stats suggest, I approve"): the stats he picked on the DNA boards suggested
+## them and he approved every player by hand ("ok done", 17 Dec).
+## data/player_dna_2026.csv, one row per job: club, first, last, job (one of
+## DNA_JOBS), tier (DNA_TIERS), locked ("yes": greyed on his profile until he
+## earns it) and source ("stats", "stats, tier by hand" or "by hand"). Read into
+## p["dna_jobs"] by mark_player_dna. "" for a dataset with none.
+var PLAYER_DNA_CSV := "res://data/player_dna_2026.csv"
 ## Which players who played a 2026 game were on a rookie list, not the senior
 ## list (data/list_types_2026.csv, from DraftGuru's 2026 lists, club by club):
 ## "rookie" (Category A) or "cat_b" (Category B). Everyone else in
@@ -361,6 +369,8 @@ func reload(dataset := Datasets.DEFAULT) -> void:
 	override_unmatched = _report_unmatched_overrides()
 	_player_roles = _load_player_roles()
 	mark_player_roles(players + list_additions)
+	_player_dna = _load_player_dna()
+	mark_player_dna(players + list_additions + draftees)
 	# Football DNA (director, #2344 sign-off, 2026-11-29): the curated lists and
 	# each player's 2026 production numbers, for the 2026 start only.
 	dna_unmatched = []
@@ -412,6 +422,7 @@ func _use_dataset(id: String, row: Dictionary) -> void:
 	LIST_ADDITION_STATS_CSV = str(row.get("list_addition_stats", ""))
 	ATTRIBUTES_CSV = str(row.get("attributes", ""))
 	PLAYER_ROLES_CSV = str(row.get("player_roles", ""))
+	PLAYER_DNA_CSV = str(row.get("player_dna", ""))
 	LIST_TYPES_CSV = str(row.get("list_types", ""))
 	DEPARTURES_CSV = str(row.get("departures", ""))
 	CLUB_MOVES_CSV = str(row.get("club_moves", ""))
@@ -821,6 +832,55 @@ func mark_player_roles(list: Array) -> void:
 		var key := "%s|%s %s" % [str(p.get("data_club", "")), str(p.get("first", "")), str(p.get("last", ""))]
 		if _player_roles.has(key):
 			p["roles"] = (_player_roles[key] as Array).duplicate()
+
+
+## The director's 19 DNA jobs (16 Dec 2026), in his words and his order: Ruck,
+## Mids, Forwards, Key forwards, Key defenders, Defenders. Tagger he picks by
+## hand. Nothing in a match reads them yet: the brain takes them up when its
+## job layer is built.
+const DNA_JOBS := [
+	"Tap Ruck", "Mobile Ruck",
+	"Tagger", "Contested Bull", "Playmaker", "Engine", "Two Way Runner",
+	"Sharpshooter", "Mosquito", "Goalsneak",
+	"Gorilla", "Ruckcraft", "Aerial Threat",
+	"Interceptor", "Backline General", "Brick Wall",
+	"Dasher", "Distributor", "Lockdown",
+]
+## A DNA job's tiers, lowest first. A locked job is always Bronze.
+const DNA_TIERS := ["Bronze", "Silver", "Gold", "Hall of Fame", "Legend"]
+
+
+## PLAYER_DNA_CSV's jobs keyed "club|first last", each a list of
+## {job, tier, locked} in the file's order ({} when there is none).
+var _player_dna := {}
+
+
+func _load_player_dna() -> Dictionary:
+	var out := {}
+	if PLAYER_DNA_CSV == "" or not FileAccess.file_exists(PLAYER_DNA_CSV):
+		return out
+	for row in _read_dicts(PLAYER_DNA_CSV):
+		var key := "%s|%s %s" % [row.get("club", ""), row.get("first", ""), row.get("last", "")]
+		if not out.has(key):
+			out[key] = []
+		(out[key] as Array).append({"job": str(row.get("job", "")), "tier": str(row.get("tier", "")),
+				"locked": str(row.get("locked", "")) == "yes"})
+	return out
+
+
+## Give each real player in `list` his DNA jobs (p["dna_jobs"]) from the DNA
+## file, by his data-season club and name, so a traded player keeps his. A man
+## the file doesn't name gets [], so a save from before (GameState) loses any
+## job the file no longer gives him. Never a generated player; nothing at all
+## for a dataset with no DNA file.
+func mark_player_dna(list: Array) -> void:
+	if _player_dna.is_empty():
+		return
+	for p in list:
+		if bool(p.get("generated", false)):
+			continue
+		var key := "%s|%s %s" % [str(p.get("data_club", "")), str(p.get("first", "")), str(p.get("last", ""))]
+		p["dna_jobs"] = (_player_dna.get(key, []) as Array).duplicate(true)
 
 
 ## data/draftees_2026.csv - the real 2026 national-draft class, 77 players

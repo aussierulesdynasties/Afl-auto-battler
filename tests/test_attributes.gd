@@ -2,7 +2,8 @@ extends RefCounted
 ## The one attribute list (Director Bible 4.2.30a, docs/RATING_REBUILD.md §2):
 ## 18 attributes in four groups, every screen's list is Attributes', each
 ## attribute appears once in every list, and each reads one label everywhere.
-## Every real player also has the director's roles (data/player_roles_2026.csv).
+## Every real player also has the director's roles (data/player_roles_2026.csv)
+## and his DNA jobs (data/player_dna_2026.csv).
 ## The OVR read from them is tests/test_ratings.gd's. Run through
 ## tests/run_attributes_tests.gd.
 
@@ -23,6 +24,7 @@ func run() -> void:
 	_t("_test_screens_use_the_list")
 	_t("_test_label")
 	_t("_test_player_roles")
+	_t("_test_player_dna")
 	print(Ran.line("Attributes", self))
 
 
@@ -198,3 +200,103 @@ func _test_player_roles() -> void:
 	var fake := {"first": "Max", "last": "Gawn", "data_club": "MEL", "generated": true}
 	GameDB.mark_player_roles([fake])
 	_check(not fake.has("roles"), "A generated player who shares the name gets none")
+
+
+## The director's DNA jobs (16-17 Dec 2026, data/player_dna_2026.csv): his 19
+## jobs and five tiers, every player who played in 2026 holds at least one ("in
+## my mind bronze will be very achievable, even the worst player will have at
+## least 1 bronze dna"), his own words hold by name, and a load re-stamps them.
+func _test_player_dna() -> void:
+	_check(GameDB.DNA_JOBS.size() == 19, "The director's 19 DNA jobs (%d)" % GameDB.DNA_JOBS.size())
+	_check(GameDB.DNA_TIERS == ["Bronze", "Silver", "Gold", "Hall of Fame", "Legend"], "Five tiers, Bronze to Legend")
+	var rows := GameDB._read_dicts("res://data/player_dna_2026.csv")
+	_check(rows.size() == 910, "Every approved job has a row (%d)" % rows.size())
+	var bad := []
+	var seen := {}
+	var taggers := []
+	for row in rows:
+		var key := "%s|%s %s" % [str(row["club"]), str(row["first"]), str(row["last"])]
+		var job := str(row["job"])
+		if not GameDB.DNA_JOBS.has(job) or not GameDB.DNA_TIERS.has(str(row["tier"])):
+			bad.append("%s: %s %s" % [key, job, row["tier"]])
+		if not ["yes", "no"].has(str(row["locked"])) or (str(row["locked"]) == "yes" and str(row["tier"]) != "Bronze"):
+			bad.append("%s: %s locked %s %s" % [key, job, row["locked"], row["tier"]])
+		if not ["stats", "stats, tier by hand", "by hand"].has(str(row["source"])):
+			bad.append("%s: %s from %s" % [key, job, row["source"]])
+		if seen.has(key + "|" + job):
+			bad.append("%s: %s twice" % [key, job])
+		seen[key + "|" + job] = true
+		if job == "Tagger":
+			taggers.append(key)
+	_check(bad.is_empty(), "Every row is one of his jobs and tiers; a locked job is Bronze (%s)" % str(bad.slice(0, 5)))
+	taggers.sort()
+	# "I pick them by hand" (Tagger), "Star players are never taggers": his seven.
+	_check(taggers == ["BRL|Jarrod Berry", "GEE|Oisin Mullin", "HAW|Conor Nash", "HAW|Finn Maginness",
+			"MEL|Ed Langdon", "MEL|Jack Viney", "STK|Marcus Windhager"],
+			"The taggers are the seven he picked (%s)" % str(taggers))
+	var by_key := {}
+	var none := []
+	for p in GameDB.players:
+		var key := "%s|%s %s" % [str(p.get("data_club", "")), str(p["first"]), str(p["last"])]
+		by_key[key] = p
+		if (p.get("dna_jobs", []) as Array).is_empty():
+			none.append(key)
+	_check(GameDB.players.size() == 669, "The 669 who played in 2026 (%d)" % GameDB.players.size())
+	_check(none.is_empty(), "Every one of them holds at least one DNA job (%s)" % str(none.slice(0, 5)))
+	var unmatched := []
+	for k in seen:
+		var who := str(k).rsplit("|", true, 1)[0]
+		if not by_key.has(who):
+			unmatched.append(who)
+	_check(unmatched.is_empty(), "Every row names a player in the game (%s)" % str(unmatched.slice(0, 5)))
+	var jobs_of := func(key: String) -> Array:
+		var out := []
+		for j in (by_key.get(key, {}) as Dictionary).get("dna_jobs", []):
+			out.append(str(j["job"]))
+		return out
+	# "key position players cannot be small defenders by definition"; "gawn small defender hall of fame? wtf"
+	for who in ["MEL|Max Gawn", "CAR|Jacob Weitering"]:
+		var j: Array = jobs_of.call(who)
+		_check(not j.is_empty() and not (j.has("Lockdown") or j.has("Dasher") or j.has("Distributor")),
+				"%s holds no small defender's job (%s)" % [who, str(j)])
+	# "Bont 'tagger'? hes literally never tagged in his career"
+	var bont: Array = jobs_of.call("WBD|Marcus Bontempelli")
+	_check(not bont.is_empty() and not bont.has("Tagger"), "Bontempelli is not a Tagger (%s)" % str(bont))
+	# "jordan clark, a defender 'leading forward' what the fk?"
+	var clark: Array = jobs_of.call("FRE|Jordan Clark")
+	_check(not clark.is_empty() and not (clark.has("Sharpshooter") or clark.has("Mosquito") or clark.has("Goalsneak")),
+			"Jordan Clark holds no forward's job (%s)" % str(clark))
+	# His calls on the approval page (17 Dec): a tier set by hand, a job taken off,
+	# and key forwards' own Sharpshooter list ("Yes, own list").
+	var examples := {
+		"COL|Scott Pendlebury": {"job": "Playmaker", "tier": "Legend", "locked": false},
+		"MEL|Max Gawn": {"job": "Tap Ruck", "tier": "Gold", "locked": false},
+		"ADE|Darcy Fogarty": {"job": "Sharpshooter", "tier": "Legend", "locked": false},
+		"MEL|Harvey Langford": {"job": "Playmaker", "tier": "Bronze", "locked": true},
+	}
+	for who in examples:
+		var held: Array = (by_key.get(who, {}) as Dictionary).get("dna_jobs", [])
+		_check(held.has(examples[who]), "%s holds %s (%s)" % [who, str(examples[who]), str(held)])
+	var rankine: Array = jobs_of.call("ADE|Izak Rankine")
+	_check(not rankine.has("Engine") and not rankine.has("Mosquito"), "Rankine's Engine and Mosquito are off (%s)" % str(rankine))
+	# A load re-stamps (GameState._mark_player_dna): a traded player keeps his,
+	# a stale job goes, a man the file doesn't name holds none, a generated
+	# player who shares a name gets none.
+	var traded := {"first": "Max", "last": "Gawn", "data_club": "MEL", "club": "COL",
+			"dna_jobs": [{"job": "Lockdown", "tier": "Hall of Fame", "locked": false}]}
+	var nobody := {"first": "Nobody", "last": "Atall", "data_club": "GWS",
+			"dna_jobs": [{"job": "Tagger", "tier": "Gold", "locked": false}]}
+	var fake := {"first": "Max", "last": "Gawn", "data_club": "MEL", "generated": true}
+	var keep_list: Array = GameState.my_list
+	var keep_free: Array = GameState.free_agents
+	GameState.my_list = [traded, nobody, fake]
+	GameState.free_agents = []
+	GameState._mark_player_dna()
+	GameState.my_list = keep_list
+	GameState.free_agents = keep_free
+	_check(traded["dna_jobs"] == by_key["MEL|Max Gawn"]["dna_jobs"],
+			"A save from before: Gawn gets his own jobs wherever he now plays (%s)" % str(traded["dna_jobs"]))
+	_check(nobody["dna_jobs"] == [], "A man the file doesn't name loses a stale job")
+	_check(not fake.has("dna_jobs"), "A generated player who shares the name gets none")
+	traded["dna_jobs"][0]["tier"] = "Silver"
+	_check(by_key["MEL|Max Gawn"]["dna_jobs"][0]["tier"] == "Gold", "Each player holds his own copy")
