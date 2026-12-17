@@ -25,6 +25,7 @@ func run() -> void:
 	_t("_test_label")
 	_t("_test_player_roles")
 	_t("_test_player_dna")
+	_t("_test_draftee_dna")
 	print(Ran.line("Attributes", self))
 
 
@@ -300,3 +301,56 @@ func _test_player_dna() -> void:
 	_check(not fake.has("dna_jobs"), "A generated player who shares the name gets none")
 	traded["dna_jobs"][0]["tier"] = "Silver"
 	_check(by_key["MEL|Max Gawn"]["dna_jobs"][0]["tier"] == "Gold", "Each player holds his own copy")
+
+
+## The 2026 draft class's DNA jobs (data/draftee_dna_2026.csv, director 17 Dec
+## 2026): his picks on the draft class page ("I pick each on a page"), and every
+## one of the 77 holds at least one ("the idea was every player has at least a
+## locked bronze, even sub 22 gamers"), each a locked Bronze.
+func _test_draftee_dna() -> void:
+	var rows := GameDB._read_dicts("res://data/draftee_dna_2026.csv")
+	var bad := []
+	var seen := {}
+	for row in rows:
+		var key := "%s %s %s" % [row["first"], row["last"], row["dob"]]
+		if not GameDB.DNA_JOBS.has(str(row["job"])) or str(row["tier"]) != "Bronze" or str(row["locked"]) != "yes" \
+				or not ["by hand", "scout report"].has(str(row["source"])) or seen.has(key + "|" + str(row["job"])):
+			bad.append("%s: %s %s %s %s" % [key, row["job"], row["tier"], row["locked"], row["source"]])
+		seen[key + "|" + str(row["job"])] = true
+	_check(rows.size() >= 77 and bad.is_empty(), "Every row is one of his 19 jobs, a locked Bronze, set once (%d rows; %s)" % [
+			rows.size(), str(bad.slice(0, 5))])
+	var none := []
+	var held := {}
+	for p in GameDB.draftees:
+		var jobs := []
+		for j in p.get("dna_jobs", []):
+			jobs.append(str(j["job"]))
+		held[str(p["real_name"])] = jobs
+		if jobs.is_empty():
+			none.append(str(p["real_name"]))
+	_check(GameDB.draftees.size() == 77 and none.is_empty(),
+			"All 77 of the class hold at least one job (%d; none: %s)" % [GameDB.draftees.size(), str(none.slice(0, 5))])
+	var by_hand := {}
+	for row in rows:
+		if str(row["source"]) == "by hand":
+			by_hand["%s %s" % [row["first"], row["last"]]] = true
+	_check(by_hand.size() == 53, "His own picks: 53 players (%d)" % by_hand.size())
+	# Three of his picks, as he wrote them.
+	_check(held.get("Dougie Cochrane", []) == ["Sharpshooter", "Aerial Threat", "Interceptor"]
+			and held.get("Harry Van Hattum", []) == ["Tap Ruck", "Gorilla"] and held.get("Cooper Hodge", []) == ["Tagger"],
+			"Cochrane: Sharpshooter, Aerial Threat, Interceptor; Van Hattum: Tap Ruck, Gorilla; Hodge: Tagger (%s, %s, %s)" % [
+				held.get("Dougie Cochrane"), held.get("Harry Van Hattum"), held.get("Cooper Hodge")])
+	# A prospect still waiting in a save from before gets his jobs on load; a
+	# generated prospect who shares the name gets none.
+	var cochrane: Dictionary = GameDB.draftees.filter(func(p): return str(p["real_name"]) == "Dougie Cochrane")[0]
+	var waiting := cochrane.duplicate(true)
+	waiting["dna_jobs"] = []
+	var fake := cochrane.duplicate(true)
+	fake.erase("dna_jobs")
+	fake["generated"] = true
+	var keep_pool: Array = GameState.draftee_pool
+	GameState.draftee_pool = [waiting, fake]
+	GameState._mark_player_dna()
+	GameState.draftee_pool = keep_pool
+	_check(waiting["dna_jobs"] == cochrane["dna_jobs"] and not fake.has("dna_jobs"),
+			"A prospect in a save from before gets his jobs; a generated namesake none (%s)" % str(waiting["dna_jobs"]))

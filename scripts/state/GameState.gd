@@ -1824,9 +1824,10 @@ func _mark_player_roles() -> void:
 
 ## Every load re-stamps each real player's DNA jobs from the director's file
 ## (GameDB.mark_player_dna), wherever he now plays: a save from before gets
-## them, and a job the file no longer gives him is gone.
+## them, and a job the file no longer gives him is gone. The prospects still
+## waiting to be drafted too: the draft class has its own jobs.
 func _mark_player_dna() -> void:
-	var all: Array = my_list + free_agents + GameDB.draftees
+	var all: Array = my_list + free_agents + draftee_pool + GameDB.draftees
 	if season != null:
 		for code in season.lists:
 			all.append_array(season.lists[code])

@@ -185,6 +185,12 @@ var PLAYER_ROLES_CSV := "res://data/player_roles_2026.csv"
 ## earns it) and source ("stats", "stats, tier by hand" or "by hand"). Read into
 ## p["dna_jobs"] by mark_player_dna. "" for a dataset with none.
 var PLAYER_DNA_CSV := "res://data/player_dna_2026.csv"
+## The DNA jobs of the 2026 draft class (data/draftee_dna_2026.csv, director 17
+## Dec 2026: "I pick each on a page"; "the idea was every player has at least a
+## locked bronze, even sub 22 gamers"): one row per job, first, last, dob, job,
+## tier, locked and source, every job a locked Bronze. Read into p["dna_jobs"]
+## by mark_player_dna. "" for a dataset with none.
+var DRAFTEE_DNA_CSV := "res://data/draftee_dna_2026.csv"
 ## Which players who played a 2026 game were on a rookie list, not the senior
 ## list (data/list_types_2026.csv, from DraftGuru's 2026 lists, club by club):
 ## "rookie" (Category A) or "cat_b" (Category B). Everyone else in
@@ -409,6 +415,7 @@ func _use_dataset(id: String, row: Dictionary) -> void:
 	ATTRIBUTES_CSV = str(row.get("attributes", ""))
 	PLAYER_ROLES_CSV = str(row.get("player_roles", ""))
 	PLAYER_DNA_CSV = str(row.get("player_dna", ""))
+	DRAFTEE_DNA_CSV = str(row.get("draftee_dna", ""))
 	LIST_TYPES_CSV = str(row.get("list_types", ""))
 	DEPARTURES_CSV = str(row.get("departures", ""))
 	CLUB_MOVES_CSV = str(row.get("club_moves", ""))
@@ -835,8 +842,9 @@ const DNA_JOBS := [
 const DNA_TIERS := ["Bronze", "Silver", "Gold", "Hall of Fame", "Legend"]
 
 
-## PLAYER_DNA_CSV's jobs keyed "club|first last", each a list of
-## {job, tier, locked} in the file's order ({} when there is none).
+## PLAYER_DNA_CSV's jobs keyed "club|first last", and DRAFTEE_DNA_CSV's keyed
+## _dna_key (the draft class has no club), each a list of {job, tier, locked}
+## in the file's order ({} when there is none).
 var _player_dna := {}
 
 
@@ -850,11 +858,28 @@ func _load_player_dna() -> Dictionary:
 			out[key] = []
 		(out[key] as Array).append({"job": str(row.get("job", "")), "tier": str(row.get("tier", "")),
 				"locked": str(row.get("locked", "")) == "yes"})
+	if DRAFTEE_DNA_CSV != "" and FileAccess.file_exists(DRAFTEE_DNA_CSV):
+		for row in _read_dicts(DRAFTEE_DNA_CSV):
+			var key := _dna_key({"draft_class": true, "first": row.get("first", ""), "last": row.get("last", ""),
+					"dob": row.get("dob", "")})
+			if not out.has(key):
+				out[key] = []
+			(out[key] as Array).append({"job": str(row.get("job", "")), "tier": str(row.get("tier", "")),
+					"locked": str(row.get("locked", "")) == "yes"})
 	return out
 
 
+## Where a player's DNA jobs are filed: his data-season club and name, or for
+## a man of the draft class (who has none) "draft|" and his _look_key.
+static func _dna_key(p: Dictionary) -> String:
+	if bool(p.get("draft_class", false)):
+		return "draft|" + _look_key(p)
+	return "%s|%s %s" % [str(p.get("data_club", "")), str(p.get("first", "")), str(p.get("last", ""))]
+
+
 ## Give each real player in `list` his DNA jobs (p["dna_jobs"]) from the DNA
-## file, by his data-season club and name, so a traded player keeps his. A man
+## files, by his data-season club and name (a draftee by name and birth date,
+## _dna_key), so a traded player keeps his. A man
 ## the file doesn't name gets [], so a save from before (GameState) loses any
 ## job the file no longer gives him. Never a generated player; nothing at all
 ## for a dataset with no DNA file.
@@ -864,8 +889,7 @@ func mark_player_dna(list: Array) -> void:
 	for p in list:
 		if bool(p.get("generated", false)):
 			continue
-		var key := "%s|%s %s" % [str(p.get("data_club", "")), str(p.get("first", "")), str(p.get("last", ""))]
-		p["dna_jobs"] = (_player_dna.get(key, []) as Array).duplicate(true)
+		p["dna_jobs"] = (_player_dna.get(_dna_key(p), []) as Array).duplicate(true)
 
 
 ## data/draftees_2026.csv - the real 2026 national-draft class, 77 players
