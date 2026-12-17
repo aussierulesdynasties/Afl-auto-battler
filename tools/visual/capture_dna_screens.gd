@@ -4,7 +4,8 @@ extends SceneTree
 ## Western Bulldogs career that never touches a real save:
 ##   godot --path . --script tools/visual/capture_dna_screens.gd -- --out <prefix> [--only a,b]
 ## Writes <prefix>_<state>.png for: bont (Bontempelli, a Legend), richards (Ed Richards, four DNA),
-## sellwood (one active, one dormant), treloar (dormant only), training, selection.
+## sellwood (one active, one dormant), treloar (dormant only), each with <name>_tap (the tap on his first DNA),
+## training, selection.
 
 const CLUB := "WBD"
 var _out := "dna_screens"
@@ -49,6 +50,14 @@ func _run() -> void:
 		var sheet: Control = await _sheet(p)
 		await _scroll_to(sheet, "DNA")
 		await _shot(str(pair[0]))
+		# The tap on his first DNA: how it plays, in the director's words.
+		if _want(str(pair[0]) + "_tap"):
+			var dna: GDScript = load("res://scripts/sim/PlayerDNA.gd")
+			var first: Dictionary = dna.of(p)[0]
+			var row: Control = sheet.find_child("DNA_" + dna.name_of(first).replace(" ", ""), true, false)
+			load("res://scripts/ui/TraitLink.gd").open(row, dna.key(first))
+			await _frames(20)
+			await _shot(str(pair[0]) + "_tap")
 
 	for scene in ["training", "selection"]:
 		if not _want(scene):
@@ -62,7 +71,7 @@ func _run() -> void:
 
 
 func _want(state: String) -> bool:
-	return _only.is_empty() or _only.has(state)
+	return _only.is_empty() or _only.has(state) or (state.ends_with("_tap") and _only.has(state.trim_suffix("_tap")))
 
 
 func _named(last: String) -> Dictionary:

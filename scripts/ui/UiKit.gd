@@ -2119,17 +2119,31 @@ static func dna_ink(p: Dictionary, key: String, plain: Color) -> Color:
 	return BAD if Traits.is_bad(key) else (LEGEND_INK if Traits.tier(p, key) >= FootballDNA.LEGEND else plain)
 
 
+## Each tier's ink, so every tier reads apart (director 18 Dec 2026, "fix": Hall of
+## Fame read the same as Bronze). Legend keeps LEGEND_INK. Each is 5.5:1 or more on
+## the page, a panel and a club-red sheet. A dormant DNA is MUTED.
+const DNA_TIER_INK := {"Bronze": Color("d9a27a"), "Silver": Color("c8ced8"), "Gold": Color("e8c766"),
+		"Hall of Fame": Color("7cc7e8"), "Legend": LEGEND_INK}
+
+
+## The ink for DNA `d`'s tier: its tier's, or MUTED when dormant.
+static func dna_tier_ink(d: Dictionary) -> Color:
+	return MUTED if PlayerDNA.dormant(d) else DNA_TIER_INK.get(str(d.get("tier", "")), TEXT)
+
+
 ## His DNA (PlayerDNA) as the profile shows it, laid out like the profile's Top
-## attributes: a quiet "DNA" head, then one row each, the name on the left and its
-## tier on the right (a Legend in LEGEND_INK); a dormant one all in MUTED with
-## "Dormant" for its tier. Empty (no children) for a man with none.
+## attributes: a quiet "Football DNA" head, then one row each, the name on the left
+## and its tier on the right in its tier's ink (dna_tier_ink); a dormant one all in
+## MUTED with "Dormant" for its tier. A tap on a row says how that DNA plays, in the
+## director's words (TraitLink, PlayerDNA.WORDS). Empty (no children) for a man with none.
 static func dna_block(p: Dictionary, fs := BODY, note_fs := SMALL) -> VBoxContainer:
 	var v := vbox(GAP)
 	v.name = "DNA"
 	var list := PlayerDNA.of(p)
 	if list.is_empty():
 		return v
-	v.add_child(lbl("DNA", note_fs, MUTED))
+	# "Football DNA is correct, DNA is just shorthand" (director 18 Dec 2026).
+	v.add_child(lbl("Football DNA", note_fs, MUTED))
 	for d in list:
 		var off := PlayerDNA.dormant(d)
 		var row := hbox(GAP)
@@ -2137,7 +2151,8 @@ static func dna_block(p: Dictionary, fs := BODY, note_fs := SMALL) -> VBoxContai
 		var n := lbl(PlayerDNA.name_of(d), fs, MUTED if off else TEXT)
 		n.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(n)
-		row.add_child(line(PlayerDNA.tier_of(d), fs, MUTED if off else (LEGEND_INK if PlayerDNA.legend(d) else TEXT)))
+		row.add_child(line(PlayerDNA.tier_of(d), fs, dna_tier_ink(d)))
+		TraitLink.tappable(row, PlayerDNA.key(d))
 		v.add_child(row)
 	return v
 
@@ -2154,9 +2169,9 @@ static func trait_chips(p: Dictionary) -> HFlowContainer:
 	h.name = "Traits"
 	# His DNA first (director 18 Dec 2026: the DNA replace the old Football DNA).
 	for d in PlayerDNA.of(p):
-		var dl := line(PlayerDNA.label(d), SMALL,
-				MUTED if PlayerDNA.dormant(d) else (LEGEND_INK if PlayerDNA.legend(d) else TEXT))
+		var dl := line(PlayerDNA.label(d), SMALL, dna_tier_ink(d))
 		dl.name = "DNA_" + PlayerDNA.name_of(d).replace(" ", "")
+		TraitLink.tappable(dl, PlayerDNA.key(d))
 		h.add_child(dl)
 	for t in PlayerDNA.other_traits(p):
 		var l := line(dna_label(p, str(t)), SMALL, dna_ink(p, str(t), MUTED))

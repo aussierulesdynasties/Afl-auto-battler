@@ -444,3 +444,16 @@ func _test_dna_on_screens() -> void:
 		_check(not FootballDNA.LINES.has(str(k)) and not FootballDNA.CURATED.has(str(k)),
 				"Old Football DNA kept off the screens' trait list (%s)" % str(k))
 	_check(true, "other_traits ran")
+	# A tap says how each plays, in his words; each tier has its own ink.
+	for n in GameDB.DNA_NAMES:
+		_check(PlayerDNA.WORDS.has(n) and not (PlayerDNA.WORDS[n] as Array).is_empty(), "His words for %s" % n)
+	var lines: Array = PlayerDNA.sheet_lines(PlayerDNA.key(list[2]))
+	_check(lines.size() >= 4 and str(lines[0]) == "Engine" and str(lines[1]) == "Football DNA, dormant"
+			and str(lines[-1]) == PlayerDNA.DORMANT_WORDS, "A dormant DNA's sheet: name, tier, his words, the dormant note (%s)" % str(lines))
+	_check(PlayerDNA.sheet_lines("bull").is_empty() and PlayerDNA.sheet_lines("dna:Nope|Gold").is_empty(),
+			"Only a DNA's key opens a DNA sheet")
+	var inks := {}
+	for t in GameDB.DNA_TIERS:
+		inks[UiKit.dna_tier_ink({"tier": t, "locked": false}).to_html()] = t
+	_check(inks.size() == 5, "Five tiers, five inks (%d)" % inks.size())
+	_check(UiKit.dna_tier_ink(list[2]) == UiKit.MUTED, "A dormant DNA is MUTED")

@@ -1460,8 +1460,7 @@ func _player_card(p: Dictionary) -> Control:
 	var trait_keys := PlayerDNA.other_traits(p)
 	if not dna_list.is_empty():
 		var first_dna: Dictionary = dna_list[0]
-		var td := UiKit.ellipsis(PlayerDNA.label(first_dna), CARD_FS_LOW, UiKit.MUTED if PlayerDNA.dormant(first_dna)
-				else (UiKit.LEGEND_INK if PlayerDNA.legend(first_dna) else UiKit.TEXT), true)
+		var td := UiKit.ellipsis(PlayerDNA.label(first_dna), CARD_FS_LOW, UiKit.dna_tier_ink(first_dna), true)
 		td.name = "Trait"
 		mid.add_child(td)
 	elif not trait_keys.is_empty():

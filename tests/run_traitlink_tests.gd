@@ -147,6 +147,23 @@ func _test_sheet_flow(club: String, sz: Vector2i) -> void:
 	await _settle()
 	if not _dna.of(p).is_empty():
 		_check(host.find_child("DNA", true, false) != null, "%s: his DNA shows on his sheet" % tag)
+		# A tap on his first DNA opens how it plays, in the director's words.
+		var first: Dictionary = _dna.of(p)[0]
+		var row := host.find_child("DNA_" + _dna.name_of(first).replace(" ", ""), true, false) as Control
+		_check(row != null, "%s: his first DNA has a row" % tag)
+		if row != null:
+			await Tap.tap(row)
+			await _settle()
+			var dsheet := _overlay(host, _tl.SHEET_NAME)
+			_check(dsheet != null, "%s: a tap on %s opens its sheet" % [tag, _dna.name_of(first)])
+			if dsheet != null:
+				var dt := Sheets.trait_title(self, dsheet, true) as Label
+				var de := Sheets.trait_effect(self, dsheet, true) as Label
+				_check(dt != null and dt.text == _dna.name_of(first), "%s: the sheet is %s" % [tag, _dna.name_of(first)])
+				_check(de != null and de.text == str((_dna.WORDS[_dna.name_of(first)] as Array)[0]),
+						"%s: the sheet gives his words" % tag)
+				dsheet.queue_free()
+				await _settle()
 	for t in _dna.other_traits(p):
 		var key := str(t)
 		var line := DraftBoard.detail_trait(self, key, host, true) as Control
