@@ -28,6 +28,7 @@ func run() -> void:
 	_t("_test_draftee_dna")
 	_t("_test_listed_dna")
 	_t("_test_dna_old_key")
+	_t("_test_dna_on_screens")
 	print(Ran.line("Attributes", self))
 
 
@@ -407,3 +408,39 @@ func _test_dna_old_key() -> void:
 			"A save from 17 Dec: a man the file doesn't name loses the old key and holds none (%s)" % str(nobody))
 	_check(not made.has("dna_jobs") and not made.has("dna"),
 			"A save from 17 Dec: the old key comes off a generated player too, and he gets no DNA (%s)" % str(made))
+
+
+## The screens' DNA (director 18 Dec 2026: "Build the screens that show each
+## player's DNA and tier"; "all players have a dna, some dormant, others active"):
+## active first, highest tier first, then the dormant; a dormant one reads
+## "dormant"; the profile block lists each with its tier; the old Football DNA
+## stays off the list the screens show beside the DNA.
+func _test_dna_on_screens() -> void:
+	var p := {"dna": [{"dna": "Engine", "tier": "Bronze", "locked": true},
+			{"dna": "Playmaker", "tier": "Gold", "locked": false},
+			{"dna": "Contested Bull", "tier": "Legend", "locked": false},
+			{"dna": "Not A DNA", "tier": "Gold", "locked": false}]}
+	var names := []
+	for d in PlayerDNA.of(p):
+		names.append(PlayerDNA.name_of(d))
+	_check(names == ["Contested Bull", "Playmaker", "Engine"],
+			"Active first, highest tier first, dormant last, unknown names dropped (%s)" % str(names))
+	var list := PlayerDNA.of(p)
+	_check(PlayerDNA.label(list[0]) == "Contested Bull, Legend" and PlayerDNA.label(list[2]) == "Engine, dormant",
+			"Labels read \"Contested Bull, Legend\" and \"Engine, dormant\" (%s, %s)" % [
+			PlayerDNA.label(list[0]), PlayerDNA.label(list[2])])
+	_check(PlayerDNA.legend(list[0]) and not PlayerDNA.legend(list[2]), "Only an active Legend is a Legend")
+	var block := UiKit.dna_block(p)
+	_check(block.get_child_count() == 4, "The profile block: a DNA subhead and three rows (%d)" % block.get_child_count())
+	var row: Node = block.get_node_or_null("DNA_Engine")
+	_check(row != null and (row.get_child(1) as Label).text == "Dormant",
+			"The dormant row shows Dormant for its tier")
+	block.free()
+	var none := UiKit.dna_block({})
+	_check(none.get_child_count() == 0, "No DNA, no block")
+	none.free()
+	var others: Array = PlayerDNA.other_traits({"attr": {}, "dna": []})
+	for k in others:
+		_check(not FootballDNA.LINES.has(str(k)) and not FootballDNA.CURATED.has(str(k)),
+				"Old Football DNA kept off the screens' trait list (%s)" % str(k))
+	_check(true, "other_traits ran")

@@ -2119,7 +2119,31 @@ static func dna_ink(p: Dictionary, key: String, plain: Color) -> Color:
 	return BAD if Traits.is_bad(key) else (LEGEND_INK if Traits.tier(p, key) >= FootballDNA.LEGEND else plain)
 
 
-## A player's Football DNA as quiet words ("Ball magnet  Big-game player"), Hothead
+## His DNA (PlayerDNA) as the profile shows it, laid out like the profile's Top
+## attributes: a quiet "DNA" head, then one row each, the name on the left and its
+## tier on the right (a Legend in LEGEND_INK); a dormant one all in MUTED with
+## "Dormant" for its tier. Empty (no children) for a man with none.
+static func dna_block(p: Dictionary, fs := BODY, note_fs := SMALL) -> VBoxContainer:
+	var v := vbox(GAP)
+	v.name = "DNA"
+	var list := PlayerDNA.of(p)
+	if list.is_empty():
+		return v
+	v.add_child(lbl("DNA", note_fs, MUTED))
+	for d in list:
+		var off := PlayerDNA.dormant(d)
+		var row := hbox(GAP)
+		row.name = "DNA_" + PlayerDNA.name_of(d).replace(" ", "")
+		var n := lbl(PlayerDNA.name_of(d), fs, MUTED if off else TEXT)
+		n.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(n)
+		row.add_child(line(PlayerDNA.tier_of(d), fs, MUTED if off else (LEGEND_INK if PlayerDNA.legend(d) else TEXT)))
+		v.add_child(row)
+	return v
+
+
+## A player's DNA as quiet words ("Contested Bull, Legend  Engine, dormant"), then
+## his traits that are not DNA (PlayerDNA.other_traits), Hothead
 ## in BAD with its mark, wrapping onto a second line when he carries many.
 ## Empty when he has none. Hover or tap says what each one does
 ## (TraitLink).
@@ -2128,7 +2152,13 @@ static func trait_chips(p: Dictionary) -> HFlowContainer:
 	h.add_theme_constant_override("h_separation", Space.ROOM)
 	h.add_theme_constant_override("v_separation", Space.SLIM)
 	h.name = "Traits"
-	for t in Traits.of(p):
+	# His DNA first (director 18 Dec 2026: the DNA replace the old Football DNA).
+	for d in PlayerDNA.of(p):
+		var dl := line(PlayerDNA.label(d), SMALL,
+				MUTED if PlayerDNA.dormant(d) else (LEGEND_INK if PlayerDNA.legend(d) else TEXT))
+		dl.name = "DNA_" + PlayerDNA.name_of(d).replace(" ", "")
+		h.add_child(dl)
+	for t in PlayerDNA.other_traits(p):
 		var l := line(dna_label(p, str(t)), SMALL, dna_ink(p, str(t), MUTED))
 		TraitLink.tappable(l, str(t))
 		h.add_child(l)

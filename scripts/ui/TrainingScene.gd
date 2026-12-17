@@ -687,7 +687,7 @@ func _pc_player(page: bool) -> Control:
 	var chip_row := UiKit.hbox(UiKit.Space.ROOM)
 	chip_row.name = "ChipRow"
 	outer.add_child(chip_row)
-	if not Traits.of(p).is_empty():
+	if not PlayerDNA.of(p).is_empty() or not PlayerDNA.other_traits(p).is_empty():
 		# The chips flow: they need the row's width, or each wraps onto a line of its own.
 		var chips := UiKit.trait_chips(p)
 		chips.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -1454,8 +1454,17 @@ func _player_card(p: Dictionary) -> Control:
 	nm.custom_minimum_size.y = UiKit.BOLD.get_height(UiKit.px(CARD_NAME_FS))
 	nm.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
 	mid.add_child(nm)
-	var trait_keys := Traits.of(p)
-	if not trait_keys.is_empty():
+	# His top DNA, else his first other trait (director 18 Dec 2026: the DNA
+	# replace the old Football DNA).
+	var dna_list := PlayerDNA.of(p)
+	var trait_keys := PlayerDNA.other_traits(p)
+	if not dna_list.is_empty():
+		var first_dna: Dictionary = dna_list[0]
+		var td := UiKit.ellipsis(PlayerDNA.label(first_dna), CARD_FS_LOW, UiKit.MUTED if PlayerDNA.dormant(first_dna)
+				else (UiKit.LEGEND_INK if PlayerDNA.legend(first_dna) else UiKit.TEXT), true)
+		td.name = "Trait"
+		mid.add_child(td)
+	elif not trait_keys.is_empty():
 		var tr := UiKit.ellipsis(UiKit.trait_label(trait_keys[0]), CARD_FS_LOW,
 				UiKit.BAD if Traits.is_bad(trait_keys[0]) else UiKit.TEXT, true)
 		tr.name = "Trait"
@@ -1822,7 +1831,7 @@ func _detail_panel() -> Control:
 	state_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	state_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	standing.add_child(state_l)
-	if not Traits.of(p).is_empty():
+	if not PlayerDNA.of(p).is_empty() or not PlayerDNA.other_traits(p).is_empty():
 		body.add_child(UiKit.trait_chips(p))
 	# The decision: what kind of footballer he becomes.
 	body.add_child(_focus_box(p, false))
@@ -1913,7 +1922,8 @@ func _focus_box(p: Dictionary, pc: bool) -> Control:
 ## 25% slower." Null when none is close. `short` (a PC): only the first part,
 ## "4 more durability and he's an Engine ›"; a click shows what it does.
 func _trait_hint(p: Dictionary, short := false) -> Control:
-	var close: Array = Traits.near(p)
+	# Not the old Football DNA: his DNA replaced it on screen (director 18 Dec 2026).
+	var close: Array = Traits.near(p).filter(func(n): return not PlayerDNA.old_dna(str(n["key"])))
 	if close.is_empty():
 		return null
 	var n: Dictionary = close[0]
@@ -2018,7 +2028,8 @@ func _stat_focus_panel(p: Dictionary) -> Control:
 ## at 84 contested: 4 to go." Over seasons: the focus carries on until changed.
 func _focus_trait_line(v: Control, p: Dictionary, stat: String) -> void:
 	var ft := GameState.focus_trait(p, stat)
-	if ft.is_empty():
+	# Not the old Football DNA: his DNA replaced it on screen (director 18 Dec 2026).
+	if ft.is_empty() or PlayerDNA.old_dna(str(ft["key"])):
 		return
 	var key := str(ft["key"])
 	var gap := int(ft["gap"])

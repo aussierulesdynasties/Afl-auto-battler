@@ -368,7 +368,7 @@ static func _filter_row(host: Control) -> Control:
 	for code in GameState.season.lists:
 		clubs.append([str(code), GameDB.club_name(str(code))])
 	var roles := [["", "All roles"]]
-	var traits := [["", "All Football DNA"]]
+	var traits := [["", "All DNA"]]
 	var seen_roles := {}
 	var seen_traits := {}
 	for p in _index().values():
@@ -376,10 +376,10 @@ static func _filter_row(host: Control) -> Control:
 		if r != "" and not seen_roles.has(r):
 			seen_roles[r] = true
 			roles.append([r, r])
-		for t in Traits.of(p):
-			if not seen_traits.has(str(t)):
-				seen_traits[str(t)] = true
-				traits.append([str(t), Traits.label(str(t))])
+		for d in PlayerDNA.of(p):
+			if not seen_traits.has(PlayerDNA.name_of(d)):
+				seen_traits[PlayerDNA.name_of(d)] = true
+				traits.append([PlayerDNA.name_of(d), PlayerDNA.name_of(d)])
 	var by_label := func(a, b):
 		if str(a[0]) == "" or str(b[0]) == "":
 			return str(a[0]) == "" and str(b[0]) != ""
@@ -444,7 +444,7 @@ static func _active_text() -> String:
 	if _filters["role"] != "":
 		bits.append(str(_filters["role"]))
 	if _filters["trait"] != "":
-		bits.append(Traits.label(str(_filters["trait"])))
+		bits.append(str(_filters["trait"]))
 	if _filters["games"] != "1":
 		for o in GAMES:
 			if str(o[0]) == str(_filters["games"]):
@@ -513,7 +513,7 @@ static func _rows() -> Array:
 			continue
 		if _filters["role"] != "" and (p.is_empty() or Roles.label(p) != str(_filters["role"])):
 			continue
-		if _filters["trait"] != "" and (p.is_empty() or not Traits.of(p).has(str(_filters["trait"]))):
+		if _filters["trait"] != "" and (p.is_empty() or not _holds_dna(p, str(_filters["trait"]))):
 			continue
 		var name := GameDB.player_display_name(p) if not p.is_empty() \
 				else GameDB.player_display_name_by_id(str(id), "Player")
@@ -1099,3 +1099,11 @@ static func _career(p: Dictionary) -> Control:
 	if not Career.complete(p):
 		v.add_child(UiKit.lbl("Part of his career was played before records were kept.", UiKit.SMALL, UiKit.MUTED))
 	return v
+
+
+## True when he holds DNA `name`, active or dormant (the DNA filter).
+static func _holds_dna(p: Dictionary, name: String) -> bool:
+	for d in PlayerDNA.of(p):
+		if PlayerDNA.name_of(d) == name:
+			return true
+	return false
