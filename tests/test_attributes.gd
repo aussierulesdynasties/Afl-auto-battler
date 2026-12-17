@@ -26,6 +26,7 @@ func run() -> void:
 	_t("_test_player_roles")
 	_t("_test_player_dna")
 	_t("_test_draftee_dna")
+	_t("_test_listed_dna")
 	print(Ran.line("Attributes", self))
 
 
@@ -354,3 +355,28 @@ func _test_draftee_dna() -> void:
 	GameState.draftee_pool = keep_pool
 	_check(waiting["dna_jobs"] == cochrane["dna_jobs"] and not fake.has("dna_jobs"),
 			"A prospect in a save from before gets his jobs; a generated namesake none (%s)" % str(waiting["dna_jobs"]))
+
+
+## The listed men who played no 2026 game (data/listed_dna_2026.csv, director 17
+## Dec 2026: "the idea was every player has at least a locked bronze"): each a
+## locked Bronze, picked from his own 2024-26 games or his scouting report.
+## That every real man on a 2027 list holds a job: test_intake.
+func _test_listed_dna() -> void:
+	var rows := GameDB._read_dicts("res://data/listed_dna_2026.csv")
+	var bad := []
+	var seen := {}
+	for row in rows:
+		var key := "%s %s %s" % [row["first"], row["last"], row["dob"]]
+		if not GameDB.DNA_JOBS.has(str(row["job"])) or str(row["tier"]) != "Bronze" or str(row["locked"]) != "yes" \
+				or not ["own games", "scout report"].has(str(row["source"])) or seen.has(key + "|" + str(row["job"])):
+			bad.append("%s: %s %s %s %s" % [key, row["job"], row["tier"], row["locked"], row["source"]])
+		seen[key + "|" + str(row["job"])] = true
+	_check(rows.size() >= 107 and bad.is_empty(), "Every row is one of his 19 jobs, a locked Bronze, set once (%d rows; %s)" % [
+			rows.size(), str(bad.slice(0, 5))])
+	var held := {}
+	for p in GameDB.list_additions + GameDB.signing_players.values():
+		held[str(p["first"]) + " " + str(p["last"])] = (p.get("dna_jobs", []) as Array).map(func(j): return str(j["job"]))
+	_check(held.get("Tom Green", []) == ["Contested Bull"] and held.get("Josh Kelly", []) == ["Two Way Runner"]
+			and held.get("Kai Parker", []) == ["Lockdown"],
+			"Tom Green: Contested Bull, from his own games; Josh Kelly: Two Way Runner; Kai Parker, new to the game: Lockdown (%s, %s, %s)" % [
+				held.get("Tom Green"), held.get("Josh Kelly"), held.get("Kai Parker")])

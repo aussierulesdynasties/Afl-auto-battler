@@ -15,6 +15,7 @@ Read this before any work on the players' brain, player screens, ratings or DNA.
 | He approves every player by hand (his approval page, "ok done") | done, 17 Dec |
 | The game loads the list (`data/player_dna_2026.csv` into `p["dna_jobs"]`) | done (this file's PR) |
 | The 2026 draft class: his picks on the draft class page, every one a locked Bronze (`data/draftee_dna_2026.csv`) | done, 17 Dec |
+| Every listed man with no 2026 game: a locked Bronze each (`data/listed_dna_2026.csv`) | done, 17 Dec |
 | What each job does on the field, in his words (the job sheet) | **not asked yet** |
 | Screens show the jobs; the old Football DNA and the 13 Dec roles retire | later, needs his look approval |
 | The brain plays each job | blocked: the brain has no per-player job layer yet (rows 232, 233) |
@@ -42,6 +43,16 @@ invent it: it is his call, job by job ("Never invent", global rules). Until he r
   players. "scout report" is one job picked from the player's scouting report for the 24 he left unset, which he
   approved ("ok looks good", 17 Dec). The draft class has no club, so `GameDB._dna_key` files them by name and birth
   date; the re-stamp on load covers the prospects still waiting to be drafted. Test: `_test_draftee_dna`.
+- `data/listed_dna_2026.csv`: the 107 men on a 2027 list who played no 2026 game, one locked Bronze each. Columns first,
+  last, dob, club, job, tier, locked, source. They are the list additions and the men who joined a list after the
+  draft, e.g. Tom Green (injured all 2026), Kai Parker (new to the game) and Ollie Purcell (a water polo goalkeeper).
+  - Source "own games" (35): ranked in each job of his line with his stats, weights and floors over his 2024-26
+    games, and given his best place.
+  - Source "scout report" (72): picked from his scouting report.
+  He approved the list: "yep put it in" (17 Dec). Keyed by name and birth date ("look|" and `_look_key`), as a fallback
+  when his club key has none. Ten of them have 22+ games in 2024-26 (e.g. Tom Green, Nic Martin). Under his stat
+  rules they would earn real tiers, but they stay locked Bronze as he agreed. Test: `_test_listed_dna`.
+  `test_intake` checks that every real man on a 2027 list holds a job.
 - Not the old DNA: `dna_curated` and `dna_stats` (`scripts/sim/FootballDNA.gd`, `Traits.gd`) are the scrapped
   system. They are still shown on screens until they are retired.
 - Not the 13 Dec roles: `p["roles"]` (`data/player_roles_2026.csv`, CLAUDE.md "Player roles") is a separate, older list.
@@ -97,7 +108,4 @@ they also play fwd"; no cap on jobs ("leave it uncapped for now"); "any mid can 
   three lines from the old traits, made before the DNA jobs: tagger (brain job `tag`), interceptor (`intercept`) and
   crumber (`crumb`). Every effect is null (gap S-trait-effects). Whether Tagger and Interceptor keep those lines is his
   call.
-- 55 list additions who played no 2026 game (e.g. Tom Green, Josh Kelly, Steven May) were not on his approval page
-  and hold no DNA. To ask him.
-- The 16 newcomers (6 rookie picks new to the game, 10 signings) hold no DNA either. To ask him.
 - Game-made draftees, other start years, and how jobs change across seasons: later, by his say.

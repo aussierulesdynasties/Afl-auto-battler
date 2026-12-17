@@ -54,8 +54,9 @@ const SECOND_TIER_KEY := "second_tier"
 ## STATE_LEAGUES_KEY or SECOND_TIER_KEY folder. The 2026 row also names
 ## "indigenous", "national_draft", "bests", "player_roles" (the director's
 ## roles for each player, GameDB.mark_player_roles), "player_dna" (his DNA
-## jobs for each player, GameDB.mark_player_dna) and "draftee_dna" (the draft
-## class's), which FILE_KEYS does not list.
+## jobs for each player, GameDB.mark_player_dna), "draftee_dna" (the draft
+## class's) and "listed_dna" (listed men with no 2026 game), which FILE_KEYS
+## does not list.
 const _TABLE := {
 	# The 2020 start: lists rated on 2019, built by
 	# tools/legacy_1990s/build_start_2020.py (TODO row 142). 2020 plays its
@@ -88,6 +89,7 @@ const _TABLE := {
 		"player_roles": "res://data/player_roles_2026.csv",
 		"player_dna": "res://data/player_dna_2026.csv",
 		"draftee_dna": "res://data/draftee_dna_2026.csv",
+		"listed_dna": "res://data/listed_dna_2026.csv",
 		"list_types": "res://data/list_types_2026.csv",
 		"departures": "res://data/departures_2026.csv",
 		"club_moves": "res://data/club_moves_2026.csv",
