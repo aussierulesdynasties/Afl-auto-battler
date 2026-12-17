@@ -34,12 +34,13 @@ static func names() -> Dictionary:
 
 ## True for a key this knows (a trait, the wet-weather player, Unicorn or a synergy).
 static func known(key: String) -> bool:
-	return names().values().has(key)
+	return not PlayerDNA.parse_key(key).is_empty() or names().values().has(key)
 
 
 ## What the name says when hovered: the effect alone.
 static func tip(key: String) -> String:
-	return Traits.text(key)
+	var dna := PlayerDNA.sheet_lines(key)
+	return str(dna[2]) if not dna.is_empty() else Traits.text(key)
 
 
 ## What earns a trait, in football words and exact thresholds; "" for a synergy.
@@ -112,6 +113,10 @@ const CURATED_TEXT := "Born with it or earned over seasons. It climbs a tier aft
 
 ## The sheet's words, top to bottom: [title, kind, effect, rule lines...].
 static func sheet_lines(key: String) -> Array:
+	# A player's DNA: its name, "Football DNA, <tier>", how it plays in the director's words (PlayerDNA.WORDS).
+	var dna := PlayerDNA.sheet_lines(key)
+	if not dna.is_empty():
+		return dna
 	var out := [Traits.label(key)]
 	if Traits.SYNERGIES.has(key):
 		var s: Dictionary = Traits.SYNERGIES[key]
@@ -246,8 +251,11 @@ static func open(from: Node, key: String) -> Control:
 	var effect := UiKit.lbl(str(rows[2]), UiKit.BODY, UiKit.TEXT)
 	effect.name = "TraitEffect"
 	v.add_child(effect)
+	# A DNA's sheet: every line of his words reads as body text; only the dormant note is quiet.
+	var dna := not PlayerDNA.parse_key(key).is_empty()
 	for i in range(3, rows.size()):
-		var extra := UiKit.lbl(str(rows[i]), UiKit.SMALL, UiKit.MUTED)
+		var plain := dna and str(rows[i]) != PlayerDNA.DORMANT_WORDS
+		var extra := UiKit.lbl(str(rows[i]), UiKit.BODY if plain else UiKit.SMALL, UiKit.TEXT if plain else UiKit.MUTED)
 		extra.name = "TraitRule%d" % (i - 3)
 		v.add_child(extra)
 	var close := UiKit.btn("Close", UiKit.NAME, true)

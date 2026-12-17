@@ -24,7 +24,8 @@ Read this before any work on the players' brain, player screens, ratings or DNA.
 | Every listed man with no 2026 game: a locked Bronze each (`data/listed_dna_2026.csv`) | done, 17 Dec |
 | How each DNA makes him play, his tendencies, in his words (the DNA sheet) | all 19 in his words, 17 Dec (below) |
 | What a tier is worth: the boost ladder, ageing, sons | his rules, 17 Dec (below); plan in `docs/specs/dna-tiers.spec.md`; nothing built |
-| Screens show the DNA; the old Football DNA and the 13 Dec roles retire | later, needs his look approval |
+| Screens show the DNA and its tier, a dormant one greyed, in place of the old Football DNA (`PlayerDNA`, `UiKit.dna_block`) | built 18 Dec, waits for his look approval |
+| The old Football DNA and the 13 Dec roles retire from the game | later, on his say |
 | The brain plays each DNA | blocked: the brain has no per-player layer yet (rows 232, 233) |
 
 **Nothing in a match reads `p["dna"]` yet.** How each DNA makes a player play is in his own words under "How each
@@ -97,7 +98,26 @@ board"). Stats come from 2024-26, mixed 50/30/20 like the ratings.
 
 A player's line is his position in the frozen new ratings, so a player with two positions can earn DNA from both.
 His rules: "key position players cannot be small defenders by definition"; "mids cant have forward badges unless
-they also play fwd"; no cap on DNA ("leave it uncapped for now"); "any mid can earn any" mid DNA.
+they also play fwd"; no cap on DNA ("leave it uncapped for now"; for later careers, see "Dormant, and learning new DNA" below); "any mid can earn any" mid DNA.
+
+## Dormant, and learning new DNA (18 Dec 2026)
+
+- A locked DNA is **dormant**: "all players have a dna, some dormant, others active". The screens say "Dormant"
+  where an active one shows its tier, and grey it out. He answered this when asked what unlocks a locked DNA, so
+  no unlock rule is set: "i do not understand, i cant help but think youre over complicating it".
+- **Learning new DNA**: "they can learn new dnas (max of 4) if they skill in different stats or learn a new position
+  later in their career". Unicorn, Fine Wine, Wet-weather, Hothead and Basketball background are not DNA: "these
+  dont count toward the max dna count". Today 8 players hold 4, none more. How much skill or which position earns a new one is
+  not said yet.
+- **Made-up young men** (future draft classes, international prospects, state-league depth): asked which DNA one
+  is born with, he picked "His best-suited one": one dormant DNA, of those his line can hold, the one his ratings suit
+  best (a made-up midfielder with Contested ball 72, Vision 60, Pressure 55 gets a dormant Contested Bull). Which
+  rating each of the 9 DNA with no picked rating uses comes to him first. A son still inherits his father's DNA.
+  Not built.
+- **Made-up grown men** (expansion clubs' lists, the Forge): he picked "Real tier from his ratings": his ratings are
+  compared with every real man in his line, and the best get tiers at the real list's shares (Legend the top 2%, Hall
+  of Fame 5%, Gold 7%, Silver 14%, Bronze the top third), the rest a dormant DNA. Same rating per DNA as the young
+  men. Not built.
 
 ## How a DNA and its tier were earned
 

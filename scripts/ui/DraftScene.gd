@@ -1409,8 +1409,7 @@ func _pc_card_refresh() -> void:
 	var kind: PackedStringArray = [str(f["where"]), PlayerProfile.player_type(seen)]
 	if _tie_word(p) != "":
 		kind.insert(1, _tie_word(p))
-	for t in _traits_of(seen):
-		kind.append(_trait_label(str(t)))
+	kind.append_array(_kind_words(seen))
 	var kind_l := UiKit.lbl(" · ".join(kind), UiKit.SMALL, UiKit.TEXT)
 	kind_l.name = "CardKind"
 	kind_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -2117,18 +2116,15 @@ func _set_role(role: String) -> void:
 	_refresh_board(true)
 
 
-## His traits, and Tagger when he is one (Roles: a role, read like a trait
-## when choosing players).
-func _traits_of(p: Dictionary) -> Array:
-	var out: Array = Traits.of(p).duplicate()
-	if Roles.is_tagger(p):
-		out.append("tagger")
+## His DNA and his other traits as the board's rows name them: "Contested Bull,
+## dormant", "Hothead" (director 18 Dec 2026: the DNA replace the old Football DNA).
+func _kind_words(p: Dictionary) -> PackedStringArray:
+	var out: PackedStringArray = []
+	for d in PlayerDNA.of(p):
+		out.append(PlayerDNA.label(d))
+	for t in PlayerDNA.other_traits(p):
+		out.append(UiKit.trait_label(str(t)))
 	return out
-
-
-## A trait's name, with Tagger for the tagger role.
-func _trait_label(key: String) -> String:
-	return "Tagger" if key == "tagger" else Traits.label(key)
 
 
 ## The pool's players for the filters and sort.
@@ -2349,8 +2345,7 @@ func _player_row(p: Dictionary) -> Control:
 	var tie_word := _tie_word(p)
 	if tie_word != "":
 		kind.insert(1, tie_word)
-	for t in _traits_of(seen):
-		kind.append(_trait_label(str(t)))
+	kind.append_array(_kind_words(seen))
 	var kind_line := _row_line(" · ".join(kind), UiKit.MUTED)
 	kind_line.name = "Kind_" + str(p["id"])
 	face.add_child(kind_line)
@@ -3338,7 +3333,11 @@ func _open_player(id: String) -> void:
 	type_l.name = "DetailType"
 	kv.add_child(type_l)
 	PlayerSheet.top_attributes_block(kv, seen, scouted, 14, UiKit.SECONDARY)
-	var traits: Array = Traits.of(seen)
+	var dna := UiKit.dna_block(seen, UiKit.SECONDARY, UiKit.SECONDARY)
+	if dna.get_child_count() > 0:
+		kv.add_child(UiKit.spacer(UiKit.Space.TIGHT))
+		kv.add_child(dna)
+	var traits: Array = PlayerDNA.other_traits(seen)
 	if not traits.is_empty():
 		kv.add_child(UiKit.spacer(UiKit.Space.TIGHT))
 		for t in traits:

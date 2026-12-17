@@ -21,6 +21,8 @@ var _db: Node
 var _router: Node
 var _tl: GDScript
 var _ps: GDScript
+## PlayerDNA, loaded after the autoloads (it names GameDB).
+var _dna: GDScript
 
 
 func _initialize() -> void:
@@ -50,6 +52,7 @@ func _run() -> void:
 	await process_frame
 	_tl = load("res://scripts/ui/TraitLink.gd")
 	_ps = load("res://scripts/ui/PlayerSheet.gd")
+	_dna = load("res://scripts/sim/PlayerDNA.gd")
 	_gs = root.get_node("GameState")
 	_db = root.get_node("GameDB")
 	_router = root.get_node("Router")
@@ -130,8 +133,10 @@ func _test_sheet_flow(club: String, sz: Vector2i) -> void:
 	root.add_child(host)
 	current_scene = host
 	var p: Dictionary = {}
+	# The sheet shows his DNA in place of the old Football DNA (director 18 Dec
+	# 2026), so the taps are on the traits that are not DNA (PlayerDNA.other_traits).
 	for q in _gs.my_list:
-		if not Traits.of(q).is_empty():
+		if not _dna.other_traits(q).is_empty():
 			p = q
 			break
 	_check(not p.is_empty(), "%s: someone on the list has a trait" % tag)
@@ -140,7 +145,26 @@ func _test_sheet_flow(club: String, sz: Vector2i) -> void:
 		return
 	_ps.open(host, p)
 	await _settle()
-	for t in Traits.of(p):
+	if not _dna.of(p).is_empty():
+		_check(host.find_child("DNA", true, false) != null, "%s: his DNA shows on his sheet" % tag)
+		# A tap on his first DNA opens how it plays, in the director's words.
+		var first: Dictionary = _dna.of(p)[0]
+		var row := host.find_child("DNA_" + _dna.name_of(first).replace(" ", ""), true, false) as Control
+		_check(row != null, "%s: his first DNA has a row" % tag)
+		if row != null:
+			await Tap.tap(row)
+			await _settle()
+			var dsheet := _overlay(host, _tl.SHEET_NAME)
+			_check(dsheet != null, "%s: a tap on %s opens its sheet" % [tag, _dna.name_of(first)])
+			if dsheet != null:
+				var dt := Sheets.trait_title(self, dsheet, true) as Label
+				var de := Sheets.trait_effect(self, dsheet, true) as Label
+				_check(dt != null and dt.text == _dna.name_of(first), "%s: the sheet is %s" % [tag, _dna.name_of(first)])
+				_check(de != null and de.text == str((_dna.WORDS[_dna.name_of(first)] as Array)[0]),
+						"%s: the sheet gives his words" % tag)
+				dsheet.queue_free()
+				await _settle()
+	for t in _dna.other_traits(p):
 		var key := str(t)
 		var line := DraftBoard.detail_trait(self, key, host, true) as Control
 		_check(line != null, "%s: %s shows on his sheet" % [tag, key])
