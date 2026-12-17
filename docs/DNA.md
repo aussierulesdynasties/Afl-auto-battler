@@ -303,8 +303,9 @@ picked in the question box (label quoted; the rest is the option's wording, not 
   lower: winning it, marking, kicking, handballing, goalkicking, seeing and reading the play. His Speed, Endurance,
   Strength and Work Rate stay his own.
 - **How big**: "Your ladder, flipped". Bronze takes 2 off each skill, Silver 4, Gold 6, Hall of Fame 8, Legend 10.
-  A start, tuned like every other DNA. The box said a locked Bronze Tagger sticks to his man but takes nothing off
-  him (the builder's reading of his locked rule); he picked without objecting.
+  A start, tuned like every other DNA. A locked Bronze Tagger takes nothing off his man and gets no Pressure boost,
+  his words (18 Dec): "another brain thing. he will still do the tagging actions but with no stat bonus. brain
+  will make him follow the taggee around like theyre attached by a cable".
 - **Breaking the tag, what "actually play better" is**: "The tag flips". What the Tagger was taking off, his man
   now gets on top.
 - **How long**: "The rest of the match". Once broken it stays broken to the final siren. The Tagger keeps following
@@ -368,8 +369,7 @@ football thing"). Only he edits the rules book.
 
 Not said yet about the Tagger: how close "close" is in metres (tuned with the brain); a Tagger who is tagged
 himself; how the rally and a Two Way Runner combine when both help; the Two Way Runner's steps between Bronze and
-Legend; whether a locked Bronze Tagger takes anything off his man (the builder's reading, said in a box he did not
-object to: nothing). The rally's odds wait for coach actions, which he keeps out of the DNA work.
+Legend. The rally's odds wait for coach actions, which he keeps out of the DNA work.
 
 Still his to say (the spec's open list): what gets better for the other 9 DNA, asked as the brain reaches each;
 whether a player without a DNA does its thing less often; the tier a son arrives with.
