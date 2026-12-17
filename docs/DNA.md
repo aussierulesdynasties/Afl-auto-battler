@@ -131,8 +131,8 @@ Rules that cover every DNA:
   down, if his teammates opponent is the one getting targeted he'd try to assist. i dont see these as pulling in
   opposite directions, they make him a more complete player".
 - **Boosts his words name so far** (the builder's list, shown to him on the sheet): Tap Ruck, Tagger, Sharpshooter,
-  Mosquito, Distributor and Brick Wall. Later that day he picked what gets better for Playmaker and Two Way Runner
-  ("What a tier is worth" below). For the other 11, what a higher tier makes better is not said.
+  Mosquito, Distributor and Brick Wall. Later that day he picked what gets better for Playmaker, Two Way Runner and
+  the Tagger ("What a tier is worth" below). For the other 11, what a higher tier makes better is not said.
 - **Sizes get tuned.** "idk, we need to tune what a bronze vs legend boost looks like, what would you suggest? whats
   it like in 2k". He then set where the sizes start ("What a tier is worth" below). The builder's first answer on
   the sheet page (small steps from Bronze to Gold, bigger at Hall of Fame and Legend) is dead: he picked it, typed
@@ -161,7 +161,10 @@ His words on each DNA:
   tenaciousness somehow" (17 Dec, sheet comment); "regular midfield role / or forward, whatever flex position they
   may or may not have is also fine / for example langdon can tag, does it maybe once or twice a season, but usually
   hes a mid" (17 Dec, sheet comment, when the coach sets no tag); "the tag is set and permanent for the whole game"
-  (DIRECTOR_BIBLE 2.58); "Star players are never taggers" (16 Dec).
+  (DIRECTOR_BIBLE 2.58); "Star players are never taggers" (16 Dec); "rare chance for a player to break a tag and
+  actually play better" and "coach can speak to them at half time, rally the group to help out the tagged player"
+  (17 Dec, late, chat); "the better the player and the worse the tagger compounds to a max rate of 5/20" (18 Dec,
+  question box). What the tag takes off his man and what he gets himself: "The Tagger" under "What a tier is worth".
 - **Contested Bull** (Inside Mid): "the inside mid is more likely to engage the contest, get the ground ball and
   either scrub a quick clearance, or handball to the playmaker" (13 Dec, of an Inside mid); "yes" (17 Dec, sheet
   comment, of his 13 Dec line); "contested bulls think only about getting the ball in tight places" (17 Dec, sheet
@@ -178,7 +181,8 @@ His words on each DNA:
   posesssion, two way runners think about how they can facilitate both processes with supporting pressure, blocking
   at stoppages and getting fast back in defence to lend a hand" (17 Dec, sheet comment); "defensive midfielders
   will often lay body blocks/shepherds allowing their inside mids or playmakers easier access to the ball" (13
-  Dec); "two way runner cant be achievable by mid/def, otherwise its not fair" (17 Dec). Option text he ticked in
+  Dec); "two way runner cant be achievable by mid/def, otherwise its not fair" (17 Dec); "two way runners can
+  disrupt taggers at stoppages" (17 Dec, late, chat). Option text he ticked in
   the 17 Dec question box, not his words: Runs back to defend. Blocks for his own mids.
 - **Sharpshooter**: "takes tougher shots and has a higher chance of hitting them. sometimes burns a teammate but
   has license to do so. is less impacted by weather and fatigue than other players" (17 Dec, sheet comment). Option
@@ -250,7 +254,7 @@ Not said yet: what a higher tier makes better for 11 DNA (all but the six named 
 and whether a player without the DNA does it less often than a holder (the replaced option said a little less than a
 Bronze).
 
-## What a tier is worth (17 Dec 2026, evening)
+## What a tier is worth (17 and 18 Dec 2026)
 
 He asked for the tier boost to be planned properly. The plan, with its requirements, tests and open list, is
 `docs/specs/dna-tiers.spec.md`. Nothing is built.
@@ -284,8 +288,58 @@ Worked example: Luke Ryan is a Legend Distributor with Kicking 76. On the Distri
 defence he kicks like an 86; everywhere else he is a 76. A locked Bronze Distributor takes the same kicks at his own
 Kicking.
 
-Still his to say (the spec's open list): what gets better for the other 11 DNA, asked as the brain reaches each; the
-Tagger's "slight debuff"; whether a player without a DNA does its thing less often; the tier a son arrives with.
+### The Tagger (17 Dec late and 18 Dec)
+
+The one DNA that works on an opponent. His words are in the Tagger and Two Way Runner entries above. The options he
+picked in the question box (label quoted; the rest is the option's wording, not his words):
+
+- **What the debuff touches**: "His skills, not his body". While the Tagger is on him, his man's footy skills count
+  lower: winning it, marking, kicking, handballing, goalkicking, seeing and reading the play. His Speed, Endurance,
+  Strength and Work Rate stay his own.
+- **How big**: "Your ladder, flipped". Bronze takes 2 off each skill, Silver 4, Gold 6, Hall of Fame 8, Legend 10.
+  A start, tuned like every other DNA. The box said a locked Bronze Tagger sticks to his man but takes nothing off
+  him (the builder's reading of his locked rule); he picked without objecting.
+- **Breaking the tag, what "actually play better" is**: "The tag flips". What the Tagger was taking off, his man
+  now gets on top.
+- **How long**: "The rest of the match". Once broken it stays broken to the final siren. The Tagger keeps following
+  him ("the tag is set and permanent for the whole game").
+- **What decides it**: "The two men, and help lifts it". The chance is rare for everyone, a little better for a
+  better player and a little worse against a better Tagger. A half-time rally that works, and a Two Way Runner
+  disrupting the Tagger at stoppages, lift it.
+- **How rare**: his words, not a pick: "the better the player and the worse the tagger compounds to a max rate of
+  5/20". He typed it into a box that asked how often Bontempelli breaks Berry's tag in 20 matches with no rally and
+  no Two Way Runner helping. The next box said the builder reads 5 in 20 as the most it can be with that help
+  included; he did not object.
+- **The rally**: "Instead of the usual speech". At half time the coach picks one: the usual speech, which lifts the
+  whole side for the third quarter, or the rally. The box said the rally runs on the same roll as his 21 Nov
+  half-time speech (`BreakTalks`): the better it goes the more it lifts the chance, a backfire lowers it, it lasts
+  the third quarter, every club's coach has it. He picked without objecting.
+- **The Tagger's own boost**: "Pressure". While he is on his man his Pressure counts higher by his tier. With no tag
+  set he plays his regular midfield role and gets no boost.
+
+Worked example: Jarrod Berry (Silver Tagger, Pressure 52) goes to Marcus Bontempelli (Contested ball 76, Kicking 65,
+Handballing 60, Vision 81, Speed 74, Endurance 80). While Berry is on him, Berry's Pressure plays as 56 and
+Bontempelli's skills play as 72, 61, 56 and 77; his Speed and Endurance do not change. If Bontempelli breaks the tag
+they play as 80, 69, 64 and 85 to the final siren, with Berry still following him.
+
+Already ruled for the old engine, and still in the rules book (2.58, sizes of 10 Nov): the tagger "keeps about 60%
+of usual ball share and gives up 40% of his own midfield game"; the tagged man's "chance of being picked as the
+carrier is multiplied by 66% with the lowest-Pressure non-specialist on him, down to 50% with the highest, 42% with
+a Tagger, and tired legs add up to 13 points"; "hold scales with the tagger's Pressure". 2.58 also keeps tags to
+opposition midfielders ("no one tags ruckmen, this isnt a football thing") and calls a tag by a man who is no
+specialist "usually the wrong call". The brain has no dice to pick a carrier with, so those sizes do not carry over
+as they are. What they become is his call.
+
+Not said yet about the Tagger: how close counts as "on him"; whether "marking" in his pick covers Contested marking
+too; the other six ratings the box did not name (One-on-one defence, Ruck, Pressure, Forward craft, Discipline,
+Durability); the low end of the chance to break a tag, and how "better player" and "worse tagger" are measured; when
+in a match the tag can break; how much the rally and the Two Way Runner each lift the chance, and whether they can
+take it past 5 in 20; what a rally that backfires does, and whether the rally is on offer once the tag is broken;
+what happens to a tag when the Tagger is hurt; whether a man with no Tagger DNA who is set to tag takes anything off
+his man.
+
+Still his to say (the spec's open list): what gets better for the other 11 DNA, asked as the brain reaches each;
+whether a player without a DNA does its thing less often; the tier a son arrives with.
 
 ## Open
 
