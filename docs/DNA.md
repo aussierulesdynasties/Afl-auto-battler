@@ -31,8 +31,9 @@ Read this before any work on the players' brain, player screens, ratings or DNA.
 **Nothing in a match reads `p["dna"]` yet.** How each DNA makes a player play is in his own words under "How each
 DNA makes him play" below: build only from those words, and never ask him again what they already answer. Where
 the boost starts is under "What a tier is worth" below (his ladder, +2 to +10) and moves only on his say. Which
-rating a DNA's boost lands on is set for a few DNA only: until he rules on one, its brain line carries `value: null`
-and a gap, like every other unsourced number (`.claude/skills/footybrain/SKILL.md` §3).
+rating(s) each DNA's boost lands on he picked for all 19 (17 and 18 Dec, below). Anything he has not ruled, such as a
+DNA's exact moment, stays `value: null` with a gap in the brain, like every other unsourced number
+(`.claude/skills/footybrain/SKILL.md` §3).
 
 ## The data
 
@@ -112,7 +113,7 @@ they also play fwd"; no cap on DNA ("leave it uncapped for now"; for later caree
 - **Made-up young men** (future draft classes, international prospects, state-league depth): asked which DNA one
   is born with, he picked "His best-suited one": one dormant DNA, of those his line can hold, the one his ratings suit
   best (a made-up midfielder with Contested ball 72, Vision 60, Pressure 55 gets a dormant Contested Bull). Which
-  rating each of the 9 DNA with no picked rating uses comes to him first. A son still inherits his father's DNA.
+  rating each DNA uses is the one he picked (18 Dec, "What a tier is worth"). A son still inherits his father's DNA.
   Not built.
 - **Made-up grown men** (expansion clubs' lists, the Forge): he picked "Real tier from his ratings": his ratings are
   compared with every real man in his line, and the best get tiers at the real list's shares (Legend the top 2%, Hall
@@ -271,9 +272,7 @@ sheet. Where they differ, his 17 Dec words stand.
 One difference from the rules book: 2.58 says the tagger is never rotated to the bench while the tag is on. On 17 Dec
 he said "he never goes to the bench unless his taggee does". Only he edits the rules book.
 
-Not said yet: what a higher tier makes better for 9 DNA (all but the six named above, Playmaker, Two Way Runner,
-Mobile Ruck and Contested Bull);
-and whether a player without the DNA does it less often than a holder (the replaced option said a little less than a
+Not said yet: whether a player without the DNA does it less often than a holder (the replaced option said a little less than a
 Bronze).
 
 ## What a tier is worth (17 and 18 Dec 2026)
@@ -308,10 +307,30 @@ Options he picked in the question box. The label is quoted; the rest is the opti
   ball after the tap (Luke Jackson, Legend: 65 to 75). His block and his run with the mids get no tier boost.
 - **Contested Bull** (18 Dec): "Winning it in tight". The boost goes on Contested ball when he goes in for it at a
   stoppage or on the ground (Patrick Cripps, Legend: 87 to 97). His handball out gets no tier boost.
+- **The other 14 DNA** (18 Dec), the rating(s) each boost lands on, in that DNA's own moment (his pick, then the
+  example he was shown):
+  - Tap Ruck: "Ruck,Vision" at the hitout (Brodie Grundy, Hall of Fame: Ruck 83 to 91, Vision 55 to 63).
+  - Engine: "Both", Work Rate and Endurance when he runs to make an option (Josh Daicos, Legend: 61 to 71, 83 to 93).
+  - Sharpshooter: "Goalkicking and Forward craft" on a shot (Darcy Fogarty, Legend: 86 to 96, 74 to 84). His weather
+    and fatigue line stays a separate effect.
+  - Mosquito: "Both", Pressure and Speed in the front half (Beau McCreery, Legend: 76 to 86, 83 to 93).
+  - Goalsneak: "Forward craft" (Ben Keays, Legend: 49 to 59); his snap stays at his own Goalkicking.
+  - Gorilla: "Strength" in the body contact (Riley Thilthorpe, Legend: 57 to 67); his marks stay his own.
+  - Ruckcraft: "Both", Ruck and Forward craft when he rucks (Jake Riccardi, Hall of Fame: 17 to 25, 57 to 65).
+  - Aerial Threat: "Both", Marking and Speed on the lead (Jack Gunston, Legend: 86 to 96, 47 to 57).
+  - Interceptor: "Reading the play" (Aliir Aliir, Legend: 94 to 104); his mark or spoil stays his own.
+  - Backline General: "Both", Vision and Reading the play when he picks how to clear it (Harris Andrews, Legend: 20
+    to 30, 90 to 100).
+  - Brick Wall: "One-on-one,Strength,Contested marking" in a one-on-one (Jacob Weitering, Legend: 91 to 101, 59 to
+    69, 65 to 75).
+  - Dasher: "Kicking,Speed" moving it out of defence (Lachie Ash, Legend: 75 to 85, 90 to 100); his handballs stay
+    his own.
+  - Distributor: "Both", Kicking and Vision on the ambitious kick (Luke Ryan, Legend: 76 to 86, 25 to 35).
+  - Lockdown: "Both", Pressure and Contested ball (Brayden Maynard, Hall of Fame: 45 to 53, 24 to 32).
 - Withdrawn, never build from it: "Small early, big late" for the ladder's shape. He picked it, then typed "wait".
 
-Worked example: Luke Ryan is a Legend Distributor with Kicking 76. On the Distributor's ambitious kick out of
-defence he kicks like an 86; everywhere else he is a 76. A locked Bronze Distributor takes the same kicks at his own
+Worked example: Luke Ryan is a Legend Distributor with Kicking 76 and Vision 25. On the Distributor's ambitious kick
+out of defence he kicks like an 86 and sees it like a 35; everywhere else he is a 76 and a 25. A locked Bronze Distributor takes the same kicks at his own
 Kicking.
 
 ### The Tagger (17 Dec late and 18 Dec)
@@ -398,8 +417,7 @@ Not said yet about the Tagger: how close "close" is in metres (tuned with the br
 himself; how the rally and a Two Way Runner combine when both help; the Two Way Runner's steps between Bronze and
 Legend. The rally's odds wait for coach actions, which he keeps out of the DNA work.
 
-Still his to say (the spec's open list): what gets better for the other 9 DNA, asked as the brain reaches each;
-whether a player without a DNA does its thing less often; the tier a son arrives with.
+Still his to say (the spec's open list): whether a player without a DNA does its thing less often; the tier a son arrives with.
 
 ## Open
 
