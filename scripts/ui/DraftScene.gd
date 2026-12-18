@@ -3457,7 +3457,7 @@ func _open_player(id: String) -> void:
 				rl.name = "DetailAttributesRead"
 				rl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 				v.add_child(rl)
-			var groups := PlayerSheet.attr_groups(self, seen["attr"], str(p.get("speed_src", "")) == "est")
+			var groups := PlayerSheet.attr_groups(self, seen["attr"])
 			groups.name = "DetailAttributes"
 			v.add_child(groups)
 

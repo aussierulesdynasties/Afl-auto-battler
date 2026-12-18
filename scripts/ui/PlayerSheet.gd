@@ -314,7 +314,7 @@ static func profile_body(v: VBoxContainer, p: Dictionary, host: Control) -> Cont
 		v.add_child(UiKit.section("Ratings"))
 		var lead := attr_bar("leadership", "Leadership", float(Leadership.of(p)))
 		lead.name = "ProfileLeadership"
-		var groups := attr_groups(host, p["attr"], str(p.get("speed_src", "")) == "est", [lead])
+		var groups := attr_groups(host, p["attr"], [lead])
 		groups.name = "ProfileAttributes"
 		v.add_child(groups)
 		v.add_child(UiKit.spacer(UiKit.Space.TIGHT))
@@ -326,11 +326,12 @@ static func profile_body(v: VBoxContainer, p: Dictionary, host: Control) -> Cont
 
 
 ## His attributes in their four groups (Attributes.GROUPS), each under its own
-## small heading: one column on a phone, two from 520 px. `speed_est` marks a
-## Speed judged from his game (no GPS or combine time, RATING_REBUILD §2);
+## small heading: one column on a phone, two from 520 px. A Speed judged from
+## his game reads as plain Speed (director 18 Dec 2026: "remove (est.) from the
+## speed lol, player facing info doesnt need to explain every fucking minutae");
 ## `extra` rows (Leadership) close the last group. The profile sheet and the
 ## draft detail share it, so every card reads the same.
-static func attr_groups(host: Control, attr: Dictionary, speed_est := false, extra: Array = []) -> VBoxContainer:
+static func attr_groups(host: Control, attr: Dictionary, extra: Array = []) -> VBoxContainer:
 	var box := UiKit.vbox(UiKit.Space.THIN)
 	for gi in Attributes.GROUPS.size():
 		var g: Array = Attributes.GROUPS[gi]
@@ -346,10 +347,7 @@ static func attr_groups(host: Control, attr: Dictionary, speed_est := false, ext
 		grid.add_theme_constant_override("v_separation", UiKit.Space.THIN)
 		box.add_child(grid)
 		for key in g[1]:
-			var label := Attributes.label(str(key))
-			if key == "speed" and speed_est:
-				label = "Speed (est.)"
-			grid.add_child(attr_bar(str(key), label, float(attr.get(key, 0.0))))
+			grid.add_child(attr_bar(str(key), Attributes.label(str(key)), float(attr.get(key, 0.0))))
 		if gi == Attributes.GROUPS.size() - 1:
 			for row in extra:
 				grid.add_child(row)

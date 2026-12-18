@@ -2107,10 +2107,12 @@ static func trait_label(key: String) -> String:
 	return (WEAKNESS_MARK if Traits.is_bad(key) else "") + Traits.label(key)
 
 
-## A Football DNA as a player's lists show it, with its tier: "Lockdown, Gold"
-## (a weakness keeps its mark and has no tier).
-static func dna_label(p: Dictionary, key: String) -> String:
-	return trait_label(key) if Traits.is_bad(key) else Traits.label_with_tier(p, key)
+## A trait that is not DNA (PlayerDNA.other_traits) as a player's lists show it:
+## its name alone, a weakness with its mark. Only his DNA show a tier (director
+## 18 Dec 2026: "Basketball background, Bronze" read like a DNA tier, "Fix the
+## Basketball line"). `p` is kept for the callers.
+static func dna_label(_p: Dictionary, key: String) -> String:
+	return trait_label(key)
 
 
 ## The ink for a player's DNA line: BAD for a weakness, LEGEND_INK for a
