@@ -441,3 +441,4 @@ What has landed toward each open row of docs/TODO.md (and rows since closed), on
 - 202: Merged #2715: Big screen clock line as the real MCG screen.
 - 233: Merged #2717: Match visual tests load again: drop the dice check left behind on 10 Dec (part of row 233).
 - 202: Merged #2725: 3D 1.0 plan: MCG Warne roof, Ponsford and Olympic seats, big screen clock.
+- 202: Merged #2719: MCG model m6c: the MCC rebuilt to the director's description, plus the roofs, stands, fly-around fixes and the light builder's code (part of row 202).
