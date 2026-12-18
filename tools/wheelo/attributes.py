@@ -723,6 +723,42 @@ def build(start: str, ref: dict | None = None):
     return rows, info
 
 
+# Director, 19 Dec 2026: "cox should be a ruck" (the 2010 start's vote made Dean Cox a Key Forward), then, asked
+# whether Wikipedia's line or this stats vote decides a past start's position, "Wikipedia's line wins". So where
+# data/legacy/known_lines.csv names his line from Wikipedia (infobox or lead) and the vote is in another line, his line replaces the vote. Key or
+# general: Wikipedia's words where they say it (full-back, centre half-forward, key...), else the vote's own split.
+KEY_WORDS = ("full-back", "full back", "fullback", "centre half-back", "centre half back", "full-forward",
+             "full forward", "centre half-forward", "centre half forward", "key", "tall")
+VOTE_LINE = {"Ruck": "RUC", "Midfielder": "MID", "Mid-Forward": "MID", "Gen. Forward": "FWD", "Key Forward": "FWD",
+             "Gen. Defender": "DEF", "Key Defender": "DEF"}
+_KNOWN = None
+
+
+def known_line_pos(r: dict, vote: str, data_season: int) -> str:
+    """The start's position for list row r: the stats vote, unless his known line says another (older starts only;
+    the 2027 start's positions are the director's frozen ratings)."""
+    global _KNOWN
+    if data_season >= 2026:
+        return vote
+    if _KNOWN is None:
+        _KNOWN = {}
+        path = os.path.join(B.LEG, "known_lines.csv")
+        with open(path, newline="", encoding="utf-8") as fh:
+            for k in csv.DictReader(fh):
+                if k["pos"] and k["source"] in ("wiki_infobox", "wiki_lead"):  # Wikipedia only, not "nearest"/"career"
+                    _KNOWN[(k["first"], k["last"], k["dob"])] = k
+    k = _KNOWN.get((r["first"], r["last"], r.get("dob", "")))
+    if not k:
+        return vote
+    lines = {k["pos"], k["pos2"]} - {""}
+    if VOTE_LINE.get(vote) in lines or (vote == "Mid-Forward" and "FWD" in lines):
+        return vote
+    words = (k["wiki_text"] or "").lower()
+    key = any(w in words for w in KEY_WORDS) or vote in ("Key Forward", "Key Defender")
+    return {"RUC": "Ruck", "MID": "Midfielder", "FWD": "Key Forward" if key else "Gen. Forward",
+            "DEF": "Key Defender" if key else "Gen. Defender"}[k["pos"]]
+
+
 def rate(players, missed, data_season: int, ref: dict | None = None, seasons=None):
     """Rows of the 18 attributes for [(list row, body row, season, found)],
     and info; data_season is the last season a speed record may come from.
@@ -737,6 +773,7 @@ def rate(players, missed, data_season: int, ref: dict | None = None, seasons=Non
     for r, body, year, got in players:
         s = season(year)
         m, pos = got["m"], got["pos"] or nearest_position(year, r)
+        pos = known_line_pos(r, pos, data_season)
         h, kg = _f(body.get("height_cm")), _f(body.get("weight_kg"))
         m = (seasons or two_seasons)(year, got.get("id"), m)
         a01 = {k: blend(s, m, pos, rec) for k, rec in s.RECIPES.items()}
