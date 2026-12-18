@@ -155,7 +155,8 @@ The one DNA that works on an opponent. Jarrod Berry (Silver Tagger, Pressure 52)
 Reading the play 33, Forward craft 35, Speed 74, Endurance 80).
 
 - **Who tags.** Only a man who holds the Tagger DNA can be set to tag (decision 38). The director handpicked more
-  Taggers on 18 Dec (20 in all, docs/DNA.md "His handpicked Taggers"); Richmond and the Western Bulldogs have none. A locked Bronze Tagger follows his man "like theyre attached by a
+  Taggers on 18 Dec, then set his full list on 19 Dec (63 in all, every club at least one; docs/DNA.md "His full
+  Tagger list"). A locked Bronze Tagger follows his man "like theyre attached by a
   cable" but takes nothing off him and gets no Pressure boost (decision 40).
 - **While Berry is close to him** (close enough to tackle him or contest the ball with him; decision 28). Berry's
   Pressure plays as 56. Bontempelli's footy skills each play 4 lower: Contested ball 72, Marking 46, Contested

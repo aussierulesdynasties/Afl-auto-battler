@@ -4,6 +4,7 @@ ADE,Sam,Berry,Contested Bull,Bronze,no,stats
 ADE,Sam,Berry,Two Way Runner,Bronze,no,stats
 ADE,Sam,Berry,Tagger,Bronze,no,by hand
 ADE,Hugh,Bond,Lockdown,Bronze,yes,stats
+ADE,Hugh,Bond,Tagger,Bronze,yes,by hand
 ADE,James,Borlase,Brick Wall,Bronze,no,"stats, tier by hand"
 ADE,Jordon,Butts,Brick Wall,Bronze,no,stats
 ADE,Brayden,Cook,Engine,Bronze,yes,stats
@@ -25,11 +26,13 @@ ADE,Mark,Keane,Brick Wall,Silver,no,stats
 ADE,Ben,Keays,Sharpshooter,Bronze,no,stats
 ADE,Ben,Keays,Mosquito,Silver,no,stats
 ADE,Ben,Keays,Goalsneak,Legend,no,stats
+ADE,Ben,Keays,Tagger,Bronze,yes,by hand
 ADE,Rory,Laird,Engine,Silver,no,stats
 ADE,Archie,Ludowyke,Aerial Threat,Bronze,yes,stats
 ADE,Finnbar,Maley,Ruckcraft,Bronze,yes,stats
 ADE,Lachlan,McAndrew,Tap Ruck,Bronze,yes,stats
 ADE,Max,Michalanney,Dasher,Bronze,yes,stats
+ADE,Max,Michalanney,Tagger,Bronze,yes,by hand
 ADE,Wayne,Milera,Dasher,Silver,no,stats
 ADE,Wayne,Milera,Distributor,Bronze,no,stats
 ADE,Nick,Murray,Backline General,Bronze,no,stats
@@ -37,7 +40,7 @@ ADE,Toby,Murray,Mobile Ruck,Bronze,yes,stats
 ADE,Luke,Nankervis,Engine,Bronze,yes,stats
 ADE,Alex,Neal-Bullen,Mosquito,Silver,no,stats
 ADE,Alex,Neal-Bullen,Goalsneak,Bronze,no,stats
-ADE,Alex,Neal-Bullen,Tagger,Bronze,no,by hand
+ADE,Alex,Neal-Bullen,Tagger,Bronze,yes,by hand
 ADE,Reilly,O'Brien,Tap Ruck,Bronze,yes,stats
 ADE,James,Peatling,Contested Bull,Bronze,no,stats
 ADE,James,Peatling,Two Way Runner,Bronze,no,stats
@@ -116,6 +119,7 @@ CAR,Adam,Cerra,Engine,Bronze,yes,stats
 CAR,Campbell,Chesser,Two Way Runner,Bronze,yes,stats
 CAR,Matthew,Cottrell,Goalsneak,Bronze,no,stats
 CAR,Lachlan,Cowan,Dasher,Bronze,yes,stats
+CAR,Lachlan,Cowan,Tagger,Bronze,yes,by hand
 CAR,Patrick,Cripps,Contested Bull,Legend,no,stats
 CAR,Harry,Dean,Backline General,Bronze,no,stats
 CAR,Wade,Derksen,Interceptor,Bronze,yes,stats
@@ -135,10 +139,12 @@ CAR,Oliver,Hollands,Engine,Silver,no,stats
 CAR,Jack,Ison,Goalsneak,Bronze,yes,stats
 CAR,Brodie,Kemp,Aerial Threat,Bronze,no,stats
 CAR,Cooper,Lord,Engine,Bronze,yes,stats
+CAR,Cooper,Lord,Tagger,Bronze,yes,by hand
 CAR,Mitch,McGovern,Dasher,Bronze,yes,stats
 CAR,Harry,McKay,Gorilla,Silver,no,stats
 CAR,Harry,McKay,Ruckcraft,Bronze,no,stats
 CAR,Harry,McKay,Aerial Threat,Bronze,no,stats
+CAR,Harry,McKay,Brick Wall,Bronze,yes,twin
 CAR,Ashton,Moir,Sharpshooter,Bronze,yes,stats
 CAR,Nic,Newman,Dasher,Bronze,no,stats
 CAR,Nic,Newman,Distributor,Bronze,no,stats
@@ -187,6 +193,7 @@ COL,Ned,Long,Two Way Runner,Bronze,no,stats
 COL,Brayden,Maynard,Dasher,Bronze,no,stats
 COL,Brayden,Maynard,Lockdown,Hall of Fame,no,by hand
 COL,Beau,McCreery,Mosquito,Legend,no,stats
+COL,Beau,McCreery,Tagger,Bronze,yes,by hand
 COL,Daniel,McStay,Ruckcraft,Silver,no,stats
 COL,Tim,Membrey,Aerial Threat,Bronze,no,stats
 COL,Darcy,Moore,Interceptor,Silver,no,"stats, tier by hand"
@@ -194,6 +201,7 @@ COL,Darcy,Moore,Backline General,Bronze,no,by hand
 COL,Wil,Parker,Dasher,Bronze,yes,stats
 COL,Scott,Pendlebury,Playmaker,Legend,no,"stats, tier by hand"
 COL,Harry,Perryman,Dasher,Bronze,yes,stats
+COL,Harry,Perryman,Tagger,Bronze,yes,by hand
 COL,Mitch,Podhajski,Aerial Threat,Bronze,yes,stats
 COL,Liam,Puncher,Brick Wall,Bronze,yes,stats
 COL,Isaac,Quaynor,Dasher,Bronze,yes,stats
@@ -217,6 +225,7 @@ ESS,Jye,Caldwell,Two Way Runner,Silver,no,stats
 ESS,Angus,Clarke,Engine,Bronze,yes,stats
 ESS,Nik,Cox,Two Way Runner,Bronze,yes,stats
 ESS,Archer,Day-Wicks,Mosquito,Bronze,yes,stats
+ESS,Archer,Day-Wicks,Tagger,Bronze,yes,by hand
 ESS,Sam,Durham,Contested Bull,Bronze,no,stats
 ESS,Sam,Durham,Playmaker,Bronze,no,stats
 ESS,Xavier,Duursma,Engine,Bronze,no,stats
@@ -236,7 +245,11 @@ ESS,Max,Kondogiannis,Two Way Runner,Bronze,yes,stats
 ESS,Kyle,Langford,Ruckcraft,Bronze,yes,stats
 ESS,Archie,May,Sharpshooter,Bronze,yes,stats
 ESS,Andrew,McGrath,Dasher,Bronze,no,stats
+ESS,Andrew,McGrath,Tagger,Bronze,yes,by hand
 ESS,Ben,McKay,Brick Wall,Bronze,yes,stats
+ESS,Ben,McKay,Gorilla,Bronze,yes,twin
+ESS,Ben,McKay,Ruckcraft,Bronze,yes,twin
+ESS,Ben,McKay,Aerial Threat,Bronze,yes,twin
 ESS,Zach,Merrett,Playmaker,Bronze,no,stats
 ESS,Zach,Merrett,Engine,Hall of Fame,no,stats
 ESS,Zach,Merrett,Two Way Runner,Gold,no,stats
@@ -282,9 +295,11 @@ FRE,Oscar,McDonald,Interceptor,Bronze,yes,stats
 FRE,Oscar,McDonald,Brick Wall,Bronze,no,by hand
 FRE,Judd,McVee,Dasher,Bronze,yes,stats
 FRE,Judd,McVee,Lockdown,Bronze,yes,by hand
+FRE,Judd,McVee,Tagger,Bronze,yes,by hand
 FRE,Tobyn,Murray,Mosquito,Bronze,yes,stats
 FRE,Nathan,O'Driscoll,Two Way Runner,Bronze,yes,stats
 FRE,Jaeger,O'Meara,Two Way Runner,Bronze,no,stats
+FRE,Jaeger,O'Meara,Tagger,Bronze,no,by hand
 FRE,Alex,Pearce,Interceptor,Bronze,yes,stats
 FRE,Alex,Pearce,Backline General,Gold,no,by hand
 FRE,Alex,Pearce,Brick Wall,Bronze,no,by hand
@@ -308,6 +323,7 @@ FRE,Corey,Wagner,Tagger,Bronze,no,by hand
 FRE,Brandon,Walker,Dasher,Bronze,yes,stats
 FRE,Karl,Worner,Dasher,Bronze,yes,stats
 FRE,Hayden,Young,Playmaker,Silver,no,"stats, tier by hand"
+FRE,Hayden,Young,Tagger,Bronze,no,by hand
 GCS,Oscar,Adams,Interceptor,Bronze,yes,stats
 GCS,Beau,Addinsall,Two Way Runner,Bronze,yes,stats
 GCS,Noah,Anderson,Playmaker,Bronze,no,stats
@@ -321,16 +337,19 @@ GCS,Sam,Collins,Interceptor,Gold,no,stats
 GCS,Sam,Collins,Backline General,Silver,no,stats
 GCS,Sam,Collins,Brick Wall,Silver,no,stats
 GCS,Alex,Davies,Contested Bull,Bronze,yes,stats
+GCS,Alex,Davies,Tagger,Bronze,yes,by hand
 GCS,Jy,Farrar,Mosquito,Bronze,yes,stats
 GCS,Will,Graham,Two Way Runner,Bronze,yes,stats
 GCS,Lachlan,Gulbin,Mosquito,Bronze,yes,stats
 GCS,Nick,Holman,Two Way Runner,Bronze,yes,stats
+GCS,Nick,Holman,Tagger,Bronze,yes,by hand
 GCS,Bailey,Humphrey,Mosquito,Silver,no,stats
 GCS,Bailey,Humphrey,Goalsneak,Silver,no,stats
 GCS,Joel,Jeffrey,Dasher,Bronze,yes,stats
 GCS,Ben,Jepson,Engine,Bronze,yes,stats
 GCS,Ben,King,Sharpshooter,Gold,no,"stats, tier by hand"
 GCS,Ben,King,Aerial Threat,Bronze,no,stats
+GCS,Ben,King,Ruckcraft,Bronze,yes,twin
 GCS,Caleb,Lewis,Ruckcraft,Bronze,yes,stats
 GCS,Leo,Lombard,Mosquito,Bronze,no,stats
 GCS,Ben,Long,Sharpshooter,Bronze,no,stats
@@ -348,6 +367,7 @@ GCS,Christian,Petracca,Contested Bull,Silver,no,stats
 GCS,Christian,Petracca,Playmaker,Hall of Fame,no,stats
 GCS,Christian,Petracca,Engine,Bronze,no,stats
 GCS,Wil,Powell,Dasher,Bronze,no,stats
+GCS,Wil,Powell,Tagger,Bronze,yes,by hand
 GCS,Ethan,Read,Ruckcraft,Bronze,no,stats
 GCS,Daniel,Rioli,Dasher,Bronze,no,stats
 GCS,Jake,Rogers,Goalsneak,Bronze,yes,stats
@@ -364,8 +384,11 @@ GCS,Lachie,Weller,Engine,Bronze,yes,stats
 GCS,Jarrod,Witts,Tap Ruck,Silver,no,"stats, tier by hand"
 GEE,Tom,Atkins,Contested Bull,Hall of Fame,no,stats
 GEE,Tom,Atkins,Two Way Runner,Silver,no,stats
+GEE,Tom,Atkins,Tagger,Bronze,yes,by hand
 GEE,Mark,Blicavs,Mobile Ruck,Silver,no,"stats, tier by hand"
+GEE,Mark,Blicavs,Tagger,Bronze,no,by hand
 GEE,Jack,Bowes,Two Way Runner,Bronze,yes,stats
+GEE,Jack,Bowes,Tagger,Bronze,yes,by hand
 GEE,Tanner,Bruhn,Engine,Bronze,yes,stats
 GEE,Jeremy,Cameron,Sharpshooter,Silver,no,by hand
 GEE,Jeremy,Cameron,Aerial Threat,Silver,no,stats
@@ -396,6 +419,7 @@ GEE,Oisin,Mullin,Tagger,Gold,no,by hand
 GEE,Shannon,Neale,Sharpshooter,Silver,no,stats
 GEE,Shannon,Neale,Ruckcraft,Silver,no,stats
 GEE,Mark,O'Connor,Dasher,Bronze,yes,stats
+GEE,Mark,O'Connor,Tagger,Silver,no,by hand
 GEE,Connor,O'Sullivan,Interceptor,Bronze,no,stats
 GEE,Connor,O'Sullivan,Backline General,Bronze,no,by hand
 GEE,Connor,O'Sullivan,Brick Wall,Bronze,no,stats
@@ -413,6 +437,7 @@ GEE,James,Worpel,Contested Bull,Bronze,no,stats
 GWS,Leek,Aleer,Mobile Ruck,Bronze,no,stats
 GWS,Cody,Angove,Mosquito,Bronze,yes,stats
 GWS,Ryan,Angwin,Two Way Runner,Silver,no,stats
+GWS,Ryan,Angwin,Tagger,Bronze,no,by hand
 GWS,Lachie,Ash,Dasher,Legend,no,stats
 GWS,Toby,Bedford,Mosquito,Hall of Fame,no,stats
 GWS,Toby,Bedford,Tagger,Gold,no,by hand
@@ -443,6 +468,7 @@ GWS,James,Leake,Dasher,Bronze,yes,stats
 GWS,Nick,Madden,Mobile Ruck,Bronze,yes,stats
 GWS,Toby,McMullin,Dasher,Bronze,yes,stats
 GWS,Xavier,O'Halloran,Mosquito,Bronze,yes,stats
+GWS,Xavier,O'Halloran,Tagger,Bronze,yes,by hand
 GWS,Clayton,Oliver,Contested Bull,Legend,no,stats
 GWS,Clayton,Oliver,Engine,Bronze,no,stats
 GWS,Clayton,Oliver,Two Way Runner,Bronze,no,stats
@@ -452,6 +478,7 @@ GWS,Jake,Riccardi,Sharpshooter,Bronze,no,stats
 GWS,Jake,Riccardi,Ruckcraft,Hall of Fame,no,stats
 GWS,Harry,Rowston,Two Way Runner,Bronze,yes,stats
 GWS,Conor,Stone,Dasher,Bronze,yes,stats
+GWS,Conor,Stone,Tagger,Bronze,yes,by hand
 GWS,Jake,Stringer,Goalsneak,Hall of Fame,no,stats
 GWS,Sam,Taylor,Interceptor,Bronze,no,stats
 GWS,Sam,Taylor,Backline General,Bronze,no,stats
@@ -466,6 +493,7 @@ HAW,Tom,Barrass,Backline General,Bronze,yes,by hand
 HAW,Josh,Battle,Interceptor,Bronze,no,stats
 HAW,Max,Beattie,Goalsneak,Bronze,yes,stats
 HAW,Sam,Butler,Mosquito,Bronze,yes,stats
+HAW,Sam,Butler,Tagger,Bronze,yes,by hand
 HAW,Mabior,Chol,Ruckcraft,Bronze,no,stats
 HAW,Massimo,D'Ambrosio,Engine,Bronze,no,stats
 HAW,Jack,Dalton,Mosquito,Bronze,yes,stats
@@ -553,12 +581,14 @@ MEL,Christian,Salem,Distributor,Gold,no,by hand
 MEL,Harry,Sharp,Goalsneak,Bronze,yes,stats
 MEL,Tom,Sparrow,Contested Bull,Gold,no,by hand
 MEL,Tom,Sparrow,Mosquito,Bronze,no,stats
+MEL,Tom,Sparrow,Tagger,Silver,no,by hand
 MEL,Jack,Steele,Contested Bull,Bronze,no,stats
 MEL,Jack,Steele,Two Way Runner,Bronze,no,stats
 MEL,Xavier,Taylor,Dasher,Bronze,yes,stats
 MEL,Koltyn,Tholstrup,Dasher,Bronze,no,"stats, tier by hand"
 MEL,Koltyn,Tholstrup,Distributor,Bronze,no,by hand
 MEL,Koltyn,Tholstrup,Lockdown,Bronze,no,by hand
+MEL,Koltyn,Tholstrup,Tagger,Silver,no,by hand
 MEL,Daniel,Turner,Interceptor,Bronze,no,"stats, tier by hand"
 MEL,Jack,Viney,Contested Bull,Silver,no,stats
 MEL,Jack,Viney,Two Way Runner,Hall of Fame,no,stats
@@ -601,22 +631,26 @@ NTH,Griffin,Logue,Interceptor,Bronze,yes,stats
 NTH,Luke,McDonald,Dasher,Bronze,yes,stats
 NTH,Colby,McKercher,Dasher,Bronze,no,stats
 NTH,Finn,O'Sullivan,Engine,Bronze,no,stats
-NTH,Finn,O'Sullivan,Tagger,Bronze,no,by hand
+NTH,Finn,O'Sullivan,Tagger,Silver,no,by hand
 NTH,Luke,Parker,Engine,Bronze,no,stats
+NTH,Luke,Parker,Tagger,Bronze,yes,by hand
 NTH,Toby,Pink,Ruckcraft,Bronze,yes,stats
 NTH,Tom,Powell,Engine,Bronze,no,stats
 NTH,Bailey,Scott,Two Way Runner,Bronze,yes,stats
+NTH,Bailey,Scott,Tagger,Bronze,yes,by hand
 NTH,Harry,Sheezel,Engine,Legend,no,stats
 NTH,Harry,Sheezel,Two Way Runner,Hall of Fame,no,stats
 NTH,Harry,Sheezel,Mosquito,Bronze,no,stats
 NTH,Harry,Sheezel,Goalsneak,Bronze,no,stats
 NTH,Jy,Simpkin,Engine,Silver,no,stats
+NTH,Jy,Simpkin,Tagger,Bronze,no,by hand
 NTH,Charlie,Spargo,Mosquito,Bronze,yes,stats
 NTH,Dylan,Stephens,Engine,Bronze,no,stats
 NTH,Dylan,Stephens,Two Way Runner,Bronze,no,stats
 NTH,Cooper,Trembath,Sharpshooter,Silver,no,stats
 NTH,Cooper,Trembath,Ruckcraft,Bronze,no,stats
 NTH,George,Wardlaw,Contested Bull,Silver,no,stats
+NTH,George,Wardlaw,Tagger,Bronze,yes,by hand
 NTH,Matt,Whitlock,Aerial Threat,Bronze,yes,stats
 NTH,Tristan,Xerri,Mobile Ruck,Silver,no,"stats, tier by hand"
 NTH,Cameron,Zurhaar,Goalsneak,Bronze,yes,stats
@@ -624,10 +658,12 @@ PAD,Aliir,Aliir,Interceptor,Legend,no,stats
 PAD,Tom,Anastasopoulos,Mosquito,Bronze,yes,stats
 PAD,Xavier,Bamert,Mosquito,Bronze,yes,stats
 PAD,Miles,Bergman,Lockdown,Bronze,yes,stats
+PAD,Miles,Bergman,Tagger,Bronze,no,by hand
 PAD,Joe,Berry,Goalsneak,Bronze,yes,stats
 PAD,Will,Brodie,Contested Bull,Bronze,yes,stats
 PAD,Jase,Burgoyne,Engine,Bronze,no,stats
 PAD,Jase,Burgoyne,Two Way Runner,Bronze,no,stats
+PAD,Jase,Burgoyne,Tagger,Bronze,yes,by hand
 PAD,Zak,Butters,Contested Bull,Silver,no,"stats, tier by hand"
 PAD,Zak,Butters,Playmaker,Silver,no,"stats, tier by hand"
 PAD,Zak,Butters,Engine,Silver,no,stats
@@ -652,6 +688,7 @@ PAD,Jack,Lukosius,Goalsneak,Bronze,yes,stats
 PAD,Ewan,Mackinlay,Engine,Bronze,yes,stats
 PAD,Todd,Marshall,Aerial Threat,Bronze,yes,stats
 PAD,Jackson,Mead,Mosquito,Bronze,yes,stats
+PAD,Jackson,Mead,Tagger,Bronze,yes,by hand
 PAD,Christian,Moraes,Two Way Runner,Bronze,yes,stats
 PAD,Balyn,O'Brien,Dasher,Bronze,yes,stats
 PAD,Harrison,Ramm,Interceptor,Bronze,yes,stats
@@ -709,6 +746,7 @@ RIC,Patrick,Retschko,Engine,Bronze,yes,stats
 RIC,Maurice,Rioli,Mosquito,Gold,no,"stats, tier by hand"
 RIC,Noah,Roberts-Thomson,Mosquito,Bronze,yes,stats
 RIC,Jack,Ross,Two Way Runner,Bronze,no,stats
+RIC,Jack,Ross,Tagger,Bronze,yes,by hand
 RIC,Samson,Ryan,Mobile Ruck,Bronze,yes,stats
 RIC,Jayden,Short,Dasher,Bronze,no,stats
 RIC,Jayden,Short,Distributor,Bronze,no,stats
@@ -722,6 +760,7 @@ RIC,Nick,Vlastuin,Dasher,Silver,no,stats
 RIC,Nick,Vlastuin,Distributor,Bronze,no,stats
 STK,Charlie,Banfield,Two Way Runner,Bronze,yes,stats
 STK,Hugh,Boxshall,Two Way Runner,Bronze,yes,stats
+STK,Hugh,Boxshall,Tagger,Bronze,yes,by hand
 STK,Dan,Butler,Mosquito,Bronze,no,stats
 STK,Ryan,Byrnes,Engine,Bronze,no,stats
 STK,Anthony,Caminiti,Ruckcraft,Bronze,yes,stats
@@ -732,6 +771,7 @@ STK,Sam,Flanders,Engine,Bronze,no,stats
 STK,Sam,Flanders,Two Way Runner,Bronze,no,stats
 STK,Hugo,Garcia,Contested Bull,Bronze,no,stats
 STK,Hugo,Garcia,Mosquito,Silver,no,stats
+STK,Hugo,Garcia,Tagger,Bronze,yes,by hand
 STK,Max,Hall,Playmaker,Silver,no,stats
 STK,Max,Hall,Engine,Bronze,no,stats
 STK,Max,Hall,Two Way Runner,Bronze,no,by hand
@@ -744,6 +784,7 @@ STK,Dougal,Howard,Backline General,Bronze,yes,stats
 STK,Isaac,Keeler,Ruckcraft,Bronze,yes,stats
 STK,Max,King,Sharpshooter,Bronze,no,by hand
 STK,Max,King,Ruckcraft,Bronze,yes,stats
+STK,Max,King,Aerial Threat,Bronze,yes,twin
 STK,Campbell,Lake,Mosquito,Bronze,yes,stats
 STK,Jack,Macrae,Contested Bull,Bronze,no,stats
 STK,Rowan,Marshall,Mobile Ruck,Bronze,no,stats
@@ -759,6 +800,7 @@ STK,Jack,Silvagni,Backline General,Bronze,no,stats
 STK,Jack,Sinclair,Dasher,Silver,no,stats
 STK,Jack,Sinclair,Distributor,Silver,no,"stats, tier by hand"
 STK,Liam,Stocker,Dasher,Bronze,yes,stats
+STK,Liam,Stocker,Tagger,Bronze,yes,by hand
 STK,Alix,Tauru,Interceptor,Bronze,yes,stats
 STK,Tobie,Travaglia,Dasher,Bronze,yes,stats
 STK,Nasiah,Wanganeen-Milera,Playmaker,Silver,no,"stats, tier by hand"
@@ -778,6 +820,7 @@ SYD,Riley,Bice,Dasher,Bronze,no,stats
 SYD,Riley,Bice,Distributor,Bronze,no,by hand
 SYD,Nick,Blakey,Dasher,Legend,no,stats
 SYD,Braeden,Campbell,Mosquito,Bronze,yes,stats
+SYD,Braeden,Campbell,Tagger,Bronze,yes,by hand
 SYD,Caiden,Cleary,Mosquito,Bronze,no,stats
 SYD,Billy,Cootee,Mosquito,Bronze,yes,stats
 SYD,Harry,Cunningham,Dasher,Bronze,yes,stats
@@ -797,7 +840,7 @@ SYD,Isaac,Heeney,Contested Bull,Gold,no,stats
 SYD,Isaac,Heeney,Playmaker,Gold,no,stats
 SYD,Isaac,Heeney,Engine,Bronze,no,stats
 SYD,James,Jordon,Mosquito,Bronze,no,stats
-SYD,James,Jordon,Tagger,Gold,no,by hand
+SYD,James,Jordon,Tagger,Legend,no,by hand
 SYD,Harry,Kyle,Dasher,Bronze,yes,stats
 SYD,Peter,Ladhams,Mobile Ruck,Bronze,yes,stats
 SYD,Jake,Lloyd,Engine,Gold,no,stats
@@ -815,7 +858,9 @@ SYD,Dane,Rampe,Backline General,Silver,no,"stats, tier by hand"
 SYD,Matt,Roberts,Engine,Bronze,no,stats
 SYD,Malcolm,Rosas,Goalsneak,Bronze,yes,stats
 SYD,James,Rowbottom,Contested Bull,Silver,no,"stats, tier by hand"
+SYD,James,Rowbottom,Tagger,Bronze,no,by hand
 SYD,Jai,Serong,Two Way Runner,Silver,no,stats
+SYD,Jai,Serong,Tagger,Bronze,yes,by hand
 SYD,Angus,Sheldrick,Contested Bull,Bronze,no,stats
 SYD,Chad,Warner,Playmaker,Legend,no,stats
 SYD,Chad,Warner,Engine,Bronze,no,stats
@@ -843,6 +888,7 @@ WBD,Tim,English,Mobile Ruck,Bronze,no,"stats, tier by hand"
 WBD,Joel,Freijah,Playmaker,Bronze,no,stats
 WBD,Joel,Freijah,Engine,Bronze,no,stats
 WBD,Harvey,Gallagher,Engine,Bronze,yes,stats
+WBD,Harvey,Gallagher,Tagger,Bronze,yes,by hand
 WBD,Ryan,Gardner,Interceptor,Bronze,yes,stats
 WBD,Cooper,Hynes,Engine,Bronze,yes,stats
 WBD,Lachie,Jaques,Dasher,Bronze,yes,stats
@@ -893,11 +939,12 @@ WCE,Reuben,Ginbey,Backline General,Bronze,no,by hand
 WCE,Reuben,Ginbey,Brick Wall,Bronze,no,by hand
 WCE,Reuben,Ginbey,Dasher,Bronze,yes,stats
 WCE,Jack,Graham,Two Way Runner,Gold,no,stats
+WCE,Jack,Graham,Tagger,Bronze,yes,by hand
 WCE,Tom,Gross,Goalsneak,Bronze,yes,stats
 WCE,Marcus,Herbert,Dasher,Bronze,yes,stats
 WCE,Elijah,Hewett,Two Way Runner,Bronze,yes,stats
 WCE,Brady,Hough,Engine,Bronze,yes,stats
-WCE,Brady,Hough,Tagger,Bronze,no,by hand
+WCE,Brady,Hough,Tagger,Silver,no,by hand
 WCE,Jack,Hutchinson,Mosquito,Bronze,no,stats
 WCE,Harvey,Johnston,Mosquito,Bronze,yes,stats
 WCE,Tim,Kelly,Contested Bull,Bronze,no,stats
@@ -907,12 +954,14 @@ WCE,Ryan,Maric,Engine,Bronze,yes,stats
 WCE,Tom,McCarthy,Dasher,Gold,no,"stats, tier by hand"
 WCE,Tom,McCarthy,Distributor,Bronze,no,stats
 WCE,Milan,Murdock,Mosquito,Bronze,yes,stats
+WCE,Milan,Murdock,Tagger,Bronze,yes,by hand
 WCE,Jacob,Newton,Mosquito,Bronze,yes,stats
 WCE,Matthew,Owies,Mosquito,Bronze,no,stats
 WCE,Archer,Reid,Ruckcraft,Bronze,yes,stats
 WCE,Harley,Reid,Contested Bull,Gold,no,stats
 WCE,Deven,Robertson,Contested Bull,Bronze,no,by hand
 WCE,Deven,Robertson,Two Way Runner,Bronze,yes,stats
+WCE,Deven,Robertson,Tagger,Bronze,yes,by hand
 WCE,Harry,Schoenberg,Goalsneak,Bronze,yes,stats
 WCE,Jobe,Shanahan,Sharpshooter,Bronze,yes,stats
 WCE,Brandon,Starcevich,Dasher,Bronze,yes,stats

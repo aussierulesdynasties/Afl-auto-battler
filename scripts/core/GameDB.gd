@@ -182,7 +182,7 @@ var PLAYER_ROLES_CSV := "res://data/player_roles_2026.csv"
 ## them and he approved every player by hand ("ok done", 17 Dec).
 ## data/player_dna_2026.csv, one row per DNA: club, first, last, dna (one of
 ## DNA_NAMES), tier (DNA_TIERS), locked ("yes": greyed on his profile until he
-## earns it) and source ("stats", "stats, tier by hand" or "by hand"). Read into
+## earns it) and source ("stats", "stats, tier by hand", "by hand" or "twin"). Read into
 ## p["dna"] by mark_player_dna. "" for a dataset with none.
 var PLAYER_DNA_CSV := "res://data/player_dna_2026.csv"
 ## The DNA of the 2026 draft class (data/draftee_dna_2026.csv, director 17
