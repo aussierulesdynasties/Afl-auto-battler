@@ -64,7 +64,7 @@ uniform float ref_scale = 1.0;
 // A light tower's lamp face by day (Oval3DTowers): 70 m up, it sees the far stands and the city below it far more than
 // the grass, so its scattered light takes the stands' grey at the sky's own energy, as the renderer lights it (amb_* x
 // ref_scale); at the ambient energy only 40% of the green went and the MCG's white heads read sage (the director's f32,
-// 16 Dec 2026).
+// 16 Dec 2026). The faces in GroundModels.FULL_FIX too.
 uniform bool full_fix = false;
 uniform float sheen_k = 1.0;   // PROBE_SHEEN_OFF (fec7e660 15 Dec, mwt only): the grid/seat-file mirrored term x this
 uniform float paint_pass = 0.0;   // PROBE_PAINTPASS (fec7e660 15 Dec, mwt only): 1 = draw the diffuse paint only (light = lit / this)

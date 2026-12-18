@@ -2844,11 +2844,14 @@ func _test_graphics_levels(res: Dictionary) -> void:
 		var lods: Array = RenderingServer.mesh_get_surface(body.mesh.get_rid(), 0).get("lods", []) if body else []
 		_check(lods.size() >= 2, "%s: a player's body keeps its far detail levels (%d)" % [level, lods.size()])
 		var slices := 0
+		var far_slices := 0   # (G3FAR) each slice's far chairs: the same seats again, not counted as seats
 		var seats := 0
 		var seat_casting := 0
 		var bowl_casting := 0
 		for g: GeometryInstance3D in oval.find_child("Ground", false, false).find_children("*", "GeometryInstance3D", true, false):
-			if g.has_meta("seats"):
+			if g.has_meta("seats_lod"):
+				far_slices += 1 if g.visibility_range_begin == GroundModels.SEAT_NEAR_TO["mcg"] else 0
+			elif g.has_meta("seats"):
 				slices += 1
 				seats += (g as MultiMeshInstance3D).multimesh.instance_count
 				seat_casting += 1 if g.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF else 0
@@ -2856,6 +2859,9 @@ func _test_graphics_levels(res: Dictionary) -> void:
 				bowl_casting += 1 if g.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF else 0
 		_check(slices >= GroundModels.SEAT_SECTORS / 2 and seats > 55000 and bowl_casting > 0,
 				"%s: the MCG's %d seats are drawn in %d slices round the bowl; the bowl casts its shade" % [level, seats, slices])
+		_check(far_slices == (slices if FileAccess.file_exists("res://assets/grounds/mcg/far_seat_tmpl.bin") else 0),
+				"%s: every slice of the MCG's seats has its far chairs past %d m (%d of %d)"
+				% [level, int(GroundModels.SEAT_NEAR_TO["mcg"]), far_slices, slices])
 		var people := 0
 		for ch: Dictionary in oval.crowd._chunks:
 			people += (ch["people"] as Array).size()

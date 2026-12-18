@@ -283,7 +283,7 @@ func set_level(k: float) -> void:
 			_lamp_day[j] = cur
 			if cur is ShaderMaterial and (cur as ShaderMaterial).shader.resource_path.ends_with("/oval3d_stand.gdshader"):
 				(cur as ShaderMaterial).set_shader_parameter("full_fix", true)   # the stands' grey at full strength (oval3d_stand)
-		# a roof lamp face off: its own dark unlit glass (l[5], f22); a tower head's: the light it had before (f32)
+		# a roof lamp face off: its own pale glass by day (l[5], f22); a tower head's: the light it had before (f32)
 		mi.set_surface_override_material(int(l[1]), l[2] if on else (l[5] if l.size() > 5 else _lamp_day[j]))
 
 
@@ -357,11 +357,13 @@ const ROOF_LAMP := "roof_lamp"
 ## so less of each face is lit): 0.006 / 0.008 / 0.010 -> 75 / 107 / 128 px each, so 0.010. The share depends on the night
 ## light on the faces, so fit it again when the deck night light lands.
 const ROOF_LAMP_NIGHT := 0.010
-## Their faces with the towers off (a fine day): unlit, their paint times this, dark glass. The model bakes them lit (R2
-## is an event with every head on), and that glow showed by day as a row of white boxes over the Warne's top seats (the
-## director's fly-around f22, 16 Dec, 43fdc94f 01:10 "dark by day"). Photo 12 (2024): the unlit heads under the roof are
-## charcoal boxes; at 0.3 the faces took the grass's green bounce and read green.
-const ROOF_LAMP_OFF := 0.15
+## Their faces with the towers off (a fine day): this share of the model's own glow, pale glass. The model bakes them lit
+## (R2 is an event with every head on), and the full glow showed by day as a row of white boxes over the Warne's top seats
+## (the director's fly-around f22, 16 Dec, 43fdc94f 01:10); dark unlit glass (paint x 0.15) then drew them pure black
+## under the roof: "you just turned the lights off" (his f22; 43fdc94f 07:50: pale glass panels, as the towers' by day).
+const ROOF_LAMP_DAY := 0.05
+## The slats between the faces' bands with the towers off: unlit, their paint times this (charcoal).
+const ROOF_SLAT_OFF := 0.15
 ## How the roof lamps' glow is hidden (oval3d_glow_lens): its quads reach up through the roof just above the lamps, and
 ## the depth test cut them off there in a straight line no night photo shows (13 Dec). R2's night frame, grey 0.2 lamp
 ## spacings below that line -> on it: depth test 72 -> 20 (the cut); faded out before the surface behind, 72 -> 12 (still
@@ -401,10 +403,14 @@ func _roof_lights(model: Node3D, oval: Node3D) -> MultiMeshInstance3D:
 				if m != null and m.resource_name.to_lower() in [ROOF_LAMP, ROOF_LAMP + "_slat"] and m.emission_enabled:
 					var dim := m.duplicate() as BaseMaterial3D
 					dim.emission_energy_multiplier = m.emission_energy_multiplier * ROOF_LAMP_NIGHT
-					# with the towers off the faces are unlit glass (dark), not the model's own lit paint
+					# with the towers off the faces are pale glass: a share of the model's own glow (ROOF_LAMP_DAY); the slats
+					# between their bands are unlit, dark (at that share they took the grass's bounce and read green, f22)
 					var off := m.duplicate() as BaseMaterial3D
-					off.emission_enabled = false
-					off.albedo_color = Color(m.albedo_color * ROOF_LAMP_OFF, m.albedo_color.a)
+					if m.resource_name.to_lower() == ROOF_LAMP:
+						off.emission_energy_multiplier = m.emission_energy_multiplier * ROOF_LAMP_DAY
+					else:
+						off.emission_enabled = false
+						off.albedo_color = Color(m.albedo_color * ROOF_SLAT_OFF, m.albedo_color.a)
 					mi.set_surface_override_material(si, off)
 					# + the day and night brightness: set_level slides between them by how dark it is (_night_share)
 					_lamps.append([mi, si, dim, m.emission_energy_multiplier, dim.emission_energy_multiplier, off])

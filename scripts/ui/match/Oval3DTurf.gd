@@ -1306,8 +1306,12 @@ func light_stands(model: Node) -> void:
 			var m := mi.get_active_material(i) as StandardMaterial3D
 			if m == null:
 				continue
-			var cut := bake_on and m.transparency == BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
-			var fill := bake_on and m.emission_enabled and m.resource_name in GroundModels.FILL_LIT
+			# (16 Dec, the director's fly-around f35) with or without the bake: left to the model's glow they drew black;
+			# the MCC's glass, rooms, recesses and soffit have no glow in the model and take their lamps the same way
+			var fill: bool = m.resource_name in GroundModels.FILL_LIT
+			# an alpha-cut sheet that takes lamps (the Ponsford's balustrade, f13/f14) is lit as a stand without the bake
+			# too: left to its own material it drew black in the shade under the roof
+			var cut := (bake_on or fill) and m.transparency == BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
 			if (m.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED and not cut) or (m.emission_enabled and not fill):
 				continue
 			# the roof (GroundModels.ROOF_LAYER) gets its own copy: under the shut roof it is shaded apart (_light_stands)
@@ -1356,6 +1360,7 @@ func light_stands(model: Node) -> void:
 				own.set_shader_parameter("lamps", float(GroundModels.DAY_LAMPS.get(m.resource_name, 0.0)) if fill else 0.0)
 				own.set_shader_parameter("lit_windows", windows)
 				own.set_shader_parameter("windows_from", float(WINDOWS_FROM.get(ground, 0.0)))
+				own.set_shader_parameter("full_fix", m.resource_name in (GroundModels.FULL_FIX.get(ground, []) as Array))
 				seen[key] = own
 				_stand_mats.append(own)
 			mi.set_surface_override_material(i, seen[key])
@@ -1412,6 +1417,21 @@ func light_stands(model: Node) -> void:
 ## as the open L4 (13 Dec 2026). A ground whose seats light a translucent roof keeps theirs (ROOF_FILL, seat_near).
 const SEAT_LIT_SHADER := preload("res://scripts/ui/match/oval3d_seat.gdshader")
 const SEAT_SHEET_SHADER := preload("res://scripts/ui/match/oval3d_seat_sheet.gdshader")
+## Grounds whose seats are moulded in the shader (fec7e660 17 Dec, moulded seats): mould's strength (oval3d_seat_light), each
+## seat shaded across its own shell with a soft plastic sheen (SEAT_SHEEN_ROUGH), as the MCC photos H3x and H8x.
+const SEAT_MOULD := {"mcg": 1.0}
+const SEAT_SHEEN_ROUGH := 0.45
+## The tip-up seats' green (a seat colour with a folded pan, SEAT_COLOURS "seat_<ground>_pan_..."; green and mint):
+## photo H3x's seats, median (93, 126, 109), over the renderer's light on the stands (concrete painted (150, 152, 152)
+## renders (112, 121, 133) there): linear, luminance 1, each seat keeping its own brightness.
+const SEAT_HUE := Vector3(0.68, 1.128, 0.662)
+## The MCC's own seats (SEAT_COLOURS "..._mcc"; 18 Dec MCC rebuild, his "darker, richer green" on all four levels): a
+## teal green, each level's from his stairs photo (its seat green against the MCC sign's white in the same frame, over
+## what SEAT_HUE rendered there): L4, L3, L2; L1 (not in that photo) as L2. Linear, luminance 1.
+const SEAT_HUE_MCC := {"green": Vector3(0.6057, 1.1481, 0.694), "green_l3": Vector3(0.3225, 1.2299, 0.717),
+		"green_l2": Vector3(0.3295, 1.2138, 0.856), "green_l1": Vector3(0.3295, 1.2138, 0.856)}
+## The folded pan's top in the tip-up seat's frame (leg_tmpl.bin's shell; the pan shares its backrest's transform).
+const SEAT_PAN_TOP := 0.135
 
 
 func _seats_as_stands(model: Node) -> void:
@@ -1429,9 +1449,49 @@ func _seats_as_stands(model: Node) -> void:
 			m.set_shader_parameter("albedo_col", sm.albedo_color)
 			m.set_shader_parameter("roughness_v", sm.roughness)
 			m.set_shader_parameter("specular_v", sm.metallic_specular)
+			if SEAT_MOULD.has(ground) and mmi.multimesh != null and mmi.multimesh.mesh != null:
+				var bb := _shell_box(mmi.multimesh.mesh)
+				m.set_shader_parameter("mould", SEAT_MOULD[ground])
+				m.set_shader_parameter("seat_lo", bb.position)
+				m.set_shader_parameter("seat_hi", bb.end)
+				m.set_shader_parameter("roughness_v", SEAT_SHEEN_ROUGH)
+				var nm := String(sm.resource_name)
+				var pan := nm.replace("seat_%s_" % ground, "seat_%s_pan_" % ground)
+				var is_pan := nm.begins_with("seat_%s_pan_" % ground)
+				var tip := is_pan or (pan != nm and GroundModels.SEAT_COLOURS.has(pan))
+				if tip and (nm.contains("green") or nm.contains("mint")):
+					var hue := SEAT_HUE
+					if nm.ends_with("_mcc"):
+						var lv := nm.trim_suffix("_mcc").replace("seat_%s_pan_" % ground, "").replace("seat_%s_" % ground, "")
+						hue = SEAT_HUE_MCC.get("green_l1" if lv.begins_with("green_l1") else lv, SEAT_HUE)
+					m.set_shader_parameter("hue_to", hue)
+					m.set_shader_parameter("hue_mix", 1.0)
+				if tip and not is_pan:
+					m.set_shader_parameter("crease_y", SEAT_PAN_TOP)
+			m.set_shader_parameter("full_fix", sm.resource_name in (GroundModels.FULL_FIX.get(ground, []) as Array))
 			own[sm] = m
 			_stand_mats.append(m)
 		mmi.material_override = own[sm]
+
+
+## The moulded shell of a seat template (fec7e660 17 Dec, moulded seats): the box round its faces that face the seat's
+## front or back (|n.z| > 0.85) and are small (under 0.01 m2, the shell's strips), so a folded pan's stand and side
+## bracket fall outside it and shade as the dark gap; a seat with no such faces (a plain block) keeps its whole box.
+static func _shell_box(mesh: Mesh) -> AABB:
+	var f := mesh.get_faces()
+	var box := AABB()
+	var any := false
+	for i in range(0, f.size() - 2, 3):
+		var n := (f[i + 1] - f[i]).cross(f[i + 2] - f[i])
+		if n.length() < 1e-9 or n.length() * 0.5 > 0.01 or absf(n.normalized().z) < 0.85:
+			continue
+		for j in 3:
+			if any:
+				box = box.expand(f[i + j])
+			else:
+				box = AABB(f[i + j], Vector3.ZERO)
+				any = true
+	return box if any else mesh.get_aabb()
 
 
 ## A sheet of many materials (tools/grounds/atlas_glb.py, its glTF extras "atlas"): the stand shader reads each

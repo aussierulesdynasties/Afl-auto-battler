@@ -30,16 +30,14 @@ def seats(name,col,tread=(78,84,92)):
     a+=R.normal(0,2.0,(Hh,W,1));save(name,a,(12.0,3.2))
 def seat3(name,col):save(name,flat(col,1,2),(1.0,1.0))
 def steps(name,col=(150,152,152)):
-    # aisle stair, 1.2 m wide: concrete treads, dark nosing every 0.4 m up the rake (the handrail is a 3D bar, build.py)
+    # aisle stair, 1.2 m wide: plain concrete (the handrail is a 3D bar, build.py). (18 Dec TREADUV, ORCH 03:00) no painted
+    # nosings, shade bands or side lines: the steps are 3D and each tread's pale front line is mb.py's step_edges (photo 09)
     W,Hh=256,1024;pu=W/1.2;pv=Hh/3.2;a=np.ones((Hh,W,3))*np.array(col,float)
-    for k in range(8):
-        y=Hh-int(round(k*0.4*pv));a[max(0,y-int(0.05*pv)):y]=np.array(col)*0.66;a[max(0,y-int(0.4*pv)):max(0,y-int(0.3*pv))]*=0.93
-    a[:,:3]*=0.8;a[:,-3:]*=0.8
     a+=R.normal(0,2.5,(Hh,W,1));save(name,a,(1.2,3.2))
 steps('aisle_dark',(84,90,98));steps('aisle_light',(176,178,174))
 seat3('seat_navy',(18,80,124));seat3('seat_slate',(70,100,125));seat3('seat_steel',(112,124,134));seat3('seat_grey',(158,158,150))
 # 3D seats (build.py seats3d) wear a plain moulded-plastic colour; the rows they sit on are concrete steps.
-save('tread_dark',flat((92,96,102),2,4),(2.0,2.0));save('tread_dark_riser',flat((70,74,80),2,4),(2.0,2.0))
+save('tread_dark',flat((150,152,152),2,4),(2.0,2.0));save('tread_dark_riser',flat((150,152,152),2,4),(2.0,2.0))  # (17 Dec F11, fec7e660) the rows' concrete: the bowl's, the shade is the renderer's
 save('tread_light',flat((196,198,192),2,3),(2.0,2.0));save('tread_light_riser',flat((168,170,166),2,3),(2.0,2.0))
 # MCC sector (290-8 deg): mossy teal-green seats (director 2026-11-19) on grey concrete rows: the gaps between seats read
 # dark in photo s02 (69,110,102); only the aisle stairs and landings are white

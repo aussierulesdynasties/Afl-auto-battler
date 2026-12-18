@@ -29,11 +29,28 @@ uniform vec3 occ_down = vec3(0.0);
 uniform vec3 occ_low = vec3(0.0);
 uniform vec3 occ_level = vec3(0.0);
 uniform float ref_scale = 1.0;
+// The grass's green taken out at the sky's own energy, as the renderer lights the seat (amb_* x ref_scale), as the stand
+// shader's full_fix: the seats in GroundModels.FULL_FIX.
+uniform bool full_fix = false;
 uniform float sheen_k = 1.0;   // PROBE_SHEEN_OFF (fec7e660 15 Dec, mwt only): the grid/seat-file mirrored term x this
 uniform float paint_pass = 0.0;   // PROBE_PAINTPASS (fec7e660 15 Dec, mwt only): 1 = draw the diffuse paint only (light = lit / this)
 // decode check (film tool PROBE_DECODEQ, fec7e660 15 Dec): 1-6 draws only kt x that facing's decoded light (front back up down
 // right left), no albedo, no renderer light, so one pixel of the seat is its instance numbers as the shader reads them
 uniform int seat_light_debug = 0;
+// Moulded seats (fec7e660 17 Dec, moulded seats): mould > 0 shades each seat across its own shell (seat_lo-seat_hi, in the
+// template's frame): a bright sheen over the top of the shell, the sides falling into near-black gaps, the foot in the
+// row's shadow, and on a backrest the folded pan's lip shadow just above crease_y (the pan's top), so back and pan
+// read as two stacked shells; the normal bends with the roll so the light moves across the shell. hue_mix 1 gives
+// the seat hue_to (linear, luminance 1) at its own brightness. 0 = one flat colour (the other grounds).
+uniform float mould = 0.0;
+uniform vec3 seat_lo = vec3(-0.5);
+uniform vec3 seat_hi = vec3(0.5);
+uniform vec3 hue_to = vec3(1.0);
+uniform float hue_mix = 0.0;
+uniform float crease_y = -1e6;
+varying vec3 seat_p;
+varying vec3 seat_vx;
+varying vec3 seat_vy;
 
 vec3 sky_fix(float y) {
 	if (y < -0.5) {
@@ -75,6 +92,9 @@ vec4 seat_blend(int k) {
 }
 
 void vertex() {
+	seat_p = VERTEX;
+	seat_vx = normalize((MODELVIEW_MATRIX * vec4(1.0, 0.0, 0.0, 0.0)).xyz);
+	seat_vy = normalize((MODELVIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
 	seat_c = INSTANCE_CUSTOM;
 	if (use_seat_light && INSTANCE_CUSTOM.w > 1.5) {
 		seat_c = seat_blend(int(INSTANCE_CUSTOM.x + 0.5));
@@ -85,16 +105,41 @@ void vertex() {
 
 void fragment() {
 	vec3 a = albedo_col.rgb;
+	if (mould > 0.0) {
+		const vec3 LUM = vec3(0.2126, 0.7152, 0.0722);
+		a = mix(a, hue_to * dot(a, LUM), hue_mix);
+		a = mix(a, vec3(dot(a, LUM)), 0.7 * (1.0 - step(seat_lo.y - 0.005, seat_p.y)));   // the stand under a pan
+		vec3 u = clamp((seat_p - seat_lo) / max(seat_hi - seat_lo, vec3(1e-4)), 0.0, 1.0);
+		float sx = 2.0 * u.x - 1.0;
+		float side = smoothstep(0.62, 1.0, abs(sx));
+		float lip = smoothstep(0.86, 1.0, u.y);
+		float sheen = smoothstep(0.6, 0.9, u.y) * (1.0 - 0.5 * smoothstep(0.96, 1.0, u.y)) * (1.0 - side);
+		float crease = step(crease_y, seat_p.y) * (1.0 - smoothstep(crease_y + 0.01, crease_y + 0.06, seat_p.y));
+		NORMAL = normalize(NORMAL + mould * (seat_vx * sign(sx) * side * 0.9 + seat_vy * lip * 0.8));
+		float mk = mix(1.0, 0.12, mould * pow(side, 1.3))
+				* mix(1.0, mix(0.3, 1.0, smoothstep(0.0, 0.2, u.y)), mould)
+				* mix(1.0, 0.3, mould * crease);
+		a *= mk * (1.0 + 1.1 * mould * sheen);
+		a = min(mix(a, vec3(dot(a, LUM)), 0.2 * mould * sheen), vec3(1.0));
+	}
 	ALBEDO = a;
 	ROUGHNESS = roughness_v;
 	SPECULAR = specular_v;
 	vec3 v = normalize(-VERTEX);
 	float n_y = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y;
 	float r_y = (INV_VIEW_MATRIX * vec4(reflect(-v, NORMAL), 0.0)).y;
-	vec3 fix = a * sky_fix(n_y);
+	vec3 fix = a * sky_fix(n_y) * (full_fix && ref_scale > 0.0 ? ref_scale : 1.0);
 	float nv = clamp(dot(NORMAL, v), 0.0, 1.0);
 	vec3 f = vec3(0.04) + (vec3(max(1.0 - roughness_v, 0.04)) - vec3(0.04)) * pow(1.0 - nv, 5.0);
-	fix += f * sky_fix(r_y) * ref_scale * (1.0 - roughness_v * 0.6);
+	vec3 fr = f * (1.0 - roughness_v * 0.6);
+	if (mould > 0.0) {   // (17 Dec D5, fec7e660) the renderer's own reflection weight (mobile environment BRDF), not
+		// Schlick: side-on, Schlick gave ~0.5 where the renderer reflects ~0.1, so the green taken out left purple-pink
+		vec4 gr = roughness_v * vec4(-1.0, -0.0275, -0.572, 0.022) + vec4(1.0, 0.0425, 1.04, -0.04);
+		vec2 ge = vec2(-1.04, 1.04) * (min(gr.x * gr.x, exp2(-9.28 * nv)) * gr.x + gr.y) + gr.zw;
+		float f0 = 0.16 * specular_v * specular_v;
+		fr = vec3(ge.x * f0 + ge.y * clamp(50.0 * f0, 0.0, 1.0));
+	}
+	fix += fr * sky_fix(r_y) * ref_scale;
 	float down_k = smoothstep(0.8, 0.97, -n_y);
 	if (use_grass_view && down_k > 0.0) {
 		vec3 wn = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz;
@@ -104,7 +149,7 @@ void fragment() {
 			hid = 1.0 - texture(grass_view, q.xzy).r;
 		}
 		fix += a * occ_at(n_y) * hid * down_k;
-		fix += f * (occ_at(r_y) + sky_fix(r_y) * (1.0 - ref_scale)) * hid * down_k * (1.0 - roughness_v * 0.6);
+		fix += fr * (occ_at(r_y) + sky_fix(r_y) * (1.0 - ref_scale)) * hid * down_k;
 	}
 	if (use_seat_light && seat_c.w > 1.5) {
 		vec3 lo = mod(seat_c.xyz, 256.0);

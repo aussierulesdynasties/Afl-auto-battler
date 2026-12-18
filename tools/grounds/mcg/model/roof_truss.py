@@ -41,11 +41,13 @@ def build(MB, D, periodic, pol, zroof, col):
     # down across two bays to the roof) with one cable along the tops. No heavy ties: the 0.45 m four-mast ties read as a
     # floating diamond fence (survey g1/g3/g4, AGY 20:48).
     mm = MB('masts')
+    # (f34, builder 2, 16 Dec) each foot on the block roof under it: mcg.json facade top there, never above Z0
+    zf = lambda b: min([Z0] + [s[2] for s in D['facade'] if s[0] <= b % 360 < s[1]])
     tops, edges, feet = [], [], []
     for b in BS:
         o = ro(b)[0]; ze = zroof(b, o); zt = ze + RISE_K * (top(b)[0] - ze)
         tops.append(P3(b, o, zt)); edges.append(P3(b, o, ze + 0.3)); feet.append((b, o))
-        mm.beam(P3(b, o, Z0), P3(b, o, ze), MAST_LO, MAST_LO, MAT)  # below the roof: the full tube
+        mm.beam(P3(b, o, zf(b)), P3(b, o, ze), MAST_LO, MAST_LO, MAT)  # below the roof: the full tube
         z1 = ze + 0.55 * (zt - ze); z2 = zt - TIP
         mm.beam(P3(b, o, ze), P3(b, o, z1), MAST_LO, MAST_LO, MAT)  # out of the roof's back edge
         mm.beam(P3(b, o, z1), P3(b, o, z2), MAST_HI, MAST_HI, MAT)  # tapering
@@ -56,7 +58,7 @@ def build(MB, D, periodic, pol, zroof, col):
     for i in range(n - 1):
         mm.beam(tops[i], tops[i + 1], CABLE, CABLE, MAT)  # along the tops
         (b1, o1), (b2, o2) = feet[i], feet[i + 1]
-        zl = Z0 + 1.0; zu = min(rh(b1)[0], rh(b2)[0]) - 4.5
-        mm.beam(P3(b1, o1, zl), P3(b2, o2, zu), CHORD, CHORD, MAT); mm.beam(P3(b1, o1, zu), P3(b2, o2, zl), CHORD, CHORD, MAT)
+        zl1, zl2 = zf(b1) + 1.0, zf(b2) + 1.0; zu = min(rh(b1)[0], rh(b2)[0]) - 4.5
+        mm.beam(P3(b1, o1, zl1), P3(b2, o2, zu), CHORD, CHORD, MAT); mm.beam(P3(b1, o1, zu), P3(b2, o2, zl2), CHORD, CHORD, MAT)
     mm.build(col)
     print('roof_truss: %d masts' % n)
