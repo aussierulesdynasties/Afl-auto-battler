@@ -10,6 +10,7 @@ shader_type spatial;
 render_mode skip_vertex_transform, cull_disabled;
 
 #include "res://scripts/ui/match/oval3d_crowd_dress.gdshaderinc"
+#include "res://scripts/ui/match/oval3d_crowd_light.gdshaderinc"
 
 uniform sampler2D atlas : source_color, filter_linear_mipmap, repeat_disable;
 uniform float columns = 16.0;
@@ -55,6 +56,7 @@ varying flat vec3 c_gb;
 varying flat vec3 c_gp;
 varying flat int g_design;
 varying flat vec4 flags;
+varying flat vec4 c_pl;   // his seat's light and turn (oval3d_crowd_light: crowd_pass)
 
 void vertex() {
 	vec3 o = (MODEL_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
@@ -66,10 +68,26 @@ void vertex() {
 	local = vec2(card_x0 + VERTEX.x * card_w, card_y0 + VERTEX.y * card_h);
 	vec3 w = o + r * local.x * sc + vec3(0.0, 1.0, 0.0) * local.y * sc;
 	VERTEX = (VIEW_MATRIX * vec4(w, 1.0)).xyz;
+	// A supporter the camera's near cut would slice (Oval3DBroadcast.NEAR, rule 2.101: nobody nearer the lens is drawn) is
+	// not drawn at all, never a headless torso or loose legs: when a 1 m ball round his middle (0.7 m above his seat's
+	// origin) reaches in front of the near plane, his card folds to one point (fec7e660 15 Dec, 43fdc94f 23:58).
+	// abs(clip z) > clip w: in front of the near plane under either depth convention.
+	vec4 mid_v = VIEW_MATRIX * vec4(o + vec3(0.0, 0.7 * sc, 0.0), 1.0);
+	vec4 mid_c = PROJECTION_MATRIX * vec4(mid_v.xy, mid_v.z + sc, 1.0);
+	if (abs(mid_c.z) > mid_c.w) {
+		VERTEX = vec3(0.0);
+	}
 	vec3 to_cam = CAMERA_POSITION_WORLD - o;
 	to_cam = normalize(vec3(to_cam.x, 0.0, to_cam.z));
+	vec4 ic = crowd_ic(INSTANCE_CUSTOM);
+	c_pl = crowd_pass(INSTANCE_CUSTOM);
+	// Under the bake the card is lit as the man it shows faces: his seat's front (the turn byte crowd_light reads), not the
+	// camera (fec7e660 15 Dec: a stand facing the sun, seen from the side, took almost none of it; the 2024 photo's sunlit
+	// crowd reads 0.96 of the sunlit turf, the cards 0.15-0.25).
+	if (use_crowd_light) {
+		to_cam = crowd_front(c_pl.z);
+	}
 	NORMAL = normalize((VIEW_MATRIX * vec4(normalize(to_cam + vec3(0.0, 0.15, 0.0)), 0.0)).xyz);
-	vec4 ic = INSTANCE_CUSTOM;
 	float s = ic.z * 97.0;
 	float fr = mod(floor((now * mix(0.8, 1.2, hash(s + 21.0)) + ic.x * 30.0) * card_fps), 8.0);
 	float side = crowd_side(ic);
@@ -149,9 +167,16 @@ void fragment() {
 			}
 		}
 	}
-	ALBEDO = base * clamp((s > 0.03 ? s : 0.6) * shade_lift, 0.0, 1.0);
+	ALBEDO = crowd_paint(base) * clamp((s > 0.03 ? s : 0.6) * shade_lift, 0.0, 1.0);
 	ALPHA = c.a;
 	ALPHA_SCISSOR_THRESHOLD = 0.5;
 	ROUGHNESS = 0.9;
 	SPECULAR = 0.1;
+	if (use_crowd_light) {
+		vec3 v = normalize(-VERTEX);
+		vec3 wn = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
+		vec3 wr = normalize((INV_VIEW_MATRIX * vec4(reflect(-v, NORMAL), 0.0)).xyz);
+		AO = 0.0;
+		EMISSION = crowd_light(ALBEDO, wn, wr, dot(NORMAL, v), 0.9, 0.1, c_pl);
+	}
 }

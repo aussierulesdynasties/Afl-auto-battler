@@ -30,16 +30,14 @@ def seats(name,col,tread=(78,84,92)):
     a+=R.normal(0,2.0,(Hh,W,1));save(name,a,(12.0,3.2))
 def seat3(name,col):save(name,flat(col,1,2),(1.0,1.0))
 def steps(name,col=(150,152,152)):
-    # aisle stair, 1.2 m wide: concrete treads, dark nosing every 0.4 m up the rake (the handrail is a 3D bar, build.py)
+    # aisle stair, 1.2 m wide: plain concrete (the handrail is a 3D bar, build.py). (18 Dec TREADUV, ORCH 03:00) no painted
+    # nosings, shade bands or side lines: the steps are 3D and each tread's pale front line is mb.py's step_edges (photo 09)
     W,Hh=256,1024;pu=W/1.2;pv=Hh/3.2;a=np.ones((Hh,W,3))*np.array(col,float)
-    for k in range(8):
-        y=Hh-int(round(k*0.4*pv));a[max(0,y-int(0.05*pv)):y]=np.array(col)*0.66;a[max(0,y-int(0.4*pv)):max(0,y-int(0.3*pv))]*=0.93
-    a[:,:3]*=0.8;a[:,-3:]*=0.8
     a+=R.normal(0,2.5,(Hh,W,1));save(name,a,(1.2,3.2))
 steps('aisle_dark',(84,90,98));steps('aisle_light',(176,178,174))
 seat3('seat_navy',(18,80,124));seat3('seat_slate',(70,100,125));seat3('seat_steel',(112,124,134));seat3('seat_grey',(158,158,150))
 # 3D seats (build.py seats3d) wear a plain moulded-plastic colour; the rows they sit on are concrete steps.
-save('tread_dark',flat((92,96,102),2,4),(2.0,2.0));save('tread_dark_riser',flat((70,74,80),2,4),(2.0,2.0))
+save('tread_dark',flat((150,152,152),2,4),(2.0,2.0));save('tread_dark_riser',flat((150,152,152),2,4),(2.0,2.0))  # (17 Dec F11, fec7e660) the rows' concrete: the bowl's, the shade is the renderer's
 save('tread_light',flat((196,198,192),2,3),(2.0,2.0));save('tread_light_riser',flat((168,170,166),2,3),(2.0,2.0))
 # MCC sector (290-8 deg): mossy teal-green seats (director 2026-11-19) on grey concrete rows: the gaps between seats read
 # dark in photo s02 (69,110,102); only the aisle stairs and landings are white
@@ -80,12 +78,26 @@ save('glass',a,(3.0,3.2))
 # Steel: painted white towers, MCG blue roof trusses, galvanised grey, black screen.
 for nm,col in (('steel_white',(234,236,234)),('steel_blue',(92,118,140)),('steel_galv',(156,160,164)),('steel_dark',(62,66,72)),('screen',(18,20,24)),('paint_white',(238,238,234))):
     save(nm,flat(col,2,4),(2.0,2.0))
-# Light tower head: frame of 4 x 8 lamps, white frame, grey lamp faces with a bright rim.
-a=np.ones((N,N,3))*np.array((236,236,232),float);cu,cv=N/8,N/4
-for i in range(8):
-    for j in range(4):
-        x0,y0=int(i*cu+8),int(j*cv+10);x1,y1=int((i+1)*cu-8),int((j+1)*cv-10)
-        a[y0:y1,x0:x1]=(176,182,186);a[y0+6:y1-6,x0+6:x1-6]=(92,98,104)
+# Light tower head (ORCH 15 Dec 22:22, photo 03 at full size, tower 3's head, rows 88-296): a WHITE frame in four tiers
+# on white shelves (from the top 0-0.283, 0.296-0.517, 0.533-0.742, 0.758-0.976), each with three rows of round lamps
+# (dark grey lenses 0.48 m across, 0.6 of their spacing as photo 03's, a pale ring) 16, 14, 12, 10 across as the head narrows, mid-grey back panels behind its
+# middle, posts at quarters. Image row 0 = the head's top. Night (oval3d_lamp): the lenses and panels (under sRGB ~196)
+# glow, the white frame goes dark.
+a=np.ones((N,N,3))*np.array((236,236,232),float)+fine(N,2)[:,:,None]
+TIERS=((0.0,0.283,(0.058,0.146,0.227),16),(0.296,0.517,(0.33,0.396,0.46),14),(0.533,0.742,(0.573,0.63,0.686),12),(0.758,0.976,(0.807,0.863,0.92),10))
+PANELS=(((0.30,0.66),(0.14,0.23)),((0.28,0.69),(0.36,0.50)),((0.28,0.70),(0.565,0.72)),((0.28,0.53),(0.84,0.97)),((0.71,0.92),(0.84,0.97)))
+for (u0,u1),(f0,f1) in PANELS:a[int(f0*N):int(f1*N),int(u0*N):int(u1*N)]=(190,193,196)
+Y,X=np.mgrid[0:N,0:N]/float(N)
+for t0,t1,rows,n in TIERS:
+    wm=13.5-6.7*(0.5*(t0+t1))  # the head's width there (m): 13.5 at the top, 6.8 at the foot
+    ru,rv=0.24/wm,0.24/13.5
+    for fr in rows:
+        for k in range(n):
+            uc=0.04+0.92*(k+0.5)/n;d=((X-uc)/ru)**2+((Y-fr)/rv)**2
+            a[d<1.6]=(214,216,218);a[d<1.0]=(136,142,148)
+for f0 in (0.0,0.283,0.517,0.742,0.976):  # the shelves: white bars, a thin grey line under each
+    a[int(f0*N):int(f0*N)+14]=(244,244,240);a[int(f0*N)+14:int(f0*N)+18]=(188,190,192)
+for uc in (0.0,0.25,0.5,0.75,1.0):a[:,max(0,int(uc*N)-5):int(uc*N)+5]=(240,240,236)  # the frame's posts
 save('lamps',a,(1,1))
 # Paving: light concourse concrete, 1.2 m saw joints; asphalt; grass.
 a=flat((196,192,184),5,10);p=N/2.4
@@ -122,4 +134,7 @@ def _white(a,pu,pv):  # white precast with a dark window strip per floor and pan
 def _blue(a,pu,pv):  # screen back (GE f045, f225): dark slate cladding, vertical seams every 1.5 m
     for k in range(4):a[:,int(k*1.5*pu):int(k*1.5*pu)+4]*=0.78
 facade('fac_band',(44,54,66),_band);facade('fac_grey',(196,198,198),_grey);facade('fac_white',(214,216,212),_white);facade('fac_blue',(62,68,76),_blue)
+# (j15 j11) the Ponsford's stairs per tier toward ground 04 (build.py STAIR_PO_TIER): L1 ~0.8, L2 ~0.9 of their seats.
+# Last, so their noise draws leave every tile above byte-identical to main's
+steps('aisle_po1',(149,145,139));steps('aisle_po2',(201,215,211))
 json.dump(TILE,open(OUT+'tiles.json','w'),indent=0);print(sorted(TILE))

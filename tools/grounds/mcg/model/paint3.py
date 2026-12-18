@@ -252,10 +252,12 @@ t = T(47.3, DK)
 for z in np.arange(0.75, 23.5, 0.75): t.hl(z, 0.03, (66, 74, 82))
 for u in (7.92, 13.19): t.vl(u, 0.05, mul=0.8)
 t.hl(4.0, 0.3, (150, 158, 164), u0=0, u1=23.8); t.hl(2.6, 0.3, (150, 158, 164), u0=26.7, u1=47.3)
-t.hl(16.6, 0.22, (150, 158, 164), u0=13.19, u1=23.8); t.hl(12.4, 0.2, (150, 158, 164), u0=19.8, u1=23.8)
-for u0, u1 in ((8.7, 12.5), (13.9, 19.8)): t.win(u0, u1, 8.5, 15.2, GL, FR, nx=3, ny=2, fw=0.08)
+# (17 Dec A7 paint, fec7e660) his D2 "odd pattern on wall": the right building's pale lines (16.6, 12.4) and glazing
+# (8.5-15.2) did not meet the left building's floors; Google Earth shows both blocks' lines at about 9.35 and 15.0
+for u0, u1 in ((8.7, 12.5), (13.9, 19.8)): t.win(u0, u1, 9.9, 14.5, GL, FR, nx=3, ny=2, fw=0.08)
 t.rect(23.8, 26.7, 0, 23.5, (40, 46, 54))  # recessed slot between the two buildings
-for z in (9.35, 15.0): t.hl(z, 0.22, (150, 158, 164), u0=26.7, u1=47.3)
+for u0, u1 in ((0, 23.8), (26.7, 47.3)):  # (17 Dec D2) both buildings
+    for z in (9.35, 15.0): t.hl(z, 0.22, (150, 158, 164), u0=u0, u1=u1)
 for u0, u1, z0, z1 in ((43.7, 46.5, 15.6, 22.3), (36.9, 39.2, 15.6, 22.3), (26.9, 30.4, 15.6, 22.3),
                        (43.5, 46.5, 9.9, 14.5), (26.9, 34.7, 9.9, 14.5), (43.5, 46.5, 3.1, 8.8), (26.9, 30.2, 3.1, 8.8)):
     t.win(u0, u1, z0, z1, GL, FR, nx=max(1, round((u1 - u0) / 1.6)), ny=2, fw=0.08)
@@ -286,13 +288,32 @@ t.save('uc_soffit')
 t = T(6.0, (96, 100, 104))
 for u in np.arange(0, 6, 1.2): t.vl(u, 0.03, col=(86, 90, 94))
 t.save('uc_floor')
-N = 768; a = np.ones((N, N, 3)) * np.array((168, 174, 174), float) + R.normal(0, 3, (N, N, 1)); p = N / 6.0
+# (17 Dec D1, fec7e660) his D1 "strange texture": the block roofs wore the wall concrete and the stand roof sheeting
+# (skid marks on a flat roof). Google Earth (b 318 oblique): a plain pale grey membrane (roof 190, 190, 182 where the
+# plaza reads 206, 191, 176), so the paving's paint (186, 178, 164) times that; its solar panels dark slate (74, 88, 99
+# there) in long rows. deck_roof: 8 m square at 64 px a metre, soft blotches, faint 1 m sheet laps, no direction.
+def periodic_blot(n, cells, rng):  # smooth tileable noise in -1..1: a periodic low-res grid, cubic-upsampled, middle cut
+    g = rng.uniform(-1, 1, (cells, cells)); big = np.tile(g, (3, 3))
+    im = Image.fromarray(((big + 1) * 127.5).astype(np.float32), 'F').resize((3 * n, 3 * n), Image.BICUBIC)
+    return np.asarray(im)[n:2 * n, n:2 * n] / 127.5 - 1
+RD = np.random.default_rng(1217); p = 64; N = 8 * p; DECK = np.array((172.0, 176.0, 170.0))
+m = 1 + 0.05 * periodic_blot(N, 4, RD) + 0.025 * periodic_blot(N, 16, RD)
+a = DECK * m[..., None] + RD.normal(0, 1.5, (N, N, 1))
+for k in range(8):  # sheet laps every metre, a soft 2 px line
+    a[:, k * p:k * p + 2] *= 0.95
+Image.fromarray(np.clip(a, 0, 255).round().astype(np.uint8), 'RGB').save(OUT + 'deck_roof.png'); TILE['deck_roof'] = (8.0, 8.0)
+# the solar tile, 6 m square at 128 px a metre (its layout kept: two rows of 0.9 x 2.0 m modules a metre apart)
+p = 128; N = 6 * p
+a = DECK * (1 + 0.04 * periodic_blot(N, 3, RD))[..., None] + RD.normal(0, 1.5, (N, N, 1))
 for r0 in (0.5, 3.5):
     for c in np.arange(0.05, 5.9, 1.0):
         y0, y1, x0, x1 = int(r0 * p), int((r0 + 2.0) * p), int(c * p), int((c + 0.9) * p)
-        a[y0:y1, x0:x1] = np.array((52, 66, 92), float) + R.normal(0, 3, (y1 - y0, x1 - x0, 1))
-        a[y0:y1:int(p / 3), x0:x1] = (150, 160, 176); a[y0:y1, x0:x1:int(p / 3)] = (150, 160, 176)
-Image.fromarray(np.clip(a, 0, 255).astype(np.uint8)).save(OUT + 'solar.png'); TILE['solar'] = (6.0, 6.0)
+        a[y0:y1, x0:x1] = np.array((44.0, 52.0, 63.0)) + RD.normal(0, 1.5, (y1 - y0, x1 - x0, 1))
+        a[y0:y1:int(p / 6), x0:x1] = (58, 67, 79); a[y0:y1, x0:x1:int(p / 6)] = (58, 67, 79)  # cells, faint
+        for sl in ((slice(y0, y0 + 3), slice(x0, x1)), (slice(y1 - 3, y1), slice(x0, x1)),
+                   (slice(y0, y1), slice(x0, x0 + 3)), (slice(y0, y1), slice(x1 - 3, x1))):
+            a[sl] = (132, 138, 142)  # the module's aluminium frame
+Image.fromarray(np.clip(a, 0, 255).round().astype(np.uint8), 'RGB').save(OUT + 'solar.png'); TILE['solar'] = (6.0, 6.0)
 # Gate terrace: red-brown paving on the deck behind the balustrade.
 a = np.ones((N, N, 3)) * np.array((150, 112, 94), float) + R.normal(0, 4, (N, N, 1))
 for k in range(0, N, N // 6): a[k:k + 2] *= 0.85; a[:, k:k + 2] *= 0.85

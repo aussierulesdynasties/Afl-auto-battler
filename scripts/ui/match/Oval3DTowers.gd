@@ -32,7 +32,10 @@ const ATTEN := 0.55
 ## The light the towers together put on the middle of the ground. Measured with
 ## tools/visual/capture_night3d.gd: open grass under the MCG's towers a little brighter and
 ## yellower than a fine day's (rule 2.81), as lit turf reads on a night broadcast.
-const CENTRE_LIGHT := 1.5
+## Cut to a third with the night's exposure opened 2.8 times (Oval3DTurf.TOWER_NIGHT_OPEN), 11 Dec 2026: the stands
+## catch only the ambient spill, so at 1.5 the turf ran far too bright for them (turf to the MCG's top deck 3.06, 2.31
+## before the day's turf gain, against 1.63 in the real night photos); now 1.67, the night turf near the day's.
+const CENTRE_LIGHT := 0.48
 ## The share of all the towers' light carried by the shadow-throwing beams, shared among those
 ## that throw one (the rest is every tower's spill). Each shadow takes its beam's light out of
 ## the turf behind a man, so with the beams carrying most of the light each shadow reads, faintly,
@@ -52,6 +55,11 @@ const GLOW_SIZE := 34.0
 ## redraws the screen and would paint over anything see-through drawn before it), like the club
 ## rings, and still hidden behind a stand or a roof in front of them.
 const GLOW_PRIORITY := Material.RENDER_PRIORITY_MAX
+## In rain each head's light spreads into a wide bright haze (the MCG rain photo, 1 Apr 2024, from high behind the
+## western goals: a glow about 60 m across round each lit head, against 34 m of halo in dry air): the glow's size and
+## its halo's strength while it rains (set_rain).
+const RAIN_GLOW_GROW := 3.0
+const RAIN_HALO := 0.6
 ## The roof-line lights (m across).
 const DOT_SIZE := 1.6
 ## The least gap between two roof-line lights (m).
@@ -79,6 +87,11 @@ var _order: Array[int] = []         # the banks in the order they get a shadow, 
 var _glows: Array[MeshInstance3D] = []
 ## Every lamp face: [MeshInstance3D, surface, its lit material].
 var _lamps: Array = []              # [MeshInstance3D, surface, lit material] of every lamp face
+## Each lamp face's own material while the towers are off, by its place in _lamps: the stands' light that
+## Oval3DTurf.light_stands gave it, or none. Switched off, a face had none put back, the model's plain material, so by
+## day the lamp faces alone took the sky's whole bounce off the grass: the MCG's white heads read sage green (the
+## director's f32, 16 Dec 2026).
+var _lamp_day: Array = []
 ## The glows' material.
 var _glow_mat: ShaderMaterial
 ## The roof-line lights, or null.
@@ -87,6 +100,17 @@ var _roofline: MultiMeshInstance3D
 var _shadows := 4
 ## How far the lights are up: 0 off, 1 a night game (set_level).
 var level := 0.0
+## Whether it is raining (set_rain): the heads' glow spreads.
+var rain := false
+## How strongly the rain's glow shows (set_rain): 1 against a dark sky, less against a day's bright cloud.
+var rain_glow := 1.0
+
+
+## Rain on or off: the heads' glow spreads into the falling water (RAIN_GLOW_GROW, RAIN_HALO), at strength glow.
+func set_rain(on: bool, glow := 1.0) -> void:
+	rain = on
+	rain_glow = glow
+	set_level(level)
 
 
 ## The towers for a ground model laid in `oval` (GroundModels.instantiate's root).
@@ -238,16 +262,29 @@ func set_level(k: float) -> void:
 		beams[i].light_energy = (total * share / n if beam else 0.0) * _beam_k[i] * level
 	for g in _glows:
 		g.visible = on
+		(g.mesh as QuadMesh).size = Vector2.ONE * GLOW_SIZE * (RAIN_GLOW_GROW if rain else 1.0)
 	if _glow_mat != null:
-		_glow_mat.set_shader_parameter("strength", minf(1.0, level * 4.0))
+		# in rain the heads burn full and their light spreads wide in the falling water
+		_glow_mat.set_shader_parameter("strength", rain_glow if rain else minf(1.0, level * 4.0))
+		_glow_mat.set_shader_parameter("halo_amount", RAIN_HALO if rain else 0.45)
+		_glow_mat.set_shader_parameter("cone", 1.0 if rain else 0.0)
 	var nt := _night_share(level)
 	if _roofline != null:
 		_roofline.visible = on
 		(_roofline.material_override as ShaderMaterial).set_shader_parameter("strength", lerpf(HEAD_GLOW_DAY, 1.0, nt))
-	for l in _lamps:
+	_lamp_day.resize(_lamps.size())
+	for j in _lamps.size():
+		var l: Array = _lamps[j]
 		if l.size() > 3:   # a roof lamp face: the day's brightness with the towers on by day, the night share at night
 			(l[2] as BaseMaterial3D).emission_energy_multiplier = lerpf(float(l[3]), float(l[4]), nt)
-		(l[0] as MeshInstance3D).set_surface_override_material(int(l[1]), l[2] if on else null)
+		var mi := l[0] as MeshInstance3D
+		var cur := mi.get_surface_override_material(int(l[1]))
+		if cur != l[2]:
+			_lamp_day[j] = cur
+			if cur is ShaderMaterial and (cur as ShaderMaterial).shader.resource_path.ends_with("/oval3d_stand.gdshader"):
+				(cur as ShaderMaterial).set_shader_parameter("full_fix", true)   # the stands' grey at full strength (oval3d_stand)
+		# a roof lamp face off: its own pale glass by day (l[5], f22); a tower head's: the light it had before (f32)
+		mi.set_surface_override_material(int(l[1]), l[2] if on else (l[5] if l.size() > 5 else _lamp_day[j]))
 
 
 ## Every lamp vertex of the model, in the oval's space; the lamp surfaces kept to light up.
@@ -320,6 +357,13 @@ const ROOF_LAMP := "roof_lamp"
 ## so less of each face is lit): 0.006 / 0.008 / 0.010 -> 75 / 107 / 128 px each, so 0.010. The share depends on the night
 ## light on the faces, so fit it again when the deck night light lands.
 const ROOF_LAMP_NIGHT := 0.010
+## Their faces with the towers off (a fine day): this share of the model's own glow, pale glass. The model bakes them lit
+## (R2 is an event with every head on), and the full glow showed by day as a row of white boxes over the Warne's top seats
+## (the director's fly-around f22, 16 Dec, 43fdc94f 01:10); dark unlit glass (paint x 0.15) then drew them pure black
+## under the roof: "you just turned the lights off" (his f22; 43fdc94f 07:50: pale glass panels, as the towers' by day).
+const ROOF_LAMP_DAY := 0.05
+## The slats between the faces' bands with the towers off: unlit, their paint times this (charcoal).
+const ROOF_SLAT_OFF := 0.15
 ## How the roof lamps' glow is hidden (oval3d_glow_lens): its quads reach up through the roof just above the lamps, and
 ## the depth test cut them off there in a straight line no night photo shows (13 Dec). R2's night frame, grey 0.2 lamp
 ## spacings below that line -> on it: depth test 72 -> 20 (the cut); faded out before the surface behind, 72 -> 12 (still
@@ -359,8 +403,17 @@ func _roof_lights(model: Node3D, oval: Node3D) -> MultiMeshInstance3D:
 				if m != null and m.resource_name.to_lower() in [ROOF_LAMP, ROOF_LAMP + "_slat"] and m.emission_enabled:
 					var dim := m.duplicate() as BaseMaterial3D
 					dim.emission_energy_multiplier = m.emission_energy_multiplier * ROOF_LAMP_NIGHT
+					# with the towers off the faces are pale glass: a share of the model's own glow (ROOF_LAMP_DAY); the slats
+					# between their bands are unlit, dark (at that share they took the grass's bounce and read green, f22)
+					var off := m.duplicate() as BaseMaterial3D
+					if m.resource_name.to_lower() == ROOF_LAMP:
+						off.emission_energy_multiplier = m.emission_energy_multiplier * ROOF_LAMP_DAY
+					else:
+						off.emission_enabled = false
+						off.albedo_color = Color(m.albedo_color * ROOF_SLAT_OFF, m.albedo_color.a)
+					mi.set_surface_override_material(si, off)
 					# + the day and night brightness: set_level slides between them by how dark it is (_night_share)
-					_lamps.append([mi, si, dim, m.emission_energy_multiplier, dim.emission_energy_multiplier])
+					_lamps.append([mi, si, dim, m.emission_energy_multiplier, dim.emission_energy_multiplier, off])
 		# Fitted to night photo n1's radial curve round its far row's lamps (13 Dec): grey level by distance from the
 		# nearest lamp, in lamp spacings, over 0-1.2 spacings (n1 247 at the middle, 198 at 0.5, 145 at 1.0). The game
 		# side was modelled exactly: these quads add linear light after the film, drawn at the 3D view's half size, over

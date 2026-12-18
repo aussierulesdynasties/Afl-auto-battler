@@ -71,8 +71,10 @@ def box(a, b, t, col):
             verts.append(list(c[k]) + list(n) + list(col))
 
 
-def lattice(a, b, w, col=STEEL):
-    """A square lattice from a to b, side w: four chords and a zigzag brace on each face."""
+def lattice(a, b, w, col=STEEL, legged=()):
+    """A square lattice from a to b, side w: four chords and a zigzag brace on each face. legged: the corners whose
+    chord runs on down to the building (legs()); a face's lowest brace that would start on a chord cut at the roof and
+    climb to a legged one is left out (from outside it ended in mid-air at the fascia: f28, 43fdc94f 02:03)."""
     a = np.asarray(a, float)
     b = np.asarray(b, float)
     d = b - a
@@ -90,6 +92,8 @@ def lattice(a, b, w, col=STEEL):
     for f in range(4):
         c0, c1 = corners[f], corners[(f + 1) % 4]
         for i in range(n):
+            if i == 0 and (f + 1) % 4 in legged and f not in legged:
+                continue
             p = a + d * (ln * i / n)
             q = a + d * (ln * (i + 1) / n)
             if i % 2 == 0:
@@ -191,9 +195,115 @@ def clear_of(under, a, b, drop):
     return b
 
 
+class Structure:
+    """The model's own building (every mesh but the hidden frames and the masts): where a back stay lands."""
+
+    def __init__(self, meshes):
+        t = np.concatenate([t for name, mat, t in meshes if name not in ("trusses", "masts")])
+        self.v0 = t[:, 0]
+        self.e1 = t[:, 1] - self.v0
+        self.e2 = t[:, 2] - self.v0
+        self.c = t.mean(1)
+
+    def hit(self, o, d, reach):
+        """Distance along unit d from o to the first face of the building within reach, or None."""
+        k = np.nonzero(np.linalg.norm(self.c - o, axis=1) < reach + 30.0)[0]
+        v0, e1, e2 = self.v0[k], self.e1[k], self.e2[k]
+        h = np.cross(d, e2)
+        a = (e1 * h).sum(1)
+        ok = np.abs(a) > 1e-9
+        f = np.zeros_like(a)
+        f[ok] = 1.0 / a[ok]
+        s = o - v0
+        u = f * (s * h).sum(1)
+        q = np.cross(s, e1)
+        v = f * (q @ d)
+        t = f * (e2 * q).sum(1)
+        t = t[ok & (u >= 0) & (v >= 0) & (u + v <= 1) & (t > 1.0) & (t < reach)]
+        return float(t.min()) if len(t) else None
+
+
+# The back stay (photo 22, 2023, the Warne's frames from Brunton Avenue): one blue tube from each frame down and out
+# onto the stand's outside wall where it steps out below the roof (the bays), pinned there by a plate; no lattice. The
+# model's wall stands right under each frame's head and steps out 4-25 m further down: the stay aims at the first
+# step at least STAY_MIN_DEG off vertical and lands on whatever of the building its line meets first (the step's wall,
+# or a deck or plant room on the way). Where the wall never steps out under a frame there is nothing to tie to: no stay.
+STAY_W = 0.45      # the tube (photo 22: about a quarter of the frame's 2 m lattice)
+STAY_DY = (10, 30)  # m under the head searched for the wall's step
+STAY_MIN_OUT = 4.0  # m the step stands out past the head
+STAY_MIN_DEG = 18.0
+STAY_SHORT = 5.0   # m: a stay shorter than this is dropped (its line meets the wall's top under the head)
+STAY_PLATE = 1.1   # the plate it lands on, m a side
+
+
+def stay(struct, head):
+    """Where the back stay from head lands on the building: (landing point, its direction), or (None, None)."""
+    out = np.array([head[0], 0.0, head[2]])
+    out /= np.linalg.norm(out)
+    rh = math.hypot(head[0], head[2])
+    for dy in range(STAY_DY[0], STAY_DY[1] + 1):
+        o = out * (rh + 90.0) + np.array([0.0, head[1] - dy, 0.0])
+        t = struct.hit(o, -out, 120.0)  # the outermost of the building at that height
+        if t is None:
+            continue
+        w = o - out * t
+        dr = math.hypot(w[0], w[2]) - rh
+        if dr < max(STAY_MIN_OUT, dy * math.tan(math.radians(STAY_MIN_DEG))):
+            continue
+        ln = float(np.linalg.norm(w - head))
+        d = (w - head) / ln
+        tc = struct.hit(head, d, ln)
+        land = head + d * (tc if tc is not None else ln)
+        if np.linalg.norm(land - head) < STAY_SHORT:
+            return None, None
+        return land, d
+    return None, None
+
+
+# A mast's legs (photo 22, 2023, the Warne's frames from Brunton Avenue: every member ends on the concrete). A chord of
+# the mast's lattice outside the roof's outline runs on straight down onto the wall top or deck under it, if one is
+# within LEG_REACH; cut at the roof's underside it hung in mid-air in front of the stand's back wall (the director's
+# fly-around f28, 16 Dec, "beams just hanging in the air"; 43fdc94f 01:55). Under the roof a chord still stops at the
+# underside (R2 from the seats: mast feet 0.8 m below it, no legs).
+# The legs measure 2.4-7.5 m; at bearing 192 the building is 10.8 m down, a gap at the roof's back edge where a leg
+# would stand under the roof's outline in view of the seats: none there.
+LEG_REACH = 8.0
+
+
+def legs(struct, under, a, b, w):
+    """Run each chord of the mast lattice a->b (a its foot) that lies outside the roof's outline down to the building.
+    Returns the corners (lattice()'s order) that got a leg."""
+    d = (b - a) / np.linalg.norm(b - a)
+    up = np.array([0.0, 1.0, 0.0]) if abs(d[1]) < 0.9 else np.array([1.0, 0.0, 0.0])
+    u = np.cross(d, up)
+    u /= np.linalg.norm(u)
+    v = np.cross(d, u)
+    got = set()
+    for k, (su, sv) in enumerate(((-1, -1), (1, -1), (1, 1), (-1, 1))):
+        p0 = p = a + (su * u + sv * v) * w / 2
+        out = np.array([p[0], 0.0, p[2]]) / math.hypot(p[0], p[2])
+        # a chord wholly under the roof stops at its underside, behind the fascia from outside; one whose outer face
+        # stands past the roof's edge showed in front of the fascia (f28 at bearing 85.4, 43fdc94f 02:03): a leg
+        if under.at(p + out * CHORD * 0.75) is not None:
+            continue
+        # a leg right at the roof's back edge steps out (at most 0.25 m) until its inner face clears the outline; it
+        # leans out from the chord's foot to there, one straight member (a step in it showed as a kink in f28)
+        s = next((s for s in np.arange(0.0, 0.26, 0.025) if under.at(p + out * (s - CHORD * 0.75)) is None), None)
+        if s is None:
+            continue
+        p = p + out * s
+        t = struct.hit(p + np.array([0.0, -0.05, 0.0]), np.array([0.0, -1.0, 0.0]), LEG_REACH)
+        if t is not None:
+            box(p - np.array([0.0, t + 0.05 + 0.1, 0.0]), p0 + d * CHORD, CHORD, STEEL)
+            got.add(k)
+    return got
+
+
 def main():
     _, meshes = load(GLB)
     under = Underside(meshes)
+    struct = Structure(meshes)
+    missed = nlegs = 0
     tris = np.concatenate([t for name, mat, t in meshes if name == "trusses"])
     fr = frames(tris)
     keep = []
@@ -206,16 +316,22 @@ def main():
     for foot, top, front in fr:
         # The mast's lattice rises from its foot to its top; the boom runs from the mast's head
         # down to its foot on the roof; a light box caps the mast.
-        out = np.array([top[0], 0.0, top[2]])
-        out /= np.linalg.norm(out)
         # (no end hangs below the roof's underside: under the roof the seats see it, and the photos show none)
         # (a mast's back chords stand 1 m behind its line, where the underside is ~0.2 m lower)
-        lattice(clear_of(under, top, foot - np.array([0.0, 4.0, 0.0]), 0.45), top, MAST_W)
+        mfoot = clear_of(under, top, foot - np.array([0.0, 4.0, 0.0]), 0.45)
+        legged = legs(struct, under, mfoot, top, MAST_W)
+        nlegs += len(legged)
+        lattice(mfoot, top, MAST_W, legged=legged)
         head = top - np.array([0.0, MAST_W * 0.5, 0.0])
         tip = clear_of(under, head, front, BOOM_W * 0.75)
         lattice(head, tip, BOOM_W)
-        # The back stay: from the mast's head down and out to the stand's back wall.
-        lattice(head, clear_of(under, head, foot + out * 7.0 - np.array([0.0, 3.0, 0.0]), BOOM_W * 0.6), BOOM_W * 0.8)
+        # The back stay: one tube from the mast's head down and out onto the stand's outside wall (stay()).
+        land, d = stay(struct, head)
+        if land is None:
+            missed += 1
+        else:
+            box(head, land + d * 0.2, STAY_W, STEEL)
+            box(land - d * 0.15, land + d * 0.1, STAY_PLATE, STEEL)
         bracket(top)
         # The plate at the boom's tip, seen from above as a dash at each frame: on the boom's own axis, inside its 1.6 m
         # section (it stood 0.6 m over the model's front point, and at the frame at bearing 228.6 that put it 3.7 px over
@@ -224,7 +340,8 @@ def main():
         box(tip - d * 0.3, tip + d * 1.2, 0.9, NODE)
     a = np.array(verts, "<f4")
     a.tofile(OUT)
-    print("frames", len(fr), "triangles", len(a) // 3)
+    print("frames", len(fr), "triangles", len(a) // 3, "frames with no stay (no wall step to tie to)", missed,
+          "mast legs run down to the building", nlegs)
 
 
 if __name__ == "__main__":

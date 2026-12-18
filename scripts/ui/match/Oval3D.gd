@@ -279,11 +279,11 @@ func build(p_director: MatchDirector, home: String, away: String) -> void:
 	mat.roughness = 0.6
 	ball.material_override = mat
 	add_child(ball)
-	if towers != null:
-		# The men, the umpires and the ball throw the towers' shadows (the stadium does not).
-		for p in players + umpires:
-			Oval3DTowers.throws_shadow(p["node"])
-		Oval3DTowers.throws_shadow(ball)
+	# The men, the umpires and the ball throw the night lights' shadows, the towers' and a roofed ground's rim lamps'
+	# (Oval3DTurf._night); the stadium does not.
+	for p in players + umpires:
+		Oval3DTowers.throws_shadow(p["node"])
+	Oval3DTowers.throws_shadow(ball)
 	camera = Camera3D.new()
 	camera.fov = 30.0
 	camera.far = maxf(_far_m if _far_view else 0.0, GroundModels.view_far(GroundModels.slug_for(ground) if ground != "" else ""))
@@ -858,7 +858,7 @@ func _ground_model(slug: String, base := "", home := "", away := "") -> void:
 	_turf_mat.set_shader_parameter("fen", _coefs(fs))
 	_turf_mat.set_shader_parameter("fen_n", fs.size())
 	turf.fence_shape(fs)
-	_apron_skirt(fs)
+	_apron_skirt(fs, slug)
 	if home == "":
 		return
 	var seats := GroundModels.seat_transforms(slug, base)
@@ -874,6 +874,7 @@ func _ground_model(slug: String, base := "", home := "", away := "") -> void:
 	crowd.build_on_seats(seats, GroundModels.seat_points(slug, base),
 			GameDB.club_colours(home), GameDB.club_colours(away),
 			GameDB.club_guernsey(home), GameDB.club_guernsey(away), root.transform, slug)
+	turf.bake_light()   # the sky-light bake's light on the crowd too (Oval3DTurf.SKY_BAKE)
 
 
 ## A ground with its surroundings (GroundModels.backdrop): the cameras see out to the skyline and
@@ -926,35 +927,47 @@ func _backdrop_haze() -> void:
 const SKIRT_OUT := 8.0
 ## How far under the turf the apron skirt lies (m).
 const SKIRT_DROP := 0.3
+## A ground whose stands stand over the skirt: past this many metres beyond the fence the skirt is the
+## floor under the stand (SKIRT_UNDER), not grass, so the broadcast camera's near cut (Oval3DBroadcast.NEAR,
+## rule 2.101) opens onto the stand's floor, not a lawn under the seats (fec7e660 15 Dec, 43fdc94f 23:22:
+## "grass under a grandstand reads as a hole"). The MCG's model meets its fence within 2 m (its turf's
+## apron ends 1.9 m past it, measured from the match camera); the cut showed the skirt 4.5 to 6.6 m out.
+const SKIRT_GRASS := {"mcg": 3.0}
+## The floor under a stand: the MCG's dark blue-grey treads beside it, as the match camera sees them (fitted once in the
+## day frame: the band read (25, 48, 38) at (0.13, 0.14, 0.15), the treads beside it (22, 33, 45)).
+const SKIRT_UNDER := Color(0.098, 0.062, 0.218)
 
 
 ## Where a model's own fence runs outside the match's (a metre or a few on part of the lap) it has
 ## no ground drawn between the turf's edge and its wall, and the sky under the world showed through
 ## as a white strip at the foot of the fence. A ring of the turf's apron, from just inside the
-## match's fence to SKIRT_OUT past it, lies under the model's ground and fills that gap with grass.
-func _apron_skirt(shape := PackedFloat32Array()) -> void:
+## match's fence to SKIRT_OUT past it, lies under the model's ground and fills that gap with grass
+## (at a ground in SKIRT_GRASS, grass to there and the stand's floor beyond).
+func _apron_skirt(shape := PackedFloat32Array(), slug := "") -> void:
 	var f := GroundModels.match_fence()
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	st.set_normal(Vector3.UP)
 	var n := 180 if shape.is_empty() else 720
 	# The fence's half-axes toward angle a (an ellipse's), or its traced radius there, as a scale on the
-	# unit direction: [inside edge, outside edge].
-	var ring := func(a: float) -> Array:
+	# unit direction, o metres past it (o < 0: the skirt's inside edge, just inside the fence).
+	var edge := func(a: float, o: float) -> Vector3:
 		var u := Vector3(cos(a), 0.0, sin(a))
 		if shape.is_empty():
-			return [Vector3(u.x * f.x * 0.97, 0.0, u.z * f.y * 0.97), Vector3(u.x * (f.x + SKIRT_OUT), 0.0, u.z * (f.y + SKIRT_OUT))]
-		var r := MatchMotion.series_r(shape, a)
-		return [u * (r - 2.0), u * (r + SKIRT_OUT)]
-	for i in n:
-		var r0: Array = ring.call(TAU * i / n)
-		var r1: Array = ring.call(TAU * (i + 1) / n)
-		var p := [r0[0], r1[0], r1[1], r0[1]]
-		for k in [0, 1, 2, 0, 2, 3]:
-			st.add_vertex(p[k])
+			return Vector3(u.x * f.x * 0.97, 0.0, u.z * f.y * 0.97) if o < 0.0 else Vector3(u.x * (f.x + o), 0.0, u.z * (f.y + o))
+		return u * (MatchMotion.series_r(shape, a) + (-2.0 if o < 0.0 else o))
+	var band := func(o0: float, o1: float) -> ArrayMesh:
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		st.set_normal(Vector3.UP)
+		for i in n:
+			var a0 := TAU * i / n
+			var a1 := TAU * (i + 1) / n
+			var p := [edge.call(a0, o0), edge.call(a1, o0), edge.call(a1, o1), edge.call(a0, o1)]
+			for k in [0, 1, 2, 0, 2, 3]:
+				st.add_vertex(p[k])
+		return st.commit()
+	var grass := minf(float(SKIRT_GRASS.get(slug, SKIRT_OUT)), SKIRT_OUT)
 	var mi := MeshInstance3D.new()
 	mi.name = "ApronSkirt"
-	mi.mesh = st.commit()
+	mi.mesh = band.call(-1.0, grass)
 	mi.position.y = -SKIRT_DROP
 	var sm := _turf_mat.duplicate() as ShaderMaterial
 	sm.set_shader_parameter("fence_clip", Vector2.ZERO)
@@ -962,6 +975,17 @@ func _apron_skirt(shape := PackedFloat32Array()) -> void:
 	mi.material_override = sm
 	add_child(mi)
 	turf.follow(sm)
+	if grass < SKIRT_OUT:
+		var under := MeshInstance3D.new()
+		under.name = "ApronSkirtUnder"
+		under.mesh = band.call(grass, SKIRT_OUT)
+		under.position.y = -SKIRT_DROP
+		var um := StandardMaterial3D.new()
+		um.albedo_color = SKIRT_UNDER
+		um.roughness = 0.9
+		um.cull_mode = BaseMaterial3D.CULL_DISABLED   # the band's triangles wind downward (the turf's shader draws both sides)
+		under.material_override = um
+		add_child(under)
 
 
 ## A .glb as a node (GroundModels.load_glb): the imported copy for a file in the game, read
