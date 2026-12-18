@@ -272,10 +272,11 @@ sheet. Where they differ, his 17 Dec words stand.
 One difference from the rules book: 2.58 says the tagger is never rotated to the bench while the tag is on. On 17 Dec
 he said "he never goes to the bench unless his taggee does". Only he edits the rules book.
 
-A player without the DNA (18 Dec, question box): "Same, no boost". He does that DNA's thing just as often as a holder,
-at his own ratings; the DNA adds only the boost. (Example he was shown: Francis Evans, Bronze Mosquito, and Jason
-Horne-Francis, no Mosquito, both Pressure 55: in the front half both go for tackles as often; Evans tackles like a 57,
-Horne-Francis like a 55.)
+A holder tries his DNA's thing more often than a player without it (18 Dec): "Try it more often". It replaces his
+first pick that day, "Same, no boost", after he was told that left the DNA changing only how well, never how often.
+Example: Francis Evans (Bronze Mosquito) and Jason Horne-Francis (no Mosquito) both have Pressure 55. In the front
+half Evans goes for more tackles than Horne-Francis, and tackles like a 57; Horne-Francis tackles like a 55. How much
+more often is not said: a brain number, null with a gap until he sets it.
 
 ## What a tier is worth (17 and 18 Dec 2026)
 

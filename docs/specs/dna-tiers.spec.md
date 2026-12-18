@@ -24,7 +24,7 @@ it, and no match is played at all until the brain plays them (work-list row 233)
 
 | Level | Tendency | Boost at the start (then tuned) |
 |---|---|---|
-| Does not hold the DNA | as often as a holder, from his ratings and position ("Same, no boost", 18 Dec) | 0 |
+| Does not hold the DNA | less often than a holder ("Try it more often", 18 Dec; how much: gap) | 0 |
 | Locked Bronze | yes | 0 |
 | Bronze | yes | +2 |
 | Silver | yes | +4 |
@@ -253,7 +253,8 @@ DRAFT readings, not requirements until he says (open 3 and 4):
 - The Two Way Runner disrupts the Tagger on his own, as a tendency, when a team-mate is tagged: no coach call.
 - The rally is not offered once the tag is broken.
 
-- A player who does not hold a DNA does its thing as often as a holder, at his own ratings (his 18 Dec pick, open 1).
+- A holder tries his DNA's thing more often than a player without it ("Try it more often", 18 Dec, open 1); how much
+  more often is a gap.
 - When a boosted player contests a boosted opponent, or two holders of one DNA meet (two Tap Rucks at a hitout),
   each brings his own boosted rating and nothing more is added.
 - A DNA goes with the player wherever he lines up: its moment either comes up there or it does not.
@@ -424,8 +425,8 @@ Each phase ends with its suites and both data checks green. A phase that changes
 
 ## 12. Open (his to answer, each asked when the build needs it)
 
-1. Answered 18 Dec: "Same, no boost". A player without a DNA does its thing as often as a holder, at his own
-   ratings (`docs/DNA.md`).
+1. Answered 18 Dec: "Try it more often" (replacing "Same, no boost" the same day). A holder tries it more often than
+   a non-holder; how much more often is a brain number, still open.
 2. Answered 18 Dec: every DNA's rating(s), in 4.2.
 3. The Tagger, still not said: how close "close" is in metres (tuned with the brain); a Tagger who is tagged
    himself; how the rally and a Two Way Runner combine when both help (they multiply, add, or the bigger only);
