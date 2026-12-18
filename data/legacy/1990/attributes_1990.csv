@@ -3,7 +3,7 @@ BRL,Mark,Mickan,1989,Ruck,,est,32,53,72,40,42,33,54,46,44,60,92,83,47,27,23,24,6
 BRL,Mark,Williams,1989,Midfielder,,est,60,54,32,39,79,65,55,29,21,56,52,1,55,35,87,29,41,92
 BRL,Steve,Reynoldson,1989,Key Defender,,est,45,50,38,36,48,42,66,44,70,23,63,12,18,72,26,10,36,46
 BRL,John,Gastev,1989,Mid-Forward,,est,56,50,24,36,61,47,46,17,30,44,48,1,53,27,57,23,37,80
-BRL,Brad,Hardie,1989,Gen. Forward,,est,66,54,70,39,62,33,60,24,10,29,61,2,55,19,43,88,68,84
+BRL,Brad,Hardie,1989,Gen. Defender,,est,66,54,70,39,62,33,60,24,10,29,61,2,55,19,43,88,68,84
 BRL,Scott,McIvor,1989,Midfielder,,est,60,54,30,39,82,91,69,29,21,56,40,4,55,35,90,16,39,92
 BRL,Michael,Richardson,1989,Midfielder,,est,56,50,41,35,71,60,56,29,21,52,86,1,51,35,43,21,50,63
 BRL,Alex,Ishchenko,1989,Ruck,,est,32,49,82,36,32,28,49,42,44,56,50,66,43,27,14,7,16,55
@@ -20,12 +20,12 @@ BRL,David,Bain,1989,Midfielder,,est,56,50,2,35,74,50,55,29,21,52,60,1,51,35,43,2
 BRL,Kevin,Caton,1989,Gen. Forward,,est,62,50,12,35,47,19,38,20,10,29,67,1,51,19,54,35,35,38
 BRL,Roger,Merrett,1989,Key Forward,,est,45,49,60,36,51,41,80,51,28,25,96,18,42,13,36,44,9,92
 BRL,Matthew,Campbell,1989,Gen. Defender,,est,62,49,63,34,65,48,53,18,40,24,2,1,30,59,30,7,33,34
-BRL,Rodney,Eade,1989,Gen. Defender,,est,62,49,45,34,57,32,45,18,40,24,13,1,30,59,56,5,70,51
+BRL,Rodney,Eade,1989,Midfielder,,est,62,49,45,34,57,32,45,18,40,24,13,1,30,59,56,5,70,51
 BRL,Mark,Roberts,1989,Gen. Defender,,est,62,49,50,34,49,40,45,18,40,24,46,2,30,59,34,10,37,80
 BRL,Cameron,O'Brien,1989,Key Forward,,est,45,51,69,36,47,26,69,53,28,25,78,7,42,13,19,79,39,34
 BRL,Andrew,Taylor,1989,Gen. Defender,,est,62,49,46,34,55,51,63,18,40,24,52,2,30,59,35,20,41,34
 BRL,David,O'Keeffe,1989,Gen. Defender,,est,62,49,42,34,51,29,45,18,40,24,19,1,30,59,38,7,30,84
-BRL,Michael,Kennedy,1989,Gen. Defender,,est,62,49,15,34,61,48,43,18,40,24,38,1,30,59,40,9,55,38
+BRL,Michael,Kennedy,1989,Midfielder,,est,62,49,15,34,61,48,43,18,40,24,38,1,30,59,40,9,55,38
 BRL,Michael,Gibson,1989,Key Defender,,est,45,50,63,36,41,42,47,44,70,23,26,4,18,72,25,5,50,55
 BRL,Warwick,Capper,1989,Key Forward,,est,45,49,55,36,40,23,52,51,28,25,56,5,42,13,38,56,19,46
 BRL,Darren,Carlson,1989,Mid-Forward,,est,56,50,28,36,56,46,33,17,30,44,63,1,53,27,46,25,54,5
@@ -195,7 +195,7 @@ HAW,Tony,Hall,1989,Key Forward,,est,45,51,64,36,60,70,94,53,28,25,72,4,42,13,25,
 HAW,Gary,Ayres,1989,Gen. Defender,,est,66,53,75,38,71,63,62,22,44,24,46,2,34,63,69,8,48,92
 HAW,Dean,Anderson,1989,Gen. Defender,,est,62,49,34,34,80,52,57,18,40,24,40,2,30,59,23,31,53,69
 HAW,Robert,DiPierdomenico,1989,Midfielder,,est,61,55,80,40,83,59,58,29,21,57,53,1,56,35,99,27,36,92
-HAW,Chris,Wittman,1989,Gen. Forward,,est,63,51,40,36,50,36,31,21,10,29,76,1,52,19,52,36,57,77
+HAW,Chris,Wittman,1989,Midfielder,,est,63,51,40,36,50,36,31,21,10,29,76,1,52,19,52,36,57,77
 HAW,Gary,Buckenara,1989,Gen. Forward,,est,66,54,37,39,77,58,70,24,10,29,83,1,55,19,40,55,58,81
 HAW,Stephen,Lawrence,1989,Ruck,,est,32,49,44,36,37,38,50,42,44,56,62,62,43,27,30,11,33,9
 HAW,Paul,Dear,1989,Gen. Defender,,est,62,49,96,34,44,43,45,18,40,24,37,12,30,59,39,8,47,20
@@ -223,7 +223,7 @@ MEL,Earl,Spalding,1989,Key Defender,,est,49,54,98,36,57,48,75,48,74,23,37,9,18,7
 MEL,Glenn,Lovett,1989,Midfielder,,est,56,50,61,35,56,37,32,29,21,52,27,1,51,35,46,10,44,20
 MEL,Brian,Wilson,1989,Mid-Forward,,est,56,50,49,36,59,73,60,17,30,44,96,2,53,27,34,46,42,69
 MEL,Graeme,Yeats,1989,Midfielder,,est,56,50,36,35,61,39,41,29,21,52,31,1,51,35,41,18,47,62
-MEL,Alan,Johnson,1989,Gen. Defender,,est,64,51,24,36,81,28,54,20,42,24,1,2,32,61,43,8,73,77
+MEL,Alan,Johnson,1989,Midfielder,,est,64,51,24,36,81,28,54,20,42,24,1,2,32,61,43,8,73,77
 MEL,Danny,Hughes,1989,Key Defender,,est,45,50,46,36,38,23,32,44,70,23,51,7,18,72,29,10,37,73
 MEL,Jim,Stynes,1989,Ruck,,est,32,54,49,41,73,46,71,47,44,61,60,82,48,27,42,24,19,92
 MEL,Todd,Viney,1989,Midfielder,,est,56,50,79,35,59,53,54,29,21,52,57,1,51,35,48,22,50,35
@@ -252,7 +252,7 @@ NTH,Anthony,Rock,1989,Midfielder,,est,58,52,46,37,71,71,48,29,21,54,37,1,53,35,6
 NTH,Mick,Martyn,1989,Gen. Defender,,est,62,49,88,34,65,38,44,18,40,24,25,5,30,59,29,7,46,75
 NTH,David,Dwyer,1989,Midfielder,,est,56,50,32,35,57,53,33,29,21,52,70,1,51,35,49,19,48,55
 NTH,Ian,Fairley,1989,Gen. Forward,,est,66,54,54,39,51,32,54,24,10,29,99,3,55,19,35,56,69,75
-NTH,Darren,Steele,1989,Gen. Defender,,est,62,49,41,34,52,42,41,18,40,24,17,1,30,59,32,3,53,55
+NTH,Darren,Steele,1989,Midfielder,,est,62,49,41,34,52,42,41,18,40,24,17,1,30,59,32,3,53,55
 NTH,Andrew,Krakouer,1989,Midfielder,,est,56,50,48,35,61,59,37,29,21,52,55,1,51,35,55,19,49,9
 NTH,Matthew,Larkin,1989,Midfielder,,est,60,54,86,39,67,89,30,29,21,56,32,1,55,35,56,17,53,84
 NTH,Warwick,Angus,1989,Key Defender,,est,45,50,34,36,37,36,46,44,70,23,44,35,18,72,34,15,55,13
@@ -312,7 +312,7 @@ RIC,Barry,Young,1989,Gen. Forward,,est,62,50,83,35,52,40,41,20,10,29,41,1,51,19,
 STK,Danny,Frawley,1989,Gen. Defender,,est,62,49,59,34,41,38,40,18,40,24,17,2,30,59,39,3,62,71
 STK,Jim,Krakouer,1989,Gen. Forward,,est,62,50,38,35,57,41,37,20,10,29,60,1,51,19,56,33,40,46
 STK,Tony,Lockett,1989,Key Forward,,est,45,58,99,36,67,21,99,60,28,25,99,5,42,13,29,99,10,46
-STK,David,Grant,1989,Key Defender,,est,46,51,42,36,58,40,73,45,71,23,74,2,18,73,44,14,53,92
+STK,David,Grant,1989,Key Forward,,est,46,51,42,36,58,40,73,45,71,23,74,2,18,73,44,14,53,92
 STK,Nicky,Winmar,1989,Gen. Forward,,est,67,55,33,40,81,34,65,25,10,29,64,1,56,19,52,69,41,92
 STK,Peter,Russo,1989,Midfielder,,est,59,53,14,38,85,65,44,29,21,55,88,1,54,35,50,24,53,84
 STK,Paul,Harding,1989,Ruck,,est,32,54,69,41,58,63,66,47,44,61,67,91,48,27,37,6,37,92
@@ -423,7 +423,7 @@ WBD,Mark,Williams,1989,Midfielder,,est,56,50,8,35,62,52,50,29,21,52,34,2,51,35,5
 WBD,Tim,Harrington,1989,Gen. Defender,,est,62,49,25,34,41,26,26,18,40,24,1,2,30,59,49,4,55,42
 WBD,Peter,Foster,1989,Key Defender,,est,45,50,29,36,62,30,80,44,70,23,28,7,18,72,28,23,28,80
 WBD,Brian,Royal,1989,Midfielder,,est,57,51,57,36,72,56,39,29,21,53,28,1,52,35,61,29,31,51
-WBD,Darren,Baxter,1989,Gen. Defender,,est,62,49,41,34,58,33,37,18,40,24,3,1,30,59,35,3,44,59
+WBD,Darren,Baxter,1989,Midfielder,,est,62,49,41,34,58,33,37,18,40,24,3,1,30,59,35,3,44,59
 WBD,Tony,Liberatore,1989,Midfielder,,est,59,53,99,38,71,56,42,29,21,55,49,1,54,35,68,16,27,5
 WBD,Troy,Moloney,1989,Gen. Defender,,est,62,49,44,34,55,31,30,18,40,24,38,1,30,59,41,9,47,34
 WBD,Matthew,Hogg,1989,Midfielder,,est,57,51,57,36,62,37,42,29,21,53,46,1,52,35,81,7,50,88
