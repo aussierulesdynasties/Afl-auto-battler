@@ -111,43 +111,42 @@ Options he picked: the pass mark "Within 10%" (17 Nov); "No hidden bonuses" (5 D
   supporting pressure counts as 87, his block at a stoppage as 71, his run back to defend as 52.
 - **Own moment only.** Luke Ryan is a Legend Distributor with Kicking 76. His words on a Distributor: "in rebound 50
   scenarios he will bite off ambitious kicks that other players would not dare, and he can hit them more often".
-  There Ryan kicks like an 86. Everywhere else he is a 76.
+  There Ryan kicks like an 86 and sees it like a 35 (Vision 25). Everywhere else he is a 76 and a 25.
 - **Locked Bronze.** A locked Bronze Distributor takes the same ambitious kicks, at his own Kicking.
 - **Past 99.** Jacob Weitering is a Legend Brick Wall with One-on-one 91: he defends a one-on-one as a 101.
 - **Ageing.** Scott Pendlebury is 38 and a Legend Playmaker: Kicking 44, Handballing 66, Vision 60 today. His ratings
   keep falling as they do now. His DNA, his tier and his +10 never do.
-- **Two DNA, one rating (DRAFT example).** Ryan is also a Gold Dasher (+6). If the Dasher's "raking boot" is put on
-  Kicking (open 2), a long kick as he runs it out of defence gets +10, not +16.
+- **Two DNA, one rating.** Ryan is also a Gold Dasher (+6), and the Dasher's boost lands on Kicking (18 Dec), so
+  a long kick as he runs it out of defence gets +10, not +16.
 
 ### 4.2 What gets better, DNA by DNA
 
 The quote is his, from `docs/DNA.md`. "Picked" rows are decisions 9, 10, 26 and 27 and, for the Tagger, the picks among
 decisions 16 to 25 (rows 18, 22 and 24 there are his own words). Every other rating is the builder's
-draft match to the game's 18 ratings and is his to say, asked as the brain reaches that DNA's part of the game (the
-centre ball-up DNA first). For six DNA his words already name what gets better; the rating beside them is still a
-draft match, except the Tagger's, which he picked (4.3).
+rating he picked in the question box on 18 Dec 2026 (the label quoted where it is more than the rating's name). Every
+DNA now has its rating(s); the Tagger's are in 4.3. Each boost lands only in that DNA's own moment, his ladder size.
 
 | DNA | His words | Rating | State |
 |---|---|---|---|
-| Tap Ruck | "increased likelihood of a) winning the hitout and b) hitting it to advantage" | Ruck | his words name it; rating DRAFT |
+| Tap Ruck | "increased likelihood of a) winning the hitout and b) hitting it to advantage" | Ruck and Vision ("Ruck,Vision", 18 Dec) | Picked |
 | Mobile Ruck | "after the tap he will hunt the ball or run with his mids to create an option or lay a block" | Contested ball, when he hunts it after the tap | Picked |
 | Tagger | "a permanent slight debuff while hes on him"; "it needs a boost to his defensive tenaciousness somehow" | His own Pressure up; his man's footy skills down | Picked (4.3) |
 | Contested Bull | "contested bulls think only about getting the ball in tight places" | Contested ball, when he goes in for it at a stoppage or on the ground | Picked |
 | Playmaker | "they get it on the move and push it forward with aggressive ball movement" | Kicking or Handballing, and Vision | Picked |
-| Engine | "run hard to create options either side of the ball" | Endurance or Work Rate? | DRAFT |
+| Engine | "run hard to create options either side of the ball" | Work Rate and Endurance ("Both", 18 Dec) | Picked |
 | Two Way Runner | "supporting pressure, blocking at stoppages and getting fast back in defence to lend a hand" | Pressure, Strength, Work Rate | Picked |
-| Sharpshooter | "takes tougher shots and has a higher chance of hitting them" | Goalkicking | his words name it; rating DRAFT |
-| Mosquito | "increased propensity to go for tackles in the front half" | Pressure | his words name it; rating DRAFT |
-| Goalsneak | "reads the crumbs well, hitting f50 stoppages at pace for a quick snap at goal" | Forward craft or Goalkicking? | DRAFT |
-| Gorilla | "looks for body contact with his defender, crashes the packs and brings the ball to ground" | Strength or Contested marking? | DRAFT |
-| Ruckcraft | "if youre running dual ruck he will take forward 50 ruck contests too" | Ruck? | DRAFT |
-| Aerial Threat | "he runs and jumps toward the ball carrier to claim a mark, using his pace and leap to create distance from defenders" | Marking or Speed? | DRAFT |
-| Interceptor | "is quick to react to an opponents forward entry" | Reading the play? | DRAFT |
-| Backline General | "his leadership and game sense allow him to pick the best options to clear the danger" | Reading the play or Vision? | DRAFT |
-| Brick Wall | "a 1v1 specialist, he will ground aerial forwards with his elite body work" | One-on-one | his words name it; rating DRAFT |
-| Dasher | "either with a raking boot to take bulk metres, or running it out with leg speed and overlapping handballs" | Kicking, Speed, Handballing? | DRAFT |
-| Distributor | "he will bite off ambitious kicks that other players would not dare, and he can hit them more often" | Kicking | his words name it; rating DRAFT |
-| Lockdown | "he sticks to ground level and applies pressure, sort of like a contested bull but in the backline" | Pressure or Contested ball? | DRAFT |
+| Sharpshooter | "takes tougher shots and has a higher chance of hitting them" | Goalkicking and Forward craft (18 Dec) | Picked |
+| Mosquito | "increased propensity to go for tackles in the front half" | Pressure and Speed ("Both", 18 Dec) | Picked |
+| Goalsneak | "reads the crumbs well, hitting f50 stoppages at pace for a quick snap at goal" | Forward craft (18 Dec) | Picked |
+| Gorilla | "looks for body contact with his defender, crashes the packs and brings the ball to ground" | Strength (18 Dec) | Picked |
+| Ruckcraft | "if youre running dual ruck he will take forward 50 ruck contests too" | Ruck and Forward craft ("Both", 18 Dec) | Picked |
+| Aerial Threat | "he runs and jumps toward the ball carrier to claim a mark, using his pace and leap to create distance from defenders" | Marking and Speed ("Both", 18 Dec) | Picked |
+| Interceptor | "is quick to react to an opponents forward entry" | Reading the play (18 Dec) | Picked |
+| Backline General | "his leadership and game sense allow him to pick the best options to clear the danger" | Vision and Reading the play ("Both", 18 Dec) | Picked |
+| Brick Wall | "a 1v1 specialist, he will ground aerial forwards with his elite body work" | One-on-one, Strength and Contested marking ("One-on-one,Strength,Contested marking", 18 Dec) | Picked |
+| Dasher | "either with a raking boot to take bulk metres, or running it out with leg speed and overlapping handballs" | Kicking and Speed ("Kicking,Speed", 18 Dec) | Picked |
+| Distributor | "he will bite off ambitious kicks that other players would not dare, and he can hit them more often" | Kicking and Vision ("Both", 18 Dec) | Picked |
+| Lockdown | "he sticks to ground level and applies pressure, sort of like a contested bull but in the backline" | Pressure and Contested ball ("Both", 18 Dec) | Picked |
 
 ### 4.3 The Tagger (decisions 16 to 25 and 28 to 39)
 
@@ -282,7 +281,7 @@ DRAFT readings, not requirements until he says (open 1, 3 and 4):
 Phase in brackets. Examples that lean on a DRAFT rating or moment say so.
 
 - **AC-1 Ladder (2).** Given Brodie Grundy (Hall of Fame Tap Ruck, Ruck 83). When he contests a centre hitout. Then
-  his Ruck counts as 91. (Rating DRAFT.)
+  his Ruck counts as 91 and his Vision as 63 (Vision 55) on where he hits it.
 - **AC-2 Two ratings (2).** Given Marcus Bontempelli (Legend Playmaker; Kicking 65, Handballing 60, Vision 81). When
   he gets it on the move and sends it forward. Then his kick counts as 75 or his handball as 70, and his Vision as
   91.
@@ -290,7 +289,7 @@ Phase in brackets. Examples that lean on a DRAFT rating or moment say so.
   Runner; Pressure 77, Strength 61, Work Rate 42). Then his supporting pressure counts as 87, his block at a
   stoppage as 71 and his run back to defend as 52.
 - **AC-4 Own moment only (3).** Given Luke Ryan (Legend Distributor, Kicking 76). When he kicks out of defensive 50.
-  Then his Kicking counts as 86. When he kicks anywhere else. Then it counts as 76. ("Out of defensive 50" is the
+  Then his Kicking counts as 86 and his Vision 35. When he kicks anywhere else. Then they count as 76 and 25. ("Out of defensive 50" is the
   builder's reading of his "in rebound 50 scenarios" and "kick ins": DRAFT.)
 - **AC-5 Locked (2).** Given a locked Bronze holder. When his DNA's moment comes. Then he shows the tendency and
   every rating counts unchanged.
@@ -299,7 +298,7 @@ Phase in brackets. Examples that lean on a DRAFT rating or moment say so.
 - **AC-7 Bigger one only (3).** Given a player whose two DNA boost one rating in one act, at +10 and +6. Then the
   boost is 10.
 - **AC-8 Past 99 (3).** Given Jacob Weitering (Legend Brick Wall, One-on-one 91). When he defends a one-on-one. Then
-  it counts as 101. (Rating DRAFT.)
+  it counts as 101, his Strength 69 (59) and his Contested marking 75 (65).
 - **AC-9 Ageing (1).** Given any DNA holder. When a season rolls over. Then his DNA and tiers are unchanged and his
   ratings changed exactly as they would without DNA.
 - **AC-10 Sons (4).** Given a father with DNA. When his son enters a draft class. Then the son holds each DNA his
@@ -427,7 +426,7 @@ Each phase ends with its suites and both data checks green. A phase that changes
 
 1. A player who does not hold a DNA: does he do that DNA's thing less often than a holder, or the same with no
    boost? (`docs/DNA.md`, "Not said yet".)
-2. What a higher tier does better for the 9 DNA still marked DRAFT in 4.2, asked as the brain reaches each.
+2. Answered 18 Dec: every DNA's rating(s), in 4.2.
 3. The Tagger, still not said: how close "close" is in metres (tuned with the brain); a Tagger who is tagged
    himself; how the rally and a Two Way Runner combine when both help (they multiply, add, or the bigger only);
    the Two Way Runner's steps between Bronze and Legend. Coach-action gaps (the rally's odds and what decides them)
