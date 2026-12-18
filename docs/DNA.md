@@ -37,12 +37,12 @@ DNA's exact moment, stays `value: null` with a gap in the brain, like every othe
 
 ## The data
 
-- `data/player_dna_2026.csv`: one row per DNA, 923 rows for the 669 players who played in 2026. Columns:
+- `data/player_dna_2026.csv`: one row per DNA, 972 rows for the 669 players who played in 2026. Columns:
   - club, first, last;
   - dna (one of the 19);
   - tier: Bronze, Silver, Gold, Hall of Fame or Legend;
   - locked: "yes" means greyed out on his profile until he earns it, and is always Bronze;
-  - source: "stats", "stats, tier by hand" or "by hand".
+  - source: "stats", "stats, tier by hand", "by hand" or "twin" (his twin rule, under "Sons").
   Names follow `data/player_roles_2026.csv`.
 - `GameDB.mark_player_dna` puts them in `p["dna"]`, a list of `{dna, tier, locked}` keyed by data-season club
   and name, so a traded player keeps his. Every save load re-stamps them (`GameState._mark_player_dna`) and takes
@@ -379,6 +379,21 @@ The details (18 Dec, early morning). Picks unless marked as his words:
   Finn O'Sullivan (Bronze); Port Adelaide Willem Drew (Hall of Fame); St Kilda Marcus Windhager (Silver); Sydney James
   Jordon (Gold); West Coast Brady Hough (Bronze). Richmond and the Western Bulldogs: none. He saw each midfielder's
   real tags from DFS Australia's tagger list (dfsaustralia.com/afl-taggers, 2023-26, the link he sent) on the page.
+- **His full Tagger list** (19 Dec, pasted from his Tagger page, 47 changes; it replaces the list above): 63
+  Taggers, every club at least one. Adelaide James Peatling, Sam Berry (Bronze), Ben Keays, Alex Neal-Bullen, Hugh
+  Bond, Max Michalanney (locked Bronze); Brisbane Jarrod Berry (Silver); Carlton George Hewett (Bronze), Lachlan
+  Cowan, Cooper Lord (locked Bronze); Collingwood Edward Allan (Bronze), Beau McCreery, Harry Perryman (locked
+  Bronze); Essendon Will Setterfield (Bronze), Andrew McGrath, Archer Day-Wicks (locked Bronze); Fremantle Corey
+  Wagner, Jaeger O'Meara, Hayden Young (Bronze), Judd McVee (locked Bronze); GWS Toby Bedford (Gold), Ryan Angwin
+  (Bronze), Xavier O'Halloran, Conor Stone (locked Bronze); Geelong Oisin Mullin (Gold), Mark O'Connor (Silver), Mark
+  Blicavs (Bronze), Tom Atkins, Jack Bowes (locked Bronze); Gold Coast Nick Holman, Touk Miller, Alex Davies, Wil
+  Powell (locked Bronze); Hawthorn Finn Maginness, Conor Nash (Silver), Sam Butler (locked Bronze); Melbourne Ed
+  Langdon, Jack Viney (Bronze), Koltyn Tholstrup, Tom Sparrow (Silver); North Melbourne Finn O'Sullivan (Silver), Jy
+  Simpkin (Bronze), Luke Parker, Bailey Scott, George Wardlaw (locked Bronze); Port Adelaide Willem Drew (Hall of
+  Fame), Miles Bergman (Bronze), Jase Burgoyne, Jackson Mead (locked Bronze); Richmond Jack Ross (locked Bronze); St
+  Kilda Marcus Windhager (Silver), Hugh Boxshall, Hugo Garcia, Liam Stocker (locked Bronze); Sydney James Jordon
+  (Legend), James Rowbottom (Bronze), Jai Serong, Braeden Campbell (locked Bronze); West Coast Brady Hough (Silver),
+  Milan Murdock, Deven Robertson, Jack Graham (locked Bronze); Western Bulldogs Harvey Gallagher (locked Bronze).
 - **When he is "on him"**: "Only when Berry is close". The debuff and the Tagger's Pressure boost apply only while
   the Tagger is close enough to tackle his man or contest the ball with him. 20 m clear, his man plays at his own
   ratings.
@@ -427,6 +442,14 @@ Sons (18 Dec, question box): a son arrives with each of his father's DNA as a "L
 is a locked Bronze Playmaker). A past father's son gets "The DNA his dad played": each man in
 `data/past_fathers.csv` (946 retired players, e.g. Aaron Sandilands) first needs a DNA set from how he played. How
 those are set is still his to say.
+
+Real sons and twins (19 Dec): "if hes a son of a real player whose in our game he needs the same DNA, thats the
+entire point". Question box, "Locked Bronze, like game sons": a real son whose father is in the game (a past father or
+a man in any start's list) gets each of his father's DNA he does not already hold as a locked Bronze; a DNA he holds
+keeps his own tier. In every start (Tom Liberatore, in the 2020 start, gets Tony Liberatore's Tagger). Not built yet:
+it waits on the past fathers' DNA. Then: "on that note any identicaly twins like the King brothers need to share dna".
+Box "Same DNA, own tiers": each twin gets his brother's DNA he lacks as a locked Bronze (Ben King adds Ruckcraft, Max
+King adds Aerial Threat); box "Yes, McKays share too". Done for the 2027 start (source "twin", 6 rows).
 
 ## Open
 

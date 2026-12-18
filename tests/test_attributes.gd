@@ -214,7 +214,7 @@ func _test_player_dna() -> void:
 	_check(GameDB.DNA_NAMES.size() == 19, "The director's 19 DNA (%d)" % GameDB.DNA_NAMES.size())
 	_check(GameDB.DNA_TIERS == ["Bronze", "Silver", "Gold", "Hall of Fame", "Legend"], "Five tiers, Bronze to Legend")
 	var rows := GameDB._read_dicts("res://data/player_dna_2026.csv")
-	_check(rows.size() == 923, "Every approved DNA has a row (%d)" % rows.size())
+	_check(rows.size() == 972, "Every approved DNA has a row (%d)" % rows.size())
 	var bad := []
 	var seen := {}
 	var taggers := []
@@ -225,7 +225,7 @@ func _test_player_dna() -> void:
 			bad.append("%s: %s %s" % [key, dna, row["tier"]])
 		if not ["yes", "no"].has(str(row["locked"])) or (str(row["locked"]) == "yes" and str(row["tier"]) != "Bronze"):
 			bad.append("%s: %s locked %s %s" % [key, dna, row["locked"], row["tier"]])
-		if not ["stats", "stats, tier by hand", "by hand"].has(str(row["source"])):
+		if not ["stats", "stats, tier by hand", "by hand", "twin"].has(str(row["source"])):
 			bad.append("%s: %s from %s" % [key, dna, row["source"]])
 		if seen.has(key + "|" + dna):
 			bad.append("%s: %s twice" % [key, dna])
@@ -235,12 +235,20 @@ func _test_player_dna() -> void:
 	_check(bad.is_empty(), "Every row is one of his DNA and tiers; a locked DNA is Bronze (%s)" % str(bad.slice(0, 5)))
 	taggers.sort()
 	# "I pick them by hand" (Tagger), "Star players are never taggers": his seven,
-	# then "i will handpick more taggers so each team has about 1 decent one" (18 Dec).
-	_check(taggers == ["ADE|Alex Neal-Bullen", "ADE|James Peatling", "ADE|Sam Berry", "BRL|Jarrod Berry",
-			"CAR|George Hewett", "COL|Edward Allan", "ESS|Will Setterfield", "FRE|Corey Wagner", "GCS|Touk Miller",
-			"GEE|Oisin Mullin", "GWS|Toby Bedford", "HAW|Conor Nash", "HAW|Finn Maginness", "MEL|Ed Langdon",
-			"MEL|Jack Viney", "NTH|Finn O'Sullivan", "PAD|Willem Drew", "STK|Marcus Windhager", "SYD|James Jordon",
-			"WCE|Brady Hough"],
+	# then "i will handpick more taggers so each team has about 1 decent one" (18 Dec), then his full list (19 Dec).
+	_check(taggers == ["ADE|Alex Neal-Bullen", "ADE|Ben Keays", "ADE|Hugh Bond", "ADE|James Peatling",
+			"ADE|Max Michalanney", "ADE|Sam Berry", "BRL|Jarrod Berry", "CAR|Cooper Lord", "CAR|George Hewett",
+			"CAR|Lachlan Cowan", "COL|Beau McCreery", "COL|Edward Allan", "COL|Harry Perryman", "ESS|Andrew McGrath",
+			"ESS|Archer Day-Wicks", "ESS|Will Setterfield", "FRE|Corey Wagner", "FRE|Hayden Young", "FRE|Jaeger O'Meara",
+			"FRE|Judd McVee", "GCS|Alex Davies", "GCS|Nick Holman", "GCS|Touk Miller", "GCS|Wil Powell", "GEE|Jack Bowes",
+			"GEE|Mark Blicavs", "GEE|Mark O'Connor", "GEE|Oisin Mullin", "GEE|Tom Atkins", "GWS|Conor Stone",
+			"GWS|Ryan Angwin", "GWS|Toby Bedford", "GWS|Xavier O'Halloran", "HAW|Conor Nash", "HAW|Finn Maginness",
+			"HAW|Sam Butler", "MEL|Ed Langdon", "MEL|Jack Viney", "MEL|Koltyn Tholstrup", "MEL|Tom Sparrow",
+			"NTH|Bailey Scott", "NTH|Finn O'Sullivan", "NTH|George Wardlaw", "NTH|Jy Simpkin", "NTH|Luke Parker",
+			"PAD|Jackson Mead", "PAD|Jase Burgoyne", "PAD|Miles Bergman", "PAD|Willem Drew", "RIC|Jack Ross",
+			"STK|Hugh Boxshall", "STK|Hugo Garcia", "STK|Liam Stocker", "STK|Marcus Windhager", "SYD|Braeden Campbell",
+			"SYD|Jai Serong", "SYD|James Jordon", "SYD|James Rowbottom", "WBD|Harvey Gallagher", "WCE|Brady Hough",
+			"WCE|Deven Robertson", "WCE|Jack Graham", "WCE|Milan Murdock"],
 			"The taggers are the ones he picked (%s)" % str(taggers))
 	var by_key := {}
 	var none := []
