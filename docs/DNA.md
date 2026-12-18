@@ -423,7 +423,10 @@ Not said yet about the Tagger: how close "close" is in metres (tuned with the br
 himself; how the rally and a Two Way Runner combine when both help; the Two Way Runner's steps between Bronze and
 Legend. The rally's odds wait for coach actions, which he keeps out of the DNA work.
 
-Still his to say (the spec's open list): the tier a son arrives with.
+Sons (18 Dec, question box): a son arrives with each of his father's DNA as a "Locked Bronze" (Scott Pendlebury's son
+is a locked Bronze Playmaker). A past father's son gets "The DNA his dad played": each man in
+`data/past_fathers.csv` (946 retired players, e.g. Aaron Sandilands) first needs a DNA set from how he played. How
+those are set is still his to say.
 
 ## Open
 

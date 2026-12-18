@@ -204,8 +204,9 @@ Reading the play 33, Forward craft 35, Speed 74, Endurance 80).
 - **FR-12 Every club.** The brain shall apply all of this to every club alike.
 - **FR-13 Ageing.** The game shall never remove a DNA, lower a tier or shrink a boost because of a player's age.
   Ratings shall age as they do today.
-- **FR-14 Sons.** When a player's son enters a draft class, the game shall give the son his father's DNA. Built in
-  phase 4; the tier and lock he arrives with are open 5.
+- **FR-14 Sons.** When a player's son enters a draft class, the game shall give the son his father's DNA, each a
+  locked Bronze ("Locked Bronze", 18 Dec). A past father's son inherits "The DNA his dad played" (18 Dec): each man in
+  `data/past_fathers.csv` first needs a DNA set from how he played. Built in phase 4.
 - **FR-15 Basketball background.** The Basketball background shall change nothing in a match.
 - **FR-16 His say.** Where a boost number is changed, the data shall carry his words and the date as its source.
 - **FR-17 The table.** When the balance tool plays matches, it shall report, for each DNA and tier, the stats he
@@ -303,7 +304,8 @@ Phase in brackets. Examples that lean on a DRAFT rating or moment say so.
 - **AC-9 Ageing (1).** Given any DNA holder. When a season rolls over. Then his DNA and tiers are unchanged and his
   ratings changed exactly as they would without DNA.
 - **AC-10 Sons (4).** Given a father with DNA. When his son enters a draft class. Then the son holds each DNA his
-  father holds, at the tier and lock the director sets (open 5).
+  father holds, each a locked Bronze. (Scott Pendlebury, Legend Playmaker: his son arrives a locked Bronze
+  Playmaker.)
 - **AC-11 Basketball background (2).** Given two players alike in everything but a Basketball background. When each
   plays the same brain match on the same seed. Then every number is the same.
 - **AC-12 No DNA (2).** Given a player with no DNA entry or an empty one. When he plays. Then nothing crashes and
@@ -434,8 +436,8 @@ Each phase ends with its suites and both data checks green. A phase that changes
    wait for that area (section 10).
 4. A boosted player against a boosted opponent, two holders of one DNA in one contest, and a holder playing out of
    his usual position (the three DRAFT readings under section 5).
-5. Sons: the tier and lock a son arrives with, and what the son of a past father gets (the men in
-   `data/past_fathers.csv` are retired and hold no DNA).
+5. Answered 18 Dec: a son arrives with his father's DNA as locked Bronzes; a past father's son inherits "The DNA
+   his dad played". Still open: how each of the 946 past fathers' DNA is set.
 6. How the two effects in FR-18 work.
 7. How few real players a tier can hold before its real numbers stop being a target on their own.
 
