@@ -444,9 +444,38 @@ static func roll_innate(cls: Array, salt: String) -> void:
 					if split < acc:
 						t = BRONZE + i
 						break
-				give(p, key, t, false)
+				if key != "basketball":
+					give(p, key, t, false)
 		if not p.has("dna_curated"):
 			p["dna_curated"] = {}
+	_one_basketball(cls, salt)
+
+
+## Basketball background goes to exactly one made-up player in each draft class
+## (director 18 Dec 2026: "pendles and then one every draft with invented
+## characters"), its tier from ROLL_SPLIT like the other rolled kinds. Its own
+## dice: roll_innate still draws its old basketball rolls, so no other player in
+## the class moves.
+static func _one_basketball(cls: Array, salt: String) -> void:
+	var pool: Array = []
+	for p in cls:
+		if bool(p.get("generated", false)):
+			pool.append(p)
+	if pool.is_empty():
+		return
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(["basketball", salt])
+	var p: Dictionary = pool[rng.randi_range(0, pool.size() - 1)]
+	var split := rng.randf()
+	var t := BRONZE
+	var acc := 0.0
+	for i in ROLL_SPLIT.size():
+		acc += float(ROLL_SPLIT[i])
+		if split < acc:
+			t = BRONZE + i
+			break
+	if curated_tier(p, "basketball") < t:
+		give(p, "basketball", t, false)
 
 
 ## Games in a season a curated DNA needs to climb.
