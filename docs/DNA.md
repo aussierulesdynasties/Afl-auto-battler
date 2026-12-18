@@ -272,8 +272,10 @@ sheet. Where they differ, his 17 Dec words stand.
 One difference from the rules book: 2.58 says the tagger is never rotated to the bench while the tag is on. On 17 Dec
 he said "he never goes to the bench unless his taggee does". Only he edits the rules book.
 
-Not said yet: whether a player without the DNA does it less often than a holder (the replaced option said a little less than a
-Bronze).
+A player without the DNA (18 Dec, question box): "Same, no boost". He does that DNA's thing just as often as a holder,
+at his own ratings; the DNA adds only the boost. (Example he was shown: Francis Evans, Bronze Mosquito, and Jason
+Horne-Francis, no Mosquito, both Pressure 55: in the front half both go for tackles as often; Evans tackles like a 57,
+Horne-Francis like a 55.)
 
 ## What a tier is worth (17 and 18 Dec 2026)
 
@@ -287,7 +289,10 @@ His words:
   passes only the old Basketball background from father to son (`FamilyTies`), never a DNA.
 - **Basketball background.** "basketball background is just for comedic effect, no gameplay impact". The
   switched-off old engine still lets it trim a player's clangers a little (`MatchSim.BASKETBALL_SPACE`); the brain
-  gives it nothing.
+  gives it nothing. Who has it (18 Dec): "only pendles should have the basketball one", then "pendles and then one
+  every draft with invented characters", and of sons "and father son yeah". Scott Pendlebury is the one real player
+  (`data/football_dna_curated.csv`); each draft class gives it to one made-up player (`FootballDNA._one_basketball`,
+  tier as the other rolled kinds); a son still inherits it (`FamilyTies`).
 
 Options he picked in the question box. The label is quoted; the rest is the option's wording, not his words:
 
@@ -417,7 +422,7 @@ Not said yet about the Tagger: how close "close" is in metres (tuned with the br
 himself; how the rally and a Two Way Runner combine when both help; the Two Way Runner's steps between Bronze and
 Legend. The rally's odds wait for coach actions, which he keeps out of the DNA work.
 
-Still his to say (the spec's open list): whether a player without a DNA does its thing less often; the tier a son arrives with.
+Still his to say (the spec's open list): the tier a son arrives with.
 
 ## Open
 
