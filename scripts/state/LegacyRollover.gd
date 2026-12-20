@@ -227,6 +227,8 @@ static func real_class(year: int) -> Array:
 		Prospects.project(p)
 		out.append(p)
 	GameDB.assign_aliases(out)
+	# A real son of a past father arrives with his father's DNA (GameDB.mark_player_dna).
+	GameDB.mark_player_dna(out)
 	return out
 
 
@@ -287,6 +289,7 @@ static func foundation(gs, code: String, year: int) -> Dictionary:
 		p["data_club"] = code
 		Potential.assign(p)
 	GameDB.assign_aliases(list)
+	GameDB.mark_player_dna(list)
 	GameDB.register_draftees(list)
 	list.sort_custom(func(a, b): return int(Rating.ovr(a, 0)) > int(Rating.ovr(b, 0)))
 	var pool := []

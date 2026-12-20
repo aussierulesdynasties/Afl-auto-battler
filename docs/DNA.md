@@ -463,8 +463,17 @@ gets none. A brother gets none (twins are the 19 Dec rule, below). Test: `tests/
 Real sons and twins (19 Dec): "if hes a son of a real player whose in our game he needs the same DNA, thats the
 entire point". Question box, "Locked Bronze, like game sons": a real son whose father is in the game (a past father or
 a man in any start's list) gets each of his father's DNA he does not already hold as a locked Bronze; a DNA he holds
-keeps his own tier. In every start (Tom Liberatore, in the 2020 start, gets Tony Liberatore's Tagger). Not built yet:
-it waits on the era starts' DNA. Then: "on that note any identicaly twins like the King brothers need to share dna".
+keeps his own tier. In every start (Tom Liberatore, in the 2020 start, gets Tony Liberatore's Tagger). A father rated
+in more than one start (21 Dec): "sons should get the dna of the best form of their father"; question box, how best
+form is judged: "Strongest DNA". Built 21 Dec: `data/past_fathers_sons.csv` (built by `tools/past_fathers/build.py`)
+names each real son of a past father with his birth date, so he is found by name and birth date (Gavin Brown's Callum,
+not the other Callum Brown). `GameDB.mark_player_dna` gives him each DNA of his father's best form he lacks
+(`PastFathers.best_form_dna`): every start's `player_dna` file that rates the father is one form, and the strongest
+wins, by his best DNA first (one he earned beats a locked one, then the higher tier), then his next best, then more
+DNA, and the later start on a tie. Marcus Ashcroft is a locked Bronze Dasher in 1990 and Contested Bull Bronze, Engine
+Silver, Two Way Runner Silver in 2000, so Will Ashcroft (Playmaker Silver, Engine Gold) adds Contested Bull and Two Way
+Runner as locked Bronze and keeps his Gold Engine. A real draftee of an older start's class gets it when his class is
+made (`LegacyRollover.real_class`). Test: `tests/run_family_tests.gd` `_test_real_sons_inherit_dna`. Then: "on that note any identicaly twins like the King brothers need to share dna".
 Box "Same DNA, own tiers": each twin gets his brother's DNA he lacks as a locked Bronze (Ben King adds Ruckcraft, Max
 King adds Aerial Threat); box "Yes, McKays share too". Done for the 2027 start (source "twin", 6 rows).
 
