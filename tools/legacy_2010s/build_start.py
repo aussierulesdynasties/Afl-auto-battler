@@ -95,7 +95,10 @@ def match_ids(lists, by_year):
     """AFL Tables id for every 2010 list row: the lists build's own match for
     anyone who played in 2010, else the same first name and surname in the
     2005-09 stats, narrowed to his 2010 club or the club he came from when the
-    name is not unique. Unmatched means no game before 2010."""
+    name is not unique, or when another 2010 list carries the same name: Geelong's
+    Mitch Brown (born 1990) and Ben Johnson (a 2009 rookie) had no game, yet once
+    took West Coast's and Collingwood's namesakes' records. Unmatched means no
+    game before 2010."""
     names = defaultdict(set)
     club_of = defaultdict(set)
     for y in range(2005, START):
@@ -103,11 +106,15 @@ def match_ids(lists, by_year):
             k = (norm(r["first"]), norm(r["last"]))
             names[k].add(r["afltables_id"])
             club_of[r["afltables_id"]].add(B.code(r["club"]))
+    listed = defaultdict(int)
+    for r in lists:
+        listed[(norm(r["first"]), norm(r["last"]))] += 1
     for r in lists:
         if r["afltables_id"]:
             continue
-        cand = names.get((norm(r["first"]), norm(r["last"])), set())
-        if len(cand) > 1:
+        k = (norm(r["first"]), norm(r["last"]))
+        cand = names.get(k, set())
+        if len(cand) > 1 or listed[k] > 1:
             cand = {c for c in cand if r["club"] in club_of[c] or r["joined_from"] in club_of[c]}
         if len(cand) == 1:
             r["afltables_id"] = next(iter(cand))

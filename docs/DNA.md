@@ -472,8 +472,8 @@ past-fathers board picks; 1990 ranks mids and defenders on his basics board and 
 board (21 Dec; Goalsneak on "goals per kick", his stat). He chose "Skip the page" for an approval page, so the stats'
 DNA went in as ranked. His 19 old Taggers ("some other legendary taggers in our game not in 2027 lists", 19 Dec) hold
 Tagger in every start they are in: "Bronze, all of them" (21 Dec, question box; source "by hand"). The McKay twins
-share in 2020 (source "twin"). Two Geelong men of 2010, Mitch Brown and Ben Johnson, carry another man's stats in
-that start's player file, so they hold none. Real sons in these starts are not built yet.
+share in 2020 (source "twin"). A man on a list with no game before the start (a list addition) holds none yet. Real
+sons in these starts are not built yet.
 
 ## Open
 
