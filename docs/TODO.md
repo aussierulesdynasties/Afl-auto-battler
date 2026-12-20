@@ -176,7 +176,6 @@ Polish is the gap. There are two big tickets, and one priority above both.
 
 Each line is a question he has not answered yet. Answered ones are in Rulings or in section A.
 
-- His look at draft night (2026-12-07: "ok show me"; the oval ring look is dropped: "ok remove it"); pre-season is row 170. (T7.O5; the Tier A question is answered by rule 86: Tier A folds into the 1.0 plan)
 - Which of P-19 (both benches strip), P-21 (screen-reader labels) and P-24 (share a Forge club) does he take? (T9.Q31; P-16 #802 and P-22 #929 built; P-01 to P-11 fold into 1.0, rule 86)
 
 ## Z. Last: audits and balance (after every other row is done)
