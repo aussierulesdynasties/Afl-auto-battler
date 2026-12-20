@@ -569,10 +569,10 @@ func _test_sons_inherit_dna() -> void:
 	_state.start_season("COL", _db.club_list("COL"))
 	var pool_kid: Dictionary = {}
 	for q in _state.draftee_pool:
-		if bool(q.get("generated", false)) and not q.has("family") and not q.has("dna"):
+		if bool(q.get("generated", false)) and not q.has("family"):
 			pool_kid = q
 			break
-	_check(not pool_kid.is_empty(), "A generated draftee with no family is in the pool")
+	_check(not pool_kid.is_empty(), "A generated draftee with no family is in the pool (his own made-up DNA, if any, stays beside his father's)")
 	if pool_kid.is_empty():
 		return
 	fties._relate(pool_kid, "son of", bucks)
