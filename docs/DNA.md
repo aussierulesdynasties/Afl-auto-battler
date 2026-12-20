@@ -451,8 +451,13 @@ sons in the afl, you cant just add extra fictional ones": the 57 men in `data/pa
 (column `real_sons`, e.g. Peter Daicos: Josh and Nick) never father a made-up son (`PastFathers.entries`). A made-up
 son needs a father of 43 to 56 on draft night, so from the 2027 start the fathers who matter are the 674 born 1971 or
 later; all played from the late 1990s on. Question box, "Yes, dad's DNA": each keeps the DNA the director's boards gave him
-(Nathan Buckley: Contested Bull, Playmaker, Engine, Two Way Runner, Mosquito, Goalsneak) and a made-up son of
-his gets each as a locked Bronze. The 250+ game men among them (157) are on his approval page.
+and a made-up son of his gets each as a locked Bronze. On his approval page (the 157 of them with 250+ games) he
+changed 60 men's DNA, and his picks win (Nathan Buckley: Contested Bull, Two Way Runner, Mosquito, Goalsneak). His
+position calls (20-21 Dec) set the lines they were ranked in: "tom hawkins is key fwd/ruck ... hes not a ruck, hes a
+key fwd with ruckcraft", "chris tarrant was key def/key fwd", "bryce gibbs was def/mid", "shaun higgins played
+mid/fwd", "dale thomas played mid/back", "adam cooney was a mid/fwd", "Ryan Griffen never played key forward ever once
+in his career". All 674 are in `data/past_fathers_dna.csv` (one row per DNA; source "director" or "stats"), read by
+`PastFathers.dna(id)`.
 
 Real sons and twins (19 Dec): "if hes a son of a real player whose in our game he needs the same DNA, thats the
 entire point". Question box, "Locked Bronze, like game sons": a real son whose father is in the game (a past father or

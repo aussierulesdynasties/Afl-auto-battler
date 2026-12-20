@@ -10,9 +10,14 @@ extends RefCounted
 ## The past fathers file: id, first, last, dob, last_season, games ("COL:260;BRL:20"), source,
 ## real_sons ("Josh Daicos;Nick Daicos", blank for none).
 const PATH := "res://data/past_fathers.csv"
+## The DNA each past father played, one row per DNA: id, first, last, dob, dna, source ("director" where he
+## picked it on his approval page, "stats" where his boards' stats ranked it). Only the men who can father a
+## made-up son are in it: born 1971 or later, no real AFL son (director, 2026-12-20, "Yes, dad's DNA").
+const DNA_PATH := "res://data/past_fathers_dna.csv"
 
 static var _rows: Array = []
 static var _by_id := {}
+static var _dna := {}
 static var _loaded := false
 
 
@@ -46,6 +51,23 @@ static func _load() -> void:
 		_rows.append(row)
 		_by_id[row["id"]] = row
 	f.close()
+	_dna = {}
+	var d := FileAccess.open(DNA_PATH, FileAccess.READ)
+	if d == null:
+		return
+	var dhead := d.get_csv_line()
+	var didx := {}
+	for i in dhead.size():
+		didx[str(dhead[i]).strip_edges()] = i
+	while not d.eof_reached():
+		var cells := d.get_csv_line()
+		if cells.size() < dhead.size() or str(cells[0]).strip_edges() == "":
+			continue
+		var id := str(cells[didx["id"]])
+		if not _dna.has(id):
+			_dna[id] = []
+		(_dna[id] as Array).append(str(cells[didx["dna"]]))
+	d.close()
 
 
 ## Father entries (FamilyTies' shape, all retired) for a class drafted in
@@ -95,6 +117,14 @@ static func card(id: String) -> Dictionary:
 static func dob(id: String) -> String:
 	_load()
 	return str((_by_id.get(id, {}) as Dictionary).get("dob", ""))
+
+
+## The DNA the past father with id `id` played ("Playmaker", ...), or [] for
+## a man with none on file. A made-up son of his inherits these, each a locked
+## Bronze (docs/specs/dna-tiers.spec.md FR-14, built in phase 4).
+static func dna(id: String) -> Array:
+	_load()
+	return (_dna.get(id, []) as Array).duplicate()
 
 
 ## How many men the file holds.
