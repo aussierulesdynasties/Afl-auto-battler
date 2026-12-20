@@ -107,6 +107,59 @@ const WORDS := {
 		"In rebound 50 scenarios he will bite off ambitious kicks that other players would not dare, and he can hit them more often. You feel safe when the ball is in his hands."],
 	"Lockdown": ["It's a mindset. He sticks to ground level and applies pressure, sort of like a contested bull but in the backline, plays on dangerous goalsneaks or sharpshooters."],
 }
+## The DNA each line can hold: the Line column of docs/DNA.md, "His 19 DNA and the stats he picked". "Fwd" and
+## "Def" are the general lines: "key position players cannot be small defenders by definition"; Ruckcraft is
+## "something only a kpf can earn"; "mids cant have forward badges unless they also play fwd".
+const LINE_DNA := {
+	"Ruck": ["Tap Ruck", "Mobile Ruck"],
+	"Midfielder": ["Tagger", "Contested Bull", "Playmaker", "Engine", "Two Way Runner"],
+	"Gen. Forward": ["Sharpshooter", "Mosquito", "Goalsneak"],
+	"Key Forward": ["Sharpshooter", "Gorilla", "Ruckcraft", "Aerial Threat"],
+	"Key Defender": ["Interceptor", "Backline General", "Brick Wall"],
+	"Gen. Defender": ["Dasher", "Distributor", "Lockdown"],
+}
+## The rating(s) each DNA's tier boosts, in its own moment: his picks of 17 and 18 Dec (docs/DNA.md, "What a tier
+## is worth"). Shown as the option's size in the Club Forge; nothing in a match reads it yet.
+const BOOSTS := {
+	"Tap Ruck": ["Ruck", "Vision"], "Mobile Ruck": ["Contested ball"], "Tagger": ["Pressure"],
+	"Contested Bull": ["Contested ball"], "Playmaker": ["Kicking", "Handballing", "Vision"],
+	"Engine": ["Work Rate", "Endurance"], "Two Way Runner": ["Pressure", "Strength", "Work Rate"],
+	"Sharpshooter": ["Goalkicking", "Forward craft"], "Mosquito": ["Pressure", "Speed"],
+	"Goalsneak": ["Forward craft"], "Gorilla": ["Strength"], "Ruckcraft": ["Ruck", "Forward craft"],
+	"Aerial Threat": ["Marking", "Speed"], "Interceptor": ["Reading the play"],
+	"Backline General": ["Vision", "Reading the play"], "Brick Wall": ["One-on-one", "Strength", "Contested marking"],
+	"Dasher": ["Kicking", "Speed"], "Distributor": ["Kicking", "Vision"], "Lockdown": ["Pressure", "Contested ball"],
+}
+## The most DNA a player holds: "they can learn new dnas (max of 4)" (18 Dec 2026).
+const MOST := 4
+
+
+## The DNA a Club Forge player can pick (director, 21 Dec 2026: "He picks up to 4, dormant"): those his position
+## and his second position can hold, his position's first. His line is the one Rating.apos_of gives a man of that
+## position and height (191 cm and up makes a key forward or key defender). No Two Way Runner for a man who also
+## plays in defence: "two way runner cant be achievable by mid/def, otherwise its not fair" (17 Dec).
+static func forge_choices(role: String, role2: String, height_cm: float) -> Array:
+	var out: Array = []
+	for r in [role, role2]:
+		if str(r) == "":
+			continue
+		for d in LINE_DNA.get(Rating.apos_of({"role": str(r), "height_cm": height_cm}), []):
+			if not out.has(d):
+				out.append(d)
+	if role == "DEF" or role2 == "DEF":
+		out.erase("Two Way Runner")
+	return out
+
+
+## A Club Forge player's picked DNA as p["dna"]: each a locked Bronze, dormant. A kid has under 22 games, so none
+## can start above dormant (director, 21 Dec 2026: "you know thats impossible, 22 games is required").
+static func forge_dna(names: Array) -> Array:
+	var out: Array = []
+	for n in names:
+		out.append({"dna": str(n), "tier": "Bronze", "locked": true})
+	return out
+
+
 ## What a dormant DNA does, his words (17 Dec 2026), on its tap sheet.
 const DORMANT_WORDS := "Still does these behaviours, but without the efficacy boost."
 ## The start of a DNA's tap key (TraitLink): "dna:Playmaker|Legend".

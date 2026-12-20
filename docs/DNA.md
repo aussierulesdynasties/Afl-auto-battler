@@ -115,10 +115,17 @@ they also play fwd"; no cap on DNA ("leave it uncapped for now"; for later caree
   best (a made-up midfielder with Contested ball 72, Vision 60, Pressure 55 gets a dormant Contested Bull). Which
   rating each DNA uses is the one he picked (18 Dec, "What a tier is worth"). A son still inherits his father's DNA.
   Not built.
-- **Made-up grown men** (expansion clubs' lists, the Forge): he picked "Real tier from his ratings": his ratings are
+- **Made-up grown men** (expansion clubs' lists): he picked "Real tier from his ratings": his ratings are
   compared with every real man in his line, and the best get tiers at the real list's shares (Legend the top 2%, Hall
   of Fame 5%, Gold 7%, Silver 14%, Bronze the top third), the rest a dormant DNA. Same rating per DNA as the young
   men. Not built.
+- **The Club Forge's player** (21 Dec 2026, "update club forge with dna options"). He is an 18-year-old draft kid, so
+  the line above does not reach him: "you know thats impossible, 22 games is required". Question box: "He picks up
+  to 4, dormant" (1 to 4 of the DNA his positions can hold, each a locked Bronze); "He must pick one" (Save waits for
+  one, like the weakness); "Yes, Tagger is pickable". His line is the one his position and height make (191 cm and up
+  a key forward or key defender), so the Line column above decides what he can pick, and no Two Way Runner for a man
+  who also plays in defence. Built: `PlayerDNA.forge_choices`, `Prospects.make_custom`, the Forge's Football DNA rows
+  (his words and each DNA's tier boost). A Forge player saved before this has none until he is edited.
 
 ## How a DNA and its tier were earned
 

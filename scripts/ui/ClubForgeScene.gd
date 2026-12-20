@@ -176,6 +176,12 @@ func _home(body: VBoxContainer) -> void:
 	var line := UiKit.lbl(" · ".join(bits), UiKit.BODY, UiKit.MUTED)
 	line.name = "ForgePlayerLine"
 	body.add_child(line)
+	var dna := _dna_words(saved.get("dna", []))
+	if dna != "":
+		var dl := UiKit.lbl(dna, UiKit.BODY, UiKit.MUTED)
+		dl.name = "ForgePlayerDNA"
+		dl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		body.add_child(dl)
 	var note := UiKit.lbl("Bring him into a career from New career.", UiKit.SMALL, UiKit.MUTED)
 	body.add_child(note)
 	body.add_child(UiKit.spacer(UiKit.GAP))
@@ -265,7 +271,7 @@ func _refresh_player_preview() -> void:
 	var full := ("%s %s" % [str(_spec.get("first", "")).strip_edges(), str(_spec.get("last", "")).strip_edges()]).strip_edges()
 	(name_l as Label).text = full if full != "" else "Your player"
 	var bits := PackedStringArray([STYLE_LABELS.get(str(_spec.get("style", "")), _role_label(str(_spec.get("role", "MID")))),
-			"%d cm" % int(_spec.get("height_cm", 184))])
+			"%d\u00a0cm" % int(_spec.get("height_cm", 184))])   # never "cm" alone on a line
 	if int(_spec.get("number_pref", 0)) > 0:
 		bits.append("No.\u00a0%d" % int(_spec["number_pref"]))   # never "No." alone at a line's end
 	(_ppv["line"] as Label).text = " · ".join(bits)
@@ -274,7 +280,7 @@ func _refresh_player_preview() -> void:
 ## A blank player: a midfielder, 184 cm, right foot, with a default look.
 func _default_spec() -> Dictionary:
 	return {"first": "", "last": "", "nickname": "", "role": "MID", "role2": "", "height_cm": 184,
-			"style": "", "strengths": [], "weaknesses": [], "foot": "R", "number_pref": 0, "fav_club": "",
+			"style": "", "strengths": [], "weaknesses": [], "dna": [], "foot": "R", "number_pref": 0, "fav_club": "",
 			"look": {"skin": 1, "hair": 1, "hair_style": "short_crop", "beard": "clean", "socks": "tall",
 					"headband": false, "bandage": 0, "tattoos": []}}
 
@@ -283,6 +289,9 @@ func _default_spec() -> Dictionary:
 ## favourite club, look, and Save (blocked until he has a weakness).
 func _player_form(body: VBoxContainer) -> void:
 	var cols := 2 if UiKit.view_width(self) < 520.0 else 4
+	# A player saved before the Forge had DNA has none yet.
+	if not _spec.get("dna") is Array:
+		_spec["dna"] = []
 	body.add_child(_heading("Name"))
 	var first := UiKit.search_field(str(_spec["first"]), "First name")
 	first.name = "ForgeFirst"
@@ -309,6 +318,7 @@ func _player_form(body: VBoxContainer) -> void:
 		var band: Array = Prospects.CUSTOM_HEIGHT[k]
 		_spec["height_cm"] = clampi(int(_spec["height_cm"]), int(band[0]), int(band[1]))
 		_drop_ruckwork()
+		_drop_dna()
 		_build()))
 	var second := [["", "None"]]
 	for r in ROLES:
@@ -318,10 +328,17 @@ func _player_form(body: VBoxContainer) -> void:
 	body.add_child(UiKit.choice_grid("ForgeRole2", second, str(_spec["role2"]), cols, func(k):
 		_spec["role2"] = k
 		_drop_ruckwork()
+		_drop_dna()
 		_build()))
 
 	body.add_child(_sub("Height"))
-	body.add_child(_stepper("ForgeHeight", "height_cm", "%d cm", Prospects.CUSTOM_HEIGHT[str(_spec["role"])]))
+	# 191 cm makes a key forward or key defender, whose DNA differ: crossing it redraws the DNA picks.
+	body.add_child(_stepper("ForgeHeight", "height_cm", "%d cm", Prospects.CUSTOM_HEIGHT[str(_spec["role"])], "",
+			func(before: int):
+				var was := PlayerDNA.forge_choices(str(_spec["role"]), str(_spec["role2"]), float(before))
+				if was != PlayerDNA.forge_choices(str(_spec["role"]), str(_spec["role2"]), float(_spec["height_cm"])):
+					_drop_dna()
+					_build()))
 
 	body.add_child(_heading("Play style"))
 	var styles := [["", "None"]]
@@ -355,6 +372,8 @@ func _player_form(body: VBoxContainer) -> void:
 	fav.select(maxi(0, codes.find(str(_spec.get("fav_club", "")))))
 	fav.item_selected.connect(func(i: int): _spec["fav_club"] = codes[i])
 	body.add_child(fav)
+
+	_dna_form(body)
 
 	body.add_child(_heading("Look"))
 	var look: Dictionary = _spec["look"]
@@ -405,13 +424,21 @@ func _player_form(body: VBoxContainer) -> void:
 	save.name = "ForgeSavePlayer"
 	save.custom_minimum_size.y = 48
 	save.pressed.connect(_on_save)
-	# T8.Q12: Save stays blocked until he has his one compulsory weakness.
-	save.disabled = (_spec["weaknesses"] as Array).is_empty()
-	if save.disabled:
+	# T8.Q12: Save stays blocked until he has his one compulsory weakness, and
+	# (director, 21 Dec 2026: "He must pick one") at least one Football DNA.
+	var no_weak := (_spec["weaknesses"] as Array).is_empty()
+	var no_dna := (_spec["dna"] as Array).is_empty()
+	save.disabled = no_weak or no_dna
+	if no_weak:
 		var need := UiKit.lbl("Pick one weakness to save him.", UiKit.SMALL, UiKit.MUTED)
 		need.name = "ForgeNeedWeakness"
 		need.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		body.add_child(need)
+	if no_dna:
+		var need_dna := UiKit.lbl("Pick one Football DNA to save him.", UiKit.SMALL, UiKit.MUTED)
+		need_dna.name = "ForgeNeedDNA"
+		need_dna.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		body.add_child(need_dna)
 	body.add_child(save)
 
 
@@ -474,7 +501,8 @@ func _pairs(keys: Array, labels: Dictionary) -> Array:
 
 
 ## − value + for a number in [lo, hi]; `zero_label` names 0 when 0 means "none".
-func _stepper(node_name: String, key: String, fmt: String, band: Array, zero_label := "") -> Control:
+## `changed` (optional) is called with the value before each step.
+func _stepper(node_name: String, key: String, fmt: String, band: Array, zero_label := "", changed := Callable()) -> Control:
 	var h := UiKit.hbox(UiKit.GAP)
 	h.name = node_name
 	var value := UiKit.lbl("", UiKit.BODY, UiKit.TEXT, true)
@@ -489,8 +517,11 @@ func _stepper(node_name: String, key: String, fmt: String, band: Array, zero_lab
 		b.name = node_name + ("Down" if d < 0 else "Up")
 		b.custom_minimum_size = Vector2(56, 44)
 		b.pressed.connect(func():
-			_spec[key] = clampi(int(_spec[key]) + d, int(band[0]), int(band[1]))
-			show.call())
+			var before := int(_spec[key])
+			_spec[key] = clampi(before + d, int(band[0]), int(band[1]))
+			show.call()
+			if changed.is_valid():
+				changed.call(before))
 		if d < 0:
 			h.add_child(b)
 			h.add_child(value)
@@ -507,6 +538,86 @@ func _drop_ruckwork() -> void:
 		return
 	for key in ["strengths", "weaknesses"]:
 		(_spec[key] as Array).erase("ruckwork")
+
+
+## Drops any Football DNA his positions and height no longer allow (PlayerDNA.forge_choices).
+func _drop_dna() -> void:
+	var can := PlayerDNA.forge_choices(str(_spec["role"]), str(_spec["role2"]), float(_spec["height_cm"]))
+	var keep: Array = []
+	for d in _spec.get("dna", []):
+		if can.has(str(d)):
+			keep.append(str(d))
+	_spec["dna"] = keep
+
+
+## Football DNA (director, 21 Dec 2026: "He picks up to 4, dormant", "He must pick one", Tagger pickable): one
+## row per DNA his positions can hold. Each row shows what the DNA makes him do (the director's own words,
+## PlayerDNA.WORDS) and the rating its tier would boost (PlayerDNA.BOOSTS, his ladder +2 Bronze to +10 Legend);
+## the lines above them say what every pick costs and how it starts. Never which is better.
+func _dna_form(body: VBoxContainer) -> void:
+	var mine: Array = _spec["dna"]
+	body.add_child(_heading("Football DNA"))
+	for words in ["Pick one to four. He tries each one more often.",
+			"Every pick starts dormant: no boost yet.",
+			"Each pick fills one of his four DNA places."]:
+		var l := UiKit.lbl(words, UiKit.SMALL, UiKit.TEXT)
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		body.add_child(l)
+	var count := UiKit.lbl("%d of %d picked" % [mine.size(), PlayerDNA.MOST], UiKit.SMALL, UiKit.MUTED)
+	count.name = "ForgeDNACount"
+	body.add_child(count)
+	var list := UiKit.vbox(UiKit.Space.ROOM)
+	list.name = "ForgeDNA"
+	body.add_child(list)
+	for d in PlayerDNA.forge_choices(str(_spec["role"]), str(_spec["role2"]), float(_spec["height_cm"])):
+		var row := UiKit.vbox(UiKit.Space.TIGHT)
+		row.name = "ForgeDNARow_" + str(d).replace(" ", "")
+		var on := mine.has(d)
+		var b := UiKit.btn(str(d), UiKit.BODY)
+		b.name = "ForgeDNA_" + str(d).replace(" ", "")
+		b.custom_minimum_size = Vector2(0, 44)
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		UiKit.paint_choice(b, on)
+		# Four picked: the rest wait until one comes off.
+		b.disabled = not on and mine.size() >= PlayerDNA.MOST
+		b.pressed.connect(func():
+			if mine.has(d):
+				mine.erase(d)
+			elif mine.size() < PlayerDNA.MOST:
+				mine.append(d)
+			_build())
+		row.add_child(b)
+		var does := UiKit.lbl(str((PlayerDNA.WORDS[d] as Array)[0]), UiKit.SMALL, UiKit.TEXT)
+		does.name = row.name + "_Does"
+		does.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		row.add_child(does)
+		var size := "Once active, boosts %s: +2 Bronze to +10 Legend." % _and_list(PlayerDNA.BOOSTS[d])
+		if d == "Tagger":
+			# The one DNA that works on an opponent (docs/DNA.md, "The Tagger": "Your ladder, flipped").
+			size = "Once active, boosts Pressure: +2 Bronze to +10 Legend. Takes as much off his man's skills."
+		var boost := UiKit.lbl(size, UiKit.SMALL, UiKit.MUTED)
+		boost.name = row.name + "_Boost"
+		boost.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		row.add_child(boost)
+		list.add_child(row)
+
+
+## "Kicking, Handballing and Vision".
+static func _and_list(words: Array) -> String:
+	if words.size() <= 1:
+		return "".join(words)
+	return "%s and %s" % [", ".join(words.slice(0, words.size() - 1)), words[-1]]
+
+
+## His picked Football DNA as the home card shows it: "Contested Bull, dormant · Engine, dormant"; "" for none.
+static func _dna_words(names: Variant) -> String:
+	if not names is Array:
+		return ""
+	var bits := PackedStringArray()
+	for d in PlayerDNA.forge_dna(names):
+		bits.append(PlayerDNA.label(d))
+	return " · ".join(bits)
 
 
 ## Up to two of the traits, never one already picked on the other side.
