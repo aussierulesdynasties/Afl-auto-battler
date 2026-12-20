@@ -25,6 +25,7 @@ func run() -> void:
 	_t("_test_label")
 	_t("_test_player_roles")
 	_t("_test_player_dna")
+	_t("_test_older_starts_dna")
 	_t("_test_draftee_dna")
 	_t("_test_listed_dna")
 	_t("_test_dna_old_key")
@@ -648,3 +649,50 @@ func _test_made_up_dna_made() -> void:
 				active += 1
 	_check(not first.is_empty() and over == 0, "An expansion club's first list: 1 to 4 DNA each (%d not)" % over)
 	_check(active > 0, "Its best men earn real tiers (%d active DNA)" % active)
+
+
+## The older starts' DNA (21 Dec 2026, "Skip the page"): each man's DNA on the
+## first day of the start, "Ranked on form to date" on his last three seasons
+## ("Last 3 seasons, like 2026"), so Pendlebury in 2010 is a Bronze Contested
+## Bull, not the Legend Playmaker of 2027. Every row is one of his 19 DNA and
+## five tiers and names a man of that start; a load stamps them.
+func _test_older_starts_dna() -> void:
+	var examples := {
+		"1990": {"HAW|Jason Dunstall": {"dna": "Aerial Threat", "tier": "Hall of Fame", "locked": false},
+				"GEE|Bruce Lindner": {"dna": "Goalsneak", "tier": "Legend", "locked": false}},
+		"2010": {"COL|Scott Pendlebury": {"dna": "Contested Bull", "tier": "Bronze", "locked": false},
+				# His Taggers (19 Dec), "Bronze, all of them" (21 Dec)
+				"SYD|Brett Kirk": {"dna": "Tagger", "tier": "Bronze", "locked": false}},
+		"2020": {"NTH|Ben McKay": {"dna": "Aerial Threat", "tier": "Bronze", "locked": true}},
+	}
+	for y in ["1990", "2000", "2010", "2020"]:
+		var path := Datasets.file(y, "player_dna")
+		_check(path == "res://data/legacy/%s/player_dna_%s.csv" % [y, y], "The %s start names its DNA file (%s)" % [y, path])
+		var bad := []
+		var seen := {}
+		for row in GameDB._read_dicts(path):
+			var key := "%s|%s %s" % [str(row["club"]), str(row["first"]), str(row["last"])]
+			if not GameDB.DNA_NAMES.has(str(row["dna"])) or not GameDB.DNA_TIERS.has(str(row["tier"])) \
+					or not ["stats", "twin", "by hand"].has(str(row["source"])) \
+					or (str(row["locked"]) == "yes" and str(row["tier"]) != "Bronze") or seen.has(key + "|" + str(row["dna"])):
+				bad.append("%s: %s %s %s" % [key, row["dna"], row["tier"], row["source"]])
+			seen[key + "|" + str(row["dna"])] = true
+		_check(seen.size() > 500, "The %s start has its DNA rows (%d)" % [y, seen.size()])
+		_check(bad.is_empty(), "Every %s row is one of his DNA and tiers, once (%s)" % [y, str(bad.slice(0, 5))])
+		GameDB.reload(y)
+		var by_key := {}
+		var holding := 0
+		for p in GameDB.players:
+			by_key["%s|%s %s" % [str(p.get("data_club", "")), str(p["first"]), str(p["last"])]] = p
+			if not (p.get("dna", []) as Array).is_empty():
+				holding += 1
+		var unmatched := []
+		for k in seen:
+			if not by_key.has(str(k).rsplit("|", true, 1)[0]):
+				unmatched.append(k)
+		_check(unmatched.is_empty(), "Every %s row names a man of that start (%s)" % [y, str(unmatched.slice(0, 5))])
+		_check(holding * 10 >= GameDB.players.size() * 9, "Nearly every %s man holds a DNA (%d of %d)" % [y, holding, GameDB.players.size()])
+		for who in examples.get(y, {}):
+			var held: Array = (by_key.get(who, {}) as Dictionary).get("dna", [])
+			_check(held.has(examples[y][who]), "%s %s holds %s (%s)" % [y, who, str(examples[y][who]), str(held)])
+	GameDB.reload()
