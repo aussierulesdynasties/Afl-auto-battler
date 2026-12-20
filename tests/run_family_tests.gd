@@ -123,6 +123,19 @@ func _test_retired_fathers_only() -> void:
 	_check(not past.card("past_Peter_Daicos").is_empty() and not by_id.has("past_Peter_Daicos")
 			and not by_id.has("past_Todd_Viney") and by_id.has("past_Nathan_Buckley"),
 			"Peter Daicos (Josh and Nick) and Todd Viney (Jack) have real AFL sons, so they father no made-up son")
+	# Director 2026-12-20 "Yes, dad's DNA": every man who can father a made-up son has the DNA he played; his
+	# approval-page picks win (Buckley's four are his), and a man with a real son has none on file.
+	var no_dna := 0
+	for id in by_id:
+		for name in past.dna(id):
+			_check(_db.DNA_NAMES.has(name), "%s's DNA %s is one of the 19" % [id, name])
+		if past.dna(id).is_empty() and int(past.dob(id).left(4)) >= 1971:
+			no_dna += 1
+	_check(no_dna == 0, "Every past father born 1971 or later has his DNA (%d without)" % no_dna)
+	_check(past.dna("past_Nathan_Buckley") == ["Contested Bull", "Two Way Runner", "Mosquito", "Goalsneak"],
+			"Nathan Buckley played the DNA the director picked: %s" % str(past.dna("past_Nathan_Buckley")))
+	_check(past.dna("past_Peter_Daicos").is_empty() and past.dna("past_nobody").is_empty(),
+			"A man with real sons, or no such man, has no DNA on file")
 	_check(past.entries(year0, 2006).filter(func(e): return str(e["id"]) == "past_Michael_Voss").is_empty(),
 			"A career that starts before he retired (2006) does not hold him as a past father")
 	var listed := {}
