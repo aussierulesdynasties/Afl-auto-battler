@@ -119,6 +119,10 @@ func _test_retired_fathers_only() -> void:
 			"Nathan Buckley (born July 1972, 260 games for Collingwood, 20 for Brisbane) is a Collingwood father of 55 on draft night 2027: %s" % str(bucks))
 	_check(by_id.get("past_Michael_Voss", {}).get("fs", []) == ["BRL"],
 			"Michael Voss's Bears games count for Brisbane")
+	# Director 2026-12-20: "if they already have real sons in the afl, you cant just add extra fictional ones".
+	_check(not past.card("past_Peter_Daicos").is_empty() and not by_id.has("past_Peter_Daicos")
+			and not by_id.has("past_Todd_Viney") and by_id.has("past_Nathan_Buckley"),
+			"Peter Daicos (Josh and Nick) and Todd Viney (Jack) have real AFL sons, so they father no made-up son")
 	_check(past.entries(year0, 2006).filter(func(e): return str(e["id"]) == "past_Michael_Voss").is_empty(),
 			"A career that starts before he retired (2006) does not hold him as a past father")
 	var listed := {}

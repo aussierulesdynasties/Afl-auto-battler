@@ -439,15 +439,19 @@ himself; how the rally and a Two Way Runner combine when both help; the Two Way 
 Legend. The rally's odds wait for coach actions, which he keeps out of the DNA work.
 
 Sons (18 Dec, question box): a son arrives with each of his father's DNA as a "Locked Bronze" (Scott Pendlebury's son
-is a locked Bronze Playmaker). A past father's son gets "The DNA his dad played": each man in
-`data/past_fathers.csv` (946 retired players, e.g. Aaron Sandilands) first needs a DNA set from how he played. How
-those are set is still his to say.
+is a locked Bronze Playmaker). A past father's son gets "The DNA his dad played". 20 Dec: "if they already have real
+sons in the afl, you cant just add extra fictional ones": the 57 men in `data/past_fathers.csv` with a real AFL son
+(column `real_sons`, e.g. Peter Daicos: Josh and Nick) never father a made-up son (`PastFathers.entries`). A made-up
+son needs a father of 43 to 56 on draft night, so from the 2027 start the fathers who matter are the 674 born 1971 or
+later; all played from the late 1990s on. Question box, "Yes, dad's DNA": each keeps the DNA the director's boards gave him
+(Nathan Buckley: Contested Bull, Playmaker, Engine, Two Way Runner, Mosquito, Goalsneak) and a made-up son of
+his gets each as a locked Bronze. The 250+ game men among them (157) are on his approval page.
 
 Real sons and twins (19 Dec): "if hes a son of a real player whose in our game he needs the same DNA, thats the
 entire point". Question box, "Locked Bronze, like game sons": a real son whose father is in the game (a past father or
 a man in any start's list) gets each of his father's DNA he does not already hold as a locked Bronze; a DNA he holds
 keeps his own tier. In every start (Tom Liberatore, in the 2020 start, gets Tony Liberatore's Tagger). Not built yet:
-it waits on the past fathers' DNA. Then: "on that note any identicaly twins like the King brothers need to share dna".
+it waits on the era starts' DNA. Then: "on that note any identicaly twins like the King brothers need to share dna".
 Box "Same DNA, own tiers": each twin gets his brother's DNA he lacks as a locked Bronze (Ben King adds Ruckcraft, Max
 King adds Aerial Threat); box "Yes, McKays share too". Done for the 2027 start (source "twin", 6 rows).
 

@@ -206,8 +206,9 @@ Reading the play 33, Forward craft 35, Speed 74, Endurance 80).
 - **FR-13 Ageing.** The game shall never remove a DNA, lower a tier or shrink a boost because of a player's age.
   Ratings shall age as they do today.
 - **FR-14 Sons.** When a player's son enters a draft class, the game shall give the son his father's DNA, each a
-  locked Bronze ("Locked Bronze", 18 Dec). A past father's son inherits "The DNA his dad played" (18 Dec): each man in
-  `data/past_fathers.csv` first needs a DNA set from how he played. Built in phase 4.
+  locked Bronze ("Locked Bronze", 18 Dec). A past father's made-up son inherits "The DNA his dad played" (18 Dec;
+  20 Dec "Yes, dad's DNA"); a past father with a real AFL son fathers no made-up son (docs/DNA.md, Sons). Built in
+  phase 4.
 - **FR-15 Basketball background.** The Basketball background shall change nothing in a match.
 - **FR-16 His say.** Where a boost number is changed, the data shall carry his words and the date as its source.
 - **FR-17 The table.** When the balance tool plays matches, it shall report, for each DNA and tier, the stats he
@@ -437,8 +438,8 @@ Each phase ends with its suites and both data checks green. A phase that changes
    wait for that area (section 10).
 4. A boosted player against a boosted opponent, two holders of one DNA in one contest, and a holder playing out of
    his usual position (the three DRAFT readings under section 5).
-5. Answered 18 Dec: a son arrives with his father's DNA as locked Bronzes; a past father's son inherits "The DNA
-   his dad played". Still open: how each of the 946 past fathers' DNA is set.
+5. Answered 18 Dec: a son arrives with his father's DNA as locked Bronzes. Answered 20 Dec: the past fathers who can
+   have a made-up son keep the DNA the director's boards gave them (docs/DNA.md, Sons); his approval of the 157 big names is next.
 6. How the two effects in FR-18 work.
 7. How few real players a tier can hold before its real numbers stop being a target on their own.
 
