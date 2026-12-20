@@ -3998,6 +3998,7 @@ func _start_next_season(next_year: int, signed: int) -> void:
 		if not (league_lists.get(code, []) as Array).is_empty():
 			continue
 		league_lists[code] = Prospects.generate_expansion_list(code, next_year)
+		MadeUpDNA.grown(league_lists[code])
 		add_news("expansion", "%s join the competition for %d, their first season." % [
 				GameDB.club_name(code), next_year])
 	Season.beat()

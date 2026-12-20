@@ -153,6 +153,9 @@ static func foundation_list(code: String, year: int, career_seed: int) -> Array:
 				break
 		p["potential"] = clampi(mini(int(p.get("potential", ovr)), int(round(float(ovr) + room))), ovr, 99)
 		p["note"] = "State-league signing, %d" % year
+	# Made-up grown men: real tiers from his ratings against the real men of
+	# his line (MadeUpDNA.grown; director 18 Dec, "Real tier from his ratings").
+	MadeUpDNA.grown(out)
 	return out
 
 

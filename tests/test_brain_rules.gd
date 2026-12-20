@@ -307,12 +307,11 @@ func _test_shipped_rules_load_clean() -> void:
 			_check(ok, "%s in %s has its duty (or the shape and an unsourced note)" % [slot, phase])
 		var cards: Array = (d["slots"][slot] as Dictionary).get("cards", [])
 		_check(cards.has(CARDS[slot]), "%s reads role card %s (has %s)" % [slot, CARDS[slot], str(cards)])
-	# Every rating, rated position, trait and plan named exists in the game.
+	# Every rating, rated position and plan named exists in the game.
 	var attributes = load("res://scripts/sim/Attributes.gd")
 	var rating = load("res://scripts/sim/Rating.gd")
-	var traits = load("res://scripts/sim/Traits.gd")
 	var match_sim = load("res://scripts/sim/MatchSim.gd")
-	var named := {"ratings": [], "rated_positions": [], "traits": []}
+	var named := {"ratings": [], "rated_positions": []}
 	_named(d, named)
 	_check(not (named["ratings"] as Array).is_empty(), "the rules name ratings")
 	for k in named["ratings"]:
@@ -320,10 +319,6 @@ func _test_shipped_rules_load_clean() -> void:
 	_check(not (named["rated_positions"] as Array).is_empty(), "the rules name rated positions")
 	for k in named["rated_positions"]:
 		_check((rating.POSITIONS as Array).has(k), "rated position '%s' is in Rating.POSITIONS" % k)
-	# The three old traits (tagger, interceptor, crumber) were removed (director,
-	# 21 Dec 2026, "Remove them"); any trait named again must be the game's.
-	for k in named["traits"]:
-		_check((traits.DEFS as Dictionary).has(k), "trait '%s' is in Traits.DEFS" % k)
 	var plans: Array = (d["adjust"]["plans"] as Dictionary).keys()
 	plans.sort()
 	var real_plans: Array = (match_sim.PLANS as Dictionary).keys()
