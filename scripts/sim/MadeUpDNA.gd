@@ -24,44 +24,37 @@ extends RefCounted
 ##   draft class gets a couple at random instead (21 Dec: "just randomly
 ##   assign a couple taggers every draft it doesnt matter").
 ## Look-up only, apart from the three makers (young, taggers, grown). Kept
-## free of every autoload but GameDB (DNA_NAMES, the real players).
+## free of every autoload but GameDB (DNA_NAMES, the real players). Which line
+## holds which DNA and which ratings each boosts are PlayerDNA's (one copy).
 
-## The rating(s) each DNA's tier boosts (docs/DNA.md, "What a tier is worth",
-## his 17-18 Dec picks), as attribute keys. Tagger's is his own Pressure.
-const RATINGS := {
-	"Tap Ruck": ["ruck", "vision"],
-	"Mobile Ruck": ["contested_ball"],
-	"Tagger": ["pressure"],
-	"Contested Bull": ["contested_ball"],
-	"Playmaker": ["kicking", "handballing", "vision"],
-	"Engine": ["work_rate", "endurance"],
-	"Two Way Runner": ["pressure", "strength", "work_rate"],
-	"Sharpshooter": ["goalkicking", "forward_craft"],
-	"Mosquito": ["pressure", "speed"],
-	"Goalsneak": ["forward_craft"],
-	"Gorilla": ["strength"],
-	"Ruckcraft": ["ruck", "forward_craft"],
-	"Aerial Threat": ["marking", "speed"],
-	"Interceptor": ["reading_play"],
-	"Backline General": ["vision", "reading_play"],
-	"Brick Wall": ["one_on_one", "strength", "contested_marking"],
-	"Dasher": ["kicking", "speed"],
-	"Distributor": ["kicking", "vision"],
-	"Lockdown": ["pressure", "contested_ball"],
-}
-
-## The DNA each of his DNA lines can hold (his stat boards, docs/DNA.md "His 19
-## DNA"): Sharpshooter is both forward lines' ("Key fwd ranked on their own"),
+## The DNA each of his DNA lines can hold: PlayerDNA.LINE_DNA (the Line column
+## of docs/DNA.md, one copy with the Club Forge), whose keys are these positions.
+## Sharpshooter is both forward lines' ("Key fwd ranked on their own"),
 ## Ruckcraft only a key forward's ("something only a kpf can earn"). Tagger is
-## left out: never from ratings (TAGGERS_A_CLASS).
-const LINE_DNA := {
-	"Ruck": ["Tap Ruck", "Mobile Ruck"],
-	"Mid": ["Contested Bull", "Playmaker", "Engine", "Two Way Runner"],
-	"Fwd": ["Sharpshooter", "Mosquito", "Goalsneak"],
-	"Key fwd": ["Sharpshooter", "Gorilla", "Ruckcraft", "Aerial Threat"],
-	"Key def": ["Interceptor", "Backline General", "Brick Wall"],
-	"Def": ["Dasher", "Distributor", "Lockdown"],
+## dropped: never from ratings (TAGGERS_A_CLASS).
+const LINE_KEY := {
+	"Ruck": "Ruck", "Mid": "Midfielder", "Fwd": "Gen. Forward", "Key fwd": "Key Forward",
+	"Key def": "Key Defender", "Def": "Gen. Defender",
 }
+
+
+## The DNA his DNA line `line` can hold from ratings: PlayerDNA.LINE_DNA's, no Tagger.
+static func line_dna(line: String) -> Array:
+	return (PlayerDNA.LINE_DNA.get(LINE_KEY.get(line, ""), []) as Array).filter(func(d): return str(d) != "Tagger")
+
+
+## The attribute keys of the rating(s) `dna`'s tier boosts: PlayerDNA.BOOSTS
+## (his 17-18 Dec picks, "What a tier is worth"), each label read back to its
+## key on the card (Attributes.CARD_ROWS; "One-on-one" is "One-on-one defence").
+static func rating_keys(dna: String) -> Array:
+	var out: Array = []
+	for label in PlayerDNA.BOOSTS.get(dna, []):
+		for row in Attributes.CARD_ROWS:
+			if str(row[1]) == str(label) or str(row[1]).begins_with(str(label) + " "):
+				out.append(str(row[0]))
+				break
+	return out
+
 
 ## His DNA line(s) from his AFL position (Rating.apos_of).
 const APOS_LINES := {
@@ -77,7 +70,7 @@ const SHARES := [["Legend", 0.02], ["Hall of Fame", 0.05], ["Gold", 0.07], ["Sil
 
 ## The most DNA a made-up grown man holds, his best tiers ("Up to 4, best
 ## tiers", 21 Dec; "max of 4", 18 Dec).
-const MAX_DNA := 4
+const MAX_DNA := PlayerDNA.MOST
 
 ## Made-up Taggers in each generated draft class ("a couple taggers every
 ## draft", 21 Dec).
@@ -111,7 +104,7 @@ static func can_hold(p: Dictionary) -> Array:
 	var ls := lines(p)
 	var any := {}
 	for l in ls:
-		for d in LINE_DNA[l]:
+		for d in line_dna(l):
 			any[d] = true
 	var out: Array = []
 	for d in GameDB.DNA_NAMES:
@@ -131,7 +124,9 @@ static func suits(p: Dictionary, dna: String) -> float:
 	var a: Dictionary = p.get("attr", {})
 	if a.is_empty():
 		return -1.0
-	var keys: Array = RATINGS[dna]
+	var keys := rating_keys(dna)
+	if keys.is_empty():
+		return -1.0
 	var total := 0.0
 	for k in keys:
 		total += float(a.get(k, 0.0))
@@ -191,7 +186,7 @@ static func taggers(cls: Array, rng: RandomNumberGenerator) -> void:
 ## men with no ratings are left out.
 static func real_boards(real: Array) -> Dictionary:
 	var out := {}
-	for d in RATINGS:
+	for d in GameDB.DNA_NAMES:
 		out[d] = []
 	for p in real:
 		if bool(p.get("generated", false)) or (p.get("attr", {}) as Dictionary).is_empty():

@@ -501,9 +501,14 @@ func _test_made_up_young_dna() -> void:
 	# Tagger is never from ratings: a Pressure 99 mid is not one.
 	var hunter := _made_up("MID", {"pressure": 99})
 	_check(MadeUpDNA.best_suited(hunter) != "Tagger", "Pressure 99 makes no Tagger (%s)" % MadeUpDNA.best_suited(hunter))
-	for d in MadeUpDNA.RATINGS:
-		_check(GameDB.DNA_NAMES.has(d), "%s is one of his 19" % d)
-	_check(MadeUpDNA.RATINGS.size() == 19, "A rating for each of his 19 DNA")
+	for d in GameDB.DNA_NAMES:
+		_check(MadeUpDNA.rating_keys(d).size() == (PlayerDNA.BOOSTS[d] as Array).size(),
+				"Each rating %s boosts reads back to a key (%s)" % [d, str(MadeUpDNA.rating_keys(d))])
+	_check(MadeUpDNA.rating_keys("Brick Wall") == ["one_on_one", "strength", "contested_marking"],
+			"Brick Wall: One-on-one, Strength, Contested marking (%s)" % str(MadeUpDNA.rating_keys("Brick Wall")))
+	for l in MadeUpDNA.LINE_KEY:
+		_check(not MadeUpDNA.line_dna(l).is_empty() and not MadeUpDNA.line_dna(l).has("Tagger"),
+				"%s holds DNA, never Tagger from ratings" % l)
 	# Lines: a key defender holds no Lockdown; a mid who also defends no Two Way Runner.
 	var kd := _made_up("DEF", {"pressure": 99, "contested_ball": 99}, 195.0)
 	_check(not MadeUpDNA.can_hold(kd).has("Lockdown") and MadeUpDNA.can_hold(kd).has("Interceptor"),

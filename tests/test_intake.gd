@@ -1336,14 +1336,64 @@ func _test_retirement_talk() -> void:
 	_check(not Retirement.can_ask(k2, GameState.my_list, GameState.season_year + 1),
 			"Talked round once already: he cannot be asked again")
 
+## Club Forge Football DNA (director, 21 Dec 2026: "He picks up to 4, dormant"; "He must pick one"; Tagger
+## pickable; "you know thats impossible, 22 games is required", so none starts above dormant). `spec` is a
+## forward who also plays midfield, 186 cm, holding Goalsneak and Playmaker.
+func _check_forge_dna(spec: Dictionary) -> void:
+	_check(PlayerDNA.forge_choices("MID", "", 184.0) == ["Tagger", "Contested Bull", "Playmaker", "Engine", "Two Way Runner"],
+			"A midfielder picks from the five mid DNA, Tagger among them")
+	_check(PlayerDNA.forge_choices("FWD", "MID", 186.0) == ["Sharpshooter", "Mosquito", "Goalsneak", "Tagger",
+			"Contested Bull", "Playmaker", "Engine", "Two Way Runner"], "A forward who plays mid: his line's first, then the mids'")
+	_check(PlayerDNA.forge_choices("FWD", "", 195.0) == ["Sharpshooter", "Gorilla", "Ruckcraft", "Aerial Threat"]
+			and PlayerDNA.forge_choices("DEF", "", 195.0) == ["Interceptor", "Backline General", "Brick Wall"],
+			"191 cm and up: a key forward's or a key defender's DNA (no Lockdown, no Goalsneak)")
+	_check(not PlayerDNA.forge_choices("MID", "DEF", 184.0).has("Two Way Runner")
+			and not PlayerDNA.forge_choices("DEF", "MID", 184.0).has("Two Way Runner"),
+			"No Two Way Runner for a man who also plays in defence")
+	_check(PlayerDNA.forge_choices("RUCK", "", 200.0) == ["Tap Ruck", "Mobile Ruck"], "A ruck picks Tap Ruck or Mobile Ruck")
+	var n := 0
+	for line in PlayerDNA.LINE_DNA:
+		for d in PlayerDNA.LINE_DNA[line]:
+			n += 1
+			_check(GameDB.DNA_NAMES.has(d) and PlayerDNA.BOOSTS.has(d) and PlayerDNA.WORDS.has(d),
+					"%s is one of his 19, with its boost and his words" % d)
+	_check(n == 20 and PlayerDNA.BOOSTS.size() == 19, "Every one of the 19 is some line's (Sharpshooter in two)")
+	_check(Prospects.forge_problem(spec) == "", "One to four DNA of his lines: the Forge accepts him")
+	var none := spec.duplicate(true)
+	none["dna"] = []
+	_check(Prospects.forge_problem(none) != "" and Prospects.custom_problem(none) == "",
+			"No DNA: the Forge asks for one, but a player saved before DNA still enters a career")
+	for bad in [["Goalsneak", "Playmaker", "Engine", "Tagger", "Mosquito"], ["Brick Wall"], ["Goalsneak", "Goalsneak"], "Goalsneak"]:
+		var b := spec.duplicate(true)
+		b["dna"] = bad
+		_check(Prospects.custom_problem(b) != "", "Turned away: DNA %s" % str(bad))
+	var four := spec.duplicate(true)
+	four["dna"] = ["Goalsneak", "Playmaker", "Engine", "Tagger"]
+	_check(Prospects.forge_problem(four) == "", "Four DNA is the most, and allowed")
+	var p := Prospects.make_custom(spec, 2027, 777)
+	var dormant := true
+	for d in p.get("dna", []):
+		dormant = dormant and bool(d["locked"]) and str(d["tier"]) == "Bronze"
+	_check((p.get("dna", []) as Array).size() == 2 and dormant
+			and PlayerDNA.of(p).map(func(d): return PlayerDNA.label(d)) == ["Goalsneak, dormant", "Playmaker, dormant"],
+			"He enters with the DNA picked, each dormant (%s)" % str(p.get("dna", [])))
+	var old := spec.duplicate(true)
+	old.erase("dna")
+	_check(Prospects.make_custom(old, 2027, 777).get("dna", null) == [], "A player saved before DNA enters with none")
+	GameDB.mark_player_dna([p])
+	_check((p["dna"] as Array).size() == 2, "The real-player DNA stamp leaves a made-up kid's DNA alone")
+
+
 ## Club Forge "Create a player" (ARD-M7-008): one custom prospect a career,
 ## made by the ordinary projection, into the first National Draft class. The
 ## coach shapes the footballer, never his club, pick, OVR or POT.
 func _test_custom_prospect() -> void:
 	var spec := {"first": "Gabe", "last": "Tester", "nickname": "Tess", "role": "FWD", "role2": "MID",
 			"height_cm": 186, "style": "leading_forward", "strengths": ["marking"], "weaknesses": ["pressure"],
+			"dna": ["Goalsneak", "Playmaker"],
 			"foot": "L", "number_pref": 23, "fav_club": "MEL", "look": {"hair_style": "mullet"}}
 	_check(Prospects.custom_problem(spec) == "", "A complete custom prospect is valid")
+	_check_forge_dna(spec)
 	for bad in [{"height_cm": 150}, {"role2": "FWD"}, {"strengths": ["pressure"], "weaknesses": ["pressure"]},
 			{"last": " "}, {"style": "tap_ruck"}, {"strengths": ["a", "b", "c"]}]:
 		var b := spec.duplicate(true)
@@ -1437,6 +1487,8 @@ func _test_custom_prospect() -> void:
 	_check(GameState.custom_prospect_id == before[0] and not back.is_empty()
 			and int(Ovr.of(back)) == before[1] and int(back["potential"]) == before[2],
 			"He and his roll survive a reload")
+	_check(not back.is_empty() and back.get("dna", []) == PlayerDNA.forge_dna(["Goalsneak", "Playmaker"]),
+			"His Forge DNA survive a reload, still dormant (%s)" % str(back.get("dna", [])))
 	_check(GameState.add_custom_prospect(spec) != "", "No second prospect once the career has started")
 	GameState.reset()
 
