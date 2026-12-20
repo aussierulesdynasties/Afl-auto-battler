@@ -1330,11 +1330,18 @@ func _test_draft_night_screen(size: Vector2i) -> void:
 		var want_clock: String = "Draft complete" if draft.is_finished() else dn.clock_line(draft.pick_index + 1, draft.current_club())
 		_check(not ui.call("replaying") and status != null and status.text == want_clock,
 				"Back on the screen, the board is whole, not half-replayed (%s: %s)" % [tag, status.text if status else "-"])
-	# A pass gets no stage.
+	# A pass gets no stage, unless it takes your father-son or academy prospect
+	# no rival bid on (Draft._skip_current_pick, the real AFL rule): then his
+	# name is read like any pick of yours.
 	if draft.is_user_turn() and draft.pass_block_reason() == "":
+		var tie: Dictionary = draft.call("_unclaimed_tie", str(draft.user_club))
 		await _press(DraftBoard.pass_button(self, ui, true), "Pass (%s)" % tag)
 		await _settle()
-		_check(DraftBoard.night_stage(self, ui, true) == null, "A pass goes on no stage (%s)" % tag)
+		if tie.is_empty():
+			_check(DraftBoard.night_stage(self, ui, true) == null, "A pass goes on no stage (%s)" % tag)
+		else:
+			_check(DraftBoard.night_stage(self, ui, true) != null,
+					"A pass that takes your unbid tied prospect reads his name on the stage (%s)" % tag)
 	ui.queue_free()
 	await _settle()
 	# No new save key: the career saves the same fields after the night.
