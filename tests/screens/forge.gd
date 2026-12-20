@@ -93,6 +93,25 @@ static func need_weakness(t: SceneTree, under: Node = null, hidden := false) -> 
 	return S.find(t, "ForgeNeedWeakness", under, hidden)
 
 
+## The line that says Save needs a Football DNA first.
+static func need_dna(t: SceneTree, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "ForgeNeedDNA", under, hidden)
+
+
+## A Football DNA's pick button ("Contested Bull" ...), and its row (button, what he does, its boost).
+static func dna(t: SceneTree, name: String, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "ForgeDNA_" + name.replace(" ", ""), under, hidden)
+
+
+static func dna_row(t: SceneTree, name: String, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "ForgeDNARow_" + name.replace(" ", ""), under, hidden)
+
+
+## The saved player's Football DNA on his home card.
+static func player_dna(t: SceneTree, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "ForgePlayerDNA", under, hidden)
+
+
 static func save_player_button(t: SceneTree, under: Node = null, hidden := false) -> Control:
 	return S.find(t, "ForgeSavePlayer", under, hidden)
 

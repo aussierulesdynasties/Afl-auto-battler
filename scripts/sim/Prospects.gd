@@ -629,6 +629,13 @@ static func custom_problem(spec: Dictionary) -> String:
 	for t in strengths:
 		if weaknesses.has(t):
 			return "A strength can't also be a weakness."
+	var dna: Variant = spec.get("dna", [])
+	if not dna is Array or (dna as Array).size() > PlayerDNA.MOST:
+		return "Up to %d Football DNA." % PlayerDNA.MOST
+	var can := PlayerDNA.forge_choices(role, role2, float(h))
+	for d in dna:
+		if not can.has(str(d)) or (dna as Array).count(d) > 1:
+			return "That Football DNA isn't one for his positions."
 	if str(spec.get("first", "")).strip_edges() == "" or str(spec.get("last", "")).strip_edges() == "":
 		return "He needs a first and last name."
 	return ""
@@ -643,6 +650,10 @@ static func forge_problem(spec: Dictionary) -> String:
 	var weaknesses: Array = spec.get("weaknesses", [])
 	if weaknesses.is_empty():
 		return "Pick one weakness. A second is optional."
+	# He picks one to four, each dormant (director, 21 Dec 2026: "He picks up to 4, dormant"; "He must pick one").
+	var dna: Variant = spec.get("dna", [])
+	if not dna is Array or (dna as Array).is_empty():
+		return "Pick at least one Football DNA."
 	return custom_problem(spec)
 
 ## The custom prospect for the class drafted in `year`, through the same
@@ -709,6 +720,14 @@ static func make_custom(spec: Dictionary, year: int, career_seed: int) -> Dictio
 	p["real_pos"] = Ratings.ROLE_SHORT_TO_POS.get(role, "MID")
 	project(p)
 	_shape_custom(p, spec)
+	# The Football DNA picked in the Forge, each dormant (PlayerDNA.forge_dna). A player saved before the Forge
+	# had DNA comes in with none, like any made-up kid today.
+	var picked: Array = []
+	var can := PlayerDNA.forge_choices(role, str(p["role2"]), float(p["height_cm"]))
+	for d in spec.get("dna", []):
+		if can.has(str(d)) and not picked.has(str(d)) and picked.size() < PlayerDNA.MOST:
+			picked.append(str(d))
+	p["dna"] = PlayerDNA.forge_dna(picked)
 	return p
 
 
