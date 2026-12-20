@@ -916,17 +916,26 @@ static func _dna_key(p: Dictionary) -> String:
 ## DNA the file no longer gives him. Never a generated player; nothing at all
 ## for a dataset with no DNA file. A save written on 17 Dec 2026 carries the
 ## list under an older key; the erase below takes that key off every player.
+##
+## A real son of a past father then gets each DNA of his father's best form
+## that he does not hold, as a locked Bronze (director, 19 Dec 2026, "Locked
+## Bronze, like game sons"; 21 Dec "the best form of their father", judged by
+## "Strongest DNA": PastFathers.best_form_dna), in every start, a dataset with
+## no DNA file of its own too. Example: Nick Daicos holds his own DNA and adds
+## Peter Daicos's that he lacks, each a locked Bronze.
 func mark_player_dna(list: Array) -> void:
-	if _player_dna.is_empty():
-		return
 	for p in list:
 		p.erase("dna_jobs")
 		if bool(p.get("generated", false)):
 			continue
-		var dna: Variant = _player_dna.get(_dna_key(p))
-		if dna == null and not bool(p.get("draft_class", false)):
-			dna = _player_dna.get("look|" + _look_key(p))
-		p["dna"] = (dna if dna != null else []).duplicate(true)
+		if not _player_dna.is_empty():
+			var dna: Variant = _player_dna.get(_dna_key(p))
+			if dna == null and not bool(p.get("draft_class", false)):
+				dna = _player_dna.get("look|" + _look_key(p))
+			p["dna"] = (dna if dna != null else []).duplicate(true)
+		var dad := PastFathers.father_of(p)
+		if dad != "":
+			FamilyTies.inherit_dna(p, PastFathers.best_form_dna(dad))
 
 
 ## data/draftees_2026.csv - the real 2026 national-draft class, 77 players
