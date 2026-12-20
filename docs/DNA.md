@@ -456,8 +456,7 @@ in his career". All 674 are in `data/past_fathers_dna.csv` (one row per DNA; sou
 Built 21 Dec: when `FamilyTies` makes a draftee a man's son, the son gets each of his father's DNA he does not hold
 yet as a locked Bronze (`FamilyTies.inherit_dna`); one he holds keeps his own tier. The father is a past father
 (`PastFathers.dna`) or a man who retired in this career (his DNA is on his retirement card, `departed_names`, from
-`GameState._departed_card`). A man who retired in a save written before 21 Dec has no DNA on his card, so a son of his
-gets none. A brother gets none (twins are the 19 Dec rule, below). Test: `tests/run_family_tests.gd`
+`GameState._departed_card`). A brother gets none (twins are the 19 Dec rule, below). Test: `tests/run_family_tests.gd`
 `_test_sons_inherit_dna` (a made-up son of Nathan Buckley; a son of Scott Pendlebury, a locked Bronze Playmaker).
 
 Real sons and twins (19 Dec): "if hes a son of a real player whose in our game he needs the same DNA, thats the
