@@ -1,0 +1,687 @@
+club,first,last,dna,tier,locked,source
+ADE,Brad,Moran,Mobile Ruck,Bronze,yes,stats
+ADE,Brent,Reilly,Dasher,Bronze,no,stats
+ADE,Brent,Reilly,Distributor,Bronze,no,stats
+ADE,Kurt,Tippett,Gorilla,Bronze,no,stats
+ADE,Kurt,Tippett,Ruckcraft,Legend,no,stats
+ADE,Scott,Thompson,Contested Bull,Silver,no,stats
+ADE,Scott,Thompson,Playmaker,Bronze,no,stats
+ADE,Scott,Thompson,Engine,Silver,no,stats
+ADE,Scott,Thompson,Two Way Runner,Silver,no,stats
+ADE,Jonathon,Griffin,Tap Ruck,Bronze,yes,stats
+ADE,Nathan,van Berlo,Engine,Bronze,yes,stats
+ADE,Myke,Cook,Playmaker,Bronze,yes,stats
+ADE,Tyson,Edwards,Playmaker,Bronze,no,stats
+ADE,Tyson,Edwards,Engine,Silver,no,stats
+ADE,Tyson,Edwards,Two Way Runner,Bronze,no,stats
+ADE,Michael,Doughty,Engine,Bronze,no,stats
+ADE,Taylor,Walker,Gorilla,Bronze,yes,stats
+ADE,David,Mackay,Engine,Bronze,yes,stats
+ADE,Brad,Symes,Engine,Bronze,yes,stats
+ADE,Bernie,Vince,Engine,Bronze,no,stats
+ADE,Graham,Johncock,Distributor,Bronze,no,stats
+ADE,Ivan,Maric,Tap Ruck,Bronze,yes,stats
+ADE,Chris,Knights,Goalsneak,Bronze,no,stats
+ADE,Andy,Otten,Dasher,Bronze,yes,stats
+ADE,Andrew,McLeod,Playmaker,Bronze,no,stats
+ADE,Andrew,McLeod,Engine,Bronze,no,stats
+ADE,Andrew,McLeod,Two Way Runner,Bronze,no,stats
+ADE,Brett,Burton,Aerial Threat,Bronze,yes,stats
+ADE,Ben,Rutten,Interceptor,Bronze,no,stats
+ADE,Richard,Douglas,Mosquito,Bronze,no,stats
+ADE,Scott,Stevens,Interceptor,Bronze,no,stats
+ADE,Scott,Stevens,Brick Wall,Gold,no,stats
+ADE,James,Sellar,Dasher,Bronze,yes,stats
+ADE,Rory,Sloane,Two Way Runner,Bronze,yes,stats
+ADE,Patrick,Dangerfield,Goalsneak,Bronze,no,stats
+ADE,Jared,Petrenko,Mosquito,Bronze,yes,stats
+ADE,Shaun,McKernan,Mosquito,Bronze,yes,stats
+ADE,Simon,Goodwin,Playmaker,Bronze,no,stats
+ADE,Simon,Goodwin,Engine,Bronze,no,stats
+ADE,Simon,Goodwin,Two Way Runner,Bronze,no,stats
+ADE,Trent,Hentschel,Sharpshooter,Bronze,yes,stats
+ADE,Jason,Porplyzia,Sharpshooter,Gold,no,stats
+ADE,Jason,Porplyzia,Goalsneak,Silver,no,stats
+ADE,Brodie,Martin,Engine,Bronze,yes,stats
+ADE,Nathan,Bock,Dasher,Bronze,no,stats
+ADE,Nathan,Bock,Distributor,Silver,no,stats
+BRL,Mitch,Clark,Mobile Ruck,Bronze,yes,stats
+BRL,Albert,Proud,Mosquito,Bronze,no,stats
+BRL,Sam,Sheldon,Mosquito,Bronze,yes,stats
+BRL,Travis,Johnstone,Playmaker,Bronze,no,stats
+BRL,Travis,Johnstone,Two Way Runner,Bronze,no,stats
+BRL,Brendan,Fevola,Gorilla,Silver,no,stats
+BRL,Brendan,Fevola,Aerial Threat,Bronze,no,stats
+BRL,Luke,Power,Contested Bull,Bronze,no,stats
+BRL,Luke,Power,Playmaker,Gold,no,stats
+BRL,Luke,Power,Engine,Silver,no,stats
+BRL,Luke,Power,Two Way Runner,Legend,no,stats
+BRL,Jed,Adcock,Lockdown,Hall of Fame,no,stats
+BRL,Matt,Austin,Mosquito,Bronze,yes,stats
+BRL,Ashley,McGrath,Mosquito,Bronze,yes,stats
+BRL,Daniel,Rich,Distributor,Bronze,no,stats
+BRL,Daniel,Rich,Lockdown,Hall of Fame,no,stats
+BRL,Justin,Sherman,Mosquito,Bronze,no,stats
+BRL,James,Hawksley,Engine,Bronze,yes,stats
+BRL,Brent,Staker,Goalsneak,Bronze,no,stats
+BRL,Jonathan,Brown,Gorilla,Gold,no,stats
+BRL,Jonathan,Brown,Aerial Threat,Gold,no,stats
+BRL,Jared,Brennan,Contested Bull,Bronze,yes,stats
+BRL,Jamie,Charman,Tap Ruck,Bronze,no,stats
+BRL,Jamie,Charman,Mobile Ruck,Bronze,no,stats
+BRL,Simon,Black,Contested Bull,Legend,no,stats
+BRL,Simon,Black,Playmaker,Silver,no,stats
+BRL,Simon,Black,Two Way Runner,Silver,no,stats
+BRL,Daniel,Merrett,Backline General,Legend,no,stats
+BRL,Daniel,Merrett,Brick Wall,Bronze,no,stats
+BRL,Tom,Collier,Dasher,Bronze,yes,stats
+BRL,Matthew,Leuenberger,Tap Ruck,Bronze,yes,stats
+BRL,Joel,Patfull,Backline General,Bronze,yes,stats
+BRL,Troy,Selwood,Engine,Bronze,yes,stats
+BRL,Andrew,Raines,Engine,Bronze,yes,stats
+BRL,Jack,Redden,Playmaker,Bronze,yes,stats
+BRL,James,Polkinghorne,Mosquito,Bronze,yes,stats
+BRL,Cheynee,Stiller,Engine,Bronze,yes,stats
+BRL,Amon,Buchanan,Playmaker,Bronze,yes,stats
+BRL,Michael,Rischitelli,Mosquito,Legend,no,stats
+BRL,Michael,Rischitelli,Goalsneak,Bronze,no,stats
+BRL,Tom,Rockliff,Mosquito,Bronze,yes,stats
+BRL,Josh,Drummond,Distributor,Hall of Fame,no,stats
+BRL,Pearce,Hanley,Engine,Bronze,yes,stats
+BRL,Aaron,Cornelius,Aerial Threat,Bronze,yes,stats
+CAR,Andrew,Walker,Lockdown,Bronze,no,stats
+CAR,Jordan,Russell,Lockdown,Bronze,yes,stats
+CAR,Marc,Murphy,Contested Bull,Bronze,no,stats
+CAR,Marc,Murphy,Playmaker,Hall of Fame,no,stats
+CAR,Marc,Murphy,Engine,Bronze,no,stats
+CAR,Marc,Murphy,Two Way Runner,Bronze,no,stats
+CAR,Bryce,Gibbs,Lockdown,Gold,no,stats
+CAR,Chris,Judd,Contested Bull,Legend,no,stats
+CAR,Chris,Judd,Playmaker,Legend,no,stats
+CAR,Chris,Judd,Two Way Runner,Silver,no,stats
+CAR,Kade,Simpson,Distributor,Bronze,no,stats
+CAR,Kade,Simpson,Lockdown,Bronze,no,stats
+CAR,Brock,McLean,Contested Bull,Bronze,no,stats
+CAR,Matthew,Kreuzer,Mobile Ruck,Bronze,yes,stats
+CAR,Chris,Johnson,Dasher,Bronze,no,stats
+CAR,Chris,Johnson,Distributor,Bronze,no,stats
+CAR,Richard,Hadley,Contested Bull,Bronze,yes,stats
+CAR,Mitch,Robinson,Playmaker,Bronze,yes,stats
+CAR,Chris,Yarran,Dasher,Bronze,yes,stats
+CAR,Brad,Fisher,Aerial Threat,Bronze,no,stats
+CAR,Steven,Browne,Playmaker,Bronze,yes,stats
+CAR,Shaun,Grigg,Playmaker,Bronze,yes,stats
+CAR,Setanta,Ó hAilpín,Ruckcraft,Bronze,no,stats
+CAR,Paul,Bower,Interceptor,Bronze,no,stats
+CAR,Paul,Bower,Backline General,Bronze,no,stats
+CAR,Eddie,Betts,Sharpshooter,Bronze,no,stats
+CAR,Eddie,Betts,Mosquito,Bronze,no,stats
+CAR,Eddie,Betts,Goalsneak,Bronze,no,stats
+CAR,Mark,Austin,Backline General,Bronze,yes,stats
+CAR,Shaun,Hampson,Ruckcraft,Hall of Fame,no,stats
+CAR,Lachie,Henderson,Ruckcraft,Bronze,yes,stats
+CAR,Joe,Anderson,Lockdown,Bronze,yes,stats
+CAR,Dennis,Armfield,Mosquito,Bronze,yes,stats
+CAR,Heath,Scotland,Engine,Hall of Fame,no,stats
+CAR,Heath,Scotland,Two Way Runner,Silver,no,stats
+CAR,Jarrad,Waite,Aerial Threat,Bronze,yes,stats
+CAR,Bret,Thornton,Interceptor,Gold,no,stats
+CAR,Ryan,Houlihan,Goalsneak,Bronze,no,stats
+CAR,Simon,Wiggins,Dasher,Bronze,no,stats
+CAR,Jeff,Garlett,Mosquito,Bronze,yes,stats
+CAR,Sam,Jacobs,Tap Ruck,Bronze,yes,stats
+CAR,Michael,Jamison,Backline General,Bronze,no,stats
+CAR,Andrew,Carrazzo,Contested Bull,Bronze,no,stats
+CAR,Andrew,Carrazzo,Engine,Gold,no,stats
+CAR,Andrew,Carrazzo,Two Way Runner,Bronze,no,stats
+CAR,Aaron,Joseph,Mosquito,Hall of Fame,no,stats
+COL,Leon,Davis,Mosquito,Gold,no,stats
+COL,Leon,Davis,Goalsneak,Bronze,no,stats
+COL,John,McCarthy,Contested Bull,Bronze,yes,stats
+COL,Alan,Didak,Playmaker,Bronze,no,stats
+COL,Alan,Didak,Sharpshooter,Bronze,no,stats
+COL,Alan,Didak,Goalsneak,Bronze,no,stats
+COL,Nick,Maxwell,Backline General,Silver,no,stats
+COL,Nick,Maxwell,Brick Wall,Silver,no,stats
+COL,Tyson,Goldsack,Backline General,Bronze,yes,stats
+COL,Paul,Medhurst,Aerial Threat,Bronze,yes,stats
+COL,Heritier,Lumumba,Lockdown,Bronze,yes,stats
+COL,John,Anthony,Gorilla,Bronze,yes,stats
+COL,Scott,Pendlebury,Contested Bull,Bronze,no,stats
+COL,Shane,O'Bree,Contested Bull,Bronze,no,stats
+COL,Luke,Ball,Contested Bull,Silver,no,stats
+COL,Luke,Ball,Two Way Runner,Bronze,no,stats
+COL,Dale,Thomas,Dasher,Silver,no,stats
+COL,Dale,Thomas,Lockdown,Bronze,no,stats
+COL,Anthony,Corrie,Playmaker,Bronze,no,stats
+COL,Leigh,Brown,Ruckcraft,Bronze,no,stats
+COL,Nathan,Brown,Backline General,Bronze,yes,stats
+COL,Dayne,Beams,Goalsneak,Bronze,yes,stats
+COL,Darren,Jolly,Tap Ruck,Silver,no,stats
+COL,Darren,Jolly,Mobile Ruck,Bronze,no,stats
+COL,Cameron,Wood,Mobile Ruck,Bronze,yes,stats
+COL,Ben,Reid,Dasher,Bronze,yes,stats
+COL,Sharrod,Wellingham,Playmaker,Bronze,yes,stats
+COL,Steele,Sidebottom,Engine,Bronze,yes,stats
+COL,Tarkyn,Lockyer,Playmaker,Bronze,no,stats
+COL,Josh,Fraser,Mobile Ruck,Bronze,no,stats
+COL,Ben,Johnson,Dasher,Hall of Fame,no,stats
+COL,Ben,Johnson,Distributor,Silver,no,stats
+COL,Ryan,Cook,Engine,Bronze,yes,stats
+COL,Brent,Macaffer,Mosquito,Bronze,yes,stats
+COL,Chris,Dawes,Gorilla,Bronze,yes,stats
+COL,Travis,Cloke,Gorilla,Bronze,no,stats
+COL,Travis,Cloke,Aerial Threat,Bronze,no,stats
+COL,Brad,Dick,Mosquito,Bronze,yes,stats
+COL,Alan,Toovey,Lockdown,Silver,no,stats
+COL,Simon,Prestigiacomo,Backline General,Bronze,yes,stats
+COL,Dane,Swan,Contested Bull,Bronze,no,stats
+COL,Dane,Swan,Playmaker,Bronze,no,stats
+COL,Dane,Swan,Engine,Silver,no,stats
+COL,Dane,Swan,Two Way Runner,Silver,no,stats
+COL,Heath,Shaw,Distributor,Silver,no,stats
+COL,Heath,Shaw,Lockdown,Silver,no,stats
+COL,Simon,Buckley,Dasher,Bronze,yes,stats
+COL,Jaxson,Barham,Two Way Runner,Bronze,yes,stats
+ESS,Jay,Neagle,Gorilla,Bronze,yes,stats
+ESS,Ricky,Dyson,Playmaker,Bronze,yes,stats
+ESS,Jobe,Watson,Contested Bull,Gold,no,stats
+ESS,Brent,Stanton,Playmaker,Bronze,no,stats
+ESS,Brent,Stanton,Engine,Gold,no,stats
+ESS,Brent,Stanton,Two Way Runner,Hall of Fame,no,stats
+ESS,Angus,Monfries,Goalsneak,Bronze,no,stats
+ESS,Leroy,Jetta,Mosquito,Bronze,yes,stats
+ESS,Jason,Winderlich,Mosquito,Bronze,no,stats
+ESS,Brent,Prismall,Playmaker,Bronze,no,stats
+ESS,Brent,Prismall,Engine,Bronze,no,stats
+ESS,Mark,McVeigh,Playmaker,Bronze,no,stats
+ESS,David,Zaharakis,Playmaker,Bronze,yes,stats
+ESS,Andrew,Welsh,Two Way Runner,Bronze,yes,stats
+ESS,Sam,Lonergan,Mosquito,Silver,no,stats
+ESS,Sam,Lonergan,Goalsneak,Silver,no,stats
+ESS,Courtenay,Dempsey,Dasher,Bronze,yes,stats
+ESS,Tayte,Pears,Lockdown,Bronze,yes,stats
+ESS,Michael,Hurley,Brick Wall,Bronze,yes,stats
+ESS,David,Hille,Mobile Ruck,Silver,no,stats
+ESS,Henry,Slattery,Lockdown,Bronze,no,stats
+ESS,David,Myers,Mosquito,Bronze,yes,stats
+ESS,Cale,Hooker,Brick Wall,Bronze,yes,stats
+ESS,Darcy,Daniher,Interceptor,Bronze,yes,stats
+ESS,Alwyn,Davey,Mosquito,Legend,no,stats
+ESS,Paddy,Ryder,Mobile Ruck,Bronze,yes,stats
+ESS,Dustin,Fletcher,Interceptor,Hall of Fame,no,stats
+ESS,Dustin,Fletcher,Backline General,Silver,no,stats
+ESS,Mark,Williams,Sharpshooter,Bronze,no,stats
+ESS,Kyle,Reimers,Mosquito,Bronze,yes,stats
+ESS,Jarrod,Atkinson,Dasher,Bronze,yes,stats
+ESS,Heath,Hocking,Contested Bull,Bronze,yes,stats
+ESS,Michael,Quinn,Engine,Bronze,yes,stats
+ESS,Nathan,Lovett-Murray,Lockdown,Bronze,no,stats
+ESS,Bachar,Houli,Lockdown,Bronze,yes,stats
+ESS,Tom,Bellchambers,Ruckcraft,Bronze,yes,stats
+FRE,Hayden,Ballantyne,Goalsneak,Bronze,yes,stats
+FRE,Byron,Schammer,Engine,Bronze,yes,stats
+FRE,Paul,Hasleby,Contested Bull,Bronze,no,stats
+FRE,Garrick,Ibbotson,Lockdown,Bronze,no,stats
+FRE,Greg,Broughton,Engine,Bronze,yes,stats
+FRE,Nick,Suban,Two Way Runner,Bronze,yes,stats
+FRE,Adam,McPhee,Aerial Threat,Bronze,no,stats
+FRE,Rhys,Palmer,Contested Bull,Bronze,no,stats
+FRE,Rhys,Palmer,Engine,Bronze,no,stats
+FRE,Rhys,Palmer,Goalsneak,Hall of Fame,no,stats
+FRE,Des,Headland,Goalsneak,Bronze,yes,stats
+FRE,Antoni,Grover,Interceptor,Bronze,no,stats
+FRE,Antoni,Grover,Brick Wall,Bronze,no,stats
+FRE,Ryan,Crowley,Engine,Bronze,yes,stats
+FRE,Ryan,Crowley,Tagger,Bronze,no,by hand
+FRE,David,Mundy,Two Way Runner,Bronze,yes,stats
+FRE,Luke,McPharlin,Interceptor,Bronze,no,stats
+FRE,Luke,McPharlin,Brick Wall,Hall of Fame,no,stats
+FRE,Clayton,Hinkley,Playmaker,Bronze,yes,stats
+FRE,Chris,Tarrant,Brick Wall,Bronze,no,stats
+FRE,Scott,Thornton,Dasher,Silver,no,stats
+FRE,Chris,Mayne,Ruckcraft,Bronze,yes,stats
+FRE,Steven,Dodd,Lockdown,Bronze,no,stats
+FRE,Kepler,Bradley,Ruckcraft,Bronze,no,stats
+FRE,Ryan,Murphy,Mosquito,Bronze,yes,stats
+FRE,Matthew,Pavlich,Sharpshooter,Silver,no,stats
+FRE,Matthew,Pavlich,Goalsneak,Legend,no,stats
+FRE,Zac,Clarke,Mobile Ruck,Bronze,yes,stats
+FRE,Aaron,Sandilands,Tap Ruck,Legend,no,stats
+FRE,Aaron,Sandilands,Mobile Ruck,Gold,no,stats
+FRE,Stephen,Hill,Contested Bull,Bronze,yes,stats
+FRE,Tim,Ruffles,Mosquito,Bronze,yes,stats
+FRE,Michael,Johnson,Distributor,Bronze,yes,stats
+FRE,Michael,Walters,Mosquito,Bronze,yes,stats
+FRE,Matt,de Boer,Contested Bull,Bronze,yes,stats
+FRE,Matt,de Boer,Tagger,Bronze,no,by hand
+FRE,Paul,Duffield,Distributor,Bronze,no,stats
+FRE,Paul,Duffield,Lockdown,Bronze,no,stats
+FRE,Roger,Hayden,Distributor,Bronze,yes,stats
+FRE,Clancee,Pearce,Playmaker,Bronze,yes,stats
+FRE,Jay,van Berlo,Distributor,Bronze,yes,stats
+GEE,Jimmy,Bartel,Contested Bull,Bronze,no,stats
+GEE,Jimmy,Bartel,Playmaker,Bronze,no,stats
+GEE,Jimmy,Bartel,Engine,Legend,no,stats
+GEE,Jimmy,Bartel,Two Way Runner,Legend,no,stats
+GEE,Andrew,Mackie,Distributor,Bronze,yes,stats
+GEE,Travis,Varcoe,Mosquito,Silver,no,stats
+GEE,Brad,Ottens,Tap Ruck,Bronze,no,stats
+GEE,Brad,Ottens,Mobile Ruck,Silver,no,stats
+GEE,Harry,Taylor,Interceptor,Bronze,no,stats
+GEE,Harry,Taylor,Backline General,Bronze,no,stats
+GEE,Harry,Taylor,Brick Wall,Silver,no,stats
+GEE,James,Kelly,Lockdown,Legend,no,stats
+GEE,Joel,Corey,Contested Bull,Legend,no,stats
+GEE,Joel,Corey,Playmaker,Bronze,no,stats
+GEE,Joel,Corey,Engine,Hall of Fame,no,stats
+GEE,Joel,Corey,Two Way Runner,Legend,no,stats
+GEE,Trent,West,Tap Ruck,Bronze,yes,stats
+GEE,Tom,Lonergan,Brick Wall,Bronze,yes,stats
+GEE,Joel,Selwood,Contested Bull,Bronze,no,stats
+GEE,Joel,Selwood,Playmaker,Silver,no,stats
+GEE,Joel,Selwood,Engine,Bronze,no,stats
+GEE,Joel,Selwood,Two Way Runner,Bronze,no,stats
+GEE,Ryan,Gamble,Mosquito,Bronze,yes,stats
+GEE,Shannon,Byrnes,Mosquito,Bronze,no,stats
+GEE,Nathan,Djerrkura,Mosquito,Bronze,yes,stats
+GEE,Steve,Johnson,Goalsneak,Silver,no,stats
+GEE,Cameron,Mooney,Gorilla,Bronze,no,stats
+GEE,Cameron,Mooney,Aerial Threat,Silver,no,stats
+GEE,Marcus,Drum,Lockdown,Bronze,yes,stats
+GEE,Mark,Blake,Tap Ruck,Silver,no,stats
+GEE,Tom,Gillies,Brick Wall,Bronze,yes,stats
+GEE,Tom,Hawkins,Gorilla,Bronze,no,stats
+GEE,Tom,Hawkins,Ruckcraft,Bronze,no,stats
+GEE,Mathew,Stokes,Sharpshooter,Bronze,no,stats
+GEE,Gary,Ablett,Contested Bull,Hall of Fame,no,stats
+GEE,Gary,Ablett,Playmaker,Legend,no,stats
+GEE,Gary,Ablett,Engine,Legend,no,stats
+GEE,Gary,Ablett,Two Way Runner,Hall of Fame,no,stats
+GEE,Matthew,Scarlett,Interceptor,Bronze,no,stats
+GEE,Max,Rooke,Mosquito,Bronze,no,stats
+GEE,Simon,Hogan,Engine,Bronze,yes,stats
+GEE,Paul,Chapman,Playmaker,Hall of Fame,no,stats
+GEE,Paul,Chapman,Engine,Bronze,no,stats
+GEE,Paul,Chapman,Two Way Runner,Bronze,no,stats
+GEE,Paul,Chapman,Sharpshooter,Silver,no,stats
+GEE,Paul,Chapman,Mosquito,Bronze,no,stats
+GEE,Paul,Chapman,Goalsneak,Silver,no,stats
+GEE,Jeremy,Laidler,Dasher,Bronze,yes,stats
+GEE,Darren,Milburn,Lockdown,Bronze,no,stats
+GEE,David,Wojcinski,Two Way Runner,Bronze,yes,stats
+GEE,Corey,Enright,Lockdown,Bronze,no,stats
+GEE,Cameron,Ling,Engine,Bronze,no,stats
+GEE,Cameron,Ling,Tagger,Bronze,no,by hand
+HAW,Max,Bailey,Tap Ruck,Bronze,yes,stats
+HAW,Jarryd,Roughead,Gorilla,Bronze,no,stats
+HAW,Jarryd,Roughead,Ruckcraft,Bronze,no,stats
+HAW,Jordan,Lewis,Contested Bull,Bronze,no,stats
+HAW,Jordan,Lewis,Playmaker,Bronze,no,stats
+HAW,Jordan,Lewis,Engine,Silver,no,stats
+HAW,Rick,Ladson,Dasher,Bronze,no,stats
+HAW,Sam,Mitchell,Contested Bull,Silver,no,stats
+HAW,Sam,Mitchell,Playmaker,Silver,no,stats
+HAW,Sam,Mitchell,Engine,Hall of Fame,no,stats
+HAW,Sam,Mitchell,Two Way Runner,Silver,no,stats
+HAW,Josh,Gibson,Backline General,Bronze,no,stats
+HAW,Michael,Osborne,Goalsneak,Bronze,yes,stats
+HAW,Xavier,Ellis,Engine,Bronze,yes,stats
+HAW,Shaun,Burgoyne,Contested Bull,Bronze,no,stats
+HAW,Shaun,Burgoyne,Playmaker,Silver,no,stats
+HAW,Shaun,Burgoyne,Two Way Runner,Bronze,no,stats
+HAW,Chance,Bateman,Playmaker,Gold,no,stats
+HAW,Chance,Bateman,Engine,Bronze,no,stats
+HAW,Clinton,Young,Playmaker,Silver,no,stats
+HAW,Clinton,Young,Engine,Bronze,no,stats
+HAW,Clinton,Young,Two Way Runner,Silver,no,stats
+HAW,Brad,Sewell,Contested Bull,Silver,no,stats
+HAW,Brad,Sewell,Playmaker,Bronze,no,stats
+HAW,Brad,Sewell,Two Way Runner,Bronze,no,stats
+HAW,Simon,Taylor,Tap Ruck,Bronze,no,stats
+HAW,Grant,Birchall,Dasher,Hall of Fame,no,stats
+HAW,Luke,Hodge,Contested Bull,Bronze,no,stats
+HAW,Luke,Hodge,Two Way Runner,Silver,no,stats
+HAW,Beau,Dowler,Dasher,Bronze,yes,stats
+HAW,Beau,Muston,Engine,Bronze,yes,stats
+HAW,Brent,Guerra,Dasher,Bronze,no,stats
+HAW,Brent,Guerra,Distributor,Bronze,no,stats
+HAW,Jarryd,Morton,Engine,Bronze,yes,stats
+HAW,Rhan,Hooper,Mosquito,Silver,no,stats
+HAW,Shane,Savage,Two Way Runner,Bronze,yes,stats
+HAW,Travis,Tuck,Engine,Bronze,yes,stats
+HAW,Lance,Franklin,Gorilla,Hall of Fame,no,stats
+HAW,Lance,Franklin,Aerial Threat,Bronze,no,stats
+HAW,Ryan,Schoenmakers,Dasher,Bronze,yes,stats
+HAW,Liam,Shiels,Contested Bull,Bronze,yes,stats
+HAW,Stephen,Gilham,Interceptor,Bronze,yes,stats
+HAW,Garry,Moss,Playmaker,Bronze,yes,stats
+HAW,Tom,Murphy,Lockdown,Bronze,yes,stats
+HAW,Campbell,Brown,Distributor,Bronze,yes,stats
+HAW,Matt,Suckling,Dasher,Bronze,yes,stats
+HAW,Riley,Milne,Dasher,Bronze,yes,stats
+HAW,Cyril,Rioli,Mosquito,Hall of Fame,no,stats
+HAW,Cyril,Rioli,Goalsneak,Bronze,no,stats
+HAW,Brent,Renouf,Tap Ruck,Bronze,yes,stats
+HAW,Brendan,Whitecross,Dasher,Bronze,yes,stats
+HAW,Cameron,Stokes,Mosquito,Bronze,yes,stats
+MEL,Matthew,Warnock,Backline General,Bronze,no,stats
+MEL,Nathan,Jones,Two Way Runner,Bronze,yes,stats
+MEL,Clint,Bartram,Dasher,Bronze,yes,stats
+MEL,Jack,Watts,Goalsneak,Bronze,yes,stats
+MEL,Matthew,Bate,Mosquito,Bronze,no,stats
+MEL,Brad,Miller,Aerial Threat,Bronze,yes,stats
+MEL,James,Frawley,Interceptor,Bronze,yes,stats
+MEL,Cale,Morton,Engine,Bronze,no,stats
+MEL,Paul,Johnson,Mobile Ruck,Bronze,yes,stats
+MEL,Colin,Sylvia,Playmaker,Bronze,no,stats
+MEL,Jordie,McKenzie,Playmaker,Bronze,yes,stats
+MEL,Lynden,Dunn,Lockdown,Bronze,no,stats
+MEL,Ricky,Petterd,Goalsneak,Bronze,yes,stats
+MEL,Jack,Grimes,Distributor,Bronze,yes,stats
+MEL,Brad,Green,Goalsneak,Bronze,yes,stats
+MEL,Addam,Maric,Goalsneak,Bronze,yes,stats
+MEL,Colin,Garland,Distributor,Bronze,yes,stats
+MEL,Daniel,Bell,Lockdown,Bronze,no,stats
+MEL,Brent,Moloney,Contested Bull,Bronze,no,stats
+MEL,Brent,Moloney,Two Way Runner,Bronze,no,stats
+MEL,James,McDonald,Contested Bull,Bronze,no,stats
+MEL,James,McDonald,Two Way Runner,Silver,no,stats
+MEL,Liam,Jurrah,Ruckcraft,Bronze,yes,stats
+MEL,Kyle,Cheney,Dasher,Bronze,yes,stats
+MEL,John,Meesen,Mobile Ruck,Bronze,yes,stats
+MEL,Jared,Rivers,Backline General,Hall of Fame,no,stats
+MEL,Joel,Macdonald,Dasher,Bronze,no,stats
+MEL,Joel,Macdonald,Lockdown,Bronze,no,stats
+MEL,Michael,Newton,Ruckcraft,Bronze,yes,stats
+MEL,Tom,McNamara,Distributor,Bronze,yes,stats
+MEL,Cameron,Bruce,Engine,Silver,no,stats
+MEL,Cameron,Bruce,Two Way Runner,Bronze,no,stats
+MEL,Stefan,Martin,Mobile Ruck,Bronze,yes,stats
+MEL,Aaron,Davey,Two Way Runner,Bronze,yes,stats
+MEL,Neville,Jetta,Distributor,Bronze,yes,stats
+MEL,Mark,Jamar,Tap Ruck,Bronze,yes,stats
+MEL,Jake,Spencer,Tap Ruck,Bronze,yes,stats
+MEL,Jamie,Bennell,Dasher,Bronze,yes,stats
+MEL,Rohan,Bail,Mosquito,Bronze,yes,stats
+NTH,Hamish,McIntosh,Tap Ruck,Bronze,no,stats
+NTH,Hamish,McIntosh,Mobile Ruck,Bronze,no,stats
+NTH,Ed,Lower,Mosquito,Bronze,yes,stats
+NTH,Brady,Rawlings,Engine,Bronze,yes,stats
+NTH,Brady,Rawlings,Tagger,Bronze,no,by hand
+NTH,Liam,Anthony,Engine,Bronze,yes,stats
+NTH,Ben,Warren,Ruckcraft,Bronze,yes,stats
+NTH,Lachlan,Hansen,Brick Wall,Bronze,no,stats
+NTH,Jack,Ziebell,Contested Bull,Bronze,yes,stats
+NTH,Daniel,Wells,Playmaker,Gold,no,stats
+NTH,Andrew,Swallow,Contested Bull,Bronze,no,stats
+NTH,Michael,Firrito,Lockdown,Silver,no,stats
+NTH,Lindsay,Thomas,Mosquito,Bronze,yes,stats
+NTH,Leigh,Adams,Mosquito,Bronze,yes,stats
+NTH,Gavin,Urquhart,Dasher,Silver,no,stats
+NTH,Ben,Ross,Playmaker,Bronze,yes,stats
+NTH,Scott,Thompson,Interceptor,Silver,no,stats
+NTH,Nathan,Grima,Brick Wall,Bronze,yes,stats
+NTH,Josh,Smith,Mosquito,Bronze,yes,stats
+NTH,Sam,Wright,Goalsneak,Bronze,yes,stats
+NTH,Drew,Petrie,Ruckcraft,Silver,no,stats
+NTH,Drew,Petrie,Aerial Threat,Bronze,no,stats
+NTH,Corey,Jones,Goalsneak,Bronze,no,stats
+NTH,Todd,Goldstein,Tap Ruck,Bronze,yes,stats
+NTH,Levi,Greenwood,Mosquito,Bronze,yes,stats
+NTH,Aaron,Edwards,Gorilla,Bronze,no,stats
+NTH,Brent,Harvey,Playmaker,Hall of Fame,no,stats
+NTH,Brent,Harvey,Engine,Bronze,no,stats
+NTH,Brent,Harvey,Goalsneak,Silver,no,stats
+NTH,Daniel,Pratt,Distributor,Bronze,no,stats
+NTH,Daniel,Pratt,Lockdown,Bronze,no,stats
+NTH,David,Hale,Ruckcraft,Silver,no,stats
+NTH,Cruize,Garlett,Contested Bull,Bronze,yes,stats
+NTH,Matt,Campbell,Sharpshooter,Bronze,no,stats
+NTH,Matt,Campbell,Mosquito,Bronze,no,stats
+NTH,Leigh,Harding,Mosquito,Bronze,yes,stats
+NTH,Alan,Obst,Backline General,Bronze,yes,stats
+NTH,Scott,McMahon,Distributor,Silver,no,stats
+PAD,Domenic,Cassisi,Contested Bull,Silver,no,stats
+PAD,Domenic,Cassisi,Two Way Runner,Bronze,no,stats
+PAD,Josh,Carr,Contested Bull,Bronze,no,stats
+PAD,Steven,Salopek,Engine,Silver,no,stats
+PAD,Daniel,Motlop,Sharpshooter,Hall of Fame,no,stats
+PAD,Matthew,Broadbent,Contested Bull,Bronze,yes,stats
+PAD,Danyle,Pearce,Playmaker,Legend,no,stats
+PAD,Nathan,Krakouer,Dasher,Silver,no,stats
+PAD,Nathan,Krakouer,Distributor,Silver,no,stats
+PAD,Hamish,Hartlett,Engine,Bronze,yes,stats
+PAD,Jacob,Surjan,Lockdown,Bronze,yes,stats
+PAD,Travis,Boak,Contested Bull,Bronze,yes,stats
+PAD,Marlon,Motlop,Goalsneak,Bronze,yes,stats
+PAD,Paul,Stewart,Interceptor,Bronze,yes,stats
+PAD,David,Rodan,Contested Bull,Bronze,no,stats
+PAD,Warren,Tredrea,Aerial Threat,Bronze,yes,stats
+PAD,Robbie,Gray,Goalsneak,Gold,no,stats
+PAD,Kane,Cornes,Engine,Legend,no,stats
+PAD,Kane,Cornes,Two Way Runner,Bronze,no,stats
+PAD,Kane,Cornes,Tagger,Bronze,no,by hand
+PAD,Nick,Salter,Gorilla,Bronze,yes,stats
+PAD,Dean,Brogan,Tap Ruck,Bronze,no,stats
+PAD,Dean,Brogan,Mobile Ruck,Bronze,no,stats
+PAD,Matt,Thomas,Contested Bull,Bronze,yes,stats
+PAD,Jay,Nash,Interceptor,Bronze,yes,stats
+PAD,Alipate,Carlile,Backline General,Bronze,no,stats
+PAD,Jay,Schulz,Goalsneak,Bronze,yes,stats
+PAD,Troy,Chaplin,Interceptor,Silver,no,stats
+PAD,Brett,Ebert,Gorilla,Bronze,yes,stats
+PAD,Chad,Cornes,Lockdown,Silver,no,stats
+PAD,Michael,Pettigrew,Interceptor,Bronze,yes,stats
+PAD,Wade,Thompson,Goalsneak,Bronze,yes,stats
+PAD,Scott,Harding,Playmaker,Bronze,yes,stats
+PAD,Justin,Westhoff,Ruckcraft,Bronze,yes,stats
+PAD,Matthew,Westhoff,Dasher,Bronze,yes,stats
+PAD,Jason,Davenport,Mosquito,Bronze,yes,stats
+PAD,Danny,Meyer,Engine,Bronze,yes,stats
+PAD,Tom,Logan,Dasher,Bronze,no,stats
+PAD,Cameron,Cloke,Ruckcraft,Gold,no,stats
+RIC,Will,Thursfield,Backline General,Gold,no,stats
+RIC,Brett,Deledio,Playmaker,Bronze,no,stats
+RIC,Brett,Deledio,Engine,Bronze,no,stats
+RIC,Brett,Deledio,Two Way Runner,Bronze,no,stats
+RIC,Troy,Simmonds,Mobile Ruck,Bronze,yes,stats
+RIC,Graham,Polak,Distributor,Bronze,yes,stats
+RIC,Jack,Riewoldt,Ruckcraft,Bronze,yes,stats
+RIC,Trent,Cotchin,Playmaker,Bronze,yes,stats
+RIC,Shane,Edwards,Playmaker,Bronze,yes,stats
+RIC,Matthew,Richardson,Aerial Threat,Hall of Fame,no,stats
+RIC,Jordan,McMahon,Dasher,Legend,no,stats
+RIC,Jordan,McMahon,Distributor,Bronze,no,stats
+RIC,Dean,Polo,Interceptor,Bronze,yes,stats
+RIC,Luke,McGuane,Brick Wall,Bronze,no,stats
+RIC,Chris,Newman,Distributor,Hall of Fame,no,stats
+RIC,Alex,Rance,Lockdown,Bronze,yes,stats
+RIC,Daniel,Connors,Goalsneak,Bronze,yes,stats
+RIC,Mitch,Morton,Aerial Threat,Bronze,yes,stats
+RIC,Shane,Tuck,Contested Bull,Silver,no,stats
+RIC,Shane,Tuck,Engine,Bronze,no,stats
+RIC,Daniel,Jackson,Contested Bull,Bronze,yes,stats
+RIC,Andrew,Collins,Engine,Bronze,yes,stats
+RIC,Angus,Graham,Tap Ruck,Bronze,yes,stats
+RIC,Robin,Nahas,Mosquito,Bronze,yes,stats
+RIC,Tom,Hislop,Playmaker,Bronze,yes,stats
+RIC,Jake,King,Interceptor,Bronze,no,stats
+RIC,Ty,Vickery,Mosquito,Bronze,yes,stats
+RIC,Richard,Tambling,Playmaker,Bronze,yes,stats
+RIC,Adam,Thomson,Contested Bull,Bronze,yes,stats
+RIC,Ben,Cousins,Contested Bull,Bronze,no,stats
+RIC,Ben,Cousins,Engine,Bronze,no,stats
+RIC,Andrew,Browne,Tap Ruck,Bronze,yes,stats
+RIC,Matt,White,Playmaker,Bronze,yes,stats
+RIC,Jayden,Post,Ruckcraft,Bronze,yes,stats
+RIC,Kelvin,Moore,Interceptor,Bronze,yes,stats
+RIC,Nathan,Foley,Contested Bull,Silver,no,stats
+STK,Jason,Gram,Playmaker,Bronze,no,stats
+STK,Jason,Gram,Engine,Bronze,no,stats
+STK,Jason,Gram,Two Way Runner,Gold,no,stats
+STK,Steven,King,Tap Ruck,Bronze,yes,stats
+STK,Jack,Steven,Engine,Bronze,yes,stats
+STK,Clinton,Jones,Contested Bull,Bronze,yes,stats
+STK,Ben,McEvoy,Dasher,Bronze,yes,stats
+STK,Zac,Dawson,Backline General,Silver,no,stats
+STK,Zac,Dawson,Brick Wall,Bronze,no,stats
+STK,Lenny,Hayes,Contested Bull,Silver,no,stats
+STK,Lenny,Hayes,Playmaker,Bronze,no,stats
+STK,Lenny,Hayes,Engine,Bronze,no,stats
+STK,Lenny,Hayes,Two Way Runner,Gold,no,stats
+STK,Steven,Baker,Lockdown,Bronze,yes,stats
+STK,Leigh,Montagna,Distributor,Bronze,no,stats
+STK,Leigh,Montagna,Lockdown,Hall of Fame,no,stats
+STK,Nick,Riewoldt,Gorilla,Bronze,no,stats
+STK,Nick,Riewoldt,Ruckcraft,Bronze,no,stats
+STK,Nick,Riewoldt,Aerial Threat,Legend,no,stats
+STK,Adam,Schneider,Mosquito,Bronze,no,stats
+STK,Jarryn,Geary,Dasher,Bronze,yes,stats
+STK,Michael,Gardiner,Tap Ruck,Bronze,no,stats
+STK,Raphael,Clarke,Lockdown,Bronze,yes,stats
+STK,Brendon,Goddard,Engine,Silver,no,stats
+STK,Brendon,Goddard,Two Way Runner,Bronze,no,stats
+STK,Sam,Gilbert,Lockdown,Silver,no,stats
+STK,David,Armitage,Contested Bull,Bronze,yes,stats
+STK,Farren,Ray,Engine,Bronze,yes,stats
+STK,Justin,Koschitzke,Ruckcraft,Bronze,no,stats
+STK,Justin,Koschitzke,Aerial Threat,Bronze,no,stats
+STK,Sean,Dempster,Dasher,Bronze,yes,stats
+STK,Sam,Fisher,Distributor,Bronze,no,stats
+STK,Nick,Dal Santo,Contested Bull,Bronze,no,stats
+STK,Nick,Dal Santo,Playmaker,Silver,no,stats
+STK,Nick,Dal Santo,Engine,Bronze,no,stats
+STK,Nick,Dal Santo,Two Way Runner,Hall of Fame,no,stats
+STK,Jason,Blake,Interceptor,Bronze,yes,stats
+STK,Brett,Peake,Playmaker,Bronze,yes,stats
+STK,Andrew,McQualter,Mosquito,Silver,no,stats
+STK,James,Gwilt,Dasher,Bronze,no,stats
+STK,Adam,Pattison,Mobile Ruck,Bronze,yes,stats
+STK,Robert,Eddy,Mosquito,Silver,no,stats
+STK,Stephen,Milne,Sharpshooter,Bronze,no,stats
+STK,Andrew,Lovett,Playmaker,Bronze,no,stats
+SYD,Mark,Seaby,Mobile Ruck,Bronze,yes,stats
+SYD,Rhyce,Shaw,Dasher,Bronze,no,stats
+SYD,Rhyce,Shaw,Distributor,Gold,no,stats
+SYD,Jarrad,McVeigh,Goalsneak,Bronze,no,stats
+SYD,Dan,Hannebery,Playmaker,Bronze,yes,stats
+SYD,Ryan,O'Keefe,Contested Bull,Bronze,no,stats
+SYD,Ryan,O'Keefe,Playmaker,Silver,no,stats
+SYD,Ryan,O'Keefe,Two Way Runner,Bronze,no,stats
+SYD,Craig,Bolton,Interceptor,Silver,no,stats
+SYD,Brett,Meredith,Playmaker,Bronze,yes,stats
+SYD,Nick,Malceski,Dasher,Gold,no,stats
+SYD,Nick,Malceski,Distributor,Bronze,no,stats
+SYD,Ed,Barlow,Dasher,Silver,no,stats
+SYD,Ed,Barlow,Distributor,Bronze,no,stats
+SYD,Josh,Kennedy,Contested Bull,Bronze,yes,stats
+SYD,Patrick,Veszpremi,Goalsneak,Bronze,yes,stats
+SYD,Craig,Bird,Mosquito,Bronze,yes,stats
+SYD,Kieren,Jack,Mosquito,Silver,no,stats
+SYD,Jesse,White,Ruckcraft,Bronze,yes,stats
+SYD,Daniel,Bradshaw,Gorilla,Silver,no,stats
+SYD,Daniel,Bradshaw,Aerial Threat,Bronze,no,stats
+SYD,Ben,McGlynn,Mosquito,Bronze,yes,stats
+SYD,Jude,Bolton,Contested Bull,Gold,no,stats
+SYD,Jude,Bolton,Playmaker,Bronze,no,stats
+SYD,Jude,Bolton,Two Way Runner,Bronze,no,stats
+SYD,Ted,Richards,Brick Wall,Bronze,no,stats
+SYD,Kristin,Thornton,Mosquito,Bronze,yes,stats
+SYD,Martin,Mattner,Lockdown,Bronze,no,stats
+SYD,Lewis,Roberts-Thomson,Interceptor,Bronze,no,stats
+SYD,Brett,Kirk,Contested Bull,Hall of Fame,no,stats
+SYD,Brett,Kirk,Tagger,Bronze,no,by hand
+SYD,Jarred,Moore,Goalsneak,Bronze,yes,stats
+SYD,Adam,Goodes,Mosquito,Bronze,no,stats
+SYD,Adam,Goodes,Goalsneak,Legend,no,stats
+SYD,Mike,Pyke,Brick Wall,Bronze,yes,stats
+SYD,Heath,Grundy,Brick Wall,Bronze,no,stats
+SYD,Nick,Smith,Lockdown,Bronze,yes,stats
+SYD,Shane,Mumford,Tap Ruck,Bronze,yes,stats
+SYD,Paul,Bevan,Dasher,Bronze,yes,stats
+SYD,Matthew,O'Dwyer,Dasher,Bronze,yes,stats
+WCE,Mitch,Brown,Dasher,Bronze,no,stats
+WCE,Mark,LeCras,Sharpshooter,Legend,no,stats
+WCE,Daniel,Kerr,Contested Bull,Gold,no,stats
+WCE,Brad,Ebert,Contested Bull,Bronze,yes,stats
+WCE,Mark,Nicoski,Mosquito,Bronze,yes,stats
+WCE,Chris,Masten,Two Way Runner,Bronze,no,stats
+WCE,Nic,Naitanui,Mobile Ruck,Bronze,yes,stats
+WCE,Scott,Selwood,Engine,Bronze,yes,stats
+WCE,Matt,Priddis,Contested Bull,Hall of Fame,no,stats
+WCE,Matt,Priddis,Two Way Runner,Gold,no,stats
+WCE,Tom,Swift,Contested Bull,Bronze,yes,stats
+WCE,Eric,Mackenzie,Backline General,Bronze,no,stats
+WCE,Josh,Kennedy,Ruckcraft,Bronze,no,stats
+WCE,Bradd,Dalziell,Engine,Bronze,yes,stats
+WCE,Tim,Houlihan,Engine,Bronze,yes,stats
+WCE,Dean,Cox,Tap Ruck,Gold,no,stats
+WCE,Dean,Cox,Mobile Ruck,Legend,no,stats
+WCE,Quinten,Lynch,Goalsneak,Silver,no,stats
+WCE,Darren,Glass,Backline General,Bronze,no,stats
+WCE,Darren,Glass,Brick Wall,Silver,no,stats
+WCE,Matt,Rosa,Engine,Bronze,no,stats
+WCE,Shannon,Hurn,Dasher,Bronze,no,stats
+WCE,Sam,Butler,Lockdown,Bronze,yes,stats
+WCE,Ben,McKinley,Sharpshooter,Bronze,yes,stats
+WCE,Ashley,Hansen,Aerial Threat,Bronze,yes,stats
+WCE,Matthew,Spangher,Brick Wall,Bronze,yes,stats
+WCE,Will,Schofield,Backline General,Bronze,yes,stats
+WCE,Andrew,Embley,Engine,Bronze,no,stats
+WCE,Andrew,Embley,Two Way Runner,Bronze,no,stats
+WCE,Patrick,McGinnity,Lockdown,Bronze,yes,stats
+WCE,Callum,Wilson,Aerial Threat,Bronze,yes,stats
+WCE,Adam,Selwood,Engine,Bronze,yes,stats
+WCE,Brett,Jones,Distributor,Bronze,yes,stats
+WCE,Beau,Maister,Brick Wall,Bronze,yes,stats
+WCE,Jarrad,Oakley-Nicholls,Distributor,Bronze,yes,stats
+WCE,Adam,Cockie,Contested Bull,Bronze,yes,stats
+WBD,Jarrad,Grant,Goalsneak,Bronze,yes,stats
+WBD,Robert,Murphy,Dasher,Hall of Fame,no,stats
+WBD,Robert,Murphy,Distributor,Legend,no,stats
+WBD,Andrejs,Everitt,Dasher,Bronze,no,stats
+WBD,Daniel,Cross,Contested Bull,Bronze,no,stats
+WBD,Daniel,Cross,Engine,Silver,no,stats
+WBD,Matthew,Boyd,Contested Bull,Bronze,no,stats
+WBD,Matthew,Boyd,Engine,Gold,no,stats
+WBD,Matthew,Boyd,Two Way Runner,Bronze,no,stats
+WBD,Brad,Johnson,Sharpshooter,Silver,no,stats
+WBD,Brad,Johnson,Goalsneak,Bronze,no,stats
+WBD,Shaun,Higgins,Playmaker,Bronze,no,stats
+WBD,Mitch,Hahn,Playmaker,Bronze,no,stats
+WBD,Mitch,Hahn,Sharpshooter,Bronze,no,stats
+WBD,Mitch,Hahn,Mosquito,Bronze,no,stats
+WBD,Mitch,Hahn,Goalsneak,Bronze,no,stats
+WBD,Lindsay,Gilbee,Dasher,Bronze,no,stats
+WBD,Lindsay,Gilbee,Distributor,Hall of Fame,no,stats
+WBD,Nathan,Eagleton,Playmaker,Silver,no,stats
+WBD,Nathan,Eagleton,Engine,Bronze,no,stats
+WBD,Sam,Reid,Lockdown,Bronze,yes,stats
+WBD,Tom,Williams,Backline General,Bronze,yes,stats
+WBD,Daniel,Giansiracusa,Sharpshooter,Bronze,no,stats
+WBD,Callan,Ward,Mosquito,Bronze,no,stats
+WBD,Ben,Hudson,Mobile Ruck,Bronze,no,stats
+WBD,Ryan,Griffen,Playmaker,Silver,no,stats
+WBD,Ryan,Griffen,Two Way Runner,Bronze,no,stats
+WBD,Adam,Cooney,Contested Bull,Silver,no,stats
+WBD,Adam,Cooney,Engine,Bronze,no,stats
+WBD,Adam,Cooney,Two Way Runner,Bronze,no,stats
+WBD,Adam,Cooney,Goalsneak,Hall of Fame,no,stats
+WBD,Brennan,Stack,Sharpshooter,Bronze,yes,stats
+WBD,Josh,Hill,Gorilla,Bronze,yes,stats
+WBD,Jason,Akermanis,Goalsneak,Bronze,yes,stats
+WBD,Dylan,Addison,Dasher,Bronze,no,stats
+WBD,Ryan,Hargrave,Distributor,Bronze,no,stats
+WBD,Will,Minson,Mobile Ruck,Bronze,yes,stats
+WBD,Barry,Hall,Gorilla,Legend,no,stats
+WBD,Barry,Hall,Aerial Threat,Silver,no,stats
+WBD,Easton,Wood,Dasher,Bronze,yes,stats
+WBD,Tim,Callan,Dasher,Bronze,yes,stats
+WBD,Stephen,Tiller,Interceptor,Bronze,yes,stats
+WBD,Brian,Lake,Interceptor,Legend,no,stats
+WBD,Brian,Lake,Brick Wall,Legend,no,stats
+WBD,Dale,Morris,Backline General,Bronze,no,stats
+WBD,Dale,Morris,Brick Wall,Bronze,no,stats
+WBD,Jarrod,Harbrow,Distributor,Bronze,no,stats
+WBD,Liam,Picken,Contested Bull,Bronze,yes,stats

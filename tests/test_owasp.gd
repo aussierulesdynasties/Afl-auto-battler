@@ -293,6 +293,8 @@ func _test_forge_player_refuses_bad_specs() -> void:
 	var bad := [
 		{"role": "COACH"}, {"role2": "MID"}, {"role2": "XX"}, {"height_cm": 120}, {"height_cm": 260},
 		{"style": "nope"}, {"strengths": ["nope"]}, {"strengths": ["a", "b", "c"]}, {"first": " "}, {"last": ""},
+		{"dna": ["nope"]}, {"dna": "Engine"}, {"dna": ["Engine", "Engine"]}, {"dna": ["Brick Wall"]},
+		{"dna": ["Tagger", "Contested Bull", "Playmaker", "Engine", "Two Way Runner"]},
 	]
 	for change in bad:
 		var spec := ok.duplicate(true)

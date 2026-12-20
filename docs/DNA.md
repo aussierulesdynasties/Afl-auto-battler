@@ -104,8 +104,11 @@ they also play fwd"; no cap on DNA ("leave it uncapped for now"; for later caree
 ## Dormant, and learning new DNA (18 Dec 2026)
 
 - A locked DNA is **dormant**: "all players have a dna, some dormant, others active". The screens say "Dormant"
-  where an active one shows its tier, and grey it out. He answered this when asked what unlocks a locked DNA, so
-  no unlock rule is set: "i do not understand, i cant help but think youre over complicating it".
+  where an active one shows its tier, and grey it out. Asked what unlocks one, he answered: "i do not understand, i
+  cant help but think youre over complicating it". The rule is the one that set them: a DNA and its tier are earned
+  on the stats ("How a DNA and its tier were earned", below; "they can learn new dnas ... if they skill in different
+  stats"), so a dormant DNA wakes, or a tier rises, when his stats earn it. Nothing falls: "He keeps his DNA and boost
+  for life" ("What a tier is worth"). Built when the brain plays seasons.
 - **Learning new DNA**: "they can learn new dnas (max of 4) if they skill in different stats or learn a new position
   later in their career". Unicorn, Fine Wine, Wet-weather, Hothead and Basketball background are not DNA: "these
   dont count toward the max dna count". Today 8 players hold 4, none more. How much skill or which position earns a new one is
@@ -115,10 +118,17 @@ they also play fwd"; no cap on DNA ("leave it uncapped for now"; for later caree
   best (a made-up midfielder with Contested ball 72, Vision 60, Pressure 55 gets a dormant Contested Bull). Which
   rating each DNA uses is the one he picked (18 Dec, "What a tier is worth"). A son still inherits his father's DNA.
   Not built.
-- **Made-up grown men** (expansion clubs' lists, the Forge): he picked "Real tier from his ratings": his ratings are
+- **Made-up grown men** (expansion clubs' lists): he picked "Real tier from his ratings": his ratings are
   compared with every real man in his line, and the best get tiers at the real list's shares (Legend the top 2%, Hall
   of Fame 5%, Gold 7%, Silver 14%, Bronze the top third), the rest a dormant DNA. Same rating per DNA as the young
   men. Not built.
+- **The Club Forge's player** (21 Dec 2026, "update club forge with dna options"). He is an 18-year-old draft kid, so
+  the line above does not reach him: "you know thats impossible, 22 games is required". Question box: "He picks up
+  to 4, dormant" (1 to 4 of the DNA his positions can hold, each a locked Bronze); "He must pick one" (Save waits for
+  one, like the weakness); "Yes, Tagger is pickable". His line is the one his position and height make (191 cm and up
+  a key forward or key defender), so the Line column above decides what he can pick, and no Two Way Runner for a man
+  who also plays in defence. Built: `PlayerDNA.forge_choices`, `Prospects.make_custom`, the Forge's Football DNA rows
+  (his words and each DNA's tier boost). A Forge player saved before this has none until he is edited.
 
 ## How a DNA and its tier were earned
 
@@ -152,9 +162,8 @@ Rules that cover every DNA:
   down, if his teammates opponent is the one getting targeted he'd try to assist. i dont see these as pulling in
   opposite directions, they make him a more complete player".
 - **Boosts his words name so far** (the builder's list, shown to him on the sheet): Tap Ruck, Tagger, Sharpshooter,
-  Mosquito, Distributor and Brick Wall. Later he picked what gets better for Playmaker, Two Way Runner, the Tagger,
-  Mobile Ruck and Contested Bull ("What a tier is worth" below). For the other 9, what a higher tier makes better is
-  not said.
+  Mosquito, Distributor and Brick Wall. Later he picked what gets better for all 19 ("What a tier is worth" below:
+  Playmaker, Two Way Runner, the Tagger, Mobile Ruck and Contested Bull, then the other 14 on 18 Dec).
 - **Sizes get tuned.** "idk, we need to tune what a bronze vs legend boost looks like, what would you suggest? whats
   it like in 2k". He then set where the sizes start ("What a tier is worth" below). The builder's first answer on
   the sheet page (small steps from Bronze to Gold, bigger at Hall of Fame and Legend) is dead: he picked it, typed
@@ -476,11 +485,23 @@ made (`LegacyRollover.real_class`). Test: `tests/run_family_tests.gd` `_test_rea
 Box "Same DNA, own tiers": each twin gets his brother's DNA he lacks as a locked Bronze (Ben King adds Ruckcraft, Max
 King adds Aerial Threat); box "Yes, McKays share too". Done for the 2027 start (source "twin", 6 rows).
 
+## The older starts (21 Dec 2026)
+
+The 1990, 2000, 2010 and 2020 starts carry DNA too: `data/legacy/<year>/player_dna_<year>.csv` (the columns above),
+named "player_dna" in each start's row of `Datasets`. Each man holds what he had on the first day of that start:
+"Ranked on form to date", "Last 3 seasons, like 2026", so Scott Pendlebury in the 2010 start is a Bronze Contested
+Bull. His lines are the start's ratings position, with his position calls. The stats are AFL Tables' with his
+past-fathers board picks; 1990 ranks mids and defenders on his basics board and forwards and rucks on his forwards
+board (21 Dec; Goalsneak on "goals per kick", his stat). He chose "Skip the page" for an approval page, so the stats'
+DNA went in as ranked. His 19 old Taggers ("some other legendary taggers in our game not in 2027 lists", 19 Dec) hold
+Tagger in every start they are in: "Bronze, all of them" (21 Dec, question box; source "by hand"). The McKay twins
+share in 2020 (source "twin"). A man on a list with no game before the start (a list addition) holds none yet. Real
+sons in these starts are not built yet.
+
 ## Open
 
 - What his DNA sheet has not said yet: the last lines of "How each DNA makes him play" above.
 - `data/brain/adjust.json` `identity.traits` holds three lines from the old traits, made before the DNA: tagger
   (brain job `tag`), interceptor (`intercept`) and crumber (`crumb`). Those three are the brain's own jobs, not DNA.
   Every effect is null (gap S-trait-effects). Whether Tagger and Interceptor keep those lines is his call.
-- Game-made draftees other than sons (sons inherit, above), other start years, and how DNA changes across seasons:
-  later, by his say. Age never takes a DNA or a tier away (above).
+- How much skill or which new position earns a new DNA (up to 4). Age never takes a DNA or a tier away (above).
