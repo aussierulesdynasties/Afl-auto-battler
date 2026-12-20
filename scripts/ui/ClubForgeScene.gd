@@ -552,7 +552,7 @@ func _drop_dna() -> void:
 
 ## Football DNA (director, 21 Dec 2026: "He picks up to 4, dormant", "He must pick one", Tagger pickable): one
 ## row per DNA his positions can hold. Each row shows what the DNA makes him do (the director's own words,
-## PlayerDNA.WORDS) and the rating its tier would boost (PlayerDNA.BOOSTS, his ladder +2 Bronze to +10 Legend);
+## PlayerDNA.WORDS) and the rating its tier would boost (PlayerDNA.BOOSTS, his ladder +2\u00a0Bronze to +10\u00a0Legend);
 ## the lines above them say what every pick costs and how it starts. Never which is better.
 func _dna_form(body: VBoxContainer) -> void:
 	var mine: Array = _spec["dna"]
@@ -592,10 +592,10 @@ func _dna_form(body: VBoxContainer) -> void:
 		does.name = row.name + "_Does"
 		does.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		row.add_child(does)
-		var size := "Once active, boosts %s: +2 Bronze to +10 Legend." % _and_list(PlayerDNA.BOOSTS[d])
+		var size := "Once active, boosts %s: +2\u00a0Bronze to +10\u00a0Legend." % _and_list(PlayerDNA.BOOSTS[d])
 		if d == "Tagger":
 			# The one DNA that works on an opponent (docs/DNA.md, "The Tagger": "Your ladder, flipped").
-			size = "Once active, boosts Pressure: +2 Bronze to +10 Legend. Takes as much off his man's skills."
+			size = "Once active, boosts Pressure: +2\u00a0Bronze to +10\u00a0Legend. Takes as much off his man's skills."
 		var boost := UiKit.lbl(size, UiKit.SMALL, UiKit.MUTED)
 		boost.name = row.name + "_Boost"
 		boost.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
