@@ -24,7 +24,7 @@ it, and no match is played at all until the brain plays them (work-list row 233)
 
 | Level | Tendency | Boost at the start (then tuned) |
 |---|---|---|
-| Does not hold the DNA | less often than a holder ("Try it more often", 18 Dec; how much: gap) | 0 |
+| Does not hold the DNA | less often than a holder ("Try it more often", 18 Dec): 10 in 20 where a holder tries 12 ("A bit: 12 of 20", 21 Dec) | 0 |
 | Locked Bronze | yes | 0 |
 | Bronze | yes | +2 |
 | Silver | yes | +4 |
@@ -42,9 +42,9 @@ unlearn class"), and a son carries his father's DNA.
 | | What |
 |---|---|
 | Reused | `p["dna"]` and its loader (`GameDB._load_player_dna`, `mark_player_dna`, read again on every save load); `GameDB.DNA_NAMES`, `GameDB.DNA_TIERS`; the 18 ratings (`Attributes.KEYS`); the brain's rule-file format and both of its checkers; the balance tool's per-role tables as the pattern for a per-DNA table; `FamilyTies` (the game already makes sons) |
-| Reworked | The brain's ruck contest (decision 14); `data/brain/adjust.json` `identity.traits` (three old trait lines with no effect set), replaced by DNA lines; what a son gets from his father (today `FamilyTies` passes down only the old Basketball background, never a DNA); the Basketball background itself, which the switched-off old engine lets trim a player's clangers a little (`MatchSim.BASKETBALL_SPACE` 0.05), against decision 8 |
+| Reworked | The brain's ruck contest (decision 14); `data/brain/adjust.json` `identity.traits` (three old trait lines with no effect set; removed 21 Dec on his "Remove them"); what a son gets from his father (today `FamilyTies` passes down only the old Basketball background, never a DNA); the Basketball background itself, which the switched-off old engine lets trim a player's clangers a little (`MatchSim.BASKETBALL_SPACE` 0.05), against decision 8 |
 | New | `data/brain/dna.json`: per DNA, his words as sourced lines, the acts it covers, the ratings its boost uses, and the ladder; a per-match DNA table in the brain; a "by DNA and tier" table in the balance report; a real 2026 per-tier reference file |
-| Not touched here | Who holds which DNA and at what tier. The old Football DNA (`dna_curated`, `dna_stats`, `Traits`, `FootballDNA`) and the 13 Dec roles retire on his say, in their own change |
+| Not touched here | Who holds which DNA and at what tier. The old Football DNA (`dna_curated`, `dna_stats`, `Traits`, `FootballDNA`) and the 13 Dec roles retire "Now, before the brain" (21 Dec), in their own change |
 
 ## 3. Decisions (2026-12-17 unless dated)
 
@@ -257,7 +257,7 @@ DRAFT readings, not requirements until he says (open 3 and 4):
 - The rally is not offered once the tag is broken.
 
 - A holder tries his DNA's thing more often than a player without it ("Try it more often", 18 Dec, open 1); how much
-  more often is a gap.
+  more often: "A bit: 12 of 20" (21 Dec), a fifth more often than a non-holder.
 - When a boosted player contests a boosted opponent, or two holders of one DNA meet (two Tap Rucks at a hitout),
   each brings his own boosted rating and nothing more is added.
 - A DNA goes with the player wherever he lines up: its moment either comes up there or it does not.
@@ -430,7 +430,7 @@ Each phase ends with its suites and both data checks green. A phase that changes
 ## 12. Open (his to answer, each asked when the build needs it)
 
 1. Answered 18 Dec: "Try it more often" (replacing "Same, no boost" the same day). A holder tries it more often than
-   a non-holder; how much more often is a brain number, still open.
+   a non-holder; how much: "A bit: 12 of 20" (21 Dec).
 2. Answered 18 Dec: every DNA's rating(s), in 4.2.
 3. The Tagger, still not said: how close "close" is in metres (tuned with the brain); a Tagger who is tagged
    himself; how the rally and a Two Way Runner combine when both help (they multiply, add, or the bigger only);
