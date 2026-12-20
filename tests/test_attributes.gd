@@ -692,6 +692,17 @@ func _test_older_starts_dna() -> void:
 				unmatched.append(k)
 		_check(unmatched.is_empty(), "Every %s row names a man of that start (%s)" % [y, str(unmatched.slice(0, 5))])
 		_check(holding * 10 >= GameDB.players.size() * 9, "Nearly every %s man holds a DNA (%d of %d)" % [y, holding, GameDB.players.size()])
+		# His "Yes, give them one" (21 Dec): every man on a list with no game
+		# yet holds one DNA, dormant, his best-suited.
+		var bare := []
+		for p in GameDB.list_additions:
+			var d: Array = p.get("dna", [])
+			if d.is_empty():
+				bare.append(str(p.get("real_name", p["last"])))
+			elif d.size() == 1 and not (d[0] as Dictionary).get("locked", false):
+				bare.append("%s unlocked" % str(p["last"]))
+		_check(GameDB.list_additions.size() > 200 and bare.is_empty(),
+				"Every %s list addition holds a dormant DNA (%d men; %s)" % [y, GameDB.list_additions.size(), str(bare.slice(0, 5))])
 		for who in examples.get(y, {}):
 			var held: Array = (by_key.get(who, {}) as Dictionary).get("dna", [])
 			_check(held.has(examples[y][who]), "%s %s holds %s (%s)" % [y, who, str(examples[y][who]), str(held)])

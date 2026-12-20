@@ -503,7 +503,8 @@ past-fathers board picks; 1990 ranks mids and defenders on his basics board and 
 board (21 Dec; Goalsneak on "goals per kick", his stat). He chose "Skip the page" for an approval page, so the stats'
 DNA went in as ranked. His 19 old Taggers ("some other legendary taggers in our game not in 2027 lists", 19 Dec) hold
 Tagger in every start they are in: "Bronze, all of them" (21 Dec, question box; source "by hand"). The McKay twins
-share in 2020 (source "twin"). A man on a list with no game before the start (a list addition) holds none yet. Real
+share in 2020 (source "twin"). A man on a list with no game before the start (a list addition), and any other real man the files name
+nowhere, gets his best-suited DNA, dormant ("Yes, give them one", 21 Dec; `GameDB.mark_player_dna`, `MadeUpDNA.best_suited`). Real
 sons in these starts are not built yet.
 
 ## Open
