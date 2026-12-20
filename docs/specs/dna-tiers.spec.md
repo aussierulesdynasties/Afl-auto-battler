@@ -390,7 +390,7 @@ Each phase ends with its suites and both data checks green. A phase that changes
   - [ ] The half-time screen offers the rally beside the usual speech, each with its upside, downside, size and
         odds (AC-21; look approval).
   - [ ] The old Football DNA and the 13 Dec roles retire, and with them the old engine's Basketball edge (decision 8).
-  - [ ] Sons inherit their father's DNA (`FamilyTies`; AC-10).
+  - [x] Sons inherit their father's DNA (`FamilyTies`; AC-10). Built 21 Dec, ahead of the rest of phase 4.
   - [ ] Unlocking a locked Bronze; tiers changing across seasons.
 
 ## 10. Out of scope

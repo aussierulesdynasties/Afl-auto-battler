@@ -86,7 +86,7 @@ static func entries(year: int, before: int, listed := {}) -> Array:
 			continue
 		out.append({"id": str(r["id"]), "age": age_in(str(r["dob"]), year), "club": str(r["club"]),
 				"retired": true, "generic": "", "real": str(r["last"]), "basketball": 0,
-				"fs": (r["fs"] as Array).duplicate()})
+				"fs": (r["fs"] as Array).duplicate(), "dna": dna(str(r["id"]))})
 	return out
 
 

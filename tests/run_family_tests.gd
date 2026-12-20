@@ -52,6 +52,7 @@ func _run() -> void:
 	await _t("_test_relations")
 	await _t("_test_father_son_sons")
 	await _t("_test_retired_fathers_only")
+	await _t("_test_sons_inherit_dna")
 	_state.replay_seed = 0
 	print(Ran.line("Family", self))
 	for f in _failures:
@@ -503,6 +504,91 @@ func _test_relations() -> void:
 		_check(not back.is_empty() and back.get("family", []).size() == 1 and _rel.line(back) == line_before,
 				"The tie survives a save and load: " + (_rel.line(back) if not back.is_empty() else "missing"))
 
+
+## Sons inherit their father's DNA (director, 18 Dec 2026, "Locked Bronze";
+## 20 Dec, "Yes, dad's DNA"; docs/specs/dna-tiers.spec.md FR-14, AC-10): a
+## made-up son holds each DNA his father holds, each a locked Bronze, whether
+## the father is a past great or a man who retired in this career. A DNA the
+## son already holds keeps his own tier. It survives a save and load.
+func _test_sons_inherit_dna() -> void:
+	var fties = load("res://scripts/sim/FamilyTies.gd")
+	var past = load("res://scripts/sim/PastFathers.gd")
+	var year0: int = _db.START_YEAR
+	var bucks: Dictionary = {}
+	for e in past.entries(year0, _db.DATA_SEASON):
+		if str(e["id"]) == "past_Nathan_Buckley":
+			bucks = e
+	var want := ["Contested Bull", "Two Way Runner", "Mosquito", "Goalsneak"]
+	_check(bucks.get("dna", []) == want, "Nathan Buckley's father entry carries his DNA: %s" % str(bucks.get("dna", [])))
+	# A made-up son of his, made the game's way (the father-son roll, one open prospect, Collingwood active).
+	var kid := {"id": "t_buckley_son", "generated": true, "age": 18.0, "generic_name": "Tom Test"}
+	var made: int = fties.assign_fs([kid], year0, 1, [bucks], _db.active_clubs(year0))
+	_check(made == 1 and str(kid.get("tied_club", "")) == "COL", "The prospect becomes Buckley's Collingwood father-son son")
+	var got: Array = []
+	var all_locked_bronze := true
+	for d in kid.get("dna", []):
+		got.append(str(d["dna"]))
+		all_locked_bronze = all_locked_bronze and str(d["tier"]) == "Bronze" and bool(d["locked"])
+	_check(got == want and all_locked_bronze,
+			"A made-up son of Nathan Buckley holds Contested Bull, Two Way Runner, Mosquito and Goalsneak, each a locked Bronze: %s" % str(kid.get("dna", [])))
+	_check(fties.dna_names(bucks).is_empty() and bucks["dna"] == want, "The father's own entry is unchanged")
+
+	# A son who holds one of them already keeps his own tier and adds only the rest.
+	var own := {"id": "t_own", "generated": true, "age": 18.0, "generic_name": "Ned Test",
+			"dna": [{"dna": "Goalsneak", "tier": "Silver", "locked": false}]}
+	fties.inherit_dna(own, want)
+	var tiers := {}
+	for d in own["dna"]:
+		tiers[str(d["dna"])] = "%s%s" % [str(d["tier"]), " locked" if bool(d["locked"]) else ""]
+	_check(own["dna"].size() == 4 and tiers["Goalsneak"] == "Silver" and tiers["Contested Bull"] == "Bronze locked"
+			and tiers["Mosquito"] == "Bronze locked" and tiers["Two Way Runner"] == "Bronze locked",
+			"His own Silver Goalsneak stays Silver; the other three come as locked Bronze: %s" % str(tiers))
+
+	# A man of the game: Scott Pendlebury (Legend Playmaker) retires in this career; his card carries his DNA,
+	# and a son of his arrives a locked Bronze Playmaker (the spec's AC-10 example).
+	var pendles: Dictionary = {}
+	for q in _db.club_list("COL"):
+		if str(q.get("last", "")) == "Pendlebury":
+			pendles = q
+	_check(not pendles.is_empty() and fties.dna_names(pendles) == ["Playmaker"], "Scott Pendlebury holds Playmaker")
+	var card: Dictionary = _state._departed_card(pendles)
+	_check(card.get("dna", []) == ["Playmaker"], "His retirement card carries his DNA: %s" % str(card.get("dna", [])))
+	var dad_entry: Dictionary = fties.retired_entries({str(pendles.get("id", "")): card}, year0 + 8)[0]
+	var son := {"id": "t_pendles_son", "generated": true, "age": 18.0, "generic_name": "Max Test"}
+	fties._relate(son, "son of", dad_entry)
+	_check(son.get("dna", []) == [{"dna": "Playmaker", "tier": "Bronze", "locked": true}],
+			"Pendlebury's son arrives a locked Bronze Playmaker, not a Legend: %s" % str(son.get("dna", [])))
+	var bro := {"id": "t_bro", "generated": true, "age": 18.0, "generic_name": "Lou Test"}
+	fties._relate(bro, "brother", dad_entry)
+	_check(not bro.has("dna"), "A brother inherits no DNA")
+
+	# The son's DNA and a retired man's card survive a save and load (the load re-stamps only real players).
+	_state.reset()
+	_state.replay_seed = 2027
+	_state.start_season("COL", _db.club_list("COL"))
+	var pool_kid: Dictionary = {}
+	for q in _state.draftee_pool:
+		if bool(q.get("generated", false)) and not q.has("family") and not q.has("dna"):
+			pool_kid = q
+			break
+	_check(not pool_kid.is_empty(), "A generated draftee with no family is in the pool")
+	if pool_kid.is_empty():
+		return
+	fties._relate(pool_kid, "son of", bucks)
+	var kid_id := str(pool_kid["id"])
+	var dna_before: Array = pool_kid["dna"].duplicate(true)
+	_state.departed_names["t_pendlebury"] = card
+	_check(_state.save_career(), "The career saves")
+	_state.draftee_pool = []
+	_check(_state.load_career(), "The career loads")
+	var back := {}
+	for q in _state.draftee_pool:
+		if str(q["id"]) == kid_id:
+			back = q
+	_check(not back.is_empty() and back.get("dna", []) == dna_before,
+			"The son's DNA survives a save and load: %s" % str(back.get("dna", [])))
+	var card_back: Dictionary = _state.departed_names.get("t_pendlebury", {})
+	_check(card_back.get("dna", []) == ["Playmaker"], "The retired man's card keeps his DNA through a save")
 
 func _board_hash() -> int:
 	var d = load("res://scripts/sim/Draft.gd").new(_db.all_players_sorted(),
