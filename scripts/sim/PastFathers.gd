@@ -7,7 +7,8 @@ extends RefCounted
 ## legacy data by tools/past_fathers/build.py (never typed by hand). Bio only:
 ## nothing here reaches a match.
 
-## The past fathers file: id, first, last, dob, last_season, games ("COL:260;BRL:20"), source.
+## The past fathers file: id, first, last, dob, last_season, games ("COL:260;BRL:20"), source,
+## real_sons ("Josh Daicos;Nick Daicos", blank for none).
 const PATH := "res://data/past_fathers.csv"
 
 static var _rows: Array = []
@@ -40,7 +41,8 @@ static func _load() -> void:
 				"last": str(cells[idx["last"]]), "dob": str(cells[idx["dob"]]),
 				"last_season": int(str(cells[idx["last_season"]])),
 				"club": str(stints[0][0]) if not stints.is_empty() else "",
-				"fs": FamilyTies.fs_clubs({"stints": stints})}
+				"fs": FamilyTies.fs_clubs({"stints": stints}),
+				"real_sons": str(cells[idx["real_sons"]]).strip_edges() if idx.has("real_sons") else ""}
 		_rows.append(row)
 		_by_id[row["id"]] = row
 	f.close()
@@ -49,14 +51,16 @@ static func _load() -> void:
 ## Father entries (FamilyTies' shape, all retired) for a class drafted in
 ## `year`: every man whose last season was before `before`, at his real age.
 ## `listed` holds key()s of men the game already has (on a list or retired in
-## this career): they are left out, so nobody is in the pool twice.
+## this career): they are left out, so nobody is in the pool twice. A man with
+## real sons in the AFL is left out too (director, 2026-12-20: "if they already
+## have real sons in the afl, you cant just add extra fictional ones").
 static func entries(year: int, before: int, listed := {}) -> Array:
 	_load()
 	var out: Array = []
 	for r in _rows:
 		if int(r["last_season"]) >= before or (r["fs"] as Array).is_empty():
 			continue
-		if listed.has(key(str(r["first"]), str(r["last"]), str(r["dob"]))):
+		if listed.has(key(str(r["first"]), str(r["last"]), str(r["dob"]))) or str(r["real_sons"]) != "":
 			continue
 		out.append({"id": str(r["id"]), "age": age_in(str(r["dob"]), year), "club": str(r["club"]),
 				"retired": true, "generic": "", "real": str(r["last"]), "basketball": 0,

@@ -11,6 +11,13 @@ already in the repo.
                  (seasons 1987-2025), plus data/legacy/1990s/careers_before_1990.csv
                  for seasons before 1987
   last_season    the last year he is on a list or has a game
+  real_sons      his real sons in the AFL (director, 2026-12-20: "if they already
+                 have real sons in the afl, you cant just add extra fictional
+                 ones"): a father-son pick in data/legacy/<era>/drafts.csv
+                 ("Father-Son ( Name )") or a "son of" row in
+                 data/player_relations.csv, matched by the father's name (the
+                 drafting club breaks a tie between namesakes). Such a man is
+                 never a made-up draftee's father (PastFathers.entries).
   left out       anyone on a 2026 list (data/player_history_2026.csv slug, or the
                  same name and birth date in data/players_enriched_2026.csv
                  or data/list_additions_2026.csv):
@@ -26,6 +33,7 @@ Run from the repo root:  python tools/past_fathers/build.py [--check]
 import csv
 import io
 import os
+import re
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -41,6 +49,34 @@ SOURCE = "afltables.com/afl/stats/"
 def rows(*parts):
     with open(os.path.join(ROOT, *parts), encoding="utf-8", newline="") as f:
         return list(csv.DictReader(f))
+
+
+def real_sons(men):
+    """{id: "Son One;Son Two"} for the men in `men` who have a real son in the AFL."""
+    links = []  # (father name, son name, son's club)
+    for era in ERAS:
+        for r in rows("data", "legacy", era, "drafts.csv"):
+            m = re.search(r"\(\s*(.+?)\s*\)", r["flag_detail"]) if r["flag"] == "father_son" else None
+            if m:
+                links.append((m.group(1), "%s %s" % (r["first"].strip(), r["last"].strip()), r["club"].strip()))
+    for r in rows("data", "player_relations.csv"):
+        if r["relation"].strip() == "son of":
+            links.append(("%s %s" % (r["other_first"].strip(), r["other_last"].strip()),
+                          "%s %s" % (r["first"].strip(), r["last"].strip()), r["club"].strip()))
+    by_name = {}
+    for m in men:
+        by_name.setdefault(("%s %s" % (m["first"], m["last"])).lower(), []).append(m)
+    sons = {}
+    for dad, son, club in links:
+        same = by_name.get(dad.lower(), [])
+        if len(same) > 1:   # namesakes: the one who played for the son's club
+            club = HEIR.get(SAME_CLUB.get(club, club), SAME_CLUB.get(club, club))
+            same = [m for m in same if club in {HEIR.get(c, c) for c in m["clubs"]}]
+        if len(same) == 1:
+            got = sons.setdefault(same[0]["id"], [])
+            if son not in got:
+                got.append(son)
+    return {k: ";".join(sorted(v)) for k, v in sons.items()}
 
 
 def build():
@@ -98,13 +134,17 @@ def build():
         out.append({"id": "past_" + slug, "first": w["first"], "last": w["last"], "dob": w["dob"],
                     "last_season": last[aid],
                     "games": ";".join("%s:%d" % (c, by[c]) for c in sorted(by, key=lambda c: (-by[c], c))),
-                    "source": SOURCE + aid})
+                    "source": SOURCE + aid, "clubs": list(by)})
+    sons = real_sons(out)
+    for m in out:
+        m["real_sons"] = sons.get(m["id"], "")
+        del m["clubs"]
     return out
 
 
 def text(out):
     buf = io.StringIO(newline="")
-    w = csv.DictWriter(buf, fieldnames=["id", "first", "last", "dob", "last_season", "games", "source"],
+    w = csv.DictWriter(buf, fieldnames=["id", "first", "last", "dob", "last_season", "games", "source", "real_sons"],
                        lineterminator="\n")
     w.writeheader()
     w.writerows(out)
