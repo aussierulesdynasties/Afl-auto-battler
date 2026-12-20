@@ -155,6 +155,15 @@ SMALL_CM = 188.0
 SMALL_FORWARD_CRAFT = [("Goals_Avg", 70), ("MarksInside50", 20), ("MarksOnLead", 10)]
 # Second lines the director set by hand (2026-11-28): club, first, last -> line.
 SECOND_LINE_SET = {("MEL", "Koltyn", "Tholstrup"): "MID"}
+# Older starts: a man's lines in the director's own words (20 Dec 2026), Primary/Second; these beat the stats vote
+# and Wikipedia. (first, last, dob) -> (apos, line2, his words). Only the position changes, never the ratings.
+DIRECTOR_LINES = {
+    ("Chris", "Tarrant", "1980-09-18"): ("Key Defender", "FWD", "chris tarrant was key def/key fwd"),
+    ("Bryce", "Gibbs", "1989-03-15"): ("Gen. Defender", "MID", "bryce gibbs was def/mid"),
+    ("Shaun", "Higgins", "1988-03-04"): ("Midfielder", "FWD", "shaun higgins played mid/fwd"),
+    ("Dale", "Thomas", "1987-06-21"): ("Midfielder", "DEF", "dale thomas played mid/back"),
+    ("Adam", "Cooney", "1985-09-30"): ("Midfielder", "FWD", "adam cooney was a mid/fwd"),
+}
 
 # Pressure acts out (director 2026-11-29, master sign-off #2344): they count
 # once, in Pressure.
@@ -740,6 +749,9 @@ def known_line_pos(r: dict, vote: str, data_season: int) -> str:
     global _KNOWN
     if data_season >= 2026:
         return vote
+    said = DIRECTOR_LINES.get((r["first"], r["last"], r.get("dob", "")))
+    if said:
+        return said[0]
     if _KNOWN is None:
         _KNOWN = {}
         path = os.path.join(B.LEG, "known_lines.csv")
@@ -789,7 +801,8 @@ def rate(players, missed, data_season: int, ref: dict | None = None, seasons=Non
         nm = W.norm(r["first"] + r["last"])
         rows.append({"r": r, "row": got.get("row"), "year": year, "pos": pos, "h": h, "kg": kg, "a01": a01,
                      "games": got["games"],
-                     "line2": SECOND_LINE_SET.get((r["club"], r["first"], r["last"]))
+                     "line2": (DIRECTOR_LINES.get((r["first"], r["last"], r.get("dob", ""))) or (None, None))[1]
+                     or SECOND_LINE_SET.get((r["club"], r["first"], r["last"]))
                      or (second_line(got["id"], pos, data_season) if year >= W.FIRST else ""),
                      "kmh": gps.get((nm, r["club"])) or gps.get(nm),
                      "sprint": sprint.get((nm, r["club"])) or sprint.get(nm)})
