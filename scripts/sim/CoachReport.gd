@@ -88,7 +88,7 @@ const IMPACT_LABELS := {
 	"legs": "legs (fatigue and rotations)", "bursts": "in-game calls",
 	"moments": "calls at the moments", "loose": "loose defender",
 	"tag": "tag", "minder": "defensive forward",
-	"traits": "Football DNA and synergies", "form": "team form",
+	"form": "team form",
 }
 
 

@@ -622,8 +622,7 @@ func _test_training_pc() -> void:
 
 ## Training on a PC (director, 2026-11-26: "A: two tabs for everyone"):
 ## Development focus | Stat focus are two tabs, one at a time across the
-## panel, and the tab stays as you click down the list. The trait line is its
-## first part, and a click on it shows what the trait does. Every player of the
+## panel, and the tab stays as you click down the list. Every player of the
 ## club fits the window in either tab, with a development focus just changed or
 ## a stat picked, at 1280x720 and 960x540.
 func _test_training_pc_tabs() -> void:
@@ -661,23 +660,6 @@ func _test_training_pc_tabs() -> void:
 	await _settle()
 	_check(why == "" and Training.development_focus(self, scene, true) != null and Training.stat_focus(self, scene, true) == null,
 			"%s: a real click on Development focus brings it back (%s)" % [tag, why])
-	# The trait line: "4 more pressure and he's a Lockdown  ›"; a click shows what a Lockdown does.
-	var hint: Label = null
-	for q in gs.my_list:
-		scene.set("_selected", str(q["id"]))
-		scene.call("_build")
-		await _settle()
-		hint = Training.trait_hint(self, scene, true) as Label
-		if hint != null:
-			break
-	_check(hint != null and hint.text.ends_with("›") and hint.text.contains(" and he's ") and not hint.text.contains(":"),
-			"%s: the trait line is its first part and a link (%s)" % [tag, "none" if hint == null else hint.text])
-	why = await Tap.tap(hint) if hint != null else "no trait line"
-	await _settle()
-	var info := Sheets.trait_info(self, root, true)
-	_check(why == "" and info != null, "%s: a real click on the trait line shows what the trait does (%s)" % [tag, why])
-	if info != null:
-		info.queue_free()
 	scene.queue_free()
 	await _settle()
 	for sz in [Vector2i(1280, 720), Vector2i(960, 540)]:

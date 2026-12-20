@@ -410,7 +410,7 @@ static func defence_texts(key: String, loose: Dictionary, minder: Dictionary, sp
 		var go := MatchSim.LOOSE_GO * (MatchSim.ROAM_REACH if MatchSim.zone_intercepts else 1.0)
 		costs.append(LOOSE_COST % [about_pct(go), pct(float(MatchSim.LOOSE_LATE_SPACE["marked"]))])
 	if (key == "cover" or key == "both") and not minder.is_empty() and not spare.is_empty():
-		var roam := float(MatchSim.MINDER_ROAM["specialist" if Traits.has(minder, "def_forward") else "other"])
+		var roam := MatchSim.MINDER_ROAM
 		gains.append(COVER_GAIN % [GameDB.player_display_name(spare), pct(1.0 - roam), GameDB.player_display_name(minder)])
 		costs.append(COVER_COST % [GameDB.player_display_name(minder), pct(1.0 - MatchSim.MINDER_INVOLVE)])
 	if gains.is_empty():

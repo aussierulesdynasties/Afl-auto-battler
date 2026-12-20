@@ -742,11 +742,6 @@ func _pc_player(page: bool) -> Control:
 				var g := dev.find_child(g_name, true, false) as GridContainer
 				if g != null:
 					_pc_sheet(g, across, GameState.plan_for(p), {})
-	# The nearest Football DNA is a development note: the stats sheet takes
-	# every line of a small window without it.
-	var hint := null if stats else _trait_hint(p, true)
-	if hint != null:
-		foot.add_child(hint)
 	var res_line := _reserves_line(duty)
 	if res_line != null:
 		foot.add_child(res_line)
@@ -1835,10 +1830,7 @@ func _detail_panel() -> Control:
 	# The decision: what kind of footballer he becomes.
 	body.add_child(_focus_box(p, false))
 	body.add_child(_stat_focus_panel(p))
-	# What is close, and what happened.
-	var hint := _trait_hint(p)
-	if hint != null:
-		body.add_child(hint)
+	# What happened.
 	var res_line := _reserves_line(duty)
 	if res_line != null:
 		body.add_child(res_line)
@@ -1917,25 +1909,6 @@ func _focus_box(p: Dictionary, pc: bool) -> Control:
 	return focus
 
 
-## The trait he is closest to: "4 more durability and he's an Engine: tires
-## 25% slower." Null when none is close. `short` (a PC): only the first part,
-## "4 more durability and he's an Engine ›"; a click shows what it does.
-func _trait_hint(p: Dictionary, short := false) -> Control:
-	# Not the old Football DNA: his DNA replaced it on screen (director 18 Dec 2026).
-	var close: Array = Traits.near(p).filter(func(n): return not PlayerDNA.old_dna(str(n["key"])))
-	if close.is_empty():
-		return null
-	var n: Dictionary = close[0]
-	var t_text := Traits.text(str(n["key"]))
-	var near := "%d more %s and he's %s %s" % [int(n["gap"]), GameState.train_stat_label(str(n["stat"])).to_lower(),
-			"an" if "AEIOU".contains(Traits.label(str(n["key"])).left(1)) else "a", Traits.label(str(n["key"]))]
-	var hint := UiKit.lbl(near + ("  ›" if short else ": " + t_text.left(1).to_lower() + t_text.substr(1)), 12, UiKit.EMPH)
-	hint.name = "TraitHint"
-	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	TraitLink.tappable(hint, str(n["key"]))
-	return hint
-
-
 ## What the reserves gave him last game, against a senior game. Null unless
 ## he played in the reserves.
 func _reserves_line(duty: String) -> Control:
@@ -1986,7 +1959,6 @@ func _stat_focus_panel(p: Dictionary) -> Control:
 		locked.name = "StatFocusLocked"
 		locked.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		v.add_child(locked)
-		_focus_trait_line(v, p, current)
 		if _focus_notice != "":
 			v.add_child(UiKit.lbl(_focus_notice, UiKit.SECONDARY, UiKit.GOOD, true))
 		return box
@@ -2006,7 +1978,6 @@ func _stat_focus_panel(p: Dictionary) -> Control:
 	v.add_child(UiKit.choice_grid("StatFocusPick", options, chosen, 2, func(key: String):
 		_focus_choice = key
 		_build()))
-	_focus_trait_line(v, p, chosen)
 	if chosen != "":
 		var lock := UiKit.btn("Lock in %s for %d" % [GameState.train_stat_label(chosen).to_lower(), year], 15, true)
 		lock.name = "StatFocusLock"
@@ -2021,27 +1992,6 @@ func _stat_focus_panel(p: Dictionary) -> Control:
 			_build())
 		v.add_child(lock)
 	return box
-
-
-## The trait a focus grows him toward, as a fact (row 103): "Contested bull
-## at 84 contested: 4 to go." Over seasons: the focus carries on until changed.
-func _focus_trait_line(v: Control, p: Dictionary, stat: String) -> void:
-	var ft := GameState.focus_trait(p, stat)
-	# Not the old Football DNA: his DNA replaced it on screen (director 18 Dec 2026).
-	if ft.is_empty() or PlayerDNA.old_dna(str(ft["key"])):
-		return
-	var key := str(ft["key"])
-	var gap := int(ft["gap"])
-	var named := Traits.label(key) + (", %s" % str(ft["tier"]) if ft.has("tier") else "")
-	var text := "%s at %d %s: %s." % [named, int(ft["min"]),
-			GameState.train_stat_label(stat).to_lower(),
-			("%d to go" % gap) if gap > 0 else ("past the line, his career games hold the tier back" if ft.has("tier")
-			else "past the line, but five Football DNA is the most a player carries")]
-	var l := UiKit.lbl(text, 13, UiKit.EMPH, true)
-	l.name = "StatFocusTrait"
-	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	TraitLink.tappable(l, key)
-	v.add_child(l)
 
 
 ## "Week 3 of 8. As a key forward he rates 66, his own game 71: within 3 by

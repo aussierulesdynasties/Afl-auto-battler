@@ -380,7 +380,7 @@ func _test_word_source() -> void:
 		var e: Dictionary = all.get(str(CR.PEP_NAMES[k]), {})
 		_check(not e.is_empty() and str(e["lines"][0]) == str(CR.PEP_EFFECTS[k]), "%s reads the pep talk's effect" % CR.PEP_NAMES[k])
 	var tn: Dictionary = TL.names()
-	_check(tn.size() >= 10, "traits and synergies are words (%d)" % tn.size())
+	_check(tn.size() >= 5, "the kept traits are words (%d)" % tn.size())
 	for shown in tn:
 		_check(str((all.get(str(shown), {}) as Dictionary).get("trait", "")) == str(tn[shown]), "%s opens its trait sheet" % shown)
 	for t in SG.TOPICS:

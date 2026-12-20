@@ -4,10 +4,10 @@ extends RefCounted
 ## screens that show each player's DNA and tier"). p["dna"] is GameDB's list of
 ## {dna, tier, locked} (docs/DNA.md). A locked DNA is dormant: "all players have
 ## a dna, some dormant, others active" (18 Dec); "a locked bronze still does these
-## behaviours, but without the efficacy boost" (17 Dec). His DNA replace the old
-## Football DNA (CLAUDE.md, DNA), so the screens show these in its place; the
-## traits that are not DNA (Unicorn, Fine Wine, wet weather, Basketball
-## background, a weakness) stay on screen through `other_traits`. Look-up only.
+## behaviours, but without the efficacy boost" (17 Dec). His DNA replaced the old
+## Football DNA, retired on 21 Dec 2026 ("Now, before the brain"); the traits
+## that are not DNA (Unicorn, Fine Wine, wet weather, Basketball background, a
+## weakness) stay on screen through `other_traits`. Look-up only.
 
 ## The word a dormant DNA shows in place of its tier.
 const DORMANT := "Dormant"
@@ -53,21 +53,14 @@ static func legend(d: Dictionary) -> bool:
 	return not dormant(d) and str(d.get("tier", "")) == "Legend"
 
 
-## The old trait keys that are not Football DNA: what the screens still show
-## beside his DNA (Unicorn, Fine Wine, wet weather, Basketball background, a
-## weakness such as Hothead). Traits.of without FootballDNA's lines and curated.
+## The traits that are not DNA: what the screens show beside his DNA (Unicorn,
+## Fine Wine, wet weather, Basketball background, a weakness such as Hothead;
+## Traits.of). They "dont count toward the max dna count".
 static func other_traits(p: Dictionary) -> Array:
 	var out: Array = []
 	for t in Traits.of(p):
-		if not old_dna(str(t)):
-			out.append(str(t))
+		out.append(str(t))
 	return out
-
-
-## True for a key of the old Football DNA (FootballDNA's lines and curated),
-## which his DNA replaced on screen.
-static func old_dna(key: String) -> bool:
-	return FootballDNA.LINES.has(key) or FootballDNA.CURATED.has(key)
 
 
 ## How each DNA makes him play, in the director's words from his DNA sheet (docs/DNA.md, "How each DNA makes him

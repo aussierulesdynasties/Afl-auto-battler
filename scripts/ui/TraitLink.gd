@@ -1,15 +1,15 @@
 class_name TraitLink
 extends RefCounted
-## One way for a Football DNA's or line synergy's name to explain itself (director,
+## One way for a DNA's or a trait's name to explain itself (director,
 ## 2026-10-19: "can we hover on traits and it shows us their effects?"). On a
 ## computer, hovering the name shows its effect; on every device, tapping it opens
-## a small sheet with what it does in exact terms and what earns it (a synergy:
-## what it needs and what it does). Close, Back or a tap outside returns you to
+## a small sheet with what it does in exact terms and what earns it (a DNA: how
+## it plays, in the director's words). Close, Back or a tap outside returns you to
 ## the screen exactly as it was.
 ##
 ## Three entry points, all ending in `open`:
 ##  - a name that is a label of its own: `tappable(label, key)`;
-##  - a trait or synergy named inside a sentence: `line(text, size, colour)`, which
+##  - a trait named inside a sentence: `line(text, size, colour)`, which
 ##    finds every name and makes it a tap (taps and swipes are NameLink's);
 ##  - anything else: `open(from, key)`.
 ## Names read as taps by weight, never an underline. Look-up only; no effect on the game.
@@ -18,21 +18,19 @@ extends RefCounted
 const SCHEME := "trait:"
 ## The trait sheet's node name.
 const SHEET_NAME := "TraitInfo"
-## Each role in words, plural.
-const ROLE_WORDS := {"MID": "midfielders", "DEF": "defenders", "FWD": "forwards", "RUCK": "ruckmen"}
 
 
 ## Every name that can be tapped: {shown label -> key}.
 static func names() -> Dictionary:
 	var out := {}
-	for group in [Traits.DEFS, Traits.EARNED, Traits.SYNERGIES]:
+	for group in [Traits.DEFS, Traits.EARNED]:
 		for key in group:
 			out[Traits.label(str(key))] = str(key)
 	out[Traits.label("wet_weather")] = "wet_weather"
 	return out
 
 
-## True for a key this knows (a trait, the wet-weather player, Unicorn or a synergy).
+## True for a key this knows (a DNA, a trait, the wet-weather player or Unicorn).
 static func known(key: String) -> bool:
 	return not PlayerDNA.parse_key(key).is_empty() or names().values().has(key)
 
@@ -43,72 +41,17 @@ static func tip(key: String) -> String:
 	return str(dna[2]) if not dna.is_empty() else Traits.text(key)
 
 
-## What earns a trait, in football words and exact thresholds; "" for a synergy.
+## What earns a trait, in football words and exact thresholds; "" when nothing earns it.
 static func earn_text(key: String) -> String:
 	if Traits.EARNED.has(key):
 		return str((Traits.EARNED[key] as Dictionary).get("earn", ""))
-	if Traits.SYNERGIES.has(key):
-		return ""
 	if key == "wet_weather":
 		return "Earned with Contested ball %d and kicking and handballing together %d or better." % [
 				int(Traits.WET_WEATHER["contested_ball"]), int(Traits.WET_WEATHER["disposal"])]
-	if FootballDNA.CURATED.has(key) or FootballDNA.FLAVOUR.has(key):
-		return CURATED_TEXT
 	var d: Dictionary = Traits.DEFS.get(key, {})
-	if d.is_empty():
-		return ""
-	var stat := GameState.train_stat_label(str(d["stat"]))
 	if d.has("max"):
-		return "A player has it when %s is %d or lower." % [stat, int(d["max"])]
-	var who := ""
-	var roles: Array = d.get("roles", [])
-	if not roles.is_empty():
-		var words: PackedStringArray = []
-		for r in roles:
-			words.append(str(ROLE_WORDS.get(str(r), str(r))))
-		who = " for %s" % " and ".join(words)
-		if bool(d.get("own_role", false)):
-			who += " by trade"
-	var small := " Only for a small player (Marking under 52)." if bool(d.get("small", false)) else ""
-	var dna: Dictionary = FootballDNA.LINES.get(key, {})
-	if not dna.is_empty():
-		var lines: Array = dna["lines"]
-		return "%s%s.%s Bronze at %s, Silver %s, Gold %s, Hall of Fame %s. %s %s" % [
-				_dna_stat(str(dna["stat"]), stat), who, small, _num(lines[3]), _num(lines[2]),
-				_num(lines[1]), _num(lines[0]), GAMES_TEXT, CAP_TEXT]
-	return "Earned at %s %d or better%s.%s %s" % [stat, int(d["min"]), who, small, CAP_TEXT]
-
-
-## What a DNA's line reads, in football words.
-static func _dna_stat(stat: String, label: String) -> String:
-	match stat:
-		"ruck_mobility":
-			return "Contested ball, work rate and marking together"
-		"gorilla":
-			return "Contested marking and strength together"
-		"leading":
-			return "Marking and forward craft together"
-		"possessions":
-			return "Possessions a game over a season of 8 games or more"
-		"line_breaking":
-			return "Metres gained a game, plus 40 for each bounce, over a season of 8 games or more"
-		"rebound50s":
-			return "Rebound 50s a game over a season of 8 games or more"
-	return label
-
-
-## v as a whole number when it is one, else to one decimal place.
-static func _num(v) -> String:
-	var f := float(v)
-	return str(int(f)) if is_equal_approx(f, roundf(f)) else "%.1f" % f
-
-
-## Career games cap every tier (director, #2344 sign-off, 2026-11-29).
-const GAMES_TEXT := "Career games cap the tier: Bronze needs 25, Silver 50, Gold 100, Hall of Fame 200, and Legend 300 games at the Hall of Fame line."
-## The five-DNA cap, on every earned sheet (director, 2026-11-12; Football DNA 2026-11-29).
-const CAP_TEXT := "A player carries five Football DNA at most: his list ones first, then the highest tiers."
-## Curated Football DNA: born with it, or earned over seasons.
-const CURATED_TEXT := "Born with it or earned over seasons. It climbs a tier after a strong season and can slip after 30."
+		return "A player has it when %s is %d or lower." % [GameState.train_stat_label(str(d["stat"])), int(d["max"])]
+	return ""
 
 
 ## The sheet's words, top to bottom: [title, kind, effect, rule lines...].
@@ -118,24 +61,16 @@ static func sheet_lines(key: String) -> Array:
 	if not dna.is_empty():
 		return dna
 	var out := [Traits.label(key)]
-	if Traits.SYNERGIES.has(key):
-		var s: Dictionary = Traits.SYNERGIES[key]
-		out.append("Synergy")
-		out.append(Traits.text(key))
-		out.append(str(s.get("about", "")))
-		out.append(Traits.requirement_text(key))
-		out.append(Traits.SYNERGY_CAP_NOTE)
-	else:
-		# A weakness says so in words, not in BAD alone.
-		out.append("Weakness" if Traits.is_bad(key) else "Football DNA")
-		out.append(Traits.text(key))
-		var e := earn_text(key)
-		if e != "":
-			out.append(e)
+	# A weakness says so in words, not in BAD alone.
+	out.append("Weakness" if Traits.is_bad(key) else "Trait")
+	out.append(Traits.text(key))
+	var e := earn_text(key)
+	if e != "":
+		out.append(e)
 	return out
 
 
-## BBCode for `text` with each trait or synergy name a bold tap, the rest escaped.
+## BBCode for `text` with each trait name a bold tap, the rest escaped.
 ## `players` ({shown name -> id}, optional) makes his names bold taps to his profile too.
 static func markup(text: String, players := {}, lit := {}) -> String:
 	var ids := names()
@@ -188,7 +123,7 @@ static func _escape(t: String) -> String:
 	return t.replace("[", "[lb]")
 
 
-## A wrapping line of `text` whose trait and synergy names explain themselves on a tap.
+## A wrapping line of `text` whose trait names explain themselves on a tap.
 static func line(text: String, size: int, colour: Color, players := {}, lit := {}) -> RichTextLabel:
 	var r := NameInk.rich(size, colour)
 	r.text = markup(text, players, lit)

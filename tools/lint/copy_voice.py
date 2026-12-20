@@ -59,7 +59,6 @@ STATS_PASS = {
         "Tackles and hurries the opposition. Most of our defence comes from it.",
         "Where we expect him to peak. It is not a limit. His growth slows as he nears it.",
         "Contest is our stoppage work. Attack is our forwards and our midfielders' running. Defence is our defenders' pressure and how they read the play.",
-        "A standout stat or season earns Football DNA, Bronze to Legend. The right mix of it on the ground switches on a synergy. The Team screen shows ours, and when one is a player short",
         "Every player risks injury each game. Durability lowers the risk. Tired players win less ball. Rotate them from the coach's box.",
         "Players earn development every game. What each one is developing as decides where it goes. A stat costs more the higher it already is. Past POT it costs much more.",
     ], [
@@ -246,10 +245,10 @@ MATCH_NEW = [
     "The side on top wins a little more of the ball at centre bounces, stoppages and loose balls. Never a guarantee.",
     "can run away with it. The further ahead, the more of the ball it wins. The run lasts longer and takes more goals to turn.",
     "Momentum swings with each goal and fades with time. The side on top wins a little more of the ball. %s it for more.",
-    "\"What our calls did\"", "\"Our calls\"", "\"Our side\"", "\"Assistant's pick\"", "\"Ours:\"",
+    "\"What our calls did\"", "\"Our calls\"", "\"Our side\"", "\"Assistant's pick\"",
     "An even quarter. None of our calls shifted the margin by a point.", "Our tag on %s: %d disposal%s, %d goal%s.",
     "\"Back to our calls\"", "\"Our plan: \"", "\"Our best: %s\"", "\"Why we won\"", "\"Why we lost\"",
-    "\"Our synergies\"", "\"Our calls by quarter\"", "\"Our week\"", "Finish the match first. Skip to full time jumps ahead.",
+    "\"Our calls by quarter\"", "\"Our week\"", "Finish the match first. Skip to full time jumps ahead.",
 ]
 MATCH_OLD = [
     "a behind a little; it fades", "loose balls - never a guarantee", "can run away with it: the further ahead",

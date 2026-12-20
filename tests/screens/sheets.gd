@@ -228,11 +228,6 @@ static func detail(t: SceneTree, key := "", under: Node = null, hidden := false)
 	return S.find(t, _key("Detail_", key), under, hidden)
 
 
-## How he fits a line synergy, by synergy key; "" = the first.
-static func synergy_fit(t: SceneTree, key := "", under: Node = null, hidden := false) -> Control:
-	return S.find(t, _key("SynergyFit_", key), under, hidden)
-
-
 static func trust_words(t: SceneTree, under: Node = null, hidden := false) -> Control:
 	return S.find(t, "TrustWords", under, hidden)
 
@@ -309,7 +304,7 @@ static func edit_nickname(t: SceneTree) -> String:
 
 
 # ---------------------------------------------------------------------------
-# A trait's or synergy's explanation (TraitLink, "TraitInfo")
+# A trait's explanation (TraitLink, "TraitInfo")
 # ---------------------------------------------------------------------------
 
 static func trait_info(t: SceneTree, under: Node = null, hidden := false) -> Control:

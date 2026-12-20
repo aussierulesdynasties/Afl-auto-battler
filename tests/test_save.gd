@@ -192,7 +192,7 @@ func _market_sig() -> String:
 		parts.append("%s:%s" % [str(p.get("id", "")), ",".join(offers)])
 	return "|".join(parts)
 ## "Review match" after a reload shows what the player saw at full time
-## (qa, 2026-10-11): the key match-ups, your synergies, the injuries and the
+## (qa, 2026-10-11): the key match-ups, the injuries and the
 ## coach's report, line for line, for several rounds.
 func _test_review_after_reload() -> void:
 	_new_season("MEL")
@@ -266,7 +266,6 @@ func _review_text(res: Dictionary) -> Dictionary:
 		"theirs": MatchNotes.standouts(res, 1 - me, 1),
 		"report": CoachReport.glance(CoachReport.match_report(res, me), true),
 		"matchups": MatchNotes.interceptor_story(res, me) + MatchNotes.duel_story(res, me),
-		"synergies": MatchNotes.synergy_lines(res, me),
 		"stats": MatchNotes.key_stats(res, me),
 		"payoffs": GameState.payoff_lines(res),
 	}

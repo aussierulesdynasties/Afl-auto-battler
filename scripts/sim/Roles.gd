@@ -139,17 +139,11 @@ static func is_wing(p: Dictionary) -> bool:
 ## A tagger: a midfielder whose game is stopping others - elite pressure
 ## that clearly outweighs both his ball-winning and his running. A star
 ## ball-winner who can also tackle is an inside midfielder, not a tagger.
-##
-## A real or generated player carries his curated Football DNA (dna_curated):
-## then he is a Tagger only if he holds the Tagger DNA (director, #2344
-## sign-off Part 3, 2026-11-29), whatever his own position, as long as he is
-## playing on the ball. A player built without it (a test's) keeps the
-## pressure rule.
+## The old Football DNA's Tagger no longer counts (director, 21 Dec 2026:
+## "Now, before the brain"; "No DNA edges until the brain").
 static func is_tagger(p: Dictionary) -> bool:
 	if str(p.get("role", "")) != "MID" or not p.has("attr"):
 		return false
-	if p.has("dna_curated") or p.has("traits_fixed"):
-		return Traits.tier(p, "tagger") > 0
 	var mid_view := p.duplicate()
 	mid_view["role"] = "MID"
 	var press := PlayerProfile.percentile(mid_view, "pressure", true)
@@ -165,8 +159,8 @@ static func tag_keep(p: Dictionary, legs: float) -> float:
 	return tag_fresh(p) + TAG_TIRED * (1.0 - clampf(legs / 100.0, 0.0, 1.0))
 
 
-## tag_keep on fresh legs: what his Pressure and his Tagger DNA give him before
-## his legs come into it. A match keeps it for each man (MatchSim._tag_keep).
+## tag_keep on fresh legs: what his Pressure gives him, and a tagger's hold,
+## before his legs come into it. A match keeps it for each man (MatchSim._tag_keep).
 static func tag_fresh(p: Dictionary) -> float:
 	var fresh := TAG_LOOSEST
 	if not p.is_empty() and p.has("attr"):
@@ -174,13 +168,9 @@ static func tag_fresh(p: Dictionary) -> float:
 		mid_view["role"] = "MID"
 		fresh = lerpf(TAG_LOOSEST, TAG_TIGHTEST_PLAIN, PlayerProfile.percentile(mid_view, "pressure", true))
 		if is_tagger(p):
-			# A Tagger's grip grows with his tier: a Hall of Famer holds his
-			# man to TAG_WITH_TAGGER as before, a Bronze a quarter of the way
-			# there from the tightest plain tagger (never looser than his
+			# A tagger holds his man to TAG_WITH_TAGGER (never looser than his
 			# own pressure gives him).
-			var t := Traits.tier(p, "tagger")
-			var sh := 1.0 if t <= 0 else FootballDNA.share(t)
-			fresh = minf(fresh, TAG_TIGHTEST_PLAIN - (TAG_TIGHTEST_PLAIN - TAG_WITH_TAGGER) * sh)
+			fresh = minf(fresh, TAG_WITH_TAGGER)
 	return fresh
 
 

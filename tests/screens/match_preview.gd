@@ -1,5 +1,5 @@
 ## The match preview (MatchPreviewScene, route "preview"): its button, the
-## week page it shows (WeekPreview: the clubs, head to head, synergies, the
+## week page it shows (WeekPreview: the clubs, head to head, the
 ## tips, the assistant's report), by name, in one place.
 ## See tests/screens/screen.gd. Getters take `under` last: the node to look in
 ## (a part of the page, or a scene a suite instantiated itself).
@@ -64,10 +64,6 @@ static func head_to_head(t: SceneTree, under: Node = null, hidden := false) -> C
 
 static func h2h(t: SceneTree, key: String, under: Node = null, hidden := false) -> Control:
 	return S.find(t, "H2H_" + key, under, hidden)
-
-
-static func synergy_line(t: SceneTree, under: Node = null, hidden := false) -> Control:
-	return S.find(t, "SynergyLine", under, hidden)
 
 
 ## The tipsters: the box, every tip (hidden ones too), the pick on a tip

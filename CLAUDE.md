@@ -31,20 +31,10 @@ distributions.**
 - A red PR is fixed at once, by you. Watch your PR until it lands. Close what you abandon, saying why.
 - Never force-push or rebase shared branches (a hook enforces this).
 
-## Player roles (director, 13 Dec 2026)
-Use these words exactly. Never guess a player's role, and never use the old Forward-Mid / Mid-Forward blends.
-- Rucks: Tap ruck (Gawn), Mobile ruck (Luke Jackson), Power ruck (Nankervis).
-- Mids: Inside mid (Oliver), Wing (Langdon), Playmaker (Wanganeen-Milera), Defensive mid (Dunkley).
-- Forwards: Key forward (Hogan), General forward (Fritsch), High half forward (Neal-Bullen), Pressure forward
-  (Schultz), Goal sneak (Papley).
-- Defenders: Key defender (Weitering), Dashing half back (Jordan Clark), Interceptor (Lever), Lockdown small defender
-  (Hardwick), Distributor (Bowey).
-- A player holds up to two: Primary/Second ("Wing/Goal sneak", "Key defender/Key forward"). Every player's roles are
-  in `data/player_roles_2026.csv` (columns `role` = primary, `role2` = second, "Utility" or blank), loaded into
-  `p["roles"]` (e.g. `["Inside mid", "Playmaker"]`; names in `GameDB.PLAYER_ROLES`). `p["role"]` is still the line
-  (MID, DEF...). Change a player's roles only on his word.
-- Each role should play differently in matches: an Inside mid wins clearances and handballs out, a Wing runs wide and
-  links up, a Playmaker hits targets going forward.
+## Player roles (director, 13 Dec 2026; retired 21 Dec)
+- The 13 Dec role words (Tap ruck, Inside mid, Key forward...; `p["roles"]`, `data/player_roles_2026.csv`) retired on
+  21 Dec ("Now, before the brain") in favour of the DNA below. `p["role"]` is still the line (MID, DEF...). Never
+  use the old Forward-Mid / Mid-Forward blends.
 - Utilities are Primary/Utility, +2 OVR and pickable in each of their lines. The 20 are `GameDB.UTILITIES`, with
   the lines he set (e.g. Nick Daicos: Playmaker/Utility, half back and general forward). Change them only on his word.
 - The 20 utilities' primaries, in his words, each /Utility: Cumming def, Dawson inside mid, Nick Daicos playmaker,
@@ -64,7 +54,9 @@ Use these words exactly. Never guess a player's role, and never use the old Forw
   each DNA makes a player play is in his own words in docs/DNA.md (his DNA sheet, 17 Dec): build only from those
   words, never re-ask what they answer, never invent a size. Nothing reads `p["dna"]` yet. What a tier is worth (his
   17 Dec boost ladder, ageing, sons) is there too; the plan is docs/specs/dna-tiers.spec.md.
-- They replace the old Football DNA (`dna_curated`, `dna_stats`) and, later, the 13 Dec roles above.
+- They replaced the old Football DNA (`dna_curated`, `dna_stats`), its six synergies and the 13 Dec roles, all
+  retired 21 Dec ("Now, before the brain"). Matches play on ratings alone until the brain ("No DNA edges until the
+  brain"). Kept beside the DNA: Unicorn, Fine Wine, Wet-weather, Hothead, Basketball background (`Traits.gd`).
 
 ## Talking to him
 Short and plain. No jargon or bare PR numbers. Times in Melbourne time.

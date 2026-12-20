@@ -37,7 +37,7 @@ func _ready() -> void:
 	root.name = "PreviewColumn"
 	margin.add_child(root)
 	_wide = _is_wide()
-	_week = WeekPreview.new(self, func(_note: String, _undo: Dictionary): _refill())
+	_week = WeekPreview.new(self)
 	root.add_child(UiKit.top_bar("Match preview", true))
 	_page = _week.page()
 	var sc := UiKit.scroll(_page)
@@ -81,7 +81,7 @@ func _fit(margin: MarginContainer) -> void:
 		_refill()
 
 
-## A synergy completed from the guide changed the side: the page says the new side.
+## Lays the page out again (the window changed size).
 func _refill() -> void:
 	UiKit.clear(_page)
 	_week.fill(_page)
@@ -97,7 +97,7 @@ func _on_continue() -> void:
 		Router.replace("hub")
 
 
-## Android Back closes the report or the synergy guide first, waits while the side
+## Android Back closes the report first, waits while the side
 ## is on its way out, and otherwise leaves for the hub (Router's own back).
 func handle_back() -> bool:
 	if FirstVisitIntro.close_open(self):

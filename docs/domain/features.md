@@ -193,7 +193,7 @@ How the side stacks up (six strengths in words against this week's league), the 
 Implemented in `scripts/ui/ListScene.gd::_build`, `scripts/sim/ListProfile.gd::profile`, `scripts/ui/FormationView.gd`.
 
 ### Player profile
-One sheet for any player, opened by tapping his name anywhere: who he is, his state, how good and how much room, his season, his attributes, his relationships, Football DNA and career. Read-only apart from an action the host offers. Ratings: [RATING_REBUILD.md](../RATING_REBUILD.md); DNA: [FOOTBALL_DNA.md](../systems/FOOTBALL_DNA.md).
+One sheet for any player, opened by tapping his name anywhere: who he is, his state, how good and how much room, his season, his attributes, his relationships, Football DNA and career. Read-only apart from an action the host offers. Ratings: [RATING_REBUILD.md](../RATING_REBUILD.md); DNA: [DNA.md](../DNA.md).
 Implemented in `scripts/ui/PlayerSheet.gd`, `scripts/ui/NameLink.gd`, `scripts/sim/PlayerProfile.gd`, `scripts/sim/CareerRecord.gd`.
 
 ### Captaincy and culture

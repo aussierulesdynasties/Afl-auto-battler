@@ -52,8 +52,7 @@ const SECOND_TIER_KEY := "second_tier"
 ## Every shipped dataset by id. A row holds data_season, start_year and
 ## start_date, then a path for each file key it has (FILE_KEYS) and the
 ## STATE_LEAGUES_KEY or SECOND_TIER_KEY folder. The 2026 row also names
-## "indigenous", "national_draft", "bests", "player_roles" (the director's
-## roles for each player, GameDB.mark_player_roles), "player_dna" (his DNA
+## "indigenous", "national_draft", "bests", "player_dna" (his DNA
 ## for each player, GameDB.mark_player_dna; the older starts carry it too,
 ## ranked on each man's three seasons before the start), "draftee_dna" (the draft
 ## class's) and "listed_dna" (listed men with no 2026 game), which FILE_KEYS
@@ -88,7 +87,6 @@ const _TABLE := {
 		"list_additions": "res://data/list_additions_2026.csv",
 		"list_addition_stats": "res://data/list_additions_stats.csv",
 		"attributes": "res://data/attributes_2026.csv",
-		"player_roles": "res://data/player_roles_2026.csv",
 		"player_dna": "res://data/player_dna_2026.csv",
 		"draftee_dna": "res://data/draftee_dna_2026.csv",
 		"listed_dna": "res://data/listed_dna_2026.csv",

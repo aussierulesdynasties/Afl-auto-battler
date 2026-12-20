@@ -213,7 +213,7 @@ var _played := [{}, {}]      # side -> id -> true: everyone who took the field
 ## helps that side). Pure arithmetic on the probabilities already rolled -
 ## no RNG draws - so it costs the calibration nothing.
 ## The coach's decisions each have their own cause (DECISION_CAUSES; the
-## full-time summary, director 2026-10-11); "legs", "traits" and "form" are
+## full-time summary, director 2026-10-11); "legs" and "form" are
 ## the players and the bounce of the ball, with whatever no line measures.
 var impact := [{}, {}]
 ## Who earned each named-man call's credit (row 144): side -> {cause: {player
@@ -287,18 +287,12 @@ var _asked := {}             # one-off moment keys already offered
 var _held := {}
 ## player id -> his traits, worked out once.
 var _traits := {}            # player id -> Traits.of(), cached
-## player id -> his Football DNA tiers, worked out once.
-var _dna_tiers := {}         # player id -> {Football DNA key: tier}, cached
 ## His attribute before his legs (_skill) by player id, then his line on the
 ## day, then attribute. It reads only his attributes and his AFL position (his line's when he has none of
 ## record), and none of them change during a match; the line is in the key
 ## because the same man can come in as a copy picked to another line
 ## (Ratings._for_slot). So every result is as it was, only sooner.
 var _engine_cache := {}
-## Each side's active synergies, from the starting 18.
-var synergies := [[], []]    # side -> active synergy keys (the starting 18)
-## Each side's synergy levels, 0 to 1 (Traits.levels).
-var synergy_levels := [{}, {}]  # side -> {synergy: level 0-1} (Traits.levels)
 ## Team form (-1..1) from each club's recent results (Season.club_form), set
 ## from Squad.form. It touches two narrow things: composure (a side in form
 ## makes a few fewer clangers) and stoppages (a small edge, like a third of
@@ -622,7 +616,6 @@ func _init(home: Squad, away: Squad, seed: int = 0) -> void:
 		if morale != 0.0:
 			for q in (squads[side] as Squad).ground + (squads[side] as Squad).bench:
 				_arch_form[str(q["id"])] = morale / 1000.0
-		_refresh_synergies(side, false)
 		standing[side] = (squads[side] as Squad).usual_plan if (squads[side] as Squad).usual_plan != "" \
 				else PlanFit.standing_plan((squads[side] as Squad).ground, (squads[side] as Squad).plan_know)
 		duels[side] = Matchups.defaults((squads[1 - side] as Squad).ground, (squads[side] as Squad).ground)
@@ -631,8 +624,6 @@ func _init(home: Squad, away: Squad, seed: int = 0) -> void:
 		_fam_cut.merge(TeamFamiliarity.side_cuts(named))
 		for plan in PlanFit.LEAGUE:
 			(plan_fit[side] as Dictionary)[plan] = PlanFit.fit((squads[side] as Squad).ground, plan)
-		for q in (squads[side] as Squad).ground + (squads[side] as Squad).bench:
-			_side_of_id[str(q["id"])] = side
 		for p in (squads[side] as Squad).ground:
 			energy_caps[str(p["id"])] = Workload.energy_cap(p)
 			energy[str(p["id"])] = _start_energy(p)
@@ -832,8 +823,7 @@ func _roaming_interceptor(side: int) -> Dictionary:
 
 
 ## Chance the loose defender actually reaches this aerial contest. A forward
-## sent to him drags him away: a Defensive forward keeps him out of most
-## contests, any other forward follows him less well (MINDER_ROAM).
+## sent to him drags him away (MINDER_ROAM).
 func _roam_chance(def_side: int, minded := true) -> float:
 	var p := _roaming_interceptor(def_side)
 	if p.is_empty():
@@ -860,7 +850,7 @@ func _roam_drag(def_side: int, chance: float, minded := true) -> float:
 		chance *= ROAM_REACH
 	var minder := _spare_minder(1 - def_side) if minded else {}
 	if not minder.is_empty():
-		chance *= float(MINDER_ROAM["specialist" if Traits.has(minder, "def_forward") else "other"])
+		chance *= MINDER_ROAM
 	return chance
 
 
@@ -872,8 +862,7 @@ func _roam_mark_shift(roamer: Dictionary) -> float:
 
 func _roam_spoil_p(roamer: Dictionary) -> float:
 	return clampf(LOOSE_EXTRA * Matchups.defender_air(roamer) / 70.0
-			* (LOOSE_SPOIL_FLOOR + (1.0 - LOOSE_SPOIL_FLOOR) * _loose_read(roamer))
-			+ 0.05 * _ds(roamer, "interceptor"), 0.0, 0.6)
+			* (LOOSE_SPOIL_FLOOR + (1.0 - LOOSE_SPOIL_FLOOR) * _loose_read(roamer)), 0.0, 0.6)
 
 
 ## How well the loose defender reads the ball, 0 (a side's worst defender on
@@ -887,7 +876,9 @@ func _loose_read(p: Dictionary) -> float:
 ## (ARD-M4-004, director 2026-10-06): he goes up the ground with him, so he is
 ## seldom a target inside 50 himself (MINDER_INVOLVE) - the cost is that
 ## forward's game, not a hidden penalty on the whole line.
-const MINDER_ROAM := {"specialist": 0.40, "other": 0.70}
+## The share of the loose defender's contests he still reaches with a forward
+## sent to him.
+const MINDER_ROAM := 0.70
 ## The share of a minder forward's usual chances to be the shooter, the
 ## carrier or the target while he minds their loose defender (see the
 ## comment above MINDER_ROAM).
@@ -1167,7 +1158,6 @@ func _pillar_switch(side: int, during: bool) -> bool:
 					"forward" if from == "FWD" else "back"],
 		})
 	_recheck_tags()
-	_refresh_synergies(side, during)
 	return true
 
 
@@ -1307,13 +1297,6 @@ var _broke_press := -1
 ## Morale from the coach's Philosophical archetype, as match form by player id
 ## (10 morale points = 1%, like ClubLife.form), and the dice for his extra injuries.
 var _arch_form := {}
-## Each named player's side by id, for a lift that is one side's (big_game).
-var _side_of_id := {}
-## Whether this is a big game for each side (Season.big_games, director 1 Dec
-## 2026, #2344): a final, the club's first home-and-away game, a rivalry, a
-## marquee game or Gather Round, or a must-win game. A Big Game player lifts
-## all match in it.
-var big_game := [false, false]
 ## Each side's coach archetype levers (Archetypes.levers, from Squad.arch, row 119).
 var arch := [{}, {}]
 
@@ -1479,8 +1462,8 @@ func _tag_share(side: int) -> float:
 
 ## Roles.tag_keep, his fresh hold kept for the match (row 217 speed: the
 ## assistant's tag order is asked on every possession). Kept by what it reads,
-## so a man whose Pressure, role or Tagger DNA changes is worked out again.
-## A man with no id or no curated DNA (a test's) is worked out every time.
+## so a man whose role or attributes change is worked out again. A man with no
+## id (a test's) is worked out every time.
 var _tag_fresh := {}
 
 
@@ -1491,19 +1474,12 @@ func _tag_keep(p: Dictionary, legs: float) -> float:
 
 
 ## Roles.tag_fresh for `p`, kept in _tag_fresh under what it reads (id, role,
-## Pressure, Tagger DNA, games). A man with no id or no curated Tagger DNA
-## is worked out every time.
+## attributes). A man with no id is worked out every time.
 func _tag_fresh_of(p: Dictionary) -> float:
 	var id := str(p.get("id", ""))
-	var dc = p.get("dna_curated")
-	if id == "" or not (dc is Dictionary) or p.has("traits_fixed"):
+	if id == "":
 		return Roles.tag_fresh(p)
-	var tc = (dc as Dictionary).get("tagger", {})
-	if not (tc is Dictionary):
-		return Roles.tag_fresh(p)
-	var ck := "%s|%s|%s|%d|%s|%s|%d" % [id, str(p.get("role", "")), str((p.get("attr", {}) as Dictionary).get("pressure", "")),
-			int((tc as Dictionary).get("tier", 0)), str((tc as Dictionary).get("fixed", false)), str(p.has("attr")),
-			FootballDNA.career_games(p)]
+	var ck := "%s|%s|%s|%d" % [id, str(p.get("role", "")), str(p.has("attr")), hash(p.get("attr", {}))]
 	var v = _tag_fresh.get(ck)
 	if v == null:
 		v = Roles.tag_fresh(p)
@@ -1862,9 +1838,8 @@ func _pick_ctx(side: int) -> Dictionary:
 
 
 ## How much more or less likely `p` is to be picked for `purpose`, from the
-## calls on him: play through him, tags, minding, ball magnet and wet
-## weather, the wing's jobs, the clearance and ruck traits and the usage
-## curve. `ctx` is _pick_ctx's result; it is worked out when empty.
+## calls on him: play through him, tags, minding and wet weather, the
+## wing's jobs and the usage curve. `ctx` is _pick_ctx's result; it is worked out when empty.
 func _tactic_player_mult(side: int, p: Dictionary, purpose: String, ctx: Dictionary = {}) -> float:
 	if ctx.is_empty():
 		ctx = _pick_ctx(side)
@@ -1888,12 +1863,11 @@ func _tactic_player_mult(side: int, p: Dictionary, purpose: String, ctx: Diction
 		# curve fades him back toward a low-30s disposal game.
 		if focused:
 			out *= _focus_mult(str(slot), purpose, str(ctx.get("zone", "")))
-		# Ball magnet (and the wet-weather player in the wet) wins more of the
-		# ball: a bigger share, and the usage curve fades the player that much
-		# later, so the gain survives a big game (bug bash 5: a pick weight alone
-		# was cancelled by the curve).
+		# The wet-weather player in the wet wins more of the ball: a bigger
+		# share, and the usage curve fades the player that much later, so the
+		# gain survives a big game (bug bash 5: a pick weight alone was
+		# cancelled by the curve).
 		var reach := 1.0
-		reach *= 1.0 + (BALL_MAGNET - 1.0) * _ds(p, "ball_magnet")
 		if weather == "wet" and _trait(p, "wet_weather"):
 			reach *= Traits.WET_BALL
 		out *= reach
@@ -1911,21 +1885,9 @@ func _tactic_player_mult(side: int, p: Dictionary, purpose: String, ctx: Diction
 			out *= Roles.WING_STOPPAGE
 		if focused:
 			out *= _focus_mult(str(slot), purpose, str(ctx.get("zone", "")))
-		var dna := 1.0 + (BULL_CLEARANCE - 1.0) * _ds(p, "bull")
-		# A mobile ruck wins it himself; Stoppage Craft is first to the tap.
-		if str(p.get("role", "")) == "RUCK":
-			dna *= 1.0 + MOBILE_RUCK_CLEAR * _ds(p, "mobile_ruck")
-		dna *= 1.0 + STOPPAGE_CRAFT * _ds(p, "stoppage_craft")
-		out *= _dna_mult(dna)
 		return out
 	if focused:
 		out *= _focus_mult(str(slot), purpose, str(ctx.get("zone", "")))
-	# A Crumber lives at the feet of the pack: he is there when it spills.
-	if purpose == "crumb":
-		out *= 1.0 + (CRUMBER_AT_FEET - 1.0) * _ds(p, "crumber")
-	# A mobile ruck pushes forward as a marking target.
-	if purpose == "aerial_target" and str(p.get("own_role", p.get("role", ""))) == "RUCK":
-		out *= 1.0 + MOBILE_RUCK_TARGET * _ds(p, "mobile_ruck")
 	if (purpose == "shooter" or purpose == "crumb") and id == ctx["their_tag"] and can_be_tagged(p):
 		out *= float(ctx["tag_share"])
 	if (purpose == "shooter" or purpose == "aerial_target" or purpose == "crumb") and id == ctx.get("minder", ""):
@@ -1972,12 +1934,6 @@ const USAGE_START_FOCUSED := 21.0
 const USAGE_WIDTH := 6.4
 ## How fast a played-through man's share fades past his start.
 const USAGE_WIDTH_FOCUSED := 5.4
-## Ball magnet's share of the ball (Traits "ball_magnet"), on the pick and the curve.
-## Measured to land the copy's 10% more disposals (bug bash 5 audit: a reach
-## of 1.10 gave +8.7% and 1.115 gave +8.6%, since part of the ball comes off
-## the pick).
-const BALL_MAGNET := 1.135
-
 
 ## Soft possession cap. Team disposal volume is unchanged — this only stops one
 ## player absorbing every chain once they have already had a huge game.
@@ -2001,16 +1957,10 @@ func home_edge() -> float:
 			- (bonus if (squads[1] as Squad).home else 0.0)
 
 
-## `side`'s edge at the contest: its game plan, pep talk, calls and traits
+## `side`'s edge at the contest: its game plan, pep talk and calls
 ## (`stoppage` for a ball-up or throw-in).
 func _contest_bonus(side: int, stoppage := false) -> float:
-	return _contest_plan(side) + _contest_pep(side) + _contest_calls(side, stoppage) \
-			+ _contest_traits(side, stoppage)
-
-
-## Engine room: at stoppages only (bug bash 5), as its copy says.
-func _contest_traits(side: int, stoppage: bool) -> float:
-	return _spow(side, "engine_room") if stoppage and synergies[side].has("engine_room") else 0.0
+	return _contest_plan(side) + _contest_pep(side) + _contest_calls(side, stoppage)
 
 
 ## The contest edge `side`'s game plan gives; nothing when it gives none.
@@ -2208,10 +2158,8 @@ func _credit_aerial_loose(def_side: int, fp: float, receiver: Dictionary) -> voi
 			wl *= 1.0 + LOOSE_READ * _a(p, "reading_play") / 100.0
 			found = true
 		var stop := _lead_stop(p)
-		var mp := clampf(LEAD_MARK_BASE + (receive - stop) / 240.0
-				+ 0.05 * _ds(receiver, "aerial"), 0.16, 0.55) * _wx("aerial")
-		var sp := clampf(LEAD_SPOIL_BASE + (stop - receive) / 220.0
-				+ 0.07 * _ds(p, "interceptor"), 0.20, 0.65)
+		var mp := clampf(LEAD_MARK_BASE + (receive - stop) / 240.0, 0.16, 0.55) * _wx("aerial")
+		var sp := clampf(LEAD_SPOIL_BASE + (stop - receive) / 220.0, 0.20, 0.65)
 		var ip := sp * INTERCEPT_MARK * (0.529 + 0.8 * _a(p, "reading_play") / 100.0) * _wx("aerial")
 		var ours := ip + 0.5 * (1.0 - mp - ip)
 		w_sum += w
@@ -2339,14 +2287,14 @@ func _entry_ev(side: int, shooter: Dictionary, feeder, defender, matched: Dictio
 		dfd = matched
 		duel_shift = Matchups.mark_shift(shooter, matched)
 	var mark_cap := 0.78 if matched.is_empty() else Matchups.DUEL_CAP
-	var base_m := _entry_mark_base(matched) + (atk.fwd_mark - dfn.def_intercept - ENTRY_LINES_CENTRE) / Matchups.MARK_LINES 			+ 0.06 * _ds(shooter, "aerial") + duel_shift
+	var base_m := _entry_mark_base(matched) + (atk.fwd_mark - dfn.def_intercept - ENTRY_LINES_CENTRE) / Matchups.MARK_LINES 			+ duel_shift
 	if matched.is_empty():
 		base_m += (Matchups.forward_air(shooter) - FWD_AIR_CENTRE) / FWD_AIR_SCALE
 	var spoil_read := dfn.def_intercept
 	if not matched.is_empty():
 		spoil_read = 0.5 * dfn.def_intercept + 0.5 * Matchups.defender_air(matched)
 	var p_sp := clampf(0.269 + 0.35 * spoil_read / 100.0
-			+ 0.05 * _ds(dfd, "interceptor") - duel_shift, 0.05, 0.95)
+			- duel_shift, 0.05, 0.95)
 	var beaten := Matchups.BEATEN_SHOT if not matched.is_empty() else 1.0
 	var g_m := shot_chance(side, shooter, true, false, false, feeder, dfd)
 	var g_s := shot_chance(side, shooter, false, true, false, feeder, dfd)
@@ -2444,14 +2392,13 @@ const TURNOVER_VALUE := 0.5
 const CLANGER_VALUE := 0.6
 
 
-## Credits `side`'s contest edge to its causes: game plan, pep talk, calls
-## and traits, each at a possession's worth.
+## Credits `side`'s contest edge to its causes: game plan, pep talk and calls,
+## each at a possession's worth.
 func _credit_contest(side: int, stoppage: bool) -> void:
 	_credit(side, "gameplan", _contest_plan(side) * POSSESSION_VALUE)
 	var pep_base := PEP_FIRE_CONTEST if _contest_pep_on(side) else 0.0
 	_credit(side, "pep", pep_base * POSSESSION_VALUE)
 	_credit(side, "bursts", _contest_calls(side, stoppage) * POSSESSION_VALUE)
-	_credit(side, "traits", _contest_traits(side, stoppage) * POSSESSION_VALUE)
 
 
 ## Adds `pts` to `side`'s impact under `cause`, and to player `who` under
@@ -3291,17 +3238,15 @@ func play_on_chance(side: int, taker: Dictionary) -> float:
 func _general_mark_chance(target: Dictionary, defender: Dictionary, roam_shift: float) -> float:
 	var edge := (_contest_of(target, "contested_marking")
 			- (0.8 * _contest_of(defender, "one_on_one") + 0.4 * _contest_of(defender, "contested_marking"))) / 200.0
-	edge += 0.05 * _ds(target, "aerial")
 	return clampf(_tv("GENERAL_MARK_P", GENERAL_MARK_P) + edge + roam_shift,
 			GENERAL_MARK_MIN, GENERAL_MARK_MAX) * _wx("aerial")
 
 
 ## The defender's spoil chance once the mark is not taken. Bounds well clear of
-## GENERAL_SPOIL_BASE so defender quality and the Interceptor trait count.
+## GENERAL_SPOIL_BASE so defender quality counts.
 func _general_spoil_chance(target: Dictionary, defender: Dictionary) -> float:
 	return clampf(_tv("GENERAL_SPOIL_BASE", GENERAL_SPOIL_BASE)
-			+ (_contest_of(defender, "one_on_one") - _contest_of(target, "contested_marking")) / 220.0
-			+ 0.06 * _ds(defender, "interceptor"),
+			+ (_contest_of(defender, "one_on_one") - _contest_of(target, "contested_marking")) / 220.0,
 			GENERAL_SPOIL_MIN, GENERAL_SPOIL_MAX)
 
 
@@ -3372,45 +3317,7 @@ const TAP_ADV_SLOPE := 0.008       # per ruck point above the league's 70
 ## Every first tap won is worth a little, to advantage or not (director, option
 ## B, 2026-11-28: the reserve edge on; even rucks cancel, so the league holds).
 const TAP_HIT_EDGE := 0.06
-## Ruck king: the ruck's share of the hit-outs, as a relative change (5% more),
-## and the share of them that go to advantage (25% more), so the side wins
-## more of the clearances that follow (bug bash 5).
-const RUCK_KING := 1.05
-## Ruck king's lift to the share of his hit-outs that go to advantage.
-const RUCK_KING_ADV := 1.25
-## Contested bull: his pick for the clearance, and the stoppage edge each bull
-## in the side's midfield or ruck gives it, so the side wins the extra
-## clearances from the opposition (bug bash 5: the pick alone only moved the
-## credit between team-mates).
-const BULL_CLEARANCE := 1.15
-## The stoppage edge each bull in the side's midfield or ruck gives it.
-const BULL_STOPPAGE := 0.015
-## The last ruck contest: {side, hits, adv, edge}, read when the ball is won
-## out of the stoppage.
-var _tap := {}
 
-
-func _tap_share(ruck: Array) -> float:
-	var king0 := _ds(ruck[0][0], "tap_ruck") if not (ruck[0] as Array).is_empty() else 0.0
-	var king1 := _ds(ruck[1][0], "tap_ruck") if not (ruck[1] as Array).is_empty() else 0.0
-	var share := clampf(0.5 + (_ruck_of(ruck[0]) - _ruck_of(ruck[1])) / 260.0, 0.15, 0.85)
-	# Two Tap rucks cancel out, tier against tier.
-	var d := king0 - king1
-	if d > 0.0:
-		share = minf(share * (1.0 + (RUCK_KING - 1.0) * d), 0.9)
-	elif d < 0.0:
-		share = maxf(1.0 - (1.0 - share) * (1.0 - (RUCK_KING - 1.0) * d), 0.1)
-	return share
-
-
-## Contested bulls on the ground in a side's midfield or ruck, each counted at
-## his tier's share (a Hall of Famer is one full bull).
-func _bulls(side: int) -> float:
-	var n := 0.0
-	for p in (squads[side] as Squad).ground:
-		if str(p["role"]) in ["MID", "RUCK"]:
-			n += _ds(p, "bull")
-	return n
 
 static func boundary_restart(cross_fp: float, f50: float, disposal_kind: String,
 		out_on_full: bool, touched: bool, last_disposal := true) -> String:
@@ -3472,8 +3379,6 @@ const CRUMB_ROLES := {"FWD": 1.0, "MID": 0.15, "RUCK": 0.1, "DEF": 0.03}
 const CRUMB_P := 0.30     # of spoils that do not score, before the crumber's pressure
 ## A snap off the deck's goal chance against an unmarked shot.
 const CRUMB_SNAP := 0.85  # a snap off the deck, against an unmarked shot
-## How much more often a Crumber is the one at the fall of the ball.
-const CRUMBER_AT_FEET := 2.0
 
 
 ## Who attends a centre bounce for `side`: the ruck who contests it and the
@@ -3638,7 +3543,7 @@ const FEED_SLOPE := 0.12
 ## The goal chance for a shot. With `credit`, the tactical, fatigue and
 ## call multipliers are also logged as expected points in `impact`.
 func shot_chance(side: int, shooter: Dictionary, marked: bool, spoilt: bool, credit := false,
-		feeder = null, defender = null) -> float:
+		feeder = null, _defender = null) -> float:
 	var T := _rates()
 	var opp := 1 - side
 	var atk: Squad = squads[side]
@@ -3686,28 +3591,6 @@ func shot_chance(side: int, shooter: Dictionary, marked: bool, spoilt: bool, cre
 		goal_p *= PRESS_BROKEN_EXPOSED
 	if credit:
 		_credit(opp, "gameplan", 6.0 * (before - goal_p))
-	before = goal_p
-	var tr := 1.0
-	tr *= 1.0 + 0.06 * _ds(shooter, "sharpshooter")
-	if not marked:
-		tr *= 1.0 + 0.12 * _ds(shooter, "crumber")
-	tr *= 1.0 + 0.05 * _ds(feeder, "playmaker")
-	if synergies[side].has("tall_small"):
-		tr *= _spow(side, "tall_small")
-	goal_p *= tr
-	if credit:
-		_credit(side, "traits", 6.0 * (goal_p - before))
-	before = goal_p
-	var dtr := 1.0
-	if defender != null and _trait(defender, "lockdown"):
-		dtr *= 1.0 - (1.0 - LOCKDOWN) * _ds(defender, "lockdown")
-	else:
-		dtr *= _lockdown_on(side, shooter)
-	if synergies[opp].has("intercept_wall"):
-		dtr *= _spow(opp, "intercept_wall")
-	goal_p *= dtr
-	if credit:
-		_credit(opp, "traits", 6.0 * (before - goal_p))
 	before = goal_p
 	var call_mult := 1.0
 	# Throw numbers at it: more of your shots go in. Slow it down: fewer
@@ -3967,10 +3850,6 @@ func result() -> Dictionary:
 		"interceptor_changes": interceptor_changes.duplicate(true),
 		"injuries": injuries.duplicate(true),
 		"reports": reports.duplicate(true),
-		"synergies": _synergies_played(),
-		"synergy_share": _synergy_share(),
-		"q4_legs": [snappedf(float(_q4_legs[0][0]) / maxf(1.0, float(_q4_legs[0][1])), 0.1),
-				snappedf(float(_q4_legs[1][0]) / maxf(1.0, float(_q4_legs[1][1])), 0.1)],
 		"tag_drops": tag_drops.duplicate(true),
 	}
 
@@ -4034,8 +3913,7 @@ const FIT_SLOPE := 0.25
 
 
 ## How well `p` is playing right now, as a multiplier on his attributes:
-## his energy, Leadership in the last quarter, Big Game in a big game or a
-## final, his form, morale and a break talk's lift.
+## his energy, his form, morale and a break talk's lift.
 func fit(p: Dictionary) -> float:
 	var id: String = p["id"]
 	var e: float = energy.get(id, 100.0)
@@ -4043,31 +3921,10 @@ func fit(p: Dictionary) -> float:
 	if hit != null and hit[0] == e:
 		return hit[1]
 	var f := FIT_BASE + FIT_SLOPE * e / 100.0
-	# Leadership lifts him in the last quarter (director, 1 Dec 2026: finals
-	# moved to Big Game); Big Game all match in a big game or a final.
-	if current_quarter >= 4:
-		f += LEADERSHIP_LIFT * _ds(p, "leadership")
-	if finals_mode or bool(big_game[int(_side_of_id.get(id, 0))]):
-		f += BIG_GAME_LIFT * _ds(p, "big_game")
 	f += ClubLife.form(p) + float(_arch_form.get(id, 0.0)) + float(_talk_lift.get(id, 0.0))
 	f -= float(_fam_cut.get(id, 0.0))
 	_fit_cache[id] = [e, f]
 	return f
-
-
-## The trait that played a part in the goal just logged, for the feed: a
-## Crumber's goal off the deck, a leader's goal in the last quarter, a Big
-## Game player's goal in a big game. Presentation only.
-func _trait_note(p) -> void:
-	if p == null:
-		return
-	var ev: Dictionary = events[events.size() - 1]
-	if bool(ev.get("crumb", false)) and _trait(p, "crumber"):
-		ev["trait"] = "crumber"
-	elif (finals_mode or bool(big_game[int(_side_of_id.get(str(p.get("id", "")), 0))])) and _trait(p, "big_game"):
-		ev["trait"] = "big_game"
-	elif current_quarter >= 4 and _trait(p, "leadership"):
-		ev["trait"] = "leadership"
 
 
 ## Skill fixes, director review 3 (2026-11-28, #2344). Each is centred on the
@@ -4143,121 +4000,22 @@ func _trait(p: Dictionary, key: String) -> bool:
 	return known.has(key)
 
 
-## His Football DNA tier in `key` (0 none): what he holds (_trait), at his
-## tier; a key a test hands him holds at Hall of Fame.
-func _tier(p: Dictionary, key: String) -> int:
-	if p == null or p.is_empty() or not _trait(p, key):
-		return 0
-	var id: String = p.get("id", "")
-	var tiers = _dna_tiers.get(id)
-	if tiers == null:
-		tiers = Traits.tier_map(p)
-		_dna_tiers[id] = tiers
-	return int((tiers as Dictionary).get(key, FootballDNA.HALL_OF_FAME))
-
-
-## How much of `key`'s full effect he brings: his tier's share (Bronze 25%
-## to Legend 115%) of the kind's full size (FootballDNA.FULL, the re-solve).
-## 0 when he does not hold it. Example: a Gold Sharpshooter shoots 1 + 0.06 x
-## 0.75 x FULL better.
-func _ds(p, key: String) -> float:
-	if p == null:
-		return 0.0
-	var t := _tier(p, key)
-	return 0.0 if t <= 0 else FootballDNA.share(t) * FootballDNA.full(key)
-
-
-## One event's DNA change, kept within ±DNA_EVENT_CAP of it (sign-off: "still
-## subject to the ±25% single-event cap").
-const DNA_EVENT_CAP := 0.25
-
-
-## A trait multiplier held within DNA_EVENT_CAP either way of 1.
-static func _dna_mult(m: float) -> float:
-	return clampf(m, 1.0 - DNA_EVENT_CAP, 1.0 + DNA_EVENT_CAP)
-
-
-## A synergy's effect for `side` at the level its holders bring (Traits.levels;
-## a synergy a test switches on runs in full).
-func _spow(side: int, key: String) -> float:
-	return Traits.power_at(key, float((synergy_levels[side] as Dictionary).get(key, 1.0)))
-
-
-## A synergy's second effect (Traits.power2_at) for `side` at the level its
-## holders bring, as _spow.
-func _spow2(side: int, key: String) -> float:
-	return Traits.power2_at(key, float((synergy_levels[side] as Dictionary).get(key, 1.0)))
-
-
-## Football DNA sizes at Hall of Fame (director, #2344 sign-off, 2026-11-29;
-## each holder brings his tier's share: Bronze 25% to Legend 115%).
-## Mobile ruck: his pick for the clearance, and as a marking target.
-const MOBILE_RUCK_CLEAR := 0.25
-## Mobile ruck's lift as a marking target.
-const MOBILE_RUCK_TARGET := 0.15
-## Stoppage craft: his pick for the clearance (Q5: +20%).
-const STOPPAGE_CRAFT := 0.20
-## Time and Space: his clangers (Q5: -15%). A Basketball background brings a
-## little of it (a twentieth of a Hall of Famer's).
+## A Basketball background (director, #2344 sign-off, 2026-11-29) cuts his
+## clangers a little: a twentieth (BASKETBALL_SPACE) of the old Time and Space
+## size (TIME_AND_SPACE, 15%), at his tier's share (Traits.basketball_share:
+## Bronze 25% to Legend 115%). Example: Pendlebury, Legend, makes 1 - 0.15 x
+## 0.05 x 1.15 = 0.991 of his clangers.
 const TIME_AND_SPACE := 0.15
-## The share of Time and Space a Basketball background brings.
+## The share of TIME_AND_SPACE a Basketball background brings at Hall of Fame.
 const BASKETBALL_SPACE := 0.05
-## Evasion: the pressure on him (Q5: -15%).
-const EVASION := 0.15
-## Line-breaker: the ground he gains with it (Q5: +8%).
-const LINE_BREAKER := 0.08
-## Rebounding defender: the ground he gains out of his defensive 50.
-const REBOUNDER := 0.10
-## Torpedo specialist: the ground his kicks gain, and how far his shot can
-## swing either way.
-const TORPEDO_GAIN := 0.10
-## How far a Torpedo specialist's shot can swing either way.
-const TORPEDO_ACC := 0.06
-## Gorilla forward: his mark chance on a key defender. Backline enforcer: a
-## key forward's on him. Leading forward: his on the lead, unmatched.
-const GORILLA_EDGE := 0.06
-## Backline enforcer's cut to a key forward's mark chance on him.
-const ENFORCER_EDGE := 0.06
-## Leading forward's lift to his mark chance on the lead, unmatched.
-const LEADING_EDGE := 0.05
-## Leadership: his lift in the last quarter and in finals (today's Big-game
-## size).
-const LEADERSHIP_LIFT := 0.05
-## Big Game's lift to fit for the whole of a big game, at Hall of Fame times
-## his tier's share (director, 1 Dec 2026: "+5%", the size of Leadership's).
-const BIG_GAME_LIFT := 0.05
 
 
-## The cut to `c`'s clangers from Time and Space and a Basketball
-## background; 1 with neither.
+## The cut to `c`'s clangers from a Basketball background; 1 without one.
 func _time_and_space(c) -> float:
-	var s := _ds(c, "time_and_space") + BASKETBALL_SPACE * _ds(c, "basketball")
-	return 1.0 if s <= 0.0 else _dna_mult(1.0 - TIME_AND_SPACE * s)
-
-
-## The ground a disposal gains from the carrier's traits: Line breaker,
-## Rebounder in his defensive 50, Torpedo on a kick.
-func _dna_gain(carrier, in_d50: bool, kind: String) -> float:
-	var m := 1.0 + LINE_BREAKER * _ds(carrier, "line_breaker")
-	if in_d50:
-		m += REBOUNDER * _ds(carrier, "rebounder")
-	if kind == "kick":
-		m += TORPEDO_GAIN * _ds(carrier, "torpedo")
-	return _dna_mult(m)
-
-
-## The marking edge a forward's Football DNA gives in an entry: a Gorilla on a
-## key defender, a Leading forward with nobody on him; a Backline enforcer on
-## a key forward takes it away.
-func _forward_dna_edge(shooter: Dictionary, matched: Dictionary) -> float:
-	if matched.is_empty():
-		return LEADING_EDGE * _ds(shooter, "leading_forward")
-	var e := 0.0
-	if _trait(shooter, "gorilla") and Rating.apos_of(matched) == "Key Defender":
-		e += GORILLA_EDGE * _ds(shooter, "gorilla")
-	if _trait(matched, "backline_enforcer") and Rating.apos_of(shooter) == "Key Forward":
-		e -= ENFORCER_EDGE * _ds(matched, "backline_enforcer")
-	return e
+	if c == null:
+		return 1.0
+	var s := BASKETBALL_SPACE * Traits.basketball_share(c)
+	return 1.0 if s <= 0.0 else 1.0 - TIME_AND_SPACE * s
 
 
 ## A player's attribute as he is playing right now: his fitness and form
@@ -4404,7 +4162,7 @@ func set_rotation_policy(side: int, key: String) -> void:
 
 ## After every chain: momentum fades, each player's distance, legs and
 ## recovery move on by the plans and calls in force, the calls count down,
-## and the synergies, injuries and rotations are checked.
+## and the injuries and rotations are checked.
 func _after_chain() -> void:
 	momentum *= lerpf(MOMENTUM_DECAY, runaway_decay, runaway())
 	# Distance, drain and recovery were set for 180 chains a game: a chain is
@@ -4413,8 +4171,7 @@ func _after_chain() -> void:
 	for side in range(2):
 		var sq: Squad = squads[side]
 		# Distance and fatigue both respond to the plan's tempo, pep talk and
-		# "throw numbers at it". Running Machine / Engine reduce fatigue only:
-		# good runners still log the kilometres they actually cover.
+		# "throw numbers at it".
 		# Bring the heat burns legs, not extra kilometres: its pace is fatigue only.
 		var heat_legs := _pep_mult(side, "pace") if _pep(side) == "heat" else 1.0
 		var movement_pace := _pv(side, "pace") * (1.0 if _pep(side) == "heat" else _pep_mult(side, "pace"))
@@ -4423,8 +4180,6 @@ func _after_chain() -> void:
 		var fatigue_pace := movement_pace * heat_legs * _ar(side, "legs")
 		if weather == "hot":
 			fatigue_pace *= HOT_DRAIN
-		if synergies[side].has("running_machine"):
-			fatigue_pace *= _spow(side, "running_machine")
 		var tagger_id := ""
 		if _tag_id(side) != "":
 			var tagger = tagger_of(side)
@@ -4472,7 +4227,6 @@ func _after_chain() -> void:
 			# blend (director 2026-11-27) put a side's 18 at 57.5, so 1.12 is 1.132.
 			var dur := float((p["attr"] as Dictionary).get("endurance", 70.0))
 			var d := ENERGY_DRAIN * per_chain * float(ROLE_DRAIN.get(role, 1.0)) 					* (1.132 - 0.4 * dur / 100.0) * fatigue_pace * Workload.drain_mult(p)
-			d *= _dna_mult(1.0 - 0.25 * _ds(p, "engine"))
 			exertion[id] = float(exertion.get(id, 0.0)) + d
 			energy[id] = maxf(5.0, float(energy.get(id, 100.0)) - d)
 		for p in sq.bench:
@@ -4485,7 +4239,6 @@ func _after_chain() -> void:
 			if int(b[k]) <= 0:
 				b.erase(k)
 	_chain_no += 1
-	_synergy_tally()
 	_check_injuries()
 	if _chain_no % _chains_for(ROTATE_EVERY) == 0:
 		for side in range(2):
@@ -4840,11 +4593,10 @@ func _bring_sub(side: int, gi: int, injury := false) -> void:
 		"behinds": [behinds(0), behinds(1)],
 	})
 	_recheck_tags()
-	_refresh_synergies(side)
 
 
 ## Swaps ground player `gi` and bench player `bi` for `side` in the same
-## slot: counts the interchange, logs it, and rechecks tags and synergies.
+## slot: counts the interchange, logs it, and rechecks tags.
 func _swap(side: int, gi: int, bi: int) -> void:
 	var sq: Squad = squads[side]
 	var off: Dictionary = sq.ground[gi]
@@ -4867,95 +4619,6 @@ func _swap(side: int, gi: int, bi: int) -> void:
 	})
 	# The man who came on may be filling a slot that is not the midfield.
 	_recheck_tags()
-	_refresh_synergies(side)
-
-
-## Audits and tests only: `synergy_forced[side][key]` holds a synergy on
-## (true) or off (false) whatever the 18. Empty in play.
-var synergy_forced := [{}, {}]
-## Chains each synergy was on, per side, and the side's average on-ground legs
-## (energy) over the last quarter: the after-match facts (MatchNotes).
-var synergy_chains := [{}, {}]
-## Per side, the running sum and count of the last quarter's average
-## on-ground energy (see synergy_chains).
-var _q4_legs := [[0.0, 0], [0.0, 0]]
-
-
-## Each man's DNA tiers this match, by "id|role" (Traits.levels; row 217 speed).
-var _syn_tiers := {}
-
-
-## Works out which synergies `side`'s 18 on the ground have on, and at what
-## level. Synergies follow the 18 on the ground (bug bash 5): a carrier going to the
-## bench, off hurt or subbed out takes his part with him, and a player coming
-## on can complete one. Asked at the first bounce and after every change of
-## the 18 (_swap, _bring_sub), nowhere else. Pure: no dice. `feed`: the
-## change of the 18 that switched one on or off says so on its own event
-## ("synergy_on"/"synergy_off", labels), for the match feed.
-func _refresh_synergies(side: int, feed := true) -> void:
-	var lv := Traits.levels((squads[side] as Squad).ground, _syn_tiers)
-	var now := []
-	for key in Traits.SYNERGIES:
-		if lv.has(key):
-			now.append(key)
-	var forced: Dictionary = synergy_forced[side]
-	for key in forced:
-		now.erase(key)
-		lv.erase(key)
-		if bool(forced[key]):
-			now.append(key)
-			lv[key] = 1.0
-	synergy_levels[side] = lv
-	var was: Array = synergies[side]
-	if feed and not events.is_empty():
-		var on := []
-		var off := []
-		for key in now:
-			if not was.has(key):
-				on.append(Traits.label(key))
-		for key in was:
-			if not now.has(key):
-				off.append(Traits.label(key))
-		if not on.is_empty():
-			events[events.size() - 1]["synergy_on"] = on
-		if not off.is_empty():
-			events[events.size() - 1]["synergy_off"] = off
-	synergies[side] = now
-
-
-## Per chain: which synergies were on, and the last quarter's legs.
-func _synergy_tally() -> void:
-	for side in range(2):
-		var d: Dictionary = synergy_chains[side]
-		for key in synergies[side]:
-			d[key] = int(d.get(key, 0)) + 1
-		if current_quarter == 4:
-			var sq: Squad = squads[side]
-			var e := 0.0
-			for p in sq.ground:
-				e += float(energy.get(str(p["id"]), 100.0))
-			_q4_legs[side][0] += e / maxf(1.0, sq.ground.size())
-			_q4_legs[side][1] += 1
-
-
-## The synergies each side had on at any time in the match, in SYNERGIES
-## order (_synergy_share gives the share of the match's chains each was on).
-func _synergies_played() -> Array:
-	var out := [[], []]
-	for side in range(2):
-		for key in Traits.SYNERGIES:
-			if (synergy_chains[side] as Dictionary).has(key) or (synergies[side] as Array).has(key):
-				out[side].append(key)
-	return out
-
-
-## The share of the match's chains each synergy was on, per side.
-func _synergy_share() -> Array:
-	var out := [{}, {}]
-	for side in range(2):
-		for key in synergy_chains[side]:
-			out[side][key] = snappedf(float(synergy_chains[side][key]) / maxf(1.0, float(_chain_no)), 0.001)
-	return out
 
 
 ## Energy for one side, most tired first: [{id, name, num, role, overall,
@@ -5269,53 +4932,6 @@ func _fire_run_moves(run: int) -> void:
 			{"key": "flood", "label": "Flood behind the ball",
 				"detail": "Everyone back, so they cannot run it in."},
 		], current_quarter * 30 - current_minute, GateOdds.NONE_COST_RUN)})
-
-
-## Lockdown: every shot by the player's direct opponent, from anywhere on the
-## ground, is this much likelier to miss (bug bash 5: only the shots from the
-## forward-50 contest it stood in counted, too few to show in a match).
-const LOCKDOWN := 0.96
-## ...and a midfielder's opponent's. A midfielder shoots far less often than a
-## forward, so at 4% a Lockdown midfielder took 0.00 +/- 0.02 goals a match off
-## the opposition (bug bash 5 audit): this is sized to show in a match.
-const LOCKDOWN_MID := 0.80
-
-
-## The goal-chance factor on `shooter` (of `side`) from a Lockdown on the
-## ground as direct opponent: a defender's is the forward it is matched on
-## (duels), a midfielder's the one `_midfield_minder` gives it. 1.0 for none.
-func _lockdown_on(side: int, shooter: Dictionary) -> float:
-	var sid := str(shooter.get("id", ""))
-	var def_id := str((duels[1 - side] as Dictionary).get(sid, ""))
-	if def_id != "":
-		var d := _on_ground(1 - side, def_id)
-		if not d.is_empty() and _trait(d, "lockdown"):
-			return 1.0 - (1.0 - LOCKDOWN) * _ds(d, "lockdown")
-	var minder := _midfield_minder(side, shooter)
-	return 1.0 if minder.is_empty() else 1.0 - (1.0 - LOCKDOWN_MID) * _ds(minder, "lockdown")
-
-
-## Lockdown's opponent. A defender's is the forward it is matched on; a
-## midfielder's is one of their midfielders: each Lockdown midfielder on the
-## ground picks up their best midfielder not already covered (most pressure
-## first, best by rating first). Returns the Lockdown midfielder on `shooter`
-## (of `side`), or {}.
-func _midfield_minder(side: int, shooter: Dictionary) -> Dictionary:
-	if str(shooter.get("role", "")) != "MID":
-		return {}
-	var minders := []
-	for p in (squads[1 - side] as Squad).ground:
-		if str(p["role"]) == "MID" and _trait(p, "lockdown"):
-			minders.append(p)
-	if minders.is_empty():
-		return {}
-	var mids := _by_roles((squads[side] as Squad).ground, ["MID"])
-	mids.sort_custom(func(a, b): return int(Rating.ovr(a)) > int(Rating.ovr(b)))
-	minders.sort_custom(func(a, b): return _a(a, "pressure") > _a(b, "pressure"))
-	for i in range(mini(minders.size(), mids.size())):
-		if str(mids[i]["id"]) == str(shooter.get("id", "")):
-			return minders[i]
-	return {}
 
 
 ## The player with id `id` on `side`'s ground, or an empty dictionary.

@@ -2013,8 +2013,7 @@ func _gate_odds() -> void:
 			and str(push[1]).contains(pct.call(Ms.PUSH_OPP_GOAL - 1.0)), "Push numbers forward: to the siren, both sides from its constants (%s / %s)" % push)
 	var fwd := {"id": "f", "role": "FWD", "height_cm": 196, "attr": {"contested_marking": 80}}
 	var back := {"id": "d", "role": "DEF", "height_cm": 192, "attr": {"reading_play": 74, "one_on_one": 68}}
-	var edge: float = MU.AERIAL_EDGE if load("res://scripts/sim/Traits.gd").has(fwd, "aerial") else 0.0
-	var want := clampf(MU.MARK_BASE + edge + (MU.forward_air(fwd) - MU.defender_air(back) - MU.DUEL_CENTRE) / MU.DUEL_SCALE,
+	var want := clampf(MU.MARK_BASE + (MU.forward_air(fwd) - MU.defender_air(back) - MU.DUEL_CENTRE) / MU.DUEL_SCALE,
 			MU.MARK_FLOOR, MU.DUEL_CAP)
 	_check(is_equal_approx(MU.mark_chance(fwd, back), want),
 			"The mark chance is the duel rule's (%.3f)" % want)

@@ -8,7 +8,7 @@ extends RefCounted
 ##   the guide's topics StatGuide.TOPICS (OVR, POT, XP...)
 ##   game plans         CoachReport.PLAN_PARTS (does, gain, cost, what beats it)
 ##   pep talks          CoachReport.PEP_EFFECTS
-##   traits, synergies  TraitLink (its own sheet: effect and what earns it)
+##   traits             TraitLink (its own sheet: effect and what earns it)
 ## A long press anywhere (WordPress.gd) finds the word under the finger, or the
 ## words in that line, and opens one sheet. Look-up only; no effect on the game.
 
@@ -118,7 +118,7 @@ static func _letter(ch: String) -> bool:
 
 
 ## Open the rule sheet for `words` over the screen holding `from`: one word
-## that is a trait or synergy opens the trait sheet; otherwise each word is a
+## that is a trait opens the trait sheet; otherwise each word is a
 ## title, what kind of rule it is, and its lines. Returns the sheet or null.
 static func open(from: Node, words: Array) -> Control:
 	if words.is_empty() or from == null or not from.is_inside_tree():

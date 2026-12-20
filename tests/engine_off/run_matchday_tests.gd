@@ -1633,11 +1633,6 @@ func _test_pc_break_worst_case(club := "COL") -> void:
 	if page_now != null:
 		print("PC PAGE %s quarter and legs column %.0f high, %.0f wide" % [club, page_now.get_combined_minimum_size().y, page_now.size.x])
 	_check(heights.size() == 1, "Choosing another call never changes the sheet's height (%s: %s)" % [club, str(heights.keys())])
-	# The synergies line is a fact for the game plan: it sits in that call.
-	var syn: Node = Match.synergy_block(self, box, true) if box != null else null
-	var plan_body: Node = Match.call_body(self, "plan", box, true) if box != null else null
-	_check(syn == null or (plan_body != null and plan_body.is_ancestor_of(syn)),
-			"The synergies line sits with the game plan it informs (%s)" % club)
 	# The legs line stays beside the quarter it describes; Best so far is one
 	# real tap from the quarter's heading, and opens over the oval like the break.
 	var legs: Control = Match.legs_view(self, box, true) if box != null else null
@@ -3534,9 +3529,8 @@ func _test_match_preview() -> void:
 	_check(pv != null and MatchPreview.week_page(self, pv, true) != null
 			and MatchPreview.week_heading(self, pv, true) != null
 			and MatchPreview.week_clubs(self, pv, true) != null and MatchPreview.key_matchups(self, pv, true) == null
-			and Match.head_to_head(self, pv, true) != null
-			and MatchPreview.synergy_line(self, pv, true) != null,
-			"The preview holds the week: the round, you and them, line against line, synergies")
+			and Match.head_to_head(self, pv, true) != null,
+			"The preview holds the week: the round, you and them, line against line")
 	_check(cont != null and cont.size.y >= 56.0 and cont.size.x >= 300.0
 			and view.encloses(cont.get_global_rect()),
 			"Continue is thumb-sized, across the page and on screen (%s)" % (str(cont.get_global_rect()) if cont else "-"))

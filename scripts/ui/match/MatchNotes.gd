@@ -89,11 +89,6 @@ static func goal_head(who: String, club: String) -> String:
 ## {"text", "tier"}: tier "goal" (its own row), "break" (bold), "play".
 static func feed_line(ev: Dictionary, home: String, away: String) -> Dictionary:
 	var kind := str(ev.get("kind", ""))
-	# A synergy switched by the substitute (for the rest of the match) is called;
-	# one an interchange switches comes and goes with the rotations, so it is
-	# left to the break sheet's synergies line.
-	if kind == "sub" and bool(ev.get("substitute", false)) and (ev.has("synergy_on") or ev.has("synergy_off")):
-		return {"text": synergy_switch_words(ev, home, away), "tier": "play"}
 	if kind == "sub" and bool(ev.get("substitute", false)):
 		# On for a hurt man: the injury line names him (story_feed_line).
 		if bool(ev.get("for_injury", false)):
@@ -139,19 +134,6 @@ static func substitute_words(ev: Dictionary, home: String, away: String) -> Stri
 	var club := home if int(ev.get("side", -1)) == 0 else away
 	return "%s: %s on for %s (%s)" % ["Medical sub" if bool(ev.get("medical", false)) else "Substitute",
 			str(ev.get("name", "")), str(ev.get("off_name", "")), GameDB.club_short(club)]
-
-
-## A change of the 18 that switched a synergy on or off (synergies follow the
-## players on the ground): "Engine room off (Dogs): Smith on for Bontempelli".
-static func synergy_switch_words(ev: Dictionary, home: String, away: String) -> String:
-	var club := home if int(ev.get("side", -1)) == 0 else away
-	var bits: PackedStringArray = []
-	for l in ev.get("synergy_on", []):
-		bits.append("%s on" % str(l))
-	for l in ev.get("synergy_off", []):
-		bits.append("%s off" % str(l))
-	return "%s (%s): %s on for %s" % [", ".join(bits), GameDB.club_short(club),
-			str(ev.get("name", "")), str(ev.get("off_name", ""))]
 
 
 ## The tone of a feed line to the coach: a goal for his club is "good", one against
@@ -1109,14 +1091,11 @@ static func loose_tally_line(who: String, n: int) -> String:
 	return "%s: %d intercept%s since the move." % [who, n, "" if n == 1 else "s"]
 
 
-## A forward's card for the job: where he plays, Defensive forward when he
-## has the trait, and his Pressure (the one attribute the job runs on).
-## `wide` is the list sheet's single line; the grid card puts the trait on
-## its own line.
+## A forward's card for the job: where he plays and his Pressure (the one
+## attribute the job runs on). `wide` is the list sheet's single line.
 static func minder_card_detail(p: Dictionary, wide: bool) -> String:
 	var pressure := roundi(float((p.get("attr", {}) as Dictionary).get("pressure", 0.0)))
-	return card_detail(p, "Defensive forward" if Traits.has(p, "def_forward") else "",
-			PackedStringArray(["Pressure %d" % pressure]), wide)
+	return card_detail(p, "", PackedStringArray(["Pressure %d" % pressure]), wide)
 
 
 ## A player card's detail under his name, in groups: where he plays (and the
@@ -1137,7 +1116,8 @@ static func card_detail(p: Dictionary, trait_name: String, ratings: PackedString
 
 ## A "Who tags" card (director, 2026-10-11, reworked 2026-10-13): the facts
 ## the tag rule reads, nothing else, as parts so the card can set each in its
-## own place. His position ("Tagger" with the trait), his Pressure, his legs
+## own place. His position ("Tagger" when the selection roles read him as one,
+## Roles.is_tagger), his Pressure, his legs
 ## in the game's words (legs_word, no number; `legs_bad` only when he is
 ## running on empty), what going to the tag gives up of his own game and what
 ## their man's touches with him on (GateOdds), with his Player rating for the
@@ -1729,11 +1709,6 @@ static func story_feed_line(mem: Dictionary, ev: Dictionary) -> String:
 	var side := int(ev.get("side", 0))
 	var score: Array = ev.get("score", [0, 0])
 	var line_kind := ""
-	# A leader's goal in the last quarter, or a Big Game player's in a big
-	# game: once a match for each side.
-	if kind == "goal" and str(ev.get("trait", "")) in ["leadership", "big_game"] and not mem.has("big|%d" % side):
-		mem["big|%d" % side] = true
-		return ("%s lives for the big stage." if str(ev["trait"]) == "big_game" else "%s lifts when it matters.") % who
 	# A goal from an intercept that takes the lead or levels it.
 	if kind == "goal" and ev.has("from_id") and str(ev["from_id"]) != str(ev.get("player_id", "")):
 		var before := int(score[side]) - 6
@@ -1887,55 +1862,6 @@ static func _when(ev: Dictionary) -> String:
 	if m <= 3:
 		return "early in the %s quarter" % qn
 	return "%d minutes into the %s quarter" % [m, qn]
-
-
-## What each synergy you had switched on is about, from this match: the
-## stat it shows up in, yours against theirs, as "What your calls did" does for
-## calls. Facts only - no claim of what the synergy itself was worth.
-static func synergy_lines(res: Dictionary, my_side: int) -> Array:
-	var out := []
-	var opp := 1 - my_side
-	var syn: Array = (res.get("synergies", [[], []]) as Array)[my_side]
-	var team: Array = res.get("team", [{}, {}])
-	var me: Dictionary = team[my_side]
-	var them: Dictionary = team[opp]
-	var goals: Array = res.get("goals", [0, 0])
-	for key in syn:
-		var fact := ""
-		match str(key):
-			"engine_room":
-				fact = "clearances %d to %d." % [int(me.get("clearances", 0)), int(them.get("clearances", 0))]
-			"tall_small":
-				fact = "%s goals from %d inside 50s." % [str(goals[my_side]), int(me.get("inside50", 0))]
-			"intercept_wall":
-				fact = "they kicked %s goals from %d inside 50s." % [str(goals[opp]), int(them.get("inside50", 0))]
-			"lockdown_unit":
-				fact = "a pressure rating of %d to %d." % [MatchSim.pressure_rating(me, them), MatchSim.pressure_rating(them, me)]
-			"supply_line":
-				fact = "%d inside 50s to %d." % [int(me.get("inside50", 0)), int(them.get("inside50", 0))]
-			"running_machine":
-				var legs: Array = res.get("q4_legs", [])
-				if legs.size() == 2:
-					fact = "last-quarter legs %d to %d (out of 100)." % [roundi(float(legs[my_side])), roundi(float(legs[opp]))]
-		if fact != "":
-			out.append("%s%s: %s" % [Traits.label(str(key)), _synergy_time(res, my_side, str(key)), fact])
-	return out
-
-
-## A synergy on for only part of the match says so (synergies follow the 18 on
-## the ground): "" when on all match or the share isn't known.
-static func _synergy_time(res: Dictionary, side: int, key: String) -> String:
-	var shares: Array = res.get("synergy_share", [])
-	if shares.size() != 2 or not (shares[side] as Dictionary).has(key):
-		return ""
-	var sh := float(shares[side][key])
-	if sh >= 0.95:
-		return ""
-	if sh >= 0.6:
-		return " (on for most of the match)"
-	if sh >= 0.35:
-		return " (on for about half the match)"
-	return " (on for part of the match)"
 
 
 ## The standing calls the quarter just played broke, for the break's
