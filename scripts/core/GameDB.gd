@@ -158,8 +158,6 @@ var draftees := []         # the shipped draft class, projections applied
 ## project), by age and list type; their position is estimated from height.
 ## Not in the League redraft pool.
 var list_additions := []
-## Curated Football DNA rows no listed player took (the data check reports them).
-var dna_unmatched := []
 ## The list additions file (list_additions).
 var LIST_ADDITIONS_CSV := "res://data/list_additions_2026.csv"
 ## Senior numbers for the additions who have played AFL before (built by
@@ -172,11 +170,6 @@ var LIST_ADDITION_STATS_CSV := "res://data/list_additions_stats.csv"
 ## docs/RATING_REBUILD.md §2; tools/wheelo/attributes.py). The attributes are
 ## the only thing a rating is: OVR is worked out from them (Rating.ovr).
 var ATTRIBUTES_CSV := "res://data/attributes_2026.csv"
-## Each real player's roles from the director's roles doc (13 Dec 2026):
-## data/player_roles_2026.csv, columns club, first, last, role (his primary,
-## one of PLAYER_ROLES) and role2 (a second role, "Utility", or blank).
-## Read into p["roles"] by mark_player_roles. "" for a dataset with none.
-var PLAYER_ROLES_CSV := "res://data/player_roles_2026.csv"
 ## Each real player's DNA (director, 16-17 Dec 2026: "start fresh with dna",
 ## "Stats suggest, I approve"): the stats he picked on the DNA boards suggested
 ## them and he approved every player by hand ("ok done", 17 Dec).
@@ -378,17 +371,13 @@ func reload(dataset := Datasets.DEFAULT) -> void:
 	# them too; a row that matched nobody in either list is reported.
 	_apply_potential_overrides(list_additions)
 	override_unmatched = _report_unmatched_overrides()
-	_player_roles = _load_player_roles()
-	mark_player_roles(players + list_additions)
 	_player_dna = _load_player_dna()
 	mark_player_dna(players + list_additions + draftees + signing_players.values())
-	# Football DNA (director, #2344 sign-off, 2026-11-29): the curated lists and
-	# each player's 2026 production numbers, for the 2026 start only.
-	dna_unmatched = []
-	if DATA_SEASON == FootballDNA.DATA_SEASON:
+	# The Basketball background on the director's list (Traits.BASKETBALL_REAL),
+	# for the 2026 start only.
+	if DATA_SEASON == Traits.BASKETBALL_SEASON:
 		for p in players + list_additions:
-			FootballDNA.stamp_real(p, DATA_SEASON)
-		dna_unmatched = FootballDNA.unmatched_curated(players + list_additions)
+			Traits.stamp_basketball(p)
 	departures = _load_departures()
 	club_moves = _load_club_moves()
 	mark_unicorns(players + draftees)
@@ -432,7 +421,6 @@ func _use_dataset(id: String, row: Dictionary) -> void:
 	LIST_ADDITIONS_CSV = str(row.get("list_additions", ""))
 	LIST_ADDITION_STATS_CSV = str(row.get("list_addition_stats", ""))
 	ATTRIBUTES_CSV = str(row.get("attributes", ""))
-	PLAYER_ROLES_CSV = str(row.get("player_roles", ""))
 	PLAYER_DNA_CSV = str(row.get("player_dna", ""))
 	DRAFTEE_DNA_CSV = str(row.get("draftee_dna", ""))
 	LISTED_DNA_CSV = str(row.get("listed_dna", ""))
@@ -806,45 +794,6 @@ func mark_utilities(list: Array) -> void:
 		else:
 			# No longer one (director 2026-12-13: e.g. "Zorko: not a utility").
 			p.erase("utility")
-
-
-## The director's 17 player roles (13 Dec 2026), in his words. A player's
-## p["roles"] is [primary] or [primary, second]; the second can also be
-## "Utility" (GameDB.UTILITIES). Each role should play differently in matches.
-const PLAYER_ROLES := [
-	"Tap ruck", "Mobile ruck", "Power ruck",
-	"Inside mid", "Wing", "Playmaker", "Defensive mid",
-	"Key forward", "General forward", "High half forward", "Pressure forward", "Goal sneak",
-	"Key defender", "Dashing half back", "Interceptor", "Lockdown small defender", "Distributor",
-]
-
-
-## PLAYER_ROLES_CSV's rows keyed "club|first last" ({} when there is none).
-var _player_roles := {}
-
-
-func _load_player_roles() -> Dictionary:
-	var out := {}
-	if PLAYER_ROLES_CSV == "" or not FileAccess.file_exists(PLAYER_ROLES_CSV):
-		return out
-	for row in _read_dicts(PLAYER_ROLES_CSV):
-		var roles := [str(row.get("role", ""))]
-		if str(row.get("role2", "")) != "":
-			roles.append(str(row["role2"]))
-		out["%s|%s %s" % [row.get("club", ""), row.get("first", ""), row.get("last", "")]] = roles
-	return out
-
-
-## Give each real player in `list` his roles (p["roles"]) from the roles file,
-## by his data-season club and name, so a traded player keeps his. A save from
-## before gets them on load (GameState). Never a generated player.
-func mark_player_roles(list: Array) -> void:
-	for p in list:
-		if bool(p.get("generated", false)):
-			continue
-		var key := "%s|%s %s" % [str(p.get("data_club", "")), str(p.get("first", "")), str(p.get("last", ""))]
-		if _player_roles.has(key):
-			p["roles"] = (_player_roles[key] as Array).duplicate()
 
 
 ## The director's 19 DNA (16 Dec 2026), in his words and his order: Ruck,

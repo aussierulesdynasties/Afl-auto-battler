@@ -43,7 +43,7 @@ static func listed_entries(players: Array, age_shift: float) -> Array:
 		out.append({"id": str(p.get("id", "")), "age": float(p.get("age", 0.0)) + age_shift,
 				"club": str(p.get("club", "")), "retired": false,
 				"generic": str(p.get("generic_name", p.get("name", ""))),
-				"real": _real_last(p), "basketball": FootballDNA.curated_tier(p, "basketball"),
+				"real": _real_last(p), "basketball": Traits.basketball_tier(p),
 				"fs": fs_clubs(Career.of(p))})
 	return out
 
@@ -160,10 +160,10 @@ static func _relate(p: Dictionary, relation: String, other: Dictionary) -> void:
 		p["name"] = p["generic_name"]
 	if str(other["real"]) != "":
 		p["family_real_last"] = str(other["real"])
-	# A father's Basketball background passes to his son (Football DNA,
-	# director #2344 sign-off: "inherited by his father-son children").
+	# A father's Basketball background passes to his son (director #2344
+	# sign-off: "inherited by his father-son children").
 	if relation == "son of" and int(other.get("basketball", 0)) > 0:
-		FootballDNA.give(p, "basketball", int(other["basketball"]), false)
+		Traits.give_basketball(p, int(other["basketball"]))
 	# His sons inherit his DNA, each a locked Bronze (director, 18 Dec 2026,
 	# "Locked Bronze"; docs/specs/dna-tiers.spec.md FR-14).
 	if relation == "son of":

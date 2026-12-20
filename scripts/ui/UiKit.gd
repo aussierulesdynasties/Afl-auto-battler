@@ -2115,10 +2115,11 @@ static func dna_label(_p: Dictionary, key: String) -> String:
 	return trait_label(key)
 
 
-## The ink for a player's DNA line: BAD for a weakness, LEGEND_INK for a
-## Legend, else `plain`.
+## The ink for a player's trait line: BAD for a weakness, LEGEND_INK for a
+## Legend Basketball background, else `plain`.
 static func dna_ink(p: Dictionary, key: String, plain: Color) -> Color:
-	return BAD if Traits.is_bad(key) else (LEGEND_INK if Traits.tier(p, key) >= FootballDNA.LEGEND else plain)
+	var legend := key == "basketball" and Traits.basketball_tier(p) >= Traits.BASKETBALL_TIERS.size() - 1
+	return BAD if Traits.is_bad(key) else (LEGEND_INK if legend else plain)
 
 
 ## Each tier's ink, so every tier reads apart (director 18 Dec 2026, "fix": Hall of

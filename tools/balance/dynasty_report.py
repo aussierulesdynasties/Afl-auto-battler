@@ -49,7 +49,7 @@ def report(careers):
             if prem:
                 prem_by_rank[clubs[prem]["rank"]] += 1
             user_rows.append((car["seed"], i, u, clubs[u]["rank"], snap["user_ladder"], prem == u,
-                              clubs[u]["elite"], len(clubs[u]["synergies"]), round(clubs[u]["age22"], 1)))
+                              clubs[u]["elite"], round(clubs[u]["age22"], 1)))
             if prem and prem == prev_prem:
                 streak += 1
                 (repeat if prem == u else ai_repeat)[streak + 1] += 1
@@ -63,28 +63,25 @@ def report(careers):
                                         [clubs[c]["strength"] for c in codes]))
     print(f"careers: {len(careers)}, seasons: {seasons_total}")
     print("\nUser club by season index (rank = preseason strength rank, 1 strongest):")
-    print("season | mean rank | mean ladder | premierships | top-4 | mean Elite dims | mean synergies | age22")
+    print("season | mean rank | mean ladder | premierships | top-4 | mean Elite dims | age22")
     for i in sorted(by_year):
         rows = [r for r in user_rows if r[1] == i]
         print(f"{i + 1:>6} | {st.mean(r[3] for r in rows):9.1f} | {st.mean(r[4] for r in rows):11.1f} | "
               f"{sum(r[5] for r in rows):>4}/{len(rows):<7} | {sum(r[4] <= 4 for r in rows):>5} | "
-              f"{st.mean(r[6] for r in rows):15.2f} | {st.mean(r[7] for r in rows):14.2f} | {st.mean(r[8] for r in rows):.1f}")
+              f"{st.mean(r[6] for r in rows):15.2f} | {st.mean(r[7] for r in rows):.1f}")
     print("\nWhole league by season index:")
-    print("season | strength SD | strongest-weakest | mean synergies/club | clubs with >=4 synergies | mean Elite dims (all) | mean age22")
+    print("season | strength SD | strongest-weakest | mean Elite dims (all) | mean age22")
     for i in sorted(by_year):
-        sds, spans, syn, syn4, ages, elite = [], [], [], 0, [], []
+        sds, spans, ages, elite = [], [], [], []
         for snap in by_year[i]:
             s = [c["strength"] for c in snap["clubs"].values()]
             sds.append(st.pstdev(s))
             spans.append(max(s) - min(s))
             for c in snap["clubs"].values():
-                syn.append(len(c["synergies"]))
-                syn4 += len(c["synergies"]) >= 4
                 ages.append(c["age22"])
                 elite.append(c["elite"])
-        n_clubs = sum(len(s["clubs"]) for s in by_year[i])
-        print(f"{i + 1:>6} | {st.mean(sds):11.2f} | {st.mean(spans):17.2f} | {st.mean(syn):19.2f} | "
-              f"{syn4:>4}/{n_clubs:<19} | {st.mean(elite):21.2f} | {st.mean(ages):.1f}")
+        print(f"{i + 1:>6} | {st.mean(sds):11.2f} | {st.mean(spans):17.2f} | "
+              f"{st.mean(elite):21.2f} | {st.mean(ages):.1f}")
     # Does a club finish where its list says it should? Fit ladder position on
     # preseason strength rank over the rival clubs, then see how far your club
     # lands from that line (negative: higher on the ladder than its list).
@@ -119,7 +116,7 @@ def report(careers):
           f"mean {st.mean(persist):.2f}, min {min(persist):.2f}, max {max(persist):.2f}")
     print("\nPremierships by preseason strength rank:", dict(sorted(prem_by_rank.items())))
     print("Back-to-back (or longer) premierships - user:", dict(repeat), " AI clubs:", dict(ai_repeat))
-    print("\nUser rows: seed, season, club, rank, ladder, premier, elite, synergies, age22")
+    print("\nUser rows: seed, season, club, rank, ladder, premier, elite, age22")
     for r in user_rows:
         print("  ", r)
 

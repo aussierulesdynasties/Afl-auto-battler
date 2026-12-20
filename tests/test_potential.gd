@@ -565,7 +565,7 @@ func _test_fine_wine_real_players() -> void:
 	var earn := str(Traits.EARNED["fine_wine"]["earn"])
 	_check(earn.contains("1 draftee in %d" % int(round(1.0 / Traits.FINE_WINE_DRAFTEE_ODDS))),
 			"The look-up states the draftee odds the game rolls (%s)" % earn)
-	_check(Traits.ON_TOP.has("fine_wine") and Traits.label("fine_wine") == "Fine Wine", "Fine Wine comes on top of the five")
+	_check(Traits.label("fine_wine") == "Fine Wine", "Fine Wine reads Fine Wine")
 
 
 ## The draftee roll lands near the set odds, and generated classes carry it.

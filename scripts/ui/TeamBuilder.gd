@@ -4,8 +4,8 @@ extends BoxContainer
 ## oval with the interchange under it, and everyone else in a compact grid
 ## beside it (under it on a phone). Tap one player, then another, to swap
 ## them - field, bench or grid; on a PC drag one onto another. Every move is
-## your selection at once: the match uses it, and the screen's lines and
-## synergies follow (`changed`). A player who can't play (injured, suspended)
+## your selection at once: the match uses it, and the screen's lines
+## follow (`changed`). A player who can't play (injured, suspended)
 ## can't be put in the side; the screen says why.
 
 ## Sent with the move's note whenever the side changes.

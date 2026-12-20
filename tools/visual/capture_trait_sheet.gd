@@ -1,9 +1,9 @@
 extends SceneTree
 ## The trait sheet (TraitLink), for the director's look. Needs a real renderer:
 ##   godot --path . --windowed --script tools/visual/capture_trait_sheet.gd -- --out /tmp/tr
-##       [--size 390x844] [--club FRE] [--mode player|synergy|selection]
-## player: a player's sheet with one of his traits opened over it; synergy: a synergy
-## sheet over the selection screen; selection: the selection screen's synergy line.
+##       [--size 390x844] [--club FRE] [--mode player|selection]
+## player: a player's sheet with one of his traits opened over it; selection: the
+## selection screen.
 ## Writes <out>.png.
 
 var W := 390
@@ -63,8 +63,6 @@ func _run() -> void:
 		root.add_child(host)
 		for i in range(8):
 			await process_frame
-		if mode == "synergy":
-			tl.open(host, "engine_room")
 	for i in range(10):
 		await process_frame
 	var img := root.get_viewport().get_texture().get_image()

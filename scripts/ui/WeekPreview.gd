@@ -2,32 +2,29 @@ class_name WeekPreview
 extends RefCounted
 ## This week: what the match rests on, from the side as arranged now - the
 ## round, you and them, the Assistant's report, line
-## against line in the middle and the ruck, your synergies, your own news and the
+## against line in the middle and the ruck, your own news and the
 ## team sheet. Facts, never a verdict. One builder for every place it shows: the
 ## match preview, its own step between Play match and the setup (director,
 ## 2026-11-07), and Team selection's week column beside the oval on a wide screen.
-## The report and the synergy guide open over `host`.
+## The report opens over `host`.
 
-## The control the report and the synergy guide open over.
+## The control the report opens over.
 var host: Control
-## A synergy completed from the guide changed the side: (note, side before).
-var side_changed := Callable()
 ## false on Team selection (director, 2026-11-11: "the assistant report doesnt
 ## need to live here. put the unselected players there"): no round heading,
 ## report or line against line; they stay on the match preview.
 var with_report := true
-## The open report or synergy guide.
-var _overlay: Control          # the report or the synergy guide, open over host
+## The open report.
+var _overlay: Control          # the report, open over host
 ## The names to colour, built by _names.
 var _name_index := {}
 ## The club, opponent and list size _name_index was built for.
 var _name_key := ""
 
 
-## A preview over on; changed is called when the synergy guide changes the side.
-func _init(on: Control, changed := Callable()) -> void:
+## A preview over on.
+func _init(on: Control) -> void:
 	host = on
-	side_changed = changed
 
 
 ## This week: what the choice rests on, from the side as arranged now.
@@ -38,8 +35,8 @@ func page() -> Control:
 	return v
 
 
-## Line against line (your half moves with your selection), your lines, the
-## synergies your side has, your own news, their key forwards. Facts, never a
+## Line against line (your half moves with your selection), your lines,
+## your own news, their key forwards. Facts, never a
 ## verdict. How they play is in the assistant's report.
 func fill(v: VBoxContainer) -> void:
 	var nxt := GameState.my_next_opponent()
@@ -73,10 +70,9 @@ func fill(v: VBoxContainer) -> void:
 		if tips != null:
 			v.add_child(_rule())
 			v.add_child(tips)
-	v.add_child(_synergy_view())
 	var notes := _notes_box()
 	if notes != null:
-		# Your own news is not a synergy: a rule sets it apart, no heading.
+		# Your own news: a rule sets it apart, no heading.
 		v.add_child(_rule())
 		v.add_child(notes)
 
@@ -84,7 +80,7 @@ func fill(v: VBoxContainer) -> void:
 ## The match preview on a PC window (director, 2026-11-27, his pick "B: matchups
 ## across the top"): the round, you and them and the report on one line; overall
 ## and every line side by side across the page; the tips under them on the left,
-## the synergies and your own news on the right. One page at 1920 and at 960:
+## your own news on the right. One page at 1920 and at 960:
 ## nothing scrolls.
 func _fill_wide(v: VBoxContainer, code: String, nxt: Dictionary) -> void:
 	var short := UiKit.view_height(host) < 600.0
@@ -128,14 +124,12 @@ func _fill_wide(v: VBoxContainer, code: String, nxt: Dictionary) -> void:
 	var rest := UiKit.vbox(_gap())
 	rest.name = "WeekRest"
 	rest.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	# At 960 the tips take two fifths, so the synergy sentences keep their width.
+	# At 960 the tips take two fifths, so the news keeps its width.
 	rest.size_flags_stretch_ratio = 1.5 if short else 1.0
 	rest.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	low.add_child(rest)
-	rest.add_child(_synergy_view())
 	var notes := _notes_box()
 	if notes != null:
-		rest.add_child(_rule())
 		rest.add_child(notes)
 
 
@@ -315,7 +309,7 @@ func _tips_view(wide := false, one_line := false) -> Control:
 	var title := UiKit.lbl("The tips", UiKit.NAME, UiKit.TEXT, true)
 	title.name = "TipsTitle"
 	if wide:
-		# As tall as the Synergies link beside it, so the two headings share a line.
+		# As tall as a link, so the heading reads on one line with the page's links.
 		title.custom_minimum_size = Vector2(0, 48)
 		title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	box.add_child(title)
@@ -450,113 +444,7 @@ func _club_sides(opp: String) -> Control:
 	return cols
 
 
-## The synergies your 18 switch on - what the side is good at - any
-## one it is a single player short of (a fact, never a suggested swap: the
-## choice is yours). The full rules are one tap away on the block's own
-## heading, a link like the assistant's report, so it reads as a lookup.
-func _synergy_view() -> Control:
-	var h := UiKit.vbox(UiKit.GAP)
-	h.name = "Synergies"
-	var rules := _link_btn("Synergies ›")
-	rules.name = "SynergyRules"
-	rules.pressed.connect(show_synergies)
-	h.add_child(rules)
-	var on: PackedStringArray = []
-	var lit := {}
-	for r in Traits.progress(GameState.my_squad().ground):
-		if bool(r["active"]):
-			on.append(Traits.with_effect(str(r["key"])))
-			lit[Traits.label(str(r["key"]))] = UiKit.GOOD
-	# One pattern for both lines, one colour: the lead-in, the name, what it does or needs.
-	var l := TraitLink.line("Your side has: " + ", ".join(on) + "." if not on.is_empty()
-			else "No synergies in this side.", UiKit.BODY, UiKit.TEXT, {}, lit)
-	l.name = "SynergyLine"
-	h.add_child(l)
-	var short := Traits.short_words(GameState.my_squad().ground)
-	if short != "":
-		var s := TraitLink.line(short, UiKit.BODY, UiKit.TEXT)
-		s.name = "SynergyShort"
-		h.add_child(s)
-	return h
-
-
-## Every synergy: what it is, what it does and exactly what it needs, with
-## the ones this side has marked On.
-func show_synergies() -> void:
-	close_overlay()
-	var box := UiKit.modal_box(host, 560.0, 0.0)
-	_overlay = box["overlay"]
-	_overlay.name = "SynergyGuide"
-	var v: VBoxContainer = box["body"]
-	v.add_child(UiKit.lbl("Synergies", UiKit.H1, UiKit.TEXT, true))
-	v.add_child(para("Players' Football DNA combines when the right mix is on the ground together. A synergy is on while its players are out there: one going to the bench, or off hurt, switches it off until that player is back. " + Traits.SYNERGY_CAP_NOTE, 13, UiKit.MUTED))
-	var active := {}
-	for r in Traits.progress(GameState.my_squad().ground):
-		active[str(r["key"])] = bool(r["active"])
-	for key in Traits.SYNERGIES:
-		var s: Dictionary = Traits.SYNERGIES[key]
-		var row := UiKit.vbox(UiKit.Space.SLIM)
-		row.name = "Synergy_" + str(key)
-		v.add_child(UiKit.spacer(UiKit.Space.CLOSE))
-		v.add_child(row)
-		var head := UiKit.hbox(UiKit.GAP)
-		row.add_child(head)
-		var name_l := UiKit.lbl(str(s["label"]), UiKit.BODY, UiKit.TEXT, true)
-		name_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		head.add_child(name_l)
-		if bool(active.get(key, false)):
-			head.add_child(UiKit.line("On", UiKit.SECONDARY, UiKit.GOOD, true))
-		row.add_child(para("%s %s" % [str(s.get("about", "")), str(s.get("does", ""))], 13, UiKit.TEXT))
-		var req := para(Traits.requirement_text(str(key)), 13, UiKit.MUTED)
-		req.name = "Requires"
-		row.add_child(req)
-		# Who in your 18 carries each trait it needs: the facts behind On.
-		var who := PackedStringArray()
-		for c in Traits.carriers(str(key), GameState.my_squad().ground):
-			var names: Array = []
-			for p in c[1]:
-				names.append(GameDB.player_display_name(p))
-			var plural := str(Traits.PLURALS.get(str(c[0]), Traits.label(str(c[0])) + "s"))
-			who.append("%s in your side: %s." % [plural, ", ".join(names) if not names.is_empty() else "none"])
-		var wl := para("\n".join(who), 13, UiKit.TEXT)
-		wl.name = "Carriers"
-		row.add_child(wl)
-		if not bool(active.get(key, false)):
-			row.add_child(_complete_button(str(key)))
-	var close := _outline_btn("Close")
-	close.pressed.connect(close_overlay)
-	box["footer"].add_child(close)
-
-
-## Complete a synergy in one tap (director, 2026-10-07): the fewest swaps
-## from your available list, then Undo if you want your side back. Disabled,
-## with the reason, when your list can't do it.
-func _complete_button(key: String) -> Control:
-	var v := UiKit.vbox(UiKit.Space.SLIM)
-	var r: Dictionary = GameState.complete_synergy(key, GameState.current_side())
-	var b := UiKit.btn("Complete %s" % str(Traits.SYNERGIES[key]["label"]).to_lower(), 14)
-	b.name = "Complete_" + key
-	b.custom_minimum_size = Vector2(0, 44)
-	b.disabled = str(r["problem"]) != ""
-	b.pressed.connect(func():
-		var undo := GameState.current_side()
-		var fresh: Dictionary = GameState.complete_synergy(key, GameState.current_side())
-		var note := ""
-		if str(fresh["problem"]) == "":
-			GameState.set_selection(fresh["side"])
-			note = str(fresh["note"])
-		close_overlay()
-		if side_changed.is_valid():
-			side_changed.call(note, undo))
-	v.add_child(b)
-	if str(r["problem"]) != "":
-		var why := para(str(r["problem"]), 12, UiKit.MUTED)
-		why.name = "CompleteWhy_" + key
-		v.add_child(why)
-	return v
-
-
-## Close the report or the synergy guide; true if one was open (Back).
+## Close the report; true if one was open (Back).
 func close_overlay() -> bool:
 	var was := _overlay != null and is_instance_valid(_overlay)
 	if was:

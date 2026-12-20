@@ -1711,7 +1711,6 @@ func _restore_career(state: Dictionary) -> bool:
 	_migrate_injury_logs()
 	_mark_unicorns()
 	_mark_utilities()
-	_mark_player_roles()
 	_mark_player_dna()
 	_backfill_potential()
 	ensure_contracts()
@@ -1810,16 +1809,6 @@ func _mark_utilities() -> void:
 		for code in season.lists:
 			all.append_array(season.lists[code])
 	GameDB.mark_utilities(all)
-
-
-## A save from before the director's player roles (2026-12-13): each real
-## player gets his roles (GameDB.mark_player_roles), wherever he now plays.
-func _mark_player_roles() -> void:
-	var all: Array = my_list + free_agents + GameDB.draftees
-	if season != null:
-		for code in season.lists:
-			all.append_array(season.lists[code])
-	GameDB.mark_player_roles(all)
 
 
 ## Every load re-stamps each real player's DNA from the director's file
@@ -4640,7 +4629,6 @@ func _build_pending_sim() -> void:
 	CoachEffects.apply(away)
 	pending_sim = MatchSim.new(home, away, int(_pending_build["seed"]))
 	pending_sim.finals_mode = bool(_pending_build["finals"])
-	pending_sim.big_game = season.big_games(h, a, bool(_pending_build["finals"]))
 	pending_sim.extra_time_allowed = bool(_pending_build.get("extra_time", true))
 	pending_sim.set_day(_pending_build["weather"])
 	pending_sim.season_year = season.year
@@ -8064,15 +8052,13 @@ func set_player_nickname(player_id: String, text: String) -> String:
 	return FictionalIdentity.nickname(p)
 
 
-## The words for a training stat key; "disposal" and "ovr" have their own, any other unknown key comes back as is.
+## The words for a training stat key; "disposal" has its own, any other unknown key comes back as is.
 func train_stat_label(key: String) -> String:
 	for row in TRAIN_STATS:
 		if str(row[0]) == key:
 			return str(row[1])
 	if key == "disposal":
 		return "Kicking and handballing"   # the derived ball use (Attributes.value)
-	if key == "ovr":
-		return "OVR"   # the Big-game player's line (Traits.stat_of)
 	return key
 
 
@@ -8845,13 +8831,13 @@ func reserves_summary_line() -> String:
 
 
 ## What the last game's training changed, in one line: "Training: 3 players
-## rose in OVR. Jones unlocked Sharpshooter." - or "" when nothing visible
+## rose in OVR. Jones unlocked Wet-weather player." - or "" when nothing visible
 ## changed. Stat points alone are not news. Who rose, and from what to what, is
 ## `training_rise_lines` (director, 2026-10-19: name every one, no "N more").
 func training_summary_line() -> String:
 	var auto: Dictionary = last_training_report.get("auto", {})
 	var rises: Array = auto.get("rises", [])
-	var traits: Array = auto.get("traits", []) + auto.get("lost", [])
+	var traits: Array = auto.get("traits", [])
 	if rises.is_empty() and traits.is_empty():
 		return ""
 	var bits: PackedStringArray = []
@@ -8864,16 +8850,13 @@ func training_summary_line() -> String:
 
 
 ## The rest of the last game's training news, without the rise count: "Jones
-## unlocked Sharpshooter. Smith reached his potential." - or "". Training leads
+## unlocked Wet-weather player. Smith reached his potential." - or "". Training leads
 ## with the count as a figure (row V5) and says these in words under it.
 func training_unlock_line() -> String:
 	var auto: Dictionary = last_training_report.get("auto", {})
 	var bits: PackedStringArray = []
 	for t in auto.get("traits", []):
 		bits.append("%s unlocked %s." % [_short_name(str(t[0])), Traits.label(str(t[1]))])
-	for t in auto.get("lost", []):
-		bits.append("%s lost %s: five Football DNA is the most a player carries." % [
-				_short_name(str(t[0])), Traits.label(str(t[1]))])
 	var at_pot: Array = auto.get("at_pot", [])
 	if at_pot.size() == 1:
 		bits.append("%s reached his potential." % _short_name(str(at_pot[0])))
@@ -9192,13 +9175,6 @@ func _close_season_awards() -> void:
 	var players := _season_players()
 	# Before the off-season releases anyone, so a delisted player keeps it.
 	Career.close_season(players, season_tally, season_year, season_stats, season_stats_from)
-	# Football DNA's offseason (director, #2344 sign-off Part 4): production
-	# from this season's own numbers, curated climbing and slipping.
-	var leaders := {}
-	for code in captaincy:
-		for id in Captaincy.ids(captaincy[code]):
-			leaders[str(id)] = true
-	FootballDNA.offseason_update(players, season_stats, season_tally, season_year, leaders)
 	# Your staff as the season ended, for the season wrap; the off-season
 	# itself opens at the close's end (below).
 	offseason_staff = Coaches.staff(coaches, my_club) if not coaches.is_empty() else {}
@@ -15724,167 +15700,6 @@ func _ids_in(side: Dictionary) -> Dictionary:
 	return out
 
 
-## "Complete synergy" (director, 2026-10-07): the fewest swaps that switch
-## on synergy `key` from your available list. Each swap brings in the best
-## available player with a missing trait (from the bench or the list; for a
-## line synergy one who plays that line) for the lowest-rated player there
-## who is not carrying a synergy you already have. Returns {"side", "note",
-## "lost": [synergy labels switched off], "problem": "" or why it can't}.
-func complete_synergy(key: String, side: Dictionary) -> Dictionary:
-	var syn: Dictionary = Traits.SYNERGIES.get(key, {})
-	if syn.is_empty():
-		return {"side": side, "note": "", "lost": [], "problem": "No such synergy."}
-	var line := str(syn["line"])
-	var work: Dictionary = side.duplicate(true)
-	for k in ["RUCK", "MID", "WING", "DEF", "FWD", "BENCH"]:
-		if not work.has(k):
-			work[k] = []
-	var before: Array = Traits.active(_ground_for(work))
-	if before.has(key):
-		return {"side": work, "note": "%s is already on." % str(syn["label"]), "lost": [], "problem": ""}
-	var protect := {}
-	for k2 in before:
-		for c in Traits.carriers(str(k2), _ground_for(work)):
-			for q in c[1]:
-				protect[str(q["id"])] = true
-	var by_id := {}
-	for p in my_list:
-		by_id[str(p["id"])] = p
-	# Each swap as [in, out]. A player brought in is never the next one out,
-	# so no swap undoes another. One left out for lacking one trait may come
-	# back for another the synergy needs: then his two swaps fold into one
-	# (Y in for him, him in for W reads "Y in for W"), so the note is the net change.
-	var swaps: Array = []
-	var brought := {}
-	for _guard in range(8):
-		var ground := _ground_for(work)
-		# Complete means every part its requirement names (Traits.requirement_text),
-		# not just switched on: on the x2.5 ramp one holder a part already
-		# switches a synergy partly on (director, #2344, 2026-11-29).
-		var row := {}
-		for r in Traits.progress(ground):
-			if str(r["key"]) == key:
-				row = r
-		var need_t := ""
-		for t in syn["needs"]:
-			if int(row["have"].get(t, 0)) < int(syn["needs"][t]):
-				need_t = str(t)
-				break
-		if need_t == "":
-			break
-		var on_ground := {}
-		for q in ground:
-			on_ground[str(q["id"])] = true
-		var cand = null
-		for p in my_list:
-			var pid := str(p["id"])
-			if on_ground.has(pid) or not Ratings.available(p) or not Traits.of(p).has(need_t):
-				continue
-			if line != "" and not Ratings.plays_role(p, line):
-				continue
-			if cand == null or int(Rating.ovr(p)) > int(Rating.ovr(cand)):
-				cand = p
-		if cand == null:
-			var plural := str(Traits.PLURALS.get(need_t, Traits.label(need_t) + "s"))
-			return {"side": side, "note": "", "lost": [], "problem": "Not enough %s on your list%s to complete it." % [
-					plural.to_lower(), " who can play %s" % ("forward" if line == "FWD" else "back") if line != "" else ""]}
-		var targets: Array = [line] if line != "" else (["MID", "WING"] if str(cand["role"]) == "MID" else [str(cand["role"])])
-		var victim := ""
-		for pass_n in range(2):
-			for tl in targets:
-				for id in work[tl]:
-					var vp = by_id.get(str(id))
-					if vp == null or str(id) == str(cand["id"]) or brought.has(str(id)):
-						continue
-					if Traits.of(vp).has(need_t):
-						continue
-					if pass_n == 0 and protect.has(str(id)):
-						continue
-					if victim == "" or int(Rating.ovr(vp)) < int(Rating.ovr(by_id[victim])):
-						victim = str(id)
-			if victim != "":
-				break
-		if victim == "":
-			return {"side": side, "note": "", "lost": [], "problem": "No spot to free without losing another %s." % Traits.label(need_t).to_lower()}
-		var cid := str(cand["id"])
-		brought[cid] = true
-		var bench: Array = work["BENCH"]
-		for tl in targets:
-			var arr: Array = work[tl]
-			var vi := arr.find(victim)
-			if vi >= 0:
-				arr[vi] = cid
-				break
-		var bi := bench.find(cid)
-		if bi >= 0:
-			bench[bi] = victim
-		var folded := false
-		for sw in swaps:
-			if str(sw[1]) == cid:
-				sw[1] = victim
-				folded = true
-				break
-		if not folded:
-			swaps.append([cid, victim])
-	var after: Array = Traits.active(_ground_for(work))
-	if not after.has(key):
-		return {"side": side, "note": "", "lost": [], "problem": "Your list can't complete it this week."}
-	var lost := []
-	for k3 in before:
-		if not after.has(k3):
-			lost.append(str(Traits.SYNERGIES[k3]["label"]))
-	var ins: PackedStringArray = []
-	for sw in swaps:
-		ins.append("%s in for %s" % [GameDB.player_display_name(by_id[sw[0]]), GameDB.player_display_name(by_id[sw[1]])])
-	var note := "%s on: %s." % [str(syn["label"]), "; ".join(ins)]
-	if not lost.is_empty():
-		note += " Lost: %s." % ", ".join(lost)
-	return {"side": work, "note": note, "lost": lost, "problem": ""}
-
-
-## The 18 on the ground that a selection gives your list, with your dual-ruck call.
-func _ground_for(side: Dictionary) -> Array:
-	var sel := side.duplicate(true)
-	sel["DUAL_RUCK"] = user_dual_ruck
-	return Squad.new(GameDB.club_name(my_club), my_list, true, my_club, sel).ground
-
-
-## Synergies within reach (row 103, 4.Q10): what a player from outside your
-## list would do for your synergies with him on your ground, as facts:
-## [{key, trait, have, need, completes}], the ones he completes first.
-## Counted against your side as it stands (my_squad), in his line for a line
-## synergy; a synergy you already field is left out. It never says whom he
-## would replace or whether to get him.
-func synergy_fit(p: Dictionary) -> Array:
-	var out := []
-	if p.is_empty() or not list_player(str(p.get("id", ""))).is_empty():
-		return out
-	var ground: Array = my_squad().ground
-	var on: Array = Traits.active(ground)
-	var his: Array = Traits.of(p)
-	var rows := {}
-	for r in Traits.progress(ground):
-		rows[str(r["key"])] = r
-	for key in Traits.SYNERGIES:
-		if on.has(key):
-			continue
-		var s: Dictionary = Traits.SYNERGIES[key]
-		var line := str(s["line"])
-		if line != "" and not Ratings.plays_role(p, line):
-			continue
-		var r: Dictionary = rows[key]
-		for t in s["needs"]:
-			var have := int(r["have"][t])
-			var need := int(s["needs"][t])
-			if not his.has(str(t)) or have >= need:
-				continue
-			out.append({"key": key, "trait": str(t), "have": have, "need": need,
-					"completes": int(r["missing"]) == 1})
-			break
-	var done := out.filter(func(x): return bool(x["completes"]))
-	return done + out.filter(func(x): return not bool(x["completes"]))
-
-
 ## The opposition's side as it would take the field this week (their own
 ## selection, or their auto-pick): {"side": selection, "list": players}.
 ## Projected - they name their side on match day.
@@ -16253,11 +16068,10 @@ func _closest_plan(p: Dictionary) -> String:
 
 ## Spend every list player's XP under his plan. Returns
 ## {"points", "players", "by_player": {id: {stat: points}}, and what it
-## changed: "rises": [[id, from, to]], "traits": [[id, trait]], "lost":
-## [[id, trait]] (pushed out by the five-trait cap),
-## "at_pot": [id]}.
+## changed: "rises": [[id, from, to]], "traits": [[id, trait]] (a trait his
+## stats now earn, such as the wet-weather player), "at_pot": [id]}.
 func apply_train_plans() -> Dictionary:
-	var out := {"points": 0, "players": 0, "by_player": {}, "rises": [], "traits": [], "lost": [], "at_pot": []}
+	var out := {"points": 0, "players": 0, "by_player": {}, "rises": [], "traits": [], "at_pot": []}
 	for p in my_list:
 		var ov := int(Rating.ovr(p, 0))
 		var had: Array = Traits.of(p)
@@ -16280,10 +16094,6 @@ func apply_train_plans() -> Dictionary:
 		for t in now_traits:
 			if not had.has(t) and not Traits.is_bad(t):
 				(out["traits"] as Array).append([str(p["id"]), t])
-		# A sixth good trait pushes out the one he clears by the least.
-		for t in had:
-			if not now_traits.has(t) and not Traits.is_bad(str(t)):
-				(out["lost"] as Array).append([str(p["id"]), t])
 	return out
 
 
@@ -16348,88 +16158,9 @@ func set_stat_focus(player_id: String, key: String) -> bool:
 	return true
 
 
-## The trait a stat focus grows him toward (row 103, 4.Q10): a trait his
-## role can earn from that stat that he does not have yet, {key, min, gap,
-## crowded} ({} when none). "crowded" when he already carries MAX_GOOD (five)
-## good traits, so a rival club's player aims at nothing more (Traits.of keeps
-## the five furthest past their lines); Training says so when he is past the line.
-func focus_trait(p: Dictionary, stat: String) -> Dictionary:
-	if stat == "":
-		return {}
-	var have: Array = Traits.of(p)
-	var good := 0
-	for t in have:
-		if Traits.DEFS.has(t) and not Traits.is_bad(str(t)):
-			good += 1
-	var attr: Dictionary = p.get("attr", {})
-	var roles := [str(p.get("role", "")), str(p.get("role2", ""))]
-	for key in Traits.DEFS:
-		var d: Dictionary = Traits.DEFS[key]
-		if d.has("max") or str(d["stat"]) != stat:
-			continue
-		if have.has(key):
-			# Held: the next tier's line, Bronze to Hall of Fame (Football DNA).
-			var held := Traits.tier(p, str(key))
-			var dna: Dictionary = FootballDNA.LINES.get(key, {})
-			if dna.is_empty() or held <= 0 or held >= FootballDNA.HALL_OF_FAME:
-				continue
-			var line := int(ceil(float((dna["lines"] as Array)[FootballDNA.HALL_OF_FAME - held - 1])))
-			return {"key": key, "min": line, "gap": maxi(0, line - int(attr.get(stat, 0))), "crowded": false,
-					"tier": FootballDNA.tier_name(held + 1)}
-		if not Traits.role_can_earn(p, str(key), roles):
-			continue
-		if bool(d.get("small", false)) and int(attr.get("contested_marking", 0)) >= Traits.SMALL_MAX_CM:
-			continue
-		return {"key": key, "min": int(d["min"]), "gap": maxi(0, int(d["min"]) - int(attr.get(stat, 0))),
-				"crowded": good >= Traits.MAX_GOOD}
-	return {}
-
-
-## Rival clubs grow traits the same way (every club gets it, director
-## 2026-11-09): a player with room for another trait puts his stat focus on
-## the nearest trait a synergy needs, within AI_TRAIT_REACH points, and keeps
-## it until he earns it. "" = none. Nothing is told; it is their training.
-const AI_TRAIT_REACH := 6
-## Every trait a synergy needs (Traits.SYNERGIES), worked out once.
-static var _synergy_needs := {}
-
-
-## A rival player's stat focus (see the comment above AI_TRAIT_REACH): keeps one still open, else picks the
-## nearest trait a synergy needs. Sets it on him and returns it, or "".
-func _ai_trait_focus(p: Dictionary) -> String:
-	var cur := str(p.get("train_focus", ""))
-	if cur != "":
-		var still := focus_trait(p, cur)
-		if not still.is_empty() and not bool(still["crowded"]):
-			return cur
-		p.erase("train_focus")
-	if _synergy_needs.is_empty():
-		for s in Traits.SYNERGIES.values():
-			for t in (s as Dictionary)["needs"]:
-				_synergy_needs[str(t)] = true
-	var best := ""
-	var best_gap := AI_TRAIT_REACH + 1
-	var options = null
-	for n in Traits.near(p):
-		if not _synergy_needs.has(str(n["key"])) or int(n["gap"]) >= best_gap:
-			continue
-		var ft := focus_trait(p, str(n["stat"]))
-		if ft.is_empty() or bool(ft["crowded"]):
-			continue
-		if options == null:
-			options = focus_options(p)
-		if not (options as Array).has(str(n["stat"])):
-			continue
-		best = str(n["stat"])
-		best_gap = int(n["gap"])
-	if best != "":
-		p["train_focus"] = best
-	return best
-
-
 ## Whether an attribute does anything for this player's role in a match:
-## a weight of his OVR at a position of his line (Rating.WEIGHTS), a trait
-## his role can earn from it, durability, or Work Rate (every role: the match
+## a weight of his OVR at a position of his line (Rating.WEIGHTS),
+## durability, or Work Rate (every role: the match
 ## reads it for every carrier through the middle and out of defence, while
 ## its OVR weight waits on Phase 4's measurement, RATING_REBUILD §3).
 func stat_useful_for(p: Dictionary, key: String) -> bool:
@@ -16437,21 +16168,11 @@ func stat_useful_for(p: Dictionary, key: String) -> bool:
 			or (str(p.get("role2", "")) != "" and stat_useful_for_role(str(p["role2"]), key))
 
 
-## Whether a stat helps a role: durability and work rate always, a stat the line's rating weighs, or a
-## trait's stat open to the role.
+## Whether a stat helps a role: durability and work rate always, or a stat the line's rating weighs.
 static func stat_useful_for_role(role: String, key: String) -> bool:
 	if key == "durability" or key == "work_rate":
 		return true
-	if Rating.line_weighs(role, key):
-		return true
-	for t in Traits.DEFS:
-		var d: Dictionary = Traits.DEFS[t]
-		if d.has("max") or str(d["stat"]) != key:
-			continue
-		var roles: Array = d["roles"]
-		if roles.is_empty() or roles.has(role):
-			return true
-	return false
+	return Rating.line_weighs(role, key)
 
 
 ## Where he stands against his potential (POT), in words: "Developing", "Near his
@@ -16593,13 +16314,11 @@ func _train_rivals(results: Array) -> void:
 				int(Rating.ovr(bp)), int(Rating.ovr(bp)) - start])
 
 
-## Spend a rival player's XP: his position, or the stat a trait needs
-## (_ai_trait_focus), or both banks split while he learns a position.
-## Returns the attribute points bought.
+## Spend a rival player's XP: his position, or both banks split while he
+## learns a position. Returns the attribute points bought.
 func ai_spend_xp(p: Dictionary) -> int:
 	var learning := project_job(p) != ""
-	var focus := "" if learning else _ai_trait_focus(p)
-	var w: Dictionary = {focus: 1.0} if focus != "" else Rating.shares(p)
+	var w: Dictionary = Rating.shares(p)
 	var bought := 0
 	for n in _spend_banks(p, w, learning).values():
 		bought += int(n)
@@ -19236,8 +18955,8 @@ func _departed_card(p: Dictionary) -> Dictionary:
 	if str(p.get("dob", "")) != "":
 		card["dob"] = str(p["dob"])
 	card["club"] = str(p.get("club", ""))
-	# A Basketball background passes to a son (Football DNA, #2344).
-	var hoops := FootballDNA.curated_tier(p, "basketball")
+	# A Basketball background passes to a son (#2344).
+	var hoops := Traits.basketball_tier(p)
 	if hoops > 0:
 		card["basketball"] = hoops
 	var fs := FamilyTies.fs_clubs(Career.of(p))

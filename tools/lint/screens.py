@@ -124,8 +124,7 @@ COLOUR_CUES = {
         ["func margin_colour(", "callers write Won by / Lost by", 1],
         ["GOOD if win else BAD", "callers write Won by / Lost by", 1]],
     "WeekPreview.gd": [
-        ["UiKit.BAD if bad", "the note in words", 2],
-        ["lit[Traits.label", "Your side has: ...", 1]],
+        ["UiKit.BAD if bad", "the note in words", 2]],
 }
 ## A colour chosen by a state: "GOOD if", "else BAD", "return GOOD", "= BAD", a margin colour,
 ## or handed back beside its words as [text, GOOD].

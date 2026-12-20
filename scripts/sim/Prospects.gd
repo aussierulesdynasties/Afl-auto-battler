@@ -533,7 +533,7 @@ static func generate_class(year: int, career_seed := 0) -> Array:
 				project(p)
 				rucks += 1
 	roll_fine_wine(out, "class-%d-%d" % [year, career_seed])
-	FootballDNA.roll_innate(out, "class-%d-%d" % [year, career_seed])
+	Traits.roll_basketball(out, "class-%d-%d" % [year, career_seed])
 	GameDB.assign_aliases(out)
 	InternationalProspects.apply(out, year)
 	return out

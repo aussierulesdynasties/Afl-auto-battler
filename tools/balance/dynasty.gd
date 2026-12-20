@@ -357,7 +357,7 @@ func _offseason(gs, user: String, mgmt: Dictionary) -> bool:
 
 
 ## Every club at the start of a season (before round 1): its auto-selected
-## side's strength, ages, synergies, List Profile words, payroll.
+## side's strength, ages, List Profile words, payroll.
 func _snapshot(gs, user: String) -> Dictionary:
 	var codes: Array = GameDB.active_clubs(gs.season_year)
 	var grounds := {}
@@ -383,7 +383,6 @@ func _snapshot(gs, user: String) -> Dictionary:
 			"top5": lb.mean(ovrs.slice(0, 5)),
 			"size": list.size(),
 			"payroll": Contracts.payroll(list),
-			"synergies": Traits.active(sq.ground),
 			"stars": ovrs.filter(func(v): return v >= 85.0).size(),
 			"morale22": morale22(sq),
 		}

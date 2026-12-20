@@ -679,7 +679,9 @@ def check_brain_rules() -> list[str]:
     for what, have, known in (("rating", named["ratings"], ratings),
                               ("rated position", named["rated_positions"], positions),
                               ("trait", named["traits"], traits)):
-        if not have:
+        # The rules named three old traits (tagger, interceptor, crumber) until the
+        # director removed them (21 Dec 2026, "Remove them"): naming none is fine.
+        if not have and what != "trait":
             problems.append(f"data/brain: names no {what}")
         for n in sorted(have - known):
             problems.append(f"data/brain: unknown {what} {n}")

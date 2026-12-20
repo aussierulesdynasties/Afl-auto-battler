@@ -162,114 +162,6 @@ func _test_selection_tests() -> void:
 			"The match-up is the match preview's, not selection's (director, 2026-11-11)")
 	pv.queue_free()
 	await _settle()
-	# The synergy rules are one tap away, in full, without progress counts.
-	var rules_btn: Button = Selection.synergy_rules_button(self, ui, true)
-	_check(rules_btn != null and rules_btn.size.y >= 44, "A Synergies button opens the rules")
-	# The nearest synergy the side doesn't have, as a fact (director: "Build it").
-	var short_l: RichTextLabel = Selection.synergy_short(self, ui, true)
-	var short_want := Traits.short_words(_state.my_squad().ground)
-	_check((short_l == null and short_want == "") or (short_l != null and short_l.get_parsed_text() == short_want),
-			"Selection says the nearest synergy and what it's short (%s)" % short_want)
-	var lock := func(n: int) -> Array:
-		var out := []
-		for i in range(n):
-			out.append({"id": "lk%d" % i, "role": "MID", "gm": 250, "attr": {"pressure": Traits.DEFS["lockdown"]["min"] + 5, "discipline": 50}})
-		return out
-	_check(Traits.short_text(lock.call(2)) == "Lockdown unit: 1 lockdown player short.",
-			"One traited player missing says which synergy and what it's short: %s" % Traits.short_text(lock.call(2)))
-	_check(Traits.short_words(lock.call(2)) == "One short: Lockdown unit (needs one more stopper).",
-			"The sheet says it in a coach's words: %s" % Traits.short_words(lock.call(2)))
-	_check(Traits.short_text(lock.call(3)) == "", "A synergy that's on isn't short")
-	_check(Traits.short_text(lock.call(1)) == "" and Traits.short_text([]) == "",
-			"Two or more short says nothing")
-	var guide_copy := ""
-	for t in load("res://scripts/ui/StatGuide.gd").TOPICS:
-		if str(t[0]) == "Football DNA and synergies":
-			guide_copy = str(t[1])
-	_check(guide_copy.contains("when one is a player short") and guide_copy.contains(Traits.short_text(lock.call(2)).trim_suffix(".")),
-			"The Stat Guide says what Selection shows, in the same words")
-	if rules_btn != null:
-		rules_btn.emit_signal("pressed")
-		await _settle()
-		var guide: Node = Selection.synergy_guide(self, ui, true)
-		var all_rules := guide != null
-		if guide != null:
-			for key in Traits.SYNERGIES:
-				var row: Node = Selection.synergy_row(self, str(key), guide, true)
-				var req: Label = Selection.synergy_requires(self, row, true) if row != null else null
-				if req == null or not req.text.begins_with("Requires "):
-					all_rules = false
-		_check(all_rules, "Every synergy states exactly what it requires")
-		var carriers_ok := guide != null
-		if guide != null:
-			for key in Traits.SYNERGIES:
-				var row2: Node = Selection.synergy_row(self, str(key), guide, true)
-				var cl: Control = Selection.synergy_carriers(self, row2, true) if row2 != null else null
-				if cl == null or not _plain(cl).contains("in your side:"):
-					carriers_ok = false
-				else:
-					for c in Traits.carriers(str(key), _state.my_squad().ground):
-						for p in c[1]:
-							if not _plain(cl).contains(str(root.get_node("GameDB").player_display_name(p))):
-								carriers_ok = false
-		_check(carriers_ok, "Each synergy names who in your side carries what it needs")
-		var gtext := _screen_text(guide) if guide != null else ""
-		var prog := RegEx.new()
-		prog.compile("\\d/\\d")
-		_check(prog.search(gtext) == null and not gtext.to_lower().contains("one more"),
-				"The rules carry no progress counts or advice")
-		_check(gtext.contains("Requires 4 Contested bulls on the ground.")
-				and gtext.contains("Requires 2 Aerial threats and 2 Crumbers in the forward line."),
-				"Requirements read in plain words")
-		_check(ui.call("handle_back") == true and not is_instance_valid(ui.get("_week").get("_overlay")),
-				"Back closes the synergy guide first")
-		await _settle()
-	# Complete synergy: one tap switches it on, says who came in, and can be
-	# undone (director, 2026-10-07). With Football DNA a list's best side has
-	# most synergies on already, so leave one out first: swap the holders of
-	# one of its parts for players off the side, and the guide can complete it.
-	if _drop_a_synergy():
-		ui.queue_free()
-		await _settle()
-		ui = await _open()
-	(Selection.synergy_rules_button(self, ui, true) as Button).emit_signal("pressed")
-	await _settle()
-	# Which synergies the list can complete follows its Football DNA, so the
-	# first one it can complete is used, and any one it can't.
-	var complete: Button = null
-	var blocked: Node = null
-	var done_label := ""
-	for key in Traits.SYNERGIES:
-		var cb: Button = Selection.complete_button(self, str(key), ui, true)
-		if complete == null and cb != null and not cb.disabled:
-			complete = cb
-			done_label = str(Traits.SYNERGIES[key]["label"])
-		if blocked == null:
-			blocked = Selection.complete_why(self, str(key), ui, true)
-	var n_on := 0
-	var n_btn := 0
-	for key in Traits.SYNERGIES:
-		var cb2: Button = Selection.complete_button(self, str(key), ui, true)
-		if cb2 != null:
-			n_btn += 1
-			n_on += 0 if cb2.disabled else 1
-	_check(complete != null and blocked != null,
-			"The guide offers Complete where the list can, and says why where it can't (%d of %d can, guide open %s)" % [
-			n_on, n_btn, str(Selection.synergy_guide(self, ui, true) != null)])
-	if complete == null:
-		ui.call("handle_back")
-		await _settle()
-	if complete != null:
-		complete.emit_signal("pressed")
-		await _settle()
-		_check(_screen_text(ui).contains("%s on:" % done_label) and Selection.undo_button(self, ui, true) != null,
-				"Completing it changes the side, says who came in, and offers Undo")
-		(Selection.undo_button(self, ui, true) as Button).emit_signal("pressed")
-		await _settle()
-		_state.set_selection({})
-		ui.queue_free()
-		await _settle()
-		ui = await _open()
 	# The opposition on the same oval, read-only, and the assistant's report.
 	var mine_side: Dictionary = _state.current_side()
 	var view_opp: Button = null
@@ -325,7 +217,7 @@ func _test_selection_tests() -> void:
 	await _settle()
 	var recipe := RegEx.new()
 	recipe.compile("\\d/\\d [A-Z][a-z]")
-	_check(recipe.search(text) == null, "Synergies are not a recipe: no 'one more X' counts")
+	_check(recipe.search(text) == null, "No 'one more X' counts")
 	_check(not text.to_lower().contains("best available") and not text.contains("best 23"),
 			"Auto-pick is described as sensible, not best")
 	_check(Selection.selection_hint(self, ui, true) == null and not text.contains("could tag")
@@ -611,14 +503,6 @@ func _no_scroll(sc: ScrollContainer) -> bool:
 	return not sc.get_v_scroll_bar().visible and page != null and page.get_combined_minimum_size().y <= sc.size.y + 0.5
 
 
-func _synergy_words() -> String:
-	var on: PackedStringArray = []
-	for r in Traits.progress(_state.my_squad().ground):
-		if bool(r["active"]):
-			on.append(Traits.with_effect(str(r["key"])))
-	return "Your side has: " + ", ".join(on) + "." if not on.is_empty() else "No synergies in this side."
-
-
 ## Team selection without scrolling (director, 2026-10-13): a phone has "The
 ## side" and "This week" a tap apart, a PC shows both; nothing scrolls for a
 ## normal side; every control sits beside the line it belongs to.
@@ -698,30 +582,12 @@ func _test_selection_pages_tests() -> void:
 		ui = load("res://scenes/MatchPreviewScene.tscn").instantiate()
 		root.add_child(ui)
 		await _settle()
-		var sl: RichTextLabel = Preview.synergy_line(self, ui, true)
-		_check(Selection.week_page(self, ui, true) != null and sl != null and sl.get_parsed_text() == _synergy_words(),
-				"Phone: the preview's synergies follow the swap (%s)" % tag)
-		var rules: Button = Selection.synergy_rules_button(self, ui, true)
-		_check(sl != null and rules != null and _gap_x(sl, rules) < 48.0 and _gap_y(sl, rules) < 24.0
-				and rules.get_global_rect().end.y <= sl.get_global_rect().position.y + 0.5,
-				"Phone: Synergies heads its own lines (%s)" % tag)
+		_check(Selection.week_page(self, ui, true) != null, "Phone: the preview shows the week (%s)" % tag)
 		var rep: Button = Preview.assistant_report(self, ui, true)
 		var cont: Button = Preview.continue_button(self, ui, true)
-		_check(rep != null and rep.size.y >= 48.0 and rules != null and rules.size.y >= 48.0
-				and cont != null and cont.size.y >= 56.0,
-				"Phone: the report and Synergies are 48 tall or more, Continue 56 (%s)" % tag)
-		var sc: ScrollContainer = Preview.scroll(self, ui, true)
-		if sc != null and rules != null:
-			sc.ensure_control_visible(rules)
-			await _settle()
-		var why3: String = await Tap.tap(rules)
-		await _settle()
-		_check(why3 == "" and Selection.synergy_guide(self, ui, true) != null,
-				"Phone: a real tap on Synergies opens the rules over the preview (%s %s)" % [tag, why3])
-		var back_ok: bool = ui.call("handle_back") == true
-		await _settle()
-		_check(back_ok and Selection.synergy_guide(self, ui, true) == null and ui.call("handle_back") == false,
-				"Phone: Back closes the rules, then leaves the preview (%s)" % tag)
+		_check(rep != null and rep.size.y >= 48.0 and cont != null and cont.size.y >= 56.0,
+				"Phone: the report is 48 tall or more, Continue 56 (%s)" % tag)
+		_check(ui.call("handle_back") == false, "Phone: Back leaves the preview (%s)" % tag)
 		ui.queue_free()
 		await _settle()
 		# --- PC: both in view, no toggle, no scroll ---
@@ -739,14 +605,10 @@ func _test_selection_pages_tests() -> void:
 			_check(pc_hint != null and pc_hint.text.contains("Click two of our players"), "PC: the help line says Click (%s)" % ptag)
 			var week_w := (Selection.week_column(self, ui, true) as Control).size.x
 			_check(week_w >= 460.0 and week_w <= 600.5, "PC: the right column keeps a readable width, %d wide (%s)" % [int(week_w), ptag])
-			var sl2: RichTextLabel = Preview.synergy_line(self, ui, true)
-			var rules2: Button = Selection.synergy_rules_button(self, ui, true)
 			var rep2: Button = Preview.assistant_report(self, ui, true)
 			var head2: Control = Preview.week_heading(self, ui, true)
-			_check(_gap_x(sl2, rules2) < 48.0 and _gap_y(sl2, rules2) < 24.0
-					and rules2.get_global_rect().end.y <= sl2.get_global_rect().position.y + 0.5
-					and head2 == null and rep2 == null and Preview.head_to_head(self, ui, true) == null,
-					"PC: Synergies heads its own lines; the report and the match-up are the preview's (%s)" % ptag)
+			_check(head2 == null and rep2 == null and Preview.head_to_head(self, ui, true) == null,
+					"PC: the report and the match-up are the preview's (%s)" % ptag)
 			var inter2 := Selection.interchange_row(self, ui, true)
 			_check(_gap_x(inter2.get_child(0), Selection.save_best_23_button(self, ui, true)) < 48.0,
 					"PC: Save as my Best 23 is beside the interchange (%s)" % ptag)
@@ -754,7 +616,6 @@ func _test_selection_pages_tests() -> void:
 					and Selection.field(self, ui, true).is_ancestor_of(inter2),
 					"PC: from 1280 wide the interchange stays under the ground (%s)" % ptag)
 			# A real swap on the left updates the right at once.
-			var sline_before := Preview.synergy_line(self, ui, true).get_instance_id()
 			var s0: Dictionary = _state.current_side()
 			var c0 := str(s0["MID"][0])
 			var w0 := str(s0["WING"][0])
@@ -763,15 +624,8 @@ func _test_selection_pages_tests() -> void:
 			var tb: String = await Tap.tap(Selection.spot(self, "WL", ui, true))
 			await _settle()
 			_check(ta == "" and tb == "" and str(_state.my_selection()["MID"][0]) == w0
-					and str(_state.my_selection()["WING"][0]) == c0
-					and Preview.synergy_line(self, ui, true).get_instance_id() != sline_before
-					and (Preview.synergy_line(self, ui, true) as RichTextLabel).get_parsed_text() == _synergy_words(),
-					"PC: a real swap rebuilds the synergies and match facts at once (%s)" % ptag)
-			var why4: String = await Tap.tap(Selection.synergy_rules_button(self, ui, true))
-			await _settle()
-			_check(why4 == "" and Selection.synergy_guide(self, ui, true) != null, "PC: a real tap opens Synergies (%s)" % ptag)
-			ui.call("handle_back")
-			await _settle()
+					and str(_state.my_selection()["WING"][0]) == c0,
+					"PC: a real swap changes the side at once (%s)" % ptag)
 			_check(ui.call("handle_back") == false, "PC: Back leaves selection (%s)" % ptag)
 			_check(Selection.change_matchup(self, ui, true) == null and Selection.change_plan(self, ui, true) == null,
 					"PC: no match-up or game plan control is left on selection (%s)" % ptag)
@@ -1988,35 +1842,3 @@ func _top_three_fault(card: Node, p: Dictionary, profile) -> String:
 			return "%s: %s sits over the top three" % [who, after.name]
 	return ""
 
-
-## Leaves one of the side's synergies out: the holders of one part swapped
-## for list players who aren't in the side and don't hold it. True if done.
-func _drop_a_synergy() -> bool:
-	var side: Dictionary = _state.current_side()
-	var in_side := {}
-	for k in side:
-		for id in side[k]:
-			in_side[str(id)] = true
-	for key in Traits.active(_state.my_squad().ground):
-		for c in Traits.carriers(str(key), _state.my_squad().ground):
-			var spare: Array = []
-			for q in _state.my_list:
-				if not in_side.has(str(q["id"])) and Traits.tier(q, str(c[0])) == 0 \
-						and int(q.get("injury_weeks", 0)) == 0:
-					spare.append(q)
-			if spare.size() < (c[1] as Array).size():
-				continue
-			var work: Dictionary = side.duplicate(true)
-			var i := 0
-			for q in c[1]:
-				for k in work:
-					var at: int = (work[k] as Array).find(str(q["id"]))
-					if at >= 0:
-						work[k][at] = str(spare[i]["id"])
-				i += 1
-			_state.set_selection(work)
-			if not Traits.active(_state.my_squad().ground).has(key) \
-					and str(_state.complete_synergy(str(key), _state.current_side())["problem"]) == "":
-				return true
-			_state.set_selection(side)
-	return false

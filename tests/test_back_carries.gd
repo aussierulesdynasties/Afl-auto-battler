@@ -114,10 +114,9 @@ func _test_back_carrier_follows_ball_use() -> void:
 	spoiler["attr"]["reading_play"] = 90.0
 	user["apos"] = "Gen. Defender"
 	spoiler["apos"] = "Gen. Defender"
-	# No Football DNA on either (no career games, no curated list), so the
-	# pick is ball use alone: an Accumulator reaches more of the ball.
+	# No career games on either, so the pick is ball use alone: an
+	# Accumulator reaches more of the ball.
 	for q in [user, spoiler]:
-		q["dna_curated"] = {}
 		q["gm"] = 0
 		q.erase("career")
 	# The engine weighs ball use to CARRY_PICK_POW (1.5), not squared.

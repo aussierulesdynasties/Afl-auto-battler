@@ -2,8 +2,7 @@ extends RefCounted
 ## The one attribute list (Director Bible 4.2.30a, docs/RATING_REBUILD.md §2):
 ## 18 attributes in four groups, every screen's list is Attributes', each
 ## attribute appears once in every list, and each reads one label everywhere.
-## Every real player also has the director's roles (data/player_roles_2026.csv)
-## and his DNA (data/player_dna_2026.csv).
+## Every real player also has the director's DNA (data/player_dna_2026.csv).
 ## The OVR read from them is tests/test_ratings.gd's. Run through
 ## tests/run_attributes_tests.gd.
 
@@ -23,7 +22,6 @@ func run() -> void:
 	_t("_test_play_style_keys")
 	_t("_test_screens_use_the_list")
 	_t("_test_label")
-	_t("_test_player_roles")
 	_t("_test_player_dna")
 	_t("_test_older_starts_dna")
 	_t("_test_draftee_dna")
@@ -154,58 +152,6 @@ func _test_label() -> void:
 				"the stat guide names %s as the card does" % k)
 	_check(ATTRIBUTES.label("not_an_attribute") == "not_an_attribute",
 			"an unknown key reads as itself")
-
-## The director's player roles (13 Dec 2026, data/player_roles_2026.csv):
-## every real player has a primary from his 17, a second role is one of the
-## 17 or Utility, and Utility is exactly the 20 in GameDB.UTILITIES.
-func _test_player_roles() -> void:
-	_check(GameDB.PLAYER_ROLES.size() == 17, "The director's 17 roles (%d)" % GameDB.PLAYER_ROLES.size())
-	var rows := GameDB._read_dicts("res://data/player_roles_2026.csv")
-	_check(rows.size() == 724, "Every rated 2026 player has a row (%d)" % rows.size())
-	var utilities := {}
-	var bad := []
-	for row in rows:
-		var key := "%s|%s %s" % [str(row["club"]), str(row["first"]), str(row["last"])]
-		var r1 := str(row.get("role", ""))
-		var r2 := str(row.get("role2", ""))
-		if not GameDB.PLAYER_ROLES.has(r1):
-			bad.append("%s: %s" % [key, r1])
-		if r2 != "" and (r2 == r1 or not (GameDB.PLAYER_ROLES.has(r2) or r2 == "Utility")):
-			bad.append("%s: %s/%s" % [key, r1, r2])
-		if r2 == "Utility":
-			utilities[key] = true
-	_check(bad.is_empty(), "Every row's roles are the director's (%s)" % str(bad.slice(0, 5)))
-	var same := utilities.size() == GameDB.UTILITIES.size()
-	for key in GameDB.UTILITIES:
-		same = same and utilities.has(key)
-	_check(same, "Utility is the second role of exactly the 20 utilities (%d)" % utilities.size())
-	var missing := []
-	var by_key := {}
-	for p in GameDB.players:
-		var key := "%s|%s %s" % [str(p.get("data_club", "")), str(p["first"]), str(p["last"])]
-		by_key[key] = p
-		var roles: Array = p.get("roles", [])
-		if roles.is_empty() or not GameDB.PLAYER_ROLES.has(str(roles[0])):
-			missing.append(key)
-	_check(missing.is_empty(), "Every listed player has a primary role from the 17 (%s)" % str(missing.slice(0, 5)))
-	var examples := {
-		"GWS|Clayton Oliver": ["Inside mid"],
-		"MEL|Ed Langdon": ["Wing", "Utility"],
-		"WBD|Marcus Bontempelli": ["Inside mid", "Playmaker"],
-		"COL|Nick Daicos": ["Playmaker", "Utility"],
-		"SYD|Tom Papley": ["Goal sneak", "High half forward"],
-	}
-	for who in examples:
-		var q: Dictionary = by_key.get(who, {})
-		_check(q.get("roles", []) == examples[who],
-				"%s is %s (%s)" % [who, "/".join(PackedStringArray(examples[who])), str(q.get("roles", []))])
-	var traded := {"first": "Max", "last": "Gawn", "data_club": "MEL", "club": "COL"}
-	GameDB.mark_player_roles([traded])
-	_check(traded.get("roles", []) == ["Tap ruck"], "A save from before: Gawn gets Tap ruck wherever he now plays")
-	var fake := {"first": "Max", "last": "Gawn", "data_club": "MEL", "generated": true}
-	GameDB.mark_player_roles([fake])
-	_check(not fake.has("roles"), "A generated player who shares the name gets none")
-
 
 ## The director's DNA (16-17 Dec 2026, data/player_dna_2026.csv): his 19
 ## DNA and five tiers, every player who played in 2026 holds at least one ("in
@@ -454,8 +400,8 @@ func _test_dna_on_screens() -> void:
 	none.free()
 	var others: Array = PlayerDNA.other_traits({"attr": {}, "dna": []})
 	for k in others:
-		_check(not FootballDNA.LINES.has(str(k)) and not FootballDNA.CURATED.has(str(k)),
-				"Old Football DNA kept off the screens' trait list (%s)" % str(k))
+		_check(str(k) in ["unicorn", "basketball", "wet_weather", "fine_wine", "hothead"],
+				"Only the kept five traits reach the screens' trait list (%s)" % str(k))
 	_check(true, "other_traits ran")
 	# A tap says how each plays, in his words; each tier has its own ink.
 	for n in GameDB.DNA_NAMES:

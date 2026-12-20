@@ -3348,7 +3348,6 @@ func _open_player(id: String) -> void:
 			if TraitLink.known(str(t)):
 				TraitLink.tappable(tl, str(t))
 			kv.add_child(tl)
-	PlayerSheet.synergy_fit_block(kv, seen, 13)
 
 	# Draft fit (row 127): how he suits your coach's game.
 	var fits := _fit_of(p)

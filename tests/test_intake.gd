@@ -1930,10 +1930,8 @@ func _test_draftee_types() -> void:
 
 ## Row 104 (4.Q10): generated players carry the special traits at the
 ## real players' rates. Eight seeded classes (career seed 9000 + year), each grown five
-## seasons by the development rules; a trait's "matched" share weights the grown players
-## in each 3-point OVR band (4 before the 12 Dec rescale) by the real 2026 players' mix (the in-career league is
-## re-anchored to the 2026 spread every rollover). tools/audit/gen_traits_impl runs the
-## full 13-trait table on 30 classes.
+## seasons by the development rules. Hothead is the one rolled trait left (the old
+## Football DNA, Contested bull among it, retired on 21 Dec 2026).
 func _test_gen_traits_rates() -> void:
 	# The 2026 lists as the game loads them: the hand-set OVR rows on (run_tests.sh plays
 	# the suites without them), and none of the earlier tests' career changes.
@@ -1951,14 +1949,9 @@ func _test_gen_traits_rates() -> void:
 	# Players with under 10 senior games are rated from their draft pick (projected), so
 	# about 70 fewer count here than before that rule (director 2026-11-17).
 	_check(real.size() > 590, "The real 2026 lists give the reference rates (%d players)" % real.size())
-	var bands := {}
 	var real_hot := 0
-	var real_bull := 0
 	for p in real:
-		var b := int(Ovr.of(p)) / 3
-		bands[b] = int(bands.get(b, 0)) + 1
 		real_hot += 1 if Traits.of(p).has("hothead") else 0
-		real_bull += 1 if Traits.of(p).has("bull") else 0
 	var drafted := []
 	var grown := []
 	for y in range(2027, 2035):
@@ -1972,15 +1965,11 @@ func _test_gen_traits_rates() -> void:
 	for i in range(drafted.size()):
 		hot += 1 if Traits.of(grown[i]).has("hothead") else 0
 	var on := {"n": drafted.size(), "hot": 100.0 * hot / grown.size(),
-			"bull": _matched_share(grown, "bull", bands),
 			"disc": [drafted[0]["attr"]["discipline"], drafted[1]["attr"]["discipline"]]}
 	var rh := 100.0 * real_hot / real.size()
-	var rb := 100.0 * real_bull / real.size()
 	_check(on["n"] > 300, "Eight classes are drawn (%d players)" % on["n"])
 	_check(BalanceGate.held(absf(on["hot"] - rh) <= 2.5, "generated hothead rate vs real"),
 			"Hotheads roll at the real rate: %.1f%% generated against %.1f%% real" % [on["hot"], rh])
-	_check(BalanceGate.held(absf(on["bull"] - rb) <= 1.5, "generated contested bull rate vs real"),
-			"Contested bulls at a real player's level match the real rate: %.1f%% against %.1f%%" % [on["bull"], rb])
 	# The same seeds give the same prospects: the temperament draw is seeded per player.
 	var again: Array = Prospects.generate_class(2027, 9000 + 2027)
 	# Only generated players take the real rates: real-list players projected from no
@@ -2001,25 +1990,6 @@ func _test_gen_traits_rates() -> void:
 			"A coach's Forge prospect is his own and comes out the same every time")
 	_check(again[0]["attr"]["discipline"] == on["disc"][0] and again[1]["attr"]["discipline"] == on["disc"][1],
 			"A seeded class rolls the same temperaments every time")
-
-## The share of grown players with trait t, each 3-point OVR band weighted by the real
-## players in it (bands with no grown player left out).
-func _matched_share(grown: Array, t: String, bands: Dictionary) -> float:
-	var have := {}
-	var tot := {}
-	for q in grown:
-		var b := int(Ovr.of(q)) / 3
-		tot[b] = int(tot.get(b, 0)) + 1
-		if Traits.of(q).has(t):
-			have[b] = int(have.get(b, 0)) + 1
-	var w := 0.0
-	var s := 0.0
-	for b in bands:
-		if int(tot.get(b, 0)) > 0:
-			w += float(bands[b])
-			s += float(bands[b]) * float(have.get(b, 0)) / float(tot[b])
-	return 100.0 * s / maxf(1.0, w)
-
 
 ## Row 114, Rebuild: the bottom club's three best walk out before the 2026
 ## National Draft, and once it is done they go to market among the rival clubs

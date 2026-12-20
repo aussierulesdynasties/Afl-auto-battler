@@ -25,7 +25,7 @@ Read this before any work on the players' brain, player screens, ratings or DNA.
 | How each DNA makes him play, his tendencies, in his words (the DNA sheet) | all 19 in his words, 17 Dec (below) |
 | What a tier is worth: the boost ladder, ageing, sons | his rules, 17 Dec (below); plan in `docs/specs/dna-tiers.spec.md`; sons built 21 Dec, the rest not |
 | Screens show the DNA and its tier, a dormant one greyed, in place of the old Football DNA (`PlayerDNA`, `UiKit.dna_block`) | built 18 Dec; his look call (18 Dec): "Fix the Basketball line" (old traits show no tier) and "remove (est.) from the speed" |
-| The old Football DNA and the 13 Dec roles retire from the game | later, on his say |
+| The old Football DNA and the 13 Dec roles retire from the game | built 21 Dec ("Now, before the brain"): screens, match engine, training and careers; matches play on ratings alone until the brain ("No DNA edges until the brain"); the six synergies went with them ("They go with the old DNA") |
 | The brain plays each DNA | blocked: the brain has no per-player layer yet (rows 232, 233) |
 
 **Nothing in a match reads `p["dna"]` yet.** How each DNA makes a player play is in his own words under "How each
@@ -43,7 +43,7 @@ DNA's exact moment, stays `value: null` with a gap in the brain, like every othe
   - tier: Bronze, Silver, Gold, Hall of Fame or Legend;
   - locked: "yes" means greyed out on his profile until he earns it, and is always Bronze;
   - source: "stats", "stats, tier by hand", "by hand" or "twin" (his twin rule, under "Sons").
-  Names follow `data/player_roles_2026.csv`.
+  Names follow the retired 13 Dec roles list (`data/player_roles_2026.csv`, removed 21 Dec).
 - `GameDB.mark_player_dna` puts them in `p["dna"]`, a list of `{dna, tier, locked}` keyed by data-season club
   and name, so a traded player keeps his. Every save load re-stamps them (`GameState._mark_player_dna`) and takes
   off the older key a save written on 17 Dec carries (`_test_dna_old_key`). `GameDB.DNA_NAMES` lists the 19 and
@@ -64,10 +64,11 @@ DNA's exact moment, stays `value: null` with a gap in the brain, like every othe
   when his club key has none. Ten of them have 22+ games in 2024-26 (e.g. Tom Green, Nic Martin). Under his stat
   rules they would earn real tiers, but they stay locked Bronze as he agreed. Test: `_test_listed_dna`.
   `test_intake` checks that every real man on a 2027 list holds a DNA.
-- Not the old DNA: `dna_curated` and `dna_stats` (`scripts/sim/FootballDNA.gd`, `Traits.gd`) are the scrapped
-  system. They are still shown on screens until they are retired.
-- Not the 13 Dec roles: `p["roles"]` (`data/player_roles_2026.csv`, CLAUDE.md "Player roles") is a separate, older list.
-  The approved DNA plan retires it with the old DNA.
+- Not the old DNA: `dna_curated` and `dna_stats` (`FootballDNA.gd`) were the scrapped system. Retired 21 Dec ("Now,
+  before the brain"): the code, its data and its six synergies are gone, and a save's old keys are ignored. The
+  traits kept beside the DNA are Unicorn, Fine Wine, Wet-weather, Hothead and Basketball background (`Traits.gd`).
+- Not the 13 Dec roles: `p["roles"]` (`data/player_roles_2026.csv`) was a separate, older list. Retired 21 Dec with
+  the old DNA. The Utilities and Unicorns stay (`GameDB.UTILITIES`, `GameDB.UNICORNS`).
 
 ## His 19 DNA and the stats he picked
 
@@ -302,8 +303,8 @@ His words:
   switched-off old engine still lets it trim a player's clangers a little (`MatchSim.BASKETBALL_SPACE`); the brain
   gives it nothing. Who has it (18 Dec): "only pendles should have the basketball one", then "pendles and then one
   every draft with invented characters", and of sons "and father son yeah". Scott Pendlebury is the one real player
-  (`data/football_dna_curated.csv`); each draft class gives it to one made-up player (`FootballDNA._one_basketball`,
-  tier as the other rolled kinds); a son still inherits it (`FamilyTies`).
+  (`Traits.BASKETBALL_REAL`, Legend, in `p["basketball"]`); each draft class gives it to one made-up player
+  (`Traits.roll_basketball`, the same draw and tiers as before); a son still inherits it (`FamilyTies`).
 
 Options he picked in the question box. The label is quoted; the rest is the option's wording, not his words:
 
@@ -493,7 +494,4 @@ sons in these starts are not built yet.
 ## Open
 
 - What his DNA sheet has not said yet: the last lines of "How each DNA makes him play" above.
-- `data/brain/adjust.json` `identity.traits` holds three lines from the old traits, made before the DNA: tagger
-  (brain job `tag`), interceptor (`intercept`) and crumber (`crumb`). Those three are the brain's own jobs, not DNA.
-  Every effect is null (gap S-trait-effects). Whether Tagger and Interceptor keep those lines is his call.
 - How much skill or which new position earns a new DNA (up to 4). Age never takes a DNA or a tier away (above).

@@ -320,7 +320,8 @@ func _test_shipped_rules_load_clean() -> void:
 	_check(not (named["rated_positions"] as Array).is_empty(), "the rules name rated positions")
 	for k in named["rated_positions"]:
 		_check((rating.POSITIONS as Array).has(k), "rated position '%s' is in Rating.POSITIONS" % k)
-	_check(not (named["traits"] as Array).is_empty(), "the rules name traits")
+	# The three old traits (tagger, interceptor, crumber) were removed (director,
+	# 21 Dec 2026, "Remove them"); any trait named again must be the game's.
 	for k in named["traits"]:
 		_check((traits.DEFS as Dictionary).has(k), "trait '%s' is in Traits.DEFS" % k)
 	var plans: Array = (d["adjust"]["plans"] as Dictionary).keys()

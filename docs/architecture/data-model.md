@@ -257,7 +257,7 @@ Every other key, grouped by the script that writes it. Found with `grep -rnoE '\
 | Availability | `Injuries.gd`, `Workload.gd`, `ClubStories.gd`, `GameState.gd` | `games_missed_injured`, `cond_injury`, `workload`, `workload_week`, `sore`, `rested`, `last_game` | 7 |
 | Retirement | `Retirement.gd`, `CareerEnd.gd`, `LegacyRollover.gd` | `retire_talk`, `end_talk`, `play_on`, `talked_round`, `old_legs` | 5 |
 | People and stories | `Ambitions.gd`, `Backing.gd`, `MediaConference.gd`, `FamilyTies.gd`, `TeamFamiliarity.gd`, `ClubStories.gd`, `GameState.gd` | `ambition`, `backed`, `back_asked`, `press_lift`, `press_wait`, `family`, `family_real_last`, `team_fam`, `team_fam_first`, `team_fam_kind`, `expects_game`, `chasers`, `seen` | 13 |
-| Records and Football DNA | `CareerHighs.gd`, `Firsts.gd`, `Almanac.gd`, `FootballDNA.gd`, `Roles.gd`, `GameState.gd`; DNA in [Football DNA](../systems/FOOTBALL_DNA.md) | `highs`, `firsts`, `honours`, `dna_curated`, `dna_finals_seen`, `dna_marks`, `dna_stats`, `line`, `brownlow_ineligible`, `brownlow_ineligible_cases` | 10 |
+| Records and DNA | `CareerHighs.gd`, `Firsts.gd`, `Almanac.gd`, `PlayerDNA.gd`, `Traits.gd`, `Roles.gd`, `GameState.gd`; DNA in [DNA.md](../DNA.md) (the old Football DNA keys `dna_curated`, `dna_finals_seen`, `dna_marks`, `dna_stats` retired 21 Dec 2026; an old save's are ignored) | `highs`, `firsts`, `honours`, `dna`, `basketball`, `line`, `brownlow_ineligible`, `brownlow_ineligible_cases` | 8 |
 | Scouting | `ScoutingList.gd` | `watch` | 1 |
 
 The rating model behind `attr`, OVR and the old keys in `SKIP_PLAYER_KEYS` is in [docs/RATING_REBUILD.md](../RATING_REBUILD.md).
@@ -380,7 +380,6 @@ The shipped data is read-only. `Datasets._TABLE` names, per dataset id (`1990`, 
 | `ladder_2026.csv` | `scripts/core/GameDB.gd::_read_ladder` | `pos`, `club` | The data season's ladder | none |
 | `coaches_2026.csv`, `leadership_2026.csv` | `Coaches.gd`, `Leadership.gd` | `club`, role | Coach, captains | DESIGN.md section 1 |
 | `clubs.csv` | `scripts/core/GameDB.gd::_load_club_rows` | `code` | Club | HISTORICAL_STARTS.md |
-| `football_dna_2026.csv`, `football_dna_curated.csv` | `FootballDNA.gd` | player | Player `dna_*` | [FOOTBALL_DNA.md](../systems/FOOTBALL_DNA.md) |
 | `player_relations.csv`, `relations/*.json`, `stories/` | `PlayerRelations.gd`, `Bonds.gd`, `StoryDeck.gd` and others | player names; card ids | Bonds, council, stories | [RELATIONSHIPS.md](../systems/RELATIONSHIPS.md) |
 | `club_premierships.csv` | `ClubHistory.gd` | club | Club honours | [STATS_AND_AWARDS.md](../systems/STATS_AND_AWARDS.md) |
 | `legacy/` (era rules, ladders, fixtures, finals, kits, clubs by year), `histories/` | `EraRules.gd`, `GameDB.gd`, `RealFixture.gd`, `RealFinals.gd`, `LegacyRollover.gd`, `PremadeHistory.gd` | year, club | Legacy starts | [HISTORICAL_STARTS.md](../systems/HISTORICAL_STARTS.md) |
