@@ -882,6 +882,13 @@ func mark_player_dna(list: Array) -> void:
 			if dna == null and not bool(p.get("draft_class", false)):
 				dna = _player_dna.get("look|" + _look_key(p))
 			p["dna"] = (dna if dna != null else []).duplicate(true)
+			# A start with no hand-picked file for its men with no game yet (the
+			# 1990-2020 starts): each real man the files name nowhere gets his
+			# best-suited DNA, dormant (director 21 Dec: "Yes, give them one").
+			if dna == null and LISTED_DNA_CSV == "" and not bool(p.get("draft_class", false)):
+				var best := MadeUpDNA.best_suited(p)
+				if best != "":
+					p["dna"] = [MadeUpDNA.dormant(best)]
 		var dad := PastFathers.father_of(p)
 		if dad != "":
 			FamilyTies.inherit_dna(p, PastFathers.best_form_dna(dad))
