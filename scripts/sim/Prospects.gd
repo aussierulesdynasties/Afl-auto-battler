@@ -536,6 +536,11 @@ static func generate_class(year: int, career_seed := 0) -> Array:
 	FootballDNA.roll_innate(out, "class-%d-%d" % [year, career_seed])
 	GameDB.assign_aliases(out)
 	InternationalProspects.apply(out, year)
+	# His DNA (docs/DNA.md): each made-up young man his best-suited one,
+	# dormant, and a couple of the mids Tagger instead (MadeUpDNA). A son adds
+	# his father's later (FamilyTies).
+	MadeUpDNA.young(out)
+	MadeUpDNA.taggers(out, _rng_for("taggers-%d-%d" % [year, career_seed]))
 	return out
 
 
@@ -907,6 +912,9 @@ static func generate_expansion_list(code: String, year: int, size := 36, salt :=
 	# so the AFL's labels run as they would without them.
 	if aliases:
 		GameDB.assign_aliases(out)
+	# Each his best-suited DNA, dormant (MadeUpDNA.young): state-league depth.
+	# An expansion club's list takes real tiers instead (MadeUpDNA.grown).
+	MadeUpDNA.young(out)
 	return out
 
 

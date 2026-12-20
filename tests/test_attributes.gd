@@ -30,6 +30,9 @@ func run() -> void:
 	_t("_test_listed_dna")
 	_t("_test_dna_old_key")
 	_t("_test_dna_on_screens")
+	_t("_test_made_up_young_dna")
+	_t("_test_made_up_grown_dna")
+	_t("_test_made_up_dna_made")
 	print(Ran.line("Attributes", self))
 
 
@@ -470,6 +473,182 @@ func _test_dna_on_screens() -> void:
 		inks[UiKit.dna_tier_ink({"tier": t, "locked": false}).to_html()] = t
 	_check(inks.size() == 5, "Five tiers, five inks (%d)" % inks.size())
 	_check(UiKit.dna_tier_ink(list[2]) == UiKit.MUTED, "A dormant DNA is MUTED")
+
+
+## A made-up man with `attr` (every rating 40 but those given) in `role`.
+func _made_up(role: String, attr: Dictionary, height := 185.0, role2 := "") -> Dictionary:
+	var a := {}
+	for k in ATTRIBUTES.KEYS:
+		a[k] = 40.0
+	for k in attr:
+		a[k] = float(attr[k])
+	return {"generated": true, "role": role, "role2": role2, "height_cm": height, "attr": a}
+
+
+## Made-up young men (director 18 Dec 2026, "His best-suited one"): one
+## dormant DNA his line can hold, the one his ratings suit best, a DNA of two
+## or three ratings at their average ("Average them", 21 Dec); never Tagger
+## from ratings.
+func _test_made_up_young_dna() -> void:
+	# His worked example: Contested ball 72, Vision 60, Pressure 55.
+	var mid := _made_up("MID", {"contested_ball": 72, "vision": 60, "pressure": 55})
+	MadeUpDNA.young([mid])
+	_check(mid.get("dna", []) == [{"dna": "Contested Bull", "tier": "Bronze", "locked": true}],
+			"His example: a made-up mid with Contested ball 72, Vision 60, Pressure 55 gets a dormant Contested Bull (%s)" % str(mid.get("dna")))
+	# The question box's example: Playmaker averages 50, 50 and 80 to 60.
+	var pm := _made_up("MID", {"contested_ball": 72, "kicking": 50, "handballing": 50, "vision": 80})
+	_check(is_equal_approx(MadeUpDNA.suits(pm, "Playmaker"), 60.0), "Playmaker suits him at the average, 60")
+	_check(MadeUpDNA.best_suited(pm) == "Contested Bull", "Contested ball 72 beats Playmaker 60 (%s)" % MadeUpDNA.best_suited(pm))
+	# Tagger is never from ratings: a Pressure 99 mid is not one.
+	var hunter := _made_up("MID", {"pressure": 99})
+	_check(MadeUpDNA.best_suited(hunter) != "Tagger", "Pressure 99 makes no Tagger (%s)" % MadeUpDNA.best_suited(hunter))
+	for d in GameDB.DNA_NAMES:
+		_check(MadeUpDNA.rating_keys(d).size() == (PlayerDNA.BOOSTS[d] as Array).size(),
+				"Each rating %s boosts reads back to a key (%s)" % [d, str(MadeUpDNA.rating_keys(d))])
+	_check(MadeUpDNA.rating_keys("Brick Wall") == ["one_on_one", "strength", "contested_marking"],
+			"Brick Wall: One-on-one, Strength, Contested marking (%s)" % str(MadeUpDNA.rating_keys("Brick Wall")))
+	for l in MadeUpDNA.LINE_KEY:
+		_check(not MadeUpDNA.line_dna(l).is_empty() and not MadeUpDNA.line_dna(l).has("Tagger"),
+				"%s holds DNA, never Tagger from ratings" % l)
+	# Lines: a key defender holds no Lockdown; a mid who also defends no Two Way Runner.
+	var kd := _made_up("DEF", {"pressure": 99, "contested_ball": 99}, 195.0)
+	_check(not MadeUpDNA.can_hold(kd).has("Lockdown") and MadeUpDNA.can_hold(kd).has("Interceptor"),
+			"A key defender holds no Lockdown (%s)" % str(MadeUpDNA.can_hold(kd)))
+	var md := _made_up("MID", {}, 185.0, "DEF")
+	_check(not MadeUpDNA.can_hold(md).has("Two Way Runner") and MadeUpDNA.can_hold(md).has("Dasher"),
+			"A mid who also defends holds no Two Way Runner (%s)" % str(MadeUpDNA.can_hold(md)))
+	var kf := _made_up("FWD", {}, 196.0)
+	_check(MadeUpDNA.can_hold(kf) == ["Sharpshooter", "Gorilla", "Ruckcraft", "Aerial Threat"],
+			"A key forward's four (%s)" % str(MadeUpDNA.can_hold(kf)))
+	var gf := _made_up("FWD", {}, 180.0)
+	_check(not MadeUpDNA.can_hold(gf).has("Ruckcraft"), "Ruckcraft is a key forward's only")
+	# A real man, or one who already holds DNA (a son), is left alone.
+	var real := _made_up("MID", {"contested_ball": 90})
+	real["generated"] = false
+	var held := _made_up("MID", {"contested_ball": 90})
+	held["dna"] = [{"dna": "Playmaker", "tier": "Bronze", "locked": true}]
+	MadeUpDNA.young([real, held])
+	_check(not real.has("dna"), "A real man gets no made-up DNA")
+	_check(held["dna"] == [{"dna": "Playmaker", "tier": "Bronze", "locked": true}], "DNA he already holds stays as it is")
+	# A couple of Taggers a class, at random, from its mids.
+	var cls: Array = []
+	for i in 10:
+		cls.append(_made_up("MID" if i < 5 else "DEF", {"contested_ball": 70}))
+	MadeUpDNA.young(cls)
+	MadeUpDNA.taggers(cls, Prospects._rng_for("t"))
+	var tags := cls.filter(func(q): return q["dna"] == [{"dna": "Tagger", "tier": "Bronze", "locked": true}])
+	_check(tags.size() == MadeUpDNA.TAGGERS_A_CLASS and tags.all(func(q): return q["role"] == "MID"),
+			"Two of the class's mids are dormant Taggers (%d)" % tags.size())
+	# A son already holding his father's DNA is never made a Tagger.
+	var son := _made_up("MID", {"contested_ball": 70})
+	son["dna"] = [{"dna": "Engine", "tier": "Bronze", "locked": true}, {"dna": "Playmaker", "tier": "Bronze", "locked": true}]
+	var other := _made_up("MID", {"contested_ball": 70})
+	MadeUpDNA.young([other])
+	MadeUpDNA.taggers([son, other], Prospects._rng_for("t2"))
+	_check(son["dna"].size() == 2 and str(other["dna"][0]["dna"]) == "Tagger",
+			"A son keeps his DNA; the other mid is the Tagger (%s, %s)" % [str(son["dna"]), str(other["dna"])])
+
+
+## Made-up grown men (director 18 Dec 2026, "Real tier from his ratings"):
+## ranked against the real men who can hold each DNA, tiers at the real
+## list's shares, his 4 best ("Up to 4, best tiers", 21 Dec), else dormant.
+func _test_made_up_grown_dna() -> void:
+	var board: Array = []
+	for i in range(100, 0, -1):
+		board.append(float(i))
+	var want := {100.0: "Legend", 99.0: "Legend", 98.0: "Hall of Fame", 96.0: "Hall of Fame", 95.0: "Gold",
+			94.0: "Gold", 93.0: "Silver", 87.0: "Silver", 86.0: "Bronze", 68.0: "Bronze", 67.0: "", 10.0: ""}
+	for s in want:
+		_check(MadeUpDNA.tier_on(float(s), board) == str(want[s]),
+				"On a board of 100, %d (place %d) is %s (%s)" % [int(s), 101 - int(s), str(want[s]), MadeUpDNA.tier_on(float(s), board)])
+	_check(MadeUpDNA.tier_on(99.0, []) == "", "No real men, no tier")
+	# 100 real mids, Contested ball 1 to 100, everything else 50; the made-up man's other ratings 0.
+	var real: Array = []
+	for i in range(1, 101):
+		var r := _made_up("MID", {"contested_ball": i})
+		for k in r["attr"]:
+			if k != "contested_ball":
+				r["attr"][k] = 50.0
+		r["generated"] = false
+		real.append(r)
+	var places := {99: "Legend", 96: "Hall of Fame", 94: "Gold", 87: "Silver", 68: "Bronze"}
+	for cb in places:
+		var m := _made_up("MID", {"contested_ball": cb})
+		for k in m["attr"]:
+			if k != "contested_ball":
+				m["attr"][k] = 0.0
+		MadeUpDNA.grown([m], real)
+		_check(m["dna"] == [{"dna": "Contested Bull", "tier": str(places[cb]), "locked": false}],
+				"Contested ball %d, place %d of 100 real mids: a %s Contested Bull (%s)" % [cb, 101 - cb, str(places[cb]), str(m["dna"])])
+	var low := _made_up("MID", {"contested_ball": 60})
+	for k in low["attr"]:
+		if k != "contested_ball":
+			low["attr"][k] = 0.0
+	MadeUpDNA.grown([low], real)
+	_check(low["dna"] == [{"dna": "Contested Bull", "tier": "Bronze", "locked": true}],
+			"Outside the top third: his best-suited one, dormant (%s)" % str(low["dna"]))
+	# Against the loaded start's real men: a made-up man with every rating 99
+	# who plays mid and forward earns 7, keeps 4, all Legend, in his order.
+	var star := _made_up("MID", {}, 185.0, "FWD")
+	for k in star["attr"]:
+		star["attr"][k] = 99.0
+	MadeUpDNA.grown([star])
+	var got: Array = (star["dna"] as Array).map(func(d): return "%s %s" % [d["dna"], d["tier"]])
+	_check(got == ["Contested Bull Legend", "Playmaker Legend", "Engine Legend", "Two Way Runner Legend"],
+			"An all-99 mid-forward keeps his 4 best, all Legend (%s)" % str(got))
+	# A copy of Patrick Cripps's ratings is a Legend Contested Bull against the real list.
+	var cripps := {}
+	for p in GameDB.players:
+		if str(p.get("first", "")) == "Patrick" and str(p.get("last", "")) == "Cripps":
+			cripps = p
+	_check(not cripps.is_empty(), "Patrick Cripps is in the loaded start")
+	if not cripps.is_empty():
+		var copy := {"generated": true, "role": str(cripps["role"]), "apos": Rating.apos_of(cripps),
+				"attr": (cripps["attr"] as Dictionary).duplicate()}
+		MadeUpDNA.grown([copy])
+		_check(copy["dna"].size() >= 1 and copy["dna"][0] == {"dna": "Contested Bull", "tier": "Legend", "locked": false},
+				"A made-up man with Cripps's ratings: Legend Contested Bull first (%s)" % str(copy["dna"]))
+	# The real men's own places, re-ranked on a DNA's board, land at the shares.
+	var boards := MadeUpDNA.real_boards(GameDB.players)
+	var cb_board: Array = boards["Contested Bull"]
+	var count := {}
+	for s in cb_board:
+		var t := MadeUpDNA.tier_on(float(s), cb_board)
+		count[t] = int(count.get(t, 0)) + 1
+	var n := cb_board.size()
+	_check(n > 100, "Contested Bull's real board has the league's mids (%d)" % n)
+	_check(int(count.get("Legend", 0)) <= int(n * 0.02) + 1 and int(count.get("Legend", 0)) >= 1,
+			"About 2%% of real mids would be Legends (%d of %d)" % [int(count.get("Legend", 0)), n])
+	var top_third := n - int(count.get("", 0))
+	_check(absf(float(top_third) / n - 1.0 / 3.0) < 0.03, "About a third would hold it (%d of %d)" % [top_third, n])
+
+
+## The makers give every made-up man his DNA: a generated draft class (young,
+## two Taggers), state-league depth (young) and an expansion club's first list
+## (grown).
+func _test_made_up_dna_made() -> void:
+	var cls := Prospects.generate_class(2031, 5)
+	var bad := cls.filter(func(q): return (q.get("dna", []) as Array).size() != 1 or not bool(q["dna"][0]["locked"]))
+	_check(not cls.is_empty() and bad.is_empty(), "Every made-up draftee holds one dormant DNA (%d of %d not)" % [bad.size(), cls.size()])
+	var tags := cls.filter(func(q): return str(q["dna"][0]["dna"]) == "Tagger")
+	_check(tags.size() == 2, "A class has a couple of Taggers (%d)" % tags.size())
+	_check(Prospects.generate_class(2031, 5).map(func(q): return q["dna"]) == cls.map(func(q): return q["dna"]),
+			"The same class gets the same DNA")
+	var depth := Prospects.generate_depth_pool(20, 2027, "x")
+	_check(depth.all(func(q): return (q.get("dna", []) as Array).size() == 1 and bool(q["dna"][0]["locked"])),
+			"State-league depth: one dormant DNA each")
+	var first := Expansion.foundation_list("TAS", 2027, 7)
+	var active := 0
+	var over := 0
+	for q in first:
+		var dna: Array = q.get("dna", [])
+		if dna.is_empty() or dna.size() > MadeUpDNA.MAX_DNA:
+			over += 1
+		for d in dna:
+			if not bool(d["locked"]):
+				active += 1
+	_check(not first.is_empty() and over == 0, "An expansion club's first list: 1 to 4 DNA each (%d not)" % over)
+	_check(active > 0, "Its best men earn real tiers (%d active DNA)" % active)
 
 
 ## The older starts' DNA (21 Dec 2026, "Skip the page"): each man's DNA on the

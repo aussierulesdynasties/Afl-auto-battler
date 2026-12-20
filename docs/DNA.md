@@ -22,6 +22,7 @@ Read this before any work on the players' brain, player screens, ratings or DNA.
 | The game loads the list (`data/player_dna_2026.csv` into `p["dna"]`) | done, 17 Dec |
 | The 2026 draft class: his picks on the draft class page, every one a locked Bronze (`data/draftee_dna_2026.csv`) | done, 17 Dec |
 | Every listed man with no 2026 game: a locked Bronze each (`data/listed_dna_2026.csv`) | done, 17 Dec |
+| Made-up players: young men a dormant best-suited one, grown men real tiers from their ratings (`MadeUpDNA`) | built 21 Dec |
 | How each DNA makes him play, his tendencies, in his words (the DNA sheet) | all 19 in his words, 17 Dec (below) |
 | What a tier is worth: the boost ladder, ageing, sons | his rules, 17 Dec (below); plan in `docs/specs/dna-tiers.spec.md`; sons built 21 Dec, the rest not |
 | Screens show the DNA and its tier, a dormant one greyed, in place of the old Football DNA (`PlayerDNA`, `UiKit.dna_block`) | built 18 Dec; his look call (18 Dec): "Fix the Basketball line" (old traits show no tier) and "remove (est.) from the speed" |
@@ -117,11 +118,22 @@ they also play fwd"; no cap on DNA ("leave it uncapped for now"; for later caree
   is born with, he picked "His best-suited one": one dormant DNA, of those his line can hold, the one his ratings suit
   best (a made-up midfielder with Contested ball 72, Vision 60, Pressure 55 gets a dormant Contested Bull). Which
   rating each DNA uses is the one he picked (18 Dec, "What a tier is worth"). A son still inherits his father's DNA.
-  Not built.
+  Built 21 Dec (`MadeUpDNA.young`, called by `Prospects.generate_class` and `Prospects.generate_expansion_list`,
+  so draft classes, international prospects and state-league depth). His answers in the question box (21 Dec):
+  - A DNA that boosts two or three ratings: "Average them" (Playmaker with Kicking 50, Handballing 50, Vision 80
+    suits him at 60, so Contested ball 72 makes him a Contested Bull).
+  - Tagger never comes from ratings ("I pick them by hand"); his words: "just randomly assign a couple taggers every
+    draft it doesnt matter". Two made-up mids of each generated draft class, at random, get a dormant Tagger in place
+    of their best-suited one (`MadeUpDNA.taggers`).
+  - A made-up son: "Both". His own best-suited one, and his father's DNA on top (`FamilyTies`).
 - **Made-up grown men** (expansion clubs' lists): he picked "Real tier from his ratings": his ratings are
   compared with every real man in his line, and the best get tiers at the real list's shares (Legend the top 2%, Hall
   of Fame 5%, Gold 7%, Silver 14%, Bronze the top third), the rest a dormant DNA. Same rating per DNA as the young
-  men. Not built.
+  men. Built 21 Dec (`MadeUpDNA.grown`, called by `Expansion.foundation_list`: a Forge club's first list, a new
+  club's made-up list, and the made-up men who top up a real foundation list such as Gold Coast's in the older
+  starts; and by the expansion list `GameState` makes). Each DNA his line can hold is ranked against every real man
+  of the loaded start who can hold it; his place among them sets the tier. Question box (21 Dec), more than 4
+  earned: "Up to 4, best tiers". Example: a made-up man with Patrick Cripps's ratings is a Legend Contested Bull.
 - **The Club Forge's player** (21 Dec 2026, "update club forge with dna options"). He is an 18-year-old draft kid, so
   the line above does not reach him: "you know thats impossible, 22 games is required". Question box: "He picks up
   to 4, dormant" (1 to 4 of the DNA his positions can hold, each a locked Bronze); "He must pick one" (Save waits for
