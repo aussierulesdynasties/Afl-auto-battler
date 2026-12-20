@@ -23,7 +23,7 @@ Read this before any work on the players' brain, player screens, ratings or DNA.
 | The 2026 draft class: his picks on the draft class page, every one a locked Bronze (`data/draftee_dna_2026.csv`) | done, 17 Dec |
 | Every listed man with no 2026 game: a locked Bronze each (`data/listed_dna_2026.csv`) | done, 17 Dec |
 | How each DNA makes him play, his tendencies, in his words (the DNA sheet) | all 19 in his words, 17 Dec (below) |
-| What a tier is worth: the boost ladder, ageing, sons | his rules, 17 Dec (below); plan in `docs/specs/dna-tiers.spec.md`; nothing built |
+| What a tier is worth: the boost ladder, ageing, sons | his rules, 17 Dec (below); plan in `docs/specs/dna-tiers.spec.md`; sons built 21 Dec, the rest not |
 | Screens show the DNA and its tier, a dormant one greyed, in place of the old Football DNA (`PlayerDNA`, `UiKit.dna_block`) | built 18 Dec; his look call (18 Dec): "Fix the Basketball line" (old traits show no tier) and "remove (est.) from the speed" |
 | The old Football DNA and the 13 Dec roles retire from the game | later, on his say |
 | The brain plays each DNA | blocked: the brain has no per-player layer yet (rows 232, 233) |
@@ -286,8 +286,9 @@ He asked for the tier boost to be planned properly. The plan, with its requireme
 His words:
 
 - **Ageing.** "dna is also sort of insulation against the effects of aging, you dont unlearn class".
-- **Sons.** "and his sons inherit the dna"; "its not a new detail we've discussed this a few times". The game today
-  passes only the old Basketball background from father to son (`FamilyTies`), never a DNA.
+- **Sons.** "and his sons inherit the dna"; "its not a new detail we've discussed this a few times". Built 21 Dec:
+  a made-up son arrives with each of his father's DNA as a locked Bronze (`FamilyTies.inherit_dna`, below under
+  "Sons").
 - **Basketball background.** "basketball background is just for comedic effect, no gameplay impact". The
   switched-off old engine still lets it trim a player's clangers a little (`MatchSim.BASKETBALL_SPACE`); the brain
   gives it nothing. Who has it (18 Dec): "only pendles should have the basketball one", then "pendles and then one
@@ -451,6 +452,13 @@ key fwd with ruckcraft", "chris tarrant was key def/key fwd", "bryce gibbs was d
 mid/fwd", "dale thomas played mid/back", "adam cooney was a mid/fwd", "Ryan Griffen never played key forward ever once
 in his career". All 674 are in `data/past_fathers_dna.csv` (one row per DNA; source "director" or "stats"), read by
 `PastFathers.dna(id)`.
+
+Built 21 Dec: when `FamilyTies` makes a draftee a man's son, the son gets each of his father's DNA he does not hold
+yet as a locked Bronze (`FamilyTies.inherit_dna`); one he holds keeps his own tier. The father is a past father
+(`PastFathers.dna`) or a man who retired in this career (his DNA is on his retirement card, `departed_names`, from
+`GameState._departed_card`). A man who retired in a save written before 21 Dec has no DNA on his card, so a son of his
+gets none. A brother gets none (twins are the 19 Dec rule, below). Test: `tests/run_family_tests.gd`
+`_test_sons_inherit_dna` (a made-up son of Nathan Buckley; a son of Scott Pendlebury, a locked Bronze Playmaker).
 
 Real sons and twins (19 Dec): "if hes a son of a real player whose in our game he needs the same DNA, thats the
 entire point". Question box, "Locked Bronze, like game sons": a real son whose father is in the game (a past father or
