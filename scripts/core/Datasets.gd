@@ -54,7 +54,8 @@ const SECOND_TIER_KEY := "second_tier"
 ## STATE_LEAGUES_KEY or SECOND_TIER_KEY folder. The 2026 row also names
 ## "indigenous", "national_draft", "bests", "player_roles" (the director's
 ## roles for each player, GameDB.mark_player_roles), "player_dna" (his DNA
-## for each player, GameDB.mark_player_dna), "draftee_dna" (the draft
+## for each player, GameDB.mark_player_dna; the older starts carry it too,
+## ranked on each man's three seasons before the start), "draftee_dna" (the draft
 ## class's) and "listed_dna" (listed men with no 2026 game), which FILE_KEYS
 ## does not list.
 const _TABLE := {
@@ -71,6 +72,7 @@ const _TABLE := {
 		"list_additions": "res://data/legacy/2020/list_additions_2020.csv",
 		"list_addition_stats": "res://data/legacy/2020/list_addition_stats_2020.csv",
 		"attributes": "res://data/legacy/2020/attributes_2020.csv",
+		"player_dna": "res://data/legacy/2020/player_dna_2020.csv",
 		"list_types": "res://data/legacy/2020/list_types_2020.csv",
 		"second_tier": "res://data/legacy/second_tier",
 	},
@@ -112,6 +114,7 @@ const _TABLE := {
 		"list_additions": "res://data/legacy/2000/list_additions_2000.csv",
 		"list_addition_stats": "res://data/legacy/2000/list_addition_stats_2000.csv",
 		"attributes": "res://data/legacy/2000/attributes_2000.csv",
+		"player_dna": "res://data/legacy/2000/player_dna_2000.csv",
 		"second_tier": "res://data/legacy/second_tier",
 	},
 	# The 1990 start: lists rated on 1989, the season just played, built by
@@ -127,6 +130,7 @@ const _TABLE := {
 		"list_additions": "res://data/legacy/1990/list_additions_1990.csv",
 		"list_addition_stats": "res://data/legacy/1990/list_addition_stats_1990.csv",
 		"attributes": "res://data/legacy/1990/attributes_1990.csv",
+		"player_dna": "res://data/legacy/1990/player_dna_1990.csv",
 		"second_tier": "res://data/legacy/second_tier",
 	},
 	# The 2010 start: lists rated on 2009, coaches rated from their records
@@ -142,6 +146,7 @@ const _TABLE := {
 		"list_additions": "res://data/legacy/2010/list_additions_2010.csv",
 		"list_addition_stats": "res://data/legacy/2010/list_addition_stats_2010.csv",
 		"attributes": "res://data/legacy/2010/attributes_2010.csv",
+		"player_dna": "res://data/legacy/2010/player_dna_2010.csv",
 		"second_tier": "res://data/legacy/second_tier",
 	},
 }
