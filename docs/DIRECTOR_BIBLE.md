@@ -2653,6 +2653,7 @@ Every open question from chapters 1 to 9 is collected here once. Each carries it
 - **A vignette on every decision card (2026-11-12).** "Yes, every card": every decision card gets a vignette. (TODO row 162; 2.Q12)
 - **Autopilot is too harsh (2026-11-12).** "Too harsh": soften it so a club on autopilot drifts to mid-table, not last. (TODO row 163; 8.Q3, 9.Q17)
 - **PR #1401 look passes (2026-11-12).** "Passes, merge it": copy voice pass 5, team builder and coaching (TODO row 134).
+- **Draft night look passes (2026-12-21).** Shown phone captures from main (the board on the clock, the stage on his pick, the rival picks replayed) with a critic's fault list, he chose "Approve it". The 7 Dec "ok show me" question is closed; the oval ring look stays dropped ("ok remove it").
 - **Teaching (2026-11-12).** Already ruled 2026-11-04: "Teaching is XP scaling, not the season-ceiling point"; the stale open question 4.Q1 is closed.
 - **The draft needs list room (2026-11-12).** "Must make room": if your list is full, the draft does not start until you delist enough players for three picks or trade the picks away. Rival clubs delist their weakest the same way. (TODO row 164)
 - **Press line reworded (2026-11-12).** "Yes, reword it": the design bible's press bullet now reads "Every answer carries a named risk: the odds of each outcome are shown before you answer." (1.Q6)

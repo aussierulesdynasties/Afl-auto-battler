@@ -64,7 +64,8 @@ static func retired_entries(cards: Dictionary, year: int) -> Array:
 		out.append({"id": str(id), "age": age,
 				"club": str(c.get("club", "")), "retired": true,
 				"generic": str(c.get("generic_name", "")), "real": _real_last(c),
-				"basketball": int(c.get("basketball", 0)), "fs": c.get("fs_clubs", [])})
+				"basketball": int(c.get("basketball", 0)), "fs": c.get("fs_clubs", []),
+				"dna": (c.get("dna", []) as Array).duplicate()})
 	return out
 
 
@@ -148,7 +149,7 @@ static func assign(cls: Array, year: int, career_seed: int, entries: Array) -> i
 
 
 ## `p` becomes `other`'s son or brother: the tie, his surname, his Basketball
-## background (a son).
+## background and his DNA (a son).
 static func _relate(p: Dictionary, relation: String, other: Dictionary) -> void:
 	p["family"] = [{"relation": relation, "id": str(other["id"]), "club": str(other["club"]),
 			"former": bool(other["retired"])}]
@@ -163,6 +164,36 @@ static func _relate(p: Dictionary, relation: String, other: Dictionary) -> void:
 	# director #2344 sign-off: "inherited by his father-son children").
 	if relation == "son of" and int(other.get("basketball", 0)) > 0:
 		FootballDNA.give(p, "basketball", int(other["basketball"]), false)
+	# His sons inherit his DNA, each a locked Bronze (director, 18 Dec 2026,
+	# "Locked Bronze"; docs/specs/dna-tiers.spec.md FR-14).
+	if relation == "son of":
+		inherit_dna(p, other.get("dna", []))
+
+
+## The names of the DNA `p` holds (p["dna"], locked ones too), in his order.
+static func dna_names(p: Dictionary) -> Array:
+	var out: Array = []
+	for d in p.get("dna", []):
+		if d is Dictionary and str(d.get("dna", "")) != "":
+			out.append(str(d["dna"]))
+	return out
+
+
+## Give `p` each DNA in `names` he does not already hold, as a locked Bronze
+## (director, 18 Dec 2026: a son arrives with each of his father's DNA as a
+## "Locked Bronze"). A DNA he holds keeps his own tier. Example: a father with
+## Contested Bull and Goalsneak, a son with a Silver Goalsneak of his own: the
+## son adds a locked Bronze Contested Bull and keeps his Silver Goalsneak.
+static func inherit_dna(p: Dictionary, names: Array) -> void:
+	var held := dna_names(p)
+	var dna: Array = (p.get("dna", []) as Array).duplicate(true)
+	for n in names:
+		if str(n) == "" or held.has(str(n)):
+			continue
+		held.append(str(n))
+		dna.append({"dna": str(n), "tier": "Bronze", "locked": true})
+	if not dna.is_empty():
+		p["dna"] = dna
 
 
 ## Father-son ties for a generated class (after assign): every son of a man
