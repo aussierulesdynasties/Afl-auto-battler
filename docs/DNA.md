@@ -26,7 +26,7 @@ Read this before any work on the players' brain, player screens, ratings or DNA.
 | How each DNA makes him play, his tendencies, in his words (the DNA sheet) | all 19 in his words, 17 Dec (below) |
 | What a tier is worth: the boost ladder, ageing, sons | his rules, 17 Dec (below); plan in `docs/specs/dna-tiers.spec.md`; sons built 21 Dec, the rest not |
 | Screens show the DNA and its tier, a dormant one greyed, in place of the old Football DNA (`PlayerDNA`, `UiKit.dna_block`) | built 18 Dec; his look call (18 Dec): "Fix the Basketball line" (old traits show no tier) and "remove (est.) from the speed" |
-| The old Football DNA and the 13 Dec roles retire from the game | later, on his say |
+| The old Football DNA and the 13 Dec roles retire from the game (screens and today's engine) | his call 21 Dec: "Now, before the brain"; not built |
 | The brain plays each DNA | blocked: the brain has no per-player layer yet (rows 232, 233) |
 
 **Nothing in a match reads `p["dna"]` yet.** How each DNA makes a player play is in his own words under "How each
@@ -112,8 +112,11 @@ they also play fwd"; no cap on DNA ("leave it uncapped for now"; for later caree
   for life" ("What a tier is worth"). Built when the brain plays seasons.
 - **Learning new DNA**: "they can learn new dnas (max of 4) if they skill in different stats or learn a new position
   later in their career". Unicorn, Fine Wine, Wet-weather, Hothead and Basketball background are not DNA: "these
-  dont count toward the max dna count". Today 8 players hold 4, none more. How much skill or which position earns a new one is
-  not said yet.
+  dont count toward the max dna count". Today 8 players hold 4, none more. The bar (21 Dec, box): "Higher bar: Silver level". He
+  learns a new one only when his last 3 seasons' stats rank him at the Silver level (top 14% of his line, the line he
+  played most) in that DNA's stats, and it arrives at Bronze. Example: a Wing who moves to half back and whose
+  rebound 50s and metres gained reach the top 14% of defenders learns Dasher at Bronze, if he holds fewer than 4.
+  Built when the brain plays seasons.
 - **Made-up young men** (future draft classes, international prospects, state-league depth): asked which DNA one
   is born with, he picked "His best-suited one": one dormant DNA, of those his line can hold, the one his ratings suit
   best (a made-up midfielder with Contested ball 72, Vision 60, Pressure 55 gets a dormant Contested Bull). Which
@@ -297,7 +300,8 @@ A holder tries his DNA's thing more often than a player without it (18 Dec): "Tr
 first pick that day, "Same, no boost", after he was told that left the DNA changing only how well, never how often.
 Example: Francis Evans (Bronze Mosquito) and Jason Horne-Francis (no Mosquito) both have Pressure 55. In the front
 half Evans goes for more tackles than Horne-Francis, and tackles like a 57; Horne-Francis tackles like a 55. How much
-more often is not said: a brain number, null with a gap until he sets it.
+more often (21 Dec, box): "A bit: 12 of 20". Where a man without it tries it in 10 of 20 chances, a holder tries it
+in 12: a fifth more often, the same at every tier.
 
 ## What a tier is worth (17 and 18 Dec 2026)
 
@@ -504,8 +508,6 @@ sons in these starts are not built yet.
 
 ## Open
 
-- What his DNA sheet has not said yet: the last lines of "How each DNA makes him play" above.
-- `data/brain/adjust.json` `identity.traits` holds three lines from the old traits, made before the DNA: tagger
-  (brain job `tag`), interceptor (`intercept`) and crumber (`crumb`). Those three are the brain's own jobs, not DNA.
-  Every effect is null (gap S-trait-effects). Whether Tagger and Interceptor keep those lines is his call.
-- How much skill or which new position earns a new DNA (up to 4). Age never takes a DNA or a tier away (above).
+- The three old trait lines in the brain's rule file (tagger, interceptor, crumber, from before the DNA): "Remove
+  them" (21 Dec, box). Removed; the DNA is the one place that says how a Tagger, Interceptor or Goalsneak plays. The
+  brain's own jobs `tag`, `intercept` and `crumb` (`jobs.json`) stay: they are what a player is doing at one moment.

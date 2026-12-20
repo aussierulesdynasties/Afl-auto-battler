@@ -528,7 +528,7 @@ def check_brain_rules() -> list[str]:
     docs/research/AFL_PLAYER_BEHAVIOUR_RESEARCH.md; a method code names a real
     heading of the methods research and a repo code a real file; no number
     without a source; every gap line is still null and names a known gap; the
-    positions, plans, ratings, rated positions and traits are the game's own."""
+    positions, plans, ratings and rated positions are the game's own."""
     folder = os.path.join(ROOT, "data", "brain")
     if not os.path.isdir(folder):
         return []
@@ -587,7 +587,7 @@ def check_brain_rules() -> list[str]:
 
     # --- the lines ----------------------------------------------------------
     banned = re.compile(r"(?i)\bspots?\b")
-    named: dict[str, set[str]] = {"ratings": set(), "rated_positions": set(), "traits": set()}
+    named: dict[str, set[str]] = {"ratings": set(), "rated_positions": set()}
     counts = {"lines": 0, "gaps": 0}
     # BrainRules.LINE_KEYS: the only keys a line may carry.
     line_keys = {"id", "text", "value", "unit", "range", "src", "gap", "note", "job", "until", "side"}
@@ -674,11 +674,8 @@ def check_brain_rules() -> list[str]:
 
     ratings = const_list(read("scripts", "sim", "Attributes.gd"), "KEYS")
     positions = const_list(read("scripts", "sim", "Rating.gd"), "POSITIONS")
-    traits_src = read("scripts", "sim", "Traits.gd")
-    traits = set(re.findall(r'^\t"(\w+)": \{"label"', traits_src.split("const DEFS", 1)[-1], re.M))
     for what, have, known in (("rating", named["ratings"], ratings),
-                              ("rated position", named["rated_positions"], positions),
-                              ("trait", named["traits"], traits)):
+                              ("rated position", named["rated_positions"], positions)):
         if not have:
             problems.append(f"data/brain: names no {what}")
         for n in sorted(have - known):
