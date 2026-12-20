@@ -66,7 +66,7 @@ BRL,Aaron,Cornelius,2009,Key Forward,,est,45,47,30,33,42,28,57,65,21,31,72,12,36
 CAR,Andrew,Walker,2009,Gen. Defender,,est,66,38,34,41,59,49,70,14,33,17,21,4,21,59,26,10,35,25
 CAR,Jordan,Russell,2009,Gen. Defender,,est,63,49,35,15,48,51,66,17,37,25,42,6,19,59,53,11,55,80
 CAR,Marc,Murphy,2009,Midfielder,,est,62,62,60,68,70,76,63,7,21,67,65,21,71,35,57,32,51,92
-CAR,Bryce,Gibbs,2009,Midfielder,,est,60,74,45,66,77,75,78,15,22,61,62,20,68,35,59,20,40,92
+CAR,Bryce,Gibbs,2009,Gen. Defender,MID,est,60,74,45,66,77,75,78,15,22,61,62,20,68,35,59,20,40,92
 CAR,Chris,Judd,2009,Midfielder,,est,58,55,65,55,76,74,34,19,20,88,2,28,91,35,64,17,34,92
 CAR,Kade,Simpson,2009,Gen. Defender,,est,68,47,27,61,69,52,71,23,30,32,38,7,67,59,50,18,44,92
 CAR,Brock,McLean,2009,Midfielder,,est,59,29,59,31,64,63,55,6,17,64,82,21,44,35,62,12,35,80
@@ -107,7 +107,7 @@ COL,John,Anthony,2009,Key Forward,,est,46,50,40,31,39,26,60,64,30,28,67,5,33,13,
 COL,Scott,Pendlebury,2009,Midfielder,,est,61,24,57,61,72,75,67,8,24,71,60,24,62,35,50,15,43,77
 COL,Shane,O'Bree,2009,Midfielder,,est,58,21,56,18,60,68,40,5,28,73,1,24,36,35,68,9,32,92
 COL,Luke,Ball,2009,Midfielder,,est,57,1,59,4,55,63,44,10,23,74,6,24,38,35,80,9,42,74
-COL,Dale,Thomas,2009,Gen. Forward,,est,67,31,46,68,55,44,64,21,22,33,59,8,65,19,44,30,58,81
+COL,Dale,Thomas,2009,Midfielder,DEF,est,67,31,46,68,55,44,64,21,22,33,59,8,65,19,44,30,58,81
 COL,Anthony,Corrie,2009,Mid-Forward,,est,59,34,47,32,51,41,48,17,27,37,31,7,35,27,42,22,59,12
 COL,Leigh,Brown,2009,Key Forward,,est,45,32,59,35,34,32,42,39,45,32,4,15,35,13,41,30,37,85
 COL,Nathan,Brown,2009,Key Defender,,est,46,29,47,18,27,36,40,32,69,22,38,3,12,72,28,6,48,52
@@ -176,7 +176,7 @@ FRE,Ryan,Crowley,2009,Midfielder,,est,57,29,45,3,53,43,50,26,16,43,44,13,33,35,4
 FRE,David,Mundy,2009,Midfielder,,est,58,48,53,23,58,55,62,25,24,43,33,14,43,35,48,22,48,92
 FRE,Luke,McPharlin,2009,Key Defender,,est,47,41,40,35,46,33,65,48,43,31,34,6,34,72,22,34,33,75
 FRE,Clayton,Hinkley,2009,Midfielder,,est,66,1,18,43,38,38,44,14,16,28,39,7,48,19,39,19,50,34
-FRE,Chris,Tarrant,2009,Key Defender,,est,46,58,42,25,38,39,51,29,88,26,46,4,21,72,30,6,54,92
+FRE,Chris,Tarrant,2009,Key Defender,FWD,est,46,58,42,25,38,39,51,29,88,26,46,4,21,72,30,6,54,92
 FRE,Scott,Thornton,2009,Gen. Defender,,est,65,43,32,15,40,42,54,16,35,20,88,3,33,59,21,21,66,63
 FRE,Chris,Mayne,2009,Key Forward,,est,46,39,31,30,39,28,54,50,27,33,75,9,31,13,35,67,65,22
 FRE,Steven,Dodd,2009,Gen. Defender,,est,64,63,21,15,43,57,58,18,54,26,38,4,14,59,34,7,42,92
@@ -488,7 +488,7 @@ WBD,Andrejs,Everitt,2009,Gen. Defender,,est,66,20,27,28,48,40,58,22,40,21,20,4,3
 WBD,Daniel,Cross,2009,Midfielder,,est,57,69,60,11,45,96,68,28,31,67,61,24,35,35,63,12,44,85
 WBD,Matthew,Boyd,2009,Midfielder,,est,59,78,78,49,73,89,64,9,26,86,81,31,53,35,54,17,49,92
 WBD,Brad,Johnson,2009,Gen. Forward,,est,66,88,59,68,76,44,81,47,19,28,52,4,82,19,40,51,31,92
-WBD,Shaun,Higgins,2009,Mid-Forward,,est,59,51,61,56,64,55,62,29,17,41,61,11,75,27,40,45,43,74
+WBD,Shaun,Higgins,2009,Midfielder,FWD,est,59,51,61,56,64,55,62,29,17,41,61,11,75,27,40,45,43,74
 WBD,Mitch,Hahn,2009,Mid-Forward,,est,58,46,73,20,47,40,48,34,25,40,86,8,54,27,50,46,53,92
 WBD,Lindsay,Gilbee,2009,Gen. Defender,,est,68,56,48,83,77,43,64,11,37,23,65,6,43,59,30,26,62,88
 WBD,Nathan,Eagleton,2009,Midfielder,,est,58,45,52,36,64,53,70,10,18,28,39,9,65,35,39,22,59,92
@@ -498,7 +498,7 @@ WBD,Daniel,Giansiracusa,2009,Gen. Forward,,est,64,42,48,52,65,47,67,13,21,40,64,
 WBD,Callan,Ward,2009,Mid-Forward,,est,59,31,46,35,48,50,41,21,23,46,44,11,37,27,56,23,43,81
 WBD,Ben,Hudson,2009,Ruck,,est,32,29,66,29,18,59,33,25,27,62,45,66,16,27,48,6,16,88
 WBD,Ryan,Griffen,2009,Midfielder,,est,64,38,53,80,69,60,46,9,17,57,63,19,61,35,54,21,37,81
-WBD,Adam,Cooney,2009,Midfielder,,est,59,47,58,49,68,84,50,7,17,77,25,25,46,35,41,19,47,85
+WBD,Adam,Cooney,2009,Midfielder,FWD,est,59,47,58,49,68,84,50,7,17,77,25,25,46,35,41,19,47,85
 WBD,Brennan,Stack,2009,Gen. Forward,,est,64,18,31,26,42,36,45,22,24,33,62,7,47,19,36,40,46,12
 WBD,Josh,Hill,2009,Key Forward,,est,46,52,45,47,50,35,54,62,24,33,56,5,58,13,47,57,50,85
 WBD,Jason,Akermanis,2009,Gen. Forward,,est,65,58,69,58,65,46,66,20,20,39,42,10,77,19,52,56,32,88
