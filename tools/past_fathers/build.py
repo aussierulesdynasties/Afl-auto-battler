@@ -18,6 +18,8 @@ already in the repo.
                  data/player_relations.csv, matched by the father's name (the
                  drafting club breaks a tie between namesakes). Such a man is
                  never a made-up draftee's father (PastFathers.entries).
+                 data/past_fathers_sons.csv names each such son with his birth
+                 date (son_dobs), so the game can give him his father's DNA.
   left out       anyone on a 2026 list (data/player_history_2026.csv slug, or the
                  same name and birth date in data/players_enriched_2026.csv
                  or data/list_additions_2026.csv):
@@ -39,6 +41,8 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 ERAS = ["1990s", "2000s", "2010s", "2020s"]
 OUT = os.path.join(ROOT, "data", "past_fathers.csv")
+## Each real son of a man in OUT, with his birth date (son_dobs).
+SONS_OUT = os.path.join(ROOT, "data", "past_fathers_sons.csv")
 FS_GAMES = 100
 LAST_REAL = 2025
 SAME_CLUB = {"FOO": "WBD", "BRB": "BRL"}
@@ -53,30 +57,94 @@ def rows(*parts):
 
 def real_sons(men):
     """{id: "Son One;Son Two"} for the men in `men` who have a real son in the AFL."""
-    links = []  # (father name, son name, son's club)
+    sons = {}
+    for f_id, son in son_links(men):
+        got = sons.setdefault(f_id, [])
+        if son["name"] not in got:
+            got.append(son["name"])
+    return {k: ";".join(sorted(v)) for k, v in sons.items()}
+
+
+def _links():
+    """(father name, son dict) for every sourced father-son link. The son dict has
+    name, first, last, club (his drafting or listed club), year (his draft year, 0
+    when unknown) and dob ("" when the source gives none)."""
+    links = []
     for era in ERAS:
         for r in rows("data", "legacy", era, "drafts.csv"):
             m = re.search(r"\(\s*(.+?)\s*\)", r["flag_detail"]) if r["flag"] == "father_son" else None
             if m:
-                links.append((m.group(1), "%s %s" % (r["first"].strip(), r["last"].strip()), r["club"].strip()))
+                links.append((m.group(1), {"name": "%s %s" % (r["first"].strip(), r["last"].strip()),
+                                           "first": r["first"].strip(), "last": r["last"].strip(),
+                                           "club": r["club"].strip(), "year": int(r["year"]), "dob": ""}))
     for r in rows("data", "player_relations.csv"):
         if r["relation"].strip() == "son of":
             links.append(("%s %s" % (r["other_first"].strip(), r["other_last"].strip()),
-                          "%s %s" % (r["first"].strip(), r["last"].strip()), r["club"].strip()))
+                          {"name": "%s %s" % (r["first"].strip(), r["last"].strip()),
+                           "first": r["first"].strip(), "last": r["last"].strip(),
+                           "club": r["club"].strip(), "year": 0, "dob": r["dob"].strip()}))
+    return links
+
+
+def son_links(men):
+    """(father id, son dict) for the men in `men` with a real son in the AFL, each link
+    once (a son named twice, by a draft and by player_relations.csv, keeps the first)."""
+    links = _links()
     by_name = {}
     for m in men:
         by_name.setdefault(("%s %s" % (m["first"], m["last"])).lower(), []).append(m)
-    sons = {}
-    for dad, son, club in links:
+    out = []
+    seen = set()
+    for dad, son in links:
         same = by_name.get(dad.lower(), [])
         if len(same) > 1:   # namesakes: the one who played for the son's club
-            club = HEIR.get(SAME_CLUB.get(club, club), SAME_CLUB.get(club, club))
+            club = HEIR.get(SAME_CLUB.get(son["club"], son["club"]), SAME_CLUB.get(son["club"], son["club"]))
             same = [m for m in same if club in {HEIR.get(c, c) for c in m["clubs"]}]
-        if len(same) == 1:
-            got = sons.setdefault(same[0]["id"], [])
-            if son not in got:
-                got.append(son)
-    return {k: ";".join(sorted(v)) for k, v in sons.items()}
+        if len(same) == 1 and (same[0]["id"], son["name"]) not in seen:
+            seen.add((same[0]["id"], son["name"]))
+            out.append((same[0]["id"], son))
+    return out
+
+
+def son_dobs(men):
+    """Rows for data/past_fathers_sons.csv: each real son of a man in `men` with his
+    birth date, so the game finds him by name and birth date (PastFathers.father_of),
+    never by name alone (two Callum Browns, two Josh Kennedys are on the lists). The
+    birth date is the source's own (player_relations.csv), else the list rows that
+    name him at his drafting club in or after his draft year (data/legacy/<era>/lists.csv
+    and the 2026 lists; each date they give),
+    else the one birth date every list row of that name gives. A son none of these
+    finds is left out and printed (one who has not reached a list yet)."""
+    listed = {}   # (first, last) lower -> [(year, club, dob)]
+    for era in ERAS:
+        for r in rows("data", "legacy", era, "lists.csv"):
+            if r["dob"].strip() != "":
+                listed.setdefault((r["first"].strip().lower(), r["last"].strip().lower()), []).append(
+                    (int(r["year"]), SAME_CLUB.get(r["club"].strip(), r["club"].strip()), r["dob"].strip()))
+    for name in ("players_enriched_2026.csv", "list_additions_2026.csv", "draftees_2026.csv"):
+        for r in rows("data", name):
+            if r.get("dob", "").strip() != "":
+                listed.setdefault((r["first"].strip().lower(), r["last"].strip().lower()), []).append(
+                    (2026, SAME_CLUB.get(r.get("club", "").strip(), r.get("club", "").strip()), r["dob"].strip()))
+    out = []
+    for f_id, son in son_links(men):
+        dobs = [son["dob"]] if son["dob"] != "" else []
+        how = "player_relations.csv"
+        seen = listed.get((son["first"].lower(), son["last"].lower()), [])
+        if not dobs:
+            club = SAME_CLUB.get(son["club"], son["club"])
+            at_club = sorted({d for (y, c, d) in seen if c == club and y >= son["year"]})
+            anywhere = sorted({d for (y, c, d) in seen})
+            if at_club:   # two dates at his own club are one man written two ways (Jake Waterman)
+                dobs, how = at_club, "list at his drafting club"
+            elif len(anywhere) == 1:
+                dobs, how = anywhere, "the one list birth date of his name"
+        if not dobs:
+            print("no birth date for %s, son of %s" % (son["name"], f_id))
+        for dob in dobs:
+            out.append({"father_id": f_id, "first": son["first"], "last": son["last"], "dob": dob, "how": how})
+    out.sort(key=lambda r: (r["father_id"], r["last"], r["first"], r["dob"]))
+    return out
 
 
 def build():
@@ -136,10 +204,11 @@ def build():
                     "games": ";".join("%s:%d" % (c, by[c]) for c in sorted(by, key=lambda c: (-by[c], c))),
                     "source": SOURCE + aid, "clubs": list(by)})
     sons = real_sons(out)
+    sons_rows = son_dobs(out)
     for m in out:
         m["real_sons"] = sons.get(m["id"], "")
         del m["clubs"]
-    return out
+    return out, sons_rows
 
 
 def text(out):
@@ -151,18 +220,32 @@ def text(out):
     return buf.getvalue()
 
 
+def sons_text(sons_rows):
+    buf = io.StringIO(newline="")
+    w = csv.DictWriter(buf, fieldnames=["father_id", "first", "last", "dob", "how"], lineterminator="\n")
+    w.writeheader()
+    w.writerows(sons_rows)
+    return buf.getvalue()
+
+
 def main():
-    body = text(build())
+    men, sons_rows = build()
+    files = [(OUT, text(men)), (SONS_OUT, sons_text(sons_rows))]
     if "--check" in sys.argv:
-        with open(OUT, encoding="utf-8", newline="") as f:
-            if f.read() != body:
-                print("data/past_fathers.csv is stale: run python tools/past_fathers/build.py")
-                return 1
-        print("data/past_fathers.csv matches the data")
-        return 0
-    with open(OUT, "w", encoding="utf-8", newline="") as f:
-        f.write(body)
-    print("wrote %d men to data/past_fathers.csv" % (body.count("\n") - 1))
+        bad = 0
+        for path, body in files:
+            name = os.path.relpath(path, ROOT).replace(os.sep, "/")
+            with open(path, encoding="utf-8", newline="") as f:
+                if f.read() != body:
+                    print("%s is stale: run python tools/past_fathers/build.py" % name)
+                    bad = 1
+                else:
+                    print("%s matches the data" % name)
+        return bad
+    for path, body in files:
+        with open(path, "w", encoding="utf-8", newline="") as f:
+            f.write(body)
+        print("wrote %d rows to %s" % (body.count("\n") - 1, os.path.relpath(path, ROOT).replace(os.sep, "/")))
     return 0
 
 
