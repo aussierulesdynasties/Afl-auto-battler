@@ -139,9 +139,16 @@ static func is_wing(p: Dictionary) -> bool:
 ## A tagger: a midfielder whose game is stopping others - elite pressure
 ## that clearly outweighs both his ball-winning and his running. A star
 ## ball-winner who can also tackle is an inside midfielder, not a tagger.
-## The old Football DNA's Tagger no longer counts (director, 21 Dec 2026:
-## "Now, before the brain"; "No DNA edges until the brain").
+## A man who holds the Tagger DNA is a tagger, dormant or not ("i think locked
+## bronze through to legend all do it the same amount", 17 Dec): the director's
+## Taggers are the ones who tag. The rest of this test is only for a man with no
+## DNA list at all.
 static func is_tagger(p: Dictionary) -> bool:
+	if p.has("dna"):
+		for d in p["dna"]:
+			if str((d as Dictionary).get("dna", "")) == "Tagger":
+				return true
+		return false
 	if str(p.get("role", "")) != "MID" or not p.has("attr"):
 		return false
 	var mid_view := p.duplicate()
