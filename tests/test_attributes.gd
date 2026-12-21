@@ -620,7 +620,7 @@ func _test_older_starts_dna() -> void:
 		for row in GameDB._read_dicts(path):
 			var key := "%s|%s %s" % [str(row["club"]), str(row["first"]), str(row["last"])]
 			if not GameDB.DNA_NAMES.has(str(row["dna"])) or not GameDB.DNA_TIERS.has(str(row["tier"])) \
-					or not ["stats", "twin", "by hand"].has(str(row["source"])) \
+					or not ["stats", "twin", "by hand", "best suited"].has(str(row["source"])) \
 					or (str(row["locked"]) == "yes" and str(row["tier"]) != "Bronze") or seen.has(key + "|" + str(row["dna"])):
 				bad.append("%s: %s %s %s" % [key, row["dna"], row["tier"], row["source"]])
 			seen[key + "|" + str(row["dna"])] = true
@@ -633,6 +633,10 @@ func _test_older_starts_dna() -> void:
 			by_key["%s|%s %s" % [str(p.get("data_club", "")), str(p["first"]), str(p["last"])]] = p
 			if not (p.get("dna", []) as Array).is_empty():
 				holding += 1
+		# A real son's father who was only a list addition is in the file too ("best suited").
+		for p in GameDB.list_additions:
+			by_key["%s|%s %s" % [str(p.get("data_club", "")), str(p["first"]), str(p["last"])]] = p
+			by_key["%s|%s %s" % [str(p.get("club", "")), str(p["first"]), str(p["last"])]] = p
 		var unmatched := []
 		for k in seen:
 			if not by_key.has(str(k).rsplit("|", true, 1)[0]):
