@@ -130,21 +130,20 @@
 			6
 		],
 		"unit": "m",
-		"text": "How far off the ball, on his own goal's side of it, a man holds off a contest to take the ball out of it: 4 to 6 m, measured in 3 of 8 ball-ups. The builder uses it for a playmaker while his ball winners go in, halfway between the two.",
+		"text": "How far off the ball, on his own goal's side of it, a man holds off a contest to take the ball out of it: 4 to 6 m, measured in 3 of 8 ball-ups. The builder uses it for a mid holding off while a team-mate goes in, halfway between the two.",
 		"src": [
-			"GF26",
-			"DIR-2026-12-13-MIDROLES"
+			"GF26"
 		]
 	},
 	"mid_minds": {
-		"text": "Whom a Defensive mid goes head to head with: the other side's best mid, taken as the highest rated of their three in the square who is not a Defensive mid himself; a second Defensive mid takes the next. The ratings and the order are the builder's reading: he said only \"the other team's best mid\".",
+		"text": "Whom each mid in the square minds: a mid set to tag minds his man and that man minds him back; the rest the man in the position opposite (C against C), or whoever of theirs is left. A tag is set by hand; the opposite is the builder's reading.",
 		"src": [
-			"DIR-2026-12-13-ROLES17",
-			"TAG26"
+			"DIR-2026-12-18-DNA-CABLE",
+			"GF26"
 		]
 	},
 	"mid_pairs": {
-		"text": "Opposing mids start shoulder to shoulder, an arm's reach apart: a pair where each ruck taps it, his Playmaker there if he has one, and the third pair behind one ruck or the other, even chances (some clubs put two behind, some two ahead). Which pair goes where is the builder's reading. With no roles on either side the mids start as before: one level, one ahead, one behind.",
+		"text": "With a tag set, opposing mids start shoulder to shoulder, an arm's reach apart: a pair where each ruck taps it, and the third pair behind one ruck or the other, even chances (some clubs put two behind, some two ahead); which side chooses first is an even chance, and it takes the pair with its level mid in it; the Tagger stands beside his man. Which pair goes where is the builder's reading. With no tag set the mids start as his picked board has them: one level, one ahead, one behind.",
 		"src": [
 			"GF26",
 			"ABC24"
@@ -822,12 +821,13 @@
 			4.0
 		],
 		"unit": "s",
-		"text": "How long a man runs with the ball, from when he starts, before he gets rid of it, when nobody makes him do it sooner.",
+		"text": "How long a man runs with the ball, from when he starts, before he gets rid of it, when nobody makes him do it sooner. A check, not a setting.",
 		"src": [
 			"DIR-2026-12-13-HOLDER",
-			"WOODS19"
+			"WOODS19",
+			"DIR-2026-12-22-THINK"
 		],
-		"note": "The director was told 2 to 4 seconds and kept it. It is counted from 0.7 s after he gathers it, when a man already running turns; one who gathers it standing still can be off sooner, and runs up to 0.7 s longer. In general play 6.8 in 100 disposals come 2-3 s after the gather and 4.3 after 3 s (WOODS19). The grand final study's own 2-4 s (on_ball.json hold_time) is a check, not this line's source."
+		"note": "The director was told 2 to 4 seconds and kept it. It is counted from 0.7 s after he gathers it, when a man already running turns; one who gathers it standing still can be off sooner, and runs up to 0.7 s longer. In general play 6.8 in 100 disposals come 2-3 s after the gather and 4.3 after 3 s (WOODS19). The grand final study's own 2-4 s (on_ball.json hold_time) is a check, not this line's source. Since 22 Dec nothing draws a run length: a man runs on while running is worth most to his side (DIR-2026-12-22-THINK), and how long the runs last is measured against this."
 	},
 	"clear_of_m": {
 		"value": 2.0,
@@ -1109,6 +1109,28 @@
 		"value": 6.4,
 		"unit": "m",
 		"text": "The two goal posts stand 6.4 m apart, and each behind post 6.4 m beyond its goal post (Law 3.3.1).",
+		"src": [
+			"LAWS26"
+		]
+	},
+	"goal_points": {
+		"value": 6,
+		"unit": "points",
+		"text": "A goal is the recording of six points (Laws, Part B definitions; Law 16.1.1).",
+		"src": [
+			"LAWS26"
+		]
+	},
+	"behind_points": {
+		"value": 1,
+		"unit": "points",
+		"text": "A behind is the recording of one point (Laws, Part B definitions; Law 16.1.2).",
+		"src": [
+			"LAWS26"
+		]
+	},
+	"out_on_the_full": {
+		"text": "A kick that crosses the Boundary Line without touching the ground, or hits or passes over a behind post, is Out of Bounds On the Full: a free kick against the kicker, taken where it crossed the line (Laws, Part B definitions; Law 18.10.2(a), 18.10.3).",
 		"src": [
 			"LAWS26"
 		]

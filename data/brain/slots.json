@@ -2970,11 +2970,10 @@
 						]
 					},
 					{
-						"text": "Once the ball is hit a forward does his role's job: lead (Key, General, High half), go at whoever is about to get it (Pressure) or stay near goal (Goal sneak). jobs.json has each.",
+						"text": "Once the ball is hit a forward plays his position (jobs.json), and goes for a loose ball when he is the first of his side to it.",
 						"src": [
-							"DIR-2026-12-13-FWDROLES"
-						],
-						"job": "lead"
+							"DIR-2026-12-21-GROUNDBALL"
+						]
 					}
 				],
 				"shape": {
@@ -3226,11 +3225,10 @@
 						]
 					},
 					{
-						"text": "Once the ball is hit a forward does his role's job: lead (Key, General, High half), go at whoever is about to get it (Pressure) or stay near goal (Goal sneak). jobs.json has each.",
+						"text": "Once the ball is hit a forward plays his position (jobs.json), and goes for a loose ball when he is the first of his side to it.",
 						"src": [
-							"DIR-2026-12-13-FWDROLES"
-						],
-						"job": "lead"
+							"DIR-2026-12-21-GROUNDBALL"
+						]
 					},
 					{
 						"text": "On a Win Contest plan one of the two high half-forwards is the extra man: after the throw he goes to the ball, making it 6 v 5 once the wings on the tap's side have joined. Which of the two goes is not ruled.",
@@ -3479,11 +3477,10 @@
 						]
 					},
 					{
-						"text": "Once the ball is hit a forward does his role's job: lead (Key, General, High half), go at whoever is about to get it (Pressure) or stay near goal (Goal sneak). jobs.json has each.",
+						"text": "Once the ball is hit a forward plays his position (jobs.json), and goes for a loose ball when he is the first of his side to it.",
 						"src": [
-							"DIR-2026-12-13-FWDROLES"
-						],
-						"job": "lead"
+							"DIR-2026-12-21-GROUNDBALL"
+						]
 					},
 					{
 						"text": "On a Win Contest plan one of the two high half-forwards is the extra man: after the throw he goes to the ball, making it 6 v 5 once the wings on the tap's side have joined. Which of the two goes is not ruled.",
@@ -3724,11 +3721,10 @@
 						]
 					},
 					{
-						"text": "Once the ball is hit a forward does his role's job: lead (Key, General, High half), go at whoever is about to get it (Pressure) or stay near goal (Goal sneak). jobs.json has each.",
+						"text": "Once the ball is hit a forward plays his position (jobs.json), and goes for a loose ball when he is the first of his side to it.",
 						"src": [
-							"DIR-2026-12-13-FWDROLES"
-						],
-						"job": "lead"
+							"DIR-2026-12-21-GROUNDBALL"
+						]
 					}
 				],
 				"shape": {
@@ -3962,11 +3958,10 @@
 						]
 					},
 					{
-						"text": "Once the ball is hit a forward does his role's job: lead (Key, General, High half), go at whoever is about to get it (Pressure) or stay near goal (Goal sneak). jobs.json has each.",
+						"text": "Once the ball is hit a forward plays his position (jobs.json), and goes for a loose ball when he is the first of his side to it.",
 						"src": [
-							"DIR-2026-12-13-FWDROLES"
-						],
-						"job": "lead"
+							"DIR-2026-12-21-GROUNDBALL"
+						]
 					}
 				],
 				"shape": {
@@ -4206,11 +4201,10 @@
 						]
 					},
 					{
-						"text": "Once the ball is hit a forward does his role's job: lead (Key, General, High half), go at whoever is about to get it (Pressure) or stay near goal (Goal sneak). jobs.json has each.",
+						"text": "Once the ball is hit a forward plays his position (jobs.json), and goes for a loose ball when he is the first of his side to it.",
 						"src": [
-							"DIR-2026-12-13-FWDROLES"
-						],
-						"job": "lead"
+							"DIR-2026-12-21-GROUNDBALL"
+						]
 					}
 				],
 				"shape": {

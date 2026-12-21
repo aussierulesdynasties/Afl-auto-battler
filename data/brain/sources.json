@@ -661,6 +661,12 @@
 			"year": "2023",
 			"url": "https://informahealthcare.com/doi/full/10.1080/02640414.2023.2279814"
 		},
+		"OSH06": {
+			"kind": "behaviour",
+			"source": "O'Shaughnessy DM, Possession Versus Position: Strategic Evaluation in AFL, J Sports Sci Med 5(4):533-540",
+			"year": "2006",
+			"url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3861752/"
+		},
 		"BRO19": {
 			"kind": "behaviour",
 			"source": "Browne PR, Sweeting AJ, Davids K, Robertson S, Human Movement Science 66:621-630",
@@ -1252,7 +1258,8 @@
 			"date": "2026-12-13",
 			"words": "lol. thats not how a midfield works / what youre describing is bees to the honey pot, it might happen if all your mids are ball winning inside players, but proper midfields have players playing different roles: / the inside mid is more likely to engage the contest, get the ground ball and either scrub a quick clearance, or handball to the playmaker (daicos) who collects it on the run and bursts away either by hand or foot or with run and carry / or, the ruckmen may try to hit their playmaker from the tap, skipping the inside contest entirely / other viable methods: / inside mid extracts the hardball, sideways kick to space on the wing/forward flank > second contest there, ball up/freekick/turnover/win that contest too / ruck taps to playmaker: they are instantly caught, another ball up / etc. / nothing always happens the same way, what you built (honey pot), is a script, not a real footy brain. if the script says go to that spot, thats not football",
 			"where": "his message, 13 Dec 2026, evening AEDT",
-			"what": "What the men in the middle do by role. The inside mid goes in and gets it, then scrubs a kick or feeds the playmaker, who takes it on the run and bursts away. The ruck may tap it straight to the playmaker. Nothing always happens the same way. Not built: the sideways kick to space on the wing or forward flank, and the second contest there."
+			"what": "What the men in the middle do by role. The inside mid goes in and gets it, then scrubs a kick or feeds the playmaker, who takes it on the run and bursts away. The ruck may tap it straight to the playmaker. Nothing always happens the same way. Not built: the sideways kick to space on the wing or forward flank, and the second contest there.",
+			"retired": "Retired 21 Dec 2026 with the 13 Dec roles (\"Now, before the brain\"): the brain reads each man's DNA instead. Kept as the record of what he said."
 		},
 		"DIR-2026-12-13-BLOCKS": {
 			"kind": "director",
@@ -1266,14 +1273,16 @@
 			"date": "2026-12-13",
 			"words": "The match brain doesn't know the new player roles yet and treats all mids the same. Please pull main and make the brain use these roles (set 13 Dec, with example players): / Rucks: Tap ruck (Gawn), Mobile ruck (Jackson), Power ruck (Nankervis). / Mids: Inside mid (Oliver), Wing (Langdon), Playmaker (Nas), Defensive mid (Dunkley). / Forwards: Key fwd (Hogan), General fwd (Fritsch), High half forward (Neal-Bullen), Pressure fwd (Schultz), Goalsneak (Papley). / Defenders: Key def (Weitering), Dashing half back (Clark), Interceptor (Lever), Lockdown small def (Hardwick), Distributor (Bowey). / Each player holds two roles, Primary/Second (e.g. Wing/Goalsneak, Key def/Key fwd). Utilities are Primary/Utility and can play the extra lines set for them (e.g. Nick Daicos = Playmaker/Utility, half back and general fwd). Unicorns are utilities who can ruck: Blicavs, Lobb, Luke Jackson, Mac Andrew. Two PRs merged to main today hold the 20 utilities, their lines and the Unicorns. Use each player's role from the game's data, not a guess. / Each role should play differently in matches: an Inside mid wins clearances and handballs out, a Wing runs wide and links up, a Playmaker hits targets going forward, a Defensive mid goes head to head with the other team's best mid. Same for the ruck, forward and defender roles. / First check which roles the brain treats the same today, and report with real examples: actual players and numbers, before and after. Ask before any big design choice.",
 			"where": "his message, 13 Dec 2026, evening AEDT",
-			"what": "The 17 roles and that each plays differently, from the game's own data and never a guess. He did not say how the other side's best mid is picked: the highest rated is the builder's reading."
+			"what": "The 17 roles and that each plays differently, from the game's own data and never a guess. He did not say how the other side's best mid is picked: the highest rated is the builder's reading.",
+			"retired": "Retired 21 Dec 2026 with the 13 Dec roles (\"Now, before the brain\"): the brain reads each man's DNA instead. Kept as the record of what he said."
 		},
 		"DIR-2026-12-13-SECOND": {
 			"kind": "director",
 			"date": "2026-12-13",
 			"words": "A. It fills a hole (Recommended)",
 			"where": "question box, 13 Dec 2026, evening AEDT: what does a man's second role do at a centre ball-up? Worked on Gold Coast (Rowell, Petracca, Anderson)",
-			"what": "A man's second role fills a hole. Anderson (Inside mid/Playmaker) sees nobody else is the playmaker, so he does it: he holds off the pack and takes the handball on the run, while Rowell and Petracca go in for the ball. At a club that has a playmaker already, he plays as an Inside mid."
+			"what": "A man's second role fills a hole. Anderson (Inside mid/Playmaker) sees nobody else is the playmaker, so he does it: he holds off the pack and takes the handball on the run, while Rowell and Petracca go in for the ball. At a club that has a playmaker already, he plays as an Inside mid.",
+			"retired": "Retired 21 Dec 2026 with the 13 Dec roles (\"Now, before the brain\"): the brain reads each man's DNA instead. Kept as the record of what he said."
 		},
 		"DIR-2026-12-13-TAPWHO": {
 			"kind": "director",
@@ -1287,7 +1296,8 @@
 			"date": "2026-12-13",
 			"words": "Correction: my ruck answer is B, not A. I tapped A by mistake. After the tap: Gawn (Tap ruck) blocks for his mid. Jackson (Mobile ruck) goes in as an extra mid and handballs out. Nankervis (Power ruck) holds the other ruck off and tackles.",
 			"where": "session message, 13 Dec 2026, evening AEDT, correcting his answer to the question box on what each type of ruck does once the ball has been hit",
-			"what": "B in the box, Mobile ruck goes in too. Gawn (Tap) puts his body in front of the nearest opponent so his mid gets out, and grabs it himself only if he is first there. Jackson (Mobile) goes in as an extra midfielder: wins the ground ball and handballs out. Nankervis (Power) uses his size: holds the other ruck out, blocks and tackles, and lets his mids take it. The catch he was told: Nankervis wins less of the ball himself than he really does."
+			"what": "B in the box, Mobile ruck goes in too. Gawn (Tap) puts his body in front of the nearest opponent so his mid gets out, and grabs it himself only if he is first there. Jackson (Mobile) goes in as an extra midfielder: wins the ground ball and handballs out. Nankervis (Power) uses his size: holds the other ruck out, blocks and tackles, and lets his mids take it. The catch he was told: Nankervis wins less of the ball himself than he really does.",
+			"retired": "Retired 21 Dec 2026 with the 13 Dec roles (\"Now, before the brain\"): the brain reads each man's DNA instead. Kept as the record of what he said."
 		},
 		"DIR-2026-12-13-RUCKLAND": {
 			"kind": "director",
@@ -1301,14 +1311,16 @@
 			"date": "2026-12-13",
 			"words": "A. Each his own job (Recommended)",
 			"where": "question box, 13 Dec 2026, late evening AEDT: \"Say their mid wins the tap and runs clear with the ball. What should each forward be doing before he kicks it?\"",
-			"what": "What each forward role does before the first kick. The option: Hogan (Key) leads hard at the kicker, and turns back for one over the top if his man beats him. Fritsch (General) leads into the space Hogan leaves. Neal-Bullen (High half) runs up the ground as soon as the ball is hit, to be the short kick. Schultz (Pressure) heads for whoever is about to get it for them. Papley (Goal sneak) stays near goal, then gets to the front of the pack. The catch he was told: with Neal-Bullen and Schultz up the ground, fewer are left near goal."
+			"what": "What each forward role does before the first kick. The option: Hogan (Key) leads hard at the kicker, and turns back for one over the top if his man beats him. Fritsch (General) leads into the space Hogan leaves. Neal-Bullen (High half) runs up the ground as soon as the ball is hit, to be the short kick. Schultz (Pressure) heads for whoever is about to get it for them. Papley (Goal sneak) stays near goal, then gets to the front of the pack. The catch he was told: with Neal-Bullen and Schultz up the ground, fewer are left near goal.",
+			"retired": "Retired 21 Dec 2026 with the 13 Dec roles (\"Now, before the brain\"): the brain reads each man's DNA instead. Kept as the record of what he said."
 		},
 		"DIR-2026-12-13-DEFROLES": {
 			"kind": "director",
 			"date": "2026-12-13",
 			"words": "A. Each his own job (Recommended)",
 			"where": "question box, 13 Dec 2026, late evening AEDT: \"What should each defender be doing from when the ball is hit until the first kick?\"",
-			"what": "What each defender role does before the first kick. The option: Weitering (Key) goal side of his man, and runs with him on the lead. Hardwick (Lockdown small) right on his man, wherever he goes. Lever (Interceptor), once they have the ball, drops off his man into the line of the kick. Clark (Dashing half back), once his side has it, runs forward for the handball. Bowey (Distributor), once his side has it, finds space behind the ball to take a short one and pick out a target. The catch he was told: Lever's man can be open for a short kick, and Clark's is loose if they win it back."
+			"what": "What each defender role does before the first kick. The option: Weitering (Key) goal side of his man, and runs with him on the lead. Hardwick (Lockdown small) right on his man, wherever he goes. Lever (Interceptor), once they have the ball, drops off his man into the line of the kick. Clark (Dashing half back), once his side has it, runs forward for the handball. Bowey (Distributor), once his side has it, finds space behind the ball to take a short one and pick out a target. The catch he was told: Lever's man can be open for a short kick, and Clark's is loose if they win it back.",
+			"retired": "Retired 21 Dec 2026 with the 13 Dec roles (\"Now, before the brain\"): the brain reads each man's DNA instead. Kept as the record of what he said."
 		},
 		"DIR-2026-12-05-VISION": {
 			"kind": "director",
@@ -1463,6 +1475,68 @@
 			"words": "Try it more often / A bit: 12 of 20",
 			"where": "question boxes, 18 Dec and 21 Dec 2026",
 			"what": "A holder tries his DNA's thing more often than a man without it: 12 times in 20 where the other tries 10, the same at every tier."
+		},
+		"DIR-2026-12-22-THINK": {
+			"kind": "director",
+			"date": "2026-12-22",
+			"words": "i dont understand the question. sounds like youre trying to script shit again, but I want to build functional sports sim ai that can think and make choices / please stop sabotaging the game. / build the brain the way its meant to be built. no scripting, no dice rolls, a proper sports AI",
+			"where": "replies to the brain-DNA questions, 22 Dec 2026",
+			"what": "Every choice a man makes is him weighing his options from what he sees and taking the one worth most; no dice decide a choice. Chance stays only in how a thing comes off."
+		},
+		"DIR-2026-12-21-HOLDING": {
+			"kind": "director",
+			"date": "2026-12-21",
+			"words": "i dont get it. if McLuggage is at a centre bounce, and the ball is tapped his way, hes going to take posession and then one of a number of things might happen: 1. he handballs to a teammate 2. he kicks to a teammate 3. he runs with the ball 4. he bends to pick it up, gets tackled high, wins a free kick 5. he turns it over 6. he picks it up and is immediately tackled for another ballup 7. etc",
+			"where": "question box, 21 Dec 2026, the brain-DNA ball-up plan (Q1)",
+			"what": "The man the ball comes to takes it, whatever his DNA; his DNA tilts what he does with it."
+		},
+		"DIR-2026-12-21-RUCK": {
+			"kind": "director",
+			"date": "2026-12-21",
+			"words": "c: he plays as anyone would, he looks to defend his opponent ruckman if the enemy win the ball, if his team wins the ball he will play as anyone would",
+			"where": "question box, 21 Dec 2026, the brain-DNA ball-up plan (Q2)",
+			"what": "A ruck without the Mobile Ruck DNA, after the tap: minds the other ruck when the other side has it, otherwise plays as anyone would."
+		},
+		"DIR-2026-12-21-STRENGTH": {
+			"kind": "director",
+			"date": "2026-12-21",
+			"words": "whatever the standard is for contact sports game / good.",
+			"where": "question box and a comment on the reading, 21 Dec 2026, the brain-DNA ball-up plan (Q3)",
+			"what": "When two bodies meet the stronger gives less: each gives the other man's share of their two Strengths (Walsh 71 against Neale 90 gives 56 in 100, Neale 44)."
+		},
+		"DIR-2026-12-21-NOROOM": {
+			"kind": "director",
+			"date": "2026-12-21",
+			"words": "sure, but if he has no room to run, if realistically he would immediately be tackled, he too may scrub a kick or look for handball",
+			"where": "comment on the reading, 21 Dec 2026, the brain-DNA ball-up plan",
+			"what": "A Playmaker runs with it only where there is room; with none he gets rid of it like anyone."
+		},
+		"DIR-2026-12-21-GROUNDBALL": {
+			"kind": "director",
+			"date": "2026-12-21",
+			"words": "true. but all players must go for ground balls sometimes, like, i dont want to see a situation where an Engine player stands by a ball waiting for a Contested Bull to come and pick it up",
+			"where": "comment on the reading, 21 Dec 2026, the brain-DNA ball-up plan",
+			"what": "The first of his side to a loose ball goes for it, whatever his DNA."
+		},
+		"DIR-2026-12-17-DNA-SHEET-MIDS": {
+			"kind": "director",
+			"date": "2026-12-17",
+			"words": "this is right, after the tap he will hunt the ball or run with his mids to create an option or lay a block, while another ruck may be more defensively minded / yes / good example. they get it on the move and push it forward with aggressive ball movement / yes this is something a two way runner would do. / contested bulls think only about getting the ball in tight places, playmakers think about how they can generate a score from their posesssion, two way runners think about how they can facilitate both processes with supporting pressure, blocking at stoppages and getting fast back in defence to lend a hand",
+			"where": "his DNA sheet comments, 17 Dec 2026 (whole comments in docs/DNA.md)",
+			"what": "Mobile Ruck, Contested Bull (yes to his 13 Dec inside-mid line), Playmaker and Two Way Runner: what each does at a stoppage, in his words."
+		},
+		"DIR-2026-12-18-DNA-CABLE": {
+			"kind": "director",
+			"date": "2026-12-18",
+			"words": "another brain thing. he will still do the tagging actions but with no stat bonus. brain will make him follow the taggee around like theyre attached by a cable",
+			"where": "his DNA sheet comment, 18 Dec 2026",
+			"what": "A Tagger set to tag stays on his man the whole match; a locked one too, with no boost and nothing taken off."
+		},
+		"M-PART-MASS": {
+			"kind": "method",
+			"doc": "docs/research/FOOTBALL_AI_METHODS_RESEARCH.md",
+			"section": "3.7 Body contact: who gives way",
+			"what": "Physics engines part two bodies that overlap by inverse mass: the heavier moves less. Sports games settle body-on-body contests by Strength."
 		}
 	},
 	"gaps": {

@@ -228,6 +228,19 @@ static func dna_rating_boosts(p: Dictionary) -> Dictionary:
 	return out
 
 
+## The share of his chances in which a man tries a DNA's thing: a holder's (12 of 20,
+## any tier, locked or not) or a man's without it (10 of 20), DIR-2026-12-21-DNA-TRIES.
+## Null when a number is missing.
+static func dna_tries(holder: bool) -> Variant:
+	warm()
+	var rules = (_rules.get("dna", {}) as Dictionary).get("rules", {})
+	var tries = number(rules, "holder_tries" if holder else "non_holder_tries")
+	var out_of = number(rules, "tries_out_of")
+	if tries == null or out_of == null or float(out_of) <= 0.0:
+		return null
+	return float(tries) / float(out_of)
+
+
 ## How much lower `rating` counts for the man Tagger `tagger` is close to
 ## (director 17 Dec, "His skills, not his body" and "Your ladder, flipped"):
 ## his Tagger tier's ladder number on the skills dna.json lists, 0 for a locked

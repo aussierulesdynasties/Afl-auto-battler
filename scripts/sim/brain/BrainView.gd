@@ -22,6 +22,13 @@ var ball_vel := Vector3.ZERO
 ## BrainBall.Mode, and the man holding it (HELD) or -1.
 var ball_mode := 0
 var ball_holder := -1
+## A ball just out of a man's hands (BrainWorld._take), as every man sees it go: when it left
+## them (-1 for none since the last gather), the man a handball is meant for (-1 for a spill),
+## whether it has gone astray to the man on him, and the tackler whose man got it away.
+var ball_out_t := -1.0
+var ball_meant_for := -1
+var ball_astray := false
+var ball_let_go_by := -1
 ## What has happened since this man last thought (all of it at his first
 ## think), oldest first: read-only {t, kind, i}, i the man who did it or -1. A
 ## mind whose new target answers one of these gives its t back as react_at.

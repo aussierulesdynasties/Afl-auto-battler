@@ -1,8 +1,8 @@
 extends SceneTree
-## godot --headless --path . --script tests/run_brain_roles_tests.gd
+## godot --headless --path . --script tests/run_brain_dna_tests.gd
 ## Run a headless editor import first on a fresh clone to register global classes.
-## Seeded by design: every setup draws from a RandomNumberGenerator seeded per
-## test (40000-40399); no match, season or draft is played.
+## Seeded by design: every ball-up draws from a RandomNumberGenerator seeded per test
+## (42000-42039, 43000-43999); no match, season or draft is played.
 
 
 func _initialize() -> void:
@@ -13,9 +13,9 @@ func _run() -> void:
 	await process_frame
 	_isolate_saves()
 	# A suite that fails to compile must fail the run, not hang it.
-	var script = load("res://tests/test_brain_roles.gd")
+	var script = load("res://tests/test_brain_dna.gd")
 	if script == null or not script.can_instantiate():
-		push_error("Could not load res://tests/test_brain_roles.gd")
+		push_error("Could not load res://tests/test_brain_dna.gd")
 		quit(1)
 		return
 	var suite = script.new()

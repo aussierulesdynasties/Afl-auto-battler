@@ -86,6 +86,24 @@
 			"unit": "tries in 20 chances where a man without the DNA tries 10",
 			"text": "A holder, at any tier, tries his DNA's thing a fifth more often than a man without it.",
 			"src": [
+				"DIR-2026-12-21-DNA-TRIES",
+				"DIR-2026-12-22-THINK"
+			],
+			"note": "Nobody rolls for it: a man weighs his options by what each is worth, and a holder makes 12 / 10 of an option that is his DNA's thing (BrainDNA.tilt, BrainPlayer._tilted; DIR-2026-12-22-THINK)."
+		},
+		"non_holder_tries": {
+			"value": 10,
+			"unit": "tries in 20 chances",
+			"text": "A man without the DNA tries its thing 10 times in 20 chances for it.",
+			"src": [
+				"DIR-2026-12-21-DNA-TRIES"
+			]
+		},
+		"tries_out_of": {
+			"value": 20,
+			"unit": "chances",
+			"text": "The 20 chances the two counts above are out of.",
+			"src": [
 				"DIR-2026-12-21-DNA-TRIES"
 			]
 		}

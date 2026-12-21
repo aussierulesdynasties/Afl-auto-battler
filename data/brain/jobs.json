@@ -18,11 +18,12 @@
 				]
 			},
 			{
-				"text": "By role: an Inside mid goes in for the ball unless a team-mate is first to it. A Playmaker or a Wing goes at a loose ball only when he is the first of his side to it, a Defensive mid only when he is the first of everybody. Each meets the ball at the first place on its way he can get a hand to it, so he takes it on the run.",
+				"text": "A mid or a ruck in the square, once the ball is hit: the first of his side to the loose ball goes for it, whatever his DNA. A team-mate nearer it, he goes in for it as well on a Contested Bull's or a Mobile Ruck's chance (12 times in 20, 10 for a man without it), each to the first place on the ball's way he can get a hand to it, getting there with it.",
 				"src": [
-					"DIR-2026-12-13-MIDROLES",
-					"DIR-2026-12-13-ONTHERUN",
-					"DIR-2026-12-13-ROLES17"
+					"DIR-2026-12-21-GROUNDBALL",
+					"DIR-2026-12-17-DNA-SHEET-MIDS",
+					"DIR-2026-12-21-DNA-TRIES",
+					"DIR-2026-12-13-ONTHERUN"
 				]
 			}
 		],
@@ -69,10 +70,10 @@
 	"ruck": {
 		"starts": [
 			{
-				"text": "Once the ball has been hit, by role: a Tap ruck puts his body in front of the nearest opponent, and goes at the ball only when he is the first of everybody to it. A Mobile ruck goes in after it as an Inside mid does, and with a man on him handballs it out, to his playmaker or else the nearest of his mids in the clear. A Power ruck holds the other ruck off it, as a Defensive mid does his man, goes at it only when he is the first of everybody, and goes at the man with it once the other side has it.",
+				"text": "Once the ball has been hit a ruck plays as anyone would; without the Mobile Ruck DNA he minds the other ruck when the other side has it.",
 				"src": [
-					"DIR-2026-12-13-RUCKTYPES",
-					"DIR-2026-12-13-ROLES17"
+					"DIR-2026-12-21-RUCK",
+					"DIR-2026-12-17-DNA-SHEET-MIDS"
 				]
 			},
 			{
@@ -147,13 +148,15 @@
 			]
 		},
 		"tap_aim": {
-			"text": "Each ruck taps it to his playmaker, ahead of him on the run, if nobody is within 2 m of him (body clear_of_m). With a man on him, or no playmaker, he taps it to whichever of his other mids has most room, if he sees it, but never a Defensive mid, who has a man to mind: he misses it as a man with the ball misses the open man (body miss_open), by his Vision and the Pressure of the ruck against him, and then goes to the playmaker regardless, or with none to the level mid over his hitting shoulder, where the mid stands at the hit. A side with no roles always gets it at the level mid. Either way he allows for all of his own leap and run-in; the ball goes where the hit sends it, and whoever gets there first takes it. He misses only because his arm speed varies from hit to hit (body tap_arm_cv). His Ruck rating does not steer the tap: it wins the hit, through reach.",
+			"text": "Each ruck taps it to whichever of his mids a tap is worth most to, as he weighs it when the ball goes up: what the ball is worth to his side in that mid's hands where he stands, times the chance the mid gets to where it comes down before the nearest of theirs; his playmaker's worth tilted a fifth up, so he looks for him first, and a mid with a man tight on him, or set to tag, is worth less or left out. He can miss it as a man with the ball misses the open man (body miss_open), by his Vision and the Pressure of the ruck against him, one look a throw, and then goes to the playmaker regardless, or with none to the level mid over his hitting shoulder, where the mid stands at the hit. Either way he allows for all of his own leap and run-in; the ball goes where the hit sends it, and whoever gets there first takes it. He misses only because his arm speed varies from hit to hit (body tap_arm_cv). His Ruck rating does not steer the tap: it wins the hit, through reach.",
 			"src": [
 				"DIR-2026-12-13-TAPWHO",
 				"DIR-2026-12-13-ONTHERUN",
 				"DIR-2026-12-12-AIM",
 				"DIR-2026-12-09-HAND",
-				"DIR-2026-12-11-HIT"
+				"DIR-2026-12-11-HIT",
+				"DIR-2026-12-22-THINK",
+				"OSH06"
 			]
 		},
 		"ends": [
@@ -180,16 +183,6 @@
 				"src": [
 					"YC24"
 				]
-			},
-			{
-				"text": "After the ball is hit, by role, while his side has it or is first to it: a Key forward leads hard at the ball, and when his man beats him, or he is out of room, he turns back for goal for one over the top. A General forward leads into the space the nearest Key forward left; with no Key forward in the side he leads as one. A High half forward is off up the ground as soon as the ball is hit, to be in the clear for the short kick.",
-				"src": [
-					"DIR-2026-12-13-FWDROLES",
-					"YC24",
-					"SEN25F",
-					"DIR-2026-12-13-ROLES17"
-				],
-				"note": "The builder's readings: his man has beaten him when an opponent within 2 m of him (body clear_of_m) is nearer the ball than he is; out of room is the shortest kick that can be marked from the ball (body kick_mark_least_m); the space is where that Key forward stood as the ball was hit; the short kick is that shortest kick and an arm's reach off the ball. Until the ball is hit forwards hold their place."
 			},
 			{
 				"text": "Where and when a forward with no forward role leads after a centre tap: no source found says.",
@@ -261,14 +254,6 @@
 				"src": [
 					"TW-KI"
 				]
-			},
-			{
-				"text": "A Pressure forward heads for whoever is about to get it for them: the opponent first to a loose ball, the man with it, or, while his own side has it, the opponent nearest our man.",
-				"src": [
-					"DIR-2026-12-13-FWDROLES",
-					"DIR-2026-12-13-ROLES17"
-				],
-				"note": "The builder's readings: who is about to get it; and with two Pressure forwards in a side the nearer goes and the other plays as before, so they do not swarm."
 			}
 		],
 		"ratings": [
@@ -320,22 +305,14 @@
 				]
 			},
 			{
-				"text": "By role: before the hit a Playmaker holds off, then starts his run as the throw comes down, the nearest way to goal that nobody can shut. With the other side first to the ball he holds off it, on his own side of it, and a Wing holds wider; with a team-mate first to it, or once his side has it, he is off at goal for the handball, and changes his way only when somebody shuts it. An Inside mid whose team-mate is first to the ball shepherds for him.",
+				"text": "A mid in the square: before the hit, on a Playmaker's chance, he holds off, then starts his run as the throw comes down, the way that has most room, to take the tap on the run. Once the ball is hit and a team-mate goes for it, on a Two Way Runner's chance he puts his body in the way of the opponent nearest where it will be met (a block); else he runs to be the option for the handball. With the other side first to the ball he holds off it, on his own side of it.",
 				"src": [
-					"DIR-2026-12-13-MIDROLES",
 					"DIR-2026-12-13-ONTHERUN",
 					"DIR-2026-12-13-BLOCKS",
+					"DIR-2026-12-17-DNA-SHEET-MIDS",
+					"DIR-2026-12-21-DNA-TRIES",
 					"GF26"
 				]
-			},
-			{
-				"text": "Once his side has it, by role: a Dashing half back runs forward for the handball, up to within a handball of the man with it and then past him at goal, the nearest way nobody can shut. A Distributor finds the clear behind the ball, a handball's length back, to take a short one; with it, and nobody within 3 m, he kicks as soon as there is somebody to kick to.",
-				"src": [
-					"DIR-2026-12-13-DEFROLES",
-					"AFLV26",
-					"DIR-2026-12-13-ROLES17"
-				],
-				"note": "The builder's readings: a handball's length is body handball_most_at_m; and with two of them in a side the nearer goes and the other stays with his man."
 			}
 		],
 		"ratings": [
@@ -447,16 +424,6 @@
 					"DIR-2026-12-11-BACKS",
 					"DIR-2026-12-11-MANFIRST"
 				]
-			},
-			{
-				"text": "By role, once the ball is hit: a Key defender stays an arm's reach goal side of his man, whoever has the ball, and runs with him on the lead. A Lockdown small defender is right on his man, touching him, wherever he goes: shoulder to shoulder with him when he runs the defender's way, not in his path, because a block is a free kick unless the ball is within 5 m. Every other defender minds his man the same as a Key defender until his own job starts.",
-				"src": [
-					"DIR-2026-12-13-DEFROLES",
-					"WAFB14",
-					"YC24",
-					"DIR-2026-12-13-ROLES17",
-					"LAWS26"
-				]
 			}
 		],
 		"ratings": [
@@ -554,15 +521,6 @@
 				"src": [
 					"GF21"
 				]
-			},
-			{
-				"text": "A Goal sneak stays near goal while his side has it or is first to it, no further from goal than he was when the ball was hit, sliding across to stay in front of it on the ball's line, and gets to the front of the pack when it comes in.",
-				"src": [
-					"DIR-2026-12-13-FWDROLES",
-					"GF21",
-					"DIR-2026-12-13-ROLES17"
-				],
-				"note": "Not played yet: getting to the front of the pack starts with the first kick, where the play still stops."
 			}
 		],
 		"ratings": [
@@ -617,16 +575,6 @@
 					"ABC15",
 					"SPEN19"
 				]
-			},
-			{
-				"text": "An Interceptor drops off his man once the other side has the ball, to the nearest place in the line of the kick: between the man with it and the goal he defends, far enough off for the kick to be marked and no further than that man can kick.",
-				"src": [
-					"DIR-2026-12-13-DEFROLES",
-					"ABC15",
-					"SPEN19",
-					"DIR-2026-12-13-ROLES17"
-				],
-				"note": "The builder's reading: with two Interceptors in a side the nearer to that line goes and the other stays with his man."
 			}
 		],
 		"ratings": [
@@ -677,9 +625,10 @@
 				]
 			},
 			{
-				"text": "A Defensive mid goes head to head with the other side's best mid. With the ball near enough to shepherd, he puts his body between his man and the ball, so his own inside mids and playmakers get at it; when his man has it he goes at him.",
+				"text": "A man holding the Tagger DNA, set by hand to tag a man of the other side, stays on him the whole match: his body between his man and the ball once it is near enough to shepherd, goal side of him until then; when his man has it he goes at him. A locked Tagger does the same, with no boost and nothing taken off.",
 				"src": [
-					"DIR-2026-12-13-ROLES17",
+					"DIR-2026-12-18-DNA-CABLE",
+					"DIR-2026-12-18-DNA-TAGGER",
 					"DIR-2026-12-13-BLOCKS",
 					"LAWS26"
 				]

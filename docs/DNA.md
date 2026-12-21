@@ -27,9 +27,9 @@ Read this before any work on the players' brain, player screens, ratings or DNA.
 | What a tier is worth: the boost ladder, ageing, sons | his rules, 17 Dec (below); plan in `docs/specs/dna-tiers.spec.md`; sons built 21 Dec; the ladder, each DNA's acts and ratings, bigger one only, past 99 and kept for life built 21 Dec as the brain's data (`data/brain/dna.json`, `BrainRules.dna_boost`), read by no match until the brain |
 | Screens show the DNA and its tier, a dormant one greyed, in place of the old Football DNA (`PlayerDNA`, `UiKit.dna_block`) | built 18 Dec; his look call (18 Dec): "Fix the Basketball line" (old traits show no tier) and "remove (est.) from the speed" |
 | The old Football DNA and the 13 Dec roles retire from the game | built 21 Dec ("Now, before the brain"): screens, match engine, training and careers; matches play on ratings alone until the brain ("No DNA edges until the brain"); the six synergies went with them ("They go with the old DNA") |
-| The brain plays each DNA | blocked: the brain has no per-player layer yet (rows 232, 233) |
+| The brain plays each DNA | the centre ball-up built 22 Dec, on test grounds only (row 232): a per-match table (`BrainDNA`) and every choice the man weighing his options by what each is worth to his side, his DNA tilting its own option a fifth up ("no scripting, no dice rolls, a proper sports AI", 22 Dec); boosts and the Tagger's take-off count in the ball-up. The rest of a match waits for row 233 |
 
-**Nothing in a match reads `p["dna"]` yet.** How each DNA makes a player play is in his own words under "How each
+**No season match reads `p["dna"]` yet: only the brain's centre ball-up does, and it plays no season match until row 233.** How each DNA makes a player play is in his own words under "How each
 DNA makes him play" below: build only from those words, and never ask him again what they already answer. Where
 the boost starts is under "What a tier is worth" below (his ladder, +2 to +10) and moves only on his say. Which
 rating(s) each DNA's boost lands on he picked for all 19 (17 and 18 Dec, below). Anything he has not ruled, such as a

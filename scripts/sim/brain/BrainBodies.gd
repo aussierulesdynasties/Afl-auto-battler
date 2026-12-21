@@ -5,8 +5,13 @@ extends RefCounted
 ##
 ## Ruled (DIR-2026-12-13-SOLID, "A. Solid bodies (Recommended)"): two men stop
 ## at shoulder width, their middles 0.44 m apart (body.json radius_m, GRYKO18,
-## the width the rucks already use); each gives way equally; a man running past
-## slides around. Being heavier does not help yet (that comes with the tackle).
+## the width the rucks already use); a man running past slides around.
+## Who gives way (DIR-2026-12-21-STRENGTH, "whatever the standard is for contact sports
+## game", and "good." to the reading below): the stronger gives less, as a physics
+## engine parts two bodies by their weights (M-PART-MASS), with each man's Strength,
+## as it counts now, in place of his weight. Each gives the other man's share of the
+## two Strengths: Tom Walsh (71) against Lachie Neale (90) gives 90/161, 56 in 100, of
+## the way, and Neale 44. With no Strengths given, each gives half.
 ##
 ## How one step is settled, once every man has run it: the two men deepest inside
 ## one another are parted first, along the line between them, half each, and so on
@@ -15,9 +20,9 @@ extends RefCounted
 ## back the way they came.
 ##
 ## Stand-ins, not his words:
-## - what meeting does to their speed: they share what they met at, each left with
-##   half of it along the line between them and all of his own across it, which is
-##   what takes a man running past round the other's shoulder;
+## - what meeting does to their speed: each gives up the share of what they met at
+##   that he gives of the parting, along the line between them, and keeps all of his
+##   own across it, which is what takes a man running past round the other's shoulder;
 ## - two partings exactly as deep as each other: the pair nearer one end of the
 ##   ground goes first. Two men on the very same point part along the ground, the
 ##   lower number toward that end (no setup allows it, so it never arises);
@@ -62,8 +67,9 @@ func _init(data: BrainData) -> void:
 
 ## Part `moves` (each man's BrainMovement, his step of `dt` seconds run from
 ## `from`) wherever two are inside one another. The men numbered in `fixed` are
-## not moved.
-func part(moves: Array, from: PackedVector2Array, dt: float, fixed: Array = []) -> void:
+## not moved. `strong` holds each man's Strength as it counts now ([] for half each).
+func part(moves: Array, from: PackedVector2Array, dt: float, fixed: Array = [],
+		strong := PackedFloat64Array()) -> void:
 	if not problems.is_empty():
 		return
 	var at := PackedVector2Array()
@@ -102,7 +108,7 @@ func part(moves: Array, from: PackedVector2Array, dt: float, fixed: Array = []) 
 		met[a * moves.size() + b] = true
 		var ma: BrainMovement = moves[a]
 		var mb: BrainMovement = moves[b]
-		var give_a := 0.0 if fixed.has(a) else (1.0 if fixed.has(b) else 0.5)
+		var give_a := 0.0 if fixed.has(a) else (1.0 if fixed.has(b) else _share(strong, a, b))
 		var give_b := 1.0 - give_a
 		if give_a > 0.0:
 			at[a] = from[a] + (at[a] - on * worst * give_a - from[a]).limit_length(ma.top * dt)
@@ -122,6 +128,18 @@ func part(moves: Array, from: PackedVector2Array, dt: float, fixed: Array = []) 
 	for i in moves.size():
 		if not fixed.has(i):
 			(moves[i] as BrainMovement).pos = at[i]
+
+
+## How much of a parting man `a` gives against man `b`: `b`'s share of their two
+## Strengths in `strong`, a half each when either is not known.
+static func _share(strong: PackedFloat64Array, a: int, b: int) -> float:
+	if strong.size() <= maxi(a, b):
+		return 0.5
+	var sa := strong[a]
+	var sb := strong[b]
+	if not (sa > 0.0) or not (sb > 0.0) or not is_finite(sa + sb):
+		return 0.5
+	return sb / (sa + sb)
 
 
 ## The pairs near enough for this step's partings to bring them together, as

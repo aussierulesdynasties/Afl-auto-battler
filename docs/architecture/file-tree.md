@@ -55,7 +55,7 @@ scripts/
                           BrainRuckContest.gd, the throw and the rucks' hit (C1); BrainTap.gd,
                           the winner's tap from his palm, push and body (C2); BrainPlayer.gd,
                           one man's mind: his job, why, and where it sends him (C3);
-                          BrainRoles.gd, the part each mid plays by his role and whom he minds;
+                          BrainDNA.gd, one match's DNA table: what each man holds, his boosts;
                           BrainBodies.gd, solid bodies: two men stop at shoulder width
   state/                  20 scripts: the career in progress (GameState autoload), the save file,
                           rollovers and career-level records
@@ -121,6 +121,7 @@ captures/                 committed screen captures; Godot ignores it (.gdignore
 | `balance/`, `balance.sh` | the local balance harness and its real AFL reference numbers |
 | `perf/` | performance probes, including the `Oval3DPhone.tscn` second main scene |
 | `visual/` | capture scripts for screens, vignettes and the match view |
+| `brain/` | the brain's pictures: `draw_brain_log.gd` draws a position log from above; `film_brain_centre.gd` plays one centre ball-up and films it at real pace, the whole ground beside the 40 m round the ball |
 | `grounds/`, `ground_packs/`, `fault_scan/`, `inspect/`, `ground_assets.sh`, `ground_assets.lock` | the stadium pipeline: build, pack, scan, fly-through inspector, private-repo fetch |
 | `kits/`, `oval3d/`, `audio/`, `typeface/`, `bugbash3d/` | guernsey, 3D crowd and player, sound, font and 3D bug-bash tools |
 | `epic_assets.sh`, `epic_assets.lock`, `epic_purge.sh`, `check_epic_files.py` | the MetaHuman fetch from the private repo and the guard that keeps those files out |

@@ -300,23 +300,46 @@ var _kick_air := NAN
 var _jobs := PackedStringArray()
 ## The ball-up's tap (a ball-up only).
 var _tapper: BrainTap = null
+## The match's DNA table (BrainDNA), each man's player id, the man set to tag each man and the
+## man each man is set to tag (-1 for none), the acts of the man with the ball's plan, and
+## whether each man is putting his body in the way for a team-mate (his mind's "block").
+var _table: BrainDNA = null
+var _ids := PackedStringArray()
+var _tagged_by := PackedInt32Array()
+var _tags := PackedInt32Array()
+var _plan_acts: Array = []
+var _blocks := PackedByteArray()
+## Whether the man who caught the ball's holder came in in support (his Pressure counts so).
+var _caught_in_support := false
 
 
 ## The world for `home` v `away` (FormationView.assign lists) on `on`, its dice
 ## seeded with `with_seed`, man i decided by `minds[i]`, frames handed to
-## `to_log` or to nobody; with `ball_up`, play starts with a centre ball-up.
+## `to_log` or to nobody; with `ball_up`, play starts with a centre ball-up. The
+## match's DNA table is the minds' own (BrainPlayer.both_sides: the tags set there
+## hold here too), or with minds that keep none one with no tags.
 static func make(brain_data: BrainData, on: BrainGround, home: Array, away: Array, with_seed: int,
 		minds: Array, to_log = null, ball_up := false) -> BrainWorld:
 	var dice := RandomNumberGenerator.new()
 	dice.seed = with_seed
-	var placed := BrainCentreSetup.place(on, brain_data, home, away, dice)
-	return BrainWorld.new(brain_data, on, placed, dice, minds, to_log, ball_up)
+	var table := table_of(minds, home, away)
+	var placed := BrainCentreSetup.place(on, brain_data, home, away, dice, table)
+	return BrainWorld.new(brain_data, on, placed, dice, minds, to_log, ball_up, table)
+
+
+## The DNA table the minds `minds` keep (dna_table()), else one for `home` v `away` with no tags.
+static func table_of(minds: Array, home: Array, away: Array) -> BrainDNA:
+	if not minds.is_empty() and minds[0] is Object and (minds[0] as Object).has_method("dna_table"):
+		var t = minds[0].dna_table()
+		if t is BrainDNA:
+			return t
+	return BrainDNA.of_match(home, away)
 
 
 ## The world from a setup already placed (`placed`, BrainCentreSetup.place's
 ## result) with the dice that placed it; make() is the usual way in.
 func _init(brain_data: BrainData, on: BrainGround, placed: Dictionary, dice: RandomNumberGenerator, minds: Array,
-		to_log = null, ball_up := false) -> void:
+		to_log = null, ball_up := false, table: BrainDNA = null) -> void:
 	data = brain_data
 	ground = on
 	_dice = dice
@@ -338,6 +361,14 @@ func _init(brain_data: BrainData, on: BrainGround, placed: Dictionary, dice: Ran
 		return
 	_timing()
 	_check_minds(minds)
+	if table == null:
+		var lists := [[], []]
+		for m in placed.get("men", []):
+			lists[0 if int(m["side"]) == 1 else 1].append(m)
+		table = BrainDNA.of_match(lists[0], lists[1])
+	if is_nan(table.holder_share) or is_nan(table.other_share):
+		problems.append_array(table.problems)
+	_table = table
 	var built := _men_of(placed.get("men", []))
 	var b := BrainBall.new(data)
 	problems.append_array(b.problems)
@@ -349,6 +380,7 @@ func _init(brain_data: BrainData, on: BrainGround, placed: Dictionary, dice: Ran
 	ball = b
 	bodies = solid
 	_moves = men.map(func(m): return m["move"])
+	_tag_men()
 	if ball_up:
 		_centre_ball_up()
 		if not problems.is_empty():
@@ -359,6 +391,8 @@ func _init(brain_data: BrainData, on: BrainGround, placed: Dictionary, dice: Ran
 	_log = to_log
 	_heard.resize(MEN)
 	_heard.fill(0)
+	_blocks.resize(MEN)
+	_blocks.fill(0)
 	_jobs.resize(MEN)
 	_first.resize(MEN)
 	for k in MEN:
@@ -368,6 +402,7 @@ func _init(brain_data: BrainData, on: BrainGround, placed: Dictionary, dice: Ran
 		var r := {"id": m["id"], "side": m["side"], "slot": m["slot"], "number": m["number"], "name": m["name"],
 				"club": m["club"], "hand": m["hand"], "speed": m["speed"], "strength": _strength[roster.size()],
 				"pressure": _pressure[roster.size()], "vision": m["vision"],
+				"handballing": _handballing[roster.size()], "kicking": _kicking[roster.size()],
 				"contested_marking": m["contested_marking"], "one_on_one": m["one_on_one"]}
 		r.make_read_only()
 		roster.append(r)
@@ -455,7 +490,7 @@ func step() -> void:
 	if ruck_contest != null:
 		ruck_contest.step()
 		_place_rucks()
-	bodies.part(_moves, began, step_s, [HOME_RUCK, AWAY_RUCK] if ruck_contest != null else [])
+	bodies.part(_moves, began, step_s, [HOME_RUCK, AWAY_RUCK] if ruck_contest != null else [], _strengths())
 	if is_caught(_holder):
 		(men[_holder]["move"] as BrainMovement).stop()   # shoved, he picks up no pace of his own
 	var landed := ball.landings
@@ -496,7 +531,7 @@ func _centre_ball_up() -> void:
 		var p: Dictionary = m["player"]
 		var attr = p.get("attr", null)
 		who.append({"out_m": absf(mv.pos.x), "top": mv.top, "tau": mv.tau, "height_cm": p.get("height_cm", null),
-				"ruck": (attr as Dictionary).get("ruck", null) if attr is Dictionary else null,
+				"ruck": _ruck_of(i, attr),
 				"weight_kg": p.get("weight_kg", null), "hand": m["hand"], "side": m["side"],
 				"leap_m": data.leap_of(p), "arm_m": data.arms_of(p)})
 	var c := BrainRuckContest.new(data, step_s, who[0], who[1])
@@ -517,6 +552,15 @@ func _centre_ball_up() -> void:
 	ball.set_dead(c.release_at)
 	ball.point(BrainBall.STRAIGHT_UP)
 	_place_rucks()
+
+
+## Ruck `i`'s Ruck rating as it counts at the hitout: his own, higher by a Tap Ruck's boost
+## (FR-3, AC-1: Brodie Grundy's 81 counts 91); null when he has none.
+func _ruck_of(i: int, attr) -> Variant:
+	var r = (attr as Dictionary).get("ruck", null) if attr is Dictionary else null
+	if not (r is int or r is float):
+		return r
+	return float(r) + _table.boost(_ids[i], "ruck", ["Tap Ruck/hitout"])
 
 
 ## The rucks where the contest has them; handed back to their own movement
@@ -605,7 +649,7 @@ func _take() -> void:
 		var mv: BrainMovement = men[i]["move"]
 		if ball.can_take(mv.pos, mv.vel, _reach_top[i]):
 			there.append(i)
-			counts.append(_contested[i] * (_reach_in if early and i != _meant_for else 1.0))
+			counts.append(_contested_now(i) * (_reach_in if early and i != _meant_for else 1.0))
 			ratings += counts[counts.size() - 1]
 	if there.is_empty():
 		return
@@ -624,6 +668,7 @@ func _take() -> void:
 	_out_from = -1
 	_astray = false
 	_plan = ""
+	_plan_acts = []
 	happen("gather", who)
 
 
@@ -634,6 +679,7 @@ func _tackle() -> void:
 		_held_from = steps
 		_took_at = ball.pos.z
 		caught_by = -1
+		_caught_in_support = false
 		gone_at = []
 	if _holder < 0 or caught_by >= 0 or steps - _held_from < react_steps:
 		return
@@ -648,16 +694,20 @@ func _tackle() -> void:
 		if off <= _tackle_m:
 			there.append([off, i])
 	there.sort()
-	if not there.is_empty() and _is_due_to_play() \
-			and _dice.randf() < _contested[_holder] / (_contested[_holder] + _pressure[there[0][1]]):
-		_play_it()
-		return
+	if not there.is_empty() and _is_due_to_play():
+		var holds := _now(_holder, _contested[_holder], "contested_ball", [])
+		if _dice.randf() < holds / (holds + _pressure_now(there[0][1], false)):
+			_play_it()
+			return
 	for t in there:
 		var i: int = t[1]
-		var chance := pow(_next_man, gone_at.size()) * _pressure[i] / (_pressure[i] + _strength[_holder])
+		var support: bool = not gone_at.is_empty() or t != there[0]
+		var on := _pressure_now(i, support)
+		var chance := pow(_next_man, gone_at.size()) * on / (on + _strength[_holder])
 		gone_at.append(i)
 		if _dice.randf() < chance:
 			caught_by = i
+			_caught_in_support = support
 			_caught_from = steps
 			_caught_pace = (him.vel + (men[i]["move"] as BrainMovement).vel) * 0.5
 			him.stop()
@@ -672,10 +722,13 @@ func _get_rid() -> void:
 		return
 	var him := _holder
 	_let_go_by = caught_by
-	var against := _pressure[caught_by]
-	if _dice.randf() < _handballing[him] / (_handballing[him] + against) and _handball(him):
+	# The tackler's Pressure as it counts now, in support or not as when he caught him.
+	var against := _pressure_now(caught_by, _caught_in_support)
+	var hands := _now(him, _handballing[him], "handballing", [])
+	if _dice.randf() < hands / (hands + against) and _handball(him):
 		return
-	if _dice.randf() < _contested[him] / (_contested[him] + against):
+	var holds := _now(him, _contested[him], "contested_ball", [])
+	if _dice.randf() < holds / (holds + against):
 		ball.set_dead(ball.pos)
 		over = "ball-up"
 		happen("ball_up", him)
@@ -697,7 +750,8 @@ func _play_it() -> void:
 	if _plan == "kick":
 		var from: Vector2 = (men[_holder]["move"] as BrainMovement).pos
 		var on_him := _nearest_of_theirs(_holder)
-		var off := _dice.randfn(0.0, deg_to_rad(kick_stray_deg(_kicking[_holder], _pressure[on_him] if on_him >= 0 else 0.0)))
+		var kicks := _now(_holder, _kicking[_holder], "kicking", _plan_acts)
+		var off := _dice.randfn(0.0, deg_to_rad(kick_stray_deg(kicks, _pressure_now(on_him, false) if on_him >= 0 else 0.0)))
 		kicked = {"by": _holder, "from": from, "to": _plan_to, "at": _plan_at, "off": off,
 				"goes": from + (_plan_at - from).rotated(off)}
 		var out := BrainBall.kick_velocity(ball.pos, kicked["goes"], (men[_holder]["move"] as BrainMovement).vel,
@@ -710,7 +764,8 @@ func _play_it() -> void:
 		happen("kick", _holder)
 	else:
 		var theirs := _nearest_of_theirs(_holder)
-		_astray = theirs >= 0 and _dice.randf() < astray_chance(_handballing[_holder], _pressure[theirs]) \
+		var hands := _now(_holder, _handballing[_holder], "handballing", _plan_acts)
+		_astray = theirs >= 0 and _dice.randf() < astray_chance(hands, _pressure_now(theirs, false)) \
 				and _handball_to(_holder, theirs)
 		if not _astray:
 			_handball_to(_holder, _plan_to)
@@ -846,12 +901,16 @@ func _think(k: int, seen: BrainView) -> bool:
 		_plan_by = k
 		_plan_to = mate
 		_plan_at = at_place if plan == "kick" else Vector2.INF
+		var acts = (intent as Dictionary).get("acts", [])
+		_plan_acts = (acts as Array).filter(func(a): return BrainRules.dna_acts(str(a).get_slice("/", 0)).has(str(a))) \
+				if acts is Array else []
 	if (intent as Dictionary).has("tap") and ruck_contest != null and (k == HOME_RUCK or k == AWAY_RUCK):
 		var mid := int(intent["tap"])
 		if mid < -1 or mid >= MEN or mid == k or (mid >= 0 and (mid < A_SIDE) != (k < A_SIDE)):
 			problems.append("world: man %d means to tap it to man %d, who is not one of his, at %.3f s" % [k, mid, now()])
 			return false
 		_tap_to[0 if k == HOME_RUCK else 1] = mid
+	_blocks[k] = 1 if bool((intent as Dictionary).get("block", false)) else 0
 	var changed: bool = (intent as Dictionary).has("job") and str(intent["job"]) != _jobs[k]
 	if changed:
 		_jobs[k] = str(intent["job"])
@@ -890,8 +949,14 @@ func _news(k: int) -> Array:
 
 
 func _view_of(places: PackedVector2Array, speeds: PackedVector2Array, new_to_him: Array) -> BrainView:
-	return BrainView.new(now(), steps, _roster, places, speeds, ball.pos, ball.vel, ball.mode, ball.holder,
+	var seen := BrainView.new(now(), steps, _roster, places, speeds, ball.pos, ball.vel, ball.mode, ball.holder,
 			new_to_him)
+	if _out_from >= 0:
+		seen.ball_out_t = float(_out_from) * step_s
+		seen.ball_meant_for = _meant_for
+		seen.ball_astray = _astray
+		seen.ball_let_go_by = _let_go_by
+	return seen
 
 
 func _places() -> PackedVector2Array:
@@ -1003,6 +1068,7 @@ func _men_of(placed_men: Array) -> Array:
 	_contested.clear()
 	_pressure.clear()
 	_strength.clear()
+	_ids.clear()
 	var by := {}
 	for m in placed_men:
 		by["%d:%s" % [int(m["side"]), str(m["slot"])]] = m
@@ -1064,7 +1130,70 @@ func _men_of(placed_men: Array) -> Array:
 			_contested.append(contested)
 			_pressure.append(pressure)
 			_strength.append(strength)
+			_ids.append(str(p.get("id", "")))
 	return out
+
+
+## Who is set to tag whom, by man number, from the table's tags (player ids).
+func _tag_men() -> void:
+	_tagged_by.resize(MEN)
+	_tagged_by.fill(-1)
+	_tags.resize(MEN)
+	_tags.fill(-1)
+	for t in _table.tags:
+		var i := _ids.find(str(t))
+		var j := _ids.find(str(_table.tags[t]))
+		if i >= 0 and j >= 0:
+			_tags[i] = j
+			_tagged_by[j] = i
+
+
+## Man `i`'s rating `key` as it counts now (docs/DNA.md, his rulings 17-21 Dec): his own,
+## `base`, higher by the biggest boost of his DNA's acts `acts` happening now (the bigger
+## only, FR-8; a locked one adds nothing), lower by what the Tagger set on him takes off
+## while he is within a tackle of him (FR-20, AC-17). Ratings run 1 to 99, and a boost may
+## take one past 99 (FR-9); what a Tagger takes off leaves no rating under 1.
+func _now(i: int, base: float, key: String, acts: Array) -> float:
+	var r := base + _table.boost(_ids[i], key, acts)
+	var t := _tagged_by[i]
+	if t >= 0 and _pos(t).distance_to(_pos(i)) <= _tackle_m:
+		r = maxf(1.0, r - _table.takes_off(_ids[t], key))
+	return r
+
+
+## Man `i`'s Pressure as it counts on the man with the ball now: a Tagger's higher on the man
+## he is set to tag (FR-19, AC-18), a Two Way Runner's when he goes at him `in_support` of a
+## team-mate nearer him or already at him ("tackles, chases or corrals in support").
+func _pressure_now(i: int, in_support: bool) -> float:
+	var acts: Array = []
+	if in_support:
+		acts.append("Two Way Runner/support_pressure")
+	if _tags[i] >= 0 and _tags[i] == _holder:
+		acts.append("Tagger/on_his_man")
+	return _now(i, _pressure[i], "pressure", acts)
+
+
+## Man `i`'s Contested ball as it counts when the ball comes to him: a Contested Bull's and a
+## Mobile Ruck's higher while he is going in for it (his job "contest": "When he goes in for
+## it at a stoppage or on the ground", "When he goes after the ball after the tap").
+func _contested_now(i: int) -> float:
+	var acts: Array = ["Contested Bull/in_tight", "Mobile Ruck/hunt"] if _jobs[i] == "contest" else []
+	return _now(i, _contested[i], "contested_ball", acts)
+
+
+## Every man's Strength as it counts in a meeting this step (BrainBodies): a Two Way Runner's
+## higher while he puts his body in the way for a team-mate ("blocking at stoppages").
+func _strengths() -> PackedFloat64Array:
+	var out := PackedFloat64Array()
+	out.resize(MEN)
+	for i in MEN:
+		out[i] = _strength[i] + (_table.boost(_ids[i], "strength", ["Two Way Runner/stoppage_block"]) if _blocks[i] == 1 else 0.0)
+	return out
+
+
+## Where man `i` stands now.
+func _pos(i: int) -> Vector2:
+	return (men[i]["move"] as BrainMovement).pos
 
 
 ## His rating `key` (attr.<key>), or NAN when he has no number above nothing:

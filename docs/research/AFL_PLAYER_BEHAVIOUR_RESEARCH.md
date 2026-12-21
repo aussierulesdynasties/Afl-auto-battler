@@ -943,6 +943,7 @@ Notes on the evidence (second pass):
 | ESPN-R2 | ESPN, last disposal, ruck nominations, protected area | 2025 | https://www.espn.com/afl/story/_/id/46763883/afl-rule-changes-2026-last-disposal-ruck-nominations-goal-square-protected-area |
 | OR26 | AFL.com.au (Twomey), new rules cut dead time | 2026 | https://www.afl.com.au/news/1475448/new-afl-rules-cut-dead-time-despite-rise-in-match-length/amp |
 | HTB24 | AFL.com.au, holding-the-ball free kicks rise | 2024 | https://www.afl.com.au/news/1144513/sharp-rise-in-holding-the-ball-free-kicks-after-afl-rule-tweak |
+| OSH06 | O'Shaughnessy, Possession Versus Position: Strategic Evaluation in AFL (J Sports Sci Med), field equity by place and phase | 2006 | https://pmc.ncbi.nlm.nih.gov/articles/PMC3861752/ |
 | SETSHOT | Wikipedia, Set shot (30 s to start the approach) | read 2026 | https://en.wikipedia.org/wiki/Set_shot |
 | GF26 | In-repo REAL_AFL_GF2026_Q4_STUDY.md | 2026 | docs/research/ |
 | GF21 | In-repo REAL_AFL_GF2021_HIGHLIGHTS_STUDY.md | 2026 | docs/research/ |

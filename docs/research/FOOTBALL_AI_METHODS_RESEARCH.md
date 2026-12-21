@@ -357,6 +357,40 @@ every player every tick.
   passes to contests or unmarked players ([Spencer 2019](https://arxiv.org/abs/1907.10762)). "Does it look like
   football" stays with the director's eye. The Q4 and GF2021 studies in this folder are the reference for that.
 
+### 3.7 Body contact: who gives way
+- Physics engines part two overlapping bodies by inverse mass: each moves by its inverse mass's share of the
+  correction, so "small objects push away faster than heavier objects" (Randy Gaul, How to Create a Custom 2D
+  Physics Engine: the basics and impulse resolution, Envato Tuts+,
+  https://code.tutsplus.com/how-to-create-a-custom-2d-physics-engine-the-basics-and-impulse-resolution--gamedev-6331t).
+  The input there is weight, not strength.
+- Sports games settle body-on-body contests by Strength. EA SPORTS FC 26's gameplay deep dive (official,
+  https://www.ea.com/games/ea-sports-fc/fc-26/news/pitch-notes-fc26-gameplay-deep-dive) says the Box Out works by
+  the Strength difference between the two players; FC 27's closed beta update (3 Sep 2026,
+  https://www.ea.com/games/ea-sports-fc/fc-27/news/fc-27-closed-beta-feedback-update) says shoulder challenges
+  turn on Strength along with position, timing and momentum. Neither publishes a formula. Madden, NBA 2K and AFL 26
+  publish nothing readable on how Strength decides contact (searched 21 Dec 2026).
+- No source found uses a share of the two Strengths. Putting Strength where the physics puts weight is the brain's
+  reading of the director's "whatever the standard is for contact sports game", which he answered "good." with the
+  worked example (Walsh 71 against Neale 90: Walsh gives 56 in 100 of the parting, Neale 44;
+  DIR-2026-12-21-STRENGTH).
+- **Carries to AFL.** `BrainBodies.part` parts two men by each other's share of their two Strengths as they count
+  at that moment (a Two Way Runner's higher on a block).
+
+### 3.8 Choosing by worth (utility scoring)
+- Football Manager has each player weigh his options every quarter second by his attributes (1.1). EPV scores each
+  option by how much more likely the side is to score next (2.4), and says a hand-built table of value by field
+  position, from real scoring rates, gives the same reasoning cheaply. For AFL that table exists: O'Shaughnessy's
+  field equity, the expected points of the next score by place and by how the ball was won (OSH06, read into
+  `data/brain/field_equity.csv`).
+- Utility AI is the game-AI form: every option gets one score on one scale and the agent takes the best. Lewis warns
+  that two options trading places is moved, not cured, by a commitment bonus; his simplest fix is a consideration
+  that separates them (3.2).
+- **Carries to AFL.** `BrainPlayer` scores each option in the points of the next score: the chance it comes off
+  (the sourced chances the world plays by) times the ball got that way where it ends up, less the chance it goes wrong
+  times what the other side gets. The same picture gives the same choice: no dice decide a choice, only how it comes
+  off (DIR-2026-12-22-THINK). A DNA multiplies its own option by the holder's 12 / 10 (DIR-2026-12-21-DNA-TRIES).
+  Who gets to a place first goes by the two men's times on a logistic spread, as pitch control does (2.1).
+
 ---
 
 ## 4. Cost: keeping 22-36 agents cheap
