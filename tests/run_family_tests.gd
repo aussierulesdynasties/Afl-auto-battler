@@ -653,6 +653,34 @@ func _test_real_sons_inherit_dna() -> void:
 			"Tom Liberatore as a draftee (no DNA of his own) arrives with Tony's Contested Bull and Tagger, locked Bronze: %s"
 			% str(tom.get("dna", [])))
 
+	# Every real son's father has a form (director, 21 Dec 2026, "Fix them"). A father who was only ever a list
+	# addition is in his start's file with his best-suited DNA, "best suited": Chris Naish (1990, Mosquito).
+	var bare := []
+	for r in _db._read_dicts(past.SONS_PATH):
+		if past.best_form_dna(str(r["father_id"])).is_empty():
+			bare.append("%s %s (%s)" % [r["first"], r["last"], r["father_id"]])
+	_check(bare.is_empty(), "Every real son's father has a DNA form: %s" % str(bare))
+	var patrick := {"first": "Patrick", "last": "Naish", "dob": "1999-01-15", "draft_class": true}
+	_db.mark_player_dna([patrick])
+	_check(patrick.get("dna", []) == [{"dna": "Mosquito", "tier": "Bronze", "locked": true}],
+			"Patrick Naish arrives with Chris Naish's Mosquito, locked Bronze: %s" % str(patrick.get("dna", [])))
+	# A father is at least 15 years older than his son: Collingwood's Alan Richardson (born 1965) is not
+	# Matthew Richardson's (born 1975) father.
+	_check(past.father_of({"first": "Matthew", "last": "Richardson", "dob": "1975-03-19"}) == "",
+			"Matthew Richardson is no son of Collingwood's Alan Richardson")
+	# Only a start he played in is a father's form: Gary Ablett senior (last played 1996) is 1990's Gorilla
+	# Silver, never his son's 2010 form at Geelong.
+	_check(past.father_of({"first": "Gary", "last": "Ablett", "dob": "1984-05-14"}) == "past_Gary_Ablett0"
+			and past.father_of({"first": "Nathan", "last": "Ablett", "dob": "1985-12-13"}) == "past_Gary_Ablett0",
+			"Gary junior and Nathan Ablett are Gary Ablett senior's sons")
+	_check(past.best_form_dna("past_Gary_Ablett0") == ["Gorilla", "Aerial Threat"],
+			"Gary Ablett senior's form is his own 1990 one: %s" % str(past.best_form_dna("past_Gary_Ablett0")))
+	var nathan := {"first": "Nathan", "last": "Ablett", "dob": "1985-12-13", "draft_class": true}
+	_db.mark_player_dna([nathan])
+	_check(nathan.get("dna", []) == [{"dna": "Gorilla", "tier": "Bronze", "locked": true},
+			{"dna": "Aerial Threat", "tier": "Bronze", "locked": true}],
+			"Nathan Ablett arrives with his father's Gorilla and Aerial Threat, locked Bronze: %s" % str(nathan.get("dna", [])))
+
 func _board_hash() -> int:
 	var d = load("res://scripts/sim/Draft.gd").new(_db.all_players_sorted(),
 			_db.active_clubs(2026).duplicate(), 12345)

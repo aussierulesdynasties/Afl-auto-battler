@@ -86,6 +86,17 @@ def _links():
     return links
 
 
+def _too_young(dad, son):
+    """Whether `dad` was born too late to be `son`'s father: under 15 years before the son's birth date, or, with no
+    birth date, before his draft year less 31 (15 years, and a draftee is at least 16)."""
+    born = int(str(dad["dob"])[:4]) if str(dad.get("dob", ""))[:4].isdigit() else 0
+    if born == 0:
+        return False
+    if son["dob"][:4].isdigit():
+        return int(son["dob"][:4]) - born < 15
+    return son["year"] > 0 and son["year"] - born < 31
+
+
 def son_links(men):
     """(father id, son dict) for the men in `men` with a real son in the AFL, each link
     once (a son named twice, by a draft and by player_relations.csv, keeps the first)."""
@@ -100,6 +111,10 @@ def son_links(men):
         if len(same) > 1:   # namesakes: the one who played for the son's club
             club = HEIR.get(SAME_CLUB.get(son["club"], son["club"]), SAME_CLUB.get(son["club"], son["club"]))
             same = [m for m in same if club in {HEIR.get(c, c) for c in m["clubs"]}]
+        # A father is at least 15 years older than his son, who is at least 16 at his draft: Matthew Richardson
+        # (Richmond, 1992 draft) is the son of an Alan Richardson who is not in OUT, never of Collingwood's
+        # Alan Richardson, born 1965.
+        same = [m for m in same if not _too_young(m, son)]
         if len(same) == 1 and (same[0]["id"], son["name"]) not in seen:
             seen.add((same[0]["id"], son["name"]))
             out.append((same[0]["id"], son))
