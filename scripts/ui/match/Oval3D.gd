@@ -41,6 +41,12 @@ const SPRINT_GLB := "res://assets/oval3d/sprint_clips.glb"
 ## each while the man's token runs the clip's own ground path (MatchMotion.MOVES_JSON, beside it).
 ## Private like the rest of the pack; without it nobody plays a move.
 const MOVES_GLB := "res://assets/oval3d/moves_clips.glb"
+## A short drop punt and a handball, both from a stand: Rokoko video mocap retargeted onto the same
+## rig (director 21 Dec 2026: the punt for his short kicks, the handball for his standing ones;
+## Oval3DAnim._move_clip). On the MetaHuman skeleton, so private like the rest; without it the
+## older kick and handball play.
+const BALL_GLB := "res://assets/oval3d/ball_clips.glb"
+const BALL_CLIPS := ["drop_punt_short_01", "handball_stand_01"]
 ## The centre-bounce ruck contest's two moves, in place (MatchMotion.RUCK_JSON has their ground paths):
 ## an AnimationLibrary baked by tools/oval3d/gaits/bake_ruck_moves.gd. Private as the clips.
 const RUCK_RES := "res://assets/oval3d/ruck_clips.res"
@@ -2941,6 +2947,7 @@ static func _loop_anims(skel_path: NodePath) -> Dictionary:
 	# The moves play once each, never looping.
 	_read_loops(MOVES_GLB, MatchMotion.moves().keys(), key, out, false)
 	_read_loops(RUCK_RES, ["ruck_win", "ruck_loss"], key, out, false)
+	_read_loops(BALL_GLB, BALL_CLIPS, key, out, false)
 	_loops[key] = out
 	return out
 

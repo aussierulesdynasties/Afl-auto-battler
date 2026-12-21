@@ -6,7 +6,8 @@ Output: assets/oval3d/clip_moments.json, which Oval3DAnim reads to play a kick, 
 so that its contact frame lands on the director's touch of the ball.
 
   godot --headless --path . --script tools/oval3d/dump_clip_bones.gd -- /tmp/bones.json
-  python3 tools/oval3d/clip_markers.py /tmp/bones.json assets/oval3d/clip_moments.json
+  godot --headless --path . --script tools/oval3d/dump_clip_bones.gd -- /tmp/ball.json res://assets/oval3d/ball_clips.glb
+  python3 tools/oval3d/clip_markers.py /tmp/bones.json,/tmp/ball.json assets/oval3d/clip_moments.json
 
 Per clip:
   kind      kick | handball | mark
@@ -37,6 +38,11 @@ CLIPS = {
     "kick_on_run_02_run": "kick",    # left foot, on the run
     "drop_punt_02": "kick",          # right foot, from a walk-in (set up, after a mark)
     "handball_on_run_01": "handball",
+    # Rokoko video mocap on the same rig (director 21 Dec 2026), in assets/oval3d/ball_clips.glb:
+    # a right-foot drop punt from a stand (his short kicks) and a handball from a stand (Hamish
+    # Hartlett's, the punching hand clenched).
+    "drop_punt_short_01": "kick",
+    "handball_stand_01": "handball",
     "chest_mark_02": "mark",
     "overhead_mark_01": "mark",
 }
@@ -87,8 +93,11 @@ def mark(F, hz):
 
 
 def main():
+    # One or more bone dumps (comma-separated): player_mh.glb's, then ball_clips.glb's.
     src, out = sys.argv[1], sys.argv[2]
-    data = json.load(open(src))
+    data = {}
+    for one in src.split(","):
+        data.update(json.load(open(one)))
     res = {}
     for name, kind in CLIPS.items():
         clip = data[name]

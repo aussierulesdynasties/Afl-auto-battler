@@ -43,7 +43,8 @@ The picture runs `MatchDirector.TEMPO` times the director's movement clock; `Ova
 - `Oval3D.LOOPS_GLB` (= `PLAYER_GLB`, `res://assets/oval3d/player_mh.glb`): `jog`, `carry`, `idle`.
 - `Oval3D.GAITS_GLB` (`res://assets/oval3d/gait_clips.glb`): the `ClipLimits.GAITS` loops.
 - `Oval3DAnim.PAIRS` (`res://assets/oval3d/tackle_pairs.json`): the tackle takes.
-- `Oval3DAnim.MOMENTS` (`res://assets/oval3d/clip_moments.json`): contact times for `kick_on_run_02_run`, `kick_on_run_03`, `drop_punt_02`, `handball_on_run_01`, `overhead_mark_01` and `chest_mark_02`, chosen by `_move_clip`.
+- `Oval3D.BALL_GLB` (`res://assets/oval3d/ball_clips.glb`, private): `drop_punt_short_01` and `handball_stand_01`, Rokoko video mocap on the same rig (director 21 Dec 2026).
+- `Oval3DAnim.MOMENTS` (`res://assets/oval3d/clip_moments.json`): contact times for `kick_on_run_02_run`, `kick_on_run_03`, `drop_punt_02`, `drop_punt_short_01`, `handball_on_run_01`, `handball_stand_01`, `overhead_mark_01` and `chest_mark_02`, chosen by `_move_clip`: a standing right-foot kick under `SHORT_KICK` (25 m) plays `drop_punt_short_01`, a handball slower than `RUN_FROM` plays `handball_stand_01`.
 - `MatchDirector.SCOOPS`: `ground_ball_run_01`, `ground_ball_run_grimes_01`.
 - `Oval3DInjury.CLIPS_GLB` (`res://assets/oval3d/injury_clips.glb`; its header says the motion is Mixamo's, retargeted): `collapse_forward`, `falling_down`, `writhing`, `getup_front`, `getting_up`, `injured_arm_walk`, `injured_walk`, `helped_off`, `helped_off_l`, `helped_off_r`, `kneel_down` and the other `LOOPS`.
 - `Oval3DCrewMotion.WALK_CLIP`: `crew_walk`.

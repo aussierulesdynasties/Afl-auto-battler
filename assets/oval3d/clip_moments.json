@@ -33,6 +33,23 @@
   "speed": 1.21,
   "start": 0.833
  },
+ "drop_punt_short_01": {
+  "at": [
+   -0.11,
+   0.28,
+   1.095
+  ],
+  "contact": 0.833,
+  "end": 1.283,
+  "hips": [
+   -0.031,
+   0.488
+  ],
+  "kind": "kick",
+  "limb": "ball_r",
+  "speed": 0.74,
+  "start": 0.233
+ },
  "handball_on_run_01": {
   "at": [
    0.166,
@@ -48,6 +65,23 @@
   "kind": "handball",
   "limb": "hand_r",
   "speed": 2.49,
+  "start": 0.0
+ },
+ "handball_stand_01": {
+  "at": [
+   0.299,
+   1.02,
+   0.58
+  ],
+  "contact": 0.683,
+  "end": 1.133,
+  "hips": [
+   0.08,
+   -0.004
+  ],
+  "kind": "handball",
+  "limb": "hand_r",
+  "speed": 0.11,
   "start": 0.0
  },
  "kick_on_run_02_run": {
