@@ -110,7 +110,8 @@ they also play fwd"; no cap on DNA ("leave it uncapped for now"; for later caree
   cant help but think youre over complicating it". The rule is the one that set them: a DNA and its tier are earned
   on the stats ("How a DNA and its tier were earned", below; "they can learn new dnas ... if they skill in different
   stats"), so a dormant DNA wakes, or a tier rises, when his stats earn it. Nothing falls: "He keeps his DNA and boost
-  for life" ("What a tier is worth"). Built when the brain plays seasons.
+  for life" ("What a tier is worth"). Built when the brain plays seasons. His profile already says, under each
+  dormant DNA, what wakes it (`PlayerDNA.wake_line`, 21 Dec; none for a Tagger, picked by hand).
 - **Learning new DNA**: "they can learn new dnas (max of 4) if they skill in different stats or learn a new position
   later in their career". Unicorn, Fine Wine, Wet-weather, Hothead and Basketball background are not DNA: "these
   dont count toward the max dna count". Today 8 players hold 4, none more. The bar (21 Dec, box): "Higher bar: Silver level". He
@@ -313,8 +314,9 @@ each DNA's acts with the ratings they boost, and the rules below, each line sour
 (`DIR-2026-12-17-DNA-*`, `-12-18-DNA-*`, `-12-21-DNA-TRIES`). `BrainRules.boosted_rating(p, rating, acts)` gives a
 rating as it counts in the acts happening ("Distributor/ambitious_kick" for Luke Ryan: Kicking 86, Vision 35), the
 bigger boost only, never capped; `BrainRules.tag_takes_off` gives what a Tagger takes off his man. Ten seasons of ageing
-leave a DNA as it was (`tests/test_attributes.gd` `_test_dna_kept_for_life`). Not built: the real 2026 per-tier numbers
-file for tuning, and the profile showing the boost beside his rating (a look change).
+leave a DNA as it was (`tests/test_attributes.gd` `_test_dna_kept_for_life`). The real 2026 numbers
+per DNA and tier, the target for tuning, are `tools/balance/afl_dna_tier_rates.json` (21 Dec). His profile shows
+the boost beside each rating it lifts (21 Dec, his look OK).
 
 His words:
 

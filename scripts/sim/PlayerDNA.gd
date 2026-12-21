@@ -123,6 +123,55 @@ const BOOSTS := {
 	"Backline General": ["Vision", "Reading the play"], "Brick Wall": ["One-on-one", "Strength", "Contested marking"],
 	"Dasher": ["Kicking", "Speed"], "Distributor": ["Kicking", "Vision"], "Lockdown": ["Pressure", "Contested ball"],
 }
+## The stats he picked for each DNA (17 Dec 2026, docs/DNA.md, "His 19 DNA and the stats he picked"), in his
+## boards' words, for the line that says what wakes a dormant one. Tagger has none: "I pick them by hand".
+const WAKE_STATS := {
+	"Tap Ruck": "hitouts to advantage and hitouts won %",
+	"Mobile Ruck": "contested ball after the clearance",
+	"Contested Bull": "contested possession %, stoppage clearances, ground ball gets and hard ball gets",
+	"Playmaker": "goal assists, threat per kick and score launches",
+	"Engine": "time on ground %, uncontested possessions, uncontested marks and handball receives",
+	"Two Way Runner": "pressure acts in the back half and share of his pressure in the back half",
+	"Sharpshooter": "scores above expected per shot and goal accuracy %",
+	"Mosquito": "tackles inside 50 and pressure acts",
+	"Goalsneak": "crumbing possessions, ground ball gets inside forward 50 and goals",
+	"Gorilla": "one-on-one contests in attack, one-on-ones won in attack % and contested marks",
+	"Ruckcraft": "ruck contests and hitouts to advantage",
+	"Aerial Threat": "marks on the lead and marks inside 50",
+	"Interceptor": "intercept marks, uncontested marks, intercepts and rebound 50s",
+	"Backline General": "one-percenters, disposals his side keeps % and retention rating",
+	"Brick Wall": "one-on-one contests in defence and one-on-ones lost in defence % (lower is better)",
+	"Dasher": "rebound 50s and bounces",
+	"Distributor": "kicking efficiency % and kick-ins",
+	"Lockdown": "ground ball gets in defensive 50 and one-on-ones lost in defence % (lower is better)",
+}
+## Each line in his boards' words ("top third of mids").
+const LINE_WORDS := {"Ruck": "rucks", "Midfielder": "mids", "Gen. Forward": "forwards", "Key Forward": "key forwards",
+		"Key Defender": "key defenders", "Gen. Defender": "defenders"}
+
+
+## What wakes a dormant DNA, on his profile: "attached to their player profile/identity, but greyed out, with a UI
+## element showing what he needs to achieve to activate it" (director 17 Dec 2026). The rule is the one that set
+## them (docs/DNA.md, "Dormant, and learning new DNA"): 22 games over 2024-26, and his stats for that DNA in the
+## best third of his line. His line is the one his position holds the DNA in; Sharpshooter is ranked within key
+## forwards or general forwards ("Yes, own list"). "" for an active DNA, and for a Tagger (picked by hand).
+## Example: Hugh Bond's dormant Lockdown: "Wakes when his ground ball gets in defensive 50 and one-on-ones lost in
+## defence % (lower is better) rank in the top third of defenders over his last 3 seasons, with 22 games played."
+static func wake_line(p: Dictionary, d: Dictionary) -> String:
+	var name := name_of(d)
+	if not dormant(d) or not WAKE_STATS.has(name):
+		return ""
+	var line := Rating.apos_of(p)
+	if not (LINE_DNA.get(line, []) as Array).has(name):
+		for l in LINE_DNA:
+			if (LINE_DNA[l] as Array).has(name):
+				line = str(l)
+				break
+	var stats := str(WAKE_STATS[name])
+	return "Wakes when his %s %s in the top third of %s over his last 3 seasons, with 22 games played." \
+			% [stats, "rank" if stats.contains(" and ") else "ranks", LINE_WORDS.get(line, "his line")]
+
+
 ## The most DNA a player holds: "they can learn new dnas (max of 4)" (18 Dec 2026).
 const MOST := 4
 

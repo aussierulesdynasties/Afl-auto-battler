@@ -27,6 +27,7 @@ func run() -> void:
 	_t("_test_taggers_are_his")
 	_t("_test_dna_kept_for_life")
 	_t("_test_profile_shows_dna_boost")
+	_t("_test_dormant_dna_says_what_wakes_it")
 	_t("_test_draftee_dna")
 	_t("_test_listed_dna")
 	_t("_test_dna_old_key")
@@ -712,6 +713,42 @@ func _test_profile_shows_dna_boost() -> void:
 	var v := VBoxContainer.new()
 	PlayerSheet.profile_body(v, ryan, v)
 	_check(v.find_child("ProfileBoostNote", true, false) != null, "His profile says what the + means")
+	v.free()
+
+
+## A dormant DNA on his profile says what wakes it (director 17 Dec 2026: "greyed out, with a UI element
+## showing what he needs to achieve to activate it"): Hugh Bond's dormant Lockdown names its stats and his line;
+## his dormant Tagger (picked by hand) and an active DNA name nothing.
+func _test_dormant_dna_says_what_wakes_it() -> void:
+	GameDB.reload()
+	var bond: Dictionary = {}
+	var ryan: Dictionary = {}
+	for p in GameDB.players:
+		if str(p["first"]) == "Hugh" and str(p["last"]) == "Bond":
+			bond = p
+		if str(p["first"]) == "Luke" and str(p["last"]) == "Ryan":
+			ryan = p
+	_check(not bond.is_empty() and not ryan.is_empty(), "Hugh Bond and Luke Ryan are on lists")
+	if bond.is_empty() or ryan.is_empty():
+		return
+	var lock := {"dna": "Lockdown", "tier": "Bronze", "locked": true}
+	_check(PlayerDNA.wake_line(bond, lock) == "Wakes when his ground ball gets in defensive 50 and one-on-ones lost in "
+			+ "defence % (lower is better) rank in the top third of defenders over his last 3 seasons, with 22 games played.",
+			"Bond's dormant Lockdown: %s" % PlayerDNA.wake_line(bond, lock))
+	_check(PlayerDNA.wake_line(bond, {"dna": "Tagger", "tier": "Bronze", "locked": true}) == "",
+			"A dormant Tagger names no stats: he is picked by hand")
+	_check(PlayerDNA.wake_line(ryan, {"dna": "Distributor", "tier": "Legend", "locked": false}) == "",
+			"An active DNA has no wake line")
+	_check(PlayerDNA.wake_line(bond, {"dna": "Mobile Ruck", "tier": "Bronze", "locked": true}).begins_with(
+			"Wakes when his contested ball after the clearance ranks in"), "One stat: \"ranks\"")
+	for p in GameDB.players:
+		for d in p.get("dna", []):
+			if PlayerDNA.dormant(d) and str(d["dna"]) != "Tagger" and PlayerDNA.wake_line(p, d) == "":
+				_check(false, "%s %s's dormant %s has its wake line" % [p["first"], p["last"], d["dna"]])
+	var v := VBoxContainer.new()
+	PlayerSheet.profile_body(v, bond, v)
+	_check(v.find_child("DNAWake_Lockdown", true, false) != null and v.find_child("DNAWake_Tagger", true, false) == null,
+			"His profile shows the Lockdown's wake line under it, none under the Tagger")
 	v.free()
 
 

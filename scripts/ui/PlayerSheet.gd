@@ -216,7 +216,7 @@ static func profile_body(v: VBoxContainer, p: Dictionary, host: Control) -> Cont
 	v.add_child(UiKit.spacer(UiKit.Space.TIGHT))
 	top_attributes_block(v, p, false, UiKit.BODY, UiKit.SMALL)
 	# His DNA, each with its tier, dormant ones greyed (director 18 Dec 2026).
-	var dna := UiKit.dna_block(p, UiKit.BODY, UiKit.SMALL)
+	var dna := UiKit.dna_block(p, UiKit.BODY, UiKit.SMALL, true)
 	if dna.get_child_count() > 0:
 		v.add_child(UiKit.spacer(UiKit.Space.TIGHT))
 		v.add_child(dna)

@@ -2139,7 +2139,8 @@ static func dna_tier_ink(d: Dictionary) -> Color:
 ## and its tier on the right in its tier's ink (dna_tier_ink); a dormant one all in
 ## MUTED with "Dormant" for its tier. A tap on a row says how that DNA plays, in the
 ## director's words (TraitLink, PlayerDNA.WORDS). Empty (no children) for a man with none.
-static func dna_block(p: Dictionary, fs := BODY, note_fs := SMALL) -> VBoxContainer:
+## `wake` adds, under each dormant row, what wakes it (PlayerDNA.wake_line): the profile's.
+static func dna_block(p: Dictionary, fs := BODY, note_fs := SMALL, wake := false) -> VBoxContainer:
 	var v := vbox(GAP)
 	v.name = "DNA"
 	var list := PlayerDNA.of(p)
@@ -2157,6 +2158,12 @@ static func dna_block(p: Dictionary, fs := BODY, note_fs := SMALL) -> VBoxContai
 		row.add_child(line(PlayerDNA.tier_of(d), fs, dna_tier_ink(d)))
 		TraitLink.tappable(row, PlayerDNA.key(d))
 		v.add_child(row)
+		var w := PlayerDNA.wake_line(p, d) if wake else ""
+		if w != "":
+			var wl := lbl(w, note_fs, MUTED)
+			wl.name = "DNAWake_" + PlayerDNA.name_of(d).replace(" ", "")
+			wl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			v.add_child(wl)
 	return v
 
 

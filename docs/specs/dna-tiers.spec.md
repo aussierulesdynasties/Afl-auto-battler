@@ -1,6 +1,7 @@
 # DNA tiers: specification and implementation plan
 
-Status: phase 1 built 21 Dec (the data and its reader; not the real 2026 per-tier file); sons built 21 Dec. Workshop held 2026-12-17 (fullstack-dev-skills: game-developer + feature-forge) on
+Status: phase 1 built 21 Dec (the data, its reader and the real 2026 per-tier file); sons and the profile's boost and
+wake lines built 21 Dec. Workshop held 2026-12-17 (fullstack-dev-skills: game-developer + feature-forge) on
 the director's words "plan it properly" and "cmon use the skills". Section 3 holds his answers. Anything marked DRAFT
 is the builder's reading: it is his to check and must not be built.
 
@@ -363,7 +364,7 @@ Phase in brackets. Examples that lean on a DRAFT rating or moment say so.
 Each phase ends with its suites and both data checks green. A phase that changes play also needs the balance table.
 
 - **Phase 0, now, documents only.**
-  - [ ] This spec merged; his 17 Dec tier rules in `docs/DNA.md`.
+  - [x] This spec merged; his 17 Dec tier rules in `docs/DNA.md`.
   - [ ] He checks section 4.2 and answers the open list as each item is needed.
 - **Phase 1, data, no change to play.**
   - [x] `data/brain/dna.json`: each DNA's lines from his words (new `DIR-` codes), the acts it covers, the ratings
@@ -371,7 +372,8 @@ Each phase ends with its suites and both data checks green. A phase that changes
         `BrainRules.dna_boost`, `boosted_rating`, `tag_takes_off` (21 Dec).
   - [x] Both checkers learn the DNA section (names against `GameDB.DNA_NAMES`, tiers against `DNA_TIERS`), with a
         fault in the broken fixture and the test pins moved.
-  - [ ] The real 2026 per-tier reference file, from the stats he picked, re-checked (the appendix is a first cut).
+  - [x] The real 2026 per-tier reference file, from the stats he picked, re-checked (the appendix is a first cut):
+        `tools/balance/afl_dna_tier_rates.json`, built by `tools/balance/build_dna_tier_rates.py` (21 Dec).
   - [x] AC-9 (`_test_dna_kept_for_life`: ten seasons of `Growth.age_step`, the step a season rollover runs), AC-14 (`_test_dna_file_is_checked`).
 - **Phase 2, the centre ball-up.** Row 232 runs from the throw to the first clearance kick and is held in another
   session's draft. This phase adds DNA to that build when he says; it does not start it. Fully inside it: Tap Ruck.
@@ -391,9 +393,12 @@ Each phase ends with its suites and both data checks green. A phase that changes
         Profile built 21 Dec (`PlayerSheet.attr_bar`, `BrainRules.dna_rating_boosts`); his look OK 21 Dec ("Looks good, merge it").
   - [ ] The half-time screen offers the rally beside the usual speech, each with its upside, downside, size and
         odds (AC-21; look approval).
-  - [ ] The old Football DNA and the 13 Dec roles retire, and with them the old engine's Basketball edge (decision 8).
+  - [x] The old Football DNA and the 13 Dec roles retire (21 Dec, "Now, before the brain").
+  - [ ] The old engine's Basketball edge goes (decision 8): still in `MatchSim.gd` (`BASKETBALL_SPACE`), which no
+        match runs while the engine is off.
   - [x] Sons inherit their father's DNA (`FamilyTies`; AC-10). Built 21 Dec, ahead of the rest of phase 4.
-  - [ ] Unlocking a locked Bronze; tiers changing across seasons.
+  - [ ] Unlocking a locked Bronze; tiers changing across seasons. The profile already says what wakes each dormant
+        DNA (`PlayerDNA.wake_line`, 21 Dec); the waking itself comes when the brain plays seasons.
 
 ## 10. Out of scope
 
