@@ -622,6 +622,15 @@ func _test_dna_tier_boost() -> void:
 	_check(_near(rules.boosted_rating(berry, "pressure", ["Tagger/on_his_man"]), 56.0, 0.0), "Berry on his man: Pressure 56")
 	var cable := {"dna": [{"dna": "Tagger", "tier": "Bronze", "locked": true}]}
 	_check(_near(rules.tag_takes_off(cable, "kicking"), 0.0, 0.0), "a locked Tagger takes nothing off")
+	# His profile: every rating any of his DNA lifts, the biggest boost each.
+	var shown: Dictionary = rules.dna_rating_boosts(ryan)
+	_check(shown.keys().size() == 2 and _near(shown["kicking"]["boost"], 10.0, 0.0)
+			and _near(shown["vision"]["boost"], 10.0, 0.0), "Luke Ryan's profile: +10 on Kicking and Vision: %s" % str(shown))
+	_check(_near(rules.dna_rating_boosts(both)["contested_ball"]["boost"], 10.0, 0.0)
+			and str(rules.dna_rating_boosts(both)["contested_ball"]["dna"]["dna"]) == "Contested Bull",
+			"two DNA on one rating: the profile shows the bigger, and whose it is")
+	_check(rules.dna_rating_boosts(locked).is_empty() and rules.dna_rating_boosts(berry).keys() == ["pressure"],
+			"a locked DNA shows no boost; a Tagger's shows only his own Pressure")
 	# A man with no DNA: no boost, no crash.
 	_check(_near(rules.dna_boost({}, "kicking", kick), 0.0, 0.0) and _near(rules.tag_takes_off({}, "kicking"), 0.0, 0.0),
 			"no DNA, no boost")

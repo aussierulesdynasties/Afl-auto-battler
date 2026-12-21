@@ -205,6 +205,29 @@ static func boosted_rating(p: Dictionary, rating: String, acts: Array) -> float:
 	return Attributes.value(p.get("attr", {}), rating) + dna_boost(p, rating, acts)
 
 
+## Every rating any of his DNA boosts, in any of its acts, with the biggest
+## boost and the DNA that gives it: {rating: {"boost": n, "dna": entry}}. For
+## his profile, "his own rating with the boost beside it" (director 17 Dec,
+## decision 5). Locked DNA and what a Tagger takes off his man are left out.
+## Example: Luke Ryan, Legend Distributor: {kicking: 10, vision: 10}.
+static func dna_rating_boosts(p: Dictionary) -> Dictionary:
+	var out := {}
+	var held = p.get("dna", [])
+	if not (held is Array):
+		return out
+	for d in held:
+		if not (d is Dictionary):
+			continue
+		var b = dna_tier_boost(d)
+		if b == null or float(b) <= 0.0:
+			continue
+		for act_id in dna_acts(str((d as Dictionary).get("dna", ""))):
+			for rating in dna_act_ratings(act_id):
+				if float(b) > float((out.get(rating, {"boost": 0.0}) as Dictionary)["boost"]):
+					out[rating] = {"boost": float(b), "dna": d}
+	return out
+
+
 ## How much lower `rating` counts for the man Tagger `tagger` is close to
 ## (director 17 Dec, "His skills, not his body" and "Your ladder, flipped"):
 ## his Tagger tier's ladder number on the skills dna.json lists, 0 for a locked
