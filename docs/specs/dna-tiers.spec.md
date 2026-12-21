@@ -1,6 +1,6 @@
 # DNA tiers: specification and implementation plan
 
-Status: plan only, nothing built. Workshop held 2026-12-17 (fullstack-dev-skills: game-developer + feature-forge) on
+Status: phase 1 built 21 Dec (the data and its reader; not the real 2026 per-tier file); sons built 21 Dec. Workshop held 2026-12-17 (fullstack-dev-skills: game-developer + feature-forge) on
 the director's words "plan it properly" and "cmon use the skills". Section 3 holds his answers. Anything marked DRAFT
 is the builder's reading: it is his to check and must not be built.
 
@@ -366,12 +366,13 @@ Each phase ends with its suites and both data checks green. A phase that changes
   - [ ] This spec merged; his 17 Dec tier rules in `docs/DNA.md`.
   - [ ] He checks section 4.2 and answers the open list as each item is needed.
 - **Phase 1, data, no change to play.**
-  - [ ] `data/brain/dna.json`: each DNA's lines from his words (new `DIR-` codes), the acts it covers, the ratings
-        his words or picks name, and the ladder. Anything DRAFT stays without a value.
-  - [ ] Both checkers learn the DNA section (names against `GameDB.DNA_NAMES`, tiers against `DNA_TIERS`), with a
+  - [x] `data/brain/dna.json`: each DNA's lines from his words (new `DIR-` codes), the acts it covers, the ratings
+        his words or picks name, and the ladder. Anything DRAFT stays without a value. Reader:
+        `BrainRules.dna_boost`, `boosted_rating`, `tag_takes_off` (21 Dec).
+  - [x] Both checkers learn the DNA section (names against `GameDB.DNA_NAMES`, tiers against `DNA_TIERS`), with a
         fault in the broken fixture and the test pins moved.
   - [ ] The real 2026 per-tier reference file, from the stats he picked, re-checked (the appendix is a first cut).
-  - [ ] AC-9, AC-14.
+  - [x] AC-9 (`_test_dna_kept_for_life`: ten seasons of `Growth.age_step`, the step a season rollover runs), AC-14 (`_test_dna_file_is_checked`).
 - **Phase 2, the centre ball-up.** Row 232 runs from the throw to the first clearance kick and is held in another
   session's draft. This phase adds DNA to that build when he says; it does not start it. Fully inside it: Tap Ruck.
   Partly inside it: Mobile Ruck, Contested Bull, Playmaker (the first kick), Two Way Runner (the pressure and the

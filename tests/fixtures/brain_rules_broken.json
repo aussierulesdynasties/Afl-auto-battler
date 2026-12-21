@@ -4410,6 +4410,339 @@
 					}
 				}
 			}
+		},
+		"dna": {
+			"ladder": {
+				"Locked": {
+					"value": 0,
+					"src": [
+						"REPO-PLAN-COPY"
+					],
+					"text": "Test ladder."
+				},
+				"Bronze": {
+					"value": 2,
+					"src": [
+						"REPO-PLAN-COPY"
+					],
+					"text": "Test ladder."
+				},
+				"Silver": {
+					"value": 4,
+					"src": [
+						"REPO-PLAN-COPY"
+					],
+					"text": "Test ladder."
+				},
+				"Gold": {
+					"value": 6,
+					"src": [
+						"REPO-PLAN-COPY"
+					],
+					"text": "Test ladder."
+				},
+				"Hall of Fame": {
+					"value": 8,
+					"src": [
+						"REPO-PLAN-COPY"
+					],
+					"text": "Test ladder."
+				},
+				"Legend": {
+					"value": 10,
+					"src": [
+						"REPO-PLAN-COPY"
+					],
+					"text": "Test ladder."
+				}
+			},
+			"dna": {
+				"Tap Ruck": {
+					"acts": {
+						"test": {
+							"when": {
+								"text": "Test moment.",
+								"src": [
+									"REPO-PLAN-COPY"
+								]
+							},
+							"ratings": [
+								"kicking"
+							]
+						}
+					}
+				},
+				"Mobile Ruck": {
+					"acts": {
+						"test": {
+							"when": {
+								"text": "Test moment.",
+								"src": [
+									"REPO-PLAN-COPY"
+								]
+							},
+							"ratings": [
+								"kicking"
+							]
+						}
+					}
+				},
+				"Tagger": {
+					"acts": {
+						"test": {
+							"when": {
+								"text": "Test moment.",
+								"src": [
+									"REPO-PLAN-COPY"
+								]
+							},
+							"ratings": [
+								"kicking"
+							]
+						}
+					}
+				},
+				"Contested Bull": {
+					"acts": {
+						"test": {
+							"when": {
+								"text": "Test moment.",
+								"src": [
+									"REPO-PLAN-COPY"
+								]
+							},
+							"ratings": [
+								"kicking"
+							]
+						}
+					}
+				},
+				"Playmaker": {
+					"acts": {
+						"test": {
+							"when": {
+								"text": "Test moment.",
+								"src": [
+									"REPO-PLAN-COPY"
+								]
+							},
+							"ratings": [
+								"kicking"
+							]
+						}
+					}
+				},
+				"Engine": {
+					"acts": {
+						"test": {
+							"when": {
+								"text": "Test moment.",
+								"src": [
+									"REPO-PLAN-COPY"
+								]
+							},
+							"ratings": [
+								"kicking"
+							]
+						}
+					}
+				},
+				"Two Way Runner": {
+					"acts": {
+						"test": {
+							"when": {
+								"text": "Test moment.",
+								"src": [
+									"REPO-PLAN-COPY"
+								]
+							},
+							"ratings": [
+								"kicking"
+							]
+						}
+					}
+				},
+				"Sharpshooter": {
+					"acts": {
+						"test": {
+							"when": {
+								"text": "Test moment.",
+								"src": [
+									"REPO-PLAN-COPY"
+								]
+							},
+							"ratings": [
+								"kicking"
+							]
+						}
+					}
+				},
+				"Mosquito": {
+					"acts": {
+						"test": {
+							"when": {
+								"text": "Test moment.",
+								"src": [
+									"REPO-PLAN-COPY"
+								]
+							},
+							"ratings": [
+								"kicking"
+							]
+						}
+					}
+				},
+				"Goalsneak": {
+					"acts": {
+						"test": {
+							"when": {
+								"text": "Test moment.",
+								"src": [
+									"REPO-PLAN-COPY"
+								]
+							},
+							"ratings": [
+								"kicking"
+							]
+						}
+					}
+				},
+				"Gorilla": {
+					"acts": {
+						"test": {
+							"when": {
+								"text": "Test moment.",
+								"src": [
+									"REPO-PLAN-COPY"
+								]
+							},
+							"ratings": [
+								"kicking"
+							]
+						}
+					}
+				},
+				"Ruckcraft": {
+					"acts": {
+						"test": {
+							"when": {
+								"text": "Test moment.",
+								"src": [
+									"REPO-PLAN-COPY"
+								]
+							},
+							"ratings": [
+								"kicking"
+							]
+						}
+					}
+				},
+				"Aerial Threat": {
+					"acts": {
+						"test": {
+							"when": {
+								"text": "Test moment.",
+								"src": [
+									"REPO-PLAN-COPY"
+								]
+							},
+							"ratings": [
+								"kicking"
+							]
+						}
+					}
+				},
+				"Interceptor": {
+					"acts": {
+						"test": {
+							"when": {
+								"text": "Test moment.",
+								"src": [
+									"REPO-PLAN-COPY"
+								]
+							},
+							"ratings": [
+								"kicking"
+							]
+						}
+					}
+				},
+				"Backline General": {
+					"acts": {
+						"test": {
+							"when": {
+								"text": "Test moment.",
+								"src": [
+									"REPO-PLAN-COPY"
+								]
+							},
+							"ratings": [
+								"kicking"
+							]
+						}
+					}
+				},
+				"Brick Wall": {
+					"acts": {
+						"test": {
+							"when": {
+								"text": "Test moment.",
+								"src": [
+									"REPO-PLAN-COPY"
+								]
+							},
+							"ratings": [
+								"kicking"
+							]
+						}
+					}
+				},
+				"Dasher": {
+					"acts": {
+						"test": {
+							"when": {
+								"text": "Test moment.",
+								"src": [
+									"REPO-PLAN-COPY"
+								]
+							},
+							"ratings": [
+								"kicking"
+							]
+						}
+					}
+				},
+				"Distributor": {
+					"acts": {
+						"test": {
+							"when": {
+								"text": "Test moment.",
+								"src": [
+									"REPO-PLAN-COPY"
+								]
+							},
+							"ratings": [
+								"kicking"
+							]
+						}
+					}
+				},
+				"Lockdown": {
+					"acts": {
+						"test": {
+							"when": {
+								"text": "Test moment.",
+								"src": [
+									"REPO-PLAN-COPY"
+								]
+							},
+							"ratings": [
+								"kicking"
+							]
+						}
+					}
+				}
+			}
 		}
 	},
 	"breaks": {
@@ -4804,6 +5137,89 @@
 			],
 			"set": 0.5,
 			"expect": "adjust/plans/contest: an effect size stays null"
+		},
+		"unknown_dna": {
+			"at": [
+				"dna",
+				"dna",
+				"Wizard"
+			],
+			"set": {
+				"acts": {
+					"test": {
+						"when": {
+							"text": "Test moment.",
+							"src": [
+								"REPO-PLAN-COPY"
+							]
+						},
+						"ratings": [
+							"kicking"
+						]
+					}
+				}
+			},
+			"expect": "unknown DNA Wizard"
+		},
+		"missing_dna": {
+			"at": [
+				"dna",
+				"dna",
+				"Lockdown"
+			],
+			"erase": true,
+			"expect": "missing DNA Lockdown"
+		},
+		"dna_unknown_tier": {
+			"at": [
+				"dna",
+				"ladder",
+				"Platinum"
+			],
+			"set": {
+				"value": 12,
+				"src": [
+					"REPO-PLAN-COPY"
+				],
+				"text": "Test."
+			},
+			"expect": "unknown tier Platinum"
+		},
+		"dna_act_no_rating": {
+			"at": [
+				"dna",
+				"dna",
+				"Gorilla",
+				"acts",
+				"test",
+				"ratings"
+			],
+			"set": [],
+			"expect": "dna/Gorilla/test: names no rating"
+		},
+		"dna_unknown_rating": {
+			"at": [
+				"dna",
+				"dna",
+				"Gorilla",
+				"acts",
+				"test",
+				"ratings"
+			],
+			"set": [
+				"grunt"
+			],
+			"expect": "unknown rating grunt"
+		},
+		"dna_ladder_no_number": {
+			"at": [
+				"dna",
+				"ladder",
+				"Gold",
+				"value"
+			],
+			"erase": true,
+			"expect": "dna/ladder/Gold: needs its number"
 		}
 	}
 }
