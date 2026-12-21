@@ -24,6 +24,7 @@ func run() -> void:
 	_t("_test_label")
 	_t("_test_player_dna")
 	_t("_test_older_starts_dna")
+	_t("_test_taggers_are_his")
 	_t("_test_draftee_dna")
 	_t("_test_listed_dna")
 	_t("_test_dna_old_key")
@@ -653,3 +654,25 @@ func _test_older_starts_dna() -> void:
 			var held: Array = (by_key.get(who, {}) as Dictionary).get("dna", [])
 			_check(held.has(examples[y][who]), "%s %s holds %s (%s)" % [y, who, str(examples[y][who]), str(held)])
 	GameDB.reload()
+
+
+## His Tagger DNA decides who tags, dormant or not (21 Dec: the old Football
+## DNA's Tagger retired; "locked bronze through to legend all do it the same
+## amount", 17 Dec). Sam Berry holds it active, Hugh Bond dormant; a midfielder
+## without it is not a tagger.
+func _test_taggers_are_his() -> void:
+	GameDB.reload()
+	var by_name := {}
+	for p in GameDB.players:
+		by_name["%s|%s %s" % [str(p.get("data_club", p["club"])), str(p["first"]), str(p["last"])]] = p
+	for who in ["ADE|Sam Berry", "ADE|Hugh Bond"]:
+		var p: Dictionary = by_name.get(who, {})
+		_check(not p.is_empty() and Roles.is_tagger(p), "%s holds Tagger DNA and is a tagger" % who)
+	var plain := 0
+	for p in GameDB.players:
+		var tag := false
+		for d in p.get("dna", []):
+			tag = tag or str(d.get("dna", "")) == "Tagger"
+		if not tag and Roles.is_tagger(p):
+			plain += 1
+	_check(plain == 0, "No man without Tagger DNA is a tagger (%d are)" % plain)
