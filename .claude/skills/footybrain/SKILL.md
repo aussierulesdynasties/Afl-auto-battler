@@ -93,7 +93,7 @@ chat its not a suggestion, its a demand".
 - **Checks are not settings.** Lines whose text ends "A check, not a setting." (`body.json:105, :318`;
   `phases.json:75, :86, :201, :210, :796`) and `on_ball.json:171` ("A target for marked kicks, not a setting.") are
   measured against: "they never decide a single contest" (`numbers-sheet.md:82`).
-- **The validators refuse the word "spot" in the six rule files** (`BrainRules.gd:38` BANNED, `validate_data.py:541`).
+- **The validators refuse the word "spot" in the rule files** (`BrainRules.gd:38` BANNED, `validate_data.py:541`).
   This is an agent's check, written into `goal-prompt.md:45`; he did not order it. His words that prompted it,
   replying to the note that the 3D view sends a future receiver or tackler "to his spot before the ball is even
   kicked": "i KNEW "spot" was codework for "im ignoring your explicit instructions and creating a predetermined
@@ -152,7 +152,7 @@ as his approval for new rules, systems or spend; visual work still goes to him (
 
 ## 6. Adding or changing a data line
 
-`data/brain/`: `sources.json` and six rule files (`body`, `phases`, `slots`, `jobs`, `on_ball`, `adjust`). A dict
+`data/brain/`: `sources.json` and seven rule files (`body`, `phases`, `slots`, `jobs`, `on_ball`, `adjust`, `dna`). A dict
 with `text`, `src`, `value`, `range` or `gap` is a line and may carry only `id text value unit range src gap note job
 until side` (`BrainRules.LINE_KEYS`; `validate_data.py` fails if its list differs).
 

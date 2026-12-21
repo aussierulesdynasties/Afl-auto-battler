@@ -538,7 +538,7 @@ def check_brain_rules() -> list[str]:
         with open(os.path.join(ROOT, *parts), encoding="utf-8") as f:
             return f.read()
 
-    files = ["sources", "body", "phases", "slots", "jobs", "on_ball", "adjust"]
+    files = ["sources", "body", "phases", "slots", "jobs", "on_ball", "adjust", "dna"]
     d = {}
     for name in files:
         path = os.path.join(folder, name + ".json")
@@ -680,7 +680,31 @@ def check_brain_rules() -> list[str]:
             problems.append(f"data/brain: names no {what}")
         for n in sorted(have - known):
             problems.append(f"data/brain: unknown {what} {n}")
+    # dna.json: his 19 DNA (GameDB.DNA_NAMES), the ladder's five tiers and a locked one, each act a moment
+    # and its ratings (director 17-18 Dec 2026).
+    gamedb = read("scripts", "core", "GameDB.gd")
+    dna_names = const_list(gamedb, "DNA_NAMES")
+    tiers = const_list(gamedb, "DNA_TIERS")
+    if set(d["dna"].get("dna", {})) != dna_names:
+        problems.append("data/brain/dna.json: DNA differ from GameDB.DNA_NAMES: %s"
+                        % sorted(set(d["dna"].get("dna", {})) ^ dna_names))
+    if set(d["dna"].get("ladder", {})) != tiers | {"Locked"}:
+        problems.append("data/brain/dna.json: ladder tiers are not GameDB.DNA_TIERS and Locked")
+    for tier, row in d["dna"].get("ladder", {}).items():
+        if not isinstance(row, dict) or isinstance(row.get("value"), bool) or not isinstance(row.get("value"), (int, float)):
+            problems.append(f"data/brain/dna.json ladder {tier}: needs its number")
+    for name, row in d["dna"].get("dna", {}).items():
+        acts = dict(row.get("acts", {}))
+        if not acts:
+            problems.append(f"data/brain/dna.json {name}: lists no acts")
+        if "takes_off" in row:
+            acts["takes_off"] = row["takes_off"]
+        for act_id, act in acts.items():
+            if not isinstance(act.get("when"), dict) or not act.get("ratings"):
+                problems.append(f"data/brain/dna.json {name}/{act_id}: needs its moment and its ratings")
     loader = read("scripts", "sim", "brain", "BrainRules.gd")
+    if const_list(loader, "DNA_NAMES") != dna_names or const_list(loader, "DNA_TIERS") != tiers:
+        problems.append("BrainRules.DNA_NAMES or DNA_TIERS differs from GameDB's")
     if const_list(loader, "SLOT_KEYS") != slots:
         problems.append("BrainRules.SLOT_KEYS differs from FormationView.SLOTS")
     if const_list(loader, "LINE_KEYS") != line_keys:

@@ -1,0 +1,439 @@
+{
+	"about": "What a DNA's tier is worth (docs/DNA.md, \"What a tier is worth\"; plan docs/specs/dna-tiers.spec.md, phase 1). Each DNA's acts: in that act, the ratings listed count higher by his tier's ladder number; everywhere else he plays at his own ratings. Read by BrainRules.dna_boost. Nothing in a match reads it until the brain (\"No DNA edges until the brain\", 21 Dec).",
+	"ladder": {
+		"Locked": {
+			"value": 0,
+			"unit": "rating points",
+			"text": "A locked (dormant) Bronze does the same things with no boost.",
+			"src": [
+				"DIR-2026-12-17-DNA-LOCKED"
+			]
+		},
+		"Bronze": {
+			"value": 2,
+			"unit": "rating points",
+			"text": "Bronze: +2 on each rating the act uses.",
+			"src": [
+				"DIR-2026-12-17-DNA-LADDER"
+			]
+		},
+		"Silver": {
+			"value": 4,
+			"unit": "rating points",
+			"text": "Silver: +4.",
+			"src": [
+				"DIR-2026-12-17-DNA-LADDER"
+			]
+		},
+		"Gold": {
+			"value": 6,
+			"unit": "rating points",
+			"text": "Gold: +6.",
+			"src": [
+				"DIR-2026-12-17-DNA-LADDER"
+			]
+		},
+		"Hall of Fame": {
+			"value": 8,
+			"unit": "rating points",
+			"text": "Hall of Fame: +8.",
+			"src": [
+				"DIR-2026-12-17-DNA-LADDER"
+			]
+		},
+		"Legend": {
+			"value": 10,
+			"unit": "rating points",
+			"text": "Legend: +10. A start, tuned DNA by DNA against real 2026 numbers, each change on his say.",
+			"src": [
+				"DIR-2026-12-17-DNA-LADDER"
+			]
+		}
+	},
+	"rules": {
+		"same_amount": {
+			"text": "Every tier, locked or not, tries his DNA's thing the same amount; a higher tier only does it better. The boost never changes how often he tries it.",
+			"src": [
+				"DIR-2026-12-17-DNA-SAME"
+			]
+		},
+		"own_moment": {
+			"text": "The boost counts only in that DNA's own act; everywhere else he plays at his own ratings.",
+			"src": [
+				"DIR-2026-12-17-DNA-LADDER"
+			]
+		},
+		"bigger_only": {
+			"text": "When two of his DNA boost the same rating in one act, only the bigger boost counts.",
+			"src": [
+				"DIR-2026-12-17-DNA-BIGGER"
+			]
+		},
+		"past_99": {
+			"text": "A boosted rating may run past 99, inside a match only; his profile shows his own rating.",
+			"src": [
+				"DIR-2026-12-17-DNA-PAST99"
+			]
+		},
+		"for_life": {
+			"text": "He keeps his DNA, its tier and its boost for life: ratings age as they always have, the DNA never fades.",
+			"src": [
+				"DIR-2026-12-17-DNA-AGEING"
+			]
+		},
+		"holder_tries": {
+			"value": 12,
+			"unit": "tries in 20 chances where a man without the DNA tries 10",
+			"text": "A holder, at any tier, tries his DNA's thing a fifth more often than a man without it.",
+			"src": [
+				"DIR-2026-12-21-DNA-TRIES"
+			]
+		}
+	},
+	"dna": {
+		"Tap Ruck": {
+			"acts": {
+				"hitout": {
+					"when": {
+						"text": "At the hitout: winning it and hitting it to advantage.",
+						"src": [
+							"DIR-2026-12-18-DNA-RATINGS"
+						]
+					},
+					"ratings": [
+						"ruck",
+						"vision"
+					]
+				}
+			}
+		},
+		"Mobile Ruck": {
+			"acts": {
+				"hunt": {
+					"when": {
+						"text": "When he goes after the ball after the tap. His block and his run with the mids get no boost.",
+						"src": [
+							"DIR-2026-12-18-DNA-MOBILE"
+						]
+					},
+					"ratings": [
+						"contested_ball"
+					]
+				}
+			}
+		},
+		"Tagger": {
+			"acts": {
+				"on_his_man": {
+					"when": {
+						"text": "While he is close to the man he is set to tag: close enough to tackle him or contest the ball with him. With no tag set he plays his regular role, no boost.",
+						"src": [
+							"DIR-2026-12-18-DNA-TAGGER"
+						]
+					},
+					"ratings": [
+						"pressure"
+					]
+				}
+			},
+			"takes_off": {
+				"when": {
+					"text": "While he is close to the man he is set to tag, his tier's ladder number comes off each of these ratings of that man (a locked Tagger takes nothing). His Speed, Endurance, Strength, Work Rate and the rest stay his own.",
+					"src": [
+						"DIR-2026-12-17-DNA-TAG-DEBUFF",
+						"DIR-2026-12-18-DNA-TAGGER"
+					]
+				},
+				"ratings": [
+					"contested_ball",
+					"marking",
+					"contested_marking",
+					"kicking",
+					"handballing",
+					"goalkicking",
+					"vision",
+					"reading_play",
+					"forward_craft"
+				]
+			}
+		},
+		"Contested Bull": {
+			"acts": {
+				"in_tight": {
+					"when": {
+						"text": "When he goes in for it at a stoppage or on the ground. His handball out gets no boost.",
+						"src": [
+							"DIR-2026-12-18-DNA-BULL"
+						]
+					},
+					"ratings": [
+						"contested_ball"
+					]
+				}
+			}
+		},
+		"Playmaker": {
+			"acts": {
+				"forward": {
+					"when": {
+						"text": "When he gets it on the move and sends it forward: the kick or handball itself, and his Vision.",
+						"src": [
+							"DIR-2026-12-17-DNA-PLAYMAKER"
+						]
+					},
+					"ratings": [
+						"kicking",
+						"handballing",
+						"vision"
+					]
+				}
+			}
+		},
+		"Engine": {
+			"acts": {
+				"option": {
+					"when": {
+						"text": "When he runs to make an option.",
+						"src": [
+							"DIR-2026-12-18-DNA-RATINGS"
+						]
+					},
+					"ratings": [
+						"work_rate",
+						"endurance"
+					]
+				}
+			}
+		},
+		"Two Way Runner": {
+			"acts": {
+				"support_pressure": {
+					"when": {
+						"text": "When he tackles, chases or corrals in support.",
+						"src": [
+							"DIR-2026-12-17-DNA-TWOWAY"
+						]
+					},
+					"ratings": [
+						"pressure"
+					]
+				},
+				"stoppage_block": {
+					"when": {
+						"text": "On the block at a stoppage.",
+						"src": [
+							"DIR-2026-12-17-DNA-TWOWAY"
+						]
+					},
+					"ratings": [
+						"strength"
+					]
+				},
+				"run_back": {
+					"when": {
+						"text": "On the run back to defend.",
+						"src": [
+							"DIR-2026-12-17-DNA-TWOWAY"
+						]
+					},
+					"ratings": [
+						"work_rate"
+					]
+				}
+			}
+		},
+		"Sharpshooter": {
+			"acts": {
+				"shot": {
+					"when": {
+						"text": "On a shot at goal. His weather and fatigue line is a separate effect, not a boost.",
+						"src": [
+							"DIR-2026-12-18-DNA-RATINGS"
+						]
+					},
+					"ratings": [
+						"goalkicking",
+						"forward_craft"
+					]
+				}
+			}
+		},
+		"Mosquito": {
+			"acts": {
+				"front_half": {
+					"when": {
+						"text": "In the front half.",
+						"src": [
+							"DIR-2026-12-18-DNA-RATINGS"
+						]
+					},
+					"ratings": [
+						"pressure",
+						"speed"
+					]
+				}
+			}
+		},
+		"Goalsneak": {
+			"acts": {
+				"crumb": {
+					"when": {
+						"text": "Reading the crumbs, hitting forward 50 stoppages at pace for a quick snap. His snap stays at his own Goalkicking.",
+						"src": [
+							"DIR-2026-12-18-DNA-RATINGS",
+							"DIR-2026-12-17-DNA-SHEET"
+						]
+					},
+					"ratings": [
+						"forward_craft"
+					]
+				}
+			}
+		},
+		"Gorilla": {
+			"acts": {
+				"body_contact": {
+					"when": {
+						"text": "In the body contact. His marks stay his own.",
+						"src": [
+							"DIR-2026-12-18-DNA-RATINGS"
+						]
+					},
+					"ratings": [
+						"strength"
+					]
+				}
+			}
+		},
+		"Ruckcraft": {
+			"acts": {
+				"rucks": {
+					"when": {
+						"text": "When he rucks.",
+						"src": [
+							"DIR-2026-12-18-DNA-RATINGS"
+						]
+					},
+					"ratings": [
+						"ruck",
+						"forward_craft"
+					]
+				}
+			}
+		},
+		"Aerial Threat": {
+			"acts": {
+				"lead": {
+					"when": {
+						"text": "On the lead.",
+						"src": [
+							"DIR-2026-12-18-DNA-RATINGS"
+						]
+					},
+					"ratings": [
+						"marking",
+						"speed"
+					]
+				}
+			}
+		},
+		"Interceptor": {
+			"acts": {
+				"forward_entry": {
+					"when": {
+						"text": "Reacting to the other side's forward entry. His mark or spoil stays his own.",
+						"src": [
+							"DIR-2026-12-18-DNA-RATINGS",
+							"DIR-2026-12-17-DNA-SHEET"
+						]
+					},
+					"ratings": [
+						"reading_play"
+					]
+				}
+			}
+		},
+		"Backline General": {
+			"acts": {
+				"clearing": {
+					"when": {
+						"text": "When he picks how to clear it.",
+						"src": [
+							"DIR-2026-12-18-DNA-RATINGS"
+						]
+					},
+					"ratings": [
+						"vision",
+						"reading_play"
+					]
+				}
+			}
+		},
+		"Brick Wall": {
+			"acts": {
+				"one_on_one": {
+					"when": {
+						"text": "In a one-on-one.",
+						"src": [
+							"DIR-2026-12-18-DNA-RATINGS"
+						]
+					},
+					"ratings": [
+						"one_on_one",
+						"strength",
+						"contested_marking"
+					]
+				}
+			}
+		},
+		"Dasher": {
+			"acts": {
+				"out_of_defence": {
+					"when": {
+						"text": "Moving it out of defence. His handballs stay his own.",
+						"src": [
+							"DIR-2026-12-18-DNA-RATINGS"
+						]
+					},
+					"ratings": [
+						"kicking",
+						"speed"
+					]
+				}
+			}
+		},
+		"Distributor": {
+			"acts": {
+				"ambitious_kick": {
+					"when": {
+						"text": "On the ambitious kick.",
+						"src": [
+							"DIR-2026-12-18-DNA-RATINGS"
+						]
+					},
+					"ratings": [
+						"kicking",
+						"vision"
+					]
+				}
+			}
+		},
+		"Lockdown": {
+			"acts": {
+				"ground_level": {
+					"when": {
+						"text": "He sticks to ground level and applies pressure.",
+						"src": [
+							"DIR-2026-12-18-DNA-RATINGS",
+							"DIR-2026-12-17-DNA-SHEET"
+						]
+					},
+					"ratings": [
+						"pressure",
+						"contested_ball"
+					]
+				}
+			}
+		}
+	}
+}

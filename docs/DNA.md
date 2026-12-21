@@ -24,7 +24,7 @@ Read this before any work on the players' brain, player screens, ratings or DNA.
 | Every listed man with no 2026 game: a locked Bronze each (`data/listed_dna_2026.csv`) | done, 17 Dec |
 | Made-up players: young men a dormant best-suited one, grown men real tiers from their ratings (`MadeUpDNA`) | built 21 Dec |
 | How each DNA makes him play, his tendencies, in his words (the DNA sheet) | all 19 in his words, 17 Dec (below) |
-| What a tier is worth: the boost ladder, ageing, sons | his rules, 17 Dec (below); plan in `docs/specs/dna-tiers.spec.md`; sons built 21 Dec, the rest not |
+| What a tier is worth: the boost ladder, ageing, sons | his rules, 17 Dec (below); plan in `docs/specs/dna-tiers.spec.md`; sons built 21 Dec; the ladder, each DNA's acts and ratings, bigger one only, past 99 and kept for life built 21 Dec as the brain's data (`data/brain/dna.json`, `BrainRules.dna_boost`), read by no match until the brain |
 | Screens show the DNA and its tier, a dormant one greyed, in place of the old Football DNA (`PlayerDNA`, `UiKit.dna_block`) | built 18 Dec; his look call (18 Dec): "Fix the Basketball line" (old traits show no tier) and "remove (est.) from the speed" |
 | The old Football DNA and the 13 Dec roles retire from the game | built 21 Dec ("Now, before the brain"): screens, match engine, training and careers; matches play on ratings alone until the brain ("No DNA edges until the brain"); the six synergies went with them ("They go with the old DNA") |
 | The brain plays each DNA | blocked: the brain has no per-player layer yet (rows 232, 233) |
@@ -307,7 +307,14 @@ in 12: a fifth more often, the same at every tier.
 ## What a tier is worth (17 and 18 Dec 2026)
 
 He asked for the tier boost to be planned properly. The plan, with its requirements, tests and open list, is
-`docs/specs/dna-tiers.spec.md`. Nothing is built.
+`docs/specs/dna-tiers.spec.md`. Built 21 Dec ("yes build the tier boost"), as the brain's data and its reader,
+with no match reading it until the brain ("No DNA edges until the brain"): `data/brain/dna.json` holds the ladder,
+each DNA's acts with the ratings they boost, and the rules below, each line sourced to his words
+(`DIR-2026-12-17-DNA-*`, `-12-18-DNA-*`, `-12-21-DNA-TRIES`). `BrainRules.boosted_rating(p, rating, acts)` gives a
+rating as it counts in the acts happening ("Distributor/ambitious_kick" for Luke Ryan: Kicking 86, Vision 35), the
+bigger boost only, never capped; `BrainRules.tag_takes_off` gives what a Tagger takes off his man. Ten seasons of ageing
+leave a DNA as it was (`tests/test_attributes.gd` `_test_dna_kept_for_life`). Not built: the real 2026 per-tier numbers
+file for tuning, and the profile showing the boost beside his rating (a look change).
 
 His words:
 

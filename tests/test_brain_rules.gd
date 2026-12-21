@@ -20,7 +20,7 @@ const JOBS := ["contest", "ruck", "lead", "press", "support", "chase", "man", "s
 const CARDS := {"FB": "A5", "CB": "A5", "BPL": "A7", "BPR": "A7", "HBFL": "A7", "HBFR": "A7",
 		"FF": "A1", "HFF": "A1", "HFFL": "A4", "HFFR": "A4", "FPL": "A2", "FPR": "A2",
 		"C": "A9", "IL": "A9", "IR": "A9", "WL": "A10", "WR": "A10", "RUCK": "A11"}
-const RULE_FILES := ["body", "phases", "slots", "jobs", "on_ball", "adjust"]
+const RULE_FILES := ["body", "phases", "slots", "jobs", "on_ball", "adjust", "dna"]
 
 var _fixture := {}
 
@@ -40,6 +40,8 @@ func run() -> void:
 	_t("_test_every_job_has_its_own_end_reasons")
 	_t("_test_gaps_stay_unsourced")
 	_t("_test_wings_split_at_a_stoppage")
+	_t("_test_dna_file_is_checked")
+	_t("_test_dna_tier_boost")
 	print(Ran.line("Brain rules", self))
 
 
@@ -542,3 +544,84 @@ func _test_wings_split_at_a_stoppage() -> void:
 		_check(sides.get("wing_join", "") == "near", "%s joins a centre ball-up after the tap on its side" % wing)
 		_check(sides.get("wing_hold", "") == "far", "%s holds width at a centre ball-up when the tap goes away" % wing)
 		_check(how_far, "%s: how far he goes in at a centre ball-up is measured [GF26]" % wing)
+
+
+## 13. dna.json is checked like every rule file: his 19 DNA, the six ladder
+## steps, and each act a moment and the ratings it boosts.
+func _test_dna_file_is_checked() -> void:
+	var rules = _loader()
+	if rules == null:
+		return
+	for fault in ["unknown_dna", "missing_dna", "dna_unknown_tier", "dna_act_no_rating", "dna_unknown_rating",
+			"dna_ladder_no_number"]:
+		_refused(rules, fault)
+	_check((rules.DNA_NAMES as Array).size() == 19 and (rules.DNA_TIERS as Array).size() == 5,
+			"the loader knows his 19 DNA and five tiers")
+	for name in rules.DNA_NAMES:
+		var acts: Array = rules.dna_acts(name)
+		_check(not acts.is_empty(), "%s has its acts in dna.json" % name)
+		for act_id in acts:
+			_check(not (rules.dna_act_ratings(act_id) as Array).is_empty(), "%s names its ratings" % act_id)
+
+
+## 14. What a tier is worth (director, 17-18 Dec 2026): his ladder on the
+## ratings each act uses, in that act only; the bigger one only; past 99; a
+## locked DNA and a man with none get nothing.
+func _test_dna_tier_boost() -> void:
+	var rules = _loader()
+	if rules == null:
+		return
+	var want := {"Bronze": 2.0, "Silver": 4.0, "Gold": 6.0, "Hall of Fame": 8.0, "Legend": 10.0}
+	for tier in want:
+		_check(_near(rules.dna_tier_boost({"dna": "Engine", "tier": tier, "locked": false}), want[tier], 0.0),
+				"a %s boost is +%d" % [tier, int(want[tier])])
+	_check(_near(rules.dna_tier_boost({"dna": "Engine", "tier": "Bronze", "locked": true}), 0.0, 0.0),
+			"a locked (dormant) Bronze boosts nothing")
+	_check(rules.dna_tier_boost({"dna": "Engine", "tier": "Platinum"}) == null, "an unknown tier has no number")
+	# Luke Ryan, Legend Distributor (docs/DNA.md): on the ambitious kick 76 kicks like 86 and 25 sees like 35;
+	# anywhere else he is a 76.
+	var ryan := {"attr": {"kicking": 76, "vision": 25, "speed": 70},
+			"dna": [{"dna": "Distributor", "tier": "Legend", "locked": false}]}
+	var kick := ["Distributor/ambitious_kick"]
+	_check(_near(rules.boosted_rating(ryan, "kicking", kick), 86.0, 0.0)
+			and _near(rules.boosted_rating(ryan, "vision", kick), 35.0, 0.0)
+			and _near(rules.boosted_rating(ryan, "speed", kick), 70.0, 0.0),
+			"Luke Ryan's ambitious kick: Kicking 86, Vision 35, Speed his own 70")
+	_check(_near(rules.boosted_rating(ryan, "kicking", ["Dasher/out_of_defence"]), 76.0, 0.0)
+			and _near(rules.boosted_rating(ryan, "kicking", []), 76.0, 0.0),
+			"Luke Ryan anywhere else kicks at his own 76")
+	var locked := {"attr": {"kicking": 76}, "dna": [{"dna": "Distributor", "tier": "Bronze", "locked": true}]}
+	_check(_near(rules.boosted_rating(locked, "kicking", kick), 76.0, 0.0), "a locked Distributor kicks at his own 76")
+	# Past 99: Jacob Weitering, Legend Brick Wall, One-on-one 91 counts 101.
+	var weitering := {"attr": {"one_on_one": 91, "strength": 59, "contested_marking": 65},
+			"dna": [{"dna": "Brick Wall", "tier": "Legend", "locked": false}]}
+	var wall := ["Brick Wall/one_on_one"]
+	_check(_near(rules.boosted_rating(weitering, "one_on_one", wall), 101.0, 0.0)
+			and _near(rules.boosted_rating(weitering, "strength", wall), 69.0, 0.0)
+			and _near(rules.boosted_rating(weitering, "contested_marking", wall), 75.0, 0.0),
+			"Weitering's one-on-one: 101, 69, 75 (past 99)")
+	# The bigger one only: a Gold Mobile Ruck and Legend Contested Bull going for the same ball, +10 not +16.
+	var both := {"attr": {"contested_ball": 70}, "dna": [{"dna": "Mobile Ruck", "tier": "Gold", "locked": false},
+			{"dna": "Contested Bull", "tier": "Legend", "locked": false}]}
+	_check(_near(rules.dna_boost(both, "contested_ball", ["Mobile Ruck/hunt", "Contested Bull/in_tight"]), 10.0, 0.0),
+			"two DNA on one act: the bigger boost only")
+	# Sam Walsh, Legend Two Way Runner: each act its own rating.
+	var walsh := {"attr": {"pressure": 77, "strength": 61, "work_rate": 42},
+			"dna": [{"dna": "Two Way Runner", "tier": "Legend", "locked": false}]}
+	_check(_near(rules.boosted_rating(walsh, "pressure", ["Two Way Runner/support_pressure"]), 87.0, 0.0)
+			and _near(rules.boosted_rating(walsh, "strength", ["Two Way Runner/support_pressure"]), 61.0, 0.0)
+			and _near(rules.boosted_rating(walsh, "strength", ["Two Way Runner/stoppage_block"]), 71.0, 0.0)
+			and _near(rules.boosted_rating(walsh, "work_rate", ["Two Way Runner/run_back"]), 52.0, 0.0),
+			"Sam Walsh: Pressure 87 in support, Strength 71 on the block, Work Rate 52 on the run back")
+	# The Tagger: Jarrod Berry (Silver) on Bontempelli takes 4 off his skills, none off his body; his own
+	# Pressure counts 56. A locked Tagger takes nothing.
+	var berry := {"attr": {"pressure": 52}, "dna": [{"dna": "Tagger", "tier": "Silver", "locked": false}]}
+	_check(_near(rules.tag_takes_off(berry, "kicking"), 4.0, 0.0) and _near(rules.tag_takes_off(berry, "contested_marking"), 4.0, 0.0)
+			and _near(rules.tag_takes_off(berry, "speed"), 0.0, 0.0) and _near(rules.tag_takes_off(berry, "pressure"), 0.0, 0.0),
+			"Berry takes 4 off Bontempelli's skills and nothing off his Speed or Pressure")
+	_check(_near(rules.boosted_rating(berry, "pressure", ["Tagger/on_his_man"]), 56.0, 0.0), "Berry on his man: Pressure 56")
+	var cable := {"dna": [{"dna": "Tagger", "tier": "Bronze", "locked": true}]}
+	_check(_near(rules.tag_takes_off(cable, "kicking"), 0.0, 0.0), "a locked Tagger takes nothing off")
+	# A man with no DNA: no boost, no crash.
+	_check(_near(rules.dna_boost({}, "kicking", kick), 0.0, 0.0) and _near(rules.tag_takes_off({}, "kicking"), 0.0, 0.0),
+			"no DNA, no boost")

@@ -16,8 +16,8 @@ extends RefCounted
 ## before Season.start_all's threads start; after that the cache is only read.
 
 const DIR := "res://data/brain/"
-const FILES := ["sources", "body", "phases", "slots", "jobs", "on_ball", "adjust"]
-const RULE_FILES := ["body", "phases", "slots", "jobs", "on_ball", "adjust"]
+const FILES := ["sources", "body", "phases", "slots", "jobs", "on_ball", "adjust", "dna"]
+const RULE_FILES := ["body", "phases", "slots", "jobs", "on_ball", "adjust", "dna"]
 
 ## The 18 positions: the keys of scripts/ui/FormationView.gd::SLOTS, written
 ## here because sim code never names a screen. tests/test_brain_rules.gd and
@@ -33,6 +33,15 @@ const JOBS := ["contest", "ruck", "lead", "press", "support", "chase", "man", "s
 		"intercept", "tag", "wing_join", "wing_hold"]
 ## The role cards of the research, sections A1 to A12.
 const CARDS := ["A1", "A2", "A3", "A4", "A5", "A6", "A7", "A8", "A9", "A10", "A11", "A12"]
+## His 19 DNA and five tiers: GameDB.DNA_NAMES and DNA_TIERS, written here
+## because this file reaches no autoload. tests/test_brain_rules.gd and
+## tools/validate_data.py hold the lists together.
+const DNA_NAMES := ["Tap Ruck", "Mobile Ruck", "Tagger", "Contested Bull", "Playmaker", "Engine",
+		"Two Way Runner", "Sharpshooter", "Mosquito", "Goalsneak", "Gorilla", "Ruckcraft", "Aerial Threat",
+		"Interceptor", "Backline General", "Brick Wall", "Dasher", "Distributor", "Lockdown"]
+const DNA_TIERS := ["Bronze", "Silver", "Gold", "Hall of Fame", "Legend"]
+## dna.json's ladder: the five tiers and a locked (dormant) DNA.
+const DNA_LADDER := ["Locked", "Bronze", "Silver", "Gold", "Hall of Fame", "Legend"]
 const LINE_KEYS := ["id", "text", "value", "unit", "range", "src", "gap", "note", "job", "until", "side"]
 const SIDES := ["near", "far"]
 const BANNED := "(?i)\\bspots?\\b"
@@ -129,6 +138,92 @@ static func number(rules, id: String) -> Variant:
 	if not (src is Array) or (src as Array).is_empty():
 		return null
 	return float(v)
+
+
+# ------------------------------------------------------------- the DNA --
+
+## The ladder number of one of his DNA ({dna, tier, locked}): the boost on each
+## rating its act uses (director 17 Dec 2026, "15 Dec ladder, then tune": Bronze
+## 2 to Legend 10; a locked one 0). Null for an unknown tier or an unsourced
+## number, never a stand-in.
+static func dna_tier_boost(entry: Dictionary) -> Variant:
+	warm()
+	var tier := "Locked" if bool(entry.get("locked", false)) else str(entry.get("tier", ""))
+	return number(((_rules.get("dna", {}) as Dictionary).get("ladder", {})), tier)
+
+
+## The ids of DNA `name`'s acts, "Name/act" (e.g. "Two Way Runner/run_back").
+static func dna_acts(name: String) -> Array:
+	warm()
+	var row = ((_rules.get("dna", {}) as Dictionary).get("dna", {}) as Dictionary).get(name, null)
+	var out: Array = []
+	if row is Dictionary and (row as Dictionary).get("acts", null) is Dictionary:
+		for id in row["acts"]:
+			out.append("%s/%s" % [name, str(id)])
+	return out
+
+
+## The ratings act `act_id` ("Name/act") boosts, a copy; [] for an unknown act.
+static func dna_act_ratings(act_id: String) -> Array:
+	warm()
+	var name := act_id.get_slice("/", 0)
+	var row = ((_rules.get("dna", {}) as Dictionary).get("dna", {}) as Dictionary).get(name, null)
+	if not (row is Dictionary) or not ((row as Dictionary).get("acts", null) is Dictionary):
+		return []
+	var act = row["acts"].get(act_id.get_slice("/", 1), null)
+	return (act["ratings"] as Array).duplicate() if act is Dictionary and act.get("ratings", null) is Array else []
+
+
+## How much higher `rating` counts for player `p` while the acts `acts` happen
+## ("Name/act" ids): the biggest ladder number among his DNA whose act is
+## happening and uses that rating ("The bigger one only", 17 Dec). 0 when none
+## does, when his DNA is locked, or for a man with no DNA. Example: Luke Ryan,
+## a Legend Distributor, on "Distributor/ambitious_kick": kicking 10, vision 10,
+## speed 0.
+static func dna_boost(p: Dictionary, rating: String, acts: Array) -> float:
+	var best := 0.0
+	var held = p.get("dna", [])
+	if not (held is Array):
+		return 0.0
+	for d in held:
+		if not (d is Dictionary):
+			continue
+		var name := str((d as Dictionary).get("dna", ""))
+		for act_id in acts:
+			if str(act_id).get_slice("/", 0) != name or not dna_act_ratings(str(act_id)).has(rating):
+				continue
+			var b = dna_tier_boost(d)
+			if b != null:
+				best = maxf(best, float(b))
+	return best
+
+
+## `rating` as it counts for `p` in the acts `acts`: his own rating plus
+## dna_boost, never capped at 99 ("Let it run past 99", 17 Dec). Everywhere else
+## he plays at his own rating.
+static func boosted_rating(p: Dictionary, rating: String, acts: Array) -> float:
+	return Attributes.value(p.get("attr", {}), rating) + dna_boost(p, rating, acts)
+
+
+## How much lower `rating` counts for the man Tagger `tagger` is close to
+## (director 17 Dec, "His skills, not his body" and "Your ladder, flipped"):
+## his Tagger tier's ladder number on the skills dna.json lists, 0 for a locked
+## Tagger, a body rating or a man with no Tagger DNA. Example: Jarrod Berry, a
+## Silver Tagger, takes 4 off Bontempelli's Kicking and none off his Speed.
+static func tag_takes_off(tagger: Dictionary, rating: String) -> float:
+	warm()
+	var row = ((_rules.get("dna", {}) as Dictionary).get("dna", {}) as Dictionary).get("Tagger", {})
+	var off = (row as Dictionary).get("takes_off", {}) if row is Dictionary else {}
+	if not (off is Dictionary) or not ((off as Dictionary).get("ratings", []) as Array).has(rating):
+		return 0.0
+	var held = tagger.get("dna", [])
+	if not (held is Array):
+		return 0.0
+	for d in held:
+		if d is Dictionary and str((d as Dictionary).get("dna", "")) == "Tagger":
+			var b = dna_tier_boost(d)
+			return float(b) if b != null else 0.0
+	return 0.0
 
 
 # ------------------------------------------------------------ body maths --
@@ -228,6 +323,7 @@ static func problems_of(d: Dictionary) -> Array:
 	_check_jobs(d["jobs"], out)
 	_check_slots(d["slots"], out)
 	_check_adjust(d["adjust"], out)
+	_check_dna(d["dna"], out)
 	return out
 
 
@@ -457,6 +553,39 @@ static func _check_adjust(adjust: Dictionary, out: Array) -> void:
 			var row = identity["rated_positions"][position]
 			if row is Dictionary and row.get("card", null) is String and not CARDS.has(row["card"]):
 				out.append("adjust/identity/rated_positions/%s: unknown role card %s" % [str(position), row["card"]])
+
+
+static func _check_dna(dna: Dictionary, out: Array) -> void:
+	var ladder = dna.get("ladder", null)
+	if not (ladder is Dictionary):
+		out.append("dna: has no ladder")
+	else:
+		_check_keys(ladder, DNA_LADDER, "tier", "dna/ladder: ", out)
+		for tier in ladder:
+			var v = ladder[tier].get("value", null) if ladder[tier] is Dictionary else null
+			if typeof(v) != TYPE_INT and typeof(v) != TYPE_FLOAT:
+				out.append("dna/ladder/%s: needs its number" % str(tier))
+	var rows = dna.get("dna", null)
+	if not (rows is Dictionary):
+		out.append("dna: has no DNA")
+		return
+	_check_keys(rows, DNA_NAMES, "DNA", "dna: ", out)
+	for name in rows:
+		var row = rows[name]
+		var acts = row.get("acts", null) if row is Dictionary else null
+		if not (acts is Dictionary) or (acts as Dictionary).is_empty():
+			out.append("dna/%s: lists no acts" % str(name))
+			continue
+		var all: Dictionary = (acts as Dictionary).duplicate()
+		if (row as Dictionary).has("takes_off"):
+			all["takes_off"] = row["takes_off"]
+		for id in all:
+			var act = all[id]
+			var at := "dna/%s/%s" % [str(name), str(id)]
+			if not (act is Dictionary) or not _is_line(act.get("when", null)):
+				out.append("%s: needs its moment (when)" % at)
+			elif not (act.get("ratings", null) is Array) or (act["ratings"] as Array).is_empty():
+				out.append("%s: names no rating" % at)
 
 
 static func _lines(node, out: Array) -> void:

@@ -25,6 +25,7 @@ func run() -> void:
 	_t("_test_player_dna")
 	_t("_test_older_starts_dna")
 	_t("_test_taggers_are_his")
+	_t("_test_dna_kept_for_life")
 	_t("_test_draftee_dna")
 	_t("_test_listed_dna")
 	_t("_test_dna_old_key")
@@ -654,6 +655,30 @@ func _test_older_starts_dna() -> void:
 			var held: Array = (by_key.get(who, {}) as Dictionary).get("dna", [])
 			_check(held.has(examples[y][who]), "%s %s holds %s (%s)" % [y, who, str(examples[y][who]), str(held)])
 	GameDB.reload()
+
+
+## "He keeps his DNA and boost for life" (director, 17 Dec 2026; "you dont
+## unlearn class"): ten seasons of ageing leave a man's DNA and tiers as they
+## were, and his ratings age exactly as they would with no DNA at all.
+func _test_dna_kept_for_life() -> void:
+	GameDB.reload()
+	var pendles: Dictionary = {}
+	for p in GameDB.players:
+		if str(p["first"]) == "Scott" and str(p["last"]) == "Pendlebury":
+			pendles = p
+	_check(not (pendles.get("dna", []) as Array).is_empty(), "Scott Pendlebury holds his DNA")
+	if pendles.is_empty():
+		return
+	var held: Dictionary = pendles.duplicate(true)
+	var bare: Dictionary = pendles.duplicate(true)
+	bare.erase("dna")
+	for season in 10:
+		for man in [held, bare]:
+			Growth.age_step(man, 1.0)
+			man["age"] = float(man.get("age", 25.0)) + 1.0
+	_check(held["dna"] == pendles["dna"], "Ten seasons on, Pendlebury's DNA and tiers are unchanged: %s" % str(held["dna"]))
+	_check(held["attr"] == bare["attr"], "His ratings aged exactly as they would with no DNA")
+	_check(held["attr"] != pendles["attr"], "Ten seasons did age his ratings")
 
 
 ## His Tagger DNA decides who tags, dormant or not (21 Dec: the old Football

@@ -964,6 +964,111 @@
 			"words": "A+. Ruck adds reach",
 			"where": "question box, 11 Dec 2026 22:57 AEDT, board n3_qc1_short_board",
 			"what": "Who wins the rucks' hit: the first hand to the ball wins it; two hands there within a split second send it loose; there is no chance in it. Each Ruck point above the No. 1 rucks' average adds a sliver of reach and each point below takes some away, sized so the 18 real No. 1 rucks come out near their 2026 hit-out records."
+		},
+		"DIR-2026-12-17-DNA-LADDER": {
+			"kind": "director",
+			"date": "2026-12-17",
+			"words": "15 Dec ladder, then tune",
+			"where": "question box, 17 Dec 2026 evening, the DNA tiers workshop",
+			"what": "A DNA's boost starts at Bronze +2, Silver +4, Gold +6, Hall of Fame +8, Legend +10 on the rating(s) the DNA uses, in its own moment only; then tuned DNA by DNA against real 2026 numbers, each change on his say."
+		},
+		"DIR-2026-12-17-DNA-LOCKED": {
+			"kind": "director",
+			"date": "2026-12-17",
+			"words": "a locked bronze still does these behaviours, but without the efficacy boost",
+			"where": "his DNA sheet, 17 Dec 2026",
+			"what": "A locked (dormant) Bronze does his DNA's things with a boost of 0."
+		},
+		"DIR-2026-12-17-DNA-SAME": {
+			"kind": "director",
+			"date": "2026-12-17",
+			"words": "i think locked bronze through to legend all do it the same amount, one is just better than another at it",
+			"where": "his DNA sheet, 17 Dec 2026",
+			"what": "A tier changes how well a DNA's thing comes off, never how often he tries it."
+		},
+		"DIR-2026-12-17-DNA-BIGGER": {
+			"kind": "director",
+			"date": "2026-12-17",
+			"words": "The bigger one only",
+			"where": "question box, 17 Dec 2026 evening, the DNA tiers workshop",
+			"what": "Two of his DNA boosting the same act: only the bigger boost counts."
+		},
+		"DIR-2026-12-17-DNA-PAST99": {
+			"kind": "director",
+			"date": "2026-12-17",
+			"words": "Let it run past 99",
+			"where": "question box, 17 Dec 2026 evening, the DNA tiers workshop",
+			"what": "A boost may take a rating past 99, inside a match only; the profile shows his own rating with the boost beside it."
+		},
+		"DIR-2026-12-17-DNA-AGEING": {
+			"kind": "director",
+			"date": "2026-12-17",
+			"words": "dna is also sort of insulation against the effects of aging, you dont unlearn class / He keeps his DNA and boost for life",
+			"where": "question box, 17 Dec 2026 evening, the DNA tiers workshop",
+			"what": "Ratings age as they do now; the DNA, its tier and its boost never fade with age."
+		},
+		"DIR-2026-12-17-DNA-PLAYMAKER": {
+			"kind": "director",
+			"date": "2026-12-17",
+			"words": "Both",
+			"where": "question box, 17 Dec 2026 evening, the DNA tiers workshop",
+			"what": "Playmaker: the boost goes on the kick or handball itself and on Vision, when he gets it on the move and sends it forward."
+		},
+		"DIR-2026-12-17-DNA-TWOWAY": {
+			"kind": "director",
+			"date": "2026-12-17",
+			"words": "All three",
+			"where": "question box, 17 Dec 2026 evening, the DNA tiers workshop",
+			"what": "Two Way Runner: Pressure when he tackles, chases or corrals in support; Strength on the block at a stoppage; Work Rate on the run back to defend."
+		},
+		"DIR-2026-12-17-DNA-TAG-DEBUFF": {
+			"kind": "director",
+			"date": "2026-12-17",
+			"words": "His skills, not his body / Your ladder, flipped",
+			"where": "question box, 17 Dec 2026 evening, the DNA tiers workshop",
+			"what": "While the Tagger is on him, his man's footy skills count lower by the Tagger's ladder number (Bronze 2 to Legend 10); his body ratings stay his own."
+		},
+		"DIR-2026-12-17-DNA-SHEET": {
+			"kind": "director",
+			"date": "2026-12-17",
+			"words": "reads the crumbs well, hitting f50 stoppages at pace for a quick snap at goal / is quick to react to an opponents forward entry / he sticks to ground level and applies pressure",
+			"where": "his DNA sheet comments, 17 Dec 2026 (whole comments in docs/DNA.md)",
+			"what": "Goalsneak, Interceptor and Lockdown: the moment each DNA plays, in his words."
+		},
+		"DIR-2026-12-18-DNA-MOBILE": {
+			"kind": "director",
+			"date": "2026-12-18",
+			"words": "Winning it when he hunts it",
+			"where": "question box, 18 Dec 2026",
+			"what": "Mobile Ruck: the boost goes on Contested ball when he goes after the ball after the tap; his block and his run with the mids get none."
+		},
+		"DIR-2026-12-18-DNA-BULL": {
+			"kind": "director",
+			"date": "2026-12-18",
+			"words": "Winning it in tight",
+			"where": "question box, 18 Dec 2026",
+			"what": "Contested Bull: the boost goes on Contested ball when he goes in for it at a stoppage or on the ground; his handball out gets none."
+		},
+		"DIR-2026-12-18-DNA-TAGGER": {
+			"kind": "director",
+			"date": "2026-12-18",
+			"words": "Pressure / Only when Berry is close / Contested marking, Forward craft",
+			"where": "question boxes, 18 Dec 2026",
+			"what": "The Tagger's own boost is on Pressure while he is on his man; the boost and what he takes off apply only while he is close enough to tackle his man or contest the ball with him; Contested marking and Forward craft also come off."
+		},
+		"DIR-2026-12-18-DNA-RATINGS": {
+			"kind": "director",
+			"date": "2026-12-18",
+			"words": "Ruck,Vision / Both / Goalkicking and Forward craft / Both / Forward craft / Strength / Both / Both / Reading the play / Both / One-on-one,Strength,Contested marking / Kicking,Speed / Both / Both",
+			"where": "question box, 18 Dec 2026, one pick per DNA",
+			"what": "The ratings the other 14 DNA boost, in order: Tap Ruck Ruck and Vision; Engine Work Rate and Endurance; Sharpshooter Goalkicking and Forward craft; Mosquito Pressure and Speed; Goalsneak Forward craft; Gorilla Strength; Ruckcraft Ruck and Forward craft; Aerial Threat Marking and Speed; Interceptor Reading the play; Backline General Vision and Reading the play; Brick Wall One-on-one, Strength and Contested marking; Dasher Kicking and Speed; Distributor Kicking and Vision; Lockdown Pressure and Contested ball."
+		},
+		"DIR-2026-12-21-DNA-TRIES": {
+			"kind": "director",
+			"date": "2026-12-21",
+			"words": "Try it more often / A bit: 12 of 20",
+			"where": "question boxes, 18 Dec and 21 Dec 2026",
+			"what": "A holder tries his DNA's thing more often than a man without it: 12 times in 20 where the other tries 10, the same at every tier."
 		}
 	},
 	"gaps": {
