@@ -500,7 +500,8 @@ in more than one start (21 Dec): "sons should get the dna of the best form of th
 form is judged: "Strongest DNA". Built 21 Dec: `data/past_fathers_sons.csv` (built by `tools/past_fathers/build.py`)
 names each real son of a past father with his birth date, so he is found by name and birth date (Gavin Brown's Callum,
 not the other Callum Brown). `GameDB.mark_player_dna` gives him each DNA of his father's best form he lacks
-(`PastFathers.best_form_dna`): every start's `player_dna` file that rates the father is one form, and the strongest
+(`PastFathers.best_form_dna`): every start's `player_dna` file that rates the father in a season he played is one form (Gary Ablett senior's is
+1990, never his son's 2010 at Geelong), and the strongest
 wins, by his best DNA first (one he earned beats a locked one, then the higher tier), then his next best, then more
 DNA, and the later start on a tie. Marcus Ashcroft is a locked Bronze Dasher in 1990 and Contested Bull Bronze, Engine
 Silver, Two Way Runner Silver in 2000, so Will Ashcroft (Playmaker Silver, Engine Gold) adds Contested Bull and Two Way
@@ -521,7 +522,10 @@ DNA went in as ranked. His 19 old Taggers ("some other legendary taggers in our 
 Tagger in every start they are in: "Bronze, all of them" (21 Dec, question box; source "by hand"). The McKay twins
 share in 2020 (source "twin"). A man on a list with no game before the start (a list addition), and any other real man the files name
 nowhere, gets his best-suited DNA, dormant ("Yes, give them one", 21 Dec; `GameDB.mark_player_dna`, `MadeUpDNA.best_suited`). Real
-sons in these starts are not built yet.
+sons in these starts get their father's best form like everywhere else (Tom Liberatore, above). A real son's
+father who was only ever a list addition is written into his start's file with that best-suited DNA, source "best
+suited" (`tools/past_fathers/fathers_dna.gd`): Chris Naish (1990, Mosquito), so Patrick Naish carries it; Jim
+Buckley and Melbourne's Nathan Brown too ("Fix them", 21 Dec).
 
 ## Open
 

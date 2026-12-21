@@ -184,6 +184,10 @@ static func best_form_dna(id: String) -> Array:
 		var last := str(man["last"]).to_lower()
 		var clubs: Array = man["clubs"]
 		for ds in Datasets.ready_ids():   # oldest first
+			# Only a start he played in: Geelong's Gary Ablett in the 2010 start is his son, not Gary Ablett
+			# senior, who last played in 1996.
+			if int(Datasets.get_set(str(ds)).get("start_year", 0)) > int(man.get("last_season", 9999)):
+				continue
 			var path := Datasets.file(str(ds), "player_dna")
 			if path == "" or not FileAccess.file_exists(path):
 				continue
