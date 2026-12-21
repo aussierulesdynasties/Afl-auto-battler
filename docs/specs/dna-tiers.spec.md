@@ -388,6 +388,7 @@ Each phase ends with its suites and both data checks green. A phase that changes
         film of each tuned DNA.
 - **Phase 4, later, each on his say.**
   - [ ] Screens show DNA and its boost: his own rating with the boost beside it (decision 5's option; look approval).
+        Profile built 21 Dec (`PlayerSheet.attr_bar`, `BrainRules.dna_rating_boosts`), waiting on his look OK.
   - [ ] The half-time screen offers the rally beside the usual speech, each with its upside, downside, size and
         odds (AC-21; look approval).
   - [ ] The old Football DNA and the 13 Dec roles retire, and with them the old engine's Basketball edge (decision 8).

@@ -26,6 +26,7 @@ func run() -> void:
 	_t("_test_older_starts_dna")
 	_t("_test_taggers_are_his")
 	_t("_test_dna_kept_for_life")
+	_t("_test_profile_shows_dna_boost")
 	_t("_test_draftee_dna")
 	_t("_test_listed_dna")
 	_t("_test_dna_old_key")
@@ -679,6 +680,35 @@ func _test_dna_kept_for_life() -> void:
 	_check(held["dna"] == pendles["dna"], "Ten seasons on, Pendlebury's DNA and tiers are unchanged: %s" % str(held["dna"]))
 	_check(held["attr"] == bare["attr"], "His ratings aged exactly as they would with no DNA")
 	_check(held["attr"] != pendles["attr"], "Ten seasons did age his ratings")
+
+
+## His profile shows his own rating with his DNA's boost beside it (director
+## 17 Dec 2026, decision 5): Luke Ryan, Legend Distributor and Gold Dasher,
+## reads Kicking +10 (the bigger one only), Speed +6 (the Dasher's), and
+## Marking with nothing.
+func _test_profile_shows_dna_boost() -> void:
+	GameDB.reload()
+	var ryan: Dictionary = {}
+	for p in GameDB.players:
+		if str(p["first"]) == "Luke" and str(p["last"]) == "Ryan":
+			ryan = p
+	_check(not ryan.is_empty(), "Luke Ryan is on a list")
+	if ryan.is_empty():
+		return
+	var host := Control.new()
+	host.size = Vector2(390, 844)
+	var groups := PlayerSheet.attr_groups(host, ryan["attr"], [], BrainRules.dna_rating_boosts(ryan))
+	var kick: Label = groups.find_child("Boost_kicking", true, false)
+	_check(kick != null and kick.text == "+10", "Luke Ryan's Kicking has +10 beside it")
+	var speed: Label = groups.find_child("Boost_speed", true, false)
+	_check(speed != null and speed.text == "+6", "His Speed has the Gold Dasher's +6 beside it")
+	_check(groups.find_child("Boost_marking", true, false) == null, "His Marking has no boost beside it")
+	groups.free()
+	host.free()
+	var v := VBoxContainer.new()
+	PlayerSheet.profile_body(v, ryan, v)
+	_check(v.find_child("ProfileBoostNote", true, false) != null, "His profile says what the + means")
+	v.free()
 
 
 ## His Tagger DNA decides who tags, dormant or not (21 Dec: the old Football
