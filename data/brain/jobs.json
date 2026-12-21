@@ -2,6 +2,10 @@
 	"contest": {
 		"starts": [
 			{
+				"text": "Between the throw and the hit a mid runs in. How far: no source found says.",
+				"gap": "S-mid-run-in"
+			},
+			{
 				"text": "A player counts as in the contest if he is within 2 m at the moment it happens.",
 				"src": [
 					"SPEN19"
@@ -11,6 +15,14 @@
 				"text": "The ball is going to a pack: only about 1 in 4 aerial contests is held, the rest go to ground.",
 				"src": [
 					"GF26"
+				]
+			},
+			{
+				"text": "By role: an Inside mid goes in for the ball unless a team-mate is first to it. A Playmaker or a Wing goes at a loose ball only when he is the first of his side to it, a Defensive mid only when he is the first of everybody. Each meets the ball at the first place on its way he can get a hand to it, so he takes it on the run.",
+				"src": [
+					"DIR-2026-12-13-MIDROLES",
+					"DIR-2026-12-13-ONTHERUN",
+					"DIR-2026-12-13-ROLES17"
 				]
 			}
 		],
@@ -56,6 +68,17 @@
 	},
 	"ruck": {
 		"starts": [
+			{
+				"text": "Once the ball has been hit, by role: a Tap ruck puts his body in front of the nearest opponent, and goes at the ball only when he is the first of everybody to it. A Mobile ruck goes in after it as an Inside mid does, and with a man on him handballs it out, to his playmaker or else the nearest of his mids in the clear. A Power ruck holds the other ruck off it, as a Defensive mid does his man, goes at it only when he is the first of everybody, and goes at the man with it once the other side has it.",
+				"src": [
+					"DIR-2026-12-13-RUCKTYPES",
+					"DIR-2026-12-13-ROLES17"
+				]
+			},
+			{
+				"text": "Where a ruck with no ruck role goes once the ball is past both rucks: no source found says.",
+				"gap": "S-ruck-next"
+			},
 			{
 				"text": "A ball-up or throw-in where he is his side's ruck: one nominated ruck a side.",
 				"src": [
@@ -109,9 +132,11 @@
 			]
 		},
 		"who_wins_hit": {
-			"text": "The first hand to the ball wins the hit; two hands there within a split second send it loose; there is no chance in it. Beyond height, the man himself counts: each Ruck point above the No. 1 rucks' average adds a sliver of reach (ruck_reach_per_rating_cm), sized so each real ruck's record comes out. Example, 2026: Ned Reeves (208 cm) won 52.7% of his ruck contests and Tristan Xerri (201 cm) 33.9%; height covers about 6 of that 19-point gap, the Ruck rating the rest.",
+			"text": "The first hand to the ball wins the hit; two hands there within a split second send it loose; which hand is first turns on each man's reach, his own leap, how much of it his craft gets him, and how well he times it that day. Each Ruck point above the No. 1 rucks' average adds a sliver of reach (ruck_reach_per_rating_cm). Example, 2026: Ned Reeves (208 cm) won 52.7% of his ruck contests and Tristan Xerri (201 cm) 33.9%; height covers about 6 of that 19-point gap.",
 			"src": [
 				"DIR-2026-12-11-HIT",
+				"DIR-2026-12-12-CRAFT",
+				"DIR-2026-12-12-CLOSER",
 				"RUCK-RATES"
 			]
 		},
@@ -122,10 +147,13 @@
 			]
 		},
 		"tap_aim": {
-			"text": "A tap nobody touches lands a short way off the place it was aimed at, less for a higher Ruck rating; the spread is sized so Max Gawn's taps reach his mid about 32 in 100 and Darcy Cameron's about 25 (their 2026 hit-outs to advantage).",
+			"text": "Each ruck taps it to his playmaker, ahead of him on the run, if nobody is within 2 m of him (body clear_of_m). With a man on him, or no playmaker, he taps it to whichever of his other mids has most room, if he sees it, but never a Defensive mid, who has a man to mind: he misses it as a man with the ball misses the open man (body miss_open), by his Vision and the Pressure of the ruck against him, and then goes to the playmaker regardless, or with none to the level mid over his hitting shoulder, where the mid stands at the hit. A side with no roles always gets it at the level mid. Either way he allows for all of his own leap and run-in; the ball goes where the hit sends it, and whoever gets there first takes it. He misses only because his arm speed varies from hit to hit (body tap_arm_cv). His Ruck rating does not steer the tap: it wins the hit, through reach.",
 			"src": [
-				"DIR-2026-12-09-TAP",
-				"RUCK-RATES"
+				"DIR-2026-12-13-TAPWHO",
+				"DIR-2026-12-13-ONTHERUN",
+				"DIR-2026-12-12-AIM",
+				"DIR-2026-12-09-HAND",
+				"DIR-2026-12-11-HIT"
 			]
 		},
 		"ends": [
@@ -154,10 +182,18 @@
 				]
 			},
 			{
-				"text": "After a centre tap, forwards lead to space.",
+				"text": "After the ball is hit, by role, while his side has it or is first to it: a Key forward leads hard at the ball, and when his man beats him, or he is out of room, he turns back for goal for one over the top. A General forward leads into the space the nearest Key forward left; with no Key forward in the side he leads as one. A High half forward is off up the ground as soon as the ball is hit, to be in the clear for the short kick.",
 				"src": [
-					"WAFB14"
-				]
+					"DIR-2026-12-13-FWDROLES",
+					"YC24",
+					"SEN25F",
+					"DIR-2026-12-13-ROLES17"
+				],
+				"note": "The builder's readings: his man has beaten him when an opponent within 2 m of him (body clear_of_m) is nearer the ball than he is; out of room is the shortest kick that can be marked from the ball (body kick_mark_least_m); the space is where that Key forward stood as the ball was hit; the short kick is that shortest kick and an arm's reach off the ball. Until the ball is hit forwards hold their place."
+			},
+			{
+				"text": "Where and when a forward with no forward role leads after a centre tap: no source found says.",
+				"gap": "F11"
 			}
 		],
 		"ratings": [
@@ -210,6 +246,10 @@
 				]
 			},
 			{
+				"text": "Which man goes: the nearest of his side, each man judging it afresh as he thinks, as no source found says which.",
+				"gap": "S-press-who"
+			},
+			{
 				"text": "Pressure from in front or the side: corralling holds space in front of the carrier, closing gets close to contact.",
 				"src": [
 					"ESS",
@@ -221,6 +261,14 @@
 				"src": [
 					"TW-KI"
 				]
+			},
+			{
+				"text": "A Pressure forward heads for whoever is about to get it for them: the opponent first to a loose ball, the man with it, or, while his own side has it, the opponent nearest our man.",
+				"src": [
+					"DIR-2026-12-13-FWDROLES",
+					"DIR-2026-12-13-ROLES17"
+				],
+				"note": "The builder's readings: who is about to get it; and with two Pressure forwards in a side the nearer goes and the other plays as before, so they do not swarm."
 			}
 		],
 		"ratings": [
@@ -270,6 +318,24 @@
 					"TW-CB",
 					"ABC24"
 				]
+			},
+			{
+				"text": "By role: before the hit a Playmaker holds off, then starts his run as the throw comes down, the nearest way to goal that nobody can shut. With the other side first to the ball he holds off it, on his own side of it, and a Wing holds wider; with a team-mate first to it, or once his side has it, he is off at goal for the handball, and changes his way only when somebody shuts it. An Inside mid whose team-mate is first to the ball shepherds for him.",
+				"src": [
+					"DIR-2026-12-13-MIDROLES",
+					"DIR-2026-12-13-ONTHERUN",
+					"DIR-2026-12-13-BLOCKS",
+					"GF26"
+				]
+			},
+			{
+				"text": "Once his side has it, by role: a Dashing half back runs forward for the handball, up to within a handball of the man with it and then past him at goal, the nearest way nobody can shut. A Distributor finds the clear behind the ball, a handball's length back, to take a short one; with it, and nobody within 3 m, he kicks as soon as there is somebody to kick to.",
+				"src": [
+					"DIR-2026-12-13-DEFROLES",
+					"AFLV26",
+					"DIR-2026-12-13-ROLES17"
+				],
+				"note": "The builder's readings: a handball's length is body handball_most_at_m; and with two of them in a side the nearer goes and the other stays with his man."
 			}
 		],
 		"ratings": [
@@ -365,16 +431,31 @@
 	"man": {
 		"starts": [
 			{
+				"text": "Once the other side has the ball every man minds the man opposite him. How close a man who is not a back stands, and on which side: no source found says.",
+				"gap": "S-mind-stance"
+			},
+			{
 				"text": "His man leads: stay goal side and run with him.",
 				"src": [
-					"WAFB14",
 					"YC24"
 				]
 			},
 			{
 				"text": "After a centre tap, backs hold their men goal side.",
 				"src": [
-					"WAFB14"
+					"YC24",
+					"DIR-2026-12-11-BACKS",
+					"DIR-2026-12-11-MANFIRST"
+				]
+			},
+			{
+				"text": "By role, once the ball is hit: a Key defender stays an arm's reach goal side of his man, whoever has the ball, and runs with him on the lead. A Lockdown small defender is right on his man, touching him, wherever he goes: shoulder to shoulder with him when he runs the defender's way, not in his path, because a block is a free kick unless the ball is within 5 m. Every other defender minds his man the same as a Key defender until his own job starts.",
+				"src": [
+					"DIR-2026-12-13-DEFROLES",
+					"WAFB14",
+					"YC24",
+					"DIR-2026-12-13-ROLES17",
+					"LAWS26"
 				]
 			}
 		],
@@ -473,6 +554,15 @@
 				"src": [
 					"GF21"
 				]
+			},
+			{
+				"text": "A Goal sneak stays near goal while his side has it or is first to it, no further from goal than he was when the ball was hit, sliding across to stay in front of it on the ball's line, and gets to the front of the pack when it comes in.",
+				"src": [
+					"DIR-2026-12-13-FWDROLES",
+					"GF21",
+					"DIR-2026-12-13-ROLES17"
+				],
+				"note": "Not played yet: getting to the front of the pack starts with the first kick, where the play still stops."
 			}
 		],
 		"ratings": [
@@ -527,6 +617,16 @@
 					"ABC15",
 					"SPEN19"
 				]
+			},
+			{
+				"text": "An Interceptor drops off his man once the other side has the ball, to the nearest place in the line of the kick: between the man with it and the goal he defends, far enough off for the kick to be marked and no further than that man can kick.",
+				"src": [
+					"DIR-2026-12-13-DEFROLES",
+					"ABC15",
+					"SPEN19",
+					"DIR-2026-12-13-ROLES17"
+				],
+				"note": "The builder's reading: with two Interceptors in a side the nearer to that line goes and the other stays with his man."
 			}
 		],
 		"ratings": [
@@ -574,6 +674,14 @@
 				"text": "Follows one star. Taggers mostly control their man at stoppages; some follow him everywhere.",
 				"src": [
 					"TAG26"
+				]
+			},
+			{
+				"text": "A Defensive mid goes head to head with the other side's best mid. With the ball near enough to shepherd, he puts his body between his man and the ball, so his own inside mids and playmakers get at it; when his man has it he goes at him.",
+				"src": [
+					"DIR-2026-12-13-ROLES17",
+					"DIR-2026-12-13-BLOCKS",
+					"LAWS26"
 				]
 			}
 		],

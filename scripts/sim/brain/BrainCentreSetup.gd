@@ -21,16 +21,29 @@ extends RefCounted
 ##   shape, so problems_of checks only what any shape must give: of each
 ##   side's men outside both 50s and the square, one stands on each side of
 ##   the line through the goals.
-## - Measured at the throw [GF26]: the ruck 3.0-4.5 m from the contest
-##   (ruck_at_throw_m), the mids 4.8-8.6 m (mid_at_throw_m), the wings
-##   24.0-28.2 m, in pairs on the square's lines (wing_at_throw_m).
+## - The ruck with his heels on the back of the ten metre circle, so his middle
+##   is half a body (ruck_half_width_m, GRYKO18) inside its line
+##   (ruck_starts, DIR-2026-12-12-RUCKPLACE).
+## - Each mid from toes on that circle's edge (his middle half a body outside
+##   it) to 3 m further back (mid_back_m, DIR-2026-12-12-MIDPLACE).
+## - Each wing on the square's line level with the ball, beside his opponent,
+##   each an arm's reach (gather_reach) on his own defensive side (wing_starts,
+##   DIR-2026-12-12-WINGPLACE).
+##   Nothing here is set from grand final film; its measured places
+##   (ruck_at_throw_m, mid_at_throw_m, wing_at_throw_m) are checks only.
 ## - The five forwards besides the man in the goal square 30-50 m from goal,
 ##   the highest 40-50 m [SEAK23, AFL-WASH19] (fwd_from_goal_m,
 ##   fwd_highest_from_goal_m).
-## - One mid ahead of the circle, one behind, one level with the ruck [ABC24];
-##   the level mid on the side of the ruck's own hand (DIR-2026-12-09-HAND,
-##   left_handed_share): BrainData.hand_of, so a real ruck is right-handed
-##   unless a source says otherwise and a new one left-handed about 1 in 10.
+## - One mid ahead of the circle, one behind, one level on the ruck's hitting
+##   side [ABC24]: the level mid where his ruck taps it, back over the shoulder
+##   of the ruck's own hand (DIR-2026-12-09-HAND, left_handed_share):
+##   BrainData.hand_of, so a real ruck is right-handed unless a source says
+##   otherwise and a new one left-handed about 1 in 10. The three as the
+##   director's picked board draws them (c1_places_board, part 2): the one
+##   behind straight behind his ruck, at least an arm's reach further back than
+##   the edge; the one ahead beside the other ruck. That is a side with no
+##   roles; with roles (BrainRoles) each mid starts an arm's reach from the man
+##   he minds, as opposing mids do [GF26] (mid_pairs, mid_stance; _mid_places).
 ## - Each back one arm's reach (gather_reach, TOPEND10) nearer the goal he
 ##   defends than his man, on the line from his man to that goal's middle
 ##   ("close", "slightly goalside" [AFL-WASH19, WAFB14]; the distance
@@ -44,19 +57,22 @@ extends RefCounted
 ##   through the goals, 4.5 m out (fwd_goal_square_m; DIR-2026-12-09-SIXTH,
 ##   SEAK23). The back who mirrors him (FB) stands an arm's reach goal side of
 ##   him, nearer the goal line.
+## - Nobody stands inside another man: any two middles are at least a shoulder's
+##   width apart (twice radius_m, DIR-2026-12-13-SOLID).
 ##
 ## NOT RULED (each is an agent's pick inside the sourced limits, listed so the
 ## director can rule; see PICKS). Nothing here decides who wins anything.
 
 const PICKS := [
-	"each man's distance drawn evenly inside its measured range",
-	"ruck, ahead mid and behind mid on the line through the goals",
-	"'level with the ruck' read as the level mid at the ruck's own x along the line through the goals, out to the side at whatever distance the mid's draw gives",
+	"each mid's distance back, and each forward's from goal, drawn evenly inside its range",
+	"with roles: a pair of mids where each ruck taps it, a side with a Playmaker choosing first; the third pair behind one ruck or the other, even chances; a Defensive mid the one beside, goal side of his man",
+	"ruck and behind mid on the line through the goals",
+	"the level mid halfway round from straight behind his ruck to straight out on the hitting side (45 degrees), where a tap back over that shoulder goes",
+	"the ahead mid an arm's reach to the side of the line through the goals, on the side the other ruck taps to",
 	"C ahead, the other inside mid behind",
 	"HFF is the highest forward",
 	"each forward's angle off the line through the goals drawn evenly from 0 to 90 degrees (straight out from goal to square across), on his slot's side; HFF (a middle slot) gets his side by a 50/50 draw",
-	"a forward's draw that lands off the ground, outside his 50 or in the square, or a level mid's that lands inside the ten metre circle or outside the square, is drawn again (up to 64 times)",
-	"which end of the square's line a pair of wings stands at is drawn 50/50, once for each pair (one wing of each side on each line)",
+	"a forward's draw that lands off the ground, outside his 50 or in the square, or that would stand him or his back inside another man, is drawn again (up to 64 times)",
 ]
 ## Lines no data/brain file has yet; what each leaves out.
 const GAPS := [
@@ -66,6 +82,8 @@ const GAPS := [
 ## Draws allowed to find a forward place before giving up. A sampling
 ## setting, not football.
 const TRIES := 64
+## How many ways round his man a mid's place beside him is looked for.
+const BESIDE_WAYS := 36
 const FORWARDS := ["FF", "HFF", "HFFL", "HFFR", "FPL", "FPR"]
 const BACKS := ["FB", "CB", "BPL", "BPR", "HBFL", "HBFR"]
 ## Slots no line places yet. Empty since the director placed FF in the goal
@@ -93,24 +111,27 @@ static func place(ground: BrainGround, data: BrainData, home: Array, away: Array
 	if n.is_empty():
 		problems.append("setup: missing sourced lines %s" % str(data.missing))
 		return out
-	# Which end of each square line its pair of wings stands at, drawn once per
-	# line (keyed by the sign of the line's y).
-	var wing_end := {}
-	wing_end[1] = 1.0 if rng.randf() < 0.5 else -1.0
-	wing_end[-1] = 1.0 if rng.randf() < 0.5 else -1.0
-	var forward_at := {}
+	# Both rucks' hands first: each side's mids stand by its own ruck's and the
+	# other's.
+	var slots := {}
+	var hands := {}
 	for pair in [[home, 1], [away, -1]]:
 		var by_slot := _by_slot(pair[0] as Array)
-		if by_slot.size() != 18:
-			problems.append("side %d: %d men in slots, not 18" % [pair[1], by_slot.size()])
-			return _refused(out)
 		var side: int = pair[1]
+		if by_slot.size() != 18:
+			problems.append("side %d: %d men in slots, not 18" % [side, by_slot.size()])
+			return _refused(out)
 		var ruck := by_slot["RUCK"] as Dictionary
 		var hand := data.hand_of(ruck)
 		if hand == "":
 			problems.append("side %d: the ruck's hand is not known: %s" % [side, data.hand_unknown_why(ruck)])
 			return _refused(out)
-		var placed := _place_side(ground, n, by_slot, side, hand, wing_end, rng, problems, left_out)
+		slots[side] = by_slot
+		hands[side] = hand
+	var forward_at := {}
+	var who := _mid_places(slots, hands, rng)
+	for side in [1, -1]:
+		var placed := _place_side(ground, n, slots[side], side, hands[side], hands[-side], who[side], rng, problems, left_out)
 		for man in placed:
 			if FORWARDS.has(str(man["slot"])):
 				forward_at["%d:%s" % [side, man["slot"]]] = man["at"]
@@ -126,9 +147,7 @@ static func place(ground: BrainGround, data: BrainData, home: Array, away: Array
 		var his_man := str(mirror[str(man["slot"])])
 		var key := "%d:%s" % [-int(man["side"]), his_man]
 		if forward_at.has(key):
-			var his_at: Vector2 = forward_at[key]
-			var goal := ground.goal_centre(-int(man["side"]))
-			man["at"] = his_at + (goal - his_at).normalized() * float(n["reach"])
+			man["at"] = _back_of(forward_at[key], ground.goal_centre(-int(man["side"])), float(n["reach"]))
 			kept.append(man)
 		elif UNPLACED.has(his_man):
 			left_out.append({"side": man["side"], "slot": man["slot"],
@@ -136,7 +155,40 @@ static func place(ground: BrainGround, data: BrainData, home: Array, away: Array
 		else:
 			problems.append("side %d %s: his man was not placed" % [man["side"], man["slot"]])
 	out["men"] = kept
+	for side in [1, -1]:
+		for slot in who[side]:
+			if not str(who[side][slot]).begins_with("beside "):
+				continue
+			var his := str(who[side][slot]).trim_prefix("beside ")
+			var at := _beside(ground, n, kept, side, his)
+			if at.is_finite():
+				kept.append({"side": side, "slot": slot, "player": slots[side][slot], "at": at})
+			else:
+				problems.append("side %d %s: no place beside his man (%s)" % [side, slot, his])
 	return out
+
+
+## Where a mid of `side` starts beside the other side's `his_slot`
+## among `men`: an arm's reach from him on his own defensive side, as a wing
+## stands beside his, or the nearest way round him from there that the Laws and
+## the other men leave free. INF when there is none.
+static func _beside(ground: BrainGround, n: Dictionary, men: Array, side: int, his_slot: String) -> Vector2:
+	var his := Vector2.INF
+	var taken: Array = []
+	for m in men:
+		taken.append(m["at"])
+		if int(m["side"]) == -side and str(m["slot"]) == his_slot:
+			his = m["at"]
+	if not his.is_finite():
+		return Vector2.INF
+	for k in range(BESIDE_WAYS):
+		# Straight behind him first, then a step either way round.
+		var turn := PI / float(BESIDE_WAYS) * float((k + 1) / 2 * 2) * (1.0 if k % 2 == 1 else -1.0)
+		var at := his + Vector2(-float(side) * float(n["reach"]), 0.0).rotated(turn)
+		if at.length() >= float(n["mid"][0]) and at.length() <= float(n["furthest"]) and ground.in_centre_square(at) \
+				and not ground.in_ten_metre_circle(at) and _clear_of(taken, [at], float(n["wide"])):
+			return at
+	return Vector2.INF
 
 
 ## What makes `men` an illegal centre setup on `ground`, as sentences.
@@ -210,6 +262,16 @@ static func problems_of(ground: BrainGround, data: BrainData, men: Array, left_o
 		if wing_left != wing_want or wing_right != wing_want:
 			out.append("side %d: %d and %d in the two wing areas, not %d in each" % [side, wing_left, wing_right,
 					wing_want])
+	var wide := data.need("radius_m") * 2.0
+	if is_nan(wide):
+		out.append("setup check: no sourced radius_m, so whether two men stand in the same place is not known")
+		return out
+	for i in men.size():
+		for j in range(i + 1, men.size()):
+			var gap := (men[i]["at"] as Vector2).distance_to(men[j]["at"])
+			if gap < wide:
+				out.append("side %d %s and side %d %s: in the same place, %.2f m apart" % [men[i]["side"], men[i]["slot"],
+						men[j]["side"], men[j]["slot"], gap])
 	return out
 
 
@@ -220,14 +282,16 @@ static func _numbers(data: BrainData) -> Dictionary:
 		"nearest": data.need("mid_nearest_m"),
 		"furthest": data.need("mid_furthest_m"),
 		"arc": data.need("fifty_arc_m"),
-		"ruck": data.need_range("ruck_at_throw_m"),
-		"mid": data.need_range("mid_at_throw_m"),
-		"wing": data.need_range("wing_at_throw_m"),
+		"half_body": data.need("ruck_half_width_m"),
+		"back": data.need_range("mid_back_m"),
 		"fwd": data.need_range("fwd_from_goal_m"),
 		"high": data.need_range("fwd_highest_from_goal_m"),
 		"square": data.need("fwd_goal_square_m"),
-		# How far goal side of his man a back stands (DIR-2026-12-11-BACKS).
+		# How far goal side of his man a back stands (DIR-2026-12-11-BACKS), and
+		# an arm's length between men in the middle and on the wings.
 		"reach": data.need("gather_reach"),
+		# How near two men's middles may be (DIR-2026-12-13-SOLID).
+		"wide": data.need("radius_m") * 2.0,
 		# Read here so a missing line refuses every setup, not only one with a
 		# new ruck in it (BrainData.hand_of reads it for each ruck).
 		"left_share": data.need("left_handed_share"),
@@ -236,13 +300,15 @@ static func _numbers(data: BrainData) -> Dictionary:
 		var v = n[k]
 		if (v is float and is_nan(v)) or (v is Array and (v as Array).is_empty()):
 			return {}
-	# Each measured range cut to what the Laws allow.
-	n["ruck"] = [n["ruck"][0], minf(n["ruck"][1], n["half_circle"])]
-	n["mid"] = [maxf(n["mid"][0], n["nearest"]), minf(n["mid"][1], n["furthest"])]
-	n["wing"] = [maxf(n["wing"][0], n["half_sq"]), n["wing"][1]]
+	n["ruck"] = n["half_circle"] - n["half_body"]
+	# Each range cut to what the Laws allow. The man behind his ruck starts an
+	# arm's length further back, so he is off his heels.
+	var edge: float = n["nearest"] + n["half_body"]
+	n["mid"] = [edge + n["back"][0], minf(edge + n["back"][1], n["furthest"])]
+	n["behind"] = [n["mid"][0] + n["reach"], n["mid"][1]]
 	n["fwd"] = [n["fwd"][0], minf(n["fwd"][1], n["arc"])]
 	n["high"] = [n["high"][0], minf(n["high"][1], n["arc"])]
-	for k in ["ruck", "mid", "wing", "fwd", "high"]:
+	for k in ["mid", "behind", "fwd", "high"]:
 		if float(n[k][0]) > float(n[k][1]):
 			return {}
 	return n
@@ -295,60 +361,127 @@ static func _mirror_pairs() -> Dictionary:
 	return out
 
 
+## Where the back on a forward at `his_at` stands: `reach` from him toward the
+## middle of `goal`, which he defends.
+static func _back_of(his_at: Vector2, goal: Vector2, reach: float) -> Vector2:
+	return his_at + (goal - his_at).normalized() * reach
+
+
+## True when nobody already at `taken` is nearer than `wide` to any of `places`.
+static func _clear_of(taken: Array, places: Array, wide: float) -> bool:
+	for p in places:
+		for t in taken:
+			if (p as Vector2).distance_to(t) < wide:
+				return false
+	return true
+
+
 ## A man's own side (-1 left, 1 right) on the ground's y for a side attacking
 ## +x (side 1) or -x (side -1).
 static func _world_y(own: float, side: int) -> float:
 	return own * float(side)
 
 
-## `hand` is the ruck's own hand, "R" or "L" (BrainData.hand_of).
+## Where each mid starts: {1: {slot: place}, -1: {slot: place}}, a place one of
+## "level", "ahead", "behind", "over" (in front of the other ruck's back) or
+## "beside <slot>" (by the man he goes head to head with).
+## With no roles on either side, the men the team sheet has there: the level mid
+## on his ruck's hitting side, C ahead, the other inside mid behind.
+## With roles each mid stands beside the man he goes head to head with
+## (BrainRoles.minded), as opposing mids do [GF26]: a pair where each ruck taps
+## to, his own Playmaker there if he has one, and the third pair behind one ruck
+## or the other by a 50/50 draw [ABC24: some clubs put two behind or two ahead].
+## Of a pair the man whose ruck is there has the place and the other stands
+## beside him, but a Defensive mid is always the one beside.
+static func _mid_places(slots: Dictionary, hands: Dictionary, rng: RandomNumberGenerator) -> Dictionary:
+	var level := {}
+	var out := {}
+	for side in [1, -1]:
+		level[side] = "IL" if hands[side] == "L" else "IR"
+		out[side] = {level[side]: "level", "C": "ahead", ("IR" if level[side] == "IL" else "IL"): "behind"}
+	var his := BrainRoles.minded(slots[1], slots[-1], BrainPlayer.opposites())
+	if his.is_empty():
+		return out
+	var parts := {1: BrainRoles.parts_of(slots[1]), -1: BrainRoles.parts_of(slots[-1])}
+	var left: Array = BrainRoles.MIDS.map(func(m): return {1: m, -1: his[m]})
+	# Who chooses his pair first: a side with a Playmaker, else a 50/50 draw.
+	var first := 1 if rng.randf() < 0.5 else -1
+	if parts[-first].values().has(BrainRoles.PLAYMAKER) and not parts[first].values().has(BrainRoles.PLAYMAKER):
+		first = -first
+	var pairs: Array = []
+	for side in [first, -first]:
+		var order: Array = [level[side], "C", "IR" if level[side] == "IL" else "IL"]
+		var best := {}
+		for pair in left:
+			var part := str(parts[side][pair[side]])
+			var worth := (10 if part == BrainRoles.PLAYMAKER else (0 if part == BrainRoles.DEFENSIVE else 5)) - order.find(pair[side])
+			if best.is_empty() or worth > int(best["worth"]):
+				best = {"worth": worth, "pair": pair}
+		pairs.append([side, "level", "ahead", best["pair"]])
+		left.erase(best["pair"])
+	pairs.append([1 if rng.randf() < 0.5 else -1, "behind", "over", left[0]])
+	out = {1: {}, -1: {}}
+	for p in pairs:
+		var side: int = p[0]
+		var pair: Dictionary = p[3]
+		# The man whose ruck is there has the place, unless he is the one who tags.
+		if parts[side][pair[side]] == BrainRoles.DEFENSIVE and parts[-side][pair[-side]] != BrainRoles.DEFENSIVE:
+			out[-side][pair[-side]] = p[2]
+			out[side][pair[side]] = "beside " + str(pair[-side])
+		else:
+			out[side][pair[side]] = p[1]
+			out[-side][pair[-side]] = "beside " + str(pair[side])
+	return out
+
+
+## `hand` is the ruck's own hand, "R" or "L" (BrainData.hand_of), `other_hand`
+## the other side's ruck's; `places` where each of his mids starts (_mid_places),
+## those beside their man placed once everyone else is.
 static func _place_side(ground: BrainGround, n: Dictionary, by_slot: Dictionary, side: int, hand: String,
-		wing_end: Dictionary, rng: RandomNumberGenerator, problems: Array, left_out: Array) -> Array:
+		other_hand: String, places: Dictionary, rng: RandomNumberGenerator, problems: Array, left_out: Array) -> Array:
 	var men: Array = []
 	var s := float(side)
 	var add := func(slot: String, at: Vector2) -> void:
 		men.append({"side": side, "slot": slot, "player": by_slot[slot], "at": at})
 	# The ruck: his defensive half, on the line through the goals.
-	var dr := _draw(rng, n["ruck"])
-	var ruck_at := Vector2(-s * dr, 0.0)
-	add.call("RUCK", ruck_at)
-	# The level mid on the side of the ruck's own hand.
-	var hand_side := -1.0 if hand == "L" else 1.0
-	var level_slot := "IL" if hand == "L" else "IR"
-	var ahead_slot := "C"
-	var behind_slot := "IR" if level_slot == "IL" else "IL"
-	var level_found := false
-	for i in TRIES:
-		var dm := _draw(rng, n["mid"])
-		if dm <= dr:
-			continue
-		var p := Vector2(ruck_at.x, _world_y(hand_side, side) * sqrt(dm * dm - dr * dr))
-		# Checked as stored: a draw on the 5 m line can round to just inside it.
-		if not ground.in_ten_metre_circle(p) and ground.in_centre_square(p):
-			add.call(level_slot, p)
-			level_found = true
-			break
-	if not level_found:
-		problems.append("side %d %s: no place level with the ruck (%.2f m out) between %s and %s m from the middle" % [
-				side, level_slot, dr, n["mid"][0], n["mid"][1]])
-	add.call(ahead_slot, Vector2(s * _draw(rng, n["mid"]), 0.0))
-	add.call(behind_slot, Vector2(-s * _draw(rng, n["mid"]), 0.0))
-	# The wings on the square's lines, each on his own side, at the end his
-	# line's pair stands at.
+	add.call("RUCK", Vector2(-s * float(n["ruck"]), 0.0))
+	# The level mid where his ruck taps it: back over the shoulder of the
+	# ruck's own hand.
+	var hand_y := _world_y(-1.0 if hand == "L" else 1.0, side)
+	var who := {}
+	for slot in places:
+		who[places[slot]] = slot
+	if who.has("level"):
+		add.call(who["level"], Vector2(-s, hand_y).normalized() * _draw(rng, n["mid"]))
+	# The mid ahead: beside the other ruck, on the side that ruck taps to.
+	var off: float = n["reach"]
+	if who.has("ahead"):
+		var out_m := _draw(rng, n["mid"])
+		add.call(who["ahead"], Vector2(s * sqrt(out_m * out_m - off * off),
+				_world_y(-1.0 if other_hand == "L" else 1.0, -side) * off))
+	if who.has("behind"):
+		add.call(who["behind"], Vector2(-s * _draw(rng, n["behind"]), 0.0))
+	# By the man behind the other ruck, on the side of him the mid ahead is not.
+	if who.has("over"):
+		var out_o := _draw(rng, n["mid"])
+		add.call(who["over"], Vector2(s * sqrt(out_o * out_o - off * off),
+				_world_y(1.0 if other_hand == "L" else -1.0, -side) * off))
+	# The wings on the square's lines level with the ball, each on his own side
+	# of the ground and an arm's length on his own defensive side.
 	for w in ["WL", "WR"]:
-		var dw := _draw(rng, n["wing"])
-		var hs: float = n["half_sq"]
-		var line_y := _world_y(float(_slot_side(w)), side)
-		var along := sqrt(maxf(dw * dw - hs * hs, 0.0)) * float(wing_end[int(line_y)])
-		add.call(w, Vector2(along, line_y * hs))
-	# The forwards, measured from the centre of the goal they attack.
+		add.call(w, Vector2(-s * off, _world_y(float(_slot_side(w)), side) * float(n["half_sq"])))
+	# The forwards, measured from the centre of the goal they attack, each with
+	# the place his back will take, so no two of them stand inside one another.
 	var goal := ground.goal_centre(side)
+	var taken: Array = []
 	for f in FORWARDS:
 		if UNPLACED.has(f):
 			left_out.append({"side": side, "slot": f, "why": "no line places him"})
 			continue
 		if f == "FF":
-			add.call(f, goal + Vector2(-s * float(n["square"]), 0.0))
+			var at := goal + Vector2(-s * float(n["square"]), 0.0)
+			add.call(f, at)
+			taken.append_array([at, _back_of(at, goal, off)])
 			continue
 		var band: Array = n["high"] if f == "HFF" else n["fwd"]
 		var own := float(_slot_side(f))
@@ -359,8 +492,12 @@ static func _place_side(ground: BrainGround, n: Dictionary, by_slot: Dictionary,
 			var across := own if own != 0.0 else (1.0 if rng.randf() < 0.5 else -1.0)
 			var p := goal + Vector2(-s * d * cos(ang), _world_y(across, side) * d * sin(ang))
 			# Checked as stored: a draw on the 50 m line can round to just past it.
-			if ground.in_fifty(p, side) and not ground.in_centre_square(p):
+			if not ground.in_fifty(p, side) or ground.in_centre_square(p):
+				continue
+			var two := [p, _back_of(p, goal, off)]
+			if _clear_of(taken, two, float(n["wide"])):
 				add.call(f, p)
+				taken.append_array(two)
 				found = true
 				break
 		if not found:

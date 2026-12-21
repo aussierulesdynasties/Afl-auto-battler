@@ -94,7 +94,8 @@
 		"src": [
 			"M-PC",
 			"DIR-2026-12-11-REACT"
-		]
+		],
+		"note": "The builder's readings: a man jostled where he stands, no faster than after his first step, has no line to carry; and a man running for the ball who will still meet it within an arm's reach of where he meant to has not had his run changed."
 	},
 	"quarter_peak_mps": {
 		"range": [
@@ -123,6 +124,36 @@
 			"LAWS26"
 		]
 	},
+	"release_man_m": {
+		"range": [
+			4,
+			6
+		],
+		"unit": "m",
+		"text": "How far off the ball, on his own goal's side of it, a man holds off a contest to take the ball out of it: 4 to 6 m, measured in 3 of 8 ball-ups. The builder uses it for a playmaker while his ball winners go in, halfway between the two.",
+		"src": [
+			"GF26",
+			"DIR-2026-12-13-MIDROLES"
+		]
+	},
+	"mid_minds": {
+		"text": "Whom a Defensive mid goes head to head with: the other side's best mid, taken as the highest rated of their three in the square who is not a Defensive mid himself; a second Defensive mid takes the next. The ratings and the order are the builder's reading: he said only \"the other team's best mid\".",
+		"src": [
+			"DIR-2026-12-13-ROLES17",
+			"TAG26"
+		]
+	},
+	"mid_pairs": {
+		"text": "Opposing mids start shoulder to shoulder, an arm's reach apart: a pair where each ruck taps it, his Playmaker there if he has one, and the third pair behind one ruck or the other, even chances (some clubs put two behind, some two ahead). Which pair goes where is the builder's reading. With no roles on either side the mids start as before: one level, one ahead, one behind.",
+		"src": [
+			"GF26",
+			"ABC24"
+		]
+	},
+	"mid_stance": {
+		"text": "Where a Defensive mid stands by his man: no source found says how far off or which side. A stand-in: an arm's reach from him on his own goal's side, as a wing stands beside his; between him and the ball, touching him, once the ball is near enough to shepherd.",
+		"gap": "S-mind-stance"
+	},
 	"commit_in_2s": {
 		"text": "How far a player commits to a ball with 2 s to get there: 0.8 m at 2 m/s, 1.6 m at 4 m/s, 3.7 m at 6 m/s, 5.3 m at 8 m/s.",
 		"src": [
@@ -141,7 +172,7 @@
 			3.62
 		],
 		"unit": "m",
-		"text": "Running vertical jump reach of the 2015 draft rucks (200-203 cm tall): 337-362 cm. A check, not a setting: each ruck's reach comes from his height, his Ruck rating and his jump (ruck_standing_reach_ratio, ruck_reach_per_rating_cm, ruck_jump_running_m); a 201 cm ruck of average Ruck rating reaches 2.68 + 0.88 = 3.56 m.",
+		"text": "Running vertical jump reach of the 2015 draft rucks (200-203 cm tall): 337-362 cm. A check, not a setting: each ruck's reach comes from his height, his arms, his Ruck rating and his jump; a 201 cm ruck of average Ruck rating at a best leap of 88 cm reaches 2.68 + 0.88 = 3.56 m.",
 		"src": [
 			"TOPEND15",
 			"DIR-2026-12-11-HIT"
@@ -153,10 +184,9 @@
 			0.78
 		],
 		"unit": "m",
-		"text": "A ruck's standing vertical jump: 70-78 cm (two 2013 ruck draft prospects). Every ruck jumps the middle, 74 cm, when he takes off from a standstill; his Ruck rating changes his reach instead (DIR-2026-12-11-HIT).",
+		"text": "A ruck's standing vertical jump: 70-78 cm (two 2013 ruck draft prospects), 14 cm under the same two men's running jumps. From a standstill every ruck gets that 14 cm less than he would have running.",
 		"src": [
-			"AFL-RUCK13",
-			"DIR-2026-12-11-HIT"
+			"AFL-RUCK13"
 		],
 		"value": 0.74
 	},
@@ -166,10 +196,9 @@
 			0.91
 		],
 		"unit": "m",
-		"text": "A ruck's running vertical jump: 85-91 cm (the same two prospects). Every ruck jumps the middle, 88 cm, when he takes off running; his Ruck rating changes his reach instead (DIR-2026-12-11-HIT).",
+		"text": "A ruck's best running vertical jump: 85-91 cm (the same two prospects). The middle, 88 cm, stands in as the best leap of any ruck with no line of his own (ruck_leap_m ...).",
 		"src": [
-			"AFL-RUCK13",
-			"DIR-2026-12-11-HIT"
+			"AFL-RUCK13"
 		],
 		"value": 0.88
 	},
@@ -202,80 +231,257 @@
 	"ruck_half_width_m": {
 		"value": 0.22,
 		"unit": "m",
-		"text": "Half a ruck's shoulder width: professional basketball centres (199.8 cm on average) measure 44.09 cm across the shoulders. Two rucks who meet chest to chest stop with their middles 0.44 m apart.",
+		"text": "Half a ruck's shoulder width: professional basketball centres (199.8 cm on average) measure 44.09 cm across the shoulders. Two rucks who meet chest to chest stop with their middles 0.44 m apart. Two going up shoulder to shoulder stop each other from the hit on, and come down together, no nearer than that.",
 		"src": [
-			"GRYKO18"
+			"GRYKO18",
+			"DIR-2026-12-13-RUCKLAND"
 		]
 	},
-	"ruck_runin_lead_s": {
-		"value": 0.4,
-		"unit": "s",
-		"text": "Each ruck starts his run in as the umpire goes to throw: 0.40 s before the ball leaves the hand, sized so a ruck 4.1 m out at the release reaches 0.7 m out about 0.80 s after it, as in the grand final.",
+	"ruck_run_in": {
+		"text": "Each ruck times his own run: he starts so that, for the throw the umpire aims, the top of his leap meets the falling ball over the middle (chest to chest, where the two will meet). How far back he stands, his Speed and his reach say when that is: from 4.78 m out Max Gawn (209 cm, Speed 34) goes about half a second before the ball leaves the hand. Once it is thrown he times the rest of his run to the ball itself: for one going higher than the aim he stops building speed and holds his pace, for a lower one he runs flat out. Only for a ball so high that even the pace he had at the throw gets him there early does he stop under it and jump from a stand. He jumps when his hand gets to it soonest, from wherever his run has brought him.",
 		"src": [
 			"DIR-2026-12-11-RUNIN",
-			"GF26"
-		]
-	},
-	"ruck_takeoff_out_m": {
-		"value": 0.7,
-		"unit": "m",
-		"text": "A ruck leaves the ground no further than 0.7 m from the middle of the contest: in the grand final the rucks stood 4.1 m out at the throw and had run in 3.4 m when they jumped.",
-		"src": [
-			"GF26"
+			"DIR-2026-12-12-RUNOWN"
 		]
 	},
 	"ruck_air_carry": {
-		"value": 0.36,
-		"range": [
-			0.36,
-			0.64
-		],
+		"value": 0.64,
 		"unit": "of his run-in speed",
-		"text": "In the air a ruck who jumped running keeps moving in at 0.36 of the speed he ran at. College basketball players running in at about 4.1 m/s changed speed by 1.47 m/s (\"60%\") from touch-down to take-off: read as 1.47 m/s kept, 0.36; as 60% lost, 0.40; as 1.47 m/s lost, 0.64. The game uses 0.36, the reading that keeps the grand final's take-off and hit times.",
+		"text": "In the air a ruck who jumped running keeps moving in at 0.64 of the speed he ran at. College basketball players running in at 3.96-4.31 m/s lost 1.47 m/s of it from touch-down to take-off, 0.36 of it. Read as the loss because it fits the paper's own conversion rate, run-in speed lost over upward speed gained, 47.9-52.3%: 1.47 is 49% of the 3 m/s or so it says they gained.",
 		"src": [
-			"TAI20",
-			"GF26"
+			"TAI20"
 		]
 	},
-	"ruck_clash_chest_s": {
-		"value": 0.0077,
-		"unit": "s",
-		"text": "Two hands on the ball within 0.0077 s of each other send it loose (DIR-2026-12-11-HIT: a split second), when the rucks hit with opposite hands and so meet chest to chest. Sized so two identical rucks who meet that way send 21 in 100 loose: 21% of ruck contests in 2026 were won by neither ruck.",
+	"ruck_leap_share": {
+		"range": [
+			0.618,
+			0.818
+		],
+		"unit": "of his best leap",
+		"text": "What a ruck usually gets of his best leap in a match, by craft: 61.8% for the lowest Ruck rating of the 18 No. 1 rucks and 81.8% for the highest (ruck_leap_share_ratings), straight in between and never outside. Professional volleyball men average 61.8% of their best over a season of match jumps and 81.8% on their hardest. That craft decides who gets which is a guess he was told of. Max Gawn: 81.8% of 70 cm is 57 cm; Mitchell Edwards: 61.8% of 94 cm is 58 cm.",
 		"src": [
-			"DIR-2026-12-11-HIT",
+			"DIR-2026-12-12-CRAFT",
+			"REBELO26"
+		]
+	},
+	"ruck_leap_share_ratings": {
+		"range": [
+			59,
+			83
+		],
+		"unit": "Ruck rating",
+		"text": "The lowest and highest Ruck ratings of the 18 clubs' No. 1 rucks in 2026 (Mitchell Edwards, Max Gawn): the ends of ruck_leap_share.",
+		"src": [
+			"DIR-2026-12-12-CRAFT",
 			"RUCK-RATES"
 		]
 	},
-	"ruck_clash_same_hands_s": {
-		"value": 1e-06,
-		"unit": "s",
-		"text": "When both rucks hit with the same hand (both right-handed, say), they pass shoulder to shoulder, each hand reaching on its own side of the ball: they never meet, and the ball goes loose from two hands only on a dead heat, within a millionth of a second (DIR-2026-12-11-HIT). Most loose balls then come from a throw neither hand reaches.",
+	"ruck_leap_sd": {
+		"value": 0.098,
+		"unit": "of his best leap",
+		"text": "How much one jump differs from his usual, as a spread (about two in three land inside it): 9.8% of his best leap, 7 to 9 cm. Professional volleyball men's match jumps from moderate intensity up (three of the five zones) come to 69.5 +- 9.8% of their best, worked out from the paper's table. A ruck finds out what he got once he is in the air.",
 		"src": [
-			"DIR-2026-12-11-HIT"
+			"DIR-2026-12-12-CRAFT",
+			"REBELO26"
+		]
+	},
+	"ruck_hand_sd_s": {
+		"value": 0.059,
+		"unit": "s",
+		"text": "How far out a ruck's hand is in time, as a spread: 0.059 s, which is 0.047 s out on average. Half the time he is early and his hand waits for the ball; half the time he is late, and the ball has dropped about 20 cm by an average miss. Seven university volleyballers pressing a button as a light reached its mark were 39.4, 49.3 and 53.8 ms out at three speeds. People hitting a real falling ball with a bat were only about 7 ms out; he was told that and picked this.",
+		"src": [
+			"DIR-2026-12-12-CLOSER",
+			"KIM23"
+		]
+	},
+	"ruck_clash_s": {
+		"value": 0.0159,
+		"unit": "s",
+		"text": "Two hands on the ball within 0.0159 s of each other send it loose, however the rucks meet. Sized so the 18 clubs' No. 1 rucks, each against the other 17, leave 21 ball-ups in 100 to neither: 21% of ruck contests in 2026 were won by neither ruck.",
+		"src": [
+			"DIR-2026-12-12-CLOSER",
+			"RUCK-RATES"
+		]
+	},
+	"ruck_leap_m Max Gawn 1991-12-30": {
+		"value": 0.7,
+		"unit": "m",
+		"text": "Max Gawn's best running leap, 70 cm. Placed, not measured: the director says he hasn't the best leap, and so does Gawn.",
+		"src": [
+			"DIR-2026-12-12-LEAP"
+		]
+	},
+	"ruck_leap_m Lloyd Meek 1998-04-22": {
+		"value": 0.7,
+		"unit": "m",
+		"text": "Lloyd Meek's best running leap, 70 cm. Placed, not measured: his draft notes say not a high leap.",
+		"src": [
+			"DIR-2026-12-12-LEAP"
+		]
+	},
+	"ruck_leap_m Darcy Cameron 1995-07-18": {
+		"value": 0.7,
+		"unit": "m",
+		"text": "Darcy Cameron's best running leap, 70 cm. A guess: no jump found; a knee injury, and he has stayed down at times.",
+		"src": [
+			"DIR-2026-12-12-LEAP"
+		]
+	},
+	"ruck_leap_m Toby Nankervis 1994-08-12": {
+		"value": 0.7,
+		"unit": "m",
+		"text": "Toby Nankervis's best running leap, 70 cm. A guess: no jump found; a knee injury.",
+		"src": [
+			"DIR-2026-12-12-LEAP"
+		]
+	},
+	"ruck_leap_m Marc Pittonet 1996-06-03": {
+		"value": 0.7,
+		"unit": "m",
+		"text": "Marc Pittonet's best running leap, 70 cm. A guess: no jump found; a knee injury.",
+		"src": [
+			"DIR-2026-12-12-LEAP"
+		]
+	},
+	"ruck_leap_m Kieren Briggs 1999-10-06": {
+		"value": 0.78,
+		"unit": "m",
+		"text": "Kieren Briggs's best running leap, 78 cm. Placed, not measured: his draft notes say strong rather than athletic.",
+		"src": [
+			"DIR-2026-12-12-LEAP"
+		]
+	},
+	"ruck_leap_m Jordon Sweet 1998-02-02": {
+		"value": 0.78,
+		"unit": "m",
+		"text": "Jordon Sweet's best running leap, 78 cm. A guess: nothing found.",
+		"src": [
+			"DIR-2026-12-12-LEAP"
+		]
+	},
+	"ruck_leap_m Lachlan McAndrew 2000-05-26": {
+		"value": 0.78,
+		"unit": "m",
+		"text": "Lachlan McAndrew's best running leap, 78 cm. A guess: nothing found.",
+		"src": [
+			"DIR-2026-12-12-LEAP"
+		]
+	},
+	"ruck_leap_m Luke Jackson 2001-09-29": {
+		"value": 0.9,
+		"unit": "m",
+		"text": "Luke Jackson's best running leap, 90 cm. Placed, not measured: rival ruck Reilly O'Brien named him as a pure jumper.",
+		"src": [
+			"DIR-2026-12-12-LEAP"
+		]
+	},
+	"ruck_leap_m Tom De Koning 1999-07-16": {
+		"value": 0.9,
+		"unit": "m",
+		"text": "Tom De Koning's best running leap, 90 cm. Placed, not measured: O'Brien named him too, and AAP calls him a premier leaper.",
+		"src": [
+			"DIR-2026-12-12-LEAP"
+		]
+	},
+	"ruck_leap_m Sam Draper 1998-09-28": {
+		"value": 0.9,
+		"unit": "m",
+		"text": "Sam Draper's best running leap, 90 cm. Placed, not measured: a pogo-like jump at his best, though he has ruptured an Achilles.",
+		"src": [
+			"DIR-2026-12-12-LEAP"
+		]
+	},
+	"ruck_leap_m Ned Moyle 2002-02-15": {
+		"value": 0.9,
+		"unit": "m",
+		"text": "Ned Moyle's best running leap, 90 cm. Placed, not measured: his football boss and Jeff White both say he can jump.",
+		"src": [
+			"DIR-2026-12-12-LEAP"
+		]
+	},
+	"ruck_leap_m Tristan Xerri 1999-03-15": {
+		"value": 0.9,
+		"unit": "m",
+		"text": "Tristan Xerri's best running leap, 90 cm. Placed, not measured: his vertical jump was listed as a strength when he was drafted.",
+		"src": [
+			"DIR-2026-12-12-LEAP"
+		]
+	},
+	"ruck_leap_m Tim English 1997-08-10": {
+		"value": 0.9,
+		"unit": "m",
+		"text": "Tim English's best running leap, 90 cm. Placed, not measured: AFL.com.au credits his leap for his marking.",
+		"src": [
+			"DIR-2026-12-12-LEAP"
+		]
+	},
+	"ruck_leap_m Bailey Williams 2000-04-17": {
+		"value": 0.94,
+		"unit": "m",
+		"text": "Bailey Williams's best running leap, 94 cm. Measured: the best running jump at the 2018 draft combine (West Coast's Bailey J. Williams).",
+		"src": [
+			"DIR-2026-12-12-LEAP",
+			"TOPEND18"
+		]
+	},
+	"ruck_leap_m Mitchell Edwards 2005-06-02": {
+		"value": 0.94,
+		"unit": "m",
+		"text": "Mitchell Edwards's best running leap, 94 cm. Measured: fifth of all players at the 2023 draft combine.",
+		"src": [
+			"DIR-2026-12-12-LEAP",
+			"TOPEND23"
+		]
+	},
+	"ruck_leap_m Brodie Grundy 1994-04-15": {
+		"value": 0.85,
+		"unit": "m",
+		"text": "Brodie Grundy's best running leap, 85 cm. Measured: equal seventh of all players at the 2011 draft combine, aged 17.",
+		"src": [
+			"DIR-2026-12-12-LEAP",
+			"TOPEND11"
+		]
+	},
+	"ruck_leap_m Nick Bryan 2001-10-22": {
+		"value": 0.85,
+		"unit": "m",
+		"text": "Nick Bryan's best running leap, 85 cm. Measured: equal seventh of all players at the 2019 draft combine.",
+		"src": [
+			"DIR-2026-12-12-LEAP",
+			"TOPEND19"
+		]
+	},
+	"ruck_arms_m Max Gawn 1991-12-30": {
+		"value": 0.04,
+		"unit": "m",
+		"text": "Max Gawn's arms: his hand gets 4 cm higher than his height says. The director: \"just really long arms and natural height\". The 4 cm is not measured.",
+		"src": [
+			"DIR-2026-12-12-LEAP"
 		]
 	},
 	"throw_release_m": {
-		"value": 2.0,
+		"value": 1.8,
 		"unit": "m",
-		"text": "The ball leaves the umpire's raised hand about 2.0 m up. An estimate: the grand final film shows the arm raised but cannot measure the height; the top of the throw (throw_top_m) is fitted together with it.",
+		"text": "The ball leaves the umpire's hand 1.80 m up: where a tennis player's ball toss starts (180.2 cm on average over 240 serves by 12 experienced players). No umpire's release has been measured.",
 		"src": [
-			"GF26"
+			"MENDES13"
 		]
 	},
-	"throw_top_m": {
-		"value": 4.8,
-		"unit": "m",
-		"text": "The top of the throw, 4.8 m on average: fitted with the 2.0 m release so the rucks' hit comes 1.24 s after the throw in the middle, as measured at the grand final (1.12-1.45 s over 6 throws). Above the umpiring handbook's 'about 4 m' (throw_up_height_m), which is advice to umpires, not a measurement.",
+	"throw_top_ratio": {
+		"value": 2.0,
+		"unit": "x the two rucks' mean height",
+		"text": "The umpire throws it 'twice the height of your rucks and straight': each throw is aimed at a top twice the mean height of the two rucks (4.10 m for two 205 cm rucks).",
 		"src": [
-			"GF26"
+			"AFLQ-UMP26"
 		]
 	},
 	"throw_top_sd_m": {
-		"value": 0.3,
+		"value": 0.281,
 		"unit": "m",
-		"text": "How much one throw's top differs from the next: a spread of 0.30 m, fitted so the hit times spread like the grand final's 1.12-1.45 s.",
+		"text": "How far one throw's top lands from its aim: a spread of 0.281 m, as the tops of tennis ball tosses spread over 240 serves by 12 experienced players, so the differences between throwers are in it.",
 		"src": [
-			"GF26"
+			"MENDES13",
+			"DIR-2026-12-12-SPREAD"
 		]
 	},
 	"throw_up_height_m": {
@@ -294,10 +500,55 @@
 			"DIR-2026-12-09-THROW"
 		]
 	},
+	"throw_hold": {
+		"text": "The umpire holds the ball point up as he throws it: its long axis straight up, not turning. It flies so until a ruck hits it.",
+		"src": [
+			"DIR-2026-12-12-HOLD"
+		]
+	},
+	"palm_rebound": {
+		"value": 1.5,
+		"unit": "x the speed palm and ball close at",
+		"text": "The ball springs off the ruck's palm: along the palm's push it leaves 1.5 times as fast as palm and ball were closing. Volleyball strikes send the ball off 1.45 (jump serve: hand 16.3 m/s, ball 23.7 m/s) to 1.63 (spike: hand 11.9 m/s, ball 19.4 m/s) times the hand's speed.",
+		"src": [
+			"VINT04",
+			"COLEMAN97",
+			"DIR-2026-12-12-PALM"
+		]
+	},
+	"palm_friction": {
+		"value": 0.39,
+		"unit": "friction ratio",
+		"text": "The palm's grip on the ball: dry skin on leather holds with friction 0.39 (7 people's washed and dried finger pads pinching suede, a brushed leather; no ball leather has a dry figure). Across the palm the hit changes the ball's speed by at most 0.39 of its change along the push; up to that the ball rolls off the palm, and the roll sets it turning.",
+		"src": [
+			"BUCHHOLZ88"
+		]
+	},
+	"tap_arm_max_mps": {
+		"value": 10.4,
+		"unit": "m/s",
+		"text": "The fastest a ruck's arm moves at the hit: an elite AFL player's hand reaches 10.4 m/s handballing as fast as he can.",
+		"src": [
+			"PARR09"
+		]
+	},
+	"tap_arm_cv": {
+		"value": 0.06,
+		"unit": "share of his arm speed (one spread)",
+		"text": "A ruck's arm speed varies from hit to hit by 6% (one spread), as an elite AFL player's handball does (9.8 +/- 0.6 m/s over his accurate handballs). Each ruck aims his tap allowing for all of his own leap and run-in; it misses only by this.",
+		"src": [
+			"PARR09",
+			"DIR-2026-12-12-AIM"
+		]
+	},
 	"radius_m": {
-		"value": null,
-		"gap": "S-body-radius",
-		"text": "A player's body radius."
+		"value": 0.22,
+		"unit": "m",
+		"text": "Half the width of a player's body. Bodies are solid: two men who meet stop with their middles 0.44 m apart, shoulder width, the width the rucks already use (ruck_half_width_m, measured on professional basketball centres; no source gives a smaller man's). Each gives way equally, and a man running past slides around. Being heavier does not help yet: that comes with the tackle.",
+		"src": [
+			"DIR-2026-12-13-SOLID",
+			"GRYKO18"
+		]
 	},
 	"avoidance_m": {
 		"value": null,
@@ -382,6 +633,13 @@
 			"DIR-2026-12-09-FUMBLE"
 		]
 	},
+	"shared_ball": {
+		"text": "When two or three men can reach the ball at the same moment (the same step, a fortieth of a second), each man's chance of getting his hands on it first is his Contested ball rating's share of theirs: McCluggage 72, Ashcroft 69 and Serong 90 get it 31, 30 and 39 times in 100. Who is nearer counts for nothing once they can all reach it, and the ball does not spill; spills come with the tackle.",
+		"src": [
+			"DIR-2026-12-13-PACK"
+		],
+		"note": "He was asked about two or three men. Four or more share it the same way as a stand-in: 4 of 900 ball-ups on 13 Dec 2026."
+	},
 	"lone_fumble_whose_figure": {
 		"value": 5,
 		"unit": "games this season",
@@ -404,6 +662,412 @@
 			"GF26",
 			"GF21"
 		]
+	},
+	"tackle_goes": {
+		"text": "Once the other side has had its 0.7 s to react to the gather (reaction_s), every one of them within a metre (tackle_reach) of the man with the ball has one go at him (who goes first: tackle_order). His chance is his Pressure's share of his Pressure and the man's Strength: Viney (95) catches Nick Daicos (50) 66 times in 100. Caught, he cannot run on or kick; one who breaks it plays on.",
+		"src": [
+			"DIR-2026-12-13-TACKLE",
+			"DIR-2026-12-11-REACT",
+			"REPO-RATINGS"
+		],
+		"note": "His table gives Speed and Endurance a fifth of tackling each. They count here only by who gets there. Being heavier does not count by itself: Strength does, which is half weight for height and half contested possessions. A new gather, even by the man who just lost it, gives every tackler a new go."
+	},
+	"tackle_or_away": {
+		"text": "When a tackler is due his go at the same moment as the man is due to kick or handball it, the man gets it away first by his Contested ball's share of his Contested ball and the tackler's Pressure: Daicos (78) before Viney (95) 45 times in 100, Sidebottom (39) 29. Otherwise the tackler has his go, and a man who breaks it then gets it away. A man who runs always has to beat the tackle.",
+		"src": [
+			"DIR-2026-12-13-FIRST",
+			"REPO-RATINGS"
+		],
+		"note": "With more than one tackler there it goes by the nearest, who would go first, the builder's reading: he was asked about one."
+	},
+	"tackle_reach": {
+		"value": 1,
+		"unit": "m",
+		"text": "How near a tackler must be to have a go, middle of one man to middle of the other.",
+		"src": [
+			"DIR-2026-12-13-TACKLE"
+		],
+		"note": "He was told 'within a metre' when he picked. An arm's reach (gather_reach, 0.835 m) and half a man's width (0.22 m, half of solid bodies' 0.44) come to 1.06 m, about the same. The films' tackle_start is not read by the game."
+	},
+	"tackle_order": {
+		"text": "Men who can all have a go at the same moment go nearest first, and a man who arrives later goes after them. Only the first counts in full, so the order matters: the director ruled on the second tackler, not on which man is second.",
+		"gap": "S-tackle-order"
+	},
+	"tackle_next_man_share": {
+		"value": 0.5,
+		"unit": "of what the man before him counted",
+		"text": "Each further man on the same holder counts half as much as the one before him: Sparrow (94) first and Viney (95) second catch Nick Daicos (50) 77 times in 100, not 88.",
+		"src": [
+			"DIR-2026-12-13-TACKLE"
+		],
+		"note": "He asked for diminishing returns and for stoppages to match real AFL; the half is the builder's starting figure, not his and not measured. Beside the real figure (centre_cleared_pct: at most 12.3 in 100 ball-ups end in another) it hardly matters: counting the second man for nothing took repeats from 26 in 100 to 23, and what brought them to 12 was who gets there first (tackle_or_away). So his other idea, more free kicks against a gang tackle, is not needed for that."
+	},
+	"caught_goes": {
+		"text": "Caught with it, he tries the handball first: his chance is his Handballing's share of his Handballing and the tackler's Pressure. If he cannot get it away, his Contested ball's share of his Contested ball and the tackler's Pressure says whether he hangs on, and then it is a ball-up; if he does not, it spills. Viney (95) on Nick Daicos (73 and 78): away 43 times in 100, spills 31, held 26.",
+		"src": [
+			"DIR-2026-12-13-CAUGHT",
+			"REPO-RATINGS"
+		],
+		"note": "Holding the ball is not played yet: the law asks whether he had his chance, so it waits until he can run with it. Every held ball is a ball-up until then."
+	},
+	"caught_when": {
+		"text": "How long after he is caught the ball comes out, or is called held: his 0.7 s reaction (reaction_s), as no source found says.",
+		"gap": "S-caught-when"
+	},
+	"handball_to": {
+		"text": "A caught man's handball goes to his nearest team-mate, to where that man will be if he keeps his line.",
+		"src": [
+			"DIR-2026-12-13-CAUGHT"
+		],
+		"note": "The director was told the nearest team-mate. Leading a man who is running is the builder's reading."
+	},
+	"carry_height": {
+		"text": "A man with the ball has it at his hip, an arm below his shoulder as he stands, by the time his 0.7 s is up, and a handball or a spill leaves from there. No source found says how high it is carried.",
+		"gap": "S-carry-height"
+	},
+	"edge_size": {
+		"text": "How much quicker or stronger than his man he has to be to take him on: by his words a man \"might\" and \"may\", and that is open. Any edge at all, every time, stands in, and a man with both uses his legs.",
+		"gap": "S-edge-size"
+	},
+	"handball_aimed_mps": {
+		"range": [
+			7.1,
+			7.7
+		],
+		"unit": "m/s",
+		"text": "How fast a handball to a man no further off than handball_aimed_to_m leaves the hand: four elite players' hand speed at a target 5 m away, their hits (7.1) and their misses (7.7). No handball's ball speed has been measured, so the hand's stands for it (gap G7-ball-speeds).",
+		"src": [
+			"DIR-2026-12-13-PACE",
+			"PAR",
+			"PARR12"
+		],
+		"note": "The further the man is off as it leaves, the harder he hits it: from here it climbs to handball_firm_mps and then to handball_most_mps. The steady climb between the measured distances is the builder's. When that still does not get there he hits it as hard as it needs, up to handball_most_mps."
+	},
+	"handball_aimed_to_m": {
+		"value": 5.0,
+		"unit": "m",
+		"text": "How far off a man can be and still get it at the pace of handball_aimed_mps: the target in that study was 5 m away.",
+		"src": [
+			"DIR-2026-12-13-PACE",
+			"PARR12"
+		]
+	},
+	"handball_firm_mps": {
+		"value": 9.8,
+		"unit": "m/s",
+		"text": "How fast he hits it to a man handball_firm_at_m off: one elite player's hand, aiming at a target that far away (the spread 0.6).",
+		"src": [
+			"DIR-2026-12-13-PACE",
+			"PARR09"
+		]
+	},
+	"handball_firm_at_m": {
+		"value": 6.5,
+		"unit": "m",
+		"text": "How far off that man is: the target in that study was 6.5 m away.",
+		"src": [
+			"DIR-2026-12-13-PACE",
+			"PARR09"
+		]
+	},
+	"handball_most_mps": {
+		"value": 10.4,
+		"unit": "m/s",
+		"text": "The hardest he can hit a handball: an elite AFL player's hand reaches 10.4 m/s flat out. In the air that carries a ball about 11 m, as far as game handballs go (under 2 m to over 10 m), so a man further off than that as it leaves gets none, however fast he is running in.",
+		"src": [
+			"DIR-2026-12-13-PACE",
+			"PARR09"
+		]
+	},
+	"handball_most_at_m": {
+		"value": 10.0,
+		"unit": "m",
+		"text": "How far off a man is when he gets it as hard as it can be hit: told to get the ball to a man 10 m away as fast as he could, that player hit it at handball_most_mps.",
+		"src": [
+			"DIR-2026-12-13-PACE",
+			"PARR09"
+		]
+	},
+	"spill_pace_mps": {
+		"range": [
+			0.0,
+			4.0
+		],
+		"unit": "m/s",
+		"text": "How fast a spill squirts out of his hands, away from the tackler and any way but back through him, on top of the pace the two of them had together as the tackle landed, half of each man's. The builder's starting figures.",
+		"src": [
+			"DIR-2026-12-13-LOOSE"
+		],
+		"note": "The director asked for spills closer to real footy; these two figures, every way away from the tackler being as likely as any other, and the half of each man's pace are the builder's pick, not his and not measured. They are judged by how long the ball is loose and how far it goes beside 26 filmed tackle spills (docs/research/LOOSE_BALL_TRAVEL.md), a check, not a setting."
+	},
+	"handball_reach_in_share": {
+		"value": 0.3,
+		"unit": "of his Contested ball",
+		"text": "A handball is the waiting man's, but an opponent within reach of it as it gets there may get a hand in: his Contested ball counts this much of the waiting man's, the builder's starting figure. With it Oliver (89) at Pendlebury's (53) elbow takes it 34 times in 100.",
+		"src": [
+			"DIR-2026-12-13-LOOSE",
+			"DIR-2026-12-13-PACE"
+		],
+		"note": "The director asked for handballs out of a tackle to be closer to real footy; the figure, the way it works, and using it for a handball by a man nobody has caught are the builder's pick, not his. It is judged by how many of all handballs reach his own side, those he gives straight to the tackler (handball_astray) among them; 82 in 100 AFL handballs do (JSS23), a check, not a setting. It was 0.4, then 0.2 once those and tackle_or_away were added, and 0.3 since long handballs are hit harder: the director was told it goes up a bit to keep the total at 82. The tackler's arms are full and team-mates leave it to him."
+	},
+	"loose_hands": {
+		"text": "When the ball comes out of a tackle nobody can put his hands on it until he has had his 0.7 s to react (reaction_s), but the man a handball is meant for, who is waiting for it, and (the builder's reading) an opponent who can get a hand in on that handball (handball_reach_in_share). A handball by a man nobody has caught goes by the same (the builder's reading too). Without it a spill is picked up in 0.02 s and a handball that got away goes to the other side half the time.",
+		"src": [
+			"DIR-2026-12-13-LOOSE"
+		]
+	},
+	"carry_s": {
+		"range": [
+			2.0,
+			4.0
+		],
+		"unit": "s",
+		"text": "How long a man runs with the ball, from when he starts, before he gets rid of it, when nobody makes him do it sooner.",
+		"src": [
+			"DIR-2026-12-13-HOLDER",
+			"WOODS19"
+		],
+		"note": "The director was told 2 to 4 seconds and kept it. It is counted from 0.7 s after he gathers it, when a man already running turns; one who gathers it standing still can be off sooner, and runs up to 0.7 s longer. In general play 6.8 in 100 disposals come 2-3 s after the gather and 4.3 after 3 s (WOODS19). The grand final study's own 2-4 s (on_ball.json hold_time) is a check, not this line's source."
+	},
+	"clear_of_m": {
+		"value": 2.0,
+		"unit": "m",
+		"text": "A team-mate is in the clear when no opponent is this close to him: a man within 2 m counts as in the contest.",
+		"src": [
+			"SPEN19"
+		],
+		"note": "The study's 2 m is who is in a contest for a kick; reading the rest as clear is the builder's. A team-mate running past (on_ball.json) is not told from any other yet."
+	},
+	"miss_open": {
+		"text": "With exactly one opponent within 3 m a man with the ball can miss the open team-mate, and then does what he would do with nobody open. He gets one look each time he wins the ball. How often he misses goes by his Vision and, in proportion, by the Pressure of the man on him: the more of it, the more he misses.",
+		"src": [
+			"DIR-2026-12-13-MISSED"
+		],
+		"note": "The builder's readings: in a crowd of two or more he never misses a clear team-mate, as the director was asked only about one man on him; when he misses he misses every one of them, the one behind him too, so a man who is neither quicker nor stronger kicks; and his one look is taken the first time he has one man on him and stands whoever comes next."
+	},
+	"miss_open_share": {
+		"range": [
+			0.08,
+			0.24
+		],
+		"unit": "of his looks",
+		"text": "How often he misses the open man with a usual presser on him: the second at the lower Vision of miss_open_vision, the first at the higher, and between and beyond by the same ratio for each point, so that nobody ever sees everything. Daicos (82) 6 in 100, Crisp (44) 20.",
+		"src": [
+			"DIR-2026-12-13-MISSED",
+			"KAS22"
+		],
+		"note": "The two figures are what skilled and less skilled players got wrong in a video test (92 and 76 in 100 right, Woods 2016 as KAS22 gives it). No source found says how often it happens in matches; the director was told so, and that it is checked once full matches play. The curve between and beyond the two figures is the builder's: he picked from the table it makes."
+	},
+	"miss_open_vision": {
+		"range": [
+			38,
+			73
+		],
+		"unit": "Vision",
+		"text": "The two Vision ratings miss_open_share is for: where the bottom and the top tenth of the league's ball winners begin.",
+		"src": [
+			"REPO-BALL-WINNERS26",
+			"DIR-2026-12-13-MISSED"
+		]
+	},
+	"usual_pressure": {
+		"value": 67,
+		"unit": "Pressure",
+		"text": "A usual presser: the middle Pressure rating of the league's ball winners. A man on him with more makes him miss the open man, or handball it to the tackler, oftener in proportion: Viney (95) 1.42 times as often.",
+		"src": [
+			"REPO-BALL-WINNERS26",
+			"DIR-2026-12-13-MISSED"
+		]
+	},
+	"handball_astray": {
+		"text": "A handball by a man nobody has caught can go straight to the nearest opponent within 3 m of him, who has it. How often goes by his Handballing and, in proportion, by that man's Pressure (usual_pressure).",
+		"src": [
+			"DIR-2026-12-13-ASTRAY"
+		],
+		"note": "The builder's readings: the director was asked about one opponent near him, and with more it goes to the nearest of them; and near is within 3 m, as it is when he chooses, so a man 2.9 m off gets it as often as one at his elbow. A caught man's handball keeps its own rule (caught_goes). A shanked kick waits for the first kick's flight (gap S-first-kick)."
+	},
+	"handball_good_share": {
+		"value": 0.825,
+		"unit": "of his handballs",
+		"text": "How many handballs come off for a man of handball_good_rating, over the whole 2026 season.",
+		"src": [
+			"REPO-HANDBALL26"
+		]
+	},
+	"handball_good_rating": {
+		"value": 47.9,
+		"unit": "Handballing",
+		"text": "The Handballing rating of the usual 2026 handball, each player counted as often as he gave one.",
+		"src": [
+			"REPO-HANDBALL26"
+		]
+	},
+	"handball_good_per_point": {
+		"value": 0.00172,
+		"unit": "of his handballs a point",
+		"text": "How many more of his handballs come off for each point of Handballing, a straight line fitted to the season. The gap is small: 78 in 100 at 20, 87 at 73.",
+		"src": [
+			"REPO-HANDBALL26"
+		]
+	},
+	"handball_own_fault_share": {
+		"value": 0.3333,
+		"unit": "of the handballs that do not come off",
+		"text": "How many of the handballs that do not come off are the man's own doing and go straight to the tackler, the builder's starting figure. With it and a usual presser Daicos (73) does it 4 times in 100 and Dangerfield (26) 7; with Viney (95) on them 6 and 10.",
+		"src": [
+			"DIR-2026-12-13-ASTRAY"
+		],
+		"note": "No source found says why handballs fail. The director was told a third was the builder's, and that all handballs together are kept at the real 82 in 100 (handball_reach_in_share)."
+	},
+	"good_position": {
+		"text": "An open team-mate is in a good position when he is nearer the goal they kick to than the man with it, and near enough for a handball; for a kick, when he is ahead of the man with it or no more than 3 m behind. His words give no measure.",
+		"gap": "S-good-position"
+	},
+	"carry_way": {
+		"text": "Which way he runs with it: quicker than his man, away from him and towards the goal he kicks to, the two in equal parts; stronger, or with nobody near, straight at that goal. No source found says.",
+		"gap": "S-carry-way"
+	},
+	"kick_goes": {
+		"text": "Where a man kicks it out of a ball-up goes by his Vision and the Pressure of the man on him, as missing the open man does (miss_open) and on the same one look. If he sees it he kicks to an open team-mate, or with none to the forward with the best edge on his man, Contested marking against One-on-one. If he misses it he blazes away as far as he can, straight at goal.",
+		"src": [
+			"DIR-2026-12-13-KICK",
+			"DIR-2026-12-05-VISION"
+		],
+		"note": "The builder's readings: the Pressure is that of the nearest man within 3 m, and with nobody that near he sees it; an open man more than 3 m behind him up the ground is not in a good position (good_position), one on the wing level with him is; of two open men, the one nearest goal; the edge is one rating less the other; his man is the opponent nearest him; a forward is one of the six of the forward line, and only one nearer goal than the kicker counts. A kick goes to where a running man will be as it comes down if he keeps his line, and how far it is and whether he is in range go by that place; an open man has nobody within 2 m of him as it leaves, and nobody who will be within 2 m of that place when it gets there."
+	},
+	"kick_range": {
+		"text": "How far a man can kick goes by his Kicking: 30 m and 0.35 m more for each point, so Daicos (64) 52 m and Viney (38) 43 m. With no forward that near he kicks as far as he can at the nearest one. The game's one function for it (MatchSim.kick_range) is used, not a copy.",
+		"src": [
+			"DIR-2026-11-03-RANGE",
+			"REPO-KICK-RANGE"
+		]
+	},
+	"kick_mark_least_m": {
+		"value": 15,
+		"unit": "m",
+		"text": "A kick has to travel at least 15 m to be marked (Law 15.1(b)), so nobody nearer is a man to kick to.",
+		"src": [
+			"LAWS26"
+		],
+		"note": "That he looks for no kick shorter than one that can be marked is the builder's reading."
+	},
+	"kick_strays": {
+		"text": "A kick goes off to one side of where he aims it, by a normal spread. The better his Kicking the narrower it is; the Pressure of the nearest opponent within 3 m widens it, a usual presser (usual_pressure) to twice as wide and others in proportion. A shank is the far end of it and has no roll of its own. Daicos (64) kicking 45 m: half of them land within 2.4 m either side with nobody on him, 4.9 with a usual presser and 5.9 with Viney (95).",
+		"src": [
+			"DIR-2026-12-13-STRAY",
+			"DIR-2026-12-13-MISTAKES"
+		],
+		"note": "The builder's readings: the nearest man's Pressure is the one that counts; the spread is the same angle however far he kicks, as it is for set shots; it is the same to both sides; and how far off line a very bad one can go has no limit."
+	},
+	"kick_met": {
+		"text": "A kick off line is not a lost one. The man it is for moves to where it will come down, and so may a defender: his Reading the play is knowing to go, his Speed is getting there, and his Marking, or Contested marking with an opponent there, is holding it. Whoever marks it has it where it came down, not where it was aimed.",
+		"src": [
+			"DIR-2026-12-13-MARKER",
+			"DIR-2026-12-14-THREERATINGS",
+			"DIR-2026-12-14-WORKRATE"
+		],
+		"note": "Not built yet: it waits for how much Reading the play and the marking ratings count (gap N3-READ)."
+	},
+	"kick_stray_deg": {
+		"value": 5.2,
+		"unit": "degrees, one standard deviation to either side",
+		"text": "How far off line a man of kick_stray_rating kicks with nobody near him.",
+		"src": [
+			"REPO-SET-SHOTS"
+		],
+		"note": "Worked out from how often set shots go through. The men who take those are mostly forwards and choose their shots; a man of the league's usual Kicking stands in."
+	},
+	"kick_stray_rating": {
+		"value": 53,
+		"unit": "Kicking",
+		"text": "The Kicking rating kick_stray_deg is for: the average over every kick of the 2026 season.",
+		"src": [
+			"REPO-KICKING26"
+		]
+	},
+	"kick_stray_per_point": {
+		"value": 0.0113,
+		"unit": "narrower for each point of Kicking",
+		"text": "How much narrower the spread is for each point of Kicking above that, and wider for each below, always by the same share.",
+		"src": [
+			"REPO-KICKING26"
+		]
+	},
+	"kick_stray_pressed": {
+		"value": 2.0,
+		"unit": "times",
+		"text": "How many times as far a kick strays with a usual presser on him.",
+		"src": [
+			"REPO-SET-SHOTS",
+			"DIR-2026-12-13-STRAY"
+		],
+		"note": "General-play shots against set shots. Some general-play shots have nobody near the kicker and some are snaps, so it is a rough two."
+	},
+	"kick_flies": {
+		"text": "How a kick flies. The boot adds so much pace to the ball, more the further he kicks it (22.1 m/s for 30 m, 25.0 for 50, steadily between and on past both), on top of the pace it already has from his run. He kicks it as flat as still gets it there; when that is not hard enough to get there at all he kicks it as hard as it takes. The air slows it all the way: a drop punt turns end over end, so it meets the air at every angle in turn. From a standstill 45 m takes about 3.1 s and 25 m 1.5 s; on the run it is flatter and quicker.",
+		"src": [
+			"BALL07",
+			"ALAM12",
+			"NASA-AIR"
+		],
+		"note": "The builder's readings: it leaves from where he holds it and comes down to that height where he means it to; the steady climb between and past the two measured distances; the same pace for every man, however good his Kicking (his range and how far it strays are where that counts); the boot takes out whatever of his run goes across the line, and has that much less for the kick; and as hard as it takes has no limit. From a standstill those paces carry about 40 m through this much air, so a longer one leaves his boot harder than was measured, about a sixth harder at 50 m. A check, not a setting: a 45 to 50 m kick in the 2021 grand final was in the air about 3 s (GF21)."
+	},
+	"kick_adds_short_mps": {
+		"value": 22.1,
+		"unit": "m/s",
+		"text": "How much pace the boot adds to the ball in a kick of kick_adds_short_m: eight elite players.",
+		"src": [
+			"BALL07"
+		]
+	},
+	"kick_adds_short_m": {
+		"value": 30.0,
+		"unit": "m",
+		"text": "How far the short kicks in that study went.",
+		"src": [
+			"BALL07"
+		]
+	},
+	"kick_adds_long_mps": {
+		"value": 25.0,
+		"unit": "m/s",
+		"text": "How much pace the boot adds to the ball in a kick of kick_adds_long_m: the same eight.",
+		"src": [
+			"BALL07"
+		]
+	},
+	"kick_adds_long_m": {
+		"value": 50.0,
+		"unit": "m",
+		"text": "How far the long kicks in that study went.",
+		"src": [
+			"BALL07"
+		]
+	},
+	"kick_drag": {
+		"value": 0.34,
+		"unit": "drag coefficient",
+		"text": "How much the air holds back a kicked ball turning end over end: 0.10 point first and 0.55 side on, 0.34 averaged over the half turn between its two ends, at 80 and 100 km/h. For the ball's size across its middle.",
+		"src": [
+			"ALAM12"
+		],
+		"note": "Averaged over the Australian ball's curve in that paper's Figure 4; the paper prints only the two ends."
+	},
+	"air_density_kgm3": {
+		"value": 1.229,
+		"unit": "kg/m3",
+		"text": "How heavy the air is: sea level, 15 degrees.",
+		"src": [
+			"NASA-AIR"
+		]
+	},
+	"kick_turns": {
+		"text": "How fast a kick turns end over end as it flies: not known.",
+		"gap": "S-kick-turn"
+	},
+	"kick_off_boot": {
+		"text": "How long a kick takes from making up his mind to leaving the boot, and how far it falls short or carries past: no source found says for a kick out of a ball-up. The ball-up is over as he kicks it.",
+		"gap": "S-first-kick"
 	},
 	"tackle_arrives_s": {
 		"range": [

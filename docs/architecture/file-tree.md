@@ -43,14 +43,20 @@ scenes/                   20 screen scenes, one Control root each, script in scr
 scripts/
   core/                   28 scripts: data loading, navigation, layout, audio, shared text helpers;
                           6 of the 7 autoloads live here
-  sim/                    103 scripts, every one a class_name: the match engine, ratings,
+  sim/                    119 scripts, every one a class_name: the match engine, ratings,
                           season, draft, contracts, relationships and story decks
     brain/                The players' brain (footballing-brain): BrainRules.gd reads data/brain/
                           and refuses a line with no source (N1); BrainData.gd, one match's frozen
                           copy of it and the grounds; BrainGround.gd, the ground at its real size;
                           BrainBall.gd, the one ball; BrainMovement.gd, a man's body at no more
                           than his rated top speed; BrainCentreSetup.gd, the legal setup before
-                          a centre throw (N3, steps 2-5)
+                          a centre throw (N3, steps 2-5); BrainWorld.gd, the 36 men, the ball and
+                          the clock over time, with BrainLog.gd and BrainView.gd (step B);
+                          BrainRuckContest.gd, the throw and the rucks' hit (C1); BrainTap.gd,
+                          the winner's tap from his palm, push and body (C2); BrainPlayer.gd,
+                          one man's mind: his job, why, and where it sends him (C3);
+                          BrainRoles.gd, the part each mid plays by his role and whom he minds;
+                          BrainBodies.gd, solid bodies: two men stop at shoulder width
   state/                  20 scripts: the career in progress (GameState autoload), the save file,
                           rollovers and career-level records
   ui/                     81 scripts: the 20 screen scripts (Main.gd and 19 *Scene.gd),
