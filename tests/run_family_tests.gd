@@ -53,6 +53,7 @@ func _run() -> void:
 	await _t("_test_father_son_sons")
 	await _t("_test_retired_fathers_only")
 	await _t("_test_sons_inherit_dna")
+	await _t("_test_real_sons_inherit_dna")
 	_state.replay_seed = 0
 	print(Ran.line("Family", self))
 	for f in _failures:
@@ -571,7 +572,7 @@ func _test_sons_inherit_dna() -> void:
 		if bool(q.get("generated", false)) and not q.has("family"):
 			pool_kid = q
 			break
-	_check(not pool_kid.is_empty(), "A generated draftee with no family is in the pool")
+	_check(not pool_kid.is_empty(), "A generated draftee with no family is in the pool (his own made-up DNA, if any, stays beside his father's)")
 	if pool_kid.is_empty():
 		return
 	fties._relate(pool_kid, "son of", bucks)
@@ -589,6 +590,68 @@ func _test_sons_inherit_dna() -> void:
 			"The son's DNA survives a save and load: %s" % str(back.get("dna", [])))
 	var card_back: Dictionary = _state.departed_names.get("t_pendlebury", {})
 	_check(card_back.get("dna", []) == ["Playmaker"], "The retired man's card keeps his DNA through a save")
+
+## Real sons inherit their father's DNA (director, 19 Dec 2026, "Locked Bronze,
+## like game sons"): a real AFL son of a past father gets each DNA his father
+## held that he does not, as a locked Bronze, keeping his own tier for one he
+## holds. A father rated in several starts gives "the dna of the best form of
+## their father" (21 Dec), judged by "Strongest DNA" (question box).
+func _test_real_sons_inherit_dna() -> void:
+	var past = load("res://scripts/sim/PastFathers.gd")
+	# A son is found by name and birth date: two Callum Browns are on the lists, one is Gavin Brown's.
+	_check(past.father_of({"first": "Nick", "last": "Daicos", "dob": "2003-01-03"}) == "past_Peter_Daicos"
+			and past.father_of({"first": "Callum", "last": "Brown", "dob": "1998-04-27"}) == "past_Gavin_Brown"
+			and past.father_of({"first": "Callum", "last": "Brown", "dob": "2000-08-15"}) == ""
+			and past.father_of({"first": "Josh", "last": "Kennedy", "dob": "1988-06-20"}) == "past_John_Kennedy1"
+			and past.father_of({"first": "Josh", "last": "Kennedy", "dob": "1987-08-25"}) == "",
+			"Sons are known by name and birth date: Nick Daicos is Peter's; Gavin Brown's Callum and John Kennedy's Josh, not their namesakes")
+	# Strongest DNA: earned beats locked, then the tier; then the next DNA; then more DNA.
+	var lb := {"dna": "Dasher", "tier": "Bronze", "locked": true}
+	var b := {"dna": "Engine", "tier": "Bronze", "locked": false}
+	var s := {"dna": "Engine", "tier": "Silver", "locked": false}
+	_check(past._stronger([b], [lb]) and not past._stronger([lb], [b]), "An earned Bronze beats a locked Bronze")
+	_check(past._stronger([s], [b, b, b]), "A Silver beats three Bronzes (his best DNA first)")
+	_check(past._stronger([s, b], [s]) and not past._stronger([s], [s, b]), "Level best DNA: more DNA is stronger")
+	_check(not past._stronger([b], [b]), "Equal forms: neither is stronger (the later start wins)")
+	# Best form across the starts that rate him (each start's player_dna file).
+	_check(past.best_form_dna("past_Marcus_Ashcroft") == ["Contested Bull", "Engine", "Two Way Runner"],
+			"Marcus Ashcroft's best form is 2000 (two Silvers), not 1990 (a locked Bronze Dasher): %s"
+			% str(past.best_form_dna("past_Marcus_Ashcroft")))
+	_check(past.best_form_dna("past_Tony_Liberatore") == ["Contested Bull", "Tagger"],
+			"Tony Liberatore's best form (2000, Contested Bull Silver) carries his Tagger: %s"
+			% str(past.best_form_dna("past_Tony_Liberatore")))
+	_check(past.best_form_dna("past_nobody").is_empty(), "No such man, no DNA")
+
+	# The 2027 start: each real son holds his father's DNA he lacked, a locked Bronze, and keeps his own tiers.
+	var want := {
+		"Nick Daicos": {"Contested Bull": "Bronze", "Playmaker": "Hall of Fame", "Engine": "Hall of Fame",
+				"Two Way Runner": "Bronze locked", "Mosquito": "Bronze locked"},
+		"Will Ashcroft": {"Playmaker": "Silver", "Engine": "Gold", "Contested Bull": "Bronze locked",
+				"Two Way Runner": "Bronze locked"},
+		"Jack Silvagni": {"Backline General": "Bronze", "Interceptor": "Bronze locked", "Brick Wall": "Bronze locked"},
+		"Tom Liberatore": {"Contested Bull": "Hall of Fame", "Playmaker": "Bronze", "Tagger": "Bronze locked"},
+	}
+	var seen := 0
+	for q in _db.players + _db.list_additions:
+		var name := "%s %s" % [str(q.get("first", "")), str(q.get("last", ""))]
+		if not want.has(name):
+			continue
+		seen += 1
+		var got := {}
+		for d in q.get("dna", []):
+			got[str(d["dna"])] = "%s%s" % [str(d["tier"]), " locked" if bool(d["locked"]) else ""]
+		_check(got == want[name], "%s holds his own DNA and his father's best form: %s" % [name, str(got)])
+		var again: Dictionary = q.duplicate(true)
+		_db.mark_player_dna([again])
+		_check(again["dna"] == q["dna"], "%s: stamping again (a save load) changes nothing" % name)
+	_check(seen == 4, "The four sons are on the 2027 lists (%d)" % seen)
+	# A real draftee of an older start's class gets it too (LegacyRollover.real_class marks DNA).
+	var tom := {"first": "Tom", "last": "Liberatore", "dob": "1992-05-16", "draft_class": true}
+	_db.mark_player_dna([tom])
+	_check(tom.get("dna", []) == [{"dna": "Contested Bull", "tier": "Bronze", "locked": true},
+			{"dna": "Tagger", "tier": "Bronze", "locked": true}],
+			"Tom Liberatore as a draftee (no DNA of his own) arrives with Tony's Contested Bull and Tagger, locked Bronze: %s"
+			% str(tom.get("dna", [])))
 
 func _board_hash() -> int:
 	var d = load("res://scripts/sim/Draft.gd").new(_db.all_players_sorted(),
