@@ -211,6 +211,9 @@ const MOVE_RATE_MAX := 1.6     # fastest
 ## (the picture runs MatchDirector.TEMPO times the movement clock, rule 2.49; director
 ## 2026-12-04: "Yes, 1.65x like runs"). The rates above are taken at this speed.
 const MOVE_SPEED: float = MatchDirector.TEMPO
+## m: a standing kick shorter than this plays the softer drop punt (director 21 Dec 2026: "Short
+## kicks only", the option's "under 25 m").
+const SHORT_KICK := 25.0
 ## The pull (m/s^2) on the ball dropped to the boot.
 const GRAVITY := 9.8           # m/s^2: the dropped ball falls to the boot
 ## The ball's centre above the toe bone (m) at contact.
@@ -1598,7 +1601,8 @@ func event(i: int, kind: StringName, at: Vector2, other := -1) -> void:
 			# meets it.
 			if not o.is_empty():
 				_end_once(i)
-			var clip := _move_clip(i, str(kind))
+			var to: Vector2 = director.ball["to"] if kind == &"kick" and str(director.ball.get("mode", "")) == "flight" else Vector2.INF
+			var clip := _move_clip(i, str(kind), true, to)
 			if clip != "":
 				_start_move(i, clip, CATCH_UP_MAX / MOVE_SPEED, at, false)
 				_arrive(i, _once[i])
@@ -1625,20 +1629,29 @@ func event(i: int, kind: StringName, at: Vector2, other := -1) -> void:
 
 
 ## The clip each move plays: a kick off his own foot (the player's "foot", right unless his
-## record says left; a left-footer has a left-foot take), on the run or from a walk; a handball;
-## a mark at the height the ball comes to him.
-func _move_clip(i: int, how: String, high := true) -> String:
+## record says left; a left-footer has a left-foot take), on the run or from a walk, a short one
+## (under SHORT_KICK to `aim`) from a walk the softer punt; a handball on the run, or from a
+## stand; a mark at the height the ball comes to him. A clip the figures lack falls back to the
+## older one.
+func _move_clip(i: int, how: String, high := true, aim := Vector2.INF) -> String:
 	var pick := ""
+	var running := (_pace[i] as Vector2).length() > RUN_FROM
 	match how:
 		"kick":
 			if str(players[i].get("foot", "R")) == "L":
 				pick = "kick_on_run_02_run"
-			elif (_pace[i] as Vector2).length() > RUN_FROM:
+			elif running:
 				pick = "kick_on_run_03"
 			else:
 				pick = "drop_punt_02"
+				if aim.is_finite() and i < director.tokens.size() \
+						and (director.tokens[i]["pos"] as Vector2).distance_to(aim) < SHORT_KICK \
+						and _moments.has("drop_punt_short_01"):
+					pick = "drop_punt_short_01"
 		"handball":
 			pick = "handball_on_run_01"
+			if not running and _moments.has("handball_stand_01"):
+				pick = "handball_stand_01"
 		"mark":
 			pick = "overhead_mark_01" if high else "chest_mark_02"
 	return pick if _moments.has(pick) else ""
@@ -1706,7 +1719,7 @@ func _move_due(i: int, holder: int) -> Dictionary:
 	if due.is_empty():
 		return {}
 	var how := str(due["how"])
-	var clip := _move_clip(i, how, float(due.get("h", 2.4)) > 1.8)
+	var clip := _move_clip(i, how, float(due.get("h", 2.4)) > 1.8, due.get("aim", Vector2.INF))
 	if clip == "":
 		return {}
 	var m: Dictionary = _moments[clip]
