@@ -2029,7 +2029,7 @@ func _show_coach_box() -> void:
 	skip.pressed.connect(_on_skip)
 	_mount_one_line({"box": box, "store": store, "calls": calls, "wide": wide, "start": start, "skip": skip,
 			"stats_pc": stats_pc, "tagger": tagger, "my_mids": my_mids, "who_wb": who_wb, "who_hook": who_hook,
-			"opp_spare": opp_spare, "sim": sim, "syn": syn_label})
+			"opp_spare": opp_spare, "sim": sim})
 	if q == 1 and GameState.match_day_setup_open():
 		# The side is its own row above the calls (director, 2026-11-12): what it
 		# is, quietly, and what a tap does in bold, as every call's row reads.
@@ -2218,7 +2218,7 @@ func _mount_one_line(c: Dictionary) -> void:
 		fact = UiKit.lbl(fact_text, UiKit.BODY, UiKit.TEXT)
 		fact.name = "TagFact"
 		fact.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	body.call("plan", [take.call("PlanPicker", true), take.call("PlanNote"), _calls_record("gameplan"), c["syn"]])
+	body.call("plan", [take.call("PlanPicker", true), take.call("PlanNote"), _calls_record("gameplan")])
 	body.call("pep", [take.call("PepPicker", true), take.call("PepNote"), _calls_record("pep")])
 	body.call("tag", [fact, take.call("TagPicker", true), who_line, take.call("TagNote")])
 	var through: Array = []
