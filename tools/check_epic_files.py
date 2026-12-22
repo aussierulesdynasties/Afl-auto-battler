@@ -18,6 +18,9 @@ live in a private repo and tools/epic_assets.sh copies them in. This check fails
 6. a tracked model or texture under assets/oval3d/ is not declared in tools/epic_guard_allow.txt
    with where it came from (so a new body part is a deliberate, sourced decision).
 
+7. a private or tracked model or picture under assets/oval3d/ has no .import file tracked here. Without it a
+   new copy of the game does not load the file and plays something older in its place (23 Dec 2026).
+
 It also fails when a ground model, seat file or texture is committed under assets/grounds/: those
 live in the same private repo so each rebuild stops growing this one (tools/ground_assets.sh,
 docs/GROUND_ASSETS.md); only their .import files are committed here.
@@ -43,6 +46,8 @@ GLB_NAME_RE = re.compile(r"(?i)metahuman|(^|[^a-z0-9])mh([^a-z0-9]|$)|fullbody|f
 DECLARE_EXT = {".glb", ".gltf", ".res", ".tres", ".scn", ".mesh", ".obj", ".fbx",
                ".png", ".jpg", ".jpeg", ".webp", ".exr", ".ktx", ".ktx2", ".bin"}
 DECLARE_DIR = "assets/oval3d/"
+# What Godot loads only through an .import file beside it.
+IMPORT_EXT = {".glb", ".gltf", ".obj", ".fbx", ".png", ".jpg", ".jpeg", ".webp", ".exr"}
 
 
 def tracked() -> dict[str, str]:
@@ -115,6 +120,13 @@ def history_faults(rng: str, blobs: set[str]) -> list[str]:
             for oid, path in sorted(hits.items(), key=lambda kv: kv[1])]
 
 
+def no_import(files: dict[str, str], lock: set[str]) -> list[str]:
+    """Models and pictures under assets/oval3d/, private or tracked, whose .import file is not tracked."""
+    return sorted(p for p in lock | set(files)
+                  if p.startswith(DECLARE_DIR) and Path(p).suffix.lower() in IMPORT_EXT
+                  and p + ".import" not in files)
+
+
 def main() -> int:
     files = tracked()
     lock, allow, blobs = pinned(), allowed(), epic_blobs()
@@ -155,6 +167,14 @@ def main() -> int:
         if len(grounds) > 20:
             print(f"  ... and {len(grounds) - 20} more")
         print("Publish them instead: tools/ground_assets.sh publish \"why\" PATH...")
+        if not faults:
+            return 1
+    bare = no_import(files, lock)
+    if bare:
+        print("No .import file is tracked for these, so a new copy of the game would not load them:")
+        for p in bare:
+            print("  " + p)
+        print("Open the project once (godot --headless --import), then git add the .import file beside each.")
         if not faults:
             return 1
     if faults:
