@@ -112,7 +112,7 @@ const REPLAY_HOLD_Y := 5.0    # ...and aims at least this high there, both posts
 const REPLAY_NEAR := 18.0
 ## Where (m to either side of the middle) the replay's camera may stand for a kick from inside REPLAY_NEAR: the
 ## first place with the clearest view of him and the ball, past the posts and the men between.
-const REPLAY_EYES: Array[float] = [0.0, 4.0, -4.0, 8.0, -8.0, 12.0, -12.0, 16.0, -16.0, 20.0, -20.0]
+const REPLAY_EYES: Array[float] = [0.0, 4.0, -4.0, 8.0, -8.0, 12.0, -12.0, 16.0, -16.0, 20.0, -20.0, 24.0, -24.0]
 ## How near the sight line (m) a post may stand before it hides a ball: its own half width and the ball's.
 const POST_CLEAR := 0.3
 ## How near the kicker (m) another man must be to hide him: the camera looks down over anyone further off.

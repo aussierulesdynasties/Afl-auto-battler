@@ -183,6 +183,8 @@ func _test_replay(foot: String, spot: Vector2) -> void:
 	var ball := true
 	var clear := 0
 	var struck := 0
+	var open := 0
+	var ran := 0
 	var under := 0.0
 	var back := INF
 	var hips := Vector3.INF
@@ -200,13 +202,18 @@ func _test_replay(foot: String, spot: Vector2) -> void:
 			seen = true
 			near = minf(near, s.bone("pelvis").distance_to(hips))
 			ball = ball and tv.camera.is_position_in_frustum(s.oval.ball.global_position)
-			if absf(tv._replay_t - tv._kick_at()) < 0.12:
-				var men: Array[Vector3] = []
-				for i2 in range(s.oval.players.size()):
-					if i2 != s.who:
-						men.append((s.oval.players[i2]["ring"] as Node3D).global_position)
+			var men: Array[Vector3] = []
+			for i2 in range(s.oval.players.size()):
+				if i2 != s.who:
+					men.append((s.oval.players[i2]["ring"] as Node3D).global_position)
+			var eye: Vector3 = tv.camera.global_position
+			if tv._replay_t < tv._kick_at() - 0.12:
+				ran += 1
+				if not tv._covered(eye, s.oval.ball.global_position, men) \
+						and not tv._covered(eye, s.bone("pelvis") - Vector3.UP * 0.3, men):
+					open += 1
+			elif tv._replay_t < tv._kick_at() + 0.12:
 				struck += 1
-				var eye: Vector3 = tv.camera.global_position
 				if not tv._covered(eye, s.oval.ball.global_position, men) \
 						and not tv._covered(eye, s.bone("pelvis"), men):
 					clear += 1
@@ -240,6 +247,8 @@ func _test_replay(foot: String, spot: Vector2) -> void:
 	_check(ball, "%s: the replay has the ball in the picture all the way" % name)
 	_check(struck > 0 and clear * 3 >= struck * 2,
 			"%s: the replay sees him strike it, past the posts and the men (%d of %d pictures)" % [name, clear, struck])
+	_check(ran > 20 and open * 10 >= ran * 9,
+			"%s: the replay sees his run-up, the man on the mark not in front of him (%d of %d pictures)" % [name, open, ran])
 	_check(under < 0.1, "%s: the replay has his ring under him (%.2f m off)" % [name, under])
 	_check(boot < 0.15, "%s: the replay has the ball on his boot as he kicks it (%.2f m off)" % [name, boot])
 	var even := steps.size() > 3
@@ -361,10 +370,17 @@ func _test_drawn(foot: String) -> void:
 	var mark_was := {}          # the man on the mark as drawn when the run-up starts: his boots, and the way he faces
 	var mark_moved := 0.0
 	var mark_faces := 0.0       # degrees between the way he faces and the kicker
+	var mark_yaw := INF
+	var mark_spin := 0.0        # the most degrees he turns in a picture once he stands on his spot
 	var was := {}
 	for i in range(1500):
 		s.step()
 		var stander := int(s.phase().get("on_mark", -1))
+		if stander >= 0:
+			var faces: float = (s.oval.players[stander]["node"] as Node3D).rotation.y
+			if mark_yaw != INF and (s.director.tokens[stander]["vel"] as Vector2).length() < 0.02:
+				mark_spin = maxf(mark_spin, rad_to_deg(absf(angle_difference(mark_yaw, faces))))
+			mark_yaw = faces
 		if s.beat() == "goal" and stander >= 0:
 			var fig: Dictionary = s.oval.players[stander]
 			var skel: Skeleton3D = fig["skel"]
@@ -433,6 +449,7 @@ func _test_drawn(foot: String) -> void:
 		flying = last > 1.0 and str(s.director.ball["mode"]) == "flight"
 		ball_was = s.oval.ball.quaternion
 	_check(not mark_was.is_empty() and mark_moved < 0.05, "the man on the mark keeps his boots where they are through the run-up (%.3f m)" % mark_moved)
+	_check(mark_spin > 0.0 and mark_spin < 16.0, "the man on the mark shuffles round to him, never spins (%.0f degrees in a picture at most)" % mark_spin)
 	_check(mark_faces < 45.0, "the man on the mark faces the kicker (%.0f degrees off at most)" % mark_faces)
 	_check(first >= 0.0 and first < 0.15, "the run-up plays from its start (from %.2f s)" % first)
 	_check(slip < 0.06, "his feet stay put as it starts (%.2f m)" % slip)

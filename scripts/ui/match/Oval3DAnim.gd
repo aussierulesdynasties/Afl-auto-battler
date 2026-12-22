@@ -218,7 +218,7 @@ const SNAP := "set_shot_snap_01"
 const SNAP_LEFT := "set_shot_snap_left_01"
 ## Clip s over which that ball goes from between his palms to where the film has it.
 const BALL_EASE := 0.2
-## rad/s: how fast he turns side-on to line up his snap, shuffling his feet round (_plant).
+## rad/s: how fast he turns side-on to line up his snap, and the man on the mark round to him, shuffling his feet round (_plant).
 const SNAP_TURN := 3.5
 ## m/s: how fast he comes back to his spot from where his snap left him, under a walk: he stands and shuffles.
 const SNAP_SETTLE := 0.5
@@ -1099,8 +1099,8 @@ func step(i: int, p: Dictionary, holder: int, pos: Vector2, vel: Vector2, dt: fl
 			var stride := lerpf(float(_fast_stride[k]), float(_fast_stride[k + 1]), x - k) * float(p.get("leg", 1.0))
 			rate = clampf(speed / stride * ap.get_animation("jog").length, RATE_MIN, RATE_MAX)
 	elif is_finite(director.mark_yaw(i)):
-		# Standing the mark for a snap: he faces it, still, and only his head goes with the kicker.
-		node.rotation.y = rotate_toward(node.rotation.y, director.mark_yaw(i), turn)
+		# Standing the mark for a snap: he shuffles round to face it, then is still and only his head goes with the kicker.
+		node.rotation.y = rotate_toward(node.rotation.y, director.mark_yaw(i), SNAP_TURN * dt if dt > 0.0 else PI)
 	elif i != holder:
 		# Standing: face the ball (the carrier keeps his heading).
 		var to: Vector2 = (director.ball["pos"] as Vector2) - pos

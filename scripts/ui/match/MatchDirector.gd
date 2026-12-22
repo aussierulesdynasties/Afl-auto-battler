@@ -3105,8 +3105,8 @@ const SNAP_FAR := 30.0
 ## Where the man on the mark stands for a snap, metres to the kicker's left (his right for a left-footer) of the ball's
 ## line and metres on from his boot: 2 m from him and about on the line from him to the goals, which he snaps it round.
 const SNAP_MARK := Vector2(1.9, 1.5)
-const SNAP_WAIT := 3.0   # s: the most the run-up waits, past the usual wait, for the two of them to be set
-const SNAP_STILL := 1.2   # s: how long they are both still before he goes: time to turn right round and set his feet
+const SNAP_WAIT := 3.5   # s: the most the run-up waits, past the usual wait, for the two of them to be set
+const SNAP_STILL := 1.7   # s: how long they are both still before he goes: time to turn right round and set his feet
 ## How far (m) off the line of a snap everyone else stands (_clear_of_snap): a man stops up to 0.4 m short of where he is sent, and his arms and the ball are still clear.
 const SNAP_CLEAR := 2.0
 ## m/s: he goes back to where the run-up starts at a walk (drawn, under Oval3DAnim.RUN_FROM: short steps with
