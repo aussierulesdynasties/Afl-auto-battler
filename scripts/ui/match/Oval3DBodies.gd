@@ -62,6 +62,9 @@ const PIN_SLIP := 0.001
 const BEND := {"upperarm": 60.0, "lowerarm": 60.0, "thigh": 45.0, "foot": 30.0}
 ## deg his knee bends at most, and it only bends: never past straight, to a side, or round (AAOS: 0 to 135).
 const KNEE := 135.0
+## rad his clip may turn a joint before what holds it is set on it again (_hold_joints): each time costs, and the engine
+## forgets how hard the joint was being held.
+const JOINT_SLIP := 0.05
 
 
 ## One body of a man: a PARTS row. Its own frame sits at its middle (its centre of mass, where the
@@ -75,12 +78,16 @@ class Body:
 	## What was on it in the last tick, another man or his own trunk: [the place in its own frame, the way out, the part of
 	## his own trunk (null: another man), the place in that part's frame].
 	var faces: Array = []
-	## Its joint to the body above it, that lets a touch bend it only so far (_hold_joints), and whether it is in play:
-	## how far any way (BEND, rad; 0: as far as it likes), or, a calf's, the knee's own axis in its frame.
+	## Its joint to the body above it, that lets a touch bend it only so far (_hold_joints): how far any way (BEND, rad;
+	## 0: as far as it likes), or, a calf's, the knee's own axis in its frame; where the joint sits in its own frame, and
+	## where it was last set in the frame of the body above, with a knee's least and most bend then (rad).
 	var most := 0.0
 	var knee := Vector3.ZERO
 	var joint := RID()
-	var held := false
+	var hinge := Transform3D.IDENTITY
+	var held := Transform3D.IDENTITY
+	var least := 0.0
+	var full := 0.0
 	var bone := -1
 	## Its middle in the bone's own frame, m.
 	var mid := Vector3.ZERO
@@ -106,6 +113,8 @@ class Body:
 	## What the contact has done to it: its middle moved, and its turn.
 	var moved := Vector3.ZERO
 	var turned := Quaternion.IDENTITY
+	## Where it is drawn, but for what keeps it out of what is on it (Draw).
+	var drawn := Transform3D.IDENTITY
 
 	func _notification(what: int) -> void:
 		if what == NOTIFICATION_PREDELETE and joint.is_valid():
@@ -176,7 +185,8 @@ class Draw:
 		for k in range(at.size()):
 			var b := man.bodies[k]
 			var w := at[k]
-			var from := b.turned * (b.here.origin - w.origin)
+			b.drawn = Oval3DBodies._leg(b, man.bodies[b.up]) if b.up >= 0 and not b.above \
+					else Transform3D(Basis(b.turned) * b.here.basis, b.here.origin + b.moved)
 			# Where his clip did not go as it was going, what was on him is not where it was worked out: he is drawn no
 			# further into it than the engine left him. His head and his arms go with his chest, and it with his hips.
 			var out := outs[b.up] if b.above else Vector3.ZERO
@@ -186,8 +196,8 @@ class Draw:
 				if jump < 0.0:
 					out -= (f[1] as Vector3) * jump
 			outs.append(out)
-			skel.set_bone_global_pose(b.bone, inv * Transform3D(Basis(b.turned) * w.basis,
-					b.here.origin + b.moved + out - from))
+			var to := b.drawn * (b.here.affine_inverse() * w)
+			skel.set_bone_global_pose(b.bone, inv * Transform3D(to.basis, to.origin + out))
 
 
 var oval: Oval3D
@@ -333,6 +343,12 @@ func _build(p: Dictionary) -> Man:
 		b.most = deg_to_rad(float(BEND.get(str(part[0]).left(-2), 0.0)))
 		if str(part[0]).begins_with("calf"):
 			b.knee = _knee(skel, str(part[0]).right(2))
+		if b.half != Vector3.ZERO:
+			var along := b.half.normalized()
+			var out := b.knee
+			if out == Vector3.ZERO:
+				out = along.cross(Vector3.FORWARD if absf(along.z) < 0.9 else Vector3.RIGHT).normalized()
+			b.hinge = Transform3D(Basis(along, out.cross(along), out), -b.mid)
 		of[bone] = m.bodies.size()
 		m.bodies.append(b)
 		if TRUNK.has(part[0]):
@@ -508,37 +524,42 @@ func _read(m: Man) -> void:
 	m.given = Vector2.ZERO
 
 
-## A touched man's joints bend no further than BEND from where his clip has them now, whichever way, and his knees as
-## knees do.
+## His joints bend no further than BEND from where his clip has them now, whichever way, and his knees as knees do. Held
+## before anyone touches him: left until he had been, the hit itself spun a shin past a quarter turn round on its thigh,
+## and it was then held there (23 Dec 2026).
 func _hold_joints(m: Man) -> void:
 	var ps := PhysicsServer3D
 	for b in m.bodies:
 		if b.most == 0.0 and b.knee == Vector3.ZERO:
 			continue
-		if not m.touched:
-			if b.held:
-				ps.joint_clear(b.joint)
-				b.held = false
+		var over := m.bodies[b.up]
+		var at := over.aim.affine_inverse() * (b.aim * b.hinge)
+		var least := 0.0
+		var full := 0.0
+		if b.knee != Vector3.ZERO:
+			# A knee's joint is set as his leg is straight, and counts from there, the way the knee bends.
+			var bent := _bend(over.aim.basis.inverse() * b.aim.basis, b, over)
+			at.basis = at.basis * Basis(Vector3.BACK, bent)
+			least = minf(bent, 0.0)
+			full = maxf(bent, deg_to_rad(KNEE))
+		if b.joint.is_valid() and at.origin.distance_to(b.held.origin) < PIN_SLIP \
+				and _turn(b.held.basis, at.basis).get_angle() < JOINT_SLIP \
+				and absf(least - b.least) < JOINT_SLIP and absf(full - b.full) < JOINT_SLIP:
 			continue
 		if not b.joint.is_valid():
 			b.joint = ps.joint_create()
-		var over := m.bodies[b.up]
-		var along := b.half.normalized()
+		b.held = at
+		b.least = least
+		b.full = full
 		if b.knee != Vector3.ZERO:
-			var hinge := Transform3D(Basis(along, b.knee.cross(along), b.knee), -b.mid)
-			# How far his clip bends it: the engine's angle counts from there, the way the knee bends.
-			var bent := -(b.aim.basis.inverse() * (over.aim.basis * over.half)).signed_angle_to(along, b.knee)
-			ps.joint_make_hinge(b.joint, over.rid, over.aim.affine_inverse() * (b.aim * hinge), b.rid, hinge)
-			ps.hinge_joint_set_param(b.joint, ps.HINGE_JOINT_LIMIT_LOWER, -maxf(bent, 0.0))
-			ps.hinge_joint_set_param(b.joint, ps.HINGE_JOINT_LIMIT_UPPER, maxf(deg_to_rad(KNEE) - bent, 0.0))
+			ps.joint_make_hinge(b.joint, over.rid, at, b.rid, b.hinge)
+			ps.hinge_joint_set_param(b.joint, ps.HINGE_JOINT_LIMIT_LOWER, least)
+			ps.hinge_joint_set_param(b.joint, ps.HINGE_JOINT_LIMIT_UPPER, full)
 			ps.hinge_joint_set_flag(b.joint, ps.HINGE_JOINT_FLAG_USE_LIMIT, true)
 		else:
-			var y := along.cross(Vector3.FORWARD if absf(along.z) < 0.9 else Vector3.RIGHT).normalized()
-			var mine := Transform3D(Basis(along, y, along.cross(y)), -b.mid)
-			ps.joint_make_cone_twist(b.joint, over.rid, over.aim.affine_inverse() * (b.aim * mine), b.rid, mine)
+			ps.joint_make_cone_twist(b.joint, over.rid, at, b.rid, b.hinge)
 			ps.cone_twist_joint_set_param(b.joint, ps.CONE_TWIST_JOINT_SWING_SPAN, b.most)
 			ps.cone_twist_joint_set_param(b.joint, ps.CONE_TWIST_JOINT_TWIST_SPAN, b.most)
-		b.held = true
 
 
 ## The axis of his knee on `side` ("_l", "_r") in his calf's own frame: across his shin and the way his toes point as he
@@ -713,7 +734,33 @@ func _send(m: Man, dt: float, left: int) -> void:
 
 ## How far his clip took the place `at` of body `b` from where it was sent, m.
 static func _jump(b: Body, at: Vector3) -> Vector3:
-	return Basis(b.turned) * (b.here.basis * at - b.aim.basis * at) + b.here.origin - b.aim.origin
+	return b.drawn * at - (Basis(b.turned) * (b.aim.basis * at) + b.aim.origin + b.moved)
+
+
+## Where a touched man's thigh, shin or foot `b` is drawn: from `over`, the body above it, bent off his clip by as much
+## as the touch bent that joint, a knee only the way it bends. Turned each by itself, a leg came apart into a twisted
+## knee whenever his clip did not go as it was going (23 Dec 2026).
+static func _leg(b: Body, over: Body) -> Transform3D:
+	var clip := over.here.basis.inverse() * b.here.basis
+	var sent := over.aim.basis.inverse() * b.aim.basis
+	var real := (Basis(over.turned) * over.aim.basis).inverse() * (Basis(b.turned) * b.aim.basis)
+	var by := sent.inverse() * real
+	if b.knee == Vector3.ZERO:
+		# (His hip or ankle no further than its joint lets it, where his clip jumped and the engine could not hold it.)
+		var turned := _turn(Basis.IDENTITY, by)
+		by = Basis(turned.get_axis(), minf(turned.get_angle(), b.most)) if turned.get_angle() > 0.0001 else Basis.IDENTITY
+	else:
+		var bent := _bend(clip, b, over)
+		var to := clampf(bent + _bend(real, b, over) - _bend(sent, b, over), minf(bent, 0.0), maxf(bent, deg_to_rad(KNEE)))
+		by = Basis(b.knee, bent - to)
+	var turn := over.drawn.basis * clip * by
+	var joint := over.drawn * (over.here.affine_inverse() * (b.here * -b.mid))
+	return Transform3D(turn, joint + turn * b.mid)
+
+
+## rad the knee of shin `b` is bent, turned `by` in the frame of the thigh `over`.
+static func _bend(by: Basis, b: Body, over: Body) -> float:
+	return -(by.inverse() * over.half).signed_angle_to(b.half, b.knee)
 
 
 ## The speed a body `off` its clip (m, or rad) goes back to it at: there in one tick, or, further off,
