@@ -2172,12 +2172,22 @@ func _read(view: BrainView) -> Dictionary:
 			if his == k or his == read.to or i == int(goers[0]) or i == int(goers[4]) or _bound(view, i):
 				continue
 			var bet := _bet(view, i, read, pressure, moved)
+			if OS.get_environment("READTRACE") != "" and (bet.x > 0.0 or i == was):   # TRIAL
+				var stood := _beside(view, i)
+				var line := read.at - stood
+				print("BET %.2f k%d to %d | i%d %s| gain %.3f go %.2f | off his man %.1f, on the way %.2f of %.1f m, going %.1f | flight %.2f worth %.2f keep %.2f | his man's %.2f %s" % [view.t, k, read.to, i,
+						"WAS " if i == was else ("STAYS " if i == stays else ""), bet.x, bet.y, view.pos_of(i).distance_to(view.pos_of(his)),
+						(view.pos_of(i) - stood).dot(line) / maxf(line.length_squared(), 1e-9), line.length(), view.vel_of(i).length(), read.secs, read.worth, read.keep,
+						_to_his_man(view, k, his, pressure, moved).worth, "" if _to_his_man(view, k, his, pressure, {i: null}).worth <= read.worth else "LEFT ALONE BETTER"])
 			if bet.x <= 0.0 or (i != stays and bet.x <= gains):
 				continue
 			gains = INF if i == stays else bet.x
 			got["who"] = i
 			got["place"] = _beside(view, i).lerp(read.at, bet.y)
 			got["going"] = view.vel_of(his).lerp(view.vel_of(read.to if read.to >= 0 else k), bet.y)
+	if OS.get_environment("READTRACE") != "":   # TRIAL
+		print("READ %.2f k%d to %d who %d was %d shot %s at (%.0f, %.0f) worth %.2f, the runner %.0f m out going %.1f" % [view.t, k, int(got["to"]), int(got["who"]), was, str(shot),
+				read.at.x if read != null else 0.0, read.at.y if read != null else 0.0, most, view.pos_of(k).distance_to(_attack), view.vel_of(k).length()])
 	_change_ends()
 	return got
 
