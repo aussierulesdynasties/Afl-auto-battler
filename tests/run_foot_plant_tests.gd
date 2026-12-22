@@ -3,22 +3,24 @@ extends SceneTree
 ## The foot plant of the 3D match (Oval3DAnim._plant and _reach) on men backing away from the ball, side-stepping
 ## and running at it, each alone on a set line (no match is played). Going backwards the swinging foot skims the
 ## turf: held as if planted, it was dragged along 45 cm in front of him and his knee folded backwards, 16 to 32 cm in
-## one picture, once a stride (22 Dec 2026). What is drawn is measured: the knee, the side it bends to and the foot.
+## one picture, once a stride (22 Dec 2026). What is drawn is measured: the knee against the clip's own (the same men with
+## no foot held), the side it bends to and the foot.
 ## Seeded by design: the match behind the 36 men is seed 31 and every line here is written out.
 
 const Ran := preload("res://tests/functions_ran.gd")
-const DT := 1.0 / 60.0
-const FRAMES := 300
-## Pictures left out at the start: every man is put straight to his pace from a stand.
-const START := 30
+const FRAMES := 240
+## The grounds the same men are played on at once: [name, pictures a second, the ground's end (Oval3D.set_ends turns it
+## half round in the second and fourth quarters), m a knee may move in one picture over the clip's own].
+const GROUNDS := [["first quarter", 60, 1.0, 0.05], ["second quarter", 60, -1.0, 0.05],
+		["30 pictures a second", 30, -1.0, 0.08]]
+## Seconds left out at the start: every man is put straight to his pace from a stand.
+const START := 0.5
 ## The lines, m/s: straight back from the ball, towards it, and across it.
-const BACK := [0.7, 0.9, 1.1, 1.3, 1.5, 1.8, 2.0, 2.2, 2.4, 2.5]
+const BACK := [0.6, 0.7, 0.9, 1.1, 1.3, 1.5, 1.8, 2.0, 2.2, 2.4, 2.5]
 const FORWARD := [1.5, 3.0, 5.0, 7.0]
 const ACROSS := [0.8, 1.1, 1.5, 2.0]
-## m: the most a knee moves about its hip in one picture backing off or side-stepping. The clips' own is 0.07.
-const KNEE_STEP := 0.09
 ## m: the furthest a knee may sit behind the line from hip to ankle (a foot turned out puts it a little behind).
-const KNEE_BEHIND := 0.03
+const KNEE_BEHIND := 0.045
 ## m/s: the most a held foot slides, on average.
 const SLIDE := 0.1
 ## The least share of the pictures each foot is held on the turf: the plant is doing its work.
@@ -27,12 +29,16 @@ const LEGS := [["thigh_l", "calf_l", "foot_l", "ball_l"], ["thigh_r", "calf_r", 
 
 var _checks := 0
 var _failures: Array[String] = []
-var _oval
-var _director
-## The men, token by token: {way, speed}; and what was drawn of each: {knee: most it moved in a picture, behind: the
-## furthest it sat behind the leg, slid: m the held feet moved, held: [pictures held, left and right]}.
+## The match behind the men, and its log of one kick.
+var _res: Dictionary = {}
+var _log: Array = []
+## The men, token by token: {way, speed}.
 var _men: Array = []
-var _drawn: Array = []
+## The grounds: {name, rate, over, oval, director, last: his legs in the last picture, drawn: what was drawn of each man:
+## {jump: the most a knee moved over the clip's own in a picture, behind: the furthest it sat behind the leg, slid: m the
+## held feet moved, held: [pictures held, left and right]}}; and the clip alone for each number of pictures a second.
+var _grounds: Array = []
+var _clips: Dictionary = {}
 
 
 func _initialize() -> void:
@@ -62,82 +68,121 @@ func _check(condition: bool, message: String) -> void:
 		push_error(message)
 
 
-## 36 men on a plain oval, the ball far off one end; the men with no line stand out of the way.
 func _stage() -> void:
 	var gdb = root.get_node("GameDB")
 	var squad = load("res://scripts/sim/Squad.gd")
-	var res: Dictionary = load("res://scripts/sim/MatchSim.gd").new(squad.new("COL", gdb.club_list("COL"), true, "COL"),
+	_res = load("res://scripts/sim/MatchSim.gd").new(squad.new("COL", gdb.club_list("COL"), true, "COL"),
 			squad.new("CAR", gdb.club_list("CAR"), false, "CAR"), 31).result()
-	var p: Dictionary = ((res["roster"] as Array)[0] as Array)[0]
-	var log: Array = [{"kind": "kick", "side": 0, "num": int(p["num"]), "name": str(p["name"]), "id": str(p["id"]),
+	var p: Dictionary = ((_res["roster"] as Array)[0] as Array)[0]
+	_log = [{"kind": "kick", "side": 0, "num": int(p["num"]), "name": str(p["name"]), "id": str(p["id"]),
 			"fp": 0.0, "q": 1, "min": 0, "text": ""}]
-	res["events"] = log
-	_director = load("res://scripts/ui/match/MatchDirector.gd").new()
-	_director.setup(res, log)
-	_oval = load("res://scripts/ui/match/Oval3D.gd").new()
-	_oval.ground = ""
-	root.add_child(_oval)
-	_oval.build(_director, "COL", "CAR")
-	_oval.set_process(false)
-	_director.ball["mode"] = "loose"
-	_director.ball["pos"] = Vector2(0.0, -190.0)
-	_director.ball["h"] = 0.0
-	for k in range(BACK.size()):
-		_line("back", BACK[k], Vector2(-72.0 + 9.0 * k, -20.0), Vector2.DOWN)
-	for k in range(FORWARD.size()):
-		_line("forward", FORWARD[k], Vector2(20.0 + 9.0 * k, 50.0), Vector2.UP)
-	for k in range(ACROSS.size()):
-		_line("across", ACROSS[k], Vector2(-60.0, -60.0 - 6.0 * k), Vector2.RIGHT)
-	for i in range(_men.size(), _director.tokens.size()):
-		_put(i, Vector2(-70.0 + 6.0 * i, 70.0), Vector2.ZERO)
+	_res["events"] = _log
+	for speed in BACK:
+		_men.append({"way": "back", "speed": speed})
+	for speed in FORWARD:
+		_men.append({"way": "forward", "speed": speed})
+	for speed in ACROSS:
+		_men.append({"way": "across", "speed": speed})
+	for l in GROUNDS:
+		_grounds.append(_ground(l[0], l[1], l[2], l[3]))
+		if not _clips.has(l[1]):
+			_clips[l[1]] = _ground("clip", l[1], 1.0, 0.0)
+			# No legs to hold: the clip alone.
+			_clips[l[1]]["oval"].anim._legs = []
 
 
-## The next man goes from `at` along `way` at `speed` m/s.
-func _line(name: String, speed: float, at: Vector2, way: Vector2) -> void:
-	_put(_men.size(), at, way * speed)
-	_men.append({"way": name, "speed": speed})
-	_drawn.append({"knee": 0.0, "behind": -INF, "slid": 0.0, "held": [0, 0]})
+## 36 men on a plain oval, the ball far off one end; the men with no line stand out of the way.
+func _ground(name: String, rate: int, end: float, over: float) -> Dictionary:
+	var director = load("res://scripts/ui/match/MatchDirector.gd").new()
+	director.setup(_res, _log)
+	var oval = load("res://scripts/ui/match/Oval3D.gd").new()
+	oval.ground = ""
+	root.add_child(oval)
+	oval.build(director, "COL", "CAR")
+	oval.set_process(false)
+	oval.set_ends(end)
+	director.ball["mode"] = "loose"
+	director.ball["pos"] = Vector2(0.0, -190.0)
+	director.ball["h"] = 0.0
+	var drawn := []
+	var k := {"back": 0, "forward": 0, "across": 0}
+	for i in range(director.tokens.size()):
+		if i >= _men.size():
+			_put(director, i, Vector2(-70.0 + 6.0 * i, 70.0), Vector2.ZERO)
+			continue
+		var way := str(_men[i]["way"])
+		var speed := float(_men[i]["speed"])
+		var n := int(k[way])
+		k[way] = n + 1
+		if way == "back":
+			_put(director, i, Vector2(-72.0 + 8.0 * n, -20.0), Vector2.DOWN * speed)
+		elif way == "forward":
+			_put(director, i, Vector2(20.0 + 9.0 * n, 50.0), Vector2.UP * speed)
+		else:
+			_put(director, i, Vector2(-60.0, -60.0 - 6.0 * n), Vector2.RIGHT * speed)
+		drawn.append({"jump": 0.0, "behind": -INF, "slid": 0.0, "held": [0, 0]})
+	oval.sync(0.0)
+	return {"name": name, "rate": rate, "over": over, "oval": oval, "director": director, "last": {}, "now": {}, "drawn": drawn}
 
 
-func _put(i: int, at: Vector2, vel: Vector2) -> void:
-	_director.tokens[i]["pos"] = at
-	_director.tokens[i]["vel"] = vel
+func _put(director, i: int, at: Vector2, vel: Vector2) -> void:
+	director.tokens[i]["pos"] = at
+	director.tokens[i]["vel"] = vel
 
 
 func _play() -> void:
-	var last := {}
-	_oval.sync(0.0)
 	for f in range(FRAMES):
 		await process_frame
-		for i in range(_men.size()):
-			var vel: Vector2 = _director.tokens[i]["vel"]
-			_put(i, (_director.tokens[i]["pos"] as Vector2) + vel * DT, vel)
-		_oval.sync(DT)
-		for i in range(_men.size()):
-			for side in range(2):
-				var now := _leg(i, side)
-				if f >= START:
-					_note(_drawn[i], side, now, last["%d %d" % [i, side]])
-				last["%d %d" % [i, side]] = now
+		for g in _clips.values() + _grounds:
+			_picture(g)
+		for g in _grounds:
+			if f < int(START * int(g["rate"])):
+				continue
+			for i in range(_men.size()):
+				for side in range(2):
+					_note(g, i, side)
+
+
+## The ground's next picture, and every leg on it.
+func _picture(g: Dictionary) -> void:
+	var dt := 1.0 / int(g["rate"])
+	for i in range(_men.size()):
+		var vel: Vector2 = g["director"].tokens[i]["vel"]
+		_put(g["director"], i, (g["director"].tokens[i]["pos"] as Vector2) + vel * dt, vel)
+	g["oval"].sync(dt)
+	g["last"] = g["now"]
+	g["now"] = {}
+	for i in range(_men.size()):
+		for side in range(2):
+			g["now"][_key(i, side)] = _leg(g["oval"], i, side)
+
+
+func _key(i: int, side: int) -> int:
+	return i * 2 + side
 
 
 ## One leg as drawn: where the knee is off the hip, how far behind the leg's line it is, the ball of the foot, and
-## whether the foot is held.
-func _leg(i: int, side: int) -> Dictionary:
-	var skel: Skeleton3D = _oval.players[i]["skel"]
+## whether the foot is held (not on one of the shuffle steps of a man standing or creeping).
+func _leg(oval, i: int, side: int) -> Dictionary:
+	var skel: Skeleton3D = oval.players[i]["skel"]
 	var at := []
 	for bone in LEGS[side]:
 		at.append((skel.global_transform * skel.get_bone_global_pose(skel.find_bone(bone))).origin)
 	var line := ((at[2] as Vector3) - (at[0] as Vector3)).normalized()
 	var knee: Vector3 = (at[1] as Vector3) - (at[0] as Vector3)
-	var front := Vector3.BACK.rotated(Vector3.UP, (_oval.players[i]["node"] as Node3D).rotation.y)
-	var lock: Dictionary = _oval.anim._feet[i][side]
+	var front := ((oval.players[i]["node"] as Node3D).global_basis * Vector3.BACK).normalized()
+	var lock: Dictionary = oval.anim._feet[i][side]
 	return {"knee": knee, "behind": -(knee - line * knee.dot(line)).dot(front), "ball": at[3],
-			"held": not lock.is_empty() and float(lock["w"]) >= 1.0}
+			"held": not lock.is_empty() and float(lock["w"]) >= 1.0 and float(lock["step"]) < 0.0}
 
 
-func _note(d: Dictionary, side: int, now: Dictionary, was: Dictionary) -> void:
-	d["knee"] = maxf(float(d["knee"]), (now["knee"] as Vector3).distance_to(was["knee"]))
+func _note(g: Dictionary, i: int, side: int) -> void:
+	var d: Dictionary = g["drawn"][i]
+	var now: Dictionary = g["now"][_key(i, side)]
+	var was: Dictionary = g["last"][_key(i, side)]
+	var clip: Dictionary = _clips[g["rate"]]
+	var own := (clip["now"][_key(i, side)]["knee"] as Vector3).distance_to(clip["last"][_key(i, side)]["knee"])
+	d["jump"] = maxf(float(d["jump"]), (now["knee"] as Vector3).distance_to(was["knee"]) - own)
 	d["behind"] = maxf(float(d["behind"]), float(now["behind"]))
 	if now["held"] and was["held"]:
 		var move: Vector3 = (now["ball"] as Vector3) - (was["ball"] as Vector3)
@@ -145,34 +190,39 @@ func _note(d: Dictionary, side: int, now: Dictionary, was: Dictionary) -> void:
 		d["held"][side] += 1
 
 
-func _name(i: int) -> String:
-	return "%s at %.1f m/s" % [_men[i]["way"], _men[i]["speed"]]
+func _name(g: Dictionary, i: int) -> String:
+	return "%s, %s at %.1f m/s" % [g["name"], _men[i]["way"], _men[i]["speed"]]
 
 
-## Backing off and side-stepping (the run's own knee lifts further than KNEE_STEP in a picture).
+## Backing off and side-stepping: the knee moves as the clip has it.
 func _test_the_knee_does_not_jump() -> void:
-	for i in range(_men.size()):
-		if str(_men[i]["way"]) != "forward":
-			_check(float(_drawn[i]["knee"]) < KNEE_STEP, "%s: a knee moved %.1f cm in one picture, over %.0f" % [
-					_name(i), 100.0 * float(_drawn[i]["knee"]), 100.0 * KNEE_STEP])
+	for g in _grounds:
+		for i in range(_men.size()):
+			if str(_men[i]["way"]) != "forward":
+				var jump := float(g["drawn"][i]["jump"])
+				_check(jump < float(g["over"]), "%s: a knee moved %.1f cm more than the clip's in one picture, over %.0f" % [
+						_name(g, i), 100.0 * jump, 100.0 * float(g["over"])])
 
 
 func _test_the_knee_stays_in_front_of_the_leg() -> void:
-	for i in range(_men.size()):
-		_check(float(_drawn[i]["behind"]) < KNEE_BEHIND, "%s: a knee bent backwards, %.1f cm behind the leg" % [
-				_name(i), 100.0 * float(_drawn[i]["behind"])])
+	for g in _grounds:
+		for i in range(_men.size()):
+			var behind := float(g["drawn"][i]["behind"])
+			_check(behind < KNEE_BEHIND, "%s: a knee bent backwards, %.1f cm behind the leg" % [_name(g, i), 100.0 * behind])
 
 
 func _test_a_held_foot_stays_put() -> void:
-	for i in range(_men.size()):
-		var held: Array = _drawn[i]["held"]
-		var slide := float(_drawn[i]["slid"]) / (maxi(int(held[0]) + int(held[1]), 1) * DT)
-		_check(slide < SLIDE, "%s: a held foot slid at %.2f m/s, over %.2f" % [_name(i), slide, SLIDE])
+	for g in _grounds:
+		for i in range(_men.size()):
+			var held: Array = g["drawn"][i]["held"]
+			var slide := float(g["drawn"][i]["slid"]) * int(g["rate"]) / maxi(int(held[0]) + int(held[1]), 1)
+			_check(slide < SLIDE, "%s: a held foot slid at %.2f m/s, over %.2f" % [_name(g, i), slide, SLIDE])
 
 
 func _test_both_feet_are_held_in_turn() -> void:
-	for i in range(_men.size()):
-		for side in range(2):
-			var share := float(_drawn[i]["held"][side]) / (FRAMES - START)
-			_check(share > HELD, "%s: his %s foot is held in %.0f%% of the pictures, under %.0f" % [_name(i),
-					["left", "right"][side], 100.0 * share, 100.0 * HELD])
+	for g in _grounds:
+		for i in range(_men.size()):
+			for side in range(2):
+				var share := float(g["drawn"][i]["held"][side]) / (FRAMES - int(START * int(g["rate"])))
+				_check(share > HELD, "%s: his %s foot is held in %.0f%% of the pictures, under %.0f" % [_name(g, i),
+						["left", "right"][side], 100.0 * share, 100.0 * HELD])

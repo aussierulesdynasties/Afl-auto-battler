@@ -1355,6 +1355,7 @@ func _plant(i: int, p: Dictionary, dt: float, standing: bool) -> void:
 				worst = off
 				stepper = f
 	# The way he goes, in a gait that does not carry him the way he faces (SWUNG); none otherwise.
+	# Both this and the foot's own way below are on the ground, which itself turns round as the ends change.
 	var way := Vector3.ZERO
 	var pace := maxf((_pace[i] as Vector2).length(), WALK_FROM)
 	if not standing and float(GAIT_WAY.get(str((p["anim"] as AnimationPlayer).current_animation), 0.0)) != 0.0:
@@ -1372,7 +1373,7 @@ func _plant(i: int, p: Dictionary, dt: float, standing: bool) -> void:
 				feet[f] = {"at": q, "yaw": node.rotation.y, "w": 1.0, "step": -1.0, "from": q, "under": under}
 			continue
 		if down and way != Vector3.ZERO:
-			var back := (node.global_basis * (under - (lk["under"] as Vector3))).dot(way) / dt
+			var back := (node.basis * (under - (lk["under"] as Vector3))).dot(way) / dt
 			down = absf(back + pace) < SWUNG * pace
 		lk["under"] = under
 		var at: Vector3 = lk["at"]
