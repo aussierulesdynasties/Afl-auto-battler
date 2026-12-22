@@ -193,13 +193,13 @@ const PULL_STAND := 0.2        # m: standing, a foot this far off its place step
 const STEP_TIME := 0.22        # s: one shuffle step
 ## How high (m) the foot comes off the turf in that step.
 const STEP_LIFT := 0.06        # m: how high the foot comes off the turf in that step
-## Backing off or side-stepping, the swinging foot skims about 1 cm over the turf, so its height does
+## Backing off or side-stepping, the swinging foot skims 0 to 2 cm over the turf, so its height does
 ## not tell it from the planted one: held, it was dragged along out in front of him. How it moves does.
-## A planted foot stands still on the turf, within a quarter of his pace; a swinging one passes over it
-## at twice his pace and more (every such clip, measured 2026-12-22). Up to this share of it is planted.
+## A planted foot all but stands still on the turf, mostly within 0.4 of his pace; a swinging one passes
+## over it at his pace and more (every such clip, measured 2026-12-22). Up to this share of it is planted.
 const SWUNG := 0.5
 ## A held foot leaves the knee at least this share of the clip's own bend, on the side the clip has it.
-## Walking or running forwards it never comes near that (0.6 and up, measured 2026-12-22).
+## Walking or running forwards it comes to that only in setting off (measured 2026-12-22).
 const KNEE_KEEP := 0.25
 ## A straight leg has no bend to tell the side by: it counts as bent this much (m) over his toes.
 const KNEE_FRONT := 0.01

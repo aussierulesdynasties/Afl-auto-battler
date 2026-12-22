@@ -2,8 +2,8 @@ extends SceneTree
 ## godot --headless --fixed-fps 60 --path . --script tests/run_foot_plant_tests.gd
 ## The foot plant of the 3D match (Oval3DAnim._plant and _reach) on men backing away from the ball, side-stepping
 ## and running at it, each alone on a set line (no match is played). Going backwards the swinging foot skims the
-## turf: held as if planted, it was dragged along 45 cm in front of him and his knee folded backwards, 16 to 32 cm in
-## one picture, once a stride (22 Dec 2026). What is drawn is measured: the knee against the clip's own (the same men with
+## turf: held as if planted, it was dragged along in front of him and his knee snapped, up to 21 cm in one picture past
+## the clip's own, once a stride (22 Dec 2026). What is drawn is measured: the knee against the clip's own (the same men with
 ## no foot held), the side it bends to and the foot.
 ## Seeded by design: the match behind the 36 men is seed 31 and every line here is written out.
 
@@ -16,13 +16,15 @@ const GROUNDS := [["first quarter", 60, 1.0, 0.05], ["second quarter", 60, -1.0,
 ## Seconds left out at the start: every man is put straight to his pace from a stand.
 const START := 0.5
 ## The lines, m/s: straight back from the ball, towards it, and across it.
-const BACK := [0.6, 0.7, 0.9, 1.1, 1.3, 1.5, 1.8, 2.0, 2.2, 2.4, 2.5]
+## None on 0.6 (Oval3DAnim.WALK_FROM): there rounding picks whether he walks or stands and shuffles his feet.
+const BACK := [0.65, 0.7, 0.9, 1.1, 1.3, 1.5, 1.8, 2.0, 2.2, 2.4, 2.5]
 const FORWARD := [1.5, 3.0, 5.0, 7.0]
 const ACROSS := [0.8, 1.1, 1.5, 2.0]
 ## m: the furthest a knee may sit behind the line from hip to ankle (a foot turned out puts it a little behind).
 const KNEE_BEHIND := 0.045
-## m/s: the most a held foot slides, on average.
+## m/s: the most a held foot slides, on average. Walking forward the clip's own stride slides 0.12 (22 Dec 2026).
 const SLIDE := 0.1
+const SLIDE_FORWARD := 0.15
 ## The least share of the pictures each foot is held on the turf: the plant is doing its work.
 const HELD := 0.1
 const LEGS := [["thigh_l", "calf_l", "foot_l", "ball_l"], ["thigh_r", "calf_r", "foot_r", "ball_r"]]
@@ -49,6 +51,7 @@ func _run() -> void:
 	await process_frame
 	_stage()
 	await _play()
+	_t("_test_the_game_s_own_clips_are_measured")
 	_t("_test_the_knee_does_not_jump")
 	_t("_test_the_knee_stays_in_front_of_the_leg")
 	_t("_test_a_held_foot_stays_put")
@@ -191,7 +194,14 @@ func _note(g: Dictionary, i: int, side: int) -> void:
 
 
 func _name(g: Dictionary, i: int) -> String:
-	return "%s, %s at %.1f m/s" % [g["name"], _men[i]["way"], _men[i]["speed"]]
+	return "%s, %s at %.2f m/s" % [g["name"], _men[i]["way"], _men[i]["speed"]]
+
+
+## Without the private clips imported the older ones play in their place, and every number here is of a walk the game
+## does not have (docs/EPIC_ASSETS.md).
+func _test_the_game_s_own_clips_are_measured() -> void:
+	var path: String = load("res://scripts/ui/match/Oval3D.gd").MOBILITY_GLB
+	_check(ResourceLoader.exists(path), "%s is not imported: run tools/epic_assets.sh fetch, then godot --import" % path)
 
 
 ## Backing off and side-stepping: the knee moves as the clip has it.
@@ -216,7 +226,8 @@ func _test_a_held_foot_stays_put() -> void:
 		for i in range(_men.size()):
 			var held: Array = g["drawn"][i]["held"]
 			var slide := float(g["drawn"][i]["slid"]) * int(g["rate"]) / maxi(int(held[0]) + int(held[1]), 1)
-			_check(slide < SLIDE, "%s: a held foot slid at %.2f m/s, over %.2f" % [_name(g, i), slide, SLIDE])
+			var most := SLIDE_FORWARD if str(_men[i]["way"]) == "forward" else SLIDE
+			_check(slide < most, "%s: a held foot slid at %.2f m/s, over %.2f" % [_name(g, i), slide, most])
 
 
 func _test_both_feet_are_held_in_turn() -> void:
