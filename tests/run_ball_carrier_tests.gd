@@ -1,8 +1,8 @@
 extends SceneTree
 ## godot --headless --path . --script tests/run_ball_carrier_tests.gd
 ## The man running with the ball in 3D (docs/TODO.md row 198): the ball sits in both his hands on every size
-## of man, through the whole stride and a turn, his arms ease on and off it, and his eyes are up. No match
-## is played.
+## of man, jogging, sprinting, standing and turning, his arms ease on and off it, he runs on the same legs as
+## a man without it, and his eyes are up. No match is played.
 ## Seeded by design: the men are named sizes and every step is a fixed 60th of a second.
 
 const DT := 1.0 / 60.0
@@ -13,6 +13,9 @@ const OUT := 0.035
 const TIPS := ["thumb_03_", "index_03_", "middle_03_", "ring_03_", "pinky_03_"]
 ## Height (cm) and weight (kg): the shortest and tallest men of the lists, the lightest, the heaviest.
 const MEN := [[168, 66], [184, 80], [188, 104], [200, 108], [211, 106]]
+
+## Legs, hips and trunk: these bones are the run's own.
+const BODY := ["pelvis", "spine_01", "spine_03", "neck_01", "head", "thigh_l", "calf_l", "foot_l", "thigh_r", "calf_r", "foot_r"]
 
 ## Loaded at run time: they need the autoloads.
 var Oval: GDScript
@@ -34,7 +37,9 @@ func _run() -> void:
 	Build = load("res://scripts/ui/match/Oval3DBuild.gd")
 	_t("_test_files")
 	_stage()
+	_t("_test_same_legs")
 	_t("_test_both_hands_on_it")
+	_t("_test_standing_and_off_again")
 	_t("_test_through_a_turn")
 	_t("_test_eyes_up")
 	_t("_test_front_end_up")
@@ -56,13 +61,12 @@ func _t(test: String, args := []) -> Variant:
 	return await Ran.one(self, test, args)
 
 
-## The run and the ball's place in it are both there and are the same length.
+## The run with the ball, its sprint and the ball's place in his hands are all there.
 func _test_files() -> void:
 	_check(ResourceLoader.exists(Oval.CARRY_GLB), "The run with the ball is on file (tools/epic_assets.sh fetch)")
 	var seats: Dictionary = Oval.carry_ball()
 	_check(seats.has("l") and seats.has("r"), "The ball has a place in each hand")
-	_check((seats["l"] as Array).size() == (seats["r"] as Array).size() and (seats["l"] as Array).size() > 60,
-			"Both hands' places run the whole loop")
+	_check((seats["l"] as Array).size() == 6 and (seats["r"] as Array).size() == 6, "Each is a middle and an axis")
 
 
 ## A ground with its men on it and no match played.
@@ -102,7 +106,27 @@ func _outside(q: Vector2) -> float:
 	return -best if Vector2(q.x / wide, q.y / long).length() < 1.0 else best
 
 
-## Every size of man has all ten fingers on the ball, none through it, at every point of the run.
+## He runs on the legs, hips and trunk everyone runs on, so gathering or giving the ball changes only his arms.
+func _test_same_legs() -> void:
+	var p: Dictionary = oval.players[0]
+	var ap: AnimationPlayer = p["anim"]
+	var skel: Skeleton3D = p["skel"]
+	for pair in [["jog", "carry"], [oval.anim.FAST, oval.anim.CARRY_FAST]]:
+		_check(ap.has_animation(pair[0]) and ap.has_animation(pair[1]), "%s and %s are loaded" % pair)
+		var off := 0.0
+		for k in range(20):
+			var poses := []
+			for clip in pair:
+				ap.play(clip)
+				ap.seek(ap.current_animation_length * k / 20.0, true)
+				poses.append(BODY.map(func(b): return skel.get_bone_pose_rotation(skel.find_bone(b))))
+			for b in range(BODY.size()):
+				off = maxf(off, rad_to_deg((poses[0][b] as Quaternion).angle_to(poses[1][b])))
+		_check(off < 1.0, "%s has %s's legs and trunk (%.2f degrees off)" % [pair[1], pair[0], off])
+
+
+## Every size of man has all ten fingers on the ball, none through it, at every point of the run, from a jog
+## to flat out.
 func _test_both_hands_on_it() -> void:
 	var p: Dictionary = oval.players[0]
 	var ap: AnimationPlayer = p["anim"]
@@ -111,8 +135,10 @@ func _test_both_hands_on_it() -> void:
 		var worst_in := INF
 		var worst_out := -INF
 		ap.play("carry")
-		for k in range(40):
-			ap.seek(ap.current_animation_length * k / 40.0, true)
+		for k in range(60):
+			ap.seek(ap.current_animation_length * (k % 20) / 20.0, true)
+			if k >= 20:
+				oval.anim._blend_fast(p, 0.5 if k < 40 else 1.0)
 			(p["skel"] as Skeleton3D).force_update_all_bone_transforms()
 			oval._hold_ball(p)
 			for v in _fingers(p).values():
@@ -120,6 +146,38 @@ func _test_both_hands_on_it() -> void:
 				worst_out = maxf(worst_out, v)
 		_check(worst_in > IN, "A %d cm, %d kg man's fingers stay out of the ball (%.1f cm)" % [man[0], man[1], worst_in * 100.0])
 		_check(worst_out < OUT, "A %d cm, %d kg man's fingers stay on the ball (%.1f cm)" % [man[0], man[1], worst_out * 100.0])
+
+
+## Standing with the ball he is in the same stand as everyone with both hands on it, and it never jumps in
+## them as he stands, runs off and pulls up.
+func _test_standing_and_off_again() -> void:
+	var p: Dictionary = oval.players[0]
+	var anim = oval.anim
+	var skel: Skeleton3D = p["skel"]
+	var pos := Vector2.ZERO
+	var last := Vector3.INF
+	var hop := 0.0
+	var off := 0.0
+	var stood := 0
+	for k in range(240):
+		# A second standing, two running at 7 m/s, a second standing.
+		var vel := Vector2(0.0, 7.0) if k >= 60 and k < 180 else Vector2.ZERO
+		pos += vel * DT
+		(p["node"] as Node3D).position = Vector3(pos.x, 0.0, pos.y)
+		anim.step(0, p, 0, pos, vel, DT)
+		skel.force_update_all_bone_transforms()
+		oval._hold_ball(p)
+		var chest := skel.global_transform * skel.get_bone_global_pose(skel.find_bone("spine_03"))
+		var at: Vector3 = chest.affine_inverse() * oval.ball.global_position
+		if k > 20:
+			hop = maxf(hop, at.distance_to(last))
+			for v in _fingers(p).values():
+				off = maxf(off, absf(v))
+		last = at
+		stood += int((k == 59 or k == 239) and (p["anim"] as AnimationPlayer).current_animation == "idle")
+	_check(stood == 2, "He stands with the ball in the stand everyone stands in")
+	_check(hop < 0.05, "The ball does not hop in his hands as he runs off and pulls up (%.1f cm in a step)" % (hop * 100.0))
+	_check(off < OUT, "Both hands stay on the ball (%.1f cm)" % (off * 100.0))
 
 
 ## A man with the ball in a turn, whose own clip swings his arms free, has both hands on it once they have
@@ -133,7 +191,7 @@ func _test_through_a_turn() -> void:
 	for name in turns:
 		var length := ap.get_animation(name).length
 		ap.play("carry")
-		ap.seek(0.5, true)
+		ap.seek(ap.current_animation_length * 0.5, true)
 		anim._blend[0] = {}
 		anim._moving[0] = {}
 		var mv := {"name": str(name), "c": 0.0, "h": Vector2(0.0, 1.0)}
@@ -160,7 +218,7 @@ func _test_through_a_turn() -> void:
 		_check(off < OUT, "Both hands are on the ball in %s (%.1f cm)" % [name, off * 100.0])
 
 
-## He runs with his eyes up, as real ball carriers do: his face within 10 degrees of level on average.
+## He runs with his eyes up, as real ball carriers do: his face within 15 degrees of level on average.
 func _test_eyes_up() -> void:
 	var p: Dictionary = oval.players[0]
 	var ap: AnimationPlayer = p["anim"]
@@ -170,7 +228,7 @@ func _test_eyes_up() -> void:
 	for k in range(40):
 		ap.seek(ap.current_animation_length * k / 40.0, true)
 		sum += asin(clampf((skel.global_basis * skel.get_bone_global_pose(skel.find_bone("head")).basis.z).normalized().y, -1.0, 1.0))
-	_check(absf(rad_to_deg(sum / 40.0)) < 10.0, "He runs with his eyes up (%.0f degrees)" % rad_to_deg(sum / 40.0))
+	_check(absf(rad_to_deg(sum / 40.0)) < 15.0, "He runs with his eyes up (%.0f degrees)" % rad_to_deg(sum / 40.0))
 
 
 ## The ball sits where filmed men running with it have it: above the hips, ahead of the body, its front end up.

@@ -47,15 +47,16 @@ const MOVES_GLB := "res://assets/oval3d/moves_clips.glb"
 ## older kick and handball play.
 const BALL_GLB := "res://assets/oval3d/ball_clips.glb"
 const BALL_CLIPS := ["drop_punt_short_01", "handball_stand_01"]
-## The run with the ball in his hands (director 22 Dec 2026, of the older one: "its still not great"):
-## the same run, its legs and body, under a real ball carrier's arms and fingers, solved from footage
-## (tools/oval3d/gaits/carry_hold.py). Read last, so it takes the older carry's place. On the MetaHuman
-## skeleton, so private like the rest; without it the older carry plays.
+## The run with the ball in his hands (director 22 and 23 Dec 2026, of the older one: "its still not
+## great", "Rebuild it"): MOBILITY_GLB's jog and SPRINT_GLB's sprint, legs, body and head, under a real
+## ball carrier's arms and fingers, solved from footage (tools/oval3d/gaits/carry_hold.py). Read last, so it
+## takes the older carry's place. On the MetaHuman skeleton, so private like the rest; without it the
+## older carry plays.
 const CARRY_GLB := "res://assets/oval3d/carry_clips.glb"
 ## The one in use ("" for the older carry: a film's before).
 static var carry_glb := CARRY_GLB
-## Where the ball sits in that run, `hz` times a second: "l" and "r" hold its middle and its long axis
-## (x, y, z, x, y, z) in the left and right hand bone's own space.
+## Where the ball sits in his hands: "l" and "r" hold its middle and its long axis (x, y, z, x, y, z) in
+## the left and right hand bone's own space. His hands never move on it, so one place does for every run.
 const CARRY_BALL := "res://assets/oval3d/carry_ball.json"
 ## The centre-bounce ruck contest's two moves, in place (MatchMotion.RUCK_JSON has their ground paths):
 ## an AnimationLibrary baked by tools/oval3d/gaits/bake_ruck_moves.gd. Private as the clips.
@@ -612,7 +613,7 @@ func _hold_ball(p: Dictionary, place := true) -> void:
 	var axis := Vector3.ZERO
 	for k in range(2):
 		var hand := gt * skel.get_bone_global_pose(hands[k])
-		var seat := _carry_seat("lr"[k], run.y)
+		var seat := _carry_seat("lr"[k])
 		at += hand * (seat[0] as Vector3) * 0.5
 		axis += (hand.basis.orthonormalized() * (seat[1] as Vector3)).normalized()
 	ball.global_position = ball.global_position.lerp(at, run.x)
@@ -633,15 +634,10 @@ static func carry_ball() -> Dictionary:
 	return _carry_ball
 
 
-## The ball's middle and long axis against one hand ("l" or "r"), t seconds into the run with it.
-static func _carry_seat(hand: String, t: float) -> Array:
-	var rows: Array = carry_ball()[hand]
-	var x := clampf(t * float(_carry_ball["hz"]), 0.0, rows.size() - 1.0)
-	var a: Array = rows[int(x)]
-	var b: Array = rows[mini(int(x) + 1, rows.size() - 1)]
-	var w := x - int(x)
-	return [Vector3(a[0], a[1], a[2]).lerp(Vector3(b[0], b[1], b[2]), w),
-			Vector3(a[3], a[4], a[5]).lerp(Vector3(b[3], b[4], b[5]), w)]
+## The ball's middle and long axis against one hand ("l" or "r").
+static func _carry_seat(hand: String) -> Array:
+	var a: Array = carry_ball()[hand]
+	return [Vector3(a[0], a[1], a[2]), Vector3(a[3], a[4], a[5])]
 
 
 ## A new holder's ball travels from where it was into his hands over GATHER_TIME (eased in and
@@ -3298,7 +3294,7 @@ static func _loop_anims(skel_path: NodePath) -> Dictionary:
 	if _loops.has(key):
 		return _loops[key]
 	var out := {}
-	for file in [[loops_glb, ["jog", "carry", "idle"]], [GAITS_GLB, Oval3DAnim.GAITS], [MOBILITY_GLB, MOBILITY], [SPRINT_GLB, [Oval3DAnim.FAST]], [carry_glb, ["carry"]]]:
+	for file in [[loops_glb, ["jog", "carry", "idle"]], [GAITS_GLB, Oval3DAnim.GAITS], [MOBILITY_GLB, MOBILITY], [SPRINT_GLB, [Oval3DAnim.FAST]], [carry_glb, ["carry", Oval3DAnim.CARRY_FAST]]]:
 		_read_loops(str(file[0]), file[1], key, out)
 	# The moves play once each, never looping.
 	_read_loops(MOVES_GLB, MatchMotion.moves().keys(), key, out, false)

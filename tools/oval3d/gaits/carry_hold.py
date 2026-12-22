@@ -1,20 +1,22 @@
-"""The run with the ball: the game's own run (`carry`: legs, hips, trunk) with a real ball carrier's arms,
-hands, fingers and level head, and where the ball sits in his hands.
+"""The run with the ball: the bought run's legs, hips, trunk and head with a real ball carrier's arms,
+hands and fingers, and where the ball sits in his hands.
 
     python tools/oval3d/gaits/carry_hold.py CLIP.glb BALL.npz assets/oval3d/carry_clips.glb assets/oval3d/carry_ball.json
+
+It makes two clips: `carry` on MoCap Online's jog (mobility_clips.glb) and `carry_fast` on its sprint
+(sprint_clips.glb), so a man runs on the same legs with the ball as without it. Build it again whenever
+either of those files changes.
 
 CLIP.glb holds drop_punt_run_01: the run-in of a real running drop punt, solved from footage onto this
 skeleton with the footage-to-anim skill. BALL.npz is the ball in the same solve: B (n, 4, 4; its long axis
 is the third column) at t seconds. Its first moment is the grip: every finger on the ball.
 
-That player is about to kick, so there the ball is low and rocks. Where men carry it and how it moves comes
-from two men filmed running with it (MEN, on this skeleton already): on average 15 to 18 cm above the hips,
-its front end up, forearms and hands near level, swaying across the chest once a stride. PLACE to ELBOW put
-the footage's grip there. A football is round about its long axis, so each hand slides round it (SLIDE) with
-its fingers still exactly on it. The game's run looks at the grass (20 degrees down, the footage 1): its neck
-and head are tipped up by the difference. Nothing is keyed.
+That player is about to kick, so there the ball is low and rocks. Where a man running with it holds the
+ball, which way it points and how it swings come from two men filmed running with it, measured straight off
+the film (AT, AXIS, SWING). A football is round about its long axis, so each hand slides round it (SLIDE)
+with its fingers still exactly on it. Nothing is keyed.
 
-CLIP, BALL and the output clip are on the MetaHuman skeleton: private files (docs/EPIC_ASSETS.md).
+All of it is on the MetaHuman skeleton: private files (docs/EPIC_ASSETS.md).
 Publish with tools/epic_assets.sh publish "why" assets/oval3d/carry_clips.glb. Needs numpy and scipy.
 """
 import json
@@ -24,14 +26,16 @@ import sys
 import numpy as np
 from scipy.spatial.transform import Rotation as Ro, Slerp
 
-BASE = "assets/oval3d/player_mh.glb"       # the game's run with the ball
+RUNS = {"carry": ("assets/oval3d/mobility_clips.glb", "jog"), "carry_fast": ("assets/oval3d/sprint_clips.glb", "sprint")}
 RIG = "assets/oval3d/sprint_clips.glb"     # a clip file of the same skeleton, for its nodes
 CLIP = "drop_punt_run_01"
-MEN = ("run_with_ball_01", "run_with_ball_03")
-STRIDES = 4         # strides in the game's loop
-FPS = 30.0
-PLACE = (-0.07, 0.15, -0.03)      # m from the footage's: across, up, ahead
-TIP, TURN = 30.0, 7.5             # degrees the ball's front end goes up, and the ball turns to his left
+FPS = 60.0
+# Off the film, on his trunk: from between his shoulders to his left, up (the line up from between his
+# hips) and ahead. AT and SWING are in trunk lengths, hips to shoulders. SWING is once a stride: its share
+# in time with his left foot furthest in front of his right, and its share a quarter stride later.
+AT = (0.03, -0.49, 0.51)
+AXIS = (-0.14, 0.80, 0.58)     # the ball's front end
+SWING = ((0.05, -0.01, -0.01), (-0.10, 0.10, 0.03))
 SLIDE = {"l": 34.0, "r": -2.0}    # degrees each hand slides round the ball
 ELBOW = {"l": -23.0, "r": 10.0}   # degrees each elbow swings about the line from shoulder to wrist
 ARM = ("clavicle", "arm", "hand", "thumb", "index", "middle", "ring", "pinky")
@@ -143,77 +147,52 @@ def norm(v):
     return v / np.linalg.norm(v, axis=-1, keepdims=True)
 
 
-def beat(t, y, period=None):
-    """The once-a-stride wave in y (n, k) as complex numbers (size and moment), and the stride's length."""
-    best = None
-    for p in [period] if period else np.arange(0.45, 1.05, 0.005):
-        a = np.stack([np.ones_like(t), t, np.cos(2 * np.pi * t / p), np.sin(2 * np.pi * t / p)], 1)
-        x, *_ = np.linalg.lstsq(a, y, rcond=None)
-        miss = ((a @ x - y) ** 2).sum()
-        if best is None or miss < best[0]:
-            best = miss, x[2] - 1j * x[3], p
-    return best[1], best[2]
+def trunk(w):
+    """His trunk's frames (n, 4, 4: his left, up, ahead, and between the shoulders) and its length."""
+    at = lambda b: w[b][:, :3, 3]
+    mid, hips = (at("upperarm_l") + at("upperarm_r")) / 2, (at("thigh_l") + at("thigh_r")) / 2
+    up = norm(mid - hips)
+    left = at("upperarm_l") - at("upperarm_r")
+    left = norm(left - (left * up).sum(1, keepdims=True) * up)
+    m = np.repeat(np.eye(4)[None], len(mid), 0)
+    m[:, :3, :3] = np.stack([left, up, np.cross(left, up)], 2)
+    m[:, :3, 3] = mid
+    return m, np.linalg.norm(mid - hips, axis=1).mean()
 
 
-def sway(base, t):
-    """How the ball moves against a running man's chest, (n, 3) metres at t in the game's run: the mean of
-    MEN's once-a-stride sway, in time with the left foot."""
-    waves = []
-    for name in MEN:
-        c = Clip(BASE, name)
-        k = np.arange(0, c.len, 1 / FPS)
-        w = c.world(k)
-        mid = sum(w[b][:, :3, 3] for b in ("hand_l", "hand_r", "middle_01_l", "middle_01_r")) / 4
-        foot, stride = beat(k, w["foot_l"][:, 1:2, 3])
-        ball, _ = beat(k, (inv(w["spine_03"]) @ np.c_[mid, np.ones(len(k))][:, :, None])[:, :3, 0], stride)
-        waves.append(ball / (foot / abs(foot)))
-        print("%s: stride %.2f s, ball sways %s cm (across, up, ahead)" % (name, stride, np.round(abs(ball) * 100, 1)))
-    k = np.arange(0, base.len, 1 / FPS)
-    foot, stride = beat(k, base.world(k)["foot_l"][:, 1:2, 3], base.len / STRIDES)
-    wave = np.mean(waves, 0) * (foot / abs(foot))
-    return (wave[None] * np.exp(2j * np.pi * t / stride)[:, None]).real
+def stride(w, frame):
+    """How far round his stride he is at each step of a loop that holds one: 0 = his left foot furthest ahead."""
+    n = len(frame)
+    apart = ((w["foot_l"] - w["foot_r"])[:, :3, 3] * frame[:, :3, 2]).sum(1)
+    turn = 2 * np.pi * np.arange(n) / n
+    return turn - np.angle((apart * np.exp(1j * turn)).sum())
 
 
-def hold(clip, ball, base, t, move, x=None):
+def hold(clip, ball, base, t):
     """The footage's arms (local), carrying the ball where running men carry it, and the ball."""
-    x = x or dict(place=PLACE, tip=TIP, turn=TURN, slide=SLIDE, elbow=ELBOW)
     zero = np.zeros(1)
     same = lambda m: np.repeat(m, len(t), 0)
     names = [b for b in clip.names if b and b[-2:] in ("_l", "_r") and any(a in b for a in ARM)]
     loc = {b: same(clip.loc(clip.at[b], zero)) for b in names}
     film = clip.world(zero)
     w = base.world(t, loc)
-    level = Ro.from_matrix(w["spine_03"][:, :3, :3]).mean().inv().as_matrix()   # the world as his chest has it
-    held = same(inv(film["spine_03"]) @ ball[:1])
-    held[:, :3, 3] += level @ x["place"] + move
-    held[:, :3, :3] = level @ Ro.from_euler("YX", [x["turn"], -x["tip"]], degrees=True).as_matrix() @ level.T @ held[:, :3, :3]
-    b = w["spine_03"] @ held
+    frame, long = trunk(w)
+    turn = stride(w, frame)[:, None]
+    b = frame.copy()
+    place = long * (np.array(AT) + np.cos(turn) * SWING[0] + np.sin(turn) * SWING[1])
+    b[:, :3, 3] += np.einsum("nij,nj->ni", frame[:, :3, :3], place)
+    grip = trunk(film)[0][0, :3, :3].T @ ball[0, :3, :3]    # the ball as she holds it, on her trunk
+    grip[:, :] = swing(grip[:, 2] * np.sign(grip[2, 2]), np.array(AXIS)) @ grip
+    b[:, :3, :3] = frame[:, :3, :3] @ grip
     for s in "lr":
         slide = np.eye(4)
-        slide[:3, :3] = Ro.from_euler("Z", x["slide"][s], degrees=True).as_matrix()
-        reach(loc, w["clavicle_" + s], s, b @ slide @ same(inv(ball[:1]) @ film["hand_" + s]), x["elbow"][s])
+        slide[:3, :3] = Ro.from_euler("Z", SLIDE[s], degrees=True).as_matrix()
+        reach(loc, w["clavicle_" + s], s, b @ slide @ same(inv(ball[:1]) @ film["hand_" + s]), ELBOW[s])
     return loc, b
 
 
-def pitch(m):
-    """How far above level a bone's face (its z axis) points, degrees, on average."""
-    return np.degrees(np.arcsin(m[:, 1, 2] / np.linalg.norm(m[:, :3, 2], axis=1))).mean()
-
-
-def eyes_up(base, clip, t, loc):
-    """Neck and head as high as the footage's, on average; their own movement in the run stays."""
-    film = clip.world(np.arange(0, 0.667, 1 / FPS))   # her run, before she looks down to kick
-    for bone in ("neck_01", "head"):
-        w = base.world(t, loc)
-        up = pitch(film[bone]) - pitch(w[bone])
-        m = w[bone].copy()
-        m[:, :3, :3] = Ro.from_euler("X", -up, degrees=True).as_matrix() @ m[:, :3, :3]
-        loc[bone] = inv(w[base.names[base.up[base.at[bone]]]]) @ m
-        print("%s tipped up %.0f degrees" % (bone, up))
-
-
-def write(path, base, t, tt, loc):
-    """One animation, `carry`, on RIG's skeleton."""
+def write(path, clips):
+    """The clips, {name: (run, key times, the run's times, arms)}, on RIG's skeleton."""
     j, blob = load(RIG)
     skins = [read(j, blob, k["inverseBindMatrices"]) for k in j.get("skins", [])]
     out = bytearray()
@@ -228,22 +207,23 @@ def write(path, base, t, tt, loc):
 
     for k, m in zip(j.get("skins", []), skins):
         k["inverseBindMatrices"] = put(m, "MAT4")
-    clock = put(t, "SCALAR", min=[float(t[0])], max=[float(t[-1])])
-    an = dict(name="carry", channels=[], samplers=[])
-    for i, nd in enumerate(j["nodes"]):
-        b = nd.get("name")
-        k = base.at.get(b)
-        if k is None or not (k in base.ro or k in base.tr or b in loc):
-            continue
-        m = loc[b] if b in loc else base.loc(k, tt)
-        q = Ro.from_matrix(m[:, :3, :3] / np.linalg.norm(m[:, :3, :3], axis=1, keepdims=True)).as_quat()
-        for f in range(1, len(q)):
-            if q[f] @ q[f - 1] < 0:
-                q[f] = -q[f]
-        for what, v, kind in (("translation", m[:, :3, 3], "VEC3"), ("rotation", q, "VEC4")):
-            an["samplers"].append(dict(input=clock, output=put(v, kind), interpolation="LINEAR"))
-            an["channels"].append(dict(sampler=len(an["samplers"]) - 1, target=dict(node=i, path=what)))
-    j["animations"] = [an]
+    for name, (base, t, tt, loc) in clips.items():
+        clock = put(t, "SCALAR", min=[float(t[0])], max=[float(t[-1])])
+        an = dict(name=name, channels=[], samplers=[])
+        for i, nd in enumerate(j["nodes"]):
+            b = nd.get("name")
+            k = base.at.get(b)
+            if k is None or not (k in base.ro or k in base.tr or b in loc):
+                continue
+            m = loc[b] if b in loc else base.loc(k, tt)
+            q = Ro.from_matrix(m[:, :3, :3] / np.linalg.norm(m[:, :3, :3], axis=1, keepdims=True)).as_quat()
+            for f in range(1, len(q)):
+                if q[f] @ q[f - 1] < 0:
+                    q[f] = -q[f]
+            for what, v, kind in (("translation", m[:, :3, 3], "VEC3"), ("rotation", q, "VEC4")):
+                an["samplers"].append(dict(input=clock, output=put(v, kind), interpolation="LINEAR"))
+                an["channels"].append(dict(sampler=len(an["samplers"]) - 1, target=dict(node=i, path=what)))
+        j["animations"].append(an)
     out.extend(b"\0" * (-len(out) % 4))
     j["buffers"] = [dict(byteLength=len(out))]
     x = json.dumps(j, separators=(",", ":")).encode()
@@ -253,22 +233,32 @@ def write(path, base, t, tt, loc):
 
 
 def main(src, ball, glb, seats):
-    clip, base, k = Clip(src, CLIP), Clip(BASE, "carry"), np.load(ball)
-    t = np.arange(int(round(base.len * FPS)) + 1) / FPS
-    tt = np.where(t >= base.len - 1e-6, 0, t)
-    loc, b = hold(clip, k["B"], base, tt, sway(base, tt))
-    eyes_up(base, clip, tt, loc)
-    write(glb, base, t, tt, loc)
-    w = Clip(glb, "carry").world(t)
-    out = {"hz": FPS}
+    clip, k, made, held = Clip(src, CLIP), np.load(ball), {}, {}
+    for name, (path, run) in RUNS.items():
+        base = Clip(path, run)
+        n = int(round(base.len * FPS))
+        t = np.arange(n + 1) / FPS
+        loc, b = hold(clip, k["B"], base, t[:-1])
+        round_ = lambda m: np.concatenate([m, m[:1]])      # the loop's last moment is its first
+        made[name] = base, t * base.len / t[-1], np.r_[t[:-1], 0.0], {x: round_(m) for x, m in loc.items()}
+        held[name] = round_(b)
+    write(glb, made)
+    place = {"l": [], "r": []}
+    for name, (_, t, _, _) in made.items():
+        w, b = Clip(glb, name).world(t), held[name]
+        for s in "lr":
+            place[s].append((inv(w["hand_" + s]) @ b)[:, :3, 1:])
+        d = b[:, :3, 3] - w["pelvis"][:, :3, 3]
+        print("%s: %.2f s; ball %.0f to %.0f cm ahead of the hips, %.0f to %.0f cm above them; ends meet within %.3f mm" % (
+            name, t[-1], d[:, 2].min() * 100, d[:, 2].max() * 100, d[:, 1].min() * 100, d[:, 1].max() * 100,
+            max(np.abs(m[-1, :3, 3] - m[0, :3, 3]).max() for m in w.values()) * 1000))
+    out = {}
     for s in "lr":
-        m = inv(w["hand_" + s]) @ b
-        out[s] = [[round(float(v), 4) for v in (*r[:3, 3], *r[:3, 2])] for r in m]
-    open(seats, "w", newline="\n").write(json.dumps(out, separators=(",", ":")) + "\n")
-    h, d = np.linalg.norm(w["hand_l"][:, :3, 3] - w["hand_r"][:, :3, 3], axis=1), b[:, :3, 3] - w["pelvis"][:, :3, 3]
-    print("hands %.1f to %.1f cm apart; ball %.0f to %.0f cm ahead of the hips, %.0f to %.0f cm above them; ends meet within %.3f mm" % (
-        h.min() * 100, h.max() * 100, d[:, 2].min() * 100, d[:, 2].max() * 100, d[:, 1].min() * 100, d[:, 1].max() * 100,
-        max(np.abs(m[-1, :3, 3] - m[0, :3, 3]).max() for m in w.values()) * 1000))
+        m = np.concatenate(place[s])
+        mean = m.mean(0)
+        print("%s hand: the ball stays put in it within %.2f mm" % (s, np.linalg.norm(m[:, :, 2] - mean[:, 2], axis=1).max() * 1000))
+        out[s] = [round(float(v), 4) for v in (*mean[:, 2], *norm(mean[:, 1]))]
+    open(seats, "w", newline="\n").write(json.dumps(out) + "\n")
 
 
 if __name__ == "__main__":

@@ -50,13 +50,15 @@ const GAITS := ClipLimits.GAITS
 const WALK_FROM := 0.6         # m/s drawn: slower than this he stands (and shuffles his feet)
 ## The walk's top pace.
 const WALK_TO := 2.0           # the walk's top (RUN_FROM: the run takes over)
-## The sprint (Oval3D.SPRINT_GLB, Mixamo motion capture). A man off the ball running hard runs a
+## The sprint (Oval3D.SPRINT_GLB, the bought pack's). A man running hard runs a
 ## blend of it and the run loop, in step (the same point of the stride), the sprint's share 0 up to
 ## FAST_FROM and all of it from FAST_FULL: he leans in and drives his arms as he speeds up, instead
 ## of the run loop played two or three times over (about half of every match is run at over half a
 ## man's top speed, the loop at rate 2 to 3.3, measured 2026-11-27). A blend, not a change of clip:
 ## changing clips at a pace men pass through slides the planted feet (measured 2026-11-27).
 const FAST := "sprint"
+## The same with the ball in his hands (Oval3D.CARRY_GLB): the carrier runs on the legs everyone runs on.
+const CARRY_FAST := "carry_fast"
 const FAST_FROM := 8.0         # m/s drawn
 const FAST_FULL := 12.0
 const FAST_STEPS := 4          # the blend's stride is measured at shares 0, 1/4 ... 1
@@ -506,10 +508,16 @@ func _gait(cur: String, pos: Vector2, vel: Vector2, speed: float) -> String:
 	return ""
 
 
-## The sprint's share of a man's run (FAST): only off the ball, in the run loop, and only when the
-## sprint is loaded and the blend's strides measured.
-func _fast_share(i: int, holder: int, want: String, speed: float, ap: AnimationPlayer) -> float:
-	if i == holder or want != "jog" or not ap.has_animation(FAST) or _fast_stride.size() <= FAST_STEPS:
+## The sprint that goes over run loop `run`: FAST, or CARRY_FAST for the man with the ball; "" for the rest.
+static func _sprint_of(run: String) -> String:
+	return FAST if run == "jog" else (CARRY_FAST if run == "carry" else "")
+
+
+## The sprint's share of a man's run (FAST), with the ball or without: only in a run loop, and only when
+## its sprint is loaded and the blend's strides measured.
+func _fast_share(want: String, speed: float, ap: AnimationPlayer) -> float:
+	var sprint := _sprint_of(want)
+	if sprint == "" or not ap.has_animation(sprint) or _fast_stride.size() <= FAST_STEPS:
 		return 0.0
 	return smoothstep(FAST_FROM, FAST_FULL, speed)
 
@@ -519,9 +527,10 @@ func _fast_share(i: int, holder: int, want: String, speed: float, ap: AnimationP
 func _blend_fast(p: Dictionary, w: float) -> void:
 	var ap: AnimationPlayer = p["anim"]
 	var skel: Skeleton3D = p["skel"]
-	var a := ap.get_animation(FAST)
-	var t := _fast_time(ap, ap.current_animation_position)
-	var tr := _bone_tracks(FAST, a, skel)
+	var run := str(ap.current_animation)
+	var a := ap.get_animation(_sprint_of(run))
+	var t := _fast_time(ap, run, ap.current_animation_position)
+	var tr := _bone_tracks(_sprint_of(run), a, skel)
 	for bone in tr:
 		if bone is int:
 			var q := a.rotation_track_interpolate(int(tr[bone]), t)
@@ -532,12 +541,11 @@ func _blend_fast(p: Dictionary, w: float) -> void:
 		skel.set_bone_pose_position(_pelvis, skel.get_bone_pose_position(_pelvis).lerp(h, w))
 
 
-## The sprint's time at the point of the stride the run loop is at, `pos` seconds in: each loop's
+## The sprint's time at the point of the stride run loop `run` is at, `pos` seconds in: each loop's
 ## left foot as far from lifting. The run loop holds several strides; so may the sprint.
-func _fast_time(ap: AnimationPlayer, pos: float) -> float:
-	var run := ap.get_animation("jog")
-	var a := ap.get_animation(FAST)
-	var u := (pos / maxf(run.length, 0.001) - float(_lift["jog"])) * float(_cycles.get("jog", 1))
+func _fast_time(ap: AnimationPlayer, run: String, pos: float) -> float:
+	var a := ap.get_animation(_sprint_of(run))
+	var u := (pos / maxf(ap.get_animation(run).length, 0.001) - float(_lift[run])) * float(_cycles.get(run, 1))
 	return fposmod(u / float(_cycles.get(FAST, 1)) + float(_lift[FAST]), 1.0) * a.length
 
 
@@ -975,6 +983,8 @@ func step(i: int, p: Dictionary, holder: int, pos: Vector2, vel: Vector2, dt: fl
 		# The move is over: the run or the stand eases in from its last pose (BLEND).
 		_moving[i] = {}
 		_snap(i, p)
+		if i == holder:
+			_keep_arms(i)
 	# How fast he is drawn moving: his node's move this frame, smoothed (the run must match
 	# the turf going under him, whatever moved him: his token, the spacing, a run back).
 	# A shove from a man's body (Oval3DBodies) moves him but is not his step: it is left out, so he
@@ -990,8 +1000,11 @@ func step(i: int, p: Dictionary, holder: int, pos: Vector2, vel: Vector2, dt: fl
 	vel = _pace[i]
 	var speed := vel.length()
 	var ap: AnimationPlayer = p["anim"]
-	var want := "carry" if i == holder else "idle"
-	var rate := 0.0 if i == holder else 1.0
+	# He stands with the ball in the same stand as everyone, his arms holding it (_arms_on_ball); without
+	# the ball carrier's arms on file, the carry's first frame does.
+	var frozen: bool = i == holder and not p.get("holds", false)
+	var want := "carry" if frozen else "idle"
+	var rate := 0.0 if frozen else 1.0
 	# The carrier only runs (carry); a man off the ball walks from WALK_FROM when the gaits loaded.
 	var go := RUN_FROM if i == holder or not ap.has_animation("walk") else WALK_FROM
 	_still[i] = 0.0 if speed > go else float(_still[i]) + dt
@@ -1024,14 +1037,14 @@ func step(i: int, p: Dictionary, holder: int, pos: Vector2, vel: Vector2, dt: fl
 			node.rotation.y = rotate_toward(node.rotation.y, face, swing)
 		var least := RUN_FROM if want in ["jog", "carry"] else go
 		rate = clampf(maxf(speed, least) / loop_speed(want, p), RATE_MIN, RATE_MAX)
-		fast = _fast_share(i, holder, want, speed, ap)
+		fast = _fast_share(want, speed, ap)
 		if fast > 0.0:
 			# In step: one stride of the blend covers the blend of the two strides, so the loop
 			# plays as many strides a second as his pace needs.
 			var x := fast * FAST_STEPS
 			var k := mini(int(x), FAST_STEPS - 1)
 			var stride := lerpf(float(_fast_stride[k]), float(_fast_stride[k + 1]), x - k) * float(p.get("leg", 1.0))
-			rate = clampf(speed / stride * ap.get_animation("jog").length, RATE_MIN, RATE_MAX)
+			rate = clampf(speed / stride * ap.get_animation(want).length, RATE_MIN, RATE_MAX)
 	elif i != holder:
 		# Standing: face the ball (the carrier keeps his heading).
 		var to: Vector2 = (director.ball["pos"] as Vector2) - pos
@@ -1049,27 +1062,32 @@ func step(i: int, p: Dictionary, holder: int, pos: Vector2, vel: Vector2, dt: fl
 			# stride (the left foot as far from lifting), so no foot jumps.
 			var u := ap.current_animation_position / maxf(ap.current_animation_length, 0.001) - float(_lift[was])
 			at = fposmod(u + float(_lift[want]), 1.0) * ap.get_animation(want).length
-		elif want == "carry" and float((_blend[i] as Dictionary).get("arms", 0.0)) > 0.0:
-			# Out of a turn or a start with the ball in his hands: his arms carry on from there.
-			at = float(_blend[i]["arms_at"])
+		elif want == "carry" and _hold_now(i, p).x > 0.0:
+			# Out of a stand, a turn or a start with the ball in his hands: his arms carry on from there.
+			at = _hold_now(i, p).y
 		if was == "idle" or is_loop(was):
 			# Running to standing and back eases over BLEND: the capture's stride is too real to
 			# cut from mid-air to a stand in one frame.
 			_snap(i, p)
+			if i == holder:
+				_keep_arms(i)
 		ap.play(want)
 		ap.seek(fmod(at, ap.current_animation_length), false)
 	if want == "carry" and rate == 0.0:
-		# Standing with the ball: the carry's first frame, a left foot-strike, not a
-		# flight phase.
+		# Standing with the ball and no ball carrier's arms on file: the carry's first frame.
 		ap.seek(0.0, false)
 	# A zero step leaves a freshly played pose unapplied (a standing holder kept the idle
 	# arms), so a still pose still advances by a sliver.
 	ap.advance(maxf(dt * rate, 1e-4))
 	_rate[i] = rate
-	_fast[i] = fast if ap.current_animation == "jog" else 0.0
+	_fast[i] = fast if _sprint_of(ap.current_animation) != "" else 0.0
 	if float(_fast[i]) > 0.0:
 		_blend_fast(p, float(_fast[i]))
 	_ease(i, p, dt)
+	if ap.current_animation == "carry":
+		_arms[i] = 0.0   # the clip's own arms hold it
+	else:
+		_arms_on_ball(i, p, i == holder, dt)
 	_plant(i, p, dt, not running)
 	_look_at_ball(i, i == holder, dt)
 	_tell_token(i, p, running and is_loop(ap.current_animation))
@@ -1092,8 +1110,7 @@ func _step_move(i: int, p: Dictionary, mv: Dictionary, dt: float) -> void:
 	if not is_same(_moving[i], mv):
 		_snap(i, p)
 		_moving[i] = mv
-		_arms[i] = float(_blend[i]["arms"])
-		_arms_at[i] = float(_blend[i]["arms_at"]) if float(_arms[i]) > 0.0 else CARRY_SET
+		_keep_arms(i)
 		ap.play(name)
 	elif ap.current_animation != name:
 		# The same move carried on in another clip (the ruck who lost the tap: ruck_win into ruck_loss,
@@ -1116,12 +1133,20 @@ func _step_move(i: int, p: Dictionary, mv: Dictionary, dt: float) -> void:
 	(director.tokens[i] as Dictionary)["face"] = node.rotation.y
 
 
-## The pack's starts, stops and turns are a man's with nothing in his hands: his arms swing free of the
-## ball. While the ball is his (`mine`) his arms are the ball carrier's instead (Oval3D.CARRY_GLB), held
-## as they were in his stride, eased on as he gathers it and off as it goes.
+## Just out of _snap: his arms stay on the ball as they were, if they were, for _arms_on_ball to go on from.
+func _keep_arms(i: int) -> void:
+	_arms[i] = float(_blend[i]["arms"])
+	_arms_at[i] = float(_blend[i]["arms_at"])
+
+
+## The pack's stand, starts, stops and turns are a man's with nothing in his hands: his arms hang or swing
+## free of the ball. While the ball is his (`mine`) his arms are the ball carrier's instead
+## (Oval3D.CARRY_GLB), held as they were in his stride, eased on as he gathers it and off as it goes.
 func _arms_on_ball(i: int, p: Dictionary, mine: bool, dt: float) -> void:
 	if not p.get("holds", false):
 		return
+	if float(_arms[i]) <= 0.0:
+		_arms_at[i] = CARRY_SET
 	_arms[i] = move_toward(float(_arms[i]), 1.0 if mine else 0.0, dt / BLEND)
 	var w := smoothstep(0.0, 1.0, float(_arms[i]))
 	if w <= 0.0:
@@ -1298,7 +1323,8 @@ func _snap(i: int, p: Dictionary) -> void:
 	for b in range(skel.get_bone_count()):
 		rots.append(skel.get_bone_pose_rotation(b))
 	_blend[i] = {"rots": rots, "hips": skel.get_bone_pose_position(_pelvis),
-			"yaw": (p["node"] as Node3D).rotation.y, "t": 0.0, "src": "", "arms": hold.x, "arms_at": hold.y}
+			"yaw": (p["node"] as Node3D).rotation.y, "t": 0.0, "src": "", "arms": hold.x, "arms_at": hold.y,
+			"own_arms": float(_arms[i]) > 0.0}
 	_arms[i] = 0.0
 	var ap: AnimationPlayer = p["anim"]
 	if (_in[i] as Dictionary).is_empty() and (ap.current_animation == "idle" or is_loop(ap.current_animation)):
@@ -1307,11 +1333,11 @@ func _snap(i: int, p: Dictionary) -> void:
 		_blend[i]["src"] = ap.current_animation
 		_blend[i]["st"] = ap.current_animation_position
 		# Sprinting out of the run: the sprint stays laid over it while he eases out.
-		_blend[i]["fast"] = float(_fast[i]) if ap.current_animation == "jog" else 0.0
+		_blend[i]["fast"] = float(_fast[i]) if _sprint_of(ap.current_animation) != "" else 0.0
 
 
-## How much of the pose man p is in is the ball carrier's hold, 0 to 1, and how many seconds into the run
-## with the ball (Oval3D seats the ball in his hands by it).
+## How much of the pose man p is in is the ball carrier's hold, 0 to 1 (Oval3D seats the ball in his hands
+## by it), and how many seconds into the run with the ball his arms are.
 func carry_hold(p: Dictionary) -> Vector2:
 	for i in range(players.size()):
 		if is_same(players[i], p):
@@ -1319,7 +1345,7 @@ func carry_hold(p: Dictionary) -> Vector2:
 	return Vector2.ZERO
 
 
-## carry_hold for player i: all of it while he runs or stands with the ball, his arms' share of it in a
+## carry_hold for player i: all of it while he runs with the ball, his arms' share of it in a stand, a
 ## start, stop or turn, and what is left of it while he eases into or out of either.
 func _hold_now(i: int, p: Dictionary) -> Vector2:
 	var ap: AnimationPlayer = p["anim"]
@@ -1355,15 +1381,16 @@ func _ease(i: int, p: Dictionary, dt: float) -> void:
 		b["st"] = fmod(float(b["st"]) + dt * float(_rate[i]), maxf(a.length, 0.001))
 		rots = rots.duplicate()
 		for bone in tr:
-			if bone is int:
+			# Arms laid on the ball over the clip (_arms_on_ball) ease from where they were, not the clip's.
+			if bone is int and not (b["own_arms"] and _is_arm(skel.get_bone_name(bone))):
 				rots[bone] = a.rotation_track_interpolate(int(tr[bone]), float(b["st"]))
 		if int(tr["hips"]) >= 0:
 			hips_from = a.position_track_interpolate(int(tr["hips"]), float(b["st"])) * skel.motion_scale
 		var fast := float(b.get("fast", 0.0))
 		if fast > 0.0:
-			var sa := (p["anim"] as AnimationPlayer).get_animation(FAST)
-			var st := _fast_time(p["anim"], float(b["st"]))
-			var sprint_tr := _bone_tracks(FAST, sa, skel)
+			var sa := (p["anim"] as AnimationPlayer).get_animation(_sprint_of(src))
+			var st := _fast_time(p["anim"], src, float(b["st"]))
+			var sprint_tr := _bone_tracks(_sprint_of(src), sa, skel)
 			for bone in sprint_tr:
 				if bone is int:
 					rots[bone] = (rots[bone] as Quaternion).slerp(sa.rotation_track_interpolate(int(sprint_tr[bone]), st), fast)
