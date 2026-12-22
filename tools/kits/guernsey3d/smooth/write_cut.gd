@@ -41,6 +41,17 @@ func _go() -> void:
 		var ks := _surface(body, "ARD_skin")
 		var gsh := body.surface_get_blend_shape_arrays(gs)
 		var ksh := body.surface_get_blend_shape_arrays(ks)
+		# The cloth as fit.py hangs it, build by build (a normal of nothing: the cut's own).
+		var fit_v := _v3(_arr(raw, head["fit"][0], "f"))
+		var fit_n := _v3(_arr(raw, head["fit"][1], "f"))
+		for b in range(gsh.size()):
+			var nc := fit_v.size() / gsh.size()
+			var was: PackedVector3Array = gsh[b][Mesh.ARRAY_NORMAL]
+			for i in range(nc):
+				if fit_n[b * nc + i] != Vector3.ZERO:
+					was[i] = fit_n[b * nc + i]
+			gsh[b][Mesh.ARRAY_VERTEX] = fit_v.slice(b * nc, (b + 1) * nc)
+			gsh[b][Mesh.ARRAY_NORMAL] = was
 		for sf in head["surfaces"]:
 			var n := int(sf["n"])
 			var ng := int(sf["ng"])
