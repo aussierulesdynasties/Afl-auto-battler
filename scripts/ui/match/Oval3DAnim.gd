@@ -1166,6 +1166,7 @@ func step(i: int, p: Dictionary, holder: int, pos: Vector2, vel: Vector2, dt: fl
 			_once[i] = {}
 			_snap(i, p)
 		_was[i] = Vector2.INF
+		_moving[i] = {}    # a stop, start or turn the take broke into is done with: ended after it, it spun him round
 		_free_feet(i)
 		_step_pair(i, p, dt, vel)
 		return

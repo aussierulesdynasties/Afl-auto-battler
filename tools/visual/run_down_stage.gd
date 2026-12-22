@@ -61,6 +61,15 @@ func build(parent: Node) -> void:
 	oval.build(director, "SYD", "PAD")
 
 
+## A start, stop or turn (MatchMotion's name for it) both men are drawn half way through until the take begins, "" for none.
+## Only drawn: the match never has them in it, so the same take begins at the same moment.
+var drawn_move := ""
+## The men whose figures were in it when the take began.
+var half_way := {}
+var _drawn := {}
+var _taken := false
+
+
 ## One picture frame, as PitchView plays it (waits go by PAUSE_PLAY times as fast).
 func step(dt := DT) -> void:
 	var h := dt * (MatchDirector.PAUSE_PLAY if director.pausing() else 1.0)
@@ -72,7 +81,29 @@ func step(dt := DT) -> void:
 	if oval != null:
 		if filmed_pace:
 			_at_filmed_pace()
+		var put := _put_move()
 		oval.sync(h)
+		for i in put:
+			(director.tokens[i] as Dictionary).erase("move")
+			if take(i) == "":
+				half_way[i] = str(oval.players[i]["anim"].current_animation) == drawn_move
+
+
+func _put_move() -> Array:
+	var put := []
+	_taken = _taken or take(who) != "" or take(victim) != ""
+	if drawn_move == "" or beat() < TACKLE - 1 or _taken:
+		return put
+	for i in [who, victim]:
+		var t: Dictionary = director.tokens[i]
+		if t.has("move"):
+			continue
+		if not _drawn.has(i):
+			_drawn[i] = {"name": drawn_move, "c": 0.4 * float((MatchMotion.moves()[drawn_move] as Dictionary)["len"]),
+					"h": (t["vel"] as Vector2).normalized(), "rate": 1.0}
+		t["move"] = _drawn[i]
+		put.append(i)
+	return put
 
 
 func _at_filmed_pace() -> void:

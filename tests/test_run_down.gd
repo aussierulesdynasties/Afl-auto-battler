@@ -20,6 +20,8 @@ func run() -> void:
 		await _t("_test_drawn", [side])
 	await _t("_test_no_other_tackle", ["held"])
 	await _t("_test_no_other_tackle", ["a spill with no chase"])
+	for which in ["spill", "held", "a spill with no chase"]:
+		await _t("_test_half_way_through_a_move", [which])
 	await _t("_test_without_the_clip")
 	print(Ran.line("Run-down", self))
 
@@ -139,6 +141,35 @@ func _test_no_other_tackle(which: String) -> void:
 	await _play(s, 20, func(_k: int) -> void: pass)
 	var names: Array = s.oval.anim.tackles.map(func(t): return t["pair"])
 	_check(names.size() == 1 and names[0] != TAKE, "%s: an older take plays (%s)" % [which, names])
+
+
+## A man half way through a start, a stop or a turn as a tackle takes him comes out of it as he went in: the move is done
+## with. Still noted, it was finished after the take, and its last pose taken a second time with his new facing: 53 to
+## 115 degrees in one picture, in every take (measured 23 Dec 2026; 0 to 3 without a move).
+func _test_half_way_through_a_move(which: String) -> void:
+	var s = load(STAGE).new()
+	s.stage(0, which != "held")
+	if which == "a spill with no chase":
+		(s.director.events[s.TACKLE] as Dictionary).erase("run_down")
+	s.drawn_move = "stop_run"
+	var m := {"was": {}, "turn": 0.0, "in": {}, "out": {}}
+	await _play(s, 400, func(_k: int) -> void:
+		for i in [s.who, s.victim]:
+			var skel: Skeleton3D = s.oval.players[i]["skel"]
+			var q := (skel.global_transform * skel.get_bone_global_pose(skel.find_bone("pelvis"))).basis.get_rotation_quaternion()
+			if s.take(i) != "":
+				m["in"][i] = true
+			elif m["in"].has(i):
+				m["out"][i] = int(m["out"].get(i, 0)) + 1
+				if m["out"][i] <= 2:
+					m["turn"] = maxf(m["turn"], rad_to_deg((m["was"][i] as Quaternion).angle_to(q)))
+			m["was"][i] = q)
+	if not (s.oval.players[0]["anim"] as AnimationPlayer).has_animation(s.drawn_move):
+		print("SKIP: the private move clips are not on this machine (docs/EPIC_ASSETS.md)")
+		_check(true, "skipped")
+		return
+	_check(s.half_way.values() == [true, true] and m["out"].size() == 2, "%s: both men are drawn in the move, taken, and let go" % which)
+	_check(m["turn"] < 10.0, "%s: nobody spins as it ends (%.0f degrees in a picture)" % [which, m["turn"]])
 
 
 ## Without the private clips the same tackle plays an older take and comes to the same.
