@@ -238,6 +238,7 @@ More suites, A to Z (one line each from the suite's header comment):
 | `planpane` | The break's Game plan, Pep talk and Rotations panes |
 | `plan_know` | Plan familiarity (PreSeason.gd): drilling a plan moves it up a step, the off-season fade |
 | `player_condition` | Fatigue, morale and form shown as numbers on team selection |
+| `guernseys` | The 3D guernseys: home or away, every club's picture, bindings and body cut. Plays no match |
 | `player_looks` | Player looks: hair styles and the face overlay, so players don't look like clones |
 | `practice` | The pre-season practice match (PreSeason.gd): pairings, sides, what it leaves behind, AI clubs, saves |
 | `premade_history` | Pre-made histories: every shipped file fresh against the save format and real lists, plays on and reloads |
