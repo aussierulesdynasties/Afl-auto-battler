@@ -177,7 +177,7 @@ More suites, A to Z (one line each from the suite's header comment):
 | `archetypes` | The coach's two archetypes (Archetypes.gd): the interview's totals and tie rule, drift, match levers, saves |
 | `awards_count` | Awards night's Brownlow count on a phone in portrait: a round at a tap, live, Watch, Pause, Skip |
 | `back_nav` | Back on every screen, opened the way a player gets to it |
-| `ball_clips` | Kicks, handballs and marks in the 3D match (Oval3DAnim.gd): the contact pose is drawn on the touch, once; his run falls in with a kick's stride; the running drop punt never lurches and keeps the film's own ball and head |
+| `ball_clips` | Kicks, handballs and marks in the 3D match (Oval3DAnim.gd): the contact pose is drawn on the touch, once; his run falls in with a kick's stride; a kick straight after his mark starts on time; the running drop punt never lurches and keeps the film's own ball and head |
 | `behaviour_probe` | The behaviour harness (`tools/balance.sh behaviour`): a position log read, checked and refused by name, and scored into known answers from hand-written logs and tests/fixtures/poslog/ |
 | `big_call` | The Hub's weekly "one big call": which beat, press item or approach comes first |
 | `body_contact` | Real body contact on the 3D oval (Oval3DBodies): untouched men are drawn exactly as their clips, men who meet part and are pushed |
