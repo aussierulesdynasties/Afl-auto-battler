@@ -1495,8 +1495,11 @@ func _step_pair(i: int, p: Dictionary, dt: float, vel := Vector2.ZERO) -> void:
 		ap.play(role["anim"])
 	ap.seek(c, true)
 	var f := 0.0
-	if float(pr["cs"]) > float(pr["c0"]):
-		f = 1.0 - smoothstep(float(pr["c0"]), float(pr["cs"]), c)
+	# In place by the first hand on him: a filmed take's comes before the bodies meet, and a man still short of his
+	# place there had it 8 cm inside the other's back.
+	var there := float((_pairs[pr["name"]] as Dictionary).get("touch_s", pr["cs"]))
+	if there > float(pr["c0"]):
+		f = 1.0 - smoothstep(float(pr["c0"]), there, c)
 	var pivot: Vector3 = role["pivot"]
 	var warp := Transform3D(Basis(Vector3.UP, float(role["dy"]) * f), pivot + (role["w"] as Vector3) * f) \
 			* Transform3D(Basis.IDENTITY, -pivot)

@@ -223,6 +223,7 @@
  },
  "tackle_rundown_01": {
   "contact_s": 1.167,
+  "touch_s": 0.967,
   "contact": {
    "x": -0.231,
    "z": 8.876

@@ -2,11 +2,12 @@
 """Puts a tackle read off footage (the footage-to-anim skill) into the game: both men as one pair of clips.
 
   python tools/oval3d/film_tackle.py FILM.json NAME assets/oval3d/tackle_clips.glb assets/oval3d/tackle_pairs.json
-      assets/oval3d/tackle_ball.json --contact KEY --knock KEY [--tackler GETUP.json:WHO:START[:lie=S][:mirror]] [--tacklee ...]
+      assets/oval3d/tackle_ball.json --contact KEY --knock KEY [--touch KEY] [--tackler GETUP.json:WHO:START[:lie=S][:mirror]] [--tacklee ...]
 
 FILM.json is the skill's game_clip.py on the finished keys (each man's bone turns on the game's own skeleton, his
-hips, the ball). --contact is the key their bodies meet at: the game's tackle lands there. --knock is the last key with
-the ball in his hands: there it comes out, where, how fast and turning how the film has it.
+hips, the ball). --contact is the key their bodies meet at: the game's tackle lands there. --touch is
+the first key with a hand on him (left out: the contact): from there on the two are placed as filmed. --knock is the
+last key with the ball in his hands: there it comes out, where, how fast and turning how the film has it.
 A film that stops with a man on the ground needs his get-up from another film, read the same way: WHO in GETUP.json
 from START seconds in it, where he is nearest the way the first film leaves him. It is turned and moved onto him, and
 what the two are apart, in place and in speed, is given back over EASE. "lie=S" has him lie S seconds first, the join
@@ -193,6 +194,7 @@ def main():
     ap.add_argument("ball")
     ap.add_argument("--contact", type=float, required=True)
     ap.add_argument("--knock", type=float, required=True)
+    ap.add_argument("--touch", type=float)
     ap.add_argument("--tackler", default="")
     ap.add_argument("--tacklee", default="")
     ap.add_argument("--people", default="T,C", help="the tackler's and the tackled man's letters in FILM.json")
@@ -324,7 +326,8 @@ def main():
         return {"x": round(float(p[0]), 3), "z": round(float(p[2]), 3), "yaw_deg": face(role, k)}
     kn, hit = int(a.knock), int(a.contact)
     hips_c = men["tacklee"][0][hit, pel]
-    entry = {"contact_s": round(hit / FPS, 3), "contact": {"x": round(float(ball[hit, 0]), 3), "z": round(float(ball[hit, 2]), 3)},
+    touch = hit if a.touch is None else int(a.touch)
+    entry = {"contact_s": round(hit / FPS, 3), "touch_s": round(touch / FPS, 3), "contact": {"x": round(float(ball[hit, 0]), 3), "z": round(float(ball[hit, 2]), 3)},
              "length_s": round((n - 1) / FPS, 3), "root_moves": {"tackler": False, "tacklee": False},
              "tackler": spot("tackler", 0), "tacklee": spot("tacklee", 0), "end": {r: spot(r, n - 1) for r in ("tackler", "tacklee")},
              "down_s": round(float(max(np.argmax(men[r][0][:, pel, 1] < 0.3) for r in men)) / FPS, 3),

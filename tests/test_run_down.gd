@@ -92,12 +92,12 @@ func _test_drawn(side: int) -> void:
 			if m["n"] <= 6 and was.size() == 2:
 				for i in 2:
 					m["join"] = maxf(m["join"], ((hips[i] - was[1][i]) - (was[1][i] - was[0][i])).length())
-			if k >= 0 and s.take(s.who) == TAKE:
+			if c >= float(s.oval.anim._pairs[TAKE]["touch_s"]) and s.take(s.who) == TAKE:
 				var ap: AnimationPlayer = s.oval.players[0]["anim"]
 				var a: Vector3 = s.oval.anim._clip_hips(ap, TAKE + "_tackler", c).origin
 				var b: Vector3 = s.oval.anim._clip_hips(ap, TAKE + "_tacklee", c).origin
-				m["apart"] = maxf(m["apart"], absf(Vector2(a.x - b.x, a.z - b.z).length()
-						- Vector2(hips[0].x - hips[1].x, hips[0].z - hips[1].z).length()))
+				var off: Vector3 = (hips[0] - hips[1]) - (s.oval.anim._in[s.who]["P"] as Transform3D).basis * (a - b)
+				m["apart"] = maxf(m["apart"], Vector2(off.x, off.z).length())
 			if m["n"] > 12 and c < float(s.oval.anim._tackle_ball[TAKE]["out_s"]):
 				m["held"] = maxf(m["held"], minf(ball.distance_to(s.bone(s.victim, "hand_l")), ball.distance_to(s.bone(s.victim, "hand_r"))))
 			if k < 0 and c > float(s.oval.anim._pairs[TAKE]["contact_s"]) + 0.1:
@@ -123,7 +123,7 @@ func _test_drawn(side: int) -> void:
 		return
 	_check(m["n"] > 60, "%s: the filmed tackle plays (%d pictures)" % [name, m["n"]])
 	_check(m["join"] < 0.05, "%s: both men run into it with no jolt (%.3f m)" % [name, m["join"]])
-	_check(m["apart"] < 0.02, "%s: from the contact they are as far apart as in the film (%.3f m off)" % [name, m["apart"]])
+	_check(m["apart"] < 0.02, "%s: from the first hand on him they are placed as in the film (%.3f m off)" % [name, m["apart"]])
 	_check(m["held"] < 0.3, "%s: the ball is in his hands until it is knocked out (%.2f m off)" % [name, m["held"]])
 	_check(m["late"] == 0, "%s: the match has the ball out as his hands lose it (%d pictures late)" % [name, m["late"]])
 	_check(m["leap"] < 0.5, "%s: the ball never jumps (%.2f m in a picture)" % [name, m["leap"]])
