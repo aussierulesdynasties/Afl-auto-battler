@@ -250,8 +250,14 @@ static func score_colour(code: String, surface := AUTO_COLOUR) -> Color:
 ## The least saturation a real colour needs to count for a club's line
 ## (club_code_colour) and to make a club more than black and white (club_is_black).
 const CODE_MIN_SAT := 0.25
-## A club's line under a name on a Season stats list (director, 2026-11-06):
-## the club's strongest real colour, never white and never the pitch tint.
+## A club's name in a line of words, and its line under a name on a Season stats
+## list: one colour for a club wherever it is named. It is the hand-picked ink its
+## bars, headlines and players wear (CLUB_INKS), lifted along its own hue until it
+## reads at 4.5:1 on every surface the line can sit on (`surfaces`, a panel by
+## default). It used to be worked out apart from that ink, so Melbourne was red in a
+## headline and blue in the line under it (readability pass, 23 Dec 2026).
+## A club with no picked ink (a created one) takes its strongest real colour, never
+## white and never the pitch tint (director, 2026-11-06).
 ## From its real colours (GameDB.club_marker_colours: primary, secondary, and
 ## the third only where it is a real club colour), white and greys left out,
 ## the most saturated one that reads at 4.5:1 on every surface the line can
@@ -265,6 +271,11 @@ static func club_code_colour(code: String, surfaces: Array = []) -> Color:
 		surfaces = [PANEL]
 	if club_is_black(code):
 		return TEXT
+	if CLUB_INKS.has(code):
+		var ink := Color(str((CLUB_INKS[code] as Array)[0]))
+		for on in surfaces:
+			ink = _lift_on(ink, on)
+		return ink
 	var real: Array = GameDB.club_marker_colours(code)
 	var best := Color(0, 0, 0, 0)
 	for c in real:
@@ -1342,14 +1353,14 @@ class FitLine extends Label:
 		if now != _small:
 			_full = now
 		var fs := _full
-		var said := ""
-		for c in choices:
-			if _wide(c) <= size.x + 0.5:
-				said = c
+		var at := -1
+		for i in choices.size():
+			if _wide(choices[i]) <= size.x + 0.5:
+				at = i
 				break
-		if said == "":
-			said = choices[choices.size() - 1]
-			fs = maxi(floori(_full * size.x / maxf(1.0, _wide(said))), ceili(_full * LEAST))
+		var said := choices[at]
+		if at == -1:
+			fs = clampi(floori(_full * size.x / maxf(1.0, _wide(said))), ceili(_full * LEAST), _full)
 		_small = fs if fs != _full else 0
 		if fs != now:
 			UiKit.set_font_size(self, fs, "font_size", true)
@@ -2486,10 +2497,30 @@ static func option() -> OptionButton:
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	b.fit_to_longest_item = false
 	b.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	b.get_popup().add_theme_font_override("font", FONT)
-	b.get_popup().add_theme_font_size_override("font_size", px(NAME))
-	b.get_popup().add_theme_constant_override("v_separation", Space.COLUMN)
+	# Its list is a small sheet: rows a thumb tall, a tick by the one picked.
+	var list := b.get_popup()
+	list.add_theme_font_override("font", FONT)
+	list.add_theme_font_size_override("font_size", px(NAME))
+	list.add_theme_constant_override("v_separation", Space.WIDER)
+	list.add_theme_constant_override("item_start_padding", Space.ROOM)
+	list.add_theme_constant_override("item_end_padding", Space.ROOM)
+	list.add_theme_stylebox_override("panel", style(PANEL_ALT, Space.CLOSE, RADIUS, OUTLINE))
+	var lit := style(SURFACE, 0, 4, SURFACE)
+	list.add_theme_stylebox_override("hover", lit)
+	list.add_theme_color_override("font_color", TEXT)
+	list.add_theme_color_override("font_hover_color", TEXT)
+	list.add_theme_icon_override("radio_checked", _pick_mark(true))
+	list.add_theme_icon_override("radio_unchecked", _pick_mark(false))
 	return b
+
+
+## The mark before a row of a drop-down's list: a tick by the one picked, and the same
+## room left empty before the rest, so their words line up.
+static func _pick_mark(on: bool) -> Texture2D:
+	var img := Image.new()
+	img.load_svg_from_string("<svg xmlns='http://www.w3.org/2000/svg' width='16' height='16'>%s</svg>" % (
+			"<path d='M2.5 8.5 6.5 12.5 13.5 4' fill='none' stroke='#%s' stroke-width='2.4'/>" % TEXT.to_html(false) if on else ""))
+	return ImageTexture.create_from_image(img)
 
 
 ## A search box a thumb tall on the darkest surface, with a clear button.

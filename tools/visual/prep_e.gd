@@ -12,6 +12,8 @@ extends RefCounted
 ##   shot/<band>           the set-shot call from that spot (engine only)
 ##   hurt                  two of the side hurt, one named in it
 ##   quiet                 no first-match notes
+##   score                 on the open match: the board shows the score the match stands at
+##   draw/<name>           the screen written down for _mock/draw.py (this PC only)
 
 const DIR := "D:/Temp/claude/s/306454430378/scratchpad/capbranch/prep/e_states/"
 
@@ -39,6 +41,32 @@ static func run(walk: SceneTree, state: String) -> void:
 			for k in ["momentum", "coach_box", "selection", "match_preview"]:
 				walk.gs.set_setting("seen_%s_intro" % k, true)
 		"hurt": _hurt(walk)
+		"score": await _score(walk)
+		"draw": await load("D:/Temp/claude/uih/e/_mock/dump.gd").run(walk, p[1])
+		"texts": _texts(walk)
+
+
+## The board as the played quarters left it: a screen opened at a break has shown no event yet.
+static func _score(walk: SceneTree) -> void:
+	var m = walk.scene
+	var teams: Array = m._res.get("quarter_teams", [])
+	var n := teams.size()
+	var g := [0, 0]
+	var b := [0, 0]
+	for i in n:
+		for side in 2:
+			g[side] += int(m._res["q_goals"][i][side])
+			b[side] += int(m._res["q_behinds"][i][side])
+	m._shown_goals = g
+	m._shown_behinds = b
+	m._shown_q = maxi(1, n)
+	m._live_break = n
+	if n > 0:
+		for side in 2:
+			m._live_i50[side] = int(round(float((teams[n - 1]["team"][side] as Dictionary).get("inside50", 0.0))))
+	m._paint_scoreboard()
+	m._paint_live_stats()
+	await _wait(walk, 4)
 
 
 static func _wait(walk: SceneTree, n: int) -> void:
@@ -306,3 +334,28 @@ static func _hurt(walk: SceneTree) -> void:
 			var man = gs.list_player(str(ids[int(at[1])]))
 			man["injury_weeks"] = 3
 			man["injury_kind"] = "hamstring"
+
+
+## Every option of every call with what it gains and costs, printed (to size the option rows).
+static func _texts(walk: SceneTree) -> void:
+	var gs = walk.gs
+	var sim = gs.pending_sim
+	var me := 0 if str(gs.pending_match["home"]) == str(gs.my_club) else 1
+	var CR = load("res://scripts/sim/CoachReport.gd")
+	var GO = load("res://scripts/sim/GateOdds.gd")
+	var MN = load("res://scripts/ui/match/MatchNotes.gd")
+	for k in ["balanced", "attacking", "defensive", "contest", "controlled"]:
+		print("PLAN ", k, " | ", CR.plan_label(k), " | ", CR.plan_parts(k), " | ", GO.plan_texts_for(sim.squads[me], k, "perfect"), " | ", gs.plan_fit_short(sim.squads[me].ground, k), " | ", gs.plan_known_line(k))
+	for k in ["steady", "fire_up", "calm", "heat"]:
+		print("PEP ", k, " | ", GO.pep_texts(k))
+	var spare = sim._roaming_interceptor(1 - me) if sim.has_method("_roaming_interceptor") else {}
+	var g: Array = sim.squads[me].ground
+	for k in ["man", "loose", "cover", "both"]:
+		print("DEF ", k, " | ", GO.defence_texts(k, g[0], g[1], spare if not spare.is_empty() else g[2]), " | ", MN.defence_setup_line(k, "Aaaa", "Bbbb", "Cccc"))
+	for k in ["focus_mid", "focus_fwd", "focus_def"]:
+		print("FOCUS ", k, " | ", GO.focus_texts(k, "Caleb Serong"), " | ", GO.focus_texts(k, ""))
+	print("TAG ", GO.tag_break_texts("Finn Callaghan", "Hayden Young", 21, 29), " | ", GO.tag_break_texts("", "", 0, 0, "", "Finn Callaghan", 29))
+	var BT = load("res://scripts/sim/BreakTalks.gd")
+	print("SIT ", BT.gate_texts("sit", 1, "Serong"), BT.edge_lines("sit", 1.0, "", 60))
+	print("SPEECH ", BT.gate_texts("speech", 0))
+	print("SKIP ", GO.skip_line(1), " || ", GO.skip_line(2))

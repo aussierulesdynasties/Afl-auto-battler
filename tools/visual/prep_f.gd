@@ -192,51 +192,78 @@ class Made extends Season:
 		return t
 
 
+## Where a season played once on the build PC is kept, so the next walk opens it in a second. The folder is
+## not there on the capture machines: they play it.
+const KEPT := "D:/Temp/claude/s/306454430378/scratchpad/capbranch/prep/cache_f/"
+
+
 static func run(walk: SceneTree, state: String) -> void:
 	var gs = walk.gs
 	var bits := state.split(".")
 	var t := Time.get_ticks_msec()
-	var spent := {}
+	if gs.honour_roll.is_empty() and gs.season.round_index == 0:
+		gs.set_meta("prep_key", gs.my_club)
 	for until in bits.slice(1):
-		if until == "next":
-			_quiet(gs)
-			if not gs.start_next_season():
-				print("PREP the next season would not start")
-			gs.season_wrap["seen"] = true
-			_quiet(gs)
-			continue
-		if until == "held":
-			gs.awards_nights["afl"] = "held"
-			continue
-		if until == "brown":
-			gs.awards_nights["afl"] = "held"
-			gs.awards_nights["brownlow"] = "held"
-			continue
-		if not (gs.season is Made):
-			gs.season = Made.new(gs.season)
-			for id in gs.season_tally.keys():
-				if not gs.season_tally[id].has("club"):
-					gs.season_tally.erase(id)      # the walk's own stand-in rows
-		gs.season.how = bits[0]
-		gs.season.mine = gs.my_club
-		var guard := 0
-		while not _there(gs, until) and guard < 40:
-			guard += 1
-			var a := Time.get_ticks_msec()
-			gs._advance_prep()
-			gs._advance_reset()
-			spent["prep"] = int(spent.get("prep", 0)) + Time.get_ticks_msec() - a
-			for step in gs._play_steps():
-				a = Time.get_ticks_msec()
-				var stop: String = step.call()
-				spent[step.get_method()] = int(spent.get(step.get_method(), 0)) + Time.get_ticks_msec() - a
-				if stop != "":
-					break
-			_quiet(gs)
-			if guard % 6 == 0:
-				await walk.process_frame
+		var key := "%s.%s_%s" % [gs.get_meta("prep_key", gs.my_club), bits[0], until]
+		if FileAccess.file_exists(KEPT + key + ".save"):
+			_kept(gs, key, false)
+		else:
+			await _play(walk, gs, bits[0], until)
+			if DirAccess.dir_exists_absolute(KEPT):
+				_kept(gs, key, true)
+		gs.set_meta("prep_key", key)
 	print("PREP %s: %d, round %d, %s, %s, %.1f s" % [state, gs.season_year, gs.season.round_index, gs.my_record(),
-			gs.ordinal(gs.my_position()), (Time.get_ticks_msec() - t) / 1000.0], " ", spent)
+			gs.ordinal(gs.my_position()), (Time.get_ticks_msec() - t) / 1000.0])
+
+
+## Writes the career to the kept folder, or opens it from there.
+static func _kept(gs, key: String, write: bool) -> void:
+	var was: String = gs.save_path
+	gs.save_path = KEPT + key + ".save"
+	if write:
+		gs.save_career()
+	elif not gs.load_career():
+		print("PREP could not open ", key)
+	gs.save_path = was
+	gs.tutorials = false
+	gs.autosave_enabled = false
+	_quiet(gs)
+
+
+## Plays on until the season has got as far as asked.
+static func _play(walk: SceneTree, gs, how: String, until: String) -> void:
+	if until == "next":
+		_quiet(gs)
+		if not gs.start_next_season():
+			print("PREP the next season would not start")
+		gs.season_wrap["seen"] = true
+		_quiet(gs)
+		return
+	if until == "held" or until == "brown":
+		gs.awards_nights["afl"] = "done"
+		gs.awards_nights["afl_beat"] = 0
+		if until == "brown":
+			gs.awards_nights["brownlow"] = "done"
+			gs.awards_nights.erase("brownlow_at")
+		return
+	if not (gs.season is Made):
+		gs.season = Made.new(gs.season)
+		for id in gs.season_tally.keys():
+			if not gs.season_tally[id].has("club"):
+				gs.season_tally.erase(id)      # the walk's own stand-in rows
+	gs.season.how = how
+	gs.season.mine = gs.my_club
+	var guard := 0
+	while not _there(gs, until) and guard < 40:
+		guard += 1
+		gs._advance_prep()
+		gs._advance_reset()
+		for step in gs._play_steps():
+			if step.call() != "":
+				break
+		_quiet(gs)
+		if guard % 6 == 0:
+			await walk.process_frame
 
 
 ## Whether the season has got as far as asked.

@@ -103,11 +103,11 @@ var _role_tabs: Array = []
 var _search_field: LineEdit
 ## The list the side is picked from: the one setup was given, else yours.
 var _list: Array = []
-## True when the side is only looked at, not edited (the opposition view): taps
-## open a profile, nothing moves, and the oval is mirrored - they kick the
-## other way.
+## True when the side is only looked at, not edited: taps open a profile, nothing moves.
 var _read_only := false
-## True when the side is another club's, so his load and mood stay hidden.
+## True when the side is another club's: his load and mood stay hidden, and the ground is
+## mirrored, as they kick the other way. Your own side, looked at or picked, always kicks
+## to the same end.
 var _rival := false
 ## Just the oval and the interchange, the right way round: a team that isn't
 ## anyone's opponent (the projected All-Australian team). Set before setup().
@@ -1486,7 +1486,7 @@ func _place_spots() -> void:
 			at = COMPACT[key]
 		# Across: the ground runs left to right, our goal on the left. Otherwise
 		# it runs up the screen, attacking upward.
-		if _read_only and not field_only:
+		if _rival and not field_only:
 			at = Vector2(-at.x, at.y)
 		var u := Vector2(at.x, at.y) if _across else Vector2(at.y, -at.x)
 		var centre := r.get_center() + Vector2(u.x * r.size.x * 0.5, u.y * r.size.y * 0.5)

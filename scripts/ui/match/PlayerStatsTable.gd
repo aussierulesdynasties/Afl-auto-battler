@@ -33,6 +33,7 @@ const DETAIL := [
 	["behinds", "behinds"], ["score_involvements", "score involvements"],
 	["goal_assists", "goal assists"], ["contested_marks", "contested marks"],
 	["dont_argues", "don't argues"], ["evaded_tackles", "evaded tackles"], ["intercepts", "intercepts"],
+	["contested_possessions", "contested possessions"],
 	["cba", "centre ball-up attendances"], ["inside50", "inside 50s"], ["rebounds", "rebound 50s"],
 	["one_percenters", "one percenters"], ["spoils", "spoils"], ["hitouts", "hit-outs"], ["hitouts_adv", "hit-outs to advantage"],
 	["clangers", "clangers"], ["frees_against", "frees against"],
@@ -109,18 +110,16 @@ func _rebuild() -> void:
 	UiKit.clear(_rows)
 	var head := UiKit.hbox(UiKit.Space.SLIM)
 	head.name = "StatsHeader"
-	var who := UiKit.line("Player", UiKit.SMALL, UiKit.MUTED)
+	var who := UiKit.line("Player", UiKit.SECONDARY, UiKit.MUTED)
+	who.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	who.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(who)
 	for c in _columns():
 		var key := str(c[0])
-		var b := Button.new()
+		var b := UiKit.btn(str(c[1]), UiKit.SECONDARY)
 		b.name = "Sort_" + key
-		b.text = str(c[1])
-		b.flat = true
+		UiKit.paint_tab(b, key == _sort)
 		b.custom_minimum_size = Vector2(int(c[2]), 44)
-		UiKit.set_font_size(b, UiKit.SMALL)
-		b.add_theme_color_override("font_color", UiKit.TEXT if key == _sort else UiKit.MUTED)
 		b.tooltip_text = "Sort by %s" % str(NAMES.get(key, key))
 		b.pressed.connect(func():
 			_sort = key
@@ -128,13 +127,15 @@ func _rebuild() -> void:
 		head.add_child(b)
 	_rows.add_child(head)
 	_rows.add_child(UiKit.rule())
+	var shaded := false
 	for p in _sorted():
-		_rows.add_child(_row(p))
+		_rows.add_child(_row(p, shaded))
+		shaded = not shaded
 	var key_bits: PackedStringArray = []
 	for c in _columns():
 		if str(c[0]) != "rating":
 			key_bits.append("%s %s" % [str(c[1]), str(NAMES.get(str(c[0]), ""))])
-	var legend := UiKit.lbl("  ·  ".join(key_bits), UiKit.SMALL, UiKit.MUTED)
+	var legend := UiKit.lbl("  ·  ".join(key_bits), UiKit.SECONDARY, UiKit.MUTED)
 	legend.name = "StatsKey"
 	legend.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_rows.add_child(UiKit.spacer(UiKit.Space.TIGHT))
@@ -185,42 +186,43 @@ func _sorted() -> Array:
 	return rows
 
 
-## A player's row: number and name in his club's ink, then his column numbers. Tapping it opens or closes
-## the rest of his line (distance in km, the other counts above nought, disposal efficiency).
-func _row(p: Dictionary) -> Control:
+## A player's row: his number and name in his club's ink, then his column numbers, every second row a
+## shade up so the eye keeps its line. Tapping it opens or closes the rest of his line (distance in km,
+## the other counts above nought, disposal efficiency).
+func _row(p: Dictionary, shaded := false) -> Control:
 	var v := UiKit.vbox(0)
 	var id := str(p["id"])
-	var b := Button.new()
+	var ink: Color = UiKit.club_ink_pair(str(_res.get("home", "")), str(_res.get("away", "")))[_side]
+	var b := UiParts.RowButton.new()
 	b.name = "PlayerRow_" + id
-	b.flat = true
-	b.custom_minimum_size.y = 34 if _wide else 40
-	b.mouse_filter = Control.MOUSE_FILTER_PASS
+	b.dress(Color.TRANSPARENT, UiKit.PANEL_ALT if _open == id else Color(UiKit.TEXT, 0.05 if shaded else 0.0), 0)
+	b.inset(0, UiKit.Space.TIGHT, UiKit.Space.SLIM)
+	b.least = 34.0 if _wide else 44.0
+	b.row.add_theme_constant_override("separation", UiKit.Space.SLIM)
 	b.pressed.connect(func():
 		_open = "" if _open == id else id
 		_rebuild())
+	UiKit.feel(b, "tick")
 	v.add_child(b)
-	var h := UiKit.hbox(UiKit.Space.SLIM)
-	h.set_anchors_preset(Control.PRESET_FULL_RECT)
-	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	b.add_child(h)
 	var st: Dictionary = p["stats"]
 	# His name in his club's ink, both clubs alike (director A1, 2026-10-14).
-	var who := UiKit.ellipsis("%d  %s" % [int(p["num"]), str(p["name"])], UiKit.SMALL,
-			UiKit.club_name_colour(UiKit.club_ink_pair(str(_res.get("home", "")), str(_res.get("away", "")))[_side]))
+	b.row.add_child(UiParts.guernsey(int(p["num"]), ink, UiKit.NAME))
+	b.row.add_child(UiKit.spacer(UiKit.Space.TIGHT))
+	var who := UiKit.person_line(str(p["name"]), UiKit.SECONDARY, UiKit.club_name_colour(ink))
 	who.name = "PlayerName_" + id
-	who.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	h.add_child(who)
+	b.row.add_child(who)
 	for c in _columns():
 		var key := str(c[0])
-		var text := MatchNotes.rating_text(float(p["rating"])) if key == "rating" \
-				else str(int(float(st.get(key, 0.0))))
-		var cell := UiKit.line(text, UiKit.BODY if key == "rating" else UiKit.SMALL,
-				UiKit.TEXT, key == "rating")
+		var rating := key == "rating"
+		var text := MatchNotes.rating_text(float(p["rating"])) if rating else str(int(float(st.get(key, 0.0))))
+		var cell := UiKit.figure(text, UiKit.HEADING) if rating else UiKit.line(text, UiKit.SECONDARY)
+		cell.name = "Cell_" + key
 		cell.custom_minimum_size.x = int(c[2])
 		cell.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		h.add_child(cell)
-	for n in h.find_children("*", "Control", true, false):
-		n.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		cell.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		b.row.add_child(cell)
+	for n in b.find_children("*", "Control", true, false):
+		(n as Control).mouse_filter = Control.MOUSE_FILTER_IGNORE
 	if _open == id:
 		var bits: PackedStringArray = []
 		for d in DETAIL:
@@ -237,9 +239,13 @@ func _row(p: Dictionary) -> Control:
 					and float(st.get("disposals", 0.0)) > 0.0:
 				bits.append("%d%% disposal efficiency" % MatchSim.disposal_efficiency(st))
 		var more := UiKit.lbl(", ".join(bits) if not bits.is_empty() else "No other stats.",
-				UiKit.SMALL, UiKit.MUTED)
+				UiKit.SECONDARY, UiKit.TEXT)
 		more.name = "PlayerDetail"
 		more.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		v.add_child(more)
-		v.add_child(UiKit.spacer(UiKit.Space.TIGHT))
+		var held := MarginContainer.new()
+		held.add_theme_constant_override("margin_left", UiKit.Space.GUTTER)
+		held.add_theme_constant_override("margin_bottom", UiKit.GAP)
+		held.add_theme_constant_override("margin_top", UiKit.Space.TIGHT)
+		held.add_child(more)
+		v.add_child(held)
 	return v

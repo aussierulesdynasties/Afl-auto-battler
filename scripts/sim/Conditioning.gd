@@ -429,6 +429,26 @@ static func _best_months(peak_w: int) -> String:
 	return a if a == b else "%s and %s" % [a, b]
 
 
+## The last week Peak for September is still building at full depth.
+static func _deep_week() -> int:
+	var pw := int(PEAK_WEEK["peak"])
+	var deep := 0
+	for w in range(pw + 1):
+		if shape("peak", w, pw) <= BUILD_FLOOR:
+			deep = w
+	return deep
+
+
+## The first week after Fast start's early peak that the side is heavier than steady.
+static func _heavy_week() -> int:
+	var fw := int(PEAK_WEEK["fast"])
+	var heavy := LAST_WEEK
+	for w in range(LAST_WEEK, fw, -1):
+		if shape("fast", w, fw) < 0.0:
+			heavy = w
+	return heavy
+
+
 ## What `plan` does at a department level: its gain and its cost, one line
 ## each (director 2026-11-10: "Gain / Cost everywhere", odds inside the line),
 ## the odds a peak lands on time inside the gain line.
@@ -438,23 +458,11 @@ static func plan_effect(plan: String, hp_level: int) -> String:
 	var lines: PackedStringArray = []
 	match plan:
 		"peak":
-			var pw := int(PEAK_WEEK["peak"])
-			# The last week the side is still building at full depth.
-			var deep := 0
-			for w in range(pw + 1):
-				if shape("peak", w, pw) <= BUILD_FLOOR:
-					deep = w
-			lines.append(PLAN_UP_PEAK % [_best_months(pw), pct(DRAIN_K * h), pct(INJURY_K * h), legs_pct(RESTORE_K * h)] + " " + odds_words(hp_level))
-			lines.append(PLAN_DOWN_PEAK % [month_of_week(deep), pct(DRAIN_K * b), legs_pct(CAP_K * b), pct(INJURY_K * b)])
+			lines.append(PLAN_UP_PEAK % [_best_months(int(PEAK_WEEK["peak"])), pct(DRAIN_K * h), pct(INJURY_K * h), legs_pct(RESTORE_K * h)] + " " + odds_words(hp_level))
+			lines.append(PLAN_DOWN_PEAK % [month_of_week(_deep_week()), pct(DRAIN_K * b), legs_pct(CAP_K * b), pct(INJURY_K * b)])
 		"fast":
-			var fw := int(PEAK_WEEK["fast"])
-			# The first week after the early peak that the side is heavier than steady.
-			var heavy := LAST_WEEK
-			for w in range(LAST_WEEK, fw, -1):
-				if shape("fast", w, fw) < 0.0:
-					heavy = w
-			lines.append(PLAN_UP_FAST % [_best_months(fw), pct(DRAIN_K * h), pct(INJURY_K * h)] + " " + odds_words(hp_level))
-			lines.append(PLAN_DOWN_FAST % [month_of_week(heavy), pct(DRAIN_K * b), legs_pct(CAP_K * b), pct(INJURY_K * b)])
+			lines.append(PLAN_UP_FAST % [_best_months(int(PEAK_WEEK["fast"])), pct(DRAIN_K * h), pct(INJURY_K * h)] + " " + odds_words(hp_level))
+			lines.append(PLAN_DOWN_FAST % [month_of_week(_heavy_week()), pct(DRAIN_K * b), legs_pct(CAP_K * b), pct(INJURY_K * b)])
 		"steady":
 			lines.append(PLAN_UP_STEADY)
 			lines.append(PLAN_DOWN_STEADY)
@@ -466,6 +474,71 @@ static func plan_effect(plan: String, hp_level: int) -> String:
 			lines.append(PLAN_DOWN_DEVELOP % [pct(DRAIN_K * d), legs_pct(CAP_K * d)])
 			lines.append_array(rotation_lines())
 	return "\n".join(lines)
+
+
+## plan_effect set out for the eye: the same sizes and odds from the same constants, one
+## thing a line. {"gain": [[what, words, when], ...], "cost": [...], "gain_when": "In
+## September", "cost_when": "Building through to June", "note"}; `what` is what the line is about
+## (StakeIcons.OF) and `note` the days the plan does not decide ("" for most).
+static func plan_facts(plan: String, hp_level: int) -> Dictionary:
+	var h := float(PEAK_HEIGHT[ClubBudget.clamp_level(hp_level)])
+	var b := -BUILD_FLOOR
+	match plan:
+		"peak":
+			return {
+				"gain_when": "In %s" % _best_months(int(PEAK_WEEK["peak"])),
+				"gain": [["slow~", "Tires %s slower" % pct(DRAIN_K * h), ""],
+						["injury", "%s fewer soft-tissue injuries" % pct(INJURY_K * h), ""],
+						["legs", "Up to %s more in the legs" % legs_pct(RESTORE_K * h), ""], _odds_fact(hp_level)],
+				"cost_when": "Building through to %s" % month_of_week(_deep_week()),
+				"cost": [["slow~", "Tires %s faster" % pct(DRAIN_K * b), ""],
+						["injury", "%s more soft-tissue injuries" % pct(INJURY_K * b), ""],
+						["legs", "%s less in the legs" % legs_pct(CAP_K * b), ""]],
+				"note": "",
+			}
+		"fast":
+			return {
+				"gain_when": "In %s" % _best_months(int(PEAK_WEEK["fast"])),
+				"gain": [["slow~", "Tires %s slower" % pct(DRAIN_K * h), ""],
+						["injury", "%s fewer soft-tissue injuries" % pct(INJURY_K * h), ""], _odds_fact(hp_level)],
+				"cost_when": "From %s through September" % month_of_week(_heavy_week()),
+				"cost": [["slow~", "Tires up to %s faster" % pct(DRAIN_K * b), ""],
+						["injury", "Up to %s more soft-tissue injuries" % pct(INJURY_K * b), ""],
+						["legs", "Up to %s less in the legs" % legs_pct(CAP_K * b), ""]],
+				"note": "",
+			}
+		"develop":
+			var d := -DEVELOP_LEVEL
+			var managed: Dictionary = MatchSim.ROTATION_POLICIES["hard"]
+			var usual: Dictionary = MatchSim.ROTATION_POLICIES["normal"]
+			return {
+				"gain_when": "All year",
+				"gain": [["development", "%s more development" % pct(DEVELOP_XP), "Players %d and under" % int(ClubBudget.YOUNG_AGE)],
+						["injury", "%s fewer soft-tissue injuries" % pct(INJURY_K * d), ""],
+						["role", "Players rest at %s legs, not %s" % [legs_pct(float(managed["role"])), legs_pct(float(usual["role"]))],
+								"So the side on the ground is fresher"]],
+				"cost_when": "All year",
+				"cost": [["slow~", "Tires %s faster" % pct(DRAIN_K * d), ""],
+						["legs", "%s less in the legs" % legs_pct(CAP_K * d), ""],
+						["role", "Our best rest at %s, not %s" % [legs_pct(float(managed["star"])), legs_pct(float(usual["star"]))],
+								"OVR %d and up: they play less of the match" % MatchSim.STAR_OVR]],
+				"note": rotation_lines()[2],
+			}
+	return {
+		"gain_when": "All year",
+		"gain": [["legs", "The same legs every week", "No heavy weeks, no extra soft-tissue risk"]],
+		"cost_when": "All year",
+		"cost": [["development-", "No peak", "No fresher in September than in March"]],
+		"note": "",
+	}
+
+
+## The odds a peak lands on time (odds_words) as one of plan_facts' lines.
+static func _odds_fact(hp_level: int) -> Array:
+	var p := on_time_pct(hp_level)
+	if p == "":
+		return ["other", "Peaks on time every season", "Within %d weeks of plan" % PLATEAU]
+	return ["other", "%s chance it peaks on time" % p, "Within %d weeks of plan, or else early or late" % PLATEAU]
 
 
 ## What the high-performance department does at a level (the Club budget):
