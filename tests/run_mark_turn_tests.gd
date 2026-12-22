@@ -89,7 +89,8 @@ func _note(st, who: int, clip: String) -> void:
 	_ran.append([str((st.oval.anim._once[who] as Dictionary).get("anim", "")) == clip, at])
 
 
-## Into the take and out of it he runs on: his hips never change pace in one frame (they went 27 cm in a
+## On his way to it a boot on the turf stays where it is (one went 0.34 m in a frame as his starting step gave way
+## to the run). Into the take and out of it he runs on: his hips never change pace in one frame (they went 27 cm in a
 ## frame, then 9), and the boot he has down as it ends stays down (it skated a metre).
 func _joins() -> void:
 	var a := -1
@@ -101,6 +102,14 @@ func _joins() -> void:
 	_check(a > 10 and b + 20 < _ran.size(), "He runs into the take and out of it")
 	if a <= 10 or b + 20 >= _ran.size():
 		return
+	var jumped := 0.0
+	for i in range(1, a):
+		for foot in [1, 2]:
+			var now: Vector3 = _ran[i][1][foot]
+			var was: Vector3 = _ran[i - 1][1][foot]
+			if maxf(now.y, was.y) < 0.035:
+				jumped = maxf(jumped, Vector2(now.x - was.x, now.z - was.z).length())
+	_check(jumped < 0.15, "No boot he has down jumps as he sets off and runs to it (%.2f m in a frame at most)" % jumped)
 	for join in [["in", a], ["out", b + 1]]:
 		var worst := 0.0
 		for i in range(int(join[1]) - 5, int(join[1]) + 15):
@@ -116,6 +125,28 @@ func _joins() -> void:
 			if maxf(now.y, was.y) < 0.06:
 				slid += Vector2(now.x - was.x, now.z - was.z).length()
 	_check(slid < 0.15, "The boot he has down as it ends stays down (it slid %.2f m)" % slid)
+
+
+## The shortest man on the ground and the tallest meet the ball with their hands and send it off their fist where
+## the code puts it: their legs carry them less far and farther through the take than the man it was measured on.
+## The spots are kept from the hips of the man it was measured on, so a shorter arm leaves a few centimetres
+## (0.09 m at most over the 36 men, half a degree of aim at 9 m); 0.12 m is the ball-in-hand check's own limit.
+func _sizes(st, clip: String, rel: float) -> void:
+	var anim = st.oval.anim
+	var m: Dictionary = anim._moments[clip]
+	var by: Array = range(36)
+	by.sort_custom(func(a: int, b: int) -> bool: return st.oval.players[a]["skel"].motion_scale < st.oval.players[b]["skel"].motion_scale)
+	_check(st.oval.players[by[35]]["skel"].motion_scale - st.oval.players[by[0]]["skel"].motion_scale > 0.03, "The men differ in size")
+	for i in [by[0], by[35]]:
+		var p: Dictionary = st.oval.players[i]
+		var off := []
+		for at in [[float(m["contact"]), anim._contact(i, m)], [rel, Vector3(anim._fist(i).x, 0.0, anim._fist(i).y)]]:
+			p["anim"].play(clip)
+			p["anim"].seek(at[0], true)
+			var seat: Vector3 = anim._turn_seat(p, at[0])[0]
+			off.append(Vector2(seat.x - at[1].x, seat.z - at[1].z).length())
+		_check(off[0] < 0.12, "A man of size %.2f marks it in his hands (%.3f m off)" % [p["skel"].motion_scale, off[0]])
+		_check(off[1] < 0.12, "And it leaves his fist where it should (%.3f m off)" % off[1])
 
 
 ## The clip's marked moments, its ball and the director's own numbers for it say the same mark, handball and way.
@@ -152,6 +183,7 @@ func _test_one_take() -> void:
 	var last := Vector3.INF
 	var held := 0
 	var left_at := -1.0
+	var met := INF
 	_ran.clear()
 	for i in 3600:
 		st.step(DT)
@@ -160,6 +192,8 @@ func _test_one_take() -> void:
 		var ball: Vector3 = st.oval.ball.position
 		if str(o.get("anim", "")) == clip and str(o.get("how", "")) == "handball" and not o.get("launched", false):
 			held += 1
+			if held == 1:
+				met = Vector2(ball.x, ball.z).distance_to(st.LAND)
 			seat_off = maxf(seat_off, ball.distance_to(anim.ball_at(who)))
 			askew = maxf(askew, acos(minf(absf((st.oval.ball.quaternion * Vector3.BACK).dot(anim.ball_axis(who))), 1.0)))
 			if last != Vector3.INF:
@@ -174,6 +208,7 @@ func _test_one_take() -> void:
 		_check(held > 45, "One clip from the mark to the handball (%d frames)" % held)
 		_check(seat_off < 0.12, "The ball stays in his right hand all the way round (%.3f m off at most)" % seat_off)
 		_check(askew < 0.05, "It lies in his hand as the clip has it, whichever way the sides kick (%.0f degrees off at most)" % rad_to_deg(askew))
+		_check(met < 0.25, "He takes it where it comes down (%.2f m from there)" % met)
 		_check(jump < 0.45, "It never jumps (%.2f m in a frame at most)" % jump)
 		_check(absf(left_at - rel) < 0.06, "It leaves as his fist goes through it (%.2f s, the clip's %.2f)" % [left_at, rel])
 	var got := false
@@ -184,4 +219,5 @@ func _test_one_take() -> void:
 	_check(got, "His teammate has it")
 	if here:
 		_joins()
+		_sizes(st, clip, rel)
 	st.oval.queue_free()
