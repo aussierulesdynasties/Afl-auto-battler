@@ -868,6 +868,69 @@ func _trial_marks(view: BrainView) -> Dictionary:
 	return got
 
 
+## TRIAL: one spread of the ruck's hand off its line, in radians (nothing when the trial is off).
+static func _trial_wild() -> float:
+	return deg_to_rad(float(OS.get_environment("TAPDEG"))) if OS.get_environment("TAPDEG") != "" else 0.0
+
+
+## TRIAL: man `m`'s run for the tap worth most, {way, w}, {} when none finds him: over nine places it may come down.
+func _trial_run(view: BrainView, ground: BrainGround, m: int, hit: float, at_hit: PackedVector2Array, by_then: PackedVector2Array,
+		wild: float, call: Dictionary) -> Dictionary:
+	var from := Vector2(view.ball_pos.x, view.ball_pos.y) + Vector2(view.ball_vel.x, view.ball_vel.y) * hit
+	var near := PackedInt32Array()
+	for i in view.roster.size():
+		if i != m and not _rucks.has(i) and minf(at_hit[i].distance_to(from), by_then[i].distance_to(from)) < 16.0:
+			near.append(i)
+	var ways := _ways(view.pos_of(m), _attack)
+	if OS.get_environment("TAPWAYS") == "all":
+		ways = []
+		for k in 24:
+			ways.append(_attack.normalized().rotated(deg_to_rad(15.0 * k)) if _attack != Vector2.ZERO else Vector2.RIGHT.rotated(deg_to_rad(15.0 * k)))
+	if not call.is_empty() and int(call["man"]) == m and _moves(view, m):
+		ways = [call["way"]]
+	var best := {}
+	var most := -INF
+	var up := (0.5 * _g * _react * _react - _hit_high) / _react
+	for way in ways:
+		var at := _on_the_run(view, m, way, hit + _react)
+		var line := at - from
+		var far := line.length()
+		if far <= 0.0 or not ground.on_ground(at):
+			continue
+		if OS.get_environment("TAPBLOCK") == "1" and absf(line.angle_to(Vector2(float(_side), 0.0))) < deg_to_rad(50.0):
+			continue
+		var pace := far / _react
+		var across := wild * far
+		var along := sqrt(pow(wild * _react * absf(pace * pace / (_g * _react - up) - up), 2.0) + pow(0.06 * far * _g * _react / (_g * _react - up), 2.0))
+		var e := line / far
+		var runs := (at - _on_the_run(view, m, way, hit + _react - LOOK_S)) / LOOK_S
+		var ours := 0.0
+		var theirs := 0.0
+		for p in [-1, 0, 1]:
+			for q in [-1, 0, 1]:
+				var share := (2.0 / 3.0 if p == 0 else 1.0 / 6.0) * (2.0 / 3.0 if q == 0 else 1.0 / 6.0)
+				var flies := (line + e * (sqrt(3.0) * along * p) + e.orthogonal() * (sqrt(3.0) * across * q)) / _react
+				var first := _a_hand_on(from - (at - runs * _react), flies - runs, float(_highs[m]))
+				var side := _side if first < INF else 0
+				for i in near:
+					var his := _a_hand_on(from - at_hit[i], flies - (by_then[i] - at_hit[i]) / _react, float(_highs[i]))
+					if his < first or (his == first and his < INF and int(view.roster[i]["side"]) != _side):
+						first = his
+						side = int(view.roster[i]["side"])
+				if side == _side:
+					ours += share
+				elif side != 0:
+					theirs += share
+		if ours <= 0.0:
+			continue
+		var clear: bool = range(view.roster.size()).all(func(i): return int(view.roster[i]["side"]) == _side or by_then[i].distance_to(at) > _clear)
+		var w := ours * _ours("directed" if clear else "hard", at) - theirs * _theirs("loose", at)
+		if w > most:
+			most = w
+			best = {"way": way, "w": w, "ours": ours, "at": at}
+	return best
+
+
 ## The match's DNA table (BrainWorld.make reads the tags from it).
 func dna_table() -> BrainDNA:
 	return _dna
@@ -2530,7 +2593,7 @@ func _taps_to(view: BrainView, ground: BrainGround, dice) -> int:
 			at_hit[i] = at_hit[j] + view.pos_of(i) - view.pos_of(j)
 			by_then[i] = by_then[j] + view.pos_of(i) - view.pos_of(j)
 	var call := _called()
-	if not call.is_empty() and (call["missed"] or (int(call["man"]) >= 0 \
+	if not call.is_empty() and (call["missed"] or (_trial_wild() == 0.0 and int(call["man"]) >= 0 \
 			and _finds(view, int(call["man"]), call["way"], hit, at_hit, by_then))):
 		return int(call["man"])
 	var made := {"n": _this_throw(), "man": -1, "way": Vector2.ZERO, "off": -1.0, "missed": false}
@@ -2538,11 +2601,23 @@ func _taps_to(view: BrainView, ground: BrainGround, dice) -> int:
 		var look: float = dice.randf() if dice != null else 1.0
 		made["missed"] = _opposite >= 0 and look < miss_chance(_vision_now(view), _pressure_of(view, _opposite))
 	var most := -INF
+	var wild := _trial_wild()
 	for m in _winners:
 		var plays := _dna.holds(str(view.roster[m]["id"]), "Playmaker")
 		if made["missed"]:
 			if plays and int(made["man"]) < 0:
 				made["man"] = m
+			continue
+		if wild > 0.0:
+			var got := _trial_run(view, ground, m, hit, at_hit, by_then, wild, call)
+			if got.is_empty():
+				continue
+			var worth := _tilted(float(got["w"]), _dna.pull(str(view.roster[m]["id"]), ["Playmaker/gets the tap"]))
+			if worth > most:
+				most = worth
+				made["man"] = m
+				made["way"] = got["way"]
+				made["off"] = view.t + _waits(view, m) if _moves(view, m) else -1.0
 			continue
 		var run := _run_for_it(view, ground, m, hit, at_hit, by_then)
 		if run.is_empty():

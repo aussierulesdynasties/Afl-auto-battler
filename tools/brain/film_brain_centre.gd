@@ -17,8 +17,8 @@ extends "res://tools/brain/draw_brain_log.gd"
 ## tag=Jarrod Berry>Nick Daicos@IR sets the one to tag the other from that position in the square,
 ## changing places with the man who has it (no coach sets a tag yet, row 233; only a man with
 ## the Tagger DNA can be set to); watch=... is a line across the top of the film, and each man it
-## names has his surname in yellow beside his disc, so he can be found. The clubs' men by their
-## real names.
+## names has his surname in yellow near his disc, with a line to him, so he can be found. The
+## clubs' men by their real names.
 ##
 ## writes the world's own log, OUTDIR/<ground>_<HOME>_<AWAY>_<SEED>.poslog.jsonl, and the pictures,
 ## OUTDIR/frames/frame_0000.png and on; then, for the film,
@@ -35,6 +35,9 @@ const FONT_WATCH := 21
 const EVENT_LINES := 10
 const RING := Color("#ffd23f")
 const TOO_FAST := Color("#ff5a5a")
+## How far off his disc a watched man's name stands, in discs, and the line between them, in pixels.
+const NAME_OUT := 1.25
+const NAME_LINE_PX := 1.5
 ## The most steps the world takes: 30 s at its 1/40 s.
 const MOST_STEPS := 1200
 ## The strip under the whole ground that says what the film shows, in pixels.
@@ -75,8 +78,10 @@ var _events: Array = []
 ## The line across the top, from watch=, and who is set to tag whom, from tag=.
 var _watch := ""
 var _tag_line := ""
-## The men the line across the top names.
+## The men the line across the top names, and which of PLACES each one's name last had in each view
+## ("man radius" -> place), so that it does not jump from side to side.
 var _named: Array = []
+var _name_at := {}
 ## When the umpire threw it up.
 var _thrown := NAN
 ## Each man's top speed in m/s and his name, as the world has them.
@@ -433,23 +438,30 @@ func _paint_ball_now(ci: Control, xf: Transform2D, r: float, ring: float, discs:
 
 ## Where words `size` across go beside a disc of radius `r` at `at`: the first place round it
 ## (PLACES) clear of every box in `taken`, which it adds its own to; with none clear, under it.
-func _beside(at: Vector2, r: float, size: Vector2, taken: Array) -> Vector2:
+## A watched man's name (`key`, his in _name_at) stands further off, and keeps the place it had
+## while that is clear.
+func _beside(at: Vector2, r: float, size: Vector2, taken: Array, key := "") -> Vector2:
+	var off := r * NAME_OUT if key != "" else 0.0
+	var had := int(_name_at.get(key, 0))
 	var first := Vector2.INF
-	for d in PLACES:
-		var dir: Vector2 = d
-		var centre := at + Vector2(dir.x * (r + 2.0 + size.x * 0.5), dir.y * (r + 1.0 + size.y * 0.5))
+	for n in PLACES.size():
+		var place := (had + n) % PLACES.size()
+		var dir: Vector2 = PLACES[place]
+		var centre := at + Vector2(dir.x * (r + 2.0 + off + size.x * 0.5), dir.y * (r + 1.0 + off + size.y * 0.5))
 		if first == Vector2.INF:
 			first = centre
 		var box := Rect2(centre - size * 0.5, size)
 		if _is_clear(box, taken):
 			taken.append(box)
+			if key != "":
+				_name_at[key] = place
 			return centre
 	taken.append(Rect2(first - size * 0.5, size))
 	return first
 
 
-## Man `i`'s speed now beside his disc of radius `r` at `at`, after his surname and in yellow when he
-## is one to watch: red when above his top.
+## Man `i`'s speed now beside his disc of radius `r` at `at`, after his surname and in yellow with a
+## line to him when he is one to watch: red when above his top.
 func _speed_words(ci: Control, at: Vector2, r: float, i: int, size: int, taken: Array) -> void:
 	var words := "" if is_nan(_speed(i)) else "%.1f" % _speed(i)
 	var px := size
@@ -460,8 +472,11 @@ func _speed_words(ci: Control, at: Vector2, r: float, i: int, size: int, taken: 
 	if words == "":
 		return
 	var box := Vector2(_font.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x + 4.0, float(px) + 2.0)
-	_text_centred(ci, _beside(at, r, box, taken), words, px,
-			TOO_FAST if _too_fast(i) else (RING if i in _named else TEXT), OUTLINE)
+	var centre := _beside(at, r, box, taken, "%d %.0f" % [i, r] if i in _named else "")
+	if i in _named:
+		var near := at.clamp(centre - box * 0.5, centre + box * 0.5)
+		ci.draw_line(at + (near - at).normalized() * r, near, RING, NAME_LINE_PX, true)
+	_text_centred(ci, centre, words, px, TOO_FAST if _too_fast(i) else (RING if i in _named else TEXT), OUTLINE)
 
 
 ## `men` with the ones to watch first, so that their names have first pick of the room.
@@ -531,7 +546,7 @@ func _paint_close(ci: Control) -> void:
 
 ## What the film shows, under the whole ground.
 func _paint_film_key(ci: Control) -> void:
-	var key := ["Each disc is a man in his guernsey, and beside it his speed now in m/s (for the men in the yellow box, in the close view).",
+	var key := ["Each disc is a man in his guernsey, and beside it his speed now in m/s (in the yellow box, on the close view). Yellow names: men to watch.",
 			"Close view: his number on his disc; a line from it is one second of his running; ringed, the man with the ball (red dot).",
 			"A ball in the air: red, its shadow on the grass under it and its height beside it. A speed in red would be above the man's own top."]
 	for n in key.size():

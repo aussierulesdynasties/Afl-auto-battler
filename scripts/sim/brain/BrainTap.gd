@@ -179,6 +179,12 @@ func tap(from: Vector3, v_in: Vector3, body: Vector3, aim: Vector2, dice: Random
 		return {}
 	var n: Vector3 = p["n"]
 	var planned := float(p["arm"])
+	if OS.get_environment("TAPDEG") != "":   # TRIAL
+		var wild := deg_to_rad(float(OS.get_environment("TAPDEG")))
+		n = n.rotated(Vector3(0.0, 0.0, 1.0), dice.randfn(0.0, wild))
+		var level := n.cross(Vector3(0.0, 0.0, 1.0))
+		if level.length() > 1e-6:
+			n = n.rotated(level.normalized(), dice.randfn(0.0, wild))
 	var arm := clampf(planned * (1.0 + dice.randfn(0.0, _arm_cv)), 0.0, _arm_max)
 	var palm := n * arm + body
 	var out := hit(v_in, n, palm)

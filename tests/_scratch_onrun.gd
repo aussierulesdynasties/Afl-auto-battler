@@ -70,6 +70,11 @@ func _run() -> void:
 							print("TAP %d for %s at %.1f m/s, aimed %.1f m from him, down in %.2f s, comes down %.1f m from the aim" % [int(args[3]) + k, names[meant], him.vel.length(),
 									aim.distance_to(him.pos), float(w.ball.landing(w.ball.pos, w.ball.vel).get("t", 0.0)),
 									Vector2(w.ball.landing(w.ball.pos, w.ball.vel)["at"].x, w.ball.landing(w.ball.pos, w.ball.vel)["at"].y).distance_to(aim)])
+						var off_palm: Vector3 = w.last_tap["vel"]
+						var down: Dictionary = w.ball.landing(w.ball.pos, w.ball.vel)
+						var went := Vector2(down["at"].x, down["at"].y) - Vector2(w.last_tap["from"].x, w.last_tap["from"].y)
+						print("PALM %d %.1f m/s off the palm, arm %.1f, lands %.2f m from the hit, %.0f off straight ahead" % [int(args[3]) + k, off_palm.length(), float(w.last_tap["arm"]),
+								went.length(), absf(rad_to_deg(went.angle_to(Vector2(1.0 if hitter < 18 else -1.0, 0.0))))])
 					"handball":
 						by = "handball"
 						meant = int(w._meant_for)

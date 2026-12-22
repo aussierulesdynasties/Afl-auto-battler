@@ -43,6 +43,7 @@ func run() -> void:
 	_t("_test_the_man_sooner_to_the_drop_goes_for_it")
 	_t("_test_he_keeps_running_for_a_ball_he_will_still_meet")
 	_t("_test_he_and_the_ball_get_there_together")
+	_t("_test_he_does_not_slow_as_he_takes_it")
 	_t("_test_every_job_end_is_known")
 	_t("_test_far_off_handball_changes_nothing")
 	_t("_test_back_runs_with_his_man")
@@ -1147,6 +1148,66 @@ func _test_he_and_the_ball_get_there_together() -> void:
 		_check(absf(goes - best) < 1e-3 if not hangs else (goes > 0.0 and goes < 0.6 * best),
 				"%s he is going %.1f m/s a second on, his best being %.1f: %s" % [
 				"a ball hanging in the air" if hangs else "a ball on the ground 6 m off", goes, best, str(out)])
+
+
+## A man who takes it on the run does not slow for having it ("collecting it on the run",
+## DIR-2026-12-13-ONTHERUN): until he can have made anything of it, reaction_s on, he is never going slower
+## than he took it, coming to a ball in the air from anywhere round it, or off up the ground as a
+## team-mate's handball finds him, whichever side has it.
+func _test_he_does_not_slow_as_he_takes_it() -> void:
+	var c := _slot_index("C")
+	var took := 0
+	var bad: Array = []
+	for far in [3.0, 4.0, 5.0, 6.0]:
+		for turn in 6:
+			var w = _after_the_hit([[c, Vector2(2.0, 1.0) + Vector2(far, 0.0).rotated(turn * PI / 3.0)]])
+			if w == null:
+				return
+			w.ball.launch(Vector3(-2.0, 1.0, 2.4), Vector3(2.0, 0.0, 8.5))
+			var kept := _his_pace_as_he_takes_it(w, c)
+			if kept[0] > 1.0:
+				took += 1
+				if kept[1] < kept[0] - 1e-3:
+					bad.append("%.0f m off, turn %d: took it at %.1f m/s, then %.1f" % [far, turn, kept[0], kept[1]])
+	_check(bad.is_empty() and took >= 12, "%d of 24 took it going, and none slowed for it: %s" % [took, str(bad.slice(0, 4))])
+	for side in [1, -1]:
+		var own := 0 if side == 1 else 18
+		var to := own + c
+		var by := own + _slot_index("IR")
+		var up := Vector2(float(side), 0.0)
+		var w = _choice_world(by, [[by, up * -2.0 + Vector2(0.0, 3.0), 70, 50], [to, Vector2.ZERO, 70, 50]])
+		if w == null:
+			return
+		w._holder = by
+		w._held_from = w.steps - w.react_steps
+		w.happen("gather", by)
+		var gives := PlanMind.new()
+		gives.plays[by] = {"ball": "handball", "to": to}
+		w._minds[by] = gives
+		w.men[to]["move"].set_velocity(up * 6.0)
+		w.men[to]["move"].set_target(up * 60.0)
+		var kept := _his_pace_as_he_takes_it(w, to)
+		_check(w.ok() and kept[0] > 5.9 and kept[1] >= kept[0] - 1e-3, "%s, a handball to a man off up the ground: he takes it at %.1f m/s and is never under %.1f %s" % [
+				"home" if side == 1 else "away", kept[0], kept[1], _said(w)])
+
+
+## [how fast man `i` is going as he gets the ball in `w`, the slowest he goes from then until just before he can
+## answer having it], or [-1, INF] when somebody else gets it or nobody does.
+func _his_pace_as_he_takes_it(w, i: int) -> Array:
+	for n in 160:
+		w.step()
+		if _just_now(w).any(func(h): return str(h[0]) == "gather"):
+			break
+	if int(w.ball.holder) != i:
+		return [-1.0, INF]
+	var had: float = w.men[i]["move"].vel.length()
+	var least := INF
+	for n in w.react_steps - 1:
+		w.step()
+		if int(w.ball.holder) != i:
+			break
+		least = minf(least, w.men[i]["move"].vel.length())
+	return [had, least]
 
 
 ## Dice that always say yes: the man tries every chance he is given (a holder's 12 in 20
