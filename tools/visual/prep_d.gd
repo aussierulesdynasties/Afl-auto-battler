@@ -9,6 +9,8 @@ extends RefCounted
 ##   prep:pay/<share>        the offer at that share of his ask, in percent (pay/70)
 ##   prep:term/<years>/<shape>   the offer's seasons and shape
 ##   prep:deal/<club>/<mine>/<theirs>   the trade built: my_list / their list places, "-" for none, "p0" for the first pick
+##   prep:asked/<n>          every club's answer about our n-th best man (the trade tab open)
+##   prep:clubs              the list of clubs to trade with
 ##   prep:measure            prints how wide the page's words are
 
 
@@ -30,6 +32,18 @@ static func run(walk: SceneTree, state: String) -> void:
 			walk.scene._show_talks()
 			await _wait(walk, 6)
 		"deal": await _deal(walk, p[1], p[2], p[3])
+		"asked":
+			var Rate = load("res://scripts/sim/Rating.gd")
+			var men: Array = walk.gs.my_list.duplicate()
+			men.sort_custom(func(a, b): return int(Rate.ovr(a)) > int(Rate.ovr(b)))
+			walk.scene._asked_id = str(men[int(p[1])]["id"])
+			walk.scene._asked = walk.gs.ask_around(walk.scene._asked_id)
+			walk.scene._show_asked()
+			await _wait(walk, 8)
+		"clubs":
+			walk.scene._choosing_club = true
+			walk.scene._build()
+			await _wait(walk, 8)
 		"measure": _measure()
 
 
@@ -92,6 +106,19 @@ static func _offers(walk: SceneTree) -> void:
 	gs.trade_requests[str(gs.my_list[6]["id"])] = {"club": gs.my_club, "why": "home", "to": [rivals[2], rivals[5]]}
 	gs.trade_requests[str(gs.my_list[11]["id"])] = {"club": gs.my_club, "why": "games", "to": [rivals[4]], "talked": true}
 	gs.trade_requests[str(gs.season.lists[rivals[3]][5]["id"])] = {"club": rivals[3], "why": "home", "to": [gs.my_club]}
+	# Two clubs after men of ours: a pick for one, a player and a pick for another.
+	var Rate = load("res://scripts/sim/Rating.gd")
+	var best := func(list: Array) -> Array:
+		var out := list.duplicate()
+		out.sort_custom(func(a, b): return int(Rate.ovr(a)) > int(Rate.ovr(b)))
+		return out
+	var ours: Array = best.call(gs.my_list)
+	var a := str(rivals[1])
+	var b := str(rivals[7])
+	gs.trade_offers.append({"club": a, "give": [str(gs.club_picks(a)[0]["id"])], "take": [str(ours[9]["id"])], "status": "open", "table": true})
+	gs.trade_offers.append({"club": b, "give": [str(best.call(gs.season.lists[b])[8]["id"]), str(gs.club_picks(b)[1]["id"])],
+			"take": [str(ours[4]["id"])], "status": "open"})
+	print("OFFERS now ", gs.open_trade_offers())
 
 
 static func _expiring(walk: SceneTree) -> Array:

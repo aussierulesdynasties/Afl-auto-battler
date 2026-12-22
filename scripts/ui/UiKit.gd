@@ -1342,14 +1342,14 @@ class FitLine extends Label:
 		if now != _small:
 			_full = now
 		var fs := _full
-		var said := ""
-		for c in choices:
-			if _wide(c) <= size.x + 0.5:
-				said = c
+		var at := -1
+		for i in choices.size():
+			if _wide(choices[i]) <= size.x + 0.5:
+				at = i
 				break
-		if said == "":
-			said = choices[choices.size() - 1]
-			fs = maxi(floori(_full * size.x / maxf(1.0, _wide(said))), ceili(_full * LEAST))
+		var said := choices[at]
+		if at == -1:
+			fs = clampi(floori(_full * size.x / maxf(1.0, _wide(said))), ceili(_full * LEAST), _full)
 		_small = fs if fs != _full else 0
 		if fs != now:
 			UiKit.set_font_size(self, fs, "font_size", true)

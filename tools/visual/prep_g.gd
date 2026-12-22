@@ -4,6 +4,7 @@ extends RefCounted
 ##   play/<n>            n rounds of made-up scores: a ladder, a form line, a last match
 ##   disk                the career is saved and dropped from memory, as when the game is started again
 ##   disk2               the same, with the save from before it kept too (Restore last good save)
+##   saves/<n>           saved n times, a round apart, the career still in memory (Settings' earlier saves)
 ##   none                no career and no save
 ##   broken, newer       a save that cannot be read; one from a newer version
 ##   made                a Club Forge club kept, and the save on disk is its career
@@ -29,6 +30,12 @@ static func run(walk: SceneTree, state: String) -> void:
 			for i in (2 if p[0] == "disk2" else 1):
 				gs.save_career()
 			gs.reset()
+		"saves":
+			gs.delete_saved_career()
+			for i in int(p[1]):
+				gs.save_career()
+				_play(walk, 1)
+			gs.save_career()
 		"none":
 			gs.delete_saved_career()
 			gs.reset()

@@ -14,6 +14,8 @@ extends RefCounted
 ##   open/<k>           the k-th prospect's sheet; open/taken one a rival took
 ##   filter/<ROLE>      a position; search/<text> the search
 ##   tab/<key>          pool, picks, squad, order
+##   fold/<n>           the first n rows of the order in view, opened
+##   mypick/<n>         the n-th of our picks on My list, tapped
 ##   measure            print the width of the words a row has to hold
 
 
@@ -49,6 +51,11 @@ static func run(walk: SceneTree, state: String) -> void:
 			await _wait(walk, 6)
 		"tab":
 			walk.scene.call("_select_tab", arg)
+			await _wait(walk, 6)
+		"fold": await _fold(walk, int(arg))
+		"mypick":
+			var cells: Array = walk.scene.find_children("MyPick_*", "Button", true, false)
+			(cells[mini(int(arg), cells.size() - 1)] as Button).pressed.emit()
 			await _wait(walk, 6)
 		"measure": _measure()
 
@@ -162,6 +169,15 @@ static func _open(walk: SceneTree, arg: String) -> void:
 	else:
 		id = str(d.board("", "", "", "overall", true)[int(arg)]["id"])
 	walk.scene.call("_open_player", id)
+	await _wait(walk, 8)
+
+
+static func _fold(walk: SceneTree, n: int) -> void:
+	var clock: int = walk.scene.call("_clock_pick")
+	for i in n:
+		var row: Node = walk.scene.find_child("OrderRow_%d" % (clock - 1 + i * 2), true, false)
+		if row != null:
+			(row as Button).pressed.emit()
 	await _wait(walk, 8)
 
 
