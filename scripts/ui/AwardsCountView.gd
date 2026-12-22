@@ -850,7 +850,7 @@ func _row(r: Dictionary, band: bool) -> Control:
 			flag.name = "Ineligible"
 			flag.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			after.add_child(flag)
-	var total := UiKit.line(str(int(r["total"])), StatsAwards.FIGURE_SIZE, UiKit.TEXT, true)
+	var total := UiKit.line(str(int(r["total"])), UiKit.NAME, UiKit.TEXT, true)
 	total.name = "Total"
 	total.custom_minimum_size.x = TOTAL_W
 	total.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT

@@ -12172,13 +12172,13 @@ func pick_story(year: int, rnd: int, origin: String) -> String:
 		return ""
 	var holder := pick_owner_of(year, rnd, origin)
 	if holder == origin:
-		var whose := "Your own" if holder == my_club else "%s's own" % GameDB.club_name(holder)
+		var whose := "Your own" if holder == my_club else "%s own" % CopyRules.possessive(GameDB.club_name(holder))
 		if year == season_year and season != null and season.ladder.has(origin):
 			whose += ", %s on the ladder" % ordinal(club_position(origin))
 		return whose
 	var got: Dictionary = pick_got.get("%d:%d:%s" % [year, rnd, origin], {})
 	if got.is_empty():
-		return "%s's pick, traded in" % GameDB.club_name(origin)
+		return "%s pick, traded in" % CopyRules.possessive(GameDB.club_name(origin))
 	var prev := str(got.get("from", ""))
 	var words: Array = []
 	for g in got.get("gave", []):
@@ -12194,7 +12194,7 @@ func pick_story(year: int, rnd: int, origin: String) -> String:
 		what = "%s and %d more" % [words[0], words.size() - 1]
 	var from_words := "you" if prev == my_club else GameDB.club_name(prev)
 	var line := ("From %s" % from_words) if prev == origin else (
-			"%s's pick, from %s" % [GameDB.club_name(origin), from_words])
+			"%s pick, from %s" % [CopyRules.possessive(GameDB.club_name(origin)), from_words])
 	if what != "":
 		line += ", for " + what
 	return line + ", %d trade period" % int(got.get("season", year))
@@ -12217,7 +12217,7 @@ func pick_order_line() -> String:
 			var lead := "Your first pick:" if season.is_regular_done() else "Your first pick today:"
 			var line := "%s No. %d" % [lead, at]
 			if str(origin) != my_club:
-				line += ", %s's" % GameDB.club_name(str(origin))
+				line += ", %s" % CopyRules.possessive(GameDB.club_name(str(origin)))
 			return line + "."
 	return "You hold no pick in the first %d rounds of this draft." % trade_pick_rounds(year)
 

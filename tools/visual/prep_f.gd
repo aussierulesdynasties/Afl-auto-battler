@@ -1,0 +1,285 @@
+extends RefCounted
+## Believable seasons for the stats, finals, awards and almanac pictures. There is no match engine, so
+## each result is made up here (sides picked by the game, figures by role and rating) and handed to the
+## game's own week steps: the ladder, tallies, votes, awards nights, honour roll and almanac are all its own.
+##
+##   prep:<how>.<until>[.<until>...]
+## how:   good (a finals side) | mid | bad | spoon | flag (wins every final) | final (loses the Grand Final)
+##        | semi (out in a semi final) | wild (out in the wildcard round)
+## until: a number (that many rounds played) | ha (every round played, finals not begun) | f2..f5 (that finals
+##        week next) | end (the season over and its books closed) | next (the next season, before round 1)
+##        | held (AFL Awards night held) | brown (Brownlow count held)
+
+
+## The season with made-up matches in place of the engine's.
+class Made extends Season:
+	## What my club's season is like (the "how" above), and my club.
+	var how := "good"
+	var mine := ""
+	var rng := RandomNumberGenerator.new()
+
+	func _init(from: Season) -> void:
+		super(from.clubs, from.lists, from.seed, from.year)
+		for k in ["clubs", "lists", "fixture", "results", "ladder", "round_index", "seed", "finals", "selections",
+				"plans", "fitness_plans", "year", "rules"]:
+			set(k, from.get(k))
+		rng.seed = from.seed * 31 + from.year
+
+	func start_week() -> Dictionary:
+		return {}
+
+	func play_round() -> Array:
+		var played := []
+		var gather := round_index == gather_round()
+		for m in fixture[round_index]:
+			var res := made(m["home"], m["away"], "")
+			res["round"] = round_index + 1
+			res["label"] = round_label(round_index)
+			if gather:
+				res["venue"] = round_venue(round_index, str(res["home"]), str(res["away"]))
+			record_regular(res)
+			played.append(res)
+		results.append(played)
+		round_index += 1
+		recalc_ladder()
+		return played
+
+	func play_finals_week() -> Array:
+		if finals.is_empty() or bool(finals["done"]):
+			return []
+		var played := []
+		for pair in _finals_ready():
+			var res := made(pair[1]["home"], pair[1]["away"], str(pair[1]["tag"]))
+			record_final(pair[1], res)
+			played.append(res)
+		complete_finals_week(played)
+		return played
+
+	## How far my club's margin is moved: by the season's kind, and in a final to the ending asked for.
+	func push(code: String, tag: String) -> float:
+		if code != mine:
+			return 0.0
+		var stage := {"WC": 1, "QF": 2, "EF": 2, "SF": 3, "PF": 4, "GF": 5}
+		var week := int(stage.get(tag.left(2), 0))
+		if week > 0:
+			var out: int = {"flag": 99, "final": 5, "semi": 3, "wild": 1}.get(how, 3)
+			return -60.0 if week >= out else 60.0
+		return {"good": 17.0, "flag": 24.0, "final": 20.0, "semi": 13.0, "wild": 2.0, "mid": 0.0,
+				"bad": -16.0, "spoon": -48.0}.get(how, 0.0)
+
+	func made(home: String, away: String, tag: String) -> Dictionary:
+		var db := GameDB_ref()
+		var sq := [Squad.new(db.club_name(home), lists[home], true, home, selections.get(home, {})),
+				Squad.new(db.club_name(away), lists[away], false, away, selections.get(away, {}))]
+		var gap: float = (sq[0].strength() - sq[1].strength()) * 2.4 + 5.0 + push(home, tag) - push(away, tag)
+		gap += rng.randfn(0.0, 27.0) if absf(push(home, tag) - push(away, tag)) < 50.0 else rng.randfn(0.0, 9.0)
+		var total := rng.randfn(166.0, 20.0)
+		var goals := []; var behinds := []
+		for side in 2:
+			var pts := clampf(total * 0.5 + (gap * 0.5 if side == 0 else -gap * 0.5), 26.0, 170.0)
+			var g := maxi(3, roundi(pts / 6.0 * rng.randf_range(0.82, 0.92)))
+			goals.append(g)
+			behinds.append(maxi(2, roundi(pts - g * 6.0)))
+		if goals[0] * 6 + behinds[0] == goals[1] * 6 + behinds[1] and (tag != "" or rng.randf() < 0.7):
+			behinds[0] += 1
+		var score := [goals[0] * 6 + behinds[0], goals[1] * 6 + behinds[1]]
+		var roster := []; var stats := {}; var team := []
+		for side in 2:
+			var men: Array = sq[side].ground + sq[side].bench
+			var r := []
+			for p in men:
+				r.append({"id": str(p["id"]), "num": int(p["num"]), "name": db.player_display_name(p),
+						"role": str(p["role"]), "list_role": str(p.get("own_role", p["role"])),
+						"club": [home, away][side], "overall": int(Rating.ovr(p)), "line": str(p.get("line", ""))})
+				stats[str(p["id"])] = line_of(p, clampf((score[side] - score[1 - side]) / 200.0, -0.3, 0.3))
+			roster.append(r)
+			_share(men, stats, "goals", goals[side])
+			_share(men, stats, "behinds", behinds[side])
+			team.append(_team(men, stats, goals[side], behinds[side]))
+		var quarters := []; var qg := []; var qb := []; var left := [goals.duplicate(), behinds.duplicate()]
+		for q in 4:
+			var a := []; var b := []
+			for side in 2:
+				var g: int = left[0][side] if q == 3 else mini(left[0][side], roundi(goals[side] / 4.0 + rng.randf_range(-1.6, 1.6)))
+				var h: int = left[1][side] if q == 3 else mini(left[1][side], roundi(behinds[side] / 4.0 + rng.randf_range(-1.2, 1.2)))
+				g = maxi(0, g); h = maxi(0, h)
+				left[0][side] -= g; left[1][side] -= h
+				a.append(g); b.append(h)
+			qg.append(a); qb.append(b)
+			quarters.append([a[0] * 6 + b[0], a[1] * 6 + b[1]])
+		return {"roster": roster, "bench": [[], []], "score": score, "goals": goals, "behinds": behinds,
+				"quarters": quarters, "scoring": [], "q_goals": qg, "q_behinds": qb, "team": team, "players": stats,
+				"exertion": {}, "events": [], "winner": 0 if score[0] > score[1] else (1 if score[1] > score[0] else -1),
+				"margin": absi(score[0] - score[1]), "home": home, "away": away, "tactics_history": [],
+				"talks": [], "weather": "perfect", "weather_start": "", "weather_turned_after": 0, "breeze_side": 0,
+				"timeline": [], "quarter_teams": [], "extra_time": false, "impact": [{}, {}], "impact_by": [{}, {}], "moments": [],
+				"interchanges": [0, 0], "duels": {}, "roam_pairs": {}, "duel_changes": [], "matchups": [{}, {}],
+				"interceptor": ["", ""], "interceptor_changes": [], "injuries": [], "reports": [], "tag_drops": []}
+
+	## A man's day by his position and rating: the middle of each figure, then his own luck.
+	const MEANS := {
+		"MID": {"kicks": 12.5, "handballs": 10.5, "contested_possessions": 9.0, "ground_ball_gets": 6.0, "marks": 4.0,
+			"contested_marks": 0.2, "intercept_marks": 0.4, "tackles": 4.4, "clearances": 4.0, "cba": 14.0, "inside50": 4.0,
+			"rebounds": 1.4, "metres_gained": 390.0, "running_bounces": 0.6, "goal_assists": 0.6, "score_involvements": 5.4,
+			"intercepts": 2.4, "one_percenters": 0.9, "spoils": 0.4, "smothers": 0.3, "pressure_acts": 19.0,
+			"frees_for": 1.0, "frees_against": 0.9, "clangers": 3.1, "distance_run": 13600.0},
+		"DEF": {"kicks": 10.4, "handballs": 5.6, "contested_possessions": 5.0, "ground_ball_gets": 3.2, "marks": 5.4,
+			"contested_marks": 0.5, "intercept_marks": 1.5, "tackles": 1.9, "clearances": 0.4, "cba": 0.2, "inside50": 1.6,
+			"rebounds": 4.0, "metres_gained": 320.0, "running_bounces": 0.5, "goal_assists": 0.1, "score_involvements": 2.6,
+			"intercepts": 5.2, "one_percenters": 4.4, "spoils": 3.2, "smothers": 0.2, "pressure_acts": 9.0,
+			"frees_for": 0.8, "frees_against": 0.8, "clangers": 2.3, "distance_run": 12400.0},
+		"FWD": {"kicks": 8.0, "handballs": 4.4, "contested_possessions": 5.0, "ground_ball_gets": 2.6, "marks": 4.2,
+			"contested_marks": 0.9, "intercept_marks": 0.1, "tackles": 2.4, "clearances": 0.6, "cba": 1.0, "inside50": 2.2,
+			"rebounds": 0.3, "metres_gained": 190.0, "running_bounces": 0.2, "goal_assists": 0.8, "score_involvements": 5.2,
+			"intercepts": 1.0, "one_percenters": 1.4, "spoils": 0.3, "smothers": 0.2, "pressure_acts": 12.0,
+			"frees_for": 1.0, "frees_against": 1.0, "clangers": 2.4, "distance_run": 12100.0},
+		"RUCK": {"kicks": 6.4, "handballs": 6.4, "contested_possessions": 7.0, "ground_ball_gets": 3.0, "marks": 3.3,
+			"contested_marks": 0.9, "intercept_marks": 0.5, "tackles": 2.6, "clearances": 3.0, "cba": 20.0, "inside50": 1.8,
+			"rebounds": 0.7, "metres_gained": 140.0, "running_bounces": 0.0, "goal_assists": 0.4, "score_involvements": 3.4,
+			"hitouts": 26.0, "hitouts_adv": 7.6, "ruck_contests": 58.0, "intercepts": 1.6, "one_percenters": 2.6,
+			"spoils": 1.2, "smothers": 0.2, "pressure_acts": 11.0, "frees_for": 1.4, "frees_against": 1.5,
+			"clangers": 2.6, "distance_run": 11900.0},
+	}
+
+	func line_of(p: Dictionary, day: float) -> Dictionary:
+		var m: Dictionary = MEANS.get(str(p["role"]), MEANS["MID"])
+		var k := clampf(1.0 + (float(Rating.ovr(p)) - 78.0) * 0.022 + day * 0.4, 0.45, 1.7)
+		var mood := clampf(rng.randfn(1.0, 0.17), 0.55, 1.5)
+		var st := {}
+		for key in m:
+			var mean: float = m[key]
+			if key == "distance_run":
+				st[key] = mean * rng.randf_range(0.9, 1.08)
+			elif mean >= 100.0:
+				st[key] = float(maxi(20, roundi(mean * k * mood * rng.randf_range(0.8, 1.2))))
+			else:
+				st[key] = float(maxi(0, roundi(mean * k * mood + rng.randfn(0.0, sqrt(mean) * 0.75))))
+		st["disposals"] = st["kicks"] + st["handballs"]
+		st["contested_possessions"] = minf(st["contested_possessions"], st["disposals"])
+		st["uncontested_possessions"] = maxf(0.0, st["disposals"] - st["contested_possessions"] + rng.randi_range(-1, 2))
+		st["effective_disposals"] = float(roundi(st["disposals"] * clampf(rng.randfn(0.73, 0.07), 0.45, 0.95)))
+		return st
+
+	## A side's goals (or behinds) among its men: forwards most, and the better ones more often.
+	func _share(men: Array, stats: Dictionary, key: String, n: int) -> void:
+		var w := []; var sum := 0.0
+		for p in men:
+			var v: float = {"FWD": 1.0, "MID": 0.3, "RUCK": 0.22, "DEF": 0.05}.get(str(p["role"]), 0.2)
+			v *= pow(1.055, float(Rating.ovr(p)) - 75.0)
+			w.append(v); sum += v
+		for i in n:
+			var at := rng.randf() * sum
+			for j in men.size():
+				at -= w[j]
+				if at <= 0.0:
+					var st: Dictionary = stats[str(men[j]["id"])]
+					st[key] = float(st.get(key, 0.0)) + 1.0
+					st["shots"] = float(st.get("shots", 0.0)) + 1.0
+					if rng.randf() < 0.55:
+						st["set_shots"] = float(st.get("set_shots", 0.0)) + 1.0
+						st["set_" + key] = float(st.get("set_" + key, 0.0)) + 1.0
+					break
+
+	func _team(men: Array, stats: Dictionary, g: int, b: int) -> Dictionary:
+		var t := {"chains": 200.0, "pressure_wins": 40.0, "centre_bounces": float(g + 20), "kick_ins": float(b)}
+		for p in men:
+			for k in stats[str(p["id"])]:
+				t[k] = float(t.get(k, 0.0)) + float(stats[str(p["id"])][k])
+		var pts := float(g * 6 + b)
+		t["score_from_turnover"] = roundf(pts * 0.56)
+		t["score_from_stoppage"] = roundf(pts * 0.3)
+		t["score_from_centre"] = pts - t["score_from_turnover"] - t["score_from_stoppage"]
+		return t
+
+
+## Where a season played once on the build PC is kept, so the next walk opens it in a second. The folder is
+## not there on the capture machines: they play it.
+const KEPT := "D:/Temp/claude/s/306454430378/scratchpad/capbranch/prep/cache_f/"
+
+
+static func run(walk: SceneTree, state: String) -> void:
+	var gs = walk.gs
+	var bits := state.split(".")
+	var t := Time.get_ticks_msec()
+	if gs.honour_roll.is_empty() and gs.season.round_index == 0:
+		gs.set_meta("prep_key", gs.my_club)
+	for until in bits.slice(1):
+		var key := "%s.%s_%s" % [gs.get_meta("prep_key", gs.my_club), bits[0], until]
+		if FileAccess.file_exists(KEPT + key + ".save"):
+			_kept(gs, key, false)
+		else:
+			await _play(walk, gs, bits[0], until)
+			if DirAccess.dir_exists_absolute(KEPT):
+				_kept(gs, key, true)
+		gs.set_meta("prep_key", key)
+	print("PREP %s: %d, round %d, %s, %s, %.1f s" % [state, gs.season_year, gs.season.round_index, gs.my_record(),
+			gs.ordinal(gs.my_position()), (Time.get_ticks_msec() - t) / 1000.0])
+
+
+## Writes the career to the kept folder, or opens it from there.
+static func _kept(gs, key: String, write: bool) -> void:
+	var was: String = gs.save_path
+	gs.save_path = KEPT + key + ".save"
+	if write:
+		gs.save_career()
+	elif not gs.load_career():
+		print("PREP could not open ", key)
+	gs.save_path = was
+	gs.tutorials = false
+	gs.autosave_enabled = false
+	_quiet(gs)
+
+
+## Plays on until the season has got as far as asked.
+static func _play(walk: SceneTree, gs, how: String, until: String) -> void:
+	if until == "next":
+		_quiet(gs)
+		if not gs.start_next_season():
+			print("PREP the next season would not start")
+		gs.season_wrap["seen"] = true
+		_quiet(gs)
+		return
+	if until == "held" or until == "brown":
+		gs.awards_nights["afl"] = "done"
+		gs.awards_nights["afl_beat"] = 0
+		if until == "brown":
+			gs.awards_nights["brownlow"] = "done"
+			gs.awards_nights.erase("brownlow_at")
+		return
+	if not (gs.season is Made):
+		gs.season = Made.new(gs.season)
+		for id in gs.season_tally.keys():
+			if not gs.season_tally[id].has("club"):
+				gs.season_tally.erase(id)      # the walk's own stand-in rows
+	gs.season.how = how
+	gs.season.mine = gs.my_club
+	var guard := 0
+	while not _there(gs, until) and guard < 40:
+		guard += 1
+		gs._advance_prep()
+		gs._advance_reset()
+		for step in gs._play_steps():
+			if step.call() != "":
+				break
+		_quiet(gs)
+		if guard % 6 == 0:
+			await walk.process_frame
+
+
+## Whether the season has got as far as asked.
+static func _there(gs, until: String) -> bool:
+	var s = gs.season
+	if until == "ha":
+		return s.is_regular_done()
+	if until == "end":
+		return s.is_season_over()
+	if until.begins_with("f"):
+		return s.is_season_over() or (not s.finals.is_empty() and int(s.finals["week"]) >= int(until.substr(1)))
+	return s.round_index >= int(until) or s.is_regular_done()
+
+
+## Nothing waiting on an answer: the pictures are of the pages, not of a card over them.
+static func _quiet(gs) -> void:
+	gs.week_events = []
+	gs.media_conference = {}
+	gs.backing_talk = {}
