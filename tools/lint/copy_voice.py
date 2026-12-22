@@ -98,7 +98,6 @@ STATS_PASS = {
         "Back up writes your career to a file you keep, to move it to another device or keep it safe. Loading a backup or an earlier save keeps the career it replaces in the list below, so you can go back.",
     ]],
     "scripts/ui/ListScene.gd": [[
-        "Six defenders, six midfielders with the ruck, six forwards and five on the bench. Tap a guernsey.",
         "No rookies yet. The Rookie Draft and the mid-season rookie draft fill these spots.",
         "They have their own spots. They take no rookie list spot and don't count in the 44.",
         "The club's real 2026 list had %d. A club usually has %d spots for them.",
@@ -289,7 +288,7 @@ DRAFT_PASS = {
         "Every pick shows here, from all %d rival clubs too. The newest come first.", "\"Our pick\"",
         "Our list starts here.", "Take a player from the pool. Tap a position to find the cover we lack.",
         "Our side so far, against the league", "Our club is highlighted.", "Waiting for our next pick.",
-        "We're short of %s.\\nOthers will fill in.", "Our list is ready.\\nTime for Round 1.",
+        "We're short of %s. Others will fill in.", "Our list is ready. Time for Round 1.",
         "We have passed: no more picks", "Our list is full: %s %s will pass", "We take no more players in this draft.",
         "Each card shows the club's first pick in the %d National Draft.",
     ], ["part of the projection", "Your scouts' read", "\"On your list\"", "UiKit.heading(\"Your list\"",

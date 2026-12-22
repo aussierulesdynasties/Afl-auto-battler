@@ -89,13 +89,24 @@ func wide() -> bool:
 	return ScreenLayout.wide_view(_full_width(), 0.0, 900.0, false)
 
 
-## Builds the page: top bar, where you stand, the section tabs (tightened or scrolling
-## on a phone) and the current section. On a wide screen where you stand and the tabs
-## share a line, so the section gets the height.
+## The height a section has before the page scrolls: the window, less the page's
+## margins and what stands over the section.
+func content_height() -> float:
+	var margin := _root.get_parent() as MarginContainer
+	var h := UiKit.view_height(self) - margin.get_theme_constant("margin_top") - margin.get_theme_constant("margin_bottom")
+	for c in _root.get_children():
+		if not c is ScrollContainer and (c as Control).visible:
+			h -= (c as Control).get_combined_minimum_size().y + UiKit.GAP
+	return h
+
+
+## Builds the page: top bar, the section tabs (tightened or scrolling on a phone) and
+## the current section. On a wide screen where you stand and the tabs share a line; a
+## phone says where you stand on the Ladder page alone, so every other section gets
+## the height.
 func _build() -> void:
 	UiKit.clear(_root)
 	_root.add_child(UiKit.top_bar("Season stats", true))
-	var hero := _hero()
 	# One row of six short tabs (visual audit, Phase 1.2): at 390 px they
 	# share the width and nothing is cut (_tighten). Only if they still cannot
 	# fit does the row scroll sideways.
@@ -120,6 +131,7 @@ func _build() -> void:
 		tabs.add_child(t)
 	if wide():
 		var room := minf(HEAD_W, _full_width())
+		var hero := hero()
 		var one_line := hero.get_combined_minimum_size().x + tabs.get_combined_minimum_size().x + UiKit.Space.SPREAD <= room
 		var head: BoxContainer = UiKit.hbox(UiKit.Space.SPREAD) if one_line else UiKit.vbox(UiKit.GAP)
 		head.name = "StatsHead"
@@ -131,7 +143,6 @@ func _build() -> void:
 		head.add_child(tabs)
 		_root.add_child(head)
 	elif _tighten(tabs):
-		_root.add_child(hero)
 		_root.add_child(tabs)
 	else:
 		var strip := ScrollContainer.new()
@@ -140,7 +151,6 @@ func _build() -> void:
 		strip.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
 		strip.custom_minimum_size.y = 46
 		strip.add_child(tabs)
-		_root.add_child(hero)
 		_root.add_child(strip)
 	_body = UiKit.vbox(UiKit.Space.ROOM)
 	_body.name = "SectionBody"
@@ -189,7 +199,7 @@ func _tabs_width(tabs: HBoxContainer, pad: int, fs: int) -> float:
 
 ## Where your season stands, as the hub says it: your guernsey, your ladder spot big
 ## in your colour, your record and the round beside it.
-func _hero() -> Control:
+func hero() -> Control:
 	var season: Season = GameState.season
 	var row := UiKit.hbox(UiKit.Space.PAD)
 	row.name = "StatsHero"

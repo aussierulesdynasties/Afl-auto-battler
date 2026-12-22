@@ -810,7 +810,7 @@ static func season_plan_confirm(t: SceneTree, under: Node = null, hidden := fals
 	return S.find(t, "SeasonPlanConfirm", under, hidden)
 
 
-## A plan's row, its effect line and its pick button, by plan key; "" = the first.
+## A plan's row, what it gains and costs, and its pick button, by plan key; "" = the first.
 static func plan_row(t: SceneTree, key := "", under: Node = null) -> Control:
 	return S.find(t, _key("PlanRow_", key), under)
 

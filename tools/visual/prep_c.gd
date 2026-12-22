@@ -33,7 +33,7 @@ static func run(walk: SceneTree, state: String) -> void:
 		"list": _list(walk, int(arg))
 		"back":
 			var d = walk.gs.draft
-			walk.scene.set("_shown_upto", maxi(0, d.pick_history.size() - int(arg)))
+			walk.scene.set("_shown_upto", maxi(0, d.pick_history.size() - int(arg)) if int(arg) > 0 else -1)
 			walk.scene.call("_refresh_shown")
 			await _wait(walk, 6)
 		"pickme":

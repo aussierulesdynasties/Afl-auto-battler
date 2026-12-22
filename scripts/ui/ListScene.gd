@@ -1,5 +1,5 @@
 extends Control
-## Your list: how the side stacks up, the best 23 on an oval, and every
+## Your list: how the side stacks up, the best 23 on the ground, and every
 ## player in one line each - who he is, whether he is available, how good.
 ## Tap a player for his profile: role, state, development, strengths,
 ## season and the attributes behind his rating.

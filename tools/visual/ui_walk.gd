@@ -70,7 +70,7 @@ func _fresh(code: String) -> void:
 	gs.tutorials = false
 	gs.week_events = []
 	for i in 6:
-		gs.season_tally[str(gs.my_list[i]["id"])] = {"games": 3, "goals": 4, "distance_run": 39600.0}
+		gs.season_tally[str(gs.my_list[i]["id"])] = {"club": code, "games": 3, "goals": 4, "goals_ha": 4, "disposals": 48, "distance_run": 39600.0, "influence": 120.0, "votes": 0, "bf": 0, "polled": 0, "coaches": 0}
 
 
 func _who(s: String) -> String:
