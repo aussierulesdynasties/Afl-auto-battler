@@ -1098,6 +1098,9 @@ func step(i: int, p: Dictionary, holder: int, pos: Vector2, vel: Vector2, dt: fl
 			var k := mini(int(x), FAST_STEPS - 1)
 			var stride := lerpf(float(_fast_stride[k]), float(_fast_stride[k + 1]), x - k) * float(p.get("leg", 1.0))
 			rate = clampf(speed / stride * ap.get_animation("jog").length, RATE_MIN, RATE_MAX)
+	elif is_finite(director.mark_yaw(i)):
+		# Standing the mark for a snap: he faces it, still, and only his head goes with the kicker.
+		node.rotation.y = rotate_toward(node.rotation.y, director.mark_yaw(i), turn)
 	elif i != holder:
 		# Standing: face the ball (the carrier keeps his heading).
 		var to: Vector2 = (director.ball["pos"] as Vector2) - pos

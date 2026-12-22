@@ -1208,9 +1208,43 @@ func _snap_yaw(at: Vector2, who: int) -> float:
 	return atan2(to.x, to.y) - SNAP_YAW * _snap_foot(who)
 
 
+## Where man `who` is as he kicks a snap whose run-up starts at `from`, and the way he faces as he lines it up
+## (each depends on the other).
+func _snap_from(from: Vector2, who: int) -> Dictionary:
+	var at := from
+	var yaw := 0.0
+	for pass_n in range(3):
+		yaw = _snap_yaw(at, who)
+		at = from + _snap_place(SNAP_RUN, who, yaw)
+	return {"at": at, "yaw": yaw}
+
+
+## Where the man on the mark stands for the snap `who` kicks from `from` to `to`: SNAP_MARK, or the same on the other
+## side of the ball's line where the ground leaves him no room.
+func _snap_mark(from: Vector2, to: Vector2, who: int) -> Vector2:
+	var way := atan2((to - from).x, (to - from).y)
+	var spot := MatchMotion.clamp_to_oval(from + _snap_place(SNAP_MARK, who, way), 2.0)
+	if Geometry2D.get_closest_point_to_segment(spot, from, to).distance_to(spot) < SNAP_MARK.x * 0.8:
+		spot = MatchMotion.clamp_to_oval(from + _snap_place(Vector2(-SNAP_MARK.x, SNAP_MARK.y), who, way), 2.0)
+	return spot
+
+
+## The way man `who` faces while he stands the mark for a snap: the mark, where it is kicked from, so he need not
+## turn as the run-up goes across him. INF for anyone else, and once the ball is gone (he watches it, as they do).
+func mark_yaw(who: int) -> float:
+	if _pi >= _phases.size() or int((_phases[_pi] as Dictionary).get("on_mark", -1)) != who:
+		return INF
+	var to: Vector2 = (_snap_man["mark"] as Vector2) - tokens[who]["pos"]
+	return atan2(to.x, to.y)
+
+
+## The man on the mark for the snap being lined up: {who, mark (where it is kicked from)}.
+var _snap_man := {}
+
+
 ## While a snap is lined up, run and in the air ("line" in the phase: where it leaves his boot, where the ball goes,
-## and who he is), nobody else stands within SNAP_CLEAR of the ball's line nor runs through there: it leaves low, and
-## went through the man 2 m in front of him. Each stops at the edge on the side he is on, or on the other where the
+## who he is and who stands the mark, who has a spot of his own), nobody else stands within SNAP_CLEAR of the
+## ball's line nor runs through there: it leaves low, and went through the man 2 m in front of him. Each stops at the edge on the side he is on, or on the other where the
 ## boundary leaves him no room.
 func _clear_of_snap() -> void:
 	if _pi >= _phases.size() or not (_phases[_pi] as Dictionary).has("line"):
@@ -1220,7 +1254,7 @@ func _clear_of_snap() -> void:
 	var to: Vector2 = line[1]
 	var side := (to - from).normalized().orthogonal()
 	for t in tokens:
-		if int(t["id"]) == int(line[2]) or hurt.has(int(t["id"])):
+		if int(t["id"]) in [int(line[2]), int(line[3])] or hurt.has(int(t["id"])):
 			continue
 		var pos: Vector2 = t["pos"]
 		var near := Geometry2D.get_closest_points_between_segments(pos, t["goal"], from, to)
@@ -3060,6 +3094,10 @@ const SNAP_BOOT_H := 0.391
 ## DecisionVignette.SET_SPOTS), and no further from the middle of the goals than this.
 const SNAP_ANGLE := deg_to_rad(60.0)
 const SNAP_FAR := 30.0
+## Where the man on the mark stands for a snap, metres to the kicker's left (his right for a left-footer) of the ball's
+## line and metres on from his boot: 2 m from him and about on the line from him to the goals, which he snaps it round.
+const SNAP_MARK := Vector2(1.9, 1.5)
+const SNAP_WAIT := 3.0   # s: the most the run-up waits, past the usual wait, for the two of them to be set
 ## How far (m) off the line of a snap everyone else stands (_clear_of_snap): a man stops up to 0.4 m short of where he is sent, and his arms and the ball are still clear.
 const SNAP_CLEAR := 2.0
 ## m/s: he goes back to where the run-up starts at a walk (drawn, under Oval3DAnim.RUN_FROM: short steps with
@@ -3437,20 +3475,39 @@ func _enter(p: Dictionary) -> void:
 					if str(p["snap"]) == "line_up":
 						goal = p["mark"]
 						p["yaw"] = _snap_yaw(goal, man)
-						p["line"] = [goal + _snap_place(SNAP_BOOT, man, p["yaw"]), Vector2(MatchMotion.GOAL_X * _dir(int(t3["side"])), 0.0), man]
-						goal -= _snap_place(SNAP_RUN, man, p["yaw"])
+						# Hard on the boundary he has no room for all of it: he starts from the line, and so kicks from further in.
+						goal = MatchMotion.clamp_to_oval(goal - _snap_place(SNAP_RUN, man, p["yaw"]), 2.0)
+						var kick := _snap_from(goal, man)
+						var off: Vector2 = kick["at"] + _snap_place(SNAP_BOOT, man, kick["yaw"])
+						var middle := Vector2(MatchMotion.GOAL_X * _dir(int(t3["side"])), 0.0)
+						# The nearest of the other side comes to stand the mark, as at a free: beside the ball's line,
+						# there before the run-up starts.
+						var stander := _mark_man(man, kick["at"])
+						_snap_man = {"who": stander, "mark": kick["at"], "spot": _snap_mark(off, middle, man)}
+						p["line"] = [off, middle, man, stander]
+						if stander >= 0:
+							p["on_mark"] = stander
+							MatchMotion.set_goal(tokens[stander], _snap_man["spot"], 0.8, true)
+							_busy[stander] = true
 					else:
 						var from: Vector2 = goal
-						for pass_n in range(3):
-							p["yaw"] = _snap_yaw(goal, man)
-							goal = from + _snap_place(SNAP_RUN, man, p["yaw"])
+						var kick := _snap_from(from, man)
+						p["yaw"] = kick["yaw"]
+						goal = kick["at"]
 						p["snap_at"] = goal
+						if int(_snap_man["who"]) >= 0 and (tokens[int(_snap_man["who"])]["pos"] as Vector2).distance_to(_snap_man["spot"]) > 1.0:
+							_snap_man["who"] = -1   # he never got there: he keeps clear, as the rest do
 						if _pi + 1 < _phases.size() and str((_phases[_pi + 1] as Dictionary)["t"]) == "flight":
 							# Off his boot, out in front of him, not from between his hips.
 							_phases[_pi + 1]["boot"] = goal + _snap_place(SNAP_BOOT, man, p["yaw"])
 							_phases[_pi + 1]["h0"] = SNAP_BOOT_H
-							p["line"] = [_phases[_pi + 1]["boot"], _phases[_pi + 1]["to"], man]
+							p["line"] = [_phases[_pi + 1]["boot"], _phases[_pi + 1]["to"], man, int(_snap_man["who"])]
 							_phases[_pi + 1]["line"] = p["line"]
+						if int(_snap_man["who"]) >= 0:
+							# The man on the mark stands still, where he is, until the ball has gone (Laws of the game).
+							p["on_mark"] = int(_snap_man["who"])
+							MatchMotion.set_goal(tokens[p["on_mark"]], tokens[p["on_mark"]]["pos"], 0.0, true)
+							_busy[p["on_mark"]] = true
 						goal = from   # he stands until the run-up starts (SNAP_SET, _done)
 						p["aim"] = Vector2(MatchMotion.GOAL_X * _dir(int(t3["side"])), 0.0)
 				elif p.get("back", false):
@@ -3899,6 +3956,14 @@ func _done(p: Dictionary) -> bool:
 				var sn: Dictionary = tokens[int(p["who"])]
 				if not sn.has("move") and (sn["vel"] as Vector2).length() <= SNAP_WALK:
 					sn["cap"] = SNAP_WALK
+				if _pt < float(p["dur"]) + SNAP_WAIT:
+					# ...and runs in once he and the man on the mark are each on their spot, and still.
+					for id in [int(p["who"]), int(p.get("on_mark", -1))]:
+						if id < 0:
+							continue
+						var man: Dictionary = tokens[id]
+						if man.has("move") or (man["vel"] as Vector2).length() > 0.05 or (man["pos"] as Vector2).distance_to(man["goal"]) > MatchMotion.ARRIVE_STOP:
+							return false
 			elif p.has("snap_at") and _pt >= SNAP_SET:
 				MatchMotion.set_goal(tokens[int(p["who"])], p["snap_at"], 0.8, true)
 			return _pt >= float(p.get("dur", 0.0))

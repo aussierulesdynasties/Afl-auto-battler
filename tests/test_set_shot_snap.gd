@@ -251,16 +251,26 @@ func _test_replay(foot: String, spot: Vector2) -> void:
 
 
 ## Nobody is in the way of the ball: it leaves his boot low, and flew through the man standing 2 m in front of him.
+## The man on the mark is there, close to him, before the run-up starts and stands still until the ball has gone.
 func _test_clear() -> void:
 	for spot in [Vector2.INF, Vector2(5.0, 25.0), Vector2(8.0, 18.0), Vector2(12.0, 22.0)]:
 		for foot in ["R", "L"]:
 			for side in [0, 1]:
 				var s = _stage(side, foot == "L", "pocket", true, foot, spot)
 				var d: MatchDirector = s.director
+				var name := "%s foot, side %d%s" % [foot, side, "" if spot == Vector2.INF else " from %d m out, %d across" % [spot.x, spot.y]]
 				var least := INF
 				var was := Vector2.INF
+				var stander := -1
+				var stood := Vector2.INF
+				var shuffle := 0.0
 				for i in range(900):
 					s.step()
+					if s.beat() == "goal" and was == Vector2.INF and str(s.phase().get("t", "")) in ["hold", "flight"]:
+						stander = int(s.phase().get("on_mark", stander))
+						if stander >= 0:
+							stood = d.tokens[stander]["pos"] if stood == Vector2.INF else stood
+							shuffle = maxf(shuffle, stood.distance_to(d.tokens[stander]["pos"]))
 					if s.beat() != "goal" or str(d.ball["mode"]) != "flight":
 						if was != Vector2.INF:
 							break
@@ -271,8 +281,11 @@ func _test_clear() -> void:
 							var on := Geometry2D.get_closest_point_to_segment(t["pos"], was, d.ball["pos"])
 							least = minf(least, on.distance_to(t["pos"]))
 					was = d.ball["pos"]
-				_check(least > 1.4 and least < INF, "%s foot, side %d%s: the ball goes past everyone (%.2f m off the nearest man's middle)" % [
-						foot, side, "" if spot == Vector2.INF else " from %d m out, %d across" % [spot.x, spot.y], least])
+				_check(least > 1.4 and least < INF, "%s: the ball goes past everyone (%.2f m off the nearest man's middle)" % [name, least])
+				_check(stander >= 0 and int(d.tokens[stander]["side"]) != side, "%s: one of the other side stands the mark" % name)
+				var off := stood.distance_to(d._snap_man["mark"])
+				_check(off > 1.5 and off < 3.2, "%s: he stands close to it (%.2f m)" % [name, off])
+				_check(shuffle < 0.02, "%s: he doesn't move from the start of the run-up until the ball has gone (%.3f m)" % [name, shuffle])
 				s.give_back()
 
 
@@ -345,9 +358,23 @@ func _test_drawn(foot: String) -> void:
 	var hitch := 0.0            # the most that changes from one picture to the next, up to the boot
 	var step_was := -1.0
 	var ball_at := Vector3.INF
+	var mark_was := {}          # the man on the mark as drawn when the run-up starts: his boots, and the way he faces
+	var mark_moved := 0.0
+	var mark_faces := 0.0       # degrees between the way he faces and the kicker
 	var was := {}
 	for i in range(1500):
 		s.step()
+		var stander := int(s.phase().get("on_mark", -1))
+		if s.beat() == "goal" and stander >= 0:
+			var fig: Dictionary = s.oval.players[stander]
+			var skel: Skeleton3D = fig["skel"]
+			var boots: Array = ["foot_l", "foot_r"].map(func(b: String) -> Vector3: return skel.global_transform * skel.get_bone_global_pose(skel.find_bone(b)).origin)
+			if mark_was.is_empty():
+				mark_was = {"boots": boots}
+			for b in range(2):
+				mark_moved = maxf(mark_moved, (boots[b] as Vector3).distance_to(mark_was["boots"][b]))
+			var to: Vector3 = s.bone("pelvis") - (fig["node"] as Node3D).global_position
+			mark_faces = maxf(mark_faces, rad_to_deg(absf(angle_difference((fig["node"] as Node3D).rotation.y, atan2(to.x, to.z)))))
 		var lining: bool = s.beat() == "mark" and str(s.phase().get("snap", "")) == "line_up"
 		var on: bool = s.clip() == clip
 		if last > 0.0 and not s.beat() in ["mark", "goal"]:
@@ -405,6 +432,8 @@ func _test_drawn(foot: String) -> void:
 		ball_at = s.oval.ball.global_position
 		flying = last > 1.0 and str(s.director.ball["mode"]) == "flight"
 		ball_was = s.oval.ball.quaternion
+	_check(not mark_was.is_empty() and mark_moved < 0.05, "the man on the mark keeps his boots where they are through the run-up (%.3f m)" % mark_moved)
+	_check(mark_faces < 45.0, "the man on the mark faces the kicker (%.0f degrees off at most)" % mark_faces)
 	_check(first >= 0.0 and first < 0.15, "the run-up plays from its start (from %.2f s)" % first)
 	_check(slip < 0.06, "his feet stay put as it starts (%.2f m)" % slip)
 	_check(last > 2.0, "the follow-through plays out (to %.2f s)" % last)
