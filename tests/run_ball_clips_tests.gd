@@ -12,10 +12,12 @@ const DT := 1.0 / 60.0
 const KICK_AT := 1.6                    # s of run before the touch
 const FROM := Vector2(-14.0, 18.0)
 const WHO := 4
-## Each touch: {how, foot, nth (his next in RUN_KICKS), pace (m/s, movement clock), aim, clip expected}
+## Each touch: {how, foot, nth (his next in RUN_KICKS), pace (m/s, movement clock), aim, clip expected}, and
+## for a kick straight after his mark, off: how far (m) the mark's clip left him from his spot.
 const TOUCHES := {
 	"run-in drop punt": {"how": "kick", "foot": "R", "nth": 1, "pace": 3.8, "aim": Vector2(36, 14), "clip": "drop_punt_run_01"},
 	"run-in drop punt, left foot": {"how": "kick", "foot": "L", "nth": 1, "pace": 3.8, "aim": Vector2(36, 14), "clip": "drop_punt_run_01_left"},
+	"run-in drop punt, just off his mark": {"how": "kick", "foot": "R", "nth": 1, "pace": 3.8, "aim": Vector2(36, 14), "clip": "drop_punt_run_01", "off": Vector2(0.06, -0.08)},
 	"older kick on the run": {"how": "kick", "foot": "R", "nth": 0, "pace": 3.8, "aim": Vector2(36, 14), "clip": "kick_on_run_03"},
 	"older kick on the run, left foot": {"how": "kick", "foot": "L", "nth": 0, "pace": 3.8, "aim": Vector2(36, 14), "clip": "kick_on_run_02_run"},
 	"short standing punt": {"how": "kick", "foot": "R", "nth": 0, "pace": 0.01, "aim": Vector2(4, 16), "clip": "drop_punt_short_01"},
@@ -51,6 +53,7 @@ func _run() -> void:
 		_logs[n] = await _play(TOUCHES[n])
 	_t("_test_contact_on_the_touch")
 	_t("_test_running_punt_is_smooth")
+	_t("_test_kick_off_his_mark_starts_on_time")
 	_t("_test_running_punt_ball")
 	_t("_test_run_falls_in_with_the_kick")
 	_t("_test_running_punt_head")
@@ -120,6 +123,10 @@ func _play(s: Dictionary) -> Array:
 			var u := clampf(_d._pt / shape.x, 0.0, 1.0)
 			b["pos"] = left_at.lerp(aim, u)
 			b["h"] = 1.0 - u + 4.0 * shape.y * u * (1.0 - u)
+		if s.has("off") and f == int((KICK_AT - 0.6) / DT):
+			# Under 0.1 s before his kick is due to begin: still easing back to his spot (GAP_EASE).
+			anim._gap[WHO] = s["off"]
+			anim._close[WHO] = (s["off"] as Vector2).length() / anim.GAP_EASE
 		_oval.sync(DT)
 		var sk: Skeleton3D = p["skel"]
 		var at := func(n: String) -> Vector3: return sk.global_transform * sk.get_bone_global_pose(sk.find_bone(n)).origin
@@ -174,6 +181,28 @@ func _test_running_punt_is_smooth() -> void:
 				hi = maxf(hi, sp)
 		# He runs 6.3 m/s on screen; before the fixes his hips went 3.8 then 11.2 round the touch.
 		_check(lo > 4.0 and hi < 8.5, "%s: his hips keep running, never stop or dart (%.1f to %.1f m/s)" % [n, lo, hi])
+
+
+## A few centimetres off his spot after his mark, he starts his kick when a man on his spot does, from where
+## he is drawn. It used to wait for them: he kicked six frames late and whipped round into it (2026-12-23).
+func _test_kick_off_his_mark_starts_on_time() -> void:
+	var on := _clip_from(_logs["run-in drop punt"])
+	var rows: Array = _logs["run-in drop punt, just off his mark"]
+	var from := _clip_from(rows)
+	_check(on > 0 and absi(from - on) <= 1, "his kick starts on time off his mark (frame %d, on his spot %d)" % [from, on])
+	var hi := 0.0
+	for k in range(maxi(from, 1), _touch_row(rows) + 1):
+		var a: Vector3 = rows[k - 1]["hips"]
+		var b: Vector3 = rows[k]["hips"]
+		hi = maxf(hi, Vector2(b.x - a.x, b.z - a.z).length() / DT)
+	_check(from > 0 and hi < 8.5, "and he doesn't jump back to his spot (%.1f m/s at most)" % hi)
+
+
+func _clip_from(rows: Array) -> int:
+	for k in range(rows.size()):
+		if str(rows[k]["clip"]) != "":
+			return k
+	return -1
 
 
 func _test_running_punt_ball() -> void:
