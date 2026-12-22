@@ -30,6 +30,7 @@ func run() -> void:
 	_t("_test_what_he_does_goes_by_who_is_near_him")
 	_t("_test_he_can_miss_the_open_man")
 	_t("_test_he_runs_while_it_is_worth_most")
+	_t("_test_he_is_rid_of_it_before_the_line")
 	_t("_test_a_handball_is_the_mans_it_is_meant_for")
 	_t("_test_a_second_man_and_the_man_on_him")
 	_t("_test_the_world_does_what_he_decides")
@@ -961,6 +962,41 @@ func _test_a_second_man_and_the_man_on_him() -> void:
 	var free: float = mind._hands_on(v, 8, v.pos_of(8))
 	_check(absf(near - 70.0 / (70.0 + float(mind._reach_in) * 70.0)) < 0.001 and free == 1.0,
 			"a handball to the man with one of theirs on him is his %.2f of the time, to the man in the clear %.2f" % [near, free])
+
+
+## Running on is worth only what he can do with it while he is on the ground: a man running out at the line
+## near the goal he kicks at, three of theirs behind him, is rid of it before he is over it. With no line
+## there he would run on past it, up to 13 m on.
+func _test_he_is_rid_of_it_before_the_line() -> void:
+	# [how far round from that goal, in degrees, and how far inside the line he is]
+	for c in [[30.0, 2.0], [15.0, 3.0], [8.0, 2.0]]:
+		for side in [1, -1]:
+			var h := 6 if side == 1 else 24
+			var theirs := 18 if side == 1 else 0
+			var out := Vector2.from_angle(deg_to_rad(c[0])) * float(side)
+			var here: Vector2 = out * (_ground(WORLD_GROUND).boundary_at(out.angle()) - float(c[1]))
+			var there := [[h, here, 70, 50, 50, 50, {"kicking": 60}]]
+			for n in 3:
+				there.append([theirs + 2 * n, here - out.rotated(deg_to_rad(-40.0 + 40.0 * n)) * 3.5, 70, 90, 50, 90, {"contested_ball": 90}])
+			var w = _choice_world(h, there)
+			if w == null:
+				return
+			# He has had it a second, and runs at 5 m/s.
+			w.steps = 20
+			w._holder = h
+			w._held_from = w.steps
+			w.happen("gather", h)
+			w.steps = 60
+			w.men[h]["move"].set_velocity(out * 5.0)
+			w.men[h]["move"].set_target(here + out * 20.0)
+			var inside := INF
+			while w.ok() and w.over == "" and w.steps < 180 and w.ball.holder == h:
+				var at: Vector2 = w.men[h]["move"].pos
+				inside = minf(inside, w.ground.boundary_at(at.angle()) - at.length())
+				w.step()
+			_check(w.ok() and inside > 0.0 and w.ball.holder != h,
+					"%s, %.0f degrees round and %.0f m inside the line, running out: he has it no nearer the line than %.2f m, and is rid of it after %.2f s %s" % [
+							"home" if side == 1 else "away", c[0], c[1], inside, (w.steps - 60) * 0.025, _said(w)])
 
 
 ## A handball is the man's it is meant for. For a reaction after it leaves the hands the world
