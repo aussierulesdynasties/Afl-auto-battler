@@ -28,6 +28,7 @@ func _run() -> void:
 	else:
 		print("SKIP: the players' starts, turns and stops are not on this machine (tools/epic_assets.sh fetch)")
 	_t("_test_a_start_keeps_its_pace")
+	_t("_test_he_leaves_it_at_its_speed")
 	_t("_test_nobody_is_thrown_back")
 	_t("_test_boots_stay_down")
 	_t("_test_boots_go_with_him")
@@ -61,6 +62,35 @@ func _test_a_start_keeps_its_pace() -> void:
 		var built := Vector2(pts[n - 5].x - pts[n - 7].x, pts[n - 5].y - pts[n - 7].y).length() / 2.0
 		var last := Vector2(pts[n - 1].x - pts[n - 5].x, pts[n - 1].y - pts[n - 5].y).length() / 4.0
 		_check(last > 0.9 * built, "%s ends at the pace it has built (%.2f of it)" % [name, last / built])
+
+
+## He runs out of every start at the speed the clip has built (one stride before its end), whatever the way he set off:
+## MatchMotion takes it from the path's last 0.1 s, so a path that slowed there sent him off at half of it.
+func _test_he_leaves_it_at_its_speed() -> void:
+	if not _here:
+		_check(true, "skipped")
+		return
+	var Motion = load("res://scripts/ui/match/MatchMotion.gd")
+	var step: float = DT * float(load("res://scripts/ui/match/MatchDirector.gd").TEMPO)
+	var moves: Dictionary = Motion.moves()
+	var tried := 0
+	for name in moves:
+		if not str(name).begins_with("start_"):
+			continue
+		tried += 1
+		var t: Dictionary = Motion.make_token(Vector2.ZERO, 8.5, 0.0)
+		Motion.set_goal(t, Vector2(40.0, 0.0), 0.5, true)
+		t["move"] = {"name": name, "c": 0.0, "h": Vector2.RIGHT, "rate": 1.0, "goal": t["goal"]}
+		var steps := 0
+		while t.has("move") and steps < 400:
+			Motion.step(t, step)
+			steps += 1
+		var pts: PackedVector3Array = moves[name]["pts"]
+		var n := pts.size()
+		var built := Vector2(pts[n - 5].x - pts[n - 8].x, pts[n - 5].y - pts[n - 8].y).length() * float(moves[name]["fps"]) / 3.0
+		var speed := (t["vel"] as Vector2).length()
+		_check(absf(speed / built - 1.0) < 0.15, "%s: he leaves it at %.1f m/s, the clip has built %.1f" % [name, speed, built])
+	_check(tried == 18, "All 18 starts tried (%d)" % tried)
 
 
 ## The 36 men through it, one picture a step.
