@@ -329,10 +329,11 @@ const PARTS := {
 ## Faces and seats whose grass green the stand light takes out at the sky's own energy (oval3d_stand / seat full_fix),
 ## by material name or seat colour: at the ambient energy only 40% of it went. The director's fly-around f26 (16 Dec
 ## 2026): the Olympic tier front's pale band read olive (79,100,69, the same paint grey in f05) and the white seats
-## above it green on their tops (82,105,83); with this 100,100,89 and 98,105,99. Every white seat in the ground (the
-## Ponsford and Olympic tiers, the Warne's right block's L2b and its pale L3, whose chairs in f21 had green edges).
+## above it green on their tops (82,105,83); with this 100,100,89 and 98,105,99. Every pale seat in the ground (the
+## Ponsford and Olympic tiers, the Warne's grey end bays and its light blue deck, both files of it so its two halves match).
 const FULL_FIX := {
-	"mcg": ["tier_fascia", "seat_mcg_po_l2", "seat_mcg_po_l3", "seat_mcg_sw_l2br", "seat_mcg_sw_l3r"],
+	"mcg": ["tier_fascia", "seat_mcg_po_l2", "seat_mcg_po_l3", "seat_mcg_sw_l2b", "seat_mcg_sw_l2br", "seat_mcg_sw_l3r",
+			"seat_mcg_sw_l1r"],
 }
 
 ## Per-ground corrections to a model's materials, by material name, checked against Google Earth
@@ -799,36 +800,19 @@ const SEAT_COLOURS := {
 	"seat_mcg_po_l1": Color(159.0 / 255.0, 152.0 / 255.0, 154.0 / 255.0), "seat_mcg_ol_l1": Color(0.225, 0.24, 0.33),
 	"seat_mcg_po_l2": Color(0.86, 0.90, 0.97),
 	"seat_mcg_po_l3": Color(0.80, 0.82, 0.84),
-	# The Shane Warne Stand (bearings 69-239) band by band, each fitted at exposure 1 to photo 07 (the spot, same
-	# daylight) as a ratio to that photo's own sunlit turf: L3 clear mid blue under the roof, L2b bright mid blue, L2a
-	# navy. L1 pale grey-blue from photo 05 (2024, the stand's own sign in frame): (96, 103, 103) under floodlight, over
-	# its turf (79, 105, 38) a ratio of 1.50, 0.96, 7.0 in linear light, the hue 07's L1 has too (1.68, 1.23, 6.96); the
-	# navy was a 2015 photo's. The right block (r) past bearing 194 is 07's beige-tan on L2b and L1, its L3 a mauve-grey
-	# (shaded rows 740-815 a mean of 89, 86, 86: R 3 over G, the hue of a warm grey), and L2a navy right across (rows 925-940). A band's render
-	# is its seats over a floor of aisles and rails: game = a + b x albedo. L2b pale blue so the band as a whole (seats,
-	# navy treads and its front walkway) fits 07's pale blue-white field, one median over rows 884-900.
-	# (e1) the right block's L3 and L2b: photo R2's mauve-pink (2022, overcast), the sRGB medians of its seat patches
-	# (L3 x 120-570 y 1200-1320, L2b x 150-620 y 1520-1560), the true colour with no lift
-	# (director 15 Dec via 43fdc94f: "Follow the photos") upper tier, under the sky-light bake: left light blue, fitted at the
-	# game's own exposure to photo 07's covered box (x 100-1300 y 690-790) as a ratio to its sunlit turf, 0.229 (hue 07's;
-	# fr/b3/fit/fitpaint.py); right beige-mauve, the left's paint x photo 06's right / left in linear light (R 1.44, G 0.77,
-	# B 0.54; both blocks under the one roof). Was navy (0.02, 0.11, 0.24) and main's grey (0.80, 0.82, 0.84)
-	# (16 Dec, the director's fly-around f21: the near chairs "glow bright cyan as if lit from inside") the left block's
-	# front rows there stand in the early-afternoon sun under the roof's edge, and its paint fitted under the sky-light
-	# bake (0.713, 0.924, 1.0) clipped them to white. Now the brightest paint at which those sunlit chairs stay under white
-	# in f21's own view (their brightest quarter 148, 194, 201), which puts the shaded rows of that view at 20, 62, 76
-	# (07's covered rows 19, 44, 62). The right block keeps its paint: in f21 it reads as it did (43fdc94f 16 Dec)
-	"seat_mcg_sw_l3": Color(0.295, 0.465, 0.537), "seat_mcg_sw_l3r": Color(0.532, 0.499, 0.503),
-	"seat_mcg_sw_l2b": Color(0.25, 0.465, 0.67), "seat_mcg_sw_l2br": Color(0.25, 0.465, 0.67),   # blue right along since (05, 2024)
-	# (e5) the right block's L2a: photo R2's teal (2022, overcast), the sRGB median of its front rows (x 195-625 y 1783-1826:
-	# 40, 56, 75), the most open rows, as the Ponsford's middle tier took its open tiers' value; its back rows read 16, 24, 33
-	# (the ledge's and L3's shade, the light's), the whole block 24, 37, 54. Bearings 194-228 are not in R2: 07 (2013)
-	# showed blue there. The stand's main L2a (to 194) keeps 07's navy
-	"seat_mcg_sw_l2a": Color(0.03, 0.05, 0.25), "seat_mcg_sw_l2ar": Color(0.225, 0.24, 0.33),  # (C 21:50, 43fdc94f 23:56) main's colour at these seats by position: main's navy (its lower tier reaches 4.9 m; these rows sit 4.5-6.8), as R2, 05 and 07 show
-	"seat_mcg_sw_l1": Color(0.40, 0.47, 0.51),
-	# (22 Dec) the right block is a warm, pinkish beige on L1 and L3, each photo read against a white in the same picture:
-	# 05 (2024, lights) red/green 1.42 and 1.25, 07 (sun) 1.13 and 1.16; ours drew L1 a pale green (1.07) and L3 white
-	"seat_mcg_sw_l1r": Color(0.482, 0.447, 0.415),
+	# The Shane Warne Stand (bearings 69-239): all 42,000 of its seats were replaced in 2025, finished that December
+	# (sportsvenuebusiness.com 17 Dec 2025, aceseating.com.au), so every photo before that shows the old teal, tan and
+	# mauve ones. By the new photos (four of December 2025 in sun and shade, one of 8-9 September 2026): navy in the middle
+	# fourteen bays of the top and lower decks and pale blue-grey in the seven bays at each end (the "r" files hold both
+	# ends: model bearings under 108.15 and over 194 on the top deck, under the aisle at 107 and over 193.6 on the lower),
+	# the narrow deck under the top one bright light blue and the one under that navy, both from end to end. Each paint is
+	# the one that shows the photos' own colours, sunlit and shaded, under our light (sun / shade, film sRGB: navy 104, 135,
+	# 175 / 13, 29, 75 on the straight-on photo's 101, 133, 181 / 10, 28, 66; grey 185, 192, 206 / 62, 84, 127 on the photos'
+	# median 186, 194, 210 / 65, 86, 125).
+	"seat_mcg_sw_l3": Color(0.05, 0.21, 0.46), "seat_mcg_sw_l3r": Color(0.50, 0.56, 0.73),
+	"seat_mcg_sw_l2b": Color(0.37, 0.60, 0.95), "seat_mcg_sw_l2br": Color(0.37, 0.60, 0.95),
+	"seat_mcg_sw_l2a": Color(0.05, 0.21, 0.46), "seat_mcg_sw_l2ar": Color(0.05, 0.21, 0.46),
+	"seat_mcg_sw_l1": Color(0.05, 0.21, 0.46), "seat_mcg_sw_l1r": Color(0.50, 0.56, 0.73),
 	# Marvel Stadium by level (tools/grounds/marvel/seats.py): neutral grey, as photos of the bowl show them (2026-11-22).
 	"seat_marvel_lo": Color8(110, 112, 116), "seat_marvel_mid": Color8(110, 112, 116), "seat_marvel_up": Color8(110, 112, 116),
 	# The MARVEL letters' red (outside audit 2026-11-28, "bright scarlet"): measured against the grey seats beside them,

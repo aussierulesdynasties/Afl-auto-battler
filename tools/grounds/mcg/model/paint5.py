@@ -1097,6 +1097,7 @@ MAINP = {'CONC': (150, 152, 152),   # paint.py conc_grey
          'RAIL': (20, 22, 24),      # tier_rail's bars
          'TREAD': (150, 152, 152), 'RISER': (150, 152, 152),  # paint.py tread_dark, tread_dark_riser (17 Dec F11, fec7e660: the bowl's concrete)
          'BAND': (204, 206, 206),   # main's pale band under each tier lip (tier_fascia)
+         'LED': (62, 66, 80),       # (23 Dec) the Warne's LED boards switched off: December 2025 photo, sunlit, against our own face there
          'GLASS07': (160, 170, 184)}  # (sb r3c) the stair towers' glass by day: photo 07's grey-blue, its level (see twr_front)
 # tier_ribbon (43fdc94f 22:38, option a): main's dark steel, the white ring + DYNASTIES kept (the real one is an LED ad
 # ribbon; the game's fence boards have no red of their own, each is drawn in the clubs' colours)
@@ -1174,8 +1175,10 @@ recolour('scr_glass', [((220, 222, 226), GP, None), ((50, 52, 56), 'DARK', None)
 recolour('sw_box', [((145, 135, 133), 'CONC', None), ((82, 80, 83), G, None), ((42, 41, 42), 'MULL', None),
     ((52, 51, 52), 'MULL', None), ((21, 22, 24), 'DARK', None)])  # its head (G2): flat dark steel
 recolour('sw_balus', [((154, 143, 141), 'CONC', None), ((182, 169, 166), 'CONC', (154, 143, 141))])
-for n in ('sw_fascia', 'sw_conc', 'sw_recess_lo'): flat(n, 'CONC')
-recolour('sw_fascia3', [((150, 152, 152), 'CONC', None), ((62, 66, 72), 'DARK', None)])  # the ribbon's navy kept as drawn
+for n in ('sw_conc', 'sw_recess_lo'): flat(n, 'CONC')
+# (23 Dec) the fronts' faces behind the LED boards (build.py warne_led): what shows of them under a board is the dark gap over
+# the glass in both new photos, so the void's black, not concrete
+for n in ('sw_fascia', 'sw_fascia3'): flat(n, 'BLACK')
 # (C) the box storey's glazing and the board row: drawn lines, main's paints; the boards' colours as drawn
 SWG = [((145, 135, 133), 'CONC', None), ((82, 80, 83), G, None), ((42, 41, 42), 'MULL', None), ((52, 51, 52), 'MULL', None),
        ((21, 22, 24), 'DARK', None)]
@@ -1237,7 +1240,7 @@ def paint_oly_suite():
 mark_boards(); paint_oly_suite()
 for n in ('sw_tread', 'sw_tread2'): flat(n, 'TREAD')
 for n in ('sw_tread_riser', 'sw_tread2_riser'): flat(n, 'RISER')
-flat('sw_soffit', 'DARK'); flat('sw_ribbon', 'DARK')
+flat('sw_soffit', 'DARK'); flat('sw_ribbon', 'LED')
 for n in ('sw_lamp', 'box_lamp', 'globe_lamp'): flat(n, 'PALE')  # lamps unlit (G2: no glow)
 # the box storeys' bands and recesses: concrete (their night darkness is the light's), the L2 front band main's pale band
 recolour('recess_soffit', [((38, 36, 35), 'CONC', None), ((20, 20, 22), 'CONC', (38, 36, 35))])

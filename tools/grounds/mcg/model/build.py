@@ -777,6 +777,48 @@ def _face_to(mb, f, m, n, uv=None):  # (f19) one face shown along n (its corners
     mb.face(f, m, uv=uv)
 
 
+def warne_led(mb):
+    """(23 Dec) the LED boards on the Shane Warne Stand's L3, L2b and L2a fronts (WARNE_LED), laid along each front's rail as
+    drawn: a closed box 0.18 m deep, its top 1 cm under the front row's floor (or the lip, where that is higher). The pale
+    coping face each one covers is not drawn. Returns L3's board as [(bearing, face radius, foot, top)] for the name sign"""
+    b0, b1 = WARNE_BOWL[0] - 0.01, WARNE_BOWL[1] + 0.01; pcs = {k: [] for k in WARNE_LED}; drop = set()
+    pb = lambda p: math.degrees(math.atan2(p[0], p[1])) % 360; pr = lambda p: math.hypot(p[0], p[1])
+    for i, (f, m) in enumerate(zip(mb.F, mb.M)):
+        if m not in ('tier_rail', 'conc_light') or len(f) != 4: continue
+        P = [mb.V[j] for j in f]; bs = [pb(p) for p in P]
+        if min(bs) < b0 or max(bs) > b1: continue
+        z0, z1 = min(p[2] for p in P), max(p[2] for p in P)
+        k = next((k_ for k_, (lo, hi, _) in WARNE_LED.items() if z0 >= lo and z1 <= hi), None)
+        if k is None: continue
+        if m == 'tier_rail':  # its corners as drawn: foot A, foot B, top B, top A
+            assert math.dist(P[0][:2], P[3][:2]) < 0.02 and math.dist(P[1][:2], P[2][:2]) < 0.02, 'warne_led: a rail piece not upright'
+            if abs(bs[1] - bs[0]) < 1e-3: continue  # across a step or down the stand's end
+            q = [(bs[j], pr(P[j]), max(P[j][2], P[3 - j][2] - 1.0) - 0.01) for j in (0, 1)]; pcs[k].append(tuple(sorted(q)))
+        elif k != 'L2b' and abs(bs[1] - bs[0]) > 1e-3 and z1 - z0 < 0.8 and max(math.dist(P[0][:2], P[3][:2]), math.dist(P[1][:2], P[2][:2])) < 0.02:
+            drop.add((k, i, 0.5 * (bs[0] + bs[1]), 0.5 * (pr(P[0]) + pr(P[1]))))
+    out = []; gone = set()
+    for k, L in pcs.items():
+        H = WARNE_LED[k][2]; L = sorted(set(L)); gaps = [round(b_[0][0], 2) for a_, b_ in zip(L, L[1:]) if abs(b_[0][0] - a_[1][0]) > 0.02]
+        at = lambda e, d, z: (*pol(e[0], e[1] + d), z)
+        for n, (A, B) in enumerate(L):
+            a_, c_ = -WARNE_LED_OUT, WARNE_LED_IN; mid = 0.5 * (A[0] + B[0]); fld = (*(-np.array(pol(mid, 1.0))), 0.0)
+            _face_to(mb, [at(A, a_, A[2] - H), at(B, a_, B[2] - H), at(B, a_, B[2]), at(A, a_, A[2])], 'sw_ribbon', fld)
+            _face_to(mb, [at(A, a_, A[2] - H), at(B, a_, B[2] - H), at(B, c_, B[2] - H), at(A, c_, A[2] - H)], 'sw_ribbon', (0, 0, -1))
+            _face_to(mb, [at(A, a_, A[2]), at(B, a_, B[2]), at(B, c_, B[2]), at(A, c_, A[2])], 'sw_ribbon', (0, 0, 1))
+            for e, sg, nb in ((A, -1, L[n - 1][1] if n else None), (B, 1, L[n + 1][0] if n + 1 < len(L) else None)):
+                if nb is not None and abs(nb[0] - e[0]) < 0.02 and abs(nb[1] - e[1]) < 0.02 and abs(nb[2] - e[2]) < 0.02: continue
+                t = pol(e[0] + 90 * sg, 1.0)
+                _face_to(mb, [at(e, a_, e[2] - H), at(e, c_, e[2] - H), at(e, c_, e[2]), at(e, a_, e[2])], 'sw_ribbon', (*t, 0.0))
+        if k == 'L3': out = [(e[0], e[1] - WARNE_LED_OUT, e[2] - H, e[2]) for p in L for e in p]
+        xb, xr = np.array([e[0] for p in L for e in p]), np.array([e[1] for p in L for e in p])
+        gone |= {i for k_, i, b_, r_ in drop if k_ == k and abs(float(np.interp(b_, xb, xr)) - r_) < 0.03}  # on the rail's line: behind the board
+        print('WARNE_LED %s: %d pieces b %.2f-%.2f, top z %.2f-%.2f, %.2f m tall, breaks at %s' % (k, len(L), L[0][0][0], L[-1][1][0], min(e[2] for p in L for e in p), max(e[2] for p in L for e in p), H, gaps))
+    if gone:
+        keep = [i for i in range(len(mb.F)) if i not in gone]
+        mb.F = [mb.F[i] for i in keep]; mb.M = [mb.M[i] for i in keep]; mb.UV = [mb.UV[i] for i in keep]
+    print('WARNE_LED coping faces behind the boards not drawn: %d' % len(gone)); return out
+
+
 def balus_run(mb, pts, h=1.0, pitch=1.6, step=False, nopost=()):  # (RW7) step  # (RW7S) nopost: 0 / -1, an end carried by another post  # (16 Dec w4 safety, ORCH 05:20: "a barrier at every drop ... in the photos'
     # glass and steel") one balustrade along an edge's nosing line pts ((x, y, z) each, flat or raked with the rows): a dark
     # steel top rail (mcc_rail_k, photo r7_ref_06's black tube rails) h over the line, a post on a nosing every pitch m at
@@ -1857,6 +1899,15 @@ WARNE_RIBBON = (227.5, 235.37)
 # ledge ribbon's strip edge (no strip split of its own: a split cost 406 triangles)
 WARNE_L2ARIB = (WARNE_RIBBON[0], 235.37)
 WARNE_L2ARIB_H = 0.8
+# (23 Dec) the LED boards: each of the stand's three upper fronts carries one unbroken board from end to end, its top level
+# with the front row's floor. Photos: December 2025 (sportsvenuebusiness.com and aceseating.com.au, the seats just replaced;
+# boards off, a dark blue-grey), 8-9 September 2026 (the NFL visit; boards lit, all three). They replace the pale concrete
+# faces, the 2013 and 2024 fittings, and R2's two short strips above (off below: the same boards, in 2022 only at that end).
+# Heights read off the straight-on December 2025 photo with its camera solved from two light towers, the ground's centre and
+# the top deck's edge (0.91-1.06, 0.80-1.00 and 0.76-0.84 m along the stand). {level: (its rail's lowest foot and highest
+# top in z, board height)}; WARNE_LED_OUT its face in front of the rail's line, WARNE_LED_IN its back (the lip's face)
+WARNE_LED = {'L3': (14.3, 16.4, 0.97), 'L2b': (8.3, 11.0, 0.86), 'L2a': (3.7, 6.2, 0.79)}
+WARNE_LED_OUT, WARNE_LED_IN = 0.03, 0.15
 # (e6) L2a's lip at the SW end (63cd0d37: a gap within each photo to an unchanged surface; R2 wins): L2b's ledge face's
 # bottom down to L2a's lip, R2 3.79 / 3.80 / 3.83 m at b231 / 232.5 / 234 (07 4.00 / 4.02 / 3.97), the model's 4.64
 # (e5/gap2.py): the lip and the recess's foot 0.83 m up, L2a's back row unchanged. West of R2's frame only 07 reads it
@@ -2032,10 +2083,10 @@ def warne_extras(mb, A, Bs, seatq):
     quad(d0(dw0), h0, d0(dw0), hw0, 'sw_recess_glz')
     if max(abs(E['s']), abs(F['s'])) > 0.01: quad(d0(dw0), hw0, s0(dw0), hw0, 'sw_recess_lo')  # (C) a ceiling: plain, not the glazing
     quad(s0(dw0), hw0, s0(dl), hl, 'sw_fascia')
-    if WARNE_RIBBON[0] - 0.01 <= ba and bb <= WARNE_RIBBON[1] + 0.01:
+    if not WARNE_LED and WARNE_RIBBON[0] - 0.01 <= ba and bb <= WARNE_RIBBON[1] + 0.01:
         quad(s0(dw0 - 0.03), hw0, s0(dl - 0.03), hl, 'sw_ribbon')
     # (e5) L2a's front band: on the fascia's line (section points 5 to 6, recess foot to lip), from the lip down 0.8 m
-    if WARNE_L2ARIB[0] - 0.01 <= ba and bb <= WARNE_L2ARIB[1] + 0.01:
+    if not WARNE_LED and WARNE_L2ARIB[0] - 0.01 <= ba and bb <= WARNE_L2ARIB[1] + 0.01:
         (dr, hr), (df, hf) = WARNE['recess'], WARNE['L2a'][:2]; hb2 = hf - WARNE_L2ARIB_H
         dlean = lambda h: df + (dr - df) * (hf - h) / (hf - hr) - 0.03
         lift = lambda v: (lambda e: v + warne_lip(e['b']))  # (e6) with the lip, the lean unchanged
@@ -10357,6 +10408,7 @@ def bowl_all(col):
     # the ground's own name signs (mcg.json signs: centre bearing, length m, texture), hand-drawn in signs.py, fixed
     # 5 cm proud of the top tier's front fascia and centred on it (MCC: members' upper tier, photo commons
     # MCC 050425.jpg; Shane Warne Stand: south top-tier front)
+    led3_ = warne_led(mb) if WARNE_LED else []  # (23 Dec)
     for cb, SL, sm in D.get('signs', []):
         if sm == 'sign_mcc': continue  # the MCC's plate is its own face (mcc_extras)
         st, sh = TILE.get(sm, (SL, 1.2))
@@ -10365,6 +10417,9 @@ def bowl_all(col):
             for A in (secs[i0], secs[(i0 + 1) % n]):
                 (ra, za), (rb, zb) = A['S'][9][:2], A['S'][10][:2]; out.append((ra + (rb - ra) * (z - za) / (zb - za), za, zb))
             return out[0][0] * (1 - t) + out[1][0] * t - 0.05, out[0][1] * (1 - t) + out[1][1] * t, out[0][2] * (1 - t) + out[1][2] * t
+        if sm == 'sign_warne' and led3_:  # (23 Dec) in line with the LED board either side of it and as tall (both photos)
+            lb_, lr_, l0_, l1_ = (np.array(v_) for v_ in zip(*led3_))
+            rz = lambda b, z: (float(np.interp(b, lb_, lr_)) - 0.02, float(np.interp(b, lb_, l0_)), float(np.interp(b, lb_, l1_)))
         _, za, zb = rz(cb, 17); zc = 0.5 * (za + zb); sh = min(sh, zb - za); z0, z1 = zc - sh / 2, zc + sh / 2
         half = math.degrees(SL / 2 / rz(cb, zc)[0]); NS = max(2, int(SL / 0.5))
         for k in range(NS):
