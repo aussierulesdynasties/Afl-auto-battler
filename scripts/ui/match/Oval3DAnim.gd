@@ -1020,6 +1020,11 @@ func step(i: int, p: Dictionary, holder: int, pos: Vector2, vel: Vector2, dt: fl
 			# This frame draws the clip's first pose: he has already moved on a frame with his token,
 			# and the clip's own step on top was two in one (11 m/s for a frame, 2026-12-22).
 			o["t"] = float(o["t"]) - dt * float(o["rate"])
+			if turning(i) and _was[i] != Vector2.INF:
+				# His token is on the take's own line from this frame: he is drawn on from where he was, at his
+				# own pace, and comes round to that line (_run_in).
+				o["off"] = (o["off"] as Vector2) + (_was[i] as Vector2) + (_pace[i] as Vector2) * dt \
+						- Vector2(node.position.x, node.position.z)
 	elif not o.is_empty() and str(o.get("how", "")) != "" and not o.get("arrived", false):
 		_steer(i, o, dt)
 	if _back[i] != Vector2.INF:

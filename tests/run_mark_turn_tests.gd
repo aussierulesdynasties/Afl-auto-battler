@@ -25,6 +25,7 @@ func _run() -> void:
 	_t("_test_when")
 	_t("_test_its_files_agree")
 	_t("_test_one_take")
+	_t("_test_from_the_side")
 	_t("_test_pulling_up")
 	print(Ran.line("Mark turn", self))
 	quit(0 if _failures.is_empty() else 1)
@@ -252,6 +253,32 @@ func _test_one_take() -> void:
 		_joins()
 		_sizes(st, clip, rel)
 	st.oval.queue_free()
+
+
+## Running in from well off the take's own line (45 degrees), he comes round onto it: his hips never go the take's
+## way all at once (they did for one frame, with his token, 2026-12-23).
+func _test_from_the_side() -> void:
+	var here := ResourceLoader.exists(load("res://scripts/ui/match/Oval3D.gd").TURN_GLB)
+	for way in [95.0, 178.0]:
+		var st = _stage.new(root, way, 9.0, "plain")
+		var who: int = st.ids[1]
+		var clip: String = st.oval.anim.TURN_CLIP
+		var a := -1
+		_ran.clear()
+		for i in 3600:
+			if not st.step(DT):
+				continue
+			_note(st, who, clip)
+			a = _ran.size() - 1 if a < 0 and _ran[-1][0] else a
+			if (a >= 0 and _ran.size() > a + 20) or _ran.size() > 400:
+				break
+		_check(not here or a > 10, "Turning %d degrees he runs into the take" % int(way))
+		if here and a > 10:
+			var worst := 0.0
+			for i in range(a - 5, a + 15):
+				worst = maxf(worst, _hips_jerk(i))
+			_check(worst < 0.05, "And comes round onto its line (%.3f m more in one frame than the last at most)" % worst)
+		st.oval.queue_free()
 
 
 ## The ball comes as he is pulling up, there before it: the take breaks into his stop, and he is still himself as it ends.
