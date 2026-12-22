@@ -2230,7 +2230,7 @@ func _meet(view: BrainView, here: Vector2, out: Dictionary) -> void:
 	var soon := float(first["t"])
 	var pace := float(first["pace"])
 	var him := _gets_there_first(view, -_side)
-	if false and him >= 0 and _is_gone(view, him, first["at"], soon):
+	if him >= 0 and _is_gone(view, him, first["at"], soon):
 		_same_run = him == _meets_him
 		_meets_him = him
 		_meets_at = Vector2.INF

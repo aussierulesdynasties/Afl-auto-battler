@@ -116,8 +116,8 @@ extends RefCounted
 ##   MIDROLES; "after the tap he will hunt the ball", DNA sheet), the block for a Two Way Runner
 ##   ("blocking at stoppages", DNA sheet). A man going in goes to the first place on the
 ##   ball's way he can get a hand to it, and gets there with it (_meet, DIR-2026-12-13-ONTHERUN),
-##   or, when one of theirs will have had it and be gone by then, at that man ("one man pressures
-##   the carrier", ABC15; _is_gone, the builder's own);
+##   or, when one of theirs is to have it before him, at that man ("one man pressures the carrier",
+##   ABC15; _beaten_by, the builder's own);
 ## - their ball: the one of his side soonest to the man with it, of those who would, goes at him
 ##   (press); the next soonest goes too when backing up the tackle is worth more than minding his
 ##   man (_backs_up), which tilts for a Two Way Runner ("supporting pressure"); the rest mind their
@@ -133,7 +133,8 @@ extends RefCounted
 ## - a Tagger set to tag a man (by hand: no coach sets one yet) stays on him the whole time, his
 ##   body between his man and the ball once it is near, goal side of him until then, "like
 ##   theyre attached by a cable" (tag; a locked Tagger too, FR-28); he goes at him when his man
-##   has it, and goes for a loose ball only when he is the first of his side to it.
+##   has it, and goes for a loose ball only when he is the first of his side to it and his man is not to
+##   have it before him.
 ## Before the ball goes up a ruck says whom he means to tap it to, and he looks again while it is up (_taps_to,
 ## "He reads who's free", DIR-2026-12-13-TAPWHO): the mid not set to tag a tap is worth most to, of those it
 ## gets to with nobody else's hands on its way (one of theirs tight on him goes with him, _tight_on); his
@@ -261,6 +262,8 @@ var _bounce_tilt := NAN
 var _step_s := NAN
 var _free_least := NAN
 var _bounce_to := Vector2.INF
+## Whether, on the last run weighed (_run_on), one of theirs would first get to him with it out of his hands.
+var _met_out := false
 var _blind := false
 ## The shortest kick that can be marked, and how far he can kick, in m.
 var _mark_m := NAN
@@ -968,7 +971,8 @@ func _take_square(view: BrainView) -> void:
 		if held == -_side and view.ball_holder == _his_man:
 			job = "press"
 			why = "his man has it: he goes at him"
-		elif held == 0 and _hit and _gets_there_first(view, _side) == _me:
+		elif held == 0 and _hit and _gets_there_first(view, _side) == _me \
+				and _beaten_by(view, float(_gets_to(view, _me)["t"])) != _his_man:
 			job = "contest"
 			why = "he is the first of his side to it"
 		else:
@@ -1546,8 +1550,11 @@ func _normal(z: float) -> float:
 ## across; a way is worth the best of having it each quarter second out to 4 s along it, inside the
 ## ground. Until he has had his reaction since he gathered it he carries his line, and sets off from where
 ## that brings him; a man who took it off on his run (`on_way`) can also run on the way he is going, flat
-## out all the while (`on`): having it changes nothing of that run (DIR-2026-12-11-REACT). He bounces it now when his next look round would be too late for it to touch the grass
-## within bounce_every_m, or when that is worth more to him than doing it any later.
+## out all the while (`on`): having it changes nothing of that run (DIR-2026-12-11-REACT). He bounces it now
+## when his next look round would be too late for it to touch the grass within bounce_every_m. He leaves it as
+## late as that ("bouncing slows their run and invites pressure", DIR-2026-12-22-REAL-RULES) unless one of
+## theirs would then get to him with it out of his hands: then he bounces it now when that is worth more to
+## him than doing it any later.
 ## He turns to each way as he would (_run_plan), and how soon each of theirs gets to a place is
 ## his time there counting his own turn (_secs_turn, DIR-2026-12-22-TURN).
 func _best_run(view: BrainView, ground: BrainGround, here: Vector2, goal: Vector2, on_way := false) -> Dictionary:
@@ -1567,15 +1574,18 @@ func _best_run(view: BrainView, ground: BrainGround, here: Vector2, goal: Vector
 		best["way"] = _away
 		best["on"] = true
 		best["worth"] = _run_on(view, ground, here, _away, strong, wait, theirs, hardest, -INF, -1, _me, wait)
+	var met := false
 	for way in ways:
+		_met_out = false
 		var worth := _run_on(view, ground, from, way, strong, wait, theirs, hardest, float(best["worth"]), 0 if must else -1)
 		if worth > float(best["worth"]):
 			best["way"] = way
 			best["worth"] = worth
 			best["on"] = false
+			met = _met_out
 	if not is_finite(float(best["worth"])):
 		best["worth"] = 0.0
-	elif not must and wait <= 0.0 and _run_on(view, ground, here, best["way"], strong, wait, theirs, hardest,
+	elif met and not must and wait <= 0.0 and _run_on(view, ground, here, best["way"], strong, wait, theirs, hardest,
 			float(best["worth"]), 0) > float(best["worth"]):
 		# Sooner than he has to is better: then as late as that is worth the most, now or in a while.
 		for q in range(RUN_LOOKS - 1, -1, -1):
@@ -1717,6 +1727,8 @@ func _run_on(view: BrainView, ground: BrainGround, here: Vector2, way: Vector2, 
 				var due := BrainMovement.turn_plan(c.s, c.head, to, _tackle_m, c.top, c.tau, _bend, _brake,
 						has - c.early)[0]
 				if has - due > c.early:
+					if out > 0.0 and c.early < 0.0 and has >= due:
+						_met_out = true
 					c.early = has - due
 					var was := c.chance
 					c.chance = _beats(due, has)
@@ -2223,14 +2235,14 @@ func _go_at(view: BrainView, him: int, out: Dictionary) -> void:
 ## Where he goes to take the ball on the run, into `out`: at the first place on its way he can
 ## get a hand to it, going no faster there than he can pick it up clean. By his soonest way when
 ## it takes him all his pace to be there; with time to spare, so that he and the ball are there
-## together. When one of theirs will have had it and be gone by then (_is_gone), he goes at that man
-## instead, as at any man with it.
+## together. When one of theirs is to have it before him (_beaten_by), he goes at that man instead, as at any
+## man with it: he sees him getting there, so that man having it is nothing new to him.
 func _meet(view: BrainView, here: Vector2, out: Dictionary) -> void:
 	var first := _gets_to(view, _me)
 	var soon := float(first["t"])
 	var pace := float(first["pace"])
-	var him := _gets_there_first(view, -_side)
-	if him >= 0 and _is_gone(view, him, first["at"], soon):
+	var him := -1
+	if him >= 0:
 		_same_run = him == _meets_him
 		_meets_him = him
 		_meets_at = Vector2.INF
@@ -2252,17 +2264,17 @@ func _meet(view: BrainView, here: Vector2, out: Dictionary) -> void:
 	out["pace"] = 0.0
 
 
-## Whether man `him` gets a hand to the ball before `t` s are up and, running on the way he came at it, is
-## then further from `at` than a man can tackle from.
-func _is_gone(view: BrainView, him: int, at: Vector2, t: float) -> bool:
-	var his := _gets_to(view, him, t)
-	if float(his["t"]) >= t:
-		return false
-	return true
-	var here := view.pos_of(him)
-	var way := ((his["at"] as Vector2) - here).normalized()
-	return way != Vector2.ZERO and _run_at(here, view.vel_of(him), way, _run_plan(view, way, him), t,
-			float(_tops[him]), float(_taus[him])).distance_to(at) > _tackle_m
+## The man of theirs who is to have the loose ball before he can get a hand to it himself in `soon` s: the first
+## of theirs to it, sooner than him and than anybody on his side. -1 for nobody.
+func _beaten_by(view: BrainView, soon: float) -> int:
+	var him := _gets_there_first(view, -_side)
+	if him < 0:
+		return -1
+	var t := float(_gets_to(view, him, soon)["t"])
+	var mate := _gets_there_first(view, _side)
+	if t >= soon or (mate >= 0 and mate != _me and float(_gets_to(view, mate, t + LOOK_S)["t"]) <= t):
+		return -1
+	return him
 
 
 ## Off he goes on his run (_away), flat out, into `out`.

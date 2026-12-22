@@ -45,6 +45,7 @@ func run() -> void:
 	_t("_test_mid_goes_where_the_ball_will_be")
 	_t("_test_the_man_sooner_to_the_drop_goes_for_it")
 	_t("_test_a_beaten_man_goes_at_the_man_who_will_have_it")
+	_t("_test_a_tagger_is_with_his_man_as_he_takes_it")
 	_t("_test_he_keeps_running_for_a_ball_he_will_still_meet")
 	_t("_test_he_and_the_ball_get_there_together")
 	_t("_test_he_does_not_slow_as_he_takes_it")
@@ -376,6 +377,17 @@ func _test_the_nearest_back_goes_at_him_once_the_goal_is_in_range() -> void:
 			w.men[h]["move"].vel = Vector2.ZERO
 			w.steps += w.think_every
 			_check(int(w._minds[i]._goers(w.view(i))[4]) == i, "gone at him, he goes on")
+			var gone: Dictionary = (w._minds[i]._shared["out"] as Dictionary).duplicate()
+			w._minds[i]._had_go = {i: true}
+			w._minds[i]._shared["goes"] = {}
+			_check(int(w._minds[i]._goers(w.view(i))[4]) < 0, "once he has had his go at him he is done")
+			w._minds[i]._had_go = {}
+			var stood: Vector2 = w.men[i]["move"].pos
+			w.men[i]["move"].pos = out * (from - 14.0)
+			w._minds[i]._shared["out"] = gone
+			w._minds[i]._shared["goes"] = {}
+			_check(int(w._minds[i]._goers(w.view(i))[4]) < 0, "run past, he is not the one gone at him any more")
+			w.men[i]["move"].pos = stood
 			w._minds[i]._shared["out"] = {}
 			w._minds[i]._shared["goes"] = {}
 			_check(int(w._minds[i]._goers(w.view(i))[4]) < 0, "afresh from there he would stay")
@@ -431,6 +443,18 @@ func _test_a_chaser_drops_off_when_a_team_mate_is_sooner() -> void:
 			jobs.append(str(w._minds[own].think(own, w.view(own), w.ground, null)["job"]))
 		_check(int(w._minds[own]._opposite) == (6 if side == 1 else 24) and jobs == ["press", "man"],
 				"%s has it, two nearer: the man whose own man he is, then once he has had his go: %s" % ["home" if side == 1 else "away", str(jobs)])
+		# What a team-mate has to spend before he can turn for him: what is left of his 0.7 s at the first look after
+		# the gather, all of it for a change of mind later on, nothing standing still or once he is on his way.
+		var i: int = their + _slot_index("IL")
+		var h := 6 if side == 1 else 24
+		var m = w._minds[own]
+		var left: Array = []
+		for c in [[0.1, false, 6.0], [0.5, false, 6.0], [0.5, false, 0.0], [0.5, true, 6.0]]:
+			m._shared["on"][i] = h if c[1] else -1
+			m._any_got_at = w.view(own).t - float(c[0])
+			w.men[i]["move"].vel = Vector2(float(side) * float(c[2]), 0.0)
+			left.append(snappedf(m._turns_to(w.view(own), i, h), 0.001))
+		_check(left == [0.6, 0.7, 0.0, 0.0], "before he can turn for him: %s s" % str(left))
 
 
 ## A Two Way Runner's DNA makes more of what backing up the tackle can bring, and of nothing else
@@ -1219,8 +1243,65 @@ func _test_a_beaten_man_goes_at_the_man_who_will_have_it() -> void:
 	off.sort()
 	print("  a man beaten to the tap: %d go at the man, %d for the ball; a second after he takes it they are %.2f m off him in the middle, %.2f at most" % [
 			at_him, for_ball, _median(off), off[-1] if not off.is_empty() else NAN])
-	_check(bad.is_empty() and at_him > for_ball and for_ball > 0, "he goes at the man who will be gone with it (%d), else for the ball (%d): %s" % [
+	_check(bad.is_empty() and at_him > for_ball and for_ball > 0, "he goes at the man who will have it first (%d), else for the ball (%d): %s" % [
 			at_him, for_ball, str(bad.slice(0, 4))])
+	# With a team-mate there before that man nobody has beaten him: going in, he goes for the ball.
+	for mate_at in [Vector2(-40.0, 30.0), Vector2(-3.0, 0.5)]:
+		var w = _after_the_hit([[him, Vector2(4.0, 0.0)], [me, Vector2(10.0, 0.0)], [_slot_index("IL"), mate_at]])
+		if w == null:
+			return
+		w.men[him]["move"].set_velocity(Vector2(-5.0, 0.0))
+		w.ball.launch(Vector3(2.0, 0.0, 3.2), Vector3(-9.5, 0.0, -1.0))
+		var v = w.view(me)
+		var beaten: int = w._minds[me]._beaten_by(v, float(w._minds[me]._gets_to(v, me)["t"]))
+		_check(beaten == (him if mate_at.x < -10.0 else -1), "his team-mate at %s: beaten by %d" % [str(mate_at), beaten])
+
+
+## A Tagger set on a man is still with him when he has taken the tap ("like theyre attached by a cable",
+## DIR-2026-12-18-DNA-CABLE; "sticks to his man and limits his impact", 17 Dec): running half a metre off him,
+## on any side, as he goes onto it, he does not leave him for the ball his man is about to take, and as soon
+## as anybody may lay a hand on him (reaction_s after he took it, DIR-2026-12-13-TACKLE) he has his go.
+func _test_a_tagger_is_with_his_man_as_he_takes_it() -> void:
+	var bb = _cls("BrainBall")
+	if _d() == null or bb == null or _cls("BrainPlayer") == null:
+		return
+	var off: Array = []
+	var goes := 0
+	var bad: Array = []
+	for side in [1, -1]:
+		var me: int = _slot_index("C") + (0 if side == 1 else 18)
+		var him: int = _slot_index("C") + (18 if side == 1 else 0)
+		for turn in 8:
+			var w = _after_the_hit([[him, Vector2.ZERO], [me, Vector2.RIGHT.rotated(TAU * float(turn) / 8.0) * 0.5]])
+			if w == null:
+				return
+			w._minds[me]._his_man = him
+			w._minds[me].dna_table().tags[w._minds[me]._id] = w._minds[him]._id
+			var way := Vector2(-5.0 * float(side), 0.0)
+			for i in [me, him]:
+				w.men[i]["move"].set_velocity(way)
+				w.men[i]["move"].set_target(way * 8.0)
+			w.ball.launch(Vector3(2.0 * float(side), 0.0, 3.2), Vector3(-9.5 * float(side), 0.0, -1.0))
+			var got := -1
+			for n in 120:
+				w.step()
+				if got < 0 and int(w.ball.mode) == bb.Mode.HELD:
+					got = n
+				if got >= 0 and n == got + w.react_steps + 1:
+					break
+			var says := "%s's tagger, at %d degrees" % ["home" if side == 1 else "away", 45 * turn]
+			if not w.ok() or got < 0 or int(w._holder) != him and not w.happenings.any(func(h): return h["kind"] == "gather" and int(h["i"]) == him):
+				bad.append("%s: his man did not take it %s" % [says, _said(w)])
+				continue
+			off.append(w._pos(me).distance_to(w._pos(him)))
+			if w.happenings.any(func(h): return str(h["kind"]) in ["tackle", "broken_tackle"] and int(h["i"]) == me):
+				goes += 1
+			else:
+				bad.append("%s: %.1f m off him, no hand on him" % [says, off[-1]])
+	off.sort()
+	print("  a tagger half a metre off his man as he goes onto the tap: 0.7 s after he took it %.2f m off him in the middle, %.2f at most; a hand on him %d of 16 times" % [
+			_median(off), off[-1] if not off.is_empty() else NAN, goes])
+	_check(goes == 16, "he has his go at him as soon as anybody may: %s" % str(bad.slice(0, 4)))
 
 
 ## A world after the hit with the men in `there` ([man, place]) standing where it says and

@@ -1271,8 +1271,9 @@ func _test_he_bounces_it_before_a_man_gets_to_him() -> void:
 	var d = _d()
 	if d == null or _cls("BrainPlayer") == null:
 		return
-	# [metres since he got it, how far in front of him the man is, does he bounce it now]
-	for c in [[4.0, INF, false], [9.0, INF, false], [11.0, INF, false], [13.0, INF, true], [9.0, 14.0, true], [9.0, 8.0, false], [4.0, 14.0, false]]:
+	# [metres since he got it, how far in front of him the man is (behind him, below 0), does he bounce it now]
+	for c in [[4.0, INF, false], [9.0, INF, false], [11.0, INF, false], [13.0, INF, true], [9.0, 14.0, true], [9.0, 8.0, false], [4.0, 14.0, false],
+			[3.0, -2.0, false], [3.0, -4.0, false], [3.0, -6.0, false], [3.0, -9.0, false], [6.0, -3.0, false], [6.0, -5.0, false], [6.0, -8.0, false]]:
 		for side: int in [1, -1]:
 			var h := 6 if side == 1 else 24
 			var o := 24 if side == 1 else 6
@@ -1291,7 +1292,7 @@ func _test_he_bounces_it_before_a_man_gets_to_him() -> void:
 			var mv = w.men[h]["move"]
 			mv.set_velocity(way * mv.top)
 			if c[1] != INF:
-				w.men[o]["move"].set_velocity(-way * w.men[o]["move"].top)
+				w.men[o]["move"].set_velocity(-way * signf(c[1]) * w.men[o]["move"].top)
 			w._holder = h
 			w._held_from = w.steps - 2 * w.react_steps
 			w._ran = c[0]
@@ -1301,7 +1302,7 @@ func _test_he_bounces_it_before_a_man_gets_to_him() -> void:
 			_weighed(w, h)
 			var run: Dictionary = mind._best_run(view, w.ground, view.pos_of(h), w.ground.goal_centre(side))
 			_check(w.ok() and bool(run["bounce"]) == bool(c[2]), "%.0f m since he got it, %s: he %s (worth %.3f)" % [
-					c[0], "nobody near" if c[1] == INF else "a man coming from %.0f m in front" % c[1],
+					c[0], "nobody near" if c[1] == INF else "a man coming from %.0f m %s" % [absf(c[1]), "in front" if c[1] > 0.0 else "behind"],
 					"bounces it now" if run["bounce"] else "leaves it", run["worth"]])
 			if not c[2]:
 				continue
