@@ -40,12 +40,12 @@ frames, not at the clips playing, so check those at full speed before capturing.
 | 2 | Shepherd: getting in a man's way | 2 | 178 | `bump_contest_01`, `bump_finals_01` (one man, a hit) |
 | 3 | Leaning into a bend at pace | 1 | 113 | `jog`, `sprint` (upright, dead straight) |
 | 4 | The umpire's throw-up, then backing away | 1 | 100 | `umpire_bounce_01` (a bounce) |
-| 5 | Hurried kick out of the stoppage | 1 | 93 | `kick_on_run_01` to `_04`, `snap_ablett_01` (nobody near him) |
+| 5 | Hurried kick out of the stoppage | 1 | 93 | `drop_punt_run_01` and its left-foot mirror, `drop_punt_short_01`, `snap_ablett_01` (nobody near him) |
 | 6 | Taking the ruck's tap | 1 | 82 | `chest_mark_02`, `overhead_mark_01` (marks from a kick) |
 | 7 | Running shoulder to shoulder | 2 | 74 | none |
 | 8 | Broken tackle | 2 | 37 | `dont_argue_01` (the runner alone) |
 | 9 | Taking a handball on the run | 1 | 34 | none |
-| 10 | Handball to the side or back over his run | 1 | 32 | `handball_on_run_01` (forwards; rated poor) |
+| 10 | Handball to the side or back over his run | 1 | 32 | `handball_on_run_01` (forwards; rated poor), `handball_stand_01` |
 | 18 | Bouncing it on the run | 1 | 25 | `run_bounce_01` (the ball has no path off the grass) |
 | 11 | Tackle that stops him | 2 | 16 | 6 pairs from behind, left and right (soccer and NFL grabs) |
 | 12 | Held up in a tackle until the ball-up | 2 | 7 | none |

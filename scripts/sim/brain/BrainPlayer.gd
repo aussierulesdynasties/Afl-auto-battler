@@ -1051,7 +1051,7 @@ func _loose_ball(view: BrainView) -> String:
 ## - and costs him: the best they can do with his man let go, less the best they can with him minded:
 ##   nothing when his man is the man with it, or beyond the kicking range of the man with it.
 ## A Two Way Runner's DNA makes more of what his going brings ("supporting pressure"), and of nothing else:
-## one who cannot get there in time stays with his man like anyone. Asked only of the second soonest of
+## one who cannot get there in time does as anyone would. Asked only of the second soonest of
 ## those who would go at him (_goers).
 func _backs_up(view: BrainView) -> bool:
 	var carrier := view.ball_holder

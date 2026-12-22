@@ -87,7 +87,7 @@ assets/
   vignette/               figure sheets and the figure and grade shaders for vignettes
   grounds/                stadium models: only Godot's .import files are in git
 addons/                   vendored plugins: openvat_animated, sky_3d (debug_draw_3d removed, F-058)
-tests/                    56 suite runners (run_<name>_tests.gd), their test bodies
+tests/                    the suite runners (run_<name>_tests.gd), their test bodies
                           (test_<name>.gd), helpers (tap.gd, functions_ran.gd, brain_kit.gd: what
                           the four centre ball-up suites share), the session safety guard
                           (safety_guard.gd), fixtures/ (old saves,
