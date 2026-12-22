@@ -717,9 +717,10 @@ func _pc_player(page: bool) -> Control:
 					_build())
 		outer.add_child(tabs)
 		outer.move_child(tabs, cols.get_index())
-		# Three choices across beside the list, four on the player stage.
-		var across := 4 if page else 3
-		var half := _stat_focus_panel(p, across, true) if _pc_tab == "stat" else _focus_box(p, true, across)
+		# The stat focus has a figure on every choice and takes the panel. The development
+		# focus has his attributes beside it: they are what the choice is made on.
+		var dev := _pc_tab != "stat"
+		var half := _focus_box(p, true, 3 if page else 2) if dev else _stat_focus_panel(p, 4 if page else 3, true)
 		half.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		# Sized to its words, not stretched across the panel.
 		var lock := half.find_child("StatFocusLock", true, false) as Control
@@ -727,11 +728,56 @@ func _pc_player(page: bool) -> Control:
 			lock.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 			lock.custom_minimum_size.x = 320
 		cols.add_child(half)
+		if dev:
+			cols.add_theme_constant_override("separation", UiKit.Space.WIDE)
+			cols.add_child(_pc_attributes(p))
 	var res_line := _reserves_line(duty)
 	if res_line != null:
 		foot.add_child(res_line)
 	foot.visible = foot.get_child_count() > 0
 	return panel
+
+
+## How wide the attributes are beside his development focus on a PC.
+const PC_ATTR_W := 272.0
+## The room an attribute's name takes there, the longest ("One-on-one defence") whole.
+const PC_ATTR_NAME_W := 124.0
+
+
+## His attributes beside his development focus on a PC, each with its bar: the three it works
+## on in the club's colour, then the ones that count where he plays, the rest quiet and last.
+## As many as fit; Stats has every one with what it does.
+func _pc_attributes(p: Dictionary) -> Control:
+	var v := UiKit.vbox(UiKit.Space.TIGHT)
+	v.name = "PlayerAttributes"
+	v.custom_minimum_size.x = PC_ATTR_W
+	var head := UiKit.hbox(UiKit.GAP)
+	v.add_child(head)
+	var title := UiKit.subhead("Attributes")
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(title)
+	var on := _worked_on(p)
+	if not on.is_empty():
+		head.add_child(UiKit.line("Working on", UiKit.SECONDARY, UiKit.label_ink(), true))
+	var rows := UiParts.FitRows.new(UiKit.Space.HAIR)
+	rows.name = "AttributeRows"
+	v.add_child(rows)
+	var stats := _stat_list(p)
+	stats.sort_custom(func(a, b): return on.find(str(a[0])) != -1 and (on.find(str(b[0])) == -1 or on.find(str(a[0])) < on.find(str(b[0]))))
+	for s in stats:
+		var key := str(s[0])
+		var lit := on.has(key)
+		var share := float((p["attr"] as Dictionary).get(key, 0)) / 99.0
+		var ink := UiKit.label_ink() if lit else (UiKit.TEXT if bool(s[2]) else UiKit.FAINT)
+		var row := UiParts.bar_row(str(s[1]), PlayerProfile.attr_text(p, key), share, ink, PC_ATTR_NAME_W, UiKit.SECONDARY)
+		row.name = "Attribute_" + key
+		row.custom_minimum_size.y = float(UiKit.px(19))
+		var word := row.find_child("Name", true, false) as Label
+		word.add_theme_color_override("font_color", ink if lit else (UiKit.TEXT if bool(s[2]) else UiKit.MUTED))
+		if lit:
+			word.add_theme_font_override("font", UiKit.BOLD)
+		rows.add_child(row)
+	return v
 
 
 ## The least a stat's card is wide on a PC: its name whole, a bar and its figure.
@@ -1592,7 +1638,8 @@ func _focus_box(p: Dictionary, pc: bool, across := 2) -> Control:
 		var pl := UiKit.lbl(progress, UiKit.SECONDARY if pc else UiKit.BODY, UiKit.TEXT, true)
 		pl.name = "ProjectProgress"
 		now.add_child(pl)
-	var working := _working_on(p, pc)
+	# On a PC his attributes stand beside this, the three marked there.
+	var working := null if pc else _working_on(p)
 	if working != null:
 		now.add_child(working)
 	if _notice != "":
@@ -1723,25 +1770,26 @@ static func _project_line(p: Dictionary) -> String:
 	return head + "Get within %d by week %d and he can be picked there." % [GameState.PROJECT_PASS, GameState.PROJECT_WEEKS]
 
 
-## What his plan is spending on: its three heaviest stats, each with his figure and a
-## bar, under one another on a phone and side by side on a PC. Null when it has none.
-func _working_on(p: Dictionary, pc: bool) -> Control:
+## The three stats his plan spends most on, the heaviest first; empty when it has none.
+func _worked_on(p: Dictionary) -> Array:
 	var w: Dictionary = GameState.plan_weights(p)
 	var keys := w.keys()
+	keys.sort_custom(func(a, b): return float(w[a]) > float(w[b]))
+	return keys.slice(0, 3).map(func(k): return str(k))
+
+
+## What his plan is spending on (_worked_on), each with his figure and a bar under one
+## another. Null when it has none.
+func _working_on(p: Dictionary) -> Control:
+	var keys := _worked_on(p)
 	if keys.is_empty():
 		return null
-	keys.sort_custom(func(a, b): return float(w[a]) > float(w[b]))
 	var box := UiKit.vbox(UiKit.Space.SLIM)
 	box.name = "WorkingOn"
 	box.add_child(UiKit.lbl("Working on", UiKit.SECONDARY, UiKit.MUTED))
-	var rows: BoxContainer = UiKit.hbox(UiKit.Space.GUTTER) if pc else UiKit.vbox(0)
-	box.add_child(rows)
-	for k in keys.slice(0, 3):
-		var what := GameState.train_stat_label(str(k))
-		var now := PlayerProfile.attr_text(p, str(k))
-		var share := float((p["attr"] as Dictionary).get(str(k), 0)) / 99.0
-		rows.add_child(UiParts.stat_cell(what, now, share) if pc
-				else UiParts.bar_row(what, now, share, UiKit.AUTO_COLOUR, PlayerSheet.ATTR_W))
+	for k in keys:
+		box.add_child(UiParts.bar_row(GameState.train_stat_label(k), PlayerProfile.attr_text(p, k),
+				float((p["attr"] as Dictionary).get(k, 0)) / 99.0, UiKit.AUTO_COLOUR, PlayerSheet.ATTR_W))
 	return box
 
 
