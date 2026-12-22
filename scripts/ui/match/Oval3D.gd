@@ -1920,8 +1920,50 @@ static func _middle_at(mid: PackedFloat32Array, y: float) -> float:
 	return lerpf(mid[k + 1], mid[k + 2], f - float(k))
 
 
+## Where the guernsey is widest, metres of depth by centimetre rows (as _depth_middle), up to height top and level above it.
+## Its pattern lies flat across him front and back, so that is the one line at the side where the two pictures meet:
+## switched anywhere else, a strip of cloth wears the same part of a picture twice and a stripe crossing it kinks.
+static func _widest(gv: PackedVector3Array, guv: PackedVector2Array, top: float) -> PackedFloat32Array:
+	var lo := INF
+	for q in gv:
+		lo = minf(lo, q.y)
+	var n := int(ceil((top - lo) / 0.01)) + 1
+	var far := PackedFloat32Array()
+	far.resize(n)
+	for i in range(gv.size()):
+		var r := int(round((gv[i].y - lo) / 0.01))
+		for k in range(maxi(0, r - 2), mini(n, r + 3)):
+			far[k] = maxf(far[k], absf(guv[i].x - 0.5))
+	var sum := PackedFloat32Array()
+	var count := PackedFloat32Array()
+	sum.resize(n)
+	count.resize(n)
+	for i in range(gv.size()):
+		var r := int(round((gv[i].y - lo) / 0.01))
+		for k in range(maxi(0, r - 2), mini(n, r + 3)):
+			if absf(guv[i].x - 0.5) > far[k] - 0.003:
+				sum[k] += gv[i].z
+				count[k] += 1.0
+	var out := PackedFloat32Array([lo])
+	for k in range(n):
+		out.append(sum[k] / count[k] if count[k] > 0.0 else 0.0)
+	out.append(out[n])
+	return out
+
+
+## Rows eased over a few centimetres of height.
+static func _eased(rows: PackedFloat32Array) -> PackedFloat32Array:
+	for _pass in range(6):
+		var was := rows.duplicate()
+		for k in range(2, rows.size() - 1):
+			rows[k] = (was[k - 1] + 2.0 * was[k] + was[k + 1]) * 0.25
+	return rows
+
+
 ## How far from an edge's own line a binding can reach (the widest is 3 cm, Canberra's collar).
 const BIND_REACH := 0.045
+## The distance from the seam below the armholes, shrunk so that oval3d_player.gdshader's SEAM_M (1.5 cm) spans 10 cm there.
+const SEAM_WIDE := 0.15
 
 
 ## The mesh with distances in CUSTOM1 on the guernsey, the shorts and the skin round the neck
@@ -1937,8 +1979,8 @@ const BIND_REACH := 0.045
 ## armhole; z: metres above the hem line, which runs level all round at the height of the mesh
 ## hem's highest point (the mesh's hem dips in a V in front and rises in an M behind); w: 1 on the
 ## guernsey, 0.5 on the shorts, SKIN on the skin (outside SKIN_REACH of the neck and armholes,
-## x and y are -SKIN_REACH: a small number, so the edge's smoothing stays a pixel wide). CUSTOM2: x metres in front of the body's middle, so a triangle over a seam knows
-## which side it is on; yzw on that skin, the nearest guernsey corner's pattern coordinates. Once
+## x and y are -SKIN_REACH: a small number, so the edge's smoothing stays a pixel wide). CUSTOM2: x metres in front of the body's middle; z on the guernsey the same from the
+## seam, so a triangle over it knows which side it is on; yzw on that skin, the nearest guernsey corner's pattern coordinates. Once
 ## per mesh; every player shares the copy.
 static func _kit_edges(m: Mesh) -> Mesh:
 	if _edged.has(m):
@@ -2067,11 +2109,8 @@ static func _kit_edges(m: Mesh) -> Mesh:
 	# Eased over a few centimetres of height, so the line between the front and back pictures runs clean over the shoulder.
 	# Off the cloth as it was cut, before it hung: the cut's own corners say front or back by that line, and hanging
 	# moves the cloth up to 2 cm, which drew a thin black line down the Giants' orange side.
-	var mid := _depth_middle(flat)
-	for _pass in range(6):
-		var was := mid.duplicate()
-		for k in range(2, mid.size() - 1):
-			mid[k] = (was[k - 1] + 2.0 * was[k] + was[k + 1]) * 0.25
+	var mid := _eased(_depth_middle(flat))
+	var wide := _eased(_widest(flat, guv, low))
 	# The skin's own pattern coordinates mark the skin the club's cut carries on under the cloth (armhole.py).
 	var tucked: PackedVector2Array = am.surface_get_arrays(ks)[Mesh.ARRAY_TEX_UV] if ks >= 0 else PackedVector2Array()
 	# The points from i0 to i1 (_in_blocks measures a surface in blocks side by side).
@@ -2088,6 +2127,10 @@ static func _kit_edges(m: Mesh) -> Mesh:
 			more[i * 4] = flat[i].z - _middle_at(mid, flat[i].y) if kind == 1.0 else p.z - _middle_at(mid, p.y)
 			if kind == 1.0:
 				more[i * 4 + 1] = 0.0 if cut.has(wid[i]) else 1.0
+				# Below the armholes the pictures meet where he is widest, for a hand's width either way (the shader's
+				# SEAM_M, shrunk); over the shoulder at his depth's middle, right beside it.
+				var up := smoothstep(low, low + 0.06, flat[i].y)
+				more[i * 4 + 2] = lerpf((flat[i].z - _middle_at(wide, flat[i].y)) * SEAM_WIDE, more[i * 4], up)
 			if kind != 0.5 and p.y > low - 0.06:
 				var n := _inside(p, neck)
 				var r := _nearest_arm(p, arms)

@@ -63,6 +63,9 @@ The scripts are in `smooth/`.
     `python smooth/trims.py IN.png OUT.png data/kits_today.csv`.
 11. The clubs whose designs are plain shapes, redrawn at the places measured off their photos:
     `python smooth/redraw.py PICTURE.png ORIGINAL.png data/kits_today.csv` (ORIGINAL: the picture before step 10, for the badges).
+    The clash pictures the same, after the home ones (some wear the home design in other colours), from the clubs' flat drawings and
+    photos: `python smooth/redraw_clash.py kits_clash.png ORIGINAL.png kits_today.png`. Its HALF and TURN say how the way round the
+    body lies in the picture, measured off the finished cuts, so a stripe is straight on the cloth and its ends meet at the side.
 12. The game's pictures: `python tools/kits/guernsey3d/edges.py` -> `assets/oval3d/kits_today/CODE.png`, `kits_clash/CODE.png`
     (distances to the colour edges, up to four colours: the csv's `colours`). Keep them imported Lossless: graphics-card
     compression runs one colour's edge into the next and every edge goes ragged. A new club's picture goes in

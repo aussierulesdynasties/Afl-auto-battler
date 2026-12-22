@@ -11,12 +11,12 @@ func _go() -> void:
 	var out := str(args[0])
 	DirAccess.make_dir_recursive_absolute(out)
 	var O = load("res://scripts/ui/match/Oval3D.gd")
-	var root_: Node = (load("res://assets/oval3d/player_mh.glb") as PackedScene).instantiate()
+	var model: Node = (load("res://assets/oval3d/player_mh.glb") as PackedScene).instantiate()
 	var big: MeshInstance3D = null
-	for mi in root_.find_children("*", "MeshInstance3D", true, false):
+	for mi in model.find_children("*", "MeshInstance3D", true, false):
 		if big == null or (mi as MeshInstance3D).mesh.get_surface_count() > big.mesh.get_surface_count():
 			big = mi
-	var skel: Skeleton3D = root_.find_children("*", "Skeleton3D", true, false)[0]
+	var skel: Skeleton3D = model.find_children("*", "Skeleton3D", true, false)[0]
 	var bones := []
 	for b in range(skel.get_bone_count()):
 		var r := skel.get_bone_global_rest(b)

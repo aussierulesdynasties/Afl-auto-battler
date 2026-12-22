@@ -44,7 +44,7 @@ uniform sampler2D kit_edges : filter_linear_mipmap, repeat_disable;
 uniform vec4 kit_colours[4] : source_color;
 const float EDGE_REACH = 20.0;   // dots from the edge to a channel's 0 or 1 (edges.py's REACH)
 const float MARK_REACH = 8.0;    // in a club mark a channel is the colour's share of the dot, times this (edges.py)
-// How far either side of the body's middle the front and back pictures are split by the middle itself (m).
+// How far either side of the seam (Oval3D._kit_edges) the front and back pictures are split by the seam itself (m).
 const float SEAM_M = 0.015;
 // A current guernsey's collar and armhole bindings (data/kits_today.csv), kit_trim metres wide
 // (x the collar, y the armholes), measured from the guernsey's own edges (kit_edge). Alpha 0: none.
@@ -332,7 +332,7 @@ vec3 kit_image(int cell, vec3 g, float fore, vec2 uw) {
 		dx = dFdx(p) / cells;
 		dy = dFdy(p) / cells;
 	} else {
-		// Beside the seam the body's own middle decides, not the triangles' corners: the seam runs clean.
+		// Beside the seam the distance from it decides, not the triangles' corners: the seam runs clean.
 		bool front = abs(fore) < SEAM_M ? fore > 0.0 : (g.z > 0.98 || (g.z > 0.02 && fore > 0.0));
 		vec2 q = vec2(front ? g.x : 1.0 - g.x, 1.0 - g.y);
 		vec2 inset = vec2(0.5) / (dots / cells);
@@ -457,7 +457,7 @@ void fragment() {
 	int dn = int(round(kit_design[0]));
 	vec3 jumper;
 	if (dn >= 100) {
-		jumper = kit_image(dn - 100, g, kit_fore, kit_uw);
+		jumper = kit_image(dn - 100, g, on_skin ? kit_fore : kit_g.y, kit_uw);
 	} else {
 		vec3 p = design(dn, g);
 		jumper = base + (pat - base) * p.x + (pat2 - base) * p.y + (pat3 - base) * p.z;
