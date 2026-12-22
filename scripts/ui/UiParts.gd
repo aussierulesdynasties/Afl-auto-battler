@@ -358,11 +358,11 @@ static func form_pills(results: String) -> HBoxContainer:
 ## end. A column of them lines up when they share `name_w`. The parts are "Name",
 ## "Meter" and "Value".
 static func bar_row(what: String, value: String, share: float, ink := UiKit.AUTO_COLOUR,
-		name_w := 132.0) -> HBoxContainer:
+		name_w := 132.0, fs := UiKit.BODY) -> HBoxContainer:
 	var h := UiKit.hbox(UiKit.Space.ROOM)
 	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	h.custom_minimum_size.y = float(UiKit.px(26))
-	var n := UiKit.ellipsis(what, UiKit.BODY, UiKit.TEXT)
+	h.custom_minimum_size.y = float(UiKit.px(roundi(fs * 1.62)))
+	var n := UiKit.ellipsis(what, fs, UiKit.TEXT)
 	n.name = "Name"
 	n.size_flags_horizontal = Control.SIZE_FILL
 	n.custom_minimum_size.x = float(UiKit.px(name_w))
@@ -370,12 +370,41 @@ static func bar_row(what: String, value: String, share: float, ink := UiKit.AUTO
 	var m := UiKit.meter(share, UiKit.label_ink() if ink == UiKit.AUTO_COLOUR else ink, 9.0)
 	m.name = "Meter"
 	h.add_child(m)
-	var v := UiKit.line(value, UiKit.BODY, UiKit.TEXT, true)
+	var v := UiKit.line(value, fs, UiKit.TEXT, true)
 	v.name = "Value"
 	v.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	v.custom_minimum_size.x = float(UiKit.px(28))
 	h.add_child(v)
 	return h
+
+
+## Rows down a column, as many as fit whole in the room it is given: the ones with no room
+## are left out, last first. Its width is its widest row's; it asks for no height.
+class FitRows extends Container:
+	## The room between two rows.
+	var gap := 0.0
+
+	func _init(p_gap := 0.0) -> void:
+		gap = p_gap
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		size_flags_vertical = Control.SIZE_EXPAND_FILL
+
+	func _get_minimum_size() -> Vector2:
+		var w := 0.0
+		for c in get_children():
+			w = maxf(w, (c as Control).get_combined_minimum_size().x)
+		return Vector2(w, 0.0)
+
+	func _notification(what: int) -> void:
+		if what != NOTIFICATION_SORT_CHILDREN:
+			return
+		var y := 0.0
+		for c: Control in get_children():
+			var h := c.get_combined_minimum_size().y
+			c.visible = y + h <= size.y + 0.5
+			fit_child_in_rect(c, Rect2(0.0, y, size.x, h))
+			y += h + gap
 
 
 ## A stat over its own bar, for two or three side by side: its name and its figure on one
@@ -468,6 +497,8 @@ static func stake(what: String, words: String, when: String, ink: Color) -> HBox
 ## A stake's icon against SECONDARY text, and the width of its line.
 const STAKE_ICON := 19
 const STAKE_STROKE := 2.3
+## The least room a side's "when it holds" asks for: in less it runs on to a second line.
+const HOLDS_W := 118.0
 
 
 ## A choice's two sides: what it gains on the left, what it costs on the right, a hairline
@@ -503,8 +534,12 @@ static func stakes(gain: Array, cost: Array, beside := true, gain_when := "", co
 		mark.name = "Mark"
 		head.add_child(mark)
 		if str(side[2]) != "":
-			var when := UiKit.line(str(side[2]), UiKit.SECONDARY, UiKit.TEXT)
+			var holds := str(side[2])
+			var when := UiKit.lbl(holds, UiKit.SECONDARY, UiKit.TEXT)
 			when.name = "Holds"
+			when.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			when.custom_minimum_size.x = minf(HOLDS_W, UiKit.FONT.get_string_size(holds,
+					HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.px(UiKit.SECONDARY)).x + 1.0)
 			head.add_child(when)
 		col.add_child(head)
 		for s in side[3]:

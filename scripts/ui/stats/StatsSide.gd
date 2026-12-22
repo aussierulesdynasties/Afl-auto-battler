@@ -122,6 +122,16 @@ static func drop(text: String, fs := UiKit.BODY) -> Button:
 const DROP_ROOM := 28.0
 
 
+## A man's club on his row: its guernsey, `side` across, with his own number on the
+## chest (from 32 px, where a number can be read; 0 leaves the club's letters there).
+static func guernsey(club: String, number: int, side: float) -> Control:
+	var g := UiKit.club_marker(club, side)
+	if g is GuernseyCrest and number > 0:
+		(g as GuernseyCrest).code = str(number)
+	g.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	return g
+
+
 ## Shades a cell of the column a table is ranked by.
 static func rank_cell(l: Label) -> void:
 	var sb := StyleBoxFlat.new()

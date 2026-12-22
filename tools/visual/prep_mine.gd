@@ -1,6 +1,7 @@
 extends RefCounted
 ## States for the lead's own screens (ui_walk --prep). run(walk, state):
 ##   plan=<week>   the season stands at that week (13 = round 14, 20 = the last month, 6 = locked)
+##   quiet         no press conference, card or report waiting over the hub
 ##   peak          Peak for September is the plan in force
 ##   report        a training report of last month, with risers, fallers and learners
 ##   reportfull    the same, two already learning
@@ -10,6 +11,10 @@ extends RefCounted
 static func run(walk: SceneTree, state: String) -> void:
 	var gs = walk.root.get_node("GameState")
 	match state.get_slice("=", 0):
+		"quiet":
+			gs.skip_media_conference()
+			load("res://scripts/state/TrainingReport.gd").dismiss(gs)
+			gs.week_events = []
 		"plan":
 			gs.season.round_index = int(state.get_slice("=", 1))
 		"peak":

@@ -2486,10 +2486,30 @@ static func option() -> OptionButton:
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	b.fit_to_longest_item = false
 	b.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	b.get_popup().add_theme_font_override("font", FONT)
-	b.get_popup().add_theme_font_size_override("font_size", px(NAME))
-	b.get_popup().add_theme_constant_override("v_separation", Space.COLUMN)
+	# Its list is a small sheet: rows a thumb tall, a tick by the one picked.
+	var list := b.get_popup()
+	list.add_theme_font_override("font", FONT)
+	list.add_theme_font_size_override("font_size", px(NAME))
+	list.add_theme_constant_override("v_separation", Space.WIDER)
+	list.add_theme_constant_override("item_start_padding", Space.ROOM)
+	list.add_theme_constant_override("item_end_padding", Space.ROOM)
+	list.add_theme_stylebox_override("panel", style(PANEL_ALT, Space.CLOSE, RADIUS, OUTLINE))
+	var lit := style(SURFACE, 0, 4, SURFACE)
+	list.add_theme_stylebox_override("hover", lit)
+	list.add_theme_color_override("font_color", TEXT)
+	list.add_theme_color_override("font_hover_color", TEXT)
+	list.add_theme_icon_override("radio_checked", _pick_mark(true))
+	list.add_theme_icon_override("radio_unchecked", _pick_mark(false))
 	return b
+
+
+## The mark before a row of a drop-down's list: a tick by the one picked, and the same
+## room left empty before the rest, so their words line up.
+static func _pick_mark(on: bool) -> Texture2D:
+	var img := Image.new()
+	img.load_svg_from_string("<svg xmlns='http://www.w3.org/2000/svg' width='16' height='16'>%s</svg>" % (
+			"<path d='M2.5 8.5 6.5 12.5 13.5 4' fill='none' stroke='#%s' stroke-width='2.4'/>" % TEXT.to_html(false) if on else ""))
+	return ImageTexture.create_from_image(img)
 
 
 ## A search box a thumb tall on the darkest surface, with a clear button.
