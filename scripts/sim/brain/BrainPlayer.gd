@@ -2287,14 +2287,14 @@ func _go_at(view: BrainView, him: int, out: Dictionary) -> void:
 ## Where he goes to take the ball on the run, into `out`: at the first place on its way he can
 ## get a hand to it, going no faster there than he can pick it up clean. By his soonest way when
 ## it takes him all his pace to be there; with time to spare, so that he and the ball are there
-## together. When one of theirs has a hand to it before anybody and before he can, by then it goes where that
-## man goes: he goes at him, as at any man with it.
+## together. When one of theirs will have had it and be gone by then (_is_gone), he goes at that man
+## instead, as at any man with it.
 func _meet(view: BrainView, here: Vector2, out: Dictionary) -> void:
 	var first := _gets_to(view, _me)
 	var soon := float(first["t"])
 	var pace := float(first["pace"])
-	var him := _gets_there_first(view, 0)
-	if him >= 0 and int(view.roster[him]["side"]) != _side and float(_gets_to(view, him, soon)["t"]) < soon:
+	var him := _gets_there_first(view, -_side)
+	if him >= 0 and _is_gone(view, him, first["at"], soon):
 		_same_run = him == _meets_him
 		_meets_him = him
 		_meets_at = Vector2.INF
@@ -2314,6 +2314,18 @@ func _meet(view: BrainView, here: Vector2, out: Dictionary) -> void:
 	out["going"] = (way / soon).limit_length(sqrt(pace * pace + 2.0 * _brake * maxf(way.length() - _reach, 0.0)))
 	out["near"] = 0.0
 	out["pace"] = 0.0
+
+
+## Whether man `him` gets a hand to the ball before `t` s are up and, running on the way he came at it, is
+## then further from `at` than a man can tackle from.
+func _is_gone(view: BrainView, him: int, at: Vector2, t: float) -> bool:
+	var his := _gets_to(view, him, t)
+	if float(his["t"]) >= t:
+		return false
+	var here := view.pos_of(him)
+	var way := ((his["at"] as Vector2) - here).normalized()
+	return way != Vector2.ZERO and _run_at(here, view.vel_of(him), way, _run_plan(view, way, him), t,
+			float(_tops[him]), float(_taus[him])).distance_to(at) > _tackle_m
 
 
 ## Off he goes on his run (_away), flat out, into `out`.
