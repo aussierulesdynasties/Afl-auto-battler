@@ -6,15 +6,23 @@ extends RefCounted
 ##   leagueend/<how>    the League draft played out: short, ready, or invalid (over the cap)
 ##   nightend           the National Draft played out
 ##   list/<n>           the first n prospects of the class on your scouting list
-##   first              a real-lists career's first off-season
-##   clubs/<kind>       choosing a club: redraft, real
+##   first/<kind>       a real-lists career's first off-season: "" with a draft after it, or legacy
+##   clubs/<kind>       choosing a club: real, redraft, rebuild, later (2030), legacy, legacyredraft
 ## On the open screen:
 ##   back/<n>           the board as it stood n picks ago (a rival on the clock)
+##   wait               our pick made and the rivals still choosing
+##   page/<key>         a page of that sheet on a small PC: ratings or season
 ##   pickme             Pick for me, with the night's stage when motion is on
 ##   open/<k>           the k-th prospect's sheet; open/taken one a rival took
 ##   filter/<ROLE>      a position; search/<text> the search
 ##   tab/<key>          pool, picks, squad, order
+##   fold/<n>           the first n rows of the order in view, opened
+##   mypick/<n>         the n-th of our picks on My list, tapped
+##   look/<CODE>        a club looked at on Choose your club (or its waiting sheet)
+##   combine/<view>/<ROLE>/<search>/<page>   the Combine: day or a test, filtered, at a page (PC)
+##   paged              check every paged list: rows out of their column, words cut or set small, room left empty
 ##   measure            print the width of the words a row has to hold
+##   wide/<node>        print what sets the least width of a node (the screen, without one)
 
 
 static func _wait(walk: SceneTree, n: int) -> void:
@@ -31,11 +39,28 @@ static func run(walk: SceneTree, state: String) -> void:
 		"league": await _league(walk, int(arg))
 		"leagueend": await _league_end(walk, arg)
 		"list": _list(walk, int(arg))
+		"clubs": await _clubs(walk, arg)
+		"first": await _first(walk, arg)
+		"look":
+			(walk.scene.find_child("Choose_" + arg, true, false) as Button).pressed.emit()
+			await _wait(walk, 10)
 		"back":
 			var d = walk.gs.draft
 			walk.scene.set("_shown_upto", maxi(0, d.pick_history.size() - int(arg)) if int(arg) > 0 else -1)
 			walk.scene.call("_refresh_shown")
 			await _wait(walk, 6)
+		"wait":
+			var draft_gd = load("res://scripts/sim/Draft.gd")
+			draft_gd.hold_rivals = true
+			walk.gs.draft.pick_for_me()
+			draft_gd.hold_rivals = false
+			walk.scene.call("_refresh")
+			await _wait(walk, 8)
+		"page":
+			var page: Node = walk.scene.find_child("DetailPage_" + arg, true, false)
+			if page != null:
+				(page as Button).pressed.emit()
+			await _wait(walk, 8)
 		"pickme":
 			walk.scene.call("_on_pick_for_me")
 			await _wait(walk, 60)
@@ -50,7 +75,15 @@ static func run(walk: SceneTree, state: String) -> void:
 		"tab":
 			walk.scene.call("_select_tab", arg)
 			await _wait(walk, 6)
+		"fold": await _fold(walk, int(arg))
+		"mypick":
+			var cells: Array = walk.scene.find_children("MyPick_*", "Button", true, false)
+			(cells[mini(int(arg), cells.size() - 1)] as Button).pressed.emit()
+			await _wait(walk, 6)
+		"combine": await _combine(walk, a)
+		"paged": _paged(walk)
 		"measure": _measure()
+		"wide": _wide_chain(walk.scene.find_child(arg, true, false) as Control if arg != "" else walk.scene as Control)
 
 
 ## The National Draft, opened the way the game opens it.
@@ -165,6 +198,35 @@ static func _open(walk: SceneTree, arg: String) -> void:
 	await _wait(walk, 8)
 
 
+static func _fold(walk: SceneTree, n: int) -> void:
+	var clock: int = walk.scene.call("_clock_pick")
+	for i in n:
+		var row: Node = walk.scene.find_child("OrderRow_%d" % (clock - 1 + i * 2), true, false)
+		if row != null:
+			(row as Button).pressed.emit()
+	await _wait(walk, 8)
+
+
+static func _wide_chain(at: Control, depth := 0) -> void:
+	if at == null or not at.visible:
+		return
+	var least := at.get_combined_minimum_size()
+	print("WIDE %s%s %s %.0f x %.0f in %.0f x %.0f %s" % ["  ".repeat(depth), at.name, at.get_class(), least.x, least.y,
+			at.size.x, at.size.y, str(at.get("text")).left(40) if at.get("text") != null else ""])
+	var kids: Array = at.get_children().filter(func(c): return c is Control and c.visible)
+	if kids.is_empty():
+		return
+	if at is HBoxContainer or at is GridContainer:
+		for k in kids:
+			_wide_chain(k, depth + 1)
+		return
+	var widest: Control = kids[0]
+	for k in kids:
+		if k.get_combined_minimum_size().x > widest.get_combined_minimum_size().x:
+			widest = k
+	_wide_chain(widest, depth + 1)
+
+
 static func _measure() -> void:
 	var K = load("res://scripts/ui/UiKit.gd")
 	for w in [["66-70", 24], ["66-70", 20], ["66-70", 18], ["66-70", 17], ["88", 24], ["Pick 27: Greater Western Sydney", 22],
@@ -176,3 +238,105 @@ static func _measure() -> void:
 	for w in [["90 prospects left", 14], ["Round 1", 14], ["light 1", 13], ["covered", 13], ["small defender · 178 cm · Sandringham Dragons", 14],
 			["key forward · 196 cm", 14], ["Inside Midfielder · 187 cm", 14], ["Cap left $15.8m", 14], ["Up to $1.2m this pick", 14]]:
 		print("FONT %d '%s' %.0f h %.0f" % [w[1], w[0], K.FONT.get_string_size(w[0], HORIZONTAL_ALIGNMENT_LEFT, -1, w[1]).x, K.FONT.get_height(w[1])])
+
+
+## A career about to choose its club, started the way the menu starts it.
+static func _new_career(walk: SceneTree, kind: String) -> void:
+	var gs = walk.gs
+	var K = load("res://scripts/ui/UiKit.gd")
+	K.club_override = ""
+	var past := kind.begins_with("legacy")
+	gs.reset("1990" if past else "2026")
+	for key in load("res://scripts/ui/FirstVisitIntro.gd").TEXT.keys():
+		gs.set_setting("seen_%s_intro" % key, true)
+	gs.tutorials = false
+	gs.interview_due = false
+	if kind == "later":
+		print("LATER ", gs.begin_from_history(2030))
+		return
+	gs.replay_seed = 4242
+	gs.real_after_draft = not past and kind != "open" and not walk.db.national_draft.is_empty()
+	gs.challenge = {"kind": "rebuild"} if kind == "rebuild" else {}
+	if kind == "rebuild":
+		gs.set_canberra(true)
+	if kind.ends_with("redraft"):
+		gs.begin_draft()
+	else:
+		gs.begin_real_lists()
+
+
+static func _clubs(walk: SceneTree, kind: String) -> void:
+	_new_career(walk, kind)
+	await _open_draft(walk)
+	await _wait(walk, 30)
+
+
+static func _first(walk: SceneTree, kind: String) -> void:
+	_new_career(walk, kind if kind != "" else "open")
+	walk.gs.choose_real_club(walk.club)
+	print("FIRST ", walk.gs.first_offseason)
+	await _open_draft(walk)
+
+
+static func _combine(walk: SceneTree, a: PackedStringArray) -> void:
+	var ui: Node = walk.scene
+	if ui.get("_combine") == null or not is_instance_valid(ui.get("_combine")):
+		ui.call("_open_combine")
+		await _wait(walk, 8)
+	var c: Node = ui.get("_combine")
+	var place: Dictionary = c.get("place")
+	place["role"] = a[2] if a.size() > 2 else ""
+	place["search"] = a[3] if a.size() > 3 else ""
+	c.call("_open_view", a[1])
+	await _wait(walk, 10)
+	if a.size() > 4 and c.get("_pc"):
+		place["page"] = int(a[4])
+		c.call("_fill_pc_rows", a[1])
+	await _wait(walk, 6)
+
+
+## What the walk's own checks pass over, for these lists clip what they hold.
+static func _paged(walk: SceneTree) -> void:
+	var K = load("res://scripts/ui/UiKit.gd")
+	var wide: bool = walk.root.get_visible_rect().size.x >= 900.0
+	for box in walk.scene.find_children("*", "Container", true, false):
+		if not box.has_method("next_page") or not box.is_visible_in_tree():
+			continue
+		var rows: Array = box.rows()
+		var seen: Array = rows.filter(func(r): return r.visible)
+		print("PAGED %s first %d shown %d of %d in %.0f x %.0f" % [box.name, box.first, box.shown, box.total, box.size.x, box.size.y])
+		if seen.is_empty():
+			continue
+		var last: Control = seen[-1]
+		var next: int = box.first + box.shown
+		if next < rows.size():
+			var free: float = box.size.y - last.position.y - last.size.y - float(box.gap)
+			var need := 0.0
+			var i := next
+			while i < rows.size():
+				need += float(rows[i].get_meta("air", 0.0)) + rows[i].get_combined_minimum_size().y
+				if not rows[i].has_meta("with_next"):
+					break
+				i += 1
+			if need <= free:
+				print("LAP paged %s: %.0f free, %s needs %.0f and is left for the next page" % [box.name, free, rows[next].name, need])
+		for r in seen:
+			var rr: Rect2 = r.get_global_rect()
+			if rr.end.y > box.get_global_rect().end.y + 1.0:
+				print("LAP paged %s: %s ends at %.0f of %.0f" % [box.name, r.name, rr.end.y, box.get_global_rect().end.y])
+			for l in r.find_children("*", "Label", true, false) + ([r] if r is Label else []):
+				if not l.is_visible_in_tree() or l.text == "":
+					continue
+				var lr: Rect2 = l.get_global_rect()
+				if lr.end.y > rr.end.y + 0.6 or lr.position.y < rr.position.y - 0.6 or lr.end.x > rr.end.x + 1.0:
+					print("LAP paged %s: '%s' %s out of its row %s" % [box.name, l.text.left(40), lr, rr])
+				if l.autowrap_mode == TextServer.AUTOWRAP_OFF:
+					var need_w: float = l.get_theme_font("font").get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, l.get_theme_font_size("font_size")).x
+					if need_w > l.size.x + 1.0:
+						print("CUT paged %s: '%s' needs %.0f has %.0f" % [box.name, l.text.left(40), need_w, l.size.x])
+				if l.get("_small") != null and int(l.get("_small")) > 0:
+					print("SMALL paged %s: '%s' set at %d" % [box.name, l.text.left(40), int(l.get("_small"))])
+	if wide and K.text_scale <= 1.0:
+		for sc in walk.scene.find_children("*", "ScrollContainer", true, false):
+			if sc.is_visible_in_tree() and sc.get_v_scroll_bar().visible and sc.get_v_scroll_bar().max_value > sc.get_v_scroll_bar().page + 1.0:
+				print("LAP scrolls on a PC: %s holds %.0f of %.0f" % [sc.name, sc.get_v_scroll_bar().page, sc.get_v_scroll_bar().max_value])

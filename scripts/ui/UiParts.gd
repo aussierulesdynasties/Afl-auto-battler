@@ -356,7 +356,8 @@ static func form_pills(results: String) -> HBoxContainer:
 
 ## A stat as a bar: its name, how much of the most it could be, its figure at the
 ## end. A column of them lines up when they share `name_w`. The parts are "Name",
-## "Meter" and "Value".
+## "Meter" and "Value". At the largest text a long name leaves a bar beside it too short
+## to compare, so the bar runs under the name instead.
 static func bar_row(what: String, value: String, share: float, ink := UiKit.AUTO_COLOUR,
 		name_w := 132.0, fs := UiKit.BODY) -> HBoxContainer:
 	var h := UiKit.hbox(UiKit.Space.ROOM)
@@ -364,12 +365,21 @@ static func bar_row(what: String, value: String, share: float, ink := UiKit.AUTO
 	h.custom_minimum_size.y = float(UiKit.px(roundi(fs * 1.62)))
 	var n := UiKit.ellipsis(what, fs, UiKit.TEXT)
 	n.name = "Name"
-	n.size_flags_horizontal = Control.SIZE_FILL
-	n.custom_minimum_size.x = float(UiKit.px(name_w))
-	h.add_child(n)
 	var m := UiKit.meter(share, UiKit.label_ink() if ink == UiKit.AUTO_COLOUR else ink, 9.0)
 	m.name = "Meter"
-	h.add_child(m)
+	if UiKit.text_scale > 1.2 and name_w > 100.0:
+		var both := UiKit.vbox(0)
+		both.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		both.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		both.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		both.add_child(n)
+		both.add_child(m)
+		h.add_child(both)
+	else:
+		n.size_flags_horizontal = Control.SIZE_FILL
+		n.custom_minimum_size.x = float(UiKit.px(name_w))
+		h.add_child(n)
+		h.add_child(m)
 	var v := UiKit.line(value, fs, UiKit.TEXT, true)
 	v.name = "Value"
 	v.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT

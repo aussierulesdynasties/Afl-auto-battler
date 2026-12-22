@@ -87,14 +87,14 @@ static func _build(host: Control, box: Dictionary, state: Dictionary, done: Call
 	body.add_child(head)
 	var chart := SeasonLine.new().setup(shown, level, week)
 	chart.name = "SeasonLineChart"
-	chart.custom_minimum_size = Vector2(0, 132 if not wide else (96 if bool(state["short"]) else 168))
+	chart.custom_minimum_size = Vector2(0, 132 if not wide else (96 if bool(state["short"]) else 146))
 	body.add_child(chart)
 	body.add_child(SeasonLine.legend())
 
 	var plans: BoxContainer = UiKit.hbox(UiKit.GAP) if wide else UiKit.vbox(UiKit.GAP)
 	plans.name = "SeasonPlans"
 	for key in Conditioning.PLANS:
-		plans.add_child(_plan_card(str(key), draft, open_now, level, not wide, func():
+		plans.add_child(_plan_card(str(key), draft, open_now, level, not wide and UiKit.text_scale < 1.2, func():
 			state["draft"] = str(key)
 			_build(host, box, state, done)))
 	body.add_child(plans)

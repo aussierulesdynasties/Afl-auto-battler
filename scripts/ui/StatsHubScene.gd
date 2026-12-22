@@ -58,14 +58,10 @@ func _on_resize() -> void:
 		UiKit.restore_places(_root, places)
 
 
-## On a wide screen each section sits centred in a column about as wide as
-## its content (director, 2026-10-07: "centre the content mid screen rather
-## than anchored left"); the tables that use the width keep all of it.
-const SECTION_W := {"ladder": 940.0, "players": 1240.0, "ratings": 720.0, "awards": 980.0,
-		"fixture": 1240.0, "coach": 720.0}
-## On a wide screen where you stand and the tabs share one line this wide, over
-## whichever section is open.
-const HEAD_W := 940.0
+## On a wide screen every section stands in this one column, centred (director,
+## 2026-10-07: "centre the content mid screen rather than anchored left"), with where you
+## stand at its left edge and the last tab at its right: a change of tab moves nothing.
+const PAGE_W := 1190.0
 ## What the section's always-kept scroll bar takes at its right.
 const BAR_GUTTER := 20.0
 
@@ -75,13 +71,11 @@ func _full_width() -> float:
 	return maxf(240.0, UiKit.view_width(self) - 28.0)
 
 
-## The width a section has to lay itself out in: its column on a wide
+## The width a section has to lay itself out in: the page's column on a wide
 ## screen, the whole width on a phone.
 func content_width() -> float:
 	var w := _full_width()
-	if w < 900.0:
-		return w
-	return minf(w - BAR_GUTTER, float(SECTION_W.get(current, w)))
+	return minf(w - BAR_GUTTER, PAGE_W) if wide() else w
 
 
 ## A wide screen (a PC), whatever the section's column.
@@ -130,18 +124,26 @@ func _build() -> void:
 			_build.call_deferred())
 		tabs.add_child(t)
 	if wide():
-		var room := minf(HEAD_W, _full_width())
-		var hero := hero()
-		var one_line := hero.get_combined_minimum_size().x + tabs.get_combined_minimum_size().x + UiKit.Space.SPREAD <= room
-		var head: BoxContainer = UiKit.hbox(UiKit.Space.SPREAD) if one_line else UiKit.vbox(UiKit.GAP)
+		var room := content_width()
+		# Centred beside the gutter the section's scroll bar keeps, as the section is.
+		var seat := MarginContainer.new()
+		seat.add_theme_constant_override("margin_right", int(BAR_GUTTER))
+		var head := BoxContainer.new()
 		head.name = "StatsHead"
+		head.add_theme_constant_override("separation", UiKit.Space.SPREAD)
 		head.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-		head.custom_minimum_size.x = room
-		hero.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var stand := hero()
+		stand.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		tabs.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		head.add_child(hero)
+		head.add_child(stand)
 		head.add_child(tabs)
-		_root.add_child(head)
+		seat.add_child(head)
+		_root.add_child(seat)
+		# Two lines where one cannot hold both (a small window, large text).
+		if head.get_combined_minimum_size().x > room:
+			head.vertical = true
+			head.add_theme_constant_override("separation", UiKit.GAP)
+		head.custom_minimum_size.x = room
 	elif _tighten(tabs):
 		_root.add_child(tabs)
 	else:
@@ -158,9 +160,17 @@ func _build() -> void:
 	var sc := UiKit.scroll(_body)
 	sc.name = "StatsScroll"
 	# The bar's gutter is always kept, so a short view (Top 8) does not widen
-	# and shift every column against a long one.
+	# and shift every column against a long one. The bar itself is only seen when
+	# there is more of the page than the screen shows.
 	sc.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_ALWAYS
 	_root.add_child(sc)
+	var bar := sc.get_v_scroll_bar()
+	var seen := func() -> void:
+		var more := bar.max_value > bar.page + 0.5
+		bar.self_modulate.a = 1.0 if more else 0.0
+		bar.mouse_filter = Control.MOUSE_FILTER_STOP if more else Control.MOUSE_FILTER_IGNORE
+	bar.changed.connect(seen)
+	seen.call()
 	var section := _section(current)
 	if wide():
 		section.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
@@ -206,7 +216,7 @@ func hero() -> Control:
 	var crest := UiKit.club_marker(GameState.my_club, HERO_CREST)
 	crest.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(crest)
-	var pos := UiKit.figure(GameState.ordinal(GameState.my_position()), UiKit.HERO, UiKit.club_vivid(GameState.my_club))
+	var pos := UiKit.figure(GameState.ordinal(GameState.my_position()), UiKit.HERO, UiKit.club_ink(GameState.my_club))
 	pos.name = "StatsHeroPosition"
 	if arriving():
 		# Coming in, your spot climbs from the foot of the ladder, as the hub's does.

@@ -621,12 +621,12 @@ func _ladder_section(season: Season, table_width := -1.0) -> Control:
 		plain.free()
 	full.pressed.connect(func(): Router.go("stats"))
 	head.add_child(full)
-	# September: the series beside the ladder it came from, said as words.
+	# September: the series on a row of its own over the ladder it came from.
 	if not season.finals.is_empty():
-		var series := UiKit.text_action("Finals ›")
+		var series := UiParts.link_row("Finals series", _finals_label(), "", UiKit.HEAD)
 		series.name = "FinalsOpen"
 		series.pressed.connect(_show_finals)
-		head.add_child(series)
+		v.add_child(series)
 	# A phone's page keeps SCROLL_LANE clear for its scroll bar: a table as wide as the
 	# window pushed the whole page past its right margin.
 	var width := _content_width() - SCROLL_LANE if _narrow() else _content_width() * 0.45
@@ -665,7 +665,7 @@ func _standing_card() -> Control:
 	# the percentage on its plate.
 	var pos_row := UiKit.hbox(UiKit.Space.LOOSE)
 	var pos := UiKit.figure(GameState.ordinal(GameState.my_position()), UiKit.HERO,
-			UiKit.club_vivid(GameState.my_club, UiKit.PANEL_ALT))
+			UiKit.club_ink(GameState.my_club, UiKit.PANEL_ALT))
 	pos.name = "LadderPosition"
 	if not _settled:
 		# Arriving at the hub, your spot climbs (or slides) into place from
@@ -687,11 +687,17 @@ func _standing_card() -> Control:
 	var title := UiKit.lbl(_record_words(lr), UiKit.NAME, UiKit.TEXT, true)
 	title.name = "SeasonRecord"
 	beside.add_child(title)
-	beside.add_child(_form_row(form))
+	# At the largest text the five squares need the card's whole width.
+	var form_row := _form_row(form)
+	var form_under := UiKit.text_scale > 1.2
+	if not form_under:
+		beside.add_child(form_row)
 	pos_row.add_child(beside)
 	if int(lr.get("w", 0)) + int(lr.get("l", 0)) + int(lr.get("d", 0)) > 0:
 		pos_row.add_child(UiKit.plate("%.0f" % float(lr.get("pct", 0.0)), "%"))
 	bv.add_child(pos_row)
+	if form_under:
+		bv.add_child(form_row)
 	# Your list as one number and where the club is in its cycle (TeamRating).
 	var outlook := GameState.team_outlook(GameState.my_club)
 	if not outlook.is_empty():

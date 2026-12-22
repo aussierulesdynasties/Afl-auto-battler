@@ -4889,7 +4889,7 @@ func _test_every_start_reaches_interview() -> void:
 			await _settle()
 		elif _state.my_club == "":
 			var tile := _first_named(draft_scene, "Choose_")
-			tap = await Tap.tap(tile) if tile != null else "no club tile"
+			tap = await ClubPick.tap_club(self, str(tile.name).trim_prefix("Choose_")) if tile != null else "no club tile"
 			await _settle()
 		# Straight from the club tap to the press interview, before any pick of
 		# yours (director, 2026-11-11: "its meant to go before the draft").
@@ -5258,7 +5258,7 @@ func _test_new_career_challenge_taps() -> void:
 			"Choose your rebuild offers the bottom club and Tasmania, no other club")
 	# The press interview has its own test (_test_every_start_reaches_interview).
 	_state.interview_due = false
-	var t6: String = await Tap.tap(ClubPick.tile(self, "ESS"))
+	var t6: String = await ClubPick.tap_club(self, "ESS")
 	await _settle()
 	t5 += t6
 	var ch: Dictionary = _state.challenge
@@ -6667,7 +6667,7 @@ func _test_year_step_taps() -> void:
 			and _state.opening_draft and int(tiles[0]) == 14 and ClubPick.tile(self, "MEL", null, true) != null,
 			"Start career opens Choose your club on the 14 clubs of 1990 (tap %s, at %s, set %s, %d clubs)" % [
 				t3, _router.current(), _state.dataset, int(tiles[0])])
-	var t4: String = await Tap.tap(ClubPick.tile(self, "MEL"))
+	var t4: String = await ClubPick.tap_club(self, "MEL")
 	for i in range(300):
 		if _router.current() != "draft" and not bool(root.get_node("ScreenTransition").busy):
 			break
@@ -6804,7 +6804,7 @@ func _test_year_step_new_clubs() -> void:
 			and int(tiles[0]) == 20 and ClubPick.tile(self, "CANB", null, true) != null,
 			"Start in 2030 plays to the 2029 National Draft and offers all 20 clubs (tap %s, at %s, %d, %d clubs)" % [
 				t5, _router.current(), _state.season_year, int(tiles[0])])
-	var t6: String = await Tap.tap(ClubPick.tile(self, "CANB"))
+	var t6: String = await ClubPick.tap_club(self, "CANB")
 	await _settle()
 	_check(t6 == "" and _state.my_club == "CANB" and not _state.sim_ahead,
 			"Canberra by a real tap: the 2030 career is yours (tap %s, %s)" % [t6, _state.my_club])

@@ -34,17 +34,16 @@ var _counter_key := ""
 var _counter := {}
 ## The tab's scroll.
 var _scroll_box: ScrollContainer
-## The tab the scroll belongs to.
-var _scroll_tab := ""
+## Every list on the page that goes up and down, by name: one a tab, three on a PC's trade desk.
+var _pages := {}
+## The lists the next build starts from the top.
+var _to_top: Array = []
 ## Each tab's scroll place, kept across rebuilds.
 var _scroll_positions := {}
 ## The draft gate's Delist: open Contracts scrolled to "Out of contract" (once).
 var _land_on_expiring := false
 ## A PC's Contracts: the man whose card shows beside the list.
 var _pick_id := ""
-## A short PC's Contracts card: "contract" (what he wants and the buttons) or
-## "ratings" (his time with us and every rating); it stays put as he picks men.
-var _card_stage := "contract"
 ## The height under the tabs as last laid out (0 until then): a PC's Contracts
 ## and Our list fill it rather than scroll.
 var _room := 0.0
@@ -53,8 +52,13 @@ var _release_overlay: Control
 ## The contract talks sheet while it is open, and its parts (UiKit.modal_box).
 var _talk_overlay: Control
 var _talk_box := {}
-## The salary cap or whole list sheet while it is open.
+## The salary cap, whole list, offers or requests sheet while it is open.
 var _info_overlay: Control
+## The sheet of offers or requests while it is open: "what" it shows, its "box"
+## (UiKit.modal_box) and what our last answer in it came to ("said").
+var _waiting := {}
+## A full PC: which of the two stands under the deal, "offers" or "requests".
+var _waiting_side := "offers"
 ## The player in contract talks.
 var _talk_id := ""
 ## True when the talks are with a free agent.
@@ -117,8 +121,13 @@ func _ready() -> void:
 ## happened with its Undo, and the open tab.
 func _build() -> void:
 	_name_index = {}
-	if is_instance_valid(_scroll_box):
-		_scroll_positions[_scroll_tab] = UiKit.scroll_place(_scroll_box)
+	for key in _pages:
+		if is_instance_valid(_pages[key]) and not _to_top.has(key):
+			_scroll_positions[key] = UiKit.scroll_place(_pages[key])
+		elif _to_top.has(key):
+			_scroll_positions[key] = 0
+	_pages = {}
+	_to_top = []
 	UiKit.clear(_root)
 	var wide := _wide()
 	# The whole list is a tab of its own on a PC, and a sheet from Contracts on a phone.
@@ -144,9 +153,15 @@ func _build() -> void:
 	if not GameState.offseason_open():
 		_root.add_child(UiParts.point(_para("The off-season is closed. Trades and contracts open when the season ends. They close when the national draft starts.",
 				UiKit.SECONDARY, UiKit.TEXT), UiKit.MUTED))
+	if _asked_id != "" and not is_instance_valid(_info_overlay):
+		_show_asked.call_deferred()
+	if wide and _tab == "trade" and not _choosing_club:
+		_trade_pc()
+		_fill_waiting()
+		return
 	var body := UiKit.vbox(UiKit.Space.CLOSE)
 	_scroll_box = UiKit.scroll(body)
-	_scroll_tab = _tab
+	_pages[_tab] = _scroll_box
 	_root.add_child(_scroll_box)
 	match _tab:
 		"contracts":
@@ -160,9 +175,12 @@ func _build() -> void:
 			_agents(body)
 		"trade":
 			_trade(body)
+			if not _choosing_club:
+				_root.add_child(_trade_foot())
 		"budget":
 			_budget(body)
 	UiKit.restore_scroll(_scroll_box, int(_scroll_positions.get(_tab, 0)))
+	_fill_waiting()
 	if wide and _tab in ["contracts", "list"]:
 		# These pages fit their window. A scroll bar would take 10 px of width, rewrap the card's
 		# words and grow the page past the window it fitted.
@@ -300,11 +318,12 @@ func _close_button() -> Button:
 	return ok
 
 
-## Closes the salary cap or whole list sheet.
+## Closes the sheet over the page: our cap, our whole list, the offers or the requests.
 func _close_info() -> void:
 	if is_instance_valid(_info_overlay):
 		_info_overlay.queue_free()
 	_info_overlay = null
+	_waiting = {}
 
 
 ## A PC: what you just did, and its Undo, stand in the title's row at the right, so a signing
@@ -404,7 +423,39 @@ func _undo_row(words: VBoxContainer, row: HBoxContainer) -> void:
 ## The Budget tab: our football department's money, the three departments with Lower and
 ## Raise, what each coach is paid, and what every club spends (DepartmentMoney).
 func _budget(body: VBoxContainer) -> void:
-	DepartmentMoney.fill(body, _wide(), _change_budget, _ask_board)
+	DepartmentMoney.fill(body, _wide(), _short_pc(), {"change": _change_budget, "ask": _ask_board, "open": _show_money})
+
+
+## One of the budget's other pages over it: where our money comes from ("rules"), the
+## board's ("pitch"), the coaches' wages ("coaches") or every club's ("clubs").
+func _show_money(what: String) -> void:
+	var short := _short_pc()
+	var box := UiKit.modal_box(self, 860.0 if short and what == "clubs" else 480.0)
+	_info_overlay = box["overlay"]
+	UiKit.close_on_outside_tap(box)
+	var v: VBoxContainer = box["body"]
+	var buttons := [_close_button()]
+	match what:
+		"rules":
+			v.name = "BudgetRules"
+			v.add_child(UiKit.sheet_title("Football department %d" % GameState.money_year()))
+			DepartmentMoney.rules(v)
+		"pitch":
+			v.name = "PitchPage"
+			v.add_child(UiKit.sheet_title("Ask the board for %s" % ClubMoney.text(BoardPitch.ASK, GameState.money_year())))
+			DepartmentMoney.pitch(v, _wide())
+			buttons.append(DepartmentMoney.ask_button(func():
+				_close_info()
+				_ask_board()))
+		"coaches":
+			v.name = "BudgetCoaches"
+			v.add_child(UiKit.sheet_title("Coach wages"))
+			DepartmentMoney.coaches(v, short)
+		"clubs":
+			v.name = "BudgetClubs"
+			v.add_child(UiKit.sheet_title("Every club"))
+			DepartmentMoney.clubs(v, short, 2 if short else 1)
+	UiParts.foot(box["footer"], null, buttons, _wide())
 
 
 ## Asks the board for more money; its answer shows on the tab.
@@ -484,16 +535,15 @@ func _contract_card(p: Dictionary) -> PanelContainer:
 	var v := card.get_node("Card") as VBoxContainer
 	var row := UiKit.hbox(UiKit.Space.TIGHT)
 	row.name = "Contract_" + str(p["id"])
-	var figures := _contract_parts(p, row, v, 44)
-	v.add_child(Deal.card_foot(figures, row) if not figures.is_empty() else row)
+	v.add_child(Deal.card_foot(_pay_pairs(p), row) if _contract_parts(p, row, v, 44) else row)
 	return card
 
 
-## What he is on now and what he wants, as two figures.
-func _pay_pairs(p: Dictionary) -> Array:
+## What he is on now and what he wants, as two figures at size `fs`.
+func _pay_pairs(p: Dictionary, fs := UiKit.H2) -> Array:
 	var want := Contracts.wants(p)
-	return [Deal.pay(Contracts.money(int(p.get("salary", 0))), "On now"),
-			Deal.pay(Contracts.money(int(want["salary"])), "Wants, %s" % _seasons(int(want["years"])))]
+	return [Deal.pay(Contracts.money(int(p.get("salary", 0))), "On now", UiKit.TEXT, fs),
+			Deal.pay(Contracts.money(int(want["salary"])), "Wants, %s" % _seasons(int(want["years"])), UiKit.TEXT, fs)]
 
 
 ## "1 season", "3 seasons".
@@ -558,22 +608,22 @@ func _compensation_lines(body: VBoxContainer) -> void:
 ## What happens to a man left unsigned, a point for each kind of player. No free agency
 ## before 2012 (EraRules free_agency): he re-signs or is delisted (bug bash 4, L13).
 func _unsigned_rule() -> Control:
-	var v := UiKit.vbox(UiKit.Space.THIN)
+	var v := UiKit.vbox(UiKit.Space.TIGHT)
 	v.name = "UnsignedRule"
-	v.add_child(UiKit.lbl("If we leave him unsigned", UiKit.BODY, UiKit.TEXT, true))
-	var how := ["One of our best 23 tests free agency. Our offer stands at his asking price. Rivals can beat it.",
-			"Any other player re-signs for two seasons if the cap allows."]
+	var how := ["Leave one of our best 23 unsigned and he tests free agency. Our offer stands at his asking price. Rivals can beat it.",
+			"Other players re-sign for two seasons if the cap allows."]
 	if not EraRules.on("free_agency", GameState.season_year):
-		how = ["He re-signs for two seasons if the cap allows; if it doesn't, he is delisted.", "Free agency starts in 2012."]
+		how = ["Leave a player unsigned and he re-signs for two seasons if the cap allows; if it doesn't, he is delisted.",
+				"Free agency starts in 2012."]
 	for line in how:
 		v.add_child(UiParts.point(UiKit.lbl(str(line), UiKit.SECONDARY, UiKit.TEXT)))
 	return v
 
 
 ## A man out of contract, on a phone's card or a PC's: what he said or the odds
-## into `info`, his actions (`h` tall) into `row`. Returns the figures to stand beside the
-## actions, none once his talks are over.
-func _contract_parts(p: Dictionary, row: HBoxContainer, info: VBoxContainer, h: int) -> Array:
+## into `info`, his actions (`h` tall) into `row`. True while he is still to sign: his pay
+## then stands beside the actions.
+func _contract_parts(p: Dictionary, row: HBoxContainer, info: VBoxContainer, h: int) -> bool:
 	if bool(p.get("resigned", false)):
 		row.add_theme_constant_override("separation", UiKit.GAP)
 		row.add_child(UiParts.Tick.new(true))
@@ -581,7 +631,7 @@ func _contract_parts(p: Dictionary, row: HBoxContainer, info: VBoxContainer, h: 
 				Contracts.money(int(p.get("salary", 0)))], UiKit.BODY, UiKit.GOOD, true)
 		done.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(done)
-		return []
+		return false
 	var talks: Dictionary = p.get("talks", {})
 	if bool(talks.get("walked", false)):
 		var gone := "Talks broke down. He'll test free agency" if EraRules.on("free_agency") \
@@ -594,10 +644,12 @@ func _contract_parts(p: Dictionary, row: HBoxContainer, info: VBoxContainer, h: 
 		var proj := _para(str(GameState.projected_compensation(p)["reason"]), UiKit.SECONDARY, UiKit.TEXT)
 		proj.name = "CompProjection"
 		info.add_child(proj)
-		return []
+		return false
 	if talks.has("counter"):
 		info.add_child(UiKit.lbl("He'd sign for %s over %s." % [Contracts.money(int(talks["counter"])), _seasons(int(talks["years"]))],
 				UiKit.BODY, UiKit.TEXT, true))
+	# A phone's card holds his pay and both actions on one line.
+	var fs := UiKit.BODY if _wide() else UiKit.CHOICE
 	var odds := _refuse_odds(p)
 	if odds != null:
 		odds.name = "RefuseOdds"
@@ -608,17 +660,17 @@ func _contract_parts(p: Dictionary, row: HBoxContainer, info: VBoxContainer, h: 
 		held.name = "ReleaseHeld"
 		info.add_child(held)
 	else:
-		var rel := UiKit.text_action("Release", UiKit.BODY)
+		var rel := UiKit.text_action("Release", fs)
 		rel.name = "Release"
 		rel.custom_minimum_size = Vector2(0, h)
 		rel.pressed.connect(_confirm_release.bind(p))
 		row.add_child(rel)
-	var talk := UiKit.btn("Talk contract", UiKit.BODY)
+	var talk := UiKit.btn("Talk contract", fs, _wide())
 	talk.name = "Negotiate"
 	talk.custom_minimum_size = Vector2(0, h)
 	talk.pressed.connect(_open_talks.bind(str(p["id"])))
 	row.add_child(talk)
-	return _pay_pairs(p)
+	return true
 
 
 ## Asks before releasing a player, with what the club remembers of him.
@@ -757,7 +809,9 @@ func _show_talks() -> void:
 			odds.name = "TalksRefuse"
 			his.add_child(odds)
 	if _talk_fa:
-		_talk_market(his, terms)
+		_talk_offers(his, terms)
+		if wide:
+			_talk_market(his)
 	var left := Contracts.MAX_OFFERS - int(talks.get("failed", 0))
 	_talk_reply_card(ours, talks, left)
 	_talk_terms(ours)
@@ -780,16 +834,20 @@ func _show_talks() -> void:
 		ours.add_child(Deal.stakes(moves[0], moves[1]))
 	var later := CapRules.later_line(GameState, GameState.my_club, p, _offer_salary, _offer_years, _offer_shape)
 	# His side has the room for our cap on a PC, unless his market fills it.
-	_talk_cap(ours if _talk_fa or not wide else his, p, first, on_books, over, room_after, later)
+	_talk_cap(ours if _talk_fa or not wide else his, p, first, on_books, over, room_after)
+	if _talk_fa and not wide:
+		_talk_market(ours)
 	var blocked := bool(terms.get("refuse", false)) or (_talk_fa and not RookieList.senior_spot_free(GameState.my_list))
 	var final := _talk_fa and GameState.fa_market_stage(_talk_id) == "final"
-	var offer := UiKit.btn("%s %s for %s%s" % ["Final offer:" if final else "Offer", Contracts.money(_offer_salary), _seasons(_offer_years),
+	# At a larger text size a phone's buttons say it on two lines.
+	var gap := "\n" if not wide and UiKit.text_scale > 1.0 else " "
+	var offer := UiKit.btn("%s %s%sfor %s%s" % ["Final offer:" if final else "Offer", Contracts.money(_offer_salary), gap, _seasons(_offer_years),
 			", over the cap" if can_breach else ""], UiKit.BODY, true)
 	offer.name = "MakeOffer"
 	var no_room := over > 0 if CapRules.most_over(GameState) > 0 else room_after < 0
 	offer.disabled = (no_room and not can_breach) or blocked or later != ""
 	offer.pressed.connect(_make_offer.bind(_offer_salary, _offer_years, _offer_shape, can_breach))
-	var meet := UiKit.btn("Meet his terms: %s for %s" % [Contracts.money(meet_salary), _seasons(int(want["years"]))], UiKit.BODY)
+	var meet := UiKit.btn("Meet his terms:%s%s for %s" % [gap, Contracts.money(meet_salary), _seasons(int(want["years"]))], UiKit.BODY)
 	meet.name = "MeetTerms"
 	# The room held to fill the list counts here too, as the offer itself counts it.
 	var meet_short := meet_salary - GameState.cap_room() - on_books
@@ -797,29 +855,71 @@ func _show_talks() -> void:
 		meet_short = _over_with(meet_salary - on_books) - CapRules.chosen_over(GameState, GameState.my_club)
 	meet.disabled = meet_short > 0 or blocked or meet_salary < _floor_salary()
 	meet.pressed.connect(_make_offer.bind(meet_salary, int(want["years"])))
-	var short_l: Label = null
-	if meet_short > 0 and not blocked:
-		short_l = UiKit.lbl("His terms end us %s over the cap with our list filled." % Contracts.money(meet_short), UiKit.SECONDARY, UiKit.TEXT)
-		short_l.name = "MeetShort"
-	_talk_foot(short_l, meet, offer, wide)
+	var stops := _no_deal(terms) if blocked else _too_dear(over, room_after, later, meet_short)
+	_talk_foot(stops, meet, offer, wide)
+
+
+## What stops us signing a free agent at all, a line each for the sheet's foot: no spot on
+## our list, or his own reasons. [[words, node name], ...].
+func _no_deal(terms: Dictionary) -> Array:
+	var out := []
+	var no_spot := RookieList.add_block(GameState.my_list, "senior")
+	if no_spot == "senior":
+		out.append(["Our senior list is full at %d. Release a player first." % RookieList.senior_spots(), "NoListSpot"])
+	elif no_spot != "":
+		out.append([RookieList.block_words(GameState.my_list, no_spot) + " Release a player first.", "NoListSpot"])
+	if bool(terms.get("refuse", false)):
+		for reason in terms.get("reasons", []):
+			out.append([str(reason), "FreeAgentReason"])
+	return out
+
+
+## Why this offer, or his own terms, can't fit our cap: a line each for the sheet's foot.
+func _too_dear(over: int, room_after: int, later: String, meet_short: int) -> Array:
+	var out := []
+	var most := CapRules.most_over(GameState)
+	if later != "":
+		out.append([later, "LaterOver"])
+	elif most > 0 and over > most:
+		out.append(["No club can go more than %s over." % Contracts.money(most), "MostOver"])
+	elif most <= 0 and room_after < 0:
+		out.append(["This offer ends us %s over the cap." % Contracts.money(-room_after), "MostOver"])
+	if meet_short > 0:
+		out.append(["His terms end us %s over the cap with our list filled." % Contracts.money(meet_short), "MeetShort"])
+	return out
 
 
 ## The talks sheet's width on a PC: two columns.
 const TALKS_W := 880.0
 
 
-## The sheet's foot. A phone: our offer across it, then the way out and his own terms side by
-## side (one under the other at a larger text size); a PC has all three on one line.
-func _talk_foot(note: Label, meet: Button, offer: Button, wide: bool) -> void:
+## The sheet's foot. What stops an offer (`stops`, [[words, node name], ...]) is said right
+## over the buttons it greys, or beside them on a PC. A phone: our offer across it, then the
+## way out and his own terms side by side; a PC has all three on one line.
+func _talk_foot(stops: Array, meet: Button, offer: Button, wide: bool) -> void:
 	var footer: VBoxContainer = _talk_box["footer"]
 	var cancel := UiKit.btn("Cancel", UiKit.BODY)
 	cancel.name = "CancelTalks"
 	cancel.pressed.connect(_close_talks)
+	var said: BoxContainer = UiKit.hbox(UiKit.Space.GUTTER) if wide else UiKit.vbox(UiKit.Space.THIN)
+	for w in stops:
+		var l := UiKit.lbl(str(w[0]), UiKit.BODY if stops.size() == 1 else UiKit.SECONDARY, UiKit.TEXT)
+		l.name = str(w[1])
+		var one := UiParts.point(l, UiKit.BAD)
+		one.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		said.add_child(one)
 	if wide:
-		UiParts.foot(footer, note, [cancel, meet, offer], true)
+		# One line of words stands beside the buttons; more of them stand over the row.
+		if said.get_child_count() > 1:
+			footer.add_child(said)
+		UiParts.foot(footer, said if said.get_child_count() == 1 else null, [cancel, meet, offer], true)
+		if said.get_child_count() == 0:
+			said.free()
 		return
-	if note != null:
-		footer.add_child(note)
+	if said.get_child_count() > 0:
+		footer.add_child(said)
+	else:
+		said.free()
 	offer.custom_minimum_size = Vector2(0, 48)
 	offer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	footer.add_child(offer)
@@ -840,18 +940,31 @@ func _floor_salary() -> int:
 
 
 ## Who the talks are with, in his club's colours, and what he asks: his price painted, his
-## term, and how he stands on it.
+## term, and how he stands on it. A full PC has room for the head of his page; a phone and a
+## short window keep it to a card two lines tall.
 func _talk_him(v: VBoxContainer, p: Dictionary, asks: int, years: int) -> void:
+	var id := str(p["id"])
 	var club := str(p.get("released_by", "")) if _talk_fa else GameState.my_club
-	var head := UiParts.player_head(p, club, Roles.label(p), str(GameState.pot_view(p)["text"]), [
-			UiKit.line("%d years old" % int(p.get("age", 0)), UiKit.BODY, UiKit.TEXT),
-			UiKit.line("On %s now" % Contracts.money(int(p.get("salary", 0))), UiKit.BODY, UiKit.TEXT)])
-	head.find_child("ProfileName", true, false).name = "TalkPlayerName"
-	v.add_child(NameLink.tappable(head, str(p["id"])))
+	var pot := str(GameState.pot_view(p)["text"])
+	var on_now := "On %s now" % Contracts.money(int(p.get("salary", 0)))
+	if _wide() and not _short_pc():
+		var head := UiParts.player_head(p, club, Roles.label(p), pot, [
+				UiKit.line("%d years old" % int(p.get("age", 0)), UiKit.BODY, UiKit.TEXT), UiKit.line(on_now, UiKit.BODY, UiKit.TEXT)])
+		head.find_child("ProfileName", true, false).name = "TalkPlayerName"
+		v.add_child(NameLink.tappable(head, id))
+	else:
+		var known := GameDB.clubs.has(club)
+		var ground := UiKit.tinted("card", UiKit.club_wash(club)) if known else UiKit.PANEL_ALT
+		var card := PanelContainer.new()
+		card.mouse_filter = Control.MOUSE_FILTER_PASS
+		card.add_theme_stylebox_override("panel", UiKit.card_box(UiKit.club_ink(club, ground) if known else UiKit.MUTED, UiKit.Space.ROOM, ground))
+		card.add_child(Deal.who(p, club if known else "", _identity(p) + [on_now], pot, true, ground))
+		card.find_child("PlayerName_" + id, true, false).name = "TalkPlayerName"
+		v.add_child(card)
 	var ask := HFlowContainer.new()
 	ask.name = "TalkAsk"
 	ask.add_theme_constant_override("h_separation", UiKit.Space.CLOSE)
-	ask.add_theme_constant_override("v_separation", 0)
+	ask.add_theme_constant_override("v_separation", UiKit.Space.SLIM)
 	v.add_child(ask)
 	var bits := [UiKit.line("He wants", UiKit.BODY, UiKit.TEXT), UiKit.figure(Contracts.money(asks), UiKit.SCORE),
 			UiKit.line("a season for %s" % _seasons(years), UiKit.BODY, UiKit.TEXT, true)]
@@ -963,7 +1076,7 @@ func _season_wages(wages: Array) -> HBoxContainer:
 		var fact := HFlowContainer.new()
 		fact.alignment = FlowContainer.ALIGNMENT_CENTER
 		fact.add_theme_constant_override("h_separation", UiKit.Space.TIGHT)
-		fact.add_theme_constant_override("v_separation", 0)
+		fact.add_theme_constant_override("v_separation", UiKit.Space.SLIM)
 		fact.add_child(UiKit.line(str(Contracts.money_year + i), UiKit.SECONDARY, UiKit.MUTED))
 		fact.add_child(UiKit.line(Contracts.money(int(wages[i])), UiKit.SECONDARY, UiKit.TEXT, true))
 		col.add_child(fact)
@@ -1013,7 +1126,12 @@ func _offer_stakes(p: Dictionary, ask: int, left: int, over: int) -> Array:
 				best_other = maxi(best_other, int(row["worth"]))
 		var fl := Contracts.fa_lines(_offer_salary, _offer_years,
 				GameState.fa_offer_worth(_talk_id, _offer_salary, _offer_years), best_other)
-		gain.append([GateOdds.gain(str(fl[0])), "FaGain"])
+		var said := str(fl[0])
+		if best_other > 0:
+			# What each offer is worth to him is drawn in the table of them.
+			var from := said.find("Ours is worth")
+			said = said.substr(0, from) + said.substr(said.find(". ", from) + 2)
+		gain.append([GateOdds.gain(said), "FaGain"])
 		cost.append([GateOdds.cost(str(fl[1])), "FaCost"])
 	else:
 		var floor_price := Contracts.lowest(p, _offer_years) - GameState.culture_resign_discount(GameState.my_club, p, _offer_years)
@@ -1026,7 +1144,7 @@ func _offer_stakes(p: Dictionary, ask: int, left: int, over: int) -> Array:
 
 ## What the deal leaves of our cap, drawn: the coming season as wages, this deal, the room
 ## held to fill our list and what is left, then the season after it, each under its sentence.
-func _talk_cap(v: VBoxContainer, p: Dictionary, first: int, on_books: int, over: int, room_after: int, later: String) -> void:
+func _talk_cap(v: VBoxContainer, p: Dictionary, first: int, on_books: int, over: int, room_after: int) -> void:
 	var box := UiKit.vbox(UiKit.Space.THIN)
 	box.name = "TalkCap"
 	v.add_child(box)
@@ -1052,12 +1170,6 @@ func _talk_cap(v: VBoxContainer, p: Dictionary, first: int, on_books: int, over:
 		var wages := CapRules.schedule(_offer_salary, _offer_years, _offer_shape)
 		var his := int(wages[1]) if wages.size() > 1 else 0
 		box.add_child(Deal.MoneyBar.new([[maxi(0, int(sums[0]) - his), UiKit.KEY], [his, UiKit.label_ink()]], int(sums[1])))
-	if over > CapRules.most_over(GameState) and CapRules.most_over(GameState) > 0:
-		box.add_child(UiKit.lbl("No club can go more than %s over." % Contracts.money(CapRules.most_over(GameState)), UiKit.SECONDARY, UiKit.BAD, true))
-	if later != "":
-		var later_l := UiKit.lbl(later, UiKit.SECONDARY, UiKit.BAD, true)
-		later_l.name = "LaterOver"
-		box.add_child(later_l)
 
 
 ## How far past our cap a deal adding `more` this coming season leaves us
@@ -1067,44 +1179,58 @@ func _over_with(more: int) -> int:
 	return CapRules.over_after(GameState, GameState.my_club, more, size)
 
 
-## A free agent's market: what stops or costs us a signing, why he is dear, every offer on
-## the table with what it is worth to him, how he weighs one, and where the talks stand.
-func _talk_market(v: VBoxContainer, terms: Dictionary) -> void:
-	var no_spot := RookieList.add_block(GameState.my_list, "senior")
-	if no_spot == "senior":
-		v.add_child(UiParts.point(_para("Our senior list is full at %d. Release a player first." % RookieList.senior_spots(), UiKit.BODY, UiKit.BAD), UiKit.BAD))
-	elif no_spot != "":
-		v.add_child(UiParts.point(_para(RookieList.block_words(GameState.my_list, no_spot) + " Release a player first.", UiKit.BODY, UiKit.BAD), UiKit.BAD))
-	else:
-		# A spot he fills is one a draft pick needed: say which pick passes.
-		var cost := GameState.signing_costs_pick_line()
-		if cost != "":
-			var pick_cost := _para(cost, UiKit.SECONDARY, UiKit.BAD)
-			pick_cost.name = "FaPickCost"
-			v.add_child(UiParts.point(pick_cost, UiKit.BAD))
-	for reason in terms.get("reasons", []):
-		var no := bool(terms["refuse"])
-		var why := _para(str(reason), UiKit.SECONDARY, UiKit.BAD if no else UiKit.TEXT)
-		why.name = "FreeAgentReason"
-		v.add_child(UiParts.point(why, UiKit.BAD if no else UiKit.AUTO_COLOUR))
+## A free agent's market: what signing him costs us besides money, why he is dear, and every
+## offer on the table with what it is worth to him.
+func _talk_offers(v: VBoxContainer, terms: Dictionary) -> void:
+	# A spot he fills is one a draft pick needed: say which pick passes.
+	var cost := GameState.signing_costs_pick_line() if RookieList.senior_spot_free(GameState.my_list) else ""
+	if cost != "":
+		var pick_cost := _para(cost, UiKit.SECONDARY, UiKit.BAD)
+		pick_cost.name = "FaPickCost"
+		v.add_child(UiParts.point(pick_cost, UiKit.BAD))
+	if not bool(terms.get("refuse", false)):
+		for reason in terms.get("reasons", []):
+			var why := _para(str(reason), UiKit.SECONDARY, UiKit.TEXT)
+			why.name = "FreeAgentReason"
+			v.add_child(UiParts.point(why))
 	var rows := GameState.fa_offers(_talk_id)
-	var head := UiKit.hbox(UiKit.GAP)
+	# Larger words have no room for both on one line.
+	var head := BoxContainer.new()
+	head.vertical = UiKit.text_scale > 1.15
+	head.add_theme_constant_override("separation", UiKit.Space.SLIM if head.vertical else UiKit.GAP)
 	v.add_child(head)
 	var title := UiKit.line("Offers on the table", UiKit.BODY, UiKit.TEXT, true)
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(title)
 	if rows.is_empty():
 		v.add_child(UiKit.lbl("No club has made an offer.", UiKit.BODY, UiKit.TEXT))
-	else:
-		head.add_child(UiKit.line("His view", UiKit.SECONDARY, UiKit.MUTED))
-		var table := UiKit.vbox(UiKit.Space.TIGHT)
-		table.name = "OffersTable"
-		v.add_child(table)
-		var most := 1
-		for row in rows:
-			most = maxi(most, int(row["worth"]))
-		for row in rows:
-			table.add_child(_offer_row(row, most))
+		return
+	head.add_child(UiKit.line("His view: what it's worth", UiKit.SECONDARY, UiKit.TEXT))
+	var table := UiKit.vbox(UiKit.Space.THIN)
+	table.name = "OffersTable"
+	v.add_child(table)
+	var most := 1
+	var club_w := 0.0
+	# Ours as it stands now goes under theirs, his view of it moving as we change it.
+	rows.append({"club": GameState.my_club, "mine": true, "draft": true, "salary": _offer_salary, "years": _offer_years,
+			"view": "", "leading": false, "worth": GameState.fa_offer_worth(_talk_id, _offer_salary, _offer_years)})
+	for row in rows:
+		most = maxi(most, int(row["worth"]))
+		club_w = maxf(club_w, UiKit.BOLD.get_string_size(_bidder(row), HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.px(UiKit.BODY)).x)
+	for row in rows:
+		table.add_child(_offer_row(row, most, ceilf(club_w)))
+
+
+## Who made an offer: "Us", the club's short name, or "Our offer" for the one we have not made.
+static func _bidder(row: Dictionary) -> String:
+	if row.has("draft"):
+		return "Our offer"
+	return "Us" if bool(row["mine"]) else GameDB.club_short(str(row["club"]))
+
+
+## What else a free agent's market has to say: how he weighs an offer besides its salary, what
+## rivals did after ours, and where the talks stand.
+func _talk_market(v: VBoxContainer) -> void:
 	v.add_child(_weigh_facts())
 	var log: Array = GameState.free_agent(_talk_id).get("market_log", [])
 	if not log.is_empty():
@@ -1114,34 +1240,48 @@ func _talk_market(v: VBoxContainer, terms: Dictionary) -> void:
 	var stage := GameState.fa_market_stage(_talk_id)
 	var note := "Rivals see our offer and can answer it once. Our second offer is final." if stage == "open" \
 			else ("Our next offer is final, and can't be lower. Rivals answer, then he decides." if stage == "final" else "")
-	if note != "" and not rows.is_empty():
+	if note != "" and not GameState.fa_offers(_talk_id).is_empty():
 		v.add_child(UiKit.lbl(note + (" Otherwise he decides when free agency closes." if EraRules.on("free_agency")
 				else " Otherwise he decides when the draft starts."), UiKit.SECONDARY, UiKit.TEXT))
 
 
-## One club's offer: the club, what it pays and for how long, and what that is worth to him
-## as a bar against the best of them, with his view of it under it. Ours is lit.
-func _offer_row(row: Dictionary, most: int) -> PanelContainer:
+## One club's offer on a line: the club (its column `club_w` wide), what it pays and for how
+## long, what that is worth to him as a bar against the best of them, and whether it leads.
+## What else he says of it goes under the line. Ours is lit; one we have not made yet
+## ("OurOffer") says only what it is worth to him.
+func _offer_row(row: Dictionary, most: int, club_w: float) -> PanelContainer:
 	var code := str(row["club"])
 	var mine := bool(row["mine"])
 	var leads := bool(row["leading"])
 	var ink := UiKit.club_ink(code, UiKit.PANEL_ALT)
 	var box := PanelContainer.new()
-	box.name = "Offer_" + code
+	var draft := row.has("draft")
+	box.name = "OurOffer" if draft else "Offer_" + code
 	box.mouse_filter = Control.MOUSE_FILTER_PASS
-	box.add_theme_stylebox_override("panel", UiKit.card_box(ink, UiKit.GAP, UiKit.SURFACE if mine else UiKit.PANEL_ALT))
+	box.add_theme_stylebox_override("panel", UiKit.card_box(ink, UiKit.Space.CLOSE, UiKit.SURFACE if mine else UiKit.PANEL_ALT))
 	var v := UiKit.vbox(UiKit.Space.HAIR)
 	box.add_child(v)
 	var top := UiKit.hbox(UiKit.GAP)
 	v.add_child(top)
-	var who := UiKit.line("Us" if mine else GameDB.club_short(code), UiKit.BODY, UiKit.club_name_colour(ink), true)
+	var who := UiKit.line(_bidder(row), UiKit.BODY, UiKit.club_name_colour(ink), true)
+	who.custom_minimum_size.x = club_w
 	top.add_child(who)
+	top.add_child(UiKit.line("%s for %d" % [Contracts.money(int(row["salary"])), int(row["years"])], UiKit.BODY, UiKit.TEXT, true))
 	var bar := UiKit.meter(float(int(row["worth"])) / float(most), ink, 8.0)
 	bar.name = "Worth"
-	top.add_child(bar)
-	top.add_child(UiKit.line("%s for %d" % [Contracts.money(int(row["salary"])), int(row["years"])], UiKit.BODY, UiKit.TEXT, true))
-	v.add_child(UiKit.lbl(("Leading. " if leads else "") + str(row["view"]) + " Worth %s to him." % Contracts.money(int(row["worth"])),
-			UiKit.SECONDARY, UiKit.TEXT, leads))
+	var worth := UiKit.line(Contracts.money(int(row["worth"])) if draft else "%s, %s" % ["Leads" if leads else "Behind", Contracts.money(int(row["worth"]))],
+			UiKit.SECONDARY, UiKit.TEXT, leads or draft)
+	if UiKit.text_scale > 1.0:
+		# Larger words leave the bar no room beside them: it stands under the line.
+		worth.size_flags_horizontal = Control.SIZE_EXPAND | Control.SIZE_SHRINK_END
+		top.add_child(worth)
+		v.add_child(bar)
+	else:
+		top.add_child(bar)
+		top.add_child(worth)
+	var more := str(row["view"])
+	if more != "Behind." and more != "":
+		v.add_child(UiKit.lbl(more, UiKit.SECONDARY, UiKit.TEXT))
 	return box
 
 
@@ -1157,7 +1297,7 @@ func _weigh_facts() -> VBoxContainer:
 		v.add_child(UiKit.lbl(line, UiKit.SECONDARY, UiKit.TEXT))
 		return v
 	v.add_child(UiKit.lbl("Besides salary, a season", UiKit.SECONDARY, UiKit.TEXT, true))
-	v.add_child(UiParts.fact_line([["A best-23 spot", Contracts.money(sums[0])], ["A bench spot", Contracts.money(sums[1])],
+	v.add_child(Deal.fact_rows([["A best-23 spot", Contracts.money(sums[0])], ["A bench spot", Contracts.money(sums[1])],
 			["Each season up to %d" % int(Contracts.wants(p)["years"]), Contracts.money(sums[2])],
 			["A club's finish last year, wooden spoon to flag, up to", Contracts.money(sums[3])]]))
 	return v
@@ -1338,7 +1478,7 @@ func _more_agents(n: int) -> void:
 func _agent_card(p: Dictionary) -> PanelContainer:
 	var id := str(p["id"])
 	var from := str(p.get("released_by", ""))
-	var card := Deal.man_card(p, from if GameDB.clubs.has(from) else "", _identity(p) + ["from %s" % GameDB.club_short(from)],
+	var card := Deal.man_card(p, from if GameDB.clubs.has(from) else "", _identity(p) + ["From %s" % GameDB.club_short(from)],
 			str(GameState.pot_view(p)["text"]))
 	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var v := card.get_node("Card") as VBoxContainer
@@ -1347,7 +1487,7 @@ func _agent_card(p: Dictionary) -> PanelContainer:
 		var line := HFlowContainer.new()
 		line.name = "AgentOffers"
 		line.add_theme_constant_override("h_separation", UiKit.Space.PAD)
-		line.add_theme_constant_override("v_separation", 0)
+		line.add_theme_constant_override("v_separation", UiKit.Space.SLIM)
 		v.add_child(line)
 		line.add_child(UiKit.line("Offers", UiKit.SECONDARY, UiKit.MUTED))
 		for o in offers.slice(0, 3):
@@ -1388,85 +1528,490 @@ func _agent_card(p: Dictionary) -> PanelContainer:
 	return card
 
 
-## The trade builder, one screen for a phone: who you're trading with, what
-## you give and get (tap Remove to take something out), their answer and
-## Make trade; then one list at a time - theirs or yours, picks first - to
-## add from. Nothing here shows a value: their answer is in words.
+## The Trade tab on a phone: what waits on us, two tiles that open over the page, then who we
+## are dealing with, the deal as two boards side by side, and one list at a time - theirs or
+## ours, picks first - to add from. Their answer and the buttons stay under the page
+## (_trade_foot). Nothing here shows a value: their answer is in words.
 func _trade(body: VBoxContainer) -> void:
 	if _choosing_club:
 		_trade_club_sheet(body)
 		return
-	_offers(body)
-	_requests(body)
-	var who := UiKit.hbox(UiKit.GAP)
-	who.add_child(UiKit.ellipsis("Trading with %s" % GameDB.club_name(_trade_club), UiKit.NAME, UiKit.TEXT, true))
-	who.get_child(0).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_waiting_tiles(body)
+	body.add_child(_trade_partner())
+	_trade_desk(body)
+	body.add_child(_side_tabs())
+	_trade_list(body, _trade_side)
+
+
+## The Trade tab on a PC: our list at the left, the deal and their answer in the middle with
+## what waits on us under them, their list at the right, each going up and down by itself. A
+## short window has the deal at the left and one list at a time at the right.
+func _trade_pc() -> void:
+	var cols := UiKit.hbox(UiKit.Space.COLUMN)
+	cols.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_root.add_child(cols)
+	if _short_pc():
+		var desk := _trade_column(cols, "trade_desk", 1.0, null)
+		_waiting_tiles(desk)
+		desk.add_child(_trade_partner())
+		_trade_desk(desk)
+		cols.get_child(0).add_child(_trade_foot())
+		_trade_list(_trade_column(cols, "trade", 1.0, _side_tabs()), _trade_side)
+		return
+	var head := UiKit.hbox(UiKit.GAP)
+	head.add_child(UiKit.club_marker(GameState.my_club, 34.0))
+	var name := UiKit.sheet_title("Our list")
+	name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	name.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	head.add_child(name)
+	head.add_child(_men(GameState.my_list.size()))
+	_trade_list(_trade_column(cols, "trade", 1.0, head), "mine")
+	var middle := _trade_column(cols, "trade_desk", 1.3, null)
+	_trade_desk(middle)
+	middle.add_child(_trade_foot())
+	_waiting_under(middle)
+	_trade_list(_trade_column(cols, "trade_theirs", 1.0, _trade_partner()), "theirs")
+
+
+## What waits on us, a line each for what there is: other clubs' "offers" for our players and
+## the "requests" of players who have asked to be traded. [[which, how many of them, who they
+## are about], ...].
+func _waiting_kinds() -> Array:
+	var out := []
+	var offers := GameState.open_trade_offers()
+	if not offers.is_empty():
+		var men := {}
+		for i in offers:
+			for id in GameState.trade_offers[i]["take"]:
+				if not str(id).begins_with("pick:"):
+					men[str(id)] = true
+		var about := "For our picks"
+		if men.size() > 0:
+			about = "For one of our players" if men.size() == 1 else "For %d of our players" % men.size()
+		out.append(["offers", "1 trade offer" if offers.size() == 1 else "%d trade offers" % offers.size(), about])
+	var asks := GameState.my_trade_requests()
+	if not asks.is_empty():
+		var ours := asks.filter(func(id): return str(GameState.trade_requests[id]["club"]) == GameState.my_club).size()
+		var theirs := asks.size() - ours
+		var who: PackedStringArray = []
+		if ours > 0:
+			who.append("%d of ours" % ours)
+		if theirs > 0:
+			who.append("%d want%s us" % [theirs, "s" if theirs == 1 else ""])
+		out.append(["requests", "1 trade request" if asks.size() == 1 else "%d trade requests" % asks.size(), ", ".join(who)])
+	return out
+
+
+## What waits on us as tiles side by side: a tap opens it over the page (_show_waiting), so
+## the deal being built keeps the screen.
+func _waiting_tiles(body: VBoxContainer) -> void:
+	var kinds := _waiting_kinds()
+	if kinds.is_empty():
+		return
+	var row := BoxContainer.new()
+	row.name = "TradeWaiting"
+	row.vertical = UiKit.text_scale > 1.15
+	row.add_theme_constant_override("separation", UiKit.Space.CLOSE)
+	body.add_child(row)
+	for k in kinds:
+		var b := UiParts.link_row(str(k[1]), str(k[2]), "", UiKit.label_ink())
+		b.name = "TradeOffers" if str(k[0]) == "offers" else "TradeRequests"
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.pressed.connect(_show_waiting.bind(str(k[0])))
+		row.add_child(b)
+
+
+## What waits on us under the deal on a full PC: the offers or the requests, the other a tab
+## away when there are both.
+func _waiting_under(body: VBoxContainer) -> void:
+	var kinds := _waiting_kinds()
+	if kinds.is_empty():
+		return
+	var shown := str(kinds[0][0])
+	if kinds.size() == 1:
+		body.add_child(UiKit.section_row(_waiting_title(shown), str(kinds[0][1])))
+	else:
+		shown = _waiting_side
+		var tabs := UiKit.hbox(UiKit.Space.TIGHT)
+		body.add_child(tabs)
+		for k in kinds:
+			var tb := UiKit.tab(str(k[1]), shown == str(k[0]))
+			tb.name = "Waiting_" + str(k[0])
+			tb.pressed.connect(func():
+				_waiting_side = str(k[0])
+				_build())
+			tabs.add_child(tb)
+	for c in _waiting_cards(shown, false):
+		body.add_child(c)
+
+
+## What the offers or the requests are called over them.
+static func _waiting_title(what: String) -> String:
+	return "Offers for our players" if what == "offers" else "Asked to be traded"
+
+
+## The cards of what waits on us: the offers rival clubs have put to us, or the players who
+## have asked to be traded that concern us - ours, and those elsewhere who named our club.
+## `on_sheet`: they stand on a sheet, not on the page.
+func _waiting_cards(what: String, on_sheet: bool) -> Array:
+	if what == "offers":
+		return GameState.open_trade_offers().map(func(i): return _offer_card(int(i), on_sheet))
+	return GameState.my_trade_requests().map(func(id): return _request_card(str(id)))
+
+
+## The offers or the requests on a sheet over the page, two across on a PC. An answer draws it
+## again from what still waits (_fill_waiting).
+func _show_waiting(what: String) -> void:
+	var box := UiKit.modal_box(self, 920.0 if _wide() else 560.0)
+	_info_overlay = box["overlay"]
+	_info_overlay.name = "WaitingSheet"
+	UiKit.close_on_outside_tap(box, _close_info)
+	_waiting = {"what": what, "box": box, "said": ""}
+	_fill_waiting()
+
+
+## Draws the sheet of offers or requests from what still waits on us, what our last answer came
+## to over its button. With none left it closes, and the page says it.
+func _fill_waiting() -> void:
+	if _waiting.is_empty():
+		return
+	var box: Dictionary = _waiting["box"]
+	if not is_instance_valid(box["overlay"]) or (box["overlay"] as Node).is_queued_for_deletion():
+		_waiting = {}
+		return
+	var what := str(_waiting["what"])
+	var cards := _waiting_cards(what, true)
+	if cards.is_empty():
+		_close_info()
+		return
+	var v: VBoxContainer = box["body"]
+	var sc := v.get_parent() as ScrollContainer
+	var place := UiKit.scroll_place(sc)
+	UiKit.clear(v)
+	UiKit.clear(box["footer"])
+	var head := UiKit.hbox(UiKit.GAP)
+	v.add_child(head)
+	var title := UiKit.sheet_title(_waiting_title(what))
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(title)
+	var many := UiKit.line(str(cards.size()) + (" offer" if what == "offers" else " player") + ("" if cards.size() == 1 else "s"), UiKit.BODY, UiKit.TEXT)
+	many.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	head.add_child(many)
+	var wide := _wide()
+	var grid := GridContainer.new()
+	grid.columns = 2 if wide else 1
+	grid.add_theme_constant_override("h_separation", UiKit.Space.WIDE)
+	grid.add_theme_constant_override("v_separation", UiKit.Space.COLUMN if what == "offers" else UiKit.GAP)
+	v.add_child(grid)
+	for c in cards:
+		(c as Control).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		grid.add_child(c)
+	var said: Control = null
+	if str(_waiting["said"]) != "":
+		var words := _para(str(_waiting["said"]), UiKit.BODY, UiKit.TEXT)
+		words.name = "WaitingNotice"
+		said = UiParts.point(words)
+	UiParts.foot(box["footer"], said, [_close_button()], wide)
+	UiKit.restore_scroll(sc, place)
+
+
+## An answer to what waits on us is in: what it came to is the page's news, and the sheet's
+## while one is open.
+func _answered(said: String) -> void:
+	_notice = said
+	if not _waiting.is_empty():
+		_waiting["said"] = said
+	_build()
+
+
+## One of a PC trade desk's columns: `head` standing still over a list that goes up and down
+## and keeps its place under `key`. Returns the list's column.
+func _trade_column(cols: HBoxContainer, key: String, share: float, head: Control) -> VBoxContainer:
+	var v := UiKit.vbox(UiKit.GAP)
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	v.size_flags_stretch_ratio = share
+	cols.add_child(v)
+	if head != null:
+		v.add_child(head)
+	var list := UiKit.vbox(UiKit.Space.CLOSE)
+	var sc := UiKit.scroll(list)
+	v.add_child(sc)
+	_pages[key] = sc
+	if key == "trade":
+		_scroll_box = sc
+	UiKit.restore_scroll(sc, int(_scroll_positions.get(key, 0)))
+	return list
+
+
+## "43 players" at a heading's end.
+static func _men(n: int) -> Label:
+	var l := UiKit.line(_players(n), UiKit.SECONDARY, UiKit.TEXT)
+	l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	return l
+
+
+## Who we are dealing with, on their colours: the club, where it is in its cycle with its
+## rating now and in three years, how it weighs a deal, and the way to another club.
+func _trade_partner() -> PanelContainer:
+	var ground := UiKit.tinted("card", UiKit.club_wash(_trade_club))
+	var card := PanelContainer.new()
+	card.name = "TradePartner"
+	card.mouse_filter = Control.MOUSE_FILTER_PASS
+	card.add_theme_stylebox_override("panel", UiKit.card_box(UiKit.club_ink(_trade_club, ground), UiKit.Space.ROOM, ground))
+	var v := UiKit.vbox(UiKit.Space.THIN)
+	card.add_child(v)
+	var top := UiKit.hbox(UiKit.GAP)
+	v.add_child(top)
+	top.add_child(UiKit.club_marker(_trade_club, 34.0))
+	var name := UiKit.sheet_title(GameDB.club_name(_trade_club))
+	name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	name.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	top.add_child(name)
 	var change := UiKit.btn("Change club", UiKit.SECONDARY)
 	change.name = "TradeClub"
 	change.custom_minimum_size = Vector2(0, 44)
+	change.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	change.pressed.connect(func():
 		_choosing_club = true
 		_build())
-	who.add_child(change)
-	body.add_child(who)
+	top.add_child(change)
 	var outlook := GameState.team_outlook(_trade_club)
 	var phase := str(outlook.get("phase", GameState.club_phase(_trade_club)))
-	var rating := _para(str(outlook.get("line", "")), 14, UiKit.TEXT)
+	var rating := UiKit.lbl(str(outlook.get("line", "")), UiKit.SECONDARY, UiKit.TEXT, true)
 	rating.name = "TradeClubOutlook"
-	body.add_child(rating)
+	v.add_child(rating)
 	var stance := {"rebuilding": "They guard young talent and want players for the future.",
 			"building": "They weigh this season and the future evenly.",
 			"contending": "They want players who help them win now."}
-	var cycle := _para(str(stance.get(phase, "")), 13, UiKit.MUTED)
+	var cycle := UiKit.lbl(str(stance.get(phase, "")), UiKit.SECONDARY, UiKit.TEXT)
 	cycle.name = "TradeClubPhase"
-	body.add_child(cycle)
-	body.add_child(UiKit.spacer(UiKit.Space.TIGHT))
-	_package(body, "We give", _mine, GameState.my_club, "GiveRow_",
-			"Nothing yet. Add from our list below.")
-	_package(body, "We get", _theirs, _trade_club, "GetRow_",
-			"Nothing yet. Add from their list below.")
+	v.add_child(cycle)
+	return card
+
+
+## The deal being built: the two boards, what it does to our cap drawn on one bar (the wages
+## that stay, then theirs coming in), and what a player from another club can't do at first.
+func _trade_desk(body: VBoxContainer) -> void:
+	body.add_child(_deal(_mine, _theirs, _trade_club, true))
+	var off := _pay_of(_mine, GameState.my_club)
+	var on := _pay_of(_theirs, _trade_club)
+	if off != on:
+		var room := GameState.cap_room() + off - on
+		var after := UiKit.vbox(UiKit.Space.THIN)
+		after.name = "TradeCapAfter"
+		var said := UiKit.hbox(UiKit.GAP)
+		after.add_child(said)
+		var what := UiKit.line("Cap room after this trade", UiKit.SECONDARY, UiKit.TEXT)
+		what.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		said.add_child(what)
+		said.add_child(UiKit.line(room_after_words(room), UiKit.SECONDARY, UiKit.TEXT if room >= 0 else UiKit.BAD, true))
+		after.add_child(Deal.MoneyBar.new([[GameState.my_payroll() - off, UiKit.KEY], [on, UiKit.club_ink(_trade_club)]],
+				GameState.cap_for(GameState.my_club)))
+		body.add_child(after)
 	if not _theirs.is_empty():
-		var fam := _para(TeamFamiliarity.signing_line(), UiKit.SECONDARY, UiKit.TEXT)
+		var fam := UiKit.lbl(TeamFamiliarity.signing_line(), UiKit.SECONDARY, UiKit.TEXT)
 		fam.name = "TradeFamiliarity"
-		body.add_child(fam)
+		body.add_child(UiParts.point(fam))
+
+
+## The wages in a side of a trade (Contracts.evaluate_trade moves them with the players).
+func _pay_of(ids: Array, club: String) -> int:
+	return Contracts.payroll(ids.map(func(id): return _trade_man(str(id), club)).filter(func(p): return not p.is_empty()))
+
+
+## A player of a club's list by id, {} for a pick.
+func _trade_man(id: String, club: String) -> Dictionary:
+	for p in GameState.season.lists.get(club, []):
+		if str(p["id"]) == id:
+			return p
+	return {}
+
+
+## A deal as two boards side by side: what we give under our guernsey, what we get under
+## theirs. `edit`: the deal being built, where a tap on a player or a pick takes it out.
+## `beside` false puts one under the other in a narrow column.
+func _deal(give: Array, take: Array, club: String, edit: bool, beside := true) -> BoxContainer:
+	var h := BoxContainer.new()
+	h.name = "Deal"
+	h.vertical = not beside
+	h.add_theme_constant_override("separation", UiKit.Space.CLOSE)
+	# The lists stand under the deal on a phone, beside it on a PC.
+	var ours := "Nothing yet. Add from our list." if _wide() else "Nothing yet. Add from our list below."
+	h.add_child(_board("We give", GameState.my_club, give, "GiveRow_" if edit else "", ours))
+	h.add_child(_board("We get", club, take, "GetRow_" if edit else "", ours.replace("our list", "their list")))
+	return h
+
+
+## One side of a deal: its club's guernsey and colour over what goes, a line between each,
+## and what the players in it are to our cap.
+func _board(title: String, club: String, ids: Array, prefix: String, none: String) -> PanelContainer:
+	var ink := UiKit.club_ink(club, UiKit.PANEL_ALT)
+	var p := PanelContainer.new()
+	p.mouse_filter = Control.MOUSE_FILTER_PASS
+	p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var sb := UiKit.style(UiKit.PANEL_ALT, UiKit.GAP, 4)
+	sb.set_border_width_all(0)
+	sb.border_width_top = UiKit.SHEET_EDGE
+	sb.border_color = ink
+	p.add_theme_stylebox_override("panel", sb)
+	var v := UiKit.vbox(UiKit.Space.CLOSE)
+	p.add_child(v)
+	var head := UiKit.hbox(UiKit.Space.CLOSE)
+	v.add_child(head)
+	head.add_child(UiKit.club_marker(club, 24.0))
+	var t := UiKit.line(title, UiKit.NAME, UiKit.TEXT, true)
+	t.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	head.add_child(t)
+	if ids.is_empty():
+		v.add_child(UiKit.lbl(none, UiKit.SECONDARY, UiKit.TEXT))
+	for i in ids.size():
+		if i > 0:
+			v.add_child(Deal.hairline())
+		v.add_child(_asset(str(ids[i]), club, prefix, ids))
+	var pay := _pay_of(ids, club)
+	if pay > 0:
+		var fill := Control.new()
+		fill.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		v.add_child(fill)
+		v.add_child(UiKit.lbl("%s %s our cap" % [Contracts.money(pay), "off" if club == GameState.my_club else "on"],
+				UiKit.SECONDARY, UiKit.TEXT, true))
+	return p
+
+
+## A player or a pick on a board: what it is and its figures on plates. With a `prefix` it
+## is a button that takes it out of `ids`.
+func _asset(id: String, club: String, prefix: String, ids: Array) -> Control:
+	var v := UiKit.vbox(UiKit.Space.HAIR)
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var low := UiKit.hbox(UiKit.Space.TIGHT)
+	var man := _trade_man(id, club)
+	if man.is_empty():
+		var pk := GameState.pick_asset(id)
+		v.add_child(UiKit.lbl(_pick_label(pk) if not pk.is_empty() else "-", UiKit.BODY, UiKit.TEXT, true))
+		if not pk.is_empty():
+			if str(pk["origin"]) != str(pk["owner"]):
+				v.add_child(UiKit.lbl("via %s" % GameDB.club_name(str(pk["origin"])), UiKit.SECONDARY, UiKit.TEXT))
+			low.add_child(_pick_plate(pk))
+	else:
+		v.add_child(UiKit.person_line(GameDB.player_display_name(man), UiKit.BODY))
+		var line := UiKit.hbox(UiKit.Space.CLOSE)
+		line.add_child(UiKit.figure(str(int(man.get("num", 0))), UiKit.NAME, UiKit.club_ink(club, UiKit.PANEL_ALT)))
+		var role := UiKit.fit_line(["%s, %d" % [Roles.label(man), int(man.get("age", 0))],
+				"%s, %d" % [Ratings.role_tag(man), int(man.get("age", 0))]], UiKit.SECONDARY)
+		role.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		line.add_child(role)
+		v.add_child(line)
+		low.add_child(Deal.plates(man, str(GameState.pot_view(man)["text"])))
+	v.add_child(low)
+	if prefix == "":
+		return NameLink.tappable(v, id) if not man.is_empty() else v
+	var holder := MarginContainer.new()
+	holder.name = prefix + id.replace(":", "_")
+	holder.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var b := UiParts.RowButton.new()
+	b.name = "Remove"
+	b.tooltip_text = "Remove"
+	b.dress(Color.TRANSPARENT, Color.TRANSPARENT, 0)
+	b.row.add_child(v)
+	var gap := Control.new()
+	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	low.add_child(gap)
+	low.add_child(Deal.Cross.new())
+	NewsFront._ignore_mouse(v)
+	b.pressed.connect(func():
+		ids.erase(id)
+		_build())
+	holder.add_child(b)
+	return holder
+
+
+## A pick's number on a plate, or its round while it has none.
+func _pick_plate(pk: Dictionary) -> PanelContainer:
+	if int(pk["year"]) == GameState.season_year:
+		return UiKit.plate(str(int(pk["positions"][0][0])), "Pick")
+	return UiKit.plate(["1st", "2nd", "3rd", "4th"][clampi(int(pk["round"]) - 1, 0, 3)], "Round")
+
+
+## Their answer and what can be done about it, under the page so both are in view while a
+## list is gone through: what they would take, why they say no and what would change it, and
+## the buttons. On a PC it stands under the boards.
+func _trade_foot() -> PanelContainer:
+	var foot := UiKit.panel(UiKit.PANEL, UiKit.Space.ROOM)
+	foot.name = "TradeFoot"
+	var v := UiKit.vbox(UiKit.GAP)
+	foot.add_child(v)
 	var verdict := GameState.evaluate_trade(_trade_club, _mine, _theirs)
+	var yes := bool(verdict["ok"])
 	var empty := _mine.is_empty() or _theirs.is_empty()
 	var shopping := _mine.size() == 1 and _theirs.is_empty()
 	# One of theirs and nothing of yours yet: you can ask what they'd want (row 67).
 	var buying := _theirs.size() == 1 and _mine.is_empty() and not GameState.draft_night_open()
-	var prompt := "Add what we want back. Or put him on the trade table." if shopping else \
-			("Add what we'd give. Or ask their price." if buying else "Put something on each side.")
-	# Their answer in one line, with the reason their decision took (P-18);
-	# the club's name wears its ink, and a refusal reads as text, not grey.
-	var answer := _para(prompt, 14, UiKit.MUTED) if empty else \
-			_why_para(str(verdict["reason"]), _trade_club, 14, UiKit.GOOD if bool(verdict["ok"]) else UiKit.TEXT)
-	answer.name = "TradeVerdict"
-	if not empty:
-		answer.set_meta("code", str(verdict.get("code", "")))
 	# Their price, when you asked it for the player still on the sheet.
 	if str(_price.get("club", "")) == _trade_club and _theirs.size() == 1 and _theirs[0] == str(_price.get("id", "")):
-		var said := _why_para(str(_price["line"]), _trade_club, 14, UiKit.TEXT)
+		var said := _why_para(str(_price["line"]), _trade_club, UiKit.BODY, UiKit.TEXT)
 		said.name = "TradePrice"
-		body.add_child(said)
-	body.add_child(answer)
-	if not empty and not bool(verdict["ok"]):
-		var counter := _counter_for(_trade_club, _mine, _theirs)
-		if not counter.is_empty():
-			var ask := _para(str(counter["say"]), 14, UiKit.TEXT)
-			ask.name = "TradeCounter"
-			body.add_child(ask)
-			var apply := UiKit.btn("Make that change", UiKit.SECONDARY)
-			apply.name = "TradeCounterApply"
-			apply.custom_minimum_size = Vector2(0, 44)
-			apply.pressed.connect(func():
-				_mine = (counter["mine"] as Array).duplicate()
-				_theirs = (counter["theirs"] as Array).duplicate()
-				_build())
-			body.add_child(apply)
+		v.add_child(said)
+	var prompt := "Add what we want back. Or put him on the trade table." if shopping else \
+			("Add what we'd give. Or ask their price." if buying else "Put something on each side.")
+	# Their answer in one line, with the reason their decision took (P-18); the club's name
+	# wears its ink, and a refusal reads as text, not grey, its mark in red.
+	var answer := _para(prompt, UiKit.BODY, UiKit.TEXT) if empty else \
+			_why_para(str(verdict["reason"]), _trade_club, UiKit.BODY, UiKit.GOOD if yes else UiKit.TEXT)
+	answer.name = "TradeVerdict"
+	var counter := {} if empty or yes else _counter_for(_trade_club, _mine, _theirs)
+	if empty:
+		v.add_child(answer)
+	elif verdict.has("in"):
+		# They weighed it: where their answer lies, drawn.
+		answer.set_meta("code", str(verdict.get("code", "")))
+		v.add_child(Deal.trade_gauge(verdict, not counter.is_empty()))
+		v.add_child(answer)
+	else:
+		# A rule stops it, whatever they think of it.
+		answer.set_meta("code", str(verdict.get("code", "")))
+		v.add_child(UiParts.point(answer, Deal.mark(yes)))
+	var row := HFlowContainer.new()
+	row.add_theme_constant_override("h_separation", UiKit.GAP)
+	row.add_theme_constant_override("v_separation", UiKit.GAP)
+	if not counter.is_empty():
+		var ask := _para(str(counter["say"]), UiKit.BODY, UiKit.TEXT)
+		ask.name = "TradeCounter"
+		v.add_child(ask)
+		row.add_child(_foot_button("Make that change", "TradeCounterApply", func():
+			_mine = (counter["mine"] as Array).duplicate()
+			_theirs = (counter["theirs"] as Array).duplicate()
+			_build()))
+	if buying:
+		row.add_child(_foot_button("Ask their price", "AskPrice", func():
+			var r := GameState.ask_price(_trade_club, str(_theirs[0]))
+			_price = {"club": _trade_club, "id": str(_theirs[0]), "line": str(r["line"])}
+			if bool(r["ok"]):
+				_mine = (r["mine"] as Array).duplicate()
+			_build()))
+	if shopping:
+		if not str(_mine[0]).begins_with("pick:"):
+			row.add_child(_foot_button("Ask around", "AskAround", func():
+				_asked_id = str(_mine[0])
+				_asked = GameState.ask_around(_asked_id)
+				_show_asked()))
+		var listed := GameState.trade_table.has(str(_mine[0]))
+		var table := _foot_button("Already on the trade table" if listed else "Put on the trade table", "TradeTable", func():
+			var r := GameState.put_on_trade_table(str(_mine[0]))
+			_notice = str(r["reason"])
+			if bool(r["ok"]):
+				_mine = []
+				_to_top = ["trade", "trade_desk"]
+			_build())
+		table.disabled = listed
+		row.add_child(table)
+	if row.get_child_count() > 0:
+		v.add_child(row)
+	else:
+		row.free()
 	var go := UiKit.btn("Make trade", UiKit.NAME, true)
 	go.name = "MakeTrade"
 	go.custom_minimum_size = Vector2(0, 48)
-	go.disabled = not bool(verdict["ok"])
+	go.disabled = not yes
 	go.pressed.connect(func():
 		var r := GameState.make_trade(_trade_club, _mine, _theirs)
 		_notice = str(r["reason"])
@@ -1474,43 +2019,22 @@ func _trade(body: VBoxContainer) -> void:
 			_mine = []
 			_theirs = []
 		_build())
-	body.add_child(go)
-	if buying:
-		var price := UiKit.btn("Ask their price", UiKit.BODY)
-		price.name = "AskPrice"
-		price.custom_minimum_size = Vector2(0, 44)
-		price.pressed.connect(func():
-			var r := GameState.ask_price(_trade_club, str(_theirs[0]))
-			_price = {"club": _trade_club, "id": str(_theirs[0]), "line": str(r["line"])}
-			if bool(r["ok"]):
-				_mine = (r["mine"] as Array).duplicate()
-			_build())
-		body.add_child(price)
-	if shopping:
-		var listed := GameState.trade_table.has(str(_mine[0]))
-		var table := UiKit.btn("Already on the trade table" if listed else "Put on the trade table", UiKit.BODY)
-		table.name = "TradeTable"
-		table.custom_minimum_size = Vector2(0, 44)
-		table.disabled = listed
-		table.pressed.connect(func():
-			var r := GameState.put_on_trade_table(str(_mine[0]))
-			_notice = str(r["reason"])
-			if bool(r["ok"]):
-				_mine = []
-				_scroll_positions["trade"] = 0
-			_build())
-		body.add_child(table)
-		if not str(_mine[0]).begins_with("pick:"):
-			var ask := UiKit.btn("Ask around", UiKit.BODY)
-			ask.name = "AskAround"
-			ask.custom_minimum_size = Vector2(0, 44)
-			ask.pressed.connect(func():
-				_asked_id = str(_mine[0])
-				_asked = GameState.ask_around(_asked_id)
-				_build())
-			body.add_child(ask)
-	_answers(body)
-	body.add_child(UiKit.spacer(UiKit.SECTION - 6))
+	v.add_child(go)
+	return foot
+
+
+## One of the foot's lesser buttons.
+func _foot_button(words: String, called: String, on_press: Callable) -> Button:
+	var b := UiKit.btn(words, UiKit.BODY)
+	b.name = called
+	b.custom_minimum_size = Vector2(0, 44)
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	b.pressed.connect(on_press)
+	return b
+
+
+## Whose list is shown to add from, where one is shown at a time.
+func _side_tabs() -> HBoxContainer:
 	var sides := UiKit.hbox(UiKit.Space.TIGHT)
 	for t in [["theirs", "Their list"], ["mine", "Our list"]]:
 		var tb := UiKit.tab(str(t[1]), _trade_side == str(t[0]))
@@ -1519,143 +2043,180 @@ func _trade(body: VBoxContainer) -> void:
 			_trade_side = str(t[0])
 			_build())
 		sides.add_child(tb)
-	body.add_child(sides)
-	if _trade_side == "mine":
+	return sides
+
+
+## A club's picks and players to add to its side of the deal: "mine" or "theirs".
+func _trade_list(body: VBoxContainer, side: String) -> void:
+	if side == "mine":
 		_draft_picks(body, GameState.my_club, _mine, "Mine_")
-		_pick_grid(body, GameState.my_list, _mine, "Mine_")
+		_pick_grid(body, GameState.my_list, GameState.my_club, _mine, "Mine_")
 	else:
 		_draft_picks(body, _trade_club, _theirs, "Their_")
-		_pick_grid(body, GameState.season.lists.get(_trade_club, []), _theirs, "Their_")
+		_pick_grid(body, GameState.season.lists.get(_trade_club, []), _trade_club, _theirs, "Their_")
 
 
-## What every rival said when you asked around about one of your players
-## (P-50): one line each, keen clubs first, and for a club that would deal a
-## way into the usual trade sheet with its answer filled in.
-func _answers(body: VBoxContainer) -> void:
-	if _asked_id == "" or GameState.list_player(_asked_id).is_empty():
+## What every rival said when you asked around about one of your players (P-50), on a sheet:
+## the clubs that would deal first, each with the way into the trade its answer fills in,
+## then a line for each that would not.
+func _show_asked() -> void:
+	var p := GameState.list_player(_asked_id)
+	if _asked_id == "" or p.is_empty():
 		_asked_id = ""
 		_asked = []
 		return
-	var p := GameState.list_player(_asked_id)
-	var box := UiKit.vbox(UiKit.Space.CLOSE)
+	if is_instance_valid(_info_overlay):
+		_close_info()
+	var wide := _wide()
+	var sheet := UiKit.modal_box(self, 1120.0 if wide else 560.0)
+	_info_overlay = sheet["overlay"]
+	_info_overlay.name = "AskSheet"
+	UiKit.close_on_outside_tap(sheet)
+	_info_overlay.tree_exited.connect(func():
+		_asked_id = ""
+		_asked = [], CONNECT_ONE_SHOT)
+	var box: VBoxContainer = sheet["body"]
 	box.name = "AskAnswers"
-	body.add_child(box)
-	var head := NameInk.label("Asked around about %s" % GameDB.player_display_name(p), _names(), UiKit.BODY, UiKit.EMPH, true)
+	var head := NameInk.label("Asked around about %s" % GameDB.player_display_name(p), _names(), UiKit.H2, UiKit.TEXT, true)
 	head.name = "AskHead"
 	box.add_child(head)
+	var yes := _asked_grid(wide, UiKit.GAP)
+	var no := _asked_grid(wide, UiKit.Space.TIGHT)
 	for row in _asked:
 		var club := str(row["club"])
-		var keen := str(row["kind"]) != "no"
-		var line := _why_para(str(row["line"]), club, 13, UiKit.TEXT)
+		var line := _why_para(str(row["line"]), club, UiKit.BODY if str(row["kind"]) != "no" else UiKit.SECONDARY, UiKit.TEXT)
 		line.name = "Answer_" + club
-		if not keen:
-			box.add_child(line)
+		if str(row["kind"]) == "no":
+			var one := UiParts.point(line, UiKit.club_ink(club))
+			one.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			no.add_child(one)
 			continue
-		var h := UiKit.hbox(UiKit.GAP)
-		line.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		h.add_child(line)
-		var go := UiKit.btn("Trade with them", UiKit.SMALL)
+		var card := UiKit.card(UiKit.club_ink(club, UiKit.PANEL_ALT), UiKit.Space.ROOM)
+		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		yes.add_child(card)
+		var h := UiKit.hbox(UiKit.Space.ROOM)
+		card.add_child(h)
+		h.add_child(UiKit.club_marker(club, 34.0))
+		var v := UiKit.vbox(UiKit.Space.CLOSE)
+		v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		v.alignment = BoxContainer.ALIGNMENT_CENTER
+		h.add_child(v)
+		v.add_child(line)
+		var go := UiKit.btn("Trade with them", UiKit.BODY)
 		go.name = "AskTrade_" + club
 		go.custom_minimum_size = Vector2(0, 44)
-		go.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		go.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 		go.pressed.connect(func():
 			_trade_club = club
 			_mine = (row["mine"] as Array).duplicate()
 			_theirs = (row["theirs"] as Array).duplicate()
-			_asked_id = ""
-			_asked = []
-			_scroll_positions["trade"] = 0
+			_close_info()
+			_to_top = ["trade", "trade_desk", "trade_theirs"]
 			_build())
-		h.add_child(go)
-		box.add_child(h)
+		if wide:
+			go.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			h.add_child(go)
+		else:
+			v.add_child(go)
+	box.add_child(yes)
+	if no.get_child_count() > 0:
+		box.add_child(UiKit.subhead("Not interested"))
+	box.add_child(no)
+	UiParts.foot(sheet["footer"], null, [_close_button()], _wide())
 
 
-## Offers rival clubs have put to you: what they'd give and want, in words,
-## with Accept and No thanks.
-func _offers(body: VBoxContainer) -> void:
-	var open := GameState.open_trade_offers()
-	if open.is_empty():
-		return
-	body.add_child(UiKit.lbl("Offers for our players", UiKit.BODY, UiKit.EMPH, true))
-	for i in open:
-		var text := _para(GameState.trade_offer_text(i), 14, UiKit.TEXT)
-		text.name = "Offer_%d" % i
-		body.add_child(text)
-		var row := UiKit.hbox(UiKit.GAP)
-		var buttons := [["Accept", "OfferAccept_%d" % i, true]]
-		# A story's offer can't be turned down: none taken, the best goes
-		# through when trades close (LegacyRollover, director 2026-11-25).
-		if str((GameState.trade_offers[i] as Dictionary).get("canon", "")) == "":
-			buttons.append(["No thanks", "OfferDecline_%d" % i, false])
-		for b in buttons:
-			var btn := UiKit.btn(str(b[0]), UiKit.SECONDARY)
-			btn.name = str(b[1])
-			btn.custom_minimum_size = Vector2(0, 44)
-			btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			var accept: bool = b[2]
-			btn.pressed.connect(func():
-				if accept:
-					_notice = str(GameState.accept_trade_offer(i)["reason"])
-					_prune_trade()
-				else:
-					GameState.decline_trade_offer(i)
-				_build())
-			row.add_child(btn)
-		body.add_child(row)
-	body.add_child(UiKit.spacer(UiKit.SECTION - 6))
+## The answers of a kind, one under another, or two across on a PC.
+static func _asked_grid(wide: bool, gap: int) -> GridContainer:
+	var grid := GridContainer.new()
+	grid.columns = 2 if wide else 1
+	grid.add_theme_constant_override("h_separation", UiKit.Space.COLUMN)
+	grid.add_theme_constant_override("v_separation", gap)
+	return grid
 
 
-## Players who have asked to be traded that concern you: yours, and those
-## elsewhere who named your club - one line each, with one try at talking
-## yours into staying, its odds shown, and for theirs a way to start the trade.
-func _requests(body: VBoxContainer) -> void:
-	var ids := GameState.my_trade_requests()
-	if ids.is_empty():
-		return
-	body.add_child(UiKit.subhead("Asked to be traded"))
-	for id in ids:
-		var club := str(GameState.trade_requests[id]["club"])
-		var row := UiKit.hbox(UiKit.GAP)
-		row.name = "Request_" + str(id)
-		var text := _para(GameState.trade_request_line(str(id)), 14, UiKit.TEXT)
-		text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		row.add_child(text)
-		if club != GameState.my_club:
-			var go := UiKit.btn("Trade for him", UiKit.SMALL)
-			go.name = "RequestTrade"
-			go.custom_minimum_size = Vector2(0, 44)
-			go.pressed.connect(func():
-				_trade_club = club
-				_theirs = [str(id)]
-				_mine = []
-				_trade_side = "mine"
-				_build())
-			row.add_child(go)
-		elif GameState.can_ask_to_stay(str(id)):
-			var talk := UiKit.btn("Talk to him", UiKit.SMALL)
-			talk.name = "RequestTalk"
-			talk.custom_minimum_size = Vector2(0, 44)
-			talk.pressed.connect(func():
-				_notice = str(GameState.talk_into_staying(str(id))["reason"])
-				_prune_trade()
-				_build())
-			row.add_child(talk)
-		body.add_child(row)
-		if club == GameState.my_club and str(GameState.trade_requests[id]["why"]) != "story":
-			var said := ["We talked. He still wants to leave."]
-			if GameState.can_ask_to_stay(str(id)):
-				said = ["Opinion of you: %d out of 100." % GameState.opinion_of_you(str(id))]
-				match str(GameState.trade_requests[id]["why"]):
-					"home":
-						said.append("Wanting to go home halves his chance.")
-					"games":
-						said.append("Wanting a game halves his chance.")
-				said.append("One try: %d%% chance he stays." % GameState.request_stay_chance(str(id)))
-				said.append("If he says no, the offers still stand.")
-			var under := _para("\n".join(said), 13, UiKit.TEXT)
-			under.name = "RequestOdds_" + str(id)
-			body.add_child(under)
-	body.add_child(UiKit.spacer(UiKit.SECTION - 6))
+## An offer a rival club has put to us, in that club's colours: the same two boards as the
+## deal, with Accept and No thanks. `on_sheet` it stands on the sheet itself, under its edge.
+func _offer_card(i: int, on_sheet: bool) -> PanelContainer:
+	var o: Dictionary = GameState.trade_offers[i]
+	var club := str(o["club"])
+	var card := UiParts.ask_card(GameDB.club_name(club), club)
+	card.name = "Offer_%d" % i
+	if on_sheet:
+		var sb := card.get_theme_stylebox("panel").duplicate() as StyleBoxFlat
+		sb.bg_color = Color.TRANSPARENT
+		sb.set_corner_radius_all(0)
+		sb.set_content_margin_all(0)
+		sb.content_margin_top = UiKit.SHEET_EDGE + UiKit.GAP
+		card.add_theme_stylebox_override("panel", sb)
+	var v := card.get_node("Words") as VBoxContainer
+	v.add_child(_deal(o["take"], o["give"], club, false))
+	var row := UiKit.hbox(UiKit.GAP)
+	v.add_child(row)
+	row.add_child(_foot_button("Accept", "OfferAccept_%d" % i, func():
+		var said := str(GameState.accept_trade_offer(i)["reason"])
+		_prune_trade()
+		_answered(said)))
+	# A story's offer can't be turned down: none taken, the best goes through when trades close
+	# (LegacyRollover, director 2026-11-25).
+	if str(o.get("canon", "")) == "":
+		row.add_child(_foot_button("No thanks", "OfferDecline_%d" % i, func():
+			GameState.decline_trade_offer(i)
+			_build()))
+	return card
+
+
+## One player who has asked to be traded: who he is, where he wants to go, and what can be
+## done about it.
+func _request_card(id: String) -> PanelContainer:
+	var ask: Dictionary = GameState.trade_requests[id]
+	var club := str(ask["club"])
+	var p := _trade_man(id, club)
+	var card := UiKit.card(UiKit.club_ink(club, UiKit.PANEL_ALT), UiKit.Space.ROOM)
+	card.name = "Request_" + id
+	var v := UiKit.vbox(UiKit.Space.CLOSE)
+	card.add_child(v)
+	v.add_child(Deal.who(p, club, _identity(p), str(GameState.pot_view(p)["text"])))
+	# His row names him and his club: the line goes on from there.
+	var line := GameState.trade_request_line(id)
+	var named := "%s (%s) has " % [GameDB.player_display_name(p), GameDB.club_name(club)]
+	if line.begins_with(named):
+		line = "Has " + line.substr(named.length())
+	v.add_child(_para(line, UiKit.BODY, UiKit.TEXT))
+	if club != GameState.my_club:
+		v.add_child(_foot_button("Trade for him", "RequestTrade", func():
+			_close_info()
+			_trade_club = club
+			_theirs = [id]
+			_mine = []
+			_trade_side = "mine"
+			_to_top = ["trade", "trade_desk", "trade_theirs"]
+			_build()))
+		return card
+	if str(ask["why"]) == "story":
+		return card
+	var odds := UiKit.vbox(UiKit.Space.THIN)
+	odds.name = "RequestOdds_" + id
+	if not GameState.can_ask_to_stay(id):
+		odds.add_child(UiKit.lbl("We talked. He still wants to leave.", UiKit.BODY, UiKit.TEXT, true))
+		v.add_child(odds)
+		return card
+	v.add_child(_foot_button("Talk to him", "RequestTalk", func():
+		var said := str(GameState.talk_into_staying(id)["reason"])
+		_prune_trade()
+		_answered(said)))
+	v.add_child(odds)
+	var chance := GameState.request_stay_chance(id)
+	odds.add_child(UiParts.bar_row("One try", "%d%% chance he stays" % chance, float(chance) / 100.0, UiKit.label_ink(), 56))
+	var said := ["Opinion of you: %d out of 100." % GameState.opinion_of_you(id)]
+	match str(ask["why"]):
+		"home":
+			said.append("Wanting to go home halves his chance.")
+		"games":
+			said.append("Wanting a game halves his chance.")
+	said.append("If he says no, the offers still stand.")
+	for one in said:
+		odds.add_child(UiParts.point(UiKit.lbl(str(one), UiKit.SECONDARY, UiKit.TEXT)))
+	return card
 
 
 ## The counter for this offer, worked out once per offer (it tries every
@@ -1668,31 +2229,6 @@ func _counter_for(club: String, mine: Array, theirs: Array) -> Dictionary:
 	return _counter
 
 
-## One side of the trade: each player or pick on its own line with Remove.
-func _package(body: VBoxContainer, title: String, ids: Array, club: String, prefix: String, none: String) -> void:
-	body.add_child(UiKit.lbl(title, UiKit.BODY, UiKit.EMPH, true))
-	if ids.is_empty():
-		body.add_child(_para(none, 13, UiKit.MUTED))
-		return
-	for id in ids.duplicate():
-		var row := UiKit.hbox(UiKit.GAP)
-		row.name = prefix + str(id).replace(":", "_")
-		# A player wears his club's ink, as in the Ask around answers (row 174:
-		# "sanders uncoloured?"); a pick stays plain.
-		var ink := UiKit.TEXT if str(id).begins_with("pick:") else NameInk.player_ink(club)
-		var what := UiKit.ellipsis(_asset_line(str(id), club), UiKit.SECONDARY, ink)
-		what.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		row.add_child(what)
-		var rm := UiKit.btn("Remove", UiKit.SECONDARY)
-		rm.name = "Remove"
-		rm.custom_minimum_size = Vector2(88, 44)
-		rm.pressed.connect(func():
-			ids.erase(id)
-			_build())
-		row.add_child(rm)
-		body.add_child(row)
-
-
 ## Drop from the trade builder anyone (or any pick) that has since left the
 ## club offering it - released, or moved in an accepted trade - so no stale
 ## row blocks the next trade.
@@ -1702,36 +2238,27 @@ func _prune_trade() -> void:
 	_theirs = _theirs.filter(func(id): return club != "" and str(GameState._trade_assets([id], club)["code"]) == "")
 
 
-## A player or pick in a trade, in a line: "Name, MID 72" or the pick.
-func _asset_line(id: String, club: String) -> String:
-	if id.begins_with("pick:"):
-		var pk := GameState.pick_asset(id)
-		return _pick_label(pk) if not pk.is_empty() else "-"
-	for p in GameState.season.lists.get(club, []):
-		if str(p["id"]) == id:
-			return "%s, %s %d" % [GameDB.player_display_name(p), Ratings.role_tag(p), int(Rating.ovr(p))]
-	return "-"
-
-
-## Every other club, two to a row; Back or a choice closes it.
+## Every other club to trade with, with where it is in its cycle, and on a PC its rating now
+## and in three years; Back or a choice closes it.
 func _trade_club_sheet(body: VBoxContainer) -> void:
-	body.add_child(UiKit.lbl("Trade with", UiKit.BODY, UiKit.EMPH, true))
-	var options := []
-	for code in GameDB.active_clubs(GameState.season_year):
-		if code != GameState.my_club:
-			options.append([code, "%s · %s" % [GameDB.club_name(code),
-					TeamRating.category(GameState.club_phase(code))]])
-	body.add_child(UiKit.choice_grid("TradeClubChoice", options, _trade_club, 2, func(code: String):
+	var wide := _wide()
+	var picked := func(code: String):
 		if code != _trade_club:
 			_theirs = []
 		_trade_club = code
 		_choosing_club = false
-		_build()))
+		_to_top = ["trade_theirs"]
+		_build()
+	var says := func(code: String): return str(GameState.team_outlook(code).get("line", ""))
+	if wide:
+		body.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	body.add_child(UiKit.section("Trade with"))
+	body.add_child(Deal.club_choice(_trade_club, 3 if wide else 2, picked, says if wide else Callable()))
 
 
-## A club's tradeable draft picks, earliest first: "2027 first round, No. 3"
-## (next year's has no number yet), and the club it came from if it was
-## traded in.
+## A club's tradeable draft picks, earliest first: its number on a plate (next year's has
+## none yet), "2027 first round", and how the club got it: its own, or from whom and for
+## what. A tap adds it or takes it out.
 func _draft_picks(body: VBoxContainer, code: String, chosen: Array, prefix: String) -> void:
 	var picks := GameState.club_picks(code)
 	if picks.is_empty():
@@ -1739,19 +2266,28 @@ func _draft_picks(body: VBoxContainer, code: String, chosen: Array, prefix: Stri
 	body.add_child(UiKit.subhead("Draft picks"))
 	for pk in picks:
 		var id := str(pk["id"])
-		var b := _asset_button(_pick_label(pk, false), chosen.has(id))
+		var b := UiParts.RowButton.new()
 		b.name = prefix + id.replace(":", "_")
+		b.dress(UiKit.club_ink(code, UiKit.PANEL_ALT), UiKit.PANEL_ALT, UiKit.Space.CLOSE)
+		if chosen.has(id):
+			UiKit.paint_choice(b, true)
+		b.row.add_child(_pick_plate(pk))
+		var v := UiKit.vbox(0)
+		v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		v.alignment = BoxContainer.ALIGNMENT_CENTER
+		b.row.add_child(v)
+		v.add_child(UiKit.lbl(_pick_label(pk), UiKit.BODY, UiKit.TEXT, true))
+		var story := _para(GameState.pick_story(int(pk["year"]), int(pk["round"]), str(pk["origin"])), UiKit.SECONDARY, UiKit.TEXT)
+		story.name = "PickStory_" + id.replace(":", "_")
+		v.add_child(story)
+		NewsFront._ignore_mouse(b.row)
 		b.pressed.connect(_toggle.bind(chosen, id))
 		body.add_child(b)
-		# How the club got it: its own, or from whom and for what.
-		var story := _para(GameState.pick_story(int(pk["year"]), int(pk["round"]), str(pk["origin"])),
-				12, UiKit.TEXT)
-		story.name = "PickStory_" + id.replace(":", "_")
-		body.add_child(story)
 
 
-## A list to add players from, best first: name, position, age, OVR and POT.
-func _pick_grid(body: VBoxContainer, list: Array, chosen: Array, prefix: String) -> void:
+## A club's players to add, best first, as rows: a tap adds him or takes him out, his
+## Profile at the end of the row opens his page.
+func _pick_grid(body: VBoxContainer, list: Array, code: String, chosen: Array, prefix: String) -> void:
 	body.add_child(UiKit.subhead("Players"))
 	var sorted := list.duplicate()
 	sorted.sort_custom(func(a, b):
@@ -1760,35 +2296,27 @@ func _pick_grid(body: VBoxContainer, list: Array, chosen: Array, prefix: String)
 		return str(a["id"]) < str(b["id"]))
 	for p in sorted:
 		var id := str(p["id"])
-		# Their players your challenge bars from coming to you: the tag sits
-		# by his name, where a trimmed row still shows it, and he can't be added.
+		# Their players your challenge bars from coming to you: the tag stands under his
+		# name, and he can't be added.
 		var tag := Challenge.short_tag(GameState, p) if prefix == "Their_" else ""
-		# Who he is on the first line (Untouchable by his name, then his position);
-		# on a phone his age and ratings go on a second line, so a long position
-		# never cuts them off.
-		var head := "%s%s%s  ·  %s" % [GameDB.player_display_name(p), "  ·  " + tag if tag != "" else "",
-				"  ·  Untouchable" if GameState.is_untouchable(id) else "", Ratings.role_tag(p)]
-		var facts := "Age %d  ·  %d OVR  ·  %s POT" % [int(p.get("age", 0)), int(Rating.ovr(p)),
-				str(GameState.pot_view(p)["text"])]
-		var b := _asset_button(head + ("  ·  " if _wide() else "\n") + facts, chosen.has(id))
+		var status := tag if tag != "" else ("Untouchable" if GameState.is_untouchable(id) else "")
+		var b := UiParts.player_row(p, code, "%s, %d" % [Roles.label(p), int(p.get("age", 0))], status)
 		b.name = prefix + id
+		var pot := str(GameState.pot_view(p)["text"])
+		if UiKit.text_scale > 1.0:
+			# Larger words leave the plates no room beside his name: his figures go under it.
+			b.find_child("Who", true, false).add_child(UiParts.fact_line([["OVR", str(int(Rating.ovr(p)))], ["POT", pot]]))
+		else:
+			b.row.add_child(Deal.plates(p, pot))
+		if chosen.has(id):
+			UiKit.paint_choice(b, true)
+		b.inset(UiKit.Space.ROOM, int(NameLink.PROFILE_W), UiKit.Space.CLOSE)
 		b.disabled = tag != "" and not chosen.has(id)
 		b.pressed.connect(func():
 			if not NameLink.on_profile_tap(b):
 				_toggle(chosen, id))
-		NameLink.profile_tap_text(b, id)
+		NameLink.profile_tap(b, id)
 		body.add_child(b)
-
-
-## A left-aligned trade asset button, picked or not.
-func _asset_button(text: String, on: bool) -> Button:
-	var b := UiKit.btn(text, UiKit.SECONDARY)
-	b.custom_minimum_size = Vector2(0, 44)
-	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	b.clip_text = true
-	b.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	UiKit.set_selected(b, on)
-	return b
 
 
 ## Add or take out one player or pick; a side holds at most GameState.TRADE_MAX.
@@ -1800,15 +2328,9 @@ func _toggle(chosen: Array, id: String) -> void:
 	_build()
 
 
-## A draft pick's year, round, number this year and where it came from.
-func _pick_label(pk: Dictionary, with_via := true) -> String:
-	var nth: String = ["first", "second", "third", "fourth"][clampi(int(pk["round"]) - 1, 0, 3)]
-	var text := "%d %s round" % [int(pk["year"]), nth]
-	if int(pk["year"]) == GameState.season_year:
-		text += ", No. %d" % int(pk["positions"][0][0])
-	if with_via and str(pk["origin"]) != str(pk["owner"]):
-		text += " (via %s)" % GameDB.club_name(str(pk["origin"]))
-	return text
+## A draft pick's year and round; its number is on the plate beside it.
+func _pick_label(pk: Dictionary) -> String:
+	return "%d %s round" % [int(pk["year"]), ["first", "second", "third", "fourth"][clampi(int(pk["round"]) - 1, 0, 3)]]
 
 
 ## True on a PC (a roomy screen).
@@ -1969,7 +2491,7 @@ func _contracts_pc(body: VBoxContainer) -> void:
 		col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		list.add_child(col)
 		for i in range(c * per_col, mini(all.size(), (c + 1) * per_col)):
-			col.add_child(_decide_row(all[i], rich))
+			col.add_child(_decide_row(all[i], rich, cols == 1))
 	var pane := UiKit.panel(UiKit.PANEL, UiKit.Space.PAD)
 	pane.name = "DecideCard"
 	pane.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -1979,108 +2501,105 @@ func _contracts_pc(body: VBoxContainer) -> void:
 	pane.add_child(pv)
 	for e in all:
 		if str(e["p"]["id"]) == _pick_id:
-			if short:
-				_decide_short(e, pv)
-			else:
-				_decide_full(e, pv)
+			_decide_man(e, pv)
 
 
-## The picked man on a full PC: his head in our colours, then what he wants with his actions
-## and how he is going at the left, and every rating as a bar at the right.
-func _decide_full(e: Dictionary, pv: VBoxContainer) -> void:
+## The picked man on a PC. Who he is and his money, with what can be done about it, stand
+## still; under them his ratings, how he is going and what happens if we leave him, which go
+## up and down only when there is more than the window holds. A full window has those in two
+## columns, a short one his ratings three across.
+func _decide_man(e: Dictionary, pv: VBoxContainer) -> void:
 	var p: Dictionary = e["p"]
+	var id := str(p["id"])
+	var short := _short_pc()
 	var retiring := not (e["retire"] as Dictionary).is_empty()
-	var lines := [_named(UiKit.lbl(GameState.development_state(p), UiKit.BODY, UiKit.TEXT, true), "DecideDevelopment"),
-			UiKit.lbl("%d years old%s" % [int(p.get("age", 0)), ", " + _games_line(p) if retiring else ""], UiKit.BODY, UiKit.TEXT)]
-	var head := UiParts.player_head(p, GameState.my_club, Roles.label(p), str(int(p.get("potential", Rating.ovr(p)))), lines)
-	head.find_child("ProfileName", true, false).name = "PlayerName_" + str(p["id"])
-	pv.add_child(NameLink.tappable(head, str(p["id"])))
-	var split := UiKit.hbox(UiKit.Space.GUTTER)
-	split.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	pv.add_child(split)
-	var left := UiKit.vbox(UiKit.GAP)
-	var right := UiKit.vbox(UiKit.GAP)
-	# Wide enough for the longest rating's name in each of its two columns.
-	right.size_flags_stretch_ratio = 1.3
-	for col in [left, right]:
-		col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		split.add_child(col)
-	left.add_child(PlayerSheet.top_three(p, UiKit.SECONDARY, true))
-	_decide_parts(e, left)
-	_decide_more(left, p)
+	var pot := str(int(p.get("potential", Rating.ovr(p))))
+	var state := GameState.development_state(p)
+	var games := [_games_line(p)] if retiring else []
+	if short:
+		pv.add_theme_constant_override("separation", UiKit.Space.CLOSE)
+		pv.add_child(Deal.who(p, GameState.my_club, _identity(p) + games + [state], pot))
+	else:
+		var head := UiParts.player_head(p, GameState.my_club, Roles.label(p), pot, [
+				_named(UiKit.lbl(state, UiKit.BODY, UiKit.TEXT, true), "DecideDevelopment"),
+				UiKit.lbl(", ".join(PackedStringArray(["%d years old" % int(p.get("age", 0))] + games)), UiKit.BODY, UiKit.TEXT)])
+		head.find_child("ProfileName", true, false).name = "PlayerName_" + id
+		pv.add_child(NameLink.tappable(head, id))
+	var said := UiKit.vbox(UiKit.Space.CLOSE)
+	var with_us := _with_us_figure(p) if short else null
+	if retiring:
+		said.name = "Retiring_" + id
+		_retiring_parts(e["retire"], said, 44)
+	else:
+		var row := UiKit.hbox(UiKit.Space.TIGHT)
+		row.name = "Contract_" + id
+		if _contract_parts(p, row, said, 44):
+			var figures := _pay_pairs(p, UiKit.SCORE)
+			if with_us != null:
+				figures.append(with_us)
+				with_us = null
+			pv.add_child(Deal.card_foot(figures, row))
+		else:
+			pv.add_child(row)
+	var more := UiKit.vbox(UiKit.Space.CLOSE if short else UiKit.GAP)
+	pv.add_child(UiKit.scroll(more))
+	var his := more
+	if not short:
+		var split := UiKit.hbox(UiKit.Space.GUTTER)
+		more.add_child(split)
+		his = UiKit.vbox(UiKit.Space.PAD)
+		his.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		split.add_child(his)
+		var right := UiKit.vbox(0)
+		# Wide enough for the longest rating's name in each of its two columns.
+		right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		right.size_flags_stretch_ratio = 1.3
+		split.add_child(right)
+		_ratings_grid(right, p, 2)
+	if said.get_child_count() > 0:
+		his.add_child(said)
+	else:
+		said.free()
+	if short:
+		if with_us != null:
+			his.add_child(with_us)
+		_ratings_grid(his, p, 3)
 	if not retiring and GameState.offseason_open():
-		var fill := Control.new()
-		fill.size_flags_vertical = Control.SIZE_EXPAND_FILL
-		left.add_child(fill)
-		left.add_child(_unsigned_rule())
-	_ratings_grid(right, p, 2)
-
-
-## The picked man on a short PC, which can't hold his whole card: Contract and Ratings take
-## turns, the switch beside his name.
-func _decide_short(e: Dictionary, pv: VBoxContainer) -> void:
-	var p: Dictionary = e["p"]
-	var retiring := not (e["retire"] as Dictionary).is_empty()
-	pv.add_theme_constant_override("separation", UiKit.Space.CLOSE)
-	var top := UiKit.hbox(UiKit.GAP)
-	pv.add_child(top)
-	var who := Deal.who(p, GameState.my_club, _identity(p) + ([_games_line(p)] if retiring else []), str(int(p.get("potential", Rating.ovr(p)))))
-	who.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	top.add_child(who)
-	top.add_child(UiKit.segmented("CardStage", [["contract", "Contract"], ["ratings", "Ratings"]], _card_stage,
-			func(k):
-				_card_stage = str(k)
-				_build()))
-	if _card_stage == "ratings":
-		var w := PlayerSheet.with_us_block(p)
-		if w != null:
-			pv.add_child(w)
-		_ratings_grid(pv, p, 3)
-		return
-	pv.add_child(PlayerSheet.top_three(p, UiKit.SECONDARY, true))
-	_decide_parts(e, pv)
-	pv.add_child(_named(UiKit.lbl(GameState.development_state(p), UiKit.SECONDARY, UiKit.TEXT), "DecideDevelopment"))
+		his.add_child(_unsigned_rule())
+	var block := PlayerSheet.with_us_block(p)
+	if short and block != null:
+		# His games and goals stand by his pay: what else we remember of him stays.
+		for called in ["WithUsTitle", "WithUsHead"]:
+			block.get_node(called).free()
+		block.name = "WithUsMore"
+		if block.get_child_count() == 0:
+			block.free()
+			block = null
+	if block != null:
+		his.add_child(block)
 	var form := _form_line(p)
 	if form != null:
-		pv.add_child(form)
-	if not retiring and GameState.offseason_open():
-		var fill := Control.new()
-		fill.size_flags_vertical = Control.SIZE_EXPAND_FILL
-		pv.add_child(fill)
-		pv.add_child(_unsigned_rule())
+		his.add_child(form)
+
+
+## His games and goals for us as a figure over the year he came ("222 games, 16 goals"),
+## beside his pay. Null for a man yet to play for us.
+func _with_us_figure(p: Dictionary) -> Control:
+	var head := Remembered.head(GameState.with_us(p))
+	if head == "":
+		return null
+	var v := UiKit.vbox(0)
+	v.name = "ProfileWithUs"
+	v.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	v.add_child(UiKit.line(head.get_slice(": ", 1).trim_suffix("."), UiKit.SECONDARY, UiKit.TEXT, true))
+	v.add_child(UiKit.line("With us " + head.get_slice(": ", 0).to_lower(), UiKit.FINE, UiKit.MUTED))
+	return v
 
 
 ## `c`, named.
 static func _named(c: Control, called: String) -> Control:
 	c.name = called
 	return c
-
-
-## The picked man's money with his actions beside it, and what he said, the odds or what
-## asking him gains and costs, into `info`.
-func _decide_parts(e: Dictionary, info: VBoxContainer) -> void:
-	var p: Dictionary = e["p"]
-	var r: Dictionary = e["retire"]
-	if r.is_empty():
-		var row := UiKit.hbox(UiKit.Space.TIGHT)
-		row.name = "Contract_" + str(p["id"])
-		var figures := _contract_parts(p, row, info, 44)
-		info.add_child(Deal.card_foot(figures, row) if not figures.is_empty() else row)
-		return
-	var v := UiKit.vbox(UiKit.Space.CLOSE)
-	v.name = "Retiring_" + str(p["id"])
-	info.add_child(v)
-	_retiring_parts(r, v, 44)
-
-
-## Where he is headed: his match ratings this season and his time with us.
-func _decide_more(pv: VBoxContainer, p: Dictionary) -> void:
-	var form := _form_line(p)
-	if form != null:
-		pv.add_child(form)
-	var w := PlayerSheet.with_us_block(p)
-	if w != null:
-		pv.add_child(w)
 
 
 ## His match ratings this season in words, null when he has played none.
@@ -2092,28 +2611,32 @@ func _form_line(p: Dictionary) -> Control:
 
 
 ## Every rating as a bar with its figure, `across` of them to a row, as his profile has them.
+## Three across on a short window are set smaller, each a line over its bar.
 func _ratings_grid(pv: VBoxContainer, p: Dictionary, across: int) -> void:
 	var attr: Dictionary = p.get("attr", {}) if p.get("attr") is Dictionary else {}
 	if attr.is_empty():
 		return
+	var small := across > 2
 	var grid := GridContainer.new()
 	grid.name = "DecideRatings"
 	grid.columns = across
-	grid.add_theme_constant_override("h_separation", UiKit.Space.WIDE)
-	grid.add_theme_constant_override("v_separation", UiKit.Space.TIGHT if across > 2 else UiKit.GAP)
+	grid.add_theme_constant_override("h_separation", UiKit.Space.LOOSE if small else UiKit.Space.WIDE)
+	grid.add_theme_constant_override("v_separation", UiKit.Space.THIN if small else UiKit.Space.CLOSE)
 	pv.add_child(grid)
 	var rows: Array = PlayerSheet.ATTR_ROWS.duplicate()
 	rows.append(["leadership", "Leadership"])
 	for r in rows:
 		var v := float(Leadership.of(p)) if r[0] == "leadership" else float(attr.get(r[0], 0.0))
-		var cell := UiParts.stat_cell(str(r[1]), str(int(round(v))), v / 100.0, PlayerSheet.attr_colour(v))
+		var cell: Control = Deal.rating_line(str(r[1]), int(round(v)), PlayerSheet.attr_colour(v)) if small \
+				else UiParts.stat_cell(str(r[1]), str(int(round(v))), v / 100.0, PlayerSheet.attr_colour(v))
 		cell.name = "Rating_" + str(r[0])
 		grid.add_child(cell)
 
 
-## One man in the list: a tap shows his card. A tall row has who he is and his ratings; a
-## short one his name over where he stands, and his rating.
-func _decide_row(e: Dictionary, rich: bool) -> Button:
+## One man in the list: a tap shows his card. A tall row (`rich`) has who he is and his
+## ratings; a short one his name over where he stands, with what kind of player he is at its
+## end where the row is `roomy`, and his rating.
+func _decide_row(e: Dictionary, rich: bool, roomy: bool) -> Button:
 	var p: Dictionary = e["p"]
 	var on := str(p["id"]) == _pick_id
 	var st := _status(e)
@@ -2125,14 +2648,23 @@ func _decide_row(e: Dictionary, rich: bool) -> Button:
 	else:
 		b = UiParts.RowButton.new()
 		b.least = 44.0
+		if roomy:
+			b.row.add_child(UiParts.guernsey(int(p.get("num", 0)), ink))
 		var v := UiKit.vbox(0)
 		v.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		v.alignment = BoxContainer.ALIGNMENT_CENTER
 		b.row.add_child(v)
-		for l in [UiKit.person_line(GameDB.player_display_name(p), UiKit.BODY), UiKit.ellipsis(str(st[0]), UiKit.SECONDARY, st[1])]:
+		# What he wants stays whole in a narrow column: "$1.00m for 3 seasons".
+		var stands := UiKit.fit_line(PackedStringArray([str(st[0]), str(st[0]).trim_prefix("wants ")]), UiKit.SECONDARY, st[1])
+		for l in [UiKit.person_line(GameDB.player_display_name(p), UiKit.BODY), stands]:
 			(l as Control).mouse_filter = Control.MOUSE_FILTER_IGNORE
 			v.add_child(l)
+		if roomy:
+			var kind := UiKit.line("%s, %d" % [Roles.label(p), int(p.get("age", 0))], UiKit.SECONDARY, UiKit.TEXT)
+			kind.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			kind.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			b.row.add_child(kind)
 		var ovr := UiKit.figure(str(int(Rating.ovr(p))), UiKit.H2)
 		ovr.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		b.row.add_child(ovr)
@@ -2194,7 +2726,7 @@ func _show_list() -> void:
 
 
 ## How wide our list's figures are: rating, pay, what is left of his contract.
-const LIST_W := [[34, 52, 96], [40, 64, 112]]
+const LIST_W := [[28, 52, 86], [40, 64, 112]]
 
 
 ## The headings over our list.
@@ -2217,8 +2749,7 @@ func _list_head(tight: bool) -> HBoxContainer:
 ## One player of our list: his name (a tap opens his profile), rating, pay and what is left
 ## of his contract, over a line as long as his pay is of the highest on the list.
 func _list_row(p: Dictionary, most: int, row_h: float, tight: bool) -> Control:
-	var row := PayRow.new()
-	row.share = float(int(p.get("salary", 0))) / float(maxi(1, most))
+	var row := Deal.ShareRow.new(float(int(p.get("salary", 0))) / float(maxi(1, most)))
 	row.custom_minimum_size.y = row_h
 	var h := UiKit.hbox(UiKit.GAP)
 	row.add_child(h)
@@ -2239,16 +2770,3 @@ func _list_row(p: Dictionary, most: int, row_h: float, tight: bool) -> Control:
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT if k < 2 else HORIZONTAL_ALIGNMENT_LEFT
 		h.add_child(l)
 	return row
-
-
-## A row over a hairline, its first part drawn in our colour: how much of the most it is.
-class PayRow extends MarginContainer:
-	## 0 to 1.
-	var share := 0.0
-
-	func _init() -> void:
-		mouse_filter = Control.MOUSE_FILTER_PASS
-
-	func _draw() -> void:
-		draw_rect(Rect2(0, size.y - 1.0, size.x, 1), UiKit.LINE)
-		draw_rect(Rect2(0, size.y - 3.0, roundf(size.x * clampf(share, 0.0, 1.0)), 3), UiKit.label_ink())

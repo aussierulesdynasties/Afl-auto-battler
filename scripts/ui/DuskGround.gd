@@ -52,6 +52,10 @@ class Ground extends Control:
 			add_child(hoarding)
 		if back.is_valid():
 			var arrow := UiKit.top_bar("", true, Control.new(), back)
+			# The bar's own rule belongs under a title, and the board has that.
+			var rule := arrow.find_child("TopBarRule", true, false) as Control
+			if rule != null:
+				rule.hide()
 			arrow.position = Vector2(UiKit.Space.COLUMN + ScreenLayout.safe_insets().x, _inset + UiKit.Space.PAD)
 			add_child(arrow)
 		resized.connect(_fit)
