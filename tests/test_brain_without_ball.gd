@@ -766,12 +766,14 @@ func _test_every_man_his_job_at_the_ball_up() -> void:
 		var land = null
 		var began: Array = w.men.map(func(m): return m["move"].pos)
 		var at_hit: Array = []
+		var going_to: Array = []
 		var helping: Array = []
 		for n in RUCK_MAX_STEPS + 240:
 			w.step()
 			if land == null and (w.happenings as Array).any(func(h): return str(h["kind"]) in ["hitout", "no_hitout"]):
 				land = w.ball.landing(w.ball.pos, w.ball.vel)["at"]
 				at_hit = w.men.map(func(m): return m["move"].pos)
+				going_to = w.men.map(func(m): return m["move"].target)
 				helping = range(36).filter(func(k): return w.job_of(k) == "support")
 			if int(w.ball.mode) == bb.Mode.HELD:
 				break
@@ -820,7 +822,8 @@ func _test_every_man_his_job_at_the_ball_up() -> void:
 						bad.append("seed %d: the wing moved before the tap" % s)
 			# Where he is, not only what his job is called: a forward and the wing who
 			# holds never leave their places, a wing not before the hit, and a mid has
-			# run in to the circle's edge by the hit, or is most of the way there.
+			# run in to the circle's edge by the hit, or is most of the way there. (A man
+			# running past can bump him inside it, by less than half a body.)
 			var now_at: Vector2 = w.men[k]["move"].pos
 			var first: Vector2 = began[k]
 			var then: Vector2 = at_hit[k]
@@ -838,10 +841,12 @@ func _test_every_man_his_job_at_the_ball_up() -> void:
 				if names == ["wing_join"] and gathered - hit > 0.75 and now_at.distance_to(on) >= first.distance_to(on):
 					bad.append("seed %d: %s joins but came no closer" % [s, slot])
 			if slot in ["C", "IL", "IR"] and not mine.any(func(x): return x[0] == "support" and float(x[1]) <= hit + LOG_MM):
-				var edge := float(d.need("mid_nearest_m")) + float(d.need("ruck_half_width_m"))
+				var half := float(d.need("ruck_half_width_m"))
+				var edge := float(d.need("mid_nearest_m")) + half
+				var to: Vector2 = going_to[k]
 				furthest = maxf(furthest, then.length() - edge)
-				if then.length() - edge > 0.5 * (first.length() - edge) + STEP_EPS or then.length() < edge - STEP_EPS:
-					bad.append("seed %d: %s is %.2f m from the middle at the hit" % [s, slot, then.length()])
+				if then.length() - edge > 0.5 * (first.length() - edge) + STEP_EPS or then.length() < edge - half or to.length() < edge - STEP_EPS:
+					bad.append("seed %d: %s is %.2f m from the middle at the hit, going to %.2f m" % [s, slot, then.length(), to.length()])
 			# After the hit the ruck and the mids go for it or support, as many times as who is
 			# first of their side changes.
 			var after: Array = names.slice(1)
