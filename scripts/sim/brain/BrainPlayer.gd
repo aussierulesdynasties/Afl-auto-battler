@@ -33,10 +33,13 @@ extends RefCounted
 ## - press: once the other side has the ball, one man goes straight at the man
 ##   with it (ABC15): of those who would, the one of his side who can get a hand on him soonest,
 ##   with him going on as he is going, each man judging it afresh as he thinks, a stand-in, as no
-##   source says which man goes (gap S-press-who). His own man would, and anyone already on him or
-##   behind him; a man in front of him with a man of his own to mind only when he is very likely to
-##   stop him (_would_go: "he would only attack Neale if he could realistically stop him with a
-##   high likelihood", DIR-2026-12-22-INTERCEPT). Once the man with it is close enough to kick the
+##   source says which man goes (gap S-press-who). One who is not on his way to him yet has his reaction to
+##   spend first (_turns_to), so nobody takes over from a man on his way unless he is sooner even so. Anyone
+##   already on him, behind him or on his way would; a man in front of him with a man of his own to mind only
+##   when he is very likely to stop him (_would_go: "he would only attack Neale if he could realistically stop
+##   him with a high likelihood", DIR-2026-12-22-INTERCEPT). The man whose own man has it goes at him whoever
+##   is sooner, until he has had his go: minding a man with the ball is going at him, the builder's own
+##   reading. Once the man with it is close enough to kick the
 ##   goal himself the nearest of those in front goes at him as well when that is better than
 ##   leaving him alone (_leaves_his_man, DIR-2026-12-23-IN-RANGE). He runs across with the man and
 ##   at him with what he has left (BrainMovement._at_place, DIR-2026-12-22-RUN-WITH). His job is

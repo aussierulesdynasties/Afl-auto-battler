@@ -249,8 +249,13 @@
 				]
 			},
 			{
-				"text": "Which man goes: of those who would, the one who can get a hand on him soonest, each man judging it afresh as he thinks, as no source found says which.",
+				"text": "Which man goes: of those who would, the one who can get a hand on him soonest, a man not on his way to him yet having his reaction (body.json reaction_s) to spend first; each man judges it afresh as he thinks, as no source found says which.",
 				"gap": "S-press-who"
+			},
+			{
+				"text": "The man whose own man has it goes at him whoever is sooner, until he has had his go at him.",
+				"gap": "S-press-who",
+				"note": "The builder's reading: minding a man who has the ball is going at him."
 			},
 			{
 				"text": "A man in front of him who is minding a man of his own goes at him only when he is very likely to stop him: to have a hand on him before he can answer (body.json sure_to_stop).",
@@ -303,7 +308,7 @@
 			},
 			{
 				"id": "another_sooner",
-				"text": "Another of his side can get a hand on him sooner, and backing that man up is worth less than minding his own.",
+				"text": "Another of his side can get a hand on him sooner, his reaction counted in, and backing that man up is worth less than minding his own. Never for the man whose own man has it.",
 				"src": [
 					"ABC15"
 				]
