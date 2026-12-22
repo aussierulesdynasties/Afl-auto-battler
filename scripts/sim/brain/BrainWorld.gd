@@ -69,9 +69,10 @@ extends RefCounted
 ## within 3 m (body.json kick_strays, DIR-2026-12-13-STRAY). Both are kept (`kicked`). It
 ## leaves his boot with his run and what the boot adds, and the air holds it back (body.json
 ## kick_flies). How long it takes off the boot waits (gap S-first-kick). When a tackler is due his
-## go in the same step as he is due to kick or handball it, he gets it away first by his Contested ball's share of his Contested ball and
-## the nearest such tackler's Pressure (body.json tackle_or_away, DIR-2026-12-13-FIRST); else
-## they have their go at him first. A man who means to run always has to beat the tackle.
+## go in the same step as he is due to kick or handball it, he gets it away first by his Contested
+## ball's share of his Contested ball and the nearest such tackler's Pressure (body.json
+## tackle_or_away, DIR-2026-12-13-FIRST); else they have their go at him first. A man who means to
+## run always has to beat the tackle.
 ##
 ## Running with it he has to bounce it ("people have to bounce every so often, check the
 ## rules, bouncing slows their run and invites pressure", DIR-2026-12-22-REAL-RULES; Law
@@ -98,8 +99,8 @@ extends RefCounted
 ## tackle_next_man_share of what the man before him did. The first go that works
 ## catches him ("tackle", by the tackler): he goes nowhere of his own, whatever his
 ## mind wants, until the ball leaves his hands; men running into him still shove him. One that does
-## not is a "broken_tackle" (for the minds only) and that man has no second go at him. Of the free kicks for
-## a tackle only holding the ball is played (below).
+## not is a "broken_tackle" (for the minds only) and that man has no second go at him. Of the free
+## kicks for a tackle only holding the ball is played (below).
 ##
 ## What a caught man does with it (body.json caught_goes, DIR-2026-12-13-CAUGHT),
 ## 0.7 s after he is caught (a stand-in, gap S-caught-when). First the handball: his
@@ -118,8 +119,8 @@ extends RefCounted
 ## where he or the ball is, whichever is worse for his side (Law 18.1.2). "free" names the man it is
 ## paid to, and `freed` says who gave it away and why.
 ## With no chance yet and no hold on it, it spills ("spill", by him, for the minds only): it squirts
-## out of his hands away from the tackler, any way but back through him (body.json spill_pace_mps), on top of
-## the pace the two of them had together as the tackle landed, half of each man's, and
+## out of his hands away from the tackler, any way but back through him (body.json spill_pace_mps),
+## on top of the pace the two of them had together as the tackle landed, half of each man's, and
 ## the fall and the bounces are the ball's own. However it came out, nobody can put his
 ## hands on it until he has had his 0.7 s to react, but the man a handball is meant
 ## for, who is waiting for it (DIR-2026-12-13-LOOSE). An opponent who can reach that

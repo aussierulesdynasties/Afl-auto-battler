@@ -137,8 +137,8 @@ extends RefCounted
 ## The forwards, the backs and the wings play their position (the jobs above) until the brain
 ## asks each DNA of them (spec phase 3), and any of them goes for a loose ball when he is the
 ## first of his side to it. One DNA of theirs is asked already: an Interceptor makes more of
-## leaving his man for the kick he reads, and reads one into their forward fifty better ("quick to
-## react to an opponents forward entry").
+## leaving his man for the kick he reads ("quick to react to an opponents forward entry"). What
+## his tier adds waits for the intercept itself: a ball-up ends at the kick.
 ##
 ## He answers a happening (0.7 s of his old line, BrainMovement.react) only when
 ## it changes where he runs (DIR-2026-12-11-REACT): the hit, the ball landing
@@ -469,9 +469,9 @@ static func opposites() -> Dictionary:
 
 ## One of theirs, as the man with the ball weighs running on with it (_run_on): where he is, his
 ## speed and way, his top speed and sprint curve, how far he could run by each quarter second, how
-## long before he starts at him, his Pressure in a tackle and on him, whether he still has his go, the most he has had to spare
-## getting to him anywhere on the way so far (less than none: the least he has been late by), his
-## chance of being there by it, and of holding him then for a free kick.
+## long before he starts at him, his Pressure in a tackle and on him, whether he still has his go,
+## the most he has had to spare getting to him anywhere on the way so far (less than none: the least
+## he has been late by), his chance of being there by it, and of holding him then for a free kick.
 class Chaser extends RefCounted:
 	var at := Vector2.ZERO
 	var s := 0.0
@@ -1335,8 +1335,7 @@ func _with_the_ball(view: BrainView, ground: BrainGround, dice, out: Dictionary)
 ##   square across (_best_run); along it, for each quarter second out to 4 s from when he has
 ##   had his reaction since he gathered it, the chance he still has it there (each of theirs
 ##   who has not yet had his go gets one, his best chance of getting to him anywhere on the
-##   way so far, and
-##   tackles him as the tackle goes, his Pressure against this man's Strength), times the ball
+##   way so far, and tackles him as the tackle goes, his Pressure against this man's Strength), times the ball
 ##   in his hands there with whoever can be within 3 m of him by then on him. Caught, it is a
 ##   ball-up, worth nothing to either side; but having run on with it he has had his chance to get
 ##   rid of it, so when he cannot get a handball away then (his Handballing against that man's
