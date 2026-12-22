@@ -630,7 +630,7 @@ func _toggles(node_name: String, key: String, other: String, cols: int) -> GridC
 	for k in Prospects.CUSTOM_TRAITS:
 		if k == "ruckwork" and str(_spec["role"]) != "RUCK" and str(_spec["role2"]) != "RUCK":
 			continue
-		var b := UiKit.btn(TRAIT_LABELS[k], UiKit.SECONDARY)
+		var b := UiKit.btn(TRAIT_LABELS[k], 14)
 		b.name = "%s_%s" % [node_name, k]
 		b.custom_minimum_size = Vector2(0, 44)
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -729,7 +729,7 @@ func _club_home(body: VBoxContainer) -> void:
 	body.add_child(line)
 	body.add_child(UiKit.lbl("Bring it into a career from New career.", UiKit.SMALL, UiKit.MUTED))
 	body.add_child(UiKit.spacer(UiKit.GAP))
-	var edit := UiKit.btn("Edit club", UiKit.BODY)
+	var edit := UiKit.btn("Edit club", 16)
 	edit.name = "ForgeEditClub"
 	edit.custom_minimum_size.y = 44
 	edit.pressed.connect(func():
@@ -740,7 +740,7 @@ func _club_home(body: VBoxContainer) -> void:
 		_form = "club"
 		_build())
 	body.add_child(edit)
-	var drop := UiKit.btn("Remove", UiKit.BODY)
+	var drop := UiKit.btn("Remove", 16)
 	drop.name = "ForgeRemoveClub"
 	drop.flat = true
 	drop.custom_minimum_size.y = 44
@@ -1115,7 +1115,7 @@ func _swatch_button(node_name: String, title: String, colour_name: String, colou
 	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	if title != "":
 		words.add_child(UiKit.lbl(title, UiKit.SMALL, UiKit.MUTED))
-	words.add_child(UiKit.ellipsis(colour_name, UiKit.SECONDARY, UiKit.TEXT if on else UiKit.MUTED, on))
+	words.add_child(UiKit.ellipsis(colour_name, 14, UiKit.TEXT if on else UiKit.MUTED, on))
 	face.add_child(words)
 	_ignore_mouse(face)
 	b.add_child(face)

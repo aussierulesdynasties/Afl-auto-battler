@@ -13,10 +13,9 @@ extends RefCounted
 ## round it).
 static func build(index: int, narrow: bool, rebuild: Callable, show_rule: Callable, names := {}, bare := false) -> Control:
 	var e: Dictionary = GameState.week_events[index]
-	var open := not bool(e.get("resolved", false))
-	var card: Control = UiKit.vbox(0) if bare else _panel(open)
+	var card: Control = UiKit.vbox(0) if bare else UiKit.panel(UiKit.PANEL, UiKit.Space.PAD)
 	card.name = "WeekEvent" if index == 0 else "WeekEvent_%d" % index
-	var v := UiKit.vbox(UiKit.GAP if bare or open else UiKit.Space.TIGHT)
+	var v := UiKit.vbox(UiKit.GAP if bare else UiKit.Space.CLOSE)
 	card.add_child(v)
 	# A card dealt in a finals week stands bigger, Grand Final week's biggest (row 167,
 	# director 2026-11-12: "finals and Grand Final cards look big"): the week's name
@@ -30,23 +29,20 @@ static func build(index: int, narrow: bool, rebuild: Callable, show_rule: Callab
 		var stage := UiKit.line(stage_name(e), UiKit.NAME if big == 2 else UiKit.SECONDARY, UiKit.label_ink(), true)
 		stage.name = "EventStage_%d" % index
 		v.add_child(stage)
-	# The title is painted like every heading, so the card reads as its own thing on
-	# the page (T3.R9). An answered card is a note of what happened: its title drops
-	# to a bold line over the outcome.
-	var painted := open or bare or big > 0
-	var title_fs: int = [(UiKit.TITLE if bare else UiKit.SHEET_TITLE) if open or bare else UiKit.NAME,
-			UiKit.RATING, UiKit.HERO][big]
+	# On the hub the card's title is a heading, so the card reads as its own
+	# section above the week, not as one more line of it (T3.R9).
+	var title_fs: int = [UiKit.TITLE if bare else UiKit.H2, UiKit.RATING, UiKit.HERO][big]
 	var title := NameInk.label(str(e.get("title", "")), names, title_fs, UiKit.TEXT, true)
 	title.name = "EventTitle_%d" % index
 	if title is Label:
 		(title as Label).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		if painted:
+		if big > 0:
 			(title as Label).add_theme_font_override("font", UiKit.DISPLAY)
-	elif painted:
+	elif big > 0:
 		(title as RichTextLabel).add_theme_font_override("normal_font", UiKit.DISPLAY)
 		(title as RichTextLabel).add_theme_font_override("bold_font", UiKit.DISPLAY)
 	v.add_child(title)
-	if open:
+	if not bool(e.get("resolved", false)):
 		# The story itself is body copy: the coach decides on it (T3.R9; it was 12 px,
 		# under the 13 px floor).
 		var t := NameInk.label(str(e.get("text", "")), names, UiKit.BODY, UiKit.TEXT)
@@ -60,7 +56,14 @@ static func build(index: int, narrow: bool, rebuild: Callable, show_rule: Callab
 			sk.name = "EventStakes_%d" % index
 			sk.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			v.add_child(sk)
-		v.add_child(UiKit.spacer(UiKit.Space.HAIR))
+		# What leaving it does, from the card's own data: its silent default and that
+		# choice's cost, or the price of saying nothing (StoryEngine.silence_line).
+		var silence := StoryEngine.silence_line(e) if bool(e.get("story", false)) else str((e.get("unanswered", {}) as Dictionary).get("hint", ""))
+		if silence != "":
+			var sl := NameInk.label(silence, names, UiKit.SECONDARY, UiKit.TEXT)
+			sl.name = "EventSilence_%d" % index
+			sl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			v.add_child(sl)
 		var opts: Array = e.get("options", [])
 		var cells := []
 		for i in range(opts.size()):
@@ -69,14 +72,6 @@ static func build(index: int, narrow: bool, rebuild: Callable, show_rule: Callab
 			b.name = "Event_%d" % i
 			b.custom_minimum_size = Vector2(0, 48)
 			b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			# The words start where the gains under them start, so an answer reads
-			# down one edge.
-			b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-			for state in ["normal", "hover", "pressed", "hover_pressed"]:
-				var face := b.get_theme_stylebox(state).duplicate() as StyleBox
-				face.content_margin_left = UiKit.Space.PAD
-				face.content_margin_right = UiKit.Space.PAD
-				b.add_theme_stylebox_override(state, face)
 			# Every choice wraps its own words: side by side each gets an equal
 			# share, and stacked on a phone a long answer at the largest text
 			# size ("Take it, with a preseason camp up there") stays on screen.
@@ -85,53 +80,39 @@ static func build(index: int, narrow: bool, rebuild: Callable, show_rule: Callab
 				GameState.resolve_card(index, i)
 				rebuild.call())
 			cells.append([b, _stakes_block(index, i, o, e, names, show_rule, card)])
-		# Each answer is one box: its button, then what it gains and costs, so no
-		# chip can be read as the next answer's. On a phone the boxes stack. Side by
-		# side they sit in a grid of two halves each: the buttons of a row stand as
-		# tall as the tallest, so every Gain row starts level with its neighbours;
-		# four choices or more go two to a row, so a choice's chips have room to sit
-		# side by side.
+		# On a phone the choices stack, each with its chips under it. Side by side
+		# they sit in a grid: the buttons of a row stand as tall as the tallest, so
+		# every Gain row starts level with its neighbours; four choices or more go
+		# two to a row, so a choice's chips have room to sit side by side.
 		if narrow:
-			var row := UiKit.vbox(UiKit.GAP)
+			var row := UiKit.vbox(UiKit.Space.WIDER)
 			v.add_child(row)
 			for cell in cells:
 				if cell[1] == null:
 					row.add_child(cell[0])
 					continue
-				var box := PanelContainer.new()
-				box.mouse_filter = Control.MOUSE_FILTER_PASS
-				box.add_theme_stylebox_override("panel", _answer_box(true, true))
 				var col := UiKit.vbox(UiKit.Space.THIN)
 				col.add_child(cell[0])
 				col.add_child(cell[1])
-				box.add_child(col)
-				row.add_child(box)
+				row.add_child(col)
 		else:
 			var per_row := cells.size() if cells.size() <= 3 else 2
 			var grid := GridContainer.new()
 			grid.name = "EventChoices_%d" % index
 			grid.columns = maxi(1, per_row)
 			grid.add_theme_constant_override("h_separation", UiKit.GAP)
-			grid.add_theme_constant_override("v_separation", 0)
+			grid.add_theme_constant_override("v_separation", UiKit.Space.THIN)
 			v.add_child(grid)
 			for r0 in range(0, cells.size(), per_row):
 				# Between rows of choices, the same air as between stacked choices.
 				if r0 > 0:
 					for k in per_row:
-						grid.add_child(UiKit.spacer(UiKit.GAP))
+						grid.add_child(UiKit.spacer(UiKit.Space.WIDER - 2 * UiKit.Space.THIN))
 				for k in per_row:
-					grid.add_child(_half(cells[r0 + k][0], true) if r0 + k < cells.size() else Control.new())
+					grid.add_child(cells[r0 + k][0] if r0 + k < cells.size() else Control.new())
 				for k in per_row:
-					grid.add_child(_half(cells[r0 + k][1], false) if r0 + k < cells.size() else Control.new())
-		# What leaving it does comes after the answers, as the last way it can go:
-		# from the card's own data, its silent default and that choice's cost, or the
-		# price of saying nothing (StoryEngine.silence_line).
-		var silence := StoryEngine.silence_line(e) if bool(e.get("story", false)) else str((e.get("unanswered", {}) as Dictionary).get("hint", ""))
-		if silence != "":
-			var sl := NameInk.label(silence, names, UiKit.SECONDARY, UiKit.TEXT)
-			sl.name = "EventSilence_%d" % index
-			sl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			v.add_child(sl)
+					var blk: Control = cells[r0 + k][1] if r0 + k < cells.size() else null
+					grid.add_child(blk if blk != null else Control.new())
 		# A council member backing one choice, signed in his own words (the
 		# Council, decision 5), then what taking or going against him does.
 		var pitch := Council.pitch_lines(e)
@@ -150,11 +131,9 @@ static func build(index: int, narrow: bool, rebuild: Callable, show_rule: Callab
 				sl.name = "EventPitchStake_%d_%d" % [index, k]
 				sl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 				pv.add_child(sl)
-			# A bar in your club's ink down its side: his word is not one more Gain or
-			# Cost line.
-			var quote := UiKit.card(UiKit.AUTO_COLOUR, UiKit.GAP)
-			quote.add_child(pv)
-			v.add_child(quote)
+			# A little air: his word is not one more Gain or Cost line.
+			v.add_child(UiKit.spacer(UiKit.Space.CLOSE))
+			v.add_child(pv)
 	else:
 		# What the answer led to, in plain TEXT: an outcome can go either way, so
 		# it never wears GOOD (T3.R9).
@@ -163,46 +142,6 @@ static func build(index: int, narrow: bool, rebuild: Callable, show_rule: Callab
 		out.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		v.add_child(out)
 	return card
-
-
-## The card's own panel: while it waits for you, your club's colour along its top; once
-## answered, a quiet panel that says how it went.
-static func _panel(open: bool) -> PanelContainer:
-	var p := UiKit.panel(UiKit.PANEL, UiKit.Space.PAD)
-	if open:
-		var sb := p.get_theme_stylebox("panel").duplicate() as StyleBoxFlat
-		sb.border_width_top = UiKit.SHEET_EDGE
-		sb.border_color = UiKit.team_wash()
-		p.add_theme_stylebox_override("panel", sb)
-	return p
-
-
-## The box an answer stands in, or its upper or lower half (side by side the two halves
-## are cells of a grid, so the edge between them is left open).
-static func _answer_box(top: bool, foot: bool) -> StyleBoxFlat:
-	var sb := UiKit.style(UiKit.PANEL_ALT, UiKit.GAP, UiKit.RADIUS)
-	sb.set_border_width_all(0)
-	if not top:
-		sb.corner_radius_top_left = 0
-		sb.corner_radius_top_right = 0
-		sb.content_margin_top = UiKit.Space.TIGHT
-	if not foot:
-		sb.corner_radius_bottom_left = 0
-		sb.corner_radius_bottom_right = 0
-		sb.content_margin_bottom = 0
-	return sb
-
-
-## One half of an answer's box in the side-by-side grid: the button, or what it gains
-## and costs (null for an answer with nothing to show).
-static func _half(content: Control, top: bool) -> PanelContainer:
-	var p := PanelContainer.new()
-	p.mouse_filter = Control.MOUSE_FILTER_PASS
-	p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	p.add_theme_stylebox_override("panel", _answer_box(top, not top))
-	if content != null:
-		p.add_child(content)
-	return p
 
 
 ## What one choice does, under its button (row 167, director 2026-11-12: "Gain and
@@ -234,12 +173,12 @@ static func _stakes_block(index: int, i: int, o: Dictionary, e: Dictionary, name
 				nl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 				block.add_child(nl)
 			continue
-		# The column's heading, bold in its own ink (UiKit.stake_ink), over its chips. No
+		# The column's heading, bold in your club's ink (STYLE-03), over its chips. No
 		# gap under it: a 44-unit chip already leaves air above its tag, and a gap
 		# here makes the tallest card (Homesick) scroll on a phone.
 		var item := UiKit.vbox(0)
 		item.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		var mk := UiKit.lbl("Consequence" if kind == "cost" else Kind, UiKit.SECONDARY, UiKit.BAD if kind == "cost" else UiKit.GOOD, true)
+		var mk := UiKit.lbl("Consequence" if kind == "cost" else Kind, UiKit.SECONDARY, UiKit.label_ink(), true)
 		mk.name = "Event%sMark_%d_%d" % [Kind, index, i]
 		mk.autowrap_mode = TextServer.AUTOWRAP_OFF
 		item.add_child(mk)
@@ -270,7 +209,7 @@ static func _stakes_block(index: int, i: int, o: Dictionary, e: Dictionary, name
 			gain_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			cols.add_child(gain_col)
 			var line := ColorRect.new()
-			line.color = UiKit.LINE
+			line.color = Color(UiKit.MUTED, 0.35)
 			line.custom_minimum_size = Vector2(1, 0)
 			cols.add_child(line)
 			var cost_col := VBoxContainer.new()
@@ -482,7 +421,7 @@ static func rule_sheet(host: Control, text: String) -> void:
 	var box := UiKit.modal_box(host, 460.0)
 	(box["overlay"] as Control).name = "RuleSheet"
 	var v: VBoxContainer = box["body"]
-	var l := UiKit.lbl(text, UiKit.BODY, UiKit.TEXT)
+	var l := UiKit.lbl(text, 15, UiKit.TEXT)
 	l.name = "RuleText"
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v.add_child(l)

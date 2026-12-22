@@ -191,7 +191,7 @@ static func _tile(overlay: Control, id: String, title: String, teaser: String) -
 	head.autowrap_mode = TextServer.AUTOWRAP_OFF
 	head.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	col.add_child(head)
-	var sub := UiKit.lbl(teaser, UiKit.FINE, UiKit.MUTED)
+	var sub := UiKit.lbl(teaser, 12, UiKit.MUTED)
 	sub.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	sub.autowrap_mode = TextServer.AUTOWRAP_OFF
 	sub.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS

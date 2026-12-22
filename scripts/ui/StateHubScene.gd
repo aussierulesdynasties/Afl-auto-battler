@@ -489,7 +489,7 @@ func _foot() -> Control:
 		# His career over, he has no club: no ladder or list to open.
 		views = [["Ladder", "StateHubLadder", _open_ladder], ["List", "StateHubList", _open_list]] + views
 	for spec in views:
-		var b := UiKit.btn(str(spec[0]), UiKit.BODY)
+		var b := UiKit.btn(str(spec[0]), 15)
 		b.name = str(spec[1])
 		b.custom_minimum_size = Vector2(0, 44)
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -503,7 +503,7 @@ func _ladder(width: float) -> Control:
 	var v := UiKit.vbox(UiKit.Space.CLOSE)
 	v.name = "StateLadder"
 	var s := StateJob.season_of(GameState)
-	v.add_child(UiKit.section("%s ladder" % StateJob.league(GameState)))
+	v.add_child(UiKit.lbl("%s ladder" % StateJob.league(GameState), UiKit.H2, UiKit.TEXT, true))
 	v.add_child(UiKit.ladder_table(s.ladder_sorted(), StateJob.club(GameState), width, 0, false, s.finalists()))
 	return v
 
@@ -518,7 +518,7 @@ func _open_sheet(title: String, node_name: String) -> VBoxContainer:
 	_sheet = overlay
 	UiKit.close_on_outside_tap(box)
 	var body: VBoxContainer = box["body"]
-	body.add_child(UiKit.sheet_title(title))
+	body.add_child(UiKit.lbl(title, UiKit.H2, UiKit.TEXT, true))
 	var close := UiKit.btn("Close", UiKit.NAME)
 	close.name = node_name + "Close"
 	close.custom_minimum_size = Vector2(0, 48)

@@ -54,7 +54,7 @@ static func open(host: Control, p: Dictionary, on_close: Callable = Callable(),
 		detail.name = "Detail_" + str(action.get("name", ""))
 		detail.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		box["footer"].add_child(detail)
-		var act := UiKit.btn(str(action.get("label", "")), UiKit.BODY)
+		var act := UiKit.btn(str(action.get("label", "")), 16)
 		act.name = str(action.get("name", "Action"))
 		act.custom_minimum_size = Vector2(0, 48)
 		act.disabled = bool(action.get("disabled", false))
@@ -77,7 +77,7 @@ static func open(host: Control, p: Dictionary, on_close: Callable = Callable(),
 static func profile_body(v: VBoxContainer, p: Dictionary, host: Control) -> Control:
 	# His name in his club's ink (design bible, readability): whose side he is on at a glance.
 	var name_ink := UiKit.club_name_colour(UiKit.club_ink(str(p.get("club", "")))) 			if str(p.get("club", "")) != "" else UiKit.TEXT
-	var name_l := UiKit.person_title(GameDB.player_display_name(p), name_ink)
+	var name_l := UiKit.lbl(GameDB.player_display_name(p), 22, name_ink, true)
 	name_l.name = "ProfileName"
 	name_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v.add_child(name_l)

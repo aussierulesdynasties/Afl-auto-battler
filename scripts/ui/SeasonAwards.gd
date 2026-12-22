@@ -141,7 +141,7 @@ static func open(host: Control, mode := "season", is_replay := false, on_done :=
 			(pair[0] as HBoxContainer).add_child(b)
 		footer.add_child(controls)
 	else:
-		var skip := UiKit.btn("Skip to the result" if own else "Skip to season review", UiKit.SECONDARY)
+		var skip := UiKit.btn("Skip to the result" if own else "Skip to season review", 14)
 		skip.name = "AwardsSkip"
 		skip.custom_minimum_size.y = 48
 		if own:
@@ -191,7 +191,7 @@ static func open(host: Control, mode := "season", is_replay := false, on_done :=
 			sync.call()
 			return
 		sync.call()
-		body.add_child(UiKit.sheet_title(str(stage[0])))
+		body.add_child(UiKit.lbl(str(stage[0]), 22, StatsSide.mine_ink(), true))
 		body.add_child(_words(str(stage[1]), UiKit.MUTED))
 		var rows: Array = stage[2]
 		var metric := str(stage[3])

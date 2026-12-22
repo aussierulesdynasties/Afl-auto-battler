@@ -41,7 +41,7 @@ static func build(wide: bool) -> VBoxContainer:
 	sec.add_child(UiKit.spacer(UiKit.Space.ROOM))
 	var mark := UiKit.hbox(UiKit.GAP)
 	mark.add_child(UiKit.club_marker(club, 28.0))
-	var mark_name := UiKit.sheet_title("%s culture" % _short(club))
+	var mark_name := UiKit.lbl("%s culture" % _short(club), 22, UiKit.TEXT, true)
 	mark_name.name = "CultureTitle"
 	mark_name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	mark.add_child(mark_name)

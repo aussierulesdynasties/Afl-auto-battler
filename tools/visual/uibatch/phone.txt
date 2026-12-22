@@ -132,3 +132,8 @@ readability_b1|capture_readability_b1|--out @O
 readability_b2|capture_readability_b2|--out @O --size 390x844 --club FRE
 text_largest|capture_text_size|--size 390x844 --text-size largest --out @D
 components|capture_component_states||CAP_OUT=@D/x.png CAP_H=900
+calls_story|capture_calls_story|--club FRE --size 390x844 --out @O|
+skip_to_break|capture_skip_to_break|--club FRE --size 390x844 --seed 2027 --out @O|
+set_shot|capture_set_shot|--out @O --size 390x844 --club FRE --bands close,pocket|
+match_stats|capture_stats|--out @O --size 390x844 --quarters 2|
+break_one|capture_break_one_line|--size 390x844 --club FRE --vs MEL --out @O|

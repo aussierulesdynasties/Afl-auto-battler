@@ -1303,12 +1303,12 @@ func _confirm_new_career() -> void:
 	var box := UiKit.modal_box(self, 460.0, 260.0)
 	_confirm_overlay = box["overlay"]
 	var v: VBoxContainer = box["body"]
-	v.add_child(UiKit.sheet_title("Start a new career?"))
+	v.add_child(UiKit.lbl("Start a new career?", 20, UiKit.EMPH, true))
 	var meta := GameState.saved_career_meta()
 	var what := "your current career"
 	if not meta.is_empty():
 		what = "your saved career (%s)" % _meta_line(meta)
-	var body := UiKit.lbl("This replaces %s. It cannot be undone." % what, UiKit.SECONDARY, UiKit.TEXT)
+	var body := UiKit.lbl("This replaces %s. It cannot be undone." % what, 14, UiKit.TEXT)
 	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v.add_child(body)
 	var go := UiKit.btn("Start new career", UiKit.NAME, true)
@@ -1349,15 +1349,15 @@ func _confirm_restore() -> void:
 	_confirm_overlay = box["overlay"]
 	_confirm_overlay.name = "RestoreConfirm"
 	var v: VBoxContainer = box["body"]
-	v.add_child(UiKit.sheet_title(RESTORE_LAST_GOOD + "?"))
-	var lead := UiKit.lbl("This goes back to the save before your last one:", UiKit.SECONDARY, UiKit.TEXT)
+	v.add_child(UiKit.lbl(RESTORE_LAST_GOOD + "?", 20, UiKit.EMPH, true))
+	var lead := UiKit.lbl("This goes back to the save before your last one:", 14, UiKit.TEXT)
 	lead.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v.add_child(lead)
-	var which := UiKit.lbl(OptionsSheet._save_line(bak["meta"]), UiKit.SECONDARY, UiKit.TEXT, true)
+	var which := UiKit.lbl(OptionsSheet._save_line(bak["meta"]), 14, UiKit.TEXT, true)
 	which.name = "RestoreWhich"
 	which.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v.add_child(which)
-	var kept := UiKit.lbl("The save you have now is kept. Restore again to return to it.", UiKit.SECONDARY, UiKit.TEXT)
+	var kept := UiKit.lbl("The save you have now is kept. Restore again to return to it.", 14, UiKit.TEXT)
 	kept.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v.add_child(kept)
 	var go := UiKit.btn("Restore", UiKit.NAME, true)
@@ -1466,7 +1466,7 @@ func _show_help() -> void:
 			+ ("7. In the off-season, re-sign, release, sign %s and trade in Trades & Contracts, then draft the next class. The hub's League news follows the whole league.\n\n"
 			% ("free agents" if EraRules.on("free_agency") else "delisted players"))
 			+ "Two dials are set when you start a new career. Board patience is how many poor seasons the board puts up with before it warns you, and then moves on you. Rival recruiting is how hard the other clubs bargain when they trade with you. Players develop by the same rules whatever you pick.\n\n"
-			+ "Rotate your device at any time. Your draft picks, search and filters stay intact.", UiKit.BODY)
+			+ "Rotate your device at any time. Your draft picks, search and filters stay intact.", 16)
 	v.add_child(UiKit.scroll(text))
 	var guide := UiKit.btn("Stat guide", UiKit.NAME)
 	guide.name = "MenuStatGuide"

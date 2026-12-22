@@ -54,7 +54,7 @@ static func _build(host: Control, box: Dictionary, state: Dictionary, done: Call
 	UiKit.clear(footer)
 	var wide: bool = state["wide"]
 	var draft: Array = state["draft"]
-	body.add_child(UiKit.sheet_title("Captaincy"))
+	body.add_child(UiKit.lbl("Captaincy", 22, UiKit.TEXT, true))
 	var rec := GameState.captaincy_record(GameState.my_club)
 	var pv := GameState.captaincy_preview(draft)
 	var changed := JSON.stringify(draft) != JSON.stringify(Captaincy.slots(rec))
@@ -210,7 +210,7 @@ static func _open_rules(host: Control) -> void:
 	overlay.name = "CaptaincyRules"
 	UiKit.close_on_outside_tap(box, func(): overlay.queue_free())
 	var b: VBoxContainer = box["body"]
-	b.add_child(UiKit.sheet_title("How captaincy works"))
+	b.add_child(UiKit.lbl("How captaincy works", 22, UiKit.TEXT, true))
 	for line in Captaincy.rules_text():
 		var rl := UiKit.lbl(str(line), UiKit.BODY, UiKit.TEXT)
 		rl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -241,7 +241,7 @@ static func _open_picker(host: Control, sheet: Dictionary, state: Dictionary, do
 		for s in (state["draft"] as Array):
 			if str((s as Dictionary)["role"]) == "captain":
 				want_captain = false
-	pb.add_child(UiKit.sheet_title("Choose a captain" if want_captain else "Choose a vice-captain"))
+	pb.add_child(UiKit.lbl("Choose a captain" if want_captain else "Choose a vice-captain", 22, UiKit.TEXT, true))
 	var people := GameState.my_list.duplicate()
 	people.sort_custom(func(a, b): return GameDB.player_display_name(a) < GameDB.player_display_name(b))
 	var draft: Array = state["draft"]

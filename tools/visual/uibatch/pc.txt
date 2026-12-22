@@ -55,3 +55,10 @@ group_plans|capture_group_plans|--out @O --size 1280x720 --club FRE
 meeting_focus|capture_meeting_focus|--out @O --size 1280x720 --club FRE
 medical_panel|capture_medical_panel|--out @D --size 1280x720
 season_arc|capture_season_arc|--out @D --size 1280x720
+match_column|capture_match_column|--out @O --size 1280x720 --frames 600|
+calls_story|capture_calls_story|--club FRE --size 1280x720 --out @O|
+skip_to_break|capture_skip_to_break|--club FRE --size 1280x720 --seed 2027 --out @O|
+match_stats|capture_stats|--out @O --size 1280x720 --quarters 2|
+cv_match|capture_copy_voice_match|--out @O --club FRE --vs MEL|
+break_talks|capture_break_talks||CAP_CLUB=FRE
+votes|capture_votes|--out @O --club FRE --vs MEL|

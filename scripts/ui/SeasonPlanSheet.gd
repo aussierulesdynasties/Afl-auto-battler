@@ -17,6 +17,23 @@ static func line(host: Control, on_close: Callable = Callable()) -> Control:
 	var words: String = GameState.fitness_status_line()
 	if words == "":
 		return null
+	var b := UiKit.text_action("", UiKit.NAME)
+	b.name = "SeasonPlanLine"
+	b.custom_minimum_size = Vector2(0, 56)
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var h := UiKit.hbox(UiKit.GAP)
+	h.set_anchors_preset(Control.PRESET_FULL_RECT)
+	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	b.add_child(h)
+	var v := UiKit.vbox(0)
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	v.alignment = BoxContainer.ALIGNMENT_CENTER
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	h.add_child(v)
+	var head := UiKit.ellipsis(words, UiKit.NAME, UiKit.TEXT, true)
+	head.name = "SeasonPlanWords"
+	head.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.add_child(head)
 	var sub: String = Conditioning.PLAN_LABEL[GameState.fitness_plan(GameState.my_club)]
 	var change := "Set it before round 1" if GameState.fitness_week() == 0 else "You can change it this week"
 	if GameState.can_revise_fitness():
@@ -25,10 +42,15 @@ static func line(host: Control, on_close: Callable = Callable()) -> Control:
 			sub = change
 		else:
 			sub += " · " + change.to_lower()
-	var b := UiParts.link_row(words, sub)
-	b.name = "SeasonPlanLine"
-	b.find_child("Title", true, false).name = "SeasonPlanWords"
-	b.find_child("Detail", true, false).name = "SeasonPlanSub"
+	var second := UiKit.ellipsis(sub, UiKit.SMALL, UiKit.MUTED)
+	second.name = "SeasonPlanSub"
+	second.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.add_child(second)
+	var more := UiKit.lbl("›", UiKit.NAME, UiKit.MUTED)
+	more.autowrap_mode = TextServer.AUTOWRAP_OFF
+	more.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	more.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	h.add_child(more)
 	b.pressed.connect(func(): open(host, on_close))
 	return b
 
@@ -82,7 +104,7 @@ static func _build(host: Control, box: Dictionary, state: Dictionary, done: Call
 	var shown: Dictionary = Conditioning.revise(rec, week, draft) if changed else rec
 	var level: int = GameState.fitness_hp_level(me)
 
-	body.add_child(UiKit.sheet_title("Fitness plan"))
+	body.add_child(UiKit.lbl("Fitness plan", 22, UiKit.TEXT, true))
 	var words := UiKit.lbl(Conditioning.status_line(shown, week), UiKit.NAME, UiKit.TEXT, true)
 	words.name = "SeasonPlanSheetWords"
 	body.add_child(words)

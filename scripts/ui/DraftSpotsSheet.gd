@@ -64,7 +64,7 @@ static func open(host: Control, on_start: Callable) -> Control:
 	var gate: String = GameState.draft_room_line(s)
 	if gate != "":
 		# The gate: no start until the list meets the rule; two routes to meet it.
-		var said := UiKit.lbl(gate, UiKit.BODY, UiKit.BAD, true)
+		var said := UiKit.lbl(gate, 15, UiKit.BAD, true)
 		said.name = "DraftRoomGate"
 		said.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		v.add_child(said)

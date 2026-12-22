@@ -1689,7 +1689,7 @@ func _show_coach_box() -> void:
 	for mark in ["Gain:", "Consequence:"]:
 		var row := UiKit.hbox(UiKit.Space.CLOSE)
 		row.name = "TagGain" if mark == "Gain:" else "TagCost"  # node names keep "Cost"
-		var mk := UiKit.lbl(mark, UiKit.NOTE, UiKit.stake_ink(mark), true)
+		var mk := UiKit.lbl(mark, UiKit.NOTE, UiKit.label_ink(), true)
 		mk.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 		mk.autowrap_mode = TextServer.AUTOWRAP_OFF
 		row.add_child(mk)
@@ -3038,7 +3038,7 @@ func _gain_cost_rows(box: Control, gc: Array, prefix: String) -> void:
 func _plan_row(mark: String, text: String, node_name: String, traits := false, size := UiKit.SECONDARY) -> Control:
 	var item := UiKit.hbox(UiKit.Space.CLOSE)
 	item.name = node_name
-	var mk := UiKit.lbl(mark, size, UiKit.stake_ink(mark), true)
+	var mk := UiKit.lbl(mark, size, UiKit.label_ink(), true)
 	mk.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	mk.autowrap_mode = TextServer.AUTOWRAP_OFF
 	item.add_child(mk)
@@ -3282,7 +3282,7 @@ func _show_moment() -> void:
 	var v: VBoxContainer = box["body"]
 	v.add_child(UiKit.lbl("Coach's call  ·  %s" % _clock_text(int(m.get("q", 1)), int(m.get("min", 0))),
 			UiKit.SMALL, UiKit.MUTED))
-	var title := UiKit.sheet_title(str(m.get("title", "")))
+	var title := UiKit.lbl(str(m.get("title", "")), 20, UiKit.EMPH, true)
 	title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v.add_child(title)
 	if bounce and not bool(m.get("moves", false)):
@@ -3301,7 +3301,7 @@ func _show_moment() -> void:
 		var o: Dictionary = options[i]
 		# Every choice stands equal: no filled first button that reads as the
 		# recommended one (director's PC playtest, 2026-10-07).
-		var b := UiKit.btn(str(o.get("label", "")), UiKit.BODY, false)
+		var b := UiKit.btn(str(o.get("label", "")), 16, false)
 		b.name = "Moment_%d" % i
 		b.custom_minimum_size = Vector2(0, 46)
 		b.pressed.connect(_on_moment_choice.bind(i))
@@ -3384,7 +3384,7 @@ func _show_bounce_moment(m: Dictionary) -> void:
 			across.add_child(into)
 		# Every choice stands equal: no filled first button that reads as the
 		# recommended one (director's PC playtest, 2026-10-07).
-		var b := UiKit.btn(str(o.get("label", "")), UiKit.BODY, false)
+		var b := UiKit.btn(str(o.get("label", "")), 16, false)
 		b.name = "Moment_%d" % i
 		b.custom_minimum_size = Vector2(0, 46)
 		b.disabled = true
@@ -3538,7 +3538,7 @@ func _player_choice(node_name: String, none_label: String, roster: Array, first:
 			listed = roster.filter(func(r): return not on_show.has(str(r["id"])))
 		var other: Button = null
 		if not (rest_only and listed.is_empty()):
-			other = UiKit.btn(other_label, UiKit.SECONDARY)
+			other = UiKit.btn(other_label, 14)
 			other.name = node_name + "Other"
 			other.custom_minimum_size = Vector2(0, 44)
 			other.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -3729,7 +3729,7 @@ func _player_sheet(title: String, roster: Array, current: String, detail: Callab
 				line += "  ·  " + game
 		elif game != "":
 			extra += "  ·  " + game
-		var b := UiKit.btn(line if extra == "" else line + "\n" + extra, UiKit.SECONDARY)
+		var b := UiKit.btn(line if extra == "" else line + "\n" + extra, 14)
 		b.name = "Sheet_" + id
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		if extra == "":

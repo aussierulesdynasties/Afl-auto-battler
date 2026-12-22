@@ -245,7 +245,7 @@ func _show_intro() -> void:
 		"Our season in one place. The ladder, every player's numbers, the award races and every match.",
 		"Pick a stat to rank the players or the clubs by it. Tap a player, a club or a match to open it.",
 	]:
-		var l := UiKit.lbl(line, UiKit.SECONDARY, UiKit.TEXT)
+		var l := UiKit.lbl(line, 14, UiKit.TEXT)
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		v.add_child(l)
 	GameState.set_setting("seen_season_stats_intro", true)

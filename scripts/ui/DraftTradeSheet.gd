@@ -77,7 +77,7 @@ func _build() -> void:
 	if not is_instance_valid(_body):
 		return
 	UiKit.clear(_body)
-	_body.add_child(UiKit.sheet_title("Trade picks"))
+	_body.add_child(UiKit.lbl("Trade picks", 20, UiKit.TEXT, true))
 	var rule := _para("Only picks change hands tonight, from this draft and the next two. The draft waits while we deal.",
 			13, UiKit.MUTED)
 	rule.name = "TradeSheetRule"
@@ -96,7 +96,7 @@ func _build() -> void:
 	with_l.name = "TradingWith"
 	with_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	who.add_child(with_l)
-	var change := UiKit.btn("Change club", UiKit.SECONDARY)
+	var change := UiKit.btn("Change club", 14)
 	change.name = "TradeClub"
 	change.custom_minimum_size = Vector2(0, 44)
 	change.pressed.connect(func():
@@ -128,7 +128,7 @@ func _build() -> void:
 			var ask := _para(str(counter["say"]), 14, UiKit.TEXT)
 			ask.name = "TradeCounter"
 			_body.add_child(ask)
-			var apply := UiKit.btn("Make that change", UiKit.SECONDARY)
+			var apply := UiKit.btn("Make that change", 14)
 			apply.name = "TradeCounterApply"
 			apply.custom_minimum_size = Vector2(0, 44)
 			apply.pressed.connect(func():
@@ -177,7 +177,7 @@ func _offers() -> void:
 		_body.add_child(text)
 		var row := UiKit.hbox(UiKit.GAP)
 		for b in [["Accept", "OfferAccept_%d" % i, true], ["No thanks", "OfferDecline_%d" % i, false]]:
-			var btn := UiKit.btn(str(b[0]), UiKit.SECONDARY)
+			var btn := UiKit.btn(str(b[0]), 14)
 			btn.name = str(b[1])
 			btn.custom_minimum_size = Vector2(0, 44)
 			btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -245,7 +245,7 @@ func _picks(code: String, chosen: Array, prefix: String) -> void:
 		return
 	for pk in picks:
 		var id := str(pk["id"])
-		var b := UiKit.btn(pick_label(pk, false), UiKit.SECONDARY)
+		var b := UiKit.btn(pick_label(pk, false), 14)
 		b.name = prefix + id.replace(":", "_")
 		b.custom_minimum_size = Vector2(0, 44)
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT

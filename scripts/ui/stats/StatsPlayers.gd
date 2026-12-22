@@ -114,7 +114,7 @@ static func _controls(host: Control, wide: bool) -> Control:
 	# The stat, chosen by its name. The list is a sheet, not a pop-up menu:
 	# forty stats are taller than a phone, and a pop-up menu does not follow
 	# a finger (director's phone playtest, 2026-10-10).
-	var pick := UiKit.btn(_cap(_name_of(_sort)), UiKit.SECONDARY)
+	var pick := UiKit.btn(_cap(_name_of(_sort)), 14)
 	pick.name = "StatPick"
 	pick.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	pick.clip_text = true
@@ -771,7 +771,7 @@ static func _table(host: Control, list: Array, cols: Array, wide: bool) -> Contr
 	for i in range(mini(_shown, list.size())):
 		v.add_child(_row(host, list[i], i + 1, cols, wide, name_w))
 	if list.size() > _shown:
-		var more := UiKit.btn("Show %d more of %d" % [mini(PAGE, list.size() - _shown), list.size()], UiKit.SECONDARY)
+		var more := UiKit.btn("Show %d more of %d" % [mini(PAGE, list.size() - _shown), list.size()], 14)
 		more.name = "PlayersMore"
 		more.custom_minimum_size = Vector2(0, 44)
 		more.pressed.connect(func():
