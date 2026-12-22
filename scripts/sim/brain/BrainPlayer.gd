@@ -900,7 +900,7 @@ func _trial_run(view: BrainView, ground: BrainGround, m: int, hit: float, at_hit
 		if OS.get_environment("TAPBLOCK") == "1" and absf(line.angle_to(Vector2(float(_side), 0.0))) < deg_to_rad(50.0):
 			continue
 		var pace := far / _react
-		if OS.get_environment("TAPCAP") != "" and Vector2(pace, up).length() > float(OS.get_environment("TAPCAP")):
+		if Vector2(pace, up).length() > _most:
 			continue
 		var across := wild * far
 		var along := sqrt(pow(wild * _react * absf(pace * pace / (_g * _react - up) - up), 2.0) + pow(0.06 * far * _g * _react / (_g * _react - up), 2.0))
@@ -2451,8 +2451,8 @@ func _held_off(view: BrainView, i: int) -> float:
 ## - blocking (a team-mate goes for the loose ball): his body in front of the opponent nearest
 ##   where it will be met;
 ## - before the hit, the man his ruck means to tap it to: he stands off until the throw starts down, then
-##   runs the way his ruck called, or with none called (his ruck missed the look) the way that has most
-##   room, so the tap meets him on the move;
+##   runs the way his ruck called, or with none called (his ruck missed the look) an open way the tap can
+##   get to him on (_way_for_it), so that it meets him on the move;
 ## - with the ball loose and a team-mate first to it, or once his side has it, he is off: the
 ##   way at goal that is open, so the handball meets him on the run;
 ## - with the other side first to it he holds off it, 4 to 6 m behind it where there is most
@@ -2469,7 +2469,7 @@ func _support(view: BrainView, ground: BrainGround, here: Vector2, out: Dictiona
 		if _away == Vector2.ZERO and view.ball_mode == BrainBall.Mode.UP and _up_in(view) <= 0.5 * _think_s:
 			_away = _called().get("way", Vector2.ZERO)
 			if _away == Vector2.ZERO:
-				_away = _way_out(view, ground, here, goal)["way"]
+				_away = _way_for_it(view, ground)
 		if _away != Vector2.ZERO:
 			_run_out(here, out)
 		return
@@ -2697,17 +2697,43 @@ func _run_for_it(view: BrainView, ground: BrainGround, m: int, hit: float, at_hi
 	return best
 
 
+## The way he runs for a tap his ruck means for him without having looked: of those a tap no harder than a
+## handball gets to him on (_tap_pace), the first open one, as _run_for_it picks, or the one with most room;
+## with him too far off on every one of them, the one that takes the softest tap.
+func _way_for_it(view: BrainView, ground: BrainGround) -> Vector2:
+	var here := view.pos_of(_me)
+	var hit := _hit_in(view)
+	var best := Vector2.ZERO
+	var most := -INF
+	var softest := Vector2.ZERO
+	var least := INF
+	for way in _ways(here, _attack):
+		var pace := _tap_pace(view, _me, way, hit)
+		if pace < least:
+			least = pace
+			softest = way
+		if pace > _most:
+			continue
+		var room := _room_on(view, ground, here, way)
+		if room > most:
+			most = room
+			best = way
+		if room > 0.0:
+			break
+	return best if best != Vector2.ZERO else softest
+
+
 ## Whether a tap to man `m`, running `way` for it, is in his hands before anybody else gets one to it: hit
 ## in `hit` s from where the throw is then, as high as a ruck's hand gets (_hit_high), and down where he will be
 ## a reaction (reaction_s) after, with everybody else going on as he is: `at_hit` where each of them is then, and
-## `by_then` as it comes down.
+## `by_then` as it comes down. Never one that has to leave his hand harder than a handball (_tap_pace).
 func _finds(view: BrainView, m: int, way: Vector2, hit: float, at_hit: PackedVector2Array, by_then: PackedVector2Array) -> bool:
-	var from := Vector2(view.ball_pos.x, view.ball_pos.y) + Vector2(view.ball_vel.x, view.ball_vel.y) * hit
+	if _tap_pace(view, m, way, hit) > _most:
+		return false
+	var from := _hit_from(view, hit)
 	var at := _on_the_run(view, m, way, hit + _react)
 	var flies := (at - from) / _react
 	var runs := (at - _on_the_run(view, m, way, hit + _react - LOOK_S)) / LOOK_S
-	if OS.get_environment("TAPCAP") != "" and Vector2(flies.length(), (0.5 * _g * _react * _react - _hit_high) / _react).length() > float(OS.get_environment("TAPCAP")):
-		return false
 	var his := _a_hand_on(from - (at - runs * _react), flies - runs, float(_highs[m]))
 	if OS.get_environment("TAPBLOCK") == "1" and absf((at - from).angle_to(Vector2(float(_side), 0.0))) < deg_to_rad(50.0):
 		return false
@@ -2723,6 +2749,18 @@ func _finds(view: BrainView, m: int, way: Vector2, hit: float, at_hit: PackedVec
 		if _a_hand_on(from - a, flies - (b - a) / _react, float(_highs[i])) <= his:
 			return false
 	return his < INF
+
+
+## How fast a tap hit in `hit` s has to leave the ruck's hand to come down a reaction later where man `m`,
+## running `way` for it, will be by then, in m/s.
+func _tap_pace(view: BrainView, m: int, way: Vector2, hit: float) -> float:
+	var over := (_on_the_run(view, m, way, hit + _react) - _hit_from(view, hit)) / _react
+	return Vector2(over.length(), 0.5 * _g * _react - _hit_high / _react).length()
+
+
+## Where over the ground the throw is in `hit` s.
+func _hit_from(view: BrainView, hit: float) -> Vector2:
+	return Vector2(view.ball_pos.x, view.ball_pos.y) + Vector2(view.ball_vel.x, view.ball_vel.y) * hit
 
 
 ## How long after the hit a man who reaches `high` first has a hand to a tap that is `off` him then and closing at

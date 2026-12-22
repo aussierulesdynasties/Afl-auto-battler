@@ -15,6 +15,7 @@ one() {
     optrace) XDG_DATA_HOME="$d" timeout 3000 "$G" --headless --path . --script tests/_scratch_optrace.gd -- "${CLUBS%%-*}" "$(c=${CLUBS#*-}; echo "${c%%-*}")" "$(g=${CLUBS##*-}; echo "${g//_/ }")" "$s" "$PER" > "$R/$j.txt" 2>&1 ;;
     onrun) XDG_DATA_HOME="$d" timeout 3000 "$G" --headless --path . --script tests/_scratch_onrun.gd -- "${CLUBS%%-*}" "$(c=${CLUBS#*-}; echo "${c%%-*}")" "$(g=${CLUBS##*-}; echo "${g//_/ }")" "$s" "$PER" > "$R/$j.txt" 2>&1 ;;
     loose) XDG_DATA_HOME="$d" timeout 3000 "$G" --headless --path . --script tests/_scratch_loose.gd -- "${CLUBS%%-*}" "$(c=${CLUBS#*-}; echo "${c%%-*}")" "$(g=${CLUBS##*-}; echo "${g//_/ }")" "$s" "$PER" > "$R/$j.txt" 2>&1 ;;
+    script) XDG_DATA_HOME="$d" timeout 3000 "$G" --headless --path . --script tests/_scratch_$NAME.gd -- $(echo "$ARGS" | tr ',' ' ') > "$R/$j.txt" 2>&1 ;;
     one) XDG_DATA_HOME="$d" BEND=6.0 timeout 3000 "$G" --headless --path . --script tests/_scratch_one.gd > "$R/$j.txt" 2>&1 ;;
     long) XDG_DATA_HOME="$d" SEED0=$s SEEDS=$PER timeout 3000 "$G" --headless --path . --script tests/_scratch_long.gd > "$R/$j.txt" 2>&1 ;;
     moves) XDG_DATA_HOME="$d" SEED0=$s SEEDS=$PER timeout 3000 "$G" --headless --path . --script tests/_scratch_moves.gd > "$R/$j.txt" 2>&1 ;;

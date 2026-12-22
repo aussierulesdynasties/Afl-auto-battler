@@ -17,8 +17,11 @@ extends RefCounted
 ##
 ## The aim (jobs.json ruck tap_aim; DIR-2026-12-12-AIM, DIR-2026-12-13-ONTHERUN): he aims at the
 ## place BrainWorld gives him, where the mid he taps it to will be as it comes down, allowing for all of
-## his own leap and run-in. He picks the least arm speed that lands the ball there by the time he is given
-## (`by`, reaction_s: before anybody can answer the hit), or, when none does, the one that has it there soonest:
+## his own leap and run-in. He hits it no harder than the hardest handball (handball_most_mps, PARR09): his
+## man takes it out of the air as he takes a handball, and nobody is known to take one that comes harder. Of
+## the taps that are not, he picks the one with the least arm speed that lands the ball there by the time he
+## is given (`by`, reaction_s: before anybody can answer the hit), or, when none does, the one that has it
+## there soonest:
 ## 1. in the upright plane through the ball and the aim, his palm tilted th from
 ##    flat, down or up (PLAN_TOP_DEG either way, every PLAN_STEP_DEG), the least push (up to
 ##    tap_arm_max_mps, PARR09) that lands it at least as far as the aim; when no
@@ -56,6 +59,7 @@ var _rebound := NAN
 var _friction := NAN
 var _arm_max := NAN
 var _arm_cv := NAN
+var _firmest := NAN
 var _m := NAN
 var _r := NAN
 var _i := NAN
@@ -70,11 +74,12 @@ func _init(data: BrainData) -> void:
 	_friction = data.need("palm_friction")
 	_arm_max = data.need("tap_arm_max_mps")
 	_arm_cv = data.need("tap_arm_cv")
+	_firmest = data.need("handball_most_mps")
 	_m = data.need("ball_mass_kg")
 	_r = data.need("ball_short_semi_m")
 	_i = data.need("ball_inertia_kgm2")
-	for id in ["gravity_mps2", "palm_rebound", "palm_friction", "tap_arm_max_mps", "tap_arm_cv", "ball_mass_kg",
-			"ball_short_semi_m", "ball_inertia_kgm2"]:
+	for id in ["gravity_mps2", "palm_rebound", "palm_friction", "tap_arm_max_mps", "tap_arm_cv", "handball_most_mps",
+			"ball_mass_kg", "ball_short_semi_m", "ball_inertia_kgm2"]:
 		if data.missing.has(id):
 			problems.append("tap: no sourced %s" % id)
 
@@ -113,7 +118,8 @@ func lands_in(from: Vector3, vel: Vector3) -> float:
 
 
 ## His aim for a ball at `from` moving at `v_in`, his body moving at `body`, to
-## come down at `aim` in no more than `by` s if he can (see the class notes, 1 and 2): {n, arm}, the
+## come down at `aim`, no harder than a handball and in no more than `by` s if he can (see the class notes,
+## 1 and 2): {n, arm}, the
 ## palm's face and his push; {} when the aim is where the ball already is.
 func plan(from: Vector3, v_in: Vector3, body: Vector3, aim: Vector2, by := INF) -> Dictionary:
 	var flat := Vector2(from.x, from.y)
@@ -128,6 +134,7 @@ func plan(from: Vector3, v_in: Vector3, body: Vector3, aim: Vector2, by := INF) 
 	var b2 := e1 * body.dot(e1) + Vector3(0.0, 0.0, body.z)
 	var best_th := NAN
 	var best_s := INF
+	var best_hard := INF
 	var best_late := INF
 	var reach_th := 0.0
 	var reach_d := -INF
@@ -149,10 +156,11 @@ func plan(from: Vector3, v_in: Vector3, body: Vector3, aim: Vector2, by := INF) 
 				lo = mid
 			else:
 				hi = mid
-		if OS.get_environment("TAPCAP") != "" and (hit(v2, n, n * hi + b2)["vel"] as Vector3).length() > float(OS.get_environment("TAPCAP")) + 0.05:   # TRIAL
-			continue
-		var late := maxf(lands_in(from, hit(v2, n, n * hi + b2)["vel"]) - by, 0.0)
-		if late < best_late or (late == best_late and hi < best_s):
+		var off: Vector3 = hit(v2, n, n * hi + b2)["vel"]
+		var hard := maxf(off.length() - _firmest, 0.0)
+		var late := maxf(lands_in(from, off) - by, 0.0)
+		if hard < best_hard or (hard == best_hard and (late < best_late or (late == best_late and hi < best_s))):
+			best_hard = hard
 			best_late = late
 			best_s = hi
 			best_th = th

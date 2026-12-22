@@ -663,12 +663,13 @@ func _test_a_ball_runs_on_as_far_as_a_grubber() -> void:
 	var dice := RandomNumberGenerator.new()
 	dice.seed = SEED_FROM
 	var goes := {}
-	for c in [["grubber", 0.05, 13.7, 13.7 / short], ["tap", 3.3, 6.0, 0.0]]:
+	for c in [["grubber", 0.05, 13.7, true], ["tap", 3.3, 6.0, false]]:
 		var on: Array = []
 		for k in RUN_ON_BALLS:
 			var ball = b_s.new(d)
 			ball.point(Vector3(dice.randfn(), dice.randfn(), dice.randfn()).normalized())
-			ball.launch(Vector3(0.0, 0.0, c[1]), Vector3(c[2], 0.0, 0.0), false, Vector3(0.0, c[3], 0.0))
+			var turning: float = float(c[2]) / ball.middle_height(rad_to_deg(asin(minf(absf(ball.axis.z), 1.0)))) if c[3] else 0.0
+			ball.launch(Vector3(0.0, 0.0, c[1]), Vector3(c[2], 0.0, 0.0), false, Vector3(0.0, turning, 0.0))
 			while ball.landings < 1:
 				ball.step(0.005)
 			var from := Vector2(ball.pos.x, ball.pos.y)
