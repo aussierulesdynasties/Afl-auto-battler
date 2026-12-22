@@ -40,6 +40,7 @@ func run() -> void:
 	_t("_test_a_handball_can_go_straight_to_the_tackler")
 	_t("_test_own_job_changing_is_new_to_him")
 	_t("_test_mid_goes_where_the_ball_will_be")
+	_t("_test_the_man_sooner_to_the_drop_goes_for_it")
 	_t("_test_he_keeps_running_for_a_ball_he_will_still_meet")
 	_t("_test_he_and_the_ball_get_there_together")
 	_t("_test_every_job_end_is_known")
@@ -1014,6 +1015,55 @@ func _test_mid_goes_where_the_ball_will_be() -> void:
 			bad = "%s: goes to %s, the first place he can meet it %.2f m on" % [str(c), str(to), first]
 	_check(bad == "" and meets > 0 and stops_at > 0, "he meets a rolling ball at the first place he can (%d), or goes where it stops (%d): %s" % [
 			meets, stops_at, bad])
+
+
+## Two mids of a side can both be there before the ball comes down: the one sooner to where it lands goes for
+## it as the first of his side, whichever of them comes first on the list. The other does not run him off
+## it, and theirs see the same man as the first of that side.
+func _test_the_man_sooner_to_the_drop_goes_for_it() -> void:
+	var drop := Vector2(4.0, 3.0)
+	# [what, how far the one sooner there is from the drop and his pace at it, the same for the other]
+	for c in [["2 m from it, the other 4 m", 2.0, 0.0, 4.0, 0.0], ["3.5 m from it running at it, the other 2 m going away", 3.5, 5.0, 2.0, -1.5]]:
+		for side in [1, -1]:
+			for order in [["C", "IR"], ["IR", "C"]]:
+				var minds := _players()
+				var w = _whole(_world(minds, WORLD_SEED), "who goes for the drop")
+				if w == null or minds.is_empty():
+					return
+				var own := 0 if side == 1 else 18
+				var sooner := own + _slot_index(order[0])
+				var other := own + _slot_index(order[1])
+				var away: Array = []
+				for k in 36:
+					if k != sooner and k != other:
+						away.append([k, Vector2(-45.0 if k < 18 else 45.0, 24.0 - 2.5 * float(k % 18))])
+				_stand(w, away)
+				w.men[sooner]["move"].pos = drop - Vector2(float(c[1]), 0.0)
+				w.men[sooner]["move"].set_velocity(Vector2(float(c[2]), 0.0))
+				w.men[other]["move"].pos = drop + Vector2(0.0, float(c[3]))
+				w.men[other]["move"].set_velocity(Vector2(0.0, -float(c[4])))
+				w.happen("throwup")
+				w.happen("hitout", w.HOME_RUCK)
+				var g := float(_d().number("gravity_mps2"))
+				var fall := (6.0 + sqrt(36.0 + 2.0 * g * 3.1)) / g
+				w.ball.launch(Vector3(0.0, 0.0, 3.1), Vector3(drop.x / fall, drop.y / fall, 6.0))
+				var says := "%s has them, %s first on the list, one %s:" % ["home" if side == 1 else "away",
+						"he is" if sooner < other else "the other is", c[0]]
+				var view = w.view(sooner)
+				# When each can take it, and when each is there: both of them well before it is down.
+				var there: Array = []
+				for i in [sooner, other]:
+					var met: Dictionary = minds[sooner]._gets_to(view, i)
+					there.append([float(met["t"]), minds[sooner]._secs_turn(i, view.vel_of(i), (met["at"] as Vector2) - view.pos_of(i),
+							float(_d().need("gather_reach")), float(met["pace"]))])
+				_check(absf(there[0][0] - there[1][0]) < 0.06 and there[0][1] < there[1][1] and there[1][1] < there[0][0] - 0.1,
+						"%s both are there in time for it, he sooner: %s" % [says, str(there)])
+				var said: Dictionary = minds[sooner].think(sooner, view, w.ground, Always.new())
+				minds[other].think(other, w.view(other), w.ground, Always.new())
+				_check(str(said["job"]) == "contest" and minds[sooner].why == "he is the first of his side to it" and minds[other].why != minds[sooner].why,
+						"%s he goes (%s), the other does not as the first (%s)" % [says, minds[sooner].why, minds[other].why])
+				var theirs := 18 - own + _slot_index("C")
+				_check(minds[theirs]._gets_there_first(w.view(theirs), side) == sooner, "%s theirs see him as the first" % says)
 
 
 ## A world after the hit with the men in `there` ([man, place]) standing where it says and

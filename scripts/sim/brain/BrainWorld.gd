@@ -666,14 +666,15 @@ func _tap(k: int) -> void:
 	var him: BrainMovement = men[mid if mid >= 0
 			else k * A_SIDE + BrainRules.SLOT_KEYS.find("IL" if str(men[ruck]["hand"]) == "L" else "IR")]["move"]
 	var aim := him.pos
+	var by := react_steps * step_s
 	if mid >= 0:
 		for n in LEAD_PASSES:
-			var p := _tapper.plan(at, v_in, body, aim)
+			var p := _tapper.plan(at, v_in, body, aim, by)
 			if p.is_empty():
 				break
 			var out: Vector3 = _tapper.hit(v_in, p["n"], (p["n"] as Vector3) * float(p["arm"]) + body)["vel"]
-			aim = him.pos + him.vel * maxf(float(ball.landing(at, out).get("t", 0.0)) - (rc.now_s() - t), 0.0)
-	var made := _tapper.tap(at, v_in, body, aim, _dice)
+			aim = him.pos + him.ahead(ceili(maxf(_tapper.lands_in(at, out) - (rc.now_s() - t), 0.0) / step_s), step_s)
+	var made := _tapper.tap(at, v_in, body, aim, _dice, by)
 	if made.is_empty():
 		problems.append("world: the tap at %.3f s has nowhere to go (his level mid under the ball)" % now())
 		return
@@ -724,6 +725,7 @@ func _take() -> void:
 				break
 	var by: Vector2 = (men[who]["move"] as BrainMovement).pos
 	ball.hold(who, Vector3(by.x, by.y, ball.pos.z))
+	(men[who]["move"] as BrainMovement).got_it()
 	_holder = -1   # a new gather is a new tackle, even by the man who just lost it
 	_out_from = -1
 	_astray = false

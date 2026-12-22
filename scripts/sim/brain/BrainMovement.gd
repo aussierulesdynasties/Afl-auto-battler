@@ -194,6 +194,22 @@ func carry_left() -> float:
 	return _due[-1].left if not _due.is_empty() else 0.0
 
 
+## The ball is in his hands. A man on a run that goes on past where he can be before he answers that (a man
+## off up the ground, who takes a tap or a handball as he goes) runs on: it changes nothing of his run. For
+## anybody else going to get it is done with, so what he had yet to answer about that he never does: he
+## carries his line until he answers having it (react), reaction_s from now.
+func got_it() -> void:
+	if _due.is_empty() and pos.distance_to(target) > top * reaction_s:
+		return
+	_due.clear()
+	_holds = vel.length() > _first_step
+	if _holds:
+		var a := Answer.new()
+		a.left = reaction_s
+		_fill(a, pos + vel * reaction_s, vel, Vector2.ZERO, 0.0, 0.0)
+		_due.append(a)
+
+
 ## Stopped dead where he is, whatever he was doing (he is caught in a tackle):
 ## how fast a tackled man slows is not sourced.
 func stop() -> void:

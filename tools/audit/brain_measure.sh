@@ -11,6 +11,7 @@ one() {
     pulls) XDG_DATA_HOME="$d" DNA_PULLS="$PULLS" timeout 3000 "$G" --headless --path . --script tools/brain/dna_pulls.gd -- "${CLUBS%%-*}" "$(c=${CLUBS#*-}; echo "${c%%-*}")" "$(g=${CLUBS##*-}; echo "${g//_/ }")" "$s" "$PER" > "$R/$j.txt" 2>&1 ;;
     edges) XDG_DATA_HOME="$d" DNA_PULLS="$PULLS" DNA_EDGES="$EDGES" timeout 3000 "$G" --headless --path . --script tests/_scratch_edges.gd -- "${CLUBS%%-*}" "$(c=${CLUBS#*-}; echo "${c%%-*}")" "$(g=${CLUBS##*-}; echo "${g//_/ }")" "$s" "$PER" > "$R/$j.txt" 2>&1 ;;
     moments) XDG_DATA_HOME="$d" TAG="$(t="${TAG//_/ }"; echo "${t//+/>}")" timeout 3000 "$G" --headless --path . --script tests/_scratch_moments.gd -- "${CLUBS%%-*}" "$(c=${CLUBS#*-}; echo "${c%%-*}")" "$(g=${CLUBS##*-}; echo "${g//_/ }")" "$s" "$PER" > "$R/$j.txt" 2>&1 ;;
+    onrun) XDG_DATA_HOME="$d" timeout 3000 "$G" --headless --path . --script tests/_scratch_onrun.gd -- "${CLUBS%%-*}" "$(c=${CLUBS#*-}; echo "${c%%-*}")" "$(g=${CLUBS##*-}; echo "${g//_/ }")" "$s" "$PER" > "$R/$j.txt" 2>&1 ;;
     long) XDG_DATA_HOME="$d" SEED0=$s SEEDS=$PER timeout 3000 "$G" --headless --path . --script tests/_scratch_long.gd > "$R/$j.txt" 2>&1 ;;
     moves) XDG_DATA_HOME="$d" SEED0=$s SEEDS=$PER timeout 3000 "$G" --headless --path . --script tests/_scratch_moves.gd > "$R/$j.txt" 2>&1 ;;
     jump) XDG_DATA_HOME="$d" SEED0=$s SEEDS=$PER timeout 3000 "$G" --headless --path . --script tests/_scratch_jump.gd > "$R/$j.txt" 2>&1 ;;

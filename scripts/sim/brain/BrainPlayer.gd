@@ -263,14 +263,18 @@ var _winners: Array = []
 ## where he meant to when he last thought: then nothing has changed his run.
 var _meets_at := Vector2.INF
 var _same_run := false
+## True when he is off on his run (_away), flat out, and was so when he last thought.
+var _on_way := false
 ## The two rucks, as men; and whether anybody has had the ball since the throw.
 var _rucks: Array = []
 var _had := false
 var _tops: Array = []
 var _taus: Array = []
-## How high each man reaches standing, and he himself.
+## How high each man reaches standing, and he himself; and how high a ruck's hand is as he hits it, in
+## the middle of what rucks get of a good leap (body.json ruck_jump_running_m, ruck_leap_share).
 var _highs: Array = []
 var _high := NAN
+var _hit_high := NAN
 ## How long between his thinks, and the fastest he picks a ball off the grass clean.
 var _think_s := NAN
 var _clean := NAN
@@ -636,6 +640,11 @@ func _init(data: BrainData, me: int, slot: String, player: Dictionary, opposite:
 	_high = data.need("ruck_standing_reach_ratio") * float(player.get("height_cm", 0.0)) / 100.0
 	if is_nan(_think_s) or is_nan(_clean) or is_nan(_high):
 		problems.append("mind %d: no sourced think_s, gather_speed_limit or ruck_standing_reach_ratio" % me)
+	var share := data.need_range("ruck_leap_share")
+	if not share.is_empty():
+		_hit_high = _high + data.need("ruck_jump_running_m") * 0.5 * (float(share[0]) + float(share[1]))
+	if is_nan(_hit_high):
+		problems.append("mind %d: no sourced ruck_jump_running_m or ruck_leap_share" % me)
 	_shepherd = data.need("shepherd_ball_within_m")
 	_release = data.need_range("release_man_m")
 	_far_hand = data.need("handball_most_at_m")
@@ -676,6 +685,8 @@ func think(_i: int, view: BrainView, ground: BrainGround, dice) -> Dictionary:
 	if not problems.is_empty():
 		return {"target": here, "job": "", "why": str(problems[0])}
 	var was := job
+	var on_way := _on_way
+	_on_way = false
 	_ground = ground
 	_attack = ground.goal_centre(_side)
 	_defend = ground.goal_centre(-_side)
@@ -743,10 +754,12 @@ func think(_i: int, view: BrainView, ground: BrainGround, dice) -> Dictionary:
 	var out := {"target": here + view.vel_of(_me) * view.vel_of(_me).length() / (2.0 * _brake), "job": job, "why": why}
 	match job:
 		"contest", "wing_join":
-			if _hit:
-				_meet(view, here, out)
-			else:
+			if not _hit:
 				out["target"] = _to_the_circle(here)
+			elif on_way and _runs_onto(view, here):
+				_run_out(here, out)
+			else:
+				_meet(view, here, out)
 		"support":
 			_support(view, ground, here, out)
 			if _blocking:
@@ -772,10 +785,14 @@ func think(_i: int, view: BrainView, ground: BrainGround, dice) -> Dictionary:
 				out["near"] = _reach
 				out["pace"] = INF
 	if view.ball_mode == BrainBall.Mode.HELD and view.ball_holder == _me:
-		_with_the_ball(view, ground, dice, out)
+		_with_the_ball(view, ground, dice, out, on_way)
 	if _duties.has("ruck") and _thrown and not _hit:
-		out["tap"] = _taps_to(view, dice)
-	if at >= 0.0 and job == was and job == "contest" and _square() and _same_run:
+		out["tap"] = _taps_to(view, ground, dice)
+	if _on_way and (job == "contest" or view.ball_holder == _me):
+		pass
+	elif on_way and view.ball_holder == _me and view.t < _got_at + _react:
+		out["react_at"] = _got_at
+	elif at >= 0.0 and job == was and job == "contest" and _square() and _same_run:
 		pass
 	elif at >= 0.0 and job == was and job == "support" and _kept_run:
 		pass
@@ -994,22 +1011,15 @@ func _take_square(view: BrainView) -> void:
 ## Bull's and a Mobile Ruck's, the block a Two Way Runner's.
 func _loose_ball(view: BrainView) -> String:
 	var mate := _gets_there_first(view, _side)
-	# The first of theirs to it, and the next.
-	var opp := -1
-	var t_opp := INF
-	var t_next := INF
-	for i in view.roster.size():
-		if int(view.roster[i]["side"]) == _side or (not _had and _rucks.has(i)):
-			continue
-		var t := float(_gets_to(view, i, t_next)["t"])
-		if opp < 0 or t < t_opp:
-			t_next = t_opp
-			t_opp = t
-			opp = i
-		elif t < t_next:
-			t_next = t
+	# The first of theirs to it, and when the next gets there.
+	var opp := _gets_there_first(view, -_side)
 	if mate < 0 or opp < 0:
 		return "contest"
+	var t_next := INF
+	for i in view.roster.size():
+		if int(view.roster[i]["side"]) != _side and i != opp and (_had or not _rucks.has(i)):
+			t_next = minf(t_next, float(_gets_to(view, i, t_next)["t"]))
+	var t_opp := minf(float(_gets_to(view, opp)["t"]), t_next)
 	var met: Dictionary = _gets_to(view, mate)
 	var at: Vector2 = met["at"]
 	var t_mate := float(met["t"])
@@ -1285,7 +1295,7 @@ func _take_job(view: BrainView, here: Vector2) -> void:
 ## (DIR-2026-12-13-HOLDER: "a player wont try to take on the tackler just because they can,
 ## they will do it if they dont have a better option at that moment"). His one look (body.json
 ## miss_open) can miss the men in the clear: then he weighs only what is left.
-func _with_the_ball(view: BrainView, ground: BrainGround, dice, out: Dictionary) -> void:
+func _with_the_ball(view: BrainView, ground: BrainGround, dice, out: Dictionary, on_way := false) -> void:
 	var here := view.pos_of(_me)
 	var goal := ground.goal_centre(_side)
 	if view.ball_back_t >= 0.0:
@@ -1301,15 +1311,16 @@ func _with_the_ball(view: BrainView, ground: BrainGround, dice, out: Dictionary)
 	var pressure := _pressure_of(view, on) if on >= 0 else 0.0
 	var best := {"worth": -INF}
 	var run := {"worth": -INF}
-	for o in options(view, ground, pressure, _blind, ahead):
+	for o in options(view, ground, pressure, _blind, ahead, on_way):
 		if str(o["ball"]) == "run":
 			run = o
 		elif float(o["worth"]) > float(best["worth"]):
 			best = o
 	if float(run["worth"]) > float(best["worth"]):
 		best = run
+	_on_way = best.get("on", false)
 	for k in best:
-		if k != "worth":
+		if k != "worth" and k != "on":
 			out[k] = best[k]
 	_bounce_to = best["target"] if best.get("bounce", false) else Vector2.INF
 	_forward_acts(view, here, goal, out)
@@ -1320,7 +1331,8 @@ func _with_the_ball(view: BrainView, ground: BrainGround, dice, out: Dictionary)
 ## each team-mate in range, where he will be as it comes down; or kick it long at goal. `pressure`
 ## is the Pressure of the man on him (0 for nobody within 3 m); `blind`, that his look missed the
 ## men in the clear, and `ahead`, that it missed them sending it forward (a Playmaker's Vision is
-## higher then). A man who missed them does not see a kick to anybody: he can only blaze away
+## higher then), `on_way`, that he took it off on a run (_away) and has kept to it since: that way he runs on
+## with nothing to answer, `on`. A man who missed them does not see a kick to anybody: he can only blaze away
 ## (DIR-2026-12-13-KICK, "If he misses it, he blazes away as far as he can, straight at goal").
 ## - a handball comes off unless it goes straight to the man on him (body.json
 ##   handball_astray, by his Handballing and that man's Pressure); it is then worth the ball to
@@ -1349,7 +1361,7 @@ func _with_the_ball(view: BrainView, ground: BrainGround, dice, out: Dictionary)
 ## playmaker ("handball to the playmaker"). A Playmaker thinks "about how they can generate a score":
 ## with the goal in range his DNA makes more only of what is better than his own shot, and by how
 ## much it is (_pulled_past), so it never has him run about in front of an open goal.
-func options(view: BrainView, ground: BrainGround, pressure: float, blind: bool, ahead := false) -> Array:
+func options(view: BrainView, ground: BrainGround, pressure: float, blind: bool, ahead := false, on_way := false) -> Array:
 	var here := view.pos_of(_me)
 	var goal := ground.goal_centre(_side)
 	_attack = goal
@@ -1359,9 +1371,9 @@ func options(view: BrainView, ground: BrainGround, pressure: float, blind: bool,
 	var kicks := float(view.roster[_me].get("kicking", _stray_rating))
 	var long := _long_worth(here, _range, kicks, pressure)
 	var shot := long if here.distance_to(goal) <= _range else -INF
-	var run := _best_run(view, ground, here, goal)
+	var run := _best_run(view, ground, here, goal, on_way)
 	out.append({"ball": "run", "target": here + (run["way"] as Vector2) * _run_far(here, _top, goal),
-			"bounce": run["bounce"], "worth": _pulled_past(shot, float(run["worth"]), ["Playmaker/runs on"]),
+			"bounce": run["bounce"], "on": run["on"], "worth": _pulled_past(shot, float(run["worth"]), ["Playmaker/runs on"]),
 			"why": "running on with it is worth most"})
 	var astray := 0.0
 	if pressure > 0.0:
@@ -1490,13 +1502,15 @@ func _normal(z: float) -> float:
 
 
 ## Which way running on with it is worth most, what, and whether he bounces it now (see options):
-## {way, worth, bounce}. He weighs each way every 15 degrees from straight at goal out to square
+## {way, worth, bounce, on}. He weighs each way every 15 degrees from straight at goal out to square
 ## across; a way is worth the best of having it each quarter second out to 4 s along it, inside the
-## ground. He bounces it now when his next look round would be too late for it to touch the grass
+## ground. Until he has had his reaction since he gathered it he carries his line, and sets off from where
+## that brings him; a man who took it off on his run (`on_way`) can also run on the way he is going, flat
+## out all the while (`on`): having it changes nothing of that run (DIR-2026-12-11-REACT). He bounces it now when his next look round would be too late for it to touch the grass
 ## within bounce_every_m, or when that is worth more to him than doing it any later.
 ## He turns to each way as he would (_run_plan), and how soon each of theirs gets to a place is
 ## his time there counting his own turn (_secs_turn, DIR-2026-12-22-TURN).
-func _best_run(view: BrainView, ground: BrainGround, here: Vector2, goal: Vector2) -> Dictionary:
+func _best_run(view: BrainView, ground: BrainGround, here: Vector2, goal: Vector2, on_way := false) -> Dictionary:
 	var strong := float(view.roster[_me]["strength"])
 	# He can do nothing new with it until he has had his reaction since he gathered it.
 	var wait := maxf(_got_at + _react - view.t, 0.0)
@@ -1506,13 +1520,19 @@ func _best_run(view: BrainView, ground: BrainGround, here: Vector2, goal: Vector
 	var falls := _bounces(view, _me).secs.x
 	var must := wait <= 0.0 and view.ball_ran + BrainMovement.covers_on(view.vel_of(_me).length(),
 			_think_s + _step_s + falls, _top, _tau) > _bounce_every
-	var ways := _ways(here, goal)
-	var best := {"way": ways[0], "worth": -INF, "bounce": must}
+	var from := here + view.vel_of(_me) * wait
+	var ways := _ways(from, goal)
+	var best := {"way": ways[0], "worth": -INF, "bounce": must, "on": false}
+	if on_way and wait > 0.0:
+		best["way"] = _away
+		best["on"] = true
+		best["worth"] = _run_on(view, ground, here, _away, strong, wait, theirs, hardest, -INF, -1, _me, wait)
 	for way in ways:
-		var worth := _run_on(view, ground, here, way, strong, wait, theirs, hardest, float(best["worth"]), 0 if must else -1)
+		var worth := _run_on(view, ground, from, way, strong, wait, theirs, hardest, float(best["worth"]), 0 if must else -1)
 		if worth > float(best["worth"]):
 			best["way"] = way
 			best["worth"] = worth
+			best["on"] = false
 	if not is_finite(float(best["worth"])):
 		best["worth"] = 0.0
 	elif not must and wait <= 0.0 and _run_on(view, ground, here, best["way"], strong, wait, theirs, hardest,
@@ -1549,10 +1569,11 @@ func _worth_to_him(view: BrainView, k: int, now: float, comes: Dictionary, enoug
 	var best := still * now
 	var hardest := theirs.duplicate()
 	hardest.sort_custom(func(a: Chaser, b: Chaser) -> bool: return a.presses > b.presses)
-	for way in _ways(here, _attack):
+	var from := here + view.vel_of(k) * wait
+	for way in _ways(from, _attack):
 		if best >= enough:
 			break
-		best = maxf(best, _run_on(view, _ground, here, way, strong, wait, theirs, hardest, best, -1, k))
+		best = maxf(best, _run_on(view, _ground, from, way, strong, wait, theirs, hardest, best, -1, k))
 	return best
 
 
@@ -1608,18 +1629,19 @@ func _bounces(view: BrainView, k: int) -> Bounces:
 	return b
 
 
-## What running on with it `way` is worth to man `k`, who has it (see options and _best_run), when that is
-## more than `least`, the best way so far, bouncing it `bounce` quarter seconds from now (-1: as late as
-## he can). `hardest` is `theirs`, the most Pressure on him first.
+## What running on with it `way` from `here` in `wait` s is worth to man `k`, who has it (see options and
+## _best_run), when that is more than `least`, the best way so far, bouncing it `bounce` quarter seconds from
+## then (-1: as late as he can). `hardest` is `theirs`, the most Pressure on him first; `off`, how long he has
+## been off on it by then.
 func _run_on(view: BrainView, ground: BrainGround, here: Vector2, way: Vector2, strong: float,
-		wait: float, theirs: Array[Chaser], hardest: Array[Chaser], least: float, bounce := -1, k := _me) -> float:
+		wait: float, theirs: Array[Chaser], hardest: Array[Chaser], least: float, bounce := -1, k := _me, off := 0.0) -> float:
 	var best := -INF
 	var plan := _run_plan(view, way, k)
 	var now := view.vel_of(k)
 	var hands := float(view.roster[k].get("handballing", _hb_rating))
 	var bounces := _bounces(view, k)
-	bounces.ran += view.pos_of(k).distance_to(here)
-	var last := here
+	var last := here if off <= 0.0 else _run_at(here, now, way, plan, off, float(_tops[k]), float(_taus[k]))
+	bounces.ran += view.pos_of(k).distance_to(last)
 	# The chance he still has it, what the free kicks for holding the ball have cost him so far, and
 	# the chance none was paid.
 	var still := 1.0
@@ -1631,7 +1653,7 @@ func _run_on(view: BrainView, ground: BrainGround, here: Vector2, way: Vector2, 
 		c.pays = 0.0
 	for q in RUN_LOOKS:
 		var t := 0.25 * (q + 1)
-		var at := _run_at(here, now, way, plan, t, float(_tops[k]), float(_taus[k]))
+		var at := _run_at(here, now, way, plan, off + t, float(_tops[k]), float(_taus[k]))
 		if not ground.on_ground(at):
 			break
 		var out := bounces.on(t, at.distance_to(last), q == bounce)
@@ -1648,11 +1670,11 @@ func _run_on(view: BrainView, ground: BrainGround, here: Vector2, way: Vector2, 
 				continue
 			# Each of them gets one go at him: the best chance he has had anywhere on the way so far.
 			# Not here, if even running straight at it he would be later than that.
-			var off := at - c.at
-			var far := off.length() - _tackle_m
+			var to := at - c.at
+			var far := to.length() - _tackle_m
 			var has := by - c.waits
 			if (has - c.early) * c.top >= far and BrainMovement.covers_on(c.s, has - c.early, c.top, c.tau) >= far:
-				var due := BrainMovement.turn_plan(c.s, c.head, off, _tackle_m, c.top, c.tau, _bend, _brake,
+				var due := BrainMovement.turn_plan(c.s, c.head, to, _tackle_m, c.top, c.tau, _bend, _brake,
 						has - c.early)[0]
 				if has - due > c.early:
 					c.early = has - due
@@ -1676,9 +1698,9 @@ func _run_on(view: BrainView, ground: BrainGround, here: Vector2, way: Vector2, 
 		# he has it back. The last look is just where he stops looking.
 		if worth > maxf(best, least) and (bounces.back <= t or bounces.till >= 0.0 or q == RUN_LOOKS - 1):
 			for c in hardest:
-				var off := held - c.at
-				if c.runs[q] + _crowd >= off.length() \
-						and BrainMovement.can_reach(c.s, c.head, off, _crowd, maxf(by - c.waits, 0.0), c.top, c.tau, _bend, _brake):
+				var to := held - c.at
+				if c.runs[q] + _crowd >= to.length() \
+						and BrainMovement.can_reach(c.s, c.head, to, _crowd, maxf(by - c.waits, 0.0), c.top, c.tau, _bend, _brake):
 					worth = had * _held_worth(view, k, "directed", held, c.presses) - paid
 					break
 			best = maxf(best, worth)
@@ -2169,6 +2191,30 @@ func _meet(view: BrainView, here: Vector2, out: Dictionary) -> void:
 	out["pace"] = 0.0
 
 
+## Off he goes on his run (_away), flat out, into `out`.
+func _run_out(here: Vector2, out: Dictionary) -> void:
+	_on_way = true
+	out["target"] = here + _away * _run_far(here, _top, _attack)
+
+
+## Whether a ball in the air comes into his hands as he runs on the way he is going (_away), flat out: within
+## an arm's reach of him and no higher than he can take it. It has changed nothing of his run then, so he runs
+## on and takes it as he goes (DIR-2026-12-13-ONTHERUN), with nothing to answer (DIR-2026-12-11-REACT).
+func _runs_onto(view: BrainView, here: Vector2) -> bool:
+	if view.ball_mode != BrainBall.Mode.FLIGHT or view.ball_bounced:
+		return false
+	var plan := _run_plan(view, _away)
+	var now := view.vel_of(_me)
+	var goes := Vector2(view.ball_vel.x, view.ball_vel.y)
+	var off := Vector2(view.ball_pos.x, view.ball_pos.y) - here
+	for q in int(float(_ball.landing(view.ball_pos, view.ball_vel).get("t", 0.0)) / LOOK_S) + 1:
+		var t := LOOK_S * q
+		if view.ball_pos.z + view.ball_vel.z * t - 0.5 * _g * t * t <= float(_highs[_me]) \
+				and (off + goes * t).distance_to(_run_at(Vector2.ZERO, now, _away, plan, t)) <= _reach:
+			return true
+	return false
+
+
 ## The first place on the ball's way where man `i` can take it, how long from now, and the most he
 ## can be going there to take it: {at, t, pace}. In the air it must have come down to as high as
 ## he reaches; once it has come down he meets it where it lands, and rolling, along its roll or
@@ -2255,9 +2301,11 @@ func _support(view: BrainView, ground: BrainGround, here: Vector2, out: Dictiona
 		return
 	if not _hit:
 		if _away == Vector2.ZERO and view.ball_mode == BrainBall.Mode.UP and view.ball_vel.z <= 0.0:
-			_away = _way_out(view, ground, here, goal)["way"]
+			_away = _called().get("way", Vector2.ZERO)
+			if _away == Vector2.ZERO:
+				_away = _way_out(view, ground, here, goal)["way"]
 		if _away != Vector2.ZERO:
-			out["target"] = here + _away * _run_far(here, _top, goal)
+			_run_out(here, out)
 		return
 	if _holding(view) == _side or int(view.roster[_first_there(view, 0)]["side"]) == _side:
 		# One run: he changes it only when somebody shuts it, or it would take him off the ground.
@@ -2272,7 +2320,7 @@ func _support(view: BrainView, ground: BrainGround, here: Vector2, out: Dictiona
 			var open := _way_out(view, ground, here, goal)
 			_away = open["way"] if float(open["room"]) > -INF else Vector2.ZERO
 		if _away != Vector2.ZERO:
-			out["target"] = here + _away * _run_far(here, _top, goal)
+			_run_out(here, out)
 		return
 	_away = Vector2.ZERO
 	var from := _comes_down(view) if view.ball_mode != BrainBall.Mode.LOOSE else ball
@@ -2325,17 +2373,35 @@ func _gets_there_first(view: BrainView, side: int) -> int:
 		(_shared["first"] as Dictionary).clear()
 	var known: Dictionary = _shared["first"]
 	if not known.has(side):
-		var best := -1
-		var best_t := INF
-		for i in view.roster.size():
-			if (side != 0 and int(view.roster[i]["side"]) != side) or (not _had and _rucks.has(i)):
-				continue
-			var t := float(_gets_to(view, i, best_t)["t"])
-			if best < 0 or t < best_t:
-				best = i
-				best_t = t
-		known[side] = best
+		known[side] = _first_of(view, range(view.roster.size()).filter(func(i): return (side == 0 or int(view.roster[i]["side"]) == side) \
+				and (_had or not _rucks.has(i))))
 	return known[side]
+
+
+## The first of `men` to the loose ball, -1 with nobody to pick from. It is there to be taken when and where the
+## soonest of them can get a hand to it. When others can be at that same place by then too, the ball making
+## them wait for it, it is the one who is there soonest: not the tallest, nor whoever comes first on the list.
+func _first_of(view: BrainView, men: Array) -> int:
+	var best := -1
+	var got := {"t": INF}
+	for i in men:
+		var his := _gets_to(view, i, float(got["t"]))
+		if best < 0 or float(his["t"]) < float(got["t"]):
+			best = i
+			got = his
+	var by := float(got["t"])
+	if is_inf(by):
+		return best
+	var soonest := INF
+	for i in men:
+		var off: Vector2 = (got["at"] as Vector2) - view.pos_of(i)
+		if off.length() - _reach > float(_tops[i]) * by or _held_off(view, i) > by:
+			continue
+		var run := _secs_turn(i, view.vel_of(i), off, _reach, float(got["pace"]))
+		if run <= by and run < soonest:
+			best = i
+			soonest = run
+	return best
 
 
 ## A Tagger's place with his man, into `out` (see the class notes): between his man and the
@@ -2369,48 +2435,152 @@ func _go_with(view: BrainView, him: int, out: Dictionary) -> void:
 	_with_t = view.t
 
 
-## Whom he means to tap it to, while the ball is up (DIR-2026-12-13-TAPWHO), -1 for his usual
-## place, the level mid over his hitting shoulder. Of his mids not set to tag, the one a tap is
-## worth most to: the ball meant for him where he is, times the chance he gets to where it comes
-## down before the nearest of theirs (_beats); his playmaker's worth pulled up (Playmaker/gets the tap, "The
-## ruck looks for his playmaker first"). He can miss it, as a man with the ball misses the open
-## man, by his Vision and the Pressure of the ruck against him, one look a throw: then he taps it
-## to his playmaker regardless ("a ruck with poor Vision hits it to the playmaker anyway"), or
-## with none to his usual place. He makes up his mind once, as the ball goes up, and it stands
-## until the hit, so his mids can go off it (_shared "tap": side -> [the throw's time, the mid]).
-func _taps_to(view: BrainView, dice) -> int:
-	if not _shared.has("tap"):
-		_shared["tap"] = {}
-	var held = (_shared["tap"] as Dictionary).get(_side)
-	if held is Array and float(held[0]) == _thrown_at:
-		return int(held[1])
-	var down := _comes_down(view)
-	var best := -1
+## Whom he taps it to, while the ball is up (DIR-2026-12-13-TAPWHO), -1 for his usual place, the level mid
+## over his hitting shoulder. His tap is down before anybody can answer the hit (BrainTap), so where the men are
+## going already says who gets it. He calls one of his mids not set to tag, and the way that man runs for it, so that he
+## takes it on the run (DIR-2026-12-13-ONTHERUN): the call worth most of those that find their man (_finds),
+## the ball meant for him where he gets it, or got under pressure with one of theirs on him there; his playmaker's
+## worth pulled up (Playmaker/gets the tap, "The ruck looks for his playmaker first"). He makes it as the ball
+## goes up, for his mids to go off (_shared "tap", side -> {t, man, way, missed}), and looks again each time he
+## thinks until he hits it: he keeps to it while it still finds his man, and goes to another when it does not.
+## He can miss all that, as a man with the ball misses the open man, by his Vision and the Pressure of the ruck
+## against him, one look a throw: then he taps it to his playmaker regardless ("a ruck with poor Vision hits it to
+## the playmaker anyway"), or with none to his usual place.
+func _taps_to(view: BrainView, ground: BrainGround, dice) -> int:
+	var calls: Dictionary = _shared.get_or_add("tap", {})
+	var hit := _hit_in(view)
+	var at_hit := PackedVector2Array()
+	var by_then := PackedVector2Array()
+	for i in view.roster.size():
+		at_hit.append(_going_in(view, i, hit))
+		by_then.append(_going_in(view, i, hit + _react))
+	var call: Dictionary = calls.get(_side, {})
+	if float(call.get("t", -1.0)) == _thrown_at:
+		if call["missed"] or (int(call["man"]) >= 0 and _finds(view, int(call["man"]), call["way"], hit, at_hit, by_then)):
+			return int(call["man"])
+	else:
+		var look: float = dice.randf() if dice != null else 1.0
+		call = {"t": _thrown_at, "missed": _opposite >= 0 and look < miss_chance(_vision_now(view), _pressure_of(view, _opposite))}
+	call["man"] = -1
+	call["way"] = Vector2.ZERO
 	var most := -INF
-	var feed := -1
 	for m in _winners:
-		var tilt := _dna.pull(str(view.roster[m]["id"]), ["Playmaker/gets the tap"])
-		if feed < 0 and _dna.holds(str(view.roster[m]["id"]), "Playmaker"):
-			feed = m
-		var theirs := INF
-		for i in view.roster.size():
-			if int(view.roster[i]["side"]) != _side and not _rucks.has(i):
-				theirs = minf(theirs, _time_to(view, i, down, _reach))
-		var w := _tilted(_beats(_time_to(view, m, down, _reach), theirs) * _ours("directed", view.pos_of(m)), tilt)
+		var plays := _dna.holds(str(view.roster[m]["id"]), "Playmaker")
+		if call["missed"]:
+			if plays and int(call["man"]) < 0:
+				call["man"] = m
+			continue
+		var run := _run_for_it(view, ground, m, hit, at_hit, by_then)
+		if run.is_empty():
+			continue
+		var w := _tilted(_ours("directed" if run["clear"] else "hard", run["at"]),
+				_dna.pull(str(view.roster[m]["id"]), ["Playmaker/gets the tap"]))
 		if w > most:
 			most = w
-			best = m
-	var look: float = dice.randf() if dice != null else 1.0
-	if _opposite >= 0 and look < miss_chance(_vision_now(view), _pressure_of(view, _opposite)):
-		best = feed
-	(_shared["tap"] as Dictionary)[_side] = [_thrown_at, best]
+			call["man"] = m
+			call["way"] = run["way"]
+	calls[_side] = call
+	return int(call["man"])
+
+
+## How man `m` runs for a tap to him: {way, at, clear}, the first way from straight at goal out to square
+## across that is open (_room_on) and on which it finds him (_finds), or with none open the one with most room;
+## where he gets it; and whether nobody of theirs is within clear_of_m of him there. {} when it would not
+## find him on any.
+func _run_for_it(view: BrainView, ground: BrainGround, m: int, hit: float, at_hit: PackedVector2Array,
+		by_then: PackedVector2Array) -> Dictionary:
+	var best := {}
+	var most := -INF
+	for way in _ways(view.pos_of(m), _attack):
+		if not _finds(view, m, way, hit, at_hit, by_then):
+			continue
+		var room := _room_on(view, ground, view.pos_of(m), way, m)
+		if room > most:
+			most = room
+			best = {"way": way}
+		if room > 0.0:
+			break
+	if not best.is_empty():
+		var at := _on_the_run(view, m, best["way"], hit + _react)
+		best["at"] = at
+		best["clear"] = range(view.roster.size()).all(func(i): return int(view.roster[i]["side"]) == _side \
+				or by_then[i].distance_to(at) > _clear)
 	return best
+
+
+## Whether a tap to man `m`, running `way` for it, is in his hands before anybody else gets one to it: hit
+## in `hit` s from where the throw is then, as high as a ruck's hand gets (_hit_high), and down where he will be
+## a reaction (reaction_s) after, with everybody else going on as he is: `at_hit` where each of them is then, and
+## `by_then` as it comes down.
+func _finds(view: BrainView, m: int, way: Vector2, hit: float, at_hit: PackedVector2Array, by_then: PackedVector2Array) -> bool:
+	var from := Vector2(view.ball_pos.x, view.ball_pos.y) + Vector2(view.ball_vel.x, view.ball_vel.y) * hit
+	var at := _on_the_run(view, m, way, hit + _react)
+	var flies := (at - from) / _react
+	var runs := (at - _on_the_run(view, m, way, hit + _react - LOOK_S)) / LOOK_S
+	var his := _a_hand_on(from - (at - runs * _react), flies - runs, float(_highs[m]))
+	for i in view.roster.size():
+		if i == m or _rucks.has(i):
+			continue
+		if _a_hand_on(from - at_hit[i], flies - (by_then[i] - at_hit[i]) / _react, float(_highs[i])) <= his:
+			return false
+	return his < INF
+
+
+## How long after the hit a man who reaches `high` first has a hand to a tap that is `off` him then and closing at
+## `closes` over the ground, and lands a reaction after it: it is within an arm's reach of him, and down to as
+## high as he reaches. INF when it never is.
+func _a_hand_on(off: Vector2, closes: Vector2, high: float) -> float:
+	var up := 0.5 * _g * _react - _hit_high / _react
+	var low := (up + sqrt(maxf(up * up + 2.0 * _g * (_hit_high - high), 0.0))) / _g
+	var a := closes.length_squared()
+	var b := off.dot(closes)
+	var c := off.length_squared() - _reach * _reach
+	if a == 0.0:
+		return low if c <= 0.0 and low <= _react else INF
+	var d := b * b - a * c
+	if d < 0.0:
+		return INF
+	var t := maxf((-b - sqrt(d)) / a, low)
+	return t if t <= minf((-b + sqrt(d)) / a, _react) else INF
+
+
+## How long until the throw has come down to where a ruck hits it, in s.
+func _hit_in(view: BrainView) -> float:
+	var up := view.ball_vel.z
+	return maxf((up + sqrt(maxf(up * up + 2.0 * _g * (view.ball_pos.z - _hit_high), 0.0))) / _g, 0.0)
+
+
+## Where man `m` will be in `secs` s running `way` for the tap: off as he sees the throw start to come down
+## (half a think after it does, as often as not), or already on his way.
+func _on_the_run(view: BrainView, m: int, way: Vector2, secs: float) -> Vector2:
+	var waits := 0.0
+	if view.vel_of(m).length() <= float(_tops[m]) * _step_s / float(_taus[m]):
+		waits = maxf(view.ball_vel.z, 0.0) / _g + 0.5 * _think_s
+	return _run_at(view.pos_of(m), view.vel_of(m), way, _run_plan(view, way, m), maxf(secs - waits, 0.0), float(_tops[m]), float(_taus[m]))
+
+
+## Where man `i` will be in `secs` s with nothing new to him: a mid with the throw up, unless he is off another
+## way, in to the circle's edge (_to_the_circle); anybody else on as he is going.
+func _going_in(view: BrainView, i: int, secs: float) -> Vector2:
+	var here := view.pos_of(i)
+	var his := view.vel_of(i)
+	var n := BrainRules.SLOT_KEYS.size()
+	if MIDS.has(str(BrainRules.SLOT_KEYS[i % n])):
+		var to := _to_the_circle(here) - here
+		if his == Vector2.ZERO or (to != Vector2.ZERO and absf(his.angle_to(to)) < deg_to_rad(15.0)):
+			return here + to.limit_length(_covers_of(i, his.length(), secs))
+	return here + his * secs
+
+
+## The call his side's ruck has made for this throw (_taps_to), {} before he has.
+func _called() -> Dictionary:
+	var call: Dictionary = (_shared.get("tap", {}) as Dictionary).get(_side, {})
+	return call if float(call.get("t", -1.0)) == _thrown_at else {}
 
 
 ## The mid his side's ruck means to tap this throw to (-1 before he has said).
 func _tapped_to() -> int:
-	var held = (_shared.get("tap", {}) as Dictionary).get(_side)
-	return int(held[1]) if held is Array and float(held[0]) == _thrown_at else -1
+	return int(_called().get("man", -1))
 
 
 ## How far the nearest opponent is from `at`, in m.
@@ -2438,17 +2608,17 @@ func _way_out(view: BrainView, ground: BrainGround, here: Vector2, goal: Vector2
 	return best
 
 
-## How far the nearest opponent would still be from getting an arm to him if he ran `way` from
-## `here` for as long as it takes to react twice, each man at his own speed: nothing or less
+## How far the nearest opponent would still be from getting an arm to him, or to man `k` of his side, if he
+## ran `way` from `here` for as long as it takes to react twice, each man at his own speed: nothing or less
 ## and somebody can shut it. A way that takes him off the ground in that time, or before he is
 ## through his turn (a swing at pace carries him wide), is no way at all: -INF.
-func _room_on(view: BrainView, ground: BrainGround, here: Vector2, way: Vector2) -> float:
-	var plan := _run_plan(view, way)
-	var now := view.vel_of(_me)
+func _room_on(view: BrainView, ground: BrainGround, here: Vector2, way: Vector2, k := _me) -> float:
+	var plan := _run_plan(view, way, k)
+	var now := view.vel_of(k)
 	var room := INF
 	for q in range(1, maxi(4, ceili(plan[2] / (0.5 * _react))) + 1):
 		var t := 0.5 * _react * q
-		var at := _run_at(here, now, way, plan, t)
+		var at := _run_at(here, now, way, plan, t, float(_tops[k]), float(_taus[k]))
 		if not ground.on_ground(at):
 			return -INF
 		if q > 4:
@@ -2466,16 +2636,8 @@ func _room_on(view: BrainView, ground: BrainGround, here: Vector2, way: Vector2)
 ## The man of `side`, or with 0 of everybody, who gets a hand to the loose ball first; not a
 ## ruck (but himself) until somebody has had it since the throw.
 func _first_there(view: BrainView, side: int) -> int:
-	var best := _me
-	var best_t := float(_gets_to(view, _me)["t"])
-	for i in view.roster.size():
-		if i == _me or (side != 0 and int(view.roster[i]["side"]) != side) or (not _had and _rucks.has(i)):
-			continue
-		var t := float(_gets_to(view, i, best_t)["t"])
-		if t < best_t:
-			best = i
-			best_t = t
-	return best
+	return _first_of(view, range(view.roster.size()).filter(func(i): return i == _me or ((side == 0 or int(view.roster[i]["side"]) == side) \
+			and (_had or not _rucks.has(i)))))
 
 
 ## How far man `i` runs in `t` s from `speed` on his own sprint curve.
