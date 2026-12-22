@@ -9,7 +9,8 @@ extends SceneTree
 ##   old          the older carry (Oval3D.carry_glb off), the same passage: the before
 ##   end=kick     he takes a teammate's short handball instead, runs it on 40 m and kicks it
 ##   scene=stand  no passage: he stands with the ball, runs off at 8 m/s, pulls up and stands again
-##   near         (with scene=stand) an opponent keeps 1.1 m to his side the whole way, so Oval3DBodies is on
+##   near=M       (with scene=stand) an opponent keeps M metres to his side the whole way, so Oval3DBodies is on:
+##                1.1 beside him, 0.4 leaning on him
 ##   cams=A,B     tv (the match's own camera), game (close, from the match camera's side), front (close, ahead
 ##                of him), hands (closer still, from the front); default tv,game,front
 ##   size=WxH     default 960x720        club=CODE  default GEE        man=CM,KG  his size, not his own
@@ -24,7 +25,6 @@ const KICKS := Vector2(23.0, 4.0)      # where he kicks from (end=kick): too far
 const AFTER := 0.35                    # s filmed after his handball
 const STAND := [1.0, 3.2, 4.4]         # s: he runs off, pulls up, the end (scene=stand)
 const PACE := 8.0
-const BESIDE := 1.1
 
 var _drawn := {}
 
@@ -112,7 +112,7 @@ func _run() -> void:
 		if not rows.is_empty():
 			rows[-1]["drawn"] = _drawn.duplicate()
 		if stands:
-			_stand(d, who, t, "near" in args)
+			_stand(d, who, t, float(_opt(args, "near", "0")))
 		else:
 			d.advance(DT)
 		oval.sync(DT)
@@ -181,12 +181,12 @@ func _row(oval: Node, pl: Dictionary, sk: Skeleton3D, d: Object, who: int, t: fl
 
 
 ## scene=stand: his token's place and pace by hand, the ball his throughout.
-func _stand(d: Object, who: int, t: float, near: bool) -> void:
+func _stand(d: Object, who: int, t: float, near: float) -> void:
 	var runs := t >= float(STAND[0]) and t < float(STAND[1])
 	var gone_for := clampf(t, float(STAND[0]), float(STAND[1])) - float(STAND[0])
 	var men := {who: FROM}
-	if near:
-		men[int((d.tokens as Array).find_custom(func(k): return int(k["side"]) == 1))] = FROM + Vector2(0.0, BESIDE)
+	if near > 0.0:
+		men[int((d.tokens as Array).find_custom(func(k): return int(k["side"]) == 1))] = FROM + Vector2(0.0, near)
 	for i in men:
 		d.tokens[i]["pos"] = (men[i] as Vector2) + Vector2(PACE * gone_for, 0.0)
 		d.tokens[i]["vel"] = Vector2(PACE if runs else 0.0, 0.0) / float(d.TEMPO)
