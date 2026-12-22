@@ -861,7 +861,7 @@ func _bounce_it() -> void:
 func _ends_bounce() -> void:
 	var him: BrainMovement = men[ball.holder]["move"]
 	if ball.can_take(him.pos, him.vel, _reach_top[ball.holder]):
-		ball.hold(ball.holder, ball.pos)
+		ball.hold(ball.holder, Vector3(him.pos.x, him.pos.y, ball.pos.z))
 		return
 	happen("spill", ball.holder)
 	ball.lost()

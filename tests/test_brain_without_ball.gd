@@ -29,6 +29,7 @@ func run() -> void:
 	_t("_test_the_nearest_back_goes_at_him_once_the_goal_is_in_range")
 	_t("_test_the_ball_just_got_is_worth_less_with_a_man_on_him")
 	_t("_test_a_chaser_drops_off_when_a_team_mate_is_sooner")
+	_t("_test_a_two_way_runner_backs_up_only_when_he_can_get_there")
 	_t("_test_a_good_reader_leaves_his_man_for_the_kick")
 	_t("_test_one_man_at_most_leaves_his_man")
 	_t("_test_a_man_running_to_help_stays_on_the_ground")
@@ -395,6 +396,35 @@ func _test_a_chaser_drops_off_when_a_team_mate_is_sooner() -> void:
 			var says: Dictionary = w._minds[back].think(back, w.view(back), w.ground, null)
 			_check(str(says["job"]) == str(c[3]), "%s has it, %s: \"%s\" (%s), not \"%s\"" % [
 					"home" if side == 1 else "away", c[0], says["job"], says["why"], c[3]])
+
+
+## A Two Way Runner's DNA makes more of what backing up the tackle can bring, and of nothing else
+## (BrainPlayer._backs_up): close enough behind the runner to get a hand on him, with a team-mate nearer, he goes
+## in where the same man without the pull stays on his man; 22 m behind, where nobody could get there in time,
+## he does as anyone does, however strong the pull.
+func _test_a_two_way_runner_backs_up_only_when_he_can_get_there() -> void:
+	# [how far behind the runner, the pull, whether he backs up]: his own man is in the clear 8 m from the runner.
+	for c in [[1.5, 1.0, false], [1.5, 100.0, true], [22.0, 1.0, false], [22.0, 100.0, false]]:
+		for side in [1, -1]:
+			var w = _read_world(side, [["HBFL", 20, Vector2(-60.0, 10.0), 40]])
+			if w == null:
+				return
+			var their := 18 if side == 1 else 0
+			var out := Vector2(float(side), 0.0)
+			var back: int = their + _slot_index("HBFL")
+			var m = w._minds[back]
+			var table = m.dna_table()
+			table.men[m._id]["dna"]["Two Way Runner"] = true
+			table.pulls["Two Way Runner/backs up"] = c[1]
+			w.steps = 40   # a second in: the man with it has had his time with it
+			for b in [[back, c[0]], [their + _slot_index("C"), 1.0]]:
+				w.men[b[0]]["move"].pos = -out * float(b[1])
+				w.men[b[0]]["move"].set_velocity(out * 6.0)
+			w.men[m._opposite]["move"].pos = Vector2(0.0, 8.0)
+			m.think(back, w.view(back), w.ground, null)
+			var goes: bool = m._backs_up(w.view(back))
+			_check(int(m._goers(w.view(back))[2]) == back and goes == c[2],
+					"%s has it, %.1f m behind him with a pull of %.0f: backs up %s" % ["home" if side == 1 else "away", c[0], c[1], goes])
 
 
 ## What the ball in a man's hands is worth to his side counts his being caught before he can do anything with it:

@@ -118,9 +118,10 @@ class Twin extends RefCounted:
 		var tried := {}
 		for th in edges:
 			var dna: String = str(th).get_slice("/", 0)
-			if not table.holds(inner._id, dna) or view.ball_mode != 4:
+			var kind: String = str(th).get_slice("/", 1)
+			if not table.holds(inner._id, dna) or (view.ball_mode == 4) != (not kind in ["goes in", "blocks"]):
 				continue
-			if dna == "Playmaker" and not _picks(k, view):
+			if (dna == "Playmaker" or kind == "feeds his playmaker") and not _picks(k, view):
 				continue
 			for v in edges[th]:
 				var on: Dictionary = pulls.duplicate()

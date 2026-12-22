@@ -1,1 +1,1 @@
-Two Way Runner/backs up=1.0005,1.0025,1.005,1.01,1.02,1.03,1.04,1.05;Playmaker/forward on the move=1.045,1.05,1.055,1.06,1.065,1.07,1.08
+Contested Bull/feeds his playmaker=1.03,1.04,1.06,1.08;Contested Bull/goes in=1.5,1.55,1.65,1.7;Mobile Ruck/goes in=2.2,2.3,2.4,2.5;Playmaker/forward on the move=1.045,1.055,1.06,1.065,1.07,1.08;Playmaker/runs on=1.05,1.055,1.06,1.07,1.075;Two Way Runner/backs up=2.5,5,10,15,20,25,30,40;Two Way Runner/blocks=2.7,2.8,3.0,3.1

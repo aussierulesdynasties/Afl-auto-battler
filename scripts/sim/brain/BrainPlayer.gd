@@ -1030,9 +1030,9 @@ func _loose_ball(view: BrainView) -> String:
 
 
 ## Whether, with the other side holding it and a team-mate already going at the man with it, he
-## goes in to back up the tackle rather than mind his man: whichever leaves them worse off, as he
-## weighs it. Caught, it is a ball-up, worth nothing to either side, or, when he has had his chance
-## to get rid of it and still cannot, his free kick for holding the ball; got away, they have the best
+## goes in to back up the tackle rather than mind his man: when what his going brings is worth more than
+## what leaving his man costs. Caught, it is a ball-up, worth nothing to either side, or, when he has had his
+## chance to get rid of it and still cannot, his free kick for holding the ball; got away, they have the best
 ## they can do then that is his to answer for: the man keeping it, taken under pressure where he
 ## is, or the ball got to his own man ("one man pressures the carrier; the rest cover space and
 ## the short kick", ABC15; the rest of theirs are their own minders' to cover). Got away, nobody
@@ -1042,27 +1042,26 @@ func _loose_ball(view: BrainView) -> String:
 ## him, he is on him: a handball to him is taken under pressure, and a kick to him is kept only
 ## if his man also beats him in the air (his Contested marking against this man's One-on-one),
 ## as the man with it weighs it (options). Let go, a handball to him is a handball meant for him
-## and a kick to him is kept as an open kick is (BRO19, _kick_keep). The
-## first man at him holds him on his chance of getting to him before the ball can be got away
-## (the man's reaction from the gather) and his Pressure against the man's Strength; the second
-## the same way at half the count (body.json tackle_next_man_share, DIR-2026-12-13-TACKLE), and
-## his backing up counts only when the first man's tackle does not hold. So:
-## - backing up: (1 - the first holds him) x (1 - he holds him) x the best they can do with his
-##   man let go, less (1 - the first holds him) x he holds him x the free kick he may win;
-## - minding his man: (1 - the first holds him) x the best they can do with his man minded.
-## Where letting his man go costs nothing (his man the man with it, or beyond the kicking range
-## of the man with it), he backs up. A Two Way Runner's DNA tilts the backing up ("supporting
-## pressure"). Asked only of the second soonest of those who would go at him (_goers).
+## and a kick to him is kept as an open kick is (BRO19, _kick_keep). Whichever he does, the first man's
+## tackle holds or it does not, so only what comes after it fails is weighed. He holds the man on his chance of
+## getting to him before the ball can be got away (the man's reaction from the gather) and his Pressure
+## against the man's Strength, at half the count (body.json tackle_next_man_share, DIR-2026-12-13-TACKLE). So:
+## - going brings him: he holds him x (the free kick he may win + the best they could have done with his man
+##   let go);
+## - and costs him: the best they can do with his man let go, less the best they can with him minded:
+##   nothing when his man is the man with it, or beyond the kicking range of the man with it.
+## A Two Way Runner's DNA makes more of what his going brings ("supporting pressure"), and of nothing else:
+## one who cannot get there in time stays with his man like anyone. Asked only of the second soonest of
+## those who would go at him (_goers).
 func _backs_up(view: BrainView) -> bool:
 	var carrier := view.ball_holder
 	var at := view.pos_of(carrier)
 	var strength := float(view.roster[carrier]["strength"])
 	var left := maxf(_any_got_at + _react - view.t, 0.0)
 	var goers := _goers(view)
-	var p1 := float(view.roster[int(goers[0])]["pressure"])
-	var h1 := _beats(float(goers[1]), left) * p1 / (p1 + strength)
+	var first := float(view.roster[int(goers[0])]["pressure"])
 	var mine := float(view.roster[_me]["pressure"])
-	var h2 := _beats(float(goers[3]), left) * _next_man * mine / (mine + strength)
+	var holds := _beats(float(goers[3]), left) * _next_man * mine / (mine + strength)
 	var minded := _theirs("hard", at)
 	var free := minded
 	if _opposite >= 0 and _opposite != carrier:
@@ -1073,7 +1072,7 @@ func _backs_up(view: BrainView) -> bool:
 			minded = maxf(minded, _theirs("hard", him))
 			free = maxf(free, _theirs("directed", him))
 		elif far <= reach:
-			var keep := _kick_keep(_kick_open, float(view.roster[carrier].get("kicking", _stray_rating)), p1)
+			var keep := _kick_keep(_kick_open, float(view.roster[carrier].get("kicking", _stray_rating)), first)
 			var air := float(view.roster[_opposite]["contested_marking"])
 			var on_him := keep * air / (air + float(view.roster[_me]["one_on_one"]))
 			minded = maxf(minded, on_him * _theirs("set", him) - (1.0 - on_him) * _ours("loose", him))
@@ -1081,9 +1080,7 @@ func _backs_up(view: BrainView) -> bool:
 	var wins := 0.0
 	if left <= 0.0:
 		wins = mine / (mine + float(view.roster[carrier].get("handballing", _hb_rating))) * _ours("set", at)
-	var back := (1.0 - h1) * (h2 * wins - (1.0 - h2) * free)
-	var mind := -(1.0 - h1) * minded
-	return _pulled(back, ["Two Way Runner/backs up"]) > mind
+	return _pulled(holds * (wins + free), ["Two Way Runner/backs up"]) > free - minded
 
 
 ## The men of side `side`'s opponents within `m` m of `from`: his own side's men when `side` is
