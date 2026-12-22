@@ -1,0 +1,102 @@
+extends RefCounted
+## A short passage written by hand for the mark, turn and handball in one take (Oval3DAnim.TURN_CLIP),
+## while no match is played (row 233): a centre clearance to a man on his own, who marks it, turns and
+## handballs to a teammate behind him, who kicks on. The match's own director stages it. Used by
+## film_mark_turn.gd and tests/run_mark_turn_tests.gd.
+
+const HOME := "COL"
+const AWAY := "CAR"
+## The man who marks it, by his surname, and where it comes down.
+const MARKER := "Perryman"
+const LAND := Vector2(26.0, 6.0)
+const FROM := Vector2(0.0, 3.5)
+
+var d                        # MatchDirector
+var oval                     # Oval3D, null when only the director is wanted
+var ids: Array = []          # tokens: kicker, marker, teammate, the next man
+var to := Vector2.ZERO       # where the teammate takes the handball
+var off := Vector2.ZERO      # where the marker is as it leaves his fist
+var _back := Vector2.ZERO
+var _placed := false
+
+
+## `way` deg round to his left the teammate is from the way he faces the ball, `gap` m off; `then` is the
+## mark's own word in the log ("handball", or "" for a mark he kicks from). `ground` "" stages it with no
+## 3D view, "plain" in the stands every ground without a model has (quick to build).
+func _init(root: Node, way: float, gap: float, ground := "", then := "handball") -> void:
+	var D = load("res://scripts/ui/match/MatchDirector.gd")
+	var gdb = root.get_node("GameDB")
+	var Squad_ = load("res://scripts/sim/Squad.gd")
+	var res: Dictionary = load("res://scripts/sim/MatchSim.gd").new(Squad_.new(HOME, gdb.club_list(HOME), true, HOME),
+			Squad_.new(AWAY, gdb.club_list(AWAY), false, AWAY), 31).result()
+	var on: Array = ((res["roster"] as Array)[0] as Array).slice(0, 18)
+	var him: Array = on.filter(func(p): return str(p["name"]).contains(MARKER))
+	var others := on.filter(func(p): return not str(p["name"]).contains(MARKER))
+	var mids := others.filter(func(p): return str(p["role"]) == "MID")
+	if him.is_empty():
+		# Named on the bench: he starts in the last midfielder's place.
+		var p: Dictionary = gdb.club_list(HOME).filter(func(q): return gdb.player_display_name(q).contains(MARKER))[0]
+		him = [mids.pop_back()]
+		him[0]["id"] = str(p["id"])
+		him[0]["num"] = int(p["num"])
+		him[0]["name"] = gdb.player_display_name(p)
+	var men := [mids[0], him[0], mids[1], others.filter(func(p): return str(p["role"]) == "FWD")[0]]
+	var log: Array = []
+	for e in [["kick", 0, 0.0], ["mark", 1, 25.0], ["kick", 2, 30.0], ["mark", 3, 60.0]]:
+		var p: Dictionary = men[int(e[1])]
+		log.append({"kind": e[0], "side": 0, "num": int(p["num"]), "name": str(p["name"]), "id": str(p["id"]),
+				"fp": e[2], "q": 1, "min": 0, "text": ""})
+	if then != "":
+		log[1]["then"] = then
+	res["events"] = log
+	d = D.new()
+	d.setup(res, log)
+	if ground != "":
+		oval = load("res://scripts/ui/match/Oval3D.gd").new()
+		oval.ground = ground if ground != "plain" else ""
+		root.add_child(oval)
+		oval.build(d, HOME, AWAY)
+		oval.set_process(false)
+		oval.turf.apply("", "day")
+	for p in men:
+		ids.append(d._actor_id({"side": 0, "num": int(p["num"])}))
+	_back = (FROM - LAND).normalized()
+	off = LAND + _back * D.TURN_RUN.x + Vector2(_back.y, -_back.x) * D.TURN_RUN.y
+	var yaw := atan2(_back.x, _back.y) + deg_to_rad(way)
+	to = off + Vector2(sin(yaw), cos(yaw)) * gap
+	# The passage's spots, as the players' brain would have them.
+	d._locs[0] = FROM
+	d._locs[1] = LAND
+	d._locs[2] = to
+	d._locs[3] = LAND + Vector2(34.0, -4.0)
+
+
+## The way (ground x, across) the ball comes to the marker from.
+func back() -> Vector2:
+	return _back
+
+
+## One step of `dt` picture seconds. True once the passage proper has begun (the clearing man has it).
+func step(dt: float) -> bool:
+	if not _placed and str(d._beat.get("kind", "")) == "kick" and str(d.ball["mode"]) == "held":
+		# The marker leads at the ball from further on with nobody near him, and the teammate is on his
+		# way to the spot behind.
+		_placed = true
+		_put(ids[1], LAND - _back * 3.5)
+		_put(ids[2], to + (to - off).normalized() * 4.0)
+		for id in range(d.tokens.size()):
+			var q: Vector2 = d.tokens[id]["pos"]
+			if not id in ids.slice(0, 3) and (q.distance_to(LAND) < 14.0 or q.distance_to(to) < 9.0):
+				_put(id, LAND + (q - LAND + Vector2(0.1, 0.1)).normalized() * 17.0)
+	d.advance(dt)
+	if oval != null:
+		oval.sync(dt)
+	return _placed
+
+
+## Stand token `id` at `at`, still.
+func _put(id: int, at: Vector2) -> void:
+	var t: Dictionary = d.tokens[id]
+	t["pos"] = at
+	t["vel"] = Vector2.ZERO
+	load("res://scripts/ui/match/MatchMotion.gd").set_goal(t, at, 0.0, true)

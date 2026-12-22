@@ -47,6 +47,11 @@ const MOVES_GLB := "res://assets/oval3d/moves_clips.glb"
 ## older kick and handball play.
 const BALL_GLB := "res://assets/oval3d/ball_clips.glb"
 const BALL_CLIPS := ["drop_punt_short_01", "handball_stand_01"]
+## An uncontested mark, the turn to a teammate behind and the handball to him, in one take, read off the
+## broadcast of Harry Perryman doing it (director 22 Dec 2026: "uncontested mark, 180, handball";
+## Oval3DAnim.TURN_CLIP). On the MetaHuman skeleton, so private like the rest; without it he marks it
+## and handballs it as two moves.
+const TURN_GLB := "res://assets/oval3d/mark_turn_clips.glb"
 ## The centre-bounce ruck contest's two moves, in place (MatchMotion.RUCK_JSON has their ground paths):
 ## an AnimationLibrary baked by tools/oval3d/gaits/bake_ruck_moves.gd. Private as the clips.
 const RUCK_RES := "res://assets/oval3d/ruck_clips.res"
@@ -187,6 +192,18 @@ var _launch_from := Vector3.ZERO  # where the ball left a boot or fist
 var _launch_t := -1.0             # s since it did, -1 once it has joined the flight's line
 ## Seconds the ball takes from boot or fist onto the director's flight.
 const LAUNCH_EASE := 0.12         # s: from boot or fist onto the director's flight
+## Off a man running on through his handball (Oval3DAnim.TURN_CLIP), how far his fist is from the director's
+## line, whose start is his token: made up evenly over the whole flight, so the ball leaves straight and at
+## one pace (eased on over LAUNCH_EASE it hung at his fist, then ran to catch the line up). INF when not.
+var _launch_off := Vector3.INF
+## The share of that flight already gone when it left.
+var _launch_u := 0.0
+## Where the flight's line had the ball while it was still drawn in his hands, and the share gone then: his
+## fist let it go on that frame, so it is on its way on the next.
+var _line_was := Vector3.INF
+var _line_u := 0.0
+## The man the ball was last drawn on.
+var _carrier := -1
 ## The ball was drawn in a man's hands last frame.
 var _in_hands := false         # the ball was drawn in a man's hands last frame
 ## Whose hands the ball last went to (-1 when nobody's), where it was when they did, and the
@@ -398,6 +415,8 @@ func sync(dt: float) -> void:
 		_drop_t = -1.0
 	elif pending != Vector3.INF:
 		# Let go by the director a moment before his boot or fist gets there: still his.
+		_line_was = Vector3(bp.x, maxf(BALL_R, h), bp.y)
+		_line_u = _flight_share()
 		ball.position = pending
 		_point_ball(anim.ball_axis(anim.launching()))
 		_in_hands = true
@@ -405,20 +424,13 @@ func sync(dt: float) -> void:
 		_drop_t = -1.0
 	elif holder < 0 and anim.caught() >= 0:
 		# Marked: in his hands while the director still has him running onto it.
-		_hold_ball(players[anim.caught()])
+		_carry_ball(anim.caught())
 		_in_hands = true
 		_on_turf = false
 		_drop_t = -1.0
 	elif holder >= 0 and holder < players.size():
 		var was := ball.global_position
-		var on_him := anim.ball_at(holder)
-		if on_him != Vector3.INF:
-			# His kick or handball has it: on the holding palm, or dropped to his boot.
-			ball.position = on_him
-			if not _point_ball(anim.ball_axis(holder)):
-				_hold_ball(players[holder], false)
-		else:
-			_hold_ball(players[holder])
+		_carry_ball(holder)
 		_gather(holder, was, dt)
 		_in_hands = true
 		_on_turf = false
@@ -430,6 +442,8 @@ func sync(dt: float) -> void:
 			to = _carried(bp)
 		else:
 			_carry_from = Vector3.INF
+		if mode != "flight":
+			_launch_off = Vector3.INF
 		if mode == "flight":
 			_drop_t = -1.0
 			if _in_hands:
@@ -437,7 +451,15 @@ func sync(dt: float) -> void:
 				# director's line over LAUNCH_EASE (the line starts at his token, hand height).
 				_launch_from = ball.position
 				_launch_t = 0.0
-			if _launch_t >= 0.0 and dt > 0.0:
+				_launch_off = Vector3.INF
+				_launch_u = _line_u if _line_was != Vector3.INF else _flight_share()
+				if anim.turning(_carrier) and _launch_u < 1.0:
+					_launch_off = _launch_from - (_line_was if _line_was != Vector3.INF else to)
+				_line_was = Vector3.INF
+			if _launch_off != Vector3.INF:
+				to += _launch_off * (1.0 - _flight_share()) / (1.0 - _launch_u)
+				_launch_t = -1.0
+			elif _launch_t >= 0.0 and dt > 0.0:
 				_launch_t += dt
 				var w := smoothstep(0.0, LAUNCH_EASE, _launch_t)
 				to = _launch_from.lerp(to, w)
@@ -446,7 +468,10 @@ func sync(dt: float) -> void:
 			var catch := anim.catch_at()
 			if not catch.is_empty():
 				# The last of its flight into the marking hands.
-				to = to.lerp(catch["to"], float(catch["w"]))
+				if catch.has("end"):
+					to += ((catch["to"] as Vector3) - (catch["end"] as Vector3)) * float(catch["w"])
+				else:
+					to = to.lerp(catch["to"], float(catch["w"]))
 		elif _in_hands and dt > 0.0 and ball.position.distance_to(to) > DROP_SNAP and mode != "carry":
 			# Out of his hands onto the turf (a spill from a tackle, a fumble, a man walking off a
 			# dead ball): it falls from where his hands had it, never jumps there in one frame.
@@ -562,9 +587,31 @@ func _carried(bp: Vector2) -> Vector3:
 func _point_ball(axis: Vector3) -> bool:
 	if axis.length() < 0.01:
 		return false
-	var up := Vector3.UP if absf(axis.normalized().dot(Vector3.UP)) < 0.95 else Vector3.RIGHT
-	ball.look_at(ball.position + axis, up)
+	# In ground space: look_at takes the world's, half a turn round from it once the sides change ends.
+	var now := (ball.quaternion * Vector3.BACK).normalized()
+	var want := axis.normalized()
+	if now.dot(want) < 0.0:
+		want = -want
+	ball.quaternion = (Quaternion(now, want) * ball.quaternion).normalized()
 	return true
+
+
+## How much of the director's flight has gone, 0 to 1.
+func _flight_share() -> float:
+	return clampf(float(director.ball.get("t", 0.0)) / maxf(float(director.ball.get("dur", 1.0)), 0.01), 0.0, 1.0)
+
+
+## The ball on man `i`, who has it: where his kick or handball has it (on the holding palm, or dropped to
+## his boot), else between his palms.
+func _carry_ball(i: int) -> void:
+	_carrier = i
+	var on_him := anim.ball_at(i)
+	if on_him == Vector3.INF:
+		_hold_ball(players[i])
+		return
+	ball.position = on_him
+	if not _point_ball(anim.ball_axis(i)):
+		_hold_ball(players[i], false)
 
 
 ## The ball in his hands: between his palms, its long axis across them. `place` false turns it
@@ -595,7 +642,8 @@ func _gather(holder: int, was: Vector3, dt: float) -> void:
 	if holder != _gather_who:
 		_gather_who = holder
 		_gather_from = was
-		_gather_t = 0.0 if was.distance_to(ball.global_position) > 0.05 else -1.0
+		# (The turn take's hands meet the ball where it comes down: nothing to make up.)
+		_gather_t = 0.0 if was.distance_to(ball.global_position) > 0.05 and not anim.turning(holder) else -1.0
 	if _gather_t < 0.0:
 		return
 	_gather_t += dt
@@ -2948,6 +2996,7 @@ static func _loop_anims(skel_path: NodePath) -> Dictionary:
 	_read_loops(MOVES_GLB, MatchMotion.moves().keys(), key, out, false)
 	_read_loops(RUCK_RES, ["ruck_win", "ruck_loss"], key, out, false)
 	_read_loops(BALL_GLB, BALL_CLIPS, key, out, false)
+	_read_loops(TURN_GLB, [Oval3DAnim.TURN_CLIP], key, out, false)
 	_loops[key] = out
 	return out
 

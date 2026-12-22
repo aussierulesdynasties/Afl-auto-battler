@@ -7,7 +7,8 @@ so that its contact frame lands on the director's touch of the ball.
 
   godot --headless --path . --script tools/oval3d/dump_clip_bones.gd -- /tmp/bones.json
   godot --headless --path . --script tools/oval3d/dump_clip_bones.gd -- /tmp/ball.json res://assets/oval3d/ball_clips.glb
-  python3 tools/oval3d/clip_markers.py /tmp/bones.json,/tmp/ball.json assets/oval3d/clip_moments.json
+  godot --headless --path . --script tools/oval3d/dump_clip_bones.gd -- /tmp/turn.json res://assets/oval3d/mark_turn_clips.glb
+  python3 tools/oval3d/clip_markers.py /tmp/bones.json,/tmp/ball.json,/tmp/turn.json assets/oval3d/clip_moments.json
 
 Per clip:
   kind      kick | handball | mark
@@ -25,11 +26,15 @@ Per clip:
 """
 import json
 import math
+import os
 import sys
 
 BALL_ON_BOOT = 0.09   # m: the ball's centre above the toe bone at contact (boot top + ball radius)
 HELD_GAP = 0.32       # m: palms closer than this hold the ball
 FOLLOW = 0.45         # s after contact the follow-through runs before he can run on
+# Takes with their own ball (Oval3DAnim.TURN_BALL): the contact is the ball's first moment in his hands
+# there, not read off his palms, and the clip runs its whole length (it goes on to a handball).
+BALLS = os.path.join(os.path.dirname(__file__), "../../assets/oval3d/clip_ball.json")
 
 # Which clips play which move. Picked by eye from the side and front stills
 # (docs/research/ANIMATION_AUDIT_2026-11-22.md): each one starts with the ball in both hands.
@@ -45,6 +50,9 @@ CLIPS = {
     "handball_stand_01": "handball",
     "chest_mark_02": "mark",
     "overhead_mark_01": "mark",
+    # An uncontested mark, the turn and the handball to a teammate behind (Harry Perryman's, director
+    # 22 Dec 2026), in assets/oval3d/mark_turn_clips.glb.
+    "mark_turn_handball_01": "mark",
 }
 
 
@@ -93,16 +101,21 @@ def mark(F, hz):
 
 
 def main():
-    # One or more bone dumps (comma-separated): player_mh.glb's, then ball_clips.glb's.
+    # One or more bone dumps (comma-separated): player_mh.glb's, ball_clips.glb's, mark_turn_clips.glb's.
     src, out = sys.argv[1], sys.argv[2]
     data = {}
     for one in src.split(","):
         data.update(json.load(open(one)))
+    balls = json.load(open(BALLS))
     res = {}
     for name, kind in CLIPS.items():
         clip = data[name]
         F, hz = clip["frames"], clip["hz"]
         c, limb, at, s = {"kick": kick, "handball": handball, "mark": mark}[kind](F, hz)
+        end = c / hz + FOLLOW
+        if name in balls:
+            c, limb = round(balls[name]["from"] * hz), "hand_r"
+            at, end = mid(F[c]["hand_l"], F[c]["hand_r"]), clip["len"]
         h0, h1 = F[s]["pelvis"], F[c]["pelvis"]
         secs = max((c - s) / hz, 1e-3)
         res[name] = {
@@ -111,7 +124,7 @@ def main():
             "limb": limb,
             "at": [round(v, 3) for v in at],
             "start": round(s / hz, 3),
-            "end": round(min(clip["len"], c / hz + FOLLOW), 3),
+            "end": round(min(clip["len"], end), 3),
             "hips": [round(h1[0], 3), round(h1[2], 3)],
             "speed": round(math.dist((h0[0], h0[2]), (h1[0], h1[2])) / secs, 2),
         }
