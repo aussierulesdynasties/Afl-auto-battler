@@ -690,7 +690,7 @@ const CRAWL_VIEWS := [
 	["stats", ["Section_ladder"]], ["stats", ["Section_players"]], ["stats", ["Section_ratings"]],
 	["stats", ["Section_awards"]], ["stats", ["Section_fixture"]],
 	["offseason", []], ["offseason", ["Tab_agents"]], ["offseason", ["Tab_trade"]],
-	["draft", ["Choose_COL"]], ["draft", ["Choose_COL", "Tab_picks"]],
+	["draft", ["Choose_COL", "TakeClub"]], ["draft", ["Choose_COL", "TakeClub", "Tab_picks"]],
 ]
 const CRAWL_PER_SCREEN := 4
 
@@ -778,7 +778,7 @@ func _test_crawl() -> void:
 func _test_rest() -> void:
 	# Draft board: the screen's own Back, and a player sheet opened from the pool.
 	for way in WAYS:
-		await _open_view("draft", ["Choose_COL"])
+		await _open_view("draft", ["Choose_COL", "TakeClub"])
 		var scene := current_scene
 		var btn: Control = DraftBoard.back_to_menu_button(self, scene, true)
 		var why: String = await _leave(way, btn)
@@ -790,8 +790,8 @@ func _test_rest() -> void:
 	for p in _db.all_players_sorted():
 		pool_id = str(p["id"])
 		break
-	await _overlay_case("draft: player sheet", "draft", func(sc): sc.call("_open_player", pool_id), Callable(), ["Choose_COL"])
-	await _overlay_case("draft: recruiting meeting", "draft", func(sc): sc.call("_show_meeting"), Callable(), ["Choose_COL"])
+	await _overlay_case("draft: player sheet", "draft", func(sc): sc.call("_open_player", pool_id), Callable(), ["Choose_COL", "TakeClub"])
+	await _overlay_case("draft: recruiting meeting", "draft", func(sc): sc.call("_show_meeting"), Callable(), ["Choose_COL", "TakeClub"])
 	# Trade: the club chooser steps back to the trade view, then the screen leaves.
 	for way in WAYS:
 		await _open_view("offseason", ["Tab_trade"])

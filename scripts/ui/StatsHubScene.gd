@@ -58,11 +58,12 @@ func _on_resize() -> void:
 		UiKit.restore_places(_root, places)
 
 
-## On a wide screen each section sits centred in a column about as wide as
-## its content (director, 2026-10-07: "centre the content mid screen rather
-## than anchored left"); the tables that use the width keep all of it.
-const SECTION_W := {"ladder": 880.0, "players": 1240.0, "ratings": 720.0, "awards": 980.0,
-		"fixture": 1240.0, "coach": 720.0}
+## On a wide screen every section stands in this one column, centred (director,
+## 2026-10-07: "centre the content mid screen rather than anchored left"), with where you
+## stand at its left edge and the last tab at its right: a change of tab moves nothing.
+const PAGE_W := 1190.0
+## What the section's always-kept scroll bar takes at its right.
+const BAR_GUTTER := 20.0
 
 
 ## The page's width inside its margins, at least 240.
@@ -70,13 +71,11 @@ func _full_width() -> float:
 	return maxf(240.0, UiKit.view_width(self) - 28.0)
 
 
-## The width a section has to lay itself out in: its column on a wide
+## The width a section has to lay itself out in: the page's column on a wide
 ## screen, the whole width on a phone.
 func content_width() -> float:
 	var w := _full_width()
-	if w < 900.0:
-		return w
-	return minf(w, float(SECTION_W.get(current, w)))
+	return minf(w - BAR_GUTTER, PAGE_W) if wide() else w
 
 
 ## A wide screen (a PC), whatever the section's column.
@@ -84,12 +83,24 @@ func wide() -> bool:
 	return ScreenLayout.wide_view(_full_width(), 0.0, 900.0, false)
 
 
-## Builds the page: top bar, hero, the section tabs (tightened or scrolling on a phone) and
-## the current section, centred on a wide screen.
+## The height a section has before the page scrolls: the window, less the page's
+## margins and what stands over the section.
+func content_height() -> float:
+	var margin := _root.get_parent() as MarginContainer
+	var h := UiKit.view_height(self) - margin.get_theme_constant("margin_top") - margin.get_theme_constant("margin_bottom")
+	for c in _root.get_children():
+		if not c is ScrollContainer and (c as Control).visible:
+			h -= (c as Control).get_combined_minimum_size().y + UiKit.GAP
+	return h
+
+
+## Builds the page: top bar, the section tabs (tightened or scrolling on a phone) and
+## the current section. On a wide screen where you stand and the tabs share a line; a
+## phone says where you stand on the Ladder page alone, so every other section gets
+## the height.
 func _build() -> void:
 	UiKit.clear(_root)
 	_root.add_child(UiKit.top_bar("Season stats", true))
-	_root.add_child(_hero())
 	# One row of six short tabs (visual audit, Phase 1.2): at 390 px they
 	# share the width and nothing is cut (_tighten). Only if they still cannot
 	# fit does the row scroll sideways.
@@ -100,17 +111,39 @@ func _build() -> void:
 		var key := str(s[0])
 		var t := UiKit.tab(str(s[1]), key == current)
 		t.name = "Section_" + key
-		t.custom_minimum_size = Vector2(150 if wide() else 0, 44)
+		t.custom_minimum_size = Vector2(0, 44)
 		if wide():
-			# As wide as their words, together in the middle, over the column below.
+			# As wide as their words, with room for a finger either side.
 			t.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+			for state in ["normal", "hover", "pressed", "hover_pressed"]:
+				var sb := t.get_theme_stylebox(state) as StyleBoxFlat
+				sb.content_margin_left = UiKit.Space.COLUMN
+				sb.content_margin_right = UiKit.Space.COLUMN
 		t.pressed.connect(func():
 			current = key
 			_build.call_deferred())
 		tabs.add_child(t)
 	if wide():
-		tabs.alignment = BoxContainer.ALIGNMENT_CENTER
-		_root.add_child(tabs)
+		var room := content_width()
+		# Centred beside the gutter the section's scroll bar keeps, as the section is.
+		var seat := MarginContainer.new()
+		seat.add_theme_constant_override("margin_right", int(BAR_GUTTER))
+		var head := BoxContainer.new()
+		head.name = "StatsHead"
+		head.add_theme_constant_override("separation", UiKit.Space.SPREAD)
+		head.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		var stand := hero()
+		stand.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		tabs.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		head.add_child(stand)
+		head.add_child(tabs)
+		seat.add_child(head)
+		_root.add_child(seat)
+		# Two lines where one cannot hold both (a small window, large text).
+		if head.get_combined_minimum_size().x > room:
+			head.vertical = true
+			head.add_theme_constant_override("separation", UiKit.GAP)
+		head.custom_minimum_size.x = room
 	elif _tighten(tabs):
 		_root.add_child(tabs)
 	else:
@@ -127,9 +160,17 @@ func _build() -> void:
 	var sc := UiKit.scroll(_body)
 	sc.name = "StatsScroll"
 	# The bar's gutter is always kept, so a short view (Top 8) does not widen
-	# and shift every column against a long one.
+	# and shift every column against a long one. The bar itself is only seen when
+	# there is more of the page than the screen shows.
 	sc.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_ALWAYS
 	_root.add_child(sc)
+	var bar := sc.get_v_scroll_bar()
+	var seen := func() -> void:
+		var more := bar.max_value > bar.page + 0.5
+		bar.self_modulate.a = 1.0 if more else 0.0
+		bar.mouse_filter = Control.MOUSE_FILTER_STOP if more else Control.MOUSE_FILTER_IGNORE
+	bar.changed.connect(seen)
+	seen.call()
 	var section := _section(current)
 	if wide():
 		section.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
@@ -166,30 +207,40 @@ func _tabs_width(tabs: HBoxContainer, pad: int, fs: int) -> float:
 	return w + 2.0 * float(maxi(0, tabs.get_child_count() - 1))
 
 
-## Where your season stands, as the hub says it: your ladder spot big in
-## your colour, the round and your record beside it.
-func _hero() -> Control:
+## Where your season stands, as the hub says it: your guernsey, your ladder spot big
+## in your colour, your record and the round beside it.
+func hero() -> Control:
 	var season: Season = GameState.season
 	var row := UiKit.hbox(UiKit.Space.PAD)
 	row.name = "StatsHero"
-	if wide():
-		row.alignment = BoxContainer.ALIGNMENT_CENTER
-	var pos := UiKit.figure(GameState.ordinal(GameState.my_position()), UiKit.HERO, UiKit.club_vivid(GameState.my_club))
+	var crest := UiKit.club_marker(GameState.my_club, HERO_CREST)
+	crest.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(crest)
+	var pos := UiKit.figure(GameState.ordinal(GameState.my_position()), UiKit.HERO, UiKit.club_ink(GameState.my_club))
 	pos.name = "StatsHeroPosition"
 	if arriving():
 		# Coming in, your spot climbs from the foot of the ladder, as the hub's does.
 		UiKit.count_up(pos, GameState.my_position(), func(n): return GameState.ordinal(n),
 				UiKit.Motion.DUR_COUNT, season.ladder.size())
+	pos.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(pos)
-	var when := "Home and away complete" if season.is_regular_done() 			else ("Before " + season.round_name(0) if season.round_index == 0 else "After " + season.round_progress(season.round_index - 1))
+	var when := "Home and away complete" if season.is_regular_done() \
+			else ("Before " + season.round_name(0) if season.round_index == 0 \
+			else "After " + season.round_progress(season.round_index - 1))
 	var lr := GameState.my_ladder_row()
 	var txt := UiKit.vbox(0)
 	txt.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	txt.add_child(UiKit.line("%s  ·  %s  ·  %d pts" % [GameDB.club_short(GameState.my_club),
-			GameState.my_record(), int(lr.get("pts", 0))], UiKit.H2, UiKit.TEXT, true))
-	txt.add_child(UiKit.line(when, UiKit.SMALL, UiKit.MUTED))
+	var facts := "%s  ·  %d pts" % [GameState.my_record(), int(lr.get("pts", 0))]
+	if wide():
+		facts = "%s  ·  %s" % [GameDB.club_short(GameState.my_club), facts]
+	txt.add_child(UiKit.line(facts, UiKit.NAME, UiKit.TEXT, true))
+	txt.add_child(UiKit.line(when, UiKit.SECONDARY, UiKit.MUTED))
 	row.add_child(txt)
 	return row
+
+
+## Your guernsey beside your ladder spot: large enough for the club's code on its chest.
+const HERO_CREST := 44.0
 
 
 ## The first build of this visit, when the page's numbers count up.

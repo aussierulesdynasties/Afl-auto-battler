@@ -213,6 +213,8 @@ static func _dated_list(data: Array, wide: bool) -> GridContainer:
 		row.add_child(yr)
 		var what := UiKit.lbl(str(it["text"]), UiKit.BODY, UiKit.TEXT)
 		what.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		# Level with its year where the row beside it is the taller.
+		what.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 		row.add_child(what)
 		v.add_child(row)
 	return v

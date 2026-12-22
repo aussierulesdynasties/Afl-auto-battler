@@ -398,7 +398,8 @@ static func _ratings(v: VBoxContainer, p: Dictionary, host: Control, across: Arr
 	# His own rating with his DNA's boost beside it (director 17 Dec 2026,
 	# "Let it run past 99": the boost counts inside a match only).
 	var boosts := BrainRules.dna_rating_boosts(p)
-	var lead := attr_bar("leadership", "Leadership", float(Leadership.of(p)), {}, not boosts.is_empty())
+	var lead := attr_bar("leadership", "Leadership", float(Leadership.of(p)), {}, not boosts.is_empty(),
+			_column_room(host, across.size()))
 	lead.name = "ProfileLeadership"
 	var groups := attr_groups(host, p["attr"], [lead], boosts, across)
 	groups.name = "ProfileAttributes"
@@ -416,6 +417,15 @@ static func _ratings(v: VBoxContainer, p: Dictionary, host: Control, across: Arr
 		bn.name = "ProfileBoostNote"
 		bn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		v.add_child(bn)
+
+
+## How wide each of a wide sheet's `columns` of ratings stands (INF for a card with none).
+static func _column_room(host: Control, columns: int) -> float:
+	if columns == 0:
+		return INF
+	var sheet := minf(SHEET_W[1], UiKit.view_width(host) - UiKit.Space.PAD * 2.0)
+	var inside := sheet - UiKit.Space.COLUMN * 2.0 - UiKit.SCROLL_RAIL
+	return (inside - UiKit.Space.BROAD * (columns - 1)) / columns
 
 
 ## His attributes in their four groups (Attributes.GROUPS), each under its own
@@ -454,7 +464,7 @@ static func attr_groups(host: Control, attr: Dictionary, extra: Array = [], boos
 		box.add_child(grid)
 		for key in g[1]:
 			grid.add_child(attr_bar(str(key), Attributes.label(str(key)), float(attr.get(key, 0.0)),
-					boosts.get(key, {}), not boosts.is_empty()))
+					boosts.get(key, {}), not boosts.is_empty(), _column_room(host, across.size())))
 		if gi == Attributes.GROUPS.size() - 1:
 			for row in extra:
 				grid.add_child(row)
@@ -626,9 +636,12 @@ static func _only_club(p: Dictionary, code: String) -> bool:
 ## A rating's row: its label, a bar filled to value out of 99 in attr_colour, and the number.
 ## `boost` (one row of BrainRules.dna_rating_boosts) adds "+N" after the
 ## rating; `reserve` keeps that column on a row without one, so every bar on a
-## card with any boost stays in line.
-static func attr_bar(key: String, label: String, value: float, boost: Dictionary = {}, reserve := false) -> Control:
-	var h := UiParts.bar_row(label, str(int(round(value))), value / 99.0, attr_colour(value), ATTR_W)
+## card with any boost stays in line. `room` is how wide the row will be, when that is known.
+static func attr_bar(key: String, label: String, value: float, boost: Dictionary = {}, reserve := false,
+		room := INF) -> Control:
+	if reserve:
+		room -= UiKit.px(28) + UiKit.Space.ROOM
+	var h := UiParts.bar_row(label, str(int(round(value))), value / 99.0, attr_colour(value), ATTR_W, UiKit.BODY, room)
 	h.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	# His DNA's boost on this rating, in that DNA's tier ink (his DNA list above
 	# says how each plays).

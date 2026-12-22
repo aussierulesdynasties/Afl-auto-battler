@@ -2,11 +2,11 @@ class_name StatsPlayers
 extends RefCounted
 ## Season stats > Players: every player's season across the whole competition
 ## (StatBook), not his ratings. A phone shows one stat at a time as a
-## leaderboard: rank, guernsey, full name, one big figure (visual audit
-## Phase 2). A wide screen adds the table, its columns in football groups with
-## words in the headings; tap a heading to sort (again to reverse). Totals or
-## per game; filters in a sheet (club, position, age, role, trait, games). Tap
-## a player for his season and career.
+## leaderboard: the leader large in his own guernsey, then rank, club, full name
+## and one big figure, each with its bar against the leader's. A wide screen adds
+## the table, its columns in football groups with words in the headings; tap a
+## heading to sort (again to reverse). Totals or per game; filters in a sheet
+## (club, position, age, role, trait, games). Tap a player for his season and career.
 
 ## Column groups: [key, label, [[stat, heading, full name], ...]]. A stat is
 ## a StatBook key, a StatBook rate ("accuracy", ...) or "kh" (kicks to each
@@ -67,35 +67,29 @@ static var _shown := PAGE
 static var _filters := {"club": "", "pos": "", "age": "", "role": "", "trait": "", "games": "1"}
 
 
-## The Players page: a note when records start late, the controls, then the
-## table on a wide screen or the leaderboard on a phone, and the qualifying note.
+## The Players page: what it ranks by, then the table on a wide screen or the
+## leaderboard on a phone, and who a rate ranks.
 static func build(host: Control) -> Control:
 	var v := UiKit.vbox(UiKit.GAP)
 	v.name = "StatsPlayers"
 	var wide: bool = host.call("wide")
 	if not GameState.season_stats.is_empty() and int(GameState.season_stats_from) > 0:
-		var note := UiKit.lbl("Counted from round %d. This career's earlier rounds came before season records were kept."
-				% (int(GameState.season_stats_from) + 1), UiKit.SECONDARY, UiKit.MUTED)
-		note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		v.add_child(note)
+		v.add_child(UiKit.lbl("Counted from round %d. This career's earlier rounds came before season records were kept."
+				% (int(GameState.season_stats_from) + 1), UiKit.BODY))
 	var controls := _controls(host, wide)
 	v.add_child(controls)
 	var rows := _rows()
 	if rows.is_empty():
+		if not wide:
+			v.add_child(_mode(host, wide))
 		var none := UiKit.lbl("No one has played a game yet." if GameState.season_stats.is_empty()
-				else "No players match these filters.", UiKit.BODY, UiKit.MUTED)
+				else "No players match these filters.", UiKit.NAME, UiKit.TEXT, true)
 		none.name = "PlayersEmpty"
 		v.add_child(none)
 		return v
 	_sort_rows(rows)
-	# A phone shows one stat at a time as a leaderboard (visual audit Phase 2,
-	# guide 4.5); a wide screen adds the table, with words in its headings.
 	if wide:
-		var table := _table(host, rows, _columns(host, wide), wide)
-		v.add_child(table)
-		# The controls start where the table starts.
-		controls.custom_minimum_size.x = table.custom_minimum_size.x
-		controls.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		v.add_child(_table(host, rows))
 	else:
 		v.add_child(_board(host, rows))
 	_qualify_note(v)
@@ -105,112 +99,161 @@ static func build(host: Control) -> Control:
 # ---------------------------------------------------------------------------
 # Controls: the stat, totals or per game, filters
 # ---------------------------------------------------------------------------
-## The controls: the stat picker, totals or per game, and the Filters button.
+## The controls: the stat the players are ranked by (the page's heading, and the way
+## to another), the Filters button and, with any set, what is on show. A wide screen
+## has totals or per game on the same line; a phone's list wears them as its tabs.
 static func _controls(host: Control, wide: bool) -> Control:
 	var v := UiKit.vbox(UiKit.Space.CLOSE)
-	var row := UiKit.hbox(UiKit.Space.CLOSE)
+	var row: Container = UiKit.hbox(UiKit.GAP) if wide else HFlowContainer.new()
 	row.name = "PlayersControls"
+	row.add_theme_constant_override("h_separation", UiKit.GAP)
+	row.add_theme_constant_override("v_separation", UiKit.Space.CLOSE)
 	v.add_child(row)
 	# The stat, chosen by its name. The list is a sheet, not a pop-up menu:
 	# forty stats are taller than a phone, and a pop-up menu does not follow
 	# a finger (director's phone playtest, 2026-10-10).
-	var pick := UiKit.btn(_cap(_name_of(_sort)), UiKit.SECONDARY)
+	var pick := StatsSide.drop(_cap(_name_of(_sort)), UiKit.NAME)
 	pick.name = "StatPick"
-	pick.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	pick.clip_text = true
-	pick.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	pick.custom_minimum_size = Vector2(280 if wide else 0, 44)
+	pick.custom_minimum_size = Vector2(300 if wide else 0, 44)
 	pick.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN if wide else Control.SIZE_EXPAND_FILL
 	pick.pressed.connect(func(): open_stats(host))
 	row.add_child(pick)
-	# Totals or per game: one line of words, the current one underlined.
-	var mode := UiKit.segmented("StatMode", [["total", "Totals"], ["per_game", "Per game"]],
-			"per_game" if _per_game else "total", func(key: String):
-				_per_game = key == "per_game"
-				host.call("refresh"))
-	row.add_child(mode)
 	var active := _active_text()
-	var fb := UiKit.btn("Filters" if active == "" else "Filters (%d)" % _active_count(), UiKit.SECONDARY)
+	if wide:
+		row.add_child(_mode(host, wide))
+		var gap := Control.new()
+		gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		row.add_child(gap)
+		if active != "":
+			row.add_child(_showing(host, active, wide))
+	var fb := UiKit.btn("Filters" if active == "" else "Filters (%d)" % _active_count(), UiKit.BODY)
 	fb.name = "FiltersToggle"
 	fb.custom_minimum_size = Vector2(96, 44)
 	fb.pressed.connect(func(): open_filters(host))
 	row.add_child(fb)
-	if active != "":
-		var h := UiKit.hbox(UiKit.GAP)
-		var t := UiKit.lbl("Showing " + active, UiKit.SECONDARY, UiKit.TEXT)
-		t.name = "ActiveFilters"
-		t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		h.add_child(t)
-		var reset := UiKit.btn("Reset", UiKit.SECONDARY)
-		reset.name = "FiltersReset"
-		reset.flat = true
-		reset.custom_minimum_size = Vector2(72, 44)
-		reset.pressed.connect(func():
-			reset_filters()
-			host.call("refresh"))
-		h.add_child(reset)
-		v.add_child(h)
+	if active != "" and not wide:
+		v.add_child(_showing(host, active, wide))
 	return v
 
 
-## Every stat as a sheet over the list, each group's stats under its name;
-## the list scrolls under a finger and a tap on a stat ranks by it.
+## Totals or per game: one line of words, the current one underlined.
+static func _mode(host: Control, wide: bool) -> HBoxContainer:
+	var m := UiKit.segmented("StatMode", [["total", "Totals"], ["per_game", "Per game"]],
+			"per_game" if _per_game else "total", func(key: String):
+				_per_game = key == "per_game"
+				host.call("refresh"))
+	if not wide:
+		StatsSide.head_board(m)
+		for b in m.get_children():
+			(b as Control).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	return m
+
+
+## The filters in force, in words, and the way back to everyone.
+static func _showing(host: Control, active: String, wide: bool) -> Control:
+	var h := UiKit.hbox(UiKit.Space.ROOM)
+	var said := "Showing " + active
+	var t := UiKit.line(said, UiKit.BODY) if wide else UiKit.lbl(said, UiKit.BODY)
+	t.name = "ActiveFilters"
+	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	t.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	h.add_child(t)
+	var reset := UiKit.btn("Reset", UiKit.BODY)
+	reset.name = "FiltersReset"
+	reset.custom_minimum_size = Vector2(80, 44)
+	reset.pressed.connect(func():
+		reset_filters()
+		host.call("refresh"))
+	h.add_child(reset)
+	return h
+
+
+## Where the stat sheet's columns of groups start on a wide screen, after the first
+## group's line across the top, and each one's share of the width: the first holds the
+## longest names.
+const STAT_STACKS := {1: 1.24, 4: 1.0, 7: 1.0}
+
+
+## Every stat as a sheet over the list, two to a line under its group's name; a wide
+## screen stands the groups in three columns of a height, the player rating over them.
+## A tap on a stat ranks by it.
 static func open_stats(host: Control) -> void:
-	var box := UiKit.modal_box(host, 520.0, 0.0)
+	var wide: bool = host.call("wide")
+	var box := UiKit.modal_box(host, 1160.0 if wide else 520.0, 0.0)
 	var overlay: Control = box["overlay"]
 	overlay.name = "StatSheet"
 	UiKit.close_on_outside_tap(box)
 	host.call("open_sheet", overlay)
 	var v: VBoxContainer = box["body"]
-	v.add_child(UiKit.heading("Rank players by", UiKit.TITLE))
-	for g in GROUPS:
-		var head := UiKit.lbl(str(g[1]), UiKit.SECONDARY, UiKit.MUTED)
+	v.add_child(UiKit.sheet_title("Rank players by"))
+	var side := UiKit.hbox(UiKit.Space.SPREAD)
+	var stack: Container = null
+	for i in range(GROUPS.size()):
+		var g: Array = GROUPS[i]
+		var alone := wide and i == 0
+		if alone:
+			# One stat needs no column: it stands beside its group's name.
+			stack = UiKit.hbox(UiKit.Space.PAD)
+			v.add_child(stack)
+			v.add_child(UiKit.rule())
+		elif stack == null or (wide and STAT_STACKS.has(i)):
+			stack = UiKit.vbox(UiKit.Space.CLOSE)
+			stack.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			stack.size_flags_stretch_ratio = float(STAT_STACKS.get(i, 1.0))
+			side.add_child(stack)
+		if stack.get_child_count() > 0:
+			stack.add_child(UiKit.spacer(UiKit.Space.SLIM))
+		var head := UiKit.subhead(str(g[1]))
 		head.name = "StatGroup_" + str(g[0])
-		v.add_child(head)
+		if alone:
+			head.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+			head.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			head.autowrap_mode = TextServer.AUTOWRAP_OFF
+		stack.add_child(head)
+		var options := []
 		for c in g[2]:
-			var key := str(c[0])
-			var b := UiKit.btn(_cap(str(c[2])), UiKit.NAME)
-			b.name = "Stat_" + key
-			b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-			b.custom_minimum_size = Vector2(0, 48)
-			UiKit.paint_choice(b, key == _sort)
-			b.pressed.connect(func():
-				pick_stat(key)
-				host.call("close_sheet")
-				host.call("refresh"))
-			v.add_child(b)
+			options.append([str(c[0]), _cap(str(c[2]))])
+		var grid := UiKit.choice_grid("Stat", options, _sort, mini(2, options.size()), func(key: String):
+			pick_stat(key)
+			host.call("close_sheet")
+			host.call("refresh"))
+		grid.name = "StatChoices_" + str(g[0])
+		if wide:
+			for b in grid.get_children():
+				(b as Control).custom_minimum_size.y = 36
+		if alone:
+			grid.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+			grid.custom_minimum_size.x = 200.0 * UiKit.text_scale
+		stack.add_child(grid)
+	v.add_child(side)
 	var done := UiKit.btn("Close", UiKit.NAME)
 	done.name = "StatSheetClose"
-	done.custom_minimum_size = Vector2(0, 48)
+	UiParts.foot(box["footer"], null, [done], wide)
 	done.pressed.connect(func(): host.call("close_sheet"))
-	box["footer"].add_child(done)
 
 
-## The filters as a sheet over the list: one picker a line, Reset and Done.
+## The filters as a sheet over the list, which follows each choice as it is made.
 static func open_filters(host: Control) -> void:
-	var box := UiKit.modal_box(host, 520.0, 0.0)
+	var wide: bool = host.call("wide")
+	var box := UiKit.modal_box(host, 760.0 if wide else 520.0, 0.0)
 	var overlay: Control = box["overlay"]
 	overlay.name = "FiltersSheet"
 	UiKit.close_on_outside_tap(box)
 	host.call("open_sheet", overlay)
 	var v: VBoxContainer = box["body"]
-	v.add_child(UiKit.heading("Filters", UiKit.TITLE))
-	var list := _filter_row(host)
-	v.add_child(list)
+	v.add_child(UiKit.sheet_title("Filters"))
+	v.add_child(_filter_row(host, wide))
 	var reset := UiKit.btn("Reset", UiKit.NAME)
 	reset.name = "FiltersSheetReset"
-	reset.custom_minimum_size = Vector2(0, 48)
 	reset.pressed.connect(func():
 		reset_filters()
 		host.call("close_sheet")
 		host.call("refresh"))
-	box["footer"].add_child(reset)
 	var done := UiKit.btn("Done", UiKit.NAME, true)
 	done.name = "FiltersDone"
-	done.custom_minimum_size = Vector2(0, 48)
 	done.pressed.connect(func(): host.call("close_sheet"))
-	box["footer"].add_child(done)
+	UiParts.foot(box["footer"], null, [reset, done], wide)
 
 
 ## Rank by a stat: it leads, most first, and its group is the table's.
@@ -233,92 +276,78 @@ static func pick_stat(key: String) -> void:
 # ---------------------------------------------------------------------------
 # The leaderboard (a phone): one stat, ranked
 # ---------------------------------------------------------------------------
-## The phone leaderboard: a row per player up to the page, with Show more.
+## The phone leaderboard: totals or per game as its tabs, a row per player up to the
+## page, every bar on the leader's scale, then Show more.
 static func _board(host: Control, list: Array) -> Control:
 	var v := UiKit.vbox(0)
 	v.name = "PlayersBoard"
-	for i in range(mini(_shown, list.size())):
-		if i > 0:
-			v.add_child(UiKit.rule())
-		v.add_child(_board_row(host, list[i], i + 1))
-	if list.size() > _shown:
-		var more := UiKit.btn("Show %d more of %d" % [mini(PAGE, list.size() - _shown), list.size()], UiKit.SECONDARY)
-		more.name = "PlayersMore"
-		more.custom_minimum_size = Vector2(0, 44)
-		more.pressed.connect(func():
-			_shown += PAGE
-			# The rows on show stay where they are; the next page comes in under them.
-			host.call("refresh", true))
-		v.add_child(UiKit.spacer(UiKit.GAP))
-		v.add_child(more)
+	v.add_child(_mode(host, false))
+	var n := mini(_shown, list.size())
+	var most := _most(list)
+	var rank_w := ceilf(StatsSide.wide(str(n), UiKit.BODY))
+	for i in range(n):
+		v.add_child(_board_row(host, list[i], i + 1, most, rank_w))
+	_show_more(host, v, list)
 	return v
 
 
-## One man: rank, guernsey, his full name with his club and games under it,
-## and the stat big at the right with the other way of counting it beneath.
-static func _board_row(host: Control, row: Dictionary, rank: int) -> Control:
-	var b := Button.new()
-	b.name = "PlayerRow_" + str(row["id"])
-	b.mouse_filter = Control.MOUSE_FILTER_PASS
-	_editorial(b, str(row["club"]) == GameState.my_club)
-	b.pressed.connect(func(): open_player(host, str(row["id"])))
-	var m := MarginContainer.new()
-	m.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	for side in ["margin_left", "margin_right"]:
-		m.add_theme_constant_override(side, 8)
-	for side in ["margin_top", "margin_bottom"]:
-		m.add_theme_constant_override(side, 6)
-	b.add_child(m)
-	var h := UiKit.hbox(UiKit.Space.ROOM)
-	m.add_child(h)
+## The way to the next page of players, under the rows on show.
+static func _show_more(host: Control, v: Control, list: Array) -> void:
+	if list.size() <= _shown:
+		return
+	var more := UiKit.btn("Show %d more of %d" % [mini(PAGE, list.size() - _shown), list.size()], UiKit.BODY)
+	more.name = "PlayersMore"
+	more.custom_minimum_size = Vector2(0, 48)
+	more.pressed.connect(func():
+		_shown += PAGE
+		# The rows on show stay where they are; the next page comes in under them.
+		host.call("refresh", true))
+	v.add_child(UiKit.spacer(UiKit.GAP))
+	v.add_child(more)
+
+
+## The best figure of those the list ranks: every bar's full length.
+static func _most(list: Array) -> float:
+	var top := 0.0
+	for r in list:
+		if qualifies(r, _sort):
+			top = maxf(top, value(r, _sort, _per_game))
+	return top
+
+
+## How far along the leader's bar a figure is (0 where it isn't ranked).
+static func _share(row: Dictionary, most: float) -> float:
+	var x := value(row, _sort, _per_game)
+	return clampf(x / most, 0.0, 1.0) if most > 0.0 and x > 0.0 and qualifies(row, _sort) else 0.0
+
+
+## One man: his rank, his club's guernsey, his full name with his club and games under
+## it, the stat big at the right with the other way of counting it beneath, and its bar
+## along the foot. The leader stands taller, his own number on the guernsey.
+static func _board_row(host: Control, row: Dictionary, rank: int, most: float, rank_w: float) -> Control:
 	var club := str(row["club"])
-	var mine := club == GameState.my_club
-	var pos := UiKit.line(str(rank), UiKit.SECONDARY, UiKit.TEXT, true)
-	pos.name = "Rank"
-	pos.custom_minimum_size.x = 26
-	pos.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	pos.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	h.add_child(pos)
-	if club != "":
-		var marker := UiKit.club_marker(club, 22.0)
-		marker.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		h.add_child(marker)
-	var who := UiKit.vbox(0)
-	who.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	who.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	h.add_child(who)
-	who.add_child(UiKit.name_label(str(row["name"]), UiKit.NAME, UiKit.TEXT, true))
+	var share := _share(row, most)
+	var first := rank == 1 and share > 0.0
 	var games := int(row["games"])
-	var meta := "%s · %d %s" % [club, games, "game" if games == 1 else "games"]
+	var meta := "%s · %d %s" % [GameDB.club_short(club) if club != "" else "No club", games, "game" if games == 1 else "games"]
 	if bool(row["moved"]):
 		meta += " · two clubs"
-	# His club's code in its strongest real colour that reads (2026-11-06).
-	var sub := UiKit.line(meta, UiKit.SECONDARY, StatsSide.code_ink(club))
+	# His club in its strongest real colour that reads (2026-11-06).
+	var sub := UiKit.lbl(meta, UiKit.SECONDARY, StatsSide.code_ink(club))
 	sub.name = "Meta"
-	who.add_child(sub)
-	var key := _sort
-	var v := value(row, key, _per_game)
-	var fig_box := UiKit.vbox(0)
-	fig_box.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	h.add_child(fig_box)
-	var quiet: bool = v <= 0.0 or not qualifies(row, key)
-	var fig := UiKit.figure(fmt(v, key, _per_game) + ("%" if StatBook.RATES.has(key) and v >= 0.0 else ""),
-			UiKit.NUMBER, UiKit.MUTED if quiet else (UiKit.club_vivid(club) if mine else UiKit.TEXT))
-	fig.name = "Cell_" + key
-	fig.custom_minimum_size.x = 64
-	fig.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	fig_box.add_child(fig)
-	var under := _under(row, key)
-	if under != "":
-		var u := UiKit.line(under, UiKit.SECONDARY, UiKit.MUTED)
-		u.name = "Under"
-		u.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		fig_box.add_child(u)
-	for n in m.find_children("*", "Control", true, false):
-		n.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	m.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	b.custom_minimum_size.y = maxf(56.0, m.get_combined_minimum_size().y)
+	var b := StatsSide.man_row({"club": club, "num": int((row["p"] as Dictionary).get("num", 0)), "name": str(row["name"]),
+			"place": rank, "place_w": rank_w, "first": first, "band": rank % 2 == 1, "line": sub,
+			"figure": _shown_text(row, _sort), "figure_name": "Cell_" + _sort, "faint": share <= 0.0,
+			"under": _under(row, _sort), "share": share})
+	b.name = "PlayerRow_" + str(row["id"])
+	b.pressed.connect(func(): open_player(host, str(row["id"])))
 	return b
+
+
+## A row's figure for a stat as shown, a rate with its sign.
+static func _shown_text(row: Dictionary, key: String) -> String:
+	var v := value(row, key, _per_game)
+	return fmt(v, key, _per_game) + ("%" if StatBook.RATES.has(key) and v >= 0.0 else "")
 
 
 ## The small figure under the big one: a count the other way (a game, or in
@@ -344,9 +373,8 @@ static func _under(row: Dictionary, key: String) -> String:
 static func _qualify_note(v: Control) -> void:
 	if QUALIFY.has(_sort):
 		var q := UiKit.lbl("Ranked by %s among players with at least %d %s so far." % [_name_of(_sort),
-				int(qualify_min(_sort)), qualify_noun(_sort, int(qualify_min(_sort)))], UiKit.SECONDARY, UiKit.MUTED)
+				int(qualify_min(_sort)), qualify_noun(_sort, int(qualify_min(_sort)))], UiKit.BODY)
 		q.name = "PlayersQualify"
-		q.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		v.add_child(q)
 
 
@@ -360,10 +388,11 @@ static func pick_group(key: String) -> void:
 			_shown = PAGE
 
 
-## The filters: club, position, age, role, Football DNA and games, one picker each.
-static func _filter_row(host: Control) -> Control:
-	var flow := UiKit.vbox(UiKit.GAP)
-	flow.name = "FilterRow"
+## The filters, each under its name: a picker for the long lists (club, role, Football
+## DNA), every option on show for the short ones (position, age, games).
+static func _filter_row(host: Control, wide := false) -> Control:
+	var out := UiKit.vbox(UiKit.Space.ROOM)
+	out.name = "FilterRow"
 	var clubs := [["", "All clubs"]]
 	for code in GameState.season.lists:
 		clubs.append([str(code), GameDB.club_name(str(code))])
@@ -386,11 +415,38 @@ static func _filter_row(host: Control) -> Control:
 		return str(a[1]) < str(b[1])
 	roles.sort_custom(by_label)
 	traits.sort_custom(by_label)
-	for f in [["club", clubs], ["pos", POSITIONS], ["age", AGES], ["role", roles], ["trait", traits], ["games", GAMES]]:
-		var d := _dropdown(host, str(f[0]), f[1])
-		d.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		flow.add_child(d)
-	return flow
+	var pickers := {"club": ["Club", clubs], "role": ["Role", roles], "trait": ["Football DNA", traits]}
+	var row := UiKit.hbox(UiKit.Space.COLUMN)
+	if wide:
+		out.add_child(row)
+	for key in ["club", "pos", "age", "games", "role", "trait"]:
+		var part := UiKit.vbox(UiKit.Space.THIN)
+		part.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var into: Container = row if wide and pickers.has(key) else out
+		into.add_child(part)
+		if pickers.has(key):
+			part.add_child(UiKit.subhead(str(pickers[key][0])))
+			part.add_child(_dropdown(host, key, pickers[key][1]))
+			continue
+		var short: Array = {"pos": ["Position", POSITIONS, 5], "age": ["Age", AGES, 5], "games": ["Games", GAMES, 4]}[key]
+		part.add_child(UiKit.subhead(str(short[0])))
+		part.add_child(_choices(host, key, short[1], int(short[2]) if wide else (2 if key == "games" else 3)))
+	return out
+
+
+## The key a filter's "everyone" option has in the choices' names.
+const ANY := "any"
+
+
+## A filter whose options are few enough to all be on show.
+static func _choices(host: Control, key: String, options: Array, columns: int) -> Control:
+	var shown := []
+	for o in options:
+		shown.append([ANY if str(o[0]) == "" else str(o[0]), str(o[1])])
+	return UiKit.choice_grid("Filter_" + key, shown, ANY if str(_filters[key]) == "" else str(_filters[key]), columns,
+			func(k: String):
+				set_filter(key, "" if k == ANY else k)
+				host.call("refresh"))
 
 
 ## A filter picker that sets its filter and refreshes.
@@ -627,169 +683,193 @@ static func sorted_rows() -> Array:
 # ---------------------------------------------------------------------------
 # The table
 # ---------------------------------------------------------------------------
-## The columns on show: the chosen group, then (on a wide screen) the groups
-## after it, as many whole groups as the width holds.
-static func _columns(host: Control, wide: bool) -> Array:
-	var start := 0
+## A table row with a pointer: a figure over its bar in the ranked column.
+const TABLE_ROW_H := 36.0
+## The gap before each group of columns, and before the figures.
+const GROUP_GAP := 14.0
+## The clear space after a figure in its column.
+const FIG_PAD := 6
+## The narrowest a stat's column gets.
+const STAT_W := 52.0
+## A position as the table says it.
+const POS_WORD := {"DEF": "Def", "MID": "Mid", "RUCK": "Ruck", "FWD": "Fwd"}
+
+
+## The columns that say who he is, each as wide as what it holds: {rank, name, club,
+## pos, age, games}. `tight` writes his club as its three letters.
+static func _who_widths(list: Array, tight: bool) -> Dictionary:
+	var name_w := 120.0
+	var club_w := StatsSide.wide("Club", UiKit.FINE)
+	for r in list:
+		name_w = maxf(name_w, StatsSide.wide(str(r["name"]), UiKit.BODY))
+		club_w = maxf(club_w, StatsSide.wide(_club_text(r, tight), UiKit.BODY))
+	return {"rank": StatsSide.EDGE + UiKit.Space.CLOSE + ceilf(StatsSide.wide(str(maxi(10, list.size())), UiKit.BODY)),
+			"name": UiKit.GAP + StatsLadder.NAME_INSET + ceilf(name_w) + UiKit.Space.LOOSE,
+			"club": ceilf(club_w) + UiKit.Space.LOOSE, "pos": ceilf(StatsSide.wide("Ruck", UiKit.BODY)) + UiKit.GAP,
+			"age": ceilf(StatsSide.wide("Age", UiKit.BODY)) + FIG_PAD,
+			"games": ceilf(StatsSide.wide("Games ↓", UiKit.FINE)) + UiKit.GAP}
+
+
+## His club in the table, starred when he has played for two this season.
+static func _club_text(row: Dictionary, tight: bool) -> String:
+	var club := str(row["club"])
+	return (club if tight else GameDB.club_short(club)) + ("*" if bool(row["moved"]) else "")
+
+
+## A stat's column: as wide as the longest word of its heading and its widest figure.
+static func _stat_w(list: Array, key: String, full: String) -> float:
+	var w := STAT_W
+	for word in full.split(" ", false):
+		w = maxf(w, StatsSide.wide(_cap(word) + (" ↓" if key == _sort else ""), UiKit.FINE) + FIG_PAD + UiKit.Space.THIN)
+	for r in list:
+		w = maxf(w, StatsSide.wide(fmt(value(r, key, _per_game), key, _per_game), UiKit.BODY) + FIG_PAD + UiKit.Space.THIN)
+	return ceilf(w)
+
+
+## A group's columns, [stat, full name, group, width] each.
+static func _group_columns(list: Array, g: Array) -> Array:
+	var out := []
+	for c in g[2]:
+		out.append([str(c[0]), str(c[2]), str(g[1]), _stat_w(list, str(c[0]), str(c[2]))])
+	return out
+
+
+## How wide columns of _group_columns are together.
+static func _columns_w(cols: Array) -> float:
+	var w := GROUP_GAP
+	for c in cols:
+		w += float(c[3])
+	return w
+
+
+## Where the chosen group is in GROUPS.
+static func _group_at() -> int:
 	for i in range(GROUPS.size()):
 		if str(GROUPS[i][0]) == _group:
-			start = i
-	var cols := []
-	var room: float = float(host.call("content_width")) - (480.0 if wide else 190.0)
-	var w := _col_w(wide)
-	for j in range(GROUPS.size()):
-		var g: Array = GROUPS[(start + j) % GROUPS.size()]
-		var need := float((g[2] as Array).size()) * w + _group_gap(wide)
-		if j > 0 and (not wide or need > room):
+			return i
+	return 0
+
+
+## The columns on show: the chosen group, then as many whole groups after it as the
+## room holds. A group wider than the room gives up its last stats, then its first,
+## never the ranked one: ranking by a stat brings it back.
+static func _columns(list: Array, room: float) -> Array:
+	var cols := _group_columns(list, GROUPS[_group_at()])
+	while cols.size() > 1 and _columns_w(cols) > room:
+		cols.remove_at(0 if str(cols[-1][0]) == _sort else cols.size() - 1)
+	room -= _columns_w(cols)
+	for j in range(1, GROUPS.size()):
+		var part := _group_columns(list, GROUPS[(_group_at() + j) % GROUPS.size()])
+		if _columns_w(part) > room:
 			break
-		for c in g[2]:
-			cols.append([str(c[0]), str(c[1]), str(c[2]), str(g[1])])
-		room -= need
+		cols.append_array(part)
+		room -= _columns_w(part)
 	return cols
-
-
-## A stat column's width.
-static func _col_w(wide: bool) -> float:
-	return 92.0 if wide else 34.0
-
-
-## The club column's width.
-static func _club_w(wide: bool) -> float:
-	return 120.0 if wide else 38.0
-
-
-## The games column's width.
-static func _games_w(wide: bool) -> float:
-	return 56.0 if wide else 28.0
-
-
-## A name as the table shows it: in full on a wide screen, "N. Daicos" on a
-## phone so the surname is never cut.
-static func _table_name(name: String, wide: bool) -> String:
-	if wide:
-		return name
-	var at := name.find(" ")
-	return name if at <= 0 else name.substr(0, 1) + ". " + name.substr(at + 1)
-
-
-## The look (director, 2026-10-07: "functional, but ugly"): rows banded
-## faintly instead of ruled, numbers right-aligned under right-aligned
-## headings, the rank in its own muted column, each group's name over its
-## columns with a gap between groups, and zeros muted so what a player did
-## stands out.
-## A row is a tap target: thumb-sized (40 px) on a phone, 32 px with a
-## pointer on a wide screen.
-static func _row_h(wide: bool) -> float:
-	return 32.0 if wide else 40.0
-
-
-## Widths that shrink on a phone, so a surname still fits beside one group.
-static func _rank_w(wide: bool) -> float:
-	return 30.0 if wide else 22.0
-
-
-## The gap after the rank.
-static func _rank_gap(wide: bool) -> float:
-	return 10.0 if wide else 6.0
-
-
-## The gap between column groups.
-static func _group_gap(wide: bool) -> float:
-	return 14.0 if wide else 6.0
-
-
-## The room after the last column.
-static func _tail(wide: bool) -> float:
-	return 8.0 if wide else 4.0
 
 
 ## The wide table: group names over their columns, sortable headings, then
 ## a row per player up to the page, with Show more.
-static func _table(host: Control, list: Array, cols: Array, wide: bool) -> Control:
+static func _table(host: Control, list: Array) -> Control:
 	var v := UiKit.vbox(0)
 	v.name = "PlayersTable"
-	var w := _col_w(wide)
-	var name_w := _name_w(list)
-	var total := _rank_w(wide) + _rank_gap(wide) + name_w + _club_w(wide) + 96.0 + _games_w(wide) + _tail(wide)
+	var shown := list.slice(0, mini(_shown, list.size()))
+	var room := float(host.call("content_width")) - UiKit.GAP
+	var need := _columns_w(_group_columns(shown, GROUPS[_group_at()]))
+	var who := {}
+	var lead := 0.0
+	var tight := false
+	for t in [false, true]:
+		tight = t
+		who = _who_widths(shown, tight)
+		lead = 0.0
+		for k in who:
+			lead += float(who[k])
+		if lead + need <= room:
+			break
+	var cols := _columns(shown, room - lead)
+	var total := lead
 	var seen := ""
 	for c in cols:
-		if str(c[3]) != seen:
-			total += _group_gap(wide)
-			seen = str(c[3])
-		total += w
-	v.custom_minimum_size.x = total
-	v.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	# Each group's name over its columns, a rule under it spanning just them, so
-	# the name reads as the group's (alone, centred, "Disposals" sat over Kicks).
+		if str(c[2]) != seen:
+			total += GROUP_GAP
+			seen = str(c[2])
+		total += float(c[3])
+	# The figures' columns share what is left over, so the table is the page's column
+	# wide whichever stats it shows.
+	for i in range(cols.size()):
+		cols[i][3] = float(cols[i][3]) + StatsLadder.part(room - total, cols.size(), i)
+	v.add_child(_table_head(host, who, lead, cols))
+	var most := _most(list)
+	for i in range(shown.size()):
+		v.add_child(_row(host, shown[i], i + 1, cols, who, most, tight))
+	_show_more(host, v, list)
+	for r in shown:
+		if bool(r["moved"]):
+			v.add_child(UiKit.spacer(UiKit.GAP))
+			v.add_child(UiKit.lbl("* Has played for two clubs this season.", UiKit.BODY))
+			break
+	return v
+
+
+## The table's heads on their board: each group's name over its columns, a rule under
+## it spanning just them (alone, centred, "Disposals" sat over Kicks), then the
+## headings, in words, that sort.
+static func _table_head(host: Control, who: Dictionary, lead: float, cols: Array) -> Control:
+	var v := UiKit.vbox(0)
+	StatsSide.head_board(v)
 	var groups := UiKit.hbox(0)
 	groups.name = "PlayersGroups"
-	groups.add_child(_fixed(_rank_w(wide) + _rank_gap(wide)))
-	groups.add_child(_fixed(name_w))
-	groups.add_child(_fixed(_club_w(wide) + (96.0 if wide else 0.0) + _games_w(wide)))
+	v.add_child(UiKit.spacer(UiKit.Space.TIGHT))
+	v.add_child(groups)
+	groups.add_child(_fixed(lead))
 	var at := 0
 	while at < cols.size():
-		var g := str(cols[at][3])
-		var n := 0
-		while at + n < cols.size() and str(cols[at + n][3]) == g:
-			n += 1
-		groups.add_child(_fixed(_group_gap(wide)))
-		var span := UiKit.vbox(UiKit.Space.THIN)
+		var g := str(cols[at][2])
+		var w := 0.0
+		while at < cols.size() and str(cols[at][2]) == g:
+			w += float(cols[at][3])
+			at += 1
+		groups.add_child(_fixed(GROUP_GAP))
+		var span := UiKit.vbox(UiKit.Space.HAIR)
 		span.name = "PlayersGroup_" + g
-		span.custom_minimum_size.x = w * n
-		var gl := UiKit.ellipsis(g, UiKit.SMALL, UiKit.MUTED, true)
+		span.custom_minimum_size.x = w
+		# A group of one says it all in its heading.
+		var gl := UiKit.fit_line(PackedStringArray([g]), UiKit.SECONDARY, UiKit.HEAD, true)
 		gl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		span.add_child(gl)
 		span.add_child(UiKit.rule())
 		groups.add_child(span)
-		at += n
-	groups.add_child(_fixed(_tail(wide)))
-	v.add_child(groups)
 	var head := UiKit.hbox(0)
 	head.name = "PlayersHeader"
-	head.custom_minimum_size.y = 44
-	head.add_child(_cell("#", _rank_w(wide), UiKit.MUTED, UiKit.SMALL, false, HORIZONTAL_ALIGNMENT_RIGHT))
-	head.add_child(_fixed(_rank_gap(wide)))
-	var who := UiKit.line("Player", UiKit.SMALL, UiKit.MUTED)
-	who.custom_minimum_size.x = name_w
-	head.add_child(who)
-	head.add_child(_cell("Club", _club_w(wide), UiKit.MUTED, UiKit.SMALL, false, HORIZONTAL_ALIGNMENT_LEFT))
-	if wide:
-		head.add_child(_cell("Pos", 56.0, UiKit.MUTED, UiKit.SMALL, false, HORIZONTAL_ALIGNMENT_LEFT))
-		head.add_child(_cell("Age", 40.0, UiKit.MUTED, UiKit.SMALL, false, HORIZONTAL_ALIGNMENT_RIGHT))
-	head.add_child(_sort_button(host, "games", "Games", "games played", _games_w(wide)))
+	v.add_child(head)
+	head.add_child(_head_word("#", float(who["rank"]), HORIZONTAL_ALIGNMENT_RIGHT))
+	head.add_child(_head_word("Player", float(who["name"]), HORIZONTAL_ALIGNMENT_LEFT, UiKit.GAP + StatsLadder.NAME_INSET))
+	head.add_child(_head_word("Club", float(who["club"]), HORIZONTAL_ALIGNMENT_LEFT))
+	head.add_child(_head_word("Pos", float(who["pos"]), HORIZONTAL_ALIGNMENT_LEFT))
+	head.add_child(_head_word("Age", float(who["age"]), HORIZONTAL_ALIGNMENT_RIGHT, 0, FIG_PAD))
+	head.add_child(_sort_button(host, "games", "Games", "games played", float(who["games"])))
 	var last_group := ""
 	for c in cols:
-		if str(c[3]) != last_group:
-			head.add_child(_fixed(_group_gap(wide)))
-			last_group = str(c[3])
-		head.add_child(_sort_button(host, str(c[0]), _cap(str(c[2])), str(c[2]), w))
-	head.add_child(_fixed(_tail(wide)))
-	for n in head.get_children():
-		(n as Control).size_flags_vertical = Control.SIZE_SHRINK_END
-	v.add_child(head)
-	v.add_child(UiKit.rule())
-	for i in range(mini(_shown, list.size())):
-		v.add_child(_row(host, list[i], i + 1, cols, wide, name_w))
-	if list.size() > _shown:
-		var more := UiKit.btn("Show %d more of %d" % [mini(PAGE, list.size() - _shown), list.size()], UiKit.SECONDARY)
-		more.name = "PlayersMore"
-		more.custom_minimum_size = Vector2(0, 44)
-		more.pressed.connect(func():
-			_shown += PAGE
-			# The rows on show stay where they are; the next page comes in under them.
-			host.call("refresh", true))
-		v.add_child(UiKit.spacer(UiKit.GAP))
-		v.add_child(more)
+		if str(c[2]) != last_group:
+			head.add_child(_fixed(GROUP_GAP))
+			last_group = str(c[2])
+		head.add_child(_sort_button(host, str(c[0]), _cap(str(c[1])), str(c[1]), float(c[3])))
 	return v
 
 
-## The name column: the longest name on show, plus a gutter.
-static func _name_w(list: Array) -> float:
-	var widest := 120.0
-	for i in range(mini(_shown, list.size())):
-		var n := str(list[i]["name"])
-		widest = maxf(widest, UiKit.BOLD.get_string_size(n, HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.px(UiKit.SMALL)).x)
-	return ceilf(widest) + 24.0
+## A heading that doesn't sort, on the same line as those that do.
+static func _head_word(text: String, w: float, align: int, left := 0, right := 0) -> Label:
+	var l := UiKit.line(text, UiKit.FINE, UiKit.MUTED, true)
+	l.custom_minimum_size.x = w
+	l.horizontal_alignment = align as HorizontalAlignment
+	l.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+	l.size_flags_vertical = Control.SIZE_FILL
+	var sb := StyleBoxEmpty.new()
+	sb.content_margin_left = left
+	sb.content_margin_right = right
+	sb.content_margin_bottom = UiKit.Space.CLOSE
+	l.add_theme_stylebox_override("normal", sb)
+	return l
 
 
 ## An empty spacer of a fixed width.
@@ -813,19 +893,17 @@ static func _name_of(key: String) -> String:
 static func _sort_button(host: Control, key: String, text: String, full: String, w: float) -> Button:
 	var b := Button.new()
 	b.name = "Sort_" + key
-	b.text = text + ("" if key != _sort else (" ↓" if _desc else " ↑"))
-	b.flat = true
-	b.custom_minimum_size = Vector2(w, 0)
+	var on := key == _sort
+	b.text = text + ("" if not on else ("\u00a0↓" if _desc else "\u00a0↑"))
+	b.custom_minimum_size = Vector2(w, StatsLadder.HEAD_TAP_H)
 	b.alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	# A heading in words wraps to a second line rather than being cut, and
-	# sits on the row's one baseline (no padding, bottom-aligned).
+	b.mouse_filter = Control.MOUSE_FILTER_PASS
+	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	# A heading in words wraps to a second line rather than being cut.
 	b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	for state in ["normal", "hover", "pressed", "hover_pressed", "focus"]:
-		b.add_theme_stylebox_override(state, StyleBoxEmpty.new())
-	UiKit.set_font_size(b, UiKit.SMALL)
-	b.add_theme_color_override("font_color", UiKit.TEXT if key == _sort else UiKit.MUTED)
-	# The same face as the plain headings beside it; the sort key in bold.
-	b.add_theme_font_override("font", UiKit.BOLD if key == _sort else UiKit.FONT)
+	UiKit.set_font_size(b, UiKit.FINE)
+	b.add_theme_font_override("font", UiKit.BOLD)
+	StatsLadder.paint_head(b, on, on, 0, FIG_PAD)
 	b.tooltip_text = "Sort by %s" % full
 	b.pressed.connect(func():
 		sort_by(key)
@@ -842,85 +920,81 @@ static func sort_by(key: String) -> void:
 		_desc = true
 
 
-## A leaderboard row is editorial (guide 3, 4.2): no surface of its own, a
-## rule between rows; your club's row in your colour; a pointer lifts it a shade.
-static func _editorial(b: Button, mine: bool) -> void:
-	var base := StyleBoxFlat.new()
-	base.bg_color = Color(0, 0, 0, 0)
-	if mine:
-		UiKit.mark_your_row(base, GameState.my_club)
-	var over := UiKit.row_hover()
-	for sb in [base, over]:
-		(sb as StyleBoxFlat).set_content_margin_all(0)
-	b.add_theme_stylebox_override("normal", base)
-	b.add_theme_stylebox_override("hover", over)
-	b.add_theme_stylebox_override("pressed", over)
-	b.add_theme_stylebox_override("hover_pressed", over)
-	b.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
-
-
-## A table row's band: every other row a faint flat surface; a pointer over any
-## row lifts it a shade.
-static func _band(b: Button, odd: bool) -> void:
-	var base := StyleBoxFlat.new()
-	base.bg_color = UiKit.PANEL if odd else Color(0, 0, 0, 0)
-	var over := StyleBoxFlat.new()
-	over.bg_color = UiKit.PANEL_ALT
-	for sb in [base, over]:
-		(sb as StyleBoxFlat).set_content_margin_all(0)
-	b.add_theme_stylebox_override("normal", base)
-	b.add_theme_stylebox_override("hover", over)
-	b.add_theme_stylebox_override("pressed", over)
-	b.add_theme_stylebox_override("hover_pressed", over)
-	b.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
-
-
-## A player's table row: rank, name, club, the figures; a tap opens his season.
-static func _row(host: Control, row: Dictionary, rank: int, cols: Array, wide: bool, name_w: float) -> Control:
+## A player's table row: rank, his club's guernsey and his name, club, the figures; the
+## ranked one is bold over its bar. A tap opens his season.
+static func _row(host: Control, row: Dictionary, rank: int, cols: Array, who: Dictionary, most: float,
+		tight: bool) -> Control:
+	var club := str(row["club"])
+	var p: Dictionary = row["p"]
 	var b := Button.new()
 	b.name = "PlayerRow_" + str(row["id"])
-	b.custom_minimum_size.y = _row_h(wide)
+	b.custom_minimum_size.y = TABLE_ROW_H * maxf(1.0, UiKit.text_scale)
 	b.mouse_filter = Control.MOUSE_FILTER_PASS
-	_band(b, rank % 2 == 0)
+	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	StatsSide.dress(b, club, rank % 2 == 1, club == GameState.my_club)
 	b.pressed.connect(func(): open_player(host, str(row["id"])))
 	var h := UiKit.hbox(0)
-	h.set_anchors_preset(Control.PRESET_FULL_RECT)
 	b.add_child(h)
-	var mine := str(row["club"]) == GameState.my_club
-	h.add_child(_cell(str(rank), _rank_w(wide), UiKit.MUTED, UiKit.SMALL, false, HORIZONTAL_ALIGNMENT_RIGHT))
-	h.add_child(_fixed(_rank_gap(wide)))
-	var who := UiKit.line(_table_name(str(row["name"]), wide), UiKit.SMALL, UiKit.TEXT, mine)
-	who.custom_minimum_size.x = name_w
-	h.add_child(who)
-	var club_text := (GameDB.club_short(str(row["club"])) if wide else str(row["club"])) + ("*" if bool(row["moved"]) else "")
-	h.add_child(_cell(club_text, _club_w(wide), UiKit.MUTED, UiKit.SMALL, false, HORIZONTAL_ALIGNMENT_LEFT))
-	if wide:
-		var p: Dictionary = row["p"]
-		h.add_child(_cell(str(p.get("role", "")), 56.0, UiKit.MUTED, UiKit.SMALL, false, HORIZONTAL_ALIGNMENT_LEFT))
-		h.add_child(_cell(str(int(float(p.get("age", 0.0)))) if not p.is_empty() else "", 40.0, UiKit.MUTED,
-				UiKit.SMALL, false, HORIZONTAL_ALIGNMENT_RIGHT))
-	h.add_child(_cell(str(int(row["games"])), _games_w(wide), UiKit.MUTED, UiKit.SMALL, false, HORIZONTAL_ALIGNMENT_RIGHT))
-	var w := _col_w(wide)
+	h.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	h.add_child(_cell(str(rank), float(who["rank"]), true))
+	var man := UiKit.hbox(UiKit.Space.CLOSE)
+	man.custom_minimum_size.x = float(who["name"])
+	h.add_child(man)
+	man.add_child(_fixed(UiKit.Space.SLIM))
+	man.add_child(StatsSide.guernsey(club, 0, 22.0) if club != "" else _fixed(20))
+	var name := UiKit.line(str(row["name"]), UiKit.BODY, UiKit.TEXT, true)
+	name.name = "Name"
+	name.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	man.add_child(name)
+	h.add_child(_cell(_club_text(row, tight), float(who["club"]), false, HORIZONTAL_ALIGNMENT_LEFT))
+	h.add_child(_cell(str(POS_WORD.get(str(p.get("role", "")), str(p.get("role", "")))), float(who["pos"]), false,
+			HORIZONTAL_ALIGNMENT_LEFT))
+	h.add_child(_cell(str(int(float(p.get("age", 0.0)))) if not p.is_empty() else "", float(who["age"]), false,
+			HORIZONTAL_ALIGNMENT_RIGHT, FIG_PAD))
+	var games := _cell(str(int(row["games"])), float(who["games"]), _sort == "games", HORIZONTAL_ALIGNMENT_RIGHT, FIG_PAD)
+	games.name = "Cell_games"
+	h.add_child(games)
 	var last_group := ""
 	for c in cols:
-		if str(c[3]) != last_group:
-			h.add_child(_fixed(_group_gap(wide)))
-			last_group = str(c[3])
+		if str(c[2]) != last_group:
+			h.add_child(_fixed(GROUP_GAP))
+			last_group = str(c[2])
 		var key := str(c[0])
 		var v := value(row, key, _per_game)
-		var shown := fmt(v, key, _per_game)
+		var cell := _cell(fmt(v, key, _per_game), float(c[3]), key == _sort, HORIZONTAL_ALIGNMENT_RIGHT, FIG_PAD)
+		cell.name = "Cell_" + key
 		# What he did stands out: zeros, nothing to show and rates without
 		# enough under them are muted.
-		var quiet: bool = v <= 0.0 or not qualifies(row, key)
-		var cell := _cell(shown, w, UiKit.MUTED if quiet else UiKit.TEXT, UiKit.SMALL, key == _sort,
-				HORIZONTAL_ALIGNMENT_RIGHT)
-		cell.name = "Cell_" + key
-		h.add_child(cell)
-	h.add_child(_fixed(_tail(wide)))
+		if v <= 0.0 or not qualifies(row, key):
+			cell.add_theme_color_override("font_color", UiKit.MUTED)
+		h.add_child(_ranked(cell, club, _share(row, most)) if key == _sort else cell)
 	for n in h.find_children("*", "Control", true, false):
 		n.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return b
+
+
+## The ranked column's cell: its figure over its bar, on the column's shade.
+static func _ranked(cell: Label, club: String, share: float) -> Control:
+	var p := PanelContainer.new()
+	p.custom_minimum_size.x = cell.custom_minimum_size.x
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(UiKit.TEXT, StatsSide.RANKED)
+	sb.content_margin_left = FIG_PAD
+	sb.content_margin_right = FIG_PAD
+	p.add_theme_stylebox_override("panel", sb)
+	var v := UiKit.vbox(0)
+	v.alignment = BoxContainer.ALIGNMENT_CENTER
+	p.add_child(v)
+	cell.custom_minimum_size.x = 0
+	cell.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	cell.remove_theme_stylebox_override("normal")
+	v.add_child(cell)
+	var bar := UiKit.meter(share, UiKit.club_ink(club) if club != "" else UiKit.TEXT, 4.0)
+	bar.name = "Bar"
+	bar.set_meta("share", share)
+	v.add_child(bar)
+	return p
 
 
 ## A value as shown: a rate as a whole percentage, kicks to handballs to one
@@ -937,115 +1011,229 @@ static func fmt(v: float, key: String, per_game: bool) -> String:
 	return str(int(round(v)))
 
 
-## A clipped cell of a fixed width.
-static func _cell(text: String, w: float, col: Color, fs: int, bold := false,
-		align := HORIZONTAL_ALIGNMENT_CENTER) -> Label:
-	var l := UiKit.line(text, fs, col, bold)
+## A table cell of a fixed width, `right` clear after its figure.
+static func _cell(text: String, w: float, bold := false, align := HORIZONTAL_ALIGNMENT_RIGHT, right := 0) -> Label:
+	var l := UiKit.line(text, UiKit.BODY, UiKit.TEXT, bold)
 	l.custom_minimum_size = Vector2(w, 0)
 	l.horizontal_alignment = align
-	l.clip_text = true
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	l.size_flags_vertical = Control.SIZE_FILL
+	if right > 0:
+		var sb := StyleBoxEmpty.new()
+		sb.content_margin_right = right
+		l.add_theme_stylebox_override("normal", sb)
 	return l
 
 
 # ---------------------------------------------------------------------------
 # A player's season and career
 # ---------------------------------------------------------------------------
+## How wide his sheet is on a wide screen, and on a phone at the most.
+const SHEET_W := [1000.0, 560.0]
+## A stat's name before its bar, on a wide screen (the longest on one line) and on a phone.
+const STAT_NAME_W := [180.0, 132.0]
+## The totals' and the per-game figures' columns.
+const FIG_W := 46.0
+
+
 ## His season so far and his career, by season: the numbers he has put up.
 ## His profile (ratings, traits) is a tap from here.
 static func open_player(host: Control, id: String) -> void:
 	var p: Dictionary = _index().get(id, {})
 	var row: Dictionary = GameState.season_stats.get(id, {})
-	var box := UiKit.modal_box(host, 760.0, 0.0)
+	var wide: bool = host.call("wide")
+	var club := str(p.get("club", ""))
+	if club == "":
+		club = str(row.get("club", ""))
+	var known := club != "" and GameDB.clubs.has(club)
+	var most := float(SHEET_W[0 if wide else 1])
+	var box := UiKit.modal_box(host, most, 0.0, UiKit.club_wash(club) if known else UiKit.AUTO_COLOUR)
 	var overlay: Control = box["overlay"]
 	overlay.name = "PlayerStatsSheet"
 	UiKit.close_on_outside_tap(box)
 	host.call("open_sheet", overlay)
 	var v: VBoxContainer = box["body"]
-	var name := GameDB.player_display_name(p) if not p.is_empty() else GameDB.player_display_name_by_id(id, "Player")
-	var title := UiKit.lbl(name, UiKit.H1, UiKit.TEXT, true)
+	var room := minf(most, UiKit.view_width(host) - 24.0) - UiKit.Space.COLUMN * 2 - UiKit.Space.LOOSE
+	v.add_child(_man_head(p, id, club if known else "", room))
+	# This season.
+	v.add_child(UiKit.spacer(UiKit.Space.TIGHT))
+	var games := int(row.get("games", 0))
+	v.add_child(UiKit.section_row("This season", "%d %s" % [games, "game" if games == 1 else "games"] if games > 0 else ""))
+	if games <= 0:
+		v.add_child(UiKit.lbl("Yet to play a game this season.", UiKit.BODY))
+	else:
+		var clubs: Dictionary = row.get("clubs", {})
+		if clubs.size() > 1:
+			var parts: PackedStringArray = []
+			for c in clubs:
+				parts.append("%d for %s" % [int(clubs[c]), GameDB.club_short(str(c))])
+			v.add_child(UiKit.lbl(", ".join(parts).left(1).to_upper() + ", ".join(parts).substr(1), UiKit.BODY))
+		v.add_child(_season_grid(row, wide, p, UiKit.club_ink(club, UiKit.PANEL) if known else UiKit.TEXT))
+	# His career, season by season.
+	v.add_child(UiKit.spacer(UiKit.Space.TIGHT))
+	v.add_child(UiKit.section("Career"))
+	v.add_child(_career(p, room))
+	var buttons := []
+	if not p.is_empty():
+		var prof := UiKit.btn("Profile", UiKit.NAME)
+		prof.name = "PlayerStatsProfile"
+		prof.pressed.connect(func():
+			host.call("close_sheet")
+			var sheet := PlayerSheet.open(host, p, Callable(), [])
+			host.call("open_sheet", sheet))
+		buttons.append(prof)
+	var close := UiKit.btn("Close", UiKit.NAME, true)
+	close.name = "PlayerStatsClose"
+	close.pressed.connect(func(): host.call("close_sheet"))
+	buttons.append(close)
+	UiParts.foot(box["footer"], null, buttons, wide)
+
+
+## Whose sheet it is: his number on his club's guernsey, his name, his club, what he
+## plays and his age, in `room` px.
+static func _man_head(p: Dictionary, id: String, club: String, room: float) -> Control:
+	var h := UiKit.hbox(UiKit.Space.PAD)
+	var crest := 64.0 if club != "" else 0.0
+	if club != "":
+		h.add_child(StatsSide.guernsey(club, int(p.get("num", 0)), crest))
+	var v := UiKit.vbox(0)
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	v.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	h.add_child(v)
+	var title := UiKit.person_title(GameDB.player_display_name(p) if not p.is_empty()
+			else GameDB.player_display_name_by_id(id, "Player"))
 	title.name = "StatsPlayerName"
 	v.add_child(NameLink.tappable(title, id) if not p.is_empty() else title)
 	if not p.is_empty():
-		var who: PackedStringArray = [GameDB.club_name(str(p.get("club", row.get("club", ""))))]
+		var who: PackedStringArray = [GameDB.club_name(club)] if club != "" else []
 		var r := Roles.label(p)
 		if r != "":
 			who.append(r)
 		if float(p.get("age", 0.0)) > 0.0:
 			who.append("%d years old" % int(p["age"]))
-		v.add_child(UiKit.lbl(" · ".join(who), UiKit.SMALL, UiKit.MUTED))
-	# This season.
-	v.add_child(UiKit.spacer(UiKit.Space.CLOSE))
-	v.add_child(UiKit.section("This season"))
-	var games := int(row.get("games", 0))
-	if games <= 0:
-		v.add_child(UiKit.lbl("Yet to play a game this season.", UiKit.BODY, UiKit.MUTED))
-	else:
-		var clubs: Dictionary = row.get("clubs", {})
-		var head := "%d %s" % [games, "game" if games == 1 else "games"]
-		if clubs.size() > 1:
-			var parts: PackedStringArray = []
-			for c in clubs:
-				parts.append("%d for %s" % [int(clubs[c]), GameDB.club_short(str(c))])
-			head += " (" + ", ".join(parts) + ")"
-		v.add_child(UiKit.lbl(head, UiKit.BODY, UiKit.TEXT, true))
-		v.add_child(_season_grid(row, host.call("wide"), p))
-	# His career, season by season.
-	v.add_child(UiKit.spacer(UiKit.Space.CLOSE))
-	v.add_child(UiKit.section("Career"))
-	v.add_child(_career(p))
-	if not p.is_empty():
-		var prof := UiKit.btn("Profile", UiKit.NAME)
-		prof.name = "PlayerStatsProfile"
-		prof.custom_minimum_size = Vector2(0, 48)
-		prof.pressed.connect(func():
-			host.call("close_sheet")
-			var sheet := PlayerSheet.open(host, p, Callable(), [])
-			host.call("open_sheet", sheet))
-		box["footer"].add_child(prof)
-	var close := UiKit.btn("Close", UiKit.NAME, true)
-	close.name = "PlayerStatsClose"
-	close.custom_minimum_size = Vector2(0, 48)
-	close.pressed.connect(func(): host.call("close_sheet"))
-	box["footer"].add_child(close)
+		v.add_child(UiKit.lbl(StatsSide.facts(who, UiKit.BODY, room - crest - UiKit.Space.PAD), UiKit.BODY))
+	return h
 
 
-## Every recorded number he has this season, by group: total, per game.
-static func _season_grid(row: Dictionary, wide: bool, p := {}) -> Control:
+## The most anyone has of each stat this season: what his bars are measured against.
+static func _bests() -> Dictionary:
+	var out := {}
+	for id in GameState.season_stats:
+		var s: Dictionary = (GameState.season_stats[id] as Dictionary).get("s", {})
+		for k in s:
+			if float(s[k]) > float(out.get(k, 0.0)):
+				out[k] = float(s[k])
+		out["rating"] = maxf(float(out.get("rating", 0.0)), season_rating(s))
+	return out
+
+
+## Every recorded number he has this season, by group: its bar against the most anyone
+## has (a rate against the whole), the total, and a game. Two columns on a wide screen.
+static func _season_grid(row: Dictionary, wide: bool, p := {}, ink := UiKit.TEXT) -> Control:
 	var s: Dictionary = (row.get("s", {}) as Dictionary).duplicate()
 	s["possessions"] = float(s.get("contested_possessions", 0.0)) + float(s.get("uncontested_possessions", 0.0))
 	s["open_shots"] = float(s.get("shots", 0.0)) - float(s.get("set_shots", 0.0))
 	s["rating"] = season_rating(s)
 	_add_fines(s, p)
 	var r := {"id": "", "games": int(row.get("games", 0)), "s": s}
-	var grid := GridContainer.new()
+	var best := _bests()
+	var out := UiKit.vbox(UiKit.Space.CLOSE)
+	out.add_child(UiKit.lbl("A bar is his total against the most anyone has.", UiKit.BODY))
+	var grid := UiKit.hbox(UiKit.Space.BROAD)
 	grid.name = "PlayerSeasonGrid"
-	grid.columns = 2 if wide else 1
-	grid.add_theme_constant_override("h_separation", UiKit.Space.SPREAD)
-	grid.add_theme_constant_override("v_separation", UiKit.Space.ROOM)
+	out.add_child(grid)
+	var stacks := []
+	var tall := []
+	for i in range(2 if wide else 1):
+		var stack := UiKit.vbox(UiKit.Space.THIN)
+		stack.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		grid.add_child(stack)
+		stack.add_child(_stat_heads())
+		stacks.append(stack)
+		tall.append(0)
 	for g in GROUPS:
-		var box := UiKit.vbox(UiKit.Space.HAIR)
-		box.custom_minimum_size.x = 320 if wide else 0
-		box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		box.add_child(UiKit.lbl(str(g[1]), UiKit.SMALL, UiKit.MUTED, true))
-		var any := false
+		var lines := []
 		for c in g[2]:
 			var key := str(c[0])
 			var t := value(r, key, false)
 			# A count he has none of, or a rate with nothing under it, is left out.
 			if t < 0.0 or (t == 0.0 and not StatBook.RATES.has(key) and key != "kh"):
 				continue
-			any = true
-			var h := UiKit.hbox(UiKit.Space.CLOSE)
-			var lab := UiKit.ellipsis(_cap(str(c[2])), UiKit.SMALL, UiKit.TEXT)
-			lab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			h.add_child(lab)
-			h.add_child(_cell(fmt(t, key, false) + ("%" if StatBook.RATES.has(key) else ""), 56.0, UiKit.TEXT, UiKit.SMALL, true))
-			var per := "" if (StatBook.RATES.has(key) or key == "kh" or key == "fines") else fmt(value(r, key, true), key, true) + " a game"
-			h.add_child(_cell(per, 84.0, UiKit.MUTED, UiKit.SMALL))
-			box.add_child(h)
-		if any:
-			grid.add_child(box)
-	return grid
+			var rate := StatBook.RATES.has(key)
+			var share := -1.0
+			if rate:
+				share = t
+			elif key != "kh" and key != "fines" and float(best.get(key, 0.0)) > 0.0:
+				share = t / float(best[key])
+			lines.append(_stat_line(_cap(str(c[2])), fmt(t, key, false) + ("%" if rate else ""),
+					"" if rate or key == "kh" or key == "fines" else fmt(value(r, key, true), key, true), share, ink,
+					float(STAT_NAME_W[0 if wide else 1])))
+		if lines.is_empty():
+			continue
+		# The next group goes under the shorter column.
+		var at := 1 if stacks.size() > 1 and int(tall[1]) < int(tall[0]) else 0
+		if int(tall[at]) > 0:
+			(stacks[at] as Control).add_child(UiKit.spacer(UiKit.Space.THIN))
+		(stacks[at] as Control).add_child(UiKit.subhead(str(g[1])))
+		for l in lines:
+			(stacks[at] as Control).add_child(l)
+		tall[at] = int(tall[at]) + lines.size() + 1
+	return out
+
+
+## The heads over his figures, on their board.
+static func _stat_heads() -> Control:
+	var h := UiKit.hbox(UiKit.GAP)
+	StatsSide.head_board(h)
+	h.custom_minimum_size.y = float(UiKit.px(24))
+	var gap := Control.new()
+	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	h.add_child(gap)
+	for t in ["Total", "A game"]:
+		var l := UiKit.line(t, UiKit.FINE, UiKit.MUTED, true)
+		l.custom_minimum_size.x = float(UiKit.px(FIG_W))
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		l.size_flags_vertical = Control.SIZE_FILL
+		h.add_child(l)
+	return h
+
+
+## One stat of his season: its name (`name_w` wide), its bar (`share` 0 to 1, none below
+## 0), his total and a game. At the larger text sizes the bar goes under the name.
+static func _stat_line(what: String, total: String, per: String, share: float, ink: Color, name_w: float) -> Control:
+	var h := UiKit.hbox(UiKit.GAP)
+	h.custom_minimum_size.y = float(UiKit.px(26))
+	var who: Control = UiKit.lbl(what, UiKit.BODY)
+	who.name = "Name"
+	who.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	# A name of two lines keeps clear of the next one.
+	var air := StyleBoxEmpty.new()
+	air.content_margin_top = UiKit.Space.THIN
+	air.content_margin_bottom = UiKit.Space.THIN
+	who.add_theme_stylebox_override("normal", air)
+	var bar: Control = UiKit.meter(share, ink, 8.0) if share >= 0.0 else Control.new()
+	bar.name = "Meter"
+	bar.set_meta("share", share)
+	bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	if UiKit.text_scale > 1.0:
+		var both := UiKit.vbox(0)
+		both.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		both.add_child(who)
+		both.add_child(bar)
+		h.add_child(both)
+	else:
+		who.custom_minimum_size.x = name_w
+		h.add_child(who)
+		h.add_child(bar)
+	for f in [[total, true], [per, false]]:
+		var l := UiKit.line(str(f[0]), UiKit.BODY, UiKit.TEXT, bool(f[1]))
+		l.custom_minimum_size.x = float(UiKit.px(FIG_W))
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		h.add_child(l)
+	return h
 
 
 ## The text with its first letter in capitals.
@@ -1053,52 +1241,134 @@ static func _cap(t: String) -> String:
 	return t.substr(0, 1).to_upper() + t.substr(1)
 
 
-## Season by season: the seasons with full records (Career "lines"), then the
-## games and goals of every season at each club, which reach back before
-## records were kept.
-static func _career(p: Dictionary) -> Control:
-	var v := UiKit.vbox(UiKit.Space.SLIM)
+## Season by season: the seasons with full records (Career "lines") as a table, then his
+## years, games and goals at each club, which reach back before records were kept.
+static func _career(p: Dictionary, room: float) -> Control:
+	var v := UiKit.vbox(UiKit.GAP)
 	v.name = "PlayerCareer"
 	if p.is_empty():
-		v.add_child(UiKit.lbl("No career record.", UiKit.SMALL, UiKit.MUTED))
+		v.add_child(UiKit.lbl("No career record.", UiKit.BODY))
 		return v
-	var c := Career.of(p)
-	var lines: Array = c.get("lines", [])
+	var lines: Array = Career.of(p).get("lines", [])
 	if not lines.is_empty():
-		var head := UiKit.hbox(UiKit.Space.TIGHT)
-		for col in [["Year", 48.0], ["Club", 56.0], ["GM", 34.0], ["G", 34.0], ["D", 40.0], ["CP", 40.0], ["M", 40.0], ["T", 40.0]]:
-			head.add_child(_cell(str(col[0]), float(col[1]), UiKit.MUTED, UiKit.SMALL))
-		v.add_child(head)
-		for line in lines:
-			var a: PackedInt32Array = line[3]
-			var h := UiKit.hbox(UiKit.Space.TIGHT)
-			h.name = "CareerLine_%d" % int(line[0])
-			h.add_child(_cell(str(line[0]), 48.0, UiKit.TEXT, UiKit.SMALL))
-			h.add_child(_cell(str(line[1]), 56.0, UiKit.TEXT, UiKit.SMALL))
-			h.add_child(_cell(str(int(line[2])), 34.0, UiKit.TEXT, UiKit.SMALL))
-			for k in ["goals", "disposals", "contested_possessions", "marks", "tackles"]:
-				var i := StatBook.KEYS.find(k)
-				h.add_child(_cell(str(a[i]) if i >= 0 and i < a.size() else "–", 34.0 if k == "goals" else 40.0,
-						UiKit.TEXT, UiKit.SMALL))
-			v.add_child(h)
+		v.add_child(_career_table(lines, room))
+	var stints: Array = Career.of(p).get("stints", [])
 	var by_club := Career.club_lines(p, func(code): return GameDB.club_short(str(code)))
-	if not by_club.is_empty():
-		var t := UiKit.lbl(("At each club, games and goals: " if not lines.is_empty() else "")
-				+ "  ·  ".join(by_club), UiKit.SMALL, UiKit.MUTED)
-		t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		v.add_child(t)
+	if not by_club.is_empty() and not lines.is_empty():
+		v.add_child(UiKit.subhead("At each club"))
+	for i in range(by_club.size()):
+		var h := UiKit.hbox(UiKit.GAP)
+		var code := str(stints[i][0]) if i < stints.size() else ""
+		if GameDB.clubs.has(code):
+			h.add_child(StatsSide.guernsey(code, 0, 22.0))
+		var said := UiKit.lbl(str(by_club[i]), UiKit.BODY)
+		said.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		h.add_child(said)
+		v.add_child(h)
 	if lines.is_empty() and by_club.is_empty():
-		v.add_child(UiKit.lbl("No senior games before this season.", UiKit.SMALL, UiKit.MUTED))
+		v.add_child(UiKit.lbl("No senior games before this season.", UiKit.BODY))
 	var paid := TribunalFines.career_total(p)
 	if paid > 0:
 		var n := TribunalFines.career_count(p)
 		var f := UiKit.lbl("Tribunal fines: %s (%d %s)" % [TribunalFines.money(paid), n,
-				"fine" if n == 1 else "fines"], UiKit.SMALL, UiKit.TEXT)
+				"fine" if n == 1 else "fines"], UiKit.BODY)
 		f.name = "CareerFines"
 		v.add_child(f)
 	if not Career.complete(p):
-		v.add_child(UiKit.lbl("Part of his career was played before records were kept.", UiKit.SMALL, UiKit.MUTED))
+		v.add_child(UiKit.lbl("Part of his career was played before records were kept.", UiKit.BODY))
 	return v
+
+
+## His career's columns after the year and the club: [StatBook key, heading, short heading].
+const CAREER_COLS := [["games", "Games", "GM"], ["goals", "Goals", "G"], ["disposals", "Disposals", "D"],
+		["contested_possessions", "Contested", "CP"], ["marks", "Marks", "M"], ["tackles", "Tackles", "T"]]
+
+
+## A row a season: the year, the club he played it for, then his figures. Where the
+## headings don't fit as words (a phone at a larger text size) they are initials, and a
+## line under the table says what each is.
+static func _career_table(lines: Array, room: float) -> Control:
+	var v := UiKit.vbox(0)
+	v.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	var gap := UiKit.Space.TIGHT
+	var year_w := StatsSide.EDGE + UiKit.Space.CLOSE + ceilf(StatsSide.wide("2026", UiKit.BODY))
+	var name_w := 0.0
+	for line in lines:
+		name_w = maxf(name_w, StatsSide.wide(GameDB.club_short(str(line[1])), UiKit.BODY))
+	var words := 1
+	var widths := []
+	var club_w := 0.0
+	for form in [[1, true], [1, false], [2, false]]:
+		words = int(form[0])
+		club_w = 22.0 + (UiKit.Space.CLOSE + ceilf(name_w) + UiKit.GAP if bool(form[1]) else 0.0)
+		widths = []
+		var total := year_w + club_w + gap * (CAREER_COLS.size() + 1) + UiKit.Space.CLOSE
+		for i in range(CAREER_COLS.size()):
+			var w := StatsSide.wide(str(CAREER_COLS[i][words]), UiKit.FINE)
+			for line in lines:
+				w = maxf(w, StatsSide.wide(_career_text(line, i), UiKit.BODY))
+			# With the room to spare the figures stand well apart.
+			widths.append(ceilf(maxf(w, 64.0 if bool(form[1]) and room > 600.0 else 0.0)))
+			total += float(widths[i])
+		if total <= room:
+			break
+	var head := UiKit.hbox(gap)
+	head.custom_minimum_size.y = float(UiKit.px(26))
+	StatsSide.head_board(head)
+	v.add_child(head)
+	head.add_child(_career_head("Year", year_w, HORIZONTAL_ALIGNMENT_RIGHT))
+	head.add_child(_career_head("Club" if club_w > 30.0 else "", club_w, HORIZONTAL_ALIGNMENT_LEFT))
+	for i in range(CAREER_COLS.size()):
+		head.add_child(_career_head(str(CAREER_COLS[i][words]), float(widths[i]), HORIZONTAL_ALIGNMENT_RIGHT))
+	head.add_child(_fixed(UiKit.Space.CLOSE - gap))
+	for at in range(lines.size()):
+		var line: Array = lines[at]
+		var club := str(line[1])
+		var p := PanelContainer.new()
+		p.name = "CareerLine_%d" % int(line[0])
+		p.custom_minimum_size.y = float(UiKit.px(30))
+		p.add_theme_stylebox_override("panel", StatsSide.row_style(club, at % 2 == 0))
+		p.tooltip_text = GameDB.club_name(club) if GameDB.clubs.has(club) else club
+		var h := UiKit.hbox(gap)
+		p.add_child(h)
+		h.add_child(_cell(str(line[0]), year_w - StatsSide.EDGE, true))
+		var who := UiKit.hbox(UiKit.Space.CLOSE)
+		who.custom_minimum_size.x = club_w
+		h.add_child(who)
+		if GameDB.clubs.has(club):
+			who.add_child(StatsSide.guernsey(club, 0, 22.0))
+		if club_w > 30.0 or not GameDB.clubs.has(club):
+			var n := UiKit.line(GameDB.club_short(club) if GameDB.clubs.has(club) else club, UiKit.BODY)
+			n.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			who.add_child(n)
+		for i in range(CAREER_COLS.size()):
+			h.add_child(_cell(_career_text(line, i), float(widths[i])))
+		v.add_child(p)
+	if words == 2:
+		var said: PackedStringArray = []
+		for c in CAREER_COLS:
+			said.append("%s %s" % [c[2], _name_of(str(c[0]))])
+		v.add_child(UiKit.lbl(", ".join(said) + ".", UiKit.SECONDARY))
+	return v
+
+
+## One figure of a career line: his games, or a stat ("–" from before it was kept).
+static func _career_text(line: Array, i: int) -> String:
+	if i == 0:
+		return str(int(line[2]))
+	var a: PackedInt32Array = line[3]
+	var at := StatBook.KEYS.find(str(CAREER_COLS[i][0]))
+	return str(a[at]) if at >= 0 and at < a.size() else "–"
+
+
+## A heading of the career table.
+static func _career_head(text: String, w: float, align: HorizontalAlignment) -> Label:
+	var l := UiKit.line(text, UiKit.FINE, UiKit.MUTED, true)
+	l.custom_minimum_size.x = w
+	l.horizontal_alignment = align
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	l.size_flags_vertical = Control.SIZE_FILL
+	return l
 
 
 ## True when he holds DNA `name`, active or dormant (the DNA filter).

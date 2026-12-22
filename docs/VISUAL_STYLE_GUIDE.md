@@ -80,6 +80,10 @@ only appearance: light mode was removed (director, 2026-11-26).
   screen whose text is all one colour and one weight fails review. A club colour that fails
   contrast is never used as ink, and a red club's colour is never placed where it could be read
   as BAD (it may fill the primary button, director 2026-11-04, once the collision check in the primary-action rule passes).
+- **One ink per club:** `UiKit.CLUB_INKS`, the colours the director picked by hand, is the only source: a club's words,
+  the wash behind its row, its bars and the line down its edge are all that one ink, lifted just far enough to read on
+  each surface. Two colours for one club on one screen fails review. In a list or a sentence a red club stays red
+  (`NameInk`); only a club's own heading turns white (`UiKit.club_name_colour`).
 - **Bold:** headings, names and the one fact per block the coach should not miss. MUTED is for
   what he can safely skip, never for something he decides on.
 - **Everything else:** TEXT, MUTED, PANEL.
@@ -128,6 +132,10 @@ ratings, titles and the "v" between two clubs, never for body copy.
   deliberate (director, 2026-11-04; CLAUDE.md governs): the club wash in 2.2, a glow on the one
   hero element, never at the cost of readability.
 - Thumb targets are at least 44 px tall; a scrollbar rail is 20 px wide with a 6 px thumb that grows to 10 px under the pointer or when held.
+- Whatever can scroll keeps the bar's lane clear at all times and shows its bar: rows measured without the lane wrap
+  again when the bar comes on, and print over each other. Nothing ends below the window's foot without a bar to say so.
+- The largest text is a layout, not a stretch: a bar left under 64 px beside its name runs under it
+  (`UiParts.BAR_LEAST`), and on a phone Gain stands over Consequence (`UiParts.one_column`).
 
 ## 3. Components: the whole kit
 
@@ -150,7 +158,7 @@ three different looks.
 | One option out of a few | `UiKit.choice_grid`, `segmented`, `UiParts.figure_choices` | outlined; the picked one lifted and ticked |
 | Pages of one screen | `UiKit.strip`, `UiKit.tab` | words, the current one underlined in the club's colour |
 | A question that wants an answer | `UiParts.ask_card` with one `answer_box` for each answer | the asker's club edge, the words, each answer over what it gains and costs |
-| What an answer gains and costs | `UiKit.stake_row` | Gain in GOOD, Consequence in BAD, the figure bold |
+| What an answer gains and costs | `UiKit.stake_row`; `UiParts.stakes` for a choice's two sides | Gain in GOOD, Consequence in BAD, the figure bold |
 | A share, a rank, a stat | `UiParts.bar_row`, `stat_cell`, `stat_strip`, `UiKit.meter` | the word, the figure, a bar on one scale |
 | A few facts in a row | `UiParts.fact_line`, `fact_pair` | each word with its figure in bold |
 | Results | `UiParts.form_pills` | W, L and D on small painted squares |

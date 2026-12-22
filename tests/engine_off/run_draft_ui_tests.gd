@@ -1560,6 +1560,8 @@ func _test_first_offseason() -> void:
 	await _settle()
 	var why: String = await Tap.tap(tile)
 	await _settle()
+	why += await Tap.tap(ClubPick.take_button(self, ui, true))
+	await _settle()
 	var gate: Node = DraftBoard.first_offseason(self, ui, true)
 	_check(why == "" and _state.my_club == "GEE" and gate != null and _state.first_offseason == 1
 			and _state.offseason_open() and DraftBoard.workspace(self, ui, true) == null,
