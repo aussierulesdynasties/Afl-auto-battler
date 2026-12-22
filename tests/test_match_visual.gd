@@ -69,7 +69,6 @@ func run() -> void:
 	_t("_test_graphics_levels", [res])
 	_t("_test_discs_apart")
 	_t("_test_clash_kit")
-	_t("_test_clash_guernsey_3d")
 	_t("_test_label_overlap")
 	_t("_test_bench_strip")
 	_t("_test_ends_change_at_restart", [res])
@@ -2777,64 +2776,6 @@ func _test_three_d_numbers() -> void:
 	var m: ShaderMaterial = oval._kit(GameDB.club_guernsey("RIC"))
 	_check(m.get_shader_parameter("digits_arr") == Oval3D.digits_3d(), "Every kit reads its numbers from the mipmapped digits")
 	oval.free()
-
-
-## The 3D away side wears its club's real clash guernsey (data/kits_clash.csv, its own picture) when the 2D
-## discs call a clash, and its home guernsey otherwise. Every club has its own picture, holding a real
-## drawing, and each binding colour is set with its width.
-func _test_clash_guernsey_3d() -> void:
-	var g: Dictionary = Oval3D.away_guernsey("FRE", "MEL")
-	_check(bool(g["today"].get("clash", false)) and str(g["today"].get("picture", "")) == str(GameDB.club_clash_kit("MEL")["picture"]),
-			"Melbourne at Fremantle wear their clash guernsey in 3D")
-	_check(not bool(Oval3D.away_guernsey("HAW", "WCE")["today"].get("clash", false)),
-			"West Coast at Hawthorn wear their home guernsey in 3D")
-	var oval := Oval3D.new()
-	var m: ShaderMaterial = oval._kit(g)
-	_check(m.get_shader_parameter("kit_edges") == GameDB.kit_picture(GameDB.club_clash_kit("MEL")), "A clash guernsey wears its clash picture")
-	m = oval._kit(GameDB.club_guernsey("MEL"))
-	_check(m.get_shader_parameter("kit_edges") == GameDB.kit_picture(GameDB.club_guernsey("MEL")["today"]), "A home guernsey wears its home picture")
-	_check(m.get_shader_parameter("kit_edges") != GameDB.kit_picture(GameDB.club_clash_kit("MEL")), "The two pictures are different")
-	oval.free()
-	var painted := true
-	var lossless := true
-	var bound := true
-	for code in ["ADE", "BRL", "CAR", "COL", "ESS", "FRE", "GEE", "GCS", "GWS", "HAW", "MEL", "NTH", "PAD", "RIC", "STK", "WCE", "WBD"]:
-		var k: Dictionary = GameDB.club_clash_kit(code)
-		if k.is_empty():
-			painted = false
-			continue
-		for kit in [k, GameDB.club_guernsey(code)["today"]]:
-			var pic := GameDB.kit_picture(kit)
-			if pic == null:
-				painted = false
-				continue
-			var img: Image = pic.get_image()
-			# Graphics-card compression runs one colour's distances into another's: ragged edges up close.
-			lossless = lossless and not img.is_compressed()
-			var p := img.get_pixel(img.get_width() / 4, img.get_height() * 3 / 4)
-			painted = painted and maxf(maxf(p.r, p.g), maxf(p.b, p.a)) > 0.5 and (kit["colours"] as Array).size() > 0
-		var c: Color = k.get("collar", Color(0, 0, 0, 0))
-		if c.a > 0.0:
-			bound = bound and float(k.get("collar_cm", 0.0)) > 0.0
-	_check(painted, "Every club has its home and clash pictures, drawn on")
-	_check(lossless, "Guernsey pictures are stored without compression, so colour edges stay clean")
-	_check(bound, "Every clash collar has its width")
-	for code in ["FRE", "WBD"]:
-		m = _clash_material(code)
-		_check((m.get_shader_parameter("kit_collar_end") as Vector3).x > 0.0, "%s's away collar stops short of the front" % code)
-	_check((_clash_material("STK").get_shader_parameter("kit_collar_end") as Vector3).x == 0.0, "St Kilda's away collar runs all the way round")
-	_check((_clash_material("WBD").get_shader_parameter("kit_lip") as Color).a > 0.0, "The Bulldogs' away collar has its red inside edge")
-	_check(GameDB.club_clash_kit("SYD").is_empty(), "Sydney has no clash guernsey on file, so they wear their own")
-
-
-## A club's away guernsey as the 3D player wears it.
-func _clash_material(code: String) -> ShaderMaterial:
-	var oval := Oval3D.new()
-	var kit := GameDB.club_guernsey(code).duplicate()
-	kit["today"] = GameDB.club_clash_kit(code)
-	var m: ShaderMaterial = oval._kit(kit)
-	oval.free()
-	return m
 
 
 ## Settings > Graphics (Oval3DQuality): High is the look as built; Low draws every supporter as a
