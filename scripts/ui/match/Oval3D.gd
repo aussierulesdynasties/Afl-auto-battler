@@ -2219,6 +2219,8 @@ const DRAPE_ABOVE := 0.10
 const DRAPE_OVER := 0.005
 ## Passes of easing over the strip that rests on the shorts, after it is pushed outside them.
 const DRAPE_HEM_SMOOTH := 20
+## How far in the cloth above the shorts may settle as it is smoothed (m).
+const DRAPE_GIVE := 0.002
 ## The most passes that ease out faces the hang turned over (it stops at none).
 const DRAPE_UNTURN := 24
 
@@ -2332,17 +2334,18 @@ static func _drape(ga: Array, bsa: Array, gi: PackedInt32Array, wid: PackedInt32
 					flf[k * nx + x] = maxf(flf[k * nx + x], d + DRAPE_OVER)
 				else:
 					flb[k * nx + x] = maxf(flb[k * nx + x], -d + DRAPE_OVER)
+		flf = _ease_floor(flf, nx)
+		flb = _ease_floor(flb, nx)
 		var dz := PackedVector3Array()
 		dz.resize(count)
 		for w in range(count):
 			if wt[w] <= 0.0 or p[w].y >= top - DRAPE_CHEST:
 				continue
-			var k := clampi(int((p[w].y - lo) / 0.01), 0, nl - 1)
 			var x := clampi(int((p[w].x - xlo) / 0.02), 0, nx - 1)
 			var d := p[w].z - m0
 			var out := absf(d)
 			var cap: float = capf[x] if d > 0.0 else capb[x]
-			var fl: float = flf[k * nx + x] if d > 0.0 else flb[k * nx + x]
+			var fl := _floor_at(flf if d > 0.0 else flb, nx, (p[w].x - xlo) / 0.02, (p[w].y - lo) / 0.01)
 			var want := out
 			if cap > 0.0:
 				want = minf(want, cap)
@@ -2386,17 +2389,14 @@ static func _drape(ga: Array, bsa: Array, gi: PackedInt32Array, wid: PackedInt32
 		for w in range(count):
 			if wt[w] <= 0.0 or p[w].y >= top - DRAPE_CHEST:
 				continue
-			var k := clampi(int((p[w].y - lo) / 0.01), 0, nl - 1)
-			var x := clampi(int((p[w].x - xlo) / 0.02), 0, nx - 1)
 			var d := p[w].z - m0
-			var fl := -INF
-			for kk in range(maxi(k - 1, 0), mini(k + 2, nl)):
-				for xx in range(maxi(x - 1, 0), mini(x + 2, nx)):
-					fl = maxf(fl, flf[kk * nx + xx] if d > 0.0 else flb[kk * nx + xx])
+			var fl := _floor_at(flf if d > 0.0 else flb, nx, (p[w].x - xlo) / 0.02, (p[w].y - lo) / 0.01)
 			if fl > absf(d):
 				p[w].z = lerpf(p[w].z, m0 + signf(d) * fl, facing[w])
-			if fl > -INF and facing[w] > 0.99:
-				floor_at[w] = fl
+			# Above the shorts the cloth may only move out: it bridges the body's hollows (the groin's creases read as
+			# two dark nicks low on the front).
+			if facing[w] > 0.99:
+				floor_at[w] = fl if fl > -INF else absf(p[w].z - m0) - DRAPE_GIVE
 		# Pushed out point by point, the strip over the shorts crumpled (creases across the lower belly):
 		# smoothed again, each pass held outside the shorts, it settles over them as one cloth.
 		for it in range(DRAPE_HEM_SMOOTH):
@@ -2457,6 +2457,45 @@ static func _drape(ga: Array, bsa: Array, gi: PackedInt32Array, wid: PackedInt32
 				ns[i] = n if n.dot(ns[i]) >= 0.0 else -n
 		arrs[Mesh.ARRAY_NORMAL] = ns
 	)
+
+
+## The depth the cloth must clear, per 2 cm column (nx of them) and 1 cm level, as one smooth surface: each cell takes the
+## furthest of its neighbours, the cells past the shorts' edge run down at 4 mm a cell, then neighbours are averaged. Read
+## square by square, the shorts' waistband stood up under the cloth as a step (two dark nicks low on the front).
+static func _ease_floor(grid: PackedFloat32Array, nx: int) -> PackedFloat32Array:
+	var nl := grid.size() / nx
+	for step in range(5):
+		var was := grid.duplicate()
+		for k in range(nl):
+			for x in range(nx):
+				if step in [1, 2, 3] and was[k * nx + x] > -INF:
+					continue
+				var most := -INF
+				var total := 0.0
+				var n := 0
+				for kk in range(maxi(k - 1, 0), mini(k + 2, nl)):
+					for xx in range(maxi(x - 1, 0), mini(x + 2, nx)):
+						var v := was[kk * nx + xx]
+						if v > -INF:
+							most = maxf(most, v)
+							total += v
+							n += 1
+				if n > 0:
+					grid[k * nx + x] = total / n if step == 4 else (most if step == 0 else most - 0.004)
+	return grid
+
+
+## The eased floor (_ease_floor) at x columns and y levels in, between its cells' middles; -INF where there is none.
+static func _floor_at(grid: PackedFloat32Array, nx: int, x: float, y: float) -> float:
+	var nl := grid.size() / nx
+	var fx := clampf(x - 0.5, 0.0, nx - 1.0)
+	var fy := clampf(y - 0.5, 0.0, nl - 1.0)
+	var x0 := mini(int(fx), nx - 2)
+	var y0 := mini(int(fy), nl - 2)
+	var i := y0 * nx + x0
+	if minf(minf(grid[i], grid[i + 1]), minf(grid[i + nx], grid[i + nx + 1])) == -INF:
+		return -INF
+	return lerpf(lerpf(grid[i], grid[i + 1], fx - x0), lerpf(grid[i + nx], grid[i + nx + 1], fx - x0), fy - y0)
 
 
 ## The shorts' front over the groin (2026-11-22: the shorts read as briefs). The body's shorts are
