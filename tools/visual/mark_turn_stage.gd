@@ -87,12 +87,12 @@ func back() -> Vector2:
 ## One step of `dt` picture seconds. True once the passage proper has begun (the clearing man has it).
 func step(dt: float) -> bool:
 	if not _placed and str(d._beat.get("kind", "")) == "kick" and str(d.ball["mode"]) == "held":
-		# The marker leads at the ball from further on (LEAD) with nobody near him, and the teammate is on his
-		# way to the spot behind.
+		# The marker leads at the ball from further on (LEAD) with nobody near him, and the teammate is on the
+		# spot behind. He and the clearing man kick with the drop punt captured off film, not the older kick.
 		_placed = true
 		var on := _back * cos(deg_to_rad(lead)) + Vector2(_back.y, -_back.x) * sin(deg_to_rad(lead))
 		_put(ids[1], LAND - on * LEAD_FROM)
-		_put(ids[2], to + (to - off).normalized() * 4.0)
+		_put(ids[2], to)
 		for id in range(d.tokens.size()):
 			var tag := "%d %d" % [int(d.tokens[id]["side"]), int(d.tokens[id]["num"])]
 			if ASIDE.has(tag) and not id in ids:
@@ -105,6 +105,10 @@ func step(dt: float) -> bool:
 		load("res://scripts/ui/match/MatchMotion.gd").set_goal(d.tokens[ids[1]], LAND, LEAD_PACE, true)
 	d.advance(dt)
 	if oval != null:
+		if _placed:
+			for id in [ids[0], ids[2]]:
+				if not str(oval.anim._run_kick(id, "R")).begins_with("drop_punt_run"):
+					oval.anim._kicks[id] += 1
 		oval.sync(dt)
 	return _placed
 
