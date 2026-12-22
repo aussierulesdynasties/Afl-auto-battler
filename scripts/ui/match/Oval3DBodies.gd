@@ -42,6 +42,18 @@ const TWIST := 1443.0
 ## m, and rad: a man nobody touches any more is back on his clip once every body of his is this close.
 const BACK := 0.005
 const BACK_TURN := 0.03
+## His arms and his trunk: while another man is on him they are solid to each other, or an arm caught between the
+## two of them is squeezed through his own chest (22 Dec 2026: a forearm up to 15 cm into it). Only an arm and a part of
+## his trunk that his clip has clear of each other at that moment: one his clip holds against him (a ball tucked to his
+## ribs, an arm round himself) is left to it, or the engine would push it off his clip.
+const ARMS := ["upperarm_l", "upperarm_r", "lowerarm_l", "lowerarm_r"]
+const TRUNK := ["pelvis", "spine_03", "head"]
+## m, and ticks: with nobody on him any more his arms are let through again once all of him is this near his clip, or
+## after this long (half a second), so that nothing of his own can hold him off it.
+const NEARLY := 0.02
+const HELD := 60
+## Contacts the engine tells of per body: his own arms' among them, up to four for each body that touches it.
+const CONTACTS := 16
 ## m a joint's place in the body above it may move (his spine bends, his shoulders lift) before its pin follows.
 const PIN_SLIP := 0.001
 
@@ -70,9 +82,19 @@ class Body:
 	var aim := Transform3D.IDENTITY
 	var go := Vector3.ZERO
 	var spin := Vector3.ZERO
+	## Its shape in its own frame: from its middle to either end of its middle line (zero for the head), and its radius, m.
+	var half := Vector3.ZERO
+	var thick := 0.0
 	## What the contact has done to it: its middle moved, and its turn.
 	var moved := Vector3.ZERO
 	var turned := Quaternion.IDENTITY
+
+
+## One of a man's arms and a part of his trunk (ARMS, TRUNK), and whether they are solid to each other now.
+class Fold:
+	var arm: Body
+	var trunk: Body
+	var solid := false
 
 
 ## One man's bodies.
@@ -88,6 +110,13 @@ class Man:
 	var stepped := false
 	## Someone's body has touched him and he is not yet back on his clip.
 	var touched := false
+	## His arms against his trunk, whether any of them are solid to each other now (_hold_arms), and the ticks since
+	## someone's body was on his.
+	var folds: Array[Fold] = []
+	var solid := false
+	var clear := 0
+	## His own bodies, to tell them from another man's.
+	var rids := {}
 	## The push given since the picture was last drawn, and the push drawn this frame (xz).
 	var off := Vector2.ZERO
 	var shoved := Vector2.ZERO
@@ -137,6 +166,8 @@ var _rig: Array = []
 ## take that many ticks from one picture's pose to the next (at 60 pictures a second, two).
 var _ticks := 0
 var _per := 1
+## Where every man's hips are in this picture (xz, in the world), Vector2.INF for one who is not drawn.
+var _hips: Array = []
 
 
 func _init(p_oval: Oval3D, p_director: MatchDirector) -> void:
@@ -165,7 +196,7 @@ func synced() -> void:
 func shoved(i: int) -> Vector2:
 	if i >= _rig.size() or _rig[i] == null:
 		return Vector2.ZERO
-	return (_rig[i] as Man).shoved
+	return _on_ground((_rig[i] as Man).shoved)
 
 
 ## One physics tick: who is near whom, then what the last one did to every physical man (_read), and
@@ -179,10 +210,10 @@ func tick(dt: float) -> void:
 	var men: Array = oval.players.slice(0, n) + oval.umpires
 	while _rig.size() < men.size():
 		_rig.append(null)
-	var hips := []
-	for p in men:
-		var nd: Node3D = p["node"]
-		hips.append(Vector2(nd.position.x, nd.position.z) if nd.visible else Vector2.INF)
+	# Read once a picture: between two pictures nobody's clip moves.
+	if _ticks == 0 or _hips.size() != men.size():
+		_hips = men.map(_hips_of)
+	var hips := _hips
 	var near := {}
 	for i in range(men.size()):
 		if hips[i] == Vector2.INF:
@@ -218,6 +249,16 @@ func tick(dt: float) -> void:
 			_send(m, dt, left)
 
 
+## Where his clip has his hips (xz, in the world). Not where he stands: a clip that runs on (a handball on the run, a
+## tackle) takes his hips up to 2 m from the spot it began at, and his bodies were off while a man was beside him.
+func _hips_of(p: Dictionary) -> Vector2:
+	if not (p["node"] as Node3D).visible:
+		return Vector2.INF
+	var skel: Skeleton3D = p["skel"]
+	var at := skel.global_transform * skel.get_bone_global_pose(skel.find_bone(str(PARTS[0][0]))).origin
+	return Vector2(at.x, at.z)
+
+
 ## His bodies: one RigidBody3D per PARTS row, pinned to the body above it, never touching his own
 ## other bodies, weighted from his kg. Out of play until they are switched on.
 func _build(p: Dictionary) -> Man:
@@ -237,6 +278,7 @@ func _build(p: Dictionary) -> Man:
 	skin.bounce = 0.0
 	var pose := _pose(skel)
 	var of := {}
+	var trunk: Array[Body] = []
 	for part in PARTS:
 		var bone := skel.find_bone(str(part[0]))
 		if bone < 0:
@@ -245,6 +287,7 @@ func _build(p: Dictionary) -> Man:
 		b.bone = bone
 		b.node = _solid(kg * float(part[3]), skin)
 		b.rid = b.node.get_rid()
+		m.rids[b.rid] = true
 		var shape := _shape(b, part, skel, pose)
 		b.node.add_child(shape)
 		home.add_child(b.node)
@@ -256,6 +299,14 @@ func _build(p: Dictionary) -> Man:
 		b.up = int(of.get(over, -1))
 		of[bone] = m.bodies.size()
 		m.bodies.append(b)
+		if TRUNK.has(part[0]):
+			trunk.append(b)
+		elif ARMS.has(part[0]):
+			for t: Body in trunk:
+				var f := Fold.new()
+				f.arm = b
+				f.trunk = t
+				m.folds.append(f)
 	for b in m.bodies:
 		for c in m.bodies:
 			if b != c:
@@ -290,7 +341,7 @@ func _solid(kg: float, skin: PhysicsMaterial) -> RigidBody3D:
 	body.linear_damp = 0.0
 	body.angular_damp_mode = RigidBody3D.DAMP_MODE_REPLACE
 	body.angular_damp = 0.0
-	body.max_contacts_reported = 1
+	body.max_contacts_reported = CONTACTS
 	body.freeze = true
 	body.collision_layer = 0
 	body.collision_mask = 0
@@ -322,6 +373,8 @@ func _shape(b: Body, part: Array, skel: Skeleton3D, pose: Array) -> CollisionSha
 		var y := along.normalized()
 		var x := y.cross(Vector3.FORWARD if absf(y.z) < 0.9 else Vector3.RIGHT).normalized()
 		shape.basis = Basis(x, y, x.cross(y)).orthonormalized()
+		b.half = y * from.distance_to(to) * 0.5
+	b.thick = float(part[2])
 	return shape
 
 
@@ -344,6 +397,7 @@ func _switch(m: Man, on: bool) -> void:
 	m.stepped = false
 	m.touched = false
 	m.given = Vector2.ZERO
+	_hold_arms(m, false)
 	m.draw.seen = false
 	m.draw.active = on
 	if not on:
@@ -367,6 +421,7 @@ func _start(m: Man) -> void:
 ## somewhere else.
 func _place(m: Man) -> void:
 	m.touched = false
+	_hold_arms(m, false)
 	m.given = Vector2.ZERO
 	for b in m.bodies:
 		b.want = b.here
@@ -386,26 +441,73 @@ func _read(m: Man) -> void:
 	m.stepped = false
 	var hit := false
 	for b in m.bodies:
-		if PhysicsServer3D.body_get_direct_state(b.rid).get_contact_count() > 0:
+		if _met(m, b):
 			hit = true
 			break
 	if not hit and not m.touched:
 		return
 	m.touched = true
+	m.clear = 0 if hit else m.clear + 1
 	for b in m.bodies:
 		var now: Transform3D = PhysicsServer3D.body_get_state(b.rid, PhysicsServer3D.BODY_STATE_TRANSFORM)
 		b.moved = now.origin - b.aim.origin
 		b.turned = _turn(b.aim.basis, now.basis)
 	_push(m)
 	if hit:
+		_hold_arms(m, true)
 		return
+	var off := 0.0
+	var turn := 0.0
 	for b in m.bodies:
-		if b.moved.length() > BACK or b.turned.get_angle() > BACK_TURN:
-			return
+		off = maxf(off, b.moved.length())
+		turn = maxf(turn, b.turned.get_angle())
+	if off < NEARLY:
+		m.clear = HELD
+	_hold_arms(m, m.clear < HELD)
+	if off > BACK or turn > BACK_TURN:
+		return
 	# Back on his clip.
 	m.touched = false
 	_give(m, -m.given)
 	m.given = Vector2.ZERO
+
+
+## True if another man's body was on body `b` of his in the last tick.
+func _met(m: Man, b: Body) -> bool:
+	var state := PhysicsServer3D.body_get_direct_state(b.rid)
+	var n := state.get_contact_count()
+	if not m.solid:
+		return n > 0
+	for k in range(n):
+		if not m.rids.has(state.get_contact_collider(k)):
+			return true
+	return false
+
+
+## His arms and his trunk solid to each other, wherever his clip has the two apart (`on`), or let through each other.
+func _hold_arms(m: Man, on: bool) -> void:
+	if not on and not m.solid:
+		return
+	m.solid = false
+	for f in m.folds:
+		var solid := on and _apart(f.arm, f.trunk) > 0.0
+		m.solid = m.solid or solid
+		if solid == f.solid:
+			continue
+		f.solid = solid
+		if solid:
+			f.arm.node.remove_collision_exception_with(f.trunk.node)
+			f.trunk.node.remove_collision_exception_with(f.arm.node)
+		else:
+			f.arm.node.add_collision_exception_with(f.trunk.node)
+			f.trunk.node.add_collision_exception_with(f.arm.node)
+
+
+## m between two of his bodies' skins where his clip has them; below zero, his clip has them that far into each other.
+static func _apart(a: Body, b: Body) -> float:
+	var p := Geometry3D.get_closest_points_between_segments(
+			a.here * -a.half, a.here * a.half, b.here * -b.half, b.here * b.half)
+	return p[0].distance_to(p[1]) - a.thick - b.thick
 
 
 ## The contact's push on his hips moves his token (an umpire has none: it moves him where he stands,
@@ -421,7 +523,7 @@ func _push(m: Man) -> void:
 	if m.given != Vector2.ZERO:
 		# The take is over: he stands where his hips were put.
 		if m.i < oval.players.size():
-			oval.anim.put(m.i, m.given)
+			oval.anim.put(m.i, _on_ground(m.given))
 		_shift(m, m.given)
 		by -= m.given
 		m.given = Vector2.ZERO
@@ -437,15 +539,23 @@ func _on_take(m: Man) -> bool:
 	return oval.anim.on_take(m.i) or (oval.injury != null and oval.injury.owns(m.i))
 
 
-## Moves his token (an umpire: himself) by `by`, m on the ground.
+## Moves his token (an umpire: himself) by `by`, m in the world.
 func _give(m: Man, by: Vector2) -> void:
 	if by == Vector2.ZERO:
 		return
+	var on := _on_ground(by)
 	if m.i < oval.players.size():
 		var t: Dictionary = director.tokens[m.i]
-		t["pos"] = (t["pos"] as Vector2) + by
+		t["pos"] = (t["pos"] as Vector2) + on
 	elif not _on_take(m):
-		(m.p["node"] as Node3D).position += Vector3(by.x, 0.0, by.y)
+		(m.p["node"] as Node3D).position += Vector3(on.x, 0.0, on.y)
+
+
+## A move in the world, where his bodies are, as one on the ground, where his token is: the ground turns
+## round as the ends change (Oval3D.set_ends).
+func _on_ground(by: Vector2) -> Vector2:
+	var on := oval.global_transform.basis.inverse() * Vector3(by.x, 0.0, by.y)
+	return Vector2(on.x, on.z)
 
 
 ## His clip moves by `by` with him: until the picture is next drawn, the pose his bodies follow is

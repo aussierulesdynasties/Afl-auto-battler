@@ -10,15 +10,29 @@ extends SceneTree
 const Ran := preload("res://tests/functions_ran.gd")
 const DT := 1.0 / 60.0
 const FRAMES := 190
-## [name, m between two men's lines, speed of each m/s (the second runs at the first)]; they meet after 1.5 s.
-## "abreast": three men run side by side, that far apart.
+const PART := 110
+const LEAN := 0.45
+## A clip that takes his hips 1.8 m on from the spot it began at; the picture it starts in, and how many later his fist
+## meets the ball.
+const HANDBALL := "handball_on_run_01"
+const START := {CLIP: 40, CLIP_PRESSED: 100}
+const TO_BALL := 10
+## [name, m between two men's lines, speed of each m/s (the second runs at the first)]; they meet after 1.5 s
+## and at PART run off away from each other, so that they always get clear.
+## "abreast": three men run side by side, that far apart. "pressed": two do, from that far apart, each leaning in at
+## LEAN m/s, so that they run shoulder to shoulder. "clip": the first handballs on the run (HANDBALL) with a man beside
+## him; "clip, pressed": and the man beside him leaning on him as it ends.
 const PASS := 0
 const ABREAST := 1
 const HEAD_ON := 2
 const SHOULDER := 3
 const STANDING := 4
+const PRESSED := 5
+const CLIP := 6
+const CLIP_PRESSED := 7
 const CASES := [["pass", 0.9, 5.0, 5.0], ["abreast", 1.25, 7.0, 7.0], ["head on", 0.0, 5.0, 5.0],
-	["shoulder", 0.4, 5.0, 5.0], ["standing", 0.1, 5.0, 0.0]]
+	["shoulder", 0.3, 5.0, 5.0], ["standing", 0.1, 5.0, 0.0], ["pressed", 1.2, 5.0, 5.0],
+	["clip", 1.2, 5.6, 5.6], ["clip, pressed", 1.2, 5.6, 5.6]]
 ## Bones measured, and the bodies as they are drawn: [bone, end bone, radius m] (Oval3DBodies.PARTS).
 const BONES := ["pelvis", "spine_03", "neck_01", "head", "thigh_l", "calf_l", "foot_l", "ball_l", "thigh_r", "calf_r",
 	"foot_r", "ball_r", "upperarm_l", "lowerarm_l", "hand_l", "upperarm_r", "lowerarm_r", "hand_r"]
@@ -31,10 +45,20 @@ var _parts: Array = []
 ## Per case its men (tokens); per man, per picture: his bones as his clip has them and as they are drawn, the push he
 ## was given, and where his token is less where his own running took it.
 var _men: Array = []
+var _next := 0
+## A man who runs into an umpire, and how far that had moved the umpire by PART (m on the ground).
+var _runner := -1
+var _umpire_moved := Vector2.ZERO
+var _end := ""
 var _clip := {}
 var _drawn := {}
 var _push := {}
 var _astray := {}
+## Per man, per picture: whether his bodies are on. Per clip case: the first picture after its clip, and how far his hips
+## were from the spot it began at when it ended (m).
+var _on := {}
+var _ended := {}
+var _reach := {}
 
 
 ## Reads a man's bones before the contact changes them: first in the row of modifiers on his skeleton, or last (drawn).
@@ -60,12 +84,19 @@ func _initialize() -> void:
 func _run() -> void:
 	await process_frame
 	_stage()
-	await _play()
-	_t("_test_untouched_men_are_drawn_as_their_clips")
-	_t("_test_untouched_men_are_not_pushed")
-	_t("_test_bodies_part")
-	_t("_test_men_who_meet_are_pushed_apart")
-	_t("_test_back_on_the_clip_when_clear")
+	# The ground turns round as the ends change: a push has to go the right way at both.
+	for sign: float in [1.0, -1.0]:
+		_end = "home end" if sign > 0.0 else "ends changed"
+		await _play(sign)
+		_t("_test_untouched_men_are_drawn_as_their_clips")
+		_t("_test_untouched_men_are_not_pushed")
+		_t("_test_bodies_part")
+		_t("_test_no_arm_goes_into_his_own_trunk")
+		_t("_test_a_clip_ends_beside_another_man")
+		_t("_test_bodies_are_on_by_where_men_are")
+		_t("_test_men_who_meet_are_pushed_apart")
+		_t("_test_back_on_the_clip_when_clear")
+		_t("_test_an_umpire_run_into_is_pushed_on")
 	print(Ran.line("Body contact", self))
 	quit(0 if _failures.is_empty() else 1)
 
@@ -77,8 +108,8 @@ func _t(test: String, args := []) -> Variant:
 func _check(condition: bool, message: String) -> void:
 	_checks += 1
 	if not condition:
-		_failures.append(message)
-		push_error(message)
+		_failures.append("%s, %s" % [_end, message])
+		push_error("%s, %s" % [_end, message])
 
 
 ## 36 men on a plain oval, out of the way until a case wants them.
@@ -98,54 +129,78 @@ func _stage() -> void:
 	root.add_child(_oval)
 	_oval.build(_director, "COL", "CAR")
 	_oval.set_process(false)
-	for i in range(_director.tokens.size()):
-		_put(i, Vector2(-60.0 + 6.0 * (i % 18), 45.0 + 6.0 * floorf(i / 18.0)), Vector2.ZERO)
 	_director.ball["mode"] = "loose"
 	_director.ball["pos"] = Vector2(0.0, -60.0)
 	_director.ball["h"] = 0.0
 	_parts = load("res://scripts/ui/match/Oval3DBodies.gd").PARTS
 
 
+## Man `i` at `at`, running at `vel` as he is drawn (m/s; a token's own speed is on the movement clock).
 func _put(i: int, at: Vector2, vel: Vector2) -> void:
 	_director.tokens[i]["pos"] = at
-	_director.tokens[i]["vel"] = vel
+	_director.tokens[i]["vel"] = vel / _director.TEMPO
 
 
-## Every case at once, each on its own strip of ground. All 36 stand apart first, so that nobody is moved into place
-## while his bodies are still on from where he was built.
-func _play() -> void:
+## Every case at once, each on its own strip of ground, at the end `sign` (Oval3D.set_ends), with men not used yet. All
+## 36 stand apart first, so that nobody is moved into place while his bodies are still on from where he was.
+func _play(sign: float) -> void:
+	_oval.set_ends(sign)
+	for i in range(_director.tokens.size()):
+		_put(i, Vector2(-60.0 + 6.0 * (i % 18), 45.0 + 6.0 * floorf(i / 18.0)), Vector2.ZERO)
+	_oval.sync(DT)
+	_men.clear()
+	_ended.clear()
+	# The umpires out of the way (no match is played, so they walk nowhere by themselves), one on a strip of his own.
+	var homes: Array = _oval.umpires.map(func(u): return (u["node"] as Node3D).position)
+	for k in range(homes.size()):
+		(_oval.umpires[k]["node"] as Node3D).position = Vector3(20.0 + 5.0 * k, 0.0, -55.0)
+	var umpire: Node3D = _oval.umpires[0 if sign > 0.0 else 1]["node"]
+	umpire.position = Vector3(56.0, 0.0, 0.0)
 	for f in range(20):
 		await process_frame
 		_oval.sync(DT)
-	var next := [0, 18]
 	var go := {}
 	for c in range(CASES.size()):
-		var at := Vector2(-40.0 + 16.0 * c, 0.0)
+		var at := Vector2(-56.0 + 14.0 * c, 0.0)
 		var k: Array = CASES[c]
 		var men := []
 		for m in range(3 if c == ABREAST else 2):
-			var i: int = next[m % 2]
-			next[m % 2] += 1
+			var i := _fresh()
 			men.append(i)
 			if c == ABREAST:
 				go[i] = Vector2(0.0, float(k[2]))
 				_put(i, at + Vector2(float(k[1]) * (m - 1), -10.0 + 0.4 * (m % 2)), go[i])
+			elif c == PRESSED:
+				var side := 1.0 if m == 0 else -1.0
+				go[i] = Vector2(-side * LEAN, float(k[2]))
+				_put(i, at + Vector2(side * float(k[1]) * 0.5, -8.0), go[i])
+			elif c in START:
+				go[i] = Vector2(-LEAN * m if c == CLIP_PRESSED else 0.0, float(k[2]))
+				_put(i, at + Vector2(float(k[1]) * m, -9.0), go[i])
 			else:
 				var way := 1.0 if m == 0 else -1.0
 				go[i] = Vector2(0.0, way * float(k[2 + m]))
 				_put(i, at + Vector2(way * float(k[1]) * 0.5, -way * float(k[2 + m]) * 1.5), go[i])
 		_men.append(men)
+	_runner = _fresh()
+	go[_runner] = Vector2(0.0, 5.0)
+	_put(_runner, Vector2(56.1, -7.5), go[_runner])
 	var clips := {}
 	for i in go:
 		var skel: Skeleton3D = _oval.players[i]["skel"]
 		var clip := Clip.new()
 		clip.bones = PackedInt32Array(BONES.map(func(b): return skel.find_bone(b)))
 		skel.add_child(clip)
+		var contact := skel.get_node_or_null("BodiesDraw")
+		if contact != null:
+			# He has been near someone already: his clip is what he has just before the contact.
+			skel.move_child(clip, contact.get_index())
 		clips[i] = clip
 		_clip[i] = []
 		_drawn[i] = []
 		_push[i] = []
 		_astray[i] = []
+		_on[i] = []
 		var last := {}
 		skel.skeleton_updated.connect(func(): last["at"] = Clip.read(skel, clip.bones))
 		clip.set_meta("last", last)
@@ -155,13 +210,56 @@ func _play() -> void:
 			for i in go:
 				_clip[i].append(clips[i].at)
 				_drawn[i].append(clips[i].get_meta("last")["at"])
+				_on[i].append(_director.bodied.has(i))
+		if f == PART:
+			_umpire_moved = Vector2(umpire.position.x - 56.0, umpire.position.z)
+			go[_runner] = Vector2(0.0, 5.0 if (_director.tokens[_runner]["pos"] as Vector2).y > umpire.position.z else -5.0)
+			for c in [HEAD_ON, SHOULDER, STANDING]:
+				var a: int = _men[c][0]
+				var b: int = _men[c][1]
+				var way := 1.0 if (_director.tokens[a]["pos"] as Vector2).y > (_director.tokens[b]["pos"] as Vector2).y else -1.0
+				go[a] = Vector2(0.0, way * float(CASES[c][2]))
+				go[b] = Vector2(0.0, -way * float(CASES[c][3]))
 		for i in go:
 			var t: Dictionary = _director.tokens[i]
-			t["vel"] = go[i]
+			t["vel"] = (go[i] as Vector2) / _director.TEMPO
 			t["pos"] = (t["pos"] as Vector2) + (go[i] as Vector2) * DT
+		for c in START:
+			_handball(_men[c][0], f - int(START[c]))
 		_oval.sync(DT)
+		for c in START:
+			var i: int = _men[c][0]
+			if f > int(START[c]) and not _ended.has(c):
+				if (_oval.anim._once[i] as Dictionary).is_empty():
+					_ended[c] = f
+				else:
+					var hips: Vector3 = clips[i].at[0]
+					_reach[c] = Vector2(hips.x, hips.z).distance_to(_flat(_oval.players[i]["node"]))
 		for i in go:
 			_push[i].append(_oval.bodies.shoved(i))
+	_director.ball["mode"] = "loose"
+	for k in range(homes.size()):
+		(_oval.umpires[k]["node"] as Node3D).position = homes[k]
+
+
+## The next man no case has used: one from each side in turn.
+func _fresh() -> int:
+	_next += 1
+	return floori((_next - 1) / 2.0) + 18 * ((_next - 1) % 2)
+
+
+func _flat(node: Node3D) -> Vector2:
+	return Vector2(node.global_position.x, node.global_position.z)
+
+
+## Man `i` handballs on the run, `f` pictures after his clip starts. The ball stays his, or the clip would be cut short.
+func _handball(i: int, f: int) -> void:
+	if f == 0:
+		_director.ball["mode"] = "held"
+		_director.ball["holder"] = i
+		_oval.anim._start_move(i, HANDBALL, TO_BALL * DT, Vector2.INF, false)
+	elif f == TO_BALL:
+		_director.contacts.append({"who": i, "kind": &"handball", "at": _director.tokens[i]["pos"], "other": -1})
 
 
 ## The furthest any bone of man `i` is drawn from where his clip has it in picture `f`, m.
@@ -204,9 +302,10 @@ func _ends(at: PackedVector3Array) -> Array:
 	return out
 
 
-## Men passing 0.9 m apart and three running abreast: within 2 m of each other for a while, never touching.
+## Men passing 0.9 m apart, three running abreast and a man handballing beside another: within 2 m of each other for a
+## while, never touching.
 func _test_untouched_men_are_drawn_as_their_clips() -> void:
-	for c in [PASS, ABREAST]:
+	for c in [PASS, ABREAST, CLIP]:
 		var near := 0
 		var worst := 0.0
 		for f in range(FRAMES - 1):
@@ -221,7 +320,7 @@ func _test_untouched_men_are_drawn_as_their_clips() -> void:
 
 
 func _test_untouched_men_are_not_pushed() -> void:
-	for c in [PASS, ABREAST]:
+	for c in [PASS, ABREAST, CLIP]:
 		var pushed := 0.0
 		for i in _men[c]:
 			for by: Vector2 in _push[i]:
@@ -231,7 +330,7 @@ func _test_untouched_men_are_not_pushed() -> void:
 
 ## Two men who run into each other touch, and are never drawn far into each other: a hand's thickness at the hit.
 func _test_bodies_part() -> void:
-	for c in [HEAD_ON, SHOULDER, STANDING]:
+	for c in [HEAD_ON, SHOULDER, STANDING, PRESSED]:
 		var least := INF
 		for f in range(FRAMES - 1):
 			if _hips_apart(_men[c][0], _men[c][1], f) < 2.0:
@@ -240,17 +339,89 @@ func _test_bodies_part() -> void:
 		_check(least > -0.08, "%s: they are not drawn through each other (%.1f cm in)" % [CASES[c][0], -least * 100.0])
 
 
+## m the deepest of a man's arms is in his own trunk, his bones at `at`; below zero, they are that far clear of it.
+func _in_himself(at: PackedVector3Array) -> float:
+	var worst := -INF
+	var all := _ends(at)
+	for a in range(_parts.size()):
+		if not str(_parts[a][0]).contains("arm"):
+			continue
+		for b in range(_parts.size()):
+			if str(_parts[b][0]) in ["pelvis", "spine_03", "head"]:
+				var near := Geometry3D.get_closest_points_between_segments(all[a][0], all[a][1], all[b][0], all[b][1])
+				worst = maxf(worst, float(all[a][2]) + float(all[b][2]) - near[0].distance_to(near[1]))
+	return worst
+
+
+## An arm caught between two men stays outside the man whose arm it is.
+func _test_no_arm_goes_into_his_own_trunk() -> void:
+	for c in [HEAD_ON, SHOULDER, STANDING, PRESSED]:
+		var worst := -INF
+		for f in range(FRAMES - 1):
+			for i in _men[c]:
+				worst = maxf(worst, _in_himself(_drawn[i][f]) - maxf(_in_himself(_clip[i][f]), 0.0))
+		_check(worst < 0.04, "%s: no arm is drawn into the man's own trunk (%.1f cm in)" % [CASES[c][0], worst * 100.0])
+
+
+## As a clip ends he goes from the spot it began at to the one his hips are over, in one picture: drawn, he runs
+## straight on.
+func _test_a_clip_ends_beside_another_man() -> void:
+	for c in START:
+		var i: int = _men[c][0]
+		var end: int = _ended.get(c, 0)
+		_check(end > 0 and end < FRAMES - 12, "%s: his handball ends (picture %d)" % [CASES[c][0], end])
+		_check(_reach[c] > 1.5, "%s: it ends with his hips well away from where it began (%.2f m)" % [CASES[c][0], _reach[c]])
+		var touched := 0.0
+		var step := 0.0
+		for f in range(maxi(end - 3, 1), mini(end + 10, FRAMES - 1)):
+			var by: Vector3 = _drawn[i][f][0] - _drawn[i][f - 1][0]
+			step = maxf(step, Vector2(by.x, by.z).length())
+			if absi(f - end) < 2:
+				touched = maxf(touched, _off(i, f))
+		_check(step < 0.2, "%s: he is drawn running on as it ends (at most %.2f m in a picture)" % [CASES[c][0], step])
+		if c == CLIP_PRESSED:
+			_check(touched > 0.01, "%s: the man beside him is on him as it ends (%.1f cm off his clip)"
+					% [CASES[c][0], touched * 100.0])
+
+
+## Two men's bodies are on while their hips are within 2 m of each other, whatever their clips do, and off when not.
+func _test_bodies_are_on_by_where_men_are() -> void:
+	for c in [PASS, CLIP, CLIP_PRESSED]:
+		var near := 0
+		var wrong := 0
+		for f in range(FRAMES - 1):
+			var apart := _hips_apart(_men[c][0], _men[c][1], f)
+			for i in _men[c]:
+				if apart < 1.9:
+					near += 1
+					wrong += 0 if _on[i][f] else 1
+				elif apart > 2.1 and c == PASS:
+					wrong += 1 if _on[i][f] else 0
+		_check(near >= 30, "%s: the men came within 2 m of each other (%d)" % [CASES[c][0], near])
+		_check(wrong == 0, "%s: their bodies are on only while they are near each other (%d pictures wrong)"
+				% [CASES[c][0], wrong])
+
+
 ## A man run into is moved the way the other was going, and the man who ran into him is held up.
 func _test_men_who_meet_are_pushed_apart() -> void:
 	for c in [HEAD_ON, STANDING]:
 		var by := []
 		for i in _men[c]:
 			var sum := Vector2.ZERO
-			for step: Vector2 in _push[i]:
+			for step: Vector2 in _push[i].slice(0, PART):
 				sum += step
 			by.append(sum)
 		_check(by[0].y < -0.1 and by[1].y > 0.1, "%s: each is pushed back the way he came (%.2f m, %.2f m)"
 				% [CASES[c][0], -by[0].y, by[1].y])
+
+
+## The umpires have bodies too: one who is run into goes the way the man was going, and holds him up.
+func _test_an_umpire_run_into_is_pushed_on() -> void:
+	var back := 0.0
+	for step: Vector2 in _push[_runner].slice(0, PART):
+		back -= step.y
+	_check(_umpire_moved.y > 0.05, "a man runs into an umpire: the umpire is pushed on (%.2f m)" % _umpire_moved.y)
+	_check(back > 0.05, "a man runs into an umpire: the man is held up (%.2f m)" % back)
 
 
 func _test_back_on_the_clip_when_clear() -> void:
