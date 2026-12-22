@@ -42,7 +42,8 @@ func run() -> void:
 	_t("_test_mid_goes_where_the_ball_will_be")
 	_t("_test_the_man_sooner_to_the_drop_goes_for_it")
 	_t("_test_he_keeps_running_for_a_ball_he_will_still_meet")
-	_t("_test_he_runs_after_a_ball_that_bounces_away")
+	_t("_test_he_runs_down_a_ball_that_bounces_away")
+	_t("_test_he_expects_a_middling_bounce")
 	_t("_test_he_and_the_ball_get_there_together")
 	_t("_test_he_does_not_slow_as_he_takes_it")
 	_t("_test_every_job_end_is_known")
@@ -953,12 +954,11 @@ func _test_own_job_changing_is_new_to_him() -> void:
 				str(changes), _said(v)])
 
 
-## Once it is hit a mid first of his side to it (his team-mates stood well away) goes to
-## where the ball in the air will come down, worked
-## out here from gravity alone, answering the hit; and at a rolling ball to the
-## first place on its way he can be at as soon as it is (run here with his own
-## BrainMovement: he is there in time, and one look earlier he would be late), or
-## where it stops when he can catch it nowhere before that.
+## Once it is hit a mid first of his side to it (his team-mates stood well away) goes at it, answering the
+## hit: too far off to have it before it lands, to the first place on its way off the grass he can be at as
+## soon as it is, gravity and a middling bounce (_middling) saying where it runs; and at a rolling ball to the
+## first place on its roll, or where it stops when he can catch it nowhere before that. Each is worked out
+## here with his own BrainMovement: he is there in time, and one look earlier he would be late.
 func _test_mid_goes_where_the_ball_will_be() -> void:
 	var d = _d()
 	var bm = _cls("BrainMovement")
@@ -981,13 +981,36 @@ func _test_mid_goes_where_the_ball_will_be() -> void:
 	var v := Vector3(3.0, 4.0, 1.5)
 	w.ball.launch(from, v)
 	var fall := (v.z + sqrt(v.z * v.z + 2.0 * g * from.z)) / g
-	var want := Vector2(from.x + v.x * fall, from.y + v.y * fall)
+	var lands := Vector2(from.x + v.x * fall, from.y + v.y * fall)
+	var hand := float(d.need("gather_reach"))
+	var clean := float(d.need("gather_speed_limit"))
+	var here: Vector2 = w.men[mid]["move"].pos
+	var in_time := func(at: Vector2, by: float, most: float) -> bool:
+		return most >= 0.0 and _arrival(bm, d, w.men[mid]["player"], here, at, hand, most) <= by
+	var comes := _middling(d, _cls("BrainBall"))
+	var on := Vector2(v.x, v.y) * float(comes[0])
+	var up := float(comes[1]) * (g * fall - v.z)
+	var hop := fall
+	var from_hop := lands
+	var want := Vector2.INF
+	var q := ceilf(fall / 0.025) * 0.025
+	while want == Vector2.INF and up > 1.0:
+		var rises := up - g * (q - hop)
+		var there := from_hop + on * (q - hop)
+		if absf(rises) < clean and in_time.call(there, q, _cleanest(there - here, on, sqrt(clean * clean - rises * rises))):
+			want = there
+		q += 0.025
+		if q >= hop + 2.0 * up / g:
+			from_hop += on * (2.0 * up / g)
+			hop += 2.0 * up / g
+			up *= float(comes[1])
 	var out: Dictionary = minds[mid].think(mid, w.view(mid), w.ground, Always.new())
 	# A mid in the square runs to meet it (BrainPlayer._meet): where his run takes him.
 	var goes: Vector2 = minds[mid]._meets_at if out.has("going") else out["target"]
-	_check(str(out["job"]) == "contest" and goes.distance_to(want) < STEP_EPS
-			and float(out.get("react_at", -1.0)) == w.now(),
-			"he goes to where it comes down, %s, answering the hit: %s" % [str(want), str(out)])
+	_check(not in_time.call(lands, fall, 1000.0) and str(out["job"]) == "contest" and goes.distance_to(want) < 0.05 * on.length() + 0.1
+			and absf((goes - lands).cross(on.normalized())) < STEP_EPS and float(out.get("react_at", -1.0)) == w.now(),
+			"it lands at %s, too soon for him: he goes to the first place he can have it off the grass, %s, answering the hit: %s" % [
+			str(lands), str(want), str(out)])
 	var decel := float(d.number("roll_decel_mps2"))
 	var bad := ""
 	var meets := 0
@@ -1107,34 +1130,102 @@ func _test_he_keeps_running_for_a_ball_he_will_still_meet() -> void:
 				"where he was going" if same else "4 m away", str(out)])
 
 
-## A man after a ball that is getting away from him runs flat out, however often it bounces: each bounce is
-## something new, and none that takes it on ahead of him changes his run (DIR-2026-12-11-REACT, "only for a man
-## whose run it changes"). Two seconds after it goes past him he has run as far as he could have, but for the few
-## times a bounce kicks it off to one side (DIR-2026-12-09-BOUNCE).
-func _test_he_runs_after_a_ball_that_bounces_away() -> void:
+## A man after a ball that is getting away from him runs it down, however often it bounces: he reads on past
+## where it lands next, so he is never held to the pace he could stop for it at there. On the heels of a tap
+## that has just come down and skips on at 7 m/s, 1 to 2.5 m behind it and running, he goes faster than it does
+## until he has it, and has it within a quarter of a second (one look round, think_s) of the soonest any man running
+## straight at it could get a hand to it, in the middle of the balls. (His run alone: what it costs him to
+## answer a bounce is the reaction's own check.)
+func _test_he_runs_down_a_ball_that_bounces_away() -> void:
+	var d = _d()
 	var c := _slot_index("C")
-	var shares: Array = []
-	var bounced := 0
-	for s in 12:
-		var w = _after_the_hit([[c, Vector2(-6.0, 0.0)]])
+	var dice := RandomNumberGenerator.new()
+	dice.seed = WORLD_SEED
+	var late: Array = []
+	var paces: Array = []
+	for s in 16:
+		var w = _after_the_hit([[c, Vector2(0.0, 1.0 + 0.5 * float(s % 4))]])
 		if w == null:
 			return
-		w._dice.seed = WORLD_SEED + s
-		w.ball.launch(Vector3(-5.0, 0.0, 1.0), Vector3(12.0, 0.0, 3.0))
+		# Across the ground, away from everybody else, turning as it rolls. Each ball lies its own way.
+		w.ball.point(Vector3(dice.randfn(), dice.randfn(), dice.randfn()).normalized())
+		w.ball.launch(Vector3.ZERO, Vector3(0.0, -7.0, -8.0), false, Vector3(7.0 / 0.11, 0.0, 0.0))
+		w.ball.step(0.001)
 		var mv = w.men[c]["move"]
-		var ran := 0.0
-		for n in 80:
-			var was: Vector2 = mv.pos
-			w.step()
-			ran += mv.pos.distance_to(was)
-			bounced += _just_now(w).filter(func(h): return str(h[0]) == "landing").size()
-			if int(w.ball.holder) >= 0:
+		mv.set_velocity(Vector2(0.0, -6.0))
+		var from: Vector2 = mv.pos
+		var soonest := -1.0
+		for n in 320:
+			if n % 10 == 0:
+				var out: Dictionary = w._minds[c].think(c, w.view(c), w.ground, dice)
+				mv.set_target(out["target"], out.get("going", Vector2.ZERO), out.get("changing", Vector2.ZERO), out.get("near", 0.0), out.get("pace", 0.0))
+			mv.step(0.025)
+			w.ball.step(0.025)
+			w.steps += 1
+			var t := float(n + 1) * 0.025
+			var off := Vector2(w.ball.pos.x, w.ball.pos.y).distance_to(from) - float(d.need("gather_reach"))
+			if soonest < 0.0 and mv.covers_on(6.0, t, mv.top, mv.tau) >= off:
+				soonest = t
+			if w.ball.can_take(mv.pos, mv.vel, float(w._reach_top[c])):
+				late.append(t - soonest)
+				paces.append(mv.vel.length())
 				break
-		_check(w.ok() and int(w.ball.holder) < 0, "he is after it for all 2 s: %s" % _said(w))
-		shares.append(ran / mv.covers_on(0.0, 80.0 * 0.025 - 0.25, mv.top, mv.tau))
-	shares.sort()
-	_check(_median(shares) > 0.97 and bounced >= 24, "in 2 s he runs %.2f of what he can in the middle of 12 (%.2f to %.2f), over %d bounces" % [
-			_median(shares), shares[0], shares[-1], bounced])
+	late.sort()
+	paces.sort()
+	if late.is_empty():
+		return
+	print("  running down a ball that bounces away: %.2f s after the soonest anybody could, in the middle of %d (%.2f to %.2f), going %.1f m/s" % [
+			_median(late), late.size(), late[0], late[-1], _median(paces)])
+	_check(late.size() == 16 and _median(late) <= float(d.need("think_s")) + STEP_EPS and _median(paces) > 7.0,
+			"he runs it down %.2f s after the soonest anybody could, going %.1f m/s" % [_median(late), _median(paces)])
+
+
+## What a man expects of a bounce he can't read yet is the middle of what the ball does: over 600 balls landing
+## with no turning, each lying its own way, the share of its speed along the ground it keeps and the share it
+## comes back up at; and the next time it lands it keeps all it has along the ground, turning as it rolls.
+func _test_he_expects_a_middling_bounce() -> void:
+	var d = _d()
+	var bb = _cls("BrainBall")
+	if d == null or bb == null:
+		return
+	var comes := _middling(d, bb)
+	var legs: Array = bb.new(d).runs_on(Vector3(0.0, 0.0, 2.0), Vector3(8.0, 0.0, 0.0), false, false)
+	var down := sqrt(2.0 * float(d.number("gravity_mps2")) * 2.0)
+	_check(legs.size() > 3 and absf(legs[1].goes.x / 8.0 - comes[0]) < 0.03 and absf(legs[1].up / down - comes[1]) < 0.02
+			and absf(legs[2].goes.x / legs[1].goes.x - comes[2]) < 0.03,
+			"off the first he expects it to keep %.2f along and %.2f up, off the next %.2f along; 600 balls keep %.2f, %.2f and %.2f" % [
+			legs[1].goes.x / 8.0, legs[1].up / down, legs[2].goes.x / legs[1].goes.x, comes[0], comes[1], comes[2]])
+	var ends = legs[-1]
+	_check(ends.rolls and ends.till > ends.since and absf(ends.till - ends.since - ends.goes.length() / float(d.need("roll_decel_mps2"))) < STEP_EPS,
+			"then it rolls until it stops, %.2f s on" % ends.till)
+
+
+## Off 600 balls going 8 m/s along the ground and dropping 2 m, each lying its own way: [the share of that speed they
+## keep off the first landing, the share of the speed down they come up at, the share kept off the next], all
+## as they come out on average.
+func _middling(d, bb) -> Array:
+	var dice := RandomNumberGenerator.new()
+	dice.seed = WORLD_SEED
+	var got := [0.0, 0.0, 0.0]
+	for k in 600:
+		var ball = bb.new(d)
+		ball.point(Vector3(dice.randfn(), dice.randfn(), dice.randfn()).normalized())
+		ball.launch(Vector3(0.0, 0.0, 2.0), Vector3(8.0, 0.0, 0.0))
+		var first := 0.0
+		while ball.landings < 2:
+			var was: Vector3 = ball.vel
+			var n: int = ball.landings
+			ball.step(0.005)
+			if ball.landings == n:
+				continue
+			if n == 0:
+				got[0] += ball.vel.x / 8.0 / 600.0
+				got[1] += ball.vel.z / sqrt(2.0 * float(d.number("gravity_mps2")) * 2.0) / 600.0
+				first = Vector2(ball.vel.x, ball.vel.y).length()
+			else:
+				var before := Vector2(was.x, was.y)
+				got[2] += Vector2(ball.vel.x, ball.vel.y).dot(before / first) / first / 600.0
+	return got
 
 
 ## A mid runs onto the ball, not to a place where he stands and waits for it: coming 3 to 6

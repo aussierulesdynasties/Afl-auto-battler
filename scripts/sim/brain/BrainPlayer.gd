@@ -18,10 +18,10 @@ extends RefCounted
 ##   role goes at it like a mid (a stand-in, gap S-ruck-next);
 ## - contest (the mids): at the throw he runs in to the 10 m circle's edge (a
 ##   stand-in: the laws let him in, no source says how far, gap S-mid-run-in), and
-##   once the ball has been hit he goes at it: to where it will come down, and
-##   when it is rolling to the first place on its way he can meet it. He reads it
-##   exactly, as every man does until there is a real figure for how far off a
-##   first guess is (gap N3-READ);
+##   once the ball has been hit he goes at it: to the first place on its way he can
+##   meet it, before it lands, off its bounces or along its roll (_gets_to). He reads its
+##   flight exactly, as every man does until there is a real figure for how far off a
+##   first guess is (gap N3-READ), and expects a middling bounce (BrainBall.runs_on);
 ## - wing_join, wing_hold: he holds his place until the hit. The wing on the side
 ##   of the ground where the ball will come down goes at it, the other holds
 ##   where he is (WINGART, REPO-FR12);
@@ -394,7 +394,7 @@ static func _give_dna(minds: Array, sheets: Array, opposite: Dictionary, table: 
 	var tall := 0.0
 	for sheet in sheets:
 		tall += float((sheet.get("RUCK", {}) as Dictionary).get("height_cm", 0.0)) / 200.0
-	var shared := {"t": -1.0, "first": {}, "air": {}, "tap": {}, "goes": {}, "read": {}, "out": {}}
+	var shared := {"t": -1.0, "first": {}, "air": {}, "tap": {}, "goes": {}, "read": {}, "out": {}, "runs": {}}
 	var ids: Array = []
 	for s in 2:
 		for k in n:
@@ -2348,44 +2348,56 @@ func _runs_onto(view: BrainView, here: Vector2) -> bool:
 
 ## The first place on the ball's way where man `i` can take it, how long from now, and the most he
 ## can be going there to take it: {at, t, pace}. In the air it must have come down to as high as
-## he reaches; once it has come down he meets it where it lands, and rolling, along its roll or
-## where it stops; off a bounce or rolling, where he can take it clean (_clean_pace); and not
+## he reaches; when he can't have it before it lands he reads on past that, off its bounces and along
+## its roll (_ball_runs), to where he can take it clean (_clean_pace), or where it stops; and not
 ## before the world lets him take it (_held_off). `t` is INF when that is no sooner than `before`.
 func _gets_to(view: BrainView, i: int, before := INF) -> Dictionary:
 	var from := view.pos_of(i)
-	var flies := view.ball_mode != BrainBall.Mode.LOOSE
-	var ball := Vector2(view.ball_pos.x, view.ball_pos.y)
-	var goes := Vector2(view.ball_vel.x, view.ball_vel.y)
-	var over := float(_ball.landing(view.ball_pos, view.ball_vel).get("t", 0.0)) if flies else goes.length() / _decel
-	var wait := _held_off(view, i)
 	var his := view.vel_of(i)
 	var s := his.length()
-	var closes := LOOK_S * (float(_tops[i]) + goes.length())
+	var closes := LOOK_S * (float(_tops[i]) + Vector2(view.ball_vel.x, view.ball_vel.y).length())
+	var wait := _held_off(view, i)
 	var t := wait
-	while t < over:
-		if t >= before:
-			return {"at": from, "t": INF, "pace": 0.0}
-		var at := ball + (goes * t if flies else goes.normalized() * (goes.length() * t - 0.5 * _decel * t * t))
-		var short := at.distance_to(from) - _reach - _covers_of(i, s, t)
-		if short > 0.0:
-			# Not even running straight at it, nor until the two of them can have closed what is left.
-			for n in maxi(int(short / closes), 1):
-				t += LOOK_S
-			continue
-		var high := view.ball_pos.z + view.ball_vel.z * t - 0.5 * _g * t * t if flies else 0.0
-		if high <= float(_highs[i]):
-			var pace := INF
-			if not flies:
-				pace = _clean_pace(at - from, goes.normalized() * (goes.length() - _decel * t), 0.0)
-			elif view.ball_bounced:
-				pace = _clean_pace(at - from, goes, view.ball_vel.z - _g * t)
-			if pace >= 0.0 and _can_reach(i, his, at - from, _reach, t, pace):
-				return {"at": at, "t": t, "pace": pace}
-		t += LOOK_S
-	if maxf(over, wait) >= before:
+	var last: BrainBall.Leg
+	for leg: BrainBall.Leg in _ball_runs(view):
+		last = leg
+		var fast := leg.goes.length()
+		var along := leg.goes.normalized()
+		while t < leg.till:
+			if t >= before:
+				return {"at": from, "t": INF, "pace": 0.0}
+			var on := t - leg.since
+			var at := leg.at + along * (fast * on - (0.5 * _decel * on * on if leg.rolls else 0.0))
+			var short := at.distance_to(from) - _reach - _covers_of(i, s, t)
+			if short > 0.0:
+				# Not even running straight at it, nor until the two of them can have closed what is left.
+				for n in maxi(int(short / closes), 1):
+					t += LOOK_S
+				continue
+			var up := 0.0 if leg.rolls else leg.up - _g * on
+			var high := 0.0 if leg.rolls else leg.high + leg.up * on - 0.5 * _g * on * on
+			if high <= float(_highs[i]):
+				var goes := along * (fast - (_decel * on if leg.rolls else 0.0))
+				var pace := _clean_pace(at - from, goes, up) if leg.bounced else INF
+				if pace >= 0.0 and _can_reach(i, his, at - from, _reach, t, pace):
+					return {"at": at, "t": t, "pace": pace}
+			t += LOOK_S
+	var over := maxf(last.till, wait)
+	if over >= before:
 		return {"at": from, "t": INF, "pace": 0.0}
-	var ends := ball + (goes * over if flies else goes * 0.5 * over)
-	return {"at": ends, "t": maxf(maxf(over, wait), _secs_turn(i, his, ends - from, _reach, _clean)), "pace": _clean}
+	var ends := last.at + last.goes * 0.5 * (last.till - last.since)
+	return {"at": ends, "t": maxf(over, _secs_turn(i, his, ends - from, _reach, _clean)), "pace": _clean}
+
+
+## The way the loose ball can be expected to run from here (BrainBall.runs_on): every man reads it the same,
+## so it is worked out once for as long as it goes on as it is (_shared).
+func _ball_runs(view: BrainView) -> Array:
+	var known: Dictionary = _shared["runs"]
+	var now := [view.ball_pos, view.ball_vel, view.ball_mode == BrainBall.Mode.LOOSE, view.ball_bounced]
+	if known.get("of") != now:
+		known = {"of": now, "legs": _ball.runs_on(now[0], now[1], now[3], now[2])}
+		_shared["runs"] = known
+	return known["legs"]
 
 
 ## The most a man coming `way` at a ball on the grass or off a bounce, going `roll` along the
