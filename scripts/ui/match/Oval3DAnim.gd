@@ -208,6 +208,8 @@ const MOMENTS := "res://assets/oval3d/clip_moments.json"
 const BALLS := "res://assets/oval3d/clip_balls.json"
 ## The snap for a set shot (MatchDirector._snaps says when).
 const SNAP := "set_shot_snap_01"
+## The left-footer's: the same clip in a mirror (tools/oval3d/add_film_clip.py --mirror).
+const SNAP_LEFT := "set_shot_snap_left_01"
 ## Clip s over which that ball goes from between his palms to where the film has it.
 const BALL_EASE := 0.2
 ## rad/s: how fast he turns side-on to line up his snap, shuffling his feet round (_plant).
@@ -1051,8 +1053,8 @@ func step(i: int, p: Dictionary, holder: int, pos: Vector2, vel: Vector2, dt: fl
 	elif is_finite(director.snap_yaw(i)):
 		# Lining up a snap: side-on to the goal, the way its run-up goes, waiting as its clip starts.
 		node.rotation.y = rotate_toward(node.rotation.y, director.snap_yaw(i), SNAP_TURN * dt if dt > 0.0 else PI)
-		if _moments.has(SNAP):
-			want = SNAP
+		if _moments.has(_snap_clip(i)):
+			want = _snap_clip(i)
 	_gait_t[i] = float(_gait_t[i]) + dt if ap.current_animation == want else 0.0
 	if ap.current_animation != want:
 		# Spread over the loop (the stand most of all) so a standing line doesn't sway in step.
@@ -1065,13 +1067,13 @@ func step(i: int, p: Dictionary, holder: int, pos: Vector2, vel: Vector2, dt: fl
 			# stride (the left foot as far from lifting), so no foot jumps.
 			var u := ap.current_animation_position / maxf(ap.current_animation_length, 0.001) - float(_lift[was])
 			at = fposmod(u + float(_lift[want]), 1.0) * ap.get_animation(want).length
-		if was in ["idle", SNAP] or is_loop(was):
+		if was in ["idle", SNAP, SNAP_LEFT] or is_loop(was):
 			# Running to standing and back eases over BLEND: the capture's stride is too real to
 			# cut from mid-air to a stand in one frame.
 			_snap(i, p)
 		ap.play(want)
 		ap.seek(fmod(at, ap.current_animation_length), false)
-	if want in ["carry", SNAP] and rate == 0.0:
+	if want in ["carry", SNAP, SNAP_LEFT] and rate == 0.0:
 		# Standing with the ball: the carry's first frame, a left foot-strike, not a
 		# flight phase. Lining up a snap: its clip's first.
 		ap.seek(0.0, false)
@@ -1690,6 +1692,11 @@ func _move_clip(i: int, how: String, high := true, aim := Vector2.INF) -> String
 	return pick if _moments.has(pick) else ""
 
 
+## The set shot snap off his own foot.
+func _snap_clip(i: int) -> String:
+	return SNAP_LEFT if str(players[i].get("foot", "R")) == "L" else SNAP
+
+
 ## Each move clip's contact, measured once on the first figure as the game draws him: where the
 ## boot (its top, where the ball meets it) or the palms are at the contact frame, the way the
 ## swing or reach goes then (the clip's own aim, turned onto the target when played), and how high
@@ -1760,15 +1767,15 @@ func _move_due(i: int, holder: int) -> Dictionary:
 	var how := str(due["how"])
 	var clip := _move_clip(i, how, float(due.get("h", 2.4)) > 1.8, due.get("aim", Vector2.INF))
 	var snap_at: Vector2 = due.get("snap", Vector2.INF)
-	if snap_at != Vector2.INF and _moments.has(SNAP):
-		clip = SNAP
+	if snap_at != Vector2.INF and _moments.has(_snap_clip(i)):
+		clip = _snap_clip(i)
 	if clip == "":
 		return {}
 	var m: Dictionary = _moments[clip]
 	if float(due["left"]) * MOVE_SPEED > float(m["contact"]) - float(m["start"]):
 		return {}
 	_start_move(i, clip, float(due["left"]), due.get("aim", Vector2.INF), false, due.get("from", Vector2.INF),
-			snap_at if clip == SNAP else Vector2.INF)
+			snap_at if clip == _snap_clip(i) else Vector2.INF)
 	return _once[i]
 
 

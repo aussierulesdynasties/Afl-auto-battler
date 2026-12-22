@@ -151,5 +151,22 @@
   "limb": "ball_r",
   "speed": 1.44,
   "start": 0.0
+ },
+ "set_shot_snap_left_01": {
+  "at": [
+   -0.462,
+   0.391,
+   2.257
+  ],
+  "contact": 1.0,
+  "end": 2.2,
+  "hips": [
+   -0.345,
+   1.394
+  ],
+  "kind": "kick",
+  "limb": "ball_l",
+  "speed": 1.44,
+  "start": 0.0
  }
 }

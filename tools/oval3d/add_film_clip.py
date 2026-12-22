@@ -11,6 +11,10 @@
     held   in the frame of the hand that lets it go, from the clip's start to its last frame in that hand
     drop   in the figure's space, from that frame to the boot
     yaw    the way the ball leaves the boot, radians to his left of the way he faces at the clip's start
+The same move off the other foot, a clip already in ball_clips.glb seen in a mirror (it and its filmed ball):
+
+  python tools/oval3d/add_film_clip.py --mirror NAME NEW_NAME assets/oval3d/ball_clips.glb assets/oval3d/clip_balls.json
+
 Then run dump_clip_bones.gd and clip_markers.py for the clip's moments, and publish the glb
 (tools/epic_assets.sh, docs/EPIC_ASSETS.md): it is on the MetaHuman skeleton.
 """
@@ -72,9 +76,9 @@ def quat(ms):
 
 
 def pose(j, b, name, frames):
-    """Every bone's place and turn in the figure's space, at each frame of clip `name`."""
+    """Every bone's place and turn in the figure's space, at each frame of clip `name` (None: at rest)."""
     nodes = j["nodes"]
-    anim = next(x for x in j["animations"] if x["name"] == name)
+    anim = next((x for x in j["animations"] if x["name"] == name), {"channels": []})
     tr = {(c["target"]["node"], c["target"]["path"]): anim["samplers"][c["sampler"]] for c in anim["channels"]}
     out = {}
 
@@ -101,7 +105,111 @@ def pose(j, b, name, frames):
     return out
 
 
+class Blob:
+    """The .glb's data with new tracks added at its end, the same one never twice."""
+
+    def __init__(self, clips, cb):
+        self.clips, self.data, self.seen = clips, bytearray(cb), {}
+
+    def put(self, v, kind):
+        v = np.asarray(v, np.float32)
+        key = (kind, v.tobytes())
+        if key not in self.seen:
+            self.data.extend(b"\0" * (-len(self.data) % 4))
+            self.clips["bufferViews"].append({"buffer": 0, "byteOffset": len(self.data), "byteLength": v.nbytes})
+            self.data.extend(v.tobytes())
+            acc = {"bufferView": len(self.clips["bufferViews"]) - 1, "componentType": 5126, "count": len(v), "type": kind}
+            if kind == "SCALAR":
+                acc.update(min=[float(v.min())], max=[float(v.max())])
+            self.clips["accessors"].append(acc)
+            self.seen[key] = len(self.clips["accessors"]) - 1
+        return self.seen[key]
+
+
+def write_balls(path, name, ball):
+    try:
+        balls = json.load(open(path))
+    except FileNotFoundError:
+        balls = {}
+    balls[name] = dict(ball, **{p: [[round(float(x), 4) for x in r] for r in ball[p]] for p in ("held", "drop")})
+    with open(path, "w", newline="\n") as f:
+        f.write("{\n")
+        for k, (clip, d) in enumerate(sorted(balls.items())):
+            rest = {x: y for x, y in d.items() if x not in ("held", "drop")}
+            f.write(' "%s": {\n  %s,\n' % (clip, json.dumps(rest)[1:-1]))
+            for part in ("held", "drop"):
+                f.write('  "%s": [\n   %s\n  ]%s\n' % (part, ",\n   ".join(json.dumps(r) for r in d[part]), "," if part == "held" else ""))
+            f.write(" }%s\n" % ("," if k < len(balls) - 1 else ""))
+        f.write("}\n")
+
+
+def twin(bone):
+    """The bone on his other side; his own for one in the middle."""
+    parts = bone.split("_")
+    return "_".join({"l": "r", "r": "l"}.get(p, p) for p in parts)
+
+
+def mirror(name, new_name, clips_glb, balls_json):
+    """The clip seen in a mirror down his middle: each bone takes its twin's turn from its own rest pose."""
+    clips, cb = load(clips_glb)
+    nodes = clips["nodes"]
+    old = next(x for x in clips["animations"] if x["name"] == name)
+    n = max(clips["accessors"][s["input"]]["count"] for s in old["samplers"])
+    was = pose(clips, cb, name, n)
+    rest = pose(clips, cb, None, 1)
+    flip = np.diag([-1.0, 1.0, 1.0])
+    at = {x["name"]: i for i, x in enumerate(nodes)}
+    up_of = {c: i for i, x in enumerate(nodes) for c in x.get("children", [])}
+    turned = {}
+    for bone in rest:
+        other = twin(bone)
+        assert other in rest, "%s has no %s" % (bone, other)
+        own = (flip @ rest[other][1][0]).T @ rest[bone][1][0]
+        turned[bone] = flip @ was[other][1] @ own
+    blob = Blob(clips, cb)
+    chans, samps = [], []
+    for c in old["channels"]:
+        i, path = c["target"]["node"], c["target"]["path"]
+        s = old["samplers"][c["sampler"]]
+        bone = nodes[i]["name"]
+        v = read(clips, cb, s["output"])
+        over = nodes[up_of[i]]["name"] if i in up_of else None
+        if path == "rotation":
+            v = quat(np.swapaxes(turned[over], 1, 2) @ turned[bone] if over else turned[bone])
+        elif path == "translation" and bone == "pelvis":
+            v = np.einsum("fji,fj->fi", turned[over], was[bone][0] @ flip - was[over][0] @ flip)
+        elif path == "translation":
+            assert np.abs(v - v[0]).max() < 1e-3, "%s moves on its own" % bone
+        keys = read(clips, cb, s["input"])
+        if len(v) != len(keys):
+            assert len(keys) == n or np.allclose(v, v[:1], atol=1e-5)
+            keys, v = (keys, v[:len(keys)]) if len(keys) < n else (keys, np.repeat(v[:1], n, 0))
+        samps.append({"input": blob.put(keys, "SCALAR"), "output": blob.put(v, "VEC4" if path == "rotation" else "VEC3"
+                      if path != "weights" else "SCALAR"), "interpolation": s.get("interpolation", "LINEAR")})
+        chans.append({"sampler": len(samps) - 1, "target": {"node": i, "path": path}})
+    clips["animations"] = [x for x in clips["animations"] if x["name"] != new_name]
+    clips["animations"].append({"name": new_name, "channels": chans, "samplers": samps})
+    now = pose(clips, bytes(blob.data), new_name, n)
+    off = {b: np.abs(was[twin(b)][0] @ flip - now[b][0]).max() for b in now}
+    worst = max(off, key=off.get)
+    print("%s: %d frames, furthest from the mirror %s by %.1f mm" % (new_name, n, worst, off[worst] * 1000))
+    assert off[worst] < 0.01, "not a mirror"
+    save(clips_glb, clips, blob.data)
+
+    ball = json.load(open(balls_json))[name]
+    hand = twin(ball["hand"])
+    (p0, r0), (p1, r1) = was[ball["hand"]], now[hand]
+    held = []
+    for f, row in enumerate(np.array(ball["held"])):
+        where, axis = p0[f] + r0[f] @ row[:3], r0[f] @ row[3:]
+        held.append(np.r_[r1[f].T @ (flip @ where - p1[f]), r1[f].T @ (flip @ axis)])
+    drop = np.array(ball["drop"]) * [-1, 1, 1, -1, 1, 1]
+    write_balls(balls_json, new_name, {"fps": ball["fps"], "hand": hand, "yaw": -ball["yaw"], "held": held, "drop": drop})
+
+
 def main():
+    if sys.argv[1] == "--mirror":
+        return mirror(*sys.argv[2:6])
     film_glb, film_json, clips_glb, balls_json = sys.argv[1:5]
     clips, cb = load(clips_glb)
     film, fb = load(film_glb)
@@ -132,21 +240,7 @@ def main():
     old = clips["animations"]
     clips["animations"] = [x for x in old if x["name"] != name]
     to = {x["name"]: i for i, x in enumerate(clips["nodes"])}
-    blob, seen = bytearray(cb), {}
-
-    def put(v, kind):
-        v = np.asarray(v, np.float32)
-        key = (kind, v.tobytes())
-        if key not in seen:
-            blob.extend(b"\0" * (-len(blob) % 4))
-            clips["bufferViews"].append({"buffer": 0, "byteOffset": len(blob), "byteLength": v.nbytes})
-            blob.extend(v.tobytes())
-            acc = {"bufferView": len(clips["bufferViews"]) - 1, "componentType": 5126, "count": len(v), "type": kind}
-            if kind == "SCALAR":
-                acc.update(min=[float(v.min())], max=[float(v.max())])
-            clips["accessors"].append(acc)
-            seen[key] = len(clips["accessors"]) - 1
-        return seen[key]
+    blob = Blob(clips, cb)
 
     chans, samps = [], []
     for c in anim["channels"]:
@@ -155,15 +249,15 @@ def main():
         if path not in PATHS:
             assert np.allclose(read(film, fb, s["output"]), 1.0, atol=1e-4), "%s is resized" % bone
         v = new.get((bone, path), read(film, fb, s["output"]))
-        samps.append({"input": put(read(film, fb, s["input"]), "SCALAR"),
-                      "output": put(v, "VEC4" if path == "rotation" else "VEC3"),
+        samps.append({"input": blob.put(read(film, fb, s["input"]), "SCALAR"),
+                      "output": blob.put(v, "VEC4" if path == "rotation" else "VEC3"),
                       "interpolation": s.get("interpolation", "LINEAR")})
         chans.append({"sampler": len(samps) - 1, "target": {"node": to[bone], "path": path}})
     clips["animations"].append({"name": name, "channels": chans, "samplers": samps})
-    now = pose(clips, bytes(blob), name, n)
+    now = pose(clips, bytes(blob.data), name, n)
     worst = max(np.abs((was[b][0] - start) @ turn.T - now[b][0]).max() for b in was if b in now and b != "Root")
     assert worst < 1e-4, "the clip changed by %.4f m" % worst
-    save(clips_glb, clips, blob)
+    save(clips_glb, clips, blob.data)
     print("%s: %d frames, every bone within %.4f mm of the film clip" % (name, n, worst * 1000))
 
     # The filmed ball (z up in the clip's .json).
@@ -177,24 +271,10 @@ def main():
     held = [np.r_[hr[f].T @ (ball[f] - hp[f]), hr[f].T @ axis[f]] for f in range(go + 1)]
     drop = [np.r_[ball[f], axis[f]] for f in range(go, hit + 1)]
     off = up(np.array(info["ball_velocity_off_boot"])) @ turn.T
-    try:
-        balls = json.load(open(balls_json))
-    except FileNotFoundError:
-        balls = {}
-    balls[name] = {"fps": fps, "hand": hand, "yaw": round(float(np.arctan2(off[0], off[2])), 4),
-                   "held": [[round(float(x), 4) for x in r] for r in held],
-                   "drop": [[round(float(x), 4) for x in r] for r in drop]}
-    with open(balls_json, "w", newline="\n") as f:
-        f.write("{\n")
-        for k, (clip, d) in enumerate(sorted(balls.items())):
-            rest = {x: y for x, y in d.items() if x not in ("held", "drop")}
-            f.write(' "%s": {\n  %s,\n' % (clip, json.dumps(rest)[1:-1]))
-            for part in ("held", "drop"):
-                f.write('  "%s": [\n   %s\n  ]%s\n' % (part, ",\n   ".join(json.dumps(r) for r in d[part]), "," if part == "held" else ""))
-            f.write(" }%s\n" % ("," if k < len(balls) - 1 else ""))
-        f.write("}\n")
+    yaw = round(float(np.arctan2(off[0], off[2])), 4)
+    write_balls(balls_json, name, {"fps": fps, "hand": hand, "yaw": yaw, "held": held, "drop": drop})
     print("ball: in %s to %.3f s, on the boot at %.3f s, leaves %.0f degrees to his left" % (
-        hand, go / fps, hit / fps, np.degrees(balls[name]["yaw"])))
+        hand, go / fps, hit / fps, np.degrees(yaw)))
 
 
 if __name__ == "__main__":

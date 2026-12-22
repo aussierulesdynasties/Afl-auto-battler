@@ -1164,8 +1164,8 @@ func _hold(k: int, who: int) -> Dictionary:
 			"aim": _loc(nk) if how != "" else Vector2.INF}
 
 
-## Whether event k is a set shot he snaps: from a mark in his left forward pocket (SNAP_ANGLE, SNAP_FAR),
-## off his right foot.
+## Whether event k is a set shot he snaps: from a mark in a forward pocket (SNAP_ANGLE, SNAP_FAR), the left one
+## for a right-footer and the right one for a left-footer (director 22 Dec 2026: "Both pockets, by foot").
 func _snaps(k: int) -> bool:
 	if k < 0:
 		return false
@@ -1177,21 +1177,30 @@ func _snaps(k: int) -> bool:
 	var s := _actor_id(ev)
 	if str(mk.get("kind", "")) != "mark" or s < 0 or _actor_id(mk) != s:
 		return false
-	var pl = GameDB.player_by_id(str(tokens[s].get("pid", "")))
-	if pl is Dictionary and str((pl as Dictionary).get("foot", "R")) == "L":
-		return false
-	# Out from the middle of the goals he kicks to, and across to his left as he faces them.
+	# Out from the middle of the goals he kicks to, and across to the side away from his kicking foot.
 	var way := _dir(int(ev.get("side", 0)))
 	var out := MatchMotion.GOAL_X - _loc(pk).x * way
-	var left := -_loc(pk).y * way
-	return left > 0.0 and atan2(left, out) >= SNAP_ANGLE and Vector2(out, left).length() <= SNAP_FAR
+	var across := -_loc(pk).y * way * _snap_foot(s)
+	return across > 0.0 and atan2(across, out) >= SNAP_ANGLE and Vector2(out, across).length() <= SNAP_FAR
 
 
-## The way a figure faces (its yaw) as the run-up of a snap kicked from `at` starts: turned so the ball
-## leaves his boot for the middle of `side`'s goal.
-func _snap_yaw(at: Vector2, side: int) -> float:
-	var to := Vector2(MatchMotion.GOAL_X * _dir(side), 0.0) - at
-	return atan2(to.x, to.y) - SNAP_YAW
+## 1 for a man who snaps off his right foot, -1 off his left: the SNAP_ numbers are the right-footer's, and his
+## are those in a mirror. A player with no foot on record is right-footed.
+func _snap_foot(who: int) -> float:
+	var pl = GameDB.player_by_id(str(tokens[who].get("pid", "")))
+	return -1.0 if pl is Dictionary and str((pl as Dictionary).get("foot", "R")) == "L" else 1.0
+
+
+## A SNAP_ place (metres to his left, metres ahead) for man `who`, turned the way he faces.
+func _snap_place(at: Vector2, who: int, yaw: float) -> Vector2:
+	return Vector2(at.x * _snap_foot(who), at.y).rotated(-yaw)
+
+
+## The way man `who` faces (his figure's yaw) as the run-up of a snap kicked from `at` starts: turned so the ball
+## leaves his boot for the middle of the goal he kicks to.
+func _snap_yaw(at: Vector2, who: int) -> float:
+	var to := Vector2(MatchMotion.GOAL_X * _dir(int(tokens[who]["side"])), 0.0) - at
+	return atan2(to.x, to.y) - SNAP_YAW * _snap_foot(who)
 
 
 ## The way the man lining up his snap faces, INF when `who` is not lining one up.
@@ -3000,7 +3009,7 @@ const KICK_LEAD := 0.67
 ## flatter one is a chest mark.
 const MARK_HIGH_APEX := 9.0
 ## The snap for a set shot (Bobby Hill's, read off footage; director 22 Dec 2026: "set shot snap from
-## boundary, limited runup", "Put it in"). SNAP_RUN: his run-up, metres to his left and ahead of the way he
+## boundary, limited runup", "Put it in"; a left-footer's is the same in a mirror). SNAP_RUN: his run-up, metres to his left and ahead of the way he
 ## faces as it starts; SNAP_YAW: how far to his left of that the ball leaves; SNAP_LEAD: his hold before the
 ## ball leaves, the clip's 1.0 s from its start to the boot and a moment set in its first pose. From assets/oval3d/clip_moments.json and clip_balls.json (test_set_shot_snap).
 const SNAP_RUN := Vector2(0.345, 1.394)
@@ -3010,7 +3019,7 @@ const SNAP_SET := 0.1   # s: that moment
 ## Where the ball meets his boot, metres left and ahead of his hips then, and how high: the flight starts there.
 const SNAP_BOOT := Vector2(0.117, 0.863)
 const SNAP_BOOT_H := 0.391
-## The left forward pocket he snaps from: this far round from straight in front (Champion Data's tight angle,
+## The forward pocket he snaps from: this far round from straight in front (Champion Data's tight angle,
 ## DecisionVignette.SET_SPOTS), and no further from the middle of the goals than this.
 const SNAP_ANGLE := deg_to_rad(60.0)
 const SNAP_FAR := 30.0
@@ -3385,24 +3394,23 @@ func _enter(p: Dictionary) -> void:
 				if p.has("snap"):
 					# He lines up where the run-up starts, so that the kick is from his mark (he may have run
 					# on with the ball a step or two short of it); then runs it.
-					var side3 := int(t3["side"])
-					var run := func(yaw: float) -> Vector2: return SNAP_RUN.rotated(-yaw)
+					var man := int(p["who"])
 					if str(p["snap"]) == "line_up":
 						goal = p["mark"]
-						p["yaw"] = _snap_yaw(goal, side3)
-						goal -= run.call(p["yaw"])
+						p["yaw"] = _snap_yaw(goal, man)
+						goal -= _snap_place(SNAP_RUN, man, p["yaw"])
 					else:
 						var from: Vector2 = goal
 						for pass_n in range(3):
-							p["yaw"] = _snap_yaw(goal, side3)
-							goal = from + run.call(p["yaw"])
+							p["yaw"] = _snap_yaw(goal, man)
+							goal = from + _snap_place(SNAP_RUN, man, p["yaw"])
 						p["snap_at"] = goal
 						if _pi + 1 < _phases.size() and str((_phases[_pi + 1] as Dictionary)["t"]) == "flight":
 							# Off his boot, out in front of him, not from between his hips.
-							_phases[_pi + 1]["boot"] = goal + SNAP_BOOT.rotated(-float(p["yaw"]))
+							_phases[_pi + 1]["boot"] = goal + _snap_place(SNAP_BOOT, man, p["yaw"])
 							_phases[_pi + 1]["h0"] = SNAP_BOOT_H
 						goal = from   # he stands until the run-up starts (SNAP_SET, _done)
-						p["aim"] = Vector2(MatchMotion.GOAL_X * _dir(side3), 0.0)
+						p["aim"] = Vector2(MatchMotion.GOAL_X * _dir(int(t3["side"])), 0.0)
 				elif p.get("back", false):
 					var att := Vector2(MatchMotion.GOAL_X * _dir(int(t3["side"])), 0.0)
 					goal = goal + (goal - att).normalized() * 3.0

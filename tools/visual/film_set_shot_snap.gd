@@ -1,13 +1,13 @@
 extends SceneTree
 ## Films the set shot snap (set_shot_stage.gd: no match is played) and prints a line a frame:
-##   godot --path . --script tools/visual/film_set_shot_snap.gd -- [--out DIR] [--side 0|1] [--right] [--view front]
-##         [--from N] [--after N]
+##   godot --path . --script tools/visual/film_set_shot_snap.gd -- [--out DIR] [--side 0|1] [--right] [--left-foot]
+##         [--view front] [--from N] [--after N]
 ## Headless, or without --out, it only prints. Pictures go to DIR/<view>_NNNN.png, 30 a second of play:
 ##   game   the match's own coverage (Oval3DBroadcast)          front  from in front of him
-##   tv     from the wing side, high                            side   from his right
+##   tv     from the wing side, high                            side   from his kicking foot's side
 ## --after: how many pictures after the ball leaves his boot it goes on (45; the match's goal replay needs 230).
 ## --from: the first picture saved.
-## --right marks it in the right pocket, where he kicks a drop punt.
+## --right marks it in the right pocket: a right-footer kicks a drop punt from there, a left-footer (--left-foot) snaps.
 
 const FROM_THE_FRONT := 9.0
 
@@ -24,6 +24,7 @@ func _run() -> void:
 	var draw := DisplayServer.get_name() != "headless" and out != ""
 	var view := _opt(args, "--view", "game")
 	var s = load("res://tools/visual/set_shot_stage.gd").new()
+	s.foot = "L" if "--left-foot" in args else ""
 	s.stage(int(_opt(args, "--side", "0")), "--right" in args)
 	var world := SubViewport.new()
 	world.own_world_3d = true
@@ -65,7 +66,8 @@ func _run() -> void:
 			var way := float(s.phase().get("yaw", s.yaw()))
 			fwd = Vector3(sin(way), 0.0, cos(way))
 			print("LINE UP %s facing %s" % [_v(look), _v(fwd)])
-			print("CAMERA %s from %s fov %.0f" % [view, _v(_place(view, look, fwd, s.side)[0]), _place(view, look, fwd, s.side)[1]])
+			var place := _place(view, look, fwd, s.side, s.foot)
+			print("CAMERA %s from %s fov %.0f" % [view, _v(place[0]), place[1]])
 		if view == "game" and (beat == "goal" or tv.replaying) and saved % 10 == 0:
 			var c: Camera3D = s.oval.camera
 			print("GAME CAMERA pic %d %s%s from %s aims %s fov %.1f" % [saved, tv.shot, " REPLAY" if tv.replaying else "", _v(c.global_position),
@@ -77,7 +79,7 @@ func _run() -> void:
 			continue
 		if view != "game":
 			# The match's own camera, moved: its film look covers any other camera's picture.
-			var at := _place(view, look, fwd, s.side)
+			var at := _place(view, look, fwd, s.side, s.foot)
 			s.oval.camera.fov = at[1]
 			s.oval.camera.global_position = at[0]
 			s.oval.camera.look_at(look, Vector3.UP)
@@ -89,13 +91,13 @@ func _run() -> void:
 
 
 ## Where view `v` is filmed from, and its fov.
-func _place(v: String, look: Vector3, fwd: Vector3, side: int) -> Array:
+func _place(v: String, look: Vector3, fwd: Vector3, side: int, foot: String) -> Array:
 	var way := 1.0 if side == 0 else -1.0
 	match v:
 		"front":
 			return [look + fwd * FROM_THE_FRONT + Vector3.UP * 0.6, 32.0]
 		"side":
-			return [look - fwd.rotated(Vector3.UP, PI * 0.5) * FROM_THE_FRONT + Vector3.UP * 0.6, 32.0]
+			return [look + fwd.rotated(Vector3.UP, PI * (0.5 if foot == "L" else -0.5)) * FROM_THE_FRONT + Vector3.UP * 0.6, 32.0]
 	return [look + Vector3(-6.0 * way, 14.0, 34.0), 11.0]
 
 

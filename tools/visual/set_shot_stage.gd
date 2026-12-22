@@ -15,11 +15,15 @@ var oval: Oval3D
 var shooter: Dictionary = {}
 var who := -1
 var side := 0
+## The kicking foot to give the shooter, "R" or "L" (set before stage; "" leaves his own). give_back undoes it.
+var foot := ""
+var _had = null
 
 
 ## The shot: `p_side` kicks it (0 home, attacking +x) from a mark in `band`, on the ground's `right` or left as
-## he faces the goal. `marked` false gives him a free kick there instead.
-func stage(p_side := 0, right := false, band := "pocket", marked := true) -> void:
+## he faces the goal. `marked` false gives him a free kick there instead. `spot` moves the mark: metres out from
+## the goal line, metres across from the middle of the goals.
+func stage(p_side := 0, right := false, band := "pocket", marked := true, spot := Vector2.INF) -> void:
 	side = p_side
 	var res: Dictionary = MatchSim.new(Squad.new("COL", GameDB.club_list("COL"), true, "COL"),
 			Squad.new("RIC", GameDB.club_list("RIC"), false, "RIC"), 7).result()
@@ -31,6 +35,10 @@ func stage(p_side := 0, right := false, band := "pocket", marked := true) -> voi
 			shooter = m
 		elif str(m["role"]) == "MID":
 			feeder = m
+	if foot != "":
+		var pl: Dictionary = GameDB.player_by_id(str(shooter["id"]))
+		_had = pl.get("foot")
+		pl["foot"] = foot
 	var way := 1.0 if side == 0 else -1.0
 	director = MatchDirector.new()
 	director.setup(res, [_event("kick", feeder, 10.0 * way), _event("inside50", feeder, 30.0 * way),
@@ -41,6 +49,21 @@ func stage(p_side := 0, right := false, band := "pocket", marked := true) -> voi
 	var out := (1.0 if right else -1.0) * way
 	director._locs[1] = Vector2(MatchMotion.gx(60.0) * way, 14.0 * out)
 	director.tokens[who]["pos"] = Vector2(MatchMotion.gx(60.0) * way, 20.0 * out)
+	if spot != Vector2.INF:
+		# The log's band would place it instead.
+		(director.events[MARK] as Dictionary).erase("band")
+		director._locs[MARK] = Vector2((MatchMotion.GOAL_X - spot.x) * way, spot.y * out)
+
+
+## Puts his own kicking foot back on his record.
+func give_back() -> void:
+	var pl: Dictionary = GameDB.player_by_id(str(shooter["id"]))
+	if foot == "":
+		return
+	if _had == null:
+		pl.erase("foot")
+	else:
+		pl["foot"] = _had
 
 
 ## The 3D view of it, in `parent`.

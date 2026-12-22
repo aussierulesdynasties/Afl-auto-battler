@@ -99,8 +99,6 @@ const REPLAY_AFTER := 0.23    # ...and after the ball reaches the goals
 const REPLAY_TIGHT := 9.0     # m across the replay's picture at the kicker as he kicks
 ## How much wider (m) the replay's picture gets per metre the ball has gone.
 const REPLAY_OPEN := 0.55     # ...and wider by this per metre the ball has gone
-## The same for a kick from inside REPLAY_HOLD: he and the ball both stay in the picture.
-const REPLAY_OPEN_CLOSE := 1.0
 ## The lowest (m) the replay aims over the ball.
 const REPLAY_AIM_Y := 1.3     # m: the replay aims no lower than this over the ball
 ## The replay stops widening once the ball has gone this far (m).
@@ -109,7 +107,10 @@ const REPLAY_WIDE := 16.0     # m: it widens no further than after the ball has 
 const REPLAY_HOLD := 12.0     # m out from the goal line the replay stops following the ball...
 ## The lowest (m) the replay aims once it holds there, so both posts are in the picture.
 const REPLAY_HOLD_Y := 5.0    # ...and aims at least this high there, both posts in the picture
-## Where (m to either side of the middle) the replay's camera may stand for a kick from inside REPLAY_HOLD: the
+## A kick from nearer the goal line than this (m) is a close one: every set shot snap (MatchDirector.SNAP_FAR), and any
+## other kick from there. The replay keeps the kicker and the ball both in the picture (_replay_shot).
+const REPLAY_NEAR := 18.0
+## Where (m to either side of the middle) the replay's camera may stand for a kick from inside REPLAY_NEAR: the
 ## first place with the clearest view of him and the ball, past the posts and the men between.
 const REPLAY_EYES: Array[float] = [0.0, 4.0, -4.0, 8.0, -8.0, 12.0, -12.0, 16.0, -16.0]
 ## How near the sight line (m) a post may stand before it hides a ball: its own half width and the ball's.
@@ -794,24 +795,30 @@ func _replay_shot(wall: float) -> void:
 	if _replay_t > _kick_at():
 		gone = Vector2(bp.x - from.x, bp.z - from.z).length()
 	# The operator stops panning REPLAY_HOLD out from the goal line: the ball comes on at the lens
-	# through the posts, and the picture never tips down into the stand he stands in. For a kick from
-	# nearer than that he aims half way from the kicker to the ball, no higher than it: him, his
-	# follow-through and the ball stay in the picture.
+	# through the posts, and the picture never tips down into the stand he stands in.
 	var line := end * MatchMotion.HALF_LEN
 	var hold := line - end * REPLAY_HOLD
 	var held := (bp.x - hold) * end > 0.0
 	var want := Vector3(hold if held else bp.x, clampf(bp.y, REPLAY_AIM_Y, 8.0), bp.z)
-	var open := REPLAY_OPEN
-	if _close_kick():
-		open = REPLAY_OPEN_CLOSE
-		want.x = (from.x + bp.x) * 0.5
-		want.z = (from.z + bp.z) * 0.5
-	elif held:
+	if held:
 		want.y = maxf(want.y, REPLAY_HOLD_Y)
-	gone = minf(gone, REPLAY_WIDE)
+	var wide := REPLAY_TIGHT + minf(gone, REPLAY_WIDE) * REPLAY_OPEN
+	if _close_kick():
+		# From near the goals he keeps the kicker, his follow-through and the ball all in the picture:
+		# aimed half way between them as he sees them, and as wide as they are apart.
+		var him := from + Vector3.UP - eye
+		var it := bp - eye
+		var far := (him.length() + it.length()) * 0.5
+		var mid := (him.normalized() + it.normalized()).normalized()
+		want = eye + mid * far
+		var right := mid.cross(Vector3.UP).normalized()
+		var across := absf(him.dot(right) / him.dot(mid) - it.dot(right) / it.dot(mid))
+		var up := right.cross(mid)
+		var down := absf(him.dot(up) / him.dot(mid) - it.dot(up) / it.dot(mid))
+		wide = REPLAY_TIGHT + far * maxf(across, down * 16.0 / 9.0)
 	var k := 1.0 - exp(-wall * REPLAY_FOLLOW) if wall > 0.0 else 1.0
 	_r_aim = want if _r_aim == Vector3.INF else _r_aim.lerp(want, k)
-	_r_width = lerpf(_r_width if _r_width > 0.0 else REPLAY_TIGHT, REPLAY_TIGHT + gone * open, k)
+	_r_width = lerpf(_r_width if _r_width > 0.0 else REPLAY_TIGHT, wide, k)
 	_shoot(eye, _r_aim, _r_width)
 
 
@@ -820,10 +827,10 @@ func _replay_end_x() -> float:
 	return signf((oval.global_transform * Vector3(_replay_x, 0.0, 0.0)).x)
 
 
-## Whether the replayed kick was from nearer the goal line than REPLAY_HOLD.
+## Whether the replayed kick was from nearer the goal line than REPLAY_NEAR.
 func _close_kick() -> bool:
 	var end := _replay_end_x()
-	return (oval.global_transform * (_replay[0]["kick"] as Vector3)).x * end > MatchMotion.HALF_LEN - REPLAY_HOLD
+	return (oval.global_transform * (_replay[0]["kick"] as Vector3)).x * end > MatchMotion.HALF_LEN - REPLAY_NEAR
 
 
 ## Where the replay's camera stands, metres from the middle: behind the middle of the goals, but for a close

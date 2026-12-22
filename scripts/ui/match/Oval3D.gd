@@ -47,7 +47,7 @@ const MOVES_GLB := "res://assets/oval3d/moves_clips.glb"
 ## tools/oval3d/add_film_clip.py (director 22 Dec 2026). On the MetaHuman skeleton, so private like the rest; without it the
 ## older kick and handball play.
 const BALL_GLB := "res://assets/oval3d/ball_clips.glb"
-const BALL_CLIPS := ["drop_punt_short_01", "handball_stand_01", "set_shot_snap_01"]
+const BALL_CLIPS := ["drop_punt_short_01", "handball_stand_01", "set_shot_snap_01", "set_shot_snap_left_01"]
 ## The centre-bounce ruck contest's two moves, in place (MatchMotion.RUCK_JSON has their ground paths):
 ## an AnimationLibrary baked by tools/oval3d/gaits/bake_ruck_moves.gd. Private as the clips.
 const RUCK_RES := "res://assets/oval3d/ruck_clips.res"

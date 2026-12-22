@@ -45,6 +45,7 @@ CLIPS = {
     "handball_stand_01": "handball",
     # Read off footage (tools/oval3d/add_film_clip.py): Bobby Hill's right-foot set-shot snap.
     "set_shot_snap_01": "kick",
+    "set_shot_snap_left_01": "kick",
     "chest_mark_02": "mark",
     "overhead_mark_01": "mark",
 }
@@ -52,7 +53,7 @@ CLIPS = {
 
 # A set shot played whole: from its first frame, the ball in both hands through the run-up, to its last,
 # watching the ball.
-WHOLE = ["set_shot_snap_01"]
+WHOLE = ["set_shot_snap_01", "set_shot_snap_left_01"]
 
 
 def dist(a, b):
