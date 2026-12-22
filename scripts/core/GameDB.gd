@@ -1919,7 +1919,8 @@ func season_kit(code: String, year: int) -> Dictionary:
 
 ## Every club's current home guernsey for the 3D match player (tools/kits/guernsey3d/README.md):
 ## code -> {picture, collar, collar_cm, armholes, armholes_cm, shorts, colours}, a binding's colour
-## Color(0, 0, 0, 0) where the guernsey has none.
+## Color(0, 0, 0, 0) where the guernsey has none. kits_clash.csv adds collar_end, where a collar that stops short of the
+## front ends, and collar_lip, a second colour inside it (oval3d_player.gdshader: kit_collar_end, kit_lip).
 const KITS_TODAY_CSV := "res://data/kits_today.csv"
 ## Each club's picture, front square + back square (tools/kits/guernsey3d/edges.py). One file a club, not
 ## packed on the graphics card: packing smears one colour's edge into the next, and a match only holds two.
@@ -1947,8 +1948,11 @@ func _read_kits(path: String, pictures: String) -> Dictionary:
 			var named := str(r.get("colours", "")).split(";", false)
 			for k in 4:
 				colours.append(trim.call(named[k]) if k < named.size() else Color(0, 0, 0, 0))
+			var end := str(r.get("collar_end", "")).split_floats(";", false)
 			out[str(r["code"])] = {"picture": pictures % r["code"], "colours": colours, "collar": trim.call(str(r.get("collar", ""))),
-					"collar_cm": float(str(r.get("collar_cm", "0"))), "armholes": trim.call(str(r.get("armholes", ""))),
+					"collar_cm": float(str(r.get("collar_cm", "0"))),
+					"collar_end": Vector3(end[0], end[1], end[2]) if end.size() == 3 else Vector3.ZERO,
+					"collar_lip": trim.call(str(r.get("collar_lip", ""))), "collar_lip_cm": float(str(r.get("collar_lip_cm", "0"))), "armholes": trim.call(str(r.get("armholes", ""))),
 					"armholes_cm": float(str(r.get("armholes_cm", "0"))), "shorts": trim.call(str(r.get("shorts", ""))),
 					"number": trim.call(str(r.get("number", ""))), "number_edge": trim.call(str(r.get("number_edge", "")))}
 	return out

@@ -51,6 +51,12 @@ const float SEAM_M = 0.015;
 uniform vec4 kit_collar : source_color = vec4(0.0);
 uniform vec4 kit_arms : source_color = vec4(0.0);
 uniform vec2 kit_trim = vec2(0.02, 0.02);
+// A collar that stops short of the front's middle: how far down the picture (0-1) it ends at the neck's edge (x) and at its
+// own outer edge (y), and the bend between them (z, 1 straight). x 0: it runs all the way round.
+uniform vec3 kit_collar_end = vec3(0.0);
+// A second colour along the collar's inside, kit_lip_m metres wide. Alpha 0: none.
+uniform vec4 kit_lip : source_color = vec4(0.0);
+uniform float kit_lip_m = 0.0;
 // The guernsey's folds, off a loose one draped on this body (tools/kits/guernsey3d/folds_drape.py, folds_bake.py): across, the way round
 // him from the front's middle; down, from FOLDS_TOP to FOLDS_LOW metres up. Red the slope round, green the slope up.
 uniform sampler2D kit_folds : hint_default_white, filter_linear_mipmap, repeat_enable;
@@ -494,7 +500,14 @@ void fragment() {
 	// The bindings, a set width in from the neck and the armholes.
 	bool edged = kit_edge.w > 0.25;
 	if (edged) {
-		jumper = mix(jumper, kit_collar.rgb, kit_collar.a * (1.0 - over(kit_edge.x, kit_trim.x)));
+		vec3 collar = mix(kit_collar.rgb, kit_lip.rgb, kit_lip.a * (1.0 - over(kit_edge.x, kit_lip_m)));
+		float worn = kit_collar.a * (1.0 - over(kit_edge.x, kit_trim.x));
+		if (kit_collar_end.x > 0.0) {
+			float from_neck = clamp(kit_edge.x / kit_trim.x, 0.0, 1.0);
+			float ends = mix(kit_collar_end.x, kit_collar_end.y, pow(from_neck, kit_collar_end.z));
+			worn *= (on_skin ? kit_fore : kit_g.y) > 0.0 ? 1.0 - over(1.0 - g.y, ends) : 1.0;
+		}
+		jumper = mix(jumper, collar, worn);
 		jumper = mix(jumper, kit_arms.rgb, kit_arms.a * (1.0 - over(kit_edge.y, kit_trim.y)));
 	}
 	// The sock: base colour, the band in the pattern colour (the sprites' maskA).

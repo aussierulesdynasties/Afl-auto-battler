@@ -49,6 +49,19 @@ BASE=list(load('BASE_cut')[1].values())
 _t=[(S['v'][S['idx']].astype(float),S['c0'][S['idx']].astype(float),S['t'][S['idx'][:,0]].astype(float)) for S in BASE[:4]]
 BV,BU,BTN=(np.concatenate([x[k] for x in _t]) for k in range(3))
 _k=np.ptp(BU[:,:,0],axis=1)<.05; BV,BU,BTN=BV[_k],BU[_k],BTN[_k]; BT=cKDTree(BV.mean(1))
+def hem_places(v,uv,front,ix):
+    """step 6 left some points along the hem with their neighbours' places in the picture (up to 8 cm off: a wobble in every
+    stripe there); each takes the place the cloth just above it leads to"""
+    from collections import Counter
+    key={}; w=np.array([key.setdefault(tuple(np.round(p,5)),i) for i,p in enumerate(v)])
+    edges=Counter(tuple(sorted((w[a],w[b]))) for t in ix for a,b in ((t[0],t[1]),(t[1],t[2]),(t[2],t[0])))
+    rim=np.isin(w,[i for e,n in edges.items() if n==1 for i in e]); hem=rim&(v[:,1]<v[:,1].min()+.09); out=uv.copy()
+    for side in (False,True):
+        src=np.where((front==side)&~rim)[0]
+        for i in np.where((front==side)&hem)[0]:
+            k=src[np.argsort(((v[src]-v[i])**2).sum(1))[:14]]; A=np.r_[np.c_[v[k]-v[i],np.ones(14)],np.eye(4)[:3]*2e-3]
+            out[i]=np.linalg.lstsq(A,np.r_[uv[k],np.zeros((3,2))],rcond=None)[0][3]
+    return out
 def run(club,verbose=True):
     m,o=load(club+'_cut'); G,K=o['ARD_guernsey'],o['ARD_skin']; ng=len(G['v'])
     B=m['binds']; nb=len(B); bi={b:i for i,b in enumerate(B)}
@@ -363,13 +376,14 @@ def run(club,verbose=True):
         a_=V[tri]; ar=np.linalg.norm(np.cross(a_[:,1]-a_[:,0],a_[:,2]-a_[:,0]),axis=1); tri=tri[ar>1e-10]
         u,ix=np.unique(tri,return_inverse=True); ix=ix.reshape(-1,3)
         w4=np.argsort(-W[u],1)[:,:4]; ww=np.take_along_axis(W[u],w4,1); ww/=ww.sum(1,keepdims=True); w4[ww<=0]=0
+        uv=at['uv'][u] if name!='ARD_guernsey' else hem_places(V[u],at['uv'][u].astype(float),1-at['uv2'][u][:,1]>.5,ix)
         nn=at['n'][u]; nn=nn/np.maximum(np.linalg.norm(nn,axis=1,keepdims=True),1e-9)
         tt=at['t'][u].copy(); tt[:,3]=np.sign(tt[:,3]); tt[:,:3]/=np.maximum(np.linalg.norm(tt[:,:3],axis=1,keepdims=True),1e-9)
         ptr=[0]; si=[]; sw=[]; mixp=np.zeros((len(u),3)); V0=np.r_[G['v'],K['v']].astype(float)
         for k,i in enumerate(u):
             for s,x in src[i].items(): si.append(s); sw.append(x); mixp[k]+=V0[s]*x
             ptr.append(len(si))
-        s={'name':name,'n':len(u),'ng':ng,'v':put(V[u],'f4'),'nrm':put(nn,'f4'),'tan':put(tt,'f4'),'col':put(at['col'][u],'f4'),'uv':put(at['uv'][u],'f4'),'uv2':put(at['uv2'][u],'f4'),
+        s={'name':name,'n':len(u),'ng':ng,'v':put(V[u],'f4'),'nrm':put(nn,'f4'),'tan':put(tt,'f4'),'col':put(at['col'][u],'f4'),'uv':put(uv,'f4'),'uv2':put(at['uv2'][u],'f4'),
            'c0':put(at['c0'][u],'f4'),'bones':put(w4,'i4'),'w':put(ww,'f4'),'idx':put(ix,'i4'),'off':put(V[u]-mixp,'f4'),'ptr':put(np.array(ptr),'i4'),'si':put(np.array(si),'i4'),'sw':put(np.array(sw),'f4')}
         if has3: s['c3']=put(at['c3'][u],'f4')
         H['surfaces'].append(s); res[name]=(V[u],ix,mixp)

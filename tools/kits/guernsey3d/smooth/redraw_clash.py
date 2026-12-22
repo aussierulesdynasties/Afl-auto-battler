@@ -13,6 +13,7 @@ import redraw as R
 from redraw import N,SS,X,Y,curve,hoops,paint
 import os; sys.path.insert(0,os.path.join(os.path.dirname(os.path.abspath(__file__)),'..'))
 from edges import classes
+MARKS=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','..','marks','')
 Image.MAX_IMAGE_PIXELS=None
 # A line that is straight on the cloth bends up at the sides of the square, where the cloth turns away: S is the way round the
 # body from its middle, in dots. HALF: from the middle to its widest, the side seam (Oval3D._widest), in the square, every 40 rows from 380 to 820 (the armholes are above), off each
@@ -22,6 +23,7 @@ HALF={'ADE':(218,212,209,210,208,208,207,207,210,215,223,233),'CAR':(231,232,230
       'FRE':(235,222,211,204,198,194,195,203,207,207,210,217),'GEE':(228,228,225,224,224,226,228,226,227,230,227,227),
       'GCS':(236,231,226,226,229,230,230,228,228,228,226,224),'GWS':(236,224,214,210,209,210,212,212,215,219,222,225),
       'HAW':(236,223,213,207,206,205,204,207,207,208,212,218),'MEL':(222,226,220,212,208,207,206,206,208,214,220,227),
+      'STK':(220,228,221,218,218,219,219,218,219,222,222,226),
       'WBD':(236,228,222,217,216,216,216,214,213,214,215,220),'WCE':(233,224,211,205,200,199,201,207,209,210,215,222)}
 TURN=np.array([(0,0),(.2,.194),(.4,.389),(.5,.49),(.6,.6),(.7,.71),(.8,.83),(.85,.9),(.9,.98),(.95,1.072),(1,1.165)]).T; _u=np.linspace(0,1,201); TURN=np.stack([np.append(_u,2.),np.append(PchipInterpolator(*TURN)(_u),3.)])
 END=TURN[1,200]   # the side seam, the way round
@@ -96,22 +98,16 @@ def CAR(o,c,h):
 def sash(k): return lambda o,c,h: (picked(front(h[k]),h['cols '+k],X),picked(back(h[k]),h['cols '+k],X) if k=='ESS' else flat(0))
 ESS,RIC=sash('ESS'),sash('RIC')
 def FRE(o,c,h):
-    """three chevrons, straight on the cloth to the armholes; the artwork down the sides from the drawing"""
-    v=Y+.86*abs(S); F=flat(1)
-    for a,k in ((457,0),(515,2),(573,0)): F[(v>=a)&(v<a+29)]=k
-    # the panels down the sides: their inner edge off the drawing, its artwork inside it; the back's carry on from the front's
-    mark=back(o)[232:302,481:541]; o=front(o); ink=abs(o-c[1]).sum(2)>120; ys=np.arange(N); L=np.array([np.where(ink[y,:400])[0][-1]+1 if ink[y,:400].any() else 0 for y in ys]); P=np.array([(k:=672 if y<560 else 650)+np.where(ink[y,k:760])[0][0] if ink[y,650:760].any() else 0 for y in ys])
-    l,p=[nd.gaussian_filter1d(nd.median_filter(np.where(ys<518,q[518],q).astype(float),15),5) for q in (L,P)]
-    l,p=np.where(ys<518,curve((425,297),(450,305),(480,319),(505,337),(518,l[518]))(ys),l),np.where(ys<518,curve((425,727),(450,718),(480,703),(505,686),(518,p[518]))(ys),p)
-    at=lambda q: np.interp(Y[:,0],ys+.5,q)[:,None]; side=(Y>425)&((X<at(l))|(X>at(p))); F[side]=0; K=flat(1); K[side[:,::-1]]=0
-    # the drawing's guernsey lies flat, so from the panel's inner edge to its own edge is from there to the seam on the way round
-    x,y=np.meshgrid(np.arange(N)+.5,ys+.5); s=abs(s_of(x,y)); new=paint(F,c); l,p=l[:,None],p[:,None]; seam=END*half(y); e=np.interp(y,(560,760),(0,1))
-    for m,k,a,b in ((x<l-1,1,l,305-7*e),(x>p+1,-1,p,720+6*e)):
-        t=np.clip((s-abs(s_of(a,y)))/(seam-abs(s_of(a,y))),0,1); at_x=a-k*1.5+t*(b-a+k*2.5)-.5
-        art=np.stack([nd.map_coordinates(o[:,:,q].astype(float),[y-.5,at_x],order=1) for q in range(3)],2); m=m&(y>518)&(y<950); new[m]=art[m]
-    old=paint(K,c); keep=nd.binary_dilation(side.reshape(N,SS,N,SS).any((1,3)))[:,::-1]; old[keep]=new[:,::-1][keep]
-    old[232:302,481:541]=mark
-    return new,old
+    """the home chevrons in navy on white (the same places on the photo), a panel down each side with its line work"""
+    F,K=flat(1),flat(1); v=Y+.858*abs(X-512)
+    for a in (361,437.5,514): F[(v>=a)&(v<a+36.7)]=0
+    # the panel: its inner edge as a share of the way to the cloth's own edge, read off the photo. The line work was traced
+    # off the photo's side, straightened (marks/fre_side.png: across from the panel's inner edge to the cloth's, rows from 407.2 down)
+    inner=np.interp(Y,(371,390,410,453,500,610,664,725,786,850,940),(.934,.92,.91,.918,.90,.898,.905,.885,.892,.888,.9))
+    side=(Y>366)&(D>H*inner); art=np.asarray(Image.open(MARKS+'fre_side.png').convert('L')).astype(float)/255
+    line=nd.map_coordinates(nd.gaussian_filter(art,1.),[(Y-407.2)/.30565-.5,np.clip((D/H-inner)/(1-inner),0,1)*art.shape[1]-.5],order=1,cval=0)>.5
+    for G in (F,K): G[side]=0; G[side&line]=2
+    return F,K
 def GEE(o,c,h):
     """three hoops across the front, the last cut short; white seams from the collar to the armholes on the back"""
     F=hoops((0,0),(512,1),(567,0),(613,1),(668,0),(714,1),(769,0)); F[(Y>714)&(abs(S)>243-(Y-714)*.35)]=0
@@ -175,6 +171,19 @@ def PAD(o,c,h):
     v=Y+1.85*abs(X-511); F=flat(0); F[(v>522)&(v<638)]=1; F[(v>399)&(v<511)]=2
     F[(Y<229)&(D<38+(229-Y)*.79)]=1
     return F,flat(0)
+def STK(o,c,h):
+    """black, red and white stripes down the front and across the foot of a white back, straight on the cloth; the last red
+    and black run out into white just before the side seam. On the flat pattern, as the home one (redraw.flat)"""
+    w=77.9; k=np.floor(S/w).astype(int); stripes=np.array([0,1,2])[(k+1)%3]; stripes[abs(S)>END*H-8]=2
+    F=stripes; K=np.where(Y>664,stripes,2)
+    # the crest at the photo's size, cut out of the home photo along its white outline
+    a=Image.open(R.REF+'STK_front.png').convert('RGB'); q=a.size[0]/N; x0,y0,wide,tall=561,370,73,78; box_=(595,353,683,447); z=4
+    a=a.resize(((box_[2]-box_[0])*z,(box_[3]-box_[1])*z),Image.LANCZOS,box=(x0*q,y0*q,(x0+wide)*q,(y0+tall)*q)); im=Image.new('L',a.size,0)
+    edge=((100,117),(606,117),(621,200),(610,290),(580,380),(540,460),(507,515),(540,548),(455,627),(420,622),(347,688),(270,620),(232,620),(158,542),(187,513),(140,430),(105,340),(84,250),(86,180))
+    ImageDraw.Draw(im).polygon([((550+u/7.4-x0)*a.size[0]/wide,(355+v/7.4-y0)*a.size[1]/tall) for u,v in edge],fill=255)
+    big=Image.fromarray(paint(F,c).repeat(z,0).repeat(z,1).round().astype('u1')); big.paste(a,(box_[0]*z,box_[1]*z),im)
+    big.save(R.REF+'STK_clash.png'); R.STK_flat=lambda: (F,K,[('STK_clash.png',box_)]); both=R.flat('STK',c)
+    return both[:,:N],both[:,N:]
 def WCE(o,c,h):
     """the home wings in blue on gold; the eagle's head from the drawing, moved to the middle"""
     F,K,e,_=R.WCE(np.asarray(h['WCE']),h['cols WCE']); m=picked(front(o),c,X-32)==1; w=(X>378)&(X<660)&(Y>402)&(Y<628)
@@ -184,18 +193,13 @@ def WCE(o,c,h):
     F[nd.binary_dilation(keep[lab],iterations=1).repeat(SS,0).repeat(SS,1)&m&w]=1
     return F,K
 def WBD(o,c,h):
-    """the dog across the front on a red, white and blue band; the collar white at the front, blue round the back"""
+    """the dog across the front on a red, white and blue band"""
     F=flat(0); F[Y>=628-.09*S]=2; F[Y>=776-.075*S]=0; F[Y>=809-.05*S]=1
     K=flat(0); K[Y>=628+.09*S]=2; K[Y>=776+.075*S]=0; K[Y>=809+.05*S]=1
     # the drawing's dog was traced side on: its places across, against the photo's
     old=PchipInterpolator([300,452,503,549,590,612,655,677,709,722,800],[230,384,440,487,533,567,628,656,720,760,1000]); art=picked(front(o),c,old(X),soft=1.)
     dark=(art==3)&(Y>425)&(X>440)&(X<727); first=np.where(dark.any(1),dark.argmax(1),9999)[:,None]; last=nd.grey_closing(np.where(dark.any(1),dark.shape[1]-1-dark[:,::-1].argmax(1),-1),size=60*SS)[:,None]; first=-nd.grey_closing(-first[:,0],size=20*SS)[:,None]; right=curve((497,677),(520,686),(545,693),(570,699),(600,704),(625,708),(645,708),(680,704),(712,697),(735,695),(760,700),(775,705),(790,701),(805,695),(1024,695)); last=np.where(Y[:,:1]>497,right(Y[:,:1])*SS,last); j=np.arange(N*SS)[None]
     m=(j>=first)&(j<=last)&(Y>425); F[m]=art[m]; F[m&(Y>560)&(Y<712)&(X>right(Y)-14)&(art==3)]=0; F[(Y>497)&(Y<712)&(abs(X-right(Y))<np.interp(Y,[497,520,690,712],[2.,3.4,3.4,2.]))]=3
-    # the collar, 3 cm on the cloth: blue with a red inside edge, round the back and down to the white front
-    m=(Y<190)&(D>75+(Y-169)*.48); F[m&(D<512-curve((140,377),(152,380),(157,381),(162,383.5),(167,389),(172,399),(177,409),(182,418),(187,425),(192,432))(Y))]=1
-    F[m&(D<512-curve((135,407),(140,408.7),(145,409.8),(150,411),(155,415.1),(160,422),(165,430.5),(170,440.1),(180,468))(Y))]=2
-    K[(D<134)&(Y<curve((0,155),(24,154.5),(52,152.5),(84,149.5),(100,149),(108,150),(116,152),(124,154.5),(140,157))(D))]=1
-    K[(D<120)&(Y<curve((0,131.4),(36,131),(52,129.3),(76,128),(92,130.5),(100,135),(108,139),(120,142))(D))]=2
     return F,K
 def run(pic,orig,home):
     here=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','..','..','..','data'); A=np.asarray(Image.open(pic).convert('RGB')).copy(); O=np.asarray(Image.open(orig).convert('RGB')).astype(float); H=np.asarray(Image.open(home).convert('RGB')).astype(float)
