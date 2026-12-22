@@ -43,10 +43,12 @@ const SPRINT_GLB := "res://assets/oval3d/sprint_clips.glb"
 const MOVES_GLB := "res://assets/oval3d/moves_clips.glb"
 ## A short drop punt and a handball, both from a stand: Rokoko video mocap retargeted onto the same
 ## rig (director 21 Dec 2026: the punt for his short kicks, the handball for his standing ones;
-## Oval3DAnim._move_clip). On the MetaHuman skeleton, so private like the rest; without it the
-## older kick and handball play.
+## Oval3DAnim._move_clip). With them a drop punt on the run, copied from film of a real kick, and the
+## same kick mirrored for left-footers (director 22 Dec 2026: "Add it to the game", "Mirror the new
+## one"; Oval3DAnim.RUN_KICKS). On the MetaHuman skeleton, so private like the rest; without it the
+## older kicks and handball play.
 const BALL_GLB := "res://assets/oval3d/ball_clips.glb"
-const BALL_CLIPS := ["drop_punt_short_01", "handball_stand_01"]
+const BALL_CLIPS := ["drop_punt_short_01", "handball_stand_01", "drop_punt_run_01", "drop_punt_run_01_left"]
 ## The centre-bounce ruck contest's two moves, in place (MatchMotion.RUCK_JSON has their ground paths):
 ## an AnimationLibrary baked by tools/oval3d/gaits/bake_ruck_moves.gd. Private as the clips.
 const RUCK_RES := "res://assets/oval3d/ruck_clips.res"
@@ -181,8 +183,18 @@ var _crowd_seen := 0          # the director's events the crowd has reacted to
 var _run_down_side := -1       # the tackling side of a chase-down being run now, -1 when none
 ## Where the camera looks on the ground: the ball's spot, held inside look_x and look_z, eased toward it each frame.
 var _look := Vector3.ZERO
-## Where the ball left a boot or fist.
-var _launch_from := Vector3.ZERO  # where the ball left a boot or fist
+## How far off the director's line the ball was as it left a boot or fist.
+var _let_go_off := Vector3.ZERO   # how far off the director's line the ball was as it left a boot or fist
+## Where the director had the ball last frame.
+var _line_at := Vector3.ZERO     # where the director had the ball last frame
+## The fastest (m/s) the director's line moves as a flight: a bigger step is the line being put
+## somewhere else (the ball coming out of an umpire's hands), and the ball starts from where it is.
+const LAUNCH_FASTEST := 60.0
+## A kicked ball goes end over end, its top going back: 75 degrees a thirtieth of a second in the film of
+## the run-in drop punt (6.25 turns a second), at the pace the picture runs at. rad/s.
+const TUMBLE := 6.25 * TAU * MatchDirector.TEMPO
+## The line it turns about in the flight it is in (across the way it goes), ZERO when not off a boot.
+var _tumble := Vector3.ZERO
 ## Seconds since it left; -1 once it has joined the flight's line.
 var _launch_t := -1.0             # s since it did, -1 once it has joined the flight's line
 ## Seconds the ball takes from boot or fist onto the director's flight.
@@ -433,14 +445,23 @@ func sync(dt: float) -> void:
 		if mode == "flight":
 			_drop_t = -1.0
 			if _in_hands:
-				# Off his boot or fist: the flight starts where the ball met it and joins the
-				# director's line over LAUNCH_EASE (the line starts at his token, hand height).
-				_launch_from = ball.position
+				# Off his boot or fist: the flight starts where the ball met it, at the flight's own
+				# speed, and joins the director's line over LAUNCH_EASE (the line starts at his token,
+				# hand height). Eased from a standing start, the boot swung on past the ball and the ball
+				# came out through his shin (measured 2026-12-22).
+				var gone := to - _line_at
+				_let_go_off = ball.position - to
+				if dt > 0.0 and gone.length() <= LAUNCH_FASTEST * dt:
+					_let_go_off += gone
 				_launch_t = 0.0
+				var line := (director.ball.get("to", bp) as Vector2) - bp
+				_tumble = Vector3.ZERO
+				if anim.off_boot() and line.length() > 0.5:
+					_tumble = Vector3(line.x, 0.0, line.y).normalized().cross(Vector3.UP)
 			if _launch_t >= 0.0 and dt > 0.0:
 				_launch_t += dt
 				var w := smoothstep(0.0, LAUNCH_EASE, _launch_t)
-				to = _launch_from.lerp(to, w)
+				to += _let_go_off * (1.0 - w)
 				if w >= 1.0:
 					_launch_t = -1.0
 			var catch := anim.catch_at()
@@ -462,12 +483,17 @@ func sync(dt: float) -> void:
 		var moved := Vector2(to.x - ball.position.x, to.z - ball.position.z)
 		ball.position = to
 		if mode == "flight":
-			ball.rotation = Vector3.ZERO
+			if _tumble == Vector3.ZERO:
+				ball.rotation = Vector3.ZERO
+			else:
+				ball.quaternion = (Quaternion(_tumble, TUMBLE * dt) * ball.quaternion).normalized()
 			_roll_yaw = 0.0
 			_roll = 0.0
 			_on_turf = false
 		else:
+			_tumble = Vector3.ZERO
 			_roll_ball(moved, dt)
+	_line_at = Vector3(bp.x, maxf(BALL_R, h), bp.y)
 	_umpire_let_go(dt)
 	# Followed to within a few metres of each goal line: a kick-in or a shot at the camera's own
 	# end stays in view (aim_end stops looking ahead there).
@@ -558,12 +584,17 @@ func _carried(bp: Vector2) -> Vector3:
 	return Vector3(bp.x, lerpf(maxf(_carry_from.y, BALL_R), BALL_R, u) + 4.0 * TOSS_APEX * u * (1.0 - u), bp.y)
 
 
-## Turn the ball's long axis along `axis` (world). False when `axis` is ZERO (no say).
+## Turn the ball's long axis along `axis` (ground space, as ball.position), the shorter way round: it is the
+## same at both ends. False when `axis` is ZERO (no say).
 func _point_ball(axis: Vector3) -> bool:
 	if axis.length() < 0.01:
 		return false
-	var up := Vector3.UP if absf(axis.normalized().dot(Vector3.UP)) < 0.95 else Vector3.RIGHT
-	ball.look_at(ball.position + axis, up)
+	# In ground space: look_at takes the world's, half a turn round from it once the sides change ends.
+	var now := (ball.quaternion * Vector3.BACK).normalized()
+	var want := axis.normalized()
+	if now.dot(want) < 0.0:
+		want = -want
+	ball.quaternion = (Quaternion(now, want) * ball.quaternion).normalized()
 	return true
 
 
