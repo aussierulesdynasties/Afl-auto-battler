@@ -7,3 +7,4 @@ ground_seats   # every ground's seats and textures (assets/grounds/)
 orbit          # prints SKIP and checks nothing without Marvel's model
 grass_view     # each ground's grass-view grid against its model (assets/grounds/<slug>/*_grass_view.bin)
 ball_clips     # the player, his kicks, handballs and marks (assets/oval3d/)
+guernseys      # each club's body cut and the bindings on it (assets/oval3d/player_mh.glb, cuts/)

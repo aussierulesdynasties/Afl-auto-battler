@@ -1917,57 +1917,61 @@ func season_kit(code: String, year: int) -> Dictionary:
 	return {}
 
 
-## Every club's current home guernsey for the 3D match player (tools/kits/kits_today.py draws
-## both from tools/kits/kits_today.txt): code -> {cell, collar, collar_cm, armholes, armholes_cm, shorts},
-## a binding's colour Color(0, 0, 0, 0) where the guernsey has none.
+## Every club's current home guernsey for the 3D match player (tools/kits/guernsey3d/README.md):
+## code -> {picture, collar, collar_cm, armholes, armholes_cm, shorts, colours}, a binding's colour
+## Color(0, 0, 0, 0) where the guernsey has none. kits_clash.csv adds collar_end, where a collar that stops short of the
+## front ends, and collar_lip, a second colour inside it (oval3d_player.gdshader: kit_collar_end, kit_lip).
 const KITS_TODAY_CSV := "res://data/kits_today.csv"
-## The picture of every current home guernsey.
-const KITS_TODAY_ATLAS := "res://assets/oval3d/kits_today.png"
-## The current guernsey atlas's cells a row.
-const KITS_TODAY_PER_ROW := 4
+## Each club's picture, front square + back square (tools/kits/guernsey3d/edges.py). One file a club, not
+## packed on the graphics card: packing smears one colour's edge into the next, and a match only holds two.
+const KITS_TODAY_PICTURES := "res://assets/oval3d/kits_today/%s.png"
 ## KITS_TODAY_CSV once read (_today_kits); null before.
 var _kits_today = null
-## KITS_TODAY_ATLAS once loaded (kits_today_atlas).
-var _kits_today_tex: Texture2D = null
 
 
 ## Every club's current home guernsey by code, read on first use.
 func _today_kits() -> Dictionary:
 	if _kits_today == null:
-		_kits_today = _read_kits(KITS_TODAY_CSV)
+		_kits_today = _read_kits(KITS_TODAY_CSV, KITS_TODAY_PICTURES)
 	return _kits_today
 
 
-## A guernsey file by club code: its cell, and its colour and size fields, a
+## A guernsey file by club code: where its picture is, and its colour and size fields, a
 ## blank colour read as Color(0, 0, 0, 0). {} when the file is missing.
-func _read_kits(path: String) -> Dictionary:
+func _read_kits(path: String, pictures: String) -> Dictionary:
 	var out := {}
 	if FileAccess.file_exists(path):
 		for r in _read_dicts(path):
 			var trim := func(c: String) -> Color: return Color.from_string(c, Color(0, 0, 0, 0)) if c != "" else Color(0, 0, 0, 0)
-			out[str(r["code"])] = {"cell": int(r["cell"]), "collar": trim.call(str(r.get("collar", ""))),
-					"collar_cm": float(str(r.get("collar_cm", "0"))), "armholes": trim.call(str(r.get("armholes", ""))),
+			# The cloth's colours, one a channel of the club's picture; clear where it has fewer than four.
+			var colours: Array[Color] = []
+			var named := str(r.get("colours", "")).split(";", false)
+			for k in 4:
+				colours.append(trim.call(named[k]) if k < named.size() else Color(0, 0, 0, 0))
+			var end := str(r.get("collar_end", "")).split_floats(";", false)
+			out[str(r["code"])] = {"picture": pictures % r["code"], "colours": colours, "collar": trim.call(str(r.get("collar", ""))),
+					"collar_cm": float(str(r.get("collar_cm", "0"))),
+					"collar_end": Vector3(end[0], end[1], end[2]) if end.size() == 3 else Vector3.ZERO,
+					"collar_lip": trim.call(str(r.get("collar_lip", ""))), "collar_lip_cm": float(str(r.get("collar_lip_cm", "0"))), "armholes": trim.call(str(r.get("armholes", ""))),
 					"armholes_cm": float(str(r.get("armholes_cm", "0"))), "shorts": trim.call(str(r.get("shorts", ""))),
 					"number": trim.call(str(r.get("number", ""))), "number_edge": trim.call(str(r.get("number_edge", "")))}
 	return out
 
 
 ## Each club's current clash guernsey for the 3D match player, drawn from the club's shop photos onto
-## its home cut (tools/kits/guernsey3d/clash): data/kits_clash.csv, same fields as kits_today and the
-## same cells, in its own atlas. A club with none (Sydney) is missing.
+## its home cut (tools/kits/guernsey3d/clash): data/kits_clash.csv, same fields as kits_today. A club
+## with none (Sydney) is missing.
 const KITS_CLASH_CSV := "res://data/kits_clash.csv"
-## The picture of every clash guernsey.
-const KITS_CLASH_ATLAS := "res://assets/oval3d/kits_clash.png"
+## Each club's clash picture, as KITS_TODAY_PICTURES.
+const KITS_CLASH_PICTURES := "res://assets/oval3d/kits_clash/%s.png"
 ## KITS_CLASH_CSV once read (club_clash_kit); null before.
 var _kits_clash = null
-## KITS_CLASH_ATLAS once loaded (kits_clash_atlas).
-var _kits_clash_tex: Texture2D = null
 
 
 ## The club's clash guernsey ({} when it has none), marked "clash" for Oval3D._kit.
 func club_clash_kit(code: String) -> Dictionary:
 	if _kits_clash == null:
-		_kits_clash = _read_kits(KITS_CLASH_CSV)
+		_kits_clash = _read_kits(KITS_CLASH_CSV, KITS_CLASH_PICTURES)
 	if not _kits_clash.has(code):
 		return {}
 	var k: Dictionary = (_kits_clash[code] as Dictionary).duplicate()
@@ -1975,25 +1979,10 @@ func club_clash_kit(code: String) -> Dictionary:
 	return k
 
 
-## The clash guernsey atlas (loaded once; null when the file is missing).
-func kits_clash_atlas() -> Texture2D:
-	if _kits_clash_tex == null and ResourceLoader.exists(KITS_CLASH_ATLAS):
-		_kits_clash_tex = load(KITS_CLASH_ATLAS)
-	return _kits_clash_tex
-
-
-## The current guernseys' atlas and its cells a row and rows (kits_today.py: 4 a row, square sides).
-func kits_today_atlas() -> Texture2D:
-	if _kits_today_tex == null and ResourceLoader.exists(KITS_TODAY_ATLAS):
-		_kits_today_tex = load(KITS_TODAY_ATLAS)
-	return _kits_today_tex
-
-
-## The current guernsey atlas's cells a row and rows, worked out from its size
-## (one row when the atlas is missing).
-func kits_today_grid() -> Vector2i:
-	var t := kits_today_atlas()
-	return Vector2i(KITS_TODAY_PER_ROW, maxi(1, int(t.get_height()) * KITS_TODAY_PER_ROW * 2 / int(t.get_width())) if t != null else 1)
+## The picture of a current or clash guernsey (null when it has none, or in a build without the 3D view).
+func kit_picture(kit: Dictionary) -> Texture2D:
+	var path := str(kit.get("picture", ""))
+	return load(path) if path != "" and ResourceLoader.exists(path) else null
 
 
 ## The kit atlas (loaded once; null when the file is missing).
