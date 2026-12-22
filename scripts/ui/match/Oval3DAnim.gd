@@ -167,6 +167,9 @@ const KNOCK_UP := 0.2           # s of a scoop's clip past the touch before a ba
 const KNOCK_OFF := 1.0          # m: how far off him that ball has to be by then
 ## Seconds the pose he was in eases into a clip, and a clip out.
 const BLEND := 0.2             # s: the pose he was in eases into the clip (and the clip out)
+## s into the run with the ball where it is square in front of him: how a man who gathers it in a turn
+## holds it until he runs (_arms_on_ball).
+const CARRY_SET := 0.03
 ## The slowest (m/s) he runs back to his spot after a tackle.
 const GAP_CLOSE := 4.0         # m/s: after a tackle he runs back to his spot, at least this fast
 ## The fastest (m/s) he runs back.
@@ -271,6 +274,10 @@ var _rig := Transform3D()      # a figure's node -> its skeleton
 var _pelvis := -1
 ## BODY_BONES' indices.
 var _body := PackedInt32Array()  # BODY_BONES' indices
+## Per player: how much of his arms is the ball carrier's hold laid over a start, stop or turn (0 to 1),
+## and the point of the run with the ball it is taken from, in seconds (_arms_on_ball).
+var _arms: Array = []
+var _arms_at: Array = []
 ## Animation name to its pelvis position and rotation tracks.
 var _hips := {}                # animation name -> [pelvis position track, rotation track]
 ## Per player: the pair he is in, {} for none.
@@ -331,6 +338,8 @@ func _init(p_director: MatchDirector, p_players: Array) -> void:
 		_add_look(p)
 		_in.append({})
 		_blend.append({})
+		_arms.append(0.0)
+		_arms_at.append(CARRY_SET)
 		_back.append(Vector2.INF)
 		_face.append(0.0)
 		_still.append(0.0)
@@ -960,6 +969,7 @@ func step(i: int, p: Dictionary, holder: int, pos: Vector2, vel: Vector2, dt: fl
 	var mv: Dictionary = (director.tokens[i] as Dictionary).get("move", MatchMotion.NO_MOVE)
 	if not mv.is_empty() and gap == Vector2.ZERO and (p["anim"] as AnimationPlayer).has_animation(str(mv["name"])):
 		_step_move(i, p, mv, dt)
+		_arms_on_ball(i, p, i == holder, dt)
 		return
 	if not (_moving[i] as Dictionary).is_empty():
 		# The move is over: the run or the stand eases in from its last pose (BLEND).
@@ -1039,6 +1049,9 @@ func step(i: int, p: Dictionary, holder: int, pos: Vector2, vel: Vector2, dt: fl
 			# stride (the left foot as far from lifting), so no foot jumps.
 			var u := ap.current_animation_position / maxf(ap.current_animation_length, 0.001) - float(_lift[was])
 			at = fposmod(u + float(_lift[want]), 1.0) * ap.get_animation(want).length
+		elif want == "carry" and float((_blend[i] as Dictionary).get("arms", 0.0)) > 0.0:
+			# Out of a turn or a start with the ball in his hands: his arms carry on from there.
+			at = float(_blend[i]["arms_at"])
 		if was == "idle" or is_loop(was):
 			# Running to standing and back eases over BLEND: the capture's stride is too real to
 			# cut from mid-air to a stand in one frame.
@@ -1079,6 +1092,8 @@ func _step_move(i: int, p: Dictionary, mv: Dictionary, dt: float) -> void:
 	if not is_same(_moving[i], mv):
 		_snap(i, p)
 		_moving[i] = mv
+		_arms[i] = float(_blend[i]["arms"])
+		_arms_at[i] = float(_blend[i]["arms_at"]) if float(_arms[i]) > 0.0 else CARRY_SET
 		ap.play(name)
 	elif ap.current_animation != name:
 		# The same move carried on in another clip (the ruck who lost the tap: ruck_win into ruck_loss,
@@ -1099,6 +1114,33 @@ func _step_move(i: int, p: Dictionary, mv: Dictionary, dt: float) -> void:
 	_still[i] = 0.0
 	_look_at_ball(i, false, dt)
 	(director.tokens[i] as Dictionary)["face"] = node.rotation.y
+
+
+## The pack's starts, stops and turns are a man's with nothing in his hands: his arms swing free of the
+## ball. While the ball is his (`mine`) his arms are the ball carrier's instead (Oval3D.CARRY_GLB), held
+## as they were in his stride, eased on as he gathers it and off as it goes.
+func _arms_on_ball(i: int, p: Dictionary, mine: bool, dt: float) -> void:
+	if not p.get("holds", false):
+		return
+	_arms[i] = move_toward(float(_arms[i]), 1.0 if mine else 0.0, dt / BLEND)
+	var w := smoothstep(0.0, 1.0, float(_arms[i]))
+	if w <= 0.0:
+		return
+	var skel: Skeleton3D = p["skel"]
+	var a := (p["anim"] as AnimationPlayer).get_animation("carry")
+	var tr := _bone_tracks("carry", a, skel)
+	for bone in tr:
+		if bone is int and _is_arm(skel.get_bone_name(bone)):
+			var q := a.rotation_track_interpolate(int(tr[bone]), float(_arms_at[i]))
+			skel.set_bone_pose_rotation(bone, skel.get_bone_pose_rotation(bone).slerp(q, w))
+
+
+## A bone of either arm, collarbone to fingertips.
+static func _is_arm(bone: String) -> bool:
+	for part in ["clavicle", "arm_", "hand_", "thumb_", "index_", "middle_", "ring_", "pinky_"]:
+		if bone.contains(part):
+			return true
+	return false
 
 
 ## A scoop at the ball: the clip at its time, facing where the ball lay when it began.
@@ -1251,11 +1293,13 @@ func _round(i: int, pos: Vector2, pull: Vector2, step_len: float) -> void:
 ## Hold the pose he is in now, to ease out of over BLEND (_ease).
 func _snap(i: int, p: Dictionary) -> void:
 	var skel: Skeleton3D = p["skel"]
+	var hold := _hold_now(i, p)
 	var rots := []
 	for b in range(skel.get_bone_count()):
 		rots.append(skel.get_bone_pose_rotation(b))
 	_blend[i] = {"rots": rots, "hips": skel.get_bone_pose_position(_pelvis),
-			"yaw": (p["node"] as Node3D).rotation.y, "t": 0.0, "src": ""}
+			"yaw": (p["node"] as Node3D).rotation.y, "t": 0.0, "src": "", "arms": hold.x, "arms_at": hold.y}
+	_arms[i] = 0.0
 	var ap: AnimationPlayer = p["anim"]
 	if (_in[i] as Dictionary).is_empty() and (ap.current_animation == "idle" or is_loop(ap.current_animation)):
 		# Out of running or standing: that clip keeps playing under the ease, so his legs keep
@@ -1264,6 +1308,30 @@ func _snap(i: int, p: Dictionary) -> void:
 		_blend[i]["st"] = ap.current_animation_position
 		# Sprinting out of the run: the sprint stays laid over it while he eases out.
 		_blend[i]["fast"] = float(_fast[i]) if ap.current_animation == "jog" else 0.0
+
+
+## How much of the pose man p is in is the ball carrier's hold, 0 to 1, and how many seconds into the run
+## with the ball (Oval3D seats the ball in his hands by it).
+func carry_hold(p: Dictionary) -> Vector2:
+	for i in range(players.size()):
+		if is_same(players[i], p):
+			return _hold_now(i, p)
+	return Vector2.ZERO
+
+
+## carry_hold for player i: all of it while he runs or stands with the ball, his arms' share of it in a
+## start, stop or turn, and what is left of it while he eases into or out of either.
+func _hold_now(i: int, p: Dictionary) -> Vector2:
+	var ap: AnimationPlayer = p["anim"]
+	var b: Dictionary = _blend[i]
+	var w := 1.0 if b.is_empty() else smoothstep(0.0, BLEND, float(b["t"]))
+	if ap.current_animation == "carry":
+		return Vector2(lerpf(float(b.get("arms", 0.0)), 1.0, w), ap.current_animation_position)
+	if float(_arms[i]) > 0.0:
+		return Vector2(smoothstep(0.0, 1.0, float(_arms[i])), float(_arms_at[i]))
+	if b.is_empty():
+		return Vector2.ZERO
+	return Vector2(float(b["arms"]) * (1.0 - w), float(b["st"] if str(b["src"]) == "carry" else b["arms_at"]))
 
 
 ## Ease from the held pose into the one the clip just set. The hips keep the clip's place on

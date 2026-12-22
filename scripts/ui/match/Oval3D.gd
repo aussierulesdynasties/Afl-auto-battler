@@ -47,6 +47,16 @@ const MOVES_GLB := "res://assets/oval3d/moves_clips.glb"
 ## older kick and handball play.
 const BALL_GLB := "res://assets/oval3d/ball_clips.glb"
 const BALL_CLIPS := ["drop_punt_short_01", "handball_stand_01"]
+## The run with the ball in his hands (director 22 Dec 2026, of the older one: "its still not great"):
+## the same run, its legs and body, under a real ball carrier's arms and fingers, solved from footage
+## (tools/oval3d/gaits/carry_hold.py). Read last, so it takes the older carry's place. On the MetaHuman
+## skeleton, so private like the rest; without it the older carry plays.
+const CARRY_GLB := "res://assets/oval3d/carry_clips.glb"
+## The one in use ("" for the older carry: a film's before).
+static var carry_glb := CARRY_GLB
+## Where the ball sits in that run, `hz` times a second: "l" and "r" hold its middle and its long axis
+## (x, y, z, x, y, z) in the left and right hand bone's own space.
+const CARRY_BALL := "res://assets/oval3d/carry_ball.json"
 ## The centre-bounce ruck contest's two moves, in place (MatchMotion.RUCK_JSON has their ground paths):
 ## an AnimationLibrary baked by tools/oval3d/gaits/bake_ruck_moves.gd. Private as the clips.
 const RUCK_RES := "res://assets/oval3d/ruck_clips.res"
@@ -199,6 +209,7 @@ var _in_hands := false         # the ball was drawn in a man's hands last frame
 ## hands in one frame).
 var _gather_who := -1
 var _gather_from := Vector3.ZERO
+var _gather_turn := Quaternion.IDENTITY
 var _gather_t := -1.0
 ## Seconds the ball takes into a new holder's hands: 6 frames at the game's 1x.
 const GATHER_TIME := 0.2
@@ -415,6 +426,7 @@ func sync(dt: float) -> void:
 		_drop_t = -1.0
 	elif holder >= 0 and holder < players.size():
 		var was := ball.global_position
+		var turn := ball.quaternion
 		var on_him := anim.ball_at(holder)
 		if on_him != Vector3.INF:
 			# His kick or handball has it: on the holding palm, or dropped to his boot.
@@ -423,7 +435,7 @@ func sync(dt: float) -> void:
 				_hold_ball(players[holder], false)
 		else:
 			_hold_ball(players[holder])
-		_gather(holder, was, dt)
+		_gather(holder, was, turn, dt)
 		_in_hands = true
 		_on_turf = false
 		_drop_t = -1.0
@@ -571,8 +583,9 @@ func _point_ball(axis: Vector3) -> bool:
 	return true
 
 
-## The ball in his hands: between his palms, its long axis across them. `place` false turns it
-## only (a kick or handball has already put it where it is).
+## The ball in his hands: between his palms, its long axis across them, or running with it as a
+## carrier really holds it (CARRY_BALL). `place` false leaves it where a kick or handball has put it,
+## but for his arms still easing out of the run.
 func _hold_ball(p: Dictionary, place := true) -> void:
 	var skel: Skeleton3D = p["skel"]
 	var hands: Array = p["hands"]
@@ -591,20 +604,61 @@ func _hold_ball(p: Dictionary, place := true) -> void:
 	var across := r - l
 	if across.length() > 0.01:
 		ball.look_at(ball.global_position + across, Vector3.UP)
+	# Eased in and out with his arms, so it neither hops nor flips as he starts to run or to dispose.
+	var run := anim.carry_hold(p)
+	if run.x <= 0.0 or carry_ball().is_empty():
+		return
+	var at := Vector3.ZERO
+	var axis := Vector3.ZERO
+	for k in range(2):
+		var hand := gt * skel.get_bone_global_pose(hands[k])
+		var seat := _carry_seat("lr"[k], run.y)
+		at += hand * (seat[0] as Vector3) * 0.5
+		axis += (hand.basis.orthonormalized() * (seat[1] as Vector3)).normalized()
+	ball.global_position = ball.global_position.lerp(at, run.x)
+	if axis.length() < 0.01 or across.cross(axis).length() < 0.001:
+		return
+	var from := ball.quaternion
+	ball.look_at(ball.global_position + axis, across)
+	ball.quaternion = from.slerp(ball.quaternion, run.x)
+
+
+static var _carry_ball := {}
+
+
+## CARRY_BALL's numbers, {} when the run they belong to is not there (CARRY_GLB, a private file).
+static func carry_ball() -> Dictionary:
+	if _carry_ball.is_empty() and ResourceLoader.exists(carry_glb):
+		_carry_ball = (load(CARRY_BALL) as JSON).data
+	return _carry_ball
+
+
+## The ball's middle and long axis against one hand ("l" or "r"), t seconds into the run with it.
+static func _carry_seat(hand: String, t: float) -> Array:
+	var rows: Array = carry_ball()[hand]
+	var x := clampf(t * float(_carry_ball["hz"]), 0.0, rows.size() - 1.0)
+	var a: Array = rows[int(x)]
+	var b: Array = rows[mini(int(x) + 1, rows.size() - 1)]
+	var w := x - int(x)
+	return [Vector3(a[0], a[1], a[2]).lerp(Vector3(b[0], b[1], b[2]), w),
+			Vector3(a[3], a[4], a[5]).lerp(Vector3(b[3], b[4], b[5]), w)]
 
 
 ## A new holder's ball travels from where it was into his hands over GATHER_TIME (eased in and
-## out), following his hands as they move; a holder it is already with keeps it where his hands are.
-func _gather(holder: int, was: Vector3, dt: float) -> void:
+## out), turning into them on the way, and follows his hands as they move; a holder it is already with
+## keeps it where his hands are. `was` and `turn`: where it was and how it lay the frame before.
+func _gather(holder: int, was: Vector3, turn: Quaternion, dt: float) -> void:
 	if holder != _gather_who:
 		_gather_who = holder
 		_gather_from = was
+		_gather_turn = turn
 		_gather_t = 0.0 if was.distance_to(ball.global_position) > 0.05 else -1.0
 	if _gather_t < 0.0:
 		return
 	_gather_t += dt
 	var w := smoothstep(0.0, GATHER_TIME, _gather_t)
 	ball.global_position = _gather_from.lerp(ball.global_position, w)
+	ball.quaternion = _gather_turn.slerp(ball.quaternion, w)
 	if w >= 1.0:
 		_gather_t = -1.0
 
@@ -3244,7 +3298,7 @@ static func _loop_anims(skel_path: NodePath) -> Dictionary:
 	if _loops.has(key):
 		return _loops[key]
 	var out := {}
-	for file in [[loops_glb, ["jog", "carry", "idle"]], [GAITS_GLB, Oval3DAnim.GAITS], [MOBILITY_GLB, MOBILITY], [SPRINT_GLB, [Oval3DAnim.FAST]]]:
+	for file in [[loops_glb, ["jog", "carry", "idle"]], [GAITS_GLB, Oval3DAnim.GAITS], [MOBILITY_GLB, MOBILITY], [SPRINT_GLB, [Oval3DAnim.FAST]], [carry_glb, ["carry"]]]:
 		_read_loops(str(file[0]), file[1], key, out)
 	# The moves play once each, never looping.
 	_read_loops(MOVES_GLB, MatchMotion.moves().keys(), key, out, false)
@@ -3456,7 +3510,8 @@ func _player(scene: PackedScene, kit: ShaderMaterial, cols: Array, club := "") -
 	ring.material_override = rm
 	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	node.add_child(ring)
-	return {"node": node, "anim": ap, "ring": ring, "skel": skel, "hands": hands, "hand_len": hand_len}
+	return {"node": node, "anim": ap, "ring": ring, "skel": skel, "hands": hands, "hand_len": hand_len,
+			"holds": not carry_ball().is_empty()}
 
 
 ## The umpires of a 2026 AFL match (the round 1 appointments: four field, four boundary and two
