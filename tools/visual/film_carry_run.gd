@@ -9,8 +9,9 @@ extends SceneTree
 ##   old          the older carry (Oval3D.carry_glb off), the same passage: the before
 ##   end=kick     he takes a teammate's short handball instead, runs it on 40 m and kicks it
 ##   scene=stand  no passage: he stands with the ball, runs off at 8 m/s, pulls up and stands again
-##   near=M       (with scene=stand) an opponent keeps M metres to his side the whole way, so Oval3DBodies is on:
-##                1.1 beside him, 0.4 leaning on him
+##   near=M       an opponent keeps M metres to his side, so Oval3DBodies is on: 1.1 beside him, 0.4 leaning on
+##                him. In a passage he runs in to there once the ball is in hand, and stays through the handball or kick
+##   headon       an opponent comes straight at him and meets him a few pictures into his handball or kick
 ##   cams=A,B     tv (the match's own camera), game (close, from the match camera's side), front (close, ahead
 ##                of him), hands (closer still, from the front); default tv,game,front
 ##   size=WxH     default 960x720        club=CODE  default GEE        man=CM,KG  his size, not his own
@@ -25,6 +26,9 @@ const KICKS := Vector2(23.0, 4.0)      # where he kicks from (end=kick): too far
 const AFTER := 0.35                    # s filmed after his handball
 const STAND := [1.0, 3.2, 4.4]         # s: he runs off, pulls up, the end (scene=stand)
 const PACE := 8.0
+const RUN_IN := 6.0                    # m further out that the man beside him (near) comes from
+const MEET := 0.2                      # s before the ball leaves that they meet (headon), closing at CLOSING m/s
+const CLOSING := 12.0
 
 var _drawn := {}
 
@@ -104,6 +108,7 @@ func _run() -> void:
 	var t := 0.0
 	var shot := 0
 	var had := false
+	var held := 0.0
 	var gone := -1.0
 	var rows := []
 	var look := Vector3.INF
@@ -115,6 +120,7 @@ func _run() -> void:
 			_stand(d, who, t, float(_opt(args, "near", "0")))
 		else:
 			d.advance(DT)
+			_oppose(d, who, held, float(_opt(args, "near", "0")), "headon" in args)
 		oval.sync(DT)
 		t += DT
 		if not measure:
@@ -125,6 +131,7 @@ func _run() -> void:
 					await process_frame
 		var his := int(d.ball["holder"]) == who
 		had = had or his
+		held = held + DT if his else 0.0
 		if had and not his and gone < 0.0 and str(d.ball["mode"]) == "flight":
 			gone = t
 		# From the ball on its way to him.
@@ -186,13 +193,36 @@ func _stand(d: Object, who: int, t: float, near: float) -> void:
 	var gone_for := clampf(t, float(STAND[0]), float(STAND[1])) - float(STAND[0])
 	var men := {who: FROM}
 	if near > 0.0:
-		men[int((d.tokens as Array).find_custom(func(k): return int(k["side"]) == 1))] = FROM + Vector2(0.0, near)
+		men[_opponent(d)] = FROM + Vector2(0.0, near)
 	for i in men:
 		d.tokens[i]["pos"] = (men[i] as Vector2) + Vector2(PACE * gone_for, 0.0)
 		d.tokens[i]["vel"] = Vector2(PACE if runs else 0.0, 0.0) / float(d.TEMPO)
 	d.ball["mode"] = "held"
 	d.ball["holder"] = who
 	d.ball["pos"] = d.tokens[who]["pos"]
+
+
+func _opponent(d: Object) -> int:
+	return int((d.tokens as Array).find_custom(func(k): return int(k["side"]) == 1))
+
+
+## A passage's opponent (near, headon), his token's place and pace by hand while the man has had the ball `held` s.
+func _oppose(d: Object, who: int, held: float, near: float, headon: bool) -> void:
+	var me: Dictionary = d.tokens[who]
+	var vel: Vector2 = me["vel"]
+	if held <= 0.0 or vel.length() < 0.5 or (near <= 0.0 and not headon):
+		return
+	var way := vel.normalized()
+	var at := (me["pos"] as Vector2) + way.orthogonal() * (near + RUN_IN * (1.0 - smoothstep(0.0, 1.0, held)))
+	if headon:
+		var due: Dictionary = d.dispose_due(who)
+		if due.is_empty() or float(due["left"]) < MEET:
+			return   # they have met: he is the match's again
+		at = (me["pos"] as Vector2) + way * (0.4 + (float(due["left"]) - MEET) * CLOSING)
+		vel = way * -1.5 / float(d.TEMPO)
+	var him: Dictionary = d.tokens[_opponent(d)]
+	him["pos"] = at
+	him["vel"] = vel
 
 
 ## Where his clip and his arms on the ball put his hands, before anything else moves his bones.
