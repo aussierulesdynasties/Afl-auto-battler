@@ -97,7 +97,9 @@ Each success has its failure (study §2.5). Left-footers use a mirror that swaps
 | Field umpire: run, bounce, ball-up, every signal (holding the ball, free, 50, play on, advantage, ball-up call) | umpire_bounce_01, played at every centre bounce (the ball from his hands to the turf on the director's bounce); its lift of the ball stands in for the ball-up throw | A bounce, B the rest |
 | Boundary umpire: run the line, throw-in over the head, out on the full signal | none (he goes to the line and holds the ball, his back to the play; the bounce clip's lift stands in for the throw) | B |
 | Goal umpire: goal (two fingers, two flags), behind (one), touched, flag waving | none | B |
-| Man on the mark (arms up, standing still), walk back, protected zone | none | B |
+| Man on the mark (arms up, standing still), walk back, protected zone | the spot, the turn to the kicker and standing still (free kicks and the set shot snap), in the ordinary stand with his arms down | B |
+
+**Man on the mark, to capture (23 Dec 2026).** One man, about 6 s: jogs the last few metres to the mark, squares up to the kicker about 2 m off, both arms straight up (or spread wide), stands dead still 3 to 10 s, then as the ball is kicked drops his arms and turns head and body after it. Best seen from the front or a three-quarter front, boots to raised hands in the picture. Nearest clips we have: the stand and the turn on the spot. Footage found: the AFL's [standing the mark explainer](https://www.afl.com.au/video/555300/explainer-how-the-new-standing-the-mark-rule-works) (2021, steady ground camera), 1:43 to 1:47: front-on, whole body, arms spread, then straight up, then he turns away; a passer blocks him for under a second at 1:45 and he is small in the picture. Second: 1:37 to 1:39, from behind, arm up. Still missing: the jog in, a long still hold, a sharp side-on view; filming someone ourselves would cover all three.
 
 ### Breaks, the bench and reactions
 
