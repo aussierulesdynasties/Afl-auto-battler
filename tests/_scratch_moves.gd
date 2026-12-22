@@ -61,8 +61,12 @@ func _run() -> void:
 						var meets: float = ((w.ball.vel as Vector3) - Vector3(mv.vel.x, mv.vel.y, 0.0)).length()
 						if meets > w.ball._gather_limit:
 							there[i] = [mv.vel.length(), meets, ball_z]
+			var ran_was: float = w._ran
+			var out_was: bool = w.ball.bouncing
 			w.step()
 			st += 1
+			if w.ball.bouncing and not out_was:
+				print("MV letgo pace %.1f ran %.1f" % [w.men[w.ball.holder]["move"].vel.length(), maxf(ran_was, w._ran)])
 			for i in there:
 				if not close.has(i):
 					close[i] = there[i]
@@ -153,7 +157,7 @@ func _run() -> void:
 							near += 1
 					var last := ""
 					for q in range(seen - 2, -1, -1):
-						if str(w.happenings[q]["kind"]) in ["hitout", "handball", "spill", "bounce", "gather", "kick"]:
+						if str(w.happenings[q]["kind"]) in ["hitout", "handball", "spill", "bounce", "gather", "kick", "no_hitout"]:
 							last = "%s by %s" % [str(w.happenings[q]["kind"]), "his side" if int(w.happenings[q]["i"]) >= 0 and (int(w.happenings[q]["i"]) < 18) == (i < 18) else "theirs"]
 							break
 					print("MV gather pace %.1f ball %.1f height %.1f mode %d near %d after %s" % [w.men[i]["move"].vel.length(), ball_v.length(), ball_z, mode, near, last])
@@ -175,7 +179,7 @@ func _run() -> void:
 								near = gap.length()
 								to_him = absf(rad_to_deg(kv.angle_to(gap)))
 					print("MV kick pace %.1f way %.0f near %.1f from %.0f speed %.1f" % [kv.length(), absf(rad_to_deg(kv.angle_to(bv))) if kv.length() > 0.5 else -1.0, near, to_him, bv.length()])
-				elif kind in ["spill", "ball_up", "hitout", "free_kick"]:
+				elif kind in ["spill", "ball_up", "hitout", "free", "no_hitout"]:
 					print("MV %s" % kind)
 				elif kind == "run_bounce":
 					print("MV run_bounce pace %.1f ran %.1f" % [w.men[i]["move"].vel.length(), w._ran])
@@ -208,8 +212,8 @@ func _run() -> void:
 		for e in w.happenings:
 			if str(e["kind"]) == "hitout" and tap == 0.0:
 				tap = float(e["t"]) if (e as Dictionary).has("t") else 0.0
-		for i in [3, 4, 5, 6, 7, 8, 21, 22, 23, 24, 25, 26]:
-			print("MV firststep %.2f tap %.2f" % [v0[i], tap])
+		for i in [6, 7, 8, 24, 25, 26]:
+			print("MV firststep %.2f tap %.2f thrown %.2f" % [v0[i], tap, w.throw_step * 0.025])
 		print("MV end %s" % w.over)
 	print("PART DONE")
 	quit(0)

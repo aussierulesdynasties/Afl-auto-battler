@@ -602,6 +602,21 @@ func _test_a_man_running_to_help_stays_on_the_ground() -> void:
 		_check(w.ok() and w.now() >= 3.9 and w.job_of(him) == "support" and nearest_line > 0.0,
 				"man %d, running wide at 7 m/s 45 m out, comes no nearer the line than %.1f m in %.1f s (%s) %s" % [
 						him, nearest_line, w.now(), w.job_of(him), _said(w)])
+	# Shoved or run over the line already, he runs straight back on.
+	for c in [[7, 6], [25, 24]]:
+		var him: int = c[0]
+		var w = _choice_world(c[1], [[c[1], Vector2.ZERO, 70, 50], [him, Vector2(0.0, 75.0), 80, 50]])
+		if w == null:
+			return
+		_he_stands(w)
+		w.happen("hitout", 11 if him < 18 else 29)
+		w.happen("gather", c[1])
+		var over: bool = not w.ground.on_ground(w.men[him]["move"].pos)
+		while w.ok() and w.over == "" and w.now() < 3.0 and not w.ground.on_ground(w.men[him]["move"].pos):
+			w.step()
+		_check(over and w.ok() and w.job_of(him) == "support" and w.ground.on_ground(w.men[him]["move"].pos),
+				"man %d, 4.5 m over the line, is back on the ground after %.1f s, at %s (%s) %s" % [
+						him, w.now(), str(w.men[him]["move"].pos), w.job_of(him), _said(w)])
 	var w2 = _choice_world(24, [[24, Vector2.ZERO, 70, 50], [7, Vector2(0.0, 60.0), 70, 50]])
 	if w2 == null:
 		return
