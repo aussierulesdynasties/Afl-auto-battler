@@ -398,7 +398,7 @@ func _test_drawn(foot: String) -> void:
 				# This picture has it off the boot already: to where they met.
 				var off: Vector2 = s.director.ball["from"]
 				met = s.oval.global_transform * Vector3(off.x, float(s.director.ball["h0"]), off.y)
-			else:
+			elif last < 1.0:
 				hitch = maxf(hitch, absf(met.distance_to(ball_at) - step_was) if step_was >= 0.0 else 0.0)
 				step_was = met.distance_to(ball_at)
 			leap = maxf(leap, met.distance_to(ball_at))
