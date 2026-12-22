@@ -444,3 +444,4 @@ What has landed toward each open row of docs/TODO.md (and rows since closed), on
 - 202: Merged #2719: MCG model m6c: the MCC rebuilt to the director's description, plus the roofs, stands, fly-around fixes and the light builder's code (part of row 202).
 - 202: Merged #2744: 3D 1.0 plan: MCG model with the rebuilt MCC merged.
 - 202: Merged #2765: 3D 1.0 plan: short drop punt and standing handball from mocap merged.
+- 202: Merged #2770: 3D 1.0 plan: guernsey faults finished and merged.
