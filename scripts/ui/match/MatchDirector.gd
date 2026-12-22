@@ -3098,6 +3098,7 @@ const SNAP_FAR := 30.0
 ## line and metres on from his boot: 2 m from him and about on the line from him to the goals, which he snaps it round.
 const SNAP_MARK := Vector2(1.9, 1.5)
 const SNAP_WAIT := 3.0   # s: the most the run-up waits, past the usual wait, for the two of them to be set
+const SNAP_STILL := 1.2   # s: how long they are both still before he goes: time to turn right round and set his feet
 ## How far (m) off the line of a snap everyone else stands (_clear_of_snap): a man stops up to 0.4 m short of where he is sent, and his arms and the ball are still clear.
 const SNAP_CLEAR := 2.0
 ## m/s: he goes back to where the run-up starts at a walk (drawn, under Oval3DAnim.RUN_FROM: short steps with
@@ -3957,13 +3958,18 @@ func _done(p: Dictionary) -> bool:
 				if not sn.has("move") and (sn["vel"] as Vector2).length() <= SNAP_WALK:
 					sn["cap"] = SNAP_WALK
 				if _pt < float(p["dur"]) + SNAP_WAIT:
-					# ...and runs in once he and the man on the mark are each on their spot, and still.
+					# ...and runs in once he and the man on the mark are each on their spot, turned and still.
 					for id in [int(p["who"]), int(p.get("on_mark", -1))]:
 						if id < 0:
 							continue
 						var man: Dictionary = tokens[id]
 						if man.has("move") or (man["vel"] as Vector2).length() > 0.05 or (man["pos"] as Vector2).distance_to(man["goal"]) > MatchMotion.ARRIVE_STOP:
+							p.erase("still")
 							return false
+					if not p.has("still"):
+						p["still"] = _pt
+					if _pt - float(p["still"]) < SNAP_STILL:
+						return false
 			elif p.has("snap_at") and _pt >= SNAP_SET:
 				MatchMotion.set_goal(tokens[int(p["who"])], p["snap_at"], 0.8, true)
 			return _pt >= float(p.get("dur", 0.0))
