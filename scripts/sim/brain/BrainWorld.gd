@@ -27,10 +27,11 @@ extends RefCounted
 ## when neither ruck wins it.
 ##
 ## The hit (step C2). The umpire holds the ball point up (body.json
-## throw_hold). The winner taps it toward the mid his mind has named ("tap"), or with none
-## named his level mid (the mid level with him on his own hand's side,
-## BrainCentreSetup), where that mid will be when it comes down if he is running, as he runs
-## when the hit is known (at most a step after the touch): BrainTap works out his palm and push
+## throw_hold). The winner taps it onto the run of the mid his mind has named ("tap"): where that mid
+## will be as it comes down, going on as he is when the hit is known (at most a step after the
+## touch), and down before anybody can answer the hit (reaction_s) when he can. With none named he
+## taps it to his level mid (the mid level with him on his own hand's side, BrainCentreSetup), where
+## that man stands. BrainTap works out his palm and push
 ## from the ball where it was at his touch, its velocity then and his own body's
 ## then (BrainRuckContest.body_at_touch), and the ball leaves from there at the
 ## velocity and turning the hit gives it, then flies on to now. Where it comes
@@ -653,8 +654,8 @@ func _tell_hit() -> void:
 
 
 ## Side `k`'s ruck taps it (0 home, 1 away; see the class notes): from where
-## the throw was at his touch, aimed at his level mid where he is now; then
-## flown on to now.
+## the throw was at his touch, onto the run of the mid he has named, or to his level mid
+## where he is now; then flown on to now.
 func _tap(k: int) -> void:
 	var rc := ruck_contest
 	var t := rc.touch(k)
@@ -676,7 +677,7 @@ func _tap(k: int) -> void:
 			aim = him.pos + him.ahead(ceili(maxf(_tapper.lands_in(at, out) - (rc.now_s() - t), 0.0) / step_s), step_s)
 	var made := _tapper.tap(at, v_in, body, aim, _dice, by)
 	if made.is_empty():
-		problems.append("world: the tap at %.3f s has nowhere to go (his level mid under the ball)" % now())
+		problems.append("world: the tap at %.3f s has nowhere to go (his man is under the ball)" % now())
 		return
 	ball.launch(at, made["vel"], false, made["spin"])
 	last_tap = {"t": t, "from": at, "aim": aim, "n": made["n"], "planned": made["planned"], "arm": made["arm"],

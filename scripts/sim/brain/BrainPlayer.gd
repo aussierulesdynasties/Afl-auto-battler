@@ -120,17 +120,19 @@ extends RefCounted
 ##   other ruck ("he looks to defend his opponent ruckman if the enemy win the ball", 21 Dec); with
 ##   it he plays as anyone would;
 ## - our ball: he runs to be an option (support);
-## - with the throw up and the ball not yet hit, a mid goes to the circle's edge; the mid his
-##   ruck means to tap it to gets moving the way with most room, so he takes the tap on the run
-##   ("he shouldnt be standing flat footed waiting for anything", DIR-2026-12-13-ONTHERUN);
+## - with the throw up and the ball not yet hit, a mid goes to the circle's edge; the mid his ruck means to
+##   tap it to stands off until the throw starts down, then runs the way his ruck called, takes the tap
+##   on the run and keeps running ("Daicos should be reading the tap and collecting it on the run, breaking
+##   out into space if possible ... he shouldnt be standing flat footed waiting for anything",
+##   DIR-2026-12-13-ONTHERUN; _on_way);
 ## - a Tagger set to tag a man (by hand: no coach sets one yet) stays on him the whole time, his
 ##   body between his man and the ball once it is near, goal side of him until then, "like
 ##   theyre attached by a cable" (tag; a locked Tagger too, FR-28); he goes at him when his man
 ##   has it, and goes for a loose ball only when he is the first of his side to it.
-## While the ball is up a ruck says whom he means to tap it to (_taps_to,
-## DIR-2026-12-13-TAPWHO): the mid not set to tag a tap is worth most to, the ball meant for
-## him where he is times the chance he gets to where it comes down before the nearest of
-## theirs; his playmaker's worth pulled up (Playmaker/gets the tap, "his playmaker"). His mids read it from him.
+## Before the ball goes up a ruck says whom he means to tap it to, and he looks again while it is up (_taps_to,
+## "He reads who's free", DIR-2026-12-13-TAPWHO): the mid not set to tag a tap is worth most to, of those it
+## gets to with nobody else's hands on its way; his playmaker's worth pulled up (Playmaker/gets the tap,
+## "The ruck looks for his playmaker first"). His mids know it from him ("75-80% of taps go to the planned" place, TW-CB).
 ## Until somebody has had the ball nobody counts on a ruck to be first to it: he may still be
 ## in the air, or standing where he came down (_first_there).
 ##
@@ -206,6 +208,8 @@ var _thrown := false
 var _hit := false
 ## How many throws he has heard.
 var _throws := 0
+## TRIAL: the opposing mid he goes with this throw, -1 for none.
+var _mark := -1
 ## The men who have had their go at the man with the ball now and missed: the world gives none
 ## of them a second go at him (BrainWorld, "broken_tackle", DIR-2026-12-13-TACKLE), so none of
 ## them can tackle him again until the ball changes hands. Heard from the news, as each man
@@ -780,6 +784,21 @@ func think(_i: int, view: BrainView, ground: BrainGround, dice) -> Dictionary:
 		"tag":
 			_tag(view, ground, out)
 		"man":
+			if _mark >= 0 and not _had and _holding(view) == 0:
+				var at_him := view.pos_of(_mark)
+				var beside := (here - at_him).normalized() * _reach
+				if OS.get_environment("MINDSIDE") == "ball":
+					beside = (Vector2(view.ball_pos.x, view.ball_pos.y) - at_him).normalized() * _reach
+				elif OS.get_environment("MINDSIDE") == "goal":
+					beside = (ground.goal_centre(-_side) - at_him).normalized() * _reach
+				if OS.get_environment("MINDSIDE") == "with":
+					var inward := _to_the_circle(at_him) - at_him
+					if not _moves(view, _mark) or (inward != Vector2.ZERO and absf(view.vel_of(_mark).angle_to(inward)) <= deg_to_rad(15.0)):
+						out["target"] = _to_the_circle(here)
+						return _trial_done(view, out, was, at)
+				out["target"] = at_him + beside
+				_go_with(view, _mark, out)
+				return _trial_done(view, out, was, at)
 			var his := view.pos_of(_opposite)
 			out["target"] = his + (ground.goal_centre(-_side) - his).normalized() * _reach
 			_go_with(view, _opposite, out)
@@ -815,6 +834,38 @@ func think(_i: int, view: BrainView, ground: BrainGround, dice) -> Dictionary:
 	elif job != was and was != "":
 		out["react_at"] = view.t
 	return out
+
+
+## TRIAL: the end of think() for a man going with the man beside him.
+func _trial_done(view: BrainView, out: Dictionary, was: String, at: float) -> Dictionary:
+	if job != was and was != "":
+		out["react_at"] = at if at >= 0.0 else view.t
+	return out
+
+
+## TRIAL: whom mid `i` goes with this throw: the opposing mid nearest him as they stand for it, within 2.5 m.
+func _trial_mark(view: BrainView, i: int) -> int:
+	return int(_trial_marks(view).get(i, -1))
+
+
+func _trial_marks(view: BrainView) -> Dictionary:
+	if OS.get_environment("MIND") != "1":
+		return {}
+	var n := _this_throw()
+	var got: Dictionary = _shared.get("marks", {})
+	if int(got.get("n", -1)) != n:
+		got = {"n": n}
+		for a in view.roster.size():
+			if not MIDS.has(str(BrainRules.SLOT_KEYS[a % BrainRules.SLOT_KEYS.size()])):
+				continue
+			var near := 2.5
+			for b in view.roster.size():
+				if int(view.roster[a]["side"]) != int(view.roster[b]["side"]) and MIDS.has(str(BrainRules.SLOT_KEYS[b % BrainRules.SLOT_KEYS.size()])) \
+						and view.pos_of(a).distance_to(view.pos_of(b)) < near:
+					near = view.pos_of(a).distance_to(view.pos_of(b))
+					got[a] = b
+		_shared["marks"] = got
+	return got
 
 
 ## The match's DNA table (BrainWorld.make reads the tags from it).
@@ -984,12 +1035,20 @@ func _take_square(view: BrainView) -> void:
 		job = ""
 		why = ""
 	elif not _hit:
+		_mark = -1
 		if not ruck and _tapped_to() == _me:
 			job = "support"
 			why = "the ball is up and his ruck means to tap it to him: he gets moving, to take it on the run"
+		elif not ruck and _trial_mark(view, _me) >= 0:
+			_mark = _trial_mark(view, _me)
+			job = "man"
+			why = "the ball is up: he goes with the man beside him"
 		else:
 			job = "contest"
 			why = "the ball is thrown up"
+	elif _mark >= 0 and not _had and _gets_there_first(view, 0) == _mark:
+		job = "man"
+		why = "the tap is his man's: he stays with him"
 	elif _gets_there_first(view, _side) == _me:
 		job = "contest"
 		why = "he is the first of his side to it"
@@ -2294,8 +2353,9 @@ func _held_off(view: BrainView, i: int) -> float:
 ## What he does to help, into `out`:
 ## - blocking (a team-mate goes for the loose ball): his body in front of the opponent nearest
 ##   where it will be met;
-## - before the hit, on the move (a Playmaker's chance): he holds off until the throw is coming
-##   down, then starts his run the way that has most room, so his ruck can hit him on the move;
+## - before the hit, the man his ruck means to tap it to: he stands off until the throw starts down, then
+##   runs the way his ruck called, or with none called (his ruck missed the look) the way that has most
+##   room, so the tap meets him on the move;
 ## - with the ball loose and a team-mate first to it, or once his side has it, he is off: the
 ##   way at goal that is open, so the handball meets him on the run;
 ## - with the other side first to it he holds off it, 4 to 6 m behind it where there is most
@@ -2463,6 +2523,12 @@ func _taps_to(view: BrainView, ground: BrainGround, dice) -> int:
 	for i in view.roster.size():
 		at_hit.append(_going_in(view, i, hit))
 		by_then.append(_going_in(view, i, hit + _react))
+	var marks := _trial_marks(view)
+	for i in marks:
+		if i is int and OS.get_environment("MINDSIDE") != "with":
+			var j := int(marks[i])
+			at_hit[i] = at_hit[j] + view.pos_of(i) - view.pos_of(j)
+			by_then[i] = by_then[j] + view.pos_of(i) - view.pos_of(j)
 	var call := _called()
 	if not call.is_empty() and (call["missed"] or (int(call["man"]) >= 0 \
 			and _finds(view, int(call["man"]), call["way"], hit, at_hit, by_then))):
@@ -2513,7 +2579,7 @@ func _run_for_it(view: BrainView, ground: BrainGround, m: int, hit: float, at_hi
 		var at := _on_the_run(view, m, best["way"], hit + _react)
 		best["at"] = at
 		best["clear"] = range(view.roster.size()).all(func(i): return int(view.roster[i]["side"]) == _side \
-				or by_then[i].distance_to(at) > _clear)
+				or (by_then[i].distance_to(at) > _clear and _trial_mark(view, i) != m))
 	return best
 
 
@@ -2527,10 +2593,18 @@ func _finds(view: BrainView, m: int, way: Vector2, hit: float, at_hit: PackedVec
 	var flies := (at - from) / _react
 	var runs := (at - _on_the_run(view, m, way, hit + _react - LOOK_S)) / LOOK_S
 	var his := _a_hand_on(from - (at - runs * _react), flies - runs, float(_highs[m]))
+	if OS.get_environment("TAPBLOCK") == "1" and absf((at - from).angle_to(Vector2(float(_side), 0.0))) < deg_to_rad(50.0):
+		return false
 	for i in view.roster.size():
 		if i == m or _rucks.has(i):
 			continue
-		if _a_hand_on(from - at_hit[i], flies - (by_then[i] - at_hit[i]) / _react, float(_highs[i])) <= his:
+		var a := at_hit[i]
+		var b := by_then[i]
+		if _trial_mark(view, i) == m and int(view.roster[i]["side"]) != _side:
+			var off := view.pos_of(i) - view.pos_of(m)
+			a = _on_the_run(view, m, way, maxf(hit - 0.5 * _think_s, 0.0)) + off
+			b = _on_the_run(view, m, way, hit + _react - 0.5 * _think_s) + off
+		if _a_hand_on(from - a, flies - (b - a) / _react, float(_highs[i])) <= his:
 			return false
 	return his < INF
 

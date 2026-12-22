@@ -18,7 +18,7 @@
 				]
 			},
 			{
-				"text": "A mid or a ruck in the square, once the ball is hit: the first of his side to the loose ball goes for it, whatever his DNA. A team-mate nearer it, he goes in for it as well on a Contested Bull's or a Mobile Ruck's chance (12 times in 20, 10 for a man without it), each to the first place on the ball's way he can get a hand to it, getting there with it.",
+				"text": "A mid or a ruck in the square, once the ball is hit: the first of his side to the loose ball goes for it, whatever his DNA; with two of them in time for a ball still in the air, the first is the one who is there soonest. With a team-mate first to it he does whichever he weighs as worth most to his side: he goes in for it as well, to the first place on the ball's way he can get a hand to it, getting there with it; he puts his body in the way for his team-mate; or he runs to be the option for the handball. A Contested Bull and a Mobile Ruck make more of going in (dna.json pulls).",
 				"src": [
 					"DIR-2026-12-21-GROUNDBALL",
 					"DIR-2026-12-17-DNA-SHEET-MIDS",
@@ -148,7 +148,7 @@
 			]
 		},
 		"tap_aim": {
-			"text": "Each ruck taps it to whichever of his mids a tap is worth most to, as he weighs it when the ball goes up: what the ball is worth to his side in that mid's hands where he stands, times the chance the mid gets to where it comes down before the nearest of theirs; his playmaker's worth tilted a fifth up, so he looks for him first, and a mid with a man tight on him, or set to tag, is worth less or left out. He can miss it as a man with the ball misses the open man (body miss_open), by his Vision and the Pressure of the ruck against him, one look a throw, and then goes to the playmaker regardless, or with none to the level mid over his hitting shoulder, where the mid stands at the hit. Either way he allows for all of his own leap and run-in; the ball goes where the hit sends it, and whoever gets there first takes it. He misses only because his arm speed varies from hit to hit (body tap_arm_cv). His Ruck rating does not steer the tap: it wins the hit, through reach.",
+			"text": "Each ruck names one of his mids before the ball goes up, so that the man is on his run as it is hit, and looks again while it is up. He taps it down onto that run, hard enough to be down before anybody can answer the hit (reaction_s) when he can. Of his mids not set to tag he names the one a tap is worth most to, of those it finds: in the man's hands before anybody else can get one to it on its way. The man runs the first way that is open, from straight at goal out to square across, and the tap is worth what the ball is to his side where he gets it, less with one of theirs on him there; his playmaker's worth is pulled up (dna.json Playmaker/gets the tap), so he looks for him first. When his man is shut off while the ball is up he goes to another. He can miss all that as a man with the ball misses the open man (body miss_open), by his Vision and the Pressure of the ruck against him, one look a throw, and then goes to the playmaker regardless. With nobody it finds he goes to the level mid over his hitting shoulder, where the mid stands at the hit. Either way he allows for all of his own leap and run-in; the ball goes where the hit sends it, and whoever gets there first takes it. He misses only because his arm speed varies from hit to hit (body tap_arm_cv). His Ruck rating does not steer the tap: it wins the hit, through reach.",
 			"src": [
 				"DIR-2026-12-13-TAPWHO",
 				"DIR-2026-12-13-ONTHERUN",
@@ -156,7 +156,8 @@
 				"DIR-2026-12-09-HAND",
 				"DIR-2026-12-11-HIT",
 				"DIR-2026-12-22-THINK",
-				"OSH06"
+				"OSH06",
+				"TW-CB"
 			]
 		},
 		"ends": [
@@ -324,7 +325,7 @@
 				]
 			},
 			{
-				"text": "A mid in the square: before the hit, on a Playmaker's chance, he holds off, then starts his run as the throw comes down, the way that has most room, to take the tap on the run. Once the ball is hit and a team-mate goes for it, on a Two Way Runner's chance he puts his body in the way of the opponent nearest where it will be met (a block); else he runs to be the option for the handball. With the other side first to the ball he holds off it, on his own side of it.",
+				"text": "A mid in the square: before the hit, the mid his ruck means to tap it to stands off, then starts his run as the throw comes down, the way his ruck called, to take the tap on the run and keep running with it. Once the ball is hit and a team-mate is first to it, he puts his body in the way of the opponent nearest where it will be met (a block) when that is worth most to his side, which a Two Way Runner makes more of (dna.json pulls), or runs to be the option for the handball when that is. With the other side first to the ball he holds off it, on his own side of it.",
 				"src": [
 					"DIR-2026-12-13-ONTHERUN",
 					"DIR-2026-12-13-BLOCKS",
