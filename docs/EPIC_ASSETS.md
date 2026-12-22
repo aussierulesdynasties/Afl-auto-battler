@@ -6,14 +6,14 @@ public repo.** They live in a private repo and are copied in when you build, tes
 
 ## What is private
 
-`tools/epic_assets.lock` lists every file (44 today) with its sha256, and pins one commit of the
+`tools/epic_assets.lock` lists every file (45 today) with its sha256, and pins one commit of the
 private repo (`gabebartolo-spec/ard-asset-pipeline`, branch `epic-assets`, same paths as here):
 
 | Files | What they are |
 | --- | --- |
 | `assets/oval3d/player_mh.glb` | the MetaHuman footballer body (with the clips) |
 | `assets/oval3d/crew_mh.glb` | umpire, trainer and runner clothes cut from that body's surface |
-| `assets/oval3d/cuts/*.res` (19) | each club's guernsey cut from that body |
+| `assets/oval3d/cuts/*.res` (20) | each club's guernsey cut from that body |
 | `assets/oval3d/skin/*.png` (6) | MetaHuman skin maps (colour, normal, roughness) for head and body |
 | `assets/oval3d/heads/MEL_11, MEL_37, MEL_41` (`.glb` and `_tex.jpg`) | MetaHuman heads (Chandler, Cross) |
 | `assets/oval3d/injury_clips.glb`, `assets/oval3d/crowd_set.res` | Mixamo motion (injuries) and Mixamo crowd bodies: Mixamo allows them in a game but not shared as raw files, so they are private too (2026-11-28) |
