@@ -432,8 +432,7 @@ func sync(dt: float) -> void:
 		if on_him != Vector3.INF:
 			# His kick or handball has it: on the holding palm, or dropped to his boot.
 			ball.position = on_him
-			if not _point_ball(anim.ball_axis(holder)):
-				_hold_ball(players[holder], false)
+			_hold_ball(players[holder], false, anim.ball_axis(holder))
 		else:
 			_hold_ball(players[holder])
 		_gather(holder, was, turn, dt)
@@ -585,9 +584,10 @@ func _point_ball(axis: Vector3) -> bool:
 
 
 ## The ball in his hands: between his palms, its long axis across them, or running with it as a
-## carrier really holds it (CARRY_BALL). `place` false leaves it where a kick or handball has put it,
-## but for his arms still easing out of the run.
-func _hold_ball(p: Dictionary, place := true) -> void:
+## carrier really holds it (CARRY_BALL). `place` false leaves it where a kick or handball has put it, its
+## long axis along `along` (ground space) where they have a say in that, but for his arms still easing out
+## of the run: a kick that took it over at once turned it 81 degrees in one picture (23 Dec 2026).
+func _hold_ball(p: Dictionary, place := true, along := Vector3.ZERO) -> void:
 	var skel: Skeleton3D = p["skel"]
 	var hands: Array = p["hands"]
 	var gt := skel.global_transform
@@ -603,7 +603,7 @@ func _hold_ball(p: Dictionary, place := true) -> void:
 	if place:
 		ball.global_position = (l + r) * 0.5
 	var across := r - l
-	if across.length() > 0.01:
+	if not _point_ball(along) and across.length() > 0.01:
 		ball.look_at(ball.global_position + across, Vector3.UP)
 	# Eased in and out with his arms, so it neither hops nor flips as he starts to run or to dispose.
 	var run := anim.carry_hold(p)

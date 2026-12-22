@@ -43,6 +43,7 @@ func _run() -> void:
 	_t("_test_through_a_turn")
 	_t("_test_eyes_up")
 	_t("_test_front_end_up")
+	_t("_test_into_a_kick_or_handball")
 	print(Ran.line("Ball carrier", self))
 	for f in _failures:
 		print("ERROR: " + f)
@@ -255,3 +256,47 @@ func _test_front_end_up() -> void:
 	_check(over > 12.0 and over < 24.0, "The ball is above his hips (%.0f cm)" % over)
 	_check(ahead > 25.0 and ahead < 40.0, "The ball is close in front of him (%.0f cm)" % ahead)
 	print("Ball carrier: front end up %.0f degrees, %.0f cm above the hips, %.0f cm ahead" % [tip, over, ahead])
+
+
+## Running with the ball into a kick or a handball, it neither hops nor flips in his hands as the clip begins.
+func _test_into_a_kick_or_handball() -> void:
+	var who := 1
+	var p: Dictionary = oval.players[who]
+	var skel: Skeleton3D = p["skel"]
+	var tok: Dictionary = director.tokens[who]
+	var run := Vector2(8.0, 0.0)
+	for k in range(director.tokens.size()):
+		if k != who:
+			director.tokens[k]["pos"] = Vector2(-40.0 + 2.5 * k, -30.0)
+	for how in ["kick", "handball"]:
+		var pos := Vector2(-20.0, 0.0)
+		var aim := pos + Vector2(45.0 if how == "kick" else 22.0, 0.0)
+		director._beat = {"k": 0, "kind": how}
+		director._phases = [{"t": "hold", "who": who, "dur": 1.5 * director.TEMPO, "how": how, "aim": aim}]
+		director._pi = 0
+		oval.anim._once[who] = {}
+		var was := []
+		var began := -1.0
+		var hop := 0.0
+		var turned := 0.0
+		for f in range(1, int(1.5 / DT)):
+			pos += run * DT
+			tok["pos"] = pos
+			tok["vel"] = run / director.TEMPO
+			director._pt = f * DT * director.TEMPO
+			director.ball.merge({"mode": "held", "holder": who, "pos": pos, "h": 1.0}, true)
+			oval.sync(DT)
+			skel.force_update_all_bone_transforms()
+			var chest := (skel.global_transform * skel.get_bone_global_pose(skel.find_bone("spine_03"))).orthonormalized().affine_inverse()
+			var now := [chest * oval.ball.global_position, (chest.basis * oval.ball.global_basis.z).normalized()]
+			if began < 0.0 and not (oval.anim._once[who] as Dictionary).is_empty():
+				began = f * DT
+			if began >= 0.0 and f * DT < began + oval.anim.BLEND:
+				hop = maxf(hop, (now[0] as Vector3).distance_to(was[0]))
+				# The same at both ends.
+				turned = maxf(turned, rad_to_deg(acos(clampf(absf((now[1] as Vector3).dot(was[1])), 0.0, 1.0))))
+			was = now
+		_check(began > 0.4, "He runs with the ball before his %s begins (%.2f s)" % [how, began])
+		_check(hop < 0.10, "The ball does not hop as his %s begins (%.1f cm in a step)" % [how, hop * 100.0])
+		_check(turned < 25.0, "The ball does not flip as his %s begins (%.0f degrees in a step)" % [how, turned])
+		print("Ball carrier: into a %s the ball moves %.1f cm and turns %.0f degrees in a step at most" % [how, hop * 100.0, turned])
