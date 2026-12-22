@@ -387,7 +387,7 @@ func _coach_row(job: String, c: Dictionary, releasable := false) -> Control:
 		acts = UiKit.vbox(UiKit.GAP)
 		acts.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		h.add_child(acts)
-		var keep := UiKit.btn("Re-sign", 14)
+		var keep := UiKit.btn("Re-sign", UiKit.SECONDARY)
 		keep.name = "Resign_" + job
 		keep.custom_minimum_size = Vector2(92, 44)
 		keep.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -396,7 +396,7 @@ func _coach_row(job: String, c: Dictionary, releasable := false) -> Control:
 			GameState.resign_staff(str(c["cid"]))
 			_build())
 		acts.add_child(keep)
-	var rel := UiKit.btn("Release", 14)
+	var rel := UiKit.btn("Release", UiKit.SECONDARY)
 	rel.name = "Release_" + job
 	rel.custom_minimum_size = Vector2(92, 44)
 	rel.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -490,7 +490,7 @@ func _candidate_row(job: String, c: Dictionary, i: int) -> Control:
 					"Stake_%s_%d_%d" % [job, i, k]))
 			k += 1
 	info.add_child(CoachOffer.ask(str(c["cid"]), job))
-	var pick := UiKit.btn("Appoint", 14)
+	var pick := UiKit.btn("Appoint", UiKit.SECONDARY)
 	pick.disabled = GameState.coach_short(str(c["cid"]), job) > 0
 	pick.name = "Appoint_%s_%d" % [job, i]
 	pick.custom_minimum_size = Vector2(92, 44)
@@ -525,7 +525,7 @@ func _vacancy_row(job: String) -> Control:
 	v.add_child(UiKit.lbl(str(Coaches.JOB_LABEL[job]), UiKit.SMALL, UiKit.TEXT, true))
 	v.add_child(UiKit.lbl("Vacant", UiKit.BODY, UiKit.EMPH, true))
 	h.add_child(v)
-	var see := UiKit.btn("See the shortlist", 14)
+	var see := UiKit.btn("See the shortlist", UiKit.SECONDARY)
 	see.name = "Shortlist_" + job
 	see.custom_minimum_size = Vector2(0, 44)
 	see.size_flags_vertical = Control.SIZE_SHRINK_CENTER

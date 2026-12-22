@@ -377,7 +377,7 @@ func _build() -> void:
 	controls.add_child(tabs)
 	_role_tabs = []
 	for t in ROLE_TABS:
-		var tb := UiKit.btn(str(t[1]), 13)
+		var tb := UiKit.btn(str(t[1]), UiKit.FINE)
 		tb.name = "BuilderRole_" + (str(t[0]) if str(t[0]) != "" else "ALL")
 		tb.custom_minimum_size = Vector2(0, 44)
 		if stacked:
@@ -483,7 +483,7 @@ func _fill_note() -> void:
 		who.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		who.name = "PickedName"
 		bar.add_child(NameLink.tappable(who, _picked))
-		var prof := UiKit.btn("Profile", 13)
+		var prof := UiKit.btn("Profile", UiKit.FINE)
 		prof.name = "PickedProfile"
 		prof.custom_minimum_size = Vector2(80, 44)
 		var pid := _picked
@@ -492,7 +492,7 @@ func _fill_note() -> void:
 			_refresh()
 			inspect.emit(pid))
 		bar.add_child(prof)
-		var cancel := UiKit.btn("Cancel", 13)
+		var cancel := UiKit.btn("Cancel", UiKit.FINE)
 		cancel.name = "PickedCancel"
 		cancel.flat = true
 		cancel.custom_minimum_size = Vector2(72, 44)
@@ -831,7 +831,7 @@ func _list_row(id: String) -> Button:
 	face.offset_right = -8
 	b.add_child(face)
 	var full_name := GameDB.player_display_name(p)
-	var n := UiKit.ellipsis(full_name, 13, UiKit.TEXT, true)
+	var n := UiKit.ellipsis(full_name, UiKit.FINE, UiKit.TEXT, true)
 	n.name = "Name_" + id
 	n.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	n.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -842,13 +842,13 @@ func _list_row(id: String) -> Button:
 	var tag := Ratings.role_tag(p)
 	if tag.length() > 8:
 		tag = str(p.get("role", tag))
-	var t := UiKit.lbl(tag, 12, UiKit.MUTED)
+	var t := UiKit.lbl(tag, UiKit.FINE, UiKit.MUTED)
 	t.autowrap_mode = TextServer.AUTOWRAP_OFF
 	t.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	t.custom_minimum_size.x = 30
 	face.add_child(t)
 	var figs := "%d/%d" % [int(Rating.ovr(p)), pot(p)] if _shows_condition() else "%d" % int(Rating.ovr(p))
-	var nums := UiKit.lbl(figs, 13, UiKit.TEXT, true)
+	var nums := UiKit.lbl(figs, UiKit.FINE, UiKit.TEXT, true)
 	nums.autowrap_mode = TextServer.AUTOWRAP_OFF
 	nums.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	nums.custom_minimum_size.x = 40
@@ -856,7 +856,7 @@ func _list_row(id: String) -> Button:
 	face.add_child(nums)
 	b.tooltip_text = full_name
 	if not Ratings.available(p):
-		var out := UiKit.lbl(_why_out(p), 12, UiKit.BAD)
+		var out := UiKit.lbl(_why_out(p), UiKit.FINE, UiKit.BAD)
 		out.name = "Out_" + id
 		out.autowrap_mode = TextServer.AUTOWRAP_OFF
 		out.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -1090,10 +1090,10 @@ func _card(id: String, on_field: bool, place: String) -> Button:
 	face.alignment = BoxContainer.ALIGNMENT_CENTER
 	b.add_child(face)
 	if p.is_empty():
-		face.add_child(UiKit.lbl("Empty", 12, UiKit.MUTED))
+		face.add_child(UiKit.lbl("Empty", UiKit.FINE, UiKit.MUTED))
 		b.custom_minimum_size = Vector2(88, 44)
 	elif on_field:
-		var top := UiKit.ellipsis(GameDB.card_surname(p), 13, UiKit.TEXT, true)
+		var top := UiKit.ellipsis(GameDB.card_surname(p), UiKit.FINE, UiKit.TEXT, true)
 		top.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		# A surname wider than the card is drawn narrower to fit (director,
 		# 2026-11-25): never cut, never wrapped, and the card keeps its size.
@@ -1114,7 +1114,7 @@ func _card(id: String, on_field: bool, place: String) -> Button:
 			if UiKit.FONT.get_string_size("%s %s" % [tag, nums], HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.px(11)).x > room:
 				tag = str(p.get("role", tag))
 		var sub := UiKit.lbl(str(notes[id]) if field_only and notes.has(id)
-				else "%s %s" % [tag, nums], 11, UiKit.MUTED)
+				else "%s %s" % [tag, nums], UiKit.FINE, UiKit.MUTED)
 		sub.name = "Sub_" + id
 		if not field_only and _trial_note(id) != "":
 			# A role trial from a story card: the position and the games left, in the
@@ -1184,7 +1184,7 @@ func _card(id: String, on_field: bool, place: String) -> Button:
 		var row := UiKit.hbox(UiKit.Space.CLOSE)
 		face.add_child(row)
 		var full_name := GameDB.player_display_name(p)
-		var n := UiKit.ellipsis(full_name, 14, UiKit.TEXT, true)
+		var n := UiKit.ellipsis(full_name, UiKit.SECONDARY, UiKit.TEXT, true)
 		n.name = "Name_" + id
 		n.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(n)
@@ -1192,7 +1192,7 @@ func _card(id: String, on_field: bool, place: String) -> Button:
 		# the surname, never a name cut short (the full name stays the tooltip).
 		n.resized.connect(func():
 			n.text = BenchDrawer._fit_name(full_name, n.size.x, n.get_theme_font_size("font_size")))
-		var ovr := UiKit.lbl("%d" % int(Rating.ovr(p)), 14, UiKit.TEXT, true)
+		var ovr := UiKit.lbl("%d" % int(Rating.ovr(p)), UiKit.SECONDARY, UiKit.TEXT, true)
 		ovr.autowrap_mode = TextServer.AUTOWRAP_OFF
 		ovr.custom_minimum_size.x = 26
 		ovr.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
@@ -1209,7 +1209,7 @@ func _card(id: String, on_field: bool, place: String) -> Button:
 			# muted, so the rating he plays at this week still reads first.
 			var figs := UiKit.hbox(0)
 			figs.add_child(ovr)
-			var pot_l := UiKit.lbl("/%d" % pot(p), 14, UiKit.MUTED)
+			var pot_l := UiKit.lbl("/%d" % pot(p), UiKit.SECONDARY, UiKit.MUTED)
 			pot_l.name = "Pot_" + id
 			pot_l.autowrap_mode = TextServer.AUTOWRAP_OFF
 			figs.add_child(pot_l)
@@ -1221,7 +1221,7 @@ func _card(id: String, on_field: bool, place: String) -> Button:
 			row.add_child(ovr)
 		var age := int(p.get("age", 0))
 		face.add_child(UiKit.ellipsis("%s · %s · %d yo" % [Ratings.role_tag(p), PlayerProfile.player_type(p), age],
-				12, UiKit.MUTED))
+				UiKit.FINE, UiKit.MUTED))
 		var third: PackedStringArray = []
 		if _trial_note(id) != "":
 			third.append(_trial_note(id))
@@ -1236,7 +1236,7 @@ func _card(id: String, on_field: bool, place: String) -> Button:
 				third.append(PlayerDNA.name_of(d))
 		for t in PlayerDNA.other_traits(p):
 			third.append(Traits.label(str(t)))
-		var third_l := UiKit.ellipsis(" · ".join(third) if not third.is_empty() else " ", 12,
+		var third_l := UiKit.ellipsis(" · ".join(third) if not third.is_empty() else " ", UiKit.FINE,
 				UiKit.BAD if not Ratings.available(p) else UiKit.MUTED)
 		third_l.name = "Third"
 		face.add_child(third_l)
@@ -1251,7 +1251,7 @@ func _card(id: String, on_field: bool, place: String) -> Button:
 			# Among the three in the best form in the twos: his rating there and
 			# his latest game, above his attributes.
 			var r: Dictionary = _marks["hot"][id]
-			var hot := UiKit.ellipsis(ReservesForm.hot_short(r), 12, UiKit.GOOD, true)
+			var hot := UiKit.ellipsis(ReservesForm.hot_short(r), UiKit.FINE, UiKit.GOOD, true)
 			hot.name = "FormHot_" + id
 			face.add_child(hot)
 			three_h += 16.0
@@ -1301,7 +1301,7 @@ func _card(id: String, on_field: bool, place: String) -> Button:
 ## (director's screenshot, 2026-11-07): it stays on one line, outlined so it
 ## reads over the turf and over the cards.
 static func drag_preview(name: String) -> Label:
-	var l := UiKit.lbl(name, 14, UiKit.TEXT, true)
+	var l := UiKit.lbl(name, UiKit.SECONDARY, UiKit.TEXT, true)
 	l.autowrap_mode = TextServer.AUTOWRAP_OFF
 	l.add_theme_color_override("font_outline_color", Color(0.05, 0.05, 0.04, 0.9))
 	l.add_theme_constant_override("outline_size", 4)

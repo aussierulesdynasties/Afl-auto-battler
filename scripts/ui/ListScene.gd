@@ -73,7 +73,7 @@ func _build() -> void:
 	_built_narrow = _narrow()
 	_built_width = UiKit.view_width(self)
 	_built_height = UiKit.view_height(self)
-	var train := UiKit.btn("Train", 14)
+	var train := UiKit.btn("Train", UiKit.SECONDARY)
 	train.custom_minimum_size = Vector2(72, 44)
 	train.pressed.connect(func(): Router.go("training"))
 	_root.add_child(UiKit.top_bar("My list", true, train))
@@ -646,7 +646,7 @@ func _list_row(p: Dictionary) -> Control:
 	nums.alignment = BoxContainer.ALIGNMENT_CENTER
 	nums.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	h.add_child(nums)
-	var ov := UiKit.line(str(int(Rating.ovr(p))), 20, UiKit.TEXT, true)
+	var ov := UiKit.figure(str(int(Rating.ovr(p))), UiKit.NUMBER)
 	ov.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	ov.custom_minimum_size = Vector2(40, 0)
 	nums.add_child(ov)

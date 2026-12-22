@@ -686,7 +686,7 @@ static func _sheet(host: Control, node: String, art: Control, title: String, lin
 	var body: VBoxContainer = box["body"]
 	art.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	body.add_child(art)
-	var t := UiKit.lbl(title, 22, UiKit.TEXT, true)
+	var t := UiKit.sheet_title(title)
 	t.name = "SheetTitle"
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	body.add_child(t)

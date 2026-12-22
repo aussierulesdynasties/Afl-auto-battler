@@ -136,7 +136,7 @@ static func show(host: Control, key: String) -> Control:
 	var v: VBoxContainer = box["body"]
 	v.add_child(UiKit.heading(title, UiKit.TITLE))
 	for line in lines:
-		var l := UiKit.lbl(line, 14, UiKit.TEXT)
+		var l := UiKit.lbl(line, UiKit.SECONDARY, UiKit.TEXT)
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		v.add_child(l)
 	GameState.mark_intro_seen(key)

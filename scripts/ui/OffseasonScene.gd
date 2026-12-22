@@ -134,7 +134,7 @@ func _build() -> void:
 		head.add_child(hv)
 	var room := GameState.cap_room()
 	hv.add_child(UiKit.lbl("%s of the %s salary cap  ·  %s  ·  %d on our list" % [Contracts.money(GameState.my_payroll()),
-			Contracts.money(GameState.cap_for(GameState.my_club)), cap_room_words(room), GameState.my_list.size()], 15,
+			Contracts.money(GameState.cap_for(GameState.my_club)), cap_room_words(room), GameState.my_list.size()], UiKit.BODY,
 			UiKit.GOOD if room >= 0 else UiKit.BAD, true))
 	# A season that paid every player less (2020): said under the cap it changes.
 	var cut := Contracts.pay_cut_note(Contracts.money_year)
@@ -162,7 +162,7 @@ func _build() -> void:
 		hv.add_child(brief)
 		var lines := GameState.list_problem()
 		for i in lines.size():
-			var l := UiKit.lbl(str(lines[i]), 14, UiKit.TEXT, i == 0)
+			var l := UiKit.lbl(str(lines[i]), UiKit.SECONDARY, UiKit.TEXT, i == 0)
 			l.name = "ListProblem_%d" % i
 			l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			brief.add_child(l)
@@ -263,7 +263,7 @@ func _undo_row(hv: VBoxContainer) -> void:
 	said.name = "UndoLastText"
 	said.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(said)
-	var b := UiKit.btn("Undo", 15)
+	var b := UiKit.btn("Undo", UiKit.BODY)
 	b.name = "UndoAction"
 	b.custom_minimum_size = Vector2(0, _tap_h()) if _wide() else Vector2(88, 48)
 	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -417,7 +417,7 @@ func _ask_stakes(p: Dictionary, info: VBoxContainer) -> void:
 func _contract_parts(p: Dictionary, row: HBoxContainer, info: VBoxContainer, size: int, h: int) -> void:
 	if bool(p.get("resigned", false)):
 		row.add_child(UiKit.line("Re-signed for %d more seasons at %s" % [int(p["contract_years"]) - 1,
-				Contracts.money(int(p.get("salary", 0)))], 13, UiKit.GOOD, true))
+				Contracts.money(int(p.get("salary", 0)))], UiKit.SMALL, UiKit.GOOD, true))
 		return
 	var talks: Dictionary = p.get("talks", {})
 	if bool(talks.get("walked", false)):
@@ -618,7 +618,7 @@ func _show_talks() -> void:
 	if talks.has("failed") and left == 1:
 		v.add_child(_para("One more failed offer and he'll test free agency." if EraRules.on("free_agency")
 				else "One more failed offer and he'll be delisted.", 13, UiKit.BAD))
-	v.add_child(UiKit.lbl("Seasons", 14, UiKit.EMPH, true))
+	v.add_child(UiKit.subhead("Seasons"))
 	var term_opts := []
 	for y in range(1, Contracts.MAX_YEARS + 1):
 		term_opts.append([str(y), str(y)])
@@ -629,11 +629,11 @@ func _show_talks() -> void:
 	if not CapRules.can_load(_offer_salary, _offer_years):
 		_offer_shape = "even"
 	else:
-		v.add_child(UiKit.lbl("How it's paid", 14, UiKit.EMPH, true))
+		v.add_child(UiKit.subhead("How it's paid"))
 		v.add_child(UiKit.choice_grid("Shape", CapRules.SHAPES, _offer_shape, 3, func(k: String):
 			_offer_shape = k
 			_show_talks()))
-	v.add_child(UiKit.lbl("Salary a season" if _offer_shape == "even" else "Average salary a season", 14, UiKit.EMPH, true))
+	v.add_child(UiKit.subhead("Salary a season" if _offer_shape == "even" else "Average salary a season"))
 	var srow := UiKit.hbox(UiKit.GAP)
 	v.add_child(srow)
 	var less := UiKit.btn("−", UiKit.HEADING)
@@ -646,7 +646,7 @@ func _show_talks() -> void:
 		_offer_salary = maxi(floor_salary, _offer_salary - Contracts.salary_step())
 		_show_talks())
 	srow.add_child(less)
-	var amount := UiKit.lbl(Contracts.money(_offer_salary), 20, UiKit.TEXT, true)
+	var amount := UiKit.figure(Contracts.money(_offer_salary), UiKit.NUMBER)
 	amount.name = "SalaryOffer"
 	amount.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	amount.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -719,14 +719,14 @@ func _show_talks() -> void:
 			v.add_child(UiKit.stake_row(str(hl[1]), "HaggleCost"))
 	var final := _talk_fa and GameState.fa_market_stage(_talk_id) == "final"
 	var offer := UiKit.btn("%s %s for %d season%s%s" % ["Final offer:" if final else "Offer", Contracts.money(_offer_salary), _offer_years,
-			"" if _offer_years == 1 else "s", ", over the cap" if can_breach else ""], 16, true)
+			"" if _offer_years == 1 else "s", ", over the cap" if can_breach else ""], UiKit.BODY, true)
 	offer.name = "MakeOffer"
 	offer.custom_minimum_size.y = 44
 	var no_room := over > 0 if CapRules.most_over(GameState) > 0 else room_after < 0
 	offer.disabled = (no_room and not can_breach) or blocked or later != ""
 	offer.pressed.connect(_make_offer.bind(_offer_salary, _offer_years, _offer_shape, can_breach))
 	box["footer"].add_child(offer)
-	var meet := UiKit.btn("Meet his terms: %s for %d seasons" % [Contracts.money(meet_salary), int(want["years"])], 16)
+	var meet := UiKit.btn("Meet his terms: %s for %d seasons" % [Contracts.money(meet_salary), int(want["years"])], UiKit.BODY)
 	meet.name = "MeetTerms"
 	meet.custom_minimum_size.y = 44
 	# The room held to fill the list counts here too, as the offer itself counts it.
@@ -758,7 +758,7 @@ func _over_with(more: int) -> int:
 ## Four short columns that fit a phone: club, salary, years, his view.
 func _offers_table(v: VBoxContainer) -> void:
 	var rows := GameState.fa_offers(_talk_id)
-	v.add_child(UiKit.lbl("Offers on the table", 14, UiKit.EMPH, true))
+	v.add_child(UiKit.subhead("Offers on the table"))
 	if rows.is_empty():
 		v.add_child(_para("No club has made an offer.", 13, UiKit.MUTED))
 	else:
@@ -768,13 +768,13 @@ func _offers_table(v: VBoxContainer) -> void:
 		grid.add_theme_constant_override("h_separation", UiKit.Space.ROOM)
 		grid.add_theme_constant_override("v_separation", UiKit.Space.TIGHT)
 		for h in ["Club", "Salary", "Years", "His view"]:
-			grid.add_child(UiKit.line(h, 12, UiKit.MUTED))
+			grid.add_child(UiKit.line(h, UiKit.FINE, UiKit.MUTED))
 		for row in rows:
 			var who := "Us" if bool(row["mine"]) else GameDB.club_short(str(row["club"]))
 			var club := UiKit.line(who, UiKit.SECONDARY, UiKit.TEXT, bool(row["leading"]))
 			club.name = "Offer_" + str(row["club"])
 			grid.add_child(club)
-			grid.add_child(UiKit.line(Contracts.money(int(row["salary"])), 13, UiKit.TEXT, bool(row["leading"])))
+			grid.add_child(UiKit.line(Contracts.money(int(row["salary"])), UiKit.SMALL, UiKit.TEXT, bool(row["leading"])))
 			grid.add_child(UiKit.line(str(row["years"]), UiKit.SECONDARY, UiKit.TEXT, bool(row["leading"])))
 			var view := _para(("Leading. " if bool(row["leading"]) else "") + str(row["view"])
 					+ " Worth %s to him." % Contracts.money(int(row["worth"])), 12, UiKit.TEXT)
@@ -1004,7 +1004,7 @@ func _trade(body: VBoxContainer) -> void:
 	var who := UiKit.hbox(UiKit.GAP)
 	who.add_child(UiKit.ellipsis("Trading with %s" % GameDB.club_name(_trade_club), UiKit.NAME, UiKit.TEXT, true))
 	who.get_child(0).size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var change := UiKit.btn("Change club", 14)
+	var change := UiKit.btn("Change club", UiKit.SECONDARY)
 	change.name = "TradeClub"
 	change.custom_minimum_size = Vector2(0, 44)
 	change.pressed.connect(func():
@@ -1058,7 +1058,7 @@ func _trade(body: VBoxContainer) -> void:
 			var ask := _para(str(counter["say"]), 14, UiKit.TEXT)
 			ask.name = "TradeCounter"
 			body.add_child(ask)
-			var apply := UiKit.btn("Make that change", 14)
+			var apply := UiKit.btn("Make that change", UiKit.SECONDARY)
 			apply.name = "TradeCounterApply"
 			apply.custom_minimum_size = Vector2(0, 44)
 			apply.pressed.connect(func():
@@ -1157,7 +1157,7 @@ func _answers(body: VBoxContainer) -> void:
 		var h := UiKit.hbox(UiKit.GAP)
 		line.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		h.add_child(line)
-		var go := UiKit.btn("Trade with them", 13)
+		var go := UiKit.btn("Trade with them", UiKit.SMALL)
 		go.name = "AskTrade_" + club
 		go.custom_minimum_size = Vector2(0, 44)
 		go.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -1191,7 +1191,7 @@ func _offers(body: VBoxContainer) -> void:
 		if str((GameState.trade_offers[i] as Dictionary).get("canon", "")) == "":
 			buttons.append(["No thanks", "OfferDecline_%d" % i, false])
 		for b in buttons:
-			var btn := UiKit.btn(str(b[0]), 14)
+			var btn := UiKit.btn(str(b[0]), UiKit.SECONDARY)
 			btn.name = str(b[1])
 			btn.custom_minimum_size = Vector2(0, 44)
 			btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -1215,7 +1215,7 @@ func _requests(body: VBoxContainer) -> void:
 	var ids := GameState.my_trade_requests()
 	if ids.is_empty():
 		return
-	body.add_child(UiKit.lbl("Asked to be traded", 15, UiKit.EMPH, true))
+	body.add_child(UiKit.subhead("Asked to be traded"))
 	for id in ids:
 		var club := str(GameState.trade_requests[id]["club"])
 		var row := UiKit.hbox(UiKit.GAP)
@@ -1224,7 +1224,7 @@ func _requests(body: VBoxContainer) -> void:
 		text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(text)
 		if club != GameState.my_club:
-			var go := UiKit.btn("Trade for him", 13)
+			var go := UiKit.btn("Trade for him", UiKit.SMALL)
 			go.name = "RequestTrade"
 			go.custom_minimum_size = Vector2(0, 44)
 			go.pressed.connect(func():
@@ -1235,7 +1235,7 @@ func _requests(body: VBoxContainer) -> void:
 				_build())
 			row.add_child(go)
 		elif GameState.can_ask_to_stay(str(id)):
-			var talk := UiKit.btn("Talk to him", 13)
+			var talk := UiKit.btn("Talk to him", UiKit.SMALL)
 			talk.name = "RequestTalk"
 			talk.custom_minimum_size = Vector2(0, 44)
 			talk.pressed.connect(func():
@@ -1283,7 +1283,7 @@ func _package(body: VBoxContainer, title: String, ids: Array, club: String, pref
 		# A player wears his club's ink, as in the Ask around answers (row 174:
 		# "sanders uncoloured?"); a pick stays plain.
 		var ink := UiKit.TEXT if str(id).begins_with("pick:") else NameInk.player_ink(club)
-		var what := UiKit.ellipsis(_asset_line(str(id), club), 14, ink)
+		var what := UiKit.ellipsis(_asset_line(str(id), club), UiKit.SECONDARY, ink)
 		what.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(what)
 		var rm := UiKit.btn("Remove", UiKit.SECONDARY)
@@ -1339,7 +1339,7 @@ func _draft_picks(body: VBoxContainer, code: String, chosen: Array, prefix: Stri
 	var picks := GameState.club_picks(code)
 	if picks.is_empty():
 		return
-	body.add_child(UiKit.lbl("Draft picks", 14, UiKit.MUTED, true))
+	body.add_child(UiKit.subhead("Draft picks"))
 	for pk in picks:
 		var id := str(pk["id"])
 		var b := _asset_button(_pick_label(pk, false), chosen.has(id))
@@ -1355,7 +1355,7 @@ func _draft_picks(body: VBoxContainer, code: String, chosen: Array, prefix: Stri
 
 ## A list to add players from, best first: name, position, age, OVR and POT.
 func _pick_grid(body: VBoxContainer, list: Array, chosen: Array, prefix: String) -> void:
-	body.add_child(UiKit.lbl("Players", 14, UiKit.MUTED, true))
+	body.add_child(UiKit.subhead("Players"))
 	var sorted := list.duplicate()
 	sorted.sort_custom(func(a, b):
 		if int(Rating.ovr(a)) != int(Rating.ovr(b)):
@@ -1385,7 +1385,7 @@ func _pick_grid(body: VBoxContainer, list: Array, chosen: Array, prefix: String)
 
 ## A left-aligned trade asset button, picked or not.
 func _asset_button(text: String, on: bool) -> Button:
-	var b := UiKit.btn(text, 14)
+	var b := UiKit.btn(text, UiKit.SECONDARY)
 	b.custom_minimum_size = Vector2(0, 44)
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	b.clip_text = true
