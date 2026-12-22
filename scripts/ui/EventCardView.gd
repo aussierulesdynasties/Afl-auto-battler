@@ -119,20 +119,16 @@ static func build(index: int, narrow: bool, rebuild: Callable, show_rule: Callab
 		# Council, decision 5), then what taking or going against him does.
 		var pitch := Council.pitch_lines(e)
 		if not pitch.is_empty():
-			var pv := UiKit.vbox(UiKit.Space.THIN)
+			var pv := UiKit.vbox(UiKit.GAP)
 			pv.name = "EventPitch_%d" % index
 			# One member's word, or two who clash over the card.
 			var n_said := maxi(1, Council.said_count(e))
 			for k in n_said:
-				var said := NameInk.label(str(pitch[k]), names, UiKit.SECONDARY, UiKit.TEXT)
+				var said := NameInk.label(str(pitch[k]), names, UiKit.BODY, UiKit.TEXT)
 				said.name = "EventPitchSaid_%d" % index if k == 0 else "EventPitchSaid_%d_%d" % [index, k]
 				said.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 				pv.add_child(said)
-			for k in range(n_said, pitch.size()):
-				var sl := UiKit.lbl(str(pitch[k]), UiKit.SMALL, UiKit.TEXT)
-				sl.name = "EventPitchStake_%d_%d" % [index, k]
-				sl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-				pv.add_child(sl)
+			pv.add_child(_advice(index, pitch, n_said))
 			# A bar in your club's ink down its side: his word is not one more Gain or
 			# Cost line.
 			var quote := UiKit.card(UiKit.AUTO_COLOUR, UiKit.GAP)
@@ -146,6 +142,36 @@ static func build(index: int, narrow: bool, rebuild: Callable, show_rule: Callab
 		out.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		v.add_child(out)
 	return card
+
+
+## What going with or against a member's advice does (Council.pitch_lines from `from` on,
+## "Take Kevin's advice: loyalty +4."), a row for each way to go: the way, then each thing
+## it moves beside it with its icon.
+static func _advice(index: int, pitch: Array, from: int) -> Control:
+	var v := UiKit.vbox(UiKit.Space.CLOSE)
+	v.name = "EventAdvice_%d" % index
+	var way := ""
+	var moves: VBoxContainer = null
+	for k in range(from, pitch.size()):
+		var said := str(pitch[k]).trim_suffix(".")
+		var at := said.find(": ")
+		if moves == null or said.left(at) != way:
+			way = said.left(at)
+			var row := UiKit.hbox(UiKit.Space.ROOM)
+			v.add_child(row)
+			var lead := UiKit.lbl(way, UiKit.SECONDARY, UiKit.TEXT)
+			lead.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			row.add_child(lead)
+			moves = UiKit.vbox(UiKit.Space.SLIM)
+			moves.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			row.add_child(moves)
+		var what := said.substr(at + 2)
+		var up := what.contains("+")
+		var line := UiParts.stake("authority" if what.contains("Authority") else ("loyalty" if up else "loyalty-"),
+				what.left(1).to_upper() + what.substr(1), "", UiKit.stake_ink("Gain" if up else "Consequence"))
+		line.name = "EventPitchStake_%d_%d" % [index, k]
+		moves.add_child(line)
+	return v
 
 
 ## The card's own panel: while it waits for you, your club's colour along its top; once
@@ -349,10 +375,6 @@ static func _float_under(bubble: Control, under: Control, card: Control) -> void
 
 ## The least a choice's lines stand together: a thumb's target (44 units).
 const TAP_H := 44.0
-## A stake's icon against BODY text, and its line.
-const STAKE_ICON := 19
-## The width of a stake icon's line.
-const STAKE_STROKE := 2.3
 
 
 ## The mark at the corner of something a tap explains: an "i" in a ring.
@@ -439,28 +461,7 @@ static func stake_line(c: Dictionary) -> HBoxContainer:
 		what += "-"
 	elif what == "slow":
 		what = "slow~"
-	var h := UiKit.hbox(UiKit.Space.CLOSE)
-	var icon := TextureRect.new()
-	icon.name = "Icon"
-	icon.texture = StakeIcons.texture(what, UiKit.px(STAKE_ICON), ink, STAKE_STROKE)
-	icon.custom_minimum_size = Vector2.ONE * float(UiKit.px(STAKE_ICON))
-	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	icon.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	icon.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	h.add_child(icon)
-	var v := UiKit.vbox(UiKit.Space.TUCK)
-	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	h.add_child(v)
-	var w := UiKit.lbl(stake_words(c), UiKit.SECONDARY, UiKit.TEXT, true)
-	w.name = "Words"
-	v.add_child(w)
-	var when := str(c.get("when", ""))
-	if when != "":
-		var cond := UiKit.lbl(when, UiKit.FINE, UiKit.MUTED)
-		cond.name = "When"
-		v.add_child(cond)
-	return h
+	return UiParts.stake(what, stake_words(c), str(c.get("when", "")), ink)
 
 
 ## How big a card stands: 0 a card of the home and away season, 1 one dealt in a

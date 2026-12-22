@@ -305,8 +305,8 @@ static func season_plan_part(t: SceneTree, part: String, under: Node = null) -> 
 	return S.find(t, part, under)
 
 
-## A plan on the sheet: its button (Plan_<key>), row (PlanRow_) and effect line
-## (PlanEffect_).
+## A plan on the sheet: its button (Plan_<key>), row (PlanRow_) and what it
+## gains and costs (PlanEffect_).
 static func season_plan(t: SceneTree, key: String, under: Node = null, hidden := false) -> Control:
 	return S.find(t, "Plan_" + key, under, hidden)
 

@@ -585,7 +585,8 @@ static func result_rows(t: SceneTree, under: Node = null, hidden := false) -> Ar
 	return _all(t, "ResultRow_*", under, hidden)
 
 
-## A result row's club code, score and verdict labels, and its club-colour bar.
+## A result row's club (its code, or its name where there is room), its score, and the
+## verdict on your own game.
 static func row_code(t: SceneTree, under: Node = null) -> Control:
 	return S.find(t, "Code", under)
 
@@ -596,10 +597,6 @@ static func row_score(t: SceneTree, under: Node = null) -> Control:
 
 static func row_verdict(t: SceneTree, under: Node = null) -> Control:
 	return S.find(t, "Verdict", under)
-
-
-static func club_bar(t: SceneTree, under: Node = null) -> Control:
-	return S.find(t, "ClubBar", under)
 
 
 ## Your score line, side 0 or 1.
@@ -615,6 +612,7 @@ static func my_mro(t: SceneTree, under: Node = null, hidden := false) -> Control
 	return S.find(t, "MyMRO", under, hidden)
 
 
+## Your best player's row: it opens his profile.
 static func my_best(t: SceneTree, under: Node = null, hidden := false) -> Control:
 	return S.find(t, "MyBest", under, hidden)
 

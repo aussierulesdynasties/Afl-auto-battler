@@ -1,13 +1,11 @@
 extends Control
-## Your list: how the side stacks up, the best 23 on an oval, and every
+## Your list: how the side stacks up, the best 23 on the ground, and every
 ## player in one line each - who he is, whether he is available, how good.
 ## Tap a player for his profile: role, state, development, strengths,
 ## season and the attributes behind his rating.
 
 ## The page's column.
 var _root: VBoxContainer
-## Your squad as selected.
-var _squad: Squad = null
 ## The pane on show on a phone ("shape" or "list").
 var _pane := "shape"
 ## The open profile or captaincy sheet.
@@ -34,7 +32,6 @@ func _ready() -> void:
 	if GameState.my_club == "" or GameState.my_list.is_empty():
 		Router.replace("main")
 		return
-	_squad = GameState.my_squad()
 
 	# Your club's colour behind the page, as on the hub and match day
 	# (director, 2026-10-10: every screen in the gameday style).
@@ -103,7 +100,7 @@ func _build() -> void:
 
 
 ## A PC: the page in two stages, neither scrolling (director's pick B, 2026-11-26).
-## Best 23: the oval, how we stack up, captaincy and scouting. Full list: every
+## Best 23: the board, how we stack up, captaincy and scouting. Full list: every
 ## man ranked best first, down then across in three columns.
 func _pc_stages() -> void:
 	var tabs := UiKit.hbox(UiKit.Space.TIGHT)
@@ -120,17 +117,17 @@ func _pc_stages() -> void:
 	if _stage == "full":
 		_root.add_child(_full_stage())
 		return
-	var row := UiKit.hbox(UiKit.Space.APART)
+	var row := UiKit.hbox(UiKit.Space.GUTTER)
 	row.name = "BestStage"
 	row.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_root.add_child(row)
-	var oval := _shape_panel()
-	oval.size_flags_stretch_ratio = 1.9
-	row.add_child(oval)
+	var board := _shape_panel()
+	board.size_flags_stretch_ratio = 1.9
+	row.add_child(board)
 	row.add_child(_facts_column())
 
 
-## Beside the oval: how the side stacks up, a line each, the count, then captaincy and scouting.
+## Beside the board: how the side stacks up, a line each, the count, then captaincy and scouting.
 func _facts_column() -> Control:
 	var col := UiKit.vbox(UiKit.Space.ROOM)
 	col.name = "ListFacts"
@@ -142,6 +139,11 @@ func _facts_column() -> Control:
 	col.add_child(_captaincy_link(false))
 	col.add_child(_scouting_link())
 	return col
+
+
+## The room the words for a line's place take, the same on every row so the bars end in
+## one place; the longest ("The best in the competition") goes on to a second line.
+const STAND_W := 138
 
 
 ## Where each line of the side stands in the league: its name, a bar (full for the best
@@ -159,7 +161,8 @@ func _stack_up() -> Control:
 		var words := row.find_child("Value", true, false) as Label
 		words.add_theme_font_override("font", UiKit.FONT)
 		words.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-		words.custom_minimum_size.x = float(UiKit.px(196 if place == 1 else 138))
+		words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		words.custom_minimum_size.x = float(UiKit.px(STAND_W))
 		v.add_child(row)
 	return v
 
@@ -404,39 +407,20 @@ func _build_pane() -> Control:
 	return sc
 
 
-## The Best 23: on a phone the team board, straight on the page, otherwise the oval in
-## its panel.
-func _shape_panel() -> Control:
-	if _narrow():
-		# A phone gets the selection board itself, read-only (guide §4.3: one
-		# board grammar, names readable on the tokens), not a postage-stamp oval.
-		var board := TeamBuilder.new()
-		board.name = "Best22Board"
-		board.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		board.setup(GameState.current_side(), false, [], true)
-		board.inspect.connect(_open_profile)
-		return board
-	var left := UiKit.panel(UiKit.PANEL, UiKit.Space.PAD)
-	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	left.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	left.custom_minimum_size = Vector2(0, 220)
-	var lv := UiKit.vbox(UiKit.Space.SNUG)
-	lv.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	left.add_child(lv)
-	var shape_note := UiKit.lbl("Six defenders, six midfielders with the ruck, six forwards and five on the bench. Tap a guernsey.",
-			UiKit.SECONDARY, UiKit.MUTED)
-	shape_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	lv.add_child(shape_note)
-	var oval := FormationView.new()
-	oval.name = "Best22Oval"
-	oval.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	oval.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	oval.custom_minimum_size = Vector2(0, 180)
-	# At 960 the oval shows numbers only (director's pick B, 2026-11-26): names can't be read there.
-	oval.names_shown = UiKit.view_height(self) >= 640.0
-	oval.setup(_squad.ground, _squad.bench, GameState.my_club, not GameState.my_selection().is_empty())
-	lv.add_child(oval)
-	return left
+## The Best 23 on the selection board, only to look at: every name on his card, on a phone
+## (guide §4.3: one board grammar) and on a PC, where the ground runs across with the
+## interchange under it and takes the height the window has. A tap opens his profile.
+func _shape_panel() -> TeamBuilder:
+	var board := TeamBuilder.new()
+	board.name = "Best22Board"
+	board.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	board.inspect.connect(_open_profile)
+	if not _narrow():
+		board.field_only = true
+		board.stacked = true
+		board.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	board.setup(GameState.current_side(), not _narrow(), [], true)
+	return board
 
 
 ## The full list: the senior list, the rookie list and Category B rookies, by role, each
