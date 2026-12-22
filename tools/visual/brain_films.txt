@@ -1,12 +1,8 @@
-SYD|MEL|MCG|47287|Tom Sparrow>Chad Warner@IR|Tap Ruck: Brodie Grundy taps it down for Errol Gulden. Mobile Ruck: Max Gawn follows it
-COL|BRL|MCG|42228||Playmaker: Nick Daicos takes the tap on the move and runs on with it
-SYD|MEL|MCG|48308||Contested Bull: Isaac Heeney wins it and feeds his playmaker, Errol Gulden
-SYD|MEL|MCG|48161||Two Way Runner: Jack Steele backs up Max Gawn's tackle on Errol Gulden
-SYD|MEL|MCG|47066|Tom Sparrow>Chad Warner@IR|Tagger: Tom Sparrow stays on Chad Warner
-COL|BRL|MCG|42318||Interceptor: Noah Howes reads Lachie Neale's kick and comes off Cam Rayner
-SYD|MEL|MCG|47216|Tom Sparrow>Chad Warner@IR|Tagger: Tom Sparrow stays on Chad Warner
-SYD|MEL|MCG|47016|Tom Sparrow>Chad Warner@IR|Tagger: Tom Sparrow stays on Chad Warner
-SYD|MEL|MCG|48183||Mobile Ruck: Brodie Grundy follows up the tap
-COL|BRL|MCG|42370||Playmaker: Nick Daicos takes the tap on the move and runs on with it
-SYD|MEL|MCG|48270||Two Way Runner: Jack Steele backs up the tackle
-COL|BRL|MCG|42142||Interceptor: Ryan Lester reads Darcy Cameron's kick and comes off Jordan de Goey
+COL|BRL|MCG|42070||Playmaker: Nick Daicos takes the tap on the move, runs on and sends it forward
+COL|BRL|MCG|42083||A long run: Scott Pendlebury
+SYD|MEL|MCG|47103|Tom Sparrow>Chad Warner@IR|Contested Bull: Isaac Heeney wins it and feeds Errol Gulden
+SYD|MEL|MCG|47269|Tom Sparrow>Chad Warner@IR|Jack Viney takes Max Gawn's tap and breaks a tackle
+SYD|MEL|MCG|47240|Tom Sparrow>Chad Warner@IR|Two Way Runner: backs up the tackle on Brodie Grundy
+SYD|MEL|MCG|47148|Tom Sparrow>Chad Warner@IR|Tagger: Tom Sparrow stays on Chad Warner
+COL|BRL|MCG|42174||Interceptor: reads Nick Daicos's kick
+COL|BRL|MCG|42058||Will Ashcroft takes it and feeds Lachie Neale
