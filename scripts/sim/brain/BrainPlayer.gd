@@ -232,13 +232,12 @@ var _any_got_at := 0.0
 ## True when his support run this think is the one he was already on (nothing new to react to).
 var _kept_run := false
 ## Missing the open man (body.json miss_open): [low, high] of how often, the two Vision
-## ratings those are for, high share first, and a usual presser; and his one look since he
+## ratings those are for, high share first (against a usual presser); and his one look since he
 ## gathered it, as the draw it came out on (0 to 1; he misses when it is under his chance of
 ## missing), -1 before he has taken it, with the Pressure of the man on him when he took it;
 ## and whether, on it, he missed the men in the clear.
 var _miss: Array = []
 var _miss_vision: Array = []
-var _usual := NAN
 var _look := -1.0
 var _look_pressure := NAN
 ## A running bounce (body.json run_bounce): how far a man may run without one, in m, the share of his
@@ -608,8 +607,7 @@ func _init(data: BrainData, me: int, slot: String, player: Dictionary, opposite:
 		problems.append("mind %d: no sourced worth of the ball, kick or handball keeping, tackle_next_man_share, race_sd_s or handball_reach_in_share" % me)
 	_miss = data.need_range("miss_open_share")
 	_miss_vision = data.need_range("miss_open_vision")
-	_usual = data.need("usual_pressure")
-	if _miss.is_empty() or _miss_vision.is_empty() or is_nan(_usual):
+	if _miss.is_empty() or _miss_vision.is_empty() or is_nan(_usual_pressure):
 		problems.append("mind %d: no sourced miss_open_share, miss_open_vision or usual_pressure" % me)
 	_read_share = data.need_range("read_pass_share")
 	_read_rating = data.need_range("read_pass_rating")
@@ -1931,7 +1929,7 @@ func _pressure_of(view: BrainView, k: int, on := -1) -> float:
 ## How often a man of `vision` misses the open man with one of `pressure` on him.
 func miss_chance(vision: float, pressure: float) -> float:
 	var along := (vision - float(_miss_vision[0])) / (float(_miss_vision[1]) - float(_miss_vision[0]))
-	return minf(float(_miss[1]) * pow(float(_miss[0]) / float(_miss[1]), along) * pressure / _usual, 1.0)
+	return minf(float(_miss[1]) * pow(float(_miss[0]) / float(_miss[1]), along) * pressure / _usual_pressure, 1.0)
 
 
 ## The other side's men within `m` metres of `from`.
@@ -1941,26 +1939,6 @@ func _theirs_within(view: BrainView, from: Vector2, m: float) -> Array:
 		if int(view.roster[i]["side"]) != _side and view.pos_of(i).distance_to(from) <= m:
 			out.append(i)
 	return out
-
-
-## His nearest team-mate in the clear whom a handball from `here` can reach, -1 for none;
-## with a `goal`, only one nearer to it than he is; with `among`, only one of those men.
-func _mate_in_the_clear(view: BrainView, here: Vector2, goal := Vector2.INF, among: Array = []) -> int:
-	var best := -1
-	var best_d := INF
-	for i in view.roster.size():
-		if (not among.is_empty() and not among.has(i)) or i == _me or int(view.roster[i]["side"]) != _side:
-			continue
-		var at := view.pos_of(i)
-		var d := at.distance_to(here)
-		if d >= best_d or (goal.is_finite() and at.distance_to(goal) >= here.distance_to(goal)):
-			continue
-		if not _theirs_within(view, at, _clear).is_empty() \
-				or BrainBall.handball_velocity(here, at, view.vel_of(i), 0.0, _most, _g) == Vector3.ZERO:
-			continue
-		best = i
-		best_d = d
-	return best
 
 
 ## Why he goes at the man with the ball, "" when he does not: of those of his side who would, he can
@@ -2440,15 +2418,6 @@ func _taps_to(view: BrainView, dice) -> int:
 func _tapped_to() -> int:
 	var held = (_shared.get("tap", {}) as Dictionary).get(_side)
 	return int(held[1]) if held is Array and float(held[0]) == _thrown_at else -1
-
-
-## Whichever of `men` has most room, -1 for none.
-func _most_room(view: BrainView, men: Array) -> int:
-	var best := -1
-	for m in men:
-		if best < 0 or _room(view, view.pos_of(m)) > _room(view, view.pos_of(best)):
-			best = m
-	return best
 
 
 ## How far the nearest opponent is from `at`, in m.
