@@ -1302,7 +1302,8 @@ func _test_he_does_not_slow_as_he_takes_it() -> void:
 			return
 		w._holder = by
 		w._held_from = w.steps - w.react_steps
-		w.happen("gather", by)
+		for h in [["throwup"], ["hitout", w.HOME_RUCK], ["gather", by]]:
+			w.callv("happen", h)
 		var gives := PlanMind.new()
 		gives.plays[by] = {"ball": "handball", "to": to}
 		w._minds[by] = gives

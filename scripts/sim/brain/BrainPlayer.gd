@@ -906,6 +906,7 @@ func _trial_run(view: BrainView, ground: BrainGround, m: int, hit: float, at_hit
 		var runs := (at - _on_the_run(view, m, way, hit + _react - LOOK_S)) / LOOK_S
 		var ours := 0.0
 		var theirs := 0.0
+		var loose := 0.0
 		for p in [-1, 0, 1]:
 			for q in [-1, 0, 1]:
 				var share := (2.0 / 3.0 if p == 0 else 1.0 / 6.0) * (2.0 / 3.0 if q == 0 else 1.0 / 6.0)
@@ -917,6 +918,18 @@ func _trial_run(view: BrainView, ground: BrainGround, m: int, hit: float, at_hit
 					if his < first or (his == first and his < INF and int(view.roster[i]["side"]) != _side):
 						first = his
 						side = int(view.roster[i]["side"])
+				if side == 0 and OS.get_environment("TAPLOOSE") != "0":
+					# Nobody has a hand to it before it lands: it is the man's who is nearest where it comes down.
+					var falls: Vector2 = from + flies * _react
+					var least := falls.distance_to(at)
+					side = _side
+					for i in near:
+						if by_then[i].distance_to(falls) < least:
+							least = by_then[i].distance_to(falls)
+							side = int(view.roster[i]["side"])
+					if side == _side:
+						loose += share
+						side = 0
 				if side == _side:
 					ours += share
 				elif side != 0:
@@ -924,7 +937,7 @@ func _trial_run(view: BrainView, ground: BrainGround, m: int, hit: float, at_hit
 		if ours <= 0.0:
 			continue
 		var clear: bool = range(view.roster.size()).all(func(i): return int(view.roster[i]["side"]) == _side or by_then[i].distance_to(at) > _clear)
-		var w := ours * _ours("directed" if clear else "hard", at) - theirs * _theirs("loose", at)
+		var w := ours * _ours("directed" if clear else "hard", at) + loose * _ours("loose", at) - theirs * _theirs("loose", at)
 		if w > most:
 			most = w
 			best = {"way": way, "w": w, "ours": ours, "at": at}
@@ -2377,8 +2390,14 @@ func _gets_to(view: BrainView, i: int, before := INF) -> Dictionary:
 			var up := 0.0 if leg.rolls else leg.up - _g * on
 			var high := 0.0 if leg.rolls else leg.high + leg.up * on - 0.5 * _g * on * on
 			if high <= float(_highs[i]):
-				var goes := along * (fast - (_decel * on if leg.rolls else 0.0))
-				var pace := _clean_pace(at - from, goes, up) if leg.bounced else INF
+				# He gets there somewhere between this look and the next: a pace that is clean at both. (A rolling ball
+				# slows quicker than he can: a shade too quick as he reaches it, he would run on past it.)
+				var pace := INF
+				if leg.bounced:
+					var next := on + LOOK_S
+					pace = minf(_clean_pace(at - from, along * (fast - (_decel * on if leg.rolls else 0.0)), up),
+							_clean_pace(at - from, along * maxf(fast - (_decel * next if leg.rolls else 0.0), 0.0),
+							0.0 if leg.rolls else leg.up - _g * next))
 				if pace >= 0.0 and _can_reach(i, his, at - from, _reach, t, pace):
 					return {"at": at, "t": t, "pace": pace}
 			t += LOOK_S
