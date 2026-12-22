@@ -16,8 +16,9 @@ extends "res://tools/brain/draw_brain_log.gd"
 ##
 ## tag=Jarrod Berry>Nick Daicos@IR sets the one to tag the other from that position in the square,
 ## changing places with the man who has it (no coach sets a tag yet, row 233; only a man with
-## the Tagger DNA can be set to); watch=... is a line across the top of the film. The clubs' men by
-## their real names.
+## the Tagger DNA can be set to); watch=... is a line across the top of the film, and each man it
+## names has his surname in yellow beside his disc, so he can be found. The clubs' men by their
+## real names.
 ##
 ## writes the world's own log, OUTDIR/<ground>_<HOME>_<AWAY>_<SEED>.poslog.jsonl, and the pictures,
 ## OUTDIR/frames/frame_0000.png and on; then, for the film,
@@ -30,6 +31,7 @@ const VIEW_M := 40.0
 const SMALL_PX := 6.0
 const CLOSE_PX := 13.0
 const FONT_SPEED := 12
+const FONT_WATCH := 21
 const EVENT_LINES := 10
 const RING := Color("#ffd23f")
 const TOO_FAST := Color("#ff5a5a")
@@ -73,6 +75,8 @@ var _events: Array = []
 ## The line across the top, from watch=, and who is set to tag whom, from tag=.
 var _watch := ""
 var _tag_line := ""
+## The men the line across the top names.
+var _named: Array = []
 ## When the umpire threw it up.
 var _thrown := NAN
 ## Each man's top speed in m/s and his name, as the world has them.
@@ -218,6 +222,8 @@ func _play(home: String, away: String, ground_name: String, dice_seed: int, path
 		_tops.append(float(m["move"].top))
 		var p: Dictionary = m["player"]
 		_real_names.append(str(p.get("real_name", p.get("name", ""))))
+		if str(_real_names.back()) != "" and _watch.contains(str(_real_names.back())):
+			_named.append(_real_names.size() - 1)
 	for k in w.men.size():
 		_jobs_then.append(str(w._jobs[k]))
 	_end = str(w.over)
@@ -442,20 +448,31 @@ func _beside(at: Vector2, r: float, size: Vector2, taken: Array) -> Vector2:
 	return first
 
 
-## Man `i`'s speed now beside his disc of radius `r` at `at`: red when above his top.
+## Man `i`'s speed now beside his disc of radius `r` at `at`, after his surname and in yellow when he
+## is one to watch: red when above his top.
 func _speed_words(ci: Control, at: Vector2, r: float, i: int, size: int, taken: Array) -> void:
-	var s := _speed(i)
-	if is_nan(s):
+	var words := "" if is_nan(_speed(i)) else "%.1f" % _speed(i)
+	var px := size
+	if i in _named:
+		var full := str(_real_names[i])
+		words = ("%s %s" % [full.substr(full.find(" ") + 1), words]).strip_edges()
+		px += 3
+	if words == "":
 		return
-	var words := "%.1f" % s
-	var box := Vector2(_font.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x + 4.0, float(size) + 2.0)
-	_text_centred(ci, _beside(at, r, box, taken), words, size, TOO_FAST if _too_fast(i) else TEXT, OUTLINE)
+	var box := Vector2(_font.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x + 4.0, float(px) + 2.0)
+	_text_centred(ci, _beside(at, r, box, taken), words, px,
+			TOO_FAST if _too_fast(i) else (RING if i in _named else TEXT), OUTLINE)
+
+
+## `men` with the ones to watch first, so that their names have first pick of the room.
+func _named_first(men: Array) -> Array:
+	return men.filter(func(i): return i in _named) + men.filter(func(i): return not i in _named)
 
 
 func _paint_whole(ci: Control) -> void:
 	var xf := _xf(ci, Vector2.ZERO, _scale)
 	_paint_ground(ci, xf, 2.0)
-	ci.draw_string(_font, Vector2(4.0, 19.0), _watch, HORIZONTAL_ALIGNMENT_LEFT, ci.size.x - 8.0, FONT_SUB, RING)
+	ci.draw_string(_font, Vector2(4.0, 21.0), _watch, HORIZONTAL_ALIGNMENT_LEFT, ci.size.x - 8.0, FONT_WATCH, RING)
 	var c := _view_centre()
 	var half := Vector2.ONE * VIEW_M * 0.5
 	ci.draw_rect(Rect2(xf * (c - half), Vector2.ONE * VIEW_M * _scale), RING, false, 2.0)
@@ -466,10 +483,9 @@ func _paint_whole(ci: Control) -> void:
 	for i in pos.size():
 		_pv.paint_disc(ci, xf * pos[i], SMALL_PX, _kits[_side(i)], "", 0, true)
 	_paint_ball_now(ci, xf, 3.5, SMALL_PX)
-	for i in pos.size():
-		if not _in_view(pos[i]):
+	for i in _named_first(range(pos.size())):
+		if i in _named or not _in_view(pos[i]):
 			_speed_words(ci, xf * pos[i], SMALL_PX, i, FONT_SPEED - 1, taken)
-
 
 
 func _paint_close(ci: Control) -> void:
@@ -501,7 +517,7 @@ func _paint_close(ci: Control) -> void:
 		var said := _ball_words(xf, 6.0, taken)
 		if not said.is_empty():
 			_text_centred(ci, said[0], said[1], FONT_NUM, TEXT, OUTLINE)
-	for i in shown:
+	for i in _named_first(shown):
 		_speed_words(ci, xf * pos[i], CLOSE_PX, i, FONT_SPEED, taken)
 	ci.draw_rect(Rect2(0.0, 0.0, ci.size.x, 34.0), BG)
 	ci.draw_string(_font, Vector2(10.0, 23.0), "The 40 m round the ball", HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SUB, TEXT)

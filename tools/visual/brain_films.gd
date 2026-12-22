@@ -1,7 +1,7 @@
 extends SceneTree
 ## On the measuring branch only, never merged: films the ball-ups of tools/visual/brain_films.txt, one a line
 ## (HOME|AWAY|GROUND|SEED|tag|watch), each with tools/brain/film_brain_centre.gd in a Godot of its own on this display, at ten
-## pictures a second (real pace), its last picture held for 3 s; then all of them one after another in all.mp4.
+## pictures a second (real pace), its first picture held for 2.5 s and its last for 3.5; then all of them one after another in all.mp4.
 ##   -- LINES --out DIR   (LINES: "all", or line numbers with commas; the Capture workflow adds --out)
 
 
@@ -43,7 +43,7 @@ func _run() -> void:
 			continue
 		said = []
 		code = OS.execute("ffmpeg", ["-loglevel", "error", "-y", "-framerate", "10", "-i", to.path_join("frames/frame_%04d.png"),
-				"-vf", "scale=trunc(iw/2)*2:trunc(ih/2)*2,tpad=stop_mode=clone:stop_duration=3", "-c:v", "libx264", "-crf", "16",
+				"-vf", "scale=trunc(iw/2)*2:trunc(ih/2)*2,tpad=start_mode=clone:start_duration=2.5:stop_mode=clone:stop_duration=3.5", "-c:v", "libx264", "-crf", "16",
 				"-pix_fmt", "yuv420p", to + ".mp4"], said, true)
 		print("mp4 ", name, " exit ", code, " ", "".join(PackedStringArray(said)))
 		bad += int(code != 0)
