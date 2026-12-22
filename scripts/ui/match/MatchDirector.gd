@@ -734,8 +734,16 @@ func _tick(h: float) -> void:
 	var held := {}
 	var lying := {}
 	MatchMotion.avoid(tokens, _meant_now(), umpires)
+	# The man on the mark for a snap's run-up gives no ground to anyone going past him.
+	var stands := -1
+	if _pi < _phases.size() and str((_phases[_pi] as Dictionary).get("snap", "")) == "run_up":
+		stands = int((_phases[_pi] as Dictionary).get("on_mark", -1))
 	for t in tokens:
 		from.append(t["pos"])
+		if int(t["id"]) == stands:
+			t["vel"] = Vector2.ZERO
+			held[stands] = t["pos"]
+			continue
 		if hurt.has(int(t["id"])):
 			_hurt_step(t, h)
 			t.erase("move")
@@ -755,7 +763,7 @@ func _tick(h: float) -> void:
 	MatchMotion.separate(tokens, h, bodied)
 	MatchMotion.hold_apart(tokens, from, _meant_now(), bodied)
 	MatchMotion.keep_off(tokens, from, lying_spots, lying, h)
-	# Nobody shoves a hurt man along the turf: the others keep clear of him.
+	# Nobody shoves a hurt man along the turf, or the man on the mark off it: the others keep clear of him.
 	for id in held:
 		tokens[id]["pos"] = held[id]
 	for i in range(tokens.size()):
