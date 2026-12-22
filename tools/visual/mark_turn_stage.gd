@@ -15,8 +15,9 @@ const FROM := Vector2(0.0, 3.5)
 const LEAD := -36.0
 const LEAD_FROM := 8.5
 const LEAD_PACE := 0.2
-## Men who would run past him, or across a close camera, as he runs off: "side number" -> where each starts.
-const ASIDE := {"1 18": Vector2(2.0, -9.0), "0 41": Vector2(44.0, -12.0), "1 9": Vector2(-5.0, -8.0), "1 26": Vector2(58.0, 4.0), "1 29": Vector2(-6.0, -12.0), "1 24": Vector2(62.0, 30.0)}
+## Men who would run past him, close behind him or across a close camera: "side number" -> where each starts.
+const ASIDE := {"1 18": Vector2(2.0, -9.0), "0 41": Vector2(44.0, -12.0), "1 9": Vector2(-5.0, -8.0), "1 26": Vector2(58.0, 4.0),
+		"1 29": Vector2(-6.0, -12.0), "1 24": Vector2(62.0, 30.0), "1 27": Vector2(-10.0, -4.0)}
 
 var d                        # MatchDirector
 var oval                     # Oval3D, null when only the director is wanted
