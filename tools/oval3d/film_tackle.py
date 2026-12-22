@@ -2,14 +2,16 @@
 """Puts a tackle read off footage (the footage-to-anim skill) into the game: both men as one pair of clips.
 
   python tools/oval3d/film_tackle.py FILM.json NAME assets/oval3d/tackle_clips.glb assets/oval3d/tackle_pairs.json
-      assets/oval3d/tackle_ball.json --contact KEY --knock KEY [--tackler FILE:CLIP:START[:mirror]] [--tacklee ...]
+      assets/oval3d/tackle_ball.json --contact KEY --knock KEY [--tackler GETUP.json:WHO:START[:lie=S][:mirror]] [--tacklee ...]
 
 FILM.json is the skill's game_clip.py on the finished keys (each man's bone turns on the game's own skeleton, his
 hips, the ball). --contact is the key their bodies meet at: the game's tackle lands there. --knock is the last key with
 the ball in his hands: there it comes out, where, how fast and turning how the film has it.
-A film that stops with a man on the ground needs his get-up from a clip of the game's own: from START seconds in it,
-where that clip is nearest the way the film leaves him; it is turned and moved onto him and eases in over EASE. With
-none, the pair ends where the film does and has no "up_s": it is for looking at, not for a match.
+A film that stops with a man on the ground needs his get-up from another film, read the same way: WHO in GETUP.json
+from START seconds in it, where he is nearest the way the first film leaves him. It is turned and moved onto him, and
+what the two are apart, in place and in speed, is given back over EASE. "lie=S" has him lie S seconds first, the join
+easing over the lying. With none, the pair ends where the film does and has no "up_s": it is for looking at, not for a
+match.
 Writes NAME_tackler and NAME_tacklee into the .glb (its other clips are kept), NAME's entry into the first .json and the
 filmed ball into the second (see BALL below). The two clips share an origin, a clock and
 a length, the tackler starting at 0,0 and the run going along +z. The Root bone stays still: the
@@ -134,29 +136,27 @@ class Skeleton:
         return self.names.index(b)
 
 
-def clip(sk, path, name, start):
-    """A clip of the game from `start` on, key by key at FPS: world places and turns."""
-    j, b = load(path)
-    a = [x for x in j["animations"] if x["name"] == name][0]
-    ch = {(j["nodes"][c["target"]["node"]]["name"], c["target"]["path"]): a["samplers"][c["sampler"]] for c in a["channels"]}
-    end = max(read(j, b, s["input"])[-1, 0] for s in ch.values())
-    tt = start + np.arange(int((end - start) * FPS + 1e-6) + 1) / FPS
-    q = np.repeat(np.array(sk.q)[None], len(tt), 0)
-    hip = np.repeat(sk.t[sk.at("pelvis")][None], len(tt), 0)
+def film(sk, js, who):
+    """A man of a FILM.json, key by key: world places and turns."""
+    assert js["fps"] == FPS
+    d = js["men"][who]
+    q = np.repeat(np.array(sk.q)[None], js["frames"], 0)
     for i, n in enumerate(sk.names):
-        if (n, "rotation") in ch:
-            s = ch[(n, "rotation")]
-            t, v = read(j, b, s["input"])[:, 0], read(j, b, s["output"])
-            k = np.clip(np.searchsorted(t, tt, "right") - 1, 0, max(len(t) - 2, 0))
-            w = np.clip((tt - t[k]) / np.maximum(t[np.minimum(k + 1, len(t) - 1)] - t[k], 1e-9), 0, 1)[:, None]
-            q[:, i] = blend(v[k], v[np.minimum(k + 1, len(t) - 1)], w)
-    s = ch[("pelvis", "translation")]
-    t, v = read(j, b, s["input"])[:, 0], read(j, b, s["output"])
-    hip = np.stack([np.interp(tt, t, v[:, k]) for k in range(3)], 1)
-    for path_ in ("rotation", "translation"):
-        s = ch.get(("Root", path_))
-        assert s is None or np.ptp(read(j, b, s["output"]), axis=0).max() < 1e-3, "the get-up's Root moves"
-    return sk.pose(q, hip)
+        if n in js["bones"]:
+            q[:, i] = np.array(d["q"])[:, js["bones"].index(n)]
+    return sk.pose(q / np.linalg.norm(q, axis=-1, keepdims=True), np.array(d["hip"]))
+
+
+def turn_of(q):
+    """A turn as an axis times its angle, the short way."""
+    q = q * np.where(q[..., 3:] < 0, -1, 1)
+    s = np.linalg.norm(q[..., :3], axis=-1, keepdims=True)
+    return q[..., :3] * np.where(s > 1e-9, 2 * np.arctan2(s, q[..., 3:]) / np.maximum(s, 1e-9), 2)
+
+
+def turn_by(v):
+    a = np.linalg.norm(v, axis=-1, keepdims=True)
+    return np.concatenate([v * np.where(a > 1e-9, np.sin(a / 2) / np.maximum(a, 1e-9), 0.5), np.cos(a / 2)], -1)
 
 
 def mirror(sk, P, Q):
@@ -175,6 +175,15 @@ def onto(a, b):
     return q, ca - rot(q, cb), miss
 
 
+def pace(a, b, c, sub=np.subtract):
+    """The step a key at a, the first or last of three, read at a itself rather than half a key off it."""
+    return 1.5 * sub(b, a) - 0.5 * sub(c, b)
+
+
+def bend(q1, q0):
+    return turn_of(mul(q1, inv(q0)))
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("film")
@@ -191,16 +200,8 @@ def main():
     here = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
     sk = Skeleton(os.path.join(here, BODY))
     js = json.load(open(a.film))
-    assert js["fps"] == FPS
     pel = sk.at("pelvis")
-    men = {}
-    for role, who in zip(("tackler", "tacklee"), a.people.split(",")):
-        d = js["men"][who]
-        q = np.repeat(np.array(sk.q)[None], js["frames"], 0)
-        for i, n in enumerate(sk.names):
-            if n in js["bones"]:
-                q[:, i] = np.array(d["q"])[:, js["bones"].index(n)]
-        men[role] = sk.pose(q, np.array(d["hip"]))
+    men = {role: film(sk, js, who) for role, who in zip(("tackler", "tacklee"), a.people.split(","))}
     # The run along +z from the tackler's first step.
     run = men["tacklee"][0][int(a.knock), pel] - men["tacklee"][0][0, pel]
     R = about_up(-np.arctan2(run[0], run[2]))
@@ -217,31 +218,41 @@ def main():
             print("%s: NO GET-UP, he ends where the film leaves him, hips %.2f m up" % (role, P[-1, pel, 1]))
             continue
         spec = getattr(a, role).split(":")
-        U, H = clip(sk, os.path.join(here, "assets/oval3d", spec[0]), spec[1], float(spec[2]))
+        lie = [float(s[4:]) for s in spec if s.startswith("lie=")]
+        lie = int(round(lie[0] * FPS)) if lie else 0
+        U, H = film(sk, json.load(open(spec[0])), spec[1])
+        k0 = int(round(float(spec[2]) * FPS))
+        U, H = U[k0:], H[k0:]
         if "mirror" in spec[3:]:
             U, H = mirror(sk, U, H)
         turn, move, miss = onto(P[-1][fit], U[0][fit])
         U, H = rot(turn, U) + move, mul(turn, H)
-        # What the film's last pose is off the get-up's first, given back over EASE: each bone against its parent.
-        w = np.clip(np.arange(len(U)) / (EASE * FPS), 0, 1)
-        w = (w * w * (3 - 2 * w))
-        ql, qf = sk.local(H), sk.local(Q[-1:])[0]
-        off = mul(qf, inv(ql[0]))
-        ident = np.broadcast_to([0, 0, 0, 1.0], off.shape)
-        q = np.stack([mul(blend(off, ident, w[k]), ql[k]) for k in range(len(U))])
-        hip = U[:, pel] + (P[-1, pel] - U[0, pel]) * (1 - w)[:, None]
+        # Lying: the get-up's first pose held; its own keys follow. The join eases over it all.
+        U, H = (np.concatenate([np.repeat(x[:1], lie, 0), x]) for x in (U, H))
+        n_e = EASE * FPS + lie
+        u = np.clip(np.arange(len(U)) / n_e, 0, 1)
+        h0, h1 = (1 - 3 * u ** 2 + 2 * u ** 3)[:, None], (n_e * (u - 2 * u ** 2 + u ** 3))[:, None]
+        # What the film's last pose and speed are off the get-up's first, given back: each bone against its parent.
+        ql, qf = sk.local(H), sk.local(Q[-3:])
+        q = np.zeros(ql.shape)
+        for i in range(len(sk.names)):
+            off = bend(qf[2, i], ql[0, i])
+            spd = -pace(*qf[::-1, i], bend) - pace(*ql[:3, i], bend)
+            q[:, i] = mul(turn_by(off * h0 + spd * h1), ql[:, i])
+        hip = U[:, pel] + (P[-1, pel] - U[0, pel]) * h0 + (-pace(*P[:-4:-1, pel]) - pace(*U[:3, pel])) * h1
         # Joined at the hips in the world, whatever the root does.
         root_t, root_q = sk.t[0], sk.q[0]
         q[:, 0] = root_q
-        qp = blend(np.broadcast_to(Q[-1, pel], (len(U), 4)).copy(), H[:, pel], w[:, None])
-        q[:, pel] = mul(inv(root_q), qp)
+        wo = bend(Q[-1, pel], H[0, pel])
+        ws = -pace(*Q[:-4:-1, pel], bend) - pace(*H[:3, pel], bend)
+        q[:, pel] = mul(inv(root_q), mul(turn_by(wo * h0 + ws * h1), H[:, pel]))
         U2, H2 = sk.pose(q, rot(inv(root_q), hip - root_t))
         men[role] = (np.concatenate([P, U2[1:]]), np.concatenate([Q, H2[1:]]))
         y = men[role][0][:, pel, 1]
         stand = y[-1]
         low = np.nonzero(y[film_end:] < STANDS * stand)[0]
         up[role] = film_end + (low[-1] + 1 if len(low) else 0)
-        print("%s: get-up %s from %s s, %.3f m from the film's last pose, up at %.2f s, hips %.2f m" % (role, spec[1], spec[2], miss, up[role] / FPS, stand))
+        print("%s: get-up %s from %s s after %.2f s lying, %.3f m from the film's last pose, up at %.2f s, hips %.2f m" % (role, spec[0], spec[2], lie / FPS, miss, up[role] / FPS, stand))
     n = max(up.values()) + int(TAIL * FPS) + 1 if up else js["frames"]
     for r, (P, Q) in men.items():
         # The first one up stands as his get-up leaves him until the other is up too.
