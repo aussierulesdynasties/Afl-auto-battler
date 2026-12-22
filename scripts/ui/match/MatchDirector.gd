@@ -1128,6 +1128,10 @@ func _hold(k: int, who: int) -> Dictionary:
 	var nk := _next_real(k)
 	var carry := Vector2.INF
 	var how := ""
+	if kind == "mark" and who >= 0 and _snaps(nk):
+		# He lines up his snap while the ground waits for him.
+		return {"t": "hold", "who": who, "dur": dur, "carry": Vector2.INF, "pause": true, "snap": "line_up",
+				"mark": _loc(k)}
 	if nk >= 0 and who >= 0:
 		var nev: Dictionary = events[nk]
 		var nkind := str(nev.get("kind", ""))
@@ -1160,6 +1164,44 @@ func _hold(k: int, who: int) -> Dictionary:
 			"aim": _loc(nk) if how != "" else Vector2.INF}
 
 
+## Whether event k is a set shot he snaps: from a mark in his left forward pocket (SNAP_ANGLE, SNAP_FAR),
+## off his right foot.
+func _snaps(k: int) -> bool:
+	if k < 0:
+		return false
+	var ev: Dictionary = events[k]
+	var pk := _prev_real(k)
+	if not str(ev.get("kind", "")) in ["goal", "behind"] or not bool(ev.get("set_shot", true)) or pk < 0:
+		return false
+	var mk: Dictionary = events[pk]
+	var s := _actor_id(ev)
+	if str(mk.get("kind", "")) != "mark" or s < 0 or _actor_id(mk) != s:
+		return false
+	var pl = GameDB.player_by_id(str(tokens[s].get("pid", "")))
+	if pl is Dictionary and str((pl as Dictionary).get("foot", "R")) == "L":
+		return false
+	# Out from the middle of the goals he kicks to, and across to his left as he faces them.
+	var way := _dir(int(ev.get("side", 0)))
+	var out := MatchMotion.GOAL_X - _loc(pk).x * way
+	var left := -_loc(pk).y * way
+	return left > 0.0 and atan2(left, out) >= SNAP_ANGLE and Vector2(out, left).length() <= SNAP_FAR
+
+
+## The way a figure faces (its yaw) as the run-up of a snap kicked from `at` starts: turned so the ball
+## leaves his boot for the middle of `side`'s goal.
+func _snap_yaw(at: Vector2, side: int) -> float:
+	var to := Vector2(MatchMotion.GOAL_X * _dir(side), 0.0) - at
+	return atan2(to.x, to.y) - SNAP_YAW
+
+
+## The way the man lining up his snap faces, INF when `who` is not lining one up.
+func snap_yaw(who: int) -> float:
+	if _pi >= _phases.size():
+		return INF
+	var p: Dictionary = _phases[_pi]
+	return float(p.get("yaw", INF)) if str(p.get("t", "")) == "hold" and int(p.get("who", -1)) == who else INF
+
+
 ## The kick or handball the ball's holder is about to make, and how long until the ball leaves
 ## him, in seconds of the picture (the director's clock runs TEMPO times faster). {} when the
 ## current phase is not his hold before a disposal (_hold's "how"). A running hold ends when
@@ -1178,7 +1220,8 @@ func dispose_due(who: int) -> Dictionary:
 		left = d / maxf(pace, 1.0)
 		if p.has("max"):
 			left = minf(left, maxf(0.0, float(p["max"]) - _pt))
-	return {"how": str(p["how"]), "left": left / TEMPO, "aim": p.get("aim", Vector2.INF)}
+	return {"how": str(p["how"]), "left": left / TEMPO, "aim": p.get("aim", Vector2.INF),
+			"snap": p.get("snap_at", Vector2.INF)}
 
 
 ## The same for a kick or handball later in this beat (a free kick's or kick-in's taker, who
@@ -1676,6 +1719,9 @@ func _shot_phases(k: int) -> Array:
 	var set_shot := bool(ev.get("set_shot", true))
 	if over:
 		pass
+	elif s >= 0 and _snaps(k):
+		out += [{"t": "collect", "who": s}, {"t": "possess", "who": s, "quiet": true},
+				{"t": "hold", "who": s, "dur": SNAP_LEAD, "carry": Vector2.INF, "snap": "run_up", "how": "kick"}]
 	elif s >= 0 and set_shot:
 		out += [{"t": "collect", "who": s}, {"t": "possess", "who": s, "quiet": true},
 				{"t": "hold", "who": s, "dur": 0.45, "carry": Vector2.INF, "back": true}]
@@ -2953,6 +2999,24 @@ const KICK_LEAD := 0.67
 ## A kick to a mark that goes this high (m at its top) or is contested is taken overhead; a
 ## flatter one is a chest mark.
 const MARK_HIGH_APEX := 9.0
+## The snap for a set shot (Bobby Hill's, read off footage; director 22 Dec 2026: "set shot snap from
+## boundary, limited runup", "Put it in"). SNAP_RUN: his run-up, metres to his left and ahead of the way he
+## faces as it starts; SNAP_YAW: how far to his left of that the ball leaves; SNAP_LEAD: his hold before the
+## ball leaves, the clip's 1.0 s from its start to the boot and a moment set in its first pose. From assets/oval3d/clip_moments.json and clip_balls.json (test_set_shot_snap).
+const SNAP_RUN := Vector2(0.345, 1.394)
+const SNAP_YAW := 1.1509
+const SNAP_LEAD := 1.1
+const SNAP_SET := 0.1   # s: that moment
+## Where the ball meets his boot, metres left and ahead of his hips then, and how high: the flight starts there.
+const SNAP_BOOT := Vector2(0.117, 0.863)
+const SNAP_BOOT_H := 0.391
+## The left forward pocket he snaps from: this far round from straight in front (Champion Data's tight angle,
+## DecisionVignette.SET_SPOTS), and no further from the middle of the goals than this.
+const SNAP_ANGLE := deg_to_rad(60.0)
+const SNAP_FAR := 30.0
+## m/s: he goes back to where the run-up starts at a walk (drawn, under Oval3DAnim.RUN_FROM: short steps with
+## the ball in both hands).
+const SNAP_WALK := 1.0
 ## Picture seconds a handball takes from the ball in both hands to its leaving him, as KICK_LEAD.
 const HANDBALL_LEAD := 0.3
 ## A receiver still short of a ball this close gets one bobble toward him.
@@ -3260,7 +3324,7 @@ func _enter(p: Dictionary) -> void:
 				# drawn there yet, and flew from where it lay 2.4 m off (seed 31).
 				_update_ball(0.0)
 			var to: Vector2 = p["to"]
-			var from: Vector2 = ball["pos"]
+			var from: Vector2 = p.get("boot", ball["pos"])
 			var dur := float(p.get("dur", 0.5))
 			var recv := int(p.get("recv", -1))
 			if recv >= 0:
@@ -3318,7 +3382,28 @@ func _enter(p: Dictionary) -> void:
 							p["over_line"] = not MatchMotion.inside_oval(p["carry"], 2.0)
 				var carry: Vector2 = p.get("carry", Vector2.INF)
 				var goal: Vector2 = t3["pos"]
-				if p.get("back", false):
+				if p.has("snap"):
+					# He lines up where the run-up starts, so that the kick is from his mark (he may have run
+					# on with the ball a step or two short of it); then runs it.
+					var side3 := int(t3["side"])
+					var run := func(yaw: float) -> Vector2: return SNAP_RUN.rotated(-yaw)
+					if str(p["snap"]) == "line_up":
+						goal = p["mark"]
+						p["yaw"] = _snap_yaw(goal, side3)
+						goal -= run.call(p["yaw"])
+					else:
+						var from: Vector2 = goal
+						for pass_n in range(3):
+							p["yaw"] = _snap_yaw(goal, side3)
+							goal = from + run.call(p["yaw"])
+						p["snap_at"] = goal
+						if _pi + 1 < _phases.size() and str((_phases[_pi + 1] as Dictionary)["t"]) == "flight":
+							# Off his boot, out in front of him, not from between his hips.
+							_phases[_pi + 1]["boot"] = goal + SNAP_BOOT.rotated(-float(p["yaw"]))
+							_phases[_pi + 1]["h0"] = SNAP_BOOT_H
+						goal = from   # he stands until the run-up starts (SNAP_SET, _done)
+						p["aim"] = Vector2(MatchMotion.GOAL_X * _dir(side3), 0.0)
+				elif p.get("back", false):
 					var att := Vector2(MatchMotion.GOAL_X * _dir(int(t3["side"])), 0.0)
 					goal = goal + (goal - att).normalized() * 3.0
 				elif carry.is_finite():
@@ -3759,6 +3844,13 @@ func _done(p: Dictionary) -> bool:
 					return absf((p["carry"] as Vector2).x - (c["pos"] as Vector2).x) <= float(p["reach"]) \
 							or _pt >= float(p["max"])
 				return (c["pos"] as Vector2).distance_to(p["carry"]) <= float(p.get("reach", 1.5)) or _pt >= float(p["max"])
+			if str(p.get("snap", "")) == "line_up":
+				# Pulled up, he walks back to his spot.
+				var sn: Dictionary = tokens[int(p["who"])]
+				if not sn.has("move") and (sn["vel"] as Vector2).length() <= SNAP_WALK:
+					sn["cap"] = SNAP_WALK
+			elif p.has("snap_at") and _pt >= SNAP_SET:
+				MatchMotion.set_goal(tokens[int(p["who"])], p["snap_at"], 0.8, true)
 			return _pt >= float(p.get("dur", 0.0))
 		"flight":
 			return _pt >= float(p["dur"])

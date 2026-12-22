@@ -580,7 +580,10 @@ func _record() -> void:
 		var rots := []
 		for b in range(skel.get_bone_count()):
 			rots.append(skel.get_bone_pose_rotation(b))
-		men.append([((f as Dictionary)["node"] as Node3D).transform, rots, skel.get_bone_pose_position(0)])
+		# His hips' own place too, and his ring under them: a kick, a mark or a scoop runs them off his
+		# spot, the root never moves.
+		men.append([((f as Dictionary)["node"] as Node3D).transform, rots, skel.get_bone_pose_position(skel.find_bone("pelvis")),
+				((f as Dictionary)["ring"] as Node3D).position])
 	_rec.append({"t": now, "men": men, "ball": oval.ball.transform})
 
 
@@ -703,6 +706,9 @@ func skip_replay() -> void:
 func _cut_live() -> void:
 	replaying = false
 	_replay = []
+	for f in _figs():
+		# His ring back under where he stands (a man in a clip puts it under his hips as he plays on).
+		(f["ring"] as Node3D).position = Vector3(0.0, 0.03, 0.0)
 	for f in oval.umpires:
 		Oval3DGoalUmpire.in_replay(oval, f, false)
 	# Off the live picture for the replay: the umpires go to where the live play has them now
@@ -743,7 +749,8 @@ func _play_replay(wall: float) -> void:
 		var q1: Array = m1[1]
 		for b in range(q0.size()):
 			skel.set_bone_pose_rotation(b, (q0[b] as Quaternion).slerp(q1[b], u))
-		skel.set_bone_pose_position(0, (m0[2] as Vector3).lerp(m1[2], u))
+		skel.set_bone_pose_position(skel.find_bone("pelvis"), (m0[2] as Vector3).lerp(m1[2], u))
+		(f["ring"] as Node3D).position = (m0[3] as Vector3).lerp(m1[3], u)
 	for f in oval.umpires:
 		# A goal umpire's flags back where they were kept before the score (Oval3DGoalUmpire).
 		Oval3DGoalUmpire.in_replay(oval, f, true)
@@ -771,12 +778,17 @@ func _replay_shot(wall: float) -> void:
 	if _replay_t > _kick_at():
 		gone = Vector2(bp.x - from.x, bp.z - from.z).length()
 	# The operator stops panning REPLAY_HOLD out from the goal line: the ball comes on at the lens
-	# through the posts, and the picture never tips down into the stand he stands in.
+	# through the posts, and the picture never tips down into the stand he stands in. For a kick from
+	# nearer than that he stops level with the kicker, no higher than the ball: him, his follow-through
+	# and the ball stay in the picture.
 	var line := end * MatchMotion.HALF_LEN
 	var hold := line - end * REPLAY_HOLD
+	var close := (from.x - hold) * end > 0.0
+	if close:
+		hold = from.x
 	var held := (bp.x - hold) * end > 0.0
 	var want := Vector3(hold if held else bp.x, clampf(bp.y, REPLAY_AIM_Y, 8.0), bp.z)
-	if held:
+	if held and not close:
 		want.y = maxf(want.y, REPLAY_HOLD_Y)
 	gone = minf(gone, REPLAY_WIDE)
 	var k := 1.0 - exp(-wall * REPLAY_FOLLOW) if wall > 0.0 else 1.0

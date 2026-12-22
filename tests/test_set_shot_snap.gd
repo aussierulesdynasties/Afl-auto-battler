@@ -1,0 +1,260 @@
+extends RefCounted
+## The snap for a set shot (director 22 Dec 2026: "set shot snap from boundary, limited runup", "Put it in";
+## MatchDirector._snaps, Oval3DAnim.SNAP): who plays it and from where, that the director's numbers are the
+## clip's own, and that the drawn man lines up, runs in and kicks without a jump, a slide or a spin.
+## Run through tests/run_set_shot_snap_tests.gd.
+## Seeded by design: one set shot is staged from hand-written events on a fixed seed (7);
+## no match, season or draft is played.
+
+const Ran := preload("res://tests/functions_ran.gd")
+const STAGE := "res://tools/visual/set_shot_stage.gd"
+
+var failures: Array[String] = []
+var checks := 0
+
+
+func run() -> void:
+	_t("_test_numbers")
+	_t("_test_who_snaps")
+	_t("_test_line_up")
+	await _t("_test_drawn")
+	await _t("_test_replay")
+	print(Ran.line("Set shot snap", self))
+
+
+func _t(test: String, args := []) -> Variant:
+	return await Ran.one(self, test, args)
+
+
+func _check(ok: bool, what: String) -> void:
+	checks += 1
+	if not ok:
+		failures.append(what)
+		push_error("FAIL: " + what)
+		print("FAIL: " + what)
+
+
+func _stage(side := 0, right := false, band := "pocket", marked := true) -> Variant:
+	var s = load(STAGE).new()
+	s.stage(side, right, band, marked)
+	return s
+
+
+## The run-up, the way the ball goes and the lead are read off the clip, never typed apart from it.
+func _test_numbers() -> void:
+	var m: Dictionary = (load(Oval3DAnim.MOMENTS) as JSON).data[Oval3DAnim.SNAP]
+	var b: Dictionary = (load(Oval3DAnim.BALLS) as JSON).data[Oval3DAnim.SNAP]
+	var hips: Array = m["hips"]
+	_check(MatchDirector.SNAP_RUN.distance_to(Vector2(hips[0], hips[1])) < 0.002, "SNAP_RUN is where the clip's hips are at the contact")
+	_check(absf(MatchDirector.SNAP_YAW - float(b["yaw"])) < 0.0002, "SNAP_YAW is the filmed ball's way off the boot")
+	_check(MatchDirector.SNAP_LEAD >= float(m["contact"]) - float(m["start"]), "SNAP_LEAD leaves time for the whole run-up")
+	var at: Array = m["at"]
+	_check(MatchDirector.SNAP_BOOT.distance_to(Vector2(at[0] - hips[0], at[2] - hips[1])) < 0.002
+			and absf(MatchDirector.SNAP_BOOT_H - float(at[1])) < 0.002, "SNAP_BOOT is where the ball meets the clip's boot")
+	_check(absf((b["held"] as Array).size() + (b["drop"] as Array).size() - 1 - float(m["contact"]) * float(b["fps"])) <= 1.0,
+			"the filmed ball is followed from the clip's start to the boot")
+
+
+## A right-footer's set shot from a mark in his left forward pocket, at either end, and nothing else.
+func _test_who_snaps() -> void:
+	for side in [0, 1]:
+		var out := 1.0 if side == 0 else -1.0
+		var s = _stage(side)
+		var at: Vector2 = s.director._set_spot(side, "pocket", 1.0)
+		s.director._locs[s.MARK] = Vector2(at.x, -absf(at.y) * out)
+		_check(s.director._snaps(s.SHOT), "side %d snaps from his left pocket" % side)
+		s.director._locs[s.MARK] = Vector2(at.x, absf(at.y) * out)
+		_check(not s.director._snaps(s.SHOT), "side %d doesn't snap from his right pocket" % side)
+		_check(not s.director._snaps(s.MARK), "a mark is not a snap")
+		_check(not s.director._snaps(-1), "nothing next is not a snap")
+		# By where he marked it, whatever the log calls the spot: metres out from the goals, metres to his left.
+		(s.director.events[s.MARK] as Dictionary).erase("band")
+		for spot in [[7.0, 14.0, true], [3.0, 25.0, true], [15.0, 15.0, false], [30.0, 0.0, false], [17.0, 32.0, false],
+				[7.0, -14.0, false]]:
+			s.director._locs[s.MARK] = Vector2((MatchMotion.GOAL_X - float(spot[0])) * out, -float(spot[1]) * out)
+			_check(s.director._snaps(s.SHOT) == bool(spot[2]),
+					"side %d %s from %.0f m out, %.0f m left" % [side, "snaps" if spot[2] else "doesn't snap", spot[0], spot[1]])
+	var free = _stage(0, false, "pocket", false)
+	_check(not free.director._snaps(free.SHOT), "no snap from a free kick")
+	var left = _stage()
+	var pl: Dictionary = GameDB.player_by_id(str(left.shooter["id"]))
+	var had: Variant = pl.get("foot")
+	left.director._locs[left.MARK] = left.director._set_spot(0, "pocket", -1.0)
+	pl["foot"] = "L"
+	_check(not left.director._snaps(left.SHOT), "a left-footer doesn't snap off his right from the left pocket")
+	pl["foot"] = "R"
+	_check(left.director._snaps(left.SHOT), "a right-footer does")
+	if had == null:
+		pl.erase("foot")
+	else:
+		pl["foot"] = had
+
+
+## He waits a run-up back from his mark, side-on, and the kick is from the mark or a step behind it (the
+## filmed stop carries a man who took it at full pace a little past his spot), never over it, at both ends.
+func _test_line_up() -> void:
+	for side in [0, 1]:
+		var s = _stage(side)
+		var spot := Vector2.INF
+		var waited := Vector2.INF
+		var kicked := Vector2.INF
+		var yaw := INF
+		for i in range(1500):
+			s.step()
+			var p: Dictionary = s.phase()
+			if s.beat() == "mark" and str(p.get("snap", "")) == "line_up" and p.get("_entered", false):
+				spot = s.director._loc(s.MARK)
+				waited = s.director.tokens[s.who]["pos"]
+				yaw = s.director.snap_yaw(s.who)
+			if s.beat() == "goal" and p.has("snap_at"):
+				kicked = p["snap_at"]
+			if s.beat() == "goal" and str(p.get("t", "")) == "flight":
+				var off_boot: Vector2 = s.director.ball["from"]
+				_check(absf(off_boot.distance_to(kicked) - MatchDirector.SNAP_BOOT.length()) < 0.01
+						and float(s.director.ball["h0"]) < 0.5, "side %d the ball flies from his boot" % side)
+				break
+		_check(spot != Vector2.INF and kicked != Vector2.INF, "side %d lines up and runs in" % side)
+		if spot == Vector2.INF or kicked == Vector2.INF:
+			continue
+		var goal := Vector2(MatchMotion.GOAL_X * (1.0 if side == 0 else -1.0), 0.0)
+		_check(waited.distance_to(spot) > MatchDirector.SNAP_RUN.length() - 0.4 and waited.distance_to(spot) < 3.0,
+				"side %d waits a run-up back from his mark (%.2f m)" % [side, waited.distance_to(spot)])
+		_check(kicked.distance_to(spot) < 1.5, "side %d kicks from his mark (%.2f m off it)" % [side, kicked.distance_to(spot)])
+		_check(spot.distance_to(goal) - kicked.distance_to(goal) < 0.4,
+				"side %d never kicks from over his mark (%.2f m)" % [side, spot.distance_to(goal) - kicked.distance_to(goal)])
+		var off := absf(angle_difference(yaw, atan2((goal - spot).x, (goal - spot).y)))
+		_check(off > deg_to_rad(55.0) and off < deg_to_rad(80.0), "side %d stands side-on to the goal (%.0f degrees)" % [side, rad_to_deg(off)])
+
+
+## The goal's replay shows the kick as it was: his hips come back to where he kicked it, with the ball at his boot.
+func _test_replay() -> void:
+	var s = _stage()
+	var world := SubViewport.new()
+	world.own_world_3d = true
+	(Engine.get_main_loop() as SceneTree).root.add_child(world)
+	s.build(world)
+	if not s.oval.anim._moments.has(Oval3DAnim.SNAP):
+		print("SKIP: the private snap clip is not on this machine (docs/EPIC_ASSETS.md)")
+		_check(true, "skipped")
+		world.queue_free()
+		return
+	world.size = Vector2i(960, 540)
+	var tv := Oval3DBroadcast.new(s.oval)
+	var shown := true
+	var ball := true
+	var under := 0.0
+	var back := INF
+	var hips := Vector3.INF
+	var near := INF
+	var boot := INF
+	var seen := false
+	for i in range(600):
+		s.step()
+		tv.frame(s.DT, s.DT)
+		if s.clip() == Oval3DAnim.SNAP and s.clip_t() <= 1.0:
+			hips = s.bone("pelvis")
+		if tv.replaying:
+			seen = true
+			near = minf(near, s.bone("pelvis").distance_to(hips))
+			ball = ball and tv.camera.is_position_in_frustum(s.oval.ball.global_position)
+			if tv._replay_t < tv._kick_at() + 0.5:
+				for b in ["head", "ball_l", "ball_r"]:
+					shown = shown and tv.camera.is_position_in_frustum(s.bone(b))
+				var ring: Vector3 = s.oval.players[s.who]["ring"].global_position
+				under = maxf(under, Vector2(ring.x, ring.z).distance_to(Vector2(s.bone("pelvis").x, s.bone("pelvis").z)))
+			boot = minf(boot, s.bone("ball_r").distance_to(s.oval.ball.global_position))
+		elif seen:
+			s.step()
+			tv.frame(s.DT, s.DT)
+			var after: Vector3 = s.oval.players[s.who]["ring"].global_position
+			back = Vector2(after.x, after.z).distance_to(Vector2(s.bone("pelvis").x, s.bone("pelvis").z))
+			break
+	_check(back < 0.25, "his ring is under him again after the replay (%.2f m off)" % back)
+	_check(seen and near < 0.05, "the replay has him where he kicked it (%.2f m off)" % near)
+	_check(shown, "the replay has all of him in the picture as he kicks and follows through")
+	_check(ball, "the replay has the ball in the picture all the way")
+	_check(under < 0.1, "the replay has his ring under him (%.2f m off)" % under)
+	_check(boot < 0.4, "the replay has the ball at his boot (%.2f m off)" % boot)
+	world.queue_free()
+
+
+## As drawn: the whole clip plays at its own pace; no spin, no jump, the planted boot stays put and the ball
+## is in his hand or falling to his boot until he kicks it.
+func _test_drawn() -> void:
+	var s = _stage()
+	var world := SubViewport.new()
+	world.own_world_3d = true
+	(Engine.get_main_loop() as SceneTree).root.add_child(world)
+	s.build(world)
+	if not s.oval.anim._moments.has(Oval3DAnim.SNAP):
+		print("SKIP: the private snap clip is not on this machine (docs/EPIC_ASSETS.md)")
+		_check(true, "skipped")
+		world.queue_free()
+		return
+	var first := -1.0
+	var last := 0.0
+	var spin := 0.0
+	var jump := 0.0
+	var fastest := 0.0
+	var plant: Array = []
+	var hands := 0.0
+	var contact := Vector3.INF
+	var gone := -1.0
+	var back := 0.0
+	var stood := -1
+	var slip := 0.0
+	var was := {}
+	for i in range(1500):
+		s.step()
+		var lining: bool = s.beat() == "mark" and str(s.phase().get("snap", "")) == "line_up"
+		var on: bool = s.clip() == Oval3DAnim.SNAP
+		if last > 0.0 and not s.beat() in ["mark", "goal"]:
+			break
+		if not (lining or on or last > 0.0):
+			was = {}
+			continue
+		var now := {"yaw": s.yaw(), "hips": s.bone("pelvis"), "t": s.clip_t(), "on": on, "foot": s.bone("ball_r")}
+		if on and last <= 0.2 and not was.is_empty():
+			slip = maxf(slip, (now["foot"] as Vector3).distance_to(was["foot"]))
+		if not was.is_empty():
+			spin = maxf(spin, absf(angle_difference(was["yaw"], now["yaw"])))
+			var went := (now["hips"] as Vector3).distance_to(was["hips"])
+			if lining:
+				# Once he has pulled up from the mark, how fast he goes back to his spot.
+				stood = i if stood < 0 and went < 0.13 else stood
+				if stood >= 0:
+					back = maxf(back, went)
+			if on:
+				jump = maxf(jump, (now["hips"] as Vector3).distance_to(was["hips"]))
+			if on and was["on"]:
+				fastest = maxf(fastest, float(now["t"]) - float(was["t"]))
+		was = now
+		if not on:
+			continue
+		if first < 0.0:
+			first = now["t"]
+		last = now["t"]
+		if last > 0.95 and last < 1.6:
+			plant.append(s.bone("ball_l"))
+		if last < 0.75:
+			hands = maxf(hands, minf(s.oval.ball.global_position.distance_to(s.bone("hand_r")), s.oval.ball.global_position.distance_to(s.bone("hand_l"))))
+		if last < 1.0:
+			contact = now["hips"]
+		elif gone < 0.0 and s.oval.ball.global_position.distance_to(s.bone("ball_r")) > 0.8:
+			gone = last
+	_check(first >= 0.0 and first < 0.15, "the run-up plays from its start (from %.2f s)" % first)
+	_check(slip < 0.06, "his feet stay put as it starts (%.2f m)" % slip)
+	_check(last > 2.0, "the follow-through plays out (to %.2f s)" % last)
+	_check(stood >= 0 and back < 0.16, "he walks back to his spot (%.2f m in a frame)" % back)
+	_check(gone > 0.0 and gone < 1.0 + 3.0 * Oval3DAnim.MOVE_SPEED / s.FPS, "the ball is gone off his boot (by %.2f s)" % gone)
+	_check(rad_to_deg(spin) < 25.0, "he never spins (%.0f degrees in a frame)" % rad_to_deg(spin))
+	_check(jump < 0.25, "he never jumps (%.2f m in a frame)" % jump)
+	_check(fastest < 1.7 * Oval3DAnim.MOVE_SPEED / s.FPS, "the clip keeps its pace (%.3f s in a frame)" % fastest)
+	_check(hands < 0.35, "the ball is in his hands until he lets it go (%.2f m)" % hands)
+	var slid := 0.0
+	for q in plant:
+		slid = maxf(slid, Vector2(q.x, q.z).distance_to(Vector2(plant[0].x, plant[0].z)))
+	_check(not plant.is_empty() and slid < 0.06, "his planted boot stays put through the kick (%.3f m)" % slid)
+	var spot: Vector2 = s.director._loc(s.MARK)
+	_check(contact != Vector3.INF and Vector2(contact.x, contact.z).distance_to(spot) < 0.5, "he kicks from his mark")
+	world.queue_free()

@@ -43,10 +43,11 @@ const SPRINT_GLB := "res://assets/oval3d/sprint_clips.glb"
 const MOVES_GLB := "res://assets/oval3d/moves_clips.glb"
 ## A short drop punt and a handball, both from a stand: Rokoko video mocap retargeted onto the same
 ## rig (director 21 Dec 2026: the punt for his short kicks, the handball for his standing ones;
-## Oval3DAnim._move_clip). On the MetaHuman skeleton, so private like the rest; without it the
+## Oval3DAnim._move_clip). The set shot snap is Bobby Hill's, read off footage and put in by
+## tools/oval3d/add_film_clip.py (director 22 Dec 2026). On the MetaHuman skeleton, so private like the rest; without it the
 ## older kick and handball play.
 const BALL_GLB := "res://assets/oval3d/ball_clips.glb"
-const BALL_CLIPS := ["drop_punt_short_01", "handball_stand_01"]
+const BALL_CLIPS := ["drop_punt_short_01", "handball_stand_01", "set_shot_snap_01"]
 ## The centre-bounce ruck contest's two moves, in place (MatchMotion.RUCK_JSON has their ground paths):
 ## an AnimationLibrary baked by tools/oval3d/gaits/bake_ruck_moves.gd. Private as the clips.
 const RUCK_RES := "res://assets/oval3d/ruck_clips.res"
@@ -436,7 +437,7 @@ func sync(dt: float) -> void:
 				# Off his boot or fist: the flight starts where the ball met it and joins the
 				# director's line over LAUNCH_EASE (the line starts at his token, hand height).
 				_launch_from = ball.position
-				_launch_t = 0.0
+				_launch_t = -1.0 if anim.struck() else 0.0
 			if _launch_t >= 0.0 and dt > 0.0:
 				_launch_t += dt
 				var w := smoothstep(0.0, LAUNCH_EASE, _launch_t)
