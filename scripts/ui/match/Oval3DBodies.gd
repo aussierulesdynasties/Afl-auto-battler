@@ -56,6 +56,9 @@ const HELD := 60
 const CONTACTS := 16
 ## m a joint's place in the body above it may move (his spine bends, his shoulders lift) before its pin follows.
 const PIN_SLIP := 0.001
+## deg a touch may bend or twist his shoulder or his elbow off where his clip has it. Pinned only, a crash folded a
+## forearm the way no elbow goes, and his own body then held it there (23 Dec 2026).
+const BEND := 60.0
 
 
 ## One body of a man: a PARTS row. Its own frame sits at its middle (its centre of mass, where the
@@ -63,6 +66,15 @@ const PIN_SLIP := 0.001
 class Body:
 	var node: RigidBody3D
 	var rid: RID
+	## It is one of his arms; it is above his hips (his chest, his head, his arms).
+	var arm := false
+	var above := false
+	## What was on it in the last tick, another man or his own trunk: [the place in its own frame, the way out, the part of
+	## his own trunk (null: another man), the place in that part's frame].
+	var faces: Array = []
+	## An arm's joint, that lets a touch bend it only so far (_hold_joints), and whether it is in play.
+	var joint := RID()
+	var held := false
 	var bone := -1
 	## Its middle in the bone's own frame, m.
 	var mid := Vector3.ZERO
@@ -88,6 +100,10 @@ class Body:
 	## What the contact has done to it: its middle moved, and its turn.
 	var moved := Vector3.ZERO
 	var turned := Quaternion.IDENTITY
+
+	func _notification(what: int) -> void:
+		if what == NOTIFICATION_PREDELETE and joint.is_valid():
+			PhysicsServer3D.free_rid(joint)
 
 
 ## One of a man's arms and a part of his trunk (ARMS, TRUNK), and whether they are solid to each other now.
@@ -115,8 +131,8 @@ class Man:
 	var folds: Array[Fold] = []
 	var solid := false
 	var clear := 0
-	## His own bodies, to tell them from another man's.
-	var rids := {}
+	## His own bodies by their place in the engine, to tell them from another man's.
+	var own := {}
 	## The push given since the picture was last drawn, and the push drawn this frame (xz).
 	var off := Vector2.ZERO
 	var shoved := Vector2.ZERO
@@ -150,12 +166,22 @@ class Draw:
 		if not man.touched:
 			return
 		var inv := g.affine_inverse()
+		var outs := PackedVector3Array()
 		for k in range(at.size()):
 			var b := man.bodies[k]
 			var w := at[k]
 			var from := b.turned * (b.here.origin - w.origin)
+			# Where his clip did not go as it was going, what was on him is not where it was worked out: he is drawn no
+			# further into it than the engine left him. His head and his arms go with his chest, and it with his hips.
+			var out := outs[b.up] if b.above else Vector3.ZERO
+			for f in b.faces:
+				var its := Vector3.ZERO if f[2] == null else Oval3DBodies._jump(f[2], f[3])
+				var jump: float = (Oval3DBodies._jump(b, f[0]) + out - its).dot(f[1])
+				if jump < 0.0:
+					out -= (f[1] as Vector3) * jump
+			outs.append(out)
 			skel.set_bone_global_pose(b.bone, inv * Transform3D(Basis(b.turned) * w.basis,
-					b.here.origin + b.moved - from))
+					b.here.origin + b.moved + out - from))
 
 
 var oval: Oval3D
@@ -287,7 +313,7 @@ func _build(p: Dictionary) -> Man:
 		b.bone = bone
 		b.node = _solid(kg * float(part[3]), skin)
 		b.rid = b.node.get_rid()
-		m.rids[b.rid] = true
+		m.own[b.rid] = b
 		var shape := _shape(b, part, skel, pose)
 		b.node.add_child(shape)
 		home.add_child(b.node)
@@ -297,11 +323,13 @@ func _build(p: Dictionary) -> Man:
 		while over >= 0 and not of.has(over):
 			over = skel.get_bone_parent(over)
 		b.up = int(of.get(over, -1))
+		b.above = part[0] == "spine_03" or part[0] == "head" or ARMS.has(part[0])
 		of[bone] = m.bodies.size()
 		m.bodies.append(b)
 		if TRUNK.has(part[0]):
 			trunk.append(b)
 		elif ARMS.has(part[0]):
+			b.arm = true
 			for t: Body in trunk:
 				var f := Fold.new()
 				f.arm = b
@@ -443,7 +471,6 @@ func _read(m: Man) -> void:
 	for b in m.bodies:
 		if _met(m, b):
 			hit = true
-			break
 	if not hit and not m.touched:
 		return
 	m.touched = true
@@ -472,16 +499,49 @@ func _read(m: Man) -> void:
 	m.given = Vector2.ZERO
 
 
-## True if another man's body was on body `b` of his in the last tick.
+## A touched man's shoulders and elbows bend no further than BEND from where his clip has them now, whichever way.
+func _hold_joints(m: Man) -> void:
+	var ps := PhysicsServer3D
+	for b in m.bodies:
+		if not b.arm:
+			continue
+		if not m.touched:
+			if b.held:
+				ps.joint_clear(b.joint)
+				b.held = false
+			continue
+		if not b.joint.is_valid():
+			b.joint = ps.joint_create()
+		var over := m.bodies[b.up]
+		var x := b.half.normalized()
+		var y := x.cross(Vector3.FORWARD if absf(x.z) < 0.9 else Vector3.RIGHT).normalized()
+		var mine := Transform3D(Basis(x, y, x.cross(y)), -b.mid)
+		ps.joint_make_cone_twist(b.joint, over.rid, over.aim.affine_inverse() * (b.aim * mine), b.rid, mine)
+		ps.cone_twist_joint_set_param(b.joint, ps.CONE_TWIST_JOINT_SWING_SPAN, deg_to_rad(BEND))
+		ps.cone_twist_joint_set_param(b.joint, ps.CONE_TWIST_JOINT_TWIST_SPAN, deg_to_rad(BEND))
+		b.held = true
+
+
+## What was on body `b` of his in the last tick (Body.faces); true if another man's body was.
 func _met(m: Man, b: Body) -> bool:
 	var state := PhysicsServer3D.body_get_direct_state(b.rid)
 	var n := state.get_contact_count()
-	if not m.solid:
-		return n > 0
+	b.faces.clear()
+	if n == 0:
+		return false
+	var other := false
+	var inv := state.transform.affine_inverse()
 	for k in range(n):
-		if not m.rids.has(state.get_contact_collider(k)):
-			return true
-	return false
+		var by := state.get_contact_collider(k)
+		var at := state.get_contact_local_position(k)
+		var trunk: Body = m.own.get(by)
+		if trunk == null:
+			other = true
+			b.faces.append([inv * at, state.get_contact_local_normal(k), null, Vector3.ZERO])
+		elif b.arm:
+			var on: Transform3D = PhysicsServer3D.body_get_state(by, PhysicsServer3D.BODY_STATE_TRANSFORM)
+			b.faces.append([inv * at, state.get_contact_local_normal(k), trunk, on.affine_inverse() * at])
+	return other
 
 
 ## His arms and his trunk solid to each other, wherever his clip has the two apart (`on`), or let through each other.
@@ -490,7 +550,8 @@ func _hold_arms(m: Man, on: bool) -> void:
 		return
 	m.solid = false
 	for f in m.folds:
-		var solid := on and _apart(f.arm, f.trunk) > 0.0
+		var gap := _apart(f.arm, f.trunk)
+		var solid := on and (gap > 0.0 or _knocked(f.arm, f.trunk) > NEARLY - gap)
 		m.solid = m.solid or solid
 		if solid == f.solid:
 			continue
@@ -501,6 +562,14 @@ func _hold_arms(m: Man, on: bool) -> void:
 		else:
 			f.arm.node.add_collision_exception_with(f.trunk.node)
 			f.trunk.node.add_collision_exception_with(f.arm.node)
+
+
+## m the end of arm `a` that a touch has moved the most is off his clip, less what it did to his trunk `b`.
+static func _knocked(a: Body, b: Body) -> float:
+	var half := a.aim.basis * a.half
+	var turn := a.turned * half - half
+	var by := a.moved - b.moved
+	return maxf((by + turn).length(), (by - turn).length())
 
 
 ## m between two of his bodies' skins where his clip has them; below zero, his clip has them that far into each other.
@@ -606,7 +675,13 @@ func _send(m: Man, dt: float, left: int) -> void:
 			if seat.distance_to(b.seat) > PIN_SLIP:
 				b.seat = seat
 				ps.pin_joint_set_local_a(b.pin.get_rid(), seat)
+	_hold_joints(m)
 	m.stepped = true
+
+
+## How far his clip took the place `at` of body `b` from where it was sent, m.
+static func _jump(b: Body, at: Vector3) -> Vector3:
+	return Basis(b.turned) * (b.here.basis * at - b.aim.basis * at) + b.here.origin - b.aim.origin
 
 
 ## The speed a body `off` its clip (m, or rad) goes back to it at: there in one tick, or, further off,

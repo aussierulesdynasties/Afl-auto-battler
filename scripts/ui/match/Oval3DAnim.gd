@@ -593,10 +593,11 @@ func _drawn(i: int) -> Vector2:
 	return Vector2(h.origin.x, h.origin.z)
 
 
-## True while a clip holds man `i` to its own ground (a pair's take, a scoop, a mark, a kick), whatever
-## his token does (Oval3DBodies).
+## True while a clip holds man `i` to its own ground (a pair's take, a scoop, a mark), whatever his token does
+## (Oval3DBodies). A kick or a handball goes where his token goes (_track_move): a push on that moves it too.
 func on_take(i: int) -> bool:
-	return not (_once[i] as Dictionary).is_empty() or not (_in[i] as Dictionary).is_empty()
+	var o: Dictionary = _once[i]
+	return (not o.is_empty() and not o.has("face")) or not (_in[i] as Dictionary).is_empty()
 
 
 ## The clip that held man `i` is over and other men's bodies had moved him `by` off it (Oval3DBodies):
@@ -606,6 +607,7 @@ func put(i: int, by: Vector2) -> void:
 		_back[i] = (_back[i] as Vector2) + by
 	else:
 		_gap[i] = (_gap[i] as Vector2) + by
+		_close[i] = maxf(float(_close[i]), (_gap[i] as Vector2).length() / GAP_EASE)
 
 
 ## Gives figure `p` a look-at target and the LOOK modifiers on his neck and head.

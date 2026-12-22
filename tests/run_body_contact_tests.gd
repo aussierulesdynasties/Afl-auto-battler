@@ -12,15 +12,15 @@ const DT := 1.0 / 60.0
 const FRAMES := 190
 const PART := 110
 const LEAN := 0.45
-## A clip that takes his hips 1.8 m on from the spot it began at; the picture it starts in, and how many later his fist
+## A clip that takes his hips metres on from the spot it began at; the picture it starts in, and how many later his boot
 ## meets the ball.
-const HANDBALL := "handball_on_run_01"
+const KICK := "drop_punt_run_01"
 const START := {CLIP: 40, CLIP_PRESSED: 100}
 const TO_BALL := 10
 ## [name, m between two men's lines, speed of each m/s (the second runs at the first)]; they meet after 1.5 s
 ## and at PART run off away from each other, so that they always get clear.
 ## "abreast": three men run side by side, that far apart. "pressed": two do, from that far apart, each leaning in at
-## LEAN m/s, so that they run shoulder to shoulder. "clip": the first handballs on the run (HANDBALL) with a man beside
+## LEAN m/s, so that they run shoulder to shoulder. "clip": the first kicks on the run (KICK) with a man beside
 ## him; "clip, pressed": and the man beside him leaning on him as it ends.
 const PASS := 0
 const ABREAST := 1
@@ -65,15 +65,23 @@ var _reach := {}
 class Clip:
 	extends SkeletonModifier3D
 	var bones: PackedInt32Array
+	## Per part of him: its bone, then its two ends in that bone's own frame (_shapes).
+	var shapes: Array = []
 	var at := PackedVector3Array()
 
 	func _process_modification_with_delta(_delta: float) -> void:
-		at = read(get_skeleton(), bones)
+		at = read()
 
-	static func read(skel: Skeleton3D, from: PackedInt32Array) -> PackedVector3Array:
+	## Where each bone is, then both ends of each part.
+	func read() -> PackedVector3Array:
+		var skel := get_skeleton()
 		var out := PackedVector3Array()
-		for b in from:
+		for b in bones:
 			out.append((skel.global_transform * skel.get_bone_global_pose(b)).origin)
+		for s in shapes:
+			var bone: Transform3D = skel.global_transform * skel.get_bone_global_pose(s[0])
+			out.append(bone * (s[1] as Vector3))
+			out.append(bone * (s[2] as Vector3))
 		return out
 
 
@@ -97,6 +105,8 @@ func _run() -> void:
 		_t("_test_men_who_meet_are_pushed_apart")
 		_t("_test_back_on_the_clip_when_clear")
 		_t("_test_an_umpire_run_into_is_pushed_on")
+		_t("_test_a_push_in_a_clip_is_run_off")
+		_t("_test_a_push_moves_a_man_on_the_ball_once")
 	print(Ran.line("Body contact", self))
 	quit(0 if _failures.is_empty() else 1)
 
@@ -190,6 +200,7 @@ func _play(sign: float) -> void:
 		var skel: Skeleton3D = _oval.players[i]["skel"]
 		var clip := Clip.new()
 		clip.bones = PackedInt32Array(BONES.map(func(b): return skel.find_bone(b)))
+		clip.shapes = _shapes(skel)
 		skel.add_child(clip)
 		var contact := skel.get_node_or_null("BodiesDraw")
 		if contact != null:
@@ -202,7 +213,7 @@ func _play(sign: float) -> void:
 		_astray[i] = []
 		_on[i] = []
 		var last := {}
-		skel.skeleton_updated.connect(func(): last["at"] = Clip.read(skel, clip.bones))
+		skel.skeleton_updated.connect(func(): last["at"] = clip.read())
 		clip.set_meta("last", last)
 	for f in range(FRAMES):
 		await process_frame
@@ -225,7 +236,7 @@ func _play(sign: float) -> void:
 			t["vel"] = (go[i] as Vector2) / _director.TEMPO
 			t["pos"] = (t["pos"] as Vector2) + (go[i] as Vector2) * DT
 		for c in START:
-			_handball(_men[c][0], f - int(START[c]))
+			_kick(_men[c][0], f - int(START[c]))
 		_oval.sync(DT)
 		for c in START:
 			var i: int = _men[c][0]
@@ -252,14 +263,14 @@ func _flat(node: Node3D) -> Vector2:
 	return Vector2(node.global_position.x, node.global_position.z)
 
 
-## Man `i` handballs on the run, `f` pictures after his clip starts. The ball stays his, or the clip would be cut short.
-func _handball(i: int, f: int) -> void:
+## Man `i` kicks on the run, `f` pictures after his clip starts. The ball stays his, or the clip would be cut short.
+func _kick(i: int, f: int) -> void:
 	if f == 0:
 		_director.ball["mode"] = "held"
 		_director.ball["holder"] = i
-		_oval.anim._start_move(i, HANDBALL, TO_BALL * DT, Vector2.INF, false)
+		_oval.anim._start_move(i, KICK, TO_BALL * DT, Vector2.INF, false)
 	elif f == TO_BALL:
-		_director.contacts.append({"who": i, "kind": &"handball", "at": _director.tokens[i]["pos"], "other": -1})
+		_director.contacts.append({"who": i, "kind": &"kick", "at": _director.tokens[i]["pos"], "other": -1})
 
 
 ## The furthest any bone of man `i` is drawn from where his clip has it in picture `f`, m.
@@ -288,21 +299,32 @@ func _gap(i: int, j: int, f: int) -> float:
 	return least
 
 
-func _ends(at: PackedVector3Array) -> Array:
+## Each part of a man (Oval3DBodies.PARTS) fixed to its own bone, as his skin is: [bone, from, to] in the bone's frame.
+func _shapes(skel: Skeleton3D) -> Array:
 	var out := []
 	for part in _parts:
-		var from := at[BONES.find(str(part[0]))]
+		var bone := skel.find_bone(str(part[0]))
+		var g := skel.get_bone_global_pose(bone)
+		var from := g.origin
 		var to := from
 		if str(part[1]) == "":
-			from += (from - at[BONES.find("neck_01")]).normalized() * 0.09
+			from += (from - skel.get_bone_global_pose(skel.find_bone("neck_01")).origin).normalized() * 0.09
 			to = from
 		else:
-			to = at[BONES.find(str(part[1]))]
-		out.append([from, to, part[2]])
+			to = skel.get_bone_global_pose(skel.find_bone(str(part[1]))).origin
+		out.append([bone, g.affine_inverse() * from, g.affine_inverse() * to])
 	return out
 
 
-## Men passing 0.9 m apart, three running abreast and a man handballing beside another: within 2 m of each other for a
+
+func _ends(at: PackedVector3Array) -> Array:
+	var out := []
+	for k in range(_parts.size()):
+		out.append([at[BONES.size() + 2 * k], at[BONES.size() + 2 * k + 1], _parts[k][2]])
+	return out
+
+
+## Men passing 0.9 m apart, three running abreast and a man kicking beside another: within 2 m of each other for a
 ## while, never touching.
 func _test_untouched_men_are_drawn_as_their_clips() -> void:
 	for c in [PASS, ABREAST, CLIP]:
@@ -330,7 +352,7 @@ func _test_untouched_men_are_not_pushed() -> void:
 
 ## Two men who run into each other touch, and are never drawn far into each other: a hand's thickness at the hit.
 func _test_bodies_part() -> void:
-	for c in [HEAD_ON, SHOULDER, STANDING, PRESSED]:
+	for c in [HEAD_ON, SHOULDER, STANDING, PRESSED, CLIP_PRESSED]:
 		var least := INF
 		for f in range(FRAMES - 1):
 			if _hips_apart(_men[c][0], _men[c][1], f) < 2.0:
@@ -355,7 +377,7 @@ func _in_himself(at: PackedVector3Array) -> float:
 
 ## An arm caught between two men stays outside the man whose arm it is.
 func _test_no_arm_goes_into_his_own_trunk() -> void:
-	for c in [HEAD_ON, SHOULDER, STANDING, PRESSED]:
+	for c in [HEAD_ON, SHOULDER, STANDING, PRESSED, CLIP_PRESSED]:
 		var worst := -INF
 		for f in range(FRAMES - 1):
 			for i in _men[c]:
@@ -369,7 +391,7 @@ func _test_a_clip_ends_beside_another_man() -> void:
 	for c in START:
 		var i: int = _men[c][0]
 		var end: int = _ended.get(c, 0)
-		_check(end > 0 and end < FRAMES - 12, "%s: his handball ends (picture %d)" % [CASES[c][0], end])
+		_check(end > 0 and end < FRAMES - 12, "%s: his kick ends (picture %d)" % [CASES[c][0], end])
 		_check(_reach[c] > 1.5, "%s: it ends with his hips well away from where it began (%.2f m)" % [CASES[c][0], _reach[c]])
 		var touched := 0.0
 		var step := 0.0
@@ -422,6 +444,49 @@ func _test_an_umpire_run_into_is_pushed_on() -> void:
 		back -= step.y
 	_check(_umpire_moved.y > 0.05, "a man runs into an umpire: the umpire is pushed on (%.2f m)" % _umpire_moved.y)
 	_check(back > 0.05, "a man runs into an umpire: the man is held up (%.2f m)" % back)
+
+
+## Pushed 0.5 m while a clip held him, a man runs that off as he does the clip's own way (Oval3DAnim.GAP_EASE), however
+## little of his own there was to make up: at the slow end of his pace it took 2.3 s.
+func _test_a_push_in_a_clip_is_run_off() -> void:
+	var i: int = _men[PASS][0]
+	_put(i, Vector2(-40.0, 60.0), Vector2.ZERO)
+	for f in range(60):
+		_oval.sync(DT)
+	_oval.anim._close[i] = 0.1
+	_oval.anim.put(i, Vector2(0.5, 0.0))
+	var took := 0
+	while took < 180 and _oval.anim._gap[i] != Vector2.ZERO:
+		_oval.sync(DT)
+		took += 1
+	_check(took > 5 and took < 36, "a man pushed 0.5 m during a clip has run it off in %.2f s" % (took * DT))
+
+
+## A kick or a handball goes where his spot goes, so a push that moves his spot has moved his clip: counted on his bodies
+## as well it was given twice, and again each picture, and he ran off at 41 cm a picture (23 Dec 2026).
+func _test_a_push_moves_a_man_on_the_ball_once() -> void:
+	var i: int = _men[CLIP_PRESSED][0]
+	var man = _oval.bodies._rig[i]
+	_check(man != null, "the man pressed at his kick had bodies")
+	if man == null:
+		return
+	_put(i, Vector2(-60.0, 60.0), Vector2.ZERO)
+	for f in range(60):
+		_oval.sync(DT)
+	_kick(i, 0)
+	for f in range(4):
+		_oval.sync(DT)
+	_oval.sync(0.0)
+	var from: Vector2 = _oval.anim._drawn(i)
+	man.stepped = false
+	man.given = Vector2.ZERO
+	man.bodies[0].moved = Vector3(0.1, 0.0, 0.0)
+	_oval.bodies._push(man)
+	_oval.sync(0.0)
+	var off: Vector3 = man.bodies[0].moved
+	var by: Vector2 = _oval.anim._drawn(i) + _oval.bodies._on_ground(Vector2(off.x, off.z)) - from
+	_check(not (_oval.anim._once[i] as Dictionary).is_empty(), "he is still at his kick")
+	_check(absf(by.length() - 0.1) < 0.005, "pushed 10 cm at his kick, he is moved %.1f cm" % (by.length() * 100.0))
 
 
 func _test_back_on_the_clip_when_clear() -> void:
