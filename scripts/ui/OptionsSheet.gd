@@ -448,16 +448,35 @@ static func _saves(v: VBoxContainer, overlay: Control, host: Control) -> void:
 	v.add_child(box)
 
 
-## "Fremantle · 2027 · Round 6 · saved 5 Nov 14:02"
+## "Fremantle · 2027 · Round 6 · saved 5 November, 2:02 pm"
 static func _save_line(meta: Dictionary) -> String:
 	var bits: PackedStringArray = []
 	for k in ["club_name", "year", "stage"]:
 		if str(meta.get(k, "")) != "":
 			bits.append(str(meta[k]))
-	var at := str(meta.get("saved_at", ""))
-	if at.length() >= 16:
-		bits.append("saved " + at.substr(0, 10) + " " + at.substr(11, 5))
+	var when := saved_words(str(meta.get("saved_at", "")))
+	if when != "":
+		bits.append("s" + when.substr(1))
 	return "  ·  ".join(bits)
+
+
+## The months as a save's date names them.
+const MONTHS := ["January", "February", "March", "April", "May", "June", "July", "August", "September",
+		"October", "November", "December"]
+
+
+## When a save was written, in words: "Saved today, 8:14 pm" or "Saved 5 November, 2:02 pm", with the
+## year once it is another one. `at` is the save's own stamp; "" when it cannot be read.
+static func saved_words(at: String) -> String:
+	if at.length() < 16:
+		return ""
+	var hour := int(at.substr(11, 2))
+	var time := "%d:%s %s" % [(hour + 11) % 12 + 1, at.substr(14, 2), "am" if hour < 12 else "pm"]
+	var now := Time.get_datetime_string_from_system()
+	if at.substr(0, 10) == now.substr(0, 10):
+		return "Saved today, " + time
+	var year := "" if at.substr(0, 4) == now.substr(0, 4) else " " + at.substr(0, 4)
+	return "Saved %d %s%s, %s" % [int(at.substr(8, 2)), MONTHS[clampi(int(at.substr(5, 2)) - 1, 0, 11)], year, time]
 
 
 ## The save on disk is now the one chosen: open it where it stands.

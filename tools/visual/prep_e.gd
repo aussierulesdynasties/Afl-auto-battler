@@ -1,0 +1,334 @@
+extends RefCounted
+## Match day's states for the UI walk (group e). On the capture branch the old engine plays the matches and every state
+## is also written down (<out>_<name>.state); on this PC, where no match can be played, the same states are put back
+## from those records (DIR), so the screens can be checked headless with the match engine off.
+## States (step prep:<state>):
+##   match/<VS>/<n>        your next match, against VS, with n quarters played (0-3); then open:match
+##   ft/<VS>/<how>         a played match to look back on: win, loss, draw, close; then open:match
+##   gf/<VS>/<how>         the same as a Grand Final; qf/... as a Qualifying Final
+##   start                 on the open match: Start pressed
+##   live/<n>              play on until the n-th event of the match has been shown
+##   call/<n>              play on until a call comes up, n-th try (engine only)
+##   shot/<band>           the set-shot call from that spot (engine only)
+##   hurt                  two of the side hurt, one named in it
+##   quiet                 no first-match notes
+
+const DIR := "D:/Temp/claude/s/306454430378/scratchpad/capbranch/prep/e_states/"
+
+
+static func _on() -> bool:
+	return bool(load("res://scripts/sim/MatchSim.gd").ENGINE_ON)
+
+
+static func run(walk: SceneTree, state: String) -> void:
+	var p := state.split("/")
+	match p[0]:
+		"match": await _match(walk, p[1], int(p[2]))
+		"ft": await _full_time(walk, p[1], p[2], "", "")
+		"gf": await _full_time(walk, p[1], p[2], "GF", "Grand Final")
+		"qf": await _full_time(walk, p[1], p[2], "QF1", "Qualifying Final")
+		"start":
+			var go: Button = walk.scene.find_child("StartQuarter", true, false)
+			if go != null:
+				go.pressed.emit()
+			await _wait(walk, 10)
+		"live": await _live(walk, int(p[1]))
+		"call": await _call(walk, int(p[1]))
+		"shot": await _set_shot(walk, p[1])
+		"quiet":
+			for k in ["momentum", "coach_box", "selection", "match_preview"]:
+				walk.gs.set_setting("seen_%s_intro" % k, true)
+		"hurt": _hurt(walk)
+		"texts": _texts(walk)
+
+
+static func _wait(walk: SceneTree, n: int) -> void:
+	for i in n:
+		await walk.process_frame
+
+
+## Your club and VS drawn together in the coming round: the two other clubs play each other.
+static func _pair(walk: SceneTree, vs: String) -> void:
+	var gs = walk.gs
+	var me := str(gs.my_club)
+	var round_matches: Array = gs.season.fixture[gs.season.round_index]
+	var mine := {}
+	var theirs := {}
+	for m in round_matches:
+		if m["home"] == me or m["away"] == me:
+			mine = m
+		elif m["home"] == vs or m["away"] == vs:
+			theirs = m
+	if mine.is_empty() or mine["home"] == vs or mine["away"] == vs or theirs.is_empty():
+		return
+	var side := "away" if mine["home"] == me else "home"
+	var out := str(mine[side])
+	mine[side] = vs
+	theirs["home" if theirs["home"] == vs else "away"] = out
+
+
+## prepare_interactive_match without the round's other matches: the same sides, seed and day.
+static func _prepare(walk: SceneTree, vs: String, seed_n := 99) -> void:
+	var gs = walk.gs
+	_pair(walk, vs)
+	if gs.pending_sim != null:
+		gs._clear_pending()
+	gs._refresh_coach_tactics()
+	gs._settle_usual_plans()
+	gs._stamp_conditioning()
+	var s = gs.season
+	for m in s.fixture[s.round_index]:
+		if m["home"] == gs.my_club or m["away"] == gs.my_club:
+			gs.pending_match = {"home": m["home"], "away": m["away"], "round": s.round_index + 1, "label": s.round_label(s.round_index)}
+	var h := str(gs.pending_match["home"])
+	var a := str(gs.pending_match["away"])
+	gs._pending_build = {"at_home": s.round_at_home(s.round_index, h, a), "seed": s.next_seed(seed_n), "finals": false,
+			"weather": s.weather_day(h, a, s.round_index)}
+	gs._build_pending_sim()
+	gs.pending_phase = "regular"
+	gs.pending_label = str(gs.pending_match["label"])
+	gs.last_results = []
+	gs.last_match = {}
+
+
+## Everything a match holds that can be written down (its squads by id, not the players themselves).
+static func _record(sim) -> Dictionary:
+	var out := {}
+	for q in sim.get_property_list():
+		if (int(q["usage"]) & PROPERTY_USAGE_SCRIPT_VARIABLE) == 0 or str(q["name"]) == "squads":
+			continue
+		var v = sim.get(q["name"])
+		if v is Object or v is Callable or v == null:
+			continue
+		out[str(q["name"])] = v
+	out["#ground"] = [sim.squads[0].ground.map(func(x): return str(x["id"])), sim.squads[1].ground.map(func(x): return str(x["id"]))]
+	out["#bench"] = [sim.squads[0].bench.map(func(x): return str(x["id"])), sim.squads[1].bench.map(func(x): return str(x["id"]))]
+	return out
+
+
+static func _put_back(sim, rec: Dictionary) -> void:
+	for side in 2:
+		var by := {}
+		for x in sim.squads[side].ground + sim.squads[side].bench:
+			by[str(x["id"])] = x
+		var g: Array = (rec["#ground"][side] as Array).filter(func(i): return by.has(i)).map(func(i): return by[i])
+		var b: Array = (rec["#bench"][side] as Array).filter(func(i): return by.has(i)).map(func(i): return by[i])
+		sim.squads[side].ground.assign(g)
+		sim.squads[side].bench.assign(b)
+	for k in rec:
+		if not str(k).begins_with("#") and k in sim:
+			sim.set(k, rec[k])
+
+
+static func _keep(walk: SceneTree, name: String, what: Dictionary) -> void:
+	var f := FileAccess.open("%s_%s.state" % [walk.out, name], FileAccess.WRITE)
+	if f != null:
+		f.store_string(var_to_str(what))
+
+
+static func _kept(name: String) -> Dictionary:
+	var f := FileAccess.open(DIR + name + ".state", FileAccess.READ)
+	if f == null:
+		print("MISSING state ", name)
+		return {}
+	return str_to_var(f.get_as_text())
+
+
+static func _match(walk: SceneTree, vs: String, n: int) -> void:
+	_prepare(walk, vs)
+	var name := "%s_%s_q%d" % [walk.gs.my_club, vs, n]
+	if n == 0:
+		return
+	if _on():
+		for i in n:
+			walk.gs.pending_sim.run_quarter()
+		_keep(walk, name, _record(walk.gs.pending_sim))
+	else:
+		var rec := _kept(name)
+		if not rec.is_empty():
+			_put_back(walk.gs.pending_sim, rec)
+
+
+static func _full_time(walk: SceneTree, vs: String, how: String, tag: String, label: String) -> void:
+	var gs = walk.gs
+	var name := "%s_%s_%s" % [gs.my_club, vs, how]
+	_prepare(walk, vs)
+	var me := 0 if str(gs.pending_match["home"]) == str(gs.my_club) else 1
+	var res := {}
+	if _on():
+		for t in 40:
+			_prepare(walk, vs, 100 + t)
+			for i in 4:
+				gs.pending_sim.run_quarter()
+			var r: Dictionary = gs.pending_sim.result()
+			var by := int(r["score"][me]) - int(r["score"][1 - me])
+			if (how == "win" and by >= 13) or (how == "loss" and by <= -13) or (how == "close" and by > 0 and by <= 6) \
+					or (how == "draw" and absi(by) <= 4):
+				res = r
+				break
+		if res.is_empty():
+			print("MISSING result ", name)
+			res = gs.pending_sim.result()
+		if how == "draw":
+			_level(res)
+		res = res.duplicate(true)
+		_keep(walk, name, res)
+	else:
+		res = _kept(name)
+		if res.is_empty():
+			return
+	res["round"] = int(gs.pending_match["round"])
+	res["label"] = str(gs.pending_match["label"]) if label == "" else label
+	if tag != "":
+		res["tag"] = tag
+	gs._clear_pending()
+	gs.last_match = res
+	gs.last_results = [res]
+	gs.last_pos_before = gs.my_position()
+	gs.last_phase = "regular"
+	gs.last_label = str(res["label"])
+	gs.review_requested = true
+
+
+## A close match made level by behinds in the last quarter (the one state the dice rarely give).
+static func _level(res: Dictionary) -> void:
+	var by := int(res["score"][0]) - int(res["score"][1])
+	var low := 0 if by < 0 else 1
+	for i in absi(by):
+		res["behinds"][low] += 1
+		res["score"][low] += 1
+		res["q_behinds"][3][low] += 1
+		res["quarters"][3][low] += 1
+	res["winner"] = -1
+	res["margin"] = 0
+
+
+## Plays on, answering no call, until `upto` events have been shown or the break comes. Without the engine the recorded
+## quarter's events are shown to the screen one by one.
+static func _live(walk: SceneTree, upto: int) -> void:
+	var m = walk.scene
+	if not _on():
+		var vs := str(m._res["away"]) if str(m._res["home"]) == str(walk.gs.my_club) else str(m._res["home"])
+		var rec := _kept("%s_%s_q1" % [walk.gs.my_club, vs])
+		if m.find_child("CoachBox", true, false) != null:
+			m._close_coach()
+		var n := 0
+		for ev in rec.get("events", []):
+			if n >= upto:
+				break
+			n += 1
+			m._on_event(ev)
+		await _wait(walk, 10)
+		return
+	await run(walk, "start")
+	var pitch = m.get("_pitch")
+	var sim = walk.gs.pending_sim
+	pitch.set_speed(4.0)
+	var guard := 0
+	while guard < 5000 and m.find_child("CoachBox", true, false) == null and int(m.get("_playback_event_index")) < upto:
+		guard += 1
+		var mo = m.get("_moment_overlay")
+		if mo != null and is_instance_valid(mo) and not sim.pending_moment.is_empty():
+			m.call("_on_moment_choice", int(sim.pending_moment.get("default", 0)))
+			await _wait(walk, 2)
+			continue
+		if pitch.playing:
+			pitch._process(0.1)
+		await walk.process_frame
+	await _wait(walk, 8)
+
+
+## Plays on until the n-th call is up.
+static func _call(walk: SceneTree, nth: int) -> void:
+	if not _on():
+		return
+	var m = walk.scene
+	await run(walk, "start")
+	var pitch = m.get("_pitch")
+	var sim = walk.gs.pending_sim
+	pitch.set_speed(4.0)
+	var seen := 0
+	var guard := 0
+	while guard < 9000:
+		guard += 1
+		var mo = m.get("_moment_overlay")
+		if mo != null and is_instance_valid(mo) and not sim.pending_moment.is_empty():
+			seen += 1
+			if seen >= nth:
+				await _wait(walk, 40)
+				print("CALL ", sim.pending_moment.get("kind", ""), " ", sim.pending_moment.get("key", ""))
+				return
+			m.call("_on_moment_choice", int(sim.pending_moment.get("default", 0)))
+			await _wait(walk, 2)
+			continue
+		if m.find_child("CoachBox", true, false) != null:
+			await run(walk, "start")
+			continue
+		if pitch.playing:
+			pitch._process(0.1)
+		await walk.process_frame
+	print("MISSING call ", nth)
+
+
+## The set-shot call from one of the spots the match kicks from (capture_set_shot.gd's own way).
+static func _set_shot(walk: SceneTree, key: String) -> void:
+	if not _on():
+		return
+	var m = walk.scene
+	await run(walk, "start")
+	m.set("_skipping", true)
+	m.get("_pitch").release_all()
+	m.set("_skipping", false)
+	var sim = walk.gs.pending_sim
+	var me := int(m.get("_my_side"))
+	var mine: Array = sim.squads[me].ground
+	var theirs: Array = sim.squads[1 - me].ground
+	var shooter: Dictionary = mine.filter(func(p): return str(p["role"]) == "FWD")[0]
+	var feeder: Dictionary = mine.filter(func(p): return str(p["role"]) == "MID")[0]
+	var defender: Dictionary = theirs.filter(func(p): return str(p["role"]) == "DEF")[0]
+	var band := {}
+	for b in load("res://scripts/sim/MatchSim.gd").set_bands(0.34):
+		if str(b["key"]) == key:
+			band = b
+	sim.pending_moment = {}
+	sim.moment_side = me
+	var goal_line := float((load("res://scripts/sim/Ratings.gd") as GDScript).get_script_constant_map()["T"]["goal_line"])
+	sim._offer_set_shot(me, (1.0 if me == 0 else -1.0) * (goal_line - float(band["metres"])), shooter, defender, band, feeder)
+	m.call("_show_moment")
+	await _wait(walk, 60)
+
+
+static func _hurt(walk: SceneTree) -> void:
+	var gs = walk.gs
+	var side: Dictionary = gs.current_side()
+	for at in [["MID", 1], ["DEF", 3]]:
+		var ids: Array = side.get(at[0], [])
+		if ids.size() > int(at[1]):
+			var man = gs.list_player(str(ids[int(at[1])]))
+			man["injury_weeks"] = 3
+			man["injury_kind"] = "hamstring"
+
+
+## Every option of every call with what it gains and costs, printed (to size the option rows).
+static func _texts(walk: SceneTree) -> void:
+	var gs = walk.gs
+	var sim = gs.pending_sim
+	var me := 0 if str(gs.pending_match["home"]) == str(gs.my_club) else 1
+	var CR = load("res://scripts/sim/CoachReport.gd")
+	var GO = load("res://scripts/sim/GateOdds.gd")
+	var MN = load("res://scripts/ui/match/MatchNotes.gd")
+	for k in ["balanced", "attacking", "defensive", "contest", "controlled"]:
+		print("PLAN ", k, " | ", CR.plan_label(k), " | ", CR.plan_parts(k), " | ", GO.plan_texts_for(sim.squads[me], k, "perfect"), " | ", gs.plan_fit_short(sim.squads[me].ground, k), " | ", gs.plan_known_line(k))
+	for k in ["steady", "fire_up", "calm", "heat"]:
+		print("PEP ", k, " | ", GO.pep_texts(k))
+	var spare = sim._roaming_interceptor(1 - me) if sim.has_method("_roaming_interceptor") else {}
+	var g: Array = sim.squads[me].ground
+	for k in ["man", "loose", "cover", "both"]:
+		print("DEF ", k, " | ", GO.defence_texts(k, g[0], g[1], spare if not spare.is_empty() else g[2]), " | ", MN.defence_setup_line(k, "Aaaa", "Bbbb", "Cccc"))
+	for k in ["focus_mid", "focus_fwd", "focus_def"]:
+		print("FOCUS ", k, " | ", GO.focus_texts(k, "Caleb Serong"), " | ", GO.focus_texts(k, ""))
+	print("TAG ", GO.tag_break_texts("Finn Callaghan", "Hayden Young", 21, 29), " | ", GO.tag_break_texts("", "", 0, 0, "", "Finn Callaghan", 29))
+	var BT = load("res://scripts/sim/BreakTalks.gd")
+	print("SIT ", BT.gate_texts("sit", 1, "Serong"), BT.edge_lines("sit", 1.0, "", 60))
+	print("SPEECH ", BT.gate_texts("speech", 0))
+	print("SKIP ", GO.skip_line(1), " || ", GO.skip_line(2))

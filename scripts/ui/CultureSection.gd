@@ -8,9 +8,14 @@ extends RefCounted
 ##
 ## Layout: three words about us, and how we got here (director, 2026-10-13).
 
-## Under the title, what culture touches and what it costs (P-63), true to the
-## effects in data/culture_effects.json: Standards and Togetherness cut both ways.
-const TRADE_OFF_LINE := "Culture tilts your list: how quickly legs recover, how much ball the group wins at stoppages and how players take a missed game, who stays and joins, and how fast young players come on. Let standards slip or the group split and it costs you."
+## Under the title, what culture touches, an icon and a few words each (StakeIcons.OF), and
+## what it costs (P-63), true to the effects in data/culture_effects.json: Standards and
+## Togetherness cut both ways.
+const TOUCHES := [["legs", "How quickly legs recover"], ["role", "Ball won at stoppages"],
+		["morale", "How a missed game is taken"], ["contract", "Who stays and who joins"],
+		["development", "How fast young players come on"]]
+## What it costs, under them.
+const COST_LINE := "Let standards slip or the group split and it costs you."
 ## The strand emblems: a square this size, tinted this far towards the club's colour.
 const ICON := 48.0
 ## How far the strand emblems are tinted toward the club's colour.
@@ -39,10 +44,8 @@ static func build(wide: bool) -> VBoxContainer:
 	var title := UiKit.section("%s culture" % _short(club))
 	title.name = "CultureTitle"
 	sec.add_child(title)
-	# What it costs and what it buys, in one line (P-63).
-	var plain := UiKit.lbl(TRADE_OFF_LINE, UiKit.BODY, UiKit.TEXT)
-	plain.name = "CultureTradeOff"
-	sec.add_child(plain)
+	# What it buys and what it costs (P-63).
+	sec.add_child(_trade_off(wide))
 	var cards: BoxContainer = UiKit.hbox(UiKit.GAP) if wide else UiKit.vbox(UiKit.GAP)
 	for d in data:
 		cards.add_child(_strand_card(d, club))
@@ -53,6 +56,23 @@ static func build(wide: bool) -> VBoxContainer:
 	sec.add_child(how)
 	sec.add_child(_dated_list(data, wide))
 	return sec
+
+
+## What culture touches, two abreast on a phone and in one row on a PC, then what it costs.
+static func _trade_off(wide: bool) -> VBoxContainer:
+	var v := UiKit.vbox(UiKit.GAP)
+	v.name = "CultureTradeOff"
+	var grid := GridContainer.new()
+	grid.columns = TOUCHES.size() if wide else 2
+	grid.add_theme_constant_override("h_separation", UiKit.Space.PAD)
+	grid.add_theme_constant_override("v_separation", UiKit.Space.CLOSE)
+	for t in TOUCHES:
+		var one := UiParts.stake(str(t[0]), str(t[1]), "", UiKit.label_ink())
+		one.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		grid.add_child(one)
+	v.add_child(grid)
+	v.add_child(UiKit.lbl(COST_LINE, UiKit.BODY, UiKit.TEXT))
+	return v
 
 
 ## The strands as the section shows them: id, label, words, the reasons
@@ -180,7 +200,10 @@ static func _dated_list(data: Array, wide: bool) -> GridContainer:
 	v.add_theme_constant_override("h_separation", UiKit.Space.WIDER)
 	v.add_theme_constant_override("v_separation", UiKit.GAP)
 	if items.is_empty():
-		v.add_child(UiKit.lbl("Nothing has moved it yet.", UiKit.BODY, UiKit.TEXT))
+		# A grid gives a line only the width it asks for, and a wrapping line asks for none.
+		var none := UiKit.lbl("Nothing has moved it yet.", UiKit.BODY, UiKit.TEXT)
+		none.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		v.add_child(none)
 	for i in order:
 		var it: Dictionary = items[i]
 		var row := UiKit.hbox(UiKit.Space.PAD)

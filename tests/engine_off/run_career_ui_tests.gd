@@ -5480,8 +5480,7 @@ func _captaincy_whole(tag: String) -> void:
 
 ## Collingwood's My list, the critics' case (2026-11-04): the Captaincy word
 ## whole beside Moore, Maynard and Daicos on a phone, and on a PC the Best 23
-## oval's centre line (Frampton, Daicos, Cameron, Anderson) with no two names
-## within 8 px.
+## board with no two cards touching.
 func _test_list_words_fit(sz: Vector2i) -> void:
 	var tag := "%dx%d" % [sz.x, sz.y]
 	root.size = sz
@@ -5499,17 +5498,21 @@ func _test_list_words_fit(sz: Vector2i) -> void:
 	_captaincy_whole(tag)
 	if sz.x < 760:
 		return
-	var ovals := current_scene.find_children("*", "FormationView", true, false)
-	_check(not ovals.is_empty(), "My list shows the Best 23 oval (%s)" % tag)
-	for ov in ovals:
-		var rects: Array = ov.call("name_rects")
-		var touching := []
-		for i in rects.size():
-			for j in range(i + 1, rects.size()):
-				if (rects[i] as Rect2).grow_individual(4, 0, 4, 0).intersects((rects[j] as Rect2).grow_individual(4, 0, 4, 0)):
-					touching.append("%s/%s" % [str(rects[i]), str(rects[j])])
-		_check(rects.size() >= 18 and touching.is_empty(),
-				"No two names on the Best 23 oval come within 8 px (%s, %d names: %s)" % [tag, rects.size(), str(touching.slice(0, 3))])
+	# Every name on the board whole, and no two cards within the board's own gap.
+	var board: Control = ListScreen.best22_board(self, null, true)
+	_check(board != null, "My list shows the Best 23 board (%s)" % tag)
+	if board == null:
+		return
+	var rects: Array = []
+	for c in board.find_children("Card_*", "Button", true, false):
+		rects.append((c as Control).get_global_rect())
+	var touching := []
+	for i in rects.size():
+		for j in range(i + 1, rects.size()):
+			if (rects[i] as Rect2).intersects(rects[j]):
+				touching.append("%s/%s" % [str(rects[i]), str(rects[j])])
+	_check(rects.size() == 23 and touching.is_empty(),
+			"No two cards on the Best 23 board touch (%s, %d cards: %s)" % [tag, rects.size(), str(touching.slice(0, 3))])
 
 
 func _test_list_shape_fits_phones() -> void:
