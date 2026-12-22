@@ -2211,8 +2211,8 @@ static func _kit_edges(m: Mesh) -> Mesh:
 	return out
 
 
-## How far in from the armholes the guernsey has an inside (m).
-const LINING := 0.16
+## How far in from the armholes the guernsey has an inside (m): seen through the back of the armhole, arms up for a mark.
+const LINING := 0.24
 ## CUSTOM1.w on that inside: the shader draws it as if further from the camera than the skin round the armholes, which it
 ## moves back too (TUCK). Left where it was, it drew over the shoulder: a dark hole on top of it, arms up.
 const LINED := 1.2

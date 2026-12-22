@@ -492,7 +492,7 @@ void fragment() {
 		if (back) {
 			jumper = mix(jumper, vec3(0.92, 0.92, 0.9), smoothstep(-aa, aa, min(e.x, e.y)));
 		}
-	} else if (number >= 0) {
+	} else if (number >= 0 && kit_edge.w < 1.1) {  // not on the cloth's inside (Oval3D.LINED)
 		vec3 under = dn >= 100 ? jumper : base;
 		vec4 num = number_on_back(number, g, under, false, dn >= 100, g_dx, g_dy);
 		jumper = mix(jumper, num.rgb, num.a);

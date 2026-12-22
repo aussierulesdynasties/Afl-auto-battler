@@ -2819,7 +2819,22 @@ func _test_clash_guernsey_3d() -> void:
 	_check(painted, "Every club has its home and clash pictures, drawn on")
 	_check(lossless, "Guernsey pictures are stored without compression, so colour edges stay clean")
 	_check(bound, "Every clash collar has its width")
+	for code in ["FRE", "WBD"]:
+		m = _clash_material(code)
+		_check((m.get_shader_parameter("kit_collar_end") as Vector3).x > 0.0, "%s's away collar stops short of the front" % code)
+	_check((_clash_material("STK").get_shader_parameter("kit_collar_end") as Vector3).x == 0.0, "St Kilda's away collar runs all the way round")
+	_check((_clash_material("WBD").get_shader_parameter("kit_lip") as Color).a > 0.0, "The Bulldogs' away collar has its red inside edge")
 	_check(GameDB.club_clash_kit("SYD").is_empty(), "Sydney has no clash guernsey on file, so they wear their own")
+
+
+## A club's away guernsey as the 3D player wears it.
+func _clash_material(code: String) -> ShaderMaterial:
+	var oval := Oval3D.new()
+	var kit := GameDB.club_guernsey(code).duplicate()
+	kit["today"] = GameDB.club_clash_kit(code)
+	var m: ShaderMaterial = oval._kit(kit)
+	oval.free()
+	return m
 
 
 ## Settings > Graphics (Oval3DQuality): High is the look as built; Low draws every supporter as a

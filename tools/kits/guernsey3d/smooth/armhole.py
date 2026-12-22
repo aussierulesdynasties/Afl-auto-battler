@@ -7,7 +7,7 @@ from neckcurve import neck_line
 from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import dijkstra, connected_components
 OUT=WORK+'new/'
-DBG=0; BAND=.028; HARM=3.6; SPAN=4.5; UNDER=.085; THICK=.0035; KEEP=.30
+DBG=0; BAND=.028; HARM=3.6; SPAN=4.5; UNDER=.17; THICK=.0035; KEEP=.30
 CH=('n','t','col','uv','uv2','c0','c3')
 def rings(tri):
     """The open edges as simple rings: two that touch at one point are two."""
@@ -293,6 +293,7 @@ def run(club,verbose=True):
         P=pwc[l]; Q=np.concatenate([P+(np.roll(P,-1,0)-P)*s for s in (0,.25,.5,.75)]); d,_=cKDTree(Q).query(V[cv]); D[cv]=np.minimum(D[cv],d)
         rg=np.linalg.norm(P-(np.roll(P,1,0)+P+np.roll(P,-1,0))/3,axis=1); lines.append((len(l),round(rg.max()*1e3,1)))
     # the skin carries on under the cloth's edge: the same triangles, just under it, moving as the body moves
+    # (UNDER in: 8.5 cm was too little, arms up for a mark the armhole gapes at the back and the crowd showed through him)
     ut=cloth[(D[cloth]<UNDER).all(1)&(D[cloth]<UNDER).any(1)]
     um={}
     byplace={}

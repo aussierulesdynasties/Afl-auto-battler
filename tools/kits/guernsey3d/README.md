@@ -66,6 +66,10 @@ The scripts are in `smooth/`.
     The clash pictures the same, after the home ones (some wear the home design in other colours), from the clubs' flat drawings and
     photos: `python smooth/redraw_clash.py kits_clash.png ORIGINAL.png kits_today.png`. Its HALF and TURN say how the way round the
     body lies in the picture, measured off the finished cuts, so a stripe is straight on the cloth and its ends meet at the side.
+    A club on a flat pattern (St Kilda, North) is laid on it through the cut itself: both scripts need `KIT_WORK` with
+    `new/CODE.json` and `.bin` (step 9) and the shop photos in `ref/`. Fremantle's away side panels are traced from the photo
+    (`tools/kits/marks/fre_side.png`). A collar that stops short of the front (Fremantle, Bulldogs away) is not painted: the
+    csv's `collar_end` says where it ends and `collar_lip` gives a second colour inside it.
 12. The game's pictures: `python tools/kits/guernsey3d/edges.py` -> `assets/oval3d/kits_today/CODE.png`, `kits_clash/CODE.png`
     (distances to the colour edges, up to four colours: the csv's `colours`). Keep them imported Lossless: graphics-card
     compression runs one colour's edge into the next and every edge goes ragged. A new club's picture goes in
