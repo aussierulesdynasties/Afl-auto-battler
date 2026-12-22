@@ -15,8 +15,8 @@ const FROM := Vector2(0.0, 3.5)
 const LEAD := -36.0
 const LEAD_FROM := 8.5
 const LEAD_PACE := 0.2
-## Men who would run past him, or across the close camera, as he runs off: "side number" -> where each starts.
-const ASIDE := {"1 18": Vector2(2.0, -9.0), "0 41": Vector2(44.0, -12.0)}
+## Men who would run past him, or across a close camera, as he runs off: "side number" -> where each starts.
+const ASIDE := {"1 18": Vector2(2.0, -9.0), "0 41": Vector2(44.0, -12.0), "1 9": Vector2(1.0, -4.0), "1 26": Vector2(42.0, 12.0)}
 
 var d                        # MatchDirector
 var oval                     # Oval3D, null when only the director is wanted
@@ -24,6 +24,8 @@ var ids: Array = []          # tokens: kicker, marker, teammate, the next man
 var to := Vector2.ZERO       # where the teammate takes the handball
 var off := Vector2.ZERO      # where the marker is as it leaves his fist
 var lead := LEAD             # deg: the line he runs onto the ball on
+var lead_from := LEAD_FROM   # m: from how far
+var early := false           # he is moving straight away, gets there first and is pulling up as the ball comes
 var _back := Vector2.ZERO
 var _placed := false
 
@@ -91,7 +93,9 @@ func step(dt: float) -> bool:
 		# spot behind. He and the clearing man kick with the drop punt captured off film, not the older kick.
 		_placed = true
 		var on := _back * cos(deg_to_rad(lead)) + Vector2(_back.y, -_back.x) * sin(deg_to_rad(lead))
-		_put(ids[1], LAND - on * LEAD_FROM)
+		_put(ids[1], LAND - on * lead_from)
+		if early:
+			d.tokens[ids[1]]["move_rest"] = 1.0
 		_put(ids[2], to)
 		for id in range(d.tokens.size()):
 			var tag := "%d %d" % [int(d.tokens[id]["side"]), int(d.tokens[id]["num"])]
@@ -113,9 +117,12 @@ func step(dt: float) -> bool:
 	return _placed
 
 
-## Stand token `id` at `at`, still.
+## Stand token `id` at `at`, still, whatever he was at done with (a stop he had just ended kept the marker from
+## setting off as he does, and he jogged there early and stood waiting for the ball).
 func _put(id: int, at: Vector2) -> void:
 	var t: Dictionary = d.tokens[id]
 	t["pos"] = at
 	t["vel"] = Vector2.ZERO
+	t.erase("move")
+	t.erase("move_rest")
 	load("res://scripts/ui/match/MatchMotion.gd").set_goal(t, at, 0.0, true)

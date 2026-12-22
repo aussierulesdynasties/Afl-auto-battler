@@ -12,7 +12,7 @@ const DT := 1.0 / 60.0
 var _checks := 0
 var _failures: Array[String] = []
 var _stage: Script
-var _ran := []    # a frame each: [in the take, [hips, left boot, right boot]] (_note)
+var _ran := []    # a frame each: [in the take, [hips, left boot, right boot], the way his hips face] (_note)
 
 
 func _initialize() -> void:
@@ -25,6 +25,7 @@ func _run() -> void:
 	_t("_test_when")
 	_t("_test_its_files_agree")
 	_t("_test_one_take")
+	_t("_test_pulling_up")
 	print(Ran.line("Mark turn", self))
 	quit(0 if _failures.is_empty() else 1)
 
@@ -86,7 +87,8 @@ func _note(st, who: int, clip: String) -> void:
 	var at := []
 	for bone in ["pelvis", "ball_l", "ball_r"]:
 		at.append(st.oval.to_local(skel.global_transform * skel.get_bone_global_pose(skel.find_bone(bone)).origin))
-	_ran.append([str((st.oval.anim._once[who] as Dictionary).get("anim", "")) == clip, at])
+	_ran.append([str((st.oval.anim._once[who] as Dictionary).get("anim", "")) == clip, at,
+			st.oval.anim._yaw_of(st.oval.anim._hips_world(p).basis)])
 
 
 ## How much farther over the ground his hips go in frame `i` than in the one before.
@@ -134,6 +136,19 @@ func _joins() -> void:
 			if maxf(now.y, was.y) < 0.06:
 				slid += Vector2(now.x - was.x, now.z - was.z).length()
 	_check(slid < 0.15, "The boot he has down as it ends stays down (it slid %.2f m)" % slid)
+	_never_wild(b)
+
+
+## He never whips round in one frame (he spun 159 degrees as the take ended, when it had broken into a stop) and
+## neither boot goes under the grass (10 cm, part way from his run into the take).
+func _never_wild(b: int) -> void:
+	var spun := 0.0
+	var low := 1.0
+	for i in range(1, mini(b + 20, _ran.size())):
+		spun = maxf(spun, absf(angle_difference(_ran[i - 1][2], _ran[i][2])))
+		low = minf(low, minf(_ran[i][1][1].y, _ran[i][1][2].y))
+	_check(spun < deg_to_rad(20.0), "He never whips round (%.0f degrees in a frame at most)" % rad_to_deg(spun))
+	_check(low > -0.01, "Neither boot goes under the grass (%.3f m at the lowest)" % low)
 
 
 ## The shortest man on the ground and the tallest meet the ball with their hands and send it off their fist where
@@ -229,4 +244,30 @@ func _test_one_take() -> void:
 	if here:
 		_joins()
 		_sizes(st, clip, rel)
+	st.oval.queue_free()
+
+
+## The ball comes as he is pulling up, there before it: the take breaks into his stop, and he is still himself as it ends.
+func _test_pulling_up() -> void:
+	var st = _stage.new(root, 131.0, 9.0, "plain")
+	st.early = true
+	var who: int = st.ids[1]
+	var clip: String = st.oval.anim.TURN_CLIP
+	var here := ResourceLoader.exists(load("res://scripts/ui/match/Oval3D.gd").TURN_GLB)
+	_ran.clear()
+	var was := ""
+	var b := -1
+	for i in 3600:
+		var doing := str((st.d.tokens[who].get("move", {}) as Dictionary).get("name", ""))
+		if not st.step(DT):
+			continue
+		_note(st, who, clip)
+		if _ran[-1][0]:
+			was = doing if b < 0 else was
+			b = _ran.size() - 1
+		if (b >= 0 and _ran.size() > b + 20) or _ran.size() > 400:
+			break
+	_check(not here or was.begins_with("stop_"), "He is pulling up as the ball reaches him (%s)" % was)
+	if here:
+		_never_wild(b)
 	st.oval.queue_free()
