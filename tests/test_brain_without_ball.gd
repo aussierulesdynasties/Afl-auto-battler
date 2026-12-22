@@ -44,6 +44,7 @@ func run() -> void:
 	_t("_test_own_job_changing_is_new_to_him")
 	_t("_test_mid_goes_where_the_ball_will_be")
 	_t("_test_the_man_sooner_to_the_drop_goes_for_it")
+	_t("_test_a_beaten_man_goes_at_the_man_who_will_have_it")
 	_t("_test_he_keeps_running_for_a_ball_he_will_still_meet")
 	_t("_test_he_and_the_ball_get_there_together")
 	_t("_test_he_does_not_slow_as_he_takes_it")
@@ -1146,6 +1147,62 @@ func _test_the_man_sooner_to_the_drop_goes_for_it() -> void:
 						"%s he goes (%s), the other does not as the first (%s)" % [says, minds[sooner].why, minds[other].why])
 				var theirs := 18 - own + _slot_index("C")
 				_check(minds[theirs]._gets_there_first(w.view(theirs), side) == sooner, "%s theirs see him as the first" % says)
+
+
+## The tap is going to one of theirs on his run. A man who would come to the ball after that one has had it and
+## gone goes at him, on his run, and not at the grass where it comes down; the man taking it changes nothing of
+## that run, so he has nothing to answer then. A man who would still be on him as he takes it goes for the ball.
+## From all round him, 3 to 6 m off, standing: how many have got to him a second after he takes it.
+func _test_a_beaten_man_goes_at_the_man_who_will_have_it() -> void:
+	var d = _d()
+	var bb = _cls("BrainBall")
+	if d == null or bb == null or _cls("BrainPlayer") == null:
+		return
+	var him := 18 + _slot_index("C")
+	var me := _slot_index("C")
+	var reach := float(d.need("tackle_reach"))
+	var bad: Array = []
+	var at_him := 0
+	var for_ball := 0
+	var got_to := 0
+	for far: float in [1.0, 3.0, 4.5, 6.0]:
+		for turn in 8:
+			var from := Vector2.RIGHT.rotated(TAU * float(turn) / 8.0) * far
+			var w = _after_the_hit([[him, Vector2.ZERO], [me, from]])
+			if w == null:
+				return
+			var his: BrainMovement = w.men[him]["move"]
+			var mine: BrainMovement = w.men[me]["move"]
+			his.set_velocity(Vector2(-5.0, 0.0))
+			his.set_target(Vector2(-40.0, 0.0))
+			w.ball.launch(Vector3(2.0, 0.0, 3.2), Vector3(-9.5, 0.0, -1.0))
+			var says := "%.1f m off, at %d degrees" % [far, 45 * turn]
+			for n in w.think_every:
+				w.step()
+			var goes_at := is_inf(mine.pace) and mine.target.distance_to(his.pos) < 0.5
+			while w.ok() and w.over == "" and int(w.ball.mode) != bb.Mode.HELD and w.now() < 3.0:
+				w.step()
+			if not w.ok() or int(w.ball.mode) != bb.Mode.HELD:
+				bad.append("%s: nobody took it %s" % [says, _said(w)])
+				continue
+			var gap := mine.pos.distance_to(his.pos)
+			if int(w.ball.holder) == me or not goes_at:
+				for_ball += 1
+				if int(w.ball.holder) == him and gap > reach + float(d.need("gather_reach")):
+					bad.append("%s: he goes for the ball and is %.1f m off him as he takes it" % [says, gap])
+				continue
+			at_him += 1
+			var near := gap
+			for n in 40:
+				w.step()
+				near = minf(near, mine.pos.distance_to(his.pos))
+				if n == w.think_every and mine.carry_left() > 0.0:
+					bad.append("%s: the man taking it is news to him" % says)
+			got_to += 1 if near <= reach else 0
+	print("  a man beaten to the tap: %d go at the man, %d for the ball; %d of those at him have got to him a second after he takes it" % [
+			at_him, for_ball, got_to])
+	_check(bad.is_empty(), "he goes at the man who will be gone with it, else for the ball: %s" % str(bad.slice(0, 4)))
+	_check(at_him > for_ball and for_ball > 0 and got_to > 0, "some do each: %d, %d, %d" % [at_him, for_ball, got_to])
 
 
 ## A world after the hit with the men in `there` ([man, place]) standing where it says and
