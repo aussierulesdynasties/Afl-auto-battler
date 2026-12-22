@@ -111,8 +111,12 @@ func _put(i: int, at: Vector2, vel: Vector2) -> void:
 	_director.tokens[i]["vel"] = vel
 
 
-## Every case at once, each on its own strip of ground.
+## Every case at once, each on its own strip of ground. All 36 stand apart first, so that nobody is moved into place
+## while his bodies are still on from where he was built.
 func _play() -> void:
+	for f in range(20):
+		await process_frame
+		_oval.sync(DT)
 	var next := [0, 18]
 	var go := {}
 	for c in range(CASES.size()):
