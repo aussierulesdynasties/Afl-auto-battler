@@ -230,6 +230,8 @@ const SURROUNDS := {
 			# gates.glb (tools/grounds/mcg/gates.py): the seven public gates, built to the 2022-26 photos
 			# rail.glb (tools/grounds/mcg/rail.py): the railway beside the south-west plaza, its tracks, masts and
 			# tunnel cuttings in 3D
+			# (22 Dec) their painted walls drew white in the sun, as the stadium's own did (MATERIAL_FIX, paint_white)
+			"building_tint": Color(0.72, 0.72, 0.72),
 			"models": ["gates.glb", "rail.glb"],
 			"open_parts": ["gate_paving", "gate_grass_bank", "gate_step", "rail_ballast", "rail_sleeper"],
 			# The ring lies on the real land: gates.glb's plazas follow it too, from the walls out (the model's own
@@ -369,26 +371,28 @@ const MATERIAL_FIX := {
 		"tread_light": {"albedo_color": Color(1.002, 0.997, 1.023), "metallic_specular": 0.0},
 		"tread_light_riser": {"albedo_color": Color(0.829, 0.814, 0.829), "metallic_specular": 0.0},
 		"roof_white": {"metallic": 0.0, "roughness": 0.9, "albedo_color": Color(0.84, 0.84, 0.8)},
-		"roof_grey": {"metallic": 0.0, "roughness": 0.9, "albedo_color": Color(0.8, 0.8, 0.76)},
+		"roof_grey": {"metallic": 0.0, "roughness": 0.9, "albedo_color": Color(0.72, 0.72, 0.684)},
 		"roof_teal": {"albedo_color": Color(0.72, 0.86, 0.8)},
 		# The north roof all the way round, the MCC's roof top too (Google Earth 2026): one pale band, a warm pale sheet
 		# (Earth 196, 198, 192 ponsford, 206, 205, 200 olympic) and a near-white mint inner band (191, 205, 199 and
 		# 189, 202, 197), fitted per channel on the whole band in both views (three fits); matte, so the sky's blue does not tint it at
 		# a low angle (r2: a dark blue-teal band, 108, 148, 157, over a grey-blue sheet). The walkways along the masts: the
 		# sheet's own colour, a shade darker.
-		"roof_north": {"metallic": 0.0, "roughness": 1.0, "metallic_specular": 0.2, "albedo_color": Color(1.111, 1.118, 1.171)},
-		"roof_mint": {"metallic": 0.0, "roughness": 1.0, "metallic_specular": 0.2, "albedo_color": Color(1.228, 1.164, 1.205)},
-		"roof_walk": {"metallic": 0.0, "roughness": 1.0, "metallic_specular": 0.2, "albedo_color": Color(0.944, 0.95, 0.995)},
+		"roof_north": {"metallic": 0.0, "roughness": 1.0, "metallic_specular": 0.2, "albedo_color": Color(0.733, 0.738, 0.773)},
+		"roof_mint": {"metallic": 0.0, "roughness": 1.0, "metallic_specular": 0.2, "albedo_color": Color(0.835, 0.792, 0.819)},
+		"roof_walk": {"metallic": 0.0, "roughness": 1.0, "metallic_specular": 0.2, "albedo_color": Color(0.642, 0.646, 0.677)},
 		# the north's clear band seen from below: clear sheeting, so the sky and the steel above show through it, dimmed by
 		# the sheet's colour (a multiply over what is behind: its transmission); its top (roof_mint) is drawn from above
 		# only (FRONT_ONLY) and still casts its shadow
 		"roof_soffit_c": {"transparency": BaseMaterial3D.TRANSPARENCY_ALPHA, "blend_mode": BaseMaterial3D.BLEND_MODE_MUL,
 				"shading_mode": BaseMaterial3D.SHADING_MODE_UNSHADED, "disable_fog": true, "albedo_color": Color(1.0, 1.0, 1.0)},
 		# The roof's underside sheets (roof_soffit_n, roof_soffit_s0..s3, mb.py ALIAS: main's roof_soffit paint and texture) and
-		# its steel (roof_rafter, roof_rafter_n: main's steel_dark) take no fix here. Fitted on R2 (night): held at main's
+		# its north steel (roof_rafter_n: main's steel_dark) take no fix here. Fitted on R2 (night): held at main's
 		# values until the P02 day-photo fit (43fdc94f 13 Dec 20:32). The end trusses and the hung box (roof_end, roof_pa) are
 		# main's steel_dark too (mb.py ALIAS), untinted; the guy strut and the cabinet (roof_strut, roof_cab) are main's
 		# steel_galv, its paint below copied by name.
+		# (22 Dec) the south roof's trusses are near-black blue steel in the sun too (photos 06, 07); ours caught it as pale wedges.
+		"roof_rafter": {"metallic": 0.0, "roughness": 0.9, "metallic_specular": 0.0, "albedo_color": Color(0.55, 0.58, 0.62)},
 		"roof_strut": {"metallic": 0.0, "roughness": 0.55, "albedo_color": Color(0.9, 0.9, 0.88)},
 		"roof_cab": {"metallic": 0.0, "roughness": 0.55, "albedo_color": Color(0.9, 0.9, 0.88)},
 		# The north stands' masts and ties: pale painted tubes in Google Earth, not dark galvanised.
@@ -397,7 +401,31 @@ const MATERIAL_FIX := {
 		# grey; the stair towers are raw grey precast (Gates 4, 5, 7), they rendered near white.
 		# (b2, 13 Dec) paints <= 1: was 1.8 (linear, on the white tile's 238 = 0.855 -> 1.54, above white); the tile is
 		# the paint. Refit after the light.
-		"paint_white": {"albedo_color": Color(1.0, 1.0, 1.0)},
+		# (22 Dec) Under the present light the sunlit outside drew flat white (255) on every pale paint: roof, towers,
+		# walls, steel. Filmed at 1.0, 0.75, 0.55 and 0.40 of each paint, these are the strengths that land on the 2019
+		# aerial and Google Earth: the towers' white about 225, the roof sheet about 200, no wall over about 232. The
+		# north roof's three sheets above were taken down the same way (x 0.66 and 0.68), the grey roofs x 0.9.
+		"paint_white": {"albedo_color": Color(0.68, 0.68, 0.68)},
+		"roof_fascia": {"albedo_color": Color(0.68, 0.68, 0.68)},
+		"steel_white": {"albedo_color": Color(0.72, 0.72, 0.72)},
+		"tower_steel": {"albedo_color": Color(0.72, 0.72, 0.72)},
+		"tower_num": {"albedo_color": Color(0.72, 0.72, 0.72)},
+		"backclad": {"albedo_color": Color(0.72, 0.72, 0.72)},
+		"skylight": {"albedo_color": Color(0.72, 0.72, 0.72)},
+		"mast_grey": {"albedo_color": Color(0.9, 0.9, 0.9)},
+		"deck_roof": {"albedo_color": Color(0.78, 0.78, 0.78)},
+		"conc_light": {"albedo_color": Color(0.85, 0.85, 0.85)},
+		"pon_fascia": {"albedo_color": Color(0.75, 0.75, 0.75)},
+		"fac_gate": {"albedo_color": Color(0.7, 0.7, 0.7)},
+		"fac_neblock": {"albedo_color": Color(0.62, 0.62, 0.62)},
+		"fac_plant": {"albedo_color": Color(0.66, 0.66, 0.66)},
+		"fac_endpale": {"albedo_color": Color(0.66, 0.66, 0.66)},
+		"fac_swpale": {"albedo_color": Color(0.72, 0.72, 0.72)},
+		"fac_nwblock": {"albedo_color": Color(0.7, 0.7, 0.7)},
+		"fac_posterblk": {"albedo_color": Color(0.7, 0.7, 0.7)},
+		"fac_east": {"albedo_color": Color(0.7, 0.7, 0.7)},
+		"fac_mural": {"albedo_color": Color(0.7, 0.7, 0.7)},
+		"fac_box": {"albedo_color": Color(0.8, 0.8, 0.8)},
 		"fac_stair": {"albedo_color": Color(0.92, 0.88, 0.82)},
 		# The MCC's walls under its slabs, matched to photo 01 from its own spot (fence camera, step 1), each measured on
 		# its own pixels: glass about (69, 75, 76), the concourse's ceiling (45, 44, 45), the soffits of L3 and the lounge
@@ -790,14 +818,17 @@ const SEAT_COLOURS := {
 	# bake (0.713, 0.924, 1.0) clipped them to white. Now the brightest paint at which those sunlit chairs stay under white
 	# in f21's own view (their brightest quarter 148, 194, 201), which puts the shaded rows of that view at 20, 62, 76
 	# (07's covered rows 19, 44, 62). The right block keeps its paint: in f21 it reads as it did (43fdc94f 16 Dec)
-	"seat_mcg_sw_l3": Color(0.295, 0.465, 0.537), "seat_mcg_sw_l3r": Color(0.694, 0.676, 0.694),
-	"seat_mcg_sw_l2b": Color(0.25, 0.465, 0.67), "seat_mcg_sw_l2br": Color(0.86, 0.90, 0.97),
+	"seat_mcg_sw_l3": Color(0.295, 0.465, 0.537), "seat_mcg_sw_l3r": Color(0.532, 0.499, 0.503),
+	"seat_mcg_sw_l2b": Color(0.25, 0.465, 0.67), "seat_mcg_sw_l2br": Color(0.25, 0.465, 0.67),   # blue right along since (05, 2024)
 	# (e5) the right block's L2a: photo R2's teal (2022, overcast), the sRGB median of its front rows (x 195-625 y 1783-1826:
 	# 40, 56, 75), the most open rows, as the Ponsford's middle tier took its open tiers' value; its back rows read 16, 24, 33
 	# (the ledge's and L3's shade, the light's), the whole block 24, 37, 54. Bearings 194-228 are not in R2: 07 (2013)
 	# showed blue there. The stand's main L2a (to 194) keeps 07's navy
 	"seat_mcg_sw_l2a": Color(0.03, 0.05, 0.25), "seat_mcg_sw_l2ar": Color(0.225, 0.24, 0.33),  # (C 21:50, 43fdc94f 23:56) main's colour at these seats by position: main's navy (its lower tier reaches 4.9 m; these rows sit 4.5-6.8), as R2, 05 and 07 show
-	"seat_mcg_sw_l1": Color(0.40, 0.47, 0.51), "seat_mcg_sw_l1r": Color(0.44, 0.46, 0.40),
+	"seat_mcg_sw_l1": Color(0.40, 0.47, 0.51),
+	# (22 Dec) the right block is a warm, pinkish beige on L1 and L3, each photo read against a white in the same picture:
+	# 05 (2024, lights) red/green 1.42 and 1.25, 07 (sun) 1.13 and 1.16; ours drew L1 a pale green (1.07) and L3 white
+	"seat_mcg_sw_l1r": Color(0.482, 0.447, 0.415),
 	# Marvel Stadium by level (tools/grounds/marvel/seats.py): neutral grey, as photos of the bowl show them (2026-11-22).
 	"seat_marvel_lo": Color8(110, 112, 116), "seat_marvel_mid": Color8(110, 112, 116), "seat_marvel_up": Color8(110, 112, 116),
 	# The MARVEL letters' red (outside audit 2026-11-28, "bright scarlet"): measured against the grey seats beside them,
@@ -2765,6 +2796,8 @@ static func slice_big_meshes(root: Node, at := [SLICE_OVER, SLICES]) -> void:
 			piece.transform = mi.transform
 			piece.material_override = mi.material_override
 			piece.cast_shadow = mi.cast_shadow
+			if mi.has_meta("faces"):   # its one-sided and shadowless sheets (FRONT_ONLY, NO_SHADOW) stay so
+				piece.set_meta("faces", mi.get_meta("faces"))
 			parent.add_child(piece)
 		parent.remove_child(mi)
 		mi.queue_free()
@@ -3629,12 +3662,13 @@ static func _sign_depth(model: Node) -> void:
 ## double-sided, so these are marked in each mesh's "faces" meta (3: front face only, its shadow from both). The MCG's
 ## clear band: its top (roof_mint, every normal up) seen from above as before, nothing from below, where the sky shows
 ## through the clear sheet's underside (roof_soffit_c, see MATERIAL_FIX).
-const FRONT_ONLY := {"mcg": ["roof_mint"]}
+## (22 Dec) nth_glass: the glazed strip under the north roof's edge, for the outside only (north_wall.py).
+const FRONT_ONLY := {"mcg": ["roof_mint", "nth_glass"]}
 ## Steel that throws no sun shadow (faces 4): the MCG's white steel standing 56-61 m up behind the roof's front edge
 ## (ray cast from the match camera, 30 May 15:15) cut the sun passing over that edge into a few big diagonal bars across
 ## open sun. The real shadow (Commons "2024 Essendon v Hawthorn", 16 Mar 2024 16:19) is a deep solid one with a fine
 ## grid along its sunward edge, so solid-only is the closer of the two (43fdc94f 15 Dec 12:05; the grid is later).
-const NO_SHADOW := {"mcg": ["steel_white"]}
+const NO_SHADOW := {"mcg": ["steel_white", "mast_grey"]}
 ## The dark bezel drawn round a big screen's lit picture, a share of its width (Oval3DScreens._Face.BEZEL where a ground
 ## sets none). 0 at the MCG: its LED face is built to R2's lit area (25.24 m) inside the housing's own dark frame, so a
 ## bezel drawn inside it as well made the lit picture small (R2: 979 v the photo's 1037 px across, ~10% short in height;

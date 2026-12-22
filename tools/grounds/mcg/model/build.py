@@ -5,6 +5,7 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 from mb import MB, rect, ccw, TILE, mat
 import roof_truss
+import gate3_blocks, north_wall, portholes, south_wall, towers
 import mccbay; mccbay.register()  # (MCCBAY 18 Dec, ORCH 13:24) the MCC face to the director's words
 D = json.load(open(os.path.join(HERE, 'mcg.json')))
 SEAM_ON = True  # (SEAM, 18 Dec) the Ponsford carried on to the MCC's cheek on every level (photo 02: nothing at 305)
@@ -13,40 +14,11 @@ if SEAM_ON:  # (SEAM) tiers(b): the Ponsford's 304.5 row held on to the seam, th
     _t5 = [r for r in D['tiers'] if abs(r[0] - 304.5) < 1e-6][0]
     D['tiers'] = ([r for r in D['tiers'] if abs(r[0] - 305.0) > 1e-6] + [[SEAM_B - 0.1] + list(_t5[1:])] +
                   [[SEAM_B] + list(r[1:]) for r in D['tiers'] if abs(r[0] - 305.0) < 1e-6])
-# (own F31, ORCH 19:50 "exterior glass boxes folding into the roof slab (triangle sliver sticking up, striped box hanging
-# off the edge)") the 110-114 glass block (the footprint's notch) stood 3.5 m over its neighbours' 22.5 deck, its two
-# lobes beside the notch a raised triangle and its walls a fin folding into the slab: now at its neighbours' deck. The
-# 114.3 and 122.6 stair towers' roofs lay at the deck (21.9 v 22.0), 4.4 m past its edge, a lid hanging off it: now
-# 25.0 as the 76.3/83.3 towers either side of their podium, each standing over the deck as a tower
-for _s in D['facade']:
-    if _s[:2] == [110, 114]: _s[2] = 22.5
-for _b in D['blocks']:
-    if _b[:2] in ([114.3, 116.8], [122.6, 125.0]): _b[4] = 25.0
-# (18 Dec B2 B4 B5 B6 B7 B8, roof) the east side at Gates 4 and 5 as the real building (photo 22, Google Earth): three
-# recesses open to the sky with real walls (glass at their backs, the east block's end walls pale with its window bands),
-# each gate tower's flank on its recess wall (Gate 4's south tower stood 1.9 m into its recess, B6; Gate 5's north tower
-# 0.8 m short of its corner, B2 B7), 2 cm proud of it. B18 = the footprint's corners' bearings, as env_corners rounds them
-B18 = {i: round(math.degrees(math.atan2(*D['osm']['shane_warne'][i])) % 360, 4) for i in (56, 58, 59, 61, 62, 63, 65, 67, 69, 70)}
 # (18 Dec B2 B7) Gate 5's recess: its south side square to the front on the north tower's line (corner 64 lay 0.95 deg
 # short of corner 65, the side a slant of glass beside the tower), 0.001 deg inside it so the corner reads alone
-_r64 = math.hypot(*D['osm']['shane_warne'][64]); _a64 = math.radians(B18[65] - 0.001)
+_b65 = round(math.degrees(math.atan2(*D['osm']['shane_warne'][65])) % 360, 4)
+_r64 = math.hypot(*D['osm']['shane_warne'][64]); _a64 = math.radians(_b65 - 0.001)
 D['osm']['shane_warne'][64] = [_r64 * math.sin(_a64), _r64 * math.cos(_a64)]
-print('B18b corner 64 on the Gate 5 tower line: b %.4f r %.2f' % (B18[65] - 0.001, _r64))
-B18_OFF = math.degrees(0.02 / 143.0)
-_i18 = [i for i, _b in enumerate(D['blocks']) if any(abs(_b[0] - x) < 1e-6 for x in (76.3, 83.3, 79.2, 114.3, 122.6, 117.0))]
-for _b in D['blocks']:
-    if _b[:2] == [83.3, 86.0]: _b[1] = round(B18[56] + B18_OFF, 4)
-    if _b[:2] == [114.3, 116.8]: _b[0] = round(B18[65] - B18_OFF, 4)
-    if _b[:2] == [122.6, 125.0]: _b[1] = round(B18[67] + B18_OFF, 4)
-B18_BLOCKS = {(D['blocks'][i][0], D['blocks'][i][1]) for i in _i18}  # the Gate 4 and 5 towers and podiums
-B18_REC = {(round(B18[56] + B18_OFF, 4), 1), (round(B18[65] - B18_OFF, 4), -1), (round(B18[67] + B18_OFF, 4), 1)}  # towers' recess flanks
-B18_U = (0.0931, 0.9069)  # fac_stair's window bands edge to edge: the real towers' glazed bays wrap their corners
-B18_FOLD = []
-_s0 = next(i for i, s in enumerate(D['facade']) if s[:2] == [74, 86]); _s1 = next(i for i, s in enumerate(D['facade']) if s[:2] == [130.5, 139.4])
-D['facade'][_s0:_s1] = [[74, B18[56], 22.0, 'fac_eglass2'], [B18[56], B18[58], 22.0, 'backglass'], [B18[58], B18[59], 22.5, 'fac_east'],
-                        [B18[59], 91.5, 22.5, 'fac_eslot'], [91.5, 101.4, 22.5, 'fac_east'], [101.4, 102.4, 22.5, 'fac_eslot'],
-                        [102.4, B18[63], 22.5, 'fac_east'], [B18[63], B18[65], 22.0, 'backglass'], [B18[65], B18[67], 22.0, 'backglass'],
-                        [B18[67], B18[69], 22.0, 'backglass'], [B18[69], B18[70], 21.0, 'fac_se'], [B18[70], 130.5, 21.0, 'fac_eslot']]
 
 
 def clear():
@@ -67,51 +39,11 @@ def pol(b, r):
     a = math.radians(b); return (r * math.sin(a), r * math.cos(a))
 
 
-def tower(mb, T):
-    x, y = T['xy']; zt = T['top']; hh = T['head_h']; zb = zt - hh; wt, wb = T['w_top'], T['w_bot']
-    n = 16
-    # the shaft's diameter by height (mcg.json tower_shaft [[z, diameter]]): 1.90 m across where photos R2 and the rail
-    # photo see it (52-59.5 m: R2's edge read 1.90 m at 0.027 m/px, the rail's 1.81-2.01 m at 0.15 m/px; ruled 13 Dec over
-    # the page's round "two metres"), 4.2 m at the foot ("The diameter reduces from 4.2 metres at the base to two metres
-    # at the top.", mcg.org.au/about/stadium-operations/light-towers, read 13 Dec); a straight taper between
-    prof = D.get('tower_shaft') or [[0.0, 2 * T['r_base']], [zb + 1.0, 2 * T['r_top']]]
-    p = lambda a, r, z: (x + r * math.cos(a), y + r * math.sin(a), z)
-    # one even patch of the paint_white tile on every face (tile px x 656-758, y 576-678: mean 235.9 = the whole tile's,
-    # std 2.5): the tile's 2 m repeat, darker toward its foot (row means 244 -> 216), drew a ring at 54 m and a seam on
-    # each face's edge (a "collar" at T6, R2 rows 70-100, 13 Dec); R2's shaft is smooth
-    suv = [(0.65, 0.35), (0.73, 0.35), (0.73, 0.43), (0.65, 0.43)]
-    for (za, da), (zc, dc) in zip(prof, prof[1:]):
-        for k in range(n):  # tapered round mast, one ring per profile step
-            a0, a1 = 2 * math.pi * k / n, 2 * math.pi * (k + 1) / n
-            mb.face([p(a0, da / 2, za), p(a1, da / 2, za), p(a1, dc / 2, zc), p(a0, dc / 2, zc)], 'paint_white', uv=suv)
-    # head faces the field centre; tilt < 0 leans its top toward the field so the lamps point down (GE n_n: top 5 m in)
-    dx, dy = -x, -y; L = math.hypot(dx, dy); f = np.array([dx / L, dy / L, 0.0]); s = np.array([-f[1], f[0], 0.0])
-    tl = math.radians(T['tilt']); up = np.array([0, 0, 1.0]) * math.cos(tl) - f * math.sin(tl)
-    nrm = f * math.cos(tl) + np.array([0, 0, 1.0]) * math.sin(tl)
-    c0 = np.array([x, y, zb]) + f * 0.6
-    def P(u, v, d=0.0):
-        w = wb + (wt - wb) * v / hh; return c0 + s * (u * w / 2) + up * v + nrm * d
-    q = [P(-1, 0), P(1, 0), P(1, hh), P(-1, hh)]
-    qb = [P(-1, 0, -0.9), P(1, 0, -0.9), P(1, hh, -0.9), P(-1, hh, -0.9)]
-    # the head tapers, so one UV quad bends the lamp grid along its diagonal: cut it into a fine grid instead
-    NU, NV = 8, 16
-    for i in range(NU):
-        for j in range(NV):
-            u0, u1, v0, v1 = i / NU, (i + 1) / NU, j / NV, (j + 1) / NV
-            g = lambda u, v, d: P(2 * u - 1, v * hh, d)
-            mb.face([g(u0, v0, 0), g(u1, v0, 0), g(u1, v1, 0), g(u0, v1, 0)], 'lamps',
-                    uv=[(u0, v0), (u1, v0), (u1, v1), (u0, v1)])                  # field side: lamp grid
-            mb.face([g(u0, v1, -0.9), g(u1, v1, -0.9), g(u1, v0, -0.9), g(u0, v0, -0.9)], 'lamps',
-                    uv=[(1 - u0, v1), (1 - u1, v1), (1 - u1, v0), (1 - u0, v0)])  # back of the head: lamp frame
-    for i in range(4):
-        j = (i + 1) % 4; mb.face([q[j], q[i], qb[i], qb[j]], 'paint_white')
-
-
 def build_all():
     clear(); col = bpy.context.scene.collection
     mb = MB('towers')
-    for T in D['towers']:
-        tower(mb, T)
+    for i, T in enumerate(D['towers']):
+        towers.tower(mb, T, i)  # (22 Dec) towers.py: the open frames and their 86 lamps
     mb.build(col)
     bowl_all(col)
 
@@ -998,7 +930,8 @@ WARNE_TOP_FALL = (-0.0710, 231.0, -0.0009, 229.48, 232.38)
 WARNE_L3BH = [(223.3, 30.35), (226.0, 32.8)]  # 2.33 m under the roof's soffit at r 124.2 through its ramp (223-226)
 WARNE_L3WT = [(222.99, 0.0), (223.0, 32.38), (226.0, 35.23)]  # (b3) its back wall's top there: 0.1 m into the roof's lifted soffit
 PON_LIP0 = 2  # (b3) the Ponsford's L3 front row one rise under its lip, sunk behind the balustrade (photo R2)
-PON_L3_ROWS = 35  # (s2) R2's rows from the ribbon to the parapet: the Ponsford's L3 back follows them (b250-298)
+PON_L3_ROWS = 34  # (s2) R2's rows from the ribbon to the parapet: the Ponsford's L3 back follows them (b250-298). (22 Dec) one
+# fewer: R2's 35th line is the last row's seat backs against the strip of sky, 0.8 m over their tread
 # (b3 seam) under the SW screen the rows keep the stand's own 0.65 going and run in under the housing's fascia: R2's row
 # period there is the stand's (16-17 display px at x 1700-1900; the 0.44 going that met the housing at r 120.5 drew
 # 18-19) and its seat tops meet the fascia's foot in one line (1078-1088 at x 1000-1850; the game's 1060-1066). The
@@ -8290,7 +8223,7 @@ def bowl_all(col):
     STEP = D.get('step', 0.5); bs = np.arange(0, 360, STEP)
     # the top tier's back runs 8 m inside tier_back (the roof's outer line before the roof's back edge was measured
     # in from Google Earth, 7b343ff): the tiers were not remeasured, so moving the roof edge must not move them
-    tb_ = periodic(D.get('tier_back', D['roof_outer']))
+    tb_ = periodic(D.get('tier_back', D['roof_outer'])); wb_ = periodic(D['warne_back'])
     fb = periodic(D['fence']); MCC_FB[:] = [fb]; ri = periodic(D['roof_inner']); ro = periodic(D['roof_outer']); rh = periodic(D['roof_h'])
     MCC['R0'] = float(fb(333.0)[0])  # the MCC rails' one u radius (fence at the plate's centre)
     tiers = periodic(D['tiers']); mats = D['mats']; tw_ = periodic(D['roof_teal_w'])
@@ -8306,7 +8239,9 @@ def bowl_all(col):
         rf = fb(b)[0]; rin = ri(b)[0]; rout = ro(b)[0]; h = rh(b)[0] + lip(b); rtb = tb_(b)[0] - 8  # top tier's back row
         if in_mcc(b): rtb = max(rtb, rf + MCC['L4'][0] + mcc_l4grid()[0] * mcc_l4grid()[1])  # one back row (one grid)
         ww = warne_w(b)
-        if ww > 0: rtb += ww * (warne_rtb(rf, rout) - rtb)
+        # (22 Dec) the rows' own line (warne_back, the roof edge they were fitted under): read off the roof's, they stretched
+        # half a row when the edge moved out at the city end, and 226 chairs hung over nothing
+        if ww > 0: rtb += ww * (warne_rtb(rf, wb_(b)[0]) - rtb)
         d1, z1, d2, zb2, zt2, e2, z2, d3, zb3, zt3, zback, zfac = tiers(b)
         pcap = None
         l12 = pon_l12_w(b) if ww <= 0 else 0.0; zbox = z2  # (b4) item 4: R2's L1 and L2 (its weight)
@@ -9063,7 +8998,8 @@ def bowl_all(col):
         wa = max(wr_(A) - 1.5, sb(A)); wb = max(wr_(Bs) - 1.5, sb(Bs))
         wa = backr(A['b'], wa); wb = backr(Bs['b'], wb)  # set-back stand wall (north gate terrace)
         fz = A['zfac']
-        for za, zb, m in back_bands(A['b'], fz, stand_top(A['b'], A['h'])):
+        # (22 Dec) behind the masts the outside wall is north_wall.py's, out at the roof's measured edge
+        for za, zb, m in () if north_wall.covers(0.5 * (A['b'] + (Bs['b'] if Bs['b'] >= A['b'] else Bs['b'] + 360))) else back_bands(A['b'], fz, stand_top(A['b'], A['h'])):
             mb.face([(*pol(A['b'], wa), za), (*pol(A['b'], wa), zb), (*pol(Bs['b'], wb), zb), (*pol(Bs['b'], wb), za)], m)
         # (C8W, builder 6, 18 Dec) builder 2's C8/C8b panel (this wall's underside closed at the facade's top, z 22) came out:
         # the facade stands in this wall's plane there now (facade_all), so there is no underside to close
@@ -10789,6 +10725,7 @@ def bowl_all(col):
         if hit_: c8put_(i_, pcs_); nn_ += 1
     print('(C8W) the aisle beside the raked wall: %d faces aisle_light -> the rows\' concrete, b %.2f-%.2f r %.2f-%.2f z %.2f-%.2f; '
           '%d tops, %d with a pale front edge; %d risers, %d with its lip' % (len(ia_), *ext_, len(tops_), nn_, len(ris_), nl_))
+    portholes.cut(mb, D['trusses']['b'])  # (22 Dec) portholes.py: the south stand's round windows
     mb.build(col)
     def l2_wall(A_):  # (j15 job 2) L2's wall standing on L1's floor (S[4] -> S[5]) as the mesh draws it: not the MCC's,
         # the Ponsford's lip (l12) nor a tower notch, nor where the box storeys' recess replaces it (bx, b 54-70)
@@ -10856,16 +10793,9 @@ def bowl_all(col):
                                      (lambda s: s['rin'] + tw(s), lambda s: zr(s, s['rin'] + tw(s)), lambda s: s['rout'], lambda s: s['h'] - s['ed'][0], matat('roof', A['b'])),
                                      (lambda s: s['rout'], lambda s: s['h'] - s['ed'][0], lambda s: s['rout'], lambda s: s['h'] - s['ed'][1], 'roof_fascia')] + under:
             mr.face([ring(Ar, ra(A), za(A)), ring(Ar, rb(A), zb_(A)), ring(Bs, rb(Bs), zb_(Bs)), ring(Bs, ra(Bs), za(Bs))][::-1], m)
-        if nn and not in_mcc(A['b']) and not in_mcc(Bs['b']) and 'stand_top_drop_north' in D:  # (16 Dec F27 glare, fec7e660)
-            # photo R2's strip of sky at the stand's back is 1.8 m (wall top ~35.2 to roof ~37.0): the back fascia comes down
-            # to it, so the low sun no longer shines through the 1.6 m over it onto the far seats
-            zo_ = lambda s: stand_top(s['b'], s['h']) + 1.8
-            if zo_(A) < A['h'] - A['ed'][1] - 0.05 and zo_(Bs) < Bs['h'] - Bs['ed'][1] - 0.05:
-                q_ = [ring(A, A['rout'], A['h'] - A['ed'][1]), ring(A, A['rout'], zo_(A)), ring(Bs, Bs['rout'], zo_(Bs)), ring(Bs, Bs['rout'], Bs['h'] - Bs['ed'][1])]
-                mr.face(q_, 'roof_fascia'); mr.face(q_[::-1], 'roof_fascia')
-                if abs(A['b'] - 31.0) < 0.26: print('OWNGLARE b %.2f back fascia %.2f -> %.2f (wall top %.2f)' % (A['b'], A['h'] - A['ed'][1], zo_(A), zo_(A) - 1.8))
         ka, kb = skirt(A['b']), skirt(Bs['b'])
-        if ka and kb:  # lower outer band past the roof's back edge (GE 3D: 31-34 m out to ~128 m, 210-228 deg)
+        if ka and kb:  # lower outer band past the roof's back edge (GE 3D: 31-34 m out to ~128 m, 210-228 deg). (22 Dec) no table
+            # ships: photo 07 sees sky through those bays' windows, and both 2026 Google Earth views show the edge running on
             ta, tb_ = ring(A, A['rout'], A['h'] - A['ed'][0]), ring(Bs, Bs['rout'], Bs['h'] - Bs['ed'][0])
             oa, ob = ring(A, ka[0], ka[1]), ring(Bs, kb[0], kb[1])
             ua, ub = ring(A, ka[0], ka[1] - SKIRT_T), ring(Bs, kb[0], kb[1] - SKIRT_T)
@@ -10898,7 +10828,7 @@ def bowl_all(col):
             mr.face([(*pol(b - da, r0), zr(r0)), (*pol(b + da, r0), zr(r0)), (*pol(b + db, r1), zr(r1)), (*pol(b - db, r1), zr(r1))][::-1], 'roof_north')
         b += math.degrees(RP / max(A['rin'], 1))
     roof_under(mr, secs, n, STEP)
-    clip_end_north(mr); north_end_truss(mr, secs, n, STEP)
+    clip_end_north(mr); north_end_truss(mr, secs, n, STEP); north_wall.eaves(mr, ro)
     mr.build(col)
     struct_all(col)
     screens_all(col)
@@ -10976,7 +10906,7 @@ def facade_all(mb, secs, fb, ri, ro, rh, tiers, matat):
     corners = env_corners(); cs = set(corners)
     brk = set(np.round(np.arange(0, 360, STEP), 4)) | cs | {round(s_[0] % 360, 4) for s_ in D['facade']}
     for u in D.get('undercroft', []): brk |= {round(u[0], 4), round(u[1], 4)}
-    brk |= {round(B18[56] - 0.001, 4), round(B18[67] - 0.001, 4)}  # (18 Dec B6 B4) the recess walls radial (the corner's own bearing reads the recess's back)
+    brk |= set(south_wall.SPAN)
     brk |= set(GSS_APEX)  # the GSS block's folded point is a footprint corner too (a 14 deg turn, under the 15 deg sharp-corner test)
     fbs = np.array(sorted(brk))
     fp = np.full(len(fbs), np.nan)
@@ -10995,6 +10925,7 @@ def facade_all(mb, secs, fb, ri, ro, rh, tiers, matat):
     wb_ = np.array([s['b'] for s in secs]); wr_ = np.array([backr(s['b'], max(min(s['rfp'], s['rout']) - 1.5, s['S'][12][0])) for s in secs])
     for A in F:
         A['rdk'] = min(max(A['rout'] - 8, float(np.interp(A['b'], wb_, wr_, period=360))), A['rfp'])
+        if north_wall.covers(A['b']): A['rdk'] = min(A['rdk'], north_wall.wall_r(A['b']) - 0.1)  # (22 Dec) the decks run in to the wall behind the masts
     # (C8W, builder 6, 18 Dec) his C8 'hole', then 'bandaid patchwork. lazy' (camera -135.1 17.2 42.4): at b 248.25-249.65
     # the facade stood on the footprint (r 131.4-132.0) 5.2 m in front of the stand's upper back wall (bowl_all's wa,
     # z 22 up), a flat panel between them. The facade now stands in that wall's plane: one wall from the plaza to the top.
@@ -11038,6 +10969,16 @@ def facade_all(mb, secs, fb, ri, ro, rh, tiers, matat):
         c8m_.append((A['b'], A['rfp'])); A['rfp'] = c8wall_(A['b']); A['rdk'] = min(A['rdk'], A['rfp'])
     print('(C8W) facade in the upper wall\'s plane: turns at b %.2f (r %.3f -> %.3f); %s' % (C8W_B[0], X1_['rfp'], X2_['rfp'],
           ', '.join('b %.4f r %.3f -> %.3f' % (b_, r0_, c8wall_(b_)) for b_, r0_ in c8m_)))
+    # (22 Dec) from the north-east glass box round to the city end the building stands as measured (south_wall.py), not on
+    # the footprint: no wall, corner strip, deck or end wall of this one's there
+    own_ = lambda A_: south_wall.SPAN[0] - 1e-6 <= A_['b'] < south_wall.SPAN[1] - 1e-6
+    sb_ = lambda X: max((X.get('rw', X['rout']) if X.get('bankx') else min(X['rfp'], X['rout'])) - 1.5, X['S'][12][0] + 0.04)
+    sw_ = sorted(((X['b'], backr(X['b'], sb_(X))) for X in secs if south_wall.SPAN[0] - 1.0 <= X['b'] <= south_wall.SPAN[1] + 1.0), key=lambda x_: x_[0])
+    south_wall.trim(mb, sw_, north_wall.trim); south_wall.build(mb, sw_, pol(X1_['b'], X1_['rfp']))
+    north_wall.trim(mb, 'north wall', lambda b, z: north_wall.limit(b, z) if north_wall.covers(b) else None)
+    north_wall.behind_screen(mb, next(s for s in D['screens'] if not s.get('flagpoles')))
+    zu_ = np.array([s['h'] - s['ed'][1] for s in secs]); north_wall.build(mb, lambda b: facseg(b)[2], lambda b: float(np.interp(b, wb_, zu_, period=360)))
+    gate3_blocks.build(mb)
     n = len(F); P3 = lambda b, r, z: (*pol(b, r), z)
     for i in range(n):  # distance along the wall from each facade segment's start
         A = F[i]
@@ -11091,7 +11032,7 @@ def facade_all(mb, secs, fb, ri, ro, rh, tiers, matat):
             else: fu = lambda s_, sa=sa, sb=sb, cl=cl, cr=cr: face_u(m, s_, sa, sb, cl, cr, False)
             for k in range(fa, fz_):
                 A = F[k]; Bs = F[(k + 1) % n]; s0 = A['s']; s1 = sb if k + 1 == fz_ else Bs['s']
-                if A.get('c8w') == 1 and Bs.get('c8w') == 2: continue  # (C8W) the Ponsford end wall's face: the stand draws it
+                if own_(A) or A.get('c8w') == 1 and Bs.get('c8w') == 2: continue  # (C8W) the Ponsford end wall's face: the stand draws it
                 ua = fu(s0); ub = fu(s1)
                 a0 = P3(A['b'], A['rfp'], 0.0); b0 = P3(Bs['b'], Bs['rfp'], 0.0); a1 = P3(A['b'], A['rfp'], fz); b1 = P3(Bs['b'], Bs['rfp'], fz)
                 uc = next((u for u in D.get('undercroft', []) if u[0] <= A['b'] < u[1]), None)
@@ -11131,11 +11072,10 @@ def facade_all(mb, secs, fb, ri, ro, rh, tiers, matat):
     # wall each side of the edge, 3 cm proud of the facade, full face height (from the slab up over an open floor)
     for k in range(n):
         if round(F[k]['b'], 4) not in cs: continue
-        if 84.0 < F[k]['b'] < 131.0 and ({F[(k - 1) % n]['fm'], F[k]['fm']} & {'backglass', 'fac_eglass2'}): continue  # (18 Dec B2 B4 B7)
         Pc = F[k]; Pv = F[(k - 1) % n]; Pn = F[(k + 1) % n]; kc = pol(Pc['b'], Pc['rfp'])
         out = np.array(pol(Pc['b'], 1.0)) - np.array(pol(Pc['b'], 0.0)); out = out / np.linalg.norm(out) * 0.03
         for Q, Sd in ((Pv, Pv), (Pn, Pc)):  # Sd: the section whose face this half sits on
-            if {Q.get('c8w'), Pc.get('c8w')} == {1, 2}: continue  # (C8W) no strip on the end wall's face
+            if own_(Sd) or {Q.get('c8w'), Pc.get('c8w')} == {1, 2}: continue  # (C8W) no strip on the end wall's face
             kq = np.array(pol(Q['b'], Q['rfp'])) - np.array(kc); Lq = np.linalg.norm(kq)
             if Lq < 1e-3: continue
             e = np.array(kc) + kq / Lq * min(C / 2, Lq) + out; c0 = np.array(kc) + out
@@ -11154,7 +11094,7 @@ def facade_all(mb, secs, fb, ri, ro, rh, tiers, matat):
             mb.face(q, mm, uv=uv); mb.face(q[::-1], mm, uv=uv[::-1])
     for k in range(n):  # block roofs (decks) and the end walls where the next block is lower or higher
         A = F[k]; Bs = F[(k + 1) % n]; fz = A['zfac']; gz = Bs['zfac']
-        if A.get('c8w') == 1 and Bs.get('c8w') == 2: continue  # (C8W) one bearing: no deck between X1 and X2
+        if own_(A) or A.get('c8w') == 1 and Bs.get('c8w') == 2: continue  # (C8W) one bearing: no deck between X1 and X2
         a1 = P3(A['b'], A['rfp'], fz); b1 = P3(Bs['b'], Bs['rfp'], fz)
         c0 = P3(A['b'], A['rdk'], fz); c1 = P3(Bs['b'], Bs['rdk'], fz)
         if A['dk'] in ('solar', 'terrace'):  # panels / paving only on the front 9 m of the block roof, plain roof behind
@@ -11170,41 +11110,6 @@ def facade_all(mb, secs, fb, ri, ro, rh, tiers, matat):
             q = [P3(Bs['b'], Bs['rfp'], lo), P3(Bs['b'], Bs['rfp'], top), P3(Bs['b'], Bs['rdk'], top), P3(Bs['b'], Bs['rdk'], lo)]
             uv = [(u0, lo / tv), (u0, top / tv), (u1, top / tv), (u1, lo / tv)]
             mb.face(q, hm, uv=uv); mb.face(q[::-1], hm, uv=uv[::-1])
-    # (18 Dec B8, director "uneven randomly placed geometry", ORCH "one deck, real parapets") the east block's deck as the
-    # real one (Google Earth's plan): one level over the block between its two end walls, a 1.0 m parapet 0.25 m thick
-    # on its edge all round (end walls, front, and its two steps over the glass links' lower roofs), both ends in the
-    # stand's back wall; the recesses either side open to the sky (the 17 Dec covers came out)
-    kp_ = [k for k in range(n) if B18[58] - 1e-6 <= F[k]['b'] <= B18[63] + 1e-6]
-    fb_ = np.array([A['b'] for A in F]); fr_ = np.array([A['rfp'] for A in F])
-    po_ = [np.array(pol(F[kp_[0]]['b'], F[kp_[0]]['rdk']))] + [np.array(pol(F[k]['b'], F[k]['rfp'])) for k in kp_] + [np.array(pol(F[kp_[-1]]['b'], F[kp_[-1]]['rdk']))]
-    PZ_ = max(F[k]['zfac'] for k in kp_); sg_ = []
-    for p_, q_ in zip(po_, po_[1:]):
-        e_ = q_ - p_; L_ = np.linalg.norm(e_)
-        if L_ < 0.01: sg_.append(None); continue
-        e_ = e_ / L_; nv_ = np.array([-e_[1], e_[0]]); m_ = (p_ + q_) / 2 + nv_ * 0.5
-        bt_ = math.degrees(math.atan2(*m_)) % 360
-        if np.hypot(*m_) > float(np.interp(bt_, fb_, fr_)) - 1e-3 or facseg(bt_)[2] < PZ_ - 0.01: nv_ = -nv_  # the deck's side
-        sg_.append(nv_)
-    PT_, PH_ = 0.25, 1.0; npf_ = 0
-    for i_ in range(len(po_) - 1):
-        nv_ = sg_[i_]
-        if nv_ is None: continue
-        zt_ = PZ_; o0_, o1_ = po_[i_], po_[i_ + 1]
-        def inner_(j_, nv_=nv_):  # the inner line's corner: where this face's and its neighbour's offset lines meet
-            nb_ = sg_[j_ - 1] if 0 < j_ <= len(sg_) and j_ - 1 != i_ else (sg_[j_] if j_ < len(sg_) and j_ != i_ else None)
-            p_ = po_[j_] + nv_ * PT_
-            if nb_ is None or abs(nv_[0] * nb_[1] - nv_[1] * nb_[0]) < 1e-3: return p_
-            d1_ = np.array([-nv_[1], nv_[0]]); d2_ = np.array([-nb_[1], nb_[0]]); q_ = po_[j_] + nb_ * PT_
-            s_ = np.linalg.solve(np.array([d1_, -d2_]).T, q_ - p_); return p_ + d1_ * s_[0]
-        i0_, i1_ = inner_(i_), inner_(i_ + 1)
-        for q_, mm_ in (([(*o0_, zt_), (*o1_, zt_), (*o1_, zt_ + PH_), (*o0_, zt_ + PH_)], 'cs_fac_east'),
-                        ([(*i0_, zt_), (*i1_, zt_), (*i1_, zt_ + PH_), (*i0_, zt_ + PH_)], 'conc_light'),
-                        ([(*o0_, zt_ + PH_), (*o1_, zt_ + PH_), (*i1_, zt_ + PH_), (*i0_, zt_ + PH_)], 'conc_light')):
-            L_ = math.dist(q_[0][:2], q_[1][:2]); tq_ = TILE.get(mm_, (6.0, 6.0))
-            uv_ = [(0, q_[0][2] / tq_[1]), (L_ / tq_[0], q_[1][2] / tq_[1]), (L_ / tq_[0], q_[2][2] / tq_[1]), (0, q_[3][2] / tq_[1])]
-            mb.face(q_, mm_, uv=uv_); mb.face(q_[::-1], mm_, uv=uv_[::-1])
-        npf_ += 1
-    print('B18 east deck parapet: %d faces, b %.2f-%.2f, z %.1f, ends r %.2f %.2f' % (npf_, F[kp_[0]]['b'], F[kp_[-1]]['b'], PZ_ + PH_, F[kp_[0]]['rdk'], F[kp_[-1]]['rdk']))
     # (17 Dec B9, director's camera over the NE screen) the deck carried in to the NE screen housing's sloping back: between
     # the housing's foot (r 131.6-132.1, z 24) and the deck's front edge (r 132.1-133.5, z 27) a 0.5-1.5 m slot ran down into
     # the building's empty inside (b 56.8-67.2; from above the void, sky colour, showed through it)
@@ -11229,7 +11134,6 @@ def facade_all(mb, secs, fb, ri, ro, rh, tiers, matat):
             mb.face([(*i0_, fz), (*o0_, fz), (*o1_, fz), (*i1_, fz)][::-1], A['dk'] if A['dk'] not in ('solar', 'terrace') else 'roof_grey')
             nf_ += 1; bf_ += [b0_, b1_]
         if nf_: print('B9 deck carried in to the NE screen housing: %d pieces, b %.2f-%.2f' % (nf_, min(bf_), max(bf_)))
-    # (18 Dec B2 B7) the 110-114 recess open to the sky as the real one: its 17 Dec cover is out
     # (F08) the Ponsford L3 corner block's stair against the NE glass (b 55.77-56.90, r 110.8-122.3): a handrail down its
     # middle, 1.0 m over its nosing line, black posts each two rows, so the stair reads as the block's way in
     bh_, zr_ = 56.33, (lambda r: 14.33 + (min(r, 121.27) - 110.80) * 0.6205 + 1.0)
@@ -11267,25 +11171,6 @@ def ray_line(b, p, q):
     """distance along bearing b's ray from the centre to the infinite line through p and q"""
     d = np.array(pol(b, 1.0)); p = np.array(p, float); e = np.array(q, float) - p
     return float(np.linalg.solve(np.array([[d[0], -e[0]], [d[1], -e[1]]]), p)[0])
-
-
-def b18_box():
-    """(18 Dec B8, ORCH "plant boxes square to it") the 91-109 plant box's front parallel to the east block's front
-    (footprint 59-60-61-62), 2.0 m in from it all along; the front's two turns are its exact vertices"""
-    P = [np.array(D['osm']['shane_warne'][i], float) for i in (59, 60, 61, 62)]; L = []
-    for p, q in zip(P, P[1:]):
-        e = (q - p) / np.linalg.norm(q - p); nv = np.array([-e[1], e[0]])
-        if nv @ ((p + q) / 2) > 0: nv = -nv
-        L.append((p + 2.0 * nv, q + 2.0 * nv))
-    V = []
-    for (p1, q1), (p2, q2) in zip(L, L[1:]):
-        s = np.linalg.solve(np.array([q1 - p1, -(q2 - p2)]).T, p2 - p1); V.append(p1 + s[0] * (q1 - p1))
-    vb = [round(math.degrees(math.atan2(*v)) % 360, 4) for v in V]; B18_FOLD.extend(vb)
-    BLOCK_FRONT[(91.0, 109.0)] = lambda b, L=L, vb=vb: ray_line(b, *(L[0] if b < vb[0] else L[1] if b < vb[1] else L[2]))
-    print('B18 plant box front square to the block: turns at %s, r %.2f %.2f %.2f' % (vb, ray_line(91.0, *L[0]), ray_line(vb[1], *L[1]), ray_line(109.0, *L[2])))
-
-
-b18_box()
 
 
 def gss_fold():
@@ -11340,7 +11225,10 @@ def back_under(b):
     test, x 160-400), at y 836 at x 300, where the old 4.9 m drop put the sheet's back edge at 957 (121 px low, below
     R2's top seat backs). With the wall at r 124.2 (the stands builder's 28 rows of 0.795 m), the edge sits at z ~35.1;
     the old drop would have forced the wall to r ~117 and 0.52 m rows. Returns (w, z in model metres) or None; w ramps
-    0 -> 1 -> 0 over the run's in and out bearings. No table ships: the R2 fit at b 223-238.6 was reverted (Ground
+    0 -> 1 -> 0 over the run's in and out bearings.
+    (22 Dec) The table now lifts the whole south roof's back edge to 28.9 m in the model: photos 06 and 07 (both cameras
+    solved) show 2.7 m of wall over the top row, with the round windows in it (portholes.py); ours showed half of it.
+    Before that no table shipped: the R2 fit at b 223-238.6 was reverted (Ground
     Orchestrator, 13 Dec 23:49): R2's camera reads ~1.2 m high in that corner and no other photo sees the underside."""
     for b0, b1, b2, b3, z in D.get('roof_back_under', []):
         bb = b % 360
@@ -11384,21 +11272,24 @@ def edge0(b, mcc_old=False):
             e = (2.0 + L, 4.5 + L)
         if MCC_ROOF_NORTH and not mcc_old:  # one roof: from the north's drops at each end of the MCC to its own
             rel = mcc_rel(b); t = min(1.0, min(rel, (MCC['b1'] - MCC['b0']) % 360 - rel) / MCC_JOIN)
-            nt, nb_ = 0.8 + L, D.get('roof_under_drop_north', 4.5) + L
+            nt, nb_ = D.get('roof_drop_north', 0.8) + L, D.get('roof_under_drop_north', 4.5) + L
             e = (nt + t * (e[0] - nt), nb_ + t * (e[1] - nb_))
         return e
     # (12 Dec) the north's underside is nearly flat: photo R2 (2022) puts the sheet's back edge right of the west screen
     # at z 37.0 on the R2 camera's rays (x 1100-1300 of 1368, y 360-365), where a 4.5 m drop drew it 67 px low and
     # the clear band 55 px too tall (roof_under_drop_north)
-    if north_roof(b): return 0.8 + L, D.get('roof_under_drop_north', 4.5) + L
+    # (22 Dec) that sheet's back edge at 37.0 was lost when roof_h went up to 40: Google Earth (January 2026, four captures)
+    # shows the wings' back edge level with the Members', ours 2-3 m over it, so both drops now land there (roof_drop_north)
+    if north_roof(b): return D.get('roof_drop_north', 0.8) + L, D.get('roof_under_drop_north', 4.5) + L
     return 0.8 + L, 4.5 + L
 
 
 def stand_top(b, h):
     """The stand's top (its back wall and top tier's back) under the roof at bearing b, roof height h: the roof's back
-    underside, except on the north, where photo R2 shows an open strip of sky between the wall's top (z ~35.2) and the
-    now nearly flat roof (z ~37.0) (stand_top_drop_north; roof_under posts it)."""
-    if north_roof(b) and not in_mcc(b) and 'stand_top_drop_north' in D: return h - lip(b) - D['stand_top_drop_north']  # h has the lip in it
+    underside, except on the north, where a strip of sky shows between the last row's seats and the roof (photos 02, 10
+    and the members' one of 2022; roof_under posts it): there the wall stops just under the tops of those seats
+    (stand_top_north)."""
+    if north_roof(b) and not in_mcc(b): return periodic(D['stand_top_north'])(b)[0]
     if in_mcc(b) and 'roof_h_mcc_stand' in D and D['roof_h'] is not D['roof_h_mcc_stand']:
         # (17 Dec, R1) the MCC's roof front was raised 1.2 m level with the north's; its stand is worked out on the
         # heights it was approved on (t66d), so only the roof moves
@@ -11868,15 +11759,15 @@ def north_under(mr, at, P3, keep, deep):
                 if not ok(bl % 360) or raf_gap(bl, rg) < 1.2: continue
                 nheads.append((bl, rg - 0.71, zg - 0.6, bl))  # hung under the gantry, its face where v1's was
             ng = 3.2
-        if SF and 'stand_top_drop_north' in D and b >= sf_next:
+        if SF and b >= sf_next:
             # the open strip's glazed frame (13 Dec, round 8, 43fdc94f 19:46; R2 x 2195-2655: six mullions 92 px apart =
-            # 2.472 m at r 137.7-138.3 through R2's camera onto the posts' plane, the first at bearing 250.4975; a transom
-            # 2.32 m above the stand top, R2's line fitted at rms 0.31 px over 467 columns, z 35.92 +- 0.04 at all six)
+            # 2.472 m at r 137.7-138.3 through R2's camera onto the posts' plane, the first at bearing 250.4975; a transom,
+            # R2's line fitted at rms 0.31 px over 467 columns, z 35.92 +- 0.04 at all six)
             wa = backr(bb, max(min(A['rfp'], A['rout']) - 1.5, A['S'][12][0])); zt = stand_top(bb, A['h'])
             bm = sf_next % 360
             if good and not in_mcc(bm) and zs(wa) > zt + 0.2:  # (the MCC's strip is its own glass, mcc_strip_glass)
                 mr.beam(P3(bm, wa, zt), P3(bm, wa, zs(wa)), SF['w'], SF['w'], M)
-                zr = zt + SF['transom']; cur = P3(bm, wa, zr) if zr < zs(wa) - SF['w'] else None
+                zr = SF['transom_z']; cur = P3(bm, wa, zr) if zr < zs(wa) - SF['w'] else None
                 if cur is not None and sf_prev is not None:
                     mr.beam(sf_prev, cur, SF['w'], SF['w'], M)
                 sf_prev = cur
@@ -12479,6 +12370,7 @@ TWR_TOP = 41.42  # (b2) paint5 twr_front's top (z 6.3 at its foot): R2's glass t
 # (display 364 -> 346, y 76-220), the game's stood upright at 677. Cast on the tower's front (r 120.89, b3/tower_fit.py):
 # b 233.920 at z 40.41 rising 0.0696 deg/m to 234.32 at z 46.29, level above (49 rows, worst 0.05 deg). Its left side
 # (front, side, back, top, corner column) is cut on that line from z 40.41 up; under it the tower as it was
+SW_LOW = (123.6, 23.3)  # (22 Dec) the SW tower's back under z 23.3: within the stand's back wall (south_wall.py stands outside it)
 SW_TWR_LEAN = (40.41, 233.920, 0.0696, 46.29)
 
 
@@ -12681,10 +12573,14 @@ def screens_all(col):
             b1f, b1r = (sw_end_b(r0), sw_end_b(r1)) if skew else (b1, b1)
             Q4 = ([(b0, r0), (b1, r0)], [(b1r, r1), (b0, r1)], [(b0, r1), (b0, r0)], [(b1f, r0), (b1r, r1)])
             if slot:  # (i13) the bands cut at SW_TWR_LEAN's foot and knee: over the foot the left side leans
-                cuts = (SW_TWR_LEAN[0], SW_TWR_LEAN[3])
+                cuts = (SW_LOW[1], SW_TWR_LEAN[0], SW_TWR_LEAN[3])
                 bands = [(max(za, lo), min(zb_, hi), m) for za, zb_, m in bands for lo, hi in zip((-99,) + cuts, cuts + (99,))]
+                mb.face([(*pol(b0, SW_LOW[0]), SW_LOW[1]), (*pol(b1, SW_LOW[0]), SW_LOW[1]), (*pol(b1, r1), SW_LOW[1]), (*pol(b0, r1), SW_LOW[1])], 'scr_dark')
             for za, zb_, m in bands:
                 if zb_ <= za: continue
+                if slot:  # (22 Dec) outside it stands on the wall under it, no glass shaft down to the ground there (Google Earth)
+                    r1_ = SW_LOW[0] if zb_ <= SW_LOW[1] + 1e-6 else r1
+                    Q4 = ([(b0, r0), (b1, r0)], [(b1, r1_), (b0, r1_)], [(b0, r1_), (b0, r0)], [(b1, r0), (b1, r1_)])
                 lean_ = slot and za >= SW_TWR_LEAN[0] - 1e-6
                 Lb = lambda p, z: sw_twr_bl(z) if lean_ and abs(p - b0) < 1e-9 else p
                 if skew and b1f > b1:  # the front's strip past the atlas (its glass keeps R2's edge, x 2037): frame
@@ -12779,6 +12675,12 @@ def screens_all(col):
         for x, y in pts:
             d = x * u[0] + y * u[1]; z0 = zt - max(0.0, d - rtb) / max(rb - rtb, 1e-6) * (zt - zbk)
             mb.beam((x, y, z0), (x, y, S['post_top']), 0.25, 0.25, 'steel_galv')  # from the top, or the sloped back behind it  # poles: GE f045 (NE), f225 (SW)
+    # (22 Dec) from outside the housings and their towers are one dark cladding (Google Earth, both corners; Gate 7's
+    # photos): the light glass stays only on the faces that look at the field
+    for i, (f, m) in enumerate(zip(mb.F, mb.M)):
+        if m not in ('scr_glass', 'scr_frame', 'scr_dark'): continue
+        V = np.array([mb.V[k] for k in f]); c = V.mean(0); nn = np.cross(V[1] - V[0], V[2] - V[0]); r = math.hypot(c[0], c[1])
+        if np.linalg.norm(nn) > 1e-9 and r > 122.5 and (nn[:2] @ c[:2]) / (np.linalg.norm(nn) * r) > (0.2 if m == 'scr_dark' else -0.2): mb.M[i] = 'fac_blue'; mb.UV[i] = None
     mb.build(col)
 
 
@@ -12803,6 +12705,12 @@ def canopy_all(col, back=None):
         for a0, a1 in zip(np.linspace(b0, b1, 5), np.linspace(b0, b1, 5)[1:]):
             q = [P3(a0, r, z0), P3(a1, r, z0), P3(a1, r, z1), P3(a0, r, z1)]; mb.face(q, 'backglass'); mb.face(q[::-1], 'backglass')
             mb.face([P3(a0, r, z1), P3(a1, r, z1), P3(a1, r - 8, z1), P3(a0, r - 8, z1)], 'roof_grey')
+    for b0, b1, rt, zt, rb_, zb, m in D.get('lean_covers', []):  # (22 Dec) louvred covers leaning on the wall behind Gate 1 (photo 25)
+        bb = np.linspace(b0, b1, 6); tw_, th_ = TILE.get(m, (1, 1)); lv = math.hypot(rb_ - rt, zt - zb) / th_; pan = (b1 - b0) / 5 * math.pi / 180 * rb_ / tw_
+        for k, (a, c) in enumerate(zip(bb, bb[1:])):
+            mb.face([P3(a, rb_, zb), P3(a, rt, zt), P3(c, rt, zt), P3(c, rb_, zb)], m, uv=[(k * pan, 0), (k * pan, lv), ((k + 1) * pan, lv), ((k + 1) * pan, 0)])
+        for a, sg in ((b0, 1), (b1, -1)):
+            q = [P3(a, rb_, zb), P3(a, rt, zb), P3(a, rt, zt)]; mb.face(q[::sg], 'roof_grey'); mb.face(q[::-sg], 'roof_grey')
     for b0, b1, r0, r1, zt, fm, sm in D.get('blocks', []):  # stair towers and podiums standing out from the facade
         n = max(2, int(abs(b1 - b0) / 0.5) + 1); bb = np.linspace(b0, b1, n); kk = math.pi / 180
         rf = BLOCK_FRONT.get((b0, b1), lambda b, r1=r1: r1)  # front radius by bearing (an arc unless folded)
@@ -12822,7 +12730,7 @@ def canopy_all(col, back=None):
             print('C3 block buried, not drawn: %.1f-%.1f (front out of the facade at most %.2f m)' % (b0, b1, np.nanmax(out_)))
             continue
         if (b0, b1) in BLOCK_FRONT:  # folded front: its turn is an exact vertex, distances measured along the face
-            bb = np.array(sorted(set(bb) | {a for a in GSS_APEX + B18_FOLD if b0 < a < b1}))
+            bb = np.array(sorted(set(bb) | {a for a in GSS_APEX if b0 < a < b1}))
             sd = np.concatenate([[0.0], np.cumsum([math.dist(pol(a, rf(a)), pol(c, rf(c))) for a, c in zip(bb, bb[1:])])])
         else:
             sd = (bb - b0) * kk * r1
@@ -12830,16 +12738,11 @@ def canopy_all(col, back=None):
         whole = TILE.get(fm, (1, 1))[0] >= 0.8 * Lf; Cc = CORNER_C
         for (a0, a1), s0, s1 in zip(zip(bb, bb[1:]), sd, sd[1:]):  # front: its own whole windows, plain strip at both corners
             u0 = face_u(fm, s0, 0.0, Lf, Cc, Cc, whole); u1 = face_u(fm, s1, 0.0, Lf, Cc, Cc, whole)
-            if (b0, b1) in B18_BLOCKS and fm == 'fac_stair': u0, u1 = (B18_U[0] + (B18_U[1] - B18_U[0]) * s_ / Lf for s_ in (s0, s1))  # (18 Dec B5)
             mb.face([P3(a0, rf(a0), 0), P3(a1, rf(a1), 0), P3(a1, rf(a1), zt), P3(a0, rf(a0), zt)][::-1], fm,
                     uv=[(u0, 0), (u1, 0), (u1, zt / tv), (u0, zt / tv)][::-1])
             if rf(a0) - rb(a0) > 0.01 or rf(a1) - rb(a1) > 0.01:  # (16 Dec, f31) its roof BLOCK_ROOF_DROP under the deck
                 zq = zt - BLOCK_ROOF_DROP                                # it meets: the two in one plane strobed
-                if (b0, b1) in B18_BLOCKS:  # (18 Dec B5) the canopy's ribs run front to back, square to its front
-                    mb.face([P3(a0, rb(a0), zq), P3(a1, rb(a1), zq), P3(a1, rf(a1), zq), P3(a0, rf(a0), zq)], 'roof_grey',
-                            uv=[(s0 / 3.0, 0), (s1 / 3.0, 0), (s1 / 3.0, (rf(a1) - rb(a1)) / 3.0), (s0 / 3.0, (rf(a0) - rb(a0)) / 3.0)])
-                else:
-                    mb.face([P3(a0, rb(a0), zq), P3(a1, rb(a1), zq), P3(a1, rf(a1), zq), P3(a0, rf(a0), zq)], 'roof_grey')
+                mb.face([P3(a0, rb(a0), zq), P3(a1, rb(a1), zq), P3(a1, rf(a1), zq), P3(a0, rf(a0), zq)], 'roof_grey')
         # (j39 F31) its back from the deck it stands on up to its top, where it stands clear of the stand's back wall
         # (a tower over its deck stood open at the back: the 114.3 and 122.6 towers at 25.0 on the 22.0 deck)
         nb_ = 0; Lb_ = (b1 - b0) * kk * min(rb(b0), rb(b1))  # its windows whole, a plain strip at both corners
@@ -12852,40 +12755,9 @@ def canopy_all(col, back=None):
                     uv=[(u0, z0_ / sv), (u1, z1_ / sv), (u1, zt / sv), (u0, zt / sv)]); nb_ += 1
         if nb_: print('W4 j39 block %.1f-%.1f back closed over its deck (%d faces)' % (b0, b1, nb_))
         for b, sg in ((b0, -1), (b1, 1)):  # sides: the same, so no window sits on either vertical edge
-            sm_k = sm  # (j40 F31) the plant block's side facing the 110-114 notch: glass, as photo e06's dark blue side
-            sm = 'backglass' if (b0, b1, sg) == (91.0, 109.0, 1) else sm_k; sv = TILE.get(sm, (1, 1))[1]
             r1 = rf(b); r0_ = rb(b); q = [P3(b, r0_, 0), P3(b, r1, 0), P3(b, r1, zt), P3(b, r0_, zt)]; L = r1 - r0_
             v0, v1 = face_u(sm, 0.0, 0.0, L, Cc, Cc, False), face_u(sm, L, 0.0, L, Cc, Cc, False)
-            if (b0, b1) in B18_BLOCKS and sm == 'fac_stair': v0, v1 = B18_U  # (18 Dec B5) bands edge to edge
-            if (round(b, 4), sg) in B18_REC and sm == 'fac_stair':  # (18 Dec B2 B4 B6 B7) the flank to the recess's back glass
-                rk_ = float(polar_of_poly(D['osm']['shane_warne'], [b])[0]); zx_ = facseg(b)[2]
-                assert rk_ < r0_ - 0.05 and zx_ < zt, (b, rk_, r0_, zx_)
-                uk_ = lambda r_, rk_=rk_, r1=r1: B18_U[0] + (B18_U[1] - B18_U[0]) * (r_ - rk_) / (r1 - rk_)
-                for (ra_, rb_), (za_, zb_) in (((rk_, r1), (0.0, zx_)), ((r0_, r1), (zx_, zt))):
-                    q_ = [P3(b, ra_, za_), P3(b, rb_, za_), P3(b, rb_, zb_), P3(b, ra_, zb_)]
-                    uv_ = [(uk_(ra_), za_ / sv), (uk_(rb_), za_ / sv), (uk_(rb_), zb_ / sv), (uk_(ra_), zb_ / sv)]
-                    mb.face(q_ if sg > 0 else q_[::-1], sm, uv=uv_ if sg > 0 else uv_[::-1])
-                print('B18b tower %.2f-%.2f flank at b %.4f: r %.2f-%.2f to z %.1f (the recess back glass), %.2f-%.2f to z %.1f' % (
-                    b0, b1, b, rk_, r1, zx_, r0_, r1, zt))
-                sm = sm_k; sv = TILE.get(sm, (1, 1))[1]; continue
-            gz_ = (b0, b1) == (197.0, 200.0) and sm == 'fac_eglass2'  # (17 Dec C2, builder 2) by the metre: under a whole
-            if gz_: v0, v1 = 0.0, L / TILE.get(sm, (1, 1))[0]  # bay its u was one column, a flat face
             mb.face(q if sg > 0 else q[::-1], sm, uv=[(v0, 0), (v1, 0), (v1, zt / sv), (v0, zt / sv)] if sg > 0 else [(v0, zt / sv), (v1, zt / sv), (v1, 0), (v0, 0)])
-            if gz_:  # (17 Dec C2, builder 2) its glazing built on the paint's lines (u by the metre: a mullion each 1.5 m)
-                bo_ = b + sg * 0.04 / (r1 * kk); r1g_ = r1 - CORNER_C / 2; nm_ = 0  # 4 cm off the glass
-                for sm_ in np.arange(1.5, L, 1.5):
-                    rm_ = r0_ + sm_
-                    if rm_ > r1g_ - 0.2: continue
-                    mb.beam(P3(bo_, rm_, 0.0), P3(bo_, rm_, zt), 0.07, 0.07, 'steel_galv'); nm_ += 1
-                for zz_ in np.arange(2.5, zt - 0.3, 2.5):
-                    if abs(zz_ / 5.0 - round(zz_ / 5.0)) < 1e-6: continue  # a floor band there
-                    mb.beam(P3(bo_, r0_, zz_), P3(bo_, r1g_, zz_), 0.07, 0.07, 'steel_galv')
-                for zz_ in np.arange(5.0, zt - 0.5, 5.0):
-                    Q_ = [P3(bo_, r0_, zz_), P3(bo_, r1g_, zz_), P3(bo_, r1g_, zz_ + 0.5), P3(bo_, r0_, zz_ + 0.5)]
-                    mb.face(Q_ if sg > 0 else Q_[::-1], 'conc_light')
-                print('C2b glazing on block 197.0-200.0 side %.1f: %d mullions, r %.2f-%.2f' % (b, nm_, r0_, r1))
-            if (b0, b1) in B18_BLOCKS:  # (18 Dec B4 B5) the real gate towers have no proud corner strip
-                sm = sm_k; sv = TILE.get(sm, (1, 1))[1]; continue
             # solid strip on both faces at this front corner (director: "a solid strip at every corner")
             cp = np.array(pol(b, r1)); tg = np.array(pol(b + sg * 0.01, rf(b + sg * 0.01))) - cp; tg /= np.linalg.norm(tg)
             ro = np.array(pol(b, 1.0)) - np.array(pol(b, 0.0)); ro /= np.linalg.norm(ro); h = CORNER_C / 2
@@ -12893,7 +12765,6 @@ def canopy_all(col, back=None):
                 mm = 'cs_' + m_; tq = TILE.get(mm, (0.6, 1))[1]; o = nv * CORNER_OUT
                 q = [(*(cp + o), 0), (*(cp + o), zt), (*(cp + dirv * h + o), zt), (*(cp + dirv * h + o), 0)]
                 uv = [(0, 0), (0, zt / tq), (0.5, zt / tq), (0.5, 0)]; mb.face(q, mm, uv=uv); mb.face(q[::-1], mm, uv=uv[::-1])
-            sm = sm_k; sv = TILE.get(sm, (1, 1))[1]  # (j40 F31) the block's own side material back
     for b0, b1, rf, rb, zf, zb in D.get('lanterns', []):  # sloped glazed skylight on a block roof (NW glass block, f315)
         bb = np.linspace(b0, b1, max(2, int(abs(b1 - b0) / 0.5) + 1)); kk = math.pi / 180; L = math.hypot(rf - rb, zb - zf)
         for a0, a1 in zip(bb, bb[1:]):
@@ -12920,7 +12791,8 @@ def struct_all(col):
     # bearings 161-192), one value for all 28 (was 7.0, which stood the lattice 8-12 px above photo 07's brackets).
     feet = []
     for b in T['b']:
-        if any(S['b0'] <= b <= S['b1'] for S in D.get('screens', [])): continue  # (j1) inside a screen's housing or tower
+        if any(S['b0'] <= b <= S['b1'] for S in D.get('screens', [])) and b != T['b'][-1]: continue  # (j1) inside a screen's housing or tower; the last
+        # (22 Dec) frame stands at the Warne roof's city end, against the screen's (Google Earth: its head at b 233.96)
         o = ro(b)[0]; h = rh(b)[0]; r0 = rs(b)[0]; top = P3(b, o - 1.0, h + T['top'])
         mb.beam(P3(b, r0, zroof(b, r0) + 0.3), top, 0.9, 0.9, 'steel_blue')
         # the A-frame's feet stand on the roof: kept 0.45 m over its underside at the foot (photo R2, 2022: no blue steel
@@ -12934,6 +12806,7 @@ def struct_all(col):
         feet.append((b, o, zf, h))
     for (b1, o1, z1, h1), (b2, o2, z2, h2) in zip(feet, feet[1:]):  # V ties between neighbouring feet
         bm = 0.5 * (b1 + b2); om = 0.5 * (o1 + o2); zm = 0.5 * (h1 + h2) - T['tie']
+        zm = max(zm, min(z1, z2))  # (22 Dec) no lower than the feet, which stay over the roof's underside
         mb.beam(P3(b1 + math.degrees(T['splay'] / o1), o1 - 1.0, z1), P3(bm, om - 1.0, zm), 0.35, 0.35, 'steel_blue')
         mb.beam(P3(b2 - math.degrees(T['splay'] / o2), o2 - 1.0, z2), P3(bm, om - 1.0, zm), 0.35, 0.35, 'steel_blue')
     mb.build(col)

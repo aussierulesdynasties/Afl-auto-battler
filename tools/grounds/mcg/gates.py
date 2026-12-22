@@ -200,6 +200,12 @@ def tex_ticket_booth(w, h=3.3, n=5, px=80):
     return im, (w, h)
 
 
+# (22 Dec) The game's sun lifts a paint by about half again (a grey of 130 shows as 196, 177 as 240): these, painted as
+# the photos show them, all came out pure white in the sun. Painted down so the sunlit face matches the photos instead.
+SUNLIT = {"paving": 0.62, "deck_conc": 0.7, "step": 0.7, "step_nose": 0.72, "concrete": 0.85, "concrete_pale": 0.76,
+          "soffit": 0.62, "steel_white": 0.72, "fin_white": 0.75, "pillar_plain": 0.72}
+
+
 # ------------------------------------------------------------------ geometry
 class Geo:
     def __init__(self):
@@ -210,7 +216,10 @@ class Geo:
         # Never under 0.85, as the model's own facades and glass (mcg.glb): on the stand shader (Oval3DTurf.light_stands)
         # a glossy face mirrors the sky's light with the grass's green taken out, and the doors, steel and bands read
         # purple on the PC's GPU (check 2026-11-30, archive pc_gates1). The glazing's look is in its texture.
-        self.mats[name] = (image_tile[0], image_tile[1], max(rough, 0.85), metal)
+        im = image_tile[0]
+        if name in SUNLIT:
+            im = im.point(lambda v, k=SUNLIT[name]: int(v * k + 0.5))
+        self.mats[name] = (im, image_tile[1], max(rough, 0.85), metal)
 
     def quad(self, m, p, uv=None, out=None):
         """p: 4 world points (x east, y north, z up) in order round the quad; `out` is the way it faces (glTF
@@ -364,8 +373,8 @@ def wall_frames():
     return frames
 
 
-def wall_radius():
-    """The model's outer wall, ray-measured 1 m over its floor every degree: bearing -> metres from the centre.
+def wall_radius(h=1.0):
+    """The model's outer wall, ray-measured h m over its floor every degree: bearing -> metres from the centre.
     (16 Dec, the director's f04 "a gap in the floor") Each degree's ray has a ray 0.1 degree either side: at 17, 27 and
     47 degrees an undercroft's side wall lies exactly in the ray's plane, the ray slid along it into the stand (83-90 m
     out, 55 m short of the wall) and the plaza ran in under the bottom tier as long thin slivers whose tips stood up
@@ -379,7 +388,7 @@ def wall_radius():
     def hit(b):
         t = math.radians(b)
         d = np.array([math.sin(t), 0.0, -math.cos(t)])
-        loc, _, _ = ray.intersects_location([d * 400 + np.array([0, 1.0, 0])], [-d], multiple_hits=False)
+        loc, _, _ = ray.intersects_location([d * 400 + np.array([0, h, 0])], [-d], multiple_hits=False)
         return float(np.hypot(loc[0][0], loc[0][2])) if len(loc) else 120.0
     out = []
     for b in range(360):
@@ -388,7 +397,7 @@ def wall_radius():
     return lambda b: float(np.interp(b % 360, np.arange(361), np.r_[out, out[0]]))
 
 
-LEVEL = {1: 3.0, 2: 3.0, 3: 8.0, 4: 1.5, 5: 1.5, 6: 3.0, 7: 3.0}   # the ray's height (m over the plaza)
+LEVEL = {1: 10.0, 2: 3.0, 3: 8.0, 4: 1.5, 5: 1.5, 6: 3.0, 7: 3.0}   # the ray's height (m over the plaza; Gate 1: over its open floor)
 
 
 # ------------------------------------------------------------------ the plazas
@@ -431,7 +440,8 @@ class Deck:
         win = lambda a, k: np.array([a[[(b + i) % 360 for i in range(-k, k + 1)]] for b in bs])
         for b in bs:
             w = walls(b)
-            sel = (np.abs((bv - b + 180) % 360 - 180) < 0.5) & (rv > w - 3.0)
+            # (22 Dec) by Gate 1 the open ground floor's own corners stand on the wall's line: not the plaza's edge
+            sel = (np.abs((bv - b + 180) % 360 - 180) < 0.5) & (rv > (w + 0.5 if 262.5 <= b <= 281 else w - 3.0))
             E[b] = max((rv[sel].max() if sel.any() else w + 12.0) + 0.4, w + 4.0)
         E = win(win(E, 2).max(1), 2).mean(1)  # a step in the walls (b 249-250) eased over 4 degrees, never narrower
         # (f30b, ORCH 07:0x "if it is a stray slab, remove it") Past the deck the paving ran on down the cutting's side to the
@@ -940,6 +950,9 @@ def build():
     g.mat("steel_white", tex_flat((226, 228, 226)), rough=0.6)
     g.mat("fin_white", tex_flat((232, 233, 230), 1.5), rough=0.7)
     g.mat("black", tex_flat((30, 32, 36)), rough=0.6)
+    g.mat("g1_steel", tex_flat((44, 47, 53)), rough=0.6)
+    g.mat("g1_panel", tex_flat((160, 164, 173), 1.5), rough=0.7)
+    g.mat("g1_glass", tex_glass(mull=1.5, h=3.0), rough=0.25)
     g.mat("glass", tex_glass(mull=1.5, h=3.0), rough=0.25)
     g.mat("doors", tex_doors(), rough=0.3)
     g.mat("doors_timber", tex_doors(frame=(118, 78, 50)), rough=0.4)
@@ -947,38 +960,26 @@ def build():
     g.mat("grating", tex_flat((92, 96, 100), 3.0), rough=0.7)
     global DECK
     walls = wall_radius()
-    DECK = Deck(walls)                 # (f30) the level walkway first: the gates stand on it
+    # (22 Dec) round Gate 1 the ground floor is open: the walkway's width is from the building's face over it
+    face_ = wall_radius(9.0)
+    DECK = Deck(lambda b: face_(b) if 249.0 <= b % 360 <= 298.0 else walls(b))  # (f30) the level walkway first: the gates stand on it
     rail_line(DECK)                    # (f30/f34) its railway edge on the straight line Earth shows
     brunton_deck(DECK)                 # (16 Dec, ORCH F34) its edge on the wall along Brunton Avenue
     F = wall_frames()
-    # (17 Dec B5, director "odd geometry here, strange architecture" over Gate 4; B3 "text cut off" at Gate 5) Gate 4's
-    # node lies on a stair tower's corner where the podium starts: its rays met both faces, its frame turned 9.5 deg and the
-    # canopy ran half into the tower and up through the podium's roof. It stands square on the tower's front now (the
-    # photo's stair-tower front), the canopy that front's width, the doors on the podium beside it. Gate 5's canopy ran
-    # into light tower T4's foot, cutting the sign's first letter: it stands mid-way along the podium's free front now
-    import json
-    MJ_ = json.load(open(os.path.join(HERE, "model", "mcg.json")))
-    blk_ = lambda b0: next(x for x in MJ_["blocks"] if abs(x[0] - b0) < 0.05)
-
-    def on_wall_(b, r):  # a frame on a wall arc at bearing b, radius r, facing straight out
-        t = math.radians(b)
-        w_ = np.array([math.sin(t), math.cos(t)])
-        return Frame(w_ * r, w_)
-    tA_, pd_ = blk_(76.3), blk_(79.2)                 # Gate 4: the stair tower 76.3-79.2, the podium 79.2-83.3
-    F[4] = on_wall_((tA_[0] + tA_[1]) / 2, tA_[3])
-    G4H_ = tA_[3] * math.radians(tA_[1] - tA_[0]) / 2 - 0.02
-    d0_ = pd_[0] + math.degrees(0.1 / pd_[3]); d1_ = pd_[1] - math.degrees(0.1 / pd_[3])  # (18 Dec B5) full width
-    G4D_ = pd_[3] * math.radians(d1_ - d0_) / 2
-    FD4_ = on_wall_((d0_ + d1_) / 2, pd_[3])         # its doors 0.4 m past the tower's corner
-    c4_ = np.array(next(t for t in MJ_["towers"] if t["name"] == "T4")["xy"], float)
-    bc_, rc_ = math.degrees(math.atan2(c4_[0], c4_[1])) % 360, float(np.hypot(*c4_))
-    hi5_ = bc_ - math.degrees((MJ_["tower_shaft"][0][1] / 2 + 0.5) / rc_)   # 0.5 m clear of the foot
-    tB_, pd5_ = blk_(114.3), blk_(117.0)              # Gate 5: the stair tower 114.3-116.8, the podium 117.0-122.6
-    c5_ = (tB_[1] + hi5_) / 2
-    F[5] = on_wall_(c5_, pd5_[3])
-    print('B5 Gate 4 square on the tower front at b %.2f (canopy %.2f m), doors on the podium b %.2f-%.2f; B3 Gate 5 at b %.2f '
-          '(free front %.2f-%.2f, %.2f m for a 7.5 m canopy)' % ((tA_[0] + tA_[1]) / 2, 2 * G4H_, d0_, d1_, c5_, tB_[1], hi5_,
-                                                        pd5_[3] * math.radians(hi5_ - tB_[1])))
+    # (22 Dec) Gates 4 to 7 stand as measured, each between its two stair towers (model/south_wall.py); their OSM nodes
+    # had put Gate 7 twenty degrees out. F: the right-hand tower's front, which carries the name and the ticket windows;
+    # FL: the left one's; FD: the doors under the entrance roof
+    sys.path.insert(0, os.path.join(HERE, "model"))
+    import south_wall as SW
+    FL, FD = {}, {}
+    for k in (4, 5, 6, 7):
+        for D_, t_ in ((F, SW.PODIUMS[k][0]), (FL, SW.PODIUMS[k][1])):
+            R_, e_, n_, w_, _ = SW.tower_box(t_)
+            D_[k] = Frame(R_ + e_ * w_ / 2, -n_)
+            D_[k].half = w_ / 2
+        P_, V_, Q_, n_ = SW.podium_front(k)
+        FD[k] = Frame((P_ + Q_) / 2 + n_ * SW.DOOR_BACK, -n_)
+        FD[k].half = float(np.linalg.norm(P_ - Q_)) / 2 - 0.03
     plaza(g, walls)
     rail_wall(g)
     steps(g)
@@ -997,42 +998,47 @@ def build():
             g.mat(name, tex_roundel(k, colour, d_m=d), rough=0.5)
         disc(g, Fk, name, a, b, z, d)
 
-    WOM = [("WOMINJEKA", None)]
     DARK_GREEN = (24, 44, 40)
 
-    # ---- Gate 1, W H Ponsford Stand (Flickr 2025-05-15; Alamy 2022-04-16)
+    # ---- Gate 1, W H Ponsford Stand (Flickr 2025-05-15; Alamy 2022-04-16; the 2019 aerial with its camera solved,
+    # flattened on the frame's plane). The doors stand 7.5 m back under the building (its open floor: mcg.json
+    # undercroft), three pillars behind the front edge, the name on that edge, and the sunshade frame over it: four
+    # tiers of twelve flat white panels hung between near-black rails.
     f = F[1]
-    doors(f, -15.0, 15.0, 0.05)
-    band(f, "g1_wom", -15.0, 15.0, 0.06, 3.0, 4.3, [("WOMINJEKA", 2.6), ("WOMINJEKA", 15.0), ("WOMINJEKA", 27.4)], DARK_GREEN,
-         (240, 240, 236), "Montserrat.ttf", 0.62, wght=600)
-    box(g, f, "concrete_pale", -15.0, 15.0, 0.0, 0.07, 4.3, 4.6, faces="f")            # head over the band
-    box(g, f, "soffit", -16.5, 16.5, 0.0, 7.0, 4.6, 4.85, faces="d", mtop="soffit")     # canopy underside
-    box(g, f, "concrete_pale", -16.5, 16.5, 0.0, 7.0, 4.85, 6.0, faces="lt")
-    band(f, "g1_name", -16.5, 16.5, 7.0, 4.6, 6.0, [("W H PONSFORD STAND 2004", 15.0)], (226, 228, 230),
-         (38, 44, 82), "Montserrat.ttf", 0.62, wght=500, track=0.06)
-    g.mat("g1_pillar", tex_pillar_gate(1), rough=0.8)
-    for a in (-6.5, 6.5):
-        cylinder(g, f, "g1_pillar", a, 5.6, 0.45, 0.0, 4.6, wrap=True)
-        roundel(f, 1, a, 6.06, 3.2, (246, 196, 0), d=0.7)
-    # the sunshade frame over the canopy: steel tubes and tiers of white fins turned off the glass
-    panel(g, f, "glass", -17.0, 17.0, 0.05, 6.0, 18.4, uv=[(0, 0), (34.0 / 1.5, 0), (34.0 / 1.5, 4.1), (0, 4.1)])
-    tiers = [6.4, 9.4, 12.4, 15.4, 18.2]
-    for z in tiers:
-        tube(g, f, "steel", (-17.0, 1.9, z), (17.0, 1.9, z), r=0.14)
-    for a in np.arange(-17.0, 17.01, 4.25):
-        tube(g, f, "steel", (a, 1.9, 6.0), (a, 1.9, 18.4), r=0.12)
-        for z in tiers:
-            tube(g, f, "steel", (a, 0.05, z), (a, 1.9, z), r=0.08)
-    for z0, z1 in zip(tiers[:-1], tiers[1:]):
-        for a in np.arange(-16.0, 16.01, 2.125):
-            c, s = math.cos(math.radians(40)), math.sin(math.radians(40))
-            hw = 0.7
-            p = lambda da, db, z: f.P(a + da, 1.1 + db, z)
-            q = [p(-hw * c, -hw * s, z0 + 0.25), p(hw * c, hw * s, z0 + 0.25), p(hw * c, hw * s, z1 - 0.25),
-                 p(-hw * c, -hw * s, z1 - 0.25)]
-            nf = f.D(-s, c, 0)
-            g.quad("fin_white", q, out=nf)
-            g.quad("fin_white", q, out=-nf)
+    L_, R_, BD = -15.85, 19.25, -7.5
+    panel(g, f, "g1_glass", L_, R_, BD - 0.02, 3.6, 5.05, uv=[(0, 0), ((R_ - L_) / 1.5, 0), ((R_ - L_) / 1.5, 0.48), (0, 0.48)])
+    doors(f, L_, R_, BD, h=2.4)
+    for a in np.arange(-14.7, 19.1, 2.0):                                   # the pale posts between the door pairs
+        box(g, f, "concrete_pale", a - 0.27, a + 0.27, BD, BD + 0.08, 0.0, 2.4, faces="fl")
+    band(f, "g1_wom", L_, R_, BD + 0.1, 2.4, 3.6, [("WOMINJEKA", -3.2 - L_), ("WOMINJEKA", 5.6 - L_)], DARK_GREEN,
+         (240, 240, 236), "Montserrat.ttf", 0.7, wght=600)
+    g.quad("deck_conc", [f.P(L_, BD, 0.02), f.P(R_, BD, 0.02), f.P(R_, 0.3, 0.02), f.P(L_, 0.3, 0.02)], out=f.D(0, 0, 1))
+    box(g, f, "soffit", L_, R_, BD, 0.0, 5.0, 5.05, faces="d")               # its ceiling
+    for a, o in ((L_, 1), (R_, -1)):                                         # its two concrete end walls
+        g.quad("concrete", [f.P(a, BD, 0.0), f.P(a, 0.0, 0.0), f.P(a, 0.0, 5.05), f.P(a, BD, 5.05)], out=f.D(o, 0, 0))
+    box(g, f, "concrete_pale", L_, R_, 0.0, 0.4, 5.05, 5.65, faces="ftd")    # the front edge
+    box(g, f, "concrete_pale", -4.9, 7.2, 0.4, 0.5, 4.3, 5.5, faces="ltdk")
+    band(f, "g1_name", -4.9, 7.2, 0.5, 4.3, 5.5, [("W H PONSFORD STAND 2004", 6.0)], (168, 169, 171),
+         (38, 44, 82), "Montserrat.ttf", 0.5, wght=500, track=0.05)
+    g.mat("g1_pillar", tex_pillar_gate(1, base=(122, 119, 113), circ=2.98, h=5.0), rough=0.8)
+    for a in (-7.8, 1.1, 10.1):
+        cylinder(g, f, "g1_pillar", a, -1.2, 0.475, 0.0, 5.0, wrap=True)
+    box(g, f, "concrete_pale", L_, R_, 0.0, 1.0, 18.3, 19.45, faces="fltd")  # the pale beam over the frame
+    rails = [6.0, 9.1, 12.1, 15.1, 18.2]
+    cols = [-15.4, -13.2] + [-10.25 + 2.97 * k for k in range(10)]
+    for z in rails:
+        tube(g, f, "g1_steel", (-15.6, 1.9, z), (18.7, 1.9, z), r=0.11)
+    for a in cols + [18.65]:
+        tube(g, f, "g1_steel", (a - 0.08, 1.9, 5.8), (a - 0.08, 1.9, 18.3), r=0.06, n=6)
+        for z in rails[:1] + rails[-1:]:
+            tube(g, f, "g1_steel", (a - 0.08, 0.3, z), (a - 0.08, 1.9, z), r=0.08, n=6)
+    for a in (-13.0, -7.0, 2.0, 11.0, 17.0):                                 # the brackets over the beam
+        box(g, f, "g1_steel", a - 0.15, a + 0.15, 0.9, 1.9, 18.25, 18.7, faces="fltd")
+    for z0, z1 in zip(rails[:-1], rails[1:]):
+        for a in cols:
+            q = [f.P(a, 1.8, z0 + 0.12), f.P(a + 1.65, 1.8, z0 + 0.12), f.P(a + 1.65, 1.8, z1 - 0.12), f.P(a, 1.8, z1 - 0.12)]
+            for o in (1, -1):
+                g.quad("g1_panel", q, out=f.D(0, o, 0))
 
     # ---- Gate 2, The Cordner Entrance, Members' Pavilion (Commons 2023-02-23; Flickr 2023-09-30, 2023-11-15)
     f = F[2]
@@ -1077,86 +1083,34 @@ def build():
         for z0, z1 in zip(decks[:-1], decks[1:]):
             tube(g, f, "steel", (a0, 3.05, z0), (a0 + 4.5, 3.05, z1), r=0.06)
 
-    # ---- Gates 4, 5, 7: concrete stair-tower fronts with a name canopy over a ticket booth
-    #      (Gate 4 Instagram 2026-09, Gate 5 and 7 Flickr 2025-05-15)
-    _pv = {}
-
-    def pave_z(x, y):  # (17 Dec B5b) the laid paving's own height at (x, y): its triangles, as plaza() laid them
-        if not _pv:
-            T_ = [np.array(g.parts[m_][0], float)[np.array(g.parts[m_][2], int)]
-                  for m_ in ("paving", "grass_bank", "deck_conc") if m_ in g.parts]
-            _pv["t"] = np.concatenate(T_)
-        T_ = _pv["t"]
-        A_, B_, C_ = T_[:, 0], T_[:, 1], T_[:, 2]
-        d_ = (B_[:, 1] - C_[:, 1]) * (A_[:, 0] - C_[:, 0]) + (C_[:, 0] - B_[:, 0]) * (A_[:, 1] - C_[:, 1])
-        ok_ = np.abs(d_) > 1e-12
-        d_ = np.where(ok_, d_, 1.0)
-        l1 = ((B_[:, 1] - C_[:, 1]) * (x - C_[:, 0]) + (C_[:, 0] - B_[:, 0]) * (y - C_[:, 1])) / d_
-        l2 = ((C_[:, 1] - A_[:, 1]) * (x - C_[:, 0]) + (A_[:, 0] - C_[:, 0]) * (y - C_[:, 1])) / d_
-        l3 = 1.0 - l1 - l2
-        inside = ok_ & (l1 >= -1e-9) & (l2 >= -1e-9) & (l3 >= -1e-9)
-        if not inside.any():
-            return None
-        return float((l1 * A_[:, 2] + l2 * B_[:, 2] + l3 * C_[:, 2])[inside].max())
-
-    def booth_flush(f, m, a0, a1, h, n=11):
-        """(17 Dec B5b) a booth face flush on its wall's arc (2 cm proud), its foot on the paving strip by strip."""
-        r_ = float(np.linalg.norm(f.o))
-        As = np.linspace(a0, a1, n + 1)
-        lo_ = []
-        for a in As:
-            bb = 0.02 - (math.hypot(r_, a) - r_)
-            zp = pave_z(*f.P(a, bb, 0.0)[:2])
-            lo_.append((bb, (f.z0 if zp is None else zp) - f.z0 - 0.03))
-        for i in range(n):
-            (b0_, z0_), (b1_, z1_) = lo_[i], lo_[i + 1]
-            u0, u1 = (As[i] - a0) / (a1 - a0), (As[i + 1] - a0) / (a1 - a0)
-            g.quad(m, [f.P(As[i], b0_, z0_), f.P(As[i + 1], b1_, z1_), f.P(As[i + 1], b1_, h), f.P(As[i], b0_, h)],
-                   [(u0, max(0.0, z0_) / h), (u1, max(0.0, z1_) / h), (u1, 1.0), (u0, 1.0)], out=f.D(0, 1, 0))
-        return [z_ + 0.03 for _b, z_ in lo_]
-
-    def booth_gate(k, name, colour, side=1.0, half=None, fd=None, dspan=None, doors_on=True, flush=False):
-        f = F[k]
-        bw = 5.5
-        a0 = -bw / 2
-        ex = 1.0 if half is None else half - bw / 2   # (17 Dec B5) the canopy's reach past the booth each side
-        g.mat("booth_%d" % k, tex_ticket_booth(bw), rough=0.5)
-        if flush:  # (17 Dec B5b) flush in the wall, its sill on the paving
-            zs_ = booth_flush(f, "booth_%d" % k, a0, a0 + bw, 3.3)
-            print('B5b Gate %d booth flush on the wall: paving at its foot %+.3f to %+.3f m over the frame level' % (
-                k, min(zs_), max(zs_)))
-        else:
-            box(g, f, "black", a0, a0 + bw, 0.0, 0.55, 0.0, 3.3, faces="lrt")
-            panel(g, f, "booth_%d" % k, a0, a0 + bw, 0.55, 0.0, 3.3)
-        bk_ = -0.08 if flush else 0.0  # (18 Dec B5, B18b) Gate 4: its back into the tower front, its ends closed from the soffit up
-        box(g, f, "soffit", a0 - ex, a0 + bw + ex, bk_, 1.7, 3.35, 3.5, faces="dl" if flush else "d", mside="concrete_pale")
-        box(g, f, "concrete_pale", a0 - ex, a0 + bw + ex, bk_, 1.7, 3.5, 4.4, faces="lt")
-        if name:
-            band(f, "g%d_name" % k, a0 - ex, a0 + bw + ex, 1.7, 3.35, 4.4, [(name, (bw + 2 * ex) / 2)],
-                 (200, 202, 202), (110, 120, 132), "Montserrat.ttf", 0.34, wght=600, track=0.05)
-        else:
-            panel(g, f, "concrete_pale", a0 - ex, a0 + bw + ex, 1.7, 3.35, 4.4)
-        if not doors_on:
-            return
-        # the glass doors beside it, the gate roundel on the band over them (17 Dec B5: on their own wall's frame if given)
-        if fd is None:
-            fd = f
-            da = -side * (bw / 2 + 0.6)
-            lo, hi = sorted((da, da - side * 7.0))
-        else:
-            lo, hi = dspan
-        doors(fd, lo, hi, 0.02)
-        band(fd, "g%d_band" % k, lo, hi, 0.03, 3.0, 3.6 if flush else 3.9, "", (200, 202, 202) if flush else (28, 40, 44), (240, 240, 240), "Montserrat.ttf", 0.3)
+    # ---- Gates 4 to 7 (Gate 4 Instagram 2026-09; Gate 5 and 7 Flickr 2025-05-15; Gate 6 Flickr 2023-12-26): a white slab
+    #      over each tower's foot, the gate's name on the right-hand one, ticket windows under it; the glass doors between
+    #      the towers under a dark band. Gate 6's name can't be read in any photo we hold: its slab is left plain. The band
+    #      reads WOMINJEKA at 6 and 7; at 5 it carried a tour notice, at 4 it can't be read: left plain
+    def tower_gate(k, name, colour, wom):
+        for f, right in ((F[k], True), (FL[k], False)):
+            h, s0 = f.half + 0.06, max(3.25 - f.z0, 2.5)
+            box(g, f, "concrete_pale", -h, h, -0.02, 1.25, s0, s0 + 0.65, faces="flrtd", mside="concrete_pale")
+            if right and name:
+                band(f, "g%d_name" % k, -h, h, 1.27, s0, s0 + 0.65, [(name, h)], (152, 153, 152), (84, 90, 97),
+                     "Montserrat.ttf", 0.3, wght=600, track=0.04)
+            if right:
+                bw = 2 * f.half - 0.7
+                g.mat("booth_%d" % k, tex_ticket_booth(bw, n=4), rough=0.5)
+                panel(g, f, "booth_%d" % k, -bw / 2, bw / 2, 0.04, 0.0, s0)
+        f = FD[k]
+        h = f.half
+        doors(f, -h, h, 0.03, h=2.55)
+        band(f, "g%d_band" % k, -h, h, 0.12, 2.55, 3.4, [("WOMINJEKA", h)] if wom else "", (28, 40, 44), (226, 226, 222),
+             "Montserrat.ttf", 0.42, wght=600)
+        box(g, f, "black", -h, h, 0.0, 0.12, 2.5, 3.42, faces="td")
         if colour:
-            roundel(fd, k, (lo + hi) / 2 + side * 2.5, 0.06, 3.45, colour, d=0.75)
+            roundel(f, k, h - 0.7, 0.16, 2.98, colour, d=0.75)
 
-    booth_gate(4, "BILL WOODFULL GATE", None, half=G4H_, fd=FD4_, dspan=(-G4D_, G4D_), flush=True)   # (17 Dec B5, B5b; 18 Dec B5 full width)
-    zd_ = [pave_z(*FD4_.P(a_, 0.02, 0.0)[:2]) for a_ in (-G4D_, 0.0, G4D_)]
-    print('B5b Gate 4 doors: paving at their foot %s m over their level' % ' '.join(
-        'n/a' if z_ is None else '%+.3f' % (z_ - FD4_.z0) for z_ in zd_))
-    booth_gate(5, "DON BRADMAN GATE", (0, 92, 170), doors_on=False)                   # (17 Dec B3)
-    booth_gate(7, "COVENTRY GATE", (246, 196, 0))
-    booth_gate(6, "", None)
+    tower_gate(4, "BILL WOODFULL GATE", None, False)
+    tower_gate(5, "DON BRADMAN GATE", (0, 92, 170), False)
+    tower_gate(6, "", None, True)
+    tower_gate(7, "COVENTRY GATE", (246, 196, 0), True)
     brunton(g)                         # (16 Dec, ORCH F34) Brunton Avenue
     return g
 

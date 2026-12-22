@@ -2943,6 +2943,15 @@ func _test_stand_light() -> void:
 	oval.build(d, "COL", "GEE")
 	var stand := 0
 	var other := 0
+	# Its one-way sheets (FRONT_ONLY) and shadowless steel (NO_SHADOW) keep their mark when the bowl is cut into slices:
+	# the north glass lost its own there and drew a black band over the seats inside (22 Dec 2026).
+	var marks := {}
+	for n: String in GroundModels.FRONT_ONLY["mcg"]:
+		marks[n] = 3
+	for n: String in GroundModels.NO_SHADOW["mcg"]:
+		marks[n] = 4
+	var marked := 0
+	var lost := []
 	for mi: MeshInstance3D in oval.find_children("*", "MeshInstance3D", true, false):
 		if mi.mesh == null or not oval.get_node("Ground").is_ancestor_of(mi):
 			continue
@@ -2951,9 +2960,14 @@ func _test_stand_light() -> void:
 			if m != null and m.shader == Oval3DTurf.STAND_SHADER:
 				stand += 1
 				_check(m.resource_name != "", "A stand surface keeps its material's name")
+				if marks.has(m.resource_name):
+					marked += 1
+					if m.get_shader_parameter("faces") != marks[m.resource_name]:
+						lost.append("%s on %s" % [m.resource_name, mi.name])
 			else:
 				other += 1
 	_check(stand > 50, "The MCG's surfaces take the stands' light (%d, %d others)" % [stand, other])
+	_check(marked > 0 and lost.is_empty(), "The MCG's one-way and shadowless sheets keep their mark (%d, lost: %s)" % [marked, lost.slice(0, 4)])
 	var sm: ShaderMaterial = oval.turf.env.sky.sky_material
 	var grey: Array = oval.turf.stand_light(sm, 1.0, Oval3DTurf.STAND_GREEN)
 	var sky: Array = oval.turf.stand_light(sm, 1.0, 1.0)
@@ -3826,8 +3840,8 @@ func _check_turf3d(oval: Oval3D) -> void:
 	for slug: String in Oval3DTurf.MOWING:
 		var m: Array = Oval3DTurf.MOWING[slug]
 		rows_ok = rows_ok and slug in known and int(m[0]) >= Oval3DTurf.ACROSS and int(m[0]) <= Oval3DTurf.DIAMONDS \
-				and float(m[1]) >= 8.0 and float(m[1]) <= 16.0 and Oval3DTurf.GRASS_TINT.has(m[2])
-	_check(rows_ok, "Every ground's cut is a real ground with a pattern, an 8-16 m band and a grass")
+				and float(m[1]) >= 6.0 and float(m[1]) <= 16.0 and Oval3DTurf.GRASS_TINT.has(m[2])
+	_check(rows_ok, "Every ground's cut is a real ground with a pattern, a 6-16 m band (the MCG's photos read 6.7) and a grass")
 	turf.set_ground("")
 	var plain: Color = turf.mat.get_shader_parameter("grass_a")
 	turf.set_ground("people_first")
