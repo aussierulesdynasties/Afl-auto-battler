@@ -116,9 +116,34 @@ class Twin extends RefCounted:
 		_restore(saved)
 		dice.state = dstate
 		var tried := {}
+		var more_taps := {}
+		var more_reads := {}
 		for th in edges:
 			var dna: String = str(th).get_slice("/", 0)
 			var kind: String = str(th).get_slice("/", 1)
+			var taps: bool = th == "Playmaker/gets the tap"
+			var reads: bool = th == "Interceptor/reads the pass"
+			if taps or reads:
+				if taps and not (cf_tap is Array and not (before is Array and before == cf_tap)):
+					continue
+				if reads and not (known.get("t") != view.t and cf_read.get("t") == view.t):
+					continue
+				for v in edges[th]:
+					var on2: Dictionary = pulls.duplicate()
+					on2[th] = v
+					table.pulls = on2
+					var c3 = view.get_script().new(view.t, view.steps, view.roster, view._pos.duplicate(), view._vel.duplicate(),
+							view.ball_pos, view.ball_vel, view.ball_mode, view.ball_holder, view.news)
+					for what in ["ball_bounced", "ball_out_t", "ball_meant_for", "ball_astray", "ball_let_go_by", "ball_ran", "ball_back_t"]:
+						c3.set(what, view.get(what))
+					inner.think(k, c3, ground, dice)
+					if taps:
+						more_taps["%s@%.4f" % [th, v]] = _tap()
+					else:
+						more_reads["%s@%.4f" % [th, v]] = _read()
+					_restore(saved)
+					dice.state = dstate
+				continue
 			if not table.holds(inner._id, dna) or (view.ball_mode == 4) != (not kind in ["goes in", "blocks"]):
 				continue
 			if (dna == "Playmaker" or kind == "feeds his playmaker") and not _picks(k, view):
@@ -143,28 +168,33 @@ class Twin extends RefCounted:
 		var real_tap = _tap()
 		if real_tap is Array and not (before is Array and before == real_tap):
 			_count_tap(view, int(real_tap[1]), int(cf_tap[1]) if cf_tap is Array else -1)
+			for key in more_taps:
+				if more_taps[key] is Array and cf_tap is Array:
+					_count_tap(view, int(more_taps[key][1]), int(cf_tap[1]), key)
 		var read := _read()
 		if known.get("t") != view.t and read.get("t") == view.t and cf_read.get("t") == view.t:
 			_count_read(view, int(read["who"]), int(cf_read["who"]), int(known["who"]) if known.get("k") == read["k"] else -1)
+			for key in more_reads:
+				_count_read(view, int(more_reads[key]["who"]), int(cf_read["who"]), int(known["who"]) if known.get("k") == read["k"] else -1, key)
 		return real
 	# The kick a side reads the other to be after, as last worked out (BrainPlayer._read).
 	func _read() -> Dictionary:
 		return (inner._shared["read"] as Dictionary).duplicate()
 	# A read worked out this think: each Interceptor of the side free to leave his man, and not
 	# already off for it.
-	func _count_read(view, real_who: int, cf_who: int, was: int) -> void:
+	func _count_read(view, real_who: int, cf_who: int, was: int, as_ := "Interceptor/reads the pass") -> void:
 		for i in view.roster.size():
 			if int(view.roster[i]["side"]) != inner._side or i == was or i == int(inner._goers(view)[0]) or i == int(inner._goers(view)[4]) or inner._bound(view, i) \
 					or not inner._dna.holds(str(view.roster[i]["id"]), "Interceptor"):
 				continue
-			_add("Interceptor/reads the pass", real_who == i, cf_who == i)
+			_add(as_, real_who == i, cf_who == i)
 	# This side's tap as its ruck has made up his mind, [the throw's time, the mid], or null.
 	func _tap():
 		var taps = inner._shared.get("tap", {})
 		var t = (taps as Dictionary).get(inner._side) if taps is Dictionary else null
 		return (t as Array).duplicate() if t is Array else null
 	# A tap made up this think: counted when one of the side's mids is a Playmaker.
-	func _count_tap(view, real_to: int, cf_to: int) -> void:
+	func _count_tap(view, real_to: int, cf_to: int, as_ := "Playmaker/gets the tap") -> void:
 		var table = inner._dna
 		var pm := func(m: int) -> bool: return m >= 0 and table.holds(str(view.roster[m]["id"]), "Playmaker")
 		var any := false
@@ -172,7 +202,7 @@ class Twin extends RefCounted:
 			any = any or pm.call(m)
 		if not any:
 			return
-		_add("Playmaker/gets the tap", pm.call(real_to), pm.call(cf_to))
+		_add(as_, pm.call(real_to), pm.call(cf_to))
 	func _add(key: String, real: bool, cf: bool) -> void:
 		if not tally.has(key):
 			tally[key] = {"moments": 0, "real": 0, "cf": 0, "changed": 0}
