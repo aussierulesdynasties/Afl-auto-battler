@@ -1040,6 +1040,7 @@ func step(i: int, p: Dictionary, holder: int, pos: Vector2, vel: Vector2, dt: fl
 		_gap[i] = spot - pos
 		node.position = Vector3(spot.x, 0.0, spot.y)
 		_was[i] = Vector2.INF
+		_moving[i] = {}    # a stop or a start it broke into is done with: ended after the clip, it spun him right round
 		_free_feet(i)
 		_step_once(i, p, o, dt)
 		return
