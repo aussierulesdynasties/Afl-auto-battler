@@ -218,6 +218,9 @@ var _throws := 0
 var _had_go: Dictionary = {}
 ## The man he is going at with the ball, -1 for none.
 var _going_at := -1
+## The man of theirs this think sends him at, who has the ball or will have it (_go_at), -1 for none: his side
+## sees it (_shared "on", man -> the man he goes at).
+var _after := -1
 ## The man he is running with (-1 for none), how that man was going when he last looked at him,
 ## and when that was.
 var _with := -1
@@ -348,7 +351,8 @@ var _ranges: Array = []
 var _boot: Array = []
 var _kick_air := NAN
 ## What all 36 work out the same, kept so it is worked out once: who gets to the loose ball
-## first at the time "t", by side (0 for both), and how long a kick is in the air.
+## first at the time "t", by side (0 for both), and how long a kick is in the air; and what a side sees of its
+## own men: who is going at whom ("on").
 var _shared := {}
 ## Whom each of the 36 minds (opposites, minded), as every man knows it.
 var _whom: Array = []
@@ -397,7 +401,7 @@ static func _give_dna(minds: Array, sheets: Array, opposite: Dictionary, table: 
 	var tall := 0.0
 	for sheet in sheets:
 		tall += float((sheet.get("RUCK", {}) as Dictionary).get("height_cm", 0.0)) / 200.0
-	var shared := {"t": -1.0, "first": {}, "air": {}, "tap": {}, "goes": {}, "read": {}, "out": {}}
+	var shared := {"t": -1.0, "first": {}, "air": {}, "tap": {}, "goes": {}, "read": {}, "out": {}, "on": {}}
 	var ids: Array = []
 	for s in 2:
 		for k in n:
@@ -705,6 +709,7 @@ func think(_i: int, view: BrainView, ground: BrainGround, dice) -> Dictionary:
 	var was := job
 	var on_way := _on_way
 	_on_way = false
+	_after = -1
 	_ground = ground
 	_attack = ground.goal_centre(_side)
 	_defend = ground.goal_centre(-_side)
@@ -800,6 +805,7 @@ func think(_i: int, view: BrainView, ground: BrainGround, dice) -> Dictionary:
 				_go_at(view, him, out)
 	if view.ball_mode == BrainBall.Mode.HELD and view.ball_holder == _me:
 		_with_the_ball(view, ground, dice, out, on_way)
+	(_shared["on"] as Dictionary)[_me] = _after
 	if _duties.has("ruck") and not _hit and (_thrown or view.ball_mode == BrainBall.Mode.DEAD):
 		out["tap"] = _taps_to(view, ground, dice)
 	if _on_way and (job == "contest" or view.ball_holder == _me):
@@ -1220,7 +1226,9 @@ func _theirs_within_of(view: BrainView, from: Vector2, m: float, side: int) -> A
 ## The two of his side who can get a hand on the man with the ball soonest, of those who would go at
 ## him (_would_go) and have not yet had their go (_had_go), and how soon, and the man who leaves his own
 ## to go at him as well (_leaves_his_man): [first, s, second, s, out], -1 for nobody; ties to the
-## first listed. Every one of them works it out the same, so it is worked out once (_shared).
+## first listed. One not on his way to him yet has his reaction to spend first (_turns_to), so nobody takes over
+## from a man on his way unless he will be there sooner even so. Every one of them works it out the same, so it
+## is worked out once (_shared).
 func _goers(view: BrainView) -> Array:
 	var known: Dictionary = _shared["goes"]
 	var k := view.ball_holder
@@ -1233,10 +1241,11 @@ func _goers(view: BrainView) -> Array:
 	for i in range(from, from + n):
 		if _had_go.has(i):
 			continue
-		if not _would_go(view, i, k):
+		var wait := _turns_to(view, i, k)
+		if not _would_go(view, i, k, wait):
 			stay.append(i)
 			continue
-		var t := _time_to_man(view, i, k, two[3])
+		var t := wait + _time_to_man(view, i, k, float(two[3]) - wait, wait)
 		if t < float(two[1]):
 			two = [i, t, two[0], two[1]]
 		elif t < float(two[3]):
@@ -1251,16 +1260,27 @@ func _goers(view: BrainView) -> Array:
 ## when he is on him already (pressure_radius_m) or when he is behind him, for somebody always
 ## chases; in front of him, with a man of his own to mind, only when he is very likely to stop him
 ## (DIR-2026-12-22-INTERCEPT, "only ... if he could realistically stop him with a high likelihood"):
-## starting once he has reacted, with `k` going on as he is going, he has a hand on him before `k`
+## starting in `wait` s, once he has reacted, with `k` going on as he is going, he has a hand on him before `k`
 ## can answer it, sure_to_stop of the time (_sure_by). A man set to tag another stays on that one.
-func _would_go(view: BrainView, i: int, k: int) -> bool:
+func _would_go(view: BrainView, i: int, k: int, wait := _react) -> bool:
 	if _dna.tags.has(str(view.roster[i]["id"])):
 		return str(_dna.tags[str(view.roster[i]["id"])]) == str(view.roster[k]["id"])
 	var his := view.pos_of(i)
 	var at := view.pos_of(k)
 	if int(_whom[i]) == k or his.distance_to(at) <= _crowd or his.distance_to(_defend) >= at.distance_to(_defend):
 		return true
-	return _time_to_man(view, i, k, _sure_by, _react) <= _sure_by
+	return _time_to_man(view, i, k, _sure_by, wait) <= _sure_by
+
+
+## How long before man `i` can be running at man `k`, who has the ball: no time when he went at him the last time
+## he thought or is standing still; else until he has answered the gather, or, later than that, his job
+## changing now (reaction_s, DIR-2026-12-11-REACT).
+func _turns_to(view: BrainView, i: int, k: int) -> float:
+	if int((_shared["on"] as Dictionary).get(i, -1)) == k \
+			or view.vel_of(i).length() <= float(_tops[i]) * (1.0 - exp(-_step_s / float(_taus[i]))):
+		return 0.0
+	var since := view.t - _any_got_at
+	return _react - since if since < _think_s - 0.5 * _step_s else _react
 
 
 ## Who of `stay`, those of his side who would not go at man `k` (_would_go), leaves his own man to go at him
@@ -2074,13 +2094,16 @@ func _theirs_within(view: BrainView, from: Vector2, m: float) -> Array:
 
 
 ## Why he goes at the man with the ball, "" when he does not: of those of his side who would, he can
-## get to him soonest, or he leaves his own man to (_goers).
+## get to him soonest, or he leaves his own man to (_goers), or it is his own man, whom he would be minding
+## anyway, until he has had his go at him.
 func _goes_at_him(view: BrainView) -> String:
 	var goers := _goers(view)
 	if int(goers[0]) == _me:
 		return "their ball: he is nearest, he goes at the man with it"
 	if int(goers[4]) == _me:
 		return "their ball: the man with it can kick the goal, he leaves his own man to go at him"
+	if _opposite == view.ball_holder and not _had_go.has(_me) and _would_go(view, _me, _opposite):
+		return "their ball: his own man has it, he goes at him"
 	return ""
 
 
@@ -2280,6 +2303,7 @@ func _comes_down(view: BrainView) -> Vector2:
 
 ## At man `him` where he is, on the run, into `out`: he need not pull up when he gets there.
 func _go_at(view: BrainView, him: int, out: Dictionary) -> void:
+	_after = him
 	out["target"] = view.pos_of(him)
 	out["going"] = view.vel_of(him)
 	out["near"] = _reach

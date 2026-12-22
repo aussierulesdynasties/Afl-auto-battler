@@ -1200,13 +1200,13 @@ func _test_a_beaten_man_goes_at_the_man_who_will_have_it() -> void:
 				continue
 			at_him += 1 if goes_at else 0
 			for_ball += 0 if goes_at else 1
-			over.append(near - could)
+			over.append([near - could, "%s, he goes %s" % [says, "at him" if goes_at else "for the ball"]])
 	over.sort()
 	print("  a man beaten to the tap: %d go at the man, %d for the ball; they come within %.2f m of as near him as their legs could, in the middle, %.2f at most" % [
-			at_him, for_ball, _median(over), over[-1]])
+			at_him, for_ball, _median(over.map(func(x): return x[0])), over[-1][0]])
 	_check(bad.is_empty() and at_him > for_ball and for_ball > 0, "he goes at the man who will be gone with it (%d), else for the ball (%d): %s" % [
 			at_him, for_ball, str(bad.slice(0, 4))])
-	_check(over[-1] <= float(d.need("gather_reach")), "none of them lets him go further than an arm more than he could: %s" % str(over.slice(-4)))
+	_check(over[-1][0] <= float(d.need("gather_reach")), "none of them lets him go further than an arm more than he could: %s" % str(over.slice(-4)))
 
 
 ## A world after the hit with the men in `there` ([man, place]) standing where it says and
