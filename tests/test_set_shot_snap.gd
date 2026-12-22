@@ -142,6 +142,8 @@ func _test_replay() -> void:
 	var tv := Oval3DBroadcast.new(s.oval)
 	var shown := true
 	var ball := true
+	var clear := 0
+	var struck := 0
 	var under := 0.0
 	var back := INF
 	var hips := Vector3.INF
@@ -157,6 +159,16 @@ func _test_replay() -> void:
 			seen = true
 			near = minf(near, s.bone("pelvis").distance_to(hips))
 			ball = ball and tv.camera.is_position_in_frustum(s.oval.ball.global_position)
+			if absf(tv._replay_t - tv._kick_at()) < 0.12:
+				var men: Array[Vector3] = []
+				for i2 in range(s.oval.players.size()):
+					if i2 != s.who:
+						men.append((s.oval.players[i2]["ring"] as Node3D).global_position)
+				struck += 1
+				var eye: Vector3 = tv.camera.global_position
+				if not tv._covered(eye, s.oval.ball.global_position, men) \
+						and not tv._covered(eye, s.bone("pelvis"), men):
+					clear += 1
 			if tv._replay_t < tv._kick_at() + 0.5:
 				for b in ["head", "ball_l", "ball_r"]:
 					shown = shown and tv.camera.is_position_in_frustum(s.bone(b))
@@ -173,6 +185,8 @@ func _test_replay() -> void:
 	_check(seen and near < 0.05, "the replay has him where he kicked it (%.2f m off)" % near)
 	_check(shown, "the replay has all of him in the picture as he kicks and follows through")
 	_check(ball, "the replay has the ball in the picture all the way")
+	_check(struck > 0 and clear * 3 >= struck * 2,
+			"the replay sees him strike it, past the posts and the men (%d of %d pictures)" % [clear, struck])
 	_check(under < 0.1, "the replay has his ring under him (%.2f m off)" % under)
 	_check(boot < 0.4, "the replay has the ball at his boot (%.2f m off)" % boot)
 	world.queue_free()
