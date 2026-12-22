@@ -66,19 +66,12 @@ extends RefCounted
 ## his hands at no more than gather_speed_limit.
 ## Nothing moves it from a data copy the validator refused (BrainData.ok()).
 ##
-## How a man reads where it will run (runs_on): he sees where it is and how it is going, not which way
-## it will sit up, so he expects each bounce to be a middling one: straight on, what its own bounces come
-## to over every way it can lie as it lands.
-##
-## Settings of the arithmetic, not football: ROLL_BELOW_M, LIES.
+## Settings of the arithmetic, not football: ROLL_BELOW_M.
 
 enum Mode { DEAD, UP, FLIGHT, LOOSE, HELD }
 
 ## A bounce that would rise less than this rolls instead (1 cm).
 const ROLL_BELOW_M := 0.01
-## The ways it can lie as it lands that a middling bounce is taken over, every way it can point as likely
-## as any other (ninety gives the share of its speed it keeps to a thousandth).
-const LIES := 90
 ## Times the search for a handball's flight halves what is left to search: a setting of
 ## the arithmetic, not football (forty take it far below a millimetre).
 const HALVINGS := 40
@@ -141,25 +134,6 @@ var _up_max := NAN
 ## The turf's up shares at Cross's lowest and highest.
 var _turf_lo := NAN
 var _turf_hi := NAN
-## A middling bounce: the share of its speed down it comes back up at, and the share of its speed along
-## the ground it keeps when it lands with no turning (see the class notes, runs_on).
-var _mid_up := 0.0
-var _mid_keep := 0.0
-
-
-## One stretch of the way the ball can be expected to run (runs_on), from `since` to `till` seconds from
-## now: it starts at `at`, going `goes` along the ground, and either flies, from `high` going up at
-## `up`, or rolls, slowing (`rolls`). `bounced` once it has been on the grass.
-class Leg:
-	extends RefCounted
-	var since := 0.0
-	var till := 0.0
-	var at := Vector2.ZERO
-	var goes := Vector2.ZERO
-	var high := 0.0
-	var up := 0.0
-	var rolls := false
-	var bounced := false
 
 
 func _init(data: BrainData) -> void:
@@ -205,11 +179,6 @@ func _init(data: BrainData) -> void:
 		return
 	_turf_lo = sqrt(float(back[0]) / drop)
 	_turf_hi = sqrt(float(back[1]) / drop)
-	for k in LIES:
-		var tilt := rad_to_deg(asin((float(k) + 0.5) / float(LIES)))
-		var h := middle_height(tilt)
-		_mid_up += turf_up(float(cross_at(tilt)[0])) / float(LIES)
-		_mid_keep += _m * h * h / (_i + _m * h * h) / float(LIES)
 
 
 ## Dead at `at`: play has stopped.
@@ -366,37 +335,6 @@ func landing(from: Vector3, velocity: Vector3, held_back := 0.0) -> Dictionary:
 	if t < 0.0:
 		return {}
 	return {"at": Vector3(from.x + velocity.x * t, from.y + velocity.y * t, 0.0), "t": t}
-
-
-## How the ball can be expected to run on from `from` at `velocity` if nobody touches it, off a bounce
-## already or not (`bounced`), or rolling (`rolling`): [Leg], one for each stretch. Straight on, a middling
-## bounce each time it meets the grass (see the class notes): the first takes what the turf takes of it,
-## the rest what the hop takes. Then along the grass until it stops.
-func runs_on(from: Vector3, velocity: Vector3, bounced: bool, rolling: bool) -> Array:
-	var legs: Array = []
-	var leg := Leg.new()
-	leg.at = Vector2(from.x, from.y)
-	leg.goes = Vector2(velocity.x, velocity.y)
-	leg.high = from.z
-	leg.up = velocity.z
-	leg.bounced = bounced or rolling
-	leg.rolls = rolling
-	while not leg.rolls:
-		var falls := float(landing(Vector3(0.0, 0.0, leg.high), Vector3(0.0, 0.0, leg.up)).get("t", 0.0))
-		leg.till = leg.since + falls
-		legs.append(leg)
-		var next := Leg.new()
-		next.since = leg.till
-		next.at = leg.at + leg.goes * falls
-		var down := maxf(_g * falls - leg.up, 0.0)
-		next.goes = leg.goes.move_toward(Vector2.ZERO, _hop_takes(down)) if leg.bounced else leg.goes * _mid_keep
-		next.up = _mid_up * down
-		next.bounced = true
-		next.rolls = next.up * next.up / (2.0 * _g) < ROLL_BELOW_M
-		leg = next
-	leg.till = leg.since + leg.goes.length() / _roll_decel
-	legs.append(leg)
-	return legs
 
 
 ## Cross's [up share, kick share] at `tilt` degrees, on the straight line

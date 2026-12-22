@@ -40,7 +40,7 @@ func _run() -> void:
 			t.pulls[th] = 1.0
 	var w = bw.make(d, g, sides[0], sides[1], int(args[3]), ms, null, true)
 	var names: Array = w.men.map(func(m): return str(m["player"].get("real_name", m["player"].get("name", ""))).get_slice(" ", 1))
-	var who: Array = Array(args[4].split(":")).map(func(n): return range(36).filter(func(i): return str(names[i]).contains(n))[0])
+	var who: Array = [6, 7, 8, 24, 25, 26] if args[4] == "mids" else Array(args[4].split(":")).map(func(n): return range(36).filter(func(i): return str(names[i]).contains(n))[0])
 	var stood := -1
 	var heard := 0
 	var was := {}
@@ -63,7 +63,7 @@ func _run() -> void:
 			var now := "%s|%s|%d" % [w.job_of(i), why, mv._due.size()]
 			var to: Vector2 = mv.target - mv.pos
 			if int(w.steps) % 2 == 0 or was.get(i, "") != now:
-				print("%.3f %s at (%.1f,%.1f) %.2f m/s heading %.0f | to (%.1f,%.1f) %.1f m off, %.0f off his line | going (%.1f,%.1f) changing (%.1f,%.1f) near %.2f pace %.1f holds %s due %d top %.2f | %s: %s" % [t, names[i], mv.pos.x, mv.pos.y, mv.vel.length(),
+				print("%.3f %s [%.3f m out] at (%.3f,%.3f) %.2f m/s heading %.0f | to (%.1f,%.1f) %.1f m off, %.0f off his line | going (%.1f,%.1f) changing (%.1f,%.1f) near %.2f pace %.1f holds %s due %d top %.2f | %s: %s" % [t, names[i], mv.pos.length(), mv.pos.x, mv.pos.y, mv.vel.length(),
 						rad_to_deg(mv.vel.angle()), mv.target.x, mv.target.y, to.length(), rad_to_deg(mv.vel.angle_to(to)) if mv.vel != Vector2.ZERO else 0.0, mv.going.x, mv.going.y, mv.changing.x, mv.changing.y, mv.near, mv.pace, mv._holds, mv._due.size(), mv.top, w.job_of(i), why.left(60)])
 			was[i] = now
 	print("OVER ", w.over, " ", w.problems)

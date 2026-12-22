@@ -401,7 +401,7 @@ static func _mid_places(slots: Dictionary, hands: Dictionary, rng: RandomNumberG
 	for side in [1, -1]:
 		level[side] = "IL" if hands[side] == "L" else "IR"
 		out[side] = {level[side]: "level", "C": "ahead", ("IR" if level[side] == "IL" else "IL"): "behind"}
-	if table.tags.is_empty() and OS.get_environment("PAIRS") != "1":
+	if table.tags.is_empty():
 		return out
 	var his: Dictionary = BrainPlayer.minded(slots[1], slots[-1], table, BrainPlayer.opposites())
 	var tags := func(side: int, slot: String) -> bool:
