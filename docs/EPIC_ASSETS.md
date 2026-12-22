@@ -6,19 +6,19 @@ public repo.** They live in a private repo and are copied in when you build, tes
 
 ## What is private
 
-`tools/epic_assets.lock` lists every file (42 today) with its sha256, and pins one commit of the
+`tools/epic_assets.lock` lists every file (43 today) with its sha256, and pins one commit of the
 private repo (`gabebartolo-spec/ard-asset-pipeline`, branch `epic-assets`, same paths as here):
 
 | Files | What they are |
 | --- | --- |
 | `assets/oval3d/player_mh.glb` | the MetaHuman footballer body (with the clips) |
 | `assets/oval3d/crew_mh.glb` | umpire, trainer and runner clothes cut from that body's surface |
-| `assets/oval3d/cuts/*.res` (19) | each club's guernsey cut from that body |
+| `assets/oval3d/cuts/*.res` (20) | each club's guernsey cut from that body |
 | `assets/oval3d/skin/*.png` (6) | MetaHuman skin maps (colour, normal, roughness) for head and body |
 | `assets/oval3d/heads/MEL_11, MEL_37, MEL_41` (`.glb` and `_tex.jpg`) | MetaHuman heads (Chandler, Cross) |
 | `assets/oval3d/injury_clips.glb`, `assets/oval3d/crowd_set.res` | Mixamo motion (injuries) and Mixamo crowd bodies: Mixamo allows them in a game but not shared as raw files, so they are private too (2026-11-28) |
 | `assets/oval3d/sprint_clips.glb`, `assets/oval3d/mobility_clips.glb`, `assets/oval3d/moves_clips.glb`, `assets/oval3d/moves_clips.moves.json` | MoCap Online Mobility 27B Pro motion (the sprint; walk, backward gaits, run loop, stand; the starts, stops and turns and their ground paths): its licence allows it in a game but not as raw or extractable files, so private (2026-12-04) |
-| `assets/oval3d/ball_clips.glb` | the short drop punt and standing handball: Rokoko video mocap on the MetaHuman skeleton, private like the body (2026-12-21) |
+| `assets/oval3d/ball_clips.glb` | the short drop punt and standing handball (Rokoko video mocap, 2026-12-21) and the drop punt on the run with its left-foot mirror (solved off film, 2026-12-22), on the MetaHuman skeleton, private like the body |
 | `assets/oval3d/ruck_clips.res`, `assets/oval3d/ruck_clips.moves.json` | the ruck contest: the winning jump (a take on the MetaHuman body) and the losing swat (Mixamo), baked with their ground paths: private like the clips they come from (2026-12-05) |
 
 Their `.import` files stay here (Godot's import settings only). Measurements we took from the body

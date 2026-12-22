@@ -177,6 +177,7 @@ More suites, A to Z (one line each from the suite's header comment):
 | `archetypes` | The coach's two archetypes (Archetypes.gd): the interview's totals and tie rule, drift, match levers, saves |
 | `awards_count` | Awards night's Brownlow count on a phone in portrait: a round at a tap, live, Watch, Pause, Skip |
 | `back_nav` | Back on every screen, opened the way a player gets to it |
+| `ball_clips` | Kicks, handballs and marks in the 3D match (Oval3DAnim.gd): the contact pose is drawn on the touch, once; his run falls in with a kick's stride; the running drop punt never lurches and keeps the film's own ball and head |
 | `behaviour_probe` | The behaviour harness (`tools/balance.sh behaviour`): a position log read, checked and refused by name, and scored into known answers from hand-written logs and tests/fixtures/poslog/ |
 | `big_call` | The Hub's weekly "one big call": which beat, press item or approach comes first |
 | `body_contact` | Real body contact on the 3D oval (Oval3DBodies): untouched men are drawn exactly as their clips, men who meet part and are pushed |
@@ -238,6 +239,7 @@ More suites, A to Z (one line each from the suite's header comment):
 | `planpane` | The break's Game plan, Pep talk and Rotations panes |
 | `plan_know` | Plan familiarity (PreSeason.gd): drilling a plan moves it up a step, the off-season fade |
 | `player_condition` | Fatigue, morale and form shown as numbers on team selection |
+| `guernseys` | The 3D guernseys: home or away, every club's picture, bindings and body cut. Plays no match |
 | `player_looks` | Player looks: hair styles and the face overlay, so players don't look like clones |
 | `practice` | The pre-season practice match (PreSeason.gd): pairings, sides, what it leaves behind, AI clubs, saves |
 | `premade_history` | Pre-made histories: every shipped file fresh against the save format and real lists, plays on and reloads |

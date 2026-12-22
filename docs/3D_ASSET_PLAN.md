@@ -67,7 +67,7 @@ Each success has its failure (study §2.5). Left-footers use a mirror that swaps
 
 | Sim event | Success clips | Failure clips | Have | Order |
 |---|---|---|---|---|
-| kick (pass, inside 50, rebound) | drop punt from a run and from a stand, long and short | shank, kicked off the side | kick_on_run 01-04, drop_punt_02, drop_punt_ablett_side, mark_and_kick_jog_01 | A |
+| kick (pass, inside 50, rebound) | drop punt from a run and from a stand, long and short | shank, kicked off the side | kick_on_run 01-04, drop_punt_02, drop_punt_ablett_side, mark_and_kick_jog_01, drop_punt_short_01, drop_punt_run_01 (and its left-foot mirror) | A |
 | set shot (goal, behind) | walk back, run-up, drop punt | miss wide | none | B |
 | snap, banana, torpedo, grubber, soccer off the ground | one each | | snap_ablett_01, banana_ablett_01-02, dribble_ablett_01 | B |
 | handball | from a stand, on the run, receiving one | fumbled | handball_on_run_01 | A |
