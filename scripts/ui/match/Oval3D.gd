@@ -49,6 +49,12 @@ const MOVES_GLB := "res://assets/oval3d/moves_clips.glb"
 ## older kicks and handball play.
 const BALL_GLB := "res://assets/oval3d/ball_clips.glb"
 const BALL_CLIPS := ["drop_punt_short_01", "handball_stand_01", "drop_punt_run_01", "drop_punt_run_01_left"]
+## Tackles read off footage, both men of each (tools/oval3d/film_tackle.py; their timing and places are in
+## tackle_pairs.json with the older takes'): the chase-down that knocks the ball loose (director 23 Dec 2026:
+## "Approved for the game"; Oval3DAnim._film_tackle). On the MetaHuman skeleton, so private like the rest;
+## without it that tackle plays an older take.
+const TACKLE_GLB := "res://assets/oval3d/tackle_clips.glb"
+const TACKLE_CLIPS := ["tackle_rundown_01_tackler", "tackle_rundown_01_tacklee"]
 ## The centre-bounce ruck contest's two moves, in place (MatchMotion.RUCK_JSON has their ground paths):
 ## an AnimationLibrary baked by tools/oval3d/gaits/bake_ruck_moves.gd. Private as the clips.
 const RUCK_RES := "res://assets/oval3d/ruck_clips.res"
@@ -125,6 +131,8 @@ const TOSS_APEX := 0.6        # m a ball tossed back to a ball-up's spot rises o
 const DROP_T := 0.35          # s: a ball out of a man's hands takes this to reach where it lies
 ## A gap smaller than this (m) between his hands and where the ball lies is drawn at once, with no fall.
 const DROP_SNAP := 0.25       # m: a smaller gap than this is drawn straight away
+## How far (m) a falling ball drops in its first second: half of g.
+const HALF_G := 4.905
 ## The fastest (rad/s) a rolling ball's long axis turns across its way.
 const ROLL_TURN := 8.0         # rad/s: a rolling ball's long axis turns across its way at most this fast
 ## Seconds a ball out of his hands or a landing takes to ease into its roll.
@@ -216,6 +224,8 @@ var _gather_t := -1.0
 const GATHER_TIME := 0.2
 ## Where the ball left his hands on its fall to the turf.
 var _drop_from := Vector3.ZERO # where it left his hands
+var _drop_off := Vector3.INF     # ...and how far off its line a ball knocked out at a run left his hands (INF: any other)
+var _drop_go := Vector3.ZERO     # ...and how much faster than that line rolls (m a clip second)
 ## Seconds into its fall to the turf; -1 when not falling.
 var _drop_t := -1.0            # s into its fall to the turf; -1 when not falling
 ## The rolling ball's long axis, as a turn about UP.
@@ -439,8 +449,17 @@ func sync(dt: float) -> void:
 		_in_hands = true
 		_on_turf = false
 		_drop_t = -1.0
+	elif not anim.film_ball().is_empty():
+		# The tackle has landed and the film knocks it out of his hands a moment later.
+		var held := anim.film_ball()
+		ball.position = held[0]
+		_point_ball(held[1])
+		_in_hands = true
+		_on_turf = false
+		_drop_t = -1.0
 	else:
 		_gather_who = -1
+		var spill := anim.film_spill()
 		var to := Vector3(bp.x, BALL_R if resting else maxf(BALL_R, h), bp.y)
 		if mode == "carry":
 			to = _carried(bp)
@@ -472,13 +491,39 @@ func sync(dt: float) -> void:
 			if not catch.is_empty():
 				# The last of its flight into the marking hands.
 				to = to.lerp(catch["to"], float(catch["w"]))
-		elif _in_hands and dt > 0.0 and ball.position.distance_to(to) > DROP_SNAP and mode != "carry":
+		elif _in_hands and dt > 0.0 and mode != "carry" and (ball.position.distance_to(to) > DROP_SNAP or float(spill.get("t", INF)) < DROP_T):
 			# Out of his hands onto the turf (a spill from a tackle, a fumble, a man walking off a
 			# dead ball): it falls from where his hands had it, never jumps there in one frame.
 			_drop_from = ball.position
 			_drop_t = 0.0
+			_drop_off = Vector3.INF
+			if float(spill.get("t", INF)) < DROP_T:
+				# Where it was knocked out, from last picture's place, and where the match's line had it then.
+				var rate: float = spill["rate"]
+				var line: Vector2 = director.ball.get("vel", Vector2.ZERO) * MatchDirector.TEMPO / rate
+				var since: float = spill["t"]
+				_drop_go = (spill["vel"] as Vector3) - Vector3(line.x, 0.0, line.y)
+				_drop_off = ball.position + (spill["vel"] as Vector3) * (dt * rate) - to - _drop_go * since
+				_drop_off.y = 0.0
 		_in_hands = false
-		if _drop_t >= 0.0 and dt > 0.0:
+		var turned := false
+		if _drop_t >= 0.0 and dt > 0.0 and _drop_off != Vector3.INF:
+			# Knocked out at a run it goes on: up, down and turning as the film has it, at the take's own pace, leaving as
+			# fast and the way it does there and coming onto the line it rolls as it falls (put straight on that line it
+			# shot from 7 to 18 m/s in a picture).
+			var t: float = spill.get("t", INF)
+			var up: float = spill.get("up", 0.0)
+			var u := minf(t * 2.0 * HALF_G / (up + sqrt(up * up + 4.0 * HALF_G * maxf(_drop_from.y - BALL_R, 0.01))), 1.0)
+			var land := t / u if u > 0.0 else 0.0
+			to = Vector3(to.x, BALL_R, to.z) + _drop_off * (1.0 - smoothstep(0.0, 1.0, u)) + _drop_go * land * u * (1.0 - u) * (1.0 - u)
+			if u < 1.0:
+				to.y = maxf(BALL_R, _drop_from.y + up * t - HALF_G * t * t)
+				ball.quaternion = (Quaternion(spill["axis"], float(spill["spin"]) * (t - _drop_t)) * ball.quaternion).normalized()
+				_drop_t = t
+				turned = true
+			else:
+				_drop_t = -1.0
+		elif _drop_t >= 0.0 and dt > 0.0:
 			_drop_t += dt
 			var u := clampf(_drop_t / DROP_T, 0.0, 1.0)
 			to = Vector3(lerpf(_drop_from.x, to.x, u), lerpf(_drop_from.y, to.y, u * u), lerpf(_drop_from.z, to.z, u))
@@ -493,6 +538,8 @@ func sync(dt: float) -> void:
 				ball.quaternion = (Quaternion(_tumble, TUMBLE * dt) * ball.quaternion).normalized()
 			_roll_yaw = 0.0
 			_roll = 0.0
+			_on_turf = false
+		elif turned:
 			_on_turf = false
 		else:
 			_tumble = Vector3.ZERO
@@ -3281,6 +3328,7 @@ static func _loop_anims(skel_path: NodePath) -> Dictionary:
 	_read_loops(MOVES_GLB, MatchMotion.moves().keys(), key, out, false)
 	_read_loops(RUCK_RES, ["ruck_win", "ruck_loss"], key, out, false)
 	_read_loops(BALL_GLB, BALL_CLIPS, key, out, false)
+	_read_loops(TACKLE_GLB, TACKLE_CLIPS, key, out, false)
 	_loops[key] = out
 	return out
 

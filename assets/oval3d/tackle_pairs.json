@@ -220,5 +220,43 @@
   "down_s": 1.9,
   "up_s": 4.1,
   "approach": "side"
+ },
+ "tackle_rundown_01": {
+  "contact_s": 1.167,
+  "contact": {
+   "x": -0.231,
+   "z": 8.876
+  },
+  "length_s": 2.5,
+  "root_moves": {
+   "tackler": false,
+   "tacklee": false
+  },
+  "tackler": {
+   "x": 0.0,
+   "z": 0.0,
+   "yaw_deg": -28.7
+  },
+  "tacklee": {
+   "x": -0.291,
+   "z": 1.867,
+   "yaw_deg": 26.9
+  },
+  "end": {
+   "tackler": {
+    "x": -1.354,
+    "z": 13.321,
+    "yaw_deg": -5.3
+   },
+   "tacklee": {
+    "x": -1.806,
+    "z": 13.726,
+    "yaw_deg": 172.5
+   }
+  },
+  "down_s": 1.833,
+  "approach": "behind",
+  "when": "run_down_spill",
+  "run": 6.275
  }
 }

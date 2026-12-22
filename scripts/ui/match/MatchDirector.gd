@@ -1439,11 +1439,16 @@ const RUN_DOWN_AT := 0.8
 const RUN_DOWN_REACH := 1.8
 ## The longest a run-down chase may take (director seconds).
 const RUN_DOWN_MAX := 6.0
+## ...and how much longer when a take of the 3D view has begun (director seconds, lead_run_down).
+const RUN_DOWN_TAKE := 2.5
 
 
 ## One step of a run-down (_done "chase"): the carrier's pace for the tackler to reach him at the
 ## spot, the tackler flat out at his back. True when the take comes.
 func _run_down_step(p: Dictionary, tk: Dictionary, v: Dictionary) -> bool:
+	if p.has("take"):
+		# The 3D view's take is running the two of them in (lead_run_down): the tackle lands with it.
+		return float(p["take"]) <= 0.0 or _pt >= float(p["max"]) + RUN_DOWN_TAKE
 	var to: Vector2 = p["to"]
 	var vp: Vector2 = v["pos"]
 	var gap := vp.distance_to(tk["pos"])
@@ -1492,6 +1497,25 @@ func chasing_down() -> bool:
 	return str(p.get("t", "")) == "chase" and bool(p.get("chasing", false))
 
 
+## Whether the ball comes loose in the run-down under way (its event says where it comes to rest). Known
+## before the arms meet: the 3D view has a tackle of its own for it (Oval3DAnim._film_tackle).
+func run_down_spills() -> bool:
+	return chasing_down() and (events[int(_beat["k"])] as Dictionary).has("loose_to")
+
+
+## How far (m) the man being run down still is from the spot he is caught at.
+func run_down_left() -> float:
+	var p: Dictionary = _phases[_pi]
+	return (tokens[int(p["victim"])]["pos"] as Vector2).distance_to(p["to"])
+
+
+## The 3D view's take has the run-down's two men from here, and its tackle lands in `left` seconds of the
+## picture: the chase ends then, so the ball comes out as the picture shows it.
+func lead_run_down(left: float) -> void:
+	if chasing_down():
+		(_phases[_pi] as Dictionary)["take"] = left
+
+
 ## The phases of a tackle, event k: a chase (a run-down when MatchSim tags it "run_down"), then the
 ## event released and both men down.
 func _tackle_phases(k: int) -> Array:
@@ -1511,7 +1535,7 @@ func _tackle_phases(k: int) -> Array:
 		chase.merge({"run_down": true, "to": _loc(k), "max": RUN_DOWN_MAX}, true)
 	return [chase,
 			{"t": "emit", "log": true},
-			{"t": "down", "who": tk, "victim": victim, "dur": 0.55}]
+			{"t": "down", "who": tk, "victim": victim, "dur": 0.55, "spills": chase.has("run_down") and ev.has("loose_to")}]
 
 
 ## A blocked kick: the defender reaches the boot, the ball spills and both
@@ -3381,6 +3405,14 @@ func _enter(p: Dictionary) -> void:
 			ball["mode"] = "dead"
 			ball["holder"] = -1
 			mode = "stoppage"
+			if p.get("spills", false):
+				# Knocked out of his hands at a full run it runs on from there, not once the two of them are
+				# down: to the same spot, there by the same time ("fumble" carries it on).
+				var dk := int(_beat["k"])
+				_rest_from_ball(dk)
+				ball["mode"] = "loose"
+				ball["decay"] = _loose_rate(dk)
+				ball["vel"] = (_rest_spot(dk) - (ball["pos"] as Vector2)) * _decay()
 		"pack":
 			mode = str(p.get("mode", "stoppage"))
 			var at2: Vector2 = p["at"]

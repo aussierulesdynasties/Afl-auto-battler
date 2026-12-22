@@ -19,6 +19,7 @@ private repo (`gabebartolo-spec/ard-asset-pipeline`, branch `epic-assets`, same 
 | `assets/oval3d/injury_clips.glb`, `assets/oval3d/crowd_set.res` | Mixamo motion (injuries) and Mixamo crowd bodies: Mixamo allows them in a game but not shared as raw files, so they are private too (2026-11-28) |
 | `assets/oval3d/sprint_clips.glb`, `assets/oval3d/mobility_clips.glb`, `assets/oval3d/moves_clips.glb`, `assets/oval3d/moves_clips.moves.json` | MoCap Online Mobility 27B Pro motion (the sprint; walk, backward gaits, run loop, stand; the starts, stops and turns and their ground paths): its licence allows it in a game but not as raw or extractable files, so private (2026-12-04) |
 | `assets/oval3d/ball_clips.glb` | the short drop punt and standing handball (Rokoko video mocap, 2026-12-21) and the drop punt on the run with its left-foot mirror (solved off film, 2026-12-22), on the MetaHuman skeleton, private like the body |
+| `assets/oval3d/tackle_clips.glb` | the chase-down tackle, both men (solved off film, 2026-12-23; `tools/oval3d/film_tackle.py`), on the MetaHuman skeleton, private like the body |
 | `assets/oval3d/ruck_clips.res`, `assets/oval3d/ruck_clips.moves.json` | the ruck contest: the winning jump (a take on the MetaHuman body) and the losing swat (Mixamo), baked with their ground paths: private like the clips they come from (2026-12-05) |
 
 Their `.import` files stay here (Godot's import settings only). Measurements we took from the body

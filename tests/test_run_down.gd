@@ -1,0 +1,158 @@
+extends RefCounted
+## The chase-down tackle read off footage (director 23 Dec 2026: "Approved for the game"; Oval3DAnim._film_tackle):
+## it plays when a man run down from behind has the ball knocked out of his hands and for no other tackle, both men are
+## where the film has them, the ball is in his hands until the knock and ends where the match says.
+## Run through tests/run_run_down_tests.gd.
+## Seeded by design: one tackle is staged from hand-written events on a fixed seed (7);
+## no match, season or draft is played.
+
+const Ran := preload("res://tests/functions_ran.gd")
+const STAGE := "res://tools/visual/run_down_stage.gd"
+const TAKE := "tackle_rundown_01"
+
+var failures: Array[String] = []
+var checks := 0
+
+
+func run() -> void:
+	_t("_test_numbers")
+	for side in [0, 1]:
+		await _t("_test_drawn", [side])
+	await _t("_test_no_other_tackle", ["held"])
+	await _t("_test_no_other_tackle", ["a spill with no chase"])
+	await _t("_test_without_the_clip")
+	print(Ran.line("Run-down", self))
+
+
+func _t(test: String, args := []) -> Variant:
+	return await Ran.one(self, test, args)
+
+
+func _check(ok: bool, what: String) -> void:
+	checks += 1
+	if not ok:
+		failures.append(what)
+		push_error("FAIL: " + what)
+		print("FAIL: " + what)
+
+
+## The filmed ball is followed to the knock, against his hand, and comes out where, how fast and turning how the film has
+## it; only this take waits for its own tackle.
+func _test_numbers() -> void:
+	var pairs: Dictionary = (load("res://assets/oval3d/tackle_pairs.json") as JSON).data
+	var held: Dictionary = (load(Oval3DAnim.TACKLE_BALL) as JSON).data[TAKE]
+	var e: Dictionary = pairs[TAKE]
+	_check((held["off"] as Array).size() == int(roundf(float(held["out_s"]) * float(held["hz"]))) + 1
+			and (held["axis"] as Array).size() == (held["off"] as Array).size(), "the filmed ball goes to the knock and no further")
+	_check(float(held["out_s"]) >= float(e["contact_s"]) and ["out_at", "out_vel", "out_spin"].all(func(key): return (held[key] as Array).size() == 3),
+			"it is knocked out once their bodies have met, with its place, speed and spin")
+	_check(pairs.keys().filter(func(n): return pairs[n].has("when")) == [TAKE], "one take waits for its own tackle")
+	_check(e.has("up_s"), "both men get up in it")
+	_check(float(e["down_s"]) > float(e["contact_s"]) and float(e.get("up_s", INF)) > float(e["down_s"])
+			and float(e["length_s"]) >= float(e.get("up_s", 0.0)), "contact, down, up, end, in that order")
+
+
+## Plays the staged tackle: `each` is called with every picture's step number until `after` steps from the contact.
+func _play(s, after: int, each: Callable) -> void:
+	var world := SubViewport.new()
+	world.own_world_3d = true
+	(Engine.get_main_loop() as SceneTree).root.add_child(world)
+	s.build(world)
+	var hit := -1
+	for f in range(1500):
+		s.step()
+		if hit < 0 and s.beat() == s.TACKLE and s.phase() != "chase":
+			hit = f
+		if s.beat() >= s.TACKLE:
+			each.call(f - hit if hit >= 0 else -1)
+		if hit >= 0 and f - hit >= after:
+			break
+	_check(hit > 0, "the staged tackle lands")
+	world.queue_free()
+
+
+func _have_it(s) -> bool:
+	return s.oval.anim._pairs.has(TAKE)
+
+
+func _test_drawn(side: int) -> void:
+	var s = load(STAGE).new()
+	s.stage(side)
+	var m := {"join": 0.0, "apart": 0.0, "held": 0.0, "leap": 0.0, "n": 0, "late": 0, "rest": INF, "back": INF, "low": INF,
+			"got": false, "was": [], "ball": Vector3.INF}
+	await _play(s, 200, func(k: int) -> void:
+		var hips := [s.bone(s.who, "pelvis"), s.bone(s.victim, "pelvis")]
+		var ball: Vector3 = s.oval.ball.global_position
+		var was: Array = m["was"]
+		if s.take(s.victim) == TAKE:
+			m["n"] += 1
+			var c: float = s.take_t(s.victim)
+			if m["n"] <= 6 and was.size() == 2:
+				for i in 2:
+					m["join"] = maxf(m["join"], ((hips[i] - was[1][i]) - (was[1][i] - was[0][i])).length())
+			if k >= 0 and s.take(s.who) == TAKE:
+				var ap: AnimationPlayer = s.oval.players[0]["anim"]
+				var a: Vector3 = s.oval.anim._clip_hips(ap, TAKE + "_tackler", c).origin
+				var b: Vector3 = s.oval.anim._clip_hips(ap, TAKE + "_tacklee", c).origin
+				m["apart"] = maxf(m["apart"], absf(Vector2(a.x - b.x, a.z - b.z).length()
+						- Vector2(hips[0].x - hips[1].x, hips[0].z - hips[1].z).length()))
+			if m["n"] > 12 and c < float(s.oval.anim._tackle_ball[TAKE]["out_s"]):
+				m["held"] = maxf(m["held"], minf(ball.distance_to(s.bone(s.victim, "hand_l")), ball.distance_to(s.bone(s.victim, "hand_r"))))
+			if k < 0 and c > float(s.oval.anim._pairs[TAKE]["contact_s"]) + 0.1:
+				m["late"] += 1
+			if m["n"] > 1 and k < 40:
+				m["leap"] = maxf(m["leap"], ball.distance_to(m["ball"]))
+			m["low"] = minf(m["low"], ball.y)
+		elif m["n"] > 0 and m["back"] == INF:
+			m["back"] = (s.at(s.victim) as Vector2).distance_to(Vector2(hips[1].x, hips[1].z))
+		# Up to the pick-up: the kick after it comes loose too.
+		m["got"] = m["got"] or (k > 0 and str(s.director.ball["mode"]) != "loose")
+		if k > 0 and not m["got"]:
+			m["rest"] = Vector2(ball.x, ball.z).distance_to(s.director._rest_spot(s.TACKLE))
+		m["was"] = [was[-1] if not was.is_empty() else hips, hips]
+		m["ball"] = ball)
+	var name := "side %d" % side
+	if not _have_it(s):
+		print("SKIP: the private tackle clips are not on this machine (docs/EPIC_ASSETS.md)")
+		_check(true, "skipped")
+		return
+	_check(m["n"] > 60, "%s: the filmed tackle plays (%d pictures)" % [name, m["n"]])
+	_check(m["join"] < 0.05, "%s: both men run into it with no jolt (%.3f m)" % [name, m["join"]])
+	_check(m["apart"] < 0.02, "%s: from the contact they are as far apart as in the film (%.3f m off)" % [name, m["apart"]])
+	_check(m["held"] < 0.3, "%s: the ball is in his hands until it is knocked out (%.2f m off)" % [name, m["held"]])
+	_check(m["late"] == 0, "%s: the match has the ball out as his hands lose it (%d pictures late)" % [name, m["late"]])
+	_check(m["leap"] < 0.5, "%s: the ball never jumps (%.2f m in a picture)" % [name, m["leap"]])
+	_check(m["low"] > 0.05, "%s: the ball stays out of the turf (%.2f m)" % [name, m["low"]])
+	_check(m["rest"] < 0.6, "%s: the ball runs to where the match says (%.2f m off)" % [name, m["rest"]])
+	_check(m["back"] < 0.3, "%s: he is drawn on his marker when it is over (%.2f m off)" % [name, m["back"]])
+
+
+## A chase-down that sticks, and a tackle that spills it with no chase, keep the takes they had.
+func _test_no_other_tackle(which: String) -> void:
+	var s = load(STAGE).new()
+	s.stage(0, which != "held")
+	if which != "held":
+		(s.director.events[s.TACKLE] as Dictionary).erase("run_down")
+	await _play(s, 20, func(_k: int) -> void: pass)
+	var names: Array = s.oval.anim.tackles.map(func(t): return t["pair"])
+	_check(names.size() == 1 and names[0] != TAKE, "%s: an older take plays (%s)" % [which, names])
+
+
+## Without the private clips the same tackle plays an older take and comes to the same.
+func _test_without_the_clip() -> void:
+	var rest := []
+	for with in [true, false]:
+		var s = load(STAGE).new()
+		s.stage(0)
+		var first := [true]
+		await _play(s, 60, func(_k: int) -> void:
+			if first[0] and not with:
+				s.oval.anim._pairs.erase(TAKE)
+			first[0] = false)
+		var names: Array = s.oval.anim.tackles.map(func(t): return t["pair"])
+		if with and not _have_it(s):
+			_check(names.size() == 1, "the tackle plays without the clips")
+			return
+		_check(names.size() == 1 and (names[0] == TAKE) == with, "with the clips %s: %s" % [with, names])
+		rest.append(s.director._rest_spot(s.TACKLE))
+	_check((rest[0] as Vector2).distance_to(rest[1]) < 0.01, "the ball comes to rest in the same place either way")
