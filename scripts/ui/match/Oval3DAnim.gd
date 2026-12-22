@@ -2204,6 +2204,7 @@ func _film_ball(i: int, o: Dictionary, p: Dictionary, m: Dictionary) -> Array:
 	var f := float(o["t"]) * float(b["fps"])
 	var go := held.size() - 1
 	if f < go:
+		o["hand"] = [f, hand]
 		var q := _film_row(held, f)
 		var at := hand * (q[0] as Vector3)
 		var axis := (hand.basis * (q[1] as Vector3)).normalized()
@@ -2215,7 +2216,10 @@ func _film_ball(i: int, o: Dictionary, p: Dictionary, m: Dictionary) -> Array:
 			axis = (across if across.dot(axis) >= 0.0 else -across).slerp(axis, w)
 		return [xf * at, xf.basis * axis]
 	if not o.has("let_go"):
-		# How far his own hand is from the film's as he lets go (his arms are his own length).
+		# How far his own hand is from the film's as he lets go (his arms are his own length): where it was then,
+		# between the last picture and this one. It moves 5 cm on in a picture, and the ball started its fall there.
+		if o.has("hand"):
+			hand = (o["hand"][1] as Transform3D).interpolate_with(hand, inverse_lerp(float(o["hand"][0]), f, go))
 		o["let_go"] = hand * (_film_row(held, go)[0] as Vector3) - (_film_row(drop, 0.0)[0] as Vector3)
 	var d := _film_row(drop, f - go)
 	var u := clampf((f - go) / maxf(drop.size() - 1, 1.0), 0.0, 1.0)

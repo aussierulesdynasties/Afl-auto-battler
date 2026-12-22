@@ -12,6 +12,7 @@ const DT := 1.0 / 60.0
 const KICK_AT := 1.6                    # s of run before the touch
 const FROM := Vector2(-14.0, 18.0)
 const WHO := 4
+const BALL_STEP := 0.2                  # m a frame: the most a dropped ball goes, on the run, before the boot
 ## Each touch: {how, foot, nth (his next in RUN_KICKS), pace (m/s, movement clock), aim, clip expected}
 const TOUCHES := {
 	"run-in drop punt": {"how": "kick", "foot": "R", "nth": 1, "pace": 3.8, "aim": Vector2(36, 14), "clip": "drop_punt_run_01"},
@@ -177,6 +178,7 @@ func _test_running_punt_is_smooth() -> void:
 
 
 func _test_running_punt_ball() -> void:
+	var film: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/oval3d/kick_ball.json"))
 	for n in ["run-in drop punt", "run-in drop punt, left foot"]:
 		var rows: Array = _logs[n]
 		var side := 0 if str(TOUCHES[n]["foot"]) == "L" else 1
@@ -192,6 +194,14 @@ func _test_running_punt_ball() -> void:
 		_check(held > 5 and far < 0.2, "%s: his guiding hand stays on the ball until he lets it go (%.2f m at most)" % [n, far])
 		var drop := (rows[g - 6]["ball"] as Vector3).y - (rows[g]["ball"] as Vector3).y
 		_check(drop > 0.2, "%s: the ball falls to his boot (%.2f m in the last 0.1 s)" % [n, drop])
+		# Every frame from the last in his hand to the boot meeting it: his run and the fall, never a jump on to the boot.
+		var leap := 0.0
+		var fell := 0
+		for k in range(1, g + 1):
+			if str(rows[k]["clip"]) != "" and float(rows[k]["t"]) >= float(film[TOUCHES[n]["clip"]]["release"]):
+				fell += 1
+				leap = maxf(leap, (rows[k]["ball"] as Vector3).distance_to(rows[k - 1]["ball"]))
+		_check(fell > 5 and leap < BALL_STEP, "%s: the ball never jumps on its way to his boot (%.3f m in a frame at most, %d frames)" % [n, leap, fell])
 
 
 ## The last frame of the ease into each kick on the run: the run still under it is at the place in its loop

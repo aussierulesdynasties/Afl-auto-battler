@@ -342,6 +342,8 @@ func _test_drawn(foot: String) -> void:
 	var flying := false
 	var way := Vector3.ZERO     # the way it flies
 	var leap := 0.0             # the furthest the ball goes in a picture, in his hands and down to where the boot meets it
+	var hitch := 0.0            # the most that changes from one picture to the next, up to the boot
+	var step_was := -1.0
 	var ball_at := Vector3.INF
 	var was := {}
 	for i in range(1500):
@@ -396,6 +398,9 @@ func _test_drawn(foot: String) -> void:
 				# This picture has it off the boot already: to where they met.
 				var off: Vector2 = s.director.ball["from"]
 				met = s.oval.global_transform * Vector3(off.x, float(s.director.ball["h0"]), off.y)
+			else:
+				hitch = maxf(hitch, absf(met.distance_to(ball_at) - step_was) if step_was >= 0.0 else 0.0)
+				step_was = met.distance_to(ball_at)
 			leap = maxf(leap, met.distance_to(ball_at))
 		ball_at = s.oval.ball.global_position
 		flying = last > 1.0 and str(s.director.ball["mode"]) == "flight"
@@ -417,6 +422,8 @@ func _test_drawn(foot: String) -> void:
 			"the ball turns over backwards and to his own side (%s)" % turn.normalized())
 	# Aimed at the wrong spot it fell behind him and leapt 1.8 m to the boot.
 	_check(leap < 0.4, "the ball falls on to his boot, no leap (%.2f m in a frame at most)" % leap)
+	# Started from where his hand had moved on to, the fall began with a 0.16 m hitch.
+	_check(hitch < 0.1, "the ball leaves his hand and falls evenly (%.2f m more or less from one picture to the next)" % hitch)
 	_check(hands < 0.35, "the ball is in his hands until he lets it go (%.2f m)" % hands)
 	var slid := 0.0
 	for q in plant:
