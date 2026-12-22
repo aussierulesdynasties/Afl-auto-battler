@@ -557,6 +557,21 @@ func _drawn(i: int) -> Vector2:
 	return Vector2(h.origin.x, h.origin.z)
 
 
+## True while a clip holds man `i` to its own ground (a pair's take, a scoop, a mark, a kick), whatever
+## his token does (Oval3DBodies).
+func on_take(i: int) -> bool:
+	return not (_once[i] as Dictionary).is_empty() or not (_in[i] as Dictionary).is_empty()
+
+
+## The clip that held man `i` is over and other men's bodies had moved him `by` off it (Oval3DBodies):
+## he goes on from where he was put.
+func put(i: int, by: Vector2) -> void:
+	if _back[i] != Vector2.INF:
+		_back[i] = (_back[i] as Vector2) + by
+	else:
+		_gap[i] = (_gap[i] as Vector2) + by
+
+
 ## Gives figure `p` a look-at target and the LOOK modifiers on his neck and head.
 func _add_look(p: Dictionary) -> void:
 	var skel: Skeleton3D = p["skel"]
