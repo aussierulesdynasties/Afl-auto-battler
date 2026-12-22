@@ -112,7 +112,7 @@ const REPLAY_HOLD_Y := 5.0    # ...and aims at least this high there, both posts
 const REPLAY_NEAR := 18.0
 ## Where (m to either side of the middle) the replay's camera may stand for a kick from inside REPLAY_NEAR: the
 ## first place with the clearest view of him and the ball, past the posts and the men between.
-const REPLAY_EYES: Array[float] = [0.0, 4.0, -4.0, 8.0, -8.0, 12.0, -12.0, 16.0, -16.0]
+const REPLAY_EYES: Array[float] = [0.0, 4.0, -4.0, 8.0, -8.0, 12.0, -12.0, 16.0, -16.0, 20.0, -20.0]
 ## How near the sight line (m) a post may stand before it hides a ball: its own half width and the ball's.
 const POST_CLEAR := 0.3
 ## How near the kicker (m) another man must be to hide him: the camera looks down over anyone further off.
@@ -121,6 +121,9 @@ const REPLAY_MEN := 6.0
 const MAN_H := 1.9
 ## Director seconds before and after the kick that the view must be clear for.
 const REPLAY_SEEN := Vector2(0.9, 0.5)
+## Within this many director seconds of the kick a hidden picture counts REPLAY_STRIKE_X times: the strike itself.
+const REPLAY_STRIKE := 0.15
+const REPLAY_STRIKE_X := 4
 ## How quickly (per real second) the replay's aim follows the ball.
 const REPLAY_FOLLOW := 6.0    # 1/s: how quickly the replay's operator follows the ball (real time)
 ## Real seconds a sting takes; the band covers the picture at its middle.
@@ -572,8 +575,7 @@ func _record() -> void:
 		if _score_t < 0.0:
 			_rec_k = -1
 			_kick_t = -1.0
-	var at: float = now
-	var ball: Transform3D = oval.ball.transform
+	var met := {}
 	if not s.is_empty():
 		var k := int(s["k"])
 		if k != _rec_k:
@@ -583,15 +585,11 @@ func _record() -> void:
 			_rec_x = (s["to"] as Vector2).x
 		var phase := str(s["phase"])
 		if phase == "flight" and _kick_t < 0.0:
-			# A filmed kick (Oval3DAnim.BALLS) since the last frame: his boot is drawn where it met the ball,
-			# the ball already on its way. Kept as the two of them met, or the slow replay has it leave
-			# before he gets to it. Any other kick's ball is still drawn on his boot now (launching).
-			var b: Dictionary = d.ball
-			if str(b.get("mode", "")) == "flight" and oval.anim.launching() < 0 and not _rec.is_empty():
-				at = maxf(now - float(b["t"]), float(_rec[-1]["t"]) + 0.001)
-				var gone: Vector2 = (b["pos"] as Vector2) - (b["from"] as Vector2)
-				ball.origin -= Vector3(gone.x, float(b["h"]) - float(b["h0"]), gone.y)
-			_kick_t = at
+			_kick_t = now
+			if not _rec.is_empty():
+				met = oval.anim.strike
+			if not met.is_empty():
+				_kick_t = maxf(now - float(met["ago"]), float(_rec[-1]["t"]) + 0.001)
 		if (phase == "emit" or phase == "celebrate") and _score_t < 0.0:
 			_score_t = now
 	if _score_t >= 0.0 and now > _score_t + REPLAY_AFTER + 0.1:
@@ -602,15 +600,34 @@ func _record() -> void:
 			_rec.pop_front()
 	var men := []
 	for f in _figs():
-		var skel: Skeleton3D = (f as Dictionary)["skel"]
+		men.append(Oval3DAnim.pose(f))
+	if not met.is_empty():
+		_rec.append(_met(met, men, now))
+	_rec.append({"t": now, "men": men, "ball": oval.ball.transform})
+
+
+## The moment a snap's boot met the ball (Oval3DAnim.strike), at _kick_t between the last picture kept and this one:
+## him as he was, the ball where it left his boot and everyone else on his way. Without it the slow replay has
+## the ball leave before his boot gets to it.
+func _met(strike: Dictionary, men: Array, now: float) -> Dictionary:
+	var last: Dictionary = _rec[-1]
+	var u := inverse_lerp(float(last["t"]), now, _kick_t)
+	var then := []
+	for i in range(men.size()):
+		var m0: Array = last["men"][i] if i < (last["men"] as Array).size() else men[i]
+		var m1: Array = men[i]
+		if i == int(strike["who"]):
+			then.append(strike["pose"])
+			continue
 		var rots := []
-		for b in range(skel.get_bone_count()):
-			rots.append(skel.get_bone_pose_rotation(b))
-		# His hips' own place too, and his ring under them: a kick, a mark or a scoop runs them off his
-		# spot, the root never moves.
-		men.append([((f as Dictionary)["node"] as Node3D).transform, rots, skel.get_bone_pose_position(skel.find_bone("pelvis")),
-				((f as Dictionary)["ring"] as Node3D).position])
-	_rec.append({"t": at, "men": men, "ball": ball})
+		for b in range((m0[1] as Array).size()):
+			rots.append((m0[1][b] as Quaternion).slerp(m1[1][b], u))
+		then.append([(m0[0] as Transform3D).interpolate_with(m1[0], u), rots, (m0[2] as Vector3).lerp(m1[2], u),
+				(m0[3] as Vector3).lerp(m1[3], u)])
+	var b: Dictionary = oval.director.ball
+	var from: Vector2 = b["from"]
+	return {"t": _kick_t, "men": then,
+			"ball": Transform3D((last["ball"] as Transform3D).basis, Vector3(from.x, float(b["h0"]), from.y))}
 
 
 ## Every figure a replay redraws: the players, the umpires and the clubs' trainers and runners
@@ -849,12 +866,14 @@ func _replay_side() -> float:
 	if not _close_kick():
 		return 0.0
 	var wants: Array[Vector3] = []   # each picture's ball (twice, it counts double), hips and head
-	var men: Array = []              # ...and the men near him in it
+	var men: Array = []              # ...the men near him in it
+	var times: Array[int] = []       # ...and what it counts
 	var kick: Vector3 = _replay[0]["kick"]
-	for j in range(0, _replay.size(), 2):
+	for j in range(_replay.size()):
 		var t := float(_replay[j]["t"]) - _kick_at()
-		if t < -REPLAY_SEEN.x or t > REPLAY_SEEN.y:
-			continue
+		var strike := absf(t) <= REPLAY_STRIKE
+		if t < -REPLAY_SEEN.x or t > REPLAY_SEEN.y or (j % 2 == 1 and not strike):
+			continue   # every second picture will do, but for the strike
 		var at: Array[Vector3] = []
 		for m in _replay[j]["men"]:
 			at.append((m[0] as Transform3D) * (m[3] as Vector3))   # his ring: under his hips
@@ -872,13 +891,14 @@ func _replay_side() -> float:
 		for want in [ball, ball, hips + Vector3.UP * 0.85, hips + Vector3.UP * 1.7]:
 			wants.append(want)
 			men.append(by)
+			times.append(REPLAY_STRIKE_X if strike else 1)
 	var best := 0.0
 	var least := INF
 	for z in REPLAY_EYES:
 		var eye := Vector3(_replay_end_x() * (MatchMotion.HALF_LEN + EYE_BACK), EYE_UP, z)
 		var n := 0
 		for i in range(wants.size()):
-			n += 1 if _covered(eye, wants[i], men[i]) else 0
+			n += times[i] if _covered(eye, wants[i], men[i]) else 0
 		if n < least:
 			least = n
 			best = z

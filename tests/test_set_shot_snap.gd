@@ -23,6 +23,7 @@ func run() -> void:
 	for spot in [Vector2.INF, Vector2(5.0, 25.0)]:
 		for foot in ["R", "L"]:
 			await _t("_test_replay", [foot, spot])
+	await _t("_test_other_kick")
 	print(Ran.line("Set shot snap", self))
 
 
@@ -88,6 +89,17 @@ func _test_who_snaps() -> void:
 			s.director._locs[s.MARK] = Vector2((MatchMotion.GOAL_X - float(spot[0])) * out, -float(spot[1]) * out)
 			_check(s.director._snaps(s.SHOT) == bool(spot[2]),
 					"side %d %s from %.0f m out, %.0f m left" % [side, "snaps" if spot[2] else "doesn't snap", spot[0], spot[1]])
+		# Tight enough: 60 degrees round from straight in front, 15 m from the goals.
+		for round in [[59.0, false], [61.0, true]]:
+			var off := Vector2.from_angle(deg_to_rad(float(round[0]))) * 15.0
+			s.director._locs[s.MARK] = Vector2((MatchMotion.GOAL_X - off.x) * out, -off.y * out)
+			_check(s.director._snaps(s.SHOT) == bool(round[1]), "side %d %s from %.0f degrees round" % [side,
+					"snaps" if round[1] else "doesn't snap", round[0]])
+		var shot: Dictionary = s.director.events[s.SHOT]
+		shot["kind"] = "behind"
+		_check(s.director._snaps(s.SHOT), "side %d snaps for a behind too" % side)
+		shot["set_shot"] = false
+		_check(not s.director._snaps(s.SHOT), "side %d doesn't snap when he plays on" % side)
 	var free = _stage(0, false, "pocket", false)
 	_check(not free.director._snaps(free.SHOT), "no snap from a free kick")
 	for side in [0, 1]:
@@ -173,6 +185,8 @@ func _test_replay(foot: String, spot: Vector2) -> void:
 	var near := INF
 	var boot := INF
 	var seen := false
+	var foot_was := Vector3.INF
+	var steps: Array[float] = []   # how far his boot goes a picture as it swings through the ball
 	for i in range(600):
 		s.step()
 		tv.frame(s.DT, s.DT)
@@ -197,7 +211,19 @@ func _test_replay(foot: String, spot: Vector2) -> void:
 					shown = shown and tv.camera.is_position_in_frustum(s.bone(b))
 				var ring: Vector3 = s.oval.players[s.who]["ring"].global_position
 				under = maxf(under, Vector2(ring.x, ring.z).distance_to(Vector2(s.bone("pelvis").x, s.bone("pelvis").z)))
-			boot = minf(boot, s.bone(boot_bone).distance_to(s.oval.ball.global_position))
+			var since: float = tv._replay_t - tv._kick_at()
+			if since > -0.12 and since < 0.08 and foot_was != Vector3.INF:
+				steps.append(s.bone(boot_bone).distance_to(foot_was))
+			foot_was = s.bone(boot_bone)
+			if since >= 0.0 and boot == INF:
+				# The very moment of the kick, which falls between two of the replay's pictures.
+				var held := [tv._replay_t, tv._r_aim, tv._r_width]
+				tv._replay_t = tv._kick_at()
+				tv._play_replay(0.0)
+				boot = s.bone(boot_bone).distance_to(s.oval.ball.global_position)
+				tv._replay_t = held[0]
+				tv._r_aim = held[1]
+				tv._r_width = held[2]
 		elif seen:
 			s.step()
 			tv.frame(s.DT, s.DT)
@@ -211,9 +237,44 @@ func _test_replay(foot: String, spot: Vector2) -> void:
 	_check(struck > 0 and clear * 3 >= struck * 2,
 			"%s: the replay sees him strike it, past the posts and the men (%d of %d pictures)" % [name, clear, struck])
 	_check(under < 0.1, "%s: the replay has his ring under him (%.2f m off)" % [name, under])
-	_check(boot < 0.26, "%s: the replay has the ball at his boot (%.2f m off)" % [name, boot])
+	_check(boot < 0.15, "%s: the replay has the ball on his boot as he kicks it (%.2f m off)" % [name, boot])
+	var even := steps.size() > 3
+	for j in range(1, steps.size()):
+		even = even and minf(steps[j - 1], steps[j]) > 0.4 * maxf(steps[j - 1], steps[j])
+	_check(even, "%s: the replay has his boot swing through the ball, never stopped nor jumping (%s m a picture)" % [name, _list(steps)])
 	s.give_back()
 	world.queue_free()
+
+
+## A set shot that isn't a snap (a right-footer's drop punt from the right pocket) leaves no strike of its own, and
+## its replay has the ball leave from where he was drawn kicking it.
+func _test_other_kick() -> void:
+	var s = _stage(0, true, "pocket", true, "R")
+	var world := SubViewport.new()
+	world.own_world_3d = true
+	(Engine.get_main_loop() as SceneTree).root.add_child(world)
+	s.build(world)
+	var tv := Oval3DBroadcast.new(s.oval)
+	var strikes := 0
+	var kicked := -1.0
+	var kept := INF
+	for i in range(600):
+		s.step()
+		tv.frame(s.DT, s.DT)
+		strikes += 0 if s.oval.anim.strike.is_empty() else 1
+		if kicked < 0.0 and s.beat() == "goal" and str(s.phase().get("t", "")) == "flight":
+			kicked = s.director.time
+		if tv.replaying:
+			kept = tv._kick_at()
+			break
+	_check(strikes == 0, "a drop punt is not taken for a snap")
+	_check(kicked >= 0.0 and is_equal_approx(kept, kicked), "a drop punt's replay keeps the kick when the match had it (%.3f, %.3f)" % [kept, kicked])
+	s.give_back()
+	world.queue_free()
+
+
+func _list(a: Array[float]) -> String:
+	return ", ".join(a.map(func(x: float) -> String: return "%.2f" % x))
 
 
 ## As drawn: the whole clip plays at its own pace; no spin, no jump, the planted boot stays put and the ball
@@ -238,6 +299,7 @@ func _test_drawn(foot: String) -> void:
 	var spin := 0.0
 	var jump := 0.0
 	var fastest := 0.0
+	var slowest := INF
 	var plant: Array = []
 	var hands := 0.0
 	var contact := Vector3.INF
@@ -270,6 +332,8 @@ func _test_drawn(foot: String) -> void:
 				jump = maxf(jump, (now["hips"] as Vector3).distance_to(was["hips"]))
 			if on and was["on"]:
 				fastest = maxf(fastest, float(now["t"]) - float(was["t"]))
+				if float(now["t"]) < 1.5:
+					slowest = minf(slowest, float(now["t"]) - float(was["t"]))
 		was = now
 		if not on:
 			continue
@@ -291,7 +355,9 @@ func _test_drawn(foot: String) -> void:
 	_check(gone > 0.0 and gone < 1.0 + 3.0 * Oval3DAnim.MOVE_SPEED / s.FPS, "the ball is gone off his boot (by %.2f s)" % gone)
 	_check(rad_to_deg(spin) < 25.0, "he never spins (%.0f degrees in a frame)" % rad_to_deg(spin))
 	_check(jump < 0.25, "he never jumps (%.2f m in a frame)" % jump)
-	_check(fastest < 1.7 * Oval3DAnim.MOVE_SPEED / s.FPS, "the clip keeps its pace (%.3f s in a frame)" % fastest)
+	var pace: float = Oval3DAnim.MOVE_SPEED / s.FPS
+	_check(fastest < 1.2 * pace and slowest > 0.8 * pace,
+			"the clip keeps its pace, no picture held or skipped (%.3f to %.3f s in a frame)" % [slowest, fastest])
 	_check(hands < 0.35, "the ball is in his hands until he lets it go (%.2f m)" % hands)
 	var slid := 0.0
 	for q in plant:

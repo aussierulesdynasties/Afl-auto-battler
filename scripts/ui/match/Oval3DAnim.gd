@@ -333,8 +333,10 @@ var _legs: Array = []          # bone indices [thigh, calf, foot, ball] per leg,
 ## per player, per foot: {at: world point the ball bone is held at, yaw: node yaw when it came
 ## down, w: 1 held .. 0 the clip's, step: s into a shuffle step (-1 none), from: where it began}
 var _feet: Array = []
-## The man whose clip still owes the ball its contact, or -1.
+## A snap's boot met the ball since the last picture: {who, ago: director seconds since, pose: how he was then}.
+var strike := {}
 var _struck := false           # a filmed ball has just been kicked (struck)
+## The man whose clip still owes the ball its contact, or -1.
 var _launching := -1           # the man whose clip still owes the ball its contact (launch_pending)
 ## Clip to its clip_moments.json entry, plus what _read_moments measures.
 var _moments := {}             # clip -> clip_moments.json entry, plus what _read_moments measures
@@ -605,6 +607,7 @@ func _add_look(p: Dictionary) -> void:
 ## clip starts now), and every running pair's clip time.
 func frame(dt: float) -> void:
 	_clock += dt
+	strike = {}
 	director.lying_spots.clear()
 	var ahead := director.tackle_ahead()
 	if not ahead.is_empty() and not _pairs.is_empty():
@@ -1143,28 +1146,59 @@ func _step_once(i: int, p: Dictionary, o: Dictionary, dt: float) -> void:
 	var t := float(o["t"]) + dt * float(o.get("rate", 1.0))
 	if o.has("caught") and o.get("keep", false):
 		t = minf(t, float(o["end"]))
-	if str(o.get("how", "")) != "" and not o.get("arrived", false) and t > float(o["touch"]) - HOLD_SHORT:
+	if o.has("kick_at"):
+		t = _snap_time(i, o, dt)
+	elif str(o.get("how", "")) != "" and not o.get("arrived", false) and t > float(o["touch"]) - HOLD_SHORT:
 		# The director's hold ran longer than its estimate: he waits a frame short of the contact
 		# (boot or hands not through the ball before the ball leaves or arrives).
 		o["held"] = float(o.get("held", 0.0)) + dt
 		t = maxf(float(o["t"]), float(o["touch"]) - HOLD_SHORT)
-	if o.has("kick_at") and t >= float(o["touch"]):
-		if float(o["t"]) < float(o["touch"]):
-			t = float(o["touch"])   # the boot on the ball is always a picture of its own
-		o["rate"] = MOVE_SPEED   # hurried to the contact (_arrive), the follow-through is at the filmed pace
+	var met: bool = o.has("kick_at") and float(o["t"]) < float(o["touch"]) and t >= float(o["touch"]) and o["arrived"]
 	o["t"] = t
 	var ap: AnimationPlayer = p["anim"]
 	(p["node"] as Node3D).rotation.y = float(o.get("face", o["yaw"]))
 	if ap.current_animation != str(o["anim"]):
 		ap.play(str(o["anim"]))
+	if met:
+		# His boot met the ball between the last picture and this one: how he was then, for the slow replay.
+		ap.seek(float(o["touch"]), true)
+		_ring_under(p)
+		strike = {"who": i, "ago": t - float(o["touch"]), "pose": pose(p)}
 	ap.seek(minf(float(o["t"]), ap.current_animation_length), true)
 	_rate[i] = 1.0
 	_ease(i, p, dt)
 	# The clip carries his hips off its origin (a kick's run-through, a scoop): his ring stays
 	# under him, as in a take.
+	_ring_under(p)
+	_look_at_ball(i, false, dt)
+
+
+## His club ring under his hips.
+func _ring_under(p: Dictionary) -> void:
 	var hips := _rig * (p["skel"] as Skeleton3D).get_bone_global_pose(_pelvis)
 	(p["ring"] as Node3D).position = Vector3(hips.origin.x, 0.03, hips.origin.z)
-	_look_at_ball(i, false, dt)
+
+
+## The clip second a snap is at. It runs on the director's own clock (MOVE_SPEED is his TEMPO), so the boot gets to
+## the ball the moment he lets it go: no picture held short of the ball, and no jump to it.
+func _snap_time(i: int, o: Dictionary, dt: float) -> float:
+	var c := float(o["touch"])
+	var on := float(o["t"]) + dt * MOVE_SPEED
+	if o["arrived"]:
+		return maxf(on, c)
+	var due := director.dispose_due(i)
+	return minf(on, c) if due.is_empty() else clampf(c - float(due["left"]) * MOVE_SPEED, float(o["t"]), c)
+
+
+## Figure `f` as he is drawn now, for a replay: his node, his bones' turns, his hips' own place (a kick, a mark or a
+## scoop runs them off his spot, the root never moves) and his ring's.
+static func pose(f: Dictionary) -> Array:
+	var skel: Skeleton3D = f["skel"]
+	var rots := []
+	for b in range(skel.get_bone_count()):
+		rots.append(skel.get_bone_pose_rotation(b))
+	return [(f["node"] as Node3D).transform, rots, skel.get_bone_pose_position(skel.find_bone("pelvis")),
+			(f["ring"] as Node3D).position]
 
 
 ## Once his hands have been to it, a ball that has come off them and rolled on ends his scoop:
@@ -1858,8 +1892,9 @@ func _steer(i: int, o: Dictionary) -> void:
 	var due := director.dispose_due(i) if str(o["how"]) != "mark" else director.catch_due(i)
 	if due.is_empty():
 		return
-	if o.has("drop"):
-		# The ball is falling to his boot: the clip keeps the pace the fall was timed at.
+	if o.has("drop") or o.has("kick_at"):
+		# The ball is falling to his boot: the clip keeps the pace the fall was timed at. A snap keeps the
+		# director's (_snap_time).
 		return
 	var to_go := float(o["touch"]) - float(o["t"])
 	o["rate"] = clampf(to_go / maxf(float(due["left"]), 0.02), MOVE_RATE_MIN * MOVE_SPEED, MOVE_RATE_MAX * MOVE_SPEED)
@@ -2069,6 +2104,9 @@ func catch_at() -> Dictionary:
 ## (a mark's at once: the ball is in his hands), whatever is left past CATCH_UP_MAX is cut.
 func _arrive(i: int, o: Dictionary) -> void:
 	o["arrived"] = true
+	if o.has("kick_at"):
+		_struck = true   # his boot is there already (_snap_time)
+		return
 	var to_go := float(o["touch"]) - float(o["t"])
 	if o.has("drop") and to_go > 0.0:
 		# The ball is already falling to his boot: the clip hurries to the contact and the fall
@@ -2092,7 +2130,6 @@ func _arrive(i: int, o: Dictionary) -> void:
 		return
 	if to_go <= 0.0:
 		o["rate"] = MOVE_SPEED
-		_struck = (_moments[str(o["anim"])] as Dictionary).has("ball")
 		return
 	if str(o["how"]) == "mark" or to_go > CATCH_UP_MAX:
 		_snap(i, players[i])
@@ -2123,12 +2160,6 @@ func launch_pending() -> Vector3:
 	var o: Dictionary = _once[_launching]
 	if o.is_empty() or not str(o.get("kind", "")) in ["kick", "handball"] or o.get("launched", false):
 		_launching = -1
-		return Vector3.INF
-	if float(o["t"]) >= float(o["touch"]) and (_moments[str(o["anim"])] as Dictionary).has("ball"):
-		# The director's flight starts where the filmed ball met his boot, so it is off it at once.
-		o["launched"] = true
-		_launching = -1
-		_struck = true
 		return Vector3.INF
 	if float(o["t"]) >= float(o["touch"]):
 		# The contact frame itself: on the boot or fist, then the flight takes it.
