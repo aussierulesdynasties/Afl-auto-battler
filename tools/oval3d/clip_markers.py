@@ -52,6 +52,9 @@ CLIPS = {
     "drop_punt_run_01": "kick",        # right foot
     "drop_punt_run_01_left": "kick",   # left foot
     "handball_stand_01": "handball",
+    # Read off footage (tools/oval3d/add_film_clip.py): Bobby Hill's right-foot set-shot snap.
+    "set_shot_snap_01": "kick",
+    "set_shot_snap_left_01": "kick",
     "chest_mark_02": "mark",
     "overhead_mark_01": "mark",
     # An uncontested mark, the turn and the handball to a teammate behind (Harry Perryman's, director
@@ -66,6 +69,11 @@ SEEN = {"drop_punt_run_01": 37 / 30, "drop_punt_run_01_left": 37 / 30}
 # Clip s these start before the palms part: the ease from his run (Oval3DAnim.BLEND, 0.2 s at 1.65 times)
 # is over by then, so his left arm goes out when hers does in the film.
 EASE_IN = 0.33
+
+
+# A set shot played whole: from its first frame, the ball in both hands through the run-up, to its last,
+# watching the ball.
+WHOLE = ["set_shot_snap_01", "set_shot_snap_left_01"]
 
 
 def dist(a, b):
@@ -131,7 +139,9 @@ def main():
                 s = max(0, s - round(EASE_IN * hz))
         else:
             c, limb, at, s = {"handball": handball, "mark": mark}[kind](F, hz)
-        end = c / hz + FOLLOW
+        end = min(clip["len"], c / hz + FOLLOW)
+        if name in WHOLE:
+            s, end = 0, clip["len"]
         if name in balls:
             c, limb = round(balls[name]["from"] * hz), "hand_r"
             at, end = mid(F[c]["hand_l"], F[c]["hand_r"]), clip["len"]
@@ -143,7 +153,7 @@ def main():
             "limb": limb,
             "at": [round(v, 3) for v in at],
             "start": round(s / hz, 3),
-            "end": round(min(clip["len"], end), 3),
+            "end": round(end, 3),
             "hips": [round(h1[0], 3), round(h1[2], 3)],
             "speed": round(math.dist((h0[0], h0[2]), (h1[0], h1[2])) / secs, 2),
         }
