@@ -13,15 +13,18 @@ extends SceneTree
 ##   lead=DEG    how far off the ball's line he runs onto it (default the footage's, mark_turn_stage.LEAD)
 ##   gap=M       how far off the teammate is as the ball leaves his fist (default 9)
 ##   cams=A,B    tv (the match's own camera), game (close, from the match camera's side), front (close,
-##               from in front of him as he marks it), taker (on the man he handballs to, from above head
-##               height); default all four
+##               from in front of him: where the ball comes from as he marks it, then, once he is turning, from
+##               beyond the man he handballs to), both (one still picture with him and that man in it, so the
+##               handball is seen leaving one and reaching the other); default all four
 ##   size=WxH    default 1280x720
 ## Pictures: OUTDIR/<cam>_<nnnn>.jpg, one per 60 Hz step: 60 a second is the game's speed, 60 / TEMPO
 ## is real life's. OUTDIR/track.json: each step's clip second, ball, hands, hips, feet and token.
 
 const DT := 1.0 / 60.0
 const GROUND := "M.C.G."
-const AFTER := 1.2     # s filmed after his handball leaves
+const AFTER := 0.75    # s filmed after his handball leaves: he is away, and nobody has yet run past the lens
+## Clip seconds: from here (part way round) the front camera is the one he turns to face.
+const FRONT_CUT := 0.93
 
 
 func _initialize() -> void:
@@ -65,13 +68,14 @@ func _run() -> void:
 	root.add_child(cam)
 	cam.near = 0.3
 	cam.far = 3000.0
-	var cams := _opt(args, "cams", "tv,game,front,taker").split(",")
+	var cams := _opt(args, "cams", "tv,game,front,both").split(",")
 	var t := 0.0
 	var step := 0
 	var track := []
 	var shot := 0
 	var kicked := -1.0
 	var gone := -1.0
+	var turned := false
 	while t < 60.0:
 		await process_frame   # its physics tick is done: the step comes next, then the picture, as in a match
 		var placed: bool = st.step(DT)
@@ -102,6 +106,7 @@ func _run() -> void:
 		if str(o.get("anim", "")) == anim.TURN_CLIP and str(o.get("how", "")) == "handball":
 			row["seat"] = _v3(oval.to_global((pl["node"] as Node3D).transform * (anim._turn_seat(pl, float(o["t"]))[0] as Vector3)))
 		track.append(row)
+		turned = turned or (str(o.get("anim", "")) == anim.TURN_CLIP and float(o["t"]) >= FRONT_CUT)
 		if measure:
 			continue
 		var hips: Vector3 = sk.global_transform * sk.get_bone_global_pose(sk.find_bone("pelvis")).origin
@@ -112,27 +117,26 @@ func _run() -> void:
 			if name == "tv":
 				oval.camera.make_current()
 			else:
-				# Both stand still on their spot and only turn after him, as a cameraman does.
-				var eye: Vector3 = oval.to_global(Vector3(land.x, 0.0, land.y))
-				var tvd: Vector3 = oval.camera.global_position - eye
-				tvd.y = 0.0
-				var b3: Vector3 = (oval.global_transform.basis * Vector3(back.x, 0.0, back.y)).normalized()
-				# Front: 35 degrees round from the ball's line, 7 m off. Nobody runs between it and him, or
-				# close by it, until he is away (every man's place each step, worked out first).
-				var way3 := tvd.normalized() * 13.0 if name == "game" else b3.rotated(Vector3.UP, deg_to_rad(-35.0)) * 7.0
-				if name == "taker":
-					# The ball comes at him from the marker, so he is seen from that side, 35 degrees round from its
-					# line. At eye height somebody is always running through: from 3.6 m up nobody is in the way
-					# (every man's place each frame, worked out first).
-					eye = oval.to_global(Vector3(st.to.x, 0.0, st.to.y))
-					var line: Vector3 = (oval.global_transform.basis * Vector3(st.off.x - st.to.x, 0.0, st.off.y - st.to.y)).normalized()
-					way3 = line.rotated(Vector3.UP, deg_to_rad(-35.0)) * 7.5
-					var his: Skeleton3D = oval.players[int(st.ids[2])]["skel"]
-					hips = his.global_transform * his.get_bone_global_pose(his.find_bone("pelvis")).origin
-				cam.fov = 24.0 if name == "game" else 43.0
-				cam.global_position = eye + way3 + Vector3.UP * float({"game": 2.6, "taker": 3.6}.get(name, 1.7))
-				cam.look_at(Vector3(hips.x, 1.05, hips.z), Vector3.UP)
+				# Each stands still on its spot; all but "both" turn after him, as a cameraman does. Every man's place
+				# each step was worked out first: nobody is between a camera and him, or close by it.
+				var on := {"game": land, "front": land, "both": (st.off + st.to) * 0.5}
+				var on_to: Vector2 = (st.to - st.off).normalized()
+				var eye: Vector2 = on[name]
+				var at := Vector3(hips.x, 1.05, hips.z)
+				if name == "game":
+					var tvd: Vector3 = oval.to_local(oval.camera.global_position)
+					eye += (Vector2(tvd.x, tvd.z) - land).normalized() * 13.0
+				elif name == "front":
+					eye = st.off + on_to.rotated(deg_to_rad(30.0)) * 9.0 if turned else land + back.rotated(deg_to_rad(35.0)) * 7.0
+				else:
+					at = oval.to_global(Vector3(eye.x + on_to.x * 0.8, 1.1, eye.y + on_to.y * 0.8))
+					eye += on_to.rotated(deg_to_rad(-35.0)) * 11.5
+				cam.fov = float({"game": 24.0, "front": 43.0, "both": 32.0}[name])
+				cam.global_position = oval.to_global(Vector3(eye.x, float({"game": 2.6, "front": 1.7, "both": 2.2}[name]), eye.y))
+				cam.look_at(at, Vector3.UP)
 				cam.make_current()
+				if shot % 30 == 0:
+					print("EYE %s %d %s" % [name, shot, eye])
 			await RenderingServer.frame_post_draw
 			root.get_viewport().get_texture().get_image().save_jpg(out.path_join("%s_%04d.jpg" % [name, shot]), 0.93)
 		_physics(oval, true)
