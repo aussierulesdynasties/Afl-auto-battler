@@ -180,7 +180,9 @@ class Draw:
 		seen = true
 		if not man.touched:
 			return
-		var inv := g.affine_inverse()
+		# Each bone is set by its own turn and place on the bone above it, which rides on the body above: set by its place on
+		# the whole man, each has the engine work every bone below it out again.
+		var rides: Array[Transform3D] = []
 		var outs := PackedVector3Array()
 		for k in range(at.size()):
 			var b := man.bodies[k]
@@ -197,7 +199,12 @@ class Draw:
 					out -= (f[1] as Vector3) * jump
 			outs.append(out)
 			var to := b.drawn * (b.here.affine_inverse() * w)
-			skel.set_bone_global_pose(b.bone, inv * Transform3D(to.basis, to.origin + out))
+			to.origin += out
+			var above := w * skel.get_bone_pose(b.bone).affine_inverse()
+			if b.up >= 0:
+				above = rides[b.up] * above
+			rides.append(to * w.affine_inverse())
+			skel.set_bone_pose(b.bone, above.affine_inverse() * to)
 
 
 var oval: Oval3D
@@ -748,7 +755,8 @@ static func _leg(b: Body, over: Body) -> Transform3D:
 	if b.knee == Vector3.ZERO:
 		# (His hip or ankle no further than its joint lets it, where his clip jumped and the engine could not hold it.)
 		var turned := _turn(Basis.IDENTITY, by)
-		by = Basis(turned.get_axis(), minf(turned.get_angle(), b.most)) if turned.get_angle() > 0.0001 else Basis.IDENTITY
+		if turned.get_angle() > b.most:
+			by = Basis(turned.get_axis().normalized(), b.most)
 	else:
 		var bent := _bend(clip, b, over)
 		var to := clampf(bent + _bend(real, b, over) - _bend(sent, b, over), minf(bent, 0.0), maxf(bent, deg_to_rad(KNEE)))
