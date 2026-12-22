@@ -364,6 +364,8 @@ var _feet: Array = []
 ## A snap's boot met the ball since the last picture: {who, ago: director seconds since, pose: how he was then}.
 var strike := {}
 var _struck := false           # a filmed ball has just been kicked (struck)
+## Whether the last filmed ball kicked went off a left boot.
+var _struck_left := false
 ## The man whose clip still owes the ball its contact, or -1.
 var _launching := -1           # the man whose clip still owes the ball its contact (launch_pending)
 ## KICK_BALL's entries.
@@ -1023,6 +1025,9 @@ func step(i: int, p: Dictionary, holder: int, pos: Vector2, vel: Vector2, dt: fl
 		node.position = Vector3(spot.x, 0.0, spot.y)
 		_was[i] = Vector2.INF
 		_free_feet(i)
+		# The clip has him now, not the start, stop or turn he was in: left standing, that move held his pose a
+		# second time as the clip ended, at his new facing (42 degrees round in one frame, 2026-12-22).
+		_moving[i] = {}
 		_step_once(i, p, o, dt)
 		return
 	var mv: Dictionary = (director.tokens[i] as Dictionary).get("move", MatchMotion.NO_MOVE)
@@ -2330,6 +2335,7 @@ func _arrive(i: int, o: Dictionary) -> void:
 	o["arrived"] = true
 	if o.has("kick_at"):
 		_struck = true   # his boot is there already (_snap_time)
+		_struck_left = str(o["anim"]) == SNAP_LEFT
 		return
 	var to_go := float(o["touch"]) - float(o["t"])
 	if o.has("drop") and to_go > maxf(1.25 * float(o.get("last", 0.0)), HOLD_SHORT + 0.001):
@@ -2374,6 +2380,11 @@ func struck() -> bool:
 	var was := _struck
 	_struck = false
 	return was
+
+
+## Whether that filmed kick was off a left boot.
+func struck_left() -> bool:
+	return _struck_left
 
 
 ## The man launch_pending draws the ball for, -1 when none.

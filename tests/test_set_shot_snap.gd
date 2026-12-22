@@ -307,6 +307,10 @@ func _test_drawn(foot: String) -> void:
 	var back := 0.0
 	var stood := -1
 	var slip := 0.0
+	var turn := Vector3.ZERO    # how the ball turns in a picture of its flight, off his boot
+	var ball_was := Quaternion()
+	var flying := false
+	var way := Vector3.ZERO     # the way it flies
 	var was := {}
 	for i in range(1500):
 		s.step()
@@ -348,6 +352,14 @@ func _test_drawn(foot: String) -> void:
 			contact = now["hips"]
 		elif gone < 0.0 and s.oval.ball.global_position.distance_to(s.bone(boot_bone)) > 0.8:
 			gone = last
+		if flying and str(s.director.ball["mode"]) == "flight" and turn == Vector3.ZERO:
+			var q: Quaternion = s.oval.ball.quaternion * ball_was.inverse()
+			q = -q if q.w < 0.0 else q
+			turn = q.get_axis() * q.get_angle()
+			var line: Vector2 = (s.director.ball["to"] as Vector2) - (s.director.ball["from"] as Vector2)
+			way = Vector3(line.x, 0.0, line.y).normalized()
+		flying = last > 1.0 and str(s.director.ball["mode"]) == "flight"
+		ball_was = s.oval.ball.quaternion
 	_check(first >= 0.0 and first < 0.15, "the run-up plays from its start (from %.2f s)" % first)
 	_check(slip < 0.06, "his feet stay put as it starts (%.2f m)" % slip)
 	_check(last > 2.0, "the follow-through plays out (to %.2f s)" % last)
@@ -358,6 +370,11 @@ func _test_drawn(foot: String) -> void:
 	var pace: float = Oval3DAnim.MOVE_SPEED / s.FPS
 	_check(fastest < 1.2 * pace and slowest > 0.8 * pace,
 			"the clip keeps its pace, no picture held or skipped (%.3f to %.3f s in a frame)" % [slowest, fastest])
+	# As filmed: 5.75 turns a second, its top going back, tilted to the side of the boot that hit it.
+	var hand := -1.0 if foot == "L" else 1.0
+	_check(absf(rad_to_deg(turn.length()) - 5.75 * 360.0 * pace) < 6.0, "the ball spins as filmed (%.0f degrees in a frame)" % rad_to_deg(turn.length()))
+	_check(turn.normalized().dot(way.cross(Vector3.UP)) > 0.5 and turn.normalized().dot(way) * hand > 0.7,
+			"the ball turns over backwards and to his own side (%s)" % turn.normalized())
 	_check(hands < 0.35, "the ball is in his hands until he lets it go (%.2f m)" % hands)
 	var slid := 0.0
 	for q in plant:

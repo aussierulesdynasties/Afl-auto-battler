@@ -23,7 +23,7 @@ When you watch a match in 3D, every footballer moves with motion-capture clips: 
 2. Each entry of `MatchDirector.contacts` (filled by `MatchDirector::_contact`) goes through `Oval3D::anim_event` to `Oval3DAnim::event(i, kind, at, other)`, then the list is cleared.
 3. `Oval3DInjury::step`, then `Oval3D::_move_umpires` (which drives `Oval3DGoalUmpire`), then `Oval3DCrewMotion::step`.
 4. Per player: on an interchange, `Oval3DInjury::hand_off` (hurt man) or `Oval3D::_send_off`, then `Oval3DAnim::run_on`. A slot that `Oval3DInjury::owns` is skipped. Otherwise the node is placed at its token's spot and `Oval3DAnim::step(i, p, holder, pos, vel, dt)` poses him.
-5. The ball: `Oval3DAnim::launch_pending` / `launching`, `caught`, `ball_at`, `ball_axis` and `catch_at` tell `Oval3D` where to draw the ball while a kick, handball or mark clip owns it. Off a boot (`off_boot`) it leaves at the flight's own speed and goes end over end (`Oval3D.TUMBLE`, the rate in the film of the run-in drop punt).
+5. The ball: `Oval3DAnim::launch_pending` / `launching`, `caught`, `ball_at`, `ball_axis` and `catch_at` tell `Oval3D` where to draw the ball while a kick, handball or mark clip owns it. Off a boot (`off_boot`) it leaves at the flight's own speed and goes end over end (`Oval3D.TUMBLE`, the rate in the film of the run-in drop punt); a snapped ball spins on the tilt and at the rate of its own film (`Oval3D._snap_spin`, mirrored off a left boot).
 
 The picture runs `MatchDirector.TEMPO` times the director's movement clock; `Oval3DAnim::step` measures each man's drawn pace from how his node moved (`_pace`).
 
