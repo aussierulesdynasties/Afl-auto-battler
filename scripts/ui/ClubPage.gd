@@ -622,7 +622,7 @@ static func open_facts(host: Control, row: Dictionary) -> Control:
 	UiKit.close_on_outside_tap(box)
 	ClubLink.keep(host, overlay)
 	var v: VBoxContainer = box["body"]
-	var name := UiKit.lbl(_row_name(row), 22, UiKit.TEXT, true)
+	var name := UiKit.person_title(_row_name(row))
 	name.name = "FactsName"
 	name.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v.add_child(name)

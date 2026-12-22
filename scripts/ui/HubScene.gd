@@ -248,7 +248,7 @@ func _show_weekly_loop_intro() -> void:
 		"The week's open jobs sit here. Tap one to go to it; it ticks when done.",
 		"The list is a guide, never a gate. Play match or Sim the week, jobs left or not.",
 	]:
-		var l := UiKit.lbl(line, 14, UiKit.TEXT)
+		var l := UiKit.lbl(line, UiKit.SECONDARY, UiKit.TEXT)
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		v.add_child(l)
 	var skip := UiKit.btn("Skip", UiKit.BODY)
@@ -280,24 +280,24 @@ func _show_season_wrap() -> void:
 	overlay.name = "SeasonWrap"
 	_wrap_overlay = overlay
 	var v: VBoxContainer = box["body"]
-	v.add_child(UiKit.lbl("Off-season complete", 20, UiKit.TEXT, true))
-	v.add_child(UiKit.lbl("Our %d list is set." % int(w.get("year", GameState.season_year)), 14, UiKit.MUTED))
+	v.add_child(UiKit.sheet_title("Off-season complete"))
+	v.add_child(UiKit.lbl("Our %d list is set." % int(w.get("year", GameState.season_year)), UiKit.SECONDARY, UiKit.MUTED))
 	for part in [["In", "ins", "WrapIn"], ["Out", "outs", "WrapOut"]]:
 		var rows: Array = w.get(part[1], [])
 		if rows.is_empty():
 			continue
 		v.add_child(UiKit.spacer(UiKit.Space.TIGHT))
-		v.add_child(UiKit.lbl(str(part[0]), 14, UiKit.MUTED, true))
+		v.add_child(UiKit.subhead(str(part[0])))
 		for i in range(rows.size()):
 			var r: Dictionary = rows[i]
-			var l := UiKit.lbl("%s  ·  %s" % [str(r["name"]), str(r["how"])], 14, UiKit.TEXT)
+			var l := UiKit.lbl("%s  ·  %s" % [str(r["name"]), str(r["how"])], UiKit.SECONDARY, UiKit.TEXT)
 			l.name = "%s_%d" % [part[2], i]
 			l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			v.add_child(l)
 	var trades: Array = w.get("trades", [])
 	if not trades.is_empty():
 		v.add_child(UiKit.spacer(UiKit.Space.TIGHT))
-		v.add_child(UiKit.lbl("Trade period", 14, UiKit.MUTED, true))
+		v.add_child(UiKit.subhead("Trade period"))
 		# Every club and every player in the club's colours, red clubs too
 		# (director 2026-11-12, row 176). The lists are read after the trade
 		# period, so a traded player wears the club he moved to. Each line's players
@@ -308,7 +308,7 @@ func _show_season_wrap() -> void:
 			var names := _league_names()
 			if i < trade_ids.size() and trade_ids[i] is Array and GameState.season != null:
 				names = NameInk.naming(names, trade_ids[i], GameState.season.lists)
-			var l := NameInk.label(str(trades[i]), names, 14, UiKit.TEXT, false, true)
+			var l := NameInk.label(str(trades[i]), names, UiKit.SECONDARY, UiKit.TEXT, false, true)
 			l.name = "WrapTrade_%d" % i
 			if l is Label:
 				(l as Label).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -318,10 +318,10 @@ func _show_season_wrap() -> void:
 	var lost: Array = GameState.fa_lost_lines()
 	if not lost.is_empty():
 		v.add_child(UiKit.spacer(UiKit.Space.TIGHT))
-		v.add_child(UiKit.lbl("Free agency" if EraRules.on("free_agency") else "Delisted players", 14, UiKit.MUTED, true))
+		v.add_child(UiKit.subhead("Free agency" if EraRules.on("free_agency") else "Delisted players"))
 		for i in range(lost.size()):
 			var club := str(lost[i]["club"])
-			var l := NameInk.label(str(lost[i]["text"]), {GameDB.club_name(club): club}, 14, UiKit.TEXT)
+			var l := NameInk.label(str(lost[i]["text"]), {GameDB.club_name(club): club}, UiKit.SECONDARY, UiKit.TEXT)
 			l.name = "WrapFreeAgent_%d" % i
 			if l is Label:
 				(l as Label).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -329,28 +329,28 @@ func _show_season_wrap() -> void:
 	var staff: Array = w.get("staff", [])
 	if not staff.is_empty():
 		v.add_child(UiKit.spacer(UiKit.Space.TIGHT))
-		v.add_child(UiKit.lbl("Coaching", 14, UiKit.MUTED, true))
+		v.add_child(UiKit.subhead("Coaching"))
 		for line in staff:
-			var l := UiKit.lbl(str(line), 14, UiKit.TEXT)
+			var l := UiKit.lbl(str(line), UiKit.SECONDARY, UiKit.TEXT)
 			l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			v.add_child(l)
 	var league: Array = w.get("league_coaches", [])
 	if not league.is_empty():
 		v.add_child(UiKit.spacer(UiKit.Space.TIGHT))
-		v.add_child(UiKit.lbl("New senior coaches", 14, UiKit.MUTED, true))
+		v.add_child(UiKit.subhead("New senior coaches"))
 		for i in range(league.size()):
-			var l := UiKit.lbl(str(league[i]), 14, UiKit.TEXT)
+			var l := UiKit.lbl(str(league[i]), UiKit.SECONDARY, UiKit.TEXT)
 			l.name = "WrapLeagueCoach_%d" % i
 			l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			v.add_child(l)
 	if str(w.get("goal", "")) != "":
 		v.add_child(UiKit.spacer(UiKit.Space.TIGHT))
-		v.add_child(UiKit.lbl("The board expects", 14, UiKit.MUTED, true))
+		v.add_child(UiKit.subhead("The board expects"))
 		var goal := UiKit.lbl(str(w["goal"]), UiKit.NAME, UiKit.TEXT, true)
 		goal.name = "WrapGoal"
 		goal.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		v.add_child(goal)
-		var why := UiKit.lbl(str(w.get("reason", "")), 14, UiKit.MUTED)
+		var why := UiKit.lbl(str(w.get("reason", "")), UiKit.SECONDARY, UiKit.MUTED)
 		why.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		v.add_child(why)
 	# With a pre-season to come, the wrap leads into it; a career saved at the
@@ -359,7 +359,7 @@ func _show_season_wrap() -> void:
 	var page: Dictionary = GameState.almanac.back() if not GameState.almanac.is_empty() else {}
 	var first := Almanac.first_sentence(str(page.get(Almanac.STORY_KEY, "")))
 	if first != "":
-		var lead := UiKit.lbl(first, 14, UiKit.MUTED)
+		var lead := UiKit.lbl(first, UiKit.SECONDARY, UiKit.MUTED)
 		lead.name = "WrapAlmanacStory"
 		lead.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		(box["footer"] as VBoxContainer).add_child(lead)
@@ -411,14 +411,14 @@ func _build() -> void:
 	_name_index = {}
 	GameState.ensure_finals()
 	var season: Season = GameState.season
-	var settings := UiKit.btn("Settings", 14)
+	var settings := UiKit.btn("Settings", UiKit.SECONDARY)
 	settings.name = "HubSettings"
 	settings.flat = true
 	settings.custom_minimum_size = Vector2(64, 44)
 	settings.add_theme_color_override("font_color", UiKit.MUTED)
 	settings.pressed.connect(func(): _settings = OptionsSheet.open(self, true))
 	# Any player or club by name, and the shortlist (row T3.R43, P-65).
-	var search := UiKit.btn("Search", 14)
+	var search := UiKit.btn("Search", UiKit.SECONDARY)
 	search.name = "HubSearchOpen"
 	search.flat = true
 	search.custom_minimum_size = Vector2(64, 44)
@@ -876,7 +876,7 @@ func _show_rule(text: String) -> void:
 	_rule_overlay = box["overlay"]
 	_rule_overlay.name = "RuleSheet"
 	var v: VBoxContainer = box["body"]
-	var l := UiKit.lbl(text, 15, UiKit.TEXT)
+	var l := UiKit.lbl(text, UiKit.BODY, UiKit.TEXT)
 	l.name = "RuleText"
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v.add_child(l)
@@ -1090,7 +1090,7 @@ func _week_section(season: Season) -> Control:
 	if season.is_season_over():
 		nv.add_child(UiKit.lbl("Season complete", UiKit.H1, UiKit.TEXT, true))
 		nv.add_child(UiKit.ellipsis("Premiers: %s" % GameDB.club_name(GameState.premier()),
-				16, UiKit.TEXT))
+				UiKit.BODY, UiKit.TEXT))
 		var ru: String = str(season.finals.get("runner_up", ""))
 		nv.add_child(UiKit.ellipsis("Runners-up: %s" % GameDB.club_name(ru),
 				UiKit.SECONDARY, UiKit.MUTED))
@@ -1100,7 +1100,7 @@ func _week_section(season: Season) -> Control:
 			medallist = medal[0]
 		if not medallist.is_empty():
 			nv.add_child(UiKit.ellipsis("Brownlow: %s (%d votes)" % [
-					GameState.award_name(medallist), int(medallist["votes"])], 13, UiKit.TEXT))
+					GameState.award_name(medallist), int(medallist["votes"])], UiKit.SMALL, UiKit.TEXT))
 	elif _regular_bye(season):
 		nv.add_child(UiKit.lbl("Bye", UiKit.H1, UiKit.TEXT, true))
 		nv.add_child(UiKit.lbl(
@@ -1749,19 +1749,19 @@ func _tribunal_card() -> Control:
 		var stage := str(row.get("stage", "tribunal"))
 		var hearing := "Appeals Board" if stage == "appeal" else "Tribunal"
 		var line := NameInk.label("%s — %s. %s case: %s." % [
-				name, sanction, hearing, str(row.get("case", "Difficult"))], _league_names(), 13, UiKit.TEXT, true)
+				name, sanction, hearing, str(row.get("case", "Difficult"))], _league_names(), UiKit.SMALL, UiKit.TEXT, true)
 		line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		line.name = "TribunalLine"
 		v.add_child(line)
 		var status := UiKit.lbl("Brownlow: ineligible unless the %s succeeds." % (
-				"appeal" if stage == "appeal" else "challenge"), 12, UiKit.MUTED, true)
+				"appeal" if stage == "appeal" else "challenge"), UiKit.FINE, UiKit.MUTED, true)
 		status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		v.add_child(status)
 		var gate: Array = GameState.tribunal_gate(row)
 		v.add_child(_stake_row(str(gate[0]), "TribunalGain"))
 		v.add_child(_stake_row(str(gate[1]), "TribunalCost"))
 		var b := UiKit.btn("Appeal to Appeals Board" if stage == "appeal" else "Challenge at Tribunal",
-				14, false)
+				UiKit.SECONDARY, false)
 		b.custom_minimum_size.y = 44
 		b.pressed.connect(func():
 			var verdict: Dictionary = GameState.appeal_mro(str(row.get("id", ""))) if stage == "appeal" 					else GameState.challenge_mro(str(row.get("id", "")))
@@ -1858,12 +1858,12 @@ func _close_tribunal_verdict() -> void:
 	_tribunal_overlay = null
 
 
-## "Gain:" or "Consequence:" in label ink, then the line wrapping beside it.
+## "Gain:" or "Consequence:" in its own ink (stake_ink), then the line wrapping beside it.
 func _stake_row(line: String, node_name: String) -> Control:
 	var cut := line.find(": ")
 	var item := UiKit.hbox(UiKit.Space.CLOSE)
 	item.name = node_name
-	var mk := UiKit.lbl(line.substr(0, cut + 1), UiKit.SECONDARY, UiKit.label_ink(), true)
+	var mk := UiKit.lbl(line.substr(0, cut + 1), UiKit.SECONDARY, UiKit.stake_ink(line), true)
 	mk.name = "Mark"
 	mk.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	# One word on one line: a wrapping mark collapses to a letter a line.
@@ -2773,7 +2773,7 @@ func _show_backing_talk() -> void:
 	v.add_child(UiKit.heading(str(t.get("title", "")), UiKit.TITLE))
 	var i := 0
 	for line in t.get("lines", []):
-		var l := UiKit.lbl(str(line), 15, UiKit.TEXT)
+		var l := UiKit.lbl(str(line), UiKit.BODY, UiKit.TEXT)
 		l.name = "BackingTalkLine_%d" % i
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		v.add_child(l)
@@ -2795,12 +2795,12 @@ func _show_carnival() -> void:
 	_midseason_overlay.name = "CarnivalWeek"
 	var v: VBoxContainer = box["body"]
 	v.add_child(UiKit.heading("Under-18 championships", UiKit.TITLE))
-	var intro := UiKit.lbl("Three from this year's draft class who starred at the carnival:", 15, UiKit.TEXT)
+	var intro := UiKit.lbl("Three from this year's draft class who starred at the carnival:", UiKit.BODY, UiKit.TEXT)
 	intro.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v.add_child(intro)
 	var i := 0
 	for line in MidseasonDraft.carnival_lines(GameState):
-		var l := UiKit.lbl(str(line), 15, UiKit.TEXT, true)
+		var l := UiKit.lbl(str(line), UiKit.BODY, UiKit.TEXT, true)
 		l.name = "CarnivalLine_%d" % i
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		v.add_child(l)
@@ -2825,7 +2825,7 @@ func _show_midseason_pick() -> void:
 	_midseason_overlay.name = "MidseasonDraft"
 	var v: VBoxContainer = box["body"]
 	v.add_child(UiKit.heading("Mid-season rookie draft", UiKit.TITLE))
-	var note := UiKit.lbl("Our pick. Whoever we take signs a rookie deal to the end of next season.\nSim the week without picking and we pass.", 15, UiKit.TEXT)
+	var note := UiKit.lbl("Our pick. Whoever we take signs a rookie deal to the end of next season.\nSim the week without picking and we pass.", UiKit.BODY, UiKit.TEXT)
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v.add_child(note)
 	var shown := MidseasonDraft.pool(GameState).slice(0, MIDSEASON_SHOWN)
@@ -2833,7 +2833,7 @@ func _show_midseason_pick() -> void:
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", UiKit.Space.PAD)
 		var txt := UiKit.lbl("%s  %d\n%s, %d, %s" % [GameDB.player_display_name(p), int(Rating.ovr(p, 0)),
-				DraftNight.position_words(p), int(p.get("age", 0)), MidseasonDraft.from_word(GameState, p)], 14, UiKit.TEXT)
+				DraftNight.position_words(p), int(p.get("age", 0)), MidseasonDraft.from_word(GameState, p)], UiKit.SECONDARY, UiKit.TEXT)
 		txt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		txt.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		row.add_child(PlaysLikeLine.under(txt, p))
@@ -2937,7 +2937,7 @@ func _show_results(results: Array) -> void:
 		v.add_child(UiKit.lbl(outlook, UiKit.BODY, UiKit.EMPH, true))
 	if GameState.season.is_season_over():
 		v.add_child(UiKit.ellipsis("Premiers: %s" % GameDB.club_name(GameState.premier()),
-				18, UiKit.TEXT, true))
+				UiKit.NAME, UiKit.TEXT, true))
 	var medal := {}
 	for r in results:
 		if medal.is_empty():

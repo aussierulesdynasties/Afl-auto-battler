@@ -52,7 +52,7 @@ static func open(host: Control, on_retrain: Callable) -> Control:
 	UiKit.close_on_outside_tap(box)
 	var body: VBoxContainer = box["body"]
 	var ink := UiKit.readable_ink(UiKit.team_colour())
-	body.add_child(UiKit.lbl("Training report", 22, UiKit.TEXT, true))
+	body.add_child(UiKit.sheet_title("Training report"))
 	body.add_child(UiKit.lbl(str(r.get("label", "")), UiKit.NAME, ink, true))
 
 	# A PC: who moved on the left, who can learn a position on the right.

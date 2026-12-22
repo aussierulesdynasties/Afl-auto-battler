@@ -160,7 +160,7 @@ func _build() -> void:
 	champ.add_child(cv)
 	var premier := str(season.finals.get("premier", ""))
 	var runner := str(season.finals.get("runner_up", ""))
-	cv.add_child(UiKit.lbl("%d Premiers" % GameState.season_year, 14, UiKit.TEXT, true))
+	cv.add_child(UiKit.lbl("%d Premiers" % GameState.season_year, UiKit.SECONDARY, UiKit.TEXT, true))
 	var champ_row := UiKit.hbox(UiKit.Space.ROOM)
 	champ_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	cv.add_child(champ_row)
@@ -212,7 +212,7 @@ func _build() -> void:
 	lv.add_child(finish)
 	var record := GameState.my_record()
 	var pts := int(GameState.my_ladder_row().get("pts", 0))
-	var rec := UiKit.lbl("%s   -   %d pts" % [record, pts], 14, UiKit.TEXT)
+	var rec := UiKit.lbl("%s   -   %d pts" % [record, pts], UiKit.SECONDARY, UiKit.TEXT)
 	rec.name = "SeasonRecord"
 	lv.add_child(rec)
 	if arriving():
@@ -224,7 +224,7 @@ func _build() -> void:
 	lv.add_child(UiKit.spacer(UiKit.Space.TIGHT))
 	# Every fact below is the ladder's season, finals left out (bug-bash 4,
 	# 2026-11-10): said once, as the game-by-game strip's label is.
-	var ha := UiKit.lbl("Home and away", 12, UiKit.MUTED, true)
+	var ha := UiKit.subhead("Home and away")
 	ha.name = "SeasonFactsLabel"
 	lv.add_child(ha)
 	# Each fact beside its figure, not a panel apart (director, 2026-10-14).
@@ -245,7 +245,7 @@ func _build() -> void:
 			["Longest win streak", "%d %s" % [stats["streak"], "game" if int(stats["streak"]) == 1 else "games"]],
 			["Goals kicked", str(stats["goals"]), int(stats["goals"]), func(n): return str(n)],
 	]:
-		facts.add_child(UiKit.line(row[0], 12, UiKit.MUTED))
+		facts.add_child(UiKit.line(row[0], UiKit.FINE, UiKit.MUTED))
 		var fig := UiKit.line(row[1], UiKit.SECONDARY, UiKit.TEXT, true)
 		facts.add_child(fig)
 		if arriving() and row.size() > 2:
@@ -254,12 +254,12 @@ func _build() -> void:
 	var fl := finals_line(stats)
 	if fl != "":
 		lv.add_child(UiKit.spacer(UiKit.Space.SLIM))
-		var fin_lbl := UiKit.lbl(fl, 12, UiKit.TEXT)
+		var fin_lbl := UiKit.lbl(fl, UiKit.FINE, UiKit.TEXT)
 		fin_lbl.name = "SeasonFinalsLine"
 		lv.add_child(fin_lbl)
 
 	lv.add_child(UiKit.spacer(UiKit.Space.CLOSE))
-	lv.add_child(UiKit.lbl("Game by game", 12, UiKit.MUTED, true))
+	lv.add_child(UiKit.subhead("Game by game"))
 	lv.add_child(_form_strip(mine))
 
 	# --- final ladder -------------------------------------------------------
@@ -269,7 +269,7 @@ func _build() -> void:
 	body.add_child(right)
 	var rv := UiKit.vbox(UiKit.Space.TIGHT)
 	right.add_child(rv)
-	rv.add_child(UiKit.lbl("Final Ladder", UiKit.NAME, StatsSide.mine_ink(), true))
+	rv.add_child(UiKit.section("Final ladder"))
 	var ladder_w := _content_width() - 24.0 if narrow else (_content_width() * 0.5)
 	# At full height: the page scrolls, not the ladder inside it.
 	rv.add_child(UiKit.ladder_table(season.ladder_sorted(), GameState.my_club, ladder_w, 0, true,
@@ -287,7 +287,7 @@ func _build() -> void:
 		bv.add_child(UiKit.lbl("The board: %s" % verdict, UiKit.NAME,
 				UiKit.GOOD if bool(last.get("met", false)) else UiKit.BAD, true))
 		bv.add_child(UiKit.lbl("Goal: %s  -  %s  -  the board is %s" % [str(last.get("goal", "")),
-				"met" if bool(last.get("met", false)) else "missed", GameState.board_state().to_lower()], 13, UiKit.MUTED))
+				"met" if bool(last.get("met", false)) else "missed", GameState.board_state().to_lower()], UiKit.SMALL, UiKit.MUTED))
 		page.add_child(bp)
 		if arriving():
 			UiKit.reveal(bp)
@@ -311,12 +311,12 @@ func _build() -> void:
 			hv.add_child(UiKit.lbl(str(line), UiKit.SECONDARY, UiKit.TEXT))
 		if not honours.is_empty():
 			hv.add_child(UiKit.spacer(UiKit.Space.TIGHT))
-			hv.add_child(UiKit.lbl("Recent premiers", 12, UiKit.TEXT, true))
+			hv.add_child(UiKit.subhead("Recent premiers"))
 			for h in honours:
 				var premier_code := str((h as Dictionary).get("premier", ""))
 				if premier_code != "":
 					hv.add_child(UiKit.lbl("%d  %s" % [int((h as Dictionary).get("year", 0)),
-							GameDB.club_name(premier_code)], 13, StatsSide.ink(premier_code),
+							GameDB.club_name(premier_code)], UiKit.SMALL, StatsSide.ink(premier_code),
 							premier_code == GameState.my_club))
 
 	# --- club achievements ----------------------------------------------------
@@ -721,7 +721,7 @@ func _achievements_panel() -> Control:
 		var club := str(got.get("club", GameState.my_club))
 		var mine := club == GameState.my_club
 		var who := "You" if Achievements.is_coach(d) else GameDB.club_name(club)
-		var l := UiKit.lbl("%s - %s" % [who, str(d["name"])], 15, StatsSide.ink(club), mine)
+		var l := UiKit.lbl("%s - %s" % [who, str(d["name"])], UiKit.BODY, StatsSide.ink(club), mine)
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		v.add_child(l)
 		v.add_child(_small(str(d["desc"])))
@@ -740,7 +740,7 @@ func _achievements_panel() -> Control:
 ## it does not), and bold when it is yours.
 func _small(text: String, club := "") -> Label:
 	var ink := StatsSide.ink(club) if club != "" else UiKit.MUTED
-	var l := UiKit.lbl(text, 12, UiKit.MUTED if ink == UiKit.TEXT else ink, club != "" and club == GameState.my_club)
+	var l := UiKit.lbl(text, UiKit.FINE, UiKit.MUTED if ink == UiKit.TEXT else ink, club != "" and club == GameState.my_club)
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	return l
 

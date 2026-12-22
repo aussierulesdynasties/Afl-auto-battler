@@ -173,12 +173,12 @@ static func _stakes_block(index: int, i: int, o: Dictionary, e: Dictionary, name
 				nl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 				block.add_child(nl)
 			continue
-		# The column's heading, bold in your club's ink (STYLE-03), over its chips. No
+		# The column's heading, bold in its own ink (UiKit.stake_ink), over its chips. No
 		# gap under it: a 44-unit chip already leaves air above its tag, and a gap
 		# here makes the tallest card (Homesick) scroll on a phone.
 		var item := UiKit.vbox(0)
 		item.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		var mk := UiKit.lbl("Consequence" if kind == "cost" else Kind, UiKit.SECONDARY, UiKit.label_ink(), true)
+		var mk := UiKit.lbl("Consequence" if kind == "cost" else Kind, UiKit.SECONDARY, UiKit.BAD if kind == "cost" else UiKit.GOOD, true)
 		mk.name = "Event%sMark_%d_%d" % [Kind, index, i]
 		mk.autowrap_mode = TextServer.AUTOWRAP_OFF
 		item.add_child(mk)
@@ -421,7 +421,7 @@ static func rule_sheet(host: Control, text: String) -> void:
 	var box := UiKit.modal_box(host, 460.0)
 	(box["overlay"] as Control).name = "RuleSheet"
 	var v: VBoxContainer = box["body"]
-	var l := UiKit.lbl(text, 15, UiKit.TEXT)
+	var l := UiKit.lbl(text, UiKit.BODY, UiKit.TEXT)
 	l.name = "RuleText"
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v.add_child(l)

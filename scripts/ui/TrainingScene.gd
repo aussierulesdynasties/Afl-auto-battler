@@ -206,7 +206,7 @@ func _show_intro() -> void:
 		"Nothing develops a player like senior football. A fit player we leave out develops in the reserves, at about half the rate. Injured and rested players barely develop.",
 		"Young players a long way short of their potential improve quicker than the rest.",
 	]:
-		var l := UiKit.lbl(line, 14, UiKit.TEXT)
+		var l := UiKit.lbl(line, UiKit.SECONDARY, UiKit.TEXT)
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		v.add_child(l)
 	var guide := UiKit.btn("Open stat guide", UiKit.NAME)
@@ -378,7 +378,7 @@ func _band() -> Control:
 	else:
 		v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		if played:
-			v.add_child(UiKit.lbl(str(report.get("label", "Last game")), 15, UiKit.EMPH, true))
+			v.add_child(UiKit.lbl(str(report.get("label", "Last game")), UiKit.BODY, UiKit.EMPH, true))
 			var line := GameState.training_summary_line()
 			var what: Control
 			if line != "":
@@ -581,7 +581,7 @@ func _pc_item(it: Array, colw: float) -> Control:
 		tick.name = "Ticked"
 		face.add_child(tick)
 	var full_name := GameDB.player_display_name(p)
-	var n := UiKit.ellipsis(full_name, 13, UiKit.TEXT, true)
+	var n := UiKit.ellipsis(full_name, UiKit.SMALL, UiKit.TEXT, true)
 	n.name = "TraineeName"
 	n.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	n.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -590,12 +590,12 @@ func _pc_item(it: Array, colw: float) -> Control:
 		n.text = BenchDrawer._fit_name(full_name, n.size.x, n.get_theme_font_size("font_size")))
 	face.add_child(n)
 	if colw >= PC_POS_MIN_W:
-		var pos := UiKit.line(_card_position(p), 12, UiKit.MUTED)
+		var pos := UiKit.line(_card_position(p), UiKit.FINE, UiKit.MUTED)
 		pos.custom_minimum_size.x = 48
 		pos.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		face.add_child(pos)
 	var rise := _last_rise(id)
-	var ovr := UiKit.line(("▲ " if rise.size() > 0 else "") + str(int(Rating.ovr(p))), 13,
+	var ovr := UiKit.line(("▲ " if rise.size() > 0 else "") + str(int(Rating.ovr(p))), UiKit.SMALL,
 			UiKit.GOOD if rise.size() > 0 else UiKit.TEXT, true)
 	ovr.name = "Rating"
 	ovr.custom_minimum_size.x = 38
@@ -605,7 +605,7 @@ func _pc_item(it: Array, colw: float) -> Control:
 	if colw >= (PC_STATUS_MIN_W_BESIDE if _pc_compact else PC_STATUS_MIN_W):
 		# Where he stands (injured, omitted, reserves, developing); the name keeps the rest of the row.
 		var status := _card_status(p, id, 132.0)
-		var st := UiKit.ellipsis(str(status[0]), 12, status[1])
+		var st := UiKit.ellipsis(str(status[0]), UiKit.FINE, status[1])
 		st.custom_minimum_size.x = 132
 		st.size_flags_horizontal = Control.SIZE_FILL
 		st.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -651,14 +651,14 @@ func _pc_player(page: bool) -> Control:
 	nh.clip_text = false
 	head.add_child(nh)
 	var duty := GameState.last_duty(_selected)
-	var who := UiKit.line("%s  ·  %s" % [Ratings.role_tag(p), duty if duty != "" else "Not yet played"], 13, UiKit.MUTED)
+	var who := UiKit.line("%s  ·  %s" % [Ratings.role_tag(p), duty if duty != "" else "Not yet played"], UiKit.SMALL, UiKit.MUTED)
 	who.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	head.add_child(who)
 	var ovr := UiKit.line("OVR %d" % int(Rating.ovr(p)), 22, UiKit.EMPH, true)
 	ovr.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	head.add_child(ovr)
 	var rise := _last_rise(_selected)
-	var state := UiKit.line(GameState.development_state(p) + ("  ·  up from %d last game" % int(rise[0]) if rise.size() > 0 else ""), 14,
+	var state := UiKit.line(GameState.development_state(p) + ("  ·  up from %d last game" % int(rise[0]) if rise.size() > 0 else ""), UiKit.SECONDARY,
 			UiKit.GOOD if rise.size() > 0 else UiKit.TEXT)
 	state.name = "DevState"
 	state.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -667,7 +667,7 @@ func _pc_player(page: bool) -> Control:
 	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(gap)
 	var stats := _advanced and page
-	var adv := UiKit.btn("Hide stats" if stats else "Stats", 13)
+	var adv := UiKit.btn("Hide stats" if stats else "Stats", UiKit.SMALL)
 	adv.name = "AdvancedToggle"
 	adv.custom_minimum_size = Vector2(96, 40)
 	adv.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -694,7 +694,7 @@ func _pc_player(page: bool) -> Control:
 		chip_row.add_child(chips)
 	if stats:
 		# His potential sits on the traits line, so the stats get its room.
-		var pot := UiKit.line("Potential %d  ·  %s" % [int(p.get("potential", Rating.ovr(p))), _potential_note(p)], 12, UiKit.MUTED)
+		var pot := UiKit.line("Potential %d  ·  %s" % [int(p.get("potential", Rating.ovr(p))), _potential_note(p)], UiKit.FINE, UiKit.MUTED)
 		pot.name = "PotentialLine"
 		pot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		chip_row.add_child(pot)
@@ -786,14 +786,14 @@ func _pc_sheet(grid: GridContainer, across: int, chosen: String, p: Dictionary) 
 		face.offset_left = 12
 		face.offset_right = -12
 		b.add_child(face)
-		var nm := UiKit.line(words, 14, UiKit.TEXT, on)
+		var nm := UiKit.line(words, UiKit.SECONDARY, UiKit.TEXT, on)
 		nm.name = "SheetWords"
 		nm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		nm.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		nm.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		face.add_child(nm)
 		if not p.is_empty():
-			var num := UiKit.line(PlayerProfile.attr_text(p, key), 14, UiKit.TEXT, true)
+			var num := UiKit.line(PlayerProfile.attr_text(p, key), UiKit.SECONDARY, UiKit.TEXT, true)
 			num.name = "SheetNumber"
 			num.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 			num.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -816,7 +816,7 @@ func _pc_stats(p: Dictionary) -> Control:
 	v.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	var background := _background_line(p)
 	if background != "":
-		var bl := UiKit.lbl(background, 12, UiKit.MUTED)
+		var bl := UiKit.lbl(background, UiKit.FINE, UiKit.MUTED)
 		bl.name = "BackgroundLine"
 		v.add_child(bl)
 	var rows := _stat_list(p)
@@ -911,7 +911,7 @@ func _summary() -> Control:
 	if int(report.get("count", 0)) > 0:
 		var rows := GameState.training_rise_rows()
 		if rows.is_empty():
-			v.add_child(UiKit.lbl(str(report.get("label", "Last game")), 15, UiKit.EMPH, true))
+			v.add_child(UiKit.lbl(str(report.get("label", "Last game")), UiKit.BODY, UiKit.EMPH, true))
 			var line := GameState.training_summary_line()
 			var what: Control
 			if line != "":
@@ -991,7 +991,7 @@ func _learn_picker(p: Dictionary, on_pick: Callable) -> Control:
 		return null
 	var v := UiKit.vbox(UiKit.Space.TIGHT)
 	v.name = "LearnPosition"
-	v.add_child(UiKit.lbl("Learn a new position", 12, UiKit.MUTED, true))
+	v.add_child(UiKit.subhead("Learn a new position"))
 	var options := []
 	for key in GameState.plans_for(p):
 		if key.begins_with(GameState.LEARN_PREFIX):
@@ -1005,7 +1005,7 @@ func _learn_picker(p: Dictionary, on_pick: Callable) -> Control:
 		for j in open:
 			words.append(str(GameState.LEARN_JOBS[j]["word"]))
 		var full := UiKit.lbl("He can learn %s.\nTwo of our players are learning a position already: %s.\nHe can start when one of them finishes or stops." % [
-				" or ".join(words), " and ".join(names)], 13, UiKit.TEXT)
+				" or ".join(words), " and ".join(names)], UiKit.SMALL, UiKit.TEXT)
 		full.name = "LearnFull"
 		full.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		v.add_child(full)
@@ -1018,7 +1018,7 @@ func _learn_picker(p: Dictionary, on_pick: Callable) -> Control:
 			var word := str(GameState.LEARN_JOBS[key0.trim_prefix(GameState.LEARN_PREFIX)]["word"])
 			text = text.replace("as %s %s instead" % ["an" if word.substr(0, 1) in ["a", "e", "i", "o", "u"] else "a", word],
 					"in the new position instead")
-		var cost := UiKit.lbl(text, 13, UiKit.TEXT)
+		var cost := UiKit.lbl(text, UiKit.SMALL, UiKit.TEXT)
 		cost.name = "LearnCost"
 		cost.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		v.add_child(cost)
@@ -1479,7 +1479,7 @@ func _player_card(p: Dictionary) -> Control:
 	st.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
 	v.add_child(st)
 	_ignore_mouse(row)
-	var b := UiKit.btn("", 14)
+	var b := UiKit.btn("", UiKit.SECONDARY)
 	b.name = "Trainee_" + id
 	b.set_anchors_preset(Control.PRESET_FULL_RECT)
 	var clear := UiKit.style(Color.TRANSPARENT, 0, UiKit.RADIUS)
@@ -1813,13 +1813,13 @@ func _detail_panel() -> Control:
 	body.add_child(_name_header(p))
 	var duty := GameState.last_duty(_selected)
 	body.add_child(UiKit.lbl("%s  ·  %s" % [Ratings.role_tag(p), duty if duty != "" else "Not yet played"],
-			13, UiKit.MUTED))
+			UiKit.SMALL, UiKit.MUTED))
 	var standing := UiKit.hbox(UiKit.Space.ROOM)
 	body.add_child(standing)
 	standing.add_child(UiKit.line("OVR %d" % int(Rating.ovr(p)), 22, UiKit.EMPH, true))
 	var rise := _last_rise(_selected)
 	var state := GameState.development_state(p)
-	var state_l := UiKit.lbl(state + ("  ·  up from %d last game" % int(rise[0]) if rise.size() > 0 else ""), 14,
+	var state_l := UiKit.lbl(state + ("  ·  up from %d last game" % int(rise[0]) if rise.size() > 0 else ""), UiKit.SECONDARY,
 			UiKit.GOOD if rise.size() > 0 else UiKit.TEXT)
 	state_l.name = "DevState"
 	state_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -1835,7 +1835,7 @@ func _detail_panel() -> Control:
 	if res_line != null:
 		body.add_child(res_line)
 	# Everything else sits behind one button.
-	var adv := UiKit.btn("Hide stats" if _advanced else "Stats", 13)
+	var adv := UiKit.btn("Hide stats" if _advanced else "Stats", UiKit.SMALL)
 	adv.name = "AdvancedToggle"
 	adv.custom_minimum_size = Vector2(0, 44)
 	adv.pressed.connect(func():
@@ -1844,12 +1844,12 @@ func _detail_panel() -> Control:
 	body.add_child(adv)
 	if _advanced:
 		var pot := UiKit.lbl("Potential %d  ·  %s" % [int(p.get("potential", Rating.ovr(p))), _potential_note(p)],
-				12, UiKit.MUTED)
+				UiKit.FINE, UiKit.MUTED)
 		pot.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		body.add_child(pot)
 		var background := _background_line(p)
 		if background != "":
-			var bl := UiKit.lbl(background, 12, UiKit.MUTED)
+			var bl := UiKit.lbl(background, UiKit.FINE, UiKit.MUTED)
 			bl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			body.add_child(bl)
 		for r in _stat_list(p):
@@ -1864,7 +1864,7 @@ func _focus_box(p: Dictionary, pc: bool) -> Control:
 	focus.name = "DevelopmentFocus"
 	var fv := UiKit.vbox(UiKit.Space.TIGHT)
 	focus.add_child(fv)
-	var title := UiKit.lbl("Development focus", 12, UiKit.MUTED, true)
+	var title := UiKit.subhead("Development focus")
 	title.name = "FocusTitle"
 	fv.add_child(title)
 	if pc:
@@ -1876,7 +1876,7 @@ func _focus_box(p: Dictionary, pc: bool) -> Control:
 	var plan_name := UiKit.lbl(GameState.train_plan_label(plan), UiKit.HEADING, UiKit.EMPH, true)
 	plan_name.name = "FocusName"
 	fv.add_child(plan_name)
-	var meaning := UiKit.lbl(GameState.train_plan_description(plan, str(p.get("role", "MID"))), 13, UiKit.TEXT)
+	var meaning := UiKit.lbl(GameState.train_plan_description(plan, str(p.get("role", "MID"))), UiKit.SMALL, UiKit.TEXT)
 	meaning.name = "FocusMeaning"
 	meaning.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	fv.add_child(meaning)
@@ -1888,7 +1888,7 @@ func _focus_box(p: Dictionary, pc: bool) -> Control:
 		fv.add_child(pl)
 	var working := _working_on(p)
 	if working != "":
-		fv.add_child(UiKit.lbl("Working on: " + working, 12, UiKit.MUTED))
+		fv.add_child(UiKit.lbl("Working on: " + working, UiKit.FINE, UiKit.MUTED))
 	var pid := str(p["id"])
 	var on_pick := func(key: String):
 		var q := GameState.list_player(pid)
@@ -1915,7 +1915,7 @@ func _reserves_line(duty: String) -> Control:
 	if duty != "Reserves":
 		return null
 	var res_line := UiKit.lbl("Developing in the reserves: +%d development points last game. A senior game is worth up to %d." % [
-			GameState.xp_gain_for(_selected), _senior_game_xp()], 13, UiKit.MUTED)
+			GameState.xp_gain_for(_selected), _senior_game_xp()], UiKit.SMALL, UiKit.MUTED)
 	res_line.name = "ReservesLine"
 	res_line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	return res_line
@@ -1939,12 +1939,12 @@ func _stat_focus_panel(p: Dictionary) -> Control:
 	var v := UiKit.vbox(UiKit.Space.CLOSE)
 	box.add_child(v)
 	var year := GameState.season_year
-	var title := UiKit.lbl("Stat focus  ·  %d season" % year, 12, UiKit.MUTED, true)
+	var title := UiKit.subhead("Stat focus  ·  %d season" % year)
 	title.name = "StatFocusTitle"
 	v.add_child(title)
 	var current := GameState.stat_focus(p)
 	if GameState.project_job(p) != "" and GameState.plan_for(p) == GameState.LEARN_PREFIX + GameState.project_job(p):
-		var hold := UiKit.lbl("On hold while he learns a position. All his training goes into the new role.", 13, UiKit.TEXT)
+		var hold := UiKit.lbl("On hold while he learns a position. All his training goes into the new role.", UiKit.SMALL, UiKit.TEXT)
 		hold.name = "StatFocusHold"
 		hold.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		v.add_child(hold)
@@ -1955,7 +1955,7 @@ func _stat_focus_panel(p: Dictionary) -> Control:
 		name_l.name = "StatFocusName"
 		v.add_child(name_l)
 		var locked := UiKit.lbl("Locked in for %d. About a third of his training goes into %s. His development drills get the rest. Change it when the %d season opens." % [
-				year, GameState.train_stat_label(current).to_lower(), year + 1], 13, UiKit.TEXT)
+				year, GameState.train_stat_label(current).to_lower(), year + 1], UiKit.SMALL, UiKit.TEXT)
 		locked.name = "StatFocusLocked"
 		locked.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		v.add_child(locked)
@@ -1967,7 +1967,7 @@ func _stat_focus_panel(p: Dictionary) -> Control:
 	if current != "":
 		intro = "Last season's focus, %s, carries on until we lock one in for %d. " % [
 				GameState.train_stat_label(current).to_lower(), year] + intro
-	var il := UiKit.lbl(intro, 13, UiKit.TEXT)
+	var il := UiKit.lbl(intro, UiKit.SMALL, UiKit.TEXT)
 	il.name = "StatFocusIntro"
 	il.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v.add_child(il)
@@ -1979,7 +1979,7 @@ func _stat_focus_panel(p: Dictionary) -> Control:
 		_focus_choice = key
 		_build()))
 	if chosen != "":
-		var lock := UiKit.btn("Lock in %s for %d" % [GameState.train_stat_label(chosen).to_lower(), year], 15, true)
+		var lock := UiKit.btn("Lock in %s for %d" % [GameState.train_stat_label(chosen).to_lower(), year], UiKit.BODY, true)
 		lock.name = "StatFocusLock"
 		lock.custom_minimum_size = Vector2(0, GRID_TOUCH)
 		var pid := str(p["id"])
@@ -2040,7 +2040,7 @@ func _stat_row(p: Dictionary, key: String, label: String, useful := true) -> Con
 	h.add_child(value)
 	var what := UiKit.lbl(StatGuide.short(key) if useful
 			else "Does little for a %s in a match." % ROLE_NOUN.get(str(p.get("role", "MID")), "player"),
-			12, UiKit.MUTED if useful else UiKit.BAD)
+			UiKit.FINE, UiKit.MUTED if useful else UiKit.BAD)
 	what.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v.add_child(what)
 	v.add_child(_bar(cur))
