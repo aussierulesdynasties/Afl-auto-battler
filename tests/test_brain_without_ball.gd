@@ -1151,20 +1151,21 @@ func _test_the_man_sooner_to_the_drop_goes_for_it() -> void:
 
 ## The tap is going to one of theirs on his run. A man who would come to the ball after that one has had it and
 ## gone goes at him, on his run, and not at the grass where it comes down; the man taking it changes nothing of
-## that run, so he has nothing to answer then. A man who would still be on him as he takes it goes for the ball.
-## From all round him, 3 to 6 m off, standing: how many have got to him a second after he takes it.
+## that run, so he has nothing to answer then. A man who will still be on him goes for the ball. From all round
+## him, 1 to 6 m off and standing, he comes as near him by a second after he takes it as his legs could bring
+## him, off at once and straight at wherever that is on the man's way, give or take an arm.
 func _test_a_beaten_man_goes_at_the_man_who_will_have_it() -> void:
 	var d = _d()
 	var bb = _cls("BrainBall")
-	if d == null or bb == null or _cls("BrainPlayer") == null:
+	var bm = _cls("BrainMovement")
+	if d == null or bb == null or bm == null or _cls("BrainPlayer") == null:
 		return
 	var him := 18 + _slot_index("C")
 	var me := _slot_index("C")
-	var reach := float(d.need("tackle_reach"))
 	var bad: Array = []
 	var at_him := 0
 	var for_ball := 0
-	var got_to := 0
+	var over: Array = []
 	for far: float in [1.0, 3.0, 4.5, 6.0]:
 		for turn in 8:
 			var from := Vector2.RIGHT.rotated(TAU * float(turn) / 8.0) * far
@@ -1177,32 +1178,35 @@ func _test_a_beaten_man_goes_at_the_man_who_will_have_it() -> void:
 			his.set_target(Vector2(-40.0, 0.0))
 			w.ball.launch(Vector3(2.0, 0.0, 3.2), Vector3(-9.5, 0.0, -1.0))
 			var says := "%.1f m off, at %d degrees" % [far, 45 * turn]
-			for n in w.think_every:
+			var near := INF
+			var could := INF
+			var goes_at := false
+			var got := -1
+			for n in 120:
 				w.step()
-			var goes_at := is_inf(mine.pace) and mine.target.distance_to(his.pos) < 0.5
-			while w.ok() and w.over == "" and int(w.ball.mode) != bb.Mode.HELD and w.now() < 3.0:
-				w.step()
-			if not w.ok() or int(w.ball.mode) != bb.Mode.HELD:
+				var t: float = w.step_s * float(n + 1)
+				near = minf(near, mine.pos.distance_to(his.pos))
+				could = minf(could, maxf(his.pos.distance_to(from) - bm.covers_on(0.0, t, mine.top, mine.tau), 0.0))
+				if n + 1 == w.think_every:
+					goes_at = is_inf(mine.pace) and mine.target.distance_to(his.pos) < 0.5
+				if got < 0 and int(w.ball.mode) == bb.Mode.HELD:
+					got = n
+				if got >= 0 and n == got + w.think_every and goes_at and mine.carry_left() > 0.0:
+					bad.append("%s: the man taking it is news to him" % says)
+				if got >= 0 and n == got + 40:
+					break
+			if not w.ok() or got < 0:
 				bad.append("%s: nobody took it %s" % [says, _said(w)])
 				continue
-			var gap := mine.pos.distance_to(his.pos)
-			if int(w.ball.holder) == me or not goes_at:
-				for_ball += 1
-				if int(w.ball.holder) == him and gap > reach + float(d.need("gather_reach")):
-					bad.append("%s: he goes for the ball and is %.1f m off him as he takes it" % [says, gap])
-				continue
-			at_him += 1
-			var near := gap
-			for n in 40:
-				w.step()
-				near = minf(near, mine.pos.distance_to(his.pos))
-				if n == w.think_every and mine.carry_left() > 0.0:
-					bad.append("%s: the man taking it is news to him" % says)
-			got_to += 1 if near <= reach else 0
-	print("  a man beaten to the tap: %d go at the man, %d for the ball; %d of those at him have got to him a second after he takes it" % [
-			at_him, for_ball, got_to])
-	_check(bad.is_empty(), "he goes at the man who will be gone with it, else for the ball: %s" % str(bad.slice(0, 4)))
-	_check(at_him > for_ball and for_ball > 0 and got_to > 0, "some do each: %d, %d, %d" % [at_him, for_ball, got_to])
+			at_him += 1 if goes_at else 0
+			for_ball += 0 if goes_at else 1
+			over.append(near - could)
+	over.sort()
+	print("  a man beaten to the tap: %d go at the man, %d for the ball; they come within %.2f m of as near him as their legs could, in the middle, %.2f at most" % [
+			at_him, for_ball, _median(over), over[-1]])
+	_check(bad.is_empty() and at_him > for_ball and for_ball > 0, "he goes at the man who will be gone with it (%d), else for the ball (%d): %s" % [
+			at_him, for_ball, str(bad.slice(0, 4))])
+	_check(over[-1] <= float(d.need("gather_reach")), "none of them lets him go further than an arm more than he could: %s" % str(over.slice(-4)))
 
 
 ## A world after the hit with the men in `there` ([man, place]) standing where it says and

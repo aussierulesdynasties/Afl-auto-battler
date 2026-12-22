@@ -112,7 +112,9 @@ extends RefCounted
 ##   Contested Bull and a Mobile Ruck ("more likely to engage the contest, get the ground ball",
 ##   MIDROLES; "after the tap he will hunt the ball", DNA sheet), the block for a Two Way Runner
 ##   ("blocking at stoppages", DNA sheet). A man going in goes to the first place on the
-##   ball's way he can get a hand to it, and gets there with it (_meet, DIR-2026-12-13-ONTHERUN);
+##   ball's way he can get a hand to it, and gets there with it (_meet, DIR-2026-12-13-ONTHERUN),
+##   or, when one of theirs will have had it and be gone by then, at that man ("one man pressures
+##   the carrier", ABC15; _is_gone, the builder's own);
 ## - their ball: the one of his side soonest to the man with it, of those who would, goes at him
 ##   (press); the next soonest goes too when backing up the tackle is worth more than minding his
 ##   man (_backs_up), which tilts for a Two Way Runner ("supporting pressure"); the rest mind their
