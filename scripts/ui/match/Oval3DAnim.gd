@@ -64,9 +64,9 @@ const FAST_STEPS := 4          # the blend's stride is measured at shares 0, 1/4
 const BACKSTEP_TO := 1.4       # walking backwards up to this, then the backpedal
 ## The backpedal's top pace; faster, he turns and runs.
 const BACK_TO := 2.6           # the backpedal's top; faster, he turns and runs
-## Side-stepping up to this pace, then the side-run. The step covers about 1.2 m/s at its own rate and the side-run
-## 3.4: changed over halfway between them, so neither plays far off its own pace.
-const SHUFFLE_TO := 2.0        # side-stepping up to this, then the side-run
+## Side-stepping up to this pace, then the side-run. At their own rate the step covers 1.0 m/s to his left and 1.2 to his
+## right, the side-run 3.2 and 3.4: changed over here, neither plays more than about twice or half as fast as it was moved.
+const SHUFFLE_TO := 1.8        # side-stepping up to this, then the side-run
 ## The side-run's top pace.
 const SIDE_TO := 3.2           # the side-run's top
 ## Moving this far off the ball's way, he goes backwards.

@@ -16,11 +16,16 @@ const GROUNDS := [["first quarter", 60, 1.0, 0.05], ["second quarter", 60, -1.0,
 ## Seconds left out at the start: every man is put straight to his pace from a stand, and the quicker ones go through
 ## the slow gait on the way.
 const START := 1.0
-## The lines, m/s: straight back from the ball, towards it, and across it.
+## Every man goes at this share of his pace for so long (s) first: a man at over 2.3 m/s at once turns side-on instead of
+## backing off, one who builds up to it backs off. His first picture draws him TEMPO times as quick, so a quick one still
+## starts side-on and keeps that for GAIT_HOLD: the build-up is longer than that.
+const BUILD_UP := 0.9
+const BUILD_FOR := 0.75
+## The lines, m/s: straight back from the ball, towards it, and across it (each of these to his right and to his left).
 ## None on 0.6 (Oval3DAnim.WALK_FROM): there rounding picks whether he walks or stands and shuffles his feet.
 const BACK := [0.65, 0.7, 0.9, 1.1, 1.3, 1.5, 1.8, 2.0, 2.2, 2.4, 2.5]
-const FORWARD := [0.7, 1.1, 1.5, 2.0, 3.0, 5.0, 7.0]
-const ACROSS := [0.8, 1.1, 1.5, 2.0, 2.6, 2.8]
+const FORWARD := [0.7, 1.1, 1.5, 2.0, 3.0, 5.0, 7.0, 9.0]
+const ACROSS := [0.8, 1.1, 1.5, 1.9, 2.3, 2.8]
 ## At a jog and faster (m/s) his own knee goes up to 12 cm in a picture, and may go this much further over it (m).
 const JOG := 4.0
 const JOG_OVER := 0.01
@@ -100,7 +105,8 @@ func _stage() -> void:
 	for speed in FORWARD:
 		_men.append({"way": "forward", "speed": speed})
 	for speed in ACROSS:
-		_men.append({"way": "across", "speed": speed})
+		_men.append({"way": "right", "speed": speed})
+		_men.append({"way": "left", "speed": speed})
 	for l in GROUNDS:
 		_grounds.append(_ground(l[0], l[1], l[2], l[3]))
 		if not _clips.has(l[1]):
@@ -123,13 +129,13 @@ func _ground(name: String, rate: int, end: float, over: float) -> Dictionary:
 	director.ball["pos"] = Vector2(0.0, -190.0)
 	director.ball["h"] = 0.0
 	var drawn := []
-	var k := {"back": 0, "forward": 0, "across": 0}
+	var k := {"back": 0, "forward": 0, "right": 0, "left": 0}
 	for i in range(director.tokens.size()):
 		if i >= _men.size():
 			_put(director, i, Vector2(-70.0 + 6.0 * i, 70.0), Vector2.ZERO)
 			continue
 		var way := str(_men[i]["way"])
-		var speed := float(_men[i]["speed"])
+		var speed := float(_men[i]["speed"]) * BUILD_UP
 		var n := int(k[way])
 		k[way] = n + 1
 		if way == "back":
@@ -137,7 +143,8 @@ func _ground(name: String, rate: int, end: float, over: float) -> Dictionary:
 		elif way == "forward":
 			_put(director, i, Vector2(20.0 + 9.0 * n, 50.0), Vector2.UP * speed)
 		else:
-			_put(director, i, Vector2(-60.0, -60.0 - 6.0 * n), Vector2.RIGHT * speed)
+			var to := 1.0 if way == "right" else -1.0
+			_put(director, i, Vector2(-60.0 * to, -60.0 - 6.0 * n), Vector2.RIGHT * to * speed)
 		drawn.append({"jump": 0.0, "behind": -INF, "slid": 0.0, "held": [0, 0]})
 	oval.sync(0.0)
 	return {"name": name, "rate": rate, "over": over, "oval": oval, "director": director, "last": {}, "now": {}, "drawn": drawn}
@@ -152,6 +159,9 @@ func _play() -> void:
 	for f in range(FRAMES):
 		await process_frame
 		for g in _clips.values() + _grounds:
+			if f == int(BUILD_FOR * int(g["rate"])):
+				for i in range(_men.size()):
+					g["director"].tokens[i]["vel"] = (g["director"].tokens[i]["vel"] as Vector2) / BUILD_UP
 			_picture(g)
 		for g in _grounds:
 			if f < int(START * int(g["rate"])):
@@ -223,10 +233,18 @@ func _test_the_game_s_own_clips_are_measured() -> void:
 ## A man too quick for a side-step turns and jogs, and then nothing below is about stepping sideways.
 func _test_each_man_goes_the_way_he_was_put() -> void:
 	var ways: Dictionary = load("res://scripts/ui/match/Oval3DAnim.gd").GAIT_WAY
+	var seen := {}
 	for i in range(_men.size()):
 		var clip := str((_grounds[0]["oval"].players[i]["anim"] as AnimationPlayer).current_animation)
-		_check((float(ways.get(clip, 0.0)) == 0.0) == (str(_men[i]["way"]) == "forward"), "%s: he is in the %s" % [
-				_name(_grounds[0], i), clip])
+		var way := str(_men[i]["way"])
+		_check((float(ways.get(clip, 0.0)) == 0.0) == (way == "forward"), "%s: he is in the %s" % [_name(_grounds[0], i), clip])
+		seen[clip] = true
+		if way == "back":
+			_check(clip.begins_with("back"), "%s: he is in the %s" % [_name(_grounds[0], i), clip])
+		elif way != "forward":
+			_check(clip.ends_with("_" + way[0]), "%s: he is in the %s" % [_name(_grounds[0], i), clip])
+	for gait in ways:
+		_check(seen.has(gait), "no man is in the %s, so nothing here is about it" % gait)
 
 
 ## The knee moves as the clip has it.
