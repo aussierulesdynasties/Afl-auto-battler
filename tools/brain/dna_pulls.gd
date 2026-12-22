@@ -1,11 +1,13 @@
 extends SceneTree
 ## How often each man with a DNA does its thing, with his DNA's pull and without it, in the same
 ## moments (DIR-2026-12-22-DNA-PULL: "12 for 10, measured"). Each pull in dna.json rules pulls is
-## set so that, over 400 centre ball-ups, a holder does his DNA's thing 12 times for every 10 the
-## same man would without the pull (holder_tries, non_holder_tries: the check). At each moment a
+## set so that, over centre ball-ups of all 18 clubs, a holder does his DNA's thing 12 times for every
+## 10 the same man would without the pull (holder_tries, non_holder_tries: the check). At each moment a
 ## man thinks, his mind thinks twice on the same picture: once with every pull at 1 (no DNA pull),
 ## then, all of it put back as it was (his mind, the dice), for real. Only the real choice plays.
-## Run it again whenever the brain changes, and set each pull from what it prints.
+## Run it again whenever the brain changes, over nine matches that take in every club, and set each
+## pull from their sum: one match has too few men with a DNA to go by (23 Dec 2026: pulls that gave 12
+## for 10 at Collingwood v Brisbane gave anything from 10.6 to 16.8 at Carlton v Western Bulldogs).
 ##
 ##   godot --headless --path . --script tools/brain/dna_pulls.gd -- COL BRL MCG 42000 400
 ##

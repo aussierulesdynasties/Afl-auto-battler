@@ -109,7 +109,7 @@
 		},
 		"pulls": {
 			"Playmaker/runs on": {
-				"value": 1.065,
+				"value": 1.09,
 				"unit": "times its worth to a man without it",
 				"text": "How much more a Playmaker makes of running on with it, set so he does it 12 times for every 10 the same man would without it, in the same moments over 400 ball-ups.",
 				"src": [
@@ -119,7 +119,7 @@
 				"note": "Measured over 400 ball-ups, Collingwood v Brisbane at the MCG (seeds 42000 to 42399), 23 Dec 2026: in 1,551 moments, 742 times with the pull and 616 without, 1.20 to 1."
 			},
 			"Playmaker/forward on the move": {
-				"value": 1.0575,
+				"value": 1.06,
 				"unit": "times its worth to a man without it",
 				"text": "How much more a Playmaker makes of sending it forward on the move, set so he does it 12 times for every 10 the same man would without it, in the same moments over 400 ball-ups.",
 				"src": [
@@ -129,7 +129,7 @@
 				"note": "Measured over 400 ball-ups, Collingwood v Brisbane at the MCG (seeds 42000 to 42399), 23 Dec 2026: in 1,551 moments, 189 times with the pull and 158 without, 1.20 to 1."
 			},
 			"Contested Bull/feeds his playmaker": {
-				"value": 1.05,
+				"value": 1.1,
 				"unit": "times its worth to a man without it",
 				"text": "How much more a Contested Bull makes of handballing to his playmaker, set so he does it 12 times for every 10 the same man would without it, in the same moments over 400 ball-ups.",
 				"src": [
@@ -139,7 +139,7 @@
 				"note": "Measured over 400 ball-ups, Collingwood v Brisbane at the MCG (seeds 42000 to 42399), 23 Dec 2026: in 1,266 moments, 39 times with the pull and 32 without, 1.22 to 1. Rare, so the count is loose."
 			},
 			"Contested Bull/goes in": {
-				"value": 1.65,
+				"value": 1.33,
 				"unit": "times its worth to a man without it",
 				"text": "How much more a Contested Bull makes of going in for a loose ball a team-mate is nearer, set so he does it 12 times for every 10 the same man would without it, in the same moments over 400 ball-ups.",
 				"src": [
@@ -149,7 +149,7 @@
 				"note": "Measured over 400 ball-ups, Collingwood v Brisbane at the MCG (seeds 42000 to 42399), 23 Dec 2026: in 4,065 moments, 192 times with the pull and 160 without, 1.20 to 1."
 			},
 			"Mobile Ruck/goes in": {
-				"value": 2.2,
+				"value": 1.7,
 				"unit": "times its worth to a man without it",
 				"text": "How much more a Mobile Ruck makes of going in for a loose ball a team-mate is nearer, set so he does it 12 times for every 10 the same man would without it, in the same moments over 400 ball-ups.",
 				"src": [
@@ -159,7 +159,7 @@
 				"note": "Measured over 400 ball-ups, Collingwood v Brisbane at the MCG (seeds 42000 to 42399), 23 Dec 2026: in 3,815 moments, 548 times with the pull and 455 without, 1.20 to 1."
 			},
 			"Two Way Runner/blocks": {
-				"value": 2.92,
+				"value": 1.8,
 				"unit": "times its worth to a man without it",
 				"text": "How much more a Two Way Runner makes of putting his body in the way for a team-mate, set so he does it 12 times for every 10 the same man would without it, in the same moments over 400 ball-ups.",
 				"src": [
@@ -169,7 +169,7 @@
 				"note": "Measured over 400 ball-ups, Collingwood v Brisbane at the MCG (seeds 42000 to 42399), 23 Dec 2026: in 3,977 moments, 927 times with the pull and 781 without, 1.19 to 1."
 			},
 			"Two Way Runner/backs up": {
-				"value": 14.0,
+				"value": 6,
 				"unit": "times its worth to a man without it",
 				"text": "How much more a Two Way Runner makes of what backing up a team-mate's tackle can bring, set so he does it 12 times for every 10 the same man would without it, in the same moments over 400 ball-ups.",
 				"src": [
@@ -179,7 +179,7 @@
 				"note": "Measured over 400 ball-ups, Collingwood v Brisbane at the MCG (seeds 42000 to 42399), 23 Dec 2026: in 3,437 moments, 533 times with the pull and 441 without, 1.21 to 1. It is on what his going can bring alone, against what leaving his man costs. A second man a few metres off seldom gets a hand on him in time, so what it brings is mostly small and the pull is big; a man who could not get there at all is moved by no pull."
 			},
 			"Playmaker/gets the tap": {
-				"value": 1.65,
+				"value": 1.85,
 				"unit": "times its worth to a man without it",
 				"text": "How much more his ruck makes of tapping it to a Playmaker (\"The ruck looks for his playmaker first\"), set so the ruck taps it to him 12 times for every 10 it would to the same man without the DNA, over 400 ball-ups.",
 				"src": [
@@ -190,7 +190,7 @@
 				"note": "Measured over 400 ball-ups, Collingwood v Brisbane at the MCG (seeds 42000 to 42399), 23 Dec 2026: in 800 moments, 780 times with the pull and 651 without, 1.20 to 1. Close to as often as it can be: without the pull he already gets most of them."
 			},
 			"Interceptor/reads the pass": {
-				"value": 1.3,
+				"value": 1.38,
 				"unit": "times its worth to a man without it",
 				"text": "How much more an Interceptor makes of leaving his own man to cut off the pass he reads, set so he does it 12 times for every 10 the same man would without it, in the same moments over 400 ball-ups.",
 				"src": [

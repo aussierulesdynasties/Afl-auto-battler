@@ -160,7 +160,7 @@ func _run() -> void:
 						if str(w.happenings[q]["kind"]) in ["hitout", "handball", "spill", "bounce", "gather", "kick", "no_hitout"]:
 							last = "%s by %s" % [str(w.happenings[q]["kind"]), "his side" if int(w.happenings[q]["i"]) >= 0 and (int(w.happenings[q]["i"]) < 18) == (i < 18) else "theirs"]
 							break
-					print("MV gather pace %.1f ball %.1f height %.1f mode %d near %d after %s" % [w.men[i]["move"].vel.length(), ball_v.length(), ball_z, mode, near, last])
+					print("MV gather pace %.1f ball %.1f height %.1f mode %d near %d who %s after %s" % [w.men[i]["move"].vel.length(), ball_v.length(), ball_z, mode, near, "ruck" if i % 18 == 11 else "other", last])
 				elif kind == "handball":
 					var to: int = int(w._meant_for)
 					var hv: Vector2 = w.men[i]["move"].vel

@@ -810,8 +810,13 @@ func _holds(name: String) -> bool:
 ## every 10, DIR-2026-12-22-DNA-PULL), whichever way it lies, so a bad option is less bad to him
 ## and a good one better; anyone else takes it as it is (FR-1, FR-2).
 func _pulled(worth: float, things: Array) -> float:
-	var t := _dna.pull(_id, things) if _dna != null else 1.0
-	return worth + (t - 1.0) * absf(worth)
+	return _tilted(worth, _dna.pull(_id, things) if _dna != null else 1.0)
+
+
+## `worth` with a pull of `t` on it: a good thing is `t` times as good, a bad one less bad by the same share
+## of it and at best worth nothing. However big the pull, a loss is never a gain.
+static func _tilted(worth: float, t: float) -> float:
+	return worth * t if worth > 0.0 else worth * maxf(2.0 - t, 0.0)
 
 
 ## `worth` as he makes it with his DNA when a shot at goal worth `shot` is on (-INF when it is not): with one
@@ -1048,8 +1053,9 @@ func _loose_ball(view: BrainView) -> String:
 ## - and costs him: the best they can do with his man let go, less the best they can with him minded:
 ##   nothing when his man is the man with it, or beyond the kicking range of the man with it.
 ## A Two Way Runner's DNA makes more of what his going brings ("supporting pressure"), and of nothing else:
-## one who cannot get there in time does as anyone would. Asked only of the second soonest of
-## those who would go at him (_goers).
+## one who cannot get there in time does as anyone would, and none goes in to stop a man so deep in his
+## own end that his side is better off held. Asked only of the second soonest of those who would go at
+## him (_goers).
 func _backs_up(view: BrainView) -> bool:
 	var carrier := view.ball_holder
 	var at := view.pos_of(carrier)
@@ -2076,7 +2082,7 @@ func _bet(view: BrainView, i: int, read: Kick, pressure: float, moved: Dictionar
 				+ BrainMovement.secs_on(0.0, turned.distance_to(own.at) - _clear, top, tau)
 		var go := -right * read.with(i, takes * there) \
 				- (1.0 - right) * own.with(i, minds * _beats(back, own.secs + own.later))
-		go += (tilt - 1.0) * absf(go)
+		go = _tilted(go, tilt)
 		if go <= best:
 			if step > 0:
 				break
@@ -2388,8 +2394,7 @@ func _taps_to(view: BrainView, dice) -> int:
 		for i in view.roster.size():
 			if int(view.roster[i]["side"]) != _side and not _rucks.has(i):
 				theirs = minf(theirs, _time_to(view, i, down, _reach))
-		var w := _beats(_time_to(view, m, down, _reach), theirs) * _ours("directed", view.pos_of(m))
-		w += (tilt - 1.0) * absf(w)
+		var w := _tilted(_beats(_time_to(view, m, down, _reach), theirs) * _ours("directed", view.pos_of(m)), tilt)
 		if w > most:
 			most = w
 			best = m

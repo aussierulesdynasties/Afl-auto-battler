@@ -426,6 +426,30 @@ func _test_a_two_way_runner_backs_up_only_when_he_can_get_there() -> void:
 			var goes: bool = m._backs_up(w.view(back))
 			_check(int(m._goers(w.view(back))[2]) == back and goes == c[2],
 					"%s has it, %.1f m behind him with a pull of %.0f: backs up %s" % ["home" if side == 1 else "away", c[0], c[1], goes])
+	# The runner 99 m from the goal he attacks, his ball worth less than nothing to his side, and the back's own man far
+	# out of his kick: holding him wins nothing, so no pull sends a man in.
+	for t in [1.0, 4.5, 100.0]:
+		for side in [1, -1]:
+			var w = _read_world(side, [["HBFL", 20, Vector2(60.0, 10.0), 40]], -20.0)
+			if w == null:
+				return
+			var their := 18 if side == 1 else 0
+			var out := Vector2(float(side), 0.0)
+			var back: int = their + _slot_index("HBFL")
+			var m = w._minds[back]
+			var table = m.dna_table()
+			table.men[m._id]["dna"]["Two Way Runner"] = true
+			table.pulls["Two Way Runner/backs up"] = t
+			w.steps = 10   # a quarter second in: he has not had his chance yet, so there is no free kick in it
+			for b in [[back, 1.5], [their + _slot_index("C"), 1.0]]:
+				w.men[b[0]]["move"].pos = out * (-20.0 - float(b[1]))
+				w.men[b[0]]["move"].set_velocity(out * 6.0)
+			m.think(back, w.view(back), w.ground, null)
+			var v = w.view(back)
+			var hard: float = m._theirs("hard", v.pos_of(v.ball_holder))
+			_check(hard < 0.0 and int(m._goers(v)[2]) == back and not m._backs_up(v),
+					"%s has it 99 m out (worth %.2f to them), 1.5 m behind him with a pull of %.1f: he minds his man" % [
+					"home" if side == 1 else "away", hard, t])
 
 
 ## What the ball in a man's hands is worth to his side counts his being caught before he can do anything with it:

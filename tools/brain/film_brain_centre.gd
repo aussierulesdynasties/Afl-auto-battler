@@ -6,12 +6,18 @@ extends "res://tools/brain/draw_brain_log.gd"
 ## On the left the whole ground, every man in his guernsey, his speed now beside him unless he
 ## is in the close view; on the right the clock from the throw, the 40 m round the ball close up
 ## (each man's number on his disc and his speed now beside it, one second of his running drawn
-## from it, the man with the ball ringed) and what has happened so far, each man named. A speed
+## from it, the man with the ball ringed) and what has happened so far, each man named, and in
+## yellow the DNA of a man who is doing his DNA's own thing (DNA_DOES). A speed
 ## is measured from the picture before, as the behaviour probe measures it; one above the man's
 ## own top speed (his Speed rating as the world reckons it) shows red, and the top line names the
 ## fastest man now against his top.
 ##
-##   godot --path . --script tools/brain/film_brain_centre.gd -- HOME AWAY GROUND SEED OUTDIR
+##   godot --path . --script tools/brain/film_brain_centre.gd -- HOME AWAY GROUND SEED OUTDIR [tag=...] [watch=...]
+##
+## tag=Jarrod Berry>Nick Daicos@IR sets the one to tag the other from that position in the square,
+## changing places with the man who has it (no coach sets a tag yet, row 233; only a man with
+## the Tagger DNA can be set to); watch=... is a line across the top of the film. The clubs' men by
+## their real names.
 ##
 ## writes the world's own log, OUTDIR/<ground>_<HOME>_<AWAY>_<SEED>.poslog.jsonl, and the pictures,
 ## OUTDIR/frames/frame_0000.png and on; then, for the film,
@@ -43,13 +49,30 @@ const SAID := {"throwup": "the umpire throws it up", "hitout": "hits it out", "n
 		"free": "gets the free kick"}
 ## What a back has made up his mind to do, before the name of the man he leaves and after it.
 const LEAVES := {"reads": ["reads the kick and comes off", ""], "goes": ["leaves", " to go at the man with it"]}
+## The things a man's DNA pulls him to or makes him better at, and the DNA they belong to; the jobs
+## among them by the reason his mind gives (BrainPlayer "why"). What a man without it does alike is
+## not listed, but for the backs' (LEAVES).
+const DNA_DOES := {"reads": ["Interceptor"], "tags": ["Tagger"], "goes in": ["Contested Bull", "Mobile Ruck"],
+		"blocks": ["Two Way Runner"], "backs up": ["Two Way Runner"], "runs on": ["Playmaker"],
+		"forward": ["Playmaker"], "feeds": ["Contested Bull"], "hitout": ["Tap Ruck"]}
+const WHYS := {"he stays on the man he is set to tag": "tags",
+		"a team-mate is nearer it: going in too is worth most": "goes in",
+		"a team-mate goes for it: putting his body in the way for him is worth most": "blocks",
+		"their ball: backing up the tackle is worth more than minding his man": "backs up"}
+const DOES := {"goes in": "goes in for it too", "blocks": "puts his body in the way for a team-mate",
+		"backs up": "goes to back up the tackle", "runs on": "runs on with it"}
 
 var _frames: Array = []
 ## For each frame: was there a set-up since the frame before?
 var _fresh: Array = []
-## What happened, as the world has it: {t, kind, i}; and each back who comes off his own man, for a
-## kick he reads or to go at the man with it: {t, kind (of LEAVES), i, off}.
+## What happened, as the world has it: {t, kind, i}, with "to" the man a tap, a handball or a kick is
+## meant for (-1 for nobody) and "dna" his DNA when he is doing its own thing; each back who comes
+## off his own man, for a kick he reads or to go at the man with it: {t, kind (of LEAVES), i, off};
+## and each man who does a thing of DNA_DOES: {t, kind, i, dna}, a tagger's man in "off".
 var _events: Array = []
+## The line across the top, from watch=, and who is set to tag whom, from tag=.
+var _watch := ""
+var _tag_line := ""
 ## When the umpire threw it up.
 var _thrown := NAN
 ## Each man's top speed in m/s and his name, as the world has them.
@@ -87,9 +110,17 @@ func _run() -> void:
 		fault = "usage: -- HOME AWAY GROUND SEED OUTDIR"
 	else:
 		out_dir = str(args[4])
+		for more in args.slice(5):
+			if str(more).begins_with("watch="):
+				_watch = str(more).trim_prefix("watch=")
+			elif str(more).begins_with("tag="):
+				_tag_line = str(more).trim_prefix("tag=")
+			else:
+				fault = "what is %s?" % str(more)
 		var path := out_dir.path_join("%s_%s_%s_%s.poslog.jsonl" % [str(args[2]).to_lower().replace(" ", "_"),
 				str(args[0]), str(args[1]), str(args[3])])
-		fault = _play(str(args[0]), str(args[1]), str(args[2]), int(args[3]), path)
+		if fault == "":
+			fault = _play(str(args[0]), str(args[1]), str(args[2]), int(args[3]), path)
 		if fault == "":
 			fault = _load(path, 0.0)
 		if fault == "":
@@ -123,16 +154,38 @@ func _play(home: String, away: String, ground_name: String, dice_seed: int, path
 			var c: Dictionary = (e as Dictionary).duplicate()
 			c["player"] = (c["player"] as Dictionary).duplicate(true)
 			return c))
+	var tags := {}
+	if _tag_line != "":
+		var fault_of := _set_tag(sides, tags)
+		if fault_of != "":
+			return fault_of
 	var brain_log = load("res://scripts/sim/brain/BrainLog.gd").new()
-	var minds: Array = load("res://scripts/sim/brain/BrainPlayer.gd").both_sides(_data, sides[0], sides[1])
+	var minds: Array = load("res://scripts/sim/brain/BrainPlayer.gd").both_sides(_data, sides[0], sides[1], tags)
+	var table = minds[0]._dna
+	if tags.size() != table.tags.size():
+		return "the tag will not stand: %s" % str(table.problems)
 	var w = load("res://scripts/sim/brain/BrainWorld.gd").make(_data, g, sides[0], sides[1], dice_seed, minds,
 			brain_log, true)
 	if not w.ok():
 		return "the world will not play: %s" % str(w.problems)
 	var steps := 0
+	var told := 0
+	var runs := false
 	while w.ok() and w.over == "" and steps < MOST_STEPS:
 		w.step()
 		steps += 1
+		while told < w.happenings.size():
+			var h: Dictionary = w.happenings[told]
+			told += 1
+			runs = runs and not str(h["kind"]) in ["gather", "handball", "spill"]
+			_events.append(_told(w, minds, h))
+		# He has made up his mind to run on with it: said once each time he gets it.
+		var has: int = w.ball.holder if w.ball.mode == load("res://scripts/sim/brain/BrainBall.gd").Mode.HELD else -1
+		if has >= 0 and not runs and w._plan == "run" and w._plan_by == has:
+			runs = true
+			var dna := _dna_for(minds, has, "runs on")
+			if dna != "":
+				_events.append({"t": w.now(), "kind": "runs on", "i": has, "dna": dna})
 	if not w.ok():
 		return "the world stopped: %s" % str(w.problems)
 	if w.over != "" and w.steps % w.log_every != 0:
@@ -148,14 +201,15 @@ func _play(home: String, away: String, ground_name: String, dice_seed: int, path
 	if fault != "":
 		return fault
 	for h in w.happenings:
-		_events.append({"t": float(h["t"]), "kind": str(h["kind"]), "i": int(h.get("i", -1))})
 		if str(h["kind"]) == "throwup" and is_nan(_thrown):
 			_thrown = float(h["t"])
 	for j in brain_log.jobs():
-		var kind := "reads" if str(j["job"]) == "intercept" else ("goes" if "leaves his own man" in str(j["why"]) else "")
-		if kind == "":
+		var kind := "reads" if str(j["job"]) == "intercept" else ("goes" if "leaves his own man" in str(j["why"]) \
+				else str(WHYS.get(str(j["why"]), "")))
+		var dna := _dna_for(minds, int(j["i"]), kind)
+		if kind == "" or (dna == "" and not LEAVES.has(kind)):
 			continue
-		var row := {"t": float(j["t"]), "kind": kind, "i": int(j["i"]), "off": int(minds[int(j["i"])]._opposite)}
+		var row := {"t": float(j["t"]), "kind": kind, "i": int(j["i"]), "dna": dna, "off": int(minds[int(j["i"])]._opposite)}
 		var at := _events.size()
 		while at > 0 and float(_events[at - 1]["t"]) > float(row["t"]):
 			at -= 1
@@ -170,6 +224,67 @@ func _play(home: String, away: String, ground_name: String, dice_seed: int, path
 	_free_for = str((w.freed as Dictionary).get("why", ""))
 	print("PLAYED %s v %s, %s, seed %d: %s %.2f s from the throw" % [home, away, ground_name, dice_seed,
 			_end if _end != "" else "nothing yet", w.now() - _thrown])
+	return ""
+
+
+## The DNA man `i` holds that thing `kind` (DNA_DOES) belongs to, "" for none.
+func _dna_for(minds: Array, i: int, kind: String) -> String:
+	for dna in DNA_DOES.get(kind, []):
+		if minds[i]._dna.holds(minds[i]._id, dna):
+			return dna
+	return ""
+
+
+## What the world has just told, `h`, with the man it is meant for and the DNA at work in it.
+func _told(w, minds: Array, h: Dictionary) -> Dictionary:
+	var kind := str(h["kind"])
+	var i := int(h.get("i", -1))
+	var row := {"t": float(h["t"]), "kind": kind, "i": i}
+	match kind:
+		"hitout":
+			row["to"] = minds[i]._tapped_to()
+			row["dna"] = _dna_for(minds, i, "hitout")
+			if int(row["to"]) >= 0:
+				row["to_dna"] = _dna_for(minds, int(row["to"]), "runs on")
+		"handball", "kick":
+			row["to"] = int(w._meant_for) if kind == "handball" else int(w.kicked["to"])
+			row["astray"] = kind == "handball" and bool(w._astray)
+			# A handball got away in a tackle is no choice of his, so no DNA of his is in it.
+			row["held"] = kind == "handball" and int(w._let_go_by) >= 0
+			if row["held"] or row["astray"]:
+				return row
+			if kind == "handball" and minds[i]._feeds.has(row["to"]):
+				row["dna"] = _dna_for(minds, i, "feeds")
+				row["to_dna"] = "Playmaker"
+			elif "Playmaker/forward" in w._plan_acts:
+				row["dna"] = _dna_for(minds, i, "forward")
+	return row
+
+
+## Puts the tagger of `_tag_line` in his position in the square, for the man who had it, and the tag in
+## `tags` (tagger id -> his man's id); "" when both men are out there.
+func _set_tag(sides: Array, tags: Dictionary) -> String:
+	var tagger := _tag_line.get_slice(">", 0)
+	var him := _tag_line.get_slice(">", 1).get_slice("@", 0)
+	var slot := _tag_line.get_slice("@", 1)
+	var mine = null
+	var there = null
+	var his := ""
+	for side in sides:
+		var out: Array = (side as Array).filter(func(e): return not bool((e as Dictionary).get("bench", false)))
+		for e in out:
+			var who := str(e["player"].get("real_name", e["player"].get("name", "")))
+			if who == him:
+				his = str(e["player"]["id"])
+			if who == tagger:
+				mine = e
+				there = out.filter(func(o): return str(o["slot"]["key"]) == slot).front()
+	if mine == null or there == null or his == "":
+		return "no tag %s: both men have to be out there, and the position %s in the side" % [_tag_line, slot]
+	var p = mine["player"]
+	mine["player"] = there["player"]
+	there["player"] = p
+	tags[str(p["id"])] = his
 	return ""
 
 
@@ -340,6 +455,7 @@ func _speed_words(ci: Control, at: Vector2, r: float, i: int, size: int, taken: 
 func _paint_whole(ci: Control) -> void:
 	var xf := _xf(ci, Vector2.ZERO, _scale)
 	_paint_ground(ci, xf, 2.0)
+	ci.draw_string(_font, Vector2(4.0, 19.0), _watch, HORIZONTAL_ALIGNMENT_LEFT, ci.size.x - 8.0, FONT_SUB, RING)
 	var c := _view_centre()
 	var half := Vector2.ONE * VIEW_M * 0.5
 	ci.draw_rect(Rect2(xf * (c - half), Vector2.ONE * VIEW_M * _scale), RING, false, 2.0)
@@ -439,6 +555,42 @@ func _paint_head(ci: Control) -> void:
 			TEXT_DIM if over.is_empty() else TOO_FAST)
 
 
+## What is said of `e`, one of _events, in pieces of [words, colour]: a man's DNA in yellow when he is
+## doing its own thing. `before` is the kind of the last thing that happened.
+func _words(e: Dictionary, before: String) -> Array:
+	var kind := str(e["kind"])
+	var who := int(e["i"])
+	var what := str(DOES.get(kind, SAID.get(kind, kind.replace("_", " "))))
+	# The ball comes down once; each landing after that, untouched, is a bounce.
+	if kind == "landing" and before == "landing":
+		what = "it bounces"
+	var out: Array = [["%+.2f s   " % (float(e["t"]) - _thrown), TEXT]]
+	if who < 0:
+		out.append([what, TEXT])
+		return out
+	out.append([_who(who), TEXT])
+	if str(e.get("dna", "")) != "":
+		out.append([", %s," % str(e["dna"]), RING])
+	var to := int(e.get("to", -1))
+	if LEAVES.has(kind):
+		var says: Array = LEAVES[kind]
+		what = "%s %s%s" % [says[0], _who(int(e["off"])), says[1]]
+	elif kind == "tags":
+		what = "stays on %s, whom he is set to tag" % _who(int(e["off"]))
+	elif kind == "hitout" and to >= 0:
+		what = "taps it for %s" % _who(to)
+	elif kind in ["handball", "kick"]:
+		what = "%s it %s" % ["handballs" if kind == "handball" else "kicks", "to " + _who(to) if to >= 0 else "long"]
+		if bool(e.get("astray", false)):
+			what = "misses with his handball: it goes to %s" % _who(to)
+		elif bool(e.get("held", false)):
+			what = "gets a handball away in the tackle, to %s" % _who(to)
+	out.append([" " + what, TEXT])
+	if str(e.get("to_dna", "")) != "":
+		out.append([", " + str(e["to_dna"]), RING])
+	return out
+
+
 func _paint_events(ci: Control) -> void:
 	var t := float(_frame["t"])
 	var lines: Array = []
@@ -446,22 +598,17 @@ func _paint_events(ci: Control) -> void:
 	for e in _events:
 		if float(e["t"]) > t + 0.0005:
 			continue
-		var what := str(SAID.get(str(e["kind"]), str(e["kind"]).replace("_", " ")))
-		# The ball comes down once; each landing after that, untouched, is a bounce.
-		if str(e["kind"]) == "landing" and before == "landing":
-			what = "it bounces"
-		var who := int(e["i"])
-		if LEAVES.has(str(e["kind"])):
-			var says: Array = LEAVES[str(e["kind"])]
-			what = "%s %s%s" % [says[0], _who(int(e["off"])), says[1]]
-		else:
+		lines.append(_words(e, before))
+		if SAID.has(str(e["kind"])):
 			before = str(e["kind"])
-		lines.append("%+.2f s   %s" % [float(e["t"]) - _thrown, ("%s %s" % [_who(who), what]) if who >= 0 else what])
 	if _end != "" and t >= float(_frames[_frames.size() - 1]["t"]) - 0.0005:
-		lines.append("The end of the ball-up: %s." % ("a free kick for %s" % _free_for if _end == "free" \
-				else "the first %s" % _end))
+		lines.append([["The end of the ball-up: %s." % ("a free kick for %s" % _free_for if _end == "free" \
+				else "the first %s" % _end), TEXT]])
 	lines = lines.slice(maxi(lines.size() - EVENT_LINES, 0))
-	ci.draw_string(_font, Vector2(0, 16), "What has happened, from the throw:", HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_LABEL,
-			TEXT_DIM)
+	ci.draw_string(_font, Vector2(0, 16), "What has happened, from the throw (in yellow, a man's DNA when he is doing its thing):",
+			HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_LABEL, TEXT_DIM)
 	for n in lines.size():
-		ci.draw_string(_font, Vector2(0, 36 + 17 * n), str(lines[n]), HORIZONTAL_ALIGNMENT_LEFT, ci.size.x, FONT_LABEL, TEXT)
+		var x := 0.0
+		for piece in lines[n]:
+			ci.draw_string(_font, Vector2(x, 36 + 17 * n), str(piece[0]), HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_LABEL, piece[1])
+			x += _font.get_string_size(str(piece[0]), HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_LABEL).x

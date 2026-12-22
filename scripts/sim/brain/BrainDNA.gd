@@ -24,7 +24,7 @@ extends RefCounted
 ## every tier (FR-1, DIR-2026-12-17-DNA-SAME). Nobody rolls for it: each man weighs his
 ## options by what each is worth to his side (BrainPlayer), and a holder makes more of the
 ## options that are his DNA's thing, each thing by its own pull (pull()), set so the counts
-## come out 12 for 10 over 400 ball-ups (DIR-2026-12-22-DNA-PULL; tools/brain/dna_pulls.gd).
+## come out 12 for 10 over ball-ups of all 18 clubs (DIR-2026-12-22-DNA-PULL; tools/brain/dna_pulls.gd).
 ## A Bronze and a Legend weigh alike (AC-6).
 
 ## Player id -> {"dna": {name: true}, "boost": {"Name/act": {rating: n}}, "takes": {rating: n}}.
