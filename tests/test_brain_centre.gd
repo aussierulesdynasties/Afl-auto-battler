@@ -186,6 +186,10 @@ const TAP_AIM_M := 0.05
 ## hundreds of times at up to 50 turns a second, so rounding grows from bounce
 ## to bounce; the end is printed. A test setting, not football.
 const BOUNCE_LOOK_S := 1.2
+## How a ball runs on after it lands: how many balls, each lying its own way, and how long each is left to
+## stop. Test settings, not football.
+const RUN_ON_BALLS := 300
+const RUN_ON_S := 12.0
 
 
 func run() -> void:
@@ -199,6 +203,7 @@ func run() -> void:
 	_t("_test_ball_moves_only_by_flight_roll_or_holder")
 	_t("_test_ball_roll_and_pick_up")
 	_t("_test_ball_bounces_as_the_turf_test")
+	_t("_test_a_ball_runs_on_as_far_as_a_grubber")
 	_t("_test_ball_taken_from_the_air_and_off_the_ground")
 	_t("_test_no_one_faster_than_his_rated_top_speed")
 	_t("_test_reaction_from_the_happening")
@@ -479,7 +484,7 @@ func _test_ball_roll_and_pick_up() -> void:
 ## high end) and kicks toward the way its upper end leans at his kick share; a
 ## ball landing with no turning keeps m h^2 / (I + m h^2) of its speed along the
 ## ground, inside turf_test_along_keep (a check), and leaves turning as it
-## rolls; one already rolling as it lands keeps all of it; the same landing
+## rolls; one already rolling as it first lands keeps all of it; the same landing
 ## bounces the same; in flight it turns at its turning; the step size never
 ## changes where it ends up; a bouncing ball settles into a roll and stops. A
 ## ball whose data lacks a line of Cross's table says which.
@@ -641,6 +646,61 @@ func _test_ball_bounces_as_the_turf_test() -> void:
 	var short_ball = b_s.new(bd.from_parts(short_rules, d.grounds, d.boundaries))
 	_check(str(short_ball.problems).contains("bounce_kick_ratio_t50 has no bounce_up_ratio_t50"),
 			"a ball whose data lacks a line of Cross's table says which: %s" % str(short_ball.problems))
+
+
+## A ball that lands and hops on slows as the rolling ball the director picked (DIR-2026-12-09-ROLL,
+## BALL2010's grubber: 13.7 m/s off the boot, to stop within 15 m; he was shown a tap landing at 6 m/s that
+## goes on 2.8 m). Over balls lying every way they can: the grubber stops within 15 m, in the middle of them;
+## a tap from 3.3 m up going 6 m/s along the ground goes on 2.8 m, give or take what its bounces kick it
+## sideways; and after its first landing a flat ball already turning as it rolls, which nothing kicks,
+## loses to the metre what it would have lost rolling all the while.
+func _test_a_ball_runs_on_as_far_as_a_grubber() -> void:
+	var b_s = _cls("BrainBall")
+	var d = _d()
+	if b_s == null or d == null:
+		return
+	var short := float(d.number("ball_short_semi_m"))
+	var dice := RandomNumberGenerator.new()
+	dice.seed = SEED_FROM
+	var goes := {}
+	for c in [["grubber", 0.05, 13.7, 13.7 / short], ["tap", 3.3, 6.0, 0.0]]:
+		var on: Array = []
+		for k in RUN_ON_BALLS:
+			var ball = b_s.new(d)
+			ball.point(Vector3(dice.randfn(), dice.randfn(), dice.randfn()).normalized())
+			ball.launch(Vector3(0.0, 0.0, c[1]), Vector3(c[2], 0.0, 0.0), false, Vector3(0.0, c[3], 0.0))
+			while ball.landings < 1:
+				ball.step(0.005)
+			var from := Vector2(ball.pos.x, ball.pos.y)
+			ball.step(RUN_ON_S)
+			on.append(Vector2(ball.pos.x, ball.pos.y).distance_to(from))
+			if ball.vel != Vector3.ZERO:
+				on[-1] = INF
+		on.sort()
+		goes[c[0]] = [_median(on), on[int(0.1 * on.size())], on[int(0.9 * on.size())], on[-1]]
+	print("  how far a ball goes on from where it lands, middle, tenth, ninetieth and most of %d: %s" % [RUN_ON_BALLS, str(goes)])
+	_check(float(goes["grubber"][0]) <= 15.0 and float(goes["grubber"][0]) > 7.5,
+			"a grubber off the boot at 13.7 m/s stops within 15 m: %s" % str(goes["grubber"]))
+	_check(absf(float(goes["tap"][0]) - 2.8) < 1.4, "a tap landing at 6 m/s goes on about 2.8 m: %s" % str(goes["tap"]))
+	# Lying flat across its way and turning as it rolls: no kick, and the turf has nothing to grip.
+	var flat = b_s.new(d)
+	flat.point(Vector3(0.0, 1.0, 0.0))
+	flat.launch(Vector3(0.0, 0.0, 0.5), Vector3(8.0, 0.0, 0.0), false, Vector3(0.0, 8.0 / short, 0.0))
+	while flat.landings < 1:
+		flat.step(0.005)
+	var t := 0.0
+	var bad := ""
+	var n := 1
+	while flat.mode == b_s.Mode.FLIGHT and t < RUN_ON_S:
+		flat.step(0.001)
+		t += 0.001
+		if flat.landings > n:
+			n = flat.landings
+			var want := 8.0 - float(d.number("roll_decel_mps2")) * t
+			if absf(flat.vel.x - want) > 0.02:
+				bad = "landing %d, %.2f s on: %.2f m/s, a rolling ball %.2f" % [n, t, flat.vel.x, want]
+	_check(bad == "" and n > 2, "each time it touches down it is going as fast as a ball rolling since its first landing (%d landings): %s" % [
+			n, bad])
 
 
 ## Who can take the ball (BrainBall.can_take), for a man of 185 cm whose hands

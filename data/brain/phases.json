@@ -898,11 +898,12 @@
 				]
 			},
 			{
-				"text": "How a ball bounces comes from its tilt as it lands, its turning and the turf (DIR-2026-12-09-BOUNCE). Up: the share of its speed down that Cross's ball kept at that tilt, set inside the turf test's 0.6-1.0 m from a 2 m drop. Sideways: toward the way its upper end leans, at Cross's kick for that tilt (an oval ball dropped straight down leaves up to about 37 degrees off straight up). Along the ground: the turf grips it until it rolls off the grass, then it turns as it rolls. Between Cross's tilts it is read on the straight line between the two nearest. Left out: carpet in Cross's drops, not turf; turning about the long axis; the same turning weight end over end and side over side.",
+				"text": "How a ball bounces comes from its tilt as it lands, its turning and the turf (DIR-2026-12-09-BOUNCE). Up: the share of its speed down that Cross's ball kept at that tilt, set inside the turf test's 0.6-1.0 m from a 2 m drop. Sideways: toward the way its upper end leans, at Cross's kick for that tilt (an oval ball dropped straight down leaves up to about 37 degrees off straight up). Along the ground: the turf grips it until it rolls off the grass, then it turns as it rolls. Hopping on along the grass after that it slows as a rolling ball does (roll_decel_mps2). Between Cross's tilts it is read on the straight line between the two nearest. Left out: carpet in Cross's drops, not turf; turning about the long axis; the same turning weight end over end and side over side.",
 				"src": [
 					"CROSS",
 					"AFLCA18",
-					"DIR-2026-12-09-BOUNCE"
+					"DIR-2026-12-09-BOUNCE",
+					"DIR-2026-12-09-ROLL"
 				]
 			},
 			{
@@ -1159,7 +1160,8 @@
 				"src": [
 					"BALL2010",
 					"DIR-2026-12-09-ROLL"
-				]
+				],
+				"note": "Off its first bounce a ball hopping along the grass slows as much as one rolling: nothing holds it in the air, so each time it touches down it loses what it would have lost rolling for as long as that hop took. The grubber's figure is a whole kick along the ground, from the boot to where it stops, and the director was shown a tap landing at about 6 m/s going on 2.8 m."
 			},
 			{
 				"value": 38,

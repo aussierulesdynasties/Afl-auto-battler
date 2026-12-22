@@ -988,6 +988,7 @@ func _test_mid_goes_where_the_ball_will_be() -> void:
 	var in_time := func(at: Vector2, by: float, most: float) -> bool:
 		return most >= 0.0 and _arrival(bm, d, w.men[mid]["player"], here, at, hand, most) <= by
 	var comes := _middling(d, _cls("BrainBall"))
+	var decel := float(d.number("roll_decel_mps2"))
 	var on := Vector2(v.x, v.y) * float(comes[0])
 	var up := float(comes[1]) * (g * fall - v.z)
 	var hop := fall
@@ -1003,6 +1004,7 @@ func _test_mid_goes_where_the_ball_will_be() -> void:
 		if q >= hop + 2.0 * up / g:
 			from_hop += on * (2.0 * up / g)
 			hop += 2.0 * up / g
+			on = on.move_toward(Vector2.ZERO, decel * 2.0 * up / g)
 			up *= float(comes[1])
 	var out: Dictionary = minds[mid].think(mid, w.view(mid), w.ground, Always.new())
 	# A mid in the square runs to meet it (BrainPlayer._meet): where his run takes him.
@@ -1011,7 +1013,6 @@ func _test_mid_goes_where_the_ball_will_be() -> void:
 			and absf((goes - lands).cross(on.normalized())) < STEP_EPS and float(out.get("react_at", -1.0)) == w.now(),
 			"it lands at %s, too soon for him: he goes to the first place he can have it off the grass, %s, answering the hit: %s" % [
 			str(lands), str(want), str(out)])
-	var decel := float(d.number("roll_decel_mps2"))
 	var bad := ""
 	var meets := 0
 	var stops_at := 0
@@ -1149,7 +1150,7 @@ func _test_he_runs_down_a_ball_that_bounces_away() -> void:
 			return
 		# Across the ground, away from everybody else, turning as it rolls. Each ball lies its own way.
 		w.ball.point(Vector3(dice.randfn(), dice.randfn(), dice.randfn()).normalized())
-		w.ball.launch(Vector3.ZERO, Vector3(0.0, -7.0, -8.0), false, Vector3(7.0 / 0.11, 0.0, 0.0))
+		w.ball.launch(Vector3.ZERO, Vector3(0.0, -10.0, -4.0), false, Vector3(10.0 / 0.11, 0.0, 0.0))
 		w.ball.step(0.001)
 		var mv = w.men[c]["move"]
 		mv.set_velocity(Vector2(0.0, -6.0))
@@ -1182,27 +1183,28 @@ func _test_he_runs_down_a_ball_that_bounces_away() -> void:
 
 ## What a man expects of a bounce he can't read yet is the middle of what the ball does: over 600 balls landing
 ## with no turning, each lying its own way, the share of its speed along the ground it keeps and the share it
-## comes back up at; and the next time it lands it keeps all it has along the ground, turning as it rolls.
+## comes back up at; and the next time it lands, what it loses for each second it was off the ground.
 func _test_he_expects_a_middling_bounce() -> void:
 	var d = _d()
 	var bb = _cls("BrainBall")
 	if d == null or bb == null:
 		return
 	var comes := _middling(d, bb)
-	var legs: Array = bb.new(d).runs_on(Vector3(0.0, 0.0, 2.0), Vector3(8.0, 0.0, 0.0), false, false)
+	var legs: Array = bb.new(d).runs_on(Vector3(0.0, 0.0, 2.0), Vector3(20.0, 0.0, 0.0), false, false)
 	var down := sqrt(2.0 * float(d.number("gravity_mps2")) * 2.0)
-	_check(legs.size() > 3 and absf(legs[1].goes.x / 8.0 - comes[0]) < 0.03 and absf(legs[1].up / down - comes[1]) < 0.02
-			and absf(legs[2].goes.x / legs[1].goes.x - comes[2]) < 0.03,
-			"off the first he expects it to keep %.2f along and %.2f up, off the next %.2f along; 600 balls keep %.2f, %.2f and %.2f" % [
-			legs[1].goes.x / 8.0, legs[1].up / down, legs[2].goes.x / legs[1].goes.x, comes[0], comes[1], comes[2]])
+	var loses: float = (legs[1].goes.x - legs[2].goes.x) / (legs[1].till - legs[1].since)
+	_check(legs.size() > 3 and absf(legs[1].goes.x / 20.0 - comes[0]) < 0.03 and absf(legs[1].up / down - comes[1]) < 0.02
+			and absf(loses - comes[2]) < 0.3,
+			"off the first he expects it to keep %.2f along and %.2f up, off the next to lose %.1f m/s for each second of the hop; 600 balls %.2f, %.2f and %.1f" % [
+			legs[1].goes.x / 20.0, legs[1].up / down, loses, comes[0], comes[1], comes[2]])
 	var ends = legs[-1]
 	_check(ends.rolls and ends.till > ends.since and absf(ends.till - ends.since - ends.goes.length() / float(d.need("roll_decel_mps2"))) < STEP_EPS,
 			"then it rolls until it stops, %.2f s on" % ends.till)
 
 
-## Off 600 balls going 8 m/s along the ground and dropping 2 m, each lying its own way: [the share of that speed they
-## keep off the first landing, the share of the speed down they come up at, the share kept off the next], all
-## as they come out on average.
+## Off 600 balls going 20 m/s along the ground and dropping 2 m, each lying its own way: [the share of that speed they
+## keep off the first landing, the share of the speed down they come up at, what they lose off the next for each
+## second they were off the ground], all as they come out on average.
 func _middling(d, bb) -> Array:
 	var dice := RandomNumberGenerator.new()
 	dice.seed = WORLD_SEED
@@ -1210,21 +1212,20 @@ func _middling(d, bb) -> Array:
 	for k in 600:
 		var ball = bb.new(d)
 		ball.point(Vector3(dice.randfn(), dice.randfn(), dice.randfn()).normalized())
-		ball.launch(Vector3(0.0, 0.0, 2.0), Vector3(8.0, 0.0, 0.0))
-		var first := 0.0
+		ball.launch(Vector3(0.0, 0.0, 2.0), Vector3(20.0, 0.0, 0.0))
+		var hop := 0.0
 		while ball.landings < 2:
-			var was: Vector3 = ball.vel
+			var was := Vector2(ball.vel.x, ball.vel.y)
 			var n: int = ball.landings
 			ball.step(0.005)
 			if ball.landings == n:
 				continue
 			if n == 0:
-				got[0] += ball.vel.x / 8.0 / 600.0
+				got[0] += ball.vel.x / 20.0 / 600.0
 				got[1] += ball.vel.z / sqrt(2.0 * float(d.number("gravity_mps2")) * 2.0) / 600.0
-				first = Vector2(ball.vel.x, ball.vel.y).length()
+				hop = 2.0 * ball.vel.z / float(d.number("gravity_mps2"))
 			else:
-				var before := Vector2(was.x, was.y)
-				got[2] += Vector2(ball.vel.x, ball.vel.y).dot(before / first) / first / 600.0
+				got[2] += (was.length() - Vector2(ball.vel.x, ball.vel.y).dot(was.normalized())) / hop / 600.0
 	return got
 
 
@@ -1297,7 +1298,7 @@ func _test_he_does_not_slow_as_he_takes_it() -> void:
 		var to := own + c
 		var by := own + _slot_index("IR")
 		var up := Vector2(float(side), 0.0)
-		var w = _choice_world(by, [[by, up * -2.0 + Vector2(0.0, 3.0), 70, 50], [to, Vector2.ZERO, 70, 50]])
+		var w = _choice_world(by, [[by, Vector2(0.0, 2.5), 70, 50], [to, up * -4.0, 70, 50]])   # he runs past the giver
 		if w == null:
 			return
 		w._holder = by

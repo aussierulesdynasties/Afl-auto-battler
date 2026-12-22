@@ -41,9 +41,9 @@ extends RefCounted
 ##   otherwise and a new one left-handed about 1 in 10. The three as the
 ##   director's picked board draws them (c1_places_board, part 2): the one
 ##   behind straight behind his ruck, at least an arm's reach further back than
-##   the edge; the one ahead beside the other ruck. Each mid starts an arm's
-##   reach from the man he minds (BrainPlayer.minded), as opposing mids do [GF26]
-##   (mid_pairs, mid_stance; _mid_places).
+##   the edge; the one ahead beside the other ruck. With a tag set, each mid
+##   starts an arm's reach from the man he minds (BrainPlayer.minded), as opposing
+##   mids do [GF26] (mid_pairs, mid_stance; _mid_places).
 ## - Each back one arm's reach (gather_reach, TOPEND10) nearer the goal he
 ##   defends than his man, on the line from his man to that goal's middle
 ##   ("close", "slightly goalside" [AFL-WASH19, WAFB14]; the distance

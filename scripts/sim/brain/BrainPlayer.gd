@@ -919,8 +919,9 @@ func _trial_run(view: BrainView, ground: BrainGround, m: int, hit: float, at_hit
 						first = his
 						side = int(view.roster[i]["side"])
 				if side == 0 and OS.get_environment("TAPLOOSE") != "0":
-					# Nobody has a hand to it before it lands: it is the man's who is nearest where it comes down.
-					var falls: Vector2 = from + flies * _react
+					# Nobody has a hand to it before it lands: it is the man's who is nearest where its first hop ends.
+					var hop: float = 2.0 * float(_ball._mid_up) * (_g * _react - up) / _g
+					var falls: Vector2 = from + flies * (_react + float(_ball._mid_keep) * hop)
 					var least := falls.distance_to(at)
 					side = _side
 					for i in near:

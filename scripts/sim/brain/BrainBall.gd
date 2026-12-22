@@ -42,7 +42,13 @@ extends RefCounted
 ##   tilt), until it rolls off the grass: its speed there and its turning
 ##   (ball_mass_kg, ball_inertia_kgm2) share the grip, so a ball landing with
 ##   no turning keeps m h^2 / (I + m h^2) of its speed along the ground; then it
-##   turns as it rolls.
+##   turns as it rolls;
+## - on along the grass: off its first bounce it is running along the ground, and
+##   hopping along it slows as it does rolling, 6.3 m/s each second (BALL2010's
+##   figure is a whole grubber kick's, from the boot to where it stops; the director
+##   was shown a tap landing at 6 m/s going on 2.8 m, DIR-2026-12-09-ROLL). Nothing
+##   holds it in the air, so it loses it as it touches down: what it would have
+##   lost rolling for as long as that hop took (_hop_takes).
 ## A bounce that would rise less than ROLL_BELOW_M rolls along the grass
 ## instead (its turning is kept, its tilt no longer followed).
 ## The air slows a kicked ball and nothing else (body.json kick_flies, kick_drag): it pulls
@@ -365,7 +371,7 @@ func landing(from: Vector3, velocity: Vector3, held_back := 0.0) -> Dictionary:
 ## How the ball can be expected to run on from `from` at `velocity` if nobody touches it, off a bounce
 ## already or not (`bounced`), or rolling (`rolling`): [Leg], one for each stretch. Straight on, a middling
 ## bounce each time it meets the grass (see the class notes): the first takes what the turf takes of it,
-## and after it the ball turns as it rolls, so the rest take nothing more. Then along the grass until it stops.
+## the rest what the hop takes. Then along the grass until it stops.
 func runs_on(from: Vector3, velocity: Vector3, bounced: bool, rolling: bool) -> Array:
 	var legs: Array = []
 	var leg := Leg.new()
@@ -382,8 +388,9 @@ func runs_on(from: Vector3, velocity: Vector3, bounced: bool, rolling: bool) -> 
 		var next := Leg.new()
 		next.since = leg.till
 		next.at = leg.at + leg.goes * falls
-		next.goes = leg.goes * (1.0 if leg.bounced else _mid_keep)
-		next.up = _mid_up * maxf(_g * falls - leg.up, 0.0)
+		var down := maxf(_g * falls - leg.up, 0.0)
+		next.goes = leg.goes.move_toward(Vector2.ZERO, _hop_takes(down)) if leg.bounced else leg.goes * _mid_keep
+		next.up = _mid_up * down
 		next.bounced = true
 		next.rolls = next.up * next.up / (2.0 * _g) < ROLL_BELOW_M
 		leg = next
@@ -501,6 +508,8 @@ func _bounce() -> void:
 	var flat := Vector2(vel.x, vel.y)
 	var slip := flat + Vector2(-h * spin.y, h * spin.x)
 	flat -= slip / (1.0 + _m * h * h / _i)
+	if has_bounced:
+		flat = flat.move_toward(Vector2.ZERO, _hop_takes(down))
 	var upper := axis if axis.z >= 0.0 else -axis
 	var lean := Vector2(upper.x, upper.y)
 	if lean.length_squared() > 0.0:
@@ -516,6 +525,12 @@ func _bounce() -> void:
 	if not bouncing:
 		mode = Mode.FLIGHT
 	has_bounced = true
+
+
+## What a hop that ends going down at `down` takes off its speed along the ground (see the class notes): it left
+## the grass going up as fast.
+func _hop_takes(down: float) -> float:
+	return _roll_decel * 2.0 * down / _g
 
 
 func _roll(dt: float) -> void:
