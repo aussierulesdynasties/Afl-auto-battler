@@ -1,0 +1,69 @@
+sweep|sweep_screens|--size 1280x720 --out @D/sweep.json --png @D
+hub_pc|capture_hub_pc|--out @O --size 1280x720
+hub_hero|capture_hub_hero|--out @D --tag h --clubs MEL,WBD --size 1280x720
+training_grid|capture_training_grid||CAP_CLUB=FRE CAP_W=1280 CAP_H=720
+training_report|capture_training_report|--club FRE --w 1280 --h 720 --out @O
+preseason|capture_preseason|--out @O --club FRE --size 1280x720
+papers|capture_papers|--out @O --club FRE --size 1280x720
+season_plan|capture_season_plan|--out @O --size 1280x720 --club FRE
+draft|capture_draft|--out @O --size 1280x720
+draft_night|capture_draft_night|--out @O --size 1280x720 --club FRE
+draft_trade|capture_draft_trade|--out @O --size 1280x720 --club FRE
+draft_reads|capture_draft_reads|--out @O --size 1280x720
+draft_footer|capture_draft_footer|--out @O --size 1280x720
+combine|capture_combine|--out @O --club FRE --size 1280x720
+requests|capture_requests|--out @O --size 1280x720
+list_costs|capture_list_costs|--out @O --size 1280x720
+cap_tools|capture_cap_tools|--out @O --size 1280x720
+card_stakes|capture_card_stakes|--out @O --size 1280x720 --club FRE
+story_card|capture_story_card|--out @O --size 1280x720 --club FRE
+gate_lines|capture_gate_lines|--out @O --size 1280x720 --club FRE
+break_panes|capture_break_panes|--out @O --size 1280x720 --club FRE --vs MEL
+coach_break|capture_coach_break|--out @O --size 1280x720 --club MEL
+match_day_states|capture_match_day_states|--out @O --size 1280x720 --club FRE
+match_preview|capture_match_preview|--out @O --club FRE --rounds 3 --size 1280x720
+matchstats|capture_matchstats|--out @O --size 1280x720
+boxscore|capture_boxscore|--out @O --size 1280x720 --pick goal --open
+stats_ladder|capture_stats_hub|--out @O --size 1280x720 --section ladder --club FRE
+stats_awards|capture_stats_hub|--out @O --size 1280x720 --section awards --club FRE
+stats_fixture|capture_stats_hub|--out @O --size 1280x720 --section fixture --club FRE
+stats_players_p|capture_stats_players|--out @O --size 1280x720 --player
+stats_ratings|capture_stats_ratings|--out @O --size 1280x720
+club_page|capture_club_page|--size 1280x720 --out @O --club FRE
+trophies|capture_trophies|--size 1280x720 --out @O --club FRE
+awards_count|capture_awards_count|--size 1280x720 --out @O --club FRE
+awards_night|capture_awards_night|--size 1280x720 --out @O --club FRE
+press_scene|capture_press_scene|--out @D --club FRE --size 1280x720
+interview|capture_interview|--out @O --size 1280x720
+finals_w3|capture_finals|--out @O --size 1280x720 --week 3 --club FRE
+options|capture_options|--out @O --size 1280x720
+exit|capture_exit|--out @O --size 1280x720
+captaincy|capture_captaincy|--out @O --size 1280x720
+culture|capture_culture|--out @O --club FRE --size 1280x720
+leadership|capture_leadership|--out @O --size 1280x720
+round_results|capture_round_results|--out @O --size 1280x720
+news_mid|capture_newsfront|--size 1280x720 --out @O --mode mid --club MEL
+year_cards|capture_year_cards|--out @O --size 1280x720
+year_step|capture_year_step|--out @D --size 1280x720
+challenge|capture_challenge_starts|--out @D --size 1280x720
+dials|capture_dials|--out @O --size 1280x720 --club FRE
+forge_club|capture_forge_club|--out @O --size 1280x720
+forge_player|capture_forge_player|--out @O --size 1280x720
+selection|capture_selection|--out @O --size 1280x720 --club FRE --picked
+stat_guide|capture_stat_guide|--out @O --club FRE --size 1280x720
+group_plans|capture_group_plans|--out @O --size 1280x720 --club FRE
+meeting_focus|capture_meeting_focus|--out @O --size 1280x720 --club FRE
+medical_panel|capture_medical_panel|--out @D --size 1280x720
+season_arc|capture_season_arc|--out @D --size 1280x720
+match_column|capture_match_column|--out @O --size 1280x720 --frames 600|
+calls_story|capture_calls_story|--club FRE --size 1280x720 --out @O|
+skip_to_break|capture_skip_to_break|--club FRE --size 1280x720 --seed 2027 --out @O|
+match_stats|capture_stats|--out @O --size 1280x720 --quarters 2|
+cv_match|capture_copy_voice_match|--out @O --club FRE --vs MEL|
+break_talks|capture_break_talks||CAP_CLUB=FRE
+votes|capture_votes|--out @O --club FRE --vs MEL|
+w_home|ui_walk|--out @O --size 1280x720 --club GEE --walk open:hub,shot:hub,foot,shot:hub_foot+event:family_homesick,open:hub,wait:40,shot:event_tall+event:board_losing_for_a_pick,open:hub,wait:40,shot:event_board,press:EventWhy_0_0,shot:event_why+weeks:3,open:hub,shot:hub_week4,foot,shot:hub_week4_foot
+w_people|ui_walk|--out @O --size 1280x720 --club GEE --walk open:training,shot:train,press:Trainee_@3,shot:train_player,press:FocusTabs_stat,shot:train_stat,press:AdvancedToggle,foot,shot:train_stats+open:list,shot:list_best,foot,shot:list_best_foot+open:list,press:Stage_full,shot:list_full,press:Row_@3,wait:30,shot:profile,scroll:ProfileAttributes,shot:profile_ratings,foot,shot:profile_foot
+w_home_s|ui_walk|--out @O --size 960x540 --club FRE --walk open:hub,shot:hub,foot,shot:hub_foot+event:family_homesick,open:hub,wait:40,shot:event_tall+event:board_losing_for_a_pick,open:hub,wait:40,shot:event_board,press:EventWhy_0_0,shot:event_why+weeks:3,open:hub,shot:hub_week4,foot,shot:hub_week4_foot
+w_people_s|ui_walk|--out @O --size 960x540 --club FRE --walk open:training,shot:train,press:Trainee_@3,shot:train_player,press:FocusTabs_stat,shot:train_stat,press:AdvancedToggle,foot,shot:train_stats+open:list,shot:list_best,foot,shot:list_best_foot+open:list,press:Stage_full,shot:list_full,press:Row_@3,wait:30,shot:profile,scroll:ProfileAttributes,shot:profile_ratings,foot,shot:profile_foot
+f_ladder|ui_walk|--out @O --size 1280x720 --club FRE --prep res://tools/visual/prep_f.gd --walk prep:good.12,open:stats,wait:60,shot:b_ladder,press:Sort_w,shot:d_sorted,press:ResetLadder,press:View_team,shot:f_team,press:TeamStat_goals,shot:g_goals

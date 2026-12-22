@@ -1,0 +1,70 @@
+extends RefCounted
+## States for the lead's own screens (ui_walk --prep). run(walk, state):
+##   plan=<week>   the season stands at that week (13 = round 14, 20 = the last month, 6 = locked)
+##   peak          Peak for September is the plan in force
+##   report        a training report of last month, with risers, fallers and learners
+##   reportfull    the same, two already learning
+##   culture       things have moved the culture, over three seasons
+##   results       this round has been played: my match first, then the rest, on the results sheet
+##   pitch         this week's card has a coach backing one answer; clash: two who disagree
+static func run(walk: SceneTree, state: String) -> void:
+	var gs = walk.root.get_node("GameState")
+	match state.get_slice("=", 0):
+		"plan":
+			gs.season.round_index = int(state.get_slice("=", 1))
+		"peak":
+			gs.set_fitness_plan("peak")
+		"report", "reportfull":
+			_report(gs, state == "reportfull")
+		"culture":
+			_culture(gs)
+		"pitch", "clash":
+			_pitch(gs, state == "clash")
+		"results":
+			_results(walk, gs)
+
+
+static func _report(gs, full: bool) -> void:
+	var Rate = load("res://scripts/sim/Rating.gd")
+	var risers := []; var fallers := []; var rises := []
+	var words := [["One-on-one defence", 62, 65], ["Contested marking", 58, 61], ["Endurance", 74, 75], ["Forward craft", 29, 32]]
+	for i in 8:
+		var p: Dictionary = gs.my_list[i * 3]
+		var o := int(Rate.ovr(p))
+		risers.append({"id": str(p["id"]), "ovr0": o - (1 if i < 3 else 0), "ovr1": o, "points": 6, "stats": words.slice(0, 1 + i % 4)})
+		if i < 3:
+			rises.append([str(p["id"]), o - 1, o])
+	for i in 3:
+		var p: Dictionary = gs.my_list[i * 3 + 1]
+		var o := int(Rate.ovr(p))
+		fallers.append({"id": str(p["id"]), "ovr0": o + (1 if i < 2 else 0), "ovr1": o, "stats": [["Goalkicking", 60, 58], ["Durability", 71, 70]].slice(0, 1 + i % 2)})
+	var fresh := []
+	for p in gs.my_list:
+		if not gs.open_jobs(p).is_empty() and fresh.size() < 2:
+			fresh.append(str(p["id"]))
+	gs.training_report = {"year": gs.season_year, "from": 1, "to": 4, "label": "Rounds 1-4", "risers": risers, "fallers": fallers,
+			"reserves": {"count": 14, "each": 40}, "new_retrain": fresh, "dismissed": true}
+	gs.last_training_report = {"label": "Round 4, beat Carlton", "count": 23, "reserves_count": 14, "auto": {"rises": rises, "traits": [], "at_pot": []}, "projects": [], "rows": []}
+
+
+static func _culture(gs) -> void:
+	var C = load("res://scripts/sim/Culture.gd")
+	var y: int = gs.season_year
+	for m in [["standards", 6, "A run of four wins", y, "Round 6"], ["standards", -4, "You kept a player who missed training", y, "Round 3"],
+			["together", -8, "Two leaders asked for a trade", y - 1, "Off-season"], ["together", 5, "You backed a young captain", y, "Round 1"],
+			["ambition", 7, "We played in a grand final", y - 1, "Grand final"]]:
+		C.change(gs.relations, gs.my_club, str(m[0]), int(m[1]), str(m[2]), int(m[3]), str(m[4]))
+
+
+static func _pitch(gs, clash: bool) -> void:
+	var who: Dictionary = gs.my_list[4]
+	var card: Dictionary = gs.story_card("family_homesick", who)
+	card["pitch"] = {"name": "Kevin Lawson", "role": "Senior assistant", "option": 0, "line": "He is no good to us homesick"}
+	if clash:
+		card["clash"] = {"name": "Sam Priddis", "role": "Head of fitness", "option": 1, "line": "We need him on the park this week"}
+	gs.week_events = [card]
+
+
+static func _results(walk: SceneTree, gs) -> void:
+	gs.advance()
+	print("RESULTS ", gs.last_results.size())

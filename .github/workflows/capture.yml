@@ -1,46 +1,20 @@
 name: Capture
 
-# Runs one tools/visual/<tool>.gd on GitHub's runner under a virtual display,
-# so a capture never needs a window (or the one local Godot slot) on a
-# developer's machine. Start it by hand against any branch:
-#
-#   gh workflow run capture.yml --ref <branch> -f tool=capture_match \
-#       -f args="--seed 42 --kind goal --nth 2"
-#   gh run download <run-id> -n capture-capture_match
-#   gh workflow run capture.yml --ref <branch> -f tool=capture_feel \
-#       -f args="--effect hub" -f movie_maker=true      (a clip with its sound)
-#
-# tool  the script in tools/visual, without .gd
-# args  what the script reads after "--" (the workflow adds --out itself)
-#
-# The PNGs the tool writes are uploaded as the artifact capture-<tool>. Software
-# rendering (Mesa llvmpipe) with the Compatibility renderer: right for layout,
-# colour and motion review, not for frame times.
+# THROWAWAY (branch claude/ui-captures only, never merged): runs the UI pass's
+# capture lists (tools/visual/uibatch/*.txt) after one import, split over shards.
 on:
   workflow_dispatch:
     inputs:
-      tool:
-        description: "Capture script in tools/visual, without .gd (for example capture_match)"
-        required: true
+      set:
+        description: "Lists to run, joined with +"
+        default: "phone+pc"
         type: string
-      args:
-        description: "Arguments after -- (the workflow adds --out)"
-        required: false
-        default: ""
+      shard_list:
+        description: "JSON list of shard numbers"
+        default: "[0,1,2,3,4,5,6,7]"
         type: string
-      movie:
-        description: "Also make an MP4 clip (the tool must support --movie, e.g. capture_match)"
-        required: false
-        default: false
-        type: boolean
-      movie_maker:
-        description: "Film the run at game speed with its sound (Godot's movie maker, 30 fps) into an MP4 (e.g. capture_feel)"
-        required: false
-        default: false
-        type: boolean
-      resolution:
-        description: "The window from the start, WxH (e.g. 390x844): the movie maker films the window it opened with"
-        required: false
+      only:
+        description: "Only these names, comma separated"
         default: ""
         type: string
 
@@ -50,20 +24,23 @@ permissions:
 jobs:
   capture:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ${{ fromJSON(inputs.shard_list) }}
     env:
       GODOT_VERSION: "4.7.2"
-      TOOL: ${{ inputs.tool }}
-      ARGS: ${{ inputs.args }}
-      MOVIE: ${{ inputs.movie }}
-      MOVIE_MAKER: ${{ inputs.movie_maker }}
-      RESOLUTION: ${{ inputs.resolution }}
+      SET: ${{ inputs.set }}
+      ONLY: ${{ inputs.only }}
+      SHARD_LIST: ${{ inputs.shard_list }}
+      SHARD: ${{ matrix.shard }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
-          filter: blob:none   # fetch only the files checked out
+          filter: blob:none
           sparse-checkout-cone-mode: false
-          sparse-checkout: |   # .claude/review (5 GB of review boards) is never read by CI
+          sparse-checkout: |
             /*
             !/.claude/review/
 
@@ -74,123 +51,62 @@ jobs:
 
       - name: Check the inputs
         run: |
-          if ! [[ "$TOOL" =~ ^[A-Za-z0-9_]+$ ]]; then
-            echo "::error::tool must be letters, digits and underscores: a file in tools/visual, without .gd"
-            exit 1
-          fi
-          if [ ! -f "tools/visual/$TOOL.gd" ]; then
-            echo "::error::tools/visual/$TOOL.gd does not exist on this ref. Available:"
-            ls tools/visual | grep '\.gd$' | sed 's/\.gd$//'
-            exit 1
-          fi
-          if [ -n "$RESOLUTION" ] && ! [[ "$RESOLUTION" =~ ^[0-9]+x[0-9]+$ ]]; then
-            echo "::error::resolution must be WxH, e.g. 390x844"
-            exit 1
-          fi
-          if [ -n "$ARGS" ] && ! [[ "$ARGS" =~ ^[A-Za-z0-9_.,:=\ -]*$ ]]; then
-            echo "::error::args may only hold letters, digits, spaces and . , : = _ -"
-            exit 1
-          fi
+          [[ "$SET" =~ ^[a-z+]+$ ]] || { echo "::error::bad set"; exit 1; }
+          [[ -z "$ONLY" || "$ONLY" =~ ^[a-z0-9_,]+$ ]] || { echo "::error::bad only"; exit 1; }
 
       - name: Virtual display and software GL
         run: |
-          # The runner's apt mirror sometimes fails to resolve; retry 3 times, 20 s apart.
           for try in 1 2 3; do
-            sudo apt-get -o Acquire::Retries=5 update -qq && sudo apt-get -o Acquire::Retries=5 install -y -qq --fix-missing xvfb libgl1-mesa-dri libglx-mesa0 ffmpeg > /dev/null && break
+            sudo apt-get -o Acquire::Retries=5 update -qq && sudo apt-get -o Acquire::Retries=5 install -y -qq --fix-missing xvfb libgl1-mesa-dri libglx-mesa0 > /dev/null && break
             [ "$try" = 3 ] && exit 1
             echo "apt failed (try $try), retrying in 20 s"; sleep 20
           done
 
       - name: Cache Godot
         id: godot-cache
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: ~/godot
           key: godot-${{ env.GODOT_VERSION }}-linux-x86_64
 
-      - name: Download Godot ${{ env.GODOT_VERSION }}
+      - name: Download Godot
         if: steps.godot-cache.outputs.cache-hit != 'true'
         run: |
           mkdir -p ~/godot && cd ~/godot
           name="Godot_v${GODOT_VERSION}-stable_linux.x86_64"
-          curl -fsSL --retry 3 -o godot.zip \
-            "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/${name}.zip" \
-          || curl -fsSL --retry 3 -o godot.zip \
-            "https://downloads.godotengine.org/?version=${GODOT_VERSION}&flavor=stable&slug=linux.x86_64.zip&platform=linux.64"
-          # Check the archive against the release's published SHA-512 (intake finding F-065).
+          curl -fsSL --retry 3 -o godot.zip "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/${name}.zip"
           curl -fsSL --retry 3 -o SHA512-SUMS.txt "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/SHA512-SUMS.txt"
-          want=$(awk -v f="${name}.zip" '$2 == f {print $1}' SHA512-SUMS.txt) && rm SHA512-SUMS.txt
-          if [ -z "$want" ] || ! echo "$want  godot.zip" | sha512sum -c --quiet -; then
-            echo "::error::${name}.zip does not match the release's SHA512-SUMS.txt"; exit 1
-          fi
-          unzip -q godot.zip && rm godot.zip
-          mv "${name}" godot && chmod +x godot
+          want=$(awk -v f="${name}.zip" '$2 == f {print $1}' SHA512-SUMS.txt)
+          echo "$want  godot.zip" | sha512sum -c --quiet -
+          unzip -q godot.zip && rm godot.zip && mv "${name}" godot && chmod +x godot
+
+      - name: Restore the Godot import
+        uses: ./.github/actions/godot-import-cache
+        with:
+          godot-version: ${{ env.GODOT_VERSION }}
 
       - name: Import the project
         run: |
-          timeout 600 "$HOME/godot/godot" --headless --path . --editor --import > import.log 2>&1 || true
+          timeout 1500 "$HOME/godot/godot" --headless --path . --editor --import > import.log 2>&1 || true
           if grep -qE "SCRIPT ERROR|Parse Error|Compile Error" import.log; then
-            grep -E -A3 "SCRIPT ERROR|Parse Error|Compile Error" import.log | head -40
-            echo "::error::scripts failed to compile during import"
-            exit 1
+            grep -E -A3 "SCRIPT ERROR|Parse Error|Compile Error" import.log | head -60
           fi
+          tail -3 import.log
 
       - name: Capture
         run: |
-          set -f
-          # A step's shell stops at the first failing command (bash -e), so the exit code is caught
-          # with || below: a bare "code=$?" after a failed capture never ran, nor the clip and the log tail.
-          code=0
-          mkdir -p out
-          extra=""
-          if [ "$MOVIE" = "true" ]; then extra="--movie"; fi
-          # Movie maker: every frame at a fixed 30 fps (game speed whatever the
-          # runner's speed) with the game's own sound, into an AVI.
-          film=""
-          if [ "$MOVIE_MAKER" = "true" ]; then film="--write-movie $PWD/out/$TOOL.avi --fixed-fps 30"; fi
-          if [ -n "$RESOLUTION" ]; then film="$film --resolution $RESOLUTION"; fi
-          # ARGS is split on spaces on purpose; it was checked above.
-          LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s "-screen 0 1280x1000x24" \
-            "$HOME/godot/godot" --path . --rendering-method gl_compatibility $film \
-            --script "tools/visual/$TOOL.gd" -- $ARGS $extra --out "$PWD/out/$TOOL" > capture.log 2>&1 || code=$?
-          set +f
-          if [ "$MOVIE_MAKER" = "true" ] && [ -f "out/$TOOL.avi" ]; then
-            if ls out/"$TOOL"_f*.png > /dev/null 2>&1; then
-              # The tool saved its own frames at the game's size: those, with the AVI's sound.
-              ffmpeg -loglevel error -y -framerate 30 -i "out/${TOOL}_f%04d.png" -i "out/$TOOL.avi" \
-                -map 0:v -map 1:a? -vf "scale=trunc(iw/2)*2:trunc(ih/2)*2" -c:v libx264 -pix_fmt yuv420p \
-                -c:a aac -b:a 128k -shortest "out/$TOOL.mp4"
-              rm -f out/"$TOOL"_f*.png
-            else
-              ffmpeg -loglevel error -y -i "out/$TOOL.avi" -vf "scale=trunc(iw/2)*2:trunc(ih/2)*2" \
-                -c:v libx264 -pix_fmt yuv420p -c:a aac -b:a 128k "out/$TOOL.mp4"
-            fi
-            # A contact sheet (18 frames across the clip, in rows) to review the motion
-            # without playing the clip, and the loudest moment of the sound.
-            secs=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "out/$TOOL.mp4" || echo 3)
-            rate=$(python3 -c "print(round(18 / max(0.5, float('$secs')), 3))")
-            ffmpeg -loglevel error -y -i "out/$TOOL.mp4" -vf "fps=$rate,scale=-2:420,tile=6x3" -frames:v 1 \
-              "out/${TOOL}_frames.png" || true
-            ffmpeg -hide_banner -nostats -i "out/$TOOL.avi" -af volumedetect -vn -f null - 2>&1 \
-              | grep -E "mean_volume|max_volume" || echo "no sound track"
-            rm -f "out/$TOOL.avi"
-          fi
-          if [ "$MOVIE" = "true" ] && ls out/"$TOOL"_f*.png > /dev/null 2>&1; then
-            ffmpeg -loglevel error -y -framerate 30 -i "out/${TOOL}_f%04d.png" \
-              -vf "scale=trunc(iw/2)*2:trunc(ih/2)*2" -c:v libx264 -pix_fmt yuv420p "out/$TOOL.mp4"
-            rm -f out/"$TOOL"_f*.png
-          fi
-          tail -n 30 capture.log
-          ls -la out
-          exit "$code"
+          Xvfb :99 -screen 0 2600x1800x24 > /dev/null 2>&1 &
+          sleep 2
+          n=$(python3 -c "import json,os;print(max(json.loads(os.environ['SHARD_LIST']))+1)")
+          DISPLAY=:99 python3 tools/visual/uibatch/run.py "$SET" "$SHARD" "$n" "$ONLY"
 
       - name: Upload the captures
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: capture-${{ inputs.tool }}
+          name: caps-${{ matrix.shard }}
           path: |
             out/
-            capture.log
+            import.log
           if-no-files-found: warn
-          retention-days: 14
+          retention-days: 5
