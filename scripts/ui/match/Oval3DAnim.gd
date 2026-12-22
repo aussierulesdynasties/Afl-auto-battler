@@ -23,6 +23,7 @@ const RATE_MAX := 3.4
 const PACE_FOLLOW := 0.08      # s: the drawn pace is smoothed over about this long
 ## A drawn move faster than this (m/s) is a re-placement, not running.
 const JUMP := 20.0             # m/s: a drawn move faster than this is a re-placement, not running
+const PUT := 60.0              # m/s: nobody runs this fast as drawn (a sprint out of a kick reaches 22): he was put there, as when a quarter ends
 ## Seconds he must stay slow before he stands; a shorter check is part of the run.
 const STOP_HOLD := 0.2         # s: he must be that slow this long to stand; a shorter check is part of the run
 ## A man closing on the ball carrier who slows as he gets there is setting himself for the
@@ -1062,6 +1063,8 @@ func step(i: int, p: Dictionary, holder: int, pos: Vector2, vel: Vector2, dt: fl
 		var dv: Vector2 = (here - (_was[i] as Vector2) - (bodies.shoved(i) if bodies != null else Vector2.ZERO)) / dt
 		if dv.length() < JUMP:
 			_pace[i] = (_pace[i] as Vector2).lerp(dv, 1.0 - exp(-dt / PACE_FOLLOW))
+		elif dv.length() > PUT:
+			_free_feet(i)    # a boot held down where he was pulled his leg out straight to it
 	elif dt > 0.0:
 		_pace[i] = vel * MatchDirector.TEMPO
 	_was[i] = here

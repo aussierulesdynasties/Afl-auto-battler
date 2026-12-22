@@ -13,6 +13,7 @@ var _checks := 0
 var _failures: Array[String] = []
 var _here := false      # the private clips are on this machine
 var _men: Array = []    # a picture each: 36 of [the move he is in, hips, left boot, right boot]
+var _moved: Array = []  # the same, from the picture all 36 are put somewhere else in one go
 
 
 func _initialize() -> void:
@@ -29,6 +30,7 @@ func _run() -> void:
 	_t("_test_a_start_keeps_its_pace")
 	_t("_test_nobody_is_thrown_back")
 	_t("_test_boots_stay_down")
+	_t("_test_boots_go_with_him")
 	print(Ran.line("Set off", self))
 	quit(0 if _failures.is_empty() else 1)
 
@@ -95,21 +97,35 @@ func _play() -> void:
 	for f in roundi(9.0 / DT):
 		await process_frame    # the bodies' contact runs in the physics tick, one to a step as in a match
 		var at := f * DT
-		var row := []
 		for i in 36:
 			if at >= 0.7:
 				# Off he goes, then back past where he began, and he stops there.
 				Motion.set_goal(d.tokens[i], homes[i] + ways[i] * (30.0 if at < 2.9 else 0.0), 0.9 if i < 18 else 0.25, true)
 			Motion.step(d.tokens[i], DT * Director.TEMPO)
 		oval.sync(DT)
-		for i in 36:
-			var skel: Skeleton3D = oval.players[i]["skel"]
-			var man := [str((d.tokens[i].get("move", {}) as Dictionary).get("name", ""))]
-			for bone in ["pelvis", "ball_l", "ball_r"]:
-				man.append(skel.global_transform * skel.get_bone_global_pose(skel.find_bone(bone)).origin)
-			row.append(man)
-		_men.append(row)
+		_men.append(_picture(d, oval))
+	for i in 36:
+		# The quarter ends: each is put on his spot for the next one, 40 m off.
+		d.tokens[i]["pos"] = homes[i] + ways[i] * 40.0
+		d.tokens[i]["vel"] = Vector2.ZERO
+		Motion.set_goal(d.tokens[i], d.tokens[i]["pos"], 0.0, true)
+	for f in 30:
+		await process_frame
+		oval.sync(DT)
+		_moved.append(_picture(d, oval))
 	oval.queue_free()
+
+
+## Where all 36 are drawn: [the move he is in, hips, left boot, right boot] each.
+func _picture(d, oval) -> Array:
+	var row := []
+	for i in 36:
+		var skel: Skeleton3D = oval.players[i]["skel"]
+		var man := [str((d.tokens[i].get("move", {}) as Dictionary).get("name", ""))]
+		for bone in ["pelvis", "ball_l", "ball_r"]:
+			man.append(skel.global_transform * skel.get_bone_global_pose(skel.find_bone(bone)).origin)
+		row.append(man)
+	return row
 
 
 ## Every picture in which a man's move has just ended: [the move's name, the picture, the man].
@@ -160,3 +176,21 @@ func _test_boots_stay_down() -> void:
 						worst = maxf(worst, _over_ground(was, now).length())
 		_check(ends.size() > 20, "Enough men come out of a %s*: %d" % [kind, ends.size()])
 		_check(worst < 0.05, "No boot he has down slides as a %s* ends (%.3f m in one picture at most)" % [kind, worst])
+
+
+## A man put somewhere else in one go takes his boots with him: one held down where he was pulled his leg out
+## straight towards it, and he sat in the air with both legs out for ten pictures (2026-12-23).
+func _test_boots_go_with_him() -> void:
+	if not _here:
+		_check(true, "skipped")
+		return
+	_check(_moved.size() == 30, "All 36 are put somewhere else and drawn there (%d pictures)" % _moved.size())
+	var worst := 0.0
+	var high := 0.0
+	for row in _moved:
+		for man in row:
+			for foot in [2, 3]:
+				worst = maxf(worst, _over_ground(man[1], man[foot]).length())
+				high = maxf(high, (man[foot] as Vector3).y)
+	_check(worst < 0.5, "Every boot is under him from the first picture (%.2f m from his hips at most)" % worst)
+	_check(high < 0.25, "No boot hangs in the air (%.2f m up at most)" % high)
