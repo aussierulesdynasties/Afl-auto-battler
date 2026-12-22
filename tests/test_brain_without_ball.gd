@@ -32,6 +32,7 @@ func run() -> void:
 	_t("_test_a_two_way_runner_backs_up_only_when_he_can_get_there")
 	_t("_test_a_good_reader_leaves_his_man_for_the_kick")
 	_t("_test_one_man_at_most_leaves_his_man")
+	_t("_test_an_interceptor_goes_first_and_alike_at_every_tier")
 	_t("_test_a_man_running_to_help_stays_on_the_ground")
 	_t("_test_every_man_his_job_at_the_ball_up")
 	_t("_test_every_man_has_the_right_man")
@@ -533,6 +534,48 @@ func _test_one_man_at_most_leaves_his_man() -> void:
 			_check(str(w._minds[other].think(other, w.view(other), w.ground, null)["job"]) != "intercept", "%s: and so is the other" % who)
 
 
+## An Interceptor goes for the kick ahead of a team-mate who reads the play as well and is better placed: his
+## DNA's pull, and nothing else about him. And every tier does it the same amount ("i think locked bronze
+## through to legend all do it the same amount, one is just better than another at it",
+## DIR-2026-12-17-DNA-SAME): a Legend's boost sends him no further off his man than a locked Bronze goes, and
+## does not make a good reader of a man who is not one.
+func _test_an_interceptor_goes_first_and_alike_at_every_tier() -> void:
+	var dna = _cls("BrainDNA")
+	var rules = _cls("BrainRules")
+	if dna == null or rules == null:
+		return
+	var thing := "Interceptor/reads the pass"
+	var made := func(w, i: int, tier: String, locked: bool, pull: float) -> void:
+		var table = w._minds[i].dna_table()
+		var id: String = w._minds[i]._id
+		table.men[id] = dna._line_of({"id": id, "dna": [{"dna": "Interceptor", "tier": tier, "locked": locked}]})
+		table.pulls[thing] = pull
+	for side in [1, -1]:
+		var their := 18 if side == 1 else 0
+		var him := their + _slot_index("HBFL")
+		var mate := their + _slot_index("HBFR")
+		var who := "home has it" if side == 1 else "away has it"
+		for c in [[55, "man"], [75, "intercept"]]:
+			var seen: Array = []
+			for tier in [["Bronze", true], ["Bronze", false], ["Legend", false]]:
+				var w = _read_world(side, [["HBFL", c[0], Vector2(62.0, -24.0)]])
+				if w == null:
+					return
+				made.call(w, him, tier[0], tier[1], 1.0)
+				var says: Dictionary = w._minds[him].think(him, w.view(him), w.ground, null)
+				seen.append([str(says["job"]), says["target"]])
+			_check(seen[0][0] == c[1] and seen[0] == seen[1] and seen[1] == seen[2],
+					"%s: reading the play %d, a locked Bronze, a Bronze and a Legend do the same: %s" % [who, c[0], str(seen)])
+		for pull in [1.0, float((rules.dna_pulls() as Dictionary).get(thing, NAN))]:
+			var w = _read_world(side, [["HBFL", 85, Vector2(62.0, -30.0)], ["HBFR", 85, Vector2(62.0, 22.0)]])
+			if w == null:
+				return
+			made.call(w, him, "Bronze", false, pull)
+			var jobs := [him, mate].map(func(i): return str(w._minds[i].think(i, w.view(i), w.ground, null)["job"]))
+			_check(jobs == (["man", "intercept"] if pull == 1.0 else ["intercept", "man"]),
+					"%s: at a pull of %.2f, the Interceptor and his better placed team-mate: %s" % [who, pull, str(jobs)])
+
+
 ## A man running to help stays on the ground. A run that would take him over the line in the time he
 ## looks ahead (_room_on) is shut, so he turns in, whichever side of the ground he is on; the brain
 ## once kept one going until he was 90 m over it, his opponent with him. The place he holds off
@@ -564,9 +607,11 @@ func _test_a_man_running_to_help_stays_on_the_ground() -> void:
 		return
 	var mind = w2._minds[7]
 	var edge: float = w2.ground.boundary_at(PI / 2.0)
-	for back in [Vector2(-1.0, 0.0), Vector2(0.0, 1.0)]:
-		var place: Vector2 = mind._clear_place(w2.view(7), w2.ground, Vector2(0.0, 60.0), Vector2(0.0, edge - 1.0), back, 5.0)
-		_check(w2.ground.on_ground(place), "the ball 1 m inside the line: he holds off it at %s, on the ground" % str(place))
+	# Beside the ball and nearer the line than it, the nearest place in the clear is over the line.
+	for c in [[Vector2(0.0, 60.0), Vector2(-1.0, 0.0)], [Vector2(0.0, 60.0), Vector2(0.0, 1.0)],
+			[Vector2(-3.0, edge - 0.2), Vector2(-1.0, 0.0)], [Vector2(3.0, edge - 0.2), Vector2(1.0, 0.0)]]:
+		var place: Vector2 = mind._clear_place(w2.view(7), w2.ground, c[0], Vector2(0.0, edge - 1.0), c[1], 5.0)
+		_check(w2.ground.on_ground(place), "the ball 1 m inside the line, he is at %s: he holds off it at %s, on the ground" % [str(c[0]), str(place)])
 
 
 ## The man with the ball stands still with it from here on, whatever he would have done,

@@ -338,12 +338,10 @@ var _shared := {}
 ## Whom each of the 36 minds (opposites, minded), as every man knows it.
 var _whom: Array = []
 ## Reading a pass (body.json read_pass): [low, high] of how often a man is right, and the two Reading
-## the play ratings those are for; the Reading the play a good interceptor betters; and how far out a
-## forward entry comes down, in m.
+## the play ratings those are for; and the Reading the play a good interceptor betters.
 var _read_share: Array = []
 var _read_rating: Array = []
 var _good_reads := NAN
-var _fifty := NAN
 ## How soon he has to have a hand on the man with it, once he has started, to be as sure of him as
 ## sure_to_stop asks, and how late he can be to a place and still be first there LEAST_CHANCE of the
 ## time, in s.
@@ -612,10 +610,9 @@ func _init(data: BrainData, me: int, slot: String, player: Dictionary, opposite:
 	_read_share = data.need_range("read_pass_share")
 	_read_rating = data.need_range("read_pass_rating")
 	_good_reads = data.need("good_interceptor_rating")
-	_fifty = data.need("fifty_arc_m")
 	var sure := data.need("sure_to_stop")
-	if _read_share.is_empty() or _read_rating.is_empty() or is_nan(_good_reads + _fifty) or not (sure > 0.0 and sure < 1.0):
-		problems.append("mind %d: no sourced read_pass_share, read_pass_rating, good_interceptor_rating, fifty_arc_m or sure_to_stop" % me)
+	if _read_share.is_empty() or _read_rating.is_empty() or is_nan(_good_reads) or not (sure > 0.0 and sure < 1.0):
+		problems.append("mind %d: no sourced read_pass_share, read_pass_rating, good_interceptor_rating or sure_to_stop" % me)
 	var spread := _race_sd * sqrt(3.0) / PI
 	_sure_by = _react - spread * log(sure / (1.0 - sure))
 	_late = spread * log(1.0 / LEAST_CHANCE - 1.0)
@@ -2034,9 +2031,11 @@ func _bound(view: BrainView, i: int) -> bool:
 ## his man either way, and gets to a kick to another man only as any man does who sees it go. He
 ## goes on off his man, a quarter of the way at a time, while each step is worth more than the last.
 ## Nobody goes when the man with it would then sooner give it to his man, left alone.
-## An Interceptor's DNA tilts his going ("Interceptor/reads the pass").
+## An Interceptor's DNA tilts his going ("Interceptor/reads the pass"), alike at every tier: the boost on
+## his Reading the play is how well it comes off and never how often he goes, so it is not in here
+## (DIR-2026-12-17-DNA-SAME, FR-4).
 func _bet(view: BrainView, i: int, read: Kick, pressure: float, moved: Dictionary) -> Vector2:
-	var reads := _reads(view, i, read.at)
+	var reads := float(view.roster[i]["reading_play"])
 	if reads <= _good_reads:
 		return Vector2.ZERO
 	var top := float(_tops[i])
@@ -2085,16 +2084,6 @@ func _bet(view: BrainView, i: int, read: Kick, pressure: float, moved: Dictionar
 		best = go
 		share = 0.25 * step
 	return Vector2(best - stay, share) if share > 0.0 else Vector2.ZERO
-
-
-## Man `i`'s Reading the play for a kick that comes down at `at`: an Interceptor's boosted when it is a
-## forward entry, into the fifty his side defends ("quick to react to an opponents forward entry"). In
-## the goals of the man with the ball (_read).
-func _reads(view: BrainView, i: int, at: Vector2) -> float:
-	var reads := float(view.roster[i]["reading_play"])
-	if at.distance_to(_attack) <= _fifty:
-		reads += _dna.boost(str(view.roster[i]["id"]), "reading_play", ["Interceptor/forward_entry"])
-	return reads
 
 
 ## How often a man whose Reading the play is `reads` is right about whom a kick is meant for
