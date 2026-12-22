@@ -59,6 +59,10 @@ The scripts are in `smooth/`.
    `python smooth/armhole.py CODE`, then `godot ... --script .../smooth/write_cut.gd -- $KIT_WORK/new CODE`.
    The skin carries on 17 cm under the cloth (UNDER) and the cloth has an inside for 24 cm (Oval3D.LINING): with less, the
    crowd shows through the back of the armhole when he puts his arms up for a mark. Film that pose after any change here.
+   `armhole.py` also hangs the guernsey on the man (`fit.py`): the photos of step 6 are mostly of a guernsey lying flat, as wide at the
+   waist as at the chest, and worn like that it made every player look fat (director, 2026-12-22). So every club's is in at the waist and
+   falls straight from the chest, on every build, by the widths and depths at the top of `fit.py`. Move those and `Oval3D.SHORTS_LINE`
+   together: the shorts must stay behind the guernsey. `run_guernseys_tests.gd` checks the waist and the belly.
    Run it on a cut fresh from step 6, never twice on the same one. Private, like step 6. Canberra (his own design, no shop
    photo) wears the Bulldogs' cut: copy WBD.res to CANB.res.
 10. Take the painted collar and armhole bindings out of the pictures; the game draws them by distance from the cut edge:
