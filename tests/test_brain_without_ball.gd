@@ -1133,8 +1133,8 @@ func _test_he_keeps_running_for_a_ball_he_will_still_meet() -> void:
 
 ## A man after a ball that is getting away from him runs it down, however often it bounces: he reads on past
 ## where it lands next, so he is never held to the pace he could stop for it at there. On the heels of a tap
-## that has just come down and skips on at 7 m/s, 1 to 2.5 m behind it and running, he goes faster than it does
-## until he has it, and has it within a quarter of a second (one look round, think_s) of the soonest any man running
+## that has just come down and skips on at 10 m/s, 1 to 2.5 m behind it and running, he is still going over 7
+## as he takes it, and has it within a quarter of a second (one look round, think_s) of the soonest any man running
 ## straight at it could get a hand to it, in the middle of the balls. (His run alone: what it costs him to
 ## answer a bounce is the reaction's own check.)
 func _test_he_runs_down_a_ball_that_bounces_away() -> void:
@@ -1197,7 +1197,8 @@ func _test_he_expects_a_middling_bounce() -> void:
 			and absf(loses - comes[2]) < 0.3,
 			"off the first he expects it to keep %.2f along and %.2f up, off the next to lose %.1f m/s for each second of the hop; 600 balls %.2f, %.2f and %.1f" % [
 			legs[1].goes.x / 20.0, legs[1].up / down, loses, comes[0], comes[1], comes[2]])
-	var ends = legs[-1]
+	# From half a metre up, so its hops leave it something to roll on with.
+	var ends = bb.new(d).runs_on(Vector3(0.0, 0.0, 0.5), Vector3(20.0, 0.0, 0.0), false, false)[-1]
 	_check(ends.rolls and ends.till > ends.since and absf(ends.till - ends.since - ends.goes.length() / float(d.need("roll_decel_mps2"))) < STEP_EPS,
 			"then it rolls until it stops, %.2f s on" % ends.till)
 
@@ -1275,8 +1276,8 @@ func _test_he_and_the_ball_get_there_together() -> void:
 
 ## A man who takes it on the run does not slow for having it ("collecting it on the run",
 ## DIR-2026-12-13-ONTHERUN): until he can have made anything of it, reaction_s on, he is never going slower
-## than he took it, coming to a ball in the air from anywhere round it, or off up the ground as a
-## team-mate's handball finds him, whichever side has it.
+## than he took it, coming to a ball in the air from anywhere round it, to one lying still, or off up the
+## ground as a team-mate's handball finds him, whichever side has it.
 func _test_he_does_not_slow_as_he_takes_it() -> void:
 	var c := _slot_index("C")
 	var took := 0
@@ -1293,6 +1294,17 @@ func _test_he_does_not_slow_as_he_takes_it() -> void:
 				if kept[1] < kept[0] - 1e-3:
 					bad.append("%.0f m off, turn %d: took it at %.1f m/s, then %.1f" % [far, turn, kept[0], kept[1]])
 	_check(bad.is_empty() and took >= 12, "%d of 24 took it going, and none slowed for it: %s" % [took, str(bad.slice(0, 4))])
+	# A ball lying still, that he can only stop at: picked up on the run, however long until he next looks round.
+	bad.clear()
+	for k in 10:
+		var w = _after_the_hit([[c, Vector2(0.0, 6.0 + 0.2 * float(k))]])
+		if w == null:
+			return
+		w.ball.roll(Vector2.ZERO, Vector2.ZERO)
+		var kept := _his_pace_as_he_takes_it(w, c)
+		if kept[0] < 2.0 or kept[1] < kept[0] - 1e-3:
+			bad.append("%.1f m off: took it at %.1f m/s, then %.1f" % [6.0 + 0.2 * float(k), kept[0], kept[1]])
+	_check(bad.is_empty(), "he picks up a ball lying still without slowing for it once he has it: %s" % str(bad.slice(0, 4)))
 	for side in [1, -1]:
 		var own := 0 if side == 1 else 18
 		var to := own + c

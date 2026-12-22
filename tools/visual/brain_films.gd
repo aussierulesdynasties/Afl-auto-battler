@@ -1,6 +1,6 @@
 extends SceneTree
 ## On the measuring branch only, never merged: films the ball-ups of tools/visual/brain_films.txt, one a line
-## (HOME|AWAY|GROUND|SEED|tag|watch), each with tools/brain/film_brain_centre.gd in a Godot of its own on this display, at ten
+## (HOME|AWAY|GROUND|SEED|tag|watch, and with a trial its settings after one more |: TAPDEG=3 TAPWAYS=all), each with tools/brain/film_brain_centre.gd in a Godot of its own on this display, at ten
 ## pictures a second (real pace), its first picture held for 2.5 s and its last for 3.5; then all of them one after another in all.mp4.
 ##   -- LINES --out DIR   (LINES: "all", or line numbers with commas; the Capture workflow adds --out)
 
@@ -23,6 +23,12 @@ func _run() -> void:
 			continue
 		var f: PackedStringArray = line.strip_edges().split("|")
 		var name := "%02d_%s_%s_%s" % [n, f[0], f[1], f[3]]
+		for key in ["TAPDEG", "TAPWAYS"]:
+			OS.set_environment(key, "")
+		if f.size() > 6:
+			for kv in f[6].split(" ", false):
+				OS.set_environment(kv.get_slice("=", 0), kv.get_slice("=", 1))
+			name += "_deg" + OS.get_environment("TAPDEG")
 		var to := out.path_join(name)
 		var cmd := ["--path", ".", "--rendering-method", "gl_compatibility", "--script", "tools/brain/film_brain_centre.gd", "--",
 				f[0], f[1], f[2], f[3], to]

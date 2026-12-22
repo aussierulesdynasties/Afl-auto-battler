@@ -90,6 +90,9 @@ func _run() -> void:
 						ran = 0.0
 						last = w.men[has]["move"].pos
 						if gathers.size() == 1:
+							var there: Vector2 = w.men[int(h["i"])]["move"].pos
+							print("NEAR %d %d within 5 m, %d within 10 m" % [int(args[3]) + k, range(36).filter(func(j): return w.men[j]["move"].pos.distance_to(there) <= 5.0).size(),
+									range(36).filter(func(j): return w.men[j]["move"].pos.distance_to(there) <= 10.0).size()])
 							print("FIRST %d %s %s hit-to-holder %.2f at %.1f m from the middle, pace %.1f, nearest of theirs %.1f m" % [int(args[3]) + k,
 									"nohit" if hitter < 0 else ("own" if (hitter < 18) == (int(h["i"]) < 18) else "other"), "meant" if meant == int(h["i"]) else "-",
 									(st - 1 - hit) * 0.025 if hit >= 0 else -1.0, w.men[int(h["i"])]["move"].pos.length(), w.men[int(h["i"])]["move"].vel.length(),

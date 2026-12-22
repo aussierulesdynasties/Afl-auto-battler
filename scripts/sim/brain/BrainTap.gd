@@ -149,6 +149,8 @@ func plan(from: Vector3, v_in: Vector3, body: Vector3, aim: Vector2, by := INF) 
 				lo = mid
 			else:
 				hi = mid
+		if OS.get_environment("TAPCAP") != "" and (hit(v2, n, n * hi + b2)["vel"] as Vector3).length() > float(OS.get_environment("TAPCAP")) + 0.05:   # TRIAL
+			continue
 		var late := maxf(lands_in(from, hit(v2, n, n * hi + b2)["vel"]) - by, 0.0)
 		if late < best_late or (late == best_late and hi < best_s):
 			best_late = late

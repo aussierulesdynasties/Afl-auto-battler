@@ -900,6 +900,8 @@ func _trial_run(view: BrainView, ground: BrainGround, m: int, hit: float, at_hit
 		if OS.get_environment("TAPBLOCK") == "1" and absf(line.angle_to(Vector2(float(_side), 0.0))) < deg_to_rad(50.0):
 			continue
 		var pace := far / _react
+		if OS.get_environment("TAPCAP") != "" and Vector2(pace, up).length() > float(OS.get_environment("TAPCAP")):
+			continue
 		var across := wild * far
 		var along := sqrt(pow(wild * _react * absf(pace * pace / (_g * _react - up) - up), 2.0) + pow(0.06 * far * _g * _react / (_g * _react - up), 2.0))
 		var e := line / far
@@ -2673,7 +2675,12 @@ func _run_for_it(view: BrainView, ground: BrainGround, m: int, hit: float, at_hi
 		by_then: PackedVector2Array) -> Dictionary:
 	var best := {}
 	var most := -INF
-	for way in _ways(view.pos_of(m), _attack):
+	var ways := _ways(view.pos_of(m), _attack)
+	if OS.get_environment("TAPWAYS") == "all":
+		for k in range(7, 13):
+			for turn in ([1.0] if k == 12 else [1.0, -1.0]):
+				ways.append((_attack - view.pos_of(m)).normalized().rotated(deg_to_rad(15.0 * k * turn)))
+	for way in ways:
 		if not _finds(view, m, way, hit, at_hit, by_then):
 			continue
 		var room := _room_on(view, ground, view.pos_of(m), way, m)
@@ -2699,6 +2706,8 @@ func _finds(view: BrainView, m: int, way: Vector2, hit: float, at_hit: PackedVec
 	var at := _on_the_run(view, m, way, hit + _react)
 	var flies := (at - from) / _react
 	var runs := (at - _on_the_run(view, m, way, hit + _react - LOOK_S)) / LOOK_S
+	if OS.get_environment("TAPCAP") != "" and Vector2(flies.length(), (0.5 * _g * _react * _react - _hit_high) / _react).length() > float(OS.get_environment("TAPCAP")):
+		return false
 	var his := _a_hand_on(from - (at - runs * _react), flies - runs, float(_highs[m]))
 	if OS.get_environment("TAPBLOCK") == "1" and absf((at - from).angle_to(Vector2(float(_side), 0.0))) < deg_to_rad(50.0):
 		return false

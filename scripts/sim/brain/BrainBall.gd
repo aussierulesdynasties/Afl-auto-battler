@@ -542,7 +542,8 @@ func _roll(dt: float) -> void:
 	var used := minf(dt, s / _roll_decel)
 	var d := flat / s
 	var gone := s * used - 0.5 * _roll_decel * used * used
-	var s2 := maxf(s - _roll_decel * used, 0.0)
+	# With time to spare it has stopped dead, not to within a rounding of it.
+	var s2 := maxf(s - _roll_decel * used, 0.0) if used == dt else 0.0
 	pos += Vector3(d.x, d.y, 0.0) * gone
 	vel = Vector3(d.x, d.y, 0.0) * s2
 
