@@ -24,6 +24,7 @@ func _run() -> void:
 	_stage = load("res://tools/visual/mark_turn_stage.gd")
 	_t("_test_when")
 	_t("_test_its_files_agree")
+	_t("_test_a_start_keeps_its_pace")
 	_t("_test_one_take")
 	print(Ran.line("Mark turn", self))
 	quit(0 if _failures.is_empty() else 1)
@@ -89,9 +90,16 @@ func _note(st, who: int, clip: String) -> void:
 	_ran.append([str((st.oval.anim._once[who] as Dictionary).get("anim", "")) == clip, at])
 
 
+## How much farther over the ground his hips go in frame `i` than in the one before.
+func _hips_jerk(i: int) -> float:
+	var by: Vector3 = (_ran[i][1][0] - _ran[i - 1][1][0]) - (_ran[i - 1][1][0] - _ran[i - 2][1][0])
+	return Vector2(by.x, by.z).length()
+
+
 ## On his way to it a boot on the turf stays where it is (one went 0.34 m in a frame as his starting step gave way
-## to the run). Into the take and out of it he runs on: his hips never change pace in one frame (they went 27 cm in a
-## frame, then 9), and the boot he has down as it ends stays down (it skated a metre).
+## to the run), and he never jumps (his hips went 0.34 m back in the frame the starting clip ended). Into the take
+## and out of it he runs on: his hips never change pace in one frame (they went 27 cm in a frame, then 9), and the
+## boot he has down as it ends stays down (it skated a metre).
 func _joins() -> void:
 	var a := -1
 	var b := -1
@@ -110,12 +118,14 @@ func _joins() -> void:
 			if maxf(now.y, was.y) < 0.035:
 				jumped = maxf(jumped, Vector2(now.x - was.x, now.z - was.z).length())
 	_check(jumped < 0.15, "No boot he has down jumps as he sets off and runs to it (%.2f m in a frame at most)" % jumped)
+	var jerk := 0.0
+	for i in range(2, a):
+		jerk = maxf(jerk, _hips_jerk(i))
+	_check(jerk < 0.08, "He never jumps forward or back on his way to it (%.3f m more in one frame than the last at most)" % jerk)
 	for join in [["in", a], ["out", b + 1]]:
 		var worst := 0.0
 		for i in range(int(join[1]) - 5, int(join[1]) + 15):
-			var step_now: Vector3 = _ran[i][1][0] - _ran[i - 1][1][0]
-			var step_was: Vector3 = _ran[i - 1][1][0] - _ran[i - 2][1][0]
-			worst = maxf(worst, Vector2(step_now.x - step_was.x, step_now.z - step_was.z).length())
+			worst = maxf(worst, _hips_jerk(i))
 		_check(worst < 0.05, "His hips keep their pace on the way %s (%.3f m more in one frame than the last at most)" % [join[0], worst])
 	var slid := 0.0
 	for i in range(b + 1, b + 16):
@@ -164,6 +174,20 @@ func _test_its_files_agree() -> void:
 	_check((ball["at"] as Array).size() == (ball["axis"] as Array).size() and (ball["at"] as Array).size() > 50, "Its ball is placed on every frame")
 
 
+## Every start in the game carries a man to its last frame at the pace he has built: the ground path of all 18 fell to
+## half of it over the last four frames, up to 0.45 m behind his body, which was put back there as the clip ended.
+func _test_a_start_keeps_its_pace() -> void:
+	var moves: Dictionary = load("res://scripts/ui/match/MatchMotion.gd").moves()
+	var starts := moves.keys().filter(func(n): return str(n).begins_with("start_"))
+	_check(starts.size() == 18, "All 18 starts are there (%d)" % starts.size())
+	for name in starts:
+		var pts: PackedVector3Array = moves[name]["pts"]
+		var n := pts.size()
+		var built := Vector2(pts[n - 5].x - pts[n - 7].x, pts[n - 5].y - pts[n - 7].y).length() / 2.0
+		var last := Vector2(pts[n - 1].x - pts[n - 5].x, pts[n - 1].y - pts[n - 5].y).length() / 4.0
+		_check(last > 0.9 * built, "%s ends at the pace it has built (%.2f of it)" % [name, last / built])
+
+
 ## The passage played through on the figures. Where the private clip is not on this machine only the football
 ## is checked: he still marks it and his teammate still gets it.
 func _test_one_take() -> void:
@@ -186,8 +210,8 @@ func _test_one_take() -> void:
 	var met := INF
 	_ran.clear()
 	for i in 3600:
-		st.step(DT)
-		_note(st, who, clip)
+		if st.step(DT):
+			_note(st, who, clip)
 		var o: Dictionary = anim._once[who]
 		var ball: Vector3 = st.oval.ball.position
 		if str(o.get("anim", "")) == clip and str(o.get("how", "")) == "handball" and not o.get("launched", false):

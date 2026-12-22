@@ -1216,9 +1216,10 @@ func _step_move(i: int, p: Dictionary, mv: Dictionary, dt: float) -> void:
 	var ap: AnimationPlayer = p["anim"]
 	var name := str(mv["name"])
 	if not is_same(_moving[i], mv):
-		# Off a boot held on the turf, or hardly into the gait he was in: from the pose he is drawn in. From
-		# the gait's own, that boot jumped 21 cm, or his head 15, in one frame (2026-12-22).
-		_snap(i, p, _held(i) or not (_blend[i] as Dictionary).is_empty())
+		# Setting off with a boot held on the turf, or hardly into the stand he was in: from the pose he is drawn
+		# in. From the stand's own, that boot jumped 21 cm, or his head 15, in one frame (2026-12-22). Never into a
+		# turn or a stop: a run frozen as drawn is dragged along the turf (2.15 m of slide against 1.42, 2026-12-23).
+		_snap(i, p, name.begins_with("start_") and (_held(i) or not (_blend[i] as Dictionary).is_empty()))
 		_moving[i] = mv
 		ap.play(name)
 	elif ap.current_animation != name:
