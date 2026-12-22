@@ -1321,25 +1321,44 @@ static func ellipsis(text: String, fs := 16, color := AUTO_COLOUR, bold := false
 ## the room it is given, so a line is shortened on purpose and never cut mid-word; only
 ## when even the shortest does not fit does that one end in "…".
 class FitLine extends Label:
+	## The least its type is set at, as a share of its own size.
+	const LEAST := 0.8
 	## What it may say, longest first.
 	var choices := PackedStringArray()
+	## Its own type size, and the smaller one it is set at now (0: none).
+	var _full := 0
+	var _small := 0
 
 	func _notification(what: int) -> void:
 		if what == NOTIFICATION_RESIZED or what == NOTIFICATION_THEME_CHANGED:
 			_choose()
 
-	## Takes the longest choice that fits.
+	## Takes the longest choice that fits. Where even the shortest is a little too long,
+	## its type is set smaller, to LEAST of its size.
 	func _choose() -> void:
-		if choices.size() < 2 or size.x <= 1.0:
+		if choices.is_empty() or size.x <= 1.0:
 			return
-		var fs := get_theme_font_size("font_size")
-		var said := choices[choices.size() - 1]
+		var now := get_theme_font_size("font_size")
+		if now != _small:
+			_full = now
+		var fs := _full
+		var said := ""
 		for c in choices:
-			if get_theme_font("font").get_string_size(c, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x <= size.x + 0.5:
+			if _wide(c) <= size.x + 0.5:
 				said = c
 				break
+		if said == "":
+			said = choices[choices.size() - 1]
+			fs = maxi(floori(_full * size.x / maxf(1.0, _wide(said))), ceili(_full * LEAST))
+		_small = fs if fs != _full else 0
+		if fs != now:
+			UiKit.set_font_size(self, fs, "font_size", true)
 		if text != said:
 			text = said
+
+	## How wide these words are at its own type size.
+	func _wide(words: String) -> float:
+		return get_theme_font("font").get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, _full).x
 
 
 ## A FitLine of `choices`, longest first; the longest is its tooltip.
@@ -2467,10 +2486,30 @@ static func option() -> OptionButton:
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	b.fit_to_longest_item = false
 	b.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	b.get_popup().add_theme_font_override("font", FONT)
-	b.get_popup().add_theme_font_size_override("font_size", px(NAME))
-	b.get_popup().add_theme_constant_override("v_separation", Space.COLUMN)
+	# Its list is a small sheet: rows a thumb tall, a tick by the one picked.
+	var list := b.get_popup()
+	list.add_theme_font_override("font", FONT)
+	list.add_theme_font_size_override("font_size", px(NAME))
+	list.add_theme_constant_override("v_separation", Space.WIDER)
+	list.add_theme_constant_override("item_start_padding", Space.ROOM)
+	list.add_theme_constant_override("item_end_padding", Space.ROOM)
+	list.add_theme_stylebox_override("panel", style(PANEL_ALT, Space.CLOSE, RADIUS, OUTLINE))
+	var lit := style(SURFACE, 0, 4, SURFACE)
+	list.add_theme_stylebox_override("hover", lit)
+	list.add_theme_color_override("font_color", TEXT)
+	list.add_theme_color_override("font_hover_color", TEXT)
+	list.add_theme_icon_override("radio_checked", _pick_mark(true))
+	list.add_theme_icon_override("radio_unchecked", _pick_mark(false))
 	return b
+
+
+## The mark before a row of a drop-down's list: a tick by the one picked, and the same
+## room left empty before the rest, so their words line up.
+static func _pick_mark(on: bool) -> Texture2D:
+	var img := Image.new()
+	img.load_svg_from_string("<svg xmlns='http://www.w3.org/2000/svg' width='16' height='16'>%s</svg>" % (
+			"<path d='M2.5 8.5 6.5 12.5 13.5 4' fill='none' stroke='#%s' stroke-width='2.4'/>" % TEXT.to_html(false) if on else ""))
+	return ImageTexture.create_from_image(img)
 
 
 ## A search box a thumb tall on the darkest surface, with a clear button.
@@ -2758,8 +2797,7 @@ static func club_badge(code: String, fs := SECONDARY, compact := false, shrink :
 	var name_text := code if compact else GameDB.club_short(code)
 	if shrink:
 		h.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		var name := ellipsis(name_text, fs, TEXT, bold)
-		h.add_child(name)
+		h.add_child(fit_line(PackedStringArray([name_text]), fs, TEXT, bold))
 	else:
 		h.add_child(line(name_text, fs, TEXT, bold))
 	return h
@@ -2880,6 +2918,7 @@ static func modal_box(parent: Control, max_w: float, prefer_h := 0.0, wash := AU
 	var sc := scroll(body)
 	outer.add_child(sc)
 	var footer := vbox(Space.CLOSE)
+	footer.name = "SheetFoot"
 	outer.add_child(footer)
 	# A PC: a sheet's actions sit at its right, sized to their words, not as
 	# bars across it (director, 2026-10-10: no phone UI on a PC).

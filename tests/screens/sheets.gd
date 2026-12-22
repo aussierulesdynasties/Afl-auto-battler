@@ -228,6 +228,14 @@ static func detail(t: SceneTree, key := "", under: Node = null, hidden := false)
 	return S.find(t, _key("Detail_", key), under, hidden)
 
 
+## The foot of the sheet `part` stands in (its buttons and what is said beside them,
+## which stay put while the page scrolls), or null when it is on the page itself.
+static func foot_of(part: Node) -> Node:
+	while part != null and part.name != "SheetFoot":
+		part = part.get_parent()
+	return part
+
+
 static func trust_words(t: SceneTree, under: Node = null, hidden := false) -> Control:
 	return S.find(t, "TrustWords", under, hidden)
 
@@ -802,7 +810,7 @@ static func season_plan_confirm(t: SceneTree, under: Node = null, hidden := fals
 	return S.find(t, "SeasonPlanConfirm", under, hidden)
 
 
-## A plan's row, its effect line and its pick button, by plan key; "" = the first.
+## A plan's row, what it gains and costs, and its pick button, by plan key; "" = the first.
 static func plan_row(t: SceneTree, key := "", under: Node = null) -> Control:
 	return S.find(t, _key("PlanRow_", key), under)
 

@@ -70,14 +70,14 @@ func _fresh(code: String) -> void:
 	gs.tutorials = false
 	gs.week_events = []
 	for i in 6:
-		gs.season_tally[str(gs.my_list[i]["id"])] = {"games": 3, "goals": 4, "distance_run": 39600.0}
+		gs.season_tally[str(gs.my_list[i]["id"])] = {"club": code, "games": 3, "goals": 4, "goals_ha": 4, "disposals": 48, "distance_run": 39600.0, "influence": 120.0, "votes": 0, "bf": 0, "polled": 0, "coaches": 0}
 
 
 func _who(s: String) -> String:
 	if not s.contains("@"):
 		return s
 	var tag := s.get_slice("@", 1)
-	var Rate = load("res://scripts/core/Rating.gd")
+	var Rate = load("res://scripts/sim/Rating.gd")
 	var pick: Dictionary = gs.my_list[int(tag)] if tag.is_valid_int() else gs.my_list[0]
 	for p in gs.my_list:
 		if tag == "best" and Rate.ovr(p) > Rate.ovr(pick):
@@ -122,7 +122,11 @@ func _step(verb: String, arg: String) -> void:
 				return
 			if b.toggle_mode:
 				b.button_pressed = not b.button_pressed
-			b.pressed.emit()
+			b.button_down.emit()
+			if is_instance_valid(b):
+				b.pressed.emit()
+			if is_instance_valid(b):
+				b.button_up.emit()
 			await _wait(24 if DisplayServer.get_name() != "headless" else 6)
 		"scroll":
 			var t := root.find_child(_who(arg), true, false) as Control
@@ -176,7 +180,7 @@ func _look(tag: String) -> void:
 	var at := "%dx%d %s" % [W, H, tag]
 	var s: Node = scene if scene != null else root
 	var w := root.get_visible_rect().size.x
-	var over := 0; var tight := 0; var cut := 0; var small := 0
+	var over := 0; var tight := 0; var cut := 0; var small := 0; var lap := 0
 	for c in s.find_children("*", "Control", true, false):
 		var k := c as Control
 		if not k.is_visible_in_tree() or k.size.x <= 0 or k is ScrollBar or _slides(k):
@@ -197,8 +201,27 @@ func _look(tag: String) -> void:
 			if need > l.size.x + 1.0:
 				cut += 1
 				if cut <= 6: print("CUT %s: %s '%s' needs %.0f has %.0f" % [at, l.name, l.text.left(50), need, l.size.x])
-	faults += over + tight + cut
-	print("LOOKED %s: over %d edge %d cut %d small %d" % [at, over, tight, cut, small])
+		# Rows of a list printed over each other, and words that run out of their own box.
+		if k is BoxContainer or k is GridContainer or k is FlowContainer:
+			var kids := k.get_children().filter(func(n): return n is Control and (n as Control).visible and not (n as Control).top_level and (n as Control).size.x > 2 and (n as Control).size.y > 2)
+			for i in range(kids.size() - 1):
+				var a := (kids[i] as Control).get_rect(); var b := (kids[i + 1] as Control).get_rect()
+				var both := a.intersection(b)
+				if both.size.x > 3.0 and both.size.y > 3.0:
+					lap += 1
+					if lap <= 5: print("LAP %s: in %s, %s over %s by %.0fx%.0f '%s'" % [at, k.name, kids[i].name, kids[i + 1].name, both.size.x, both.size.y, _first(kids[i + 1])])
+		if l != null and l.text != "" and l.is_visible_in_tree() and l.get_combined_minimum_size().y > l.size.y + 3.0 and l.text_overrun_behavior == TextServer.OVERRUN_NO_TRIMMING and not l.clip_text:
+			lap += 1
+			if lap <= 5: print("LAP %s: %s needs %.0f tall has %.0f '%s'" % [at, l.name, l.get_combined_minimum_size().y, l.size.y, l.text.left(50)])
+	faults += over + tight + cut + lap
+	print("LOOKED %s: over %d edge %d cut %d small %d lap %d" % [at, over, tight, cut, small, lap])
+
+
+func _first(n: Node) -> String:
+	if n is Label: return (n as Label).text.left(40)
+	for l in n.find_children("*", "Label", true, false):
+		if (l as Label).text != "": return (l as Label).text.left(40)
+	return ""
 
 
 func _said(k: Control) -> String:

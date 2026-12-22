@@ -5084,7 +5084,7 @@ func _ft_summary(v: VBoxContainer) -> void:
 		col = UiKit.margin_colour(winner == me)
 	elif winner >= 0:
 		verdict = "%s by %d" % [GameDB.club_name(home if winner == 0 else away), margin]
-	var vl := UiKit.lbl(verdict, 30, col, true)
+	var vl := UiKit.lbl(verdict, UiKit.TITLE, col, true)
 	vl.name = "Verdict"
 	v.add_child(vl)
 	var score_inks := UiKit.club_ink_pair(home, away)

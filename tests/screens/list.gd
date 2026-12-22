@@ -60,13 +60,9 @@ static func list_page(t: SceneTree, under: Node = null) -> Control:
 	return S.find(t, "ListPage", under)
 
 
-## The Best 22 board, and its oval.
+## The Best 23 board (TeamBuilder, read-only), on a phone and a PC.
 static func best22_board(t: SceneTree, under: Node = null, hidden := false) -> Control:
 	return S.find(t, "Best22Board", under, hidden)
-
-
-static func best22_oval(t: SceneTree, under: Node = null, hidden := false) -> Control:
-	return S.find(t, "Best22Oval", under, hidden)
 
 
 ## How we stack up: the facts block and the line standings.
@@ -151,6 +147,12 @@ static func captaincy_chevron(t: SceneTree, under: Node = null) -> Control:
 
 static func scouting_link(t: SceneTree, under: Node = null, hidden := false) -> Control:
 	return S.find(t, "ScoutingOpen", under, hidden)
+
+
+## What a link says under its name ("0 of 8 prospects"), "" when it says nothing.
+static func link_detail(t: SceneTree, link: Node) -> String:
+	var l := S.find(t, "Detail", link, true) as Label
+	return l.text if l != null else ""
 
 
 ## Captaincy: a tap on its link, then a few frames (the sheet opens over the list).
