@@ -40,6 +40,9 @@ func _run() -> void:
 			turn.append(null)
 			slow.append(null)
 		var side_by := {}
+		var backs := {}   # men backing off from the ball at a walk or a jog: [secs, metres]
+		var close := {}   # men with a loose ball in reach they cannot hold: [pace, how fast it meets his hands, its height]
+		var got := {}     # the man who gathered it: [his way as he took it, has he turned back on it, lowest pace]
 		var drops := {}   # men playing off their own for a kick: [secs, metres, top pace, angle from his way to the ball x secs]
 		var v0: Array = []
 		for i in 36:
@@ -48,10 +51,55 @@ func _run() -> void:
 			var ball_v := Vector2(w.ball.vel.x, w.ball.vel.y)
 			var ball_z: float = w.ball.pos.z
 			var mode: int = int(w.ball.mode)
+			var loose: bool = mode == bb.Mode.LOOSE or (mode == bb.Mode.FLIGHT and w.ball.has_bounced)
+			var there := {}
+			if loose:
+				for i in 36:
+					var mv = w.men[i]["move"]
+					var arm := Vector3(mv.pos.x, mv.pos.y, clampf(w.ball.pos.z, 0.0, w._reach_top[i] - w.ball._reach))
+					if (w.ball.pos as Vector3).distance_to(arm) <= w.ball._reach:
+						var meets: float = ((w.ball.vel as Vector3) - Vector3(mv.vel.x, mv.vel.y, 0.0)).length()
+						if meets > w.ball._gather_limit:
+							there[i] = [mv.vel.length(), meets, ball_z]
 			w.step()
 			st += 1
+			for i in there:
+				if not close.has(i):
+					close[i] = there[i]
+			for i in close.keys():
+				if int(w.ball.mode) == bb.Mode.HELD and int(w.ball.holder) == i:
+					close.erase(i)
+				elif not there.has(i):
+					print("MV miss pace %.1f meets %.1f height %.1f" % close[i])
+					close.erase(i)
+			for i in 36:
+				var bv2: Vector2 = w.men[i]["move"].vel
+				var to_ball := Vector2(w.ball.pos.x, w.ball.pos.y) - (w.men[i]["move"].pos as Vector2)
+				var walks := bv2.length() >= 0.5 and bv2.length() < 2.6 and absf(bv2.angle_to(to_ball)) >= deg_to_rad(120.0) and to_ball.length() > 1.0
+				if walks:
+					var o: Array = backs.get(i, [0.0, 0.0])
+					o[0] += 0.025
+					o[1] += bv2.length() * 0.025
+					backs[i] = o
+				elif backs.has(i):
+					if backs[i][0] >= 0.5:
+						print("MV back secs %.2f pace %.2f" % [backs[i][0], backs[i][1] / backs[i][0]])
+					backs.erase(i)
 			var holder: int = int(w.ball.holder) if int(w.ball.mode) == bb.Mode.HELD else -1
 			var before := was.duplicate()
+			if holder >= 0:
+				var hv2: Vector2 = w.men[holder]["move"].vel
+				if not got.has(holder):
+					got = {holder: [hv2, false, hv2.length()]}
+				var o2: Array = got[holder]
+				o2[2] = minf(o2[2], hv2.length())
+				if (o2[0] as Vector2).length() < 1.0 and hv2.length() >= 1.0:
+					o2[0] = hv2
+				elif not o2[1] and hv2.length() >= 1.5 and (o2[0] as Vector2).length() >= 1.0 and absf((o2[0] as Vector2).angle_to(hv2)) >= deg_to_rad(90.0):
+					o2[1] = true
+					print("MV turnball from %.1f low %.1f to %.1f angle %.0f" % [(o2[0] as Vector2).length(), o2[2], hv2.length(), rad_to_deg(absf((o2[0] as Vector2).angle_to(hv2)))])
+			else:
+				got = {}
 			for i in 36:
 				if v0[i] == 0.0 and (w.men[i]["move"].vel as Vector2).length() >= 1.5:
 					v0[i] = st * 0.025

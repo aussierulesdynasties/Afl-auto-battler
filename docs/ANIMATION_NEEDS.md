@@ -26,8 +26,11 @@ can be common in open play.
 A research agent looked for the moves with two men in them on 22 Dec 2026, at the frames of every clip listed, and nothing
 was downloaded. Each clip gives its start and end in seconds, the angle, how tall a man stands in the picture (0.5: half
 its height), and its speed. TV replays are slowed by hand, so "slow, 40%" is an average: take the timing from the live
-view where one is given. **First** marks the one to capture first. The moves with one man in them (1, 3 to 6, 9, 10 and
-16 to 18) have not been looked for yet.
+view where one is given. **First** marks the one to capture first.
+
+The clips under moves 9 and 20 came from the animation sessions on 22 and 23 Dec 2026. Their agents looked at stopped
+frames, not at the clips playing, so check those at full speed before capturing. The other moves with one man in them
+(1, 3 to 6, 10 and 16 to 19) have no footage here yet.
 
 ## The list, most common first
 
@@ -51,6 +54,7 @@ view where one is given. **First** marks the one to capture first. The moves wit
 | 15 | Handball out of a tackle | 2 | 4 | none |
 | 16 | Ground ball at pace | 1 | in open play | `ground_ball_run_01`, `_run_grimes_01` |
 | 17 | The umpire's signals | 1 | in open play | none for the field umpire |
+| 20 | Backwards walk (to confirm) | 1 | @@BACKN@@ | `backstep` |
 
 ## Move by move
 
@@ -163,6 +167,28 @@ view where one is given. **First** marks the one to capture first. The moves wit
 - **Size:** 1.2 / 3.4 / 5.8 m/s; ball at 6 to 9 m/s, taken 1.0 / 1.3 / 2.1 m off the ground.
 - **Need:** a ball from the side at a jog, and one from in front or behind at a run.
 - **Best view:** side on, from the side his hands are on.
+- **Footage, ball from in front:**
+  - **First:** [a Carlton man at training](https://www.youtube.com/watch?v=fG8ffOXvz48&t=154s), 154.5 to 156.1, catch about 155.35: takes it in front of his chest,
+    brings it to his stomach, feet keep going, handballs off at 156.2. Side on, 0.8 to 0.85 from 155.0, sharp. He jogs;
+    before 155.0 he is small and the camera is still finding him.
+  - [Fremantle match practice, a fan's film](https://www.youtube.com/watch?v=ohzfb5quXSs&t=127s), 127.5 to 129.3, catch about 128.0 to 128.2: at a real run, hands at head
+    height, to his chest, runs on. Front three-quarter, 0.65 to 0.7, dark. He is in the picture only 0.5 s before the
+    catch, and the passer never is, so it may be a short kick.
+- **Footage, ball from behind:**
+  - **First:** [Hawthorn 10, an Essendon man chasing](https://www.youtube.com/watch?v=bmn-7WFVfwY&t=467s), 468.2 to 472.1, catch 469.35: flat out, both hands up in
+    front of his face, to his chest by 469.4, runs on and bounces it at 470.9 to 471.2 (move 18 too). Side on, slightly
+    high, 0.5 to 0.6. The passer is never seen, so it may be a short lofted kick; the chaser overlaps him near 468.5.
+- **Footage, ball from the side** (both flawed):
+  - **First:** [a bearded Carlton man at training](https://www.youtube.com/watch?v=fG8ffOXvz48&t=133s), 133.6 to 134.9, catch about 134.65: runs past the passer, the ball
+    travels only about 1 m, and he flicks it straight on without tucking it. Side on, 0.45 to 0.5; another man covers him
+    until 134.0, the passer from 134.85.
+  - [Bulldogs 47 from Bulldogs 30](https://www.youtube.com/watch?v=b8eRSsgv-Ew&t=1s), 1.2 to 3.3: only for the way he carries it off. High, front to side, 0.45 to 0.5;
+    two men hide his hands and legs at the catch (2.0 to 2.35).
+- **Footage, from a stand** (the slowest one in ten):
+  - **First, the cleanest of all:** [a Richmond man at training](https://www.youtube.com/watch?v=pctp1HZBdbs&t=30s), 30.1 to 33.6, catch about 31.75. Front three-quarter, 0.75
+    to 0.8, very sharp, camera steady, whole body all the way.
+  - [a Carlton man in an orange top](https://www.youtube.com/watch?v=fG8ffOXvz48&t=156s), 156.55 to 157.6, catch about 156.75. Side on turning to front, 0.85; the camera
+    reaches him only 0.2 s before the catch.
 
 ### 10. Handball to the side or back over his run
 - **What he does:** he holds the ball out on one hand and punches it with the other fist, to a man beside him or behind him,
@@ -261,6 +287,27 @@ view where one is given. **First** marks the one to capture first. The moves wit
   and flat out. The ball has to be clear in every frame, because its path is copied too: `run_bounce_01` has none for it
   off the grass (audit, 22 Nov).
 - **Best view:** side on, the ball and his feet in the picture the whole way.
+- **Footage:** Hawthorn 10's clip under move 9 has one bounce in it, at 470.9 to 471.2.
+
+@@M19@@
+
+### 20. Backwards walk (to confirm)
+- **Why it is here:** the director, 22 Dec 2026, of a film of a man backing off: "i mean it looks bad, but thats fine, we
+  will mocap a backwards walk, just note is to the orchestrator as a gap in our anim libraryu". That film showed an older
+  walk by mistake, not `backstep`, the one the game plays. A new film is going to him; until he answers, `backstep` stays
+  under "Already have".
+- **What he does:** one man backs away and keeps facing the ball: no ball in his hands, touching nobody. From a stand into a
+  steady walk back, then a stop. The umpire backing out after his throw-up (move 4) may be able to use the same steps.
+- **Size:** 0.6 to 1.4 m/s in real life. @@BACK@@
+- **Need:** at least four steady steps so that it loops, plus the start and the stop.
+- **Best view:** side on, whole body, both feet down to the grass.
+- **After capture:** it goes through `tools/oval3d/gaits/footlock.py` like the other walks.
+- **Footage** (neither has both the start and the stop, and no match or umpire footage of it was found):
+  - **First:** [a man in a studio](https://www.youtube.com/watch?v=peVV5SjtglI&t=1s), 1.4 to 4.3: about five steps back at roughly 1.0 m/s, and the stop. Side on, camera
+    still, 0.74, looks like real speed. Small picture (720 x 480), barefoot, a watermark, and he ends at the edge of the
+    frame; it could be a forward walk played in reverse.
+  - [a woman in the same studio](https://www.youtube.com/watch?v=MP_71FNV0v8), 0.7 to 3.3: about five steps at roughly 1.2 m/s. Side on, 0.73; no start or clean stop,
+    and she looks down from about 2.3.
 
 ## Already have, so not needed
 - **Pulling up and turning back.** 175 of 489 stops from a jog are followed by a turn of more than 120 degrees. The stops

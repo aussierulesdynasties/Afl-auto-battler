@@ -85,6 +85,7 @@ Worked example, 2026: Ned Reeves (208 cm) won 52.7%, Tristan Xerri (201 cm) 33.9
 | Number | His words | What goes in | Source | In data/brain |
 |---|---|---|---|---|
 | Turning at a run | "Build it (Recommended)"; "6.0 (Recommended)" | turning, speeding up and braking share one push of 6.0 m/s every second | DIR-2026-12-22-TURN, LOTU20, SOLL26 | body `bend_push_mps2` |
+| A second new thing inside his 0.7 s | "Build it (Recommended)" | no number: he answers each new thing 0.7 s after it happened, and a second one never starts his clock again | DIR-2026-12-22-REACT-SECOND | body `reaction_s` |
 | How much more a man does his DNA's thing | "12 for 10, measured (Recommended)" | each thing's own pull, measured with it on and off in the same moments | DIR-2026-12-22-DNA-PULL | `dna.json` `pulls` |
 | Bouncing it on the run | "people have to bounce every so often, check the rules, bouncing slows their run and invites pressure" | at least every 15 m; 0.94 of his top speed while it is out of his hands; tilted 30 degrees, down 1.5 to 2 m in front | DIR-2026-12-22-REAL-RULES, LAWS26, STAM23, BOUNCEWIKI | body `bounce_every_m`, `bounce_top_share`, `bounce_tilt_deg`, `run_bounce` |
 | Holding the ball | "the rules of the game should be as real" | the 2026 Laws; "had his chance" is the 0.7 s of the reaction, borrowed | DIR-2026-12-22-REAL-RULES, LAWS26 | body `holding_the_ball` |
