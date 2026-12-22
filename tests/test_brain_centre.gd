@@ -650,7 +650,8 @@ func _test_ball_bounces_as_the_turf_test() -> void:
 
 ## A ball that lands and hops on slows as the rolling ball the director picked (DIR-2026-12-09-ROLL,
 ## BALL2010's grubber: 13.7 m/s off the boot, to stop within 15 m; he was shown a tap landing at 6 m/s that
-## goes on 2.8 m). Over balls lying every way they can: the grubber stops within 15 m, in the middle of them;
+## goes on 2.8 m). Over balls lying every way they can, in the middle of them: a grubber that hops along goes on
+## as far as one that rolls all the way (14.9 m), within a tenth;
 ## a tap from 3.3 m up going 6 m/s along the ground goes on 2.8 m, give or take what its bounces kick it
 ## sideways; and after its first landing a flat ball already turning as it rolls, which nothing kicks,
 ## loses to the metre what it would have lost rolling all the while.
@@ -680,8 +681,9 @@ func _test_a_ball_runs_on_as_far_as_a_grubber() -> void:
 		on.sort()
 		goes[c[0]] = [_median(on), on[int(0.1 * on.size())], on[int(0.9 * on.size())], on[-1]]
 	print("  how far a ball goes on from where it lands, middle, tenth, ninetieth and most of %d: %s" % [RUN_ON_BALLS, str(goes)])
-	_check(float(goes["grubber"][0]) <= 15.0 and float(goes["grubber"][0]) > 7.5,
-			"a grubber off the boot at 13.7 m/s stops within 15 m: %s" % str(goes["grubber"]))
+	var rolls := 13.7 * 13.7 / (2.0 * float(d.number("roll_decel_mps2")))
+	_check(absf(float(goes["grubber"][0]) / rolls - 1.0) < 0.1,
+			"a grubber going 13.7 m/s hops on as far as it would roll, %.1f m: %s" % [rolls, str(goes["grubber"])])
 	_check(absf(float(goes["tap"][0]) - 2.8) < 1.4, "a tap landing at 6 m/s goes on about 2.8 m: %s" % str(goes["tap"]))
 	# Lying flat across its way and turning as it rolls: no kick, and the turf has nothing to grip.
 	var flat = b_s.new(d)

@@ -31,8 +31,24 @@ const WALSH := "CAR_18"
 const BERRY := "BRL_7"
 const NEALE := "BRL_9"
 
+## Ball-ups the ruck's look is tried over, for each of the three mids.
+const LOOKS := 8
+
 var _s := {}
 var _data = null
+## A look nobody misses.
+var SURE := Luck.new(1.0)
+
+
+## Dice that always come up `draw`.
+class Luck extends RefCounted:
+	var draw := 0.0
+
+	func _init(at := 0.0) -> void:
+		draw = at
+
+	func randf() -> float:
+		return draw
 
 
 func run() -> void:
@@ -56,6 +72,7 @@ func run() -> void:
 	_t("_test_a_tagger_stays_on_his_man")
 	_t("_test_the_stronger_gives_less")
 	_t("_test_a_playmaker_shoots_when_the_goal_is_on")
+	_t("_test_the_ruck_looks_for_his_playmaker_first")
 	print(Ran.line("Brain DNA", self))
 
 
@@ -161,6 +178,80 @@ func _test_ac1_tap_ruck_at_the_hitout() -> void:
 	_check(absf(55.0 + w._table.boost(GRUNDY, "vision", ["Tap Ruck/hitout"]) - 63.0) < EPS, "his Vision counts as 63 on where he hits it")
 	_check(w._table.boost(GRUNDY, "vision", []) == 0.0 and w._table.boost(GRUNDY, "ruck", ["Playmaker/forward"]) == 0.0,
 			"outside the hitout nothing is added")
+	# On where he hits it: a look a man with a Vision of 55 misses, one with 63 does not. Locked, he has only his own.
+	for locked in [false, true]:
+		(p["dna"] as Array).map(func(x): x["locked"] = locked)
+		w = _world(home, _side("COL", false))
+		if w == null:
+			return
+		var mind = w._minds[g]
+		var on := float(mind._pressure_of(w.view(g), mind._opposite))
+		var luck := Luck.new()
+		luck.draw = 0.5 * (mind.miss_chance(55.0, on) + mind.miss_chance(63.0, on))
+		mind.think(g, w.view(g), w.ground, luck)
+		_check(mind.miss_chance(55.0, on) > mind.miss_chance(63.0, on) and bool(_call(w, 0)["missed"]) == locked,
+				"%s he %s the man: he misses one look in %.2f with 55, %.2f with 63" % ["locked" if locked else "Hall of Fame",
+				"misses" if _call(w, 0)["missed"] else "sees", mind.miss_chance(55.0, on), mind.miss_chance(63.0, on)])
+
+
+## Whom side `k`'s ruck has said he will tap this throw to (BrainPlayer._taps_to), {} before he has.
+func _call(w, k: int) -> Dictionary:
+	return ((w._minds[11 + 18 * k]._shared as Dictionary).get("tap", {}) as Dictionary).get(1 - 2 * k, {})
+
+
+## Whom the home ruck names for ball-up `n`, everybody standing for the throw: his first look, with `pull` on a
+## Playmaker getting the tap, `change` made to the world first, and `dice` for the look (the world's own when null).
+func _names(home: Array, away: Array, n: int, pull: float, change := Callable(), dice = null) -> Dictionary:
+	var w = _world(home, away, n)
+	if w == null:
+		return {}
+	w._minds[11].dna_table().pulls["Playmaker/gets the tap"] = pull
+	if change.is_valid():
+		change.call(w)
+	w._minds[11].think(11, w.view(11), w.ground, dice if dice != null else w._dice)
+	return _call(w, 0)
+
+
+## Whom the ruck taps it to (DIR-2026-12-13-TAPWHO): "The ruck looks for his playmaker first. With a man tight on
+## him he goes to another mid instead ... a ruck with poor Vision hits it to the playmaker anyway". Geelong v
+## Hawthorn with nobody's DNA but one Geelong mid's, a locked Bronze Playmaker, each of the three in turn. He names
+## the Playmaker more often for his DNA, and never somebody else for it; with a Hawthorn mid beside him on the
+## ball's side he names him less than half as often; and when he misses the look he names him all the same.
+func _test_the_ruck_looks_for_his_playmaker_first() -> void:
+	var d = _d()
+	if d == null:
+		return
+	var away := _side("HAW", false)
+	for e in away:
+		(e["player"] as Dictionary).erase("dna")
+	var pull := float(_cls("BrainDNA").of_match(_side("GEE", true), away).pulls["Playmaker/gets the tap"])
+	var to_him := {"his DNA": 0, "no DNA": 0, "a man on him": 0, "missed": 0}
+	var lost := 0
+	var blind := Luck.new()
+	for slot in ["C", "IL", "IR"]:
+		var home := _side("GEE", true)
+		var k: int = BrainRules.SLOT_KEYS.find(slot)
+		for e in home:
+			(e["player"] as Dictionary).erase("dna")
+			if str((e["slot"] as Dictionary)["key"]) == slot and not bool(e.get("bench", false)):
+				e["player"]["dna"] = [{"dna": "Playmaker", "tier": "Bronze", "locked": true}]
+		var on_him := func(w):
+			var his: Vector2 = w.men[k]["move"].pos
+			w.men[24]["move"].pos = his - his.normalized() * 0.6
+		for n in LOOKS:
+			var with_it := _names(home, away, n, pull)
+			var without := _names(home, away, n, 1.0)
+			if with_it.is_empty() or without.is_empty():
+				return
+			to_him["his DNA"] += 1 if int(with_it["man"]) == k else 0
+			to_him["no DNA"] += 1 if int(without["man"]) == k else 0
+			lost += 1 if int(without["man"]) == k and int(with_it["man"]) != k else 0
+			to_him["a man on him"] += 1 if int(_names(home, away, n, pull, on_him, SURE)["man"]) == k else 0
+			to_him["missed"] += 1 if int(_names(home, away, n, pull, on_him, blind)["man"]) == k else 0
+	print("  the ruck names his Playmaker, of %d: %s" % [3 * LOOKS, str(to_him)])
+	_check(int(to_him["his DNA"]) > int(to_him["no DNA"]) and lost == 0, "he looks for his Playmaker first: %s, lost %d" % [str(to_him), lost])
+	_check(2 * int(to_him["a man on him"]) < int(to_him["his DNA"]), "with a man tight on him he goes to another: %s" % str(to_him))
+	_check(int(to_him["missed"]) == 3 * LOOKS, "missing the look he hits it to the Playmaker anyway: %s" % str(to_him))
 
 
 ## AC-2: Bontempelli, Legend Playmaker; Kicking 65, Handballing 60, Vision 81: on the move

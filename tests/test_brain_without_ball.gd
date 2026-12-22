@@ -17,6 +17,8 @@ const WING_SLOTS := ["WL", "WR"]
 ## Handballs given to see how many go straight to the tackler.
 const STRAYS := 1000
 const TACKLE_SEEDS := 100
+## The ball-ups the ruck's tap is watched over.
+const TAP_SEEDS := 60
 
 
 func run() -> void:
@@ -35,6 +37,7 @@ func run() -> void:
 	_t("_test_an_interceptor_goes_first_and_alike_at_every_tier")
 	_t("_test_a_man_running_to_help_stays_on_the_ground")
 	_t("_test_every_man_his_job_at_the_ball_up")
+	_t("_test_the_man_the_tap_is_meant_for_takes_it_on_the_run")
 	_t("_test_every_man_has_the_right_man")
 	_t("_test_a_new_throw_hands_the_jobs_out_again")
 	_t("_test_a_handball_can_go_straight_to_the_tackler")
@@ -159,8 +162,9 @@ func _test_the_ball_out_of_a_tackle_changes_their_jobs() -> void:
 
 ## Once somebody has the ball, the nearest man of the other side goes at him
 ## (jobs.json press, "one man pressures the carrier while the rest cover"); over
-## TACKLE_SEEDS ball-ups somebody always gets a go at him within 3 s if he stands still
-## with it, which the test makes him do. How often he is caught is printed, not tested.
+## TACKLE_SEEDS ball-ups somebody always gets a go at him within 3 s of his standing still
+## with it, which the test makes him do: he took the tap on the run, so he needs a second or
+## two to pull up. How often he is caught is printed, not tested.
 func _test_the_nearest_man_goes_at_the_holder() -> void:
 	var bb = _cls("BrainBall")
 	if bb == null or _cls("BrainPlayer") == null:
@@ -186,12 +190,15 @@ func _test_the_nearest_man_goes_at_the_holder() -> void:
 		_he_stands(w)
 		var t0: float = w.now()
 		var first := -1.0
+		var still := INF
 		var got := false
 		var most := 0
-		for n in 120:
+		for n in 240:
 			w.step()
-			if int(w.ball.mode) != bb.Mode.HELD or int(w.ball.holder) != h:
+			if int(w.ball.mode) != bb.Mode.HELD or int(w.ball.holder) != h or w.now() - still > 3.0:
 				break   # out of his hands: the next holder is another story
+			if still == INF and (w.men[h]["move"].vel as Vector2).length() < 0.2:
+				still = w.now()
 			most = maxi(most, (w.gone_at as Array).size())
 			got = got or int(w.caught_by) >= 0
 			if first < 0.0 and not (w.gone_at as Array).is_empty():
@@ -202,7 +209,7 @@ func _test_the_nearest_man_goes_at_the_holder() -> void:
 				if who.any(func(k): return (int(k) < 18) == (h < 18)):
 					bad.append("seed %d: a team-mate goes at him" % (RUCK_SEED + s))
 		if not w.ok() or first < 0.0:
-			bad.append("seed %d: nobody got to him in 3 s %s" % [RUCK_SEED + s, _said(w)])
+			bad.append("seed %d: nobody got to him in 3 s of his standing still %s" % [RUCK_SEED + s, _said(w)])
 			continue
 		when.append(first)
 		caught += 1 if got else 0
@@ -740,7 +747,7 @@ func _test_a_handball_can_go_straight_to_the_tackler() -> void:
 ## ruck and the mids after the hit going for it when first of their side and
 ## otherwise the option for the handball (BrainPlayer, his DNA chances left out here),
 ## any man first of his side to the loose ball going for it,
-## the mid his ruck means to tap it to getting moving to take it on the run (one a side at most),
+## the mid his ruck means to tap it to getting moving to take it on the run (one a side at most at the hit),
 ## the wing on the side the ball comes down joins and the other holds, both clubs
 ## alike, and nobody is given a job his position does not have before the ball
 ## is gathered. Every change is in the log once, by a job jobs.json has.
@@ -761,11 +768,13 @@ func _test_every_man_his_job_at_the_ball_up() -> void:
 		var land = null
 		var began: Array = w.men.map(func(m): return m["move"].pos)
 		var at_hit: Array = []
+		var helping: Array = []
 		for n in RUCK_MAX_STEPS + 240:
 			w.step()
 			if land == null and (w.happenings as Array).any(func(h): return str(h["kind"]) in ["hitout", "no_hitout"]):
 				land = w.ball.landing(w.ball.pos, w.ball.vel)["at"]
 				at_hit = w.men.map(func(m): return m["move"].pos)
+				helping = range(36).filter(func(k): return w.job_of(k) == "support")
 			if int(w.ball.mode) == bb.Mode.HELD:
 				break
 		if not w.ok() or land == null:
@@ -775,7 +784,10 @@ func _test_every_man_his_job_at_the_ball_up() -> void:
 		var hit := maxf(_time_of(w, "hitout"), _time_of(w, "no_hitout"))
 		var thrown := _time_of(w, "throwup")
 		var had := {}
-		var tapped := {}
+		# At the hit one man a side at most is on his run to take the tap.
+		for side in [helping.filter(func(k): return k < 18), helping.filter(func(k): return k >= 18)]:
+			if side.size() > 1:
+				bad.append("seed %d: two men of a side go to take the tap: %s" % [s, str(side)])
 		for r in log.jobs():
 			var name := str(r["job"])
 			if name != "" and not known.has(name):
@@ -798,12 +810,10 @@ func _test_every_man_his_job_at_the_ball_up() -> void:
 					want = ["contest"]
 					if not mine.is_empty() and float(mine[0][1]) < thrown - LOG_MM:
 						bad.append("seed %d: %s went in before the throw" % [s, slot])
-					# The one his ruck means to tap it to gets moving to take it on the run.
+					# The one his ruck means to tap it to gets moving to take it on the run, from the throw or
+					# once his ruck looks to him instead of the man he had meant.
 					if not names.is_empty() and names[0] == "support":
 						want = ["support"]
-						tapped[k < 18] = int(tapped.get(k < 18, 0)) + 1
-						if int(tapped[k < 18]) > 1:
-							bad.append("seed %d: two mids of a side go to take the tap" % s)
 				"WL", "WR":
 					var near: bool = float(land.y) * float((w.men[k]["move"]).pos.y) > 0.0
 					want = ["wing_join"] if near else ["wing_hold"]
@@ -829,7 +839,7 @@ func _test_every_man_his_job_at_the_ball_up() -> void:
 					bad.append("seed %d: %s joins from the far side" % [s, slot])
 				if names == ["wing_join"] and gathered - hit > 0.75 and now_at.distance_to(on) >= first.distance_to(on):
 					bad.append("seed %d: %s joins but came no closer" % [s, slot])
-			if slot in ["C", "IL", "IR"] and want == ["contest"]:
+			if slot in ["C", "IL", "IR"] and not mine.any(func(x): return x[0] == "support" and float(x[1]) <= hit + LOG_MM):
 				var edge := float(d.need("mid_nearest_m")) + float(d.need("ruck_half_width_m"))
 				furthest = maxf(furthest, then.length() - edge)
 				if then.length() - edge > 0.5 * (first.length() - edge) + STEP_EPS or then.length() < edge - STEP_EPS:
@@ -850,6 +860,71 @@ func _test_every_man_his_job_at_the_ball_up() -> void:
 				bad.append("seed %d: man %d (%s) had %s, not %s" % [s, k, slot, str(names), str(want)])
 	_check(bad.is_empty() and joins > 0, "every man does his own position's job at %d ball-ups (%d near wings joined, the last mid %.2f m short of the circle at the hit): %s" % [
 			JOB_SEEDS, joins, furthest, str(bad.slice(0, 4))])
+
+
+## The tap to a man on the run (DIR-2026-12-13-ONTHERUN: "Daicos should be reading the tap and collecting it on the
+## run, breaking out into space if possible ... he shouldnt be standing flat footed waiting for anything"). Over
+## TAP_SEEDS ball-ups both rucks have named their man before the umpire lets the ball go; the man it is meant for is
+## on the move as it is hit, has it first more often than not, going at a run, and is still running half a second
+## on. No ruck means to hit it harder than the hardest handball, and none comes down 10 m or more from the hit
+## ("theres no way a ruck tap can cause an afl ball to roll that far unimpeded", 9 Dec).
+func _test_the_man_the_tap_is_meant_for_takes_it_on_the_run() -> void:
+	var bb = _cls("BrainBall")
+	var d = _d()
+	if bb == null or d == null or _cls("BrainPlayer") == null:
+		return
+	var named := 0
+	var hits := 0
+	var his := 0
+	var hardest := 0.0
+	var lands: Array = []
+	var moving: Array = []
+	var takes: Array = []
+	var after: Array = []
+	for s in TAP_SEEDS:
+		var w = _whole(_world(_players(), RUCK_SEED + s, null, [], WORLD_GROUND, true), "the tap")
+		if w == null:
+			return
+		while w.ok() and int(w.steps) < int(w.throw_step):
+			w.step()
+		for side in [1, -1]:
+			var call: Dictionary = (w._minds[11]._shared.get("tap", {}) as Dictionary).get(side, {})
+			named += 1 if int(call.get("n", 0)) == 1 and int(call.get("man", -1)) >= 0 else 0
+		while w.ok() and w.over == "" and w.last_tap.is_empty() and _time_of(w, "no_hitout") < 0.0:
+			w.step()
+		if w.last_tap.is_empty():
+			continue
+		var tap: Dictionary = w.last_tap
+		var him := int(w._tap_to[0 if _just_now(w).any(func(h): return h[0] == "hitout" and int(h[1]) < 18) else 1])
+		if him < 0:
+			continue
+		hits += 1
+		hardest = maxf(hardest, (w._tapper.hit(tap["in"], tap["n"], (tap["n"] as Vector3) * float(tap["planned"]) + tap["body"])["vel"] as Vector3).length())
+		var down: Vector3 = w.ball.landing(w.ball.pos, w.ball.vel)["at"]
+		lands.append(Vector2(down.x - tap["from"].x, down.y - tap["from"].y).length())
+		moving.append((w.men[him]["move"].vel as Vector2).length())
+		while w.ok() and w.over == "" and int(w.ball.mode) != bb.Mode.HELD:
+			w.step()
+		if int(w.ball.holder) != him:
+			continue
+		his += 1
+		takes.append((w.men[him]["move"].vel as Vector2).length())
+		for n in 20:
+			w.step()
+		after.append((w.men[him]["move"].vel as Vector2).length() - float(takes[-1]))
+	for a: Array in [lands, moving, takes, after]:
+		a.sort()
+	if takes.is_empty():
+		_check(false, "nobody took a tap on the run")
+		return
+	print("  the tap (%d ball-ups, %d hit to somebody): it leaves the hand at up to %.1f m/s and comes down %.1f m off in the middle, %.1f at most; he is going %.1f m/s at the hit in the middle (%.1f at least), has it first %d times, going %.1f, and half a second on %.1f more (%.1f at least)" % [
+			TAP_SEEDS, hits, hardest, _median(lands), lands[-1], _median(moving), moving[0], his, _median(takes), _median(after), after[0]])
+	_check(named == 2 * TAP_SEEDS, "both rucks have named their man before the throw goes up: %d of %d" % [named, 2 * TAP_SEEDS])
+	_check(hits > TAP_SEEDS / 2 and 2 * his > hits, "the man it is meant for has it first, %d of %d" % [his, hits])
+	_check(moving.filter(func(v): return v < 1.0).size() * 10 <= hits, "he is on the move at the hit: %s" % str(moving.slice(0, 8)))
+	_check(_median(takes) > 4.0 and after.filter(func(v): return v < -0.5).size() * 10 <= his, "he takes it at a run and runs on: %.1f m/s, then %s" % [_median(takes), str(after.slice(0, 8))])
+	_check(hardest <= float(d.need("handball_most_mps")) + STEP_EPS, "no ruck means to hit it harder than a handball: %.2f m/s" % hardest)
+	_check(lands[-1] < 10.0, "none comes down 10 m or more from the hit: %.1f" % lands[-1])
 
 
 ## The other wing of man `k`'s own side.

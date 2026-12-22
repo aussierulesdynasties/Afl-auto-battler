@@ -2610,9 +2610,9 @@ func _go_with(view: BrainView, him: int, out: Dictionary) -> void:
 ## throw, so that his mids know it as the ball goes up (_shared "tap", side -> {n: which throw, man, way, off, missed}), and
 ## looks again each time he thinks until he hits it: he keeps to it while it still finds his man, and goes to
 ## another when it does not, though a man already going in has that new job to answer first (`off`: when he will have).
-## He can miss all that, as a man with the ball misses the open man, by his Vision and the Pressure of the ruck
-## against him, one look a throw: then he taps it to his playmaker regardless ("a ruck with poor Vision hits it to
-## the playmaker anyway"), or with none to his usual place.
+## He can miss all that, as a man with the ball misses the open man, by his Vision (a Tap Ruck's higher at the
+## hitout, AC-1) and the Pressure of the ruck against him, one look a throw: then he taps it to his playmaker
+## regardless ("a ruck with poor Vision hits it to the playmaker anyway"), or with none to his usual place.
 func _taps_to(view: BrainView, ground: BrainGround, dice) -> int:
 	var hit := _hit_in(view)
 	var at_hit := PackedVector2Array()
@@ -2633,7 +2633,8 @@ func _taps_to(view: BrainView, ground: BrainGround, dice) -> int:
 	var made := {"n": _this_throw(), "man": -1, "way": Vector2.ZERO, "off": -1.0, "missed": false}
 	if call.is_empty():
 		var look: float = dice.randf() if dice != null else 1.0
-		made["missed"] = _opposite >= 0 and look < miss_chance(_vision_now(view), _pressure_of(view, _opposite))
+		var sees := _vision_now(view) + _dna.boost(_id, "vision", ["Tap Ruck/hitout"])
+		made["missed"] = _opposite >= 0 and look < miss_chance(sees, _pressure_of(view, _opposite))
 	var most := -INF
 	var wild := _trial_wild()
 	for m in _winners:

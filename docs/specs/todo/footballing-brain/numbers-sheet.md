@@ -46,7 +46,7 @@ middle value is in the text, the range in the data.
 | # | Number | Measured | In data/brain |
 |---|---|---|---|
 | 0 | Throw to the ruck's hit | 1.24 s (1.12-1.45 s, 6 throws) | P1; body `throw_top_m`, `throw_top_sd_m` (fitted to it with the 2.0 m release, `throw_release_m`, an estimate) |
-| 8, 7 | Where the hit comes down (the crumbing place); its speed is set by that flight, the ball still falling as it was | 1.3 m (0.75-5.03 m, 7); a check: the ruck taps it onto the run of the mid he calls, wherever that is | P1 `tap_lands_m` |
+| 8, 7 | Where the hit comes down (the crumbing place); its speed is set by that flight, the ball still falling as it was | 1.3 m (0.75-5.03 m, 7); a check: the ruck taps it onto the run of the mid he calls, wherever that is, no harder than the hardest handball (10.4 m/s, body `handball_most_mps`; the builder's reading), so no further than about 7 m | P1 `tap_lands_m` |
 | 16 | Hit to the first man holding the ball | 0.52 s (0.04-3.24 s, 8) | P1 |
 | 16 | Hit to his kick or handball | 2.2 s (1.0-4.4 s, 6; 5 kicks, 1 handball) | P1 |
 | 30 | Mids at the throw | 6.7 m (4.8-8.6 m, 34), on or just outside the 10 m circle | P1; C, IL, IR |
