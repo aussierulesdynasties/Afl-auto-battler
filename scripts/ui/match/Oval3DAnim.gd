@@ -2146,7 +2146,7 @@ func ball_at(i: int) -> Vector3:
 	if t >= c:
 		return xf * _limb(p, str(m["limb"]))
 	if m.has("ball"):
-		return (_film_ball(o, p, m)[0] as Vector3)
+		return (_film_ball(i, o, p, m)[0] as Vector3)
 	if str(o["kind"]) == "handball":
 		var palms := _palms(p)
 		var hold: Vector3 = palms[1] if str(m["limb"]) == "hand_l" else palms[0]
@@ -2189,7 +2189,7 @@ func ball_at(i: int) -> Vector3:
 ## A clip read off footage has the filmed ball: [where it is, the way its long axis points], in the world.
 ## In his hand it is where the film has it in that hand; let go, it takes the film's path from there to the
 ## top of his boot. It eases from between his palms, where he carried it, over BALL_EASE.
-func _film_ball(o: Dictionary, p: Dictionary, m: Dictionary) -> Array:
+func _film_ball(i: int, o: Dictionary, p: Dictionary, m: Dictionary) -> Array:
 	var b: Dictionary = m["ball"]
 	var held: Array = b["held"]
 	var drop: Array = b["drop"]
@@ -2214,7 +2214,7 @@ func _film_ball(o: Dictionary, p: Dictionary, m: Dictionary) -> Array:
 		o["let_go"] = hand * (_film_row(held, go)[0] as Vector3) - (_film_row(drop, 0.0)[0] as Vector3)
 	var d := _film_row(drop, f - go)
 	var u := clampf((f - go) / maxf(drop.size() - 1, 1.0), 0.0, 1.0)
-	var miss: Vector3 = (m["at"] as Vector3) - (_film_row(drop, drop.size() - 1.0)[0] as Vector3)
+	var miss := _contact(i, m) - (_film_row(drop, drop.size() - 1.0)[0] as Vector3)
 	return [xf * ((d[0] as Vector3) + (o["let_go"] as Vector3).lerp(miss, u)), xf.basis * (d[1] as Vector3)]
 
 
@@ -2281,7 +2281,7 @@ func ball_axis(i: int) -> Vector3:
 	var p: Dictionary = players[i]
 	var m: Dictionary = _moments[str(o["anim"])]
 	if m.has("ball"):
-		return _film_ball(o, p, m)[1]
+		return _film_ball(i, o, p, m)[1]
 	var xf := (p["node"] as Node3D).transform
 	var fwd := xf.basis.z
 	fwd.y = 0.0

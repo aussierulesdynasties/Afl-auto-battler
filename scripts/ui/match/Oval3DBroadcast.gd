@@ -865,7 +865,7 @@ func _close_kick() -> bool:
 func _replay_side() -> float:
 	if not _close_kick():
 		return 0.0
-	var wants: Array[Vector3] = []   # each picture's ball (twice, it counts double), hips and head
+	var wants: Array[Vector3] = []   # each picture's ball (twice, it counts double), thighs and head
 	var men: Array = []              # ...the men near him in it
 	var times: Array[int] = []       # ...and what it counts
 	var kick: Vector3 = _replay[0]["kick"]
@@ -888,7 +888,8 @@ func _replay_side() -> float:
 		for g in at.slice(1):
 			if g.distance_to(at[0]) < REPLAY_MEN:
 				by.append(oval.global_transform * g)
-		for want in [ball, ball, hips + Vector3.UP * 0.85, hips + Vector3.UP * 1.7]:
+		# His thighs, not his hips: seen only just over a man's head, he counts as hidden.
+		for want in [ball, ball, hips + Vector3.UP * 0.6, hips + Vector3.UP * 1.7]:
 			wants.append(want)
 			men.append(by)
 			times.append(REPLAY_STRIKE_X if strike else 1)

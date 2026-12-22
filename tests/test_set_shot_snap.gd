@@ -311,6 +311,8 @@ func _test_drawn(foot: String) -> void:
 	var ball_was := Quaternion()
 	var flying := false
 	var way := Vector3.ZERO     # the way it flies
+	var leap := 0.0             # the furthest the ball goes in a picture, out of his hand and on to his boot
+	var ball_at := Vector3.INF
 	var was := {}
 	for i in range(1500):
 		s.step()
@@ -358,6 +360,9 @@ func _test_drawn(foot: String) -> void:
 			turn = q.get_axis() * q.get_angle()
 			var line: Vector2 = (s.director.ball["to"] as Vector2) - (s.director.ball["from"] as Vector2)
 			way = Vector3(line.x, 0.0, line.y).normalized()
+		if ball_at != Vector3.INF and not flying:
+			leap = maxf(leap, s.oval.ball.global_position.distance_to(ball_at))
+		ball_at = s.oval.ball.global_position
 		flying = last > 1.0 and str(s.director.ball["mode"]) == "flight"
 		ball_was = s.oval.ball.quaternion
 	_check(first >= 0.0 and first < 0.15, "the run-up plays from its start (from %.2f s)" % first)
@@ -375,6 +380,8 @@ func _test_drawn(foot: String) -> void:
 	_check(absf(rad_to_deg(turn.length()) - 5.75 * 360.0 * pace) < 6.0, "the ball spins as filmed (%.0f degrees in a frame)" % rad_to_deg(turn.length()))
 	_check(turn.normalized().dot(way.cross(Vector3.UP)) > 0.5 and turn.normalized().dot(way) * hand > 0.7,
 			"the ball turns over backwards and to his own side (%s)" % turn.normalized())
+	# It leaves his boot at 0.9 m a picture; aimed at the wrong spot it fell behind him and leapt 1.8 m to the boot.
+	_check(leap < 1.0, "the ball falls on to his boot, no leap (%.2f m in a frame at most)" % leap)
 	_check(hands < 0.35, "the ball is in his hands until he lets it go (%.2f m)" % hands)
 	var slid := 0.0
 	for q in plant:
