@@ -152,15 +152,16 @@ func _test_half_way_through_a_move(which: String) -> void:
 	if which == "a spill with no chase":
 		(s.director.events[s.TACKLE] as Dictionary).erase("run_down")
 	s.drawn_move = "stop_run"
-	var m := {"was": {}, "turn": 0.0, "in": {}, "out": {}}
+	var m := {"was": {}, "turn": 0.0, "in": {}, "out": {}, "let_go": INF}
 	await _play(s, 400, func(_k: int) -> void:
 		for i in [s.who, s.victim]:
 			var skel: Skeleton3D = s.oval.players[i]["skel"]
 			var q := (skel.global_transform * skel.get_bone_global_pose(skel.find_bone("pelvis"))).basis.get_rotation_quaternion()
 			if s.take(i) != "":
-				m["in"][i] = true
+				m["in"][i] = s.take_t(i)
 			elif m["in"].has(i):
 				m["out"][i] = int(m["out"].get(i, 0)) + 1
+				m["let_go"] = minf(m["let_go"], m["in"][i])
 				if m["out"][i] <= 2:
 					m["turn"] = maxf(m["turn"], rad_to_deg((m["was"][i] as Quaternion).angle_to(q)))
 			m["was"][i] = q)
@@ -170,6 +171,9 @@ func _test_half_way_through_a_move(which: String) -> void:
 		return
 	_check(s.half_way.values() == [true, true] and m["out"].size() == 2, "%s: both men are drawn in the move, taken, and let go" % which)
 	_check(m["turn"] < 10.0, "%s: nobody spins as it ends (%.0f degrees in a picture)" % [which, m["turn"]])
+	if which == "spill" and _have_it(s):
+		var up := float(s.oval.anim._pairs[TAKE].get("up_s", s.oval.anim._pairs[TAKE]["length_s"]))
+		_check(m["let_go"] > up - 0.1, "%s: nobody is let go before he is up (%.2f s into it, up at %.2f)" % [which, m["let_go"], up])
 
 
 ## Without the private clips the same tackle plays an older take and comes to the same.

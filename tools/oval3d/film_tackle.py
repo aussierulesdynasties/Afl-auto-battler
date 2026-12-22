@@ -10,8 +10,8 @@ the first key with a hand on him (left out: the contact): from there on the two 
 last key with the ball in his hands: there it comes out, where, how fast and turning how the film has it.
 A film that stops with a man on the ground needs his get-up from another film, read the same way: WHO in GETUP.json
 from START seconds in it, where he is nearest the way the first film leaves him. It is turned and moved onto him, and
-what the two are apart, in place and in speed, is given back over EASE. "lie=S" has him lie S seconds first, the join
-easing over the lying. With none, the pair ends where the film does and has no "up_s": it is for looking at, not for a
+what the two are apart, in place and in speed, is given back over EASE, and an arm or a leg that would go under the grass
+on the way is lifted out of it. "lie=S" has him lie S seconds first, the join easing over the lying. With none, the pair ends where the film does and has no "up_s": it is for looking at, not for a
 match.
 Writes NAME_tackler and NAME_tacklee into the .glb (its other clips are kept), NAME's entry into the first .json and the
 filmed ball into the second (see BALL below). The two clips share an origin, a clock and
@@ -21,6 +21,7 @@ hips carry the travel. The .glb is on the MetaHuman skeleton: publish it with to
 import argparse
 import json
 import os
+import re
 import struct
 
 import numpy as np
@@ -28,13 +29,15 @@ import numpy as np
 FPS = 30.0
 EASE = 0.4          # s: from the film's last pose into the get-up
 STANDS = 0.9        # of his full hip height: he is on his feet
-TAIL = 0.6          # s: they stand on after both are up
+TAIL = 0.6          # s: at most this much of the films after both are up
 # NAME's entry in the ball file. Held: "hz", "hand" and, key by key up to the knock, "off" (m) and "axis" (the way its
 # long axis points), both against that hand. Knocked out: "out_s" (clip s), "out_at" (m), "out_vel" (m/s) and "out_spin"
 # (rad/s about that axis, right-handed), on the clips' own ground (y up, the run along +z) at the pace it was filmed at.
 BALL = ("hz", "hand", "off", "axis", "out_s", "out_at", "out_vel", "out_spin")
 G = 9.81
 FLY = 8             # keys after the knock its speed and spin are read over (it must still be in the air)
+SKIN = 0.01         # m: skin this far under the grass is let be on the way
+LIMBS = [[b + s for b in x] for s in ("_l", "_r") for x in (("thigh", "calf", "foot"), ("upperarm", "lowerarm", "hand"))]
 FIT = ["pelvis", "spine_03", "head"] + [b + s for b in ["upperarm", "lowerarm", "hand", "thigh", "calf", "foot", "ball"] for s in ("_l", "_r")]
 BODY = "assets/oval3d/player_mh.glb"
 
@@ -49,9 +52,11 @@ def load(path):
 def read(j, b, i):
     a = j["accessors"][i]
     v = j["bufferViews"][a["bufferView"]]
-    assert a["componentType"] == 5126 and "byteStride" not in v
+    kind = np.dtype({5121: "u1", 5123: "<u2", 5126: "<f4"}[a["componentType"]])
     c = {"SCALAR": 1, "VEC3": 3, "VEC4": 4, "MAT4": 16}[a["type"]]
-    return np.frombuffer(b, "<f4", a["count"] * c, v.get("byteOffset", 0) + a.get("byteOffset", 0)).reshape(-1, c).astype(float)
+    step = v.get("byteStride", c * kind.itemsize)
+    x = np.ndarray((a["count"], c), kind, b, v.get("byteOffset", 0) + a.get("byteOffset", 0), (step, kind.itemsize)).astype(float)
+    return x / np.iinfo(kind).max if a.get("normalized") else x
 
 
 def mul(a, b):
@@ -136,6 +141,35 @@ class Skeleton:
     def at(self, b):
         return self.names.index(b)
 
+    def skin(self):
+        """Each bone's outermost skin, against that bone: {bone: places}. Read once."""
+        if not hasattr(self, "_skin"):
+            joints = self.j["skins"][0]["joints"]
+            ib = read(self.j, self.b, self.j["skins"][0]["inverseBindMatrices"]).reshape(-1, 4, 4)
+            some = {}
+            for n in self.j["nodes"]:
+                if "mesh" not in n or n.get("skin") != 0:
+                    continue
+                for pr in self.j["meshes"][n["mesh"]]["primitives"]:
+                    v, b, w = (read(self.j, self.b, pr["attributes"][x]) for x in ("POSITION", "JOINTS_0", "WEIGHTS_0"))
+                    own = b[np.arange(len(b)), w.argmax(1)].astype(int)
+                    for i in np.unique(own):
+                        some.setdefault(i, []).append((np.c_[v[own == i], np.ones((own == i).sum())] @ ib[i])[:, :3])
+            ways = np.random.default_rng(1).normal(size=(60, 3))
+            self._skin = {}
+            for i, v in some.items():
+                v = np.concatenate(v)
+                self._skin[self.at(self.j["nodes"][joints[i]]["name"])] = v[np.unique((v @ ways.T).argmax(0))]
+        return self._skin
+
+    def under(self, b):
+        """The bones that hang on b, and b."""
+        out = {self.at(b)}
+        for i, p in enumerate(self.par):      # parents come first
+            if p in out:
+                out.add(i)
+        return out
+
 
 def film(sk, js, who):
     """A man of a FILM.json, key by key: world places and turns."""
@@ -185,6 +219,62 @@ def bend(q1, q0):
     return turn_of(mul(q1, inv(q0)))
 
 
+def deep(sk, P, Q, bones):
+    """The skin on these bones in one pose, and how far under the grass its lowest point is."""
+    v = np.concatenate([P[b] + rot(Q[b], sk.skin()[b]) for b in bones if b in sk.skin()])
+    return v, max(0.0, -v[:, 1].min())
+
+
+def off_the_grass(sk, P, Q, u, first, U, H):
+    """The join, key by key (u: 0 to 1 over it), with no arm or leg further under the grass than the pose it comes from
+    (first) and the get-up's own (U, H) have it: hip or shoulder, knee or elbow and ankle or wrist give as little as does it."""
+    P, Q, most = P.copy(), Q.copy(), 0.0
+    for limb in LIMBS:
+        at = [sk.at(b) for b in limb]
+        hang = [sk.under(b) for b in limb]
+        part = [sorted(hang[0] - hang[1]), sorted(hang[1] - hang[2]), sorted(hang[2])]
+        x = np.zeros(9)
+        for k in range(1, len(u)):
+            if u[k] >= 1:
+                break
+            got = [deep(sk, P[k], Q[k], b) for b in part]
+            lets = [max(SKIN, (1 - u[k]) * deep(sk, first[0], first[1], b)[1] + u[k] * deep(sk, U[k], H[k], b)[1]) for b in part]
+            if all(g[1] <= l for g, l in zip(got, lets)):
+                x = np.zeros(9)
+                continue
+            most = max(most, max(g[1] - l for g, l in zip(got, lets)))
+            hip, knee, foot = P[k][at]
+
+            def put(x):
+                a = turn_by(x[:3])
+                b = mul(turn_by(x[3:6]), a)
+                c = mul(turn_by(x[6:]), b)
+                kn = hip + rot(a, knee - hip)
+                fo = kn + rot(b, foot - knee)
+                return (a, b, c), kn, fo, (hip + rot(a, got[0][0] - hip), kn + rot(b, got[1][0] - knee), fo + rot(c, got[2][0] - foot))
+
+            def cost(x):
+                turns, _, fo, skin = put(x)
+                low = [20 * np.maximum(0, -l - v[:, 1]) for v, l in zip(skin, lets)]
+                return np.concatenate(low + [0.1 * x, 0.1 * turn_of(turns[2]), 0.5 * (fo - foot)[[0, 2]]])
+            r, damp = cost(x), 1e-3
+            for _ in range(60):
+                J = np.stack([(cost(x + 1e-5 * e) - r) / 1e-5 for e in np.eye(9)], 1)
+                y = x - np.linalg.solve(J.T @ J + damp * np.eye(9), J.T @ r)
+                r2 = cost(y)
+                if r2 @ r2 < r @ r:
+                    x, r, damp = y, r2, max(damp / 5, 1e-6)
+                else:
+                    damp *= 5
+            turns, kn, fo, _ = put(x)
+            new = P[k].copy()
+            for g, about, to, q in zip(part, (hip, knee, foot), (hip, kn, fo), turns):
+                new[g] = to + rot(q, P[k][g] - about)
+                Q[k][g] = mul(q, Q[k][g])
+            P[k] = new
+    return P, Q, most
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("film")
@@ -219,7 +309,7 @@ def main():
         if not getattr(a, role):
             print("%s: NO GET-UP, he ends where the film leaves him, hips %.2f m up" % (role, P[-1, pel, 1]))
             continue
-        spec = getattr(a, role).split(":")
+        spec = re.split(r":(?![/\\])", getattr(a, role))      # not at a drive letter
         lie = [float(s[4:]) for s in spec if s.startswith("lie=")]
         lie = int(round(lie[0] * FPS)) if lie else 0
         U, H = film(sk, json.load(open(spec[0])), spec[1])
@@ -249,13 +339,17 @@ def main():
         ws = -pace(*Q[:-4:-1, pel], bend) - pace(*H[:3, pel], bend)
         q[:, pel] = mul(inv(root_q), mul(turn_by(wo * h0 + ws * h1), H[:, pel]))
         U2, H2 = sk.pose(q, rot(inv(root_q), hip - root_t))
+        U2, H2, sunk = off_the_grass(sk, U2, H2, u, (P[-1], Q[-1]), U, H)
         men[role] = (np.concatenate([P, U2[1:]]), np.concatenate([Q, H2[1:]]))
         y = men[role][0][:, pel, 1]
         stand = y[-1]
         low = np.nonzero(y[film_end:] < STANDS * stand)[0]
         up[role] = film_end + (low[-1] + 1 if len(low) else 0)
-        print("%s: get-up %s from %s s after %.2f s lying, %.3f m from the film's last pose, up at %.2f s, hips %.2f m" % (role, spec[0], spec[2], lie / FPS, miss, up[role] / FPS, stand))
+        print("%s: get-up %s from %s s after %.2f s lying, %.3f m from the film's last pose, lifted %.3f m out of the grass on the way, up at %.2f s, hips %.2f m"
+              % (role, spec[0], spec[2], lie / FPS, miss, sunk, up[role] / FPS, stand))
     n = max(up.values()) + int(TAIL * FPS) + 1 if up else js["frames"]
+    # Both up, it ends with the shorter film: he would stop dead in his stride, and the other walk into him.
+    n = max(min([n] + [len(P) for P, _ in men.values()]), max(up.values()) + 1) if up else n
     for r, (P, Q) in men.items():
         # The first one up stands as his get-up leaves him until the other is up too.
         short = max(0, n - len(P))

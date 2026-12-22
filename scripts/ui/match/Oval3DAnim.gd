@@ -1528,7 +1528,7 @@ func _step_pair(i: int, p: Dictionary, dt: float, vel := Vector2.ZERO) -> void:
 	var up := float(pr["up"])
 	if not director._on_feet(i):
 		up = INF
-	elif float(pr["c"]) >= float(pr["cs"]):
+	elif float(pr["c"]) >= float(pr["cs"]) and not pr.has("film"):      # that early in a filmed get-up he is still down
 		up -= UP_EARLY
 	if float(pr["c"]) >= float(pr["len"]) or (float(pr["c"]) >= minf(up, float(pr["up"])) and vel.length() > MOVE_OFF):
 		_leave(i)
