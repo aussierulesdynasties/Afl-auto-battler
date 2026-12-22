@@ -2979,7 +2979,7 @@ func _my_best(best: Dictionary) -> Control:
 		var gone := UiKit.lbl("%s: %s" % [str(best["name"]), str(best["line"])], UiKit.SECONDARY, UiKit.TEXT)
 		gone.name = "MyBest"
 		return gone
-	var b := UiParts.player_row(p, GameState.my_club, str(best["line"]))
+	var b := UiParts.player_row(p, GameState.my_club, str(best["line"]).replace(", ", " · "))
 	b.name = "MyBest"
 	b.row.add_child(UiKit.plate(MatchNotes.rating_text(float(best["rating"])), "Rating"))
 	b.pressed.connect(func(): PlayerSheet.open(self, p))
