@@ -196,7 +196,7 @@ static func _open_rules(host: Control) -> void:
 	UiParts.foot(box["footer"], null, [ok], UiKit.view_width(host) >= WIDE)
 
 
-## Everyone on the list, by name, each with his Leadership: two or three to a
+## Everyone on the list, by surname, each with his Leadership: two or three to a
 ## row on a wide screen. A tap names him to this spot (and takes him out of
 ## another), or clears the spot.
 static func _open_picker(host: Control, sheet: Dictionary, state: Dictionary, done: Callable, i: int) -> void:
@@ -217,7 +217,10 @@ static func _open_picker(host: Control, sheet: Dictionary, state: Dictionary, do
 				want_captain = false
 	pb.add_child(UiKit.sheet_title("Choose a captain" if want_captain else "Choose a vice-captain"))
 	var people := GameState.my_list.duplicate()
-	people.sort_custom(func(a, b): return GameDB.player_display_name(a) < GameDB.player_display_name(b))
+	var by_name := func(p: Dictionary) -> String:
+		var whole := GameDB.player_display_name(p)
+		return "%s %s" % [UiKit.name_forms(whole)[-1], whole]
+	people.sort_custom(func(a, b): return str(by_name.call(a)) < str(by_name.call(b)))
 	var draft: Array = state["draft"]
 	var here := {}
 	for s in draft:

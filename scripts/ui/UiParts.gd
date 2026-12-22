@@ -354,28 +354,72 @@ static func form_pills(results: String) -> HBoxContainer:
 	return h
 
 
+## The shortest bar two values can still be compared by.
+const BAR_LEAST := 64.0
+
+
 ## A stat as a bar: its name, how much of the most it could be, its figure at the
 ## end. A column of them lines up when they share `name_w`. The parts are "Name",
-## "Meter" and "Value".
+## "Meter" and "Value". Where the name leaves a bar beside it shorter than BAR_LEAST (the
+## largest text, or a row only `room` wide), the bar runs under the name instead.
 static func bar_row(what: String, value: String, share: float, ink := UiKit.AUTO_COLOUR,
-		name_w := 132.0) -> HBoxContainer:
+		name_w := 132.0, fs := UiKit.BODY, room := INF) -> HBoxContainer:
 	var h := UiKit.hbox(UiKit.Space.ROOM)
 	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	h.custom_minimum_size.y = float(UiKit.px(26))
-	var n := UiKit.ellipsis(what, UiKit.BODY, UiKit.TEXT)
+	h.custom_minimum_size.y = float(UiKit.px(roundi(fs * 1.62)))
+	var n := UiKit.ellipsis(what, fs, UiKit.TEXT)
 	n.name = "Name"
-	n.size_flags_horizontal = Control.SIZE_FILL
-	n.custom_minimum_size.x = float(UiKit.px(name_w))
-	h.add_child(n)
 	var m := UiKit.meter(share, UiKit.label_ink() if ink == UiKit.AUTO_COLOUR else ink, 9.0)
 	m.name = "Meter"
-	h.add_child(m)
-	var v := UiKit.line(value, UiKit.BODY, UiKit.TEXT, true)
+	var left := room - UiKit.px(name_w) - UiKit.px(28) - UiKit.Space.ROOM * 2.0
+	if name_w > 100.0 and (UiKit.text_scale > 1.2 or left < BAR_LEAST):
+		var both := UiKit.vbox(0)
+		both.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		both.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		both.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		both.add_child(n)
+		both.add_child(m)
+		h.add_child(both)
+	else:
+		n.size_flags_horizontal = Control.SIZE_FILL
+		n.custom_minimum_size.x = float(UiKit.px(name_w))
+		h.add_child(n)
+		h.add_child(m)
+	var v := UiKit.line(value, fs, UiKit.TEXT, true)
 	v.name = "Value"
 	v.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	v.custom_minimum_size.x = float(UiKit.px(28))
 	h.add_child(v)
 	return h
+
+
+## Rows down a column, as many as fit whole in the room it is given: the ones with no room
+## are left out, last first. Its width is its widest row's; it asks for no height.
+class FitRows extends Container:
+	## The room between two rows.
+	var gap := 0.0
+
+	func _init(p_gap := 0.0) -> void:
+		gap = p_gap
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		size_flags_vertical = Control.SIZE_EXPAND_FILL
+
+	func _get_minimum_size() -> Vector2:
+		var w := 0.0
+		for c in get_children():
+			w = maxf(w, (c as Control).get_combined_minimum_size().x)
+		return Vector2(w, 0.0)
+
+	func _notification(what: int) -> void:
+		if what != NOTIFICATION_SORT_CHILDREN:
+			return
+		var y := 0.0
+		for c: Control in get_children():
+			var h := c.get_combined_minimum_size().y
+			c.visible = y + h <= size.y + 0.5
+			fit_child_in_rect(c, Rect2(0.0, y, size.x, h))
+			y += h + gap
 
 
 ## A stat over its own bar, for two or three side by side: its name and its figure on one
@@ -468,13 +512,24 @@ static func stake(what: String, words: String, when: String, ink: Color) -> HBox
 ## A stake's icon against SECONDARY text, and the width of its line.
 const STAKE_ICON := 19
 const STAKE_STROKE := 2.3
+## The least room a side's "when it holds" asks for: in less it runs on to a second line.
+const HOLDS_W := 118.0
+
+
+## True where two columns of words side by side are too narrow to read: the largest text on
+## a phone.
+static func one_column() -> bool:
+	var loop := Engine.get_main_loop() as SceneTree
+	return UiKit.text_scale > 1.2 and loop != null and loop.root.get_visible_rect().size.x < 600.0
 
 
 ## A choice's two sides: what it gains on the left, what it costs on the right, a hairline
-## between them (one over the other when not `beside`). `gain` and `cost` are lines for
-## stake(): [[what, words, when], ...]; `gain_when` and `cost_when` say when that side of it
-## holds ("In September"). The columns are named "Gain" and "Cost", their headings "Mark".
+## between them (one over the other when not `beside`, or in one_column()). `gain` and `cost`
+## are lines for stake(): [[what, words, when], ...]; `gain_when` and `cost_when` say when that
+## side of it holds ("In September"). The columns are named "Gain" and "Cost", their headings
+## "Mark".
 static func stakes(gain: Array, cost: Array, beside := true, gain_when := "", cost_when := "") -> BoxContainer:
+	beside = beside and not one_column()
 	var cols := BoxContainer.new()
 	cols.name = "Stakes"
 	cols.vertical = not beside
@@ -503,8 +558,12 @@ static func stakes(gain: Array, cost: Array, beside := true, gain_when := "", co
 		mark.name = "Mark"
 		head.add_child(mark)
 		if str(side[2]) != "":
-			var when := UiKit.line(str(side[2]), UiKit.SECONDARY, UiKit.TEXT)
+			var holds := str(side[2])
+			var when := UiKit.lbl(holds, UiKit.SECONDARY, UiKit.TEXT)
 			when.name = "Holds"
+			when.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			when.custom_minimum_size.x = minf(HOLDS_W, UiKit.FONT.get_string_size(holds,
+					HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.px(UiKit.SECONDARY)).x + 1.0)
 			head.add_child(when)
 		col.add_child(head)
 		for s in side[3]:
