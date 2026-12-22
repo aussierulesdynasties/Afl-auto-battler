@@ -19,8 +19,10 @@ func run() -> void:
 	_t("_test_line_up")
 	for foot in ["R", "L"]:
 		await _t("_test_drawn", [foot])
-	await _t("_test_replay", ["R", Vector2.INF])
-	await _t("_test_replay", ["L", Vector2(5.0, 25.0)])
+	# The kick falls between two pictures, sooner or later after the one before it from mark to mark.
+	for spot in [Vector2.INF, Vector2(5.0, 25.0)]:
+		for foot in ["R", "L"]:
+			await _t("_test_replay", [foot, spot])
 	print(Ran.line("Set shot snap", self))
 
 
@@ -148,6 +150,7 @@ func _test_replay(foot: String, spot: Vector2) -> void:
 	var s = _stage(0, foot == "L", "pocket", true, foot, spot)
 	var clip := Oval3DAnim.SNAP_LEFT if foot == "L" else Oval3DAnim.SNAP
 	var boot_bone := "ball_l" if foot == "L" else "ball_r"
+	var name := "%s foot%s" % [foot, "" if spot == Vector2.INF else " from %d m out, %d across" % [spot.x, spot.y]]
 	var world := SubViewport.new()
 	world.own_world_3d = true
 	(Engine.get_main_loop() as SceneTree).root.add_child(world)
@@ -201,14 +204,14 @@ func _test_replay(foot: String, spot: Vector2) -> void:
 			var after: Vector3 = s.oval.players[s.who]["ring"].global_position
 			back = Vector2(after.x, after.z).distance_to(Vector2(s.bone("pelvis").x, s.bone("pelvis").z))
 			break
-	_check(back < 0.25, "his ring is under him again after the replay (%.2f m off)" % back)
-	_check(seen and near < 0.05, "the replay has him where he kicked it (%.2f m off)" % near)
-	_check(shown, "the replay has all of him in the picture as he kicks and follows through")
-	_check(ball, "the replay has the ball in the picture all the way")
+	_check(back < 0.25, "%s: his ring is under him again after the replay (%.2f m off)" % [name, back])
+	_check(seen and near < 0.05, "%s: the replay has him where he kicked it (%.2f m off)" % [name, near])
+	_check(shown, "%s: the replay has all of him in the picture as he kicks and follows through" % name)
+	_check(ball, "%s: the replay has the ball in the picture all the way" % name)
 	_check(struck > 0 and clear * 3 >= struck * 2,
-			"the replay sees him strike it, past the posts and the men (%d of %d pictures)" % [clear, struck])
-	_check(under < 0.1, "the replay has his ring under him (%.2f m off)" % under)
-	_check(boot < 0.4, "the replay has the ball at his boot (%.2f m off)" % boot)
+			"%s: the replay sees him strike it, past the posts and the men (%d of %d pictures)" % [name, clear, struck])
+	_check(under < 0.1, "%s: the replay has his ring under him (%.2f m off)" % [name, under])
+	_check(boot < 0.26, "%s: the replay has the ball at his boot (%.2f m off)" % [name, boot])
 	s.give_back()
 	world.queue_free()
 

@@ -572,7 +572,9 @@ func _record() -> void:
 		if _score_t < 0.0:
 			_rec_k = -1
 			_kick_t = -1.0
-	else:
+	var at: float = now
+	var ball: Transform3D = oval.ball.transform
+	if not s.is_empty():
 		var k := int(s["k"])
 		if k != _rec_k:
 			_rec_k = k
@@ -581,7 +583,15 @@ func _record() -> void:
 			_rec_x = (s["to"] as Vector2).x
 		var phase := str(s["phase"])
 		if phase == "flight" and _kick_t < 0.0:
-			_kick_t = now
+			# A filmed kick (Oval3DAnim.BALLS) since the last frame: his boot is drawn where it met the ball,
+			# the ball already on its way. Kept as the two of them met, or the slow replay has it leave
+			# before he gets to it. Any other kick's ball is still drawn on his boot now (launching).
+			var b: Dictionary = d.ball
+			if str(b.get("mode", "")) == "flight" and oval.anim.launching() < 0 and not _rec.is_empty():
+				at = maxf(now - float(b["t"]), float(_rec[-1]["t"]) + 0.001)
+				var gone: Vector2 = (b["pos"] as Vector2) - (b["from"] as Vector2)
+				ball.origin -= Vector3(gone.x, float(b["h"]) - float(b["h0"]), gone.y)
+			_kick_t = at
 		if (phase == "emit" or phase == "celebrate") and _score_t < 0.0:
 			_score_t = now
 	if _score_t >= 0.0 and now > _score_t + REPLAY_AFTER + 0.1:
@@ -600,7 +610,7 @@ func _record() -> void:
 		# spot, the root never moves.
 		men.append([((f as Dictionary)["node"] as Node3D).transform, rots, skel.get_bone_pose_position(skel.find_bone("pelvis")),
 				((f as Dictionary)["ring"] as Node3D).position])
-	_rec.append({"t": now, "men": men, "ball": oval.ball.transform})
+	_rec.append({"t": at, "men": men, "ball": ball})
 
 
 ## Every figure a replay redraws: the players, the umpires and the clubs' trainers and runners
@@ -619,7 +629,7 @@ func _after_score() -> void:
 	for r in _rec:
 		if float(r["t"]) >= _kick_t - REPLAY_BEFORE and float(r["t"]) <= _score_t + REPLAY_AFTER:
 			clip.append(r)
-		if kick == Vector3.INF or float(r["t"]) < _kick_t:
+		if kick == Vector3.INF or float(r["t"]) <= _kick_t:
 			kick = (r["ball"] as Transform3D).origin
 	_rec_k = -1
 	_rec.clear()
@@ -859,7 +869,7 @@ func _replay_side() -> float:
 		for g in at.slice(1):
 			if g.distance_to(at[0]) < REPLAY_MEN:
 				by.append(oval.global_transform * g)
-		for want in [ball, ball, hips + Vector3.UP, hips + Vector3.UP * 1.7]:
+		for want in [ball, ball, hips + Vector3.UP * 0.85, hips + Vector3.UP * 1.7]:
 			wants.append(want)
 			men.append(by)
 	var best := 0.0
