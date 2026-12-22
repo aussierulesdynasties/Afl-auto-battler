@@ -104,6 +104,9 @@ def run(pic,orig,rows):
             # one level line from side to side under the orange
             out=o.copy(); f=out[:,:N]; top=f[:349]; top[:]=cols[0]; z=f[349:392]; orange=((z-cols[0])**2).sum(2)<((z-cols[1])**2).sum(2); z[orange]=cols[1]; edge=nd.binary_dilation(orange,iterations=3)&(((z-cols[2])**2).sum(2)>40**2); z[edge]=cols[1]
             A[y:y+N,x:x+2*N]=out.round().astype('u1'); print(c); continue
+        if c=='PAD':
+            # the white back runs out to the armholes: the game draws their black binding right round (kits_today.csv)
+            b=A[y:y+N,x+N:x+2*N]; b[157:310,:284]=cols[1]; b[157:310,738:]=cols[1]; print(c); continue
         if c+'_flat' in globals(): A[y:y+N,x:x+2*N]=flat(c,cols).round().astype('u1'); continue
         if c not in globals() or c in ('N','C','X','Y','SS'): continue
         F,B,marks,move=globals()[c](o,cols); out=np.concatenate([paint(F,cols),paint(B,cols)],1)
