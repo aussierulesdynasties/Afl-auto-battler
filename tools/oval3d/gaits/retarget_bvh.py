@@ -185,14 +185,16 @@ def main():
                         y += math.pi
                 raw_y.append(y)
             kk = int(round(0.15 * src_fps))
-            def smooth(a, i):
-                # As many frames after as before, fewer towards the take's ends: with none after to
-                # match, a start's last 4 frames lagged his hips by up to 0.45 m, and the match put
-                # him back there in one frame as the clip ended (2026-12-23).
-                k = min(kk, i, len(a) - 1 - i)
-                return sum(a[i - k:i + k + 1]) / (2 * k + 1)
-            sm_x = [smooth([p[0] for p in raw_p], i) for i in range(len(raw_p))]
-            sm_y = [smooth([p[1] for p in raw_p], i) for i in range(len(raw_p))]
+            def smooth(a, i, even=False):
+                lo, hi = max(0, i - kk), min(len(a), i + kk + 1)
+                if even:
+                    # No more frames before than there are after: a start runs to the take's last frame,
+                    # and with none after to match, its last 4 lagged his hips by up to 0.45 m. The match
+                    # put him back there in one frame as the clip ended (2026-12-23).
+                    lo = max(lo, 2 * i - (len(a) - 1))
+                return sum(a[lo:hi]) / (hi - lo)
+            sm_x = [smooth([p[0] for p in raw_p], i, True) for i in range(len(raw_p))]
+            sm_y = [smooth([p[1] for p in raw_p], i, True) for i in range(len(raw_p))]
             sm_w = [smooth(raw_y, i) for i in range(len(raw_y))]
             def path_at(fr):
                 x = min(max(fr - ta, 0.0), len(sm_x) - 1.0)
