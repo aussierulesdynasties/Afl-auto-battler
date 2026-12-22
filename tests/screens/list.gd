@@ -60,13 +60,9 @@ static func list_page(t: SceneTree, under: Node = null) -> Control:
 	return S.find(t, "ListPage", under)
 
 
-## The Best 22 board, and its oval.
+## The Best 23 board (TeamBuilder, read-only), on a phone and a PC.
 static func best22_board(t: SceneTree, under: Node = null, hidden := false) -> Control:
 	return S.find(t, "Best22Board", under, hidden)
-
-
-static func best22_oval(t: SceneTree, under: Node = null, hidden := false) -> Control:
-	return S.find(t, "Best22Oval", under, hidden)
 
 
 ## How we stack up: the facts block and the line standings.

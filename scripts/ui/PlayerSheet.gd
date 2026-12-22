@@ -707,7 +707,7 @@ static func _trust(v: VBoxContainer, p: Dictionary) -> void:
 	var want := RelationsView.ambition(GameState, p) if mine else {}
 	if not mine and temps.is_empty() and ties.is_empty():
 		return
-	var block := UiKit.vbox(UiKit.Space.TIGHT)
+	var block := UiKit.vbox(UiKit.GAP)
 	block.name = "ProfileRelations"
 	v.add_child(UiKit.spacer(UiKit.Space.TIGHT))
 	v.add_child(block)
@@ -798,11 +798,13 @@ static func _opinion(block: VBoxContainer, p: Dictionary, temps: Array) -> void:
 			else UiKit.label_ink(), 9.0, float(Contracts.REFUSE_BELOW) / 100.0)
 	bar.name = "TrustMeter"
 	block.add_child(bar)
-	var list := UiKit.vbox(UiKit.Space.TIGHT)
+	# The breakdown: the rule in three points, then each list under its own heading.
+	var list := UiKit.vbox(UiKit.Space.OPEN)
 	list.name = "TrustReasons"
 	list.visible = false
-	var rule := UiKit.lbl(OPINION_RULE % [name, Contracts.REFUSE_BELOW, Contracts.REFUSE_PER_POINT], UiKit.SMALL, UiKit.MUTED)
-	rule.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	var rule := UiKit.vbox(UiKit.Space.THIN)
+	for said in (OPINION_RULE % [name, Contracts.REFUSE_BELOW, Contracts.REFUSE_PER_POINT]).split("\n"):
+		rule.add_child(UiParts.point(UiKit.lbl(said, UiKit.BODY, UiKit.TEXT)))
 	list.add_child(rule)
 	# Scars (a mark that never fades) are set apart from what fades: bold, and
 	# listed with what he remembers.
@@ -819,13 +821,14 @@ static func _opinion(block: VBoxContainer, p: Dictionary, temps: Array) -> void:
 		why.text = "Hide" if list.visible else "Why")
 
 
-## How his temperament weighs what happens to him, a row each: what it is and how much
-## more or less it counts with him, under the temperament that does it.
+## How his temperament weighs what happens to him, a row each: what it is, a bar to the
+## right for more and to the left for less, and how much more or less it counts with him,
+## under the temperament that does it.
 static func _weighs(list: VBoxContainer, p: Dictionary) -> void:
 	var reactions := Temperament.reactions(p)
 	if reactions.is_empty():
 		return
-	var box := UiKit.vbox(UiKit.Space.HAIR)
+	var box := UiKit.vbox(UiKit.Space.CLOSE)
 	box.name = "TemperamentReactions"
 	box.add_child(UiKit.subhead("How he takes your calls"))
 	var said := ""
@@ -839,7 +842,10 @@ static func _weighs(list: VBoxContainer, p: Dictionary) -> void:
 		var what := UiKit.lbl(str(words[0]), UiKit.SECONDARY, UiKit.TEXT)
 		what.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(what)
-		row.add_child(UiKit.line(str(words[1]), UiKit.SECONDARY, UiKit.TEXT, true))
+		row.add_child(UiParts.Swing.new(float(r["mult"])))
+		var much := UiKit.line(str(words[1]), UiKit.SECONDARY, UiKit.TEXT, true)
+		much.custom_minimum_size.x = float(UiKit.px(104))
+		row.add_child(much)
 		box.add_child(row)
 	list.add_child(box)
 
@@ -848,7 +854,7 @@ static func _weighs(list: VBoxContainer, p: Dictionary) -> void:
 static func _lines(list: VBoxContainer, node_name: String, head: String, lines: Array, bold := false) -> void:
 	if lines.is_empty():
 		return
-	var box := UiKit.vbox(UiKit.Space.SLIM)
+	var box := UiKit.vbox(UiKit.Space.TIGHT)
 	box.name = node_name
 	box.add_child(UiKit.subhead(head))
 	for t in lines:
@@ -881,11 +887,9 @@ static func _identity(v: VBoxContainer, p: Dictionary) -> Control:
 		edit.name = "NicknameEdit"
 		edit.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		if nick == "":
-			# No nickname yet: a full-width outline button at the foot, not a chip.
+			# No nickname yet: a button across the foot, not a chip.
 			edit.custom_minimum_size = Vector2(0, 48)
 			edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			for st in ["normal", "hover", "pressed", "hover_pressed"]:
-				edit.add_theme_stylebox_override(st, UiKit.style(Color.TRANSPARENT, UiKit.GAP, UiKit.RADIUS, UiKit.MUTED))
 		var field := UiKit.search_field(nick, "Nickname, or leave it blank")
 		field.name = "NicknameField"
 		field.max_length = GameState.NICKNAME_MAX
@@ -937,12 +941,12 @@ static func _identity(v: VBoxContainer, p: Dictionary) -> Control:
 	# else "Not recorded" - never a guess.
 	var fav := FictionalIdentity.favourite_club(p)
 	if fav != "":
-		var fl := UiKit.lbl("Favourite club: %s" % GameDB.club_short(fav), UiKit.SMALL, UiKit.MUTED)
+		var fl := UiKit.lbl("Favourite club: %s" % GameDB.club_short(fav), UiKit.SMALL, UiKit.TEXT)
 		fl.name = "ProfileFavouriteClub"
 		v.add_child(fl)
 	var what := FictionalIdentity.interest(p)
 	if what != "":
-		var il := UiKit.lbl("Outside footy: %s." % what, UiKit.SMALL, UiKit.MUTED)
+		var il := UiKit.lbl("Outside footy: %s." % what, UiKit.SMALL, UiKit.TEXT)
 		il.name = "ProfileInterest"
 		il.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		v.add_child(il)

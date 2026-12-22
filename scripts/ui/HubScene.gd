@@ -2791,37 +2791,60 @@ func _show_media_conference() -> void:
 		_media_overlay = null
 		_build())
 
-## The round's results: your match first and biggest, the rest under it.
+## How wide the round's results sheet is: on a phone, and on a wide screen.
+const RESULTS_W := [560.0, 1080.0]
+## How wide your own match is beside the rest of the round on a wide screen.
+const MY_RESULT_W := 392.0
+
+
+## The round's results: your match first and biggest, then the rest of the round, under it
+## on a phone and beside it on a wide screen.
 func _show_results(results: Array) -> void:
 	if _results_overlay != null and is_instance_valid(_results_overlay):
 		_results_overlay.queue_free()
 
-	var box := UiKit.modal_box(self, 660.0, 560.0)
+	var wide := not _narrow()
+	var res: Dictionary = GameState.last_match
+	var played := not res.is_empty() and GameState.is_my_match(res)
+	var others := results.filter(func(r): return not GameState.is_my_match(r)) if played else results
+	var max_w: float = RESULTS_W[1 if wide else 0]
+	var box := UiKit.modal_box(self, max_w)
 	var overlay: Control = box["overlay"]
 	overlay.name = "RoundResults"
 	_results_overlay = overlay
 	var v: VBoxContainer = box["body"]
-	v.add_child(UiKit.ellipsis(GameState.last_label, UiKit.BODY, UiKit.MUTED, true))
-	var res: Dictionary = GameState.last_match
-	var others := results
-	if not res.is_empty() and GameState.is_my_match(res):
-		# Your match first and biggest; the rest of the round underneath.
-		_my_result(v, res)
-		others = []
-		for r in results:
-			if not GameState.is_my_match(r):
-				others.append(r)
+	# The words' width: the sheet's, less its own sides and a phone's scroll bar.
+	var room := minf(max_w, UiKit.view_width(self) - UiKit.GUTTER) - UiKit.Space.BROAD - (0.0 if wide else SCROLL_LANE)
+	var mine: VBoxContainer = v
+	var rest: VBoxContainer = v
+	if wide and played and not others.is_empty():
+		var cols := UiKit.hbox(UiKit.GUTTER)
+		v.add_child(cols)
+		mine = UiKit.vbox(UiKit.GAP)
+		mine.custom_minimum_size.x = MY_RESULT_W
+		cols.add_child(mine)
+		rest = UiKit.vbox(UiKit.GAP)
+		rest.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		cols.add_child(rest)
+		room -= MY_RESULT_W + UiKit.GUTTER
+	var foot: Array = []
+	if played:
+		_my_result(mine, res)
 		var review := UiKit.btn("Review match", UiKit.NAME)
 		review.name = "ReviewMatch"
-		review.custom_minimum_size = Vector2(0, 48)
 		review.pressed.connect(_review_match)
-		v.add_child(review)
+		foot.append(review)
+	else:
+		v.add_child(UiKit.sheet_title(GameState.last_label))
 	var outlook := GameState.finals_outcome_line(res)
 	if outlook != "":
-		v.add_child(UiKit.lbl(outlook, UiKit.BODY, UiKit.EMPH, true))
+		mine.add_child(UiKit.lbl(outlook, UiKit.BODY, UiKit.EMPH, true))
 	if GameState.season.is_season_over():
-		v.add_child(UiKit.ellipsis("Premiers: %s" % GameDB.club_name(GameState.premier()),
+		var flag := UiKit.hbox(UiKit.GAP)
+		flag.add_child(UiKit.club_marker(GameState.premier(), 30.0))
+		flag.add_child(UiKit.fit_line(PackedStringArray(["Premiers: %s" % GameDB.club_name(GameState.premier())]),
 				UiKit.NAME, UiKit.TEXT, true))
+		mine.add_child(flag)
 	var medal := {}
 	for r in results:
 		if medal.is_empty():
@@ -2830,12 +2853,11 @@ func _show_results(results: Array) -> void:
 		var ml := UiKit.lbl(str(medal["text"]), UiKit.BODY, UiKit.TEXT, true)
 		ml.name = "NormSmithMedal"
 		ml.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		v.add_child(ml)
+		mine.add_child(ml)
 	if not others.is_empty():
-		v.add_child(UiKit.spacer(UiKit.GAP))
-		v.add_child(UiKit.lbl("Other results" if others.size() < results.size() else "Results",
-				UiKit.SMALL, UiKit.MUTED, true))
-		v.add_child(_results_list(others))
+		if played:
+			rest.add_child(UiKit.subhead("Other results"))
+		rest.add_child(_results_list(others, room))
 
 	var ok := UiKit.btn("Continue", UiKit.NAME, true)
 	ok.name = "ResultsContinue"
@@ -2844,6 +2866,7 @@ func _show_results(results: Array) -> void:
 		_results_overlay = null
 		_build()
 		_show_week_ask())
+	foot.append(ok)
 	# The list scrolls under Continue: air and a soft edge so a row is never sliced by the button.
 	if not others.is_empty():
 		var air := _bar_air(UiKit.PANEL, (box["body"] as Control).get_parent() as ScrollContainer)
@@ -2855,36 +2878,45 @@ func _show_results(results: Array) -> void:
 		(edge.texture as GradientTexture2D).height = 48
 		(edge.texture as GradientTexture2D).gradient.set_color(1, UiKit.PANEL)
 		box["footer"].add_child(air)
-	box["footer"].add_child(ok)
+	UiParts.foot(box["footer"], null, foot, wide)
 
 
-## Your match in the round popup: the result, both scores, your best player,
-## a serious injury, and what it did to the ladder. The rest is one tap away.
+## Your match in the round popup: how it went, both scores on a scoreboard, what turned
+## it, your best player, who is hurt or suspended, and what it did to the ladder.
 func _my_result(v: VBoxContainer, res: Dictionary) -> void:
 	var s: Array = res["score"]
 	var me := 0 if str(res["home"]) == GameState.my_club else 1
 	var margin := absi(int(s[0]) - int(s[1]))
 	var won := int(s[me]) > int(s[1 - me])
 	var drew := int(s[0]) == int(s[1])
+	var head := UiKit.vbox(0)
+	v.add_child(head)
 	var verdict := UiKit.lbl("Draw" if drew else ("Won by %d" if won else "Lost by %d") % margin,
-			30, UiKit.TEXT if drew else UiKit.margin_colour(won), true)
+			UiKit.RATING, UiKit.TEXT if drew else UiKit.margin_colour(won), true)
 	verdict.name = "MyVerdict"
-	v.add_child(verdict)
+	head.add_child(verdict)
+	head.add_child(UiKit.lbl(GameState.last_label, UiKit.BODY, UiKit.TEXT))
 	# A win lands by scale alone (all text is solid from frame 0, the
 	# scores are true at once); a loss and a draw are only shown, sober.
 	if won and not drew:
 		UiKit.land(verdict, 0.12)
+	var board := PanelContainer.new()
+	board.name = "MyBoard"
+	board.add_theme_stylebox_override("panel", UiKit.style(UiKit.INK, UiKit.Space.ROOM, 4, UiKit.INK))
+	v.add_child(board)
+	var rows := UiKit.vbox(UiKit.Space.CLOSE)
+	board.add_child(rows)
 	for side in [0, 1]:
-		var row := UiKit.hbox(UiKit.GAP)
-		row.name = "MyScore_%d" % side
+		var code := str(res["home"] if side == 0 else res["away"])
 		var lost_side := not drew and int(s[side]) < int(s[1 - side])
-		var nm := UiKit.ellipsis(GameDB.club_name(str(res["home"] if side == 0 else res["away"])),
-				UiKit.BODY, UiKit.MUTED if lost_side else UiKit.TEXT, not lost_side and not drew)
-		nm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		row.add_child(nm)
+		var row := UiKit.hbox(UiKit.Space.ROOM)
+		row.name = "MyScore_%d" % side
+		row.add_child(UiKit.club_marker(code, 28.0))
+		row.add_child(UiKit.fit_line(PackedStringArray([GameDB.club_name(code), GameDB.club_short(code)]), UiKit.NAME,
+				UiKit.MUTED if lost_side else UiKit.club_name_colour(UiKit.club_ink(code, UiKit.INK)), not lost_side))
 		row.add_child(UiKit.figure(UiKit.scoreline(int(res["goals"][side]), int(res["behinds"][side])),
-				UiKit.NUMBER, UiKit.MUTED if lost_side else UiKit.TEXT))
-		v.add_child(row)
+				UiKit.SCORE, UiKit.MUTED if lost_side else UiKit.TEXT))
+		rows.add_child(row)
 	# FL-006: editorial flavour, only when the match's facts support it - quiet
 	# text under the facts, never coloured like a result.
 	var line := Headlines.for_match(res, me)
@@ -2894,30 +2926,24 @@ func _my_result(v: VBoxContainer, res: Dictionary) -> void:
 	if turned != "" and (line.begins_with("From ") or line.begins_with("Led by ")):
 		line = ""
 	if line != "":
-		var hl := UiKit.lbl(line, UiKit.BODY, UiKit.MUTED)
+		var hl := UiKit.lbl(line, UiKit.BODY, UiKit.TEXT, true)
 		hl.name = "MyHeadline"
 		hl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		v.add_child(hl)
 	# The quarter that turned a comeback win or a lost lead, and who did it.
 	if turned != "":
-		var tl := UiKit.lbl(turned, UiKit.BODY, UiKit.MUTED)
+		var tl := UiKit.lbl(turned, UiKit.BODY, UiKit.TEXT)
 		tl.name = "MyTurn"
 		tl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		v.add_child(tl)
 	var best := MatchNotes.standouts(res, me, 1)
 	if not best.is_empty():
-		var bl := UiKit.lbl("Best: %s %s  ·  %s" % [str(best[0]["name"]),
-				MatchNotes.rating_text(float(best[0]["rating"])), str(best[0]["line"])],
-				UiKit.SMALL, UiKit.TEXT)
-		bl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		bl.name = "MyBest"
-		v.add_child(bl)
+		v.add_child(UiKit.subhead("Best for %s" % GameDB.club_short(GameState.my_club)))
+		v.add_child(_my_best(best[0]))
+	# Then the week's facts, each under its own word.
 	var hurt := GameState.my_new_injuries()
 	if not hurt.is_empty():
-		var inj := UiKit.lbl("Injured: " + ", ".join(hurt), UiKit.SMALL, UiKit.BAD, true)
-		inj.name = "MyInjured"
-		inj.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		v.add_child(inj)
+		v.add_child(_result_fact("Injured", "\n".join(hurt), "MyInjured", UiKit.BAD))
 	# One line per sitting, the first headed "Medical panel:". A cleared player
 	# is good news: body ink; a career ended is the injury red.
 	var panel := GameState.my_medical_rows()
@@ -2930,21 +2956,46 @@ func _my_result(v: VBoxContainer, res: Dictionary) -> void:
 		v.add_child(md)
 	var mro := GameState.my_mro_lines()
 	if not mro.is_empty():
-		var mr := UiKit.lbl(("MRO: " if EraRules.on("match_review", GameState.season_year) else "Tribunal: ") + ", ".join(mro), UiKit.SMALL, UiKit.BAD, true)
-		mr.name = "MyMRO"
-		mr.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		v.add_child(mr)
+		v.add_child(_result_fact("MRO" if EraRules.on("match_review", GameState.season_year) else "Tribunal",
+				"\n".join(mro), "MyMRO", UiKit.BAD))
 	if GameState.last_phase == "regular":
 		var moved := GameState.ladder_move_line(GameState.last_pos_before)
 		if moved != "":
-			var ml := UiKit.lbl(moved, UiKit.SMALL, UiKit.TEXT)
-			ml.name = "LadderMove"
-			v.add_child(ml)
+			v.add_child(_result_fact("Ladder", moved.trim_suffix(" on the ladder."), "LadderMove"))
 		var nxt := GameState.next_fixture_line()
 		if nxt != "":
-			var nl := UiKit.lbl(nxt, UiKit.SMALL, UiKit.MUTED)
-			nl.name = "NextFixture"
-			v.add_child(nl)
+			v.add_child(_result_fact("Next", nxt.trim_prefix("Next: ").trim_suffix("."), "NextFixture"))
+
+
+## Your best player on the day (one of MatchNotes.standouts): his row with what he did and
+## his rating for the match. It opens his profile.
+func _my_best(best: Dictionary) -> Control:
+	var p := GameState.list_player(str(best["id"]))
+	if p.is_empty():
+		var gone := UiKit.lbl("%s: %s" % [str(best["name"]), str(best["line"])], UiKit.SECONDARY, UiKit.TEXT)
+		gone.name = "MyBest"
+		return gone
+	var b := UiParts.player_row(p, GameState.my_club, str(best["line"]))
+	b.name = "MyBest"
+	b.row.add_child(UiKit.plate(MatchNotes.rating_text(float(best["rating"])), "Rating"))
+	b.pressed.connect(func(): PlayerSheet.open(self, p))
+	return b
+
+
+## One fact of the round about your club: the word it goes under in bold (in `ink`), then
+## what it is, one thing a line.
+func _result_fact(word: String, words: String, node_name: String, ink := UiKit.HEAD) -> Control:
+	var h := UiKit.hbox(UiKit.GAP)
+	var lead := UiKit.line(word, UiKit.SECONDARY, ink, true)
+	lead.custom_minimum_size.x = float(UiKit.px(58))
+	lead.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	h.add_child(lead)
+	var l := UiKit.lbl(words, UiKit.SECONDARY, UiKit.TEXT)
+	l.name = node_name
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	h.add_child(l)
+	return h
 
 
 ## Open your last match at full time: the same summary and stats as after
@@ -2960,13 +3011,11 @@ func _review_match() -> void:
 
 
 ## The rest of the round (director, 2026-11-07: "really hard to read and know which game
-## they belong to"). Each game is one unit, a rule between games; the winner's code and
-## score in full ink, the loser's muted, a draw both alike. Your game comes first, edged
-## in your club's colour. The score sits right after the club code, not across the row.
-func _results_list(results: Array) -> Control:
-	var v := UiKit.vbox(UiKit.GAP)
-	v.name = "ResultsList"
-	var narrow := _content_width() < 520.0
+## they belong to"). Each game is a card of its own holding its two clubs; the winner's
+## name and score in full ink, the loser's muted, a draw both alike. Your game comes
+## first, edged in your club's colour. As many cards go side by side as `room` takes, with
+## the clubs' names where they fit and their codes where they don't.
+func _results_list(results: Array, room: float) -> Control:
 	var ordered: Array = []
 	for res in results:
 		if GameState.is_my_match(res):
@@ -2974,79 +3023,70 @@ func _results_list(results: Array) -> Control:
 	for res in results:
 		if not GameState.is_my_match(res):
 			ordered.append(res)
+	var widest := [0.0, 0.0, 0.0]
+	for res in ordered:
+		for side in [0, 1]:
+			var code := str(res["home"] if side == 0 else res["away"])
+			var said := [code, GameDB.club_short(code), UiKit.scoreline(int(res["goals"][side]), int(res["behinds"][side]))]
+			for i in 3:
+				widest[i] = maxf(widest[i], UiKit.BOLD.get_string_size(said[i], HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.px(UiKit.BODY)).x)
+	# A card is its sides, the guernsey, the club, the score and the air between them.
+	var around := 2.0 * UiKit.Space.CLOSE + 22.0 + 2.0 * UiKit.Space.CLOSE + widest[2]
+	var by_code := int((room + UiKit.GAP) / (around + widest[0] + UiKit.GAP))
+	var by_name := int((room + UiKit.GAP) / (around + widest[1] + UiKit.GAP))
+	var named := by_name >= 2 or by_code < 2 and by_name >= 1
+	var grid := GridContainer.new()
+	grid.name = "ResultsList"
+	grid.columns = clampi(by_name if named else by_code, 1, 3)
+	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	grid.add_theme_constant_override("h_separation", UiKit.GAP)
+	grid.add_theme_constant_override("v_separation", UiKit.GAP)
 	for i in range(ordered.size()):
 		var res: Dictionary = ordered[i]
-		if i > 0:
-			v.add_child(UiKit.rule())
 		var mine: bool = GameState.is_my_match(res)
 		var s: Array = res["score"]
 		var drew: bool = int(s[0]) == int(s[1])
-		var verdict := ""
-		var vcol := UiKit.MUTED
-		if mine:
-			var me := 0 if str(res["home"]) == GameState.my_club else 1
-			var won: bool = int(s[me]) > int(s[1 - me])
-			verdict = "Draw" if drew else ("Won" if won else "Lost")
-			vcol = UiKit.MUTED if drew else UiKit.margin_colour(won)
-		var sides: BoxContainer = UiKit.vbox(UiKit.Space.SLIM) if narrow else UiKit.hbox(UiKit.GAP)
+		var game := PanelContainer.new()
+		game.name = "ResultGame_%d" % i
+		game.set_meta("mine", mine)
+		game.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		game.add_theme_stylebox_override("panel", UiKit.card_box(UiKit.club_ink(GameState.my_club) if mine else Color.TRANSPARENT,
+				UiKit.Space.CLOSE))
+		var sides := UiKit.vbox(UiKit.Space.SLIM)
 		sides.name = "Sides"
+		game.add_child(sides)
 		for side in [0, 1]:
 			var code := str(res["home"] if side == 0 else res["away"])
 			var role := "draw" if drew else ("win" if int(s[side]) > int(s[1 - side]) else "lose")
-			var row := _result_side(code, int(res["goals"][side]), int(res["behinds"][side]), role,
-					verdict if mine and code == GameState.my_club else "", vcol, narrow or side == 0)
-			if not narrow and side == 1:
-				# "v", not "def": the home side is listed first, not the winner.
-				sides.add_child(UiKit.line("v", UiKit.SMALL, UiKit.MUTED))
-			sides.add_child(row)
-		# Every game keeps the edge's room, so the columns line up; only yours is inked.
-		var game := HBoxContainer.new()
-		game.name = "ResultGame_%d" % i
-		game.add_theme_constant_override("separation", UiKit.GAP)
-		game.set_meta("mine", mine)
-		var edge := ColorRect.new()
-		edge.name = "ClubBar"
-		edge.color = UiKit.club_ink(GameState.my_club) if mine else Color(0, 0, 0, 0)
-		edge.custom_minimum_size = Vector2(3, 0)
-		edge.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		game.add_child(edge)
-		sides.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		game.add_child(sides)
-		v.add_child(game)
-	return v
+			sides.add_child(_result_side(code, int(res["goals"][side]), int(res["behinds"][side]), role, named))
+		if mine:
+			var me := 0 if str(res["home"]) == GameState.my_club else 1
+			var won: bool = int(s[me]) > int(s[1 - me])
+			var tag := UiKit.line("Draw" if drew else ("Won" if won else "Lost"), UiKit.SECONDARY,
+					UiKit.MUTED if drew else UiKit.margin_colour(won), true)
+			tag.name = "Verdict"
+			sides.add_child(tag)
+		grid.add_child(game)
+	return grid
 
 
-## One club's line of a result: guernsey, code, score right after it, and (your
-## game only) the verdict. `role` is win, lose or draw: the winner in full ink and
-## bold, the loser muted, a draw both in full ink and neither bold.
-func _result_side(code: String, goals: int, behinds: int, role: String, verdict: String,
-		vcol: Color, code_first := true) -> Control:
+## One club's line of a result: guernsey, club (its short name when `named`, else its
+## code) and score. `role` is win, lose or draw: the winner in full ink and bold, the
+## loser muted, a draw both in full ink and neither bold.
+func _result_side(code: String, goals: int, behinds: int, role: String, named: bool) -> Control:
 	var ink := UiKit.MUTED if role == "lose" else UiKit.TEXT
-	var h := UiKit.hbox(UiKit.GAP)
+	var h := UiKit.hbox(UiKit.Space.CLOSE)
 	h.name = "ResultRow_%s" % code
 	h.set_meta("result", role)
-	var marker := UiKit.club_marker(code)
-	var code_l := UiKit.line(code, UiKit.NAME, ink, role == "win")
-	code_l.name = "Code"
-	code_l.custom_minimum_size = Vector2(46, 0)
-	var score := UiKit.line(UiKit.scoreline(goals, behinds), UiKit.NAME, ink, role == "win")
+	h.add_child(UiKit.club_marker(code))
+	var who := UiKit.line(GameDB.club_short(code) if named else code, UiKit.BODY, ink, role == "win")
+	who.name = "Code"
+	who.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	h.add_child(who)
+	var score := UiKit.line(UiKit.scoreline(goals, behinds), UiKit.BODY, ink, role == "win")
 	score.name = "Score"
-	score.custom_minimum_size = Vector2(88, 0)
 	score.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	if code_first:
-		h.add_child(marker)
-		h.add_child(code_l)
-		h.add_child(score)
-	else:
-		score.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-		h.add_child(score)
-		code_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		h.add_child(code_l)
-		h.add_child(marker)
-	if verdict != "":
-		var tag := UiKit.line(verdict, UiKit.SECONDARY, vcol, true)
-		tag.name = "Verdict"
-		h.add_child(tag)
+	h.add_child(score)
 	return h
 
 

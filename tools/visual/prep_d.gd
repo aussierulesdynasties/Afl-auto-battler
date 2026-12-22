@@ -1,0 +1,168 @@
+extends RefCounted
+## The off-season, pre-season, staff and coaching states for the UI walk (group d). Steps:
+##   prep:off                the season over, the off-season open
+##   prep:off/<extra>/...    the same with any of: over (past the cap), book (banked room and a fine), retire (a man to
+##                           ask, one who said yes, one who said no), low (an opinion of us under 50), offers (trade
+##                           offers, a request of ours and one of theirs)
+##   prep:talk/<n>           contract talks with the n-th man out of contract (0 first); talk/best the best of them
+##   prep:fa/<n>             talks with the n-th free agent on the list; fa/best the one with most offers
+##   prep:pay/<share>        the offer at that share of his ask, in percent (pay/70)
+##   prep:term/<years>/<shape>   the offer's seasons and shape
+##   prep:deal/<club>/<mine>/<theirs>   the trade built: my_list / their list places, "-" for none, "p0" for the first pick
+##   prep:measure            prints how wide the page's words are
+
+
+static func run(walk: SceneTree, state: String) -> void:
+	var p := state.split("/")
+	match p[0]:
+		"off": await _off(walk, p.slice(1))
+		"talk": await _talk(walk, p[1])
+		"fa": await _fa(walk, p[1])
+		"pay":
+			var s = walk.scene
+			var C = load("res://scripts/sim/Contracts.gd")
+			s._offer_salary = int(round(float(C.wants(s._talk_player())["salary"]) * float(p[1]) / 100.0 / 5000.0)) * 5000
+			s._show_talks()
+			await _wait(walk, 6)
+		"term":
+			walk.scene._offer_years = int(p[1])
+			walk.scene._offer_shape = p[2]
+			walk.scene._show_talks()
+			await _wait(walk, 6)
+		"deal": await _deal(walk, p[1], p[2], p[3])
+		"measure": _measure()
+
+
+static func _wait(walk: SceneTree, n: int) -> void:
+	for i in n:
+		await walk.process_frame
+
+
+## The season played out on paper and the off-season opened, with the extras asked for.
+static func _off(walk: SceneTree, extras: Array) -> void:
+	var gs = walk.gs
+	var C = load("res://scripts/sim/Contracts.gd")
+	var Cap = load("res://scripts/sim/CapRules.gd")
+	var Rate = load("res://scripts/core/Rating.gd")
+	gs.week_events = []
+	gs.season.round_index = gs.season.fixture.size()
+	for i in gs.my_list.size():
+		gs.season_tally[str(gs.my_list[i]["id"])] = {"games": 22 - i % 9, "goals": (i * 7) % 31, "distance_run": 250000.0}
+	if extras.has("retire"):
+		var R = load("res://scripts/sim/Retirement.gd")
+		var old: Array = gs.my_list.duplicate()
+		old.sort_custom(func(a, b): return float(a.get("age", 0)) > float(b.get("age", 0)))
+		var n := 0
+		for q in old:
+			if n >= 3 or float(q.get("age", 0)) < 30.0:
+				break
+			q["retiring"] = gs.season_year + 1
+			n += 1
+	gs.open_offseason()
+	if extras.has("retire"):
+		for r in gs.retiring_players():
+			print("RETIRING %s can_ask %s talk %s" % [str(r["p"]["name"]) if r["p"].has("name") else str(r["p"]["id"]), str(r["can_ask"]), str(r["talk"])])
+	if extras.has("low"):
+		var out: Array = C.expiring(gs.my_list)
+		if not out.is_empty():
+			gs.trust[str(out[0]["id"])] = 38.0 if "trust" in gs else 0
+	if extras.has("over") or extras.has("book"):
+		var me := str(gs.my_club)
+		var over := int(float(gs.salary_cap) * 0.029)
+		if extras.has("book"):
+			if not gs.cap_book.has(me):
+				gs.cap_book[me] = {}
+			gs.cap_book[me]["bank"] = {str(gs.season_year): 400000}
+			gs.cap_book[me]["fine"] = 620000
+			Cap.choose_over(gs, me, over)
+		var had := int(gs.dead_cap.get(me, {}).get("amount", 0))
+		gs.dead_cap[me] = {"year": gs.season_year + 1, "amount": had + gs.cap_room() + over}
+	if extras.has("offers"):
+		await _offers(walk)
+
+
+## Offers and requests: rivals after two of ours, one of ours who wants out, one of theirs who wants us.
+static func _offers(walk: SceneTree) -> void:
+	var gs = walk.gs
+	var rivals: Array = gs.season.clubs.filter(func(c): return str(c) != str(gs.my_club))
+	print("OFFERS open ", gs.open_trade_offers(), " all ", gs.trade_offers.size(), " requests ", gs.trade_requests)
+	gs.trade_requests[str(gs.my_list[6]["id"])] = {"club": gs.my_club, "why": "home", "to": [rivals[2], rivals[5]]}
+	gs.trade_requests[str(gs.my_list[11]["id"])] = {"club": gs.my_club, "why": "games", "to": [rivals[4]], "talked": true}
+	gs.trade_requests[str(gs.season.lists[rivals[3]][5]["id"])] = {"club": rivals[3], "why": "home", "to": [gs.my_club]}
+
+
+static func _expiring(walk: SceneTree) -> Array:
+	var C = load("res://scripts/sim/Contracts.gd")
+	return C.expiring(walk.gs.my_list).filter(func(q): return not walk.gs.retiring_now(q))
+
+
+static func _talk(walk: SceneTree, which: String) -> void:
+	var C = load("res://scripts/sim/Contracts.gd")
+	var all := _expiring(walk)
+	if all.is_empty():
+		print("MISSING nobody out of contract")
+		return
+	var p: Dictionary = all[clampi(int(which), 0, all.size() - 1)]
+	if which == "best":
+		for q in all:
+			if C.worth(q) > C.worth(p):
+				p = q
+	walk.scene._open_talks(str(p["id"]))
+	await _wait(walk, 8)
+
+
+static func _fa(walk: SceneTree, which: String) -> void:
+	var gs = walk.gs
+	var C = load("res://scripts/sim/Contracts.gd")
+	var all: Array = gs.free_agents.duplicate()
+	all.sort_custom(func(a, b): return C.worth(a) > C.worth(b))
+	if all.is_empty():
+		print("MISSING no free agents")
+		return
+	var p: Dictionary = all[clampi(int(which), 0, all.size() - 1)]
+	if which == "best":
+		for q in all:
+			if gs.fa_offers(str(q["id"])).size() > gs.fa_offers(str(p["id"])).size():
+				p = q
+	walk.scene._open_talks(str(p["id"]), true)
+	await _wait(walk, 8)
+
+
+## The trade screen with a deal on it: places on each list, best first.
+static func _deal(walk: SceneTree, club: String, mine: String, theirs: String) -> void:
+	var gs = walk.gs
+	var Rate = load("res://scripts/core/Rating.gd")
+	var s = walk.scene
+	s._tab = "trade"
+	s._trade_club = club
+	for side in [[mine, gs.my_list, "_mine", str(gs.my_club)], [theirs, gs.season.lists[club], "_theirs", club]]:
+		var ids := []
+		var list: Array = (side[1] as Array).duplicate()
+		list.sort_custom(func(a, b): return int(Rate.ovr(a)) > int(Rate.ovr(b)))
+		for bit in str(side[0]).split("_", false):
+			if bit == "-":
+				continue
+			if bit.begins_with("p"):
+				ids.append(str(gs.club_picks(side[3])[int(bit.substr(1))]["id"]))
+			else:
+				ids.append(str(list[int(bit)]["id"]))
+		s.set(str(side[2]), ids)
+	s._build()
+	await _wait(walk, 8)
+
+
+## Widths in the kit's two faces, for settling a row's columns before it is built.
+static func _measure() -> void:
+	var K = load("res://scripts/ui/UiKit.gd")
+	var say := func(t: String, fs: int, face: String) -> void:
+		var f: Font = K.DISPLAY if face == "d" else (K.BOLD if face == "b" else K.FONT)
+		print("W %s %d %4.0f  %s" % [face, fs, f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x, t])
+	for row in [["Talk contract", 16, "b"], ["Talk contract", 14, "b"], ["Talk", 16, "b"], ["Release", 16, "b"], ["Release", 14, "b"],
+			["$1.30m", 24, "d"], ["$845k", 24, "d"], ["$1.30m", 20, "d"], ["$845k", 20, "d"], ["$1.30m", 18, "b"], ["$845k", 18, "b"],
+			["Wants, 3 seasons", 13, "r"], ["Wants, for 3 seasons", 13, "r"], ["On now", 13, "r"], ["wants a season", 13, "r"],
+			["for 3 seasons", 14, "r"], ["on $845k", 14, "r"], ["wants $1.30m for 3 seasons", 14, "b"], ["wants $1.30m for 3 seasons", 16, "b"],
+			["Mid · 26 years old", 14, "r"], ["Wade Derksen-Stephenson", 18, "b"], ["Contested marking 84", 14, "r"],
+			["Durability 87  Contested ball 84  Strength 80", 14, "r"], ["$14.37m of the $19.92m salary cap", 14, "r"],
+			["$14.37m of the $19.92m salary cap", 16, "r"], ["$5.55m", 34, "d"], ["$5.55m", 28, "d"], ["cap room", 14, "r"],
+			["Meet his terms: $1.30m for 3 seasons", 16, "b"], ["Offer $1.30m for 3 seasons, over the cap", 16, "b"]]:
+		say.call(str(row[0]), int(row[1]), str(row[2]))
