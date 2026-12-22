@@ -2,22 +2,20 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bflvub235vqan"
-path.bptc="res://.godot/imported/kits_today_edges.png-0c428c430804e0076756eff113f3b5f6.bptc.ctex"
-path.astc="res://.godot/imported/kits_today_edges.png-0c428c430804e0076756eff113f3b5f6.astc.ctex"
+uid="uid://ykpacvd5lcti"
+path="res://.godot/imported/STK.png-ecce5613b49681c4dfc912367a45370d.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc", "etc2_astc"],
-"vram_texture": true
+"vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/oval3d/kits_today_edges.png"
-dest_files=["res://.godot/imported/kits_today_edges.png-0c428c430804e0076756eff113f3b5f6.bptc.ctex", "res://.godot/imported/kits_today_edges.png-0c428c430804e0076756eff113f3b5f6.astc.ctex"]
+source_file="res://assets/oval3d/kits_clash/STK.png"
+dest_files=["res://.godot/imported/STK.png-ecce5613b49681c4dfc912367a45370d.ctex"]
 
 [params]
 
-compress/mode=2
+compress/mode=0
 compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
@@ -39,4 +37,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=4096
-detect_3d/compress_to=1
+detect_3d/compress_to=0

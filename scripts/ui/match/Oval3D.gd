@@ -56,6 +56,10 @@ const LOOP_SPEED := 5.83
 ## Club Forge's hair styles on the same rig, one mesh per style on the head bone
 ## (tools/oval3d/export_hair_glb.py: the pipeline's own procedural shells, hair_lib.py).
 const HAIR_GLB := "res://assets/oval3d/hair_styles.glb"
+## The folds of a loose guernsey draped on the body (tools/kits/guernsey3d/folds_*.py), and how deep they are
+## drawn: 1.6 looks like the soft, shallow folds in the clubs' own photos.
+const KIT_FOLDS := "res://assets/oval3d/kits_folds.png"
+const KIT_FOLD_DEPTH := 1.6
 ## The hair file in use (HAIR_GLB; a capture may point it at a candidate set). A style drawn
 ## from a downloaded asset (tools/oval3d/export_mh_hair_glb.py) has its strand texture, greyed
 ## to be tinted (grey_hair_tex.py), at hair_tex/<style>.png beside it.
@@ -1037,12 +1041,14 @@ func _kit(kit: Dictionary) -> ShaderMaterial:
 	# The club's current home guernsey, drawn from its photo (data/kits_today.csv), with its
 	# collar and armhole bindings on the guernsey's own edges.
 	var today: Dictionary = kit.get("today", {})
-	var atlas: Texture2D = GameDB.kits_clash_atlas() if today.get("clash", false) else GameDB.kits_today_atlas()
-	if not today.is_empty() and atlas != null:
-		m.set_shader_parameter("kit_design", [float(100 + int(today["cell"]))])
-		m.set_shader_parameter("kit_edges", atlas)
+	var picture := GameDB.kit_picture(today)
+	if picture != null:
+		m.set_shader_parameter("kit_design", [100.0])
+		m.set_shader_parameter("kit_edges", picture)
 		m.set_shader_parameter("kit_colours", today["colours"])
-		m.set_shader_parameter("kit_grid", GameDB.kits_today_grid())
+		m.set_shader_parameter("kit_grid", Vector2i(1, 1))
+		m.set_shader_parameter("kit_folds", load(KIT_FOLDS))
+		m.set_shader_parameter("kit_fold_depth", KIT_FOLD_DEPTH)
 		m.set_shader_parameter("kit_collar", today["collar"])
 		m.set_shader_parameter("kit_arms", today["armholes"])
 		m.set_shader_parameter("kit_trim", Vector2(float(today["collar_cm"]), float(today["armholes_cm"])) / 100.0)
@@ -2057,7 +2063,12 @@ static func _kit_edges(m: Mesh) -> Mesh:
 	for v in nbr:
 		if pts[v].y > low - 0.01 and _nearest_arm(pts[v], arms).y < _inside(pts[v], neck).y:
 			cut[v] = true
+	# Eased over a few centimetres of height, so the line between the front and back pictures runs clean over the shoulder.
 	var mid := _depth_middle(gv)
+	for _pass in range(6):
+		var was := mid.duplicate()
+		for k in range(2, mid.size() - 1):
+			mid[k] = (was[k - 1] + 2.0 * was[k] + was[k + 1]) * 0.25
 	# The skin's own pattern coordinates mark the skin the club's cut carries on under the cloth (armhole.py).
 	var tucked: PackedVector2Array = am.surface_get_arrays(ks)[Mesh.ARRAY_TEX_UV] if ks >= 0 else PackedVector2Array()
 	# The points from i0 to i1 (_in_blocks measures a surface in blocks side by side).
@@ -2068,7 +2079,9 @@ static func _kit_edges(m: Mesh) -> Mesh:
 		more.resize(vs.size() * 4)
 		for i in range(i0, i1):
 			var p := vs[i]
-			var e := Vector4(FAR, FAR, FAR, kind)
+			# The guernsey's distances stop at the bindings' reach: a jump to FAR made a band's edge metres wide
+			# there, and it drew as a dotted line of the binding's colour over the shoulder or the chest.
+			var e := Vector4(BIND_REACH, BIND_REACH, FAR, kind) if kind == 1.0 else Vector4(FAR, FAR, FAR, kind)
 			more[i * 4] = p.z - _middle_at(mid, p.y)
 			if kind == 1.0:
 				more[i * 4 + 1] = 0.0 if cut.has(wid[i]) else 1.0
@@ -2081,10 +2094,10 @@ static func _kit_edges(m: Mesh) -> Mesh:
 					# has a neck point nearest whose way in runs away from it and read as outside the
 					# neck, so the collar drew a patch over the shoulder blade (2026-11-22, the clash
 					# collars); the same down the side seam below the armpit.
-					# Beyond it the distance stays at the reach: a jump to FAR made the band's edge metres wide
-					# there, and it drew as a dotted line of the collar's colour over the shoulder.
-					e.x = minf(n.x + float(neck["out"]), BIND_REACH) if n.y < BIND_REACH else BIND_REACH
-					e.y = minf(r.x, BIND_REACH) if r.y < BIND_REACH else BIND_REACH
+					if n.y < BIND_REACH:
+						e.x = minf(_off_line(p, neck) + float(neck["out"]), BIND_REACH)
+					if r.y < BIND_REACH:
+						e.y = minf(minf(_off_line(p, arms[0]) + float(arms[0]["out"]), _off_line(p, arms[1]) + float(arms[1]["out"])), BIND_REACH)
 				elif n.y < SKIN_REACH:
 					# Round the armholes the model's own edge is the line (re-cut smooth in the
 					# model): skin there stays skin, and only the neck's line counts.
@@ -2586,16 +2599,6 @@ static var _lods := {}
 static var player_lods := true
 
 
-## The first two of each point's floats in f (a CUSTOM channel of n points), as coordinates.
-static func _pairs(f: PackedFloat32Array, n: int) -> PackedVector2Array:
-	var out := PackedVector2Array()
-	out.resize(n)
-	var k := f.size() / maxi(1, n)
-	for i in range(n):
-		out[i] = Vector2(f[i * k], f[i * k + 1])
-	return out
-
-
 ## `m` with its far detail levels made again. The import made them, but the body is rebuilt at
 ## load (club_body, _skull, _kit_edges) and a rebuilt mesh keeps only its full detail, so every
 ## player was drawn whole at any distance and in every shadow band. Same corners and attributes:
@@ -2608,29 +2611,9 @@ static func _lodded(m: Mesh) -> Mesh:
 	var am := m as ArrayMesh
 	var out: Mesh = m
 	if am != null:
-		# The simpler shapes are made on a copy whose skin carries the skin maps' own coordinates (CUSTOM0) as its UV:
-		# the simplifier joins points that agree in UV, and on the kit's UV it joined the two sides of the skin maps'
-		# seams, so a strip of the wrong skin ran down the back of every arm.
-		var im := ImporterMesh.new()
-		for s in range(am.get_surface_count()):
-			var a := am.surface_get_arrays(s)
-			if _surface_name(am, s) == SKIN_SURFACE and a[Mesh.ARRAY_CUSTOM0] != null:
-				a[Mesh.ARRAY_TEX_UV] = _pairs(a[Mesh.ARRAY_CUSTOM0], (a[Mesh.ARRAY_VERTEX] as PackedVector3Array).size())
-			im.add_surface(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, am.surface_get_material(s), "", _custom_format(am, s))
+		var im := ImporterMesh.from_mesh(am)
 		im.generate_lods(60.0, 25.0, [])
-		var lod := ArrayMesh.new()
-		lod.blend_shape_mode = am.blend_shape_mode
-		for b in range(am.get_blend_shape_count()):
-			lod.add_blend_shape(am.get_blend_shape_name(b))
-		for s in range(am.get_surface_count()):
-			var far := {}
-			for l in range(im.get_surface_lod_count(s)):
-				far[im.get_surface_lod_size(s, l)] = im.get_surface_lod_indices(s, l)
-			lod.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, am.surface_get_arrays(s),
-					am.surface_get_blend_shape_arrays(s), far, _custom_format(am, s))
-			lod.surface_set_material(s, am.surface_get_material(s))
-			lod.surface_set_name(s, am.surface_get_name(s))
-		out = lod
+		out = im.get_mesh()
 	_lods[m] = out
 	return out
 
@@ -2813,14 +2796,17 @@ static func _inside(p: Vector3, l: Dictionary) -> Vector3:
 			bi = i
 	var into: PackedVector3Array = l["into"]
 	var bow: PackedVector3Array = l["bow"]
-	# The true distance to the line, not to its nearest point: measured along one point's own way in, a binding's far
-	# edge ran in steps where the neck turns over the shoulder.
-	var x := (p - bow[bi]).dot(into[bi])
-	var n := sm.size()
-	var near := INF
-	for k: int in [bi, (bi - 1 + n) % n]:
-		near = minf(near, p.distance_to(Geometry3D.get_closest_point_to_segment(p, sm[k], sm[(k + 1) % n])))
-	return Vector3(maxf(x, near) if x > 0.003 else x, sqrt(bd), sm[bi].z)
+	return Vector3((p - bow[bi]).dot(into[bi]), sqrt(bd), sm[bi].z)
+
+
+## How far a point of the cloth is from an edge loop's line (m). Not _inside's x, which is measured along the nearest
+## point's own way in: where the neck turns over the shoulder or runs to a V, a binding that wide ran in steps.
+static func _off_line(p: Vector3, l: Dictionary) -> float:
+	var sm: PackedVector3Array = l["sm"]
+	var best := INF
+	for k in range(sm.size()):
+		best = minf(best, p.distance_squared_to(Geometry3D.get_closest_point_to_segment(p, sm[k], sm[(k + 1) % sm.size()])))
+	return sqrt(best)
 
 
 ## _inside against the nearer armhole, x measured from its drawn edge (see _edge_loop's "out").

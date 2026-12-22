@@ -67,7 +67,7 @@ func _check_no_3d(failures: Array[String]) -> void:
 	var oval: GDScript = load("res://scripts/ui/match/Oval3D.gd")
 	for path in [oval.PLAYER_GLB, oval.LOOPS_GLB, oval.HAIR_GLB, "res://assets/oval3d/player_mh.glb",
 			"res://assets/oval3d/crew_mh.glb", "res://assets/oval3d/crowd_set.res", "res://assets/oval3d/heads/heads.json",
-			"res://assets/oval3d/kits_today.png"]:
+			"res://assets/oval3d/kits_today/ADE.png", "res://assets/oval3d/kits_clash/ADE.png", oval.KIT_FOLDS]:
 		if ResourceLoader.exists(path) or FileAccess.file_exists(path):
 			failures.append("%s is in a no-3D pack" % path)
 	if DirAccess.dir_exists_absolute("res://assets/grounds") and not DirAccess.get_files_at("res://assets/grounds").is_empty():

@@ -2779,39 +2779,45 @@ func _test_three_d_numbers() -> void:
 	oval.free()
 
 
-## The 3D away side wears its club's real clash guernsey (data/kits_clash.csv, its own atlas) when the 2D
-## discs call a clash, and its home guernsey otherwise. Every club with a clash guernsey has its cell
-## painted, and each binding colour is set with its width.
+## The 3D away side wears its club's real clash guernsey (data/kits_clash.csv, its own picture) when the 2D
+## discs call a clash, and its home guernsey otherwise. Every club has its own picture, holding a real
+## drawing, and each binding colour is set with its width.
 func _test_clash_guernsey_3d() -> void:
 	var g: Dictionary = Oval3D.away_guernsey("FRE", "MEL")
-	_check(bool(g["today"].get("clash", false)) and int(g["today"].get("cell", -1)) == int(GameDB.club_clash_kit("MEL")["cell"]),
+	_check(bool(g["today"].get("clash", false)) and str(g["today"].get("picture", "")) == str(GameDB.club_clash_kit("MEL")["picture"]),
 			"Melbourne at Fremantle wear their clash guernsey in 3D")
 	_check(not bool(Oval3D.away_guernsey("HAW", "WCE")["today"].get("clash", false)),
 			"West Coast at Hawthorn wear their home guernsey in 3D")
 	var oval := Oval3D.new()
 	var m: ShaderMaterial = oval._kit(g)
-	_check(m.get_shader_parameter("kit_atlas") == GameDB.kits_clash_atlas(), "A clash guernsey reads the clash atlas")
+	_check(m.get_shader_parameter("kit_edges") == GameDB.kit_picture(GameDB.club_clash_kit("MEL")), "A clash guernsey wears its clash picture")
 	m = oval._kit(GameDB.club_guernsey("MEL"))
-	_check(m.get_shader_parameter("kit_atlas") == GameDB.kits_today_atlas(), "A home guernsey reads the home atlas")
+	_check(m.get_shader_parameter("kit_edges") == GameDB.kit_picture(GameDB.club_guernsey("MEL")["today"]), "A home guernsey wears its home picture")
+	_check(m.get_shader_parameter("kit_edges") != GameDB.kit_picture(GameDB.club_clash_kit("MEL")), "The two pictures are different")
 	oval.free()
-	var img: Image = GameDB.kits_clash_atlas().get_image()
-	if img.is_compressed():
-		img.decompress()
 	var painted := true
+	var lossless := true
 	var bound := true
 	for code in ["ADE", "BRL", "CAR", "COL", "ESS", "FRE", "GEE", "GCS", "GWS", "HAW", "MEL", "NTH", "PAD", "RIC", "STK", "WCE", "WBD"]:
 		var k: Dictionary = GameDB.club_clash_kit(code)
 		if k.is_empty():
 			painted = false
 			continue
-		var cell := int(k["cell"])
-		var cw := img.get_width() / 8
-		var p := img.get_pixel((cell % 4) * 2 * cw + cw / 2, (cell / 4) * cw + cw * 3 / 4)
-		painted = painted and p.r + p.g + p.b > 0.05
+		for kit in [k, GameDB.club_guernsey(code)["today"]]:
+			var pic := GameDB.kit_picture(kit)
+			if pic == null:
+				painted = false
+				continue
+			var img: Image = pic.get_image()
+			# Graphics-card compression runs one colour's distances into another's: ragged edges up close.
+			lossless = lossless and not img.is_compressed()
+			var p := img.get_pixel(img.get_width() / 4, img.get_height() * 3 / 4)
+			painted = painted and maxf(maxf(p.r, p.g), maxf(p.b, p.a)) > 0.5 and (kit["colours"] as Array).size() > 0
 		var c: Color = k.get("collar", Color(0, 0, 0, 0))
 		if c.a > 0.0:
 			bound = bound and float(k.get("collar_cm", 0.0)) > 0.0
-	_check(painted, "Every club with a clash guernsey has its picture in the clash atlas")
+	_check(painted, "Every club has its home and clash pictures, drawn on")
+	_check(lossless, "Guernsey pictures are stored without compression, so colour edges stay clean")
 	_check(bound, "Every clash collar has its width")
 	_check(GameDB.club_clash_kit("SYD").is_empty(), "Sydney has no clash guernsey on file, so they wear their own")
 

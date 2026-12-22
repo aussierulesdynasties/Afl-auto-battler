@@ -3,7 +3,7 @@
     tools/kits/pictures/kits_today.png, kits_clash.png   the drawn pictures (8192 x 5120, 4 clubs a row,
                                                          each 2048 x 1024: front then back)
     data/kits_today.csv, kits_clash.csv                  "colours": each club's cloth colours, up to four
-    assets/oval3d/kits_today_edges.png, kits_clash_edges.png   what the game reads (4096 x 2560)
+    assets/oval3d/kits_today/<CODE>.png, kits_clash/<CODE>.png   what the game reads (1024 x 512 each)
 
 Director, 2026-12-01 (work list row 218): edges are kept as the distance to the nearest colour edge, not
 as painted dots, so the game draws each edge sharp at any size. One channel a colour: 0.5 on that colour's
@@ -26,16 +26,14 @@ Image.MAX_IMAGE_PIXELS = None
 OUT = 512           # dots a side in the game's picture; the shader's EDGE_REACH is REACH below
 REACH = 20.0        # dots
 MARK_REACH = 8.0    # a mark: the channel moves this many dots for a whole dot of colour (the shader divides it out)
-# Clubs whose stripes or panels were traced with a wobble: how wide a wobble to take out (drawn dots, 0.6 mm each).
-WOBBLE = {"kits_today": {"NTH": 4.0, "STK": 4.0}, "kits_clash": {}}
 FLAT = ("NTH", "STK")  # on a flat pattern (unwrap.py): the two squares are one sheet
 # Where each club's marks are, in drawn dots across and down its two squares (the back's start at 1024).
 MARKS = {
     "kits_today": {
         "BRL": [(375, 370, 662, 562)], "CAR": [(385, 395, 630, 665)], "COL": [(560, 235, 628, 300)],
         "GEE": [(558, 400, 636, 472)], "GCS": [(335, 380, 690, 572), (0, 590, 1024, 830)],
-        "HAW": [(548, 362, 642, 455)], "MEL": [(640, 760, 702, 815)], "NTH": [(108, 512, 208, 602)],
-        "PAD": [(1504, 0, 1572, 90)], "STK": [(550, 280, 608, 408)], "CANB": [(160, 40, 870, 692)],
+        "HAW": [(548, 362, 642, 455)], "MEL": [(640, 760, 702, 815)], "NTH": [(118, 517, 198, 592)],
+        "PAD": [(1504, 0, 1572, 90)], "STK": [(493, 276, 604, 401)],
         "TAS": [(318, 408, 722, 602), (668, 780, 717, 847)], "WCE": [(391, 428, 639, 614)]},
     "kits_clash": {
         "BRL": [(290, 325, 628, 612)], "CAR": [(308, 388, 628, 652)], "COL": [(560, 235, 628, 300), (430, 125, 526, 166)],
@@ -68,13 +66,10 @@ def classes(sheet, cols):
     return who
 
 
-def edges(sheet, cols, wobble, marks):
+def edges(sheet, cols, marks):
     """The sheet's four distance channels, at the game's size."""
     n, step = len(cols), sheet.shape[0] // OUT
     who = classes(sheet, cols)
-    if wobble:
-        even = np.stack([nd.gaussian_filter((who == k).astype(np.float32), wobble, mode="nearest") for k in range(n)]).argmax(0)
-        who = np.where(marks, who, even)
     small = lambda a: a.reshape(a.shape[0] // step, step, a.shape[1] // step, step).mean((1, 3))
     marked = small(marks.astype(float)) > 0.5
     share = [0.0] * n
@@ -111,7 +106,7 @@ def club(job):
     for x0, y0, x1, y1 in MARKS[name].get(row["code"], []):
         marks[y0:y1, x0:x1] = True
     cut = [slice(0, 2 * n)] if row["code"] in FLAT else [slice(0, n), slice(n, 2 * n)]
-    return np.concatenate([edges(both[:, c], cols, WOBBLE[name].get(row["code"], 0.0), marks[:, c]) for c in cut], axis=1)
+    return np.concatenate([edges(both[:, c], cols, marks[:, c]) for c in cut], axis=1)
 
 
 def main():
@@ -119,17 +114,17 @@ def main():
     for name in ("kits_today", "kits_clash"):
         art = np.asarray(Image.open(os.path.join(root, "tools", "kits", "pictures", name + ".png")).convert("RGB"))
         n = art.shape[1] // 8
-        game = np.zeros((art.shape[0] * OUT // n, 8 * OUT, 4), np.uint8)
         with open(os.path.join(root, "data", name + ".csv"), encoding="utf-8") as fh:
             rows = list(csv.DictReader(fh))
         at = [divmod(int(r["cell"]), 4) for r in rows]
         jobs = [(name, art[y * n:y * n + n, 2 * x * n:2 * x * n + 2 * n], r) for r, (y, x) in zip(rows, at)]
         with ProcessPoolExecutor(6) as ex:
-            for (y, x), done in zip(at, ex.map(club, jobs)):
-                game[y * OUT:y * OUT + OUT, 2 * x * OUT:2 * x * OUT + 2 * OUT] = done
-        path = os.path.join(root, "assets", "oval3d", name + "_edges.png")
-        Image.fromarray(game, "RGBA").save(path, compress_level=9)
-        print("%s: %d clubs, %d KB" % (os.path.basename(path), len(rows), os.path.getsize(path) // 1024))
+            size = 0
+            for row, done in zip(rows, ex.map(club, jobs)):
+                path = os.path.join(root, "assets", "oval3d", name, row["code"] + ".png")
+                Image.fromarray(done, "RGBA").save(path, compress_level=9)
+                size += os.path.getsize(path)
+        print("%s: %d clubs, %d KB" % (name, len(rows), size // 1024))
 
 
 if __name__ == "__main__":

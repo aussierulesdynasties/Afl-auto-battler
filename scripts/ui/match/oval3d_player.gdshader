@@ -44,11 +44,20 @@ uniform sampler2D kit_edges : filter_linear_mipmap, repeat_disable;
 uniform vec4 kit_colours[4] : source_color;
 const float EDGE_REACH = 20.0;   // dots from the edge to a channel's 0 or 1 (edges.py's REACH)
 const float MARK_REACH = 8.0;    // in a club mark a channel is the colour's share of the dot, times this (edges.py)
+// How far either side of the body's middle the front and back pictures are split by the middle itself (m).
+const float SEAM_M = 0.015;
 // A current guernsey's collar and armhole bindings (data/kits_today.csv), kit_trim metres wide
 // (x the collar, y the armholes), measured from the guernsey's own edges (kit_edge). Alpha 0: none.
 uniform vec4 kit_collar : source_color = vec4(0.0);
 uniform vec4 kit_arms : source_color = vec4(0.0);
 uniform vec2 kit_trim = vec2(0.02, 0.02);
+// The guernsey's folds, off a loose one draped on this body (tools/kits/guernsey3d/folds_drape.py, folds_bake.py): across, the way round
+// him from the front's middle; down, from FOLDS_TOP to FOLDS_LOW metres up. Red the slope round, green the slope up.
+uniform sampler2D kit_folds : hint_default_white, filter_linear_mipmap, repeat_enable;
+uniform float kit_fold_depth = 0.0;
+const float FOLDS_TOP = 1.44;
+const float FOLDS_LOW = 0.86;
+const float FOLDS_SLOPE = 0.8;
 // A current guernsey's number: its fill and its edge, as on the club's 2026 match backs
 // (data/kits_today.csv). Alpha 0: the fill picked by the colour under it, the edge that colour.
 uniform vec4 kit_number : source_color = vec4(0.0);
@@ -323,7 +332,8 @@ vec3 kit_image(int cell, vec3 g, float fore, vec2 uw) {
 		dx = dFdx(p) / cells;
 		dy = dFdy(p) / cells;
 	} else {
-		bool front = g.z > 0.98 || (g.z > 0.02 && fore > 0.0);
+		// Beside the seam the body's own middle decides, not the triangles' corners: the seam runs clean.
+		bool front = abs(fore) < SEAM_M ? fore > 0.0 : (g.z > 0.98 || (g.z > 0.02 && fore > 0.0));
 		vec2 q = vec2(front ? g.x : 1.0 - g.x, 1.0 - g.y);
 		vec2 inset = vec2(0.5) / (dots / cells);
 		q = clamp(q, inset, vec2(1.0) - inset);
@@ -558,6 +568,20 @@ void fragment() {
 	NORMAL_MAP = vec3(s_nrm.r, 1.0 - s_nrm.g, 1.0);
 	NORMAL_MAP_DEPTH = bare;
 	ROUGHNESS = mix(mix(0.82, WET_CLOTH_ROUGH, oval_wet), s_rough * mix(1.0, WET_SKIN_ROUGH, oval_wet), bare);
+	if (kit_edge.w > 0.75 && kit_fold_depth > 0.0) {
+		// The way up the cloth and the way round it, off how the pattern's height runs over the surface here.
+		vec3 px = dFdx(VERTEX), py = dFdy(VERTEX);
+		vec3 up = cross(py, NORMAL) * dFdx(g.y) + cross(NORMAL, px) * dFdy(g.y);
+		up *= sign(dot(px, cross(py, NORMAL)));
+		float len = length(up);
+		if (len > 1e-9) {
+			up /= len;
+			vec2 at = vec2(atan((g.x - 0.5) / 1.15, kit_fore) / TAU, clamp((FOLDS_TOP - (0.9547 + g.y) / 1.1459) / (FOLDS_TOP - FOLDS_LOW), 0.01, 0.99));
+			vec2 w = vec2(fwidth(g.x) * 0.9, fwidth(g.y) * 1.5);
+			vec2 slope = (textureGrad(kit_folds, at, vec2(w.x, 0.0), vec2(0.0, w.y)).rg - 0.5) * 2.0 * FOLDS_SLOPE * kit_fold_depth;
+			NORMAL = normalize(NORMAL - (cross(up, NORMAL) * slope.x + up * slope.y) * top);
+		}
+	}
 	// Skin lets light through and stays warm in its own shade; without it a pale face's creases
 	// (eyes, nostrils, jaw) took the cool fill light and read olive green. A little of his skin's
 	// own colour, warmed, fills them.
