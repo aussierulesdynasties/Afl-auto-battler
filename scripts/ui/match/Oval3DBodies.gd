@@ -107,6 +107,9 @@ class Body:
 	var aim := Transform3D.IDENTITY
 	var go := Vector3.ZERO
 	var spin := Vector3.ZERO
+	## Its bone's place in the world as Draw last read it, and its pose as Draw last set it.
+	var at := Transform3D.IDENTITY
+	var put := Transform3D.IDENTITY
 	## Its shape in its own frame: from its middle to either end of its middle line (zero for the head), and its radius, m.
 	var half := Vector3.ZERO
 	var thick := 0.0
@@ -116,9 +119,19 @@ class Body:
 	## Where it is drawn, but for what keeps it out of what is on it (Draw).
 	var drawn := Transform3D.IDENTITY
 
+
+## What one man's bodies hang from. It lets his joints go as it is freed, before the bodies they hold: left to this record of
+## them, which can outlive the physics engine, the game crashed as it closed (23 Dec 2026).
+class Home:
+	extends Node3D
+	var bodies: Array[Body] = []
+
 	func _notification(what: int) -> void:
-		if what == NOTIFICATION_PREDELETE and joint.is_valid():
-			PhysicsServer3D.free_rid(joint)
+		if what == NOTIFICATION_PREDELETE:
+			for b in bodies:
+				if b.joint.is_valid():
+					PhysicsServer3D.free_rid(b.joint)
+					b.joint = RID()
 
 
 ## One of a man's arms and a part of his trunk (ARMS, TRUNK), and whether they are solid to each other now.
@@ -126,6 +139,8 @@ class Fold:
 	var arm: Body
 	var trunk: Body
 	var solid := false
+	## m between the two where his clip has them in this picture (_apart).
+	var gap := 0.0
 
 
 ## One man's bodies.
@@ -146,6 +161,10 @@ class Man:
 	var folds: Array[Fold] = []
 	var solid := false
 	var clear := 0
+	## Worked out once for the picture, and kept until something of his changes: Fold.gap, and what Draw made of him (it runs
+	## twice a picture).
+	var gapped := false
+	var made := false
 	## His own bodies by their place in the engine, to tell them from another man's.
 	var own := {}
 	## The push given since the picture was last drawn, and the push drawn this frame (xz).
@@ -167,26 +186,35 @@ class Draw:
 	func _process_modification_with_delta(_delta: float) -> void:
 		var skel := get_skeleton()
 		var g := skel.global_transform
-		var at: Array[Transform3D] = []
+		var made := man.made
 		for b in man.bodies:
 			var w := g * skel.get_bone_global_pose(b.bone)
+			if man.made and w == b.at:
+				continue
+			made = false
+			b.at = w
 			var turn := w.basis.orthonormalized()
 			b.here = Transform3D(turn, w.origin + turn * b.mid)
 			if not seen:
 				b.was = b.here
 			# (Godot runs this twice a picture: b.was is the last picture's, kept by synced().)
 			b.want = Transform3D(Basis(Oval3DBodies._turn(b.was.basis, turn)) * turn, b.here.origin * 2.0 - b.was.origin)
-			at.append(w)
 		seen = true
+		if not made:
+			man.gapped = false
+		man.made = true
 		if not man.touched:
+			return
+		if made:
+			for b in man.bodies:
+				skel.set_bone_pose(b.bone, b.put)
 			return
 		# Each bone is set by its own turn and place on the bone above it, which rides on the body above: set by its place on
 		# the whole man, each has the engine work every bone below it out again.
 		var rides: Array[Transform3D] = []
 		var outs := PackedVector3Array()
-		for k in range(at.size()):
-			var b := man.bodies[k]
-			var w := at[k]
+		for b in man.bodies:
+			var w := b.at
 			b.drawn = Oval3DBodies._leg(b, man.bodies[b.up]) if b.up >= 0 and not b.above \
 					else Transform3D(Basis(b.turned) * b.here.basis, b.here.origin + b.moved)
 			# Where his clip did not go as it was going, what was on him is not where it was worked out: he is drawn no
@@ -204,7 +232,8 @@ class Draw:
 			if b.up >= 0:
 				above = rides[b.up] * above
 			rides.append(to * w.affine_inverse())
-			skel.set_bone_pose(b.bone, above.affine_inverse() * to)
+			b.put = above.affine_inverse() * to
+			skel.set_bone_pose(b.bone, b.put)
 
 
 var oval: Oval3D
@@ -215,8 +244,10 @@ var _rig: Array = []
 ## take that many ticks from one picture's pose to the next (at 60 pictures a second, two).
 var _ticks := 0
 var _per := 1
-## Where every man's hips are in this picture (xz, in the world), Vector2.INF for one who is not drawn.
+## Where every man's hips are in this picture (xz, in the world), Vector2.INF for one who is not drawn, and who (his
+## place in _rig) has another man near him.
 var _hips: Array = []
+var _near := {}
 
 
 func _init(p_oval: Oval3D, p_director: MatchDirector) -> void:
@@ -233,6 +264,7 @@ func synced() -> void:
 	for m: Man in _rig:
 		if m != null:
 			_read(m)
+			m.made = false
 			m.shoved = m.off
 			m.off = Vector2.ZERO
 			for b in m.bodies:
@@ -262,15 +294,9 @@ func tick(dt: float) -> void:
 	# Read once a picture: between two pictures nobody's clip moves.
 	if _ticks == 0 or _hips.size() != men.size():
 		_hips = men.map(_hips_of)
+		_near = _who_is_near(_hips)
 	var hips := _hips
-	var near := {}
-	for i in range(men.size()):
-		if hips[i] == Vector2.INF:
-			continue
-		for j in range(i + 1, men.size()):
-			if hips[j] != Vector2.INF and (hips[i] as Vector2).distance_to(hips[j]) < ON:
-				near[i] = true
-				near[j] = true
+	var near := _near
 	var players := {}
 	for i in near:
 		if int(i) < n:
@@ -298,6 +324,19 @@ func tick(dt: float) -> void:
 			_send(m, dt, left)
 
 
+## The men with another within ON of them, by their hips.
+static func _who_is_near(hips: Array) -> Dictionary:
+	var near := {}
+	for i in range(hips.size()):
+		if hips[i] == Vector2.INF:
+			continue
+		for j in range(i + 1, hips.size()):
+			if hips[j] != Vector2.INF and (hips[i] as Vector2).distance_to(hips[j]) < ON:
+				near[i] = true
+				near[j] = true
+	return near
+
+
 ## Where his clip has his hips (xz, in the world). Not where he stands: a clip that runs on (a handball on the run, a
 ## tackle) takes his hips up to 2 m from the spot it began at, and his bodies were off while a man was beside him.
 func _hips_of(p: Dictionary) -> Vector2:
@@ -314,9 +353,10 @@ func _build(p: Dictionary) -> Man:
 	var skel: Skeleton3D = p["skel"]
 	var m := Man.new()
 	m.p = p
-	var home := Node3D.new()
+	var home := Home.new()
 	home.name = "Bodies"
 	home.top_level = true
+	home.bodies = m.bodies
 	skel.add_child(home)
 	home.global_transform = Transform3D.IDENTITY
 	var kg := float(p.get("kg", 0.0))
@@ -456,6 +496,7 @@ func _switch(m: Man, on: bool) -> void:
 	m.live = false
 	m.stepped = false
 	m.touched = false
+	m.made = false
 	m.given = Vector2.ZERO
 	_hold_arms(m, false)
 	m.draw.seen = false
@@ -481,6 +522,7 @@ func _start(m: Man) -> void:
 ## somewhere else.
 func _place(m: Man) -> void:
 	m.touched = false
+	m.made = false
 	_hold_arms(m, false)
 	m.given = Vector2.ZERO
 	for b in m.bodies:
@@ -506,6 +548,7 @@ func _read(m: Man) -> void:
 	if not hit and not m.touched:
 		return
 	m.touched = true
+	m.made = false
 	m.clear = 0 if hit else m.clear + 1
 	for b in m.bodies:
 		var now: Transform3D = PhysicsServer3D.body_get_state(b.rid, PhysicsServer3D.BODY_STATE_TRANSFORM)
@@ -609,9 +652,12 @@ func _hold_arms(m: Man, on: bool) -> void:
 	if not on and not m.solid:
 		return
 	m.solid = false
+	if on and not m.gapped:
+		m.gapped = true
+		for f in m.folds:
+			f.gap = _apart(f.arm, f.trunk)
 	for f in m.folds:
-		var gap := _apart(f.arm, f.trunk)
-		var solid := on and (gap > 0.0 or _knocked(f.arm, f.trunk) > NEARLY - gap)
+		var solid := on and (f.gap > 0.0 or _knocked(f.arm, f.trunk) > NEARLY - f.gap)
 		m.solid = m.solid or solid
 		if solid == f.solid:
 			continue
