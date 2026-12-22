@@ -48,7 +48,7 @@ static func _record(v: Control) -> void:
 	var figs := UiKit.vbox(0)
 	figs.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(figs)
-	var rec := UiKit.figure("%d-%d-%d" % [int(t["w"]), int(t["l"]), int(t["d"])], UiKit.RATING, UiKit.club_vivid(GameState.my_club))
+	var rec := UiKit.figure("%d-%d-%d" % [int(t["w"]), int(t["l"]), int(t["d"])], UiKit.RATING, UiKit.club_ink(GameState.my_club))
 	rec.name = "CoachWonLost"
 	figs.add_child(rec)
 	figs.add_child(UiKit.line("Won, lost, drawn", UiKit.SECONDARY, UiKit.TEXT))

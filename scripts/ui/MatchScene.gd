@@ -4863,7 +4863,7 @@ func _show_fulltime(play_now := true, still := false) -> void:
 	_ft_box = box
 	_ft_tab = "summary"
 	# The tabs sit above the scrolling body, so they never scroll away.
-	var outer: Node = (box["body"] as Control).get_parent().get_parent()
+	var outer: Node = box["outer"]
 	_ft_tabs = UiKit.hbox(UiKit.Space.SLIM)
 	_ft_tabs.name = "ReviewTabs"
 	outer.add_child(_ft_tabs)

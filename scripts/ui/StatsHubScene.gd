@@ -210,7 +210,7 @@ func hero() -> Control:
 	var crest := UiKit.club_marker(GameState.my_club, HERO_CREST)
 	crest.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(crest)
-	var pos := UiKit.figure(GameState.ordinal(GameState.my_position()), UiKit.HERO, UiKit.club_vivid(GameState.my_club))
+	var pos := UiKit.figure(GameState.ordinal(GameState.my_position()), UiKit.HERO, UiKit.club_ink(GameState.my_club))
 	pos.name = "StatsHeroPosition"
 	if arriving():
 		# Coming in, your spot climbs from the foot of the ladder, as the hub's does.

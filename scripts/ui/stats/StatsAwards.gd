@@ -14,6 +14,8 @@ const PHONE_ROWS := 5
 const RACE_ART := 44.0
 const LEAD_ART := 112.0
 const CARD_ART := 76.0
+## The least a column of the Rising Star nominations is wide, before its text size.
+const RISING_W := 290.0
 ## The pages, as key and label. Once the awards are presented the first is the honours.
 const VIEWS := [["races", "Races"], ["rising", "Rising Star"], ["aa", "All-Australian"]]
 ## The All-Australian slots on the oval (Awards.AA_SLOTS): the five
@@ -391,7 +393,7 @@ static func _aa(host: Control, team: Array, awarded: bool, min_games: int) -> Co
 	said.name = "AANamed"
 	if not awarded:
 		said.name = "AAProjected"
-		said.text = "Projected: the team if it were picked today, from players with %d or more %s so far. The real team is named at season's end." \
+		said.text = "Projected: picked today, from players with %d or more %s. The real team is named at season's end." \
 				% [min_games, "game" if min_games == 1 else "games"]
 	words.add_child(said)
 	if team.is_empty():
@@ -456,7 +458,7 @@ static func _rising(host: Control) -> Control:
 	if noms.is_empty() and from <= 1:
 		v.add_child(UiKit.lbl("The first nomination comes after %s." % GameState.season.round_name(0), UiKit.BODY))
 	var grid := GridContainer.new()
-	grid.columns = 3 if bool(host.call("wide")) else 1
+	grid.columns = clampi(int(float(host.call("content_width")) / (RISING_W * UiKit.text_scale)), 1, 3)
 	grid.add_theme_constant_override("h_separation", UiKit.Space.PAD)
 	grid.add_theme_constant_override("v_separation", 0)
 	v.add_child(grid)

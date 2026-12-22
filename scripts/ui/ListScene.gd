@@ -127,7 +127,8 @@ func _pc_stages() -> void:
 	row.add_child(_facts_column())
 
 
-## Beside the board: how the side stacks up, a line each, the count, then captaincy and scouting.
+## Beside the board: how the side stacks up, a line each, the count, captaincy and
+## scouting, then, on a window with the height for them, the best of the men outside the 23.
 func _facts_column() -> Control:
 	var col := UiKit.vbox(UiKit.Space.ROOM)
 	col.name = "ListFacts"
@@ -138,7 +139,32 @@ func _facts_column() -> Control:
 	col.add_child(UiKit.lbl(_count_line(), UiKit.BODY, UiKit.TEXT))
 	col.add_child(_captaincy_link(false))
 	col.add_child(_scouting_link())
+	var out := _outside() if UiKit.view_height(self) >= 640.0 * UiKit.text_scale else []
+	if not out.is_empty():
+		var head := UiKit.section_row("Outside the 23", "")
+		head.name = "OutsideHead"
+		col.add_child(head)
+		var line := head.get_child(-1) as Control
+		line.add_theme_constant_override("separation", UiKit.Space.CLOSE)
+		for l in _number_labels():
+			line.add_child(l)
+		var rows := UiParts.FitRows.new()
+		rows.name = "OutsideRows"
+		for p in out:
+			rows.add_child(_compact_row(p))
+		col.add_child(rows)
 	return col
+
+
+## Everyone on our list the Best 23 on the board leaves out, best first.
+func _outside() -> Array:
+	var ids := {}
+	for group: Array in GameState.current_side().values():
+		for id in group:
+			ids[str(id)] = true
+	var out: Array = GameState.my_list.filter(func(p): return not ids.has(str(p["id"])))
+	out.sort_custom(func(a, b): return int(Rating.ovr(a)) > int(Rating.ovr(b)))
+	return out
 
 
 ## The room the words for a line's place take, the same on every row so the bars end in
@@ -285,14 +311,22 @@ func _numbers_head() -> Control:
 	var push := Control.new()
 	push.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	hc.add_child(push)
+	for th in _number_labels():
+		hc.add_child(th)
+	return hc
+
+
+## "OVR" and "POT", each as wide as the figures under it (_compact_row).
+func _number_labels() -> Array[Label]:
+	var out: Array[Label] = []
 	for t in ["OVR", "POT"]:
 		var th := UiKit.line(t, UiKit.SMALL, UiKit.MUTED, true)
 		th.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		th.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
 		th.custom_minimum_size = Vector2(28, 0)
 		th.size_flags_vertical = Control.SIZE_SHRINK_END
-		hc.add_child(th)
-	return hc
+		out.append(th)
+	return out
 
 
 ## One man in one line of the Full list stage: guernsey, name, then what stops him

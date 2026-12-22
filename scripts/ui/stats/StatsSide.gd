@@ -22,20 +22,21 @@ const MINE := 0.26
 const RANKED := 0.08
 
 
-## A club's colour as ink where it reads at 4.5:1; plain TEXT when it does not
-## or when there is no club.
+## A name or a heading in its club's colour: the club's one ink, the one its bars wear
+## (UiKit.club_ink). A red club's is plain TEXT, its red kept for the bar and the
+## guernsey (UiKit.club_name_colour); so is a line with no club.
 static func ink(code: String) -> Color:
 	if code == "" or not GameDB.clubs.has(code):
 		return UiKit.TEXT
-	return UiKit.club_name_colour(UiKit.score_colour(code))
+	return UiKit.club_name_colour(UiKit.club_ink(code))
 
 
-## A club's line under a name on a Season stats list: its strongest real
-## colour that reads (director, 2026-11-06), never white or the pitch tint;
+## A club's line under a name on a Season stats list: the club's one ink
+## (UiKit.club_code_colour), never white or the pitch tint (director, 2026-11-06);
 ## a black-and-white club (Collingwood) plain white (director, 2026-11-07).
 ## Read at 4.5:1 on every surface such a row sits on: the page and its lighter
 ## streaks (up to PANEL_ALT), a pressed row (TEXT at 5%), and for your own
-## club its row's tint (its vivid colour at 22%).
+## club its row's wash (its ink at MINE).
 static func code_ink(code: String) -> Color:
 	if code == "" or not GameDB.clubs.has(code):
 		return UiKit.MUTED
@@ -50,7 +51,7 @@ static func row_surfaces(code: String) -> Array:
 		out.append(b)
 		out.append(b.lerp(UiKit.TEXT, 0.06))
 		if code == GameState.my_club:
-			out.append(b.lerp(UiKit.club_vivid(code), 0.22))
+			out.append(b.lerp(UiKit.club_ink(code), MINE))
 	return out
 
 
@@ -141,7 +142,8 @@ static func guernsey(club: String, number: int, side: float) -> Control:
 	return g
 
 
-## A leader's guernsey on a ranked list, with room for his own number, and everyone else's.
+## A leader's guernsey on a ranked list, with room for his own number (large text takes
+## some of it for the words beside it), and everyone else's.
 const LEAD_CREST := 54.0
 const ROW_CREST := 26.0
 ## The bar along the foot of a man's row: the leader's, and everyone else's.
@@ -175,7 +177,7 @@ static func man_row(m: Dictionary) -> UiParts.RowButton:
 	pos.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	b.row.add_child(pos)
 	if club != "":
-		var crest := guernsey(club, int(m.get("num", 0)) if first else 0, LEAD_CREST if first else ROW_CREST)
+		var crest := guernsey(club, int(m.get("num", 0)) if first else 0, roundf(LEAD_CREST / UiKit.text_scale) if first else ROW_CREST)
 		crest.name = "ClubMark"
 		b.row.add_child(crest)
 	var fs := UiKit.HEADING if first else (UiKit.BODY if short else UiKit.NAME)
@@ -244,6 +246,19 @@ static func rank_cell(l: Label) -> void:
 ## A figure's or a head's width at a type size, in the bold cut (the wider of the two).
 static func wide(text: String, fs: int) -> float:
 	return UiKit.BOLD.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.px(fs)).x
+
+
+## Facts on as few lines as fit `room` px: a line ends between two of them, so no fact is
+## split and no dot is left hanging.
+static func facts(bits: PackedStringArray, fs: int, room: float) -> String:
+	var lines := PackedStringArray()
+	for bit in bits:
+		var longer := lines[-1] + " · " + bit if not lines.is_empty() else bit
+		if not lines.is_empty() and wide(longer, fs) <= room:
+			lines[-1] = longer
+		else:
+			lines.append(bit)
+	return "\n".join(lines)
 
 
 ## Colour the name beside a club_badge's guernsey (and set it bold for yours).

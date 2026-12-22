@@ -1038,7 +1038,8 @@ static func open_player(host: Control, id: String) -> void:
 	UiKit.close_on_outside_tap(box)
 	host.call("open_sheet", overlay)
 	var v: VBoxContainer = box["body"]
-	v.add_child(_man_head(p, id, club if known else ""))
+	var room := minf(most, UiKit.view_width(host) - 24.0) - UiKit.Space.COLUMN * 2 - UiKit.Space.LOOSE
+	v.add_child(_man_head(p, id, club if known else "", room))
 	# This season.
 	v.add_child(UiKit.spacer(UiKit.Space.TIGHT))
 	var games := int(row.get("games", 0))
@@ -1056,7 +1057,7 @@ static func open_player(host: Control, id: String) -> void:
 	# His career, season by season.
 	v.add_child(UiKit.spacer(UiKit.Space.TIGHT))
 	v.add_child(UiKit.section("Career"))
-	v.add_child(_career(p, minf(most, UiKit.view_width(host) - 24.0) - UiKit.Space.COLUMN * 2 - UiKit.Space.LOOSE))
+	v.add_child(_career(p, room))
 	var buttons := []
 	if not p.is_empty():
 		var prof := UiKit.btn("Profile", UiKit.NAME)
@@ -1074,11 +1075,12 @@ static func open_player(host: Control, id: String) -> void:
 
 
 ## Whose sheet it is: his number on his club's guernsey, his name, his club, what he
-## plays and his age.
-static func _man_head(p: Dictionary, id: String, club: String) -> Control:
+## plays and his age, in `room` px.
+static func _man_head(p: Dictionary, id: String, club: String, room: float) -> Control:
 	var h := UiKit.hbox(UiKit.Space.PAD)
+	var crest := 64.0 if club != "" else 0.0
 	if club != "":
-		h.add_child(StatsSide.guernsey(club, int(p.get("num", 0)), 64.0))
+		h.add_child(StatsSide.guernsey(club, int(p.get("num", 0)), crest))
 	var v := UiKit.vbox(0)
 	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	v.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -1094,10 +1096,7 @@ static func _man_head(p: Dictionary, id: String, club: String) -> Control:
 			who.append(r)
 		if float(p.get("age", 0.0)) > 0.0:
 			who.append("%d years old" % int(p["age"]))
-		# A line breaks between his facts, never inside one.
-		for i in range(who.size()):
-			who[i] = who[i].replace(" ", "\u00a0")
-		v.add_child(UiKit.lbl(" · ".join(who), UiKit.BODY))
+		v.add_child(UiKit.lbl(StatsSide.facts(who, UiKit.BODY, room - crest - UiKit.Space.PAD), UiKit.BODY))
 	return h
 
 

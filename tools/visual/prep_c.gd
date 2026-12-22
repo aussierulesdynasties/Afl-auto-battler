@@ -10,6 +10,8 @@ extends RefCounted
 ##   clubs/<kind>       choosing a club: real, redraft, rebuild, later (2030), legacy, legacyredraft
 ## On the open screen:
 ##   back/<n>           the board as it stood n picks ago (a rival on the clock)
+##   wait               our pick made and the rivals still choosing
+##   page/<key>         a page of that sheet on a small PC: ratings or season
 ##   pickme             Pick for me, with the night's stage when motion is on
 ##   open/<k>           the k-th prospect's sheet; open/taken one a rival took
 ##   filter/<ROLE>      a position; search/<text> the search
@@ -18,6 +20,7 @@ extends RefCounted
 ##   mypick/<n>         the n-th of our picks on My list, tapped
 ##   look/<CODE>        a club looked at on Choose your club (or its waiting sheet)
 ##   measure            print the width of the words a row has to hold
+##   wide/<node>        print what sets the least width of a node (the screen, without one)
 
 
 static func _wait(walk: SceneTree, n: int) -> void:
@@ -44,6 +47,18 @@ static func run(walk: SceneTree, state: String) -> void:
 			walk.scene.set("_shown_upto", maxi(0, d.pick_history.size() - int(arg)) if int(arg) > 0 else -1)
 			walk.scene.call("_refresh_shown")
 			await _wait(walk, 6)
+		"wait":
+			var draft_gd = load("res://scripts/sim/Draft.gd")
+			draft_gd.hold_rivals = true
+			walk.gs.draft.pick_for_me()
+			draft_gd.hold_rivals = false
+			walk.scene.call("_refresh")
+			await _wait(walk, 8)
+		"page":
+			var page: Node = walk.scene.find_child("DetailPage_" + arg, true, false)
+			if page != null:
+				(page as Button).pressed.emit()
+			await _wait(walk, 8)
 		"pickme":
 			walk.scene.call("_on_pick_for_me")
 			await _wait(walk, 60)
@@ -64,6 +79,7 @@ static func run(walk: SceneTree, state: String) -> void:
 			(cells[mini(int(arg), cells.size() - 1)] as Button).pressed.emit()
 			await _wait(walk, 6)
 		"measure": _measure()
+		"wide": _wide_chain(walk.scene.find_child(arg, true, false) as Control if arg != "" else walk.scene as Control)
 
 
 ## The National Draft, opened the way the game opens it.
@@ -187,6 +203,26 @@ static func _fold(walk: SceneTree, n: int) -> void:
 	await _wait(walk, 8)
 
 
+static func _wide_chain(at: Control, depth := 0) -> void:
+	if at == null or not at.visible:
+		return
+	var least := at.get_combined_minimum_size()
+	print("WIDE %s%s %s %.0f x %.0f in %.0f x %.0f %s" % ["  ".repeat(depth), at.name, at.get_class(), least.x, least.y,
+			at.size.x, at.size.y, str(at.get("text")).left(40) if at.get("text") != null else ""])
+	var kids: Array = at.get_children().filter(func(c): return c is Control and c.visible)
+	if kids.is_empty():
+		return
+	if at is HBoxContainer or at is GridContainer:
+		for k in kids:
+			_wide_chain(k, depth + 1)
+		return
+	var widest: Control = kids[0]
+	for k in kids:
+		if k.get_combined_minimum_size().x > widest.get_combined_minimum_size().x:
+			widest = k
+	_wide_chain(widest, depth + 1)
+
+
 static func _measure() -> void:
 	var K = load("res://scripts/ui/UiKit.gd")
 	for w in [["66-70", 24], ["66-70", 20], ["66-70", 18], ["66-70", 17], ["88", 24], ["Pick 27: Greater Western Sydney", 22],
@@ -217,6 +253,8 @@ static func _new_career(walk: SceneTree, kind: String) -> void:
 	gs.replay_seed = 4242
 	gs.real_after_draft = not past and kind != "open" and not walk.db.national_draft.is_empty()
 	gs.challenge = {"kind": "rebuild"} if kind == "rebuild" else {}
+	if kind == "rebuild":
+		gs.set_canberra(true)
 	if kind.ends_with("redraft"):
 		gs.begin_draft()
 	else:

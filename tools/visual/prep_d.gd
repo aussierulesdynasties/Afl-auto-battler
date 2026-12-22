@@ -8,6 +8,7 @@ extends RefCounted
 ##   prep:fa/<n>             talks with the n-th free agent on the list; fa/best the one with most offers
 ##   prep:pay/<share>        the offer at that share of his ask, in percent (pay/70)
 ##   prep:term/<years>/<shape>   the offer's seasons and shape
+##   prep:money/<extra>/...   the budget page with our money: tight, low, top, up, yes or no (what the board says)
 ##   prep:answer/<club>/<yes|change|close|no>   a one-for-one (or player for player and pick) trade they answer that way
 ##   prep:deal/<club>/<mine>/<theirs>   the trade built: my_list / their list places, "-" for none, "p0" for the first pick
 ##   prep:asked/<n>          every club's answer about our n-th best man (the trade tab open)
@@ -35,6 +36,7 @@ static func run(walk: SceneTree, state: String) -> void:
 			await _wait(walk, 6)
 		"deal": await _deal(walk, p[1], p[2], p[3])
 		"answer": await _answer(walk, p[1], p[2])
+		"money": await _money(walk, p.slice(1))
 		"asked":
 			var Rate = load("res://scripts/sim/Rating.gd")
 			var men: Array = walk.gs.my_list.duplicate()
@@ -247,3 +249,39 @@ static func _fits(walk: SceneTree) -> void:
 		var inner := sc.get_child(0) as Control
 		print("FITS %s in %s: window %.0fx%.0f, words %.0f, over by %.0f" % [sc.name, sc.get_parent().name, sc.size.x, sc.size.y,
 				inner.size.y, inner.get_combined_minimum_size().y - sc.size.y])
+
+
+## Our football money for the budget page: "tight" (coaches paid all we have, so nothing can be
+## raised), "low" (every department at Minimal), "top" (one at Elite), "asked/yes" and
+## "asked/no" (the board has answered), "up" (a coach out of contract).
+static func _money(walk: SceneTree, extras: Array) -> void:
+	var gs = walk.gs
+	var year: int = gs.money_year()
+	var Money = load("res://scripts/sim/ClubMoney.gd")
+	for extra in extras:
+		match str(extra):
+			"low":
+				for area in gs.department_budget:
+					gs.department_budget[area] = 0
+			"top":
+				gs.department_budget = {"recruiting": 0, "development": 0, "high_performance": 3}
+			"tight":
+				var staff: Dictionary = gs.club_staff(gs.my_club)
+				var left := int(Money.book(gs, gs.my_club, year)["left"])
+				for job in staff:
+					staff[job]["wage"] = int(staff[job]["wage"]) + maxi(0, int(left * 0.55 / staff.size() / 5000.0) * 5000)
+			"yes", "no":
+				# The board's roll is the season's own: the confidence is set to the side of it asked for.
+				var rng := RandomNumberGenerator.new()
+				rng.seed = hash(["board_pitch", gs.career_seed, int(gs.season_year) + 1, str(gs.my_club)])
+				var roll := rng.randi_range(1, 100)
+				gs.board["confidence"] = clampi(roll, 62, 100) if str(extra) == "yes" else clampi(roll - 1, 1, 62)
+				gs.pitch_board()
+			"up":
+				for job in gs.club_staff(gs.my_club):
+					if job != "SC":
+						gs.club_staff(gs.my_club)[job]["contract_to"] = int(gs.season_year)
+						break
+	walk.scene._tab = "budget"
+	walk.scene._build()
+	await _wait(walk, 8)
