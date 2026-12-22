@@ -425,7 +425,8 @@ vec4 number_on_back(int n, vec3 g, vec3 base, bool mirrored, bool pic, vec2 gx, 
 // Skin round the armholes (kit_edge.w 0.3 to 0.39, Oval3D.TUCK) keeps its place on screen but gives way to cloth up to
 // this many metres in front of it or behind it, so the shoulder moving under the guernsey never shows through.
 const float TUCK_M = 0.05;
-// The guernsey's inside (kit_edge.w 1.2, Oval3D.LINED) gives way a little further still, so it stays behind that skin.
+// The guernsey's inside and the armholes' rim (kit_edge.w 1.2, Oval3D.LINED) give way a little further still, so they
+// stay behind that skin.
 const float LINED_M = 0.06;
 
 void vertex() {
@@ -541,7 +542,8 @@ void fragment() {
 			// the mesh edge alone draws a pixel staircase (no multisampling in the match view).
 			// kit_g.x is 0 on the cut edge's own corners and 1 on every other corner.
 			float dd = kit_g.x;
-			top = smoothstep(0.0, max(fwidth(dd), 1e-5), dd);
+			// The rim ends under the skin: faded, it drew a pale hairline wherever the cloth stood off the shoulder.
+			top = kit_edge.w > 1.1 ? 1.0 : smoothstep(0.0, max(fwidth(dd), 1e-5), dd);
 			bottom = step(1.0, top);
 		} else if (on_skin) {
 			top = over(min(kit_edge.x, kit_edge.y), 0.0);

@@ -2113,6 +2113,9 @@ static func _kit_edges(m: Mesh) -> Mesh:
 	var wide := _eased(_widest(flat, guv, low))
 	# The skin's own pattern coordinates mark the skin the club's cut carries on under the cloth (armhole.py).
 	var tucked: PackedVector2Array = am.surface_get_arrays(ks)[Mesh.ARRAY_TEX_UV] if ks >= 0 else PackedVector2Array()
+	var rimmed := false
+	for t in tucked:
+		rimmed = rimmed or t.x < TUCKED
 	# The points from i0 to i1 (_in_blocks measures a surface in blocks side by side).
 	var measure := func(vs: PackedVector3Array, kind: float, i0: int, i1: int) -> Array:
 		var out := PackedFloat32Array()
@@ -2197,7 +2200,7 @@ static func _kit_edges(m: Mesh) -> Mesh:
 			a[Mesh.ARRAY_CUSTOM2] = both[1]
 			flags = (flags & ~EDGE_MASK) | EDGE_FORMAT
 			if s == gs:
-				_line(a, bsa, arms, low)
+				_line(a, bsa, arms, low, rimmed)
 		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, bsa, {}, flags)
 		out.surface_set_material(s, am.surface_get_material(s))
 		out.surface_set_name(s, am.surface_get_name(s))
@@ -2213,7 +2216,9 @@ const LINED := 1.2
 
 ## The guernsey is one layer of cloth, drawn from outside only, so under a raised arm the far side of the armhole
 ## was missing. Near the armholes its faces are drawn again from inside (a: the guernsey's arrays, bsa: its morphs').
-static func _line(a: Array, bsa: Array, arms: Array, low: float) -> void:
+## rimmed: the cut has a rim (the faces along its edge, the cloth's thickness: armhole.py). It is marked LINED too, on
+## corners of its own: left where it was, the far side's rim drew through a hanging arm, a dark tick in front of it.
+static func _line(a: Array, bsa: Array, arms: Array, low: float, rimmed: bool) -> void:
 	var vs: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
 	var idx: PackedInt32Array = a[Mesh.ARRAY_INDEX]
 	var count := vs.size()
@@ -2221,7 +2226,10 @@ static func _line(a: Array, bsa: Array, arms: Array, low: float) -> void:
 	near.resize(count)
 	for i in range(count):
 		near[i] = 1 if vs[i].y > low - LINING and _nearest_arm(vs[i], arms).y < LINING else 0
+	# CUSTOM2.y is 0 on the cut edge's own corners.
+	var edge: PackedFloat32Array = a[Mesh.ARRAY_CUSTOM2]
 	var copy := {}
+	var rim := {}
 	var from := PackedInt32Array()
 	var more := PackedInt32Array()
 	for f in range(0, idx.size(), 3):
@@ -2233,6 +2241,14 @@ static func _line(a: Array, bsa: Array, arms: Array, low: float) -> void:
 				copy[i] = count + from.size()
 				from.append(i)
 			more.append(copy[i])
+		if not rimmed or minf(edge[idx[f] * 4 + 1], minf(edge[idx[f + 1] * 4 + 1], edge[idx[f + 2] * 4 + 1])) > 0.0:
+			continue
+		for c in range(3):
+			var i := idx[f + c]
+			if not rim.has(i):
+				rim[i] = count + from.size()
+				from.append(i)
+			idx[f + c] = rim[i]
 	idx.append_array(more)
 	a[Mesh.ARRAY_INDEX] = idx
 	var sets := [a]
