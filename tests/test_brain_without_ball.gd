@@ -414,9 +414,9 @@ func _test_a_chaser_drops_off_when_a_team_mate_is_sooner() -> void:
 
 
 ## A Two Way Runner's DNA makes more of what backing up the tackle can bring, and of nothing else
-## (BrainPlayer._backs_up): close enough behind the runner to get a hand on him, with a team-mate nearer, he goes
-## in where the same man without the pull stays on his man; 22 m behind, where nobody could get there in time,
-## he does as anyone does, however strong the pull.
+## (BrainPlayer._backs_up): on his way to the runner and close enough behind him to get a hand on him, with a
+## team-mate nearer, he goes in where the same man without the pull stays on his man; 22 m behind, where nobody
+## could get there in time, he does as anyone does, however strong the pull.
 func _test_a_two_way_runner_backs_up_only_when_he_can_get_there() -> void:
 	# [how far behind the runner, the pull, whether he backs up]: his own man is in the clear 8 m from the runner.
 	for c in [[1.5, 1.0, false], [1.5, 100.0, true], [22.0, 1.0, false], [22.0, 100.0, false]]:
@@ -436,6 +436,8 @@ func _test_a_two_way_runner_backs_up_only_when_he_can_get_there() -> void:
 				w.men[b[0]]["move"].pos = -out * float(b[1])
 				w.men[b[0]]["move"].set_velocity(out * 6.0)
 			w.men[m._opposite]["move"].pos = Vector2(0.0, 8.0)
+			for i in [back, their + _slot_index("C")]:
+				m._shared["on"][i] = 6 if side == 1 else 24
 			m.think(back, w.view(back), w.ground, null)
 			var goes: bool = m._backs_up(w.view(back))
 			_check(int(m._goers(w.view(back))[2]) == back and goes == c[2],

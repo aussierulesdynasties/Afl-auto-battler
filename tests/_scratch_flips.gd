@@ -33,6 +33,8 @@ func _run() -> void:
 	var own_not := 0
 	var own_not_near := 0
 	var passed := 0
+	var paths := {}   # man in a hold -> the jobs he had
+	var routes := {}
 	for s in int(args[4]):
 		var ms: Array = bp.both_sides(d, sides[0], sides[1])
 		var w = bw.make(d, g, sides[0], sides[1], int(args[3]) + s, ms, null, true)
@@ -52,6 +54,11 @@ func _run() -> void:
 				if hold >= 0:
 					holds += 1
 					with_flips += 1 if here > 0 else 0
+				for i in paths:
+					if paths[i].size() > 2:
+						var r := ">".join(paths[i])
+						routes[r] = int(routes.get(r, 0)) + 1
+				paths = {}
 				hold = k
 				here = 0
 			for i in 36:
@@ -76,6 +83,9 @@ func _run() -> void:
 					e[0] += 1
 					e[1] += 1 if cost else 0
 					kinds[key] = e
+					if not paths.has(i):
+						paths[i] = [was]
+					paths[i].append(j)
 					flips += 1
 					costly += 1 if cost else 0
 					here += 1
@@ -88,4 +98,12 @@ func _run() -> void:
 	keys.sort_custom(func(a, b): return kinds[a][0] > kinds[b][0])
 	for key in keys:
 		print("KIND %4d %4d %s" % [kinds[key][0], kinds[key][1], key])
+	var rs: Array = routes.keys()
+	rs.sort_custom(func(a, b): return routes[a] > routes[b])
+	var again := 0
+	for r in rs:
+		again += int(routes[r])
+	print("AGAIN %d men changed their minds more than once in a hold" % again)
+	for r in rs.slice(0, 16):
+		print("ROUTE %4d %s" % [routes[r], r])
 	quit()

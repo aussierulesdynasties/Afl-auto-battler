@@ -1241,10 +1241,10 @@ func _goers(view: BrainView) -> Array:
 	for i in range(from, from + n):
 		if _had_go.has(i):
 			continue
-		var wait := _turns_to(view, i, k)
-		if not _would_go(view, i, k, wait):
+		if not _would_go(view, i, k):
 			stay.append(i)
 			continue
+		var wait := _turns_to(view, i, k)
 		var t := wait + _time_to_man(view, i, k, float(two[3]) - wait, wait)
 		if t < float(two[1]):
 			two = [i, t, two[0], two[1]]
@@ -1257,27 +1257,32 @@ func _goers(view: BrainView) -> Array:
 
 
 ## Whether man `i` of his side would go at man `k`, who has the ball: always when `k` is his own man,
-## when he is on him already (pressure_radius_m) or when he is behind him, for somebody always
-## chases; in front of him, with a man of his own to mind, only when he is very likely to stop him
+## when he is on him already (pressure_radius_m) or on his way to him (_on_his_way), or when he is behind him, for
+## somebody always chases; in front of him, with a man of his own to mind, only when he is very likely to stop him
 ## (DIR-2026-12-22-INTERCEPT, "only ... if he could realistically stop him with a high likelihood"):
-## starting in `wait` s, once he has reacted, with `k` going on as he is going, he has a hand on him before `k`
+## starting once he has reacted, with `k` going on as he is going, he has a hand on him before `k`
 ## can answer it, sure_to_stop of the time (_sure_by). A man set to tag another stays on that one.
-func _would_go(view: BrainView, i: int, k: int, wait := _react) -> bool:
+func _would_go(view: BrainView, i: int, k: int) -> bool:
 	if _dna.tags.has(str(view.roster[i]["id"])):
 		return str(_dna.tags[str(view.roster[i]["id"])]) == str(view.roster[k]["id"])
 	var his := view.pos_of(i)
 	var at := view.pos_of(k)
-	if int(_whom[i]) == k or his.distance_to(at) <= _crowd or his.distance_to(_defend) >= at.distance_to(_defend):
+	if int(_whom[i]) == k or _on_his_way(i, k) or his.distance_to(at) <= _crowd \
+			or his.distance_to(_defend) >= at.distance_to(_defend):
 		return true
-	return _time_to_man(view, i, k, _sure_by, wait) <= _sure_by
+	return _time_to_man(view, i, k, _sure_by, _react) <= _sure_by
 
 
-## How long before man `i` can be running at man `k`, who has the ball: no time when he went at him the last time
-## he thought or is standing still; else until he has answered the gather, or, later than that, his job
-## changing now (reaction_s, DIR-2026-12-11-REACT).
+## Whether man `i` of his side was going at man `k` the last time he thought.
+func _on_his_way(i: int, k: int) -> bool:
+	return int((_shared["on"] as Dictionary).get(i, -1)) == k
+
+
+## How long before man `i` can be running at man `k`, who has the ball: no time when he is on his way to him
+## or standing still; else until he has answered the gather, or, later than that, his job changing now
+## (reaction_s, DIR-2026-12-11-REACT).
 func _turns_to(view: BrainView, i: int, k: int) -> float:
-	if int((_shared["on"] as Dictionary).get(i, -1)) == k \
-			or view.vel_of(i).length() <= float(_tops[i]) * (1.0 - exp(-_step_s / float(_taus[i]))):
+	if _on_his_way(i, k) or view.vel_of(i).length() <= float(_tops[i]) * (1.0 - exp(-_step_s / float(_taus[i]))):
 		return 0.0
 	var since := view.t - _any_got_at
 	return _react - since if since < _think_s - 0.5 * _step_s else _react
