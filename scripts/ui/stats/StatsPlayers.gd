@@ -263,14 +263,6 @@ static func pick_stat(key: String) -> void:
 # ---------------------------------------------------------------------------
 # The leaderboard (a phone): one stat, ranked
 # ---------------------------------------------------------------------------
-## The leader's guernsey, and everyone else's.
-const LEAD_CREST := 54.0
-## A guernsey in a row of the list.
-const ROW_CREST := 26.0
-## The bar under a player: the leader's and everyone else's.
-const BAR_H := [8.0, 5.0]
-
-
 ## The phone leaderboard: totals or per game as its tabs, a row per player up to the
 ## page, every bar on the leader's scale, then Show more.
 static func _board(host: Control, list: Array) -> Control:
@@ -323,28 +315,6 @@ static func _board_row(host: Control, row: Dictionary, rank: int, most: float, r
 	var club := str(row["club"])
 	var share := _share(row, most)
 	var first := rank == 1 and share > 0.0
-	var b := UiParts.RowButton.new()
-	b.name = "PlayerRow_" + str(row["id"])
-	StatsSide.dress(b, club, rank % 2 == 1, club == GameState.my_club)
-	b.inset(StatsSide.EDGE + UiKit.Space.CLOSE, UiKit.Space.ROOM, UiKit.Space.ROOM if first else UiKit.Space.CLOSE)
-	b.least = 56.0
-	b.row.add_theme_constant_override("separation", UiKit.GAP)
-	b.pressed.connect(func(): open_player(host, str(row["id"])))
-	UiKit.feel(b, "soft")
-	var pos := UiKit.figure(str(rank), UiKit.NUMBER) if first else UiKit.line(str(rank), UiKit.BODY, UiKit.TEXT, true)
-	pos.name = "Rank"
-	pos.custom_minimum_size.x = rank_w
-	pos.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	pos.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	b.row.add_child(pos)
-	if club != "":
-		b.row.add_child(StatsSide.guernsey(club, int((row["p"] as Dictionary).get("num", 0)) if first else 0,
-				LEAD_CREST if first else ROW_CREST))
-	var who := UiKit.vbox(0)
-	who.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	who.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	b.row.add_child(who)
-	who.add_child(UiKit.name_label(str(row["name"]), UiKit.HEADING if first else UiKit.NAME, UiKit.TEXT, true))
 	var games := int(row["games"])
 	var meta := "%s · %d %s" % [GameDB.club_short(club) if club != "" else "No club", games, "game" if games == 1 else "games"]
 	if bool(row["moved"]):
@@ -352,27 +322,12 @@ static func _board_row(host: Control, row: Dictionary, rank: int, most: float, r
 	# His club in its strongest real colour that reads (2026-11-06).
 	var sub := UiKit.lbl(meta, UiKit.SECONDARY, StatsSide.code_ink(club))
 	sub.name = "Meta"
-	who.add_child(sub)
-	var figs := UiKit.vbox(0)
-	figs.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	b.row.add_child(figs)
-	var fig := UiKit.figure(_shown_text(row, _sort), UiKit.RATING if first else UiKit.NUMBER,
-			UiKit.MUTED if share <= 0.0 else UiKit.TEXT)
-	fig.name = "Cell_" + _sort
-	fig.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	figs.add_child(fig)
-	var under := _under(row, _sort)
-	if under != "":
-		var u := UiKit.line(under, UiKit.SECONDARY, UiKit.MUTED)
-		u.name = "Under"
-		u.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		figs.add_child(u)
-	var bar := UiKit.meter(share, UiKit.club_ink(club) if club != "" else UiKit.TEXT, BAR_H[0] if first else BAR_H[1])
-	bar.name = "Bar"
-	bar.set_meta("share", share)
-	b.under(bar)
-	for n in b.find_children("*", "Control", true, false):
-		n.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var b := StatsSide.man_row({"club": club, "num": int((row["p"] as Dictionary).get("num", 0)), "name": str(row["name"]),
+			"place": rank, "place_w": rank_w, "first": first, "band": rank % 2 == 1, "line": sub,
+			"figure": _shown_text(row, _sort), "figure_name": "Cell_" + _sort, "faint": share <= 0.0,
+			"under": _under(row, _sort), "share": share})
+	b.name = "PlayerRow_" + str(row["id"])
+	b.pressed.connect(func(): open_player(host, str(row["id"])))
 	return b
 
 
@@ -950,23 +905,6 @@ static func sort_by(key: String) -> void:
 		_desc = true
 
 
-## A leaderboard row is editorial (guide 3, 4.2): no surface of its own, a
-## rule between rows; your club's row in your colour; a pointer lifts it a shade.
-static func _editorial(b: Button, mine: bool) -> void:
-	var base := StyleBoxFlat.new()
-	base.bg_color = Color(0, 0, 0, 0)
-	if mine:
-		UiKit.mark_your_row(base, GameState.my_club)
-	var over := UiKit.row_hover()
-	for sb in [base, over]:
-		(sb as StyleBoxFlat).set_content_margin_all(0)
-	b.add_theme_stylebox_override("normal", base)
-	b.add_theme_stylebox_override("hover", over)
-	b.add_theme_stylebox_override("pressed", over)
-	b.add_theme_stylebox_override("hover_pressed", over)
-	b.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
-
-
 ## A player's table row: rank, his club's guernsey and his name, club, the figures; the
 ## ranked one is bold over its bar. A tap opens his season.
 static func _row(host: Control, row: Dictionary, rank: int, cols: Array, who: Dictionary, most: float,
@@ -1156,6 +1094,9 @@ static func _man_head(p: Dictionary, id: String, club: String) -> Control:
 			who.append(r)
 		if float(p.get("age", 0.0)) > 0.0:
 			who.append("%d years old" % int(p["age"]))
+		# A line breaks between his facts, never inside one.
+		for i in range(who.size()):
+			who[i] = who[i].replace(" ", "\u00a0")
 		v.add_child(UiKit.lbl(" · ".join(who), UiKit.BODY))
 	return h
 
@@ -1251,6 +1192,11 @@ static func _stat_line(what: String, total: String, per: String, share: float, i
 	var who: Control = UiKit.lbl(what, UiKit.BODY)
 	who.name = "Name"
 	who.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	# A name of two lines keeps clear of the next one.
+	var air := StyleBoxEmpty.new()
+	air.content_margin_top = UiKit.Space.THIN
+	air.content_margin_bottom = UiKit.Space.THIN
+	who.add_theme_stylebox_override("normal", air)
 	var bar: Control = UiKit.meter(share, ink, 8.0) if share >= 0.0 else Control.new()
 	bar.name = "Meter"
 	bar.set_meta("share", share)

@@ -166,8 +166,11 @@ static func build(host: Control) -> Control:
 static func _row_height(host: Control, n: int, controls: Control, line := 0.0) -> float:
 	if not host.has_method("content_height"):
 		return float(ROW_H)
-	var room := float(host.call("content_height")) - controls.get_combined_minimum_size().y - UiKit.GAP \
-			- HEAD_TAP_H - line
+	# The controls' own height: their flow says nothing of it before it is laid out.
+	var over := 0.0
+	for c in controls.get_children():
+		over = maxf(over, (c as Control).get_combined_minimum_size().y)
+	var room := float(host.call("content_height")) - over - UiKit.GAP - HEAD_TAP_H - line
 	return clampf(floorf(room / maxf(1.0, float(n))), ROW_H_LEAST * UiKit.text_scale, ROW_H * UiKit.text_scale)
 
 

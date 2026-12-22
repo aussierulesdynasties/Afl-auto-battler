@@ -61,8 +61,8 @@ func _on_resize() -> void:
 ## On a wide screen each section sits centred in a column about as wide as
 ## its content (director, 2026-10-07: "centre the content mid screen rather
 ## than anchored left"); the tables that use the width keep all of it.
-const SECTION_W := {"ladder": 940.0, "players": 1240.0, "ratings": 720.0, "awards": 980.0,
-		"fixture": 1240.0, "coach": 720.0}
+const SECTION_W := {"ladder": 940.0, "players": 1240.0, "ratings": 940.0, "awards": 1080.0,
+		"fixture": 1240.0, "coach": 940.0}
 ## On a wide screen where you stand and the tabs share one line this wide, over
 ## whichever section is open.
 const HEAD_W := 940.0
@@ -131,17 +131,21 @@ func _build() -> void:
 		tabs.add_child(t)
 	if wide():
 		var room := minf(HEAD_W, _full_width())
-		var hero := hero()
-		var one_line := hero.get_combined_minimum_size().x + tabs.get_combined_minimum_size().x + UiKit.Space.SPREAD <= room
-		var head: BoxContainer = UiKit.hbox(UiKit.Space.SPREAD) if one_line else UiKit.vbox(UiKit.GAP)
+		var head := BoxContainer.new()
 		head.name = "StatsHead"
+		head.add_theme_constant_override("separation", UiKit.Space.SPREAD)
 		head.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-		head.custom_minimum_size.x = room
-		hero.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var stand := hero()
+		stand.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		tabs.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		head.add_child(hero)
+		head.add_child(stand)
 		head.add_child(tabs)
 		_root.add_child(head)
+		# Two lines where one cannot hold both (a small window, large text).
+		if head.get_combined_minimum_size().x > room:
+			head.vertical = true
+			head.add_theme_constant_override("separation", UiKit.GAP)
+		head.custom_minimum_size.x = room
 	elif _tighten(tabs):
 		_root.add_child(tabs)
 	else:

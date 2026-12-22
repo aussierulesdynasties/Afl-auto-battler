@@ -12,6 +12,8 @@ extends RefCounted
 ##   shot/<band>           the set-shot call from that spot (engine only)
 ##   hurt                  two of the side hurt, one named in it
 ##   quiet                 no first-match notes
+##   score                 on the open match: the board shows the score the match stands at
+##   draw/<name>           the screen written down for _mock/draw.py (this PC only)
 
 const DIR := "D:/Temp/claude/s/306454430378/scratchpad/capbranch/prep/e_states/"
 
@@ -39,7 +41,32 @@ static func run(walk: SceneTree, state: String) -> void:
 			for k in ["momentum", "coach_box", "selection", "match_preview"]:
 				walk.gs.set_setting("seen_%s_intro" % k, true)
 		"hurt": _hurt(walk)
+		"score": await _score(walk)
+		"draw": await load("D:/Temp/claude/uih/e/_mock/dump.gd").run(walk, p[1])
 		"texts": _texts(walk)
+
+
+## The board as the played quarters left it: a screen opened at a break has shown no event yet.
+static func _score(walk: SceneTree) -> void:
+	var m = walk.scene
+	var teams: Array = m._res.get("quarter_teams", [])
+	var n := teams.size()
+	var g := [0, 0]
+	var b := [0, 0]
+	for i in n:
+		for side in 2:
+			g[side] += int(m._res["q_goals"][i][side])
+			b[side] += int(m._res["q_behinds"][i][side])
+	m._shown_goals = g
+	m._shown_behinds = b
+	m._shown_q = maxi(1, n)
+	m._live_break = n
+	if n > 0:
+		for side in 2:
+			m._live_i50[side] = int(round(float((teams[n - 1]["team"][side] as Dictionary).get("inside50", 0.0))))
+	m._paint_scoreboard()
+	m._paint_live_stats()
+	await _wait(walk, 4)
 
 
 static func _wait(walk: SceneTree, n: int) -> void:

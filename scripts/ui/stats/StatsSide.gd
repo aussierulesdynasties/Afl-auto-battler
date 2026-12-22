@@ -94,6 +94,15 @@ static func dress(b: Button, club: String, band := false, mine := false) -> void
 	b.add_theme_stylebox_override("focus", UiKit.focus_ring())
 
 
+## Washes a dressed row in `club`'s ink over whatever edge it has: your own match, on a
+## row that starts with the other club.
+static func wash(b: Button, club: String) -> void:
+	for s in [["normal", 0.0], ["hover", 0.05], ["pressed", 0.12], ["hover_pressed", 0.12]]:
+		var sb := (b.get_theme_stylebox(str(s[0])) as StyleBoxFlat).duplicate() as StyleBoxFlat
+		sb.bg_color = Color(UiKit.club_ink(club), MINE).blend(Color(UiKit.TEXT, float(s[1])))
+		b.add_theme_stylebox_override(str(s[0]), sb)
+
+
 ## The board a table's heads stand on: a dark strip across the table, as on a
 ## painted scoreboard.
 static func head_board(h: Control) -> void:
@@ -130,6 +139,99 @@ static func guernsey(club: String, number: int, side: float) -> Control:
 		(g as GuernseyCrest).code = str(number)
 	g.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	return g
+
+
+## A leader's guernsey on a ranked list, with room for his own number, and everyone else's.
+const LEAD_CREST := 54.0
+const ROW_CREST := 26.0
+## The bar along the foot of a man's row: the leader's, and everyone else's.
+const BAR_H := [8.0, 5.0]
+
+
+## One man on a ranked list, the one way every such list shows him: his place, his
+## club's guernsey, his name over a line about him, his figure big at the right, and a
+## bar along the foot on the leader's scale. The leader stands taller, his own number on
+## the guernsey. `m` holds club, num, name, place (0: unranked, nothing written) or lead
+## (words in its place: a round), place_w, first, band, line (a Control under his name),
+## beside (a Control next to it instead: a short row), figure (none: no figure) and
+## figure_name, faint (a figure that isn't ranked), under (the small words beneath it),
+## share (0 to 1; none: no bar) and ink (the bar's).
+static func man_row(m: Dictionary) -> UiParts.RowButton:
+	var club := str(m.get("club", ""))
+	var first := bool(m.get("first", false))
+	var short := m.has("beside")
+	var b := UiParts.RowButton.new()
+	dress(b, club, bool(m.get("band", false)), club == GameState.my_club)
+	b.inset(EDGE + UiKit.Space.CLOSE, UiKit.Space.ROOM, UiKit.Space.ROOM if first else (UiKit.Space.TIGHT if short else UiKit.Space.CLOSE))
+	b.least = 44.0 if short and not first else 56.0
+	b.row.add_theme_constant_override("separation", UiKit.GAP)
+	UiKit.feel(b, "soft")
+	var place := int(m.get("place", 0))
+	var said := str(m.get("lead", str(place) if place > 0 else ""))
+	var pos := UiKit.figure(said, UiKit.NUMBER) if first else UiKit.line(said, UiKit.BODY, UiKit.TEXT, not m.has("lead"))
+	pos.name = "Rank"
+	pos.custom_minimum_size.x = float(m.get("place_w", 24.0))
+	pos.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT if m.has("lead") else HORIZONTAL_ALIGNMENT_RIGHT
+	pos.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	b.row.add_child(pos)
+	if club != "":
+		var crest := guernsey(club, int(m.get("num", 0)) if first else 0, LEAD_CREST if first else ROW_CREST)
+		crest.name = "ClubMark"
+		b.row.add_child(crest)
+	var fs := UiKit.HEADING if first else (UiKit.BODY if short else UiKit.NAME)
+	if short and not first:
+		# His club beside his name, or under it where a long name needs the line.
+		var flow := HFlowContainer.new()
+		flow.add_theme_constant_override("h_separation", UiKit.GAP)
+		flow.add_theme_constant_override("v_separation", 0)
+		flow.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		flow.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		var who := UiKit.line(str(m.get("name", "")), fs, UiKit.TEXT, true)
+		who.name = "Name"
+		flow.add_child(who)
+		flow.add_child(m["beside"])
+		b.row.add_child(flow)
+	else:
+		var words := UiKit.vbox(0)
+		words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		words.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		words.add_child(UiKit.name_label(str(m.get("name", "")), fs, UiKit.TEXT, true))
+		var about: Control = m.get("beside", m.get("line"))
+		if about != null:
+			words.add_child(about)
+		b.row.add_child(words)
+	if m.has("figure"):
+		var figs := UiKit.vbox(0)
+		figs.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		b.row.add_child(figs)
+		var fig := UiKit.figure(str(m["figure"]), UiKit.RATING if first else (UiKit.HEADING if short else UiKit.NUMBER),
+				UiKit.MUTED if bool(m.get("faint", false)) else UiKit.TEXT)
+		fig.name = str(m.get("figure_name", "Figure"))
+		fig.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		figs.add_child(fig)
+		if str(m.get("under", "")) != "":
+			var u := UiKit.line(str(m["under"]), UiKit.SECONDARY, UiKit.MUTED)
+			u.name = "Under"
+			u.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+			figs.add_child(u)
+	if m.has("share"):
+		var share := clampf(float(m["share"]), 0.0, 1.0)
+		var bar := UiKit.meter(share, m.get("ink", UiKit.club_ink(club) if club != "" else UiKit.TEXT), BAR_H[0] if first else BAR_H[1])
+		bar.name = "Bar"
+		bar.set_meta("share", share)
+		b.under(bar)
+	for n in b.find_children("*", "Control", true, false):
+		n.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return b
+
+
+## A club's name as a man's row writes it, in the club's strongest colour that reads
+## (director, 2026-11-06).
+static func club_line(club: String) -> Label:
+	var l := UiKit.line(GameDB.club_short(club) if club != "" else "No club", UiKit.SECONDARY, code_ink(club), true)
+	l.name = "Club"
+	l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	return l
 
 
 ## Shades a cell of the column a table is ranked by.
