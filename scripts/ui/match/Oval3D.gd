@@ -2611,6 +2611,34 @@ const FLAT_UP := 0.17
 const FLAT_KEEP := 0.25
 ## The most a point is pressed back (the bulge is about a centimetre).
 const FLAT_MOST := 0.012
+## The front of the shorts, height to depth (m, the 188 cm man's rest pose): the body's belly stands 1 cm further forward
+## than its chest, so the shorts drawn on it pushed the guernsey out like a pot belly (director 2026-12-22, "why my
+## players are all fat lol"). Nothing of the shorts stands further forward (y), nor further out to a side (z), than this;
+## tools/kits/guernsey3d/smooth/fit.py hangs the guernsey half a centimetre outside it. Every build moves by the rest pose's amount.
+const SHORTS_LINE: Array[Vector3] = [Vector3(0.86, 0.160, 0.205), Vector3(0.90, 0.147, 0.197), Vector3(0.94, 0.137, 0.188),
+		Vector3(0.98, 0.128, 0.177), Vector3(1.02, 0.121, 0.166), Vector3(1.07, 0.114, 0.158), Vector3(1.15, 0.110, 0.156)]
+## How far each point of the shorts goes back and in so they stay inside SHORTS_LINE (one point per welded corner, rest pose).
+static func _tuck(rest: PackedVector3Array) -> PackedVector3Array:
+	var out := PackedVector3Array()
+	out.resize(rest.size())
+	for w in range(rest.size()):
+		var y := rest[w].y
+		var line := SHORTS_LINE[-1]
+		for i in range(1, SHORTS_LINE.size()):
+			if y < SHORTS_LINE[i].x:
+				line = SHORTS_LINE[i - 1].lerp(SHORTS_LINE[i], clampf(inverse_lerp(SHORTS_LINE[i - 1].x, SHORTS_LINE[i].x, y), 0.0, 1.0))
+				break
+		var up := smoothstep(0.86, 0.92, y)
+		out[w] = Vector3(-signf(rest[w].x) * _over(absf(rest[w].x) - line.z), 0.0, -_over(rest[w].z - line.y)) * up
+	return out
+
+
+## How far a point d outside a line comes in: eased from 6 mm inside it, so the cloth flattens without a fold.
+static func _over(d: float) -> float:
+	d += 0.006
+	return maxf(d, 0.0) * 0.85 * smoothstep(0.0, 0.012, d)
+
+
 ## Flattens the shorts' front over the groin in sa and every shape in sbs, as the lines above say.
 static func _flat_front(sa: Array, sbs: Array) -> void:
 	var sv: PackedVector3Array = sa[Mesh.ARRAY_VERTEX]
@@ -2641,15 +2669,22 @@ static func _flat_front(sa: Array, sbs: Array) -> void:
 			nbr[b][a] = true
 	var sets := [sa]
 	sets.append_array(sbs)
+	var rest := PackedVector3Array()
+	for w in range(count):
+		rest.append(sv[one[w]])
+	var tuck := _tuck(rest)
 	_each_set(sets, func(set_i: int) -> void:
 		var arrs: Array = sets[set_i]
 		var vs: PackedVector3Array = arrs[Mesh.ARRAY_VERTEX]
 		var p := PackedVector3Array()
 		p.resize(count)
+		var before := PackedVector3Array()
+		before.resize(count)
 		var lo := INF
 		var hi := -INF
 		for w in range(count):
-			p[w] = vs[one[w]]
+			before[w] = vs[one[w]]
+			p[w] = before[w] + tuck[w]
 			lo = minf(lo, p[w].y)
 			hi = maxf(hi, p[w].y)
 		var nl := int(ceil((hi - lo) / 0.01)) + 1
@@ -2698,14 +2733,13 @@ static func _flat_front(sa: Array, sbs: Array) -> void:
 					* smoothstep(fork + FLAT_UP + 0.05, fork + FLAT_UP - 0.01, p[w].y) \
 					* smoothstep(fork + 0.03, fork + 0.07, p[w].y)
 			dz[w] = -minf(d * (1.0 - FLAT_KEEP), FLAT_MOST) * wt[w]
-		var before := p.duplicate()
 		var moved := {}
 		for w in range(count):
 			if absf(dz[w]) > 1e-5:
 				p[w].z += dz[w]
 		# The corners round a moved one turn with it too.
 		for w in range(count):
-			if absf(dz[w]) > 1e-5:
+			if absf(dz[w]) > 1e-5 or tuck[w].length_squared() > 1e-10:
 				moved[w] = true
 				for u in nbr[w]:
 					moved[u] = true
@@ -2794,10 +2828,49 @@ static func _lodded(m: Mesh) -> Mesh:
 	var am := m as ArrayMesh
 	var out: Mesh = m
 	if am != null:
-		var im := ImporterMesh.from_mesh(am)
-		im.generate_lods(60.0, 25.0, [])
-		out = im.get_mesh()
+		out = _levels(am).get_mesh()
 	_lods[m] = out
+	return out
+
+
+## `am` with its detail levels. The simplifier joins corners that share a place and a UV and never looks at CUSTOM3, so far
+## off the stripes of a guernsey on a flat pattern (North, St Kilda) broke up into rings (22 Dec 2026). There it is given
+## the pattern's place as the second UV, which it does look at; the corners keep all their own values.
+static func _levels(am: ArrayMesh) -> ImporterMesh:
+	var im := ImporterMesh.from_mesh(am)
+	im.generate_lods(60.0, 25.0, [])
+	var on_pattern := range(im.get_surface_count()).filter(func(s: int) -> bool:
+			return im.get_surface_arrays(s)[Mesh.ARRAY_CUSTOM3] != null)
+	if on_pattern.is_empty():
+		return im
+	var out := ImporterMesh.new()
+	out.set_blend_shape_mode(im.get_blend_shape_mode())
+	for b in range(im.get_blend_shape_count()):
+		out.add_blend_shape(im.get_blend_shape_name(b))
+	for s in range(im.get_surface_count()):
+		var arrays := im.get_surface_arrays(s)
+		var shapes: Array[Array] = []
+		for b in range(im.get_blend_shape_count()):
+			shapes.append(im.get_surface_blend_shape_arrays(s, b))
+		var from := im
+		var at := s
+		if s in on_pattern:
+			var places: PackedFloat32Array = arrays[Mesh.ARRAY_CUSTOM3]
+			var uv2 := PackedVector2Array()
+			uv2.resize((arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array).size())
+			for i in range(uv2.size()):
+				uv2[i] = Vector2(places[i * 2], places[i * 2 + 1])
+			var swapped := arrays.duplicate()
+			swapped[Mesh.ARRAY_TEX_UV2] = uv2
+			from = ImporterMesh.new()
+			from.add_surface(Mesh.PRIMITIVE_TRIANGLES, swapped, [], {}, null, "", im.get_surface_format(s))
+			from.generate_lods(60.0, 25.0, [])
+			at = 0
+		var lods := {}
+		for l in range(from.get_surface_lod_count(at)):
+			lods[from.get_surface_lod_size(at, l)] = from.get_surface_lod_indices(at, l)
+		out.add_surface(im.get_surface_primitive_type(s), arrays, shapes, lods, im.get_surface_material(s),
+				im.get_surface_name(s), im.get_surface_format(s))
 	return out
 
 

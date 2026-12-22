@@ -4,6 +4,7 @@ import sys, json, numpy as np
 from meshio import load, weld, loops, WORK
 from scipy.spatial import cKDTree
 from neckcurve import neck_line
+from fit import fit
 from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import dijkstra, connected_components
 OUT=WORK+'new/'
@@ -72,6 +73,8 @@ def run(club,verbose=True):
             if has3: at[ch]=np.r_[G['c3'],K.get('c3',np.zeros((len(K['v']),2)))].astype(float)
             continue
         at[ch]=np.r_[G[ch],K[ch]].astype(float)
+    # worn: in at the waist, straight down from the chest (every build's cloth too)
+    V[:ng],at['n'][:ng],SV,SN=fit(V[:ng],at['n'][:ng],G['idx'],[x.astype(float) for x in G['shapes']]); FV=V[:ng].copy()
     W=np.zeros((len(V),nb))
     for S,off in ((G,0),(K,ng)):
         for j in range(4): np.add.at(W,(np.arange(len(S['v']))+off,S['bones'][:,j]),S['w'][:,j])
@@ -380,7 +383,7 @@ def run(club,verbose=True):
         uv=at['uv'][u] if name!='ARD_guernsey' else hem_places(V[u],at['uv'][u].astype(float),1-at['uv2'][u][:,1]>.5,ix)
         nn=at['n'][u]; nn=nn/np.maximum(np.linalg.norm(nn,axis=1,keepdims=True),1e-9)
         tt=at['t'][u].copy(); tt[:,3]=np.sign(tt[:,3]); tt[:,:3]/=np.maximum(np.linalg.norm(tt[:,:3],axis=1,keepdims=True),1e-9)
-        ptr=[0]; si=[]; sw=[]; mixp=np.zeros((len(u),3)); V0=np.r_[G['v'],K['v']].astype(float)
+        ptr=[0]; si=[]; sw=[]; mixp=np.zeros((len(u),3)); V0=np.r_[FV,K['v']].astype(float)
         for k,i in enumerate(u):
             for s,x in src[i].items(): si.append(s); sw.append(x); mixp[k]+=V0[s]*x
             ptr.append(len(si))
@@ -388,7 +391,9 @@ def run(club,verbose=True):
            'c0':put(at['c0'][u],'f4'),'bones':put(w4,'i4'),'w':put(ww,'f4'),'idx':put(ix,'i4'),'off':put(V[u]-mixp,'f4'),'ptr':put(np.array(ptr),'i4'),'si':put(np.array(si),'i4'),'sw':put(np.array(sw),'f4')}
         if has3: s['c3']=put(at['c3'][u],'f4')
         H['surfaces'].append(s); res[name]=(V[u],ix,mixp)
-    out.close(); json.dump(H,open(OUT+club+'.json','w'))
+    H['fit']=[put(SV,'f4'),put(SN,'f4')]
+    out.close(); assert len(LL)==2,'%s: %d armholes'%(club,len(LL))
+    json.dump(H,open(OUT+club+'.json','w'))
     if verbose: print(club,'loops',len(LL),'stray',flips,'slits',slits,'all',[len(x) for x in loops(wt)],'seam (triangles, points put right, left)',seamfix,'old lines (pts, rms mm, max mm)',info,'new',lines,'mended',mended,'cloth',len(G['idx']),'->',len(cl2),'skin',len(K['idx']),'->',len(skin),'under',len(ut),flush=True)
     return res
 if __name__=='__main__':
