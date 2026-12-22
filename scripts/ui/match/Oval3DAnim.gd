@@ -973,7 +973,11 @@ func step(i: int, p: Dictionary, holder: int, pos: Vector2, vel: Vector2, dt: fl
 		# The clip's end (MatchDirector.SCOOPS): the jog eases in over BLEND.
 		_end_once(i)
 		o = {}
-	if o.is_empty() and (_in[i] as Dictionary).is_empty() and _gap[i] == Vector2.ZERO:
+	if o.is_empty() and (_in[i] as Dictionary).is_empty() and _back[i] == Vector2.INF \
+			and (_gap[i] == Vector2.ZERO or float(_close[i]) < GAP_CLOSE):
+		# Out of one clip and into the next: the last of the ground his mark left him off his spot never
+		# holds his kick up. Waiting for it, his kick began six frames late and he whipped round into it.
+		node.position = Vector3(pos.x + (_gap[i] as Vector2).x, 0.0, pos.y + (_gap[i] as Vector2).y)
 		o = _move_due(i, holder)
 		if not o.is_empty():
 			# This frame draws the clip's first pose: he has already moved on a frame with his token,
@@ -2013,7 +2017,7 @@ func _start_move(i: int, clip: String, left: float, aim: Vector2, late: bool, fr
 	else:
 		# Where his token will be at the contact on the run it is making (_track_move keeps it
 		# so), his hips turned the way he faces now.
-		var meet := here + (director.tokens[i]["vel"] as Vector2) * MatchDirector.TEMPO * left
+		var meet := here - (_gap[i] as Vector2) + (director.tokens[i]["vel"] as Vector2) * MatchDirector.TEMPO * left
 		var to: Vector2 = (aim - meet) if aim != Vector2.INF else Vector2.ZERO
 		if to.length() > 1.0:
 			yaw = atan2(to.x, to.y) - float(m["aim"])
