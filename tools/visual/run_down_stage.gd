@@ -24,8 +24,9 @@ var _up := 0.0
 
 ## The tackle: a man of `p_side` (0 home) runs the other side's man down after `run` metres
 ## up the ground. `spills` has the ball come loose and roll `rolls` metres on; without it the tackle is held and
-## the umpire balls it up. `off` moves the tackler as the chase starts: metres behind the man he chases, metres to his side.
-func stage(p_side := 0, spills := true, run := 14.0, rolls := 7.0, off := Vector2.ZERO) -> void:
+## the umpire balls it up. In the film it is 7.5 m past the knock 1.3 s after it and still rolling at 4 m/s, the two men
+## sliding to 5.6 m: so it stops about 9.5 m on, clear of them, with the default `rolls` and loose_s. `off` moves the tackler as the chase starts: metres behind the man he chases, metres to his side.
+func stage(p_side := 0, spills := true, run := 14.0, rolls := 12.0, off := Vector2.ZERO) -> void:
 	side = p_side
 	var res: Dictionary = MatchSim.new(Squad.new("SYD", GameDB.club_list("SYD"), true, "SYD"),
 			Squad.new("PAD", GameDB.club_list("PAD"), false, "PAD"), 7).result()
@@ -34,18 +35,20 @@ func stage(p_side := 0, spills := true, run := 14.0, rolls := 7.0, off := Vector
 	var carrier := _mid(res, 1 - side, 0)
 	var feeder := _mid(res, 1 - side, 1)
 	var crumb := _mid(res, side, 1)
+	var mate := _mid(res, side, 2)
 	var on := -1.0 if side == 0 else 1.0      # the way the carrier's side kicks
 	var from := -on * run * 0.5
 	var fp := on * run * 0.5
 	var caught := {"run_down": 3.0}           # and this far across it
 	if spills:
 		caught.merge({"loose_how": "tackle", "loose_to": fp + rolls * on,
-				"loose_across": 1.0, "loose_s": 1.2, "loose_touches": 0})
+				"loose_across": 1.0, "loose_s": 1.8, "loose_touches": 0})
 	var rest := float(caught.get("loose_to", fp))
-	var after := _event("handball", side, crumb, rest) if spills else _event("ballup", side, crumb, fp)
+	var after := [_event("kick", side, crumb, rest), _event("mark", side, mate, rest - on * 30.0)] if spills \
+			else [_event("ballup", side, crumb, fp), _event("kick", side, crumb, fp)]
 	director = MatchDirector.new()
 	director.setup(res, [_event("kick", 1 - side, feeder, from - on * 25.0), _event("handball", 1 - side, carrier, from),
-			_event("tackle", side, tackler, fp, caught), after, _event("kick", side, crumb, rest)])
+			_event("tackle", side, tackler, fp, caught)] + after)
 	who = director._token_by_pid(str(tackler["id"]))
 	victim = director._token_by_pid(str(carrier["id"]))
 	_off = off

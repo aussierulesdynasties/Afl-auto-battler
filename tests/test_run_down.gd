@@ -108,7 +108,10 @@ func _test_drawn(side: int) -> void:
 		# Up to the pick-up: the kick after it comes loose too.
 		m["got"] = m["got"] or (k > 0 and str(s.director.ball["mode"]) != "loose")
 		if k > 0 and not m["got"]:
-			m["rest"] = Vector2(ball.x, ball.z).distance_to(s.director._rest_spot(s.TACKLE))
+			# A man already there takes it on the run, before it has stopped (MatchDirector "fumble"):
+			# so where it is headed, and that it is drawn where the match has it.
+			m["rest"] = maxf((s.director._ball_rest() as Vector2).distance_to(s.director._rest_spot(s.TACKLE)),
+					Vector2(ball.x, ball.z).distance_to(s.director.ball["pos"]))
 		m["was"] = [was[-1] if not was.is_empty() else hips, hips]
 		m["ball"] = ball)
 	var name := "side %d" % side
@@ -123,7 +126,7 @@ func _test_drawn(side: int) -> void:
 	_check(m["late"] == 0, "%s: the match has the ball out as his hands lose it (%d pictures late)" % [name, m["late"]])
 	_check(m["leap"] < 0.5, "%s: the ball never jumps (%.2f m in a picture)" % [name, m["leap"]])
 	_check(m["low"] > 0.05, "%s: the ball stays out of the turf (%.2f m)" % [name, m["low"]])
-	_check(m["rest"] < 0.6, "%s: the ball runs to where the match says (%.2f m off)" % [name, m["rest"]])
+	_check(m["rest"] < 0.3, "%s: the ball runs to where the match says (%.2f m off)" % [name, m["rest"]])
 	_check(m["back"] < 0.3, "%s: he is drawn on his marker when it is over (%.2f m off)" % [name, m["back"]])
 
 
