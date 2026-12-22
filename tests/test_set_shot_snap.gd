@@ -17,6 +17,7 @@ func run() -> void:
 	_t("_test_numbers")
 	_t("_test_who_snaps")
 	_t("_test_line_up")
+	_t("_test_clear")
 	for foot in ["R", "L"]:
 		await _t("_test_drawn", [foot])
 	# The kick falls between two pictures, sooner or later after the one before it from mark to mark.
@@ -102,6 +103,9 @@ func _test_who_snaps() -> void:
 		_check(not s.director._snaps(s.SHOT), "side %d doesn't snap when he plays on" % side)
 	var free = _stage(0, false, "pocket", false)
 	_check(not free.director._snaps(free.SHOT), "no snap from a free kick")
+	var plain = _stage(0, false)
+	plain.director.can_snap = false
+	_check(not plain.director._snaps(plain.SHOT), "no snap with figures that don't have it")
 	for side in [0, 1]:
 		for foot in ["R", "L"]:
 			var s = _stage(side, false, "pocket", true, foot)
@@ -246,6 +250,32 @@ func _test_replay(foot: String, spot: Vector2) -> void:
 	world.queue_free()
 
 
+## Nobody is in the way of the ball: it leaves his boot low, and flew through the man standing 2 m in front of him.
+func _test_clear() -> void:
+	for spot in [Vector2.INF, Vector2(5.0, 25.0), Vector2(8.0, 18.0), Vector2(12.0, 22.0)]:
+		for foot in ["R", "L"]:
+			for side in [0, 1]:
+				var s = _stage(side, foot == "L", "pocket", true, foot, spot)
+				var d: MatchDirector = s.director
+				var least := INF
+				var was := Vector2.INF
+				for i in range(900):
+					s.step()
+					if s.beat() != "goal" or str(d.ball["mode"]) != "flight":
+						if was != Vector2.INF:
+							break
+						continue
+					was = d.ball["from"] if was == Vector2.INF else was
+					for t in d.tokens:
+						if int(t["id"]) != s.who:
+							var on := Geometry2D.get_closest_point_to_segment(t["pos"], was, d.ball["pos"])
+							least = minf(least, on.distance_to(t["pos"]))
+					was = d.ball["pos"]
+				_check(least > 1.4 and least < INF, "%s foot, side %d%s: the ball goes past everyone (%.2f m off the nearest man's middle)" % [
+						foot, side, "" if spot == Vector2.INF else " from %d m out, %d across" % [spot.x, spot.y], least])
+				s.give_back()
+
+
 ## A set shot that isn't a snap (a right-footer's drop punt from the right pocket) leaves no strike of its own, and
 ## its replay has the ball leave from where he was drawn kicking it.
 func _test_other_kick() -> void:
@@ -311,7 +341,7 @@ func _test_drawn(foot: String) -> void:
 	var ball_was := Quaternion()
 	var flying := false
 	var way := Vector3.ZERO     # the way it flies
-	var leap := 0.0             # the furthest the ball goes in a picture, out of his hand and on to his boot
+	var leap := 0.0             # the furthest the ball goes in a picture, in his hands and down to where the boot meets it
 	var ball_at := Vector3.INF
 	var was := {}
 	for i in range(1500):
@@ -361,7 +391,12 @@ func _test_drawn(foot: String) -> void:
 			var line: Vector2 = (s.director.ball["to"] as Vector2) - (s.director.ball["from"] as Vector2)
 			way = Vector3(line.x, 0.0, line.y).normalized()
 		if ball_at != Vector3.INF and not flying:
-			leap = maxf(leap, s.oval.ball.global_position.distance_to(ball_at))
+			var met: Vector3 = s.oval.ball.global_position
+			if str(s.director.ball["mode"]) == "flight":
+				# This picture has it off the boot already: to where they met.
+				var off: Vector2 = s.director.ball["from"]
+				met = s.oval.global_transform * Vector3(off.x, float(s.director.ball["h0"]), off.y)
+			leap = maxf(leap, met.distance_to(ball_at))
 		ball_at = s.oval.ball.global_position
 		flying = last > 1.0 and str(s.director.ball["mode"]) == "flight"
 		ball_was = s.oval.ball.quaternion
@@ -380,8 +415,8 @@ func _test_drawn(foot: String) -> void:
 	_check(absf(rad_to_deg(turn.length()) - 5.75 * 360.0 * pace) < 6.0, "the ball spins as filmed (%.0f degrees in a frame)" % rad_to_deg(turn.length()))
 	_check(turn.normalized().dot(way.cross(Vector3.UP)) > 0.5 and turn.normalized().dot(way) * hand > 0.7,
 			"the ball turns over backwards and to his own side (%s)" % turn.normalized())
-	# It leaves his boot at 0.9 m a picture; aimed at the wrong spot it fell behind him and leapt 1.8 m to the boot.
-	_check(leap < 1.0, "the ball falls on to his boot, no leap (%.2f m in a frame at most)" % leap)
+	# Aimed at the wrong spot it fell behind him and leapt 1.8 m to the boot.
+	_check(leap < 0.4, "the ball falls on to his boot, no leap (%.2f m in a frame at most)" % leap)
 	_check(hands < 0.35, "the ball is in his hands until he lets it go (%.2f m)" % hands)
 	var slid := 0.0
 	for q in plant:

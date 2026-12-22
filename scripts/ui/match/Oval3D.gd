@@ -285,6 +285,7 @@ func build(p_director: MatchDirector, home: String, away: String) -> void:
 		# One spare a side ready, so the first interchange builds nothing mid-match.
 		(_spares[side] as Array).append(_spare(side))
 	anim = Oval3DAnim.new(director, players)
+	director.can_snap = anim.has_snaps()
 	bodies = Oval3DBodies.new(self, director)
 	anim.bodies = bodies
 	director.want_contacts = true

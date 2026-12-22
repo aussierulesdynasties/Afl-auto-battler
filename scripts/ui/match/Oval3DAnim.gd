@@ -1865,6 +1865,11 @@ func _snap_clip(i: int) -> String:
 	return SNAP_LEFT if str(players[i].get("foot", "R")) == "L" else SNAP
 
 
+## Whether these figures have the snap, off either foot.
+func has_snaps() -> bool:
+	return _moments.has(SNAP) and _moments.has(SNAP_LEFT)
+
+
 ## The kick on the run that player i plays next with this foot: RUN_KICKS in turn, each man starting
 ## at his own place in the list so two men kicking for the first time differ. It stays the same
 ## until he has kicked (_start_move counts it), so asking every frame never swaps it. "" when the

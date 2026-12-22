@@ -727,6 +727,7 @@ func _tick(h: float) -> void:
 	if _struct_timer <= 0.0:
 		_struct_timer = STRUCTURE_EVERY
 		_refresh_structure()
+	_clear_of_snap()
 	# Motion limits (MatchMotion.SPRINT, WALK): whatever moved a token this
 	# step, it moved no faster than a sprint.
 	var from := []
@@ -1164,10 +1165,14 @@ func _hold(k: int, who: int) -> Dictionary:
 			"aim": _loc(nk) if how != "" else Vector2.INF}
 
 
+## Whether the figures drawn have the snap (Oval3D.build says): without the private clips he takes an ordinary set shot.
+var can_snap := true
+
+
 ## Whether event k is a set shot he snaps: from a mark in a forward pocket (SNAP_ANGLE, SNAP_FAR), the left one
 ## for a right-footer and the right one for a left-footer (director 22 Dec 2026: "Both pockets, by foot").
 func _snaps(k: int) -> bool:
-	if k < 0:
+	if k < 0 or not can_snap:
 		return false
 	var ev: Dictionary = events[k]
 	var pk := _prev_real(k)
@@ -1201,6 +1206,38 @@ func _snap_place(at: Vector2, who: int, yaw: float) -> Vector2:
 func _snap_yaw(at: Vector2, who: int) -> float:
 	var to := Vector2(MatchMotion.GOAL_X * _dir(int(tokens[who]["side"])), 0.0) - at
 	return atan2(to.x, to.y) - SNAP_YAW * _snap_foot(who)
+
+
+## While a snap is lined up, run and in the air ("line" in the phase: where it leaves his boot, where the ball goes,
+## and who he is), nobody else stands within SNAP_CLEAR of the ball's line nor runs through there: it leaves low, and
+## went through the man 2 m in front of him. Each stops at the edge on the side he is on, or on the other where the
+## boundary leaves him no room.
+func _clear_of_snap() -> void:
+	if _pi >= _phases.size() or not (_phases[_pi] as Dictionary).has("line"):
+		return
+	var line: Array = (_phases[_pi] as Dictionary)["line"]
+	var from: Vector2 = line[0]
+	var to: Vector2 = line[1]
+	var side := (to - from).normalized().orthogonal()
+	for t in tokens:
+		if int(t["id"]) == int(line[2]) or hurt.has(int(t["id"])):
+			continue
+		var pos: Vector2 = t["pos"]
+		var near := Geometry2D.get_closest_points_between_segments(pos, t["goal"], from, to)
+		if near[0].distance_to(near[1]) >= SNAP_CLEAR:
+			continue
+		# In there already, he steps straight out; else he pulls up where he would have come nearest.
+		var on := Geometry2D.get_closest_point_to_segment(pos, from, to)
+		if on.distance_to(pos) >= SNAP_CLEAR:
+			on = near[1]
+		var out := side * (1.0 if (pos - from).dot(side) >= 0.0 else -1.0)
+		if (on.is_equal_approx(from) or on.is_equal_approx(to)) and pos.distance_to(on) > 0.1:
+			out = (pos - on).normalized()   # behind him, or past the goal line: not beside the line but off its end
+		var spot := MatchMotion.clamp_to_oval(on + out * SNAP_CLEAR, 2.0)
+		var over := MatchMotion.clamp_to_oval(on - out * SNAP_CLEAR, 2.0)
+		if spot.distance_to(on) < SNAP_CLEAR * 0.7 and over.distance_to(on) > spot.distance_to(on):
+			spot = over
+		MatchMotion.set_goal(t, spot, maxf(float(t["urgency"]), 0.6), true)
 
 
 ## The way the man lining up his snap faces, INF when `who` is not lining one up.
@@ -3023,6 +3060,8 @@ const SNAP_BOOT_H := 0.391
 ## DecisionVignette.SET_SPOTS), and no further from the middle of the goals than this.
 const SNAP_ANGLE := deg_to_rad(60.0)
 const SNAP_FAR := 30.0
+## How far (m) off the line of a snap everyone else stands (_clear_of_snap): a man stops up to 0.4 m short of where he is sent, and his arms and the ball are still clear.
+const SNAP_CLEAR := 2.0
 ## m/s: he goes back to where the run-up starts at a walk (drawn, under Oval3DAnim.RUN_FROM: short steps with
 ## the ball in both hands).
 const SNAP_WALK := 1.0
@@ -3398,6 +3437,7 @@ func _enter(p: Dictionary) -> void:
 					if str(p["snap"]) == "line_up":
 						goal = p["mark"]
 						p["yaw"] = _snap_yaw(goal, man)
+						p["line"] = [goal + _snap_place(SNAP_BOOT, man, p["yaw"]), Vector2(MatchMotion.GOAL_X * _dir(int(t3["side"])), 0.0), man]
 						goal -= _snap_place(SNAP_RUN, man, p["yaw"])
 					else:
 						var from: Vector2 = goal
@@ -3409,6 +3449,8 @@ func _enter(p: Dictionary) -> void:
 							# Off his boot, out in front of him, not from between his hips.
 							_phases[_pi + 1]["boot"] = goal + _snap_place(SNAP_BOOT, man, p["yaw"])
 							_phases[_pi + 1]["h0"] = SNAP_BOOT_H
+							p["line"] = [_phases[_pi + 1]["boot"], _phases[_pi + 1]["to"], man]
+							_phases[_pi + 1]["line"] = p["line"]
 						goal = from   # he stands until the run-up starts (SNAP_SET, _done)
 						p["aim"] = Vector2(MatchMotion.GOAL_X * _dir(int(t3["side"])), 0.0)
 				elif p.get("back", false):

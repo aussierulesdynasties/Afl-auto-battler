@@ -626,7 +626,7 @@ func _met(strike: Dictionary, men: Array, now: float) -> Dictionary:
 				(m0[3] as Vector3).lerp(m1[3], u)])
 	var b: Dictionary = oval.director.ball
 	var from: Vector2 = b["from"]
-	return {"t": _kick_t, "men": then,
+	return {"t": _kick_t, "men": then, "met": true,
 			"ball": Transform3D((last["ball"] as Transform3D).basis, Vector3(from.x, float(b["h0"]), from.y))}
 
 
@@ -646,7 +646,7 @@ func _after_score() -> void:
 	for r in _rec:
 		if float(r["t"]) >= _kick_t - REPLAY_BEFORE and float(r["t"]) <= _score_t + REPLAY_AFTER:
 			clip.append(r)
-		if kick == Vector3.INF or float(r["t"]) <= _kick_t:
+		if kick == Vector3.INF or float(r["t"]) < _kick_t or r.has("met"):
 			kick = (r["ball"] as Transform3D).origin
 	_rec_k = -1
 	_rec.clear()
