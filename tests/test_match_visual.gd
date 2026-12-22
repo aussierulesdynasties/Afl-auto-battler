@@ -4393,7 +4393,7 @@ func _test_slow_gaits(res: Dictionary) -> void:
 	for g in Oval3DAnim.GAITS:
 		var a: Animation = ap0.get_animation(g) if ap0.has_animation(g) else null
 		# Read off its feet: not JOG_SPEED, the pace given a loop with no foot to read, and near the
-		# paces a slow gait is used for (the quickest, the side-run, covers about 3.5 m/s and is used up
+		# paces a slow gait is used for (the quickest, the side-run, covers about 3.4 m/s and is used up
 		# to SIDE_TO, 3.2).
 		if a != null and a.loop_mode == Animation.LOOP_LINEAR and anim.loop_speed(g) > 0.2 and anim.loop_speed(g) <= Oval3DAnim.SIDE_TO * 1.2:
 			loaded += 1
