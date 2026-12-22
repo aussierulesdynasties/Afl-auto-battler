@@ -49,6 +49,7 @@ func _run() -> void:
 		var near := INF
 		var read := {}
 		var since := {}
+		var went := {}
 		while w.ok() and w.over == "" and w.now() < 15.0:
 			w.step()
 			while heard < w.happenings.size():
@@ -81,13 +82,17 @@ func _run() -> void:
 						own_not += 1
 						own_not_near += 1 if off < 6.0 else 0
 						own_had += 1 if ms[i]._had_go.has(i) else 0
-				if j == "intercept" and was != "intercept":
-					since[i] = int(w.steps)
+				if j == "intercept":
+					# The kick he went for at his last think.
+					if was != "intercept":
+						since[i] = int(w.steps)
+					if int(now_read.get("who", -1)) == i:
+						went[i] = int(now_read.get("to", -9))
 				if was == "intercept" and j != "intercept" and int(w.steps) - last_news > 10:
 					lasted.append(0.025 * float(int(w.steps) - int(since.get(i, int(w.steps)))))
 					var r := "another man of his side goes for it" if int(now_read.get("who", -1)) >= 0 else "nobody goes"
-					if int(now_read.get("to", -9)) != int(read.get("to", -9)):
-						var a := int(read.get("to", -9))
+					if int(now_read.get("to", -9)) != int(went.get(i, -9)):
+						var a := int(went.get(i, -9))
 						var b := int(now_read.get("to", -9))
 						r += ", the read changed (%s to %s)" % ["space" if a == -1 else "a man", "a shot" if b == -1 and now_read.get("who", -1) == -1 else ("space" if b == -1 else "a man")]
 					else:
