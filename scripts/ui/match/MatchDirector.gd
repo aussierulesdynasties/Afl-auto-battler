@@ -1061,7 +1061,7 @@ func _turn_run(p: Dictionary) -> void:
 			return
 		var miss := float(p["turn_way"]) - TURN_WAY
 		var lean := clampf(miss, -TURN_LEAN, TURN_LEAN)
-		tokens[int(p["who"])]["move"] = {"name": TURN_MOVE, "c": 0.0, "rate": 1.0,
+		tokens[int(p["who"])]["move"] = {"name": TURN_MOVE, "c": 0.0, "rate": 1.0, "run_on": true,
 				"h": (p["turn_back"] as Vector2).rotated(-lean), "rest": miss - lean}
 	elif str(p["t"]) == "flight":
 		for t in tokens:

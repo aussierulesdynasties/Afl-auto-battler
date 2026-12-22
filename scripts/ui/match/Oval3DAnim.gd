@@ -171,6 +171,9 @@ const BLEND := 0.2             # s: the pose he was in eases into the clip (and 
 const GAP_CLOSE := 4.0         # m/s: after a tackle he runs back to his spot, at least this fast
 ## The fastest (m/s) he runs back.
 const GAP_MAX := 9.0           # m/s: and at most this fast
+## How hard (1/s) he is drawn back to his spot out of the turn take (TURN_CLIP): from the pace the take has him
+## at, with no kick, most of the way in a third of a second. At GAP_CLOSE it pulled him back at 4 m/s in one frame.
+const DRIFT := 9.0
 ## On that run, how far (m) his hips stay from the other man of the tackle.
 const APART := 0.8             # m: on that run his hips stay this far from the man he tackled (or who tackled him)
 ## How close (m) the director's chase ends.
@@ -227,6 +230,12 @@ const TURN_BALL := "res://assets/oval3d/clip_ball.json"
 ## speed on through both, so it is never held short of one (HOLD_SHORT), and is jumped to a mark that
 ## came sooner than this only.
 const TURN_LATE := 0.05
+## How far back (picture s) his legs are read, with where they are now, to run on in step (_in_step).
+const STEP_BACK := 0.06
+## How many places round a loop are tried for that.
+const STEP_TRIES := 32
+## The share of a stride his run may hold back to fall in with a move (_fit_stride); further out, it hurries.
+const STRIDE_BACK := 0.25
 ## The pull (m/s^2) on the ball dropped to the boot.
 const GRAVITY := 9.8           # m/s^2: the dropped ball falls to the boot
 ## The ball's centre above the toe bone (m) at contact.
@@ -292,6 +301,8 @@ var _in: Array = []            # per player: the pair he is in, {} for none
 var _blend: Array = []         # per player: the pose he is easing out of, {} for none
 ## Per player: where a finished pair left him (INF: nowhere).
 var _back: Array = []          # per player: where a finished pair left him (INF: nowhere)
+## Per player: how his gap is changing (m/s) out of the turn take (DRIFT); INF: he runs it back at GAP_CLOSE.
+var _drift: Array = []
 ## Per player: the way his hips faced when that pair finished.
 var _face: Array = []          # per player: the way his hips faced when that pair finished
 ## Per player: his drawn spot minus his token's, closing.
@@ -346,6 +357,7 @@ func _init(p_director: MatchDirector, p_players: Array) -> void:
 		_in.append({})
 		_blend.append({})
 		_back.append(Vector2.INF)
+		_drift.append(Vector2.INF)
 		_face.append(0.0)
 		_still.append(0.0)
 		_gap.append(Vector2.ZERO)
@@ -649,6 +661,7 @@ func run_on(i: int, from: Vector2) -> void:
 	if not (_in[i] as Dictionary).is_empty():
 		_leave(i)
 	_back[i] = Vector2.INF
+	_drift[i] = Vector2.INF
 	_gap[i] = from - (director.tokens[i]["pos"] as Vector2)
 
 
@@ -932,13 +945,20 @@ func step(i: int, p: Dictionary, holder: int, pos: Vector2, vel: Vector2, dt: fl
 	var o: Dictionary = _once[i]
 	if not o.is_empty():
 		o["keep"] = o.has("caught") and holder != i and _clock - float(o["caught"]) < CAUGHT_MAX
+	var last := float(o.get("t", 0.0))
+	if turning(i):
+		last += dt * float(o["rate"])    # no half step at its end: he runs on from its last whole one
 	if not o.is_empty() and not o.get("keep", false) \
-			and (float(o["t"]) >= float(o["end"]) or _off_hands(i, o, holder, pos)):
+			and (last >= float(o["end"]) or _off_hands(i, o, holder, pos)):
 		# The clip's end (MatchDirector.SCOOPS): the jog eases in over BLEND.
-		_end_once(i)
+		_end_once(i, dt)
 		o = {}
 	if o.is_empty() and (_in[i] as Dictionary).is_empty() and _gap[i] == Vector2.ZERO:
 		o = _move_due(i, holder)
+		if not o.is_empty() and str(o["anim"]) == TURN_CLIP:
+			# This frame draws the clip's first pose: he has already moved on a frame with his token,
+			# and the clip's own step on top was two in one (0.27 m in a frame).
+			o["t"] = float(o["t"]) - dt * float(o["rate"])
 	elif not o.is_empty() and str(o.get("how", "")) != "" and not o.get("arrived", false):
 		_steer(i, o, dt)
 	if _back[i] != Vector2.INF:
@@ -947,8 +967,12 @@ func step(i: int, p: Dictionary, holder: int, pos: Vector2, vel: Vector2, dt: fl
 		(p["ring"] as Node3D).position = Vector3(0.0, 0.03, 0.0)
 		_gap[i] = (_back[i] as Vector2) - pos
 		_back[i] = Vector2.INF
+		if _drift[i] != Vector2.INF:
+			_drift[i] -= vel * MatchDirector.TEMPO
+	elif _drift[i] != Vector2.INF:
+		_ease_gap(i, pos, dt)
 	var gap: Vector2 = _gap[i]
-	if gap != Vector2.ZERO:
+	if gap != Vector2.ZERO and _drift[i] == Vector2.INF:
 		# Back from a tackle: he runs to his spot.
 		var back := clampf(2.0 * gap.length(), GAP_CLOSE, GAP_MAX)
 		_gap[i] = gap - gap.limit_length(back * dt)
@@ -968,7 +992,10 @@ func step(i: int, p: Dictionary, holder: int, pos: Vector2, vel: Vector2, dt: fl
 				o.erase("caught")
 		elif o.has("face"):
 			_track_move(o, pos, vel, dt)
-		var spot: Vector2 = (o["at"] as Vector2) + (o["off"] as Vector2) * (1.0 - k)
+		var left: Vector2 = (o["off"] as Vector2) * (1.0 - k)
+		if o.has("run"):
+			left = _run_in(o, dt)
+		var spot: Vector2 = (o["at"] as Vector2) + left
 		_gap[i] = spot - pos
 		node.position = Vector3(spot.x, 0.0, spot.y)
 		_was[i] = Vector2.INF
@@ -1057,6 +1084,8 @@ func step(i: int, p: Dictionary, holder: int, pos: Vector2, vel: Vector2, dt: fl
 			# stride (the left foot as far from lifting), so no foot jumps.
 			var u := ap.current_animation_position / maxf(ap.current_animation_length, 0.001) - float(_lift[was])
 			at = fposmod(u + float(_lift[want]), 1.0) * ap.get_animation(want).length
+		elif running and was == TURN_CLIP:
+			at = _in_step(p, was, ap.current_animation_position, want, rate)
 		if was == "idle" or is_loop(was):
 			# Running to standing and back eases over BLEND: the capture's stride is too real to
 			# cut from mid-air to a stand in one frame.
@@ -1075,9 +1104,63 @@ func step(i: int, p: Dictionary, holder: int, pos: Vector2, vel: Vector2, dt: fl
 	if float(_fast[i]) > 0.0:
 		_blend_fast(p, float(_fast[i]))
 	_ease(i, p, dt)
+	if (_blend[i] as Dictionary).has("hips_at"):
+		# Out of the turn take: his hips are where it was taking them, wherever the stride he goes on in has them.
+		var hips := _hips_world(p).origin
+		var miss := (_blend[i]["hips_at"] as Vector2) - Vector2(hips.x, hips.z)
+		(_blend[i] as Dictionary).erase("hips_at")
+		_gap[i] += miss
+		node.position += Vector3(miss.x, 0.0, miss.y)
+		_was[i] = here + miss
 	_plant(i, p, dt, not running)
 	_look_at_ball(i, i == holder, dt)
 	_tell_token(i, p, running and is_loop(ap.current_animation))
+
+
+## Out of a move's clip and into a run: the place in the run's loop where his legs are nearest to where the
+## clip has them at `at`, and to how they were moving. Joined at any place, as it was, his legs crossed
+## from one stride to the opposite one and all but stood still for the length of BLEND.
+func _in_step(p: Dictionary, was: String, at: float, want: String, rate: float) -> float:
+	var ap: AnimationPlayer = p["anim"]
+	var skel: Skeleton3D = p["skel"]
+	var a := ap.get_animation(was)
+	var b := ap.get_animation(want)
+	var ta := _bone_tracks(was, a, skel)
+	var tb := _bone_tracks(want, b, skel)
+	var legs := []
+	for name in ["thigh_l", "thigh_r", "calf_l", "calf_r"]:
+		var bone := skel.find_bone(name)
+		if ta.has(bone) and tb.has(bone):
+			legs.append([int(tb[bone]), a.rotation_track_interpolate(int(ta[bone]), at),
+					a.rotation_track_interpolate(int(ta[bone]), maxf(at - STEP_BACK * MOVE_SPEED, 0.0))])
+	var best := 0.0
+	var least := INF
+	for k in range(STEP_TRIES):
+		var s := b.length * float(k) / STEP_TRIES
+		var miss := 0.0
+		for leg in legs:
+			miss += (leg[1] as Quaternion).angle_to(b.rotation_track_interpolate(leg[0], s))
+			miss += (leg[2] as Quaternion).angle_to(b.rotation_track_interpolate(leg[0], fposmod(s - STEP_BACK * rate, b.length)))
+		if miss < least:
+			least = miss
+			best = s
+	return best
+
+
+## Out of his run and into a move: the run under the ease (_snap) keeps its own pace, and hurries (or holds back
+## up to STRIDE_BACK of a stride) onto the stride the move is in by the end of BLEND. It comes on whatever
+## foot he is: joined on the wrong one, his feet bunched up under him for a tenth of a second.
+func _fit_stride(i: int, p: Dictionary, clip: String, t0: float) -> void:
+	var b: Dictionary = _blend[i]
+	var run := str(b["src"])
+	if run == "" or not is_loop(run) or run == "idle" or (_pace[i] as Vector2).length() <= RUN_FROM:
+		return
+	var rate := float(_rate[i])
+	var length := (p["anim"] as AnimationPlayer).get_animation(run).length
+	var stride := length / float(_cycles.get(run, 1))
+	var there := _in_step(p, clip, t0 + BLEND * MOVE_SPEED, run, rate)
+	b["rate"] = rate
+	b["fit"] = wrapf(there - float(b["st"]) - BLEND * rate, -STRIDE_BACK * stride, (1.0 - STRIDE_BACK) * stride)
 
 
 ## What the token's next move reads off the body (MatchMotion._pick_move): the way he faces (a start's
@@ -1164,25 +1247,55 @@ func _step_once(i: int, p: Dictionary, o: Dictionary, dt: float) -> void:
 ## he is not left reaching down to the turf for it (seed 31: 0.6 s after a knock, director
 ## 2026-11-16: "the ball never moves without a man's hands on it", nor do his hands without it).
 func _off_hands(i: int, o: Dictionary, holder: int, pos: Vector2) -> bool:
-	if holder == i or float(o["t"]) < float(o["touch"]) + KNOCK_UP:
-		return false
+	if holder == i or float(o["t"]) < float(o["touch"]) + KNOCK_UP or turning(i):
+		return false    # (in the turn take he has handballed it: he plays the rest out)
 	var b: Dictionary = director.ball
 	return str(b["mode"]) in ["loose", "dead"] and (b["pos"] as Vector2).distance_to(pos) > KNOCK_OFF
 
 
 ## Out of the scoop: like the end of a take, he is where its hips left him and eases into
 ## running or standing, never a slide back.
-func _end_once(i: int) -> void:
+func _end_once(i: int, dt := 0.0) -> void:
 	var p: Dictionary = players[i]
 	var spot: Vector2 = (_once[i] as Dictionary)["at"]
 	(p["node"] as Node3D).position = Vector3(spot.x, 0.0, spot.y)  # where his last pose was drawn
 	var hips := _hips_world(p)
 	_snap(i, p)
 	_face[i] = float((_once[i] as Dictionary).get("face", (_once[i] as Dictionary)["yaw"]))
-	if str((_once[i] as Dictionary)["anim"]) == TURN_CLIP:
+	if turning(i):
 		_face[i] = _yaw_of(hips.basis)    # he has turned round in it
+		# The clip runs on under the ease, so he runs out of it: a held last pose stopped his legs, and
+		# the boot he had down skated a metre.
+		_blend[i]["src"] = TURN_CLIP
+		_blend[i]["st"] = float((_once[i] as Dictionary)["t"])
+		_blend[i]["pace"] = MOVE_SPEED
 	_back[i] = Vector2(hips.origin.x, hips.origin.z)
+	if turning(i):
+		# This frame he goes on as he was going, not a frame on the spot, and his gap closes from that pace (step).
+		_drift[i] = _turn_pace(p, float((_once[i] as Dictionary)["t"]), float((_once[i] as Dictionary)["face"]))
+		_back[i] += _drift[i] * dt
+		_blend[i]["hips_at"] = _back[i]
 	_once[i] = {}
+
+
+## Out of the turn take: the ground between him and his spot closes from the pace the take left him at (a
+## critically damped spring, DRIFT).
+func _ease_gap(i: int, pos: Vector2, dt: float) -> void:
+	var gap: Vector2 = _gap[i]
+	var pull: Vector2 = (_drift[i] as Vector2) + gap * DRIFT
+	var fade := exp(-DRIFT * dt)
+	_gap[i] = (gap + pull * dt) * fade
+	_drift[i] = ((_drift[i] as Vector2) - pull * DRIFT * dt) * fade
+	_round(i, pos, gap, gap.distance_to(_gap[i]))
+	if (_gap[i] as Vector2).length() < 0.01 and (_drift[i] as Vector2).length() < 0.2:
+		_gap[i] = Vector2.ZERO
+		_drift[i] = Vector2.INF
+
+
+## How his hips travel over the ground (m/s of the picture) at clip second `t` of the turn take, turned by `face`.
+func _turn_pace(p: Dictionary, t: float, face: float) -> Vector2:
+	var run := _clip_hips(p["anim"], TURN_CLIP, t).origin - _clip_hips(p["anim"], TURN_CLIP, t - STEP).origin
+	return Vector2(run.x, run.z).rotated(-face) * (p["skel"] as Skeleton3D).motion_scale / STEP * MOVE_SPEED
 
 
 ## A man in a pair: the take at the pair's clip time, placed by the pair (and, over the run-in,
@@ -1235,6 +1348,7 @@ func _leave(i: int) -> void:
 	_snap(i, p)
 	_face[i] = _yaw_of(hips.basis)
 	_back[i] = Vector2(hips.origin.x, hips.origin.z)
+	_drift[i] = Vector2.INF
 	var pr: Dictionary = _in[i]
 	_mate[i] = -1
 	if not pr.is_empty():
@@ -1277,18 +1391,18 @@ func _round(i: int, pos: Vector2, pull: Vector2, step_len: float) -> void:
 
 ## Hold the pose he is in now, to ease out of over BLEND (_ease).
 func _snap(i: int, p: Dictionary) -> void:
+	# Still easing out of the turn take: he goes on from the pose he is drawn in, not from the stand or run
+	# he had hardly begun (out of its handball he stood bolt upright in one frame, 0.3 m).
+	var easing: bool = (_blend[i] as Dictionary).has("pace")
 	var skel: Skeleton3D = p["skel"]
 	var rots := []
 	for b in range(skel.get_bone_count()):
 		rots.append(skel.get_bone_pose_rotation(b))
-	# Still easing out of a held pose (a clip's last): he goes on from the pose he is drawn in, not from
-	# the stand he had hardly begun (out of a handball he stood bolt upright in one frame, 0.3 m).
-	var easing: bool = not (_blend[i] as Dictionary).is_empty() and str((_blend[i] as Dictionary)["src"]) == ""
 	_blend[i] = {"rots": rots, "hips": skel.get_bone_pose_position(_pelvis),
 			"yaw": (p["node"] as Node3D).rotation.y, "t": 0.0, "src": ""}
-	var ap: AnimationPlayer = p["anim"]
 	if easing:
 		return
+	var ap: AnimationPlayer = p["anim"]
 	if (_in[i] as Dictionary).is_empty() and (ap.current_animation == "idle" or is_loop(ap.current_animation)):
 		# Out of running or standing: that clip keeps playing under the ease, so his legs keep
 		# stepping as they were instead of a frozen stride dragging along the turf.
@@ -1316,7 +1430,11 @@ func _ease(i: int, p: Dictionary, dt: float) -> void:
 	if src != "":
 		var a := (p["anim"] as AnimationPlayer).get_animation(src)
 		var tr := _bone_tracks(src, a, skel)
-		b["st"] = fmod(float(b["st"]) + dt * float(_rate[i]), maxf(a.length, 0.001))
+		if b.has("pace"):
+			b["st"] = minf(float(b["st"]) + dt * float(b["pace"]), a.length)
+		else:
+			var hurry := float(b.get("fit", 0.0)) * (w - smoothstep(0.0, BLEND, float(b["t"]) - dt))
+			b["st"] = fposmod(float(b["st"]) + dt * float(b.get("rate", _rate[i])) + hurry, maxf(a.length, 0.001))
 		rots = rots.duplicate()
 		for bone in tr:
 			if bone is int:
@@ -1826,9 +1944,13 @@ func _start_move(i: int, clip: String, left: float, aim: Vector2, late: bool, fr
 		spot = meet - (m["hips_c"] as Vector2).rotated(-face)
 	var ap: AnimationPlayer = p["anim"]
 	var h0 := _clip_hips(ap, clip, t0).origin
+	if clip == TURN_CLIP:
+		h0 *= (p["skel"] as Skeleton3D).motion_scale    # as far as his own legs take him, as he is drawn
 	var hips_now := _hips_world(p).origin
 	var off := Vector2(hips_now.x, hips_now.z) - (spot + Vector2(h0.x, h0.z).rotated(-face))
 	_snap(i, p)
+	if clip == TURN_CLIP:
+		_fit_stride(i, p, clip, t0)
 	_once[i] = {"anim": clip, "t": t0, "t0": t0, "touch": c, "end": float(m["end"]), "yaw": yaw,
 			"at": spot, "off": off if t0 < c else Vector2.ZERO, "how": how, "rate": MOVE_SPEED,
 			"arrived": false, "kind": str(m["kind"])}
@@ -1838,6 +1960,19 @@ func _start_move(i: int, clip: String, left: float, aim: Vector2, late: bool, fr
 	elif then != Vector2.INF:
 		_once[i]["face"] = face
 		_once[i]["aim"] = then
+		_once[i]["run"] = (_pace[i] as Vector2) - _turn_pace(p, t0 + STEP, face)
+
+
+## How far off the turn take's own line he still is on the way to the mark: he comes onto it at the pace and on
+## the line he was running, and is on it as he takes the ball. Closed evenly from the first frame, as the other
+## clips' is, his hips went from 8 m/s to 4 in that frame.
+func _run_in(o: Dictionary, dt: float) -> Vector2:
+	var span := float(o["touch"]) - float(o["t0"])
+	if str(o["how"]) != "mark" or span <= 0.001:
+		return Vector2.ZERO
+	var k := clampf((float(o["t"]) + dt * float(o["rate"]) - float(o["t0"])) / span, 0.0, 1.0)
+	return (o["off"] as Vector2) * (k * k * (2.0 * k - 3.0) + 1.0) \
+			+ (o["run"] as Vector2) * (span / MOVE_SPEED) * k * (1.0 - k) * (1.0 - k)
 
 
 ## How much further round (rad, to his left) the turn take has to go than its own turn for its handball

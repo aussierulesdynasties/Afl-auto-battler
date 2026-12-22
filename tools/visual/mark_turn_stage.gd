@@ -10,12 +10,18 @@ const AWAY := "CAR"
 const MARKER := "Perryman"
 const LAND := Vector2(26.0, 6.0)
 const FROM := Vector2(0.0, 3.5)
+## His lead: how far off the ball's line he runs onto it (deg, negative: across to his right), as the man in the
+## footage did, from how far (m), and how hard he goes before the ball is kicked (MatchMotion's urgency).
+const LEAD := -36.0
+const LEAD_FROM := 8.5
+const LEAD_PACE := 0.2
 
 var d                        # MatchDirector
 var oval                     # Oval3D, null when only the director is wanted
 var ids: Array = []          # tokens: kicker, marker, teammate, the next man
 var to := Vector2.ZERO       # where the teammate takes the handball
 var off := Vector2.ZERO      # where the marker is as it leaves his fist
+var lead := LEAD             # deg: the line he runs onto the ball on
 var _back := Vector2.ZERO
 var _placed := false
 
@@ -79,15 +85,19 @@ func back() -> Vector2:
 ## One step of `dt` picture seconds. True once the passage proper has begun (the clearing man has it).
 func step(dt: float) -> bool:
 	if not _placed and str(d._beat.get("kind", "")) == "kick" and str(d.ball["mode"]) == "held":
-		# The marker leads at the ball from further on with nobody near him, and the teammate is on his
+		# The marker leads at the ball from further on (LEAD) with nobody near him, and the teammate is on his
 		# way to the spot behind.
 		_placed = true
-		_put(ids[1], LAND - _back * 3.5)
+		var on := _back * cos(deg_to_rad(lead)) + Vector2(_back.y, -_back.x) * sin(deg_to_rad(lead))
+		_put(ids[1], LAND - on * LEAD_FROM)
 		_put(ids[2], to + (to - off).normalized() * 4.0)
 		for id in range(d.tokens.size()):
 			var q: Vector2 = d.tokens[id]["pos"]
 			if not id in ids.slice(0, 3) and (q.distance_to(LAND) < 14.0 or q.distance_to(to) < 9.0):
 				_put(id, LAND + (q - LAND + Vector2(0.1, 0.1)).normalized() * 17.0)
+	if _placed and str(d.ball["mode"]) == "held" and int(d._beat.get("k", -1)) == 0:
+		# He is on his lead before the ball is kicked to him.
+		load("res://scripts/ui/match/MatchMotion.gd").set_goal(d.tokens[ids[1]], LAND, LEAD_PACE, true)
 	d.advance(dt)
 	if oval != null:
 		oval.sync(dt)

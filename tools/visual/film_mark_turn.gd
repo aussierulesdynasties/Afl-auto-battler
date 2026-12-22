@@ -10,9 +10,11 @@ extends SceneTree
 ##   measure     no pictures, only OUTDIR/track.json
 ##   way=DEG     how far round to his left the teammate is from the way he faces the ball (default 131,
 ##               the take's own; MatchDirector.TURN_WAY)
+##   lead=DEG    how far off the ball's line he runs onto it (default the footage's, mark_turn_stage.LEAD)
 ##   gap=M       how far off the teammate is as the ball leaves his fist (default 9)
 ##   cams=A,B    tv (the match's own camera), game (close, from the match camera's side), front (close,
-##               from in front of him as he marks it); default all three
+##               from in front of him as he marks it), taker (on the man he handballs to, from above head
+##               height); default all four
 ##   size=WxH    default 1280x720
 ## Pictures: OUTDIR/<cam>_<nnnn>.jpg, one per 60 Hz step: 60 a second is the game's speed, 60 / TEMPO
 ## is real life's. OUTDIR/track.json: each step's clip second, ball, hands, hips, feet and token.
@@ -48,6 +50,7 @@ func _run() -> void:
 	load("res://scripts/ui/match/Oval3DQuality.gd").apply_viewport("high", root)
 	var st = load("res://tools/visual/mark_turn_stage.gd").new(root, float(_opt(args, "way", "131")),
 			float(_opt(args, "gap", "9")), "plain" if measure else GROUND)
+	st.lead = float(_opt(args, "lead", str(st.LEAD)))
 	var d = st.d
 	var oval = st.oval
 	var who := int(st.ids[1])
@@ -62,7 +65,7 @@ func _run() -> void:
 	root.add_child(cam)
 	cam.near = 0.3
 	cam.far = 3000.0
-	var cams := _opt(args, "cams", "tv,game,front").split(",")
+	var cams := _opt(args, "cams", "tv,game,front,taker").split(",")
 	var t := 0.0
 	var step := 0
 	var track := []
@@ -117,8 +120,17 @@ func _run() -> void:
 				# Front: 35 degrees round from the ball's line, 7 m off. Nobody runs between it and him, or
 				# close by it, until he is away (every man's place each step, worked out first).
 				var way3 := tvd.normalized() * 13.0 if name == "game" else b3.rotated(Vector3.UP, deg_to_rad(-35.0)) * 7.0
+				if name == "taker":
+					# The ball comes at him from the marker, so he is seen from that side, 35 degrees round from its
+					# line. At eye height somebody is always running through: from 3.6 m up nobody is in the way
+					# (every man's place each frame, worked out first).
+					eye = oval.to_global(Vector3(st.to.x, 0.0, st.to.y))
+					var line: Vector3 = (oval.global_transform.basis * Vector3(st.off.x - st.to.x, 0.0, st.off.y - st.to.y)).normalized()
+					way3 = line.rotated(Vector3.UP, deg_to_rad(-35.0)) * 7.5
+					var his: Skeleton3D = oval.players[int(st.ids[2])]["skel"]
+					hips = his.global_transform * his.get_bone_global_pose(his.find_bone("pelvis")).origin
 				cam.fov = 24.0 if name == "game" else 43.0
-				cam.global_position = eye + way3 + Vector3.UP * (2.6 if name == "game" else 1.7)
+				cam.global_position = eye + way3 + Vector3.UP * float({"game": 2.6, "taker": 3.6}.get(name, 1.7))
 				cam.look_at(Vector3(hips.x, 1.05, hips.z), Vector3.UP)
 				cam.make_current()
 			await RenderingServer.frame_post_draw

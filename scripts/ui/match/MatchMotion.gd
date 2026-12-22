@@ -553,6 +553,9 @@ static func _move_step(t: Dictionary, dt: float) -> void:
 		# He leaves it at the clip's own end speed (its last 0.1 s), not this step's sliver of a move.
 		var tail := 3.0 / float((_moves[name] as Dictionary)["fps"])
 		vel = (move_off(name, h, length) - move_off(name, h, length - tail)) / tail * float(m["rate"])
+		if m.get("run_on", false):
+			# He runs on out of it: the rest of this step at that speed, not half a step and a hitch.
+			pos += vel * maxf(0.0, dt - (length - c0) / float(m["rate"]))
 	if not bool(t.get("over_line", false)):
 		var clamped := clamp_to_oval(pos, 1.0)
 		if clamped != pos:

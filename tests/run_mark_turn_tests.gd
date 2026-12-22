@@ -12,6 +12,7 @@ const DT := 1.0 / 60.0
 var _checks := 0
 var _failures: Array[String] = []
 var _stage: Script
+var _ran := []    # a frame each: [in the take, [hips, left boot, right boot]] (_note)
 
 
 func _initialize() -> void:
@@ -78,6 +79,45 @@ func _test_when() -> void:
 	_check(st.d._turns(k, from, land) == Vector2.INF, "In the pack at an entry inside 50: he does not")
 
 
+## One frame of him for _joins: whether he is in the take, and where his hips and the balls of his feet are drawn.
+func _note(st, who: int, clip: String) -> void:
+	var p: Dictionary = st.oval.players[who]
+	var skel: Skeleton3D = p["skel"]
+	var at := []
+	for bone in ["pelvis", "ball_l", "ball_r"]:
+		at.append(st.oval.to_local(skel.global_transform * skel.get_bone_global_pose(skel.find_bone(bone)).origin))
+	_ran.append([str((st.oval.anim._once[who] as Dictionary).get("anim", "")) == clip, at])
+
+
+## Into the take and out of it he runs on: his hips never change pace in one frame (they went 27 cm in a
+## frame, then 9), and the boot he has down as it ends stays down (it skated a metre).
+func _joins() -> void:
+	var a := -1
+	var b := -1
+	for i in _ran.size():
+		if _ran[i][0]:
+			a = i if a < 0 else a
+			b = i
+	_check(a > 10 and b + 20 < _ran.size(), "He runs into the take and out of it")
+	if a <= 10 or b + 20 >= _ran.size():
+		return
+	for join in [["in", a], ["out", b + 1]]:
+		var worst := 0.0
+		for i in range(int(join[1]) - 5, int(join[1]) + 15):
+			var step_now: Vector3 = _ran[i][1][0] - _ran[i - 1][1][0]
+			var step_was: Vector3 = _ran[i - 1][1][0] - _ran[i - 2][1][0]
+			worst = maxf(worst, Vector2(step_now.x - step_was.x, step_now.z - step_was.z).length())
+		_check(worst < 0.05, "His hips keep their pace on the way %s (%.3f m more in one frame than the last at most)" % [join[0], worst])
+	var slid := 0.0
+	for i in range(b + 1, b + 16):
+		for foot in [1, 2]:
+			var now: Vector3 = _ran[i][1][foot]
+			var was: Vector3 = _ran[i - 1][1][foot]
+			if maxf(now.y, was.y) < 0.06:
+				slid += Vector2(now.x - was.x, now.z - was.z).length()
+	_check(slid < 0.15, "The boot he has down as it ends stays down (it slid %.2f m)" % slid)
+
+
 ## The clip's marked moments, its ball and the director's own numbers for it say the same mark, handball and way.
 func _test_its_files_agree() -> void:
 	var clip: String = load("res://scripts/ui/match/Oval3DAnim.gd").TURN_CLIP
@@ -112,8 +152,10 @@ func _test_one_take() -> void:
 	var last := Vector3.INF
 	var held := 0
 	var left_at := -1.0
+	_ran.clear()
 	for i in 3600:
 		st.step(DT)
+		_note(st, who, clip)
 		var o: Dictionary = anim._once[who]
 		var ball: Vector3 = st.oval.ball.position
 		if str(o.get("anim", "")) == clip and str(o.get("how", "")) == "handball" and not o.get("launched", false):
@@ -134,9 +176,12 @@ func _test_one_take() -> void:
 		_check(askew < 0.05, "It lies in his hand as the clip has it, whichever way the sides kick (%.0f degrees off at most)" % rad_to_deg(askew))
 		_check(jump < 0.45, "It never jumps (%.2f m in a frame at most)" % jump)
 		_check(absf(left_at - rel) < 0.06, "It leaves as his fist goes through it (%.2f s, the clip's %.2f)" % [left_at, rel])
-	for i in 240:
+	var got := false
+	for i in 60:
 		st.step(DT)
-		if int(st.d.ball["holder"]) == st.ids[2]:
-			break
-	_check(int(st.d.ball["holder"]) == st.ids[2], "His teammate has it")
+		_note(st, who, clip)
+		got = got or int(st.d.ball["holder"]) == st.ids[2]
+	_check(got, "His teammate has it")
+	if here:
+		_joins()
 	st.oval.queue_free()
