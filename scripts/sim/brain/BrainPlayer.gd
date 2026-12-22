@@ -204,8 +204,8 @@ var _ball: BrainBall = null
 ## What he has heard: the throw, the hit (or that nobody hit it).
 var _thrown := false
 var _hit := false
-## When the ball was last thrown up (-1 before).
-var _thrown_at := -1.0
+## How many throws he has heard.
+var _throws := 0
 ## The men who have had their go at the man with the ball now and missed: the world gives none
 ## of them a second go at him (BrainWorld, "broken_tackle", DIR-2026-12-13-TACKLE), so none of
 ## them can tackle him again until the ball changes hands. Heard from the news, as each man
@@ -275,6 +275,10 @@ var _taus: Array = []
 var _highs: Array = []
 var _high := NAN
 var _hit_high := NAN
+## Where the umpire lets go of the throw, and how high he throws it as a rule (body.json throw_release_m,
+## throw_top_ratio): every man knows about how long it is in the air.
+var _throw_from := NAN
+var _throw_top := NAN
 ## How long between his thinks, and the fastest he picks a ball off the grass clean.
 var _think_s := NAN
 var _clean := NAN
@@ -383,6 +387,9 @@ static func _give_dna(minds: Array, sheets: Array, opposite: Dictionary, table: 
 	var taus: Array = minds.map(func(m): return m._tau)
 	var highs: Array = minds.map(func(m): return m._high)
 	var ranges: Array = minds.map(func(m): return m._range)
+	var tall := 0.0
+	for sheet in sheets:
+		tall += float((sheet.get("RUCK", {}) as Dictionary).get("height_cm", 0.0)) / 200.0
 	var shared := {"t": -1.0, "first": {}, "air": {}, "tap": {}, "goes": {}, "read": {}, "out": {}}
 	var ids: Array = []
 	for s in 2:
@@ -412,6 +419,7 @@ static func _give_dna(minds: Array, sheets: Array, opposite: Dictionary, table: 
 			mind._tops = tops
 			mind._taus = taus
 			mind._highs = highs
+			mind._throw_top = mind._data.need("throw_top_ratio") * tall
 			mind._ranges = ranges
 			mind._shared = shared
 	var whom: Array = minds.map(func(m): return m._opposite)
@@ -645,6 +653,9 @@ func _init(data: BrainData, me: int, slot: String, player: Dictionary, opposite:
 		_hit_high = _high + data.need("ruck_jump_running_m") * 0.5 * (float(share[0]) + float(share[1]))
 	if is_nan(_hit_high):
 		problems.append("mind %d: no sourced ruck_jump_running_m or ruck_leap_share" % me)
+	_throw_from = data.need("throw_release_m")
+	if is_nan(_throw_from) or is_nan(data.need("throw_top_ratio")):
+		problems.append("mind %d: no sourced throw_release_m or throw_top_ratio" % me)
 	_shepherd = data.need("shepherd_ball_within_m")
 	_release = data.need_range("release_man_m")
 	_far_hand = data.need("handball_most_at_m")
@@ -698,7 +709,7 @@ func think(_i: int, view: BrainView, ground: BrainGround, dice) -> Dictionary:
 		match str(h["kind"]):
 			"throwup":
 				_thrown = true
-				_thrown_at = float(h["t"])
+				_throws += 1
 				_hit = false
 				_had = false
 				_look = -1.0
@@ -786,7 +797,7 @@ func think(_i: int, view: BrainView, ground: BrainGround, dice) -> Dictionary:
 				out["pace"] = INF
 	if view.ball_mode == BrainBall.Mode.HELD and view.ball_holder == _me:
 		_with_the_ball(view, ground, dice, out, on_way)
-	if _duties.has("ruck") and _thrown and not _hit:
+	if _duties.has("ruck") and not _hit and (_thrown or view.ball_mode == BrainBall.Mode.DEAD):
 		out["tap"] = _taps_to(view, ground, dice)
 	if _on_way and (job == "contest" or view.ball_holder == _me):
 		pass
@@ -2298,7 +2309,7 @@ func _support(view: BrainView, ground: BrainGround, here: Vector2, out: Dictiona
 		_in_front_of(view, ground, _nearest_of(view, at, _theirs_within(view, at, INF)), at, out)
 		return
 	if not _hit:
-		if _away == Vector2.ZERO and view.ball_mode == BrainBall.Mode.UP and view.ball_vel.z <= 0.0:
+		if _away == Vector2.ZERO and view.ball_mode == BrainBall.Mode.UP and _up_in(view) <= 0.5 * _think_s:
 			_away = _called().get("way", Vector2.ZERO)
 			if _away == Vector2.ZERO:
 				_away = _way_out(view, ground, here, goal)["way"]
@@ -2433,40 +2444,39 @@ func _go_with(view: BrainView, him: int, out: Dictionary) -> void:
 	_with_t = view.t
 
 
-## Whom he taps it to, while the ball is up (DIR-2026-12-13-TAPWHO), -1 for his usual place, the level mid
-## over his hitting shoulder. His tap is down before anybody can answer the hit (BrainTap), so where the men are
-## going already says who gets it. He calls one of his mids not set to tag, and the way that man runs for it, so that he
-## takes it on the run (DIR-2026-12-13-ONTHERUN): the call worth most of those that find their man (_finds),
-## the ball meant for him where he gets it, or got under pressure with one of theirs on him there; his playmaker's
-## worth pulled up (Playmaker/gets the tap, "The ruck looks for his playmaker first"). He makes it as the ball
-## goes up, for his mids to go off (_shared "tap", side -> {t, man, way, missed}), and looks again each time he
-## thinks until he hits it: he keeps to it while it still finds his man, and goes to another when it does not.
+## Whom he taps it to (DIR-2026-12-13-TAPWHO), -1 for his usual place, the level mid over his hitting shoulder.
+## His tap is down before anybody can answer the hit (BrainTap), so where the men are going already says who gets
+## it. He calls one of his mids not set to tag, and the way that man runs for it, so that he takes it on the run
+## (DIR-2026-12-13-ONTHERUN): the call worth most of those that find their man (_finds), the ball meant for him where he
+## gets it, or got under pressure with one of theirs on him there; his playmaker's worth pulled up
+## (Playmaker/gets the tap, "The ruck looks for his playmaker first"). He makes it with everybody standing for the
+## throw, so that his mids know it as the ball goes up (_shared "tap", side -> {n: which throw, man, way, off, missed}), and
+## looks again each time he thinks until he hits it: he keeps to it while it still finds his man, and goes to
+## another when it does not, though a man already going in has that new job to answer first (`off`: when he will have).
 ## He can miss all that, as a man with the ball misses the open man, by his Vision and the Pressure of the ruck
 ## against him, one look a throw: then he taps it to his playmaker regardless ("a ruck with poor Vision hits it to
 ## the playmaker anyway"), or with none to his usual place.
 func _taps_to(view: BrainView, ground: BrainGround, dice) -> int:
-	var calls: Dictionary = _shared.get_or_add("tap", {})
 	var hit := _hit_in(view)
 	var at_hit := PackedVector2Array()
 	var by_then := PackedVector2Array()
 	for i in view.roster.size():
 		at_hit.append(_going_in(view, i, hit))
 		by_then.append(_going_in(view, i, hit + _react))
-	var call: Dictionary = calls.get(_side, {})
-	if float(call.get("t", -1.0)) == _thrown_at:
-		if call["missed"] or (int(call["man"]) >= 0 and _finds(view, int(call["man"]), call["way"], hit, at_hit, by_then)):
-			return int(call["man"])
-	else:
+	var call := _called()
+	if not call.is_empty() and (call["missed"] or (int(call["man"]) >= 0 \
+			and _finds(view, int(call["man"]), call["way"], hit, at_hit, by_then))):
+		return int(call["man"])
+	var made := {"n": _this_throw(), "man": -1, "way": Vector2.ZERO, "off": -1.0, "missed": false}
+	if call.is_empty():
 		var look: float = dice.randf() if dice != null else 1.0
-		call = {"t": _thrown_at, "missed": _opposite >= 0 and look < miss_chance(_vision_now(view), _pressure_of(view, _opposite))}
-	call["man"] = -1
-	call["way"] = Vector2.ZERO
+		made["missed"] = _opposite >= 0 and look < miss_chance(_vision_now(view), _pressure_of(view, _opposite))
 	var most := -INF
 	for m in _winners:
 		var plays := _dna.holds(str(view.roster[m]["id"]), "Playmaker")
-		if call["missed"]:
-			if plays and int(call["man"]) < 0:
-				call["man"] = m
+		if made["missed"]:
+			if plays and int(made["man"]) < 0:
+				made["man"] = m
 			continue
 		var run := _run_for_it(view, ground, m, hit, at_hit, by_then)
 		if run.is_empty():
@@ -2475,10 +2485,11 @@ func _taps_to(view: BrainView, ground: BrainGround, dice) -> int:
 				_dna.pull(str(view.roster[m]["id"]), ["Playmaker/gets the tap"]))
 		if w > most:
 			most = w
-			call["man"] = m
-			call["way"] = run["way"]
-	calls[_side] = call
-	return int(call["man"])
+			made["man"] = m
+			made["way"] = run["way"]
+			made["off"] = view.t + _waits(view, m) if _moves(view, m) else -1.0
+	(_shared.get_or_add("tap", {}) as Dictionary)[_side] = made
+	return int(made["man"])
 
 
 ## How man `m` runs for a tap to him: {way, at, clear}, the first way from straight at goal out to square
@@ -2542,19 +2553,44 @@ func _a_hand_on(off: Vector2, closes: Vector2, high: float) -> float:
 	return t if t <= minf((-b + sqrt(d)) / a, _react) else INF
 
 
+## How long until the throw is as high as it goes, in s: nothing once it is coming down, and with the ball still in
+## the umpire's hands as long as it goes up for as a rule, from when he lets it go.
+func _up_in(view: BrainView) -> float:
+	if view.ball_mode != BrainBall.Mode.UP:
+		return sqrt(2.0 * maxf(_throw_top - _throw_from, 0.0) / _g)
+	return maxf(view.ball_vel.z, 0.0) / _g
+
+
 ## How long until the throw has come down to where a ruck hits it, in s.
 func _hit_in(view: BrainView) -> float:
+	if view.ball_mode != BrainBall.Mode.UP:
+		return _up_in(view) + sqrt(2.0 * maxf(_throw_top - _hit_high, 0.0) / _g)
 	var up := view.ball_vel.z
 	return maxf((up + sqrt(maxf(up * up + 2.0 * _g * (view.ball_pos.z - _hit_high), 0.0))) / _g, 0.0)
 
 
-## Where man `m` will be in `secs` s running `way` for the tap: off as he sees the throw start to come down
-## (half a think after it does, as often as not), or already on his way.
+## Whether man `m` is on the move.
+func _moves(view: BrainView, m: int) -> bool:
+	return view.vel_of(m).length() > float(_tops[m]) * _step_s / float(_taus[m])
+
+
+## How long before man `m` is off on his run for the tap, in s. Standing, he goes as the throw starts to come down.
+## On the move he has the call to answer first, reaction_s after he hears it (half a think, as often as not), and
+## called already he is off once he has.
+func _waits(view: BrainView, m: int) -> float:
+	if not _moves(view, m):
+		return _up_in(view)
+	var call := _called()
+	if int(call.get("man", -1)) == m:
+		return maxf(float(call["off"]) - view.t, 0.0)
+	return maxf(_up_in(view), _react + 0.5 * _think_s)
+
+
+## Where man `m` will be in `secs` s running `way` for the tap, going on as he is until he is off (_waits).
 func _on_the_run(view: BrainView, m: int, way: Vector2, secs: float) -> Vector2:
-	var waits := 0.0
-	if view.vel_of(m).length() <= float(_tops[m]) * _step_s / float(_taus[m]):
-		waits = maxf(view.ball_vel.z, 0.0) / _g + 0.5 * _think_s
-	return _run_at(view.pos_of(m), view.vel_of(m), way, _run_plan(view, way, m), maxf(secs - waits, 0.0), float(_tops[m]), float(_taus[m]))
+	var waits := minf(_waits(view, m), secs)
+	var his := view.vel_of(m)
+	return _run_at(view.pos_of(m) + his * waits, his, way, _run_plan(view, way, m), secs - waits, float(_tops[m]), float(_taus[m]))
 
 
 ## Where man `i` will be in `secs` s with nothing new to him: a mid with the throw up, unless he is off another
@@ -2570,10 +2606,15 @@ func _going_in(view: BrainView, i: int, secs: float) -> Vector2:
 	return here + his * secs
 
 
+## Which throw a call is for: this one until he hears it hit, then the next.
+func _this_throw() -> int:
+	return _throws if _thrown and not _hit else _throws + 1
+
+
 ## The call his side's ruck has made for this throw (_taps_to), {} before he has.
 func _called() -> Dictionary:
 	var call: Dictionary = (_shared.get("tap", {}) as Dictionary).get(_side, {})
-	return call if float(call.get("t", -1.0)) == _thrown_at else {}
+	return call if int(call.get("n", 0)) == _this_throw() else {}
 
 
 ## The mid his side's ruck means to tap this throw to (-1 before he has said).

@@ -105,6 +105,11 @@ func _run() -> void:
 		var calls: Dictionary = ms[0]._shared.get("tap", {})
 		print("LAST %d %s by %s held %.2f s ran %.1f m, nearest of theirs %.1f m, %d gathers | looks missed: %s" % [int(args[3]) + k, w.over, names[has] if has >= 0 else "-",
 				(st - 1 - had_at) * 0.025, ran, next_to, gathers.size(), " ".join(calls.keys().map(func(q): return "%s:%s:%s" % [q, calls[q].get("missed"), names[int(calls[q]["man"])] if int(calls[q]["man"]) >= 0 else "-"]))])
+		if w.over == "kick":
+			var goal: Vector2 = g.goal_centre(1 if int(w.kicked["by"]) < 18 else -1)
+			var to_goal: float = (w.kicked["from"] as Vector2).distance_to(goal)
+			print("KICKED %d by %s from %.1f m out, %.1f m from the middle, %.1f m long, to %s" % [int(args[3]) + k, names[int(w.kicked["by"])], to_goal, (w.kicked["from"] as Vector2).length(),
+					(w.kicked["from"] as Vector2).distance_to(w.kicked["at"]), "goal" if (w.kicked["at"] as Vector2).distance_to(goal) < 6.0 else ("man" if int(w.kicked["to"]) >= 0 else "space")])
 		if not w.ok():
 			print("BAD %d %s" % [int(args[3]) + k, str(w.problems)])
 		print("END %d %s %.2f in %d ms, slowest step %d ms" % [int(args[3]) + k, w.over, w.now() - w.throw_step * 0.025, Time.get_ticks_msec() - began, worst])
