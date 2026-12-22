@@ -110,8 +110,9 @@ only sizes a screen may use; literal sizes are a defect and a test fails them.
 Every step can be told from the next at a glance: the old scale (15, 16, 18, 24) put nearly every word within
 3 px, so nothing led. At most three sizes in one block, and the biggest is what the coach came for.
 
-Small sizes: ARD Signwriter 0.3 (23 Dec 2026) has a lighter, wider reading cut for them, and a B and D that no
-longer read as 8 and 0 (`tools/typeface/reading_cut.py`). ARD Regular stays for small
+Small sizes: ARD Signwriter 0.4 (23 Dec 2026) has a lighter, wider reading cut for them, and a B and D that no
+longer read as 8 and 0 (`tools/typeface/reading_cut.py`); it draws → ← and accented capitals itself
+(`tools/typeface/more_marks.py`), so no character falls back to another face. ARD Regular stays for small
 body text, no Barlow pairing and no A/B (director, 2026-11-04). SECONDARY is 14 and nothing the
 player decides on is set in FINE. Nothing renders under 13 at Standard: `UiKit.px()` lifts any
 smaller size to `MIN_TEXT` (director, 2026-11-25).
