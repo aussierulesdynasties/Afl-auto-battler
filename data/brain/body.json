@@ -90,10 +90,11 @@
 	"reaction_s": {
 		"value": 0.7,
 		"unit": "s",
-		"text": "When something new happens that changes where he is going (a tap, kick, handball, touch, the ball landing, a gather, his job changing), he carries his speed and direction until this long after it, then turns (soccer; no AFL figure, gap F7). Re-reckoning where he is going never restarts it.",
+		"text": "When something new happens that changes where he is going (a tap, kick, handball, touch, the ball landing, a gather, his job changing), he carries his speed and direction until this long after it, then turns (soccer; no AFL figure, gap F7). Each new thing he answers this long after it happened: a second one never starts his time again. Nor does re-reckoning where he is going.",
 		"src": [
 			"M-PC",
-			"DIR-2026-12-11-REACT"
+			"DIR-2026-12-11-REACT",
+			"DIR-2026-12-22-REACT-SECOND"
 		],
 		"note": "The builder's readings: a man jostled where he stands, no faster than after his first step, has no line to carry; and a man running for the ball who will still meet it within an arm's reach of where he meant to has not had his run changed."
 	},
@@ -567,9 +568,31 @@
 		"text": "An AFL peak acceleration in m/s2 beyond the sprint curve."
 	},
 	"braking_limit": {
-		"value": null,
-		"gap": "G7-accel-braking",
-		"text": "An AFL braking limit in m/s2 (soccer and American football figures only)."
+		"value": 6.0,
+		"unit": "m/s2",
+		"range": [
+			5.7,
+			6.3
+		],
+		"text": "The hardest a man brakes, in his line, to turn sharper than he can bend or to pull up: the middle of soccer players' match decelerations (no AFL figure). Once stopped he sets off any way (BrainMovement).",
+		"src": [
+			"HARP22",
+			"DIR-2026-12-22-TURN"
+		]
+	},
+	"bend_push_mps2": {
+		"value": 6.0,
+		"unit": "m/s2",
+		"range": [
+			4.9,
+			6.9
+		],
+		"text": "The most sideways push a running man puts into a bend: his path bends no tighter than a circle speed x speed / 6.0 m from its middle to its edge (7 m at 6.5 m/s). Soccer players round bends of 7.15 and 9.15 m, their standing start taken out by the sprint curve, push 4.9 to 6.9 m/s2, 5.8 on average (no AFL figure). He holds his speed while he bends at it, and runs on along his sprint curve once he faces where he is going (BrainMovement).",
+		"src": [
+			"LOTU20",
+			"SOLL26",
+			"DIR-2026-12-22-TURN"
+		]
 	},
 	"gather_reach": {
 		"value": 0.835,
@@ -707,7 +730,56 @@
 			"DIR-2026-12-13-CAUGHT",
 			"REPO-RATINGS"
 		],
-		"note": "Holding the ball is not played yet: the law asks whether he had his chance, so it waits until he can run with it. Every held ball is a ball-up until then."
+		"note": "That is a man who has not had his chance to get rid of it. One who has, and cannot get the handball away, gives away a free kick instead (holding_the_ball)."
+	},
+	"holding_the_ball": {
+		"text": "Caught after he has had his chance to get rid of it, he has to kick or handball it away at once. If he does not, held or knocked out of his hands, it is a free kick to the man who caught him. Caught with it out of his hands in a running bounce, it is a free kick at once: by the Laws he still has it, and he can neither kick nor handball it.",
+		"src": [
+			"LAWS26",
+			"DIR-2026-12-22-REAL-RULES"
+		],
+		"note": "Laws 18.6.1, 18.6.2, 18.1.1(d) and 18.1.2. He has had his chance (the Laws' prior opportunity: balanced and steady, trying to get round or fend off a man, after a mark or a free kick, or driving his head into a man) once he has had his 0.7 s since he gathered it and runs on, or has broken a tackle. The Laws give no time, so the 0.7 s (reaction_s) stands in (gap S-had-his-chance). Not played: a man caught before his chance who makes no genuine attempt, and one who dives on the ball."
+	},
+	"bounce_every_m": {
+		"value": 15,
+		"unit": "m",
+		"text": "A man running with the ball has to bounce it, or touch it on the ground, at least once in this many metres, whether he runs straight or not. If he does not, it is a free kick against him (Law 18.13(c)).",
+		"src": [
+			"LAWS26",
+			"DIR-2026-12-22-REAL-RULES"
+		],
+		"note": "Counted exactly, from where he got it or it last touched the grass; umpires let a few steps go (BOUNCEWIKI). The free kick goes to the nearest of the other side, a stand-in (gap S-run-too-far). Touching it down, and kicking or handballing it to himself, are not played: he bounces it."
+	},
+	"bounce_top_share": {
+		"value": 0.94,
+		"unit": "of his top speed",
+		"text": "The most a man can run at while the ball is out of his hands in a running bounce. 14 professional handball players, without the ball and then bouncing it: 10 m in 2.01 and 2.09 s, 20 m in 3.33 and 3.49 s, 30 m in 4.60 and 4.83 s.",
+		"src": [
+			"STAM23",
+			"DIR-2026-12-22-REAL-RULES"
+		],
+		"note": "The builder put his sprint curve through those times: the same start and 0.94 of the top speed. Theirs is a round ball, bounced all the way, and the bounces were not counted. 18 Australian footballers were timed with and without bouncing in 1996, but the times are not open to read (gap S-bounce-slow)."
+	},
+	"bounce_tilt_deg": {
+		"value": 30,
+		"unit": "degrees off flat",
+		"text": "How a man angles the ball for a running bounce: about this much, so that it strikes the ground on the end furthest from him and bounces back to his hands.",
+		"src": [
+			"BOUNCEWIKI"
+		],
+		"note": "That is how he holds it. How far it is tilted as it lands is only given as slightly, so the same angle stands in (gap S-bounce-tilt)."
+	},
+	"run_bounce": {
+		"range": [
+			1.5,
+			2.0
+		],
+		"unit": "m",
+		"text": "How far in front of him a running man bounces the ball, further the faster he goes, for it to come straight back up to his hands. A check, not a setting.",
+		"src": [
+			"BOUNCEWIKI"
+		],
+		"note": "How hard and how far he pushes it come out of the ball's own bounce (cross_up, turf_test_up): just hard enough to come back up as high as it left him, and just far enough to be there as he is. A man shoved off his line while it is out of his hands can lose it. A bad bounce, when it lands on its point and gets away from him, is not played: no source says how often (gap S-bounce-lost)."
 	},
 	"caught_when": {
 		"text": "How long after he is caught the ball comes out, or is called held: his 0.7 s reaction (reaction_s), as no source found says.",
@@ -805,9 +877,10 @@
 		"text": "A handball is the waiting man's, but an opponent within reach of it as it gets there may get a hand in: his Contested ball counts this much of the waiting man's, the builder's starting figure. With it Oliver (89) at Pendlebury's (53) elbow takes it 34 times in 100.",
 		"src": [
 			"DIR-2026-12-13-LOOSE",
-			"DIR-2026-12-13-PACE"
+			"DIR-2026-12-13-PACE",
+			"DIR-2026-12-22-HANDBALLS"
 		],
-		"note": "The director asked for handballs out of a tackle to be closer to real footy; the figure, the way it works, and using it for a handball by a man nobody has caught are the builder's pick, not his. It is judged by how many of all handballs reach his own side, those he gives straight to the tackler (handball_astray) among them; 82 in 100 AFL handballs do (JSS23), a check, not a setting. It was 0.4, then 0.2 once those and tackle_or_away were added, and 0.3 since long handballs are hit harder: the director was told it goes up a bit to keep the total at 82. The tackler's arms are full and team-mates leave it to him."
+		"note": "The man handballing counts it too, as he sees it (BrainPlayer._hands_on, DIR-2026-12-22-HANDBALLS). The director asked for handballs out of a tackle to be closer to real footy; the figure, the way it works, and using it for a handball by a man nobody has caught are the builder's pick, not his. It is judged by how many of all handballs reach his own side, those he gives straight to the tackler (handball_astray) among them; 82 in 100 AFL handballs do (JSS23), a check, not a setting. It was 0.4, then 0.2 once those and tackle_or_away were added, and 0.3 since long handballs are hit harder: the director was told it goes up a bit to keep the total at 82. The tackler's arms are full and team-mates leave it to him."
 	},
 	"loose_hands": {
 		"text": "When the ball comes out of a tackle nobody can put his hands on it until he has had his 0.7 s to react (reaction_s), but the man a handball is meant for, who is waiting for it, and (the builder's reading) an opponent who can get a hand in on that handball (handball_reach_in_share). A handball by a man nobody has caught goes by the same (the builder's reading too). Without it a spill is picked up in 0.02 s and a handball that got away goes to the other side half the time.",
@@ -869,6 +942,56 @@
 			"REPO-BALL-WINNERS26",
 			"DIR-2026-12-13-MISSED"
 		]
+	},
+	"read_pass": {
+		"text": "Reading where a pass is going: a man off the ball can pick, a moment before it goes, whom the man with it means to kick it to. How often he is right goes by his Reading the play. The better he reads it, the more often it pays him to leave his own man and cut the kick off; a man who does not read it well stays with his own man.",
+		"src": [
+			"DIR-2026-12-22-INTERCEPT",
+			"ROCA11"
+		]
+	},
+	"read_pass_share": {
+		"range": [
+			0.58,
+			0.78
+		],
+		"unit": "of the passes he reads",
+		"text": "How often he reads it right: the first at the lower Reading the play of read_pass_rating, the second at the higher; how often he is wrong falls between and beyond them by the same ratio for each point, so nobody always reads it. Howes (68) 74 in 100, Harris Andrews (90) 83, a man of 50 64.",
+		"src": [
+			"ROCA11"
+		],
+		"note": "ROCA11's four groups of professional and semi-professional footballers together: 67.9 in 100 right, SD 7.8, so the bottom and the top tenth of them are about 58 and 78. It is a video test of the last moment before the pass, in soccer; no source found gives it for Australian football. The curve between and beyond the two is the builder's, the one miss_open_share has."
+	},
+	"read_pass_rating": {
+		"range": [
+			41,
+			76
+		],
+		"unit": "Reading the play",
+		"text": "The two Reading the play ratings read_pass_share is for: where the bottom tenth of the league's defenders ends and the top tenth starts.",
+		"src": [
+			"REPO-BACKS26"
+		]
+	},
+	"good_interceptor_rating": {
+		"value": 58,
+		"unit": "Reading the play",
+		"text": "A good interceptor is a man who reads the play better than this, an Interceptor's boost counted when the ball is coming into the fifty he defends: he may leave his own man for the kick he reads. Anybody else stays with his own man, however good the chance looks. Howes (68) may go, a man of 50 stays.",
+		"src": [
+			"DIR-2026-12-22-INTERCEPT",
+			"REPO-BACKS26"
+		],
+		"note": "His words are \"a good interceptor\"; better than the league's middle back is the builder's reading of good."
+	},
+	"sure_to_stop": {
+		"value": 0.8,
+		"unit": "of the time",
+		"text": "A man in front of the man with the ball, minding a man of his own, goes at the man with it only when he is this likely to have a hand on him before that man can answer him.",
+		"src": [
+			"DIR-2026-12-22-INTERCEPT",
+			"CCICADA17"
+		],
+		"note": "His words are \"with a high likelihood\"; 80 in 100 is where an official scale of such words starts \"very likely / highly probable\". Getting to him in time is the builder's reading of \"stop him\": no back in the test match holds a running mid in a tackle 80 times in 100 (the best 67), so asked for the tackle as well nobody would ever go."
 	},
 	"usual_pressure": {
 		"value": 67,
@@ -1118,7 +1241,8 @@
 		"unit": "points",
 		"text": "A goal is the recording of six points (Laws, Part B definitions; Law 16.1.1).",
 		"src": [
-			"LAWS26"
+			"LAWS26",
+			"DIR-2026-12-22-SHOT"
 		]
 	},
 	"behind_points": {

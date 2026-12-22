@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# On the measuring branch only, never merged. MODE=pulls|long|moves S0=first seed PARTS=how many PER=ball-ups each AT=at once
+set -u
+G="$HOME/godot/godot"; R="${RUNNER_TEMP:-/tmp}/brain"; mkdir -p "$R"
+PULLS="$(cat tools/audit/brain_pulls.txt 2>/dev/null)"
+one() {
+  j=$1; s=$((S0 + (j - 1) * PER)); d="$R/u$j"; mkdir -p "$d"
+  case "$MODE" in
+    pulls) XDG_DATA_HOME="$d" DNA_PULLS="$PULLS" timeout 3000 "$G" --headless --path . --script tools/brain/dna_pulls.gd -- COL BRL MCG "$s" "$PER" > "$R/$j.txt" 2>&1 ;;
+    long) XDG_DATA_HOME="$d" SEED0=$s SEEDS=$PER timeout 3000 "$G" --headless --path . --script tests/_scratch_long.gd > "$R/$j.txt" 2>&1 ;;
+    moves) XDG_DATA_HOME="$d" SEED0=$s SEEDS=$PER timeout 3000 "$G" --headless --path . --script tests/_scratch_moves.gd > "$R/$j.txt" 2>&1 ;;
+    jump) XDG_DATA_HOME="$d" SEED0=$s SEEDS=$PER timeout 3000 "$G" --headless --path . --script tests/_scratch_jump.gd > "$R/$j.txt" 2>&1 ;;
+    swarm) XDG_DATA_HOME="$d" SEED0=$s SEEDS=$PER timeout 3000 "$G" --headless --path . --script tests/_scratch_swarm.gd > "$R/$j.txt" 2>&1 ;;
+  esac
+  echo "PARTEXIT $j $?" >> "$R/$j.txt"
+}
+export -f one; export G R S0 PER MODE PULLS
+seq 1 "$PARTS" | xargs -P "$AT" -I{} bash -c 'one {}'
+for j in $(seq 1 "$PARTS"); do echo "=== PART $j"; cat "$R/$j.txt"; done

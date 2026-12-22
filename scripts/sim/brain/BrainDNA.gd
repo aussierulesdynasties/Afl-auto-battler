@@ -19,12 +19,13 @@ extends RefCounted
 ## and leaves no tag. With no tag set a Tagger plays as any man does, with no boost and
 ## nothing taken off anybody (FR-21).
 ##
-## How a DNA tilts a man's choices (dna.json rules, DIR-2026-12-21-DNA-TRIES): a holder
+## How a DNA pulls a man's choices (dna.json rules, DIR-2026-12-21-DNA-TRIES): a holder
 ## tries his DNA's thing 12 times in 20 where a man without it tries 10, locked or not, at
 ## every tier (FR-1, DIR-2026-12-17-DNA-SAME). Nobody rolls for it: each man weighs his
-## options by what each is worth to his side (BrainPlayer), and a holder makes a fifth more
-## (12 / 10) of the options that are his DNA's thing (tilt()). A Bronze and a Legend weigh
-## alike (AC-6).
+## options by what each is worth to his side (BrainPlayer), and a holder makes more of the
+## options that are his DNA's thing, each thing by its own pull (pull()), set so the counts
+## come out 12 for 10 over 400 ball-ups (DIR-2026-12-22-DNA-PULL; tools/brain/dna_pulls.gd).
+## A Bronze and a Legend weigh alike (AC-6).
 
 ## Player id -> {"dna": {name: true}, "boost": {"Name/act": {rating: n}}, "takes": {rating: n}}.
 var men := {}
@@ -32,10 +33,17 @@ var men := {}
 var tags := {}
 ## Why a tag was refused, or a number is missing, [] when none was.
 var problems: Array = []
-## How often a holder tries his DNA's thing, and a man without it, as shares: their ratio is
-## the tilt.
+## How often a holder tries his DNA's thing, and a man without it, as shares: the check each
+## pull is measured against, not a setting.
 var holder_share := NAN
 var other_share := NAN
+## Each DNA thing's pull, "Dna/thing" -> how many times its worth a holder makes of it.
+var pulls := {}
+
+## The DNA things a pull is set for (dna.json rules pulls).
+const PULLS := ["Playmaker/runs on", "Playmaker/forward on the move", "Playmaker/gets the tap",
+		"Contested Bull/feeds his playmaker", "Contested Bull/goes in", "Mobile Ruck/goes in",
+		"Two Way Runner/blocks", "Two Way Runner/backs up", "Interceptor/reads the pass"]
 
 
 ## The table for `home` v `away` (FormationView.assign lists, the bench included) with
@@ -68,6 +76,10 @@ static func of_match(home: Array, away: Array, set_tags: Dictionary = {}) -> Bra
 	else:
 		t.holder_share = float(holder)
 		t.other_share = float(other)
+	t.pulls = BrainRules.dna_pulls()
+	for th in PULLS:
+		if not t.pulls.has(th):
+			t.problems.append("dna: no sourced pull for %s" % th)
 	return t
 
 
@@ -131,11 +143,12 @@ func tagger_of(id: String) -> String:
 	return ""
 
 
-## How much more man `id` makes of an option that is the thing of any of the DNA `names`:
-## holder_share / other_share (12 / 10) when he holds one of them, locked or not, at every
-## tier; 1 when he holds none.
-func tilt(id: String, names: Array) -> float:
-	for n in names:
-		if holds(id, str(n)):
-			return holder_share / other_share
-	return 1.0
+## How much more man `id` makes of an option that is any of `things` ("Dna/thing"): the pull
+## of the thing whose DNA he holds, locked or not, at every tier (the larger if he holds two);
+## 1 when he holds none.
+func pull(id: String, things: Array) -> float:
+	var most := 1.0
+	for th in things:
+		if holds(id, str(th).get_slice("/", 0)):
+			most = maxf(most, float(pulls.get(str(th), 1.0)))
+	return most

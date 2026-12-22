@@ -68,10 +68,25 @@ extends RefCounted
 ## it strays to one side or the other by his Kicking and the Pressure of the nearest opponent
 ## within 3 m (body.json kick_strays, DIR-2026-12-13-STRAY). Both are kept (`kicked`). It
 ## leaves his boot with his run and what the boot adds, and the air holds it back (body.json
-## kick_flies). How long it takes off the boot waits (gap S-first-kick). When a tackler is due his go in the same step as he is due to kick or
-## handball it, he gets it away first by his Contested ball's share of his Contested ball and
+## kick_flies). How long it takes off the boot waits (gap S-first-kick). When a tackler is due his
+## go in the same step as he is due to kick or handball it, he gets it away first by his Contested ball's share of his Contested ball and
 ## the nearest such tackler's Pressure (body.json tackle_or_away, DIR-2026-12-13-FIRST); else
 ## they have their go at him first. A man who means to run always has to beat the tackle.
+##
+## Running with it he has to bounce it ("people have to bounce every so often, check the
+## rules, bouncing slows their run and invites pressure", DIR-2026-12-22-REAL-RULES; Law
+## 18.13(c), body.json bounce_every_m): it has to touch the grass at least once every 15 m he
+## runs, however he runs them, counted from where he got it or it last touched the grass
+## (_ran). His mind says when (`bounce`), and as that step ends, if nobody has caught him, he
+## lets it go (BrainBall.let_go, body.json run_bounce) to come back up to his hands where he
+## will be by then, running on as he is (BrainMovement.ahead) at no more than bounce_top_share
+## of his top speed. It is his the whole time (Laws, Part B: "in the act of bouncing the
+## football"), so everyone plays him as the man with it, but until it is back in his hands he
+## can neither kick nor handball it. Told as it touches the grass ("run_bounce", by him, for the
+## minds only). Back up within his reach, no faster than he can take it clean, he has it again;
+## shoved off his line, or turned from it, he has lost it ("spill"), and it is anybody's as out of a
+## tackle. One who runs further than that without bouncing it gives away a free kick, to the
+## nearest of theirs (a stand-in, gap S-run-too-far).
 ##
 ## The tackle (body.json tackle_goes, DIR-2026-12-13-TACKLE): once the other side
 ## has had its 0.7 s to react to the gather (reaction_s), every one of them within
@@ -82,9 +97,9 @@ extends RefCounted
 ## from the world's dice; each further man on the same holder counts
 ## tackle_next_man_share of what the man before him did. The first go that works
 ## catches him ("tackle", by the tackler): he goes nowhere of his own, whatever his
-## mind wants, until the ball leaves his hands; men running into him still shove him. One that does not is a "broken_tackle"
-## (for the minds only) and that man has no second go at him. Free kicks for
-## a tackle are not played yet.
+## mind wants, until the ball leaves his hands; men running into him still shove him. One that does
+## not is a "broken_tackle" (for the minds only) and that man has no second go at him. Of the free kicks for
+## a tackle only holding the ball is played (below).
 ##
 ## What a caught man does with it (body.json caught_goes, DIR-2026-12-13-CAUGHT),
 ## 0.7 s after he is caught (a stand-in, gap S-caught-when). First the handball: his
@@ -95,8 +110,15 @@ extends RefCounted
 ## for that he has no handball. If he has not got it away he hangs on: his Contested
 ## ball's share of his Contested ball and the tackler's Pressure. Held, it is a ball-up
 ## ("ball_up", by him, for films and tests): play is over in this world (`over`), which steps no more.
-## Else it spills ("spill", by him, for the minds only): it squirts out of his hands away
-## from the tackler, any way but back through him (body.json spill_pace_mps), on top of
+## But one who had had his chance to get rid of it before he was caught, and does not get it away
+## now, held or knocked loose, is holding the ball (Law 18.6.2, body.json holding_the_ball): a free
+## kick to the tackler (Law 18.1.1(d)), and play is over in this world. He had his chance if he ran
+## on with it once he had had his 0.7 s, or broke an earlier tackle. Caught with it out of his hands
+## in a running bounce, he cannot get it away at all: the free kick is paid at once. It is taken
+## where he or the ball is, whichever is worse for his side (Law 18.1.2). "free" names the man it is
+## paid to, and `freed` says who gave it away and why.
+## With no chance yet and no hold on it, it spills ("spill", by him, for the minds only): it squirts
+## out of his hands away from the tackler, any way but back through him (body.json spill_pace_mps), on top of
 ## the pace the two of them had together as the tackle landed, half of each man's, and
 ## the fall and the bounces are the ball's own. However it came out, nobody can put his
 ## hands on it until he has had his 0.7 s to react, but the man a handball is meant
@@ -112,9 +134,10 @@ extends RefCounted
 ## ruck in the air. Nobody steers clear of a man he can see coming (gap
 ## S-avoidance).
 ##
-## With the ball, a mind may give back {ball, to, at} as well: what he does with it, "run",
+## With the ball, a mind may give back {ball, to, at, bounce} as well: what he does with it, "run",
 ## "handball" (to man `to`, one of his own) or "kick" (at the place `at`, to man `to`, one of
-## his own, or -1 for nobody). It stands until he thinks again.
+## his own, or -1 for nobody), and running, whether he bounces it now. It stands until he thinks
+## again.
 ##
 ## His job: a mind may give back {job, why} with his target. The world keeps
 ## it, hands the log each change, and lets him answer a change as news; it never
@@ -133,18 +156,21 @@ extends RefCounted
 ##    DIR-2026-12-11-REACT); else he just heads for it (set_target), which never
 ##    starts or stretches a carry, so a man re-reckoning a moving target never
 ##    stops because something happened elsewhere. A target that itself moves (the
-##    place beside a man he is minding) comes with its velocity, `going`.
+##    place beside a man he is minding) comes with its velocity, `going`, and how
+##    that is changing, `changing` in m/s2; one that stands still, with how `near` it
+##    will do and the most he may be going there, his `pace` (0 and 0: he stops on it).
 ## 2. every man moves one step: the rucks in a ball-up by its contest, which
 ##    also settles the two of them meeting chest to chest, and nobody else
 ##    before the throw; then any two men inside one another are parted;
 ## 3. the ball: a held ball goes with its holder, up or down to his hip, any
-##    other ball moves by itself (BrainBall.step);
+##    other ball, and one out of his hands in a running bounce, moves by itself (BrainBall.step);
 ## 4. the clock moves on a step; the throw leaves the hand, and the hit is told
 ##    (and the tap made), at the step they fall on; "landing" (for the minds
-##    only) when the ball met the grass in the step; then a man whose hands
-##    reach the free ball takes it; then the tacklers have their goes at the man
-##    with it, or the man caught with it does what he can, or the man nobody has caught
-##    does what he has made up his mind to; every 0.1 s the log, if there is one, is handed a frame of the
+##    only) when the ball met the grass in the step ("run_bounce" in a running bounce, which is
+##    then back in his hands once it has risen); a man who has run too far is penalised; then
+##    a man whose hands reach the free ball takes it; then the tacklers have their goes at the
+##    man with it, or the man caught with it does what he can, or the man nobody has caught
+##    does what he has made up his mind to, a bounce among it; every 0.1 s the log, if there is one, is handed a frame of the
 ##    world as it now stands.
 ##
 ## One set of dice per world: the setup draws first, then the throw and how each
@@ -157,11 +183,12 @@ extends RefCounted
 ## nothing plays the same to the bit.
 ##
 ## A mind is any object with think(i, view, ground, dice) -> {target: Vector2,
-## going: Vector2, react_at: float, job: String, why: String, ball: String, to: int, tap: int
-## (all optional)}. `tap` is a ruck's alone, before the hit: the one of his mids he means to tap
-## it to, or -1. A mind that gives back no finite target or going, a react_at that is not the
-## time of something new to him, or something to do with the ball in his hands that cannot be
-## done, stops the world, with the problem named.
+## going: Vector2, changing: Vector2, near: float, pace: float, react_at: float, job: String,
+## why: String, ball: String, to: int, bounce: bool, tap: int} (all but the target optional). `tap` is a ruck's
+## alone, before the hit: the one of his mids he means to tap it to, or -1. A mind that gives back
+## no finite target, going or changing, no sense in near or pace, a react_at that is not the time
+## of something new to him, or something to do with the ball in his hands that cannot be done,
+## stops the world, with the problem named.
 
 const MEN := 36
 const A_SIDE := 18
@@ -205,11 +232,14 @@ var pack_gathers := 0
 var caught_by := -1
 var gone_at: Array = []
 ## Why play is over in this world, "" while it goes on: "ball-up" once a caught man
-## is held with it, "kick" once the man with it kicks it.
+## is held with it, "kick" once the man with it kicks it, "free" once a free kick is paid.
 var over := ""
 ## The kick once made: {by, from, to (the man it is for, -1 for nobody), at (the place he
 ## aims at), off (how far to the left of it it goes, in radians), goes (where that takes it)}.
 var kicked := {}
+## The free kick once paid: {to, by (who gave it away), why ("holding the ball" or "running too
+## far"), at (where it is taken)}.
+var freed := {}
 ## The 0.7 s reaction in steps.
 var react_steps := 0
 ## The ball-up's tap once made, for tests and films: {t (s after the release),
@@ -247,6 +277,20 @@ var _held_from := 0
 ## the one before him.
 var _tackle_m := NAN
 var _next_man := NAN
+## The step by which the man with the ball had had his chance to get rid of it (see the class notes), -1 before.
+var _had_chance_at := -1
+## How far he has run since he got it or it last touched the grass, in m; whether his mind wants
+## it bounced now; the man who has it out of his hands in a bounce, -1 for none; and when it will be
+## back in them.
+var _ran := 0.0
+var _plan_bounce := false
+var _bouncer := -1
+var _back_t := -1.0
+## How far a man may run without bouncing it, in m; the most of his top speed he runs at while it is
+## out of his hands; and how far off flat he strikes it, in degrees.
+var _bounce_every := NAN
+var _bounce_top := NAN
+var _bounce_tilt := NAN
 ## The step he was caught by, and the pace the two of them had together then.
 var _caught_from := 0
 var _caught_pace := Vector2.ZERO
@@ -403,7 +447,8 @@ func _init(brain_data: BrainData, on: BrainGround, placed: Dictionary, dice: Ran
 				"club": m["club"], "hand": m["hand"], "speed": m["speed"], "strength": _strength[roster.size()],
 				"pressure": _pressure[roster.size()], "vision": m["vision"],
 				"handballing": _handballing[roster.size()], "kicking": _kicking[roster.size()],
-				"contested_marking": m["contested_marking"], "one_on_one": m["one_on_one"]}
+				"contested_marking": m["contested_marking"], "one_on_one": m["one_on_one"], "reading_play": m["reading_play"],
+				"contested_ball": _contested[roster.size()]}
 		r.make_read_only()
 		roster.append(r)
 	roster.make_read_only()
@@ -481,6 +526,9 @@ func step() -> void:
 			if not _think(k, _view_of(places.duplicate(), speeds.duplicate(), _news(k))):
 				return
 	var standing := throw_step >= 0 and steps < throw_step
+	if _bouncer >= 0 and not (ball.bouncing and ball.holder == _bouncer):
+		(men[_bouncer]["move"] as BrainMovement).of_top = 1.0
+		_bouncer = -1
 	var began := _places()
 	for i in MEN:
 		if ruck_contest != null and (i == HOME_RUCK or i == AWAY_RUCK):
@@ -494,7 +542,9 @@ func step() -> void:
 	if is_caught(_holder):
 		(men[_holder]["move"] as BrainMovement).stop()   # shoved, he picks up no pace of his own
 	var landed := ball.landings
-	if ball.mode == BrainBall.Mode.HELD:
+	if ball.mode == BrainBall.Mode.HELD and ball.holder == _holder and caught_by < 0:
+		_ran += began[_holder].distance_to(_pos(_holder))
+	if ball.mode == BrainBall.Mode.HELD and not ball.bouncing:
 		var at: Vector2 = (men[ball.holder]["move"] as BrainMovement).pos
 		var up := clampf(float(steps + 1 - _held_from) / float(react_steps), 0.0, 1.0) if ball.holder == _holder else 0.0
 		ball.carry(Vector3(at.x, at.y, lerpf(_took_at, _hip[ball.holder], up) if up > 0.0 else ball.pos.z))
@@ -511,11 +561,20 @@ func step() -> void:
 	if not ok():
 		return
 	if ball.landings != landed:
-		happen("landing")
+		if ball.bouncing:
+			_ran = 0.0
+			happen("run_bounce", ball.holder)
+		else:
+			happen("landing")
+	if ball.is_back():
+		_ends_bounce()
+	if over == "" and ball.mode == BrainBall.Mode.HELD and ball.holder == _holder and _ran > _bounce_every:
+		_free_kick(_nearest_of_theirs(_holder, INF), _holder, "running too far")
 	_take()
 	_tackle()
 	_get_rid()
 	_play_it()
+	_bounce_it()
 	if _log != null and steps % log_every == 0:
 		_hand_frame()
 
@@ -669,6 +728,7 @@ func _take() -> void:
 	_astray = false
 	_plan = ""
 	_plan_acts = []
+	_plan_bounce = false
 	happen("gather", who)
 
 
@@ -681,6 +741,8 @@ func _tackle() -> void:
 		caught_by = -1
 		_caught_in_support = false
 		gone_at = []
+		_had_chance_at = -1
+		_ran = 0.0
 	if _holder < 0 or caught_by >= 0 or steps - _held_from < react_steps:
 		return
 	var him: BrainMovement = men[_holder]["move"]
@@ -712,11 +774,16 @@ func _tackle() -> void:
 			_caught_pace = (him.vel + (men[i]["move"] as BrainMovement).vel) * 0.5
 			him.stop()
 			happen("tackle", i)
+			if ball.bouncing:
+				_free_kick(i, _holder, "holding the ball")
 			return
+		if _had_chance_at < 0:
+			_had_chance_at = steps
 		happen("broken_tackle", i)
 
 
-## The caught man gets rid of it, is held with it, or spills it (see the class notes).
+## The caught man gets rid of it, is penalised for holding it, is held with it, or spills it (see
+## the class notes).
 func _get_rid() -> void:
 	if not is_caught(_holder) or steps - _caught_from < react_steps:
 		return
@@ -726,6 +793,9 @@ func _get_rid() -> void:
 	var against := _pressure_now(caught_by, _caught_in_support)
 	var hands := _now(him, _handballing[him], "handballing", [])
 	if _dice.randf() < hands / (hands + against) and _handball(him):
+		return
+	if _had_chance_at >= 0 and _caught_from > _had_chance_at:
+		_free_kick(caught_by, him, "holding the ball")
 		return
 	var holds := _now(him, _contested[him], "contested_ball", [])
 	if _dice.randf() < holds / (holds + against):
@@ -772,12 +842,57 @@ func _play_it() -> void:
 		_let_go_by = -1
 
 
-## True when the man with the ball kicks or handballs it this step, if no tackler stops him:
-## nobody has caught him, he has had his 0.7 s, and he means to and can.
+## The man with the ball lets it go in a running bounce when his mind wants one (see the class
+## notes). One standing still has no use for one.
+func _bounce_it() -> void:
+	if not _plan_bounce or not _is_free_to_play():
+		return
+	_plan_bounce = false
+	var him: BrainMovement = men[_holder]["move"]
+	var secs := ball.bounce_secs(ball.pos.z, _bounce_tilt)
+	him.of_top = _bounce_top
+	_bouncer = _holder
+	ball.let_go(him.ahead(ceili((secs.x + secs.y) / step_s), step_s), _bounce_tilt)
+	_back_t = now() + secs.x + secs.y
+
+
+## A running bounce is back up as high as it left his hands: he takes it, or he has lost it (see
+## the class notes).
+func _ends_bounce() -> void:
+	var him: BrainMovement = men[ball.holder]["move"]
+	if ball.can_take(him.pos, him.vel, _reach_top[ball.holder]):
+		ball.hold(ball.holder, ball.pos)
+		return
+	happen("spill", ball.holder)
+	ball.lost()
+	_out_from = steps
+	_meant_for = -1
+	_let_go_by = -1
+
+
+## A free kick to man `to` against man `by` (see the class notes): play is over in this world.
+func _free_kick(to: int, by: int, for_what: String) -> void:
+	var goal := ground.goal_centre(int(men[to]["side"]))
+	var at := Vector2(ball.pos.x, ball.pos.y)
+	if _pos(by).distance_to(goal) < at.distance_to(goal):
+		at = _pos(by)
+	freed = {"to": to, "by": by, "why": for_what, "at": at}
+	over = "free"
+	ball.set_dead(ball.pos)
+	happen("free", to)
+
+
+## True when the man with the ball can do something with it this step, if no tackler stops him: it is
+## in his hands, nobody has caught him, he has had his 0.7 s, and he has thought since he got it.
+func _is_free_to_play() -> bool:
+	return over == "" and ball.mode == BrainBall.Mode.HELD and not ball.bouncing and ball.holder == _holder \
+			and caught_by < 0 and _plan_by == _holder and steps - _held_from >= react_steps
+
+
+## True when the man with the ball kicks or handballs it this step, if no tackler stops him: he is
+## free to, and he means to and can.
 func _is_due_to_play() -> bool:
-	if over != "" or ball.mode != BrainBall.Mode.HELD or ball.holder != _holder or caught_by >= 0:
-		return false
-	if _plan_by != _holder or steps - _held_from < react_steps:
+	if not _is_free_to_play():
 		return false
 	return _plan == "kick" or (_plan == "handball" and _can_reach(_plan_to))
 
@@ -800,15 +915,15 @@ func astray_chance(handballing: float, pressure: float) -> float:
 	return clampf((1.0 - good) * _hb_fault * pressure / _usual_pressure, 0.0, 1.0)
 
 
-## The opponent nearest to man `him` and within pressure_radius_m of him, -1 for none.
-func _nearest_of_theirs(him: int) -> int:
+## The opponent nearest to man `him` and within `within` m of him (pressure_radius_m), -1 for none.
+func _nearest_of_theirs(him: int, within := _near_m) -> int:
 	var near := INF
 	var who := -1
 	for i in range(A_SIDE, MEN) if him < A_SIDE else range(A_SIDE):
 		if ruck_contest != null and (i == HOME_RUCK or i == AWAY_RUCK):
 			continue
 		var off := (men[i]["move"] as BrainMovement).pos.distance_to((men[him]["move"] as BrainMovement).pos)
-		if off <= _near_m and off < near:
+		if off <= within and off < near:
 			near = off
 			who = i
 	return who
@@ -880,8 +995,16 @@ func _think(k: int, seen: BrainView) -> bool:
 	var mv: BrainMovement = men[k]["move"]
 	var to: Vector2 = intent["target"]
 	var with = (intent as Dictionary).get("going", Vector2.ZERO)
-	if not (with is Vector2) or not (with as Vector2).is_finite():
-		problems.append("world: man %d's mind gave back a target going nowhere finite at %.3f s: %s" % [k, now(), str(with)])
+	var change = (intent as Dictionary).get("changing", Vector2.ZERO)
+	if not (with is Vector2) or not (with as Vector2).is_finite() \
+			or not (change is Vector2) or not (change as Vector2).is_finite():
+		problems.append("world: man %d's mind gave back a target going nowhere finite at %.3f s: %s, changing %s" % [
+				k, now(), str(with), str(change)])
+		return false
+	var near := float((intent as Dictionary).get("near", 0.0))
+	var pace := float((intent as Dictionary).get("pace", 0.0))
+	if not (near >= 0.0 and is_finite(near) and pace >= 0.0):
+		problems.append("world: man %d's mind wants to be %.2f m from his target going %.2f m/s at %.3f s" % [k, near, pace, now()])
 		return false
 	if ball.mode == BrainBall.Mode.HELD and ball.holder == k:
 		var plan := str((intent as Dictionary).get("ball", ""))
@@ -897,6 +1020,10 @@ func _think(k: int, seen: BrainView) -> bool:
 			problems.append("world: man %d's mind wants to do with the ball what cannot be done at %.3f s: %s to %d, at %s" % [
 					k, now(), plan, mate, str(at_place)])
 			return false
+		var runs := plan in ["", "run"]
+		if runs and k == _holder and _had_chance_at < 0 and caught_by < 0 and steps - _held_from >= react_steps:
+			_had_chance_at = steps
+		_plan_bounce = runs and bool((intent as Dictionary).get("bounce", false))
 		_plan = plan
 		_plan_by = k
 		_plan_to = mate
@@ -923,9 +1050,9 @@ func _think(k: int, seen: BrainView) -> bool:
 			problems.append("world: man %d's mind answers a happening at %s s, which is not new to him at %.3f s" % [
 					k, str(at), now()])
 			return false
-		mv.react(to, now() - float(at), with)
+		mv.react(to, now() - float(at), with, change, near, pace)
 	else:
-		mv.set_target(to, with)
+		mv.set_target(to, with, change, near, pace)
 	_heard[k] = happenings.size()
 	return true
 
@@ -951,11 +1078,15 @@ func _news(k: int) -> Array:
 func _view_of(places: PackedVector2Array, speeds: PackedVector2Array, new_to_him: Array) -> BrainView:
 	var seen := BrainView.new(now(), steps, _roster, places, speeds, ball.pos, ball.vel, ball.mode, ball.holder,
 			new_to_him)
+	seen.ball_bounced = ball.has_bounced
 	if _out_from >= 0:
 		seen.ball_out_t = float(_out_from) * step_s
 		seen.ball_meant_for = _meant_for
 		seen.ball_astray = _astray
 		seen.ball_let_go_by = _let_go_by
+	if ball.mode == BrainBall.Mode.HELD and ball.holder == _holder:
+		seen.ball_ran = _ran
+		seen.ball_back_t = _back_t if ball.bouncing else -1.0
 	return seen
 
 
@@ -1032,6 +1163,12 @@ func _timing() -> void:
 	if _boot.any(is_nan) or is_nan(_kick_air):
 		problems.append("world: no sourced kick_adds_short_mps, kick_adds_short_m, kick_adds_long_mps, kick_adds_long_m, kick_drag or air_density_kgm3")
 		return
+	_bounce_every = data.need("bounce_every_m")
+	_bounce_top = data.need("bounce_top_share")
+	_bounce_tilt = data.need("bounce_tilt_deg")
+	if is_nan(_bounce_every + _bounce_top + _bounce_tilt):
+		problems.append("world: no sourced bounce_every_m, bounce_top_share or bounce_tilt_deg")
+		return
 	react_steps = _whole(reaction, "a reaction (reaction_s)")
 
 
@@ -1094,10 +1231,11 @@ func _men_of(placed_men: Array) -> Array:
 			var kicking := _rating_of(p, "kicking")
 			var in_the_air := _rating_of(p, "contested_marking")
 			var one_on_one := _rating_of(p, "one_on_one")
+			var reads := _rating_of(p, "reading_play")
 			var lacks := ""
 			for r in [["Contested ball", contested], ["Pressure", pressure], ["Strength", strength], ["Handballing", handballing],
 					["Vision", vision], ["Kicking", kicking], ["Contested marking", in_the_air],
-					["One-on-one", one_on_one]]:
+					["One-on-one", one_on_one], ["Reading the play", reads]]:
 				if lacks == "" and is_nan(r[1]):
 					lacks = r[0]
 			if lacks != "":
@@ -1122,7 +1260,7 @@ func _men_of(placed_men: Array) -> Array:
 			out.append({"side": side, "slot": slot, "player": p, "id": str(p.get("id", "")),
 					"name": str(p.get("name", "")), "number": int(p.get("num", -1)), "club": str(p.get("club", "")),
 					"hand": hand, "speed": speed, "vision": vision, "contested_marking": in_the_air,
-					"one_on_one": one_on_one, "move": mv})
+					"one_on_one": one_on_one, "reading_play": reads, "move": mv})
 			_reach_top.append(ratio * float(tall) / 100.0)
 			_hip.append(ratio * float(tall) / 100.0 - 2.0 * arm)
 			_handballing.append(handballing)

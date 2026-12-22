@@ -55,6 +55,7 @@ func run() -> void:
 	_t("_test_first_of_his_side_goes_for_a_loose_ball")
 	_t("_test_a_tagger_stays_on_his_man")
 	_t("_test_the_stronger_gives_less")
+	_t("_test_a_playmaker_shoots_when_the_goal_is_on")
 	print(Ran.line("Brain DNA", self))
 
 
@@ -202,7 +203,7 @@ func _test_ac5_locked_tries_with_no_boost() -> void:
 	var t = _cls("BrainDNA").of_match(home, _side("GEE", false))
 	var id := str(p["id"])
 	_check(t.holds(id, "Contested Bull"), "a locked holder holds it")
-	_check(absf(t.tilt(id, ["Contested Bull"]) - 1.2) < EPS, "he makes a fifth more of it: %.2f" % t.tilt(id, ["Contested Bull"]))
+	_check(t.pull(id, ["Contested Bull/goes in"]) > 1.0, "he makes more of it: %.2f" % t.pull(id, ["Contested Bull/goes in"]))
 	_check(t.boost(id, "contested_ball", ["Contested Bull/in_tight"]) == 0.0, "and his Contested ball counts unchanged")
 
 
@@ -228,7 +229,7 @@ func _test_ac12_no_dna_plays_on_its_ratings() -> void:
 		if absf(w._contested_now(i) - w._contested[i]) > EPS or absf(w._pressure_now(i, true) - w._pressure[i]) > EPS:
 			same = false
 	_check(same, "every rating counts as his own")
-	_check(absf(w._table.tilt("GEE_1", ["Playmaker"]) - 1.0) < EPS, "and he weighs each DNA's thing as it is")
+	_check(absf(w._table.pull("GEE_1", ["Playmaker/runs on"]) - 1.0) < EPS, "and he weighs each DNA's thing as it is")
 
 
 ## AC-13: the same two lists with the club names swapped give every man the same line.
@@ -311,18 +312,21 @@ func _test_ac23_only_a_tagger_is_set_to_tag() -> void:
 
 
 ## His 21 Dec rule (DIR-2026-12-21-DNA-TRIES): a holder tries his DNA's thing 12 times where a
-## man without it tries 10, whatever the tier. Nobody rolls for it: a holder makes 12 / 10 of
-## the option that is his DNA's thing, a fifth more whichever way it lies (a good option
-## better, a bad one less bad), and anyone else weighs it as it is. Worked: a handball worth
-## 2.0 points to Neale's side is worth 2.4 to Neale (Contested Bull) and 2.0 to Berry (none);
-## one worth -0.5 is -0.4 to Neale.
+## man without it tries 10, whatever the tier. Nobody rolls for it: a holder makes more of the
+## option that is his DNA's thing by that thing's own pull (dna.json pulls, measured so the
+## counts come out 12 for 10, DIR-2026-12-22-DNA-PULL), whichever way it lies (a good option
+## better, a bad one less bad), and anyone else weighs it as it is. Worked, with a pull of p for
+## going in: a loose ball worth 2.0 points to Neale's side is worth 2.0 p to Neale (Contested
+## Bull) and 2.0 to Berry (none); one worth -0.5 is -0.5 + 0.5 (p - 1) to Neale.
 func _test_a_holder_tries_12_in_20() -> void:
 	var home := _side("BRL", true)
 	var away := _side("WBD", false)
 	var t = _cls("BrainDNA").of_match(home, away)
 	_check(absf(t.holder_share - 0.6) < EPS and absf(t.other_share - 0.5) < EPS, "12 and 10 in 20: %.2f %.2f" % [t.holder_share, t.other_share])
-	_check(absf(t.tilt(NEALE, ["Contested Bull"]) - 1.2) < EPS and absf(t.tilt(BERRY, ["Contested Bull"]) - 1.0) < EPS,
-			"Neale makes 1.2 of it, Berry 1.0: %.2f %.2f" % [t.tilt(NEALE, ["Contested Bull"]), t.tilt(BERRY, ["Contested Bull"])])
+	var p_in := float(t.pulls.get("Contested Bull/goes in", NAN))
+	_check(t.problems.is_empty() and t.pulls.size() == 9 and p_in > 1.0, "every DNA thing has its pull, going in %.2f: %s" % [p_in, str(t.problems)])
+	_check(absf(t.pull(NEALE, ["Contested Bull/goes in"]) - p_in) < EPS and absf(t.pull(BERRY, ["Contested Bull/goes in"]) - 1.0) < EPS,
+			"Neale makes %.2f of it, Berry %.2f" % [t.pull(NEALE, ["Contested Bull/goes in"]), t.pull(BERRY, ["Contested Bull/goes in"])])
 	# On the ground: a Contested Bull and a man without it, whoever they are this match.
 	var minds: Array = _cls("BrainPlayer").both_sides(_d(), home, away)
 	var bull: BrainPlayer = null
@@ -334,14 +338,16 @@ func _test_a_holder_tries_12_in_20() -> void:
 	if bull == null or none == null:
 		_check(false, "a Contested Bull and a man without it are on the ground")
 		return
-	_check(absf(bull._tilted(2.0, ["Contested Bull"]) - 2.4) < EPS and absf(none._tilted(2.0, ["Contested Bull"]) - 2.0) < EPS,
-			"worth 2.0: %.2f to the Bull, %.2f to the other" % [bull._tilted(2.0, ["Contested Bull"]), none._tilted(2.0, ["Contested Bull"])])
-	_check(absf(bull._tilted(-0.5, ["Contested Bull"]) + 0.4) < EPS, "worth -0.5: %.2f to the Bull" % bull._tilted(-0.5, ["Contested Bull"]))
+	var going := ["Contested Bull/goes in"]
+	_check(absf(bull._pulled(2.0, going) - 2.0 * p_in) < EPS and absf(none._pulled(2.0, going) - 2.0) < EPS,
+			"worth 2.0: %.2f to the Bull, %.2f to the other" % [bull._pulled(2.0, going), none._pulled(2.0, going)])
+	_check(absf(bull._pulled(-0.5, going) - (-0.5 + 0.5 * (p_in - 1.0))) < EPS, "worth -0.5: %.2f to the Bull" % bull._pulled(-0.5, going))
 	for tier in ["Bronze", "Silver", "Gold", "Hall of Fame", "Legend"]:
 		var p := home[0]["player"] as Dictionary
 		p["dna"] = [{"dna": "Playmaker", "tier": tier, "locked": false}]
 		var u = _cls("BrainDNA").of_match(home, [])
-		_check(absf(u.tilt(str(p["id"]), ["Playmaker"]) - 1.2) < EPS, "a %s makes a fifth more of it too" % tier)
+		var runs := float(u.pulls.get("Playmaker/runs on", NAN))
+		_check(runs > 1.0 and absf(u.pull(str(p["id"]), ["Playmaker/runs on"]) - runs) < EPS, "a %s makes the same %.2f of it" % [tier, runs])
 
 
 ## AC-6: one ball-up twice on one seed, a mid a Bronze Contested Bull the first time and a
@@ -542,3 +548,59 @@ func _test_the_stronger_gives_less() -> void:
 	print("  Walsh moves %.4f m, Neale %.4f m" % [walsh_moved, neale_moved])
 	_check(walsh_moved > neale_moved and absf(walsh_moved / (walsh_moved + neale_moved) - 90.0 / 161.0) < 1e-3,
 			"standing inside each other, Walsh gives way 56 parts in 100")
+
+
+## "playmakers think about how they can generate a score from their posesssion" (17 Dec): Marcus
+## Bontempelli, a Legend Playmaker, clear with the ball on the run and nobody near him. A long way out his
+## DNA makes more of running on with it; running at an open goal he kicks it once a few more
+## metres are worth nothing to him, and never runs about in front of it.
+func _test_a_playmaker_shoots_when_the_goal_is_on() -> void:
+	var home := _side("BRL", true)
+	var away := _in_slot(_side("WBD", false), BONT, "C")
+	var bp = _cls("BrainPlayer")
+	var bw = _cls("BrainWorld")
+	var d = _d()
+	if bp == null or bw == null or d == null:
+		return
+	var minds: Array = bp.both_sides(d, home, away)
+	var w = bw.make(d, _cls("BrainGround").named(GROUND, d), home, away, SEED, minds)
+	_check(w.ok(), "the world is built: %s" % str(w.problems))
+	var b := _at(w, BONT)
+	var goal: Vector2 = w.ground.goal_centre(-1)
+	var out := (Vector2.ZERO - goal).normalized()
+	for k in 36:
+		w.men[k]["move"].pos = goal + out * 120.0 + out.orthogonal() * (1.5 * (k - 18))
+		w.men[k]["move"].vel = Vector2.ZERO
+	var tilt: float = w._table.pull(BONT, ["Playmaker/runs on"])
+	for far: float in [60.0, 20.0]:
+		var at := goal + out * far
+		w.men[b]["move"].pos = at
+		w.men[b]["move"].vel = -out * 7.0
+		w.ball.hold(b, Vector3(at.x, at.y, 1.0))
+		w._holder = b
+		var view = w.view(b)
+		minds[b].think(b, view, w.ground, null)
+		var run := {}
+		var shot := 0.0
+		for o in minds[b].options(view, w.ground, 0.0, false):
+			if str(o["ball"]) == "run":
+				run = o
+			elif int(o["to"]) < 0:
+				shot = float(o["worth"])
+		var ran := float(minds[b]._best_run(view, w.ground, at, goal)["worth"])
+		var want := ran * tilt if far > 50.0 else shot + maxf(ran - shot, 0.0) * tilt
+		_check(tilt > 1.0 and ran > shot and absf(float(run["worth"]) - want) < 1e-4,
+				"%.0f m out in the clear his DNA makes %.2f of what running on is worth%s: %.3f from %.3f, his kick %.3f"
+				% [far, tilt, "" if far > 50.0 else " past his shot", float(run["worth"]), ran, shot])
+	# From there he runs it in and kicks it, before the line and without a second lap.
+	var least := INF
+	var back := 0.0
+	w._held_from = w.steps - 80
+	for n in 200:
+		if not w.ok() or w.over != "" or int(w.ball.mode) != _cls("BrainBall").Mode.HELD:
+			break
+		w.step()
+		var from: float = (w.men[b]["move"].pos as Vector2).distance_to(goal)
+		back = maxf(back, from - least)
+		least = minf(least, from)
+	_check(w.over == "kick" and back < 0.5, "he runs at the open goal and kicks it from %.0f m, never turning back (%.1f m): %s" % [least, back, w.over])

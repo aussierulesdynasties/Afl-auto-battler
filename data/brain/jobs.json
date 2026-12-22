@@ -239,8 +239,20 @@
 				]
 			},
 			{
-				"text": "Which man goes: the nearest of his side, each man judging it afresh as he thinks, as no source found says which.",
+				"text": "Which man goes: of those who would, the one who can get a hand on him soonest, each man judging it afresh as he thinks, as no source found says which.",
 				"gap": "S-press-who"
+			},
+			{
+				"text": "A man in front of him who is minding a man of his own goes at him only when he is very likely to stop him: to have a hand on him before he can answer (body.json sure_to_stop).",
+				"src": [
+					"DIR-2026-12-22-INTERCEPT"
+				]
+			},
+			{
+				"text": "Once the man with it is close enough to kick the goal himself, the nearest of them weighs it up and leaves his own man to go at him when that is better than leaving him alone, whoever is chasing him; if it is not, the next nearest weighs it up, and one goes at a time.",
+				"src": [
+					"DIR-2026-12-23-IN-RANGE"
+				]
 			},
 			{
 				"text": "Pressure from in front or the side: corralling holds space in front of the carrier, closing gets close to contact.",
@@ -277,6 +289,13 @@
 				"text": "The carrier has kicked or handballed it.",
 				"src": [
 					"M-COMMIT"
+				]
+			},
+			{
+				"id": "another_sooner",
+				"text": "Another of his side can get a hand on him sooner, and backing that man up is worth less than minding his own.",
+				"src": [
+					"ABC15"
 				]
 			},
 			{
@@ -575,6 +594,12 @@
 					"ABC15",
 					"SPEN19"
 				]
+			},
+			{
+				"text": "The other side has the ball and he is a good interceptor (body.json good_interceptor_rating): he reads where the man with it means to kick it (read_pass) and plays off his own man to cut it off, when that is worth more than minding him. One who is not stays with his own man.",
+				"src": [
+					"DIR-2026-12-22-INTERCEPT"
+				]
 			}
 		],
 		"ratings": [
@@ -592,6 +617,21 @@
 			"text": "How much each rating counts."
 		},
 		"ends": [
+			{
+				"id": "man_first",
+				"text": "The kick he reads is to his own man, another of his side is better placed to cut it off, or leaving his man no longer pays: he goes back to his man.",
+				"src": [
+					"DIR-2026-12-22-INTERCEPT"
+				]
+			},
+			{
+				"id": "carrier_disposes",
+				"text": "The man with it has got rid of it: he reads the next man who has it afresh.",
+				"src": [
+					"DIR-2026-12-22-INTERCEPT",
+					"M-COMMIT"
+				]
+			},
 			{
 				"id": "ball_marked",
 				"text": "The ball is marked.",

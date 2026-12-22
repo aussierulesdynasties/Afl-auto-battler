@@ -33,7 +33,7 @@ names what is missing. In each table the rows run in build order: the ball, then
 |---|---|---|---|---|
 | 17 | How often bodies and the ball move | every 1/40 s (0.025 s): a setting of the game, not football; a logged frame, a think and the reaction are 4, 10 and 28 whole steps | DIR-2026-12-11-STEP | body `move_step_s` |
 | 18 | Ruck's top speed | his own Speed rating: 32.5 + (Speed - 70) / 8 km/h | REPO-SPEED-SCALE, REPO-FR9 | body `ruck_top_speed` |
-| 22 | Kick, handball or run under pressure | no odds: the position's rule decides, then the totals are checked against real ones | requirements FR-10 | `on_ball.json` `odds` stay empty (F8) |
+| 22 | Kick, handball or run under pressure | no odds: the man with it weighs each thing he can do by what it is worth in points of the next score, and does the best; the totals are checked against real ones | OSH06, DIR-2026-12-22-THINK; requirements FR-10 | `field_equity.csv`; `on_ball.json` `odds` stay empty (F8) |
 | 36 | Which wing joins | before the tap both hold; after it the wing on the tap's side joins, the other holds | WINGART, REPO-FR12 | P1; WL, WR |
 | 43, 50 | Each position's jobs after the throw | piece 1's job list | (per job) | `jobs.json` |
 
@@ -79,6 +79,18 @@ more wins in every 100 contests; weight for height 0.1-0.2 per kg, next to nothi
 Worked example, 2026: Ned Reeves (208 cm) won 52.7%, Tristan Xerri (201 cm) 33.9%. Seven cm at 0.8-1.0 a cm is about
 6 points of that 19-point gap; Reeves's Ruck rating carries the other 13. In `jobs.json` ruck: `height_worth`,
 `weight_worth`, `who_wins_hit` [RUCK-RATES]. How much Ruck and Strength each count stays empty (`weights`).
+
+**Added 22 and 23 Dec 2026, with the DNA.**
+
+| Number | His words | What goes in | Source | In data/brain |
+|---|---|---|---|---|
+| Turning at a run | "Build it (Recommended)"; "6.0 (Recommended)" | turning, speeding up and braking share one push of 6.0 m/s every second | DIR-2026-12-22-TURN, LOTU20, SOLL26 | body `bend_push_mps2` |
+| How much more a man does his DNA's thing | "12 for 10, measured (Recommended)" | each thing's own pull, measured with it on and off in the same moments | DIR-2026-12-22-DNA-PULL | `dna.json` `pulls` |
+| Bouncing it on the run | "people have to bounce every so often, check the rules, bouncing slows their run and invites pressure" | at least every 15 m; 0.94 of his top speed while it is out of his hands; tilted 30 degrees, down 1.5 to 2 m in front | DIR-2026-12-22-REAL-RULES, LAWS26, STAM23, BOUNCEWIKI | body `bounce_every_m`, `bounce_top_share`, `bounce_tilt_deg`, `run_bounce` |
+| Holding the ball | "the rules of the game should be as real" | the 2026 Laws; "had his chance" is the 0.7 s of the reaction, borrowed | DIR-2026-12-22-REAL-RULES, LAWS26 | body `holding_the_ball` |
+| A good interceptor | "if Howes is a good interceptor he will attempt to read where Neale is intending to pass and try to intercept it" | Reading the play above 58, the league's middle back (the builder's reading of "good"); right 58 to 78 times in 100 by his rating | DIR-2026-12-22-INTERCEPT, REPO-BACKS26, ROCA11 | body `good_interceptor_rating`, `read_pass_share`, `read_pass_rating` |
+| Going at a runner out of kicking range | "he would only attack Neale if he could realistically stop him with a high likelihood" | 80 in 100 to have a hand on him before he can answer (the builder's reading of "stop him"; the 80 from an official scale of likelihood words) | DIR-2026-12-22-INTERCEPT, CCICADA17 | body `sure_to_stop` |
+| Going at him once he can kick the goal | "Go at Daicos (Recommended)" | no number: the nearest back weighs it up in points | DIR-2026-12-23-IN-RANGE | `jobs.json` `press` |
 
 ## 5. Checks (measured against; they never decide a single contest)
 

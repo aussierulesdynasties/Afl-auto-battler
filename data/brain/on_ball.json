@@ -318,9 +318,10 @@
 		"race_sd_s": {
 			"value": 0.45,
 			"unit": "s",
-			"text": "How unsure a man's time to a place is, as a spread: which of two men gets there first goes by the gap in their times over this, a logistic curve.",
+			"text": "How unsure a man's time to a place is, as a spread: which of two men gets there first goes by the gap in their times over this, a logistic curve. Two men of a side in for one ball get there sooner than the nearer alone by the same spread.",
 			"src": [
-				"M-PC"
+				"M-PC",
+				"DIR-2026-12-22-SECOND-MAN"
 			]
 		}
 	}

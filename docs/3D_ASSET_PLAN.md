@@ -34,6 +34,9 @@ A move the sim never produces is not made. A sim event with no animation is a ga
 
 ## The inventory
 
+The moves the players' brain already makes that still have no clip, with their sizes and the footage found, are in
+[ANIMATION_NEEDS.md](ANIMATION_NEEDS.md).
+
 "Have" names what exists today. Order: **A** the proof passage (rows 197 and 198), **B** everything a normal match
 needs, **C** ceremony, reactions and the 3D scenes. Counts are estimates to plan with.
 
@@ -56,7 +59,7 @@ needs, **C** ceremony, reactions and the 3D scenes. Counts are estimates to plan
 |---|---|---|---|
 | Stand idle loop and 6-12 idle breaks, two moods | neutral and relaxed sets (36 clips, GASP) | Rokoko | A |
 | Walk, jog, run, sprint loops, without and with the ball | mocap jog, run, carry loops (#1689, approved) | his Rokoko | A |
-| Backpedal and side-step loops | none | Rokoko | A |
+| Backpedal and side-step loops | `backpedal`, `backstep`, `shuffle_l`/`_r`, `side_run_l`/`_r` (`gait_clips.glb`) | Rokoko | A |
 | Starts, stops, plant-and-turn 90 and 180 at walk, jog and run | stand turns 45-180 (16 clips) | Rokoko for the running turns | A |
 | Sidestep a man at pace | 12 avoid clips (GASP) | Rokoko | B |
 | Bounce on the run | run_bounce_01 | re-made on the MetaHuman body | B |

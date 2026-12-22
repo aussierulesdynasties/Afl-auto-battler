@@ -89,7 +89,7 @@
 				"DIR-2026-12-21-DNA-TRIES",
 				"DIR-2026-12-22-THINK"
 			],
-			"note": "Nobody rolls for it: a man weighs his options by what each is worth, and a holder makes 12 / 10 of an option that is his DNA's thing (BrainDNA.tilt, BrainPlayer._tilted; DIR-2026-12-22-THINK)."
+			"note": "A check, not a setting. Nobody rolls for it: a man weighs his options by what each is worth, and his DNA pulls up the worth of its thing by that thing's own pull (pulls), set so the counts come out 12 for 10 (BrainDNA.pull, BrainPlayer._pulled; DIR-2026-12-22-THINK, DIR-2026-12-22-DNA-PULL)."
 		},
 		"non_holder_tries": {
 			"value": 10,
@@ -106,6 +106,99 @@
 			"src": [
 				"DIR-2026-12-21-DNA-TRIES"
 			]
+		},
+		"pulls": {
+			"Playmaker/runs on": {
+				"value": 1.2,
+				"unit": "times its worth to a man without it",
+				"text": "How much more a Playmaker makes of running on with it, set so he does it 12 times for every 10 the same man would without it, in the same moments over 200 ball-ups.",
+				"src": [
+					"DIR-2026-12-22-DNA-PULL",
+					"DIR-2026-12-21-DNA-TRIES"
+				],
+				"note": "Not yet measured: the starting pull, a fifth more worth."
+			},
+			"Playmaker/forward on the move": {
+				"value": 1.2,
+				"unit": "times its worth to a man without it",
+				"text": "How much more a Playmaker makes of sending it forward on the move, set so he does it 12 times for every 10 the same man would without it, in the same moments over 200 ball-ups.",
+				"src": [
+					"DIR-2026-12-22-DNA-PULL",
+					"DIR-2026-12-21-DNA-TRIES"
+				],
+				"note": "Not yet measured: the starting pull, a fifth more worth."
+			},
+			"Contested Bull/feeds his playmaker": {
+				"value": 1.2,
+				"unit": "times its worth to a man without it",
+				"text": "How much more a Contested Bull makes of handballing to his playmaker, set so he does it 12 times for every 10 the same man would without it, in the same moments over 200 ball-ups.",
+				"src": [
+					"DIR-2026-12-22-DNA-PULL",
+					"DIR-2026-12-21-DNA-TRIES"
+				],
+				"note": "Not yet measured: the starting pull, a fifth more worth."
+			},
+			"Contested Bull/goes in": {
+				"value": 1.2,
+				"unit": "times its worth to a man without it",
+				"text": "How much more a Contested Bull makes of going in for a loose ball a team-mate is nearer, set so he does it 12 times for every 10 the same man would without it, in the same moments over 200 ball-ups.",
+				"src": [
+					"DIR-2026-12-22-DNA-PULL",
+					"DIR-2026-12-21-DNA-TRIES"
+				],
+				"note": "Not yet measured: the starting pull, a fifth more worth."
+			},
+			"Mobile Ruck/goes in": {
+				"value": 1.2,
+				"unit": "times its worth to a man without it",
+				"text": "How much more a Mobile Ruck makes of going in for a loose ball a team-mate is nearer, set so he does it 12 times for every 10 the same man would without it, in the same moments over 200 ball-ups.",
+				"src": [
+					"DIR-2026-12-22-DNA-PULL",
+					"DIR-2026-12-21-DNA-TRIES"
+				],
+				"note": "Not yet measured: the starting pull, a fifth more worth."
+			},
+			"Two Way Runner/blocks": {
+				"value": 1.2,
+				"unit": "times its worth to a man without it",
+				"text": "How much more a Two Way Runner makes of putting his body in the way for a team-mate, set so he does it 12 times for every 10 the same man would without it, in the same moments over 200 ball-ups.",
+				"src": [
+					"DIR-2026-12-22-DNA-PULL",
+					"DIR-2026-12-21-DNA-TRIES"
+				],
+				"note": "Not yet measured: the starting pull, a fifth more worth."
+			},
+			"Two Way Runner/backs up": {
+				"value": 1.2,
+				"unit": "times its worth to a man without it",
+				"text": "How much more a Two Way Runner makes of backing up a team-mate's tackle, set so he does it 12 times for every 10 the same man would without it, in the same moments over 200 ball-ups.",
+				"src": [
+					"DIR-2026-12-22-DNA-PULL",
+					"DIR-2026-12-21-DNA-TRIES"
+				],
+				"note": "Not yet measured: the starting pull, a fifth more worth."
+			},
+			"Playmaker/gets the tap": {
+				"value": 1.2,
+				"unit": "times its worth to a man without it",
+				"text": "How much more his ruck makes of tapping it to a Playmaker (\"The ruck looks for his playmaker first\"), set so the ruck taps it to him 12 times for every 10 it would to the same man without the DNA, over 200 ball-ups.",
+				"src": [
+					"DIR-2026-12-22-DNA-PULL",
+					"DIR-2026-12-21-DNA-TRIES",
+					"DIR-2026-12-13-TAPWHO"
+				],
+				"note": "Not yet measured: the starting pull, a fifth more worth."
+			},
+			"Interceptor/reads the pass": {
+				"value": 1.2,
+				"unit": "times its worth to a man without it",
+				"text": "How much more an Interceptor makes of leaving his own man to cut off the pass he reads, set so he does it 12 times for every 10 the same man would without it, in the same moments over 200 ball-ups.",
+				"src": [
+					"DIR-2026-12-22-DNA-PULL",
+					"DIR-2026-12-21-DNA-TRIES"
+				],
+				"note": "Not yet measured: the starting pull, a fifth more worth."
+			}
 		}
 	},
 	"dna": {

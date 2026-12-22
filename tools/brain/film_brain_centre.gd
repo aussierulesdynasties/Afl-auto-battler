@@ -1,7 +1,7 @@
 extends "res://tools/brain/draw_brain_log.gd"
 ## One centre ball-up of the players' brain as a film (footballing-brain N3, TODO row 232, AC-6):
 ## the two clubs' own sides at their usual places, every man his own mind and DNA, from the
-## umpire's throw to the end of the ball-up (the first kick, or a ball-up), one picture for each
+## umpire's throw to the end of the ball-up (the first kick, a ball-up or a free kick), one picture for each
 ## tenth of a second the world logs, so the pictures played at ten a second run at real pace.
 ## On the left the whole ground, every man in his guernsey, his speed now beside him unless he
 ## is in the close view; on the right the clock from the throw, the 40 m round the ball close up
@@ -39,20 +39,25 @@ const PLACES := [Vector2(0, 1), Vector2(0, -1), Vector2(1, 0), Vector2(-1, 0), V
 const SAID := {"throwup": "the umpire throws it up", "hitout": "hits it out", "no_hitout": "neither ruck gets a hand to it",
 		"landing": "the ball comes down", "gather": "gathers it", "tackle": "tackles the man with it",
 		"broken_tackle": "misses his tackle", "spill": "spills it", "handball": "handballs it", "kick": "kicks it",
-		"mark": "marks it", "ball_up": "is held with it: ball-up"}
+		"mark": "marks it", "ball_up": "is held with it: ball-up", "run_bounce": "bounces it on the run",
+		"free": "gets the free kick"}
+## What a back has made up his mind to do, before the name of the man he leaves and after it.
+const LEAVES := {"reads": ["reads the kick and comes off", ""], "goes": ["leaves", " to go at the man with it"]}
 
 var _frames: Array = []
 ## For each frame: was there a set-up since the frame before?
 var _fresh: Array = []
-## What happened, as the world has it: {t, kind, i}.
+## What happened, as the world has it: {t, kind, i}; and each back who comes off his own man, for a
+## kick he reads or to go at the man with it: {t, kind (of LEAVES), i, off}.
 var _events: Array = []
 ## When the umpire threw it up.
 var _thrown := NAN
 ## Each man's top speed in m/s and his name, as the world has them.
 var _tops: Array = []
 var _real_names: Array = []
-## How the ball-up ended: "kick" or "ball-up".
+## How the ball-up ended: "kick", "ball-up" or "free", and what a free kick was for.
 var _end := ""
+var _free_for := ""
 ## Each man's job when it ended.
 var _jobs_then: Array = []
 ## The moment it ended, as a frame, when that falls between two of the log's frames (the log
@@ -146,6 +151,15 @@ func _play(home: String, away: String, ground_name: String, dice_seed: int, path
 		_events.append({"t": float(h["t"]), "kind": str(h["kind"]), "i": int(h.get("i", -1))})
 		if str(h["kind"]) == "throwup" and is_nan(_thrown):
 			_thrown = float(h["t"])
+	for j in brain_log.jobs():
+		var kind := "reads" if str(j["job"]) == "intercept" else ("goes" if "leaves his own man" in str(j["why"]) else "")
+		if kind == "":
+			continue
+		var row := {"t": float(j["t"]), "kind": kind, "i": int(j["i"]), "off": int(minds[int(j["i"])]._opposite)}
+		var at := _events.size()
+		while at > 0 and float(_events[at - 1]["t"]) > float(row["t"]):
+			at -= 1
+		_events.insert(at, row)
 	for m in w.men:
 		_tops.append(float(m["move"].top))
 		var p: Dictionary = m["player"]
@@ -153,6 +167,7 @@ func _play(home: String, away: String, ground_name: String, dice_seed: int, path
 	for k in w.men.size():
 		_jobs_then.append(str(w._jobs[k]))
 	_end = str(w.over)
+	_free_for = str((w.freed as Dictionary).get("why", ""))
 	print("PLAYED %s v %s, %s, seed %d: %s %.2f s from the throw" % [home, away, ground_name, dice_seed,
 			_end if _end != "" else "nothing yet", w.now() - _thrown])
 	return ""
@@ -276,9 +291,9 @@ func _who(i: int) -> String:
 
 ## The ball: in a man's hands, a red dot on the edge of the ring round him (`ring` px from his
 ## middle), so his number shows; else as the picture tool draws it, with its shadow on the
-## grass while it is off the ground.
+## grass while it is off the ground, or out of his hands in a running bounce.
 func _paint_ball_now(ci: Control, xf: Transform2D, r: float, ring: float, discs: Array = []) -> void:
-	if not _held():
+	if not _held() or _ball_on().distance_to(_places(_frame)[_holder()]) > 0.05:
 		# A ball over a man's disc (just off his boot or hands, or at his feet) is drawn as a
 		# red ring where it is, so his number still shows through it.
 		var up := _ball_up(xf)
@@ -435,11 +450,16 @@ func _paint_events(ci: Control) -> void:
 		# The ball comes down once; each landing after that, untouched, is a bounce.
 		if str(e["kind"]) == "landing" and before == "landing":
 			what = "it bounces"
-		before = str(e["kind"])
 		var who := int(e["i"])
+		if LEAVES.has(str(e["kind"])):
+			var says: Array = LEAVES[str(e["kind"])]
+			what = "%s %s%s" % [says[0], _who(int(e["off"])), says[1]]
+		else:
+			before = str(e["kind"])
 		lines.append("%+.2f s   %s" % [float(e["t"]) - _thrown, ("%s %s" % [_who(who), what]) if who >= 0 else what])
 	if _end != "" and t >= float(_frames[_frames.size() - 1]["t"]) - 0.0005:
-		lines.append("The end of the ball-up: the first %s." % ("kick" if _end == "kick" else "ball-up"))
+		lines.append("The end of the ball-up: %s." % ("a free kick for %s" % _free_for if _end == "free" \
+				else "the first %s" % _end))
 	lines = lines.slice(maxi(lines.size() - EVENT_LINES, 0))
 	ci.draw_string(_font, Vector2(0, 16), "What has happened, from the throw:", HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_LABEL,
 			TEXT_DIM)

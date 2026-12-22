@@ -1,0 +1,1158 @@
+extends "res://tests/brain_kit.gd"
+## The players' brain at a centre ball-up (TODO row 232): where everyone without the ball goes, and why.
+## Each man's job from the throw on and what ends it, who goes at the man with the ball and who comes
+## out to meet him, a back running with his man, and a mid meeting a loose ball where it will be. The
+## shared kit is tests/brain_kit.gd.
+## Run through tests/run_brain_without_ball_tests.gd.
+## Seeded by design: every ball-up draws from a RandomNumberGenerator seeded per test; no match,
+## season or draft is played.
+
+## Step C3: the ball-ups the jobs are read over, and the dead heats with the
+## band the home side's wins must land in (four binomial spreads each way).
+## Test settings, not football.
+const JOB_SEEDS := 30
+const BACK_SLOTS := ["FB", "BPL", "BPR", "HBFL", "HBFR", "CB"]
+const FORWARD_SLOTS := ["FF", "FPL", "FPR", "HFF", "HFFL", "HFFR"]
+const WING_SLOTS := ["WL", "WR"]
+## Handballs given to see how many go straight to the tackler.
+const STRAYS := 1000
+const TACKLE_SEEDS := 100
+
+
+func run() -> void:
+	failures.clear()
+	checks = 0
+	_t("_test_a_spill_runs_on_and_nobody_grabs_it_at_once")
+	_t("_test_the_ball_out_of_a_tackle_changes_their_jobs")
+	_t("_test_the_nearest_man_goes_at_the_holder")
+	_t("_test_a_man_in_front_goes_at_him_when_sure_of_him")
+	_t("_test_the_nearest_back_goes_at_him_once_the_goal_is_in_range")
+	_t("_test_the_ball_just_got_is_worth_less_with_a_man_on_him")
+	_t("_test_a_chaser_drops_off_when_a_team_mate_is_sooner")
+	_t("_test_a_good_reader_leaves_his_man_for_the_kick")
+	_t("_test_one_man_at_most_leaves_his_man")
+	_t("_test_a_man_running_to_help_stays_on_the_ground")
+	_t("_test_every_man_his_job_at_the_ball_up")
+	_t("_test_every_man_has_the_right_man")
+	_t("_test_a_new_throw_hands_the_jobs_out_again")
+	_t("_test_a_handball_can_go_straight_to_the_tackler")
+	_t("_test_own_job_changing_is_new_to_him")
+	_t("_test_mid_goes_where_the_ball_will_be")
+	_t("_test_he_keeps_running_for_a_ball_he_will_still_meet")
+	_t("_test_he_and_the_ball_get_there_together")
+	_t("_test_every_job_end_is_known")
+	_t("_test_far_off_handball_changes_nothing")
+	_t("_test_back_runs_with_his_man")
+	_t("_test_jobs_play_the_same_twice")
+	print(Ran.line("Brain without the ball", self))
+
+
+## A spill squirts out of his hands away from the tackler, any way but back through him,
+## as fast as spill_pace_mps says on top of half the pace of each of them as the tackle landed,
+## and nobody gets a hand on it for 0.7 s, however near; then whoever can reach it may.
+## Held instead, play is over in that world and no step moves it on.
+func _test_a_spill_runs_on_and_nobody_grabs_it_at_once() -> void:
+	var bb = _cls("BrainBall")
+	if bb == null:
+		return
+	var from := Vector2(-20.0, 5.0)
+	var none := NEXT_TO_NOTHING
+	var quick: Array = _d().range_of("spill_pace_mps")
+	for ends in ["spill", "ball_up"]:
+		# Both run up the ground, he at his own pace and the tackler across at him.
+		var there := [[6, from, 50, none, none, none if ends == "spill" else 99], [24, from + Vector2(0.0, 0.9), 50, 50]]
+		for k in 3:
+			there.append([25 + k, from + Vector2(5.0 + k, -2.0), none, 50])
+		var log = _log()
+		var w = _tackle_world(6, there, {6: from + Vector2(25.0, 0.0), 24: from + Vector2(25.0, 0.0)}, log)
+		if w == null:
+			return
+		var his := Vector2.ZERO
+		var its := Vector2.ZERO
+		var both := Vector2.ZERO
+		var out := -1.0
+		var taken := -1.0
+		for n in 160:
+			his = (w.men[6]["move"]).vel
+			its = (w.men[24]["move"]).vel
+			w.step()
+			if both == Vector2.ZERO and w.is_caught(6):
+				both = w._caught_pace
+				_check(both.distance_to((his + its) * 0.5) < 0.5 and both.length() > 1.0,
+						"half of each man's pace as it landed: %s, they ran at %s and %s" % [str(both), str(his), str(its)])
+				if ends == "ball_up":
+					w._pressure[24] = none
+				w._handballing[6] = 1e-9
+			var kind := str(((w.happenings as Array).back() as Dictionary).get("kind", "")) if not (w.happenings as Array).is_empty() else ""
+			if out < 0.0 and kind == ends:
+				out = w.now()
+				if ends == "spill":
+					var squirt := Vector2(w.ball.vel.x, w.ball.vel.y) - both
+					var off: Vector2 = (w.men[6]["move"]).pos - (w.men[24]["move"]).pos
+					_check(squirt.length() > float(quick[0]) - EPS and squirt.length() < float(quick[1]) + EPS and squirt.dot(off) >= -EPS
+							and w.ball.vel.z == 0.0 and w.ball.pos.z > 0.7 and w.ball.pos.z < 1.0,
+							"it squirts out from his hip, away from the tackler: %s beside their %s, he is %s off him" % [str(w.ball.vel), str(both), str(off)])
+			if out >= 0.0 and kind == "gather" and taken < 0.0:
+				taken = w.now()
+		_check(w.ok() and out > 0.0, "it ends in a %s: %s" % [ends, _said(w)])
+		if ends == "spill":
+			_check(taken >= out + 0.7 - STEP_EPS, "nobody has a hand on it for 0.7 s: gathered %.3f s after" % (taken - out))
+		else:
+			var at: float = w.now()
+			_check(str(w.over) == "ball-up" and int(w.ball.mode) == bb.Mode.DEAD and at < out + STEP_EPS and taken < 0.0,
+					"held, play is over: %s, the clock stays at %.3f" % [str(w.over), at])
+			w.step()
+			_check(w.now() == at and w.ok(), "and no step moves it on")
+			_check(log.rows().filter(func(x): return str(x.get("e", "")) in ["handball", "gather"]).is_empty(),
+					"the log has no disposal in it")
+
+
+## Once it leaves a tackled man's hands the man who was going at him has that job no
+## more (jobs.json press, carrier_disposes): while it is loose he does what his position
+## does at a loose ball, and once another of theirs has it the man nearest to that one
+## goes. Over TACKLE_SEEDS ball-ups, no man is ever pressing one who does not have it
+## for longer than a think.
+func _test_the_ball_out_of_a_tackle_changes_their_jobs() -> void:
+	var bb = _cls("BrainBall")
+	if bb == null or _cls("BrainPlayer") == null:
+		return
+	var two := _sides()
+	var bad: Array = []
+	var outs := {}
+	var next := 0
+	for s in TACKLE_SEEDS:
+		var w = _whole(_world(_players(two), RUCK_SEED + s, null, two, WORLD_GROUND, true), "the ball out of a tackle")
+		if w == null:
+			return
+		var stale := 0
+		var out := false
+		for n in 320:
+			w.step()
+			if not w.ok() or w.over != "":
+				break
+			var side := (0 if int(w.ball.holder) < 18 else 1) if int(w.ball.mode) == bb.Mode.HELD else -1
+			var late: Array = range(36).filter(func(k): return w.job_of(k) == "press" and (side < 0 or (0 if k < 18 else 1) == side))
+			stale = stale + 1 if not late.is_empty() else 0
+			if stale > w.think_every:
+				bad.append("seed %d at %.2f s: %s still going at nobody" % [RUCK_SEED + s, w.now(), str(late)])
+				break
+			var last := str(((w.happenings as Array).back() as Dictionary)["kind"]) if not (w.happenings as Array).is_empty() else ""
+			out = out or last in ["handball", "spill"]
+			if out and side >= 0 and last in ["tackle", "broken_tackle"]:
+				next += 1
+				out = false
+		if not w.ok():
+			bad.append("seed %d: %s" % [RUCK_SEED + s, _said(w)])
+		for h in w.happenings:
+			if str(h["kind"]) in ["tackle", "handball", "spill", "ball_up"]:
+				outs[str(h["kind"])] = int(outs.get(str(h["kind"]), 0)) + 1
+	print("  out of the tackle (%d ball-ups, up to 8 s): %s; the next man with it gone at %d times" % [TACKLE_SEEDS, str(outs), next])
+	_check(bad.is_empty() and outs.size() == 4 and next > 0,
+			"nobody goes on chasing a man who has not got it, and the next man with it is gone at: %s" % str(bad.slice(0, 3)))
+
+
+## Once somebody has the ball, the nearest man of the other side goes at him
+## (jobs.json press, "one man pressures the carrier while the rest cover"); over
+## TACKLE_SEEDS ball-ups somebody always gets a go at him within 3 s if he stands still
+## with it, which the test makes him do. How often he is caught is printed, not tested.
+func _test_the_nearest_man_goes_at_the_holder() -> void:
+	var bb = _cls("BrainBall")
+	if bb == null or _cls("BrainPlayer") == null:
+		return
+	var two := _sides()
+	var bad: Array = []
+	var caught := 0
+	var goes := {}
+	var when: Array = []
+	var pressing := {}
+	for s in TACKLE_SEEDS:
+		var w = _whole(_world(_players(two), RUCK_SEED + s, null, two, WORLD_GROUND, true), "going at him")
+		if w == null:
+			return
+		for n in RUCK_MAX_STEPS + roundi(HOLD_WAIT_S / float(w.step_s)):
+			w.step()
+			if not w.ok() or int(w.ball.mode) == bb.Mode.HELD:
+				break
+		var h := int(w.ball.holder)
+		if h < 0:
+			bad.append("seed %d: not held" % (RUCK_SEED + s))
+			continue
+		_he_stands(w)
+		var t0: float = w.now()
+		var first := -1.0
+		var got := false
+		var most := 0
+		for n in 120:
+			w.step()
+			if int(w.ball.mode) != bb.Mode.HELD or int(w.ball.holder) != h:
+				break   # out of his hands: the next holder is another story
+			most = maxi(most, (w.gone_at as Array).size())
+			got = got or int(w.caught_by) >= 0
+			if first < 0.0 and not (w.gone_at as Array).is_empty():
+				first = w.now() - t0
+			if n == 14:
+				var who := range(36).filter(func(k): return w.job_of(k) == "press")
+				pressing[who.size()] = int(pressing.get(who.size(), 0)) + 1
+				if who.any(func(k): return (int(k) < 18) == (h < 18)):
+					bad.append("seed %d: a team-mate goes at him" % (RUCK_SEED + s))
+		if not w.ok() or first < 0.0:
+			bad.append("seed %d: nobody got to him in 3 s %s" % [RUCK_SEED + s, _said(w)])
+			continue
+		when.append(first)
+		caught += 1 if got else 0
+		var g := most
+		goes[g] = int(goes.get(g, 0)) + 1
+	when.sort()
+	print("  the tackle (%d ball-ups, the man with it standing still): first hands on him %.2f s after the gather in the middle, %.2f-%.2f s; caught %d; goes at him %s; men pressing after 0.4 s %s" % [
+			when.size(), _median(when), when[0] if not when.is_empty() else NAN, when.back() if not when.is_empty() else NAN,
+			caught, str(goes), str(pressing)])
+	_check(bad.is_empty() and when.size() == TACKLE_SEEDS and caught > 0 and caught < TACKLE_SEEDS,
+			"somebody goes at every man who gathers it, and some break it (%d ball-ups): %s" % [when.size(), str(bad.slice(0, 4))])
+	_check(int(pressing.get(1, 0)) > TACKLE_SEEDS / 2, "mostly one man goes at him: %s" % str(pressing))
+	# He is suddenly beside another of theirs, who was minding his man, or holding
+	# his wing: that one goes.
+	var w = _whole(_world(_players(two), RUCK_SEED, null, two, WORLD_GROUND, true), "a new nearest man")
+	if w == null:
+		return
+	for n in RUCK_MAX_STEPS + roundi(HOLD_WAIT_S / float(w.step_s)):
+		w.step()
+		if not w.ok() or int(w.ball.mode) == bb.Mode.HELD:
+			break
+	_he_stands(w)
+	for n in 20:
+		w.step()
+	var h := int(w.ball.holder)
+	var their := 18 if h < 18 else 0
+	var wing := their + _slot_index("WL" if w.job_of(their + _slot_index("WL")) == "wing_hold" else "WR")
+	for k in [[their + _slot_index("CB"), "man"], [wing, "wing_hold"]]:
+		var before: String = w.job_of(k[0])
+		var mv = w.men[h]["move"]
+		mv.pos = (w.men[k[0]]["move"]).pos + Vector2(0.0, 2.0)
+		mv.set_target(mv.pos)
+		for n in 14:
+			w.step()
+		_check(w.ok() and before == k[1] and w.job_of(k[0]) == "press",
+				"the man now nearest goes at him: he had \"%s\", now \"%s\" %s" % [before, w.job_of(k[0]), _said(w)])
+
+
+## The man with the ball runs at goal with a man of theirs chasing him. A back in front of him, with a
+## man of his own to mind, goes at him only when he is very likely to stop him ("he would only attack
+## Neale if he could realistically stop him with a high likelihood", DIR-2026-12-22-INTERCEPT):
+## running straight at him close by he does; 20 m off, or beside his way, he stays. Not once he has
+## had his go; and the chaser goes whenever he does not. A man who already has him within 3 m goes at
+## him, whatever man he minds. Both ways round.
+func _test_a_man_in_front_goes_at_him_when_sure_of_him() -> void:
+	for side in [1, -1]:
+		var h := 6 if side == 1 else 24
+		var their := 18 if side == 1 else 0
+		var back := their + _slot_index("CB")
+		var chaser := their + _slot_index("C")
+		var out := Vector2(float(side), 0.0)
+		var mans: int = _players(_sides())[back]._opposite
+		# [what, where he is from the man with it, how fast that man runs, his go had, whether he goes]
+		for c in [["6.5 m off, run straight at", out * 6.5, 6.0, false, true],
+				["20 m off, run straight at", out * 20.0, 6.0, false, false],
+				["6.5 m off, the man with it standing", out * 6.5, 0.0, false, false],
+				["6 m up and 6 m beside his way", out * 6.0 + Vector2(0.0, 6.0), 6.0, false, false],
+				["2.5 m beside him, the man with it standing", Vector2(0.0, 2.5), 0.0, false, true],
+				["6.5 m off, run straight at, his go had", out * 6.5, 6.0, true, false]]:
+			var w = _choice_world(h, [[h, Vector2.ZERO, 70, 60], [chaser, out * -4.0, 70, 60], [back, c[1], 70, 60],
+					[mans, out * -30.0 + Vector2(0.0, 10.0), 70, 60]])
+			if w == null:
+				return
+			w.men[h]["move"].set_velocity(out * float(c[2]))
+			w.men[chaser]["move"].set_velocity(out * float(c[2]))
+			for i in [back, chaser]:
+				w._minds[i]._had_go = {back: true} if c[3] else {}
+			var his := str(w._minds[back].think(back, w.view(back), w.ground, null)["job"])
+			var after := str(w._minds[chaser].think(chaser, w.view(chaser), w.ground, null)["job"])
+			_check((his == "press") == c[4] and (after == "press" or c[4]), "%s has it, a back %s: he has the job \"%s\", the chaser \"%s\"" % [
+					"home" if side == 1 else "away", c[0], his, after])
+
+
+## The scene for the checks of reading the kick (DIR-2026-12-22-INTERCEPT): the centre of `side` runs
+## at goal with it, `from` m from the middle, their centre 4 m behind him; each of `backs` ([their back's
+## position, his Reading the play, where his man is, from the middle toward goal and across, and his
+## Pressure: next to nothing when not given]) stands goal side of his man;
+## everybody else is behind the play. The kick worth most to him is his longest, straight at goal: it
+## comes down 51 m on. `chases` is their centre's Pressure.
+func _read_world(side: int, backs: Array, from := 0.0, chases := NEXT_TO_NOTHING):
+	var h := 6 if side == 1 else 24
+	var their := 18 if side == 1 else 0
+	var out := Vector2(float(side), 0.0)
+	var goal: Vector2 = _ground(WORLD_GROUND).goal_centre(side)
+	var minds := _players(_sides())
+	var there := [[h, out * from, 70, 60, 60, NEXT_TO_NOTHING, {"kicking": 60}], [their + _slot_index("C"), out * (from - 4.0), 70, 60, 50, chases]]
+	for b in backs:
+		var i := their + _slot_index(b[0])
+		var at := Vector2((b[2] as Vector2).x * float(side), (b[2] as Vector2).y)
+		there.append([minds[i]._opposite, at, 70, 60, 50, NEXT_TO_NOTHING, {"contested_marking": 50, "kicking": 60}])
+		there.append([i, at + (goal - at).normalized() * 0.835, 70, 60, 50, b[3] if (b as Array).size() > 3 else NEXT_TO_NOTHING,
+				{"reading_play": b[1], "one_on_one": 60}])
+	var w = _choice_world(h, there)
+	if w == null:
+		return null
+	for k in 36:
+		if not there.any(func(r): return int(r[0]) == k):
+			w.men[k]["move"].pos = Vector2((-45.0 if k < 18 else -46.0) * float(side), 24.0 - 2.5 * float(k % 18))
+	for i in [h, their + _slot_index("C")]:
+		w.men[i]["move"].set_velocity(out * 6.0)
+	return w
+
+
+## The man with it running at goal with it, close enough to kick the goal himself: the nearest back in
+## front of him leaves his own man to go at him ("the back weighs it up and leaves his man if that's better
+## than leaving Daicos alone", DIR-2026-12-23-IN-RANGE), though he is far from sure to stop him and
+## somebody is chasing him already. Not from further out than he can kick it; not when he is about to be run
+## down and that back's man, in the clear, would be the better ball; and one goes, not two. He goes on once
+## he has gone. A ruck keeps to the other ruck ("he looks to defend his opponent ruckman if the enemy win
+## the ball").
+func _test_the_nearest_back_goes_at_him_once_the_goal_is_in_range() -> void:
+	var near := ["CB", 20, Vector2(10.0, 8.0), 40]
+	var next := ["HBFR", 20, Vector2(20.0, -9.0), 40]
+	var ruck := ["RUCK", 20, Vector2(10.0, 8.0), 40]
+	var clear := ["CB", 20, Vector2(14.0, 0.0), 40]
+	# How far behind him the chaser is, how fast he goes and his Pressure.
+	var after := [4.0, 6.0, NEXT_TO_NOTHING]
+	var quick := [3.0, 9.0, 95]
+	# [what, how far he is from the middle, the backs and their men ahead of him, who chases him, who goes]
+	for c in [["44.7 m out, a back 10 m on and 8 across", 34.0, [near], after, "CB"],
+			["68.7 m out, the same", 10.0, [near], after, ""],
+			["a back 20 m on, the chaser nearer", 34.0, [next], after, "HBFR"],
+			["two of them", 34.0, [next, near], after, "CB"],
+			["about to be run down, the back's man clear ahead", 34.0, [clear], quick, ""],
+			["a ruck 10 m on and 8 across", 34.0, [ruck], after, ""]]:
+		for side in [1, -1]:
+			var from: float = c[1]
+			var backs: Array = (c[2] as Array).map(func(b): return [b[0], b[1], Vector2(from, 0.0) + (b[2] as Vector2), b[3]])
+			var w = _read_world(side, backs, from, float(c[3][2]))
+			if w == null:
+				return
+			var their := 18 if side == 1 else 0
+			var chaser: int = their + _slot_index("C")
+			var out := Vector2(float(side), 0.0)
+			w.steps = 40   # a second in: he has had his time with it
+			w.men[chaser]["move"].pos = out * (from - float(c[3][0]))
+			w.men[chaser]["move"].set_velocity(out * float(c[3][1]))
+			var goes := []
+			for b in backs:
+				var i: int = their + _slot_index(b[0])
+				if str(w._minds[i].think(i, w.view(i), w.ground, null)["job"]) == "press":
+					goes.append(b[0])
+			_check(goes == ([] if str(c[4]) == "" else [c[4]]), "%s has it %s: %s goes at him, not %s" % [
+					"home" if side == 1 else "away", c[0], str(goes), c[4]])
+			if str(c[4]) != "CB":
+				continue
+			if backs.size() > 1:
+				# He has all but got there, so sure of him now: he is still the one who left his man, and nobody else is
+				# asked to.
+				var i: int = their + _slot_index("CB")
+				w.men[i]["move"].pos = out * (from + 2.5)
+				w.steps += w.think_every
+				var goers: Array = w._minds[i]._goers(w.view(i))
+				_check(w._minds[i]._would_go(w.view(i), i, 6 if side == 1 else 24) and int(goers[4]) == i,
+						"2.5 m in front of him, he is still the one gone: %d" % int(goers[4]))
+				continue
+			# Gone, he goes on, though afresh he would stay, the man with it out of range of goal again.
+			var i: int = their + _slot_index("CB")
+			var h := 6 if side == 1 else 24
+			w.men[h]["move"].pos = out * (from - 10.0)
+			w.men[h]["move"].vel = Vector2.ZERO
+			w.steps += w.think_every
+			_check(int(w._minds[i]._goers(w.view(i))[4]) == i, "gone at him, he goes on")
+			w._minds[i]._shared["out"] = {}
+			w._minds[i]._shared["goes"] = {}
+			_check(int(w._minds[i]._goers(w.view(i))[4]) < 0, "afresh from there he would stay")
+
+
+## One man goes at the man with the ball while the rest cover (ABC15). A back already chasing him goes back
+## to his own man once a team-mate can get to him sooner (jobs.json press, another_sooner), unless
+## he is the next soonest and backing that man up is worth more than minding his own: his own is out of
+## the runner's range, so nobody is let go, against 8 m from him, in the clear.
+func _test_a_chaser_drops_off_when_a_team_mate_is_sooner() -> void:
+	# [what, who is nearer than he is and how far behind the runner, where his own man is, what he does]
+	for c in [["nobody nearer", {}, Vector2(-60.0, 10.0), "press"],
+			["one nearer, his own man out of range", {"C": 1.0}, Vector2(-60.0, 10.0), "press"],
+			["one nearer, his own man in the clear beside the runner", {"C": 1.0}, Vector2(0.0, 8.0), "man"],
+			["two nearer", {"C": 1.0, "IL": 2.0}, Vector2(-60.0, 10.0), "man"]]:
+		for side in [1, -1]:
+			var w = _read_world(side, [["HBFL", 20, Vector2(-60.0, 10.0), 40]])
+			if w == null:
+				return
+			var their := 18 if side == 1 else 0
+			var out := Vector2(float(side), 0.0)
+			var back: int = their + _slot_index("HBFL")
+			w.steps = 40   # a second in: he has had his time with it
+			for b in [[back, 4.0], [their + _slot_index("C"), 8.0]]:
+				w.men[b[0]]["move"].pos = -out * float(b[1])
+				w.men[b[0]]["move"].set_velocity(out * 6.0)
+			_check(str(w._minds[back].think(back, w.view(back), w.ground, null)["job"]) == "press", "4 m behind him, he goes at him")
+			for slot in c[1]:
+				w.men[their + _slot_index(slot)]["move"].pos = -out * float(c[1][slot])
+				w.men[their + _slot_index(slot)]["move"].set_velocity(out * 6.0)
+			w.men[w._minds[back]._opposite]["move"].pos = out * (c[2] as Vector2).x + Vector2(0.0, (c[2] as Vector2).y)
+			w.steps += w.think_every
+			var says: Dictionary = w._minds[back].think(back, w.view(back), w.ground, null)
+			_check(str(says["job"]) == str(c[3]), "%s has it, %s: \"%s\" (%s), not \"%s\"" % [
+					"home" if side == 1 else "away", c[0], says["job"], says["why"], c[3]])
+
+
+## What the ball in a man's hands is worth to his side counts his being caught before he can do anything with it:
+## a man on him as he gets it takes his share of the tackle off it (BrainPlayer._worth_to_him), and nothing
+## once he has had his 0.7 s.
+func _test_the_ball_just_got_is_worth_less_with_a_man_on_him() -> void:
+	var w = _choice_world(6, [[6, Vector2(50.0, 0.0), 70, 60], [24, Vector2(50.5, 0.0), 70, 60, 50, 90]])
+	if w == null:
+		return
+	var m = w._minds[24]
+	m.think(24, w.view(24), w.ground, null)
+	m._change_ends()
+	var best := 10.0   # more than any run is worth
+	var alone: float = m._worth_to_him(w.view(24), 6, best, {})
+	var caught: float = m._worth_to_him(w.view(24), 6, best, {24: 0.0})
+	var holds := 90.0 / (90.0 + 60.0)
+	_check(is_equal_approx(alone, best), "with nobody after him it is worth all of it: %.3f" % alone)
+	_check(absf(caught - best * (1.0 - holds)) < 0.1 * best * holds, "with a man on him, %.2f of it is gone: %.3f of %.1f" % [holds, caught, best])
+	w.steps = 40
+	var free: float = m._worth_to_him(w.view(24), 6, best, {24: 0.0})
+	_check(is_equal_approx(free, best), "once he has had his time with it he does it now: %.3f" % free)
+
+
+## A back whose man is out of the kicker's range, 26 m from where the long kick will come down, leaves
+## him to cut it off when he reads the play well ("if Howes is a good interceptor he will attempt to
+## read where Neale is intending to pass and try to intercept it") and stays on him when he does
+## not ("if hes not a good interceptor he will just try to sure up Morris"): not at 58, the league's
+## middle back, or less; and nobody goes less far for reading it better. However well he reads it he stays
+## when the kick is to his own man, when his man, left alone, would be the better kick, and when the man
+## with it is in range of goal: nobody cuts off a shot.
+func _test_a_good_reader_leaves_his_man_for_the_kick() -> void:
+	for side in [1, -1]:
+		var their := 18 if side == 1 else 0
+		var back := their + _slot_index("HBFL")
+		var out := Vector2(float(side), 0.0)
+		var far := Vector2(62.0, -24.0)
+		var goes: Array = []
+		for reads in [20, 40, 58, 59, 75, 95]:
+			var w = _read_world(side, [["HBFL", reads, far]])
+			if w == null:
+				return
+			var says: Dictionary = w._minds[back].think(back, w.view(back), w.ground, null)
+			var off: float = (says["target"] as Vector2).distance_to(w.men[w._minds[back]._opposite]["move"].pos)
+			goes.append([reads, str(says["job"]), snappedf(off, 0.1)])
+			if str(says["job"]) == "intercept":
+				var fall := out * 51.0
+				_check((says["target"] as Vector2).distance_to(fall) < Vector2(far.x * float(side), far.y).distance_to(fall) - 4.0,
+						"reading the play %d he goes toward where it comes down: %s" % [reads, str(says["target"])])
+		var jobs := goes.map(func(x): return x[1])
+		var metres := goes.map(func(x): return x[2])
+		var sorted := metres.duplicate()
+		sorted.sort()
+		_check(jobs == ["man", "man", "man", "intercept", "intercept", "intercept"] and metres == sorted,
+				"%s has it: [Reading the play, his job, m off his man] %s" % ["home" if side == 1 else "away", str(goes)])
+		var mans: int = _players(_sides())[back]._opposite
+		for c in [["the kick is to his own man", Vector2(44.0, 0.0), 0.0, mans], ["his man would be the better kick, left alone", Vector2(28.0, 0.0), 0.0, -1],
+				["the goal is in the kicker's range", far, 30.0, -1]]:
+			var w = _read_world(side, [["HBFL", 95, c[1]]], c[2])
+			if w == null:
+				return
+			var says: Dictionary = w._minds[back].think(back, w.view(back), w.ground, null)
+			var to := int(w._minds[back]._read(w.view(back))["to"])
+			# With the goal in range he may go at the man with it (_test_the_nearest_back_goes_at_him_once_the_goal_is_in_range).
+			_check(str(says["job"]) != "intercept" and (str(says["job"]) == "man" or c[2] > 0.0) and to == c[3],
+					"%s: he does not leave his man for the kick, \"%s\" (%s), the kick to %d" % [c[0], says["job"], says["why"], to])
+
+
+## Of two backs who would both leave their men for the same kick, one goes, the one it gains the most
+## by, and the other stays on his man; and he goes on with it when their men move so that the other would
+## now gain the more, so they do not swap to and fro. When the ball changes hands he is done.
+func _test_one_man_at_most_leaves_his_man() -> void:
+	# Where a back gains the more by leaving his man for the kick that comes down 51 m on, and where the
+	# less, each across from the middle.
+	var good := 22.0
+	var worse := 30.0
+	for side in [1, -1]:
+		var their := 18 if side == 1 else 0
+		var left := their + _slot_index("HBFL")
+		var right := their + _slot_index("HBFR")
+		var who := "home has it" if side == 1 else "away has it"
+		for one in [left, right]:
+			var other: int = right if one == left else left
+			var goes := ["intercept", "man"] if one == left else ["man", "intercept"]
+			var swaps := ["man", "intercept"] if one == left else ["intercept", "man"]
+			var before := [Vector2(62.0, -(good if one == left else worse)), Vector2(62.0, good if one == right else worse)]
+			var after := [Vector2(62.0, -(worse if one == left else good)), Vector2(62.0, worse if one == right else good)]
+			var w = _read_world(side, [["HBFL", 85, before[0]], ["HBFR", 85, before[1]]])
+			var afresh = _read_world(side, [["HBFL", 85, after[0]], ["HBFR", 85, after[1]]])
+			if w == null or afresh == null:
+				return
+			var jobs := [left, right].map(func(i): return str(w._minds[i].think(i, w.view(i), w.ground, null)["job"]))
+			_check(jobs == goes, "%s: the one it gains the more by goes, the other stays: %s" % [who, str(jobs)])
+			# Their men move so that afresh the other would be the one to go.
+			jobs = [left, right].map(func(i): return str(afresh._minds[i].think(i, afresh.view(i), afresh.ground, null)["job"]))
+			_check(jobs == swaps, "%s: their men the other way about, the other goes: %s" % [who, str(jobs)])
+			for i in [left, right]:
+				var at: Vector2 = after[0] if i == left else after[1]
+				w.men[w._minds[i]._opposite]["move"].pos = Vector2(at.x * float(side), at.y)
+			w.steps += w.think_every
+			jobs = [left, right].map(func(i): return str(w._minds[i].think(i, w.view(i), w.ground, null)["job"]))
+			_check(jobs == goes, "%s: the one already going goes on with it: %s" % [who, str(jobs)])
+			_hand_ball(w, one)
+			w.steps += w.think_every
+			var says: Dictionary = w._minds[one].think(one, w.view(one), w.ground, null)
+			_check(str(says["job"]) != "intercept", "%s: he has it himself, and is done with the kick: \"%s\"" % [who, says["job"]])
+			_check(str(w._minds[other].think(other, w.view(other), w.ground, null)["job"]) != "intercept", "%s: and so is the other" % who)
+
+
+## A man running to help stays on the ground. A run that would take him over the line in the time he
+## looks ahead (_room_on) is shut, so he turns in, whichever side of the ground he is on; the brain
+## once kept one going until he was 90 m over it, his opponent with him. The place he holds off
+## the ball is on the ground too, however near the line the ball lies.
+func _test_a_man_running_to_help_stays_on_the_ground() -> void:
+	for c in [[7, 6, 1.0], [7, 6, -1.0], [25, 24, 1.0], [25, 24, -1.0]]:
+		var him: int = c[0]
+		var wide := Vector2(0.0, c[2])
+		var w = _choice_world(c[1], [[c[1], Vector2.ZERO, 70, 50], [him, wide * 45.0, 80, 50]])
+		if w == null:
+			return
+		_he_stands(w)
+		w.happen("hitout", 11 if him < 18 else 29)
+		w.happen("gather", c[1])
+		w.men[him]["move"].set_velocity(wide * 7.0)
+		w._minds[him]._away = wide
+		var nearest_line := INF
+		for n in 160:
+			w.step()
+			if not w.ok() or w.over != "":
+				break
+			var at: Vector2 = w.men[him]["move"].pos
+			nearest_line = minf(nearest_line, w.ground.boundary_at(at.angle()) - at.length())
+		_check(w.ok() and w.now() >= 3.9 and w.job_of(him) == "support" and nearest_line > 0.0,
+				"man %d, running wide at 7 m/s 45 m out, comes no nearer the line than %.1f m in %.1f s (%s) %s" % [
+						him, nearest_line, w.now(), w.job_of(him), _said(w)])
+	var w2 = _choice_world(24, [[24, Vector2.ZERO, 70, 50], [7, Vector2(0.0, 60.0), 70, 50]])
+	if w2 == null:
+		return
+	var mind = w2._minds[7]
+	var edge: float = w2.ground.boundary_at(PI / 2.0)
+	for back in [Vector2(-1.0, 0.0), Vector2(0.0, 1.0)]:
+		var place: Vector2 = mind._clear_place(w2.view(7), w2.ground, Vector2(0.0, 60.0), Vector2(0.0, edge - 1.0), back, 5.0)
+		_check(w2.ground.on_ground(place), "the ball 1 m inside the line: he holds off it at %s, on the ground" % str(place))
+
+
+## The man with the ball stands still with it from here on, whatever he would have done,
+## so what the others do about him can be seen. Gives back his own mind.
+func _he_stands(w) -> Variant:
+	var h := int(w.ball.holder)
+	if h < 0:
+		return null
+	var his = w._minds[h]
+	w._minds[h] = PlanMind.new()
+	return his
+
+
+## A man nobody has caught can handball it straight to the nearest of theirs within 3 m of
+## him, by his Handballing and that man's Pressure (DIR-2026-12-13-ASTRAY, "A. Handballing +
+## who's on him (Recommended)"), as often as the box said; that man has it, whoever else is
+## there. With nobody that near, or the man he names out of reach, it never does.
+func _test_a_handball_can_go_straight_to_the_tackler() -> void:
+	var d = _d()
+	var bb = _cls("BrainBall")
+	if d == null or bb == null:
+		return
+	var mid := Vector2(3.0, 2.0)
+	for c in [["Daicos, Viney 2 m off", 73, 95, [Vector2(0.0, 2.0)], 0, 6], ["Dangerfield, Viney 2.9 m off", 26, 95, [Vector2(0.0, 2.9)], 0, 10],
+			["Daicos, a usual presser", 73, 67, [Vector2(0.0, 2.0)], 0, 4], ["Dangerfield, a usual presser", 26, 67, [Vector2(0.0, 2.0)], 0, 7],
+			["two of theirs, the second on the list nearer", 26, 95, [Vector2(0.0, 2.8), Vector2(-1.6, 0.0)], 1, 10],
+			["nobody within 3 m", 26, 95, [Vector2(0.0, 3.1)], -1, 0]]:
+		for side in [-1, 1]:
+			var h := 24 if side == -1 else 6
+			var o := 6 if side == -1 else 24
+			var there := [[h, mid, 50, 99, c[1], 50], [h + 1, mid + Vector2(4.0, 0.0), 50, 50],
+					[h + 2, mid + (c[3][maxi(c[4], 0)] as Vector2) * 1.2, 50, 50, 50, 99]]   # a mate at that man's elbow
+			for n in (c[3] as Array).size():
+				there.append([o + n, mid + (c[3][n] as Vector2), c[2], 50, 99, 50])   # a fine handballer himself
+			for k in 36:
+				if not there.any(func(t): return int(t[0]) == k):
+					there.append([k, Vector2(-40.0 if k < 18 else 40.0, 20.0 - 2.5 * (k % 18)), 50, 50])
+			var w = _tackle_world(h, there)
+			if w == null:
+				return
+			w._minds[0].plays[h] = {"ball": "handball", "to": h + 1}
+			var p: float = w.astray_chance(float(c[1]), float(c[2])) if int(c[4]) >= 0 else 0.0
+			_check(absf(p * 100.0 - float(c[5])) <= 0.5, "%s: told %d in 100, the game has %.1f" % [c[0], c[5], p * 100.0])
+			if c[0].ends_with("usual presser"):
+				continue
+			var won := {}
+			var stale := 0
+			for n in STRAYS:
+				_stand(w, there)
+				_hand_ball(w, h)
+				w._holder = h
+				w._held_from = w.steps + 1 - w.react_steps
+				w._took_at = HELD_Z
+				w.gone_at = range(36)   # every tackler has had his go
+				w.caught_by = -1
+				w._plan = "handball"
+				w._plan_by = h
+				w._plan_to = h + 1
+				w.step()
+				for q in 40:
+					if int(w.ball.mode) == bb.Mode.HELD or not w.ok():
+						break
+					w.step()
+				won[int(w.ball.holder)] = int(won.get(int(w.ball.holder), 0)) + 1
+				stale += 1 if w._astray else 0   # the next man's own handball is open to a hand in again
+				(w.happenings as Array).clear()
+				w._heard.fill(0)
+			var to := o + maxi(c[4], 0)
+			var got := int(won.get(to, 0))
+			_check(w.ok() and stale == 0 and got + int(won.get(h + 1, 0)) == STRAYS and absf(got - p * STRAYS) <= PACK_SPREADS * sqrt(STRAYS * p * (1.0 - p)),
+					"%s, %s: %d of %d go straight to him, %.0f expected: %s %s" % ["home" if side == 1 else "away", c[0], got, STRAYS,
+							p * STRAYS, str(won), _said(w)])
+
+
+## Each man's job from his position's own duty (slots.json P1): a back minds
+## his man and a ruck contests from the start, a mid goes in at the throw, the
+## ruck and the mids after the hit going for it when first of their side and
+## otherwise the option for the handball (BrainPlayer, his DNA chances left out here),
+## any man first of his side to the loose ball going for it,
+## the mid his ruck means to tap it to getting moving to take it on the run (one a side at most),
+## the wing on the side the ball comes down joins and the other holds, both clubs
+## alike, and nobody is given a job his position does not have before the ball
+## is gathered. Every change is in the log once, by a job jobs.json has.
+func _test_every_man_his_job_at_the_ball_up() -> void:
+	var d = _d()
+	var bb = _cls("BrainBall")
+	if d == null or bb == null or _cls("BrainPlayer") == null:
+		return
+	var known: Dictionary = d.rules["jobs"]
+	var bad: Array = []
+	var joins := 0
+	var furthest := 0.0
+	for s in JOB_SEEDS:
+		var log = _log()
+		var w = _whole(_world(_players(), RUCK_SEED + s, log, [], WORLD_GROUND, true), "the jobs")
+		if w == null:
+			return
+		var land = null
+		var began: Array = w.men.map(func(m): return m["move"].pos)
+		var at_hit: Array = []
+		for n in RUCK_MAX_STEPS + 240:
+			w.step()
+			if land == null and (w.happenings as Array).any(func(h): return str(h["kind"]) in ["hitout", "no_hitout"]):
+				land = w.ball.landing(w.ball.pos, w.ball.vel)["at"]
+				at_hit = w.men.map(func(m): return m["move"].pos)
+			if int(w.ball.mode) == bb.Mode.HELD:
+				break
+		if not w.ok() or land == null:
+			bad.append("seed %d: %s" % [s, _said(w)])
+			continue
+		var gathered := _time_of(w, "gather")
+		var hit := maxf(_time_of(w, "hitout"), _time_of(w, "no_hitout"))
+		var thrown := _time_of(w, "throwup")
+		var had := {}
+		var tapped := {}
+		for r in log.jobs():
+			var name := str(r["job"])
+			if name != "" and not known.has(name):
+				bad.append("seed %d: no job called %s" % [s, name])
+			if float(r["t"]) < gathered or gathered < 0.0:
+				if not had.has(int(r["i"])):
+					had[int(r["i"])] = []
+				(had[int(r["i"])] as Array).append([name, float(r["t"])])
+		for k in 36:
+			var slot := str(w.men[k]["slot"])
+			var mine: Array = had.get(k, [])
+			var names := mine.map(func(x): return x[0])
+			var want: Array = []
+			match slot:
+				"FB", "BPL", "BPR", "HBFL", "HBFR", "CB":
+					want = ["man"]
+				"RUCK":
+					want = ["ruck", "contest"]
+				"C", "IL", "IR":
+					want = ["contest"]
+					if not mine.is_empty() and float(mine[0][1]) < thrown - LOG_MM:
+						bad.append("seed %d: %s went in before the throw" % [s, slot])
+					# The one his ruck means to tap it to gets moving to take it on the run.
+					if not names.is_empty() and names[0] == "support":
+						want = ["support"]
+						tapped[k < 18] = int(tapped.get(k < 18, 0)) + 1
+						if int(tapped[k < 18]) > 1:
+							bad.append("seed %d: two mids of a side go to take the tap" % s)
+				"WL", "WR":
+					var near: bool = float(land.y) * float((w.men[k]["move"]).pos.y) > 0.0
+					want = ["wing_join"] if near else ["wing_hold"]
+					joins += 1 if near else 0
+					if not mine.is_empty() and float(mine[0][1]) < hit - LOG_MM:
+						bad.append("seed %d: the wing moved before the tap" % s)
+			# Where he is, not only what his job is called: a forward and the wing who
+			# holds never leave their places, a wing not before the hit, and a mid has
+			# run in to the circle's edge by the hit, or is most of the way there.
+			var now_at: Vector2 = w.men[k]["move"].pos
+			var first: Vector2 = began[k]
+			var then: Vector2 = at_hit[k]
+			if FORWARD_SLOTS.has(slot) and now_at.distance_to(first) > STEP_EPS:
+				bad.append("seed %d: %s left his place" % [s, slot])
+			if WING_SLOTS.has(slot):
+				var other: Vector2 = began[_across(k)]
+				var on := Vector2(land.x, land.y)
+				if then.distance_to(first) > STEP_EPS:
+					bad.append("seed %d: %s moved before the hit" % [s, slot])
+				if names == ["wing_hold"] and now_at.distance_to(first) > STEP_EPS:
+					bad.append("seed %d: %s holds but moved" % [s, slot])
+				if names == ["wing_join"] and first.y * other.y < 0.0 and absf(first.y - on.y) > absf(other.y - on.y):
+					bad.append("seed %d: %s joins from the far side" % [s, slot])
+				if names == ["wing_join"] and gathered - hit > 0.75 and now_at.distance_to(on) >= first.distance_to(on):
+					bad.append("seed %d: %s joins but came no closer" % [s, slot])
+			if slot in ["C", "IL", "IR"] and want == ["contest"]:
+				var edge := float(d.need("mid_nearest_m")) + float(d.need("ruck_half_width_m"))
+				furthest = maxf(furthest, then.length() - edge)
+				if then.length() - edge > 0.5 * (first.length() - edge) + STEP_EPS or then.length() < edge - STEP_EPS:
+					bad.append("seed %d: %s is %.2f m from the middle at the hit" % [s, slot, then.length()])
+			# After the hit the ruck and the mids go for it or support, as many times as who is
+			# first of their side changes.
+			var after: Array = names.slice(1)
+			var square: bool = slot in ["RUCK", "C", "IL", "IR"] and not names.is_empty() and names[0] == want[0] \
+					and after.all(func(x): return x in ["contest", "support"])
+			# Any man first of his side to the loose ball goes for it (DIR-2026-12-21-GROUNDBALL).
+			if not square and names.size() > want.size() and names.slice(0, want.size()) == want \
+					and names.slice(want.size()).all(func(x): return x == "contest"):
+				square = true
+			# A man who had not thought again by the gather has not had his last job yet.
+			if square and slot == "RUCK" and after.is_empty() and gathered - hit > 0.25 + 0.025:
+				square = false
+			if not square and (names != want.slice(0, names.size()) or (names.size() < want.size() and gathered - hit > 0.25 + 0.025)):
+				bad.append("seed %d: man %d (%s) had %s, not %s" % [s, k, slot, str(names), str(want)])
+	_check(bad.is_empty() and joins > 0, "every man does his own position's job at %d ball-ups (%d near wings joined, the last mid %.2f m short of the circle at the hit): %s" % [
+			JOB_SEEDS, joins, furthest, str(bad.slice(0, 4))])
+
+
+## The other wing of man `k`'s own side.
+func _across(k: int) -> int:
+	return k + _slot_index("WR") - _slot_index("WL") if str(BrainRules.SLOT_KEYS[k % 18]) == "WL" \
+			else k + _slot_index("WL") - _slot_index("WR")
+
+
+## Every man has a man (requirements FR-5a): each back the forward he lines up
+## on, the rest the same position straight across the ground. Written out here
+## from the rule's own words, both ways round.
+func _test_every_man_has_the_right_man() -> void:
+	var bp = _cls("BrainPlayer")
+	if bp == null:
+		return
+	var want := {"FB": "FF", "BPL": "FPR", "BPR": "FPL", "HBFL": "HFFR", "HBFR": "HFFL", "CB": "HFF",
+			"C": "C", "RUCK": "RUCK", "WL": "WR", "IL": "IR"}
+	for a in want.keys():
+		want[want[a]] = a
+	var got: Dictionary = bp.opposites()
+	var bad: Array = []
+	for a in want:
+		if str(got.get(a, "")) != str(want[a]):
+			bad.append("%s minds %s, not %s" % [a, str(got.get(a, "")), want[a]])
+	_check(got.size() == 18 and bad.is_empty(), "every man has the man opposite him (%d): %s" % [got.size(), str(bad)])
+
+
+## A throw-up is a new ball-up: each man's job is his position's own again,
+## whatever the last one left him with. Run to a gather, then throw it up
+## again with everyone where he is.
+func _test_a_new_throw_hands_the_jobs_out_again() -> void:
+	var bb = _cls("BrainBall")
+	if bb == null or _cls("BrainPlayer") == null:
+		return
+	var w = _whole(_world(_players(), RUCK_SEED, null, [], WORLD_GROUND, true), "two throws")
+	if w == null:
+		return
+	for n in RUCK_MAX_STEPS + 240:
+		w.step()
+		if int(w.ball.mode) == bb.Mode.HELD:
+			break
+	var h := int(w.ball.holder)
+	var his = _he_stands(w)
+	for n in 40:
+		w.step()
+	w._minds[h] = his
+	var side_without := 18 if int(w.ball.holder) < 18 else 0
+	_check(int(w.ball.mode) == bb.Mode.HELD and w.job_of(side_without + _slot_index("C")) in ["man", "press"],
+			"the first ball-up ends with the beaten side on their men or at the man with it: %s" % _said(w))
+	w.ball.set_dead(Vector3(0.0, 0.0, 2.0))
+	w.happen("throwup")
+	for n in 12:
+		w.step()
+	var bad: Array = []
+	for k in 36:
+		var slot := str(w.men[k]["slot"])
+		var want := "man" if BACK_SLOTS.has(slot) else ("ruck" if slot == "RUCK" else (
+				"contest" if slot in ["C", "IL", "IR"] else ""))
+		# the mid his ruck means to tap it to gets moving to take it on the run
+		if want == "contest" and w.job_of(k) == "support" and int(w._minds[k]._tapped_to()) == k:
+			want = "support"
+		if w.job_of(k) != want:
+			bad.append("man %d (%s) has \"%s\", not \"%s\"" % [k, slot, w.job_of(k), want])
+		if WING_SLOTS.has(slot) and (w.men[k]["move"].target as Vector2).length() < 10.0:
+			bad.append("man %d (%s) runs in before the hit" % [k, slot])
+	_check(w.ok() and bad.is_empty(), "a second throw hands the jobs out afresh: %s %s" % [str(bad.slice(0, 5)), _said(w)])
+
+
+## "His own job changing" is new to him too (DIR-2026-12-11-REACT): a wing
+## going at the ball whose job ends because the man with it has run past him,
+## with nothing else happening, keeps his line 0.7 s from then. The world takes
+## that answer only from a man whose job has changed.
+func _test_own_job_changing_is_new_to_him() -> void:
+	var bb = _cls("BrainBall")
+	if bb == null or _cls("BrainPlayer") == null:
+		return
+	var wing := _slot_index("WL")
+	var minds := _players()
+	var w = _whole(_world(minds, WORLD_SEED), "his own job")
+	if w == null or minds.is_empty():
+		return
+	var side := signf(w.men[wing]["move"].pos.y)
+	w.happen("throwup")
+	w.happen("no_hitout")
+	w.ball.launch(Vector3(5.0, 6.0 * side, 2.0), Vector3(0.0, 2.0 * side, 0.0))
+	var out: Dictionary = minds[wing].think(wing, w.view(wing), w.ground, null)
+	var first := str(out["job"])
+	w.ball.hold(18 + _slot_index("C"), Vector3(20.0, 6.0 * side, 1.0))
+	out = minds[wing].think(wing, w._view_of(w._places(), w._speeds(), []), w.ground, null)
+	var still := str(out["job"])
+	w.ball.hold(18 + _slot_index("C"), Vector3(-30.0, 6.0 * side, 1.0))
+	out = minds[wing].think(wing, w._view_of(w._places(), w._speeds(), []), w.ground, null)
+	_check([first, still, str(out["job"])] == ["wing_join", "wing_join", "man"] and float(out.get("react_at", -1.0)) == w.now(),
+			"a run past him ends his job and he answers that: %s, %s, then %s" % [first, still, str(out)])
+	for changes in [true, false]:
+		var v = _whole(_world(JobMind.new(changes), WORLD_SEED), "a job of his own")
+		if v == null:
+			return
+		for n in 60:
+			v.step()
+		_check(v.ok() == changes, "a man may answer his own job changing, and nothing else that did not happen (%s): %s" % [
+				str(changes), _said(v)])
+
+
+## Once it is hit a mid first of his side to it (his team-mates stood well away) goes to
+## where the ball in the air will come down, worked
+## out here from gravity alone, answering the hit; and at a rolling ball to the
+## first place on its way he can be at as soon as it is (run here with his own
+## BrainMovement: he is there in time, and one look earlier he would be late), or
+## where it stops when he can catch it nowhere before that.
+func _test_mid_goes_where_the_ball_will_be() -> void:
+	var d = _d()
+	var bm = _cls("BrainMovement")
+	if d == null or bm == null or _cls("BrainPlayer") == null:
+		return
+	var mid := _slot_index("IL")
+	var minds := _players()
+	var w = _whole(_world(minds, WORLD_SEED), "where he goes")
+	if w == null or minds.is_empty():
+		return
+	var away: Array = []
+	for k in 18:
+		if k != mid:
+			away.append([k, Vector2(-45.0, 24.0 - 2.5 * float(k))])
+	_stand(w, away)
+	w.happen("throwup")
+	w.happen("hitout", w.HOME_RUCK)
+	var g := float(d.number("gravity_mps2"))
+	var from := Vector3(0.4, -0.2, 3.1)
+	var v := Vector3(3.0, 4.0, 1.5)
+	w.ball.launch(from, v)
+	var fall := (v.z + sqrt(v.z * v.z + 2.0 * g * from.z)) / g
+	var want := Vector2(from.x + v.x * fall, from.y + v.y * fall)
+	var out: Dictionary = minds[mid].think(mid, w.view(mid), w.ground, Always.new())
+	# A mid in the square runs to meet it (BrainPlayer._meet): where his run takes him.
+	var goes: Vector2 = minds[mid]._meets_at if out.has("going") else out["target"]
+	_check(str(out["job"]) == "contest" and goes.distance_to(want) < STEP_EPS
+			and float(out.get("react_at", -1.0)) == w.now(),
+			"he goes to where it comes down, %s, answering the hit: %s" % [str(want), str(out)])
+	var decel := float(d.number("roll_decel_mps2"))
+	var bad := ""
+	var meets := 0
+	var stops_at := 0
+	for c in [[Vector2(2.0, 1.2), 6.0], [Vector2(2.5, -1.0), 6.0], [Vector2(6.0, 2.0), 8.0], [Vector2(-9.0, 9.0), 4.0]]:
+		var pace := float(c[1])
+		w.men[mid]["move"].pos = c[0]
+		w.men[mid]["move"].vel = Vector2.ZERO
+		w.ball.roll(Vector2.ZERO, Vector2(pace, 0.0))
+		var said: Dictionary = minds[mid].think(mid, w.view(mid), w.ground, Always.new())
+		var to: Vector2 = minds[mid]._meets_at if said.has("going") else said["target"]
+		# The first place on its roll his body can have a hand to it by the time it is there, going
+		# no harder at it than he can pick it up clean, trying every fortieth of a second.
+		var roll_s := pace / decel
+		var first := pace * pace / (2.0 * decel)
+		var stops := true
+		var t := 0.0
+		while t < roll_s and stops:
+			var at := Vector2(pace * t - 0.5 * decel * t * t, 0.0)
+			var most := _cleanest(at - c[0], Vector2(pace - decel * t, 0.0), float(d.need("gather_speed_limit")))
+			if most >= 0.0 and _arrival(bm, d, w.men[mid]["player"], c[0], at, float(d.need("gather_reach")), most) <= t:
+				first = at.x
+				stops = false
+			t += 0.025
+		meets += 0 if stops else 1
+		stops_at += 1 if stops else 0
+		if absf(to.y) > STEP_EPS or absf(to.x - first) > (STEP_EPS if stops else 0.05 * pace):
+			bad = "%s: goes to %s, the first place he can meet it %.2f m on" % [str(c), str(to), first]
+	_check(bad == "" and meets > 0 and stops_at > 0, "he meets a rolling ball at the first place he can (%d), or goes where it stops (%d): %s" % [
+			meets, stops_at, bad])
+
+
+## A world after the hit with the men in `there` ([man, place]) standing where it says and
+## the rest far off, null with a failed check when it can't be built.
+func _after_the_hit(there: Array):
+	var w = _whole(_world(_players(), WORLD_SEED), "a scene")
+	if w == null:
+		return null
+	var all: Array = there.duplicate()
+	for i in 36:
+		if not there.any(func(t): return int(t[0]) == i):
+			all.append([i, Vector2(-45.0 if i < 18 else 45.0, 24.0 - 2.5 * float(i % 18))])
+	_stand(w, all)
+	w.happen("throwup")
+	w.happen("hitout", w.HOME_RUCK)
+	return w
+
+
+## A bounce that leaves a mid still meeting the ball within an arm's reach of where he meant
+## to is nothing new to him: he runs on. One that takes it somewhere else is. (From the held
+## branch's roles suite, every mid now meeting it so.)
+func _test_he_keeps_running_for_a_ball_he_will_still_meet() -> void:
+	var mid := _slot_index("IL")
+	for same in [true, false]:
+		var w = _after_the_hit([[mid, Vector2(-6.0, 0.0)]])
+		if w == null:
+			return
+		w.ball.roll(Vector2(0.0, 0.0), Vector2(0.01, 0.0))
+		var mind = w._minds[mid]
+		var dice := RandomNumberGenerator.new()
+		dice.seed = WORLD_SEED
+		mind.think(mid, w.view(mid), w.ground, dice)
+		w._heard[mid] = w.happenings.size()
+		w.happen("landing")
+		w.ball.roll(Vector2(0.2, 0.0) if same else Vector2(0.0, 4.0), Vector2(0.01, 0.0))
+		var out: Dictionary = mind.think(mid, w.view(mid), w.ground, dice)
+		_check(str(out["job"]) == "contest" and out.has("react_at") != same, "the ball lands %s: %s" % [
+				"where he was going" if same else "4 m away", str(out)])
+
+
+## A mid runs onto the ball, not to a place where he stands and waits for it: coming 3 to 6
+## m from anywhere round it for a ball in the air, he is moving when he gets it. Flat out
+## for a ball he has to run for; easing up for one that hangs in the air.
+func _test_he_and_the_ball_get_there_together() -> void:
+	var c := _slot_index("C")
+	var paces: Array = []
+	for far in [3.0, 4.0, 5.0, 6.0]:
+		for turn in 6:
+			var w = _after_the_hit([[c, Vector2(2.0, 1.0) + Vector2(far, 0.0).rotated(turn * PI / 3.0)]])
+			if w == null:
+				return
+			w.ball.launch(Vector3(-2.0, 1.0, 2.4), Vector3(2.0, 0.0, 8.5))
+			for n in 160:
+				w.step()
+				if int(w.ball.holder) >= 0:
+					break
+			if int(w.ball.holder) == c:
+				paces.append(w.men[c]["move"].vel.length())
+	paces.sort()
+	_check(paces.size() == 24 and float(paces[0]) > 0.5 and _median(paces) > 1.5,
+			"%d of 24 he takes on the run, at %.1f m/s in the middle and %.1f at the slowest" % [
+			paces.size(), _median(paces) if not paces.is_empty() else 0.0, float(paces[0]) if not paces.is_empty() else 0.0])
+	for hangs in [false, true]:
+		var w = _after_the_hit([[c, Vector2(-6.0, 0.0)]])
+		if w == null:
+			return
+		if hangs:
+			w.ball.launch(Vector3(0.0, 0.0, 2.4), Vector3(0.0, 0.0, 12.0))
+		else:
+			w.ball.roll(Vector2.ZERO, Vector2(0.01, 0.0))
+		var dice := RandomNumberGenerator.new()
+		dice.seed = WORLD_SEED
+		var out: Dictionary = w._minds[c].think(c, w.view(c), w.ground, dice)
+		var mv = w.men[c]["move"]
+		mv.set_target(out["target"], out.get("going", Vector2.ZERO), out.get("changing", Vector2.ZERO), out.get("near", 0.0), out.get("pace", 0.0))
+		for n in 40:
+			mv.step(0.025)
+		var goes: float = mv.vel.length()
+		var best: float = mv.top * (1.0 - exp(-1.0 / mv.tau))
+		_check(absf(goes - best) < 1e-3 if not hangs else (goes > 0.0 and goes < 0.6 * best),
+				"%s he is going %.1f m/s a second on, his best being %.1f: %s" % [
+				"a ball hanging in the air" if hangs else "a ball on the ground 6 m off", goes, best, str(out)])
+
+
+## Dice that always say yes: the man tries every chance he is given (a holder's 12 in 20
+## and a man's without it 10 both come up), so a test sees where the chance takes him.
+class Always extends RefCounted:
+	func randf() -> float:
+		return 0.0
+	func randf_range(from: float, _to: float) -> float:
+		return from
+
+
+## How long `player` takes from a stand at `from` to `to`, run on his own
+## BrainMovement in hundredths of a second.
+func _arrival(bm, d, player: Dictionary, from: Vector2, to: Vector2, near := 0.0, pace := 0.0) -> float:
+	var mv = bm.new(bm.speed_of(player), d, from)
+	mv.set_target(to, Vector2.ZERO, Vector2.ZERO, near, pace)
+	for n in 1000:
+		if mv.pos.distance_to(to) < near + STEP_EPS:
+			return float(n) * 0.01
+		mv.step(0.01)
+	return INF
+
+
+## The most a man coming `way` at a ball rolling at `roll` can be going to meet it no harder than
+## `limit` (every hundredth of a metre a second tried), -1 when he cannot.
+func _cleanest(way: Vector2, roll: Vector2, limit: float) -> float:
+	for n in range(2000, -1, -1):
+		if (roll - way.normalized() * float(n) * 0.01).length() <= limit:
+			return float(n) * 0.01
+	return -1.0
+
+
+## A job ends only on its own list in jobs.json: every end on it is either one
+## a man can tell yet (BrainPlayer.SEEN) or named as waiting for a later step
+## (BrainPlayer.LATER), never both, and a mind given a job with an end it does
+## not know refuses by name.
+func _test_every_job_end_is_known() -> void:
+	var bp = _cls("BrainPlayer")
+	var bd = _cls("BrainData")
+	var d = _d()
+	if bp == null or bd == null or d == null:
+		return
+	var bad: Array = []
+	var ids := 0
+	for name in d.rules["jobs"]:
+		for e in (d.rules["jobs"][name] as Dictionary).get("ends", []):
+			ids += 1
+			var id := str(e["id"])
+			if (bp.SEEN as Array).has(id) == (bp.LATER as Array).has(id):
+				bad.append("%s: %s" % [name, id])
+	_check(ids > 0 and bad.is_empty(), "each of the %d job ends is known, once: %s" % [ids, str(bad)])
+	var odd = bd.load_shipped()
+	((odd.rules["jobs"]["man"] as Dictionary)["ends"] as Array).append({"id": "made_up", "text": "x", "src": ["LAWS26"]})
+	var two := _sides()
+	var said := ""
+	for m in bp.both_sides(odd, two[0], two[1]):
+		said += str(m.problems)
+	_check(said.contains("made_up"), "a job with an end nobody knows is refused by name: %s" % said.substr(0, 160))
+
+
+## FR-6 and his 5 Dec ruling (a player does not "suddenly do a 180" for "a
+## short, lateral handball 80 metres away"): the same ball-up with a handball
+## by the far full back thrown in mid-play is the same to the bit, and no job
+## changes for it.
+func _test_far_off_handball_changes_nothing() -> void:
+	if _cls("BrainPlayer") == null:
+		return
+	var ends: Array = []
+	for with_handball in [false, true]:
+		var log = _log()
+		var w = _whole(_world(_players(), RUCK_SEED, log, [], WORLD_GROUND, true), "the far-off handball")
+		if w == null:
+			return
+		# Before the hit, again when men are running at the ball, and once one has it.
+		for n in 150:
+			if with_handball and n in [45, 62, 75, 130]:
+				w.happen("handball", 18)
+			w.step()
+		_check(w.ok(), "the passage runs on: %s" % _said(w))
+		ends.append([_state(w), log.jobs_text()])
+	_check(ends[0] == ends[1], "a far-off handball changes nobody's run and nobody's job")
+
+
+## A back stays an arm's reach goal side of his man and runs with him
+## (jobs.json `man`): his man leads up the ground, across it and back to goal;
+## the back never stops dead while his man runs, stays goal side of him, and a
+## back as quick as his man is never left more than a stride or two behind.
+func _test_back_runs_with_his_man() -> void:
+	var d = _d()
+	if d == null or _cls("BrainPlayer") == null:
+		return
+	var quick := func(p): (p["attr"] as Dictionary)["speed"] = 75
+	var two := _sides()
+	two = [_with_change(two[0], "FF", quick), _with_change(two[1], "FB", quick)]
+	var ff := _slot_index("FF")
+	var fb := 18 + _slot_index("FB")
+	var minds := _players(two)
+	if minds.is_empty():
+		return
+	var lead := PlanMind.new()
+	minds[ff] = lead
+	var w = _whole(_world(minds, WORLD_SEED, null, two), "the back and his man")
+	if w == null:
+		return
+	var reach := float(d.number("gather_reach"))
+	var goal: Vector2 = w.ground.goal_centre(1)
+	var start: Vector2 = (w.men[ff]["move"]).pos
+	var furthest := 0.0
+	var stops := 0
+	# Steps on the wrong side of him while he leads up and across, and once he
+	# has doubled back towards goal (where a forward can beat his man).
+	var wrong := [0, 0]
+	var ran := 0.0
+	for n in 400:
+		lead.targets[ff] = start + (Vector2(-25.0, 0.0) if n < 160 else (Vector2(-25.0, 20.0) if n < 280 else Vector2.ZERO))
+		w.step()
+		var his: Vector2 = (w.men[ff]["move"]).pos
+		var mine: Vector2 = (w.men[fb]["move"]).pos
+		ran += (w.men[ff]["move"]).vel.length() * float(w.step_s)
+		furthest = maxf(furthest, his.distance_to(mine))
+		if (w.men[ff]["move"]).vel.length() > 3.0 and (w.men[fb]["move"]).vel.length() < 0.5:
+			stops += 1
+		if mine.distance_to(goal) > his.distance_to(goal) + 0.5:
+			wrong[0 if n < 280 else 1] += 1
+	# He thinks a quarter second apart, so a turn costs him up to that at his
+	# man's pace on top of the arm's reach he stands off.
+	var most := reach + 0.25 * float((w.men[ff]["move"]).top) * 2.0
+	_check(w.ok() and ran > 40.0 and stops == 0 and furthest <= most,
+			"the back goes with his man over %.0f m: never more than %.2f m off him (%.2f allowed), stopped dead %d steps: %s" % [
+			ran, furthest, most, stops, _said(w)])
+	_check(wrong[0] == 0, "he stays goal side of him up the ground and across: %d of 280 steps more than half a metre wrong side (%d of 120 once he doubles back)" % [
+			wrong[0], wrong[1]])
+
+
+## The same teams, ground and seed give the same passage and the same jobs with
+## the 36 men's own minds; another seed does not; and nobody passes his own top
+## speed (FR-14, test (a) and (f) again with real minds).
+func _test_jobs_play_the_same_twice() -> void:
+	if _cls("BrainPlayer") == null:
+		return
+	var seen: Array = []
+	var over := ""
+	for s in [RUCK_SEED + 3, RUCK_SEED + 3, RUCK_SEED + 4]:
+		var log = _log()
+		var w = _whole(_world(_players(), s, log, [], WORLD_GROUND, true), "the same twice")
+		if w == null:
+			return
+		for n in 160:
+			w.step()
+			for m in w.men:
+				if (m["move"]).vel.length() > (m["move"]).top + EPS:
+					over = "%s at %.2f m/s" % [str(m["name"]), (m["move"]).vel.length()]
+		seen.append([_state(w), log.text(), log.jobs_text()])
+	_check(seen[0] == seen[1], "the same seed gives the same passage and the same jobs")
+	_check(seen[0] != seen[2], "another seed gives another passage")
+	_check(over == "", "nobody runs faster than his own top speed: %s" % over)
+
+
+## Man 0 says at his third think that he answers something new then, with
+## nothing having happened; his job changes at that think only when `changes`.
+class JobMind extends RefCounted:
+	var _changes := false
+	var _thinks := 0
+
+	func _init(changes: bool) -> void:
+		_changes = changes
+
+	func think(i: int, view, _ground, _dice) -> Dictionary:
+		var out := {"target": view.pos_of(i), "job": "man", "why": "a test"}
+		if i != 0:
+			return out
+		_thinks += 1
+		if _thinks == 3:
+			out["react_at"] = view.t
+			if _changes:
+				out["job"] = "contest"
+		elif _thinks > 3 and _changes:
+			out["job"] = "contest"
+		return out

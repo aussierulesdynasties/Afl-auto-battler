@@ -368,7 +368,7 @@ func _named(node, into: Dictionary) -> void:
 
 
 ## 9. Body numbers: top speed from the Speed rating's own scale, the sprint
-## curve with the timing-gate fix, the think and the reaction.
+## curve with the timing-gate fix, the think, the reaction and the turn.
 func _test_body_numbers() -> void:
 	var rules = _loader()
 	if rules == null:
@@ -396,10 +396,31 @@ func _test_body_numbers() -> void:
 	var width: Dictionary = rules.body("radius_m")
 	_check(_near(width.get("value"), 0.22, 0.0001) and (width.get("src", []) as Array).has("DIR-2026-12-13-SOLID"),
 			"half a body is 0.22 m across [DIR-2026-12-13-SOLID]")
-	for key in ["avoidance_m", "braking_limit"]:
+	for key in ["avoidance_m", "acceleration_limit"]:
 		var line: Dictionary = rules.body(key)
 		_check(line.has("value") and line["value"] == null and str(line.get("gap", "")) != "",
 				"%s is null with its gap named" % key)
+	var brake: Dictionary = rules.body("braking_limit")
+	_check(_near(brake.get("value"), 6.0, 0.0001) and (brake.get("src", []) as Array).has("HARP22")
+			and (brake.get("src", []) as Array).has("DIR-2026-12-22-TURN"),
+			"to turn sharper than he can bend he brakes at up to 6.0 m/s2 [HARP22, DIR-2026-12-22-TURN]")
+	var bend: Dictionary = rules.body("bend_push_mps2")
+	_check(_near(bend.get("value"), 6.0, 0.0001) and (bend.get("src", []) as Array).has("LOTU20")
+			and (bend.get("src", []) as Array).has("SOLL26") and (bend.get("src", []) as Array).has("DIR-2026-12-22-TURN"),
+			"his path bends with at most 6.0 m/s2 of sideways push [LOTU20, SOLL26, DIR-2026-12-22-TURN]")
+	# The running bounce, and how far he can run without one (Law 18.13(c)).
+	for pin in [["bounce_every_m", 15.0, ["LAWS26", "DIR-2026-12-22-REAL-RULES"], "he bounces it at least every 15 m"],
+			["bounce_top_share", 0.94, ["STAM23", "DIR-2026-12-22-REAL-RULES"], "he runs at up to 0.94 of his top speed with it out of his hands"],
+			["bounce_tilt_deg", 30.0, ["BOUNCEWIKI"], "he pushes it down tilted 30 degrees"]]:
+		var line: Dictionary = rules.body(pin[0])
+		_check(_near(line.get("value"), pin[1], 0.0001) and (pin[2] as Array).all(func(c): return (line.get("src", []) as Array).has(c)),
+				"%s %s" % [pin[3], str(pin[2])])
+	var ahead: Dictionary = rules.body("run_bounce")
+	_check(ahead.get("range") == [1.5, 2.0] and (ahead.get("src", []) as Array).has("BOUNCEWIKI"),
+			"he bounces it 1.5 to 2 m in front of him, a check and not a setting [BOUNCEWIKI]")
+	var held: Dictionary = rules.body("holding_the_ball")
+	_check((held.get("src", []) as Array).has("LAWS26") and (held.get("src", []) as Array).has("DIR-2026-12-22-REAL-RULES")
+			and str(held.get("gap", "")) == "", "holding the ball is the Law's [LAWS26, DIR-2026-12-22-REAL-RULES]")
 
 
 ## 10. Every job has its own sourced end reasons, and there is no list shared
