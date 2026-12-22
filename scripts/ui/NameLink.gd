@@ -322,9 +322,8 @@ const PROFILE_W := 56.0
 
 ## Adds a flat Profile button at the right edge of row that opens player id's profile.
 static func profile_tap(row: Button, id: String) -> Button:
-	var t := UiKit.btn("Profile", UiKit.FINE)
+	var t := UiKit.text_action("Profile", UiKit.FINE)
 	t.name = "Profile_" + id
-	t.flat = true
 	t.set_anchors_and_offsets_preset(Control.PRESET_RIGHT_WIDE)
 	t.offset_left = -PROFILE_W
 	t.offset_right = 0

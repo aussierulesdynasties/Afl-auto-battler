@@ -1048,13 +1048,23 @@ static func event_cost_mark(t: SceneTree, index: int, choice: int, under: Node =
 	return S.find(t, "EventCostMark_%d_%d" % [index, choice], under, hidden)
 
 
-## Chip `k` of choice `choice` on event card `index`, and the text it opens.
-static func event_chip(t: SceneTree, index: int, choice: int, k, under: Node = null, hidden := false) -> Control:
-	return S.find(t, "EventChip_%d_%d_%s" % [index, choice, k], under, hidden)
+## Line `k` of what choice `choice` on event card `index` does (its icon, words and
+## condition), and its whole sentence in the bubble.
+static func event_stake(t: SceneTree, index: int, choice: int, k, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "EventStake_%d_%d_%s" % [index, choice, k], under, hidden)
 
 
-static func event_chip_text(t: SceneTree, index: int, choice: int, k, under: Node = null, hidden := false) -> Control:
-	return S.find(t, "EventChipText_%d_%d_%s" % [index, choice, k], under, hidden)
+static func event_stake_text(t: SceneTree, index: int, choice: int, k, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "EventStakeText_%d_%d_%s" % [index, choice, k], under, hidden)
+
+
+## The target over a choice's lines: a tap opens its sentences ("why" bubble).
+static func event_why(t: SceneTree, index: int, choice: int, under: Node = null, hidden := false) -> Button:
+	return S.find(t, "EventWhy_%d_%d" % [index, choice], under, hidden) as Button
+
+
+static func event_bubble(t: SceneTree, index: int, choice: int, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "EventBubble_%d_%d" % [index, choice], under, hidden)
 
 
 ## The rating grids and group headings sitting directly in the profile's

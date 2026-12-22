@@ -22,7 +22,7 @@ static func make(p: Dictionary, host: Control) -> Control:
 		if bool(t["found"]):
 			var b := UiKit.text_action(str(t["name"]), UiKit.SECONDARY)
 			b.name = "FamilyTie_%d" % i
-			b.custom_minimum_size = Vector2(0, 40)
+			b.custom_minimum_size = Vector2(0, 44)
 			for state in ["normal", "hover", "pressed", "hover_pressed", "focus"]:
 				var sb := b.get_theme_stylebox(state) as StyleBoxFlat
 				if sb != null:

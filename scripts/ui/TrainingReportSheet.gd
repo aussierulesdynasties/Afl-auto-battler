@@ -17,14 +17,8 @@ static func link(host: Control, on_retrain: Callable) -> Control:
 	var r := TrainingReport.current(GameState)
 	if r.is_empty():
 		return null
-	var b := UiKit.text_action(TrainingReport.link_text(r), UiKit.SECONDARY)
+	var b := UiParts.link_row(TrainingReport.link_text(r))
 	b.name = "TrainingReportLink"
-	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	var flat := UiKit.style(Color.TRANSPARENT, 0, 0)
-	flat.set_border_width_all(0)
-	for st in ["normal", "hover", "pressed", "hover_pressed", "focus"]:
-		b.add_theme_stylebox_override(st, flat)
-	b.add_theme_color_override("font_color", UiKit.readable_ink(UiKit.team_colour()))
 	b.pressed.connect(func(): open(host, on_retrain))
 	return b
 

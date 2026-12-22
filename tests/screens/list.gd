@@ -129,13 +129,24 @@ static func cat_b_why(t: SceneTree, under: Node = null, hidden := false) -> Cont
 	return S.find(t, "CatBListWhy", under, hidden)
 
 
-## The Captaincy link (and its chevron), and the Scouting list link.
+## What a list's heading says, its name then its count ("Rookie list  1 of 6 spots").
+static func head_words(head: Control) -> String:
+	if head == null:
+		return ""
+	var said := PackedStringArray()
+	for l in head.find_children("*", "Label", true, false):
+		said.append((l as Label).text)
+	return "  ".join(said)
+
+
+## The Captaincy link (and its chevron: pass the link as `under`), and the Scouting
+## list link.
 static func captaincy_link(t: SceneTree, under: Node = null, hidden := false) -> Control:
 	return S.find(t, "CaptaincyOpen", under, hidden)
 
 
 static func captaincy_chevron(t: SceneTree, under: Node = null) -> Control:
-	return S.find(t, "CaptaincyChevron", under)
+	return S.find(t, "Chevron", under)
 
 
 static func scouting_link(t: SceneTree, under: Node = null, hidden := false) -> Control:

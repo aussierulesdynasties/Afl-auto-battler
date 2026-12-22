@@ -2714,21 +2714,23 @@ func _test_menu_and_career() -> void:
 	var back_mark: Label = Sheets.event_gain_mark(self, 0, 0, kid_card, true) if kid_card != null else null
 	var cost_mark: Label = Sheets.event_cost_mark(self, 0, 1, kid_card, true) if kid_card != null else null
 	var rest_btn: Button = Sheets.event_choice(self, 1, kid_card, true) if kid_card != null else null
-	# Gain and Cost as chips (row 167, director 2026-11-12: "icon and number,
-	# sentence on tap"): each chip a thumb-high button with its icon, its
-	# sentence under the choice and hidden until tapped.
+	# Gain and Consequence as lines (row 167, director 2026-11-12: "icon and number,
+	# sentence on tap"): each with its icon and its few words, its whole sentence in a
+	# bubble that a tap anywhere on the choice's lines opens.
 	var chip_said := {0: [], 1: []}
 	var chips_ok := true
-	var chip_size := -1
 	for ch in [0, 1]:
+		var why_btn: Button = Sheets.event_why(self, 0, ch, kid_card, true) if kid_card != null else null
+		chips_ok = chips_ok and why_btn != null and why_btn.size.y >= 44.0
 		for k in range(12):
-			var chip: Button = Sheets.event_chip(self, 0, ch, k, kid_card, true) if kid_card != null else null
-			var sent: Control = Sheets.event_chip_text(self, 0, ch, k, kid_card, true) if kid_card != null else null
+			var chip: Control = Sheets.event_stake(self, 0, ch, k, kid_card, true) if kid_card != null else null
+			var sent: Control = Sheets.event_stake_text(self, 0, ch, k, kid_card, true) if kid_card != null else null
 			if chip == null:
 				break
-			if chip_size < 0:
-				chip_size = chip.get_theme_font_size("font_size")
-			chips_ok = chips_ok and chip.icon != null and chip.size.y >= 44.0 and chip.get_theme_font_size("font_size") == chip_size 					and sent != null and not sent.visible and _line_ink(sent).a >= 0.99 and _line_size(sent) >= 14
+			var words := chip.find_child("Words", true, false) as Label
+			chips_ok = (chips_ok and chip.find_child("Icon", true, false) != null and words != null and words.text != ""
+					and words.get_theme_font_size("font_size") >= 14 and sent != null and not sent.is_visible_in_tree()
+					and _line_ink(sent).a >= 0.99 and _line_size(sent) >= 14)
 			(chip_said[ch] as Array).append(_line_text(sent) if sent != null else "")
 	var back_said := " | ".join(chip_said[0])
 	var rest_said := " | ".join(chip_said[1])
@@ -2742,18 +2744,17 @@ func _test_menu_and_career() -> void:
 			and rest_btn != null and rest_cost.get_global_rect().position.x >= rest_gain.get_global_rect().end.x
 			and absf(rest_cost.get_global_rect().position.y - rest_gain.get_global_rect().position.y) <= 1.0
 			and rest_gain.get_global_rect().position.y >= rest_btn.get_global_rect().end.y - 1.0,
-			"Each answer shows its gains, and its consequences beside them, as chips under its own button, each with its sentence (%s / %s)" % [back_said, rest_said])
-	# A real tap on a chip opens its sentence under the choice; a second closes it.
-	var first_cost: Button = rest_cost.get_child(0) as Button if rest_cost != null and rest_cost.get_child_count() > 0 else null
-	var ck := str(first_cost.name).get_slice("_", 3) if first_cost != null else "-"
-	var its: Control = Sheets.event_chip_text(self, 0, 1, ck, kid_card, true) if kid_card != null else null
-	var chip_tap: String = await Tap.tap(first_cost) if first_cost != null else "missing"
+			"Each answer shows its gains, and its consequences beside them, as lines under its own button, each with its sentence (%s / %s)" % [back_said, rest_said])
+	# A real tap on a choice's lines opens their sentences in a bubble; a second closes it.
+	var rest_why: Button = Sheets.event_why(self, 0, 1, kid_card, true) if kid_card != null else null
+	var its: Control = Sheets.event_bubble(self, 0, 1, kid_card, true) if kid_card != null else null
+	var chip_tap: String = await Tap.tap(rest_why) if rest_why != null else "missing"
 	await _settle()
-	var chip_opened := its != null and its.is_visible_in_tree() and its.get_global_rect().position.y >= rest_cost.get_global_rect().end.y - 1.0 			and not bool(_state.week_events[0].get("resolved", false))
-	var chip_tap2: String = await Tap.tap(first_cost) if first_cost != null else "missing"
+	var chip_opened := its != null and its.is_visible_in_tree() and not bool(_state.week_events[0].get("resolved", false))
+	var chip_tap2: String = await Tap.tap(rest_why) if rest_why != null else "missing"
 	await _settle()
 	_check(chip_tap == "" and chip_opened and chip_tap2 == "" and not its.is_visible_in_tree(),
-			"A real tap on a Cost chip shows its sentence under the choice without answering; a second tap hides it (%s / %s)" % [chip_tap, chip_tap2])
+			"A real tap on a choice's lines shows their sentences without answering; a second tap hides them (%s / %s)" % [chip_tap, chip_tap2])
 	var first_btn: Button = Sheets.event_choice(self, 0, kid_card, true) if kid_card != null else null
 	_check(first_btn != null and rest_btn != null and back_gain != null and back_cost != null
 			and rest_btn.get_global_rect().position.y - maxf(back_cost.get_global_rect().end.y, back_gain.get_global_rect().end.y)
