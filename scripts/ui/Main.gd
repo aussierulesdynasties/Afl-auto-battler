@@ -193,25 +193,27 @@ func _on_storage_answer(got: String) -> void:
 		_render()
 
 
-## Shows the current step.
+## Shows the current step. The menu and New career's first page run edge to edge under their own
+## ground; the setup keeps to its margins on the turf.
 func _render() -> void:
 	UiKit.clear(_footer)
 	UiKit.clear(_head)
 	_page.name = "MenuScroll"
-	_turf.visible = _mode != "home"
-	if _mode == "home":
+	var bare := _mode != "setup"
+	_turf.visible = not bare
+	if bare:
 		for side in ["left", "right", "top", "bottom"]:
 			_frame.add_theme_constant_override("margin_" + side, 0)
 	else:
 		UiKit.apply_insets(_frame, UiKit.Space.COLUMN)
-	_content.add_theme_constant_override("separation", 0 if _mode == "home" else UiKit.Space.PAD)
+	_content.add_theme_constant_override("separation", 0 if bare else UiKit.Space.PAD)
+	_head.visible = _mode == "setup"
 	if _mode == "year":
 		_show_year_step()
 	elif _mode == "setup":
 		_show_setup()
 	else:
 		_show_home()
-	_head.visible = _mode != "home"
 	_footer.visible = _mode == "setup"
 
 
@@ -767,18 +769,28 @@ func _first_season() -> int:
 	return _pick_future if _pick_future > 0 else int(Datasets.get_set(_pick_dataset).get("start_year", 2027))
 
 
-## The year step: today's starts and the new clubs', then back through the years. One column on a
-## phone, two side by side on a wide window.
+## The year step: the menu's ground with the question on its fence, then today's starts, the new
+## clubs' and the way back through the years. One column on a phone, two side by side on a wide
+## window.
 func _show_year_step() -> void:
 	_mode = "year"
 	UiKit.clear(_content)
 	_content.alignment = BoxContainer.ALIGNMENT_BEGIN
 	_page.name = "StartsScroll"
-	var wide := ScreenLayout.wide_view(UiKit.view_width(self), UiKit.view_height(self), 700.0)
-	_head.add_child(UiKit.top_bar("New career", true, null, func():
+	var view := Vector2(UiKit.view_width(self), UiKit.view_height(self))
+	var wide := ScreenLayout.wide_view(view.x, view.y, 700.0)
+	var ground := Dusk.hang(150.0, UiKit.team_button(), "New career", "Which season do you start in?", func():
 		_close_setup()
-		return true))
-	_head.add_child(_under_title("Which season do you start in?"))
+		return true)
+	# A phone keeps it in view over the list; a shorter window scrolls it with the page.
+	var pinned := not wide and view.y >= 700.0
+	if pinned:
+		_head.add_child(ground)
+		_head.show()
+	else:
+		ground.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		ground.size_flags_stretch_ratio = 5.0
+		_content.add_child(ground)
 	var starts: BoxContainer = UiKit.hbox(UiKit.Space.GUTTER) if wide else UiKit.vbox(UiKit.SECTION)
 	starts.name = "Starts"
 	var now := UiKit.vbox(UiKit.GAP)
@@ -799,12 +811,10 @@ func _show_year_step() -> void:
 			col.add_child(UiKit.lbl(str(group[2]), UiKit.SECONDARY, UiKit.TEXT))
 		for id in on:
 			col.add_child(_year_button(str(id)))
-	if wide:
-		_content.add_child(_air(1.0))
-		_content.add_child(UiKit.reading_column(starts, 1040.0))
-		_content.add_child(_air(SETUP_BELOW))
-	else:
-		_content.add_child(starts)
+	var page := _page_margin(0 if pinned else UiKit.Space.PAD, UiKit.Space.COLUMN)
+	page.add_child(UiKit.reading_column(starts, 1040.0) if wide else starts)
+	_content.add_child(page)
+	_content.add_child(_air(1.0))
 
 
 ## Clear space that takes `share` of what the page has left.

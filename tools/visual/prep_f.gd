@@ -240,9 +240,11 @@ static func _play(walk: SceneTree, gs, how: String, until: String) -> void:
 		_quiet(gs)
 		return
 	if until == "held" or until == "brown":
-		gs.awards_nights["afl"] = "held"
+		gs.awards_nights["afl"] = "done"
+		gs.awards_nights["afl_beat"] = 0
 		if until == "brown":
-			gs.awards_nights["brownlow"] = "held"
+			gs.awards_nights["brownlow"] = "done"
+			gs.awards_nights.erase("brownlow_at")
 		return
 	if not (gs.season is Made):
 		gs.season = Made.new(gs.season)

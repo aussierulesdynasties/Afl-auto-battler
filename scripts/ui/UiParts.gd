@@ -497,7 +497,7 @@ static func stake(what: String, words: String, when: String, ink: Color) -> HBox
 ## A stake's icon against SECONDARY text, and the width of its line.
 const STAKE_ICON := 19
 const STAKE_STROKE := 2.3
-## The least room a side's "when it holds" asks for: in less it is set a little smaller.
+## The least room a side's "when it holds" asks for: in less it runs on to a second line.
 const HOLDS_W := 118.0
 
 
@@ -535,7 +535,7 @@ static func stakes(gain: Array, cost: Array, beside := true, gain_when := "", co
 		head.add_child(mark)
 		if str(side[2]) != "":
 			var holds := str(side[2])
-			var when := UiKit.fit_line(PackedStringArray([holds]), UiKit.SECONDARY, UiKit.TEXT)
+			var when := UiKit.lbl(holds, UiKit.SECONDARY, UiKit.TEXT)
 			when.name = "Holds"
 			when.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			when.custom_minimum_size.x = minf(HOLDS_W, UiKit.FONT.get_string_size(holds,

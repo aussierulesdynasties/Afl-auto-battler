@@ -250,8 +250,14 @@ static func score_colour(code: String, surface := AUTO_COLOUR) -> Color:
 ## The least saturation a real colour needs to count for a club's line
 ## (club_code_colour) and to make a club more than black and white (club_is_black).
 const CODE_MIN_SAT := 0.25
-## A club's line under a name on a Season stats list (director, 2026-11-06):
-## the club's strongest real colour, never white and never the pitch tint.
+## A club's name in a line of words, and its line under a name on a Season stats
+## list: one colour for a club wherever it is named. It is the hand-picked ink its
+## bars, headlines and players wear (CLUB_INKS), lifted along its own hue until it
+## reads at 4.5:1 on every surface the line can sit on (`surfaces`, a panel by
+## default). It used to be worked out apart from that ink, so Melbourne was red in a
+## headline and blue in the line under it (readability pass, 23 Dec 2026).
+## A club with no picked ink (a created one) takes its strongest real colour, never
+## white and never the pitch tint (director, 2026-11-06).
 ## From its real colours (GameDB.club_marker_colours: primary, secondary, and
 ## the third only where it is a real club colour), white and greys left out,
 ## the most saturated one that reads at 4.5:1 on every surface the line can
@@ -265,6 +271,11 @@ static func club_code_colour(code: String, surfaces: Array = []) -> Color:
 		surfaces = [PANEL]
 	if club_is_black(code):
 		return TEXT
+	if CLUB_INKS.has(code):
+		var ink := Color(str((CLUB_INKS[code] as Array)[0]))
+		for on in surfaces:
+			ink = _lift_on(ink, on)
+		return ink
 	var real: Array = GameDB.club_marker_colours(code)
 	var best := Color(0, 0, 0, 0)
 	for c in real:
@@ -1342,14 +1353,14 @@ class FitLine extends Label:
 		if now != _small:
 			_full = now
 		var fs := _full
-		var said := ""
-		for c in choices:
-			if _wide(c) <= size.x + 0.5:
-				said = c
+		var at := -1
+		for i in choices.size():
+			if _wide(choices[i]) <= size.x + 0.5:
+				at = i
 				break
-		if said == "":
-			said = choices[choices.size() - 1]
-			fs = maxi(floori(_full * size.x / maxf(1.0, _wide(said))), ceili(_full * LEAST))
+		var said := choices[at]
+		if at == -1:
+			fs = clampi(floori(_full * size.x / maxf(1.0, _wide(said))), ceili(_full * LEAST), _full)
 		_small = fs if fs != _full else 0
 		if fs != now:
 			UiKit.set_font_size(self, fs, "font_size", true)

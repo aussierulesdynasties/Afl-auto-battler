@@ -2388,12 +2388,12 @@ func _rank(row: Node) -> String:
 	return str((row.get_child(0).get_child(0) as Label).text)
 
 
-## Every club's line under a name on the Season stats lists (director,
-## 2026-11-06): its strongest real colour, never white or the pitch tint, read
+## Every club's line under a name on the Season stats lists: the club's one ink
+## (UiKit.CLUB_INKS), never white or the pitch tint (director, 2026-11-06), read
 ## at 4.5:1 on every surface its row can sit on (the page up to PANEL_ALT, a
-## pressed row, and your own club's tinted row), one of its real colours or
-## one lightened with its hue kept. Collingwood has no colour but black and
-## white: it reads plain white (director 2026-11-07, "white").
+## pressed row, and your own club's tinted row), lightened with its hue kept
+## where it has to be. Collingwood has no colour but black and white: it reads
+## plain white (director 2026-11-07, "white").
 func _test_club_code_colours() -> void:
 	var UK = load("res://scripts/ui/UiKit.gd")
 	var SS = load("res://scripts/ui/stats/StatsSide.gd")
@@ -2417,12 +2417,7 @@ func _test_club_code_colours() -> void:
 				continue
 			_check(not (c.v > 0.9 and c.s < 0.15), "%s's code is never white" % code)
 			_check(c.s >= UK.CODE_MIN_SAT, "%s's code is a colour, not grey" % code)
-			var from_real := false
-			for r in vivid:
-				var col: Color = r
-				if c.is_equal_approx(col) or (absf(c.h - col.h) < 0.01 and c.v >= col.v - 0.01 and c.s <= col.s + 0.01):
-					from_real = true
-			_check(from_real, "%s's code is one of its real colours or one lightened, same hue (#%s)" % [code, c.to_html(false)])
+			_check(absf(c.h - UK.club_ink(code).h) < 0.01, "%s's code is the ink its bars and headlines wear (#%s)" % [code, c.to_html(false)])
 			_check(not db.club_colours(code)[2].is_equal_approx(c) or db.THREE_COLOUR_CLUBS.has(code),
 					"%s's code is not its pitch tint" % code)
 	# A sheet's wash (director 2026-11-07, "fix now"): Collingwood's is its

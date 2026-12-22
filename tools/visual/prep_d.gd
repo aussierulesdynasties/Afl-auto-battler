@@ -8,8 +8,12 @@ extends RefCounted
 ##   prep:fa/<n>             talks with the n-th free agent on the list; fa/best the one with most offers
 ##   prep:pay/<share>        the offer at that share of his ask, in percent (pay/70)
 ##   prep:term/<years>/<shape>   the offer's seasons and shape
+##   prep:answer/<club>/<yes|change|close|no>   a one-for-one (or player for player and pick) trade they answer that way
 ##   prep:deal/<club>/<mine>/<theirs>   the trade built: my_list / their list places, "-" for none, "p0" for the first pick
+##   prep:asked/<n>          every club's answer about our n-th best man (the trade tab open)
+##   prep:clubs              the list of clubs to trade with
 ##   prep:measure            prints how wide the page's words are
+##   prep:fits               prints how far each list on show goes past its window
 
 
 static func run(walk: SceneTree, state: String) -> void:
@@ -30,7 +34,21 @@ static func run(walk: SceneTree, state: String) -> void:
 			walk.scene._show_talks()
 			await _wait(walk, 6)
 		"deal": await _deal(walk, p[1], p[2], p[3])
+		"answer": await _answer(walk, p[1], p[2])
+		"asked":
+			var Rate = load("res://scripts/sim/Rating.gd")
+			var men: Array = walk.gs.my_list.duplicate()
+			men.sort_custom(func(a, b): return int(Rate.ovr(a)) > int(Rate.ovr(b)))
+			walk.scene._asked_id = str(men[int(p[1])]["id"])
+			walk.scene._asked = walk.gs.ask_around(walk.scene._asked_id)
+			walk.scene._show_asked()
+			await _wait(walk, 8)
+		"clubs":
+			walk.scene._choosing_club = true
+			walk.scene._build()
+			await _wait(walk, 8)
 		"measure": _measure()
+		"fits": _fits(walk)
 
 
 static func _wait(walk: SceneTree, n: int) -> void:
@@ -92,6 +110,19 @@ static func _offers(walk: SceneTree) -> void:
 	gs.trade_requests[str(gs.my_list[6]["id"])] = {"club": gs.my_club, "why": "home", "to": [rivals[2], rivals[5]]}
 	gs.trade_requests[str(gs.my_list[11]["id"])] = {"club": gs.my_club, "why": "games", "to": [rivals[4]], "talked": true}
 	gs.trade_requests[str(gs.season.lists[rivals[3]][5]["id"])] = {"club": rivals[3], "why": "home", "to": [gs.my_club]}
+	# Two clubs after men of ours: a pick for one, a player and a pick for another.
+	var Rate = load("res://scripts/sim/Rating.gd")
+	var best := func(list: Array) -> Array:
+		var out := list.duplicate()
+		out.sort_custom(func(a, b): return int(Rate.ovr(a)) > int(Rate.ovr(b)))
+		return out
+	var ours: Array = best.call(gs.my_list)
+	var a := str(rivals[1])
+	var b := str(rivals[7])
+	gs.trade_offers.append({"club": a, "give": [str(gs.club_picks(a)[0]["id"])], "take": [str(ours[9]["id"])], "status": "open", "table": true})
+	gs.trade_offers.append({"club": b, "give": [str(best.call(gs.season.lists[b])[8]["id"]), str(gs.club_picks(b)[1]["id"])],
+			"take": [str(ours[4]["id"])], "status": "open"})
+	print("OFFERS now ", gs.open_trade_offers())
 
 
 static func _expiring(walk: SceneTree) -> Array:
@@ -154,6 +185,42 @@ static func _deal(walk: SceneTree, club: String, mine: String, theirs: String) -
 	await _wait(walk, 8)
 
 
+## The first trade of a player each (then with one of our picks added) that `club` answers as asked.
+static func _answer(walk: SceneTree, club: String, want: String) -> void:
+	var gs = walk.gs
+	var s = walk.scene
+	var Rate = load("res://scripts/sim/Rating.gd")
+	s._tab = "trade"
+	s._trade_club = club
+	var ours: Array = (gs.my_list as Array).duplicate()
+	var theirs: Array = (gs.season.lists[club] as Array).duplicate()
+	for list in [ours, theirs]:
+		list.sort_custom(func(a, b): return int(Rate.ovr(a)) > int(Rate.ovr(b)))
+	var picks: Array = gs.club_picks(str(gs.my_club))
+	for extra in [[], [str(picks[0]["id"])]]:
+		for t in range(2, 24):
+			for m in range(3, 30):
+				var mine: Array = [str(ours[m]["id"])] + (extra as Array)
+				var get_ids: Array = [str(theirs[t]["id"])]
+				var said: Dictionary = gs.evaluate_trade(club, mine, get_ids)
+				var ok := bool(said["ok"])
+				var code := str(said.get("code", ""))
+				var hit := false
+				match want:
+					"yes": hit = ok
+					"close": hit = not ok and code == "trade_value_close" and (gs.trade_counter(club, mine, get_ids) as Dictionary).is_empty()
+					"no": hit = not ok and code != "trade_value_close" and said.has("in") and (gs.trade_counter(club, mine, get_ids) as Dictionary).is_empty()
+					"change": hit = not ok and said.has("in") and not (gs.trade_counter(club, mine, get_ids) as Dictionary).is_empty()
+				if hit:
+					print("ANSWER %s %s: ours %d theirs %d code %s" % [club, want, m, t, code])
+					s._mine = mine
+					s._theirs = get_ids
+					s._build()
+					await _wait(walk, 8)
+					return
+	print("ANSWER %s %s: none found" % [club, want])
+
+
 ## Widths in the kit's two faces, for settling a row's columns before it is built.
 static func _measure() -> void:
 	var K = load("res://scripts/ui/UiKit.gd")
@@ -169,3 +236,14 @@ static func _measure() -> void:
 			["$14.37m of the $19.92m salary cap", 16, "r"], ["$5.55m", 34, "d"], ["$5.55m", 28, "d"], ["cap room", 14, "r"],
 			["Meet his terms: $1.30m for 3 seasons", 16, "b"], ["Offer $1.30m for 3 seasons, over the cap", 16, "b"]]:
 		say.call(str(row[0]), int(row[1]), str(row[2]))
+
+
+## Every list on show and how far what is in it goes past its window.
+static func _fits(walk: SceneTree) -> void:
+	for n in walk.root.find_children("*", "ScrollContainer", true, false):
+		var sc := n as ScrollContainer
+		if not sc.is_visible_in_tree() or sc.get_child_count() == 0:
+			continue
+		var inner := sc.get_child(0) as Control
+		print("FITS %s in %s: window %.0fx%.0f, words %.0f, over by %.0f" % [sc.name, sc.get_parent().name, sc.size.x, sc.size.y,
+				inner.size.y, inner.get_combined_minimum_size().y - sc.size.y])
