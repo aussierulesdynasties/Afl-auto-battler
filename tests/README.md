@@ -205,7 +205,7 @@ More suites, A to Z (one line each from the suite's header comment):
 | `era_rules` | Legacy season rules by year (L4): list sizes, rookie list, Category B, free agency, mid-season draft, bench, sub |
 | `family` | Family ties in the bio (data/player_relations.csv): the profile and draft card lines, both directions |
 | `first_visit_intro` | First-visit intros on the main screens: each opens once, "Got it" closes it, tips off opens none |
-| `foot_plant` | The 3D match's foot plant (Oval3DAnim) on men backing off, side-stepping and running: no knee jumps or bends backwards, a held foot stays put, both feet take their turn |
+| `foot_plant` | The 3D match's foot plant (Oval3DAnim) on men walking, running, backing off and side-stepping: no knee jumps or bends backwards, a held foot stays put, both feet take their turn; a man sent back the way he came does not jump |
 | `form_marks` | Form marks on Team selection: the three worst- and best-form players in the side |
 | `goal_run_moves` | A run of goals against you offers two football moves, each with gain and cost, neither called better |
 | `ground_seats` | Every ground's instanced seats keep the shared seat rule (tools/grounds/seat_rule.gd) |
@@ -221,6 +221,7 @@ More suites, A to Z (one line each from the suite's header comment):
 | `legacy_players` | No real player goes missing or is axed early in a Legacy career |
 | `legacy_rollover` | Legacy rollovers (LegacyRollover): a seeded 1990 Fitzroy career drafts the real class and rolls into 1991 |
 | `list_turnover` | Every list turns over, the coach's included, over ten seasons on today's and the 1990 lists |
+| `loop_clips` | The 3D match's walk, jog, sprint, backing-off and side-step loops: each closes on itself, nothing jumps as it comes round, no boot is thrown across in one picture |
 | `matchday_breaks` | Every break fits its sheet: three pairings at a PC and a phone size, each break of the match |
 | `match_flow` | Match flow: stoppages come from locked contests, shorter and more numerous chains |
 | `match_marks` | The oval marks the call: corridor shade and contest ring in the side's colour, under the players |

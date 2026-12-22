@@ -19,19 +19,16 @@ const LOOPS_GLB := PLAYER_GLB
 ## candidate body (the old MPFB footballer, player_average.glb, with player_loops.glb).
 static var player_glb := PLAYER_GLB
 static var loops_glb := LOOPS_GLB
-## The slow gaits on the same rig (row 198): walk, backpedal and side-step, each way. Optical
-## motion capture from 100STYLE (Ian Mason, CC BY 4.0), retargeted and cut into loops by
-## tools/oval3d/gaits/retarget_bvh.py; Oval3DAnim picks one by pace and by which way he moves
-## against the ball (Oval3DAnim.GAITS).
-const GAITS_GLB := "res://assets/oval3d/gait_clips.glb"
-## The run loop, the stand and the forward and backward gaits from MoCap Online's Mobility 27B Pro
-## (director 2026-12-03: Jog_F, Stand_Relaxed_Idle, Walk_F, Walk_B, Jog_B), retargeted onto the same
-## rig by tools/oval3d/gaits/retarget_bvh.py and foot-locked by footlock.py (director 2026-12-04).
-## Read after LOOPS_GLB and GAITS_GLB, so these clips take the place of theirs; the side gaits and
-## carry stay. The licence lets the motion ship inside the game but not as raw files, so the file is
-## private (docs/EPIC_ASSETS.md); without it the older clips play.
+## The run loop, the stand and the slow gaits (Oval3DAnim.GAITS: walk, back off and side-step, each way)
+## from MoCap Online's Mobility 27B Pro (director 2026-12-03: Jog_F, Stand_Relaxed_Idle, Walk_F, Walk_B,
+## Jog_B; the side-steps 2026-12-23: Walk_L, Walk_R, Jog_L, Jog_R), retargeted onto the same rig by
+## tools/oval3d/gaits/retarget_bvh.py (director 2026-12-04); the jog and the side-runs are foot-locked by
+## footlock.py, the stand and the walking gaits are as the pack has them. Oval3DAnim picks a gait by pace
+## and by which way he moves against the ball. Read after LOOPS_GLB, so the run and the stand take the
+## place of its own; its carry stays. The licence lets the motion ship inside the game but not as raw
+## files, so the file is private (docs/EPIC_ASSETS.md); without it nobody walks.
 const MOBILITY_GLB := "res://assets/oval3d/mobility_clips.glb"
-const MOBILITY := ["jog", "idle", "walk", "backstep", "backpedal"]
+const MOBILITY := ["jog", "idle"] + Oval3DAnim.GAITS
 ## The sprint on the same rig: MoCap Online Mobility 27B Pro's Run_F_Loop (director 2026-12-03), retargeted
 ## by retarget_bvh.py and foot-locked by footlock.py. The licence allows it in a game but not shared as
 ## raw files, so it is private (tools/epic_assets.sh); without
@@ -3267,7 +3264,7 @@ static func scalp_for(style: String) -> int:
 static var _loops := {}
 
 
-## LOOPS_GLB's jog, carry and idle and GAITS_GLB's slow gaits, looping, their tracks pointed at
+## LOOPS_GLB's jog, carry and idle, MOBILITY_GLB's own and its slow gaits, looping, their tracks pointed at
 ## the skeleton at skel_path (from the AnimationPlayer's root) by bone name. Loaded once; every
 ## player shares them.
 static func _loop_anims(skel_path: NodePath) -> Dictionary:
@@ -3275,7 +3272,7 @@ static func _loop_anims(skel_path: NodePath) -> Dictionary:
 	if _loops.has(key):
 		return _loops[key]
 	var out := {}
-	for file in [[loops_glb, ["jog", "carry", "idle"]], [GAITS_GLB, Oval3DAnim.GAITS], [MOBILITY_GLB, MOBILITY], [SPRINT_GLB, [Oval3DAnim.FAST]]]:
+	for file in [[loops_glb, ["jog", "carry", "idle"]], [MOBILITY_GLB, MOBILITY], [SPRINT_GLB, [Oval3DAnim.FAST]]]:
 		_read_loops(str(file[0]), file[1], key, out)
 	# The moves play once each, never looping.
 	_read_loops(MOVES_GLB, MatchMotion.moves().keys(), key, out, false)

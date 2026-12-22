@@ -39,7 +39,7 @@ const TURN := 9.0              # rad/s (about 520 degrees): the fastest he turns
 const TURN_PLANTED := 24.0     # rad/s with a foot held down
 ## How fast he turns (rad/s) with both feet off the turf.
 const TURN_AIR := 12.0          # rad/s with both feet off the turf
-## The slow gaits (Oval3D.GAITS_GLB, motion capture). Below the run a man off the ball walks,
+## The slow gaits (Oval3D.MOBILITY_GLB, motion capture). Below the run a man off the ball walks,
 ## not a slow-motion jog (the run loop played at a third of its pace, about a quarter of every
 ## match measured 2026-11-27, tools/visual/measure_oval3d_gaits.gd). Moving away from the ball or
 ## across it at a walking or jogging pace, he keeps facing it: a backpedal or a side-step, the
@@ -64,8 +64,9 @@ const FAST_STEPS := 4          # the blend's stride is measured at shares 0, 1/4
 const BACKSTEP_TO := 1.4       # walking backwards up to this, then the backpedal
 ## The backpedal's top pace; faster, he turns and runs.
 const BACK_TO := 2.6           # the backpedal's top; faster, he turns and runs
-## Side-stepping up to this pace, then the side-run.
-const SHUFFLE_TO := 1.2        # side-stepping up to this, then the side-run
+## Side-stepping up to this pace, then the side-run. The step covers about 1.2 m/s at its own rate and the side-run
+## 3.4: changed over halfway between them, so neither plays far off its own pace.
+const SHUFFLE_TO := 2.0        # side-stepping up to this, then the side-run
 ## The side-run's top pace.
 const SIDE_TO := 3.2           # the side-run's top
 ## Moving this far off the ball's way, he goes backwards.

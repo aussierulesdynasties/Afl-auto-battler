@@ -41,7 +41,7 @@ The picture runs `MatchDirector.TEMPO` times the director's movement clock; `Ova
 
 **Clip sources, as the code names them.**
 - `Oval3D.LOOPS_GLB` (= `PLAYER_GLB`, `res://assets/oval3d/player_mh.glb`): `jog`, `carry`, `idle`.
-- `Oval3D.GAITS_GLB` (`res://assets/oval3d/gait_clips.glb`): the `ClipLimits.GAITS` loops.
+- `Oval3D.MOBILITY_GLB` (`res://assets/oval3d/mobility_clips.glb`, private): `jog` and `idle` in place of the body's own, and the `ClipLimits.GAITS` loops.
 - `Oval3DAnim.PAIRS` (`res://assets/oval3d/tackle_pairs.json`): the tackle takes.
 - `Oval3D.BALL_GLB` (`res://assets/oval3d/ball_clips.glb`, private): `drop_punt_short_01` and `handball_stand_01`, Rokoko video mocap on the same rig (director 21 Dec 2026); `drop_punt_run_01`, a drop punt on the run solved off film of a real kick, and `drop_punt_run_01_left`, its mirror (director 22 Dec 2026).
 - `Oval3DAnim.MOMENTS` (`res://assets/oval3d/clip_moments.json`): contact times for `kick_on_run_02_run`, `kick_on_run_03`, `drop_punt_02`, `drop_punt_short_01`, `drop_punt_run_01`, `drop_punt_run_01_left`, `handball_on_run_01`, `handball_stand_01`, `overhead_mark_01` and `chest_mark_02`, chosen by `_move_clip`: a kick on the run plays the next of `RUN_KICKS` for his foot (each man takes them in turn; "decide later" which one plays when, director 22 Dec 2026), a standing right-foot kick under `SHORT_KICK` (25 m) plays `drop_punt_short_01`, a handball slower than `RUN_FROM` plays `handball_stand_01`.
