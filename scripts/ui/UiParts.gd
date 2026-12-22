@@ -184,6 +184,8 @@ static func player_head(p: Dictionary, club: String, type: String, pot: String, 
 	v.add_child(top)
 	var num := guernsey(int(p.get("num", 0)), ink, HEAD_NUMBER)
 	num.visible = num.text != ""
+	# One number, so no column to line up with: it starts at the edge.
+	num.custom_minimum_size.x = 0.0
 	top.add_child(num)
 	var who := UiKit.vbox(0)
 	who.name = "HeadWho"
@@ -435,6 +437,81 @@ static func guernsey(number: int, ink: Color, fs := UiKit.H2) -> Label:
 	return l
 
 
+## One thing a choice moves, as a line: its icon (StakeIcons.OF) in `ink`, what moves and
+## by how much in bold ("Words") and, under it, what that hangs on ("When": "30% chance",
+## "if we win").
+static func stake(what: String, words: String, when: String, ink: Color) -> HBoxContainer:
+	var h := UiKit.hbox(UiKit.Space.CLOSE)
+	h.name = "Stake"
+	var icon := TextureRect.new()
+	icon.name = "Icon"
+	icon.texture = StakeIcons.texture(what, UiKit.px(STAKE_ICON), ink, STAKE_STROKE)
+	icon.custom_minimum_size = Vector2.ONE * float(UiKit.px(STAKE_ICON))
+	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	icon.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	icon.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	h.add_child(icon)
+	var v := UiKit.vbox(UiKit.Space.HAIR)
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	h.add_child(v)
+	var w := UiKit.lbl(words, UiKit.SECONDARY, UiKit.TEXT, true)
+	w.name = "Words"
+	v.add_child(w)
+	if when != "":
+		var cond := UiKit.lbl(when, UiKit.FINE, UiKit.MUTED)
+		cond.name = "When"
+		v.add_child(cond)
+	return h
+
+
+## A stake's icon against SECONDARY text, and the width of its line.
+const STAKE_ICON := 19
+const STAKE_STROKE := 2.3
+
+
+## A choice's two sides: what it gains on the left, what it costs on the right, a hairline
+## between them (one over the other when not `beside`). `gain` and `cost` are lines for
+## stake(): [[what, words, when], ...]; `gain_when` and `cost_when` say when that side of it
+## holds ("In September"). The columns are named "Gain" and "Cost", their headings "Mark".
+static func stakes(gain: Array, cost: Array, beside := true, gain_when := "", cost_when := "") -> BoxContainer:
+	var cols := BoxContainer.new()
+	cols.name = "Stakes"
+	cols.vertical = not beside
+	cols.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	cols.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	cols.add_theme_constant_override("separation", UiKit.Space.ROOM if beside else UiKit.GAP)
+	for side in [["Gain", "Gain", gain_when, gain], ["Cost", "Consequence", cost_when, cost]]:
+		if beside and cols.get_child_count() > 0:
+			var rule := ColorRect.new()
+			rule.color = UiKit.LINE
+			rule.custom_minimum_size = Vector2(1, 0)
+			rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			cols.add_child(rule)
+		var ink := UiKit.stake_ink(str(side[1]))
+		var col := UiKit.vbox(UiKit.Space.THIN)
+		col.name = str(side[0])
+		col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		col.size_flags_stretch_ratio = 1.0
+		cols.add_child(col)
+		# When it holds goes beside the heading, or under it where there is no room.
+		var head := HFlowContainer.new()
+		head.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		head.add_theme_constant_override("h_separation", UiKit.Space.CLOSE)
+		head.add_theme_constant_override("v_separation", 0)
+		var mark := UiKit.line(str(side[1]), UiKit.SECONDARY, ink, true)
+		mark.name = "Mark"
+		head.add_child(mark)
+		if str(side[2]) != "":
+			var when := UiKit.line(str(side[2]), UiKit.SECONDARY, UiKit.TEXT)
+			when.name = "Holds"
+			head.add_child(when)
+		col.add_child(head)
+		for s in side[3]:
+			col.add_child(stake(str(s[0]), str(s[1]), str(s[2]), ink))
+	return cols
+
+
 ## A line of facts in one row, each a word in MUTED and its figure in bold TEXT
 ## ("Durability 77   Endurance 71"), going on to a second line rather than cutting.
 ## `facts` is [[word, figure], ...]; each pair is named "Fact".
@@ -559,6 +636,26 @@ class Bullet extends Control:
 
 	func _draw() -> void:
 		draw_rect(Rect2(0, roundf(size.y / 2.0 - 3.0), 6, 6), ink)
+
+
+## How much more or less a thing counts, drawn: a mark in the middle, a bar to its right
+## for more and to its left for less. Half as much again (or half as much) fills its side.
+class Swing extends Control:
+	## -1 (half as much, or less) to 1 (half as much again, or more).
+	var share := 0.0
+
+	func _init(mult := 1.0) -> void:
+		share = clampf((mult - 1.0) / 0.5, -1.0, 1.0)
+		custom_minimum_size = Vector2(56, 9)
+		size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func _draw() -> void:
+		var mid := roundf(size.x / 2.0)
+		draw_rect(Rect2(Vector2.ZERO, size), UiKit.INK)
+		var w := absf(share) * (mid - 1.0)
+		draw_rect(Rect2(mid if share > 0.0 else mid - w, 0, w, size.y), UiKit.label_ink())
+		draw_rect(Rect2(mid - 1.0, -3, 2, size.y + 6), UiKit.TEXT)
 
 
 ## A sheet's foot: what to know before you press (`words`, or null) and its buttons,
