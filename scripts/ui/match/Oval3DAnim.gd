@@ -200,8 +200,8 @@ const PULL_STAND := 0.2        # m: standing, a foot this far off its place step
 const STEP_TIME := 0.22        # s: one shuffle step
 ## How high (m) the foot comes off the turf in that step.
 const STEP_LIFT := 0.06        # m: how high the foot comes off the turf in that step
-## Backing off or side-stepping, the swinging foot skims 0 to 2 cm over the turf, so its height does
-## not tell it from the planted one: held, it was dragged along out in front of him. How it moves does.
+## Walking, backing off or side-stepping, the swinging foot skims 0 to 5 cm over the turf, so its height does
+## not tell it from the planted one: held, it was dragged along up to 38 cm off the clip's. How it moves does.
 ## A planted foot all but stands still on the turf, mostly within 0.4 of his pace; a swinging one passes
 ## over it at his pace and more (every such clip, measured 2026-12-22). Up to this share of it is planted.
 const SWUNG := 0.5
@@ -1371,11 +1371,11 @@ func _round(i: int, pos: Vector2, pull: Vector2, step_len: float) -> void:
 
 ## Hold the pose he is in now, to ease out of over BLEND (_ease).
 func _snap(i: int, p: Dictionary) -> void:
-	# Still easing out of a clip: he goes on from the pose he is drawn in, not from the stand or run he had
+	# Still easing out of a clip or a gait: he goes on from the pose he is drawn in, not from the one he had
 	# hardly begun (out of a standing kick he stood bolt upright in one frame, his feet 1.3 m apart from
-	# where they were, measured 2026-12-22).
-	var old: Dictionary = _blend[i]
-	var easing: bool = not old.is_empty() and (str(old["src"]) == "" or old.has("pace"))
+	# where they were, measured 2026-12-22; from the run to backing off to the run in a tenth of a second a
+	# boot jumped 72 cm, 2026-12-23).
+	var easing: bool = not (_blend[i] as Dictionary).is_empty()
 	var skel: Skeleton3D = p["skel"]
 	var rots := []
 	for b in range(skel.get_bone_count()):
@@ -1476,11 +1476,11 @@ func _plant(i: int, p: Dictionary, dt: float, standing: bool) -> void:
 			if off > worst:
 				worst = off
 				stepper = f
-	# The way he goes, in a gait that does not carry him the way he faces (SWUNG); none otherwise.
+	# The way he goes (SWUNG); none standing.
 	# Both this and the foot's own way below are on the ground, which itself turns round as the ends change.
 	var way := Vector3.ZERO
 	var pace := maxf((_pace[i] as Vector2).length(), WALK_FROM)
-	if not standing and float(GAIT_WAY.get(str((p["anim"] as AnimationPlayer).current_animation), 0.0)) != 0.0:
+	if not standing:
 		way = Vector3((_pace[i] as Vector2).x, 0.0, (_pace[i] as Vector2).y).normalized()
 	var to_him := node.global_transform.affine_inverse()
 	for f in range(2):
@@ -1542,8 +1542,16 @@ func _plant(i: int, p: Dictionary, dt: float, standing: bool) -> void:
 		var w := float(lk["w"])
 		if w <= 0.0:
 			continue
-		var want := q.lerp(at, w)
-		_reach(skel, g, leg, want - q, wrapf(float(lk["yaw"]) - node.rotation.y, -PI, PI) * w)
+		var turned := wrapf(float(lk["yaw"]) - node.rotation.y, -PI, PI)
+		if standing or w >= 1.0:
+			_reach(skel, g, leg, q.lerp(at, w) - q, turned * w)
+			continue
+		# He lifts off a near straight leg, where the last 2 cm of the way back to the clip threw his knee 6: the
+		# leg's joints are handed back, not the foot.
+		var clip := range(3).map(func(k: int) -> Quaternion: return skel.get_bone_pose_rotation(leg[k]))
+		_reach(skel, g, leg, at - q, turned)
+		for k in range(3):
+			skel.set_bone_pose_rotation(leg[k], (clip[k] as Quaternion).slerp(skel.get_bone_pose_rotation(leg[k]), w))
 
 
 ## Foot f's lowest in his run loop (average build), with the sprint's share of it laid over.

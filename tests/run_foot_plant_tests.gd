@@ -1,9 +1,9 @@
 extends SceneTree
 ## godot --headless --fixed-fps 60 --path . --script tests/run_foot_plant_tests.gd
 ## The foot plant of the 3D match (Oval3DAnim._plant and _reach) on men backing away from the ball, side-stepping
-## and running at it, each alone on a set line (no match is played). Going backwards the swinging foot skims the
-## turf: held as if planted, it was dragged along in front of him and his knee snapped, up to 21 cm in one picture past
-## the clip's own, once a stride (22 Dec 2026). What is drawn is measured: the knee against the clip's own (the same men with
+## and running at it, each alone on a set line (no match is played). At a walk, any way he goes, the swinging foot
+## skims the turf: held as if planted, it was dragged along with him and his knee snapped, up to 21 cm in one picture
+## past the clip's own, once a stride (22 Dec 2026). What is drawn is measured: the knee against the clip's own (the same men with
 ## no foot held), the side it bends to and the foot.
 ## Seeded by design: the match behind the 36 men is seed 31 and every line here is written out.
 
@@ -13,13 +13,17 @@ const FRAMES := 240
 ## half round in the second and fourth quarters), m a knee may move in one picture over the clip's own].
 const GROUNDS := [["first quarter", 60, 1.0, 0.05], ["second quarter", 60, -1.0, 0.05],
 		["30 pictures a second", 30, -1.0, 0.08]]
-## Seconds left out at the start: every man is put straight to his pace from a stand.
-const START := 0.5
+## Seconds left out at the start: every man is put straight to his pace from a stand, and the quicker ones go through
+## the slow gait on the way.
+const START := 1.0
 ## The lines, m/s: straight back from the ball, towards it, and across it.
 ## None on 0.6 (Oval3DAnim.WALK_FROM): there rounding picks whether he walks or stands and shuffles his feet.
 const BACK := [0.65, 0.7, 0.9, 1.1, 1.3, 1.5, 1.8, 2.0, 2.2, 2.4, 2.5]
-const FORWARD := [1.5, 3.0, 5.0, 7.0]
-const ACROSS := [0.8, 1.1, 1.5, 2.0]
+const FORWARD := [0.7, 1.1, 1.5, 2.0, 3.0, 5.0, 7.0]
+const ACROSS := [0.8, 1.1, 1.5, 2.0, 2.6, 2.8]
+## At a jog and faster (m/s) his own knee goes up to 12 cm in a picture, and may go this much further over it (m).
+const JOG := 4.0
+const JOG_OVER := 0.01
 ## m: the furthest a knee may sit behind the line from hip to ankle (a foot turned out puts it a little behind).
 const KNEE_BEHIND := 0.045
 ## m/s: the most a held foot slides, on average. Walking forward the clip's own stride slides 0.12 (22 Dec 2026).
@@ -27,6 +31,15 @@ const SLIDE := 0.1
 const SLIDE_FORWARD := 0.15
 ## The least share of the pictures each foot is held on the turf: the plant is doing its work.
 const HELD := 0.1
+## Men sent back the way they came, each a picture later than the last so that every part of the stride is met: m/s, the
+## picture the first one turns, and the pictures played. Each backs off for a tenth of a second on the way.
+const TURN_PACE := 5.4
+const TURN_AT := 60
+const TURN_FRAMES := 170
+## The most a knee may bend and straighten again (degrees, whichever is less) in one picture and the next, and the most
+## a boot may move off his hip in one (m), as he turns.
+const SNAP := 20.0
+const BOOT_JUMP := 0.5
 const LEGS := [["thigh_l", "calf_l", "foot_l", "ball_l"], ["thigh_r", "calf_r", "foot_r", "ball_r"]]
 
 var _checks := 0
@@ -52,10 +65,12 @@ func _run() -> void:
 	_stage()
 	await _play()
 	_t("_test_the_game_s_own_clips_are_measured")
+	_t("_test_each_man_goes_the_way_he_was_put")
 	_t("_test_the_knee_does_not_jump")
 	_t("_test_the_knee_stays_in_front_of_the_leg")
 	_t("_test_a_held_foot_stays_put")
 	_t("_test_both_feet_are_held_in_turn")
+	await _t("_test_a_man_sent_back_does_not_jump")
 	print(Ran.line("Foot plant", self))
 	quit(0 if _failures.is_empty() else 1)
 
@@ -175,7 +190,8 @@ func _leg(oval, i: int, side: int) -> Dictionary:
 	var knee: Vector3 = (at[1] as Vector3) - (at[0] as Vector3)
 	var front := ((oval.players[i]["node"] as Node3D).global_basis * Vector3.BACK).normalized()
 	var lock: Dictionary = oval.anim._feet[i][side]
-	return {"knee": knee, "behind": -(knee - line * knee.dot(line)).dot(front), "ball": at[3],
+	return {"bend": rad_to_deg(knee.angle_to((at[2] as Vector3) - (at[1] as Vector3))),
+			"boot": (at[3] as Vector3) - (at[0] as Vector3), "knee": knee, "behind": -(knee - line * knee.dot(line)).dot(front), "ball": at[3],
 			"held": not lock.is_empty() and float(lock["w"]) >= 1.0 and float(lock["step"]) < 0.0}
 
 
@@ -204,14 +220,23 @@ func _test_the_game_s_own_clips_are_measured() -> void:
 	_check(ResourceLoader.exists(path), "%s is not imported: run tools/epic_assets.sh fetch, then godot --import" % path)
 
 
-## Backing off and side-stepping: the knee moves as the clip has it.
+## A man too quick for a side-step turns and jogs, and then nothing below is about stepping sideways.
+func _test_each_man_goes_the_way_he_was_put() -> void:
+	var ways: Dictionary = load("res://scripts/ui/match/Oval3DAnim.gd").GAIT_WAY
+	for i in range(_men.size()):
+		var clip := str((_grounds[0]["oval"].players[i]["anim"] as AnimationPlayer).current_animation)
+		_check((float(ways.get(clip, 0.0)) == 0.0) == (str(_men[i]["way"]) == "forward"), "%s: he is in the %s" % [
+				_name(_grounds[0], i), clip])
+
+
+## The knee moves as the clip has it.
 func _test_the_knee_does_not_jump() -> void:
 	for g in _grounds:
 		for i in range(_men.size()):
-			if str(_men[i]["way"]) != "forward":
-				var jump := float(g["drawn"][i]["jump"])
-				_check(jump < float(g["over"]), "%s: a knee moved %.1f cm more than the clip's in one picture, over %.0f" % [
-						_name(g, i), 100.0 * jump, 100.0 * float(g["over"])])
+			var jump := float(g["drawn"][i]["jump"])
+			var over := float(g["over"]) + (JOG_OVER if float(_men[i]["speed"]) > JOG else 0.0)
+			_check(jump < over, "%s: a knee moved %.1f cm more than the clip's in one picture, over %.0f" % [
+					_name(g, i), 100.0 * jump, 100.0 * over])
 
 
 func _test_the_knee_stays_in_front_of_the_leg() -> void:
@@ -237,3 +262,49 @@ func _test_both_feet_are_held_in_turn() -> void:
 				var share := float(g["drawn"][i]["held"][side]) / (FRAMES - int(START * int(g["rate"])))
 				_check(share > HELD, "%s: his %s foot is held in %.0f%% of the pictures, under %.0f" % [_name(g, i),
 						["left", "right"][side], 100.0 * share, 100.0 * HELD])
+
+
+## A gait that gives way to another before he has eased into it: he goes on from the pose he is drawn in. He went on from
+## the gait he had hardly begun, and a boot jumped 72 cm in one picture, his leg pulled out straight after it (23 Dec
+## 2026).
+func _test_a_man_sent_back_does_not_jump() -> void:
+	var men := _men
+	_men = []
+	var g := _ground("sent back", 60, 1.0, 0.0)
+	var tokens: Array = g["director"].tokens
+	var bends := []
+	var boots := []
+	for i in range(tokens.size()):
+		_put(g["director"], i, Vector2(-54.0 + 3.0 * i, 0.0), Vector2(0.0, TURN_PACE))
+		_men.append({"way": "sent back", "speed": TURN_PACE})
+		bends.append([[], []])
+		boots.append([[], []])
+	g["oval"].sync(0.0)
+	for f in range(TURN_FRAMES):
+		await process_frame
+		for i in range(tokens.size()):
+			if f == TURN_AT + i:
+				tokens[i]["vel"] = Vector2(0.0, -TURN_PACE)
+		_picture(g)
+		for i in range(tokens.size()):
+			for side in range(2):
+				var leg: Dictionary = g["now"][_key(i, side)]
+				bends[i][side].append(leg["bend"])
+				boots[i][side].append(leg["boot"])
+	_check(tokens.size() == 36, "%d men are sent back, not 36" % tokens.size())
+	for i in range(tokens.size()):
+		var snap := 0.0
+		var jump := 0.0
+		for side in range(2):
+			var bend: Array = bends[i][side]
+			for f in range(TURN_AT + i, TURN_FRAMES - 1):
+				var out := float(bend[f]) - float(bend[f - 1])
+				var back := float(bend[f]) - float(bend[f + 1])
+				if out * back > 0.0:
+					snap = maxf(snap, minf(absf(out), absf(back)))
+				jump = maxf(jump, (boots[i][side][f] as Vector3).distance_to(boots[i][side][f - 1]))
+		_check(snap < SNAP, "man %d sent back: a knee went %.0f degrees and back in one picture, over %.0f" % [i, snap, SNAP])
+		_check(jump < BOOT_JUMP, "man %d sent back: a boot moved %.0f cm off his hip in one picture, over %.0f" % [i,
+				100.0 * jump, 100.0 * BOOT_JUMP])
+	_men = men
+	g["oval"].queue_free()
