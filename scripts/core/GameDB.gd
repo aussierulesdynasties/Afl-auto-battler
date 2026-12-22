@@ -1918,11 +1918,11 @@ func season_kit(code: String, year: int) -> Dictionary:
 
 
 ## Every club's current home guernsey for the 3D match player (tools/kits/kits_today.py draws
-## both from tools/kits/kits_today.txt): code -> {cell, collar, collar_cm, armholes, armholes_cm, shorts},
+## both from tools/kits/kits_today.txt): code -> {cell, collar, collar_cm, armholes, armholes_cm, shorts, colours},
 ## a binding's colour Color(0, 0, 0, 0) where the guernsey has none.
 const KITS_TODAY_CSV := "res://data/kits_today.csv"
 ## The picture of every current home guernsey.
-const KITS_TODAY_ATLAS := "res://assets/oval3d/kits_today.png"
+const KITS_TODAY_ATLAS := "res://assets/oval3d/kits_today_edges.png"
 ## The current guernsey atlas's cells a row.
 const KITS_TODAY_PER_ROW := 4
 ## KITS_TODAY_CSV once read (_today_kits); null before.
@@ -1945,7 +1945,12 @@ func _read_kits(path: String) -> Dictionary:
 	if FileAccess.file_exists(path):
 		for r in _read_dicts(path):
 			var trim := func(c: String) -> Color: return Color.from_string(c, Color(0, 0, 0, 0)) if c != "" else Color(0, 0, 0, 0)
-			out[str(r["code"])] = {"cell": int(r["cell"]), "collar": trim.call(str(r.get("collar", ""))),
+			# The cloth's colours, one a channel of the club's picture; clear where it has fewer than four.
+			var colours: Array[Color] = []
+			var named := str(r.get("colours", "")).split(";", false)
+			for k in 4:
+				colours.append(trim.call(named[k]) if k < named.size() else Color(0, 0, 0, 0))
+			out[str(r["code"])] = {"cell": int(r["cell"]), "colours": colours, "collar": trim.call(str(r.get("collar", ""))),
 					"collar_cm": float(str(r.get("collar_cm", "0"))), "armholes": trim.call(str(r.get("armholes", ""))),
 					"armholes_cm": float(str(r.get("armholes_cm", "0"))), "shorts": trim.call(str(r.get("shorts", ""))),
 					"number": trim.call(str(r.get("number", ""))), "number_edge": trim.call(str(r.get("number_edge", "")))}
@@ -1957,7 +1962,7 @@ func _read_kits(path: String) -> Dictionary:
 ## same cells, in its own atlas. A club with none (Sydney) is missing.
 const KITS_CLASH_CSV := "res://data/kits_clash.csv"
 ## The picture of every clash guernsey.
-const KITS_CLASH_ATLAS := "res://assets/oval3d/kits_clash.png"
+const KITS_CLASH_ATLAS := "res://assets/oval3d/kits_clash_edges.png"
 ## KITS_CLASH_CSV once read (club_clash_kit); null before.
 var _kits_clash = null
 ## KITS_CLASH_ATLAS once loaded (kits_clash_atlas).

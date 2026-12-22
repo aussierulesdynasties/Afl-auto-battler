@@ -1040,7 +1040,8 @@ func _kit(kit: Dictionary) -> ShaderMaterial:
 	var atlas: Texture2D = GameDB.kits_clash_atlas() if today.get("clash", false) else GameDB.kits_today_atlas()
 	if not today.is_empty() and atlas != null:
 		m.set_shader_parameter("kit_design", [float(100 + int(today["cell"]))])
-		m.set_shader_parameter("kit_atlas", atlas)
+		m.set_shader_parameter("kit_edges", atlas)
+		m.set_shader_parameter("kit_colours", today["colours"])
 		m.set_shader_parameter("kit_grid", GameDB.kits_today_grid())
 		m.set_shader_parameter("kit_collar", today["collar"])
 		m.set_shader_parameter("kit_arms", today["armholes"])
@@ -1869,6 +1870,13 @@ const EDGE_MASK := (Mesh.ARRAY_FORMAT_CUSTOM_MASK << Mesh.ARRAY_FORMAT_CUSTOM1_S
 const FAR := 1.0
 ## CUSTOM1.w on the skin round the neck and armholes (1 the guernsey, 0.5 the shorts).
 const SKIN := 0.3
+## Skin round the armholes is drawn as if a little further from the camera (oval3d_player.gdshader, TUCK_M), so a
+## moving shoulder never shows through the guernsey lying on it: added to SKIN, TUCK all under the cloth, nothing from
+## TUCK_REACH metres out along the arm.
+const TUCK := 0.09
+const TUCK_REACH := 0.035
+## A skin point's UV.x below this: under the cloth (tools/kits/guernsey3d/armhole.py).
+const TUCKED := -3.0
 static var _edged := {}
 
 
@@ -2050,6 +2058,8 @@ static func _kit_edges(m: Mesh) -> Mesh:
 		if pts[v].y > low - 0.01 and _nearest_arm(pts[v], arms).y < _inside(pts[v], neck).y:
 			cut[v] = true
 	var mid := _depth_middle(gv)
+	# The skin's own pattern coordinates mark the skin the club's cut carries on under the cloth (armhole.py).
+	var tucked: PackedVector2Array = am.surface_get_arrays(ks)[Mesh.ARRAY_TEX_UV] if ks >= 0 else PackedVector2Array()
 	# The points from i0 to i1 (_in_blocks measures a surface in blocks side by side).
 	var measure := func(vs: PackedVector3Array, kind: float, i0: int, i1: int) -> Array:
 		var out := PackedFloat32Array()
@@ -2071,8 +2081,10 @@ static func _kit_edges(m: Mesh) -> Mesh:
 					# has a neck point nearest whose way in runs away from it and read as outside the
 					# neck, so the collar drew a patch over the shoulder blade (2026-11-22, the clash
 					# collars); the same down the side seam below the armpit.
-					e.x = n.x + float(neck["out"]) if n.y < BIND_REACH else FAR
-					e.y = r.x if r.y < BIND_REACH else FAR
+					# Beyond it the distance stays at the reach: a jump to FAR made the band's edge metres wide
+					# there, and it drew as a dotted line of the collar's colour over the shoulder.
+					e.x = minf(n.x + float(neck["out"]), BIND_REACH) if n.y < BIND_REACH else BIND_REACH
+					e.y = minf(r.x, BIND_REACH) if r.y < BIND_REACH else BIND_REACH
 				elif n.y < SKIN_REACH:
 					# Round the armholes the model's own edge is the line (re-cut smooth in the
 					# model): skin there stays skin, and only the neck's line counts.
@@ -2098,6 +2110,10 @@ static func _kit_edges(m: Mesh) -> Mesh:
 					e = Vector4(-SKIN_REACH, -SKIN_REACH, FAR, SKIN)
 			elif kind == SKIN:
 				e = Vector4(-SKIN_REACH, -SKIN_REACH, FAR, SKIN)
+			if kind == SKIN and p.y > low - 0.06:
+				var t := _nearest_arm(p, arms)
+				e.w += TUCK * (lerpf(0.5, 1.0, smoothstep(0.0, 0.02, t.y)) if tucked.size() > i and tucked[i].x < TUCKED
+						else 0.5 * (1.0 - smoothstep(0.0, TUCK_REACH, t.y)))
 			if kind != SKIN and p.y < hem_top + 0.06:
 				e.z = p.y - level
 			out[i * 4] = e.x
@@ -2121,11 +2137,56 @@ static func _kit_edges(m: Mesh) -> Mesh:
 			a[Mesh.ARRAY_CUSTOM1] = both[0]
 			a[Mesh.ARRAY_CUSTOM2] = both[1]
 			flags = (flags & ~EDGE_MASK) | EDGE_FORMAT
+			if s == gs:
+				_line(a, bsa, arms, low)
 		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, bsa, {}, flags)
 		out.surface_set_material(s, am.surface_get_material(s))
 		out.surface_set_name(s, am.surface_get_name(s))
 	_edged[m] = out
 	return out
+
+
+## How far in from the armholes the guernsey has an inside (m).
+const LINING := 0.16
+
+## The guernsey is one layer of cloth, drawn from outside only, so under a raised arm the far side of the armhole
+## was missing. Near the armholes its faces are drawn again from inside (a: the guernsey's arrays, bsa: its morphs').
+static func _line(a: Array, bsa: Array, arms: Array, low: float) -> void:
+	var vs: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+	var idx: PackedInt32Array = a[Mesh.ARRAY_INDEX]
+	var count := vs.size()
+	var near := PackedByteArray()
+	near.resize(count)
+	for i in range(count):
+		near[i] = 1 if vs[i].y > low - LINING and _nearest_arm(vs[i], arms).y < LINING else 0
+	var copy := {}
+	var from := PackedInt32Array()
+	var more := PackedInt32Array()
+	for f in range(0, idx.size(), 3):
+		if near[idx[f]] + near[idx[f + 1]] + near[idx[f + 2]] < 3:
+			continue
+		for c: int in [0, 2, 1]:
+			var i := idx[f + c]
+			if not copy.has(i):
+				copy[i] = count + from.size()
+				from.append(i)
+			more.append(copy[i])
+	idx.append_array(more)
+	a[Mesh.ARRAY_INDEX] = idx
+	var sets := [a]
+	sets.append_array(bsa)
+	for one: Array in sets:
+		for ch in range(one.size()):
+			if one[ch] == null or ch == Mesh.ARRAY_INDEX:
+				continue
+			var arr: Variant = one[ch]
+			var n: int = arr.size() / count
+			if n == 0:
+				continue
+			for i in from:
+				for q in range(n):
+					arr.append(-arr[i] if ch == Mesh.ARRAY_NORMAL else arr[i * n + q])
+			one[ch] = arr
 
 
 ## Taubin passes that ease the knit's surface once it hangs.
@@ -2525,6 +2586,16 @@ static var _lods := {}
 static var player_lods := true
 
 
+## The first two of each point's floats in f (a CUSTOM channel of n points), as coordinates.
+static func _pairs(f: PackedFloat32Array, n: int) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	out.resize(n)
+	var k := f.size() / maxi(1, n)
+	for i in range(n):
+		out[i] = Vector2(f[i * k], f[i * k + 1])
+	return out
+
+
 ## `m` with its far detail levels made again. The import made them, but the body is rebuilt at
 ## load (club_body, _skull, _kit_edges) and a rebuilt mesh keeps only its full detail, so every
 ## player was drawn whole at any distance and in every shadow band. Same corners and attributes:
@@ -2537,9 +2608,29 @@ static func _lodded(m: Mesh) -> Mesh:
 	var am := m as ArrayMesh
 	var out: Mesh = m
 	if am != null:
-		var im := ImporterMesh.from_mesh(am)
+		# The simpler shapes are made on a copy whose skin carries the skin maps' own coordinates (CUSTOM0) as its UV:
+		# the simplifier joins points that agree in UV, and on the kit's UV it joined the two sides of the skin maps'
+		# seams, so a strip of the wrong skin ran down the back of every arm.
+		var im := ImporterMesh.new()
+		for s in range(am.get_surface_count()):
+			var a := am.surface_get_arrays(s)
+			if _surface_name(am, s) == SKIN_SURFACE and a[Mesh.ARRAY_CUSTOM0] != null:
+				a[Mesh.ARRAY_TEX_UV] = _pairs(a[Mesh.ARRAY_CUSTOM0], (a[Mesh.ARRAY_VERTEX] as PackedVector3Array).size())
+			im.add_surface(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, am.surface_get_material(s), "", _custom_format(am, s))
 		im.generate_lods(60.0, 25.0, [])
-		out = im.get_mesh()
+		var lod := ArrayMesh.new()
+		lod.blend_shape_mode = am.blend_shape_mode
+		for b in range(am.get_blend_shape_count()):
+			lod.add_blend_shape(am.get_blend_shape_name(b))
+		for s in range(am.get_surface_count()):
+			var far := {}
+			for l in range(im.get_surface_lod_count(s)):
+				far[im.get_surface_lod_size(s, l)] = im.get_surface_lod_indices(s, l)
+			lod.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, am.surface_get_arrays(s),
+					am.surface_get_blend_shape_arrays(s), far, _custom_format(am, s))
+			lod.surface_set_material(s, am.surface_get_material(s))
+			lod.surface_set_name(s, am.surface_get_name(s))
+		out = lod
 	_lods[m] = out
 	return out
 
@@ -2722,7 +2813,14 @@ static func _inside(p: Vector3, l: Dictionary) -> Vector3:
 			bi = i
 	var into: PackedVector3Array = l["into"]
 	var bow: PackedVector3Array = l["bow"]
-	return Vector3((p - bow[bi]).dot(into[bi]), sqrt(bd), sm[bi].z)
+	# The true distance to the line, not to its nearest point: measured along one point's own way in, a binding's far
+	# edge ran in steps where the neck turns over the shoulder.
+	var x := (p - bow[bi]).dot(into[bi])
+	var n := sm.size()
+	var near := INF
+	for k: int in [bi, (bi - 1 + n) % n]:
+		near = minf(near, p.distance_to(Geometry3D.get_closest_point_to_segment(p, sm[k], sm[(k + 1) % n])))
+	return Vector3(maxf(x, near) if x > 0.003 else x, sqrt(bd), sm[bi].z)
 
 
 ## _inside against the nearer armhole, x measured from its drawn edge (see _edge_loop's "out").
