@@ -33,6 +33,10 @@ const CLIP_PRESSED := 7
 const CASES := [["pass", 0.9, 5.0, 5.0], ["abreast", 1.25, 7.0, 7.0], ["head on", 0.0, 5.0, 5.0],
 	["shoulder", 0.3, 5.0, 5.0], ["standing", 0.1, 5.0, 0.0], ["pressed", 1.2, 5.0, 5.0],
 	["clip", 1.2, 5.6, 5.6], ["clip, pressed", 1.2, 5.6, 5.6]]
+## Leg joints: [the bone above, the bone below, the bone at its far end, deg a touch may bend or turn it off the clip any
+## way (Oval3DBodies.BEND, and 15 for what the clip itself moves in the picture)]. A knee only bends: 15 deg round or past
+## straight.
+const JOINTS := [["pelvis", "thigh", "calf", 60.0], ["thigh", "calf", "foot", 15.0], ["calf", "foot", "ball", 45.0]]
 ## Bones measured, and the bodies as they are drawn: [bone, end bone, radius m] (Oval3DBodies.PARTS).
 const BONES := ["pelvis", "spine_03", "neck_01", "head", "thigh_l", "calf_l", "foot_l", "ball_l", "thigh_r", "calf_r",
 	"foot_r", "ball_r", "upperarm_l", "lowerarm_l", "hand_l", "upperarm_r", "lowerarm_r", "hand_r"]
@@ -57,6 +61,8 @@ var _astray := {}
 ## Per man, per picture: whether his bodies are on. Per clip case: the first picture after its clip, and how far his hips
 ## were from the spot it began at when it ended (m).
 var _on := {}
+## Per man, per picture: his leg joints as his clip has them and as they are drawn (Clip.joints).
+var _bent := {}
 var _ended := {}
 var _reach := {}
 
@@ -69,8 +75,35 @@ class Clip:
 	var shapes: Array = []
 	var at := PackedVector3Array()
 
+	var legs: Array = []
+
 	func _process_modification_with_delta(_delta: float) -> void:
 		at = read()
+		legs = joints()
+
+	## Per leg joint: the turn of the bone below in the frame of the bone above, the way that bone runs in its own frame,
+	## and for a knee the way the shin faces in it (from how he stands; zero for the others).
+	func joints() -> Array:
+		var skel := get_skeleton()
+		var out := []
+		for side: String in ["_l", "_r"]:
+			for j: Array in JOINTS:
+				var over := skel.find_bone(j[0] if j[0] == "pelvis" else j[0] + side)
+				var bone := skel.find_bone(j[1] + side)
+				var end := skel.find_bone(j[2] + side)
+				var turn := skel.get_bone_global_pose(over).basis.get_rotation_quaternion().inverse() \
+						* skel.get_bone_global_pose(bone).basis.get_rotation_quaternion()
+				var rest := skel.get_bone_global_rest(bone).affine_inverse()
+				var along := (rest * skel.get_bone_global_rest(end).origin).normalized()
+				var front := Vector3.ZERO
+				if j[1] == "calf":
+					front = rest * skel.get_bone_global_rest(skel.find_bone("ball" + side)).origin
+					front = (front - along * front.dot(along)).normalized()
+				# (The way the bone above runs, in its own frame: his thigh from hip to knee.)
+				var down := (skel.get_bone_global_rest(over).affine_inverse()
+						* skel.get_bone_global_rest(bone).origin).normalized()
+				out.append([turn, along, front, down])
+		return out
 
 	## Where each bone is, then both ends of each part.
 	func read() -> PackedVector3Array:
@@ -100,6 +133,7 @@ func _run() -> void:
 		_t("_test_untouched_men_are_not_pushed")
 		_t("_test_bodies_part")
 		_t("_test_no_arm_goes_into_his_own_trunk")
+		_t("_test_no_leg_bends_the_way_no_leg_goes")
 		_t("_test_a_clip_ends_beside_another_man")
 		_t("_test_bodies_are_on_by_where_men_are")
 		_t("_test_men_who_meet_are_pushed_apart")
@@ -212,8 +246,11 @@ func _play(sign: float) -> void:
 		_push[i] = []
 		_astray[i] = []
 		_on[i] = []
+		_bent[i] = []
 		var last := {}
-		skel.skeleton_updated.connect(func(): last["at"] = clip.read())
+		skel.skeleton_updated.connect(func():
+			last["at"] = clip.read()
+			last["legs"] = clip.joints())
 		clip.set_meta("last", last)
 	for f in range(FRAMES):
 		await process_frame
@@ -222,6 +259,7 @@ func _play(sign: float) -> void:
 				_clip[i].append(clips[i].at)
 				_drawn[i].append(clips[i].get_meta("last")["at"])
 				_on[i].append(_director.bodied.has(i))
+				_bent[i].append([clips[i].legs, clips[i].get_meta("last")["legs"]])
 		if f == PART:
 			_umpire_moved = Vector2(umpire.position.x - 56.0, umpire.position.z)
 			go[_runner] = Vector2(0.0, 5.0 if (_director.tokens[_runner]["pos"] as Vector2).y > umpire.position.z else -5.0)
@@ -383,6 +421,35 @@ func _test_no_arm_goes_into_his_own_trunk() -> void:
 			for i in _men[c]:
 				worst = maxf(worst, _in_himself(_drawn[i][f]) - maxf(_in_himself(_clip[i][f]), 0.0))
 		_check(worst < 0.04, "%s: no arm is drawn into the man's own trunk (%.1f cm in)" % [CASES[c][0], worst * 100.0])
+
+
+## A touch may push a leg off his clip, never round at the knee, back past straight, or a foot back on its shin.
+func _test_no_leg_bends_the_way_no_leg_goes() -> void:
+	for k in range(JOINTS.size()):
+		var knee: bool = JOINTS[k][1] == "calf"
+		var most := 0.0
+		var past := 0.0
+		for c in [HEAD_ON, SHOULDER, STANDING, PRESSED, CLIP_PRESSED]:
+			for i in _men[c]:
+				for f in range(FRAMES - 1):
+					for n in [k, k + JOINTS.size()]:
+						var clip: Array = _bent[i][f][0][n]
+						var drawn: Array = _bent[i][f][1][n]
+						var off: Quaternion = (clip[0] as Quaternion).inverse() * (drawn[0] as Quaternion)
+						var along: Vector3 = clip[1]
+						var round := absf(wrapf(2.0 * atan2(Vector3(off.x, off.y, off.z).dot(along), off.w), -PI, PI))
+						most = maxf(most, round if knee else maxf(round, (off * along).angle_to(along)))
+						if knee:
+							past = maxf(past, _past_straight(drawn) - maxf(_past_straight(clip), 0.0))
+		var what: String = {"thigh": "hip", "calf": "knee", "foot": "ankle"}[JOINTS[k][1]]
+		_check(rad_to_deg(most) < float(JOINTS[k][3]), "a touch turns no %s further than it goes (%.0f deg)" % [what, rad_to_deg(most)])
+		if knee:
+			_check(rad_to_deg(past) < float(JOINTS[k][3]), "a touch bends no knee back past straight (%.0f deg)" % rad_to_deg(past))
+
+
+## rad a knee (Clip.joints) is bent the wrong way: how far his hip is in front of the line of his shin.
+func _past_straight(knee: Array) -> float:
+	return asin(clampf(((knee[0] as Quaternion).inverse() * -(knee[3] as Vector3)).dot(knee[2]), -1.0, 1.0))
 
 
 ## As a clip ends he goes from the spot it began at to the one his hips are over, in one picture: drawn, he runs

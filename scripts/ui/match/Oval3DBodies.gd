@@ -56,9 +56,12 @@ const HELD := 60
 const CONTACTS := 16
 ## m a joint's place in the body above it may move (his spine bends, his shoulders lift) before its pin follows.
 const PIN_SLIP := 0.001
-## deg a touch may bend or twist his shoulder or his elbow off where his clip has it. Pinned only, a crash folded a
-## forearm the way no elbow goes, and his own body then held it there (23 Dec 2026).
-const BEND := 60.0
+## deg a touch may bend or twist a joint off where his clip has it, by the part below the joint. Pinned only, a crash
+## folded a forearm the way no elbow goes, spun a calf 145 deg round on its thigh and a foot back on its shin (23 Dec
+## 2026). Hip and ankle: the least they turn either way in the AAOS normal ranges (hip 45, ankle 30 between them).
+const BEND := {"upperarm": 60.0, "lowerarm": 60.0, "thigh": 45.0, "foot": 30.0}
+## deg his knee bends at most, and it only bends: never past straight, to a side, or round (AAOS: 0 to 135).
+const KNEE := 135.0
 
 
 ## One body of a man: a PARTS row. Its own frame sits at its middle (its centre of mass, where the
@@ -72,7 +75,10 @@ class Body:
 	## What was on it in the last tick, another man or his own trunk: [the place in its own frame, the way out, the part of
 	## his own trunk (null: another man), the place in that part's frame].
 	var faces: Array = []
-	## An arm's joint, that lets a touch bend it only so far (_hold_joints), and whether it is in play.
+	## Its joint to the body above it, that lets a touch bend it only so far (_hold_joints), and whether it is in play:
+	## how far any way (BEND, rad; 0: as far as it likes), or, a calf's, the knee's own axis in its frame.
+	var most := 0.0
+	var knee := Vector3.ZERO
 	var joint := RID()
 	var held := false
 	var bone := -1
@@ -324,6 +330,9 @@ func _build(p: Dictionary) -> Man:
 			over = skel.get_bone_parent(over)
 		b.up = int(of.get(over, -1))
 		b.above = part[0] == "spine_03" or part[0] == "head" or ARMS.has(part[0])
+		b.most = deg_to_rad(float(BEND.get(str(part[0]).left(-2), 0.0)))
+		if str(part[0]).begins_with("calf"):
+			b.knee = _knee(skel, str(part[0]).right(2))
 		of[bone] = m.bodies.size()
 		m.bodies.append(b)
 		if TRUNK.has(part[0]):
@@ -499,11 +508,12 @@ func _read(m: Man) -> void:
 	m.given = Vector2.ZERO
 
 
-## A touched man's shoulders and elbows bend no further than BEND from where his clip has them now, whichever way.
+## A touched man's joints bend no further than BEND from where his clip has them now, whichever way, and his knees as
+## knees do.
 func _hold_joints(m: Man) -> void:
 	var ps := PhysicsServer3D
 	for b in m.bodies:
-		if not b.arm:
+		if b.most == 0.0 and b.knee == Vector3.ZERO:
 			continue
 		if not m.touched:
 			if b.held:
@@ -513,13 +523,35 @@ func _hold_joints(m: Man) -> void:
 		if not b.joint.is_valid():
 			b.joint = ps.joint_create()
 		var over := m.bodies[b.up]
-		var x := b.half.normalized()
-		var y := x.cross(Vector3.FORWARD if absf(x.z) < 0.9 else Vector3.RIGHT).normalized()
-		var mine := Transform3D(Basis(x, y, x.cross(y)), -b.mid)
-		ps.joint_make_cone_twist(b.joint, over.rid, over.aim.affine_inverse() * (b.aim * mine), b.rid, mine)
-		ps.cone_twist_joint_set_param(b.joint, ps.CONE_TWIST_JOINT_SWING_SPAN, deg_to_rad(BEND))
-		ps.cone_twist_joint_set_param(b.joint, ps.CONE_TWIST_JOINT_TWIST_SPAN, deg_to_rad(BEND))
+		var along := b.half.normalized()
+		if b.knee != Vector3.ZERO:
+			var hinge := Transform3D(Basis(along, b.knee.cross(along), b.knee), -b.mid)
+			# How far his clip bends it: the engine's angle counts from there, the way the knee bends.
+			var bent := -(b.aim.basis.inverse() * (over.aim.basis * over.half)).signed_angle_to(along, b.knee)
+			ps.joint_make_hinge(b.joint, over.rid, over.aim.affine_inverse() * (b.aim * hinge), b.rid, hinge)
+			ps.hinge_joint_set_param(b.joint, ps.HINGE_JOINT_LIMIT_LOWER, -maxf(bent, 0.0))
+			ps.hinge_joint_set_param(b.joint, ps.HINGE_JOINT_LIMIT_UPPER, maxf(deg_to_rad(KNEE) - bent, 0.0))
+			ps.hinge_joint_set_flag(b.joint, ps.HINGE_JOINT_FLAG_USE_LIMIT, true)
+		else:
+			var y := along.cross(Vector3.FORWARD if absf(along.z) < 0.9 else Vector3.RIGHT).normalized()
+			var mine := Transform3D(Basis(along, y, along.cross(y)), -b.mid)
+			ps.joint_make_cone_twist(b.joint, over.rid, over.aim.affine_inverse() * (b.aim * mine), b.rid, mine)
+			ps.cone_twist_joint_set_param(b.joint, ps.CONE_TWIST_JOINT_SWING_SPAN, b.most)
+			ps.cone_twist_joint_set_param(b.joint, ps.CONE_TWIST_JOINT_TWIST_SPAN, b.most)
 		b.held = true
+
+
+## The axis of his knee on `side` ("_l", "_r") in his calf's own frame: across his shin and the way his toes point as he
+## stands. Turned the engine's way about it, the shin goes back.
+static func _knee(skel: Skeleton3D, side: String) -> Vector3:
+	var at := func(bone: String) -> Transform3D: return skel.get_bone_global_rest(skel.find_bone(bone + side))
+	var calf: Transform3D = at.call("calf")
+	var foot: Transform3D = at.call("foot")
+	var ball: Transform3D = at.call("ball")
+	var axis := (foot.origin - calf.origin).cross(ball.origin - foot.origin)
+	var own := calf.basis.orthonormalized().inverse() * axis
+	var along := (calf.basis.orthonormalized().inverse() * (foot.origin - calf.origin)).normalized()
+	return (own - along * own.dot(along)).normalized()
 
 
 ## What was on body `b` of his in the last tick (Body.faces); true if another man's body was.
