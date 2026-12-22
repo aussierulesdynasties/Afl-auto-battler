@@ -42,6 +42,7 @@ func run() -> void:
 	_t("_test_mid_goes_where_the_ball_will_be")
 	_t("_test_the_man_sooner_to_the_drop_goes_for_it")
 	_t("_test_he_keeps_running_for_a_ball_he_will_still_meet")
+	_t("_test_he_runs_after_a_ball_that_bounces_away")
 	_t("_test_he_and_the_ball_get_there_together")
 	_t("_test_he_does_not_slow_as_he_takes_it")
 	_t("_test_every_job_end_is_known")
@@ -1104,6 +1105,36 @@ func _test_he_keeps_running_for_a_ball_he_will_still_meet() -> void:
 		var out: Dictionary = mind.think(mid, w.view(mid), w.ground, dice)
 		_check(str(out["job"]) == "contest" and out.has("react_at") != same, "the ball lands %s: %s" % [
 				"where he was going" if same else "4 m away", str(out)])
+
+
+## A man after a ball that is getting away from him runs flat out, however often it bounces: each bounce is
+## something new, and none that takes it on ahead of him changes his run (DIR-2026-12-11-REACT, "only for a man
+## whose run it changes"). Two seconds after it goes past him he has run as far as he could have, but for the few
+## times a bounce kicks it off to one side (DIR-2026-12-09-BOUNCE).
+func _test_he_runs_after_a_ball_that_bounces_away() -> void:
+	var c := _slot_index("C")
+	var shares: Array = []
+	var bounced := 0
+	for s in 12:
+		var w = _after_the_hit([[c, Vector2(-6.0, 0.0)]])
+		if w == null:
+			return
+		w._dice.seed = WORLD_SEED + s
+		w.ball.launch(Vector3(-5.0, 0.0, 1.0), Vector3(12.0, 0.0, 3.0))
+		var mv = w.men[c]["move"]
+		var ran := 0.0
+		for n in 80:
+			var was: Vector2 = mv.pos
+			w.step()
+			ran += mv.pos.distance_to(was)
+			bounced += _just_now(w).filter(func(h): return str(h[0]) == "landing").size()
+			if int(w.ball.holder) >= 0:
+				break
+		_check(w.ok() and int(w.ball.holder) < 0, "he is after it for all 2 s: %s" % _said(w))
+		shares.append(ran / mv.covers_on(0.0, 80.0 * 0.025 - 0.25, mv.top, mv.tau))
+	shares.sort()
+	_check(_median(shares) > 0.97 and bounced >= 24, "in 2 s he runs %.2f of what he can in the middle of 12 (%.2f to %.2f), over %d bounces" % [
+			_median(shares), shares[0], shares[-1], bounced])
 
 
 ## A mid runs onto the ball, not to a place where he stands and waits for it: coming 3 to 6

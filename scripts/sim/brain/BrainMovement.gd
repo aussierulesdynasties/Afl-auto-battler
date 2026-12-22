@@ -15,7 +15,8 @@ extends RefCounted
 ##   0.7 s, after it happened, then runs straight at the new target (body.json
 ##   reaction_s, M-PC: "Keep current velocity for a reaction time, then run at
 ##   top speed"; DIR-2026-12-11-REACT: counted from the happening, only for a
-##   man whose run it changes). Something newer before he has answered it does
+##   man whose run it changes: a man chasing a ball that bounces on ahead of him
+##   runs on, _keeps_run). Something newer before he has answered it does
 ##   not start his 0.7 s again: he answers the first 0.7 s after it happened,
 ##   and the newer one 0.7 s after that did (_due). Re-reckoning where he is
 ##   going (set_target) never starts, restarts or stretches it;
@@ -100,6 +101,9 @@ var _due: Array[Answer] = []
 var _holds := false
 ## How fast his sprint curve has him going one step after a standstill, in m/s.
 var _first_step := 0.0
+## One step of his body, in s, and an arm's reach, in m (_keeps_run).
+var _step_s := NAN
+var _reach := NAN
 
 
 ## A man with Speed rating `speed_rating` standing at `at`.
@@ -119,7 +123,11 @@ func _init(speed_rating: float, data: BrainData, at: Vector2) -> void:
 		problems.append("movement: no sourced reaction_s or think_s")
 	if is_nan(bend) or bend <= 0.0 or is_nan(brake) or brake <= 0.0:
 		problems.append("movement: no sourced bend_push_mps2 or braking_limit")
-	_first_step = top * (1.0 - exp(-data.need("move_step_s") / tau))
+	_step_s = data.need("move_step_s")
+	_reach = data.need("gather_reach")
+	if is_nan(_step_s) or _step_s <= 0.0 or is_nan(_reach):
+		problems.append("movement: no sourced move_step_s or gather_reach")
+	_first_step = top * (1.0 - exp(-_step_s / tau))
 	pos = at
 	target = at
 
@@ -154,7 +162,8 @@ func set_target(t: Vector2, with := Vector2.ZERO, change := Vector2.ZERO, within
 ## where he is going: he answers it reaction_s after it happened. Until then he
 ## carries his line, or, still answering something older, runs on with his
 ## answer to that once its own time is up. What he would answer no sooner than
-## this he never does. A target that does not change is no reaction; a man
+## this he never does. A target that does not change is no reaction, nor is one
+## that leaves his run as it was (_keeps_run); a man
 ## standing still has no line to carry, nor has one only being jostled where he
 ## stands: going no faster than a man is after his first step from a
 ## standstill. Nothing reacts before it happens: a negative `since_s` counts as
@@ -170,6 +179,8 @@ func react(t: Vector2, since_s: float, with := Vector2.ZERO, change := Vector2.Z
 			_holds = false
 		set_target(t, with, change, within, at_pace)
 		return
+	if _keeps_run(t, with, change, within, at_pace):
+		return
 	if _due.is_empty():
 		_holds = true
 	while not _due.is_empty() and _due[-1].left >= left:
@@ -178,6 +189,23 @@ func react(t: Vector2, since_s: float, with := Vector2.ZERO, change := Vector2.Z
 	a.left = left
 	_fill(a, t, with, change, within, at_pace)
 	_due.append(a)
+
+
+## Heads him for `t` (set_target's five) and says so when that leaves his run as it was: going there he is,
+## reaction_s after he sets off for it, within an arm's reach of where he would have been then anyway. A man after
+## a ball that bounces on ahead of him has the same run to make whichever bounce he is running to; one that kicks
+## off to the side turns him, and that he answers. False, with nothing changed, when it does change his run.
+func _keeps_run(t: Vector2, with: Vector2, change: Vector2, within: float, at_pace: float) -> bool:
+	var n := ceili((carry_left() + reaction_s) / _step_s - TIME_EPS)
+	var on := ahead(n, _step_s)
+	var was := [target, going, changing, near, pace]
+	if not _due.is_empty():
+		was = [_due[-1].target, _due[-1].going, _due[-1].changing, _due[-1].near, _due[-1].pace]
+	set_target(t, with, change, within, at_pace)
+	if ahead(n, _step_s).distance_to(on) <= _reach:
+		return true
+	set_target(was[0], was[1], was[2], was[3], was[4])
+	return false
 
 
 ## Where an answer has him going (set_target's own five).

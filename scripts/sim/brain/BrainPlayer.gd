@@ -909,7 +909,7 @@ func _trial_run(view: BrainView, ground: BrainGround, m: int, hit: float, at_hit
 		for p in [-1, 0, 1]:
 			for q in [-1, 0, 1]:
 				var share := (2.0 / 3.0 if p == 0 else 1.0 / 6.0) * (2.0 / 3.0 if q == 0 else 1.0 / 6.0)
-				var flies := (line + e * (sqrt(3.0) * along * p) + e.orthogonal() * (sqrt(3.0) * across * q)) / _react
+				var flies: Vector2 = (line + e * (sqrt(3.0) * along * p) + e.orthogonal() * (sqrt(3.0) * across * q)) / _react
 				var first := _a_hand_on(from - (at - runs * _react), flies - runs, float(_highs[m]))
 				var side := _side if first < INF else 0
 				for i in near:

@@ -202,6 +202,7 @@ func run() -> void:
 	_t("_test_ball_taken_from_the_air_and_off_the_ground")
 	_t("_test_no_one_faster_than_his_rated_top_speed")
 	_t("_test_reaction_from_the_happening")
+	_t("_test_a_run_left_as_it_was_is_no_reaction")
 	_t("_test_a_man_turns_as_real_players_do")
 	_t("_test_he_pulls_up_no_harder_than_a_man_can")
 	_t("_test_static_assign_matches_the_screen")
@@ -1013,6 +1014,49 @@ func _test_reaction_from_the_happening() -> void:
 	var target: Vector2 = same.target
 	same.react(target, 0.0)
 	_check(float(same.carry_left()) == 0.0, "a happening that does not change where he is going starts no reaction")
+
+
+## The 0.7 s is "only for a man whose run it changes" (DIR-2026-12-11-REACT). A man after a ball that bounces on
+## ahead of him has a new place to run to at every bounce and the same run to make: he speeds up all the way, as
+## one with nothing new to him does. One it kicks off to the side for answers that, 0.7 s after it, and goes then
+## for the place the bounces since have it at.
+func _test_a_run_left_as_it_was_is_no_reaction() -> void:
+	var m_s = _cls("BrainMovement")
+	var d = _d()
+	if m_s == null or d == null:
+		return
+	var step := float(d.number("move_step_s"))
+	var whole := roundi(float(d.number("reaction_s")) / step)
+	for from in [0.5, 1.5, 4.0, 7.0]:
+		var after = m_s.new(70.0, d, Vector2.ZERO)
+		var free = m_s.new(70.0, d, Vector2.ZERO)
+		for m in [after, free]:
+			m.set_velocity(Vector2(from, 0.0))
+			m.set_target(Vector2(14.0 if m == after else 100.0, 0.0))
+		var behind := 0.0
+		for n in 80:
+			if n % 14 == 5:
+				# A bounce every 0.35 s, 3 m further on each time and a little to one side or the other.
+				after.react(Vector2(17.0 + 3.0 * float(n / 14), 0.3 if n % 28 == 5 else -0.3), 0.1)
+			after.step(step)
+			free.step(step)
+			behind = maxf(behind, free.pos.x - after.pos.x)
+		_check(behind < 0.05 and float(after.carry_left()) == 0.0,
+				"from %.1f m/s, after a ball bouncing on ahead of him, he is never %.2f m behind a man just running" % [from, behind])
+	var off = m_s.new(70.0, d, Vector2.ZERO)
+	off.set_velocity(Vector2(5.0, 0.0))
+	off.set_target(Vector2(20.0, 0.0))
+	off.react(Vector2(6.0, 9.0), 0.0)
+	_check(absf(float(off.carry_left()) - 0.7) < EPS, "one that kicks off to the side he has 0.7 s to answer")
+	for n in 10:
+		off.step(step)
+	off.react(Vector2(7.0, 12.0), 0.0)
+	_check(absf(float(off.carry_left()) - 0.45) < EPS, "going on the way it was kicked is nothing more to answer (%.2f s left)" % off.carry_left())
+	for n in whole - 10:
+		off.step(step)
+	_check(float(off.vel.y) == 0.0 and off.target == Vector2(7.0, 12.0), "he carries his line for the 0.7 s, then goes for where it is now: %s" % str(off.target))
+	off.step(step)
+	_check(float(off.vel.y) > 0.0 or float(off.vel.length()) < 5.0, "and turns for it")
 
 
 func _test_static_assign_matches_the_screen() -> void:
