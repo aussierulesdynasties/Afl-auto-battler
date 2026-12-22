@@ -1237,6 +1237,7 @@ func _step_move(i: int, p: Dictionary, mv: Dictionary, dt: float) -> void:
 	node.rotation.y = wrapf(atan2(h.x, h.y) + MatchMotion.move_at(name, c).z, -PI, PI)
 	ap.seek(minf(c, ap.current_animation_length), true)
 	_ease(i, p, dt)
+	_off_turf(i, p)
 	var here := Vector2(node.position.x, node.position.z)
 	if dt > 0.0 and _was[i] != Vector2.INF:
 		_pace[i] = (here - (_was[i] as Vector2)) / dt
@@ -1288,12 +1289,27 @@ func _step_once(i: int, p: Dictionary, o: Dictionary, dt: float) -> void:
 	ap.seek(minf(float(o["t"]), ap.current_animation_length), true)
 	_rate[i] = 1.0
 	_ease(i, p, dt)
+	_off_turf(i, p)
 	# The clip carries his hips off its origin (a kick's run-through, a scoop): his ring stays
 	# under him, as in a take.
 	var hips := _rig * (p["skel"] as Skeleton3D).get_bone_global_pose(_pelvis)
 	(p["ring"] as Node3D).position = Vector3(hips.origin.x, 0.03, hips.origin.z)
 	# In the turn, and through a kick solved off film, his eyes go where the real man's went.
 	_look_at_ball(i, turning or _film_ball.has(str(o["anim"])), dt)
+
+
+## Into a clip on whatever foot he is: part way from one pose to the other a leg hangs straighter than in either,
+## and put his boot 10 cm through the turf (measured 2026-12-23). Its knee bends until the boot is on it.
+func _off_turf(i: int, p: Dictionary) -> void:
+	if (_blend[i] as Dictionary).is_empty() or _legs.is_empty() or _floor[0] == INF:
+		return
+	var skel: Skeleton3D = p["skel"]
+	var g := skel.global_transform
+	for f in range(2):
+		var y := (g * skel.get_bone_global_pose(_legs[f][3]).origin).y - (p["node"] as Node3D).global_position.y
+		var low := float(_floor[f]) * float(p.get("leg", 1.0)) - y
+		if low > 0.0:
+			_reach(skel, g, _legs[f], Vector3.UP * low, 0.0)
 
 
 ## Once his hands have been to it, a ball that has come off them and rolled on ends his scoop:
