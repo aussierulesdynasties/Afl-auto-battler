@@ -976,12 +976,14 @@
 	"good_interceptor_rating": {
 		"value": 58,
 		"unit": "Reading the play",
-		"text": "A good interceptor is a man who reads the play better than this, an Interceptor's boost counted when the ball is coming into the fifty he defends: he may leave his own man for the kick he reads. Anybody else stays with his own man, however good the chance looks. Howes (68) may go, a man of 50 stays.",
+		"text": "A good interceptor is a man with the Interceptor DNA, or one who reads the play better than this at his own rating: he may leave his own man for the kick he reads. Anybody else stays with his own man, however good the chance looks. Noah Balta (51), an Interceptor, may go, and so may Jeremy Howe (70), who is not one; a back of 50 with no such DNA stays.",
 		"src": [
 			"DIR-2026-12-22-INTERCEPT",
+			"DIR-2026-12-17-DNA-LOCKED",
+			"DIR-2026-12-17-DNA-SAME",
 			"REPO-BACKS26"
 		],
-		"note": "His words are \"a good interceptor\"; better than the league's middle back is the builder's reading of good."
+		"note": "His words are \"a good interceptor\". That each of his Interceptors is one, whatever he reads, follows from his 17 Dec words (even a locked Bronze still does his DNA's thing); that a back without the DNA is one when he reads the play better than the league's middle back is the builder's reading of good."
 	},
 	"sure_to_stop": {
 		"value": 0.8,

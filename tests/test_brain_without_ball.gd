@@ -277,7 +277,7 @@ func _test_a_man_in_front_goes_at_him_when_sure_of_him() -> void:
 ## position, his Reading the play, where his man is, from the middle toward goal and across, and his
 ## Pressure: next to nothing when not given]) stands goal side of his man;
 ## everybody else is behind the play. The kick worth most to him is his longest, straight at goal: it
-## comes down 51 m on. `chases` is their centre's Pressure.
+## comes down 51 m on. `chases` is their centre's Pressure. None of the backs has any DNA of his own.
 func _read_world(side: int, backs: Array, from := 0.0, chases := NEXT_TO_NOTHING):
 	var h := 6 if side == 1 else 24
 	var their := 18 if side == 1 else 0
@@ -294,6 +294,9 @@ func _read_world(side: int, backs: Array, from := 0.0, chases := NEXT_TO_NOTHING
 	var w = _choice_world(h, there)
 	if w == null:
 		return null
+	for b in backs:
+		var mind = w._minds[their + _slot_index(b[0])]
+		mind.dna_table().men.erase(mind._id)
 	for k in 36:
 		if not there.any(func(r): return int(r[0]) == k):
 			w.men[k]["move"].pos = Vector2((-45.0 if k < 18 else -46.0) * float(side), 24.0 - 2.5 * float(k % 18))
@@ -561,8 +564,9 @@ func _test_one_man_at_most_leaves_his_man() -> void:
 ## An Interceptor goes for the kick ahead of a team-mate who reads the play as well and is better placed: his
 ## DNA's pull, and nothing else about him. And every tier does it the same amount ("i think locked bronze
 ## through to legend all do it the same amount, one is just better than another at it",
-## DIR-2026-12-17-DNA-SAME): a Legend's boost sends him no further off his man than a locked Bronze goes, and
-## does not make a good reader of a man who is not one.
+## DIR-2026-12-17-DNA-SAME): a Legend's boost sends him no further off his man than a locked Bronze goes. Each
+## of his Interceptors is a good interceptor, whatever he reads: a man who reads the play at 47, the lowest of
+## them (Alix Tauru), goes with the DNA, a locked Bronze too, and stays on his man without it.
 func _test_an_interceptor_goes_first_and_alike_at_every_tier() -> void:
 	var dna = _cls("BrainDNA")
 	var rules = _cls("BrainRules")
@@ -572,24 +576,25 @@ func _test_an_interceptor_goes_first_and_alike_at_every_tier() -> void:
 	var made := func(w, i: int, tier: String, locked: bool, pull: float) -> void:
 		var table = w._minds[i].dna_table()
 		var id: String = w._minds[i]._id
-		table.men[id] = dna._line_of({"id": id, "dna": [{"dna": "Interceptor", "tier": tier, "locked": locked}]})
+		table.men[id] = dna._line_of({"id": id, "dna": [] if tier == "" else [{"dna": "Interceptor", "tier": tier, "locked": locked}]})
 		table.pulls[thing] = pull
 	for side in [1, -1]:
 		var their := 18 if side == 1 else 0
 		var him := their + _slot_index("HBFL")
 		var mate := their + _slot_index("HBFR")
 		var who := "home has it" if side == 1 else "away has it"
-		for c in [[55, "man"], [75, "intercept"]]:
+		for c in [[47, "man"], [75, "intercept"]]:
 			var seen: Array = []
-			for tier in [["Bronze", true], ["Bronze", false], ["Legend", false]]:
+			for tier in [["Bronze", true], ["Bronze", false], ["Legend", false], ["", false]]:
 				var w = _read_world(side, [["HBFL", c[0], Vector2(62.0, -24.0)]])
 				if w == null:
 					return
 				made.call(w, him, tier[0], tier[1], 1.0)
 				var says: Dictionary = w._minds[him].think(him, w.view(him), w.ground, null)
 				seen.append([str(says["job"]), says["target"]])
-			_check(seen[0][0] == c[1] and seen[0] == seen[1] and seen[1] == seen[2],
+			_check(seen[0][0] == "intercept" and seen[0] == seen[1] and seen[1] == seen[2],
 					"%s: reading the play %d, a locked Bronze, a Bronze and a Legend do the same: %s" % [who, c[0], str(seen)])
+			_check(seen[3][0] == c[1], "%s: reading the play %d with no such DNA: %s" % [who, c[0], str(seen[3])])
 		for pull in [1.0, float((rules.dna_pulls() as Dictionary).get(thing, NAN))]:
 			var w = _read_world(side, [["HBFL", 85, Vector2(62.0, -30.0)], ["HBFR", 85, Vector2(62.0, 22.0)]])
 			if w == null:

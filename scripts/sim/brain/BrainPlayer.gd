@@ -47,12 +47,12 @@ extends RefCounted
 ##   kick he reads ("if Howes is a good interceptor he will attempt to read where Neale is intending
 ##   to pass and try to intercept it / if hes not a good interceptor he will just try to sure up
 ##   Morris", DIR-2026-12-22-INTERCEPT): the kick worth most to the man with it, long at goal
-##   or to a man, by the same sum he makes himself (_read). Only a good interceptor goes, one who
-##   reads the play better than the league's middle back (body.json good_interceptor_rating), and
-##   only when it is worth more than minding his man: how often he reads it right, by his Reading
-##   the play, gets there in time and beats the man it is to, against what his man left free
-##   costs when he is wrong; never when the man with it would then sooner give it to his man
-##   (_bet). When the kick is to his own man he stays on him;
+##   or to a man, by the same sum he makes himself (_read). Only a good interceptor goes, a man with
+##   the Interceptor DNA or one who reads the play better than the league's middle back (body.json
+##   good_interceptor_rating), and only when it is worth more than minding his man: how often he
+##   reads it right, by his Reading the play, gets there in time and beats the man it is to, against
+##   what his man left free costs when he is wrong; never when the man with it would then sooner
+##   give it to his man (_bet). When the kick is to his own man he stays on him;
 ## - once the ball is won, each other man of the side without it minds his opposite
 ##   (FR-5a), so the carrier's own man goes to him too. A man who is not a back stands
 ##   as a back does: a stand-in, no source says how he should (gap S-mind-stance).
@@ -338,7 +338,8 @@ var _shared := {}
 ## Whom each of the 36 minds (opposites, minded), as every man knows it.
 var _whom: Array = []
 ## Reading a pass (body.json read_pass): [low, high] of how often a man is right, and the two Reading
-## the play ratings those are for; and the Reading the play a good interceptor betters.
+## the play ratings those are for; and the Reading the play a man with no Interceptor DNA has to
+## better to be a good interceptor.
 var _read_share: Array = []
 var _read_rating: Array = []
 var _good_reads := NAN
@@ -2029,7 +2030,8 @@ func _bound(view: BrainView, i: int) -> bool:
 ## and how far to go: (gain, the share of the way from beside his man to where it comes down); (0, 0)
 ## when he stays. In the goals of the man with the ball (_read).
 ## Only a good interceptor goes ("if hes not a good interceptor he will just try to sure up Morris"):
-## one who reads the play better than _good_reads.
+## a man with the Interceptor DNA, a locked Bronze too ("a locked bronze still does these behaviours",
+## DIR-2026-12-17-DNA-LOCKED), or one who reads the play better than _good_reads.
 ## He is right as often as his Reading the play has him (_reads_right). Right, he is off with the
 ## kick and races it from where he stands (_beats); wrong, it goes to his own man, he has gone the wrong
 ## way for as long as he takes to answer it, and he pulls up and comes back. Staying, he is on
@@ -2040,8 +2042,9 @@ func _bound(view: BrainView, i: int) -> bool:
 ## his Reading the play is how well it comes off and never how often he goes, so it is not in here
 ## (DIR-2026-12-17-DNA-SAME, FR-4).
 func _bet(view: BrainView, i: int, read: Kick, pressure: float, moved: Dictionary) -> Vector2:
+	var id := str(view.roster[i]["id"])
 	var reads := float(view.roster[i]["reading_play"])
-	if reads <= _good_reads:
+	if reads <= _good_reads and not _dna.holds(id, "Interceptor"):
 		return Vector2.ZERO
 	var top := float(_tops[i])
 	var tau := float(_taus[i])
@@ -2051,7 +2054,7 @@ func _bet(view: BrainView, i: int, read: Kick, pressure: float, moved: Dictionar
 	if BrainMovement.covers_on(0.0, read.secs + _late, top, tau) + _clear < 0.75 * far:
 		return Vector2.ZERO
 	var right := _reads_right(reads)
-	var tilt := _dna.pull(str(view.roster[i]["id"]), ["Interceptor/reads the pass"])
+	var tilt := _dna.pull(id, ["Interceptor/reads the pass"])
 	var k := view.ball_holder
 	var his := int(_whom[i])
 	var gone_off := moved.duplicate()

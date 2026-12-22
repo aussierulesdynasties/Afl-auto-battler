@@ -30,7 +30,7 @@ view where one is given. **First** marks the one to capture first.
 
 The clips under moves 9 and 20 came from the animation sessions on 22 and 23 Dec 2026. Their agents looked at stopped
 frames, not at the clips playing, so check those at full speed before capturing. The other moves with one man in them
-(1, 3 to 6, 10, 16 to 19 and 22) have no footage here yet, and nor has move 21.
+(1, 3 to 6, 10, 16 to 18 and 22) have no footage of their own here yet, and nor has move 21.
 
 ## Which clips count
 
