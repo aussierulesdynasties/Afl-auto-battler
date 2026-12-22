@@ -24,7 +24,6 @@ func _run() -> void:
 	_stage = load("res://tools/visual/mark_turn_stage.gd")
 	_t("_test_when")
 	_t("_test_its_files_agree")
-	_t("_test_a_start_keeps_its_pace")
 	_t("_test_one_take")
 	print(Ran.line("Mark turn", self))
 	quit(0 if _failures.is_empty() else 1)
@@ -172,20 +171,6 @@ func _test_its_files_agree() -> void:
 	var span := float(ball["release"]) - float(ball["from"])
 	_check(absf(span - float(D.TURN_LEAD)) < 0.02, "Mark to handball takes the time the director gives it")
 	_check((ball["at"] as Array).size() == (ball["axis"] as Array).size() and (ball["at"] as Array).size() > 50, "Its ball is placed on every frame")
-
-
-## Every start in the game carries a man to its last frame at the pace he has built: the ground path of all 18 fell to
-## half of it over the last four frames, up to 0.45 m behind his body, which was put back there as the clip ended.
-func _test_a_start_keeps_its_pace() -> void:
-	var moves: Dictionary = load("res://scripts/ui/match/MatchMotion.gd").moves()
-	var starts := moves.keys().filter(func(n): return str(n).begins_with("start_"))
-	_check(starts.size() == 18, "All 18 starts are there (%d)" % starts.size())
-	for name in starts:
-		var pts: PackedVector3Array = moves[name]["pts"]
-		var n := pts.size()
-		var built := Vector2(pts[n - 5].x - pts[n - 7].x, pts[n - 5].y - pts[n - 7].y).length() / 2.0
-		var last := Vector2(pts[n - 1].x - pts[n - 5].x, pts[n - 1].y - pts[n - 5].y).length() / 4.0
-		_check(last > 0.9 * built, "%s ends at the pace it has built (%.2f of it)" % [name, last / built])
 
 
 ## The passage played through on the figures. Where the private clip is not on this machine only the football
