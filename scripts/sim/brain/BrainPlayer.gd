@@ -262,9 +262,11 @@ var _range := NAN
 var _mids: Array = []
 var _feeds: Array = []
 var _winners: Array = []
-## Where he means to get a hand to the loose ball, and whether that is within an arm's reach of
-## where he meant to when he last thought: then nothing has changed his run.
+## Where he means to get a hand to the loose ball, or which man of theirs he goes at instead (-1 for none),
+## and whether that is within an arm's reach of where he meant to when he last thought, or the same man: then
+## nothing has changed his run.
 var _meets_at := Vector2.INF
+var _meets_him := -1
 var _same_run := false
 ## True when he is off on his run (_away), flat out, and was so when he last thought.
 var _on_way := false
@@ -793,11 +795,7 @@ func think(_i: int, view: BrainView, ground: BrainGround, dice) -> Dictionary:
 		"press":
 			var him := _his_man if _his_man >= 0 and view.ball_holder == _his_man else view.ball_holder
 			if him >= 0:
-				# At him where he is, on the run: he need not pull up when he gets there.
-				out["target"] = view.pos_of(him)
-				out["going"] = view.vel_of(him)
-				out["near"] = _reach
-				out["pace"] = INF
+				_go_at(view, him, out)
 	if view.ball_mode == BrainBall.Mode.HELD and view.ball_holder == _me:
 		_with_the_ball(view, ground, dice, out, on_way)
 	if _duties.has("ruck") and not _hit and (_thrown or view.ball_mode == BrainBall.Mode.DEAD):
@@ -2278,14 +2276,31 @@ func _comes_down(view: BrainView) -> Vector2:
 	return Vector2(at.x, at.y)
 
 
+## At man `him` where he is, on the run, into `out`: he need not pull up when he gets there.
+func _go_at(view: BrainView, him: int, out: Dictionary) -> void:
+	out["target"] = view.pos_of(him)
+	out["going"] = view.vel_of(him)
+	out["near"] = _reach
+	out["pace"] = INF
+
+
 ## Where he goes to take the ball on the run, into `out`: at the first place on its way he can
 ## get a hand to it, going no faster there than he can pick it up clean. By his soonest way when
 ## it takes him all his pace to be there; with time to spare, so that he and the ball are there
-## together.
+## together. When one of theirs has a hand to it before anybody and before he can, by then it goes where that
+## man goes: he goes at him, as at any man with it.
 func _meet(view: BrainView, here: Vector2, out: Dictionary) -> void:
 	var first := _gets_to(view, _me)
 	var soon := float(first["t"])
 	var pace := float(first["pace"])
+	var him := _gets_there_first(view, 0)
+	if him >= 0 and int(view.roster[him]["side"]) != _side and float(_gets_to(view, him, soon)["t"]) < soon:
+		_same_run = him == _meets_him
+		_meets_him = him
+		_meets_at = Vector2.INF
+		_go_at(view, him, out)
+		return
+	_meets_him = -1
 	_same_run = (first["at"] as Vector2).distance_to(_meets_at) <= _reach
 	_meets_at = first["at"]
 	out["target"] = first["at"]
