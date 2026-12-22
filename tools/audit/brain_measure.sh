@@ -31,5 +31,15 @@ for o in $(echo "${OLD:-}" | tr ',' ' '); do
   cp "tools/audit/old/$o.txt" "scripts/sim/brain/$f.gd" && echo "OLD $o in $f"
 done
 if [ "${NOGOT:-}" = 1 ]; then sed -i 's/^\(\t*\)\(.*\)\.got_it()$/\1pass/' scripts/sim/brain/BrainWorld.gd; echo "got_it left in: $(grep -c 'got_it()' scripts/sim/brain/BrainWorld.gd)"; fi
+# MODE=breaks BREAKS=a,b,c SUITE= ONLY=: the checks run on each deliberate break in turn (tools/audit/old/BP_brk_a.txt).
+if [ "$MODE" = breaks ]; then
+  cp scripts/sim/brain/BrainPlayer.gd "$R/base.gd"; echo "=== PART 1"
+  for b in $(echo "$BREAKS" | tr ',' ' '); do
+    cp "tools/audit/old/BP_brk_$b.txt" scripts/sim/brain/BrainPlayer.gd || exit 1
+    mkdir -p "$R/u_$b"; XDG_DATA_HOME="$R/u_$b" BEND=6.0 timeout 900 "$G" --headless --path . --script tests/_scratch_one.gd > "$R/b.txt" 2>&1; x=$?
+    echo "BREAK $b exit $x"; grep "^FAILS\|^F: \|Parse Error: [^S]" "$R/b.txt" | grep -v "Preload\|sky_3d" | cut -c1-330
+  done
+  cp "$R/base.gd" scripts/sim/brain/BrainPlayer.gd; echo "PARTEXIT 1 0"; exit 0
+fi
 seq 1 "$PARTS" | xargs -P "$AT" -I{} bash -c 'one {}'
 for j in $(seq 1 "$PARTS"); do echo "=== PART $j"; cat "$R/$j.txt"; done
