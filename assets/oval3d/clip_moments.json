@@ -33,6 +33,40 @@
   "speed": 1.21,
   "start": 0.833
  },
+ "drop_punt_run_01": {
+  "at": [
+   -0.063,
+   0.211,
+   4.315
+  ],
+  "contact": 1.233,
+  "end": 1.683,
+  "hips": [
+   0.153,
+   3.918
+  ],
+  "kind": "kick",
+  "limb": "ball_r",
+  "speed": 3.23,
+  "start": 0.383
+ },
+ "drop_punt_run_01_left": {
+  "at": [
+   0.063,
+   0.211,
+   4.315
+  ],
+  "contact": 1.233,
+  "end": 1.683,
+  "hips": [
+   -0.153,
+   3.918
+  ],
+  "kind": "kick",
+  "limb": "ball_l",
+  "speed": 3.23,
+  "start": 0.383
+ },
  "drop_punt_short_01": {
   "at": [
    -0.11,

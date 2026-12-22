@@ -42,6 +42,10 @@ CLIPS = {
     # a right-foot drop punt from a stand (his short kicks) and a handball from a stand (Hamish
     # Hartlett's, the punching hand clenched).
     "drop_punt_short_01": "kick",
+    # A drop punt on the run, solved off film of a real kick, and its mirror (director 22 Dec 2026),
+    # in the same file.
+    "drop_punt_run_01": "kick",        # right foot
+    "drop_punt_run_01_left": "kick",   # left foot
     "handball_stand_01": "handball",
     # Read off footage (tools/oval3d/add_film_clip.py): Bobby Hill's right-foot set-shot snap.
     "set_shot_snap_01": "kick",
@@ -49,6 +53,14 @@ CLIPS = {
     "chest_mark_02": "mark",
     "overhead_mark_01": "mark",
 }
+
+# s: the contact where the film itself shows it, used in place of the fastest-foot reading. The run-in
+# punt's boot meets the ball low (toe bone 0.12 m up, under kick()'s 0.15 m floor), so the reading
+# lands a frame early, with the boot still coming down and the ball under his hips.
+SEEN = {"drop_punt_run_01": 37 / 30, "drop_punt_run_01_left": 37 / 30}
+# Clip s these start before the palms part: the ease from his run (Oval3DAnim.BLEND, 0.2 s at 1.65 times)
+# is over by then, so his left arm goes out when hers does in the film.
+EASE_IN = 0.33
 
 
 # A set shot played whole: from its first frame, the ball in both hands through the run-up, to its last,
@@ -64,7 +76,7 @@ def mid(a, b):
     return [(x + y) * 0.5 for x, y in zip(a, b)]
 
 
-def kick(F, hz):
+def kick(F, hz, seen=None):
     best = (0.0, None, 0)
     for limb in ("ball_l", "ball_r"):
         for i in range(1, len(F)):
@@ -74,6 +86,8 @@ def kick(F, hz):
             if s > best[0]:
                 best = (s, limb, i)
     _, limb, c = best
+    if seen is not None:
+        c = round(seen * hz)
     start = 0
     for i in range(c, -1, -1):
         if dist(F[i]["hand_l"], F[i]["hand_r"]) <= HELD_GAP:
@@ -110,7 +124,12 @@ def main():
     for name, kind in CLIPS.items():
         clip = data[name]
         F, hz = clip["frames"], clip["hz"]
-        c, limb, at, s = {"kick": kick, "handball": handball, "mark": mark}[kind](F, hz)
+        if kind == "kick":
+            c, limb, at, s = kick(F, hz, SEEN.get(name))
+            if name in SEEN:
+                s = max(0, s - round(EASE_IN * hz))
+        else:
+            c, limb, at, s = {"handball": handball, "mark": mark}[kind](F, hz)
         end = min(clip["len"], c / hz + FOLLOW)
         if name in WHOLE:
             s, end = 0, clip["len"]
