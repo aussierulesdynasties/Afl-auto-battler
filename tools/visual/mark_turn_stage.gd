@@ -15,6 +15,8 @@ const FROM := Vector2(0.0, 3.5)
 const LEAD := -36.0
 const LEAD_FROM := 8.5
 const LEAD_PACE := 0.2
+## Men who would run past him, or across the close camera, as he runs off: "side number" -> where each starts.
+const ASIDE := {"1 18": Vector2(2.0, -9.0), "0 41": Vector2(44.0, -12.0)}
 
 var d                        # MatchDirector
 var oval                     # Oval3D, null when only the director is wanted
@@ -92,6 +94,9 @@ func step(dt: float) -> bool:
 		_put(ids[1], LAND - on * LEAD_FROM)
 		_put(ids[2], to + (to - off).normalized() * 4.0)
 		for id in range(d.tokens.size()):
+			var tag := "%d %d" % [int(d.tokens[id]["side"]), int(d.tokens[id]["num"])]
+			if ASIDE.has(tag) and not id in ids:
+				_put(id, ASIDE[tag])
 			var q: Vector2 = d.tokens[id]["pos"]
 			if not id in ids.slice(0, 3) and (q.distance_to(LAND) < 14.0 or q.distance_to(to) < 9.0):
 				_put(id, LAND + (q - LAND + Vector2(0.1, 0.1)).normalized() * 17.0)
