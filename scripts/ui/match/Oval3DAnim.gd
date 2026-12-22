@@ -193,6 +193,16 @@ const PULL_STAND := 0.2        # m: standing, a foot this far off its place step
 const STEP_TIME := 0.22        # s: one shuffle step
 ## How high (m) the foot comes off the turf in that step.
 const STEP_LIFT := 0.06        # m: how high the foot comes off the turf in that step
+## Backing off or side-stepping, the swinging foot skims about 1 cm over the turf, so its height does
+## not tell it from the planted one: held, it was dragged along out in front of him. How it moves does.
+## A planted foot stands still on the turf, within a quarter of his pace; a swinging one passes over it
+## at twice his pace and more (every such clip, measured 2026-12-22). Up to this share of it is planted.
+const SWUNG := 0.5
+## A held foot leaves the knee at least this share of the clip's own bend, on the side the clip has it.
+## Walking or running forwards it never comes near that (0.6 and up, measured 2026-12-22).
+const KNEE_KEEP := 0.25
+## A straight leg has no bend to tell the side by: it counts as bent this much (m) over his toes.
+const KNEE_FRONT := 0.01
 ## Each leg's bones, thigh, calf, foot and ball: left, then right.
 const LEGS := [["thigh_l", "calf_l", "foot_l", "ball_l"], ["thigh_r", "calf_r", "foot_r", "ball_r"]]
 
@@ -1344,15 +1354,27 @@ func _plant(i: int, p: Dictionary, dt: float, standing: bool) -> void:
 			if off > worst:
 				worst = off
 				stepper = f
+	# The way he goes, in a gait that does not carry him the way he faces (SWUNG); none otherwise.
+	var way := Vector3.ZERO
+	var pace := maxf((_pace[i] as Vector2).length(), WALK_FROM)
+	if not standing and float(GAIT_WAY.get(str((p["anim"] as AnimationPlayer).current_animation), 0.0)) != 0.0:
+		way = Vector3((_pace[i] as Vector2).x, 0.0, (_pace[i] as Vector2).y).normalized()
+	var to_him := node.global_transform.affine_inverse()
 	for f in range(2):
 		var leg: Array = _legs[f]
 		var q := g * skel.get_bone_global_pose(leg[3]).origin
 		var down := q.y - node.global_position.y < foot_floor(i, f) * float(p.get("leg", 1.0)) + FOOT_DOWN
 		var lk: Dictionary = feet[f]
+		# Where the clip has the foot off his own spot: how that moves tells a planted foot from a swinging one.
+		var under := to_him * q
 		if lk.is_empty():
 			if down:
-				feet[f] = {"at": q, "yaw": node.rotation.y, "w": 1.0, "step": -1.0, "from": q}
+				feet[f] = {"at": q, "yaw": node.rotation.y, "w": 1.0, "step": -1.0, "from": q, "under": under}
 			continue
+		if down and way != Vector3.ZERO:
+			var back := (node.global_basis * (under - (lk["under"] as Vector3))).dot(way) / dt
+			down = absf(back + pace) < SWUNG * pace
+		lk["under"] = under
 		var at: Vector3 = lk["at"]
 		var pull := Vector2(q.x - at.x, q.z - at.z).length()
 		if standing and down and float(lk["w"]) >= 1.0:
@@ -1457,6 +1479,18 @@ func _reach(skel: Skeleton3D, g: Transform3D, leg: Array, off: Vector3, yaw: flo
 		return
 	var dir := to.normalized()
 	var bend := (b - a) - dir * (b - a).dot(dir)
+	# A foot held far from the clip's puts the line to it past the knee, and the knee bent backwards. The
+	# knee keeps to its own side: `own` is the clip's bend (KNEE_FRONT, KNEE_KEEP), turned with the leg.
+	var was := (c - a).normalized()
+	var toes := ball.origin - c
+	toes = (toes - was * toes.dot(was)).normalized() * KNEE_FRONT
+	var own := _arc(was, dir) * ((b - a) - was * (b - a).dot(was) + toes)
+	var side := own.normalized()
+	var keep := KNEE_KEEP * own.length()
+	var short := keep - bend.dot(side)
+	if short > 0.0:
+		# The further it was put the wrong way, the more it follows the clip's side alone.
+		bend = (bend + side * (short - keep)) * (keep / (keep + short)) + side * keep
 	if bend.length() < 0.001:
 		bend = (b - a).cross(c - b).cross(dir)
 		if bend.length() < 0.001:
