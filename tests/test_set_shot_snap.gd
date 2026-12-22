@@ -293,7 +293,7 @@ func _test_clear() -> void:
 				_check(least > 1.4 and least < INF, "%s: the ball goes past everyone (%.2f m off the nearest man's middle)" % [name, least])
 				_check(stander >= 0 and int(d.tokens[stander]["side"]) != side, "%s: one of the other side stands the mark" % name)
 				var off := stood.distance_to(d._snap_man["mark"])
-				_check(off > 1.5 and off < 3.2, "%s: he stands close to it (%.2f m)" % [name, off])
+				_check(off > 3.5 and off < 5.6, "%s: he stands about 4 m off the boot (%.2f m from the kicker)" % [name, off])
 				_check(shuffle < 0.02, "%s: he doesn't move from the start of the run-up until the ball has gone (%.3f m)" % [name, shuffle])
 				s.give_back()
 

@@ -40,6 +40,7 @@ func _run() -> void:
 	var saved := 0
 	var after := -1
 	var look := Vector3.INF
+	var aim := Vector3.INF   # between him and the man on the mark, so that both are in the picture
 	var fwd := Vector3.ZERO
 	var was := Quaternion.IDENTITY
 	for frame in range(1500):
@@ -77,7 +78,12 @@ func _run() -> void:
 			fwd = Vector3(sin(way), 0.0, cos(way))
 			print("LINE UP %s facing %s" % [_v(look), _v(fwd)])
 			var place := _place(view, look, fwd, s.side, s.foot)
-			print("CAMERA %s from %s fov %.0f" % [view, _v(place[0]), place[1]])
+			aim = look
+			if int((s.director._snap_man as Dictionary).get("who", -1)) >= 0:
+				var spot: Vector2 = s.director._snap_man["spot"]
+				aim = look.lerp(Vector3(spot.x, look.y, spot.y), 0.45)
+				print("MAN ON THE MARK %s" % _v(Vector3(spot.x, 0.0, spot.y)))
+			print("CAMERA %s from %s aims %s fov %.0f" % [view, _v(place[0]), _v(aim), place[1]])
 		if view == "game" and (beat == "goal" or tv.replaying) and saved % 10 == 0:
 			var c: Camera3D = s.oval.camera
 			print("GAME CAMERA pic %d %s%s from %s aims %s fov %.1f" % [saved, tv.shot, " REPLAY" if tv.replaying else "", _v(c.global_position),
@@ -92,7 +98,7 @@ func _run() -> void:
 			var at := _place(view, look, fwd, s.side, s.foot)
 			s.oval.camera.fov = at[1]
 			s.oval.camera.global_position = at[0]
-			s.oval.camera.look_at(look, Vector3.UP)
+			s.oval.camera.look_at(aim, Vector3.UP)
 		await RenderingServer.frame_post_draw
 		world.get_texture().get_image().save_png("%s/%s_%04d.png" % [out, view, saved])
 		saved += 1
