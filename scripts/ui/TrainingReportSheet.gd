@@ -171,7 +171,8 @@ static func _moved(what: String, was: int, now: int) -> HBoxContainer:
 
 
 ## A player who can learn a new position: his name (to his profile), then one Learn button
-## per position, down a column that lines up, which runs on_retrain.
+## per position, down a column that lines up, which runs on_retrain. At the largest text
+## the buttons go under his name, so both read whole.
 static func _retrain_row(host: Control, rows: VBoxContainer, e: Dictionary, on_retrain: Callable, overlay: Control) -> void:
 	var p := GameState.list_player(str(e["id"]))
 	if p.is_empty():
@@ -182,7 +183,8 @@ static func _retrain_row(host: Control, rows: VBoxContainer, e: Dictionary, on_r
 	row.mouse_filter = Control.MOUSE_FILTER_PASS
 	row.add_theme_stylebox_override("panel", UiKit.card_box(UiKit.club_ink(GameState.my_club, UiKit.PANEL_ALT), UiKit.Space.TIGHT))
 	rows.add_child(row)
-	var h := UiKit.hbox(UiKit.GAP)
+	var under := UiKit.text_scale > 1.2
+	var h: BoxContainer = UiKit.vbox(UiKit.Space.TIGHT) if under else UiKit.hbox(UiKit.GAP)
 	row.add_child(h)
 	var b := UiParts.RowButton.new()
 	b.name = "Name_" + id
@@ -197,7 +199,7 @@ static func _retrain_row(host: Control, rows: VBoxContainer, e: Dictionary, on_r
 	h.add_child(b)
 	var go := UiKit.vbox(UiKit.Space.TIGHT)
 	go.name = "Jobs"
-	go.custom_minimum_size.x = float(UiKit.px(int(LEARN_W)))
+	go.custom_minimum_size.x = 0.0 if under else float(UiKit.px(int(LEARN_W)))
 	h.add_child(go)
 	var words: Array = e["jobs"]
 	var keys: Array = e.get("keys", [])

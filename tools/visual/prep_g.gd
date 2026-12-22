@@ -9,6 +9,8 @@ extends RefCounted
 ##   made                a Club Forge club kept, and the save on disk is its career
 ##   forge/<what>        kept in the forge: club, player, both, none
 ## On the open screen:
+##   splash              the boot splash: the ground and the board alone, on the splash's own colour
+##   rects/<a>/<b>       prints where the named controls sit, for a gap or a target's size
 ##   note/<which>        the menu's line after a restore (restored) or a browser's refusal (storage)
 
 
@@ -50,6 +52,11 @@ static func run(walk: SceneTree, state: String) -> void:
 			load("res://scripts/state/CareerSave.gd").write(gs._save_state(), meta, gs.save_path)
 			gs.reset()
 		"forge": _forge(gs, p[1])
+		"splash": await _splash(walk)
+		"rects":
+			for n in p.slice(1):
+				var c := walk.scene.find_child(n, true, false) as Control
+				print("RECT %s %s" % [n, c.get_global_rect() if c != null else "none"])
 		"measure":
 			for sc in walk.scene.find_children("*", "ScrollContainer", true, false):
 				var kid := (sc as ScrollContainer).get_child(0) as Control
@@ -83,7 +90,8 @@ static func _forge(gs, what: String) -> void:
 				print("FORGED ", spec)
 				break
 	if what in ["player", "both"]:
-		pass
+		gs.set_forge_player({"first": "Jarrod", "last": "Whitfield", "nickname": "Whitto", "role": "FWD", "height_cm": 185,
+				"style": "small_forward", "strengths": ["goalkicking"], "weaknesses": ["kicking"], "foot": "L", "dna": []})
 
 
 ## `n` rounds of made-up scores, my club winning more than it loses.
@@ -120,3 +128,41 @@ static func _play(walk: SceneTree, n: int) -> void:
 		s.round_index += 1
 		s.recalc_ladder()
 	gs.week_events = []
+
+
+## The boot splash, for a square window: the menu's ground and its board alone, painted on the colour
+## the engine puts round the picture and melting into it at every edge. Last in a walk: it repaints
+## the page's colour.
+static func _splash(walk: SceneTree) -> void:
+	const SIDE := 410
+	for c in walk.scene.get_children():
+		if c is CanvasItem:
+			(c as CanvasItem).hide()
+	walk.root.content_scale_size = Vector2i(SIDE, SIDE)
+	await _wait(walk, 12)
+	var paint: Color = ProjectSettings.get_setting("application/boot_splash/bg_color")
+	print("SPLASH view %s, colour %s, the cover's %s" % [walk.root.get_visible_rect().size, paint.to_html(false), UiKit.PANEL_ALT.to_html(false)])
+	UiKit.BG = paint
+	var page := Control.new()
+	page.name = "Splash"
+	page.size = Vector2(SIDE, SIDE)
+	page.clip_contents = true
+	walk.scene.add_child(page)
+	var ground: Control = load("res://scripts/ui/DuskGround.gd").hang(330.0, UiKit.team_button())
+	ground.position = Vector2(0.0, 18.0)
+	ground.size = Vector2(SIDE, 330.0)
+	page.add_child(ground)
+	var edge := Control.new()
+	edge.size = page.size
+	var clear := Color(paint, 0.0)
+	edge.draw.connect(func() -> void:
+		edge.draw_rect(Rect2(0, 0, SIDE, 18.5), paint)
+		for band in [[Vector2(0, 18), Vector2(SIDE, 18), Vector2(SIDE, 64), Vector2(0, 64)],
+				[Vector2(0, SIDE - 2), Vector2(SIDE, SIDE - 2), Vector2(SIDE, SIDE - 66), Vector2(0, SIDE - 66)],
+				[Vector2(2, 0), Vector2(2, SIDE), Vector2(66, SIDE), Vector2(66, 0)],
+				[Vector2(SIDE - 2, 0), Vector2(SIDE - 2, SIDE), Vector2(SIDE - 66, SIDE), Vector2(SIDE - 66, 0)]]:
+			edge.draw_polygon(PackedVector2Array(band), PackedColorArray([paint, paint, clear, clear]))
+		for side in [Rect2(0, 0, 2, SIDE), Rect2(SIDE - 2, 0, 2, SIDE), Rect2(0, SIDE - 2, SIDE, 2)]:
+			edge.draw_rect(side, paint))
+	page.add_child(edge)
+	await _wait(walk, 8)

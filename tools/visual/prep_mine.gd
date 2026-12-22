@@ -1,15 +1,20 @@
 extends RefCounted
 ## States for the lead's own screens (ui_walk --prep). run(walk, state):
 ##   plan=<week>   the season stands at that week (13 = round 14, 20 = the last month, 6 = locked)
+##   quiet         no press conference, card or report waiting over the hub
 ##   peak          Peak for September is the plan in force
 ##   report        a training report of last month, with risers, fallers and learners
 ##   reportfull    the same, two already learning
 ##   culture       things have moved the culture, over three seasons
-##   results       this round has been played: my match first, then the rest, on the results sheet
+##   results       (after weeks and open:hub) the round's results sheet; resultsall, resultsloss
 ##   pitch         this week's card has a coach backing one answer; clash: two who disagree
 static func run(walk: SceneTree, state: String) -> void:
 	var gs = walk.root.get_node("GameState")
 	match state.get_slice("=", 0):
+		"quiet":
+			gs.skip_media_conference()
+			load("res://scripts/state/TrainingReport.gd").dismiss(gs)
+			gs.week_events = []
 		"plan":
 			gs.season.round_index = int(state.get_slice("=", 1))
 		"peak":
@@ -20,8 +25,8 @@ static func run(walk: SceneTree, state: String) -> void:
 			_culture(gs)
 		"pitch", "clash":
 			_pitch(gs, state == "clash")
-		"results":
-			_results(walk, gs)
+		"results", "resultsall", "resultsloss":
+			await _results(walk, gs, state.trim_prefix("results"))
 
 
 static func _report(gs, full: bool) -> void:
@@ -65,6 +70,21 @@ static func _pitch(gs, clash: bool) -> void:
 	gs.week_events = [card]
 
 
-static func _results(walk: SceneTree, gs) -> void:
-	gs.advance()
-	print("RESULTS ", gs.last_results.size())
+## After "open:hub": the sheet of a round just played, as Sim the week opens it. all: the
+## round without your match in front; loss: a loss with everything that can be said of it.
+static func _results(walk: SceneTree, gs, how: String) -> void:
+	var rows: Array = gs.last_results
+	if how == "all":
+		gs.last_match = {}
+	if how == "loss":
+		var res: Dictionary = gs.last_match
+		var me := 0 if str(res["home"]) == gs.my_club else 1
+		res["goals"][me] = 7; res["behinds"][me] = 11; res["goals"][1 - me] = 22; res["behinds"][1 - me] = 9
+		res["score"][me] = 53; res["score"][1 - me] = 141
+		var a: Dictionary = gs.my_list[7]; var b: Dictionary = gs.my_list[9]
+		gs.last_injuries = [{"club": gs.my_club, "id": str(a["id"]), "kind": "Hamstring strain", "weeks": 3},
+				{"club": gs.my_club, "id": str(b["id"]), "kind": "Broken collarbone", "weeks": 7}]
+		gs.last_mro = [{"club": gs.my_club, "id": str(gs.my_list[3]["id"]), "name": "", "outcome": "suspension", "weeks": 2}]
+	walk.current_scene.call("_show_results", rows)
+	for i in 30:
+		await walk.process_frame

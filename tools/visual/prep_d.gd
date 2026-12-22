@@ -43,7 +43,7 @@ static func _off(walk: SceneTree, extras: Array) -> void:
 	var gs = walk.gs
 	var C = load("res://scripts/sim/Contracts.gd")
 	var Cap = load("res://scripts/sim/CapRules.gd")
-	var Rate = load("res://scripts/core/Rating.gd")
+	var Rate = load("res://scripts/sim/Rating.gd")
 	gs.week_events = []
 	gs.season.round_index = gs.season.fixture.size()
 	for i in gs.my_list.size():
@@ -63,9 +63,12 @@ static func _off(walk: SceneTree, extras: Array) -> void:
 		for r in gs.retiring_players():
 			print("RETIRING %s can_ask %s talk %s" % [str(r["p"]["name"]) if r["p"].has("name") else str(r["p"]["id"]), str(r["can_ask"]), str(r["talk"])])
 	if extras.has("low"):
-		var out: Array = C.expiring(gs.my_list)
-		if not out.is_empty():
-			gs.trust[str(out[0]["id"])] = 38.0 if "trust" in gs else 0
+		# Two of the men out of contract think less of us: the odds he won't re-sign show.
+		var T = load("res://scripts/sim/Trust.gd")
+		for q in C.expiring(gs.my_list).slice(0, 2):
+			for i in 4:
+				T.change(gs.relations, T.player_key(str(q["id"])), -2, "Dropped after one bad game", gs.season_year, "")
+			print("OPINION ", q["id"], " ", gs.opinion_of_you(str(q["id"])), " refuse ", gs.resign_refuse_chance(q))
 	if extras.has("over") or extras.has("book"):
 		var me := str(gs.my_club)
 		var over := int(float(gs.salary_cap) * 0.029)
@@ -131,7 +134,7 @@ static func _fa(walk: SceneTree, which: String) -> void:
 ## The trade screen with a deal on it: places on each list, best first.
 static func _deal(walk: SceneTree, club: String, mine: String, theirs: String) -> void:
 	var gs = walk.gs
-	var Rate = load("res://scripts/core/Rating.gd")
+	var Rate = load("res://scripts/sim/Rating.gd")
 	var s = walk.scene
 	s._tab = "trade"
 	s._trade_club = club

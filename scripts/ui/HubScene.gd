@@ -2814,11 +2814,11 @@ func _show_results(results: Array) -> void:
 	_results_overlay = overlay
 	var v: VBoxContainer = box["body"]
 	# The words' width: the sheet's, less its own sides and a phone's scroll bar.
-	var room := minf(max_w, UiKit.view_width(self) - UiKit.GUTTER) - UiKit.Space.BROAD - (0.0 if wide else SCROLL_LANE)
+	var room := minf(max_w, UiKit.view_width(self) - UiKit.Space.GUTTER) - UiKit.Space.BROAD - (0.0 if wide else SCROLL_LANE)
 	var mine: VBoxContainer = v
 	var rest: VBoxContainer = v
 	if wide and played and not others.is_empty():
-		var cols := UiKit.hbox(UiKit.GUTTER)
+		var cols := UiKit.hbox(UiKit.Space.GUTTER)
 		v.add_child(cols)
 		mine = UiKit.vbox(UiKit.GAP)
 		mine.custom_minimum_size.x = MY_RESULT_W
@@ -2826,7 +2826,7 @@ func _show_results(results: Array) -> void:
 		rest = UiKit.vbox(UiKit.GAP)
 		rest.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		cols.add_child(rest)
-		room -= MY_RESULT_W + UiKit.GUTTER
+		room -= MY_RESULT_W + UiKit.Space.GUTTER
 	var foot: Array = []
 	if played:
 		_my_result(mine, res)
@@ -3031,7 +3031,7 @@ func _results_list(results: Array, room: float) -> Control:
 			for i in 3:
 				widest[i] = maxf(widest[i], UiKit.BOLD.get_string_size(said[i], HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.px(UiKit.BODY)).x)
 	# A card is its sides, the guernsey, the club, the score and the air between them.
-	var around := 2.0 * UiKit.Space.CLOSE + 22.0 + 2.0 * UiKit.Space.CLOSE + widest[2]
+	var around: float = 2.0 * UiKit.Space.CLOSE + 22.0 + 2.0 * UiKit.Space.CLOSE + widest[2]
 	var by_code := int((room + UiKit.GAP) / (around + widest[0] + UiKit.GAP))
 	var by_name := int((room + UiKit.GAP) / (around + widest[1] + UiKit.GAP))
 	var named := by_name >= 2 or by_code < 2 and by_name >= 1
