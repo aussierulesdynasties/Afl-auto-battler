@@ -40,8 +40,10 @@ COLOUR_CUES = {
     "DepartmentMoney.gd": [["return UiKit.BAD", "the tax's block and dot sit beside its row, which says Tax and the amount", 1]],
     "BenchDrawer.gd": [["UiKit.BAD if mark == PlayerMarks.HURT", "the line under the name says Injured: ... or Tired: ..., beside his mark", 1]],
     "PreSeasonScene.gd": [["UiKit.TEXT if ok else UiKit.BAD", "the medical panel line says cleared / not cleared", 1]],
-    "CaptaincySheet.gd": [["UiKit.BAD if off_bad", "the reason he can't lead, in words", 1]],
-    "EventCardView.gd": [["UiKit.GOOD if str(c.get(\"kind\", \"gain\")) == \"gain\" else UiKit.BAD", "the chip sits under its column's word, Gain or Consequence, and its tip says it in words", 1]],
+    "CaptaincySheet.gd": [["UiKit.BAD if changed", "why the change isn't allowed, in words", 1]],
+    "EventCardView.gd": [
+        ["UiKit.GOOD if str(c.get(\"kind\", \"gain\")) == \"gain\" else UiKit.BAD", "the chip sits under its column's word, Gain or Consequence, and its tip says it in words", 1],
+        ["UiKit.BAD if kind == \"cost\"", "the column's own heading: Consequence or Gain", 1]],
     "ClubPage.gd": [["UiKit.GOOD if us > them", "Won / Lost / Drew", 1]],
     "StateHubScene.gd": [["UiKit.GOOD if bool(h[\"met\"]) else UiKit.BAD", "the line says Goal met. / Goal missed: ... in words", 1]],
     "FullTimeMotion.gd": [["margin_colour(up)", "the ladder line says Up / Down in words", 1]],
@@ -68,9 +70,9 @@ COLOUR_CUES = {
     "HubScene.gd": [
         ["UiKit.TEXT if ok else UiKit.BAD", "the medical panel line says cleared / not cleared", 1],
         ["\"You have retired\" if retired", "You have retired / You have been sacked", 1],
-        ["\"own_injury\"", "the note names the injury", 1],
+        ["UiKit.BAD if hurt", "the note names the injury", 2],
         ["UiKit.GOOD if done", "Done / To do", 1],
-        ["ch == \"W\"", "the W / L / D letters", 1],
+        ["later >= now + 0.5", "Team rating and In three years, two figures side by side", 1],
         ["return UiKit.GOOD", "the form line's words", 1],
         ["return UiKit.BAD", "the form line's words", 1],
         ["margin_colour(won)", "Won by / Lost by / Drew", 2],
@@ -100,6 +102,7 @@ COLOUR_CUES = {
         ["weeks > 0", "Out for N weeks", 1],
         ["return UiKit.GOOD", "the rating's number", 1],
         ["return UiKit.BAD", "the rating's number", 1],
+        ["Contracts.REFUSE_BELOW", "the words over the bar say what he thinks, and its mark is where he starts to refuse", 1],
         ["ink = UiKit.GOOD", "the ambition's status says He got it in words", 1],
         ["ink = UiKit.BAD", "the ambition's status says It has gone sour in words", 1]],
     "SeasonReviewScene.gd": [
@@ -113,16 +116,20 @@ COLOUR_CUES = {
         ["Ratings.available(p)", "why he is out, in words", 1],
         ["fill.color = UiKit.BAD", "his Form figure beside the bar, well below his season's (director, 2026-11-25)", 1]],
     "TrainingScene.gd": [
-        ["rise.size() > 0", "the rise mark and its words", 4],
+        ["rise.size() > 0", "the rise mark and its words", 2],
         ["Traits.is_bad(trait_keys[0])", "the weakness mark", 1],
-        ["\"Injured %d wk%s\"", "Injured N wks", 1],
-        ["useful else UiKit.BAD", "Does little for a ...", 1]],
+        ["\"Injured %d wk%s\"", "Injured N wks", 1]],
     "TraitLink.gd": [["Traits.is_bad(key)", "the sheet says Weakness", 1]],
     "UiKit.gd": [
         ["BAD if danger", "the button's words", 1],
         ["BAD if Traits.is_bad(key)", "the weakness mark (dna_label)", 1],
         ["func margin_colour(", "callers write Won by / Lost by", 1],
-        ["GOOD if win else BAD", "callers write Won by / Lost by", 1]],
+        ["GOOD if win else BAD", "callers write Won by / Lost by", 1],
+        ["return GOOD", "the marker itself says Gain", 1],
+        ["return BAD", "the marker itself says Consequence or Cost", 1]],
+    "UiParts.gd": [
+        ["UiKit.GOOD if risen", "the rise mark before the figure", 1],
+        ["UiKit.GOOD if good", "the letter in the square: W, L or D", 1]],
     "WeekPreview.gd": [
         ["UiKit.BAD if bad", "the note in words", 2]],
 }

@@ -486,6 +486,20 @@ static func view_width(node: Node) -> float:
 	return vp.get_visible_rect().size.x if vp != null else 1280.0
 
 
+## The engine's own theme, for what no screen dresses itself: the game's face on any
+## words left plain, and a tooltip as a small panel of the kit's instead of a grey box.
+static func dress_engine() -> void:
+	var t := ThemeDB.get_default_theme()
+	t.default_font = FONT
+	t.set_font_size("font_size", "TooltipLabel", px(SECONDARY))
+	t.set_color("font_color", "TooltipLabel", TEXT)
+	t.set_color("font_shadow_color", "TooltipLabel", Color.TRANSPARENT)
+	var tip := style(PANEL_ALT, GAP, 4)
+	tip.set_border_width_all(1)
+	tip.border_color = OUTLINE
+	t.set_stylebox("panel", "TooltipPanel", tip)
+
+
 ## The visible height of the node's viewport, 720 with no viewport.
 static func view_height(node: Node) -> float:
 	var vp := node.get_viewport()
@@ -851,7 +865,11 @@ class SectionLabel extends Label:
 
 	## Whether something stands over this heading in the column it opens.
 	func _follows() -> bool:
-		var n: Node = self
+		return follows(self)
+
+	## Whether something stands over `at` in the column it opens.
+	static func follows(at: Node) -> bool:
+		var n := at
 		while true:
 			var up := n.get_parent()
 			if not (up is VBoxContainer or up is MarginContainer):
@@ -890,6 +908,12 @@ class SectionRule extends Control:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 	func _draw() -> void:
+		# The first thing in its column needs none, as SectionLabel.
+		var row: Node = self if get_parent() is Container else get_parent()
+		while row.get_index() == 0 and (row.get_parent() is HBoxContainer):
+			row = row.get_parent()
+		if not SectionLabel.follows(row):
+			return
 		draw_rect(Rect2(0, 1, size.x, 1), UiKit.LINE)
 		draw_rect(Rect2(Vector2.ZERO, SectionLabel.TAB), UiKit.label_ink())
 
@@ -1293,6 +1317,89 @@ static func ellipsis(text: String, fs := 16, color := AUTO_COLOUR, bold := false
 	return l
 
 
+## A one-line label that says the longest of its `choices` (longest first) that fits
+## the room it is given, so a line is shortened on purpose and never cut mid-word; only
+## when even the shortest does not fit does that one end in "…".
+class FitLine extends Label:
+	## The least its type is set at, as a share of its own size.
+	const LEAST := 0.8
+	## What it may say, longest first.
+	var choices := PackedStringArray()
+	## Its own type size, and the smaller one it is set at now (0: none).
+	var _full := 0
+	var _small := 0
+
+	func _notification(what: int) -> void:
+		if what == NOTIFICATION_RESIZED or what == NOTIFICATION_THEME_CHANGED:
+			_choose()
+
+	## Takes the longest choice that fits. Where even the shortest is a little too long,
+	## its type is set smaller, to LEAST of its size.
+	func _choose() -> void:
+		if choices.is_empty() or size.x <= 1.0:
+			return
+		var now := get_theme_font_size("font_size")
+		if now != _small:
+			_full = now
+		var fs := _full
+		var said := ""
+		for c in choices:
+			if _wide(c) <= size.x + 0.5:
+				said = c
+				break
+		if said == "":
+			said = choices[choices.size() - 1]
+			fs = maxi(floori(_full * size.x / maxf(1.0, _wide(said))), ceili(_full * LEAST))
+		_small = fs if fs != _full else 0
+		if fs != now:
+			UiKit.set_font_size(self, fs, "font_size", true)
+		if text != said:
+			text = said
+
+	## How wide these words are at its own type size.
+	func _wide(words: String) -> float:
+		return get_theme_font("font").get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, _full).x
+
+
+## A FitLine of `choices`, longest first; the longest is its tooltip.
+static func fit_line(choices: PackedStringArray, fs := BODY, color := AUTO_COLOUR, bold := false) -> FitLine:
+	var l := FitLine.new()
+	l.choices = choices
+	l.text = choices[0]
+	l.tooltip_text = choices[0]
+	l.add_theme_font_override("font", BOLD if bold else FONT)
+	set_font_size(l, fs)
+	l.add_theme_color_override("font_color", TEXT if color == AUTO_COLOUR else color)
+	l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	return l
+
+
+## A person's name on one line, whole where it fits, else "A. Brayshaw", else "Brayshaw".
+static func person_line(full: String, fs := NAME, color := AUTO_COLOUR, bold := true) -> FitLine:
+	return fit_line(name_forms(full), fs, color, bold)
+
+
+## The ways a person's name may be shortened, longest first: a surname is never cut.
+static func name_forms(full: String) -> PackedStringArray:
+	var forms := PackedStringArray([full])
+	var bits := full.split(" ", false)
+	if bits.size() > 1:
+		var surname := " ".join(bits.slice(1))
+		forms.append("%s. %s" % [bits[0].left(1), surname])
+		forms.append(surname)
+	return forms
+
+
+## A run of facts on one line ("Ruck · 25 · 199 cm"): where they don't all fit the last
+## ones go, whole, so the most important come first.
+static func facts_line(bits: PackedStringArray, fs := SECONDARY, color := AUTO_COLOUR) -> FitLine:
+	var choices := PackedStringArray()
+	for n in range(bits.size(), 0, -1):
+		choices.append(" · ".join(bits.slice(0, n)))
+	return fit_line(choices if not choices.is_empty() else PackedStringArray([""]), fs, color)
+
+
 ## A sheet's title: what this board over the page is, or whose it is.
 const SHEET_TITLE := 26
 
@@ -1402,10 +1509,12 @@ static func lit_rating(rating: float) -> bool:
 
 
 ## How full something is (0 to 1), as a bar in a dark track: a cap, a rating, his
-## legs. `ink` is TEXT unless it is a club's or a state's.
-static func meter(share: float, ink := AUTO_COLOUR, h := 8.0) -> Control:
+## legs. `ink` is TEXT unless it is a club's or a state's. `mark`, from 0 to 1, stands a
+## line in the track: the pass mark, the cap.
+static func meter(share: float, ink := AUTO_COLOUR, h := 8.0, mark := -1.0) -> Control:
 	var c := Meter.new()
 	c.share = clampf(share, 0.0, 1.0)
+	c.mark = mark
 	c.ink = TEXT if ink == AUTO_COLOUR else ink
 	c.custom_minimum_size = Vector2(24, h)
 	c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -1427,10 +1536,20 @@ class Meter extends Control:
 			ink = v
 			queue_redraw()
 
+	## Where a line stands across the track, 0 to 1 (under 0 is none).
+	var mark := -1.0:
+		set(v):
+			mark = v
+			queue_redraw()
+
 	func _draw() -> void:
 		draw_rect(Rect2(Vector2.ZERO, size), UiKit.INK)
 		if share > 0.0:
 			draw_rect(Rect2(0, 0, maxf(2.0, size.x * share), size.y), ink)
+		if mark >= 0.0:
+			var x := roundf((size.x - 2.0) * mark)
+			draw_rect(Rect2(x - 1.0, -3.0, 4.0, size.y + 6.0), UiKit.INK)
+			draw_rect(Rect2(x, -3.0, 2.0, size.y + 6.0), UiKit.TEXT)
 
 
 ## A card: one thing in a list (a player, an offer), a step up from what it sits on,
@@ -1958,8 +2077,9 @@ static func my_club() -> String:
 	return club if club != "" else club_override
 
 
-## Your club's colour for what you act on: its most vivid colour that shows,
-## or the accent when it has none (a black-and-white club) or no club yet.
+## Your club's colour for what you act on: its most vivid colour that shows, a pale
+## one when that is all the hue it has (Richmond's yellow), or the accent when it has
+## none (a black-and-white club) or there is no club yet.
 static func team_colour() -> Color:
 	var club := my_club()
 	if club == "" or not GameDB.clubs.has(club):
@@ -1967,12 +2087,17 @@ static func team_colour() -> Color:
 	# The most vivid of its colours that is neither near black nor near white
 	# (Melbourne's red, not its navy), lifted until it shows on the page.
 	var best := Color(0, 0, 0, 0)
+	var pale := Color(0, 0, 0, 0)
 	for c in GameDB.club_marker_colours(club):
 		var col: Color = c
-		if col.get_luminance() > 0.7 or col.s < 0.3:
+		if col.s < 0.3:
 			continue
-		if best.a == 0.0 or col.s * col.v > best.s * best.v:
+		if col.get_luminance() > 0.7:
+			pale = col
+		elif best.a == 0.0 or col.s * col.v > best.s * best.v:
 			best = col
+	if best.a == 0.0:
+		best = pale
 	return ClubBackdrop.lifted(best) if best.a > 0.0 else ACCENT
 
 
@@ -1995,6 +2120,14 @@ static func team_wash() -> Color:
 	if club != "" and GameDB.clubs.has(club) and club_is_black(club):
 		return ClubBackdrop.lifted(club_black(club))
 	return team_colour()
+
+
+## Any club's wash, as team_wash is yours: its most vivid colour, or a black-and-white
+## club's black lifted to a neutral grey.
+static func club_wash(code: String) -> Color:
+	if club_is_black(code):
+		return ClubBackdrop.lifted(club_black(code))
+	return club_vivid(code)
 
 
 ## The luminance a black-and-white club's black is lifted to on its primary button (team_button).
@@ -2253,13 +2386,15 @@ static func section_link(title: String, leads_to: String, node_name: String) -> 
 	t.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	h.add_child(t)
-	var to := lbl(leads_to, NAME, MUTED)
+	var to := line(leads_to, BODY, MUTED)
 	to.name = "SectionLeadsTo"
-	to.autowrap_mode = TextServer.AUTOWRAP_OFF
 	h.add_child(to)
 	for n in [h, t, to]:
 		(n as Control).mouse_filter = Control.MOUSE_FILTER_IGNORE
 	b.add_child(h)
+	var top := SectionRule.new()
+	top.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	b.add_child(top)
 	return b
 
 
@@ -2423,10 +2558,9 @@ static func dna_tier_ink(d: Dictionary) -> Color:
 	return MUTED if PlayerDNA.dormant(d) else DNA_TIER_INK.get(str(d.get("tier", "")), TEXT)
 
 
-## His DNA (PlayerDNA) as the profile shows it, laid out like the profile's Top
-## attributes: a quiet "Football DNA" head, then one row each, the name on the left
-## and its tier on the right in its tier's ink (dna_tier_ink); a dormant one all in
-## MUTED with "Dormant" for its tier. A tap on a row says how that DNA plays, in the
+## His DNA (PlayerDNA) as the profile shows it: a "Football DNA" heading, then one row
+## each, the name on the left and its tier on the right in its tier's ink (dna_tier_ink)
+## with an edge in the same ink; a dormant one all in MUTED with "Dormant" for its tier. A tap on a row says how that DNA plays, in the
 ## director's words (TraitLink, PlayerDNA.WORDS). Empty (no children) for a man with none.
 ## `wake` adds, under each dormant row, what wakes it (PlayerDNA.wake_line): the profile's.
 static func dna_block(p: Dictionary, fs := BODY, note_fs := SMALL, wake := false) -> VBoxContainer:
@@ -2436,15 +2570,20 @@ static func dna_block(p: Dictionary, fs := BODY, note_fs := SMALL, wake := false
 	if list.is_empty():
 		return v
 	# "Football DNA is correct, DNA is just shorthand" (director 18 Dec 2026).
-	v.add_child(lbl("Football DNA", note_fs, MUTED))
+	v.add_child(section("Football DNA") if fs >= BODY else subhead("Football DNA"))
 	for d in list:
 		var off := PlayerDNA.dormant(d)
 		var row := hbox(GAP)
 		row.name = "DNA_" + PlayerDNA.name_of(d).replace(" ", "")
-		var n := lbl(PlayerDNA.name_of(d), fs, MUTED if off else TEXT)
+		row.custom_minimum_size.y = px(40)
+		var n := lbl(PlayerDNA.name_of(d), fs, MUTED if off else TEXT, not off)
 		n.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		n.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		row.add_child(n)
-		row.add_child(line(PlayerDNA.tier_of(d), fs, dna_tier_ink(d)))
+		var tier := line(PlayerDNA.tier_of(d), fs, dna_tier_ink(d), not off)
+		tier.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		row.add_child(tier)
+		_edge_row(row, dna_tier_ink(d))
 		TraitLink.tappable(row, PlayerDNA.key(d))
 		v.add_child(row)
 		var w := PlayerDNA.wake_line(p, d) if wake else ""
@@ -2454,6 +2593,25 @@ static func dna_block(p: Dictionary, fs := BODY, note_fs := SMALL, wake := false
 			wl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			v.add_child(wl)
 	return v
+
+
+## Paints an HBoxContainer as a card with an edge in `ink`: the two labels at its ends
+## stand clear of its sides.
+static func _edge_row(row: HBoxContainer, ink: Color) -> void:
+	row.draw.connect(func() -> void:
+		row.draw_rect(Rect2(Vector2.ZERO, row.size), PANEL_ALT)
+		row.draw_rect(Rect2(0, 0, 4, row.size.y), ink))
+	for i in [0, row.get_child_count() - 1]:
+		var box := StyleBoxEmpty.new()
+		if i == 0:
+			box.content_margin_left = LOOSE_EDGE
+		else:
+			box.content_margin_right = Space.ROOM
+		(row.get_child(i) as Label).add_theme_stylebox_override("normal", box)
+
+
+## Where the words start in a row with an edge: the edge, then Space.ROOM.
+const LOOSE_EDGE := 14
 
 
 ## A player's DNA as quiet words ("Contested Bull, Legend  Engine, dormant"), then
@@ -2619,8 +2777,7 @@ static func club_badge(code: String, fs := SECONDARY, compact := false, shrink :
 	var name_text := code if compact else GameDB.club_short(code)
 	if shrink:
 		h.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		var name := ellipsis(name_text, fs, TEXT, bold)
-		h.add_child(name)
+		h.add_child(fit_line(PackedStringArray([name_text]), fs, TEXT, bold))
 	else:
 		h.add_child(line(name_text, fs, TEXT, bold))
 	return h
@@ -2741,6 +2898,7 @@ static func modal_box(parent: Control, max_w: float, prefer_h := 0.0, wash := AU
 	var sc := scroll(body)
 	outer.add_child(sc)
 	var footer := vbox(Space.CLOSE)
+	footer.name = "SheetFoot"
 	outer.add_child(footer)
 	# A PC: a sheet's actions sit at its right, sized to their words, not as
 	# bars across it (director, 2026-10-10: no phone UI on a PC).

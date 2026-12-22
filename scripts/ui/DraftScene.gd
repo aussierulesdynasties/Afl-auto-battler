@@ -3518,7 +3518,7 @@ func _draft_status(p: Dictionary) -> Array:
 func _big_number(value: int, label: String, node_name: String) -> Control:
 	var col := UiKit.vbox(0)
 	col.name = node_name
-	col.add_child(UiKit.line(str(value), 30, UiKit.TEXT, true))
+	col.add_child(UiKit.line(str(value), UiKit.RATING, UiKit.TEXT, true))
 	col.add_child(UiKit.line(label, UiKit.FINE, UiKit.MUTED))
 	return col
 

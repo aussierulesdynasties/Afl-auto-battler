@@ -177,27 +177,21 @@ static func open(from: Node, key: String) -> Control:
 	overlay.name = SHEET_NAME
 	overlay.set_meta("trait_link", true)
 	UiKit.close_on_outside_tap(box)
-	var v: VBoxContainer = box["body"]
 	var rows := sheet_lines(key)
-	var title := UiKit.lbl(str(rows[0]), UiKit.H1, UiKit.BAD if Traits.is_bad(key) else UiKit.TEXT, true)
-	title.name = "TraitTitle"
-	v.add_child(title)
-	v.add_child(UiKit.lbl(str(rows[1]), UiKit.SMALL, UiKit.MUTED))
-	var effect := UiKit.lbl(str(rows[2]), UiKit.BODY, UiKit.TEXT)
-	effect.name = "TraitEffect"
-	v.add_child(effect)
-	# A DNA's sheet: every line of his words reads as body text; only the dormant note is quiet.
-	var dna := not PlayerDNA.parse_key(key).is_empty()
-	for i in range(3, rows.size()):
-		var plain := dna and str(rows[i]) != PlayerDNA.DORMANT_WORDS
-		var extra := UiKit.lbl(str(rows[i]), UiKit.BODY if plain else UiKit.SMALL, UiKit.TEXT if plain else UiKit.MUTED)
-		extra.name = "TraitRule%d" % (i - 3)
-		v.add_child(extra)
-	var close := UiKit.btn("Close", UiKit.NAME, true)
+	# A weakness is named in BAD, a DNA in its tier's ink, any other trait in your club's.
+	var dna := PlayerDNA.parse_key(key)
+	var ink := UiKit.BAD if Traits.is_bad(key) else UiKit.AUTO_COLOUR
+	if not dna.is_empty():
+		ink = UiKit.DNA_TIER_INK.get(str(dna[1]), UiKit.MUTED)
+	var said := UiParts.meaning(box["body"], str(rows[0]), str(rows[1]), rows.slice(2), ink)
+	(said[0] as Label).name = "TraitTitle"
+	(said[2] as Label).name = "TraitEffect"
+	for i in range(3, said.size()):
+		(said[i] as Label).name = "TraitRule%d" % (i - 3)
+	var close := UiKit.btn("Close", UiKit.NAME)
 	close.name = "TraitClose"
-	close.custom_minimum_size = Vector2(0, 48)
 	close.pressed.connect(func() -> void: overlay.queue_free())
-	box["footer"].add_child(close)
+	UiParts.foot(box["footer"], null, [close], false)
 	return overlay
 
 

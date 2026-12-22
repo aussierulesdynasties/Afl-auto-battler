@@ -181,15 +181,16 @@ func _test_hub_card_and_note() -> void:
 	_fresh()
 	await _hub()
 	_check(Hub.week_jobs(self, null, true) != null and Hub.big_call(self, null, true) == null, "On: the card shows, the big call's slot shows nothing")
-	var note: Label = Hub.jobs_left_note(self, null, true)
-	_check(note != null and note.text == "2 jobs left this week", "Play shows a gentle note (%s)" % (note.text if note else "none"))
+	var note: Label = Hub.jobs_left(self, null, true)
+	_check(note != null and note.text.ends_with("2 to do"), "The week's heading counts the jobs left (%s)" % (note.text if note else "none"))
 	var play: Button = Hub.play_button(self, null, true)
 	_check(play != null and not play.disabled, "Jobs left never block Play match")
 	_check(Hub.sim_button(self, null, true) != null and not (Hub.sim_button(self, null, true) as Button).disabled, "...or Sim the week")
 	WC.mark(_state, "team")
 	WC.mark(_state, "training")
 	await _hub()
-	_check(Hub.jobs_left_note(self, null, true) == null and Hub.play_button(self, null, true) != null, "No note once the jobs are done")
+	note = Hub.jobs_left(self, null, true)
+	_check(note != null and not note.text.contains("to do") and Hub.play_button(self, null, true) != null, "Nothing left to count once the jobs are done")
 
 
 func _test_layout_sizes() -> void:
@@ -199,12 +200,12 @@ func _test_layout_sizes() -> void:
 		_fresh()
 		await _hub()
 		var card: Control = Hub.week_jobs(self, null, true)
-		var note: Control = Hub.jobs_left_note(self, null, true)
+		var note: Control = Hub.jobs_left(self, null, true)
 		var vw: float = float(current_scene.get_viewport_rect().size.x)
 		_check(card != null and card.get_global_rect().position.x >= 0.0 and card.get_global_rect().end.x <= vw + 0.5,
 				"%dx%d: the card sits inside the screen" % [size.x, size.y])
 		_check(note != null and note.get_global_rect().end.x <= vw + 0.5 and note.is_visible_in_tree(),
-				"%dx%d: the note sits inside the screen" % [size.x, size.y])
+				"%dx%d: the week's heading sits inside the screen" % [size.x, size.y])
 		for job in ["team", "training"]:
 			var row: Control = Hub.week_job(self, job, null, true)
 			_check(row != null and row.size.y >= 44.0, "%dx%d: %s is a full tap target" % [size.x, size.y, job])

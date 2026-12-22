@@ -337,10 +337,10 @@ func _test_list_screen_and_upgrade_tap() -> void:
 	scene.set("_pane", "list")
 	root.add_child(scene)
 	await _settle()
-	var sh := List.senior_head(_tree, scene, true) as Label
-	var rh := List.rookie_head(_tree, scene, true) as Label
-	_check(sh != null and sh.text.contains("/ 38"), "The senior list shows its spots (%s)" % (sh.text if sh else "none"))
-	_check(rh != null and rh.text.contains("1 / 6"), "The rookie list shows its spots (%s)" % (rh.text if rh else "none"))
+	var sh := List.head_words(List.senior_head(_tree, scene, true))
+	var rh := List.head_words(List.rookie_head(_tree, scene, true))
+	_check(sh.ends_with("of 38 spots"), "The senior list shows its spots (%s)" % sh)
+	_check(rh.ends_with("1 of 6 spots"), "The rookie list shows its spots (%s)" % rh)
 	scene.call("_open_profile", id)
 	await _settle()
 	var up := List.sheet_action(_tree, "Upgrade", scene, true) as Button
@@ -350,8 +350,8 @@ func _test_list_screen_and_upgrade_tap() -> void:
 		_check(why == "", "A real tap on the upgrade reaches it (%s)" % why)
 		await _settle()
 	_check(not RookieList.is_rookie(RookieList._find(gs.my_list, id)), "The tapped upgrade moves him to the senior list")
-	var rh2 := List.rookie_head(_tree, scene, true) as Label
-	_check(rh2 != null and rh2.text.contains("0 / 6"), "The rookie list count drops (%s)" % (rh2.text if rh2 else "none"))
+	var rh2 := List.head_words(List.rookie_head(_tree, scene, true))
+	_check(rh2.ends_with("0 of 6 spots"), "The rookie list count drops (%s)" % rh2)
 	scene.queue_free()
 	await _settle()
 
@@ -369,9 +369,8 @@ func _test_list_screen_1990() -> void:
 	scene.set("_pane", "list")
 	root.add_child(scene)
 	await _settle()
-	var sh := List.senior_head(_tree, scene, true) as Label
-	_check(sh != null and sh.text.begins_with("Our list  %d / " % gs.my_list.size()),
-			"One list, with its spots (%s)" % (sh.text if sh else "none"))
+	var sh := List.head_words(List.senior_head(_tree, scene, true))
+	_check(sh.begins_with("Our list  %d of " % gs.my_list.size()), "One list, with its spots (%s)" % sh)
 	_check(List.rookie_head(_tree, scene, true) == null and List.rookie_none(_tree, scene, true) == null,
 			"No rookie list heading or empty rookie line")
 	var count := ""
@@ -1324,10 +1323,10 @@ func _test_three_category_b_head() -> void:
 	scene.set("_pane", "list")
 	root.add_child(scene)
 	await _settle()
-	var bh := List.cat_b_head(_tree, scene, true) as Label
+	var bh := List.head_words(List.cat_b_head(_tree, scene, true))
 	var why := List.cat_b_why(_tree, scene, true) as Label
-	_check(bh != null and bh.text.strip_edges().ends_with("rookies  3") and not bh.text.contains("/"),
-			"Three Category B rookies show as a count, not as 3 / 2 (%s)" % (bh.text if bh else "none"))
+	_check(bh.ends_with("rookies  3 players") and not bh.contains(" of "),
+			"Three Category B rookies show as a count, not as 3 of 2 (%s)" % bh)
 	_check(why != null and why.text.contains("real 2026 list had 3") and why.text.contains("usually has 2"),
 			"...and the line under it says why (%s)" % (why.text if why else "none"))
 	scene.queue_free()
@@ -1337,8 +1336,8 @@ func _test_three_category_b_head() -> void:
 	scene.set("_pane", "list")
 	root.add_child(scene)
 	await _settle()
-	bh = List.cat_b_head(_tree, scene, true) as Label
-	_check(bh != null and bh.text.contains("2 / 2"), "Two Category B rookies show their two spots (%s)" % (bh.text if bh else "none"))
+	bh = List.head_words(List.cat_b_head(_tree, scene, true))
+	_check(bh.ends_with("2 of 2 spots"), "Two Category B rookies show their two spots (%s)" % bh)
 	scene.queue_free()
 	await _settle()
 

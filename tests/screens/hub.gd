@@ -278,11 +278,6 @@ static func columns(t: SceneTree, under: Node = null, hidden := false) -> Contro
 	return S.find(t, "HubColumns", under, hidden)
 
 
-## The gap that keeps the week's buttons above the fold.
-static func fold_gap(t: SceneTree, under: Node = null, hidden := false) -> Control:
-	return S.find(t, "HubFoldGap", under, hidden)
-
-
 static func open_settings(t: SceneTree) -> String:
 	return await S.tap(t, "HubSettings")
 
@@ -340,8 +335,9 @@ static func text(t: SceneTree, under: Node = null, hidden := false) -> Control:
 	return S.find(t, "Text", under, hidden)
 
 
-static func jobs_left_note(t: SceneTree, under: Node = null, hidden := false) -> Control:
-	return S.find(t, "JobsLeftNote", under, hidden)
+## The week card's heading, which counts the jobs left ("This week  ·  2 to do").
+static func jobs_left(t: SceneTree, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "WeekJobsHead", under, hidden)
 
 
 ## The week's big call (a decision that holds the week).

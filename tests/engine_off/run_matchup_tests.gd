@@ -734,8 +734,6 @@ func _test_hub_hero() -> void:
 	_check(waiting != null and poster != null
 			and waiting.get_global_rect().position.y < poster.get_global_rect().position.y,
 			"A waiting card stands above the poster")
-	_check(Hub.fold_gap(self, hub, true) == null or poster == null
-			or poster.get_index() == 0, "No gap is pushed in over the poster")
 	_check(poster != null and poster.get_global_rect().position.y < page.get_global_rect().end.y,
 			"The poster starts on the first screen under the card (%s in %s)" % [
 			poster.get_global_rect() if poster != null else "-", page.get_global_rect()])

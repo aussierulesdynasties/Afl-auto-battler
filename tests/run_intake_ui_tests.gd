@@ -721,7 +721,7 @@ func _test_pick_order_and_untouchable_ui() -> void:
 	var mark: Button = List.sheet_action(self, "Untouchable", ls, true)
 	_check(mark != null and mark.text == "Mark untouchable", "His profile offers Mark untouchable")
 	var what: Control = Sheets.detail(self, "Untouchable", ls, true)
-	_check(what != null and _ink(what) == _text_ink() and what.get_parent() == mark.get_parent(),
+	_check(what != null and _ink(what) == _text_ink() and Sheets.foot_of(what) != null and Sheets.foot_of(what) == Sheets.foot_of(mark),
 			"What the mark does is a fact in full ink, in the block with the button, not under Ratings")
 	if mark != null:
 		await _press(mark, "Mark untouchable")

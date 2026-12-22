@@ -396,7 +396,7 @@ PROFILE_PASS = {
         "'s opinion of you sets how much a talk lifts him.\\nUnder %d, he may refuse to re-sign with us.",
         "Each point under adds %d%% to the odds he refuses.",
         "Out for %s with a %s injury.", "Injured. Out for %s.", "\"\\n\".join(state)",
-        "Development focus: %s", "He runs %.1f km a game this season.",
+        "Development focus", "He runs %.1f km a game this season.",
         "Only %d of his attributes are rated.", "Nickname, or leave it blank",
     ], ["The higher his opinion of you", "re-sign with you", "Injured: out", "\"Development: %s",
         "This season: %.1f km", "rated on record", "blank for none", "His opinion of you: %d out of 100", "%d%% he won't", "He won't re-sign with us"]],

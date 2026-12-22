@@ -228,6 +228,14 @@ static func detail(t: SceneTree, key := "", under: Node = null, hidden := false)
 	return S.find(t, _key("Detail_", key), under, hidden)
 
 
+## The foot of the sheet `part` stands in (its buttons and what is said beside them,
+## which stay put while the page scrolls), or null when it is on the page itself.
+static func foot_of(part: Node) -> Node:
+	while part != null and part.name != "SheetFoot":
+		part = part.get_parent()
+	return part
+
+
 static func trust_words(t: SceneTree, under: Node = null, hidden := false) -> Control:
 	return S.find(t, "TrustWords", under, hidden)
 
@@ -1048,13 +1056,23 @@ static func event_cost_mark(t: SceneTree, index: int, choice: int, under: Node =
 	return S.find(t, "EventCostMark_%d_%d" % [index, choice], under, hidden)
 
 
-## Chip `k` of choice `choice` on event card `index`, and the text it opens.
-static func event_chip(t: SceneTree, index: int, choice: int, k, under: Node = null, hidden := false) -> Control:
-	return S.find(t, "EventChip_%d_%d_%s" % [index, choice, k], under, hidden)
+## Line `k` of what choice `choice` on event card `index` does (its icon, words and
+## condition), and its whole sentence in the bubble.
+static func event_stake(t: SceneTree, index: int, choice: int, k, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "EventStake_%d_%d_%s" % [index, choice, k], under, hidden)
 
 
-static func event_chip_text(t: SceneTree, index: int, choice: int, k, under: Node = null, hidden := false) -> Control:
-	return S.find(t, "EventChipText_%d_%d_%s" % [index, choice, k], under, hidden)
+static func event_stake_text(t: SceneTree, index: int, choice: int, k, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "EventStakeText_%d_%d_%s" % [index, choice, k], under, hidden)
+
+
+## The target over a choice's lines: a tap opens its sentences ("why" bubble).
+static func event_why(t: SceneTree, index: int, choice: int, under: Node = null, hidden := false) -> Button:
+	return S.find(t, "EventWhy_%d_%d" % [index, choice], under, hidden) as Button
+
+
+static func event_bubble(t: SceneTree, index: int, choice: int, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "EventBubble_%d_%d" % [index, choice], under, hidden)
 
 
 ## The rating grids and group headings sitting directly in the profile's

@@ -129,17 +129,34 @@ static func cat_b_why(t: SceneTree, under: Node = null, hidden := false) -> Cont
 	return S.find(t, "CatBListWhy", under, hidden)
 
 
-## The Captaincy link (and its chevron), and the Scouting list link.
+## What a list's heading says, its name then its count ("Rookie list  1 of 6 spots").
+static func head_words(head: Control) -> String:
+	if head == null:
+		return ""
+	var said := PackedStringArray()
+	for l in head.find_children("*", "Label", true, false):
+		said.append((l as Label).text)
+	return "  ".join(said)
+
+
+## The Captaincy link (and its chevron: pass the link as `under`), and the Scouting
+## list link.
 static func captaincy_link(t: SceneTree, under: Node = null, hidden := false) -> Control:
 	return S.find(t, "CaptaincyOpen", under, hidden)
 
 
 static func captaincy_chevron(t: SceneTree, under: Node = null) -> Control:
-	return S.find(t, "CaptaincyChevron", under)
+	return S.find(t, "Chevron", under)
 
 
 static func scouting_link(t: SceneTree, under: Node = null, hidden := false) -> Control:
 	return S.find(t, "ScoutingOpen", under, hidden)
+
+
+## What a link says under its name ("0 of 8 prospects"), "" when it says nothing.
+static func link_detail(t: SceneTree, link: Node) -> String:
+	var l := S.find(t, "Detail", link, true) as Label
+	return l.text if l != null else ""
 
 
 ## Captaincy: a tap on its link, then a few frames (the sheet opens over the list).
