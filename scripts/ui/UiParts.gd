@@ -1,0 +1,534 @@
+class_name UiParts
+extends RefCounted
+## The kit's made-up parts: a row that opens something, a job's tick, a run of
+## results, a stat as a bar, a state as a tile, a guernsey number. UiKit holds the
+## colours, the type, the boxes and the buttons they are made of; a screen builds
+## with both, so one thing looks one way on every screen.
+
+
+## A row that is one big button. A Button does not measure what is put in it, so
+## this one stands as tall as its content needs, at least `least`. Its content goes
+## in `row`; dress() gives it its box.
+class RowButton extends Button:
+	## The content, left to right.
+	var row := HBoxContainer.new()
+	## The least the row is tall: a thumb's target.
+	var least := 44.0:
+		set(v):
+			least = v
+			_fit()
+	var _pad := MarginContainer.new()
+	var _lines := VBoxContainer.new()
+
+	func _init() -> void:
+		size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		mouse_filter = Control.MOUSE_FILTER_PASS
+		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		_pad.set_anchors_preset(Control.PRESET_FULL_RECT)
+		_pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		row.name = "Row"
+		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		row.add_theme_constant_override("separation", UiKit.Space.ROOM)
+		row.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		_lines.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_lines.alignment = BoxContainer.ALIGNMENT_CENTER
+		_lines.add_theme_constant_override("separation", UiKit.Space.THIN)
+		_lines.add_child(row)
+		_pad.add_child(_lines)
+		add_child(_pad)
+		_pad.minimum_size_changed.connect(_fit)
+
+	## Its box: `edge` down the left side (none when transparent) on `bg` (none when
+	## transparent), `pad` round the content; it lifts under a pointer and sinks
+	## under a finger.
+	func dress(edge := Color.TRANSPARENT, bg := UiKit.AUTO_COLOUR, pad := UiKit.Space.ROOM) -> void:
+		var face := UiKit.PANEL_ALT if bg == UiKit.AUTO_COLOUR else bg
+		var normal := UiKit.card_box(edge, pad, face)
+		var clear := face.a == 0.0
+		var hover := UiKit.card_box(edge, pad, Color(UiKit.TEXT, 0.05) if clear else face.lightened(0.05))
+		var down := UiKit.card_box(edge, pad, Color(UiKit.TEXT, 0.09) if clear else face.darkened(0.15))
+		add_theme_stylebox_override("normal", normal)
+		add_theme_stylebox_override("hover", hover)
+		add_theme_stylebox_override("pressed", down)
+		add_theme_stylebox_override("hover_pressed", down)
+		add_theme_stylebox_override("disabled", normal)
+		add_theme_stylebox_override("focus", UiKit.focus_ring())
+		inset(int(normal.content_margin_left), pad, mini(pad, UiKit.GAP))
+
+	## The clear space round its content: left, right, and above and below it.
+	func inset(left: int, right: int, up_down: int) -> void:
+		_pad.add_theme_constant_override("margin_left", left)
+		_pad.add_theme_constant_override("margin_right", right)
+		_pad.add_theme_constant_override("margin_top", up_down)
+		_pad.add_theme_constant_override("margin_bottom", up_down)
+		_fit()
+
+	## Puts `c` under the row, across its whole width.
+	func under(c: Control) -> void:
+		c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_lines.add_child(c)
+
+	func _fit() -> void:
+		custom_minimum_size.y = maxf(least * UiKit.text_scale, _pad.get_combined_minimum_size().y)
+
+
+## A row that opens something, on its own face: what it is (bold, "Title"), what it
+## says now under it ("Detail"), a short fact before the chevron ("Side", "0 of 8").
+static func link_row(title: String, detail := "", side := "", edge := Color.TRANSPARENT) -> RowButton:
+	var b := RowButton.new()
+	b.dress(edge)
+	var words := UiKit.vbox(UiKit.Space.HAIR)
+	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	words.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	words.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	b.row.add_child(words)
+	var t := UiKit.ellipsis(title, UiKit.BODY, UiKit.TEXT, true)
+	t.name = "Title"
+	t.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	words.add_child(t)
+	if detail != "":
+		var d := UiKit.lbl(detail, UiKit.SECONDARY, UiKit.MUTED)
+		d.name = "Detail"
+		d.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		words.add_child(d)
+	if side != "":
+		var s := UiKit.line(side, UiKit.SECONDARY, UiKit.TEXT, true)
+		s.name = "Side"
+		s.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		s.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		b.row.add_child(s)
+	b.row.add_child(UiKit.chevron())
+	b.least = 48.0
+	UiKit.feel(b, "soft")
+	return b
+
+
+## A player as a row that opens something, the one way he looks on a list: his club's
+## edge, his number in its ink, his name in bold and a line of who he is under it
+## ("Detail"), led by what matters most now in its own ink ("Status": out, unhappy).
+## The caller puts his figures at the right (rating_plates) and any more lines under
+## his name ("Who"). `club` "" for a man without one.
+static func player_row(p: Dictionary, club: String, detail: String, status := "", status_ink := UiKit.AUTO_COLOUR) -> RowButton:
+	var b := RowButton.new()
+	var ink := UiKit.club_ink(club, UiKit.PANEL_ALT) if club != "" else UiKit.MUTED
+	b.dress(ink, UiKit.AUTO_COLOUR, UiKit.Space.CLOSE)
+	b.least = 56.0
+	b.row.add_theme_constant_override("separation", UiKit.GAP)
+	b.row.add_child(guernsey(int(p.get("num", 0)), ink))
+	var who := UiKit.vbox(0)
+	who.name = "Who"
+	who.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	who.alignment = BoxContainer.ALIGNMENT_CENTER
+	who.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	b.row.add_child(who)
+	var n := UiKit.ellipsis(GameDB.player_display_name(p), UiKit.NAME, UiKit.TEXT, true)
+	n.name = "PlayerName"
+	n.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	who.add_child(n)
+	if status != "" or detail != "":
+		var second := UiKit.hbox(UiKit.GAP)
+		second.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		who.add_child(second)
+		if status != "":
+			var s := UiKit.line(status, UiKit.SECONDARY, UiKit.TEXT if status_ink == UiKit.AUTO_COLOUR else status_ink, true)
+			s.name = "RowStatus"
+			s.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			second.add_child(s)
+		var d := UiKit.ellipsis(detail, UiKit.SECONDARY, UiKit.MUTED)
+		d.name = "RowIdentity"
+		d.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		d.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		second.add_child(d)
+	UiKit.feel(b, "soft")
+	return b
+
+
+## A player's rating on its plate, and his potential beside it when `pot` is given
+## (0 hides it): cream when he is a star, green with a ▲ when it has `risen`.
+static func rating_plates(ovr: int, pot := 0, risen := false) -> HBoxContainer:
+	var h := UiKit.hbox(UiKit.Space.TIGHT)
+	h.name = "Plates"
+	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	h.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var o := UiKit.plate(("▲" if risen else "") + str(ovr), "OVR", UiKit.lit_rating(ovr), UiKit.NUMBER,
+			UiKit.GOOD if risen else UiKit.AUTO_COLOUR)
+	o.name = "RowOvr"
+	h.add_child(o)
+	if pot > 0:
+		var t := UiKit.plate(str(pot), "POT", false, UiKit.NUMBER, UiKit.MUTED)
+		t.name = "RowPot"
+		h.add_child(t)
+	return h
+
+
+## Whose page this is: his number and his name large, what kind of player he is, then his
+## rating and potential on their plates with `lines` beside them (how he is developing,
+## his age and height), on a tint of his club's colour with its edge. `pot` is his
+## potential in words: a rival's is a range. The parts are "Guernsey", "ProfileName",
+## "ProfileType", "HeadWho" (the words' column), "ProfileOVR", "ProfilePOT", "HeadLines".
+static func player_head(p: Dictionary, club: String, type: String, pot: String, lines: Array) -> PanelContainer:
+	var known := club != "" and GameDB.clubs.has(club)
+	var ground := UiKit.tinted("card", UiKit.club_wash(club)) if known else UiKit.PANEL_ALT
+	var ink := UiKit.club_ink(club, ground) if known else UiKit.TEXT
+	var box := PanelContainer.new()
+	box.name = "PlayerHead"
+	box.mouse_filter = Control.MOUSE_FILTER_PASS
+	box.add_theme_stylebox_override("panel", UiKit.card_box(ink, UiKit.Space.PAD, ground))
+	var v := UiKit.vbox(UiKit.Space.ROOM)
+	box.add_child(v)
+	var top := UiKit.hbox(UiKit.Space.PAD)
+	v.add_child(top)
+	var num := guernsey(int(p.get("num", 0)), ink, HEAD_NUMBER)
+	num.visible = num.text != ""
+	top.add_child(num)
+	var who := UiKit.vbox(0)
+	who.name = "HeadWho"
+	who.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	who.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	top.add_child(who)
+	var n := UiKit.person_title(GameDB.player_display_name(p), UiKit.club_name_colour(ink))
+	n.name = "ProfileName"
+	n.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	who.add_child(n)
+	var t := UiKit.lbl(type, UiKit.BODY, UiKit.TEXT, true)
+	t.name = "ProfileType"
+	who.add_child(t)
+	var nums := UiKit.hbox(UiKit.Space.CLOSE)
+	v.add_child(nums)
+	var ovr := UiKit.plate(str(int(Rating.ovr(p))), "OVR", UiKit.lit_rating(Rating.ovr(p)), UiKit.RATING)
+	ovr.name = "ProfileOVR"
+	nums.add_child(ovr)
+	var room := UiKit.plate(pot, "POT", false, UiKit.RATING, UiKit.MUTED)
+	room.name = "ProfilePOT"
+	nums.add_child(room)
+	for one in [ovr, room]:
+		(one as Control).custom_minimum_size.x = float(UiKit.px(64))
+	var says := UiKit.vbox(UiKit.Space.HAIR)
+	says.name = "HeadLines"
+	says.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	says.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	nums.add_child(UiKit.spacer(0))
+	nums.add_child(says)
+	for l in lines:
+		says.add_child(l)
+	return box
+
+
+## The guernsey number's size on player_head.
+const HEAD_NUMBER := 46
+
+
+## One tap picks one, as UiKit.choice_grid, each option with its own figure and a bar of
+## how much of the most it could be. `options` is [[key, words, figure, share], ...];
+## the buttons are named "<node_name>_<key>", their parts "Words", "Figure" and "Meter".
+## on_pick(key) runs after the grid repaints. `least` is a row's least height: a thumb's
+## target unless a pointer is what taps it.
+static func figure_choices(node_name: String, options: Array, current: String, columns: int,
+		on_pick: Callable, least := 48.0) -> GridContainer:
+	var grid := GridContainer.new()
+	grid.name = node_name
+	grid.columns = columns
+	grid.add_theme_constant_override("h_separation", UiKit.Space.CLOSE)
+	grid.add_theme_constant_override("v_separation", UiKit.Space.CLOSE)
+	var buttons := {}
+	var paint := func(on: String) -> void:
+		for k in buttons:
+			UiKit.paint_choice(buttons[k], str(k) == on)
+	for o in options:
+		var key := str(o[0])
+		var b := RowButton.new()
+		b.name = "%s_%s" % [node_name, key]
+		b.tooltip_text = str(o[1])
+		# Its right side stands clear of the chosen one's ticked corner.
+		b.inset(UiKit.Space.ROOM, UiKit.Space.COLUMN, UiKit.Space.CLOSE)
+		b.least = least
+		b.row.add_theme_constant_override("separation", UiKit.Space.CLOSE)
+		var w := UiKit.lbl(str(o[1]), UiKit.CHOICE, UiKit.TEXT, true)
+		w.name = "Words"
+		w.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		w.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		w.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		b.row.add_child(w)
+		var f := UiKit.line(str(o[2]), UiKit.NAME, UiKit.TEXT, true)
+		f.name = "Figure"
+		f.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		f.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		b.row.add_child(f)
+		var m := UiKit.meter(float(o[3]), UiKit.label_ink(), 5.0)
+		m.name = "Meter"
+		b.under(m)
+		b.pressed.connect(func():
+			paint.call(key)
+			if on_pick.is_valid():
+				on_pick.call(key))
+		buttons[key] = b
+		grid.add_child(b)
+	paint.call(current)
+	return grid
+
+
+## The figures of a season side by side: each a figure over the word for it, all the
+## same width, on one plate. `items` is [[figure, word], ...]; each is named "Stat".
+static func stat_strip(items: Array) -> PanelContainer:
+	var p := PanelContainer.new()
+	p.name = "StatStrip"
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var sb := UiKit.style(UiKit.INK, UiKit.GAP, 4)
+	sb.set_border_width_all(0)
+	p.add_theme_stylebox_override("panel", sb)
+	var h := UiKit.hbox(UiKit.Space.CLOSE)
+	p.add_child(h)
+	for it in items:
+		var v := UiKit.vbox(0)
+		v.name = "Stat"
+		v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		v.size_flags_stretch_ratio = 1.0
+		h.add_child(v)
+		var f := UiKit.figure(str(it[0]), UiKit.NUMBER)
+		f.name = "Value"
+		f.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		v.add_child(f)
+		var c := UiKit.lbl(str(it[1]), UiKit.FINE, UiKit.MUTED)
+		c.name = "Caption"
+		c.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		c.custom_minimum_size.x = 1.0
+		v.add_child(c)
+	return p
+
+
+## A job's mark: an open ring while it waits, a GOOD disc with a tick when done.
+class Tick extends Control:
+	## Whether the job is done.
+	var done := false:
+		set(v):
+			done = v
+			queue_redraw()
+
+	func _init(is_done := false) -> void:
+		name = "Tick"
+		done = is_done
+		var s := float(UiKit.px(24))
+		custom_minimum_size = Vector2(s, s)
+		size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func _draw() -> void:
+		var c := size / 2.0
+		var r := minf(size.x, size.y) / 2.0 - 1.0
+		if not done:
+			draw_arc(c, r - 1.0, 0.0, TAU, 40, UiKit.OUTLINE, 2.0, true)
+			return
+		draw_circle(c, r, UiKit.GOOD, true, -1.0, true)
+		draw_polyline(PackedVector2Array([c + Vector2(-0.42, 0.02) * r, c + Vector2(-0.10, 0.34) * r,
+				c + Vector2(0.45, -0.32) * r]), UiKit.INK, maxf(2.0, r * 0.22), true)
+
+
+## A run of results as painted squares, oldest first ("W", "L", "D"): the letter in
+## each, on green, red or grey. Each square is named "Result_W" and so on.
+static func form_pills(results: String) -> HBoxContainer:
+	var h := UiKit.hbox(UiKit.Space.THIN)
+	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for ch in results:
+		var good := ch == "W"
+		var ink := UiKit.GOOD if good else (UiKit.BAD if ch == "L" else UiKit.MUTED)
+		var p := PanelContainer.new()
+		p.name = "Result_%s" % ch
+		p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		p.custom_minimum_size = Vector2.ONE * float(UiKit.px(24))
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = UiKit.INK.lerp(ink, 0.42)
+		sb.set_corner_radius_all(3)
+		p.add_theme_stylebox_override("panel", sb)
+		var l := UiKit.line(ch, UiKit.SECONDARY, ink.lerp(UiKit.TEXT, 0.78), true)
+		l.name = "Letter"
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		p.add_child(l)
+		h.add_child(p)
+	return h
+
+
+## A stat as a bar: its name, how much of the most it could be, its figure at the
+## end. A column of them lines up when they share `name_w`. The parts are "Name",
+## "Meter" and "Value".
+static func bar_row(what: String, value: String, share: float, ink := UiKit.AUTO_COLOUR,
+		name_w := 132.0) -> HBoxContainer:
+	var h := UiKit.hbox(UiKit.Space.ROOM)
+	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	h.custom_minimum_size.y = float(UiKit.px(26))
+	var n := UiKit.ellipsis(what, UiKit.BODY, UiKit.TEXT)
+	n.name = "Name"
+	n.size_flags_horizontal = Control.SIZE_FILL
+	n.custom_minimum_size.x = float(UiKit.px(name_w))
+	h.add_child(n)
+	var m := UiKit.meter(share, UiKit.label_ink() if ink == UiKit.AUTO_COLOUR else ink, 9.0)
+	m.name = "Meter"
+	h.add_child(m)
+	var v := UiKit.line(value, UiKit.BODY, UiKit.TEXT, true)
+	v.name = "Value"
+	v.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	v.custom_minimum_size.x = float(UiKit.px(28))
+	h.add_child(v)
+	return h
+
+
+## One state of something as a tile: what it is (MUTED), the word for it now (bold)
+## and, given a share from 0 to 1, how much of it as a bar in `ink`. The parts are
+## "Caption", "Word" and "Meter".
+static func tile(caption: String, word: String, share := -1.0, ink := UiKit.AUTO_COLOUR) -> PanelContainer:
+	var p := PanelContainer.new()
+	p.mouse_filter = Control.MOUSE_FILTER_PASS
+	p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	p.add_theme_stylebox_override("panel", UiKit.card_box(Color.TRANSPARENT, UiKit.GAP))
+	var v := UiKit.vbox(UiKit.Space.HAIR)
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	p.add_child(v)
+	var c := UiKit.ellipsis(caption, UiKit.FINE, UiKit.MUTED)
+	c.name = "Caption"
+	v.add_child(c)
+	var w := UiKit.ellipsis(word, UiKit.BODY, UiKit.TEXT, true)
+	w.name = "Word"
+	v.add_child(w)
+	if share >= 0.0:
+		v.add_child(UiKit.spacer(UiKit.Space.HAIR))
+		var m := UiKit.meter(share, ink, 6.0)
+		m.name = "Meter"
+		v.add_child(m)
+	return p
+
+
+## A guernsey number: the painted cut in the club's own ink, in a column wide enough
+## for two figures, so the names after it line up. "" for a player without one.
+static func guernsey(number: int, ink: Color, fs := UiKit.H2) -> Label:
+	var l := UiKit.figure(str(number) if number > 0 else "", fs, ink)
+	l.name = "Guernsey"
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	l.custom_minimum_size.x = float(UiKit.px(roundi(fs * 1.3)))
+	l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	return l
+
+
+## A line of facts in one row, each a word in MUTED and its figure in bold TEXT
+## ("Durability 77   Endurance 71"), going on to a second line rather than cutting.
+## `facts` is [[word, figure], ...]; each pair is named "Fact".
+static func fact_line(facts: Array, fs := UiKit.SECONDARY) -> HFlowContainer:
+	var flow := HFlowContainer.new()
+	flow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	flow.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	flow.add_theme_constant_override("h_separation", UiKit.Space.PAD)
+	flow.add_theme_constant_override("v_separation", UiKit.Space.TUCK)
+	for f in facts:
+		var pair := UiKit.hbox(UiKit.Space.TIGHT)
+		pair.name = "Fact"
+		pair.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		pair.add_child(UiKit.line(str(f[0]), fs, UiKit.MUTED))
+		pair.add_child(UiKit.line(str(f[1]), fs, UiKit.TEXT, true))
+		flow.add_child(pair)
+	return flow
+
+
+## A figure over the word for it, for a row of two or three ("71.4" / "Team rating").
+## The parts are "Value" and "Caption".
+static func fact_pair(caption: String, value: String, ink: Color) -> VBoxContainer:
+	var v := UiKit.vbox(UiKit.Space.TUCK)
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var f := UiKit.figure(value, UiKit.H2, ink)
+	f.name = "Value"
+	f.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	v.add_child(f)
+	var c := UiKit.line(caption, UiKit.FINE, UiKit.MUTED)
+	c.name = "Caption"
+	c.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	v.add_child(c)
+	return v
+
+
+## Something that wants your answer: a panel with a coloured edge along its top, its
+## title painted, a guernsey before it when a club is asking, and a column named
+## "Words" for what is asked and the answers (answer_box). `edge` is your club's colour
+## unless the asking club's is given.
+static func ask_card(title: String, club := "", edge := UiKit.AUTO_COLOUR) -> PanelContainer:
+	var p := UiKit.panel(UiKit.PANEL, UiKit.Space.PAD)
+	var sb := p.get_theme_stylebox("panel").duplicate() as StyleBoxFlat
+	sb.border_width_top = UiKit.SHEET_EDGE
+	sb.border_color = edge if edge != UiKit.AUTO_COLOUR else (UiKit.club_ink(club) if club != "" else UiKit.team_wash())
+	p.add_theme_stylebox_override("panel", sb)
+	var v := UiKit.vbox(UiKit.GAP)
+	v.name = "Words"
+	p.add_child(v)
+	var h := UiKit.hbox(UiKit.Space.ROOM)
+	if club != "":
+		h.add_child(UiKit.club_marker(club, 34.0))
+	var t := UiKit.sheet_title(title)
+	t.name = "AskTitle"
+	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	t.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	h.add_child(t)
+	v.add_child(h)
+	return p
+
+
+## An answer's button: its words at the left, over what it does, wrapping rather than
+## cutting a long one.
+static func answer_button(words: String) -> Button:
+	var b := UiKit.btn(words, UiKit.NAME, false)
+	b.custom_minimum_size = Vector2(0, 48)
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	for state in ["normal", "hover", "pressed", "hover_pressed"]:
+		var face := b.get_theme_stylebox(state).duplicate() as StyleBox
+		face.content_margin_left = UiKit.Space.PAD
+		face.content_margin_right = UiKit.Space.PAD
+		b.add_theme_stylebox_override(state, face)
+	return b
+
+
+## One answer in a box of its own: its button, then everything it does, so no gain or
+## cost can be read as the next answer's.
+static func answer_box(button: Control, what: Array) -> PanelContainer:
+	var p := PanelContainer.new()
+	p.mouse_filter = Control.MOUSE_FILTER_PASS
+	p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	p.add_theme_stylebox_override("panel", answer_face())
+	var v := UiKit.vbox(UiKit.GAP)
+	p.add_child(v)
+	v.add_child(button)
+	for c in what:
+		v.add_child(c)
+	return p
+
+
+## The box an answer stands in.
+static func answer_face() -> StyleBoxFlat:
+	var sb := UiKit.style(UiKit.PANEL_ALT, UiKit.GAP, UiKit.RADIUS)
+	sb.set_border_width_all(0)
+	return sb
+
+
+## One point in a short list, a small square in `ink` before it: a list of facts reads
+## as a list, not as a paragraph with odd line ends.
+static func point(words: Control, ink := UiKit.AUTO_COLOUR) -> HBoxContainer:
+	var h := UiKit.hbox(UiKit.Space.CLOSE)
+	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var dot := Bullet.new()
+	dot.ink = UiKit.label_ink() if ink == UiKit.AUTO_COLOUR else ink
+	h.add_child(dot)
+	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	h.add_child(words)
+	return h
+
+
+## point()'s square, level with the first line of the words after it.
+class Bullet extends Control:
+	## Its colour.
+	var ink := Color.WHITE
+
+	func _init() -> void:
+		custom_minimum_size = Vector2(6, UiKit.px(UiKit.BODY) * 1.3)
+		size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func _draw() -> void:
+		draw_rect(Rect2(0, roundf(size.y / 2.0 - 3.0), 6, 6), ink)

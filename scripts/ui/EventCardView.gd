@@ -13,9 +13,10 @@ extends RefCounted
 ## round it).
 static func build(index: int, narrow: bool, rebuild: Callable, show_rule: Callable, names := {}, bare := false) -> Control:
 	var e: Dictionary = GameState.week_events[index]
-	var card: Control = UiKit.vbox(0) if bare else UiKit.panel(UiKit.PANEL, UiKit.Space.PAD)
+	var open := not bool(e.get("resolved", false))
+	var card: Control = UiKit.vbox(0) if bare else _panel(open)
 	card.name = "WeekEvent" if index == 0 else "WeekEvent_%d" % index
-	var v := UiKit.vbox(UiKit.GAP if bare else UiKit.Space.CLOSE)
+	var v := UiKit.vbox(UiKit.GAP if bare or open else UiKit.Space.TIGHT)
 	card.add_child(v)
 	# A card dealt in a finals week stands bigger, Grand Final week's biggest (row 167,
 	# director 2026-11-12: "finals and Grand Final cards look big"): the week's name
@@ -29,20 +30,23 @@ static func build(index: int, narrow: bool, rebuild: Callable, show_rule: Callab
 		var stage := UiKit.line(stage_name(e), UiKit.NAME if big == 2 else UiKit.SECONDARY, UiKit.label_ink(), true)
 		stage.name = "EventStage_%d" % index
 		v.add_child(stage)
-	# On the hub the card's title is a heading, so the card reads as its own
-	# section above the week, not as one more line of it (T3.R9).
-	var title_fs: int = [UiKit.TITLE if bare else UiKit.H2, UiKit.RATING, UiKit.HERO][big]
+	# The title is painted like every heading, so the card reads as its own thing on
+	# the page (T3.R9). An answered card is a note of what happened: its title drops
+	# to a bold line over the outcome.
+	var painted := open or bare or big > 0
+	var title_fs: int = [(UiKit.TITLE if bare else UiKit.SHEET_TITLE) if open or bare else UiKit.NAME,
+			UiKit.RATING, UiKit.HERO][big]
 	var title := NameInk.label(str(e.get("title", "")), names, title_fs, UiKit.TEXT, true)
 	title.name = "EventTitle_%d" % index
 	if title is Label:
 		(title as Label).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		if big > 0:
+		if painted:
 			(title as Label).add_theme_font_override("font", UiKit.DISPLAY)
-	elif big > 0:
+	elif painted:
 		(title as RichTextLabel).add_theme_font_override("normal_font", UiKit.DISPLAY)
 		(title as RichTextLabel).add_theme_font_override("bold_font", UiKit.DISPLAY)
 	v.add_child(title)
-	if not bool(e.get("resolved", false)):
+	if open:
 		# The story itself is body copy: the coach decides on it (T3.R9; it was 12 px,
 		# under the 13 px floor).
 		var t := NameInk.label(str(e.get("text", "")), names, UiKit.BODY, UiKit.TEXT)
@@ -56,63 +60,61 @@ static func build(index: int, narrow: bool, rebuild: Callable, show_rule: Callab
 			sk.name = "EventStakes_%d" % index
 			sk.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			v.add_child(sk)
-		# What leaving it does, from the card's own data: its silent default and that
-		# choice's cost, or the price of saying nothing (StoryEngine.silence_line).
-		var silence := StoryEngine.silence_line(e) if bool(e.get("story", false)) else str((e.get("unanswered", {}) as Dictionary).get("hint", ""))
-		if silence != "":
-			var sl := NameInk.label(silence, names, UiKit.SECONDARY, UiKit.TEXT)
-			sl.name = "EventSilence_%d" % index
-			sl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			v.add_child(sl)
+		v.add_child(UiKit.spacer(UiKit.Space.HAIR))
 		var opts: Array = e.get("options", [])
 		var cells := []
 		for i in range(opts.size()):
 			var o: Dictionary = opts[i]
-			var b := UiKit.btn(str(o.get("label", "")), UiKit.NAME, false)
+			# The words start where the gains under them start, so an answer reads
+			# down one edge, and wrap: side by side each gets an equal share, and
+			# stacked on a phone a long answer at the largest text size ("Take it,
+			# with a preseason camp up there") stays on screen.
+			var b := UiParts.answer_button(str(o.get("label", "")))
 			b.name = "Event_%d" % i
-			b.custom_minimum_size = Vector2(0, 48)
-			b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			# Every choice wraps its own words: side by side each gets an equal
-			# share, and stacked on a phone a long answer at the largest text
-			# size ("Take it, with a preseason camp up there") stays on screen.
-			b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			b.pressed.connect(func():
 				GameState.resolve_card(index, i)
 				rebuild.call())
-			cells.append([b, _stakes_block(index, i, o, e, names, show_rule, card)])
-		# On a phone the choices stack, each with its chips under it. Side by side
-		# they sit in a grid: the buttons of a row stand as tall as the tallest, so
-		# every Gain row starts level with its neighbours; four choices or more go
-		# two to a row, so a choice's chips have room to sit side by side.
+			cells.append([b, _stakes_block(index, i, o, e, names, show_rule, card, narrow or opts.size() != 3)])
+		# Each answer is one box: its button, then what it gains and costs, so no
+		# chip can be read as the next answer's. On a phone the boxes stack. Side by
+		# side they sit in a grid of two halves each: the buttons of a row stand as
+		# tall as the tallest, so every Gain row starts level with its neighbours;
+		# four choices or more go two to a row, so a choice's chips have room to sit
+		# side by side.
 		if narrow:
-			var row := UiKit.vbox(UiKit.Space.WIDER)
+			var row := UiKit.vbox(UiKit.GAP)
 			v.add_child(row)
 			for cell in cells:
 				if cell[1] == null:
 					row.add_child(cell[0])
 					continue
-				var col := UiKit.vbox(UiKit.Space.THIN)
-				col.add_child(cell[0])
-				col.add_child(cell[1])
-				row.add_child(col)
+				row.add_child(UiParts.answer_box(cell[0], [cell[1]]))
 		else:
 			var per_row := cells.size() if cells.size() <= 3 else 2
 			var grid := GridContainer.new()
 			grid.name = "EventChoices_%d" % index
 			grid.columns = maxi(1, per_row)
 			grid.add_theme_constant_override("h_separation", UiKit.GAP)
-			grid.add_theme_constant_override("v_separation", UiKit.Space.THIN)
+			grid.add_theme_constant_override("v_separation", 0)
 			v.add_child(grid)
 			for r0 in range(0, cells.size(), per_row):
 				# Between rows of choices, the same air as between stacked choices.
 				if r0 > 0:
 					for k in per_row:
-						grid.add_child(UiKit.spacer(UiKit.Space.WIDER - 2 * UiKit.Space.THIN))
+						grid.add_child(UiKit.spacer(UiKit.GAP))
 				for k in per_row:
-					grid.add_child(cells[r0 + k][0] if r0 + k < cells.size() else Control.new())
+					grid.add_child(_half(cells[r0 + k][0], true) if r0 + k < cells.size() else Control.new())
 				for k in per_row:
-					var blk: Control = cells[r0 + k][1] if r0 + k < cells.size() else null
-					grid.add_child(blk if blk != null else Control.new())
+					grid.add_child(_half(cells[r0 + k][1], false) if r0 + k < cells.size() else Control.new())
+		# What leaving it does comes after the answers, as the last way it can go:
+		# from the card's own data, its silent default and that choice's cost, or the
+		# price of saying nothing (StoryEngine.silence_line).
+		var silence := StoryEngine.silence_line(e) if bool(e.get("story", false)) else str((e.get("unanswered", {}) as Dictionary).get("hint", ""))
+		if silence != "":
+			var sl := NameInk.label(silence, names, UiKit.SECONDARY, UiKit.TEXT)
+			sl.name = "EventSilence_%d" % index
+			sl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			v.add_child(sl)
 		# A council member backing one choice, signed in his own words (the
 		# Council, decision 5), then what taking or going against him does.
 		var pitch := Council.pitch_lines(e)
@@ -131,9 +133,11 @@ static func build(index: int, narrow: bool, rebuild: Callable, show_rule: Callab
 				sl.name = "EventPitchStake_%d_%d" % [index, k]
 				sl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 				pv.add_child(sl)
-			# A little air: his word is not one more Gain or Cost line.
-			v.add_child(UiKit.spacer(UiKit.Space.CLOSE))
-			v.add_child(pv)
+			# A bar in your club's ink down its side: his word is not one more Gain or
+			# Cost line.
+			var quote := UiKit.card(UiKit.AUTO_COLOUR, UiKit.GAP)
+			quote.add_child(pv)
+			v.add_child(quote)
 	else:
 		# What the answer led to, in plain TEXT: an outcome can go either way, so
 		# it never wears GOOD (T3.R9).
@@ -144,25 +148,61 @@ static func build(index: int, narrow: bool, rebuild: Callable, show_rule: Callab
 	return card
 
 
-## What one choice does, under its button (row 167, director 2026-11-12: "Gain and
-## Cost as chips (icon and number, sentence on tap)"): a plain note first, then
-## Gain on the left and Consequence on the right, a hairline between (director
-## 2026-12-02: "Side by side, C"), each chip what it moves and by how much, then
-## "See the rule" where a rule exists. Same look, same weight on every choice.
-## Null when the choice has nothing to show.
-static func _stakes_block(index: int, i: int, o: Dictionary, e: Dictionary, names: Dictionary, show_rule: Callable, card: Control) -> Control:
-	var chips := StoryEngine.stakes_chips(o.get("effects", []), e.get("facts", {}))
+## The card's own panel: while it waits for you, your club's colour along its top; once
+## answered, a quiet panel that says how it went.
+static func _panel(open: bool) -> PanelContainer:
+	var p := UiKit.panel(UiKit.PANEL, UiKit.Space.PAD)
+	if open:
+		var sb := p.get_theme_stylebox("panel").duplicate() as StyleBoxFlat
+		sb.border_width_top = UiKit.SHEET_EDGE
+		sb.border_color = UiKit.team_wash()
+		p.add_theme_stylebox_override("panel", sb)
+	return p
+
+
+## The upper or the lower half of an answer's box (UiParts.answer_box): side by side the
+## two halves are cells of a grid, so the edge between them is left open.
+static func _half_face(top: bool) -> StyleBoxFlat:
+	var sb := UiParts.answer_face()
+	if top:
+		sb.corner_radius_bottom_left = 0
+		sb.corner_radius_bottom_right = 0
+		sb.content_margin_bottom = 0
+	else:
+		sb.corner_radius_top_left = 0
+		sb.corner_radius_top_right = 0
+	return sb
+
+
+## One half of an answer's box in the side-by-side grid: the button, or what it gains
+## and costs (null for an answer with nothing to show).
+static func _half(content: Control, top: bool) -> PanelContainer:
+	var p := PanelContainer.new()
+	p.mouse_filter = Control.MOUSE_FILTER_PASS
+	p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	p.add_theme_stylebox_override("panel", _half_face(top))
+	if content != null:
+		p.add_child(content)
+	return p
+
+
+## What one choice does, under its button: a plain note first, then Gain on the left and
+## Consequence on the right, a hairline between (director 2026-12-02: "Side by side, C";
+## in a box too narrow for two columns the one stands over the other), each a line that
+## says what moves and by how much. A tap anywhere on them opens every line's whole
+## sentence in a bubble. Then "See the rule" where a rule exists. Same look, same weight
+## on every choice. Null when the choice has nothing to show.
+static func _stakes_block(index: int, i: int, o: Dictionary, e: Dictionary, names: Dictionary, show_rule: Callable, card: Control, beside := true) -> Control:
+	var stakes := StoryEngine.stakes_chips(o.get("effects", []), e.get("facts", {}))
 	var rule_text := str(o.get("rule", ""))
-	if chips.is_empty() and rule_text == "":
+	if stakes.is_empty() and rule_text == "":
 		return null
-	var block := UiKit.vbox(UiKit.Space.THIN)
+	var block := UiKit.vbox(UiKit.Space.TIGHT)
 	block.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var said := []
-	var taps := []
-	var last_row: Control = null
-	var cols: HBoxContainer = null
+	var cols: BoxContainer = null
 	for kind in ["note", "gain", "cost"]:
-		var mine := chips.filter(func(c): return str(c["kind"]) == kind)
+		var mine := stakes.filter(func(c): return str(c["kind"]) == kind)
 		if mine.is_empty():
 			continue
 		var Kind := str(kind).capitalize()
@@ -173,95 +213,47 @@ static func _stakes_block(index: int, i: int, o: Dictionary, e: Dictionary, name
 				nl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 				block.add_child(nl)
 			continue
-		# The column's heading, bold in your club's ink (STYLE-03), over its chips. No
-		# gap under it: a 44-unit chip already leaves air above its tag, and a gap
-		# here makes the tallest card (Homesick) scroll on a phone.
-		var item := UiKit.vbox(0)
+		var ink := UiKit.BAD if kind == "cost" else UiKit.GOOD
+		# The column's heading, bold in its own ink (UiKit.stake_ink), over its lines.
+		var item := UiKit.vbox(UiKit.Space.HAIR)
 		item.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		var mk := UiKit.lbl("Consequence" if kind == "cost" else Kind, UiKit.SECONDARY, UiKit.label_ink(), true)
+		item.size_flags_stretch_ratio = 1.0
+		var mk := UiKit.line("Consequence" if kind == "cost" else Kind, UiKit.SECONDARY, ink, true)
 		mk.name = "Event%sMark_%d_%d" % [Kind, index, i]
-		mk.autowrap_mode = TextServer.AUTOWRAP_OFF
 		item.add_child(mk)
-		var flow := HFlowContainer.new()
-		flow.name = "Event%s_%d_%d" % [Kind, index, i]
-		flow.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		flow.add_theme_constant_override("h_separation", UiKit.Space.CLOSE)
-		# Rows of chips touch: each 44-unit target draws a 32-unit tag, so the
-		# tags still stand 12 apart.
-		flow.add_theme_constant_override("v_separation", 0)
-		item.add_child(flow)
+		var lines := UiKit.vbox(UiKit.Space.HAIR)
+		lines.name = "Event%s_%d_%d" % [Kind, index, i]
+		item.add_child(lines)
 		for c in mine:
-			var chip := stake_chip(c)
-			chip.name = "EventChip_%d_%d_%d" % [index, i, taps.size()]
-			flow.add_child(chip)
-			taps.append(chip)
+			var one := stake_line(c)
+			one.name = "EventStake_%d_%d_%d" % [index, i, said.size()]
+			lines.add_child(one)
 			var sl := NameInk.label(str(c["text"]), names, UiKit.SECONDARY, UiKit.TEXT)
-			sl.name = "EventChipText_%d_%d_%d" % [index, i, said.size()]
+			sl.name = "EventStakeText_%d_%d_%d" % [index, i, said.size()]
 			sl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			sl.visible = false
-			said.append(sl)
-		# Gain on the left, Consequence on the right, a hairline between.
+			said.append(UiParts.point(sl, ink))
 		if cols == null:
-			cols = UiKit.hbox(UiKit.Space.PAD)
+			cols = BoxContainer.new()
+			cols.vertical = not beside
+			cols.add_theme_constant_override("separation", UiKit.Space.ROOM if beside else UiKit.Space.TIGHT)
 			cols.name = "EventCols_%d_%d" % [index, i]
-			block.add_child(cols)
-			var gain_col := VBoxContainer.new()
-			gain_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			cols.add_child(gain_col)
-			var line := ColorRect.new()
-			line.color = Color(UiKit.MUTED, 0.35)
-			line.custom_minimum_size = Vector2(1, 0)
-			cols.add_child(line)
-			var cost_col := VBoxContainer.new()
-			cost_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			cols.add_child(cost_col)
-		cols.get_child(0 if kind == "gain" else 2).add_child(item)
-		last_row = cols
-	# A chip too long for its column wraps its words, as the choices above do.
+		if beside and cols.get_child_count() == 0 and kind == "cost":
+			# Nothing gained: its column stays, empty, so a Consequence is always on the right.
+			var none := Control.new()
+			none.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			cols.add_child(none)
+		if beside and cols.get_child_count() > 0:
+			var rule := ColorRect.new()
+			rule.color = UiKit.LINE
+			rule.custom_minimum_size = Vector2(1, 0)
+			cols.add_child(rule)
+		cols.add_child(item)
 	if cols != null:
-		var fit := func(): _fit_chips(taps)
-		cols.resized.connect(func(): fit.call_deferred())
-	# A chip's sentence opens in a bubble over the card, under its choice's chips,
-	# so opening it never makes the card taller (no scroll, ruling 41). One open
-	# at a time: a tap opens its chip's, a second tap on the same chip closes it.
-	if not said.is_empty():
-		var bubble := PanelContainer.new()
-		bubble.name = "EventChipBubble_%d_%d" % [index, i]
-		bubble.top_level = true
-		bubble.z_index = 10
-		bubble.visible = false
-		# A shadow under it: it lies over the card, not in it. A 2 px TEXT outline.
-		var sb := UiKit.style(UiKit.SURFACE, UiKit.Space.PAD, UiKit.RADIUS, UiKit.TEXT)
-		sb.set_border_width_all(2)
-		sb.shadow_color = Color(0, 0, 0, 0.75)
-		sb.shadow_size = 12
-		sb.shadow_offset = Vector2(0, 4)
-		bubble.add_theme_stylebox_override("panel", sb)
-		var lines := UiKit.vbox(UiKit.Space.THIN)
-		lines.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		bubble.add_child(lines)
-		for sl in said:
-			lines.add_child(sl)
-			(sl as Control).mouse_filter = Control.MOUSE_FILTER_IGNORE
-		block.add_child(bubble)
-		# Opens chip k's sentence, or closes the bubble (k = -1).
-		var show_said := func(k: int) -> void:
-			for j in range(said.size()):
-				(said[j] as Control).visible = j == k
-				_paint_chip(taps[j], j == k)
-			bubble.visible = k >= 0
-			if k >= 0:
-				_float_under(bubble, taps[k], last_row, card)
-		for k in range(taps.size()):
-			(taps[k] as Button).pressed.connect(func():
-				show_said.call(-1 if (said[k] as Control).visible else k))
-		# The bubble lies over the choice under it, so a finger on it closes it and
-		# never answers the card through it.
-		bubble.mouse_filter = Control.MOUSE_FILTER_STOP
-		bubble.gui_input.connect(func(ev: InputEvent):
-			if (ev is InputEventMouseButton and ev.pressed) or (ev is InputEventScreenTouch and ev.pressed):
-				bubble.accept_event()
-				show_said.call(-1))
+		if beside and cols.get_child_count() == 1:
+			var empty := Control.new()
+			empty.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			cols.add_child(empty)
+		block.add_child(_tap_to_read(index, i, cols, said, card))
 	# The exact rule behind a line is one deliberate tap away.
 	if rule_text != "":
 		var more := UiKit.text_action("See the rule", UiKit.SMALL)
@@ -273,17 +265,77 @@ static func _stakes_block(index: int, i: int, o: Dictionary, e: Dictionary, name
 	return block
 
 
-## Puts an open chip sentence under its choice's chips, as wide as they are (at
-## least 260 units) and inside the card; where that would run past the foot of
-## the screen, it opens above the tapped chip instead.
-static func _float_under(bubble: Control, chip: Control, under: Control, card: Control) -> void:
+## A choice's lines as one target: a tap opens all their sentences in a bubble over the
+## card, so opening it never makes the card taller (no scroll, ruling 41); a second tap,
+## or a tap on the bubble, closes it.
+static func _tap_to_read(index: int, i: int, cols: Control, said: Array, card: Control) -> Control:
+	var holder := MarginContainer.new()
+	holder.name = "EventStakes_%d_%d" % [index, i]
+	holder.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var tap := Button.new()
+	tap.name = "EventWhy_%d_%d" % [index, i]
+	tap.custom_minimum_size = Vector2(0, TAP_H)
+	tap.tooltip_text = "What each one means"
+	UiKit.feel(tap, "tick")
+	holder.add_child(tap)
+	var paint := func(on: bool) -> void:
+		for state in ["normal", "hover", "pressed", "hover_pressed", "focus"]:
+			var sb := UiKit.style(Color(UiKit.TEXT, 0.08 if on or state != "normal" else 0.0), 0, 4)
+			sb.set_border_width_all(0)
+			sb.set_expand_margin_all(UiKit.Space.THIN)
+			tap.add_theme_stylebox_override(state, sb)
+	paint.call(false)
+	holder.add_child(cols)
+	NewsFront._ignore_mouse(cols)
+	var mark := InfoMark.new()
+	mark.size_flags_horizontal = Control.SIZE_SHRINK_END
+	mark.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	holder.add_child(mark)
+	var bubble := PanelContainer.new()
+	bubble.name = "EventBubble_%d_%d" % [index, i]
+	bubble.top_level = true
+	bubble.z_index = 10
+	bubble.visible = false
+	# A shadow under it: it lies over the card, not in it. A 2 px TEXT outline.
+	var face := UiKit.style(UiKit.SURFACE, UiKit.Space.PAD, UiKit.RADIUS, UiKit.TEXT)
+	face.set_border_width_all(2)
+	face.shadow_color = Color(0, 0, 0, 0.75)
+	face.shadow_size = 12
+	face.shadow_offset = Vector2(0, 4)
+	bubble.add_theme_stylebox_override("panel", face)
+	var lines := UiKit.vbox(UiKit.Space.CLOSE)
+	bubble.add_child(lines)
+	for s in said:
+		lines.add_child(s)
+	NewsFront._ignore_mouse(lines)
+	holder.add_child(bubble)
+	var show := func(on: bool) -> void:
+		bubble.visible = on
+		paint.call(on)
+		if on:
+			_float_under(bubble, holder, card)
+	tap.pressed.connect(func(): show.call(not bubble.visible))
+	# The bubble lies over the choice under it, so a finger on it closes it and never
+	# answers the card through it.
+	bubble.mouse_filter = Control.MOUSE_FILTER_STOP
+	bubble.gui_input.connect(func(ev: InputEvent):
+		if (ev is InputEventMouseButton and ev.pressed) or (ev is InputEventScreenTouch and ev.pressed):
+			bubble.accept_event()
+			show.call(false))
+	return holder
+
+
+## Puts the open bubble under the lines it explains, as wide as they are (at least 260
+## units) and inside the card; where that would run past the foot of the screen, it opens
+## above them instead.
+static func _float_under(bubble: Control, under: Control, card: Control) -> void:
 	var area := card.get_global_rect()
 	var w := minf(maxf(under.size.x, 260.0), area.size.x)
 	bubble.custom_minimum_size = Vector2(w, 0)
 	bubble.reset_size()
 	bubble.global_position = Vector2(clampf(under.global_position.x, area.position.x, area.end.x - w),
 			under.get_global_rect().end.y + UiKit.Space.THIN)
-	# The sentence's height is known once it has wrapped at that width.
+	# The sentences' height is known once they have wrapped at that width.
 	for f in 2:
 		await bubble.get_tree().process_frame
 	if not is_instance_valid(bubble) or not bubble.visible:
@@ -292,56 +344,94 @@ static func _float_under(bubble: Control, chip: Control, under: Control, card: C
 	# It draws over everything (no box clips it), so only the screen's foot stops it.
 	var floor_y := bubble.get_viewport_rect().size.y - UiKit.Space.PAD
 	if bubble.get_global_rect().end.y > floor_y:
-		bubble.global_position.y = maxf(UiKit.Space.PAD, chip.get_global_rect().position.y - bubble.size.y - UiKit.Space.THIN)
+		bubble.global_position.y = maxf(UiKit.Space.PAD, under.get_global_rect().position.y - bubble.size.y - UiKit.Space.THIN)
 
 
-## A chip stands on one line where its column has room for it. Where the column
-## has less (the largest text on a phone: "−3% · 15% chance if we lose" needs
-## 235 of a 193 px column), it takes the column's width and wraps its words onto
-## a second line, as a choice's button does, so the card never runs past the
-## screen's edge. Runs each time the chips' row is laid out again.
-static func _fit_chips(chips: Array) -> void:
-	for c in chips:
-		var b := c as Button
-		if not is_instance_valid(b) or not b.is_inside_tree() or b.text == "":
-			continue
-		if not b.has_meta("one_line"):
-			b.set_meta("one_line", b.get_combined_minimum_size().x)
-		# The page may already run past the screen because of this chip: that much
-		# of the column's width is not really there. The scene itself keeps the
-		# window's width; it is a container inside it that grows past the edge.
-		var edge := 0.0
-		var up: Node = b.get_parent()
-		while up is Control:
-			edge = maxf(edge, (up as Control).get_global_rect().end.x)
-			up = up.get_parent()
-		var over := maxf(0.0, edge - UiKit.view_width(b))
-		var room := (b.get_parent() as Control).size.x - over
-		var fits := room >= float(b.get_meta("one_line"))
-		b.autowrap_mode = TextServer.AUTOWRAP_OFF if fits else TextServer.AUTOWRAP_WORD_SMART
-		b.custom_minimum_size.x = CHIP_H if fits else maxf(CHIP_H, floorf(room))
+## The least a choice's lines stand together: a thumb's target (44 units).
+const TAP_H := 44.0
+## A stake's icon against BODY text, and its line.
+const STAKE_ICON := 19
+## The width of a stake icon's line.
+const STAKE_STROKE := 2.3
 
 
-## A chip's height: a thumb's target (guide §1, 44 units).
-const CHIP_H := 44.0
-## A chip icon's size against SECONDARY text, and its line.
-const CHIP_ICON := 21
-## The width of a chip icon's line.
-const CHIP_STROKE := 2.3
+## The mark at the corner of something a tap explains: an "i" in a ring.
+class InfoMark extends Control:
+	func _init() -> void:
+		name = "InfoMark"
+		custom_minimum_size = Vector2.ONE * float(UiKit.px(16))
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func _draw() -> void:
+		var c := size / 2.0
+		var r := size.x / 2.0 - 1.0
+		draw_arc(c, r, 0.0, TAU, 32, UiKit.MUTED, 1.5, true)
+		draw_rect(Rect2(c.x - 1.0, c.y - r * 0.55, 2.0, 2.0), UiKit.MUTED)
+		draw_rect(Rect2(c.x - 1.0, c.y - r * 0.12, 2.0, r * 0.7), UiKit.MUTED)
 
 
-## One stake as a chip (StoryEngine.stakes_chips): its icon, then its figure and
-## any condition ("+8% · if we win"); a stake with no figure is its icon alone.
-## A tinted tag (director 2026-12-02: "Tinted tag, B"): the icon in GOOD for a
-## Gain and BAD for a Consequence, a minus figure's icon pointing down, the
-## figure bold in TEXT.
-static func stake_chip(c: Dictionary) -> Button:
-	var words := str(c.get("fig", ""))
-	var when := str(c.get("when", ""))
-	if when != "":
-		words = when if words == "" else "%s · %s" % [words, when]
-	var b := UiKit.btn(words, UiKit.SECONDARY)
-	b.custom_minimum_size = Vector2(CHIP_H, CHIP_H)
+## What a stake's figure is a figure of, by what it moves (StoryEngine.stakes_chips "what").
+const STAKE_OF := {
+	"morale": "morale", "opinion": "opinion", "loyalty": "loyalty", "board": "board", "culture": "culture",
+	"development": "development", "injury": "injury risk", "legs": "freshness", "slow": "slow start",
+	"respect": "Respect", "authority": "Authority", "running": "running", "drill": "game plan",
+	"money": "price", "together": "togetherness",
+}
+
+
+## A stake in a few words: its figure and what that is a figure of ("+5% morale"). One
+## with no figure says what happens instead, so no line is a bare number.
+static func stake_words(c: Dictionary) -> String:
+	var what := str(c.get("what", "other"))
+	var fig := str(c.get("fig", ""))
+	var cost := str(c.get("kind", "gain")) == "cost"
+	var text := str(c.get("text", ""))
+	var signed := fig.begins_with("+") or fig.begins_with("−") or fig.begins_with("-")
+	var words := ("%s %s" % [fig, str(STAKE_OF.get(what, ""))]).strip_edges()
+	match what:
+		"games":
+			words = ("Misses " + fig if fig != "" else "Misses out") if cost else "Cleared to play"
+		"injury":
+			if fig == "":
+				words = "Injury risk" if cost else "No injury risk"
+		"promise":
+			if fig.ends_with("game") or fig.ends_with("games"):
+				words = fig + " promised" if cost else "No promise"
+			else:
+				words = "A promise" + ("" if fig == "" else ", %s if broken" % fig)
+		"role":
+			words = fig + (" out of his spot" if cost else " in the role")
+		"record":
+			words = "On the record"
+		"captain":
+			words = "Loses the armband" if cost else "New captain"
+		"contract":
+			words = "He signs on" + ("" if fig == "" else ", %s morale" % fig)
+		"leaves":
+			words = "Asks for a trade" if text.contains("traded") else "He leaves"
+		"pick":
+			words = "Pick " + fig if fig != "" else "A draft pick"
+		"bond":
+			words = "A new bond" if fig == "" else fig + " bonds"
+		"money":
+			if fig.begins_with("$"):
+				words = fig + " a season"
+			elif fig == "":
+				words = "Against our cap"
+			elif cost and not signed:
+				words = fig + " dearer"
+		"together":
+			if fig != "" and not signed:
+				words = fig + " closer to its final word"
+	if words == "" or (fig == "" and what in ["together", "other"]):
+		words = text.trim_suffix(".")
+	return words
+
+
+## One stake as a line (StoryEngine.stakes_chips): its icon in GOOD for a Gain and BAD
+## for a Consequence (a minus figure's points down), its words in bold ("Words") and,
+## under them, what it depends on ("When": "30% chance", "if we win").
+static func stake_line(c: Dictionary) -> HBoxContainer:
 	var ink := UiKit.GOOD if str(c.get("kind", "gain")) == "gain" else UiKit.BAD
 	var what := str(c.get("what", "other"))
 	var fig := str(c.get("fig", ""))
@@ -349,46 +439,28 @@ static func stake_chip(c: Dictionary) -> Button:
 		what += "-"
 	elif what == "slow":
 		what = "slow~"
-	b.icon = StakeIcons.texture(what, UiKit.px(CHIP_ICON), ink, CHIP_STROKE)
-	b.add_theme_constant_override("icon_max_width", UiKit.px(CHIP_ICON))
-	b.add_theme_constant_override("h_separation", UiKit.Space.TIGHT)
-	b.add_theme_font_override("font", UiKit.BOLD)
-	for s in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "font_hover_pressed_color"]:
-		b.add_theme_color_override(s, UiKit.TEXT)
-	if words == "":
-		# An icon alone sits in the middle of its square.
-		b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	b.set_meta("what", str(c.get("what", "")))
-	b.set_meta("ink", ink)
-	UiKit.feel(b, "tick")
-	_paint_chip(b, false)
-	return b
-
-
-## A chip's tag: its ink at 20% (32% open) on a 32-unit tag inside its 44-unit
-## target, the open one outlined 2 px in its ink. The outline is drawn on the
-## tag, so opening a chip never moves its row.
-static func _paint_chip(b: Button, on: bool) -> void:
-	var ink: Color = b.get_meta("ink", UiKit.TEXT)
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(ink, 0.32 if on else 0.20)
-	sb.set_corner_radius_all(4)
-	sb.content_margin_left = 8
-	sb.content_margin_right = 10
-	# The tag stands 6 units inside the target, top and bottom; its words keep 4
-	# more clear of the tag's edge. One line stays in its 44-unit target (its
-	# words and these margins come to less); a chip that wraps its words grows
-	# tall enough for its tag to hold every line.
-	sb.content_margin_top = 10
-	sb.content_margin_bottom = 10
-	sb.expand_margin_top = -6
-	sb.expand_margin_bottom = -6
-	if on:
-		sb.set_border_width_all(2)
-		sb.border_color = ink
-	for s in ["normal", "hover", "pressed", "hover_pressed", "focus"]:
-		b.add_theme_stylebox_override(s, sb)
+	var h := UiKit.hbox(UiKit.Space.CLOSE)
+	var icon := TextureRect.new()
+	icon.name = "Icon"
+	icon.texture = StakeIcons.texture(what, UiKit.px(STAKE_ICON), ink, STAKE_STROKE)
+	icon.custom_minimum_size = Vector2.ONE * float(UiKit.px(STAKE_ICON))
+	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	icon.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	icon.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	h.add_child(icon)
+	var v := UiKit.vbox(UiKit.Space.TUCK)
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	h.add_child(v)
+	var w := UiKit.lbl(stake_words(c), UiKit.SECONDARY, UiKit.TEXT, true)
+	w.name = "Words"
+	v.add_child(w)
+	var when := str(c.get("when", ""))
+	if when != "":
+		var cond := UiKit.lbl(when, UiKit.FINE, UiKit.MUTED)
+		cond.name = "When"
+		v.add_child(cond)
+	return h
 
 
 ## How big a card stands: 0 a card of the home and away season, 1 one dealt in a
@@ -421,7 +493,7 @@ static func rule_sheet(host: Control, text: String) -> void:
 	var box := UiKit.modal_box(host, 460.0)
 	(box["overlay"] as Control).name = "RuleSheet"
 	var v: VBoxContainer = box["body"]
-	var l := UiKit.lbl(text, 15, UiKit.TEXT)
+	var l := UiKit.lbl(text, UiKit.BODY, UiKit.TEXT)
 	l.name = "RuleText"
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v.add_child(l)

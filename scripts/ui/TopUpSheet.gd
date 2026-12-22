@@ -37,14 +37,14 @@ static func open(host: Control, on_done: Callable) -> Control:
 	var note := UiKit.lbl(("With your banned players out for %d, you may sign up to %d top-up players from those no club has signed. " +
 			"Each plays %d only, on the senior minimum of %s, and is out of contract at the end of the season. " +
 			"Playing round 1 before you finish leaves the spots you have not filled empty.") % [
-			year, most, year, Contracts.money(RookieList.senior_wage(year))], 15, UiKit.TEXT)
+			year, most, year, Contracts.money(RookieList.senior_wage(year))], UiKit.BODY, UiKit.TEXT)
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v.add_child(note)
 	for p in MidseasonDraft.pool(GameState).slice(0, SHOWN):
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", UiKit.Space.PAD)
 		var txt := UiKit.lbl("%s  %d\n%s, %d, %s" % [GameDB.player_display_name(p), int(Rating.ovr(p, 0)),
-				DraftNight.position_words(p), int(p.get("age", 0)), MidseasonDraft.from_word(GameState, p)], 14, UiKit.TEXT)
+				DraftNight.position_words(p), int(p.get("age", 0)), MidseasonDraft.from_word(GameState, p)], UiKit.SECONDARY, UiKit.TEXT)
 		txt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		txt.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		row.add_child(PlaysLikeLine.under(txt, p))

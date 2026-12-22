@@ -332,7 +332,7 @@ static func _header(head: String) -> Control:
 	var widths := [28, 0, 72, 64]
 	var cols := ["", "Player", "Club", head]
 	for i in range(cols.size()):
-		var label := UiKit.line(str(cols[i]), 12, UiKit.MUTED)
+		var label := UiKit.line(str(cols[i]), UiKit.FINE, UiKit.MUTED)
 		label.custom_minimum_size.x = float(widths[i])
 		if i == 1:
 			label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -384,7 +384,7 @@ static func _player_row(host: Control, id: String, club: String, rank: String, f
 	who.name = "Name"
 	who.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	# His club in its strongest real colour that reads (director, 2026-11-06).
-	var c := UiKit.ellipsis(GameDB.club_short(club), 14, StatsSide.code_ink(club), club == GameState.my_club)
+	var c := UiKit.ellipsis(GameDB.club_short(club), UiKit.SECONDARY, StatsSide.code_ink(club), club == GameState.my_club)
 	c.name = "Club"
 	if stack:
 		var both := UiKit.vbox(0)

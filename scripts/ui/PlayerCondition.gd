@@ -165,29 +165,28 @@ static func _bar(fill: float, colour: Color) -> Control:
 static func sheet_block(p: Dictionary, form_log: Dictionary, reserves_log: Dictionary) -> VBoxContainer:
 	var c := read(p, form_log, reserves_log)
 	var id := str(p.get("id", ""))
-	var v := UiKit.vbox(UiKit.Space.TIGHT)
+	var v := UiKit.vbox(UiKit.Space.CLOSE)
 	v.name = "ProfileCondition"
 	for k in KEYS:
-		var row := UiKit.hbox(UiKit.GAP)
-		var w := UiKit.lbl(WORDS[k], UiKit.SMALL, UiKit.MUTED, true)
-		w.custom_minimum_size.x = 64
-		w.autowrap_mode = TextServer.AUTOWRAP_OFF
+		var row := UiKit.hbox(UiKit.Space.ROOM)
+		var w := UiKit.line(WORDS[k], UiKit.BODY, UiKit.TEXT, true)
+		w.custom_minimum_size.x = float(UiKit.px(66))
+		w.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		row.add_child(w)
 		var val := int(c[k]["value"])
-		var n := UiKit.lbl(str(val) if val >= 0 else "-", UiKit.NAME, c[k]["colour"], true)
-		n.name = "Sheet%s_%s" % [WORDS[k], id]
-		n.custom_minimum_size.x = 30
-		n.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		n.autowrap_mode = TextServer.AUTOWRAP_OFF
-		row.add_child(n)
-		var bar := _bar(float(c[k]["fill"]), c[k]["colour"])
-		bar.custom_minimum_size = Vector2(70, 6)
+		var bar := UiKit.meter(float(c[k]["fill"]), c[k]["colour"])
+		bar.custom_minimum_size.x = 72
 		bar.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-		bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		row.add_child(bar)
-		var note := UiKit.lbl(str(c[k]["word"]), UiKit.SMALL, UiKit.MUTED)
-		note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		var n := UiKit.figure(str(val) if val >= 0 else "-", UiKit.H2, c[k]["colour"])
+		n.name = "Sheet%s_%s" % [WORDS[k], id]
+		n.custom_minimum_size.x = float(UiKit.px(36))
+		n.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		n.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		row.add_child(n)
+		var note := UiKit.lbl(str(c[k]["word"]), UiKit.SECONDARY, UiKit.TEXT)
 		note.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		note.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		row.add_child(note)
 		v.add_child(row)
 	return v

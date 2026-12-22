@@ -581,16 +581,12 @@ static func mini(items: Array, my_club: String, on_open: Callable, names := {}, 
 	var v := UiKit.vbox(UiKit.GAP)
 	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	card.add_child(v)
-	var top := UiKit.hbox(UiKit.GAP)
-	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var title := UiKit.section("League news")
-	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	top.add_child(title)
-	var d := UiKit.lbl(str(page["dateline"]), UiKit.SECONDARY, UiKit.MUTED)
+	var top := UiKit.section_row("League news", str(page["dateline"]))
+	var d := top.find_child("Side", true, false) as Label
 	d.name = "Dateline"
-	d.autowrap_mode = TextServer.AUTOWRAP_OFF
-	top.add_child(d)
-	top.add_child(UiKit.lbl("›", UiKit.NAME, UiKit.MUTED))
+	var more := UiKit.chevron()
+	more.size_flags_vertical = Control.SIZE_SHRINK_END
+	d.get_parent().add_child(more)
 	v.add_child(top)
 	if not (page["lead"] as Dictionary).is_empty():
 		var lead := UiKit.panel(_wash(str(page["lead"]["club"])), UiKit.Space.PAD)

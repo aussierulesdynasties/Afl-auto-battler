@@ -129,13 +129,14 @@ static func cat_b_why(t: SceneTree, under: Node = null, hidden := false) -> Cont
 	return S.find(t, "CatBListWhy", under, hidden)
 
 
-## The Captaincy link (and its chevron), and the Scouting list link.
+## The Captaincy link (and its chevron: pass the link as `under`), and the Scouting
+## list link.
 static func captaincy_link(t: SceneTree, under: Node = null, hidden := false) -> Control:
 	return S.find(t, "CaptaincyOpen", under, hidden)
 
 
 static func captaincy_chevron(t: SceneTree, under: Node = null) -> Control:
-	return S.find(t, "CaptaincyChevron", under)
+	return S.find(t, "Chevron", under)
 
 
 static func scouting_link(t: SceneTree, under: Node = null, hidden := false) -> Control:
