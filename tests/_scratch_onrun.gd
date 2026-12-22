@@ -105,5 +105,7 @@ func _run() -> void:
 		var calls: Dictionary = ms[0]._shared.get("tap", {})
 		print("LAST %d %s by %s held %.2f s ran %.1f m, nearest of theirs %.1f m, %d gathers | looks missed: %s" % [int(args[3]) + k, w.over, names[has] if has >= 0 else "-",
 				(st - 1 - had_at) * 0.025, ran, next_to, gathers.size(), " ".join(calls.keys().map(func(q): return "%s:%s:%s" % [q, calls[q].get("missed"), names[int(calls[q]["man"])] if int(calls[q]["man"]) >= 0 else "-"]))])
+		if not w.ok():
+			print("BAD %d %s" % [int(args[3]) + k, str(w.problems)])
 		print("END %d %s %.2f in %d ms, slowest step %d ms" % [int(args[3]) + k, w.over, w.now() - w.throw_step * 0.025, Time.get_ticks_msec() - began, worst])
 	quit(0)

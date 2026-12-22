@@ -194,19 +194,24 @@ func carry_left() -> float:
 	return _due[-1].left if not _due.is_empty() else 0.0
 
 
-## The ball is in his hands. A man on a run that goes on past where he can be before he answers that (a man
-## off up the ground, who takes a tap or a handball as he goes) runs on: it changes nothing of his run. For
-## anybody else going to get it is done with, so what he had yet to answer about that he never does: he
-## carries his line until he answers having it (react), reaction_s from now.
+## The ball is in his hands: whatever he makes of that he answers reaction_s from now, as with anything
+## new. A man on a run that goes on past where he can be by then (off up the ground, he takes a tap or a
+## handball as he goes) runs on until he does. For anybody else going to get it is done with, and so is
+## what he had yet to answer about that: he carries his line.
 func got_it() -> void:
+	var a := Answer.new()
+	a.left = reaction_s
 	if _due.is_empty() and pos.distance_to(target) > top * reaction_s:
-		return
-	_due.clear()
-	_holds = vel.length() > _first_step
-	if _holds:
-		var a := Answer.new()
-		a.left = reaction_s
+		_holds = false
+		_fill(a, target, going, changing, near, pace)
+	elif vel.length() > _first_step:
+		_holds = true
 		_fill(a, pos + vel * reaction_s, vel, Vector2.ZERO, 0.0, 0.0)
+	else:
+		_holds = false
+		a = null
+	_due.clear()
+	if a != null:
 		_due.append(a)
 
 

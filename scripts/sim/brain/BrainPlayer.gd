@@ -790,8 +790,6 @@ func think(_i: int, view: BrainView, ground: BrainGround, dice) -> Dictionary:
 		out["tap"] = _taps_to(view, ground, dice)
 	if _on_way and (job == "contest" or view.ball_holder == _me):
 		pass
-	elif on_way and view.ball_holder == _me and view.t < _got_at + _react:
-		out["react_at"] = _got_at
 	elif at >= 0.0 and job == was and job == "contest" and _square() and _same_run:
 		pass
 	elif at >= 0.0 and job == was and job == "support" and _kept_run:

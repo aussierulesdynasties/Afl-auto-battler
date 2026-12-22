@@ -134,20 +134,20 @@ class Twin extends RefCounted:
 		var off := {}
 		for th in pulls:
 			off[th] = 1.0
-		var before = _tap()
+		var before := _tap()
 		var known := _read()
 		table.pulls = off
 		var cf: Dictionary = inner.think(k, copy, ground, dice).duplicate(true)
-		var cf_tap = _tap()
+		var cf_tap := _tap()
 		var cf_read := _read()
 		table.pulls = pulls
 		_restore(saved)
 		dice.state = dstate
 		var real: Dictionary = inner.think(k, view, ground, dice)
 		_count(k, view, real, cf)
-		var real_tap = _tap()
-		if real_tap is Array and not (before is Array and before == real_tap):
-			_count_tap(view, int(real_tap[1]), int(cf_tap[1]) if cf_tap is Array else -1)
+		var real_tap := _tap()
+		if not real_tap.is_empty() and before != real_tap:
+			_count_tap(view, int(real_tap["man"]), int(cf_tap["man"]))
 		var read := _read()
 		if known.get("t") != view.t and read.get("t") == view.t and cf_read.get("t") == view.t:
 			_count_read(view, int(read["who"]), int(cf_read["who"]), int(known["who"]) if known.get("k") == read["k"] else -1)
@@ -165,11 +165,9 @@ class Twin extends RefCounted:
 			_add("Interceptor/reads the pass", real_who == i, cf_who == i)
 			if real_who == i:
 				print("DID %d %.2f Interceptor/reads the pass | %s | %s" % [seed_now, view.t, names[i], "same" if cf_who == i else "CHANGED, else %s" % (names[cf_who] if cf_who >= 0 else "nobody")])
-	# This side's tap as its ruck has made up his mind, [the throw's time, the mid], or null.
-	func _tap():
-		var taps = inner._shared.get("tap", {})
-		var t = (taps as Dictionary).get(inner._side) if taps is Dictionary else null
-		return (t as Array).duplicate() if t is Array else null
+	# Whom this side's ruck means to tap it to this throw, and the way he runs (BrainPlayer._taps_to), {} before he has said.
+	func _tap() -> Dictionary:
+		return ((inner._shared["tap"] as Dictionary).get(inner._side, {}) as Dictionary).duplicate()
 	# A tap made up this think: counted when one of the side's mids is a Playmaker.
 	func _count_tap(view, real_to: int, cf_to: int) -> void:
 		var table = inner._dna

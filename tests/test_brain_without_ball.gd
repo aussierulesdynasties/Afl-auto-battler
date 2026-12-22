@@ -297,7 +297,8 @@ func _read_world(side: int, backs: Array, from := 0.0, chases := NEXT_TO_NOTHING
 		return null
 	for b in backs:
 		var mind = w._minds[their + _slot_index(b[0])]
-		mind.dna_table().men.erase(mind._id)
+		var dna = mind.dna_table()
+		dna.men[mind._id] = dna._line_of({"id": mind._id, "dna": []})
 	for k in 36:
 		if not there.any(func(r): return int(r[0]) == k):
 			w.men[k]["move"].pos = Vector2((-45.0 if k < 18 else -46.0) * float(side), 24.0 - 2.5 * float(k % 18))
