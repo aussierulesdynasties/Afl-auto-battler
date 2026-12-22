@@ -1,7 +1,8 @@
 extends SceneTree
 ## godot --headless --path . --script tests/run_guernseys_tests.gd
 ## The 3D guernseys (docs/TODO.md row 218): which one a side wears, each club's picture, its bindings, and
-## its body cut along its own neck and armholes. No match is played. Nothing here is random.
+## its body cut along its own neck and armholes. No match is played.
+## Seeded by design: it reads files and builds materials, nothing random runs.
 
 const CLUBS := ["ADE", "BRL", "CAR", "COL", "ESS", "FRE", "GEE", "GCS", "GWS", "HAW", "MEL", "NTH", "PAD", "RIC",
 		"STK", "SYD", "TAS", "WCE", "WBD"]

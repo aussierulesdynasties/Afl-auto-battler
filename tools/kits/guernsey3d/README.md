@@ -57,6 +57,8 @@ The scripts are in `smooth/`.
 9. A new cut's armholes and neck, smoothed onto one clean line, with the cloth given a thickness and skin under its edge:
    `godot --headless --path . --script tools/kits/guernsey3d/smooth/dump_body.gd -- $KIT_WORK/dump BASE,CODE`,
    `python smooth/armhole.py CODE`, then `godot ... --script .../smooth/write_cut.gd -- $KIT_WORK/new CODE`.
+   The skin carries on 17 cm under the cloth (UNDER) and the cloth has an inside for 24 cm (Oval3D.LINING): with less, the
+   crowd shows through the back of the armhole when he puts his arms up for a mark. Film that pose after any change here.
    Run it on a cut fresh from step 6, never twice on the same one. Private, like step 6. Canberra (his own design, no shop
    photo) wears the Bulldogs' cut: copy WBD.res to CANB.res.
 10. Take the painted collar and armhole bindings out of the pictures; the game draws them by distance from the cut edge:
