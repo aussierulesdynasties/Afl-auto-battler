@@ -397,7 +397,9 @@ static func _burst_label(kind: String) -> String:
 ## {"kind": "tagged", "who": your tagger} or {"kind": "tag"} - so a player
 ## hurting you is named with the lever that reaches him, and one no call
 ## reaches is stated as a fact.
-static func quarter_facts(res: Dictionary, my_side: int, q: int, answers := {}) -> Array:
+## shown: the team stats (MatchSim's keys) the page already shows as figures for the
+## quarter, whose own sentence gives its place to a fact that is not on the page.
+static func quarter_facts(res: Dictionary, my_side: int, q: int, answers := {}, shown := []) -> Array:
 	var snaps: Array = res.get("quarter_teams", [])
 	if q < 1 or snaps.size() < q:
 		return []
@@ -415,14 +417,18 @@ static func quarter_facts(res: Dictionary, my_side: int, q: int, answers := {}) 
 
 	var clr_m := int(mine.get("clearances", 0.0))
 	var clr_t := int(theirs.get("clearances", 0.0))
-	if clr_t - clr_m >= CLEARANCE_EDGE:
+	if shown.has("clearances"):
+		pass
+	elif clr_t - clr_m >= CLEARANCE_EDGE:
 		out.append("Their midfield is on top at the stoppages: clearances %d to %d." % [clr_t, clr_m])
 	elif clr_m - clr_t >= CLEARANCE_EDGE:
 		out.append("Our midfield is winning the stoppages: clearances %d to %d." % [clr_m, clr_t])
 
 	var i50_m := int(mine.get("inside50", 0.0))
 	var i50_t := int(theirs.get("inside50", 0.0))
-	if i50_t - i50_m >= INSIDE50_EDGE:
+	if shown.has("inside50"):
+		pass
+	elif i50_t - i50_m >= INSIDE50_EDGE:
 		out.append("They have had most of the ball going forward: %d inside 50s to %d." % [i50_t, i50_m])
 	elif i50_m - i50_t >= INSIDE50_EDGE:
 		out.append("We have had most of the ball going forward: %d inside 50s to %d." % [i50_m, i50_t])
@@ -1366,6 +1372,18 @@ const VOTE_STATS := [
 	["pressure_acts", "pressure act", "pressure acts", 20.0], ["spoils", "spoil", "spoils", 6.0],
 	["intercepts", "intercept", "intercepts", 8.0], ["rebounds", "rebound 50", "rebound 50s", 6.0],
 	["inside50", "inside 50", "inside 50s", 6.0]]
+
+
+## His best `most` numbers besides goals, the furthest above a good game first ("19 disposals"): what a
+## goalkicker's row says after his goals.
+static func other_deeds(st: Dictionary, most: int) -> PackedStringArray:
+	var ranked := []
+	for row in VOTE_STATS:
+		var n := int(float(st.get(row[0], 0.0)))
+		if n > 0 and str(row[0]) != "goals":
+			ranked.append([float(n) / float(row[3]), "%d %s" % [n, row[1] if n == 1 else row[2]]])
+	ranked.sort_custom(func(a, b): return a[0] > b[0])
+	return PackedStringArray(ranked.slice(0, most).map(func(r): return str(r[1])))
 
 
 ## A player's game as exactly his two best numbers, best first: "3 goals, 12

@@ -354,22 +354,37 @@ static func form_pills(results: String) -> HBoxContainer:
 	return h
 
 
+## The shortest bar two values can still be compared by.
+const BAR_LEAST := 64.0
+
+
 ## A stat as a bar: its name, how much of the most it could be, its figure at the
 ## end. A column of them lines up when they share `name_w`. The parts are "Name",
-## "Meter" and "Value".
+## "Meter" and "Value". Where the name leaves a bar beside it shorter than BAR_LEAST (the
+## largest text, or a row only `room` wide), the bar runs under the name instead.
 static func bar_row(what: String, value: String, share: float, ink := UiKit.AUTO_COLOUR,
-		name_w := 132.0, fs := UiKit.BODY) -> HBoxContainer:
+		name_w := 132.0, fs := UiKit.BODY, room := INF) -> HBoxContainer:
 	var h := UiKit.hbox(UiKit.Space.ROOM)
 	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	h.custom_minimum_size.y = float(UiKit.px(roundi(fs * 1.62)))
 	var n := UiKit.ellipsis(what, fs, UiKit.TEXT)
 	n.name = "Name"
-	n.size_flags_horizontal = Control.SIZE_FILL
-	n.custom_minimum_size.x = float(UiKit.px(name_w))
-	h.add_child(n)
 	var m := UiKit.meter(share, UiKit.label_ink() if ink == UiKit.AUTO_COLOUR else ink, 9.0)
 	m.name = "Meter"
-	h.add_child(m)
+	var left := room - UiKit.px(name_w) - UiKit.px(28) - UiKit.Space.ROOM * 2.0
+	if name_w > 100.0 and (UiKit.text_scale > 1.2 or left < BAR_LEAST):
+		var both := UiKit.vbox(0)
+		both.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		both.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		both.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		both.add_child(n)
+		both.add_child(m)
+		h.add_child(both)
+	else:
+		n.size_flags_horizontal = Control.SIZE_FILL
+		n.custom_minimum_size.x = float(UiKit.px(name_w))
+		h.add_child(n)
+		h.add_child(m)
 	var v := UiKit.line(value, fs, UiKit.TEXT, true)
 	v.name = "Value"
 	v.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
@@ -501,11 +516,20 @@ const STAKE_STROKE := 2.3
 const HOLDS_W := 118.0
 
 
+## True where two columns of words side by side are too narrow to read: the largest text on
+## a phone.
+static func one_column() -> bool:
+	var loop := Engine.get_main_loop() as SceneTree
+	return UiKit.text_scale > 1.2 and loop != null and loop.root.get_visible_rect().size.x < 600.0
+
+
 ## A choice's two sides: what it gains on the left, what it costs on the right, a hairline
-## between them (one over the other when not `beside`). `gain` and `cost` are lines for
-## stake(): [[what, words, when], ...]; `gain_when` and `cost_when` say when that side of it
-## holds ("In September"). The columns are named "Gain" and "Cost", their headings "Mark".
+## between them (one over the other when not `beside`, or in one_column()). `gain` and `cost`
+## are lines for stake(): [[what, words, when], ...]; `gain_when` and `cost_when` say when that
+## side of it holds ("In September"). The columns are named "Gain" and "Cost", their headings
+## "Mark".
 static func stakes(gain: Array, cost: Array, beside := true, gain_when := "", cost_when := "") -> BoxContainer:
+	beside = beside and not one_column()
 	var cols := BoxContainer.new()
 	cols.name = "Stakes"
 	cols.vertical = not beside

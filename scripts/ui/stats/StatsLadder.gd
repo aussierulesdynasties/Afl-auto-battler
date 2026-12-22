@@ -144,7 +144,7 @@ static func build(host: Control) -> Control:
 	t.name = "LadderTable"
 	v.add_child(t)
 	if wide:
-		# As wide as the page's head, its figure columns sharing what is left over.
+		# As wide as the page, its figure columns sharing what is left over.
 		t.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		_spread(specs, width)
 	t.add_child(_header(host, specs, form, wide))
@@ -175,12 +175,19 @@ static func _row_height(host: Control, n: int, controls: Control, line := 0.0) -
 
 
 ## Shares what is left of `width` between the figures' columns, so a table is as wide
-## as the head over it.
+## as the page.
 static func _spread(specs: Array, width: float) -> void:
 	var figures := specs.filter(func(c): return not str(c[0]) in ["pos", "club"])
-	var spare := floori((width - table_width(specs)) / maxf(1.0, float(figures.size())))
-	for c in figures:
-		c[2] = int(c[2]) + maxi(0, spare)
+	var spare := width - table_width(specs)
+	for i in range(figures.size()):
+		figures[i][2] = int(figures[i][2]) + part(spare, figures.size(), i)
+
+
+## What column `i` of `n` gets of `spare` px shared out, the odd ones to the first columns.
+static func part(spare: float, n: int, i: int) -> int:
+	var whole := maxi(0, floori(spare))
+	@warning_ignore("integer_division")
+	return whole / maxi(1, n) + (1 if i < whole % maxi(1, n) else 0)
 
 
 ## All, Top 10 or Near us, as three choices side by side.
@@ -583,9 +590,9 @@ static func _team_table(host: Control, season: Season, v: Control, bar: Control,
 		form = "code" if width - fixed >= NAME_INSET + _longest_name(list, "code") else ""
 		club_w = ceili(NAME_INSET + _longest_name(list, form) + UiKit.Space.TIGHT) if form != "" else NAME_INSET
 	# The bars get what is left of the width, so a small lead shows.
-	var spare := floori((width - fixed - club_w) / float(facts.size()))
+	var spare := width - fixed - club_w
 	for i in range(widths.size()):
-		widths[i] = int(widths[i]) + maxi(0, spare)
+		widths[i] = int(widths[i]) + part(spare, widths.size(), i)
 	var t := UiKit.vbox(0)
 	t.name = "LadderTable"
 	t.size_flags_horizontal = Control.SIZE_SHRINK_CENTER if wide else Control.SIZE_FILL

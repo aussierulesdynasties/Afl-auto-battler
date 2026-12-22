@@ -4,7 +4,8 @@ extends Container
 ## "No scrolling: split a screen into stages instead"), so a list too long for
 ## its room turns pages instead. `first` is the first row on the page; rows
 ## before it and past the room are hidden. Emits `paged` whenever the page or
-## the rows on it change, so a pager line can say "1-14 of 37".
+## the rows on it change, so a pager line can say "1-14 of 37". A row's meta "air"
+## is the clear space it wants over it, none at the top of a column.
 
 ## Emitted when the page or the rows on it change.
 signal paged
@@ -25,6 +26,10 @@ var total := 0
 var _back: Array = []
 ## The first, shown and total last reported by paged.
 var _said := Vector3i(-1, -1, -1)
+## Turns of the queue a new row is given to wrap at the column's width (SETTLE), 0 when none is.
+var _settling := 0
+## Enough turns for the lines deepest in a row to have their width.
+const SETTLE := 10
 
 
 ## Clips the rows to the room.
@@ -39,7 +44,7 @@ func _get_minimum_size() -> Vector2:
 
 ## Lays out the rows when the children are sorted.
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_SORT_CHILDREN:
+	if what == NOTIFICATION_SORT_CHILDREN and _settling == 0:
 		_lay()
 
 
@@ -97,6 +102,31 @@ func repage() -> void:
 	queue_sort()
 
 
+## Shows every row new to the column's width `w` at it, and lays the page out once their lines
+## have wrapped: until then a row that wraps measures far taller than it is, and would be left
+## for the next page. All within the frame, so nothing is drawn between. True when it waits.
+func _settle(kids: Array, w: float) -> bool:
+	for c in kids:
+		if float((c as Control).get_meta("paged_w", -1.0)) != w:
+			c.set_meta("paged_w", w)
+			c.visible = true
+			c.size.x = w
+			_settling = SETTLE
+	if _settling == 0:
+		return false
+	_settled.call_deferred()
+	return true
+
+
+## One turn of the queue less to wait (see _settle).
+func _settled() -> void:
+	_settling -= 1
+	if _settling > 0:
+		_settled.call_deferred()
+	elif is_inside_tree():
+		_lay()
+
+
 ## Places the rows from first down each column in turn, hides the rest, and emits paged when
 ## the page changed.
 func _lay() -> void:
@@ -107,6 +137,8 @@ func _lay() -> void:
 		_back.clear()
 	var cols := maxi(1, columns)
 	var w := (size.x - col_gap * (cols - 1)) / cols
+	if w > 0.0 and _settle(kids, w):
+		return
 	var col := 0
 	var y := 0.0
 	var n := 0
@@ -117,6 +149,7 @@ func _lay() -> void:
 			continue
 		c.size.x = w
 		var h := c.get_combined_minimum_size().y
+		y += float(c.get_meta("air", 0.0)) if y > 0.0 else 0.0
 		if y > 0.0 and y + h > size.y:
 			col += 1
 			y = 0.0

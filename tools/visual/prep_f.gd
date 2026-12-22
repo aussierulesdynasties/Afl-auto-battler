@@ -200,6 +200,9 @@ const KEPT := "D:/Temp/claude/s/306454430378/scratchpad/capbranch/prep/cache_f/"
 static func run(walk: SceneTree, state: String) -> void:
 	var gs = walk.gs
 	var bits := state.split(".")
+	if bits[0] == "look":
+		_measure(walk, bits.slice(1))
+		return
 	var t := Time.get_ticks_msec()
 	if gs.honour_roll.is_empty() and gs.season.round_index == 0:
 		gs.set_meta("prep_key", gs.my_club)
@@ -214,6 +217,26 @@ static func run(walk: SceneTree, state: String) -> void:
 		gs.set_meta("prep_key", key)
 	print("PREP %s: %d, round %d, %s, %s, %.1f s" % [state, gs.season_year, gs.season.round_index, gs.my_record(),
 			gs.ordinal(gs.my_position()), (Time.get_ticks_msec() - t) / 1000.0])
+
+
+## `prep:look[.<node>...]`: how much of the page on show is out of sight, and where the named nodes stand.
+static func _measure(walk: SceneTree, names: Array) -> void:
+	for sc in walk.root.find_children("*", "ScrollContainer", true, false):
+		if not (sc as Control).is_visible_in_tree():
+			continue
+		var bar := (sc as ScrollContainer).get_v_scroll_bar()
+		if bar.max_value > bar.page + 0.5:
+			print("LOOKED scroll %s: %d out of sight (shows %d of %d)" % [sc.name, bar.max_value - bar.page, bar.page, bar.max_value])
+		else:
+			var h := 0.0
+			for c in sc.get_children():
+				h = maxf(h, (c as Control).get_combined_minimum_size().y)
+			print("LOOKED scroll %s: fits, %d of %d used" % [sc.name, h, (sc as Control).size.y])
+	for n in names:
+		for c in walk.root.find_children(str(n), "Control", true, false):
+			if (c as Control).is_visible_in_tree():
+				var r := (c as Control).get_global_rect()
+				print("LOOKED at %s: x %d to %d, y %d to %d (%d x %d)" % [c.name, r.position.x, r.end.x, r.position.y, r.end.y, r.size.x, r.size.y])
 
 
 ## Writes the career to the kept folder, or opens it from there.

@@ -616,17 +616,15 @@ func _ladder_section(season: Season, table_width := -1.0) -> Control:
 	var full := UiKit.section_link("Ladder", "Season stats ›", "SeasonStats")
 	if not _narrow():
 		# As deep as the heading of the column beside it, so the two stand level.
-		var plain := UiKit.section("Ladder")
-		full.custom_minimum_size.y = plain.get_combined_minimum_size().y
-		plain.free()
+		full.custom_minimum_size.y = UiKit.section_height()
 	full.pressed.connect(func(): Router.go("stats"))
 	head.add_child(full)
-	# September: the series beside the ladder it came from, said as words.
+	# September: the series on a row of its own over the ladder it came from.
 	if not season.finals.is_empty():
-		var series := UiKit.text_action("Finals ›")
+		var series := UiParts.link_row("Finals series", _finals_label(), "", UiKit.HEAD)
 		series.name = "FinalsOpen"
 		series.pressed.connect(_show_finals)
-		head.add_child(series)
+		v.add_child(series)
 	# A phone's page keeps SCROLL_LANE clear for its scroll bar: a table as wide as the
 	# window pushed the whole page past its right margin.
 	var width := _content_width() - SCROLL_LANE if _narrow() else _content_width() * 0.45
@@ -665,7 +663,7 @@ func _standing_card() -> Control:
 	# the percentage on its plate.
 	var pos_row := UiKit.hbox(UiKit.Space.LOOSE)
 	var pos := UiKit.figure(GameState.ordinal(GameState.my_position()), UiKit.HERO,
-			UiKit.club_vivid(GameState.my_club, UiKit.PANEL_ALT))
+			UiKit.club_ink(GameState.my_club, UiKit.PANEL_ALT))
 	pos.name = "LadderPosition"
 	if not _settled:
 		# Arriving at the hub, your spot climbs (or slides) into place from
@@ -687,11 +685,17 @@ func _standing_card() -> Control:
 	var title := UiKit.lbl(_record_words(lr), UiKit.NAME, UiKit.TEXT, true)
 	title.name = "SeasonRecord"
 	beside.add_child(title)
-	beside.add_child(_form_row(form))
+	# At the largest text the five squares need the card's whole width.
+	var form_row := _form_row(form)
+	var form_under := UiKit.text_scale > 1.2
+	if not form_under:
+		beside.add_child(form_row)
 	pos_row.add_child(beside)
 	if int(lr.get("w", 0)) + int(lr.get("l", 0)) + int(lr.get("d", 0)) > 0:
 		pos_row.add_child(UiKit.plate("%.0f" % float(lr.get("pct", 0.0)), "%"))
 	bv.add_child(pos_row)
+	if form_under:
+		bv.add_child(form_row)
 	# Your list as one number and where the club is in its cycle (TeamRating).
 	var outlook := GameState.team_outlook(GameState.my_club)
 	if not outlook.is_empty():
@@ -1709,7 +1713,7 @@ func _week_job_row(text: String, done: bool, route: String, big := false) -> But
 	var b := UiParts.RowButton.new()
 	b.dress(UiKit.label_ink() if big and not done else Color.TRANSPARENT,
 			Color(UiKit.PANEL, 0.6) if done or route == "" else UiKit.PANEL_ALT, UiKit.Space.ROOM)
-	b.least = 48.0 if not done else 40.0
+	b.least = 48.0 if not done else 44.0
 	b.row.add_child(UiParts.Tick.new(done))
 	# A long job (a big call names a player) takes a second line rather than losing
 	# its end; the row grows to hold it.
@@ -2975,7 +2979,7 @@ func _my_best(best: Dictionary) -> Control:
 		var gone := UiKit.lbl("%s: %s" % [str(best["name"]), str(best["line"])], UiKit.SECONDARY, UiKit.TEXT)
 		gone.name = "MyBest"
 		return gone
-	var b := UiParts.player_row(p, GameState.my_club, str(best["line"]))
+	var b := UiParts.player_row(p, GameState.my_club, str(best["line"]).replace(", ", " · "))
 	b.name = "MyBest"
 	b.row.add_child(UiKit.plate(MatchNotes.rating_text(float(best["rating"])), "Rating"))
 	b.pressed.connect(func(): PlayerSheet.open(self, p))
