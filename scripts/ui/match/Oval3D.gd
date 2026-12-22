@@ -2044,6 +2044,7 @@ static func _kit_edges(m: Mesh) -> Mesh:
 		shorts_sets = [sa[Mesh.ARRAY_VERTEX]]
 		for sb in sbs:
 			shorts_sets.append(sb[Mesh.ARRAY_VERTEX])
+	var flat := gv.duplicate()
 	_drape(ga, gbs, gi, wid, pts.size(), faces, low - 0.03, shorts_sets)
 	gv = ga[Mesh.ARRAY_VERTEX]
 	# The guernsey's pattern coordinates (as the shader reads them) near its neck and armholes,
@@ -2064,7 +2065,9 @@ static func _kit_edges(m: Mesh) -> Mesh:
 		if pts[v].y > low - 0.01 and _nearest_arm(pts[v], arms).y < _inside(pts[v], neck).y:
 			cut[v] = true
 	# Eased over a few centimetres of height, so the line between the front and back pictures runs clean over the shoulder.
-	var mid := _depth_middle(gv)
+	# Off the cloth as it was cut, before it hung: the cut's own corners say front or back by that line, and hanging
+	# moves the cloth up to 2 cm, which drew a thin black line down the Giants' orange side.
+	var mid := _depth_middle(flat)
 	for _pass in range(6):
 		var was := mid.duplicate()
 		for k in range(2, mid.size() - 1):
@@ -2082,7 +2085,7 @@ static func _kit_edges(m: Mesh) -> Mesh:
 			# The guernsey's distances stop at the bindings' reach: a jump to FAR made a band's edge metres wide
 			# there, and it drew as a dotted line of the binding's colour over the shoulder or the chest.
 			var e := Vector4(BIND_REACH, BIND_REACH, FAR, kind) if kind == 1.0 else Vector4(FAR, FAR, FAR, kind)
-			more[i * 4] = p.z - _middle_at(mid, p.y)
+			more[i * 4] = flat[i].z - _middle_at(mid, flat[i].y) if kind == 1.0 else p.z - _middle_at(mid, p.y)
 			if kind == 1.0:
 				more[i * 4 + 1] = 0.0 if cut.has(wid[i]) else 1.0
 			if kind != 0.5 and p.y > low - 0.06:
@@ -2161,6 +2164,9 @@ static func _kit_edges(m: Mesh) -> Mesh:
 
 ## How far in from the armholes the guernsey has an inside (m).
 const LINING := 0.16
+## CUSTOM1.w on that inside: the shader draws it as if further from the camera than the skin round the armholes, which it
+## moves back too (TUCK). Left where it was, it drew over the shoulder: a dark hole on top of it, arms up.
+const LINED := 1.2
 
 ## The guernsey is one layer of cloth, drawn from outside only, so under a raised arm the far side of the armhole
 ## was missing. Near the armholes its faces are drawn again from inside (a: the guernsey's arrays, bsa: its morphs').
@@ -2198,7 +2204,7 @@ static func _line(a: Array, bsa: Array, arms: Array, low: float) -> void:
 				continue
 			for i in from:
 				for q in range(n):
-					arr.append(-arr[i] if ch == Mesh.ARRAY_NORMAL else arr[i * n + q])
+					arr.append(LINED if ch == Mesh.ARRAY_CUSTOM1 and q == 3 else arr[i * n + q])
 			one[ch] = arr
 
 
@@ -2213,6 +2219,8 @@ const DRAPE_ABOVE := 0.10
 const DRAPE_OVER := 0.005
 ## Passes of easing over the strip that rests on the shorts, after it is pushed outside them.
 const DRAPE_HEM_SMOOTH := 20
+## The most passes that ease out faces the hang turned over (it stops at none).
+const DRAPE_UNTURN := 24
 
 ## The guernsey hangs from the chest and the shoulder blades (2026-11-22: the white of Sydney's
 ## guernsey showed a lumpy pot belly). The club cuts (tools/kits/guernsey3d/recut5.py) smooth the
@@ -2246,6 +2254,18 @@ static func _drape(ga: Array, bsa: Array, gi: PackedInt32Array, wid: PackedInt32
 	one.resize(count)
 	for i in range(gv.size()):
 		one[wid[i]] = i
+	# How far the cloth faces front or back at each corner, in the rest pose and so in every build: at the hips it runs
+	# side-on, and pulled in depth there it slid over itself (dark flecks on the Suns' hips).
+	var facing := PackedFloat32Array()
+	facing.resize(count)
+	var rest_ns: PackedVector3Array = ga[Mesh.ARRAY_NORMAL]
+	for w in range(count):
+		facing[w] = smoothstep(0.2, 0.6, absf(rest_ns[one[w]].z))
+	# The faces the hang can move.
+	var low_faces := PackedInt32Array()
+	for f in range(0, gi.size(), 3):
+		if minf(gv[gi[f]].y, minf(gv[gi[f + 1]].y, gv[gi[f + 2]].y)) < top:
+			low_faces.append(f)
 	# Each corner's neighbours in one list (nb_at[w] to nb_at[w + 1]), in nbr's order.
 	var nb_at := PackedInt32Array([0])
 	var nb := PackedInt32Array()
@@ -2270,6 +2290,8 @@ static func _drape(ga: Array, bsa: Array, gi: PackedInt32Array, wid: PackedInt32
 			hi = maxf(hi, p[w].y)
 			xlo = minf(xlo, p[w].x)
 			wt[w] = smoothstep(top, top - 0.07, p[w].y)
+		# The cloth before it hung.
+		var flat := p.duplicate()
 		# One middle for the whole guernsey, the chest's (a belly that stands out would move a
 		# level's own middle forward with it).
 		var mid := _depth_middle(p)
@@ -2328,7 +2350,7 @@ static func _drape(ga: Array, bsa: Array, gi: PackedInt32Array, wid: PackedInt32
 			if want != out:
 				# Eased in over the 4 cm under the chest band, so the cloth leaves the chest smoothly.
 				var e := smoothstep(top - DRAPE_CHEST, top - DRAPE_CHEST - 0.04, p[w].y)
-				dz[w] = Vector3(0.0, 0.0, signf(d) * (want - out) * wt[w] * e)
+				dz[w] = Vector3(0.0, 0.0, signf(d) * (want - out) * wt[w] * e * facing[w])
 		# The pull eased across neighbours, so no crease shows where columns and levels meet.
 		for it in range(8):
 			var t := dz.duplicate()
@@ -2372,8 +2394,8 @@ static func _drape(ga: Array, bsa: Array, gi: PackedInt32Array, wid: PackedInt32
 				for xx in range(maxi(x - 1, 0), mini(x + 2, nx)):
 					fl = maxf(fl, flf[kk * nx + xx] if d > 0.0 else flb[kk * nx + xx])
 			if fl > absf(d):
-				p[w].z = m0 + signf(d) * fl
-			if fl > -INF:
+				p[w].z = lerpf(p[w].z, m0 + signf(d) * fl, facing[w])
+			if fl > -INF and facing[w] > 0.99:
 				floor_at[w] = fl
 		# Pushed out point by point, the strip over the shorts crumpled (creases across the lower belly):
 		# smoothed again, each pass held outside the shorts, it settles over them as one cloth.
@@ -2390,6 +2412,28 @@ static func _drape(ga: Array, bsa: Array, gi: PackedInt32Array, wid: PackedInt32
 				var d := t[w].z - m0
 				if float(floor_at[w]) > absf(d):
 					t[w].z = m0 + signf(d) * float(floor_at[w])
+			p = t
+		# A face the pull still turned over is eased flat: its corners move to the middle of their neighbours.
+		for it in range(DRAPE_UNTURN):
+			var turned := {}
+			for f in low_faces:
+				var a := wid[gi[f]]
+				var b := wid[gi[f + 1]]
+				var c := wid[gi[f + 2]]
+				if (p[c] - p[a]).cross(p[b] - p[a]).dot((flat[c] - flat[a]).cross(flat[b] - flat[a])) < 0.0:
+					turned[a] = true
+					turned[b] = true
+					turned[c] = true
+			if turned.is_empty():
+				break
+			var t := p.duplicate()
+			for w: int in turned:
+				if edge.has(w) and it < DRAPE_UNTURN / 2:
+					continue
+				var avg := Vector3.ZERO
+				for u in nbr[w]:
+					avg += p[u]
+				t[w] = p[w].lerp(avg / float(nbr[w].size()), 0.8)
 			p = t
 		for i in range(vs.size()):
 			vs[i] = p[wid[i]]

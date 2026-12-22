@@ -80,6 +80,9 @@ def edges(sheet, cols, marks):
         c = np.asarray(cols, float)
         a, b = c[two[..., 0]], c[two[..., 1]]
         t = np.clip(((sheet - a) * (b - a)).sum(2) / np.maximum(((b - a) ** 2).sum(2), 1.0), 0, 1)
+        # A mark's own black or red can sit a shade off the guernsey's: nearly pure counts as pure (St Kilda's crest
+        # stood in a dark red box, its black a tenth of the way to the red).
+        t = np.clip((t - 0.12) / 0.76, 0, 1)
         share = [small(np.where(two[..., 0] == k, 1 - t, 0.0) + np.where(two[..., 1] == k, t, 0.0)) for k in range(n)]
     out = np.zeros((sheet.shape[0] // step, sheet.shape[1] // step, 4), np.uint8)
     for k in range(n):

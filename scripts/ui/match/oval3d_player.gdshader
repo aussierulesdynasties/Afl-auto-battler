@@ -425,11 +425,16 @@ vec4 number_on_back(int n, vec3 g, vec3 base, bool mirrored, bool pic, vec2 gx, 
 // Skin round the armholes (kit_edge.w 0.3 to 0.39, Oval3D.TUCK) keeps its place on screen but gives way to cloth up to
 // this many metres in front of it or behind it, so the shoulder moving under the guernsey never shows through.
 const float TUCK_M = 0.05;
+// The guernsey's inside (kit_edge.w 1.2, Oval3D.LINED) gives way a little further still, so it stays behind that skin.
+const float LINED_M = 0.06;
 
 void vertex() {
 	float tuck = CUSTOM1.w < 0.4 ? clamp((CUSTOM1.w - 0.3) / 0.09, 0.0, 1.0) : 0.0;
 	vec4 seen = MODELVIEW_MATRIX * vec4(VERTEX, 1.0);
-	vec4 back = PROJECTION_MATRIX * vec4(seen.xy, seen.z - TUCK_M * tuck, 1.0);
+	// The shorts over the hem line lie under the guernsey: a driving thigh pushed a corner of them through it.
+	float under = abs(CUSTOM1.w - 0.5) < 0.05 ? smoothstep(0.0, 0.03, CUSTOM1.z) : 0.0;
+	float give = CUSTOM1.w > 1.1 ? LINED_M : TUCK_M * max(tuck, under);
+	vec4 back = PROJECTION_MATRIX * vec4(seen.xy, seen.z - give, 1.0);
 	POSITION = PROJECTION_MATRIX * seen;
 	POSITION.z = back.z / back.w * POSITION.w;
 	leg_h = VERTEX.y;

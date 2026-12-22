@@ -47,3 +47,31 @@ camera takes the nearest face-on cloth's colour, so the shoulders and sides don'
    It also writes texels_CODE.npz for club fixes that paint by place on the body.
 8. St Kilda then: `python club_fixes/stk_panels_uw.py kits_today.png 14` and
    `python club_fixes/stk_neck_uw.py kits_today.png 14` (in that order).
+
+## Clean edges, armholes and folds (work list row 218; every club, 2026-12-22)
+
+The drawn pictures (steps 3, 7, 8) are `tools/kits/pictures/kits_today.png` and `kits_clash.png`. The game doesn't read
+them: it reads one small picture a club, made from them by step 12. Work folder: `KIT_WORK`, holding `ref/` as above.
+The scripts are in `smooth/`.
+
+9. A new cut's armholes and neck, smoothed onto one clean line, with the cloth given a thickness and skin under its edge:
+   `godot --headless --path . --script tools/kits/guernsey3d/smooth/dump_body.gd -- $KIT_WORK/dump BASE,CODE`,
+   `python smooth/armhole.py CODE`, then `godot ... --script .../smooth/write_cut.gd -- $KIT_WORK/new CODE`.
+   Run it on a cut fresh from step 6, never twice on the same one. Private, like step 6. Canberra (his own design, no shop
+   photo) wears the Bulldogs' cut: copy WBD.res to CANB.res.
+10. Take the painted collar and armhole bindings out of the pictures; the game draws them by distance from the cut edge:
+    `python smooth/trims.py IN.png OUT.png data/kits_today.csv`.
+11. The clubs whose designs are plain shapes, redrawn at the places measured off their photos:
+    `python smooth/redraw.py PICTURE.png ORIGINAL.png data/kits_today.csv` (ORIGINAL: the picture before step 10, for the badges).
+12. The game's pictures: `python tools/kits/guernsey3d/edges.py` -> `assets/oval3d/kits_today/CODE.png`, `kits_clash/CODE.png`
+    (distances to the colour edges, up to four colours: the csv's `colours`). Keep them imported Lossless: graphics-card
+    compression runs one colour's edge into the next and every edge goes ragged. A new club's picture goes in
+    `tools/epic_guard_allow.txt`.
+13. The folds, one set for every club (`assets/oval3d/kits_folds.png`), from a loose guernsey draped on the body in Blender:
+    `dump_body.gd -- $KIT_WORK/dump WBD done`, then
+    `blender -b -P smooth/folds_drape.py -- $KIT_WORK/dump WBD 0.035 12 0.02 8 0 a.npz` and `... WBD 0.02 16 0.015 8 6 b.npz`,
+    then `python smooth/folds_bake.py assets/oval3d/kits_folds.png b.npz:0.8 a.npz:0.6`.
+    No fold is steeper than STEEP, and the front low down is nearly flat: steeper creases read as smudges under the
+    number and bunched at the groin at a run.
+14. `python smooth/headskin.py SRC DST` painted the grey strap out of the head's skin maps (the brown streak on Geelong's
+    shoulders). Only needed again if the head maps are ever exported again.
