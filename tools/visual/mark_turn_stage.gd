@@ -15,9 +15,6 @@ const FROM := Vector2(0.0, 3.5)
 const LEAD := -36.0
 const LEAD_FROM := 7.9
 const LEAD_PACE := 0.2
-## How long after the clearing man has the ball he sets off (s of the picture): he comes onto the take's first step
-## on the foot it opens on.
-const LEAD_WAIT := 0.02
 ## The clearing man follows his kick up to here and watches.
 const FOLLOW := Vector2(12.0, 6.0)
 ## Once his handball is away the marker jogs on, getting going at this many m/s each second (the director's own).
@@ -33,11 +30,9 @@ var to := Vector2.ZERO       # where the teammate takes the handball
 var off := Vector2.ZERO      # where the marker is as it leaves his fist
 var lead := LEAD             # deg: the line he runs onto the ball on
 var lead_from := LEAD_FROM   # m: from how far
-var lead_wait := LEAD_WAIT   # s: how long after the clearing man has it
 var early := false           # he is moving straight away, gets there first and is pulling up as the ball comes
 var _back := Vector2.ZERO
 var _placed := false
-var _since := 0.0            # s since the men were placed
 var _in_take := false        # the marker is in the take, or has been
 var _away := 0.0             # s since he came out of it
 
@@ -116,7 +111,6 @@ func step(dt: float) -> bool:
 			var q: Vector2 = d.tokens[id]["pos"]
 			if not id in ids.slice(0, 3) and (q.distance_to(LAND) < 14.0 or q.distance_to(to) < 9.0):
 				_put(id, LAND + (q - LAND + Vector2(0.1, 0.1)).normalized() * 17.0)
-	_since += dt if _placed else 0.0
 	var motion = load("res://scripts/ui/match/MatchMotion.gd")
 	var him: Dictionary = d.tokens[ids[1]]
 	var taking: bool = str((him.get("move", {}) as Dictionary).get("name", "")) == d.TURN_MOVE
@@ -127,7 +121,7 @@ func step(dt: float) -> bool:
 		motion.set_goal(him, (him["pos"] as Vector2) + (him["vel"] as Vector2).normalized() * 12.0, 0.3, true)
 		him["cap"] = 4.0 + RUN_OFF * _away
 	_in_take = _in_take or taking
-	if _placed and _since > lead_wait and str(d.ball["mode"]) == "held" and int(d._beat.get("k", -1)) == 0:
+	if _placed and str(d.ball["mode"]) == "held" and int(d._beat.get("k", -1)) == 0:
 		# He is on his lead before the ball is kicked to him.
 		motion.set_goal(him, LAND, LEAD_PACE, true)
 	d.advance(dt)

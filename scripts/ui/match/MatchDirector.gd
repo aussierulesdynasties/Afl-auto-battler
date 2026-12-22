@@ -1042,6 +1042,9 @@ const TURN_MOVE := "mark_turn_handball_01"
 const TURN_LEAN := deg_to_rad(15.0)
 ## On his way to where the take opens he heads this far (m) past it, so that he runs through it and doesn't pull up.
 const TURN_PAST := 4.0
+## Within this (m) of where the take opens, as it opens, his token goes on along its path. Farther off (he was
+## there early and waits under the ball, or is late) he goes to the ball itself, or he would run past it.
+const TURN_NEAR := 1.0
 
 
 ## Where the man who marks event k, the ball coming from `from` to `land`, is when he handballs it,
@@ -1069,7 +1072,8 @@ func _turns(k: int, from: Vector2, land: Vector2) -> Vector2:
 ## The man who marks and turns in one take runs onto the ball, as the man filmed did: sent to where it comes
 ## down he was there first, and all but stopped (measured 2026-12-23: 0.9 m/s where the man filmed goes 4). Until
 ## the take opens he runs at the pace that has him on its first frame's spot as it opens, easing to the take's
-## own; from then on his token runs its path. A man already past that spot waits for the ball, as for any mark.
+## own; from then on his token runs its path. A man already past that spot, or well short of it when it opens,
+## goes to where the ball comes down, as for any mark.
 func _run_onto(p: Dictionary) -> void:
 	var t: Dictionary = tokens[int(p["recv"])]
 	var take: Dictionary = MatchMotion.moves().get(TURN_MOVE, {})
@@ -1078,15 +1082,17 @@ func _run_onto(p: Dictionary) -> void:
 		return
 	var h: Vector2 = p["turn_h"]
 	var left := float(p["dur"]) - _pt - tap
-	if left <= 0.0:
-		t.erase("cap")
-		t["move"] = {"name": TURN_MOVE, "c": minf(-left, tap), "rate": 1.0, "h": h}
-		return
 	var land: Vector2 = p["to"]
 	var opens := land - h * TURN_HANDS.x - Vector2(-h.y, h.x) * TURN_HANDS.y - MatchMotion.move_off(TURN_MOVE, h, tap)
 	var way := opens - (t["pos"] as Vector2)
 	t.erase("cap")
-	if t.has("move") or way.dot(land - opens) <= 0.0:
+	if left <= 0.0 and way.length() <= TURN_NEAR:
+		t["move"] = {"name": TURN_MOVE, "c": minf(-left, tap), "rate": 1.0, "h": h}
+		return
+	if left <= 0.0 or way.dot(land - opens) <= 0.0:
+		MatchMotion.set_goal(t, land, 1.0, true)
+		return
+	if t.has("move"):
 		return
 	MatchMotion.set_goal(t, opens + way.normalized() * TURN_PAST, 1.0, true)
 	if (t["vel"] as Vector2).length() > MatchMotion.RUN_FROM:

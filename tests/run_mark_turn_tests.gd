@@ -264,6 +264,8 @@ func _test_pulling_up() -> void:
 	_ran.clear()
 	var was := ""
 	var b := -1
+	var down := -1    # the frame the ball comes down to him in, and the one he has it in
+	var has := -1
 	for i in 3600:
 		var doing := str((st.d.tokens[who].get("move", {}) as Dictionary).get("name", ""))
 		if not st.step(DT):
@@ -272,9 +274,14 @@ func _test_pulling_up() -> void:
 		if _ran[-1][0]:
 			was = doing if b < 0 else was
 			b = _ran.size() - 1
+			down = _ran.size() if down < 0 and str(st.d.ball["mode"]) != "flight" else down
+		if down >= 0 and has < 0 and int(st.d.ball["holder"]) == who:
+			has = _ran.size()
 		if (b >= 0 and _ran.size() > b + 20) or _ran.size() > 400:
 			break
 	_check(not here or was.begins_with("stop_"), "He is pulling up as the ball reaches him (%s)" % was)
 	if here:
+		# (Run on along the take's path from under the ball, he was past it and had it 26 frames late, 2026-12-23.)
+		_check(has >= 0 and has - down <= 3, "He is there for it as it comes down (frame %d, his at %d)" % [down, has])
 		_never_wild(b)
 	st.oval.queue_free()
