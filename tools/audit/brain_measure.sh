@@ -10,6 +10,7 @@ one() {
   case "$MODE" in
     pulls) XDG_DATA_HOME="$d" DNA_PULLS="$PULLS" timeout 3000 "$G" --headless --path . --script tools/brain/dna_pulls.gd -- ${CLUBS//-/ } "$s" "$PER" > "$R/$j.txt" 2>&1 ;;
     edges) XDG_DATA_HOME="$d" DNA_PULLS="$PULLS" DNA_EDGES="$EDGES" timeout 3000 "$G" --headless --path . --script tests/_scratch_edges.gd -- ${CLUBS//-/ } "$s" "$PER" > "$R/$j.txt" 2>&1 ;;
+    moments) XDG_DATA_HOME="$d" TAG="${TAG//_/ }" timeout 3000 "$G" --headless --path . --script tests/_scratch_moments.gd -- ${CLUBS//-/ } "$s" "$PER" > "$R/$j.txt" 2>&1 ;;
     long) XDG_DATA_HOME="$d" SEED0=$s SEEDS=$PER timeout 3000 "$G" --headless --path . --script tests/_scratch_long.gd > "$R/$j.txt" 2>&1 ;;
     moves) XDG_DATA_HOME="$d" SEED0=$s SEEDS=$PER timeout 3000 "$G" --headless --path . --script tests/_scratch_moves.gd > "$R/$j.txt" 2>&1 ;;
     jump) XDG_DATA_HOME="$d" SEED0=$s SEEDS=$PER timeout 3000 "$G" --headless --path . --script tests/_scratch_jump.gd > "$R/$j.txt" 2>&1 ;;
@@ -17,6 +18,6 @@ one() {
   esac
   echo "PARTEXIT $j $?" >> "$R/$j.txt"
 }
-export -f one; export G R S0 PER MODE PULLS EDGES CLUBS
+export -f one; export G R S0 PER MODE PULLS EDGES CLUBS; export TAG="${TAG:-}"
 seq 1 "$PARTS" | xargs -P "$AT" -I{} bash -c 'one {}'
 for j in $(seq 1 "$PARTS"); do echo "=== PART $j"; cat "$R/$j.txt"; done
