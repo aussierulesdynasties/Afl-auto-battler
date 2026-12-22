@@ -499,6 +499,7 @@ static func fill(body: Container, items: Array, my_club: String, wide: bool, nam
 	if wide:
 		# Two columns that each end where their own stories end: the lead and
 		# some briefs on the left, the secondary stories and the rest on the right.
+		# With nothing for the right, the lead takes the whole width.
 		var cols := UiKit.hbox(UiKit.Space.GUTTER)
 		var left := UiKit.vbox(UiKit.Space.COLUMN)
 		var right := UiKit.vbox(UiKit.Space.COLUMN)
@@ -514,7 +515,10 @@ static func fill(body: Container, items: Array, my_club: String, wide: bool, nam
 		for i in range(blocks.size()):
 			(left if i % 2 == 0 else right).add_child(blocks[i])
 		cols.add_child(left)
-		cols.add_child(right)
+		if right.get_child_count() > 0:
+			cols.add_child(right)
+		else:
+			right.free()
 		body.add_child(cols)
 		if long_one != null:
 			body.add_child(long_one)
@@ -581,7 +585,8 @@ static func mini(items: Array, my_club: String, on_open: Callable, names := {}, 
 	var v := UiKit.vbox(UiKit.GAP)
 	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	card.add_child(v)
-	var top := UiKit.section_row("League news", str(page["dateline"]))
+	# "2027  Round 7", or the round alone where the two don't fit beside the heading.
+	var top := UiKit.section_row("League news", str(page["dateline"]), str(page["dateline"]).get_slice("  ", 1))
 	var d := top.find_child("Side", true, false) as Label
 	d.name = "Dateline"
 	var more := UiKit.chevron()

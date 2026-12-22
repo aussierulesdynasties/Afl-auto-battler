@@ -51,7 +51,7 @@ func _run() -> void:
 		p = p.get_parent()
 	if p != null:
 		# The row and the note under it, which says what Off does.
-		var note: Control = row.get_parent().get_child(row.get_index() + 1)
+		var note: Control = sheet.find_child("SettingsVignettesNote", true, false)
 		(p as ScrollContainer).ensure_control_visible(note)
 		await _frames(6)
 	_save(out + "_vignettes.png")

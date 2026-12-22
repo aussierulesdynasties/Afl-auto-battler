@@ -10,8 +10,9 @@ extends RefCounted
 ## guernsey first, its name, then figures under their heads on a dark board. The
 ## column you rank by is shaded from its head to its foot.
 
-## A row on a wide screen, and on a phone, where a finger opens it.
-const ROW_H := 32
+## A row on a wide screen: as tall as shows the whole ladder at once, between these two.
+const ROW_H_LEAST := 26
+const ROW_H := 36
 ## A phone's row opens a club: thumb high (CLAUDE.md "Mobile first").
 const ROW_H_NARROW := 44
 ## The heads' strip on a phone (nothing to tap) and on a wide screen (each head sorts).
@@ -93,12 +94,15 @@ static func reset() -> void:
 	_team_fact = "for"
 
 
-## The Ladder page: the view and what it is ranked by on one line, then the table.
+## The Ladder page: where you stand (a phone), the view and what it is ranked by on
+## one line, then the table.
 static func build(host: Control) -> Control:
 	var season: Season = GameState.season
 	var v := UiKit.vbox(UiKit.GAP)
 	v.name = "StatsLadder"
 	var wide := bool(host.call("wide"))
+	if not wide and host.has_method("hero"):
+		v.add_child(host.call("hero"))
 	# The hub's scroll bar always keeps its rail at the right.
 	var width := float(host.call("content_width")) - (0.0 if wide else BAR_GUTTER)
 	var bar := HFlowContainer.new()
@@ -140,10 +144,11 @@ static func build(host: Control) -> Control:
 	t.name = "LadderTable"
 	v.add_child(t)
 	if wide:
-		# As wide as its columns, in the middle: no gap between a club and its numbers.
+		# As wide as the page, its figure columns sharing what is left over.
 		t.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		_spread(specs, width)
 	t.add_child(_header(host, specs, form, wide))
-	var tall := float(ROW_H if wide else ROW_H_NARROW)
+	var tall := _row_height(host, all.size(), bar, UiKit.px(UiKit.FINE) + 6.0) if wide else float(ROW_H_NARROW)
 	for i in range(shown.size()):
 		var r: Dictionary = shown[i]
 		t.add_child(_row(host, r, specs, form, i % 2 == 0, tall))
@@ -154,6 +159,35 @@ static func build(host: Control) -> Control:
 	if shown.is_empty():
 		t.add_child(UiKit.lbl("No clubs to show.", UiKit.BODY, UiKit.TEXT))
 	return v
+
+
+## A wide screen's row: a table of `n` clubs, its heads and the controls over it (and
+## `line` high for the finals line) in the height the page has (ROW_H_LEAST to ROW_H).
+static func _row_height(host: Control, n: int, controls: Control, line := 0.0) -> float:
+	if not host.has_method("content_height"):
+		return float(ROW_H)
+	# The controls' own height: their flow says nothing of it before it is laid out.
+	var over := 0.0
+	for c in controls.get_children():
+		over = maxf(over, (c as Control).get_combined_minimum_size().y)
+	var room := float(host.call("content_height")) - over - UiKit.GAP - HEAD_TAP_H - line
+	return clampf(floorf(room / maxf(1.0, float(n))), ROW_H_LEAST * UiKit.text_scale, ROW_H * UiKit.text_scale)
+
+
+## Shares what is left of `width` between the figures' columns, so a table is as wide
+## as the page.
+static func _spread(specs: Array, width: float) -> void:
+	var figures := specs.filter(func(c): return not str(c[0]) in ["pos", "club"])
+	var spare := width - table_width(specs)
+	for i in range(figures.size()):
+		figures[i][2] = int(figures[i][2]) + part(spare, figures.size(), i)
+
+
+## What column `i` of `n` gets of `spare` px shared out, the odd ones to the first columns.
+static func part(spare: float, n: int, i: int) -> int:
+	var whole := maxi(0, floori(spare))
+	@warning_ignore("integer_division")
+	return whole / maxi(1, n) + (1 if i < whole % maxi(1, n) else 0)
 
 
 ## All, Top 10 or Near us, as three choices side by side.
@@ -183,9 +217,10 @@ static func _sort_sheet(host: Control) -> void:
 	var now := _sort if _sort != "" else "pos"
 	var options := []
 	for key in SORTS:
-		var words := str(WORDS[key]).capitalize()
+		var words := _sentence(str(WORDS[key]))
 		options.append([key, "%s, %s" % [words, _order_words()] if key == _sort else words])
-	var g := UiKit.choice_grid("Sort", options, now, 2, func(key: String):
+	# Nine words: three rows of three, or two across where the text is large.
+	var g := UiKit.choice_grid("Sort", options, now, 3 if UiKit.text_scale < 1.2 else 2, func(key: String):
 		host.call("close_sheet")
 		_sort_by(host, key))
 	g.name = "SortWords"
@@ -197,6 +232,11 @@ static func _sort_sheet(host: Control) -> void:
 	done.custom_minimum_size.y = 48
 	done.pressed.connect(func(): host.call("close_sheet"))
 	(box["footer"] as VBoxContainer).add_child(done)
+
+
+## Words with a capital at the start only ("Club name").
+static func _sentence(words: String) -> String:
+	return words.left(1).to_upper() + words.substr(1)
 
 
 ## The columns for a width.
@@ -286,7 +326,7 @@ static func _status(host: Control) -> Control:
 	# "Sorted by points, highest first", never "Showing sorted by".
 	var text := shown
 	if sorted != "":
-		text = shown + ", " + sorted if shown != "" else sorted.left(1).to_upper() + sorted.substr(1)
+		text = shown + ", " + sorted if shown != "" else _sentence(sorted)
 	var wide := bool(host.call("wide"))
 	var l := UiKit.line(text, UiKit.BODY) if wide else UiKit.lbl(text, UiKit.BODY)
 	l.name = "ActiveState"
@@ -359,7 +399,7 @@ static func _sort_head(host: Control, key: String, title: String, w: int, on: bo
 	var b := Button.new()
 	b.name = "Sort_" + key
 	b.text = title
-	b.tooltip_text = str(WORDS[key]).capitalize()
+	b.tooltip_text = _sentence(str(WORDS[key]))
 	b.mouse_filter = Control.MOUSE_FILTER_PASS
 	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	b.add_theme_font_override("font", UiKit.BOLD)
@@ -372,8 +412,9 @@ static func _sort_head(host: Control, key: String, title: String, w: int, on: bo
 
 
 ## A tappable head's look: bright (`lit`) when it is what the table is ranked by, with
-## its column's shade (`shaded`) and a rule under it in your club's ink.
-static func paint_head(b: Button, lit: bool, shaded: bool, inset := 0) -> void:
+## its column's shade (`shaded`) and a rule under it in your club's ink. `inset` and
+## `right` are the clear space before and after its words.
+static func paint_head(b: Button, lit: bool, shaded: bool, inset := 0, right := 0) -> void:
 	for col in ["font_color", "font_focus_color"]:
 		b.add_theme_color_override(col, UiKit.TEXT if lit else UiKit.MUTED)
 	for col in ["font_hover_color", "font_pressed_color"]:
@@ -387,6 +428,7 @@ static func paint_head(b: Button, lit: bool, shaded: bool, inset := 0) -> void:
 		sb.border_width_bottom = 3 if lit else 0
 		sb.border_color = UiKit.label_ink()
 		sb.content_margin_left = inset
+		sb.content_margin_right = right
 		b.add_theme_stylebox_override(state, sb)
 	b.add_theme_stylebox_override("focus", UiKit.focus_ring())
 
@@ -474,6 +516,8 @@ static func _row(host: Control, r: Dictionary, specs: Array, form: String, shade
 			run.custom_minimum_size.x = w
 			run.alignment = BoxContainer.ALIGNMENT_END
 			for square in run.get_children():
+				# A square stands clear of the ones over and under it.
+				(square as Control).custom_minimum_size = Vector2.ONE * minf(UiKit.px(FORM_SQUARE), height - 5.0)
 				(square as Control).size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			row.add_child(run)
 			continue
@@ -542,13 +586,13 @@ static func _team_table(host: Control, season: Season, v: Control, bar: Control,
 	var fixed := rank_w + COL_GAP + float(END_PAD)
 	for w in widths:
 		fixed += float(w) + COL_GAP
-	if not wide:
-		if width - fixed < NAME_INSET + _longest_name(list, "short"):
-			form = "code" if width - fixed >= NAME_INSET + _longest_name(list, "code") else ""
-			club_w = ceili(NAME_INSET + _longest_name(list, form) + UiKit.Space.TIGHT) if form != "" else NAME_INSET
-		var spare := floori((width - fixed - club_w) / float(facts.size()))
-		for i in range(widths.size()):
-			widths[i] = int(widths[i]) + maxi(0, spare)
+	if not wide and width - fixed < NAME_INSET + _longest_name(list, "short"):
+		form = "code" if width - fixed >= NAME_INSET + _longest_name(list, "code") else ""
+		club_w = ceili(NAME_INSET + _longest_name(list, form) + UiKit.Space.TIGHT) if form != "" else NAME_INSET
+	# The bars get what is left of the width, so a small lead shows.
+	var spare := width - fixed - club_w
+	for i in range(widths.size()):
+		widths[i] = int(widths[i]) + part(spare, widths.size(), i)
 	var t := UiKit.vbox(0)
 	t.name = "LadderTable"
 	t.size_flags_horizontal = Control.SIZE_SHRINK_CENTER if wide else Control.SIZE_FILL
@@ -560,10 +604,11 @@ static func _team_table(host: Control, season: Season, v: Control, bar: Control,
 	var total := rank_w + club_w + COL_GAP * 2 + END_PAD - COL_GAP
 	for w in widths:
 		total += int(w) + COL_GAP
+	var tall := _row_height(host, list.size(), bar) if wide else ROW_H_NARROW * UiKit.text_scale
 	for i in range(list.size()):
 		var r: Dictionary = list[i]
 		var code := str(r["code"])
-		var b := _club_button(host, code, i % 2 == 0, float(total), float(TEAM_ROW_H if wide else ROW_H_NARROW) * maxf(1.0, UiKit.text_scale))
+		var b := _club_button(host, code, i % 2 == 0, float(total), tall)
 		var row := b.get_child(0) as HBoxContainer
 		var rank := UiKit.line(str(i + 1), UiKit.BODY, UiKit.TEXT, true)
 		rank.name = "Rank"
@@ -578,21 +623,13 @@ static func _team_table(host: Control, season: Season, v: Control, bar: Control,
 		row.add_child(_end())
 		_ignore(row)
 		t.add_child(b)
-	var note := UiKit.lbl("A game, over the games each club has played.", UiKit.BODY)
+	# What the figures are, at the end of the views' line.
+	var note := UiKit.line("Per game", UiKit.BODY)
 	note.name = "TeamNote"
-	if wide:
-		note.autowrap_mode = TextServer.AUTOWRAP_OFF
-		note.size_flags_horizontal = Control.SIZE_SHRINK_END
-		note.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		bar.add_child(note)
-	else:
-		board.add_child(note)
-		board.move_child(note, 1)
+	note.size_flags_horizontal = Control.SIZE_SHRINK_END
+	note.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	bar.add_child(note)
 	v.add_child(board)
-
-
-## A team row on a wide screen: a figure over its bar.
-const TEAM_ROW_H := 36
 
 
 ## The three views as choices.
