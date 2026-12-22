@@ -17,7 +17,8 @@ var victim := -1         # the man run down
 var side := 0            # the tackler's side
 var _off := Vector2.ZERO
 ## From the contact on the take plays at the pace it was filmed at, the two men down until they are up in it: longer
-## than the match's own 1.5 s (MatchDirector.TAKE_UP). To show the director the difference; no match plays so.
+## than the match's own 1.5 s (MatchDirector.TAKE_UP), and waits are not hurried: the one after the next mark would have
+## them get up twice as fast. To show the director the difference; no match plays so.
 var filmed_pace := false
 var _up := 0.0
 
@@ -72,7 +73,7 @@ var _taken := false
 
 ## One picture frame, as PitchView plays it (waits go by PAUSE_PLAY times as fast).
 func step(dt := DT) -> void:
-	var h := dt * (MatchDirector.PAUSE_PLAY if director.pausing() else 1.0)
+	var h := dt * (MatchDirector.PAUSE_PLAY if director.pausing() and not filmed_pace else 1.0)
 	director.advance(h)
 	if _off != Vector2.ZERO and beat() == TACKLE and phase() == "chase":
 		var way := ((director._phases[director._pi]["to"] as Vector2) - at(victim)).normalized()
