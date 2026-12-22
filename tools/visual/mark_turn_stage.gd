@@ -13,8 +13,15 @@ const FROM := Vector2(0.0, 3.5)
 ## His lead: how far off the ball's line he runs onto it (deg, negative: across to his right), as the man in the
 ## footage did, from how far (m), and how hard he goes before the ball is kicked (MatchMotion's urgency).
 const LEAD := -36.0
-const LEAD_FROM := 8.5
+const LEAD_FROM := 7.9
 const LEAD_PACE := 0.2
+## How long after the clearing man has the ball he sets off (s of the picture): he comes onto the take's first step
+## on the foot it opens on.
+const LEAD_WAIT := 0.02
+## The clearing man follows his kick up to here and watches.
+const FOLLOW := Vector2(12.0, 6.0)
+## Once his handball is away the marker jogs on, getting going at this many m/s each second (the director's own).
+const RUN_OFF := 3.0
 ## Men who would run past him, close behind him or across a close camera: "side number" -> where each starts.
 const ASIDE := {"1 18": Vector2(2.0, -9.0), "0 41": Vector2(44.0, -12.0), "1 9": Vector2(-5.0, -8.0), "1 26": Vector2(58.0, 4.0),
 		"1 29": Vector2(-6.0, -12.0), "1 24": Vector2(62.0, 30.0), "1 27": Vector2(-10.0, -4.0)}
@@ -26,9 +33,13 @@ var to := Vector2.ZERO       # where the teammate takes the handball
 var off := Vector2.ZERO      # where the marker is as it leaves his fist
 var lead := LEAD             # deg: the line he runs onto the ball on
 var lead_from := LEAD_FROM   # m: from how far
+var lead_wait := LEAD_WAIT   # s: how long after the clearing man has it
 var early := false           # he is moving straight away, gets there first and is pulling up as the ball comes
 var _back := Vector2.ZERO
 var _placed := false
+var _since := 0.0            # s since the men were placed
+var _in_take := false        # the marker is in the take, or has been
+var _away := 0.0             # s since he came out of it
 
 
 ## `way` deg round to his left the teammate is from the way he faces the ball, `gap` m off; `then` is the
@@ -105,9 +116,20 @@ func step(dt: float) -> bool:
 			var q: Vector2 = d.tokens[id]["pos"]
 			if not id in ids.slice(0, 3) and (q.distance_to(LAND) < 14.0 or q.distance_to(to) < 9.0):
 				_put(id, LAND + (q - LAND + Vector2(0.1, 0.1)).normalized() * 17.0)
-	if _placed and str(d.ball["mode"]) == "held" and int(d._beat.get("k", -1)) == 0:
+	_since += dt if _placed else 0.0
+	var motion = load("res://scripts/ui/match/MatchMotion.gd")
+	var him: Dictionary = d.tokens[ids[1]]
+	var taking: bool = str((him.get("move", {}) as Dictionary).get("name", "")) == d.TURN_MOVE
+	if _placed and int(d._beat.get("k", -1)) >= 1:
+		motion.set_goal(d.tokens[ids[0]], FOLLOW, 0.3)
+	if _in_take and not taking:
+		_away += dt * d.TEMPO
+		motion.set_goal(him, (him["pos"] as Vector2) + (him["vel"] as Vector2).normalized() * 12.0, 0.3, true)
+		him["cap"] = 4.0 + RUN_OFF * _away
+	_in_take = _in_take or taking
+	if _placed and _since > lead_wait and str(d.ball["mode"]) == "held" and int(d._beat.get("k", -1)) == 0:
 		# He is on his lead before the ball is kicked to him.
-		load("res://scripts/ui/match/MatchMotion.gd").set_goal(d.tokens[ids[1]], LAND, LEAD_PACE, true)
+		motion.set_goal(him, LAND, LEAD_PACE, true)
 	d.advance(dt)
 	if oval != null:
 		if _placed:

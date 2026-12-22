@@ -128,6 +128,13 @@ func _joins() -> void:
 		for i in range(int(join[1]) - 5, int(join[1]) + 15):
 			worst = maxf(worst, _hips_jerk(i))
 		_check(worst < 0.05, "His hips keep their pace on the way %s (%.3f m more in one frame than the last at most)" % [join[0], worst])
+	# Through the join he keeps running: sent to stand where the ball comes down, he had all but stopped (0.9 m/s)
+	# half a second before the mark, where the man filmed goes 4 (2026-12-23).
+	var slowest := INF
+	for i in range(a - 5, a + 18):
+		var by: Vector3 = _ran[i][1][0] - _ran[i - 1][1][0]
+		slowest = minf(slowest, Vector2(by.x, by.z).length() / DT / load("res://scripts/ui/match/MatchDirector.gd").TEMPO)
+	_check(slowest > 2.8, "He runs onto the ball and never pulls up for it (%.1f m/s at the slowest)" % slowest)
 	var slid := 0.0
 	for i in range(b + 1, b + 16):
 		for foot in [1, 2]:

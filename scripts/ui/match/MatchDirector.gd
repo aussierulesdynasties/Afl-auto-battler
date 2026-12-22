@@ -1024,11 +1024,15 @@ const TURN_SPARE := deg_to_rad(50.0)
 const TURN_LEAD := 1.71
 const TURN_CATCH := 1.45
 const TURN_RUN := Vector2(1.63, 0.37)
-## The take as a move (MatchMotion.TURN_JSON): his token runs the clip's own path from the mark to the
-## clip's end, so he is where his body is as he runs on after the handball.
+## How far in front of his hips, and to his right, the ball is as it meets his hands in that take (m).
+const TURN_HANDS := Vector2(0.52, -0.08)
+## The take as a move (MatchMotion.TURN_JSON): his token runs the clip's own path from its first frame, 2 m
+## short of the mark, to its last, so he is where his body is all the way (_run_onto).
 const TURN_MOVE := "mark_turn_handball_01"
 ## Off square to the ball by at most this at the mark: the first of what his own turn has to add to the clip's.
 const TURN_LEAN := deg_to_rad(15.0)
+## On his way to where the take opens he heads this far (m) past it, so that he runs through it and doesn't pull up.
+const TURN_PAST := 4.0
 
 
 ## Where the man who marks event k, the ball coming from `from` to `land`, is when he handballs it,
@@ -1053,16 +1057,45 @@ func _turns(k: int, from: Vector2, land: Vector2) -> Vector2:
 	return off if absf(angle_difference(turn_round(back, to), TURN_WAY)) <= TURN_SPARE else Vector2.INF
 
 
-## The marker's token sets off on the take's own path as the ball reaches his hands, and once the
-## handball is away the rest of it is turned by whatever he had to turn past the clip's own turn.
+## The man who marks and turns in one take runs onto the ball, as the man filmed did: sent to where it comes
+## down he was there first, and all but stopped (measured 2026-12-23: 0.9 m/s where the man filmed goes 4). Until
+## the take opens he runs at the pace that has him on its first frame's spot as it opens, easing to the take's
+## own; from then on his token runs its path. A man already past that spot waits for the ball, as for any mark.
+func _run_onto(p: Dictionary) -> void:
+	var t: Dictionary = tokens[int(p["recv"])]
+	var take: Dictionary = MatchMotion.moves().get(TURN_MOVE, {})
+	var tap := float(take.get("tap", -1.0))
+	if tap <= 0.0 or str((t.get("move", {}) as Dictionary).get("name", "")) == TURN_MOVE:
+		return
+	var h: Vector2 = p["turn_h"]
+	var left := float(p["dur"]) - _pt - tap
+	if left <= 0.0:
+		t.erase("cap")
+		t["move"] = {"name": TURN_MOVE, "c": minf(-left, tap), "rate": 1.0, "h": h}
+		return
+	var land: Vector2 = p["to"]
+	var opens := land - h * TURN_HANDS.x - Vector2(-h.y, h.x) * TURN_HANDS.y - MatchMotion.move_off(TURN_MOVE, h, tap)
+	var way := opens - (t["pos"] as Vector2)
+	t.erase("cap")
+	if t.has("move") or way.dot(land - opens) <= 0.0:
+		return
+	MatchMotion.set_goal(t, opens + way.normalized() * TURN_PAST, 1.0, true)
+	if (t["vel"] as Vector2).length() > MatchMotion.RUN_FROM:
+		var pace := way.length() / left
+		t["cap"] = maxf(2.0 * pace - float(take["vin"]), 0.5 * pace)
+
+
+## Marked: his token is in the take (or goes into it here, the ball having come too soon for _run_onto), and once
+## the handball is away the rest of it is turned by whatever he had to turn past the clip's own turn.
 func _turn_run(p: Dictionary) -> void:
-	if p.has("turn_way"):
-		if not MatchMotion.moves().has(TURN_MOVE):
+	if p.has("turn_rest"):
+		var take: Dictionary = MatchMotion.moves().get(TURN_MOVE, {})
+		if take.is_empty():
 			return
-		var miss := float(p["turn_way"]) - TURN_WAY
-		var lean := clampf(miss, -TURN_LEAN, TURN_LEAN)
-		tokens[int(p["who"])]["move"] = {"name": TURN_MOVE, "c": 0.0, "rate": 1.0,
-				"h": (p["turn_back"] as Vector2).rotated(-lean), "rest": miss - lean}
+		var t: Dictionary = tokens[int(p["who"])]
+		if str((t.get("move", {}) as Dictionary).get("name", "")) != TURN_MOVE:
+			t["move"] = {"name": TURN_MOVE, "c": float(take.get("tap", 0.0)), "rate": 1.0, "h": p["turn_h"]}
+		t["move"]["rest"] = p["turn_rest"]
 	elif str(p["t"]) == "flight":
 		for t in tokens:
 			var mv: Dictionary = t.get("move", {})
@@ -1171,8 +1204,11 @@ func _possession_phases(k: int) -> Array:
 		flight["turn"] = true
 		flight["h1"] = TURN_CATCH
 		var back := ((ball["pos"] as Vector2) - loc).normalized()
+		var miss := turn_round(back, _loc(_next_real(k)) - off) - TURN_WAY
+		var lean := clampf(miss, -TURN_LEAN, TURN_LEAN)
+		flight["turn_h"] = back.rotated(-lean)
 		(tail[tail.size() - 1] as Dictionary).merge({"dur": TURN_LEAD, "carry": off, "pause": false,
-				"turn_back": back, "turn_way": turn_round(back, _loc(_next_real(k)) - off)}, true)
+				"turn_h": back.rotated(-lean), "turn_rest": miss - lean}, true)
 	if hb:
 		flight["hang"] = HANDBALL_HANG_MAX
 		flight["how"] = "handball"
@@ -3846,6 +3882,8 @@ func _done(p: Dictionary) -> bool:
 				return (c["pos"] as Vector2).distance_to(p["carry"]) <= float(p.get("reach", 1.5)) or _pt >= float(p["max"])
 			return _pt >= float(p.get("dur", 0.0))
 		"flight":
+			if p.has("turn_h"):
+				_run_onto(p)
 			return _pt >= float(p["dur"])
 		"bounce", "throwup":
 			_ruck_run_in(p)

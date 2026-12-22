@@ -12,10 +12,10 @@ extends SceneTree
 ##               the take's own; MatchDirector.TURN_WAY)
 ##   lead=DEG    how far off the ball's line he runs onto it (default the footage's, mark_turn_stage.LEAD)
 ##   gap=M       how far off the teammate is as the ball leaves his fist (default 9)
-##   cams=A,B    tv (the match's own camera), game (close, from the match camera's side), front (close,
-##               from in front of him: where the ball comes from as he marks it, then, once he is turning, from
-##               beyond the man he handballs to), both (one still picture with him and that man in it, so the
-##               handball is seen leaving one and reaching the other); default all four
+##   cams=A,B    tv (the match's own camera), zoom (its spot, three times closer), game (close, from its
+##               side), front (close, on one spot in front of him through the turn), both (one still picture
+##               with him and the man he handballs to in it, so the handball is seen leaving one and reaching
+##               the other); default all five
 ##   size=WxH    default 1280x720
 ## Pictures: OUTDIR/<cam>_<nnnn>.jpg, one per 60 Hz step: 60 a second is the game's speed, 60 / TEMPO
 ## is real life's. OUTDIR/track.json: each step's clip second, ball, hands, hips, feet and token.
@@ -23,8 +23,11 @@ extends SceneTree
 const DT := 1.0 / 60.0
 const GROUND := "M.C.G."
 const AFTER := 0.75    # s filmed after his handball leaves: he is away, and nobody has yet run past the lens
-## Clip seconds: from here (part way round) the front camera is the one he turns to face.
-const FRONT_CUT := 0.93
+## The front camera stands this far (deg) round to his left from where the ball comes, half way round his turn: he
+## takes the ball three-quarters on to it, turns through it and handballs three-quarters on to it, with no cut.
+const FRONT_WAY := 65.0
+## How much closer than the match's own lens "zoom" is, from the same spot.
+const ZOOM := 3.0
 
 
 func _initialize() -> void:
@@ -68,14 +71,13 @@ func _run() -> void:
 	root.add_child(cam)
 	cam.near = 0.3
 	cam.far = 3000.0
-	var cams := _opt(args, "cams", "tv,game,front,both").split(",")
+	var cams := _opt(args, "cams", "tv,zoom,game,front,both").split(",")
 	var t := 0.0
 	var step := 0
 	var track := []
 	var shot := 0
 	var kicked := -1.0
 	var gone := -1.0
-	var turned := false
 	while t < 60.0:
 		await process_frame   # its physics tick is done: the step comes next, then the picture, as in a match
 		var placed: bool = st.step(DT)
@@ -106,7 +108,6 @@ func _run() -> void:
 		if str(o.get("anim", "")) == anim.TURN_CLIP and str(o.get("how", "")) == "handball":
 			row["seat"] = _v3(oval.to_global((pl["node"] as Node3D).transform * (anim._turn_seat(pl, float(o["t"]))[0] as Vector3)))
 		track.append(row)
-		turned = turned or (str(o.get("anim", "")) == anim.TURN_CLIP and float(o["t"]) >= FRONT_CUT)
 		if measure:
 			continue
 		var hips: Vector3 = sk.global_transform * sk.get_bone_global_pose(sk.find_bone("pelvis")).origin
@@ -119,20 +120,22 @@ func _run() -> void:
 			else:
 				# Each stands still on its spot; all but "both" turn after him, as a cameraman does. Every man's place
 				# each step was worked out first: nobody is between a camera and him, or close by it.
-				var on := {"game": land, "front": land, "both": (st.off + st.to) * 0.5}
+				var on := {"game": land, "front": st.off.lerp(land, 0.5), "both": (st.off + st.to) * 0.5, "zoom": land}
 				var on_to: Vector2 = (st.to - st.off).normalized()
 				var eye: Vector2 = on[name]
 				var at := Vector3(hips.x, 1.05, hips.z)
-				if name == "game":
-					var tvd: Vector3 = oval.to_local(oval.camera.global_position)
+				var tvd: Vector3 = oval.to_local(oval.camera.global_position)
+				if name == "zoom":
+					eye = Vector2(tvd.x, tvd.z)
+				elif name == "game":
 					eye += (Vector2(tvd.x, tvd.z) - land).normalized() * 13.0
 				elif name == "front":
-					eye = st.off + on_to.rotated(deg_to_rad(30.0)) * 9.0 if turned else land + back.rotated(deg_to_rad(35.0)) * 7.0
+					eye += back.rotated(deg_to_rad(-FRONT_WAY)) * 7.5
 				else:
 					at = oval.to_global(Vector3(eye.x + on_to.x * 0.8, 1.1, eye.y + on_to.y * 0.8))
 					eye += on_to.rotated(deg_to_rad(-35.0)) * 11.5
-				cam.fov = float({"game": 24.0, "front": 43.0, "both": 32.0}[name])
-				cam.global_position = oval.to_global(Vector3(eye.x, float({"game": 2.6, "front": 1.7, "both": 2.2}[name]), eye.y))
+				cam.fov = float({"game": 24.0, "front": 28.0, "both": 32.0, "zoom": oval.camera.fov / ZOOM}[name])
+				cam.global_position = oval.to_global(Vector3(eye.x, float({"game": 2.6, "front": 1.7, "both": 2.2, "zoom": tvd.y}[name]), eye.y))
 				cam.look_at(at, Vector3.UP)
 				cam.make_current()
 				if shot % 30 == 0:

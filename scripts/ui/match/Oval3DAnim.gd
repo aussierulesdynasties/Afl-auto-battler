@@ -1195,7 +1195,8 @@ func _in_step(p: Dictionary, was: String, at: float, want: String, rate: float) 
 
 ## Out of his run and into a move: the run under the ease (_snap) keeps its own pace, and hurries (or holds back
 ## up to STRIDE_BACK of a stride) onto the stride the move is in by the end of BLEND. It comes on whatever
-## foot he is: joined on the wrong one, his feet bunched up under him for a tenth of a second.
+## foot he is: joined on the wrong one, his feet bunched up under him for a tenth of a second. Into the turn take
+## he goes the shorter way round: hurried through three quarters of a stride, his boot went 40 cm in a picture.
 func _fit_stride(i: int, p: Dictionary, clip: String, t0: float) -> void:
 	var b: Dictionary = _blend[i]
 	var run := str(b["src"])
@@ -1206,7 +1207,8 @@ func _fit_stride(i: int, p: Dictionary, clip: String, t0: float) -> void:
 	var stride := length / float(_cycles.get(run, 1))
 	var there := _in_step(p, clip, t0 + BLEND * MOVE_SPEED, run, rate)
 	b["rate"] = rate
-	b["fit"] = wrapf(there - float(b["st"]) - BLEND * rate, -STRIDE_BACK * stride, (1.0 - STRIDE_BACK) * stride)
+	var back := 0.5 if clip == TURN_CLIP else STRIDE_BACK
+	b["fit"] = wrapf(there - float(b["st"]) - BLEND * rate, -back * stride, (1.0 - back) * stride)
 
 
 ## What the token's next move reads off the body (MatchMotion._pick_move): the way he faces (a start's
