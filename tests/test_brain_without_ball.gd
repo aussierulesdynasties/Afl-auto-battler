@@ -1055,7 +1055,7 @@ func _test_own_job_changing_is_new_to_him() -> void:
 				str(changes), _said(v)])
 
 
-## Once it is hit a mid first of his side to it (his team-mates stood well away) goes to
+## Once it is hit a mid first to it (every other man stood well away) goes to
 ## where the ball in the air will come down, worked
 ## out here from gravity alone, answering the hit; and at a rolling ball to the
 ## first place on its way he can be at as soon as it is (run here with his own
@@ -1072,9 +1072,9 @@ func _test_mid_goes_where_the_ball_will_be() -> void:
 	if w == null or minds.is_empty():
 		return
 	var away: Array = []
-	for k in 18:
+	for k in 36:
 		if k != mid:
-			away.append([k, Vector2(-45.0, 24.0 - 2.5 * float(k))])
+			away.append([k, Vector2(-45.0 if k < 18 else 45.0, 24.0 - 2.5 * float(k % 18))])
 	_stand(w, away)
 	w.happen("throwup")
 	w.happen("hitout", w.HOME_RUCK)
