@@ -1,8 +1,9 @@
 """The round windows under the roof of the Shane Warne Stand (MCG), and the pale disc at each roof frame.
 
 Photos 07 (2013) and 06 (2022), both cameras solved: three round windows in every bay of the back wall above the top
-row, sky through each one. Both photos put them 3.02 m apart in the middle of the bay, 27.93 m high in the model (1.73 m
-over the top row's floor); photo 07 reads them 0.72 m across. Photo 22 (2023) shows the same row from the ground outside,
+row, sky through each one. Both photos put them 3.02 m apart in the middle of the bay; photo 07 reads them 0.72 m across.
+Their height is the December 2025 photo's, its camera solved from these windows, the light towers and the deck's front edge: 28.75 m
+in the model, 1.5 m over the top row's floor. Photo 22 (2023) shows the same row from the ground outside,
 in a concrete band under the roof. At each frame a pale disc 0.87 m across hangs 0.44 m higher (photo 07). The discs
 carry the bay's number; no photo we hold is sharp enough to trace the numerals, so they are left off.
 
@@ -12,10 +13,10 @@ import math
 
 import numpy as np
 
-GAP, DIA, Z = 3.02, 0.72, 27.93
+GAP, DIA, Z = 3.02, 0.72, 28.75
 DISC_D, DISC_UP, DISC_OUT = 0.87, 0.44, 0.05
 IN_M, OUT_M, BAND_M, RIM_M, DISC_M = 'sw_soffit', 'glass', 'conc_light', 'steel_dark', 'conc_light'
-BAND_UP = 0.2        # the outside concrete band starts this far over the top row's floor (photo 22)
+BAND_Z = Z - 1.58    # the outside concrete band's foot (photo 22)
 HALF = DIA / 2 + 0.06  # the square cut out of the wall round each opening
 N = 16
 WALL = (70.3, 233.7)   # the wall runs between the two video screens (degrees from north)
@@ -67,8 +68,7 @@ def cut(mb, frames):
         near = [h for h in holes if a - 0.5 < h[0] < c + 0.5 and z0 < h[1] < z1]
         if not near and m == IN_M: continue
         S = [np.array([*p, math.radians(_bearing(p)) * r, *(uv[k] if uv is not None else (0, 0))]) for k, p in enumerate(P)]
-        foot = (at((a + c) / 2) or (0, 26.2, 0))[1]
-        parts = [(S, m)] if m == IN_M else [(q, n) for q, n in ((_clip(S, 2, foot + BAND_UP, True), OUT_M), (_clip(S, 2, foot + BAND_UP, False), BAND_M)) if q]
+        parts = [(S, m)] if m == IN_M else [(q, n) for q, n in ((_clip(S, 2, BAND_Z, True), OUT_M), (_clip(S, 2, BAND_Z, False), BAND_M)) if q]
         for hb, hz, _ in near:
             s0, s1 = (math.radians(hb) * r - HALF, math.radians(hb) * r + HALF); nxt = []
             for q, n in parts:
@@ -117,7 +117,7 @@ def _square(b, z, r):
 
 
 def _opening(mb, b, z, r):
-    n = np.array([math.sin(math.radians(b)), math.cos(math.radians(b)), 0.0]); OUT = 0.04
+    n = np.array([math.sin(math.radians(b)), math.cos(math.radians(b)), 0.0]); OUT = 0.06
     def quad(P, m, toward):
         P = [np.asarray(p) for p in P]; k = np.cross(P[1] - P[0], P[2] - P[0]); mb.face(P if k @ toward > 0 else P[::-1], m)
     for rr, m, d in ((r, IN_M, -n), (r + OUT, BAND_M, n)):   # the plate round the opening, each side
