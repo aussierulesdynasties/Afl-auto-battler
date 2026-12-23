@@ -135,7 +135,7 @@ func _play() -> void:
 		oval.sync(DT)
 		_men.append(_picture(d, oval))
 	for i in 36:
-		# The quarter ends: each is put on his spot for the next one, 40 m off.
+		# Each is put on another spot, 40 m off. (The ends changing turns the whole ground instead: not covered here.)
 		d.tokens[i]["pos"] = homes[i] + ways[i] * 40.0
 		d.tokens[i]["vel"] = Vector2.ZERO
 		Motion.set_goal(d.tokens[i], d.tokens[i]["pos"], 0.0, true)
