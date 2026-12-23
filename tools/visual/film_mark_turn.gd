@@ -142,7 +142,7 @@ func _run() -> void:
 					eye += back.rotated(deg_to_rad(-FRONT_WAY)) * 7.5
 				else:
 					eye += on_to.rotated(deg_to_rad(BOTH_WAY)) * BOTH_FAR
-					var him := oval.to_local(hips)
+					var him: Vector3 = oval.to_local(hips)
 					var mate: Vector3 = oval.to_local((oval.players[int(st.ids[2])]["node"] as Node3D).global_position)
 					var to_him := (Vector2(him.x, him.z) - eye).angle()
 					var half := angle_difference(to_him, (Vector2(mate.x, mate.z) - eye).angle()) * 0.5
