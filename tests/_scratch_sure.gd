@@ -2,10 +2,8 @@ extends SceneTree
 ## Scratch: the ball-ups where a back came out from in front at the man with it, sure of him: a tenth of a second at a time, what
 ## he and that man did next. Not committed. godot --headless --path . --script tests/_scratch_sure.gd
 
-const ALL := [["COL", "BRL", 42101, 4.45, "Jack Crisp"], ["COL", "BRL", 42201, 5.18, "Darragh Joyce"], ["COL", "BRL", 42289, 6.15, "Dan Houston"],
-	["GEE", "HAW", 40000, 6.90, "Tom Stewart"], ["GEE", "HAW", 40049, 2.45, "Conor Nash"], ["GEE", "HAW", 40058, 2.70, "Conor Nash"],
-	["GEE", "HAW", 40107, 1.78, "Lloyd Meek"], ["GEE", "HAW", 40202, 5.20, "Jai Newcombe"], ["GEE", "HAW", 40243, 2.20, "Max Holmes"],
-	["GEE", "HAW", 40273, 1.72, "Tom Atkins"], ["SYD", "MEL", 47215, 5.75, "Brodie Grundy"]]
+const ALL := [["SYD", "MEL", 47220, 5.65, "Tom McCartin"], ["SYD", "MEL", 47113, 5.15, "Tom McCartin"],
+	["GEE", "HAW", 40057, 7.67, "Josh Battle"], ["GEE", "HAW", 40117, 5.63, "Lawson Humphries"]]
 
 
 func _initialize() -> void:

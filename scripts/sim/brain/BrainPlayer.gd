@@ -309,6 +309,8 @@ var _far_hand := NAN
 var _away := Vector2.ZERO
 ## True when that run is back at the ball, to be near enough to it for a handball again (_way_out).
 var _comes_back := false
+## How long the best run looked at last (_run_on) goes on for, in s from now.
+var _best_for := 0.0
 ## The match's DNA table (BrainDNA), his player id, and the man he is set to tag and the Tagger
 ## set on him (-1 for none).
 var _dna: BrainDNA = null
@@ -839,7 +841,9 @@ func think(_i: int, view: BrainView, ground: BrainGround, dice) -> Dictionary:
 	elif job != was and was != "":
 		out["react_at"] = view.t
 	if not same_man:
-		(_shared["off"] as Dictionary)[_me] = float(out["react_at"]) + _react if out.has("react_at") else view.t
+		# Standing still he has no line to carry: he is off at once (BrainMovement.react).
+		(_shared["off"] as Dictionary)[_me] = float(out["react_at"]) + _react if out.has("react_at") and not _stands(view, _me) \
+				else view.t
 	return out
 
 
@@ -1382,9 +1386,9 @@ func _goers(view: BrainView) -> Array:
 ## when he is on him already (pressure_radius_m) or on his way to him (_on_his_way), or when he is behind him, for
 ## somebody always chases; in front of him, with a man of his own to mind, only when he is very likely to stop him
 ## (DIR-2026-12-22-INTERCEPT, "only ... if he could realistically stop him with a high likelihood"):
-## starting once he has reacted, with `k` going on as he is going, he has a hand on him before `k`
-## can answer it, sure_to_stop of the time (_sure_by), and he reads him as running on with it (_runs_on), for a man
-## about to get rid of it cannot be stopped. A man set to tag another stays on that one.
+## from when he can be off (_turns_to), with `k` going on as he is going, he has a hand on him before `k`
+## can answer it, sure_to_stop of the time (_sure_by), and he reads him as still running with it by then (_runs_for),
+## for a man who has got rid of it cannot be stopped. A man set to tag another stays on that one.
 func _would_go(view: BrainView, i: int, k: int) -> bool:
 	if _dna.tags.has(str(view.roster[i]["id"])):
 		return str(_dna.tags[str(view.roster[i]["id"])]) == str(view.roster[k]["id"])
@@ -1393,22 +1397,26 @@ func _would_go(view: BrainView, i: int, k: int) -> bool:
 	if int(_whom[i]) == k or _on_his_way(i, k) or his.distance_to(at) <= _crowd \
 			or his.distance_to(_defend) >= at.distance_to(_defend):
 		return true
-	return _time_to_man(view, i, k, _sure_by, _react) <= _sure_by and _runs_on(view, k)
+	var wait := _turns_to(view, i, k)
+	var t := _time_to_man(view, i, k, _sure_by, wait)
+	return t <= _sure_by and _runs_for(view, k) >= wait + t
 
 
-## Whether running on with it is worth more to man `k`, who has the ball, than all he can do with it as it is,
-## by the sums he makes himself (_worth_to_him), with all of theirs to get past: what one of the other side reads him
-## to be about to do, as he reads his kick (_read). Worked out once for all of them (_shared).
-func _runs_on(view: BrainView, k: int) -> bool:
+## How long man `k`, who has the ball, means to run on with it, in s: to where the run is worth most to him, by the
+## sums he makes himself (_worth_to_him) with all of theirs to get past, 0 when all he can do with it as it is is worth
+## more. What one of the other side reads him to be about to do, as he reads his kick (_read). Worked out once for
+## all of them (_shared).
+func _runs_for(view: BrainView, k: int) -> float:
 	var known: Dictionary = _shared.get("runs", {})
 	if float(known.get("t", -1.0)) == view.t and int(known.get("k", -1)) == k:
-		return known["on"]
+		return known["for"]
 	_change_ends()
 	var now := _now_worth(view, k)
-	var on := _worth_to_him(view, k, now, null) > now
+	var on := _worth_to_him(view, k, now, null)
 	_change_ends()
-	_shared["runs"] = {"t": view.t, "k": k, "on": on}
-	return on
+	var secs := _best_for if on > now else 0.0
+	_shared["runs"] = {"t": view.t, "k": k, "for": secs}
+	return secs
 
 
 ## Whether man `i` of his side was going at man `k`, or with him as the one he is set to tag, the last time he
@@ -1421,12 +1429,18 @@ func _on_his_way(i: int, k: int) -> bool:
 ## (_on_his_way), what is left of his reaction to what sent him there; else, one only minding him too, until he has
 ## answered the gather, or, later than that, his job changing now (reaction_s, DIR-2026-12-11-REACT).
 func _turns_to(view: BrainView, i: int, k: int) -> float:
-	if view.vel_of(i).length() <= float(_tops[i]) * (1.0 - exp(-_step_s / float(_taus[i]))):
+	if _stands(view, i):
 		return 0.0
 	if _on_his_way(i, k):
 		return maxf(float((_shared["off"] as Dictionary).get(i, view.t)) - view.t, 0.0)
 	var since := view.t - _any_got_at
 	return _react - since if since < _think_s - 0.5 * _step_s else _react
+
+
+## Whether man `i` is standing still, or no faster than one step of his body gets him going, so that he is off at
+## once wherever he is to go next (BrainMovement.react).
+func _stands(view: BrainView, i: int) -> bool:
+	return view.vel_of(i).length() <= float(_tops[i]) * (1.0 - exp(-_step_s / float(_taus[i])))
 
 
 ## Who of `stay`, those of his side who would not go at man `k` (_would_go), leaves his own man to go at him
@@ -1989,6 +2003,8 @@ func _run_on(view: BrainView, ground: BrainGround, here: Vector2, way: Vector2, 
 						and BrainMovement.can_reach(c.s, c.head, to, _crowd, maxf(by - c.waits, 0.0), c.top, c.tau, _bend, _brake):
 					worth = had * _held_worth(view, k, "directed", held, c.presses) - paid
 					break
+			if worth > maxf(best, least):
+				_best_for = by
 			best = maxf(best, worth)
 		# The chance he still has it only falls from here, and a free kick never costs them more than
 		# _free_least: further on nothing can beat it.
