@@ -897,7 +897,7 @@ class Hung extends Control:
 ## Take a club that joins next season (director, 2026-11-09): the sheet says
 ## what it costs and gives, and nothing is played until its own button is pressed.
 func _open_wait_sheet(code: String) -> void:
-	var name_ := GameDB.club_name(code)
+	var club := GameDB.club_name(code)
 	var ink := UiKit.club_ink(code, UiKit.PANEL)
 	var box := UiKit.modal_box(self, 480.0, 0.0, UiKit.club_wash(code))
 	var overlay: Control = box["overlay"]
@@ -905,7 +905,7 @@ func _open_wait_sheet(code: String) -> void:
 	var v: VBoxContainer = box["body"]
 	var head := UiKit.hbox(UiKit.Space.PAD)
 	head.add_child(UiKit.club_marker(code, 66.0))
-	var title := UiKit.sheet_title("Start with %s in %d?" % [name_, GameDB.enter_year(code)])
+	var title := UiKit.sheet_title("Start with %s in %d?" % [club, GameDB.enter_year(code)])
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	title.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	head.add_child(title)
@@ -913,14 +913,14 @@ func _open_wait_sheet(code: String) -> void:
 	var lines := WaitWords.lines(code)
 	if Challenge.kind(GameState) == "rebuild":   # the page behind says it too, but this is where it is agreed to
 		lines.append("Your Rebuild is %s, built from nothing. %s keep their three best." % [
-				name_, GameDB.club_name(str(GameState.challenge.get("club", "")))])
+				club, GameDB.club_name(str(GameState.challenge.get("club", "")))])
 	for said in lines:
 		v.add_child(UiParts.point(UiKit.lbl(str(said), UiKit.BODY, UiKit.TEXT), ink))
 	var back := UiKit.btn("Back", UiKit.NAME)
 	back.name = "WaitBack"
 	var looked := UiKit.club_override
 	UiKit.club_override = code   # the button that takes it wears its colours
-	var go := UiKit.btn("Take %s" % name_, UiKit.NAME, true)
+	var go := UiKit.btn("Take %s" % club, UiKit.NAME, true)
 	UiKit.club_override = looked
 	go.name = "WaitGo"
 	UiParts.foot(box["footer"], null, [back, go], _usable_size().x >= CLUBS_WIDE)

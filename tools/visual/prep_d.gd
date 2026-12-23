@@ -303,6 +303,10 @@ static func _fits(walk: SceneTree) -> void:
 		var inner := sc.get_child(0) as Control
 		print("FITS %s in %s: window %.0fx%.0f, words %.0f, over by %.0f" % [sc.name, sc.get_parent().name, sc.size.x, sc.size.y,
 				inner.size.y, inner.get_combined_minimum_size().y - sc.size.y])
+	# Words squeezed to a letter or two a line.
+	for l in walk.root.find_children("*", "Label", true, false) + walk.root.find_children("*", "RichTextLabel", true, false):
+		if l.is_visible_in_tree() and l.autowrap_mode != TextServer.AUTOWRAP_OFF and l.size.x < 40.0 and str(l.text).length() > 6:
+			print("THIN %s in %s: %.0f wide: %s" % [l.name, l.get_parent().name, l.size.x, str(l.text).left(40)])
 
 
 ## A control's place, size and least size, then what is in it, `deep` levels down.

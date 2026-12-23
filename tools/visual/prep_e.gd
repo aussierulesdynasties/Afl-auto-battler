@@ -490,3 +490,16 @@ static func _fit(walk: SceneTree, name: String) -> void:
 			if c is Control and (c as Control).visible and not (c is ScrollBar):
 				held = maxf(held, (c as Control).size.y)
 		print("FIT %s %s holds %d of %d%s" % [name, s.name, int(held), int(s.size.y), "  SCROLLS" if held > s.size.y + 1.0 else ""])
+		if name.ends_with("_tree") and held > s.size.y + 1.0:
+			_tree(s, 0)
+
+
+## Every control in `n` down five steps: its height and the least it asks for.
+static func _tree(n: Node, deep: int) -> void:
+	for c in n.get_children():
+		if c is Control and (c as Control).visible:
+			var k := c as Control
+			print("TREE %s%s %s size %.0fx%.0f at %.0f least %.0f" % ["  ".repeat(deep), k.get_class(), k.name, k.size.x, k.size.y,
+					k.position.y, k.get_combined_minimum_size().y])
+			if deep < 5:
+				_tree(c, deep + 1)

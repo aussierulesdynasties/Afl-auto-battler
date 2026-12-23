@@ -306,8 +306,10 @@ static func _years(gs, n: int, old: bool) -> void:
 	for i in n:
 		var b: Array = BEFORE[i % BEFORE.size()]
 		var y := first + i
-		var prem: String = b[5] if b[5] != "" else my
-		var lost: String = b[6] if b[6] != "" else my
+		# A year that isn't ours isn't ours for any club this is run with.
+		var other := func(c: String) -> String: return c if c != my else ("CAR" if my != "CAR" else "HAW")
+		var prem: String = other.call(b[5]) if b[5] != "" else my
+		var lost: String = other.call(b[6]) if b[6] != "" else my
 		var wld := "%d-%d-%d" % [b[1], b[2], b[3]]
 		var bf: Array = [row.call(men[i % 3], my, {"bf": 96 - i * 3})]
 		if i == 4:
