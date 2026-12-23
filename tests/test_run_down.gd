@@ -73,6 +73,11 @@ func _play(s, after: int, each: Callable) -> void:
 	world.queue_free()
 
 
+## Whether the take has knocked the ball out, a picture ago or longer.
+func _out(s) -> bool:
+	return s.take(s.victim) == TAKE and s.take_t(s.victim) > float(s.oval.anim._tackle_ball[TAKE]["out_s"]) + 0.05
+
+
 func _have_it(s) -> bool:
 	return s.oval.anim._pairs.has(TAKE)
 
@@ -81,7 +86,7 @@ func _test_drawn(side: int) -> void:
 	var s = load(STAGE).new()
 	s.stage(side)
 	var m := {"join": 0.0, "apart": 0.0, "held": 0.0, "leap": 0.0, "n": 0, "late": 0, "rest": INF, "back": INF, "low": INF,
-			"got": false, "was": [], "ball": Vector3.INF}
+			"got": false, "was": [], "ball": Vector3.INF, "out": 0.0, "fast": 0.0}
 	await _play(s, 200, func(k: int) -> void:
 		var hips := [s.bone(s.who, "pelvis"), s.bone(s.victim, "pelvis")]
 		var ball: Vector3 = s.oval.ball.global_position
@@ -114,6 +119,12 @@ func _test_drawn(side: int) -> void:
 			# so where it is headed, and that it is drawn where the match has it.
 			m["rest"] = maxf((s.director._ball_rest() as Vector2).distance_to(s.director._rest_spot(s.TACKLE)),
 					Vector2(ball.x, ball.z).distance_to(s.director.ball["pos"]))
+			if _out(s):
+				# Metres it went over the grass this picture: the first few are its speed as it is knocked out.
+				var on: float = Vector2(ball.x - m["ball"].x, ball.z - m["ball"].z).length()
+				if m["out"] == 0.0:
+					m["out"] = on
+				m["fast"] = maxf(m["fast"], on)
 		m["was"] = [was[-1] if not was.is_empty() else hips, hips]
 		m["ball"] = ball)
 	var name := "side %d" % side
@@ -127,6 +138,8 @@ func _test_drawn(side: int) -> void:
 	_check(m["held"] < 0.3, "%s: the ball is in his hands until it is knocked out (%.2f m off)" % [name, m["held"]])
 	_check(m["late"] == 0, "%s: the match has the ball out as his hands lose it (%d pictures late)" % [name, m["late"]])
 	_check(m["leap"] < 0.5, "%s: the ball never jumps (%.2f m in a picture)" % [name, m["leap"]])
+	_check(m["out"] > 0.0 and m["fast"] < 1.15 * m["out"], "%s: knocked out, the ball never speeds up on its own (%.1f m/s, then %.1f)"
+			% [name, m["out"] * 60.0, m["fast"] * 60.0])
 	_check(m["low"] > 0.05, "%s: the ball stays out of the turf (%.2f m)" % [name, m["low"]])
 	_check(m["rest"] < 0.3, "%s: the ball runs to where the match says (%.2f m off)" % [name, m["rest"]])
 	_check(m["back"] < 0.3, "%s: he is drawn on his marker when it is over (%.2f m off)" % [name, m["back"]])

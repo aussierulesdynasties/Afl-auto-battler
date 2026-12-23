@@ -133,6 +133,9 @@ const DROP_T := 0.35          # s: a ball out of a man's hands takes this to rea
 const DROP_SNAP := 0.25       # m: a smaller gap than this is drawn straight away
 ## How far (m) a falling ball drops in its first second: half of g.
 const HALF_G := 4.905
+## A ball knocked out slower than its line rolls comes onto it over this many times the time the line takes to slow
+## to a third, less the share of the line's speed it has: any sooner and it speeds up on the grass with nobody at it.
+const DROP_JOIN := 5.0
 ## The fastest (rad/s) a rolling ball's long axis turns across its way.
 const ROLL_TURN := 8.0         # rad/s: a rolling ball's long axis turns across its way at most this fast
 ## Seconds a ball out of his hands or a landing takes to ease into its roll.
@@ -226,6 +229,7 @@ const GATHER_TIME := 0.2
 var _drop_from := Vector3.ZERO # where it left his hands
 var _drop_off := Vector3.INF     # ...and how far off its line a ball knocked out at a run left his hands (INF: any other)
 var _drop_go := Vector3.ZERO     # ...and how much faster than that line rolls (m a clip second)
+var _drop_join := 0.0            # ...and how long it takes to come onto that line (clip s)
 ## Seconds into its fall to the turf; -1 when not falling.
 var _drop_t := -1.0            # s into its fall to the turf; -1 when not falling
 ## The rolling ball's long axis, as a turn about UP.
@@ -505,24 +509,24 @@ func sync(dt: float) -> void:
 				_drop_go = (spill["vel"] as Vector3) - Vector3(line.x, 0.0, line.y)
 				_drop_off = ball.position + (spill["vel"] as Vector3) * (dt * rate) - to - _drop_go * since
 				_drop_off.y = 0.0
+				var slows: float = director._decay() * MatchDirector.TEMPO / rate
+				var share := (spill["vel"] as Vector3).length() / maxf(line.length(), 0.01)
+				_drop_join = maxf(_fall_time(float(spill["up"])), minf(DROP_JOIN * (1.0 - share), log(100.0)) / slows)
 		_in_hands = false
 		var turned := false
 		if _drop_t >= 0.0 and dt > 0.0 and _drop_off != Vector3.INF:
 			# Knocked out at a run it goes on: up, down and turning as the film has it, at the take's own pace, leaving as
-			# fast and the way it does there and coming onto the line it rolls as it falls (put straight on that line it
-			# shot from 7 to 18 m/s in a picture).
+			# fast and the way it does there and coming onto the line it rolls over _drop_join (put on that line by the
+			# time it had fallen it sped up from 8 to 15 m/s on its own).
 			var t: float = spill.get("t", INF)
 			var up: float = spill.get("up", 0.0)
-			var u := minf(t * 2.0 * HALF_G / (up + sqrt(up * up + 4.0 * HALF_G * maxf(_drop_from.y - BALL_R, 0.01))), 1.0)
-			var land := t / u if u > 0.0 else 0.0
-			to = Vector3(to.x, BALL_R, to.z) + _drop_off * (1.0 - smoothstep(0.0, 1.0, u)) + _drop_go * land * u * (1.0 - u) * (1.0 - u)
-			if u < 1.0:
+			var u := minf(t / _drop_join, 1.0)
+			to = Vector3(to.x, BALL_R, to.z) + _drop_off * (1.0 - smoothstep(0.0, 1.0, u)) + _drop_go * _drop_join * u * (1.0 - u) * (1.0 - u)
+			if t < _fall_time(up):
 				to.y = maxf(BALL_R, _drop_from.y + up * t - HALF_G * t * t)
 				ball.quaternion = (Quaternion(spill["axis"], float(spill["spin"]) * (t - _drop_t)) * ball.quaternion).normalized()
-				_drop_t = t
 				turned = true
-			else:
-				_drop_t = -1.0
+			_drop_t = t if u < 1.0 else -1.0
 		elif _drop_t >= 0.0 and dt > 0.0:
 			_drop_t += dt
 			var u := clampf(_drop_t / DROP_T, 0.0, 1.0)
@@ -550,6 +554,11 @@ func sync(dt: float) -> void:
 	# end stays in view (aim_end stops looking ahead there).
 	var target := Vector3(clampf(bp.x, -look_x(), look_x()), 0.0, clampf(bp.y, -look_z(), look_z()))
 	_look = target if dt <= 0.0 else _look.lerp(target, clampf(dt * 1.5, 0.0, 1.0))
+
+
+## How long (clip s) a ball that left his hands at _drop_from rising at `up` m/s takes to reach the turf.
+func _fall_time(up: float) -> float:
+	return (up + sqrt(up * up + 4.0 * HALF_G * maxf(_drop_from.y - BALL_R, 0.01))) / (2.0 * HALF_G)
 
 
 ## Where each body is drawn: the director's spot, except that two bodies closer than BODY_GAP

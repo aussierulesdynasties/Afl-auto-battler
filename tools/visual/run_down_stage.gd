@@ -16,10 +16,11 @@ var who := -1            # the tackler
 var victim := -1         # the man run down
 var side := 0            # the tackler's side
 var _off := Vector2.ZERO
-## From the contact on the take plays at the pace it was filmed at, the two men down until they are up in it: longer
-## than the match's own 1.5 s (MatchDirector.TAKE_UP), and waits are not hurried: the one after the next mark would have
+## From the contact on the take plays this many times as fast as it was filmed (1.0 as filmed, MatchDirector.TEMPO as fast
+## as the match plays everything else), the two men down until they are up in it: longer than the match's own 1.5 s
+## (MatchDirector.TAKE_UP, which 0.0 leaves as it is), and waits are not hurried: the one after the next mark would have
 ## them get up twice as fast. To show the director the difference; no match plays so.
-var filmed_pace := false
+var pace_of_film := 0.0
 var _up := 0.0
 
 
@@ -73,15 +74,15 @@ var _taken := false
 
 ## One picture frame, as PitchView plays it (waits go by PAUSE_PLAY times as fast).
 func step(dt := DT) -> void:
-	var h := dt * (MatchDirector.PAUSE_PLAY if director.pausing() and not filmed_pace else 1.0)
+	var h := dt * (MatchDirector.PAUSE_PLAY if director.pausing() and pace_of_film == 0.0 else 1.0)
 	director.advance(h)
 	if _off != Vector2.ZERO and beat() == TACKLE and phase() == "chase":
 		var way := ((director._phases[director._pi]["to"] as Vector2) - at(victim)).normalized()
 		director.tokens[who]["pos"] = at(victim) - way * _off.x + way.orthogonal() * _off.y
 		_off = Vector2.ZERO
 	if oval != null:
-		if filmed_pace:
-			_at_filmed_pace()
+		if pace_of_film > 0.0:
+			_at_pace_of_film()
 		var put := _put_move()
 		oval.sync(h)
 		for i in put:
@@ -107,16 +108,21 @@ func _put_move() -> Array:
 	return put
 
 
-func _at_filmed_pace() -> void:
+func _at_pace_of_film() -> void:
 	var pr: Dictionary = oval.anim._in[victim]
 	if not pr.has("film"):
 		return
 	if _up == 0.0:
 		_up = float(pr["up"])
-		pr["up"] = float(pr["cs"]) + Oval3DAnim.UP_IN
+		pr["up"] = float(pr["cs"]) + Oval3DAnim.UP_IN * pace_of_film
+	var c := float(pr["c"])
+	if c >= float(pr["cs"]):
+		# The take's rate is what is left to "up" over UP_IN: kept that far ahead of him, it holds this pace to the end.
+		pr["cs"] = c
+		pr["up"] = c + (Oval3DAnim.UP_IN * pace_of_film if c < _up else 0.0)
 	for i in [who, victim]:
-		if director.tokens[i].has("tackle_t") and float(pr["c"]) >= float(pr["cs"]):
-			director.tokens[i]["tackle_t"] = director.time - (0.0 if float(pr["c"]) < _up else MatchDirector.TAKE_UP)
+		if director.tokens[i].has("tackle_t") and c >= float(pr["cs"]):
+			director.tokens[i]["tackle_t"] = director.time - (0.0 if c < _up else MatchDirector.TAKE_UP)
 
 
 ## The event on now (its place in events) and the phase of it ("chase", "down"...).

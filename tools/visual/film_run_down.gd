@@ -1,7 +1,7 @@
 extends SceneTree
 ## Films the run-down tackle that knocks the ball loose (run_down_stage.gd: no match is played), prints a line a picture:
 ##   godot --path . --fixed-fps 60 --script tools/visual/film_run_down.gd -- [--out DIR] [--views game,close,front,side,behind] [--side 0|1]
-##         [--held] [--filmed-pace] [--run M] [--from S] [--to S] [--size WxH]
+##         [--held] [--pace X] [--run M] [--rolls M] [--behind M] [--from S] [--to S] [--size WxH]
 ## Headless, or without --out, it only prints. Pictures go to DIR/<view>_NNNN.png, 30 a second of play:
 ##   game    the match's own coverage (Oval3DBroadcast)       front   ahead of the two of them, looking back at them
 ##   close   from the match camera's own place, zoomed in on the two of them
@@ -10,11 +10,17 @@ extends SceneTree
 ## --from, --to: seconds before and after the contact (1.5 and 3). --held: the tackle sticks and the umpire balls it up.
 ## --fixed-fps 60 always: the men's bodies (Oval3DBodies) then take one physics tick a step, as in a match at 60 pictures a
 ## second; without it a slow film shoves them many times over.
-## --filmed-pace: from the contact the take plays at the pace it was filmed at (see the stage).
+## --pace: from the contact the take plays X times as fast as it was filmed (1.65 as fast as the match plays everything);
+## without it the two men are up in the match's own 1.5 s (see the stage).
+## --run: metres the man with the ball runs before he is caught. --rolls: metres past that spot the ball stops.
+## --behind: metres behind him the tackler starts the chase (without it, wherever the match has him).
+## The other men are hidden in every view but the match's own, or they stand in front of the two.
 
 const FAR := 9.0
 ## Metres across the picture at the two of them in the "close" view.
 const CLOSE := 8.0
+
+var _hid: Array[Node3D] = []
 
 
 func _initialize() -> void:
@@ -38,8 +44,9 @@ func _run() -> void:
 	var ran: Array[Vector3] = []
 	for pass_ in range(2):
 		var s = load("res://tools/visual/run_down_stage.gd").new()
-		s.filmed_pace = "--filmed-pace" in args
-		s.stage(int(_opt(args, "--side", "0")), not "--held" in args, float(_opt(args, "--run", "14")))
+		s.pace_of_film = float(_opt(args, "--pace", "0"))
+		s.stage(int(_opt(args, "--side", "0")), not "--held" in args, float(_opt(args, "--run", "14")),
+				float(_opt(args, "--rolls", "12")), Vector2(float(_opt(args, "--behind", "0")), 0.0))
 		var world := SubViewport.new()
 		world.own_world_3d = true
 		world.size = Vector2i(int(size[0]), int(size[1]))
@@ -74,6 +81,7 @@ func _run() -> void:
 				for v in views:
 					DirAccess.make_dir_recursive_absolute(out)
 					var look := Vector3(hips.x, 0.8, hips.z)
+					_others(s, v == "game")
 					if v == "close":
 						c.look_at(look, Vector3.UP)
 						c.fov = rad_to_deg(2.0 * atan(CLOSE * 0.5 * world.size.y / world.size.x / c.global_position.distance_to(look)))
@@ -90,6 +98,7 @@ func _run() -> void:
 					c.global_transform = own[0]
 					c.fov = own[1]
 					c.near = own[2]
+				_others(s, true)
 				PhysicsServer3D.set_active(true)
 				s.oval.set_physics_process(true)
 			n += 1
@@ -100,16 +109,31 @@ func _run() -> void:
 	quit()
 
 
+## Hides everybody but the tackler and his man, or shows those it hid again.
+func _others(s, shown: bool) -> void:
+	if shown:
+		for m in _hid:
+			m.visible = true
+		_hid.clear()
+		return
+	for p in s.oval.players + s.oval.umpires:
+		var m: Node3D = p["node"]
+		if m.visible and p != s.oval.players[s.who] and p != s.oval.players[s.victim]:
+			m.visible = false
+			_hid.append(m)
+
+
 ## How much of the box round the tackler and his man is behind other men's bodies, from camera c (0 to 1).
 func hidden(s, c: Camera3D) -> float:
-	var pair := _box(s, s.who, c).merge(_box(s, s.victim, c))
-	var near := minf(_deep(s, s.who, c), _deep(s, s.victim, c))
+	var two := [s.oval.players[s.who], s.oval.players[s.victim]]
+	var pair := _box(two[0], c).merge(_box(two[1], c))
+	var near := minf(_deep(two[0], c), _deep(two[1], c))
 	const N := 12
 	var covered := 0
 	var men := []
-	for i in range(s.oval.players.size()):
-		if i != s.who and i != s.victim and _deep(s, i, c) > 0.5 and _deep(s, i, c) < near:
-			men.append(_box(s, i, c))
+	for p in s.oval.players + s.oval.umpires:
+		if not p in two and (p["node"] as Node3D).visible and _deep(p, c) > 0.5 and _deep(p, c) < near:
+			men.append(_box(p, c))
 	for x in range(N):
 		for y in range(N):
 			var p := pair.position + pair.size * Vector2((x + 0.5) / N, (y + 0.5) / N)
@@ -118,20 +142,26 @@ func hidden(s, c: Camera3D) -> float:
 	return float(covered) / (N * N)
 
 
-## How far man i's hips are in front of camera c.
-func _deep(s, i: int, c: Camera3D) -> float:
-	return -(c.global_transform.affine_inverse() * s.bone(i, "pelvis")).z
+## Where a man's bone is, player or umpire.
+func _bone(p: Dictionary, b: String) -> Vector3:
+	var skel: Skeleton3D = p["skel"]
+	return skel.global_transform * skel.get_bone_global_pose(skel.find_bone(b)).origin
 
 
-## The box round man i as camera c sees it (sideways and up over the distance).
-func _box(s, i: int, c: Camera3D) -> Rect2:
+## How far a man's hips are in front of camera c.
+func _deep(p: Dictionary, c: Camera3D) -> float:
+	return -(c.global_transform.affine_inverse() * _bone(p, "pelvis")).z
+
+
+## The box round a man as camera c sees it (sideways and up over the distance).
+func _box(p: Dictionary, c: Camera3D) -> Rect2:
 	var inv := c.global_transform.affine_inverse()
 	var r := Rect2()
 	for b in ["head", "pelvis", "hand_l", "hand_r", "foot_l", "foot_r"]:
-		var q: Vector3 = inv * s.bone(i, b)
-		var p := Vector2(q.x, q.y) / maxf(-q.z, 0.1)
-		r = Rect2(p, Vector2.ZERO) if b == "head" else r.expand(p)
-	return r.grow(0.12 / maxf(_deep(s, i, c), 0.1))
+		var q: Vector3 = inv * _bone(p, b)
+		var at := Vector2(q.x, q.y) / maxf(-q.z, 0.1)
+		r = Rect2(at, Vector2.ZERO) if b == "head" else r.expand(at)
+	return r.grow(0.12 / maxf(_deep(p, c), 0.1))
 
 
 ## The way view `v` looks from, off the way they run.
