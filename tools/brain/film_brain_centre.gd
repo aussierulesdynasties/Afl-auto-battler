@@ -66,7 +66,10 @@ const WHYS := {"he stays on the man he is set to tag": "tags",
 		"a team-mate goes for it: putting his body in the way for him is worth most": "blocks",
 		"their ball: backing up the tackle is worth more than minding his man": "backs up"}
 const DOES := {"goes in": "goes in for it too", "blocks": "puts his body in the way for a team-mate",
-		"backs up": "goes to back up the tackle", "runs on": "runs on with it"}
+		"backs up": "goes at the man with it too, to back up", "runs on": "runs on with it"}
+## How far a back has run from where he made up his mind before the film says he has come off his man (LEAVES), in m: a
+## change of mind nobody can see on the picture is not one to tell.
+const OFF_M := 2.0
 
 var _frames: Array = []
 ## For each frame: was there a set-up since the frame before?
@@ -141,6 +144,7 @@ func _run() -> void:
 			_scale = minf(MAIN.size.x / (_ground.length + 2.0 * MARGIN_M),
 					(MAIN.size.y - FILM_KEY_H) / (_ground.width + 2.0 * MARGIN_M))
 			fault = _read_frames(path)
+			_only_who_went()
 		if fault == "":
 			fault = await _film(out_dir.path_join("frames"))
 	if fault != "":
@@ -223,11 +227,11 @@ func _play(home: String, away: String, ground_name: String, dice_seed: int, path
 		var dna := _dna_for(minds, int(j["i"]), kind)
 		if kind == "" or (dna == "" and not LEAVES.has(kind)):
 			continue
-		var row := {"t": float(j["t"]), "kind": kind, "i": int(j["i"]), "dna": dna, "off": int(minds[int(j["i"])]._opposite)}
-		var at := _events.size()
-		while at > 0 and float(_events[at - 1]["t"]) > float(row["t"]):
-			at -= 1
-		_events.insert(at, row)
+		var row := {"t": float(j["t"]), "kind": kind, "i": int(j["i"]), "dna": dna, "off": int(minds[int(j["i"])]._opposite), "until": INF}
+		for later in brain_log.jobs():
+			if int(later["i"]) == int(j["i"]) and float(later["t"]) > float(j["t"]) and str(later["job"]) != str(j["job"]):
+				row["until"] = minf(float(row["until"]), float(later["t"]))
+		_put_in(_events, row)
 	for m in w.men:
 		_tops.append(float(m["move"].top))
 		var p: Dictionary = m["player"]
@@ -241,6 +245,36 @@ func _play(home: String, away: String, ground_name: String, dice_seed: int, path
 	print("PLAYED %s v %s, %s, seed %d: %s %.2f s from the throw" % [home, away, ground_name, dice_seed,
 			_end if _end != "" else "nothing yet", w.now() - _thrown])
 	return ""
+
+
+## A back's leaving his man is told when he has gone OFF_M from where he made up his mind to, and not at all when the
+## ball-up is over, or he has changed his mind, before he has.
+func _only_who_went() -> void:
+	var kept: Array = _events.filter(func(e): return not LEAVES.has(str(e["kind"])))
+	for e in _events:
+		if not LEAVES.has(str(e["kind"])):
+			continue
+		var from := Vector2.INF
+		for f in _frames:
+			var t := float(f["t"])
+			if t < float(e["t"]) - 0.0005 or t > float(e["until"]):
+				continue
+			var at := Vector2(float(f["p"][2 * int(e["i"])]), float(f["p"][2 * int(e["i"]) + 1]))
+			if from == Vector2.INF:
+				from = at
+			if at.distance_to(from) >= OFF_M:
+				e["t"] = t
+				_put_in(kept, e)
+				break
+	_events = kept
+
+
+## Puts `e` in `events`, in the order they happened, after any at the same moment.
+static func _put_in(events: Array, e: Dictionary) -> void:
+	var at := events.size()
+	while at > 0 and float(events[at - 1]["t"]) > float(e["t"]):
+		at -= 1
+	events.insert(at, e)
 
 
 ## The DNA man `i` holds that thing `kind` (DNA_DOES) belongs to, "" for none.

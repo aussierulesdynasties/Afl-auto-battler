@@ -3737,7 +3737,8 @@ func _test_body_runs_with_a_moving_place() -> void:
 ## man of his own Speed who runs past him, who turns back inside him, and who cuts twice, from in front of
 ## him; he never pushes harder than his body can; and one level with the man and behind him, no
 ## quicker than he is, does not catch him. One on the heels of a man who bends away from him runs on
-## round after him: he never slows, and stays close.
+## round after him: he never slows, and stays close. And one 12 m off, on a run of his own the other way when he is
+## sent at him, turns after him without going any further off than his pace takes him to pull up.
 func _test_he_goes_across_with_a_man_on_the_run() -> void:
 	var bm = _cls("BrainMovement")
 	var d = _d()
@@ -3797,6 +3798,23 @@ func _test_he_goes_across_with_a_man_on_the_run() -> void:
 			_check(slowest >= 7.0 - STEP_EPS and him.pos.distance_to(man.pos) < 3.0,
 					"from %s, the man bending away through a right angle at 7 m/s: he never slows under %.2f m/s and is %.2f m off him 4 s on" % [
 					str(from), slowest, him.pos.distance_to(man.pos)])
+	# The film's own moment (Collingwood v Brisbane, seed 42272): Neale off on his run as Nick Daicos takes the tap 12 m
+	# the other way and runs. He used to go on away from him, 18.6 m off him at the kick.
+	for flip in [1.0, -1.0]:
+		var man = bm.new(70.0, d, Vector2(12.6, 4.0 * flip))
+		man.set_velocity(Vector2(0.0, 6.0 * flip))
+		man.set_target(Vector2(12.6, 80.0 * flip))
+		var him = bm.new(70.0, d, Vector2.ZERO)
+		him.set_velocity(Vector2(-0.5, -2.4 * flip))
+		var back := 0.0
+		for n in 80:
+			if n % 10 == 0:
+				him.set_target(man.pos, man.vel, Vector2.ZERO, tackle, INF)
+			man.step(dt)
+			him.step(dt)
+			back = minf(back, him.pos.x)
+		_check(back > -0.1 and him.vel.y * flip > 4.0, "sent at a man 12.6 m off while running the other way: he goes %.2f m further off across, and is after him at %s 2 s on" % [
+				-back, str(him.vel)])
 
 
 class DiceMind extends RefCounted:
