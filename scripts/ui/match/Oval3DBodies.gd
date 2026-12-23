@@ -1171,9 +1171,12 @@ static func _no_further(by: Quaternion, most: float) -> Quaternion:
 	return Quaternion(by.get_axis().normalized(), most) if by.get_angle() > most else by
 
 
-## rad the knee of shin `b` is bent, turned `by` in the frame of the thigh `over`.
+## rad the knee of shin `b` is bent, turned `by` in the frame of the thigh `over`: only the way a knee bends. A shin leans
+## a few degrees sideways too, and with that counted in a leg going through straight jumped from 3 degrees to -3, which
+## was drawn as a touch: a boot 6 cm off for one picture with nobody on it (Heeney's hanger, 23 Dec 2026).
 static func _bend(by: Basis, b: Body, over: Body) -> float:
-	return -(by.inverse() * over.half).signed_angle_to(b.half, b.knee)
+	var thigh := by.inverse() * over.half
+	return -(thigh - b.knee * thigh.dot(b.knee)).signed_angle_to(b.half - b.knee * b.half.dot(b.knee), b.knee)
 
 
 ## The speed a body `off` its clip (m, or rad) goes back to it at: there in one tick, or, further off,

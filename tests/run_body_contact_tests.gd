@@ -213,6 +213,7 @@ func _run() -> void:
 		_t("_test_a_push_in_a_clip_is_run_off")
 		_t("_test_a_push_moves_a_man_on_the_ball_once")
 	_t("_test_a_leg_is_drawn_where_the_engine_has_it")
+	_t("_test_a_knee_goes_through_straight_smoothly")
 	# (After the crashes, which then start the same whatever is done with the ball, and before other men take these men's places.)
 	for sign: float in [1.0, -1.0]:
 		_end = "home end" if sign > 0.0 else "ends changed"
@@ -814,6 +815,22 @@ func _in_himself(at: PackedVector3Array) -> float:
 				var near := Geometry3D.get_closest_points_between_segments(all[a][0], all[a][1], all[b][0], all[b][1])
 				worst = maxf(worst, float(all[a][2]) + float(all[b][2]) - near[0].distance_to(near[1]))
 	return worst
+
+
+## A shin that leans 3 degrees sideways, bent from 5 degrees to 5 past straight: the knee is read as bent just that much.
+func _test_a_knee_goes_through_straight_smoothly() -> void:
+	var code = load("res://scripts/ui/match/Oval3DBodies.gd")
+	var thigh = code.Body.new()
+	var shin = code.Body.new()
+	thigh.half = Vector3(0.0, -0.2, 0.0)
+	shin.half = Vector3(0.0, -0.2, 0.0)
+	shin.knee = Vector3.RIGHT
+	var worst := 0.0
+	for k in range(-10, 11):
+		var bent := 0.5 * k
+		var by := Basis(Vector3.BACK, deg_to_rad(3.0)) * Basis(shin.knee, deg_to_rad(-bent))
+		worst = maxf(worst, absf(rad_to_deg(code._bend(by, shin, thigh)) - bent))
+	_check(worst < 0.1, "a knee going through straight is read as bent as it is (%.1f deg out)" % worst)
 
 
 ## An arm caught between two men stays outside the man whose arm it is.
