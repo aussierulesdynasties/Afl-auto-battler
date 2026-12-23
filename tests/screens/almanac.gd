@@ -10,6 +10,16 @@ static func page(t: SceneTree, under: Node = null) -> Control:
 	return S.find(t, "AlmanacPage", under)
 
 
+## A phone shows the almanac as two pages, "seasons" and "records" (the club records and the
+## legends); a wide screen shows both at once and has no tabs. `open_view` puts one on.
+static func view_tab(t: SceneTree, key: String, under: Node = null) -> Control:
+	return S.find(t, "AlmanacView_" + key, under)
+
+
+static func open_view(t: SceneTree, key: String, under: Node = null) -> String:
+	return await S.tap(t, "AlmanacView_" + key, under)
+
+
 ## The line shown before any season is written.
 static func empty_note(t: SceneTree, under: Node = null) -> Control:
 	return S.find(t, "AlmanacEmpty", under)

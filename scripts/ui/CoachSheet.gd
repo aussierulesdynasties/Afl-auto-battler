@@ -1,96 +1,194 @@
 class_name CoachSheet
 extends RefCounted
-## A coach's profile over the Staff screen, built like the player sheet:
-## who he is and where he is, what kind of coach he is in words, then his
-## coaching career. No numbers: skills show as grades. Read-only.
+## A coach's profile over any screen that names him: who he is and where he is, for one of
+## ours how loyal he is and why, what kind of coach he is with what each grade does, then his
+## playing and coaching careers. No ratings: skills show as grades. Read-only.
+
+const Parts := preload("res://scripts/ui/CoachParts.gd")
+const Deal := preload("res://scripts/ui/DealParts.gd")
+
+## What each of his skills does for a club.
+const DOES := {"teach": "Develops his players.", "tactics": "Sharpens the game plan.", "manage": "Softens being left out."}
+## The room a spell's years take, so its jobs line up under each other.
+const YEARS_W := 84.0
 
 
 ## Opens coach c's profile over host and returns its overlay; on_close runs when it shuts.
 static func open(host: Control, c: Dictionary, on_close: Callable = Callable()) -> Control:
-	var box := UiKit.modal_box(host, 520.0, 640.0)
+	var wide := ScreenLayout.roomy(UiKit.view_width(host), UiKit.view_height(host))
+	var box := UiKit.modal_box(host, 880.0 if wide else 520.0, 0.0)
 	var overlay: Control = box["overlay"]
 	overlay.name = "CoachProfile"
 	UiKit.close_on_outside_tap(box, on_close)
 	var v: VBoxContainer = box["body"]
-	# A former player's two careers can run past one screen: keep the grades
-	# clear of the scroll bar.
-	var sc := v.get_parent()
-	sc.remove_child(v)
-	var gutter := MarginContainer.new()
-	gutter.add_theme_constant_override("margin_right", UiKit.Space.LOOSE)
-	gutter.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	gutter.add_child(v)
-	sc.add_child(gutter)
-
-	var name_l := UiKit.person_title(GameDB.player_display_name(c))
-	name_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	v.add_child(name_l)
-	var where := UiKit.lbl(Coaches.whereabouts(c), UiKit.H2, UiKit.TEXT, true)
-	where.name = "CoachWhere"
-	where.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	v.add_child(where)
-	var who := PackedStringArray(["Specialty: %s" % str(Coaches.SPEC_LABEL.get(str(c.get("spec", "")), "Whole game"))])
-	if bool(c.get("former_sc", false)) and str(c.get("job", "")) != "SC":
-		who.append("Former AFL senior coach")
-	v.add_child(UiKit.lbl("  ·  ".join(who), UiKit.SMALL, UiKit.MUTED))
-
-	# What kind of coach: each skill as a grade, then how he suits his job.
-	v.add_child(UiKit.spacer(UiKit.Space.TIGHT))
-	var skills := UiKit.vbox(UiKit.Space.SLIM)
-	skills.name = "CoachSkills"
-	v.add_child(skills)
-	for key in Coaches.SKILLS:
-		skills.add_child(_row(str(Coaches.SKILL_LABEL[key]), Coaches.grade(Coaches.skill(c, key))))
-	var what := UiKit.lbl("Teaching develops his players. Tactics sharpen the game plan. Man-management softens being left out.",
-			UiKit.SMALL, UiKit.MUTED)
-	what.name = "CoachSkillsMeaning"
-	what.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	var job := str(c.get("job", ""))
-	if str(c.get("status", "")) == "club" and job != "":
-		var fit := _row("Fit for this job", Coaches.grade(Coaches.role_fit(c, job)))
-		fit.name = "CoachFit"
-		skills.add_child(fit)
-		if c.has("wage") and not str(c.get("club", "")).is_empty():
-			var pay := _row("Wage", "%s a season" % ClubMoney.text(int(c["wage"]), GameState.money_year()))
-			pay.name = "CoachWage"
-			skills.add_child(pay)
-
-	v.add_child(what)
-
-	# A former player: his playing days first, from the snapshot kept when
-	# he retired - the same person, whichever name the game is showing.
-	var played: Dictionary = c.get("played", {})
-	if not played.is_empty():
-		v.add_child(UiKit.spacer(UiKit.Space.CLOSE))
-		v.add_child(UiKit.section("Playing career"))
-		var pc := UiKit.vbox(UiKit.Space.SLIM)
-		pc.name = "CoachPlaying"
-		v.add_child(pc)
-		for line in playing_lines(played):
-			pc.add_child(_wrapped(str(line)))
-
-	# His coaching career, as far as this game knows it.
-	var stints: Array = c.get("stints", [])
-	if not stints.is_empty():
-		v.add_child(UiKit.spacer(UiKit.Space.CLOSE))
-		v.add_child(UiKit.section("Coaching career"))
-		var list := UiKit.vbox(UiKit.Space.SLIM)
-		list.name = "CoachCareer"
-		v.add_child(list)
-		for s in stints:
-			list.add_child(_wrapped(_stint_line(s)))
-		add_coty(list, c.get("coty", []), GameState.coach_of_year_reasons(str(c.get("cid", ""))))
-		if str(c.get("origin", "")) == "seed":
-			v.add_child(UiKit.lbl("Records begin at Round 1, 2026.", UiKit.SMALL, UiKit.MUTED))
-
+	v.add_child(_who(c))
+	var man := UiKit.vbox(UiKit.Space.COLUMN)
+	man.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var stands := _standing(c)
+	if stands != null:
+		man.add_child(stands)
+	man.add_child(_skills(c, wide and UiKit.text_scale <= 1.0))
+	var past := UiKit.vbox(UiKit.Space.COLUMN)
+	past.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	for part in [_playing(c), _coaching(c)]:
+		if part != null:
+			past.add_child(part)
+	var both: BoxContainer = UiKit.hbox(UiKit.Space.GUTTER) if wide else UiKit.vbox(UiKit.Space.COLUMN)
+	both.add_child(man)
+	if past.get_child_count() > 0:
+		both.add_child(past)
+	else:
+		past.free()
+	v.add_child(both)
 	var close := UiKit.btn("Close", UiKit.NAME, true)
-	close.custom_minimum_size = Vector2(0, 48)
 	close.pressed.connect(func():
 		overlay.queue_free()
 		if on_close.is_valid():
 			on_close.call())
-	box["footer"].add_child(close)
+	UiParts.foot(box["footer"], null, [close], wide)
 	return overlay
+
+
+## The top of the sheet: his name, where he is with his club in its ink, his specialty and
+## whether he has been a senior coach.
+static func _who(c: Dictionary) -> VBoxContainer:
+	var v := UiKit.vbox(UiKit.Space.TIGHT)
+	v.add_child(UiKit.person_title(GameDB.player_display_name(c)))
+	var where := Parts.where(c, UiKit.PANEL, UiKit.NAME)
+	where.name = "CoachWhere"
+	v.add_child(where)
+	var facts := UiParts.fact_line([["Specialty", Parts.specialty(c)]], UiKit.BODY)
+	if bool(c.get("former_sc", false)) and str(c.get("job", "")) != "SC":
+		facts.add_child(UiKit.line("Former AFL senior coach", UiKit.BODY, UiKit.TEXT, true))
+	v.add_child(facts)
+	return v
+
+
+## A coach of ours: his loyalty on its plate, what he pushes for, and every reason behind it
+## now with how long each lasts. Null for anyone else: another club's loyalties are its own.
+static func _standing(c: Dictionary) -> Control:
+	var m := {}
+	for x in Council.members(GameState, GameState.my_club):
+		if str(x["id"]) == str(c.get("cid", "")) and str(x["id"]) != "":
+			m = x
+	if m.is_empty():
+		return null
+	var loyal := Council.loyalty(GameState, m)
+	var p := UiKit.panel(UiKit.PANEL_ALT, UiKit.Space.ROOM, 4)
+	p.name = "CoachLoyalty"
+	var v := UiKit.vbox(UiKit.GAP)
+	p.add_child(v)
+	var h := UiKit.hbox(UiKit.Space.PAD)
+	h.add_child(Parts.loyalty_plate(loyal))
+	var words := UiKit.vbox(UiKit.Space.THIN)
+	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	words.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	words.add_child(Parts.loyalty_word(loyal, UiKit.BODY))
+	words.add_child(Parts.pushes(str(m["job"]), str(m["agenda"]), UiKit.BODY))
+	h.add_child(words)
+	v.add_child(h)
+	# Loaded here, not preloaded: Staff opens this sheet.
+	var said: Array = load("res://scripts/ui/StaffScene.gd").our_word(c)
+	if not said.is_empty():
+		var word := UiKit.lbl(str(said[0]), UiKit.SECONDARY, said[2], true)
+		word.name = "OurWord"
+		v.add_child(UiParts.point(word, said[2]))
+	for mark in Opinion.breakdown(GameState.relations, str(m["key"])):
+		var l := UiKit.lbl(Opinion.mark_text(mark), UiKit.SECONDARY, UiKit.TEXT)
+		l.name = "LoyaltyWhy"
+		v.add_child(UiParts.point(l, UiKit.stake_ink("Gain" if int(mark["points"]) > 0 else "Consequence")))
+	return p
+
+
+## What kind of coach he is: each skill's grade drawn and said with what it does (`beside` it, or
+## under it), how he suits his job, and what he is on.
+static func _skills(c: Dictionary, beside: bool) -> VBoxContainer:
+	var v := UiKit.vbox(UiKit.Space.ROOM)
+	v.name = "CoachSkills"
+	var ink := UiKit.label_ink()
+	var job := str(c.get("job", "")) if str(c.get("status", "")) == "club" else ""
+	var room := 0.0
+	for words in Coaches.SKILL_LABEL.values() + ["Fit for this job"]:
+		room = maxf(room, Parts.words_w(str(words), UiKit.BODY))
+	for key in Coaches.SKILLS:
+		var row := Parts.grade_row(str(Coaches.SKILL_LABEL[key]), float(Coaches.skill(c, key)), ink, UiKit.BODY, room)
+		var does := UiKit.lbl(str(DOES[key]), UiKit.SECONDARY, UiKit.TEXT)
+		does.name = "Does"
+		if beside:
+			does.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			does.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			does.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+			row.add_child(does)
+			v.add_child(row)
+			continue
+		var both := UiKit.vbox(UiKit.Space.THIN)
+		both.add_child(row)
+		both.add_child(does)
+		v.add_child(both)
+	if job != "":
+		var fit := Parts.grade_row("Fit for this job", Coaches.role_fit(c, job), ink, UiKit.BODY, room)
+		fit.name = "CoachFit"
+		v.add_child(fit)
+	var paid := []
+	if Parts.wage(c) != "":
+		paid.append(["Wage", Parts.wage(c)])
+	if CoachBoard.contract_line(c) != "":
+		paid.append(["Contract ends after", str(int(c["contract_to"]))])
+	if not paid.is_empty():
+		v.add_child(Deal.hairline())
+		var pay := UiParts.fact_line(paid, UiKit.BODY)
+		pay.name = "CoachWage"
+		v.add_child(pay)
+	return v
+
+
+## A former player's playing days, from the snapshot kept when he retired: the same person,
+## whichever name the game is showing. Null for a coach who never played in this save.
+static func _playing(c: Dictionary) -> Control:
+	var played: Dictionary = c.get("played", {})
+	if played.is_empty():
+		return null
+	var v := _part("Playing career")
+	var list := UiKit.vbox(UiKit.Space.TIGHT)
+	list.name = "CoachPlaying"
+	v.add_child(list)
+	var stints: Array = Career.of({"career": played})["stints"]
+	var lines := playing_lines(played)
+	for i in lines.size():
+		var line := str(lines[i])
+		if i >= stints.size():
+			list.add_child(_wrapped(line))
+			continue
+		# A club he played for: "Adelaide 2028–2043 · 263 games, 187 goals".
+		var club := str(stints[i][0])
+		var rest := line.trim_prefix(GameDB.club_name(club)).strip_edges()
+		var cut := rest.find(" · ")
+		list.add_child(_spell(rest.substr(0, cut), rest.substr(cut + 3), club, true))
+	return v
+
+
+## His coaching career, as far as this game knows it. Null when it knows of none.
+static func _coaching(c: Dictionary) -> Control:
+	var stints: Array = c.get("stints", [])
+	if stints.is_empty():
+		return null
+	var v := _part("Coaching career")
+	var list := UiKit.vbox(UiKit.Space.TIGHT)
+	list.name = "CoachCareer"
+	v.add_child(list)
+	for s in stints:
+		list.add_child(_stint(s))
+	add_coty(list, c.get("coty", []), GameState.coach_of_year_reasons(str(c.get("cid", ""))))
+	if str(c.get("origin", "")) == "seed":
+		v.add_child(UiKit.lbl("Records begin at Round 1, 2026.", UiKit.FINE, UiKit.MUTED))
+	return v
+
+
+## A part of the sheet under its heading.
+static func _part(title: String) -> VBoxContainer:
+	var v := UiKit.vbox(UiKit.Space.CLOSE)
+	v.add_child(UiKit.section(title))
+	return v
 
 
 ## "Adelaide 2028–2043 · 263 games, 187 goals" per club, the career total
@@ -148,24 +246,32 @@ static func add_coty(box: Control, years: Array, reasons: Dictionary) -> void:
 ## A career line that wraps on a narrow phone instead of widening the sheet.
 static func _wrapped(text: String) -> Label:
 	var l := UiKit.lbl(text, UiKit.BODY, UiKit.TEXT)
-	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	return l
 
 
-## A row of the profile: the label, then its value in muted text.
-static func _row(label: String, value: String) -> Control:
-	var row := UiKit.hbox(UiKit.GAP)
-	var l := UiKit.lbl(label, UiKit.BODY, UiKit.TEXT)
-	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_child(l)
-	row.add_child(UiKit.line(value, UiKit.BODY, UiKit.MUTED))
-	return row
+## A spell of a career: its years, then what he did and for whom, the club in its ink
+## (`club_first`: before what he did there).
+static func _spell(years: String, what: String, club: String, club_first := false) -> HBoxContainer:
+	var h := UiKit.hbox(UiKit.GAP)
+	var y := UiKit.line(years, UiKit.BODY, UiKit.TEXT)
+	y.custom_minimum_size.x = UiKit.px(int(YEARS_W))
+	y.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	h.add_child(y)
+	var flow := HFlowContainer.new()
+	flow.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	flow.add_theme_constant_override("h_separation", UiKit.Space.SNUG)
+	flow.add_theme_constant_override("v_separation", UiKit.Space.SLIM)
+	var words := UiKit.line(what, UiKit.BODY, UiKit.TEXT)
+	var at := UiKit.line(GameDB.club_name(club), UiKit.BODY, UiKit.club_name_colour(UiKit.club_ink(club, UiKit.PANEL)), true)
+	for l in ([at, words] if club_first else [words, at]):
+		flow.add_child(l)
+	h.add_child(flow)
+	return h
 
 
-## "2026-  Forwards coach, Carlton" (still there) or "2026  Senior coach,
-## Carlton" (a spell that has ended).
-static func _stint_line(s: Array) -> String:
+## A coaching spell: "2026–" (still there) or "2026", then "Forwards coach, Carlton".
+static func _stint(s: Array) -> HBoxContainer:
 	var from := int(s[2])
 	var to := int(s[3])
 	var years := "%d–" % from if to == 0 else (str(from) if to == from else "%d–%d" % [from, to])
@@ -173,4 +279,4 @@ static func _stint_line(s: Array) -> String:
 	var label := str(Coaches.JOB_LABEL.get(job, job))
 	if job != "SC" and job != "SA":
 		label += " coach"
-	return "%s  %s, %s" % [years, label, GameDB.club_name(str(s[0]))]
+	return _spell(years, label + ",", str(s[0]))

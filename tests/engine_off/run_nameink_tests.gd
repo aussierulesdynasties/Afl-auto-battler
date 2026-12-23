@@ -241,10 +241,11 @@ func _test_tinted_ink() -> void:
 	var NF = load("res://scripts/ui/NewsFront.gd")
 	_check((NF._wash("NTH") as Color).is_equal_approx(UK.tinted("story", UK.club_ink("NTH"))),
 			"The news lead's panel is the shared story tint")
-	var TS = load("res://scripts/ui/TrainingScene.gd")
-	var card: StyleBoxFlat = TS._card_style(false, UK.club_ink("CAR"))
-	_check(card.bg_color.is_equal_approx(UK.tinted("card", UK.club_ink("CAR"))),
-			"A training card's surface is the shared card tint")
+	var row: Button = load("res://scripts/ui/UiParts.gd").player_row(_db.club_list("CAR")[0], "CAR", "", "", UK.TEXT)
+	var card := row.get_theme_stylebox("normal") as StyleBoxFlat
+	_check(card.bg_color.is_equal_approx(UK.PANEL_ALT) and card.border_color.is_equal_approx(UK.club_ink("CAR", UK.PANEL_ALT)),
+			"A training card stands on the kit's shared card surface, with his club's edge")
+	row.free()
 
 
 func _test_match_screen() -> void:
@@ -277,9 +278,10 @@ func _test_match_screen() -> void:
 	_check(NI.plain(row).contains("GOAL to " + an), "The words of the line are unchanged")
 	var goal: Control = m.call("_goal_row", {"side": 0, "name": an, "goals": [1, 0], "behinds": [0, 0]}, "Q1 3'")
 	feed.add_child(goal)
-	var head: Node = goal.get_child(1).get_child(0)
-	_check(head is RichTextLabel and not (head as RichTextLabel).text.contains("[color=")
-			and (head as RichTextLabel).text.contains(an.replace(" ", NB)),
-			"A goal row's scorer is in the row's colour")
+	var head := goal.find_child("GoalHead", true, false) as Label
+	var edge := goal.find_child("GoalEdge", true, false) as ColorRect
+	_check(head != null and edge != null and head.text.contains(an.get_slice(" ", an.get_slice_count(" ") - 1))
+			and head.get_theme_color("font_color").is_equal_approx(UK.club_name_colour(edge.color)),
+			"A goal row's scorer is in the row's colour, his club's")
 	m.queue_free()
 	await _settle()

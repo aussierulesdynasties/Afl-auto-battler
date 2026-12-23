@@ -566,7 +566,7 @@ static func _wash(club: String) -> Color:
 
 ## The hub's small front page: the lead and up to three more headlines, the
 ## whole card one tap (the button named NewsMore sits behind the words).
-static func mini(items: Array, my_club: String, on_open: Callable, names := {}, now := "") -> Control:
+static func mini(items: Array, my_club: String, on_open: Callable, names := {}, now := "", fits := false) -> Control:
 	_names = names
 	var page := front(items, my_club)
 	if now != "":
@@ -593,12 +593,21 @@ static func mini(items: Array, my_club: String, on_open: Callable, names := {}, 
 	more.size_flags_vertical = Control.SIZE_SHRINK_END
 	d.get_parent().add_child(more)
 	v.add_child(top)
+	# In a page that holds the week in one view, as many stories as there is room for.
+	var stories: Container = v
+	if fits:
+		stories = UiParts.FitRows.new(UiKit.Space.PAD)
+		v.add_child(stories)
+		card.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	if not (page["lead"] as Dictionary).is_empty():
 		var lead := UiKit.panel(_wash(str(page["lead"]["club"])), UiKit.Space.PAD)
 		lead.add_child(_story_block(page["lead"], true, true))
-		v.add_child(lead)
+		stories.add_child(lead)
 		for st in page["secondary"]:
-			v.add_child(_story_block(st, false, true))
+			stories.add_child(_story_block(st, false, true))
+		# Too little room for the lead's own panel: its headline as the others stand.
+		if fits:
+			(stories as UiParts.FitRows).brief(_story_block(page["lead"], false, true))
 	_ignore_mouse(v)
 	return card
 

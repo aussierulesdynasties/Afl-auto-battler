@@ -48,8 +48,6 @@ const WORDS := {"pos": "place", "club": "club name", "p": "played", "w": "won", 
 const SORTS := ["pos", "club", "p", "w", "l", "d", "pct", "pts", "rating"]
 ## The guernsey in a row and the gap after it (UiKit.club_badge): where a name starts.
 const NAME_INSET := 26
-## Under this many units of table (a small phone) a club is its guernsey alone.
-const PHONE_TIGHT := 270.0
 ## What the hub's always-kept scroll bar takes from a phone's content_width.
 const BAR_GUTTER := 20.0
 
@@ -190,7 +188,8 @@ static func part(spare: float, n: int, i: int) -> int:
 	return whole / maxi(1, n) + (1 if i < whole % maxi(1, n) else 0)
 
 
-## All, Top 10 or Near us, as three choices side by side.
+## All, Top 10 or Near us, as three choices side by side: in a phone's sheet (`after`, run on a
+## pick) they share its width.
 static func _filter_choice(host: Control, after := Callable()) -> Control:
 	var g := UiKit.choice_grid("Filter", FILTERS, _filter, FILTERS.size(), func(key: String):
 		_filter = key
@@ -198,9 +197,10 @@ static func _filter_choice(host: Control, after := Callable()) -> Control:
 			after.call()
 		host.call("refresh"))
 	g.name = "Filters"
-	for b in g.get_children():
-		(b as Control).custom_minimum_size.x = 96
-		(b as Button).autowrap_mode = TextServer.AUTOWRAP_OFF
+	if not after.is_valid():
+		for b in g.get_children():
+			(b as Control).custom_minimum_size.x = 96
+			(b as Button).autowrap_mode = TextServer.AUTOWRAP_OFF
 	return g
 
 

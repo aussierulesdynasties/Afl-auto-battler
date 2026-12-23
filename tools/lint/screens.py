@@ -37,7 +37,10 @@ def check_font_size_one_place(root):
 ## cue that says the same thing, how many lines it is on]. The count pins each part to its
 ## lines, so a new line that happens to contain one still has to be read and counted.
 COLOUR_CUES = {
-    "DepartmentMoney.gd": [["return UiKit.BAD", "the tax's block and dot sit beside its row, which says Tax and the amount", 1]],
+    "DealParts.gd": [["return UiKit.GOOD if yes else UiKit.BAD", "the mark beside their answer, which says it in words", 1]],
+    "DepartmentMoney.gd": [
+        ["return UiKit.BAD", "the tax's block and dot sit beside its row, which says Tax and the amount", 1],
+        ["l.name == \"BudgetFine\"", "the mark beside the line that says what we were fined", 2]],
     "BenchDrawer.gd": [["UiKit.BAD if mark == PlayerMarks.HURT", "the line under the name says Injured: ... or Tired: ..., beside his mark", 1]],
     "PreSeasonScene.gd": [["UiKit.TEXT if ok else UiKit.BAD", "the medical panel line says cleared / not cleared", 1]],
     "CaptaincySheet.gd": [["UiKit.BAD if changed", "why the change isn't allowed, in words", 1]],
@@ -48,25 +51,35 @@ COLOUR_CUES = {
     "StateHubScene.gd": [["UiKit.GOOD if bool(h[\"met\"]) else UiKit.BAD", "the line says Goal met. / Goal missed: ... in words", 1]],
     "FullTimeMotion.gd": [["margin_colour(up)", "the ladder line says Up / Down in words", 1]],
     "MergerCutScene.gd": [
-        ["UiKit.BAD if marked", "the phone row's and the PC card's button says Keep, with the Gain and Cost lines under it; a PC list row crosses his name out", 3],
-        ["cross.color = UiKit.BAD", "the line through his name is the mark itself", 1],
+        ["UiKit.BAD if marked", "a line is drawn through his name and his button says Keep", 1],
     ],
+    "CoachParts.gd": [
+        ["return UiKit.BAD", "the word beside it: Ready to walk", 1],
+        ["UiKit.GOOD if v >= Council.LOYAL_LINE", "the word beside it: Loyal to you", 1]],
     "CoachingScene.gd": [
-        ["part[1] == \"hot\"", "the heading: In good form / In poor form", 1],
-        ["state in [\"Very secure\", \"Secure\"]", "the job security word", 1],
-        ["UiKit.TEXT if state == \"Stable\"", "the job security word", 1]],
+        ["\"WinLine\", \"up\", UiKit.GOOD", "the headings: How we win / How we get beaten", 1],
+        ["\"hot\", \"up\", UiKit.GOOD", "the headings: In good form / In poor form", 1],
+        ["UiKit.TEXT if room >= 0 else UiKit.BAD", "under the cap / over the cap", 1],
+        ["UiKit.GOOD if at >= 3", "the job security word itself", 1]],
+    "StaffScene.gd": [["\"Broken_\", UiKit.BAD]", "the line says You broke a promise to him", 1]],
     "DraftScene.gd": [
         ["Traits.is_bad(str(t))", "the weakness mark", 1],
         ["\"On our list\"", "On our list, pick N", 1],
         ["int(st[\"short\"]) > 0", "the need word (short of ...)", 1],
+        ["UiKit.BAD if short > 0", "the need word (short of ...)", 1],
+        ["UiKit.BAD if _draft.is_user_turn()", "the line says why he can't be picked", 1],
+        ["UiKit.BAD if before_draft", "the line says why he can't be picked", 1],
         ["_draft.is_valid()", "the status line in words", 1]],
     "PlayerCondition.gd": [
         ["fat_c := UiKit.BAD", "the fatigue word beside the number (Workload.label)", 1],
         ["mor_c := UiKit.BAD", "the morale word beside the number (ClubLife.mood)", 1],
         ["form_c = UiKit.GOOD", "the form number beside the season's number", 1],
         ["form_c = UiKit.BAD", "the form number beside the season's number", 1]],
-    "DraftSpotsSheet.gd": [["str(line[2]) == \"bad\"", "the line says who will pass", 1]],
-    "DraftTradeSheet.gd": [["bool(verdict[\"ok\"])", "the club's reason in words", 1]],
+    "ClubForgeScene.gd": [["UiKit.GOOD if side == \"strengths\"", "the key says Strength or Weakness and is ticked", 1]],
+    "DraftSpotsSheet.gd": [
+        ["str(line[2]) == \"bad\"", "the line says who will pass", 1],
+        ["UiKit.BAD if passes", "will pass / has a spot, under the figure", 1]],
+    "DraftTradeSheet.gd": [["UiKit.GOOD if yes and not empty", "the club's answer in words, over the gauge's Says yes", 1]],
     "HubScene.gd": [
         ["UiKit.TEXT if ok else UiKit.BAD", "the medical panel line says cleared / not cleared", 1],
         ["\"You have retired\" if retired", "You have retired / You have been sacked", 1],
@@ -81,22 +94,23 @@ COLOUR_CUES = {
         ["concussion_text(p), UiKit.BAD", "the concussion in words", 1],
         ["\"Out %s\"", "Out N weeks", 1],
         ["\"Unhappy\"", "Unhappy", 1]],
-    "MatchNotes.gd": [["return UiKit.BAD", "the goal row names the scoring club (feed_ink)", 1]],
     "MatchScene.gd": [
         ["UiKit.TEXT if ok else UiKit.BAD", "the medical panel line says cleared / not cleared", 1],
-        ["pts > 0", "the signed +/- points", 2],
-        ["margin_colour(m > 0)", "the signed final margin", 1],
+        ["margin_colour(worth > 0.0)", "the signed +/- points", 1],
         ["bool(f[2])", "the legs word", 1],
-        ["margin_colour(winner == me)", "Won by / Lost by", 1]],
+        ["margin_colour(false)", "Won by / Lost by", 1]],
     "OffseasonScene.gd": [
         ["room >= 0 else UiKit.BAD", "cap room / over the cap by", 1],
-        ["talk[\"stays\"]", "his reason in words", 2],
+        ["UiKit.BAD if over", "cap room / over the cap", 2],
+        ["UiKit.BAD if room < 0", "cap room / over the cap", 1],
+        ["UiKit.BAD if bad", "the mark beside the line that says breach", 1],
+        ["[insult, UiKit.BAD]", "the mark beside the line that says what would insult him", 1],
+        ["UiKit.GOOD if yes else UiKit.TEXT", "the club's answer in words", 1],
+        ["talk[\"stays\"]", "his reason in words", 1],
         ["return [\"Going around again\"", "the row says Going around again", 1],
         ["return [\"Re-signed\"", "the row says Re-signed", 1],
         ["return [\"Talks broke down\"", "the row says Talks broke down", 1],
-        ["terms[\"refuse\"]", "his reason in words", 1],
-        ["over <= 0 else UiKit.BAD", "none, over the cap", 1],
-        ["verdict[\"ok\"]", "the club's reason in words", 1]],
+        ["over <= 0 else UiKit.BAD", "none, over the cap", 1]],
     "OptionsSheet.gd": [["UiKit.BAD if bad", "the status line in words", 1]],
     "PlayerSheet.gd": [
         ["weeks > 0", "Out for N weeks", 1],
@@ -105,11 +119,19 @@ COLOUR_CUES = {
         ["Contracts.REFUSE_BELOW", "the words over the bar say what he thinks, and its mark is where he starts to refuse", 1],
         ["ink = UiKit.GOOD", "the ambition's status says He got it in words", 1],
         ["ink = UiKit.BAD", "the ambition's status says It has gone sour in words", 1]],
+    "PressScene.gd": [
+        ["chance if well else 100 - chance", "a tick or a cross stands before each figure", 1],
+        ["return [what, UiKit.GOOD if up", "+ or - in the words, beside a thumb up or down", 1],
+        ["UiKit.GOOD if k == 0", "each part of the bar has its marked figure under it", 1],
+        ["ink = UiKit.GOOD if up", "a thumb up or down, and what it moved from and to", 2]],
     "SeasonReviewScene.gd": [
-        ["mine_won", "the result in words", 1],
-        ["\"met\"", "met / missed", 1],
-        ["col = UiKit.GOOD", "the W / L letters", 1],
-        ["col = UiKit.BAD", "the W / L letters", 1]],
+        ["UiKit.LINE if last.is_empty()", "Goal met: / Goal missed:, with a tick or a cross", 1],
+        ["middle - tall if m > 0.0", "a win stands up from the line, a loss hangs down", 1],
+        ["UiKit.GOOD if _step >= 3", "the word beside it and how many steps are filled", 1]],
+    "StatsCoach.gd": [["UiKit.GOOD if _met", "a tick for met, a cross for missed", 2]],
+    "StatsFixture.gd": [
+        ["UiKit.MUTED if mine == the", "the block points up for a win and down for a loss", 1],
+        ["ink = UiKit.TEXT if by == 0", "the word itself: Won, Lost or Drew", 1]],
     "TeamBuilder.gd": [
         ["start_note != \"\"", "the note in words", 1],
         ["Workload.NEEDS_BREAK", "the workload word", 1],

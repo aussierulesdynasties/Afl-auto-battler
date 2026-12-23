@@ -15,13 +15,13 @@ const SPEED_OPTIONS := [["1", "1x"], ["2", "2x"], ["4", "4x"], ["8", "8x"]]
 ## page is open, so the tabs and Done keep their places.
 const PHONE_W := 440.0
 const WIDE_W := 940.0
-const WIDE_H := 560.0
-## A wide window lower than this sets its rows closer.
+const WIDE_H := 600.0
+## A wide window lower than this sets its rows closer, and what each setting does a size smaller.
 const LOW_H := 640.0
 
 
 ## Opens the sheet over `host`. `in_career` adds the career's own part, and Main menu at the foot;
-## `quit` adds Quit game there. Returns the overlay (free it to close).
+## `quit` adds Exit game there. Returns the overlay (free it to close).
 static func open(host: Control, in_career: bool, quit := false) -> Control:
 	var view := Vector2(UiKit.view_width(host), UiKit.view_height(host))
 	var wide := ScreenLayout.roomy(view.x, view.y)
@@ -32,9 +32,15 @@ static func open(host: Control, in_career: bool, quit := false) -> Control:
 	UiKit.close_on_outside_tap(box)
 	var body: VBoxContainer = box["body"]
 	var pages := _pages(host, overlay, in_career, wide, UiKit.Space.CLOSE if wide and view.y < LOW_H else UiKit.Space.LOOSE)
+	var roomy := wide and view.y >= LOW_H * UiKit.text_scale
 	for p in pages:
 		(p[2] as Control).name = "SettingsPage_" + str(p[0])
 		body.add_child(p[2])
+		_fit_choices(p[2], _row_w(host))
+		if roomy:
+			for l in (p[2] as Control).find_children("*", "Label", true, false):
+				if l.has_meta("note"):
+					UiKit.set_font_size(l, UiKit.BODY)
 	(box["outer"] as Control).add_child(_top(pages, body.get_parent() as ScrollContainer, wide))
 	(box["outer"] as Control).move_child((box["outer"] as Control).get_child(-1), 0)
 	if not wide:
@@ -57,7 +63,7 @@ static func open(host: Control, in_career: bool, quit := false) -> Control:
 			Router.to_main_menu())
 		feet.push_front(menu)
 	elif quit and not OS.has_feature("web"):
-		var q := UiKit.btn("Quit game", UiKit.NAME)
+		var q := UiKit.btn("Exit game", UiKit.NAME)
 		q.name = "QuitGame"
 		q.pressed.connect(func(): host.get_tree().quit())
 		feet.push_front(q)
@@ -87,18 +93,43 @@ static func _pages(host: Control, overlay: Control, in_career: bool, wide: bool,
 				(row as Control).add_theme_constant_override("separation", UiKit.Space.TIGHT)
 	var seen := sound + screen
 	var half := ceili(seen.size() / 2.0)
-	# The career stands under its backup, or beside it when there is no earlier save to list there.
+	# The career stands under its backup, or beside it when there is no earlier save to list there. With no
+	# career open either, what to do when something is wrong stands there.
 	var kept := [UiKit.section("Your career saves"), saves[0]]
 	var beside := saves.slice(1)
+	var names := ["Playing and help", "Saves"]
 	if in_career:
+		names[1] = "Saves and career"
 		career.push_front(UiKit.section("Career"))
 		if beside.is_empty():
 			beside = career
 		else:
 			kept.append_array(career)
+	elif beside.is_empty():
+		names = ["Playing", "Saves and help"]
+		beside = help.slice(1)
+		help = help.slice(0, 1)
 	return [["sound", "Sound and screen", _columns(seen.slice(0, half), seen.slice(half), gap)],
-			["playing", "Playing and help", _columns(playing.slice(0, -1), [playing[-1]] + help, gap)],
-			["saves", "Saves and career" if in_career else "Saves", _columns(kept, beside, gap)]]
+			["playing", names[0], _columns(playing.slice(0, -1), [playing[-1]] + help, gap)],
+			["saves", names[1], _columns(kept, beside, gap)]]
+
+
+## How wide a setting is: the whole sheet on a phone, one of its two columns on a wide window.
+static func _row_w(host: Control) -> float:
+	var view := Vector2(UiKit.view_width(host), UiKit.view_height(host))
+	var wide := ScreenLayout.roomy(view.x, view.y)
+	var sheet := minf(WIDE_W if wide else PHONE_W, view.x - 24.0) - 2.0 * UiKit.Space.COLUMN
+	return (sheet - UiKit.Space.APART) / 2.0 if wide else sheet
+
+
+## Gives up the air beside the words of `page`'s choices where a row of them would stand wider than
+## `row_w` (large text on a narrow phone).
+static func _fit_choices(page: Control, row_w: float) -> void:
+	for g in page.find_children("Settings*", "GridContainer", true, false):
+		var n := (g as GridContainer).columns
+		var most := floorf((row_w - UiKit.Space.CLOSE * (n - 1)) / n)
+		for b in g.get_children():
+			(b as Control).custom_minimum_size.x = minf((b as Control).custom_minimum_size.x, most)
 
 
 ## `rows` one under another.
@@ -121,14 +152,22 @@ static func _columns(left: Array, right: Array, gap: int) -> HBoxContainer:
 ## The sheet's title and its tabs, which stay while a page is read: one over the other on a phone,
 ## in one line on a wide window. Opens the first page.
 static func _top(pages: Array, page: ScrollContainer, wide: bool) -> BoxContainer:
+	var tabs: Array = []
 	var turn := func(key: String) -> void:
 		for p in pages:
 			(p[2] as Control).visible = str(p[0]) == key
 		page.scroll_vertical = 0
+		if not wide:
+			# Six tabs share a phone's width: less air beside their words, which each turn paints anew.
+			for b in tabs:
+				var face := (b as Button).get_theme_stylebox("normal") as StyleBoxFlat
+				face.content_margin_left = UiKit.Space.TIGHT
+				face.content_margin_right = UiKit.Space.TIGHT
 	var row := UiKit.segmented("SettingsPart", pages.map(func(p): return [p[0], p[1]]), str(pages[0][0]), turn)
+	tabs.append_array(row.get_children())
 	turn.call(str(pages[0][0]))
 	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	for b in row.get_children():
+	for b in tabs:
 		(b as Control).size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		if not wide:
 			UiKit.set_font_size(b, UiKit.SECONDARY)
@@ -289,9 +328,11 @@ static func _pair(a: Button, b: Button) -> HFlowContainer:
 	return row
 
 
-## What a setting does, in the small print under it.
+## What a setting does, under it: what you pick by, so in the page's own ink.
 static func _note(words: String) -> Label:
-	return UiKit.lbl(words, UiKit.SECONDARY, UiKit.MUTED)
+	var l := UiKit.lbl(words, UiKit.SECONDARY)
+	l.set_meta("note", true)
+	return l
 
 
 ## Help: whether the first-visit notes open, a way to report a problem, and the version.
@@ -340,9 +381,7 @@ static func _toast(over: Control, text: String) -> void:
 	t.add_child(l)
 	over.add_child(t)
 	t.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	over.get_tree().create_timer(1.6).timeout.connect(func():
-		if is_instance_valid(t):
-			t.queue_free())
+	over.get_tree().create_timer(1.6).timeout.connect(t.queue_free)
 
 
 ## One setting: its name with its choices at the right, or under it when they need the width, then
@@ -510,7 +549,7 @@ const BACKUP_INFO := "Back up writes your career to a file you keep. Use it to m
 ## Backups and earlier saves (row 57): write the career to a file the coach keeps, load one back,
 ## or go back to one of the last few saves. Loading or restoring keeps the career it replaces as an
 ## earlier save, so each can be undone from the same list. The backup, then the earlier saves when
-## there are any.
+## there are any, what becomes of the career replaced said over them.
 static func _saves(overlay: Control, host: Control) -> Array:
 	var box := UiKit.vbox(UiKit.GAP)
 	box.name = "SettingsSaves"
@@ -545,19 +584,19 @@ static func _saves(overlay: Control, host: Control) -> Array:
 			_open_saved(overlay, say)))
 	box.add_child(_pair(backup_btn, import_btn))
 	box.add_child(status)
-	# In two short paragraphs: what a backup is for, then what becomes of the career replaced.
+	# What a backup is for stands under its keys; what becomes of the career replaced, over the list it goes to.
 	var then := BACKUP_INFO.find("Loading")
 	box.add_child(_note(BACKUP_INFO.left(then).strip_edges()))
-	box.add_child(_note(BACKUP_INFO.substr(then)))
 	var earlier := GameState.saved_career_history()
 	if earlier.is_empty():
 		return [box]
 	var list := UiKit.vbox(UiKit.Space.CLOSE)
 	list.name = "EarlierSaves"
 	list.add_child(UiKit.section("Earlier saves"))
+	list.add_child(_note(BACKUP_INFO.substr(then)))
 	for meta in earlier:
 		var slot := int(meta["slot"])
-		list.add_child(_earlier_save(meta, locked, func():
+		list.add_child(_earlier_save(meta, locked, _row_w(host), func():
 			if not GameState.restore_saved_career(slot):
 				say.call("That save could not be read. Your career is unchanged.", true)
 				return
@@ -565,16 +604,26 @@ static func _saves(overlay: Control, host: Control) -> Array:
 	return [box, list]
 
 
-## One earlier save: its club's guernsey, whose it is, the round it was at and when it was written,
-## and the way back to it.
-static func _earlier_save(meta: Dictionary, locked: bool, restore: Callable) -> PanelContainer:
+## One earlier save on a card `row_w` wide: its club's guernsey, whose it is, the round it was at and
+## when it was written, and the way back to it.
+static func _earlier_save(meta: Dictionary, locked: bool, row_w: float, restore: Callable) -> PanelContainer:
 	var code := str(meta.get("club", ""))
 	var known := not GameDB.club(code).is_empty()
 	var card := PanelContainer.new()
 	card.name = "EarlierSave%d" % int(meta["slot"])
-	card.add_theme_stylebox_override("panel", UiKit.card_box(UiKit.club_ink(code, UiKit.PANEL_ALT) if known else UiKit.MUTED, UiKit.Space.CLOSE))
+	var face := UiKit.card_box(UiKit.club_ink(code, UiKit.PANEL_ALT) if known else UiKit.MUTED, UiKit.Space.CLOSE)
+	card.add_theme_stylebox_override("panel", face)
 	var row := UiKit.hbox(UiKit.Space.ROOM)
 	card.add_child(row)
+	var go := UiKit.btn("Restore", UiKit.BODY)
+	go.name = "Restore"
+	go.custom_minimum_size = Vector2(0, 44)
+	go.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	go.disabled = locked
+	go.pressed.connect(restore)
+	# What the card's air, the guernsey and the way back leave for the words.
+	var room := row_w - face.get_minimum_size().x - 40.0 - 2.0 * UiKit.Space.ROOM - 2.0 * UiKit.GAP \
+			- ceilf(UiKit.BOLD.get_string_size(go.text, HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.px(UiKit.BODY)).x)
 	if known:
 		var worn := UiKit.club_marker(code, 40.0)
 		worn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -584,20 +633,18 @@ static func _earlier_save(meta: Dictionary, locked: bool, restore: Callable) -> 
 	words.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(words)
 	words.add_child(UiKit.lbl(str(meta.get("club_name", "")), UiKit.BODY, UiKit.TEXT, true))
-	# Where it was at and when it was written, in one line where they fit, else a line each.
+	# Where it was at and when it was written, in one line where they fit, else a line each; a date too long
+	# for its line goes on under itself.
 	var line := HFlowContainer.new()
 	line.add_theme_constant_override("h_separation", UiKit.Space.COLUMN)
 	line.add_theme_constant_override("v_separation", UiKit.Space.SLIM)
 	words.add_child(line)
 	for said in [_save_at(meta), saved_words(str(meta.get("saved_at", "")))]:
 		if said != "":
-			line.add_child(UiKit.line(said, UiKit.SECONDARY))
-	var go := UiKit.btn("Restore", UiKit.BODY)
-	go.name = "Restore"
-	go.custom_minimum_size = Vector2(0, 44)
-	go.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	go.disabled = locked
-	go.pressed.connect(restore)
+			var l := UiKit.lbl(said, UiKit.SECONDARY)
+			l.custom_minimum_size.x = minf(room, ceilf(UiKit.FONT.get_string_size(said, HORIZONTAL_ALIGNMENT_LEFT, -1,
+					UiKit.px(UiKit.SECONDARY)).x) + 1.0)
+			line.add_child(l)
 	row.add_child(go)
 	return card
 

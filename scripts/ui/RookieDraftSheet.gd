@@ -37,7 +37,9 @@ static func open(host: Control, on_done: Callable, pass_line := PASS_PRESEASON) 
 	var pass_btn := UiKit.btn("Pass", UiKit.NAME)
 	pass_btn.name = "RookiePass"
 	pass_btn.pressed.connect(_choose.bind(host, overlay, "", on_done, pass_line))
-	UiParts.foot(box["footer"], UiKit.lbl("Pass and your Rookie Draft is over. %s" % pass_line, UiKit.BODY, UiKit.TEXT), [pass_btn],
+	var said := UiKit.lbl("Pass and your Rookie Draft is over. %s" % pass_line, UiKit.BODY, UiKit.TEXT)
+	Parts.hold(said, [Parts.tail(pass_line)])
+	UiParts.foot(box["footer"], said, [pass_btn],
 			ScreenLayout.roomy(UiKit.view_width(host), UiKit.view_height(host)))
 	return overlay
 

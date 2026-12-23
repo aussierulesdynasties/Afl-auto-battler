@@ -53,6 +53,9 @@ const GAIN_W := 22.0
 const CREST := [26.0, 34.0]
 ## The bar along a row's foot, as long as his votes are of the leader's.
 const BAR_H := 4.0
+## The least a wide row's bar is long on its line, after the votes. With less room it runs along the
+## row's foot, as it does on a phone.
+const BAR_LEAST := 130.0
 ## What a wide screen's board has over and under its rows: its heading and two lines.
 const UNDER_BOARD := 92.0
 ## What a phone's page has round its board's rows, at the standard text size: on your club's
@@ -133,6 +136,9 @@ var _was_at := {}
 var _bar_at := {}
 ## id -> his guernsey number, looked up once a night.
 var _nums := {}
+## How wide the widest name with its club ("names") and the most votes ("votes") of the whole count stand,
+## and the text size they were measured at ("at"): a wide board's votes keep one line all night.
+var _widest := {}
 
 
 ## Builds the page's column and the clocks.
@@ -569,11 +575,11 @@ func render() -> void:
 			columns.add_child(c[0])
 	_round_heading(at_left)
 	# The last round read stays up under the final count; Skip to the result
-	# shows the final board alone, under its own "Final count". A round read at
-	# a glance shows its board alone: its games are not read out.
+	# shows the final board alone, the round's own "Final count" its heading. A round
+	# read at a glance shows its board alone: its games are not read out.
 	if _game_up():
 		_latest_game(at_left)
-	_board_section(at_right, at_left, "Final count" if done() or skipped else "Leaderboard")
+	_board_section(at_right, at_left, "" if skipped else ("Final count" if done() else "Leaderboard"))
 	var now := {}
 	for r in AwardsCount.board(steps, rounds, matches, order):
 		now[str(r["id"])] = int(r["total"])
@@ -594,11 +600,15 @@ static func card(id: String, head: String, sub: String, lines: Array, area: Vect
 	words.alignment = BoxContainer.ALIGNMENT_CENTER
 	var t := UiKit.heading(head, UiKit.HEADING_MAX)
 	t.name = "CountTitle"
-	words.add_child(t)
-	words.add_child(_words(sub, UiKit.TEXT, UiKit.NAME, true))
+	var said := [_words(sub, UiKit.TEXT, UiKit.NAME, true)]
 	for line in lines:
 		var l := _words(str(line), UiKit.TEXT, UiKit.NAME)
 		l.name = "CountOpening"
+		said.append(l)
+	said.push_front(t)
+	for l in said:
+		StatsSide.balance(l, (area.x - UiKit.Space.APART) / 2.0 if split else area.x, UiKit.HEADING_MAX if l == t else UiKit.NAME,
+				Control.SIZE_SHRINK_BEGIN if split else Control.SIZE_SHRINK_CENTER)
 		words.add_child(l)
 	if not split:
 		for l in words.get_children():
@@ -765,8 +775,9 @@ func _vote(vote: Array, fs: int) -> Control:
 	return one
 
 
-## The board's head: its heading, and over it, while the count is being read, the stop
-## line's one slot. The slot holds its place between reads, so the board under it never jumps.
+## The board's head: its heading (none where "": the page has said it), and over it, while the
+## count is being read, the stop line's one slot. The slot holds its place between reads, so the
+## board under it never jumps.
 func _board_head(box: Container, heading: String) -> void:
 	var stack := MarginContainer.new()
 	stack.name = "CountHead"
@@ -775,9 +786,15 @@ func _board_head(box: Container, heading: String) -> void:
 	var row := UiKit.hbox(UiKit.Space.CLOSE)
 	row.size_flags_vertical = Control.SIZE_SHRINK_END
 	stack.add_child(row)
-	var h := UiKit.heading(heading, UiKit.HEADING)
-	h.name = "CountBoardHeading"
-	h.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var h: Control = UiKit.spacer(0) if heading == "" else UiKit.heading(heading, UiKit.HEADING)
+	if heading != "":
+		h.name = "CountBoardHeading"
+	if _split():
+		h.size_flags_horizontal = Control.SIZE_FILL
+		h.custom_minimum_size.x = float(_places(_lane(1.0 - ROUND_SHARE))["end"]) - UiKit.Space.CLOSE \
+				- ceilf(StatsSide.wide("Votes", UiKit.SECONDARY))
+	else:
+		h.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(h)
 	# What the figures are, at the end of their columns.
 	var unit := UiKit.line("Votes", UiKit.SECONDARY, UiKit.TEXT, true)
@@ -825,6 +842,8 @@ func _stop_plate(line: Dictionary) -> Control:
 	l.name = "CountStop_" + str(line.get("kind", ""))
 	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	StatsSide.company(l, (_lane(1.0 - ROUND_SHARE) if _split() else _across()) - face.content_margin_left - UiKit.Space.TIGHT
+			- (28.0 + UiKit.GAP if known and UiKit.text_scale < 1.2 else 0.0), UiKit.HEADING)
 	h.add_child(l)
 	UiKit.reveal(plate)
 	return plate
@@ -863,7 +882,7 @@ func _board_section(v: Container, aside: Container, heading: String) -> void:
 	var at := {}
 	for i in range(shown):
 		var id := str(rows[i]["id"])
-		var row := _row(rows[i], i % 2 == 1, most)
+		var row := _row(rows[i], i % 2 == 1, most, _lane(1.0 - ROUND_SHARE))
 		row.name = "CountRow_%d" % (i + 1)
 		lane.add_child(row)
 		at[id] = i
@@ -929,8 +948,8 @@ func _board_section(v: Container, aside: Container, heading: String) -> void:
 	for r in rows:
 		if str(r["club"]) == GameState.my_club:
 			under.add_child(_gap(UiKit.GAP))
-			under.add_child(_words("Your leading vote-getter", UiKit.TEXT, UiKit.BODY if _split() else UiKit.SECONDARY, true))
-			var row := _row(r, false, most)
+			under.add_child(_words("Our leading vote-getter", UiKit.TEXT, UiKit.BODY if _split() else UiKit.SECONDARY, true))
+			var row := _row(r, false, most, _lane(ROUND_SHARE if _split() else 1.0))
 			row.name = "CountRowMine"
 			under.add_child(row)
 			break
@@ -941,10 +960,14 @@ func _board_section(v: Container, aside: Container, heading: String) -> void:
 ## (`most`). On the Brownlow's board his club, and "ineligible" for a player suspended this
 ## season, follow the name; a name too long for its room gives its first name's letter alone.
 ## Your club's own count leaves the club off and marks none out as yours (every name is yours).
-func _row(r: Dictionary, band: bool, most: int) -> Control:
+## A wide screen's row, `w` px long, has the votes close after the name, in one line down the
+## board, and the bar after them.
+func _row(r: Dictionary, band: bool, most: int, w: float) -> Control:
 	var club := str(r["club"])
 	var id := str(r["id"])
 	var split := _split()
+	var at := _places(w) if split else {}
+	var beside := split and float(at["bar"]) >= BAR_LEAST
 	var mine := kind == "votes" and club == GameState.my_club
 	var p := PanelContainer.new()
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -954,15 +977,16 @@ func _row(r: Dictionary, band: bool, most: int) -> Control:
 	p.add_theme_stylebox_override("panel", flat)
 	p.custom_minimum_size.y = _row_h()
 	var share := float(int(r["total"])) / most
-	var bar := Bar.new(UiKit.club_ink(club), share, ceilf(BAR_H * (1.5 if split else 1.0)))
-	p.add_child(bar)
+	var bar := Bar.new(UiKit.club_ink(club), share, ceilf(BAR_H * (2.5 if beside else (1.5 if split else 1.0))))
+	if not beside:
+		p.add_child(bar)
 	var from := float(_bar_at.get(id, share))
 	if not is_equal_approx(from, share):
 		UiKit.drift(bar, func(at: float) -> void: bar.share = lerpf(from, share, at), UiKit.Motion.DUR_COUNT)
 	_bar_at[id] = share
 	var inner := MarginContainer.new()
 	inner.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	inner.add_theme_constant_override("margin_bottom", int(BAR_H) + (UiKit.Space.SLIM if split else 0))
+	inner.add_theme_constant_override("margin_bottom", 0 if beside else int(BAR_H) + (UiKit.Space.SLIM if split else 0))
 	p.add_child(inner)
 	var h := UiKit.hbox(UiKit.Space.PAD if split else UiKit.Space.SNUG)
 	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -978,8 +1002,7 @@ func _row(r: Dictionary, band: bool, most: int) -> Control:
 	# the height to read it.
 	var numbered: bool = split or (kind == "bf" and _row_h() - BAR_H - UiKit.Space.TIGHT >= CREST[1])
 	if kind == "votes" or numbered:
-		h.add_child(StatsSide.guernsey(club, _num(id) if numbered else 0,
-				minf(CREST[1 if numbered else 0], _row_h() - BAR_H - UiKit.Space.CLOSE)))
+		h.add_child(StatsSide.guernsey(club, _num(id) if numbered else 0, _crest(numbered)))
 	var full := GameState.award_name({"id": id})
 	var says := PackedStringArray([full])
 	var last := full.get_slice(" ", full.get_slice_count(" ") - 1)
@@ -1004,6 +1027,15 @@ func _row(r: Dictionary, band: bool, most: int) -> Control:
 		both.add_child(under)
 		h.add_child(both)
 		after = under
+	elif split:
+		var his := UiKit.hbox(UiKit.GAP)
+		his.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		his.custom_minimum_size.x = float(at["names"])
+		who.size_flags_horizontal = Control.SIZE_FILL
+		who.custom_minimum_size.x = minf(ceilf(StatsSide.wide(full, UiKit.NAME)) + 1.0, float(at["names"]) - _after_name(id, club))
+		his.add_child(who)
+		h.add_child(his)
+		after = his
 	else:
 		h.add_child(who)
 	if kind == "votes":
@@ -1021,22 +1053,59 @@ func _row(r: Dictionary, band: bool, most: int) -> Control:
 			after.add_child(flag)
 	var total := UiKit.figure(str(int(r["total"])), UiKit.NUMBER if split else UiKit.HEADING)
 	total.name = "Total"
-	total.custom_minimum_size.x = ceilf(TOTAL_W * UiKit.text_scale)
+	total.custom_minimum_size.x = float(at["votes"]) if split else ceilf(TOTAL_W * UiKit.text_scale)
 	total.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	total.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	h.add_child(total)
 	var gain := UiKit.line("+%d" % int(r["last"]) if int(r["last"]) > 0 and not skipped else "",
-			UiKit.SECONDARY, UiKit.TEXT, true)
+			UiKit.BODY if split or _row_h() >= ROW_H_ROOMY else UiKit.SECONDARY, UiKit.TEXT, true)
 	gain.name = "Latest"
 	gain.custom_minimum_size.x = ceilf(GAIN_W * UiKit.text_scale)
 	gain.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	gain.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	h.add_child(gain)
+	if beside:
+		bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		h.add_child(bar)
 	var was := int(_shown.get(id, int(r["total"])))
 	if was != int(r["total"]):
 		UiKit.count_up(total, int(r["total"]), func(n: int) -> String: return str(n),
 				UiKit.Motion.DUR_COUNT, was)
 	return p
+
+
+## Where a wide row `w` px long has its parts: "names", how wide his name and club may stand (the widest
+## of everyone who polls in this count, or what the row has); "votes", how wide his votes; "end", where they
+## end from the row's left edge; and "bar", what that leaves for his bar.
+func _places(w: float) -> Dictionary:
+	if float(_widest.get("at", 0.0)) != UiKit.text_scale:
+		var names := 0.0
+		var votes := ceilf(TOTAL_W * UiKit.text_scale)
+		var all := AwardsCount.totals(steps, steps.size(), 0)
+		for id in all:
+			names = maxf(names, StatsSide.wide(GameState.award_name({"id": id}), UiKit.NAME) + _after_name(id, str(all[id]["club"])))
+			votes = maxf(votes, ceilf(StatsSide.figure_wide(str(int(all[id]["total"])), UiKit.NUMBER)))
+		_widest = {"at": UiKit.text_scale, "names": ceilf(names) + 1.0, "votes": votes}
+	var from := StatsSide.EDGE + UiKit.Space.ROOM + ceilf(RANK_W * UiKit.text_scale) + _crest(true) + UiKit.Space.PAD * 2.0
+	var figures := UiKit.Space.PAD + float(_widest["votes"])
+	var gain := UiKit.Space.PAD + ceilf(GAIN_W * UiKit.text_scale)
+	var names_w := minf(float(_widest["names"]), w - from - figures - gain - UiKit.Space.TIGHT)
+	var end := from + names_w + figures
+	return {"names": names_w, "votes": _widest["votes"], "end": end, "bar": w - end - gain - UiKit.Space.PAD - UiKit.Space.TIGHT}
+
+
+## How much of a wide row what follows his name takes: his club, and "ineligible".
+func _after_name(id: String, club: String) -> float:
+	if kind != "votes":
+		return 0.0
+	var w := UiKit.GAP + ceilf(StatsSide.wide(GameDB.club_short(club), UiKit.SECONDARY))
+	return w + UiKit.GAP + ceilf(StatsSide.wide("ineligible", UiKit.SECONDARY)) if _ineligible(id) else w
+
+
+## How large a man's guernsey stands on his row, with his number on it or without.
+func _crest(numbered: bool) -> float:
+	return minf(CREST[1 if numbered else 0], _row_h() - BAR_H - UiKit.Space.CLOSE)
 
 
 ## "Ours: Smith 2, Jones 1": your players who polled in the round being
@@ -1052,7 +1121,8 @@ func _ours_line(box: Control) -> void:
 		return
 	var parts := []
 	for o in ours:
-		parts.append("%s %d" % [_name(str(o[0])), int(o[1])])
+		# A line never ends inside a name, or between it and its votes.
+		parts.append(("%s %d" % [_name(str(o[0])), int(o[1])]).replace(" ", "\u00a0"))
 	var l := _words("Ours: " + ", ".join(parts), StatsSide.mine_ink(), UiKit.BODY if _split() else UiKit.SECONDARY, true)
 	l.name = "CountOurs"
 	box.add_child(_gap(4))
@@ -1133,6 +1203,11 @@ func _across() -> float:
 	return size.x if size.x > 0.0 else UiKit.view_width(self) - 2.0 * UiKit.Space.BROAD
 
 
+## How wide one of a wide screen's two columns is, `share` of the count.
+func _lane(share: float) -> float:
+	return floorf((_across() - UiKit.Space.BROAD) * share)
+
+
 ## Whether the count has two columns: the round at the left, the board at the right.
 func _split() -> bool:
 	return _across() >= SPLIT_W
@@ -1206,7 +1281,7 @@ class Track extends Control:
 				draw_rect(Rect2(x, 0.0, w * full, HIGH), UiKit.HEAD)
 
 
-## A man's votes along the foot of his row, as long as they are of the leader's.
+## A man's votes along the foot of his row, or on its line after them, as long as they are of the leader's.
 class Bar extends Control:
 	## How long it is, 0 to 1.
 	var share := 0.0:
@@ -1222,6 +1297,7 @@ class Bar extends Control:
 		name = "Bar"
 		_ink = ink
 		_high = high
+		custom_minimum_size.y = high
 		share = of
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 

@@ -209,12 +209,43 @@ static func run(walk: SceneTree, state: String) -> void:
 			if (n as Control).is_visible_in_tree():
 				_least(n, (n as Control).get_combined_minimum_size().x - 30.0, 0)
 		return
+	if bits[0] == "high":
+		# What makes a node as tall as it is: `high.<node>`.
+		for n in walk.root.find_children(str(bits[1]), "Control", true, false):
+			if (n as Control).is_visible_in_tree():
+				_high(n, 0)
+		return
 	if bits[0] == "gap":
 		_gaps(walk, bits.slice(1))
+		return
+	if bits[0] == "type":
+		_type(walk, bits.slice(1))
 		return
 	if bits[0] == "dump":
 		for k in bits.slice(1):
 			print("DUMP %s: %s" % [k, var_to_str(gs.get(k))])
+		return
+	if bits[0] == "val":
+		# What a node on show holds: `val.<node>.<property>...`.
+		for n in walk.root.find_children(str(bits[1]), "", true, false):
+			for k in bits.slice(2):
+				print("VAL %s %s: %s" % [n.name, k, str(n.get(k))])
+		return
+	if bits[0] == "mymatch":
+		# On the fixture: opens our own match of the round on show.
+		for n in walk.root.find_children("Match_*", "Button", true, false):
+			for l in (n as Node).find_children("*", "Label", true, false):
+				if (n as Control).is_visible_in_tree() and (l as Label).text in [walk.db.club_short(gs.my_club), walk.db.club_name(gs.my_club), gs.my_club]:
+					(n as Button).pressed.emit()
+					return
+		print("MISSING mymatch")
+		return
+	if bits[0] == "day":
+		# A match-day state of group e's prep: `day.ft/GWS/win`.
+		for at in ["res://tools/visual/prep_e.gd", "D:/Temp/claude/s/306454430378/scratchpad/capbranch/prep/e.gd"]:
+			if FileAccess.file_exists(at):
+				await load(at).run(walk, state.trim_prefix("day."))
+				return
 		return
 	if bits[0] == "at":
 		# Brownlow night left part way: `at.<rounds read>.<games read of the next>`.
@@ -222,6 +253,10 @@ static func run(walk: SceneTree, state: String) -> void:
 		return
 	if bits[0] == "clubat":
 		gs.awards_nights["club_at"] = {"round": int(bits[1]), "match": 0}
+		return
+	if bits[0] == "years":
+		# `years.<n>`: a career of n more seasons behind this one; `years.<n>.old` from an older save.
+		_years(gs, int(bits[1]), bits.has("old"))
 		return
 	if bits[0] == "old":
 		# A save from before the season had awards nights: every award over the review;
@@ -248,6 +283,145 @@ static func run(walk: SceneTree, state: String) -> void:
 			gs.ordinal(gs.my_position()), (Time.get_ticks_msec() - t) / 1000.0])
 
 
+## The seasons made up before the career's own, oldest first: where the club came, won, lost, drew, its last
+## final's tag, who won the flag ("" = we did) and who lost it.
+const BEFORE := [[12, 9, 14, 0, "", "GEE", "BRL"], [8, 13, 10, 0, "EF1", "BRL", "SYD"], [1, 19, 4, 0, "GF", "SYD", ""],
+		[2, 17, 6, 0, "GF", "", "GEE"], [4, 15, 7, 1, "PF2", "ADE", "WBD"], [3, 16, 7, 0, "GF", "", "SYD"]]
+
+
+## Moves the career on `n` years and fills in the seasons before its first, so a trophy room, an honour board
+## and an almanac have a career in them. `old` leaves out of the first two what an older save did not keep.
+static func _years(gs, n: int, old: bool) -> void:
+	var db: Node = gs.get_tree().root.get_node("GameDB")
+	var first: int = int(gs.season_year)
+	for e in gs.honour_roll:
+		first = mini(first, int(e["year"]))
+	for k in ["honour_roll", "almanac", "honour_board", "achievements", "club_records", "records", "board",
+			"season_awards", "awards_nights", "coach_of_year"]:
+		if not k in gs:
+			continue
+		var words := var_to_str(gs.get(k))
+		for y in range(int(gs.season_year), first - 1, -1):
+			words = words.replace(str(y), str(y + n))
+		gs.set(k, str_to_var(words))
+	gs.season_year += n
+	if gs.season != null:
+		gs.season.year += n
+	var my: String = gs.my_club
+	var men: Array = gs.my_list.duplicate()
+	men.sort_custom(func(a, b): return Rating.ovr(a) > Rating.ovr(b))
+	var fwd: Dictionary = men[0]
+	var back: Dictionary = men[1]
+	for p in men:
+		if str(p["role"]) == "FWD" and str(fwd["role"]) != "FWD":
+			fwd = p
+		if str(p["role"]) == "DEF" and str(back["role"]) != "DEF":
+			back = p
+	var kid: Dictionary = men[0]
+	for p in men:
+		if float(p.get("age", 30)) < float(kid.get("age", 30)):
+			kid = p
+	gs.departed_names["made_1"] = {"first": "Jack", "last": "Hartley", "real_name": "Jack Hartley", "generic_name": "Jack Hartley", "age": 34.0}
+	var row := func(p: Dictionary, club: String, more: Dictionary) -> Dictionary:
+		var r := {"id": str(p.get("id", "made_1")), "club": club, "age": float(p.get("age", 34)), "avg": 58.0, "bf": 71,
+				"brownlow_eligible": true, "coaches": 88, "games": 23, "goals": 18, "role": "MID", "votes": 22,
+				"name": db.player_display_name(p) if p.has("id") else "Jack Hartley"}
+		r.merge(more, true)
+		return r
+	var star := func(club: String, i: int) -> Dictionary:
+		var l: Array = gs.season.lists[club].duplicate()
+		l.sort_custom(func(a, b): return Rating.ovr(a) > Rating.ovr(b))
+		return l[i]
+	var roll := []
+	var book := []
+	for i in n:
+		var b: Array = BEFORE[i % BEFORE.size()]
+		var y := first + i
+		# A year that isn't ours isn't ours for any club this is run with.
+		var other := func(c: String) -> String: return c if c != my else ("CAR" if my != "CAR" else "HAW")
+		var prem: String = other.call(b[5]) if b[5] != "" else my
+		var lost: String = other.call(b[6]) if b[6] != "" else my
+		var wld := "%d-%d-%d" % [b[1], b[2], b[3]]
+		var bf: Array = [row.call(men[i % 3], my, {"bf": 96 - i * 3})]
+		if i == 4:
+			bf = [row.call({}, my, {"bf": 78})]
+		var brown: Array = [row.call(star.call("GCS" if i % 2 == 0 else "WBD", 0), "GCS" if i % 2 == 0 else "WBD", {"votes": 29 + i})]
+		var cole: Array = [row.call(star.call("GWS", 2), "GWS", {"goals": 61 + i})]
+		if i == 2:
+			brown = [row.call(men[0], my, {"votes": 31})]
+		if i == 3:
+			cole = [row.call(fwd, my, {"goals": 71})]
+		var e := {"year": y, "my_club": my, "my_position": b[0], "my_record": wld, "my_finals": b[4], "my_aa": [],
+				"my_drafted": {}, "my_bf": bf, "brownlow": brown, "coleman": cole,
+				"coaches_award": [row.call(men[0], my, {"coaches": 102})] if i == 2 else [row.call(star.call("SYD", 1), "SYD", {"coaches": 97})],
+				"rising_star": [row.call(kid, my, {})] if i == 3 else [row.call(star.call("RIC", 4), "RIC", {})],
+				"norm_smith": [{"id": str(men[1]["id"]), "club": my, "influence": 9.0, "line": "31 disposals, 2 goals"}] if i == 3 else [],
+				"golden_fist": [{"id": str(back["id"]), "club": my, "games": 23, "path": "intercept", "score": 1.2,
+						"counts": {"intercepts": 171, "intercept_marks": 58, "spoils": 80, "rebounds": 101, "tackles": 60, "smothers": 9}}] if i == 4 else [],
+				"coach_of_year": {}, "season_hero": [{"id": str(men[0]["id"]), "name": db.player_display_name(men[0]), "count": 5 + i}],
+				"premier": prem, "runner_up": lost, "premier_side": gs.honour_roll[0].get("premier_side", []) if prem == my and not gs.honour_roll.is_empty() else [],
+				"finalists": [], "ladder_order": []}
+		if i == 1:
+			e["my_aa"] = [str(men[0]["id"])]
+		if i == 2:
+			e["my_aa"] = [str(men[0]["id"]), str(men[1]["id"]), str(men[2]["id"])]
+		if i == 3:
+			e["my_aa"] = [str(men[0]["id"]), str(men[1]["id"])]
+		if old and i < 2:
+			for k in ["my_record", "my_aa", "my_finals"]:
+				e.erase(k)
+		roll.append(e)
+		if old and i < 2:
+			continue                       # before the almanac was kept: the honour roll's record only
+		var a := {"year": y, "club": my, "ladder": b[0], "of": gs.season.ladder.size(), "w": b[1], "l": b[2], "d": b[3],
+				"finals_tag": b[4], "finals_text": Almanac.finals_text(b[4], prem == my, lost == my),
+				"finals_w": 3 if prem == my else (2 if lost == my else (1 if b[4].begins_with("PF") else 0)),
+				"finals_l": 0 if prem == my or b[4] == "" else 1, "premier": prem, "runner_up": lost, "flag": prem == my,
+				"bf": bf, "brownlow": brown, "coleman": cole, "golden_fist": e["golden_fist"],
+				"goalkicker": {"id": str(fwd["id"]), "name": db.player_display_name(fwd), "goals": 41 + i * 6},
+				"season_hero": e["season_hero"], "records": [], "legends": [], "club_records_broken": [],
+				"arc": {}}
+		for g in a["golden_fist"]:
+			g["name"] = db.player_display_name(back)
+		if i == 2:
+			a["club_records_broken"] = ["Longest winning run: 11 (Round 19 v Essendon, %d)" % y]
+			a["records"] = ["Brownlow votes: %s \u2014 31 (%d)" % [db.player_display_name(men[0]), y]]
+		if i == 4:
+			a["legends"] = [{"id": "made_1", "name": "Jack Hartley", "games": 248, "goals": 178, "why": ["248 games", "2 best and fairests"]}]
+		var parts: Dictionary = Almanac.story_parts(a, {})
+		parts["legends"] = Almanac.legends_sentence(a["legends"]) if not a["legends"].is_empty() else ""
+		a["story_parts"] = parts
+		a["story_of_the_season"] = Almanac.compose(parts)
+		book.append(a)
+	gs.honour_roll = roll + gs.honour_roll
+	gs.almanac = book + gs.almanac
+	var card := func(a: String, z: String) -> Dictionary:
+		return {"first": a, "last": z, "real_name": a + " " + z, "generic_name": a + " " + z, "age": 33.0}
+	gs.honour_board["made_1"] = {"id": "made_1", "card": card.call("Jack", "Hartley"), "from": first - 11, "to": first + 3, "left": first + 3,
+			"games": 248, "goals": 178, "bf": [first - 2, first + 1], "flags": [first + 3], "brownlow": [], "aa": [first - 2, first - 1, first + 1],
+			"how": "retired", "to_club": "", "facts": ["Debuted in %d, for us." % (first - 11), "Captain from %d to %d." % [first - 1, first + 3], "Premiership, %d." % (first + 3)]}
+	gs.honour_board["made_2"] = {"id": "made_2", "card": card.call("Nathaniel", "Fitzgerald"), "from": first - 7, "to": first + 1, "left": first + 1,
+			"games": 162, "goals": 94, "bf": [], "flags": [], "brownlow": [], "aa": [first - 3], "how": "moved", "to_club": "MEL",
+			"facts": ["Debuted in %d, for us." % (first - 7)]}
+	gs.honour_board["made_3"] = {"id": "made_3", "card": card.call("Tom", "Reid"), "from": 0, "to": 0, "left": first,
+			"games": -1, "goals": -1, "bf": [], "flags": [], "brownlow": [first - 1], "aa": [], "how": "", "to_club": "", "facts": []}
+	# A board as a long career leaves it: most stood down after long service, two went elsewhere.
+	var more := [["Darcy", "O'Halloran", 221, 63, 2, ""], ["Kane", "Whitlock", 187, 240, 1, ""], ["Bailey", "Montgomery-Hughes", 176, 12, 0, "GEE"],
+			["Lachlan", "Pryor", 203, 88, 3, ""], ["Ed", "Ryan", 158, 31, 0, ""], ["Mitchell", "Caruso", 169, 145, 2, "WCE"],
+			["Zac", "Thornbury", 151, 7, 1, ""], ["Liam", "Buchanan", 234, 301, 2, ""], ["Hugh", "Delaney", 192, 54, 0, ""]]
+	for i in more.size():
+		var m: Array = more[i]
+		var out := first + (i % n)
+		var won: Array = []
+		for y in [first + 2, first + 5]:
+			if y <= out and won.size() < int(m[4]):
+				won.append(y)
+		gs.honour_board["made_%d" % (i + 4)] = {"id": "made_%d" % (i + 4), "card": card.call(m[0], m[1]), "from": out - 12, "to": out, "left": out,
+				"games": m[2], "goals": m[3], "bf": range(out - int(m[4]), out), "flags": won, "brownlow": [], "aa": [out - 3] if i % 3 == 0 else [],
+				"how": "moved" if m[5] != "" else "retired", "to_club": m[5], "facts": ["Debuted in %d, for us." % (out - 12)]}
+	print("PREP years: %d to %d, %d on the roll, %d in the almanac" % [first, gs.season_year, gs.honour_roll.size(), gs.almanac.size()])
+
+
 ## `prep:look[.<node>...]`: how much of the page on show is out of sight, and where the named nodes stand.
 static func _measure(walk: SceneTree, names: Array) -> void:
 	for sc in walk.root.find_children("*", "ScrollContainer", true, false):
@@ -268,6 +442,9 @@ static func _measure(walk: SceneTree, names: Array) -> void:
 				var least := (c as Control).get_combined_minimum_size()
 				print("LOOKED at %s: x %d to %d, y %d to %d (%d x %d, least %d x %d)" % [c.name, r.position.x, r.end.x, r.position.y, r.end.y, r.size.x, r.size.y, least.x, least.y])
 	_cut(walk)
+	_lone(walk)
+	_far(walk)
+	_apart(walk)
 
 
 ## `prep:gap.<node>...`: how near the nearest two of a node's own parts stand (below 0 they
@@ -308,6 +485,17 @@ static func _least(n: Control, w: float, deep: int) -> void:
 			_least(c, 1.0 if row else w, deep + 1)
 
 
+## The tree under `n` with each part's least height, its own, and how tall it stands.
+static func _high(n: Control, deep: int) -> void:
+	if not n.visible or deep > 7:
+		return
+	print("LOOKED high %s%s %s: least %d (own %d) stands %d at %d%s" % ["  ".repeat(deep), n.get_class(), n.name, n.get_combined_minimum_size().y,
+			n.custom_minimum_size.y, n.size.y, n.position.y, " '%s'" % (n as Label).text.left(40) if n is Label else ""])
+	for c in n.get_children():
+		if c is Control:
+			_high(c, deep + 1)
+
+
 ## Every label on show whose words are cut with "...": a word wider than its column, more
 ## lines than it may show, or a one-liner with no room. The walk does not see these.
 static func _cut(walk: SceneTree) -> void:
@@ -327,6 +515,130 @@ static func _cut(walk: SceneTree) -> void:
 			print("LOOKED cut: '%s' at %d px needs %d has %d (%s)" % [l.text.left(60), fs, need, l.size.x, l.get_parent().get_parent().name])
 		elif l.max_lines_visible > 0 and l.get_line_count() > l.max_lines_visible:
 			print("LOOKED cut: '%s' at %d px takes %d lines of %d (%s)" % [l.text.left(60), fs, l.get_line_count(), l.max_lines_visible, l.get_parent().get_parent().name])
+
+
+## A row whose figure stands further than FAR from the words it belongs to (the parked row gap
+## suite's own measure, run_rowgap_tests.gd _audit, on whatever page is open).
+const FAR := 160.0
+static func _far(walk: SceneTree) -> void:
+	for h in walk.root.find_children("*", "HBoxContainer", true, false):
+		if not (h as Control).is_visible_in_tree():
+			continue
+		var kids: Array = h.get_children().filter(func(c): return c is Control and (c as Control).visible)
+		for i in range(kids.size() - 1):
+			var a = kids[i]
+			if not (a is Label) or (a as Label).text.strip_edges() == "" or (kids[i + 1] is Label and (kids[i + 1] as Label).text.ends_with("›")):
+				continue
+			var b: Label = null
+			for j in range(i + 1, kids.size()):
+				if kids[j] is Label and (kids[j] as Label).text.strip_edges() != "":
+					b = kids[j]
+					break
+				if (kids[j] as Control).size.x > 1.0 or kids[j] is Label:
+					break
+			if b == null:
+				continue
+			var gap := _edge(b, false) - _edge(a, true)
+			if gap > FAR:
+				print("LOOKED far: %d px between '%s' and '%s' (%s in %s)" % [gap, (a as Label).text.left(24), b.text.left(16), h.name, h.get_parent().name])
+
+
+## The same rule measured on the screen, whatever boxes the two stand in: for every figure on show, the
+## nearest words to its left on its own line, inside the tallest thing around it that is still one row
+## (ROW_TALL). The parked suite sees two labels side by side in one box only.
+const ROW_TALL := 190.0
+static func _apart(walk: SceneTree) -> void:
+	var by := {}
+	for c in walk.root.find_children("*", "Label", true, false):
+		var l := c as Label
+		var said := l.text.strip_edges()
+		if not l.is_visible_in_tree() or said == "" or said.length() > 12 or not said.lstrip("+-\u2212\u2013=$").left(1).is_valid_int():
+			continue
+		var row: Control = l
+		while row.get_parent() is Control and (row.get_parent() as Control).size.y <= ROW_TALL:
+			row = row.get_parent()
+		if not by.has(row):
+			by[row] = []
+		(by[row] as Array).append(l)
+	var told := {}
+	for row in by:
+		var words := []
+		for w in ([row] if row is Label else []) + row.find_children("*", "Label", true, false) + row.find_children("*", "RichTextLabel", true, false):
+			if (w as Control).is_visible_in_tree() and (w as Control).size.x > 1.0:
+				var said: String = (w as Label).text if w is Label else (w as RichTextLabel).get_parsed_text()
+				if said.strip_edges() != "":
+					words.append([w, said.strip_edges(), _start(w), _end(w)])
+		for fig in by[row]:
+			var at := _start(fig)
+			var y: float = (fig as Label).global_position.y
+			var end: float = y + (fig as Label).size.y
+			var near := -INF
+			var who := ""
+			for w in words:
+				var c: Control = w[0]
+				if c == fig or minf(end, c.global_position.y + c.size.y) - maxf(y, c.global_position.y) < 4.0:
+					continue
+				if float(w[3]) <= at + 1.0 and float(w[3]) > near:
+					near = float(w[3])
+					who = str(w[1])
+			if at - near > FAR and near > -INF:
+				var line := "%s in %s" % [(fig as Label).name, row.name]
+				told[line] = told.get(line, []) + ["%d '%s'..'%s'" % [at - near, who.right(22), (fig as Label).text]]
+	for line in told:
+		print("LOOKED apart: %s: %s" % [line, " | ".join((told[line] as Array).slice(0, 4))])
+
+
+## Where a control's words start and end across the screen.
+static func _start(c: Control) -> float:
+	return _edge(c, false) if c is Label else c.global_position.x
+
+
+static func _end(c: Control) -> float:
+	return _edge(c, true) if c is Label else c.global_position.x + minf(c.size.x, float((c as RichTextLabel).get_content_width()))
+
+
+## Where a label's words end (`last`) or start, across the screen.
+static func _edge(l: Label, last: bool) -> float:
+	var w := minf(l.get_theme_font("font").get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, l.get_theme_font_size("font_size")).x, l.size.x)
+	var x := l.global_position.x
+	if l.horizontal_alignment == HORIZONTAL_ALIGNMENT_RIGHT:
+		x += l.size.x - w
+	elif l.horizontal_alignment == HORIZONTAL_ALIGNMENT_CENTER:
+		x += (l.size.x - w) * 0.5
+	return x + w if last else x
+
+
+## Wrapped words whose last row is one word alone.
+static func _lone(walk: SceneTree) -> void:
+	for c in walk.root.find_children("*", "Label", true, false):
+		var l := c as Label
+		if not l.is_visible_in_tree() or l.autowrap_mode == TextServer.AUTOWRAP_OFF or l.get_line_count() < 2:
+			continue
+		var para := TextParagraph.new()
+		para.width = l.size.x
+		para.add_string(l.text, l.get_theme_font("font"), l.get_theme_font_size("font_size"))
+		var last := para.get_line_range(para.get_line_count() - 1)
+		var words := l.text.substr(last.x, last.y - last.x).strip_edges()
+		if para.get_line_count() > 1 and not words.contains(" ") and l.text.split(" ", false).size() > 3:
+			print("LOOKED lone: '%s' alone under '%s' (%s)" % [words, l.text.left(50), l.name])
+
+
+## `prep:type.<node>...`: the size, in design px, of every line of words in the named nodes, and its rows.
+static func _type(walk: SceneTree, names: Array) -> void:
+	var by := {}
+	for n in names:
+		for at in walk.root.find_children(str(n), "Control", true, false):
+			if not (at as Control).is_visible_in_tree():
+				continue
+			for c in ([at] if at is Label else []) + at.find_children("*", "Label", true, false):
+				var l := c as Label
+				if l.is_visible_in_tree() and l.text.strip_edges() != "":
+					var key := "%d px, %d row" % [l.get_theme_font_size("font_size"), l.get_line_count()]
+					if not by.has(key):
+						by[key] = []
+					(by[key] as Array).append(l.text.left(40))
+	for key in by:
+		print("LOOKED type %s: %d, %s" % [key, (by[key] as Array).size(), " | ".join((by[key] as Array).slice(0, 5))])
 
 
 ## Writes the career to the kept folder, or opens it from there.

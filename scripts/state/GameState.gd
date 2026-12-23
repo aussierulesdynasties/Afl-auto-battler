@@ -7290,7 +7290,7 @@ func plan_fit_line(ground: Array, plan: String) -> String:
 	var names := PackedStringArray()
 	for p in PlanFit.carriers(ground, plan).slice(0, 4):
 		names.append(GameDB.player_display_name(p))
-	return "Your %s are %s: %s." % [str(PlanFit.NEEDS[plan]["word"]), PlanFit.fit_word(ground, plan), ", ".join(names)]
+	return "Our %s are %s: %s." % [str(PlanFit.NEEDS[plan]["word"]), PlanFit.fit_word(ground, plan), ", ".join(names)]
 
 
 ## The same facts in two short parts for the game plan panel: how good
@@ -7301,7 +7301,7 @@ func plan_fit_short(ground: Array, plan: String) -> Dictionary:
 	var names := PackedStringArray()
 	for p in PlanFit.carriers(ground, plan).slice(0, 3):
 		names.append(GameDB.player_display_name(p))
-	var judged := "Your %s are %s." % [str(PlanFit.NEEDS[plan]["word"]), PlanFit.fit_word(ground, plan)]
+	var judged := "Our %s are %s." % [str(PlanFit.NEEDS[plan]["word"]), PlanFit.fit_word(ground, plan)]
 	return {"judged": judged, "names": ", ".join(names)}
 
 
@@ -12214,12 +12214,12 @@ func pick_order_line() -> String:
 			if pick_owner_of(year, rnd, str(origin)) != my_club:
 				continue
 			var at := draft_spot(year, rnd, str(origin))
-			var lead := "Your first pick:" if season.is_regular_done() else "Your first pick today:"
+			var lead := "Our first pick:" if season.is_regular_done() else "Our first pick today:"
 			var line := "%s No. %d" % [lead, at]
 			if str(origin) != my_club:
 				line += ", %s" % CopyRules.possessive(GameDB.club_name(str(origin)))
 			return line + "."
-	return "You hold no pick in the first %d rounds of this draft." % trade_pick_rounds(year)
+	return "We hold no pick in the first %d rounds of this draft." % trade_pick_rounds(year)
 
 
 ## The last six home-and-away rounds show where the first pick falls (the

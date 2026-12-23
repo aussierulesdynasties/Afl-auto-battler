@@ -3,6 +3,7 @@ extends RefCounted
 ##   plan=<week>   the season stands at that week (13 = round 14, 20 = the last month, 6 = locked)
 ##   quiet         no press conference, card or report waiting over the hub
 ##   peak          Peak for September is the plan in force
+##   learning      the first who can is learning another position ("@learning" in the walk)
 ##   report        a training report of last month, with risers, fallers and learners
 ##   reportfull    the same, two already learning
 ##   culture       things have moved the culture, over three seasons
@@ -11,9 +12,12 @@ extends RefCounted
 ##   sacked        the season is over and the board has sacked him, three clubs with a job open;
 ##                 sackednew: one of them joins next year; sackedover: none; retired: he retired
 ##   letter        a rival board's letter waits for his answer
+##   offers=<n>    rival clubs want n of our coaches
 ##   tribunal=<weeks>/<roll>/<appeal roll>   one of ours is up on a charge (0 weeks: a fine)
 ##   wrap          the off-season, wrapped up; wrapours: our changes only
 ##   carnival, midseason, talk, talkbroken   the week's sheet of that kind
+##   flag          (after open:hub) our premiership's page, still; flaglong: the longest facts, another club's
+##   nothing       a page with nothing on it yet (UiParts.nothing_yet), as the stats pages hang it
 ##   skip=<step>/<season|home_away>   (after open:hub) the skip's survey at a step, 9 = what it asks last
 static func run(walk: SceneTree, state: String) -> void:
 	var gs = walk.root.get_node("GameState")
@@ -26,6 +30,12 @@ static func run(walk: SceneTree, state: String) -> void:
 			gs.season.round_index = int(state.get_slice("=", 1))
 		"peak":
 			gs.set_fitness_plan("peak")
+		"learning":
+			for p in gs.my_list:
+				var jobs: Array = gs.open_jobs(p)
+				if not jobs.is_empty():
+					gs.set_player_plan(str(p["id"]), gs.LEARN_PREFIX + str(jobs[0]))
+					return
 		"report", "reportfull":
 			_report(gs, state == "reportfull")
 		"culture":
@@ -38,9 +48,13 @@ static func run(walk: SceneTree, state: String) -> void:
 			_sacked(gs, state)
 		"letter":
 			_letter(gs)
+		"offers":
+			_offers(gs, int(state.get_slice("=", 1)))
 		"tribunal":
 			var a := state.get_slice("=", 1).split("/")
 			_charged(gs, int(a[0]), float(a[1]), float(a[2]))
+		"nothing":
+			await _nothing(walk)
 		"wrap", "wrapours":
 			_wrap(gs, state == "wrap")
 		"carnival":
@@ -56,6 +70,10 @@ static func run(walk: SceneTree, state: String) -> void:
 			var kid: Dictionary = gs.my_list.filter(func(q): return B.kpi_kind(q) == "mid")[0]
 			gs.backing_talk = B.talk(kid, {"state": "done" if state == "talk" else "broken", "games": 3, "played": 3 if state == "talk" else 1,
 					"tot": {"disposals": 28 if state == "talk" else 9, "clearances": 2}})
+		"foots":
+			_foots(walk)
+		"flag", "flaglong":
+			await _flag(walk, gs, state == "flaglong")
 		"skip":
 			var bits := state.get_slice("=", 1).split("/")
 			var hub = walk.current_scene
@@ -222,3 +240,78 @@ static func _results(walk: SceneTree, gs, how: String) -> void:
 	walk.current_scene.call("_show_results", rows)
 	for i in 30:
 		await walk.process_frame
+
+
+## The premiership's page over the hub at its final frame.
+static func _flag(walk: SceneTree, gs, long: bool) -> void:
+	var db = walk.root.get_node("GameDB")
+	var us: String = "GWS" if long else str(gs.my_club)
+	var them := "NTH" if us != "NTH" else "SYD"
+	var men: Array = gs.season.lists[us]
+	var names := [db.player_display_name(men[3]), db.player_display_name(men[0]), db.player_display_name(men[1]), db.player_display_name(men[2])]
+	gs.set_reduced_motion(true)
+	load("res://scripts/ui/match/PremiershipCeremony.gd").open(walk.current_scene, {"premier": us, "loser": them, "year": gs.season_year,
+			"eyebrow": "%d Grand Final" % gs.season_year, "callouts": [
+			("Level with %s after extra time, 12.12 (84) apiece: premiers as the higher-ranked side." % db.club_name(them)) if long
+			else "Beat %s by 27 points, 14.11 (95) to 10.8 (68)." % db.club_name(them),
+			"Norm Smith Medal: %s" % names[0],
+			("Captains: %s, %s and %s" % [names[1], names[2], names[3]]) if long else "Captain: %s" % names[1],
+			"The club's first premiership. Ever." if long else "Back-to-back."]})
+	await walk.process_frame
+
+
+## Says how strongly each page on screen eases out at its foot, and into what colour.
+static func _foots(walk: SceneTree) -> void:
+	var kit = load("res://scripts/ui/UiKit.gd")
+	for s: ScrollContainer in walk.root.find_children("*", "ScrollContainer", true, false):
+		if not s.is_visible_in_tree():
+			continue
+		var bar := s.get_v_scroll_bar()
+		print("FOOT %s: strength %.2f max %.0f page %.0f at %.0f, bar shown %s size %s at %s, scroll %s ends %.0f, ground %s" % [s.name, kit.soft_foot(s),
+				bar.max_value, bar.page, bar.value, bar.visible, bar.size, bar.position, s.size, s.get_global_rect().end.y, kit._ground_of(s).to_html()])
+
+
+static func _nothing(walk: SceneTree) -> void:
+	var ui = load("res://scripts/ui/UiKit.gd")
+	if walk.get("scene") != null and is_instance_valid(walk.get("scene")):
+		walk.get("scene").queue_free()
+	var page := Control.new()
+	page.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var bg := ColorRect.new()
+	bg.color = ui.BG
+	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	page.add_child(bg)
+	page.add_child(load("res://scripts/ui/ClubBackdrop.gd").new().setup(walk.root.get_node("GameState").my_club))
+	var pad := MarginContainer.new()
+	pad.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	for side in ["left", "right", "top"]:
+		pad.add_theme_constant_override("margin_" + side, 16)
+	page.add_child(pad)
+	var v: VBoxContainer = ui.vbox(8)
+	pad.add_child(v)
+	v.add_child(ui.top_bar("Season stats", true))
+	var gap := Control.new()
+	gap.custom_minimum_size.y = 40
+	v.add_child(gap)
+	walk.root.add_child(page)
+	walk.set("scene", page)
+	walk.current_scene = page
+	var tall: float = walk.root.get_visible_rect().size.y - 16.0 - 44.0 - 40.0 - 16.0
+	var body: VBoxContainer = ui.vbox(0)
+	body.add_child(load("res://scripts/ui/UiParts.gd").nothing_yet("No games yet", "Every player's numbers are listed here once Round 1 is played.", tall))
+	var sc: ScrollContainer = ui.scroll(body)
+	sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	v.add_child(sc)
+	for i in 20:
+		await walk.process_frame
+
+
+## Rival clubs want `n` of our coaches, long with us (the checks' own case: run_matchup_tests.gd).
+static func _offers(gs, n: int) -> void:
+	var staff: Dictionary = gs.club_staff(gs.my_club)
+	gs.coach_approaches = []
+	for one in [["MID", "HAW", "SA"], ["FWD", "CAR", "FWD"], ["DEF", "SYD", "DEF"]].slice(0, n):
+		if staff.has(one[0]):
+			staff[one[0]]["since"] = gs.season_year - 10
+			gs.coach_approaches.append({"cid": str(staff[one[0]]["cid"]), "from_job": one[0], "club": one[1], "job": one[2],
+					"choice": "", "kept": false, "text": ""})

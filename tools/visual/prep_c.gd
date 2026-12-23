@@ -5,11 +5,14 @@ extends RefCounted
 ##   league/<n>         the League draft (redraft) for the walk's club, on your turn after n picks
 ##   leagueend/<how>    the League draft played out: short, ready, or invalid (over the cap)
 ##   nightend           the National Draft played out
+##   logged             (on the open draft) matched bids and a release in the pick log
 ##   list/<n>           the first n prospects of the class on your scouting list
 ##   first/<kind>       a real-lists career's first off-season: "" with a draft after it, or legacy
+##   opening            (after first) that off-season closed and its draft open, on our turn
 ##   clubs/<kind>       choosing a club: real, redraft, rebuild, later (2030), legacy, legacyredraft
 ## On the open screen:
 ##   back/<n>           the board as it stood n picks ago (a rival on the clock)
+##   upto/<n>           the board as it stood after the draft's first n picks
 ##   wait               our pick made and the rivals still choosing
 ##   page/<key>         a page of that sheet on a small PC: ratings or season
 ##   pickme             Pick for me, with the night's stage when motion is on
@@ -25,6 +28,9 @@ extends RefCounted
 ##   paged              check every paged list: rows out of their column, words cut or set small, room left empty
 ##   bid/<how>          (before open:draft) a rival's bid on our father-son: match, short, nopick or academy
 ##   bidnews/<n>        n bids that touched our club, told at once
+##   bidtold            the last bid of the night told (after bid/short or bid/nopick and open:draft)
+##   part/<key>         the scouting page's part on a small PC at the largest text: list or class
+##   moved              (before open:scouting) both reads of everyone listed were wider when they went on
 ##   meeting            the recruiting panel before the draft
 ##   beat/<k>           our k-th pick read out on the stage (beat/<k>/plain without the drawn scene)
 ##   rookie/<kind>      the Rookie Draft waiting on us, over the hub: "", or youth (a challenge that bars the older)
@@ -44,11 +50,17 @@ static func run(walk: SceneTree, state: String) -> void:
 	match a[0]:
 		"night": _night(walk, int(arg))
 		"nightend": _night(walk, 99)
+		"logged": await _logged(walk)
 		"league": await _league(walk, int(arg))
 		"leagueend": await _league_end(walk, arg)
 		"list": _list(walk, int(arg))
 		"clubs": await _clubs(walk, arg)
 		"first": await _first(walk, arg)
+		"opening": await _opening(walk)
+		"upto":
+			walk.scene.set("_shown_upto", int(arg))
+			walk.scene.call("_refresh_shown")
+			await _wait(walk, 6)
 		"look":
 			(walk.scene.find_child("Choose_" + arg, true, false) as Button).pressed.emit()
 			await _wait(walk, 10)
@@ -98,6 +110,18 @@ static func run(walk: SceneTree, state: String) -> void:
 		"paged": _paged(walk)
 		"bid": await _bid(walk, arg)
 		"bidnews": await _bid_news(walk, int(arg))
+		"bidtold":
+			walk.scene.set("_bids_said", maxi(0, walk.gs.draft.bids.size() - 1))
+			walk.scene.call("_bid_if_due")
+			await _wait(walk, 8)
+		"part":
+			(walk.scene.find_child("ScoutPart_" + arg, true, false) as Button).pressed.emit()
+			await _wait(walk, 8)
+		"moved":
+			for e: Dictionary in walk.gs.scouting_list:
+				for key in ["overall", "potential"]:
+					var was: Array = e["first"][key]
+					e["first"][key] = [int(was[0]) - 3, int(was[1]) + 3]
 		"meeting":
 			walk.scene.call("_show_meeting")
 			await _wait(walk, 8)
@@ -105,6 +129,14 @@ static func run(walk: SceneTree, state: String) -> void:
 		"rookie": await _rookie(walk, arg)
 		"spots": await _spots(walk, arg)
 		"topup": await _top_up(walk, int(arg))
+		"midseason":
+			var gs = walk.gs
+			for p in (gs.draftee_pool as Array).slice(0, 14):
+				p["draft_year"] = gs.season_year - 1
+			gs.midseason = {"year": gs.season_year, "carnival": [], "carnival_seen": true, "order": [gs.my_club], "next": 0, "picks": [], "done": false}
+		"small":   # the longest a man's card says: a small defender
+			var man: Dictionary = load("res://scripts/state/MidseasonDraft.gd").pool(walk.gs)[1]
+			man.merge({"role": "DEF", "role2": "", "height_cm": 176}, true)
 		"measure": _measure()
 		"heights": _heights(walk.scene.find_child(arg, true, false) as Control, 0)
 		"wide": _wide_chain(walk.scene.find_child(arg, true, false) as Control if arg != "" else walk.scene as Control)
@@ -131,6 +163,26 @@ static func _night(walk: SceneTree, mine: int) -> void:
 			break
 		d.pick_for_me()
 		made += 1
+
+
+## The log's newest picks as they read after bids: ours and another club's matched, and one of ours let
+## go again. (on the open draft)
+static func _logged(walk: SceneTree) -> void:
+	var d = walk.gs.draft
+	var mine := []
+	var theirs := []
+	for e in d.pick_history:
+		(mine if str(e["club"]) == d.user_club else theirs).append(e)
+	for e in [mine[-1], theirs[-1]]:
+		e["matched"] = true
+	mine[-1]["bid_by"] = "NTH"
+	theirs[-1]["bid_by"] = "WBD"
+	theirs[-2]["matched"] = true
+	theirs[-2]["bid_by"] = "NTH"
+	if mine.size() > 1:
+		mine[-2]["released"] = true
+	walk.scene.call("_refresh_history")
+	await _wait(walk, 10)
 
 
 static func _draft_for_league(walk: SceneTree) -> void:
@@ -317,6 +369,23 @@ static func _first(walk: SceneTree, kind: String) -> void:
 	await _open_draft(walk)
 
 
+## What Start the draft does, without its loading screen; then the recruiting panel is closed.
+static func _opening(walk: SceneTree) -> void:
+	walk.scene.call("_close_first_offseason")
+	for i in 900:
+		await walk.process_frame
+		if not bool(walk.scene.call("rivals_running")):
+			break
+	var done := walk.scene.find_child("MeetingDone", true, false) as Button
+	if done != null:
+		done.pressed.emit()
+		await _wait(walk, 6)
+	walk.scene.call("_finish_night")
+	await _wait(walk, 10)
+	print("OPENING ", walk.gs.draft.pick_history.size(), " made, matched ",
+			walk.gs.draft.pick_history.filter(func(e): return bool(e.get("matched", false))).map(func(e): return int(e["pick"])))
+
+
 static func _combine(walk: SceneTree, a: PackedStringArray) -> void:
 	var ui: Node = walk.scene
 	if ui.get("_combine") == null or not is_instance_valid(ui.get("_combine")):
@@ -334,8 +403,94 @@ static func _combine(walk: SceneTree, a: PackedStringArray) -> void:
 	await _wait(walk, 6)
 
 
+## Words that run out of the card or the button they are on: containers inside a button do not push it
+## wider, so nothing else says so.
+static func _in_card(c: Control, font: Font, fs: int, where: String) -> void:
+	var words: String = c.text if c is Label else ""
+	if words == "":
+		return
+	var card: Node = c.get_parent()
+	while card != null and not (card is PanelContainer or card is BaseButton or card is ScrollContainer):
+		card = card.get_parent()
+	if card == null or card is ScrollContainer:   # a page that scrolls: what is past its foot is on its way
+		return
+	var at: Rect2 = c.get_global_rect()
+	var ends := at.end.x
+	if c.autowrap_mode == TextServer.AUTOWRAP_OFF and c.horizontal_alignment == HORIZONTAL_ALIGNMENT_LEFT:
+		ends = at.position.x + minf(at.size.x, font.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x)
+	var edge: Rect2 = (card as Control).get_global_rect()
+	if ends > edge.end.x + 0.6 or at.position.x < edge.position.x - 0.6 or at.end.y > edge.end.y + 1.0:
+		print("LAP card '%s' %s ends at %.0f, card %s  %s" % [words.left(30), at, ends, edge, where])
+
+
+## Every word on the page against the room it has: a line cut or set small, a word wider than the
+## paragraph it is in (it breaks in the middle), a button's or a search's words cut, and a
+## heading of my own lists with nothing under it.
+static func _words(walk: SceneTree) -> void:
+	var view: Rect2 = walk.root.get_visible_rect()
+	for c in walk.scene.find_children("*", "Control", true, false):
+		if not c.is_visible_in_tree() or not view.intersects(c.get_global_rect()):
+			continue
+		var where := str(walk.scene.get_path_to(c)).right(60)
+		var font: Font = c.get_theme_font("font")
+		var fs: int = c.get_theme_font_size("font_size")
+		_in_card(c, font, fs, where)
+		if c is Label:
+			if c.text == "":
+				continue
+			if c.get("_small") != null and int(c.get("_small")) > 0:
+				print("SMALL word '%s' set at %d  %s" % [c.text.left(40), int(c.get("_small")), where])
+			if c.autowrap_mode == TextServer.AUTOWRAP_OFF:
+				# A line that trims shows its "..." as soon as it is a hair too long; no allowance there.
+				var need: float = font.get_string_size(c.text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+				var spare := 1.0 if c.text_overrun_behavior == TextServer.OVERRUN_NO_TRIMMING and not c.clip_text else 0.0
+				if need > c.size.x + spare and not "\n" in c.text:
+					print("CUT word '%s' needs %.0f has %.0f  %s" % [c.text.left(40), need, c.size.x, where])
+			else:
+				# A dot between two facts that the line breaks after.
+				var dot: int = c.text.find(" · ")
+				while dot >= 0:
+					if c.get_character_bounds(dot + 3).position.y > c.get_character_bounds(dot + 1).position.y + 2.0:
+						print("DOT hangs '%s'  %s" % [c.text.replace("\n", "/").left(60), where])
+						break
+					dot = c.text.find(" · ", dot + 1)
+				for word in c.text.replace("\n", " ").split(" ", false):
+					var wide: float = font.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+					if wide > c.size.x + 0.5:
+						print("CUT word '%s' of '%s' needs %.0f has %.0f  %s" % [word, c.text.left(30), wide, c.size.x, where])
+						break
+		elif c is LineEdit:
+			var said: String = c.text if c.text != "" else c.placeholder_text
+			var free: float = c.size.x - c.get_theme_stylebox("normal").get_minimum_size().x
+			var need: float = font.get_string_size(said, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+			if need > free + 0.5:
+				print("CUT search '%s' needs %.0f has %.0f  %s" % [said, need, free, where])
+		elif c is Button and c.text != "":
+			var free: float = c.size.x - c.get_theme_stylebox("normal").get_minimum_size().x
+			if c is OptionButton:
+				free -= c.get_theme_icon("arrow").get_width() + c.get_theme_constant("h_separation")
+			var need: float = font.get_string_size(c.text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+			if need > free + 1.0:
+				print("CUT button '%s' needs %.0f has %.0f  %s" % [c.text.left(40), need, free, where])
+			elif not c is OptionButton and not c.has_meta("tab") and c.size.x - need < 8.0:
+				print("NEAR button '%s' %.0f in %.0f  %s" % [c.text.left(40), need, c.size.x, where])
+	# Figures that share a strip: one with less room than its words need runs into the next.
+	for cells in walk.scene.find_children("Figures", "Container", true, false):
+		for c: Control in cells.get_children():
+			if cells.is_visible_in_tree() and c.size.x < c.get_combined_minimum_size().x - 0.5:
+				print("LAP figures '%s' needs %.0f has %.0f  %s" % [str(c.get_child(1).get("text")), c.get_combined_minimum_size().x,
+						c.size.x, str(walk.scene.get_path_to(cells)).right(60)])
+	for box in walk.scene.find_children("*", "Container", true, false):
+		if not box.has_method("next_page") or not box.is_visible_in_tree():
+			continue
+		var seen: Array = box.rows().filter(func(r): return r.visible)
+		if not seen.is_empty() and seen[-1].has_meta("with_next") and box.first + box.shown < box.total:
+			print("LAP heading %s: '%s' is the last thing on its page" % [box.name, seen[-1].name])
+
+
 ## What the walk's own checks pass over, for these lists clip what they hold.
 static func _paged(walk: SceneTree) -> void:
+	_words(walk)
 	var K = load("res://scripts/ui/UiKit.gd")
 	var wide: bool = walk.root.get_visible_rect().size.x >= 900.0
 	for box in walk.scene.find_children("*", "Container", true, false):
