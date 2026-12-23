@@ -95,10 +95,20 @@ measured them (0.36 to 0.45 of the speed down goes sideways from 20 to 45 degree
 | Goes on at | 6.6 m/s | 5.2 m/s | 6.4 m/s |
 | Then | hugs the grass, an end digs in, up to 0.6 m | each hop lower than the last | hugs the grass, then kicks up by how it lies |
 
-Each hop after the first costs it 6.3 m/s for every second of it, as rolling does (director, 9 December). It still kicks off
-to the side as Cross's did, or a high ball would end up hopping on the one spot.
-On the film the ball lost about 3.4 m/s a second between its first bounce and the kick-up, so 6.3 may stop a ball short. One
-ball is not enough to say.
+After its first bounce each touch costs it pace by how hard the grass pushes it up: 6.3 m/s for every 9.8 of push, so 6.3 a
+second hopping as well as rolling (director, 9 December). It still kicks off to the side as Cross's did, or a high ball would
+end up hopping on the one spot. The touch it does not come up off takes only what its grip can, and it runs out along the
+grass from there. Taken all at once as it landed, the same loss had 12 kicks in 82 land moving (one at 5.6 m/s) and lie
+dead still a moment later, the very thing the director complained of.
+
+| Going along the grass at | Stops, by 6.3 alone | Stops, in the game |
+|---|---|---|
+| 6 m/s, pushed flat | 2.9 m on | 2.9 m on |
+| 6 m/s, hopping | 2.9 m on | 3.6 m on |
+| 13.7 m/s (the league grubber 6.3 comes from, stopped inside 15 m) | 14.9 m on | 17.9 m on |
+
+On the film the ball lost about 3.4 m/s a second between its first bounce and the kick-up. Low kicks now lose that from landing
+to lying still.
 
 The grass that slows it turns it over. That pull is at the grass, under the ball's middle, so it turns the ball over its front
 as well: a ball that comes down flat skids for about 0.2 s, then goes over its end and tumbles on. Up to 4.85 rad/s for each
@@ -109,12 +119,12 @@ What a kick nobody touches does now (a drop punt landing on flat grass; which wa
 
 | Kick | In the air | Lands going on at | Highest hop | Stops |
 |---|---|---|---|---|
-| Low, 20 m | 1.2 s | 11 m/s | 0.8 m | 12 m on |
-| Low, 30 m | 1.7 s | 11 m/s | 0.7 m | 11 m on |
+| Low, 20 m | 1.2 s | 11 m/s | 0.8 m | 14 m on |
+| Low, 30 m | 1.7 s | 11 m/s | 0.7 m | 12 m on |
 | Low, 40 m | 2.2 s | 10 m/s | 0.8 m | 10 m on |
 | High, 30 m | 2.8 s | 3 m/s | 1.6 m | 5 m on |
 | High, 40 m | 3.3 s | 3 m/s | 0.9 m | 3 m on |
-| High, 46 m | 3.6 s | 7 m/s | 1.1 m | 6 m on |
+| High, 46 m | 3.6 s | 7 m/s | 1.1 m | 7 m on |
 
 Over 81 lengths from 30 to 50 m, the first hop off a high kick is most often 1.1 m (0.7 to 1.7 for eight in ten, 2.0 at
 most); off a low one 0.7 m. Before the fast landing was counted, high kicks hopped 3.6 m, and none as low as Port's.
@@ -138,8 +148,9 @@ let one through that stopped nearly dead. So each kick is now held to its own la
 That is pace / 6.3 and pace squared / 12.6, with nothing faster held to more than the one landing measured on film. Akermanis's
 ball lost only 3.4 m/s a second, so a real one goes on longer than this, never shorter. Ours do: 2.0 s, 2.9 s and 2.1 s or more.
 
-How soft must its stop be? Rolling, it eases to nothing. Off a last hop of a few centimetres it lands and lies there, from
-0.7 m/s at the most: the 6.3 m/s a second for the time it was in the air. The old limit of 0.5 m/s was ours too.
+How soft must its stop be? A quarter of a second before it is still it may go no faster than 6.3 m/s a second takes off it in
+that time, 1.6 m/s, after every kick and spill. The test used to let a ball land off its last hop and lie there, so it passed
+the dead stop above.
 
 ## Into his hands
 

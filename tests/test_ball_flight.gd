@@ -12,6 +12,7 @@ const DT := 1.0 / 60.0
 ## m/s a rolling ball loses each second (director 9 Dec 2026), and the pace the one landing measured on film went on at
 ## (Akermanis 2005, docs/research/BALL_FLIGHT.md): nothing faster is held to more than that one showed.
 const ROLL_SLOWS := 6.3
+const EASES := 0.25
 const FILMED_ON := 6.6
 
 var failures: Array[String] = []
@@ -98,7 +99,7 @@ func _test_it_bounces_and_rolls() -> void:
 			hops += int(rows[i].z > rows[i - 1].z and rows[i].z >= rows[i + 1].z and rows[i].z > 0.2 and i * DT > p.lands())
 		_check(hops >= 2, "%s: it bounces again and again (%d times over 0.2 m)" % [up, hops])
 		_check(p.stops() - p.lands() > 1.5, "%s: it is %.1f s stopping after it lands" % [up, p.stops() - p.lands()])
-		_check(_eases_to_a_stop(p), "%s: it rolls to a stop (its last step but one at %.2f m/s)" % [up, _before_it_stops(p)])
+		_check(_eases_to_a_stop(p), "%s: it rolls to a stop (at %.2f m/s a quarter of a second before)" % [up, _before_it_stops(p)])
 		_check(_lowest(p) > 0.05, "%s: it never goes into the grass (its middle %.2f m up at its lowest)" % [up, _lowest(p)])
 
 
@@ -136,10 +137,10 @@ func _test_the_grass_turns_it_over() -> void:
 	var pushed := BallPath.rolled(Vector2.ZERO, BallPath.BALL_R, Vector2(8, 0), 1.6)
 	var began := INF
 	for i in int(pushed.stops() / DT):
-		if _turning(pushed, i * DT) > 10.0:
+		if pushed.at(i * DT).z > BallPath.BALL_R + 0.03:
 			began = i * DT
 			break
-	_check(began < 0.3, "pushed along the grass it is going over its ends after %.2f s" % began)
+	_check(began < 0.3, "pushed along the grass it is up on its end after %.2f s" % began)
 	# Let go as the ball on film was, it comes off the grass tumbling as that one did.
 	for tilt in [-40, -30, 20, 30, 40]:
 		var a := deg_to_rad(tilt)
@@ -148,6 +149,8 @@ func _test_the_grass_turns_it_over() -> void:
 		_check(turns > 18.0 and turns < 40.0, "let go at %d degrees it comes off the grass at %.0f rad/s (32 on film)" % [tilt, turns])
 	for high in [false, true]:
 		var longest: Array[float] = []
+		var dead := 0
+		var fastest := 0.0
 		for n in 41:
 			var d := 30.0 + 0.5 * n
 			var p := BallPath.flown(Vector2.ZERO, 1.0, Vector2(d, 0), BallPath.BALL_R, BallPath.up_secs(d, 48.0) if high else BallPath.low_secs(d),
@@ -159,7 +162,11 @@ func _test_the_grass_turns_it_over() -> void:
 				held = held + DT if turns < 5.0 and p.pace(i * DT).length() > 1.5 else 0.0
 				worst = maxf(worst, held)
 			longest.append(worst)
+			dead += 0 if _eases_to_a_stop(p) else 1
+			fastest = maxf(fastest, _before_it_stops(p))
 		longest.sort()
+		_check(dead == 0, "%s kicks: %d of 41 land moving and are still at once (%.1f m/s a quarter of a second before, at most)"
+				% ["high" if high else "low", dead, fastest])
 		# (One in ten or so comes off its first bounce standing up and hardly turning, as real ones do.)
 		_check(longest[34] < 0.3, "%s kicks: five in six are never longer than %.2f s going on without turning over" % ["high" if high else "low", longest[34]])
 
@@ -235,7 +242,7 @@ func _test_a_loose_ball_stops_where_the_play_has_it() -> void:
 				var to := Vector2(5, 5) + Vector2(d, 0).rotated(2.0)
 				var p := BallPath.rolled(Vector2(5, 5), h, to, secs, MatchDirector._knock_axis(int(d), 1))
 				_check(p.stop().distance_to(to) < 0.05, "%.1f m from %.1f up: it stops %.2f m off" % [d, h, p.stop().distance_to(to)])
-				_check(_eases_to_a_stop(p) and _lowest(p) > 0.05, "...easing to it (%.2f m/s just before), out of the grass" % _before_it_stops(p))
+				_check(_eases_to_a_stop(p) and _lowest(p) > 0.05, "...easing to it (%.2f m/s a quarter of a second before), out of the grass" % _before_it_stops(p))
 	var still := BallPath.let_go(Vector2.ZERO, 1.0, Vector3.ZERO, MatchDirector._knock_axis(3))
 	# Off the turf test (0.6 m back from 2 m at the least) one dropped from 1 m comes back 0.27 m, a hop of 0.47 s.
 	_check(still.lands() > 0.35 and still.lands() < 0.5 and still.stops() > still.lands() + 0.47,
@@ -457,16 +464,12 @@ func _lowest(p: BallPath) -> float:
 	return low
 
 
-## Whether nothing stops it but the grass: it loses 6.3 m/s for each second it rolls, and as much for each second of a hop
-## as it lands (director 9 Dec 2026), so off a last hop of a few centimetres it stops from a slow walk, never from more.
+## Whether nothing stops it but the grass it runs out along: 6.3 m/s each second (director 9 Dec 2026), so it is no faster
+## than that takes off it in the quarter of a second before it is still. (A quarter of a second of the match, 9 pictures.)
 func _eases_to_a_stop(p: BallPath) -> bool:
-	var hops := p.bounces(0.0)
-	var air := 0.0
-	if hops.size() > 1 and p.stops() - float(hops[-1]["t"]) < 1.5 * BallPath.STEP:
-		air = float(hops[-1]["t"]) - float(hops[-2]["t"])   # it lands off that hop and lies there
-	return air < 0.2 and _before_it_stops(p) <= ROLL_SLOWS * (air + 2.0 * BallPath.STEP) + 0.01
+	return _before_it_stops(p) <= ROLL_SLOWS * EASES + 0.05
 
 
-## How fast it is going just before it stops, m/s.
+## How fast it is going a quarter of a second before it is still, m/s.
 func _before_it_stops(p: BallPath) -> float:
-	return p.pace(p.stops() - 2.0 * BallPath.STEP).length()
+	return p.pace(p.stops() - EASES).length() if p.stops() > EASES else 0.0

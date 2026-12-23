@@ -122,8 +122,11 @@ func _keep_clear(off: float) -> void:
 	var way := 1.0 if int(director.tokens[men["A"]]["side"]) == 0 else -1.0
 	var a := (KICKS[kick]["from"] as Vector2) * way
 	var b := a + ((KICKS[kick]["to"] as Vector2) * way - a) * 1.5
+	var part := [int(men["A"])]
+	for k: String in KICKS[kick]["men"]:
+		part.append(int(men[k]))
 	for t: Dictionary in director.tokens:
-		if int(t["id"]) in men.values():
+		if int(t["id"]) in part:
 			continue
 		var spot: Vector2 = t["pending"]
 		var on := Geometry2D.get_closest_point_to_segment(spot, a, b)
