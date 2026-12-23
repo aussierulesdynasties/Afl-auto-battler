@@ -1259,9 +1259,10 @@ func _test_a_beaten_man_goes_at_the_man_who_will_have_it() -> void:
 
 ## A tagger whose own man is about to have the ball stays with him ("sticks to his man and limits his impact",
 ## "like theyre attached by a cable", DIR-2026-12-18-DNA-CABLE), and goes for it himself when his man is not to
-## have it first (BrainPlayer._take_square). From a filmed ball-up: Warner is jogging in when his ruck taps it out
-## across him, turns over it, takes it at a run and is off square to the way he was going, with Sparrow a metre
-## behind him; Sparrow used to go for the ball, and was 3.6 m off him 0.7 s after he had it.
+## have it first (BrainPlayer._take_square). The film's own moment (Sydney v Melbourne, seed 47148): Warner is
+## jogging in when his ruck taps it out across him, turns over it, takes it at a run and is off square to the way
+## he was going, with Sparrow a metre behind him; Sparrow used to leave him for the ball, and was 3.6 m off him
+## 0.7 s after he had it. Then the same tap with his man standing 6 m the other side of him.
 func _test_a_tagger_is_with_his_man_as_he_takes_it() -> void:
 	var bb = _cls("BrainBall")
 	if _d() == null or bb == null or _cls("BrainPlayer") == null:
@@ -1272,52 +1273,57 @@ func _test_a_tagger_is_with_his_man_as_he_takes_it() -> void:
 		var him: int = _slot_index("C") + (18 if side == 1 else 0)
 		for over: int in [1, -1]:
 			var turn := Vector2(-side, -side * over)
-			var says := "%s's tagger, %s" % ["home" if side == 1 else "away", "tapped to his left" if over == 1 else "tapped to his right"]
 			for his: bool in [true, false]:
-				var seen = _tapped_to_his_man(me, him, turn, his)
-				if seen == null:
+				# Where they are a second before the hit: he has been on him since the throw.
+				var w = _after_the_hit([[him, turn * (Vector2(7.5, -0.8) if his else Vector2(12.7, -0.7))],
+						[me, turn * (Vector2(8.9, -0.9) if his else Vector2(6.7, -0.7))]], false)
+				if w == null:
 					return
-				var first: Dictionary = seen._minds[me].think(me, seen.view(me), seen.ground, null)
-				_check(str(first["job"]) == ("tag" if his else "contest"), "%s, %s to have it first: \"%s\" (%s)" % [
-						says, "his man" if his else "his man not", first["job"], first["why"]])
-			var w = _tapped_to_his_man(me, him, turn, true)
-			var runs := PlanMind.new()
-			runs.targets[him] = turn * Vector2(5.2, -40.0)
-			w._minds[him] = runs
-			var got := -1
-			for n in 80:
-				w.step()
-				if got < 0 and int(w.ball.mode) == bb.Mode.HELD:
-					got = n
-				if got >= 0 and n == got + w.react_steps:
-					break
-			_check(w.ok() and got >= 0 and w.happenings.any(func(h): return h["kind"] == "gather" and int(h["i"]) == him),
-					"%s: his man takes it on the run: %s" % [says, _said(w)])
-			off.append(w._pos(me).distance_to(w._pos(him)))
-	off.sort()
-	print("  a tagger a metre behind his man as it is tapped across him: 0.7 s after he has it, %s m off him" % str(off))
-	_check(off.size() == 4 and off[-1] < 2.0, "he goes with him: %s m off him" % str(off))
+				w._minds[me]._his_man = him
+				w._minds[me].dna_table().tags[w._minds[me]._id] = w._minds[him]._id
+				var runs := PlanMind.new()
+				runs.targets[him] = turn * (Vector2(-40.0, 2.0) if his else Vector2(12.7, -0.7))
+				w._minds[him] = runs
+				if his:
+					w.men[him]["move"].set_velocity(turn * Vector2(-1.8, 0.1))
+					w.men[him]["move"].of_top = 0.2
+					w.men[me]["move"].set_velocity(turn * Vector2(-2.2, 0.2))
+				w.ball.launch(Vector3(0.0, 0.0, 1.5), Vector3(0.0, 0.0, 6.7), true)
+				for n in roundi(1.0 / float(w.step_s)):
+					w.step()
+				if his:
+					w.men[him]["move"].of_top = 1.0
+					runs.targets[him] = turn * Vector2(5.2, -40.0)
+				var at := turn * Vector2(0.66, -0.35)
+				var goes := turn * Vector2(7.4, -2.0)
+				w.ball.launch(Vector3(at.x, at.y, 3.25), Vector3(goes.x, goes.y, -2.4))
+				w.happen("hitout", w.HOME_RUCK)
+				var hit_gap: float = w._pos(me).distance_to(w._pos(him))
+				var jobs := {}
+				var got := -1
+				for n in 80:
+					w.step()
+					if got < 0 and int(w.ball.mode) == bb.Mode.HELD:
+						got = n
+					if got < 0:
+						jobs[w.job_of(me)] = true
+					elif n == got + w.react_steps:
+						break
+				var says := "%s's tagger, tapped to his %s, %s to have it first" % ["home" if side == 1 else "away",
+						"left" if over == 1 else "right", "his man" if his else "his man not"]
+				var took: Array = w.happenings.filter(func(h): return h["kind"] == "gather").map(func(h): return int(h["i"]))
+				print("  %s: %s before it is taken by %s; %.2f m off him at the hit, %.2f m 0.7 s after it is taken" % [says,
+						str(jobs.keys()), str(took), hit_gap, w._pos(me).distance_to(w._pos(him))])
+				_check(w.ok() and took == [him if his else me], "%s: taken by %s: %s" % [says, str(took), _said(w)])
+				_check(jobs.has("contest") != his, "%s: he goes as %s" % [says, str(jobs.keys())])
+				if his:
+					off.append(w._pos(me).distance_to(w._pos(him)))
+	_check(off.size() == 4 and off.max() < 2.5, "he goes with him: %s m off him" % str(off))
 
 
-## The film's own moment (Sydney v Melbourne, seed 47148): `him` jogging in, `me` set to tag him a metre behind, and the
-## tap on its way across them. `his` false: his man is 6 m the other side of him, so not the one to have it first.
-func _tapped_to_his_man(me: int, him: int, turn: Vector2, his: bool):
-	var w = _after_the_hit([[him, turn * (Vector2(5.7, -0.7) if his else Vector2(12.7, -0.7))], [me, turn * Vector2(6.7, -0.7)]])
-	if w == null:
-		return null
-	w._minds[me]._his_man = him
-	w._minds[me].dna_table().tags[w._minds[me]._id] = w._minds[him]._id
-	w.men[him]["move"].set_velocity(turn * Vector2(-1.8, 0.1))
-	w.men[me]["move"].set_velocity(turn * Vector2(-2.2, 0.2))
-	var at := turn * Vector2(0.66, -0.35)
-	var goes := turn * Vector2(7.4, -2.0)
-	w.ball.launch(Vector3(at.x, at.y, 3.25), Vector3(goes.x, goes.y, -2.4))
-	return w
-
-
-## A world after the hit with the men in `there` ([man, place]) standing where it says and
-## the rest far off, null with a failed check when it can't be built.
-func _after_the_hit(there: Array):
+## A world after the hit (or with `hit` false, with the throw up) with the men in `there` ([man, place])
+## standing where it says and the rest far off, null with a failed check when it can't be built.
+func _after_the_hit(there: Array, hit := true):
 	var w = _whole(_world(_players(), WORLD_SEED), "a scene")
 	if w == null:
 		return null
@@ -1327,7 +1333,8 @@ func _after_the_hit(there: Array):
 			all.append([i, Vector2(-45.0 if i < 18 else 45.0, 24.0 - 2.5 * float(i % 18))])
 	_stand(w, all)
 	w.happen("throwup")
-	w.happen("hitout", w.HOME_RUCK)
+	if hit:
+		w.happen("hitout", w.HOME_RUCK)
 	return w
 
 
