@@ -142,10 +142,19 @@ A mark that is not contested and tops out under 9 m is taken on the chest. The k
 last three pictures it was pulled down a metre into his hands and went from 13 to 32 m/s; the old match view did the same. It is now
 aimed at his chest (1.3 m) and only what his hands are out by is made up: it comes in at 15 to 18 m/s.
 
+## At the fence
+
+The ball comes back off the ring of signs, which stands a metre in front of the fence at every ground (`GroundModels.signs_r`,
+the traced fence where there is one). Over their top (0.9 m) it is in the crowd and drops.
+
 ## Filming it
 
 At 30 pictures a second and the match's pace (1.65 times real) a ball turning at 26 rad/s goes round 82 degrees between pictures.
 An oval is the same both ends, so every second picture looks alike and a tumbling ball seems to slide on its side. Film it at 60.
+
+The old match view held a kick up until the next man could reach it, to three times its usual time. Staged with that man far away it
+flew 41 m high, which no kick in the recorded match did (45 m kicks: 5.8 m typical, 17.5 m the most). A "before" film needs him near,
+or a kick he has no part in: a shot at goal.
 
 ## How high, by the angle off the boot
 
