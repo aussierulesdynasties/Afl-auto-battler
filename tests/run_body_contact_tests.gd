@@ -9,6 +9,10 @@ extends SceneTree
 
 const Ran := preload("res://tests/functions_ran.gd")
 const DT := 1.0 / 60.0
+## Pictures looked at to see that the run is on a fixed clock (_on_the_clock), after the first few: the engine's own
+## clock is uneven for four pictures as it starts, fixed or not.
+const CLOCK := 60
+const STARTING := 10
 const FRAMES := 190
 const PART := 110
 const LEAN := 0.45
@@ -156,6 +160,9 @@ func _initialize() -> void:
 
 func _run() -> void:
 	await process_frame
+	if not await _on_the_clock():
+		quit(1)
+		return
 	_stage()
 	# The ground turns round as the ends change: a push has to go the right way at both.
 	for sign: float in [1.0, -1.0]:
@@ -195,6 +202,23 @@ func _check(condition: bool, message: String) -> void:
 	if not condition:
 		_failures.append("%s, %s" % [_end, message])
 		push_error("%s, %s" % [_end, message])
+
+
+## Every picture is 1/60 s and worth the same physics steps. Only --fixed-fps does that. Without it a picture gets as many as the PC
+## finds time for (2.0 to 4.4 on average, 23 Dec 2026), and an arm pressed between two men came out 1.9 to 4.7 cm into his
+## own trunk from run to run; with it, the same to a hundredth of a cm in every run.
+func _on_the_clock() -> bool:
+	var due := roundi(Engine.physics_ticks_per_second * DT)
+	var off := 0
+	for f in range(STARTING):
+		await process_frame
+	for f in range(CLOCK):
+		var before := Engine.get_physics_frames()
+		await process_frame
+		off += int(Engine.get_physics_frames() - before != due or not is_equal_approx(root.get_process_delta_time(), DT))
+	if off > 0:
+		push_error("Body contact tests: not run. %d of %d pictures were not 1/60 s with %d physics steps: start it with --fixed-fps 60, as tools/run_tests.sh does" % [off, CLOCK, due])
+	return off == 0
 
 
 ## 36 men on a plain oval, out of the way until a case wants them.
