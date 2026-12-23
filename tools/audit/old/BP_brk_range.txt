@@ -13,9 +13,8 @@ extends RefCounted
 ## position's duties afresh.
 ##
 ## Where each job sends him:
-## - ruck: his contest moves him (BrainRuckContest). Once the ball has been hit,
-##   or is past both rucks, his role says what he does (below). One with no ruck
-##   role goes at it like a mid (a stand-in, gap S-ruck-next);
+## - ruck: his contest moves him (BrainRuckContest). Once the ball has been hit he plays as anyone would
+##   (below; DIR-2026-12-21-RUCK);
 ## - contest (the mids): at the throw he runs in to the 10 m circle's edge (a
 ##   stand-in: the laws let him in, no source says how far, gap S-mid-run-in), and
 ##   once the ball has been hit he goes at it: to where it will come down, and
@@ -28,8 +27,7 @@ extends RefCounted
 ## - man: goal side of his man, on the line to the middle of the goal he defends,
 ##   going with him as he runs (YC24, DIR-2026-12-11-MANFIRST), at the arm's reach
 ##   a back stands off him at the throw (DIR-2026-12-11-BACKS);
-## - lead: where and when a forward with no role of his own leads is not sourced (gap
-##   F11), so he holds his place and has no job;
+## - lead: where and when a forward leads is not sourced (gap F11), so he holds his place and has no job;
 ## - press: once the other side has the ball, one man goes straight at the man
 ##   with it (ABC15): of those who would, the one of his side who can get a hand on him soonest,
 ##   with him going on as he is going, each man judging it afresh as he thinks, a stand-in, as no
@@ -41,8 +39,8 @@ extends RefCounted
 ##   is sooner, until he has had his go: minding a man with the ball is going at him, the builder's own
 ##   reading. Once the man with it is close enough to kick the
 ##   goal himself the nearest of those in front goes at him as well when that is better than
-##   leaving him alone (_leaves_his_man, DIR-2026-12-23-IN-RANGE). He runs across with the man and
-##   at him with what he has left (BrainMovement._at_place, DIR-2026-12-22-RUN-WITH). His job is
+##   leaving him alone (_leaves_his_man, DIR-2026-12-23-IN-RANGE). He runs flat out, across with the man
+##   and at him with the pace that leaves (BrainMovement._at_place, DIR-2026-12-22-RUN-WITH). His job is
 ##   over once that man no longer has it, and he takes the one his position gives him with the ball
 ##   loose, or with the next man who has it; and once a team-mate can get to him sooner, unless
 ##   backing that man up is worth more than minding his own (_presses): the rest cover;
@@ -92,9 +90,9 @@ extends RefCounted
 ## can miss the men in the clear: then he weighs only what he saw, and the only kick he sees is
 ## the blaze straight at goal (DIR-2026-12-13-KICK).
 ## Running on, he bounces it when the Laws ask him to (Law 18.13(c), DIR-2026-12-22-REAL-RULES:
-## "people have to bounce every so often"), as late as they and his next look round let him, or
-## now when that is worth more: with a man coming, better now than under his hands. Until it is back
-## in his hands he runs on where he was going.
+## "people have to bounce every so often"), as late as they and his next look round let him; or now,
+## when a man would otherwise get to him with it out of his hands and that is worth more. Until it is
+## back in his hands he runs on where he was going.
 ## A Playmaker makes more of running on and of sending it forward on the move ("bursts away
 ## either by hand or foot or with run and carry"); a Contested Bull of the handball to his
 ## playmaker ("handball to the playmaker (daicos)", MIDROLES). With no room to run his run is
@@ -180,7 +178,7 @@ const RUN_LOOKS := 16
 ## How many times over he works out where a running man meets a kick: another setting of the
 ## arithmetic.
 const KICK_PASSES := 6
-## The least chance of getting somewhere first he counts at all: the same.
+## The least chance he counts at all, of getting somewhere first or of changing who does: the same.
 const LEAST_CHANCE := 0.01
 ## The standard normal curve's share below a point, to within 1.5e-7 (Abramowitz and Stegun
 ## 7.1.26): settings of the arithmetic, not football.
@@ -1032,8 +1030,10 @@ func _take_square(view: BrainView) -> void:
 ## - support: the chance his team-mate wins it, times what it adds to have it handballed to him
 ##   where he is rather than kept where it is won (won under pressure when one of theirs is on
 ##   the winner before he can get rid of it, else a loose ball get).
-## Each race goes by the two men's times (_beats). His DNA tilts its own: going in a Contested
-## Bull's and a Mobile Ruck's, the block a Two Way Runner's.
+## Each race goes by the two men's times (_beats). Going in or blocking counts for nothing when it makes
+## next to no difference to who wins it (LEAST_CHANCE), so nobody sets off for a ball he is 30 m from: he
+## runs to be the option. His DNA tilts its own: going in a Contested Bull's and a Mobile Ruck's, the block
+## a Two Way Runner's.
 func _loose_ball(view: BrainView) -> String:
 	var mate := _gets_there_first(view, _side)
 	# The first of theirs to it, and when the next gets there.
@@ -1050,9 +1050,11 @@ func _loose_ball(view: BrainView) -> String:
 	var t_mate := float(met["t"])
 	var swing := _ours("loose", at) + _theirs("loose", at)
 	var p0 := _beats(t_mate, t_opp)
-	var in_too := (_beats(_together(t_mate, float(_gets_to(view, _me)["t"])), t_opp) - p0) * swing
+	var adds := _beats(_together(t_mate, float(_gets_to(view, _me)["t"])), t_opp) - p0
+	var in_too := adds * swing if adds >= LEAST_CHANCE else 0.0
 	var cut := view.pos_of(opp).lerp(at, 0.5)
-	var block := _beats(_time_to(view, _me, cut), _time_to(view, opp, cut)) * (_beats(t_mate, t_next) - p0) * swing
+	adds = _beats(_time_to(view, _me, cut), _time_to(view, opp, cut)) * (_beats(t_mate, t_next) - p0)
+	var block := adds * swing if adds >= LEAST_CHANCE else 0.0
 	var won := "hard" if t_opp - t_mate < _react else "loose"
 	var outlet := p0 * maxf(_ours("directed", view.pos_of(_me)) - _ours(won, at), 0.0)
 	var best := "support"
@@ -1090,17 +1092,21 @@ func _loose_ball(view: BrainView) -> String:
 ##   nothing when his man is the man with it, or beyond the kicking range of the man with it.
 ## A Two Way Runner's DNA makes more of what his going brings ("supporting pressure"), and of nothing else:
 ## one who cannot get there in time does as anyone would, and none goes in to stop a man so deep in his
-## own end that his side is better off held. Asked only of the second soonest of those who would go at
-## him (_goers).
+## own end that his side is better off held. Nobody sets off with next to no chance of getting there
+## (LEAST_CHANCE), however little he leaves behind: a man 20 m off is not backing up a tackle. Asked only of
+## the second soonest of those who would go at him (_goers).
 func _backs_up(view: BrainView) -> bool:
 	var carrier := view.ball_holder
 	var at := view.pos_of(carrier)
 	var strength := float(view.roster[carrier]["strength"])
 	var left := maxf(_any_got_at + _react - view.t, 0.0)
 	var goers := _goers(view)
+	var there := _beats(float(goers[3]), left)
+	if there < LEAST_CHANCE:
+		return false
 	var first := float(view.roster[int(goers[0])]["pressure"])
 	var mine := float(view.roster[_me]["pressure"])
-	var holds := _beats(float(goers[3]), left) * _next_man * mine / (mine + strength)
+	var holds := there * _next_man * mine / (mine + strength)
 	var minded := _theirs("hard", at)
 	var free := minded
 	if _opposite >= 0 and _opposite != carrier:
@@ -1306,7 +1312,7 @@ func _can_be_at(i: int, his: Vector2, off: Vector2, t: float) -> bool:
 	return _can_reach(i, his, off, _reach, t)
 
 
-## The job his position gives him now, if any, with why.
+## The job a back's, a wing's or a forward's position gives him now, if any, with why.
 func _take_job(view: BrainView, here: Vector2) -> void:
 	var theirs := _holding(view)
 	if theirs != 0:
@@ -1319,12 +1325,6 @@ func _take_job(view: BrainView, here: Vector2) -> void:
 	if _duties.has("man"):
 		job = "man"
 		why = "at a ball-up a back minds his man"
-	elif _duties.has("ruck"):
-		job = "contest" if _hit else "ruck"
-		why = "the ball is past him: he goes at it" if _hit else "his side's ruck"
-	elif _duties.has("contest") and _thrown:
-		job = "contest"
-		why = "the ball is thrown up"
 	elif _duties.has("wing_join") and _hit:
 		var near := _comes_down(view).y * here.y > 0.0
 		job = "wing_join" if near else "wing_hold"

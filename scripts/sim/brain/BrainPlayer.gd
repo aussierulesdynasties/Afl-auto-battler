@@ -178,7 +178,7 @@ const RUN_LOOKS := 16
 ## How many times over he works out where a running man meets a kick: another setting of the
 ## arithmetic.
 const KICK_PASSES := 6
-## The least chance of getting somewhere first he counts at all: the same.
+## The least chance he counts at all, of getting somewhere first or of changing who does: the same.
 const LEAST_CHANCE := 0.01
 ## The standard normal curve's share below a point, to within 1.5e-7 (Abramowitz and Stegun
 ## 7.1.26): settings of the arithmetic, not football.
@@ -1128,8 +1128,10 @@ func _take_square(view: BrainView) -> void:
 ## - support: the chance his team-mate wins it, times what it adds to have it handballed to him
 ##   where he is rather than kept where it is won (won under pressure when one of theirs is on
 ##   the winner before he can get rid of it, else a loose ball get).
-## Each race goes by the two men's times (_beats). His DNA tilts its own: going in a Contested
-## Bull's and a Mobile Ruck's, the block a Two Way Runner's.
+## Each race goes by the two men's times (_beats). Going in or blocking counts for nothing when it makes
+## next to no difference to who wins it (LEAST_CHANCE), so nobody sets off for a ball he is 30 m from: he
+## runs to be the option. His DNA tilts its own: going in a Contested Bull's and a Mobile Ruck's, the block
+## a Two Way Runner's.
 func _loose_ball(view: BrainView) -> String:
 	var mate := _gets_there_first(view, _side)
 	# The first of theirs to it, and when the next gets there.
@@ -1146,9 +1148,11 @@ func _loose_ball(view: BrainView) -> String:
 	var t_mate := float(met["t"])
 	var swing := _ours("loose", at) + _theirs("loose", at)
 	var p0 := _beats(t_mate, t_opp)
-	var in_too := (_beats(_together(t_mate, float(_gets_to(view, _me)["t"])), t_opp) - p0) * swing
+	var adds := _beats(_together(t_mate, float(_gets_to(view, _me)["t"])), t_opp) - p0
+	var in_too := adds * swing if adds >= LEAST_CHANCE else 0.0
 	var cut := view.pos_of(opp).lerp(at, 0.5)
-	var block := _beats(_time_to(view, _me, cut), _time_to(view, opp, cut)) * (_beats(t_mate, t_next) - p0) * swing
+	adds = _beats(_time_to(view, _me, cut), _time_to(view, opp, cut)) * (_beats(t_mate, t_next) - p0)
+	var block := adds * swing if adds >= LEAST_CHANCE else 0.0
 	var won := "hard" if t_opp - t_mate < _react else "loose"
 	var outlet := p0 * maxf(_ours("directed", view.pos_of(_me)) - _ours(won, at), 0.0)
 	var best := "support"

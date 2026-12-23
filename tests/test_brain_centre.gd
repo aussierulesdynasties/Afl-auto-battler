@@ -3751,6 +3751,7 @@ func _test_he_goes_across_with_a_man_on_the_run() -> void:
 	for c in [["runs straight past", [[0.0, Vector2(40.0, 0.0)]], Vector2(14.0, 6.0), true],
 			["turns back inside", [[0.0, Vector2(40.0, 0.0)], [1.25, Vector2(25.0, -30.0)]], Vector2(14.0, 6.0), true],
 			["cuts out, then in", [[0.0, Vector2(40.0, 0.0)], [0.75, Vector2(25.0, 20.0)], [1.75, Vector2(40.0, -20.0)]], Vector2(16.0, 0.0), true],
+			["cuts away, then back", [[0.0, Vector2(40.0, 0.0)], [0.5, Vector2(25.0, 20.0)], [1.5, Vector2(40.0, -20.0)]], Vector2(14.0, -4.0), true],
 			["runs away from him", [[0.0, Vector2(40.0, 0.0)]], Vector2(-3.0, 0.0), false]]:
 		for flip in [1.0, -1.0]:
 			var run := func(v: Vector2) -> Vector2: return Vector2(v.x, v.y * flip)

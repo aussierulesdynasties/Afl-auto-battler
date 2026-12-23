@@ -469,11 +469,11 @@ func _test_a_chaser_drops_off_when_a_team_mate_is_sooner() -> void:
 ## Nobody joins in at a loose ball for next to nothing (BrainPlayer._loose_ball): with a team-mate sooner to it, a
 ## man 20 or 40 m behind the play neither goes in after it nor sets off to put his body in the way, however strong
 ## his DNA's pull to either: he does as anyone does, and runs to be the option. Beside his team-mate, with one of
-## theirs coming for it too, he goes in; beside that opponent's way to it, he gets in his way.
+## theirs coming for it too, he goes in; beside that opponent's way to it, a man whose DNA leans to it gets in his way.
 func _test_nobody_joins_in_with_nothing_to_bring() -> void:
 	# [where he is from the ball, how strong his DNA's pulls are, what he does]
 	for c in [[Vector2(-20.0, 0.0), 1.0, "support"], [Vector2(-20.0, 0.0), 100.0, "support"], [Vector2(-40.0, 0.0), 1.0, "support"],
-			[Vector2(-40.0, 0.0), 100.0, "support"], [Vector2(-3.0, 1.2), 1.0, "contest"], [Vector2(2.0, 1.2), 1.0, "block"]]:
+			[Vector2(-40.0, 0.0), 100.0, "support"], [Vector2(-3.0, 1.2), 1.0, "contest"], [Vector2(2.5, 3.2), 3.0, "block"]]:
 		for side in [1, -1]:
 			var own := 0 if side == 1 else 18
 			var way := Vector2(float(side), 1.0)

@@ -453,17 +453,26 @@ func _with_place(dt: float) -> void:
 
 
 ## He goes at a man on the run and need not pull up when he gets there: flat out, across with him so
-## he stays on the same bearing, and at him with all the pace that leaves. When he is short of both,
-## turning with him and picking up pace, his push goes to both.
+## he stays on the same bearing, and at him with all the pace that leaves (DIR-2026-12-22-RUN-WITH). While
+## the man is coming at him, or he does not go across as fast yet, his push goes to getting across with him
+## first, and what is left of it to closing in. Behind a man who has bent away from him he goes across too
+## fast: he turns the pace he has round after him, his push going to both at once, and does not slow
+## down to match him first.
 func _at_place(dt: float) -> void:
+	var by := look_s * 0.5
 	var off := target - pos
 	var gap := off.length()
-	var want := going
-	if gap > 0.0:
-		var line := off / gap
-		var across := (going - line * going.dot(line)).limit_length(top)
-		want = across + line * sqrt(maxf(top * top - across.length_squared(), 0.0))
-	_push((want - vel) / (look_s * 0.5), vel.length(), dt)
+	if gap <= 0.0:
+		_push((going - vel) / by, vel.length(), dt)
+		return
+	var line := off / gap
+	var across := (going - line * going.dot(line)).limit_length(top)
+	var side := (across - (vel - line * vel.dot(line))) / by
+	var closing := (sqrt(maxf(top * top - across.length_squared(), 0.0)) - vel.dot(line)) / by
+	if going.dot(line) < 0.0 or side.dot(across) > 0.0:
+		var left := sqrt(maxf(bend * bend - side.length_squared(), 0.0))
+		closing = clampf(closing, -left, left)
+	_push(side + line * closing, vel.length(), dt)
 
 
 ## He pushes `by` (m/s2) this step, going `s`, as far as his body lets him: on along his line up
