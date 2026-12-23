@@ -2,6 +2,7 @@ extends SceneTree
 ## godot --headless --path . --script tests/run_lead_mark_tests.gd
 ## Run a headless editor import first on a fresh clone to register global classes.
 ## The lead mark clip on one footballer: nothing here is random and no match is played.
+## Seeded by design: it reads one clip on one man; nothing random runs.
 
 
 func _initialize() -> void:

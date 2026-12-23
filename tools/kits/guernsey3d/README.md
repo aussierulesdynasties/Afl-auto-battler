@@ -88,3 +88,9 @@ The scripts are in `smooth/`.
     number and bunched at the groin at a run.
 14. `python smooth/headskin.py SRC DST` painted the grey strap out of the head's skin maps (the brown streak on Geelong's
     shoulders). Only needed again if the head maps are ever exported again.
+15. Arms up, after step 9 on every new cut: the armhole's edge even, the strap lying on the shoulder, and the bare shoulder, armpit and neck smooth beside it:
+    `godot --headless --path . --script tools/kits/guernsey3d/smooth/arms_up.gd -- out DIR CODE,CODE`,
+    `python tools/kits/guernsey3d/smooth/arms_up.py DIR CODE,CODE`, then the first line again with `in` for `out`.
+    Once a cut, and it refuses a second time. It moves cloth only near the armholes and the neck (above 1.55 m), and never the
+    pattern or the colours. Film a man with both arms up, close and at the match's cameras, front and back, after it. Lines that
+    show at the match's cameras and never close up are not the cut's: they are the distance models (`Oval3D._levels`).
