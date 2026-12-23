@@ -192,7 +192,12 @@ class Ground extends Control:
 		draw_colored_polygon(PackedVector2Array([Vector2(x - 1.4 * k, top), Vector2(x + 1.4 * k, top),
 				Vector2(x + 3.2 * k, foot), Vector2(x - 3.2 * k, foot)]), ink)
 		var glow := 184.0 * k
-		draw_texture_rect(GameLogo.light(), Rect2(x - glow / 2.0, top - glow / 2.0, glow, glow), false)
+		var box := Rect2(x - glow / 2.0, top - glow / 2.0, glow, glow)
+		# Inside a page the glow stops at the picture's own edge, where the sky fades into the page.
+		var seen := box.intersection(Rect2(Vector2.ZERO, size)) if _most < INF else box
+		var pic := GameLogo.light()
+		draw_texture_rect_region(pic, seen, Rect2((seen.position - box.position) / glow * pic.get_size(),
+				seen.size / glow * pic.get_size()))
 		draw_rect(Rect2(x - 17.0 * k, top - 8.5 * k, 34.0 * k, 17.0 * k), ink)
 		for r in 2:
 			for c in 4:

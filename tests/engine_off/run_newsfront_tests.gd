@@ -287,7 +287,8 @@ func _test_hub(size: Vector2i, wide: bool) -> void:
 	if wide:
 		var lr := lad.get_global_rect()
 		var cr := card.get_global_rect()
-		_check(absf(cr.position.y - lr.position.y) < 30.0 and cr.position.x >= lr.end.x - 1.0,
+		# This week's opposition and our season stand over it in the column beside the ladder.
+		_check(cr.position.x >= lr.end.x - 1.0 and cr.position.y >= lr.position.y - 1.0 and cr.position.y < lr.end.y,
 				"%s: the front page stands beside the ladder (%s beside %s)" % [tag, cr, lr])
 		var view := Rect2(Vector2.ZERO, Vector2(size.x, size.y - 70))
 		_check(view.encloses(cr) and view.encloses(lr), "%s: ladder and front page are both in view without scrolling (%s, %s)" % [tag, cr, lr])

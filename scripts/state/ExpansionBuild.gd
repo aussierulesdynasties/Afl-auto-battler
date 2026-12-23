@@ -367,7 +367,7 @@ static func card_facts(gs, p: Dictionary, code: String) -> Dictionary:
 ## rule that pays any club for a free agent it wanted and lost.
 static func compensation(gs, p: Dictionary) -> Dictionary:
 	if not gs.comp_tenure_ok(p):
-		return {"after": 0, "line": "He has not been at your club two seasons, so you receive no draft pick."}
+		return {"after": 0, "line": "He has not been with us two seasons, so we receive no draft pick."}
 	var deal := terms(p)
 	var clubs: int = GameDB.active_clubs(int(gs.season_year)).size()
 	var after := Contracts.compensation_after(Contracts.compensation_value(p, int(deal["salary"]), int(deal["years"])), clubs)

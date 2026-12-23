@@ -605,6 +605,9 @@ static func mini(items: Array, my_club: String, on_open: Callable, names := {}, 
 		stories.add_child(lead)
 		for st in page["secondary"]:
 			stories.add_child(_story_block(st, false, true))
+		# Too little room for the lead's own panel: its headline as the others stand.
+		if fits:
+			(stories as UiParts.FitRows).brief(_story_block(page["lead"], false, true))
 	_ignore_mouse(v)
 	return card
 

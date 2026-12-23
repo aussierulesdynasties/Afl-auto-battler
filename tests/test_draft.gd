@@ -1165,10 +1165,10 @@ func _test_rival_says_why() -> void:
 			bad = str(n)
 	_check(all_known, "Every rival pick in a whole draft gives a known reason for each prospect you opened (%d lines) %s" % [d.wanted_news().size(), bad])
 	var first: Dictionary = d.wanted_news()[0] if not d.wanted_news().is_empty() else {}
-	_check(not first.is_empty() and str(first["gap"]) == "one pick before yours",
-			"The first rival pick came one pick before yours, and says so (%s)" % str(first.get("gap", "")))
-	_check(Draft.gap_words(2) == "two picks before yours" and Draft.gap_words(12) == "12 picks before yours",
-			"Picks before yours in words")
+	_check(not first.is_empty() and str(first["gap"]) == "one pick before ours",
+			"The first rival pick came one pick before ours, and says so (%s)" % str(first.get("gap", "")))
+	_check(Draft.gap_words(2) == "two picks before ours" and Draft.gap_words(12) == "12 picks before ours",
+			"Picks before ours in words")
 	# Opened no one: no reasons at all.
 	d = Draft.new(_pool(), ["CAR", "GEE"], 789)
 	d.start_for_user(str(d.draft_order[1]))

@@ -30,7 +30,7 @@ static func open(host: Control, on_done: Callable, pass_line := PASS_PRESEASON) 
 	var v: VBoxContainer = box["body"]
 	Parts.men_head(v, "Rookie Draft",
 			"Round %d, your pick. A player under 21 signs for two seasons, anyone older for one." % RookieList.round_now(GameState),
-			UiParts.stat_strip([["%d of %d" % [RookieList.cat_a_count(GameState.my_list), RookieList.cat_a_spots()], "on the rookie list"],
+			Parts.figures([["%d of %d" % [RookieList.cat_a_count(GameState.my_list), RookieList.cat_a_spots()], "on the rookie list"],
 			[Contracts.money(RookieList.wage(GameState.season_year)), "rookie wage a season"]]))
 	Parts.men_left(v, MidseasonDraft.pool(GameState), "Pick", "RookiePick_",
 			func(id: String) -> void: _choose(host, overlay, id, on_done, pass_line))

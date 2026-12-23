@@ -9,6 +9,7 @@ extends SceneTree
 ## followed the pointer on the way, and not have been rebuilt.
 
 ## The screens' controls, by name, in one place (tests/screens).
+const Tap := preload("res://tests/tap.gd")
 const Hub := preload("res://tests/screens/hub.gd")
 const Selection := preload("res://tests/screens/selection.gd")
 const Sheets := preload("res://tests/screens/sheets.gd")
@@ -443,7 +444,6 @@ func _resize(sc: ScrollContainer, label: String, res: Array) -> void:
 ## clear of the fade, or starts below the edge (director, 2026-11-09), and what
 ## sits below still takes a real tap once scrolled to.
 func _test_hub_fold() -> void:
-	const Tap := preload("res://tests/tap.gd")
 	var tapped := ""
 	for club in ["WBD", "FRE", "COL", "MEL", "SYD", "GEE"]:
 		_state.reset()
@@ -546,27 +546,51 @@ func _test_hub_round1(size: Vector2i) -> void:
 		await process_frame
 	await _settle(8)
 	var hub := current_scene
+	# A PC's home page stands in one view: how the opposition finished is on the match poster, and a
+	# card put off with Later is a line that opens its sheet. A phone's page scrolls to both.
+	var one_view := size.x > 900
 	var found: Array = []
 	_scrollers(hub, found)
-	_check(not found.is_empty(), "%s: the page scrolls" % tag)
-	if found.is_empty():
+	_check(found.is_empty() == one_view, "%s: the page %s" % [tag, "is all in one view" if one_view else "scrolls"])
+	if found.is_empty() and not one_view:
 		return
-	var sc: ScrollContainer = found[0]
+	var sc: ScrollContainer = found[0] if not found.is_empty() else hub.find_children("*", "ScrollContainer", true, false)[0]
 	var bar := sc.get_v_scroll_bar()
 	# The week's opponent line before a game: last year's finish or nothing,
 	# never "no games yet" or a form.
-	var opp: Label = Hub.opp_form_line(self, hub, true)
-	_check(opp != null and opp.text.contains("finished") and opp.text.ends_with("last year"),
-			"%s: the opponent line gives last year's finish (%s)" % [tag, opp.text if opp else "-"])
-	_check(opp == null or (not opp.text.contains("no games yet") and not opp.text.contains("Form")
-			and not opp.text.contains("on the ladder")), "%s: no ladder spot or form before a game (%s)" % [tag, opp.text if opp else "-"])
+	if one_view:
+		var said: Array = []
+		var board: Control = Hub.poster_board(self, hub, true)
+		for l in (board.find_children("*", "Label", true, false) if board != null else []):
+			said.append((l as Label).text)
+		var place: Label = Hub.opp_place(self, board, true) if board != null else null
+		var theirs := str(_state.my_next_opponent().get("code", ""))
+		_check(place != null and said.has("Last year") and place.text == _state.ordinal(_state.last_finish_of(theirs)),
+				"%s: the poster gives the opposition's finish last year (%s)" % [tag, " | ".join(said)])
+		_check(not said.has("Ladder") and not said.has("Form") and not " ".join(said).contains("no games yet"),
+				"%s: no ladder spot or form before a game (%s)" % [tag, " | ".join(said)])
+	else:
+		var opp: Label = Hub.opp_form_line(self, hub, true)
+		_check(opp != null and opp.text.contains("finished") and opp.text.ends_with("last year"),
+				"%s: the opponent line gives last year's finish (%s)" % [tag, opp.text if opp else "-"])
+		_check(opp == null or (not opp.text.contains("no games yet") and not opp.text.contains("Form")
+				and not opp.text.contains("on the ladder")), "%s: no ladder spot or form before a game (%s)" % [tag, opp.text if opp else "-"])
 	var ev: Control = Sheets.event_card(self, 0, hub, true)
+	if one_view:
+		var asks: Control = Hub.waiting_event(self, 0, hub, true)
+		_check(asks != null and sc.get_global_rect().grow(1).encloses(asks.get_global_rect()),
+				"%s: the card waits in a line, in view as the page opens" % tag)
+		var opens: String = await Tap.tap(asks) if asks != null else "missing"
+		await _settle(4)
+		ev = Hub.sheet_event(self, hub, true)
+		_check(opens == "" and ev != null, "%s: a real tap on the line opens the card (%s)" % [tag, opens])
 	_check(ev != null, "%s: the card is on the hub" % tag)
 	if ev != null:
-		var view := sc.get_global_rect()
+		var view := sc.get_global_rect() if not one_view else Rect2(Vector2.ZERO, Vector2(size))
 		_check(ev.get_global_rect().size.y <= view.size.y, "%s: the card is shorter than the page (%d v %d)" % [tag, ev.size.y, view.size.y])
 		# Scroll to the card, then it sits wholly inside the visible page.
-		sc.scroll_vertical = int(ev.get_global_rect().position.y - sc.get_global_rect().position.y + sc.scroll_vertical - 8)
+		if not one_view:
+			sc.scroll_vertical = int(ev.get_global_rect().position.y - sc.get_global_rect().position.y + sc.scroll_vertical - 8)
 		await _settle(3)
 		if OS.get_environment("HUBSHOT") != "":
 			get_root().get_viewport().get_texture().get_image().save_png("%s_%s_%dx%d.png" % [OS.get_environment("HUBSHOT"), "card", size.x, size.y])
@@ -582,6 +606,9 @@ func _test_hub_round1(size: Vector2i) -> void:
 			await _settle(4)
 			_check(bool((_state.week_events[0] as Dictionary).get("resolved", false)),
 					"%s: a real tap on the card's answer answers it" % tag)
+		if one_view:
+			_check(await Hub.close_events(self) == "", "%s: Done closes the answered card" % tag)
+			await _settle(4)
 	# At the end of the page the last ladder row is wholly visible.
 	# (The answer rebuilt the page: take the new one.)
 	# (The answer rebuilt the page: take the new one; a page that now fits has

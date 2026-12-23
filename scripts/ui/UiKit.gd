@@ -488,8 +488,6 @@ class Space:
 
 ## Each position's full word ("Midfield").
 const ROLE_LABEL := {"RUCK": "Ruck", "MID": "Midfield", "DEF": "Defence", "FWD": "Forward"}
-## Each position's three-letter tag.
-const ROLE_SHORT := {"RUCK": "RUC", "MID": "MID", "DEF": "DEF", "FWD": "FWD"}
 ## Each position's colour on its role tag.
 const ROLE_COLOUR := {
 	"DEF": Color("8db9c0"), "MID": Color("9bc69d"),
@@ -1033,7 +1031,7 @@ const CLUB_INKS := {
 	"CAR": ["#6B7CF2", "#F1EEE6"],  # navy lifted to blue, then white
 	"CANB": ["#4FA0F0", "#AA8B5C"],  # ocean blue lifted, then bronze lifted
 	"COL": ["#F1EEE6", "#F1EEE6"],  # black and white: plain text
-	"ESS": ["#EE5A66", "#F1EEE6"],  # red, then white
+	"ESS": ["#F6646E", "#F1EEE6"],  # red, a shade lighter than the pick (#EE5A66), which lifted to read on a card came within 8 of Melbourne's; then white
 	"FRE": ["#B48AF0", "#F1EEE6"],  # purple, then white
 	"GCS": ["#FF6A3D", "#FFDD00"],  # red, then gold
 	"GEE": ["#98C4F0", "#F1EEE6"],  # navy lifted to sky, then white
@@ -2722,7 +2720,10 @@ static func dna_tier_ink(d: Dictionary, surface := AUTO_COLOUR) -> Color:
 ## with an edge in the same ink; a dormant one all in MUTED with "Dormant" for its tier. A tap on a row says how that DNA plays, in the
 ## director's words (TraitLink, PlayerDNA.WORDS). Empty (no children) for a man with none.
 ## `wake` adds, under each dormant row, what wakes it (PlayerDNA.wake_line): the profile's.
-static func dna_block(p: Dictionary, fs := BODY, note_fs := SMALL, wake := false) -> VBoxContainer:
+## A tier stands beside its DNA, one under the other, however wide the block is. `across`: how many
+## stand side by side, what wakes the dormant ones in lines of their own under them all (_dna_wakes);
+## `row_h`: how tall each is.
+static func dna_block(p: Dictionary, fs := BODY, note_fs := SMALL, wake := false, across := 1, row_h := 40.0) -> VBoxContainer:
 	var v := vbox(GAP)
 	v.name = "DNA"
 	var list := PlayerDNA.of(p)
@@ -2730,28 +2731,79 @@ static func dna_block(p: Dictionary, fs := BODY, note_fs := SMALL, wake := false
 		return v
 	# "Football DNA is correct, DNA is just shorthand" (director 18 Dec 2026).
 	v.add_child(section("Football DNA") if fs >= BODY else subhead("Football DNA"))
+	var longest := 0.0
+	for d in list:
+		longest = maxf(longest, BOLD.get_string_size(PlayerDNA.name_of(d), HORIZONTAL_ALIGNMENT_LEFT, -1, px(fs)).x)
+	var grid: GridContainer = null
+	var asleep := list.filter(func(d): return not PlayerDNA.wake_parts(p, d).is_empty()) if wake and across > 1 else []
+	if across > 1:
+		if not asleep.is_empty():
+			v.add_child(_wake_rule(p, asleep, note_fs))
+		grid = GridContainer.new()
+		grid.columns = across if asleep.is_empty() else 1
+		grid.add_theme_constant_override("h_separation", GAP)
+		grid.add_theme_constant_override("v_separation", Space.TIGHT)
+		v.add_child(grid)
 	for d in list:
 		var off := PlayerDNA.dormant(d)
 		var row := hbox(GAP)
+		row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.name = "DNA_" + PlayerDNA.name_of(d).replace(" ", "")
-		row.custom_minimum_size.y = px(40)
+		row.custom_minimum_size.y = px(row_h)
 		var n := lbl(PlayerDNA.name_of(d), fs, MUTED if off else TEXT, not off)
-		n.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		if asleep.is_empty():
+			n.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			n.custom_maximum_size.x = ceilf(longest) + LOOSE_EDGE + Space.COLUMN
+		else:
+			n.custom_minimum_size.x = ceilf(longest) + LOOSE_EDGE + Space.TIGHT
 		n.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		row.add_child(n)
 		var tier := line(PlayerDNA.tier_of(d), fs, dna_tier_ink(d), not off)
 		tier.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		row.add_child(tier)
+		if d in asleep:
+			var stats := str(PlayerDNA.wake_parts(p, d)[0])
+			var wakes := _dna_wake(d, stats.left(1).to_upper() + stats.substr(1), note_fs)
+			wakes.add_theme_color_override("font_color", TEXT)
+			wakes.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			wakes.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			row.add_child(wakes)
 		_edge_row(row, dna_tier_ink(d))
 		TraitLink.tappable(row, PlayerDNA.key(d))
+		if grid != null:
+			grid.add_child(row)
+			continue
 		v.add_child(row)
 		var w := PlayerDNA.wake_line(p, d) if wake else ""
 		if w != "":
-			var wl := lbl(w, note_fs, MUTED)
-			wl.name = "DNAWake_" + PlayerDNA.name_of(d).replace(" ", "")
-			wl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			v.add_child(wl)
+			v.add_child(_dna_wake(d, w, note_fs))
+	# One alone keeps the size it has beside another.
+	if grid != null and grid.columns > 1 and list.size() == 1:
+		var beside := Control.new()
+		beside.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		grid.add_child(beside)
 	return v
+
+
+## What wakes a dormant DNA, in `words`.
+static func _dna_wake(d: Dictionary, words: String, fs: int) -> Label:
+	var l := lbl(words, fs, MUTED)
+	l.name = "DNAWake_" + PlayerDNA.name_of(d).replace(" ", "")
+	return l
+
+
+## The rule the dormant ones of a list share, over the stats each names for itself: the most of it
+## that stands on one line.
+static func _wake_rule(p: Dictionary, asleep: Array, fs: int) -> Label:
+	var ranked := str(PlayerDNA.wake_parts(p, asleep[0])[1])
+	if asleep.any(func(d): return str(PlayerDNA.wake_parts(p, d)[1]) != ranked):
+		ranked = "his line"
+	var says := fit_line(PackedStringArray([
+			"A dormant one wakes when its stats rank in the top third of %s over his last 3 seasons, with 22 games played." % ranked,
+			"A dormant one wakes when its stats rank in the top third of %s over 3 seasons and 22 games." % ranked,
+			"Wakes in the top third of %s for these stats, over 3 seasons and 22 games." % ranked]), fs, MUTED)
+	says.name = "DNAWakes"
+	return says
 
 
 ## Paints an HBoxContainer as a card with an edge in `ink`: the two labels at its ends
@@ -2762,6 +2814,8 @@ static func _edge_row(row: HBoxContainer, ink: Color) -> void:
 		row.draw_rect(Rect2(0, 0, 4, row.size.y), ink))
 	for i in [0, row.get_child_count() - 1]:
 		var box := StyleBoxEmpty.new()
+		box.content_margin_top = Space.THIN
+		box.content_margin_bottom = Space.THIN
 		if i == 0:
 			box.content_margin_left = LOOSE_EDGE
 		else:
@@ -2812,11 +2866,6 @@ static func role_chip(role: String) -> PanelContainer:
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	p.add_child(l)
 	return p
-
-
-## The position tag for player `p`.
-static func role_chip_for(p: Dictionary) -> PanelContainer:
-	return role_chip(Ratings.role_tag(p))
 
 
 ## Near-black on a light colour, else white.
@@ -3269,7 +3318,7 @@ static func fit_ladder(table: Control, room: float) -> void:
 	for c in table.get_children():
 		if not rows.has(c):
 			room -= (c as Control).get_combined_minimum_size().y
-	var least := ceilf(BOLD.get_height(px(BODY))) + Space.THIN
+	var least := ceilf(BOLD.get_height(px(BODY))) + (Space.THIN if text_scale <= 1.2 else Space.HAIR)
 	for r: Control in rows:
 		r.custom_minimum_size.y = clampf(floorf(room / rows.size()), least, float(LADDER_ROWS[0]) * text_scale)
 
@@ -3446,22 +3495,3 @@ static func stake_ink(marker: String) -> Color:
 	if marker.begins_with("Consequence") or marker.begins_with("Cost"):
 		return BAD
 	return label_ink()
-
-
-## A gate's "Gain: ..." or "Consequence: ..." line as a row (the card-stakes pattern):
-## the marker bold in its stake_ink, the sentence beside it in body text. The
-## row is named `node_name`; its sentence label is "Text".
-static func stake_row(line: String, node_name: String) -> Control:
-	var cut := line.find(": ")
-	var item := hbox(Space.CLOSE)
-	item.name = node_name
-	var mk := lbl(line.substr(0, cut + 1) if cut > 0 else "", SECONDARY, stake_ink(line), true)
-	mk.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	mk.autowrap_mode = TextServer.AUTOWRAP_OFF
-	item.add_child(mk)
-	var l := lbl(line.substr(cut + 2) if cut > 0 else line, SECONDARY, TEXT)
-	l.name = "Text"
-	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	item.add_child(l)
-	return item

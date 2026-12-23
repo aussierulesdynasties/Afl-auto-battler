@@ -32,7 +32,7 @@ const STARS := 3
 ## The draft kind a mid-season pick is marked with.
 const KIND := "midseason"
 ## The news line when your pick came up and nobody was left.
-const NOBODY_LEFT_NEWS := "Mid-season rookie draft: nobody was left when your pick came up, so it passed."
+const NOBODY_LEFT_NEWS := "Mid-season rookie draft: nobody was left when our pick came up, so it passed."
 ## Nobody to take from the start: one line, not "no club took a player" and
 ## "nobody was left" side by side.
 const NOBODY_AT_ALL_NEWS := "Mid-season rookie draft: there was nobody to take, so no club made a pick, yours included."

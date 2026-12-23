@@ -286,7 +286,7 @@ func _wanted(line: String) -> bool:
 	var mood := false
 	for m in RR.MOODS.values():
 		mood = mood or line.ends_with(str(m))
-	return line.contains(", their answer to your ") and mood
+	return line.contains(", their answer to our ") and mood
 
 
 ## A side's midfield and ruck energy on the ground (MatchScene._group_energy).

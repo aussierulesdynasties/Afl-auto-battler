@@ -179,11 +179,11 @@ func _test_reads_match_calls() -> void:
 				if not line.begins_with("They played %s" % RivalRead.phrase(_plan(last, opp))):
 					bad.append("match %d Q%d: \"%s\" is not what they played" % [i, q, line])
 				var countered := str((last["why"] as Array)[opp]) == "counter"
-				if countered != line.contains(", their answer to your "):
+				if countered != line.contains(", their answer to our "):
 					bad.append("match %d Q%d: \"%s\" (%s)" % [i, q, line, (last["why"] as Array)[opp]])
 				if countered:
 					var prev: Dictionary = sim.tactics_history[-2]
-					var tail := "their answer to your %s %s." % [RivalRead.phrase(_plan(prev, me)),
+					var tail := "their answer to our %s %s." % [RivalRead.phrase(_plan(prev, me)),
 							RivalRead.in_quarter(int(prev["quarter"]))]
 					if not line.contains(tail) or _plan(last, opp) != str(MatchSim.COUNTER.get(_plan(prev, me), "")):
 						bad.append("match %d Q%d: \"%s\" should end \"%s\"" % [i, q, line, tail])
@@ -270,7 +270,7 @@ func _test_break_words() -> void:
 	_check(_say(RivalRead.played_line("defensive")) == "They played %s." % CoachReport.plan_label("defensive"),
 			"A plain quarter: what they played")
 	_check(_say(RivalRead.played_line("balanced")) == "They played a balanced game.", "A balanced game")
-	_check(_say(RivalRead.played_line("defensive", "attacking", 2)) == "They played %s, their answer to your %s in the second quarter." % [
+	_check(_say(RivalRead.played_line("defensive", "attacking", 2)) == "They played %s, their answer to our %s in the second quarter." % [
 			CoachReport.plan_label("defensive"), CoachReport.plan_label("attacking")], "The counter tail")
 	for mood in RivalRead.MOODS:
 		var m := _say(RivalRead.mood_tail(str(mood)))
