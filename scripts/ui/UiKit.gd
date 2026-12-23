@@ -1456,22 +1456,28 @@ class FitLine extends Label:
 			_full = now
 		var fs := _full
 		var at := -1
+		# A Label trims to whole pixels.
+		var room := floorf(size.x)
 		for i in choices.size():
-			if _wide(choices[i]) <= size.x + 0.5:
+			if _wide(choices[i]) <= room:
 				at = i
 				break
 		var said := choices[at]
 		if at == -1:
-			fs = clampi(floori(_full * size.x / maxf(1.0, _wide(said))), ceili(_full * LEAST), _full)
+			var least := ceili(_full * LEAST)
+			fs = clampi(floori(_full * room / maxf(1.0, _wide(said))), least, _full)
+			# Letters are not in exact proportion at every size: down until the words fit.
+			while fs > least and _wide(said, fs) > room:
+				fs -= 1
 		_small = fs if fs != _full else 0
 		if fs != now:
 			UiKit.set_font_size(self, fs, "font_size", true)
 		if text != said:
 			text = said
 
-	## How wide these words are at its own type size.
-	func _wide(words: String) -> float:
-		return get_theme_font("font").get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, _full).x
+	## How wide these words are at type size `fs`; 0, its own.
+	func _wide(words: String, fs := 0) -> float:
+		return get_theme_font("font").get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, fs if fs > 0 else _full).x
 
 
 ## A FitLine of `choices`, longest first; the longest is its tooltip.

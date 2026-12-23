@@ -176,7 +176,9 @@ func _test_match_sheets(size: Vector2i) -> void:
 		if size.x >= 1280:
 			_one_page(Match.stats_columns(self, ft, true), "full time stats %dx%d" % [size.x, size.y])
 			_wide_sheet(ft, "full time stats %dx%d" % [size.x, size.y], size)
-			_calls_in_view(ft, "full time stats %dx%d" % [size.x, size.y])
+			_stats_in_view(ft, "full time stats %dx%d" % [size.x, size.y])
+			await _turn_to_calls(scene)
+			_calls_in_view(ft, "full time, our calls %dx%d" % [size.x, size.y])
 		else:
 			_phone_scorers(ft, "full time stats %dx%d" % [size.x, size.y])
 	scene.queue_free()
@@ -225,8 +227,8 @@ func _one_page(node: Node, tag: String) -> void:
 		_check(held <= room + 1.0, "%s: score and team numbers fit without scrolling (%d of %d px)" % [tag, int(held), int(room)])
 
 
-## Full time on the Stats tab at 1280x720 over several matches (different seeds and
-## numbers of calls): the calls block is inside the page every time, not one lucky game.
+## Full time at 1280x720 over several matches (different seeds and numbers of calls): the Stats tab
+## and Our calls each fit their page every time, not in one lucky game.
 ## One career: Adelaide's round 1 is made again on each match seed (GameState's own
 ## _build_pending_sim, as a changed side remakes it), so the calls differ (the blocks
 ## print, 229 to 414 px of the 487 px page on 2026-11-14) without a new career a game.
@@ -259,7 +261,9 @@ func _test_calls_seeds(size: Vector2i) -> void:
 		var ft = Match.full_time(self, scene, true)
 		_check(ft != null, "%s %d: full time opens" % [str(pair[0]), int(pair[1])])
 		if ft != null:
-			_calls_in_view(ft, "%s %d full time stats %dx%d" % [str(pair[0]), int(pair[1]), size.x, size.y])
+			_stats_in_view(ft, "%s %d full time stats %dx%d" % [str(pair[0]), int(pair[1]), size.x, size.y])
+			await _turn_to_calls(scene)
+			_calls_in_view(ft, "%s %d full time, our calls %dx%d" % [str(pair[0]), int(pair[1]), size.x, size.y])
 			var calls := Match.calls_readout(self, ft, true) as Control
 			if calls != null:
 				heights[int(calls.size.y)] = true
@@ -268,30 +272,55 @@ func _test_calls_seeds(size: Vector2i) -> void:
 	_check(heights.size() >= 3, "The seeds make calls blocks of different sizes, not one game six times (%s)" % str(heights.keys()))
 
 
-## The whole Stats tab shows at once: the scroll holds no more than it shows, and the
-## "What your calls did" block (heading to last line) lies inside the visible page.
-func _calls_in_view(ft: Node, tag: String) -> void:
-	var calls := Match.calls_readout(self, ft, true) as Control
-	_check(calls != null and calls.is_visible_in_tree(), tag + ": the calls block is on the Stats tab")
-	var sc: Node = Match.match_stats(self, ft, true)
+## Turns full time to Our calls.
+func _turn_to_calls(scene: Node) -> void:
+	scene.set("_ft_tab", "calls")
+	scene.call("_render_ft")
+	await _settle(14)
+
+
+## The scroll `page` sits in, and how much its content holds: [scroll or null, px].
+func _scroll_of(page: Node) -> Array:
+	var sc: Node = page
 	while sc != null and not (sc is ScrollContainer):
 		sc = sc.get_parent()
-	_check(sc != null, tag + ": the Stats tab sits in a scroll")
-	if calls == null or sc == null:
-		return
-	var view := (sc as Control).get_global_rect()
-	var at := calls.get_global_rect()
 	var held := 0.0
-	for ch in sc.get_children():
+	for ch in (sc.get_children() if sc != null else []):
 		if ch is Control and not (ch is ScrollBar):
 			held = maxf(held, (ch as Control).size.y)
+	return [sc, held]
+
+
+## The whole Stats tab shows at once: its scroll holds no more than it shows.
+func _stats_in_view(ft: Node, tag: String) -> void:
+	var at := _scroll_of(Match.match_stats(self, ft, true))
+	_check(at[0] != null, tag + ": the Stats tab sits in a scroll")
+	if at[0] == null:
+		return
+	var room: float = (at[0] as Control).size.y
+	_check(float(at[1]) <= room + 1.0, tag + ": the Stats tab needs no scrolling (%d of %d px)" % [int(at[1]), int(room)])
+
+
+## The whole of Our calls shows at once: the scroll holds no more than it shows, and the block (first heading to
+## last line) lies inside the visible page.
+func _calls_in_view(ft: Node, tag: String) -> void:
+	var calls := Match.calls_readout(self, ft, true) as Control
+	_check(calls != null and calls.is_visible_in_tree(), tag + ": the calls have their page")
+	var sat := _scroll_of(calls)
+	var sc: Control = sat[0]
+	_check(sc != null, tag + ": the page sits in a scroll")
+	if calls == null or sc == null:
+		return
+	var view := sc.get_global_rect()
+	var at := calls.get_global_rect()
+	var held: float = sat[1]
 	print("CALLS %s: block %d px at y %d..%d, page %d..%d, scroll holds %d of %d" % [tag, int(at.size.y),
 			int(at.position.y), int(at.end.y), int(view.position.y), int(view.end.y), int(held), int(view.size.y)])
 	_check(at.position.y >= view.position.y - 1.0 and at.end.y <= view.end.y + 1.0,
 			tag + ": the calls block is inside the page without scrolling (%d..%d of %d..%d)" % [int(at.position.y), int(at.end.y),
 			int(view.position.y), int(view.end.y)])
 	_check(at.position.x >= view.position.x - 1.0 and at.end.x <= view.end.x + 1.0, tag + ": the calls block is inside the page's width")
-	_check(held <= view.size.y + 1.0, tag + ": the Stats tab needs no scrolling (%d of %d px)" % [int(held), int(view.size.y)])
+	_check(held <= view.size.y + 1.0, tag + ": Our calls needs no scrolling (%d of %d px)" % [int(held), int(view.size.y)])
 
 
 ## On a wide screen the sheet grows with it (to its margins) and no word on it is under

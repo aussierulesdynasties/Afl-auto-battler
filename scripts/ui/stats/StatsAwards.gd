@@ -560,7 +560,7 @@ static func _aa(host: Control, team: Array, awarded: bool, min_games: int) -> Co
 
 ## The least height the All-Australian oval keeps its cards clear of each other at: a phone's,
 ## and a wide screen's. It grows with the text, as the cards do.
-const OVAL_LEAST := [430, 300]
+const OVAL_LEAST := [430, 280]
 
 
 ## Each man of the All-Australian team on the oval under his own club's colour, its captains
@@ -603,9 +603,9 @@ static func fit_oval(builder: TeamBuilder, wide: bool) -> void:
 	StatsSide.measured(builder, _fit_oval.bind(builder, float(UiKit.px(OVAL_LEAST[1 if wide else 0]))))
 
 
-## Takes what the page runs past its foot by off the oval, so the whole side shows without a
-## scroll. Where even `least` px does not fit (large text), the oval keeps its own height and
-## the page scrolls.
+## Gives the oval the height its page has left, up to its own, so the whole side shows without
+## a scroll. Where even `least` px does not fit (large text), it keeps its own height and the
+## page scrolls. It has none until the page is measured, so its cards are laid out once.
 static func _fit_oval(builder: Control, least: float) -> void:
 	var pitch := builder.find_child("Pitch", true, false) as Control
 	var page: Node = builder.get_parent()
@@ -621,8 +621,17 @@ static func _fit_oval(builder: Control, least: float) -> void:
 		var rest := (sc.get_child(0) as Control).get_combined_minimum_size().y - pitch.custom_minimum_size.y
 		var has := floorf(sc.size.y - rest)
 		pitch.custom_minimum_size.y = clampf(has, least, full) if has >= least else full
+	pitch.custom_minimum_size.y = 0.0
 	sc.get_v_scroll_bar().changed.connect(fit, CONNECT_DEFERRED)
+	# A page no taller than the one it replaced changes nothing on the bar.
+	var tree := builder.get_tree()
+	var late := func() -> void:
+		if pitch.custom_minimum_size.y <= 0.0:
+			fit.call()
+	tree.process_frame.connect(late, CONNECT_ONE_SHOT)
 	builder.tree_exited.connect(func() -> void:
+		if tree.process_frame.is_connected(late):
+			tree.process_frame.disconnect(late)
 		if is_instance_valid(sc) and sc.get_v_scroll_bar().changed.is_connected(fit):
 			sc.get_v_scroll_bar().changed.disconnect(fit))
 

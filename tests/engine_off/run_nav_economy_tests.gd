@@ -29,8 +29,8 @@ const FACTS := [
 	["bio", ["text:My list", "first:Best22Board"], "PlayerProfile"],
 	["draft order", [], "DraftPickLine"],
 	["board goal", ["HubCoaching"], "Board"],
-	# A call the Why section already quoted is not said again under Your calls.
-	["calls at the last break", ["ReviewLastMatch"], "FullTimeCalls|WhyReasons"],
+	# Full time keeps the calls on a tab of their own, quarter by quarter.
+	["calls at the last break", ["ReviewLastMatch", "ReviewTab_calls"], "FullTimeCalls"],
 	["cap", ["HubCoaching"], "CapLine"],
 ]
 

@@ -241,7 +241,9 @@ func _look(tag: String) -> void:
 		var l := k as Label
 		if l != null and l.text != "" and l.autowrap_mode == TextServer.AUTOWRAP_OFF:
 			var need := l.get_theme_font("font").get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, l.get_theme_font_size("font_size")).x
-			if need > l.size.x + 1.0:
+			# A label that trims does so at a whole pixel; one that doesn't may run a hair past its box.
+			var trims := l.text_overrun_behavior != TextServer.OVERRUN_NO_TRIMMING or l.clip_text
+			if need > (floorf(l.size.x) if trims else l.size.x + 1.0):
 				cut += 1
 				if cut <= 6: print("CUT %s: %s '%s' needs %.0f has %.0f" % [at, l.name, l.text.left(50), need, l.size.x])
 		# Rows of a list printed over each other, and words that run out of their own box.

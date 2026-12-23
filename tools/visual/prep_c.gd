@@ -25,6 +25,8 @@ extends RefCounted
 ##   paged              check every paged list: rows out of their column, words cut or set small, room left empty
 ##   bid/<how>          (before open:draft) a rival's bid on our father-son: match, short, nopick or academy
 ##   bidnews/<n>        n bids that touched our club, told at once
+##   bidtold            the last bid of the night told (after bid/short or bid/nopick and open:draft)
+##   part/<key>         the scouting page's part on a small PC at the largest text: mine or class
 ##   meeting            the recruiting panel before the draft
 ##   beat/<k>           our k-th pick read out on the stage (beat/<k>/plain without the drawn scene)
 ##   rookie/<kind>      the Rookie Draft waiting on us, over the hub: "", or youth (a challenge that bars the older)
@@ -98,6 +100,14 @@ static func run(walk: SceneTree, state: String) -> void:
 		"paged": _paged(walk)
 		"bid": await _bid(walk, arg)
 		"bidnews": await _bid_news(walk, int(arg))
+		"bidtold":
+			walk.scene.set("_bids_said", maxi(0, walk.gs.draft.bids.size() - 1))
+			walk.scene.call("_bid_if_due")
+			await _wait(walk, 8)
+		"part":
+			walk.scene.set("_part", arg)
+			walk.scene.call("_show_part")
+			await _wait(walk, 8)
 		"meeting":
 			walk.scene.call("_show_meeting")
 			await _wait(walk, 8)
@@ -351,8 +361,10 @@ static func _words(walk: SceneTree) -> void:
 			if c.get("_small") != null and int(c.get("_small")) > 0:
 				print("SMALL word '%s' set at %d  %s" % [c.text.left(40), int(c.get("_small")), where])
 			if c.autowrap_mode == TextServer.AUTOWRAP_OFF:
+				# A line that trims shows its "..." as soon as it is a hair too long; no allowance there.
 				var need: float = font.get_string_size(c.text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-				if need > c.size.x + 1.0 and not "\n" in c.text:
+				var spare := 1.0 if c.text_overrun_behavior == TextServer.OVERRUN_NO_TRIMMING and not c.clip_text else 0.0
+				if need > c.size.x + spare and not "\n" in c.text:
 					print("CUT word '%s' needs %.0f has %.0f  %s" % [c.text.left(40), need, c.size.x, where])
 			else:
 				for word in c.text.replace("\n", " ").split(" ", false):

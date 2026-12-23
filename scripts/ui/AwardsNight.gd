@@ -150,7 +150,8 @@ static func _coach_beat(y: int) -> Dictionary:
 	var who := str(e.get("name", ""))
 	return {"kind": "award", "award": "Coach of the Year", "art": "coach_of_the_year", "club": club,
 			"name": who.left(1).to_upper() + who.substr(1), "num": num, "post": post,
-			"unit": "" if num < 0 else "home-and-away record", "line": str(e.get("line", "")),
+			"unit": "" if num < 0 else "home-and-away record", "unit_short": "" if num < 0 else "home and away",
+			"line": str(e.get("line", "")),
 			"ours": false, "you": bool(e.get("you", false))}
 
 
@@ -432,7 +433,7 @@ func _column(head: String, w: float) -> VBoxContainer:
 func _award_card(d: Dictionary, w: float, side: float) -> Control:
 	var num := int(d.get("num", -1))
 	var b := StatsAwards._honour(self, str(d.get("award", "")), d, "" if num < 0 else "%d%s" % [num, str(d.get("post", ""))],
-			str(d.get("unit", "")), str(d.get("art", "")), false, side, "", w)
+			str(d.get("unit_short", d.get("unit", ""))), str(d.get("art", "")), false, side, "", w)
 	b.name = "Result_" + str(d.get("art", ""))
 	b.find_child("Name", true, false).name = "Winner"
 	return b

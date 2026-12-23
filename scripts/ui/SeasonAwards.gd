@@ -277,9 +277,11 @@ static func open(host: Control, mode := "season", is_replay := false, on_done :=
 				return
 			_club_top(body, stage, rows, has, wide)
 			return
-		# The winner at the left and who came next at the right; with nobody to name, his stage
-		# runs across a wide sheet. A phone has it all in one column.
-		var beside := wide and (metric == "" or (count == "" and rows.size() > 1 and metric not in ["goals", "rising"]))
+		# The winner at the left and who came next at the right; with nobody to name (or while
+		# another medallist is still to walk on), his stage runs across a wide sheet. A phone has
+		# it all in one column.
+		var more := metric == "votes" and int(state["medallist"]) < _medallists(aw).size() - 1
+		var beside := wide and (metric == "" or (count == "" and rows.size() > 1 and not more and metric not in ["goals", "rising"]))
 		var cols := _columns(body, beside)
 		(cols[0] as Control).add_child(_stage_head(stage))
 		if rows.is_empty() and metric != "votes":
@@ -506,8 +508,13 @@ static func _brownlow_reveal(at: Array, overlay: Control, aw: Dictionary, rows: 
 	if not story.is_empty():
 		var told := UiKit.vbox(UiKit.Space.CLOSE)
 		told.name = "WinnerStory"
+		var fs := UiKit.NAME if wide else UiKit.BODY
+		# A line's width: its column's, less the club's bar and the gap after it.
+		var across := has.x if not wide else (has.x - UiKit.Space.BROAD) / (2.15 if side == at[1] else 2.0)
 		for s in story:
-			told.add_child(_words(str((s as Dictionary)["text"]), UiKit.TEXT, UiKit.NAME if wide else UiKit.BODY))
+			var line := _words(str((s as Dictionary)["text"]), UiKit.TEXT, fs)
+			StatsSide.balance(line, across - 4.0 - UiKit.Space.CLOSE, fs)
+			told.add_child(line)
 		if wide and side == at[1]:
 			side.add_child(UiKit.section("His career"))
 		var bar := UiKit.club_section_body(code, told, UiKit.club_ink(code))
@@ -680,6 +687,7 @@ static func _named(v: VBoxContainer, winner: Dictionary, metric: String, room: f
 	if not counted:
 		var line := _words(said, UiKit.TEXT, UiKit.HEADING if strip else UiKit.NAME)
 		if not strip:
+			StatsSide.balance(line, left, UiKit.NAME)
 			v.add_child(line)
 			return
 		line.size_flags_horizontal = Control.SIZE_EXPAND_FILL

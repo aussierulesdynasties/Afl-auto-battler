@@ -25,7 +25,7 @@ extends RefCounted
 ## player's, and a place still empty.
 const CLUB_TALL := [124.0, 140.0]
 const PLAYER_TALL := [104.0, 118.0]
-const EMPTY_TALL := [58.0, 70.0]
+const EMPTY_TALL := [58.0, 66.0]
 ## How tall the club's own places stand on a wide screen while your time there has won neither.
 const BARE_TALL := 104.0
 ## From this height a flag's year reads whole beside its cup. Under it only the shelf says it.
@@ -879,6 +879,9 @@ static func standing(art: Control, tall: float, what: String, years := "") -> VB
 	v.add_child(UiKit.spacer(LIP))
 	var top := _on_board(what, UiKit.SECONDARY)
 	top.name = "Top"
+	# Words too long for one row break about half way, not where the place happens to end.
+	if StatsSide.wide(what, UiKit.SECONDARY) > maxf(art.custom_minimum_size.x, top.custom_minimum_size.x):
+		top.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	v.add_child(top)
 	if years != "":
 		var when := _on_board(years, UiKit.BODY)
@@ -894,7 +897,7 @@ static func standing(art: Control, tall: float, what: String, years := "") -> VB
 ## names the words).
 static func empty_place(art: Control, tall: float, words: String, node: String) -> Control:
 	for t in art.find_children("Art_*", "TextureRect", true, false):
-		(t as TextureRect).material = _outline()
+		(t as TextureRect).material = outline(Cabinet.BACK[0])
 	for f in art.find_children("Frame", "Control", true, false):
 		(f as Control).modulate.a = 0.5
 	var v := standing(art, tall, words)
@@ -931,20 +934,21 @@ void fragment() {
 	COLOR = vec4(mix(line.rgb, fill.rgb, deep), in_it);
 }
 """
-## The outline's one material, made as first asked for.
-static var _outline_mat: ShaderMaterial
+## The outline's material on each ground it has been drawn on, made as first asked for.
+static var _outlines := {}
 
 
-## The material an empty place is drawn with.
-static func _outline() -> ShaderMaterial:
-	if _outline_mat == null:
+## The material an honour nobody has won yet is drawn with on `ground`.
+static func outline(ground: Color) -> ShaderMaterial:
+	if not _outlines.has(ground):
 		var sh := Shader.new()
 		sh.code = OUTLINE
-		_outline_mat = ShaderMaterial.new()
-		_outline_mat.shader = sh
-		_outline_mat.set_shader_parameter("fill", Cabinet.BACK[0].lerp(UiKit.HEAD, 0.07))
-		_outline_mat.set_shader_parameter("line", Cabinet.BACK[0].lerp(UiKit.HEAD, 0.45))
-	return _outline_mat
+		var mat := ShaderMaterial.new()
+		mat.shader = sh
+		mat.set_shader_parameter("fill", ground.lerp(UiKit.HEAD, 0.07))
+		mat.set_shader_parameter("line", ground.lerp(UiKit.HEAD, 0.45))
+		_outlines[ground] = mat
+	return _outlines[ground]
 
 
 ## One honour on a shelf: it, and on the shelf's front what it is and its year. The whole of

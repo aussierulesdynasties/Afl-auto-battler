@@ -25,7 +25,9 @@ const PLACE_GAP := UiKit.Space.TIGHT
 ## A place this tall has room for a third line.
 const PLACE_TALL := 62
 ## The least a place is tall: two lines.
-const PLACE_LEAST := 44
+const PLACE_LEAST := 40
+## A row of the class on a wide PC (px), its button as tall as a small one's whole row.
+const ROW_TALL := 35.0
 ## The table's columns: his rank, his positions, his age, a rating, the button.
 const RANK_W := 34
 const TAG_W := 62
@@ -110,6 +112,17 @@ func _one_part() -> bool:
 	return _built == "small" and UiKit.text_scale > 1.0
 
 
+## Whether a phone's cards have little width for their words: the largest text, upright or with
+## the two parts side by side. His rank goes with his age, and his plates one over the other.
+func _tight() -> bool:
+	return UiParts.one_column() or (_built == "wide" and UiKit.text_scale > 1.2)
+
+
+## How tall a row of the class is on a PC.
+func _row_h() -> float:
+	return maxf(ROW_TALL if _built == "pc" else Parts.ROW, Parts.row_h())
+
+
 ## Fills the page with the scouting list and the next draft class (or a line saying that class
 ## is not out yet), keeping scroll places.
 func _build() -> void:
@@ -125,8 +138,8 @@ func _build() -> void:
 		_margin.add_theme_constant_override("margin_right", int(side))
 	_class = ScoutingList.pool(GameState).duplicate()
 	var right: Control = null
-	if _on_pc() and not _class.is_empty():
-		right = _part_switch() if _one_part() else _intro()
+	if _on_pc() and not _class.is_empty() and _one_part():
+		right = _part_switch()
 	var bar := UiKit.top_bar("Scouting list", true, right)
 	_root.add_child(bar)
 	if _on_pc():
@@ -223,10 +236,6 @@ func _intro() -> Label:
 	var l := UiKit.lbl("Your scouts watch every player on this list each week, so their read of him narrows faster. Room for %d."
 			% ScoutingList.LIMIT, UiKit.SECONDARY, UiKit.TEXT)
 	l.name = "ScoutIntro"
-	if _on_pc() and not _one_part():
-		l.custom_minimum_size.x = minf(610.0, UiKit.view_width(self) * 0.62)
-		l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	return l
 
 
@@ -282,6 +291,8 @@ func _fill_mine() -> void:
 		(head.get_child(head.get_child_count() - 1) as Container).add_child(_places(listed.size()))
 		_mine.add_child(head)
 	if _on_pc():
+		if not _one_part():
+			_mine.add_child(_intro())
 		_list_places(listed)
 		return
 	_mine.add_child(_intro())
@@ -435,13 +446,13 @@ func _moved(id: String, entry: Dictionary) -> String:
 func _listed_card(p: Dictionary, entry: Dictionary) -> PanelContainer:
 	var id := str(p["id"])
 	# With no rank before them the class's names stand at their card's edge: so do these.
-	var card := _card(p, "ScoutRow_" + id, UiKit.Space.CLOSE if UiParts.one_column() else UiKit.GAP)
+	var card := _card(p, "ScoutRow_" + id, UiKit.Space.CLOSE if _tight() else UiKit.GAP)
 	var v := UiKit.vbox(UiKit.Space.CLOSE)
 	card.add_child(v)
 	var top := UiKit.hbox(UiKit.GAP)
 	v.add_child(top)
 	top.add_child(_who(p, PackedStringArray([_age(p), "Ranked " + PreSeason.ordinal(_rank(p))])))
-	top.add_child(Parts.read_plates(_range(id, "overall"), _range(id, "potential"), UiParts.one_column()))
+	top.add_child(Parts.read_plates(_range(id, "overall"), _range(id, "potential"), _tight()))
 	v.add_child(_drawn(id, entry))
 	var foot := UiKit.hbox(UiKit.GAP)
 	v.add_child(foot)
@@ -468,20 +479,21 @@ func _drawn(id: String, entry: Dictionary) -> Reads:
 ## button that puts him on the list, and his fit marks.
 func _class_card(p: Dictionary) -> PanelContainer:
 	var id := str(p["id"])
+	var tight := _tight()
 	var card := _card(p, "ClassRow_" + id, UiKit.Space.CLOSE)
 	var v := UiKit.vbox(UiKit.Space.TIGHT)
 	card.add_child(v)
 	var h := UiKit.hbox(UiKit.Space.CLOSE)
 	v.add_child(h)
 	var rank := PreSeason.ordinal(_rank(p))
-	if not UiParts.one_column():
+	if not tight:
 		var no := UiKit.line(rank, UiKit.BODY, UiKit.TEXT, true)
 		no.name = "Rank"
 		no.custom_minimum_size.x = _rank_wide
 		no.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		h.add_child(no)
-	h.add_child(_who(p, PackedStringArray([rank, _age(p)] if UiParts.one_column() else [_age(p)]), false))
-	h.add_child(Parts.read_plates(_range(id, "overall"), _range(id, "potential"), UiParts.one_column()))
+	h.add_child(_who(p, PackedStringArray([rank, _age(p)] if tight else [_age(p)]), false))
+	h.add_child(Parts.read_plates(_range(id, "overall"), _range(id, "potential"), tight))
 	var b := _act(id, true)
 	b.custom_minimum_size.x = 52
 	h.add_child(b)
@@ -489,7 +501,7 @@ func _class_card(p: Dictionary) -> PanelContainer:
 	# The player he plays like has the card's whole width, under his name.
 	if PlaysLike.line(p) != "":
 		var in_line := UiKit.hbox(UiKit.Space.CLOSE)
-		if not UiParts.one_column():
+		if not tight:
 			var lead := Control.new()
 			lead.custom_minimum_size.x = _rank_wide
 			in_line.add_child(lead)
@@ -694,7 +706,7 @@ func _fill_table() -> void:
 			box.remove_child(c)
 			c.queue_free()
 	var rest := _class.filter(func(p): return not ScoutingList.has(GameState, str(p["id"])))
-	var per := maxi(1, int(_room.size.y / Parts.row_h()))
+	var per := maxi(1, int(_room.size.y / _row_h()))
 	_page = clampi(_page, 0, maxi(0, ceili(float(rest.size()) / per) - 1))
 	var first := _page * per
 	var last := mini(rest.size(), first + per)
@@ -722,7 +734,7 @@ func _class_line(p: Dictionary) -> PanelContainer:
 	row.name = "ClassRow_" + id
 	row.mouse_filter = Control.MOUSE_FILTER_PASS
 	row.tooltip_text = _tip(p)
-	row.custom_minimum_size.y = Parts.row_h()
+	row.custom_minimum_size.y = _row_h()
 	row.add_theme_stylebox_override("panel", UiKit.line_row(false))
 	var h := UiKit.hbox(UiKit.GAP)
 	row.add_child(h)
@@ -751,7 +763,7 @@ func _class_line(p: Dictionary) -> PanelContainer:
 	h.add_child(Parts.cell(_range(id, "overall"), UiKit.BODY, UiKit.TEXT, true, READ_W, true))
 	h.add_child(Parts.cell(_range(id, "potential"), UiKit.BODY, UiKit.TEXT, false, READ_W, true))
 	var b := _act(id, true)
-	b.custom_minimum_size = Vector2(UiKit.px(ACT_W), Parts.row_h() - UiKit.Space.TIGHT)
+	b.custom_minimum_size = Vector2(UiKit.px(ACT_W), _row_h() - UiKit.Space.TIGHT)
 	Parts.slim(b)
 	h.add_child(b)
 	return row

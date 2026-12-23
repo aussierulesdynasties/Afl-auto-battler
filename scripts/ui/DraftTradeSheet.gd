@@ -58,7 +58,7 @@ static func open(scene: Control, draft: Draft, on_change: Callable) -> Control:
 	sheet._draft = draft
 	sheet._on_change = on_change
 	sheet._club = sheet._first_rival()
-	var box := UiKit.modal_box(scene, WIDE_W if sheet._wide() else PHONE_W, 0.0)
+	var box := UiKit.modal_box(scene, WIDE_W if sheet._wide() else PHONE_W * UiKit.text_scale, 0.0)
 	sheet._overlay = box["overlay"]
 	sheet._overlay.name = "TradeSheet"
 	sheet._body = box["body"]
@@ -248,6 +248,7 @@ func _partner() -> PanelContainer:
 	change.name = "TradeClub"
 	change.custom_minimum_size = Vector2(0, 44)
 	change.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	Parts.lift(change, ground)
 	change.pressed.connect(func():
 		_choosing = true
 		_build())

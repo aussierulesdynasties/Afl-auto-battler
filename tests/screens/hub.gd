@@ -440,6 +440,11 @@ static func opp_team_outlook(t: SceneTree, under: Node = null, hidden := false) 
 	return S.find(t, "OppTeamOutlook", under, hidden)
 
 
+## The opposition's card.
+static func opp_block(t: SceneTree, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "OppBlock", under, hidden)
+
+
 static func opp_form_line(t: SceneTree, under: Node = null, hidden := false) -> Control:
 	return S.find(t, "OppFormLine", under, hidden)
 
@@ -1022,6 +1027,11 @@ static func sim_to_grand_final(t: SceneTree, under: Node = null, hidden := false
 
 static func finals_stage(t: SceneTree, under: Node = null, hidden := false) -> Control:
 	return S.find(t, "FinalsStage", under, hidden)
+
+
+## The board the final picked on the bracket stands on.
+static func finals_poster(t: SceneTree, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "FinalsPoster", under, hidden)
 
 
 ## Option `key` on the skip step asking about `q` (e.g. "questions", "usual").

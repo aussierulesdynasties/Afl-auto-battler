@@ -782,7 +782,7 @@ func _show_year_step() -> void:
 	var wide := ScreenLayout.wide_view(view.x, view.y, 700.0)
 	var ground := Dusk.hang(150.0, UiKit.team_button(), "New career", "Which season do you start in?", func():
 		_close_setup()
-		return true)
+		return true, "Which season?")
 	# A phone keeps it in view over the list; a shorter window scrolls it with the page.
 	var pinned := not wide and view.y >= 700.0
 	if pinned:

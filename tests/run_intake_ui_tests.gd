@@ -1229,7 +1229,7 @@ func _test_draft_night_screen(size: Vector2i) -> void:
 	var rec_l: Label = DraftBoard.beat(self, "Recruiter", stage, true)
 	_check(pick_l != null and pick_l.text == "Pick %d: Fremantle" % mine_no and name_l != null
 			and name_l.text == _db.player_display_name(target) and from_l != null
-			and from_l.text == "%s, %s" % [dn.from_words(target), dn.position_words(target)],
+			and from_l.text.replace("\u00a0", " ") == "%s, %s" % [dn.from_words(target), dn.position_words(target)],
 			"It says his name, where he is from and his position (%s: %s / %s)" % [tag,
 			name_l.text if name_l else "-", from_l.text if from_l else "-"])
 	_check(rec_l != null and rec_l.text.begins_with("Recruiting note: ") and not rec_l.text.contains("“") and rec_l.text.contains(dn.recruiter_line(target, "FRE"))

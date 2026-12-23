@@ -374,6 +374,11 @@ static func captain(t: SceneTree, under: Node = null) -> Control:
 	return S.find(t, "Captain", under)
 
 
+## Who coaches the club, as its page says it: "Senior coach" over his name, "You" at your own.
+static func senior_coach(t: SceneTree, under: Node = null, hidden := false) -> RichTextLabel:
+	return S.find(t, "Coach", under, hidden) as RichTextLabel
+
+
 ## A line of the best side, by line code ("MID"...); "" = the first.
 static func side_line(t: SceneTree, line := "", under: Node = null, hidden := false) -> Control:
 	return S.find(t, _key("Line", line), under, hidden)

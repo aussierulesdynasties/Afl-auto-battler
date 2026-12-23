@@ -143,7 +143,7 @@ func _build() -> void:
 		if GameState.vignettes_on():
 			scene = _phone_room()
 		else:
-			_column = UiKit.vbox(UiKit.Space.OPEN)
+			_column = UiKit.vbox(UiKit.GAP)
 			_column.name = "MediaAnswers"
 			_column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			_sheet = UiKit.scroll(_column)

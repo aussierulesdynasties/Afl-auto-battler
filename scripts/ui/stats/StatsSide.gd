@@ -267,6 +267,31 @@ static func two_lines(text: String, fs: int) -> float:
 	return ceilf(least)
 
 
+## Words that need more than one row in `room` px, at type size `fs`, set so that none stands
+## alone on the last: the label is made as narrow as keeps it on the same rows, and held at
+## that side of its column (`to`).
+static func balance(l: Label, room: float, fs: int, to := Control.SIZE_SHRINK_BEGIN) -> void:
+	l.custom_minimum_size.x = 0.0
+	l.size_flags_horizontal = Control.SIZE_FILL
+	var font := l.get_theme_font("font")
+	var px := UiKit.px(fs)
+	var deep := func(w: float) -> float:
+		return font.get_multiline_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, w, px).y
+	var rows: float = deep.call(room)
+	if room <= 0.0 or rows < font.get_height(px) * 1.5:
+		return
+	var least := room * 0.5
+	var most := room
+	while most - least > 2.0:
+		var mid := (least + most) * 0.5
+		if float(deep.call(mid)) > rows:
+			least = mid
+		else:
+			most = mid
+	l.custom_minimum_size.x = minf(room, ceilf(most) + 2.0)
+	l.size_flags_horizontal = to
+
+
 ## How tall `text` stands wrapped at `w` px, known before it is on show.
 static func wrapped_tall(text: String, w: float, fs: int, bold := false) -> float:
 	var font: Font = UiKit.BOLD if bold else UiKit.FONT

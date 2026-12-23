@@ -5,7 +5,8 @@ extends RefCounted
 ## drafted who won your best and fairest or made the All-Australian team, and the board's
 ## verdict on each season, with that season's results as a bar, down a line of years.
 ## Everything is read from what the career recorded (CoachLedger, Almanac); nothing is
-## estimated, and an empty part says so plainly.
+## estimated, and an empty part says so plainly. In a first season all of it is still to
+## come: the page shows what will stand in each part.
 
 ## A drafted player's guernsey, and the honours drawn beside him.
 const CREST := 40.0
@@ -17,6 +18,14 @@ const YEAR_W := 72.0
 ## A season's row in the verdicts on a wide screen: they share the height the page has,
 ## between these two.
 const SEASON_ROW := [84.0, 140.0]
+## What each part says while there is nothing in it.
+const RECORD_YET := "Your record starts when your first season ends."
+const DRAFTEES_YET := "No one yet. A player you draft shows here once he wins our best and fairest. Making the All-Australian team counts too."
+const VERDICTS_YET := "The board gives its first verdict when your first season ends."
+## A first season's pictures: the least and the most they are high on a wide screen, and a
+## phone's.
+const YET_TALL := [96.0, 320.0]
+const YET_PHONE := 124.0
 
 
 ## The Coach page: your record, your honours and the players you drafted, and the board's
@@ -26,6 +35,9 @@ static func build(host: Control) -> Control:
 	var v: BoxContainer = UiKit.hbox(UiKit.Space.WIDE) if wide else UiKit.vbox(UiKit.Space.LOOSE)
 	v.name = "StatsCoach"
 	var seasons := Almanac.rows(GameState.almanac, GameState.honour_roll)
+	if seasons.is_empty() and _verdicts().is_empty() and _drafted().is_empty() and GameState.my_coach_of_year_years().is_empty():
+		_first_season(host, v, wide)
+		return v
 	var you := UiKit.vbox(UiKit.GAP)
 	_record(you, seasons, wide)
 	_honours(you, seasons, wide)
@@ -41,6 +53,75 @@ static func build(host: Control) -> Control:
 	return v
 
 
+## A first season's three parts in `v`, each a picture of what will stand there and its words:
+## your guernsey, the two honours that put a man you drafted here, in outline, and the season
+## under way in the ring its verdict will fill. A wide screen has them side by side, as tall as
+## its page holds; a phone has each beside its words.
+static func _first_season(host: Control, v: BoxContainer, wide: bool) -> void:
+	var club := GameState.my_club
+	var w := YET_PHONE
+	var tall := YET_PHONE
+	var fs := UiKit.BODY
+	if wide:
+		v.add_theme_constant_override("separation", UiKit.Space.BROAD)
+		w = floorf((float(host.call("content_width")) - 2.0 * UiKit.Space.BROAD) / 3.0)
+		var room := float(host.call("content_height")) - UiKit.section_height() - UiKit.GAP - UiKit.Space.PAD - UiKit.Space.CLOSE
+		fs = UiKit.HEADING if room > 480.0 else UiKit.NAME
+		tall = clampf(floorf(room - StatsSide.wrapped_tall(DRAFTEES_YET, w, fs)), YET_TALL[0], YET_TALL[1])
+	var year := CenterContainer.new()
+	year.add_child(GoalMark.new(false, false, false, minf(tall * 0.84, w), true))
+	year.add_child(UiKit.figure(str(GameState.season_year), UiKit.HERO if wide else UiKit.SCORE))
+	for part in [["Your record", StatsSide.guernsey(club, 0, minf(tall, w)), RECORD_YET, "CoachRecordEmpty"],
+			["Players you drafted", _outlines(club, Vector2(w, tall), wide), DRAFTEES_YET, "DrafteesEmpty"],
+			["The board's verdict", year, VERDICTS_YET, "VerdictsEmpty"]]:
+		var head := UiKit.section(str(part[0]))
+		var stand := CenterContainer.new()
+		stand.custom_minimum_size = Vector2(w, tall)
+		stand.add_child(part[1])
+		var words := _para(str(part[2]), str(part[3]), fs)
+		var at: BoxContainer = v
+		var beside: BoxContainer = UiKit.hbox(UiKit.Space.PAD)
+		if wide:
+			at = UiKit.vbox(UiKit.GAP)
+			at.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			v.add_child(at)
+			beside = UiKit.vbox(UiKit.Space.PAD)
+			for l: Label in [head, words]:
+				l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		StatsSide.balance(words, w if wide else float(host.call("content_width")) - StatsLadder.BAR_GUTTER - w - UiKit.Space.PAD, fs,
+				Control.SIZE_SHRINK_CENTER if wide else Control.SIZE_SHRINK_BEGIN)
+		at.add_child(head)
+		at.add_child(beside)
+		beside.add_child(stand)
+		beside.add_child(words)
+
+
+## The honours a man you drafted is listed for, side by side in outline in `room`, with their
+## names under them (`named`).
+static func _outlines(club: String, room: Vector2, named: bool) -> Control:
+	var both := UiKit.hbox(UiKit.Space.CLOSE)
+	var half := floorf((room.x - UiKit.Space.CLOSE) / 2.0)
+	var medal := BestAndFairest.award_name(club)
+	var high := room.y - (StatsSide.wrapped_tall(medal, half, UiKit.BODY, true) + UiKit.Space.CLOSE if named else 0.0)
+	high = floorf(minf(high, half / float(ClubTrophies.SHARE["club_bnf"])))
+	for h in [["club_bnf", medal], ["all_australian", "All-Australian"]]:
+		var id := str(h[0])
+		var art := ClubTrophies.shown(id, minf(high, floorf(half / float(ClubTrophies.SHARE[id]))), club, 0, str(h[1]))
+		for t in art.find_children("Art_*", "TextureRect", true, false):
+			(t as TextureRect).material = ClubTrophies.outline(UiKit.BG)
+		var stand := CenterContainer.new()
+		stand.custom_minimum_size = Vector2(half, high)
+		stand.add_child(art)
+		var one := UiKit.vbox(UiKit.Space.CLOSE)
+		one.add_child(stand)
+		if named:
+			var what := UiKit.lbl(str(h[1]), UiKit.BODY, UiKit.TEXT, true)
+			what.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			one.add_child(what)
+		both.add_child(one)
+	return both
+
+
 ## Your seasons, won, lost and drawn, finals and premierships (Almanac.coach_record): the
 ## record large over a bar of what you won, the rest beneath it.
 static func _record(v: Control, seasons: Array, wide: bool) -> void:
@@ -50,7 +131,7 @@ static func _record(v: Control, seasons: Array, wide: bool) -> void:
 	if n == 0:
 		var start := UiKit.hbox(UiKit.Space.PAD)
 		start.add_child(StatsSide.guernsey(GameState.my_club, 0, 88.0 if wide else 56.0))
-		start.add_child(_para("Your record starts when your first season ends.", "CoachRecordEmpty"))
+		start.add_child(_para(RECORD_YET, "CoachRecordEmpty"))
 		v.add_child(start)
 		return
 	var box := UiKit.vbox(UiKit.Space.CLOSE)
@@ -142,15 +223,24 @@ class WonBar extends Control:
 		draw_rect(Rect2(0, 0, w, size.y), UiKit.GOOD)
 
 
+## The players you drafted and what they won (CoachLedger).
+static func _drafted() -> Array:
+	return CoachLedger.draftees(GameState.honour_roll, StatsAwards._find, GameState.my_club,
+			GameState.season_year, GameState.my_first_season, GameState.start_mode)
+
+
+## The board's verdicts, the newest first (CoachLedger).
+static func _verdicts() -> Array:
+	return CoachLedger.verdicts(GameState.board, GameState.honour_roll, GameState.my_club, GameState.season_year)
+
+
 ## The players you drafted who won the best and fairest or made the
 ## All-Australian team, or a line saying there are none yet.
 static func _draftees(host: Control, v: Control) -> void:
 	v.add_child(UiKit.section("Players you drafted"))
-	var rows := CoachLedger.draftees(GameState.honour_roll, StatsAwards._find, GameState.my_club,
-			GameState.season_year, GameState.my_first_season, GameState.start_mode)
+	var rows := _drafted()
 	if rows.is_empty():
-		v.add_child(_para("No one yet. A player you draft shows here once he wins our best and fairest. Making the All-Australian team counts too.",
-				"DrafteesEmpty"))
+		v.add_child(_para(DRAFTEES_YET, "DrafteesEmpty"))
 		return
 	var list := UiKit.vbox(0)
 	list.name = "Draftees"
@@ -221,8 +311,7 @@ static func _draftee_row(host: Control, r: Dictionary, band: bool) -> Control:
 ## height a wide screen has for them (0: as tall as they need).
 static func _board(v: Control, seasons: Array, room: float) -> void:
 	v.add_child(UiKit.section("The board's verdict"))
-	var rows := CoachLedger.verdicts(GameState.board, GameState.honour_roll, GameState.my_club,
-			GameState.season_year)
+	var rows := _verdicts()
 	if rows.is_empty():
 		# The line of years starts with the season under way.
 		var first := UiKit.hbox(UiKit.Space.ROOM)
@@ -232,7 +321,7 @@ static func _board(v: Control, seasons: Array, room: float) -> void:
 		now.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		first.add_child(now)
 		first.add_child(GoalMark.new(false, false, false, 28.0, true))
-		first.add_child(_para("The board gives its first verdict when your first season ends.", "VerdictsEmpty"))
+		first.add_child(_para(VERDICTS_YET, "VerdictsEmpty"))
 		v.add_child(first)
 		return
 	var list := UiKit.vbox(0)
@@ -317,7 +406,8 @@ class GoalMark extends Control:
 		if _under:
 			draw_line(c, Vector2(c.x, size.y), UiKit.LINE, 3.0)
 		if _open:
-			draw_circle(c, _side / 2.0 - 3.0, UiKit.MUTED, false, 3.0, true)
+			var thick := maxf(3.0, roundf(_side / 36.0))
+			draw_circle(c, _side / 2.0 - thick, UiKit.MUTED, false, thick, true)
 			return
 		draw_circle(c, _side / 2.0 - 1.0, UiKit.GOOD if _met else UiKit.BAD, true, -1.0, true)
 		var ink := UiKit.readable_on(UiKit.GOOD if _met else UiKit.BAD)
@@ -347,8 +437,8 @@ static func _years(ys: Array) -> String:
 
 
 ## A line of a part with nothing in it yet, under its node name.
-static func _para(text: String, node_name: String) -> Label:
-	var l := UiKit.lbl(text, UiKit.BODY)
+static func _para(text: String, node_name: String, fs := UiKit.BODY) -> Label:
+	var l := UiKit.lbl(text, fs)
 	l.name = node_name
 	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER

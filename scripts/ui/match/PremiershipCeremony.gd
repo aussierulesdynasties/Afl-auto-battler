@@ -344,7 +344,7 @@ func _build() -> void:
 			NameInk.from_lists(GameState.season.lists, [_premier, str(_facts.get("loser", ""))])
 	for s in _facts.get("callouts", []):
 		# The score is the fact that matters most.
-		var l := NameInk.label(str(s), names, UiKit.BODY, UiKit.TEXT, _callouts.is_empty())
+		var l := NameInk.label(UiKit.whole_scores(str(s)), names, UiKit.BODY, UiKit.TEXT, _callouts.is_empty())
 		l.name = "CeremonyCallout%d" % _callouts.size()
 		var mark := ColorRect.new()
 		mark.name = "Mark"
