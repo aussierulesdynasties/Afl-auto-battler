@@ -4379,7 +4379,7 @@ func _test_feet_planted(res: Dictionary) -> void:
 
 
 ## The slow gaits (row 198): a man off the ball moving slowly walks, backpedals or side-steps
-## (motion-capture loops, Oval3D.GAITS_GLB), never a slow-motion run; each gait carries him the way
+## (motion-capture loops, Oval3D.MOBILITY_GLB), never a slow-motion run; each gait carries him the way
 ## its feet go against the way he faces, and he faces so; and a gait is never the run played slow.
 func _test_slow_gaits(res: Dictionary) -> void:
 	var d := MatchDirector.new()
@@ -4392,10 +4392,10 @@ func _test_slow_gaits(res: Dictionary) -> void:
 	var loaded := 0
 	for g in Oval3DAnim.GAITS:
 		var a: Animation = ap0.get_animation(g) if ap0.has_animation(g) else null
-		# Read off its feet: not JOG_SPEED, the pace given a loop with no foot to read, and no faster
-		# than the quickest any slow gait is used for (the side-run's top; the backpedal, Jog_B since
-		# #2337, covers 2.6 m/s, its own top).
-		if a != null and a.loop_mode == Animation.LOOP_LINEAR and anim.loop_speed(g) > 0.2 and anim.loop_speed(g) <= Oval3DAnim.SIDE_TO:
+		# Read off its feet: not JOG_SPEED, the pace given a loop with no foot to read, and near the
+		# paces a slow gait is used for (the quickest, the side-run, covers about 3.4 m/s and is used up
+		# to SIDE_TO, 3.2).
+		if a != null and a.loop_mode == Animation.LOOP_LINEAR and anim.loop_speed(g) > 0.2 and anim.loop_speed(g) <= Oval3DAnim.SIDE_TO * 1.2:
 			loaded += 1
 	_check(loaded == Oval3DAnim.GAITS.size(), "Every slow gait is loaded as a loop, its pace read off its feet (%d of %d)"
 			% [loaded, Oval3DAnim.GAITS.size()])

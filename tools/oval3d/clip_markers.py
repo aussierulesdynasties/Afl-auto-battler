@@ -7,9 +7,10 @@ so that its contact frame lands on the director's touch of the ball.
 
   godot --headless --path . --script tools/oval3d/dump_clip_bones.gd -- /tmp/bones.json
   godot --headless --path . --script tools/oval3d/dump_clip_bones.gd -- /tmp/ball.json res://assets/oval3d/ball_clips.glb
+  godot --headless --path . --script tools/oval3d/dump_clip_bones.gd -- /tmp/turn.json res://assets/oval3d/mark_turn_clips.glb
   godot --headless --path . --script tools/oval3d/dump_clip_bones.gd -- /tmp/hb.json res://assets/oval3d/handball_clips.glb
   godot --headless --path . --script tools/oval3d/dump_clip_bones.gd -- /tmp/punt.json res://assets/oval3d/mark_punt_clips.glb
-  python3 tools/oval3d/clip_markers.py /tmp/bones.json,/tmp/ball.json,/tmp/hb.json,/tmp/punt.json assets/oval3d/clip_moments.json
+  python3 tools/oval3d/clip_markers.py /tmp/bones.json,/tmp/ball.json,/tmp/turn.json,/tmp/hb.json,/tmp/punt.json assets/oval3d/clip_moments.json
 
 Per clip:
   kind      kick | handball | mark
@@ -33,6 +34,9 @@ import sys
 BALL_ON_BOOT = 0.09   # m: the ball's centre above the toe bone at contact (boot top + ball radius)
 HELD_GAP = 0.32       # m: palms closer than this hold the ball
 FOLLOW = 0.45         # s after contact the follow-through runs before he can run on
+# Takes with their own ball (Oval3DAnim.TURN_BALL): the contact is the ball's first moment in his hands
+# there, not read off his palms, and the clip runs its whole length (it goes on to a handball).
+BALLS = os.path.join(os.path.dirname(__file__), "../../assets/oval3d/clip_ball.json")
 
 # The film's own ball through a kick (Oval3DAnim.KICK_BALL). A mark in there is one he kicks from in the same
 # take: the ball is where the film has it at the catch (SEEN), and the clip runs its whole length.
@@ -68,6 +72,9 @@ CLIPS = {
     "mark_drop_punt_01_left": "mark",   # left foot
     "chest_mark_02": "mark",
     "overhead_mark_01": "mark",
+    # An uncontested mark, the turn and the handball to a teammate behind (Harry Perryman's, director
+    # 22 Dec 2026), in assets/oval3d/mark_turn_clips.glb.
+    "mark_turn_handball_01": "mark",
 }
 
 # s: the contact where the film itself shows it, used in place of the fastest-foot reading. The run-in
@@ -140,11 +147,12 @@ def mark(F, hz):
 
 
 def main():
-    # One or more bone dumps (comma-separated): player_mh.glb's, then ball_clips.glb's.
+    # One or more bone dumps (comma-separated): player_mh.glb's, ball_clips.glb's, mark_turn_clips.glb's.
     src, out = sys.argv[1], sys.argv[2]
     data = {}
     for one in src.split(","):
         data.update(json.load(open(one)))
+    balls = json.load(open(BALLS))
     filmed = json.load(open(FILMED))
     res = {}
     for name, kind in CLIPS.items():
@@ -161,6 +169,9 @@ def main():
         end = min(clip["len"], OUT.get(name, c / hz + FOLLOW))
         if name in WHOLE:
             s, end = 0, clip["len"]
+        if name in balls:
+            c, limb = round(balls[name]["from"] * hz), "hand_r"
+            at, end = mid(F[c]["hand_l"], F[c]["hand_r"]), clip["len"]
         contact = c / hz
         if kind == "mark" and name in filmed:
             f, contact = filmed[name], SEEN[name]

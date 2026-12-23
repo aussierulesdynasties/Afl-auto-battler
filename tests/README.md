@@ -209,6 +209,7 @@ More suites, A to Z (one line each from the suite's header comment):
 | `family` | Family ties in the bio (data/player_relations.csv): the profile and draft card lines, both directions |
 | `fend_off_clips` | The don't argues read off footage (assets/oval3d/fend_off_pairs.json): both men's clips on every player as filmed and on one clock, no tackle plays one, the palm is on the chest when the entry says, the ball stays in his hand |
 | `first_visit_intro` | First-visit intros on the main screens: each opens once, "Got it" closes it, tips off opens none |
+| `foot_plant` | The 3D match's foot plant (Oval3DAnim) on men walking, running, backing off and side-stepping: no knee jumps or bends backwards, a held foot stays put, both feet take their turn; a man sent back the way he came does not jump, or hang on one leg as he pulls up |
 | `form_marks` | Form marks on Team selection: the three worst- and best-form players in the side |
 | `goal_run_moves` | A run of goals against you offers two football moves, each with gain and cost, neither called better |
 | `ground_seats` | Every ground's instanced seats keep the shared seat rule (tools/grounds/seat_rule.gd) |
@@ -225,6 +226,7 @@ More suites, A to Z (one line each from the suite's header comment):
 | `legacy_players` | No real player goes missing or is axed early in a Legacy career |
 | `legacy_rollover` | Legacy rollovers (LegacyRollover): a seeded 1990 Fitzroy career drafts the real class and rolls into 1991 |
 | `list_turnover` | Every list turns over, the coach's included, over ten seasons on today's and the 1990 lists |
+| `loop_clips` | The 3D match's walk, jog, sprint, backing-off and side-step loops: each has every key its file has, closes on itself, nothing jumps as it comes round, no boot is thrown across in one picture |
 | `matchday_breaks` | Every break fits its sheet: three pairings at a PC and a phone size, each break of the match |
 | `match_flow` | Match flow: stoppages come from locked contests, shorter and more numerous chains |
 | `match_marks` | The oval marks the call: corridor shade and contest ring in the side's colour, under the players |
@@ -236,6 +238,8 @@ More suites, A to Z (one line each from the suite's header comment):
 | `newsfront` | League news as a front page: a lead story, secondary stories and grouped briefs |
 | `onboarding_walk` | Onboarding walked on genuinely fresh saves with full onboarding on |
 | `orbit` | The aerial orbit round a ground (Oval3DOrbit.gd), measured on a made-up ground |
+| `mark_turn` | The mark, turn and handball in one take: when MatchDirector stages it, and the clip and its ball on the figures (Oval3DAnim.TURN_CLIP) |
+| `set_off` | How every man sets off, turns and stops: 36 men with no ball, nobody thrown back as a start ends, no boot he has down sliding as a move ends |
 | `owasp` | OWASP Top 10 (2025) pass, no career (intake): shipped export presets, markup escapes, Forge validators, backups carrying objects or the wrong field type, the settings file, ground-pack download checks; current plus expected-fail tests for F-054, F-062, F-063 and F-064 |
 | `owasp_logic` | OWASP pass on one seeded career (intake): recruiting refused in season, match XP once across a reload, contract terms clamped, repeated releases, signings and trade accepts refused, the minimum list; current plus expected-fail tests for F-066 |
 | `papers` | The pre-season papers: the predicted ladder, the one story they ask you and the three answers |

@@ -261,5 +261,46 @@
   "run": 6.275,
   "up_s": 4.467,
   "up_in": 2.0
+ },
+ "tackle_rundown_02": {
+  "contact_s": 0.667,
+  "touch_s": 0.667,
+  "contact": {
+   "x": -1.028,
+   "z": 5.639
+  },
+  "length_s": 5.167,
+  "root_moves": {
+   "tackler": false,
+   "tacklee": false
+  },
+  "tackler": {
+   "x": 0.0,
+   "z": 0.0,
+   "yaw_deg": -20.8
+  },
+  "tacklee": {
+   "x": -1.048,
+   "z": 1.869,
+   "yaw_deg": 4.2
+  },
+  "end": {
+   "tackler": {
+    "x": -0.611,
+    "z": 12.211,
+    "yaw_deg": 138.1
+   },
+   "tacklee": {
+    "x": -1.025,
+    "z": 9.693,
+    "yaw_deg": 116.4
+   }
+  },
+  "down_s": 1.4,
+  "approach": "behind",
+  "when": "the picker chooses it",
+  "run": 3.167,
+  "up_s": 4.933,
+  "up_in": 2.0
  }
 }

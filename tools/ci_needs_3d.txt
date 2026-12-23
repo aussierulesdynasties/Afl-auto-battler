@@ -6,6 +6,8 @@
 ground_seats   # every ground's seats and textures (assets/grounds/)
 orbit          # prints SKIP and checks nothing without Marvel's model
 grass_view     # each ground's grass-view grid against its model (assets/grounds/<slug>/*_grass_view.bin)
+foot_plant     # measures the MetaHuman body's legs on its private clips
+loop_clips     # the walk, jog, sprint and side-step loops (assets/oval3d/)
 run_down       # its drawn half prints SKIP without the private tackle clips
 set_shot_snap  # its drawn half prints SKIP without the private snap clip
 fend_off_clips # its clips print SKIP without the private file
@@ -14,4 +16,6 @@ ball_clips     # the player, his kicks, handballs and marks (assets/oval3d/)
 ruck_contest_clips   # both rucks' clips and the body they are on (assets/oval3d/)
 mark_punt_clips # the clip itself (mark_punt_clips.glb) is private; without it only its data is checked
 guernseys      # each club's body cut and the bindings on it (assets/oval3d/player_mh.glb, cuts/)
+mark_turn      # the clip itself (mark_turn_clips.glb) is private; without it only the staging is checked
+set_off        # the starts, turns and stops themselves (moves_clips.glb) are private
 lead_mark      # the lead mark's clip on the footballer (assets/oval3d/lead_mark_clips.glb)
