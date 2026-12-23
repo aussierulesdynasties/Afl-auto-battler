@@ -223,6 +223,10 @@ static func run(walk: SceneTree, state: String) -> void:
 	if bits[0] == "clubat":
 		gs.awards_nights["club_at"] = {"round": int(bits[1]), "match": 0}
 		return
+	if bits[0] == "years":
+		# `years.<n>`: a career of n more seasons behind this one; `years.<n>.old` from an older save.
+		_years(gs, int(bits[1]), bits.has("old"))
+		return
 	if bits[0] == "old":
 		# A save from before the season had awards nights: every award over the review;
 		# `old.bare` without its votes round by round, winner by winner.
@@ -246,6 +250,143 @@ static func run(walk: SceneTree, state: String) -> void:
 		gs.set_meta("prep_key", key)
 	print("PREP %s: %d, round %d, %s, %s, %.1f s" % [state, gs.season_year, gs.season.round_index, gs.my_record(),
 			gs.ordinal(gs.my_position()), (Time.get_ticks_msec() - t) / 1000.0])
+
+
+## The seasons made up before the career's own, oldest first: where the club came, won, lost, drew, its last
+## final's tag, who won the flag ("" = we did) and who lost it.
+const BEFORE := [[12, 9, 14, 0, "", "GEE", "BRL"], [8, 13, 10, 0, "EF1", "BRL", "SYD"], [1, 19, 4, 0, "GF", "SYD", ""],
+		[2, 17, 6, 0, "GF", "", "GEE"], [4, 15, 7, 1, "PF2", "ADE", "WBD"], [3, 16, 7, 0, "GF", "", "SYD"]]
+
+
+## Moves the career on `n` years and fills in the seasons before its first, so a trophy room, an honour board
+## and an almanac have a career in them. `old` leaves out of the first two what an older save did not keep.
+static func _years(gs, n: int, old: bool) -> void:
+	var db: Node = gs.get_tree().root.get_node("GameDB")
+	var first: int = int(gs.season_year)
+	for e in gs.honour_roll:
+		first = mini(first, int(e["year"]))
+	for k in ["honour_roll", "almanac", "honour_board", "achievements", "club_records", "records", "board",
+			"season_awards", "awards_nights", "coach_of_year"]:
+		if not k in gs:
+			continue
+		var words := var_to_str(gs.get(k))
+		for y in range(int(gs.season_year), first - 1, -1):
+			words = words.replace(str(y), str(y + n))
+		gs.set(k, str_to_var(words))
+	gs.season_year += n
+	if gs.season != null:
+		gs.season.year += n
+	var my: String = gs.my_club
+	var men: Array = gs.my_list.duplicate()
+	men.sort_custom(func(a, b): return Rating.ovr(a) > Rating.ovr(b))
+	var fwd: Dictionary = men[0]
+	var back: Dictionary = men[1]
+	for p in men:
+		if str(p["role"]) == "FWD" and str(fwd["role"]) != "FWD":
+			fwd = p
+		if str(p["role"]) == "DEF" and str(back["role"]) != "DEF":
+			back = p
+	var kid: Dictionary = men[0]
+	for p in men:
+		if float(p.get("age", 30)) < float(kid.get("age", 30)):
+			kid = p
+	gs.departed_names["made_1"] = {"first": "Jack", "last": "Hartley", "real_name": "Jack Hartley", "generic_name": "Jack Hartley", "age": 34.0}
+	var row := func(p: Dictionary, club: String, more: Dictionary) -> Dictionary:
+		var r := {"id": str(p.get("id", "made_1")), "club": club, "age": float(p.get("age", 34)), "avg": 58.0, "bf": 71,
+				"brownlow_eligible": true, "coaches": 88, "games": 23, "goals": 18, "role": "MID", "votes": 22,
+				"name": db.player_display_name(p) if p.has("id") else "Jack Hartley"}
+		r.merge(more, true)
+		return r
+	var star := func(club: String, i: int) -> Dictionary:
+		var l: Array = gs.season.lists[club].duplicate()
+		l.sort_custom(func(a, b): return Rating.ovr(a) > Rating.ovr(b))
+		return l[i]
+	var roll := []
+	var book := []
+	for i in n:
+		var b: Array = BEFORE[i % BEFORE.size()]
+		var y := first + i
+		var prem: String = b[5] if b[5] != "" else my
+		var lost: String = b[6] if b[6] != "" else my
+		var wld := "%d-%d-%d" % [b[1], b[2], b[3]]
+		var bf: Array = [row.call(men[i % 3], my, {"bf": 96 - i * 3})]
+		if i == 4:
+			bf = [row.call({}, my, {"bf": 78})]
+		var brown: Array = [row.call(star.call("GCS" if i % 2 == 0 else "WBD", 0), "GCS" if i % 2 == 0 else "WBD", {"votes": 29 + i})]
+		var cole: Array = [row.call(star.call("GWS", 2), "GWS", {"goals": 61 + i})]
+		if i == 2:
+			brown = [row.call(men[0], my, {"votes": 31})]
+		if i == 3:
+			cole = [row.call(fwd, my, {"goals": 71})]
+		var e := {"year": y, "my_club": my, "my_position": b[0], "my_record": wld, "my_finals": b[4], "my_aa": [],
+				"my_drafted": {}, "my_bf": bf, "brownlow": brown, "coleman": cole,
+				"coaches_award": [row.call(men[0], my, {"coaches": 102})] if i == 2 else [row.call(star.call("SYD", 1), "SYD", {"coaches": 97})],
+				"rising_star": [row.call(kid, my, {})] if i == 3 else [row.call(star.call("RIC", 4), "RIC", {})],
+				"norm_smith": [{"id": str(men[1]["id"]), "club": my, "influence": 9.0, "line": "31 disposals, 2 goals"}] if i == 3 else [],
+				"golden_fist": [{"id": str(back["id"]), "club": my, "games": 23, "path": "intercept", "score": 1.2,
+						"counts": {"intercepts": 171, "intercept_marks": 58, "spoils": 80, "rebounds": 101, "tackles": 60, "smothers": 9}}] if i == 4 else [],
+				"coach_of_year": {}, "season_hero": [{"id": str(men[0]["id"]), "name": db.player_display_name(men[0]), "count": 5 + i}],
+				"premier": prem, "runner_up": lost, "premier_side": gs.honour_roll[0].get("premier_side", []) if prem == my and not gs.honour_roll.is_empty() else [],
+				"finalists": [], "ladder_order": []}
+		if i == 1:
+			e["my_aa"] = [str(men[0]["id"])]
+		if i == 2:
+			e["my_aa"] = [str(men[0]["id"]), str(men[1]["id"]), str(men[2]["id"])]
+		if i == 3:
+			e["my_aa"] = [str(men[0]["id"]), str(men[1]["id"])]
+		if old and i < 2:
+			for k in ["my_record", "my_aa", "my_finals"]:
+				e.erase(k)
+		roll.append(e)
+		if old and i < 2:
+			continue                       # before the almanac was kept: the honour roll's record only
+		var a := {"year": y, "club": my, "ladder": b[0], "of": gs.season.ladder.size(), "w": b[1], "l": b[2], "d": b[3],
+				"finals_tag": b[4], "finals_text": Almanac.finals_text(b[4], prem == my, lost == my),
+				"finals_w": 3 if prem == my else (2 if lost == my else (1 if b[4].begins_with("PF") else 0)),
+				"finals_l": 0 if prem == my or b[4] == "" else 1, "premier": prem, "runner_up": lost, "flag": prem == my,
+				"bf": bf, "brownlow": brown, "coleman": cole, "golden_fist": e["golden_fist"],
+				"goalkicker": {"id": str(fwd["id"]), "name": db.player_display_name(fwd), "goals": 41 + i * 6},
+				"season_hero": e["season_hero"], "records": [], "legends": [], "club_records_broken": [],
+				"arc": {}}
+		for g in a["golden_fist"]:
+			g["name"] = db.player_display_name(back)
+		if i == 2:
+			a["club_records_broken"] = ["Longest winning run: 11 (Round 19 v Essendon, %d)" % y]
+			a["records"] = ["Brownlow votes: %s \u2014 31 (%d)" % [db.player_display_name(men[0]), y]]
+		if i == 4:
+			a["legends"] = [{"id": "made_1", "name": "Jack Hartley", "games": 248, "goals": 178, "why": ["248 games", "2 best and fairests"]}]
+		var parts: Dictionary = Almanac.story_parts(a, {})
+		parts["legends"] = Almanac.legends_sentence(a["legends"]) if not a["legends"].is_empty() else ""
+		a["story_parts"] = parts
+		a["story_of_the_season"] = Almanac.compose(parts)
+		book.append(a)
+	gs.honour_roll = roll + gs.honour_roll
+	gs.almanac = book + gs.almanac
+	var card := func(a: String, z: String) -> Dictionary:
+		return {"first": a, "last": z, "real_name": a + " " + z, "generic_name": a + " " + z, "age": 33.0}
+	gs.honour_board["made_1"] = {"id": "made_1", "card": card.call("Jack", "Hartley"), "from": first - 11, "to": first + 3, "left": first + 3,
+			"games": 248, "goals": 178, "bf": [first - 2, first + 1], "flags": [first + 3], "brownlow": [], "aa": [first - 2, first - 1, first + 1],
+			"how": "retired", "to_club": "", "facts": ["Debuted in %d, for us." % (first - 11), "Captain from %d to %d." % [first - 1, first + 3], "Premiership, %d." % (first + 3)]}
+	gs.honour_board["made_2"] = {"id": "made_2", "card": card.call("Nathaniel", "Fitzgerald"), "from": first - 7, "to": first + 1, "left": first + 1,
+			"games": 162, "goals": 94, "bf": [], "flags": [], "brownlow": [], "aa": [first - 3], "how": "moved", "to_club": "MEL",
+			"facts": ["Debuted in %d, for us." % (first - 7)]}
+	gs.honour_board["made_3"] = {"id": "made_3", "card": card.call("Tom", "Reid"), "from": 0, "to": 0, "left": first,
+			"games": -1, "goals": -1, "bf": [], "flags": [], "brownlow": [first - 1], "aa": [], "how": "", "to_club": "", "facts": []}
+	# A board as a long career leaves it: most stood down after long service, two went elsewhere.
+	var more := [["Darcy", "O'Halloran", 221, 63, 2, ""], ["Kane", "Whitlock", 187, 240, 1, ""], ["Bailey", "Montgomery-Hughes", 176, 12, 0, "GEE"],
+			["Lachlan", "Pryor", 203, 88, 3, ""], ["Ed", "Ryan", 158, 31, 0, ""], ["Mitchell", "Caruso", 169, 145, 2, "WCE"],
+			["Zac", "Thornbury", 151, 7, 1, ""], ["Liam", "Buchanan", 234, 301, 2, ""], ["Hugh", "Delaney", 192, 54, 0, ""]]
+	for i in more.size():
+		var m: Array = more[i]
+		var out := first + (i % n)
+		var won: Array = []
+		for y in [first + 2, first + 5]:
+			if y <= out and won.size() < int(m[4]):
+				won.append(y)
+		gs.honour_board["made_%d" % (i + 4)] = {"id": "made_%d" % (i + 4), "card": card.call(m[0], m[1]), "from": out - 12, "to": out, "left": out,
+				"games": m[2], "goals": m[3], "bf": range(out - int(m[4]), out), "flags": won, "brownlow": [], "aa": [out - 3] if i % 3 == 0 else [],
+				"how": "moved" if m[5] != "" else "retired", "to_club": m[5], "facts": ["Debuted in %d, for us." % (out - 12)]}
+	print("PREP years: %d to %d, %d on the roll, %d in the almanac" % [first, gs.season_year, gs.honour_roll.size(), gs.almanac.size()])
 
 
 ## `prep:look[.<node>...]`: how much of the page on show is out of sight, and where the named nodes stand.

@@ -820,6 +820,8 @@ func _open_awards_program() -> void:
 	var tabs := UiKit.segmented("ProgramView", PROGRAM, _program_view, func(key: String) -> void:
 		_program_view = key
 		_fill_program(page, aw))
+	for t in tabs.get_children():
+		(t as Control).size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	StatsSide.tighten(tabs, _full_width() - 28.0)
 	body.add_child(tabs)
 	body.add_child(page)

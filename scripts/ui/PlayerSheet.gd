@@ -511,7 +511,7 @@ static func top_attributes_block(v: VBoxContainer, p: Dictionary, hidden: bool, 
 
 
 ## The room every attribute's name gets beside its bar ("Uncontested marking").
-const ATTR_W := 148.0
+const ATTR_W := 138.0
 
 
 ## The same three on a compact card (Team builder, Training, Off-season;

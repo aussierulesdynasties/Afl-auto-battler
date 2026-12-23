@@ -141,6 +141,7 @@ const HOOKS := {
 	"scripts/ui/ScoutingScene.gd::Reads._notification": "screen: resize",
 	"scripts/ui/SkipTap.gd::_input": "screen: long press",
 	"scripts/ui/UiKit.gd::FitLine._notification": "screen: the longest words that fit its width",
+	"scripts/ui/UiKit.gd::Page._notification": "screen: a page draws its soft edge again when it moves",
 	"scripts/ui/UiKit.gd::SectionLabel._notification": "screen: a heading opens with a rule when something stands over it",
 	"scripts/ui/UiKit.gd::SectionRule._notification": "screen: the same rule, over a heading's whole row",
 	"scripts/ui/UiParts.gd::FitRows._notification": "screen: as many rows as fit its height",

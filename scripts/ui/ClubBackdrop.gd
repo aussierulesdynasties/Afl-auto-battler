@@ -43,7 +43,7 @@ const TRIM_W := 16.0
 ## How far after the title's last letter the trim stands at rest (px).
 const TRIM_AFTER := 36.0
 ## The least clear air between the trim and any words on the title bar (px).
-const TRIM_AIR := 6.0
+const TRIM_AIR := 14.0
 ## The drift's starting speed (px a second).
 const DRIFT_PX_PER_SEC := 8.0 # the slow drift after the slide: this fast at first, easing to a stop
 ## How long the drift takes to ease to a stop (s).

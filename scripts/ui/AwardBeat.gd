@@ -9,8 +9,8 @@ extends Control
 ## its foot. The award's name comes first; his name stamps in at 1.0 s; his club
 ## and his guernsey, at the stage's edge, at 1.2 s; his number counts up from
 ## 1.4 s; the line comes at 2.8 s. The All-Australian team is the night's finale
-## (spec 4.3): its four lines land one at a time, then the captains and how many
-## of ours were picked.
+## (spec 4.3): its four lines land one at a time, the captain and vice-captain marked
+## on their names, then how many of ours were picked.
 ##
 ## A tap anywhere but a button puts the beat at its final frame; Continue goes
 ## on; Skip the night, there from the first frame, goes to the results sheet.
@@ -37,6 +37,10 @@ const BTN_W := 260.0
 const WORDS_W := 620.0
 ## The sizes the team's names are set in, the largest that fits first.
 const TEAM_FS := [24, 22, 20, 18, 16]
+## The largest a phone sets them, and the stage it would like to keep over them: a size is
+## taken only with this much of the map still showing.
+const TEAM_PHONE := 20
+const TEAM_STAGE := 160.0
 ## A phone's stage: the least worth drawing, and the most.
 const STAGE_H := [84.0, 420.0]
 ## A wide screen's stage: its share of the width along the top (an award's, the team's),
@@ -117,7 +121,7 @@ var _figure: Label
 var _unit: Label
 ## The line of football context.
 var _line: Label
-## The finale's lines, the captains and the ours line, in order, and the size of their names.
+## The finale's lines and the ours line, in order, and the size of their names.
 var _team: Array[Control] = []
 var _team_fs := 0
 ## Continue.
@@ -151,11 +155,12 @@ func is_team() -> bool:
 	return str(data.get("kind", "")) == "team"
 
 
-## The finale's line `heading` (or a results sheet's): the heading, then each man's
-## guernsey and name (at size `fs`) in his club's ink, ours on a wash of our colour, flowing
-## onto as many rows as it needs. `lead_w` puts the heading beside them in a column that wide
-## (0: over them); `clubs` writes each man's club after his name.
-static func team_line(heading: String, rows: Array, lead_w := 0.0, clubs := false, fs := UiKit.BODY) -> Control:
+## The finale's line `heading` (or a results sheet's), `room` px wide: the heading, then each
+## man's guernsey and name (at size `fs`) in his club's ink, the captain and vice-captain said
+## after theirs, ours on a wash of our colour, flowing onto as many rows as it needs. `lead_w`
+## puts the heading beside them in a column that wide (0: over them); `clubs` writes each man's
+## club after his name.
+static func team_line(heading: String, rows: Array, room: float, lead_w := 0.0, clubs := false, fs := UiKit.BODY) -> Control:
 	var out: BoxContainer = UiKit.hbox(UiKit.Space.PAD) if lead_w > 0.0 else UiKit.vbox(UiKit.Space.SLIM)
 	out.name = "TeamLine_" + heading.replace(" ", "")
 	var h := UiKit.lbl(heading, fs, UiKit.HEAD, true)
@@ -170,14 +175,36 @@ static func team_line(heading: String, rows: Array, lead_w := 0.0, clubs := fals
 	flow.add_theme_constant_override("h_separation", UiKit.Space.PAD)
 	flow.add_theme_constant_override("v_separation", UiKit.Space.SLIM)
 	for r in rows:
-		flow.add_child(_team_man(r, clubs, fs))
+		flow.add_child(_team_man(r, clubs, fs, room - (lead_w + UiKit.Space.PAD if lead_w > 0.0 else 0.0)))
 	out.add_child(flow)
 	return out
 
 
-## One man of the team: his club's guernsey and his name (and with `clubs` his club); ours
-## stands on our wash.
-static func _team_man(r: Dictionary, clubs: bool, fs: int) -> Control:
+## What a man is in the team beyond his place: "captain", "vice-captain" or "", in letters
+## where his row has not `room` px for the word.
+static func _role(r: Dictionary, clubs: bool, fs: int, room: float) -> String:
+	for role in [["captain", "captain", "(c)"], ["vice", "vice-captain", "(vc)"]]:
+		if bool(r.get(role[0], false)):
+			return role[1] if _man_wide(r, clubs, fs, str(role[1])) <= room else role[2]
+	return ""
+
+
+## How wide a man stands in the team: his guernsey, his name, his club with `clubs`, `role`
+## after them, and the wash's margins round one of ours.
+static func _man_wide(r: Dictionary, clubs: bool, fs: int, role: String) -> float:
+	var club := str(r.get("club", ""))
+	var w := float(UiKit.px(fs + 4)) + UiKit.Space.TIGHT + StatsSide.wide(GameState.award_name(r), fs)
+	for beside in [GameDB.club_short(club) if clubs else "", role]:
+		if beside != "":
+			w += UiKit.Space.TIGHT + StatsSide.wide(beside, _club_fs(fs))
+	if club != "" and club == GameState.my_club:
+		w += UiKit.Space.EASY + UiKit.Space.CLOSE
+	return w
+
+
+## One man of the team in `room` px: his club's guernsey and his name (and with `clubs` his
+## club), and whether he captains it; ours stands on our wash.
+static func _team_man(r: Dictionary, clubs: bool, fs: int, room: float) -> Control:
 	var club := str(r.get("club", ""))
 	var ours := club != "" and club == GameState.my_club
 	var h := UiKit.hbox(UiKit.Space.TIGHT)
@@ -189,6 +216,11 @@ static func _team_man(r: Dictionary, clubs: bool, fs: int) -> Control:
 		var where := StatsSide.club_line(club)
 		UiKit.set_font_size(where, _club_fs(fs))
 		h.add_child(where)
+	var role := _role(r, clubs, fs, room)
+	if role != "":
+		var said := UiKit.line(role, _club_fs(fs), UiKit.TEXT)
+		said.name = "Role"
+		h.add_child(said)
 	if not ours:
 		return h
 	var plate := PanelContainer.new()
@@ -225,12 +257,7 @@ static func team_size(lines: Array, area: Vector2, gap: float, clubs := false, b
 			var deep := 1
 			var across := 0.0
 			for r in ln[1]:
-				var club := str((r as Dictionary).get("club", ""))
-				var w := float(UiKit.px(fs + 4)) + UiKit.Space.TIGHT + StatsSide.wide(GameState.award_name(r), fs)
-				if clubs:
-					w += UiKit.Space.TIGHT + StatsSide.wide(GameDB.club_short(club), _club_fs(fs))
-				if club == GameState.my_club:
-					w += UiKit.Space.EASY + UiKit.Space.CLOSE
+				var w := _man_wide(r, clubs, fs, _role(r, clubs, fs, room))
 				widest = maxf(widest, w)
 				if across > 0.0 and across + UiKit.Space.PAD + w > room:
 					deep += 1
@@ -369,9 +396,8 @@ func _build_winner(club: String) -> void:
 		_col.add_child(_line)
 
 
-## The finale: the team in its lines, their names at size `fs`, the captains and how many of
-## ours were picked. A wide screen (`split`) puts each line's heading beside its names, a
-## phone over them.
+## The finale: the team in its lines, their names at size `fs`, and how many of ours were
+## picked. A wide screen (`split`) puts each line's heading beside its names, a phone over them.
 func _build_team(split: bool, fs: int) -> void:
 	UiKit.clear(_col)
 	_team.clear()
@@ -379,13 +405,10 @@ func _build_team(split: bool, fs: int) -> void:
 	var lines: Array = data.get("lines", [])
 	var lead_w := _lead_w(lines, fs) if split else 0.0
 	for ln in lines:
-		_team.append(team_line(str(ln[0]), ln[1], lead_w, false, fs))
-	for key in ["captains", "ours_line"]:
-		var s := str(data.get(key, ""))
-		if s == "":
-			continue
-		var l := UiKit.lbl(s, UiKit.NAME if split else UiKit.BODY, StatsSide.mine_ink() if key == "ours_line" else UiKit.TEXT, key == "ours_line")
-		l.name = "Team_" + key
+		_team.append(team_line(str(ln[0]), ln[1], _cw, lead_w, false, fs))
+	if str(data.get("ours_line", "")) != "":
+		var l := UiKit.lbl(str(data["ours_line"]), UiKit.NAME, StatsSide.mine_ink(), true)
+		l.name = "Team_ours_line"
 		_team.append(l)
 	_col.add_theme_constant_override("separation", UiKit.Space.ROOM if split else UiKit.Space.CLOSE)
 	for c in _team:
@@ -433,7 +456,7 @@ func _layout() -> void:
 		if not is_team():
 			_cw = minf(_cw, WORDS_W)
 	if is_team():
-		var fs := _finale_size(safe) if split else UiKit.BODY
+		var fs := _finale_size(safe)
 		if _team.is_empty() or turned or fs != _team_fs:
 			_build_team(split, fs)
 	if split:
@@ -443,16 +466,23 @@ func _layout() -> void:
 	_place()
 
 
-## The size of the finale's names on a wide screen: what its height has room for, with the
-## award's name over them and the captains and ours under them.
+## The size of the finale's names: what the height has room for, with the award's name over
+## them and ours under them. A phone keeps a good stage over them if it can, then a slip of
+## one, before the names go under NAME.
 func _finale_size(safe: Vector4) -> int:
-	var tall := size.y - safe.y - safe.w - UiKit.Space.GUTTER - BTN_H - UiKit.Space.COLUMN - UiKit.Space.PAD * 2.0
-	tall -= _head.get_combined_minimum_size().y
-	for key in ["captains", "ours_line"]:
-		var s := str(data.get(key, ""))
-		if s != "":
-			tall -= s.get_slice_count("\n") * ceilf(UiKit.FONT.get_height(UiKit.px(UiKit.NAME))) + UiKit.Space.ROOM
-	return team_size(data.get("lines", []), Vector2(_cw, tall), UiKit.Space.ROOM, false, true)
+	var lines: Array = data.get("lines", [])
+	var gap := float(UiKit.Space.ROOM if _split else UiKit.Space.CLOSE)
+	var tall := size.y - safe.y - safe.w - BTN_H - _head.get_combined_minimum_size().y
+	if str(data.get("ours_line", "")) != "":
+		tall -= ceilf(UiKit.BOLD.get_height(UiKit.px(UiKit.NAME))) + gap
+	if _split:
+		return team_size(lines, Vector2(_cw, tall - UiKit.Space.GUTTER - UiKit.Space.COLUMN - UiKit.Space.PAD * 2.0), gap, false, true)
+	tall -= float(PAD[0]) + UiKit.Space.PAD * 2.0 + UiKit.Space.CLOSE + UiKit.Space.EASY
+	for stage in [TEAM_STAGE, float(STAGE_H[0]), 0.0]:
+		var fs := mini(team_size(lines, Vector2(_cw, tall - stage), gap), TEAM_PHONE)
+		if fs >= UiKit.NAME:
+			return fs
+	return TEAM_FS[-1]
 
 
 ## Everything in its place round the words' height.
@@ -508,8 +538,10 @@ func _place_wide() -> void:
 	var x := edge + UiKit.Space.GUTTER
 	var cw := _cw
 	var foot := h - safe.w - UiKit.Space.GUTTER - BTN_H
-	_place_buttons(x, foot, minf(cw, BTN_W * 2.0 + UiKit.GAP))
-	_head.size = Vector2(cw, _head.get_combined_minimum_size().y)
+	# The night's line over the words ends where the buttons under them do.
+	var line := minf(cw, BTN_W * 2.0 + UiKit.GAP)
+	_place_buttons(x, foot, line)
+	_head.size = Vector2(line, _head.get_combined_minimum_size().y)
 	var words := _col.get_combined_minimum_size().y
 	var gap := float(UiKit.Space.PAD if is_team() else UiKit.Space.BROAD)
 	var y := maxf(UiKit.Space.COLUMN + safe.y, (foot - _head.size.y - gap - words) * 0.5)

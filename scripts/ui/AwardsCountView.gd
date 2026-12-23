@@ -929,7 +929,7 @@ func _board_section(v: Container, aside: Container, heading: String) -> void:
 	for r in rows:
 		if str(r["club"]) == GameState.my_club:
 			under.add_child(_gap(UiKit.GAP))
-			under.add_child(_words("Your leading vote-getter", UiKit.TEXT, UiKit.BODY if _split() else UiKit.SECONDARY, true))
+			under.add_child(_words("Our leading vote-getter", UiKit.TEXT, UiKit.BODY if _split() else UiKit.SECONDARY, true))
 			var row := _row(r, false, most)
 			row.name = "CountRowMine"
 			under.add_child(row)
@@ -1026,7 +1026,7 @@ func _row(r: Dictionary, band: bool, most: int) -> Control:
 	total.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	h.add_child(total)
 	var gain := UiKit.line("+%d" % int(r["last"]) if int(r["last"]) > 0 and not skipped else "",
-			UiKit.SECONDARY, UiKit.TEXT, true)
+			UiKit.BODY if split or _row_h() >= ROW_H_ROOMY else UiKit.SECONDARY, UiKit.TEXT, true)
 	gain.name = "Latest"
 	gain.custom_minimum_size.x = ceilf(GAIN_W * UiKit.text_scale)
 	gain.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT

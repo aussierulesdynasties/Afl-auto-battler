@@ -635,11 +635,13 @@ func _build() -> void:
 		sp.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		# What happened comes first. The league's night still runs without a club
 		# (spec 4.1): its button too.
-		sp.add_child(_with_night(_sacked_card()))
 		# A finished career (retired, or no second chance left) has one job:
 		# the record. The club's standing, pick and board mean nothing now.
-		if not ClubMoves.career_over(GameState):
-			sp.add_child(_standing_card())
+		if ClubMoves.career_over(GameState):
+			sp.add_child(_with_night(_career_end()))
+			return
+		sp.add_child(_with_night(_sacked_card()))
+		sp.add_child(_standing_card())
 		return
 
 	# One page that scrolls: this week first, then your season, the news and
@@ -1159,70 +1161,103 @@ static func _sack_reason() -> String:
 	return "The board ran out of patience."
 
 
-## How wide the board that ends a career stands on a wide screen.
-const END_W := 920.0
+## The page a career ends on, on a wide screen: the most room it takes, the room round its words
+## (a short window's is the first), and how much of it the stripes have against the words.
+const END_W := 1280.0
+const END_PAD := [24, 40]
+const END_STAGE := 0.62
+## The least height the stripes keep over the words on a phone.
+const END_LEAST := 168.0
 
 
-## The card when you are sacked or retired: why, the clubs with a job open or your record, and
-## the ways on. A finished career on a wide screen is one board in the middle of the page: what
-## happened and the ways on at its left, the record at its right.
-func _sacked_card() -> Control:
+## The page a coaching career ends on (retired, or sacked with no second chance left): your club's
+## stripes and guernsey, what happened, the record and the two ways on. It fills the page: side by
+## side on a wide screen, the stripes over the words on a phone.
+func _career_end() -> Control:
 	var wide := not _narrow()
 	var retired := ClubMoves.retired(GameState)
-	var jobs := ClubMoves.offers(GameState)
-	var ends := wide and jobs.is_empty()
-	var card := UiKit.panel(UiKit.PANEL, UiKit.Space.GUTTER if ends else UiKit.Space.LOOSE)
+	var board := UiKit.panel(UiKit.PANEL, 0, 0)
+	board.name = "SackedCard"
+	board.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	if wide:
+		board.custom_minimum_size.x = minf(END_W, _content_width() - SCROLL_LANE)
+		board.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	var halves := BoxContainer.new()
+	halves.vertical = not wide
+	halves.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	halves.add_theme_constant_override("separation", 0)
+	board.add_child(halves)
+	var stage := UiParts.ClubStage.new(GameState.my_club, wide)
+	stage.size_flags_stretch_ratio = END_STAGE if wide else 1.0
+	stage.custom_minimum_size.y = END_LEAST
+	halves.add_child(stage)
+	var room := MarginContainer.new()
+	room.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	room.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var pad: int = END_PAD[0 if UiKit.view_height(self) < 640.0 else 1] if wide else UiKit.Space.COLUMN
+	for side in ["left", "right", "top", "bottom"]:
+		room.add_theme_constant_override("margin_" + side, pad)
+	halves.add_child(room)
+	var v := UiKit.vbox(UiKit.Space.LOOSE)
+	room.add_child(v)
+	var head := UiKit.vbox(UiKit.Space.CLOSE)
+	v.add_child(head)
+	var fs := UiKit.HERO if wide else UiKit.RATING
+	var told := UiKit.lbl("You have retired" if retired else "You have been sacked", fs, UiKit.TEXT if retired else UiKit.BAD, true)
+	told.add_theme_font_override("font", UiKit.DISPLAY)
+	UiKit.shade(told, fs)
+	head.add_child(told)
+	var club := GameDB.club_name(GameState.my_club)
+	var why := "%s Your time at %s is over. You had used your second chance. That's the end of your coaching career." % [
+			_sack_reason(), club]
+	if retired:
+		why = "Sacked by %s, you chose to retire from coaching." % club
+	head.add_child(UiKit.lbl(why, UiKit.NAME if wide else UiKit.BODY, UiKit.TEXT))
+	_record(v, true)
+	var gap := Control.new()
+	gap.size_flags_vertical = Control.SIZE_EXPAND_FILL if wide else Control.SIZE_FILL
+	gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.add_child(gap)
+	v.add_child(_sacked_ways(true))
+	return board
+
+
+## The buttons under a sacking: the season's review and the main menu, which is the main move only
+## once there is no job to choose (`over`).
+func _sacked_ways(over: bool) -> BoxContainer:
+	var ways: BoxContainer = UiKit.vbox(UiKit.GAP) if UiParts.one_column() else UiKit.hbox(UiKit.GAP)
+	var review := _nav_button("Season review", func(): Router.go("season_review"))
+	review.name = "SackedSeasonReview"
+	ways.add_child(review)
+	var menu := _nav_button("Main menu", func(): Router.to_main_menu(), over)
+	menu.name = "SackedMainMenu"
+	ways.add_child(menu)
+	return ways
+
+
+## The card when you are sacked with jobs to choose from: why, the clubs with a job open and the
+## ways on. While he is choosing, the jobs are the main move, not the way out.
+func _sacked_card() -> Control:
+	var wide := not _narrow()
+	var card := UiKit.panel(UiKit.PANEL)
 	card.name = "SackedCard"
 	var v := UiKit.vbox(UiKit.Space.LOOSE)
 	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var record_at := v
-	if ends:
-		card.custom_minimum_size.x = minf(END_W * UiKit.text_scale, _content_width() - SCROLL_LANE)
-		card.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-		card.size_flags_vertical = Control.SIZE_EXPAND + Control.SIZE_SHRINK_CENTER
-		var cols := UiKit.hbox(UiKit.Space.APART)
-		card.add_child(cols)
-		cols.add_child(v)
-		record_at = UiKit.vbox(0)
-		record_at.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		cols.add_child(record_at)
-	else:
-		card.add_child(v)
-	var head := UiKit.vbox(UiKit.Space.CLOSE if ends else UiKit.Space.SLIM)
+	card.add_child(v)
+	var head := UiKit.vbox(UiKit.Space.SLIM)
 	v.add_child(head)
-	if ends:
-		var crest := UiKit.club_marker(GameState.my_club, 72.0)
-		crest.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-		head.add_child(crest)
-	head.add_child(UiKit.lbl("You have retired" if retired else "You have been sacked", UiKit.TITLE, UiKit.TEXT if retired else UiKit.BAD, true))
-	var club := GameDB.club_name(GameState.my_club)
-	var why := "%s Your time at %s is over." % [_sack_reason(), club]
-	if retired:
-		why = "Sacked by %s, you chose to retire from coaching." % club
-	elif jobs.is_empty():
-		why += " You had used your second chance. That's the end of your coaching career."
-	head.add_child(UiKit.lbl(why, UiKit.BODY, UiKit.TEXT))
-	if jobs.is_empty():
-		_record(record_at)
+	head.add_child(UiKit.lbl("You have been sacked", UiKit.TITLE, UiKit.BAD, true))
+	head.add_child(UiKit.lbl("%s Your time at %s is over." % [_sack_reason(), GameDB.club_name(GameState.my_club)],
+			UiKit.BODY, UiKit.TEXT))
+	_job_offers(v, ClubMoves.offers(GameState), wide)
+	var ways := _sacked_ways(false)
+	var retire := _nav_button("Retire from coaching", _confirm_retire)
+	retire.name = "RetireCoach"
+	if wide:
+		ways.add_child(retire)
+		ways.move_child(retire, 1)
 	else:
-		_job_offers(v, jobs, wide)
-	var review := _nav_button("Season review", func(): Router.go("season_review"))
-	review.name = "SackedSeasonReview"
-	# While he is choosing, the jobs are the main move, not the way out.
-	var menu := _nav_button("Main menu", func(): Router.to_main_menu(), jobs.is_empty())
-	menu.name = "SackedMainMenu"
-	var ways: BoxContainer = UiKit.vbox(UiKit.GAP) if UiParts.one_column() else UiKit.hbox(UiKit.GAP)
-	ways.add_child(review)
-	if not jobs.is_empty():
-		var retire := _nav_button("Retire from coaching", _confirm_retire)
-		retire.name = "RetireCoach"
-		(ways if wide else v).add_child(retire)
-	ways.add_child(menu)
-	if ends:
-		var gap := Control.new()
-		gap.size_flags_vertical = Control.SIZE_EXPAND_FILL
-		gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		v.add_child(gap)
+		v.add_child(retire)
 	v.add_child(ways)
 	return card
 
@@ -1292,8 +1327,9 @@ func _job_facts(v: VBoxContainer, o: Dictionary, goal: String, node_name := "") 
 
 
 ## Your coaching record: the seasons and games as figures, the flags and finals in words, then
-## each club with its years and how you left it (ClubMoves.record_lines).
-func _record(v: VBoxContainer) -> void:
+## each club with its years and how you left it (ClubMoves.record_lines). `large` on the page a
+## career ends on, where it is what there is to read.
+func _record(v: VBoxContainer, large := false) -> void:
 	var rec := UiKit.vbox(UiKit.Space.ROOM)
 	rec.name = "CoachRecord"
 	v.add_child(rec)
@@ -1303,16 +1339,18 @@ func _record(v: VBoxContainer) -> void:
 	var figures := [[r["seasons"], "Season" if int(r["seasons"]) == 1 else "Seasons"], [r["w"], "Won"], [r["l"], "Lost"]]
 	if int(r["d"]) > 0:
 		figures.append([r["d"], "Drawn"])
-	rec.add_child(UiParts.stat_strip(figures))
-	rec.add_child(UiKit.lbl(lines[1], UiKit.BODY, UiKit.TEXT, true))
+	rec.add_child(UiParts.stat_strip(figures, UiKit.RATING if large else UiKit.NUMBER))
+	rec.add_child(UiKit.lbl(lines[1], UiKit.NAME if large else UiKit.BODY, UiKit.TEXT, true))
 	for i in range((r["clubs"] as Array).size()):
 		var club: Dictionary = r["clubs"][i]
 		var row := UiKit.hbox(UiKit.Space.ROOM)
-		row.add_child(UiKit.club_marker(str(club["code"]), 28.0))
+		row.add_child(UiKit.club_marker(str(club["code"]), 40.0 if large else 28.0))
 		var said := UiKit.vbox(0)
 		said.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		said.add_child(UiKit.lbl(str(club["name"]), UiKit.BODY, UiKit.club_name_colour(UiKit.club_ink(str(club["code"]))), true))
-		said.add_child(UiKit.lbl(lines[2 + i].trim_prefix("%s, " % club["name"]), UiKit.SECONDARY, UiKit.TEXT))
+		said.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		said.add_child(UiKit.lbl(str(club["name"]), UiKit.NAME if large else UiKit.BODY,
+				UiKit.club_name_colour(UiKit.club_ink(str(club["code"]))), true))
+		said.add_child(UiKit.lbl(lines[2 + i].trim_prefix("%s, " % club["name"]), UiKit.BODY if large else UiKit.SECONDARY, UiKit.TEXT))
 		row.add_child(said)
 		rec.add_child(row)
 
@@ -1377,6 +1415,23 @@ func _show_news() -> void:
 	box["footer"].add_child(ok)
 
 
+## A club by its guernsey, `side` tall, with what it won over its name ("Premiers", "Adelaide").
+func _season_honour(what: String, code: String, side: float, fs: int) -> Control:
+	var row := UiKit.hbox(UiKit.Space.PAD)
+	if not GameDB.clubs.has(code):
+		return row
+	var crest := UiKit.club_marker(code, side)
+	crest.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(crest)
+	var words := UiKit.vbox(0)
+	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	words.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	words.add_child(UiKit.line(what, UiKit.SECONDARY, UiKit.TEXT))
+	words.add_child(UiKit.ellipsis(GameDB.club_name(code), fs, UiKit.club_name_colour(UiKit.club_ink(code)), true))
+	row.add_child(words)
+	return row
+
+
 ## This week: who you play, the two or three things worth knowing about
 ## them, anything on your side that matters, and the way into the match.
 func _week_section(season: Season) -> Control:
@@ -1395,18 +1450,15 @@ func _week_section(season: Season) -> Control:
 	var asks_at := -1
 	if season.is_season_over():
 		nv.add_child(UiKit.lbl("Season complete", UiKit.H1, UiKit.TEXT, true))
-		nv.add_child(UiKit.ellipsis("Premiers: %s" % GameDB.club_name(GameState.premier()),
-				UiKit.BODY, UiKit.TEXT))
-		var ru: String = str(season.finals.get("runner_up", ""))
-		nv.add_child(UiKit.ellipsis("Runners-up: %s" % GameDB.club_name(ru),
-				UiKit.SECONDARY, UiKit.MUTED))
+		nv.add_child(_season_honour("Premiers", GameState.premier(), 60.0, UiKit.SECTION_HEAD))
+		nv.add_child(_season_honour("Runners-up", str(season.finals.get("runner_up", "")), 40.0, UiKit.NAME))
 		var medal: Array = GameState.season_awards.get("brownlow", [])
 		var medallist: Dictionary = GameState.season_awards.get("brownlow_winner", {})
 		if medallist.is_empty() and not medal.is_empty():
 			medallist = medal[0]
 		if not medallist.is_empty():
-			nv.add_child(UiKit.ellipsis("Brownlow: %s (%d votes)" % [
-					GameState.award_name(medallist), int(medallist["votes"])], UiKit.SMALL, UiKit.TEXT))
+			nv.add_child(NameInk.label("Brownlow: %s (%d votes)" % [GameState.award_name(medallist), int(medallist["votes"])],
+					_league_names(), UiKit.BODY, UiKit.TEXT))
 	elif _regular_bye(season):
 		nv.add_child(UiKit.lbl("Bye", UiKit.H1, UiKit.TEXT, true))
 		nv.add_child(UiKit.lbl(

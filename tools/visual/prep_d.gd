@@ -23,6 +23,14 @@ extends RefCounted
 ##                           vacant2 (the development job too), first (a made club before its first staff), hired (two
 ##                           of those five jobs filled)
 ##   prep:warned             the board on its last warning
+##   prep:board/<state>/...  the coach board with any of: over (the season done, so its window is open), jobs (our senior
+##                           assistant's and forwards jobs open), watch (three coaches watched)
+##   prep:turn/<pattern>     turns the coach board's pages until a button of that name is on show
+##   prep:hit/<pattern>      presses the first button of that name, on show or on another page
+##   prep:coach/<state>/...  what Coaching says of the season with any of: style (ten games in: two ways we win and two
+##                           we get beaten, three men in form and three out), early (four games, nothing stands out),
+##                           even (twelve games, nothing stands out), board<n> (the board's confidence at n)
+##   prep:plan/<key>         our game plan is that one
 ##   prep:measure            prints how wide the page's words are
 ##   prep:fits               prints how far each list on show goes past its window
 ##   prep:tree/<node>/<n>    prints the sizes of that node and of what is in it, n levels down
@@ -67,6 +75,25 @@ static func run(walk: SceneTree, state: String) -> void:
 				walk.scene._build()
 				await _wait(walk, 6)
 		"staff": await _staff(walk, p.slice(1))
+		"board": await _board(walk, p.slice(1))
+		"coach": await _coach(walk, p.slice(1))
+		"plan": walk.gs.set_club_plan(p[1])
+		"turn":
+			var next := walk.root.find_child("BoardNext", true, false) as Button
+			for i in 40:
+				var on := walk.root.find_children(p[1], "Button", true, false).filter(func(b): return b.is_visible_in_tree())
+				if not on.is_empty() or next == null or next.disabled:
+					print("TURN %s: %d on show after %d pages" % [p[1], on.size(), i])
+					break
+				next.pressed.emit()
+				await _wait(walk, 3)
+		"hit":
+			for b in walk.root.find_children(p[1], "Button", true, false):
+				if not (b as Button).disabled:
+					print("HIT ", b.name)
+					(b as Button).pressed.emit()
+					break
+			await _wait(walk, 6)
 		"warned":
 			walk.gs.board["confidence"] = 24
 			walk.gs.board["warned"] = true
@@ -375,6 +402,62 @@ static func _pre(walk: SceneTree, bits: Array) -> void:
 			gs.preseason_next(), gs.week_events[0].get("tid", "") if not gs.week_events.is_empty() else ""])
 
 
+## The coach board in a state: see the list at the top.
+static func _board(walk: SceneTree, extras: Array) -> void:
+	var gs = walk.gs
+	for extra in extras:
+		match str(extra):
+			"over":
+				gs.season.round_index = maxi(gs.season.round_index, gs.season.fixture.size())
+				gs.ensure_finals()
+				gs.season.finals["done"] = true
+			"jobs":
+				for job in ["SA", "FWD"]:
+					gs.release_staff(str(gs.club_staff(gs.my_club)[job]["cid"]))
+			"watch":
+				for i in [3, 40, 90]:
+					gs.set_coach_watched(str(gs.coach_board("all")[i]["cid"]), true)
+	var ways := {"sign": 0, "approach": 0, "room": 0}
+	for c in gs.coach_board("all"):
+		var cid := str(c["cid"])
+		ways["sign"] += gs.coach_sign_jobs(cid).size()
+		ways["approach"] += gs.coach_approach_jobs(cid).size()
+		ways["room"] += 1 if gs.coach_room_job(cid) != "" else 0
+	print("BOARD ", extras, " of ", gs.coach_board("all").size(), " ways ", ways, " window ", gs.coach_window_open())
+	await _wait(walk, 2)
+
+
+## What the season has shown of us, for Coaching: see the list at the top.
+static func _coach(walk: SceneTree, extras: Array) -> void:
+	var gs = walk.gs
+	var usual := {"for": 85, "against": 85, "clearances": 37, "inside50": 52, "pressure_acts": 180, "marks": 88,
+			"clangers": 55, "hitouts": 36, "from_stoppage": 32, "conceded_stoppage": 32}
+	for extra in extras:
+		var what := str(extra)
+		if what.begins_with("board"):
+			gs.board["confidence"] = int(what.trim_prefix("board"))
+			continue
+		var games: int = {"style": 10, "early": 4, "even": 12}[what]
+		for code in walk.db.clubs:
+			var row := {"games": games}
+			for k in usual:
+				row[k] = int(usual[k]) * games
+			gs.season_team[code] = row
+		var ours: Dictionary = gs.season_team[gs.my_club]
+		if what == "style":
+			for d in [["clearances", 6], ["conceded_stoppage", -14], ["from_stoppage", -13], ["clangers", 9]]:
+				ours[d[0]] = int(ours[d[0]]) + int(d[1]) * games
+			var men: Array = gs.my_list.duplicate()
+			men.sort_custom(func(a, b): return str(walk.db.player_display_name(a)).length() > str(walk.db.player_display_name(b)).length())
+			for i in 6:
+				gs.form_log[str(men[i]["id"])] = {"last": [95, 95, 95], "n": 10, "sum": 500} if i % 2 == 0 \
+						else {"last": [15, 15, 15], "n": 10, "sum": 600}
+		else:
+			gs.form_log = {}
+	print("COACH ", extras, " ", gs.how_we_play(), " ", gs.player_form(), " board ", gs.board_state())
+	await _wait(walk, 2)
+
+
 ## Our staff in a state: see the list at the top.
 static func _staff(walk: SceneTree, extras: Array) -> void:
 	var gs = walk.gs
@@ -412,6 +495,10 @@ static func _staff(walk: SceneTree, extras: Array) -> void:
 				Market.make_promise(staff["MID"], gs.season_year)
 				staff["FWD"]["broken"] = {str(gs.my_club): 1}
 			"up":
+				# The season is over: assistants can be released, and the ones whose term is up re-signed.
+				gs.season.round_index = maxi(gs.season.round_index, gs.season.fixture.size())
+				gs.ensure_finals()
+				gs.season.finals["done"] = true
 				var n := 0
 				for job in ["MID", "DEV", "FWD"]:
 					if gs.club_staff(gs.my_club).has(job) and n < 2:

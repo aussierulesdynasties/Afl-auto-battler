@@ -751,11 +751,13 @@ static func _team(at: Array, rows: Array, has: Vector2, wide: bool) -> void:
 	var gap := float((at[0] as Control).get_theme_constant("separation"))
 	var over := HEAD_ART * maxf(1.0, UiKit.text_scale) + ceilf(UiKit.BOLD.get_height(UiKit.px(UiKit.NAME))) + 2.0 * gap
 	var half := ceili(lines.size() / 2.0) if wide else lines.size()
-	var fs := AwardBeat.team_size(lines.slice(0, half), Vector2((has.x - UiKit.Space.BROAD) * 1.15 / 2.15 if wide else has.x, has.y - over), gap, true)
+	var across := [(has.x - UiKit.Space.BROAD) * 1.15 / 2.15, (has.x - UiKit.Space.BROAD) / 2.15] if wide else [has.x]
+	var fs := AwardBeat.team_size(lines.slice(0, half), Vector2(across[0], has.y - over), gap, true)
 	if wide:
-		fs = mini(fs, AwardBeat.team_size(lines.slice(half), Vector2((has.x - UiKit.Space.BROAD) / 2.15, has.y), gap, true))
+		fs = mini(fs, AwardBeat.team_size(lines.slice(half), Vector2(across[1], has.y), gap, true))
 	for i in range(lines.size()):
-		(at[0 if i < half else 1] as Control).add_child(AwardBeat.team_line(str(lines[i][0]), lines[i][1], 0.0, true, fs))
+		var c := 0 if i < half else 1
+		(at[c] as Control).add_child(AwardBeat.team_line(str(lines[i][0]), lines[i][1], across[c], 0.0, true, fs))
 
 
 ## The count for a stage: the Brownlow's rounds, or your club's games.

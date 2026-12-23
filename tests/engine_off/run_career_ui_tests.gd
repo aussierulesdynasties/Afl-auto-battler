@@ -2091,15 +2091,20 @@ func _test_menu_and_career() -> void:
 	_press("ForgeCreatePlayer")
 	await _settle()
 	await _check_forge_preview_look()
-	# T8.Q12: one weakness is compulsory, a second optional, never a third.
+	# T8.Q12: one weakness is compulsory, a second optional, never a third. Save says what is missing,
+	# and a press turns to the page that mends it.
 	var save_b: Button = Forge.save_player_button(self, null, true)
-	_check(save_b != null and save_b.disabled and Forge.need_weakness(self, null, true) != null,
-			"Save is blocked, and says why, until he has a weakness")
+	_press("ForgeSavePlayer")
+	await _settle()
+	_check(save_b != null and save_b.text == "Pick a weakness first" and _state.forge_player().is_empty()
+			and Forge.weakness(self, "pressure", null, true).is_visible_in_tree() and Forge.need_weakness(self, null, true) != null,
+			"Save saves nothing, says why and shows the weaknesses, until he has one")
 	_press("ForgeWeakness_pressure")
 	await _settle()
-	save_b = Forge.save_player_button(self, null, true)
-	_check(save_b != null and save_b.disabled and Forge.need_weakness(self, null, true) == null
-			and Forge.need_dna(self, null, true) != null,
+	_press("ForgeSavePlayer")
+	await _settle()
+	_check(save_b.text == "Pick a DNA first" and _state.forge_player().is_empty() and Forge.need_weakness(self, null, true) == null
+			and Forge.need_dna(self, null, true) != null and Forge.dna(self, "Engine", null, true).is_visible_in_tree(),
 			"With a weakness, Save still waits for a Football DNA, and says so")
 	# Football DNA (director, 21 Dec 2026: "He picks up to 4, dormant", "He must pick one", Tagger pickable):
 	# a midfielder's five, each with his words and its boost; one to four; a position change drops what no
@@ -2121,10 +2126,9 @@ func _test_menu_and_career() -> void:
 	_press("ForgeDNA_Playmaker")
 	_press("ForgeDNA_Engine")
 	await _settle()
-	save_b = Forge.save_player_button(self, null, true)
-	_check(save_b != null and not save_b.disabled and Forge.need_weakness(self, null, true) == null
+	_check(save_b.text == "Name him first" and Forge.need_weakness(self, null, true) == null
 			and Forge.need_dna(self, null, true) == null and current_scene.get("_spec")["dna"] == ["Contested Bull"],
-			"One weakness and one Football DNA unblock Save (%s)" % str(current_scene.get("_spec")["dna"]))
+			"One weakness and one Football DNA, and Save waits for no more than his name (%s)" % str(current_scene.get("_spec")["dna"]))
 	_press("ForgeRole2_DEF")
 	await _settle()
 	_check(Forge.dna(self, "Two Way Runner", null, true) == null and Forge.dna(self, "Dasher", null, true) != null,
@@ -2218,22 +2222,23 @@ func _test_menu_and_career() -> void:
 	problem = Forge.problem(self, null, true)
 	_check(problem != null and problem.visible and _state.forge_club().is_empty(),
 			"A club without a name isn't saved, and the screen says why")
-	_choose("ForgePlace", "port-melbourne")
+	_press("ForgeState_VIC")
+	await _settle()
+	_press("ForgePlace_port-melbourne")
 	await _settle()
 	var club_name: LineEdit = Forge.club_name_field(self, null, true)
 	var club_code: LineEdit = Forge.club_code_field(self, null, true)
 	_check(club_name != null and club_name.text == "Port Melbourne" and club_code != null and club_code.text == "PM",
 			"Picking a place fills in the club's name and an abbreviation")
-	# Phone (390 px): Save club sits under the club's name, inside the name
-	# column, so "Port Melbourne" keeps the strip's width and stays one line.
+	# Phone (390 px): the club's name on its board and Save in the foot are both whole
+	# on the screen, whatever page is open.
 	var pv_name: Label = Forge.preview_name(self, null, true)
-	var save_club: Control = Forge.save_club_button(self, null, true)
-	var name_col: Control = pv_name.get_parent() if pv_name != null else null
-	var save_in_col: bool = save_club != null and name_col != null and save_club.get_parent() == name_col \
-			and name_col.get_global_rect().grow(0.5).encloses(save_club.get_global_rect())
-	_check(root.size.x == 390 and save_in_col
-			and save_club.get_global_rect().position.y >= pv_name.get_global_rect().end.y - 0.5,
-			"Phone: Save club sits inside the name column, under the club's name")
+	var save_club: Control = Forge.save_club_button(self)
+	await _settle()
+	_check(root.size.x == 390 and save_club != null and pv_name != null
+			and root.get_visible_rect().encloses(save_club.get_global_rect())
+			and root.get_visible_rect().encloses(pv_name.get_global_rect()),
+			"Phone: the club's name and Save club are both on the screen")
 	_check(pv_name != null and pv_name.text == "Port Melbourne" and pv_name.get_line_count() == 1,
 			"Phone: the club's name \"Port Melbourne\" is one line (%d)" % (pv_name.get_line_count() if pv_name != null else -1))
 	_type("ForgeClubNickname", "Borough")
@@ -2270,7 +2275,8 @@ func _test_menu_and_career() -> void:
 			and _screen_text().contains("Trim colour"), "Each part is named with its colour")
 	# The wider palette (director 2026-11-11), by finger on a phone: all of it
 	# on screen at thumb size, and a new colour paints the trim.
-	var palette: Control = Forge.palette(self, null, true)
+	var palette: Control = Forge.palette(self)
+	await _settle()
 	var swatches := palette.get_children() if palette != null else []
 	var small_sw := []
 	for s in swatches:
@@ -4612,6 +4618,8 @@ func _check_forge_preview_look() -> void:
 		return
 	var sc: ScrollContainer = current_scene.get("_scroll")
 	var taps := []
+	Forge.hair(self, "quiff")
+	await _settle()
 	for n in ["ForgeHair_quiff", "ForgeSkin_3", "ForgeHairColour_2"]:
 		var b: Control = current_scene.find_child(n, true, false)
 		if b != null and sc != null:
@@ -4669,20 +4677,6 @@ func _press(node_name: String) -> void:
 	_check(b != null, "%s is on screen" % node_name)
 	if b != null:
 		b.emit_signal("pressed")
-
-
-## Pick the option whose metadata is `value` in an OptionButton.
-func _choose(node_name: String, value: String) -> void:
-	var o = current_scene.find_child(node_name, true, false)
-	_check(o != null, "%s is on screen" % node_name)
-	if o == null:
-		return
-	for i in (o as OptionButton).item_count:
-		if str((o as OptionButton).get_item_metadata(i)) == value:
-			(o as OptionButton).select(i)
-			(o as OptionButton).item_selected.emit(i)
-			return
-	_check(false, "%s offers %s" % [node_name, value])
 
 
 func _type(node_name: String, text: String) -> void:

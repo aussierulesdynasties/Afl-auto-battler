@@ -3,6 +3,7 @@ extends RefCounted
 ##   plan=<week>   the season stands at that week (13 = round 14, 20 = the last month, 6 = locked)
 ##   quiet         no press conference, card or report waiting over the hub
 ##   peak          Peak for September is the plan in force
+##   learning      the first who can is learning another position ("@learning" in the walk)
 ##   report        a training report of last month, with risers, fallers and learners
 ##   reportfull    the same, two already learning
 ##   culture       things have moved the culture, over three seasons
@@ -14,6 +15,7 @@ extends RefCounted
 ##   tribunal=<weeks>/<roll>/<appeal roll>   one of ours is up on a charge (0 weeks: a fine)
 ##   wrap          the off-season, wrapped up; wrapours: our changes only
 ##   carnival, midseason, talk, talkbroken   the week's sheet of that kind
+##   flag          (after open:hub) our premiership's page, still; flaglong: the longest facts, another club's
 ##   skip=<step>/<season|home_away>   (after open:hub) the skip's survey at a step, 9 = what it asks last
 static func run(walk: SceneTree, state: String) -> void:
 	var gs = walk.root.get_node("GameState")
@@ -26,6 +28,12 @@ static func run(walk: SceneTree, state: String) -> void:
 			gs.season.round_index = int(state.get_slice("=", 1))
 		"peak":
 			gs.set_fitness_plan("peak")
+		"learning":
+			for p in gs.my_list:
+				var jobs: Array = gs.open_jobs(p)
+				if not jobs.is_empty():
+					gs.set_player_plan(str(p["id"]), gs.LEARN_PREFIX + str(jobs[0]))
+					return
 		"report", "reportfull":
 			_report(gs, state == "reportfull")
 		"culture":
@@ -56,6 +64,10 @@ static func run(walk: SceneTree, state: String) -> void:
 			var kid: Dictionary = gs.my_list.filter(func(q): return B.kpi_kind(q) == "mid")[0]
 			gs.backing_talk = B.talk(kid, {"state": "done" if state == "talk" else "broken", "games": 3, "played": 3 if state == "talk" else 1,
 					"tot": {"disposals": 28 if state == "talk" else 9, "clearances": 2}})
+		"foots":
+			_foots(walk)
+		"flag", "flaglong":
+			await _flag(walk, gs, state == "flaglong")
 		"skip":
 			var bits := state.get_slice("=", 1).split("/")
 			var hub = walk.current_scene
@@ -222,3 +234,32 @@ static func _results(walk: SceneTree, gs, how: String) -> void:
 	walk.current_scene.call("_show_results", rows)
 	for i in 30:
 		await walk.process_frame
+
+
+## The premiership's page over the hub at its final frame.
+static func _flag(walk: SceneTree, gs, long: bool) -> void:
+	var db = walk.root.get_node("GameDB")
+	var us: String = "GWS" if long else str(gs.my_club)
+	var them := "NTH" if us != "NTH" else "SYD"
+	var men: Array = gs.season.lists[us]
+	var names := [db.player_display_name(men[3]), db.player_display_name(men[0]), db.player_display_name(men[1]), db.player_display_name(men[2])]
+	gs.set_reduced_motion(true)
+	load("res://scripts/ui/match/PremiershipCeremony.gd").open(walk.current_scene, {"premier": us, "loser": them, "year": gs.season_year,
+			"eyebrow": "%d Grand Final" % gs.season_year, "callouts": [
+			("Level with %s after extra time, 12.12 (84) apiece: premiers as the higher-ranked side." % db.club_name(them)) if long
+			else "Beat %s by 27 points, 14.11 (95) to 10.8 (68)." % db.club_name(them),
+			"Norm Smith Medal: %s" % names[0],
+			("Captains: %s, %s and %s" % [names[1], names[2], names[3]]) if long else "Captain: %s" % names[1],
+			"The club's first premiership. Ever." if long else "Back-to-back."]})
+	await walk.process_frame
+
+
+## Says how strongly each page on screen eases out at its foot, and into what colour.
+static func _foots(walk: SceneTree) -> void:
+	var kit = load("res://scripts/ui/UiKit.gd")
+	for s: ScrollContainer in walk.root.find_children("*", "ScrollContainer", true, false):
+		if not s.is_visible_in_tree():
+			continue
+		var bar := s.get_v_scroll_bar()
+		print("FOOT %s: strength %.2f max %.0f page %.0f at %.0f, bar shown %s size %s at %s, scroll %s ends %.0f, ground %s" % [s.name, kit.soft_foot(s),
+				bar.max_value, bar.page, bar.value, bar.visible, bar.size, bar.position, s.size, s.get_global_rect().end.y, kit._ground_of(s).to_html()])

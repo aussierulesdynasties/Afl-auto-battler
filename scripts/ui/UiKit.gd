@@ -579,7 +579,7 @@ const SCROLL_THUMB_MIN := 48  # never shorter than a fingertip
 ## deadzone, buttons that let a swipe reach the scroll, and a soft edge at its foot while there
 ## is more below. `ground` is the colour behind the page, found when it isn't given.
 static func scroll(child: Control, ground := AUTO_COLOUR) -> ScrollContainer:
-	var s := ScrollContainer.new()
+	var s := Page.new()
 	s.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	s.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	s.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -591,6 +591,17 @@ static func scroll(child: Control, ground := AUTO_COLOUR) -> ScrollContainer:
 	_let_drags_through(s)
 	_ease_out(s, ground)
 	return s
+
+
+## A scrolling page. Its soft edge depends on where its foot stands on the screen, so it is drawn
+## again when the page moves, not only when it scrolls or changes size.
+class Page extends ScrollContainer:
+	func _init() -> void:
+		set_notify_transform(true)
+
+	func _notification(what: int) -> void:
+		if what == NOTIFICATION_TRANSFORM_CHANGED:
+			get_v_scroll_bar().queue_redraw()
 
 
 ## How tall the soft edge at the foot of a page is.
@@ -3054,7 +3065,12 @@ static func modal_box(parent: Control, max_w: float, prefer_h := 0.0, wash := AU
 		var most := maxf(160.0, bounds.y - 24.0)
 		if prefer_h > 0.0:
 			most = minf(most, prefer_h)
+		# Clear air over the buttons, given up before the sheet would have to scroll.
+		outer.add_theme_constant_override("separation", Space.LOOSE)
 		var chrome := shell.get_combined_minimum_size().y - sc.get_combined_minimum_size().y
+		if body.get_combined_minimum_size().y > most - chrome:
+			outer.add_theme_constant_override("separation", GAP)
+			chrome = shell.get_combined_minimum_size().y - sc.get_combined_minimum_size().y
 		var room := maxf(80.0, most - chrome)
 		# fill: the sheet takes the screen's height (no dead band above it).
 		sc.custom_minimum_size.y = room if fill else minf(body.get_combined_minimum_size().y, room)

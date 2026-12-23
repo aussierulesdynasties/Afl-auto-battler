@@ -12,7 +12,8 @@ extends SceneTree
 ##   prep:<state>    --prep SCRIPT's `static func run(walk: SceneTree, state: String)` sets the game up
 ##   hurt:3          my_list[3] is out for three weeks
 ##   open:<key>      a Router.SCENES screen
-##   press:<node>    press the button of that name; "@3" is my_list[3]'s id, "@best", "@young"
+##   press:<node>    press the button of that name; "@3" is my_list[3]'s id, "@best", "@young",
+##                   "@dual" (two positions), "@learn" (could learn one), "@learning" (is learning one)
 ##   nth:<start>=<n> press the n-th button whose name starts so (0 = the first)
 ##   say:<words>     press the first button that reads exactly that ("_" for a space)
 ##   scroll:<node>   that node to the top of its page
@@ -88,6 +89,9 @@ func _who(s: String) -> String:
 			pick = p
 		if tag == "young" and float(p.get("age", 99)) < float(pick.get("age", 99)):
 			pick = p
+		if (tag == "dual" and str(p.get("role2", "")) not in ["", str(p.get("role", ""))] and gs.open_jobs(p).is_empty()) \
+				or (tag == "learn" and not gs.open_jobs(p).is_empty()) or (tag == "learning" and gs.project_job(p) != ""):
+			return s.get_slice("@", 0) + str(p["id"])
 	return s.get_slice("@", 0) + str(pick["id"])
 
 

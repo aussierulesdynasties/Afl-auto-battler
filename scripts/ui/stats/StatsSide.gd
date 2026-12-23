@@ -258,6 +258,20 @@ static func wide(text: String, fs: int) -> float:
 	return UiKit.BOLD.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.px(fs)).x
 
 
+## The least width that sets `text` whole on no more than two lines at a type size.
+static func two_lines(text: String, fs: int) -> float:
+	var all := text.split(" ", false)
+	var least := wide(text, fs)
+	for i in range(1, all.size()):
+		least = minf(least, maxf(wide(" ".join(all.slice(0, i)), fs), wide(" ".join(all.slice(i)), fs)))
+	return ceilf(least)
+
+
+## A figure's width in the painted cut.
+static func figure_wide(figure: String, fs: int) -> float:
+	return UiKit.DISPLAY.get_string_size(figure, HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.px(fs)).x
+
+
 ## Facts on as few lines as fit `room` px: a line ends between two of them, so no fact is
 ## split and no dot is left hanging.
 static func facts(bits: PackedStringArray, fs: int, room: float) -> String:

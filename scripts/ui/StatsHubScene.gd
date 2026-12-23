@@ -235,20 +235,24 @@ func _show_intro() -> void:
 	UiKit.close_on_outside_tap(box)
 	open_sheet(overlay)
 	var v: VBoxContainer = box["body"]
-	v.add_child(UiKit.heading("Season stats", UiKit.TITLE))
+	v.add_theme_constant_override("separation", UiKit.Space.PAD)
+	var head := UiKit.hbox(UiKit.Space.PAD)
+	head.add_child(UiKit.club_marker(GameState.my_club, 44.0))
+	var title := UiKit.sheet_title("Season stats")
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	head.add_child(title)
+	v.add_child(head)
 	for line in [
 		"Our season in one place. The ladder, every player's numbers, the award races and every match.",
 		"Pick a stat to rank the players or the clubs by it. Tap a player, a club or a match to open it.",
 	]:
-		var l := UiKit.lbl(line, UiKit.SECONDARY, UiKit.TEXT)
-		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		v.add_child(l)
+		v.add_child(UiParts.point(UiKit.lbl(line, UiKit.BODY)))
 	GameState.set_setting("seen_season_stats_intro", true)
 	var ok := UiKit.btn("Got it", UiKit.NAME, true)
 	ok.name = "SeasonStatsIntroOk"
-	ok.custom_minimum_size = Vector2(0, 48)
 	ok.pressed.connect(func(): close_sheet())
-	(box["footer"] as VBoxContainer).add_child(ok)
+	UiParts.foot(box["footer"], null, [ok], wide())
 
 
 ## A section's sheet goes over the hub, over any already open; Back closes the

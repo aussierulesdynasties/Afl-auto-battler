@@ -17,6 +17,7 @@ extends RefCounted
 ##   quiet                 no first-match notes
 ##   score                 on the open match: the board shows the score the match stands at
 ##   draw/<name>           the screen written down for _mock/draw.py (this PC only)
+##   fit/<name>            how much each page on the screen holds against the room it has (printed)
 
 const DIR := "D:/Temp/claude/s/306454430378/scratchpad/capbranch/prep/e_states/"
 
@@ -51,6 +52,7 @@ static func run(walk: SceneTree, state: String) -> void:
 		"texts": _texts(walk)
 		"feed": _feed(walk)
 		"minder": _minder(walk)
+		"fit": await _fit(walk, p[1] if p.size() > 1 else "")
 
 
 ## The board as the played quarters left it: a screen opened at a break has shown no event yet.
@@ -474,3 +476,17 @@ static func _minder(walk: SceneTree) -> void:
 	t["spare_accountable"] = true
 	t["spare_minder_id"] = str(df["id"])
 	sim.set_tactics(me, t)
+
+
+## Every page on the screen with the height it holds and the height it shows, printed: more than it shows, it scrolls.
+static func _fit(walk: SceneTree, name: String) -> void:
+	await _wait(walk, 4)
+	for n in walk.root.find_children("*", "ScrollContainer", true, false):
+		var s := n as ScrollContainer
+		if not s.is_visible_in_tree() or s.vertical_scroll_mode == ScrollContainer.SCROLL_MODE_DISABLED:
+			continue
+		var held := 0.0
+		for c in s.get_children():
+			if c is Control and (c as Control).visible and not (c is ScrollBar):
+				held = maxf(held, (c as Control).size.y)
+		print("FIT %s %s holds %d of %d%s" % [name, s.name, int(held), int(s.size.y), "  SCROLLS" if held > s.size.y + 1.0 else ""])
