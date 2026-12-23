@@ -19,6 +19,8 @@ func run() -> void:
 	for side in [0, 1]:
 		await _t("_test_drawn", [side])
 		await _t("_test_in_step", [side])
+	for side in [0, 1]:
+		await _t("_test_off_he_goes", [side])
 	await _t("_test_no_other_tackle", ["held"])
 	await _t("_test_no_other_tackle", ["a spill with no chase"])
 	for which in ["spill", "held", "a spill with no chase"]:
@@ -224,6 +226,43 @@ func _test_half_way_through_a_move(which: String) -> void:
 	if which == "spill" and _have_it(s):
 		var up := float(s.oval.anim._pairs[TAKE].get("up_s", s.oval.anim._pairs[TAKE]["length_s"]))
 		_check(m["let_go"] > up - 0.1, "%s: nobody is let go before he is up (%.2f s into it, up at %.2f)" % [which, m["let_go"], up])
+
+
+## Let go, each man sets off once, with a start, from the way he is facing as he gets up. He used to set off the way he
+## last ran and for where he was wanted before he went down, dropped that a moment later and swung round on the spot, and
+## his held pose went round with his node: 42 to 96 degrees in a picture, both men (measured 23 Dec 2026).
+func _test_off_he_goes(side: int) -> void:
+	var s = load(STAGE).new()
+	s.stage(side)
+	var men := {}
+	for i in [s.who, s.victim]:
+		men[i] = {"was": INF, "out": -1, "first": 0.0, "turn": 0.0, "anims": []}
+	await _play(s, 300, func(_k: int) -> void:
+		for i in men:
+			var m: Dictionary = men[i]
+			var skel: Skeleton3D = s.oval.players[i]["skel"]
+			var hips := skel.global_transform.basis * skel.get_bone_global_pose(skel.find_bone("pelvis")).basis
+			var way: float = s.oval.anim._yaw_of(hips)
+			if s.take(i) != "":
+				m["out"] = 0
+			elif m["out"] >= 0 and m["out"] < 15:
+				m["out"] += 1
+				var by := rad_to_deg(absf(wrapf(way - m["was"], -PI, PI)))
+				m["turn"] = maxf(m["turn"], by)
+				if m["out"] <= 3:
+					m["first"] = maxf(m["first"], by)
+				(m["anims"] as Array).append(str((s.oval.players[i]["anim"] as AnimationPlayer).current_animation))
+			m["was"] = way)
+	if not _have_it(s) or not (s.oval.players[0]["anim"] as AnimationPlayer).has_animation("start_run_r90"):
+		_check(true, "skipped")
+		return
+	for i in men:
+		var m: Dictionary = men[i]
+		var he := "side %d: the %s" % [side, "tackler" if i == s.who else "carrier"]
+		# The first picture still plays the last of the take.
+		_check(m["out"] == 15 and str(m["anims"][1]).begins_with("start_"), "%s sets off with a start (%s)" % [he, m["anims"].slice(0, 5)])
+		_check(m["first"] < 12.0, "%s is let go as he stands (%.0f degrees in a picture)" % [he, m["first"]])
+		_check(m["turn"] < 65.0, "%s never flicks round as he goes (%.0f degrees in a picture)" % [he, m["turn"]])
 
 
 ## Without the private clips the same tackle plays an older take and comes to the same.

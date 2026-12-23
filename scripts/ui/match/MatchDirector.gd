@@ -746,6 +746,10 @@ func _tick(h: float) -> void:
 			# him, so whatever the play asks of him waits until he is up.
 			t["down"] = maxf(0.0, float(t["down"]) - h)
 			t["vel"] = Vector2.ZERO
+			# He reads the play as he gets up, and is rested from the start he made before he was caught. Counted
+			# only once up, he set off for where he was last wanted, then dropped that a moment later and turned again,
+			# and had no start to set off with: he swung round on the spot instead.
+			MatchMotion.count_down(t, h)
 			# A move ends when he goes down (MatchMotion.step's "unless he is knocked down"), here
 			# because step never runs while he lies: he gets up out of his take, not mid-stop.
 			t.erase("move")

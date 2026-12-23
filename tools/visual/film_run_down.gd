@@ -8,7 +8,7 @@ extends SceneTree
 ##   close   from the match camera's own place, zoomed in on the two of them
 ##   side    square on to the run, on the ground's near side   behind  the other side of them, from higher up
 ## Every line ends with how much of the two of them other men hide from the match camera ("hid", 0 to 1), and where the two
-## are in the pictures of "game" and of "stay" ("on x,y x,y", px).
+## are in the pictures of "game" and of "stay" ("on x,y x,y", px), then how high the two heads are (m).
 ## --from, --to: seconds before and after the contact (1.5 and 3). --held: the tackle sticks and the umpire balls it up.
 ## --fixed-fps 60 always: the men's bodies (Oval3DBodies) then take one physics tick a step, as in a match at 60 pictures a
 ## second; without it a slow film shoves them many times over.
@@ -94,9 +94,9 @@ func _run() -> void:
 			var on2 := c.unproject_position(two)
 			c.global_transform = own[0]
 			c.fov = own[1]
-			print("P %d at %.3f %s/%s take %s %.3f T %s C %s ball %s %s hid %.2f on %.0f,%.0f %.0f,%.0f" % [n, (f - hit) / s.FPS, s.beat(), s.phase(), s.take(s.victim),
+			print("P %d at %.3f %s/%s take %s %.3f T %s C %s ball %s %s hid %.2f on %.0f,%.0f %.0f,%.0f heads %.2f,%.2f" % [n, (f - hit) / s.FPS, s.beat(), s.phase(), s.take(s.victim),
 					s.take_t(s.victim), _v(s.bone(s.who, "pelvis")), _v(s.bone(s.victim, "pelvis")), _v(s.oval.ball.global_position), s.director.ball["mode"], hidden(s, c),
-					on.x, on.y, on2.x, on2.y])
+					on.x, on.y, on2.x, on2.y, s.bone(s.who, "head").y, s.bone(s.victim, "head").y])
 			if draw:
 				# The other views are of this same moment: the bodies wait for them.
 				for v in views:

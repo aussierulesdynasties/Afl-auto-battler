@@ -198,6 +198,12 @@ const GAP_MAX := 9.0           # m/s: and at most this fast
 ## Seconds he takes to make up the ground his clip left him off his spot, out of a kick, handball, mark or
 ## scoop. At GAP_CLOSE a few centimetres of it threw him forward 4 m/s faster for two frames.
 const GAP_EASE := 0.4
+## m: up out of a tackle he sets off with his start while still this near his spot. Held back for the last few
+## centimetres he shuffled for one picture first, and his hips hopped 23 degrees round.
+const START_GAP := 0.25
+## The furthest his hips may be turned from the pose he eases out of. Past half a turn the short way round is the other
+## way, and they flicked 122 degrees and back in two pictures: nearer than that, the held pose is taken round with him.
+const EASE_TURN := deg_to_rad(160.0)
 ## On that run, how far (m) his hips stay from the other man of the tackle.
 const APART := 0.8             # m: on that run his hips stay this far from the man he tackled (or who tackled him)
 ## How close (m) the director's chase ends.
@@ -1204,6 +1210,7 @@ func step(i: int, p: Dictionary, holder: int, pos: Vector2, vel: Vector2, dt: fl
 		_back[i] = Vector2.INF
 		if float(_close[i]) <= 0.0:
 			_close[i] = (_gap[i] as Vector2).length() / GAP_EASE
+	var up_now := int(_mate[i]) >= 0      # up out of a tackle a moment ago (_round lets go of his mate once he is clear)
 	var gap: Vector2 = _gap[i]
 	if gap != Vector2.ZERO:
 		# Back from a tackle, or out of a clip: he runs to his spot.
@@ -1231,7 +1238,7 @@ func step(i: int, p: Dictionary, holder: int, pos: Vector2, vel: Vector2, dt: fl
 		_step_once(i, p, o, dt)
 		return
 	var mv: Dictionary = (director.tokens[i] as Dictionary).get("move", MatchMotion.NO_MOVE)
-	if not mv.is_empty() and gap == Vector2.ZERO and (p["anim"] as AnimationPlayer).has_animation(str(mv["name"])):
+	if not mv.is_empty() and (gap == Vector2.ZERO or (gap.length() < START_GAP and (up_now or is_same(_moving[i], mv)))) and (p["anim"] as AnimationPlayer).has_animation(str(mv["name"])):
 		_step_move(i, p, mv, dt)
 		return
 	if not (_moving[i] as Dictionary).is_empty():
@@ -1399,7 +1406,10 @@ func _step_move(i: int, p: Dictionary, mv: Dictionary, dt: float) -> void:
 	var ap: AnimationPlayer = p["anim"]
 	var name := str(mv["name"])
 	if not is_same(_moving[i], mv):
-		_snap(i, p)
+		# Let out of a take the frame before (_leave), the pose he is in is held already, as he stood in the take. Held
+		# again now that his node has been put under him, his hips went round with it: up to 96 degrees in one picture.
+		if (_blend[i] as Dictionary).is_empty() or float((_blend[i] as Dictionary)["t"]) > 0.0:
+			_snap(i, p)
 		_moving[i] = mv
 		ap.play(name)
 	elif ap.current_animation != name:
@@ -1530,6 +1540,10 @@ func _step_pair(i: int, p: Dictionary, dt: float, vel := Vector2.ZERO) -> void:
 	_ease(i, p, dt)
 	var hips := _rig * (p["skel"] as Skeleton3D).get_bone_global_pose(_pelvis)
 	(p["ring"] as Node3D).position = Vector3(hips.origin.x, 0.03, hips.origin.z)
+	if pr.has("film"):
+		# The way he faces as he gets up: his start out of it is picked by this. By the way he ran in, he was sent off
+		# round the wrong way and swung back.
+		(director.tokens[i] as Dictionary)["face"] = _yaw_of((p["node"] as Node3D).basis * hips.basis)
 	# Up off the ground (the pair's up_s), he goes as soon as the play wants him: the rest of
 	# the clip is the two of them standing (MatchDirector.TAKE_UP lets him move from then).
 	# Nearly up, with the director already sending him (MatchDirector.TAKE_UP passed), he goes
@@ -1691,6 +1705,14 @@ func _ease(i: int, p: Dictionary, dt: float) -> void:
 	var to_model := _rig.basis * (skel.get_bone_global_pose(up).basis if up >= 0 else Basis.IDENTITY)
 	var turn := Basis(Vector3.UP, float(b["yaw"]) - (p["node"] as Node3D).rotation.y)
 	var held := Quaternion((to_model.inverse() * turn * to_model).orthonormalized()) * (rots[_pelvis] as Quaternion)
+	var apart := _yaw_of(to_model * Basis(skel.get_bone_pose_rotation(_pelvis))) - _yaw_of(to_model * Basis(held))
+	var was := float(b.get("apart", 0.0))
+	apart = was + wrapf(apart - was, -PI, PI)
+	var on := clampf(apart, -EASE_TURN, EASE_TURN)
+	if on != apart:
+		b["yaw"] = float(b["yaw"]) + apart - on
+		held = Quaternion((to_model.inverse() * Basis(Vector3.UP, apart - on) * to_model).orthonormalized()) * held
+	b["apart"] = on
 	skel.set_bone_pose_rotation(_pelvis, held.slerp(skel.get_bone_pose_rotation(_pelvis), w))
 	var height := (to_model.inverse() * Vector3.UP).normalized()
 	var cur := skel.get_bone_pose_position(_pelvis)
