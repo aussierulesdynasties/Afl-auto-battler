@@ -128,7 +128,7 @@ static func build(index: int, narrow: bool, rebuild: Callable, show_rule: Callab
 				said.name = "EventPitchSaid_%d" % index if k == 0 else "EventPitchSaid_%d_%d" % [index, k]
 				said.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 				pv.add_child(said)
-			pv.add_child(_advice(index, pitch, n_said))
+			pv.add_child(_advice(index, pitch, n_said, narrow))
 			# A bar in your club's ink down its side: his word is not one more Gain or
 			# Cost line.
 			var quote := UiKit.card(UiKit.AUTO_COLOUR, UiKit.GAP)
@@ -146,12 +146,14 @@ static func build(index: int, narrow: bool, rebuild: Callable, show_rule: Callab
 
 ## What going with or against a member's advice does (Council.pitch_lines from `from` on,
 ## "Take Kevin's advice: loyalty +4."), a row for each way to go: the way, then each thing
-## it moves beside it with its icon.
-static func _advice(index: int, pitch: Array, from: int) -> Control:
+## it moves beside it with its icon, all on the way's own line where the card is wide.
+static func _advice(index: int, pitch: Array, from: int, narrow: bool) -> Control:
 	var v := UiKit.vbox(UiKit.Space.CLOSE)
 	v.name = "EventAdvice_%d" % index
 	var way := ""
-	var moves: VBoxContainer = null
+	var moves: Container = null
+	var ways := pitch.slice(from).map(func(s): return UiKit.FONT.get_string_size(str(s).left(str(s).find(": ")),
+			HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.px(UiKit.SECONDARY)).x)
 	for k in range(from, pitch.size()):
 		var said := str(pitch[k]).trim_suffix(".")
 		var at := said.find(": ")
@@ -160,9 +162,18 @@ static func _advice(index: int, pitch: Array, from: int) -> Control:
 			var row := UiKit.hbox(UiKit.Space.ROOM)
 			v.add_child(row)
 			var lead := UiKit.lbl(way, UiKit.SECONDARY, UiKit.TEXT)
-			lead.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			lead.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 			row.add_child(lead)
-			moves = UiKit.vbox(UiKit.Space.SLIM)
+			if narrow:
+				lead.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+				moves = UiKit.vbox(UiKit.Space.SLIM)
+			else:
+				# Every way takes the widest one's room, so what each moves starts in one column.
+				lead.custom_minimum_size.x = ceilf(float(ways.max())) + UiKit.Space.PAD
+				moves = HFlowContainer.new()
+				moves.add_theme_constant_override("h_separation", UiKit.Space.WIDE)
+				moves.add_theme_constant_override("v_separation", UiKit.Space.SLIM)
+				moves.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			moves.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			row.add_child(moves)
 		var what := said.substr(at + 2)
@@ -170,6 +181,9 @@ static func _advice(index: int, pitch: Array, from: int) -> Control:
 		var line := UiParts.stake("authority" if what.contains("Authority") else ("loyalty" if up else "loyalty-"),
 				what.left(1).to_upper() + what.substr(1), "", UiKit.stake_ink("Gain" if up else "Consequence"))
 		line.name = "EventPitchStake_%d_%d" % [index, k]
+		if not narrow:
+			# As wide as its words, so the next one stands beside it.
+			(line.find_child("Words", true, false) as Label).autowrap_mode = TextServer.AUTOWRAP_OFF
 		moves.add_child(line)
 	return v
 

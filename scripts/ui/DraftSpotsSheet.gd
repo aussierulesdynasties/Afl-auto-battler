@@ -3,12 +3,12 @@ extends RefCounted
 ## Before the National Draft starts (director report, 2026-11-07: "I had 4
 ## picks in the draft but it only let me use two. Maybe my list was full, but
 ## I had no idea"). When the draft button is pressed and some of your picks
-## have no senior list spot (GameState.draft_list_spots), this sheet states
+## have no senior list spot (GameState.draft_list_spots), this sheet shows
 ## the rule and the consequence before anything happens: how full your senior
-## list will be when the draft opens, which picks pass, and that delisting is
-## only possible before the draft starts (out-of-contract players, on the
-## Contracts tab; any player can be traded). Two answers, no advice: go to
-## Trades & Contracts or start the draft.
+## list will be when the draft opens, a place drawn for each on it, which picks
+## have a spot and which pass, and that delisting is only possible before the
+## draft starts (out-of-contract players, on the Contracts tab; any player can
+## be traded). Two answers, no advice: go to Trades & Contracts or start the draft.
 ##
 ## Must make room (director, 2026-11-12): a club takes at least three players,
 ## or every pick it holds when fewer. While your list is short of that
@@ -21,6 +21,35 @@ const NAME := "DraftSpots"
 ## The off-season tab the gate's route opens ("" for the screen's own default).
 ## OffseasonScene reads it once on opening and clears it.
 static var route_tab := ""
+
+
+## A place on the list for every one it may hold: those taken when the draft opens, then the
+## open ones in your club's ink.
+class Places extends Control:
+	## How many are taken.
+	var held := 0
+	## How many there are.
+	var cap := 0
+	## The open places' colour.
+	var ink := Color.WHITE
+
+	func _init(is_held: int, the_cap: int, the_ink: Color) -> void:
+		name = "Places"
+		held = is_held
+		cap = maxi(1, the_cap)
+		ink = the_ink
+		custom_minimum_size = Vector2(80, 16)
+		size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func _notification(what: int) -> void:
+		if what == NOTIFICATION_RESIZED:
+			queue_redraw()
+
+	func _draw() -> void:
+		var step := size.x / cap
+		for i in cap:
+			draw_rect(Rect2(roundf(i * step), 0, maxf(2.0, floorf(step) - 2.0), size.y), Color(UiKit.TEXT, 0.28) if i < held else ink)
 
 
 ## True when the coach should see the sheet first: a pick of his would pass,
@@ -49,58 +78,79 @@ static func open(host: Control, on_start: Callable) -> Control:
 	if old != null and is_instance_valid(old) and not old.is_queued_for_deletion():
 		return old
 	var s: Dictionary = GameState.draft_list_spots()
-	var box := UiKit.modal_box(host, 520.0, 0.0)
+	var wide := ScreenLayout.roomy(UiKit.view_width(host), UiKit.view_height(host))
+	var box := UiKit.modal_box(host, 900.0 if wide else 560.0, 0.0)
 	var overlay: Control = box["overlay"]
 	overlay.name = NAME
 	var v: VBoxContainer = box["body"]
-	v.add_child(UiKit.heading("Before the draft", UiKit.TITLE))
-	for line in lines(s):
-		var l := UiKit.lbl(str(line[0]), 15 if bool(line[1]) else 14,
-				UiKit.BAD if str(line[2]) == "bad" else (UiKit.TEXT if bool(line[1]) else UiKit.MUTED), bool(line[1]))
-		l.name = str(line[3])
-		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		v.add_child(l)
-	var footer: VBoxContainer = box["footer"]
+	v.add_child(UiKit.sheet_title("Before the draft"))
+	var across: BoxContainer = UiKit.hbox(UiKit.Space.GUTTER) if wide else UiKit.vbox(UiKit.GAP)
+	v.add_child(across)
+	var now := UiKit.vbox(UiKit.GAP)
+	var rule := UiKit.vbox(UiKit.GAP)
+	rule.add_child(UiKit.section("The rule"))
+	for col in [now, rule]:
+		col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		col.custom_minimum_size.x = 1.0
+		across.add_child(col)
 	var gate: String = GameState.draft_room_line(s)
 	if gate != "":
 		# The gate: no start until the list meets the rule; two routes to meet it.
 		var said := UiKit.lbl(gate, UiKit.BODY, UiKit.BAD, true)
 		said.name = "DraftRoomGate"
-		said.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		v.add_child(said)
-		v.move_child(said, 1)
-		var row := UiKit.hbox(UiKit.GAP)
-		footer.add_child(row)
+		now.add_child(said)
+	for line in lines(s):
+		var l := UiKit.lbl(str(line[0]), UiKit.BODY, UiKit.BAD if str(line[2]) == "bad" else UiKit.TEXT, bool(line[1]))
+		l.name = str(line[3])
+		(rule if str(line[2]) == "rule" else now).add_child(l if bool(line[1]) else UiParts.point(l))
+		if l.name == &"DraftSpotsCount":
+			var counted := "list" if bool(s.get("by_44", false)) else "held"
+			now.add_child(Places.new(int(s[counted]), int(s["list_cap" if counted == "list" else "cap"]), UiKit.club_vivid(GameState.my_club)))
+			now.add_child(_picks(s))
+	if gate != "":
+		var routes := []
 		for r in [["DraftRoomDelist", "Delist", "contracts"], ["DraftRoomTrade", "Trade", "trade"]]:
-			var b := UiKit.btn(str(r[1]), UiKit.NAME, str(r[2]) == "contracts")
+			var b := UiKit.btn(str(r[1]), UiKit.NAME)
 			b.name = str(r[0])
-			b.custom_minimum_size = Vector2(0, 48)
-			b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			var tab := str(r[2])
 			b.pressed.connect(func() -> void:
 				overlay.queue_free()
-				route_tab = tab
+				route_tab = str(r[2])
 				Router.go("offseason"))
-			row.add_child(b)
+			routes.append(b)
+		UiParts.foot(box["footer"], null, routes, wide)
+		(routes[1] as Button).size_flags_stretch_ratio = 1.0   # neither route is the answer
 		return overlay
-	var delist := UiKit.btn("Trades & Contracts", UiKit.NAME)
+	var delist := UiKit.btn("Trades & Contracts", UiKit.BODY)
 	delist.name = "DraftSpotsDelist"
-	delist.custom_minimum_size = Vector2(0, 48)
 	delist.pressed.connect(func() -> void:
 		overlay.queue_free()
 		Router.go("offseason"))
-	footer.add_child(delist)
 	var start := UiKit.btn("Start the draft", UiKit.NAME, true)
 	start.name = "DraftSpotsStart"
-	start.custom_minimum_size = Vector2(0, 48)
 	start.pressed.connect(func() -> void:
 		overlay.queue_free()
 		on_start.call())
-	footer.add_child(start)
+	UiParts.foot(box["footer"], null, [delist, start], wide)
+	(start as Button).size_flags_stretch_ratio = 1.0
 	return overlay
 
 
-## The sheet's lines: [text, bold, tone, node name]. Facts and the rule only.
+## Our picks on their plates, in order: those with a spot on the list and those that pass.
+static func _picks(s: Dictionary) -> HFlowContainer:
+	var row := HFlowContainer.new()
+	row.name = "SpotPicks"
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_theme_constant_override("h_separation", UiKit.Space.CLOSE)
+	row.add_theme_constant_override("v_separation", UiKit.Space.CLOSE)
+	for n in s["picks"]:
+		var passes := (s["passing"] as Array).has(n)
+		row.add_child(UiKit.plate(str(int(n)), "will pass" if passes else "has a spot", not passes, UiKit.NUMBER,
+				UiKit.BAD if passes else UiKit.AUTO_COLOUR))
+	return row
+
+
+## The sheet's lines: [text, bold, tone ("bad" for what is lost, "rule" for how it works),
+## node name]. Facts and the rule only.
 static func lines(s: Dictionary) -> Array:
 	var out := []
 	var picks: Array = s["picks"]
@@ -131,8 +181,11 @@ static func lines(s: Dictionary) -> Array:
 				GameState._count_word(int(s["maybe"]), true), "" if int(s["maybe"]) == 1 else "s"], false, "", "DraftSpotsMaybe"])
 	if int(s["retiring"]) > 0:
 		out.append(["Retiring players hold their spot until the draft is over.", false, "", "DraftSpotsRetiring"])
-	out.append(["A club with a full senior list passes its picks, and so does a club with %d on its senior and Category A rookie lists together. Out-of-contract players can be delisted before the draft starts, and any player traded away; contracted players cannot be delisted. Rookies do not take a senior spot." % int(s.get("list_cap", Contracts.max_list())),
-			false, "", "DraftSpotsRule"])
+	out.append(["A club with a full senior list passes its picks, and so does a club with %d on its senior and Category A rookie lists together." % int(s.get("list_cap", Contracts.max_list())),
+			false, "rule", "DraftSpotsFull"])
+	out.append(["Out-of-contract players can be delisted before the draft starts, and any player traded away; contracted players cannot be delisted.",
+			false, "rule", "DraftSpotsRule"])
+	out.append(["Rookies do not take a senior spot.", false, "rule", "DraftSpotsRookies"])
 	return out
 
 

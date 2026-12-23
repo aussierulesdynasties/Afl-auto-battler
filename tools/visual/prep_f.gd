@@ -203,6 +203,22 @@ static func run(walk: SceneTree, state: String) -> void:
 	if bits[0] == "look":
 		_measure(walk, bits.slice(1))
 		return
+	if bits[0] == "at":
+		# Brownlow night left part way: `at.<rounds read>.<games read of the next>`.
+		gs.awards_nights["brownlow_at"] = {"round": int(bits[1]), "match": int(bits[2]) if bits.size() > 2 else 0}
+		return
+	if bits[0] == "clubat":
+		gs.awards_nights["club_at"] = {"round": int(bits[1]), "match": 0}
+		return
+	if bits[0] == "old":
+		# A save from before the season had awards nights: every award over the review;
+		# `old.bare` without its votes round by round, winner by winner.
+		gs.awards_nights = {}
+		gs.season_awards.erase("presentation_seen")
+		gs.season_awards.erase("count_at")
+		if bits.size() > 1:
+			gs.award_counts = {}
+		return
 	var t := Time.get_ticks_msec()
 	if gs.honour_roll.is_empty() and gs.season.round_index == 0:
 		gs.set_meta("prep_key", gs.my_club)
@@ -236,7 +252,30 @@ static func _measure(walk: SceneTree, names: Array) -> void:
 		for c in walk.root.find_children(str(n), "Control", true, false):
 			if (c as Control).is_visible_in_tree():
 				var r := (c as Control).get_global_rect()
-				print("LOOKED at %s: x %d to %d, y %d to %d (%d x %d)" % [c.name, r.position.x, r.end.x, r.position.y, r.end.y, r.size.x, r.size.y])
+				var least := (c as Control).get_combined_minimum_size()
+				print("LOOKED at %s: x %d to %d, y %d to %d (%d x %d, least %d x %d)" % [c.name, r.position.x, r.end.x, r.position.y, r.end.y, r.size.x, r.size.y, least.x, least.y])
+	_cut(walk)
+
+
+## Every label on show whose words are cut with "...": a word wider than its column, more
+## lines than it may show, or a one-liner with no room. The walk does not see these.
+static func _cut(walk: SceneTree) -> void:
+	for c in walk.root.find_children("*", "Label", true, false):
+		var l := c as Label
+		if not l.is_visible_in_tree() or l.text.strip_edges() == "" or l.text_overrun_behavior == TextServer.OVERRUN_NO_TRIMMING:
+			continue
+		var fs := l.get_theme_font_size("font_size")
+		var font := l.get_theme_font("font")
+		var need := 0.0
+		if l.autowrap_mode == TextServer.AUTOWRAP_OFF:
+			need = font.get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+		else:
+			for word in l.text.replace("\n", " ").split(" ", false):
+				need = maxf(need, font.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x)
+		if need > l.size.x + 1.0:
+			print("LOOKED cut: '%s' at %d px needs %d has %d (%s)" % [l.text.left(60), fs, need, l.size.x, l.get_parent().get_parent().name])
+		elif l.max_lines_visible > 0 and l.get_line_count() > l.max_lines_visible:
+			print("LOOKED cut: '%s' at %d px takes %d lines of %d (%s)" % [l.text.left(60), fs, l.get_line_count(), l.max_lines_visible, l.get_parent().get_parent().name])
 
 
 ## Writes the career to the kept folder, or opens it from there.

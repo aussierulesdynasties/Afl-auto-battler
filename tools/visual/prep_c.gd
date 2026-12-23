@@ -23,6 +23,12 @@ extends RefCounted
 ##   trade/<what>/<n>   the pick trade sheet: empty, refused, counter, yes, full, clubs, offers (n of them), deal (with offers waiting)
 ##   watch/<n>          (before open:) n weeks of the scouts watching your list
 ##   paged              check every paged list: rows out of their column, words cut or set small, room left empty
+##   bid/<how>          (before open:draft) a rival's bid on our father-son: match, short, nopick or academy
+##   bidnews/<n>        n bids that touched our club, told at once
+##   meeting            the recruiting panel before the draft
+##   beat/<k>           our k-th pick read out on the stage (beat/<k>/plain without the drawn scene)
+##   rookie/<kind>      the Rookie Draft waiting on us, over the hub: "", or youth (a challenge that bars the older)
+##   spots/<how>        the sheet before the draft: passing, gate, maybe
 ##   measure            print the width of the words a row has to hold
 ##   wide/<node>        print what sets the least width of a node (the screen, without one)
 
@@ -90,6 +96,15 @@ static func run(walk: SceneTree, state: String) -> void:
 				SL.week(walk.gs)
 			walk.gs.season.round_index = maxi(int(walk.gs.season.round_index), int(arg))
 		"paged": _paged(walk)
+		"bid": await _bid(walk, arg)
+		"bidnews": await _bid_news(walk, int(arg))
+		"meeting":
+			walk.scene.call("_show_meeting")
+			await _wait(walk, 8)
+		"beat": await _beat(walk, int(arg), a.size() > 2)
+		"rookie": await _rookie(walk, arg)
+		"spots": await _spots(walk, arg)
+		"topup": await _top_up(walk, int(arg))
 		"measure": _measure()
 		"heights": _heights(walk.scene.find_child(arg, true, false) as Control, 0)
 		"wide": _wide_chain(walk.scene.find_child(arg, true, false) as Control if arg != "" else walk.scene as Control)
@@ -360,7 +375,7 @@ static func _paged(walk: SceneTree) -> void:
 	if wide and K.text_scale <= 1.0:
 		for sc in walk.scene.find_children("*", "ScrollContainer", true, false):
 			if sc.is_visible_in_tree() and sc.get_v_scroll_bar().visible and sc.get_v_scroll_bar().max_value > sc.get_v_scroll_bar().page + 1.0:
-				print("LAP scrolls on a PC: %s holds %.0f of %.0f" % [sc.name, sc.get_v_scroll_bar().page, sc.get_v_scroll_bar().max_value])
+				print("LAP scrolls on a PC: %s holds %.0f of %.0f" % [str(walk.scene.get_path_to(sc)).left(70), sc.get_v_scroll_bar().page, sc.get_v_scroll_bar().max_value])
 
 
 static func _trade(walk: SceneTree, what: String, n: int) -> void:
@@ -422,3 +437,137 @@ static func _deal_that(gs, what: String, mine: Array) -> Array:
 					if c.is_empty() == (what == "refused"):
 						return [club, [m], [t]]
 	return ["GEE", mine.slice(0, 1), []]
+
+
+## A rival's bid on one of ours, waiting when the draft screen opens. `how`: match (our
+## later picks pay it), short (they do not reach), nopick (none left), academy.
+static func _bid(walk: SceneTree, how: String) -> void:
+	var gs = walk.gs
+	var draft_gd = load("res://scripts/sim/Draft.gd")
+	gs.season.round_index = gs.season.fixture.size()
+	gs.season.finals = {"done": true, "premier": "GEE", "runner_up": "SYD"}
+	gs.open_offseason()
+	for i in range(8):
+		gs.my_list.pop_back()
+	gs.begin_intake_draft()
+	gs.draft_meeting_year = gs.season_year
+	gs.interview_due = false
+	var d = gs.draft
+	var me: String = d.user_club
+	var guard := 0
+	while not d.is_finished() and guard < 300:
+		var on: String = d.current_club()
+		var at: bool = d.pick_index + 1 < d.pick_sequence.size() and str(d.pick_sequence[d.pick_index + 1]) == me
+		if on != me and not d.passed_clubs.has(on) and not d._list_full(on) and not d.passed_clubs.has(me):
+			if (how in ["match", "academy", "nopick"] and at) or (how == "short" and d.pick_index == 1):
+				break
+		guard += 1
+		if d.is_user_turn():
+			draft_gd.hold_rivals = true
+			d.pick_for_me()
+			draft_gd.hold_rivals = false
+		else:
+			d._rival_step()
+	var bidder: String = d.current_club()
+	var son: Dictionary = d._best_ai_pick(bidder)
+	if son.is_empty():
+		print("BID none")
+		return
+	d.bid_ties[str(son["id"])] = {"club": me, "kind": "NGA" if how == "academy" else "FS"}
+	son["tied_club"] = me
+	son["tied_type"] = "NGA" if how == "academy" else "FS"
+	if how != "academy":
+		son["family"] = [{"id": str(gs.my_list[0]["id"]), "relation": "son of"}]
+	if how == "nopick":
+		for i in range(d.pick_index + 1, d.pick_sequence.size()):
+			if str(d.pick_sequence[i]) == me:
+				d.pick_sequence[i] = "CAR"
+	draft_gd.ask_bids = true
+	d._ai_pick_made(bidder, son, {})
+	print("BID %s waiting %s: %s plan %s" % [how, d.bid_waiting(), str(d.pending_bid), str(d.match_plan(me, son, int(d.pending_bid.get("pick", 1)) - 1))])
+
+
+## `n` bids told at once: ours kept, then ours let go, then our bid on another's matched.
+static func _bid_news(walk: SceneTree, n: int) -> void:
+	var d = walk.gs.draft
+	var me: String = d.user_club
+	var men: Array = d.board("", "", "", "overall", true)
+	var told := [{"id": str(men[3]["id"]), "bidder": "CAR", "pick": 12, "kind": "FS", "club": me, "matched": true, "why": "matched", "pays": [28, 36], "price": 1140, "short": 0},
+			{"id": str(men[5]["id"]), "bidder": me, "pick": 14, "kind": "academy", "club": "SYD", "matched": true, "why": "matched", "pays": [31], "price": 900, "short": 0},
+			{"id": str(men[7]["id"]), "bidder": "HAW", "pick": 22, "kind": "FS", "club": me, "matched": false, "why": "no_points", "pays": [], "price": 700, "short": 120}]
+	for b in told.slice(0, n):
+		d.bids.append(b)
+	walk.scene.set("_bids_said", d.bids.size() - n)
+	walk.scene.call("_bid_if_due")
+	await _wait(walk, 8)
+
+
+## Our `k`-th pick of the night read out on the stage; `plain` without the drawn scene.
+static func _beat(walk: SceneTree, k: int, plain: bool) -> void:
+	var gs = walk.gs
+	gs.set_setting("vignettes", not plain)
+	var mine: Array = gs.draft.pick_history.filter(func(e): return str(e["club"]) == str(gs.draft.user_club))
+	if mine.is_empty():
+		print("BEAT none")
+		return
+	walk.scene.call("_show_beat", mine[clampi(k, 0, mine.size() - 1)])
+	(walk.scene.get("_beat_timer") as Timer).stop()
+	await _wait(walk, 30)
+
+
+## The Rookie Draft, our turn, over the screen that opens it.
+static func _rookie(walk: SceneTree, kind: String) -> void:
+	var gs = walk.gs
+	gs.season.round_index = gs.season.fixture.size()
+	gs.season.finals = {"done": true, "premier": "GEE", "runner_up": "SYD"}
+	gs.open_offseason()
+	gs.begin_intake_draft()
+	var d = gs.draft
+	var guard := 0
+	while not d.is_finished() and guard < 400:
+		guard += 1
+		var c: Dictionary = d._best_ai_pick(d.current_club())
+		if c.is_empty() or not d._draft_pick(d.current_club(), c):
+			d._skip_current_pick()
+	gs.finish_intake_draft()
+	if gs.needs_season_wrap():
+		gs.begin_season_from_wrap()
+	if kind == "youth":
+		gs.challenge = {"kind": "youth"}
+	print("ROOKIE waiting ", load("res://scripts/state/RookieList.gd").waiting(gs), " preseason ", gs.preseason_active())
+	await _wait(walk, 2)
+
+
+## The sheet before the draft over the open screen, with a list that leaves picks no spot.
+static func _spots(walk: SceneTree, how: String) -> void:
+	var gs = walk.gs
+	var rl = load("res://scripts/state/RookieList.gd")
+	gs.season.round_index = gs.season.fixture.size()
+	gs.season.finals = {"done": true, "premier": "CAR", "runner_up": "ESS"}
+	gs.open_offseason()
+	var want: int = rl.senior_spots() - {"passing": 2, "gate": 0, "maybe": 4}.get(how, 2)
+	var n := 0
+	while rl.senior_count(gs.my_list) < want and n < 40:
+		var copy: Dictionary = (gs.my_list[n % gs.my_list.size()] as Dictionary).duplicate(true)
+		copy["id"] = "pad_%d" % n
+		copy["rookie_list"] = ""
+		gs.my_list.append(copy)
+		n += 1
+	if how != "maybe":
+		for p in gs.my_list:
+			p["contract_years"] = 3
+	print("SPOTS ", gs.draft_list_spots(), " | ", gs.draft_room_line())
+	load("res://scripts/ui/DraftSpotsSheet.gd").open(walk.scene, func(): pass)
+	await _wait(walk, 8)
+
+
+## Ten top-up places for our banned players, `n` of them signed (then open:hub).
+static func _top_up(walk: SceneTree, n: int) -> void:
+	var gs = walk.gs
+	var events = load("res://scripts/sim/YearEvents.gd")
+	for p in (gs.draftee_pool as Array).slice(0, 12):
+		p["draft_year"] = gs.season_year - 1
+	events.state(gs)["top_up"] = {"year": gs.season_year, "club": gs.my_club, "left": 10, "most": 10, "signed": []}
+	for i in n:
+		events.sign_top_up(gs, str(load("res://scripts/state/MidseasonDraft.gd").pool(gs)[0]["id"]))
+	await _wait(walk, 2)

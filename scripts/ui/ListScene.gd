@@ -155,6 +155,17 @@ func _facts_column() -> Control:
 		rows.name = "OutsideRows"
 		for p in out:
 			rows.add_child(_compact_row(p))
+		# How many there was no room for: a way to the page that has them.
+		var more := UiKit.text_action("", UiKit.SECONDARY)
+		more.name = "OutsideMore"
+		more.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		more.pressed.connect(func():
+			_stage = "full"
+			_build())
+		rows.closing(more, func(n: int) -> void:
+			var said := "%d more in Full list ›" % n
+			if more.text != said:
+				more.text = said)
 		col.add_child(rows)
 	return col
 
@@ -170,8 +181,8 @@ func _outside() -> Array:
 	return out
 
 
-## The room the words for a line's place take, the same on every row so the bars end in
-## one place; the longest ("The best in the competition") goes on to a second line.
+## The most room the words for a line's place take; the longest ("The best in the
+## competition") goes on to a second line.
 const STAND_W := 138
 
 
@@ -180,6 +191,12 @@ const STAND_W := 138
 func _stack_up() -> Control:
 	var v := UiKit.vbox(UiKit.Space.SLIM)
 	v.name = "LineStanding"
+	# The words' column is as wide as the longest of them, so the bars get the rest and
+	# still end in one place.
+	var wide := 0.0
+	for r in GameState.my_line_standing():
+		wide = maxf(wide, UiKit.FONT.get_string_size(str(r[1]).left(1).to_upper() + str(r[1]).substr(1),
+				HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.px(UiKit.BODY)).x + 1.0)
 	for r in GameState.my_line_standing():
 		var place := int(r[2])
 		var clubs := maxi(2, int(r[3]))
@@ -191,7 +208,7 @@ func _stack_up() -> Control:
 		words.add_theme_font_override("font", UiKit.FONT)
 		words.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 		words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		words.custom_minimum_size.x = float(UiKit.px(STAND_W))
+		words.custom_minimum_size.x = minf(ceilf(wide), float(UiKit.px(STAND_W)))
 		v.add_child(row)
 	return v
 

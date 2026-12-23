@@ -355,7 +355,7 @@ static func form_pills(results: String) -> HBoxContainer:
 
 
 ## The shortest bar two values can still be compared by.
-const BAR_LEAST := 64.0
+const BAR_LEAST := 44.0
 
 
 ## A stat as a bar: its name, how much of the most it could be, its figure at the
@@ -373,7 +373,7 @@ static func bar_row(what: String, value: String, share: float, ink := UiKit.AUTO
 	m.name = "Meter"
 	var left := room - UiKit.px(name_w) - UiKit.px(28) - UiKit.Space.ROOM * 2.0
 	if name_w > 100.0 and (UiKit.text_scale > 1.2 or left < BAR_LEAST):
-		var both := UiKit.vbox(0)
+		var both := UiKit.vbox(UiKit.Space.SLIM)
 		both.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		both.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		both.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -394,10 +394,14 @@ static func bar_row(what: String, value: String, share: float, ink := UiKit.AUTO
 
 
 ## Rows down a column, as many as fit whole in the room it is given: the ones with no room
-## are left out, last first. Its width is its widest row's; it asks for no height.
+## are left out, last first, and `rest` says how many. Its width is its widest row's; it asks
+## for no height.
 class FitRows extends Container:
 	## The room between two rows.
 	var gap := 0.0
+	## The line that stands last when rows are left out (closing), and what it says for `n` of them.
+	var rest: Control = null
+	var _say := Callable()
 
 	func _init(p_gap := 0.0) -> void:
 		gap = p_gap
@@ -411,15 +415,40 @@ class FitRows extends Container:
 			w = maxf(w, (c as Control).get_combined_minimum_size().x)
 		return Vector2(w, 0.0)
 
+	## `line` stands under the last row that fits when some do not; `say` is told how many.
+	func closing(line: Control, say: Callable) -> void:
+		rest = line
+		_say = say
+		add_child(line)
+
 	func _notification(what: int) -> void:
 		if what != NOTIFICATION_SORT_CHILDREN:
 			return
+		var rows := get_children().filter(func(c): return c != rest)
+		var tall := rows.map(func(c): return (c as Control).get_combined_minimum_size().y)
+		var fit := _fitting(tall, size.y)
+		if rest != null and fit < rows.size():
+			fit = _fitting(tall, size.y - rest.get_combined_minimum_size().y - gap)
 		var y := 0.0
-		for c: Control in get_children():
-			var h := c.get_combined_minimum_size().y
-			c.visible = y + h <= size.y + 0.5
-			fit_child_in_rect(c, Rect2(0.0, y, size.x, h))
-			y += h + gap
+		for i in rows.size():
+			(rows[i] as Control).visible = i < fit
+			fit_child_in_rect(rows[i], Rect2(0.0, y, size.x, float(tall[i])))
+			y += float(tall[i]) + gap if i < fit else 0.0
+		if rest == null:
+			return
+		rest.visible = fit > 0 and fit < rows.size()
+		if rest.visible:
+			_say.call(rows.size() - fit)
+			fit_child_in_rect(rest, Rect2(0.0, y, size.x, rest.get_combined_minimum_size().y))
+
+	## How many rows of these heights fit whole in `room`.
+	func _fitting(tall: Array, room: float) -> int:
+		var y := 0.0
+		for i in tall.size():
+			if y + float(tall[i]) > room + 0.5:
+				return i
+			y += float(tall[i]) + gap
+		return tall.size()
 
 
 ## A stat over its own bar, for two or three side by side: its name and its figure on one
@@ -556,11 +585,14 @@ static func stakes(gain: Array, cost: Array, beside := true, gain_when := "", co
 		head.add_theme_constant_override("v_separation", 0)
 		var mark := UiKit.line(str(side[1]), UiKit.SECONDARY, ink, true)
 		mark.name = "Mark"
+		# On the first line of what stands beside it, when that runs to two.
+		mark.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 		head.add_child(mark)
 		if str(side[2]) != "":
 			var holds := str(side[2])
 			var when := UiKit.lbl(holds, UiKit.SECONDARY, UiKit.TEXT)
 			when.name = "Holds"
+			when.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 			when.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			when.custom_minimum_size.x = minf(HOLDS_W, UiKit.FONT.get_string_size(holds,
 					HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.px(UiKit.SECONDARY)).x + 1.0)
@@ -593,7 +625,7 @@ static func fact_line(facts: Array, fs := UiKit.SECONDARY) -> HFlowContainer:
 ## A figure over the word for it, for a row of two or three ("71.4" / "Team rating").
 ## The parts are "Value" and "Caption".
 static func fact_pair(caption: String, value: String, ink: Color) -> VBoxContainer:
-	var v := UiKit.vbox(UiKit.Space.TUCK)
+	var v := UiKit.vbox(UiKit.Space.SLIM)
 	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	v.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	var f := UiKit.figure(value, UiKit.H2, ink)

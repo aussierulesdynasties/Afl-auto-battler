@@ -5,7 +5,8 @@ extends Container
 ## its room turns pages instead. `first` is the first row on the page; rows
 ## before it and past the room are hidden. Emits `paged` whenever the page or
 ## the rows on it change, so a pager line can say "1-14 of 37". A row's meta "air"
-## is the clear space it wants over it, none at the top of a column.
+## is the clear space it wants over it, none at the top of a column; its meta
+## "with_next" keeps it in the column of the row after it, as a heading is.
 
 ## Emitted when the page or the rows on it change.
 signal paged
@@ -26,6 +27,8 @@ var total := 0
 var _back: Array = []
 ## The first, shown and total last reported by paged.
 var _said := Vector3i(-1, -1, -1)
+## The row the next page laid out must hold, or null (see keep).
+var _kept: Control = null
 ## Turns of the queue a new row is given to wrap at the column's width (SETTLE), 0 when none is.
 var _settling := 0
 ## Enough turns for the lines deepest in a row to have their width.
@@ -102,6 +105,14 @@ func repage() -> void:
 	queue_sort()
 
 
+## Lays the page out again with `row` on it, however tall it has become: where it no longer
+## fits, the page starts as many rows later as it takes.
+func keep(row: Control) -> void:
+	_kept = row
+	row.remove_meta("paged_w")   # what has opened in it has lines to wrap
+	repage()
+
+
 ## Shows every row new to the column's width `w` at it, and lays the page out once their lines
 ## have wrapped: until then a row that wraps measures far taller than it is, and would be left
 ## for the next page. All within the frame, so nothing is drawn between. True when it waits.
@@ -139,9 +150,23 @@ func _lay() -> void:
 	var w := (size.x - col_gap * (cols - 1)) / cols
 	if w > 0.0 and _settle(kids, w):
 		return
+	_place(kids, w, cols)
+	var kept := kids.find(_kept) if is_instance_valid(_kept) else -1
+	_kept = null
+	while kept >= first + shown and first < kept:
+		first += 1
+		_place(kids, w, cols)
+	var now := Vector3i(first, shown, total)
+	if now != _said:
+		_said = now
+		paged.emit.call_deferred()
+
+
+## Stands the rows from `first` on down the columns, each `w` wide, and hides the others.
+func _place(kids: Array, w: float, cols: int) -> void:
 	var col := 0
 	var y := 0.0
-	var n := 0
+	shown = 0
 	for i in range(kids.size()):
 		var c: Control = kids[i]
 		if i < first or col >= cols:
@@ -149,19 +174,25 @@ func _lay() -> void:
 			continue
 		c.size.x = w
 		var h := c.get_combined_minimum_size().y
-		y += float(c.get_meta("air", 0.0)) if y > 0.0 else 0.0
-		if y > 0.0 and y + h > size.y:
+		# A row that keeps the next one with it needs room for both.
+		var need := h
+		var with := i
+		while with + 1 < kids.size() and (kids[with] as Control).has_meta("with_next"):
+			with += 1
+			need += gap + _air(kids[with]) + (kids[with] as Control).get_combined_minimum_size().y
+		if y > 0.0 and y + _air(c) + need > size.y:
 			col += 1
 			y = 0.0
 			if col >= cols:
 				c.visible = false
 				continue
+		y += _air(c) if y > 0.0 else 0.0
 		c.visible = true
 		fit_child_in_rect(c, Rect2(col * (w + col_gap), y, w, h))
 		y += h + gap
-		n += 1
-	shown = n
-	var now := Vector3i(first, shown, total)
-	if now != _said:
-		_said = now
-		paged.emit.call_deferred()
+		shown += 1
+
+
+## The clear space a row wants over it.
+static func _air(row: Control) -> float:
+	return float(row.get_meta("air", 0.0))
