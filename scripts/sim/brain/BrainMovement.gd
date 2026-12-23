@@ -18,8 +18,10 @@ extends RefCounted
 ##   man whose run it changes: a man chasing a ball that bounces on ahead of him
 ##   runs on, _keeps_run). Something newer before he has answered it does
 ##   not start his 0.7 s again: he answers the first 0.7 s after it happened,
-##   and the newer one 0.7 s after that did (_due). Re-reckoning where he is
-##   going (set_target) never starts, restarts or stretches it;
+##   and the newer one 0.7 s after that did (_due), running on with his answer
+##   to the first in between, whether he saw the newer one before he gave it or
+##   only at his next look (_answered). Re-reckoning where he is going
+##   (set_target) never starts, restarts or stretches it;
 ## - a place that moves (a back's, an arm's length goal side of the man he minds) can be given
 ##   its own velocity, and how that is changing: he goes with it. He runs as it runs first, its
 ##   way at its pace, turning and slowing as it does, and closes the gap with what push he has
@@ -99,6 +101,8 @@ var problems: Array = []
 ## What he has yet to answer, soonest first; and whether he is holding his line meanwhile, as he
 ## does until he answers the first thing that came while he had nothing else to answer.
 var _due: Array[Answer] = []
+## How long ago he last answered something, in s.
+var _answered := INF
 var _holds := false
 ## How fast his sprint curve has him going one step after a standstill, in m/s.
 var _first_step := 0.0
@@ -161,8 +165,8 @@ func set_target(t: Vector2, with := Vector2.ZERO, change := Vector2.ZERO, within
 ## Head for `t` because something new happened `since_s` seconds ago (a tap,
 ## kick, handball, touch, landing, gather, his job changing) and it changed
 ## where he is going: he answers it reaction_s after it happened. Until then he
-## carries his line, or, still answering something older, runs on with his
-## answer to that once its own time is up. What he would answer no sooner than
+## carries his line, or, when it happened before he had answered something
+## older, runs on with his answer to that once its own time is up. What he would answer no sooner than
 ## this he never does. A target that does not change is no reaction, nor is one
 ## that leaves his run as it was (_keeps_run); a man
 ## standing still has no line to carry, nor has one only being jostled where he
@@ -178,12 +182,13 @@ func react(t: Vector2, since_s: float, with := Vector2.ZERO, change := Vector2.Z
 		if not same:
 			_due.clear()
 			_holds = false
+			_answered = 0.0
 		set_target(t, with, change, within, at_pace)
 		return
 	if _keeps_run(t, with, change, within, at_pace):
 		return
 	if _due.is_empty():
-		_holds = true
+		_holds = since_s <= _answered + TIME_EPS
 	while not _due.is_empty() and _due[-1].left >= left:
 		_due.pop_back()
 	var a := Answer.new()
@@ -250,6 +255,7 @@ func got_it() -> void:
 func tied(with: Vector2) -> void:
 	_due.clear()
 	_holds = false
+	_answered = INF
 	set_velocity(with)
 	set_target(pos + vel * vel.length() / (2.0 * brake))
 
@@ -269,12 +275,13 @@ func set_velocity(v: Vector2) -> void:
 		_answers(_due[-1])
 		_due.clear()
 		_holds = false
+		_answered = 0.0
 
 
 ## How far from here he will be in `n` steps of `dt` s, going as he is with nothing new to him and
 ## nobody in his way.
 func ahead(n: int, dt: float) -> Vector2:
-	var was := [pos, vel, target, going, changing, near, pace, _holds, bends, brakes]
+	var was := [pos, vel, target, going, changing, near, pace, _holds, bends, brakes, _answered]
 	var due := _due
 	_due = []
 	for a in due:
@@ -295,6 +302,7 @@ func ahead(n: int, dt: float) -> Vector2:
 	_holds = was[7]
 	bends = was[8]
 	brakes = was[9]
+	_answered = was[10]
 	_due = due
 	return off
 
@@ -304,6 +312,7 @@ func step(dt: float) -> void:
 	if dt <= 0.0 or not problems.is_empty():
 		return
 	vel = vel.limit_length(top)
+	_answered += dt
 	while not _due.is_empty():
 		var used := minf(dt, _due[0].left)
 		if _holds:
@@ -321,6 +330,7 @@ func step(dt: float) -> void:
 		if _due[0].left <= TIME_EPS:
 			_answers(_due.pop_front())
 			_holds = false
+			_answered = dt
 		if dt <= TIME_EPS:
 			return
 	_run(dt)
