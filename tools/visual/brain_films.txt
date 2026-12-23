@@ -1,23 +1,12 @@
-COL|BRL|MCG|42280||Playmaker: Nick Daicos takes the tap on the move. Interceptor: Harris Andrews reads his kick
-COL|BRL|MCG|42319||Interceptor: Noah Howes reads Lachie Neale's kick
-COL|BRL|MCG|42371||Interceptor: Harris Andrews reads Nick Daicos's kick
-SYD|MEL|MCG|47373|Tom Sparrow>Chad Warner@IR|Mobile Ruck: Max Gawn follows up his own tap to Jack Viney
-SYD|MEL|MCG|47119|Tom Sparrow>Chad Warner@IR|Tagger: Tom Sparrow stays on Chad Warner
-SYD|MEL|MCG|47276|Tom Sparrow>Chad Warner@IR|Two Way Runner: Jack Viney backs up the tackle
-SYD|MEL|MCG|47102|Tom Sparrow>Chad Warner@IR|Tap Ruck: Brodie Grundy taps it to Isaac Heeney
-SYD|MEL|MCG|48393||Contested Bull: Isaac Heeney wins it and feeds Errol Gulden
-SYD|MEL|MCG|48186||Contested Bull: Isaac Heeney goes in, wins it and feeds Chad Warner
-SYD|MEL|MCG|48295||Two Way Runner: Jack Viney backs up Max Gawn
-SYD|MEL|MCG|48041||Two Way Runner: Jack Viney backs up. Mobile Ruck: Brodie Grundy taps it to Errol Gulden
-COL|BRL|MCG|42046||Darcy Cameron taps it to Nick Daicos
-COL|BRL|MCG|42046||Darcy Cameron taps it to Nick Daicos|TAPDEG=8
-COL|BRL|MCG|42046||Darcy Cameron taps it to Nick Daicos|TAPDEG=24
-COL|BRL|MCG|42017||Sam Draper taps it to Lachie Neale
-COL|BRL|MCG|42017||Sam Draper taps it to Lachie Neale|TAPDEG=8
-COL|BRL|MCG|42017||Sam Draper taps it to Lachie Neale|TAPDEG=24
-COL|BRL|MCG|42163||Darcy Cameron taps it to Scott Pendlebury
-COL|BRL|MCG|42163||Darcy Cameron taps it to Scott Pendlebury|TAPDEG=8
-COL|BRL|MCG|42163||Darcy Cameron taps it to Scott Pendlebury|TAPDEG=24
-COL|BRL|MCG|42193||Sam Draper taps it to Hugh McCluggage
-COL|BRL|MCG|42193||Sam Draper taps it to Hugh McCluggage|TAPDEG=8
-COL|BRL|MCG|42193||Sam Draper taps it to Hugh McCluggage|TAPDEG=24
+COL|BRL|MCG|42272||Playmaker: Nick Daicos takes the tap, runs on and kicks it forward
+COL|BRL|MCG|42037||Contested Bull: Nick Daicos wins it and feeds his playmaker, Scott Pendlebury
+SYD|MEL|MCG|47102|Tom Sparrow>Chad Warner@IR|Tap Ruck: Brodie Grundy taps it to Isaac Heeney. Contested Bull: Heeney feeds Chad Warner
+SYD|MEL|MCG|47033|Tom Sparrow>Chad Warner@IR|Contested Bull: Isaac Heeney gets through Jack Viney's tackle and feeds Errol Gulden
+SYD|MEL|MCG|48169||Contested Bull: Tom Sparrow goes in and gets it from Max Gawn
+COL|BRL|MCG|42198||Mobile Ruck: Darcy Cameron goes in, wins the loose ball and feeds Nick Daicos
+COL|BRL|MCG|42383||Mobile Ruck: Darcy Cameron goes in again and wins the loose ball
+SYD|MEL|MCG|47224|Tom Sparrow>Chad Warner@IR|Tagger: Tom Sparrow tackles Chad Warner and wins the spill
+SYD|MEL|MCG|47356|Tom Sparrow>Chad Warner@IR|Two Way Runner: Jack Steele comes in to back up a tackle on Errol Gulden
+SYD|MEL|MCG|48009||Two Way Runner: Jack Viney tackles Errol Gulden, then backs up the next tackle
+SYD|MEL|MCG|47017|Tom Sparrow>Chad Warner@IR|Interceptor: Jake Lever leaves his man for Errol Gulden's kick
+SYD|MEL|MCG|48194||Interceptor: Jake Lever leaves his man for Chad Warner's kick

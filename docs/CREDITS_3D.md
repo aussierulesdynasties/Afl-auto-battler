@@ -107,13 +107,9 @@ Whitten, Windy Hill, Moorabbin, Hands, North Hobart, Bruce, Summit, Sky, Macquar
 
 ## Player movement
 
-- Walking, walking and running backwards, and side-stepping (the slow gaits): "The 100STYLE Dataset - Ian Mason"
-  (Ian Mason, Sebastian Starke, Taku Komura), Creative Commons Attribution 4.0,
-  https://www.ianxmason.com/100style/ . Retargeted onto our footballer (tools/oval3d/gaits/retarget_bvh.py);
-  the capture files are not shipped. The side-steps and side-runs still play these; the walk, the
-  backward gaits, the run loop, the stand and the sprint play MoCap Online's (below).
-- Walking, walking and jogging backwards, the run loop, standing and the flat-out sprint: MoCap Online,
-  "Mobility 27B Pro" (Walk_F_Loop, Walk_B_Loop, Jog_B_Loop, Jog_F_Loop, Stand_Relaxed_Idle, Run_F_Loop),
+- Walking, walking and jogging backwards, side-stepping, the run loop, standing and the flat-out sprint: MoCap
+  Online, "Mobility 27B Pro" (Walk_F_Loop, Walk_B_Loop, Jog_B_Loop, Walk_L_Loop, Walk_R_Loop, Jog_L_Loop,
+  Jog_R_Loop, Jog_F_Loop, Stand_Relaxed_Idle, Run_F_Loop),
   bought by the director 2026-12-03 under MoCap Online's licence: commercial use in a game (within its
   1M users / USD 1M limit), no raw or extractable animation files, no use for AI. Retargeted onto our
   footballer (tools/oval3d/gaits/retarget_bvh.py, footlock.py); the FBX files are not shipped and the

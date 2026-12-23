@@ -928,6 +928,16 @@ func _test_one_man_at_most_leaves_his_man() -> void:
 			var says: Dictionary = w._minds[one].think(one, w.view(one), w.ground, null)
 			_check(str(says["job"]) != "intercept", "%s: he has it himself, and is done with the kick: \"%s\"" % [who, says["job"]])
 			_check(str(w._minds[other].think(other, w.view(other), w.ground, null)["job"]) != "intercept", "%s: and so is the other" % who)
+		# A third is going at the man with it, who could kick the goal but has a better kick to a man in the clear: that one is not
+		# counted on to cut the kick off as well, so another goes for it.
+		var third := their + _slot_index("CB")
+		var open = _read_world(side, [["HBFL", 72, Vector2(65.7, -3.1)], ["HBFR", 69, Vector2(59.9, -5.9)], ["CB", 93, Vector2(52.2, -4.2), 23]], 29.2)
+		if open == null:
+			return
+		open.men[left]["move"].pos = Vector2(71.2 * float(side), -2.8)
+		open.men[their + _slot_index("C")]["move"].pos = Vector2(19.8 * float(side), 0.0)
+		var three := [left, right, third].map(func(i): return str(open._minds[i].think(i, open.view(i), open.ground, null)["job"]))
+		_check(three == ["man", "intercept", "press"], "%s: one goes at him, another for his kick: %s" % [who, str(three)])
 
 
 ## An Interceptor goes for the kick ahead of a team-mate who reads the play as well and is better placed: his
