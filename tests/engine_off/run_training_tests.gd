@@ -6,9 +6,6 @@ const Tap := preload("res://tests/tap.gd")
 const Training := preload("res://tests/screens/training.gd")
 const Sheets := preload("res://tests/screens/sheets.gd")
 
-## The tallest a player's row stands on a PC's list and still holds one line of words.
-const PC_ROW_MOST := 34.0
-
 var _checks := 0
 var _failures: Array = []
 
@@ -115,7 +112,7 @@ func _test_training_hero() -> void:
 				_check(row != null and row.size.y >= 44.0, "%s: a player's row is still a thumb tall (%d)" % [tag, int(row.size.y) if row != null else 0])
 			else:
 				# A PC's squad list is one line a player (Batch 5, the director's pick "A: one page").
-				_check(row != null and row.size.y <= PC_ROW_MOST, "%s: a player's row is one line on a PC (%d)" % [tag, int(row.size.y) if row != null else 0])
+				_check(row != null and row.size.y <= 26.0, "%s: a player's row is one line on a PC (%d)" % [tag, int(row.size.y) if row != null else 0])
 			if sz.x < 600 and club == "FRE":
 				var why: String = await Tap.tap(row)
 				await _settle()
@@ -134,10 +131,11 @@ func _test_training_hero() -> void:
 	art.dir = "res://assets/ui/models"
 
 
-## Training list on a phone (row 24, critic round 2026-11-04): a card for every player, one
-## across, every card inside the screen with the same parts, sentence-case words a thumb can
-## read, tabs and back a thumb tall, the club's colour down each card, an opaque header, an
-## outlined group bar, and a real tap on a card opens that player.
+## Training grid (row 24, critic round 2026-11-04): two cards across at phone
+## width in rows of equal height, every card inside the screen, the same four
+## slots on every card, sentence-case words a thumb can read, tabs and back a
+## thumb tall, the club's colour on each card, an opaque header, an outlined
+## group bar, and a real tap on a card opens that player.
 func _test_training_grid() -> void:
 	var gs = root.get_node("GameState")
 	var db = root.get_node("GameDB")
@@ -155,109 +153,166 @@ func _test_training_grid() -> void:
 	var scene: Control = load("res://scenes/TrainingScene.tscn").instantiate()
 	root.add_child(scene)
 	await _settle()
+	var grids := Training.grids(self, scene, true)
 	var rows := []
-	var one_across := true
-	for g in Training.grids(self, scene, true):
-		var foot := -INF
-		for c in g.get_children():
-			one_across = one_across and c is Button and (c as Control).get_global_rect().position.y >= foot - 0.5
-			foot = (c as Control).get_global_rect().end.y
+	for g in grids:
 		rows.append_array(g.get_children())
+	var two_across := not rows.is_empty()
+	var equal_heights := true
+	for r in rows:
+		var kids: Array = (r as Control).get_children()
+		if kids.size() > 2 or kids.is_empty():
+			two_across = false
+		for k in kids:
+			if absf((k as Control).size.y - (kids[0] as Control).size.y) > 0.5:
+				equal_heights = false
+	_check(two_across, "Grid: players sit in rows of two cells")
+	_check(equal_heights, "Grid: the cards in a row are the same height")
 	var cards := Training.trainees(self, scene, true)
-	_check(one_across and rows.size() == cards.size(), "Grid: each player has a card to himself, one under another")
 	_check(cards.size() == gs.my_list.size(), "Grid: every listed player has a card (%d of %d)" % [cards.size(), gs.my_list.size()])
 	var inside := true
-	var whole_words := ""
+	var whole_words := true
 	var one_line := true
 	var small := ""
 	var shouting := ""
-	var club_bar := 0
-	var outlined := 0
-	var slots := ""
-	var grey_status := false
+	var club_bar := true
+	var slots := true
 	var heights := {}
-	var widths := {}
-	var left_edge := 9999.0
-	var right_edge := 0.0
-	# His name, his position beside it and what he is doing under it: the name and the line under
-	# it on one left edge, the position level with the name, and the name the same way down every
-	# card (CLAUDE.md's confirmed name/second-line defect: the old row's name stack sat off centre).
-	var stack_note := ""
-	var drops := {}
 	for c in cards:
-		var card := c as Button
+		var card: Control = (c as Button).get_parent()
 		var r := card.get_global_rect()
 		heights[int(roundf(r.size.y))] = true
-		widths[int(roundf(r.size.x))] = true
-		left_edge = minf(left_edge, r.position.x)
-		right_edge = maxf(right_edge, r.end.x)
-		if r.position.x < -0.5 or r.end.x > 390.5 or r.size.x < 300.0 or r.size.y < 60.0:
+		if r.position.x < -0.5 or r.end.x > 390.5 or r.size.x < 140.0 or r.size.y < 90.0:
 			inside = false
-		var face := card.get_theme_stylebox("normal") as StyleBoxFlat
-		if face.border_width_left >= 3 and face.border_color.is_equal_approx(ui_kit.club_ink("FRE", ui_kit.PANEL_ALT)):
-			club_bar += 1
-		elif face.border_color.is_equal_approx(ui_kit.TEXT):
-			outlined += 1
-		for slot in ["Guernsey", "PlayerName", "Position", "RowIdentity", "TopThree", "RowOvr"]:
+		if Training.card_part(self, "ClubBar", card, true) == null:
+			club_bar = false
+		for slot in ["Position", "Rating", "Name", "Status"]:
 			if Training.card_part(self, slot, card, true) == null:
-				slots = "%s: no %s" % [card.name, slot]
+				slots = false
+		var nm: Label = Training.card_part(self, "Name", card, true)
 		for l in card.find_children("*", "Label", true, false):
 			var lab := l as Label
-			if lab.text == "" or not lab.is_visible_in_tree():
+			if lab.text == "":
 				continue
-			if not r.grow(0.5).encloses(lab.get_global_rect()) or lab.text.ends_with("...") or lab.text.ends_with("…") \
-					or (lab.clip_text or lab.text_overrun_behavior != TextServer.OVERRUN_NO_TRIMMING) \
-					and lab.get_theme_font("font").get_string_size(lab.text, HORIZONTAL_ALIGNMENT_LEFT, -1, lab.get_theme_font_size("font_size")).x > lab.size.x + 0.5:
-				whole_words = "%s: %s" % [card.name, lab.text]
+			if not card.get_global_rect().grow(0.5).encloses(lab.get_global_rect()):
+				whole_words = false
 			var fs := lab.get_theme_font_size("font_size")
-			if fs < (11 if lab.text in ["OVR", "POT"] else 13) and small == "":
+			if fs < 13 and small == "":
 				small = "%s at %d" % [lab.text, fs]
 			if lab.text != lab.text.to_lower() and lab.text == lab.text.to_upper() and lab.text.length() > 3 and shouting == "":
 				shouting = lab.text
-			if lab.get_line_count() > 1:
+			if lab != nm and lab.get_line_count() > 1:
 				one_line = false
-		var nm: Label = Training.card_part(self, "PlayerName", card, true)
+		# The name is whole: no ellipsis, no word cut, at most two lines.
+		if nm != null and (nm.text.ends_with("...") or nm.text.ends_with("…") or nm.get_line_count() > 2):
+			whole_words = false
 		var pos: Label = Training.card_part(self, "Position", card, true)
-		var under: Label = Training.card_part(self, "RowStatus", card, true)
-		var doing: Label = Training.card_part(self, "RowIdentity", card, true)
-		if nm == null or pos == null or doing == null:
-			continue
-		if pos.text.contains("/"):
+		if pos != null and pos.text.contains("/"):
 			one_line = false
-		if doing.get_theme_color("font_color").is_equal_approx(ui_kit.MUTED):
+	# One width for every card (an odd one out keeps a half-width card), a
+	# symmetric gutter, and statuses level across a row.
+	var widths := {}
+	var left_edge := 9999.0
+	var right_edge := 0.0
+	var level := true
+	var level_note := ""
+	for r in rows:
+		var ys := []
+		for k in (r as Control).get_children():
+			if k.name == "GridHole":
+				continue
+			widths[int(roundf((k as Control).size.x))] = true
+			left_edge = minf(left_edge, (k as Control).get_global_rect().position.x)
+			right_edge = maxf(right_edge, (k as Control).get_global_rect().end.x)
+			var stl: Label = Training.card_part(self, "Status", k, true)
+			if stl != null:
+				ys.append(stl.get_global_rect().position.y)
+		for y in ys:
+			if absf(y - ys[0]) > 1.0:
+				level = false
+				level_note = "%s vs %s" % [str(y), str(ys[0])]
+	# The name and the trait under it sit centred in the room between the top
+	# line and his top three, on the same left edge as the status (the old full-width
+	# row's name stack sat off centre: CLAUDE.md's confirmed defect).
+	var centred := true
+	var centred_note := ""
+	for c in cards:
+		var card3: Control = (c as Button).get_parent()
+		var mid: Control = Training.card_part(self, "CardMiddle", card3, true)
+		var top_line: Control = (Training.card_part(self, "Position", card3, true) as Control).get_parent()
+		var st3: Label = Training.card_part(self, "Status", card3, true)
+		var nm3: Label = Training.card_part(self, "Name", card3, true)
+		if mid == null or st3 == null or nm3 == null:
+			centred = false
+			centred_note = "%s: no name stack" % card3.name
+			continue
+		var stack_top := 99999.0
+		var stack_end := -99999.0
+		for k in mid.get_children():
+			stack_top = minf(stack_top, (k as Control).get_global_rect().position.y)
+			stack_end = maxf(stack_end, (k as Control).get_global_rect().end.y)
+		var room_top := top_line.get_global_rect().end.y
+		# His top three sit between the trait and the status (row 150).
+		var three3: Control = Training.card_part(self, "TopThree", card3, true)
+		if three3 == null:
+			centred = false
+			centred_note = "%s: no top three" % card3.name
+			continue
+		var room_end := three3.get_global_rect().position.y
+		var off := (stack_top + stack_end) * 0.5 - (room_top + room_end) * 0.5
+		var left_off := nm3.get_global_rect().position.x - st3.get_global_rect().position.x
+		if absf(off) > 1.5 or stack_top < room_top - 0.5 or stack_end > room_end + 0.5 or absf(left_off) > 0.5:
+			centred = false
+			centred_note = "%s: %.1f off centre, %.1f off the left edge" % [card3.name, off, left_off]
+	_check(centred, "Grid: each name and trait sit centred between the top line and the top three, on one left edge (%s)" % centred_note)
+	# The names of a row sit at one height, trait under him or not (CLAUDE.md's
+	# confirmed name/second-line defect: a traitless card's name sat lower).
+	var names_level := true
+	var names_note := ""
+	for r in rows:
+		var nys := []
+		for k in (r as Control).get_children():
+			var nm4: Label = Training.card_part(self, "Name", k, true)
+			if nm4 != null:
+				nys.append(nm4.get_global_rect().position.y)
+		for y in nys:
+			if absf(y - nys[0]) > 1.0:
+				names_level = false
+				names_note = "%s vs %s" % [str(y), str(nys[0])]
+	_check(names_level, "Grid: the names sit level across each row, trait or not (%s)" % names_note)
+	var lone_rows := 0
+	for r in rows:
+		if (r as Control).find_child("GridHole", false, false) != null:
+			lone_rows += 1
+	_check(widths.size() == 1, "Grid: every card is one width, a lone last card too (%s, %d lone)" % [str(widths.keys()), lone_rows])
+	_check(absf(left_edge - (390.0 - right_edge)) <= 1.0, "Grid: the cards sit centred, the same margin each side (%.1f left, %.1f right)" % [left_edge, 390.0 - right_edge])
+	_check(level, "Grid: the status lines sit level across each row (%s)" % level_note)
+	_check(inside, "Grid: every card is inside the screen, at least 140 wide and 90 tall")
+	_check(heights.size() == 1, "Grid: every card is the same height (%s)" % str(heights.keys()))
+	_check(slots and club_bar, "Grid: every card has the club's colour and the same slots: position, rating, name, status (and a trait when he has one)")
+	_check(whole_words, "Grid: no card's words spill out of it or are cut short")
+	_check(one_line, "Grid: position, status and trait each stay on one line, and a position is never a slash list")
+	_check(small == "", "Grid: every word on a card is 13 or larger (%s)" % small)
+	var grey_status := false
+	var tint_ok := false
+	for c in cards:
+		var card2: Control = (c as Button).get_parent()
+		var st2: Label = Training.card_part(self, "Status", card2, true)
+		if st2 != null and st2.get_theme_color("font_color").is_equal_approx(ui_kit.MUTED):
 			grey_status = true
-		drops[int(roundf(nm.global_position.y - r.position.y))] = true
-		var second := under if under != null else doing
-		if absf(nm.global_position.x - second.global_position.x) > 0.5 or second.global_position.y < nm.get_global_rect().end.y - 0.5 \
-				or pos.global_position.x < nm.get_global_rect().end.x - 0.5 \
-				or absf(pos.get_global_rect().get_center().y - nm.get_global_rect().get_center().y) > 1.5:
-			stack_note = "%s: name %s, position %s, under %s" % [card.name, nm.get_global_rect(), pos.get_global_rect(), second.get_global_rect()]
-	_check(stack_note == "", "Grid: each name stands over what he is doing on one left edge, his position level beside it (%s)" % stack_note)
-	_check(drops.size() == 1, "Grid: every name sits the same way down its card, DNA under him or not (%s)" % str(drops.keys()))
-	# The page's bar stands in a strip of its own at the right of the cards.
-	var bar_strip: VScrollBar = (scene.get("_list_scroll") as ScrollContainer).get_v_scroll_bar()
-	var strip := bar_strip.size.x if bar_strip.visible else 0.0
-	_check(widths.size() == 1, "Grid: every card is one width (%s)" % str(widths.keys()))
-	_check(absf(left_edge - (390.0 - right_edge - strip)) <= 1.0,
-			"Grid: the page keeps the same margin each side (%.1f left, %.1f right of the cards and the bar)" % [left_edge, 390.0 - right_edge - strip])
-	_check(inside, "Grid: every card is inside the screen, at least 60 tall")
-	# One height, and one line more where three long attributes wrap.
-	_check(heights.size() <= 2 and heights.keys().max() - heights.keys().min() <= 20,
-			"Grid: every card is the same height, or one line more (%s)" % str(heights.keys()))
-	_check(slots == "" and club_bar + outlined == cards.size() and outlined <= 1,
-			"Grid: every card has the club's colour and the same parts: number, name, position, what he is doing, top three, rating (%s)" % slots)
-	_check(whole_words == "", "Grid: no card's words spill out of it or are cut short (%s)" % whole_words)
-	_check(one_line, "Grid: every line on a card stays on one line, and a position is never a slash list")
-	_check(small == "", "Grid: every word on a card is 13 or larger, the plate's OVR 11 (%s)" % small)
+		var surface := (card2 as PanelContainer).get_theme_stylebox("panel") as StyleBoxFlat
+		if surface != null and not surface.bg_color.is_equal_approx(ui_kit.PANEL_ALT):
+			tint_ok = true
 	_check(not grey_status, "Grid: no development line is in the dim grey")
+	_check(tint_ok, "Grid: the club's colour tints the card as well as its edge")
 	_check(shouting == "", "Grid: no all-capitals labels on a card (%s)" % shouting)
 	# The long name is whole on its card.
 	var long_card := Training.card(self, str(gs.my_list[0]["id"]), scene, true)
-	var long_name: Label = Training.card_part(self, "PlayerName", long_card, true) if long_card != null else null
+	var long_name: Label = Training.card_part(self, "Name", long_card, true) if long_card != null else null
 	_check(long_name != null and long_name.text.ends_with("Papaioannou-Featherstone") and long_name.get_line_count() <= 2,
 			"Grid: a long surname is shown whole (%s)" % (long_name.text if long_name != null else "no card"))
 	var hurt := Training.card(self, str(gs.my_list[1]["id"]), scene, true)
-	var hurt_status: Label = Training.card_part(self, "RowIdentity", hurt, true) if hurt != null else null
+	var hurt_status: Label = Training.card_part(self, "Status", hurt, true) if hurt != null else null
 	_check(hurt_status != null and hurt_status.text == "Injured 3 wks", "Grid: an injury reads in sentence case (%s)" % (hurt_status.text if hurt_status != null else "no card"))
 	# Tabs in sentence case, a thumb tall; back and Stat guide too.
 	var tabs := Training.role_tabs(self, scene, true)
@@ -301,7 +356,7 @@ func _test_training_grid() -> void:
 	var before_y := {}
 	for c in cards:
 		before_y[c.name] = (c as Control).get_global_rect().position.y
-	# The group bar: how many are picked, Clear and Set training, which opens the choices.
+	# The group bar: one outlined row, no extra sentence.
 	var first: Button = cards[0]
 	var first_id: String = first.name.trim_prefix("Trainee_")
 	var second_id: String = str(cards[1].name).trim_prefix("Trainee_")
@@ -313,7 +368,7 @@ func _test_training_grid() -> void:
 	scene.set("_bulk_selected", {first_id: true, second_id: true})
 	scene.call("_build")
 	await _settle()
-	var bar := Training.bulk_bar(self, scene, true)
+	var bar := Training.bulk_row(self, scene, true)
 	var shifted := ""
 	for c in Training.trainees(self, scene, true):
 		if before_y.has(c.name) and absf((c as Control).get_global_rect().position.y - float(before_y[c.name])) > 0.5 and (c as Control).get_global_rect().position.y < 600.0:
@@ -321,23 +376,21 @@ func _test_training_grid() -> void:
 			break
 	_check(shifted == "", "Grid: picking a group moves no card (%s)" % shifted)
 	_check(Training.ticks(self, scene, true).size() == 2, "Grid: each picked player carries a tick")
-	var clear_btn := Training.clear_bulk_button(self, scene, true) as Button
-	var open_btn := Training.bulk_open_button(self, scene, true) as Button
-	_check(bar != null and clear_btn != null and clear_btn.size.y >= 47.5 and open_btn != null and open_btn.size.y >= 47.5,
-			"Grid: the group bar's Clear and Set training are 48 tall")
-	_check(bar != null and bar.size.y <= 60.5, "Grid: the group bar is one row (%.0f px)" % (bar.size.y if bar != null else 0.0))
-	var opened: String = await Tap.tap(open_btn)
-	await _settle()
 	var plan_buttons := Training.group_plans(self, scene, true)
-	var worded := not plan_buttons.is_empty()
+	var outlined := not plan_buttons.is_empty()
 	for pb in plan_buttons:
-		if not (pb as Control).get_rect().size.y >= 47.5 or (pb as Button).text == "" and pb.find_children("*", "Label", true, false).size() < 2:
+		var psb := (pb as Button).get_theme_stylebox("normal") as StyleBoxFlat
+		if psb == null or psb.border_width_left < 1 or psb.bg_color.a > 0.01 or (pb as Button).size.y < 47.5:
+			outlined = false
+	_check(bar != null and outlined, "Grid: the group bar's plans are outlined buttons 48 tall (%d)" % plan_buttons.size())
+	var clear_btn := Training.clear_bulk_button(self, scene, true) as Button
+	_check(clear_btn != null and clear_btn.size.y >= 47.5, "Grid: Clear is 48 tall")
+	var worded := true
+	for pb in plan_buttons:
+		var key: String = str(pb.name).trim_prefix("GroupPlan_")
+		if key != "position" and not (pb as Button).text.begins_with("Train as "):
 			worded = false
-	_check(opened == "" and worded, "Grid: Set training opens what they can all train as, each with what it does (%d)" % plan_buttons.size())
-	scene.call("handle_back")
-	await _settle()
-	_check(Training.group_plans(self, scene, true).is_empty() and (scene.get("_bulk_selected") as Dictionary).size() == 2,
-			"Grid: Back closes the choices and keeps the group picked")
+	_check(worded, "Grid: a role plan in the group bar reads 'Train as ...'")
 	var sentence := false
 	for l in scene.find_children("*", "Label", true, false):
 		if (l as Label).text.contains("Apply one development focus"):
@@ -445,11 +498,9 @@ func _test_training_results() -> void:
 		var lead: Control = grid.get_child(0)
 		var lead_to: Label = Training.rise_to(self, lead, true)
 		var next_to: Label = Training.rise_to(self, grid.get_child(1), true)
-		_check(lead_to.text == "76" and next_to.text == "61" and absf(lead_to.get_global_rect().end.x - next_to.get_global_rect().end.x) < (1.0 if grid.columns == 1 else INF),
-				"%s: each riser's new rating, in one column down a phone" % tag)
-		_check(lead_to.get_theme_color("font_color") == ui.GOOD and next_to.get_theme_color("font_color") == ui.GOOD
-				and lead_to.get_theme_font_size("font_size") >= ui.px(ui.NUMBER),
-				"%s: a riser's new rating is a GOOD figure" % tag)
+		_check(lead_to.text == "76" and lead_to.get_theme_color("font_color") == ui.GOOD
+				and lead_to.get_theme_font_size("font_size") > next_to.get_theme_font_size("font_size"),
+				"%s: the lead riser's new rating is the larger GOOD figure" % tag)
 		var on_screen := true
 		var one_line := true
 		for row in grid.get_children():
@@ -714,13 +765,15 @@ func _test_training_pc_bands() -> void:
 	root.size = Vector2i(390, 844)
 
 
-## The focus choices on a PC. Development focus: a card for each kind of footballer, one under
-## another, that names the stats it works most on, his own ticked, and the position to learn on
-## the same left edge. Stat focus: a card for each stat, its name left and his number right on one
-## line over a bar. One choice is ticked at a time, by a real click.
+## The focus choices on a PC as a stat sheet (director, 2026-11-26: "A: stat
+## sheet"): a row each, the stat on the left and his number on the right on one
+## line, a thin rule under each, the chosen one outlined in white; the
+## development plans take the same rows, words only, and a short second sheet
+## keeps the first one's columns.
 func _test_training_pc_sheet() -> void:
 	var gs = root.get_node("GameState")
 	var db = root.get_node("GameDB")
+	var ui = load("res://scripts/ui/UiKit.gd")
 	var prof = load("res://scripts/sim/PlayerProfile.gd")
 	gs.reset()
 	gs.replay_seed = 20261126
@@ -731,7 +784,7 @@ func _test_training_pc_sheet() -> void:
 	var scene: Control = load("res://scenes/TrainingScene.tscn").instantiate()
 	root.add_child(scene)
 	await _settle()
-	# A man with a position to learn, so both development choices show.
+	# A man with a position to learn, so both development sheets show.
 	var learn: Array = []
 	for q in gs.my_list:
 		scene.set("_selected", str(q["id"]))
@@ -743,30 +796,15 @@ func _test_training_pc_sheet() -> void:
 	var p: Dictionary = gs.list_player(str(scene.get("_selected")))
 	var plan := Training.plan_choices(self, scene, true)
 	var bad: Array = []
-	var foot := -INF
-	for b: Button in plan:
-		var key := str(b.name).trim_prefix("PlayerPlan_")
-		bad.append_array(_ticked_faults(b, key == gs.plan_for(p)))
-		var rc := b.get_global_rect()
-		var words := _shown_words(b)
-		if rc.position.y < foot - 0.5 or absf(rc.position.x - (plan[0] as Control).get_global_rect().position.x) > 0.5 \
-				or absf(rc.size.x - (plan[0] as Control).size.x) > 0.5:
-			bad.append("%s: not under the one before it" % b.name)
-		foot = rc.end.y
-		if key != "position" and not words.contains(gs.train_plan_label(key)):
-			bad.append("%s: not named (%s)" % [b.name, words])
-		var weights: Dictionary = gs.plan_weights(p, key)
-		var most := weights.keys()
-		most.sort_custom(func(x, y): return float(weights[x]) > float(weights[y]))
-		for stat in most.slice(0, 3):
-			if not words.contains("%s %s" % [gs.train_stat_label(str(stat)), prof.attr_text(p, str(stat))]):
-				bad.append("%s: %s and his figure for it not shown (%s)" % [b.name, stat, words])
-	for b: Button in learn:
-		if absf(b.get_global_rect().position.x - (plan[0] as Control).get_global_rect().position.x) > 0.5 or b.get_global_rect().position.y < foot - 0.5:
-			bad.append("%s: not under his development focus" % b.name)
-	_check(plan.size() == gs.plans_for(p).filter(func(k): return not str(k).begins_with(gs.LEARN_PREFIX)).size() and plan.size() >= 2
-			and not learn.is_empty() and bad.is_empty(),
-			"%s: each development focus is a card with the stats it works most on, his own ticked, Learn under them (%d plans, %d learn, %d bad: %s)" % [
+	for b in plan:
+		bad.append_array(_sheet_row_faults(b, str(b.name).trim_prefix("PlayerPlan_") == gs.plan_for(p), false, ui))
+	for b in learn:
+		bad.append_array(_sheet_row_faults(b, str(b.name).trim_prefix("PlayerLearn_") == gs.plan_for(p), false, ui))
+	var r_plan := (plan[0] as Control).get_global_rect() if not plan.is_empty() else Rect2()
+	var r_learn := (learn[0] as Control).get_global_rect() if not learn.is_empty() else Rect2(-9, 0, 0, 0)
+	_check(plan.size() >= 2 and not learn.is_empty() and bad.is_empty()
+			and absf(r_plan.position.x - r_learn.position.x) < 0.5 and absf(r_plan.size.x - r_learn.size.x) < 0.5,
+			"%s: the development plans are sheet rows, words only, his plan outlined, Learn on the same columns (%d plans, %d learn, %d bad: %s)" % [
 			tag, plan.size(), learn.size(), bad.size(), str(bad.slice(0, 3))])
 	var why: String = await Tap.tap(Training.focus_tab(self, "stat", scene, true))
 	await _settle()
@@ -774,61 +812,55 @@ func _test_training_pc_sheet() -> void:
 	var other: Button = null
 	var chosen := str(scene.get("_focus_choice")) if str(scene.get("_focus_choice")) != "" else str(gs.stat_focus(p))
 	bad.clear()
-	for b: Button in rows:
+	for b in rows:
 		var key := str(b.name).trim_prefix("StatFocusPick_")
-		bad.append_array(_ticked_faults(b, key == chosen))
-		bad.append_array(_stat_card_faults(b, gs.train_stat_label(key), prof.attr_text(p, key)))
+		bad.append_array(_sheet_row_faults(b, key == chosen, true, ui))
+		var words := Training.sheet_words(self, (b as Control), true) as Label
+		var num := Training.sheet_number(self, (b as Control), true) as Label
+		if words != null and num != null and (words.text != gs.train_stat_label(key) or num.text != prof.attr_text(p, key)):
+			bad.append("%s: %s %s" % [key, words.text, num.text])
 		if key != chosen and other == null:
 			other = b
 	_check(why == "" and rows.size() >= 8 and bad.is_empty(),
-			"%s: every stat is a card, its name left and his number right on one line (%d cards, %d bad: %s)" % [
+			"%s: every stat is a sheet row, its name left and his number right on one line (%d rows, %d bad: %s)" % [
 			tag, rows.size(), bad.size(), str(bad.slice(0, 3))])
 	var picked := str(other.name).trim_prefix("StatFocusPick_") if other != null else ""
 	why = await Tap.tap(other) if other != null else "no other stat"
 	await _settle()
 	bad.clear()
-	for b: Button in Training.stat_picks(self, scene, true):
-		bad.append_array(_ticked_faults(b, str(b.name).trim_prefix("StatFocusPick_") == picked))
+	for b in Training.stat_picks(self, scene, true):
+		bad.append_array(_sheet_row_faults(b, str(b.name).trim_prefix("StatFocusPick_") == picked, true, ui))
 	_check(why == "" and str(scene.get("_focus_choice")) == picked and bad.is_empty(),
-			"%s: a real click on %s ticks that stat alone (%s, %d bad: %s)" % [tag, picked, why, bad.size(), str(bad.slice(0, 3))])
+			"%s: a real click on %s outlines that row alone (%s, %d bad: %s)" % [tag, picked, why, bad.size(), str(bad.slice(0, 3))])
 	scene.queue_free()
 	await _settle()
 	root.size = Vector2i(390, 844)
 
 
-## The words showing on a card, read across.
-func _shown_words(b: Control) -> String:
-	var out := PackedStringArray()
-	for l in b.find_children("*", "Label", true, false):
-		if (l as Label).is_visible_in_tree() and (l as Label).text != "":
-			out.append((l as Label).text)
-	return " ".join(out)
-
-
-## What is wrong with a choice's mark: the one picked has the ticked corner and an outline, no
-## other has either.
-func _ticked_faults(b: Button, on: bool) -> Array:
-	var tick := b.get_node_or_null("ChoiceTick") as Control
-	var ticked := tick != null and tick.visible
-	var sb := b.get_theme_stylebox("normal") as StyleBoxFlat
-	var outlined := sb != null and sb.border_width_top >= 2 and sb.border_width_bottom >= 2
-	if ticked == on and outlined == on:
-		return []
-	return ["%s: %s, %s" % [b.name, "ticked" if ticked else "no tick", "outlined" if outlined else "no outline"]]
-
-
-## What is wrong with one stat's card: his number stands at the right of its name, on one line.
-func _stat_card_faults(b: Button, label: String, figure: String) -> Array:
+## What is wrong with one stat-sheet row: its words (and a stat's number) on
+## one line, the number at the right, no button text; the chosen row outlined
+## in white, the rest a thin rule under them.
+func _sheet_row_faults(b: Button, on: bool, number: bool, ui) -> Array:
+	var out: Array = []
 	var words := Training.sheet_words(self, b, true) as Label
 	var num := Training.sheet_number(self, b, true) as Label
-	if words == null or num == null or words.text != label or num.text != figure:
-		return ["%s: not %s %s" % [b.name, label, figure]]
-	var wr := words.get_global_rect()
-	var nr := num.get_global_rect()
-	if words.get_line_count() > 1 or absf(wr.get_center().y - nr.get_center().y) > 1.0 or nr.position.x < wr.end.x - 0.5 \
-			or not b.get_global_rect().encloses(nr) or b.get_global_rect().end.x - nr.end.x > 24.0:
-		return ["%s: number not at the right on its line" % b.name]
-	return []
+	var rc := b.get_global_rect()
+	if b.text != "" or words == null or (num != null) != number or rc.size.y > 40.0:
+		out.append("%s: not a sheet row" % b.name)
+		return out
+	if number:
+		var wr := words.get_global_rect()
+		var nr := num.get_global_rect()
+		if absf(wr.get_center().y - nr.get_center().y) > 1.0 or nr.position.x < wr.position.x or rc.end.x - nr.end.x > 14.0:
+			out.append("%s: number not at the right on its line" % b.name)
+	var sb := b.get_theme_stylebox("normal") as StyleBoxFlat
+	if sb == null:
+		out.append("%s: no sheet look" % b.name)
+	elif on and (sb.border_width_top != 2 or sb.border_width_bottom != 2 or sb.border_color != ui.TEXT):
+		out.append("%s: chosen but not outlined" % b.name)
+	elif not on and (sb.border_width_top != 0 or sb.border_width_bottom != 1 or sb.bg_color.a > 0.0):
+		out.append("%s: not chosen but not a ruled row" % b.name)
+	return out
 
 
 ## Every player's row is one line and inside the list's window: none is cut off below.
@@ -838,7 +870,7 @@ func _pc_rows_fit(scene: Control, tag: String) -> void:
 	var bad: Array = []
 	for r in rows:
 		var rc := (r as Control).get_global_rect()
-		if rc.size.y > PC_ROW_MOST or box == null or not box.get_global_rect().grow(0.5).encloses(rc):
+		if rc.size.y > 26.0 or box == null or not box.get_global_rect().grow(0.5).encloses(rc):
 			bad.append(str(r.name))
 	_check(rows.size() >= 30 and bad.is_empty(),
 			"%s: all %d players are one-line rows inside the list (%d out: %s)" % [tag, rows.size(), bad.size(), str(bad.slice(0, 4))])

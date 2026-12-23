@@ -148,7 +148,7 @@ func _run() -> void:
 		state.advance()
 	var alm: Control = load("res://scenes/AlmanacScene.tscn").instantiate()
 	root.add_child(alm)
-	await _show(alm, "CoachGoal")
+	await _show(alm, "CoachLine")
 	await _shot("almanac_goal")
 	alm.queue_free()
 	await process_frame

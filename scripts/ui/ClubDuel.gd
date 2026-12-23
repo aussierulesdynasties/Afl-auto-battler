@@ -8,10 +8,6 @@ extends Control
 
 ## The two clubs' colours, left and right (duel_colours).
 var _cols := [Color.BLACK, Color.BLACK]
-## The same two before they were deepened for white type.
-var _inks := [Color.BLACK, Color.BLACK]
-## The share of the height, from the top, with no type on it: a yellow keeps its own colour there.
-var _open := 0.0
 ## How dark the foot of the backdrop fades.
 var _fade := 0.55
 ## How far the backdrop has settled after arriving.
@@ -20,13 +16,10 @@ var _settle := 1.0   # 0 arriving -> 1 at rest (live())
 static var _glow: GradientTexture2D
 
 
-## `left` and `right` are club codes. `fade` darkens the foot (0..1); `open` is the share of
-## the height, from the top, that carries no type (the match poster's guernseys).
-func setup(left: String, right: String, fade := 0.55, open := 0.0) -> ClubDuel:
-	_inks = UiKit.club_ink_pair(left, right)
+## `left` and `right` are club codes. `fade` darkens the foot (0..1).
+func setup(left: String, right: String, fade := 0.55) -> ClubDuel:
 	_cols = duel_colours(left, right)
 	_fade = fade
-	_open = open
 	name = "ClubDuel"
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -53,15 +46,10 @@ static func duel_colours(left: String, right: String) -> Array:
 	return [_banner(inks[0]), _banner(inks[1])]
 
 
-## The luminance a yellow is brought down to first, as an amber.
-const AMBER_LUM := 0.42
-
-
 ## An ink deepened until white type over this band colour (darkened a quarter
-## at the top, as _halves does) has 3.5:1 or better. A yellow only darkens to an olive,
-## so it goes to amber first.
+## at the top, as _half does) has 3.5:1 or better.
 static func _banner(ink: Color) -> Color:
-	var out := ClubBackdrop.shade(ink, AMBER_LUM) if UiKit.is_yellow(ink) else ink
+	var out := ink
 	var guard := 0
 	while guard < 12 and UiKit.contrast(out.darkened(0.25), Color.WHITE) < 3.5:
 		out = out.darkened(0.1)
@@ -90,8 +78,8 @@ func _draw() -> void:
 	var h := size.y
 	var cut := w * 0.5
 	var slant := minf(h * 0.28, 40.0)
-	_half(0, cut, slant)
-	_half(1, cut, slant)
+	_half([Vector2(0, 0), Vector2(cut + slant, 0), Vector2(cut - slant, h), Vector2(0, h)], _cols[0])
+	_half([Vector2(cut + slant, 0), Vector2(w, 0), Vector2(w, h), Vector2(cut - slant, h)], _cols[1])
 	# Mown turf: broad diagonal bands, barely there.
 	var band := 34.0
 	var roll := (1.0 - _settle) * band * 4.0
@@ -114,26 +102,14 @@ func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), Color(1, 1, 1, 0.10), false, 1.0)
 
 
-## Draws one half (0 left, 1 right), the split leaning `slant` px each side of `cut`,
-## darkening from the top to the foot. A yellow keeps its own colour down to _open, then
-## turns amber where the type is.
-func _half(side: int, cut: float, slant: float) -> void:
-	var c: Color = _cols[side]
-	var stops := [[0.0, c.darkened(0.25)], [1.0, c.darkened(0.62)]]
-	if _open > 0.0 and UiKit.is_yellow(_inks[side]):
-		var gold: Color = (_inks[side] as Color).lerp(c, 0.2)
-		var amber := c.darkened(0.2)
-		stops = [[0.0, gold], [_open, gold.lerp(amber, 0.35)], [minf(0.95, _open + 0.2), amber], [1.0, amber.darkened(0.3)]]
-	for i in stops.size() - 1:
-		var y0: float = float(stops[i][0]) * size.y
-		var y1: float = float(stops[i + 1][0]) * size.y
-		var e0 := cut + slant - 2.0 * slant * float(stops[i][0])
-		var e1 := cut + slant - 2.0 * slant * float(stops[i + 1][0])
-		var far := 0.0 if side == 0 else size.x
-		var a: Color = stops[i][1]
-		var b: Color = stops[i + 1][1]
-		draw_polygon(PackedVector2Array([Vector2(far, y0), Vector2(e0, y0), Vector2(e1, y1), Vector2(far, y1)]),
-				PackedColorArray([a, a, b, b]))
+## Draws one half, pts, in colour c, darkening from top to foot.
+func _half(pts: Array, c: Color) -> void:
+	var top := c.darkened(0.25)
+	var foot := c.darkened(0.62)
+	var cols := PackedColorArray()
+	for p in pts:
+		cols.append(top.lerp(foot, clampf((p as Vector2).y / maxf(1.0, size.y), 0.0, 1.0)))
+	draw_polygon(PackedVector2Array(pts), cols)
 
 
 ## A soft light, white at the centre fading to nothing.

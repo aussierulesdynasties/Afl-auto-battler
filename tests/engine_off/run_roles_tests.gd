@@ -898,15 +898,15 @@ func _test_list_pc() -> void:
 		root.add_child(ls)
 		await _settle()
 		var full: Button = List.stage(self, "full", ls, true)
-		var board: Control = List.best22_board(self, ls, true)
+		var oval: Control = List.best22_oval(self, ls, true)
 		var facts: Control = List.facts(self, ls, true)
-		_check(List.stage(self, "best", ls, true) != null and full != null and board != null and facts != null
+		_check(List.stage(self, "best", ls, true) != null and full != null and oval != null and facts != null
 				and List.line_standing(self, facts, true) != null
 				and List.captaincy_link(self, facts, true) != null
 				and List.scouting_link(self, facts, true) != null,
-				"PC %s: My list opens on Best 23, the board beside how we stack up, captaincy and scouting" % tag)
-		_check(board != null and board.find_children("Card_*", "Button", true, false).size() == 23,
-				"PC %s: the board names all 23 players" % tag)
+				"PC %s: My list opens on Best 23, the oval beside how we stack up, captaincy and scouting" % tag)
+		_check(oval != null and bool(oval.get("names_shown")) == (sz.y >= 640),
+				"PC %s: the oval %s" % [tag, "names its players" if sz.y >= 640 else "shows numbers only"])
 		var f1 := _pc_fits(ls)
 		_check(f1 == "", "PC %s: Best 23 fits the window, nothing scrolls (%s)" % [tag, f1])
 		var why: String = await Tap.tap(full) if full != null else "no Full list"
@@ -1405,10 +1405,9 @@ func _test_culture_ui_tests() -> void:
 			"An active band says what it does for you, in one football line (%s)" % effect_of.call("together"))
 	_check(effect_of.call("standards") == "" and effect_of.call("ambition") == "",
 			"A band in the middle says nothing it does not do")
-	var trade: Control = Selection.culture_part(self, "TradeOff", sheet, true) if sheet != null else null
-	var trade_said := _screen_text(trade) if trade != null else ""
-	_check(trade != null and trade.is_visible_in_tree() and not trade_said.contains("no effect")
-			and trade_said.contains("costs you"),
+	var trade: Label = Selection.culture_part(self, "TradeOff", sheet, true) if sheet != null else null
+	_check(trade != null and trade.is_visible_in_tree() and not trade.text.contains("no effect")
+			and trade.text.contains("costs you"),
 			"The section names what culture touches and what it costs (P-63)")
 	_check(trade != null and trade.get_global_rect().position.y < Selection.strand(self, "standards", sheet, true).get_global_rect().position.y,
 			"That line sits above the strands")
@@ -1715,15 +1714,13 @@ func _test_top_three_on_compact_cards() -> void:
 	bad = ""
 	var heights := {}
 	for c in tcards:
-		bad = _top_three_fault(c, _state.list_player(Training.trainee_id(c)), profile) if bad == "" else bad
+		bad = _top_three_fault(c, _state.list_player(str(c.name).trim_prefix("Card_")), profile) if bad == "" else bad
 		heights[int((c as Control).size.y)] = true
 	_check(bad == "", "Training: every card shows the top three whole at 390 px (%s)" % bad)
-	# One height, and one line more where three long names wrap.
-	_check(heights.size() <= 2 and heights.keys().max() - heights.keys().min() <= 20,
-			"Training: the cards are one height, or one line more (%s)" % str(heights.keys()))
+	_check(heights.size() == 1, "Training: the cards are still one height (%s)" % str(heights.keys()))
 	var tcard: Control = tcards[0] if not tcards.is_empty() else null
-	var tid := Training.trainee_id(tcard)
-	var tbtn := tcard as Button
+	var tid := str(tcard.name).trim_prefix("Card_") if tcard != null else ""
+	var tbtn: Button = Training.trainee(self, tid, tcard, true) if tcard != null else null
 	var t3: Control = Sheets.top_three(self, tcard, true) if tcard != null else null
 	why = "no card"
 	if tbtn != null and t3 != null:

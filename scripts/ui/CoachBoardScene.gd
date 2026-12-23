@@ -125,7 +125,7 @@ func _coach_row(c: Dictionary) -> Control:
 	come.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	info.add_child(come)
 	for job in GameState.coach_sign_jobs(cid):
-		var sign := UiKit.btn(CoachBoard.sign_label(str(job)), UiKit.SECONDARY)
+		var sign := UiKit.btn(CoachBoard.sign_label(str(job)), 14)
 		sign.name = "BoardSign_%s_%s" % [cid, str(job)]
 		sign.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 		sign.custom_minimum_size = Vector2(200, 44)
@@ -143,7 +143,7 @@ func _coach_row(c: Dictionary) -> Control:
 				_build()))
 			info.add_child(_cancel("BoardOfferCancel_" + cid))
 			continue
-		var ask := UiKit.btn(CoachBoard.approach_label(str(job)), UiKit.SECONDARY)
+		var ask := UiKit.btn(CoachBoard.approach_label(str(job)), 14)
 		ask.name = "BoardApproach_%s_%s" % [cid, str(job)]
 		ask.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 		ask.custom_minimum_size = Vector2(240, 44)
@@ -157,7 +157,7 @@ func _coach_row(c: Dictionary) -> Control:
 		if _room == [cid, room]:
 			info.add_child(_room_panel(cid, room))
 		else:
-			var go := UiKit.btn(CoachBoard.room_label(c, room), UiKit.SECONDARY)
+			var go := UiKit.btn(CoachBoard.room_label(c, room), 14)
 			go.name = "BoardRoom_%s_%s" % [cid, room]
 			go.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 			go.custom_minimum_size = Vector2(260, 44)
@@ -167,7 +167,7 @@ func _coach_row(c: Dictionary) -> Control:
 				_build())
 			info.add_child(go)
 	var on := CoachBoard.watched(c)
-	var w := UiKit.btn("Watching" if on else "Watch", UiKit.SECONDARY)
+	var w := UiKit.btn("Watching" if on else "Watch", 14)
 	w.name = "BoardWatch_" + cid
 	w.custom_minimum_size = Vector2(100, 44)
 	w.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -196,7 +196,7 @@ func _room_panel(cid: String, job: String) -> Control:
 		return box
 	box.add_child(CoachOffer.ask(cid, job))
 	var row := UiKit.hbox(UiKit.GAP)
-	var go := UiKit.btn("Go ahead", UiKit.SECONDARY)
+	var go := UiKit.btn("Go ahead", 14)
 	go.disabled = GameState.coach_short(cid, job) > 0
 	go.name = "BoardRoomGo_" + cid
 	go.custom_minimum_size = Vector2(140, 44)
@@ -212,7 +212,7 @@ func _room_panel(cid: String, job: String) -> Control:
 
 ## Closes the open offers or the panel that makes room.
 func _cancel(name: String) -> Button:
-	var no := UiKit.btn("Cancel", UiKit.SECONDARY)
+	var no := UiKit.btn("Cancel", 14)
 	no.name = name
 	no.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	no.custom_minimum_size = Vector2(120, 44)

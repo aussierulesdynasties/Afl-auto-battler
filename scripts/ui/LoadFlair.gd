@@ -1,7 +1,7 @@
 extends Control
 ## LoadFlair - what a long wait looks at (row 121, director 2026-11-08: "give
 ## the load screens some flair, perhaps a logo, a bespoke loading anim"): the
-## game's painted board over a set shot from behind the kicker. A Sherrin leaves the boot
+## game's logo over a set shot from behind the kicker. A Sherrin leaves the boot
 ## end over end, sails away and goes through the big sticks, kick after kick. The
 ## padding on the posts is your club's. One kick in six sprays through for a behind.
 ##
@@ -16,7 +16,7 @@ extends Control
 ## squashes. Reduced motion: the ball sits on the ground, still, in front of
 ## the posts (a ball in the air and not moving would be a hovering ball).
 
-## The board's widest (GameLogo paints it, here and on the title).
+## The logo is GameLogo (the one place the logo file is named).
 const LOGO_MAX_W := 420.0
 
 ## One kick: time in the air, then a beat before the next one.
@@ -78,8 +78,8 @@ var ball_turn := 0.0
 ## How many times tick() has run.
 var ticks := 0
 
-## The board with the game's name, over the stage.
-var _logo: GameLogo.Board
+## The logo over the stage.
+var _logo: TextureRect
 ## The control the ground and posts are drawn on.
 var _stage: Control
 ## The canvas item the ball and its shadow are drawn on.
@@ -94,14 +94,22 @@ var _still := false
 var _indices := PackedInt32Array()
 
 
-## Builds the hidden flair: the board, the stage and the ball's canvas item.
+## Builds the hidden flair: the logo, blended additively, the stage and the ball's canvas item.
 func _ready() -> void:
 	name = "LoadFlair"
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	visible = false
-	_logo = GameLogo.board(LOGO_MAX_W, INF)
+	_logo = TextureRect.new()
 	_logo.name = "LoadLogo"
+	_logo.texture = GameLogo.art()
+	_logo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_logo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_logo.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	# Its black ground adds nothing under an additive blend, as on the title.
+	var mat := CanvasItemMaterial.new()
+	mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+	_logo.material = mat
 	add_child(_logo)
 	_stage = Control.new()
 	_stage.name = "LoadStage"
@@ -138,27 +146,28 @@ func close() -> void:
 	visible = false
 
 
-## Lay out for the window: the board, then the set shot, then `line_top` is where the
+## Lay out for the window: logo, then the set shot, then `line_top` is where the
 ## cover's line goes. The whole stack sits a little above the centre.
 func fit() -> float:
 	var view := get_viewport_rect().size
 	var logo_w := minf(LOGO_MAX_W, view.x - 64.0)
-	var logo_h := GameLogo.size_at(logo_w).y
+	var logo_h := roundf(logo_w * GameLogo.aspect())
 	var stage_w := minf(view.x - 64.0, 300.0)
 	var stage_h := roundf(minf(stage_w * 0.68, view.y * 0.3))
 	stage_w = roundf(stage_h / 0.68)
-	# A short window (a PC's at 960x540): the board and the shot shrink together,
+	# A short window (a PC's at 960x540): the logo and the shot shrink together,
 	# just enough that the line fits under them (director, 2026-11-25).
 	var room := view.y - 16.0 - 20.0 - 24.0 - 64.0
 	if logo_h + stage_h > room and room > 0.0:
 		var k := room / (logo_h + stage_h)
-		logo_h = floorf(logo_h * k)
+		logo_w = floorf(logo_w * k)
+		logo_h = floorf(logo_w * GameLogo.aspect())
 		stage_h = floorf(stage_h * k)
 		stage_w = roundf(stage_h / 0.68)
 	var total := logo_h + 20.0 + stage_h + 24.0 + 64.0
 	var top := roundf(maxf(16.0, (view.y - total) * 0.46))
-	_logo.fit(logo_w, logo_h, 3)
-	_logo.position = Vector2(roundf((view.x - _logo.size.x) * 0.5), top)
+	_logo.position = Vector2(roundf((view.x - logo_w) * 0.5), top)
+	_logo.size = Vector2(logo_w, logo_h)
 	_stage.position = Vector2(roundf((view.x - stage_w) * 0.5), top + logo_h + 20.0)
 	_stage.size = Vector2(stage_w, stage_h)
 	_stage.queue_redraw()
@@ -398,20 +407,22 @@ func _draw_ground() -> void:
 		return
 	var goal_y := _ground_y(1.0)
 	var near_y := _ground_y(0.0)
-	# The turf runs right across the window and fades into the cover above and below it.
+	# The turf fades into the cover, so the shot has no edge.
 	var turf_clear := TURF
 	turf_clear.a = 0.0
 	var turf := TURF
 	turf.a = 0.8
-	var from := -_stage.position.x
-	var to := from + get_viewport_rect().size.x
 	var horizon := _ground_y(1.35)
+	var far_l := _x_at(-16.0, 1.35)
+	var far_r := _x_at(16.0, 1.35)
+	var mid_l := _x_at(-9.0, 0.5)
+	var mid_r := _x_at(9.0, 0.5)
 	var mid_y := _ground_y(0.5)
-	_stage.draw_polygon(PackedVector2Array([Vector2(from, horizon), Vector2(to, horizon),
-			Vector2(to, mid_y), Vector2(from, mid_y)]),
+	_stage.draw_polygon(PackedVector2Array([Vector2(far_l, horizon), Vector2(far_r, horizon),
+			Vector2(mid_r, mid_y), Vector2(mid_l, mid_y)]),
 			PackedColorArray([turf_clear, turf_clear, turf, turf]))
-	_stage.draw_polygon(PackedVector2Array([Vector2(from, mid_y), Vector2(to, mid_y),
-			Vector2(to, near_y), Vector2(from, near_y)]),
+	_stage.draw_polygon(PackedVector2Array([Vector2(mid_l, mid_y), Vector2(mid_r, mid_y),
+			Vector2(w * 0.5 + w * 0.3, near_y), Vector2(w * 0.5 - w * 0.3, near_y)]),
 			PackedColorArray([turf, turf, turf_clear, turf_clear]))
 	# The goal line and behind line, then the goal square coming toward you.
 	var line_w := maxf(1.0, w * 0.006)

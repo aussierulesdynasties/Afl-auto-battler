@@ -83,19 +83,19 @@ func _run() -> void:
 	quit(0)
 
 
-## Row V9: the game's name is painted by GameLogo and nowhere else, as wide as the room it is given.
-## The ground behind the title screen (DuskGround) and the load screens hang that board.
+## Row V9: the logo file is named in GameLogo and nowhere else, and GameLogo says
+## whether it is still the stand-in. Both screens that show it read it from there.
 func _test_logo_named_in_one_place() -> void:
 	var logo: GDScript = load("res://scripts/ui/GameLogo.gd")
-	_check(logo.LINES == ["Aussie Rules", "Dynasties"], "the board says the game's name (%s)" % [logo.LINES])
-	for w in [256.0, 342.0, 420.0]:
-		var board: Control = logo.board(w, INF)
-		_check(is_equal_approx(board.size.x, w) and board.size == logo.size_at(w),
-				"a board for %d is as wide as that (%s)" % [w, board.size])
-		board.free()
+	var file := str(logo.TEXTURE.resource_path).get_file()
+	_check(file != "" and logo.TEXTURE.get_width() > 0, "the logo file loads (%s)" % file)
+	_check(logo.PLACEHOLDER == file.contains("placeholder"),
+			"GameLogo says the logo is a stand-in exactly while the file is one (%s)" % file)
+	_check(Rect2(Vector2.ZERO, logo.TEXTURE.get_size()).encloses(logo.REGION),
+			"the lettering's crop is inside the file")
 	var named: Array[String] = []
 	var users: Array[String] = []
-	var dirs := ["res://scripts"]
+	var dirs := ["res://scripts", "res://tests", "res://tools"]
 	while not dirs.is_empty():
 		var at: String = dirs.pop_back()
 		for sub in DirAccess.get_directories_at(at):
@@ -104,14 +104,15 @@ func _test_logo_named_in_one_place() -> void:
 			if not f.ends_with(".gd"):
 				continue
 			var text := FileAccess.get_file_as_string(at.path_join(f))
-			if text.contains("\"Dynasties\""):
-				named.append(f)
-			if text.contains("GameLogo.board("):
+			if text.contains(file.get_basename()):
+				named.append(at.path_join(f))
+			if at.begins_with("res://scripts") and text.contains("GameLogo.art()"):
 				users.append(f)
-	_check(named == ["GameLogo.gd"], "only GameLogo paints the name (found in %s)" % [named])
+	_check(named == ["res://scripts/ui/GameLogo.gd"],
+			"only GameLogo names the logo file (found in %s)" % [named])
 	users.sort()
-	_check(users == ["DuskGround.gd", "LoadFlair.gd"],
-			"the title screen's ground and the load screens hang GameLogo's board (%s)" % [users])
+	_check(users == ["LoadFlair.gd", "Main.gd"],
+			"the title screen and the load screens take the logo from GameLogo (%s)" % [users])
 
 
 func _flair() -> Control:
@@ -131,11 +132,13 @@ func _test_flair_only_with_a_line() -> void:
 	await _wipe.call("run", "Playing Round 7...", func():
 		await process_frame
 		seen["line"] = _flair().visible
-		var logo: Control = _flair().get_node("LoadLogo")
-		seen["logo_ok"] = logo.is_visible_in_tree() and logo.get("lines") == load("res://scripts/ui/GameLogo.gd").LINES
+		var logo: TextureRect = _flair().get_node("LoadLogo")
+		var art := logo.texture as AtlasTexture
+		seen["logo_ok"] = art != null and art.atlas != null \
+				and art.atlas == load("res://scripts/ui/GameLogo.gd").TEXTURE 				and art.region == load("res://scripts/ui/GameLogo.gd").REGION
 		seen["hook"] = (_season.get("wait_hook") as Callable).is_valid())
 	_check(seen["line"], "a wait with a line has the flair on it")
-	_check(seen["logo_ok"], "the board on it carries the game's name")
+	_check(seen["logo_ok"], "the logo on it is the game's wordmark, not a fallback")
 	_check(seen["hook"], "while it is up, blocking work can keep the ball moving")
 	await _down()
 	_check(not _flair().visible, "the flair leaves with the cover")
@@ -216,7 +219,8 @@ func _test_stack_fits(view: Vector2i) -> void:
 	_check(logo.end.y <= stage.position.y, "%s: the logo sits clear above the shot" % who)
 	_check(stage.end.y <= float(at["line_top"]), "%s: the line sits clear below the shot" % who)
 	_check(float(at["line_top"]) + float(at["line_h"]) <= float(view.y), "%s: the longest line fits, wrapped" % who)
-	var full_logo_h: float = load("res://scripts/ui/GameLogo.gd").size_at(minf(420.0, float(view.x) - 64.0)).y
+	var aspect: float = load("res://scripts/ui/GameLogo.gd").aspect()
+	var full_logo_h := roundf(minf(420.0, float(view.x) - 64.0) * aspect)
 	if logo.size.y >= full_logo_h:
 		_check(stage.size.x >= 120.0, "%s: the shot is big enough to read" % who)
 	else:
@@ -316,20 +320,12 @@ func _test_no_frames_by_hand_headless() -> void:
 func _test_boot_splash_is_ours() -> void:
 	var path := str(ProjectSettings.get_setting("application/boot_splash/image", ""))
 	_check(path.ends_with("boot_splash.png") and FileAccess.file_exists(path), "the boot splash is our image (%s)" % path)
-	# The square stands in the middle of the window, the rest painted in bg_color: the picture's own
-	# edge is that colour all the way round, so no window shows where it ends.
-	var picture := Image.new()
-	var read := picture.load_png_from_buffer(FileAccess.get_file_as_bytes(path))
+	var ui: GDScript = load("res://scripts/ui/UiKit.gd")
+	ui.call("apply_palette")
+	var cover: Color = ui.get("PANEL_ALT")
 	var bg: Color = ProjectSettings.get_setting("application/boot_splash/bg_color", Color.BLACK)
-	var off: Array[String] = []
-	var far := picture.get_size() - Vector2i.ONE
-	for i in 21:
-		var along := Vector2i(Vector2(far) * float(i) / 20.0)
-		for at in [Vector2i(along.x, 0), Vector2i(along.x, far.y), Vector2i(0, along.y), Vector2i(far.x, along.y)]:
-			var edge := picture.get_pixelv(at)
-			if absf(bg.r - edge.r) >= 0.01 or absf(bg.g - edge.g) >= 0.01 or absf(bg.b - edge.b) >= 0.01:
-				off.append("%s %s" % [at, edge.to_html(false)])
-	_check(read == OK and off.is_empty(), "its edge is the window's colour round it, %s (%s)" % [bg.to_html(false), ", ".join(off.slice(0, 4))])
+	_check(absf(bg.r - cover.r) < 0.01 and absf(bg.g - cover.g) < 0.01 and absf(bg.b - cover.b) < 0.01,
+			"on the loading cover's colour (%s, %s)" % [bg, cover])
 
 
 func _test_lines() -> void:

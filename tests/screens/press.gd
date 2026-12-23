@@ -24,15 +24,9 @@ static func skip_button(t: SceneTree, under: Node = null, hidden := false) -> Co
 	return S.find(t, "MediaSkip", under, hidden)
 
 
-## The way out in the top bar: Skip over the room, "Skip, say nothing" in its place once the answers
-## are on the page.
+## The top bar's skip.
 static func top_skip(t: SceneTree, under: Node = null, hidden := false) -> Control:
-	var top := S.find(t, "MediaTopSkip", under, true)
-	if top != null and not top.visible:
-		var out := S.find(t, "MediaSkip", under)
-		if out != null:
-			return out
-	return top if hidden or (top != null and top.is_visible_in_tree()) else null
+	return S.find(t, "MediaTopSkip", under, hidden)
 
 
 static func skip_from_top(t: SceneTree) -> String:
@@ -136,24 +130,6 @@ static func answer_odds_figure(t: SceneTree, i: int, side: String, under: Node =
 
 static func answer_way(t: SceneTree, i: int, side: String, under: Node = null, hidden := false) -> Control:
 	return S.find(t, "MediaAnswerWay_%d_%s" % [i, side], under, hidden)
-
-
-## What way `side` (a or b) of answer `i` does, one line of words for each thing ("Resolve tightens",
-## "Morale +1%"), and the facts on its line, one each.
-static func answer_way_words(t: SceneTree, i: int, side: String, under: Node = null, hidden := false) -> PackedStringArray:
-	return _words(answer_way(t, i, side, under, hidden))
-
-
-static func answer_line_words(t: SceneTree, i: int, under: Node = null, hidden := false) -> PackedStringArray:
-	return _words(answer_line(t, i, under, hidden))
-
-
-static func _words(of: Control) -> PackedStringArray:
-	var out: PackedStringArray = []
-	if of != null:
-		for l in of.find_children("Words", "Control", true, false):
-			out.append(str(l.get_meta("plain")) if l.has_meta("plain") else str(l.get("text")))
-	return out
 
 
 ## Give answer `i` (a tap, then a few frames: the result shows).

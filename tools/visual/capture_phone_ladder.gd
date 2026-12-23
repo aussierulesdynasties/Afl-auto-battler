@@ -88,11 +88,6 @@ func _open(key: String) -> void:
 
 ## Scrolls the page until the ladder's "W-L" heading is on screen, near the top.
 func _ladder_in_view() -> void:
-	# On a phone the review's ladder is a page of its own.
-	var page := current_scene.find_child("ReviewView_ladder", true, false) as Button
-	if page != null:
-		page.emit_signal("pressed")
-		await _frames(10)
 	var head: Control = null
 	for l in current_scene.find_children("*", "Label", true, false):
 		if (l as Label).text == "W-L" and (l as Control).is_visible_in_tree():

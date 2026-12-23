@@ -377,10 +377,10 @@ func _test_result_sheet_win() -> void:
 	_check(inj != null and mro != null, "Win: the Injured and MRO lines are there")
 	_check(_all_text_solid(Hub.round_results(self, hub, true)),
 			"Win: every line of text on the sheet is fully opaque at frame 0")
-	var best: Button = Hub.my_best(self, hub, true) as Button
-	_check(best != null and best.size.y >= 44.0, "Your best player is a row a thumb can open")
-	_check(Hub.soft_foot(Hub.results_list(self, hub, true)) >= 0.0,
-			"The results stand on a page whose lines ease out above Continue, so no row is sliced by the button")
+	var best: Label = Hub.my_best(self, hub, true)
+	_check(best != null and best.autowrap_mode != TextServer.AUTOWRAP_OFF and best.text_overrun_behavior == TextServer.OVERRUN_NO_TRIMMING,
+			"The Best line wraps instead of trimming with an ellipsis")
+	_check(Hub.bar_fade(self, hub, true) != null, "The results list fades out above Continue, so no row is sliced by the button")
 	await create_timer(1.2).timeout
 	_check(_feel.moved.has("sheet_in") and _feel.moved.has("land") and not _feel.moved.has("stagger") and not _feel.moved.has("reveal"),
 			"Win: Feel.moved shows sheet_in and land, no stagger, no reveal (%s)" % str(_feel.moved))
@@ -601,53 +601,76 @@ func _test_round_list() -> void:
 	_check(grouped, "Each game's two clubs sit together in one unit (%s)" % why)
 	_check(styled, "Winner in full ink and bold, loser muted, a draw both alike (%s)" % why)
 	_check(saw_draw, "The level game reads as a draw on both lines")
-	# Each game is a card of its own, clear of the next.
-	var apart := true
-	for i in range(1, games.size()):
-		var before := (games[i - 1] as Control).get_global_rect()
-		apart = apart and games[i] is PanelContainer and not before.grow(3.0).intersects((games[i] as Control).get_global_rect())
-	_check(apart, "Each game is its own card, with air round it")
+	var rules := 0
+	for c in list.get_children():
+		if c is ColorRect:
+			rules += 1
+	_check(rules == games.size() - 1, "A rule between games (%d for %d games)" % [rules, games.size()])
 	# Your game first, edged in your colour; no other game is edged.
-	var edges_ok: bool = games.size() > 1 and bool(games[0].get_meta("mine", false)) and _edge_of(games[0]) > 0
+	var edges_ok: bool = games.size() > 1 and bool(games[0].get_meta("mine", false)) \
+			and (games[0].get_node("ClubBar") as ColorRect).color.a > 0.0
 	for i in range(1, games.size()):
-		if bool(games[i].get_meta("mine", false)) or _edge_of(games[i]) > 0:
+		if bool(games[i].get_meta("mine", false)) or (games[i].get_node("ClubBar") as ColorRect).color.a > 0.0:
 			edges_ok = false
 	_check(edges_ok, "Your game comes first, edged in your club's colour, and only yours")
-	# The score sits by the code, not across the sheet: two cards stand side by side on a phone.
-	var wide_card := (games[1] as Control).size.x
-	_check(wide_card < 200.0, "A club's score is within its own small card (%.0f px wide)" % wide_card)
-	# The whole round is on the phone at once: nothing under Continue, so nothing faded.
+	# The score sits by the code, not across the row.
+	var r0: Node = Hub.result_rows(self, (games[1] as Node), true)[0]
+	var gap: float = (r0.get_node("Score") as Control).get_global_rect().position.x \
+			- (r0.get_node("Code") as Control).get_global_rect().end.x
+	_check(gap < 24.0, "The score starts within 24 px of the club code (%.0f px)" % gap)
+	# The fade over Continue: there while there is more below, gone at the end.
 	var sc := list.get_parent().get_parent() as ScrollContainer
+	var fade: Control = Hub.bar_fade(self, sheet, true)
+	var bar := sc.get_v_scroll_bar()
+	_check(bar.max_value - bar.page > 40.0 and fade.modulate.a > 0.9,
+			"At the top the list runs on below Continue and the fade shows it (alpha %.2f)" % fade.modulate.a)
+	# A real wheel at the list, the way a player scrolls on PC (a phone drag ends the same way).
+	var at := list.get_global_rect().get_center()
+	for i in range(80):
+		if bar.value >= bar.max_value - bar.page - 0.5:
+			break
+		for down in [true, false]:
+			var wheel := InputEventMouseButton.new()
+			wheel.button_index = MOUSE_BUTTON_WHEEL_DOWN
+			wheel.pressed = down
+			wheel.factor = 1.0
+			wheel.position = at
+			wheel.global_position = at
+			Input.parse_input_event(wheel)
+		Input.flush_buffered_events()
+		await process_frame
+	await _settle(4)
+	_check(bar.value >= bar.max_value - bar.page - 0.5, "Real wheel scrolling reaches the end of the list")
+	_check(is_equal_approx(fade.modulate.a, 0.0), "At the end the fade is gone (alpha %.2f)" % fade.modulate.a)
 	var last_row: Control = Hub.result_rows(self, (games[games.size() - 1] as Node), true)[1]
 	var view := sc.get_global_rect()
 	var lr := last_row.get_global_rect()
-	_check(lr.position.y >= view.position.y and lr.end.y <= view.end.y + 0.5 and not sc.get_v_scroll_bar().visible,
-			"Every game of the round shows without scrolling (%s in %s)" % [str(lr), str(view)])
-	_check(is_equal_approx(_uk.soft_foot(sc), 0.0), "With nothing below, no soft edge is drawn (%.2f)" % _uk.soft_foot(sc))
+	_check(lr.position.y >= view.position.y and lr.end.y <= view.end.y + 0.5,
+			"The last row is wholly inside the list's window at the end (%s in %s)" % [str(lr), str(view)])
+	# Back to the top: the fade returns.
+	sc.scroll_vertical = 0
+	await _settle(3)
+	_check(fade.modulate.a > 0.9, "Scrolled back to the top, the fade is back (alpha %.2f)" % fade.modulate.a)
 	var tapped: String = await Tap.tap(Hub.results_continue(self, sheet, true))
 	await _settle(3)
 	_check(tapped == "" and Hub.round_results(self, hub, true) == null,
 			"A real tap on Continue still closes the sheet (%s)" % tapped)
-	# The hub's own page: its soft edge over the pinned bar also goes at the page's end.
+	# The hub's own page: its fade over the pinned bar also goes at the page's end.
 	await _settle(4)
+	var page_fade: Control = Hub.bar_fade(self, hub, true)
 	var page_sc: ScrollContainer = null
 	for n in hub.find_children("*", "ScrollContainer", true, false):
 		if not (n as Node).is_queued_for_deletion() and (n as Control).is_visible_in_tree():
 			page_sc = n
 			break
-	_check(page_sc != null, "The hub page has its scroll")
-	if page_sc != null:
+	_check(page_fade != null and page_sc != null, "The hub page has its scroll and its fade")
+	if page_fade != null and page_sc != null:
 		page_sc.scroll_vertical = int(page_sc.get_v_scroll_bar().max_value)
 		await _settle(3)
-		_check(is_equal_approx(_uk.soft_foot(page_sc), 0.0),
-				"At the hub page's end its soft edge is gone too (%.2f)" % _uk.soft_foot(page_sc))
+		_check(is_equal_approx(page_fade.modulate.a, 0.0),
+				"At the hub page's end its fade is gone too (alpha %.2f)" % page_fade.modulate.a)
 	hub.queue_free()
 	await _settle()
-
-
-## How deep a game card's edge in its club's colour is; 0 without one.
-func _edge_of(card: Control) -> int:
-	return (card.get_theme_stylebox("panel") as StyleBoxFlat).border_width_left
 
 
 ## Reduced motion keeps the screen still (Settings: "no fades, counting numbers,

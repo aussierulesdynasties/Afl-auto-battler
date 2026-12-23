@@ -255,7 +255,6 @@ var _web_back = null    # keeps the browser callback alive
 ## Adds the long-press word help (WordPress) under the autoload, and on the
 ## web takes over the browser's Back.
 func _ready() -> void:
-	UiKit.dress_engine()
 	# Long-press a football word for its rule (row T3.R43, P-61), on every screen.
 	var words := WordPress.new()
 	words.name = "WordPress"

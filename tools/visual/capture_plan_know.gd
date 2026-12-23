@@ -4,7 +4,7 @@ extends SceneTree
 ## Writes <out>_drill.png (a pre-season week on Game plan drilling: the plans it
 ## can drill, with how well the side knows each), <out>_drill_split.png (the
 ## forwards given a plan of their own), <out>_part.png (a plan already part way
-## from last year), <out>_tiles.png (the game plans on Coaching, "Plan fluency"),
+## from last year), <out>_tiles.png (the pre-match plan tiles, "Plan fluency"),
 ## <out>_break.png (the break's plan call and the line under it). The levels
 ## shown are set by this tool for the look; it is not a balance read.
 
@@ -86,7 +86,6 @@ func _run() -> void:
 	root.get_node("Router").go("hub")
 	await _frames(10)
 	await _press("ActionTap_drill")
-	await _plans(true)
 	await _press("Drill_contest")
 	await _scroll_to("DrillPicker")
 	await _shot(out + "_drill.png")
@@ -100,10 +99,8 @@ func _run() -> void:
 	state.plan_known[club]["defensive"] = 0.5
 	root.get_node("Router").go("hub")
 	await _frames(10)
-	await _plans(true)
 	await _scroll_to("DrillPicker")
 	await _shot(out + "_part.png")
-	await _plans(false)
 	state.plan_known[club]["defensive"] = 1
 	await _press("PreSeasonSim")
 	await _frames(6)
@@ -179,13 +176,3 @@ func _press(node_name: String) -> void:
 	else:
 		print("MISSING ", node_name)
 	await _frames(3)
-
-
-## On a phone the plans to drill stand in a sheet of their own: opens it, or shuts it before the
-## page goes on. A PC has them on the page, with nothing to open.
-func _plans(show: bool) -> void:
-	await _frames(3)
-	var b := root.find_child("DrillOpen" if show else "DrillDone", true, false) as Button
-	if b != null:
-		b.pressed.emit()
-	await _frames(6)

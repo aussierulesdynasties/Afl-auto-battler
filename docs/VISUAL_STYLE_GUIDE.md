@@ -8,11 +8,6 @@ guide and a screen disagree, the screen is wrong. When this guide and the direct
 director is right and this guide changes. Where this guide and CLAUDE.md disagree, CLAUDE.md governs
 (director, 2026-11-04).
 
-**Nothing here is golden** (director, 2026-12-23: "nothing designed in the game is golden, if you think something can be
-wholly improved, you can explore that"; "the style guide is also not golden, all current visuals are yours to dismantle or
-adapt"). Sections 2, 3 and 4 were rewritten that day with the readability pass, which rebuilt every menu screen; what he
-decided earlier about facts, honesty and club colour stands.
-
 The one test, from CLAUDE.md: without the AFL names and logos, would the screen still look like
 this game? If it could belong to any sports-management app, it has drifted.
 
@@ -35,24 +30,20 @@ this game? If it could belong to any sports-management app, it has drifted.
 
 | Token | Dark | Job |
 |---|---|---|
-| INK | `#0c0b0a` | wells, inputs, the plate a figure is painted on, the foot's bar |
-| BG | `#121110`, tinted by your club | the page |
-| PANEL | `#211f1c` | a grouped surface; no border, RADIUS corners |
-| PANEL_ALT | `#2d2b26` | a card, or a row you can press |
-| SURFACE | `#3a3831` | the picked option |
-| KEY | `#44423a` | a button |
-| LINE / OUTLINE | `#4e493d` / `#787166` | rules between rows / the edge of an option you can pick |
-| TEXT | `#f4f1ea` | every ordinary word and figure |
-| MUTED | `#c4bfb4` | the line under a name, captions, inactive tabs; never a fact he decides on |
-| FAINT | `#8b8579` | disabled only |
-| HEAD | `#e8cf9c` | painted headings and a star's plate; nothing else |
-| GOOD / BAD | `#8cc49a` / `#eb8e7c` | a genuine state (form, injury, over the cap); never information, never decoration |
+| BG | `#121110` | the page |
+| PANEL | `#1b1a17` | a grouped surface; no border, RADIUS corners |
+| PANEL_ALT | `#24221e` | a surface on a surface; rare |
+| INK | `#0d0c0b` | inputs and wells |
+| LINE | `#363229` | rules and outlines |
+| TEXT | `#f1eee6` | every ordinary word and figure |
+| MUTED | `#b4afa4` | the line under a name, metadata, inactive tabs (director, 2026-11-25; was `#a39e93`) |
+| FAINT | `#6e695f` | disabled only |
+| GOOD / BAD | `#8cc49a` / `#e38b73` | a genuine state (form, injury, over the cap); never information, never decoration |
 | ACCENT | red | the primary action when no club colour applies (main menu, Settings). Red is no longer the only primary fill (director, 2026-11-04): see 2.2 |
 | Club colour | per club, `team_colour()` | atmosphere and the one primary action; see 2.2 |
 | Role colours | DEF teal, MID green, RUCK gold, FWD red-orange | as ink only, in a fixed-width column; never a box |
 
-Each surface is a step you can see on a phone in daylight, and never sits inside another of its own step. Dark is the
-only appearance: light mode was removed (director, 2026-11-26).
+Dark is the only appearance: light mode was removed (director, 2026-11-26).
 
 ### 2.2 Where colour goes
 
@@ -60,11 +51,6 @@ only appearance: light mode was removed (director, 2026-11-26).
   gradient from the club colour to the page at the head of a screen, the guernsey stripes behind
   the title only (ClubBackdrop: full colour to 48, gone by 64; director, 2026-11-25), a 2 px club rule under a
   heading, the club's guernsey marker. Both clubs on match day. This is where "not boring" lives.
-- **A yellow is never dark:** its only dark shades are brown and olive, so a club's yellow is never a wide dark band and
-  never a see-through tint. It is a bright line, as on a guernsey: the double trim between the header's stripes, which
-  keeps clear of every word on the title bar (`ClubBackdrop.mind`), and the edge of a card or a sheet. Where a big area
-  has to be yellow it runs from gold to amber (`ClubDuel`, `ClubBackdrop.shade`). A yellow club's row is lit in off-white
-  (`UiKit.row_wash`), and Richmond's page is near-black, not a deep yellow (`UiKit.CLUB_GROUND_SHARE`).
 - **The primary action:** one button per screen, filled in the club colour (ACCENT when there is
   no club), white or near-black ink by luminance. Never two filled buttons on one screen.
   Director, 2026-11-04: the primary may be filled in club colour. Risk: a red club's fill can clash
@@ -72,11 +58,11 @@ only appearance: light mode was removed (director, 2026-11-26).
   The check is `tests/run_contrast_tests.gd` (row V4), over every club and every Club Forge colour: the
   fill is 3:1 or more against the page and a panel, 4.5:1 under its label, and 25 or more (CIE76) from
   BAD. `UiKit.primary_fill` moves a club colour along its own hue just far enough to meet them.
-- **Surfaces are one scale:** INK, BG, PANEL, PANEL_ALT, SURFACE, KEY, each lighter than the last
+- **Surfaces are one scale:** INK, BG, PANEL, PANEL_ALT, SURFACE, each lighter than the last
   (`UiKit.elevation()`). The same test holds every text token and club ink to 4.5:1 on every step.
-- **Selection:** the chosen option is lifted (SURFACE), outlined 2 px in TEXT and ticked; the rest are
-  outlined on the page. Never the club colour, so a chosen option can never be mistaken for the thing
-  to do next.
+- **Selection:** TEXT ink and a 2 px TEXT outline on the chosen option; MUTED ink and nothing
+  else on the rest. Selection is never a fill and never the club colour, so a chosen option can
+  never be mistaken for the thing to do next.
 - **State:** GOOD and BAD only when the game is telling the truth about a state that changed.
 - **Allegiance and sections (director, 2026-10-13; design bible, fourth pillar):** wherever a
   player or a club appears, his side is obvious at a glance: the club colour as a rule, a bar, a
@@ -85,10 +71,6 @@ only appearance: light mode was removed (director, 2026-11-26).
   screen whose text is all one colour and one weight fails review. A club colour that fails
   contrast is never used as ink, and a red club's colour is never placed where it could be read
   as BAD (it may fill the primary button, director 2026-11-04, once the collision check in the primary-action rule passes).
-- **One ink per club:** `UiKit.CLUB_INKS`, the colours the director picked by hand, is the only source: a club's words,
-  the wash behind its row, its bars and the line down its edge are all that one ink, lifted just far enough to read on
-  each surface. Two colours for one club on one screen fails review. In a list or a sentence a red club stays red
-  (`NameInk`); only a club's own heading turns white (`UiKit.club_name_colour`).
 - **Bold:** headings, names and the one fact per block the coach should not miss. MUTED is for
   what he can safely skip, never for something he decides on.
 - **Everything else:** TEXT, MUTED, PANEL.
@@ -100,30 +82,20 @@ only sizes a screen may use; literal sizes are a defect and a test fails them.
 
 | Role | Size | Face | Use |
 |---|---|---|---|
-| HERO | 52 | Display | the one figure a screen is about (your place on the ladder) |
-| RATING | 34 | Display | a rating as a figure |
-| TITLE | 28 | Display | the screen's title or its one big fact; shade on |
-| SCORE | 26 | Display | a match score |
-| NUMBER | 24 | Display | a figure in a list row, a number on a plate |
-| SECTION_HEAD | 22 | Display | a section, with its rule and club tab (`UiKit.section`) |
-| HEADING | 20 | Bold | a group inside a section, a question |
-| NAME | 18 | Bold | a player or club leading a row; button text |
-| BODY | 16 | Regular | sentences, and every fact he decides on |
+| TITLE | 24 | Display | the screen's title or its one big fact; shade on |
+| HEADING | 18 | Bold | a section |
+| NAME | 16 | Bold | a player or club leading a row; button text |
+| BODY | 15 | Regular | sentences |
 | SECONDARY | 14 | Regular, MUTED | the line under a name |
-| FINE | 13 | Regular, MUTED | captions under figures and stamps, never a fact he decides on |
+| FINE | 13 | Regular, MUTED | stamps and fine print only, never a fact the player decides on |
+| RATING | 30 | Display | a rating as a figure |
+| SCORE | 24 | Display | a match score |
+| NUMBER | 22 | Display | a figure in a list row |
 
-Every step can be told from the next at a glance: the old scale (15, 16, 18, 24) put nearly every word within
-3 px, so nothing led. At most three sizes in one block, and the biggest is what the coach came for.
-
-Small sizes: ARD Signwriter 0.4 (23 Dec 2026) has a lighter, wider reading cut for them, and a B and D that no
-longer read as 8 and 0 (`tools/typeface/reading_cut.py`); it draws → ← and accented capitals itself
-(`tools/typeface/more_marks.py`), so no character falls back to another face. ARD Regular stays for small
+Small sizes: ARD Signwriter is a sign face and thins out under 14 px. ARD Regular stays for small
 body text, no Barlow pairing and no A/B (director, 2026-11-04). SECONDARY is 14 and nothing the
 player decides on is set in FINE. Nothing renders under 13 at Standard: `UiKit.px()` lifts any
 smaller size to `MIN_TEXT` (director, 2026-11-25).
-
-One line that may not fit says something shorter, whole (`UiKit.person_line`: "Andrew Brayshaw", "A. Brayshaw",
-"Brayshaw"; `UiKit.facts_line` drops its last facts). A name never ends in "…" and never breaks in the middle.
 
 Rules: sentence case always, except AFL conventions (OVR, POT, Grand Final, club codes); no
 letter-spacing; no all-caps labels; digits in tables are tabular; the Display cut is for scores,
@@ -138,48 +110,38 @@ ratings, titles and the "v" between two clubs, never for body copy.
   deliberate (director, 2026-11-04; CLAUDE.md governs): the club wash in 2.2, a glow on the one
   hero element, never at the cost of readability.
 - Thumb targets are at least 44 px tall; a scrollbar rail is 20 px wide with a 6 px thumb that grows to 10 px under the pointer or when held.
-- Whatever can scroll keeps the bar's lane clear at all times and shows its bar: rows measured without the lane wrap
-  again when the bar comes on, and print over each other. Nothing ends below the window's foot without a bar to say so.
-- A page with more below eases out over its last 36 px (`UiKit.scroll`), so a row cut by the edge reads as going on, not
-  as broken. The ease thins as the end comes up and is gone at the end: the last row is never faded (director, 2026-11-07).
-- Lines of a paragraph stand 3 px apart (`UiKit.LINE_AIR`), the same with coloured names in it as without.
-- The largest text is a layout, not a stretch: a bar left under 64 px beside its name runs under it
-  (`UiParts.BAR_LEAST`), and on a phone Gain stands over Consequence (`UiParts.one_column`).
 
 ## 3. Components: the whole kit
 
-The code is `scripts/ui/UiKit.gd` (tokens and single controls) and `scripts/ui/UiParts.gd` (made-up parts). Use them;
-don't copy them. A thing looks like what it does: a row that opens, an option you pick and a button that acts are
-three different looks.
+What exists and when to use it. If the kit lacks something, the answer is usually typography or
+a rule, not a new component.
 
-| You need | Part | Looks like |
+| Component | Looks like | Use |
 |---|---|---|
-| The one action of a screen | `UiKit.btn(words, size, true)` | club-colour fill, bold; last in the column, where the thumb is |
-| Another action | `UiKit.btn` | a solid KEY face, bold TEXT |
-| Release, delete, reset | `UiKit.danger_btn` | BAD edge and words |
-| A lesser action beside a fact | `UiKit.text_action` | bold words with a chevron or an underline, 44 px to press |
-| A section | `UiKit.section`, `section_row(words, fact)`, `section_link` when it opens a screen | a rule, the club's tab, the painted heading |
-| A group inside a section | `UiKit.subhead` | bold HEADING |
-| A row that opens something | `UiParts.link_row(title, detail, side, edge)` | a card face, bold name, detail under it, chevron |
-| A player on a list | `UiParts.player_row` | the club's edge, his number on a guernsey, bold name, who he is under it, his state in its ink |
-| His ratings | `UiParts.rating_plates`, `UiKit.plate(value, caption)` | painted figures on dark plates with their word; a star's plate is cream |
-| The top of a player's page | `UiParts.player_head` | number, name, club, plates |
-| One option out of a few | `UiKit.choice_grid`, `segmented`, `UiParts.figure_choices` | outlined; the picked one lifted and ticked |
-| Pages of one screen | `UiKit.strip`, `UiKit.tab` | words, the current one underlined in the club's colour; the first heading below draws no second rule (`UiKit.under_tabs`) |
-| A question that wants an answer | `UiParts.ask_card` with one `answer_box` for each answer | the asker's club edge, the words, each answer over what it gains and costs |
-| What an answer gains and costs | `UiKit.stake_row`; `UiParts.stakes` for a choice's two sides | Gain in GOOD, Consequence in BAD, the figure bold |
-| A share, a rank, a stat | `UiParts.bar_row`, `stat_cell`, `stat_strip`, `UiKit.meter` | the word, the figure, a bar on one scale |
-| A few facts in a row | `UiParts.fact_line`, `fact_pair` | each word with its figure in bold |
-| Results | `UiParts.form_pills` | W, L and D on small painted squares |
-| A ladder | `UiKit.ladder_table` | your club's row lit in its colour, the finals line drawn |
-| A football word explained | `UiParts.meaning` | the word painted, what it does, its rules as points |
-| A sheet over the screen | `UiKit.modal_box` and `UiParts.foot` | the club's top edge; the page scrolls, the foot stays |
-| Top bar, nav bar | `UiKit.top_bar`, `UiKit.nav_bar` | back, painted title, one control; the hub's four doors with an icon and a word each |
-| Two clubs facing | ClubDuel, MatchPoster | both clubs' washes and guernseys |
+| Primary button | club-colour fill, bold NAME text | the one action; last in the column, where the thumb is |
+| Secondary button | 1 px outline over a dark well, TEXT text, no shadow (director 2026-11-04, "Secondary buttons are outlines") | other actions; at most three visible |
+| Danger button | BAD outline and text | release, delete, reset |
+| Text action | bold TEXT, no surface (`UiKit.text_action`) | "Change", "Undo", "Skip to full time", "Assistant's report ›" beside a fact |
+| Section link | a heading whose row is the way in: title left, "Season stats ›" MUTED right (`UiKit.section_link`) | a section that opens a whole screen |
+| Choice (grid) | the chosen one a 2 px TEXT outline on the lifted surface; the rest outlined like a secondary button (`UiKit.choice_grid`) | plans, names, anything with long labels or more than five options |
+| Choice (segmented) | one line of short words, the current one underlined (`UiKit.segmented`; `UiKit.strip` if it must scroll) | two to five short options: One ruck · Dual ruck, Composed · Fire them up · Calm them, finals weeks |
+| Tabs | text with a 2 px underline under the current one, one row only (`UiKit.tab`) | sections of a screen; more than five means a picker |
+| Picker | a flat INK field with a chevron | choosing one of many (a stat, a venue) |
+| Editorial row | name in NAME, secondary line under it, figure at the right in NUMBER, 1 px rule | every list of people or clubs |
+| Leaderboard row | rank, club marker, full name, club code, one Display figure | stats |
+| Panel | PANEL surface, no border | real grouping only |
+| Club marker | the club's guernsey, 22 px; code on the chest from 32 px | wherever a club is named in a row |
+| Trait line | "Ball magnet · Big-game player" in SECONDARY, Hothead in BAD | a player's traits |
+| Role tag | role code in its colour, fixed-width column | lists |
+| Figure | Display cut, shade on | a score, a rating, a position ("9th") |
+| Poster / duel | ClubDuel wash with both clubs | the hub hero, the match scoreboard, a final |
+| Top bar | back glyph, TITLE centred, one right control | every screen below the hub |
+| Nav bar | words on one INK bar under a 2 px rule in your club colour, no boxes (`UiKit.nav_bar`) | the hub's and the pre-season's foot |
+| Sheet | PANEL over the screen, Done as the primary | settings, a player, a filter |
 
-Banned: soft rounded cards, pills used as decoration, badges, a bar that measures nothing, decorative icon rows, empty stat
-boxes, two surfaces of one step inside each other, a tile grid used as navigation, two-row tab strips, small labels over
-titles, a paragraph where a figure would do, an outlined empty box for a real action, a number without its word.
+Banned: raised tiles, pills, chips, badges, progress bars for anything but a genuine progress,
+decorative icon rows, stat boxes, cards inside cards, a tile grid used as navigation, two-row tab strips,
+decorative dividers, any control whose only job is to look like a control.
 Navigation icons are allowed (director, 2026-11-04): one icon with its word on each button of the
 hub's navigation row. They are AI-assisted candidates; the session checks them itself and the director approves
 or rejects each set.
@@ -192,15 +154,15 @@ The press odds bar is a genuine split of the odds, like the match screen's team-
 Every screen is one of these. A screen that is none of them is probably two screens.
 
 ### 4.1 Hub (home)
-Order: this week's match, then what asks for an answer (events first), the week's jobs as big rows, the opposition, your
-place (one HERO figure with the ladder round it), the news as a front page, one row of four navigation buttons (icon and
-word) pinned at the foot. Settings in the top bar. On a PC the week is the lead column and the club stands beside it.
-Quiet weeks look quiet.
+Order: the hero (match poster), the two or three facts that matter this week in BODY, the
+decision (Pick the side, Play match), your standing (one Display figure and a line), one row of
+four navigation buttons (icon and word) pinned at the foot. Settings in the top bar. Nothing else on the first
+viewport. Quiet weeks look quiet.
 
 ### 4.2 List (people or clubs)
 A title, one line of context, one row of tabs or a segmented filter, a search field when the
-list is longer than a screen, then `player_row`s. The name never truncates: it drops to an initial,
-then a surname, and the controls yield. Long-press for multi-select; tap for the sheet. On PC width the row gains
+list is longer than a screen, then editorial rows. The name never truncates: it wraps to two lines
+and the controls yield. Long-press for multi-select; tap for the sheet. On PC width the row gains
 columns, never a second visual grammar.
 
 ### 4.3 Board (selection, shape)
@@ -209,8 +171,8 @@ number and the name goes in a line below the board. Controls after the board; th
 last.
 
 ### 4.4 Decision sheet (coach's break, contract, event)
-What happened in two lines, then each choice in its own box
-stating its upside, downside, size and odds in plain words (bible §4, director 2026-10-18),
+What happened in two lines, the choice as a segmented control or at most three secondary buttons
+each stating its upside, downside, size and odds in plain words (bible §4, director 2026-10-18),
 never which is better, one primary action. Off the gate, no numbers unless the number is the
 decision (a cost, a term).
 

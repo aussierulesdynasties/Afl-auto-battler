@@ -2,18 +2,14 @@ class_name TrainingReportSheet
 extends RefCounted
 ## The monthly training report (TrainingReport.gd). A new one opens over the
 ## hub once (HubScene._show_training_report); after that it is one tap from the line on
-## Training. A sheet on a phone; on a PC who moved stands beside who can learn a
-## position, or over them in a small window. A player's row opens his profile;
-## beside someone who can learn a position, a "Learn key forward" button per position
-## goes to that choice on his Training page (director, 2026-11-12: "i cant find the
-## button to retrain them"). Facts only: nothing here says what to do.
+## Training. A sheet on a phone, a narrower pane on a PC. Tap a
+## name for his profile; under someone who can learn a position, a "Learn key
+## forward" button per position goes to that choice on his Training page
+## (director, 2026-11-12: "i cant find the button to retrain them"). Facts
+## only: nothing here says what to do.
 
 ## From this screen width the sheet is wide.
 const WIDE := 760.0
-## From this one, who can learn a position stands beside who moved.
-const BESIDE := 1160.0
-## The width of the Learn buttons' column, so they line up down the sheet.
-const LEARN_W := 172.0
 
 
 ## The Training screen's one-line link.
@@ -21,8 +17,14 @@ static func link(host: Control, on_retrain: Callable) -> Control:
 	var r := TrainingReport.current(GameState)
 	if r.is_empty():
 		return null
-	var b := UiParts.link_row(TrainingReport.link_text(r))
+	var b := UiKit.text_action(TrainingReport.link_text(r), UiKit.SECONDARY)
 	b.name = "TrainingReportLink"
+	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	var flat := UiKit.style(Color.TRANSPARENT, 0, 0)
+	flat.set_border_width_all(0)
+	for st in ["normal", "hover", "pressed", "hover_pressed", "focus"]:
+		b.add_theme_stylebox_override(st, flat)
+	b.add_theme_color_override("font_color", UiKit.readable_ink(UiKit.team_colour()))
 	b.pressed.connect(func(): open(host, on_retrain))
 	return b
 
@@ -44,201 +46,144 @@ static func open(host: Control, on_retrain: Callable) -> Control:
 	if r.is_empty():
 		return null
 	var wide := UiKit.view_width(host) >= WIDE
-	var beside := UiKit.view_width(host) >= BESIDE
-	var box := UiKit.modal_box(host, 1180.0 if wide else 560.0, 0.0)
+	var box := UiKit.modal_box(host, 980.0 if wide else 560.0, 0.0)
 	var overlay: Control = box["overlay"]
 	overlay.name = "TrainingReportSheet"
 	UiKit.close_on_outside_tap(box)
 	var body: VBoxContainer = box["body"]
-	var head := UiKit.vbox(0)
-	head.add_child(UiKit.sheet_title("Training report"))
-	head.add_child(UiKit.lbl(str(r.get("label", "")), UiKit.NAME, UiKit.TEXT, true))
-	body.add_child(head)
+	var ink := UiKit.readable_ink(UiKit.team_colour())
+	body.add_child(UiKit.lbl("Training report", 22, UiKit.TEXT, true))
+	body.add_child(UiKit.lbl(str(r.get("label", "")), UiKit.NAME, ink, true))
 
-	# A PC: who moved on the left, who can learn a position in two columns on the right.
+	# A PC: who moved on the left, who can learn a position on the right.
 	var left: VBoxContainer = body
 	var right: VBoxContainer = body
-	if beside:
-		var halves := _side_by_side(body, 2, UiKit.Space.GUTTER, UiKit.GAP)
-		left = halves[0]
-		right = halves[1]
-		left.size_flags_stretch_ratio = 0.72
+	if wide:
+		var cols := UiKit.hbox(UiKit.Space.BROAD)
+		body.add_child(cols)
+		left = UiKit.vbox(UiKit.GAP)
+		left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		right = UiKit.vbox(UiKit.GAP)
+		right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		cols.add_child(left)
+		cols.add_child(right)
 	var risers: Array = r.get("risers", [])
 	var fallers: Array = r.get("fallers", [])
-	# A small PC window: who improved beside who went backwards, the learners under both.
-	var parts: Array = [left, left]
-	if wide and not beside and not risers.is_empty() and not fallers.is_empty():
-		parts = _side_by_side(body, 2, UiKit.Space.GUTTER, UiKit.GAP)
 	if risers.is_empty() and fallers.is_empty():
 		var none := UiKit.lbl("Nobody's ratings changed this month.", UiKit.BODY, UiKit.TEXT)
 		none.name = "ReportNothing"
 		left.add_child(none)
-	for part in [["Most improved", risers, parts[0]], ["Went backwards", fallers, parts[1]]]:
-		if (part[1] as Array).is_empty():
-			continue
-		(part[2] as VBoxContainer).add_child(UiKit.section(str(part[0])))
-		var rows := UiKit.vbox(UiKit.Space.CLOSE)
-		(part[2] as VBoxContainer).add_child(rows)
-		for e in part[1]:
-			_player_row(host, rows, e)
+	if not risers.is_empty():
+		left.add_child(UiKit.section("Most improved"))
+		for e in risers:
+			_player_row(host, left, e, true)
+	if not fallers.is_empty():
+		left.add_child(UiKit.section("Went backwards"))
+		for e in fallers:
+			_player_row(host, left, e, false)
 	var res: Dictionary = r.get("reserves", {})
 	if not res.is_empty():
 		var n := int(res["count"])
 		var rl := UiKit.lbl("In the reserves, %d %s kept developing." % [
 				n, "player" if n == 1 else "players"], UiKit.BODY, UiKit.TEXT)
 		rl.name = "ReportReserves"
+		left.add_child(UiKit.spacer(UiKit.GAP))
 		left.add_child(rl)
-	_learners(host, right, r, on_retrain, overlay, 2 if wide else 1)
+
+	var rt := TrainingReport.retrain_list(GameState, r)
+	var entries: Array = rt["entries"]
+	if not entries.is_empty():
+		right.add_child(UiKit.section("Can learn a new position"))
+		if bool(rt["full"]):
+			var full := UiKit.lbl("Two players are already learning a position. A new one can start when one of them finishes.",
+					UiKit.SECONDARY, UiKit.TEXT)
+			full.name = "ReportRetrainFull"
+			right.add_child(full)
+		var any_new := false
+		for e in entries:
+			any_new = any_new or bool(e["new"])
+		var shown := ""
+		for e in entries:
+			var group := "new" if bool(e["new"]) else "old"
+			if any_new and group != shown:
+				right.add_child(UiKit.lbl("Became available this month" if group == "new" else "Available before",
+						UiKit.SECONDARY, UiKit.TEXT, true))
+			shown = group
+			_retrain_row(host, right, e, on_retrain, overlay)
 
 	var close := UiKit.btn("Close", UiKit.NAME, true)
 	close.name = "TrainingReportClose"
+	close.custom_minimum_size = Vector2(0, 44)
 	close.pressed.connect(func(): overlay.queue_free())
-	UiParts.foot(box["footer"], null, [close], wide)
+	box["footer"].add_child(close)
 	return overlay
 
 
-## `count` equal columns in `into`, `between` apart, each `gap` between its own rows.
-static func _side_by_side(into: VBoxContainer, count: int, between: int, gap: int) -> Array[VBoxContainer]:
-	var out: Array[VBoxContainer] = []
-	var h := UiKit.hbox(between)
-	into.add_child(h)
-	for i in count:
-		var v := UiKit.vbox(gap)
-		v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		h.add_child(v)
-		out.append(v)
-	return out
+## A flat left-aligned button with a player's name that runs tap.
+static func _name_button(host: Control, id: String, text: String, tap: Callable) -> Button:
+	var b := UiKit.text_action(text, UiKit.NAME)
+	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	var flat := UiKit.style(Color.TRANSPARENT, 0, 0)
+	flat.set_border_width_all(0)
+	for st in ["normal", "hover", "pressed", "hover_pressed", "focus"]:
+		b.add_theme_stylebox_override(st, flat)
+	b.name = "Name_" + id
+	b.add_theme_color_override("font_color", UiKit.readable_ink(UiKit.team_colour()))
+	b.add_theme_color_override("font_hover_color", UiKit.readable_ink(UiKit.team_colour()))
+	b.pressed.connect(tap)
+	return b
 
 
-## Who can learn a new position, those who became able to this month first, down `columns`
-## columns, and why nobody can start one now when two are already learning.
-static func _learners(host: Control, into: VBoxContainer, r: Dictionary, on_retrain: Callable, overlay: Control, columns: int) -> void:
-	var rt := TrainingReport.retrain_list(GameState, r)
-	var entries: Array = rt["entries"]
-	if entries.is_empty():
-		return
-	into.add_child(UiKit.section("Can learn a new position"))
-	if bool(rt["full"]):
-		var full := UiKit.lbl("Two players are already learning a position. A new one can start when one of them finishes.",
-				UiKit.BODY, UiKit.TEXT)
-		full.name = "ReportRetrainFull"
-		into.add_child(full)
-	var fresh := entries.filter(func(e): return bool(e["new"]))
-	var before := entries.filter(func(e): return not bool(e["new"]))
-	for group in [["Became available this month", fresh], ["Available before", before]]:
-		var men: Array = group[1]
-		if men.is_empty():
-			continue
-		if not fresh.is_empty():
-			into.add_child(UiKit.subhead(str(group[0])))
-		var cols := _side_by_side(into, columns, UiKit.GAP, UiKit.Space.CLOSE)
-		# Down the first column, then the next: each takes its share of the buttons.
-		var buttons := func(some: Array) -> int:
-			return some.reduce(func(n: int, e: Dictionary) -> int: return n + (e["jobs"] as Array).size(), 0)
-		var share := ceilf(float(buttons.call(men)) / columns)
-		var at := 0
-		var held := 0
-		for e in men:
-			if held >= share and at < columns - 1:
-				at += 1
-				held = 0
-			held += (e["jobs"] as Array).size()
-			_retrain_row(host, cols[at], e, on_retrain, overlay)
-
-
-## A player's row on the report, one button to his profile: his number and name, each stat
-## that moved with where it stands now and by how much, and his rating (what it was, then
-## what it is) on its plate.
-static func _player_row(host: Control, rows: VBoxContainer, e: Dictionary) -> void:
+## A player's row on the report: his name (and overall change) opening his profile, and his rating changes.
+static func _player_row(host: Control, body: VBoxContainer, e: Dictionary, rose: bool) -> void:
 	var p := GameState.list_player(str(e["id"]))
 	if p.is_empty():
 		return
-	var id := str(e["id"])
-	var row := MarginContainer.new()
-	row.name = "Row_" + id
-	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	rows.add_child(row)
-	var b := UiParts.player_row(p, GameState.my_club, "")
-	b.name = "Name_" + id
-	b.pressed.connect(func(): PlayerSheet.open(host, GameState.list_player(id)))
-	row.add_child(b)
-	var stats := HFlowContainer.new()
-	stats.name = "Stats"
-	stats.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	stats.add_theme_constant_override("h_separation", UiKit.Space.PAD)
-	stats.add_theme_constant_override("v_separation", 0)
+	var v := UiKit.vbox(0)
+	v.name = "Row_" + str(e["id"])
+	body.add_child(v)
+	var o0 := int(e["ovr0"])
+	var o1 := int(e["ovr1"])
+	var head := GameDB.player_display_name(p)
+	if o0 != o1:
+		head += "  OVR %d to %d" % [o0, o1]
+	v.add_child(_name_button(host, str(e["id"]), head, func():
+		PlayerSheet.open(host, GameState.list_player(str(e["id"])))))
+	var parts := []
 	for s in e["stats"]:
-		stats.add_child(_moved(str(s[0]), int(s[1]), int(s[2])))
-	var was := int(e["ovr0"])
-	var now := int(e["ovr1"])
-	if was != now:
-		# At the largest text it goes under his name with what moved: beside the plate it
-		# leaves a phone too little room for his name.
-		var under := UiKit.text_scale > 1.2
-		var from := UiKit.line(("was %d" if under else "%d to") % was, UiKit.SECONDARY, UiKit.MUTED)
-		from.name = "RowWas"
-		from.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		from.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		(stats if under else b.row as Container).add_child(from)
-	if stats.get_child_count() > 0:
-		b.find_child("Who", true, false).add_child(stats)
-	else:
-		stats.free()
-	var plate := UiParts.rating_plates(now, 0, now > was)
-	if now < was:
-		UiKit.set_plate(plate.get_child(0), "▼%d" % now, false, UiKit.BAD)
-	b.row.add_child(plate)
+		parts.append("%s %d to %d" % [str(s[0]), int(s[1]), int(s[2])])
+	if not parts.is_empty():
+		var l := UiKit.lbl(", ".join(parts), UiKit.SECONDARY, UiKit.TEXT)
+		l.name = "Stats"
+		v.add_child(l)
 
 
-## One stat that moved: its name, where it stands now in bold, and the change with its sign.
-static func _moved(what: String, was: int, now: int) -> HBoxContainer:
-	var h := UiKit.hbox(UiKit.Space.TIGHT)
-	h.name = "Moved"
-	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	h.add_child(UiKit.line(what, UiKit.SECONDARY, UiKit.TEXT))
-	h.add_child(UiKit.line(str(now), UiKit.SECONDARY, UiKit.TEXT, true))
-	h.add_child(UiKit.line("%+d" % (now - was), UiKit.SECONDARY, UiKit.GOOD if now > was else UiKit.BAD, true))
-	return h
-
-
-## A player who can learn a new position: his name (to his profile), then one Learn button
-## per position, down a column that lines up, which runs on_retrain. At the largest text
-## the buttons go under his name, so both read whole.
-static func _retrain_row(host: Control, rows: VBoxContainer, e: Dictionary, on_retrain: Callable, overlay: Control) -> void:
+## A row offering a player a new position: his name, then one Learn button per job, which runs on_retrain.
+static func _retrain_row(host: Control, body: VBoxContainer, e: Dictionary, on_retrain: Callable, overlay: Control) -> void:
 	var p := GameState.list_player(str(e["id"]))
 	if p.is_empty():
 		return
+	var v := UiKit.vbox(UiKit.Space.TIGHT)
+	v.name = "Retrain_" + str(e["id"])
+	body.add_child(v)
 	var id := str(e["id"])
-	var row := PanelContainer.new()
-	row.name = "Retrain_" + id
-	row.mouse_filter = Control.MOUSE_FILTER_PASS
-	row.add_theme_stylebox_override("panel", UiKit.card_box(UiKit.club_ink(GameState.my_club, UiKit.PANEL_ALT), UiKit.Space.TIGHT))
-	rows.add_child(row)
-	var under := UiKit.text_scale > 1.2
-	var h: BoxContainer = UiKit.vbox(UiKit.Space.TIGHT) if under else UiKit.hbox(UiKit.GAP)
-	row.add_child(h)
-	var b := UiParts.RowButton.new()
-	b.name = "Name_" + id
-	b.dress(Color.TRANSPARENT, Color.TRANSPARENT, UiKit.Space.TIGHT)
-	var n := UiKit.person_line(GameDB.player_display_name(p))
-	n.name = "PlayerName"
-	n.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	n.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	n.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	b.row.add_child(n)
-	b.pressed.connect(func(): PlayerSheet.open(host, GameState.list_player(id)))
-	h.add_child(b)
-	var go := UiKit.vbox(UiKit.Space.TIGHT)
+	# His name opens his profile, as every name on the report does.
+	v.add_child(_name_button(host, id, GameDB.player_display_name(p), func():
+		PlayerSheet.open(host, GameState.list_player(id))))
+	# The way in: one button per position, worded as the choice it leads to.
+	var go := HFlowContainer.new()
 	go.name = "Jobs"
-	go.custom_minimum_size.x = 0.0 if under else float(UiKit.px(int(LEARN_W)))
-	h.add_child(go)
+	go.add_theme_constant_override("h_separation", UiKit.GAP)
+	go.add_theme_constant_override("v_separation", UiKit.Space.CLOSE)
+	v.add_child(go)
 	var words: Array = e["jobs"]
 	var keys: Array = e.get("keys", [])
 	for i in range(words.size()):
-		var learn := UiKit.btn("Learn %s  ›" % str(words[i]), UiKit.SECONDARY)
-		learn.name = "LearnGo_" + (str(keys[i]) if i < keys.size() else str(i))
-		learn.custom_minimum_size = Vector2(0, 44)
-		learn.pressed.connect(func():
+		var b := UiKit.btn("Learn %s  ›" % str(words[i]), UiKit.SECONDARY)
+		b.name = "LearnGo_" + (str(keys[i]) if i < keys.size() else str(i))
+		b.custom_minimum_size = Vector2(0, 44)
+		b.add_theme_color_override("font_color", UiKit.readable_ink(UiKit.team_colour()))
+		b.pressed.connect(func():
 			overlay.queue_free()
 			on_retrain.call(id))
-		go.add_child(learn)
+		go.add_child(b)

@@ -218,12 +218,12 @@ func _show_callout(index: int) -> void:
 	var slot: Dictionary = entry["slot"]
 	UiKit.clear(_callout_box)
 	var title := "%s  %s" % [str(p.get("num", "")), _full_name(p)]
-	_callout_box.add_child(UiKit.lbl(title, UiKit.SECONDARY, UiKit.TEXT, true))
+	_callout_box.add_child(UiKit.lbl(title, 14, UiKit.TEXT, true))
 	var duty := str(slot.get("title", ""))
 	if bool(entry.get("bench", false)):
 		duty = "Interchange"
 	_callout_box.add_child(UiKit.lbl("%s  ·  %d OVR  ·  %d development points banked" % [duty, int(Rating.ovr(p, 0)),
-			int(p.get("xp", 0))], UiKit.FINE, UiKit.EMPH, true))
+			int(p.get("xp", 0))], 12, UiKit.EMPH, true))
 	var role := str(slot.get("role", p.get("role", "MID")))
 	var rows: Array = CALLOUT_ATTRS.get(role, CALLOUT_ATTRS["MID"])
 	var bits: PackedStringArray = []

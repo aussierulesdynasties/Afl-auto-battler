@@ -79,7 +79,6 @@ func _run() -> void:
 	root.get_node("Router").go("hub")
 	await _frames(10)
 	await _press("ActionTap_drill")
-	await _plans(true)
 	await _scroll_to("DrillPicker")
 	await _shot(out + "_whole.png")
 	await _press("DrillFor_FWD")
@@ -132,13 +131,3 @@ func _press(node_name: String) -> void:
 	else:
 		print("MISSING ", node_name)
 	await _frames(3)
-
-
-## On a phone the plans to drill stand in a sheet of their own: opens it, or shuts it before the
-## page goes on. A PC has them on the page, with nothing to open.
-func _plans(show: bool) -> void:
-	await _frames(3)
-	var b := root.find_child("DrillOpen" if show else "DrillDone", true, false) as Button
-	if b != null:
-		b.pressed.emit()
-	await _frames(6)

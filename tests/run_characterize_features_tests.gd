@@ -529,8 +529,9 @@ func _club_page_side(code: String) -> Array:
 	var names := 0
 	var side: Node = page.find_child("BestSide", true, false)
 	if side != null:
-		for r in side.find_children("*", "RichTextLabel", true, false):
-			names += (r as RichTextLabel).text.count("[url=")
+		for r in side.get_children():
+			if r is RichTextLabel:
+				names += (r as RichTextLabel).text.count("[url=")
 	host.queue_free()
 	await process_frame
 	return [heading, names]

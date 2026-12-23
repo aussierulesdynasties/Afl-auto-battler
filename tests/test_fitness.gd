@@ -377,7 +377,7 @@ func _test_plan_copy() -> void:
 				and (is_zero_approx(r) or dept.contains(Conditioning.pct(absf(r))))
 				and dept.contains(Conditioning.pct(h) + " of its full height")
 				and (odds == "" or dept.contains(odds))
-				and (is_zero_approx(diff) or dept.contains(ClubBudget.money_m(absf(diff)))),
+				and (is_zero_approx(diff) or dept.contains("$%.1fm" % absf(diff))),
 				"The %s high-performance budget says recovery, peak height, timing odds and cost (%s)" % [ClubBudget.level_label(level), dept])
 	_check(Conditioning.on_time_share(3) >= 1.0 and Conditioning.on_time_share(0) < Conditioning.on_time_share(1)
 			and Conditioning.on_time_share(1) < Conditioning.on_time_share(2),
@@ -502,13 +502,15 @@ func _test_screens() -> void:
 			and Training.season_plan_row(tree, "develop", locked, true) != null,
 			"Locked, the plans stay on view but nothing can be picked")
 	var lvl: int = GameState.fitness_hp_level("GEE")
+	var peak_e := Training.season_plan_effect(tree, "peak", locked, true) as Label
 	var dept_l := Sheets.season_plan_department(tree, locked, true) as Label
-	_check(_missing_figures(Training.season_plan_effect(tree, "develop", locked, true), Conditioning.rotation_lines()[1]) == "",
+	var dev_e := Training.season_plan_effect(tree, "develop", locked, true) as Label
+	_check(dev_e != null and dev_e.text == Conditioning.plan_effect("develop", lvl)
+			and dev_e.text.contains(Conditioning.rotation_lines()[1]),
 			"The sheet shows the rotations Develop and manage sets")
-	for key in ["steady", "peak", "fast", "develop"]:
-		var gap := _missing_figures(Training.season_plan_effect(tree, key, locked, true), Conditioning.plan_effect(key, lvl))
-		_check(gap == "", "The %s plan shows every figure of its upside, downside and odds (not there: %s)" % [key, gap])
-	_check(dept_l != null and dept_l.text == Conditioning.department_line(lvl), "The sheet says what your department's level does")
+	_check(peak_e != null and peak_e.text == Conditioning.plan_effect("peak", lvl)
+			and dept_l != null and dept_l.text == Conditioning.department_line(lvl),
+			"The sheet shows each plan's upside, downside and odds at your department's level")
 	var note := Sheets.season_plan_note(tree, locked, true) as Label
 	_check(note != null and note.text.contains("You can change it again at"),
 			"Locked, the sheet says when the next chance comes")
@@ -531,21 +533,6 @@ func _test_screens() -> void:
 			"Back closes the plan sheet before leaving Training")
 	training.queue_free()
 	await _frames(tree, 2)
-
-
-## The figures in `words` that no label under `part` says, joined; "" when it says them all.
-func _missing_figures(part: Control, words: String) -> String:
-	if part == null:
-		return "the whole part"
-	var said := ""
-	for l in part.find_children("*", "Label", true, false):
-		said += (l as Label).text + " "
-	var find := RegEx.create_from_string("\\d+(\\.\\d+)?%?")
-	var out: PackedStringArray = []
-	for m in find.search_all(words):
-		if not said.contains(m.get_string()):
-			out.append(m.get_string())
-	return ", ".join(out)
 
 
 func _frames(tree: SceneTree, n: int) -> void:

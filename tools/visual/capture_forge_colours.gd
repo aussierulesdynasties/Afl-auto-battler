@@ -2,10 +2,10 @@ extends SceneTree
 ## Visual review tool for the Club Forge's wider palette (director 2026-11-11),
 ## on a phone (390x844), dark theme. Needs a real renderer:
 ##   godot --path . --script tools/visual/capture_forge_colours.gd -- --out /tmp/forge_colours
-## Writes <out>_1_palette.png (the colours page with every colour, painting
+## Writes <out>_1_palette.png (the colour picker with every colour, painting
 ## with aqua, a new one), <out>_2_guernsey.png (a guernsey made in new
 ## colours: bottle green with cream trim, its hoops painted aqua by a real tap
-## on the jumper on the wall), <out>_3_saved.png (the Forge with that club
+## on the phone's paint canvas), <out>_3_saved.png (the Forge with that club
 ## saved) and
 ## <out>_sheet.png (the three side by side).
 
@@ -25,6 +25,15 @@ func _shot() -> Image:
 	var img := root.get_viewport().get_texture().get_image()
 	img.convert(Image.FORMAT_RGBA8)
 	return img
+
+
+## Scroll the form so `node` sits `top` px below the top of the scroll.
+func _show(scene: Node, node: Control, top: float) -> void:
+	await process_frame
+	await process_frame
+	var sc: ScrollContainer = scene._scroll
+	var y := node.get_global_rect().position.y - sc.get_global_rect().position.y + sc.scroll_vertical
+	sc.scroll_vertical = int(maxf(0.0, y - top))
 
 
 func _run() -> void:
@@ -58,13 +67,15 @@ func _run() -> void:
 	scene._club["accent"] = "#EDE3C8"
 	scene._kit_touched = true
 	scene._build()
-	(scene.find_children("ForgeTab_*", "Button", true, false)[-1] as Button).pressed.emit()
-	scene._pick_colour("#1FB8C9")
+	scene._brush = "#1FB8C9"
+	scene._rebuild_paint()
 	var shots := []
+	await _show(scene, scene.find_child("ForgePalette", true, false), 90.0)
 	shots.append(await _shot())
-	# Paint the hoops aqua with a finger's tap on the jumper, so the brush
-	# the screen names shows on it.
-	var canvas: Control = scene.find_child("ForgePreview", true, false)
+	# Paint the hoops aqua with a finger's tap on the canvas, so the brush
+	# the screen names shows on the guernsey.
+	var canvas: Control = scene.find_child("ForgePaint", true, false)
+	await _show(scene, canvas, 120.0)
 	var spot := Vector2(-1, -1)
 	for y in range(int(canvas.size.y)):
 		var at := Vector2(canvas.size.x * 0.5, float(y))
@@ -72,7 +83,7 @@ func _run() -> void:
 			spot = at + Vector2(0, 4)
 			break
 	if spot.x < 0.0 or canvas.part_at(spot) != "pattern":
-		push_error("no hoop found on the jumper")
+		push_error("no hoop found on the paint canvas")
 		quit(1)
 		return
 	var why: String = await Tap.tap_at(canvas, spot)
@@ -80,8 +91,10 @@ func _run() -> void:
 		push_error("the tap did not paint the hoops aqua: %s" % why)
 		quit(1)
 		return
+	canvas = scene.find_child("ForgePaint", true, false)
+	await _show(scene, canvas, 120.0)
 	shots.append(await _shot())
-	scene._on_save()
+	scene._on_save_club()
 	shots.append(await _shot())
 	var names := ["1_palette", "2_guernsey", "3_saved"]
 	var sheet := Image.create(W * shots.size(), H, false, Image.FORMAT_RGBA8)

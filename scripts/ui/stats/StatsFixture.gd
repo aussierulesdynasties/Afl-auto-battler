@@ -1,21 +1,15 @@
 class_name StatsFixture
 extends RefCounted
-## Season stats > fixture: your season as a run of rounds (who, home or away, how it
-## went) over every match of the round on show, the home-and-away rounds and then the
-## finals weeks. It opens on the round to play (or the last one played); a card of the
-## run, the arrows and a round picker move about. A played match opens its box score,
-## an upcoming one a preview (STATS patch, ROADMAP §1.11). Facts only: what the save
-## kept, nothing invented.
+## Season stats > fixture: every round of the season, the home-and-away
+## rounds and then the finals weeks, one round at a time. It opens on the
+## round to play (or the last one played); Previous, Next and a round picker
+## move about. A played match opens its box score, an upcoming one a preview
+## (STATS patch, ROADMAP §1.11). Facts only: what the save kept, nothing
+## invented.
 
 ## The finals weeks' names when the season plays the "wildcard10" finals.
 const FINALS_WEEKS := ["Wildcard finals", "Qualifying and elimination finals", "Semi finals",
 		"Preliminary finals", "Grand Final"]
-## What the hub's always-kept scroll bar takes from a phone's content_width.
-const BAR_GUTTER := 20.0
-## A card of the run: the least it is wide where every round fits side by side, and
-## what it is in a strip that scrolls.
-const CARD_LEAST := 44.0
-const CARD_W := 58.0
 ## The page on show (an index into pages()); -1 is the current round. Kept
 ## across a rebuild, and dropped when the season has moved on.
 static var _page := -1
@@ -27,15 +21,15 @@ static func reset() -> void:
 	_page = -1
 
 
-## The fixture page: your run of rounds, the round on show with its status, the Sir
-## Doug Nicholls Round lines when they apply, then the round's matches.
+## The fixture page: the round navigation, the round's status, the Sir Doug
+## Nicholls Round lines when they apply, then the round's matches.
 static func build(host: Control) -> Control:
 	var season: Season = GameState.season
 	var v := UiKit.vbox(UiKit.Space.ROOM)
 	v.name = "StatsFixture"
 	var pgs := pages(season)
 	if pgs.is_empty():
-		v.add_child(UiKit.lbl("No fixture yet.", UiKit.BODY))
+		v.add_child(UiKit.subtitle("No fixture yet."))
 		return v
 	var stamp := "%d/%d/%d" % [season.round_index, int(season.finals.get("week", 0)),
 			(season.finals.get("weeks", []) as Array).size()]
@@ -45,27 +39,59 @@ static func build(host: Control) -> Control:
 	if _page < 0 or _page >= pgs.size():
 		_page = current_page(pgs)
 	var page: Dictionary = pgs[_page]
-	var wide := bool(host.call("wide"))
-	var width := float(host.call("content_width")) - (0.0 if wide else BAR_GUTTER)
-	v.add_child(_run(host, pgs, width))
-	var status := UiKit.lbl(_status(season, page), UiKit.BODY)
-	status.name = "RoundStatus"
-	var nav := _nav(host, pgs, wide)
-	if wide:
-		# The round, what it is, and at the far end who rests.
-		var line := UiKit.hbox(UiKit.Space.SPREAD)
-		status.autowrap_mode = TextServer.AUTOWRAP_OFF
-		status.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		status.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		line.add_child(nav)
-		line.add_child(status)
-		v.add_child(line)
+	var narrow := not bool(host.call("wide"))
+
+	# Round navigation: back, the round picker, forward.
+	var nav := UiKit.hbox(UiKit.Space.CLOSE)
+	nav.name = "RoundNav"
+	var prev := UiKit.btn("Previous", UiKit.BODY)
+	prev.name = "PrevRound"
+	prev.custom_minimum_size = Vector2(120 if not narrow else 96, 44)
+	prev.disabled = _page == 0
+	prev.pressed.connect(func(): _go(host, _page - 1))
+	nav.add_child(prev)
+	var pick := UiKit.btn(str(page["title"]), UiKit.NAME)
+	pick.name = "RoundPicker"
+	if narrow:
+		pick.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	else:
-		var head := UiKit.vbox(UiKit.Space.CLOSE)
-		head.add_child(nav)
-		head.add_child(status)
-		v.add_child(head)
-	_sir_doug(v, page)
+		# A compact group on a wide screen, not a bar across the window.
+		pick.custom_minimum_size = Vector2(240, 44)
+	pick.clip_text = true
+	pick.pressed.connect(func(): _round_sheet(host, pgs))
+	nav.add_child(pick)
+	var nxt := UiKit.btn("Next", UiKit.BODY)
+	nxt.name = "NextRound"
+	nxt.custom_minimum_size = Vector2(120 if not narrow else 96, 44)
+	nxt.disabled = _page >= pgs.size() - 1
+	nxt.pressed.connect(func(): _go(host, _page + 1))
+	nav.add_child(nxt)
+	v.add_child(nav)
+	var status := UiKit.subtitle(_status(season, page))
+	status.name = "RoundStatus"
+	v.add_child(status)
+	# Sir Doug Nicholls Round (row 75): the round's name
+	# and one factual line; the round after it names the clubs marking it after
+	# their bye (2.73). Nothing about the matches changes.
+	if not bool(page["finals"]):
+		var sd_round := SirDougRound.round_of(GameState)
+		if sd_round >= 0 and _page == sd_round:
+			var sd_name := UiKit.lbl(SirDougRound.name_for(GameState.season_year), UiKit.BODY, UiKit.EMPH, true)
+			sd_name.name = "SirDougRoundName"
+			v.add_child(sd_name)
+			var sd_blurb := UiKit.lbl(SirDougRound.blurb_for(GameState.season_year), UiKit.SMALL, UiKit.MUTED)
+			sd_blurb.name = "SirDougRoundBlurb"
+			v.add_child(sd_blurb)
+		var late := SirDougRound.after_bye(GameState, _page)
+		if not late.is_empty():
+			var names := PackedStringArray()
+			for c in late:
+				names.append(GameDB.club_short(str(c)))
+			var who := names[0] if names.size() == 1 else "%s and %s" % [", ".join(names.slice(0, names.size() - 1)), names[names.size() - 1]]
+			var sd_late := UiKit.lbl("%s after the bye: %s" % [SirDougRound.name_for(GameState.season_year), who],
+					UiKit.SMALL, UiKit.EMPH)
+			sd_late.name = "SirDougAfterBye"
+			v.add_child(sd_late)
 
 	var matches: Array = page["matches"]
 	# "Upcoming" only where played and unplayed matches share a round.
@@ -73,32 +99,35 @@ static func build(host: Control) -> Control:
 	for m in matches:
 		if not (m["res"] as Dictionary).is_empty():
 			done_n += 1
-	var look := _look(matches, (width - UiKit.Space.SPREAD) / 2.0 if wide else width, wide)
-	look["mixed"] = done_n > 0 and done_n < matches.size()
-	look["finals"] = bool(page["finals"])
-	if done_n < matches.size():
-		look["places"] = _places(season)
-	# Two across on a wide screen; the grand final stands on its own.
-	var list := GridContainer.new()
+	var mixed := done_n > 0 and done_n < matches.size()
+	var list: Container
+	if narrow:
+		var col := UiKit.vbox(UiKit.Space.TIGHT)
+		list = col
+	else:
+		# Compact rows two or three across, the score beside the clubs.
+		var grid := GridContainer.new()
+		grid.columns = 3 if float(host.call("content_width")) >= 1240.0 else 2
+		grid.add_theme_constant_override("h_separation", UiKit.Space.SPREAD)
+		grid.add_theme_constant_override("v_separation", UiKit.Space.TIGHT)
+		list = grid
 	list.name = "FixtureRows"
-	list.columns = 2 if wide and matches.size() > 1 else 1
-	list.add_theme_constant_override("h_separation", UiKit.Space.SPREAD)
-	list.add_theme_constant_override("v_separation", UiKit.Space.THIN)
-	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	if wide and matches.size() == 1:
-		list.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-		list.custom_minimum_size.x = minf(width, 720.0)
 	v.add_child(list)
 	for i in range(matches.size()):
-		@warning_ignore("integer_division")
-		list.add_child(_row(host, season, matches[i], i, (i / list.columns) % 2 == 0, look))
+		list.add_child(_row(host, season, matches[i], i, narrow, mixed))
 	if matches.is_empty():
-		var none := UiKit.lbl("The matches are set once the earlier finals are played.", UiKit.BODY)
-		none.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		list.add_child(none)
+		list.add_child(UiKit.lbl("The matches are set once the earlier finals are played.", UiKit.BODY, UiKit.MUTED))
 	var byes: Array = page.get("byes", [])
 	if not byes.is_empty():
-		v.add_child(_byes(byes))
+		var names := PackedStringArray()
+		for c in byes:
+			names.append(GameDB.club_short(str(c)))
+		# Your own bye is something to see; the others can be skipped.
+		var yours_bye: bool = byes.has(GameState.my_club)
+		var b := UiKit.lbl("Bye: " + ", ".join(names), UiKit.SMALL,
+				UiKit.TEXT if yours_bye else UiKit.MUTED, yours_bye)
+		b.name = "ByeLine"
+		v.add_child(b)
 	return v
 
 
@@ -106,247 +135,6 @@ static func build(host: Control) -> Control:
 static func _go(host: Control, page: int) -> void:
 	_page = page
 	host.call("refresh")
-
-
-# ---------------------------------------------------------------------------
-# Your run of rounds
-# ---------------------------------------------------------------------------
-## Your season round by round, a card each: every card at once where they fit side by
-## side, else a strip you slide, opened on the round on show.
-static func _run(host: Control, pgs: Array, width: float) -> Control:
-	var row := UiKit.hbox(UiKit.Space.THIN)
-	row.name = "OurRun"
-	var next := current_page(pgs)
-	var on: Control = null
-	for i in range(pgs.size()):
-		var game := _ours(pgs[i])
-		# A finals week you are not in is not part of your run.
-		if game.is_empty() and bool(pgs[i]["finals"]):
-			continue
-		var card := _card(pgs[i], game, i == _page, i == next and not bool(pgs[i]["played"]))
-		card.name = "Run_%d" % i
-		card.pressed.connect(func(): _go(host, i))
-		row.add_child(card)
-		if i == _page:
-			on = card
-	var n := row.get_child_count()
-	if n * (CARD_LEAST * UiKit.text_scale + UiKit.Space.THIN) - UiKit.Space.THIN <= width:
-		for card in row.get_children():
-			(card as Control).size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			(card as Control).custom_minimum_size.x = CARD_LEAST * UiKit.text_scale
-		row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		return row
-	for card in row.get_children():
-		(card as Control).custom_minimum_size.x = CARD_W * UiKit.text_scale
-	var strip := UiKit.strip(row, 0.0)
-	strip.name = "OurRunStrip"
-	if on != null:
-		_centre.call_deferred(strip, on)
-	return strip
-
-
-## Slides a strip so `on` stands in its middle, once both have their places.
-static func _centre(strip: ScrollContainer, on: Control) -> void:
-	if not strip.is_inside_tree():
-		return
-	await strip.get_tree().process_frame
-	if is_instance_valid(strip) and is_instance_valid(on):
-		strip.scroll_horizontal = int(on.position.x + on.size.x / 2.0 - strip.size.x / 2.0)
-
-
-## Your match in a page: {opp, home, res, tag}, or {} when you have none in it.
-static func _ours(page: Dictionary) -> Dictionary:
-	var me := GameState.my_club
-	for m in page["matches"]:
-		if str(m["home"]) == me or str(m["away"]) == me:
-			var home: bool = str(m["home"]) == me
-			return {"opp": str(m["away"] if home else m["home"]), "home": home, "res": m["res"], "label": str(m["label"])}
-	return {}
-
-
-## A round of your run: its number, the other club's guernsey, home or away, and the
-## score, yours first, on the result's colour, pointing up for a win and down for a loss.
-## The round on show stands on a lighter face over a rule in your ink; the next one to
-## play says so.
-static func _card(page: Dictionary, game: Dictionary, on: bool, next: bool) -> Button:
-	var b := UiParts.RowButton.new()
-	b.size_flags_horizontal = Control.SIZE_FILL
-	b.dress(Color.TRANSPARENT, UiKit.SURFACE if on else UiKit.PANEL_ALT, UiKit.Space.SLIM)
-	b.inset(UiKit.Space.HAIR, UiKit.Space.HAIR, UiKit.Space.CLOSE)
-	if on:
-		for state in ["normal", "hover", "pressed", "hover_pressed"]:
-			var sb := (b.get_theme_stylebox(state) as StyleBoxFlat).duplicate() as StyleBoxFlat
-			sb.border_width_bottom = 4
-			sb.border_color = UiKit.label_ink()
-			b.add_theme_stylebox_override(state, sb)
-	b.tooltip_text = str(page["title"])
-	var v := UiKit.vbox(UiKit.Space.THIN)
-	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	v.alignment = BoxContainer.ALIGNMENT_CENTER
-	b.row.add_child(v)
-	var when := str(page["title"]).replace("Round ", "Rd ")
-	if bool(page["finals"]):
-		when = str(FINAL_SHORT.get(str(game["label"]).get_slice(" ", 0), "Final"))
-	v.add_child(_mid(when, UiKit.FINE, UiKit.TEXT, on or next))
-	if game.is_empty():
-		var rest := Control.new()
-		rest.custom_minimum_size.y = CARD_CREST
-		v.add_child(rest)
-		v.add_child(_mid("Bye", UiKit.FINE, UiKit.TEXT, true))
-		v.add_child(_pill("", UiKit.MUTED))
-	else:
-		var crest := UiKit.club_marker(str(game["opp"]), CARD_CREST)
-		crest.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-		v.add_child(crest)
-		v.add_child(_mid("Home" if bool(game["home"]) else "Away", UiKit.FINE, UiKit.TEXT))
-		var res: Dictionary = game["res"]
-		if res.is_empty():
-			v.add_child(_pill("Next" if next else "", UiKit.label_ink()))
-		else:
-			var s: Array = res["score"]
-			var mine := int(s[0 if bool(game["home"]) else 1])
-			var theirs := int(s[1 if bool(game["home"]) else 0])
-			var p := _pill("%d-%d" % [mine, theirs], UiKit.MUTED if mine == theirs else UiKit.margin_colour(mine > theirs),
-					signi(mine - theirs))
-			p.name = "Result_%s" % ("D" if mine == theirs else ("W" if mine > theirs else "L"))
-			v.add_child(p)
-			b.tooltip_text += ": " + ("drew" if mine == theirs else "%s by %d" % ["won" if mine > theirs else "lost", absi(mine - theirs)])
-	_ignore(v)
-	return b
-
-
-## The guernsey on a card: from here its club's letters are on its chest.
-const CARD_CREST := 36.0
-## A final's first word on a card of the run.
-const FINAL_SHORT := {"Wildcard": "Wild", "Qualifying": "Qual", "Elimination": "Elim", "Semi": "Semi",
-		"Preliminary": "Prelim", "Grand": "Grand"}
-
-
-## A line of text in the middle of a card.
-static func _mid(text: String, fs: int, ink: Color, bold := false) -> Label:
-	var l := UiKit.line(text, fs, ink, bold)
-	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	return l
-
-
-## The arrow on a result's pill: how wide and how tall.
-const ARROW := Vector2(10, 4)
-
-
-## A result's painted strip (the same face as a run of results' squares); with no words it
-## only keeps the place. `way` points it: up (1) for a win, down (-1) for a loss, so the
-## result does not rest on its colour alone.
-static func _pill(text: String, ink: Color, way := 0) -> PanelContainer:
-	var p := PanelContainer.new()
-	p.name = "Result"
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color.TRANSPARENT if text == "" else UiKit.INK.lerp(ink, 0.42)
-	sb.set_corner_radius_all(3)
-	sb.content_margin_top = 1
-	sb.content_margin_bottom = 1
-	p.add_theme_stylebox_override("panel", sb)
-	p.add_child(_mid(text, UiKit.FINE, ink.lerp(UiKit.TEXT, 0.78), true))
-	if way != 0:
-		p.draw.connect(func() -> void:
-			var y := 0.0 if way > 0 else p.size.y
-			var c := p.size.x / 2.0
-			p.draw_colored_polygon(PackedVector2Array([Vector2(c - ARROW.x / 2.0, y), Vector2(c, y - ARROW.y * way),
-					Vector2(c + ARROW.x / 2.0, y)]), ink))
-	return p
-
-
-# ---------------------------------------------------------------------------
-# The round on show
-# ---------------------------------------------------------------------------
-## The round on show between the way back and the way on; a tap on it opens the picker.
-static func _nav(host: Control, pgs: Array, wide: bool) -> Control:
-	var nav := UiKit.hbox(UiKit.Space.CLOSE)
-	nav.name = "RoundNav"
-	nav.add_child(_step(host, "PrevRound", -1, _page == 0))
-	var pick := StatsSide.drop(str(pgs[_page]["title"]), UiKit.NAME)
-	pick.name = "RoundPicker"
-	pick.alignment = HORIZONTAL_ALIGNMENT_CENTER
-	pick.custom_minimum_size = Vector2(0, 48)
-	# Its words sit in the middle of the button, clear of the arrow at its end.
-	for state in ["normal", "hover", "pressed", "hover_pressed"]:
-		(pick.get_theme_stylebox(state) as StyleBoxFlat).content_margin_left = StatsSide.DROP_ROOM
-	if wide:
-		# A compact group on a wide screen, not a bar across the window: as wide as
-		# the longest round's name, so the arrows stay put.
-		var w := 220.0
-		for p in pgs:
-			w = maxf(w, StatsSide.wide(str(p["title"]), UiKit.NAME) + StatsSide.DROP_ROOM * 2.0)
-		pick.custom_minimum_size.x = w
-	else:
-		pick.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		pick.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	pick.pressed.connect(func(): _round_sheet(host, pgs))
-	nav.add_child(pick)
-	nav.add_child(_step(host, "NextRound", 1, _page >= pgs.size() - 1))
-	return nav
-
-
-## An arrow that shows the round before (`by` -1) or after (1); `off` at the season's end.
-static func _step(host: Control, node_name: String, by: int, off: bool) -> Button:
-	var b := UiKit.btn("", UiKit.BODY)
-	b.name = node_name
-	b.tooltip_text = "Previous round" if by < 0 else "Next round"
-	b.custom_minimum_size = Vector2(52, 48)
-	b.disabled = off
-	b.draw.connect(func() -> void:
-		var c := b.size / 2.0
-		var ink := UiKit.TEXT if not b.disabled else Color(UiKit.TEXT, 0.3)
-		b.draw_polyline(PackedVector2Array([c + Vector2(-4.0 * by, -8.0), c + Vector2(4.0 * by, 0.0),
-				c + Vector2(-4.0 * by, 8.0)]), ink, 2.6, true))
-	b.pressed.connect(func(): _go(host, _page + by))
-	return b
-
-
-## Sir Doug Nicholls Round (row 75): the round's name and one factual line; the round
-## after it names the clubs marking it after their bye (2.73). Nothing about the
-## matches changes.
-static func _sir_doug(v: Control, page: Dictionary) -> void:
-	if bool(page["finals"]):
-		return
-	var sd_round := SirDougRound.round_of(GameState)
-	if sd_round >= 0 and _page == sd_round:
-		var words := UiKit.vbox(UiKit.Space.SLIM)
-		var title := UiKit.lbl(SirDougRound.name_for(GameState.season_year), UiKit.NAME, UiKit.HEAD, true)
-		title.name = "SirDougRoundName"
-		words.add_child(title)
-		var blurb := UiKit.lbl(SirDougRound.blurb_for(GameState.season_year), UiKit.BODY)
-		blurb.name = "SirDougRoundBlurb"
-		words.add_child(blurb)
-		v.add_child(words)
-	var late := SirDougRound.after_bye(GameState, _page)
-	if not late.is_empty():
-		var names := PackedStringArray()
-		for c in late:
-			names.append(GameDB.club_short(str(c)))
-		var who := names[0] if names.size() == 1 else "%s and %s" % [", ".join(names.slice(0, names.size() - 1)), names[names.size() - 1]]
-		var after := UiKit.lbl("%s after the bye: %s" % [SirDougRound.name_for(GameState.season_year), who],
-				UiKit.SECONDARY, UiKit.HEAD, true)
-		after.name = "SirDougAfterBye"
-		v.add_child(after)
-
-
-## The clubs with the round off, a guernsey and a name each; yours lit in your ink.
-static func _byes(byes: Array) -> Control:
-	var f := HFlowContainer.new()
-	f.name = "ByeLine"
-	f.add_theme_constant_override("h_separation", UiKit.Space.LOOSE)
-	f.add_theme_constant_override("v_separation", UiKit.Space.CLOSE)
-	f.add_child(UiKit.line("Bye: ", UiKit.BODY, UiKit.TEXT, true))
-	for c in byes:
-		var chip := UiKit.hbox(UiKit.Space.CLOSE)
-		var crest := UiKit.club_marker(str(c))
-		crest.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		chip.add_child(crest)
-		var yours: bool = str(c) == GameState.my_club
-		chip.add_child(UiKit.line(GameDB.club_short(str(c)), UiKit.BODY,
-				StatsSide.mine_ink() if yours else UiKit.TEXT, yours))
-		f.add_child(chip)
-	return f
 
 
 ## Every round of the season as pages: {title, matches, played, byes,
@@ -452,147 +240,75 @@ static func _status(season: Season, page: Dictionary) -> String:
 	return "%s · %s%s" % [what, season.round_progress(idx - 1), tail]
 
 
-## Every club's place on the ladder now, by code; {} before a game is played.
-static func _places(season: Season) -> Dictionary:
-	var out := {}
-	var rows: Array = season.ladder_sorted()
-	for i in range(rows.size()):
-		if int(rows[i]["p"]) > 0:
-			out[str(rows[i]["code"])] = i + 1
-	return out
-
-
-## How a round's rows are set for `width`: type sizes, the guernsey, whether clubs go by
-## nickname or by their letters, and the score's column, one for every row so the
-## scores stand under each other.
-static func _look(matches: Array, width: float, wide: bool) -> Dictionary:
-	var look := {"crest": 46.0 if wide else 34.0, "name": UiKit.NAME if wide else UiKit.BODY,
-			"total": UiKit.SCORE if wide else UiKit.HEADING, "tall": 68.0 if wide else 54.0, "form": "short"}
-	look["score_w"] = ceili(StatsSide.wide("188", int(look["total"])))
-	var name_w := 0.0
-	for m in matches:
-		for k in ["home", "away"]:
-			name_w = maxf(name_w, StatsSide.wide(GameDB.club_short(str(m[k])), int(look["name"])))
-	var room := (width - 2.0 * (StatsSide.EDGE + UiKit.Space.CLOSE + float(look["crest"]) + UiKit.GAP)) / 2.0 \
-			- float(look["score_w"]) - UiKit.Space.PAD - UiKit.Space.TIGHT
-	if name_w > room:
-		look["form"] = "code"
-	return look
-
-
-## One match as a tappable row, home on the left and away on the right as on the
-## scoreboard: each club's edge and guernsey at its own end, the totals side by side in
-## the middle (or "v", and "Upcoming" where others are played), goals and behinds (or
-## the clubs' ladder places) and the ground under them. The winner is set in bold; your
-## own match is washed in your ink.
-static func _row(host: Control, season: Season, m: Dictionary, index: int, band: bool, look: Dictionary) -> Control:
+## One match as a tappable row: the two clubs one over the other, their
+## scores (or, for a match to come, "Upcoming" and the ground) beside them.
+## Your club's match is set in bold.
+static func _row(host: Control, season: Season, m: Dictionary, index: int, narrow: bool, mixed: bool) -> Control:
 	var res: Dictionary = m["res"]
 	var done := not res.is_empty()
-	var home := str(m["home"])
-	var away := str(m["away"])
-	var yours: bool = home == GameState.my_club or away == GameState.my_club
-	var b := UiParts.RowButton.new()
+	var mine := GameState.my_club
+	var yours: bool = str(m["home"]) == mine or str(m["away"]) == mine
+	var b := Button.new()
 	b.name = "Match_%d" % index
 	b.set_meta("done", done)
-	StatsSide.dress(b, home, band)
-	if yours:
-		StatsSide.wash(b, GameState.my_club)
-	b.inset(StatsSide.EDGE + UiKit.Space.CLOSE, StatsSide.EDGE + UiKit.Space.CLOSE, UiKit.Space.SNUG)
-	b.least = float(look["tall"])
-	b.row.add_theme_constant_override("separation", UiKit.GAP)
-	b.draw.connect(func() -> void:
-		b.draw_rect(Rect2(b.size.x - StatsSide.EDGE, 0.0, StatsSide.EDGE, b.size.y), UiKit.club_ink(away)))
-	UiKit.feel(b, "soft")
-	var middle := UiKit.vbox(0)
-	middle.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	middle.alignment = BoxContainer.ALIGNMENT_CENTER
-	b.row.add_child(_crest(home, float(look["crest"])))
-	b.row.add_child(middle)
-	b.row.add_child(_crest(away, float(look["crest"])))
-	if bool(look["finals"]) and str(m["label"]) != "":
-		var what := UiKit.lbl(str(m["label"]), UiKit.SECONDARY, UiKit.HEAD, true)
-		what.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		middle.add_child(what)
-	middle.add_child(_versus(m, look))
-	middle.add_child(_under(m, look))
-	_ignore(b.row)
+	b.mouse_filter = Control.MOUSE_FILTER_PASS
+	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	b.custom_minimum_size = Vector2(0 if narrow else 400, 76 if done else 60)
+	if not narrow:
+		b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	b.clip_contents = true
+	# Your club's match is marked as the ladder marks your row: a wash of your
+	# colour and a rule down its left.
+	var flat := StatsSide.row_style(mine if yours else "", false, yours)
+	var hover := UiKit.row_hover(0.05, UiKit.RADIUS)
+	for state in ["normal", "focus"]:
+		b.add_theme_stylebox_override(state, flat)
+	for state in ["hover", "pressed", "hover_pressed"]:
+		b.add_theme_stylebox_override(state, hover)
+	var box := MarginContainer.new()
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	b.add_child(box)
+	box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	box.add_theme_constant_override("margin_left", StatsSide.RULE_INSET)
+	box.add_theme_constant_override("margin_right", UiKit.Space.TIGHT)
+	var row := UiKit.hbox(UiKit.Space.ROOM)
+	box.add_child(row)
+	var clubs := UiKit.vbox(UiKit.Space.SLIM)
+	clubs.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	clubs.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_child(clubs)
+	var side := UiKit.vbox(UiKit.Space.SLIM)
+	side.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_child(side)
+	for s in range(2):
+		var code := str(m["home"] if s == 0 else m["away"])
+		var badge := UiKit.club_badge(code, UiKit.BODY, narrow, true)
+		# Each club's name in its own colour where it reads (the guernsey beside
+		# it says the side where it does not); yours, and the winner's score, bold.
+		StatsSide.badge(badge, code, yours or (done and _won(res, s)))
+		clubs.add_child(badge)
+		if done:
+			var sc := UiKit.line(UiKit.scoreline(int(res["goals"][s]), int(res["behinds"][s])), UiKit.BODY,
+					UiKit.TEXT, yours or _won(res, s))
+			sc.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+			side.add_child(sc)
+	var where := UiKit.ellipsis(str(m["venue"]), UiKit.SMALL, UiKit.MUTED)
+	where.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	where.custom_minimum_size.x = 96 if narrow else 150
+	where.size_flags_horizontal = Control.SIZE_SHRINK_END
+	if not done and mixed:
+		var when := UiKit.line("Upcoming", UiKit.SMALL, UiKit.MUTED, yours)
+		when.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		side.add_child(when)
+	# The ground, quietly: under the score, or alone for a match to come.
+	side.add_child(where)
+	_ignore(box)
 	b.pressed.connect(func():
 		if done:
 			_match_sheet(host, m)
 		else:
 			_preview_sheet(host, season, m))
 	return b
-
-
-## A club's guernsey at its end of a match.
-static func _crest(code: String, side: float) -> Control:
-	var c := UiKit.club_marker(code, side)
-	c.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	return c
-
-
-## A match's first line: the two clubs' names either side of their totals.
-static func _versus(m: Dictionary, look: Dictionary) -> Control:
-	var res: Dictionary = m["res"]
-	var done := not res.is_empty()
-	var line := UiKit.hbox(UiKit.Space.CLOSE)
-	var fs := int(look["name"])
-	var names := []
-	for s in range(2):
-		var code := str(m["home"] if s == 0 else m["away"])
-		var text := GameDB.club_short(code) if str(look["form"]) == "short" else code
-		var n := UiKit.line(text, fs, UiKit.TEXT, not done or not _won(res, 1 - s))
-		n.name = "Home" if s == 0 else "Away"
-		n.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		n.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		n.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT if s == 0 else HORIZONTAL_ALIGNMENT_RIGHT
-		names.append(n)
-	line.add_child(names[0])
-	if done:
-		for s in range(2):
-			var total := UiKit.line(str(int((res["score"] as Array)[s])), int(look["total"]), UiKit.TEXT, not _won(res, 1 - s))
-			total.name = "Total_%d" % s
-			total.custom_minimum_size.x = int(look["score_w"])
-			total.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT if s == 0 else HORIZONTAL_ALIGNMENT_LEFT
-			total.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-			line.add_child(total)
-			if s == 0:
-				var dash := UiKit.line("–", fs, UiKit.MUTED)
-				dash.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-				line.add_child(dash)
-	else:
-		var v := UiKit.line("Upcoming" if bool(look["mixed"]) else "v", fs, UiKit.MUTED)
-		v.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		line.add_child(v)
-	line.add_child(names[1])
-	return line
-
-
-## A match's second line: goals and behinds under each name (or the clubs' ladder places
-## before it is played), the ground between them.
-static func _under(m: Dictionary, look: Dictionary) -> Control:
-	var res: Dictionary = m["res"]
-	var line := UiKit.hbox(UiKit.Space.CLOSE)
-	var bits := []
-	for s in range(2):
-		var text := ""
-		if not res.is_empty():
-			text = "%d.%d" % [int(res["goals"][s]), int(res["behinds"][s])]
-		elif (look.get("places", {}) as Dictionary).has(str(m["home"] if s == 0 else m["away"])):
-			text = _ordinal(int(look["places"][str(m["home"] if s == 0 else m["away"])]))
-		var l := UiKit.line(text, UiKit.SECONDARY)
-		l.name = "Under_%d" % s
-		l.custom_minimum_size.x = ceili(StatsSide.wide("22.22", UiKit.SECONDARY))
-		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT if s == 0 else HORIZONTAL_ALIGNMENT_RIGHT
-		bits.append(l)
-	line.add_child(bits[0])
-	var where := UiKit.lbl(str(m["venue"]), UiKit.SECONDARY, UiKit.MUTED)
-	where.name = "Ground"
-	where.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	where.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	line.add_child(where)
-	line.add_child(bits[1])
-	return line
 
 
 ## Whether side `s` (0 home, 1 away) won the match: the winner is set in bold.
@@ -612,29 +328,26 @@ static func _ignore(n: Node) -> void:
 # ---------------------------------------------------------------------------
 # Sheets
 # ---------------------------------------------------------------------------
-## A sheet with a title, a line under it and a Close button; closes on a tap outside.
-static func _sheet(host: Control, title: String, sub: String, max_w := 560.0) -> Dictionary:
-	var box := UiKit.modal_box(host, max_w, 0.0)
+## A sheet with a title, a subtitle and a Close button; closes on a tap outside.
+static func _sheet(host: Control, title: String, sub: String) -> Dictionary:
+	var box := UiKit.modal_box(host, 560.0, 0.0)
 	var overlay: Control = box["overlay"]
 	overlay.name = "FixtureSheet"
 	UiKit.close_on_outside_tap(box)
 	host.call("open_sheet", overlay)
 	var body: VBoxContainer = box["body"]
-	var head := UiKit.vbox(UiKit.Space.SLIM)
-	head.add_child(UiKit.sheet_title(title))
+	body.add_child(UiKit.ellipsis(title, UiKit.H2, UiKit.TEXT, true))
 	if sub != "":
-		head.add_child(UiKit.lbl(sub, UiKit.BODY))
-	body.add_child(head)
-	var close := UiKit.btn("Close", UiKit.NAME)
+		body.add_child(UiKit.lbl(sub, UiKit.SMALL, UiKit.MUTED))
+	var close := UiKit.btn("Close", UiKit.BODY)
 	close.name = "CloseSheet"
-	close.custom_minimum_size = Vector2(0, 48)
+	close.custom_minimum_size = Vector2(0, 44)
 	close.pressed.connect(func(): host.call("close_sheet"))
 	(box["footer"] as Control).add_child(close)
 	return box
 
 
-## The round picker: every round in a grid with how you went in it, the finals weeks
-## under it.
+## The round picker: every round in a grid, the finals weeks under it.
 static func _round_sheet(host: Control, pgs: Array) -> void:
 	var box := _sheet(host, "Go to round", "")
 	var body: VBoxContainer = box["body"]
@@ -645,7 +358,6 @@ static func _round_sheet(host: Control, pgs: Array) -> void:
 	grid.add_theme_constant_override("v_separation", UiKit.Space.CLOSE)
 	body.add_child(grid)
 	var finals: VBoxContainer = null
-	var next := current_page(pgs)
 	for i in range(pgs.size()):
 		var p: Dictionary = pgs[i]
 		var b: Button
@@ -655,64 +367,40 @@ static func _round_sheet(host: Control, pgs: Array) -> void:
 				finals = UiKit.vbox(UiKit.Space.CLOSE)
 				body.add_child(finals)
 			b = UiKit.btn(str(p["title"]), UiKit.BODY)
-			b.custom_minimum_size.y = 44
-			UiKit.paint_choice(b, i == _page, true)
 			finals.add_child(b)
 		else:
-			b = _round_pick(p, i, i == next and not bool(p["played"]))
+			b = UiKit.btn(str(i + 1), UiKit.BODY)
+			b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			grid.add_child(b)
 		b.name = "RoundPick_%d" % i
+		b.custom_minimum_size.y = 44
+		UiKit.set_selected(b, i == _page)
+		if not bool(p["played"]) and i != _page:
+			b.add_theme_color_override("font_color", UiKit.MUTED)
 		b.pressed.connect(func():
 			host.call("close_sheet")
 			_go(host, i))
 
 
-## A round on the picker: its number over your result in it ("Won", "Lost", "Drew",
-## "Bye"), "Next" for the one to play.
-static func _round_pick(page: Dictionary, i: int, next: bool) -> Button:
-	var b := UiParts.RowButton.new()
-	UiKit.paint_choice(b, i == _page, true)
-	b.tooltip_text = str(page["title"])
-	b.inset(UiKit.Space.HAIR, UiKit.Space.HAIR, UiKit.Space.TIGHT)
-	b.least = 48.0
-	var v := UiKit.vbox(0)
-	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	v.alignment = BoxContainer.ALIGNMENT_CENTER
-	b.row.add_child(v)
-	v.add_child(_mid(str(i + 1), UiKit.NAME, UiKit.TEXT, true))
-	var game := _ours(page)
-	var word := "Next" if next else ""
-	var ink := UiKit.TEXT
-	if game.is_empty():
-		word = "Bye"
-	elif not (game["res"] as Dictionary).is_empty():
-		var s: Array = game["res"]["score"]
-		var by := (int(s[0]) - int(s[1])) * (1 if bool(game["home"]) else -1)
-		word = "Drew" if by == 0 else ("Won" if by > 0 else "Lost")
-		ink = UiKit.TEXT if by == 0 else UiKit.margin_colour(by > 0)
-	v.add_child(_mid(word, UiKit.FINE, ink, true))
-	_ignore(v)
-	return b
-
-
-## A played match: how it ended, then the score quarter by quarter and what was kept of it.
+## A played match: the score, quarter by quarter, then what was kept of it.
 static func _match_sheet(host: Control, m: Dictionary) -> void:
 	# A match from a saved season keeps its stat lines packed (StatBook):
 	# unpack them, so every game of the season opens with its players.
 	var res: Dictionary = StatBook.full(m["res"])
-	var box := _sheet(host, _result_line(res), _when_where(m))
+	var home := str(m["home"])
+	var away := str(m["away"])
+	var sub := str(m["label"])
+	if str(m["venue"]) != "":
+		sub += " · " + str(m["venue"])
+	var box := _sheet(host, "%s v %s" % [GameDB.club_short(home), GameDB.club_short(away)], sub)
 	var body: VBoxContainer = box["body"]
 	body.name = "MatchBox"
+	body.add_child(UiKit.lbl(_result_line(res), UiKit.BODY, UiKit.TEXT, true))
 	body.add_child(BoxScore.new().setup(res, false, true))
 	if (res.get("players", {}) as Dictionary).is_empty():
-		var gone := UiKit.lbl("Player and team stats were not kept for this match.", UiKit.BODY)
+		var gone := UiKit.lbl("Player and team stats were not kept for this match.", UiKit.SMALL, UiKit.MUTED)
 		gone.name = "NotKept"
 		body.add_child(gone)
-
-
-## A match's round (or final) and its ground: "Round 12 · Optus Stadium".
-static func _when_where(m: Dictionary) -> String:
-	return str(m["label"]) + (" · " + str(m["venue"]) if str(m["venue"]) != "" else "")
 
 
 ## "<club> won by <margin>" for the winner, or "A draw".
@@ -725,71 +413,44 @@ static func _result_line(res: Dictionary) -> String:
 	return "%s won by %d" % [GameDB.club_short(code), absi(int(s[0]) - int(s[1]))]
 
 
-## A match to come: both clubs side by side on a wide screen (one over the other on a
-## phone), where they sit, where it is played and how each has gone lately.
+## A match to come: both clubs, where they sit, where it is played and how
+## each has gone lately.
 static func _preview_sheet(host: Control, season: Season, m: Dictionary) -> void:
 	var home := str(m["home"])
 	var away := str(m["away"])
-	var wide := bool(host.call("wide"))
-	var box := _sheet(host, "%s v %s" % [GameDB.club_short(home), GameDB.club_short(away)], _when_where(m),
-			860.0 if wide else 560.0)
+	var sub := str(m["label"])
+	if str(m["venue"]) != "":
+		sub += " · " + str(m["venue"])
+	var box := _sheet(host, "%s v %s" % [GameDB.club_short(home), GameDB.club_short(away)], sub)
 	var body: VBoxContainer = box["body"]
 	body.name = "PreviewBox"
-	var sides: BoxContainer = UiKit.hbox(UiKit.Space.SPREAD) if wide else UiKit.vbox(UiKit.Space.LOOSE)
-	body.add_child(sides)
-	var places := _places(season)
+	var order := {}
+	var rows: Array = season.ladder_sorted()
+	for i in range(rows.size()):
+		order[str(rows[i]["code"])] = i + 1
 	for code in [home, away]:
-		sides.add_child(_preview(season, str(code), places))
+		var block := UiKit.vbox(UiKit.Space.THIN)
+		block.name = "Preview_" + str(code)
+		var head := UiKit.hbox(UiKit.GAP)
+		var heads := UiKit.club_badge(str(code), UiKit.NAME, false, true)
+		StatsSide.badge(heads, str(code), true)
+		head.add_child(heads)
+		var row: Dictionary = season.ladder.get(code, {})
+		var pos := ("%s · %d-%d" % [_ordinal(int(order.get(code, 0))), int(row.get("w", 0)), int(row.get("l", 0))]) \
+				if int(row.get("p", 0)) > 0 else "No games yet"
+		head.add_child(UiKit.line(pos, UiKit.SMALL, UiKit.MUTED))
+		block.add_child(head)
+		var last := last_results(season, str(code), 3)
+		if last.is_empty():
+			block.add_child(UiKit.lbl("No results yet.", UiKit.SMALL, UiKit.MUTED))
+		for l in last:
+			block.add_child(UiKit.lbl(str(l), UiKit.SMALL, UiKit.TEXT))
+		body.add_child(block)
 
 
-## One club before a match: its guernsey and name, its place and its wins and losses,
-## and its last three results, newest first.
-static func _preview(season: Season, code: String, places: Dictionary) -> Control:
-	var v := UiKit.vbox(UiKit.Space.THIN)
-	v.name = "Preview_" + code
-	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var head := PanelContainer.new()
-	var face := StatsSide.row_style(code, false, true)
-	face.content_margin_left = StatsSide.EDGE + UiKit.GAP
-	face.content_margin_right = UiKit.Space.ROOM
-	face.content_margin_top = UiKit.Space.CLOSE
-	face.content_margin_bottom = UiKit.Space.CLOSE
-	head.add_theme_stylebox_override("panel", face)
-	var line := UiKit.hbox(UiKit.Space.ROOM)
-	line.add_child(_crest(code, 48.0))
-	var who := UiKit.line(GameDB.club_short(code), UiKit.HEADING, UiKit.TEXT, true)
-	who.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	who.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	line.add_child(who)
-	var row: Dictionary = season.ladder.get(code, {})
-	var stand := UiKit.line("%s · %d-%d" % [_ordinal(int(places[code])), int(row.get("w", 0)), int(row.get("l", 0))]
-			if places.has(code) else "No games yet", UiKit.NAME, UiKit.TEXT, places.has(code))
-	stand.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	line.add_child(stand)
-	head.add_child(line)
-	v.add_child(head)
-	var last := _last(season, code, 3)
-	if last.is_empty():
-		v.add_child(UiKit.lbl("No results yet.", UiKit.BODY))
-	for r in last:
-		var l := UiKit.hbox(UiKit.Space.ROOM)
-		var square := UiParts.form_pills(str(r["result"]))
-		square.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		l.add_child(square)
-		var said := UiKit.lbl(str(r["said"]), UiKit.BODY)
-		said.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		said.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		l.add_child(said)
-		var when := UiKit.line(str(r["label"]), UiKit.SECONDARY)
-		when.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		l.add_child(when)
-		v.add_child(l)
-	return v
-
-
-## A club's last few results this season, newest first: {result ("W", "L" or "D"), said
-## ("Won by 15 v Magpies"), label ("Round 4")}.
-static func _last(season: Season, code: String, n: int) -> Array:
+## A club's last few results this season, newest first, a line each:
+## "Round 4: won by 15 v Collingwood".
+static func last_results(season: Season, code: String, n: int) -> Array:
 	var rounds: Array = season.results.duplicate()
 	rounds.append_array(season.finals.get("weeks", []))
 	var out := []
@@ -805,13 +466,13 @@ static func _last(season: Season, code: String, n: int) -> Array:
 			var s: Array = res["score"]
 			var diff := int(s[side]) - int(s[1 - side])
 			var opp := GameDB.club_short(str(res["away"] if side == 0 else res["home"]))
-			var word := "Drew with"
+			var word := "drew with"
 			if diff > 0:
-				word = "Won by %d v" % diff
+				word = "won by %d v" % diff
 			elif diff < 0:
-				word = "Lost by %d to" % -diff
-			out.append({"result": "D" if diff == 0 else ("W" if diff > 0 else "L"), "said": "%s %s" % [word, opp],
-					"label": str(res.get("label", "Round %d" % int(res.get("round", 0))))})
+				word = "lost by %d to" % -diff
+			var label := str(res.get("label", "Round %d" % int(res.get("round", 0))))
+			out.append("%s: %s %s" % [label, word, opp])
 	out.reverse()
 	return out.slice(0, n)
 

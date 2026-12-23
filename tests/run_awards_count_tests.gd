@@ -643,7 +643,7 @@ func _test_club_count() -> void:
 			# Every name is yours: none is marked out as yours, only the leader in bold.
 			for row in SeasonReview.count_rows(self, view):
 				var flat := (row as PanelContainer).get_theme_stylebox("panel") as StyleBoxFlat
-				if flat.border_width_left != load("res://scripts/ui/stats/StatsSide.gd").EDGE \
+				if flat.border_width_left != 3 \
 						or (_bold(SeasonReview.count_cell(self, row, "Name", true)) and str(SeasonReview.count_cell(self, row, "Rank", true).text) not in ["1", "=1"]):
 					marked.append(str(row.name))
 			for l in SeasonReview.count_part(self, "Latest", c, true).find_children("*", "Label", true, false):

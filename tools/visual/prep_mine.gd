@@ -16,6 +16,7 @@ extends RefCounted
 ##   wrap          the off-season, wrapped up; wrapours: our changes only
 ##   carnival, midseason, talk, talkbroken   the week's sheet of that kind
 ##   flag          (after open:hub) our premiership's page, still; flaglong: the longest facts, another club's
+##   nothing       a page with nothing on it yet (UiParts.nothing_yet), as the stats pages hang it
 ##   skip=<step>/<season|home_away>   (after open:hub) the skip's survey at a step, 9 = what it asks last
 static func run(walk: SceneTree, state: String) -> void:
 	var gs = walk.root.get_node("GameState")
@@ -49,6 +50,8 @@ static func run(walk: SceneTree, state: String) -> void:
 		"tribunal":
 			var a := state.get_slice("=", 1).split("/")
 			_charged(gs, int(a[0]), float(a[1]), float(a[2]))
+		"nothing":
+			await _nothing(walk)
 		"wrap", "wrapours":
 			_wrap(gs, state == "wrap")
 		"carnival":
@@ -263,3 +266,38 @@ static func _foots(walk: SceneTree) -> void:
 		var bar := s.get_v_scroll_bar()
 		print("FOOT %s: strength %.2f max %.0f page %.0f at %.0f, bar shown %s size %s at %s, scroll %s ends %.0f, ground %s" % [s.name, kit.soft_foot(s),
 				bar.max_value, bar.page, bar.value, bar.visible, bar.size, bar.position, s.size, s.get_global_rect().end.y, kit._ground_of(s).to_html()])
+
+
+static func _nothing(walk: SceneTree) -> void:
+	var ui = load("res://scripts/ui/UiKit.gd")
+	if walk.get("scene") != null and is_instance_valid(walk.get("scene")):
+		walk.get("scene").queue_free()
+	var page := Control.new()
+	page.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var bg := ColorRect.new()
+	bg.color = ui.BG
+	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	page.add_child(bg)
+	page.add_child(load("res://scripts/ui/ClubBackdrop.gd").new().setup(walk.root.get_node("GameState").my_club))
+	var pad := MarginContainer.new()
+	pad.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	for side in ["left", "right", "top"]:
+		pad.add_theme_constant_override("margin_" + side, 16)
+	page.add_child(pad)
+	var v: VBoxContainer = ui.vbox(8)
+	pad.add_child(v)
+	v.add_child(ui.top_bar("Season stats", true))
+	var gap := Control.new()
+	gap.custom_minimum_size.y = 40
+	v.add_child(gap)
+	walk.root.add_child(page)
+	walk.set("scene", page)
+	walk.current_scene = page
+	var tall: float = walk.root.get_visible_rect().size.y - 16.0 - 44.0 - 40.0 - 16.0
+	var body: VBoxContainer = ui.vbox(0)
+	body.add_child(load("res://scripts/ui/UiParts.gd").nothing_yet("No games yet", "Every player's numbers are listed here once Round 1 is played.", tall))
+	var sc: ScrollContainer = ui.scroll(body)
+	sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	v.add_child(sc)
+	for i in 20:
+		await walk.process_frame

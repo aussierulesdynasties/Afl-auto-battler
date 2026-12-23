@@ -8,7 +8,6 @@ extends SceneTree
 ## options_saves, list_shape, list_full, list_rookie, stats_intro, stats_ladder, stats_coach.
 
 const CLUB := "FRE"
-const Sheets := preload("res://tests/screens/sheets.gd")
 var _out := "copy_voice_stats"
 var _only: PackedStringArray = []
 var _state: Node
@@ -60,7 +59,7 @@ func _run() -> void:
 				await _shot(k)
 		overlay.queue_free()
 
-	# Settings from the hub: its first page, then the page of each changed row.
+	# Settings from the hub: the top, then scrolled to each changed row.
 	var option_rows := {"options_sim": "SettingsSimConfirm", "options_view": "SettingsMatchFigures",
 			"options_saves": "SettingsSaves"}
 	if _want("options") or option_rows.keys().any(func(k): return _want(k)):
@@ -75,7 +74,6 @@ func _run() -> void:
 			var row: Control = sheet.find_child(option_rows[k], true, false)
 			if row == null and k == "options_saves":
 				row = _label_holding(sheet, "career saves")
-			await Sheets.turn_to(self, row)
 			await _scroll_to(row)
 			await _shot(k)
 		sheet.queue_free()

@@ -122,9 +122,6 @@ func _run() -> void:
 	for i in range(120):          # the walk-on plays and settles
 		await process_frame
 	(await _shot()).save_png(out + "_brownlow.png")
-	var ws: Node = ceremony.find_child("WinnerStory", true, false)
-	var told := PackedStringArray()
-	for l in ws.find_children("*", "Label", true, false) if ws != null else []:
-		told.append((l as Label).text)
-	print("CAPTURED ", out + "_brownlow.png | ", " ".join(told) if not told.is_empty() else "(no story)")
+	var ws: Label = ceremony.find_child("WinnerStory", true, false)
+	print("CAPTURED ", out + "_brownlow.png | ", ws.text if ws != null else "(no story)")
 	quit(0)

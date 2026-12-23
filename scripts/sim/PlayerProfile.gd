@@ -366,7 +366,6 @@ static func production(p: Dictionary) -> Dictionary:
 	if bool(p.get("projected", false)):
 		var gm := int(p.get("u18_gm", 0))
 		var bits: PackedStringArray = []
-		var figures := []
 		var order := {
 			"MID": [["u18_di", "disposals"], ["u18_tk", "tackles"], ["u18_mk", "marks"], ["u18_gl", "goals"]],
 			"DEF": [["u18_di", "disposals"], ["u18_mk", "marks"], ["u18_tk", "tackles"]],
@@ -377,15 +376,13 @@ static func production(p: Dictionary) -> Dictionary:
 			var v := float(p.get(pair[0], 0.0))
 			if v > 0.0:
 				bits.append("%.1f %s" % [v, pair[1]])
-				figures.append(["%.1f" % v, pair[1]])
 		var where := str(p.get("draft_league", ""))
 		var title := "%s season" % (where if where != "" else "U18")
 		if InternationalProspects.is_international(p):
 			title = "Trial matches"   # not a season of ours: a few games of our rules
 		if gm > 0:
 			title += ", %d %s" % [gm, "game" if gm == 1 else "games"]
-		return {"title": title, "line": " · ".join(bits) + (" a game" if not bits.is_empty() else ""),
-				"items": figures, "note": ""}
+		return {"title": title, "line": " · ".join(bits) + (" a game" if not bits.is_empty() else "")}
 	var games := maxf(1.0, float(p.get("gm", 0)))
 	var per := func(key: String) -> float:
 		return float(p.get(key, 0)) / games
@@ -396,20 +393,16 @@ static func production(p: Dictionary) -> Dictionary:
 		"RUCK": [["ho", "hit-outs"], ["cl", "clearances"], ["di", "disposals"]],
 	}
 	var parts: PackedStringArray = []
-	var figs := []
 	for pair in items.get(role, items["MID"]):
 		var v: float = per.call(pair[0])
 		if v >= 0.05:
 			parts.append("%.1f %s" % [v, pair[1]])
-			figs.append(["%.1f" % v, pair[1]])
 	var year := str(p.get("src", "2026"))
 	var title := "%s season, %d %s" % [year, int(p.get("gm", 0)), "game" if int(p.get("gm", 0)) == 1 else "games"]
 	var line := " · ".join(parts) + (" a game" if not parts.is_empty() else "")
-	var note := ""
 	if int(p.get("br", 0)) > 0:
-		note = "%d Brownlow %s" % [int(p["br"]), "vote" if int(p["br"]) == 1 else "votes"]
-		line += "  ·  " + note
-	return {"title": title, "line": line, "items": figs, "note": note}
+		line += "  ·  %d Brownlow %s" % [int(p["br"]), "vote" if int(p["br"]) == 1 else "votes"]
+	return {"title": title, "line": line}
 
 
 ## Where a prospect comes from, in one line: "Ranked #4 · Sandringham

@@ -109,11 +109,6 @@ func _shot(state, db, shot: Array) -> void:
 	await _frames(6)
 	await _save(str(shot[1]) + "_money")
 	await _to(off, "BudgetPitch")
-	# Before we ask it is a row: its page has the odds and both sides of asking.
-	var ask := off.find_child("BudgetPitch", true, false) as Button
-	if ask != null:
-		ask.pressed.emit()
-		await _frames(24)
 	await _save(str(shot[1]))
 	off.queue_free()
 	await _frames(4)

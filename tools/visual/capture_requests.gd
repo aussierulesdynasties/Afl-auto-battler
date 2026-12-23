@@ -100,8 +100,5 @@ func _shot(off: Node, tag: String, id: String) -> void:
 	off.set("_tab", "trade")
 	off.call("_build")
 	await _frames(6)
-	if off.find_child("Request_" + id, true, false) == null:   # a phone: behind their tile
-		off.call("_show_waiting", "requests")
-		await _frames(24)
 	await _to(off, "Request_" + id)
 	await _save(tag)

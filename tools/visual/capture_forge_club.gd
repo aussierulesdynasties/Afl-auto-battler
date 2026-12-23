@@ -3,8 +3,8 @@ extends SceneTree
 ## any size given as --size WxH (1280x720 for the PC).
 ## Needs a real renderer:
 ##   godot --path . --script tools/visual/capture_forge_club.gd -- --out /tmp/forge_club
-## Writes <out>_sheet.png: the Forge with no club; each page of the form (its home,
-## name, guernsey and colours); the Forge with the club saved; New career offering it.
+## Writes <out>_sheet.png: the Forge with no club; the form's home, name and
+## colours; its guernsey; the Forge with the club saved; New career offering it.
 
 var W := 390
 var H := 844
@@ -20,6 +20,13 @@ func _shot() -> Image:
 	var img := root.get_viewport().get_texture().get_image()
 	img.convert(Image.FORMAT_RGBA8)
 	return img
+
+
+func _scroll_to(scene: Node, frac: float) -> void:
+	await process_frame
+	await process_frame
+	var sc: ScrollContainer = scene._scroll
+	sc.scroll_vertical = int(sc.get_v_scroll_bar().max_value * frac)
 
 
 func _run() -> void:
@@ -53,18 +60,21 @@ func _run() -> void:
 	scene._club["code"] = "PMB"
 	scene._club["design"] = "hoops"
 	scene._build()
+	shots.append(await _shot())
 	# Paint the hoops gold, then outline them as the pointer would.
-	scene._pick_colour("#F2B231")
+	scene._brush = "#F2B231"
 	scene._paint_part("pattern")
-	scene._pick_colour("#F5F5F5")
-	for tab in scene.find_children("ForgeTab_*", "Button", true, false):
-		tab.emit_signal("pressed")
-		await process_frame
-		var jumper = scene.find_child("ForgePreview", true, false)
-		jumper.highlight = "pattern" if tab.name == "ForgeTab_colours" else ""
-		jumper.queue_redraw()
-		shots.append(await _shot())
-	scene._on_save()
+	scene._brush = "#F5F5F5"
+	scene._rebuild_paint()
+	for c in scene.find_children("Forge*", "GuernseyCrest", true, false):
+		if c.mouse_filter == Control.MOUSE_FILTER_STOP:
+			c.highlight = "pattern"
+			c.queue_redraw()
+	await _scroll_to(scene, 0.45)
+	shots.append(await _shot())
+	await _scroll_to(scene, 1.0)
+	shots.append(await _shot())
+	scene._on_save_club()
 	shots.append(await _shot())
 	scene.queue_free()
 	await process_frame

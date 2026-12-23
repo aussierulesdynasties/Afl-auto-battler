@@ -165,17 +165,10 @@ func _test_every_break_fits(club: String, vs: String, sz: Vector2i) -> void:
 
 ## What the break's list holds against the room it has (a break that fits does not scroll).
 func _break_fit(box: Node) -> Array:
-	var worst := [INF, 0.0]
-	var most := -INF
-	# The sheet, and on a PC each of its two sides, scrolls by itself: the one that overruns most is read.
 	for sc in box.find_children("*", "ScrollContainer", true, false):
-		if (sc as ScrollContainer).vertical_scroll_mode == ScrollContainer.SCROLL_MODE_DISABLED \
-				or not (sc as Control).is_visible_in_tree():
+		if (sc as ScrollContainer).vertical_scroll_mode == ScrollContainer.SCROLL_MODE_DISABLED:
 			continue
 		for ch in sc.get_children():
 			if ch is Control and not (ch is ScrollBar):
-				var over := (ch as Control).get_combined_minimum_size().y - (sc as Control).size.y
-				if over > most:
-					most = over
-					worst = [(ch as Control).get_combined_minimum_size().y, (sc as Control).size.y]
-	return worst
+				return [(ch as Control).get_combined_minimum_size().y, (sc as Control).size.y]
+	return [INF, 0.0]

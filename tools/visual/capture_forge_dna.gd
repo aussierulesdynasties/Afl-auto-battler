@@ -2,9 +2,9 @@ extends SceneTree
 ## Review capture for the Club Forge's Football DNA picks (director, 21 Dec 2026: "update club forge with dna
 ## options"; "He picks up to 4, dormant"; "He must pick one"; Tagger pickable). Needs a real renderer:
 ##   godot --path . --script tools/visual/capture_forge_dna.gd -- --out /tmp/forge_dna [--size 1280x720]
-## Writes <out>_1.png ... : a midfielder's DNA page with none picked; Contested Bull and Playmaker picked; four
-## picked (the fifth waits); a 194 cm key forward's page; the last page, Save waiting for a DNA; the front page
-## after Save. Never touches a real save.
+## Writes <out>_1.png ... : a midfielder's DNA rows with none picked; Contested Bull and Playmaker picked; four
+## picked (the fifth waits); a 194 cm key forward's rows; the foot of the form, Save waiting for a DNA; the home
+## card after Save. Never touches a real save.
 
 var W := 390
 var H := 844
@@ -23,12 +23,16 @@ func _shot(path: String) -> void:
 	print("wrote ", path)
 
 
-## Rebuilds the form for what was put in it, at the page `key`.
-func _turn(scene: Node, key: String) -> void:
-	scene._build()
-	scene.find_child("ForgeTab_" + key, true, false).emit_signal("pressed")
+## Scrolls the form so `target` sits near the top.
+func _scroll_to(scene: Node, node_name: String) -> void:
 	for i in range(3):
 		await process_frame
+	var target := scene.find_child(node_name, true, false) as Control
+	var sc: ScrollContainer = scene._scroll
+	if target != null and sc != null:
+		# A rebuild holds the old place (UiKit.restore_scroll) until the player scrolls: let it go.
+		sc.remove_meta("scroll_place")
+		sc.scroll_vertical = maxi(0, int(target.global_position.y - sc.global_position.y) - 40 + sc.scroll_vertical)
 
 
 func _run() -> void:
@@ -60,13 +64,18 @@ func _run() -> void:
 	s["style"] = "inside"
 	s["strengths"] = ["contested"]
 	s["weaknesses"] = ["marking"]
-	await _turn(scene, "dna")
+	scene._build()
+	# The heading sits just above the first line; scroll to the intro's first line minus a little.
+	await _scroll_to(scene, "ForgeDNACount")
+	scene._scroll.scroll_vertical = maxi(0, scene._scroll.scroll_vertical - 150)
 	await _shot(out + "_1.png")
 	s["dna"] = ["Contested Bull", "Playmaker"]
-	await _turn(scene, "dna")
+	scene._build()
+	await _scroll_to(scene, "ForgeDNACount")
 	await _shot(out + "_2.png")
 	s["dna"] = ["Contested Bull", "Playmaker", "Tagger", "Engine"]
-	await _turn(scene, "dna")
+	scene._build()
+	await _scroll_to(scene, "ForgeDNARow_Engine")
 	await _shot(out + "_3.png")
 	s["first"] = "Sam"
 	s["last"] = "Petrakis"
@@ -76,10 +85,15 @@ func _run() -> void:
 	s["strengths"] = ["marking"]
 	s["weaknesses"] = ["pressure"]
 	s["dna"] = ["Aerial Threat"]
-	await _turn(scene, "dna")
+	scene._build()
+	await _scroll_to(scene, "ForgeDNACount")
 	await _shot(out + "_4.png")
 	s["dna"] = []
-	await _turn(scene, "look")
+	scene._build()
+	for i in range(3):
+		await process_frame
+	scene._scroll.remove_meta("scroll_place")
+	scene._scroll.scroll_vertical = int(scene._scroll.get_v_scroll_bar().max_value)
 	await _shot(out + "_5.png")
 	s["dna"] = ["Aerial Threat", "Sharpshooter"]
 	scene._build()

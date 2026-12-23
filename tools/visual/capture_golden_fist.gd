@@ -75,7 +75,7 @@ func _run() -> void:
 			await _frames(4)
 	await _frames(30)
 	_save(out + "_ceremony.png")
-	var placed: Control = ceremony.find_child("Placings", true, false)
+	var placed := _label_starting(ceremony, "3. ")
 	if placed != null:
 		await _show(placed)
 		_save(out + "_ceremony_lower.png")
@@ -153,6 +153,13 @@ func _show(n: Control) -> void:
 	if p != null:
 		(p as ScrollContainer).ensure_control_visible(n)
 	await _frames(6)
+
+
+func _label_starting(n: Node, text: String) -> Control:
+	for c in n.find_children("*", "Label", true, false):
+		if (c as Label).text.begins_with(text) and (c as Label).is_visible_in_tree():
+			return c
+	return null
 
 
 func _has_label(n: Node, text: String) -> bool:

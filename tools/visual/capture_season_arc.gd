@@ -73,23 +73,15 @@ func _shot(scene: Control, year: int, name: String) -> void:
 			box.scroll_vertical += int(card.get_global_rect().position.y - box.get_global_rect().position.y - 12.0)
 	for i in range(14):
 		await process_frame
-	var story: Control = card.find_child("StoryOfTheSeason", true, false)
+	var story: Label = card.find_child("StoryOfTheSeason", true, false)
 	var img := root.get_viewport().get_texture().get_image()
 	img.convert(Image.FORMAT_RGBA8)
 	var path := "%s/%dx%d_%s.png" % [out, W, H, name]
 	img.save_png(path)
-	# The story is a line for each of its sentences.
 	var inside := story != null and card.get_global_rect().encloses(story.get_global_rect()) \
-			and story.get_global_rect().end.x <= float(W)
-	var lines := 0
-	var told := PackedStringArray()
-	for l in story.find_children("*", "Label", true, false) if story != null else []:
-		var said := l as Label
-		lines += said.get_line_count()
-		inside = inside and said.get_visible_line_count() == said.get_line_count()
-		told.append(said.text)
-	print("CAPTURED %s | %d lines, inside the card: %s | %s" % [path, lines, str(inside),
-			" ".join(told) if story != null else "(no story)"])
+			and story.get_global_rect().end.x <= float(W) and story.get_visible_line_count() == story.get_line_count()
+	print("CAPTURED %s | %d lines, inside the card: %s | %s" % [path,
+			story.get_line_count() if story != null else 0, str(inside), story.text if story != null else "(no story)"])
 
 
 func _run() -> void:
