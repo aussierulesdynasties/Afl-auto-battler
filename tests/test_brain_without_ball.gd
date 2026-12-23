@@ -32,6 +32,7 @@ func run() -> void:
 	_t("_test_the_ball_just_got_is_worth_less_with_a_man_on_him")
 	_t("_test_a_chaser_drops_off_when_a_team_mate_is_sooner")
 	_t("_test_a_two_way_runner_backs_up_only_when_he_can_get_there")
+	_t("_test_nobody_joins_in_with_nothing_to_bring")
 	_t("_test_a_good_reader_leaves_his_man_for_the_kick")
 	_t("_test_one_man_at_most_leaves_his_man")
 	_t("_test_an_interceptor_goes_first_and_alike_at_every_tier")
@@ -463,6 +464,37 @@ func _test_a_chaser_drops_off_when_a_team_mate_is_sooner() -> void:
 			w.men[i]["move"].vel = Vector2(float(side) * float(c[2]), 0.0)
 			left.append(snappedf(m._turns_to(w.view(own), i, h), 0.001))
 		_check(range(4).all(func(n): return is_equal_approx(left[n], [0.6, 0.7, 0.0, 0.0][n])), "before he can turn for him: %s s" % str(left))
+
+
+## Nobody joins in at a loose ball for next to nothing (BrainPlayer._loose_ball): with a team-mate sooner to it, a
+## man 20 or 40 m behind the play neither goes in after it nor sets off to put his body in the way, however strong
+## his DNA's pull to either: he does as anyone does, and runs to be the option. Beside his team-mate, with one of
+## theirs coming for it too, he goes in; beside that opponent's way to it, he gets in his way.
+func _test_nobody_joins_in_with_nothing_to_bring() -> void:
+	# [where he is from the ball, how strong his DNA's pulls are, what he does]
+	for c in [[Vector2(-20.0, 0.0), 1.0, "support"], [Vector2(-20.0, 0.0), 100.0, "support"], [Vector2(-40.0, 0.0), 1.0, "support"],
+			[Vector2(-40.0, 0.0), 100.0, "support"], [Vector2(-3.0, 1.2), 1.0, "contest"], [Vector2(2.0, 1.2), 1.0, "block"]]:
+		for side in [1, -1]:
+			var own := 0 if side == 1 else 18
+			var way := Vector2(float(side), 1.0)
+			var me := own + _slot_index("IL")
+			var w = _after_the_hit([[own + _slot_index("C"), Vector2(-3.0, 0.0) * way], [18 - own + _slot_index("C"), Vector2(3.5, 0.0) * way],
+					[me, (c[0] as Vector2) * way]])
+			if w == null:
+				return
+			w.ball.roll(Vector2.ZERO, Vector2(0.01, 0.0))
+			var m = w._minds[me]
+			var table = m.dna_table()
+			for dna in ["Contested Bull", "Two Way Runner"]:
+				table.men[m._id]["dna"][dna] = true
+			table.pulls["Contested Bull/goes in"] = c[1]
+			table.pulls["Two Way Runner/blocks"] = c[1]
+			var dice := RandomNumberGenerator.new()
+			dice.seed = WORLD_SEED
+			var out: Dictionary = m.think(me, w.view(me), w.ground, dice)
+			var does := "block" if m._blocking else str(out.get("job", ""))
+			_check(m._gets_there_first(w.view(me), side) == own + _slot_index("C") and does == c[2],
+					"%s, %s from the ball with a pull of %.0f: %s (%s)" % ["home" if side == 1 else "away", str(c[0]), c[1], does, m.why])
 
 
 ## A Two Way Runner's DNA makes more of what backing up the tackle can bring, and of nothing else

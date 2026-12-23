@@ -466,7 +466,7 @@ func _at_place(dt: float) -> void:
 	var across := (going - line * going.dot(line)).limit_length(top)
 	var closing := sqrt(maxf(top * top - across.length_squared(), 0.0)) - vel.dot(line)
 	var short := across - (vel - line * vel.dot(line))
-	if short.dot(across) > 0.0 and going.dot(line) <= 0.0:
+	if going.dot(line) < 0.0 or short.dot(across) > 0.0:
 		var side := short / by
 		var left := sqrt(maxf(bend * bend - side.length_squared(), 0.0))
 		_push(side + line * clampf(closing / by, -left, left), vel.length(), dt)

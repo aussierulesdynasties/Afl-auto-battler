@@ -466,16 +466,12 @@ func _at_place(dt: float) -> void:
 	var across := (going - line * going.dot(line)).limit_length(top)
 	var closing := sqrt(maxf(top * top - across.length_squared(), 0.0)) - vel.dot(line)
 	var short := across - (vel - line * vel.dot(line))
-	if short.dot(across) > 0.0:
+	if going.dot(line) < going.length() * 0.5:
 		var side := short / by
 		var left := sqrt(maxf(bend * bend - side.length_squared(), 0.0))
 		_push(side + line * clampf(closing / by, -left, left), vel.length(), dt)
 	else:
-		var s := vel.length()
-		var add := (short + line * closing) / by
-		if s > 0.0 and add.dot(vel) < 0.0 and (vel + short + line * closing).dot(vel) > 0.0:
-			add -= vel * (add.dot(vel) / (s * s))
-		_push(add, s, dt)
+		_push((short + line * closing) / by, vel.length(), dt)
 
 
 ## He pushes `by` (m/s2) this step, going `s`, as far as his body lets him: on along his line up
