@@ -23,8 +23,10 @@ func _run() -> void:
 		var sq = squad.new(gdb.club_name(args[n]), gdb.club_list(args[n]), n == 0, args[n])
 		sides.append(fv.assign(sq.ground, sq.bench))
 	var tally := {}
-	for k in int(args[4]):
-		var seed_at := int(args[3]) + k
+	var from: int = int(OS.get_environment("SEED0")) if OS.get_environment("SEED0") != "" else int(args[3])
+	var many: int = int(OS.get_environment("SEEDS")) if OS.get_environment("SEEDS") != "" else int(args[4])
+	for k in many:
+		var seed_at := from + k
 		var ms: Array = bp.both_sides(d, sides[0], sides[1], {})
 		var w = bw.make(d, g, sides[0], sides[1], seed_at, ms, null, true)
 		var names: Array = w.men.map(func(m): return str(m["player"].get("real_name", m["player"].get("name", ""))).replace(" ", "_"))
@@ -84,8 +86,11 @@ func _run() -> void:
 				if holder >= 0 and i != holder and (i < 18) != (holder < 18):
 					var gap: float = pos[i].distance_to(pos[holder])
 					var his: float = vel[holder].length()
-					if job in ["press", "tag"] and his > 5.5 and pace < minf(his - 2.5, 5.0) and gap > 2.0 and pace - was.length() < 0.25 and t - held_since > 1.0:
-						odd["jogs after him"] = [his - pace, "%.1f m/s, him %.1f, %.1f m off" % [pace, his, gap]]
+					if job in ["press", "tag"] and his > 5.5 and pace < minf(his - 2.5, 5.0) and gap > 2.0 and pace - was.length() < 0.25 and t - held_since > 1.0 \
+							and (pace < 0.5 or was.length() < 0.5 or (absf(was.angle_to(pos[holder] - pos[i])) < deg_to_rad(35.0) and absf(vel[i].angle_to(was)) < deg_to_rad(35.0))):
+						var way: Vector2 = pos[holder] - pos[i]
+						odd["jogs after him"] = [his - pace, "%.1f m/s, him %.1f, %.1f m off; his line %.0f deg off the way to him, half a second before %.1f m/s and %.0f deg" % [
+								pace, his, gap, rad_to_deg(absf(vel[i].angle_to(way))), was.length(), rad_to_deg(absf(was.angle_to(way)))]]
 					if not (job in ["press", "tag"]) and gap < 2.0 and t - held_since > 1.2 and not tackled.has(i) and not w._minds[i]._had_go.has(i):
 						odd["ignores the man with it beside him"] = [2.0 - gap, "%.1f m off" % gap]
 					if job == "press":
