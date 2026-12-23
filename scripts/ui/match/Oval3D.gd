@@ -51,6 +51,11 @@ const MOVES_GLB := "res://assets/oval3d/moves_clips.glb"
 const BALL_GLB := "res://assets/oval3d/ball_clips.glb"
 const BALL_CLIPS := ["drop_punt_short_01", "handball_stand_01", "drop_punt_run_01", "drop_punt_run_01_left",
 		"set_shot_snap_01", "set_shot_snap_left_01"]
+## Speccies read off footage, both men of each in a file of its own (tools/oval3d/film_speccy.py; their timing, places,
+## contacts and filmed ball are in speccy_pairs.json, apart from the tackles' so no tackle plays one): Kysaiah Pickett's
+## off a man's back (director 23 Dec 2026: "i want this speccy by kozzy", "Looks right"). On the players and ready; nothing
+## in a match plays them yet. On the MetaHuman skeleton, so private like the rest; without a file its two clips are missing.
+const SPECCY_GLB := {"res://assets/oval3d/speccy_back.glb": ["speccy_back_leaper", "speccy_back_under"]}
 ## The centre-bounce ruck contest's two moves, in place (MatchMotion.RUCK_JSON has their ground paths):
 ## an AnimationLibrary baked by tools/oval3d/gaits/bake_ruck_moves.gd. Private as the clips.
 const RUCK_RES := "res://assets/oval3d/ruck_clips.res"
@@ -3301,6 +3306,8 @@ static func _loop_anims(skel_path: NodePath) -> Dictionary:
 	_read_loops(MOVES_GLB, MatchMotion.moves().keys(), key, out, false)
 	_read_loops(RUCK_RES, ["ruck_win", "ruck_loss"], key, out, false)
 	_read_loops(BALL_GLB, BALL_CLIPS, key, out, false)
+	for file in SPECCY_GLB:
+		_read_loops(file, SPECCY_GLB[file], key, out, false)
 	_loops[key] = out
 	return out
 
