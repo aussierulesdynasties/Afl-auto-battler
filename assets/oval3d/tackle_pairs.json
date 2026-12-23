@@ -220,5 +220,87 @@
   "down_s": 1.9,
   "up_s": 4.1,
   "approach": "side"
+ },
+ "tackle_rundown_01": {
+  "contact_s": 1.167,
+  "touch_s": 0.967,
+  "contact": {
+   "x": -0.231,
+   "z": 8.876
+  },
+  "length_s": 4.733,
+  "root_moves": {
+   "tackler": false,
+   "tacklee": false
+  },
+  "tackler": {
+   "x": 0.0,
+   "z": 0.0,
+   "yaw_deg": -28.7
+  },
+  "tacklee": {
+   "x": -0.291,
+   "z": 1.867,
+   "yaw_deg": 26.9
+  },
+  "end": {
+   "tackler": {
+    "x": -0.801,
+    "z": 15.208,
+    "yaw_deg": 109.5
+   },
+   "tacklee": {
+    "x": -1.574,
+    "z": 14.141,
+    "yaw_deg": 26.9
+   }
+  },
+  "down_s": 1.833,
+  "approach": "behind",
+  "when": "run_down_spill",
+  "run": 6.275,
+  "up_s": 4.467,
+  "up_in": 2.0
+ },
+ "tackle_rundown_02": {
+  "contact_s": 0.667,
+  "touch_s": 0.667,
+  "contact": {
+   "x": -1.028,
+   "z": 5.639
+  },
+  "length_s": 5.167,
+  "root_moves": {
+   "tackler": false,
+   "tacklee": false
+  },
+  "tackler": {
+   "x": 0.0,
+   "z": 0.0,
+   "yaw_deg": -20.8
+  },
+  "tacklee": {
+   "x": -1.048,
+   "z": 1.869,
+   "yaw_deg": 4.2
+  },
+  "end": {
+   "tackler": {
+    "x": -0.611,
+    "z": 12.211,
+    "yaw_deg": 138.1
+   },
+   "tacklee": {
+    "x": -1.025,
+    "z": 9.693,
+    "yaw_deg": 116.4
+   }
+  },
+  "down_s": 1.4,
+  "approach": "behind",
+  "when": "the picker chooses it",
+  "run": 3.167,
+  "up_s": 4.933,
+  "up_in": 2.0
  }
 }

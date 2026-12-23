@@ -755,6 +755,10 @@ func _tick(h: float) -> void:
 			# him, so whatever the play asks of him waits until he is up.
 			t["down"] = maxf(0.0, float(t["down"]) - h)
 			t["vel"] = Vector2.ZERO
+			# He reads the play as he gets up, and is rested from the start he made before he was caught. Counted
+			# only once up, he set off for where he was last wanted, then dropped that a moment later and turned again,
+			# and had no start to set off with: he swung round on the spot instead.
+			MatchMotion.count_down(t, h)
 			# A move ends when he goes down (MatchMotion.step's "unless he is knocked down"), here
 			# because step never runs while he lies: he gets up out of his take, not mid-stop.
 			t.erase("move")
@@ -1012,6 +1016,120 @@ func _restart(k: int) -> String:
 	return "open"
 
 
+## True when event k's man gives the ball off by hand: a handball, or a mark whose log line says he
+## hands it on ("then": "handball"; without it a marked ball is kicked).
+func _by_hand(k: int) -> bool:
+	if k < 0:
+		return false
+	var ev: Dictionary = events[k]
+	var kind := str(ev.get("kind", ""))
+	return kind == "handball" or (kind == "mark" and str(ev.get("then", "")) == "handball")
+
+
+## The mark, turn and handball in one take (director 22 Dec 2026: "uncontested mark, 180, handball";
+## Oval3DAnim.TURN_CLIP). In the clip the ball goes off TURN_WAY round to his left from where it came
+## to him; it plays when his own handball is within TURN_SPARE of that, so behind him.
+const TURN_WAY := deg_to_rad(131.0)
+const TURN_SPARE := deg_to_rad(50.0)
+## From the ball in his hands to its leaving his fist in that take (real seconds, as _hold's), how high
+## he takes it (m), and how far he runs on meanwhile: metres on toward where the ball came from, and to
+## his left.
+const TURN_LEAD := 1.71
+const TURN_CATCH := 1.45
+const TURN_RUN := Vector2(1.63, 0.37)
+## How far in front of his hips, and to his right, the ball is as it meets his hands in that take (m).
+const TURN_HANDS := Vector2(0.52, -0.08)
+## The take as a move (MatchMotion.TURN_JSON): his token runs the clip's own path from its first frame, 2 m
+## short of the mark, to its last, so he is where his body is all the way (_run_onto).
+const TURN_MOVE := "mark_turn_handball_01"
+## Off square to the ball by at most this at the mark: the first of what his own turn has to add to the clip's.
+const TURN_LEAN := deg_to_rad(15.0)
+## On his way to where the take opens he heads this far (m) past it, so that he runs through it and doesn't pull up.
+const TURN_PAST := 4.0
+## Within this (m) of where the take opens, as it opens, his token goes on along its path. Farther off (he was
+## there early and waits under the ball, or is late) he goes to the ball itself, or he would run past it.
+const TURN_NEAR := 1.0
+## How fast (m/s) the ball leaves his fist in that take, as the footage has it: its last 0.65 s, 11.3 to 12.1.
+const TURN_BALL := 11.7
+
+
+## Where the man who marks event k, the ball coming from `from` to `land`, is when he handballs it,
+## having marked, turned and run on in one move: nobody contests it (his own side kicked it to him, and not
+## into the pack _contest forms at an entry), he hands it on, and its taker is behind him. INF when he does not.
+func _turns(k: int, from: Vector2, land: Vector2) -> Vector2:
+	if str((events[k] as Dictionary).get("kind", "")) != "mark" or not _by_hand(k):
+		return Vector2.INF
+	var side := int((events[k] as Dictionary).get("side", -1))
+	var pk := _prev_real(k)
+	var nk := _next_real(k)
+	if pk < 0 or nk < 0 or str((events[pk] as Dictionary).get("kind", "")) == "inside50" \
+			or int((events[pk] as Dictionary).get("side", -2)) != side \
+			or int((events[nk] as Dictionary).get("side", -2)) != side \
+			or not _possession(str((events[nk] as Dictionary).get("kind", ""))) or _restart(nk) != "open":
+		return Vector2.INF
+	var back := (from - land).normalized()
+	var off := land + back * TURN_RUN.x + Vector2(back.y, -back.x) * TURN_RUN.y
+	var to := _loc(nk) - off
+	if from.distance_to(land) < FLIGHT_MIN or to.length() < FLIGHT_MIN:
+		return Vector2.INF
+	return off if absf(angle_difference(turn_round(back, to), TURN_WAY)) <= TURN_SPARE else Vector2.INF
+
+
+## The man who marks and turns in one take runs onto the ball, as the man filmed did: sent to where it comes
+## down he was there first, and all but stopped (measured 2026-12-23: 0.9 m/s where the man filmed goes 4). Until
+## the take opens he runs at the pace that has him on its first frame's spot as it opens, easing to the take's
+## own; from then on his token runs its path. A man already past that spot, or well short of it when it opens,
+## goes to where the ball comes down, as for any mark.
+func _run_onto(p: Dictionary) -> void:
+	var t: Dictionary = tokens[int(p["recv"])]
+	var take: Dictionary = MatchMotion.moves().get(TURN_MOVE, {})
+	var tap := float(take.get("tap", -1.0))
+	if tap <= 0.0 or str((t.get("move", {}) as Dictionary).get("name", "")) == TURN_MOVE:
+		return
+	var h: Vector2 = p["turn_h"]
+	var left := float(p["dur"]) - _pt - tap
+	var land: Vector2 = p["to"]
+	var opens := land - h * TURN_HANDS.x - Vector2(-h.y, h.x) * TURN_HANDS.y - MatchMotion.move_off(TURN_MOVE, h, tap)
+	var way := opens - (t["pos"] as Vector2)
+	t.erase("cap")
+	if left <= 0.0 and way.length() <= TURN_NEAR:
+		t["move"] = {"name": TURN_MOVE, "c": minf(-left, tap), "rate": 1.0, "h": h}
+		return
+	if left <= 0.0 or way.dot(land - opens) <= 0.0:
+		MatchMotion.set_goal(t, land, 1.0, true)
+		return
+	if t.has("move"):
+		return
+	MatchMotion.set_goal(t, opens + way.normalized() * TURN_PAST, 1.0, true)
+	if (t["vel"] as Vector2).length() > MatchMotion.RUN_FROM:
+		var pace := way.length() / left
+		t["cap"] = maxf(2.0 * pace - float(take["vin"]), 0.5 * pace)
+
+
+## Marked: his token is in the take (or goes into it here, the ball having come too soon for _run_onto), and once
+## the handball is away the rest of it is turned by whatever he had to turn past the clip's own turn.
+func _turn_run(p: Dictionary) -> void:
+	if p.has("turn_rest"):
+		var take: Dictionary = MatchMotion.moves().get(TURN_MOVE, {})
+		if take.is_empty():
+			return
+		var t: Dictionary = tokens[int(p["who"])]
+		if str((t.get("move", {}) as Dictionary).get("name", "")) != TURN_MOVE:
+			t["move"] = {"name": TURN_MOVE, "c": float(take.get("tap", 0.0)), "rate": 1.0, "h": p["turn_h"]}
+		t["move"]["rest"] = p["turn_rest"]
+	elif str(p["t"]) == "flight":
+		for t in tokens:
+			var mv: Dictionary = t.get("move", {})
+			if mv.has("rest"):
+				mv["h"] = (mv["h"] as Vector2).rotated(-float(mv["rest"]))
+				mv.erase("rest")
+
+
+## How far round to his left (rad, seen from above) `to` is from `back`, the way he faces the ball.
+static func turn_round(back: Vector2, to: Vector2) -> float:
+	return wrapf(atan2(to.x, to.y) - atan2(back.x, back.y), -PI, PI)
+
+
 ## The phases of possession event k: by how it starts, the ball brought to its logged spot (a
 ## tap, a throw-in, a free's kick or run, a kick or a handball) and the receiver's take (_receive).
 func _possession_phases(k: int) -> Array:
@@ -1077,7 +1195,7 @@ func _possession_phases(k: int) -> Array:
 			return tail
 	var pk := _prev_real(k)
 	var prev: Dictionary = events[pk] if pk >= 0 else {}
-	var hb := str(prev.get("kind", "")) == "handball"
+	var hb := _by_hand(pk)
 	var d := (ball["pos"] as Vector2).distance_to(loc)
 	if d < FLIGHT_MIN:
 		# The ball is already where this possession is won (two events past
@@ -1102,9 +1220,23 @@ func _possession_phases(k: int) -> Array:
 	var shape := _flight_shape("handball" if hb else "kick", d)
 	var flight := {"t": "flight", "to": loc, "dur": shape.x, "apex": shape.y, "recv": a,
 			"adapt": true, "h1": 2.4 if kind == "mark" else 1.0}
+	var off := _turns(k, ball["pos"], loc)
+	if off != Vector2.INF:
+		flight["turn"] = true
+		flight["h1"] = TURN_CATCH
+		var back := ((ball["pos"] as Vector2) - loc).normalized()
+		var miss := turn_round(back, _loc(_next_real(k)) - off) - TURN_WAY
+		var lean := clampf(miss, -TURN_LEAN, TURN_LEAN)
+		flight["turn_h"] = back.rotated(-lean)
+		(tail[tail.size() - 1] as Dictionary).merge({"dur": TURN_LEAD, "carry": off, "pause": false,
+				"turn_h": back.rotated(-lean), "turn_rest": miss - lean}, true)
 	if hb:
 		flight["hang"] = HANDBALL_HANG_MAX
 		flight["how"] = "handball"
+		var giver := _actor_id(prev)
+		if giver >= 0 and str((tokens[giver].get("move", {}) as Dictionary).get("name", "")) == TURN_MOVE:
+			# Off his fist in the take: at the footage's own pace, and up as high as gravity says for that long.
+			flight.merge({"dur": d / TURN_BALL, "apex": _gravity_apex(d / TURN_BALL), "hang": 1.0}, true)
 	if not prev.is_empty() and int(prev.get("side", -1)) != int(ev.get("side", -1)):
 		# Possession changed hands without an event (the chain broke down):
 		# show the ball won in a contest.
@@ -1152,7 +1284,7 @@ func _hold(k: int, who: int) -> Dictionary:
 			# handball ahead of it (Oval3DAnim), so the hold lasts at least the move's own
 			# wind-up: a real footballer takes the ball and gets it on his boot in about half a
 			# second, never in the tenth of a second the hold had.
-			how = "handball" if kind == "handball" else "kick"
+			how = "handball" if _by_hand(k) else "kick"
 			dur = maxf(dur, (HANDBALL_LEAD if how == "handball" else KICK_LEAD) * TEMPO)
 		if (DISPOSALS.has(nkind) or nkind == "inside50" or nkind == "clanger") \
 				and _restart(nk) == "open" and int(nev.get("side", -1)) == int((events[k] as Dictionary).get("side", -2)):
@@ -1336,7 +1468,8 @@ func _flight_ahead(who: int) -> Dictionary:
 
 ## A mark coming to `who`: the ball in flight to him in a beat he marks, how long until it
 ## reaches him (picture seconds), where it comes down, where it is now and how it comes (a high
-## or contested ball is taken overhead, a flatter one on the chest). {} otherwise.
+## or contested ball is taken overhead, a flatter one on the chest). "then" is where he handballs it
+## when he turns and gives it off in the same move (_turns). {} otherwise.
 func catch_due(who: int) -> Dictionary:
 	if _pi >= _phases.size() or str(_beat.get("kind", "")) != "mark":
 		return {}
@@ -1344,8 +1477,11 @@ func catch_due(who: int) -> Dictionary:
 	if str(p.get("t", "")) != "flight" or int(p.get("recv", -1)) != who:
 		return {}
 	var high: bool = float(p.get("apex", 0.0)) >= MARK_HIGH_APEX or bool(p.get("contest", false))
-	return {"how": "mark", "left": maxf(0.0, float(p["dur"]) - _pt) / TEMPO, "aim": p["to"],
+	var due := {"how": "mark", "left": maxf(0.0, float(p["dur"]) - _pt) / TEMPO, "aim": p["to"],
 			"from": ball["pos"], "h": 2.4 if high else 1.3}
+	if p.get("turn", false):
+		due["then"] = _loc(_next_real(int(_beat["k"])))
+	return due
 
 
 ## A centre bounce's phases: everyone to his centre bounce spot (the men the match had at the
@@ -1570,11 +1706,16 @@ const RUN_DOWN_AT := 0.8
 const RUN_DOWN_REACH := 1.8
 ## The longest a run-down chase may take (director seconds).
 const RUN_DOWN_MAX := 6.0
+## ...and how much longer when a take of the 3D view has begun (director seconds, lead_run_down).
+const RUN_DOWN_TAKE := 2.5
 
 
 ## One step of a run-down (_done "chase"): the carrier's pace for the tackler to reach him at the
 ## spot, the tackler flat out at his back. True when the take comes.
 func _run_down_step(p: Dictionary, tk: Dictionary, v: Dictionary) -> bool:
+	if p.has("take"):
+		# The 3D view's take is running the two of them in (lead_run_down): the tackle lands with it.
+		return float(p["take"]) <= 0.0 or _pt >= float(p["max"]) + RUN_DOWN_TAKE
 	var to: Vector2 = p["to"]
 	var vp: Vector2 = v["pos"]
 	var gap := vp.distance_to(tk["pos"])
@@ -1623,6 +1764,26 @@ func chasing_down() -> bool:
 	return str(p.get("t", "")) == "chase" and bool(p.get("chasing", false))
 
 
+## Whether the ball comes loose in the run-down under way (its event says where it comes to rest). Known
+## before the arms meet: the 3D view has a tackle of its own for it (Oval3DAnim._film_tackle).
+func run_down_spills() -> bool:
+	return chasing_down() and (events[int(_beat["k"])] as Dictionary).has("loose_to")
+
+
+## How far (m) the man being run down still is from the spot he is caught at.
+func run_down_left() -> float:
+	var p: Dictionary = _phases[_pi]
+	return (tokens[int(p["victim"])]["pos"] as Vector2).distance_to(p["to"])
+
+
+## The 3D view's take has the run-down's two men from here, and its tackle lands in `left` seconds of the
+## picture: the chase ends then, so the ball comes out as the picture shows it.
+## `up` is how long after it the take has both men on their feet, for one with a time of its own.
+func lead_run_down(left: float, up := TAKE_UP) -> void:
+	if chasing_down():
+		(_phases[_pi] as Dictionary).merge({"take": left, "take_up": up}, true)
+
+
 ## The phases of a tackle, event k: a chase (a run-down when MatchSim tags it "run_down"), then the
 ## event released and both men down.
 func _tackle_phases(k: int) -> Array:
@@ -1642,7 +1803,7 @@ func _tackle_phases(k: int) -> Array:
 		chase.merge({"run_down": true, "to": _loc(k), "max": RUN_DOWN_MAX}, true)
 	return [chase,
 			{"t": "emit", "log": true},
-			{"t": "down", "who": tk, "victim": victim, "dur": 0.55}]
+			{"t": "down", "who": tk, "victim": victim, "dur": 0.55, "spills": chase.has("run_down") and ev.has("loose_to")}]
 
 
 ## A blocked kick: the defender reaches the boot, the ball spills and both
@@ -2187,7 +2348,7 @@ func _clanger_phases(k: int) -> Array:
 				{"t": "emit", "log": true}, {"t": "fumble", "dur": 0.35, "along": e}]
 	if out.is_empty() and d > 1.0:
 		var pk := _prev_real(k)
-		var hb := pk >= 0 and str((events[pk] as Dictionary).get("kind", "")) == "handball"
+		var hb := _by_hand(pk)
 		var shape := _flight_shape("handball" if hb and d < 18.0 else "kick", d)
 		out.append({"t": "flight", "to": loc, "dur": shape.x, "apex": shape.y, "recv": e})
 	out += [{"t": "collect", "who": e, "max": 0.3}, {"t": "emit", "log": true},
@@ -2367,7 +2528,7 @@ func _loc(k: int) -> Vector2:
 		var px := x + (_ballup_pin[pk] as Vector2).x if pk >= 0 and _ballup_pin.has(pk) else x
 		p = Vector2(px, src.y + _rng.randf_range(-6.0, 6.0))
 	else:
-		var hb := pk >= 0 and str((events[pk] as Dictionary).get("kind", "")) == "handball"
+		var hb := _by_hand(pk)
 		var dy_raw := ry - src.y
 		var dy: float
 		if hb:
@@ -2559,7 +2720,13 @@ const TACKLE_FREE_REACH := 15.0
 
 ## Whether he is back on his feet from his last tackle (either man of it).
 func _on_feet(id: int) -> bool:
-	return time - float(tokens[id].get("tackle_t", -TAKE_UP)) >= TAKE_UP and not hurt.has(id)
+	return up_left(id) <= 0.0 and not hurt.has(id)
+
+
+## Director seconds until he is up from his last tackle: TAKE_UP after it, or as long as its take has him (lead_run_down).
+func up_left(id: int) -> float:
+	var t: Dictionary = tokens[id]
+	return float(t["tackle_t"]) + float(t.get("tackle_up", TAKE_UP)) - time if t.has("tackle_t") else 0.0
 
 
 
@@ -3331,6 +3498,7 @@ func _enter(p: Dictionary) -> void:
 		# The tapping ruck is the one _touch logs (the nearer); the other goes into the swat. Here,
 		# not in _touch, so the play is the same whether or not contacts are kept.
 		_ruck_lost(_nearest_ruck(ball["pos"]))
+	_turn_run(p)
 	match str(p["t"]):
 		"setup":
 			mode = str(p.get("mode", "centre"))
@@ -3439,6 +3607,7 @@ func _enter(p: Dictionary) -> void:
 					_contest(to, recv, 1.0)
 			var h0 := float(p.get("h0", 1.0 if int(ball["holder"]) >= 0 else float(ball["h"])))
 			_ball_flight(from, to, h0, float(p.get("h1", 1.0)), float(p.get("apex", 2.0)), dur)
+			ball["hand_to"] = recv if str(p.get("how", "")) == "handball" else -1
 			_struct_ball = to
 			mode = str(p.get("mode", "open"))
 			p["dur"] = dur
@@ -3576,13 +3745,25 @@ func _enter(p: Dictionary) -> void:
 			_busy[int(p["who"])] = true
 			_busy[int(p["victim"])] = true
 		"down":
+			var up := TAKE_UP
+			for q in _phases:
+				up = float((q as Dictionary).get("take_up", up))
 			for id in [int(p["who"]), int(p["victim"])]:
 				tokens[id]["down"] = float(p["dur"])
 				tokens[id]["tackle_t"] = time
+				tokens[id]["tackle_up"] = up
 				tokens[id]["vel"] = (tokens[id]["vel"] as Vector2) * 0.3
 			ball["mode"] = "dead"
 			ball["holder"] = -1
 			mode = "stoppage"
+			if p.get("spills", false):
+				# Knocked out of his hands at a full run it runs on from there, not once the two of them are
+				# down: to the same spot, there by the same time ("fumble" carries it on).
+				var dk := int(_beat["k"])
+				_rest_from_ball(dk)
+				ball["mode"] = "loose"
+				ball["decay"] = _loose_rate(dk)
+				ball["vel"] = (_rest_spot(dk) - (ball["pos"] as Vector2)) * _decay()
 		"pack":
 			mode = str(p.get("mode", "stoppage"))
 			var at2: Vector2 = p["at"]
@@ -3983,6 +4164,8 @@ func _done(p: Dictionary) -> bool:
 				MatchMotion.set_goal(tokens[int(p["who"])], p["snap_at"], 0.8, true)
 			return _pt >= float(p.get("dur", 0.0))
 		"flight":
+			if p.has("turn_h"):
+				_run_onto(p)
 			return _pt >= float(p["dur"])
 		"bounce", "throwup":
 			_ruck_run_in(p)
@@ -4334,6 +4517,7 @@ const TOSS_SPEED := 8.0
 func _ball_flight(from: Vector2, to: Vector2, h0: float, h1: float, apex: float, dur: float) -> void:
 	ball["mode"] = "flight"
 	ball["holder"] = -1
+	ball["hand_to"] = -1   # who a handball is to
 	ball["from"] = from
 	ball["to"] = to
 	ball["h0"] = h0

@@ -345,6 +345,8 @@ const MOVES_JSON := "res://assets/oval3d/moves_clips.moves.json"
 ## both rucks run in on ruck_win, the loser carries on into ruck_loss after the tap (director 2026-12-05).
 ## Private as the clips.
 const RUCK_JSON := "res://assets/oval3d/ruck_clips.moves.json"
+## The mark, turn and handball in one take, from the ball in his hands to the clip's end (MatchDirector.TURN_MOVE).
+const TURN_JSON := "res://assets/oval3d/mark_turn_clips.moves.json"
 ## Turns: a change of 70 to 110 degrees off his run plays the 90 clip, 135 and over the 180 clip; other
 ## angles keep the planted swing (director 2026-12-04).
 const TURN_90 := [deg_to_rad(70.0), deg_to_rad(110.0)]
@@ -384,7 +386,7 @@ static var moves_on := true
 static func moves() -> Dictionary:
 	if not _moves_read:
 		_moves_read = true
-		for file in [MOVES_JSON, RUCK_JSON]:
+		for file in [MOVES_JSON, RUCK_JSON, TURN_JSON]:
 			_read_moves(file)
 	return _moves if moves_on else NO_MOVE
 
@@ -551,6 +553,9 @@ static func _move_step(t: Dictionary, dt: float) -> void:
 		# He leaves it at the clip's own end speed (its last 0.1 s), not this step's sliver of a move.
 		var tail := 3.0 / float((_moves[name] as Dictionary)["fps"])
 		vel = (move_off(name, h, length) - move_off(name, h, length - tail)) / tail * float(m["rate"])
+		if not m.get("stay", false):
+			# He runs on out of it: the rest of this step at that speed, not half a step and a hitch.
+			pos += vel * maxf(0.0, dt - (length - c0) / float(m["rate"]))
 	if not bool(t.get("over_line", false)):
 		var clamped := clamp_to_oval(pos, 1.0)
 		if clamped != pos:
@@ -605,20 +610,26 @@ static func set_goal(t: Dictionary, goal: Vector2, urgency: float, immediate := 
 		t["urgency"] = urgency
 
 
-## One integration step of `dt` seconds.
-static func step(t: Dictionary, dt: float) -> void:
+## What runs down on a man whether he is on his feet or on the turf, over `dt` seconds: his read of the play (once he
+## has it, he heads for where it last sent him, set_goal) and the rest after his last start or stop.
+static func count_down(t: Dictionary, dt: float) -> void:
+	if t.has("move_rest"):
+		t["move_rest"] = float(t["move_rest"]) - dt
+		if float(t["move_rest"]) <= 0.0:
+			t.erase("move_rest")
 	if float(t["react_left"]) > 0.0:
 		t["react_left"] = float(t["react_left"]) - dt
 		if float(t["react_left"]) <= 0.0:
 			t["goal"] = t["pending"]
 			t["urgency"] = t["pending_urgency"]
+
+
+## One integration step of `dt` seconds.
+static func step(t: Dictionary, dt: float) -> void:
+	count_down(t, dt)
 	if float(t["air"]) > 0.0:
 		t["air"] = maxf(0.0, float(t["air"]) - dt)
 	_note_goal(t, dt)
-	if t.has("move_rest"):
-		t["move_rest"] = float(t["move_rest"]) - dt
-		if float(t["move_rest"]) <= 0.0:
-			t.erase("move_rest")
 	if t.has("move"):
 		# A move he is in plays out (director 2026-12-04: "Finish the move"), unless he is knocked
 		# down, leaves the turf or is held to a set pace.

@@ -11,7 +11,8 @@ repo, and the baked clips are private too (tools/epic_assets.sh).
 Source: 100STYLE (Ian Mason, Daniel Holden, Taku Komura: https://www.ianxmason.com/100style/),
 Creative Commons Attribution 4.0 ("For creative or commercial work please credit ... 'The
 100STYLE Dataset - Ian Mason'"). The BVH files never go in the repo; only the motion baked onto
-our own rig does (gait_clips.glb, made by ../injury/bake_injury_glb.py from OUT.blend).
+our own rig does. None of it is in the game since 2026-12-23, when the side-steps, the last of it, came from the
+bought pack too; the pack's clips go through the same steps (footlock.py has the recipe).
 START and FRAMES pick one whole gait cycle in the 60 fps take (gait_cycles.py finds them: a
 straight, steady stretch whose first and last poses match).
 
@@ -29,6 +30,7 @@ Then the cycle is made a loop:
   cycle, at 0), never frame by frame, so the hips keep their real rise and fall.
 :mirror swaps left and right (a side-step the other way).
 :avg takes his facing as the mean over the cycle (a take that is one whole closed loop).
+:side, with :avg, faces him square to the way he goes (a side-step whose hips turn towards it or away).
 :joints reads each bone's way from its joint to the next (a rig whose bone tails do not run along
 the limb, as the Mobility pack's).
 :move makes a one-off move (a start, stop or turn), not a loop: the hips' ground path and his facing,
@@ -108,6 +110,9 @@ def main():
         # :avg, a take that is one whole closed loop (the Mobility pack's): his facing is the
         # mean over the cycle, as the hips swing either side of it with each stride.
         avg = "avg" in opts
+        # :side, a side-step loop: he faces square to the way he goes, as the pack's own root does. His
+        # hips turn towards it or away from it all through the loop, so they do not say (with :avg).
+        side = "side" in opts
         joints = "joints" in opts
         move = "move" in opts
         before = set(bpy.data.objects)
@@ -152,6 +157,11 @@ def main():
                 v = facing(f0 + k)
                 fa += v if v.dot(ref) > 0.0 else -v   # the toe can point back mid-stride
             fa = flat(fa)
+            if side:
+                go = flat(hips_at(f1) - hips_at(f0))
+                sq = Vector((-go.y, go.x, 0.0))
+                print(f"  {name}: hips {math.degrees(math.acos(max(-1.0, min(1.0, abs(sq.dot(fa)))))):.0f} deg off square to his way")
+                fa = sq if sq.dot(fa) > 0.0 else -sq
             fb = fa
         yaw0 = math.atan2(fa.y, fa.x)
         dyaw = math.atan2(fa.x * fb.y - fa.y * fb.x, fa.dot(fb))
@@ -185,11 +195,16 @@ def main():
                         y += math.pi
                 raw_y.append(y)
             kk = int(round(0.15 * src_fps))
-            def smooth(a, i):
+            def smooth(a, i, even=False):
                 lo, hi = max(0, i - kk), min(len(a), i + kk + 1)
+                if even:
+                    # No more frames before than there are after: a start runs to the take's last frame,
+                    # and with none after to match, its last 4 lagged his hips by up to 0.45 m. The match
+                    # put him back there in one frame as the clip ended (2026-12-23).
+                    lo = max(lo, 2 * i - (len(a) - 1))
                 return sum(a[lo:hi]) / (hi - lo)
-            sm_x = [smooth([p[0] for p in raw_p], i) for i in range(len(raw_p))]
-            sm_y = [smooth([p[1] for p in raw_p], i) for i in range(len(raw_p))]
+            sm_x = [smooth([p[0] for p in raw_p], i, True) for i in range(len(raw_p))]
+            sm_y = [smooth([p[1] for p in raw_p], i, True) for i in range(len(raw_p))]
             sm_w = [smooth(raw_y, i) for i in range(len(raw_y))]
             def path_at(fr):
                 x = min(max(fr - ta, 0.0), len(sm_x) - 1.0)
@@ -326,14 +341,16 @@ def main():
                 if dq.w < 0.0:
                     dq.negate()   # the short way round
                 Ls[t] = (loc + (first[t][0] - last[t][0]) * u, rot @ Quaternion().slerp(dq, u))
-        # Key every frame but the last (it is the first again: the loop plays LOOP_LINEAR).
+        # Key every frame. A loop's last is its first again: the match plays the clip to its end and
+        # goes on from 0 in the same instant, so without that key it skipped a slice of every stride
+        # (2026-12-23). A move's last is only a spare copy, never keyed.
         # Each bone's quaternion kept on one side (q and -q are the same turn), so no key reads as
         # a near 360 degree swing to whatever blends between them.
         for i in range(1, len(frames_L)):
             for t, (loc, rot) in frames_L[i].items():
                 if rot.dot(frames_L[i - 1][t][1]) < 0.0:
                     frames_L[i][t] = (loc, -rot)
-        for i, Ls in enumerate(frames_L[:-1]):
+        for i, Ls in enumerate(frames_L[:-1] if move else frames_L):
             for t, (loc, rot) in Ls.items():
                 pb = rig.pose.bones[t]
                 pb.rotation_mode = "QUATERNION"
@@ -364,7 +381,7 @@ def main():
         zs_sorted = sorted(zs)
         z = zs_sorted[len(zs) // 2]
         pel = rig.pose.bones["pelvis"]
-        for i in range(n):
+        for i in range(n if move else n + 1):
             sc.frame_set(i + 1)
             local_dir = pel.bone.matrix_local.inverted().to_3x3() @ rw3_inv @ Vector((0, 0, -z))
             pel.location = pel.location + local_dir

@@ -70,11 +70,11 @@ Each success has its failure (study §2.5). Left-footers use a mirror that swaps
 | kick (pass, inside 50, rebound) | drop punt from a run and from a stand, long and short | shank, kicked off the side | kick_on_run 01-04, drop_punt_02, drop_punt_ablett_side, mark_and_kick_jog_01, drop_punt_short_01, drop_punt_run_01 (and its left-foot mirror) | A |
 | set shot (goal, behind) | walk back, run-up, drop punt | miss wide | none | B |
 | snap, banana, torpedo, grubber, soccer off the ground | one each | | snap_ablett_01, banana_ablett_01-02, dribble_ablett_01 | B |
-| handball | from a stand, on the run, receiving one | fumbled | handball_on_run_01 | A |
+| handball | from a stand, on the run, receiving one | fumbled | handball_on_run_01, handball_stand_01, handball_jog_01 (not played yet) | A |
 | ground ball, gather | standing, running, turning 90 | knock-on, fumble | ground_ball_01, _04, _run_01, _run_grimes_01 | A |
 | mark | chest, overhead, on the lead, intercept | dropped chest, dropped overhead | chest_mark_02, overhead_mark_01, dive_finals_01 | A |
 | pack (contested mark) | pack of 3-4 going up together, one marks | spilled to the ground | none | A |
-| speccy | a ride on a back, front and side | spilled speccy | one test pair, not in the game (2026-12-06; see 3D_INVENTORY.md, Animation) | C |
+| speccy | a ride on a back, front and side | spilled speccy | speccy_back (Kysaiah Pickett's, off footage, 2026-12-23): on the players, nothing plays it yet | C |
 | smother | arms over a kick | | none | B |
 | spoil | punched from behind | | spoil_rance_01 | B |
 | kick-in | from the square, play on and short | | none | B |
@@ -83,7 +83,7 @@ Each success has its failure (study §2.5). Left-footers use a mirror that swaps
 
 | Sim event | Pairs and branches | Have | Order |
 |---|---|---|---|
-| tackle | front, side, behind × lead foot; branches: holding the ball, held to a ball-up, ball knocked loose, fended off | 12 tackle clips (6 pairs: behind, left, right; GASP) | A |
+| tackle | front, side, behind × lead foot; branches: holding the ball, held to a ball-up, ball knocked loose, fended off | 12 tackle clips (6 pairs: behind, left, right; GASP); fended off: fend_off_01 (off footage, 2026-12-23), on the players, nothing plays it yet and the defender has no landing | A |
 | pressure | chase, arms out, a corralling run | none | B |
 | bump, shepherd | bump, shepherd for a teammate | bump_contest_01, bump_finals_01 | B |
 | ruck (centre bounce, ball-up, throw-in) | run-up and leap, tap forward, to either side, grab, jostle before the bounce | ruck_jump_01 | A |

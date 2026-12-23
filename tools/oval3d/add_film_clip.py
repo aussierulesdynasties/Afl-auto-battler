@@ -3,14 +3,17 @@
 
   python tools/oval3d/add_film_clip.py CLIP.glb CLIP.json assets/oval3d/ball_clips.glb assets/oval3d/clip_balls.json
 
-- The clips already in ball_clips.glb are copied key for key; one of the same name is replaced.
+- The clips already in ball_clips.glb are copied key for key; one of the same name is replaced. A file that is
+  not there yet (assets/oval3d/handball_clips.glb was) starts as the film clip's skeleton with no clip in it.
 - The game reads a clip's travel off the pelvis, the Root bone still, starting at the origin facing +z. The film
   clip carries it on the Root in the film's own directions: the Root's track is folded into the pelvis and the
   whole clip turned and moved, nothing else is touched (every bone is checked against the film clip afterwards).
+  Which way he faces is read off his hips at the first frame, or given in the .json as "faces" [x, y]: on the
+  run his hips swing with each stride, so there it is the way he runs.
 - clip_balls.json gets the filmed ball, one row a frame, each [x, y, z, long axis x, y, z]:
     held   in the frame of the hand that lets it go, from the clip's start to its last frame in that hand
-    drop   in the figure's space, from that frame to the boot
-    yaw    the way the ball leaves the boot, radians to his left of the way he faces at the clip's start
+    drop   in the figure's space, from that frame to the boot (a handball, hit in that hand: the one frame)
+    yaw    the way the ball leaves the boot or fist, radians to his left of the way he faces at the clip's start
 The same move off the other foot, a clip already in ball_clips.glb seen in a mirror (it and its filmed ball):
 
   python tools/oval3d/add_film_clip.py --mirror NAME NEW_NAME assets/oval3d/ball_clips.glb assets/oval3d/clip_balls.json
@@ -19,6 +22,7 @@ Then run dump_clip_bones.gd and clip_markers.py for the clip's moments, and publ
 (tools/epic_assets.sh, docs/EPIC_ASSETS.md): it is on the MetaHuman skeleton.
 """
 import json
+import os
 import struct
 import sys
 
@@ -126,6 +130,20 @@ class Blob:
         return self.seen[key]
 
 
+def skeleton(film, fb):
+    """The film clip's own skeleton and nothing else, to start a clip file with."""
+    j = json.loads(json.dumps(film))
+    skin = j["skins"][0]
+    acc = j["accessors"][skin["inverseBindMatrices"]]
+    at = j["bufferViews"][acc["bufferView"]].get("byteOffset", 0) + acc.get("byteOffset", 0)
+    size = acc["count"] * 64
+    skin["inverseBindMatrices"] = 0
+    j["accessors"] = [dict(acc, bufferView=0, byteOffset=0)]
+    j["bufferViews"] = [{"buffer": 0, "byteOffset": 0, "byteLength": size}]
+    j["animations"] = []
+    return j, fb[at:at + size]
+
+
 def write_balls(path, name, ball):
     try:
         balls = json.load(open(path))
@@ -211,8 +229,8 @@ def main():
     if sys.argv[1] == "--mirror":
         return mirror(*sys.argv[2:6])
     film_glb, film_json, clips_glb, balls_json = sys.argv[1:5]
-    clips, cb = load(clips_glb)
     film, fb = load(film_glb)
+    clips, cb = load(clips_glb) if os.path.exists(clips_glb) else skeleton(film, fb)
     info = json.load(open(film_json))
     name, fps = info["clip"], info["fps"]
     anim = next(x for x in film["animations"] if x["name"] == name)
@@ -221,12 +239,15 @@ def main():
     n = max(film["accessors"][s["input"]]["count"] for s in anim["samplers"])
     was = pose(film, fb, name, n)
 
-    # Turned to face +z at the first frame (hip to hip: his left is +x), moved to start at the origin.
+    # Turned to face +z at the first frame (hip to hip: his left is +x; or "faces"), moved to start at the origin.
     root = nodes[at["Root"]]
     root_at, root_turn = np.array(root.get("translation", [0, 0, 0.0])), mat(np.array(root["rotation"])[None])[0]
     hips, hips_turn = was["pelvis"]
     side = hips_turn[0] @ (np.array(nodes[at["thigh_l"]]["translation"]) - np.array(nodes[at["thigh_r"]]["translation"]))
     a = np.arctan2(side[2], side[0])
+    if "faces" in info:
+        x, y = info["faces"]
+        a = -np.arctan2(x, -y)
     turn = np.array([[np.cos(a), 0, np.sin(a)], [0, 1, 0], [-np.sin(a), 0, np.cos(a)]])
     start = np.array([hips[0, 0], 0, hips[0, 2]])
     new = {
