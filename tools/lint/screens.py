@@ -53,10 +53,15 @@ COLOUR_CUES = {
     "MergerCutScene.gd": [
         ["UiKit.BAD if marked", "a line is drawn through his name and his button says Keep", 1],
     ],
+    "CoachParts.gd": [
+        ["return UiKit.BAD", "the word beside it: Ready to walk", 1],
+        ["UiKit.GOOD if v >= Council.LOYAL_LINE", "the word beside it: Loyal to you", 1]],
     "CoachingScene.gd": [
-        ["part[1] == \"hot\"", "the heading: In good form / In poor form", 1],
-        ["state in [\"Very secure\", \"Secure\"]", "the job security word", 1],
-        ["UiKit.TEXT if state == \"Stable\"", "the job security word", 1]],
+        ["\"WinLine\", \"up\", UiKit.GOOD", "the headings: How we win / How we get beaten", 1],
+        ["\"hot\", \"up\", UiKit.GOOD", "the headings: In good form / In poor form", 1],
+        ["UiKit.TEXT if room >= 0 else UiKit.BAD", "under the cap / over the cap", 1],
+        ["UiKit.GOOD if at >= 3", "the job security word itself", 1]],
+    "StaffScene.gd": [["\"Broken_\", UiKit.BAD]", "the line says You broke a promise to him", 1]],
     "DraftScene.gd": [
         ["Traits.is_bad(str(t))", "the weakness mark", 1],
         ["\"On our list\"", "On our list, pick N", 1],
@@ -76,6 +81,7 @@ COLOUR_CUES = {
         ["UiKit.BAD if passes", "will pass / has a spot, under the figure", 1]],
     "DraftTradeSheet.gd": [["UiKit.GOOD if yes and not empty", "the club's answer in words, over the gauge's Says yes", 1]],
     "HubScene.gd": [
+        ["UiKit.BAD if v.get_child_count() == 0", "the line says where the board stands and what it wants", 1],
         ["UiKit.TEXT if ok else UiKit.BAD", "the medical panel line says cleared / not cleared", 1],
         ["\"You have retired\" if retired", "You have retired / You have been sacked", 1],
         ["UiKit.BAD if hurt", "the note names the injury", 2],

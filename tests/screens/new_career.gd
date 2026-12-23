@@ -19,7 +19,7 @@ static func pick_year(t: SceneTree, id := "2026") -> String:
 
 ## The Start row: "redraft" (League redraft) or "real" (Real lists).
 static func pick_start(t: SceneTree, key: String) -> String:
-	var b := S.find(t, "StartMode_" + key)
+	var b := option(t, "StartMode", key)
 	if b == null:
 		return "no StartMode_%s" % key
 	_into_view(b)
@@ -49,6 +49,29 @@ static func _into_view(c: Control) -> void:
 		(p as ScrollContainer).ensure_control_visible(c)
 
 
+## On a phone the form's steps take turns: this opens the one that holds `c`, as its tab does. What
+## a step holds is in the tree whether the step shows or not. On a wide window's two pages several steps share a tab.
+static func turn_to(t: SceneTree, c: Node) -> void:
+	var step := c
+	while step != null and not str(step.name).begins_with("Step_"):
+		step = step.get_parent()
+	if step == null or (step as Control).visible:
+		return
+	var id := str(step.name).trim_prefix("Step_")
+	var tab := S.find(t, "StepTab_" + id) as Button
+	if tab == null:
+		tab = S.find(t, "StepTab_" + ("challenge" if id == "difficulty" else "league")) as Button
+	if tab != null:
+		tab.pressed.emit()
+
+
+## A part of the form by name. Unless `hidden` is true its step is opened first.
+static func _part(t: SceneTree, name: String, under: Node, hidden: bool) -> Control:
+	if not hidden:
+		turn_to(t, S.find(t, name, under, true))
+	return S.find(t, name, under, hidden)
+
+
 # --- The setup form: getters ----------------------------------------------------
 
 static func setup_form(t: SceneTree, under: Node = null, hidden := false) -> Control:
@@ -59,9 +82,15 @@ static func setup_title(t: SceneTree, under: Node = null) -> Control:
 	return S.find(t, "SetupTitle", under)
 
 
-## The form's year line ("Starts in 2026") and how it was got.
+## The season the career starts in, on number plates beside the title ("" when there is none), and
+## what plays out before it.
 static func setup_year(t: SceneTree, under: Node = null, hidden := false) -> Control:
 	return S.find(t, "SetupYear", under, hidden)
+
+
+static func setup_year_words(t: SceneTree, under: Node = null) -> String:
+	var plates := setup_year(t, under)
+	return str(plates.get("words")) if plates != null else ""
 
 
 static func setup_year_note(t: SceneTree, under: Node = null, hidden := false) -> Control:
@@ -95,18 +124,27 @@ static func year(t: SceneTree, id: String, under: Node = null, hidden := false) 
 ## A choice row's option and its note, by the row's prefix: "StartMode",
 ## "Challenge", "Goal", "BoardPatience", "RivalRecruiting", "Tutorials",
 ## "Controversies", "Supplements", "Canberra", "Prospect", "ForgedClub".
-## e.g. option(t, "Challenge", "rebuild") is Challenge_rebuild.
+## e.g. option(t, "Challenge", "rebuild") is Challenge_rebuild. Its step is opened first on a phone,
+## unless `hidden` is true.
 static func option(t: SceneTree, prefix: String, key: String, under: Node = null, hidden := false) -> Control:
-	return S.find(t, "%s_%s" % [prefix, key], under, hidden)
+	return _part(t, "%s_%s" % [prefix, key], under, hidden)
 
 
+## What the picked answer means: the line on its card, or the list of facts under a yes or no. Fetch
+## it again after a pick.
 static func option_note(t: SceneTree, prefix: String, under: Node = null, hidden := false) -> Control:
-	return S.find(t, prefix + "Note", under, hidden)
+	return _part(t, prefix + "Note", under, hidden)
+
+
+## The words of option_note, a list's facts a line each ("2030: Canberra join …"); "" when there is none.
+static func note_text(t: SceneTree, prefix: String, under: Node = null, hidden := false) -> String:
+	var note := option_note(t, prefix, under, hidden)
+	return str(note.get("text")) if note != null else ""
 
 
 ## The Forge-made club's row ("Bring <club>" / "Not this time").
 static func forged_row(t: SceneTree, under: Node = null, hidden := false) -> Control:
-	return S.find(t, "ForgedClub", under, hidden)
+	return _part(t, "ForgedClub", under, hidden)
 
 
 static func start_button(t: SceneTree, under: Node = null, hidden := false) -> Control:
@@ -138,7 +176,7 @@ static func sim_ahead_confirm_button(t: SceneTree, under: Node = null) -> Contro
 ## pick_option(t, "Challenge", "rebuild"), pick_option(t, "ForgedClub", "in").
 static func pick_option(t: SceneTree, prefix: String, key: String) -> String:
 	var what := "%s_%s" % [prefix, key]
-	var b := S.find(t, what)
+	var b := option(t, prefix, key)
 	if b == null:
 		return "no " + what
 	_into_view(b)

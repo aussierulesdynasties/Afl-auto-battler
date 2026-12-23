@@ -16,10 +16,18 @@ extends Control
 ## Sent when the night is left: Back, or Done on the results sheet.
 signal closed
 
-## The results sheet's column on a wide screen.
-const MAX_W := 520.0
-## The margin round the sheet.
-const PAD := 16.0
+## The results sheet's column on a wide screen: the season pages' own.
+const PAGE_W := 1190.0
+## A window this wide stands the team beside the winners.
+const SPLIT_W := 700.0
+## A trophy on the results sheet: a phone's, and the least and the most a wide screen's is.
+const ART := [64.0, 52.0, 96.0]
+## What the results sheet's title, headings and Done take of a wide window's height.
+const FRAME_H := 176.0
+## The winners' share of a wide screen's results page; the All-Australian team has the rest.
+const WON_SHARE := 0.45
+## Done's width on a wide screen.
+const DONE_W := 240.0
 ## The four lines of the All-Australian team, each with the slots it holds.
 const TEAM_LINES := [["Defence", ["DEF"]], ["Midfield and ruck", ["RUCK", "MID"]],
 		["Forwards", ["FWD"]], ["Interchange", ["BENCH"]]]
@@ -34,8 +42,12 @@ var beats_list: Array = []
 var index := 0
 ## The beat on screen, or null on the results sheet.
 var beat: AwardBeat
-## The results sheet once it is up, else null.
+## The results sheet once it is up, else null, and what is laid out on it.
 var results: Control
+var _sheet: BoxContainer
+var _foot: HBoxContainer
+## Player profiles opened from the results sheet, the last on top.
+var _sheets: Array = []
 
 
 # --- When the night is on ----------------------------------------------------
@@ -79,8 +91,8 @@ static func awards_for(y: int) -> Dictionary:
 # --- What each beat shows -------------------------------------------------------
 ## Every beat of season `y`'s night, in order. An award beat: {kind "award",
 ## award, art, club, name, num (-1 for none), post (after the number), unit,
-## line, ours}. The finale: {kind "team", award, art, lines [[heading, rows]],
-## captains, ours_line}.
+## line, ours}. The finale: {kind "team", award, art, lines [[heading, rows]], ours_line}
+## (a row says who captains the team: captain, vice).
 static func beats(y: int) -> Array:
 	var aw := awards_for(y)
 	var out: Array = []
@@ -98,7 +110,8 @@ static func beats(y: int) -> Array:
 		var n := int((gf.get("counts", {}) as Dictionary).get(k, 0)) if k != "" else -1
 		var unit := "" if k == "" else str(Awards.FIST_WORDS[k][0 if n == 1 else 1])
 		var how := Awards.golden_fist_line(gf)
-		var line := "" if how == "" else "A %s defender: %s." % [Awards.golden_fist_path(gf).to_lower(), how]
+		var kind := Awards.golden_fist_path(gf).to_lower()
+		var line := "" if how == "" else "%s %s defender: %s." % ["An" if kind.left(1) in "aeiou" else "A", kind, how]
 		out.append(_player_beat(Awards.golden_fist_name(y), "golden_fist", gf, n, unit, line))
 	var rs := _first(aw.get("rising_star", []))
 	if not rs.is_empty():
@@ -135,9 +148,12 @@ static func _coach_beat(y: int) -> Dictionary:
 		post = "-%d" % int(row.get("l", 0))
 		if int(row.get("d", 0)) > 0:
 			post += "-%d" % int(row["d"])
+	# One without a name of his own is "the Geelong coach": a capital where it stands as a name.
+	var who := str(e.get("name", ""))
 	return {"kind": "award", "award": "Coach of the Year", "art": "coach_of_the_year", "club": club,
-			"name": str(e.get("name", "")), "num": num, "post": post,
-			"unit": "" if num < 0 else "home-and-away record", "line": str(e.get("line", "")),
+			"name": who.left(1).to_upper() + who.substr(1), "num": num, "post": post,
+			"unit": "" if num < 0 else "home-and-away record", "unit_short": "" if num < 0 else "home and away",
+			"line": str(e.get("line", "")),
 			"ours": false, "you": bool(e.get("you", false))}
 
 
@@ -153,26 +169,19 @@ static func _player_beat(award: String, art: String, row: Dictionary, num: int, 
 			"line": line, "ours": ours}
 
 
-## The All-Australian finale: the team in its four lines, the captain and
-## vice-captain (a line each), and how many of ours were picked.
+## The All-Australian finale: the team in its four lines, and how many of ours were picked.
 static func _team_beat(team: Array) -> Dictionary:
 	var lines: Array = []
 	for tl in TEAM_LINES:
 		var rows: Array = team.filter(func(r: Variant) -> bool: return (tl[1] as Array).has(str((r as Dictionary).get("slot", ""))))
 		if not rows.is_empty():
 			lines.append([tl[0], rows])
-	var parts: Array = []
-	for pair in [["captain", "Captain"], ["vice", "Vice-captain"]]:
-		for r in team:
-			if bool((r as Dictionary).get(pair[0], false)):
-				parts.append("%s: %s, %s" % [pair[1], GameState.award_name(r), GameDB.club_name(str(r.get("club", "")))])
-				break
 	var ours_line := ""
 	if GameState.my_club != "":
 		var n := team.filter(func(r: Variant) -> bool: return str((r as Dictionary).get("club", "")) == GameState.my_club).size()
 		ours_line = "None of ours selected." if n == 0 else "%d of ours selected." % n
 	return {"kind": "team", "award": "All-Australian team", "art": "all_australian", "lines": lines,
-			"captains": "\n".join(parts), "ours_line": ours_line}
+			"ours_line": ours_line}
 
 
 ## The first of an award's rows, or {} when nobody won it.
@@ -257,7 +266,7 @@ func _show(i: int) -> void:
 	index = i
 	if is_instance_valid(beat):
 		beat.queue_free()
-	beat = AwardBeat.make(beats_list[i], year)
+	beat = AwardBeat.make(beats_list[i], year, i + 1, beats_list.size())
 	beat.next.connect(_next)
 	beat.skip.connect(_results)
 	add_child(beat)
@@ -293,12 +302,25 @@ func _results() -> void:
 	results = _results_sheet()
 	add_child(results)
 	results.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_lay_out()
+	results.resized.connect(_lay_out, CONNECT_DEFERRED)
 
 
-## Back: the night is left where it is; true, it was handled.
+## Back: a player's profile over the results sheet closes; else the night is left where it
+## is. True, it was handled.
 func handle_back() -> bool:
+	while not _sheets.is_empty():
+		var top = _sheets.pop_back()  # untyped: a freed sheet must not error here
+		if is_instance_valid(top) and not top.is_queued_for_deletion():
+			top.queue_free()
+			return true
 	leave()
 	return true
+
+
+## Keeps a player's profile opened from the results sheet, so Back closes it first.
+func open_sheet(sheet: Control) -> void:
+	_sheets.append(sheet)
 
 
 ## Leaves the night (Back, Done).
@@ -309,8 +331,8 @@ func leave() -> void:
 
 
 # --- The results sheet ------------------------------------------------------------
-## One page, scrolling if it must: the year's heading, each award with its
-## winner and number, the team in its four lines with the captains, and Done.
+## One page, scrolling if it must: the year's heading, each award's trophy with its winner
+## and his number, the team in its four lines, and Done.
 func _results_sheet() -> Control:
 	var page := Control.new()
 	page.name = "AwardsNightResults"
@@ -320,75 +342,125 @@ func _results_sheet() -> Control:
 	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	page.add_child(bg)
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var col := UiKit.vbox(UiKit.Space.LOOSE)
+	if GameDB.clubs.has(GameState.my_club):
+		page.add_child(ClubBackdrop.new().setup(GameState.my_club))
+	var margin := MarginContainer.new()
+	page.add_child(margin)
+	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	UiKit.apply_insets(margin, UiKit.Space.PAD)
+	var col := UiKit.vbox(UiKit.Space.PAD)
 	col.name = "ResultsColumn"
-	var head := UiKit.heading("%d AFL Awards" % year, UiKit.H1)
-	head.name = "ResultsTitle"
-	col.add_child(head)
-	var any := false
-	for b in beats_list:
-		var d: Dictionary = b
-		any = true
-		if str(d.get("kind", "")) == "team":
-			col.add_child(_team_block(d))
-		else:
-			col.add_child(_award_row(d))
-	if not any:
-		col.add_child(UiKit.lbl("No awards were presented this season.", UiKit.BODY, UiKit.MUTED))
-	var sc := UiKit.scroll(col)
+	margin.add_child(col)
+	var bar := UiKit.top_bar("%d AFL Awards" % year, false)
+	bar.custom_minimum_size.y = 44
+	(bar.find_children("*", "Label", true, false)[0] as Label).name = "ResultsTitle"
+	col.add_child(bar)
+	_sheet = BoxContainer.new()
+	_sheet.name = "Results"
+	_sheet.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var sc := UiKit.scroll(_sheet)
 	sc.name = "ResultsScroll"
-	page.add_child(sc)
+	col.add_child(sc)
 	var done := UiKit.btn("Done", UiKit.NAME, true)
 	done.name = "AwardsNightDone"
 	done.custom_minimum_size.y = 48
 	UiKit.feel(done, "main")
 	done.pressed.connect(leave)
-	page.add_child(done)
-	var place := func() -> void:
-		# Left the night the frame the sheet opened (Back after Skip): nothing to place.
-		if not is_instance_valid(page) or page.is_queued_for_deletion():
-			return
-		var w := page.size.x
-		var cw := minf(w, MAX_W) - 2.0 * PAD
-		var x := (w - cw) / 2.0
-		done.position = Vector2(x, page.size.y - PAD - 48.0)
-		done.size = Vector2(cw, 48.0)
-		sc.position = Vector2(x, PAD)
-		sc.size = Vector2(cw, maxf(0.0, page.size.y - 3.0 * PAD - 48.0))
-		col.custom_minimum_size.x = cw - float(UiKit.SCROLL_RAIL)
-	page.resized.connect(place)
-	place.call_deferred()
+	_foot = UiKit.hbox(0)
+	_foot.name = "ResultsFoot"
+	_foot.alignment = BoxContainer.ALIGNMENT_END
+	_foot.add_child(done)
+	col.add_child(_foot)
 	return page
 
 
-## One award on the results sheet: the award's name, then the winner in his
-## club's ink with his club and number.
-func _award_row(d: Dictionary) -> Control:
-	var v := UiKit.vbox(UiKit.Space.TIGHT)
-	v.name = "Result_" + str(d.get("art", ""))
-	v.add_child(UiKit.lbl(str(d.get("award", "")), UiKit.SECONDARY, UiKit.MUTED))
-	var club := str(d.get("club", ""))
-	var name := UiKit.lbl(str(d.get("name", "")), UiKit.NAME, UiKit.club_name_colour(UiKit.club_ink(club)), true)
-	name.name = "Winner"
-	v.add_child(name)
-	var facts: Array = [GameDB.club_name(club)]
-	if int(d.get("num", -1)) >= 0:
-		var fig := "%d%s" % [int(d["num"]), str(d.get("post", ""))]
-		facts.append(fig if str(d.get("unit", "")) == "" else "%s %s" % [fig, str(d["unit"])])
-	v.add_child(UiKit.lbl(" · ".join(facts), UiKit.SECONDARY, UiKit.TEXT))
+## Whether the window has room for the team beside the winners.
+func wide() -> bool:
+	return UiKit.view_width(self) >= SPLIT_W
+
+
+## The width the results sheet has to lay itself out in, beside its scroll bar.
+func content_width() -> float:
+	var safe := ScreenLayout.safe_insets()
+	return minf(UiKit.view_width(self) - safe.x - safe.z - UiKit.Space.PAD * 2.0 - StatsLadder.BAR_GUTTER, PAGE_W)
+
+
+## The winners and the team laid out for the window: side by side on a wide screen, the team
+## under the winners on a phone.
+func _lay_out() -> void:
+	if not is_instance_valid(_sheet) or _sheet.is_queued_for_deletion():
+		return
+	UiKit.clear(_sheet)
+	# Done across a phone, at the right end of a wide screen's page.
+	var done := _foot.get_child(0) as Control
+	_foot.custom_minimum_size.x = content_width() if wide() else 0.0
+	_foot.size_flags_horizontal = Control.SIZE_SHRINK_CENTER if wide() else Control.SIZE_FILL
+	done.custom_minimum_size.x = DONE_W if wide() else 0.0
+	done.size_flags_horizontal = Control.SIZE_SHRINK_END if wide() else Control.SIZE_EXPAND_FILL
+	_sheet.vertical = not wide()
+	_sheet.alignment = BoxContainer.ALIGNMENT_CENTER if wide() else BoxContainer.ALIGNMENT_BEGIN
+	_sheet.add_theme_constant_override("separation", UiKit.Space.GUTTER if wide() else UiKit.Space.LOOSE)
+	var won := beats_list.filter(func(d: Dictionary) -> bool: return str(d.get("kind", "")) != "team")
+	var team := beats_list.filter(func(d: Dictionary) -> bool: return str(d.get("kind", "")) == "team")
+	if beats_list.is_empty():
+		_sheet.add_child(UiParts.nothing_yet("Awards night", "No awards were presented this season.",
+				UiKit.view_height(self) - FRAME_H * UiKit.text_scale, "AwardsEmpty"))
+		return
+	var w := content_width()
+	var team_w := w
+	if wide() and not won.is_empty() and not team.is_empty():
+		var both := w - UiKit.Space.GUTTER
+		w = floorf(both * WON_SHARE)
+		team_w = both - w
+	var side: float = ART[0]
+	if wide():
+		var each := (UiKit.view_height(self) - FRAME_H * UiKit.text_scale) / maxi(1, won.size())
+		side = clampf(floorf(each - UiKit.GAP - UiKit.Space.PAD * 2.0), ART[1], ART[2])
+	if not won.is_empty():
+		var v := _column("Winners" if wide() else "", w)
+		for d in won:
+			v.add_child(_award_card(d, w, side))
+		_sheet.add_child(v)
+	for d in team:
+		_sheet.add_child(_team_block(d, team_w))
+
+
+## A column of the results sheet `w` px wide under its heading ("": none).
+func _column(head: String, w: float) -> VBoxContainer:
+	var v := UiKit.vbox(UiKit.GAP)
+	v.custom_minimum_size.x = w if wide() else 0.0
+	if head != "":
+		v.add_child(UiKit.section(head))
 	return v
 
 
-## The All-Australian team on the results sheet: each line with its names in
-## their clubs' ink, ours bold, then the captains and how many are ours.
-func _team_block(d: Dictionary) -> Control:
-	var v := UiKit.vbox(UiKit.Space.TIGHT)
+## One award on the results sheet: its trophy, the award, the winner and his club, and his
+## number over what it counts. A tap opens his profile.
+func _award_card(d: Dictionary, w: float, side: float) -> Control:
+	var num := int(d.get("num", -1))
+	var b := StatsAwards._honour(self, str(d.get("award", "")), d, "" if num < 0 else "%d%s" % [num, str(d.get("post", ""))],
+			str(d.get("unit_short", d.get("unit", ""))), str(d.get("art", "")), false, side, "", w)
+	b.name = "Result_" + str(d.get("art", ""))
+	b.find_child("Name", true, false).name = "Winner"
+	return b
+
+
+## The All-Australian team on the results sheet: each line with its men in their clubs'
+## colours, as large as a wide screen has the height for, and how many are ours.
+func _team_block(d: Dictionary, w: float) -> Control:
+	var v := _column(str(d.get("award", "")), w)
 	v.name = "Result_all_australian"
-	v.add_child(UiKit.lbl(str(d.get("award", "")), UiKit.SECONDARY, UiKit.MUTED))
-	for ln in d.get("lines", []):
-		v.add_child(AwardBeat.team_line(str(ln[0]), ln[1], false))
-	if str(d.get("captains", "")) != "":
-		v.add_child(UiKit.lbl(str(d["captains"]), UiKit.SECONDARY, UiKit.TEXT))
-	if str(d.get("ours_line", "")) != "":
-		v.add_child(UiKit.lbl(str(d["ours_line"]), UiKit.SECONDARY, UiKit.TEXT, true))
+	v.add_theme_constant_override("separation", UiKit.Space.PAD)
+	var lines: Array = d.get("lines", [])
+	var ours := str(d.get("ours_line", ""))
+	var fs := UiKit.NAME
+	if wide():
+		var tall := UiKit.view_height(self) - FRAME_H * UiKit.text_scale
+		if ours != "":
+			tall -= ceilf(UiKit.BOLD.get_height(UiKit.px(UiKit.NAME))) + UiKit.Space.PAD
+		fs = AwardBeat.team_size(lines, Vector2(w, tall), UiKit.Space.PAD)
+	for ln in lines:
+		v.add_child(AwardBeat.team_line(str(ln[0]), ln[1], w, 0.0, false, fs))
+	if ours != "":
+		v.add_child(UiKit.lbl(ours, UiKit.NAME, StatsSide.mine_ink(), true))
 	return v

@@ -374,6 +374,11 @@ static func captain(t: SceneTree, under: Node = null) -> Control:
 	return S.find(t, "Captain", under)
 
 
+## Who coaches the club, as its page says it: "Senior coach" over his name, "You" at your own.
+static func senior_coach(t: SceneTree, under: Node = null, hidden := false) -> RichTextLabel:
+	return S.find(t, "Coach", under, hidden) as RichTextLabel
+
+
 ## A line of the best side, by line code ("MID"...); "" = the first.
 static func side_line(t: SceneTree, line := "", under: Node = null, hidden := false) -> Control:
 	return S.find(t, _key("Line", line), under, hidden)
@@ -505,6 +510,20 @@ static func setting(t: SceneTree, key: String, value := "", under: Node = null, 
 	return S.find(t, "Settings" + key + ("_" + value if value != "" else ""), under, hidden)
 
 
+## Turns Settings to the page that holds `c`, by a tap on its tab ("" when that page is up).
+static func turn_to(t: SceneTree, c: Node) -> String:
+	var page := c
+	while page != null and not str(page.name).begins_with("SettingsPage_"):
+		page = page.get_parent()
+	if page == null or (page as Control).visible:
+		return ""
+	var tab := "SettingsPart_" + str(page.name).trim_prefix("SettingsPage_")
+	var sheet := page.get_parent()
+	while sheet != null and S.find(t, tab, sheet) == null:
+		sheet = sheet.get_parent()
+	return await S.tap(t, tab, sheet)
+
+
 ## Every choice of one setting (e.g. "TextSize").
 static func setting_choices(t: SceneTree, key: String, under: Node = null) -> Array:
 	return _all(t, "Settings%s_*" % key, under)
@@ -581,9 +600,10 @@ static func restore_save(t: SceneTree, under: Node = null) -> Control:
 	return S.find(t, "Restore", under)
 
 
-## Tap a setting's choice (e.g. "TextSize", "large").
+## Tap a setting's choice (e.g. "TextSize", "large"), on whichever page it is.
 static func pick_setting(t: SceneTree, key: String, value: String) -> String:
-	return await S.tap(t, "Settings%s_%s" % [key, value])
+	var why := await turn_to(t, setting(t, key, value, null, true))
+	return why if why != "" else await S.tap(t, "Settings%s_%s" % [key, value])
 
 
 static func close_settings(t: SceneTree) -> String:
@@ -600,7 +620,10 @@ static func to_main_menu(t: SceneTree) -> String:
 
 ## Delete career, then Delete on its question.
 static func delete_career(t: SceneTree) -> String:
-	var why := await S.tap(t, "OptionsDelete")
+	var why := await turn_to(t, options_delete(t, null, true))
+	if why != "":
+		return why
+	why = await S.tap(t, "OptionsDelete")
 	if why != "":
 		return why
 	return await S.tap(t, "OptionsDeleteConfirm")
@@ -752,7 +775,12 @@ static func sim_order(t: SceneTree, order: String, option: String, under: Node =
 	return S.find(t, "SimOrder_%s_%s" % [order, option], under)
 
 
+## Turns to the order's page (its tab; a full PC has all three on show) and picks the option.
 static func pick_sim_order(t: SceneTree, order: String, option: String) -> String:
+	if S.find(t, "SimOrdersTab_" + order) != null:
+		var why := await S.tap(t, "SimOrdersTab_" + order)
+		if why != "":
+			return why
 	return await S.tap(t, "SimOrder_%s_%s" % [order, option])
 
 
