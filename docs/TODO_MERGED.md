@@ -445,3 +445,6 @@ What has landed toward each open row of docs/TODO.md (and rows since closed), on
 - 202: Merged #2744: 3D 1.0 plan: MCG model with the rebuilt MCC merged.
 - 202: Merged #2765: 3D 1.0 plan: short drop punt and standing handball from mocap merged.
 - 202: Merged #2770: 3D 1.0 plan: guernsey faults finished and merged.
+- 202: Merged #2776: 3D 1.0 plan: guernseys in at the waist, drop punt on the run merged.
+- 202: Merged #2778: 3D 1.0 plan: kick after a mark starts on time.
+- 202: Merged #2780: 3D 1.0 plan: set shot snap from the pocket merged.
