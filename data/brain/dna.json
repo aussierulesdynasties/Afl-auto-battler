@@ -116,7 +116,7 @@
 					"DIR-2026-12-22-DNA-PULL",
 					"DIR-2026-12-21-DNA-TRIES"
 				],
-				"note": "Measured over 1,800 ball-ups, 200 in each of nine matches that take in all 18 clubs (seeds from 52000, a thousand on for each match), 23 Dec 2026: in 6,402 moments, 2,587 times with the pull and 2,076 without, 1.25 to 1."
+				"note": "Measured over 1,800 ball-ups, 200 in each of nine matches that take in all 18 clubs (seeds from 101000, a thousand on for each match), 23 Dec 2026: in 7,817 moments, 5,353 times with the pull and 4,496 without, 1.19 to 1."
 			},
 			"Playmaker/forward on the move": {
 				"value": 1.067,
@@ -126,7 +126,7 @@
 					"DIR-2026-12-22-DNA-PULL",
 					"DIR-2026-12-21-DNA-TRIES"
 				],
-				"note": "Measured over 1,800 ball-ups, 200 in each of nine matches that take in all 18 clubs (seeds from 52000, a thousand on for each match), 23 Dec 2026: in 6,402 moments, 1,220 times with the pull and 1,050 without, 1.16 to 1."
+				"note": "Measured over 1,800 ball-ups, 200 in each of nine matches that take in all 18 clubs (seeds from 101000, a thousand on for each match), 23 Dec 2026: in 7,817 moments, 1,097 times with the pull and 932 without, 1.18 to 1."
 			},
 			"Contested Bull/feeds his playmaker": {
 				"value": 1.06,
@@ -136,7 +136,7 @@
 					"DIR-2026-12-22-DNA-PULL",
 					"DIR-2026-12-21-DNA-TRIES"
 				],
-				"note": "Measured over 1,800 ball-ups, 200 in each of nine matches that take in all 18 clubs (seeds from 52000, a thousand on for each match), 23 Dec 2026: in 7,753 moments, 755 times with the pull and 641 without, 1.18 to 1. Rare, so the count is loose."
+				"note": "Measured over 1,800 ball-ups, 200 in each of nine matches that take in all 18 clubs (seeds from 101000, a thousand on for each match), 23 Dec 2026: in 9,113 moments, 417 times with the pull and 358 without, 1.16 to 1. Rare, so the count is loose."
 			},
 			"Contested Bull/goes in": {
 				"value": 1.44,
@@ -146,7 +146,7 @@
 					"DIR-2026-12-22-DNA-PULL",
 					"DIR-2026-12-21-DNA-TRIES"
 				],
-				"note": "Measured over 1,800 ball-ups, 200 in each of nine matches that take in all 18 clubs (seeds from 52000, a thousand on for each match), 23 Dec 2026: in 25,557 moments, 1,792 times with the pull and 1,497 without, 1.20 to 1."
+				"note": "Measured over 1,800 ball-ups, 200 in each of nine matches that take in all 18 clubs (seeds from 101000, a thousand on for each match), 23 Dec 2026: in 17,889 moments, 1,849 times with the pull and 1,562 without, 1.18 to 1."
 			},
 			"Mobile Ruck/goes in": {
 				"value": 2.7,
@@ -156,7 +156,7 @@
 					"DIR-2026-12-22-DNA-PULL",
 					"DIR-2026-12-21-DNA-TRIES"
 				],
-				"note": "Measured over 1,800 ball-ups, 200 in each of nine matches that take in all 18 clubs (seeds from 52000, a thousand on for each match), 23 Dec 2026: in 12,660 moments, 2,464 times with the pull and 2,026 without, 1.22 to 1."
+				"note": "Measured over 1,800 ball-ups, 200 in each of nine matches that take in all 18 clubs (seeds from 101000, a thousand on for each match), 23 Dec 2026: in 8,817 moments, 2,159 times with the pull and 1,828 without, 1.18 to 1."
 			},
 			"Two Way Runner/blocks": {
 				"value": 2.85,
@@ -166,7 +166,7 @@
 					"DIR-2026-12-22-DNA-PULL",
 					"DIR-2026-12-21-DNA-TRIES"
 				],
-				"note": "Measured over 1,800 ball-ups, 200 in each of nine matches that take in all 18 clubs (seeds from 52000, a thousand on for each match), 23 Dec 2026: in 23,963 moments, 3,795 times with the pull and 3,169 without, 1.20 to 1."
+				"note": "Measured over 1,800 ball-ups, 200 in each of nine matches that take in all 18 clubs (seeds from 101000, a thousand on for each match), 23 Dec 2026: in 16,807 moments, 4,472 times with the pull and 3,636 without, 1.23 to 1."
 			},
 			"Two Way Runner/backs up": {
 				"value": 8,
@@ -176,7 +176,7 @@
 					"DIR-2026-12-22-DNA-PULL",
 					"DIR-2026-12-21-DNA-TRIES"
 				],
-				"note": "Measured over 1,800 ball-ups, 200 in each of nine matches that take in all 18 clubs (seeds from 52000, a thousand on for each match), 23 Dec 2026: in 21,485 moments, 3,222 times with the pull and 2,634 without, 1.22 to 1. It is on what his going can bring alone, against what leaving his man costs. A second man a few metres off seldom gets a hand on him in time, so what it brings is mostly small and the pull is big; a man who could not get there at all is moved by no pull."
+				"note": "Measured over 1,800 ball-ups, 200 in each of nine matches that take in all 18 clubs (seeds from 101000, a thousand on for each match), 23 Dec 2026: in 21,427 moments, 664 times with the pull and 570 without, 1.16 to 1. It is on what his going can bring alone, against what leaving his man costs. A second man a few metres off seldom gets a hand on him in time, so what it brings is mostly small and the pull is big; a man who could not get there at all is moved by no pull."
 			},
 			"Playmaker/gets the tap": {
 				"value": 1.188,
@@ -187,7 +187,7 @@
 					"DIR-2026-12-21-DNA-TRIES",
 					"DIR-2026-12-13-TAPWHO"
 				],
-				"note": "Measured over 1,800 ball-ups, 200 in each of nine matches that take in all 18 clubs (seeds from 52000, a thousand on for each match), 23 Dec 2026: in 2,800 moments, 2,487 times with the pull and 2,026 without, 1.23 to 1. Without the pull he already gets 72 in 100 of them."
+				"note": "Measured over 1,800 ball-ups, 200 in each of nine matches that take in all 18 clubs (seeds from 101000, a thousand on for each match), 23 Dec 2026: in 2,932 moments, 2,070 times with the pull and 1,735 without, 1.19 to 1. Without the pull he already gets 59 in 100 of them."
 			},
 			"Interceptor/reads the pass": {
 				"value": 1.38,
@@ -197,7 +197,7 @@
 					"DIR-2026-12-22-DNA-PULL",
 					"DIR-2026-12-21-DNA-TRIES"
 				],
-				"note": "Measured over 1,800 ball-ups, 200 in each of nine matches that take in all 18 clubs (seeds from 52000, a thousand on for each match), 23 Dec 2026: in 21,646 moments, 2,712 times with the pull and 2,254 without, 1.20 to 1. A bigger pull hardly adds to it (1.7 gave 1.22 over another 900 ball-ups): in the other moments he gains nothing by leaving his man."
+				"note": "Measured over 1,800 ball-ups, 200 in each of nine matches that take in all 18 clubs (seeds from 101000, a thousand on for each match), 23 Dec 2026: in 24,144 moments, 2,569 times with the pull and 2,080 without, 1.24 to 1. The size hardly matters (1.3, 1.38 and 1.5 all gave 1.21 over another 1,800 ball-ups): in the other moments he gains nothing by leaving his man."
 			}
 		}
 	},

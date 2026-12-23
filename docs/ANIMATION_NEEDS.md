@@ -44,23 +44,23 @@ side-step clip is out, even as a stand-in.
 | | Move | Men | In 100 ball-ups | Nearest clip we can use |
 |---|---|---|---|---|
 | 1 | Ready stance, then the first steps | 1 | 600 | `idle` |
-| 2 | Shepherd: getting in a man's way | 2 | 173 | none |
+| 2 | Shepherd: getting in a man's way | 2 | 239 | none |
+| 3 | Leaning into a bend at pace | 1 | 128 | `jog`, `sprint` (upright, dead straight) |
 | 4 | The umpire's throw-up, then backing away | 1 | 100 | none |
-| 5 | Hurried kick out of the stoppage | 1 | 92 | `drop_punt_run_01` and its left-foot mirror (nobody near him) |
+| 5 | Hurried kick out of the stoppage | 1 | 96 | `drop_punt_run_01` and its left-foot mirror (nobody near him) |
 | 6 | Taking the ruck's tap | 1 | 82 | none |
-| 7 | Running shoulder to shoulder | 2 | 56 | none |
-| 20 | Backwards walk (to confirm) | 1 | 45 | `backstep` |
-| 9 | Taking a handball on the run | 1 | 36 | none |
-| 10 | Handball to the side or back over his run | 1 | 33 | none |
-| 3 | Leaning into a bend at pace | 1 | 26 | `jog`, `sprint` (upright, dead straight) |
-| 18 | Bouncing it on the run | 1 | 24 | none |
+| 7 | Running shoulder to shoulder | 2 | 73 | none |
+| 18 | Bouncing it on the run | 1 | 63 | none |
+| 9 | Taking a handball on the run | 1 | 33 | none |
+| 10 | Handball to the side or back over his run | 1 | 31 | none |
+| 20 | Backwards walk (to confirm) | 1 | 22 | `backstep` |
 | 21 | A ruck takes it himself | 2 | 18 | none |
-| 11 | Tackle that stops him | 2 | 17 | none |
-| 8 | Broken tackle | 2 | 15 | none |
-| 12 | Held up in a tackle until the ball-up | 2 | 6 | none |
-| 13 | Ball knocked loose in a tackle | 2 | 6 | none |
-| 14 | Two men at one loose ball | 2 | 4 | none |
-| 15 | Handball out of a tackle | 2 | 3 | none |
+| 8 | Broken tackle | 2 | 11 | none |
+| 11 | Tackle that stops him | 2 | 9 | none |
+| 12 | Held up in a tackle until the ball-up | 2 | 3 | none |
+| 13 | Ball knocked loose in a tackle | 2 | 3 | none |
+| 15 | Handball out of a tackle | 2 | 2 | none |
+| 14 | Two men at one loose ball | 2 | 1 | none |
 | 16 | Ground ball at pace | 1 | in open play | none |
 | 17 | The umpire's signals | 1 | in open play | none |
 | 22 | Running back with the flight | 1 | in open play | none |
@@ -71,8 +71,8 @@ side-step clip is out, even as a stand-in.
 - **What he does:** a midfielder waits outside the centre circle, still, facing the ruck contest: knees bent, weight
   forward, hands on his knees or out in front of him, often leaning on his opponent. As the ball goes up he takes his
   first two or three steps from that crouch, forwards or off to one side.
-- **Size:** all six midfielders, every ball-up. First step 0.4 / 0.4 / 1.2 s after the ball leaves the umpire's hands;
-  the tap comes 1.0 / 1.1 / 1.2 s after it, so about nine in ten are moving before it.
+- **Size:** all six midfielders, every ball-up. First step 0.4 / 0.4 / 0.9 s after the ball leaves the umpire's hands;
+  the tap comes 1.0 / 1.1 / 1.2 s after it, so nearly all of them are moving before it.
 - **Need:** 3 to 5 s of the stance to loop, two men's versions if possible, then the first steps straight ahead, to the
   left and to the right.
 - **Best view:** side on, or from the front three-quarters, at the height of the players.
@@ -85,7 +85,7 @@ side-step clip is out, even as a stand-in.
 ### 2. Shepherd: getting in a man's way
 - **What they do:** one man runs into the path of an opponent who is chasing, plants himself side on with his arms in and
   his backside low, and takes the bump. The other man runs into him, is slowed, and has to push off or go round.
-- **Size:** 0.2 / 0.5 / 1.0 s of contact.
+- **Size:** 0.2 / 0.2 / 0.8 s of contact.
 - **Need:** a block on a man running up from behind, and one on a man coming across. Both men from two steps before to two
   steps after.
 - **Best view:** side on to the chasing man's run.
@@ -100,9 +100,9 @@ side-step clip is out, even as a stand-in.
 ### 3. Leaning into a bend at pace
 - **What he does:** he runs a curve without slowing down. The whole body leans into the bend, the outside leg pushes, the
   outside arm swings wider, and his head stays level.
-- **Size, no ball (21):** 30 to 60 degrees at 5.6 / 8.1 / 8.8 m/s, taking 0.6 / 0.9 / 1.4 s; 60 to 120 degrees at 5.6 /
-  6.8 / 7.5 m/s, taking 1.4 / 1.8 / 2.1 s. The bend's radius is 5.9 / 9.4 / 13.0 m.
-- **Size, with the ball (5):** 5.1 / 5.4 / 7.8 m/s, taking 0.5 / 0.6 / 2.0 s, radius 4.4 / 5.0 / 12.5 m, ball in both
+- **Size, no ball (90):** 30 to 60 degrees at 5.5 / 6.8 / 8.3 m/s, taking 0.6 / 1.0 / 1.4 s; 60 to 120 degrees at 5.6 /
+  6.5 / 7.6 m/s, taking 1.2 / 1.6 / 1.9 s. The bend's radius is 5.4 / 8.7 / 12.3 m.
+- **Size, with the ball (38):** 6.1 / 7.0 / 8.0 m/s, taking 0.8 / 1.3 / 2.6 s, radius 6.2 / 8.2 / 10.9 m, ball in both
   hands or tucked under one arm.
 - **Need:** at least four strides round a bend of about 9 m radius, at about 7 m/s, once each way; then the same with the
   ball. Coming into the bend and out of it is a bonus.
@@ -118,27 +118,29 @@ side-step clip is out, even as a stand-in.
 ### 5. Hurried kick out of the stoppage
 - **What he does:** he has just got it, there is a man on him or about to be, and he gets boot to ball in one or two steps:
   a short drop, a shortened leg swing, body often turned away from the pressure. Snaps round the body count.
-- **Size:** his pace at the kick is 0.5 / 3.2 / 7.8 m/s. An opponent is within 1.5 m in 23 of the 92 and within 3 m in
-  43. On the run (52) it goes within 60 degrees of the way he is running in 26 and back past his shoulder (120 or more)
-  in 17.
+- **Size:** his pace at the kick is 1.9 / 6.9 / 8.3 m/s. An opponent is within 1.5 m in 13 of the 96 and within 3 m in
+  28. On the run (85) it goes within 60 degrees of the way he is running in 55 and back past his shoulder (120 or more)
+  in 5.
 - **Need:** three kinds: standing, off one step; jogging with a man closing from the side; running flat out with a man on
   his hip. From the ball in his hands to the follow-through and two steps after.
 - **Best view:** side on to the kick, so the drop and the kicking leg are both clear.
 
 ### 6. Taking the ruck's tap
-- **What he does:** the ball drops out of the ruck contest and he takes it cleanly in his hands, either standing in the
-  space his own ruck is aiming for, or running through to pinch the other ruck's.
-- **Size, his own ruck's (54):** standing or moving slowly, 0.2 / 0.4 / 3.1 m/s; ball at 4.3 / 7.2 / 8.0 m/s, taken 0.8
-  / 1.5 / 2.3 m off the ground.
-- **Size, the other ruck's (28):** on the run at 1.5 / 4.1 / 5.3 m/s; ball at 6.7 / 7.3 / 7.9 m/s, taken 2.4 / 2.6 / 2.6
-  m up, arms at full stretch.
-- **Need:** one of each: chest or face height standing, then turning to run; and overhead at a run without breaking stride.
+- **What he does:** he is already running when his ruck hits it. The ball comes flat and firm onto his run; he turns his
+  hands to it, takes it without slowing, tucks it away and keeps going.
+- **Size, his own ruck's (76):** running at 4.5 / 5.2 / 5.8 m/s; ball at 6.4 / 9.2 / 10.6 m/s, taken 0.4 / 0.8 / 1.1 m
+  off the ground, coming 60 / 105 / 117 degrees off the way he is running (0 is from straight in front of him, 180 from
+  right behind).
+- **Size, the other ruck's (6):** running at 1.8 / 2.9 / 5.2 m/s; ball at 7.4 / 8.3 / 9.1 m/s, taken 0.7 / 1.1 / 1.1 m
+  off the ground.
+- **Need:** at a run, one with the ball coming from the side and one from behind over his shoulder, each from three steps
+  before the catch to three after.
 - **Best view:** side on.
 
 ### 7. Running shoulder to shoulder
 - **What they do:** two opponents run for the same ball or the same space, side by side, leaning on each other, inside arms
   fighting for position.
-- **Size:** 0.6 / 0.9 / 2.4 s, both men above 4 m/s, within an arm's length.
+- **Size:** 0.6 / 0.8 / 1.4 s, both men above 4 m/s, within an arm's length.
 - **Need:** at least four strides together, from the first lean until one gets in front.
 - **Best view:** from the front or front three-quarters, so the gap between them is clear.
 - **Footage:**
@@ -151,8 +153,8 @@ side-step clip is out, even as a stand-in.
 ### 8. Broken tackle
 - **What they do:** the tackler gets hands or an arm on the runner, and the runner goes through it: shrugs, spins, drops a
   shoulder or pushes off, and keeps going. The tackler slides off, stumbles, or ends up on the ground behind him.
-- **Size (runner's pace; tackler's pace, m/s):** from the side (3) 4.1 / 4.6 / 8.3; 0.5 / 1.4 / 7.6; from behind (5) 2.0
-  / 2.2 / 6.0; 2.2 / 2.8 / 7.0; on a man standing or slow (7).
+- **Size (runner's pace; tackler's pace, m/s):** from in front (1) 5.7; 6.3; from the side (1) 7.1; 2.8; from behind (5)
+  2.6 / 5.7 / 7.0; 4.4 / 6.4 / 6.8; on a man standing or slow (4).
 - **Need:** one from in front, one from the side, one from behind, at a run, and one on a standing man who spins out of it.
   Both men, from two steps before the contact to three steps after.
 - **Best view:** side on to the runner's path.
@@ -176,7 +178,7 @@ side-step clip is out, even as a stand-in.
 ### 9. Taking a handball on the run
 - **What he does:** running past or towards a teammate, he turns his hands to the ball, takes it in front of his chest or
   hip without slowing, and tucks it away as he goes.
-- **Size:** 1.7 / 3.4 / 6.4 m/s; ball at 6.8 / 8.1 / 9.3 m/s, taken 0.8 / 1.2 / 1.6 m off the ground.
+- **Size:** 1.2 / 3.7 / 6.0 m/s; ball at 6.7 / 8.0 / 9.3 m/s, taken 1.0 / 1.3 / 1.9 m off the ground.
 - **Need:** a ball from the side at a jog, and one from in front or behind at a run.
 - **Best view:** side on, from the side his hands are on.
 - **Footage, ball from in front:**
@@ -205,7 +207,7 @@ side-step clip is out, even as a stand-in.
 ### 10. Handball to the side or back over his run
 - **What he does:** he holds the ball out on one hand and punches it with the other fist, to a man beside him or behind him,
   while his feet keep going the way they were.
-- **Size:** 0.1 / 1.0 / 5.1 m/s; 2.5 / 5.4 / 9.9 m; of the 22 on the move, the man he finds is 2 / 117 / 170 degrees
+- **Size:** 0.1 / 3.9 / 7.3 m/s; 2.8 / 6.0 / 9.8 m; of the 25 on the move, the man he finds is 12 / 79 / 155 degrees
   round from the way he is running.
 - **Need:** one to each side at a jog, one back over the shoulder, and one from a stand. A clear, full punch matters most.
 - **Being captured now:** an unpressured handball (Harry Perryman) and a jogging one (Alex Pearce). They cover the forward
@@ -215,8 +217,8 @@ side-step clip is out, even as a stand-in.
 ### 11. Tackle that stops him
 - **What they do:** the tackler gets in close, wraps both arms round him, drives with his legs and stops him, on his feet or
   taking him down.
-- **Size (17):** the runner 0.2 / 1.7 / 5.1 m/s, the tackler 0.2 / 2.0 / 4.9. Eleven on a man standing or slow, two from
-  in front, three from the side, one from behind.
+- **Size (9):** the runner 0.0 / 0.4 / 7.3 m/s, the tackler 0.1 / 0.4 / 7.7. Seven on a man standing or slow, two from
+  behind.
 - **Need:** from in front, and side on, against a man who has just taken the ball. Wrapped below the shoulders and above
   the knees.
 - **Being captured now:** two run-down tackles from behind (Swans 13 on Bulldogs 39; Swans 23 on a Port player).
@@ -255,7 +257,7 @@ side-step clip is out, even as a stand-in.
 
 ### 14. Two men at one loose ball
 - **What they do:** both get to a ball on the ground at once, bend, body against body, and one comes up with it.
-- **Size:** his pace 0.3 / 3.3 / 5.1 m/s, the ball at 0.3 / 1.4 / 2.2. An opponent is within 1.5 m in 4 of the 6.
+- **Size:** his pace 4.5 / 4.9 / 5.0 m/s, the ball at 0.4 / 0.5 / 2.8. An opponent is within 1.5 m in 1 of the 3.
 - **Need:** from two steps before until the winner is standing with the ball. Hips and shoulders in contact, not heads.
 - **Footage:**
   - **First:** [a Bulldog and Adelaide 15](https://www.youtube.com/watch?v=Sr-51HJfItA&t=185s), 185.2 to 187.9: both bend, the Bulldog wins it, to their knees and down.
@@ -266,7 +268,7 @@ side-step clip is out, even as a stand-in.
 
 ### 15. Handball out of a tackle
 - **What they do:** held by the tackler, he frees his arms and punches it to a teammate before he goes down.
-- **Size:** he is stopped; 2.0 / 3.8 / 5.4 m to the teammate.
+- **Size:** he is stopped; 2.1 / 4.3 / 4.3 m to the teammate.
 - **Need:** one standing with the tackler round his waist, and one on the way down.
 - **Footage:**
   - **First, on the way down:** [Port 24 on Brisbane 9](https://www.youtube.com/watch?v=xl2Dg0WF2V4&t=45s), 45.3 to 48.7: run, tackle from behind, punch, ground, all in one shot.
@@ -291,8 +293,8 @@ side-step clip is out, even as a stand-in.
 - **What he does:** on the run with the ball he pushes it down in front of him, tilted up about 30 degrees, so that it lands
   on the end furthest from him and comes straight back up into his hands. He does not break stride.
 - **Size:** at least once in every 15 m he runs, because the Laws ask for it. The ball is out of his hands for 0.5 to
-  0.6 s and lands about 1.4 m in front of him at 5 m/s, 1.8 m at 7 and 2.2 m at 8.5. He lets it go after 9.2 / 13.0 /
-  13.7 m of running, at 6.1 / 7.6 / 8.4 m/s.
+  0.6 s and lands about 1.4 m in front of him at 5 m/s, 1.8 m at 7 and 2.2 m at 8.5. He lets it go after 12.3 / 13.2 /
+  13.7 m of running, at 6.7 / 7.7 / 8.4 m/s.
 - **Need:** three strides before he lets it go, the bounce, and three strides after he has it back, at a run (about 7 m/s)
   and flat out. The ball has to be clear in every frame, because its path is copied too.
 - **Best view:** side on, the ball and his feet in the picture the whole way.
@@ -305,8 +307,8 @@ side-step clip is out, even as a stand-in.
   under "Already have".
 - **What he does:** one man backs away and keeps facing the ball: no ball in his hands, touching nobody. From a stand into a
   steady walk back, then a stop. The umpire backing out after his throw-up (move 4) may be able to use the same steps.
-- **Size:** 45 in 100 ball-ups at a walk, 0.8 / 1.2 / 1.4 m/s for 0.5 / 0.8 / 1.1 s, and 67 quicker, 1.4 / 1.6 / 2.0 m/s
-  for 0.6 / 1.1 / 1.4 s (`backpedal`).
+- **Size:** 22 in 100 ball-ups at a walk, 0.8 / 1.1 / 1.4 m/s for 0.5 / 0.7 / 1.4 s, and 53 quicker, 1.4 / 1.7 / 2.0 m/s
+  for 0.5 / 0.8 / 1.2 s (`backpedal`).
 - **Need:** at least four steady steps so that it loops, plus the start and the stop.
 - **Best view:** side on, whole body, both feet down to the grass.
 - **After capture:** it goes through `tools/oval3d/gaits/footlock.py` like the other walks.
@@ -334,11 +336,11 @@ side-step clip is out, even as a stand-in.
 - **Best view:** from the front three-quarters, so that his head and his hips both show.
 
 ## Already have, so not needed
-- **Pulling up and turning back.** 167 of 537 stops from a jog are followed by a turn of more than 120 degrees. The
-  stops (`stop_jog`, `stop_run`), turns (`turn_jog` and `turn_run`, 90 and 180 each way) and starts (`start_jog`,
-  `start_run`, eight directions) cover it.
-- **Dropping off his man for the kick (was move 19).** 57 in 100 ball-ups, 1.2 / 2.1 / 5.9 m over 0.7 / 1.6 / 3.2 s at
-  up to 2.2 / 2.4 / 5.3 m/s. The ball is 1 / 8 / 79 degrees off the way he runs, so he hardly has to look round: the
+- **Pulling up and turning back.** 81 of 477 stops from a jog are followed by a turn of more than 120 degrees. The stops
+  (`stop_jog`, `stop_run`), turns (`turn_jog` and `turn_run`, 90 and 180 each way) and starts (`start_jog`, `start_run`,
+  eight directions) cover it.
+- **Dropping off his man for the kick (was move 19).** 83 in 100 ball-ups, 1.2 / 4.5 / 11.8 m over 0.8 / 1.9 / 3.9 s at
+  up to 2.2 / 4.8 / 6.1 m/s. The ball is 4 / 32 / 80 degrees off the way he runs, so he hardly has to look round: the
   starts and a jog cover it. Looking back over his shoulder is move 22.
 - **Backing off.** `backpedal`, and `backstep` until move 20 is settled.
 
