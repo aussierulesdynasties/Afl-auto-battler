@@ -102,8 +102,9 @@ const MAIN_SCENES := {
 ## The inventory's own search for boundary hooks (api-reference.md, Operations),
 ## run over res://scripts at test time.
 const HOOK_PATTERN := "JavaScriptBridge\\.(create_callback|eval|download_buffer)|func _notification|func _(unhandled_)?input\\(|get_cmdline_args|OS\\.get_environment|load_resource_pack|FileDialog\\.new|clipboard_set|HTTPRequest\\.new"
-## Each function the search finds: its operation, or "screen: <why>" for a handler
-## that works inside one screen and starts nothing from outside the game.
+## Each function the search finds (an inner class's as "Class.function"): its operation, or
+## "screen: <why>" for a handler that works inside one screen and starts nothing from outside
+## the game.
 const HOOKS := {
 	"scripts/core/ProblemReport.gd::copy": "OP-020",
 	"scripts/core/Router.gd::_hook_browser_back": "OP-009",
@@ -126,16 +127,30 @@ const HOOKS := {
 	"scripts/ui/match/GroundPacks.gd::_load": "OP-018",
 	"scripts/ui/match/GroundPacks.gd::base_url": "OP-018",
 	"scripts/ui/match/GroundPacks.gd::fetch": "OP-018",
-	# The inventory names this hook in its Gotchas, not among its eight screen-only files.
+	# The inventory names this hook in its Gotchas, not among its screen-only files.
 	"scripts/core/ScreenTransition.gd::_input": "screen: swallows input while the screen cover is up",
+	"scripts/ui/DealParts.gd::Facts._notification": "screen: a line of facts breaks between facts at its width",
+	"scripts/ui/DraftParts.gd::Crowd._notification": "screen: resize",
+	"scripts/ui/DraftParts.gd::Ends._notification": "screen: a row's two ends, the most that fits its width",
+	"scripts/ui/DraftParts.gd::Figures._notification": "screen: a strip's figures side by side, on as many lines as they need",
+	"scripts/ui/DraftParts.gd::Latest._notification": "screen: as many of the last picks as fit its width",
+	"scripts/ui/DraftParts.gd::Payment._notification": "screen: resize",
+	"scripts/ui/DraftParts.gd::Places._notification": "screen: resize",
+	"scripts/ui/DraftParts.gd::SameLine._notification": "screen: a line that is freed no longer counts in its list",
 	"scripts/ui/FormationView.gd::_notification": "screen: resize",
-	"scripts/ui/Main.gd::_notification": "screen: resize",
 	"scripts/ui/MatchScene.gd::_notification": "screen: resize",
 	"scripts/ui/PagedRows.gd::_notification": "screen: resize",
 	"scripts/ui/PitchView.gd::_notification": "screen: resize",
+	"scripts/ui/ScoutingScene.gd::Reads._notification": "screen: resize",
 	"scripts/ui/SkipTap.gd::_input": "screen: long press",
+	"scripts/ui/UiKit.gd::FitLine._notification": "screen: the longest words that fit its width",
+	"scripts/ui/UiKit.gd::Page._notification": "screen: a page draws its soft edge again when it moves",
+	"scripts/ui/UiKit.gd::SectionLabel._notification": "screen: a heading opens with a rule when something stands over it",
+	"scripts/ui/UiKit.gd::SectionRule._notification": "screen: the same rule, over a heading's whole row",
+	"scripts/ui/UiParts.gd::FitRows._notification": "screen: as many rows as fit its height",
 	"scripts/ui/WordPress.gd::_input": "screen: long press for a word's rule",
 	"scripts/ui/match/BenchDrawer.gd::_input": "screen: drawer drag",
+	"scripts/ui/match/CallParts.gd::TileGrid._notification": "screen: tiles laid out at its width",
 }
 ## The career's state fields (the Flags column of docs/architecture/data-model.md)
 ## that a backup or an earlier save brings in. The matrix's accepted deviation
@@ -446,15 +461,22 @@ func _test_access_ratchet() -> void:
 		_check(ResourceLoader.exists(str(scenes[key])), "OP-023 screen key %s opens %s" % [key, scenes[key]])
 	# Boundary hooks: the inventory's own search, run now.
 	var re := RegEx.create_from_string(HOOK_PATTERN)
-	var fn_re := RegEx.create_from_string("^(static )?func ([A-Za-z0-9_]+)")
+	var fn_re := RegEx.create_from_string("^(\\t?)(?:static )?func ([A-Za-z0-9_]+)")
+	var class_re := RegEx.create_from_string("^class ([A-Za-z0-9_]+)")
 	var found := {}
 	var matches := 0
 	for path in _scripts("res://scripts"):
 		var fn := ""
+		var inner := ""
 		for line in FileAccess.get_file_as_string(path).split("\n"):
+			var opens := class_re.search(line)
+			if opens != null:
+				inner = opens.get_string(1) + "."
 			var m := fn_re.search(line)
 			if m != null:
-				fn = m.get_string(2)
+				if m.get_string(1) == "":
+					inner = ""
+				fn = inner + m.get_string(2)
 			if re.search(line) != null:
 				matches += 1
 				found["%s::%s" % [path.trim_prefix("res://"), fn]] = true
@@ -649,6 +671,7 @@ func _op_016(col: String, row: String) -> void:
 	_check(line != null, "%s: Settings lists the earlier save" % row)
 	var why := "no earlier save line"
 	if line != null:
+		_check(await Sheets.turn_to(self, line) == "", "%s: a finger turns Settings to the saves" % row)
 		_db.pristine = true
 		why = await _tap(Sheets.restore_save(self, line))
 	await _settle(8)
@@ -661,6 +684,7 @@ func _op_016(col: String, row: String) -> void:
 func _op_017(col: String, row: String) -> void:
 	_check(await _to_hub(), "%s: the %s hub opens" % [row, col])
 	_check(await _tap(Hub.settings_button(self)) == "", "%s: a finger reaches Settings on the %s hub" % [row, col])
+	_check(await Sheets.turn_to(self, Sheets.options_delete(self, null, true)) == "", "%s: a finger turns Settings to the career" % row)
 	_check(await _tap(Sheets.options_delete(self, null, true)) == "", "%s: a finger reaches Delete career" % row)
 	_db.pristine = true
 	_check(await _tap(Sheets.options_delete_confirm(self, null, true)) == "", "%s: a finger reaches the confirm" % row)
@@ -929,6 +953,7 @@ func _test_blocking_rows() -> void:
 	var exp := Sheets.saves_export(self, null, true) as Button
 	var imp := Sheets.saves_import(self, null, true) as Button
 	var line := Sheets.earlier_save(self, 1, null, true)
+	_check(line != null and await Sheets.turn_to(self, line) == "", "%s: a finger turns Settings to the saves" % row)
 	var res: Button = Sheets.restore_save(self, line) as Button if line != null else null
 	_check(exp != null and imp != null and res != null, "%s: Back up, Load a backup and Restore are on the sheet" % row)
 	_check(exp != null and exp.disabled and imp != null and imp.disabled and res != null and res.disabled,

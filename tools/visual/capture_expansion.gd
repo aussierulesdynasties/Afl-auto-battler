@@ -9,6 +9,7 @@ extends SceneTree
 ##   <out>_order.png   the draft order before the new club's first season
 ##   <out>_news.png    the league news after the new club joins
 const Ovr := preload("res://tests/ovr.gd")
+const NewCareer := preload("res://tests/screens/new_career.gd")
 
 var W := 390
 var H := 844
@@ -88,9 +89,11 @@ func _run() -> void:
 	main._on_pick_year("2026")  # past the year step (row 142 L2)
 	await _frames(6)
 	await _shot(out + "_setup.png")
-	var info: Node = main.find_child("CanberraInfo", true, false)
-	if info != null:
-		info.emit_signal("pressed")
+	# Canberra joining, with what that means under it.
+	var yes: Node = main.find_child("Canberra_yes", true, false)
+	if yes != null:
+		NewCareer.turn_to(self, yes)
+		yes.emit_signal("pressed")
 	await _shot(out + "_setup_info.png")
 
 	# A League Draft career, every club drafting as a rival does.

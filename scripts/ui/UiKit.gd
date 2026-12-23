@@ -4,8 +4,9 @@ extends RefCounted
 ## The rules behind it are in CLAUDE.md. In short:
 ##  - Colour belongs to clubs, state (good / bad), selection and the primary
 ##    action. Ordinary text is TEXT or MUTED; emphasis is weight and size.
-##  - Surfaces are flat. A panel groups things and has no border; a secondary
-##    button is an outline, so it never reads as another card.
+##  - Surfaces are flat and step apart at a glance: page, panel, card, control.
+##    A panel or a card has no border; a button is a solid face lighter than any
+##    of them; an option you pick is an outline, the picked one ticked.
 ##  - Sentence case. The game's own sign-writer face (ARD Signwriter, drawn
 ##    for the game after old ground scoreboards): Regular and Bold for reading,
 ##    the Display cut, with its painted drop shade, for scores and headings.
@@ -24,34 +25,44 @@ const SHADE := 0.03
 ## director 2026-11-26). Static vars rather than constants so a capture tool can
 ## try a value; apply_palette() puts them back.
 const AUTO_COLOUR := Color(-1, -1, -1, -1)
-## The five surfaces are one elevation scale (row V4), lowest first: each step
-## is lighter than the one under it on the dark ground. elevation() is the
-## scale in order; tests/run_contrast_tests.gd fails a step out of order and
-## any text token or club ink under 4.5:1 on any step.
-static var INK := Color("0d0c0b")         # step 0: inputs, wells, the hub's foot
-static var BG := Color("121110")          # step 1: the page
-static var PANEL := Color("1b1a17")       # step 2: a grouped surface
-static var PANEL_ALT := Color("24221e")   # step 3: a surface on a surface - sparingly
-## Step 4, the quiet surface of a pressed or chosen control: it reads on BG and
-## on PANEL alike. Flat: no edge, no shadow (the raised tile of 8-10 October is
-## gone; audit §3.1).
-static var SURFACE := Color("2a2823")
+## The game's colours before a club shades them, each written once. The five
+## surfaces are one elevation scale (row V4), lowest first: INK (inputs, wells,
+## number plates, the hub's foot), BG (the page), PANEL (a group), PANEL_ALT (a
+## card in a group), SURFACE (a picked option). Each step is a clear one, about
+## 1.15:1 over the last (it was 1.07:1, so panels sank into the page; 23 Dec
+## 2026). KEY is a button's face, lighter than any surface it sits on. elevation()
+## is the scale in order; tests/run_contrast_tests.gd fails a step out of order
+## and any text token or club ink under 4.5:1 on any step.
+const BASE := {"INK": Color("0c0b0a"), "BG": Color("121110"), "PANEL": Color("211f1c"),
+		"PANEL_ALT": Color("2d2b26"), "SURFACE": Color("3a3831"), "KEY": Color("44423a"),
+		"LINE": Color("4e493d"), "OUTLINE": Color("787166"),
+		"TEXT": Color("f4f1ea"), "MUTED": Color("c4bfb4"), "FAINT": Color("8b8579"),
+		"HEAD": Color("e8cf9c"), "GOOD": Color("8cc49a"), "BAD": Color("eb8e7c"),
+		"ACCENT": Color("c8412b")}
+static var INK: Color = BASE["INK"]             # step 0: inputs, wells, plates, the hub's foot
+static var BG: Color = BASE["BG"]               # step 1: the page
+static var PANEL: Color = BASE["PANEL"]         # step 2: a grouped surface
+static var PANEL_ALT: Color = BASE["PANEL_ALT"] # step 3: a card on a panel or the page
+## Step 4, the surface of a picked option: it reads on every step under it.
+static var SURFACE: Color = BASE["SURFACE"]
+## A button's face: the lightest flat thing on a screen but its words.
+static var KEY: Color = BASE["KEY"]
 ## The names of the five surfaces, lowest step first.
 const ELEVATION := ["INK", "BG", "PANEL", "PANEL_ALT", "SURFACE"]
-static var LINE := Color("363229")        # rules and outlines
-static var TEXT := Color("f1eee6")
-## The line under a name, metadata (director, 2026-11-25: "#B4AFA4", a step
-## brighter than a39e93: 8.6:1 on the page, 5.7:1 on the brightest stripe).
-static var MUTED := Color("b4afa4")
-static var FAINT := Color("6e695f")       # disabled
-static var EMPH := Color("f1eee6")        # emphasis is weight, not a colour
+static var LINE: Color = BASE["LINE"]     # rules and the edges of rows
+static var TEXT: Color = BASE["TEXT"]
+## The line under a name, metadata: 10:1 on the page, 6:1 on the lightest surface
+## (a step brighter than b4afa4, 23 Dec 2026).
+static var MUTED: Color = BASE["MUTED"]
+static var FAINT: Color = BASE["FAINT"]   # disabled: quiet, but it can still be read
+static var EMPH: Color = BASE["TEXT"]     # emphasis is weight, not a colour
 ## Section headings and titles: a shade off the body text so a heading never
 ## blends into the copy under it (director, 2026-11-12: "titles of sections tend
 ## to blend with the body text and nothing stands out").
-static var HEAD := Color("e8cf9c")
-static var GOOD := Color("8cc49a")        # a genuinely good state, never decoration
-static var BAD := Color("e38b73")
-static var ACCENT := Color("c8412b")      # the primary action, and nothing else
+static var HEAD: Color = BASE["HEAD"]
+static var GOOD: Color = BASE["GOOD"]     # a genuinely good state, never decoration
+static var BAD: Color = BASE["BAD"]
+static var ACCENT: Color = BASE["ACCENT"] # the primary action, and nothing else
 ## A Legend's Football DNA, in text only (director, #2344 sign-off, 2026-11-29:
 ## "a restrained Legend ink"): a pale violet no state or action uses.
 const LEGEND_INK := Color("cdb8e6")
@@ -60,14 +71,14 @@ const LEGEND_INK := Color("cdb8e6")
 ## The dark palette, as boot and every capture tool start from, on your
 ## club's ground (shade_ground) when a club is yours.
 static func apply_palette() -> void:
-	TEXT = Color("f1eee6")
-	MUTED = Color("b4afa4")
-	FAINT = Color("6e695f")
+	TEXT = BASE["TEXT"]
+	MUTED = BASE["MUTED"]
+	FAINT = BASE["FAINT"]
 	EMPH = TEXT
-	HEAD = Color("e8cf9c")
-	GOOD = Color("8cc49a")
-	BAD = Color("e38b73")
-	ACCENT = Color("c8412b")
+	HEAD = BASE["HEAD"]
+	GOOD = BASE["GOOD"]
+	BAD = BASE["BAD"]
+	ACCENT = BASE["ACCENT"]
 	shade_ground()
 
 
@@ -76,7 +87,18 @@ const CLUB_GROUND := 0.9
 ## A club whose ground takes a smaller share: Hawthorn's dark brown at 0.9 read as
 ## oxblood, "not really evoking hawthorn vibes"; at a third it is a dark brown
 ## (director 2026-12-06, "C: a third": page 180f0b, panel 221712).
-const CLUB_GROUND_SHARE := {"HAW": 0.3}
+## Richmond's yellow at 0.9 turned every panel olive; at a fifth its page is the
+## guernsey's black, warm, and the yellow lives in its lines, names and buttons
+## (23 Dec 2026).
+const CLUB_GROUND_SHARE := {"HAW": 0.3, "RIC": 0.2}
+## How much of the page's colour each step keeps. The page is the club's own deep
+## shade; what sits on it greys as it lightens, so a card parts from the page by
+## colour as well as by light, and words on it stay easy to read.
+const STEP_SHARE := {"INK": 1.0, "BG": 1.0, "PANEL": 0.69, "PANEL_ALT": 0.58, "SURFACE": 0.49,
+		"KEY": 0.46, "LINE": 0.42, "OUTLINE": 0.24}
+## A club whose ground takes another of its colours: the Bulldogs are a blue
+## guernsey with a red and a white hoop, and their data lists the red first.
+const GROUND_SLOT := {"WBD": 1}
 ## AFL navy, the ground when no club is yours and no career is saved: 071124.
 const NAVY_HUE := 262.0 / 360.0
 ## AFL navy's saturation on the ground.
@@ -85,12 +107,12 @@ const NAVY_SAT := 0.6
 static var ground_club := ""
 
 
-## Your club's ground (director 2026-11-26, "B: strong club shade"): the five
-## steps of the scale and the rules take the hue of your club's first colour at
-## CLUB_GROUND of its strength, each keeping its own lightness, so text reads on
-## them as on the plain ground. Fremantle's panels are 1f0d3d, a navy club's
-## navy, a red club's a deep wine; Collingwood and Essendon (a black first
-## colour, no hue) stay black. Before a club is yours (the title screen, the
+## Your club's ground (director 2026-11-26, "B: strong club shade"): the page
+## takes the hue of your club's first colour at CLUB_GROUND of its strength, and
+## each step over it its STEP_SHARE of that, all keeping their own lightness, so
+## text reads on them as on the plain ground. Fremantle's page is a deep purple, a
+## navy club's navy, a red club's a deep wine; Collingwood and Essendon (a black
+## first colour, no hue) stay black. Before a club is yours (the title screen, the
 ## club chooser) the ground is the club of your saved career (director
 ## 2026-11-27, "C: last save's club"), and AFL navy when there is no save.
 ## GameState.my_club and DraftScene's club_override call this when the club
@@ -98,12 +120,6 @@ static var ground_club := ""
 ## Puts the surfaces and rules back to their base colours first, and sets the
 ## window's clear colour to the page.
 static func shade_ground() -> void:
-	INK = Color("0d0c0b")
-	BG = Color("121110")
-	PANEL = Color("1b1a17")
-	PANEL_ALT = Color("24221e")
-	SURFACE = Color("2a2823")
-	LINE = Color("363229")
 	ground_club = ""
 	var code := my_club()
 	if code == "":
@@ -111,17 +127,25 @@ static func shade_ground() -> void:
 	var hue := NAVY_HUE
 	var sat := NAVY_SAT
 	if code != "" and GameDB.clubs.has(code):
-		var first: Color = GameDB.club_colours(code)[0]
+		var first: Color = GameDB.club_colours(code)[int(GROUND_SLOT.get(code, 0))]
 		hue = first.ok_hsl_h
 		sat = float(CLUB_GROUND_SHARE.get(code, CLUB_GROUND)) * clampf(first.ok_hsl_s, 0.0, 1.0)
 		ground_club = code
-	INK = Color.from_ok_hsl(hue, sat, INK.ok_hsl_l)
-	BG = Color.from_ok_hsl(hue, sat, BG.ok_hsl_l)
-	PANEL = Color.from_ok_hsl(hue, sat, PANEL.ok_hsl_l)
-	PANEL_ALT = Color.from_ok_hsl(hue, sat, PANEL_ALT.ok_hsl_l)
-	SURFACE = Color.from_ok_hsl(hue, sat, SURFACE.ok_hsl_l)
-	LINE = Color.from_ok_hsl(hue, sat, LINE.ok_hsl_l)
+	INK = _shaded("INK", hue, sat)
+	BG = _shaded("BG", hue, sat)
+	PANEL = _shaded("PANEL", hue, sat)
+	PANEL_ALT = _shaded("PANEL_ALT", hue, sat)
+	SURFACE = _shaded("SURFACE", hue, sat)
+	KEY = _shaded("KEY", hue, sat)
+	LINE = _shaded("LINE", hue, sat)
+	OUTLINE = _shaded("OUTLINE", hue, sat)
 	RenderingServer.set_default_clear_color(BG)
+
+
+## The base colour `key` in `hue` at its STEP_SHARE of `sat`, its lightness kept.
+static func _shaded(key: String, hue: float, sat: float) -> Color:
+	var plain: Color = BASE[key]
+	return Color.from_ok_hsl(hue, sat * float(STEP_SHARE[key]), plain.ok_hsl_l)
 
 
 ## The club of the career saved on this device, or "" with no save.
@@ -195,12 +219,16 @@ static func _relative_luminance(c: Color) -> float:
 	return 0.2126 * ch.call(c.r) + 0.7152 * ch.call(c.g) + 0.0722 * ch.call(c.b)
 
 
-## A club's most vivid colour that still reads on `surface` (3:1): the one to
-## carry its atmosphere (Melbourne's red, not its white trim). Falls back to
-## score_colour when no vivid colour reads.
+## The colour that carries a club's atmosphere on `surface` (a wash, a line, a big
+## figure): the hand-picked ink its name wears (CLUB_INKS), so a row's wash and the
+## name in it are one colour (Gold Coast was red in one and gold in the other). A
+## club with none takes its most vivid colour that reads at 3:1 (never a white
+## trim), else score_colour.
 static func club_vivid(code: String, surface := AUTO_COLOUR) -> Color:
 	if surface == AUTO_COLOUR:
 		surface = BG
+	if CLUB_INKS.has(code):
+		return club_ink(code, surface)
 	var best := Color(0, 0, 0, 0)
 	var best_s := 0.18
 	for c in GameDB.club_colours(code):
@@ -229,21 +257,32 @@ static func score_colour(code: String, surface := AUTO_COLOUR) -> Color:
 ## The least saturation a real colour needs to count for a club's line
 ## (club_code_colour) and to make a club more than black and white (club_is_black).
 const CODE_MIN_SAT := 0.25
-## A club's line under a name on a Season stats list (director, 2026-11-06):
-## the club's strongest real colour, never white and never the pitch tint.
+## A club's name in a line of words, and its line under a name on a Season stats
+## list: one colour for a club wherever it is named. It is the hand-picked ink its
+## bars, headlines and players wear (CLUB_INKS), lifted along its own hue until it
+## reads at 4.5:1 on every surface the line can sit on (`surfaces`, a card by
+## default). It used to be worked out apart from that ink, so Melbourne was red in a
+## headline and blue in the line under it (readability pass, 23 Dec 2026).
+## A club with no picked ink (a created one) takes its strongest real colour, never
+## white and never the pitch tint (director, 2026-11-06).
 ## From its real colours (GameDB.club_marker_colours: primary, secondary, and
 ## the third only where it is a real club colour), white and greys left out,
 ## the most saturated one that reads at 4.5:1 on every surface the line can
-## sit on (`surfaces`, a panel by default); when none does, the most saturated one lightened, its hue kept,
+## sit on (`surfaces`, a card by default); when none does, the most saturated one lightened, its hue kept,
 ## until it reads (a readable red is allowed here, unlike club_name_colour).
 ## A club with no colour but black and white (Collingwood, club_is_black)
 ## reads plain white (TEXT) here, never its black lightened to a grey (director
 ## 2026-11-07, "white"); its headings are a black tag instead (club_title).
 static func club_code_colour(code: String, surfaces: Array = []) -> Color:
 	if surfaces.is_empty():
-		surfaces = [PANEL]
+		surfaces = [PANEL_ALT]
 	if club_is_black(code):
 		return TEXT
+	if CLUB_INKS.has(code):
+		var ink := Color(str((CLUB_INKS[code] as Array)[0]))
+		for on in surfaces:
+			ink = _lift_on(ink, on)
+		return ink
 	var real: Array = GameDB.club_marker_colours(code)
 	var best := Color(0, 0, 0, 0)
 	for c in real:
@@ -342,28 +381,31 @@ static func min_contrast(c: Color, surfaces: Array) -> float:
 		lo = minf(lo, contrast(c, sf))
 	return lo
 
-## Type scale for a phone. Pick from these before inventing a size.
-const H1 := 24      # screen title / the one big fact on a screen
-## A section heading's size.
-const H2 := 18      # section heading
+## Type scale for a phone: 13, 14, 16, 18, 20, 28, each a size you can tell from
+## the next at a glance. It was 13, 14, 15 and 16, which carried nearly every word
+## in the game within 3 px, so nothing led (readability pass, 23 Dec 2026). Pick
+## from these before inventing a size.
+const H1 := 28      # screen title / the one big fact on a screen
+## A heading's size in the reading face; section() draws its own, larger.
+const H2 := 20      # a heading
 ## Body text's size.
-const BODY := 15
+const BODY := 16
 ## Secondary lines' size.
-const SMALL := 13   # secondary lines
+const SMALL := 14   # secondary lines
 ## Stamps and fine print; it renders at MIN_TEXT.
 const TINY := 11    # stamps and fine print only; renders at MIN_TEXT (13)
 
-## Type roles (STYLE-02 prep): what a piece of text is, at today's sizes
-## exactly. Screens use these rather than a number, so the director's typeface
-## and its sizes are set here, once. The face is lbl's: BOLD when it's asked
-## for, else FONT; the figures (RATING, SCORE, NUMBER) are DISPLAY. Sizes still
-## written as numbers on screens are off this scale (14, 17, 12, 20...) - for
-## the typeface pass to place, not guessed at here.
+## Type roles (STYLE-02 prep): what a piece of text is. Screens use these rather
+## than a number, so the game's sizes are set here, once. The face is lbl's: BOLD
+## when it's asked for, else FONT; headings and figures (RATING, SCORE, NUMBER)
+## are DISPLAY.
 const TITLE := H1           # a screen's title, the one big fact
-## A section heading (H2).
-const HEADING := H2         # a section heading
-## A name leading a row, and button text.
-const NAME := 16            # a player or club name leading a row; button text
+## A heading (H2).
+const HEADING := H2         # a heading
+## A section's heading, in the display cut (section()).
+const SECTION_HEAD := 22
+## A name leading a row, and a main button's text.
+const NAME := 18            # a player or club name leading a row; button text
 ## The line under a name.
 const SECONDARY := 14       # the line under it (14, not 13: the sign face thins out under 14)
 ## Stamps and fine print, at the readability floor.
@@ -371,23 +413,21 @@ const FINE := 13            # stamps and fine print (13 px is the readability fl
 ## A note under a call in the match's panes.
 const NOTE := SECONDARY     # a note under a call in the match's panes: read mid-match, so above the floor (6.Q18)
 ## A rating as a figure, in the display face.
-const RATING := 30          # a rating as a figure (DISPLAY)
+const RATING := 34          # a rating as a figure (DISPLAY)
 ## A match score as a figure, in the display face.
-const SCORE := 24           # a match score as a figure (DISPLAY)
+const SCORE := 26           # a match score as a figure (DISPLAY)
 ## A score in a list row, in the display face.
-const NUMBER := 22          # a score in a list row (DISPLAY)
+const NUMBER := 24          # a score in a list row, a number on a plate (DISPLAY)
 ## The one figure a screen is about.
-const HERO := 44            # the one figure a screen is about (your ladder position)
+const HERO := 52            # the one figure a screen is about (your ladder position)
 ## A bare glyph button's size.
 const GLYPH := 26           # a bare glyph button ("‹")
 ## The width of the role tag column in a player row.
 const ROLE_COL := 72        # the role tag column in a player row (fits "RUCK/MID")
 ## Every size a screen may use. tests/run_career_ui_tests.gd fails a literal size
 ## outside this set (docs/VISUAL_STYLE_GUIDE.md §2.3).
-## 12 stays on the list only for the literal 12s still on DraftScene, TrainingScene,
-## SeasonReviewScene, OffseasonScene, PlanTiles, TeamBuilder, MatchScene and HubScene,
-## which their owners move to FINE (13); no new 12 should be added.
-const SIZES := [TINY, 12, FINE, SMALL, SECONDARY, BODY, NAME, H2, 20, NUMBER, H1, GLYPH, RATING, HERO]
+const SIZES := [TINY, FINE, SMALL, SECONDARY, BODY, NAME, H2, SECTION_HEAD, NUMBER, SCORE, H1, GLYPH, RATING, HERO,
+		SHEET_TITLE, HEADING_MAX]
 
 ## One family at every size, ARD Signwriter down to FINE (director, 2026-10-10,
 ## audit §9.1 A/B: Signwriter over Barlow for the small sizes).
@@ -464,6 +504,20 @@ static func view_width(node: Node) -> float:
 	return vp.get_visible_rect().size.x if vp != null else 1280.0
 
 
+## The engine's own theme, for what no screen dresses itself: the game's face on any
+## words left plain, and a tooltip as a small panel of the kit's instead of a grey box.
+static func dress_engine() -> void:
+	var t := ThemeDB.get_default_theme()
+	t.default_font = FONT
+	t.set_font_size("font_size", "TooltipLabel", px(SECONDARY))
+	t.set_color("font_color", "TooltipLabel", TEXT)
+	t.set_color("font_shadow_color", "TooltipLabel", Color.TRANSPARENT)
+	var tip := style(PANEL_ALT, GAP, 4)
+	tip.set_border_width_all(1)
+	tip.border_color = OUTLINE
+	t.set_stylebox("panel", "TooltipPanel", tip)
+
+
 ## The visible height of the node's viewport, 720 with no viewport.
 static func view_height(node: Node) -> float:
 	var vp := node.get_viewport()
@@ -521,10 +575,11 @@ const SCROLL_THUMB_HOT := 10  # the same line, fatter, under the pointer or held
 ## The thumb's shortest length, a fingertip.
 const SCROLL_THUMB_MIN := 48  # never shorter than a fingertip
 
-## Wraps `child` in a scroll that moves up and down only, with the wide thumb
-## rail, a 12 unit deadzone, and buttons that let a swipe reach the scroll.
-static func scroll(child: Control) -> ScrollContainer:
-	var s := ScrollContainer.new()
+## Wraps `child` in a scroll that moves up and down only, with the wide thumb rail, a 12 unit
+## deadzone, buttons that let a swipe reach the scroll, and a soft edge at its foot while there
+## is more below. `ground` is the colour behind the page, found when it isn't given.
+static func scroll(child: Control, ground := AUTO_COLOUR) -> ScrollContainer:
+	var s := Page.new()
 	s.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	s.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	s.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -534,52 +589,82 @@ static func scroll(child: Control) -> ScrollContainer:
 	child.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	s.add_child(child)
 	_let_drags_through(s)
+	_ease_out(s, ground)
 	return s
 
 
-## A scrolling body that says there is more. No line is ever drawn half
-## transparent: the scroll clips hard, 24 px above whatever sits below it, and
-## in that clear strip a plain "Scroll for more" (full text colour) shows while
-## there is more below. The scroll is wrapped (it keeps its place in its
-## parent). `tint` and `h` are kept for callers; nothing is faded now.
-static func edge_fade(sc: ScrollContainer, _tint := Color(0, 0, 0, 0), _h := 28.0) -> Control:
-	var parent := sc.get_parent()
-	var idx := sc.get_index()
-	var holder := VBoxContainer.new()
-	holder.name = "EdgeFade"
-	holder.add_theme_constant_override("separation", 0)
-	holder.size_flags_horizontal = sc.size_flags_horizontal
-	holder.size_flags_vertical = sc.size_flags_vertical
-	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	parent.remove_child(sc)
-	parent.add_child(holder)
-	parent.move_child(holder, idx)
-	holder.add_child(sc)
-	var hint := Label.new()
-	hint.name = "ScrollHint"
-	hint.text = "Scroll for more"
-	hint.add_theme_font_override("font", FONT)
-	set_font_size(hint, SECONDARY)
-	hint.add_theme_color_override("font_color", TEXT)
-	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	hint.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	holder.add_child(hint)
-	var refresh := func() -> void:
-		var bar := sc.get_v_scroll_bar()
-		var more := bar.max_value - bar.page - float(sc.scroll_vertical) > 4.0
-		# The clear strip exists only when the body scrolls at all.
-		hint.visible = bar.max_value > bar.page + 1.0
-		hint.custom_minimum_size.y = SCROLL_END_GAP
-		hint.text = "Scroll for more" if more else ""
-	sc.get_v_scroll_bar().value_changed.connect(func(_v: float) -> void: refresh.call())
-	sc.get_v_scroll_bar().changed.connect(func() -> void: refresh.call())
-	refresh.call()
-	return holder
+## A scrolling page. Its soft edge depends on where its foot stands on the screen, so it is drawn
+## again when the page moves, not only when it scrolls or changes size.
+##
+## A page can fit at its full width and not once the bar has taken its lane, because a line wraps.
+## The bar then comes and goes for ever inside one frame, and the game hangs. A page that has
+## turned MOST_TURNS times in a frame keeps the lane, and stands still.
+class Page extends ScrollContainer:
+	const MOST_TURNS := 6
+	## The frame the bar last came or went in, and how often it has in that frame.
+	var _frame := -1
+	var _turns := 0
+
+	func _init() -> void:
+		set_notify_transform(true)
+		get_v_scroll_bar().visibility_changed.connect(_on_bar_turned)
+
+	func _notification(what: int) -> void:
+		if what == NOTIFICATION_TRANSFORM_CHANGED:
+			get_v_scroll_bar().queue_redraw()
+
+	func _on_bar_turned() -> void:
+		var now := Engine.get_process_frames()
+		_turns = _turns + 1 if now == _frame else 1
+		_frame = now
+		if _turns >= MOST_TURNS and vertical_scroll_mode == SCROLL_MODE_AUTO:
+			vertical_scroll_mode = SCROLL_MODE_RESERVE
 
 
-## The height of the clear strip under a scrolling body, where "Scroll for more" shows.
-const SCROLL_END_GAP := 24   # clear strip under a scrolling body, in units
+## How tall the soft edge at the foot of a page is.
+const SOFT_FOOT := 36.0
+
+
+## How strongly the soft edge at the foot of a page shows now, 0 to 1: full while more than its
+## own height is below, thinning as the end comes into view and gone at the end, so it never sits
+## on the last row (director, 2026-11-07: "the bottom row is faded by the UI effect"). A page that
+## runs to the foot of the screen has none.
+static func soft_foot(s: ScrollContainer) -> float:
+	var bar := s.get_v_scroll_bar()
+	var below := bar.max_value - bar.page - bar.value
+	if below < 1.0 or s.get_global_rect().end.y > s.get_viewport_rect().size.y - Space.COLUMN:
+		return 0.0
+	return minf(1.0, below / SOFT_FOOT)
+
+
+## Eases a page that goes on under the buttons below it out into its ground, so no line is sliced
+## in half there. The scroll bar draws it: it is over the page and takes no room in it.
+static func _ease_out(s: ScrollContainer, ground: Color) -> void:
+	var bar := s.get_v_scroll_bar()
+	bar.draw.connect(func() -> void:
+		var strength := soft_foot(s)
+		if strength <= 0.0:
+			return
+		var ink := _ground_of(s) if ground == AUTO_COLOUR else ground
+		var clear := Color(ink, 0.0)
+		ink.a = strength
+		var left := -bar.position.x
+		var foot := s.size.y - bar.position.y
+		var top := foot - minf(SOFT_FOOT, s.size.y / 4.0)
+		bar.draw_polygon(PackedVector2Array([Vector2(left, top), Vector2(0.0, top), Vector2(0.0, foot), Vector2(left, foot)]),
+				PackedColorArray([clear, clear, ink, ink])))
+
+
+## The colour behind `c`: the nearest solid panel it stands in, or the page's ground.
+static func _ground_of(c: Control) -> Color:
+	var n := c.get_parent()
+	while n != null:
+		if n is PanelContainer or n is Panel:
+			var sb := (n as Control).get_theme_stylebox("panel") as StyleBoxFlat
+			if sb != null and sb.draw_center and sb.bg_color.a > 0.9:
+				return sb.bg_color
+		n = n.get_parent()
+	return BG
 
 
 ## A swipe that starts on a button must scroll the page, not stop at the button:
@@ -687,25 +772,27 @@ static func _vertical_scrolls(node: Node) -> Array:
 
 
 ## A slim thumb in a wide touch area, flat like everything else: no track, the
-## thumb picks up when it is touched, and it is never too short to grab.
-static func style_scrollbar(bar: ScrollBar) -> void:
+## thumb picks up when it is touched, and it is never too short to grab. `rail` is the
+## touch area's width and `clear` the room between the thumb and its right edge.
+static func style_scrollbar(bar: ScrollBar, rail := SCROLL_RAIL, clear := 0) -> void:
 	# The container sets aside the bar's style width, not its custom size, so
 	# the rail is reserved through the (invisible) track.
 	var track := StyleBoxEmpty.new()
-	track.content_margin_left = SCROLL_RAIL
+	track.content_margin_left = rail
 	bar.add_theme_stylebox_override("scroll", track)
-	bar.add_theme_stylebox_override("grabber", _thumb(Color(MUTED, 0.55)))
-	bar.add_theme_stylebox_override("grabber_highlight", _thumb(Color(MUTED, 0.85), SCROLL_THUMB_HOT))
-	bar.add_theme_stylebox_override("grabber_pressed", _thumb(TEXT, SCROLL_THUMB_HOT))
+	bar.add_theme_stylebox_override("grabber", _thumb(Color(MUTED, 0.55), SCROLL_THUMB, rail, clear))
+	bar.add_theme_stylebox_override("grabber_highlight", _thumb(Color(MUTED, 0.85), SCROLL_THUMB_HOT, rail, clear))
+	bar.add_theme_stylebox_override("grabber_pressed", _thumb(TEXT, SCROLL_THUMB_HOT, rail, clear))
 
 
-## The thumb's look in `colour` and `width`, hugging the rail's right edge.
-static func _thumb(colour: Color, width := SCROLL_THUMB) -> StyleBoxFlat:
+## The thumb's look in `colour` and `width`, `clear` of the right edge of a rail `rail` wide.
+static func _thumb(colour: Color, width: int, rail: int, clear: int) -> StyleBoxFlat:
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = colour
 	sb.set_corner_radius_all(width / 2)
-	# The thumb hugs the right edge; the rest of the rail is touch area.
-	sb.expand_margin_left = -(SCROLL_RAIL - width)
+	# The thumb is at the right edge; the rest of the rail is touch area.
+	sb.expand_margin_left = -(rail - width - clear)
+	sb.expand_margin_right = -clear
 	sb.content_margin_top = SCROLL_THUMB_MIN / 2.0
 	sb.content_margin_bottom = SCROLL_THUMB_MIN / 2.0
 	return sb
@@ -757,9 +844,19 @@ static func row_hover(alpha := 0.05, radius := 0) -> StyleBoxFlat:
 	return sb
 
 
+## How much of a club's colour a marked row of a table carries.
+const ROW_WASH := 0.26
+
+
+## A see-through wash of `colour` for a marked row, over whatever the table sits on. A
+## yellow over the dark is an olive, so its row is lit in the text's own off-white.
+static func row_wash(colour: Color, share := ROW_WASH) -> Color:
+	return Color(TEXT, share * 0.6) if is_yellow(colour) else Color(colour, share)
+
+
 ## Your club's row in a table: a wash of your colour, a bar down its left edge.
 static func mark_your_row(sb: StyleBoxFlat, code: String) -> void:
-	sb.bg_color = Color(club_vivid(code), 0.22)
+	sb.bg_color = row_wash(club_vivid(code), 0.22)
 	sb.border_width_left = 4
 	sb.border_color = club_vivid(code)
 
@@ -784,14 +881,134 @@ static func rule() -> ColorRect:
 	return r
 
 
-## A section heading: sentence case, bold, in the heading ink.
+## A section heading: sentence case, in the display cut and the heading ink, so it
+## can't be taken for the words under it. With something above it in its column it
+## also draws a rule across the column, started in your club's ink (SectionLabel).
 static func section(text: String) -> Label:
-	return lbl(text, H2, HEAD, true)
+	var l := SectionLabel.new()
+	l.text = text
+	l.add_theme_font_override("font", DISPLAY)
+	set_font_size(l, SECTION_HEAD)
+	l.add_theme_color_override("font_color", HEAD)
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	shade(l, SECTION_HEAD)
+	return l
+
+
+## How deep one line of section() stands, without the rule's clear space over it.
+static func section_height() -> float:
+	return ceilf(DISPLAY.get_height(px(SECTION_HEAD)))
 
 
 ## A small heading inside a section ("Calls so far"): body size, bold, heading ink.
 static func subhead(text: String) -> Label:
-	return lbl(text, SECONDARY, HEAD, true)
+	return lbl(text, BODY, HEAD, true)
+
+
+## section()'s label. A heading that follows something in its column opens with a
+## rule across the column and a short thick start to it in your club's ink, so a
+## long page breaks into parts at a glance; the first thing in a panel, a sheet or
+## a column needs none and gets none.
+class SectionLabel extends Label:
+	## The clear space between the rule and the heading.
+	const AIR := 10.0
+	## The rule's thick start: how long and how deep.
+	const TAB := Vector2(44, 3)
+	var _ruled := false
+
+	func _notification(what: int) -> void:
+		if what == NOTIFICATION_ENTER_TREE:
+			_ruled = _follows()
+			var box := StyleBoxEmpty.new()
+			box.content_margin_top = AIR if _ruled else 0.0
+			add_theme_stylebox_override("normal", box)
+
+	func _draw() -> void:
+		if not _ruled:
+			return
+		draw_rect(Rect2(0, 1, size.x, 1), UiKit.LINE)
+		draw_rect(Rect2(Vector2.ZERO, TAB), UiKit.label_ink())
+
+	## Whether something stands over this heading in the column it opens.
+	func _follows() -> bool:
+		return follows(self)
+
+	## Whether something stands over `at` in the column it opens. A row of tabs has a rule
+	## of its own, so the first heading under one (under_tabs) needs no other.
+	static func follows(at: Node) -> bool:
+		var n := at
+		while not n.has_meta("under_tabs"):
+			var up := n.get_parent()
+			if not (up is VBoxContainer or up is MarginContainer):
+				return false
+			if up is VBoxContainer and n.get_index() > 0:
+				var over := up.get_child(n.get_index() - 1)
+				return not (over is ColorRect or over is HSeparator or over.has_meta("tabs"))
+			n = up
+		return false
+
+
+## A section heading with something said beside it ("Ruck  3 players"), on its line, the
+## rule over both: a count stands next to what it counts, never at the page's far side. The
+## words are the child named "Side"; a heading over a list whose right-hand column they name
+## ("Honour roll    You finished") turns them to the right itself.
+static func section_row(text: String, side: String, shorter := "") -> VBoxContainer:
+	var v := vbox(0)
+	var h := hbox(Space.COLUMN)
+	var head := section(text)
+	head.autowrap_mode = TextServer.AUTOWRAP_OFF
+	head.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	h.add_child(head)
+	var says := PackedStringArray([side])
+	if shorter != "":
+		says.append(shorter)
+	if side != "":
+		says.append("")
+	var s := fit_line(says, SECONDARY, MUTED)
+	s.name = "Side"
+	s.size_flags_vertical = Control.SIZE_SHRINK_END
+	# Both stand on one line: the smaller type hangs less below it.
+	var foot := StyleBoxEmpty.new()
+	foot.content_margin_bottom = maxf(0.0, roundf(DISPLAY.get_descent(px(SECTION_HEAD)) - FONT.get_descent(px(SECONDARY))))
+	s.add_theme_stylebox_override("normal", foot)
+	h.add_child(s)
+	_whole_first(h, head)
+	var top := SectionRule.new()
+	v.add_child(top)
+	v.add_child(h)
+	return v
+
+
+## Keeps `head` whole in the row `h`: what stands at its right gives way first.
+static func _whole_first(h: Control, head: Label) -> void:
+	var whole := func() -> void:
+		var w := head.get_theme_font("font").get_string_size(head.text, HORIZONTAL_ALIGNMENT_LEFT, -1, head.get_theme_font_size("font_size")).x
+		head.custom_minimum_size.x = minf(ceilf(w) + 1.0, maxf(0.0, h.size.x))
+	h.resized.connect(whole)
+	head.theme_changed.connect(whole)
+
+
+## The rule over a section_row: SectionLabel's, on its own, with its clear space. The first
+## thing in its column needs neither.
+class SectionRule extends Control:
+	func _init() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func _notification(what: int) -> void:
+		if what == NOTIFICATION_ENTER_TREE:
+			custom_minimum_size.y = SectionLabel.AIR if _follows() else 0.0
+
+	func _draw() -> void:
+		if not _follows():
+			return
+		draw_rect(Rect2(0, 1, size.x, 1), UiKit.LINE)
+		draw_rect(Rect2(Vector2.ZERO, SectionLabel.TAB), UiKit.label_ink())
+
+	func _follows() -> bool:
+		var row: Node = self if get_parent() is Container else get_parent()
+		while row.get_index() == 0 and row.get_parent() is HBoxContainer:
+			row = row.get_parent()
+		return SectionLabel.follows(row)
 
 
 ## Clubs whose data order is not the colour a supporter names first. The data
@@ -816,7 +1033,7 @@ const CLUB_INKS := {
 	"CAR": ["#6B7CF2", "#F1EEE6"],  # navy lifted to blue, then white
 	"CANB": ["#4FA0F0", "#AA8B5C"],  # ocean blue lifted, then bronze lifted
 	"COL": ["#F1EEE6", "#F1EEE6"],  # black and white: plain text
-	"ESS": ["#EE5A66", "#F1EEE6"],  # red, then white
+	"ESS": ["#F6646E", "#F1EEE6"],  # red, a shade lighter than the pick (#EE5A66), which lifted to read on a card came within 8 of Melbourne's; then white
 	"FRE": ["#B48AF0", "#F1EEE6"],  # purple, then white
 	"GCS": ["#FF6A3D", "#FFDD00"],  # red, then gold
 	"GEE": ["#98C4F0", "#F1EEE6"],  # navy lifted to sky, then white
@@ -839,8 +1056,8 @@ const CLUB_INKS := {
 const INK_CLASH := 25.0
 
 
-## The club's primary identity colour as text on `surface` (the screen's ground
-## by default, the panel, a little lighter than the page): the first of its two
+## The club's primary identity colour as text on `surface` (a card by default, so it
+## reads there, on a panel and on the page): the first of its two
 ## hand-picked inks (CLUB_INKS). A single-club screen shows this one; a screen
 ## with two sides uses club_ink_pair. A created club has
 ## no picked ink: its colour is lifted (or deepened) along its own hue only as
@@ -886,10 +1103,25 @@ const TINT_SHARE := {"story": 0.22, "card": 0.18, "sheet": 0.30}
 
 
 ## The colour of a club-tinted surface of `kind` (TINT_SHARE) in `tint`. Text
-## in a club's colour on it takes club_ink(code, tinted(kind, tint)).
+## in a club's colour on it takes club_ink(code, tinted(kind, tint)). A yellow
+## mixed into the dark turns olive on black and khaki on navy, so it lifts the
+## surface in the surface's own hue instead (Richmond, West Coast; 23 Dec 2026):
+## the club's yellow stays pure in the edge and the words.
 static func tinted(kind: String, tint: Color) -> Color:
 	var base := PANEL_ALT if kind == "card" else PANEL
-	return base.lerp(Color(tint, 1.0), float(TINT_SHARE[kind]))
+	var share := float(TINT_SHARE[kind])
+	if is_yellow(tint):
+		return Color.from_ok_hsl(base.ok_hsl_h, base.ok_hsl_s, minf(1.0, base.ok_hsl_l + share * YELLOW_LIFT))
+	return base.lerp(Color(tint, 1.0), share)
+
+
+## How far a yellow lifts a surface (tinted), a share of the tint in OKHSL lightness.
+const YELLOW_LIFT := 0.35
+
+
+## True for a gold or a yellow: a colour with no dark shade of its own, only olive.
+static func is_yellow(c: Color) -> bool:
+	return c.s > 0.4 and c.h > 0.10 and c.h < 0.19
 
 
 ## `colour` unchanged when it reads at 4.5:1 on `surface`; else brightened along
@@ -912,7 +1144,7 @@ static func _lift_on(colour: Color, surface: Color) -> Color:
 	return TEXT
 
 
-## A club's readable ink on `surface` (a panel by default): its hand-picked ink
+## A club's readable ink on `surface` (a card by default): its hand-picked ink
 ## from CLUB_INKS lifted until it reads; else its colour in INK_SLOT's slot (the
 ## other slot when `which` is 1), lightened on a dark surface or darkened on a
 ## light one until it reads at 4.5:1. TEXT when none does.
@@ -921,13 +1153,13 @@ static func _ink(code: String, which: int, surface) -> Color:
 		var picked := Color(str((CLUB_INKS[code] as Array)[which]))
 		# On a club-tinted surface the hand-picked ink is lifted along its own
 		# hue only as far as it takes to read there. With no surface named it
-		# reads on a panel, which on your club's ground (shade_ground) has a hue
-		# of its own: Melbourne's red on Port's teal panel is 4.49:1 as picked.
+		# reads on a card, the lightest face most words stand on: lifted for a
+		# panel only, Carlton's blue on its own cards was 3.9:1.
 		if surface == AUTO_COLOUR:
-			surface = PANEL
+			surface = PANEL_ALT
 		return _lift_on(picked, surface)
 	if surface == AUTO_COLOUR:
-		surface = PANEL
+		surface = PANEL_ALT
 	var slot := int(INK_SLOT.get(code, 0))
 	if which == 1:
 		slot = 1 if slot == 0 else 0
@@ -1143,6 +1375,11 @@ static func _drop(child: Node, under: Control) -> void:
 	child.queue_free()
 
 
+## The air between two lines of a paragraph, the same whether it is one colour (a Label's own
+## default) or has names in their clubs' ink (NameInk).
+const LINE_AIR := 3
+
+
 ## A wrapping label in `color` (TEXT by default), bold or regular, at the text size.
 static func lbl(text: String, fs := 16, color := AUTO_COLOUR, bold := false) -> Label:
 	if color == AUTO_COLOUR:
@@ -1193,18 +1430,133 @@ static func ellipsis(text: String, fs := 16, color := AUTO_COLOUR, bold := false
 	return l
 
 
-## A heading in the display face and the heading colour, with its drop shade,
-## no larger than 30.
-static func heading(text: String, fs := H1) -> Label:
-	var l := lbl(text, mini(fs, 30), HEAD, true)
-	l.add_theme_font_override("font", DISPLAY)
-	shade(l, mini(fs, 30))
+## A one-line label that says the longest of its `choices` (longest first) that fits
+## the room it is given, so a line is shortened on purpose and never cut mid-word; only
+## when even the shortest does not fit does that one end in "…".
+class FitLine extends Label:
+	## The least its type is set at, as a share of its own size.
+	const LEAST := 0.8
+	## What it may say, longest first.
+	var choices := PackedStringArray()
+	## Its own type size, and the smaller one it is set at now (0: none).
+	var _full := 0
+	var _small := 0
+
+	func _notification(what: int) -> void:
+		if what == NOTIFICATION_RESIZED or what == NOTIFICATION_THEME_CHANGED:
+			_choose()
+
+	## Takes the longest choice that fits. Where even the shortest is a little too long,
+	## its type is set smaller, to LEAST of its size and never under FINE.
+	func _choose() -> void:
+		if choices.is_empty():
+			return
+		if size.x <= 1.0:
+			# No room at all beside its neighbours: nothing, where nothing is a choice.
+			if choices[-1] == "" and get_parent_control() != null and get_parent_control().size.x > 1.0 and text != "":
+				text = ""
+			return
+		var now := get_theme_font_size("font_size")
+		if now != _small:
+			_full = now
+		var fs := _full
+		var at := -1
+		# A Label trims to whole pixels.
+		var room := floorf(size.x)
+		for i in choices.size():
+			if _wide(choices[i]) <= room:
+				at = i
+				break
+		var said := choices[at]
+		if at == -1:
+			var least := maxi(ceili(_full * LEAST), mini(_full, UiKit.FINE))
+			fs = clampi(floori(_full * room / maxf(1.0, _wide(said))), least, _full)
+			# Letters are not in exact proportion at every size: down until the words fit.
+			while fs > least and _wide(said, fs) > room:
+				fs -= 1
+		_small = fs if fs != _full else 0
+		if fs != now:
+			UiKit.set_font_size(self, fs, "font_size", true)
+		if text != said:
+			text = said
+
+	## How wide these words are at type size `fs`; 0, its own.
+	func _wide(words: String, fs := 0) -> float:
+		return get_theme_font("font").get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, fs if fs > 0 else _full).x
+
+
+## A FitLine of `choices`, longest first; the longest is its tooltip.
+static func fit_line(choices: PackedStringArray, fs := BODY, color := AUTO_COLOUR, bold := false) -> FitLine:
+	var l := FitLine.new()
+	l.choices = choices
+	l.text = choices[0]
+	l.tooltip_text = choices[0]
+	l.add_theme_font_override("font", BOLD if bold else FONT)
+	set_font_size(l, fs)
+	l.add_theme_color_override("font_color", TEXT if color == AUTO_COLOUR else color)
+	l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	return l
 
 
-## A centred 30 size heading.
+## A person's name on one line, whole where it fits, else "A. Brayshaw", else "Brayshaw".
+static func person_line(full: String, fs := NAME, color := AUTO_COLOUR, bold := true) -> FitLine:
+	return fit_line(name_forms(full), fs, color, bold)
+
+
+## The ways a person's name may be shortened, longest first: a surname is never cut.
+static func name_forms(full: String) -> PackedStringArray:
+	var forms := PackedStringArray([full])
+	var bits := full.split(" ", false)
+	if bits.size() > 1:
+		var surname := " ".join(bits.slice(1))
+		forms.append("%s. %s" % [bits[0].left(1), surname])
+		forms.append(surname)
+	return forms
+
+
+## A run of facts on one line ("Ruck · 25 · 199 cm"): where they don't all fit the last
+## ones go, whole, so the most important come first.
+static func facts_line(bits: PackedStringArray, fs := SECONDARY, color := AUTO_COLOUR) -> FitLine:
+	var choices := PackedStringArray()
+	for n in range(bits.size(), 0, -1):
+		choices.append(" · ".join(bits.slice(0, n)))
+	return fit_line(choices if not choices.is_empty() else PackedStringArray([""]), fs, color)
+
+
+## A sheet's title: what this board over the page is, or whose it is.
+const SHEET_TITLE := 26
+
+
+## A sheet's title, first in its body.
+static func sheet_title(text: String) -> Label:
+	return heading(text, SHEET_TITLE)
+
+
+## A person's name as the title of his own sheet, in `ink` (TEXT by default): the
+## display cut at a sheet title's size, so whose sheet it is leads everything in it.
+static func person_title(text: String, ink := AUTO_COLOUR) -> Label:
+	var l := heading(text, SHEET_TITLE)
+	l.add_theme_color_override("font_color", TEXT if ink == AUTO_COLOUR else ink)
+	return l
+
+
+## The largest a heading is set.
+const HEADING_MAX := 34
+
+
+## A heading in the display face and the heading colour, with its drop shade,
+## no larger than HEADING_MAX.
+static func heading(text: String, fs := H1) -> Label:
+	var l := lbl(text, mini(fs, HEADING_MAX), HEAD, true)
+	l.add_theme_font_override("font", DISPLAY)
+	shade(l, mini(fs, HEADING_MAX))
+	return l
+
+
+## A centred heading at the largest size.
 static func title(text: String) -> Label:
-	var l := heading(text, 30)
+	var l := heading(text, HEADING_MAX)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	return l
 
@@ -1216,6 +1568,143 @@ static func figure(text: String, fs := 30, color := AUTO_COLOUR) -> Label:
 	var l := line(text, fs, color)
 	l.add_theme_font_override("font", DISPLAY)
 	shade(l, fs)
+	return l
+
+
+## The one number a row or a header is about (a rating, a place on the ladder, a
+## score), painted on a dark plate like a number hung on a ground's scoreboard, with
+## what it is under it: the eye finds the figure before it reads the row. `lit` turns
+## the plate to paint (dark figure on cream) for the few numbers that stand above the
+## rest (lit_rating). The figure is the child named "Value", the word under it
+## "Caption". set_plate changes one in place.
+static func plate(value: String, caption := "", lit := false, fs := NUMBER, ink := AUTO_COLOUR) -> PanelContainer:
+	var p := PanelContainer.new()
+	p.name = "Plate"
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	p.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	p.custom_minimum_size.x = px(PLATE_W)
+	var v := vbox(Space.TUCK)
+	v.alignment = BoxContainer.ALIGNMENT_CENTER
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var f := figure(value, fs)
+	f.name = "Value"
+	f.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(f)
+	if caption != "":
+		var c := line(caption, FINE, MUTED)
+		c.name = "Caption"
+		c.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		v.add_child(c)
+	p.add_child(v)
+	set_plate(p, value, lit, ink)
+	return p
+
+
+## The narrowest a plate is, so a column of them lines up.
+const PLATE_W := 48
+
+
+## Changes a plate's figure, whether it is lit, and the figure's ink (TEXT by default).
+static func set_plate(p: PanelContainer, value: String, lit := false, ink := AUTO_COLOUR) -> void:
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = TEXT if lit else INK
+	sb.set_corner_radius_all(4)
+	sb.content_margin_left = Space.CLOSE
+	sb.content_margin_right = Space.CLOSE
+	sb.content_margin_top = Space.THIN
+	sb.content_margin_bottom = Space.TIGHT
+	p.add_theme_stylebox_override("panel", sb)
+	var f := p.find_child("Value", true, false) as Label
+	f.text = value
+	f.add_theme_color_override("font_color", _LABEL_DARK if lit else (TEXT if ink == AUTO_COLOUR else ink))
+	f.add_theme_color_override("font_shadow_color", Color.TRANSPARENT if lit else Color(0, 0, 0, 0.8))
+	var c := p.find_child("Caption", true, false) as Label
+	if c != null:
+		c.add_theme_color_override("font_color", Color("4a463d") if lit else MUTED)
+
+
+## The rating from which a player's plate is lit: the best handful in the league.
+const LIT_RATING := 90
+
+
+## Whether `rating` is one of the few that light their plate.
+static func lit_rating(rating: float) -> bool:
+	return rating >= float(LIT_RATING)
+
+
+## How full something is (0 to 1), as a bar in a dark track: a cap, a rating, his
+## legs. `ink` is TEXT unless it is a club's or a state's. `mark`, from 0 to 1, stands a
+## line in the track: the pass mark, the cap.
+static func meter(share: float, ink := AUTO_COLOUR, h := 8.0, mark := -1.0) -> Control:
+	var c := Meter.new()
+	c.share = clampf(share, 0.0, 1.0)
+	c.mark = mark
+	c.ink = TEXT if ink == AUTO_COLOUR else ink
+	c.custom_minimum_size = Vector2(24, h)
+	c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	c.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return c
+
+
+## meter()'s bar.
+class Meter extends Control:
+	## How full it is, 0 to 1.
+	var share := 0.0:
+		set(v):
+			share = v
+			queue_redraw()
+	## The fill's colour.
+	var ink := Color.WHITE:
+		set(v):
+			ink = v
+			queue_redraw()
+
+	## Where a line stands across the track, 0 to 1 (under 0 is none).
+	var mark := -1.0:
+		set(v):
+			mark = v
+			queue_redraw()
+
+	func _draw() -> void:
+		draw_rect(Rect2(Vector2.ZERO, size), UiKit.INK)
+		if share > 0.0:
+			draw_rect(Rect2(0, 0, maxf(2.0, size.x * share), size.y), ink)
+		if mark >= 0.0:
+			var x := roundf((size.x - 2.0) * mark)
+			draw_rect(Rect2(x - 1.0, -3.0, 4.0, size.y + 6.0), UiKit.INK)
+			draw_rect(Rect2(x, -3.0, 2.0, size.y + 6.0), UiKit.TEXT)
+
+
+## A card: one thing in a list (a player, an offer), a step up from what it sits on,
+## with a 4 px edge in `edge` down its left side (your club's ink by default; none
+## when transparent).
+static func card(edge := AUTO_COLOUR, pad := Space.ROOM) -> PanelContainer:
+	var p := PanelContainer.new()
+	p.mouse_filter = Control.MOUSE_FILTER_PASS
+	p.add_theme_stylebox_override("panel", card_box(edge, pad))
+	return p
+
+
+## card()'s box, for a button or a row that wears it.
+static func card_box(edge := AUTO_COLOUR, pad := Space.ROOM, bg := AUTO_COLOUR) -> StyleBoxFlat:
+	if edge == AUTO_COLOUR:
+		edge = label_ink()
+	var sb := style(PANEL_ALT if bg == AUTO_COLOUR else bg, pad, 4)
+	sb.set_border_width_all(0)
+	if edge.a > 0.0:
+		sb.border_width_left = 4
+		sb.border_color = edge
+		sb.content_margin_left = pad + 4
+	return sb
+
+
+## The mark at the end of a row that opens something.
+static func chevron(ink := AUTO_COLOUR) -> Label:
+	var l := line("›", NUMBER, MUTED if ink == AUTO_COLOUR else ink, true)
+	l.name = "Chevron"
+	l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return l
 
 
@@ -1550,18 +2039,19 @@ static func shade(l: Label, fs: int) -> void:
 	l.add_theme_constant_override("shadow_offset_y", off)
 
 
-## A centred muted line at 15.
+## A centred muted line at body size.
 static func subtitle(text: String) -> Label:
-	var l := lbl(text, 15, MUTED)
+	var l := lbl(text, BODY, MUTED)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	return l
 
 
 ## Button hierarchy (docs/VISUAL_STYLE_GUIDE.md §2.2, §3): the primary action is
 ## the one button filled in your club's colour (the accent with no club), one
-## per screen; a secondary button is a quiet flat surface one step up from the
-## page, no outline, no shadow; danger is an outline in BAD; disabled fades to
-## FAINT. Every button is at least 44 px tall for a thumb.
+## per screen; a secondary button is a solid flat face (KEY) lighter than any
+## surface it sits on, so it can't be read as a card or as an option of a set
+## (those are outlines); danger is BAD's outline over a faint tint of it; disabled
+## sinks into the page. Every button is at least 44 px tall for a thumb.
 static func style_button(b: Button, fs := 16, primary := false, danger := false) -> void:
 	b.custom_minimum_size.y = maxf(b.custom_minimum_size.y, 44)
 	# Let a parent ScrollContainer see touch drags and cancel the button's
@@ -1584,27 +2074,19 @@ static func style_button(b: Button, fs := 16, primary := false, danger := false)
 		for k in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
 			b.add_theme_color_override(k, primary_label(lead))
 	elif danger:
-		sb = style(Color.TRANSPARENT, GAP, RADIUS, BAD.darkened(0.2))
+		sb = style(BG.lerp(BAD, 0.14), GAP, RADIUS, BAD)
 	else:
-		# STYLE-01 (director 2026-11-04, "Secondary buttons are outlines"): a
-		# 1 px outline over a dark well, so it reads on the page and on a club
-		# wash alike, and never looks like the chosen option (2 px TEXT).
-		sb = style(Color(BG, OUTLINE_WELL), GAP, RADIUS, OUTLINE)
-		sb.set_border_width_all(1)
+		sb = style(KEY, GAP, RADIUS)
+		sb.set_border_width_all(0)
 	b.add_theme_stylebox_override("normal", sb)
 	var hover := sb.duplicate() as StyleBoxFlat
-	if primary:
-		hover.bg_color = lead.lightened(0.08)
-	else:
-		hover.border_color = MUTED
+	hover.bg_color = lead.lightened(0.08) if primary else sb.bg_color.lightened(0.07)
 	b.add_theme_stylebox_override("hover", hover)
 	var pressed := sb.duplicate() as StyleBoxFlat
-	pressed.bg_color = lead.darkened(0.12) if primary else SURFACE
+	pressed.bg_color = lead.darkened(0.12) if primary else sb.bg_color.darkened(0.18)
 	b.add_theme_stylebox_override("pressed", pressed)
 	b.add_theme_stylebox_override("hover_pressed", pressed)
-	var off := style(Color(BG, OUTLINE_WELL), GAP, RADIUS, LINE) if not primary and not danger \
-			else style(Color(SURFACE, 0.5), GAP, RADIUS)
-	off.set_border_width_all(1 if not primary and not danger else 0)
+	var off := style(Color(BG, OUTLINE_WELL), GAP, RADIUS, LINE)
 	b.add_theme_stylebox_override("disabled", off)
 	b.add_theme_stylebox_override("focus", focus_ring())
 	feel(b, "main" if primary else "soft")
@@ -1620,10 +2102,10 @@ static func focus_ring() -> StyleBoxFlat:
 	return ring
 
 
-## A secondary button's outline and the dark well inside it (STYLE-01): the
-## outline sits between LINE and MUTED so it shows on the page without
-## shouting; the well hides a club wash behind the words.
-static var OUTLINE := Color("6a645a")
+## An option's outline and the dark well inside it: the outline stands 3:1 off
+## the page and a panel, so the shape you tap shows; the well hides a club wash
+## behind the words.
+static var OUTLINE: Color = BASE["OUTLINE"]
 ## How opaque the page colour in the well is.
 const OUTLINE_WELL := 0.72
 
@@ -1693,15 +2175,12 @@ static func nav_word(b: Button) -> void:
 	b.add_theme_stylebox_override("hover_pressed", lit)
 
 
-## The chosen one of a set (a plan, a filter, a tab-like toggle): TEXT ink and
-## a 2 px TEXT outline on the quiet surface. The rest: MUTED ink on the same
-## surface. Never a fill, never the club colour, so a chosen option cannot be
-## mistaken for the primary action (guide §2.2). The director chose this over a
-## faint club tint behind the chosen one (2026-10-10, audit §9.2 A/B).
+## The chosen one of a set (a plan, a filter, a tab-like toggle): TEXT ink, a 2 px
+## TEXT outline on the lifted surface and a ticked corner (ChoiceTick). The rest are
+## 1 px outlines over a dark well: every option you can tap is an outline, and
+## nothing but an option is, so a set can't be read as a row of buttons. Never the
+## club colour, so a chosen option can't be mistaken for the primary action.
 static func _choice_box(on: bool) -> StyleBoxFlat:
-	# STYLE-01: the rest of a set are outlined like any secondary button, so
-	# every option you can tap reads the same; the chosen one is the 2 px TEXT
-	# outline on the lifted surface.
 	var sb := style(SURFACE if on else Color(BG, OUTLINE_WELL), GAP, RADIUS, TEXT if on else OUTLINE)
 	sb.set_border_width_all(2 if on else 1)
 	return sb
@@ -1722,8 +2201,9 @@ static func my_club() -> String:
 	return club if club != "" else club_override
 
 
-## Your club's colour for what you act on: its most vivid colour that shows,
-## or the accent when it has none (a black-and-white club) or no club yet.
+## Your club's colour for what you act on: its most vivid colour that shows, a pale
+## one when that is all the hue it has (Richmond's yellow), or the accent when it has
+## none (a black-and-white club) or there is no club yet.
 static func team_colour() -> Color:
 	var club := my_club()
 	if club == "" or not GameDB.clubs.has(club):
@@ -1731,24 +2211,30 @@ static func team_colour() -> Color:
 	# The most vivid of its colours that is neither near black nor near white
 	# (Melbourne's red, not its navy), lifted until it shows on the page.
 	var best := Color(0, 0, 0, 0)
+	var pale := Color(0, 0, 0, 0)
 	for c in GameDB.club_marker_colours(club):
 		var col: Color = c
-		if col.get_luminance() > 0.7 or col.s < 0.3:
+		if col.s < 0.3:
 			continue
-		if best.a == 0.0 or col.s * col.v > best.s * best.v:
+		if col.get_luminance() > 0.7:
+			pale = col
+		elif best.a == 0.0 or col.s * col.v > best.s * best.v:
 			best = col
+	if best.a == 0.0:
+		best = pale
 	return ClubBackdrop.lifted(best) if best.a > 0.0 else ACCENT
 
 
 ## The ink a label takes when it owns the controls or the line beside it (STYLE-03,
 ## row 6.34): a call's heading over its choices, a "Gain:" / "Consequence:" marker. Your
 ## club's readable ink; plain TEXT for a club with no hue or before a club exists.
-## Club red is fine here (director, 2026-11-04).
-static func label_ink() -> Color:
+## Club red is fine here (director, 2026-11-04). `surface`: the face it stands on, where
+## that is lighter than a card (a choice that is on: SURFACE).
+static func label_ink(surface := AUTO_COLOUR) -> Color:
 	var club := my_club()
 	if club == "" or not GameDB.clubs.has(club):
 		return TEXT
-	return club_ink(club)
+	return club_ink(club, surface)
 
 
 ## The wash of your club's colour from the top of a sheet: team_colour, but a
@@ -1759,6 +2245,14 @@ static func team_wash() -> Color:
 	if club != "" and GameDB.clubs.has(club) and club_is_black(club):
 		return ClubBackdrop.lifted(club_black(club))
 	return team_colour()
+
+
+## Any club's wash, as team_wash is yours: its most vivid colour, or a black-and-white
+## club's black lifted to a neutral grey.
+static func club_wash(code: String) -> Color:
+	if club_is_black(code):
+		return ClubBackdrop.lifted(club_black(code))
+	return club_vivid(code)
 
 
 ## The luminance a black-and-white club's black is lifted to on its primary button (team_button).
@@ -1886,7 +2380,7 @@ static func set_selected(b: Button, on: bool) -> void:
 	paint_choice(b, on)
 
 
-## Tabs are text with an underline under the current one - no boxes.
+## Tabs are text with a thick rule in your club's ink under the current one: no boxes.
 static func tab(text: String, active: bool) -> Button:
 	var b := btn(text, BODY)
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -1894,12 +2388,12 @@ static func tab(text: String, active: bool) -> Button:
 	return b
 
 
-## The underline look: a 2 px TEXT rule under the current one, a 1 px LINE
-## rule under the rest; no surface, no box.
+## The underline look: a 4 px rule in your club's ink under the current one, a 1 px
+## LINE rule under the rest; no surface, no box.
 static func paint_tab(b: Button, active: bool) -> void:
-	var sb := style(Color.TRANSPARENT, Space.CLOSE, 0, TEXT if active else LINE)
+	var sb := style(Color.TRANSPARENT, Space.CLOSE, 0, label_ink() if active else LINE)
 	sb.set_border_width_all(0)
-	sb.border_width_bottom = 2 if active else 1
+	sb.border_width_bottom = 4 if active else 1
 	sb.content_margin_left = Space.ROOM
 	sb.content_margin_right = Space.ROOM
 	for state in ["normal", "hover", "pressed", "hover_pressed"]:
@@ -1921,6 +2415,7 @@ static func segmented(node_name: String, options: Array, current: String,
 		on_pick: Callable = Callable()) -> HBoxContainer:
 	var row := hbox(0)
 	row.name = node_name
+	row.set_meta("tabs", true)
 	var state := {"current": current}
 	var buttons := {}
 	var paint := func() -> void:
@@ -1945,21 +2440,33 @@ static func segmented(node_name: String, options: Array, current: String,
 
 
 ## A row that may run past the screen's edge scrolls sideways, no scrollbar,
-## opening on the row's current button when it has one.
+## opening on the row's current button when it has one. A row with room to spare takes the whole
+## width, so its tabs share it and their rule runs to both edges.
 static func strip(row: Control, height := 46.0) -> ScrollContainer:
 	var sc := ScrollContainer.new()
 	sc.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
 	sc.custom_minimum_size.y = height
 	sc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	sc.add_child(row)
+	if row.has_meta("tabs"):
+		sc.set_meta("tabs", true)
 	if row.has_meta("current"):
 		sc.call_deferred("ensure_control_visible", row.get_meta("current"))
 	return sc
 
 
-## A secondary action said as words (guide §3): no surface, TEXT ink,
-## thumb-high. "Change", "Undo", "Assistant's report ›".
+## Marks a page that a row of tabs opens, one of several standing in the same place: its
+## first heading draws no rule, the tabs' own being right over it.
+static func under_tabs(page: Control) -> void:
+	page.set_meta("under_tabs", true)
+
+
+## A secondary action said as words (guide §3): no surface, TEXT ink, thumb-high,
+## the words underlined in your club's ink so they read as something to tap and not
+## as a bold line (a "›" at the end says it already, so those have none). "Change",
+## "Undo", "Assistant's report ›".
 static func text_action(text: String, fs := NAME) -> Button:
 	var b := btn(text, fs)
 	b.flat = true
@@ -1972,12 +2479,33 @@ static func text_action(text: String, fs := NAME) -> Button:
 	b.add_theme_color_override("font_color", TEXT)
 	b.add_theme_color_override("font_hover_color", TEXT)
 	b.add_theme_color_override("font_pressed_color", MUTED)
+	b.draw.connect(func() -> void: _underline(b))
 	return b
+
+
+## The underline of a text_action, as long as its words and where they sit.
+static func _underline(b: Button) -> void:
+	if b.text == "" or b.text.contains("›") or b.text.contains("‹") or b.disabled or b.icon != null \
+			or b.autowrap_mode != TextServer.AUTOWRAP_OFF:
+		return
+	var face := b.get_theme_font("font")
+	var fs := b.get_theme_font_size("font_size")
+	var sb := b.get_theme_stylebox("normal")
+	var left := sb.get_margin(SIDE_LEFT)
+	var room := b.size.x - left - sb.get_margin(SIDE_RIGHT)
+	var w := minf(room, face.get_string_size(b.text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x)
+	var x := left
+	if b.alignment == HORIZONTAL_ALIGNMENT_CENTER:
+		x += (room - w) / 2.0
+	elif b.alignment == HORIZONTAL_ALIGNMENT_RIGHT:
+		x += room - w
+	var y := roundf(b.size.y / 2.0 + face.get_height(fs) / 2.0 - face.get_descent(fs) + 3.0)
+	b.draw_rect(Rect2(roundf(x), y, roundf(w), 1.0), Color(label_ink(), 0.75))
 
 
 ## A section heading that is the way in: the title at the left, where it
 ## leads ("Season stats ›") in MUTED at the right, the whole row one tap.
-static func section_link(title: String, leads_to: String, node_name: String) -> Button:
+static func section_link(title: String, leads_to: String, node_name: String, shorter := "›") -> Button:
 	var b := text_action("", NAME)
 	b.name = node_name
 	b.custom_minimum_size = Vector2(0, 48)
@@ -1987,25 +2515,32 @@ static func section_link(title: String, leads_to: String, node_name: String) -> 
 	h.set_anchors_preset(Control.PRESET_FULL_RECT)
 	h.alignment = BoxContainer.ALIGNMENT_CENTER
 	# One line each (lbl wraps by default; a wrapped word here would grow the
-	# row taller than its button): the title gives way first.
+	# row taller than its button): where it leads gives way first, to `shorter`.
 	var t := section(title)
 	t.name = "SectionTitle"
 	t.autowrap_mode = TextServer.AUTOWRAP_OFF
 	t.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	h.add_child(t)
-	var to := lbl(leads_to, NAME, MUTED)
+	var to := fit_line(PackedStringArray([leads_to, shorter]), BODY, MUTED)
 	to.name = "SectionLeadsTo"
-	to.autowrap_mode = TextServer.AUTOWRAP_OFF
+	to.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	h.add_child(to)
+	_whole_first(h, t)
 	for n in [h, t, to]:
 		(n as Control).mouse_filter = Control.MOUSE_FILTER_IGNORE
 	b.add_child(h)
+	var top := SectionRule.new()
+	top.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	b.add_child(top)
 	return b
 
 
+## An option's text in a grid or a drop-down.
+const CHOICE := SECONDARY
+
+
 ## One tap picks one: [key, label] options in a grid, the chosen one
-## outlined. Buttons are named "<node_name>_<key>". on_pick(key) runs after
+## outlined and ticked. Buttons are named "<node_name>_<key>". on_pick(key) runs after
 ## the grid repaints. Short lists only; a long list wants its own sheet.
 ## `strong` keys stand out by type alone: bold in TEXT ink, the rest in the
 ## regular face (the stats a player's position is rated on, pre-season meetings).
@@ -2023,7 +2558,7 @@ static func choice_grid(node_name: String, options: Array, current: String, colu
 			paint_choice(buttons[k], str(k) == str(state["current"]), strong.has(str(k)))
 	for o in options:
 		var key := str(o[0])
-		var b := btn(str(o[1]), 14)
+		var b := btn(str(o[1]), CHOICE)
 		b.name = "%s_%s" % [node_name, key]
 		b.custom_minimum_size = Vector2(0, 44)
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -2052,20 +2587,66 @@ static func paint_choice(b: Button, on: bool, strong := false) -> void:
 	b.add_theme_color_override("font_color", TEXT if on or strong else MUTED)
 	b.add_theme_color_override("font_hover_color", TEXT)
 	b.add_theme_color_override("font_pressed_color", TEXT)
+	var tick := b.get_node_or_null("ChoiceTick") as Control
+	if tick == null and on:
+		tick = ChoiceTick.new()
+		b.add_child(tick)
+	if tick != null:
+		tick.visible = on
 	feel(b, "tick")
+
+
+## The ticked corner of the option you picked: the choice reads without comparing
+## outlines, and without colour.
+class ChoiceTick extends Control:
+	## The corner's two sides.
+	const SIDE := 18.0
+
+	func _init() -> void:
+		name = "ChoiceTick"
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+		offset_left = -SIDE
+		offset_bottom = SIDE
+
+	func _draw() -> void:
+		draw_colored_polygon(PackedVector2Array([Vector2(2, 0), Vector2(SIDE - 4, 0), Vector2(SIDE, 4),
+				Vector2(SIDE, SIDE - 2)]), UiKit.TEXT)
+		draw_polyline(PackedVector2Array([Vector2(SIDE - 9.5, 5.5), Vector2(SIDE - 7.0, 8.0),
+				Vector2(SIDE - 3.0, 3.0)]), UiKit.INK, 1.6, true)
 
 
 ## A drop-down that fills its row, its text cut with an ellipsis and its menu at the name size.
 static func option() -> OptionButton:
 	var b := OptionButton.new()
-	style_button(b, 14)
+	style_button(b, CHOICE)
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	b.fit_to_longest_item = false
 	b.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	b.get_popup().add_theme_font_override("font", FONT)
-	b.get_popup().add_theme_font_size_override("font_size", px(NAME))
-	b.get_popup().add_theme_constant_override("v_separation", Space.COLUMN)
+	# Its list is a small sheet: rows a thumb tall, a tick by the one picked.
+	var list := b.get_popup()
+	list.add_theme_font_override("font", FONT)
+	list.add_theme_font_size_override("font_size", px(NAME))
+	list.add_theme_constant_override("v_separation", Space.WIDER)
+	list.add_theme_constant_override("item_start_padding", Space.ROOM)
+	list.add_theme_constant_override("item_end_padding", Space.ROOM)
+	list.add_theme_stylebox_override("panel", style(PANEL_ALT, Space.CLOSE, RADIUS, OUTLINE))
+	var lit := style(SURFACE, 0, 4, SURFACE)
+	list.add_theme_stylebox_override("hover", lit)
+	list.add_theme_color_override("font_color", TEXT)
+	list.add_theme_color_override("font_hover_color", TEXT)
+	list.add_theme_icon_override("radio_checked", _pick_mark(true))
+	list.add_theme_icon_override("radio_unchecked", _pick_mark(false))
 	return b
+
+
+## The mark before a row of a drop-down's list: a tick by the one picked, and the same
+## room left empty before the rest, so their words line up.
+static func _pick_mark(on: bool) -> Texture2D:
+	var img := Image.new()
+	img.load_svg_from_string("<svg xmlns='http://www.w3.org/2000/svg' width='16' height='16'>%s</svg>" % (
+			"<path d='M2.5 8.5 6.5 12.5 13.5 4' fill='none' stroke='#%s' stroke-width='2.4'/>" % TEXT.to_html(false) if on else ""))
+	return ImageTexture.create_from_image(img)
 
 
 ## A search box a thumb tall on the darkest surface, with a clear button.
@@ -2080,8 +2661,8 @@ static func search_field(text: String, placeholder := "Search players...") -> Li
 	field.add_theme_color_override("font_color", TEXT)
 	field.add_theme_color_override("font_placeholder_color", MUTED)
 	field.add_theme_color_override("caret_color", TEXT)
-	field.add_theme_stylebox_override("normal", style(INK, Space.ROOM, RADIUS))
-	field.add_theme_stylebox_override("focus", style(INK, Space.ROOM, RADIUS, MUTED))
+	field.add_theme_stylebox_override("normal", style(INK, Space.ROOM, RADIUS, OUTLINE))
+	field.add_theme_stylebox_override("focus", style(INK, Space.ROOM, RADIUS, TEXT))
 	field.clear_button_enabled = true
 	field.caret_blink = true
 	return field
@@ -2092,7 +2673,7 @@ static func chip(text: String, colour: Color) -> PanelContainer:
 	var p := PanelContainer.new()
 	p.mouse_filter = Control.MOUSE_FILTER_PASS
 	p.add_theme_stylebox_override("panel", style(colour, Space.TIGHT, 4, Color.TRANSPARENT))
-	var l := line(text, 12, readable_on(colour), true)
+	var l := line(text, FINE, readable_on(colour), true)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	p.add_child(l)
 	return p
@@ -2129,15 +2710,16 @@ const DNA_TIER_INK := {"Bronze": Color("eea258"), "Silver": Color("a8bfe0"), "Go
 		"Hall of Fame": Color("6fd3d6"), "Legend": LEGEND_INK}
 
 
-## The ink for DNA `d`'s tier: its tier's, or MUTED when dormant.
-static func dna_tier_ink(d: Dictionary) -> Color:
-	return MUTED if PlayerDNA.dormant(d) else DNA_TIER_INK.get(str(d.get("tier", "")), TEXT)
+## The ink for DNA `d`'s tier: its tier's, or MUTED when dormant. `surface`: the face it
+## stands on, where that is lighter than a card (the head of a player's page).
+static func dna_tier_ink(d: Dictionary, surface := AUTO_COLOUR) -> Color:
+	var ink: Color = MUTED if PlayerDNA.dormant(d) else DNA_TIER_INK.get(str(d.get("tier", "")), TEXT)
+	return _lift_on(ink, PANEL_ALT if surface == AUTO_COLOUR else surface)
 
 
-## His DNA (PlayerDNA) as the profile shows it, laid out like the profile's Top
-## attributes: a quiet "Football DNA" head, then one row each, the name on the left
-## and its tier on the right in its tier's ink (dna_tier_ink); a dormant one all in
-## MUTED with "Dormant" for its tier. A tap on a row says how that DNA plays, in the
+## His DNA (PlayerDNA) as the profile shows it: a "Football DNA" heading, then one row
+## each, the name on the left and its tier on the right in its tier's ink (dna_tier_ink)
+## with an edge in the same ink; a dormant one all in MUTED with "Dormant" for its tier. A tap on a row says how that DNA plays, in the
 ## director's words (TraitLink, PlayerDNA.WORDS). Empty (no children) for a man with none.
 ## `wake` adds, under each dormant row, what wakes it (PlayerDNA.wake_line): the profile's.
 static func dna_block(p: Dictionary, fs := BODY, note_fs := SMALL, wake := false) -> VBoxContainer:
@@ -2147,15 +2729,20 @@ static func dna_block(p: Dictionary, fs := BODY, note_fs := SMALL, wake := false
 	if list.is_empty():
 		return v
 	# "Football DNA is correct, DNA is just shorthand" (director 18 Dec 2026).
-	v.add_child(lbl("Football DNA", note_fs, MUTED))
+	v.add_child(section("Football DNA") if fs >= BODY else subhead("Football DNA"))
 	for d in list:
 		var off := PlayerDNA.dormant(d)
 		var row := hbox(GAP)
 		row.name = "DNA_" + PlayerDNA.name_of(d).replace(" ", "")
-		var n := lbl(PlayerDNA.name_of(d), fs, MUTED if off else TEXT)
+		row.custom_minimum_size.y = px(40)
+		var n := lbl(PlayerDNA.name_of(d), fs, MUTED if off else TEXT, not off)
 		n.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		n.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		row.add_child(n)
-		row.add_child(line(PlayerDNA.tier_of(d), fs, dna_tier_ink(d)))
+		var tier := line(PlayerDNA.tier_of(d), fs, dna_tier_ink(d), not off)
+		tier.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		row.add_child(tier)
+		_edge_row(row, dna_tier_ink(d))
 		TraitLink.tappable(row, PlayerDNA.key(d))
 		v.add_child(row)
 		var w := PlayerDNA.wake_line(p, d) if wake else ""
@@ -2167,24 +2754,44 @@ static func dna_block(p: Dictionary, fs := BODY, note_fs := SMALL, wake := false
 	return v
 
 
+## Paints an HBoxContainer as a card with an edge in `ink`: the two labels at its ends
+## stand clear of its sides.
+static func _edge_row(row: HBoxContainer, ink: Color) -> void:
+	row.draw.connect(func() -> void:
+		row.draw_rect(Rect2(Vector2.ZERO, row.size), PANEL_ALT)
+		row.draw_rect(Rect2(0, 0, 4, row.size.y), ink))
+	for i in [0, row.get_child_count() - 1]:
+		var box := StyleBoxEmpty.new()
+		if i == 0:
+			box.content_margin_left = LOOSE_EDGE
+		else:
+			box.content_margin_right = Space.ROOM
+		(row.get_child(i) as Label).add_theme_stylebox_override("normal", box)
+
+
+## Where the words start in a row with an edge: the edge, then Space.ROOM.
+const LOOSE_EDGE := 14
+
+
 ## A player's DNA as quiet words ("Contested Bull, Legend  Engine, dormant"), then
 ## his traits that are not DNA (PlayerDNA.other_traits), Hothead
 ## in BAD with its mark, wrapping onto a second line when he carries many.
 ## Empty when he has none. Hover or tap says what each one does
-## (TraitLink).
-static func trait_chips(p: Dictionary) -> HFlowContainer:
+## (TraitLink). `surface`: the face they stand on, a card by default.
+static func trait_chips(p: Dictionary, surface := AUTO_COLOUR) -> HFlowContainer:
 	var h := HFlowContainer.new()
 	h.add_theme_constant_override("h_separation", Space.ROOM)
 	h.add_theme_constant_override("v_separation", Space.SLIM)
 	h.name = "Traits"
 	# His DNA first (director 18 Dec 2026: the DNA replace the old Football DNA).
 	for d in PlayerDNA.of(p):
-		var dl := line(PlayerDNA.label(d), SMALL, dna_tier_ink(d))
+		var dl := line(PlayerDNA.label(d), SMALL, dna_tier_ink(d, surface))
 		dl.name = "DNA_" + PlayerDNA.name_of(d).replace(" ", "")
 		TraitLink.tappable(dl, PlayerDNA.key(d))
 		h.add_child(dl)
 	for t in PlayerDNA.other_traits(p):
-		var l := line(dna_label(p, str(t)), SMALL, dna_ink(p, str(t), MUTED))
+		var l := line(dna_label(p, str(t)), SMALL,
+				_lift_on(dna_ink(p, str(t), MUTED), PANEL_ALT if surface == AUTO_COLOUR else surface))
 		TraitLink.tappable(l, str(t))
 		h.add_child(l)
 	return h
@@ -2243,11 +2850,12 @@ static func top_bar(title_text: String, back := true, right: Control = null,
 	t.autowrap_mode = TextServer.AUTOWRAP_OFF
 	t.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	t.tooltip_text = title_text
-	# STYLE-05 header (row 6.34): a short 2 px rule in your club's ink under
-	# the title (guide 2.2, "a 2 px club rule under a heading"); none before a
-	# club exists, so Main and the new-career screens keep a plain title.
+	var pad: Control = null
+	# STYLE-05 header (row 6.34): a short 3 px rule in your club's ink under
+	# the title; none before a club exists, so Main and the new-career screens
+	# keep a plain title.
+	var under: ColorRect = null
 	var my := my_club()
 	if my != "" and GameDB.clubs.has(my):
 		var stack := vbox(Space.SLIM)
@@ -2259,20 +2867,55 @@ static func top_bar(title_text: String, back := true, right: Control = null,
 		rule.name = "TopBarRule"
 		# The club's readable ink, not its wash: a deep purple rule vanished on Fremantle's backdrop.
 		rule.color = club_ink(my)
-		rule.custom_minimum_size = Vector2(48, 2)
-		rule.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		rule.custom_minimum_size = Vector2(SectionLabel.TAB)
 		rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		stack.add_child(rule)
 		h.add_child(stack)
+		under = rule
 	else:
 		h.add_child(t)
 	if right != null:
 		h.add_child(right)
 	elif back:
-		var pad := Control.new()
+		pad = Control.new()
 		pad.custom_minimum_size = Vector2(44, 0)
 		h.add_child(pad)
+	# A phone's title starts beside the back arrow, where reading starts, and has
+	# the bar's whole width for its words; a wide window's stands in the middle.
+	var place := func() -> void:
+		var wide := h.size.x >= TITLE_CENTRED
+		t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER if wide else HORIZONTAL_ALIGNMENT_LEFT
+		if under != null:
+			under.size_flags_horizontal = Control.SIZE_SHRINK_CENTER if wide else Control.SIZE_SHRINK_BEGIN
+		if pad != null:
+			pad.visible = wide
+	h.resized.connect(place)
+	place.call()
+	var box: Control = t if under == null else t.get_parent()
+	h.sort_children.connect(func() -> void: _centre_title(h, box, t))
+	# The page's gold trim stands clear of the bar's words (a club with a gold only).
+	h.sort_children.connect(func() -> void: ClubBackdrop.mind(h), CONNECT_DEFERRED)
 	return h
+
+
+## The narrowest bar whose title is centred (top_bar).
+const TITLE_CENTRED := 700.0
+
+
+## Stands a wide bar's title (`title`, in `box`) in the middle of the page, not of the room the
+## bar's buttons leave it, while its words stand clear of them there. What hangs on the title in
+## its own margin (a career's year plates) counts as part of it.
+static func _centre_title(bar: HBoxContainer, box: Control, title: Label) -> void:
+	if title.horizontal_alignment != HORIZONTAL_ALIGNMENT_CENTER:
+		return
+	var side := maxf(box.position.x, bar.size.x - box.position.x - box.size.x)
+	var face := title.get_theme_stylebox("normal")
+	var hung := face.get_margin(SIDE_RIGHT) - face.get_margin(SIDE_LEFT)
+	var words := title.get_theme_font("font").get_string_size(title.text, HORIZONTAL_ALIGNMENT_LEFT,
+			-1, title.get_theme_font_size("font_size")).x
+	var room := bar.size.x - side * 2.0 - absf(hung)
+	if room >= words + Space.GUTTER * 2.0:
+		bar.fit_child_in_rect(box, Rect2(side + maxf(-hung, 0.0), box.position.y, room, box.size.y))
 
 
 ## A club's marker: its own guernsey, front on (club marker A, director
@@ -2306,24 +2949,28 @@ static func colour_marker(cols: Array, size := 22.0, design := "plain", code := 
 
 
 ## A club's guernsey and short name (its code when `compact`); `shrink` lets
-## the name be cut to fit.
-static func club_badge(code: String, fs := 14, compact := false, shrink := false) -> HBoxContainer:
+## the name be cut to fit; `bold` for a name that leads its row.
+static func club_badge(code: String, fs := SECONDARY, compact := false, shrink := false, bold := false) -> HBoxContainer:
 	var h := hbox(Space.CLOSE)
 	h.alignment = BoxContainer.ALIGNMENT_CENTER
 	h.add_child(club_marker(code))
 	var name_text := code if compact else GameDB.club_short(code)
 	if shrink:
 		h.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		var name := ellipsis(name_text, fs, TEXT)
-		h.add_child(name)
+		h.add_child(fit_line(PackedStringArray([name_text]), fs, TEXT, bold))
 	else:
-		h.add_child(line(name_text, fs, TEXT))
+		h.add_child(line(name_text, fs, TEXT, bold))
 	return h
 
 
 ## A score as goals.behinds (total).
 static func scoreline(goals: int, behinds: int) -> String:
 	return "%d.%d (%d)" % [goals, behinds, goals * 6 + behinds]
+
+
+## `text` with no score in it broken over two lines: "14.11 (95)" stays whole.
+static func whole_scores(text: String) -> String:
+	return RegEx.create_from_string("(\\d+\\.\\d+) (\\(\\d+\\))").sub(text, "$1\u00A0$2", true)
 
 
 ## GOOD for a win, BAD otherwise.
@@ -2346,10 +2993,6 @@ static func cover(parent: Control, scrim := 0.78) -> ColorRect:
 	return overlay
 
 
-## Dialog that stays inside the viewport. Body scrolls; footer stays put.
-## `wash` tints the top of the sheet; by default your club's colour (match
-## day passes the opponent's, from `opponent_wash`). `scrim` is how much of the
-## page behind it is dimmed (a sheet full of its own facts asks for more).
 ## The one line shown wherever a match would be played while there is no match
 ## engine (the dice were removed, director 2026-12-10; docs/TODO.md row 233).
 static func no_match_engine(parent: Control) -> Control:
@@ -2367,6 +3010,43 @@ static func no_match_engine(parent: Control) -> Control:
 	return overlay
 
 
+## How deep a sheet's coloured top edge is.
+const SHEET_EDGE := 4
+
+
+## How far down a sheet its title reaches (modal_box's wash).
+const SHEET_WASH_TITLE := 52.0
+
+
+## The sheet's wash `at` (0 to 1) of its way down, from `top` toward the bare sheet: further on where
+## your club's ink or BAD would not read there (St Kilda's red on a red wash was 3.7:1).
+static func _wash_under(top: Color, at: float) -> Color:
+	var face := top.lerp(PANEL, at)
+	for i in 12:
+		if contrast(label_ink(), face) >= 4.5 and contrast(BAD, face) >= 4.5:
+			break
+		face = face.lerp(PANEL, 0.15)
+	return face
+
+
+## The colours of a sheet's wash in the colour `lead`, `h` deep: at the sheet's top edge, and
+## where its title ends.
+static func sheet_wash(lead: Color, h: float) -> PackedColorArray:
+	var top := tinted("sheet", lead)
+	return PackedColorArray([top, _wash_under(top, SHEET_WASH_TITLE / maxf(h, SHEET_WASH_TITLE))])
+
+
+## A band across `on` from `y` to `to`, `from` fading into `into`.
+static func _fade(on: CanvasItem, y: float, to: float, w: float, from: Color, into: Color) -> void:
+	on.draw_polygon(PackedVector2Array([Vector2(0, y), Vector2(w, y), Vector2(w, to), Vector2(0, to)]),
+			PackedColorArray([from, from, into, into]))
+
+
+## Dialog that stays inside the viewport. Body scrolls; footer stays put.
+## `wash` tints the top of the sheet; by default your club's colour (match
+## day passes the opponent's, from `opponent_wash`). `scrim` is how much of the
+## page behind it is dimmed (a sheet full of its own facts asks for more). What comes back:
+## "body" and "footer" to fill, "outer" that holds both, the "shell" round them, the "overlay".
 static func modal_box(parent: Control, max_w: float, prefer_h := 0.0, wash := AUTO_COLOUR, bottom := false, fill := false, scrim := 0.78) -> Dictionary:
 	var overlay := cover(parent, scrim)
 	var margin := MarginContainer.new()
@@ -2388,6 +3068,12 @@ static func modal_box(parent: Control, max_w: float, prefer_h := 0.0, wash := AU
 		lift.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		center.add_child(lift)
 	var shell := panel(PANEL, Space.COLUMN)
+	# The sheet's top edge in its club's colour (yours, or the opponent's on match
+	# day): a sheet reads as a board stood over the page, not a dimmer patch of it.
+	var lead := team_wash() if wash == AUTO_COLOUR else wash
+	var edge_box := shell.get_theme_stylebox("panel") as StyleBoxFlat
+	edge_box.border_width_top = SHEET_EDGE
+	edge_box.border_color = label_ink() if wash == AUTO_COLOUR and my_club() != "" else primary_fill(lead)
 	if bottom:
 		shell.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	# The sheet rises into place, which a Container would undo, so
@@ -2411,21 +3097,37 @@ static func modal_box(parent: Control, max_w: float, prefer_h := 0.0, wash := AU
 	else:
 		center.add_child(shell)
 	# Not boring (director, 2026-10-08): a wash of your club's colour from the
-	# top of every sheet, fading before the content needs the contrast.
-	var lead := team_wash() if wash == AUTO_COLOUR else wash
+	# top of every sheet: strongest behind the title, and under it never lighter than
+	# what words in your club's ink read on.
 	shell.draw.connect(func() -> void:
 		var w := shell.size.x
 		var h := minf(shell.size.y * 0.5, 220.0)
-		var top := Color(lead, float(TINT_SHARE["sheet"]))
-		var none := Color(lead, 0.0)
-		shell.draw_polygon(PackedVector2Array([Vector2(0, 0), Vector2(w, 0), Vector2(w, h), Vector2(0, h)]),
-				PackedColorArray([top, top, none, none])))
+		var y := float(SHEET_EDGE)
+		var cols := sheet_wash(lead, h)
+		if h <= SHEET_WASH_TITLE * 1.5:
+			_fade(shell, y, h, w, cols[0], Color(cols[0], 0.0))
+			return
+		_fade(shell, y, SHEET_WASH_TITLE, w, cols[0], cols[1])
+		_fade(shell, SHEET_WASH_TITLE, h, w, cols[1], Color(cols[1], 0.0)))
 	var outer := vbox(GAP)
 	shell.add_child(outer)
 	var body := vbox(GAP)
+	# The scroll bar has a lane of its own, the sheet's right margin, set aside whether it
+	# shows or not: what the sheet holds is one width, as wide as its buttons, and no line
+	# wraps because a bar came or went. (A bar that hid and came back in one frame left rows
+	# the height of the wider page, printed over each other.)
 	var sc := scroll(body)
-	outer.add_child(sc)
+	sc.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_RESERVE
+	style_scrollbar(sc.get_v_scroll_bar(), Space.COLUMN, Space.TIGHT)
+	var lane := MarginContainer.new()
+	lane.name = "SheetLane"
+	lane.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	lane.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	lane.add_theme_constant_override("margin_right", -Space.COLUMN)
+	lane.add_child(sc)
+	outer.add_child(lane)
 	var footer := vbox(Space.CLOSE)
+	footer.name = "SheetFoot"
 	outer.add_child(footer)
 	# A PC: a sheet's actions sit at its right, sized to their words, not as
 	# bars across it (director, 2026-10-10: no phone UI on a PC).
@@ -2449,7 +3151,12 @@ static func modal_box(parent: Control, max_w: float, prefer_h := 0.0, wash := AU
 		var most := maxf(160.0, bounds.y - 24.0)
 		if prefer_h > 0.0:
 			most = minf(most, prefer_h)
+		# Clear air over the buttons, given up before the sheet would have to scroll.
+		outer.add_theme_constant_override("separation", Space.LOOSE)
 		var chrome := shell.get_combined_minimum_size().y - sc.get_combined_minimum_size().y
+		if body.get_combined_minimum_size().y > most - chrome:
+			outer.add_theme_constant_override("separation", GAP)
+			chrome = shell.get_combined_minimum_size().y - sc.get_combined_minimum_size().y
 		var room := maxf(80.0, most - chrome)
 		# fill: the sheet takes the screen's height (no dead band above it).
 		sc.custom_minimum_size.y = room if fill else minf(body.get_combined_minimum_size().y, room)
@@ -2457,36 +3164,11 @@ static func modal_box(parent: Control, max_w: float, prefer_h := 0.0, wash := AU
 	var refit := func() -> void:
 		fit.call_deferred()
 	fit.call()
-	# A body of wrapped lines can be kept scrolling by its own bar: the bar
-	# takes a strip of the width, a line wraps, and the body is then too tall
-	# for the room it would fit at full width (the phone's half-time break:
-	# 647 with the bar, 612 without, in 628). When the bar shows, the body is
-	# laid out once without it; if it fits at full width, the bar stays away.
-	# Tried once per body height and at most four times a sheet, so a body that
-	# truly overflows keeps its bar and two heights never take turns.
-	# The try hides the bar (SHOW_NEVER) rather than turning scrolling off:
-	# a DISABLED container asks for its whole body's height, so for a frame a
-	# long sheet stood 2,500 units tall and pushed Start off a phone at the
-	# larger text size.
-	var unstick := func() -> void:
-		if not is_instance_valid(sc) or not is_instance_valid(body) or not sc.is_inside_tree() \
-				or not sc.get_v_scroll_bar().visible or sc.vertical_scroll_mode != ScrollContainer.SCROLL_MODE_AUTO:
-			return
-		var tried: Dictionary = sc.get_meta("bar_tried", {})
-		var h := int(body.get_combined_minimum_size().y)
-		if tried.has(h) or tried.size() >= 4:
-			return
-		tried[h] = true
-		sc.set_meta("bar_tried", tried)
-		sc.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
-		sc.set_deferred("vertical_scroll_mode", ScrollContainer.SCROLL_MODE_AUTO)
-	sc.get_v_scroll_bar().visibility_changed.connect(unstick, CONNECT_DEFERRED)
-	body.minimum_size_changed.connect(unstick, CONNECT_DEFERRED)
 	overlay.resized.connect(fit)
 	body.minimum_size_changed.connect(refit)
 	footer.minimum_size_changed.connect(refit)
 	body.resized.connect(refit)
-	var box := {"overlay": overlay, "body": body, "footer": footer, "shell": shell}
+	var box := {"overlay": overlay, "body": body, "footer": footer, "shell": shell, "outer": outer}
 	if rises:
 		box["rise"] = shell
 	sheet_in(box)
@@ -2534,72 +3216,129 @@ static func apply_insets(margin: MarginContainer, pad := 12) -> void:
 	margin.add_theme_constant_override("margin_bottom", pad + ceili(safe.w))
 
 
-## Shared ladder. Header and rows use one spec, and only the club column grows,
-## so the numbers stay under their headings on a phone.
-## `finalists`: where the finals rule falls (Season.finalists(); 0 is the
+## Shared ladder. Header and rows use one spec, so the numbers stay under their
+## headings. Every club reads at full strength: its place, its guernsey and bold
+## name behind an edge in its own ink, on rows shaded turn about so the eye can
+## follow one across; your club's row is washed in your colour. Under the last
+## finals spot runs a sand line that says so.
+## `finalists`: where the finals line falls (Season.finalists(); 0 is the
 ## game league's top ten).
 static func ladder_table(rows: Array, mine: String, width: float, limit := 0,
 		full := false, finalists := 0) -> VBoxContainer:
 	if finalists <= 0:
 		finalists = Season.FINALISTS
-	var v := vbox(Space.SLIM)
+	var v := vbox(0)
+	v.name = "ClubLadder"
 	var specs := ladder_specs(width, full)
 	var shown := rows.size() if limit <= 0 else mini(limit, rows.size())
-	# A fixed club column ends at the longest name it holds (plus a 12 px
-	# gutter), not at LADDER_CLUB_W: W-L then starts beside the names, not
-	# 100 px past "Kangaroos" (critics, 2026-11-05).
+	# A fixed club column ends at the longest name it holds (plus a gutter), not
+	# at LADDER_CLUB_W: the figures then start beside the names, not 100 px past
+	# "Kangaroos" (critics, 2026-11-05). On a phone it takes what the figures
+	# leave, so the table fills its panel.
 	for spec in specs:
 		if str(spec["key"]) == "club" and bool(spec.get("left", false)):
 			var need := 0.0
 			for i in range(shown):
 				# The badge's name clips (ellipsis), so its own minimum is no
 				# measure: the crest's room and the name's full width are.
-				var probe := line(GameDB.club_short(str(rows[i]["code"])), SECONDARY, TEXT)
+				var probe := line(GameDB.club_short(str(rows[i]["code"])), BODY, TEXT, true)
 				need = maxf(need, LADDER_NAME_INSET + probe.get_minimum_size().x)
 				probe.free()
-			spec["w"] = int(minf(px(LADDER_CLUB_W), ceilf(need) + 12.0))
-			# The table, and so the finals rule, ends at its last column.
+			var others := float(LADDER_END)
+			for o in specs:
+				if o != spec:
+					others += float(o["w"]) + Space.TIGHT
+			var room := minf(width - others - Space.TIGHT, need + LADDER_FILL)
+			spec["w"] = int(minf(px(LADDER_CLUB_W), maxf(ceilf(need) + 12.0, room)))
+			# The table, and so the finals line, ends at its last column.
 			v.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	v.add_child(_ladder_header(specs))
+	var tall := width < LADDER_TALL_UNDER
 	var cut := finalists - 1
 	for i in range(shown):
-		v.add_child(_ladder_data_row(rows[i], i + 1, specs, mine))
+		v.add_child(_ladder_data_row(rows[i], i + 1, specs, mine, tall))
 		if i == cut and (shown > finalists or limit == finalists):
-			v.add_child(rule())
+			v.add_child(FinalsLine.new())
 	return v
 
 
+## Sets the height of a ladder's rows (ladder_table) so that all of it stands in `room`: never lower
+## than a line of its type, never taller than a phone's row.
+static func fit_ladder(table: Control, room: float) -> void:
+	var rows := table.get_children().filter(func(c): return c is HBoxContainer).slice(1)
+	for c in table.get_children():
+		if not rows.has(c):
+			room -= (c as Control).get_combined_minimum_size().y
+	var least := ceilf(BOLD.get_height(px(BODY))) + Space.THIN
+	for r: Control in rows:
+		r.custom_minimum_size.y = clampf(floorf(room / rows.size()), least, float(LADDER_ROWS[0]) * text_scale)
+
+
 ## The widest a fixed club column on the ladder may be.
-const LADDER_CLUB_W := 155.0
+const LADDER_CLUB_W := 190.0
+## The most room a club column takes past its longest name, so a figure is never
+## far from the club it belongs to.
+const LADDER_FILL := 64.0
+## The clear end of a ladder row, past its last figure.
+const LADDER_END := 8
+## Under this width (a phone) the rows are a finger tall; over it they are close.
+const LADDER_TALL_UNDER := 460.0
+## A ladder row's height on a phone and on a wide screen.
+const LADDER_ROWS := [36.0, 27.0]
+
+
+## The line under the last club that would play finals, with the word on it.
+class FinalsLine extends Control:
+	func _init() -> void:
+		name = "FinalsLine"
+		custom_minimum_size = Vector2(0, UiKit.px(UiKit.FINE) + 6)
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func _draw() -> void:
+		var fs := UiKit.px(UiKit.FINE)
+		var word := "Finals"
+		var w := UiKit.BOLD.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+		var y := roundf(size.y / 2.0)
+		var x := roundf((size.x - w) / 2.0)
+		draw_rect(Rect2(0, y - 1.0, x - 8.0, 2.0), UiKit.HEAD)
+		draw_rect(Rect2(x + w + 8.0, y - 1.0, size.x - x - w - 8.0, 2.0), UiKit.HEAD)
+		draw_string(UiKit.BOLD, Vector2(x, y + UiKit.BOLD.get_ascent(fs) / 2.0 - UiKit.BOLD.get_descent(fs) / 2.0),
+				word, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UiKit.HEAD)
 ## Where a club's name starts in its badge: the crest's 20 px and the 6 px gap.
 const LADDER_NAME_INSET := 26
 
 
-## The ladder's columns for `width`: position and club always, then played,
-## won, lost and drawn (or W-L when narrower), points for and against when
-## `full` on a wide view, percentage from 460 wide, and points. Widths grow
-## with the text size.
+## The ladder's columns for `width`: position and club always, then won and lost
+## (with played and drawn on a wide screen, W-L on a very narrow one), points for
+## and against when `full` on a wide view, percentage (what splits clubs level on
+## points) and points. Widths grow with the text size.
 static func ladder_specs(width: float, full: bool) -> Array:
 	# The club column stops at a name's width and the figures follow it, instead
 	# of the record sitting a screen away from its club (director, 2026-10-14),
 	# on a phone too (director, 2026-12-03: phones held to the 160 px row gap).
 	var specs: Array = [
-		{"key": "pos", "title": "#", "w": 26},
+		{"key": "pos", "title": "#", "w": 30},
 		{"key": "club", "title": "Club", "w": int(LADDER_CLUB_W), "left": true},
 	]
-	if width >= 640.0:
-		specs.append({"key": "p", "title": "P", "w": 28})
-		specs.append({"key": "w", "title": "W", "w": 28})
-		specs.append({"key": "l", "title": "L", "w": 28})
-		specs.append({"key": "d", "title": "D", "w": 26})
-	elif width >= 280.0:
-		specs.append({"key": "rec", "title": "W-L", "w": 48})
+	# What fits is judged in the text's own size: at Largest a phone's columns are
+	# as wide as a small phone's.
+	var room := width / text_scale
+	if room >= 520.0:
+		specs.append({"key": "p", "title": "P", "w": 32})
+		specs.append({"key": "w", "title": "W", "w": 32})
+		specs.append({"key": "l", "title": "L", "w": 32})
+		specs.append({"key": "d", "title": "D", "w": 30})
+	elif room >= 340.0:
+		specs.append({"key": "w", "title": "W", "w": 30})
+		specs.append({"key": "l", "title": "L", "w": 30})
+	elif room >= 240.0:
+		specs.append({"key": "rec", "title": "W-L", "w": 50})
 	if full and ScreenLayout.wide_view(width, 0.0, 760.0, false):
-		specs.append({"key": "pf", "title": "PF", "w": 40})
-		specs.append({"key": "pa", "title": "PA", "w": 40})
-	if width >= 460.0:
-		specs.append({"key": "pct", "title": "%", "w": 44})
-	specs.append({"key": "pts", "title": "Pts", "w": 34})
+		specs.append({"key": "pf", "title": "PF", "w": 46})
+		specs.append({"key": "pa", "title": "PA", "w": 46})
+	if room >= 300.0:
+		specs.append({"key": "pct", "title": "%", "w": 46})
+	specs.append({"key": "pts", "title": "Pts", "w": 38})
 	# The figure columns hold text, so they widen with the text size (row 118).
 	for spec in specs:
 		if spec.has("w"):
@@ -2613,7 +3352,7 @@ static func _ladder_header(specs: Array) -> HBoxContainer:
 	for spec in specs:
 		var expand: bool = bool(spec.get("expand", false))
 		var head := _ladder_label(str(spec["title"]), int(spec.get("w", 0)),
-				MUTED, SECONDARY, false, expand)
+				MUTED, FINE, false, expand)
 		if str(spec["key"]) == "club":
 			# Over the names, not the crests before them: the crest's 20 px plus
 			# the badge's 6 px gap (club_badge, club_marker), as StatsLadder's.
@@ -2628,34 +3367,51 @@ static func _ladder_header(specs: Array) -> HBoxContainer:
 			if not expand:
 				head.custom_minimum_size.x = maxf(0.0, head.custom_minimum_size.x - LADDER_NAME_INSET)
 		h.add_child(head)
+	h.add_child(_ladder_end())
 	return h
 
 
-## One club's ladder row, in TEXT for your club and muted for the rest.
-static func _ladder_data_row(r: Dictionary, pos: int, specs: Array, mine: String) -> HBoxContainer:
+## The clear end of a ladder row (LADDER_END), after its last figure.
+static func _ladder_end() -> Control:
+	var c := Control.new()
+	c.custom_minimum_size.x = LADDER_END - Space.TIGHT
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return c
+
+
+## One club's ladder row: its edge and its shade are drawn behind its cells.
+static func _ladder_data_row(r: Dictionary, pos: int, specs: Array, mine: String, tall := false) -> HBoxContainer:
 	var h := hbox(Space.TIGHT)
-	var is_mine: bool = str(r["code"]) == mine
-	var col := TEXT if is_mine else MUTED
+	var code := str(r["code"])
+	var is_mine: bool = code == mine
+	h.custom_minimum_size.y = float(LADDER_ROWS[0 if tall else 1]) * text_scale
+	var edge := club_ink(code)
+	var shade_row := row_wash(edge) if is_mine else (Color(TEXT, 0.055) if pos % 2 == 1 else Color.TRANSPARENT)
+	h.draw.connect(func() -> void:
+		h.draw_rect(Rect2(Vector2.ZERO, h.size), shade_row)
+		h.draw_rect(Rect2(0, 0, 4, h.size.y - 1.0), edge))
+	var col := TEXT
 	for spec in specs:
 		var key := str(spec["key"])
 		var expand: bool = bool(spec.get("expand", false))
 		var w := int(spec.get("w", 0))
 		if key == "club":
-			var cb := club_badge(str(r["code"]), SECONDARY, false, true)
+			var cb := club_badge(code, BODY, false, true, true)
 			if bool(spec.get("left", false)):
 				cb.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 				cb.custom_minimum_size.x = w
 			h.add_child(cb)
 		elif key == "pos":
-			h.add_child(_ladder_label(str(pos), w, col, SECONDARY, is_mine, false))
+			h.add_child(_ladder_label(str(pos), w, col, BODY, true, false))
 		elif key == "rec":
-			h.add_child(_ladder_label("%d-%d" % [int(r["w"]), int(r["l"])], w, col, SECONDARY, false, false))
+			h.add_child(_ladder_label("%d-%d" % [int(r["w"]), int(r["l"])], w, col, BODY, false, false))
 		elif key == "pct":
-			h.add_child(_ladder_label("%.0f" % float(r["pct"]), w, col, SECONDARY, false, false))
+			h.add_child(_ladder_label("%.0f" % float(r["pct"]), w, MUTED, BODY, false, false))
 		elif key == "pts":
-			h.add_child(_ladder_label(str(int(r["pts"])), w, col, SECONDARY, true, false))
+			h.add_child(_ladder_label(str(int(r["pts"])), w, col, BODY, true, false))
 		else:
-			h.add_child(_ladder_label(str(int(r.get(key, 0))), w, col, SECONDARY, false, false))
+			h.add_child(_ladder_label(str(int(r.get(key, 0))), w, col, BODY, false, false))
+	h.add_child(_ladder_end())
 	return h
 
 
@@ -2666,6 +3422,7 @@ static func _ladder_label(text: String, w: int, col: Color, fs: int, bold: bool,
 	# Figures and their headers end on one edge, as StatsLadder's do: a centred
 	# "Pts" over a centred "0" ended 5 px off it.
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT if expand else HORIZONTAL_ALIGNMENT_RIGHT
+	l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	if expand:
 		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	else:
@@ -2679,14 +3436,26 @@ static func mark_w(text: String, fs := SECONDARY) -> float:
 	return ceilf(BOLD.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, px(fs)).x)
 
 
+## The ink of a "Gain:" or "Consequence:" marker: what you get is GOOD, what it
+## costs is BAD, on every option alike, so a list of offers can be read down its
+## markers. (It was your club's ink, which put a red club's gains in red.) Any
+## other marker takes the label ink.
+static func stake_ink(marker: String) -> Color:
+	if marker.begins_with("Gain"):
+		return GOOD
+	if marker.begins_with("Consequence") or marker.begins_with("Cost"):
+		return BAD
+	return label_ink()
+
+
 ## A gate's "Gain: ..." or "Consequence: ..." line as a row (the card-stakes pattern):
-## the marker bold in the label ink, the sentence beside it in body text. The
+## the marker bold in its stake_ink, the sentence beside it in body text. The
 ## row is named `node_name`; its sentence label is "Text".
 static func stake_row(line: String, node_name: String) -> Control:
 	var cut := line.find(": ")
 	var item := hbox(Space.CLOSE)
 	item.name = node_name
-	var mk := lbl(line.substr(0, cut + 1) if cut > 0 else "", SECONDARY, label_ink(), true)
+	var mk := lbl(line.substr(0, cut + 1) if cut > 0 else "", SECONDARY, stake_ink(line), true)
 	mk.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	mk.autowrap_mode = TextServer.AUTOWRAP_OFF
 	item.add_child(mk)

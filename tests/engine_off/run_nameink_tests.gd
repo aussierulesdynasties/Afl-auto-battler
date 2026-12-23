@@ -52,6 +52,7 @@ func _run() -> void:
 	_t("_test_helper")
 	_t("_test_tinted_ink")
 	_t("_test_club_names")
+	_t("_test_wrapping_names")
 	_t("_test_red_club_players")
 	await _t("_test_match_screen")
 	print(Ran.line("Name colour", self))
@@ -167,6 +168,21 @@ func _test_club_names() -> void:
 	_check(ess.s > 0.4 and (ess.h < 0.06 or ess.h > 0.92), "Essendon's name is red, not white (#%s)" % ess.to_html(false))
 
 
+## A name keeps to one line, except a club's of three words, which is wider than a narrow column
+## and would break inside a word. A surname on its own is a player's; standing after someone
+## else's first name it is that man's, and is left plain.
+func _test_wrapping_names() -> void:
+	var clubs: Dictionary = NI.from_clubs([])
+	_check(NI.markup("A trade with West Coast.", clubs).contains("West%sCoast" % NB), "A two-word name never splits over two lines")
+	_check(NI.markup("A trade with Greater Western Sydney.", clubs).contains("Greater Western Sydney"), "A club's name of three words may")
+	_check(NI.markup("Tom De Koning kicked two.", {"Tom De Koning": "STK"}).contains("Tom De Koning".replace(" ", NB)),
+			"A player's name of three words does not")
+	var men := {"Caleb Serong": "FRE", "Serong": "FRE", "Jai Serong": "HAW"}
+	_check(NI.markup("Serong kicked two.", men).contains("[color="), "A surname on its own is inked")
+	_check(NI.markup("Caleb Serong kicked two.", {"Serong": "HAW", "Jai Serong": "HAW", "Caleb Daniel": "NTH"}) == "",
+			"After another man's first name it is not his")
+
+
 ## A player at a red club wears its red, as its name does (row 174, director
 ## 2026-11-12, "sanders uncoloured?": an Essendon player drawn white beside a
 ## red "Essendon"). Every club in turn: his name is in the club's ink, never the
@@ -225,10 +241,11 @@ func _test_tinted_ink() -> void:
 	var NF = load("res://scripts/ui/NewsFront.gd")
 	_check((NF._wash("NTH") as Color).is_equal_approx(UK.tinted("story", UK.club_ink("NTH"))),
 			"The news lead's panel is the shared story tint")
-	var TS = load("res://scripts/ui/TrainingScene.gd")
-	var card: StyleBoxFlat = TS._card_style(false, UK.club_ink("CAR"))
-	_check(card.bg_color.is_equal_approx(UK.tinted("card", UK.club_ink("CAR"))),
-			"A training card's surface is the shared card tint")
+	var row: Button = load("res://scripts/ui/UiParts.gd").player_row(_db.club_list("CAR")[0], "CAR", "", "", UK.TEXT)
+	var card := row.get_theme_stylebox("normal") as StyleBoxFlat
+	_check(card.bg_color.is_equal_approx(UK.PANEL_ALT) and card.border_color.is_equal_approx(UK.club_ink("CAR", UK.PANEL_ALT)),
+			"A training card stands on the kit's shared card surface, with his club's edge")
+	row.free()
 
 
 func _test_match_screen() -> void:
@@ -261,9 +278,10 @@ func _test_match_screen() -> void:
 	_check(NI.plain(row).contains("GOAL to " + an), "The words of the line are unchanged")
 	var goal: Control = m.call("_goal_row", {"side": 0, "name": an, "goals": [1, 0], "behinds": [0, 0]}, "Q1 3'")
 	feed.add_child(goal)
-	var head: Node = goal.get_child(1).get_child(0)
-	_check(head is RichTextLabel and not (head as RichTextLabel).text.contains("[color=")
-			and (head as RichTextLabel).text.contains(an.replace(" ", NB)),
-			"A goal row's scorer is in the row's colour")
+	var head := goal.find_child("GoalHead", true, false) as Label
+	var edge := goal.find_child("GoalEdge", true, false) as ColorRect
+	_check(head != null and edge != null and head.text.contains(an.get_slice(" ", an.get_slice_count(" ") - 1))
+			and head.get_theme_color("font_color").is_equal_approx(UK.club_name_colour(edge.color)),
+			"A goal row's scorer is in the row's colour, his club's")
 	m.queue_free()
 	await _settle()
