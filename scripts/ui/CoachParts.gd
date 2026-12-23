@@ -126,8 +126,9 @@ static func pushes(job: String, agenda: String, fs := UiKit.SECONDARY) -> Label:
 
 
 ## Where he works now: his job, then his club in its ink on `ground` ("Forwards coach,"
-## "Carlton"), or that he is out of work. The words are named "Where".
-static func where(c: Dictionary, ground: Color, fs := UiKit.SECONDARY) -> HFlowContainer:
+## "Carlton"), or that he is out of work. A club whose name is longer than `room` goes by its short
+## one ("Giants"). The words are named "Where".
+static func where(c: Dictionary, ground: Color, fs := UiKit.SECONDARY, room := INF) -> HFlowContainer:
 	var flow := HFlowContainer.new()
 	flow.name = "Where"
 	flow.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -138,6 +139,8 @@ static func where(c: Dictionary, ground: Color, fs := UiKit.SECONDARY) -> HFlowC
 	var named := GameDB.club_name(club) if club != "" else ""
 	if named != "" and said.ends_with(named):
 		flow.add_child(UiKit.line(said.trim_suffix(named).strip_edges(), fs, UiKit.TEXT))
+		if UiKit.mark_w(named, fs) > room:
+			named = GameDB.club_short(club)
 		flow.add_child(UiKit.line(named, fs, UiKit.club_name_colour(UiKit.club_ink(club, ground)), true))
 	else:
 		var l := UiKit.lbl(said, fs, UiKit.TEXT)

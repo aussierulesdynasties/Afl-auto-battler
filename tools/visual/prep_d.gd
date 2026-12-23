@@ -66,6 +66,10 @@ static func run(walk: SceneTree, state: String) -> void:
 			walk.scene._asked = walk.gs.ask_around(walk.scene._asked_id)
 			walk.scene._show_asked()
 			await _wait(walk, 8)
+		"nobody":
+			walk.gs.free_agents.clear()
+			walk.scene._build()
+			await _wait(walk, 8)
 		"clubs":
 			walk.scene._choosing_club = true
 			walk.scene._build()
@@ -359,7 +363,7 @@ static func _gaps(walk: SceneTree) -> void:
 
 
 ## Every row of headings on show (its name ends in "Heads"): how much of what stands in the columns under each of its
-## words begins or ends on one line with it, 4 px either way. Prints a heading that has nothing on its line, or `all`
+## words begins, ends or is centred on one line with it, 4 px either way. Prints a heading that has nothing on its line, or `all`
 ## of them with what is off it.
 static func _heads(walk: SceneTree, all: bool) -> void:
 	var rows := walk.root.find_children("*Heads", "HBoxContainer", true, false).filter(func(h): return h.is_visible_in_tree())
@@ -390,7 +394,7 @@ static func _heads(walk: SceneTree, all: bool) -> void:
 			var off := []
 			for c in cells:
 				if c[1] < to + 2.0 and c[2] > from - 2.0:
-					if minf(absf(c[1] - from), absf(c[2] - to)) <= 4.0:
+					if minf(minf(absf(c[1] - from), absf(c[2] - to)), absf(c[1] + c[2] - from - to) * 0.5) <= 4.0:
 						on += 1
 					else:
 						off.append("%s '%s' %.0f..%.0f" % [c[0].name, str(c[3]).left(16), c[1], c[2]])

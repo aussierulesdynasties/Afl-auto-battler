@@ -558,7 +558,7 @@ static func answered(gs, card: Dictionary, choice: int) -> void:
 		Opinion.add(gs.relations, str(p["key"]), "advice_overruled", int(gs.season_year), when, str(gs.my_club),
 				1.0, src)
 		Promises.move(gs, int(OVERRULE[0]), int(OVERRULE[1]),
-				"You overruled your %s, %s" % [str(p["role"]), str(p["name"])])
+				"You overruled our %s, %s" % [str(p["role"]), str(p["name"])])
 		card["pitch_taken"] = false
 
 

@@ -37,7 +37,7 @@ class Star extends Control:
 		custom_minimum_size = Vector2(16, 16)
 		size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
-		tooltip_text = "On your scouting list." if full else ""
+		tooltip_text = "On our scouting list." if full else ""
 
 	func _draw() -> void:
 		var points := PackedVector2Array()
@@ -509,26 +509,37 @@ static func halves(first: String, second: String, fs: int, room: float) -> Strin
 	return " ".join(said)
 
 
-## Keeps each of `parts` of what a label says on one line wherever a line has room for it: a
-## man's name, a club's, a sentence. One that would break at its hyphen all the same starts a
-## line of its own. To be told again whenever the label says something new.
+## Keeps each of `parts` of what a label says on one line, where its words need more than one: a
+## man's name, a club's, a sentence. A part that no line has room for keeps its last word whole,
+## and a word with a hyphen in it that would break there starts a line of its own. To be told
+## again whenever the label says something new.
 static func hold(l: Label, parts: Array) -> void:
 	var told := l.has_meta("held")
 	l.set_meta("held", [l.text, parts])
 	var say := func() -> void:
-		var words := str((l.get_meta("held") as Array)[0])
-		for part in (l.get_meta("held") as Array)[1]:
-			var one := str(part)
-			if one == "" or line_wide(l, one) > l.size.x:
-				continue
-			words = words.replace(one, bind(one))
-			if one.contains("-") and _broken(l, words, bind(one)):
-				words = words.replace(" " + bind(one), "\n" + bind(one))
+		var held: Array = l.get_meta("held")
+		var words := str(held[0])
+		if line_wide(l, words) > l.size.x:
+			var joined := Array(words.replace("\n", " ").split(" ", false)).filter(func(w): return w.length() > 1 and w.contains("-"))
+			for part in held[1] + joined:
+				words = _kept(l, words, str(part))
 		if l.text != words:
 			l.text = words
 	if not told:
 		l.resized.connect(say)
 	say.call()
+
+
+## `words` with `part` of them (or, where no line has room for it, its last word) kept on one
+## line of the label (hold).
+static func _kept(l: Label, words: String, part: String) -> String:
+	if line_wide(l, part) > l.size.x:
+		part = part.split(" ")[-1]
+	if part == "" or line_wide(l, part) > l.size.x:
+		return words
+	var whole := bind(part)
+	words = words.replace(part, whole)
+	return words.replace(" " + whole, "\n" + whole) if part.contains("-") and _broken(l, words, whole) else words
 
 
 ## Whether a label as wide as this one now breaks `words` inside `part` of them.
@@ -1001,4 +1012,5 @@ static func _man_like(p: Dictionary) -> Label:
 static func _man_barred(p: Dictionary, barred: String) -> Label:
 	var why := UiKit.lbl(barred, UiKit.SECONDARY, UiKit.TEXT, true)
 	why.name = "ChallengeWhy_%s" % str(p["id"])
+	hold(why, [tail(barred)])
 	return why

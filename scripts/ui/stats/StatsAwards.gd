@@ -63,6 +63,7 @@ static func build(host: Control) -> Control:
 		bar.add_child(tabs)
 		v.add_child(bar)
 	else:
+		StatsSide.tighten(tabs, float(host.call("content_width")))
 		v.add_child(tabs)
 	match _view:
 		"rising", "aa":
@@ -404,8 +405,8 @@ const FIGURE_BESIDE := 460.0
 ## his `figure` over its `unit` ("": none is shown) and what is said of him (`said`), on a
 ## card `room` px wide. A large trophy's words are a size up, and his name is as large as two
 ## lines have room for; where even the smallest has none beside his figure, the figure goes
-## under him. On a wide screen the figure stands right after his words, the whole of a leading
-## card in its middle. A tap opens his profile; a coach (no id, his `r` gives his name) has none.
+## under him. On a wide card the figure stands right after his words, on a wide screen the whole of
+## a leading card in its middle. A tap opens his profile; a coach (no id, his `r` gives his name) has none.
 static func _honour(host: Control, award: String, r: Dictionary, figure: String, unit: String, art: String, lead: bool,
 		side: float, said: String, room: float) -> Button:
 	var id := str(r.get("id", ""))
@@ -420,7 +421,7 @@ static func _honour(host: Control, award: String, r: Dictionary, figure: String,
 	b.dress(UiKit.club_ink(club) if known else UiKit.LINE, UiKit.AUTO_COLOUR, UiKit.Space.PAD)
 	UiKit.feel(b, "soft")
 	var narrow := room < FIGURE_BESIDE * UiKit.text_scale
-	var gap := UiKit.Space.BROAD if wide and not narrow else UiKit.Space.PAD
+	var gap := UiKit.Space.PAD if narrow else UiKit.Space.BROAD
 	b.row.add_theme_constant_override("separation", gap)
 	var stand := CenterContainer.new()
 	stand.custom_minimum_size.x = side
@@ -451,12 +452,12 @@ static func _honour(host: Control, award: String, r: Dictionary, figure: String,
 		if StatsSide.two_lines(name, size) > left:
 			size = mini(size, int(smaller))
 	words.add_child(UiKit.name_label(name, size, UiKit.TEXT, true))
-	if wide and figure != "" and not under:
+	if (wide or not narrow) and figure != "" and not under:
 		var his_w := StatsSide.wide(name, size)
 		words.size_flags_horizontal = Control.SIZE_FILL
 		words.custom_minimum_size.x = minf(left, ceilf(maxf(StatsSide.wide(award, int(fs[0])),
 				his_w if his_w <= left else StatsSide.two_lines(name, size))) + 2.0)
-		if lead:
+		if lead and wide:
 			b.row.alignment = BoxContainer.ALIGNMENT_CENTER
 	var his := UiKit.hbox(UiKit.Space.CLOSE)
 	# Where his guernsey stands for the trophy it is not drawn again.

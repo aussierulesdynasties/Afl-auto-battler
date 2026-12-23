@@ -324,8 +324,7 @@ static func _club_honours(host: Control, seasons: Array, club: String, first: in
 	if flags == 0:
 		var none := empty_place(premiership(tall, club, 0), tall, "No premierships yet.", "NoPremierships")
 		if wide:
-			# One row: on two its last word would stand alone.
-			(none.get_node("NoPremierships") as Label).custom_minimum_size.x = StatsSide.wide("No premierships yet.", UiKit.SECONDARY) + UiKit.Space.CLOSE
+			one_row(none.get_node("NoPremierships"))
 		shelf.add_child(none)
 		shelf.move_child(none, 0)
 	if mine and minors == 0 and award_filter == "":
@@ -737,6 +736,7 @@ static func _note(v: Control, text: String, node: String) -> void:
 	var l := _para(text)
 	l.name = node
 	v.add_child(l)
+	StatsSide.keep_company(l, UiKit.SECONDARY)
 
 
 ## The widths of a season's year, finish and record (px at the text size in Settings).
@@ -928,6 +928,11 @@ static func empty_place(art: Control, tall: float, words: String, node: String) 
 	v.name = "Place_" + node
 	v.get_node("Top").name = node
 	return v
+
+
+## An empty place's words on one row, where the shelf has the room: on two the last would stand alone.
+static func one_row(words: Label) -> void:
+	words.custom_minimum_size.x = StatsSide.wide(words.text, UiKit.SECONDARY) + UiKit.Space.CLOSE
 
 
 ## Words on the front of a shelf: centred, in the cream of painted lettering, never narrower

@@ -274,7 +274,7 @@ func _test_release_stops_at_min_list() -> void:
 			break
 		if not released:
 			break
-	_check(refused.begins_with("Your list cannot go below"), "Releasing stops at the minimum list (%s)" % refused)
+	_check(refused.begins_with("Our list can't go below"), "Releasing stops at the minimum list (%s)" % refused)
 	_check(GameState.my_list.size() + GameState._draft_takes_ahead() >= Contracts.min_list(),
 			"The list is never below the minimum (%d + %d to come, minimum %d)" % [
 				GameState.my_list.size(), GameState._draft_takes_ahead(), Contracts.min_list()])

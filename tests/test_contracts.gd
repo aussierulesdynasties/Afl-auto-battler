@@ -752,7 +752,7 @@ func _test_list_costs() -> void:
 			"The haggle gate states the saving and the morale cost (%s)" % [hl])
 	_check(ListCosts.haggle_lines(1000000, 1000000).is_empty(), "No haggle line at his ask")
 	var al := ListCosts.ask_lines("")
-	_check(str(al[0]).contains("40% chance") and str(al[1]).contains("15% down") and str(al[1]).contains("can't release him until next off-season"),
+	_check(str(al[0]).contains("40% chance") and str(al[1]).contains("15% down") and str(al[1]).contains("we can't release him until next off-season"),
 			"The ask gate states the odds, the legs and the hold on releasing him (%s)" % [al])
 	# A yes holds him on the list: his club cannot release him until the next
 	# off-season, yours or a rival (director 2026-11-10).
@@ -4081,12 +4081,12 @@ func _test_pick_provenance() -> void:
 	var rival := "COL"
 	var third := "ESS"
 	var own := GameState.pick_story(year, 2, me)
-	_check(own.begins_with("Your own, ") and own.ends_with("on the ladder")
+	_check(own.begins_with("Our own, ") and own.ends_with("on the ladder")
 			and own.contains(GameState.ordinal(GameState.club_position(me))),
 			"Your own pick says so and where the club finished: %s" % own)
 	_check(GameState.pick_story(year, 2, rival).begins_with("%s's own, " % GameDB.club_name(rival)),
 			"A rival's own pick names the rival: %s" % GameState.pick_story(year, 2, rival))
-	_check(GameState.pick_story(year + 1, 1, me) == "Your own",
+	_check(GameState.pick_story(year + 1, 1, me) == "Our own",
 			"Next year's own pick has no ladder place yet: %s" % GameState.pick_story(year + 1, 1, me))
 
 	# You send a pick away for a fringe player: the rival's record says so.
@@ -4133,7 +4133,7 @@ func _test_pick_provenance() -> void:
 		var third_player: Dictionary = third_list[third_list.size() - 1]
 		GameState._execute_trade(me, third, [GameState.pick_asset(bought)], [third_player])
 		var onward := GameState.pick_story(year, int(parts[2]), rival)
-		_check(onward == "%s's pick, from you, for %s, %d trade period" % [GameDB.club_name(rival),
+		_check(onward == "%s's pick, from us, for %s, %d trade period" % [GameDB.club_name(rival),
 				GameDB.player_display_name(third_player), year], "A pick traded on keeps its origin and its last trade: %s" % onward)
 		# Sent home: no story but its own.
 		GameState._execute_trade(third, rival, [GameState.pick_asset(bought)], [])
