@@ -17,7 +17,7 @@ extends SceneTree
 ##   say:<words>     press the first button that reads exactly that ("_" for a space)
 ##   scroll:<node>   that node to the top of its page
 ##   foot            the page scrolled to its foot
-##   call:<method>   call it on the screen (call:_go=2 passes a whole number)
+##   call:<method>   call it on the screen (call:_go=2 passes a whole number, call:_pick=@MID1 the second midfielder's id)
 ##   shot:<name>     check, and photograph to PREFIX_<name>.png
 var gs; var db; var out := "walk"; var club := "GEE"; var W := 390; var H := 844
 var scene: Control
@@ -80,6 +80,9 @@ func _who(s: String) -> String:
 	var tag := s.get_slice("@", 1)
 	var Rate = load("res://scripts/sim/Rating.gd")
 	var pick: Dictionary = gs.my_list[int(tag)] if tag.is_valid_int() else gs.my_list[0]
+	for role in ["RUCK", "MID", "DEF", "FWD"]:
+		if tag.begins_with(role):
+			return s.get_slice("@", 0) + str(gs.my_list.filter(func(q): return str(q.get("role", "")) == role)[int(tag.trim_prefix(role))]["id"])
 	for p in gs.my_list:
 		if tag == "best" and Rate.ovr(p) > Rate.ovr(pick):
 			pick = p
@@ -145,7 +148,9 @@ func _step(verb: String, arg: String) -> void:
 					(s as ScrollContainer).scroll_vertical = 100000
 			await _wait(8)
 		"call":
-			if arg.contains("="):
+			if arg.contains("=") and arg.contains("@"):
+				scene.call(arg.get_slice("=", 0), _who(arg.get_slice("=", 1)))
+			elif arg.contains("="):
 				scene.call(arg.get_slice("=", 0), int(arg.get_slice("=", 1)))
 			else:
 				scene.call(arg)

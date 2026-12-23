@@ -58,8 +58,6 @@ var _rows: BoxContainer
 # not a phone column. The day's four tests side by side and the turned heads
 # in a row under them; a test's class in one-line rows, two columns, a page at
 # a time. Nothing scrolls.
-## A PC row's height (px).
-const ROW_H := Parts.ROW
 ## The day on a PC, roomiest first: the size of the best man's figure, how tall the crowd
 ## under him is at the least, and the room between a test's parts. The first that ends above
 ## the window's foot is used.
@@ -390,7 +388,7 @@ func _turned_head(r: Dictionary) -> UiParts.RowButton:
 	var b := _his_button("TurnedHeads_" + str(p.get("id", "")), p)
 	var who := UiKit.vbox(0)
 	who.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	who.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	who.size_flags_vertical = Control.SIZE_SHRINK_BEGIN   # names side by side on a PC stand level
 	b.row.add_child(who)
 	who.add_child(_name_row(p))
 	who.add_child(_kind_row(p))
@@ -647,8 +645,13 @@ func _day_pc() -> void:
 	across.name = "CombineDay"
 	across.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_body.add_child(across)
+	var said := []
 	for t in Combine.TESTS:
-		across.add_child(_test_pc(t, DAY_FITS[_day_fit]))
+		var panel := _test_pc(t, DAY_FITS[_day_fit])
+		said.append(panel.find_child("TestSays", true, false))
+		across.add_child(panel)
+	for l: Label in said:
+		l.resized.connect(_level.bind(said))
 	var heads := Combine.all_rounders(_pool, draft.seed)
 	if not heads.is_empty():
 		var title := UiKit.section("Turned heads")
@@ -666,6 +669,17 @@ func _day_pc() -> void:
 	_body.add_child(_caveat())
 
 
+## Gives words that stand side by side the height of the longest, so what is under them is
+## level.
+func _level(said: Array) -> void:
+	var tall := 0.0
+	for l: Label in said:
+		tall = maxf(tall, l.get_minimum_size().y)
+	for l: Label in said:
+		if not is_equal_approx(l.custom_minimum_size.y, tall):
+			l.custom_minimum_size.y = tall
+
+
 ## One test on the day, on its own panel: its name, what it says about his football, the best
 ## man and his figure, everybody's result, how clear he was, and the way to the rest.
 func _test_pc(t: Array, fit: Array) -> PanelContainer:
@@ -679,7 +693,9 @@ func _test_pc(t: Array, fit: Array) -> PanelContainer:
 	panel.add_child(v)
 	var head := UiKit.vbox(0)
 	head.add_child(_test_name(t, "TestName"))
-	head.add_child(UiKit.lbl(str(t[4]), UiKit.SECONDARY, UiKit.MUTED))
+	var says := UiKit.lbl(str(t[4]), UiKit.SECONDARY, UiKit.MUTED)
+	says.name = "TestSays"
+	head.add_child(says)
 	v.add_child(head)
 	if rows.is_empty():
 		v.add_child(UiKit.lbl("Nobody tested.", UiKit.SECONDARY, UiKit.TEXT))
@@ -782,6 +798,7 @@ func _fill_pc_rows(key: String) -> void:
 	var total := rows.size() + missed.size()
 	if total == 0:
 		var v := UiKit.vbox(UiKit.Space.ROOM)
+		v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		_rows.add_child(v)
 		_none_match(v)
 		return
@@ -853,7 +870,9 @@ func _line_row(p: Dictionary, key: String, r: Dictionary, full: bool) -> Button:
 	kind.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	h.add_child(kind)
 	var standing := "Did not test"
-	if not r.is_empty():
+	if r.is_empty():
+		h.add_child(Parts.cell("", UiKit.BODY, UiKit.TEXT, true, PC_COLUMNS[2]))   # the columns stay in line
+	else:
 		var v := float(r["result"])
 		standing = Combine.standing(key, v, _fields[key])
 		var res := Parts.cell(Combine.text(key, v), UiKit.BODY, UiKit.TEXT, true, PC_COLUMNS[2], true)

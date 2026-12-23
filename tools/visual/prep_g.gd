@@ -21,11 +21,14 @@ extends RefCounted
 ##   pick/<n>            the merger cut's Delist pressed on the n lowest rated who can go (all: as many as must)
 ##   type/<node>/<words> types into that field, _ for a space
 ##   seated              waits until the coach is seated and the question is up
+##   cover/<words>       holds the loading screen up with that line on it (cover/off takes it down)
 ##   splash              saves the boot splash: the ground and the board alone, on the splash's own colour
 ##   rects/<a>/<b>       prints where the named controls sit, for a gap or a target's size
 ##   tree/<a>            prints that control and all in it: place, size, least size, words
 ##   scrolls/<word>      prints every scroll on the screen: how much it holds in how much room
 ##   note/<which>        the menu's line after a restore (restored) or a browser's refusal (storage)
+##   intro/<key>         that screen's first-visit tip over it (FirstVisitIntro.TEXT's key)
+##   bay                 prints how a Club Forge page fills its window: the wall, the page, what is left
 
 
 static func _wait(walk: SceneTree, n: int) -> void:
@@ -97,10 +100,41 @@ static func run(walk: SceneTree, state: String) -> void:
 				await walk.process_frame
 			await _wait(walk, 8)
 		"splash": await _splash(walk)
+		"intro":
+			load("res://scripts/ui/FirstVisitIntro.gd").show(walk.scene, p[1])
+			await _wait(walk, 6)
+		"bay":
+			await _wait(walk, 6)
+			var f = walk.scene
+			var step = f._steps[f._page]
+			print("WALK BAY %s: wall %s%s, page needs %d in %d, foot %s" % [f._page, f._bay.size.round(), " slim" if f._bay.slim else "",
+					step.get_combined_minimum_size().y, f._scroll.size.y, f._low.size.round()])
+		"cover":
+			var over := walk.root.get_node("ScreenTransition")
+			if p[1] == "off":
+				over._done()
+			else:
+				over._fit()
+				over._mat.set_shader_parameter("base_color", UiKit.PANEL_ALT)
+				over._rect.visible = true
+				over._phase = over.Phase.HELD
+				over._set_factor(1.0)
+				over.show_line(p[1].replace("_", " "))
+				await _wait(walk, 45)
 		"rects":
 			for n in p.slice(1):
 				var c := walk.scene.find_child(n, true, false) as Control
 				print("RECT %s %s" % [n, c.get_global_rect() if c != null else "none"])
+		"cutrows":
+			# The list cut on a phone: the rows wholly on screen, and where the open card stands in the list's room.
+			var room: Rect2 = walk.scene._scroll.get_global_rect()
+			var whole := 0
+			for b in walk.scene.find_children("MergerRow_*", "Button", true, false):
+				if room.encloses((b as Control).get_global_rect()):
+					whole += 1
+			var open := walk.scene.find_child("MergerCard", true, false) as Control
+			print("WALK CUTROWS %s: %d rows whole in %d..%d, card %s" % [p[1] if p.size() > 1 else "", whole, room.position.y, room.end.y,
+					"%d..%d, row %s" % [open.get_global_rect().position.y, open.get_global_rect().end.y, (open.get_parent().get_child(0) as Control).get_global_rect()] if open != null else "none"])
 		"scrolls":
 			for sc in walk.scene.find_children("*", "ScrollContainer", true, false):
 				var held := (sc as ScrollContainer).get_child(0) as Control
@@ -239,7 +273,7 @@ static func _forge(gs, what: String) -> void:
 				break
 	if what in ["player", "both"]:
 		gs.set_forge_player({"first": "Jarrod", "last": "Whitfield", "nickname": "Whitto", "role": "FWD", "height_cm": 185,
-				"style": "small_forward", "strengths": ["goalkicking"], "weaknesses": ["kicking"], "foot": "L", "dna": []})
+				"style": "small_forward", "strengths": ["goalkicking"], "weaknesses": ["kicking"], "foot": "L", "dna": ["Goalsneak", "Mosquito"]})
 
 
 ## `n` rounds of made-up scores, my club winning more than it loses.

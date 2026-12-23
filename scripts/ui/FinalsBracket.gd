@@ -332,35 +332,9 @@ static func premiers(prem: String, said: String, width: float, cup_h := HERO_CUP
 	return p
 
 
-## The cup art's own shadow runs to the picture's edge, which shows as a box
-## on a colour: here it fades out before the edge. The cup itself is untouched.
-const CUP_SHADER := """
-shader_type canvas_item;
-void fragment() {
-	vec4 c = texture(TEXTURE, UV);
-	float shadow = 1.0 - step(0.012, max(c.r, max(c.g, c.b)));
-	float keep = smoothstep(0.0, 0.2, min(UV.x, 1.0 - UV.x)) * smoothstep(0.0, 0.05, 1.0 - UV.y);
-	c.a *= mix(1.0, keep, shadow);
-	COLOR = c * COLOR;
-}
-"""
-static var _cup_mat: ShaderMaterial
-
-
 ## The premiership cup `height` tall, silver as drawn (never tinted).
 static func _cup(height: float) -> Control:
-	var cup := HonoursArt.view("premiership_cup", height, "", 0, "Premiership cup")
-	var art := cup.find_child("Art_premiership_cup", true, false) as TextureRect
-	if art == null and cup.get_child_count() > 0:
-		art = cup.get_child(0) as TextureRect
-	if art != null:
-		if _cup_mat == null:
-			_cup_mat = ShaderMaterial.new()
-			var sh := Shader.new()
-			sh.code = CUP_SHADER
-			_cup_mat.shader = sh
-		art.material = _cup_mat
-	return cup
+	return HonoursArt.view("premiership_cup", height, "", 0, "Premiership cup")
 
 
 ## The premiers' ribbons: not an honour, so not in honours.json. Drawn in the

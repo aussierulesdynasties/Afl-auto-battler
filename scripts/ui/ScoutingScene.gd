@@ -320,8 +320,8 @@ func _card(p: Dictionary, node_name: String, pad: int) -> PanelContainer:
 	return card
 
 
-## Who he is: his name (his positions after it when he plays more than one), what he plays and
-## `facts`, and with `like` the player he plays like.
+## Who he is: his name, then his positions and as many of `facts` as fit, and with `like` the
+## player he plays like.
 func _who(p: Dictionary, facts: PackedStringArray, like := true, fs := UiKit.NAME) -> VBoxContainer:
 	var v := UiKit.vbox(0)
 	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -331,16 +331,11 @@ func _who(p: Dictionary, facts: PackedStringArray, like := true, fs := UiKit.NAM
 	var name_l := UiKit.person_line(GameDB.player_display_name(p), fs)
 	name_l.name = "PlayerName"
 	top.add_child(name_l)
-	var tag := Ratings.role_tag(p)
-	if tag.contains("/"):
-		var both := UiKit.line(tag, UiKit.FINE, Parts.role_ink(p), true)
-		both.name = "Positions"
-		both.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		top.add_child(both)
 	var kind := UiKit.hbox(UiKit.Space.CLOSE)
 	v.add_child(kind)
-	kind.add_child(UiKit.line(str(UiKit.ROLE_LABEL.get(str(p.get("role", "")), str(p.get("role", "")))),
-			UiKit.SECONDARY, Parts.role_ink(p), true))
+	var tag := UiKit.line(Ratings.role_tag(p), UiKit.SECONDARY, Parts.role_ink(p), true)
+	tag.name = "Positions"
+	kind.add_child(tag)
 	kind.add_child(UiKit.facts_line(facts, UiKit.SECONDARY, UiKit.TEXT))
 	if like and PlaysLike.line(p) != "":
 		v.add_child(_like(p))
@@ -420,11 +415,11 @@ func _class_card(p: Dictionary) -> PanelContainer:
 	var card := _card(p, "ClassRow_" + id, UiKit.Space.CLOSE)
 	var v := UiKit.vbox(UiKit.Space.TIGHT)
 	card.add_child(v)
-	var h := UiKit.hbox(UiKit.GAP)
+	var h := UiKit.hbox(UiKit.Space.CLOSE)
 	v.add_child(h)
 	var rank := PreSeason.ordinal(_rank(p))
 	if not UiParts.one_column():
-		var no := UiKit.figure(rank, UiKit.HEADING, UiKit.TEXT)
+		var no := UiKit.line(rank, UiKit.BODY, UiKit.TEXT, true)
 		no.name = "Rank"
 		no.custom_minimum_size.x = UiKit.px(RANK_W)
 		no.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -432,11 +427,12 @@ func _class_card(p: Dictionary) -> PanelContainer:
 	h.add_child(_who(p, PackedStringArray([rank, _age(p)] if UiParts.one_column() else [_age(p)]), false))
 	h.add_child(Parts.read_plates(_range(id, "overall"), _range(id, "potential"), UiParts.one_column()))
 	var b := _act(id, true)
+	b.custom_minimum_size.x = 52
 	h.add_child(b)
 	card.set_meta("add", b)
 	# The player he plays like has the card's whole width, under his name.
 	if PlaysLike.line(p) != "":
-		var in_line := UiKit.hbox(UiKit.GAP)
+		var in_line := UiKit.hbox(UiKit.Space.CLOSE)
 		if not UiParts.one_column():
 			var lead := Control.new()
 			lead.custom_minimum_size.x = UiKit.px(RANK_W)
@@ -522,13 +518,14 @@ func _listed_line(p: Dictionary, entry: Dictionary, third: bool) -> PanelContain
 	card.tooltip_text = _tip(p, entry)
 	var h := UiKit.hbox(UiKit.Space.PAD)
 	card.add_child(h)
-	var who := _who(p, PackedStringArray([_age(p), "Ranked " + PreSeason.ordinal(_rank(p))]), third, UiKit.BODY)
+	var rank := PreSeason.ordinal(_rank(p))
+	var who := _who(p, PackedStringArray([_age(p), "Ranked " + rank] if _built == "pc" else [rank, _age(p)]), third, UiKit.BODY)
 	h.add_child(who)
 	var suits := _suits(id)
 	if suits != null:
 		who.get_child(0).add_child(suits)
 	var read := UiKit.vbox(UiKit.Space.HAIR)
-	read.custom_minimum_size.x = UiKit.px(228)
+	read.custom_minimum_size.x = UiKit.px(228 if _built == "pc" else 214)
 	read.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	h.add_child(read)
 	var line := UiKit.hbox(UiKit.Space.CLOSE)
@@ -678,6 +675,7 @@ func _class_line(p: Dictionary) -> PanelContainer:
 	h.add_child(Parts.cell(_range(id, "potential"), UiKit.BODY, UiKit.TEXT, false, READ_W, true))
 	var b := _act(id, true)
 	b.custom_minimum_size = Vector2(UiKit.px(ACT_W), Parts.row_h() - UiKit.Space.TIGHT)
+	Parts.slim(b)
 	h.add_child(b)
 	return row
 

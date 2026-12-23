@@ -203,6 +203,19 @@ static func run(walk: SceneTree, state: String) -> void:
 	if bits[0] == "look":
 		_measure(walk, bits.slice(1))
 		return
+	if bits[0] == "least":
+		# What makes a node as wide as it is: `least.<node>`.
+		for n in walk.root.find_children(str(bits[1]), "Control", true, false):
+			if (n as Control).is_visible_in_tree():
+				_least(n, (n as Control).get_combined_minimum_size().x - 30.0, 0)
+		return
+	if bits[0] == "gap":
+		_gaps(walk, bits.slice(1))
+		return
+	if bits[0] == "dump":
+		for k in bits.slice(1):
+			print("DUMP %s: %s" % [k, var_to_str(gs.get(k))])
+		return
 	if bits[0] == "at":
 		# Brownlow night left part way: `at.<rounds read>.<games read of the next>`.
 		gs.awards_nights["brownlow_at"] = {"round": int(bits[1]), "match": int(bits[2]) if bits.size() > 2 else 0}
@@ -255,6 +268,44 @@ static func _measure(walk: SceneTree, names: Array) -> void:
 				var least := (c as Control).get_combined_minimum_size()
 				print("LOOKED at %s: x %d to %d, y %d to %d (%d x %d, least %d x %d)" % [c.name, r.position.x, r.end.x, r.position.y, r.end.y, r.size.x, r.size.y, least.x, least.y])
 	_cut(walk)
+
+
+## `prep:gap.<node>...`: how near the nearest two of a node's own parts stand (below 0 they
+## overlap), and how far any of them runs past it.
+static func _gaps(walk: SceneTree, names: Array) -> void:
+	for n in names:
+		for at in walk.root.find_children(str(n), "Control", true, false):
+			if not (at as Control).is_visible_in_tree():
+				continue
+			var parts: Array = at.get_children().filter(func(c): return c is Control and (c as Control).visible and (c as Control).size.y > 0.0)
+			var near := INF
+			var who := ""
+			var out := 0.0
+			for i in parts.size():
+				var a: Rect2 = (parts[i] as Control).get_rect()
+				out = maxf(out, maxf(maxf(-a.position.x, -a.position.y), maxf(a.end.x - (at as Control).size.x, a.end.y - (at as Control).size.y)))
+				for j in range(i + 1, parts.size()):
+					var b: Rect2 = (parts[j] as Control).get_rect()
+					var dx := maxf(a.position.x - b.end.x, b.position.x - a.end.x)
+					var dy := maxf(a.position.y - b.end.y, b.position.y - a.end.y)
+					if maxf(dx, dy) < near:
+						near = maxf(dx, dy)
+						who = "%s / %s" % [parts[i].name, parts[j].name]
+			print("LOOKED gap %s: %d parts, nearest %.1f (%s), past the edge %.1f" % [(at as Control).name, parts.size(), near, who, out])
+
+
+## The controls in `n` that need at least `w` px across, one under the other.
+static func _least(n: Control, w: float, deep: int) -> void:
+	var need := n.get_combined_minimum_size()
+	if not n.visible or need.x < w or deep > 9:
+		return
+	print("LOOKED least %s%s %s: %d (own %d)%s" % ["  ".repeat(deep), n.get_class(), n.name, need.x, n.custom_minimum_size.x,
+			" '%s'" % (n as Label).text.left(50) if n is Label else (" down" if n is BoxContainer and (n as BoxContainer).vertical else "")])
+	# A row's width is the sum of its parts: each is shown.
+	var row := n is BoxContainer and not (n as BoxContainer).vertical
+	for c in n.get_children():
+		if c is Control:
+			_least(c, 1.0 if row else w, deep + 1)
 
 
 ## Every label on show whose words are cut with "...": a word wider than its column, more

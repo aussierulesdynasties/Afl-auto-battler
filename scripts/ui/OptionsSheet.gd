@@ -1,9 +1,9 @@
 class_name OptionsSheet
 extends RefCounted
-## Settings, from the main menu and from the hub's top bar, in parts: sound, the screen, playing,
-## the career's saves and, inside a career, the career itself. One scroll on a phone, a strip of the
-## parts held over it; two columns on a wide window. A choice applies at once; a career is deleted
-## only behind a question.
+## Settings, from the main menu and from the hub's top bar, as pages under tabs: sound, the screen,
+## playing, the career's saves, inside a career the career itself, and help. A phone turns to one
+## part at a time; a wide window lays two parts on a page, in two columns. No page scrolls at the
+## standard text size. A choice applies at once; a career is deleted only behind a question.
 
 ## The line under Report a problem.
 const REPORT_INFO := "Copies the build, the round, this screen and the last 20 lines of the match feed. Paste it into a message. Nothing is sent from the game."
@@ -11,46 +11,39 @@ const REPORT_INFO := "Copies the build, the round, this screen and the last 20 l
 const TEXT_SIZE_INFO := "Makes the game's words bigger."
 ## The match speeds offered: key and label.
 const SPEED_OPTIONS := [["1", "1x"], ["2", "2x"], ["4", "4x"], ["8", "8x"]]
-## The parts as a phone's strip names them.
-const PARTS := {"sound": "Sound", "screen": "Screen", "playing": "Playing", "saves": "Saves", "career": "Career"}
-## How wide the sheet may be on a phone and on a wide window.
+## How wide the sheet may be on a phone and on a wide window, and how tall it stands there whichever
+## page is open, so the tabs and Done keep their places.
 const PHONE_W := 440.0
 const WIDE_W := 940.0
+const WIDE_H := 560.0
+## A wide window lower than this sets its rows closer.
+const LOW_H := 640.0
 
 
 ## Opens the sheet over `host`. `in_career` adds the career's own part, and Main menu at the foot;
 ## `quit` adds Quit game there. Returns the overlay (free it to close).
 static func open(host: Control, in_career: bool, quit := false) -> Control:
-	var wide := ScreenLayout.roomy(UiKit.view_width(host), UiKit.view_height(host))
-	var box := UiKit.modal_box(host, WIDE_W if wide else PHONE_W)
+	var view := Vector2(UiKit.view_width(host), UiKit.view_height(host))
+	var wide := ScreenLayout.roomy(view.x, view.y)
+	var box := UiKit.modal_box(host, WIDE_W if wide else PHONE_W, WIDE_H * UiKit.text_scale if wide else 0.0,
+			UiKit.AUTO_COLOUR, false, wide)
 	var overlay: Control = box["overlay"]
 	overlay.name = "Settings"
 	UiKit.close_on_outside_tap(box)
 	var body: VBoxContainer = box["body"]
-	var left := body
-	var right := body
-	if wide:
-		var cols := UiKit.hbox(UiKit.Space.APART)
-		body.add_child(cols)
-		left = UiKit.vbox(0)
-		right = UiKit.vbox(0)
-		for c in [left, right]:
-			(c as Control).size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			cols.add_child(c)
-	for c in [left, right]:
-		(c as Control).add_theme_constant_override("separation", UiKit.Space.LOOSE)
-	var heads := {"sound": _sound(left), "screen": _screen(left, overlay, host), "playing": _playing(right),
-			"saves": _saves(right, overlay, host)}
-	if in_career:
-		heads["career"] = _career(right, overlay)
-	_report(left, host)
-	var page := body.get_parent() as ScrollContainer
-	var top := UiKit.vbox(UiKit.Space.TIGHT)
-	top.add_child(UiKit.heading("Settings", UiKit.H1))
+	var pages := _pages(host, overlay, in_career, wide, UiKit.Space.CLOSE if wide and view.y < LOW_H else UiKit.Space.LOOSE)
+	for p in pages:
+		(p[2] as Control).name = "SettingsPage_" + str(p[0])
+		body.add_child(p[2])
+	(box["outer"] as Control).add_child(_top(pages, body.get_parent() as ScrollContainer, wide))
+	(box["outer"] as Control).move_child((box["outer"] as Control).get_child(-1), 0)
 	if not wide:
-		top.add_child(_parts_strip(page, heads))
-	(box["outer"] as Control).add_child(top)
-	(box["outer"] as Control).move_child(top, 0)
+		# A phone's sheet is as tall as its page and hangs from the top, so the tabs stay under the thumb.
+		var holds := (box["shell"] as Control).get_parent()
+		while holds != null and not holds is CenterContainer:
+			holds = holds.get_parent()
+		if holds != null:
+			(holds as Control).size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 
 	var done := UiKit.btn("Done", UiKit.NAME, true)
 	done.name = "SettingsDone"
@@ -72,144 +65,173 @@ static func open(host: Control, in_career: bool, quit := false) -> Control:
 	return overlay
 
 
-## The strip over a phone's scroll: a tap goes to that part of the sheet, and the part being read is
-## the one marked. `heads` holds each part's heading by its key.
-static func _parts_strip(page: ScrollContainer, heads: Dictionary) -> ScrollContainer:
-	var keys := heads.keys()
-	var shown := [str(keys[0])]
-	var going := [false]
-	var row := UiKit.segmented("SettingsPart", keys.map(func(k): return [k, PARTS[k]]), shown[0], func(key: String) -> void:
-		shown[0] = key
-		going[0] = true
-		page.scroll_vertical = int((heads[key] as Control).position.y)
-		going[0] = false)
+## The pages in their order, each its key, its tab's words and what it holds, rows `gap` apart: a
+## part to a page on a phone, two parts to a page on a wide window.
+static func _pages(host: Control, overlay: Control, in_career: bool, wide: bool, gap: int) -> Array:
+	var sound := _sound()
+	var screen := _screen(overlay, host)
+	var playing := _playing()
+	var saves := _saves(overlay, host)
+	var career := _career(overlay) if in_career else []
+	var help := _help(host)
+	if not wide:
+		var out := [["sound", "Sound", _column(sound, gap)], ["screen", "Screen", _column(screen, gap)],
+				["playing", "Playing", _column(playing, gap)], ["saves", "Saves", _column(saves, gap)]]
+		if in_career:
+			out.append(["career", "Career", _column(career, gap)])
+		out.append(["help", "Help", _column(help, gap)])
+		return out
+	if gap == UiKit.Space.CLOSE:
+		for row in sound + screen + playing + help:
+			if row is VBoxContainer:
+				(row as Control).add_theme_constant_override("separation", UiKit.Space.TIGHT)
+	var seen := sound + screen
+	var half := ceili(seen.size() / 2.0)
+	# The career stands under its backup, or beside it when there is no earlier save to list there.
+	var kept := [UiKit.section("Your career saves"), saves[0]]
+	var beside := saves.slice(1)
+	if in_career:
+		career.push_front(UiKit.section("Career"))
+		if beside.is_empty():
+			beside = career
+		else:
+			kept.append_array(career)
+	return [["sound", "Sound and screen", _columns(seen.slice(0, half), seen.slice(half), gap)],
+			["playing", "Playing and help", _columns(playing.slice(0, -1), [playing[-1]] + help, gap)],
+			["saves", "Saves and career" if in_career else "Saves", _columns(kept, beside, gap)]]
+
+
+## `rows` one under another.
+static func _column(rows: Array, gap: int) -> VBoxContainer:
+	var v := UiKit.vbox(gap)
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	for r in rows:
+		v.add_child(r)
+	return v
+
+
+## Two columns of rows, as wide as each other.
+static func _columns(left: Array, right: Array, gap: int) -> HBoxContainer:
+	var h := UiKit.hbox(UiKit.Space.APART)
+	h.add_child(_column(left, gap))
+	h.add_child(_column(right, gap))
+	return h
+
+
+## The sheet's title and its tabs, which stay while a page is read: one over the other on a phone,
+## in one line on a wide window. Opens the first page.
+static func _top(pages: Array, page: ScrollContainer, wide: bool) -> BoxContainer:
+	var turn := func(key: String) -> void:
+		for p in pages:
+			(p[2] as Control).visible = str(p[0]) == key
+		page.scroll_vertical = 0
+	var row := UiKit.segmented("SettingsPart", pages.map(func(p): return [p[0], p[1]]), str(pages[0][0]), turn)
+	turn.call(str(pages[0][0]))
 	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	for b in row.get_children():
-		UiKit.set_font_size(b, UiKit.SECONDARY)
 		(b as Control).size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var bar := page.get_v_scroll_bar()
-	bar.value_changed.connect(func(at: float) -> void:
-		if going[0]:
-			return
-		var here := str(keys[0])
-		for k in keys:
-			if (heads[k] as Control).position.y <= at + UiKit.Space.APART:
-				here = str(k)
-		if at >= bar.max_value - bar.page - 2.0:
-			here = str(keys[-1])
-		if here == shown[0]:
-			return
-		shown[0] = here
-		for k in keys:
-			UiKit.paint_tab(row.get_node("SettingsPart_" + str(k)), str(k) == here))
-	return UiKit.strip(row)
-
-
-## A part's heading, added to `v`.
-static func _part(v: VBoxContainer, words: String) -> Label:
-	var l := UiKit.section(words)
-	v.add_child(l)
-	return l
+		if not wide:
+			UiKit.set_font_size(b, UiKit.SECONDARY)
+	var title := UiKit.heading("Settings", UiKit.H1)
+	var top: BoxContainer = UiKit.hbox(UiKit.Space.APART) if wide else UiKit.vbox(UiKit.Space.TIGHT)
+	top.add_child(title)
+	if wide:
+		title.autowrap_mode = TextServer.AUTOWRAP_OFF
+		title.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	top.add_child(UiKit.strip(row))
+	return top
 
 
 ## Sound: how loud, Mute, and a phone's buzz.
-static func _sound(v: VBoxContainer) -> Label:
-	var head := _part(v, "Sound")
-	_volume_row(v)
-	_row(v, "Mute", "SettingsMuteSounds", [["off", "Off"], ["on", "On"]],
+static func _sound() -> Array:
+	var rows := [_volume_row(), _row("Mute", "SettingsMuteSounds", [["off", "Off"], ["on", "On"]],
 			"on" if GameState.sounds_muted() else "off",
 			"Silences all music and sound. Matches tell you the same either way.",
-			func(k): GameState.set_sounds_muted(k == "on"))
+			func(k): GameState.set_sounds_muted(k == "on"))]
 	if Feel.phone():
-		_row(v, "Vibration", "SettingsVibration", [["off", "Off"], ["on", "On"]],
+		rows.append(_row("Vibration", "SettingsVibration", [["off", "Off"], ["on", "On"]],
 				"on" if GameState.haptics_on() else "off",
 				"A light buzz when you press a button. A firmer one when a result lands.",
-				func(k): GameState.set_haptics_on(k == "on"))
-	return head
+				func(k): GameState.set_haptics_on(k == "on")))
+	return rows
 
 
 ## The screen: how big, how still and how often it is drawn. A new text size opens the page again.
-static func _screen(v: VBoxContainer, overlay: Control, host: Control) -> Label:
-	var head := _part(v, "Screen")
-	_row(v, "Text size", "SettingsTextSize", UiKit.TEXT_SIZES, GameState.text_size(), TEXT_SIZE_INFO,
+static func _screen(overlay: Control, host: Control) -> Array:
+	var rows := [_row("Text size", "SettingsTextSize", UiKit.TEXT_SIZES, GameState.text_size(), TEXT_SIZE_INFO,
 			func(k):
 				if GameState.set_text_size(k):
 					overlay.queue_free()
-					host.get_tree().call_deferred("reload_current_scene"))
+					host.get_tree().call_deferred("reload_current_scene"))]
 	if ScreenLayout.is_desktop():
 		var sizes := []
-		for row in ScreenLayout.SCREEN_SIZES:
-			sizes.append([row[0], row[1]])
-		_row(v, "Screen size", "SettingsScreenSize", sizes, GameState.screen_size(),
+		for size in ScreenLayout.SCREEN_SIZES:
+			sizes.append([size[0], size[1]])
+		rows.append(_row("Screen size", "SettingsScreenSize", sizes, GameState.screen_size(),
 				"Everything bigger, for a big screen across the room. TV suits a television from the couch.",
-				func(k): GameState.set_screen_size(k))
-		_row(v, "Display", "SettingsFullscreen", [["on", "Fullscreen"], ["off", "Window"]],
+				func(k): GameState.set_screen_size(k)))
+		rows.append(_row("Display", "SettingsFullscreen", [["on", "Fullscreen"], ["off", "Window"]],
 				"on" if GameState.fullscreen() else "off",
 				"Fullscreen fills the screen with no border. Window opens maximised. Alt+Enter switches.",
-				func(k): GameState.set_fullscreen(k == "on"))
-	_row(v, "Reduced motion", "SettingsReducedMotion", [["off", "Off"], ["on", "On"]],
+				func(k): GameState.set_fullscreen(k == "on")))
+	rows.append(_row("Reduced motion", "SettingsReducedMotion", [["off", "Off"], ["on", "On"]],
 			"on" if GameState.reduced_motion() else "off",
 			"On keeps the screen still: no fades, counting numbers, pulses, moving backgrounds or shake. Everything shows the same.",
-			func(k): GameState.set_reduced_motion(k == "on"))
-	_row(v, "Screen shake", "SettingsScreenShake", [["off", "Off"], ["on", "On"]],
+			func(k): GameState.set_reduced_motion(k == "on")))
+	rows.append(_row("Screen shake", "SettingsScreenShake", [["off", "Off"], ["on", "On"]],
 			"on" if GameState.screen_shake_on() else "off",
 			"A small, short shake of the oval when a goal is scored. Off keeps the screen still.",
-			func(k): GameState.set_screen_shake_on(k == "on"))
-	_row(v, "Battery saver", "SettingsBatterySaver", [["off", "Off"], ["on", "On"]],
+			func(k): GameState.set_screen_shake_on(k == "on")))
+	rows.append(_row("Battery saver", "SettingsBatterySaver", [["off", "Off"], ["on", "On"]],
 			"on" if GameState.battery_saver() else "off",
-			"Draws 30 frames a second instead of 60, so it uses less battery. Matches and scenes play the same, a little less smoothly.",
-			func(k): GameState.set_battery_saver(k == "on"))
+			"Draws 30 frames a second instead of 60. Uses less battery. Matches and scenes play the same, a little less smoothly.",
+			func(k): GameState.set_battery_saver(k == "on")))
 	if GameState.three_d_in_build():
-		_row(v, "Graphics", "SettingsGraphics",
+		rows.append(_row("Graphics", "SettingsGraphics",
 				[["low", "Low"], ["medium", "Medium"], ["high", "High"]], GameState.graphics_quality(),
 				"How much detail the 3D oval draws. Low keeps a weaker phone smooth: fewer shadows, every supporter a flat card. The match plays the same.",
-				func(k): GameState.set_graphics_quality(k))
-		_grounds(v)
-	return head
+				func(k): GameState.set_graphics_quality(k)))
+	return rows
 
 
-## Playing: how a match is watched and what the game asks or explains by itself.
-static func _playing(v: VBoxContainer) -> Label:
-	var head := _part(v, "Playing")
-	_row(v, "Match speed", "SettingsSpeed", SPEED_OPTIONS,
+## Playing: how a match is watched, the grounds it is watched on, and what the game asks first.
+static func _playing() -> Array:
+	var rows := [_row("Match speed", "SettingsSpeed", SPEED_OPTIONS,
 			str(int(GameState.match_speed())), "How fast a match you watch starts. You can change it during the game.",
-			func(k): GameState.set_match_speed(float(k)))
+			func(k): GameState.set_match_speed(float(k)))]
 	if GameState.three_d_in_build():
-		_row(v, "Match view", "SettingsMatchFigures",
+		rows.append(_row("Match view", "SettingsMatchFigures",
 				[["tokens", "Tokens"], ["figures", "Figures"], ["3d", "3D oval"]],
 				"3d" if GameState.match_3d_on() else ("figures" if GameState.match_figures_on() else "tokens"),
 				"Figures draws the six players nearest the ball as small footballers on the oval. 3D oval plays the match on a 3D ground, every player a footballer. Prototypes for judging on a phone. The match plays the same either way.",
 				func(k):
 					GameState.set_match_figures_on(k == "figures")
-					GameState.set_match_3d_on(k == "3d"))
+					GameState.set_match_3d_on(k == "3d")))
+		var grounds := _grounds()
+		if grounds != null:
+			rows.append(grounds)
 	else:
 		# A build without the 3D view (the itch builds until 3D 1.0): tokens or figures only.
-		_row(v, "Match view", "SettingsMatchFigures", [["tokens", "Tokens"], ["figures", "Figures"]],
+		rows.append(_row("Match view", "SettingsMatchFigures", [["tokens", "Tokens"], ["figures", "Figures"]],
 				"figures" if GameState.match_figures_on() else "tokens",
 				"Figures draws the six players nearest the ball as small footballers on the oval. The match plays the same either way.",
-				func(k): GameState.set_match_figures_on(k == "figures"))
-	_row(v, "Vignettes", "SettingsVignettes", [["off", "Off"], ["on", "On"]],
+				func(k): GameState.set_match_figures_on(k == "figures")))
+	rows.append(_row("Vignettes", "SettingsVignettes", [["off", "Off"], ["on", "On"]],
 			"on" if GameState.vignettes_on() else "off",
-			"The match-day scenes: the banner, the centre ball-up, replays, the press conference and the awards. Off skips them. Every call and result stays the same.",
-			func(k): GameState.set_vignettes_on(k == "on"))
-	_row(v, "Ask before Sim the week", "SettingsSimConfirm", [["off", "Off"], ["on", "On"]],
+			"The match-day scenes: the banner, the centre ball-up, replays, the press conference and the awards. Off skips the scenes. Every call and result stays the same.",
+			func(k): GameState.set_vignettes_on(k == "on")))
+	rows.append(_row("Ask before Sim the week", "SettingsSimConfirm", [["off", "Off"], ["on", "On"]],
 			"on" if GameState.confirm_sim_round() else "off",
 			"Sim the week and Sim to Round 1 play our match without you. With this on, they ask first.",
-			func(k): GameState.set_confirm_sim_round(k == "on"))
-	_row(v, "Tutorials", "SettingsTutorials", [["off", "Off"], ["on", "On"]],
-			"on" if GameState.tutorials_on() else "off",
-			"A short note the first time you open each screen. Off stops them opening by themselves. Notes you have read don't come back.",
-			func(k): GameState.set_tutorials_on(k == "on"))
-	return head
+			func(k): GameState.set_confirm_sim_round(k == "on")))
+	return rows
 
 
 ## The career you are in: how it was set up, a new one, and deleting it behind a question.
-static func _career(v: VBoxContainer, overlay: Control) -> Label:
-	var head := _part(v, "Career")
+static func _career(overlay: Control) -> Array:
 	# Read-only: the two dials are chosen at New career and kept with the career.
 	var dials := UiKit.lbl(GameState.career_dials_line(), UiKit.BODY)
 	dials.name = "OptionsCareerDials"
-	v.add_child(dials)
 	var fresh := UiKit.btn("New career", UiKit.BODY)
 	fresh.name = "OptionsNewCareer"
 	fresh.pressed.connect(func():
@@ -221,7 +243,6 @@ static func _career(v: VBoxContainer, overlay: Control) -> Label:
 	var both := UiKit.vbox(UiKit.Space.TIGHT)
 	both.add_child(ways)
 	both.add_child(_note("Your current save is kept until you confirm the new career."))
-	v.add_child(both)
 	var confirm := PanelContainer.new()
 	confirm.name = "DeleteConfirm"
 	confirm.visible = false
@@ -234,15 +255,17 @@ static func _career(v: VBoxContainer, overlay: Control) -> Label:
 	var go := UiKit.danger_btn("Delete career", UiKit.BODY)
 	go.name = "OptionsDeleteConfirm"
 	ask.add_child(_pair(keep, go))
-	v.add_child(confirm)
 	del.pressed.connect(func():
 		both.visible = false
 		confirm.visible = true
 		var page := confirm.get_parent()
 		while page != null and not page is ScrollContainer:
 			page = page.get_parent()
+		# The sheet lays the question out first: both its answers come into view.
+		for i in 2:
+			await confirm.get_tree().process_frame
 		if page != null:
-			(page as ScrollContainer).ensure_control_visible.call_deferred(confirm))
+			(page as ScrollContainer).ensure_control_visible(confirm))
 	keep.pressed.connect(func():
 		confirm.visible = false
 		both.visible = true)
@@ -251,7 +274,7 @@ static func _career(v: VBoxContainer, overlay: Control) -> Label:
 		GameState.delete_saved_career()
 		GameState.reset()
 		Router.to_main_menu(false))
-	return head
+	return [dials, both, confirm]
 
 
 ## Two buttons sharing a row, one over the other where their words need it.
@@ -271,10 +294,20 @@ static func _note(words: String) -> Label:
 	return UiKit.lbl(words, UiKit.SECONDARY, UiKit.MUTED)
 
 
+## Help: whether the first-visit notes open, a way to report a problem, and the version.
+static func _help(host: Control) -> Array:
+	var ver := UiKit.lbl("Version %s" % BuildInfo.label(), UiKit.FINE, UiKit.MUTED)
+	ver.name = "OptionsVersion"
+	return [_row("Tutorials", "SettingsTutorials", [["off", "Off"], ["on", "On"]],
+			"on" if GameState.tutorials_on() else "off",
+			"A short note the first time you open each screen. Off stops them opening by themselves. Notes you have read don't come back.",
+			func(k): GameState.set_tutorials_on(k == "on")),
+			UiKit.section("Something wrong?"), _report(host), ver]
+
+
 ## Report a problem (T3.R43): one tap copies a note for the developer (build,
 ## seed, round, screen, the last twenty match-feed lines). Nothing is sent.
-static func _report(v: VBoxContainer, host: Control) -> void:
-	_part(v, "Something wrong?")
+static func _report(host: Control) -> VBoxContainer:
 	var b := UiKit.btn("Report a problem", UiKit.BODY)
 	b.name = "ReportProblem"
 	b.custom_minimum_size = Vector2(0, 48)
@@ -284,13 +317,10 @@ static func _report(v: VBoxContainer, host: Control) -> void:
 			screen = str(host.name)
 		ProblemReport.copy(screen)
 		_toast(b, "Copied"))
-	var both := UiKit.vbox(UiKit.Space.TIGHT)
+	var both := UiKit.vbox(UiKit.Space.CLOSE)
 	both.add_child(b)
 	both.add_child(_note(REPORT_INFO))
-	v.add_child(both)
-	var ver := UiKit.lbl("Version %s" % BuildInfo.label(), UiKit.FINE, UiKit.MUTED)
-	ver.name = "OptionsVersion"
-	v.add_child(ver)
+	return both
 
 
 ## A short word laid over the button just tapped, in light ink-on-paper so it
@@ -317,8 +347,8 @@ static func _toast(over: Control, text: String) -> void:
 
 ## One setting: its name with its choices at the right, or under it when they need the width, then
 ## what it does.
-static func _row(v: VBoxContainer, title: String, node_name: String, options: Array,
-		current: String, note: String, on_pick: Callable) -> void:
+static func _row(title: String, node_name: String, options: Array, current: String, note: String,
+		on_pick: Callable) -> VBoxContainer:
 	var grid := UiKit.choice_grid(node_name, options, current, options.size(), on_pick)
 	var widest := 0.0
 	for o in options:
@@ -336,21 +366,21 @@ static func _row(v: VBoxContainer, title: String, node_name: String, options: Ar
 	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	grid.size_flags_stretch_ratio = 0.001
 	top.add_child(grid)
-	var one := UiKit.vbox(UiKit.Space.TIGHT)
+	var one := UiKit.vbox(UiKit.Space.CLOSE)
 	one.add_child(top)
 	var does := _note(note)
 	does.name = node_name + "Note"
 	one.add_child(does)
-	v.add_child(one)
+	return one
 
 
 ## The 3D grounds a build fetches one by one (GroundPacks): how many are on this device, and a
 ## button that fetches the rest now, so a match never waits for its ground. Only in a build
-## that fetches its grounds, and not on the Web, where the browser keeps just the latest few.
-static func _grounds(v: VBoxContainer) -> void:
+## that fetches its grounds, and not on the Web, where the browser keeps just the latest few (null).
+static func _grounds() -> VBoxContainer:
 	var listed: Dictionary = GroundPacks.manifest().get("packs", {})
 	if listed.is_empty() or OS.has_feature("web"):
-		return
+		return null
 	var box := UiKit.vbox(UiKit.Space.CLOSE)
 	box.name = "SettingsGrounds"
 	box.add_child(UiKit.lbl("3D grounds", UiKit.BODY, UiKit.TEXT, true))
@@ -408,12 +438,12 @@ static func _grounds(v: VBoxContainer) -> void:
 				return
 			packs.fetch(str(queue.pop_front())))
 		packs.fetch(str(queue.pop_front())))
-	v.add_child(box)
+	return box
 
 
 ## Volume (row 98): one slider for every sound - music, the crowd and button
 ## sounds - between its name and its level.
-static func _volume_row(v: VBoxContainer) -> void:
+static func _volume_row() -> VBoxContainer:
 	var row := UiKit.hbox(UiKit.Space.PAD)
 	var title := UiKit.line("Volume", UiKit.BODY, UiKit.TEXT, true)
 	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -442,7 +472,7 @@ static func _volume_row(v: VBoxContainer) -> void:
 	var one := UiKit.vbox(0)
 	one.add_child(row)
 	one.add_child(_note("Music, the crowd and button sounds, all together."))
-	v.add_child(one)
+	return one
 
 
 ## The slider in the sheet's own terms: a thin dark track, the filled part in
@@ -473,20 +503,17 @@ static func _dot(d: int, c: Color) -> ImageTexture:
 	return ImageTexture.create_from_image(img)
 
 
-## What a backup is for.
-const BACKUP_INFO := "Back up writes your career to a file you keep. Use it to move devices or keep the career safe."
-## What happens to the career a backup or an earlier save replaces.
-const REPLACED_INFO := "Loading a backup or an earlier save keeps the career it replaces in this list. You can go back to it."
+## What a backup is for, and what happens to the career that a backup or an earlier save replaces.
+const BACKUP_INFO := "Back up writes your career to a file you keep. Use it to move devices or keep the career safe. Loading a backup or an earlier save keeps the career it replaces in the list below. You can go back to it."
 
 
 ## Backups and earlier saves (row 57): write the career to a file the coach keeps, load one back,
 ## or go back to one of the last few saves. Loading or restoring keeps the career it replaces as an
-## earlier save, so each can be undone from the same list.
-static func _saves(v: VBoxContainer, overlay: Control, host: Control) -> Label:
-	var head := _part(v, "Your career saves")
+## earlier save, so each can be undone from the same list. The backup, then the earlier saves when
+## there are any.
+static func _saves(overlay: Control, host: Control) -> Array:
 	var box := UiKit.vbox(UiKit.GAP)
 	box.name = "SettingsSaves"
-	v.add_child(box)
 	var status := UiKit.lbl("", UiKit.BODY, UiKit.TEXT, true)
 	status.name = "SavesStatus"
 	status.visible = false
@@ -518,21 +545,24 @@ static func _saves(v: VBoxContainer, overlay: Control, host: Control) -> Label:
 			_open_saved(overlay, say)))
 	box.add_child(_pair(backup_btn, import_btn))
 	box.add_child(status)
-	box.add_child(_note(BACKUP_INFO))
+	# In two short paragraphs: what a backup is for, then what becomes of the career replaced.
+	var then := BACKUP_INFO.find("Loading")
+	box.add_child(_note(BACKUP_INFO.left(then).strip_edges()))
+	box.add_child(_note(BACKUP_INFO.substr(then)))
 	var earlier := GameState.saved_career_history()
 	if earlier.is_empty():
-		box.add_child(_note(REPLACED_INFO))
-		return head
-	box.add_child(UiKit.subhead("Earlier saves"))
-	box.add_child(_note(REPLACED_INFO))
+		return [box]
+	var list := UiKit.vbox(UiKit.Space.CLOSE)
+	list.name = "EarlierSaves"
+	list.add_child(UiKit.section("Earlier saves"))
 	for meta in earlier:
 		var slot := int(meta["slot"])
-		box.add_child(_earlier_save(meta, locked, func():
+		list.add_child(_earlier_save(meta, locked, func():
 			if not GameState.restore_saved_career(slot):
 				say.call("That save could not be read. Your career is unchanged.", true)
 				return
 			_open_saved(overlay, say)))
-	return head
+	return [box, list]
 
 
 ## One earlier save: its club's guernsey, whose it is, the round it was at and when it was written,
@@ -542,24 +572,29 @@ static func _earlier_save(meta: Dictionary, locked: bool, restore: Callable) -> 
 	var known := not GameDB.club(code).is_empty()
 	var card := PanelContainer.new()
 	card.name = "EarlierSave%d" % int(meta["slot"])
-	card.add_theme_stylebox_override("panel", UiKit.card_box(UiKit.club_ink(code, UiKit.PANEL_ALT) if known else UiKit.MUTED, UiKit.GAP))
+	card.add_theme_stylebox_override("panel", UiKit.card_box(UiKit.club_ink(code, UiKit.PANEL_ALT) if known else UiKit.MUTED, UiKit.Space.CLOSE))
 	var row := UiKit.hbox(UiKit.Space.ROOM)
 	card.add_child(row)
 	if known:
 		var worn := UiKit.club_marker(code, 40.0)
 		worn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		row.add_child(worn)
-	var words := UiKit.vbox(0)
+	var words := UiKit.vbox(UiKit.Space.SLIM)
 	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	words.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(words)
-	var bits := _save_line(meta).split("  ·  ")
-	words.add_child(UiKit.lbl(bits[0], UiKit.BODY, UiKit.TEXT, true))
-	if bits.size() > 1:
-		words.add_child(UiKit.lbl("  ·  ".join(bits.slice(1)), UiKit.SECONDARY))
+	words.add_child(UiKit.lbl(str(meta.get("club_name", "")), UiKit.BODY, UiKit.TEXT, true))
+	# Where it was at and when it was written, in one line where they fit, else a line each.
+	var line := HFlowContainer.new()
+	line.add_theme_constant_override("h_separation", UiKit.Space.COLUMN)
+	line.add_theme_constant_override("v_separation", UiKit.Space.SLIM)
+	words.add_child(line)
+	for said in [_save_at(meta), saved_words(str(meta.get("saved_at", "")))]:
+		if said != "":
+			line.add_child(UiKit.line(said, UiKit.SECONDARY))
 	var go := UiKit.btn("Restore", UiKit.BODY)
 	go.name = "Restore"
-	go.custom_minimum_size = Vector2(0, 48)
+	go.custom_minimum_size = Vector2(0, 44)
 	go.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	go.disabled = locked
 	go.pressed.connect(restore)
@@ -567,16 +602,15 @@ static func _earlier_save(meta: Dictionary, locked: bool, restore: Callable) -> 
 	return card
 
 
-## "Fremantle · 2027 · Round 6 · saved 5 November, 2:02 pm"
-static func _save_line(meta: Dictionary) -> String:
+## The season and the round a save was at: "2027 · Round 6".
+static func _save_at(meta: Dictionary) -> String:
 	var bits: PackedStringArray = []
-	for k in ["club_name", "year", "stage"]:
-		if str(meta.get(k, "")) != "":
-			bits.append(str(meta[k]))
-	var when := saved_words(str(meta.get("saved_at", "")))
-	if when != "":
-		bits.append("s" + when.substr(1))
-	return "  ·  ".join(bits)
+	# A season read back from a file comes as 2027.0.
+	if int(meta.get("year", 0)) > 0:
+		bits.append(str(int(meta["year"])))
+	if str(meta.get("stage", "")) != "":
+		bits.append(str(meta["stage"]))
+	return " · ".join(bits)
 
 
 ## The months as a save's date names them.
