@@ -10,6 +10,8 @@ extends RefCounted
 ##   live/<n>              play on until the n-th event of the match has been shown
 ##   call/<n>              play on until a call comes up, n-th try (engine only)
 ##   shot/<band>           the set-shot call from that spot (engine only)
+##   moment/<kind>[/plain] on the open match at a break: a call put up by hand, with its scene or (plain) as a card:
+##                         bounce, run, hot, set_shot
 ##   hurt                  two of the side hurt, one named in it
 ##   quiet                 no first-match notes
 ##   score                 on the open match: the board shows the score the match stands at
@@ -37,6 +39,7 @@ static func run(walk: SceneTree, state: String) -> void:
 		"live": await _live(walk, int(p[1]))
 		"call": await _call(walk, int(p[1]))
 		"shot": await _set_shot(walk, p[1])
+		"moment": await _moment(walk, p[1], p.size() > 2 and p[2] == "plain")
 		"quiet":
 			for k in ["momentum", "coach_box", "selection", "match_preview"]:
 				walk.gs.set_setting("seen_%s_intro" % k, true)
@@ -44,6 +47,8 @@ static func run(walk: SceneTree, state: String) -> void:
 		"score": await _score(walk)
 		"draw": await load("D:/Temp/claude/uih/e/_mock/dump.gd").run(walk, p[1])
 		"texts": _texts(walk)
+		"feed": _feed(walk)
+		"minder": _minder(walk)
 
 
 ## The board as the played quarters left it: a screen opened at a break has shown no event yet.
@@ -64,9 +69,14 @@ static func _score(walk: SceneTree) -> void:
 	if n > 0:
 		for side in 2:
 			m._live_i50[side] = int(round(float((teams[n - 1]["team"][side] as Dictionary).get("inside50", 0.0))))
+	# The feed as those quarters left it.
+	var sim = walk.gs.pending_sim
+	if sim != null and m._feed.get_child_count() == 0:
+		for ev in sim.events:
+			m._feed_add(ev)
 	m._paint_scoreboard()
 	m._paint_live_stats()
-	await _wait(walk, 4)
+	await _wait(walk, 8)
 
 
 static func _wait(walk: SceneTree, n: int) -> void:
@@ -325,6 +335,63 @@ static func _set_shot(walk: SceneTree, key: String) -> void:
 	await _wait(walk, 60)
 
 
+## A call put up by hand over a match at a break. MatchSim writes the calls it can with the engine off; the set shot,
+## which only a match being played offers, is written here with GateOdds' own lines.
+static func _moment(walk: SceneTree, kind: String, plain: bool) -> void:
+	var gs = walk.gs
+	var m = walk.scene
+	var sim = gs.pending_sim
+	var me := int(m.get("_my_side"))
+	gs.set_vignettes_on(not plain)
+	m._close_coach()
+	sim.pending_moment = {}
+	sim.moment_side = me
+	var GO = load("res://scripts/sim/GateOdds.gd")
+	match kind:
+		"bounce":
+			sim._fire_bounce(sim.score(me) - sim.score(1 - me))
+		"run":
+			sim._fire_run_moves(3)
+		"hot":
+			sim.set("_moments_this_q", 0)
+			sim.set("_last_moment_chain", -1000)
+			sim.set("_run", [0, 0])
+			sim.tactics[me]["tag_id"] = ""
+			var MS = load("res://scripts/sim/MatchSim.gd")
+			for p in sim.squads[1 - me].ground:
+				if MS.taggable(p):
+					sim.player_stats[str(p["id"])] = {"goals": 3.0, "disposals": 11.0}
+					break
+			sim.call("_boundary_moment")
+		"set_shot":
+			var fwd: Array = sim.squads[me].ground.filter(func(p): return str(p["role"]) == "FWD")
+			var db = walk.root.get_node("GameDB")
+			var who := str(db.player_display_name(fwd[0]))
+			var mate := str(db.player_display_name(fwd[1]))
+			var opts := [
+				{"key": "shoot", "label": "Take the shot", "goal": 0.72, "behind": 0.19},
+				{"key": "pass", "label": "Play on to %s" % mate, "pass": 0.5, "mate_goal": 0.64},
+				{"key": "bomb", "label": "Bomb it to the goal square", "goal": 0.3, "behind": 0.22, "show_goal": 0.3, "show_behind": 0.22}]
+			for o in opts:
+				var l: Array = GO.set_shot_lines(o)
+				o["gain"] = l[0]
+				o["cost"] = l[1]
+			sim.pending_moment = {"kind": "set_shot", "player_id": str(fwd[0]["id"]), "default": 0, "q": sim.current_quarter - 1, "min": 40,
+					"title": "%s marks from 35 metres, straight in front" % who,
+					"text": "Your call. %s is a fair kick for goal, and he is fresh." % who, "options": opts}
+	if sim.pending_moment.is_empty():
+		print("MISSING moment ", kind)
+		return
+	print("MOMENT ", kind, " ", sim.pending_moment)
+	m.call("_show_moment")
+	await _wait(walk, 4)
+	for v in ["DecisionVignette", "StoppageVignette"]:
+		var scene = m.find_child(v, true, false)
+		if scene != null:
+			scene.finish_now()
+	await _wait(walk, 40)
+
+
 static func _hurt(walk: SceneTree) -> void:
 	var gs = walk.gs
 	var side: Dictionary = gs.current_side()
@@ -359,3 +426,32 @@ static func _texts(walk: SceneTree) -> void:
 	print("SIT ", BT.gate_texts("sit", 1, "Serong"), BT.edge_lines("sit", 1.0, "", 60))
 	print("SPEECH ", BT.gate_texts("speech", 0))
 	print("SKIP ", GO.skip_line(1), " || ", GO.skip_line(2))
+
+
+## Where the feed stands, printed: its place, its range, its rows (to see why it does not end on its newest line).
+static func _feed(walk: SceneTree) -> void:
+	var m = walk.scene
+	var sc: ScrollContainer = m._feed_scroll
+	var bar := sc.get_v_scroll_bar()
+	print("FEED at ", sc.scroll_vertical, " of ", bar.max_value, " page ", bar.page, " | scroll ", sc.size, " | feed ", m._feed.size, " min ", m._feed.get_combined_minimum_size(),
+			" gap ", m._feed.get_theme_constant("separation"), " | round ", m._feed_round)
+	for i in range(maxi(0, m._feed.get_child_count() - 6), m._feed.get_child_count()):
+		var c: Control = m._feed.get_child(i)
+		print("   ", c.name, " y ", c.position.y, " h ", c.size.y, " min ", c.get_combined_minimum_size().y, " a ", c.modulate.a)
+
+
+## Your forward sent to their loose defender from the first bounce (after "match", before the match opens), so
+## a break says how the two are going.
+static func _minder(walk: SceneTree) -> void:
+	var sim = walk.gs.pending_sim
+	var me := int(sim.moment_side)
+	var mu = load("res://scripts/sim/Matchups.gd")
+	var spare: Dictionary = sim._roaming_interceptor(1 - me)
+	if spare.is_empty():
+		spare = mu.best_interceptor((sim.squads[1 - me] as Object).ground, 0.0)
+		sim.set_interceptor(1 - me, str(spare.get("id", "")), false)
+	var df: Dictionary = mu.minder_candidates((sim.squads[me] as Object).ground)[0]
+	var t: Dictionary = (sim.tactics[me] as Dictionary).duplicate()
+	t["spare_accountable"] = true
+	t["spare_minder_id"] = str(df["id"])
+	sim.set_tactics(me, t)

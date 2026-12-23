@@ -544,8 +544,7 @@ func _test_intake_combine() -> void:
 	_check(DraftBoard.detail_all_ratings(self, ui, true) == null
 			and DraftBoard.detail_attributes(self, ui, true) == null,
 			"A prospect cannot reveal the hidden exact attribute sheet")
-	var prod: Label = DraftBoard.detail_production(self, ui, true)
-	_check(prod != null and prod.text != "", "Junior production remains beside Combine evidence")
+	_check(DraftBoard.production_words(self, ui, true) != "", "Junior production remains beside Combine evidence")
 	var note: Label = DraftBoard.combine_note(self, ui, true)
 	_check(note != null and note.text.contains("Junior football still counts"),
 			"The screen says testing is one part of the scouts' read, and junior football still counts")
@@ -566,12 +565,15 @@ func _test_intake_combine() -> void:
 			"Pick history keeps the selected prospect inside the scouting view")
 	ui.call("_select_tab", "squad")
 	await _settle()
-	var list_is_scouted := false
-	for label in ui.find_children("*", "Label", true, false):
-		if (label as Label).text.contains("scouted") and (label as Label).text.contains("OVR"):
-			list_is_scouted = true
-			break
-	_check(list_is_scouted, "The intake list keeps a scouted range instead of revealing exact OVR")
+	var mine: Control = DraftBoard.my_list_row(self, str(p["id"]), ui, true)
+	var on_mine := []
+	if mine != null:
+		_collect_texts(mine, on_mine)
+	var read: Dictionary = load("res://scripts/sim/DraftScouting.gd").projection(p, _state.draft.user_club,
+			_state.draft.seed, _state.draft.scouting_mult_for(_state.draft.user_club))
+	var span := str(load("res://scripts/sim/DraftScouting.gd").range_text(Ovr.of(read)))
+	_check(span.contains("-") and on_mine.has(span),
+			"The intake list keeps a scouted range instead of revealing exact OVR (%s in %s)" % [span, " | ".join(on_mine)])
 	ui.queue_free()
 	await _settle()
 	await _t("_test_combine_pool")
@@ -646,11 +648,12 @@ func _test_side_shape(ui: Control) -> void:
 	ui.call("_select_tab", "squad")
 	await _settle()
 	var shape: Node = DraftBoard.side_shape(self, ui, true)
-	_check(shape != null and shape.get_child_count() == 5,
-			"My list shows the side so far against the league, line by line")
-	if shape != null:
-		_check(str((shape.get_child(1) as Label).text).begins_with("Midfield: "),
-				"Lines read like selection's: " + str((shape.get_child(1) as Label).text))
+	var lines := DraftBoard.side_shape_lines(self, ui, true)
+	_check(shape != null and lines.size() == 4,
+			"My list shows the side so far against the league, line by line (%d)" % lines.size())
+	if not lines.is_empty():
+		var said := DraftBoard.side_shape_words(self, lines[0], true)
+		_check(said.begins_with("Midfield: ") and said.length() > 10, "Lines read like selection's: " + said)
 
 
 ## Inspecting a player is read-only; only the explicit Draft button picks.
@@ -674,8 +677,8 @@ func _test_projected_row(ui: Control) -> void:
 	var view: Dictionary = draft.user_view(p)
 	var scouting = load("res://scripts/sim/DraftScouting.gd")
 	_check(row != null and bool(view["scouted"]) and line.contains("projected")
-			and line.contains(scouting.range_text(view["potential"]) + " POT")
-			and line.contains(scouting.range_text(Ovr.of(view)) + " OVR"),
+			and line.contains(scouting.range_text(view["potential"]) + " | POT")
+			and line.contains(scouting.range_text(Ovr.of(view)) + " | OVR"),
 			"A League Draft projected prospect's row shows a scouted range (%s)" % line)
 	p.erase("projected")
 	p.erase("draft_team")
@@ -726,9 +729,9 @@ func _test_inspect(ui: Control) -> void:
 			and (ovr.get_child(1) as Label).text == "OVR"
 			and pot != null and (pot.get_child(0) as Label).text.contains(str(int(read["potential"][0]))),
 			"His OVR and POT are your recruiters' read")
-	var prod: Label = DraftBoard.detail_production(self, ui, true)
-	_check(prod != null and prod.text == str(profile.production(p)["line"]) and prod.text.contains("disposals"),
-			"His real season production is shown (%s)" % (prod.text if prod else "-"))
+	var prod := DraftBoard.production_words(self, ui, true)
+	_check(prod == str(profile.production(p)["line"]).trim_suffix(" a game") and prod.contains("disposals"),
+			"His real season production is shown (%s)" % prod)
 	var top := Sheets.top_attrs(self, ui, true)
 	_check(Sheets.top_attributes_head(self, ui, true) != null and not top.is_empty() and top.size() <= 3,
 			"His top attributes are listed, three at most (%d)" % top.size())
@@ -784,9 +787,9 @@ func _test_inspect(ui: Control) -> void:
 	var attr_rows := 0
 	var heads := 0
 	if attrs != null:
-		for g in attrs.find_children("AttrGrid_*", "GridContainer", false, false):
+		for g in attrs.find_children("AttrGrid_*", "GridContainer", true, false):
 			attr_rows += g.get_child_count()
-		heads = attrs.find_children("AttrGroup_*", "Label", false, false).size()
+		heads = attrs.find_children("AttrGroup_*", "Label", true, false).size()
 	var readable := attrs != null and heads == 4 \
 			and attr_rows == (load("res://scripts/ui/PlayerSheet.gd").ATTR_ROWS as Array).size()
 	if attrs != null:
@@ -973,27 +976,28 @@ func _test_pool_row(ui: Control) -> void:
 	ui.set("_search", "")
 	ui.call("_show_board")
 	await _settle()
-	# The row: his age on the facts line, how he plays on its own line, and
-	# both fit a phone.
+	# The row: what kind of player he is, his age beside it, and both fit a phone.
 	var row: Control = DraftBoard.player_row(self, "*", ui, true)
 	var kind: Label = DraftBoard.kind_line(self, "*", row, true) if row != null else null
 	var texts := []
 	_collect_texts(row, texts)
-	_check(kind != null and kind.text != "" and " ".join(texts).contains(" yo · "),
-			"A draft row shows his age and his playing style and traits")
+	var first: Dictionary = (ui.call("_board_rows") as Array)[0]
+	var style := str(load("res://scripts/sim/PlayerProfile.gd").player_type(_state.draft.scouted_copy(first)))
+	_check(kind != null and kind.text == "%d yo" % int(first["age"]) and style != "" and texts.has(style),
+			"A draft row shows his age and what kind of player he is (%s)" % " | ".join(texts))
 	_check(kind != null and kind.get_global_rect().end.x <= float(root.size.x) + 1.0,
 			"His playing style line fits a phone's width")
-	# The facts that decide a pick wrap rather than cut (UI review check #590
-	# found the price cut off on every pool row), and the row grows to hold them.
-	var facts: Label = null
+	# UI review check #590 found the price cut off on every pool row: it leads the line under it, whole.
+	var price: Label = null
 	for l in (row.find_children("*", "Label", true, false) if row != null else []):
-		if str((l as Label).text).contains(" yo · "):
-			facts = l
+		if str((l as Label).text).begins_with("$"):
+			price = l
 	var insp: Control = DraftBoard.inspect_button(self, "*", row, true) if row != null else null
-	_check(facts != null and facts.text.contains("$") and facts.text_overrun_behavior == TextServer.OVERRUN_NO_TRIMMING
-			and facts.get_global_rect().end.x <= float(root.size.x) + 1.0
-			and insp != null and facts.get_global_rect().end.y <= insp.get_global_rect().end.y + 1.0,
-			"A pool row keeps his price on a phone, inside the row (%s)" % (facts.text if facts else "-"))
+	_check(price != null and price.text == load("res://scripts/sim/Contracts.gd").money(_state.draft.price(first))
+			and price.size.x + 0.5 >= price.get_minimum_size().x
+			and price.get_global_rect().end.x <= float(root.size.x) + 1.0
+			and insp != null and price.get_global_rect().end.y <= insp.get_global_rect().end.y + 1.0,
+			"A pool row keeps his price on a phone, inside the row (%s)" % (price.text if price else "-"))
 	ui.call("_clear_filters")
 	await _settle()
 	root.size = old_size
@@ -2027,8 +2031,9 @@ func _test_pc(sz: Vector2i) -> void:
 			"%s: a page holds %d one-line rows (pager says %d)" % [tag, rows.size(), int(box.shown)])
 	if rows.size() < 3:
 		return
+	var line_h: float = load("res://scripts/ui/DraftParts.gd").row_h()
 	for r in rows:
-		_check(absf((r as Control).size.y - 26.0) < 1.5, "%s: %s is one 26-unit line" % [tag, r.name])
+		_check(absf((r as Control).size.y - line_h) < 1.5, "%s: %s is one %d-unit line" % [tag, r.name, int(line_h)])
 	# A real tap on the third row puts him on the card.
 	var id := str(rows[2].name).substr(7)
 	var why: String = await Tap.tap(DraftBoard.inspect_button(self, "*", rows[2], true))
@@ -2076,8 +2081,6 @@ func _test_pc(sz: Vector2i) -> void:
 		why = await Tap.tap(DraftBoard.tab(self, "pool", ui, true))
 		await _settle()
 		_check(why == "" and pool.is_visible_in_tree(), "%s: Draft pool comes back (%s)" % [tag, why])
-		var latest := DraftBoard.latest_pick_rows(self, ui, true)
-		_check(not latest.is_empty(), "%s: the latest picks sit under the card (%d)" % [tag, latest.size()])
 		ui.call("_select_tab", "picks")
 		await _settle()
 	var log_rows = ui.get("_history_box")

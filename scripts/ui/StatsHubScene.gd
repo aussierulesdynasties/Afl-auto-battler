@@ -58,14 +58,10 @@ func _on_resize() -> void:
 		UiKit.restore_places(_root, places)
 
 
-## On a wide screen each section sits centred in a column about as wide as
-## its content (director, 2026-10-07: "centre the content mid screen rather
-## than anchored left"); the tables that use the width keep all of it.
-const SECTION_W := {"ladder": 940.0, "players": 1240.0, "ratings": 940.0, "awards": 1080.0,
-		"fixture": 1240.0, "coach": 940.0}
-## On a wide screen where you stand and the tabs share one line this wide, over
-## whichever section is open.
-const HEAD_W := 940.0
+## On a wide screen every section stands in this one column, centred (director,
+## 2026-10-07: "centre the content mid screen rather than anchored left"), with where you
+## stand at its left edge and the last tab at its right: a change of tab moves nothing.
+const PAGE_W := 1190.0
 ## What the section's always-kept scroll bar takes at its right.
 const BAR_GUTTER := 20.0
 
@@ -75,13 +71,11 @@ func _full_width() -> float:
 	return maxf(240.0, UiKit.view_width(self) - 28.0)
 
 
-## The width a section has to lay itself out in: its column on a wide
+## The width a section has to lay itself out in: the page's column on a wide
 ## screen, the whole width on a phone.
 func content_width() -> float:
 	var w := _full_width()
-	if w < 900.0:
-		return w
-	return minf(w - BAR_GUTTER, float(SECTION_W.get(current, w)))
+	return minf(w - BAR_GUTTER, PAGE_W) if wide() else w
 
 
 ## A wide screen (a PC), whatever the section's column.
@@ -108,8 +102,8 @@ func _build() -> void:
 	UiKit.clear(_root)
 	_root.add_child(UiKit.top_bar("Season stats", true))
 	# One row of six short tabs (visual audit, Phase 1.2): at 390 px they
-	# share the width and nothing is cut (_tighten). Only if they still cannot
-	# fit does the row scroll sideways.
+	# share the width and nothing is cut (StatsSide.tighten). Only if they still
+	# cannot fit does the row scroll sideways.
 	var tabs := HBoxContainer.new()
 	tabs.name = "StatsSections"
 	tabs.add_theme_constant_override("separation", UiKit.Space.SLIM)
@@ -130,23 +124,10 @@ func _build() -> void:
 			_build.call_deferred())
 		tabs.add_child(t)
 	if wide():
-		var room := minf(HEAD_W, _full_width())
-		var head := BoxContainer.new()
+		var head := StatsSide.page_head(hero(), tabs, content_width(), BAR_GUTTER)
 		head.name = "StatsHead"
-		head.add_theme_constant_override("separation", UiKit.Space.SPREAD)
-		head.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-		var stand := hero()
-		stand.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		tabs.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		head.add_child(stand)
-		head.add_child(tabs)
 		_root.add_child(head)
-		# Two lines where one cannot hold both (a small window, large text).
-		if head.get_combined_minimum_size().x > room:
-			head.vertical = true
-			head.add_theme_constant_override("separation", UiKit.GAP)
-		head.custom_minimum_size.x = room
-	elif _tighten(tabs):
+	elif StatsSide.tighten(tabs, _full_width()):
 		_root.add_child(tabs)
 	else:
 		var strip := ScrollContainer.new()
@@ -161,44 +142,13 @@ func _build() -> void:
 	_body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var sc := UiKit.scroll(_body)
 	sc.name = "StatsScroll"
-	# The bar's gutter is always kept, so a short view (Top 8) does not widen
-	# and shift every column against a long one.
-	sc.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_ALWAYS
+	StatsSide.quiet_bar(sc)
 	_root.add_child(sc)
 	var section := _section(current)
 	if wide():
 		section.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		section.custom_minimum_size.x = content_width()
 	_body.add_child(section)
-
-
-## Six tabs on a phone: when their words and the kit's padding do not fit the
-## width, the padding gives way first, then the type steps down one size, so
-## every tab stays on screen and whole. Measured from the words themselves
-## (the row is not on screen yet, so its own sizes are not settled).
-func _tighten(tabs: HBoxContainer) -> bool:
-	for step in [[10, UiKit.BODY], [4, UiKit.BODY], [2, UiKit.SECONDARY]]:
-		var pad := int(step[0])
-		var fs := int(step[1])
-		if _tabs_width(tabs, pad, fs) > _full_width():
-			continue
-		for t in tabs.get_children():
-			for state in ["normal", "hover", "pressed", "hover_pressed", "focus"]:
-				var sb := (t as Button).get_theme_stylebox(state) as StyleBoxFlat
-				if sb != null:
-					sb.content_margin_left = pad
-					sb.content_margin_right = pad
-			UiKit.set_font_size(t as Button, fs)
-		return true
-	return false
-
-
-## The tab row's width at a padding and type size, from its words.
-func _tabs_width(tabs: HBoxContainer, pad: int, fs: int) -> float:
-	var w := 0.0
-	for t in tabs.get_children():
-		w += UiKit.BOLD.get_string_size((t as Button).text, HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.px(fs)).x + 2.0 * pad
-	return w + 2.0 * float(maxi(0, tabs.get_child_count() - 1))
 
 
 ## Where your season stands, as the hub says it: your guernsey, your ladder spot big

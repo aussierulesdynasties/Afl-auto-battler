@@ -13,8 +13,13 @@ extends RefCounted
 ##   prep:deal/<club>/<mine>/<theirs>   the trade built: my_list / their list places, "-" for none, "p0" for the first pick
 ##   prep:asked/<n>          every club's answer about our n-th best man (the trade tab open)
 ##   prep:clubs              the list of clubs to trade with
+##   prep:pre/<stop>/<extra>/...   the pre-season at a stop: meetings, plan, week, trial, story or papers. For a week:
+##                           w<n> the week we are in (w3), <plan> our fitness plan (peak, develop, ...), split (the
+##                           forwards drill a plan of their own). For the papers: finish, pressure or breakout
+##   prep:job/<run|drill|bond>   this week's job picked (no page needs to be open)
 ##   prep:measure            prints how wide the page's words are
 ##   prep:fits               prints how far each list on show goes past its window
+##   prep:tree/<node>/<n>    prints the sizes of that node and of what is in it, n levels down
 
 
 static func run(walk: SceneTree, state: String) -> void:
@@ -49,8 +54,20 @@ static func run(walk: SceneTree, state: String) -> void:
 			walk.scene._choosing_club = true
 			walk.scene._build()
 			await _wait(walk, 8)
+		"pre": await _pre(walk, p.slice(1))
+		"job":
+			walk.gs.set_preseason_action(p[1])
+			if walk.scene != null and walk.scene.has_method("_build"):
+				walk.scene._build()
+				await _wait(walk, 6)
 		"measure": _measure()
 		"fits": _fits(walk)
+		"tree":
+			var top := walk.root.find_child(p[1], true, false) as Control
+			if top == null:
+				print("TREE no " + p[1])
+			else:
+				_tree(top, int(p[2]), 0)
 
 
 static func _wait(walk: SceneTree, n: int) -> void:
@@ -251,6 +268,18 @@ static func _fits(walk: SceneTree) -> void:
 				inner.size.y, inner.get_combined_minimum_size().y - sc.size.y])
 
 
+## A control's place, size and least size, then what is in it, `deep` levels down.
+static func _tree(c: Control, deep: int, at: int) -> void:
+	var said := str(c.get("text")).replace("\n", " / ").left(60) if c.get("text") != null else ""
+	print("TREE %s%s %s at %.0f,%.0f size %.0fx%.0f least %.0fx%.0f %s" % ["  ".repeat(at), c.name, c.get_class(), c.global_position.x, c.global_position.y,
+			c.size.x, c.size.y, c.get_combined_minimum_size().x, c.get_combined_minimum_size().y, said])
+	if deep <= 0:
+		return
+	for n in c.get_children():
+		if n is Control and (n as Control).visible:
+			_tree(n, deep - 1, at + 1)
+
+
 ## Our football money for the budget page: "tight" (coaches paid all we have, so nothing can be
 ## raised), "low" (every department at Minimal), "top" (one at Elite), "asked/yes" and
 ## "asked/no" (the board has answered), "up" (a coach out of contract).
@@ -285,3 +314,52 @@ static func _money(walk: SceneTree, extras: Array) -> void:
 	walk.scene._tab = "budget"
 	walk.scene._build()
 	await _wait(walk, 8)
+
+
+## The pre-season moved on to a stop, our weeks taken as the plan's running first and then drills
+## and bonding in turn.
+static func _pre(walk: SceneTree, bits: Array) -> void:
+	var gs = walk.gs
+	var stop := str(bits[0])
+	var extras: Array = bits.slice(1)
+	var upto := 1
+	var plan := "develop"
+	for e in extras:
+		if str(e).begins_with("w") and str(e).substr(1).is_valid_int():
+			upto = int(str(e).substr(1))
+		elif load("res://scripts/sim/Conditioning.gd").valid_plan(str(e)):
+			plan = str(e)
+	gs.set_setting("seen_weekly_loop_intro", true)
+	gs.preseason = {}
+	gs.open_preseason(false)
+	var guard := 0
+	while gs.preseason_active() and guard < 40:
+		guard += 1
+		var at: String = gs.preseason_stop()
+		if at == stop and (stop != "week" or gs.preseason_week() + 1 >= upto):
+			break
+		match at:
+			"meetings": gs.preseason_meetings_done()
+			"plan": gs.set_preseason_plan(plan)
+			"week":
+				var open: Array = gs.preseason_actions()
+				var week: int = gs.preseason_week()
+				var want := "run" if open.has("run") else ("bond" if stop == "story" or week % 3 == 2 else "drill")
+				gs.set_preseason_action(want if open.has(want) else str(open[0]))
+				gs.preseason_advance()
+			_: gs.preseason_advance()
+	if extras.has("split"):
+		gs.set_preseason_action("drill")
+		gs.set_preseason_drills(["attacking"])
+		gs.set_preseason_drills(["contest"], "FWD")
+	if stop == "papers":
+		var rec: Dictionary = gs.papers_record()
+		for kind in ["finish", "pressure", "breakout"]:
+			if extras.has(kind):
+				rec["kind"] = kind
+				rec["claim"] = 0
+				rec["answered"] = false
+				rec["result"] = ""
+				rec["pid"] = gs._papers_breakout() if kind == "breakout" else ""
+	print("PRE %s: stop %s week %d actions %s next %s story %s" % [stop, gs.preseason_stop(), gs.preseason_week(), gs.preseason_actions(),
+			gs.preseason_next(), gs.week_events[0].get("tid", "") if not gs.week_events.is_empty() else ""])

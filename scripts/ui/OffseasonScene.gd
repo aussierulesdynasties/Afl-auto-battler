@@ -423,7 +423,7 @@ func _undo_row(words: VBoxContainer, row: HBoxContainer) -> void:
 ## The Budget tab: our football department's money, the three departments with Lower and
 ## Raise, what each coach is paid, and what every club spends (DepartmentMoney).
 func _budget(body: VBoxContainer) -> void:
-	DepartmentMoney.fill(body, _wide(), _short_pc(), {"change": _change_budget, "ask": _ask_board, "open": _show_money})
+	DepartmentMoney.fill(body, _wide(), _short_pc(), {"change": _change_budget, "open": _show_money})
 
 
 ## One of the budget's other pages over it: where our money comes from ("rules"), the
@@ -454,7 +454,7 @@ func _show_money(what: String) -> void:
 		"clubs":
 			v.name = "BudgetClubs"
 			v.add_child(UiKit.sheet_title("Every club"))
-			DepartmentMoney.clubs(v, short, 2 if short else 1)
+			DepartmentMoney.clubs(v, false, 2 if short else 1)
 	UiParts.foot(box["footer"], null, buttons, _wide())
 
 
@@ -1131,8 +1131,13 @@ func _offer_stakes(p: Dictionary, ask: int, left: int, over: int) -> Array:
 			# What each offer is worth to him is drawn in the table of them.
 			var from := said.find("Ours is worth")
 			said = said.substr(0, from) + said.substr(said.find(". ", from) + 2)
-		gain.append([GateOdds.gain(said), "FaGain"])
+		# What it takes to lead again is a price: it goes with what the offer costs.
+		var again := said.find("Once they go past us")
+		var more := said.substr(again) if again >= 0 else ""
+		gain.append([GateOdds.gain(said.substr(0, again).strip_edges().trim_suffix(".") if again >= 0 else said), "FaGain"])
 		cost.append([GateOdds.cost(str(fl[1])), "FaCost"])
+		if more != "":
+			cost.append([more, "FaAgain"])
 	else:
 		var floor_price := Contracts.lowest(p, _offer_years) - GameState.culture_resign_discount(GameState.my_club, p, _offer_years)
 		var hl := ListCosts.haggle_lines(_offer_salary, ask, floor_price, left)
@@ -1263,7 +1268,7 @@ func _offer_row(row: Dictionary, most: int, club_w: float) -> PanelContainer:
 	box.add_child(v)
 	var top := UiKit.hbox(UiKit.GAP)
 	v.add_child(top)
-	var who := UiKit.line(_bidder(row), UiKit.BODY, UiKit.club_name_colour(ink), true)
+	var who := UiKit.line(_bidder(row), UiKit.BODY, ink, true)
 	who.custom_minimum_size.x = club_w
 	top.add_child(who)
 	top.add_child(UiKit.line("%s for %d" % [Contracts.money(int(row["salary"])), int(row["years"])], UiKit.BODY, UiKit.TEXT, true))
@@ -1494,7 +1499,7 @@ func _agent_card(p: Dictionary) -> PanelContainer:
 			var code := str(o["club"])
 			var one := UiKit.hbox(UiKit.Space.TIGHT)
 			one.add_child(UiKit.line("Us" if bool(o["mine"]) else GameDB.club_short(code), UiKit.SECONDARY,
-					UiKit.club_name_colour(UiKit.club_ink(code, UiKit.PANEL_ALT)), true))
+					UiKit.club_ink(code, UiKit.PANEL_ALT), true))
 			one.add_child(UiKit.line("%s for %d" % [Contracts.money(int(o["salary"])), int(o["years"])], UiKit.SECONDARY, UiKit.TEXT, true))
 			line.add_child(one)
 		if offers.size() > 3:
@@ -1552,11 +1557,14 @@ func _trade_pc() -> void:
 	_root.add_child(cols)
 	if _short_pc():
 		var desk := _trade_column(cols, "trade_desk", 1.0, null)
-		_waiting_tiles(desk)
 		desk.add_child(_trade_partner())
 		_trade_desk(desk)
 		cols.get_child(0).add_child(_trade_foot())
-		_trade_list(_trade_column(cols, "trade", 1.0, _side_tabs()), _trade_side)
+		# What waits on us stands over the lists, so the deal has its side to itself.
+		var top := UiKit.vbox(UiKit.Space.CLOSE)
+		_waiting_tiles(top)
+		top.add_child(_side_tabs())
+		_trade_list(_trade_column(cols, "trade", 1.0, top), _trade_side)
 		return
 	var head := UiKit.hbox(UiKit.GAP)
 	head.add_child(UiKit.club_marker(GameState.my_club, 34.0))
@@ -2004,13 +2012,10 @@ func _trade_foot() -> PanelContainer:
 			_build())
 		table.disabled = listed
 		row.add_child(table)
-	if row.get_child_count() > 0:
-		v.add_child(row)
-	else:
-		row.free()
 	var go := UiKit.btn("Make trade", UiKit.NAME, true)
 	go.name = "MakeTrade"
 	go.custom_minimum_size = Vector2(0, 48)
+	go.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	go.disabled = not yes
 	go.pressed.connect(func():
 		var r := GameState.make_trade(_trade_club, _mine, _theirs)
@@ -2019,7 +2024,15 @@ func _trade_foot() -> PanelContainer:
 			_mine = []
 			_theirs = []
 		_build())
-	v.add_child(go)
+	# A PC has them all on one row.
+	if _wide():
+		row.add_child(go)
+	if row.get_child_count() > 0:
+		v.add_child(row)
+	else:
+		row.free()
+	if not _wide():
+		v.add_child(go)
 	return foot
 
 
@@ -2080,58 +2093,92 @@ func _show_asked() -> void:
 	var head := NameInk.label("Asked around about %s" % GameDB.player_display_name(p), _names(), UiKit.H2, UiKit.TEXT, true)
 	head.name = "AskHead"
 	box.add_child(head)
-	var yes := _asked_grid(wide, UiKit.GAP)
-	var no := _asked_grid(wide, UiKit.Space.TIGHT)
+	var yes := _asked_grid(2 if wide else 1, UiKit.Space.CLOSE)
+	# What a club said -> the clubs who said it, in the answers' own order: those who want him
+	# but have nothing to swap, then those who don't.
+	var near := {}
+	var no := {}
 	for row in _asked:
 		var club := str(row["club"])
-		var line := _why_para(str(row["line"]), club, UiKit.BODY if str(row["kind"]) != "no" else UiKit.SECONDARY, UiKit.TEXT)
-		line.name = "Answer_" + club
-		if str(row["kind"]) == "no":
-			var one := UiParts.point(line, UiKit.club_ink(club))
-			one.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			no.add_child(one)
+		if str(row["kind"]) != "no":
+			yes.add_child(_asked_row(row))
 			continue
-		var card := UiKit.card(UiKit.club_ink(club, UiKit.PANEL_ALT), UiKit.Space.ROOM)
-		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		yes.add_child(card)
-		var h := UiKit.hbox(UiKit.Space.ROOM)
-		card.add_child(h)
-		h.add_child(UiKit.club_marker(club, 34.0))
-		var v := UiKit.vbox(UiKit.Space.CLOSE)
-		v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		v.alignment = BoxContainer.ALIGNMENT_CENTER
-		h.add_child(v)
-		v.add_child(line)
-		var go := UiKit.btn("Trade with them", UiKit.BODY)
-		go.name = "AskTrade_" + club
-		go.custom_minimum_size = Vector2(0, 44)
-		go.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-		go.pressed.connect(func():
-			_trade_club = club
-			_mine = (row["mine"] as Array).duplicate()
-			_theirs = (row["theirs"] as Array).duplicate()
-			_close_info()
-			_to_top = ["trade", "trade_desk", "trade_theirs"]
-			_build())
-		if wide:
-			go.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-			h.add_child(go)
+		var said := str(row["line"]).trim_prefix(GameDB.club_name(club) + ": ")
+		var why := said.trim_prefix(NOT_KEEN)
+		if why == said:
+			why = said.substr(0, 1).to_upper() + said.substr(1)
+			near[why] = near.get(why, []) + [club]
 		else:
-			v.add_child(go)
+			no[why] = no.get(why, []) + [club]
+	if yes.get_child_count() > 0:
+		box.add_child(UiKit.lbl("Choose a club to put its deal on the trade desk.", UiKit.SECONDARY, UiKit.TEXT))
 	box.add_child(yes)
-	if no.get_child_count() > 0:
+	for why in near:
+		box.add_child(_not_keen(str(why), near[why], wide))
+	if not no.is_empty():
 		box.add_child(UiKit.subhead("Not interested"))
-	box.add_child(no)
+	for why in no:
+		box.add_child(_not_keen(str(why), no[why], wide))
 	UiParts.foot(sheet["footer"], null, [_close_button()], _wide())
 
 
-## The answers of a kind, one under another, or two across on a PC.
-static func _asked_grid(wide: bool, gap: int) -> GridContainer:
+## A club that would deal, as a row that puts its deal on the trade desk: what it said, in
+## its own ink ("Answer_<club>").
+func _asked_row(row: Dictionary) -> UiParts.RowButton:
+	var club := str(row["club"])
+	var go := UiParts.RowButton.new()
+	go.name = "AskTrade_" + club
+	go.dress(UiKit.club_ink(club, UiKit.PANEL_ALT))
+	go.least = 48.0
+	go.row.add_child(UiKit.club_marker(club, 32.0))
+	var line := _why_para(str(row["line"]), club, UiKit.BODY, UiKit.TEXT)
+	line.name = "Answer_" + club
+	line.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	line.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	go.row.add_child(line)
+	go.row.add_child(UiKit.chevron())
+	NewsFront._ignore_mouse(go.row)
+	UiKit.feel(go, "soft")
+	go.pressed.connect(func():
+		_trade_club = club
+		_mine = (row["mine"] as Array).duplicate()
+		_theirs = (row["theirs"] as Array).duplicate()
+		_close_info()
+		_to_top = ["trade", "trade_desk", "trade_theirs"]
+		_build())
+	return go
+
+
+## The answers of a kind, `across` to a row.
+static func _asked_grid(across: int, gap: int) -> GridContainer:
 	var grid := GridContainer.new()
-	grid.columns = 2 if wide else 1
+	grid.columns = across
 	grid.add_theme_constant_override("h_separation", UiKit.Space.COLUMN)
 	grid.add_theme_constant_override("v_separation", gap)
 	return grid
+
+
+## What GameState.ask_around() puts between a club that would not deal and why.
+const NOT_KEEN := "not interested. "
+
+
+## The clubs who gave the same reason for not wanting him: the reason once, then each club.
+func _not_keen(why: String, clubs: Array, wide: bool) -> VBoxContainer:
+	var v := UiKit.vbox(UiKit.Space.CLOSE)
+	v.name = "NotKeen"
+	v.add_child(UiParts.point(_why_para(why, "", UiKit.BODY, UiKit.TEXT)))
+	var grid := _asked_grid(4 if wide else 2, UiKit.Space.CLOSE)
+	v.add_child(grid)
+	for club in clubs:
+		var one := UiKit.hbox(UiKit.Space.CLOSE)
+		one.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		one.add_child(UiKit.club_marker(str(club), 22.0))
+		var who := UiKit.fit_line(PackedStringArray([GameDB.club_name(str(club)), GameDB.club_short(str(club))]),
+				UiKit.BODY, UiKit.club_ink(str(club)), true)
+		who.name = "Answer_" + str(club)
+		one.add_child(who)
+		grid.add_child(one)
+	return v
 
 
 ## An offer a rival club has put to us, in that club's colours: the same two boards as the
@@ -2577,9 +2624,45 @@ func _decide_man(e: Dictionary, pv: VBoxContainer) -> void:
 			block = null
 	if block != null:
 		his.add_child(block)
+	var season := _his_season(p) if not short else null
+	if season != null:
+		his.add_child(season)
 	var form := _form_line(p)
 	if form != null:
 		his.add_child(form)
+
+
+## The men of a line, in a sentence.
+const LINE_MEN := {"MID": "midfielders", "DEF": "defenders", "FWD": "forwards", "RUCK": "rucks"}
+
+
+## His season as his profile has it (PlayerProfile.production): what he does a game in his
+## position, each figure as a bar against the best of our players in it. Null without one.
+func _his_season(p: Dictionary) -> Control:
+	var prod := PlayerProfile.production(p)
+	var items: Array = prod.get("items", [])
+	if items.is_empty():
+		return null
+	var role := str(p.get("role", ""))
+	var best := {}
+	for q in GameState.my_list:
+		if str(q.get("role", "")) == role:
+			for it in PlayerProfile.production(q).get("items", []):
+				best[it[1]] = maxf(float(best.get(it[1], 0.0)), float(it[0]))
+	var v := UiKit.vbox(UiKit.Space.SLIM)
+	v.name = "DecideSeason"
+	var said := str(prod["title"]).split(", ")
+	var head := UiKit.hbox(UiKit.GAP)
+	v.add_child(head)
+	head.add_child(UiKit.line(said[0], UiKit.BODY, UiKit.TEXT, true))
+	if said.size() > 1:
+		head.add_child(UiKit.line("a game, over %s" % said[1], UiKit.SECONDARY, UiKit.TEXT))
+	for it in items:
+		var word := str(it[1])
+		v.add_child(UiParts.bar_row(word.left(1).to_upper() + word.substr(1), str(it[0]),
+				float(it[0]) / maxf(0.1, float(best.get(word, it[0]))), UiKit.AUTO_COLOUR, 118.0))
+	v.add_child(UiKit.lbl("Each bar is against the best of our %s." % str(LINE_MEN.get(role, "players")), UiKit.SECONDARY, UiKit.TEXT))
+	return v
 
 
 ## His games and goals for us as a figure over the year he came ("222 games, 16 goals"),
@@ -2621,7 +2704,7 @@ func _ratings_grid(pv: VBoxContainer, p: Dictionary, across: int) -> void:
 	grid.name = "DecideRatings"
 	grid.columns = across
 	grid.add_theme_constant_override("h_separation", UiKit.Space.LOOSE if small else UiKit.Space.WIDE)
-	grid.add_theme_constant_override("v_separation", UiKit.Space.THIN if small else UiKit.Space.CLOSE)
+	grid.add_theme_constant_override("v_separation", UiKit.Space.TIGHT if small else UiKit.Space.CLOSE)
 	pv.add_child(grid)
 	var rows: Array = PlayerSheet.ATTR_ROWS.duplicate()
 	rows.append(["leadership", "Leadership"])

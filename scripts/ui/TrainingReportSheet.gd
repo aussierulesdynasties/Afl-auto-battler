@@ -169,16 +169,21 @@ static func _player_row(host: Control, rows: VBoxContainer, e: Dictionary) -> vo
 	stats.add_theme_constant_override("v_separation", 0)
 	for s in e["stats"]:
 		stats.add_child(_moved(str(s[0]), int(s[1]), int(s[2])))
-	if stats.get_child_count() > 0:
-		b.find_child("Who", true, false).add_child(stats)
 	var was := int(e["ovr0"])
 	var now := int(e["ovr1"])
 	if was != now:
-		var from := UiKit.line("%d to" % was, UiKit.SECONDARY, UiKit.MUTED)
+		# At the largest text it goes under his name with what moved: beside the plate it
+		# leaves a phone too little room for his name.
+		var under := UiKit.text_scale > 1.2
+		var from := UiKit.line(("was %d" if under else "%d to") % was, UiKit.SECONDARY, UiKit.MUTED)
 		from.name = "RowWas"
 		from.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		from.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		b.row.add_child(from)
+		(stats if under else b.row as Container).add_child(from)
+	if stats.get_child_count() > 0:
+		b.find_child("Who", true, false).add_child(stats)
+	else:
+		stats.free()
 	var plate := UiParts.rating_plates(now, 0, now > was)
 	if now < was:
 		UiKit.set_plate(plate.get_child(0), "▼%d" % now, false, UiKit.BAD)

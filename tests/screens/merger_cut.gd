@@ -10,6 +10,10 @@ static func is_up(t: SceneTree) -> bool:
 	return S.router(t).current() == "merger_cut"
 
 
+## The row of page buttons; each button is this name, "_" and its page's key.
+const PAGES := "MergerPages"
+
+
 ## The lead line and the count of players left to cut.
 static func lead(t: SceneTree, under: Node = null, hidden := false) -> Control:
 	return S.find(t, "MergerLead", under, hidden)
@@ -97,15 +101,15 @@ static func column(t: SceneTree, i: int, under: Node = null) -> Control:
 
 ## The page buttons, and the button for page `key`.
 static func pages(t: SceneTree, under: Node = null, hidden := false) -> Control:
-	return S.find(t, "MergerPages", under, hidden)
+	return S.find(t, PAGES, under, hidden)
 
 
 static func page_button(t: SceneTree, key: String, under: Node = null) -> Control:
-	return S.find(t, "MergerPages_" + key, under)
+	return S.find(t, PAGES + "_" + key, under)
 
 
 static func turn_page(t: SceneTree, key: String) -> String:
-	return await S.tap(t, "MergerPages_" + key)
+	return await S.tap(t, PAGES + "_" + key)
 
 
 ## The card for the man picked, and his name on it.

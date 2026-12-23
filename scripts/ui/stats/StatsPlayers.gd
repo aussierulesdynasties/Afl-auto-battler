@@ -89,11 +89,7 @@ static func build(host: Control) -> Control:
 		return v
 	_sort_rows(rows)
 	if wide:
-		var table := _table(host, rows)
-		v.add_child(table)
-		# The controls start where the table starts.
-		controls.custom_minimum_size.x = table.custom_minimum_size.x
-		controls.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		v.add_child(_table(host, rows))
 	else:
 		v.add_child(_board(host, rows))
 	_qualify_note(v)
@@ -173,15 +169,18 @@ static func _showing(host: Control, active: String, wide: bool) -> Control:
 	return h
 
 
-## Where the stat sheet's next column of groups starts on a wide screen.
-const STAT_STACKS := [0, 4, 7]
+## Where the stat sheet's columns of groups start on a wide screen, after the first
+## group's line across the top, and each one's share of the width: the first holds the
+## longest names.
+const STAT_STACKS := {1: 1.24, 4: 1.0, 7: 1.0}
 
 
 ## Every stat as a sheet over the list, two to a line under its group's name; a wide
-## screen stands the groups in three columns. A tap on a stat ranks by it.
+## screen stands the groups in three columns of a height, the player rating over them.
+## A tap on a stat ranks by it.
 static func open_stats(host: Control) -> void:
 	var wide: bool = host.call("wide")
-	var box := UiKit.modal_box(host, 1080.0 if wide else 520.0, 0.0)
+	var box := UiKit.modal_box(host, 1160.0 if wide else 520.0, 0.0)
 	var overlay: Control = box["overlay"]
 	overlay.name = "StatSheet"
 	UiKit.close_on_outside_tap(box)
@@ -189,18 +188,28 @@ static func open_stats(host: Control) -> void:
 	var v: VBoxContainer = box["body"]
 	v.add_child(UiKit.sheet_title("Rank players by"))
 	var side := UiKit.hbox(UiKit.Space.SPREAD)
-	v.add_child(side)
-	var stack: VBoxContainer = null
+	var stack: Container = null
 	for i in range(GROUPS.size()):
 		var g: Array = GROUPS[i]
-		if stack == null or (wide and STAT_STACKS.has(i)):
+		var alone := wide and i == 0
+		if alone:
+			# One stat needs no column: it stands beside its group's name.
+			stack = UiKit.hbox(UiKit.Space.PAD)
+			v.add_child(stack)
+			v.add_child(UiKit.rule())
+		elif stack == null or (wide and STAT_STACKS.has(i)):
 			stack = UiKit.vbox(UiKit.Space.CLOSE)
 			stack.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			stack.size_flags_stretch_ratio = float(STAT_STACKS.get(i, 1.0))
 			side.add_child(stack)
 		if stack.get_child_count() > 0:
 			stack.add_child(UiKit.spacer(UiKit.Space.SLIM))
 		var head := UiKit.subhead(str(g[1]))
 		head.name = "StatGroup_" + str(g[0])
+		if alone:
+			head.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+			head.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			head.autowrap_mode = TextServer.AUTOWRAP_OFF
 		stack.add_child(head)
 		var options := []
 		for c in g[2]:
@@ -213,7 +222,11 @@ static func open_stats(host: Control) -> void:
 		if wide:
 			for b in grid.get_children():
 				(b as Control).custom_minimum_size.y = 36
+		if alone:
+			grid.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+			grid.custom_minimum_size.x = 200.0 * UiKit.text_scale
 		stack.add_child(grid)
+	v.add_child(side)
 	var done := UiKit.btn("Close", UiKit.NAME)
 	done.name = "StatSheetClose"
 	UiParts.foot(box["footer"], null, [done], wide)
@@ -774,15 +787,17 @@ static func _table(host: Control, list: Array) -> Control:
 		if lead + need <= room:
 			break
 	var cols := _columns(shown, room - lead)
-	var total := lead + UiKit.GAP
+	var total := lead
 	var seen := ""
 	for c in cols:
 		if str(c[2]) != seen:
 			total += GROUP_GAP
 			seen = str(c[2])
 		total += float(c[3])
-	v.custom_minimum_size.x = total
-	v.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	# The figures' columns share what is left over, so the table is the page's column
+	# wide whichever stats it shows.
+	for i in range(cols.size()):
+		cols[i][3] = float(cols[i][3]) + StatsLadder.part(room - total, cols.size(), i)
 	v.add_child(_table_head(host, who, lead, cols))
 	var most := _most(list)
 	for i in range(shown.size()):
@@ -1014,9 +1029,9 @@ static func _cell(text: String, w: float, bold := false, align := HORIZONTAL_ALI
 # A player's season and career
 # ---------------------------------------------------------------------------
 ## How wide his sheet is on a wide screen, and on a phone at the most.
-const SHEET_W := [920.0, 560.0]
-## A stat's name before its bar.
-const STAT_NAME_W := 132.0
+const SHEET_W := [1000.0, 560.0]
+## A stat's name before its bar, on a wide screen (the longest on one line) and on a phone.
+const STAT_NAME_W := [180.0, 132.0]
 ## The totals' and the per-game figures' columns.
 const FIG_W := 46.0
 
@@ -1151,7 +1166,8 @@ static func _season_grid(row: Dictionary, wide: bool, p := {}, ink := UiKit.TEXT
 			elif key != "kh" and key != "fines" and float(best.get(key, 0.0)) > 0.0:
 				share = t / float(best[key])
 			lines.append(_stat_line(_cap(str(c[2])), fmt(t, key, false) + ("%" if rate else ""),
-					"" if rate or key == "kh" or key == "fines" else fmt(value(r, key, true), key, true), share, ink))
+					"" if rate or key == "kh" or key == "fines" else fmt(value(r, key, true), key, true), share, ink,
+					float(STAT_NAME_W[0 if wide else 1])))
 		if lines.is_empty():
 			continue
 		# The next group goes under the shorter column.
@@ -1183,9 +1199,9 @@ static func _stat_heads() -> Control:
 	return h
 
 
-## One stat of his season: its name, its bar (`share` 0 to 1, none below 0), his total
-## and a game. At the larger text sizes a phone's bar goes under its name.
-static func _stat_line(what: String, total: String, per: String, share: float, ink: Color) -> Control:
+## One stat of his season: its name (`name_w` wide), its bar (`share` 0 to 1, none below
+## 0), his total and a game. At the larger text sizes the bar goes under the name.
+static func _stat_line(what: String, total: String, per: String, share: float, ink: Color, name_w: float) -> Control:
 	var h := UiKit.hbox(UiKit.GAP)
 	h.custom_minimum_size.y = float(UiKit.px(26))
 	var who: Control = UiKit.lbl(what, UiKit.BODY)
@@ -1208,7 +1224,7 @@ static func _stat_line(what: String, total: String, per: String, share: float, i
 		both.add_child(bar)
 		h.add_child(both)
 	else:
-		who.custom_minimum_size.x = STAT_NAME_W
+		who.custom_minimum_size.x = name_w
 		h.add_child(who)
 		h.add_child(bar)
 	for f in [[total, true], [per, false]]:

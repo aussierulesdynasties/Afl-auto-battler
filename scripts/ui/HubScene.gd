@@ -616,9 +616,7 @@ func _ladder_section(season: Season, table_width := -1.0) -> Control:
 	var full := UiKit.section_link("Ladder", "Season stats ›", "SeasonStats")
 	if not _narrow():
 		# As deep as the heading of the column beside it, so the two stand level.
-		var plain := UiKit.section("Ladder")
-		full.custom_minimum_size.y = plain.get_combined_minimum_size().y
-		plain.free()
+		full.custom_minimum_size.y = UiKit.section_height()
 	full.pressed.connect(func(): Router.go("stats"))
 	head.add_child(full)
 	# September: the series on a row of its own over the ladder it came from.
@@ -1715,7 +1713,7 @@ func _week_job_row(text: String, done: bool, route: String, big := false) -> But
 	var b := UiParts.RowButton.new()
 	b.dress(UiKit.label_ink() if big and not done else Color.TRANSPARENT,
 			Color(UiKit.PANEL, 0.6) if done or route == "" else UiKit.PANEL_ALT, UiKit.Space.ROOM)
-	b.least = 48.0 if not done else 40.0
+	b.least = 48.0 if not done else 44.0
 	b.row.add_child(UiParts.Tick.new(done))
 	# A long job (a big call names a player) takes a second line rather than losing
 	# its end; the row grows to hold it.
@@ -2981,7 +2979,7 @@ func _my_best(best: Dictionary) -> Control:
 		var gone := UiKit.lbl("%s: %s" % [str(best["name"]), str(best["line"])], UiKit.SECONDARY, UiKit.TEXT)
 		gone.name = "MyBest"
 		return gone
-	var b := UiParts.player_row(p, GameState.my_club, str(best["line"]))
+	var b := UiParts.player_row(p, GameState.my_club, str(best["line"]).replace(", ", " · "))
 	b.name = "MyBest"
 	b.row.add_child(UiKit.plate(MatchNotes.rating_text(float(best["rating"])), "Rating"))
 	b.pressed.connect(func(): PlayerSheet.open(self, p))
