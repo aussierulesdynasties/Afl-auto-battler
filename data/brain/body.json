@@ -144,10 +144,10 @@
 		]
 	},
 	"mid_pairs": {
-		"text": "With a tag set, opposing mids start shoulder to shoulder, an arm's reach apart: a pair where each ruck taps it, and the third pair behind one ruck or the other, even chances (some clubs put two behind, some two ahead); which side chooses first is an even chance, and it takes the pair with its level mid in it; the Tagger stands beside his man. Which pair goes where is the builder's reading. With no tag set the mids start as his picked board has them: one level, one ahead, one behind.",
+		"text": "The mids start as his picked board has them: one level, where his ruck taps it, one ahead, one behind. A mid set to tag starts beside the man he tags instead, and nobody else moves for him, but that the mid behind stands where the ruck taps it when the tagger's own place was there (the builder's reading: somebody has to be there).",
 		"src": [
-			"GF26",
-			"ABC24"
+			"DIR-2026-12-12-MIDPLACE",
+			"DIR-2026-12-18-DNA-CABLE"
 		]
 	},
 	"mid_stance": {

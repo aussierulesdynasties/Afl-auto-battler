@@ -41,9 +41,8 @@ extends RefCounted
 ##   otherwise and a new one left-handed about 1 in 10. The three as the
 ##   director's picked board draws them (c1_places_board, part 2): the one
 ##   behind straight behind his ruck, at least an arm's reach further back than
-##   the edge; the one ahead beside the other ruck. With a tag set, each mid
-##   starts an arm's reach from the man he minds (BrainPlayer.minded), as opposing
-##   mids do [GF26] (mid_pairs, mid_stance; _mid_places).
+##   the edge; the one ahead beside the other ruck. A mid set to tag starts an
+##   arm's reach from the man he tags instead (mid_pairs, mid_stance; _mid_places).
 ## - Each back one arm's reach (gather_reach, TOPEND10) nearer the goal he
 ##   defends than his man, on the line from his man to that goal's middle
 ##   ("close", "slightly goalside" [AFL-WASH19, WAFB14]; the distance
@@ -65,7 +64,7 @@ extends RefCounted
 
 const PICKS := [
 	"each mid's distance back, and each forward's from goal, drawn evenly inside its range",
-	"with a tag set: a pair of mids where each ruck taps it, which side chooses its pair first an even draw; the third pair behind one ruck or the other, even chances; a mid set to tag the one beside, on his man",
+	"a mid set to tag leaves his own place empty, but where his ruck taps it: then the mid behind stands there",
 	"ruck and behind mid on the line through the goals",
 	"the level mid halfway round from straight behind his ruck to straight out on the hitting side (45 degrees), where a tap back over that shoulder goes",
 	"the ahead mid an arm's reach to the side of the line through the goals, on the side the other ruck taps to",
@@ -129,7 +128,7 @@ static func place(ground: BrainGround, data: BrainData, home: Array, away: Array
 		slots[side] = by_slot
 		hands[side] = hand
 	var forward_at := {}
-	var who := _mid_places(slots, hands, rng, table if table != null else BrainDNA.of_match(home, away))
+	var who := _mid_places(slots, hands, table if table != null else BrainDNA.of_match(home, away))
 	for side in [1, -1]:
 		var placed := _place_side(ground, n, slots[side], side, hands[side], hands[-side], who[side], rng, problems, left_out)
 		for man in placed:
@@ -383,52 +382,27 @@ static func _world_y(own: float, side: int) -> float:
 
 
 ## Where each mid starts: {1: {slot: place}, -1: {slot: place}}, a place one of
-## "level", "ahead", "behind", "over" (in front of the other ruck's back) or
-## "beside <slot>" (by the man he goes head to head with).
-## With no tag set in `table` on either side, the director's picked board
-## (c1_places_board, part 2): the level mid on his ruck's hitting side, C ahead, the
-## other inside mid behind.
-## With a tag set each mid stands beside the man he minds (BrainPlayer.minded: a
-## Tagger his man, the rest the man opposite), as opposing mids do [GF26]: a
-## pair where each ruck taps to and the third pair behind one ruck or the other by a
-## 50/50 draw [ABC24: some clubs put two behind or two ahead]. Which side chooses its
-## pair first is a 50/50 draw, and it takes the pair with its level mid in it, then C.
-## Of a pair the man whose ruck is there has the place and the other stands beside
-## him, but a mid set to tag is always the one beside: he is on his man.
-static func _mid_places(slots: Dictionary, hands: Dictionary, rng: RandomNumberGenerator, table: BrainDNA) -> Dictionary:
-	var level := {}
+## "level", "ahead", "behind" or "beside <slot>" (by the man he is set to tag).
+## The director's picked board (c1_places_board, part 2): the level mid on his ruck's
+## hitting side, C ahead, the other inside mid behind. A mid set to tag leaves it for the
+## man he tags, "like theyre attached by a cable" (DIR-2026-12-18-DNA-CABLE), and nobody
+## else moves for a tag but one: with the level mid gone the one behind stands where their
+## ruck taps it. Of two men set to tag each other only the first goes to the other.
+static func _mid_places(slots: Dictionary, hands: Dictionary, table: BrainDNA) -> Dictionary:
 	var out := {}
 	for side in [1, -1]:
-		level[side] = "IL" if hands[side] == "L" else "IR"
-		out[side] = {level[side]: "level", "C": "ahead", ("IR" if level[side] == "IL" else "IL"): "behind"}
-	if table.tags.is_empty():
-		return out
-	var his: Dictionary = BrainPlayer.minded(slots[1], slots[-1], table, BrainPlayer.opposites())
-	var tags := func(side: int, slot: String) -> bool:
-		return table.tags.has(str((slots[side].get(slot, {}) as Dictionary).get("id", "")))
-	var left: Array = BrainPlayer.MIDS.map(func(m): return {1: m, -1: his[m]})
-	var first := 1 if rng.randf() < 0.5 else -1
-	var pairs: Array = []
-	for side in [first, -first]:
-		var order: Array = [level[side], "C", "IR" if level[side] == "IL" else "IL"]
-		var best := {}
-		for pair in left:
-			var worth := -order.find(pair[side])
-			if best.is_empty() or worth > int(best["worth"]):
-				best = {"worth": worth, "pair": pair}
-		pairs.append([side, "level", "ahead", best["pair"]])
-		left.erase(best["pair"])
-	pairs.append([1 if rng.randf() < 0.5 else -1, "behind", "over", left[0]])
-	out = {1: {}, -1: {}}
-	for p in pairs:
-		var side: int = p[0]
-		var pair: Dictionary = p[3]
-		if tags.call(side, pair[side]) and not tags.call(-side, pair[-side]):
-			out[-side][pair[-side]] = p[2]
-			out[side][pair[side]] = "beside " + str(pair[-side])
-		else:
-			out[side][pair[side]] = p[1]
-			out[-side][pair[-side]] = "beside " + str(pair[side])
+		var level := "IL" if hands[side] == "L" else "IR"
+		out[side] = {level: "level", "C": "ahead", ("IR" if level == "IL" else "IL"): "behind"}
+	for side in [1, -1]:
+		for slot in BrainPlayer.MIDS:
+			var tags := str(table.tags.get(str((slots[side].get(slot, {}) as Dictionary).get("id", "")), ""))
+			for his in BrainPlayer.MIDS:
+				if tags == "" or str((slots[-side].get(his, {}) as Dictionary).get("id", "")) != tags \
+						or str(out[-side][his]) == "beside " + slot:
+					continue
+				if str(out[side][slot]) == "level" and out[side].find_key("behind") != null:
+					out[side][out[side].find_key("behind")] = "level"
+				out[side][slot] = "beside " + his
 	return out
 
 
@@ -459,11 +433,6 @@ static func _place_side(ground: BrainGround, n: Dictionary, by_slot: Dictionary,
 				_world_y(-1.0 if other_hand == "L" else 1.0, -side) * off))
 	if who.has("behind"):
 		add.call(who["behind"], Vector2(-s * _draw(rng, n["behind"]), 0.0))
-	# By the man behind the other ruck, on the side of him the mid ahead is not.
-	if who.has("over"):
-		var out_o := _draw(rng, n["mid"])
-		add.call(who["over"], Vector2(s * sqrt(out_o * out_o - off * off),
-				_world_y(1.0 if other_hand == "L" else -1.0, -side) * off))
 	# The wings on the square's lines level with the ball, each on his own side
 	# of the ground and an arm's length on his own defensive side.
 	for w in ["WL", "WR"]:

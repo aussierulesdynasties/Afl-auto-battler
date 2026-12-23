@@ -213,6 +213,7 @@ func run() -> void:
 	_t("_test_static_assign_matches_the_screen")
 	_t("_test_each_man_his_own_hand")
 	_t("_test_level_mid_on_his_rucks_hand")
+	_t("_test_a_tag_moves_only_the_tagger")
 	_t("_test_legal_setup_200_seeds")
 	_t("_test_centre_men_where_the_board_puts_them")
 	_t("_test_setup_check_refuses_illegal")
@@ -1362,6 +1363,49 @@ func _test_level_mid_on_his_rucks_hand() -> void:
 			_check(c.x * float(side) > 0.0 and absf(c.y - other_own * float(-side) * arm) < PLACE_EPS,
 					"side %d: C beside the other ruck, an arm's length to the side that %s-hander taps to (%s)" % [side,
 					hands[1 - k], str(c)])
+
+
+## With a man set to tag the mids still stand on the director's picked board (DIR-2026-12-12-MIDPLACE): only the
+## tagger leaves it, for the man he tags (DIR-2026-12-18-DNA-CABLE), an arm's reach from him, and the mid behind takes
+## his place where their ruck taps it when it was his. Every mid of either side on every mid of the other. Before, a tag
+## stood all six in pairs, and Sparrow set on Warner put Warner, who starts behind his ruck, where Grundy taps it.
+func _test_a_tag_moves_only_the_tagger() -> void:
+	var cs = _cls("BrainCentreSetup")
+	var dna = _cls("BrainDNA")
+	var d = _d()
+	var g = _ground(WORLD_GROUND)
+	if cs == null or dna == null or d == null or g == null:
+		return
+	var arm := float(d.need("gather_reach"))
+	var sides := _sides()
+	var by_side := {1: cs._by_slot(sides[0]), -1: cs._by_slot(sides[1])}
+	var n := 0
+	for side in [1, -1]:
+		for tagger in ["C", "IL", "IR"]:
+			for his in ["C", "IL", "IR"]:
+				var table = dna.of_match(sides[0], sides[1])
+				table.tags = {str(by_side[side][tagger]["id"]): str(by_side[-side][his]["id"])}
+				var rng := RandomNumberGenerator.new()
+				rng.seed = SEED_FROM + n
+				n += 1
+				var r: Dictionary = cs.place(g, d, sides[0], sides[1], rng, table)
+				var says := "side %d: %s set to tag %s" % [side, tagger, his]
+				var bad: Array = (r["problems"] as Array) + cs.problems_of(g, d, r["men"], r["left_out"])
+				_check(bad.is_empty() and (r["men"] as Array).size() == 36, "%s: a legal setup: %s" % [says, str(bad)])
+				var at := {1: {}, -1: {}}
+				for m in r["men"]:
+					at[int(m["side"])][str(m["slot"])] = m["at"]
+				for s in [1, -1]:
+					var level := "IL" if d.hand_of(by_side[s]["RUCK"]) == "L" else "IR"
+					for slot in ["C", "IL", "IR"]:
+						var p: Vector2 = at[s][slot]
+						var is_at := "behind" if absf(p.y) < EPS else ("ahead" if p.x * s > 0.0 else "level")
+						var wants := "ahead" if slot == "C" else ("level" if slot == level or (s == side and tagger == level) else "behind")
+						if s == side and slot == tagger:
+							_check(absf(p.distance_to(at[-s][his]) - arm) < PLACE_EPS, "%s: he stands %.2f m from him" % [
+									says, p.distance_to(at[-s][his])])
+						else:
+							_check(is_at == wants, "%s: side %d %s is %s, not %s (%s)" % [says, s, slot, wants, is_at, str(p)])
 
 
 ## Nobody is left out since the director placed the full forward in the
