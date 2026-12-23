@@ -2270,10 +2270,12 @@ const LINING := 0.24
 ## CUSTOM1.w on that inside: the shader draws it as if further from the camera than the skin round the armholes, which it
 ## moves back too (TUCK). Left where it was, it drew over the shoulder: a dark hole on top of it, arms up.
 const LINED := 1.2
+## The same on the cut's rim. Its own number: far off, the inside is simplified as a sheet of its own (_levels).
+const RIMMED := 1.15
 
 ## The guernsey is one layer of cloth, drawn from outside only, so under a raised arm the far side of the armhole
 ## was missing. Near the armholes its faces are drawn again from inside (a: the guernsey's arrays, bsa: its morphs').
-## rimmed: the cut has a rim (the faces along its edge, the cloth's thickness: armhole.py). It is marked LINED too, on
+## rimmed: the cut has a rim (the faces along its edge, the cloth's thickness: armhole.py). It is moved back too (RIMMED), on
 ## corners of its own: left where it was, the far side's rim drew through a hanging arm, a dark tick in front of it.
 static func _line(a: Array, bsa: Array, arms: Array, low: float, rimmed: bool) -> void:
 	var vs: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
@@ -2288,6 +2290,7 @@ static func _line(a: Array, bsa: Array, arms: Array, low: float, rimmed: bool) -
 	var copy := {}
 	var rim := {}
 	var from := PackedInt32Array()
+	var mark := PackedFloat32Array()
 	var more := PackedInt32Array()
 	for f in range(0, idx.size(), 3):
 		if near[idx[f]] + near[idx[f + 1]] + near[idx[f + 2]] < 3:
@@ -2297,6 +2300,7 @@ static func _line(a: Array, bsa: Array, arms: Array, low: float, rimmed: bool) -
 			if not copy.has(i):
 				copy[i] = count + from.size()
 				from.append(i)
+				mark.append(LINED)
 			more.append(copy[i])
 		if not rimmed or minf(edge[idx[f] * 4 + 1], minf(edge[idx[f + 1] * 4 + 1], edge[idx[f + 2] * 4 + 1])) > 0.0:
 			continue
@@ -2305,6 +2309,7 @@ static func _line(a: Array, bsa: Array, arms: Array, low: float, rimmed: bool) -
 			if not rim.has(i):
 				rim[i] = count + from.size()
 				from.append(i)
+				mark.append(RIMMED)
 			idx[f + c] = rim[i]
 	idx.append_array(more)
 	a[Mesh.ARRAY_INDEX] = idx
@@ -2318,9 +2323,9 @@ static func _line(a: Array, bsa: Array, arms: Array, low: float, rimmed: bool) -
 			var n: int = arr.size() / count
 			if n == 0:
 				continue
-			for i in from:
+			for k in range(from.size()):
 				for q in range(n):
-					arr.append(LINED if ch == Mesh.ARRAY_CUSTOM1 and q == 3 else arr[i * n + q])
+					arr.append(mark[k] if ch == Mesh.ARRAY_CUSTOM1 and q == 3 else arr[from[k] * n + q])
 			one[ch] = arr
 
 
@@ -2852,7 +2857,9 @@ static func _lodded(m: Mesh) -> Mesh:
 ## `am` with its detail levels. The simplifier joins corners that share a place and a UV and never looks at CUSTOM3 or
 ## CUSTOM0, so far off the stripes of a guernsey on a flat pattern (North, St Kilda) broke up into rings (22 Dec 2026), and
 ## the skin drew pale and red lines along the joins of its pictures, at the neck and in the armpits (23 Dec 2026). There it
-## is given those places as UVs, which it does look at; the corners keep all their own values.
+## is given those places as UVs, which it does look at; the corners keep all their own values. The guernsey's inside (_line)
+## it is given a millimetre lower: lying on the outside's own places, it closed the neck and the armholes for it, so their
+## edges drew back up to 6 cm and the grass showed through behind the neck (the Giants', 23 Dec 2026).
 static func _levels(am: ArrayMesh) -> ImporterMesh:
 	var im := ImporterMesh.from_mesh(am)
 	var out := ImporterMesh.new()
@@ -2872,6 +2879,8 @@ static func _levels(am: ArrayMesh) -> ImporterMesh:
 			for i in range(uv.size()):
 				uv[i] = Vector2(places[i * 2], places[i * 2 + 1])
 			seen[into.pop_front()] = uv
+		if _surface_name(am, s) == GUERNSEY_SURFACE and arrays[Mesh.ARRAY_CUSTOM1] != null:
+			seen[Mesh.ARRAY_VERTEX] = _inside_apart(arrays[Mesh.ARRAY_VERTEX], arrays[Mesh.ARRAY_CUSTOM1])
 		var from := ImporterMesh.new()
 		from.add_surface(im.get_surface_primitive_type(s), seen, [], {}, null, "", im.get_surface_format(s))
 		from.generate_lods(60.0, 25.0, [])
@@ -2880,6 +2889,15 @@ static func _levels(am: ArrayMesh) -> ImporterMesh:
 			lods[from.get_surface_lod_size(0, l)] = from.get_surface_lod_indices(0, l)
 		out.add_surface(im.get_surface_primitive_type(s), arrays, shapes, lods, im.get_surface_material(s),
 				im.get_surface_name(s), im.get_surface_format(s))
+	return out
+
+
+## The guernsey's points with its inside (LINED in edge, its CUSTOM1.w) a millimetre lower than the outside it lies on.
+static func _inside_apart(points: PackedVector3Array, edge: PackedFloat32Array) -> PackedVector3Array:
+	var out := points.duplicate()
+	for i in range(out.size()):
+		if edge[i * 4 + 3] > (LINED + RIMMED) * 0.5:
+			out[i].y -= 0.001
 	return out
 
 

@@ -14,6 +14,8 @@ const BODY := "res://assets/oval3d/player_mh.glb"
 const STRAP_GAP := 0.010
 const STRAP_GAP_WIDE := 0.0135
 const WIDE_SHOULDERS := ["GCS", "GWS", "PAD"]
+## How far a far-off guernsey's edge may be from the whole one's (m): the cloth's own thickness, 4 mm, may fold flat.
+const EDGE_HOLD := 0.006
 ## The arms of a man at the top of a mark (the speccy's capture, S1, frame 42).
 const ARMS_UP := {"clavicle_l": Quaternion(0.0425, -0.1889, -0.6311, 0.7512), "upperarm_l": Quaternion(0.5566, -0.4941, -0.1525, 0.6502),
 		"clavicle_r": Quaternion(0.1415, 0.1284, 0.6486, 0.7367), "upperarm_r": Quaternion(0.404, 0.609, 0.0656, 0.6794)}
@@ -41,6 +43,7 @@ func _run() -> void:
 	_t("_test_nobody_looks_fat")
 	_t("_test_far_off_stripes")
 	_t("_test_far_off_skin")
+	_t("_test_far_off_edges")
 	_t("_test_bare_neck")
 	_t("_test_strap_on_the_shoulder")
 	print(Ran.line("Guernseys", self))
@@ -234,6 +237,66 @@ func _test_far_off_skin() -> void:
 				_check(torn == 0, "%s %s, level %d: the skin keeps to its pictures (%d torn triangles of %d)"
 						% [code, levels.get_surface_name(s), l, torn, index.size() / 3])
 		_check(seen >= 8, "%s has far-off levels of its skin and scalp (%d)" % [code, seen])
+
+
+## Far off, the guernsey's neck and armholes stay where they are. They drew back up to 6 cm, and the grass showed through
+## behind the neck (the Giants', 2026-12-23): the simplifier took the cloth's inside for the other half of a closed shape.
+func _test_far_off_edges() -> void:
+	var body := _body()
+	_check(body != null, "the player's body is here")
+	for code in ["GWS", "CANB", "HAW", "PAD", "MEL"]:
+		var levels: ImporterMesh = Oval._levels(Oval._kit_edges(Oval.club_body(body, code)))
+		var seen := 0
+		for s in range(levels.get_surface_count()):
+			if levels.get_surface_name(s) != Oval.GUERNSEY_SURFACE:
+				continue
+			var a := levels.get_surface_arrays(s)
+			var whole := _open_edges(a, a[Mesh.ARRAY_INDEX], 1.2)
+			_check(whole.size() > 200, "%s's guernsey has a neck and armholes (%d edges)" % [code, whole.size() / 2])
+			for l in range(levels.get_surface_lod_count(s)):
+				var size := levels.get_surface_lod_size(s, l)
+				if size > 0.05:
+					continue
+				seen += 1
+				var far := _open_edges(a, levels.get_surface_lod_indices(s, l), 1.1)
+				var worst := 0.0
+				for i in range(0, whole.size(), 2):
+					var near := INF
+					for j in range(0, far.size(), 2):
+						near = minf(near, whole[i].distance_squared_to(
+								Geometry3D.get_closest_point_to_segment(whole[i], far[j], far[j + 1])))
+					worst = maxf(worst, sqrt(near))
+				_check(worst < EDGE_HOLD, "%s, level %d: the neck and armholes hold (%.1f mm off)" % [code, l, worst * 1000.0])
+		_check(seen >= 3, "%s has far-off levels of its guernsey (%d)" % [code, seen])
+
+
+## The open edges of the guernsey's outside drawn by index, from low (m) up: the two ends of each, one after the other.
+func _open_edges(a: Array, index: PackedInt32Array, low: float) -> PackedVector3Array:
+	var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+	var n: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
+	var edge: PackedFloat32Array = a[Mesh.ARRAY_CUSTOM1]
+	var far_off := index != (a[Mesh.ARRAY_INDEX] as PackedInt32Array)
+	var count := {}
+	for f in range(0, index.size(), 3):
+		var i := index[f]
+		var j := index[f + 1]
+		var k := index[f + 2]
+		# Not its inside: by its mark or, far off, facing in. The rim (the cloth's thickness round the armholes) is its edge.
+		var mark := maxf(edge[i * 4 + 3], maxf(edge[j * 4 + 3], edge[k * 4 + 3]))
+		var out_way := (v[k] - v[i]).cross(v[j] - v[i]).dot(n[i] + n[j] + n[k])
+		if is_equal_approx(mark, Oval.LINED) or (far_off and mark < 1.1 and out_way < 0.0):
+			continue
+		for e in range(3):
+			var p := v[index[f + e]]
+			var q := v[index[f + (e + 1) % 3]]
+			var key := [p, q] if p < q else [q, p]
+			count[key] = int(count.get(key, 0)) + 1
+	var out := PackedVector3Array()
+	for key: Array in count:
+		if count[key] == 1 and minf(key[0].y, key[1].y) > low:
+			out.append(key[0])
+			out.append(key[1])
+	return out
 
 
 ## Thin lines of the guernsey's colour ran across the back of the neck at the match camera (2026-12-23): on bare skin the
