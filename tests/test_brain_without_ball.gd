@@ -502,13 +502,18 @@ func _test_nobody_joins_in_with_nothing_to_bring() -> void:
 ## team-mate nearer, he goes in where the same man without the pull stays on his man; 22 m behind, where nobody
 ## could get there in time, he does as anyone does, however strong the pull. A man whose own man is out of the
 ## play, too far off for a kick, leaves nothing behind and goes in without any pull; but not from 22 m behind,
-## with next to no chance of getting there: that is not backing up a tackle.
+## with next to no chance of getting there: that is not backing up a tackle. What he has to be in time for is the
+## first man's go: with that man 6 m behind the runner, he goes from a metre and a half behind him, not from 8 m
+## behind him; and nobody goes with a man who will not catch the runner himself in as long as a run is looked at.
 func _test_a_two_way_runner_backs_up_only_when_he_can_get_there() -> void:
-	# [how far behind the runner, the pull, where his own man is from the runner, whether he backs up]
+	# [how far behind the runner he is, the pull, where his own man is from the runner, whether he backs up, how far behind
+	# the runner the first man is]
 	var clear := Vector2(0.0, 8.0)
 	var out_of_it := Vector2(-70.0, 8.0)
-	for c in [[1.5, 1.0, clear, false], [1.5, 100.0, clear, true], [22.0, 1.0, clear, false], [22.0, 100.0, clear, false],
-			[1.5, 1.0, out_of_it, true], [22.0, 1.0, out_of_it, false], [22.0, 100.0, out_of_it, false]]:
+	for c in [[1.5, 1.0, clear, false, 1.0], [1.5, 100.0, clear, true, 1.0], [22.0, 1.0, clear, false, 1.0],
+			[22.0, 100.0, clear, false, 1.0], [1.5, 1.0, out_of_it, true, 1.0], [22.0, 1.0, out_of_it, false, 1.0],
+			[22.0, 100.0, out_of_it, false, 1.0], [7.5, 1.0, out_of_it, true, 6.0], [14.0, 100.0, out_of_it, false, 6.0],
+			[21.5, 100.0, out_of_it, false, 20.0]]:
 		for side in [1, -1]:
 			var w = _read_world(side, [["HBFL", 20, Vector2(-60.0, 10.0), 40]])
 			if w == null:
@@ -521,7 +526,7 @@ func _test_a_two_way_runner_backs_up_only_when_he_can_get_there() -> void:
 			table.men[m._id]["dna"]["Two Way Runner"] = true
 			table.pulls["Two Way Runner/backs up"] = c[1]
 			w.steps = 40   # a second in: the man with it has had his time with it
-			for b in [[back, c[0]], [their + _slot_index("C"), 1.0]]:
+			for b in [[back, c[0]], [their + _slot_index("C"), c[4]]]:
 				w.men[b[0]]["move"].pos = -out * float(b[1])
 				w.men[b[0]]["move"].set_velocity(out * 6.0)
 			w.men[m._opposite]["move"].pos = Vector2((c[2] as Vector2).x * float(side), (c[2] as Vector2).y)
@@ -530,32 +535,29 @@ func _test_a_two_way_runner_backs_up_only_when_he_can_get_there() -> void:
 			m.think(back, w.view(back), w.ground, null)
 			var goes: bool = m._backs_up(w.view(back))
 			_check(int(m._goers(w.view(back))[2]) == back and goes == c[3],
-					"%s has it, %.1f m behind him with a pull of %.0f, his own man %.0f m from the ball: backs up %s" % [
-					"home" if side == 1 else "away", c[0], c[1], (c[2] as Vector2).length(), goes])
-	# The runner 99 m from the goal he attacks, his ball worth less than nothing to his side, and the back's own man far
-	# out of his kick: holding him wins nothing, so no pull sends a man in.
-	for t in [1.0, 4.5, 100.0]:
-		for side in [1, -1]:
-			var w = _read_world(side, [["HBFL", 20, Vector2(60.0, 10.0), 40]], -20.0)
-			if w == null:
-				return
-			var their := 18 if side == 1 else 0
-			var out := Vector2(float(side), 0.0)
-			var back: int = their + _slot_index("HBFL")
-			var m = w._minds[back]
-			var table = m.dna_table()
-			table.men[m._id]["dna"]["Two Way Runner"] = true
-			table.pulls["Two Way Runner/backs up"] = t
-			w.steps = 10   # a quarter second in: he has not had his chance yet, so there is no free kick in it
-			for b in [[back, 1.5], [their + _slot_index("C"), 1.0]]:
-				w.men[b[0]]["move"].pos = out * (-20.0 - float(b[1]))
-				w.men[b[0]]["move"].set_velocity(out * 6.0)
-			m.think(back, w.view(back), w.ground, null)
-			var v = w.view(back)
-			var hard: float = m._theirs("hard", v.pos_of(v.ball_holder))
-			_check(hard < 0.0 and int(m._goers(v)[2]) == back and not m._backs_up(v),
-					"%s has it 99 m out (worth %.2f to them), 1.5 m behind him with a pull of %.1f: he minds his man" % [
-					"home" if side == 1 else "away", hard, t])
+					"%s has it, the first man %.1f m behind him, he %.1f with a pull of %.0f, his own man %.0f m from the ball: backs up %s" % [
+					"home" if side == 1 else "away", c[4], c[0], c[1], (c[2] as Vector2).length(), goes])
+	# The runner 99 m from the goal he attacks, a quarter of a second after he got it: his side would be no worse off held
+	# there. But he has had his chance once he is away from the first man, so held by the second he gives up a free
+	# kick in front of goal, and with his own man far out of the runner's kick anyone goes in for that.
+	for side in [1, -1]:
+		var w = _read_world(side, [["HBFL", 20, Vector2(60.0, 10.0), 40]], -20.0)
+		if w == null:
+			return
+		var their := 18 if side == 1 else 0
+		var out := Vector2(float(side), 0.0)
+		var back: int = their + _slot_index("HBFL")
+		var m = w._minds[back]
+		w.steps = 10
+		for b in [[back, 1.5], [their + _slot_index("C"), 1.0]]:
+			w.men[b[0]]["move"].pos = out * (-20.0 - float(b[1]))
+			w.men[b[0]]["move"].set_velocity(out * 6.0)
+		m.think(back, w.view(back), w.ground, null)
+		var v = w.view(back)
+		var hard: float = m._theirs("hard", v.pos_of(v.ball_holder))
+		_check(hard < 0.0 and int(m._goers(v)[2]) == back and m._backs_up(v),
+				"%s has it 99 m out (worth %.2f to them), 1.5 m behind him: he backs up the tackle for the free kick" % [
+				"home" if side == 1 else "away", hard])
 
 
 ## What the ball in a man's hands is worth to his side counts his being caught before he can do anything with it:
