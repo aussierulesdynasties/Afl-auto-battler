@@ -141,7 +141,7 @@ extends RefCounted
 ## playmaker's worth pulled up (Playmaker/gets the tap, "The ruck looks for his playmaker first"). His mids know it
 ## from him ("75-80% of taps go to the planned" place, TW-CB).
 ## Until somebody has had the ball nobody counts on a ruck to be first to it: he may still be
-## in the air, or standing where he came down (_first_there).
+## in the air, or standing where he came down (_gets_there_first).
 ##
 ## The forwards, the backs and the wings play their position (the jobs above) until the brain
 ## asks each DNA of them (spec phase 3), and any of them goes for a loose ball when he is the
@@ -153,11 +153,12 @@ extends RefCounted
 ## it changes where he runs (DIR-2026-12-11-REACT): the hit, the ball landing
 ## and a gather, for a man going at the ball (unless he still meets it within an
 ## arm's reach of where he meant to), one off his man to cut off a kick, who has another man's to
-## read, or one given another job by it; a handball
+## read, one going at the man with it, who has another man to go at, or one given another job by it; a handball
 ## or a spill out of a tackle, for a man given another job by it; and his
 ## own job changing with nothing else new. A back re-reckoning a man who is
-## running never does; nor does one who goes on with the same man, or at him: his
-## man taking the ball, or giving it off, leaves his own run as it was.
+## running never does; nor does one already going at a man who takes the ball and still going
+## at him, nor a tagger with the man he is set to tag: that man taking the ball, or giving it off,
+## leaves their run as it was.
 ##
 ## One per man and per match, no statics: matches played side by side share
 ## nothing.
@@ -224,7 +225,7 @@ var _had_go: Dictionary = {}
 ## The man he is going at with the ball, -1 for none.
 var _going_at := -1
 ## The man of theirs this think sends him at, who has the ball or will have it (_go_at), -1 for none: his side
-## sees it (_shared "on", man -> the man he goes at, or with).
+## sees it (_shared "on", man -> the man he goes at, or is set to tag and goes with; "off", when he can be running at him).
 var _after := -1
 ## The man he is running with (-1 for none), how that man was going when he last looked at him,
 ## and when that was.
@@ -360,7 +361,7 @@ var _boot: Array = []
 var _kick_air := NAN
 ## What all 36 work out the same, kept so it is worked out once: who gets to the loose ball
 ## first at the time "t", by side (0 for both), and how long a kick is in the air; and what a side sees of its
-## own men: who is going at whom ("on").
+## own men: who is going at whom ("on"), and from when ("off").
 var _shared := {}
 ## Whom each of the 36 minds (opposites, minded), as every man knows it.
 var _whom: Array = []
@@ -409,7 +410,7 @@ static func _give_dna(minds: Array, sheets: Array, opposite: Dictionary, table: 
 	var tall := 0.0
 	for sheet in sheets:
 		tall += float((sheet.get("RUCK", {}) as Dictionary).get("height_cm", 0.0)) / 200.0
-	var shared := {"t": -1.0, "first": {}, "air": {}, "tap": {}, "goes": {}, "read": {}, "out": {}, "on": {}}
+	var shared := {"t": -1.0, "first": {}, "air": {}, "tap": {}, "goes": {}, "read": {}, "out": {}, "on": {}, "off": {}}
 	var ids: Array = []
 	for s in 2:
 		for k in n:
@@ -778,8 +779,9 @@ func think(_i: int, view: BrainView, ground: BrainGround, dice) -> Dictionary:
 	if (job == "man" or job == "intercept") and _holding(view) == -_side and int(_read(view)["who"]) == _me:
 		job = "intercept"
 		why = "their ball: he reads the kick and plays off his man to cut it off"
-	var new_man := job == "intercept" and _going_at != view.ball_holder
-	if job == "intercept" or (job == "press" and was != "press"):
+	# Somebody else has it than when he last thought: another man to go at, or whose kick to read.
+	var new_man := (job == "intercept" or job == "press") and _going_at != view.ball_holder
+	if job == "intercept" or job == "press":
 		_going_at = view.ball_holder
 	# With nowhere to be he pulls up.
 	var out := {"target": here + view.vel_of(_me) * view.vel_of(_me).length() / (2.0 * _brake), "job": job, "why": why}
@@ -813,8 +815,9 @@ func think(_i: int, view: BrainView, ground: BrainGround, dice) -> Dictionary:
 		_with_the_ball(view, ground, dice, out, on_way)
 	elif job in ["man", "tag", "press", "intercept", "contest", "wing_join"] or (job == "support" and not _blocking):
 		_go_round(view, here, out, job == "contest" or job == "wing_join")
-	# The man of theirs he goes at or with. The same man as a think ago is no change to his run.
-	var on_him := _after if _after >= 0 else (_with if _with_t == view.t else -1)
+	# The man of theirs he goes at, or goes with as the one he is set to tag: the same as a think ago is no change to
+	# his run. One he was only minding, now to go at, is.
+	var on_him := _after if _after >= 0 else (_his_man if _with_t == view.t and _with == _his_man else -1)
 	var same_man := on_him >= 0 and _on_his_way(_me, on_him)
 	(_shared["on"] as Dictionary)[_me] = on_him
 	if _duties.has("ruck") and not _hit and (_thrown or view.ball_mode == BrainBall.Mode.DEAD):
@@ -834,6 +837,8 @@ func think(_i: int, view: BrainView, ground: BrainGround, dice) -> Dictionary:
 		out["react_at"] = out_at
 	elif job != was and was != "":
 		out["react_at"] = view.t
+	if not same_man:
+		(_shared["off"] as Dictionary)[_me] = float(out["react_at"]) + _react if out.has("react_at") else view.t
 	return out
 
 
@@ -1190,8 +1195,9 @@ func _loose_ball(view: BrainView) -> String:
 ## The places where he could put himself in the way of man `him` as that man goes for the loose ball (`theirs`, what
 ## _gets_to says of him), each {at, chance, t}: where, how likely he is to be standing there before him, and how long
 ## from now that man gets the ball if he is, INF when not before `before`. They lie on that man's own way to it once he
-## has turned for it (turn_plan): from where this man is level with, no nearer him than the two of them can stand and
-## near enough the ball to shepherd (Law 18.3.4), to where he would reach it over this man's shoulder. In his way
+## has turned for it (turn_plan): from where this man is level with, no nearer him than the two of them can stand, to
+## where he would reach it over this man's shoulder; and only where the ball is near enough to shepherd (within 5 m of
+## him, Law 18.3.4) from when the two of them meet to when it would be taken. In his way
 ## already he has nobody to beat there: he stands his ground, wherever he has been shoved to.
 func _ways_to_block(view: BrainView, him: int, theirs: Dictionary, before: float) -> Array[Dictionary]:
 	var ways: Array[Dictionary] = []
@@ -1222,6 +1228,8 @@ func _ways_to_block(view: BrainView, him: int, theirs: Dictionary, before: float
 		var place := lerpf(from, far + apart, 0.2 * k)
 		var on := BrainMovement.secs_on(plan[5], place - apart, top, tau)
 		var t := minf(plan[2] + on, float(theirs["t"]))
+		if _ball_in(view, t).distance_to(view.pos_of(him) + turned + line * place) > _shepherd:
+			continue
 		var to := line * place - here
 		var in_it := to.length() <= _half
 		var chance := 1.0 if in_it else _beats(_secs_turn(_me, view.vel_of(_me), to, _half, 0.0), t)
@@ -1232,6 +1240,17 @@ func _ways_to_block(view: BrainView, him: int, theirs: Dictionary, before: float
 		ways.append({"at": view.pos_of(him) + turned + line * place, "chance": chance,
 				"t": t + _pushes_on(him, with + (pace - with) * (1.0 - gives), far + apart - place, gives, before - t)})
 	return ways
+
+
+## Where over the ground the ball will be `t` s from now as every man reckons it (_gets_to): on its way through the air
+## to where it comes down, or along its roll to where it stops.
+func _ball_in(view: BrainView, t: float) -> Vector2:
+	var ball := Vector2(view.ball_pos.x, view.ball_pos.y)
+	var goes := Vector2(view.ball_vel.x, view.ball_vel.y)
+	if view.ball_mode != BrainBall.Mode.LOOSE:
+		return ball + goes * minf(t, float(_ball.landing(view.ball_pos, view.ball_vel).get("t", 0.0)))
+	var on := minf(t, goes.length() / _decel)
+	return ball + goes.normalized() * (goes.length() * on - 0.5 * _decel * on * on)
 
 
 ## How long man `him` takes to get `far` m further with this man standing his ground in front of him, from the `s` m/s
@@ -1375,17 +1394,20 @@ func _would_go(view: BrainView, i: int, k: int) -> bool:
 	return _time_to_man(view, i, k, _sure_by, _react) <= _sure_by
 
 
-## Whether man `i` of his side was going at man `k`, or with him, the last time he thought.
+## Whether man `i` of his side was going at man `k`, or with him as the one he is set to tag, the last time he
+## thought.
 func _on_his_way(i: int, k: int) -> bool:
 	return int((_shared["on"] as Dictionary).get(i, -1)) == k
 
 
-## How long before man `i` can be running at man `k`, who has the ball: no time when he is on his way to him,
-## with him or standing still; else until he has answered the gather, or, later than that, his job changing now
-## (reaction_s, DIR-2026-12-11-REACT).
+## How long before man `i` can be running at man `k`, who has the ball: no time standing still; on his way to him
+## (_on_his_way), what is left of his reaction to what sent him there; else, one only minding him too, until he has
+## answered the gather, or, later than that, his job changing now (reaction_s, DIR-2026-12-11-REACT).
 func _turns_to(view: BrainView, i: int, k: int) -> float:
-	if _on_his_way(i, k) or view.vel_of(i).length() <= float(_tops[i]) * (1.0 - exp(-_step_s / float(_taus[i]))):
+	if view.vel_of(i).length() <= float(_tops[i]) * (1.0 - exp(-_step_s / float(_taus[i]))):
 		return 0.0
+	if _on_his_way(i, k):
+		return maxf(float((_shared["off"] as Dictionary).get(i, view.t)) - view.t, 0.0)
 	var since := view.t - _any_got_at
 	return _react - since if since < _think_s - 0.5 * _step_s else _react
 
@@ -2312,9 +2334,10 @@ func _bound(view: BrainView, i: int) -> bool:
 ## his man either way, and gets to a kick to another man only as any man does who sees it go. He
 ## goes on off his man, a quarter of the way at a time, while each step is worth more than the last.
 ## Nobody goes when the man with it would then sooner give it to his man, left alone.
-## An Interceptor's DNA tilts his going ("Interceptor/reads the pass"), alike at every tier: the boost on
-## his Reading the play is how well it comes off and never how often he goes, so it is not in here
-## (DIR-2026-12-17-DNA-SAME, FR-4).
+## An Interceptor makes more of what his going brings, the kick he is right about cut off, and of nothing
+## else ("Interceptor/reads the pass"): what it costs when it goes to his own man counts in full, so he does not
+## leave him for a kick he can do little about. He does so alike at every tier: the boost on his Reading the play is how
+## well it comes off and never how often he goes, so it is not in here (DIR-2026-12-17-DNA-SAME, FR-4).
 func _bet(view: BrainView, i: int, read: Kick, pressure: float, moved: Dictionary) -> Vector2:
 	var id := str(view.roster[i]["id"])
 	var reads := float(view.roster[i]["reading_play"])
@@ -2340,15 +2363,16 @@ func _bet(view: BrainView, i: int, read: Kick, pressure: float, moved: Dictionar
 		_covered(view, own, moved)
 	var takes := _stops(view, i, read)
 	var minds := _stops(view, i, own)
-	var late := _beats(_react + BrainMovement.secs_on(0.0, far - _clear, top, tau), read.secs)
-	var stay := -right * read.with(i, takes * late) - (1.0 - right) * own.with(i, minds)
+	# What they have of it with him staying: the kick he reads, and one to his own man.
+	var stayed := read.with(i, takes * _beats(_react + BrainMovement.secs_on(0.0, far - _clear, top, tau), read.secs))
+	var minded := own.with(i, minds)
 	var way := (read.at - from).normalized()
 	# How far he runs the wrong way before he answers, how fast he is going then, and how far he
 	# takes to pull up.
 	var gone := BrainMovement.covers_on(0.0, _react, top, tau)
 	var pace := top * (1.0 - exp(-_react / tau))
 	var stops := pace * pace / (2.0 * _brake)
-	var best := stay
+	var best := 0.0
 	var share := 0.0
 	for step in 5:
 		var to_go := far * (1.0 - 0.25 * step)
@@ -2356,16 +2380,16 @@ func _bet(view: BrainView, i: int, read: Kick, pressure: float, moved: Dictionar
 		var turned := from + way * minf(far - to_go + gone + stops, far)
 		var back := _react + (pace / _brake if to_go > gone else 0.0) \
 				+ BrainMovement.secs_on(0.0, turned.distance_to(own.at) - _clear, top, tau)
-		var go := -right * read.with(i, takes * there) \
-				- (1.0 - right) * own.with(i, minds * _beats(back, own.secs + own.later))
-		go = _tilted(go, tilt)
+		var brings := right * (stayed - read.with(i, takes * there))
+		var costs := (1.0 - right) * (own.with(i, minds * _beats(back, own.secs + own.later)) - minded)
+		var go := _tilted(brings, tilt) - costs
 		if go <= best:
 			if step > 0:
 				break
 			continue
 		best = go
 		share = 0.25 * step
-	return Vector2(best - stay, share) if share > 0.0 else Vector2.ZERO
+	return Vector2(best, share) if share > 0.0 else Vector2.ZERO
 
 
 ## How often a man whose Reading the play is `reads` is right about whom a kick is meant for
@@ -2584,7 +2608,7 @@ func _held_off(view: BrainView, i: int) -> float:
 ## - with the ball loose and a team-mate first to it, or once his side has it, he is off: the
 ##   way at goal that is open, so the handball meets him on the run;
 ## - with the other side first to it he holds off it, 4 to 6 m behind it where there is most
-##   room; a wing as far as a handball goes, on his own side.
+##   room; a wing or a ruck as far as a handball goes, on his own side.
 func _support(view: BrainView, ground: BrainGround, here: Vector2, out: Dictionary) -> void:
 	_kept_run = false
 	var goal := ground.goal_centre(_side)
@@ -2600,7 +2624,7 @@ func _support(view: BrainView, ground: BrainGround, here: Vector2, out: Dictiona
 		if _away != Vector2.ZERO:
 			_run_out(here, out)
 		return
-	if _holding(view) == _side or int(view.roster[_first_there(view, 0)]["side"]) == _side:
+	if _holding(view) == _side or int(view.roster[_gets_there_first(view, 0)]["side"]) == _side:
 		# One run: he changes it only when somebody shuts it, or it would take him off the ground.
 		# With every way off the ground he pulls up (think's own target), and looks again next time;
 		# already over the line, he runs straight back on, at the middle of the ground.
@@ -2625,7 +2649,9 @@ func _support(view: BrainView, ground: BrainGround, here: Vector2, out: Dictiona
 ## Round a man in his way and not through him, into `out`: he looks as far ahead as he gets in two thinks and the
 ## time it takes him to step a body's width aside (bend_push_mps2), and when he and somebody ahead of him, each going
 ## on as he is, would come closer than two men can pass, he goes past that man's near shoulder: of the two ways that
-## clear him by no more than their two bodies, the one that turns him least. He looks again next time he thinks (a
+## clear him by no more than their two bodies, the one that turns him least, square across at the most, for a way that
+## takes him further from where he is going is no way there. With that man crossing too fast for him to get past on
+## either side he keeps going, and if they meet they meet (BrainBodies). He looks again next time he thinks (a
 ## stand-in, gap S-avoidance: no source says how wide a man goes). The man he is going at (_after) is not in his way,
 ## nor is anybody beyond the place he runs for. A man going for a loose ball has his eyes `on_ball`: he meets whoever
 ## gets in his way, which is how a block holds him up, and goes round him only from there, once he is a step from
@@ -2663,12 +2689,16 @@ func _go_round(view: BrainView, here: Vector2, out: Dictionary, on_ball: bool) -
 		if t <= 0.0 or t >= soon or pace * t > run.length() or absf(closes.cross(off)) >= 2.0 * _half * closes.length():
 			continue
 		soon = t
+		way = Vector2.ZERO
 		var wide := asin(minf(2.0 * _half / off.length(), 1.0))
-		var least := INF
+		var least := 0.5 * PI + 1e-3   # square across, and what 32-bit places can be out by
 		for turn in [wide, -wide]:
 			var past := off.normalized().rotated(turn)
 			var along := his.dot(past)
-			var by := his + past * (sqrt(maxf(along * along + pace * pace - his.length_squared(), 0.0)) - along)
+			var left := along * along + pace * pace - his.length_squared()
+			if left < 0.0:
+				continue
+			var by := his + past * (sqrt(left) - along)
 			if absf(on.angle_to(by)) < least:
 				least = absf(on.angle_to(by))
 				way = by.normalized()
@@ -3064,13 +3094,6 @@ func _room_on(view: BrainView, ground: BrainGround, here: Vector2, way: Vector2,
 			room = minf(room, BrainMovement.short_of(s, his / s if s > 0.0 else Vector2.RIGHT, at - view.pos_of(i),
 					_reach, t, float(_tops[i]), float(_taus[i]), _bend, _brake))
 	return room
-
-
-## The man of `side`, or with 0 of everybody, who gets a hand to the loose ball first; not a
-## ruck (but himself) until somebody has had it since the throw.
-func _first_there(view: BrainView, side: int) -> int:
-	return _first_of(view, range(view.roster.size()).filter(func(i): return i == _me or ((side == 0 or int(view.roster[i]["side"]) == side) \
-			and (_had or not _rucks.has(i)))))
 
 
 ## How far man `i` runs in `t` s from `speed` on his own sprint curve.

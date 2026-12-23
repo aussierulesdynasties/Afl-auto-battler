@@ -96,7 +96,7 @@
 			"DIR-2026-12-11-REACT",
 			"DIR-2026-12-22-REACT-SECOND"
 		],
-		"note": "The builder's readings: a man jostled where he stands, no faster than after his first step, has no line to carry; and a man has not had his run changed when he will still meet the ball within an arm's reach of where he meant to, or when 0.7 s on he would be within an arm's reach of where he was going to be anyway (after a ball that bounces on ahead of him he runs on), or when it leaves him with the same man (a tagger whose man takes the ball goes on after him)."
+		"note": "The builder's readings: a man jostled where he stands, no faster than after his first step, has no line to carry; and a man has not had his run changed when he will still meet the ball within an arm's reach of where he meant to, or when 0.7 s on he would be within an arm's reach of where he was going to be anyway (after a ball that bounces on ahead of him he runs on), or when he was already going at the man who now has it, or is set to tag him (a tagger whose man takes the ball goes on after him). One who was minding his man and now has to go at him has another job, so he answers it 0.7 s later like anybody."
 	},
 	"quarter_peak_mps": {
 		"range": [
@@ -691,9 +691,10 @@
 			"DIR-2026-12-13-TACKLE",
 			"DIR-2026-12-11-REACT",
 			"REPO-RATINGS",
-			"DIR-2026-12-22-TURN"
+			"DIR-2026-12-22-TURN",
+			"DIR-2026-12-21-STRENGTH"
 		],
-		"note": "His table gives Speed and Endurance a fifth of tackling each. They count here only by who gets there. Being heavier does not count by itself: Strength does, which is half weight for height and half contested possessions. A new gather, even by the man who just lost it, gives every tackler a new go. Caught, he and the man who has him go on together at half of each man's pace as it landed and pull up as hard as a man brakes (braking_limit): the builder's reading of how a tackle stops a man."
+		"note": "His table gives Speed and Endurance a fifth of tackling each. They count here only by who gets there. Being heavier does not count by itself: Strength does, which is half weight for height and half contested possessions. A new gather, even by the man who just lost it, gives every tackler a new go. Caught, he and the man who has him go on together at the pace they have between them as it lands, each man's counted by his share of their two Strengths (the stronger gives less when two bodies meet), and pull up as hard as a man brakes (braking_limit): the builder's reading of how a tackle stops a man."
 	},
 	"tackle_or_away": {
 		"text": "When a tackler is due his go at the same moment as the man is due to kick or handball it, the man gets it away first by his Contested ball's share of his Contested ball and the tackler's Pressure: Daicos (78) before Viney (95) 45 times in 100, Sidebottom (39) 29. Otherwise the tackler has his go, and a man who breaks it then gets it away. A man who runs always has to beat the tackle.",
@@ -869,7 +870,7 @@
 			4.0
 		],
 		"unit": "m/s",
-		"text": "How fast a spill squirts out of his hands, away from the tackler and any way but back through him, on top of the pace the two of them still have together as it comes out: half of each man's as the tackle landed, less what they have pulled up since. The builder's starting figures.",
+		"text": "How fast a spill squirts out of his hands, away from the tackler and any way but back through him, on top of the pace the two of them still have together as it comes out: what they had between them as the tackle landed, less what they have pulled up since. The builder's starting figures.",
 		"src": [
 			"DIR-2026-12-13-LOOSE"
 		],
@@ -950,7 +951,7 @@
 		]
 	},
 	"read_pass": {
-		"text": "Reading where a pass is going: a man off the ball can pick, a moment before it goes, whom the man with it means to kick it to. How often he is right goes by his Reading the play. The better he reads it, the more often it pays him to leave his own man and cut the kick off; a man who does not read it well stays with his own man.",
+		"text": "Reading where a pass is going: a man off the ball can pick, a moment before it goes, whom the man with it means to kick it to. How often he would be right goes by his Reading the play, and he reckons with that: the better he reads it, the more often it pays him to leave his own man and cut the kick off; a man who does not read it well stays with his own man.",
 		"src": [
 			"DIR-2026-12-22-INTERCEPT",
 			"ROCA11"
@@ -962,11 +963,11 @@
 			0.78
 		],
 		"unit": "of the passes he reads",
-		"text": "How often he reads it right: the first at the lower Reading the play of read_pass_rating, the second at the higher; how often he is wrong falls between and beyond them by the same ratio for each point, so nobody always reads it. Howes (68) 74 in 100, Harris Andrews (90) 83, a man of 50 64.",
+		"text": "How often he reads it right: the first at the lower Reading the play of read_pass_rating, the second at the higher; how often he is wrong falls between and beyond them by the same ratio for each point, so nobody would always read it. Howes (68) 74 in 100, Harris Andrews (90) 83, a man of 50 64.",
 		"src": [
 			"ROCA11"
 		],
-		"note": "ROCA11's four groups of professional and semi-professional footballers together: 67.9 in 100 right, SD 7.8, so the bottom and the top tenth of them are about 58 and 78. It is a video test of the last moment before the pass, in soccer; no source found gives it for Australian football. The curve between and beyond the two is the builder's, the one miss_open_share has."
+		"note": "ROCA11's four groups of professional and semi-professional footballers together: 67.9 in 100 right, SD 7.8, so the bottom and the top tenth of them are about 58 and 78. It is a video test of the last moment before the pass, in soccer; no source found gives it for Australian football. The curve between and beyond the two is the builder's, the one miss_open_share has. So far it only sets how often he goes: a man who goes runs for the kick the man with it is in fact to make. Going for the wrong one comes with the marking contest itself, as the ball-up ends at the kick."
 	},
 	"read_pass_rating": {
 		"range": [

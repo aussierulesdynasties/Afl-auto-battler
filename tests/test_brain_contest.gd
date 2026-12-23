@@ -275,8 +275,9 @@ func _test_a_tackler_reacts_then_has_one_go() -> void:
 
 
 ## Caught, he cannot run on, whatever his mind wants, and the man who has him does not run on past him:
-## while the ball is in his hands, 0.7 s, the two go on together at half of each man's pace as it landed
-## and pull up as quickly as a man brakes ("every turn and stop in the game is as quick as real players
+## while the ball is in his hands, 0.7 s, the two go on together at the pace they had between them as it landed,
+## each man's counted by his share of their Strengths ("good.", to the stronger giving less,
+## DIR-2026-12-21-STRENGTH), and pull up as quickly as a man brakes ("every turn and stop in the game is as quick as real players
 ## manage, and no quicker", DIR-2026-12-22-TURN), as far apart as they were. The log has the tackle by the
 ## man who caught him; the ball gone, he runs again. A man who breaks it runs on as if nobody had touched him.
 func _test_a_tackler_and_the_man_he_has_pull_up_together() -> void:
@@ -286,12 +287,15 @@ func _test_a_tackler_and_the_man_he_has_pull_up_together() -> void:
 	var from := Vector2(-20.0, 5.0)
 	var way := Vector2(25.0, 0.0)
 	var brake := float(d.need("braking_limit"))
-	# [what, how the man with it is going, where the tackler is from him and how he is going]
-	for c in [["run down from behind", Vector2(6.0, 0.0), Vector2(-0.8, 0.0), Vector2(8.0, 0.0)],
-			["met head on", Vector2(7.0, 0.0), Vector2(0.9, 0.0), Vector2(-6.0, 0.0)],
-			["taken from the side", Vector2(7.0, 0.0), Vector2(0.0, 0.8), Vector2(3.0, -4.0)],
-			["stood still, a man running onto him", Vector2.ZERO, Vector2(-0.8, 0.0), Vector2(6.0, 0.0)]]:
-		var w = _tackle_world(6, [[6, from, 50, NEXT_TO_NOTHING, NEXT_TO_NOTHING, NEXT_TO_NOTHING], [24, from + (c[2] as Vector2), 50, 50]],
+	var sure := 1.0e12   # as much Pressure as makes the tackle stick, whatever the other's Strength
+	# [what, how the man with it is going, where the tackler is from him and how he is going, their two Strengths]
+	for c in [["run down from behind", Vector2(6.0, 0.0), Vector2(-0.8, 0.0), Vector2(8.0, 0.0), 60, 60],
+			["met head on", Vector2(7.0, 0.0), Vector2(0.9, 0.0), Vector2(-6.0, 0.0), 60, 60],
+			["taken from the side", Vector2(7.0, 0.0), Vector2(0.0, 0.8), Vector2(3.0, -4.0), 60, 60],
+			["stood still, a man running onto him", Vector2.ZERO, Vector2(-0.8, 0.0), Vector2(6.0, 0.0), 60, 60],
+			["met head on by a weaker man", Vector2(7.0, 0.0), Vector2(0.9, 0.0), Vector2(-3.0, 0.0), 90, 45],
+			["met head on by a stronger man", Vector2(7.0, 0.0), Vector2(0.9, 0.0), Vector2(-3.0, 0.0), 45, 90]]:
+		var w = _tackle_world(6, [[6, from, 50, c[4], NEXT_TO_NOTHING, NEXT_TO_NOTHING], [24, from + (c[2] as Vector2), sure, c[5]]],
 				{6: from + way, 24: from + (c[2] as Vector2) + way})
 		if w == null:
 			return
@@ -306,8 +310,9 @@ func _test_a_tackler_and_the_man_he_has_pull_up_together() -> void:
 		w.step()
 		var pace: Vector2 = w._caught_pace
 		# In the step it takes to land each of them has run on, no harder than a man can.
-		_check(w.is_caught(6) and pace.distance_to(((ran[0] as Vector2) + (ran[1] as Vector2)) * 0.5) < 0.2,
-				"%s: half of each man's pace: %s, they ran at %s" % [c[0], str(pace), str(ran)])
+		var between: Vector2 = (ran[1] as Vector2).lerp(ran[0], float(c[4]) / float(c[4] + c[5]))
+		_check(w.is_caught(6) and pace.distance_to(between) < 0.2,
+				"%s: each man's pace by his share of their Strengths, %d and %d: %s, they ran at %s" % [c[0], c[4], c[5], str(pace), str(ran)])
 		var at: Vector2 = him.pos
 		var apart: Vector2 = by.pos - at
 		var off := 0.0

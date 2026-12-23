@@ -100,7 +100,8 @@ extends RefCounted
 ## tackle_next_man_share of what the man before him did. The first go that works
 ## catches him ("tackle", by the tackler): neither of them goes anywhere of his own, whatever
 ## their minds want, until the ball leaves his hands. They go on together at the pace they had
-## between them as it landed, half of each man's, and pull up as quickly as a man does
+## between them as it landed, each man's counted by his share of their two Strengths, for the stronger
+## gives less when two bodies meet (BrainBodies, DIR-2026-12-21-STRENGTH), and pull up as quickly as a man does
 ## (BrainMovement.pull_up, DIR-2026-12-22-TURN): run down from behind, two or three metres; met
 ## head on, hardly at all. Men running into them still shove them. One that does
 ## not is a "broken_tackle" (for the minds only) and that man has no second go at him. Of the free
@@ -786,7 +787,7 @@ func _tackle() -> void:
 			caught_by = i
 			_caught_in_support = support
 			_caught_from = steps
-			_go_together((him.vel + (men[i]["move"] as BrainMovement).vel) * 0.5)
+			_go_together(((men[i]["move"] as BrainMovement).vel).lerp(him.vel, _strength[_holder] / (_strength[_holder] + _strength[i])))
 			happen("tackle", i)
 			if ball.bouncing:
 				_free_kick(i, _holder, "holding the ball")
