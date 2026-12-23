@@ -77,7 +77,8 @@ const HANDBALL_CLIPS := ["handball_jog_01"]
 ## "Approved for the game"; Oval3DAnim._film_tackle). On the MetaHuman skeleton, so private like the rest;
 ## without it that tackle plays an older take.
 const TACKLE_GLB := "res://assets/oval3d/tackle_clips.glb"
-const TACKLE_CLIPS := ["tackle_rundown_01_tackler", "tackle_rundown_01_tacklee"]
+const TACKLE_CLIPS := ["tackle_rundown_01_tackler", "tackle_rundown_01_tacklee",
+		"tackle_rundown_02_tackler", "tackle_rundown_02_tacklee"]
 ## An uncontested mark and a drop punt on the spot, in one take off film of Logan Morris, and its mirror for
 ## left-footers (director 22 Dec 2026: "uncontested mark, drop punt on the spot"). On every figure, but nothing
 ## in play chooses it yet. Private like the rest.
