@@ -281,6 +281,65 @@ static func badge(b: Node, code: String, bold := false) -> void:
 				l.add_theme_font_override("font", UiKit.BOLD)
 
 
+## A wide screen's page head: `stand` (where you are, large) at the page's left edge and its
+## `tabs` at the right one, `room` px across, centred beside the `gutter` the page's scroll
+## bar keeps. Two lines where one cannot hold both (a small window, large text).
+static func page_head(stand: Control, tabs: Control, room: float, gutter: float) -> MarginContainer:
+	var seat := MarginContainer.new()
+	seat.add_theme_constant_override("margin_right", int(gutter))
+	var head := BoxContainer.new()
+	head.name = "Head"
+	head.add_theme_constant_override("separation", UiKit.Space.SPREAD)
+	head.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	stand.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	tabs.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	head.add_child(stand)
+	head.add_child(tabs)
+	seat.add_child(head)
+	if head.get_combined_minimum_size().x > room:
+		head.vertical = true
+		head.add_theme_constant_override("separation", UiKit.GAP)
+	head.custom_minimum_size.x = room
+	return seat
+
+
+## A row of tabs that has to share `room` px (a phone): when their words and the kit's
+## padding do not fit, the padding gives way first, then the type steps down one size, so
+## every tab stays on screen and whole. False when even that does not fit. Measured from the
+## words themselves (the row is not on screen yet, so its own sizes are not settled).
+static func tighten(tabs: BoxContainer, room: float) -> bool:
+	for step in [[10, UiKit.BODY], [4, UiKit.BODY], [2, UiKit.SECONDARY]]:
+		var pad := int(step[0])
+		var fs := int(step[1])
+		var w := float(tabs.get_theme_constant("separation") * maxi(0, tabs.get_child_count() - 1))
+		for t in tabs.get_children():
+			w += wide((t as Button).text, fs) + 2.0 * pad
+		if w > room:
+			continue
+		for t in tabs.get_children():
+			for state in ["normal", "hover", "pressed", "hover_pressed", "focus"]:
+				var sb := (t as Button).get_theme_stylebox(state) as StyleBoxFlat
+				if sb != null:
+					sb.content_margin_left = pad
+					sb.content_margin_right = pad
+			UiKit.set_font_size(t as Button, fs)
+		return true
+	return false
+
+
+## Keeps a page's scroll bar in its gutter at all times, so a short page is not laid out
+## wider than a long one, and shows it only when there is more than the screen holds.
+static func quiet_bar(sc: ScrollContainer) -> void:
+	sc.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_ALWAYS
+	var bar := sc.get_v_scroll_bar()
+	var seen := func() -> void:
+		var more := bar.max_value > bar.page + 0.5
+		bar.self_modulate.a = 1.0 if more else 0.0
+		bar.mouse_filter = Control.MOUSE_FILTER_STOP if more else Control.MOUSE_FILTER_IGNORE
+	bar.changed.connect(seen)
+	seen.call()
+
+
 ## Weight for every label under a node.
 static func embolden(n: Node) -> void:
 	if n is Label:

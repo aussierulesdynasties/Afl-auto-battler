@@ -15,6 +15,7 @@ extends RefCounted
 ##   prep:clubs              the list of clubs to trade with
 ##   prep:measure            prints how wide the page's words are
 ##   prep:fits               prints how far each list on show goes past its window
+##   prep:tree/<node>/<n>    prints the sizes of that node and of what is in it, n levels down
 
 
 static func run(walk: SceneTree, state: String) -> void:
@@ -51,6 +52,12 @@ static func run(walk: SceneTree, state: String) -> void:
 			await _wait(walk, 8)
 		"measure": _measure()
 		"fits": _fits(walk)
+		"tree":
+			var top := walk.root.find_child(p[1], true, false) as Control
+			if top == null:
+				print("TREE no " + p[1])
+			else:
+				_tree(top, int(p[2]), 0)
 
 
 static func _wait(walk: SceneTree, n: int) -> void:
@@ -249,6 +256,18 @@ static func _fits(walk: SceneTree) -> void:
 		var inner := sc.get_child(0) as Control
 		print("FITS %s in %s: window %.0fx%.0f, words %.0f, over by %.0f" % [sc.name, sc.get_parent().name, sc.size.x, sc.size.y,
 				inner.size.y, inner.get_combined_minimum_size().y - sc.size.y])
+
+
+## A control's place, size and least size, then what is in it, `deep` levels down.
+static func _tree(c: Control, deep: int, at: int) -> void:
+	var said := str(c.get("text")).replace("\n", " / ").left(60) if c.get("text") != null else ""
+	print("TREE %s%s %s at %.0f,%.0f size %.0fx%.0f least %.0fx%.0f %s" % ["  ".repeat(at), c.name, c.get_class(), c.global_position.x, c.global_position.y,
+			c.size.x, c.size.y, c.get_combined_minimum_size().x, c.get_combined_minimum_size().y, said])
+	if deep <= 0:
+		return
+	for n in c.get_children():
+		if n is Control and (n as Control).visible:
+			_tree(n, deep - 1, at + 1)
 
 
 ## Our football money for the budget page: "tight" (coaches paid all we have, so nothing can be

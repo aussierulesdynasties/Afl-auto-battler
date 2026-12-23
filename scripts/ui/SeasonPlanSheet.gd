@@ -94,7 +94,7 @@ static func _build(host: Control, box: Dictionary, state: Dictionary, done: Call
 	var plans: BoxContainer = UiKit.hbox(UiKit.GAP) if wide else UiKit.vbox(UiKit.GAP)
 	plans.name = "SeasonPlans"
 	for key in Conditioning.PLANS:
-		plans.add_child(_plan_card(str(key), draft, open_now, level, not wide and UiKit.text_scale < 1.2, func():
+		plans.add_child(_plan_card(str(key), draft, open_now, level, not wide, func():
 			state["draft"] = str(key)
 			_build(host, box, state, done)))
 	body.add_child(plans)

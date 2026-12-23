@@ -382,10 +382,10 @@ static func _honours(host: Control, aw: Dictionary, sealed: bool) -> Control:
 
 
 ## One honour: its trophy at `side` px, what it is, its winner with his guernsey and club,
-## and his count (`n`; below 0, none is shown). A large trophy's words are a size up. A tap
-## opens his profile.
+## his count (`n`; below 0, none is shown) and what is said of him (`said`). A large trophy's
+## words are a size up. A tap opens his profile.
 static func _honour(host: Control, award: String, r: Dictionary, n: int, unit: String, art: String, lead: bool,
-		side: float) -> Button:
+		side: float, said := "") -> Button:
 	var id := str(r.get("id", ""))
 	var club := str(r.get("club", ""))
 	var known := GameDB.clubs.has(club)
@@ -424,6 +424,10 @@ static func _honour(host: Control, award: String, r: Dictionary, n: int, unit: S
 	UiKit.set_font_size(side_name, int(fs[2]))
 	his.add_child(side_name)
 	words.add_child(his)
+	if said != "":
+		var how := UiKit.lbl(said, UiKit.BODY)
+		how.name = "Said"
+		words.add_child(how)
 	if n >= 0:
 		var figs := UiKit.vbox(0)
 		figs.size_flags_vertical = Control.SIZE_SHRINK_CENTER

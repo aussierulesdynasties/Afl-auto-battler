@@ -13,6 +13,7 @@ extends RefCounted
 ##                       fan (a big win); <n> is how he stands with you, -2 to 2
 ##   pressall            prints how tall the answers page is for every question with a fourth answer
 ##   scenes/<on|off>     Settings' Scenes
+##   phone/<on|off>      stands in for a phone (its browser), so Settings shows what a phone has
 ##   interview           the appointment interview is still to be sat
 ##   merger/<what>       your list is over the season's spots: fit (Fitzroy's best have come across to the Bears),
 ##                       held (the same, one of the lowest rated talked round to play on), 1994 (no merger)
@@ -20,9 +21,11 @@ extends RefCounted
 ##   pick/<n>            the merger cut's Delist pressed on the n lowest rated who can go (all: as many as must)
 ##   type/<node>/<words> types into that field, _ for a space
 ##   seated              waits until the coach is seated and the question is up
+##   cover/<words>       holds the loading screen up with that line on it (cover/off takes it down)
 ##   splash              saves the boot splash: the ground and the board alone, on the splash's own colour
 ##   rects/<a>/<b>       prints where the named controls sit, for a gap or a target's size
 ##   tree/<a>            prints that control and all in it: place, size, least size, words
+##   scrolls/<word>      prints every scroll on the screen: how much it holds in how much room
 ##   note/<which>        the menu's line after a restore (restored) or a browser's refusal (storage)
 
 
@@ -72,6 +75,9 @@ static func run(walk: SceneTree, state: String) -> void:
 		"forge": _forge(gs, p[1])
 		"press": _press(gs, p[1], int(p[2]) if p.size() > 2 else 0)
 		"scenes": gs.set_vignettes_on(p[1] == "on")
+		"phone":
+			load("res://scripts/ui/Feel.gd").force_phone = p[1] == "on"
+			load("res://scripts/core/ScreenLayout.gd").force_web_phone = p[1] == "on"
 		"pressall": await _press_all(walk)
 		"merger": _merger(walk, p[1])
 		"pick": await _pick(walk, p[1])
@@ -92,10 +98,30 @@ static func run(walk: SceneTree, state: String) -> void:
 				await walk.process_frame
 			await _wait(walk, 8)
 		"splash": await _splash(walk)
+		"cover":
+			var over := walk.root.get_node("ScreenTransition")
+			if p[1] == "off":
+				over._done()
+			else:
+				over._fit()
+				over._mat.set_shader_parameter("base_color", UiKit.PANEL_ALT)
+				over._rect.visible = true
+				over._phase = over.Phase.HELD
+				over._set_factor(1.0)
+				over.show_line(p[1].replace("_", " "))
+				await _wait(walk, 45)
 		"rects":
 			for n in p.slice(1):
 				var c := walk.scene.find_child(n, true, false) as Control
 				print("RECT %s %s" % [n, c.get_global_rect() if c != null else "none"])
+		"scrolls":
+			for sc in walk.scene.find_children("*", "ScrollContainer", true, false):
+				var held := (sc as ScrollContainer).get_child(0) as Control
+				if (sc as Control).is_visible_in_tree() and held != null:
+					var by: float = held.size.y - (sc as Control).size.y
+					var name := str(sc.get_parent().name) + "/" + str(sc.name)
+					print("WALK SCROLL %s: %s holds %d in %d%s" % [p[1] if p.size() > 1 else "", name.right(40), held.size.y, (sc as Control).size.y,
+							" OVER BY %d" % by if by > 0.5 else ""])
 		"measure":
 			for sc in walk.scene.find_children("*", "ScrollContainer", true, false):
 				var kid := (sc as ScrollContainer).get_child(0) as Control

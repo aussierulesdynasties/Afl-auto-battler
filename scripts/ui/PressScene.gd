@@ -40,9 +40,9 @@ const ODDS_GAP := 3.0
 ## How strong the bar's green and red are under an answer: four of them share a page.
 const ODDS_INK := 0.85
 ## The width kept for an answer's odds beside what they are the odds of.
-const ODDS_W := 40
-## The icon before a fact, against its SECONDARY words.
-const MARK := 15
+const ODDS_W := 46
+## How much taller than its words the icon before a fact is.
+const MARK := 1
 ## The broadcasters' flags on the desk (MediaConferenceVignette draws the same five in this
 ## order), one for each journalist in MediaConference.JOURNALISTS' order.
 const FLAGS := [Color(0.75, 0.12, 0.12), Color(0.12, 0.3, 0.7), Color(0.9, 0.9, 0.9), Color(0.1, 0.55, 0.3), Color(0.95, 0.65, 0.1)]
@@ -55,6 +55,10 @@ var _root: VBoxContainer
 var _column: VBoxContainer
 ## The Skip button at the top.
 var _top_skip: Button
+## "Skip, say nothing", for once the answers are on the page.
+var _skip: Button
+## The clear space at the bar's left that balances the way out at its right.
+var _bar_pad: Control
 ## The scroll the column sits in.
 var _sheet: ScrollContainer
 ## True once an answer is given.
@@ -75,6 +79,14 @@ var _on_answers := false
 var _where: Label
 ## The question, larger over the room than over the answers.
 var _asked: Control
+## The facts on the answers, each [its row, its words, the width it may take, in bold or not], and
+## the size they are in: the text size on a wide window, the small one on a phone and wherever the
+## answers would not fit one page otherwise.
+var _facts_shown: Array = []
+## The size of the answers' facts.
+var _fact_size := UiKit.SECONDARY
+## How tall the page may be under the bar and the one who asks.
+var _page_room := 0.0
 
 
 ## This screen laid over `host` (full size, not routed); `closed` fires when it
@@ -119,6 +131,7 @@ func _build() -> void:
 	var vw := UiKit.view_width(self)
 	var vh := UiKit.view_height(self)
 	var wide := ScreenLayout.roomy(vw, vh)
+	_fact_size = UiKit.BODY if wide else UiKit.SECONDARY
 	_root.add_child(_bar())
 	var scene: MediaConferenceVignette = null
 	if wide:
@@ -154,11 +167,15 @@ func _build() -> void:
 		shown.append(_answer_go)
 	for it in shown:
 		(it as Control).visible = scene == null
-	if scene != null:
-		scene.ready_for_question.connect(func():
-			for it in shown:
-				if is_instance_valid(it):
-					(it as Control).visible = true)
+	if scene == null:
+		_fit_facts()
+		return
+	scene.ready_for_question.connect(func():
+		for it in shown:
+			if is_instance_valid(it):
+				(it as Control).visible = true
+		if _room_stage == null:
+			_fit_facts())
 
 
 ## A PC window (director's pick 2026-11-27, "B: room across the top"): the room a
@@ -196,12 +213,26 @@ func _wide_room() -> MediaConferenceVignette:
 	# The page at its own height under the band (it scrolls only if a question is
 	# ever taller than the window).
 	_sheet = UiKit.scroll(_column)
-	_sheet.size_flags_vertical = Control.SIZE_FILL if scene != null else Control.SIZE_EXPAND_FILL
+	_sheet.size_flags_vertical = Control.SIZE_FILL
+	if scene == null:
+		_root.add_child(_air(1.0))
 	_root.add_child(_sheet)
-	if scene != null:
-		_root.resized.connect(_fit_wide)
-		_column.minimum_size_changed.connect(_fit_wide)
+	if scene == null:
+		_root.add_child(_air(1.6))
+	_root.resized.connect(_fit_wide)
+	_column.minimum_size_changed.connect(_fit_wide)
 	return scene
+
+
+## Clear space that takes `share` of what a wide window without the room has left, so the question
+## and its answers stand towards the middle of it.
+func _air(share: float) -> Control:
+	var c := Control.new()
+	c.name = "Air"
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	c.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	c.size_flags_stretch_ratio = share
+	return c
 
 
 ## A phone (director's pick 2026-12-02, "A: room, then Answer"; ruling 41: a
@@ -242,7 +273,6 @@ func _show_answers(on: bool) -> void:
 	_on_answers = on
 	_room_stage.visible = not on
 	_answer_go.visible = not on
-	_top_skip.visible = not on
 	if _where != null:
 		_where.visible = not on
 	# Said in the room, and counted in every answer's odds: the answers need the page.
@@ -256,6 +286,23 @@ func _show_answers(on: bool) -> void:
 			(it as Control).visible = on
 	_sheet.scroll_vertical = 0
 	_fit_wide.call_deferred()
+	if on:
+		_fit_facts()
+
+
+## Puts the answers' facts in the small size where the text size would make their page scroll. The
+## page stays unseen for the one frame it takes to be laid out.
+func _fit_facts() -> void:
+	if _fact_size != UiKit.BODY:
+		return
+	_column.modulate.a = 0.0
+	get_tree().process_frame.connect(func():
+		_fit_wide()
+		if _column.get_combined_minimum_size().y > _page_room:
+			_fact_size = UiKit.SECONDARY
+			for f in _facts_shown:
+				_size_fact(f)
+		_column.modulate.a = 1.0, CONNECT_ONE_SHOT)
 
 
 ## The page under the room as tall as it needs (up to the window less the bar
@@ -269,10 +316,21 @@ func _fit_wide() -> void:
 		if not (c as Control).visible:
 			continue
 		shown += 1
-		if c != _sheet and c.name != "MediaConferenceStage":
+		if c != _sheet and not (c as Control).size_flags_vertical & Control.SIZE_EXPAND:
 			fixed += (c as Control).get_combined_minimum_size().y
 	var gaps := _root.get_theme_constant("separation") * float(maxi(shown - 1, 0))
-	_sheet.custom_minimum_size.y = minf(_column.get_combined_minimum_size().y, _root.size.y - fixed - gaps)
+	_page_room = _root.size.y - fixed - gaps
+	_sheet.custom_minimum_size.y = minf(_column.get_combined_minimum_size().y, _page_room)
+
+
+## One way out at a time in the bar: "Skip" over the room, "Skip, say nothing" once the answers are
+## on the page; and as much room at the bar's left, so a wide window's title stands in its middle.
+func _fit_bar() -> void:
+	if is_instance_valid(_skip) and _skip.get_parent() == _top_skip.get_parent():
+		_top_skip.visible = not _skip.visible
+	var wide := ScreenLayout.roomy(UiKit.view_width(self), UiKit.view_height(self))
+	_bar_pad.visible = wide
+	_bar_pad.custom_minimum_size.x = (_top_skip if _top_skip.visible else _skip).get_combined_minimum_size().x
 
 
 ## The screen's title, and Skip at its right (a word, not an arrow: it says what
@@ -284,6 +342,11 @@ func _bar() -> HBoxContainer:
 	_top_skip.pressed.connect(func(): handle_back())
 	var h := UiKit.top_bar("Press conference", false, _top_skip)
 	h.name = "MediaBar"
+	_bar_pad = Control.new()
+	_bar_pad.visible = false
+	_bar_pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	h.add_child(_bar_pad)
+	h.move_child(_bar_pad, 0)
 	return h
 
 
@@ -380,20 +443,20 @@ func _question(wide: bool) -> Array:
 		else:
 			_column.add_child(box)
 			shown.append(box)
-	var skip := UiKit.text_action("Skip, say nothing", UiKit.BODY if _room_stage == null else UiKit.SECONDARY)
-	skip.name = "MediaSkip"
-	if wide:
-		# Sized to its words.
-		skip.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	skip.pressed.connect(func():
+	var in_bar := wide or _room_stage != null
+	_skip = UiKit.text_action("Skip, say nothing", UiKit.SECONDARY if in_bar else UiKit.BODY)
+	_skip.name = "MediaSkip"
+	_skip.pressed.connect(func():
 		GameState.skip_media_conference()
 		_leave())
-	if _room_stage != null:
-		# The answers' own page: in the bar where the room's Skip was, so four answers fill the page.
-		_top_skip.get_parent().add_child(skip)
+	if in_bar:
+		# With the answers on the page: in the bar, where the room's Skip was.
+		_top_skip.get_parent().add_child(_skip)
+		_skip.visibility_changed.connect(_fit_bar)
+		_fit_bar()
 	else:
-		_column.add_child(skip)
-	shown.append(skip)
+		_column.add_child(_skip)
+	shown.append(_skip)
 	return shown
 
 
@@ -464,7 +527,7 @@ func _asker(pin: VBoxContainer, wide: bool) -> Button:
 			both.add_child(at)
 			row.add_child(both)
 		row.add_child(see)
-		var sl := UiKit.lbl(standing_effect_line(_journalist, v), UiKit.SMALL, UiKit.TEXT)
+		var sl := UiKit.lbl(standing_effect_line(_journalist, v), UiKit.BODY if wide else UiKit.SMALL, UiKit.TEXT)
 		sl.name = "MediaStanding"
 		sl.visible = sl.text != ""
 		pin.add_child(sl)
@@ -496,11 +559,16 @@ func _size_question() -> void:
 		fs = UiKit.NAME
 	elif _room_stage == null and not ScreenLayout.roomy(UiKit.view_width(self), UiKit.view_height(self)):
 		fs = UiKit.H2
-	if _asked is RichTextLabel:
-		UiKit.set_font_size(_asked, fs, "normal_font_size")
-		UiKit.set_font_size(_asked, fs, "bold_font_size")
+	_type_size(_asked, fs)
+
+
+## The size of a line of words, with names in it or without.
+static func _type_size(words: Control, fs: int) -> void:
+	if words is RichTextLabel:
+		UiKit.set_font_size(words, fs, "normal_font_size")
+		UiKit.set_font_size(words, fs, "bold_font_size")
 	else:
-		UiKit.set_font_size(_asked, fs)
+		UiKit.set_font_size(words, fs)
 
 
 ## One answer on a plate of its own: what you would say, the odds as its button's lower edge, split
@@ -552,12 +620,17 @@ func _answer_box(i: int, words: String, room: float, wide: bool) -> PanelContain
 		var way := UiKit.hbox(UiKit.Space.CLOSE)
 		way.name = "MediaAnswerWay_%d_%s" % [i, side]
 		way.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var fig := UiKit.figure("%d%%" % (chance if side == "a" else 100 - chance), UiKit.NAME,
-				UiKit.GOOD if side == "a" else UiKit.BAD)
+		# Its chance, a tick before the way that lands well and a cross before the one that does not.
+		var odds := UiKit.hbox(UiKit.Space.SNUG)
+		odds.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		odds.custom_minimum_size = Vector2(UiKit.px(ODDS_W), 0)
+		odds.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+		way.add_child(odds)
+		var well: bool = side == "a"
+		odds.add_child(Lands.new(well))
+		var fig := UiKit.figure("%d%%" % (chance if well else 100 - chance), UiKit.NAME, UiKit.GOOD if well else UiKit.BAD)
 		fig.name = "MediaAnswerOdds_%dFig_%s" % [i, side]
-		fig.custom_minimum_size = Vector2(UiKit.px(ODDS_W), 0)
-		fig.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-		way.add_child(fig)
+		odds.add_child(fig)
 		var said := way_words(str(parts.get(side, "")))
 		var does: Array = []
 		for k in said.size():
@@ -592,25 +665,38 @@ func _facts(node_name: String, facts: Array) -> HFlowContainer:
 func _fact(words: String, room: float, bold := false) -> HBoxContainer:
 	var h := UiKit.hbox(UiKit.Space.THIN)
 	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var mark: Array = [] if bold else mark_of(words)
-	if not mark.is_empty():
+	if not bold and not mark_of(words).is_empty():
 		var icon := TextureRect.new()
 		icon.name = "Icon"
-		icon.texture = StakeIcons.texture(str(mark[0]), UiKit.px(MARK), mark[1], UiParts.STAKE_STROKE)
-		icon.custom_minimum_size = Vector2.ONE * float(UiKit.px(MARK))
 		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		icon.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 		icon.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 		h.add_child(icon)
-		room -= icon.custom_minimum_size.x + UiKit.Space.THIN
-	var l := NameInk.label(words, _league_names(), UiKit.SECONDARY, UiKit.TEXT, bold)
+	var l := NameInk.label(words, _league_names(), _fact_size, UiKit.TEXT, bold)
 	l.name = "Words"
-	var type := UiKit.BOLD if bold else UiKit.FONT
-	var long := type.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.px(UiKit.SECONDARY)).x + 2.0
-	l.custom_minimum_size.x = ceilf(minf(long, room))
 	h.add_child(l)
+	_facts_shown.append([h, words, room, bold])
+	_size_fact(_facts_shown[-1])
 	return h
+
+
+## Sets one of `_facts_shown` in `_fact_size`: its icon a touch taller than its words, and the words
+## as wide as they are, up to the width it may take.
+func _size_fact(fact: Array) -> void:
+	var fs := UiKit.px(_fact_size)
+	var room := float(fact[2])
+	var icon := (fact[0] as Control).get_node_or_null("Icon") as TextureRect
+	if icon != null:
+		var mark := mark_of(str(fact[1]))
+		icon.texture = StakeIcons.texture(str(mark[0]), fs + MARK, mark[1], UiParts.STAKE_STROKE)
+		icon.custom_minimum_size = Vector2.ONE * float(fs + MARK)
+		room -= icon.custom_minimum_size.x + UiKit.Space.THIN
+	var l := (fact[0] as Control).get_node("Words") as Control
+	_type_size(l, _fact_size)
+	var type := UiKit.BOLD if fact[3] else UiKit.FONT
+	var long := type.get_string_size(str(fact[1]), HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + 2.0
+	l.custom_minimum_size.x = ceilf(minf(long, room))
 
 
 ## The icon and the ink of a fact by its words ([] for one that moves nothing, or only says what
@@ -746,7 +832,8 @@ func _answer(i: int) -> void:
 		_sheet.scroll_vertical = 0
 		for it in _answer_parts:
 			(it as Control).visible = false
-		_top_skip.visible = true
+	if is_instance_valid(_skip):
+		_skip.visible = false
 	if _top_skip != null and is_instance_valid(_top_skip):
 		# Gone once answered, its space kept so the title stays centred.
 		_top_skip.disabled = true
@@ -958,6 +1045,32 @@ class MicFlag extends Control:
 		var fs := UiKit.SECONDARY
 		var w := face.get_string_size(letters, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 		draw_string(face, Vector2(roundf(mid - w / 2.0), flag.position.y + 16.0), letters, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UiKit.readable_on(ink))
+
+
+## How an answer lands, before its chance: a tick when it lands well, a cross when it does not.
+class Lands extends Control:
+	## The mark's side.
+	const SIDE := 11
+	## True for the tick.
+	var well := true
+
+	func _init(lands_well: bool) -> void:
+		well = lands_well
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		custom_minimum_size = Vector2(UiKit.px(SIDE), UiKit.px(SIDE))
+		size_flags_vertical = Control.SIZE_FILL
+
+	func _draw() -> void:
+		var s := size.x
+		var y := roundf((size.y - s) / 2.0)
+		var thick := maxf(2.0, s * 0.2)
+		draw_set_transform(Vector2(0.0, y))
+		if well:
+			draw_polyline(PackedVector2Array([Vector2(0.04, 0.55) * s, Vector2(0.36, 0.88) * s, Vector2(0.96, 0.12) * s]),
+					UiKit.GOOD, thick, true)
+			return
+		for x in [0.1, 0.9]:
+			draw_line(Vector2(x, 0.1) * s, Vector2(1.0 - x, 0.9) * s, UiKit.BAD, thick, true)
 
 
 ## What a journalist thinks of you as five steps, Hostile at the left to Firm fan at the right, the

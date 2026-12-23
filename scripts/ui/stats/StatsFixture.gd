@@ -165,8 +165,9 @@ static func _ours(page: Dictionary) -> Dictionary:
 
 
 ## A round of your run: its number, the other club's guernsey, home or away, and the
-## score, yours first, on the result's colour. The round on show stands on a lighter
-## face over a rule in your ink; the next one to play says so.
+## score, yours first, on the result's colour, pointing up for a win and down for a loss.
+## The round on show stands on a lighter face over a rule in your ink; the next one to
+## play says so.
 static func _card(page: Dictionary, game: Dictionary, on: bool, next: bool) -> Button:
 	var b := UiParts.RowButton.new()
 	b.size_flags_horizontal = Control.SIZE_FILL
@@ -205,9 +206,11 @@ static func _card(page: Dictionary, game: Dictionary, on: bool, next: bool) -> B
 			var s: Array = res["score"]
 			var mine := int(s[0 if bool(game["home"]) else 1])
 			var theirs := int(s[1 if bool(game["home"]) else 0])
-			var p := _pill("%d-%d" % [mine, theirs], UiKit.MUTED if mine == theirs else UiKit.margin_colour(mine > theirs))
+			var p := _pill("%d-%d" % [mine, theirs], UiKit.MUTED if mine == theirs else UiKit.margin_colour(mine > theirs),
+					signi(mine - theirs))
 			p.name = "Result_%s" % ("D" if mine == theirs else ("W" if mine > theirs else "L"))
 			v.add_child(p)
+			b.tooltip_text += ": " + ("drew" if mine == theirs else "%s by %d" % ["won" if mine > theirs else "lost", absi(mine - theirs)])
 	_ignore(v)
 	return b
 
@@ -226,9 +229,14 @@ static func _mid(text: String, fs: int, ink: Color, bold := false) -> Label:
 	return l
 
 
-## A result's painted strip (the same face as a run of results' squares); with no
-## words it only keeps the place.
-static func _pill(text: String, ink: Color) -> PanelContainer:
+## The arrow on a result's pill: how wide and how tall.
+const ARROW := Vector2(10, 4)
+
+
+## A result's painted strip (the same face as a run of results' squares); with no words it
+## only keeps the place. `way` points it: up (1) for a win, down (-1) for a loss, so the
+## result does not rest on its colour alone.
+static func _pill(text: String, ink: Color, way := 0) -> PanelContainer:
 	var p := PanelContainer.new()
 	p.name = "Result"
 	var sb := StyleBoxFlat.new()
@@ -238,6 +246,12 @@ static func _pill(text: String, ink: Color) -> PanelContainer:
 	sb.content_margin_bottom = 1
 	p.add_theme_stylebox_override("panel", sb)
 	p.add_child(_mid(text, UiKit.FINE, ink.lerp(UiKit.TEXT, 0.78), true))
+	if way != 0:
+		p.draw.connect(func() -> void:
+			var y := 0.0 if way > 0 else p.size.y
+			var c := p.size.x / 2.0
+			p.draw_colored_polygon(PackedVector2Array([Vector2(c - ARROW.x / 2.0, y), Vector2(c, y - ARROW.y * way),
+					Vector2(c + ARROW.x / 2.0, y)]), ink))
 	return p
 
 

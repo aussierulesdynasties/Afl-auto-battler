@@ -91,8 +91,9 @@ func _pc_least() -> float:
 
 ## The most men across a band before the list would need a scroll.
 const PC_BAND_MAX := 6
-## A choice on a PC: a click target, not a thumb's.
+## A choice on a PC: a click target, not a thumb's; less in a short window.
 const PC_CHOICE_H := 40.0
+const PC_CHOICE_SHORT_H := 36.0
 ## The narrowest list column that still shows a man's position beside his name.
 const PC_POS_MIN_W := 200.0
 ## The narrowest list column that also shows where he stands (injured, omitted...).
@@ -524,7 +525,9 @@ func _pc_fill(grid: GridContainer) -> void:
 	var n := 3
 	while n < PC_BAND_MAX and _pc_band_lines(groups, n) > _pc_fit_rows:
 		n += 1
-	var colw := (_pc_area_w - float(UiKit.Space.LOOSE) * float(n - 1)) / float(n) if _pc_area_w > 0.0 else 300.0
+	# Five and six across, the names need the gaps' room more than the gaps do.
+	var air: int = UiKit.Space.LOOSE if n < 5 else UiKit.GAP
+	var colw := (_pc_area_w - float(air) * float(n - 1)) / float(n) if _pc_area_w > 0.0 else 300.0
 	var lines := _pc_band_lines(groups, n)
 	_pc_row_h = _pc_least()
 	if _pc_area_h > 0.0:
@@ -536,7 +539,7 @@ func _pc_fill(grid: GridContainer) -> void:
 		var band := GridContainer.new()
 		band.name = "Band_" + role
 		band.columns = n
-		band.add_theme_constant_override("h_separation", UiKit.Space.LOOSE)
+		band.add_theme_constant_override("h_separation", air)
 		band.add_theme_constant_override("v_separation", int(PC_ROW_SEP))
 		band.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		grid.add_child(band)
@@ -603,7 +606,8 @@ func _pc_item(it: Array, colw: float) -> Control:
 	var ovr := UiKit.line(("▲ " if rise.size() > 0 else "") + str(int(Rating.ovr(p))), UiKit.BODY,
 			UiKit.GOOD if rise.size() > 0 else UiKit.TEXT, true)
 	ovr.name = "Rating"
-	ovr.custom_minimum_size.x = 38
+	# Where nothing stands between the two, a long name runs up to the figure.
+	ovr.custom_minimum_size.x = 38 if colw >= PC_POS_MIN_W else 0
 	ovr.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	ovr.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	face.add_child(ovr)
@@ -1684,8 +1688,13 @@ func _focus_box(p: Dictionary, pc: bool, across := 2) -> Control:
 		var gains := GameState.set_player_plan(pid, key)
 		_notice = _spend_notice(gains, before, int(Rating.ovr(GameState.list_player(pid), 0)))
 		_build()
-	fv.add_child(_plan_picker(p, on_pick, across))
+	var kinds := _plan_picker(p, on_pick, across)
+	fv.add_child(kinds)
 	var learn := _learn_picker(p, on_pick, across)
+	if pc:
+		_pc_choices(kinds)
+		if learn != null:
+			_pc_choices(learn.find_child("PlayerLearn", true, false) as GridContainer)
 	if learn != null:
 		fv.add_child(UiKit.spacer(UiKit.Space.CLOSE))
 		fv.add_child(learn)
@@ -1693,6 +1702,37 @@ func _focus_box(p: Dictionary, pc: bool, across := 2) -> Control:
 			_scroll_to_learn = false
 			_bring_into_view.call_deferred(learn)
 	return fv
+
+
+## A PC's grid of choices: a pointer's height, and all of them on one row where their
+## words fit it.
+func _pc_choices(grid: GridContainer) -> void:
+	if grid == null:
+		return
+	var need := 0.0
+	for b: Button in grid.get_children():
+		var w := ceilf(b.get_theme_font("font").get_string_size(b.text, HORIZONTAL_ALIGNMENT_LEFT, -1,
+				b.get_theme_font_size("font_size")).x + b.get_theme_stylebox("normal").get_minimum_size().x) + 1.0
+		b.custom_minimum_size.y = _pc_choice_h()
+		b.set_meta("wide", w)
+		need += w
+	need += grid.get_theme_constant("h_separation") * (grid.get_child_count() - 1)
+	var most := grid.get_child_count()
+	var least := grid.columns
+	if most <= least:
+		return
+	grid.resized.connect(func() -> void:
+		var one := grid.size.x >= need
+		if one == (grid.columns == most):
+			return
+		grid.columns = most if one else least
+		for b: Button in grid.get_children():
+			b.custom_minimum_size.x = float(b.get_meta("wide")) if one else 0.0)
+
+
+## A choice's height on this PC's window.
+func _pc_choice_h() -> float:
+	return PC_CHOICE_SHORT_H if _short_pc() else PC_CHOICE_H
 
 
 ## What the reserves gave him last game, against a senior game. Null unless
@@ -1714,6 +1754,10 @@ func _stat_list(p: Dictionary) -> Array:
 		rows.append([str(row[0]), str(row[1]), GameState.stat_useful_for(p, str(row[0]))])
 	rows.sort_custom(func(a, b): return bool(a[2]) and not bool(b[2]))
 	return rows
+
+
+## What putting a third of his training into one stat costs him.
+const FOCUS_COST := "Each point on one stat costs more as it climbs. So his OVR grows more slowly than with no stat focus."
 
 
 ## One stat a season gets extra work (row 97, director 2026-11-06: "one stat
@@ -1772,11 +1816,12 @@ func _stat_focus_panel(p: Dictionary, across := 2, pc := false) -> Control:
 	var chosen := _focus_choice if _focus_choice != "" else current
 	v.add_child(UiParts.figure_choices("StatFocusPick", options, chosen, across, func(key: String):
 		_focus_choice = key
-		_build(), PC_CHOICE_H if pc else GRID_TOUCH))
+		_build(), _pc_choice_h() if pc else GRID_TOUCH))
+	var costs := FOCUS_COST.trim_suffix(".").split(". ")
 	var stakes := UiParts.stakes(
-			[["drill", "About a third of his training goes into it", "the rest goes into his development drills"]],
-			[["slow", "His OVR grows more slowly", "each point on one stat costs more as it climbs"],
-			["locked", "Locked in until the %d season" % (year + 1), ""]], pc or UiKit.text_scale < 1.2)
+			[["drill", "About a third of his training goes into it", "The rest goes into his development drills"]],
+			[["slow", costs[0], costs[1]],
+			["locked", "Locked in until the %d season" % (year + 1), ""]])
 	stakes.name = "StatFocusStakes"
 	var foot: BoxContainer = UiKit.hbox(UiKit.Space.WIDE) if pc else v
 	if pc:

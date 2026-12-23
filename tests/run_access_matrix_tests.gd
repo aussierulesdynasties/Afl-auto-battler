@@ -129,7 +129,6 @@ const HOOKS := {
 	# The inventory names this hook in its Gotchas, not among its eight screen-only files.
 	"scripts/core/ScreenTransition.gd::_input": "screen: swallows input while the screen cover is up",
 	"scripts/ui/FormationView.gd::_notification": "screen: resize",
-	"scripts/ui/Main.gd::_notification": "screen: resize",
 	"scripts/ui/MatchScene.gd::_notification": "screen: resize",
 	"scripts/ui/PagedRows.gd::_notification": "screen: resize",
 	"scripts/ui/PitchView.gd::_notification": "screen: resize",
@@ -649,6 +648,7 @@ func _op_016(col: String, row: String) -> void:
 	_check(line != null, "%s: Settings lists the earlier save" % row)
 	var why := "no earlier save line"
 	if line != null:
+		_check(await Sheets.turn_to(self, line) == "", "%s: a finger turns Settings to the saves" % row)
 		_db.pristine = true
 		why = await _tap(Sheets.restore_save(self, line))
 	await _settle(8)
@@ -661,6 +661,7 @@ func _op_016(col: String, row: String) -> void:
 func _op_017(col: String, row: String) -> void:
 	_check(await _to_hub(), "%s: the %s hub opens" % [row, col])
 	_check(await _tap(Hub.settings_button(self)) == "", "%s: a finger reaches Settings on the %s hub" % [row, col])
+	_check(await Sheets.turn_to(self, Sheets.options_delete(self, null, true)) == "", "%s: a finger turns Settings to the career" % row)
 	_check(await _tap(Sheets.options_delete(self, null, true)) == "", "%s: a finger reaches Delete career" % row)
 	_db.pristine = true
 	_check(await _tap(Sheets.options_delete_confirm(self, null, true)) == "", "%s: a finger reaches the confirm" % row)
@@ -929,6 +930,7 @@ func _test_blocking_rows() -> void:
 	var exp := Sheets.saves_export(self, null, true) as Button
 	var imp := Sheets.saves_import(self, null, true) as Button
 	var line := Sheets.earlier_save(self, 1, null, true)
+	_check(line != null and await Sheets.turn_to(self, line) == "", "%s: a finger turns Settings to the saves" % row)
 	var res: Button = Sheets.restore_save(self, line) as Button if line != null else null
 	_check(exp != null and imp != null and res != null, "%s: Back up, Load a backup and Restore are on the sheet" % row)
 	_check(exp != null and exp.disabled and imp != null and imp.disabled and res != null and res.disabled,
