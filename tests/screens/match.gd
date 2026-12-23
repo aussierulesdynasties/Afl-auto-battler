@@ -1173,6 +1173,22 @@ static func box_player_names(t: SceneTree, under: Node = null) -> Array:
 	return _all(t, "BoxPlayerName_*", "Label", under)
 
 
+## The club's name at the head of a side's players (`under` its box_column).
+static func box_club_name(t: SceneTree, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "ClubName", under, hidden)
+
+
+## A scorer's row from left to right: his name, the bar and the figure at its end ([] when a part is missing).
+static func box_player_parts(row: Node) -> Array:
+	var out: Array = []
+	for pattern in ["BoxPlayerName_*", "BoxPlayerBar", "BoxPlayerFigure_*"]:
+		var found := row.find_children(pattern, "Control", true, false)
+		if found.is_empty():
+			return []
+		out.append(found[0])
+	return out
+
+
 ## A line of the medical panel in the full-time summary (YourMedical_<i>).
 static func ft_medical_line(t: SceneTree, i: int, under: Node = null, hidden := false) -> Control:
 	return S.find(t, "YourMedical_%d" % i, under, hidden)
