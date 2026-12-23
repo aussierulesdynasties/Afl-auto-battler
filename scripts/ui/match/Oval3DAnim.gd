@@ -2179,6 +2179,39 @@ func ball_axis(i: int) -> Vector3:
 	return across.slerp(lean, w).normalized()
 
 
+## How man `i`'s hands have the ball while it is his, for a touch to move them and it as one (Oval3DBodies.holds): how much
+## each hand is on it, 0 to 1 (left, right), and how much of its fall to his boot is gone (z: 0 in his hands, 1 at his boot).
+## Carried, both are. In a kick or a handball one hand has it to the end (the guiding hand, the holding palm); the other
+## is on it while the palms are together (HELD_GAP..FREE_GAP), and a fist by the time it goes through it.
+func grip(i: int) -> Vector3:
+	var o: Dictionary = _once[i] if i >= 0 and i < _once.size() else {}
+	var kind := str(o.get("kind", ""))
+	if not kind in ["kick", "handball"]:
+		return Vector3(1.0, 1.0, 0.0)
+	var m: Dictionary = _moments[str(o["anim"])]
+	var limb := str(m["limb"])
+	var t := float(o["t"])
+	var c := float(o["touch"])
+	# (A handball's limb is the fist; a mark that runs on into one keeps the ball in the hand that met it.)
+	var left := limb == "ball_l" if kind == "kick" else (limb == "hand_r") == (str(m["kind"]) == "handball")
+	if kind == "kick":
+		if t >= c:
+			return Vector3(0.0, 0.0, 1.0)
+		if _film_ball.has(str(o["anim"])):
+			var f: Dictionary = _film_ball[str(o["anim"])]
+			var release := float(f["release"])
+			left = str(f["hand"]) == "hand_l"
+			if t >= release:
+				return Vector3(0.0, 0.0, (t - release) / maxf(c - release, 0.01))
+		elif o.has("drop"):
+			return Vector3(0.0, 0.0, clampf((_clock - float(o["drop_clock"])) / float(o["drop_span"]), 0.0, 1.0))
+	var palms := _palms(players[i])
+	var other := 1.0 - smoothstep(HELD_GAP, FREE_GAP, (palms[0] as Vector3).distance_to(palms[1]))
+	if kind == "handball":
+		other = maxf(other, clampf(1.0 - (c - t) / maxf(float(o.get("rate", 1.0)), 0.05) / BLEND, 0.0, 1.0))
+	return Vector3(1.0, other, 0.0) if left else Vector3(other, 1.0, 0.0)
+
+
 ## The man who has marked the ball before the director gives it to him (see _step_once): the
 ## ball is drawn in his hands. -1 when there is none.
 func caught() -> int:
