@@ -230,6 +230,21 @@ static func man_row(m: Dictionary) -> UiParts.RowButton:
 	return b
 
 
+## What the ground on an empty page is at the least, in px: what a short window leaves it at the largest text.
+const EMPTY_LEAST := 130.0
+
+
+## A page of the stats with nothing on it yet (`page`): the ground at dusk down to its foot, what
+## it waits for on the board (`sign`) and what will stand here and when on the turf (`says`).
+static func waiting(page: Control, sign: String, says: String, node: String) -> Control:
+	var v := UiParts.nothing_yet(sign, says, 0.0, node)
+	(v.get_node("DuskGround") as Control).custom_minimum_size.y = EMPTY_LEAST
+	for c: Control in [v, page]:
+		c.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	page.add_child(v)
+	return v
+
+
 ## Makes a man_row `tall` px where a wide screen's list has to fit its page: its air gives
 ## way, never its words.
 static func squeeze(b: UiParts.RowButton, tall: float) -> void:
@@ -265,6 +280,26 @@ static func two_lines(text: String, fs: int) -> float:
 	for i in range(1, all.size()):
 		least = minf(least, maxf(wide(" ".join(all.slice(0, i)), fs), wide(" ".join(all.slice(i)), fs)))
 	return ceilf(least)
+
+
+## Words that would leave one alone on their last row in `room` px, at type size `fs`, held just narrow
+## enough to bring another down to it. Unlike `balance` it leaves every other label as wide as it was, so
+## a column of them keeps one edge.
+static func company(l: Label, room: float, fs: int) -> void:
+	var set_as := TextParagraph.new()
+	set_as.add_string(l.text, l.get_theme_font("font"), UiKit.px(fs))
+	set_as.width = room
+	var rows := set_as.get_line_count()
+	var w := room
+	while rows > 1 and w > room * 0.6 and set_as.get_line_count() == rows:
+		var last := set_as.get_line_range(rows - 1)
+		if l.text.substr(last.x, last.y - last.x).strip_edges().contains(" "):
+			if w < room:
+				l.custom_minimum_size.x = w
+				l.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+			return
+		w -= 4.0
+		set_as.width = w
 
 
 ## Words that need more than one row in `room` px, at type size `fs`, set so that none stands

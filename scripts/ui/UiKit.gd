@@ -1033,7 +1033,7 @@ const CLUB_INKS := {
 	"CAR": ["#6B7CF2", "#F1EEE6"],  # navy lifted to blue, then white
 	"CANB": ["#4FA0F0", "#AA8B5C"],  # ocean blue lifted, then bronze lifted
 	"COL": ["#F1EEE6", "#F1EEE6"],  # black and white: plain text
-	"ESS": ["#EE5A66", "#F1EEE6"],  # red, then white
+	"ESS": ["#F6646E", "#F1EEE6"],  # red, a shade lighter than the pick (#EE5A66), which lifted to read on a card came within 8 of Melbourne's; then white
 	"FRE": ["#B48AF0", "#F1EEE6"],  # purple, then white
 	"GCS": ["#FF6A3D", "#FFDD00"],  # red, then gold
 	"GEE": ["#98C4F0", "#F1EEE6"],  # navy lifted to sky, then white
@@ -3228,6 +3228,7 @@ static func ladder_table(rows: Array, mine: String, width: float, limit := 0,
 	if finalists <= 0:
 		finalists = Season.FINALISTS
 	var v := vbox(0)
+	v.name = "ClubLadder"
 	var specs := ladder_specs(width, full)
 	var shown := rows.size() if limit <= 0 else mini(limit, rows.size())
 	# A fixed club column ends at the longest name it holds (plus a gutter), not
@@ -3259,6 +3260,18 @@ static func ladder_table(rows: Array, mine: String, width: float, limit := 0,
 		if i == cut and (shown > finalists or limit == finalists):
 			v.add_child(FinalsLine.new())
 	return v
+
+
+## Sets the height of a ladder's rows (ladder_table) so that all of it stands in `room`: never lower
+## than a line of its type, never taller than a phone's row.
+static func fit_ladder(table: Control, room: float) -> void:
+	var rows := table.get_children().filter(func(c): return c is HBoxContainer).slice(1)
+	for c in table.get_children():
+		if not rows.has(c):
+			room -= (c as Control).get_combined_minimum_size().y
+	var least := ceilf(BOLD.get_height(px(BODY))) + Space.THIN
+	for r: Control in rows:
+		r.custom_minimum_size.y = clampf(floorf(room / rows.size()), least, float(LADDER_ROWS[0]) * text_scale)
 
 
 ## The widest a fixed club column on the ladder may be.

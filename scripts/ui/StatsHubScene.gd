@@ -248,7 +248,9 @@ func _show_intro() -> void:
 		"Our season in one place. The ladder, every player's numbers, the award races and every match.",
 		"Pick a stat to rank the players or the clubs by it. Tap a player, a club or a match to open it.",
 	]:
-		v.add_child(UiParts.point(UiKit.lbl(line, UiKit.BODY)))
+		var l := UiKit.lbl(line, UiKit.BODY)
+		v.add_child(UiParts.point(l))
+		StatsSide.company(l, minf(520.0, UiKit.view_width(self) - 24.0) - 2.0 * UiKit.Space.COLUMN - UiKit.Space.PAD, UiKit.BODY)
 	GameState.set_setting("seen_season_stats_intro", true)
 	var ok := UiKit.btn("Got it", UiKit.NAME, true)
 	ok.name = "SeasonStatsIntroOk"

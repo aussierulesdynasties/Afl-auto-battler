@@ -938,12 +938,12 @@ func _test_former_rules() -> void:
 			"Former players: how he left, his role now and his best and fairests are what was kept")
 	if rows.size() < 2:
 		return
-	_check(FP.poster_line(rows[0], "Sam Walsh", "Carlton") == "Sam Walsh, 142 games for you, now Carlton's captain.",
+	_check(FP.poster_line(rows[0], "Sam Walsh", "Carlton") == "Sam Walsh, 142 games for us, now Carlton's captain.",
 			"Poster line with a role: %s" % FP.poster_line(rows[0], "Sam Walsh", "Carlton"))
-	_check(FP.poster_line(rows[1], "Jo Bloggs", "Carlton") == "Jo Bloggs, traded to Carlton last year, lines up against you.",
+	_check(FP.poster_line(rows[1], "Jo Bloggs", "Carlton") == "Jo Bloggs, traded to Carlton last year, lines up against us.",
 			"Poster line for last year's trade: %s" % FP.poster_line(rows[1], "Jo Bloggs", "Carlton"))
 	var older: Array = FP.against([short], "FRE", 2034, wrap)
-	_check(older.size() == 1 and FP.poster_line(older[0], "Jo Bloggs", "Carlton") == "Jo Bloggs, 12 games for you, now plays for Carlton.",
+	_check(older.size() == 1 and FP.poster_line(older[0], "Jo Bloggs", "Carlton") == "Jo Bloggs, 12 games for us, now plays for Carlton.",
 			"An older move is not called last year's")
 	_check(FP.report_line("Sam Walsh", 31, 1) == "Sam Walsh against his old side: 31 touches, 1 goal."
 			and FP.report_line("Sam Walsh", 12, 0) == "Sam Walsh against his old side: 12 touches, no goals.",
@@ -1008,7 +1008,7 @@ func _test_former_player() -> void:
 	_state.season_wrap = {"year": _state.season_year, "outs": [{"id": str(gone["id"]), "how": "delisted"},
 			{"id": str(never["id"]), "how": "delisted"}], "seen": true}
 	var gname: String = db.player_display_name(gone)
-	var want := "%s, 42 games for you, now plays for %s." % [gname, db.club_name(opp)]
+	var want := "%s, 42 games for us, now plays for %s." % [gname, db.club_name(opp)]
 	for sz in [Vector2i(390, 844), Vector2i(1280, 720)]:
 		var tag := "%dx%d" % [sz.x, sz.y]
 		root.size = sz
@@ -1040,7 +1040,7 @@ func _test_former_player() -> void:
 	# His role now leads: made their captain.
 	_state.captaincy[opp] = {"slots": [{"id": str(gone["id"]), "role": "captain"}], "since": _state.season_year}
 	var rows: Array = _state.former_players(opp)
-	_check(rows.size() == 1 and FP.poster_line(rows[0], gname, db.club_name(opp)) == "%s, 42 games for you, now %s's captain." % [gname, db.club_name(opp)],
+	_check(rows.size() == 1 and FP.poster_line(rows[0], gname, db.club_name(opp)) == "%s, 42 games for us, now %s's captain." % [gname, db.club_name(opp)],
 			"His captaincy at his new club is in the line")
 	# The match: the report line is there exactly when he played most of it or kicked one.
 	root.size = Vector2i(390, 844)
@@ -1110,7 +1110,7 @@ func _test_old_club_rules() -> void:
 	if rows.size() < 2:
 		return
 	_check(OC.line(rows[1], "Jack Gunston", "Carlton") == "Jack Gunston faces his old club: 100 games for Carlton."
-			and OC.line(rows[0], "Sam Walsh", "Fremantle") == "Sam Walsh faces his old club: 187 games for you.",
+			and OC.line(rows[0], "Sam Walsh", "Fremantle") == "Sam Walsh faces his old club: 187 games for us.",
 			"Old club lines: %s | %s" % [OC.line(rows[1], "Jack Gunston", "Carlton"), OC.line(rows[0], "Sam Walsh", "Fremantle")])
 	# That MatchSim never names OldClubLines is a static lint: tools/lint/boundaries.py.
 
@@ -1155,7 +1155,7 @@ func _test_old_club_preview() -> void:
 	var an: String = db.player_display_name(a)
 	var bn: String = db.player_display_name(b)
 	var tn: String = db.player_display_name(t)
-	var want := ["%s faces his old club: 151 games for you." % tn,
+	var want := ["%s faces his old club: 151 games for us." % tn,
 			"%s faces his old club: 100 games for %s." % [an, db.club_name(opp)]]
 	hub = await _open_hub()
 	current_scene = hub
@@ -1186,7 +1186,7 @@ func _test_old_club_preview() -> void:
 	hub = await _open_hub()
 	got = Hub.old_clubs(self, hub, true)
 	said = got.map(func(c): return _plain(c))
-	_check(said.size() == 3 and str(said[0]).ends_with("151 games for you.") and str(said[1]).ends_with("130 games for %s." % db.club_name(opp))
+	_check(said.size() == 3 and str(said[0]).ends_with("151 games for us.") and str(said[1]).ends_with("130 games for %s." % db.club_name(opp))
 			and str(said[2]).ends_with("120 games for %s." % db.club_name(opp)),
 			"At most three storylines, the most games first (%s)" % " | ".join(said))
 	hub.queue_free()

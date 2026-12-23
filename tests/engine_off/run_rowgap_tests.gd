@@ -179,10 +179,39 @@ func _test_match_sheets(size: Vector2i) -> void:
 			_stats_in_view(ft, "full time stats %dx%d" % [size.x, size.y])
 			await _turn_to_calls(scene)
 			_calls_in_view(ft, "full time, our calls %dx%d" % [size.x, size.y])
+			scene.set("_ft_tab", "stats")
+			scene.call("_render_ft")
+			await _settle(14)
 		else:
 			_phone_scorers(ft, "full time stats %dx%d" % [size.x, size.y])
+		await _player_table(ft, "full time player stats %dx%d" % [size.x, size.y])
 	scene.queue_free()
 	await _settle(4)
+
+
+## The player table, a tab away: a row a player, every name in full and no more than MAX_GAP from his
+## first figure.
+func _player_table(ft: Node, tag: String) -> void:
+	var tab := Match.stats_view(self, "players", ft, true) as Button
+	_check(tab != null, tag + ": the table is a tab away")
+	if tab == null:
+		return
+	tab.pressed.emit()
+	await _settle(14)
+	var table: Control = Match.player_stats(self, ft, true)
+	_check(table != null, tag + ": the table opens")
+	if table == null:
+		return
+	_audit(table, tag)
+	var rows: Array = Match.player_row_buttons(self, table)
+	var cut := []
+	for row in rows:
+		var who := (row as Node).find_child("PlayerName_*", true, false) as Label
+		# Its tooltip is the whole of it: the line itself shortens a name that has no room.
+		if who == null or who.text != who.tooltip_text \
+				or who.get_theme_font("font").get_string_size(who.text, HORIZONTAL_ALIGNMENT_LEFT, -1, who.get_theme_font_size("font_size")).x > who.size.x + 1.0:
+			cut.append(who.text if who != null else str(row.name))
+	_check(rows.size() >= 20 and cut.is_empty(), "%s: every one of %d names is whole (not: %s)" % [tag, rows.size(), str(cut)])
 
 
 ## Both clubs treated alike (director A1, 2026-10-14: club ink wherever a club or a player is

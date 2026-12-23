@@ -386,9 +386,9 @@ static func _in_card(c: Control, font: Font, fs: int, where: String) -> void:
 	if words == "":
 		return
 	var card: Node = c.get_parent()
-	while card != null and not (card is PanelContainer or card is BaseButton):
+	while card != null and not (card is PanelContainer or card is BaseButton or card is ScrollContainer):
 		card = card.get_parent()
-	if card == null:
+	if card == null or card is ScrollContainer:   # a page that scrolls: what is past its foot is on its way
 		return
 	var at: Rect2 = c.get_global_rect()
 	var ends := at.end.x

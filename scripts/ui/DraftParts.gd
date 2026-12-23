@@ -87,11 +87,12 @@ class Voice extends RefCounted:
 ## A line that takes the longest of its `choices` that fits, as the kit's own does
 ## (UiKit.fit_line), along with the rest of its list: see Voice.
 class SameLine extends UiKit.FitLine:
-	## Its list's voice.
+	## Its list's voice, or null for a line that speaks for itself.
 	var voice: Voice:
 		set(v):
 			voice = v
-			voice.changed.connect(_choose)
+			if voice != null:
+				voice.changed.connect(_choose)
 
 	func _notification(what: int) -> void:
 		if what == NOTIFICATION_PREDELETE and voice != null:
@@ -113,7 +114,8 @@ class SameLine extends UiKit.FitLine:
 		choices = all
 
 
-## UiKit.fit_line for a line of a list whose lines all say the same: `voice` is the list's.
+## UiKit.fit_line for a line of a list whose lines all say the same: `voice` is the list's (null: it
+## stands alone).
 static func same_line(voice: Voice, choices: PackedStringArray, fs := UiKit.BODY, ink := UiKit.AUTO_COLOUR, bold := false) -> SameLine:
 	var l := SameLine.new()
 	l.voice = voice
@@ -499,20 +501,33 @@ static func halves(first: String, second: String, fs: int, room: float) -> Strin
 
 
 ## Keeps each of `parts` of what a label says on one line wherever a line has room for it: a
-## man's name, a club's, a sentence. To be told again whenever the label says something new.
+## man's name, a club's, a sentence. A double-barrelled name at its end breaks at the hyphen all
+## the same, so it starts a line of its own where the words do not fit on one. To be told again
+## whenever the label says something new.
 static func hold(l: Label, parts: Array) -> void:
 	var told := l.has_meta("held")
 	l.set_meta("held", [l.text, parts])
 	var say := func() -> void:
 		var words := str((l.get_meta("held") as Array)[0])
 		for part in (l.get_meta("held") as Array)[1]:
-			if str(part) != "" and _line_wide(l, str(part)) <= l.size.x:
-				words = words.replace(str(part), bind(str(part)))
+			var one := str(part)
+			if one == "" or _line_wide(l, one) > l.size.x:
+				continue
+			var kept := bind(one)
+			words = words.replace(one, kept)
+			if one.contains("-") and words.ends_with(" " + kept) and _line_wide(l, words) > l.size.x:
+				words = words.trim_suffix(" " + kept) + "\n" + kept
 		if l.text != words:
 			l.text = words
 	if not told:
 		l.resized.connect(say)
 	say.call()
+
+
+## The last two words of what is said: held together (hold), they leave no word alone on a last
+## line.
+static func tail(words: String) -> String:
+	return " ".join(words.split(" ").slice(-2))
 
 
 ## How wide `words` are on one line of a label.
@@ -593,13 +608,13 @@ static func role_ink(p: Dictionary) -> Color:
 	return UiKit.ROLE_COLOUR.get(str(p.get("role", "")).split("/")[0], UiKit.TEXT)
 
 
-## Your club's ink for what suits your coach's game (draft fit): a red club (whose red stays
-## off text, club_name_colour) uses its second, so the mark still reads as yours and never as
-## white.
-static func fit_colour(club: String) -> Color:
-	var ink := UiKit.club_name_colour(UiKit.club_ink(club))
+## Your club's ink for what suits your coach's game (draft fit), on `surface` (a card by default): a
+## red club (whose red stays off text, club_name_colour) uses its second, so the mark still reads as
+## yours and never as white.
+static func fit_colour(club: String, surface := UiKit.AUTO_COLOUR) -> Color:
+	var ink := UiKit.club_name_colour(UiKit.club_ink(club, surface))
 	if ink == UiKit.TEXT:
-		ink = UiKit.club_name_colour(UiKit.club_ink_second(club))
+		ink = UiKit.club_name_colour(UiKit.club_ink_second(club, surface))
 	return ink
 
 
@@ -768,7 +783,9 @@ static func men_head(into: Container, title: String, words: String, figures: Con
 	v.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	head.add_child(v)
 	v.add_child(UiKit.sheet_title(title))
-	v.add_child(UiKit.lbl(words, UiKit.BODY, UiKit.TEXT))
+	var said := UiKit.lbl(words, UiKit.BODY, UiKit.TEXT)
+	hold(said, [tail(words)])
+	v.add_child(said)
 	if figures == null:
 		return
 	if wide:
