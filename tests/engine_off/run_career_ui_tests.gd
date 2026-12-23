@@ -2517,9 +2517,9 @@ func _test_menu_and_career() -> void:
 			"goals": [8, 19], "behinds": [13, 12]}, "FRE")
 	_check(gf_line.begins_with(_db.club_name("FRE")) and gf_line.contains("d.  " + _db.club_name("BRL")),
 			"Season review: the Grand Final winner comes first, home or away (%s)" % gf_line)
-	_check(review.summary_text("", false, "7th") == "You finished 7th.",
+	_check(review.summary_text("", false, "7th") == "We finished 7th.",
 			"Season review: no premiers gives only your finish, no blank club name")
-	_check(review.summary_text("FRE", false, "7th") == "%s take the flag. You finished 7th." % _db.club_name("FRE"),
+	_check(review.summary_text("FRE", false, "7th") == "%s take the flag. We finished 7th." % _db.club_name("FRE"),
 			"Season review: another club's flag names them and your finish")
 	_check(review.summary_text("FRE", true, "1st") == "Premiership!", "Season review: your flag says Premiership!")
 	# Bug-bash 4 (2026-11-10): every season fact is home-and-away, like the
@@ -2620,10 +2620,10 @@ func _test_menu_and_career() -> void:
 			"How we play says in a line that a plan costs something and buys an edge (P-63)")
 	_check(lp_rows.all(func(b): return (b as Button).size.y >= 44), "Each strength is a thumb-sized tap")
 	if not lp_rows.is_empty():
-		var detail: Label = lp.find_child("Detail_" + str((lp_rows[0] as Node).name).trim_prefix("Profile_"), true, false)
+		var detail: Control = lp.find_child("Detail_" + str((lp_rows[0] as Node).name).trim_prefix("Profile_"), true, false)
 		(lp_rows[0] as Button).emit_signal("pressed")
 		await _settle()
-		_check(detail != null and detail.visible and detail.text.contains("Leading it: "),
+		_check(detail != null and detail.visible and str(detail.get("text")).contains("Leading it: "),
 				"A tap says what the strength is and who leads it")
 	# Recent games: who is in and out of form, by name - no "his".
 	var form_box: Node = Coaching.form(self, null, true)
@@ -3532,7 +3532,7 @@ func _test_menu_and_career() -> void:
 	# The familiarity line states its percentages on purpose (row 125): a gate's numbers.
 	var fam_line: String = load("res://scripts/sim/TeamFamiliarity.gd").signing_line()
 	# So does the team rating: the ladder's number, to one decimal (row 177).
-	var rated := RegEx.create_from_string("Team rating [0-9.]+[.] On this list, [0-9.]+ in three years[.]").sub(_screen_text().replace(fam_line, ""), "", true)
+	var rated := RegEx.create_from_string("Team rating [0-9.]+[.](?: [|])? On this list, [0-9.]+ in three years[.]").sub(_screen_text().replace(fam_line, ""), "", true)
 	var no_money := RegEx.create_from_string("\\$[0-9][0-9.,]*[mk]?").sub(rated, "", true)
 	var leak := decimal.search(no_money)
 	_check(leak == null, "The trade screen shows no internal values (%s)" % (no_money.substr(maxi(0, leak.get_start() - 40), 80) if leak else ""))
@@ -5904,6 +5904,25 @@ func _test_rival_letter_taps() -> void:
 	var letter_was: Dictionary = moves.letter(_state).duplicate(true)
 	_check(_state.save_career(), "The career with the letter saves")
 	_router.stack = ["main"]
+	# On a PC it waits as a line that opens its sheet; Later puts it off.
+	root.size = Vector2i(1280, 720)
+	_router.go("hub")
+	await _settle()
+	var opens: Control = Hub.letter_line(self)
+	_check(opens != null and Hub.rival_letter_take(self) == null and not _screen_text().contains("National Draft")
+			and not _screen_text().contains("Trades & Contracts"),
+			"On a PC the letter is a line, and trades, contracts and the draft wait for his answer")
+	var said_no: String = await Tap.tap(opens)
+	await _settle()
+	var sheet: Control = Hub.letter_sheet(self)
+	_check(said_no == "" and sheet != null and Hub.rival_letter_risk(self, sheet) != null and Hub.rival_letter_stay(self, sheet) != null
+			and Hub.rival_letter_take(self, sheet) != null,
+			"Its sheet holds the offer, the risk and both answers (%s)" % said_no)
+	said_no = await Hub.letter_later(self)
+	await _settle()
+	_check(said_no == "" and Hub.letter_sheet(self) == null and Hub.letter_line(self) != null and moves.letter_open(_state),
+			"Later leaves it unanswered on the page (%s)" % said_no)
+	root.size = Vector2i(390, 844)
 	_router.go("hub")
 	await _settle()
 	var card: Control = Hub.rival_letter(self, null, true)

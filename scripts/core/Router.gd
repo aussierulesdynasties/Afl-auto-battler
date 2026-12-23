@@ -36,10 +36,10 @@ const SCENES := {
 ## the cover says what is coming before the work starts (Android pass,
 ## 2026-11-07: My list took 6-16 s on desktop with a frozen screen). Every
 ## line on the cover says what is happening now, in the same shape:
-## "Loading your list...", "Playing Round 7...", "Starting the new season...".
+## "Loading our list...", "Playing Round 7...", "Starting the new season...".
 const LINES := {
 	"draft": "Opening the draft room...",
-	"list": "Loading your list...",
+	"list": "Loading our list...",
 	"selection": "Loading the team...",
 	"offseason": "Opening the trade period...",
 	"season_review": "Looking back on the season...",

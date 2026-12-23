@@ -126,7 +126,7 @@ static func run(walk: SceneTree, state: String) -> void:
 			await _wait(walk, 6)
 			var f = walk.scene
 			var step = f._steps[f._page]
-			print("WALK BAY %s: wall %s%s, page needs %d in %d, foot %s" % [f._page, f._bay.size.round(), " slim" if f._bay.slim else "",
+			print("WALK BAY %s: wall %s%s, page needs %d in %d, foot %s" % [f._page, f._bay.size.round(), " gone" if not f._bay.visible else (" slim" if f._bay.slim else ""),
 					step.get_combined_minimum_size().y, f._scroll.size.y, f._low.size.round()])
 		"cover":
 			var over := walk.root.get_node("ScreenTransition")
@@ -140,6 +140,42 @@ static func run(walk: SceneTree, state: String) -> void:
 				over._set_factor(1.0)
 				over.show_line(p[1].replace("_", " "))
 				await _wait(walk, 45)
+		"newall":
+			# New career: how its steps share the window, and the most any page runs past its room whatever is picked.
+			await _wait(walk, 6)
+			var m = walk.scene
+			var worst := -9999.0
+			var at := ""
+			for page in m._step_pages():
+				m._show_step(page[0])
+				for start in ["redraft", "real"]:
+					for dare in ["none", "youth", "goal", "rebuild"]:
+						for yes in [true, false]:
+							for n in ["StartMode_" + start, "Challenge_" + dare, "Canberra_" + ("yes" if yes else "no"),
+									"ForgedClub_" + ("in" if yes else "out"), "Prospect_" + ("in" if yes else "out"),
+									"Tutorials_" + ("on" if yes else "off"), "Controversies_" + ("on" if yes else "off"),
+									"Supplements_" + ("on" if yes else "off")]:
+								var b = m._content.find_child(n, true, false)
+								# Not one of a question this start does not ask.
+								var up = b
+								while up != null and up.visible and not str(up.name).begins_with("Step_"):
+									up = up.get_parent()
+								if b != null and str(up.name).begins_with("Step_"):
+									b.pressed.emit()
+							await _wait(walk, 3)
+							var past: float = m._content.get_combined_minimum_size().y - m._page.size.y
+							if past > worst:
+								worst = past
+								at = "%s %s %s %s" % [page[0], start, dare, "yes" if yes else "no"]
+			m._show_step("league")
+			print("WALK NEW %s: %s, words %d, pages %s, worst %d at %s" % [p[1], "one page" if m._all_steps else ("two pages" if m._abreast else "turns"),
+					m._say_fs, m._step_pages(), worst, at])
+		"fs":
+			await _wait(walk, 4)
+			for n in p.slice(1):
+				var one := walk.scene.find_child(n, true, false) as Control
+				var words := one if one is Label or one is Button or one is RichTextLabel else (one.find_children("*", "Label", true, false)[0] if one != null else null) as Control
+				print("WALK FS %s %s" % [n, "none" if words == null else str(words.get_theme_font_size("normal_font_size" if words is RichTextLabel else "font_size"))])
 		"rects":
 			for n in p.slice(1):
 				var c := walk.scene.find_child(n, true, false) as Control
@@ -155,6 +191,12 @@ static func run(walk: SceneTree, state: String) -> void:
 			print("WALK CUTROWS %s: %d rows whole in %d..%d, card %s" % [p[1] if p.size() > 1 else "", whole, room.position.y, room.end.y,
 					"%d..%d, row %s" % [open.get_global_rect().position.y, open.get_global_rect().end.y, (open.get_parent().get_child(0) as Control).get_global_rect()] if open != null else "none"])
 		"line": print("WALK LINE %s" % p[1])
+		"asked":
+			# As Choose your club's Back leaves it: the next menu opens on the setup.
+			gs.new_career_setup_requested = true
+		"win":
+			walk.root.size = Vector2i(int(p[1]), int(p[2]))
+			await _wait(walk, 8)
 		"scrolls":
 			for sc in walk.scene.find_children("*", "ScrollContainer", true, false):
 				var held := (sc as ScrollContainer).get_child(0) as Control

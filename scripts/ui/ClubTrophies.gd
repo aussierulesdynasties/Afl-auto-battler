@@ -323,6 +323,9 @@ static func _club_honours(host: Control, seasons: Array, club: String, first: in
 	# What is not won yet keeps its place on the shelf.
 	if flags == 0:
 		var none := empty_place(premiership(tall, club, 0), tall, "No premierships yet.", "NoPremierships")
+		if wide:
+			# One row: on two its last word would stand alone.
+			(none.get_node("NoPremierships") as Label).custom_minimum_size.x = StatsSide.wide("No premierships yet.", UiKit.SECONDARY) + UiKit.Space.CLOSE
 		shelf.add_child(none)
 		shelf.move_child(none, 0)
 	if mine and minors == 0 and award_filter == "":
@@ -1331,6 +1334,7 @@ static func _sheet(host: Control, node: String, art: Control, tall: float, club:
 			body.add_child(row)
 			continue
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		StatsSide.balance(l, _sheet_w(host), UiKit.NAME, Control.SIZE_SHRINK_CENTER)
 		body.add_child(l)
 	var close := UiKit.btn("Close", UiKit.NAME)
 	close.name = "SheetClose"

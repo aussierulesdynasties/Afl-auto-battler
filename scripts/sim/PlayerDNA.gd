@@ -158,18 +158,27 @@ const LINE_WORDS := {"Ruck": "rucks", "Midfielder": "mids", "Gen. Forward": "for
 ## Example: Hugh Bond's dormant Lockdown: "Wakes when his ground ball gets in defensive 50 and one-on-ones lost in
 ## defence % (lower is better) rank in the top third of defenders over his last 3 seasons, with 22 games played."
 static func wake_line(p: Dictionary, d: Dictionary) -> String:
+	var wakes := wake_parts(p, d)
+	if wakes.is_empty():
+		return ""
+	var stats := str(wakes[0])
+	return "Wakes when his %s %s in the top third of %s over his last 3 seasons, with 22 games played." \
+			% [stats, "rank" if stats.contains(" and ") else "ranks", wakes[1]]
+
+
+## The two things that differ from one dormant DNA to the next in that rule: its stats and the line he
+## is ranked in ("mids"). [] where wake_line says nothing.
+static func wake_parts(p: Dictionary, d: Dictionary) -> Array:
 	var name := name_of(d)
 	if not dormant(d) or not WAKE_STATS.has(name):
-		return ""
+		return []
 	var line := Rating.apos_of(p)
 	if not (LINE_DNA.get(line, []) as Array).has(name):
 		for l in LINE_DNA:
 			if (LINE_DNA[l] as Array).has(name):
 				line = str(l)
 				break
-	var stats := str(WAKE_STATS[name])
-	return "Wakes when his %s %s in the top third of %s over his last 3 seasons, with 22 games played." \
-			% [stats, "rank" if stats.contains(" and ") else "ranks", LINE_WORDS.get(line, "his line")]
+	return [str(WAKE_STATS[name]), str(LINE_WORDS.get(line, "his line"))]
 
 
 ## The most DNA a player holds: "they can learn new dnas (max of 4)" (18 Dec 2026).

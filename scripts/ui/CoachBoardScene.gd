@@ -8,16 +8,30 @@ extends Control
 ## shows what he costs a season and what it leaves us (CoachOffer). A phone has them as cards
 ## down the page; a PC as a table that turns its pages. Reached from Staff.
 
+const Deal := preload("res://scripts/ui/DealParts.gd")
 const Parts := preload("res://scripts/ui/CoachParts.gd")
 const DraftParts := preload("res://scripts/ui/DraftParts.gd")
 const PagedRows := preload("res://scripts/ui/PagedRows.gd")
 
 ## A PC window under this height is a low one: its table takes narrower columns.
 const LOW := 640.0
-## The table's columns in a low window and a full one: a skill, his contract, Watch.
-const COLUMNS := [[84.0, 62.0, 96.0], [108.0, 76.0, 110.0]]
-## The words over the column of a skill whose own name is too long for it.
-const LONGEST_SKILL := 94.0
+## The table's columns in a low window and a full one: a skill, his contract, Watch, and the least
+## share of the rest that whether he would come has against his name (it holds the longest key).
+const COLUMNS := [[84.0, 62.0, 96.0, 1.25], [108.0, 76.0, 110.0, 1.1]]
+## The blocks a grade is drawn in, in the table and on a card.
+const BLOCK := Vector2(7, 9)
+## How many cards stand down a full PC's page: so few coaches are shown as cards beside the club's
+## stage, where a table of them would leave most of the page bare.
+const FEW := 4.0
+## The stage beside them, against their own width.
+const STAGE := 0.8
+## The tallest a table's line grows to where the coaches leave room under them.
+const LINE_MOST := 108.0
+
+## From how wide a window the table has room for what he knows best and what he is on.
+const MORE_AT := 1600.0
+## The widest a key to get him is in the table.
+const WAYS_MOST := 420.0
 
 ## The page's column.
 var _root: VBoxContainer
@@ -31,6 +45,8 @@ var _answer := ""
 var _wide := false
 ## 0 in a low PC window, 1 in a full one: which of COLUMNS the table takes.
 var _size := 1
+## How wide the table's columns of words are for the coaches in it (_measure).
+var _words_w := {}
 
 
 ## Back to the main menu with no season; otherwise builds the board over your club's backdrop.
@@ -64,19 +80,26 @@ func _build() -> void:
 	_root.add_child(UiKit.top_bar("Coach board", true))
 	_root.add_child(_head())
 	var list := GameState.coach_board(_filter)
-	if list.is_empty():
-		var none := UiKit.lbl("Tap Watch on a coach to keep him here." if _filter == "watch"
-				else "No coaches here right now.", UiKit.BODY, UiKit.TEXT)
+	if list.is_empty() and _filter == "watch":
+		var bare := UiParts.nothing_yet("Nobody watched yet", "Tap Watch on a coach to keep him here.", 0.0, "BoardEmpty")
+		bare.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		_root.add_child(bare)
+	elif list.is_empty():
+		var none := UiKit.lbl("No coaches here right now.", UiKit.BODY, UiKit.TEXT)
 		none.name = "BoardEmpty"
 		_root.add_child(none)
+	elif _wide and _size == 1 and _cards_tall(list) <= FEW:
+		_few(list)
 	elif _wide:
 		_table(list)
 	else:
 		var body := UiKit.vbox(UiKit.Space.CLOSE)
 		body.name = "BoardRows"
 		body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		# What a card has inside its edge and its clear space, beside the page's scroll bar.
+		var room := UiKit.view_width(self) - 24.0 - UiKit.SCROLL_RAIL - 4.0 - 2.0 * UiKit.Space.ROOM
 		for c in list:
-			body.add_child(_card(c))
+			body.add_child(_card(c, room))
 		_root.add_child(UiKit.scroll(body))
 		UiKit.restore_places(_root, places)
 
@@ -99,7 +122,7 @@ func _head() -> Control:
 		_build())
 	var v := UiKit.vbox(UiKit.GAP)
 	if _wide:
-		filters.custom_minimum_size.x = 480
+		filters.custom_minimum_size.x = 480 if _size == 1 else 420
 		var h := UiKit.hbox(UiKit.Space.GUTTER)
 		h.add_child(filters)
 		h.add_child(words)
@@ -124,14 +147,14 @@ func _edge(c: Dictionary) -> Color:
 	return UiKit.club_ink(club, UiKit.PANEL_ALT) if club != "" else UiKit.FAINT
 
 
-## His name over where he is.
-func _who(c: Dictionary) -> VBoxContainer:
+## His name over where he is, that at size `fs` and the name a step up from it.
+func _who(c: Dictionary, fs := UiKit.SECONDARY) -> VBoxContainer:
 	var v := UiKit.vbox(UiKit.Space.SLIM)
 	v.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	var n := UiKit.person_line(GameDB.player_display_name(c), UiKit.NAME)
+	var n := UiKit.person_line(GameDB.player_display_name(c), UiKit.H2 if fs > UiKit.SECONDARY else UiKit.NAME)
 	n.name = "Name"
 	v.add_child(n)
-	v.add_child(Parts.where(c, UiKit.PANEL_ALT))
+	v.add_child(Parts.where(c, UiKit.PANEL_ALT, fs))
 	return v
 
 
@@ -139,16 +162,18 @@ func _who(c: Dictionary) -> VBoxContainer:
 func _grade(c: Dictionary, key: String) -> HBoxContainer:
 	var h := UiKit.hbox(UiKit.Space.SNUG)
 	h.name = "Skill_" + key
-	h.add_child(Parts.steps(float(Coaches.skill(c, key)), UiKit.label_ink(), Vector2(7, 9)))
+	h.add_child(Parts.steps(float(Coaches.skill(c, key)), UiKit.label_ink(), BLOCK))
 	var w := UiKit.line(Coaches.grade(Coaches.skill(c, key)), UiKit.SECONDARY, UiKit.TEXT, true)
 	w.name = "Word"
 	h.add_child(w)
 	return h
 
 
-## Whether he would come to us, in the rules' own line.
-func _come(c: Dictionary) -> Label:
-	var come := UiKit.lbl(CoachBoard.come_line(c, GameState.my_club, GameState.season_year), UiKit.SECONDARY, UiKit.EMPH, true)
+## Whether he would come to us, in the rules' own line, at size `fs`; its last two words stay
+## together.
+func _come(c: Dictionary, fs := UiKit.SECONDARY) -> Label:
+	var said := CoachBoard.come_line(c, GameState.my_club, GameState.season_year)
+	var come := UiKit.lbl(said.replace(" with us", " with\u00a0us"), fs, UiKit.EMPH, true)
 	come.name = "BoardCome_" + str(c.get("cid", ""))
 	come.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	return come
@@ -159,7 +184,8 @@ func _watch(c: Dictionary) -> Button:
 	var cid := str(c.get("cid", ""))
 	var w := UiKit.btn("Watch", UiKit.SECONDARY)
 	w.name = "BoardWatch_" + cid
-	w.custom_minimum_size = Vector2(float(COLUMNS[_size][2]) if _wide else 100.0, 36 if _wide else 44)
+	var tall := 36.0 if _wide else 44.0
+	w.custom_minimum_size = Vector2(float(COLUMNS[_size][2]) if _wide else 100.0, tall)
 	w.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	var paint := func() -> void:
 		var on := CoachBoard.watched(GameState.coach(cid))
@@ -171,6 +197,7 @@ func _watch(c: Dictionary) -> Button:
 			var tick := w.get_node_or_null("ChoiceTick") as Control
 			if tick != null:
 				tick.visible = false
+		w.custom_minimum_size.y = tall
 	paint.call()
 	w.pressed.connect(func():
 		GameState.set_coach_watched(cid, not CoachBoard.watched(GameState.coach(cid)))
@@ -181,33 +208,29 @@ func _watch(c: Dictionary) -> Button:
 	return w
 
 
-## A coach on a phone: a card, all of it but its buttons the way to his profile.
-func _card(c: Dictionary) -> Control:
+## A coach as a card, all of it but its buttons the way to his profile. Its words have `room`
+## across.
+func _card(c: Dictionary, room: float) -> Control:
 	var cid := str(c.get("cid", ""))
-	var words := UiKit.vbox(UiKit.Space.THIN)
+	var fs := UiKit.BODY if _wide else UiKit.SECONDARY
+	var words := UiKit.vbox(UiKit.Space.CLOSE if _wide else UiKit.Space.THIN)
 	var top := UiKit.hbox(UiKit.Space.ROOM)
-	var who := _who(c)
+	var who := _who(c, fs)
 	who.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(who)
 	top.add_child(_watch(c))
 	words.add_child(top)
 	var under := UiKit.vbox(UiKit.Space.CLOSE)
-	var grades := UiKit.hbox(UiKit.GAP)
+	var grades := _grades(c, room)
 	grades.name = "BoardGrades_" + cid
-	for key in Coaches.SKILLS:
-		var cell := UiKit.vbox(UiKit.Space.SLIM)
-		cell.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		cell.add_child(UiKit.line(str(Coaches.SKILL_LABEL[key]), UiKit.FINE, UiKit.TEXT))
-		cell.add_child(_grade(c, key))
-		grades.add_child(cell)
 	under.add_child(grades)
 	var facts := UiKit.vbox(UiKit.Space.SLIM)
 	var term := CoachBoard.contract_line(c)
 	if term != "":
-		var t := UiKit.lbl(term, UiKit.SECONDARY, UiKit.TEXT)
+		var t := UiKit.lbl(term, fs, UiKit.TEXT)
 		t.name = "BoardContract_" + cid
 		facts.add_child(t)
-	facts.add_child(_come(c))
+	facts.add_child(_come(c, fs))
 	under.add_child(facts)
 	words.add_child(under)
 	var p := PanelContainer.new()
@@ -226,6 +249,29 @@ func _card(c: Dictionary) -> Control:
 		foot.add_child(ways)
 		v.add_child(foot)
 	return p
+
+
+## His grades on a card: the three side by side under their names, or a line each where `room`
+## is too narrow for that.
+func _grades(c: Dictionary, room: float) -> BoxContainer:
+	var need := 2.0 * UiKit.GAP
+	for key in Coaches.SKILLS:
+		need += _grade_room(key)
+	if need > room:
+		return Parts.grades(c, "", UiKit.label_ink())
+	var h := UiKit.hbox(UiKit.GAP)
+	for key in Coaches.SKILLS:
+		var cell := UiKit.vbox(UiKit.Space.SLIM)
+		cell.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		cell.add_child(UiKit.line(str(Coaches.SKILL_LABEL[key]), UiKit.FINE, UiKit.TEXT))
+		cell.add_child(_grade(c, key))
+		h.add_child(cell)
+	return h
+
+
+## The room a skill takes: its name over its longest grade.
+func _grade_room(key: String) -> float:
+	return maxf(Parts.words_w(str(Coaches.SKILL_LABEL[key]), UiKit.FINE), Parts.grade_w(BLOCK))
 
 
 ## The button a coach's row is: the way to his profile.
@@ -264,6 +310,8 @@ func _way(node: String, words: String, go: Callable) -> Button:
 	var b := UiKit.btn(words, UiKit.SECONDARY)
 	b.name = node
 	b.custom_minimum_size = Vector2(0, 36 if _wide else 44)
+	# The table's column holds its width whatever a key says: larger text wraps there.
+	b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	b.pressed.connect(go)
 	return b
 
@@ -277,32 +325,74 @@ func _sign(cid: String, job: String) -> void:
 
 # -- The table on a PC --------------------------------------------------------------------
 
+## A full PC's page of a few coaches, the ones you watch: each a card, beside our club's stage.
+func _few(list: Array) -> void:
+	var page := UiKit.hbox(UiKit.Space.GUTTER)
+	page.name = "BoardRows"
+	page.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var stage := UiParts.ClubStage.new(GameState.my_club, true)
+	stage.size_flags_stretch_ratio = STAGE
+	page.add_child(stage)
+	var cards := UiKit.vbox(UiKit.GAP)
+	cards.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	cards.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	page.add_child(cards)
+	var room := (UiKit.view_width(self) - 24.0 - UiKit.Space.GUTTER) / (1.0 + STAGE) - 4.0 - 2.0 * UiKit.Space.ROOM
+	for c in list:
+		cards.add_child(_card(c, room))
+	_root.add_child(page)
+
+
+## How much of a page these coaches take as cards, counted in cards at the standard text: one we
+## can go after takes two, and the answer over the list one.
+func _cards_tall(list: Array) -> float:
+	var tall := 0.0
+	for c in list:
+		var cid := str(c["cid"])
+		var open := not GameState.coach_sign_jobs(cid).is_empty() or not GameState.coach_approach_jobs(cid).is_empty() \
+				or GameState.coach_room_job(cid) != ""
+		tall += 2.0 if open else 1.0
+		if tall > FEW:
+			return tall
+	return tall * UiKit.text_scale + (1.0 if _answer != "" else 0.0)
+
+
 ## Every coach a line each under the columns' heads, as many as the window holds, and the
 ## buttons that turn the page.
 func _table(list: Array) -> void:
 	var cut: Array = COLUMNS[_size]
-	var head := UiKit.hbox(UiKit.Space.PAD)
+	_measure(list)
+	var head := UiKit.hbox(_between())
 	head.name = "BoardHeads"
 	var inside := MarginContainer.new()
 	inside.add_theme_constant_override("margin_left", UiKit.Space.LOOSE)
 	inside.add_theme_constant_override("margin_right", UiKit.Space.ROOM)
 	inside.add_child(head)
-	head.add_child(_cell(UiKit.line("Coach", UiKit.FINE, UiKit.TEXT), 0.0, 1.0))
+	head.add_child(_cell(UiKit.line("Coach", UiKit.FINE, UiKit.TEXT), _words_w["who"]))
 	for key in Coaches.SKILLS:
 		head.add_child(_cell(UiKit.line(str(Coaches.SKILL_LABEL[key]), UiKit.FINE, UiKit.TEXT), _skill_w(key)))
+	if _words_w.has("Specialty"):
+		head.add_child(_cell(UiKit.line("Specialty", UiKit.FINE, UiKit.TEXT), _words_w["Specialty"]))
 	head.add_child(_cell(UiKit.line("Contract", UiKit.FINE, UiKit.TEXT), float(cut[1])))
-	head.add_child(_cell(UiKit.line("Would he come?", UiKit.FINE, UiKit.TEXT), 0.0, 1.1))
+	if _words_w.has("Wage"):
+		head.add_child(_cell(UiKit.line("Wage", UiKit.FINE, UiKit.TEXT), _words_w["Wage"]))
+	head.add_child(_cell(UiKit.line("Would he come?", UiKit.FINE, UiKit.TEXT), 0.0, 1.0))
 	head.add_child(_cell(Control.new(), float(cut[2])))
 	_root.add_child(inside)
 	var rows := PagedRows.new()
 	rows.name = "BoardRows"
 	rows.gap = UiKit.Space.TIGHT
 	rows.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	# What the header, the filters and the heads leave, shared out where the coaches are few.
+	var each := minf((UiKit.view_height(self) - 160.0 * UiKit.text_scale) / list.size() - rows.gap, LINE_MOST)
 	for c in list:
-		rows.add_child(_line(c))
+		var line := _line(c)
+		line.custom_minimum_size.y = maxf(0.0, each)
+		rows.add_child(line)
 	_root.add_child(rows)
 	var pager := UiKit.hbox(UiKit.GAP)
 	pager.name = "BoardPager"
+	pager.visible = false   # until there is a page to turn to
 	pager.custom_minimum_size.y = DraftParts.PAGER
 	var info := UiKit.ellipsis("", UiKit.SECONDARY, UiKit.TEXT)
 	info.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -315,6 +405,7 @@ func _table(list: Array) -> void:
 	pager.add_child(on)
 	_root.add_child(pager)
 	rows.paged.connect(func():
+		pager.visible = rows.can_prev() or rows.can_next()
 		info.text = "%d to %d of %d" % [rows.first + 1, rows.first + rows.shown, rows.total]
 		back.disabled = not rows.can_prev()
 		on.disabled = not rows.can_next())
@@ -325,9 +416,35 @@ func _table(list: Array) -> void:
 			rows.prev_page())
 
 
-## How wide a skill's column is: its name over it must fit.
+## Measures the table's columns of words for the coaches in it: his name with his job has what the
+## longest needs, so that his grades stand beside it, and a very wide window has what he knows
+## best and what he is on too.
+func _measure(list: Array) -> void:
+	var cut: Array = COLUMNS[_size]
+	_words_w = {"who": 0.0}
+	if UiKit.view_width(self) >= MORE_AT:
+		_words_w = {"who": 0.0, "Specialty": Parts.words_w("Specialty", UiKit.FINE), "Wage": Parts.words_w("Wage", UiKit.FINE)}
+	for c in list:
+		_words_w["who"] = maxf(_words_w["who"], maxf(UiKit.mark_w(GameDB.player_display_name(c), UiKit.NAME),
+				UiKit.mark_w(Coaches.whereabouts(c)) + UiKit.Space.TIGHT))
+		if _words_w.has("Wage"):
+			_words_w["Specialty"] = maxf(_words_w["Specialty"], Parts.words_w(Parts.specialty(c), UiKit.SECONDARY))
+			_words_w["Wage"] = maxf(_words_w["Wage"], Parts.words_w(Parts.wage(c), UiKit.SECONDARY))
+	var room := UiKit.view_width(self) - 24.0 - UiKit.Space.LOOSE - UiKit.Space.ROOM - float(cut[1]) - float(cut[2]) - 6.0 * _between()
+	for key in Coaches.SKILLS:
+		room -= _skill_w(key)
+	_words_w["who"] = minf(_words_w["who"], floorf(room / (1.0 + float(cut[3]))))
+
+
+## How wide a skill's column is: its name over it and its longest grade must fit, so that every
+## line's columns stand under their heads.
 func _skill_w(key: String) -> float:
-	return maxf(float(COLUMNS[_size][0]), LONGEST_SKILL if key == "manage" else 0.0)
+	return maxf(float(COLUMNS[_size][0]), _grade_room(key))
+
+
+## The clear space between two columns.
+func _between() -> int:
+	return UiKit.GAP if _size == 0 and UiKit.text_scale > 1.0 else UiKit.Space.PAD
 
 
 ## `c` in a column of the table: `wide`, or a `share` of what the others leave.
@@ -345,21 +462,25 @@ func _line(c: Dictionary) -> Control:
 	var cid := str(c.get("cid", ""))
 	var b := _open_row(c)
 	b.dress(_edge(c), UiKit.AUTO_COLOUR, UiKit.Space.ROOM)
-	var row := UiKit.hbox(UiKit.Space.PAD)
-	row.add_child(_cell(_who(c), 0.0, 1.0))
+	var row := UiKit.hbox(_between())
+	row.add_child(_cell(_who(c), _words_w["who"]))
 	for key in Coaches.SKILLS:
 		row.add_child(_cell(_grade(c, key), _skill_w(key)))
+	if _words_w.has("Specialty"):
+		row.add_child(_cell(UiKit.line(Parts.specialty(c), UiKit.SECONDARY, UiKit.TEXT), _words_w["Specialty"]))
 	var term := CoachBoard.contract_line(c)
 	var t := UiKit.line("" if term == "" else "to %d" % int(c["contract_to"]), UiKit.SECONDARY, UiKit.TEXT)
 	t.name = "BoardContract_" + cid
 	t.tooltip_text = term
 	row.add_child(_cell(t, float(COLUMNS[_size][1])))
+	if _words_w.has("Wage"):
+		row.add_child(_cell(UiKit.line(Parts.wage(c), UiKit.SECONDARY, UiKit.TEXT), _words_w["Wage"]))
 	var last := UiKit.vbox(UiKit.Space.TIGHT)
 	last.add_child(_come(c))
 	var ways := _ways(c)
 	if ways != null:
 		last.add_child(ways)
-	row.add_child(_cell(last, 0.0, 1.1))
+	row.add_child(_cell(Deal.Capped.new(last, UiKit.px(WAYS_MOST)), 0.0, 1.0))
 	row.add_child(_cell(_watch(c), float(COLUMNS[_size][2])))
 	var p := Parts.keyed(b, row, UiKit.Space.LOOSE, UiKit.Space.ROOM, UiKit.Space.SNUG)
 	p.name = "BoardRow_" + cid
