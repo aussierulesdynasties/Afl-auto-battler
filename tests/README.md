@@ -204,6 +204,7 @@ More suites, A to Z (one line each from the suite's header comment):
 | `era_football` | Each season's football by era (Legacy L5): era rows, 2026 unchanged, 1990 and 2010 seasons play their own year |
 | `era_rules` | Legacy season rules by year (L4): list sizes, rookie list, Category B, free agency, mid-season draft, bench, sub |
 | `family` | Family ties in the bio (data/player_relations.csv): the profile and draft card lines, both directions |
+| `fend_off_clips` | The don't argues read off footage (assets/oval3d/fend_off_pairs.json): both men's clips on every player as filmed and on one clock, no tackle plays one, the palm is on the chest when the entry says, the ball stays in his hand |
 | `first_visit_intro` | First-visit intros on the main screens: each opens once, "Got it" closes it, tips off opens none |
 | `form_marks` | Form marks on Team selection: the three worst- and best-form players in the side |
 | `goal_run_moves` | A run of goals against you offers two football moves, each with gain and cost, neither called better |
