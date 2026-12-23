@@ -4,8 +4,7 @@ extends Control
 ## high-performance department delivers, week by week, over the whole year.
 ## Words, not numbers: Fresh above, Heavy below, the months along the bottom,
 ## the finals shaded, and a marker where the season is now.
-## Dotted is the plan; solid is what you get; the dot is where the season is. legend()
-## says which is which, with a sample of each.
+## Dotted is the plan; solid is what you get; the dot is where the season is.
 
 ## The left gutter's width (px).
 const GUTTER := 44.0       # the Fresh / Heavy words
@@ -56,7 +55,7 @@ func _draw() -> void:
 	var fine := UiKit.px(UiKit.FINE)
 	# The finals, shaded.
 	var fx := _x(Conditioning.FINALS_FIRST - 0.5)
-	draw_rect(Rect2(fx, TOP, size.x - fx, size.y - TOP - BOTTOM), Color(UiKit.TEXT, 0.12))
+	draw_rect(Rect2(fx, TOP, size.x - fx, size.y - TOP - BOTTOM), Color(UiKit.TEXT, 0.06))
 	# Level legs: the line Steady runs along.
 	draw_line(Vector2(GUTTER, _y(0.0)), Vector2(size.x, _y(0.0)), UiKit.LINE, 1.0)
 	draw_string(UiKit.FONT, Vector2(0, TOP + float(fine)), "Fresh",
@@ -79,85 +78,12 @@ func _draw() -> void:
 	for w in range(Conditioning.LAST_WEEK + 1):
 		planned.append(Vector2(_x(w), _y(Conditioning.planned(_rec, w))))
 		actual.append(Vector2(_x(w), _y(Conditioning.actual(_rec, w, _hp))))
-	_dotted(planned, UiKit.TEXT)
-	draw_polyline(actual, UiKit.label_ink(), 3.0, true)
-	# Now: a line with its word on a flag at the top, clear of the season line under it.
+	_dotted(planned, UiKit.MUTED)
+	draw_polyline(actual, UiKit.TEXT, 3.0, true)
+	# Now.
 	var nx := _x(_now)
-	draw_line(Vector2(nx, TOP), Vector2(nx, size.y - BOTTOM), Color(UiKit.TEXT, 0.5), 1.0)
-	var word := UiKit.BOLD.get_string_size("Now", HORIZONTAL_ALIGNMENT_LEFT, -1, fine)
-	var flag := Rect2(nx, TOP, word.x + 2.0 * UiKit.Space.TIGHT, word.y)
-	if flag.end.x > size.x:
-		flag.position.x = nx - flag.size.x
-	draw_rect(flag, UiKit.TEXT)
-	draw_string(UiKit.BOLD, Vector2(flag.position.x + UiKit.Space.TIGHT, flag.position.y + UiKit.BOLD.get_ascent(fine)), "Now",
-			HORIZONTAL_ALIGNMENT_LEFT, -1, fine, UiKit.INK)
+	draw_line(Vector2(nx, TOP), Vector2(nx, size.y - BOTTOM), Color(UiKit.TEXT, 0.35), 1.0)
 	draw_circle(actual[clampi(_now, 0, actual.size() - 1)], 5.0, UiKit.TEXT)
-
-
-## Which line is which: a sample of each beside its words, in a row that wraps.
-static func legend() -> HFlowContainer:
-	var flow := HFlowContainer.new()
-	flow.name = "SeasonLineLegend"
-	flow.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	flow.add_theme_constant_override("h_separation", UiKit.Space.COLUMN)
-	flow.add_theme_constant_override("v_separation", 0)
-	for k in [["plan", "Your plan"], ["legs", "The legs you get"], ["finals", "Finals"]]:
-		var one := UiKit.hbox(UiKit.Space.CLOSE)
-		one.add_child(Sample.new(str(k[0])))
-		one.add_child(UiKit.line(str(k[1]), UiKit.SECONDARY, UiKit.TEXT))
-		flow.add_child(one)
-	return flow
-
-
-## A sample of a line of the chart, for its legend: "plan" (dotted), "legs" (solid) or
-## "finals" (their shading).
-class Sample extends Control:
-	## Which one.
-	var kind := ""
-
-	func _init(p_kind := "") -> void:
-		kind = p_kind
-		custom_minimum_size = Vector2(24, 14)
-		size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		mouse_filter = Control.MOUSE_FILTER_IGNORE
-
-	func _draw() -> void:
-		var y := size.y / 2.0
-		match kind:
-			"plan":
-				draw_dashed_line(Vector2(0, y), Vector2(size.x, y), UiKit.TEXT, 2.0, 5.0)
-			"legs":
-				draw_line(Vector2(0, y), Vector2(size.x, y), UiKit.label_ink(), 3.0)
-			_:
-				draw_rect(Rect2(4, 0, size.x - 8, size.y), Color(UiKit.TEXT, 0.16))
-
-
-## A plan's own shape over a year, small, for the plan's card: level legs as a hairline,
-## the finals shaded, and the plan's line over them. Which plan peaks when, at a glance.
-class Shape extends Control:
-	## The plan drawn (Conditioning.PLANS).
-	var plan := ""
-
-	func _init(p_plan := "", least := Vector2(96, 30)) -> void:
-		plan = p_plan
-		name = "PlanShape"
-		custom_minimum_size = least
-		size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		mouse_filter = Control.MOUSE_FILTER_IGNORE
-
-	func _draw() -> void:
-		if size.x < 20.0:
-			return
-		var rec := {"changes": [[0, plan]]}
-		var at := func(w: float, c: float) -> Vector2:
-			return Vector2(size.x * w / float(Conditioning.LAST_WEEK), 2.0 + (size.y - 4.0) * (1.0 - c) / 1.6)
-		var fx: float = at.call(Conditioning.FINALS_FIRST - 0.5, 0.0).x
-		draw_rect(Rect2(fx, 0, size.x - fx, size.y), Color(UiKit.TEXT, 0.12))
-		draw_line(at.call(0.0, 0.0), at.call(float(Conditioning.LAST_WEEK), 0.0), UiKit.OUTLINE, 1.0)
-		var line := PackedVector2Array()
-		for w in range(Conditioning.LAST_WEEK + 1):
-			line.append(at.call(float(w), Conditioning.planned(rec, w)))
-		draw_polyline(line, UiKit.label_ink(), 2.5, true)
 
 
 ## Draws the points as a dashed line, dashed by distance along it.

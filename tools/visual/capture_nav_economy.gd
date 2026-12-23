@@ -40,6 +40,13 @@ func _scroll_to(scene: Node, target: Control, above := 70) -> void:
 	await _frames()
 
 
+func _scroll_end(node: Node) -> void:
+	for b in node.find_children("*", "ScrollContainer", true, false):
+		var box := b as ScrollContainer
+		box.scroll_vertical = 100000
+	await _frames()
+
+
 func _hub() -> Node:
 	var hub = load("res://scenes/HubScene.tscn").instantiate()
 	root.add_child(hub)
@@ -125,17 +132,13 @@ func _run() -> void:
 	await _shot("%s/nav_word_rule.png" % dir)
 	FW.close_open(hub)
 	await _frames(2)
-	# When I sim the week: the sheet, a page for each question (a full PC has all three on one).
+	# When I sim the week: the sheet, top and bottom.
 	state.set_sim_order("questions", "ask")
 	var sheet: Control = SOS.open(hub)
 	await _frames(8)
 	await _shot("%s/nav_orders_top.png" % dir)
-	for page in [["questions", "nav_orders_end"], ["press", "nav_orders_press"]]:
-		var tab := sheet.find_child("SimOrdersTab_" + str(page[0]), true, false) as Button
-		if tab != null:
-			tab.pressed.emit()
-		await _frames(4)
-		await _shot("%s/%s.png" % [dir, page[1]])
+	await _scroll_end(sheet)
+	await _shot("%s/nav_orders_end.png" % dir)
 	SOS.close_open(hub)
 	await _frames(2)
 	# A card waiting and "Ask me": Sim the week stops on it.

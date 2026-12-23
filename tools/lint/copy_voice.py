@@ -98,6 +98,7 @@ STATS_PASS = {
         "Back up writes your career to a file you keep, to move it to another device or keep it safe. Loading a backup or an earlier save keeps the career it replaces in the list below, so you can go back.",
     ]],
     "scripts/ui/ListScene.gd": [[
+        "Six defenders, six midfielders with the ruck, six forwards and five on the bench. Tap a guernsey.",
         "No rookies yet. The Rookie Draft and the mid-season rookie draft fill these spots.",
         "They have their own spots. They take no rookie list spot and don't count in the 44.",
         "The club's real 2026 list had %d. A club usually has %d spots for them.",
@@ -247,7 +248,7 @@ MATCH_NEW = [
     "\"What our calls did\"", "\"Our calls\"", "\"Our side\"", "\"Assistant's pick\"",
     "An even quarter. None of our calls shifted the margin by a point.", "Our tag on %s: %d disposal%s, %d goal%s.",
     "\"Back to our calls\"", "\"Our plan: \"", "\"Our best: %s\"", "\"Why we won\"", "\"Why we lost\"",
-    "\"Our calls by quarter\"", "Finish the match first. Skip to full time jumps ahead.",
+    "\"Our calls by quarter\"", "\"Our week\"", "Finish the match first. Skip to full time jumps ahead.",
 ]
 MATCH_OLD = [
     "a behind a little; it fades", "loose balls - never a guarantee", "can run away with it: the further ahead",
@@ -287,9 +288,10 @@ DRAFT_PASS = {
         "Our scouts' read. Each rating can be out as far as his OVR range.", "\"On our list\"", "\"Our list\"",
         "Every pick shows here, from all %d rival clubs too. The newest come first.", "\"Our pick\"",
         "Our list starts here.", "Take a player from the pool. Tap a position to find the cover we lack.",
-        "Our side so far, against the league", "Waiting for our next pick.",
-        "We're short of %s. Others will fill in.", "Our list is ready. Time for Round 1.",
+        "Our side so far, against the league", "Our club is highlighted.", "Waiting for our next pick.",
+        "We're short of %s.\\nOthers will fill in.", "Our list is ready.\\nTime for Round 1.",
         "We have passed: no more picks", "Our list is full: %s %s will pass", "We take no more players in this draft.",
+        "Each card shows the club's first pick in the %d National Draft.",
     ], ["part of the projection", "Your scouts' read", "\"On your list\"", "UiKit.heading(\"Your list\"",
         "Every selection appears here", "\"Your pick\"", "Your list starts here", "the cover you need",
         "\"Your side so far", "Highlighted club = you", "Waiting for your", "Others will have to fill in",
@@ -394,7 +396,7 @@ PROFILE_PASS = {
         "'s opinion of you sets how much a talk lifts him.\\nUnder %d, he may refuse to re-sign with us.",
         "Each point under adds %d%% to the odds he refuses.",
         "Out for %s with a %s injury.", "Injured. Out for %s.", "\"\\n\".join(state)",
-        "Development focus", "He runs %.1f km a game this season.",
+        "Development focus: %s", "He runs %.1f km a game this season.",
         "Only %d of his attributes are rated.", "Nickname, or leave it blank",
     ], ["The higher his opinion of you", "re-sign with you", "Injured: out", "\"Development: %s",
         "This season: %.1f km", "rated on record", "blank for none", "His opinion of you: %d out of 100", "%d%% he won't", "He won't re-sign with us"]],

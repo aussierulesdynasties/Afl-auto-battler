@@ -152,7 +152,7 @@ static func dismiss(gs) -> void:
 
 ## "Rounds 1 to 4" for the one-line link.
 static func link_text(r: Dictionary) -> String:
-	return "Training report, " + str(r.get("label", "")).replace("-", " to ").to_lower()
+	return "Training report, " + str(r.get("label", "")).replace("-", " to ").to_lower() + "  ›"
 
 
 ## Who can learn a new position now, by the rule the Training menu uses

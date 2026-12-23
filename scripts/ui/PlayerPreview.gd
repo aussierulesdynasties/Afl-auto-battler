@@ -16,10 +16,6 @@ const PROSPECT_KIT := {"design": "plain", "base": Color("#d6d2c8"), "pattern": C
 		"pattern2": Color("#2b2d33"), "shorts": Color("#2b2d33")}
 ## Room for the tallest prospect (metres from the turf to the top of the frame).
 const FRAME_M := 2.18
-## Close up: the least of him the frame is tall and wide, and the room over his head (metres).
-const CLOSE_M := 0.72
-const CLOSE_W := 1.3
-const OVER_M := 0.12
 ## The two figures' places across the frame (metres) and how far each is turned from
 ## square: front on (a touch to his right, so the hair's side shows), and from behind.
 const SPOTS := [Vector3(-0.42, 0.0, 0.0), Vector3(0.42, 0.0, 0.0)]
@@ -28,8 +24,6 @@ const TURN_DEG := [-18.0, 162.0]
 
 ## The form's spec, read every frame.
 var spec := {}
-## True to look at him from the chest up, for the pages that change his face and hair.
-var close := false
 ## The Oval3D that builds and holds the figures.
 var oval: Oval3D
 ## The two figures, front on and from behind.
@@ -137,8 +131,7 @@ static func _measure(node: Node3D) -> float:
 	return top if top > 1.0 else 1.85
 
 
-## Applies the spec, steps the idles and frames the camera for the panel's shape: both men whole, or
-## (`close`) their heads and chests.
+## Applies the spec, steps the idles and frames the camera for the panel's shape.
 func _process(delta: float) -> void:
 	_apply()
 	for p in figures:
@@ -146,10 +139,6 @@ func _process(delta: float) -> void:
 	# Framed for the tallest prospect, whatever the panel's shape: the whole frame's height
 	# is FRAME_M, the two men centred across it.
 	var aspect := size.x / maxf(1.0, size.y)
-	if close:
-		_camera.size = maxf(CLOSE_M, CLOSE_W / maxf(0.01, aspect))
-		_camera.position = Vector3(0.0, int(spec.get("height_cm", 184)) / 100.0 + OVER_M - _camera.size * 0.5, 6.0)
-		return
 	_camera.size = maxf(FRAME_M, 1.9 / maxf(0.01, aspect))
 	_camera.position = Vector3(0.0, _camera.size * 0.5 - 0.04, 6.0)
 

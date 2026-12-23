@@ -41,8 +41,8 @@ NEEDED = (
     "0123456789"
     "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz"
     ".,:;!?'\"()[]-/%$&+*#@_"
-    "’‘“”–—·…▲▼‹›→←"
-    "éèüöáíóúçÁÉÍÓÚ"
+    "’‘“”–—·…▲▼‹›"
+    "éèüöáíóç"
 )
 DIGITS = "0123456789"
 

@@ -568,18 +568,8 @@ static func sir_doug_after_bye(t: SceneTree, under: Node = null, hidden := false
 
 # --- Coach (StatsCoach) ------------------------------------------------------
 
-## Your record as the page shows it: what you won, lost and drew, then each figure under it
-## with its word: ["43-26-0", "3 Seasons", "1 Year in finals", "1 Premiership"].
-static func coach_record(t: SceneTree, under: Node = null, hidden := false) -> Array:
-	var board := S.find(t, "CoachRecord", under, hidden)
-	var out := []
-	var won := S.find(t, "CoachWonLost", board, hidden) as Label if board != null else null
-	if won != null:
-		out.append(won.text)
-	var strip := S.find(t, "CoachRecordStrip", board, hidden) if board != null else null
-	for value in strip.find_children("Value", "Label", true, false) if strip != null else []:
-		out.append("%s %s" % [(value as Label).text, (value.get_parent().get_node("Caption") as Label).text])
-	return out
+static func coach_record_line(t: SceneTree, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "CoachRecordLine", under, hidden)
 
 
 static func coach_record_empty(t: SceneTree, under: Node = null, hidden := false) -> Control:

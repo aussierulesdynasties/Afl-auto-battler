@@ -2,10 +2,9 @@ class_name PremiershipCeremony
 extends Control
 ## The premiership ceremony (director, 2026-11-25; design bible 161, row 170):
 ## the Grand Final's siren opens a stage in the premiers' colours before full
-## time. The final frame: the stripes with the cup, the club's ribbons and
-## that year's flag, a band across a phone or a stage down the left of a wide
-## screen; the guernsey; "Premiers" with the club's name under it; four facts
-## (the score, the Norm Smith, the captain, the club's history).
+## time. The final frame: the stripes band with the cup, the club's ribbons and
+## that year's flag; the guernsey crest; "Premiers" with the club's name under
+## it; four facts (the score, the Norm Smith, the captain, the club's history).
 ## Whoever wins the flag gets it, in their colours.
 ##
 ## His answers (2026-11-25): the cup comes first, then the legend's farewell,
@@ -26,45 +25,21 @@ signal done
 ## The full-time sheet's motion values: the flash and the shake are the same here.
 const FullTimeMotion := preload("res://scripts/ui/match/FullTimeMotion.gd")
 
-const MAX_W := 430.0        ## the column on a tall screen
+const MAX_W := 430.0        ## the column on a wide screen
 ## The margin round the column and above the button.
 const PAD := 16.0
 ## Continue's height.
 const BTN_H := 48.0
-const BAND_H := 236.0       ## the band as it was drawn: its cup and its flag scale with it
-## The smallest and the largest the band may be, for a short screen and a tall one.
+const BAND_H := 236.0       ## the band at full size; it scales down to fit
+## The smallest the band may shrink to on a short screen.
 const BAND_MIN := 150.0
-## The least the band goes down to, once the words have given up all they can.
-const BAND_LEAST := 84.0
-const BAND_MAX := 284.0
-## The cup and the flag side by side, at BAND_H.
-const PAIR_W := 303.5
-## From this width the stage stands at the left with the words beside it, as the medals' pages do
-## (AwardBeat): its share of the page's width, its edge's lean across a share of the height, the
-## floor the cup stands on, and the line along its edge.
-const SPLIT_W := 720.0
-const STAGE := 0.52
-const LEAN := 0.26
-const FLOOR := 0.86
-const RIM := 5.0
-## The most room the words and Continue take there, and the margin after them.
-const WORDS_W := 620.0
-const BTN_W := 528.0
-const SIDE := 40.0
-## The cup and the flag there, as shares of the height.
-const WIDE_CUP := 0.62
-const WIDE_FLAG := 0.54
 ## The cup's size.
 const CUP_H := 200.0
 ## The flag's size.
 const FLAG_H := 170.0
 const ROD_Y := 36.0         ## the flag's rod, in its art's 512 square
-## The guernsey's size: under the band, and on a wide stage's edge.
-const CREST := [64.0, 124.0]
-## The sizes the club's name may take, largest first.
-const CLUB_FS := [UiKit.RATING, UiKit.TITLE, UiKit.SCORE, UiKit.SECTION_HEAD, UiKit.NAME]
-## The room a fact's mark takes before it on a wide screen, and the mark.
-const MARK := Vector2(16.0, 6.0)
+## The crest's size.
+const CREST := 56.0
 const SW := 150.0           ## a stripe across (ClubBackdrop)
 const RUN := 0.55           ## the stripes' lean: across this share of the height
 const SWEEP_W := 120.0      ## the light, across
@@ -130,8 +105,6 @@ var _page: ColorRect
 var _stripes: ColorRect
 ## The stripes' shader material.
 var _mat: ShaderMaterial
-## The layer the stage's own lines are drawn on.
-var _rim: Control
 ## The layer the light is drawn on.
 var _sweep: Control
 ## The layer the impact's flash is drawn on.
@@ -140,7 +113,7 @@ var _flash: Control
 var _content: Control
 ## The year's "Grand Final" line at the top.
 var _eyebrow: Label
-## The layer that holds the cup and the flag.
+## The band holding the cup and the flag, scaled to fit.
 var _band: Control
 ## The cup, with the club's ribbons on it.
 var _trophy: Control
@@ -159,7 +132,7 @@ var _premiers: Label
 ## The club's name under it.
 var _club: Label
 ## The fact lines, in order.
-var _callouts: Array[Control] = []
+var _callouts: Array[Label] = []
 ## The Continue button.
 var _continue: Button
 ## The streamers while they play, else null.
@@ -182,12 +155,6 @@ var _flash_a := 0.0
 var _band_top := 0.0
 ## The band's bottom on screen.
 var _band_bottom := 0.0
-## Whether the stage stands at the left with the words beside it (SPLIT_W).
-var _split := false
-## Where that stage ends, across the top of the page.
-var _edge := 0.0
-## The heights the cup and the flag were made at.
-var _made := Vector2.ZERO
 ## True once the ceremony has been left.
 var _left := false
 
@@ -293,7 +260,7 @@ static func open(host: Control, f: Dictionary, opts := {}) -> PremiershipCeremon
 
 
 # --- The build ------------------------------------------------------------
-## Makes every piece: the page, the stripes, their lines, the light and flash layers, then the eyebrow, the crest, "Premiers", the club, the facts and Continue. The cup and the flag are made once their size is known (_stand).
+## Makes every piece: the page, the stripes, the light and flash layers, then the eyebrow, the cup and ribbons, the flag, the crest, "Premiers", the club, the facts and Continue.
 func _build() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	clip_contents = true
@@ -317,7 +284,6 @@ func _build() -> void:
 	_stripes.material = _mat
 	add_child(_stripes)
 	_stripes.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_rim = _layer("Rim", _draw_rim)
 	_sweep = _layer("Sweep", _draw_sweep)
 	_flash = _layer("Flash", _draw_flash)
 	_content = Control.new()
@@ -325,62 +291,22 @@ func _build() -> void:
 	_content.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_content)
 	_content.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_eyebrow = UiKit.line(str(_facts.get("eyebrow", "")), UiKit.SECONDARY, UiKit.MUTED, true)
+	_eyebrow.name = "CeremonyEyebrow"
 	_band = Control.new()
 	_band.name = "Band"
+	_band.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_content.add_child(_band)
-	_eyebrow = UiKit.line(str(_facts.get("eyebrow", "")), UiKit.BODY, UiKit.TEXT, true)
-	_eyebrow.name = "CeremonyEyebrow"
-	_content.add_child(_eyebrow)
-	_crest = Control.new()
-	_crest.name = "CeremonyCrest"
-	_content.add_child(_crest)
-	_premiers = UiKit.figure("Premiers", UiKit.HERO, UiKit.TEXT)
-	_premiers.name = "CeremonyPremiers"
-	_content.add_child(_premiers)
-	_club = UiKit.figure(GameDB.club_name(_premier), CLUB_FS[0], UiKit.club_name_colour(UiKit.club_ink(_premier)))
-	_club.name = "CeremonyClub"
-	_content.add_child(_club)
-	var names := {} if GameState.season == null else \
-			NameInk.from_lists(GameState.season.lists, [_premier, str(_facts.get("loser", ""))])
-	for s in _facts.get("callouts", []):
-		# The score is the fact that matters most.
-		var l := NameInk.label(str(s), names, UiKit.BODY, UiKit.TEXT, _callouts.is_empty())
-		l.name = "CeremonyCallout%d" % _callouts.size()
-		var mark := ColorRect.new()
-		mark.name = "Mark"
-		mark.color = UiKit.club_ink(_premier)
-		mark.size = Vector2(MARK.y, MARK.y)
-		l.add_child(mark)
-		_content.add_child(l)
-		_callouts.append(l)
-	_quiet(_content)
-	_continue = UiKit.btn("Continue", UiKit.NAME, true)
-	_continue.name = "CeremonyContinue"
-	_continue.mouse_filter = Control.MOUSE_FILTER_STOP
-	UiKit.feel(_continue, "main")
-	_continue.pressed.connect(finish_now)
-	add_child(_continue)
-
-
-## The cup with the club's ribbons and the year's flag, made `cup` and `flag` px high: sharp at
-## whatever size the stage has room for. True when they replace older ones.
-func _stand(cup: float, flag: float) -> bool:
-	if _made.is_equal_approx(Vector2(cup, flag)):
-		return false
-	var again := _made != Vector2.ZERO
-	_made = Vector2(cup, flag)
-	UiKit.clear(_band)
-	_tint = null
-	_trophy = FinalsBracket._cup(cup)
+	_trophy = FinalsBracket._cup(CUP_H)
 	_trophy.name = "CeremonyCup"
-	var rib := FinalsBracket._ribbons(_premier, cup)
+	var rib := FinalsBracket._ribbons(_premier, CUP_H)
 	if rib != null:
 		_trophy.add_child(rib)
 		var rib_art := rib.find_child("Art_premiership_ribbons", true, false) as CanvasItem
 		if rib_art != null:
 			_tint = rib_art.material as ShaderMaterial
 	_band.add_child(_trophy)
-	_flag = HonoursArt.view("premiership_flag", flag, _premier, int(_facts.get("year", 0)), "Premiership flag")
+	_flag = HonoursArt.view("premiership_flag", FLAG_H, _premier, int(_facts.get("year", 0)), "Premiership flag")
 	_flag.name = "CeremonyFlag"
 	_flag_art = _flag.find_child("Art_premiership_flag", true, false) as Control
 	_year = _flag.find_child("Year", true, false) as Control
@@ -388,11 +314,35 @@ func _stand(cup: float, flag: float) -> bool:
 	for slot in [_trophy, _flag]:
 		(slot as Control).size = (slot as Control).custom_minimum_size
 	if _flag_art != null:
-		_flag_art.pivot_offset = Vector2(_flag_art.size.x / 2.0, ROD_Y * flag / 512.0)
+		_flag_art.pivot_offset = Vector2(_flag_art.size.x / 2.0, ROD_Y * FLAG_H / 512.0)
 	if _year != null:
 		_year.pivot_offset = _year.size / 2.0
-	_quiet(_band)
-	return again
+	_content.add_child(_eyebrow)
+	_crest = UiKit.club_marker(_premier, CREST)
+	_crest.name = "CeremonyCrest"
+	_content.add_child(_crest)
+	_premiers = UiKit.figure("Premiers", UiKit.HERO, UiKit.TEXT)
+	_premiers.name = "CeremonyPremiers"
+	_content.add_child(_premiers)
+	_club = UiKit.line(GameDB.club_name(_premier), UiKit.H1, UiKit.club_name_colour(UiKit.club_ink(_premier)), true)
+	_club.name = "CeremonyClub"
+	_content.add_child(_club)
+	var i := 0
+	for s in _facts.get("callouts", []):
+		var l := UiKit.lbl(str(s), UiKit.BODY, UiKit.TEXT)
+		l.name = "CeremonyCallout%d" % i
+		_content.add_child(l)
+		_callouts.append(l)
+		i += 1
+	for l in [_eyebrow, _premiers, _club] + _callouts:
+		(l as Label).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_quiet(_content)
+	_continue = UiKit.btn("Continue", UiKit.NAME, true)
+	_continue.name = "CeremonyContinue"
+	_continue.mouse_filter = Control.MOUSE_FILTER_STOP
+	UiKit.feel(_continue, "main")
+	_continue.pressed.connect(finish_now)
+	add_child(_continue)
 
 
 ## A full-size layer named `n` that takes no touch and draws with `painter`.
@@ -419,172 +369,63 @@ func _items() -> Array:
 	return [_eyebrow, _trophy, _flag, _crest, _premiers, _club] + _callouts
 
 
-# --- The layout (one screen, no scroll) ------------------------------------
-## Lays it out on one screen, for a phone or a wide one. When that makes a new cup and flag while it plays (the window turned or was resized), it goes to the final frame.
+# --- The layout (one phone screen, no scroll) ------------------------------
+## Lays it out on one screen: Continue at the foot, then the column centred above it, the band as big as the room leaves (BAND_MIN to BAND_H), the cup and the flag side by side in it.
 func _layout() -> void:
 	if _content == null or size.x <= 0.0 or size.y <= 0.0:
 		return
-	_split = size.x >= SPLIT_W
-	var again := _layout_wide() if _split else _layout_tall()
-	_apply_stripes()
-	_sweep.queue_redraw()
-	_rim.queue_redraw()
-	if again:
-		_rest()
-
-
-## A tall screen: Continue at the foot, then the column centred above it, the band as big as the room leaves (BAND_MIN to BAND_MAX), the cup and the flag side by side in it.
-## Where the words are long for the screen, the guernsey goes beside "Premiers", then the facts go a step smaller, before the band gives up more.
-func _layout_tall() -> bool:
 	var w := size.x
 	var h := size.y
-	var safe := _safe()
 	var cw := minf(w, MAX_W) - 2.0 * PAD
 	var cx := (w - cw) / 2.0
-	_continue.position = Vector2(cx, h - safe.y - PAD - BTN_H)
+	_continue.position = Vector2(cx, h - PAD - BTN_H)
 	_continue.size = Vector2(cw, BTN_H)
-	var avail := h - safe.x - safe.y - 3.0 * PAD - BTN_H
-	_put_crest(CREST[0])
-	var beside := false
-	var fixed := 0.0
-	for way: Array in [[false, UiKit.BODY], [true, UiKit.BODY], [true, UiKit.SECONDARY]]:
-		beside = way[0]
-		fixed = _dress(cw, HORIZONTAL_ALIGNMENT_CENTER, way[1]) + UiKit.Space.CLOSE * maxf(0.0, _callouts.size() - 1.0)
-		fixed += _eyebrow.size.y + UiKit.Space.CLOSE + UiKit.Space.ROOM + _club.size.y + UiKit.Space.PAD
-		fixed += maxf(_crest.size.y, _premiers.size.y) if beside \
-				else _crest.size.y + UiKit.Space.TIGHT + _premiers.size.y
-		if avail - fixed >= BAND_MIN:
-			break
-	var most := minf(BAND_MAX, BAND_H * (w - UiKit.Space.GUTTER) / PAIR_W)
-	var bh := clampf(avail - fixed, BAND_LEAST, maxf(BAND_MIN, most))
-	var y := safe.x + PAD + maxf(0.0, (avail - fixed - bh) / 2.0)
+	var avail := h - 3.0 * PAD - BTN_H
+	var eh := _fit(_eyebrow, cw)
+	var ph := _fit(_premiers, cw)
+	var nh := _fit(_club, cw)
+	var ch := 0.0
+	for l in _callouts:
+		ch += _fit(l, cw)
+	ch += 6.0 * maxf(0.0, _callouts.size() - 1.0)
+	var fixed := eh + 6.0 + 10.0 + CREST + 4.0 + ph + nh + 12.0 + ch
+	var bh := clampf(avail - fixed, BAND_MIN, BAND_H)
+	var y := PAD + maxf(0.0, (avail - fixed - bh) / 2.0)
 	_base(_eyebrow, Vector2(cx, y))
-	y += _eyebrow.size.y + UiKit.Space.CLOSE
+	y += eh + 6.0
+	var k := bh / BAND_H
+	_band.size = Vector2(w, BAND_H)
+	_band.pivot_offset = Vector2(w / 2.0, 0.0)
+	_band.scale = Vector2(k, k)
+	_band.position = Vector2(0.0, y)
 	_band_top = y
 	_band_bottom = y + bh
+	y += bh + 10.0
+	_crest.size = Vector2(CREST, CREST)
+	_base(_crest, Vector2((w - CREST) / 2.0, y))
+	y += CREST + 4.0
+	_base(_premiers, Vector2(cx, y))
+	y += ph
+	_base(_club, Vector2(cx, y))
+	y += nh + 12.0
+	for l in _callouts:
+		_base(l, Vector2(cx, y))
+		y += l.size.y + 6.0
 	# The cup and the flag side by side, tops level (the pennant hangs from its
 	# rod): the cup's picture is 160 wide in its 200 slot, the flag's 127.5 in
 	# its 170, 16 apart.
-	var k := bh / BAND_H
-	var again := _stand(CUP_H * k, FLAG_H * k)
-	var left := (w - PAIR_W * k) / 2.0
-	_base(_trophy, Vector2(left - 20.0 * k, y + 18.0 * k))
-	_base(_flag, Vector2(left + 154.75 * k, y + 21.0 * k))
-	y += bh + UiKit.Space.ROOM
-	if beside:
-		_premiers.size.x = _premiers.get_minimum_size().x
-		var row := maxf(_crest.size.y, _premiers.size.y)
-		var from := (w - _crest.size.x - UiKit.Space.PAD - _premiers.size.x) / 2.0
-		_base(_crest, Vector2(from, y + (row - _crest.size.y) / 2.0))
-		_base(_premiers, Vector2(from + _crest.size.x + UiKit.Space.PAD, y + (row - _premiers.size.y) / 2.0))
-		y += row
-	else:
-		_base(_crest, Vector2((w - _crest.size.x) / 2.0, y))
-		y += _crest.size.y + UiKit.Space.TIGHT
-		_base(_premiers, Vector2(cx, y))
-		y += _premiers.size.y
-	_base(_club, Vector2(cx, y))
-	y += _club.size.y + UiKit.Space.PAD
-	for l in _callouts:
-		_base(l, Vector2(cx, y))
-		y += l.size.y + UiKit.Space.CLOSE
-	return again
+	var left := (w - 303.5) / 2.0
+	_base(_trophy, Vector2(left - 20.0, 18.0))
+	_base(_flag, Vector2(left + 154.75, 21.0))
+	_apply_stripes()
+	_sweep.queue_redraw()
 
 
-## A wide screen: the stage down the left with a leaning edge, the cup standing on its floor and
-## the flag hung high beside it; the words, the facts and Continue down the right; the guernsey
-## on the edge between them.
-func _layout_wide() -> bool:
-	var w := size.x
-	var h := size.y
-	var safe := _safe()
-	_edge = floorf(w * STAGE)
-	var lean := _lean()
-	var x := _edge + UiKit.Space.GUTTER
-	var cw := minf(w - x - SIDE, WORDS_W)
-	var foot := h - safe.y - UiKit.Space.GUTTER - BTN_H
-	_continue.position = Vector2(x, foot)
-	_continue.size = Vector2(minf(cw, BTN_W), BTN_H)
-	var tall := _dress(cw, HORIZONTAL_ALIGNMENT_LEFT, UiKit.NAME) + UiKit.Space.ROOM * maxf(0.0, _callouts.size() - 1.0)
-	tall += _eyebrow.size.y + UiKit.Space.CLOSE + _premiers.size.y + _club.size.y + UiKit.Space.WIDE
-	var y := maxf(safe.x + UiKit.Space.COLUMN, (foot - tall) / 2.0)
-	_base(_eyebrow, Vector2(x, y))
-	y += _eyebrow.size.y + UiKit.Space.CLOSE
-	_base(_premiers, Vector2(x, y))
-	y += _premiers.size.y
-	_put_crest(CREST[1])
-	_base(_crest, Vector2(_edge - lean * y / h, y) - _crest.size / 2.0)
-	_base(_club, Vector2(x, y))
-	y += _club.size.y + UiKit.Space.WIDE
-	for l in _callouts:
-		_base(l, Vector2(x + MARK.x, y))
-		y += l.size.y + UiKit.Space.ROOM
-	var floor_y := h * FLOOR
-	var cup := minf(h * WIDE_CUP, _edge - lean * FLOOR - UiKit.Space.WIDE)
-	var flag := h * WIDE_FLAG
-	var again := _stand(cup, flag)
-	# The cup's foot a step onto the floor; the flag's rod clear of the leaning edge (its
-	# picture is three quarters of its slot across).
-	_base(_trophy, Vector2(_edge * 0.3 - cup / 2.0, floor_y + UiKit.Space.CLOSE - cup))
-	var rod := UiKit.Space.GUTTER + safe.x
-	_base(_flag, Vector2(_edge - lean * (rod + flag * 0.15) / h - UiKit.Space.WIDE - flag * 0.875, rod))
-	_band_top = 0.0
-	_band_bottom = h
-	return again
-
-
-## The page's insets at the top and the foot, for a screen with a notch or a rounded corner:
-## none at the top when the page starts under something else.
-func _safe() -> Vector2:
-	var safe := ScreenLayout.safe_insets()
-	return Vector2(maxf(0.0, safe.y - global_position.y), safe.w)
-
-
-## The words at this screen's sizes, `cw` px across and lined up `align`, the facts at `said`;
-## returns how high the facts are together, without the gaps between them.
-func _dress(cw: float, align: HorizontalAlignment, said: int) -> float:
-	UiKit.set_font_size(_eyebrow, UiKit.NAME if _split else UiKit.BODY)
-	var fs: int = CLUB_FS[-1]
-	for s: int in CLUB_FS:
-		if UiKit.DISPLAY.get_string_size(_club.text, HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.px(s)).x <= cw:
-			fs = s
-			break
-	UiKit.set_font_size(_club, fs)
-	UiKit.shade(_club, fs)
-	for l: Label in [_eyebrow, _premiers, _club]:
-		l.horizontal_alignment = align
-		_fit(l, cw)
-	var facts := 0.0
-	for l in _callouts:
-		for part: String in (["normal_font_size", "bold_font_size"] if l is RichTextLabel else ["font_size"]):
-			UiKit.set_font_size(l, said, part)
-		l.set("horizontal_alignment", align)
-		facts += _fit(l, cw - (MARK.x if _split else 0.0))
-		var mark := l.get_node("Mark") as ColorRect
-		mark.visible = _split
-		mark.position = Vector2(-MARK.x, roundf(UiKit.FONT.get_height(UiKit.px(said)) * 0.5 - MARK.y * 0.5))
-	return facts
-
-
-## The premiers' guernsey, `side` px across.
-func _put_crest(side: float) -> void:
-	if is_equal_approx(_crest.size.x, side):
-		return
-	UiKit.clear(_crest)
-	_crest.size = Vector2(side, side)
-	var g := UiKit.club_marker(_premier, side)
-	_crest.add_child(g)
-	g.size = _crest.size
-	_quiet(_crest)
-
-
-## Sizes words `c` to width `cw` and returns their height, measured afresh: a line with names in
-## it still holds the height it had at its last width.
-func _fit(c: Control, cw: float) -> float:
-	c.size = Vector2(cw, 0.0)
-	c.update_minimum_size()
-	c.size = Vector2(cw, c.get_minimum_size().y)
-	return c.size.y
+## Sizes label `l` to width `cw` and returns its height.
+func _fit(l: Label, cw: float) -> float:
+	l.size = Vector2(cw, 0.0)
+	l.size = Vector2(cw, l.get_minimum_size().y)
+	return l.size.y
 
 
 ## A piece's place at rest; its lift (meta "_pc_dy") moves it from there.
@@ -617,47 +458,22 @@ func _dy_setter(c: Control) -> Callable:
 
 
 # --- The stage's own layers -------------------------------------------------
-## Passes the stripes their size, lean, settle and wipe: they settle into the band on a tall screen, behind the leaning edge on a wide one.
+## Passes the stripes their size, lean, settle and wipe.
 func _apply_stripes() -> void:
 	if _mat == null:
 		return
 	var h := size.y
-	var wipe := _wipe_s
-	if _split:
-		wipe = minf(wipe, lerpf(size.x + _lean(), _edge, _settle_k))
 	_mat.set_shader_parameter("area", size)
-	_mat.set_shader_parameter("run", _lean())
+	_mat.set_shader_parameter("run", h * RUN)
 	_mat.set_shader_parameter("top", lerpf(0.0, _band_top, _settle_k))
 	_mat.set_shader_parameter("bottom", lerpf(h, _band_bottom, _settle_k))
-	_mat.set_shader_parameter("wipe", wipe)
-
-
-## How far the stripes lean across the page's whole height.
-func _lean() -> float:
-	return size.y * (LEAN if _split else RUN)
-
-
-## The stage's own lines, which come up as it settles: on a wide screen its floor in shadow and
-## its edge in the club's ink, on a tall one the line under the band.
-func _draw_rim() -> void:
-	if _settle_k <= 0.0:
-		return
-	var ink := Color(UiKit.club_ink(_premier), _settle_k)
-	if not _split:
-		_rim.draw_rect(Rect2(0.0, _band_bottom - RIM / 2.0, size.x, RIM), ink)
-		return
-	var lean := _lean()
-	var y := size.y * FLOOR
-	_rim.draw_colored_polygon(PackedVector2Array([Vector2(0.0, y), Vector2(_edge - lean * FLOOR, y),
-			Vector2(_edge - lean, size.y), Vector2(0.0, size.y)]), Color(UiKit.INK, 0.72 * _settle_k))
-	_rim.draw_line(Vector2(_edge, 0.0), Vector2(_edge - lean, size.y), ink, RIM, true)
+	_mat.set_shader_parameter("wipe", _wipe_s)
 
 
 ## Full screen (0) into the band behind the cup (1).
 func _set_settle(k: float) -> void:
 	_settle_k = k
 	_apply_stripes()
-	_rim.queue_redraw()
 
 
 ## The light: its middle at `s` across the lean; the stripes are
@@ -669,7 +485,7 @@ func _set_sweep(s: float) -> void:
 	_sweep.queue_redraw()
 	if not _crest_lit:
 		var mid := _crest.position + _crest.size / 2.0
-		if s >= mid.x + _lean() * mid.y / maxf(1.0, size.y):
+		if s >= mid.x + size.y * RUN * mid.y / maxf(1.0, size.y):
 			_crest_lit = true
 			var tw := _tw()
 			tw.tween_property(_crest, "modulate:a", 1.0, UiKit.Motion.DUR_BASE) \
@@ -681,7 +497,7 @@ func _draw_sweep() -> void:
 	if not _sweeping:
 		return
 	var h := size.y
-	var run := _lean()
+	var run := h * RUN
 	var c := Color(UiKit.club_ink(_premier), SWEEP_PEAK)
 	var none := Color(c, 0.0)
 	for side in [-1.0, 1.0]:
@@ -747,7 +563,6 @@ func _prime() -> void:
 		_year.scale = Vector2.ONE
 	_set_tint(0.0)
 	_apply_stripes()
-	_rim.queue_redraw()
 	_sweep.queue_redraw()
 	_flash.queue_redraw()
 
@@ -773,7 +588,6 @@ func _rest() -> void:
 		_year.scale = Vector2.ONE
 	_set_tint(1.0)
 	_apply_stripes()
-	_rim.queue_redraw()
 	_sweep.queue_redraw()
 	_flash.queue_redraw()
 	if is_instance_valid(_streamers):
@@ -955,7 +769,7 @@ func _beats() -> void:
 		Feel.moved.append("pc_sweep")
 		_sweeping = true
 		var tw := _tw(false)
-		tw.tween_method(_set_sweep, -SWEEP_W / 2.0, size.x + _lean() + SWEEP_W / 2.0, UiKit.Motion.DUR_MILESTONE) \
+		tw.tween_method(_set_sweep, -SWEEP_W / 2.0, size.x + size.y * RUN + SWEEP_W / 2.0, UiKit.Motion.DUR_MILESTONE) \
 				.set_trans(UiKit.Motion.TRANS_IN).set_ease(Tween.EASE_IN_OUT)
 		tw.tween_callback(func() -> void:
 			_sweeping = false
@@ -987,7 +801,7 @@ func _beats() -> void:
 		_rise(_eyebrow, UiKit.Motion.RISE))
 	var end := 4.10 + UiKit.Motion.DUR_BASE
 	for i in range(_callouts.size()):
-		var l := _callouts[i]
+		var l: Label = _callouts[i]
 		var t := 4.60 + 0.45 * i
 		_at(t, func() -> void:
 			Feel.press("tick")

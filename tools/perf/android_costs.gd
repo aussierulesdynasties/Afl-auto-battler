@@ -60,7 +60,7 @@ func _go() -> void:
 		return Time.get_ticks_usec() - a
 	press.call("Full list")
 	await process_frame
-	press.call("Best 23")
+	press.call("Shape")
 	await process_frame
 	var ts := []
 	var made := []
@@ -71,7 +71,7 @@ func _go() -> void:
 		ts.append(press.call("Full list"))
 		await process_frame
 		await process_frame
-		ts.append(press.call("Best 23"))
+		ts.append(press.call("Shape"))
 		await process_frame
 		await process_frame
 		made.append(added[0] - n0)

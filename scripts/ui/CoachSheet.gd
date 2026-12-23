@@ -22,7 +22,7 @@ static func open(host: Control, c: Dictionary, on_close: Callable = Callable()) 
 	gutter.add_child(v)
 	sc.add_child(gutter)
 
-	var name_l := UiKit.person_title(GameDB.player_display_name(c))
+	var name_l := UiKit.lbl(GameDB.player_display_name(c), 22, UiKit.TEXT, true)
 	name_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v.add_child(name_l)
 	var where := UiKit.lbl(Coaches.whereabouts(c), UiKit.H2, UiKit.TEXT, true)

@@ -1,8 +1,8 @@
 class_name FirstVisitIntro
 extends RefCounted
 ## First-visit intros for the main screens that had none (plan step 3b,
-## register row 27): a sheet with a painted title, two or three points from the
-## coach's side at reading size, and "Got it".
+## register row 27): the Season stats intro's sheet, word for word in look -
+## a title, two or three plain lines from the coach's side, and "Got it".
 ## Opens once per device (the first postseason's: once per career), only while
 ## this career's tips are on (GameState.intro_due); seen the moment it opens.
 
@@ -95,8 +95,6 @@ const BEFORE_FREE_AGENCY := {
 
 ## The group every intro's overlay joins.
 const GROUP := "first_visit_intro"
-## The sheet's widest: a line of its text stays easy to follow.
-const SHEET_W := 520.0
 
 
 ## Back closes an open intro first, like the four older intros. True if one closed.
@@ -127,22 +125,26 @@ static func lines_for(key: String) -> Array:
 
 ## Opens the intro for key over host and returns its overlay.
 static func show(host: Control, key: String) -> Control:
-	var box := UiKit.modal_box(host, SHEET_W)
+	var title: String = TEXT[key][0]
+	var lines: Array = lines_for(key)
+	var box := UiKit.modal_box(host, 520.0, 0.0)
 	var overlay: Control = box["overlay"]
 	var node := "".join(Array(key.split("_")).map(func(s: String) -> String: return s.capitalize()))
 	overlay.name = node + "Intro"
 	overlay.add_to_group(GROUP)
 	UiKit.close_on_outside_tap(box)
 	var v: VBoxContainer = box["body"]
-	v.add_theme_constant_override("separation", UiKit.Space.PAD)
-	v.add_child(UiKit.sheet_title(TEXT[key][0]))
-	for line in lines_for(key):
-		v.add_child(UiParts.point(UiKit.lbl(line)))
+	v.add_child(UiKit.heading(title, UiKit.TITLE))
+	for line in lines:
+		var l := UiKit.lbl(line, 14, UiKit.TEXT)
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		v.add_child(l)
 	GameState.mark_intro_seen(key)
 	var ok := UiKit.btn("Got it", UiKit.NAME, true)
 	ok.name = node + "IntroOk"
+	ok.custom_minimum_size = Vector2(0, 48)
 	ok.pressed.connect(func():
 		if is_instance_valid(overlay):
 			overlay.queue_free())
-	UiParts.foot(box["footer"], null, [ok], ScreenLayout.roomy(UiKit.view_width(host), UiKit.view_height(host)))
+	(box["footer"] as VBoxContainer).add_child(ok)
 	return overlay

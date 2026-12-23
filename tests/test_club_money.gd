@@ -2,7 +2,6 @@ extends RefCounted
 ## Club revenue, the football department's soft cap and tax, and coach wages (row 193).
 
 const Ran := preload("res://tests/functions_ran.gd")
-const Tap := preload("res://tests/tap.gd")
 
 var failures: Array[String] = []
 var checks := 0
@@ -417,18 +416,11 @@ func _test_budget_screen() -> void:
 			var row := scene.find_child("Budget_part_" + key, true, false)
 			_check(row != null and (row.find_child("Figure", true, false) as Label).text == ClubMoney.text(int(book[key]), year),
 					"%s: the %s figure is the book's" % [club, key])
-		var bad := []
-		for l in scene.find_children("*", "Label", true, false):
-			bad.append_array(CopyRules.check((l as Label).text))
-		# Every club's money is a tap away on a phone.
-		var open := scene.find_child("OpenEveryClub", true, false) as Button
-		var why: String = await Tap.tap(open) if open != null else "no row for every club"
-		for i in 4:
-			await tree.process_frame
 		var rows := 0
 		for code in GameState.season.clubs:
 			rows += 1 if scene.find_child("Club_" + str(code), true, false) != null else 0
-		_check(why == "" and rows == 18, "All 18 clubs' departments show, a tap away (%s)" % why)
+		_check(rows == 18, "All 18 clubs' departments show")
+		var bad := []
 		for l in scene.find_children("*", "Label", true, false):
 			bad.append_array(CopyRules.check((l as Label).text))
 		_check(bad.is_empty(), "No banned words %s" % [bad])

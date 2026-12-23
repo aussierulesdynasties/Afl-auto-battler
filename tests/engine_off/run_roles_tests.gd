@@ -898,15 +898,15 @@ func _test_list_pc() -> void:
 		root.add_child(ls)
 		await _settle()
 		var full: Button = List.stage(self, "full", ls, true)
-		var board: Control = List.best22_board(self, ls, true)
+		var oval: Control = List.best22_oval(self, ls, true)
 		var facts: Control = List.facts(self, ls, true)
-		_check(List.stage(self, "best", ls, true) != null and full != null and board != null and facts != null
+		_check(List.stage(self, "best", ls, true) != null and full != null and oval != null and facts != null
 				and List.line_standing(self, facts, true) != null
 				and List.captaincy_link(self, facts, true) != null
 				and List.scouting_link(self, facts, true) != null,
-				"PC %s: My list opens on Best 23, the board beside how we stack up, captaincy and scouting" % tag)
-		_check(board != null and board.find_children("Card_*", "Button", true, false).size() == 23,
-				"PC %s: the board names all 23 players" % tag)
+				"PC %s: My list opens on Best 23, the oval beside how we stack up, captaincy and scouting" % tag)
+		_check(oval != null and bool(oval.get("names_shown")) == (sz.y >= 640),
+				"PC %s: the oval %s" % [tag, "names its players" if sz.y >= 640 else "shows numbers only"])
 		var f1 := _pc_fits(ls)
 		_check(f1 == "", "PC %s: Best 23 fits the window, nothing scrolls (%s)" % [tag, f1])
 		var why: String = await Tap.tap(full) if full != null else "no Full list"

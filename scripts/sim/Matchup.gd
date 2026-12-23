@@ -220,7 +220,7 @@ const STANDING_LINES := [["midfield", "Midfield"], ["ruck", "Ruck"], ["attack", 
 		["defence", "Defence"]]
 
 ## Where `code`'s lines rank in the league (against every club with a list),
-## in words: [[heading, word, place, clubs], ...] for midfield, ruck, attack and defence.
+## in words: [[heading, word], ...] for midfield, ruck, attack and defence.
 ## `own` is the side as it would take the field now (your selection); the
 ## others field their own sides.
 static func standing(code: String, lists: Dictionary, selections: Dictionary, own: Squad) -> Array:
@@ -240,7 +240,7 @@ static func standing(code: String, lists: Dictionary, selections: Dictionary, ow
 		for c in squads:
 			if str(c) != code and float(line_values(squads[c])[key]) > mine:
 				better += 1
-		out.append([str(row[1]), _standing_word(better + 1, n), better + 1, n])
+		out.append([str(row[1]), _standing_word(better + 1, n)])
 	return out
 
 

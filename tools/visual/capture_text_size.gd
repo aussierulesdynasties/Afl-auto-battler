@@ -11,7 +11,6 @@ extends SceneTree
 
 const SEED := 2031
 const CLUB := "MEL"
-const Sheets := preload("res://tests/screens/sheets.gd")
 
 var _state
 var _db
@@ -110,8 +109,7 @@ func _run() -> void:
 	var open := await _wait_for("MenuSettings") as Button
 	if open != null:
 		open.emit_signal("pressed")
-		if await _wait_for("SettingsDone") != null:
-			await Sheets.turn_to(self, root.find_child("SettingsTextSize", true, false))
+		if await _wait_for("SettingsTextSize") != null:
 			await _shot("settings")
 	else:
 		push_error("capture_text_size: no Settings on the main menu")

@@ -246,7 +246,6 @@ func _test_settings_tap(sz: Vector2i) -> void:
 		_check(choice != null, "%s: Settings offers %s" % [tag, key])
 		if choice == null:
 			return
-		await Sheets.turn_to(self, choice)
 		why = await Tap.tap(choice)
 		_check(why == "", "%s: a touch on %s lands (%s)" % [tag, key, why])
 		await _settle(12)
@@ -312,7 +311,6 @@ func _test_career_settings_tap() -> void:
 		_check(choice != null, "hub: Settings offers %s" % key)
 		if choice == null:
 			return
-		await Sheets.turn_to(self, choice)
 		why = await Tap.tap(choice)
 		_check(why == "", "hub: a touch on %s lands (%s)" % [key, why])
 		await _settle(12)

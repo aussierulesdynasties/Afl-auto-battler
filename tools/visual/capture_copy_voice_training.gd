@@ -74,11 +74,11 @@ func _run() -> void:
 		await _shot("player")
 		ui2.set("_notice", ui2.call("_spend_notice", {}, 70, 70))
 		ui2.call("_build")
-		await _scroll_to(ui2, "DevelopmentFocus")
+		await _scroll_to(ui2, "FocusName")
 		await _shot("player_changed")
 		ui2.set("_notice", ui2.call("_spend_notice", {"contested_marking": 1}, 70, 71))
 		ui2.call("_build")
-		await _scroll_to(ui2, "DevelopmentFocus")
+		await _scroll_to(ui2, "FocusName")
 		await _shot("player_lifted")
 		ui2.set("_notice", "")
 		ui2.call("_build")
@@ -108,7 +108,7 @@ func _run() -> void:
 		print("learning: ", who)
 		var ui4: Node = await _open()
 		ui4.call("_open_player", who)
-		await _scroll_to(ui4, "DevelopmentFocus")
+		await _scroll_to(ui4, "FocusName")
 		await _shot("learning")
 
 	# A player who spent the last game in the reserves.

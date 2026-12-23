@@ -43,6 +43,7 @@ func _ready() -> void:
 	var sc := UiKit.scroll(_page)
 	sc.name = "PreviewScroll"
 	root.add_child(sc)
+	UiKit.edge_fade(sc)
 	_continue = UiKit.btn("Continue", UiKit.HEADING, true)
 	_continue.name = "PreviewContinue"
 	_continue.custom_minimum_size = Vector2(0, 56)

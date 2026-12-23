@@ -7,8 +7,6 @@ extends SceneTree
 ## so the Vignettes row is in view, set to Off).
 ##   --size WxH   window size (default 390x844)
 
-const Sheets := preload("res://tests/screens/sheets.gd")
-
 var _w := 390
 var _h := 844
 
@@ -48,13 +46,12 @@ func _run() -> void:
 	await _frames(10)
 	_save(out + ".png")
 	var row: Control = sheet.find_child("SettingsVignettes", true, false)
-	await Sheets.turn_to(self, row)
 	var p := row.get_parent() if row != null else null
 	while p != null and not (p is ScrollContainer):
 		p = p.get_parent()
 	if p != null:
 		# The row and the note under it, which says what Off does.
-		var note: Control = sheet.find_child("SettingsVignettesNote", true, false)
+		var note: Control = row.get_parent().get_child(row.get_index() + 1)
 		(p as ScrollContainer).ensure_control_visible(note)
 		await _frames(6)
 	_save(out + "_vignettes.png")

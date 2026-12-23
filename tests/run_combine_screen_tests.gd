@@ -436,8 +436,7 @@ func _test_pc(sz: Vector2i) -> void:
 		_ui.handle_back()
 		await _settle()
 		return
-	var row_h: float = load("res://scripts/ui/DraftParts.gd").row_h()   # by path: it reaches the kit
-	var per := int(room.size.y / row_h)
+	var per := int(room.size.y / 26.0)
 	var shown: int = cols[0].get_child_count() + cols[1].get_child_count()
 	var total: int = _state.draft.pool.filter(func(p): return bool(p.get("projected", false))).size()
 	_check(cols[0].get_child_count() == mini(per, total) and shown == mini(per * 2, total),
@@ -445,7 +444,7 @@ func _test_pc(sz: Vector2i) -> void:
 	var on_screen := true
 	for c in cols:
 		for r in (c as Control).get_children():
-			on_screen = on_screen and view.encloses((r as Control).get_global_rect()) and is_equal_approx((r as Control).size.y, row_h)
+			on_screen = on_screen and view.encloses((r as Control).get_global_rect()) and is_equal_approx((r as Control).size.y, 26.0)
 	_check(on_screen, "%s: every row is one line and on screen" % tag)
 	var page := DraftBoard.combine_part(self, "CombinePager", _ui, true) as Control
 	_check(page != null and view.encloses(page.get_global_rect()), "%s: the page's foot is on screen" % tag)

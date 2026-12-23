@@ -25,6 +25,8 @@ extends RefCounted
 ##   paged              check every paged list: rows out of their column, words cut or set small, room left empty
 ##   bid/<how>          (before open:draft) a rival's bid on our father-son: match, short, nopick or academy
 ##   bidnews/<n>        n bids that touched our club, told at once
+##   bidtold            the last bid of the night told (after bid/short or bid/nopick and open:draft)
+##   part/<key>         the scouting page's part on a small PC at the largest text: mine or class
 ##   meeting            the recruiting panel before the draft
 ##   beat/<k>           our k-th pick read out on the stage (beat/<k>/plain without the drawn scene)
 ##   rookie/<kind>      the Rookie Draft waiting on us, over the hub: "", or youth (a challenge that bars the older)
@@ -98,6 +100,14 @@ static func run(walk: SceneTree, state: String) -> void:
 		"paged": _paged(walk)
 		"bid": await _bid(walk, arg)
 		"bidnews": await _bid_news(walk, int(arg))
+		"bidtold":
+			walk.scene.set("_bids_said", maxi(0, walk.gs.draft.bids.size() - 1))
+			walk.scene.call("_bid_if_due")
+			await _wait(walk, 8)
+		"part":
+			walk.scene.set("_part", arg)
+			walk.scene.call("_show_part")
+			await _wait(walk, 8)
 		"meeting":
 			walk.scene.call("_show_meeting")
 			await _wait(walk, 8)

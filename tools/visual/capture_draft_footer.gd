@@ -55,21 +55,19 @@ func _run() -> void:
 	quit(0)
 
 
-## A League Draft for Fremantle played to the end, cheapest players first. When
+## A League Draft for COL played to the end, cheapest players first. When
 ## `cover`, a position still short is filled before any other; otherwise no
 ## defender is taken.
 func _finished_draft(cover: bool) -> Control:
 	var state = root.get_node("GameState")
 	var db = root.get_node("GameDB")
 	state.reset()
-	for key in load("res://scripts/ui/FirstVisitIntro.gd").TEXT:
-		state.set_setting("seen_%s_intro" % key, true)
 	state.replay_seed = 4242
 	state.draft = load("res://scripts/sim/Draft.gd").new(db.all_players_sorted(),
 			db.active_clubs(2026).duplicate(), 12345)
 	var ui: Control = load("res://scenes/DraftScene.tscn").instantiate()
 	root.add_child(ui)
-	ui.call("_on_club_chosen", "FRE")
+	ui.call("_on_club_chosen", "COL")
 	for i in range(6):
 		await process_frame
 	var d = state.draft

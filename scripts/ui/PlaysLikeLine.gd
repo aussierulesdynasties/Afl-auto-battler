@@ -17,3 +17,15 @@ static func make(p: Dictionary, fs := UiKit.SECONDARY, colour := UiKit.TEXT) -> 
 	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return l
+
+
+## `above` with the line under it, for a row that was one label and a button.
+static func under(above: Control, p: Dictionary, fs := UiKit.SECONDARY) -> Control:
+	var l := make(p, fs)
+	if l == null:
+		return above
+	var v := UiKit.vbox(UiKit.Space.SLIM)
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	v.add_child(above)
+	v.add_child(l)
+	return v

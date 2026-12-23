@@ -178,7 +178,7 @@ func _run() -> void:
 		var ui11: Node = await _open("coaching", "Coaching")
 		var sheet: Control = load("res://scripts/ui/SimOrdersSheet.gd").open(ui11)
 		await _frames(12)
-		var row: Control = sheet.find_child("SimOrder_youth_kids", true, false)
+		var row: Control = sheet.find_child("SimOrderWrap_youth_kids", true, false)
 		var sc2: Node = row.get_parent() if row != null else null
 		while sc2 != null and not (sc2 is ScrollContainer):
 			sc2 = sc2.get_parent()

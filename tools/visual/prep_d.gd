@@ -307,6 +307,16 @@ static func _fits(walk: SceneTree) -> void:
 	for l in walk.root.find_children("*", "Label", true, false) + walk.root.find_children("*", "RichTextLabel", true, false):
 		if l.is_visible_in_tree() and l.autowrap_mode != TextServer.AUTOWRAP_OFF and l.size.x < 40.0 and str(l.text).length() > 6:
 			print("THIN %s in %s: %.0f wide: %s" % [l.name, l.get_parent().name, l.size.x, str(l.text).left(40)])
+	# A button inside a button: one tap presses both.
+	for b in walk.root.find_children("*", "BaseButton", true, false):
+		if not b.is_visible_in_tree() or b.mouse_filter == Control.MOUSE_FILTER_IGNORE:
+			continue
+		var up: Node = b.get_parent()
+		while up != null:
+			if up is BaseButton:
+				print("NEST %s inside %s" % [b.name, up.name])
+				break
+			up = up.get_parent()
 
 
 ## A control's place, size and least size, then what is in it, `deep` levels down.

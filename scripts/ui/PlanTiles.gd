@@ -64,18 +64,18 @@ static func grid(columns: int, ground: Array, profile: Array, on_pick: Callable 
 		face.alignment = BoxContainer.ALIGNMENT_CENTER
 		face.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		face.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var name_l := UiKit.ellipsis(CoachReport.plan_label(k), UiKit.SECONDARY, UiKit.TEXT)
+		var name_l := UiKit.ellipsis(CoachReport.plan_label(k), 14, UiKit.TEXT)
 		name_l.name = "Plan"
 		name_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		name_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		face.add_child(name_l)
-		var str_l := UiKit.ellipsis(strength_line(k, by_dim, ground), UiKit.FINE, UiKit.MUTED)
+		var str_l := UiKit.ellipsis(strength_line(k, by_dim, ground), 12, UiKit.MUTED)
 		str_l.name = "Strength"
 		str_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		str_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		face.add_child(str_l)
 		if known != "":
-			var known_l := UiKit.ellipsis(known, UiKit.FINE, UiKit.TEXT)
+			var known_l := UiKit.ellipsis(known, 12, UiKit.TEXT)
 			known_l.name = "Known"
 			known_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			known_l.mouse_filter = Control.MOUSE_FILTER_IGNORE

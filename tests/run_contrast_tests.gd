@@ -115,7 +115,7 @@ func _test_scale_is_ordered() -> void:
 		_check(over > under, "%s (%s) is lighter than %s (%s), the step under it" % [
 				names[i], _hex(steps[i]), names[i - 1], _hex(steps[i - 1])])
 		# A step you cannot see is not a step: each lifts by at least 1 part in 40.
-		_check(UK.contrast(steps[i], steps[i - 1]) >= (1.025 if i == 1 else 1.12),
+		_check(UK.contrast(steps[i], steps[i - 1]) >= 1.025,
 				"%s shows against %s (%.3f:1)" % [names[i], names[i - 1], UK.contrast(steps[i], steps[i - 1])])
 
 
@@ -202,11 +202,9 @@ func _test_club_ink_on_every_step() -> void:
 
 ## Your club's ground (UiKit.shade_ground; director 2026-11-26, "B: strong club
 ## shade"): on every club's ground, the Forge's colours included, the scale
-## keeps its order and every text token and club ink still reads. The shades as
-## drawn: Fremantle's panels 221838 on its deep purple page; Collingwood and
-## Essendon stay black; Hawthorn's at a third of its brown (director 2026-12-06),
-## panels 261d19. Panels were darker and more coloured until 23 Dec 2026, too
-## close to the page to part from it.
+## keeps its order and every text token and club ink still reads. The shades he
+## was shown: Fremantle's panels 1f0d3d; Collingwood and Essendon stay black;
+## Hawthorn's at a third of its brown, panels 221712 (director 2026-12-06).
 func _test_every_club_ground() -> void:
 	var was: String = _state.my_club
 	var who := _clubs()
@@ -227,8 +225,8 @@ func _test_every_club_ground() -> void:
 				if r < worst:
 					worst = r
 					worst_at = "%s %s on %s %s" % [code, token, UK.ELEVATION[i], _hex(steps[i])]
-	var shown := {"FRE": ["PANEL", "221838"], "COL": ["BG", "111111"], "ESS": ["PANEL", "1f1f1f"],
-			"HAW": ["PANEL", "261d19"]}
+	var shown := {"FRE": ["PANEL", "1f0d3d"], "COL": ["BG", "111111"], "ESS": ["PANEL", "1a1a1a"],
+			"HAW": ["PANEL", "221712"]}
 	for code in shown:
 		_state.my_club = code
 		var got: String = (UK.get(shown[code][0]) as Color).to_html(false)
@@ -246,7 +244,7 @@ func _test_every_club_ground() -> void:
 	_state.save_path = "user://ground_test.save"
 	CS.delete(_state.save_path)
 	_state.my_club = ""
-	_check(UK.ground_club == "" and UK.BG.to_html(false) == "071124" and UK.PANEL.to_html(false) == "151f32",
+	_check(UK.ground_club == "" and UK.BG.to_html(false) == "071124" and UK.PANEL.to_html(false) == "0c1932",
 			"No club, no save: AFL navy (%s, %s)" % [_hex(UK.BG), _hex(UK.PANEL)])
 	_test_scale_is_ordered()
 	_test_text_tokens_on_every_step()

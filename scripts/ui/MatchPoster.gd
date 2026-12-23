@@ -40,8 +40,6 @@ var _crest_other: Control
 var _names: Array[Label] = []
 ## The ball keeps at least this far from each guernsey, however narrow the phone.
 const BALL_CLEAR := 8.0
-## The share of the poster above the clubs' names, where only the guernseys are.
-const OPEN := 0.36
 ## How much of its box a guernsey fills across.
 const GUERNSEY_FILL := 0.6
 
@@ -59,7 +57,7 @@ func setup(my_club: String, opp: String, is_home: bool, line: String, narrow: bo
 	custom_minimum_size = Vector2(0, H_NARROW if narrow else H_WIDE)
 	size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	clip_contents = true
-	add_child(ClubDuel.new().setup(my_club, opp, 0.55, OPEN))
+	add_child(ClubDuel.new().setup(my_club, opp))
 	var v := UiKit.vbox(UiKit.Space.CLOSE)
 	v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 14)
 	v.alignment = BoxContainer.ALIGNMENT_CENTER

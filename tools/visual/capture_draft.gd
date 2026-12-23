@@ -30,8 +30,6 @@ func _run() -> void:
 	state.save_path = "user://capture.save"
 	state.settings_path = "user://capture_settings.cfg"
 	state.reset()
-	for key in load("res://scripts/ui/FirstVisitIntro.gd").TEXT:
-		state.set_setting("seen_%s_intro" % key, true)
 	root.size = Vector2i(W, H)
 	DisplayServer.window_set_size(Vector2i(W, H))
 	state.draft = load("res://scripts/sim/Draft.gd").new(db.all_players_sorted() + db.all_draftees_sorted(),
@@ -49,7 +47,7 @@ func _run() -> void:
 	clubs.convert(Image.FORMAT_RGBA8)
 	clubs.save_png(out + "_clubs.png")
 	print("wrote ", out + "_clubs.png")
-	ui.call("_on_club_chosen", "FRE")
+	ui.call("_on_club_chosen", "COL")
 	for i in range(12):
 		await process_frame
 	var img := root.get_viewport().get_texture().get_image()

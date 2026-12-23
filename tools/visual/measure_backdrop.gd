@@ -2,9 +2,7 @@ extends SceneTree
 ## How strong a living-background look is under type: each look and club drawn
 ## alone on the page (at rest and at the start of its slide), then the
 ## contrast of TEXT and MUTED against the brightest pixel and the 99th
-## percentile of the page. A club's gold trim is left out: it is a bright line
-## that ClubBackdrop.mind stands clear of every word on the title bar.
-## Needs a renderer (capture.yml, no movie).
+## percentile of the page. Needs a renderer (capture.yml, no movie).
 ##   --size WxH  (default 390x844)
 
 func _args() -> Dictionary:
@@ -95,14 +93,13 @@ func _run() -> void:
 			bd._settle = settle
 			bd._drift = drift
 			vp.add_child(bd)
-			(bd._stripes.material as ShaderMaterial).set_shader_parameter("trim", Color(0, 0, 0, 0))
 			await process_frame
 			await process_frame
 			await process_frame
 			var img := vp.get_texture().get_image()
 			var worst_page := Color.BLACK
 			var wl := -1.0
-			for y in range(0, H, 3):
+			for y in range(9, H, 3):   # below the 6 px gold edge at the very top, where no type sits
 				for x in range(0, W, 3):
 					var c := img.get_pixel(x, y)
 					if _lum(c) > wl:

@@ -475,7 +475,7 @@ func _layout_faults(c: Control) -> Array:
 	var cont: Control = c.get("_continue")
 	var bad: Array = []
 	for it in [c.get("_eyebrow"), c.get("_premiers"), c.get("_club")] + (c.get("_callouts") as Array):
-		var l := it as Control
+		var l := it as Label
 		var r := Rect2(l.position, l.size)
 		if r.end.y > top + 0.5 and r.position.y < bottom - 0.5:
 			bad.append("%s over the band" % l.name)
@@ -483,7 +483,7 @@ func _layout_faults(c: Control) -> Array:
 			bad.append("%s under Continue" % l.name)
 		if r.position.x < -0.5 or r.end.x > c.size.x + 0.5 or r.position.y < -0.5:
 			bad.append("%s off screen %s" % [l.name, str(r)])
-		if int(l.get("autowrap_mode")) == TextServer.AUTOWRAP_OFF and l.get_minimum_size().x > c.size.x - 31.5:
+		if l.autowrap_mode == TextServer.AUTOWRAP_OFF and l.get_minimum_size().x > c.size.x - 31.5:
 			bad.append("%s wider than the column (%.0f)" % [l.name, l.get_minimum_size().x])
 	for it in [c.get("_trophy"), c.get("_flag")]:
 		var g := (it as Control).get_global_rect()
@@ -499,7 +499,7 @@ func _layout_faults(c: Control) -> Array:
 ## The room between the last fact and Continue.
 func _gap_above_continue(c: Control) -> float:
 	var callouts: Array = c.get("_callouts")
-	var last := (callouts[callouts.size() - 1] if not callouts.is_empty() else c.get("_club")) as Control
+	var last := (callouts[callouts.size() - 1] if not callouts.is_empty() else c.get("_club")) as Label
 	return (c.get("_continue") as Control).position.y - (last.position.y + last.size.y)
 
 

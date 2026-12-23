@@ -631,13 +631,10 @@ func _test_j9_settings_main_menu_then_delete() -> void:
 	_check(not MainMenu.has_continue(self) and not MainMenu.has_resume(self), "J9: the menu offers no Continue")
 
 
-## Turns Settings to the page `c` is on, scrolls it into its sheet's view, then a finger's tap.
+## Scrolls `c` into its sheet's view, then a finger's tap.
 func _reveal_tap(c: Control) -> String:
 	if c == null:
 		return "no control"
-	var turned: String = await Sheets.turn_to(self, c)
-	if turned != "":
-		return turned
 	var p := c.get_parent()
 	while p != null:
 		if p is ScrollContainer:
@@ -677,8 +674,6 @@ func _earlier_save_from_hub(label: String) -> bool:
 	_check(line != null, "%s: Settings lists the earlier save" % label)
 	if line == null:
 		return false
-	why = await Sheets.turn_to(self, line)
-	_check(why == "", "%s: a finger turns Settings to the saves (%s)" % [label, why])
 	why = await _reveal_tap(Sheets.restore_save(self, line))
 	_check(why == "", "%s: a finger reaches Restore (%s)" % [label, why])
 	for i in range(600):

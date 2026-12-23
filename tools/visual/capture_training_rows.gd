@@ -46,7 +46,7 @@ func _run() -> void:
 	root.get_texture().get_image().save_png(prefix + "_list.png")
 	# A wide window shows little of the list at the top: scroll the cards in.
 	var scroll := scene.get("_list_scroll") as ScrollContainer
-	var first_card := scene.find_child("Trainee_" + str(list[0]["id"]), true, false) as Control
+	var first_card := scene.find_child("Card_" + str(list[0]["id"]), true, false) as Control
 	if scroll != null and first_card != null:
 		scroll.scroll_vertical = int(first_card.get_global_rect().position.y - scroll.get_global_rect().position.y) - 40
 		await create_timer(1.0).timeout
