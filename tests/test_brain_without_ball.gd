@@ -38,6 +38,7 @@ func run() -> void:
 	_t("_test_a_man_runs_round_whoever_is_in_his_way")
 	_t("_test_no_way_round_a_man_takes_him_further_off")
 	_t("_test_a_good_reader_leaves_his_man_for_the_kick")
+	_t("_test_a_better_reader_is_right_more_often")
 	_t("_test_one_man_at_most_leaves_his_man")
 	_t("_test_an_interceptor_goes_first_and_alike_at_every_tier")
 	_t("_test_an_interceptor_makes_more_only_of_what_his_going_brings")
@@ -780,6 +781,14 @@ func _test_no_way_round_a_man_takes_him_further_off() -> void:
 			m._go_round(w.view(me), Vector2.ZERO, out, false)
 			_check((out["target"] as Vector2).distance_to(goes) < STEP_EPS, "at %.0f m/s, a man %.2f m in front of him going %s: he keeps going: to %s" % [
 					c[0], c[1], str(w.men[other]["move"].vel), str(out["target"])])
+		# One cutting across from his right quicker than he can run: no getting past him on the left, where he is going, so he goes
+		# behind him, though turning left would turn him less.
+		w.men[me]["move"].set_velocity(on * 2.0)
+		w.men[other]["move"].pos = Vector2(0.2 * float(side), -2.0)
+		w.men[other]["move"].set_velocity(Vector2(2.5 * float(side), 5.0))
+		var behind := {"target": goes}
+		m._go_round(w.view(me), Vector2.ZERO, behind, false)
+		_check((behind["target"] as Vector2).y < -1.0, "a quicker man cutting across from the side: he goes behind him, to %s" % str(behind["target"]))
 	# Stood right up against a man who is not moving he can still step square across to get round him.
 	var w2 = _choice_world(24, [[3, Vector2.ZERO, 70, 50], [24, Vector2(0.44, 0.0), 70, 50]])
 	if w2 == null:
@@ -844,7 +853,7 @@ func _test_a_good_reader_leaves_his_man_for_the_kick() -> void:
 				"%s has it: [Reading the play, his job, m off his man] %s" % ["home" if side == 1 else "away", str(goes)])
 		var mans: int = _players(_sides())[back]._opposite
 		for c in [["the kick is to his own man", Vector2(44.0, 0.0), 0.0, mans], ["his man would be the better kick, left alone", Vector2(28.0, 0.0), 0.0, -1],
-				["the goal is in the kicker's range", far, 30.0, -1]]:
+				["the goal is in the kicker's range", Vector2(69.0, -26.0), 30.0, -1]]:
 			var w = _read_world(side, [["HBFL", 95, c[1]]], c[2])
 			if w == null:
 				return
@@ -853,6 +862,31 @@ func _test_a_good_reader_leaves_his_man_for_the_kick() -> void:
 			# With the goal in range he may go at the man with it (_test_the_nearest_back_goes_at_him_once_the_goal_is_in_range).
 			_check(str(says["job"]) != "intercept" and (str(says["job"]) == "man" or c[2] > 0.0) and to == c[3],
 					"%s: he does not leave his man for the kick, \"%s\" (%s), the kick to %d" % [c[0], says["job"], says["why"], to])
+		# His man 14 m off where the kick comes down: from a few metres off him he is in time for it and still near him, so that is as
+		# far as he goes.
+		var near = _read_world(side, [["HBFL", 80, Vector2(64.6, -13.1)]], 7.7)
+		if near == null:
+			return
+		var part: Dictionary = near._minds[back].think(back, near.view(back), near.ground, null)
+		var gone: float = (part["target"] as Vector2).distance_to(near.men[mans]["move"].pos)
+		_check(str(part["job"]) == "intercept" and gone > 2.0 and gone < 8.0, "he goes only as far as pays: \"%s\", %.1f m off his man" % [part["job"], gone])
+
+
+## How often a back is right about whom a kick is meant for goes by his own Reading the play (body.json read_pass, ROCA11):
+## the shares found at the two ratings they are for, more for every point better, and never certain.
+func _test_a_better_reader_is_right_more_often() -> void:
+	var minds = _players(_sides())
+	var d = _d()
+	if minds.is_empty() or d == null:
+		return
+	var share: Array = d.need_range("read_pass_share")
+	var rating: Array = d.need_range("read_pass_rating")
+	for j in 2:
+		_check(is_equal_approx(minds[0]._reads_right(float(rating[j])), float(share[j])), "reading the play %d he is right %.3f of the time, not %.2f" % [
+				rating[j], minds[0]._reads_right(float(rating[j])), share[j]])
+	var all := range(0, 100).map(func(r): return minds[0]._reads_right(float(r)))
+	var better := range(1, 100).all(func(r): return float(all[r]) > float(all[r - 1]))
+	_check(better and float(all[0]) >= 0.0 and float(all[99]) < 1.0, "from %.2f at 0 to %.2f at 99, more for every point: %s" % [all[0], all[99], better])
 
 
 ## Of two backs who would both leave their men for the same kick, one goes, the one it gains the most
@@ -894,6 +928,16 @@ func _test_one_man_at_most_leaves_his_man() -> void:
 			var says: Dictionary = w._minds[one].think(one, w.view(one), w.ground, null)
 			_check(str(says["job"]) != "intercept", "%s: he has it himself, and is done with the kick: \"%s\"" % [who, says["job"]])
 			_check(str(w._minds[other].think(other, w.view(other), w.ground, null)["job"]) != "intercept", "%s: and so is the other" % who)
+		# A third is going at the man with it, who could kick the goal but has a better kick to a man in the clear: that one is not
+		# counted on to cut the kick off as well, so another goes for it.
+		var third := their + _slot_index("CB")
+		var open = _read_world(side, [["HBFL", 72, Vector2(65.7, -3.1)], ["HBFR", 69, Vector2(59.9, -5.9)], ["CB", 93, Vector2(52.2, -4.2), 23]], 29.2)
+		if open == null:
+			return
+		open.men[left]["move"].pos = Vector2(71.2 * float(side), -2.8)
+		open.men[their + _slot_index("C")]["move"].pos = Vector2(19.8 * float(side), 0.0)
+		var three := [left, right, third].map(func(i): return str(open._minds[i].think(i, open.view(i), open.ground, null)["job"]))
+		_check(three == ["man", "intercept", "press"], "%s: one goes at him, another for his kick: %s" % [who, str(three)])
 
 
 ## An Interceptor goes for the kick ahead of a team-mate who reads the play as well and is better placed: his
