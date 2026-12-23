@@ -56,6 +56,14 @@ const PULL_FRAMES := 180
 const HUNG_HIGH := 0.15
 const HUNG_TURN := 4.0
 const HUNG_FOR := 12
+## Men who set off every way there is, half of them sent another way as they go, each a picture or two later than the
+## last: the pictures played, the last picture one sets off in, and the pictures looked at once a start, a stop or a turn
+## gives way to a gait (the ease between them is BLEND, 12).
+const OFF_FRAMES := 330
+const OFF_SPREAD := 9
+const OFF_FOR := 18
+## The furthest under the turf a boot may be in them (m).
+const SUNK := 0.02
 const LEGS := [["thigh_l", "calf_l", "foot_l", "ball_l"], ["thigh_r", "calf_r", "foot_r", "ball_r"]]
 
 var _checks := 0
@@ -88,6 +96,7 @@ func _run() -> void:
 	_t("_test_both_feet_are_held_in_turn")
 	await _t("_test_a_man_sent_back_does_not_jump")
 	await _t("_test_a_man_pulling_up_does_not_hang_on_one_leg")
+	await _t("_test_no_boot_sinks_as_a_man_comes_out_of_a_start_a_stop_or_a_turn")
 	print(Ran.line("Foot plant", self))
 	quit(0 if _failures.is_empty() else 1)
 
@@ -375,6 +384,59 @@ func _test_a_man_pulling_up_does_not_hang_on_one_leg() -> void:
 		_check(int(most[i]) <= HUNG_FOR, "man %d pulling up hung on one leg for %d pictures, over %d" % [i, most[i], HUNG_FOR])
 	_men = men
 	g["oval"].queue_free()
+
+
+## Part way from a start, a stop or a turn to the gait after it, a leg hangs straighter than in either and put his boot
+## through the turf, up to 11 cm (23 Dec 2026).
+func _test_no_boot_sinks_as_a_man_comes_out_of_a_start_a_stop_or_a_turn() -> void:
+	var men := _men
+	_men = []
+	var g := _ground("setting off", 60, 1.0, 0.0)
+	var oval = g["oval"]
+	var motion = load("res://scripts/ui/match/MatchMotion.gd")
+	var tempo := float(load("res://scripts/ui/match/MatchDirector.gd").TEMPO)
+	var tokens: Array = g["director"].tokens
+	g["director"].ball["pos"] = Vector2(0.0, 62.0)
+	var since := []
+	var low := []
+	var looked := 0
+	for i in range(tokens.size()):
+		_put(g["director"], i, Vector2(-50.0 + 20.0 * (i % 6), -40.0 + 16.0 * floorf(i / 6.0)), Vector2.ZERO)
+		motion.set_goal(tokens[i], tokens[i]["pos"], 0.0, true)
+		since.append(OFF_FOR)
+		low.append(0.0)
+	for f in range(40):
+		await process_frame
+		oval.sync(1.0 / 60.0)
+	for f in range(OFF_FRAMES):
+		await process_frame
+		for i in range(tokens.size()):
+			var t: Dictionary = tokens[i]
+			if f == i % OFF_SPREAD:
+				var to := Vector2.from_angle(deg_to_rad(45.0 * (i % 8))) * (9.0 + 0.37 * i)
+				motion.set_goal(t, (t["pos"] as Vector2) + to, [0.0, 0.5, 1.0][int(i / 8.0) % 3], true)
+			if f == 70 + 2 * (i % 11) and i % 2 == 0 and (t["vel"] as Vector2).length() > 0.5:
+				var on := (t["vel"] as Vector2).normalized().rotated([PI, PI / 2.0, -PI / 2.0][int(i / 2.0) % 3])
+				motion.set_goal(t, (t["pos"] as Vector2) + on * (8.0 + 0.3 * i), 0.7, true)
+			motion.step(t, tempo / 60.0)
+		oval.sync(1.0 / 60.0)
+		for i in range(tokens.size()):
+			since[i] = 0 if not (tokens[i].get("move", {}) as Dictionary).is_empty() else int(since[i]) + 1
+			if int(since[i]) == 0 or int(since[i]) >= OFF_FOR:
+				continue
+			looked += 1
+			for side in range(2):
+				var ball: Vector3 = _leg(oval, i, side)["ball"]
+				var under := float(oval.anim.foot_floor(i, side)) * float(oval.players[i].get("leg", 1.0)) \
+						- (ball.y - (oval.players[i]["node"] as Node3D).global_position.y)
+				low[i] = maxf(float(low[i]), under)
+	_check(tokens.size() == 36, "%d men set off, not 36" % tokens.size())
+	_check(looked > 36 * OFF_FOR, "only %d pictures of men coming out of a start, a stop or a turn were looked at" % looked)
+	for i in range(tokens.size()):
+		_check(float(low[i]) < SUNK, "man %d setting off: a boot was %.1f cm under the turf, over %.1f" % [i, 100.0 * float(low[i]),
+				100.0 * SUNK])
+	_men = men
+	oval.queue_free()
 
 
 ## Whether man i stands on one leg with the other boot in the air and neither leg going anywhere.

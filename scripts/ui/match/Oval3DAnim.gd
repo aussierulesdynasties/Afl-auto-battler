@@ -1173,6 +1173,7 @@ func step(i: int, p: Dictionary, holder: int, pos: Vector2, vel: Vector2, dt: fl
 	if float(_fast[i]) > 0.0:
 		_blend_fast(p, float(_fast[i]))
 	_ease(i, p, dt)
+	_off_turf(i, p)
 	_plant(i, p, dt, not running)
 	_look_at_ball(i, i == holder, dt)
 	_tell_token(i, p, running and is_loop(ap.current_animation))
@@ -1315,6 +1316,20 @@ func _step_once(i: int, p: Dictionary, o: Dictionary, dt: float) -> void:
 func _ring_under(p: Dictionary) -> void:
 	var hips := _rig * (p["skel"] as Skeleton3D).get_bone_global_pose(_pelvis)
 	(p["ring"] as Node3D).position = Vector3(hips.origin.x, 0.03, hips.origin.z)
+
+
+## Into a clip on whatever foot he is: part way from one pose to the other a leg hangs straighter than in either,
+## and put his boot 10 cm through the turf (measured 2026-12-23). Its knee bends until the boot is on it.
+func _off_turf(i: int, p: Dictionary) -> void:
+	if (_blend[i] as Dictionary).is_empty() or _legs.is_empty() or _floor[0] == INF:
+		return
+	var skel: Skeleton3D = p["skel"]
+	var g := skel.global_transform
+	for f in range(2):
+		var y := (g * skel.get_bone_global_pose(_legs[f][3]).origin).y - (p["node"] as Node3D).global_position.y
+		var low := float(_floor[f]) * float(p.get("leg", 1.0)) - y
+		if low > 0.0:
+			_reach(skel, g, _legs[f], Vector3.UP * low, 0.0)
 
 
 ## The clip second a snap is at. It runs on the director's own clock (MOVE_SPEED is his TEMPO), so the boot gets to
@@ -1578,7 +1593,8 @@ func _plant(i: int, p: Dictionary, dt: float, standing: bool) -> void:
 	for f in range(2):
 		var leg: Array = _legs[f]
 		var q := g * skel.get_bone_global_pose(leg[3]).origin
-		var down := q.y - node.global_position.y < foot_floor(i, f) * float(p.get("leg", 1.0)) + FOOT_DOWN
+		var turf := node.global_position.y + foot_floor(i, f) * float(p.get("leg", 1.0))
+		var down := q.y < turf + FOOT_DOWN
 		var lk: Dictionary = feet[f]
 		# Where the clip has the foot off his own spot: how that moves tells a planted foot from a swinging one.
 		var under := to_him * q
@@ -1644,6 +1660,10 @@ func _plant(i: int, p: Dictionary, dt: float, standing: bool) -> void:
 		_reach(skel, g, leg, at - q, turned)
 		for k in range(3):
 			skel.set_bone_pose_rotation(leg[k], (clip[k] as Quaternion).slerp(skel.get_bone_pose_rotation(leg[k]), w))
+		# Part way between two legs his boot can hang lower than on either, up to 8 cm through the turf: it stays on it.
+		var low := minf(q.y, turf) - (g * skel.get_bone_global_pose(leg[3]).origin).y
+		if low > 0.0:
+			_reach(skel, g, leg, Vector3.UP * low, 0.0)
 
 
 ## Foot f's lowest in his run loop (average build), with the sprint's share of it laid over.
