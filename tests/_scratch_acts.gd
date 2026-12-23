@@ -25,8 +25,9 @@ func _run() -> void:
 			var c: Dictionary = (e as Dictionary).duplicate()
 			c["player"] = (c["player"] as Dictionary).duplicate(true)
 			return c))
-	for k in int(args[4]):
-		Seen.seed_now = int(args[3]) + k
+	var from := int(OS.get_environment("SEED0")) if OS.get_environment("SEED0") != "" else int(args[3])
+	for k in int(OS.get_environment("SEEDS")) if OS.get_environment("SEEDS") != "" else int(args[4]):
+		Seen.seed_now = from + k
 		var ms: Array = bp.both_sides(d, sides[0], sides[1])
 		var seen: Array = []
 		for m in ms:
@@ -38,7 +39,7 @@ func _run() -> void:
 			st += 1
 		if not w.ok():
 			print("BAD %d %s" % [Seen.seed_now, str(w.problems)])
-	print("DONE %d" % int(args[4]))
+	print("DONE from %d" % from)
 	quit(0)
 
 
