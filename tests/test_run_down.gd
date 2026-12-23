@@ -16,6 +16,7 @@ var checks := 0
 
 func run() -> void:
 	_t("_test_numbers")
+	_t("_test_every_key")
 	for side in [0, 1]:
 		await _t("_test_drawn", [side])
 		await _t("_test_in_step", [side])
@@ -57,6 +58,43 @@ func _test_numbers() -> void:
 	_check(e.has("up_s"), "both men get up in it")
 	_check(float(e["down_s"]) > float(e["contact_s"]) and float(e.get("up_s", INF)) > float(e["down_s"])
 			and float(e["length_s"]) >= float(e.get("up_s", 0.0)), "contact, down, up, end, in that order")
+
+
+## The clips the game loads are the file's own, picture for picture: Godot's import drops keys it thinks it can do without
+## unless tackle_clips.glb.import turns that off ("optimizer/enabled"), and a boot or a hand is then centimetres out.
+func _test_every_key() -> void:
+	if not ResourceLoader.exists(Oval3D.TACKLE_GLB) or not FileAccess.file_exists(Oval3D.TACKLE_GLB):
+		print("SKIP: the private tackle clips are not on this machine (docs/EPIC_ASSETS.md)")
+		return
+	var doc := GLTFDocument.new()
+	var state := GLTFState.new()
+	_check(doc.append_from_file(ProjectSettings.globalize_path(Oval3D.TACKLE_GLB), state) == OK, "the clip file opens")
+	var both: Array[Node] = [doc.generate_scene(state, 30.0), (load(Oval3D.TACKLE_GLB) as PackedScene).instantiate()]
+	var ap: Array[AnimationPlayer] = []
+	var sk: Array[Skeleton3D] = []
+	for n in both:
+		(Engine.get_main_loop() as SceneTree).root.add_child(n)
+		ap.append(n.find_children("*", "AnimationPlayer", true, false)[0])
+		sk.append(n.find_children("*", "Skeleton3D", true, false)[0])
+	for clip in Oval3D.TACKLE_CLIPS:
+		var worst := 0.0
+		var where := ""
+		var pictures := int(ap[0].get_animation(clip).length * 30.0) + 1
+		for k in pictures:
+			for i in 2:
+				ap[i].play(clip)
+				ap[i].seek(k / 30.0, true)
+			for b in sk[0].get_bone_count():
+				var name := sk[0].get_bone_name(b)
+				var off := sk[0].get_bone_global_pose(b).origin.distance_to(
+						sk[1].get_bone_global_pose(sk[1].find_bone(name)).origin)
+				if off > worst:
+					worst = off
+					where = "%s at %.2f s" % [name, k / 30.0]
+		print("%s: imported within %.2f mm of the file over %d pictures (%s)" % [clip, worst * 1000.0, pictures, where])
+		_check(pictures > 100 and worst < 0.001, "%s loses no key in the import (%.1f mm, %s)" % [clip, worst * 1000.0, where])
+	for n in both:
+		n.queue_free()
 
 
 ## Plays the staged tackle: `each` is called with every picture's step number until `after` steps from the contact.

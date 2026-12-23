@@ -137,7 +137,7 @@ const DROP_SNAP := 0.25       # m: a smaller gap than this is drawn straight awa
 const HALF_G := 4.905
 ## A ball knocked out slower than its line rolls comes onto it over this many times the time the line takes to slow
 ## to a third, less the share of the line's speed it has: any sooner and it speeds up on the grass with nobody at it.
-const DROP_JOIN := 5.0
+const DROP_JOIN := 4.4
 ## The fastest (rad/s) a rolling ball's long axis turns across its way.
 const ROLL_TURN := 8.0         # rad/s: a rolling ball's long axis turns across its way at most this fast
 ## Seconds a ball out of his hands or a landing takes to ease into its roll.

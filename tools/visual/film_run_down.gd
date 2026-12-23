@@ -48,7 +48,7 @@ func _run() -> void:
 	# The way they run into it: over the half second before the contact (earlier the chase may not have begun).
 	var way := Vector3.ZERO
 	var ran: Array[Vector3] = []
-	for pass_ in range(2):
+	for turn in range(2):
 		var s = load("res://tools/visual/run_down_stage.gd").new()
 		s.pace_of_film = float(_opt(args, "--pace", "0"))
 		s.clear = float(_opt(args, "--clear", "0"))
@@ -74,7 +74,7 @@ func _run() -> void:
 			s.step()
 			tv.frame(s.DT, s.DT)
 			var hips: Vector3 = (s.bone(s.who, "pelvis") + s.bone(s.victim, "pelvis")) * 0.5
-			if pass_ == 0:
+			if turn == 0:
 				ran.append(hips)
 				if s.beat() == s.TACKLE and s.phase() == "down":
 					hit = f
