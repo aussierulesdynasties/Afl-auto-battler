@@ -273,10 +273,10 @@ func _test_the_nearest_man_goes_at_the_holder() -> void:
 ## The man with the ball runs at goal with a man of theirs chasing him. A back in front of him, with a
 ## man of his own to mind, goes at him only when he is very likely to stop him ("he would only attack
 ## Neale if he could realistically stop him with a high likelihood", DIR-2026-12-22-INTERCEPT):
-## running straight at him close by he does; 20 m off, or beside his way, he stays. Not once he has
-## had his go; and the chaser goes whenever he does not. A man who already has him within 3 m goes at
-## him, whatever man he minds. Nor when the man with it has a team-mate in the clear ahead to kick it to, worth more to him
-## than running on: he is about to get rid of it. Both ways round.
+## running straight at him close by he does, off his mark at once; far enough off for the man with it to answer him, or
+## beside his way, he stays. Not once he has had his go; and the chaser goes whenever he does not. A man who already
+## has him within 3 m goes at him, whatever man he minds. Nor when the man with it has a team-mate in the clear ahead
+## to kick it to, worth more to him than running on: he is about to get rid of it. Both ways round.
 func _test_a_man_in_front_goes_at_him_when_sure_of_him() -> void:
 	for side in [1, -1]:
 		var h := 6 if side == 1 else 24
@@ -286,13 +286,14 @@ func _test_a_man_in_front_goes_at_him_when_sure_of_him() -> void:
 		var out := Vector2(float(side), 0.0)
 		var mans: int = _players(_sides())[back]._opposite
 		# [what, where he is from the man with it, how fast that man runs, his go had, whether he goes]
-		for c in [["6.5 m off, run straight at", out * 6.5, 6.0, false, true],
-				["20 m off, run straight at", out * 20.0, 6.0, false, false],
-				["6.5 m off, the man with it standing", out * 6.5, 0.0, false, false],
-				["6 m up and 6 m beside his way", out * 6.0 + Vector2(0.0, 6.0), 6.0, false, false],
+		for c in [["3.8 m off, run straight at", out * 3.8, 8.0, false, true],
+				["6.5 m off, run straight at, time for him to answer", out * 6.5, 6.0, false, false],
+				["20 m off, run straight at", out * 20.0, 8.0, false, false],
+				["3.8 m off, the man with it standing", out * 3.8, 0.0, false, false],
+				["3 m up and 6 m beside his way", out * 3.0 + Vector2(0.0, 6.0), 8.0, false, false],
 				["2.5 m beside him, the man with it standing", Vector2(0.0, 2.5), 0.0, false, true],
-				["6.5 m off, run straight at, his go had", out * 6.5, 6.0, true, false],
-				["6.5 m off, run straight at, a team-mate clear ahead", out * 6.5, 6.0, false, false, out * 45.0]]:
+				["3.8 m off, run straight at, his go had", out * 3.8, 8.0, true, false],
+				["3.8 m off, run straight at, a team-mate clear ahead", out * 3.8, 8.0, false, false, out * 45.0]]:
 			var men := [[h, Vector2.ZERO, 70, 60], [chaser, out * -4.0, 70, 60], [back, c[1], 70, 60],
 					[mans, out * -30.0 + Vector2(0.0, 10.0), 70, 60]]
 			if (c as Array).size() > 5:
@@ -304,10 +305,17 @@ func _test_a_man_in_front_goes_at_him_when_sure_of_him() -> void:
 			w.men[chaser]["move"].set_velocity(out * float(c[2]))
 			for i in [back, chaser]:
 				w._minds[i]._had_go = {back: true} if c[3] else {}
+			w._minds[back].job = "man"
 			var his := str(w._minds[back].think(back, w.view(back), w.ground, null)["job"])
 			var after := str(w._minds[chaser].think(chaser, w.view(chaser), w.ground, null)["job"])
 			_check((his == "press") == c[4] and (after == "press" or c[4]), "%s has it, a back %s: he has the job \"%s\", the chaser \"%s\"" % [
 					"home" if side == 1 else "away", c[0], his, after])
+			if not c[4] or float(c[2]) == 0.0:
+				continue
+			# From standing he is off his mark at once: none of his run is still to wait for a think later.
+			w.men[back]["move"].set_velocity(out * -2.0)
+			var waits: float = w._minds[back]._turns_to(w.view(back), back, h)
+			_check(waits == 0.0, "%s has it, a back %s is off at once: %.2f s still to wait" % ["home" if side == 1 else "away", c[0], waits])
 
 
 ## The scene for the checks of reading the kick (DIR-2026-12-22-INTERCEPT): the centre of `side` runs
