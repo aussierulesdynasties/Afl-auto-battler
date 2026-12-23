@@ -34,6 +34,8 @@ const BTN_H := 48.0
 const BAND_H := 236.0       ## the band as it was drawn: its cup and its flag scale with it
 ## The smallest and the largest the band may be, for a short screen and a tall one.
 const BAND_MIN := 150.0
+## The least the band goes down to, once the words have given up all they can.
+const BAND_LEAST := 84.0
 const BAND_MAX := 284.0
 ## The cup and the flag side by side, at BAND_H.
 const PAIR_W := 303.5
@@ -432,6 +434,7 @@ func _layout() -> void:
 
 
 ## A tall screen: Continue at the foot, then the column centred above it, the band as big as the room leaves (BAND_MIN to BAND_MAX), the cup and the flag side by side in it.
+## Where the words are long for the screen, the guernsey goes beside "Premiers", then the facts go a step smaller, before the band gives up more.
 func _layout_tall() -> bool:
 	var w := size.x
 	var h := size.y
@@ -441,12 +444,19 @@ func _layout_tall() -> bool:
 	_continue.position = Vector2(cx, h - safe.y - PAD - BTN_H)
 	_continue.size = Vector2(cw, BTN_H)
 	var avail := h - safe.x - safe.y - 3.0 * PAD - BTN_H
-	var ch := _dress(cw, HORIZONTAL_ALIGNMENT_CENTER) + UiKit.Space.CLOSE * maxf(0.0, _callouts.size() - 1.0)
 	_put_crest(CREST[0])
-	var fixed: float = _eyebrow.size.y + UiKit.Space.CLOSE + UiKit.Space.ROOM + _crest.size.y + UiKit.Space.TIGHT \
-			+ _premiers.size.y + _club.size.y + UiKit.Space.PAD + ch
+	var beside := false
+	var fixed := 0.0
+	for way: Array in [[false, UiKit.BODY], [true, UiKit.BODY], [true, UiKit.SECONDARY]]:
+		beside = way[0]
+		fixed = _dress(cw, HORIZONTAL_ALIGNMENT_CENTER, way[1]) + UiKit.Space.CLOSE * maxf(0.0, _callouts.size() - 1.0)
+		fixed += _eyebrow.size.y + UiKit.Space.CLOSE + UiKit.Space.ROOM + _club.size.y + UiKit.Space.PAD
+		fixed += maxf(_crest.size.y, _premiers.size.y) if beside \
+				else _crest.size.y + UiKit.Space.TIGHT + _premiers.size.y
+		if avail - fixed >= BAND_MIN:
+			break
 	var most := minf(BAND_MAX, BAND_H * (w - UiKit.Space.GUTTER) / PAIR_W)
-	var bh := clampf(avail - fixed, BAND_MIN, maxf(BAND_MIN, most))
+	var bh := clampf(avail - fixed, BAND_LEAST, maxf(BAND_MIN, most))
 	var y := safe.x + PAD + maxf(0.0, (avail - fixed - bh) / 2.0)
 	_base(_eyebrow, Vector2(cx, y))
 	y += _eyebrow.size.y + UiKit.Space.CLOSE
@@ -461,10 +471,18 @@ func _layout_tall() -> bool:
 	_base(_trophy, Vector2(left - 20.0 * k, y + 18.0 * k))
 	_base(_flag, Vector2(left + 154.75 * k, y + 21.0 * k))
 	y += bh + UiKit.Space.ROOM
-	_base(_crest, Vector2((w - _crest.size.x) / 2.0, y))
-	y += _crest.size.y + UiKit.Space.TIGHT
-	_base(_premiers, Vector2(cx, y))
-	y += _premiers.size.y
+	if beside:
+		_premiers.size.x = _premiers.get_minimum_size().x
+		var row := maxf(_crest.size.y, _premiers.size.y)
+		var from := (w - _crest.size.x - UiKit.Space.PAD - _premiers.size.x) / 2.0
+		_base(_crest, Vector2(from, y + (row - _crest.size.y) / 2.0))
+		_base(_premiers, Vector2(from + _crest.size.x + UiKit.Space.PAD, y + (row - _premiers.size.y) / 2.0))
+		y += row
+	else:
+		_base(_crest, Vector2((w - _crest.size.x) / 2.0, y))
+		y += _crest.size.y + UiKit.Space.TIGHT
+		_base(_premiers, Vector2(cx, y))
+		y += _premiers.size.y
 	_base(_club, Vector2(cx, y))
 	y += _club.size.y + UiKit.Space.PAD
 	for l in _callouts:
@@ -487,7 +505,7 @@ func _layout_wide() -> bool:
 	var foot := h - safe.y - UiKit.Space.GUTTER - BTN_H
 	_continue.position = Vector2(x, foot)
 	_continue.size = Vector2(minf(cw, BTN_W), BTN_H)
-	var tall := _dress(cw, HORIZONTAL_ALIGNMENT_LEFT) + UiKit.Space.ROOM * maxf(0.0, _callouts.size() - 1.0)
+	var tall := _dress(cw, HORIZONTAL_ALIGNMENT_LEFT, UiKit.NAME) + UiKit.Space.ROOM * maxf(0.0, _callouts.size() - 1.0)
 	tall += _eyebrow.size.y + UiKit.Space.CLOSE + _premiers.size.y + _club.size.y + UiKit.Space.WIDE
 	var y := maxf(safe.x + UiKit.Space.COLUMN, (foot - tall) / 2.0)
 	_base(_eyebrow, Vector2(x, y))
@@ -522,9 +540,9 @@ func _safe() -> Vector2:
 	return Vector2(maxf(0.0, safe.y - global_position.y), safe.w)
 
 
-## The words at this screen's sizes, `cw` px across and lined up `align`; returns how high the
-## facts are together, without the gaps between them.
-func _dress(cw: float, align: HorizontalAlignment) -> float:
+## The words at this screen's sizes, `cw` px across and lined up `align`, the facts at `said`;
+## returns how high the facts are together, without the gaps between them.
+func _dress(cw: float, align: HorizontalAlignment, said: int) -> float:
 	UiKit.set_font_size(_eyebrow, UiKit.NAME if _split else UiKit.BODY)
 	var fs: int = CLUB_FS[-1]
 	for s: int in CLUB_FS:
@@ -537,15 +555,14 @@ func _dress(cw: float, align: HorizontalAlignment) -> float:
 		l.horizontal_alignment = align
 		_fit(l, cw)
 	var facts := 0.0
-	fs = UiKit.NAME if _split else UiKit.BODY
 	for l in _callouts:
 		for part: String in (["normal_font_size", "bold_font_size"] if l is RichTextLabel else ["font_size"]):
-			UiKit.set_font_size(l, fs, part)
+			UiKit.set_font_size(l, said, part)
 		l.set("horizontal_alignment", align)
 		facts += _fit(l, cw - (MARK.x if _split else 0.0))
 		var mark := l.get_node("Mark") as ColorRect
 		mark.visible = _split
-		mark.position = Vector2(-MARK.x, roundf(UiKit.FONT.get_height(UiKit.px(fs)) * 0.5 - MARK.y * 0.5))
+		mark.position = Vector2(-MARK.x, roundf(UiKit.FONT.get_height(UiKit.px(said)) * 0.5 - MARK.y * 0.5))
 	return facts
 
 

@@ -290,7 +290,6 @@ DRAFT_PASS = {
         "Our side so far, against the league", "Waiting for our next pick.",
         "We're short of %s. Others will fill in.", "Our list is ready. Time for Round 1.",
         "We have passed: no more picks", "Our list is full: %s %s will pass", "We take no more players in this draft.",
-        "Each card shows the club's first pick in the %d National Draft.",
     ], ["part of the projection", "Your scouts' read", "\"On your list\"", "UiKit.heading(\"Your list\"",
         "Every selection appears here", "\"Your pick\"", "Your list starts here", "the cover you need",
         "\"Your side so far", "Highlighted club = you", "Waiting for your", "Others will have to fill in",
