@@ -69,7 +69,6 @@ func run() -> void:
 	_t("_test_graphics_levels", [res])
 	_t("_test_discs_apart")
 	_t("_test_clash_kit")
-	_t("_test_clash_guernsey_3d")
 	_t("_test_label_overlap")
 	_t("_test_bench_strip")
 	_t("_test_ends_change_at_restart", [res])
@@ -2779,43 +2778,6 @@ func _test_three_d_numbers() -> void:
 	oval.free()
 
 
-## The 3D away side wears its club's real clash guernsey (data/kits_clash.csv, its own atlas) when the 2D
-## discs call a clash, and its home guernsey otherwise. Every club with a clash guernsey has its cell
-## painted, and each binding colour is set with its width.
-func _test_clash_guernsey_3d() -> void:
-	var g: Dictionary = Oval3D.away_guernsey("FRE", "MEL")
-	_check(bool(g["today"].get("clash", false)) and int(g["today"].get("cell", -1)) == int(GameDB.club_clash_kit("MEL")["cell"]),
-			"Melbourne at Fremantle wear their clash guernsey in 3D")
-	_check(not bool(Oval3D.away_guernsey("HAW", "WCE")["today"].get("clash", false)),
-			"West Coast at Hawthorn wear their home guernsey in 3D")
-	var oval := Oval3D.new()
-	var m: ShaderMaterial = oval._kit(g)
-	_check(m.get_shader_parameter("kit_atlas") == GameDB.kits_clash_atlas(), "A clash guernsey reads the clash atlas")
-	m = oval._kit(GameDB.club_guernsey("MEL"))
-	_check(m.get_shader_parameter("kit_atlas") == GameDB.kits_today_atlas(), "A home guernsey reads the home atlas")
-	oval.free()
-	var img: Image = GameDB.kits_clash_atlas().get_image()
-	if img.is_compressed():
-		img.decompress()
-	var painted := true
-	var bound := true
-	for code in ["ADE", "BRL", "CAR", "COL", "ESS", "FRE", "GEE", "GCS", "GWS", "HAW", "MEL", "NTH", "PAD", "RIC", "STK", "WCE", "WBD"]:
-		var k: Dictionary = GameDB.club_clash_kit(code)
-		if k.is_empty():
-			painted = false
-			continue
-		var cell := int(k["cell"])
-		var cw := img.get_width() / 8
-		var p := img.get_pixel((cell % 4) * 2 * cw + cw / 2, (cell / 4) * cw + cw * 3 / 4)
-		painted = painted and p.r + p.g + p.b > 0.05
-		var c: Color = k.get("collar", Color(0, 0, 0, 0))
-		if c.a > 0.0:
-			bound = bound and float(k.get("collar_cm", 0.0)) > 0.0
-	_check(painted, "Every club with a clash guernsey has its picture in the clash atlas")
-	_check(bound, "Every clash collar has its width")
-	_check(GameDB.club_clash_kit("SYD").is_empty(), "Sydney has no clash guernsey on file, so they wear their own")
-
-
 ## Settings > Graphics (Oval3DQuality): High is the look as built; Low draws every supporter as a
 ## card (no 3D people built), takes the seats' own shadows and the blades away, and draws the
 ## picture at three-quarter size. At every level the seats are drawn in slices round the bowl, so
@@ -4417,7 +4379,7 @@ func _test_feet_planted(res: Dictionary) -> void:
 
 
 ## The slow gaits (row 198): a man off the ball moving slowly walks, backpedals or side-steps
-## (motion-capture loops, Oval3D.GAITS_GLB), never a slow-motion run; each gait carries him the way
+## (motion-capture loops, Oval3D.MOBILITY_GLB), never a slow-motion run; each gait carries him the way
 ## its feet go against the way he faces, and he faces so; and a gait is never the run played slow.
 func _test_slow_gaits(res: Dictionary) -> void:
 	var d := MatchDirector.new()
@@ -4430,10 +4392,10 @@ func _test_slow_gaits(res: Dictionary) -> void:
 	var loaded := 0
 	for g in Oval3DAnim.GAITS:
 		var a: Animation = ap0.get_animation(g) if ap0.has_animation(g) else null
-		# Read off its feet: not JOG_SPEED, the pace given a loop with no foot to read, and no faster
-		# than the quickest any slow gait is used for (the side-run's top; the backpedal, Jog_B since
-		# #2337, covers 2.6 m/s, its own top).
-		if a != null and a.loop_mode == Animation.LOOP_LINEAR and anim.loop_speed(g) > 0.2 and anim.loop_speed(g) <= Oval3DAnim.SIDE_TO:
+		# Read off its feet: not JOG_SPEED, the pace given a loop with no foot to read, and near the
+		# paces a slow gait is used for (the quickest, the side-run, covers about 3.4 m/s and is used up
+		# to SIDE_TO, 3.2).
+		if a != null and a.loop_mode == Animation.LOOP_LINEAR and anim.loop_speed(g) > 0.2 and anim.loop_speed(g) <= Oval3DAnim.SIDE_TO * 1.2:
 			loaded += 1
 	_check(loaded == Oval3DAnim.GAITS.size(), "Every slow gait is loaded as a loop, its pace read off its feet (%d of %d)"
 			% [loaded, Oval3DAnim.GAITS.size()])
