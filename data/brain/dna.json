@@ -129,7 +129,7 @@
 				"note": "Measured over 1,800 ball-ups, 200 in each of nine matches that take in all 18 clubs (seeds from 101000, a thousand on for each match), 23 Dec 2026: in 7,817 moments, 1,097 times with the pull and 932 without, 1.18 to 1."
 			},
 			"Contested Bull/feeds his playmaker": {
-				"value": 1.06,
+				"value": 1.064,
 				"unit": "times its worth to a man without it",
 				"text": "How much more a Contested Bull makes of handballing to his playmaker, set so he does it 12 times for every 10 the same man would without it, in the same moments over 1,800 ball-ups of all 18 clubs.",
 				"src": [
@@ -139,7 +139,7 @@
 				"note": "Measured over 1,800 ball-ups, 200 in each of nine matches that take in all 18 clubs (seeds from 101000, a thousand on for each match), 23 Dec 2026: in 9,113 moments, 417 times with the pull and 358 without, 1.16 to 1. Rare, so the count is loose."
 			},
 			"Contested Bull/goes in": {
-				"value": 1.38,
+				"value": 1.32,
 				"unit": "times its worth to a man without it",
 				"text": "How much more a Contested Bull makes of going in for a loose ball a team-mate is nearer, set so he does it 12 times for every 10 the same man would without it, in the same moments over 1,800 ball-ups of all 18 clubs.",
 				"src": [
@@ -149,7 +149,7 @@
 				"note": "Measured over 1,800 ball-ups, 200 in each of nine matches that take in all 18 clubs (seeds from 101000, a thousand on for each match), 23 Dec 2026: in 17,889 moments, 1,849 times with the pull and 1,562 without, 1.18 to 1."
 			},
 			"Mobile Ruck/goes in": {
-				"value": 4.5,
+				"value": 14,
 				"unit": "times its worth to a man without it",
 				"text": "How much more a Mobile Ruck makes of going in for a loose ball a team-mate is nearer, set so he does it 12 times for every 10 the same man would without it, in the same moments over 1,800 ball-ups of all 18 clubs.",
 				"src": [
@@ -159,7 +159,7 @@
 				"note": "Measured over 1,800 ball-ups, 200 in each of nine matches that take in all 18 clubs (seeds from 101000, a thousand on for each match), 23 Dec 2026: in 8,817 moments, 2,159 times with the pull and 1,828 without, 1.18 to 1."
 			},
 			"Two Way Runner/blocks": {
-				"value": 2.85,
+				"value": 1.11,
 				"unit": "times its worth to a man without it",
 				"text": "How much more a Two Way Runner makes of putting his body in the way for a team-mate, set so he does it 12 times for every 10 the same man would without it, in the same moments over 1,800 ball-ups of all 18 clubs.",
 				"src": [
@@ -169,7 +169,7 @@
 				"note": "Measured over 1,800 ball-ups, 200 in each of nine matches that take in all 18 clubs (seeds from 101000, a thousand on for each match), 23 Dec 2026: in 16,807 moments, 4,472 times with the pull and 3,636 without, 1.23 to 1."
 			},
 			"Two Way Runner/backs up": {
-				"value": 1.5,
+				"value": 1.54,
 				"unit": "times its worth to a man without it",
 				"text": "How much more a Two Way Runner makes of what backing up a team-mate's tackle can bring, set so he does it 12 times for every 10 the same man would without it, in the same moments over 1,800 ball-ups of all 18 clubs.",
 				"src": [
