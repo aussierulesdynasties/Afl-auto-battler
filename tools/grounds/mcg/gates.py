@@ -164,18 +164,24 @@ def tex_roundel(num, ring, fg=(20, 20, 20), px=200, d_m=0.8, word="GATE"):
     return im, (d_m, d_m)
 
 
-def tex_pillar_gate(num, base=(168, 166, 160), px=100, circ=2.83, h=4.6):
-    """Gate 1's pillars: grey concrete, white GATE and the number at the top, facing out (Gate 1 photo)."""
+def tex_pillar_gate(num, base=(168, 166, 160), px=200, circ=2.83, h=4.6):
+    """Gate 1's pillars: grey concrete, a small white GATE and under it, clear of it, the big solid 1, facing out. Measured
+    round the pillar on the Gate 1 photo (Flickr 2025-05-15): GATE 0.48 m under the ceiling, 0.14 m high and 0.72 m
+    long; the 1 from 0.66 m, 0.88 m high, 0.40 m wide."""
     W, H = int(circ * px), int(h * px)
-    a = noisy(W, H, base, 3.0)
-    im = img(a)
+    im = img(noisy(W, H, base, 3.0))
     d = ImageDraw.Draw(im)
-    f = font("Montserrat.ttf", 18, 600)
-    f2 = font("Montserrat.ttf", 70, 500)
-    cx = W * 0.5
-    for t, ff, y in (("GATE", f, 0.12), (str(num), f2, 0.17)):
-        bb = d.textbbox((0, 0), t, font=ff)
-        d.text((cx - (bb[2] - bb[0]) / 2 - bb[0], y * px - bb[1]), t, font=ff, fill=(236, 236, 232))
+    white, cx = (236, 236, 232), W * 0.5
+    f = font("Montserrat.ttf", int(0.14 * px / 0.7), 600)                    # its capitals are 0.7 of the size
+    ws = [d.textlength(c, font=f) for c in "GATE"]
+    gap = (0.72 * px - sum(ws)) / 3
+    x = cx - 0.36 * px
+    for c, w in zip("GATE", ws):
+        d.text((x, 0.62 * px), c, font=f, fill=white, anchor="ls")
+        x += w + gap
+    assert num == 1, "only Gate 1's pillars carry a number"
+    one = [(0, 0.05), (0.155, 0), (0.40, 0), (0.40, 0.88), (0.095, 0.88), (0.095, 0.19), (0, 0.19)]
+    d.polygon([(cx + (a - 0.20) * px, (0.66 + b) * px) for a, b in one], fill=white)
     return im, (circ, h)
 
 
