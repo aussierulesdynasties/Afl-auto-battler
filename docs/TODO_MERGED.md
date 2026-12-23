@@ -449,3 +449,4 @@ What has landed toward each open row of docs/TODO.md (and rows since closed), on
 - 202: Merged #2778: 3D 1.0 plan: kick after a mark starts on time.
 - 202: Merged #2780: 3D 1.0 plan: set shot snap from the pocket merged.
 - 198: Merged #2772: 3D match: players run with the ball in both hands, like the real thing.
+- 198: Merged #2783: Seven approved clips: lead mark, don't argue, speccy, jogging handball, chase-down, ruck contest, mark and drop punt.
