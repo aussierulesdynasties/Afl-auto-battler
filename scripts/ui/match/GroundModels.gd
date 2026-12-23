@@ -653,10 +653,13 @@ const RIBS := {"mcg": {"roof_soffit_s0": [0.15, 105.0, 0.0], "roof_soffit_s1": [
 ## Windows to the outside behind a stand's food bars, seen from the ground (the stand shader's day_window: their own paint times
 ## this by day, nothing after dark). The Shane Warne Stand's read as white as the sky in the photo of December 2025.
 const DAY_WINDOWS := {"sw_day": 1.0}
-## Glass that leans out over the field: from level with it or above it mirrors the sunlit grass, from the boundary below it does
-## not (the stand shader's field_glass, this colour in linear light). The Shane Warne Stand's boxes over and under its light blue
-## deck: green in every photo from the stands across (2013, December 2025), dark in the one from the boundary (2026).
-const FIELD_GLASS := {"sw_recess_glz": Vector3(0.055, 0.12, 0.056)}
+## Glass that leans out over the field and mirrors the mown grass by day wherever the mirrored line of sight lands on it (the
+## stand shader's field_glass, the grass in linear light). The Shane Warne Stand's boxes over and under its light blue deck: green
+## in every photo from the stands across (2013, December 2025), dark in the one from the boundary (2026).
+const FIELD_GLASS := {"sw_recess_glz": Vector3(0.060, 0.120, 0.042)}
+## How far that glass leans out (radians): the boxes under the height z (metres over the field), the ones over it. The only leans
+## at which the photos hold together: grass right across the 2013 one, all but the left end of the December 2025 one, past the fence from the 2026 one.
+const FIELD_GLASS_LEAN := Vector3(0.051, 0.081, 15.0)
 ## Open steel decks (bars, mesh) seen from under: the daylight between the bars, as a share of their own paint (the stand
 ## shader's open_deck). Photo 23 (2023) reads 112, 122, 132 under the members' gate's shelves.
 const OPEN_DECKS := {"gate_louvre": 0.65, "gate_grating": 0.65}
