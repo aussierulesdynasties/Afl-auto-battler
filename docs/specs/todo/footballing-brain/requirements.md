@@ -107,9 +107,11 @@ like AFL. The coach who skips the match: his result comes from the same football
   players are chasing it, fighting with body position to get to the ball first / the faster player might even slap the
   ball onward rather than taking posession, knowing that if they posess it then they're likely to be tackled immediately,
   if they slap the ball forward they give themselves a chance to either get some distance from their man and collect the
-  ball safely, or tap it forward to a teammate who can take it and go".
+  ball safely, or tap it forward to a teammate who can take it and go"; "you see this sort of tap on
+  especially in the forward fifty, a player might tap the ball to keep it from going out of bounds and keep the chance
+  of a score alive".
   So he weighs three things: wait for it to kick up and grab it, slap it on into space for himself, or slap it to a
-  team-mate. He has given no sizes: how high is easy to grab, how far and how true a slap goes, and which ratings decide
+  team-mate. Keeping it in, near the line, is one more reason to slap it on. He has given no sizes: how high is easy to grab, how far and how true a slap goes, and which ratings decide
   each are gaps to ask him about, one at a time with a worked example, never to fill in.
 
 ## 3. Non-functional requirements
