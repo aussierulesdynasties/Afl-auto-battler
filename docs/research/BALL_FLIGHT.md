@@ -66,6 +66,12 @@ turning. After 3.05 s in the air it comes down at 13.4 m/s (our gravity and air)
 1.5 m up, so it left the grass at 5.4 m/s: 0.40 of what it came down at. The turf test drops a ball 2 m, so it lands at
 only 6.3 m/s and keeps 0.55 to 0.71. Used for a high kick, that share sent the same ball about 4 m up.
 
+It comes off that bounce tumbling: flat, upright, flat, upright in every picture for 17 pictures running, so it turns 90 degrees
+in a twenty-fifth of a second, 39 rad/s. Ours, landing the same way, comes up at 5.4 m/s as it did and turns at 36 to 53 by how
+far off upright it stands. The critic of the films took this quick tumble for a fault; it is what a real one does. Over 81
+lengths a high kick's first hop turns at 51 rad/s most often (15 to 79 for eight in ten); the fastest of those are quicker than
+either real ball we have measured. Letting the ball squash as it lands was tried and hardly changed it (48), so it was left out.
+
 ## The figures the ball goes by
 
 | What | Figure | Source |
@@ -166,6 +172,8 @@ the traced fence where there is one). Over their top (0.9 m) it is in the crowd 
 ## Filming it
 
 The side view stands inside the fence: a kick at goal filmed from its usual distance was hidden behind a grandstand.
+A shot at goal's close view stands beside the goals and behind their line (`--close 78.8,2.4,-15` at the SCG), or the padded posts hide where
+the ball lands. The match's own camera has the ball in its picture all the way, a few dots across: ring it there or it can't be found.
 
 At 30 pictures a second and the match's pace (1.65 times real) a ball turning at 26 rad/s goes round 82 degrees between pictures.
 An oval is the same both ends, so every second picture looks alike and a tumbling ball seems to slide on its side. Film it at 60.

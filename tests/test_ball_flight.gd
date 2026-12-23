@@ -182,6 +182,10 @@ func _test_a_high_kick_hops_as_high_as_a_real_one() -> void:
 	var on_end := BallPath.let_go(Vector2.ZERO, 13.4 * 13.4 / 19.6, Vector3.ZERO, Vector3(0.0, 0.0, 1.0))
 	var up: float = on_end.bounces(0.0)[0]["h"]
 	_check(up > 1.2 and up < 1.8, "landing on its end at 13.4 m/s it hops %.2f m (about 1.5 on film)" % up)
+	# It came down going on at about 9 m/s and left the grass turning 90 degrees in each picture of 25 a second: 39 rad/s.
+	var along := BallPath.let_go(Vector2.ZERO, 13.4 * 13.4 / 19.6, Vector3(9.0, 0.0, 0.0), Vector3(0.0, 0.0, 1.0))
+	var turns := along.turning(float(along.bounces(0.0)[0]["t"]) + 0.02).length()
+	_check(turns > 30.0 and turns < 50.0, "...and comes off it turning at %.0f rad/s (39 on film)" % turns)
 	for tilt in [0, 40, 90]:
 		var a := deg_to_rad(tilt)
 		var dropped := BallPath.let_go(Vector2.ZERO, 2.0, Vector3.ZERO, Vector3(cos(a), 0.0, sin(a)))
