@@ -123,7 +123,7 @@ func _test_box_score(size: Vector2i) -> void:
 	body.add_child(load("res://scripts/ui/match/BoxScore.gd").new().setup(res))
 	await _settle(8)
 	_audit(bg, "boxscore %dx%d" % [size.x, size.y])
-	_inked(bg, str(res["home"]), str(res["away"]), "boxscore %dx%d" % [size.x, size.y])
+	_inked(bg, res, "boxscore %dx%d" % [size.x, size.y])
 	bg.queue_free()
 	await _settle(2)
 
@@ -152,7 +152,7 @@ func _test_match_sheets(size: Vector2i) -> void:
 	if sheet != null:
 		_audit(sheet, "break stats %dx%d" % [size.x, size.y])
 		var bres: Dictionary = scene.get("_res")
-		_inked(sheet, str(bres["home"]), str(bres["away"]), "break stats %dx%d" % [size.x, size.y])
+		_inked(sheet, bres, "break stats %dx%d" % [size.x, size.y], size.x < 1280)
 		if size.x >= 1280:
 			_one_page(sheet, "break stats %dx%d" % [size.x, size.y])
 			_wide_sheet(sheet, "break stats %dx%d" % [size.x, size.y], size)
@@ -172,37 +172,80 @@ func _test_match_sheets(size: Vector2i) -> void:
 	if ft != null:
 		_audit(ft, "full time stats %dx%d" % [size.x, size.y])
 		var fres: Dictionary = scene.get("_res")
-		_inked(ft, str(fres["home"]), str(fres["away"]), "full time stats %dx%d" % [size.x, size.y])
+		_inked(ft, fres, "full time stats %dx%d" % [size.x, size.y], size.x < 1280)
 		if size.x >= 1280:
 			_one_page(Match.stats_columns(self, ft, true), "full time stats %dx%d" % [size.x, size.y])
 			_wide_sheet(ft, "full time stats %dx%d" % [size.x, size.y], size)
 			_stats_in_view(ft, "full time stats %dx%d" % [size.x, size.y])
 			await _turn_to_calls(scene)
 			_calls_in_view(ft, "full time, our calls %dx%d" % [size.x, size.y])
+			scene.set("_ft_tab", "stats")
+			scene.call("_render_ft")
+			await _settle(14)
 		else:
 			_phone_scorers(ft, "full time stats %dx%d" % [size.x, size.y])
+		await _player_table(ft, "full time player stats %dx%d" % [size.x, size.y])
 	scene.queue_free()
 	await _settle(4)
 
 
+## The player table, a tab away: a row a player, every name in full and no more than MAX_GAP from his
+## first figure.
+func _player_table(ft: Node, tag: String) -> void:
+	var tab := Match.stats_view(self, "players", ft, true) as Button
+	_check(tab != null, tag + ": the table is a tab away")
+	if tab == null:
+		return
+	tab.pressed.emit()
+	await _settle(14)
+	var table: Control = Match.player_stats(self, ft, true)
+	_check(table != null, tag + ": the table opens")
+	if table == null:
+		return
+	_audit(table, tag)
+	var rows: Array = Match.player_row_buttons(self, table)
+	var cut := []
+	for row in rows:
+		var who := (row as Node).find_child("PlayerName_*", true, false) as Label
+		# Its tooltip is the whole of it: the line itself shortens a name that has no room.
+		if who == null or who.text != who.tooltip_text \
+				or who.get_theme_font("font").get_string_size(who.text, HORIZONTAL_ALIGNMENT_LEFT, -1, who.get_theme_font_size("font_size")).x > who.size.x + 1.0:
+			cut.append(who.text if who != null else str(row.name))
+	_check(rows.size() >= 20 and cut.is_empty(), "%s: every one of %d names is whole (not: %s)" % [tag, rows.size(), str(cut)])
+
+
 ## Both clubs treated alike (director A1, 2026-10-14: club ink wherever a club or a player is
 ## named): each club's name and score, and every goalkicker and best-rated name under it, wear
-## that club's ink (UiKit.club_ink_pair), not plain white for one of them.
-func _inked(node: Node, home: String, away: String, tag: String) -> void:
-	var inks: Array = load("res://scripts/ui/UiKit.gd").club_ink_pair(home, away)
+## that club's ink (UiKit.club_ink_pair), not plain white for one of them. `on_board`: a phone's sheet
+## leaves the score on the scoreboard over it instead of writing it a second time.
+func _inked(node: Node, res: Dictionary, tag: String, on_board := false) -> void:
+	var kit = load("res://scripts/ui/UiKit.gd")
+	var inks: Array = kit.club_ink_pair(str(res["home"]), str(res["away"]))
 	for side in [0, 1]:
+		var points := str(int(res["goals"][side]) * 6 + int(res["behinds"][side]))
 		var head: Node = Match.box_header(self, side, node, true)
-		_check(head != null, "%s: the score header for side %d is there" % [tag, side])
+		if on_board:
+			var shown := Match.final_score(self, side) as Label
+			_check(shown != null and shown.text == points, "%s: side %d's score stands on the scoreboard (%s)" % [tag, side, points])
+			_check(shown != null and shown.is_visible_in_tree()
+					and shown.get_global_rect().end.y <= (node as Control).get_global_rect().position.y + 1.0,
+					"%s: the sheet leaves side %d's score in view" % [tag, side])
+		else:
+			_check(head != null, "%s: the score header for side %d is there" % [tag, side])
 		if head != null:
 			var fig: Node = Match.box_side_score(self, side, head, true)
-			_check(fig is Label and (fig as Label).get_theme_color("font_color") == (inks[side] as Color),
+			_check(fig is Label and (fig as Label).text == points
+					and (fig as Label).get_theme_color("font_color") == (inks[side] as Color),
 					"%s: side %d's score is in its club's ink" % [tag, side])
 		var col: Node = Match.box_column(self, side, node, true)
+		var club: Node = Match.box_club_name(self, col, true) if col != null else null
+		_check(club is Label and (club as Label).get_theme_color("font_color") == kit.club_name_colour(inks[side] as Color),
+				"%s: side %d's club is named in its ink" % [tag, side])
 		var names: Array = Match.box_player_names(self, col) if col != null else []
 		_check(names.size() >= 2, "%s: side %d lists goalkickers and best-rated players (%d)" % [tag, side, names.size()])
 		var plain := []
 		for n in names:
-			if (n as Label).get_theme_color("font_color") != load("res://scripts/ui/UiKit.gd").club_name_colour(inks[side] as Color):
+			if (n as Label).get_theme_color("font_color") != kit.club_name_colour(inks[side] as Color):
 				plain.append((n as Label).text)
 		_check(plain.is_empty(), "%s: every player name for side %d is in his club's ink (not: %s)" % [tag, side, str(plain)])
 
@@ -359,31 +402,29 @@ func _wide_sheet(sheet: Node, tag: String, size: Vector2i) -> void:
 	_check(low >= BODY_FLOOR, tag + ": the smallest type is %d px, not under %d ('%s')" % [low, BODY_FLOOR, where])
 
 
-## A phone's scorer rows keep the figure beside the name (the PR's own near_figure rule),
-## not a screen away: no more than MAX_GAP between his name and his figure.
+## A phone's scorer rows lead from the name to its figure (the PR's own near_figure rule), not across an
+## empty screen: his name, a bar, and the figure at the bar's end, no gap between two of them over MAX_GAP.
 func _phone_scorers(sheet: Node, tag: String) -> void:
 	var worst := 0.0
 	var seen := 0
 	var who := ""
 	for b in Match.box_players(self, sheet):
-		var h: Node = null
-		for c in b.get_children():
-			if c is HBoxContainer:
-				h = c
-		if h == null or h.get_child_count() < 2:
-			continue
-		var a = h.get_child(0)
-		var f = h.get_child(1)
-		if not (a is Label and f is Label):
+		var parts := Match.box_player_parts(b)
+		if parts.is_empty():
 			continue
 		seen += 1
-		var gap := _text_start(f) - _text_end(a)
+		var bar := (parts[1] as Control).get_global_rect()
+		var gap := maxf(bar.position.x - _text_end(parts[0]), _text_start(parts[2]) - bar.end.x)
 		if gap > worst:
 			worst = gap
-			who = (a as Label).text
+			who = (parts[0] as Label).text
 	_check(seen >= 4, tag + ": scorer rows found (%d)" % seen)
-	print("SCORERS %s: %d rows, widest name-to-figure gap %d px ('%s')" % [tag, seen, int(worst), who])
-	_check(worst <= MAX_GAP, tag + ": a scorer's name and figure %d px apart ('%s')" % [int(worst), who])
+	print("SCORERS %s: %d rows, widest gap on the way from name to figure %d px ('%s')" % [tag, seen, int(worst), who])
+	_check(worst <= MAX_GAP, tag + ": a scorer's name, bar and figure %d px apart ('%s')" % [int(worst), who])
+
+
+## How far under a row of heads its cells are looked for.
+const HEADS_OVER := 320.0
 
 
 func _audit(scene: Node, tag: String) -> void:
@@ -396,6 +437,12 @@ func _audit(scene: Node, tag: String) -> void:
 		for c in h.get_children():
 			if c is Control and (c as Control).visible:
 				kids.append(c)
+		if str(h.name) == "DuelNames":
+			_over_their_figures(h, tag)    # two heads, each over its own column of figures
+			continue
+		if str(h.name).ends_with("Heads"):
+			_over_their_cells(h, tag)    # the head of each column, not a name and its figure
+			continue
 		for i in range(kids.size() - 1):
 			var a = kids[i]
 			if not (a is Label) or str((a as Label).text).strip_edges() == "":
@@ -425,6 +472,45 @@ func _audit(scene: Node, tag: String) -> void:
 			if gap > MAX_GAP and _explore:
 				print("GAP %s %d px: %s" % [tag, int(gap), "'%s' / '%s'" % [(a as Label).text.left(24), (b as Label).text.left(16)]])
 	_check(worst <= MAX_GAP, "%s: label and figure %d px apart (%s)" % [tag, int(worst), where])
+
+
+## The two clubs' names over a run of duels (MatchStatsView.duel_names) are no label and figure: each is the head of
+## its club's figures, so each must stand over every one of them, at the same edge.
+func _over_their_figures(heads: Control, tag: String) -> void:
+	var home := heads.get_child(0) as Label
+	var away := heads.get_child(1) as Label
+	var rows := 0
+	var off := 0.0
+	for fig in heads.get_parent().find_children("Home", "Label", true, false):
+		var other := fig.get_parent().get_node_or_null("Away") as Control
+		if other == null:
+			continue
+		rows += 1
+		off = maxf(off, absf(_text_start(home) - (fig as Control).global_position.x))
+		off = maxf(off, absf(_text_end(away) - other.get_global_rect().end.x))
+	_check(rows > 0, "%s: '%s' and '%s' head a run of figures" % [tag, home.text, away.text])
+	_check(off <= 2.0, "%s: '%s' and '%s' stand over their own figures (%.0f px off)" % [tag, home.text, away.text, off])
+
+
+## A row of column heads: each starts, ends or is centred where something under it does.
+func _over_their_cells(heads: Control, tag: String) -> void:
+	var foot := heads.get_global_rect().end.y - 1.0
+	var cells: Array = []
+	var from: Node = heads
+	while cells.is_empty() and from.get_parent() is Control:
+		from = from.get_parent()
+		for c in from.find_children("*", "Control", true, false):
+			var box := (c as Control).get_global_rect()
+			if (c as Control).get_child_count() == 0 and (c as Control).is_visible_in_tree() and box.size.x > 1.0 \
+					and box.position.y >= foot and box.position.y < foot + HEADS_OVER:
+				cells.append(Vector2(_text_start(c), _text_end(c)) if c is Label else Vector2(box.position.x, box.end.x))
+	for l in heads.find_children("*", "Label", true, false):
+		if not (l as Control).is_visible_in_tree() or str((l as Label).text).strip_edges() == "":
+			continue
+		var a := _text_start(l)
+		var b := _text_end(l)
+		_check(cells.any(func(c): return absf(c.x - a) <= 4.0 or absf(c.y - b) <= 4.0 or absf((c.x + c.y) - (a + b)) <= 8.0),
+				"%s: '%s' stands over its own column" % [tag, (l as Label).text])
 
 
 func _text_w(l: Label) -> float:

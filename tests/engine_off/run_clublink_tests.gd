@@ -493,7 +493,7 @@ func _test_club_tap(sz: Vector2i) -> void:
 			_check(not txt.contains(banned), "%s: a rival's page never shows '%s'" % [tag, banned])
 		_check(CopyRules.words_in(txt).is_empty(), "%s: a rival's page keeps the copy rules: %s" % [tag, CopyRules.words_in(txt)])
 		_check(Sheets.honour_board_button(self, page, true) == null, "%s: a rival's page has no honour board" % tag)
-		_check(txt.contains("Players swapped") and txt.contains("Played 160 for you"),
+		_check(txt.contains("Players swapped") and txt.contains("Played 160 for us"),
 				"%s: the page names the player you swapped with them" % tag)
 		_check(Sheets.club_name(self, page, true).get_global_rect().size.x <= float(sz.x),
 				"%s: the club's name fits the screen" % tag)
@@ -909,6 +909,9 @@ func _from_hub(sz: Vector2i) -> void:
 	root.add_child(scene)
 	current_scene = scene
 	await _settle()
+	var case_up: String = await Hub.open_tribunal_case(self)
+	await _settle()
+	_check(case_up == "", "%s: the tribunal case opens from the home page (%s)" % [tag, case_up])
 	var line: Control = Hub.tribunal_line(self, scene, true)
 	_check(line != null, "%s: the hub names a player in the tribunal line" % tag)
 	var gain: Control = Hub.tribunal_gain(self, scene, true)

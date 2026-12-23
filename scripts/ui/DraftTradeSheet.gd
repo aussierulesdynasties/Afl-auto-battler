@@ -73,6 +73,12 @@ func _wide() -> bool:
 	return ScreenLayout.roomy(UiKit.view_width(_scene), UiKit.view_height(_scene))
 
 
+## Whether the deal's column is too narrow for two things side by side: beside both clubs'
+## picks in a window the size of a phone on its side, at the largest text.
+func _slim() -> bool:
+	return _wide() and UiKit.text_scale > 1.2 and UiKit.view_width(_scene) < 900.0
+
+
 ## The club that last put an offer to you, else the next club on the clock
 ## after you with a pick to trade (a club still to join the league has none:
 ## Tasmania's are its own until it plays), else the first rival.
@@ -99,7 +105,7 @@ func _build() -> void:
 	var wide := _wide()
 	var top: BoxContainer = UiKit.hbox(UiKit.Space.GUTTER) if wide else UiKit.vbox(UiKit.Space.PAD)
 	_body.add_child(top)
-	var title := UiKit.sheet_title("Trade picks")
+	var title := UiKit.sheet_title("Trade picks with" if _choosing else "Trade picks")
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(title)
 	if _notice != "":
@@ -112,14 +118,15 @@ func _build() -> void:
 	var rule := UiKit.lbl("Only picks change hands tonight, from this draft and the next two. The draft waits while we deal.",
 			UiKit.SECONDARY, UiKit.MUTED)
 	rule.name = "TradeSheetRule"
-	if wide and UiKit.text_scale > 1.15:   # two lines beside the buttons: a sentence on each
-		rule.text = rule.text.replace("two. The", "two.\nThe")
+	Parts.hold(rule, ["Only picks change hands tonight, from this draft and the next two.", "The draft waits while we deal."])
 	if _choosing:
 		_club_sheet()
 		UiParts.foot(_foot, null, [close], wide)
 		return
 	if not GameState.open_trade_offers().is_empty():
-		top.add_child(UiKit.segmented("TradePage", [["offers", "Offers for our pick"], ["deal", "Our own deal"]],
+		# The narrowest phone's sheet has no room for the two in full at the largest text.
+		var narrow := UiParts.one_column() and UiKit.view_width(_scene) < 380.0
+		top.add_child(UiKit.segmented("TradePage", [["offers", "Offers for our pick" if not narrow else "Offers"], ["deal", "Our own deal"]],
 				"deal" if _own_deal else "offers", func(key: String) -> void:
 			_own_deal = key == "deal"
 			_build()))
@@ -252,7 +259,7 @@ func _partner() -> PanelContainer:
 	change.pressed.connect(func():
 		_choosing = true
 		_build())
-	if _wide():
+	if _wide() and not _slim():
 		# One row: the name over what they want, the button at the end of both.
 		var words := UiKit.vbox(0)
 		words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -271,28 +278,33 @@ func _partner() -> PanelContainer:
 
 
 ## A deal as two boards side by side: what we give under our guernsey, what we get under
-## theirs; one under the other at the largest text on a phone. `edit`: the deal being
-## built, where a tap on a pick takes it out.
+## theirs; one under the other at the largest text on a phone (_slim: on its side too), and
+## beside both clubs' picks in the narrowest PC window. `edit`: the deal being built, where a
+## tap on a pick takes it out.
 func _boards(give: Array, take: Array, club: String, edit: bool) -> BoxContainer:
 	var h := BoxContainer.new()
 	h.name = "Deal"
-	h.vertical = UiParts.one_column()
+	h.vertical = UiParts.one_column() or (edit and (_slim() or (_wide() and UiKit.view_width(_scene) < 830.0)))
 	h.add_theme_constant_override("separation", UiKit.Space.CLOSE)
 	var none := ["Nothing yet. Add one of our picks below.", "Nothing yet. Add one of their picks below."]
 	if _wide():   # there they stand beside the deal
 		none = none.map(func(words): return str(words).replace(" below", ""))
 	# Four or five picks a side in a low window, or in large text: a line each, so all are in view.
-	var low := _wide() and maxi(give.size(), take.size()) > 3 \
-			and (UiKit.view_height(_scene) < 640.0 or UiKit.text_scale > 1.15)
+	# An offer's answers have to be too, in one as low as a phone on its side.
+	var tall := UiKit.view_height(_scene)
+	var low := _wide() and ((maxi(give.size(), take.size()) > 3 and (tall < 640.0 or UiKit.text_scale > 1.15))
+			or (not edit and tall < 480.0))
 	h.add_child(_board("We give", GameState.my_club, give, "GiveRow_" if edit else "", none[0], low))
 	h.add_child(_board("We get", club, take, "GetRow_" if edit else "", none[1], low))
-	# One width for every plate, so the words beside them start on one line.
-	var plates := h.find_children("Plate", "PanelContainer", true, false)
-	var wide := 0.0
-	for p: Control in plates:
-		wide = maxf(wide, p.get_combined_minimum_size().x)
-	for p: Control in plates:
-		p.custom_minimum_size.x = wide
+	# One width for every plate, so the words beside them start on one line: measured once they
+	# stand in the sheet, whose type they have only then.
+	h.ready.connect(func() -> void:
+		var plates := h.find_children("Plate", "PanelContainer", true, false)
+		var wide := 0.0
+		for p: Control in plates:
+			wide = maxf(wide, p.get_combined_minimum_size().x)
+		for p: Control in plates:
+			p.custom_minimum_size.x = wide)
 	return h
 
 
@@ -407,10 +419,13 @@ func _answer(into: Container, verdict: Dictionary) -> void:
 	row.add_child(apply)
 
 
-## Every other club to trade with, with where it is in its cycle.
+## Every other club to trade with, with where it is in its cycle; four across where three take
+## more height than a low window has.
 func _club_sheet() -> void:
-	_body.add_child(UiKit.section("Trade with"))
-	_body.add_child(Deal.club_choice(_club, 3 if _wide() else 2, func(code: String) -> void:
+	var across := 2
+	if _wide():
+		across = 4 if UiKit.view_height(_scene) < 640.0 and UiKit.view_width(_scene) >= 900.0 else 3
+	_body.add_child(Deal.club_choice(_club, across, func(code: String) -> void:
 		if code != _club:
 			_theirs = []
 		_club = code

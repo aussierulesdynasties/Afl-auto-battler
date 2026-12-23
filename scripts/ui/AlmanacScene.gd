@@ -398,7 +398,7 @@ func _best(e: Dictionary, club: String, room: float) -> Control:
 ## the two end near each other; on a phone one is under the other.
 func _season_page(e: Dictionary, club: String, room: float) -> Control:
 	var story := _story(e)
-	var facts := _facts(e, club)
+	var facts := _facts(e, club, room >= ROW_WIDE * UiKit.text_scale)
 	var parts := [story, facts, _record_rows("League records", "Record", _league_set(e)),
 			_record_rows("Club records", "ClubRecordBroken", _club_set(e, club))].filter(func(c): return c != null)
 	if room < ROW_WIDE * UiKit.text_scale:
@@ -449,13 +449,16 @@ func _story(e: Dictionary) -> Control:
 	var v := UiKit.vbox(UiKit.GAP)
 	v.name = "StoryOfTheSeason"
 	for part in told:
-		v.add_child(UiKit.lbl(part, UiKit.BODY))
+		var l := UiKit.lbl(part, UiKit.BODY)
+		StatsSide.keep_company(l, UiKit.BODY)
+		v.add_child(l)
 	return v
 
 
 ## Who the season's page keeps: your goal on the season it was met, the men who won something and
-## the legends who left. Null when it keeps none of them.
-func _facts(e: Dictionary, club: String) -> Control:
+## the legends who left. On a `wide` page the men's counts stand in a column close after their
+## names. Null when it keeps none of them.
+func _facts(e: Dictionary, club: String, wide: bool) -> Control:
 	var v := UiKit.vbox(UiKit.GAP)
 	v.name = "SeasonFacts"
 	# The season your own goal was met (Challenge): marked once, in its year.
@@ -473,6 +476,15 @@ func _facts(e: Dictionary, club: String) -> Control:
 	if not gk.is_empty():
 		var goals := int(gk.get("goals", 0))
 		v.add_child(_man("Goalkicker", "leading_goalkicker_medal", "Leading goalkicker", gk, club, str(goals), "goal" if goals == 1 else "goals"))
+	if wide:
+		var counted := [v.get_node_or_null("SeasonHero"), v.get_node_or_null("Goalkicker")].filter(func(n): return n != null)
+		var widest := 0.0
+		for man: Control in counted:
+			widest = maxf(widest, float(man.get_meta("name_w")))
+		for man: Control in counted:
+			var words := man.get_node("Words") as Control
+			words.size_flags_horizontal = Control.SIZE_FILL
+			words.custom_minimum_size.x = minf(widest, float(man.get_meta("name_w")) + StatsSide.NEAR - UiKit.Space.WIDE) + UiKit.Space.ROOM
 	var bl: Array = e.get("brownlow", [])
 	if not bl.is_empty():
 		v.add_child(_man("Brownlow", "league_bnf_medal", "Brownlow Medal", bl[0], str(bl[0].get("club", ""))))
@@ -515,7 +527,7 @@ func _league_set(e: Dictionary) -> Array:
 			var club := str(it.get("club", ""))
 			var who := str(r[2]).format({"club": GameDB.club_name(club), "opp": GameDB.club_name(str(it.get("opp", ""))),
 					"at": GameState._break_name(int(it.get("at", 1))), "who": GameState.award_name(it)})
-			stands[_opening(str(now[n]))] = [club, str(int(it.get("value", 0))), str(r[1]), "%s, %d" % [who, year]]
+			stands[_opening(str(now[n]))] = [club, str(int(it.get("value", 0))), str(r[1]), "%s,\u00a0%d" % [who, year]]
 		n += 1
 	return (e.get("records", []) as Array).map(func(s): return stands.get(_opening(str(s)), ["", "", str(s), ""]))
 
@@ -537,7 +549,8 @@ func _opening(said: String) -> String:
 ## A club record as _kept() takes it: whose, its figure, what it is, and who and when.
 func _club_record(club: String, row: Dictionary) -> Array:
 	var who := str(row.get("who", ""))
-	var when := "%s, %d" % [str(row.get("label", "")), int(row.get("year", 0))]
+	# The year keeps the word before it.
+	var when := "%s,\u00a0%d" % [str(row.get("label", "")), int(row.get("year", 0))]
 	return [club, str(int(row.get("value", 0))), str(Almanac.CLUB_RECORD_NAMES[row["key"]]), who + "  ·  " + when if who != "" else when]
 
 
@@ -567,6 +580,7 @@ func _picture(what: Control) -> Control:
 ## What it is, muted and small, over `who`.
 func _words(what: String, who: Control) -> Control:
 	var v := UiKit.vbox(0)
+	v.name = "Words"
 	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	v.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	v.add_child(UiKit.lbl(what, UiKit.SECONDARY, UiKit.MUTED))
@@ -585,8 +599,11 @@ func _man(node: String, art: String, what: String, r: Dictionary, club: String, 
 	var shown := _name_of(r).replace("[", "[lb]").replace(" ", "\u00a0")
 	var id := str(r.get("id", ""))
 	who.text = "[b]%s[/b]" % (NameLink.url(shown, id) if id != "" and not GameState._any_player(id).is_empty() else shown)
+	var name_w := StatsSide.wide(_name_of(r), UiKit.BODY)
 	if club != "" and club != GameState.my_club:
-		who.text += "  " + ClubLink.ink(club)
+		who.text += "  " + ClubLink.ink(club, GameDB.club_name(club).replace(" ", "\u00a0"))
+		name_w += StatsSide.wide("  " + GameDB.club_name(club), UiKit.BODY)
+	h.set_meta("name_w", ceilf(name_w) + 2.0)
 	h.add_child(_words(what, who))
 	if count != "":
 		var n := UiKit.figure(count, UiKit.HEADING)
@@ -629,7 +646,9 @@ class Fold extends Control:
 func _waiting(room: float, wide: bool) -> Control:
 	var club := GameState.my_club
 	var high := UiKit.view_height(self)
-	var top := clampf(high * (0.29 if wide else 0.2), 120.0, 240.0)
+	# A phone's three shelves: the largest text takes some of their height for the words on them.
+	var phone := [0.3, 0.175] if UiKit.text_scale < 1.2 else [0.22, 0.15]
+	var top := clampf(high * (0.29 if wide else float(phone[0])), 120.0, 240.0)
 	var low := clampf(high * (0.25 if wide else 0.15), 96.0, 200.0)
 	var shelf := ClubTrophies.Cabinet.new(club)
 	shelf.name = "AlmanacWaiting"
@@ -638,14 +657,15 @@ func _waiting(room: float, wide: bool) -> Control:
 	# The one sentence of the page: a size up on the other shelves' words.
 	var words := annual.get_node("AlmanacEmpty") as Label
 	UiKit.set_font_size(words, UiKit.BODY)
-	words.custom_minimum_size.x = minf(StatsSide.two_lines(words.text, UiKit.BODY) + UiKit.GAP, room - 2.0 * ClubTrophies.Cabinet.POST)
-	words.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	StatsSide.balance(words, minf(StatsSide.two_lines(words.text, UiKit.BODY) + UiKit.GAP, room - 2.0 * ClubTrophies.Cabinet.POST),
+			UiKit.BODY, Control.SIZE_SHRINK_CENTER)
 	shelf.add_child(annual)
-	var flag_tall := top if wide else low
+	var flag_tall := top if wide else maxf(low, high * float(phone[1]))
 	var flags := ClubTrophies.empty_place(ClubTrophies.premiership(flag_tall, club, 0), flag_tall, "Premierships", "WaitingFlags")
 	flags.set_meta("shelf", not wide)
 	shelf.add_child(flags)
-	var framed := ClubTrophies.empty_place(ClubTrophies.shown("", low, club, 0, ""), low, "Club legends", "WaitingLegends")
+	var frame_tall := low if wide else flag_tall
+	var framed := ClubTrophies.empty_place(ClubTrophies.shown("", frame_tall, club, 0, ""), frame_tall, "Club legends", "WaitingLegends")
 	var medals := []
 	for m in [["club_bnf", BestAndFairest.award_name(club)], ["leading_goalkicker_medal", "Leading goalkicker"],
 			["league_bnf_medal", "Brownlow Medal"]]:

@@ -53,20 +53,23 @@ static func open(from: Node, on_close := Callable()) -> Control:
 	var head := UiKit.sheet_title("When I sim the week")
 	head.name = "SimOrdersTitle"
 	v.add_child(head)
-	var plan := UiKit.lbl("Every match starts on our game plan: %s.\nWe can change it in How we play." % CoachReport.plan_label(GameState.club_plan),
-			UiKit.SECONDARY, UiKit.TEXT)
+	# The plan's name stays on one line.
+	var plan := UiKit.lbl("Every match starts on our game plan: %s.\nWe can change it in How we play."
+			% CoachReport.plan_label(GameState.club_plan).replace(" ", "\u00a0"), UiKit.SECONDARY, UiKit.TEXT)
 	plan.name = "SimOrdersPlan"
 	v.add_child(plan)
 	var qs := SimOrders.questions()
+	# A phone has no room for words beside "Consequence", nor has a PC at the largest text.
+	var over := not roomy or UiKit.text_scale > 1.2
 	if abreast:
 		var cols := UiKit.hbox(UiKit.Space.WIDE)
 		v.add_child(cols)
 		for q in qs:
-			var page := _page(q, 1, UiKit.SECONDARY)
+			var page := _page(q, 1, UiKit.SECONDARY, over)
 			page.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			cols.add_child(page)
 	else:
-		_tabbed(v, qs, 2 if roomy else 1)
+		_tabbed(v, qs, 2 if roomy else 1, over)
 	var done := UiKit.btn("Done", UiKit.NAME, true)
 	done.name = "SimOrdersDone"
 	done.pressed.connect(func() -> void: overlay.queue_free())
@@ -95,8 +98,8 @@ static func summary() -> Array:
 
 
 ## The questions a page each, one showing, with a tab for each ("SimOrdersTab_<q>"). Its answers
-## go `across` a row. Two answers have the room for larger words than four.
-static func _tabbed(v: VBoxContainer, qs: Array, across: int) -> void:
+## go `across` a row, `over` as in _side(). Two answers have the room for larger words than four.
+static func _tabbed(v: VBoxContainer, qs: Array, across: int, over: bool) -> void:
 	var tabs := UiKit.hbox(0)
 	tabs.name = "SimOrdersTabs"
 	v.add_child(tabs)
@@ -112,13 +115,14 @@ static func _tabbed(v: VBoxContainer, qs: Array, across: int) -> void:
 		t.custom_minimum_size.y = 44
 		t.pressed.connect(func() -> void: show.call(key))
 		tabs.add_child(t)
-		pages[key] = _page(q, across, UiKit.BODY if (q["options"] as Array).size() < 3 else UiKit.SECONDARY)
+		pages[key] = _page(q, across, UiKit.BODY if (q["options"] as Array).size() < 3 else UiKit.SECONDARY, over)
 		v.add_child(pages[key])
 	show.call(str(qs[0]["key"]))
 
 
-## One question: what it asks, when it is asked, and its answers, their words at size `fs`.
-static func _page(q: Dictionary, across: int, fs: int) -> VBoxContainer:
+## One question: what it asks, when it is asked, and its answers, their words at size `fs`,
+## `over` as in _side().
+static func _page(q: Dictionary, across: int, fs: int, over: bool) -> VBoxContainer:
 	var key := str(q["key"])
 	var v := UiKit.vbox(UiKit.GAP)
 	v.name = "SimOrderPage_" + key
@@ -136,13 +140,13 @@ static func _page(q: Dictionary, across: int, fs: int) -> VBoxContainer:
 	group.add_theme_constant_override("v_separation", UiKit.GAP)
 	v.add_child(group)
 	for o in q["options"]:
-		group.add_child(_option(key, o as Dictionary, group, fs))
+		group.add_child(_option(key, o as Dictionary, group, fs, over))
 	return v
 
 
 ## One answer, the whole of it the button: its name, then what it does for you and what it
 ## costs; a tap sets it (outlined and ticked).
-static func _option(q: String, o: Dictionary, group: Control, fs: int) -> UiParts.RowButton:
+static func _option(q: String, o: Dictionary, group: Control, fs: int, over: bool) -> UiParts.RowButton:
 	var key := str(o["key"])
 	var b := UiParts.RowButton.new()
 	b.name = "SimOrder_%s_%s" % [q, key]
@@ -159,7 +163,7 @@ static func _option(q: String, o: Dictionary, group: Control, fs: int) -> UiPart
 	named.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	b.row.add_child(named)
 	for side in 2:
-		b.under(_side(["Gain", "Consequence"][side], str(o[["gain", "cost"][side]]), ABOUT[key][side], fs))
+		b.under(_side(["Gain", "Consequence"][side], str(o[["gain", "cost"][side]]), ABOUT[key][side], fs, over))
 	NewsFront._ignore_mouse(b.get_child(0))
 	b.pressed.connect(func() -> void:
 		GameState.set_sim_order(q, key)
@@ -169,14 +173,15 @@ static func _option(q: String, o: Dictionary, group: Control, fs: int) -> UiPart
 	return b
 
 
-## One side of an answer: "Gain" or "Consequence" in its ink, and beside it each sentence of
-## `said` with its picture from `about`.
-static func _side(mark: String, said: String, about: Array, fs: int) -> HBoxContainer:
+## One side of an answer: "Gain" or "Consequence" in its ink, and beside it, or under it where it
+## stands `over` them, each sentence of `said` with its picture from `about`.
+static func _side(mark: String, said: String, about: Array, fs: int, over: bool) -> BoxContainer:
 	var ink := UiKit.stake_ink(mark)
-	var row := UiKit.hbox(UiKit.Space.CLOSE)
+	var row: BoxContainer = UiKit.vbox(UiKit.Space.THIN) if over else UiKit.hbox(UiKit.Space.CLOSE)
 	row.name = "Option" + mark
 	var tag := UiKit.line(mark, fs, ink, true)
-	tag.custom_minimum_size.x = UiKit.mark_w("Consequence", fs)
+	if not over:
+		tag.custom_minimum_size.x = UiKit.mark_w("Consequence", fs)
 	tag.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	row.add_child(tag)
 	var lines := UiKit.vbox(UiKit.Space.TIGHT)

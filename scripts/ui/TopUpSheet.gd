@@ -36,8 +36,9 @@ static func open(host: Control, on_done: Callable) -> Control:
 	var done := UiKit.btn("Done: leave %d spot%s empty" % [left, "" if left == 1 else "s"], UiKit.NAME)
 	done.name = "TopUpDone"
 	done.pressed.connect(_done.bind(overlay, on_done))
-	UiParts.foot(box["footer"], UiKit.lbl("Playing round 1 before you finish leaves the spots you have not filled empty.", UiKit.BODY, UiKit.TEXT),
-			[done], ScreenLayout.roomy(UiKit.view_width(host), UiKit.view_height(host)))
+	var said := UiKit.lbl("Playing round 1 before you finish leaves the spots you have not filled empty.", UiKit.BODY, UiKit.TEXT)
+	Parts.hold(said, [Parts.tail(said.text)])
+	UiParts.foot(box["footer"], said, [done], ScreenLayout.roomy(UiKit.view_width(host), UiKit.view_height(host)))
 	return overlay
 
 

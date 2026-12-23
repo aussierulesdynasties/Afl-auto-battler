@@ -63,6 +63,7 @@ func _run() -> void:
 	await _t("_test_finals_screen_each_era")
 	await _t("_test_premiership_streamers")
 	await _t("_test_coach_approach_card")
+	await _t("_test_coach_approach_sheet")
 	await _t("_test_season_wrap")
 	await _t("_test_season_wrap_trades")
 	await _t("_test_season_wrap_shared_name")
@@ -484,6 +485,67 @@ func _test_coach_approach_card() -> void:
 		_check(why2 == "" and str(_state.coach_approaches[1]["choice"]) == "promise", "A tap on Promise the job answers it (%s)" % why2)
 		_check(_screen_text(hub).contains("senior assistant's job by"), "The promise and its season are in words")
 	hub.queue_free()
+	await _settle()
+
+
+## On a PC the offers are one line of the week's jobs. It opens a sheet for each in turn, the page
+## under it keeps up, and what came of them stays on the page in words.
+func _test_coach_approach_sheet() -> void:
+	var db = root.get_node("GameDB")
+	var size_before := root.size
+	_reset()
+	_state.start_season("GEE", db.club_list("GEE"))
+	_state.week_events = []
+	_state.media_conference = {}
+	var staff: Dictionary = _state.club_staff("GEE")
+	_check(staff.has("MID") and staff.has("FWD"), "Two coaches to approach")
+	if not (staff.has("MID") and staff.has("FWD")):
+		return
+	staff["FWD"]["since"] = _state.season_year - 10
+	_state.coach_approaches = [
+		{"cid": str(staff["MID"]["cid"]), "from_job": "MID", "club": "HAW", "job": "SA", "choice": "", "kept": false, "text": ""},
+		{"cid": str(staff["FWD"]["cid"]), "from_job": "FWD", "club": "CAR", "job": "FWD", "choice": "", "kept": false, "text": ""}]
+	root.size = Vector2i(1280, 720)
+	var hub: Control = await _open_hub()
+	var line: Control = Hub.offers_line(self, hub)
+	_check(line != null and Hub.approach_answer(self, 0, "go", hub) == null,
+			"On a PC the offers wait as one line, their answers on a sheet")
+	var tap := preload("res://tests/tap.gd")
+	var why: String = await tap.tap(line)
+	await _settle()
+	var sheet: Control = Hub.offer_sheet(self, hub)
+	_check(why == "" and sheet != null and _screen_text(sheet).contains("Offer 1 of 2") and _screen_text(sheet).contains("Hawthorn")
+			and Hub.approach_weight(self, 0, "stay", sheet) != null,
+			"A tap on the line opens the first offer: who wants him, and how he weighs each answer (%s)" % why)
+	why = await Hub.answer_approach(self, 0, "go")
+	await _settle()
+	_check(why == "" and str(_state.coach_approaches[0]["choice"]) == "go", "Let him go answers it (%s)" % why)
+	sheet = Hub.offer_sheet(self, hub)
+	_check(sheet != null and _screen_text(sheet).contains(str(_state.coach_approaches[0]["text"])),
+			"The sheet says what came of it: %s" % str(_state.coach_approaches[0]["text"]))
+	why = await Hub.offer_next(self)
+	await _settle()
+	sheet = Hub.offer_sheet(self, hub)
+	_check(why == "" and sheet != null and _screen_text(sheet).contains("Offer 2 of 2") and _screen_text(sheet).contains("Carlton"),
+			"Next offer opens the other one (%s)" % why)
+	why = await Hub.offer_later(self)
+	await _settle()
+	_check(why == "" and Hub.offer_sheet(self, hub) == null and Hub.offers_line(self, hub) != null
+			and str(_state.coach_approaches[1]["choice"]) == "",
+			"Later puts it off: the line is still on the page (%s)" % why)
+	why = await tap.tap(Hub.offers_line(self, hub))
+	await _settle()
+	why += await Hub.answer_approach(self, 1, "promise")
+	await _settle()
+	why += await Hub.offer_done(self)
+	await _settle()
+	var said := _screen_text(hub)
+	_check(why == "" and Hub.offer_sheet(self, hub) == null and str(_state.coach_approaches[1]["choice"]) == "promise"
+			and said.contains(str(_state.coach_approaches[0]["text"])) and said.contains(str(_state.coach_approaches[1]["text"])),
+			"Both answered, the page says what came of each (%s)" % why)
+	_check(Hub.week_job(self, "approach", hub) == null, "Nothing is left to answer")
+	hub.queue_free()
+	root.size = size_before
 	await _settle()
 
 
@@ -938,12 +1000,12 @@ func _test_former_rules() -> void:
 			"Former players: how he left, his role now and his best and fairests are what was kept")
 	if rows.size() < 2:
 		return
-	_check(FP.poster_line(rows[0], "Sam Walsh", "Carlton") == "Sam Walsh, 142 games for you, now Carlton's captain.",
+	_check(FP.poster_line(rows[0], "Sam Walsh", "Carlton") == "Sam Walsh, 142 games for us, now Carlton's captain.",
 			"Poster line with a role: %s" % FP.poster_line(rows[0], "Sam Walsh", "Carlton"))
-	_check(FP.poster_line(rows[1], "Jo Bloggs", "Carlton") == "Jo Bloggs, traded to Carlton last year, lines up against you.",
+	_check(FP.poster_line(rows[1], "Jo Bloggs", "Carlton") == "Jo Bloggs, traded to Carlton last year, lines up against us.",
 			"Poster line for last year's trade: %s" % FP.poster_line(rows[1], "Jo Bloggs", "Carlton"))
 	var older: Array = FP.against([short], "FRE", 2034, wrap)
-	_check(older.size() == 1 and FP.poster_line(older[0], "Jo Bloggs", "Carlton") == "Jo Bloggs, 12 games for you, now plays for Carlton.",
+	_check(older.size() == 1 and FP.poster_line(older[0], "Jo Bloggs", "Carlton") == "Jo Bloggs, 12 games for us, now plays for Carlton.",
 			"An older move is not called last year's")
 	_check(FP.report_line("Sam Walsh", 31, 1) == "Sam Walsh against his old side: 31 touches, 1 goal."
 			and FP.report_line("Sam Walsh", 12, 0) == "Sam Walsh against his old side: 12 touches, no goals.",
@@ -1008,7 +1070,7 @@ func _test_former_player() -> void:
 	_state.season_wrap = {"year": _state.season_year, "outs": [{"id": str(gone["id"]), "how": "delisted"},
 			{"id": str(never["id"]), "how": "delisted"}], "seen": true}
 	var gname: String = db.player_display_name(gone)
-	var want := "%s, 42 games for you, now plays for %s." % [gname, db.club_name(opp)]
+	var want := "%s, 42 games for us, now plays for %s." % [gname, db.club_name(opp)]
 	for sz in [Vector2i(390, 844), Vector2i(1280, 720)]:
 		var tag := "%dx%d" % [sz.x, sz.y]
 		root.size = sz
@@ -1040,7 +1102,7 @@ func _test_former_player() -> void:
 	# His role now leads: made their captain.
 	_state.captaincy[opp] = {"slots": [{"id": str(gone["id"]), "role": "captain"}], "since": _state.season_year}
 	var rows: Array = _state.former_players(opp)
-	_check(rows.size() == 1 and FP.poster_line(rows[0], gname, db.club_name(opp)) == "%s, 42 games for you, now %s's captain." % [gname, db.club_name(opp)],
+	_check(rows.size() == 1 and FP.poster_line(rows[0], gname, db.club_name(opp)) == "%s, 42 games for us, now %s's captain." % [gname, db.club_name(opp)],
 			"His captaincy at his new club is in the line")
 	# The match: the report line is there exactly when he played most of it or kicked one.
 	root.size = Vector2i(390, 844)
@@ -1110,7 +1172,7 @@ func _test_old_club_rules() -> void:
 	if rows.size() < 2:
 		return
 	_check(OC.line(rows[1], "Jack Gunston", "Carlton") == "Jack Gunston faces his old club: 100 games for Carlton."
-			and OC.line(rows[0], "Sam Walsh", "Fremantle") == "Sam Walsh faces his old club: 187 games for you.",
+			and OC.line(rows[0], "Sam Walsh", "Fremantle") == "Sam Walsh faces his old club: 187 games for us.",
 			"Old club lines: %s | %s" % [OC.line(rows[1], "Jack Gunston", "Carlton"), OC.line(rows[0], "Sam Walsh", "Fremantle")])
 	# That MatchSim never names OldClubLines is a static lint: tools/lint/boundaries.py.
 
@@ -1155,7 +1217,7 @@ func _test_old_club_preview() -> void:
 	var an: String = db.player_display_name(a)
 	var bn: String = db.player_display_name(b)
 	var tn: String = db.player_display_name(t)
-	var want := ["%s faces his old club: 151 games for you." % tn,
+	var want := ["%s faces his old club: 151 games for us." % tn,
 			"%s faces his old club: 100 games for %s." % [an, db.club_name(opp)]]
 	hub = await _open_hub()
 	current_scene = hub
@@ -1186,7 +1248,7 @@ func _test_old_club_preview() -> void:
 	hub = await _open_hub()
 	got = Hub.old_clubs(self, hub, true)
 	said = got.map(func(c): return _plain(c))
-	_check(said.size() == 3 and str(said[0]).ends_with("151 games for you.") and str(said[1]).ends_with("130 games for %s." % db.club_name(opp))
+	_check(said.size() == 3 and str(said[0]).ends_with("151 games for us.") and str(said[1]).ends_with("130 games for %s." % db.club_name(opp))
 			and str(said[2]).ends_with("120 games for %s." % db.club_name(opp)),
 			"At most three storylines, the most games first (%s)" % " | ".join(said))
 	hub.queue_free()

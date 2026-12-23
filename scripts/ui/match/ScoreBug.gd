@@ -389,6 +389,8 @@ class FactLines extends Label:
 	var facts := PackedStringArray()
 	## What stands between two of these on one line: SPLIT, or ", " for a list in a sentence.
 	var _between := SPLIT
+	## Where the facts go that this label's first line has no room for (null: on lines of its own).
+	var rest: FactLines
 
 	## Says `what` in `colour` at `fs`, bold or regular.
 	func setup(what: PackedStringArray, fs: int, colour: Color, bold := false, between := SPLIT) -> FactLines:
@@ -399,11 +401,21 @@ class FactLines extends Label:
 		add_theme_font_override("font", UiKit.BOLD if bold else UiKit.FONT)
 		add_theme_color_override("font_color", colour)
 		UiKit.set_font_size(self, fs)
+		visible = not facts.is_empty()
 		return self
 
 	func _notification(what: int) -> void:
 		if what == NOTIFICATION_RESIZED or what == NOTIFICATION_THEME_CHANGED:
 			_fill()
+
+	## Says other facts in the same type.
+	func say(what: PackedStringArray) -> void:
+		if what == facts:
+			return
+		facts = what
+		visible = not facts.is_empty()
+		text = _between.join(facts)
+		_fill()
 
 	## Puts each fact on the line before it where that line still holds it, else on a new one.
 	func _fill() -> void:
@@ -419,8 +431,13 @@ class FactLines extends Label:
 			var longer := f if lines.is_empty() else lines[-1] + _between.trim_prefix(stop) + f
 			if not lines.is_empty() and font.get_string_size(longer, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x <= size.x:
 				lines[-1] = longer
+			elif rest != null and not lines.is_empty():
+				rest.say(facts.slice(i))
+				break
 			else:
 				lines.append(f)
+			if rest != null and i == facts.size() - 1:
+				rest.say(PackedStringArray())
 		var words := "\n".join(lines)
 		if words != text:
 			text = words

@@ -16,8 +16,8 @@ const BAR_GUTTER := 20.0
 ## what it is in a strip that scrolls.
 const CARD_LEAST := 44.0
 const CARD_W := 58.0
-## The grand final stands on its own, larger: how wide its row is.
-const LONE_W := 720.0
+## From this width two matches stand side by side on a screen that isn't a wide one.
+const ABREAST_W := 700.0
 ## From this many rows of matches a wide screen's rows share the height the page has left, up
 ## to what a window this tall leaves them.
 const SHARE_ROWS := 4
@@ -77,14 +77,16 @@ static func build(host: Control) -> Control:
 	_sir_doug(v, page)
 
 	var matches: Array = page["matches"]
+	if bool(page["finals"]) and not matches.is_empty():
+		_finals(host, v, season, matches, width)
+		return v
 	# "Upcoming" only where played and unplayed matches share a round.
 	var done_n := 0
 	for m in matches:
 		if not (m["res"] as Dictionary).is_empty():
 			done_n += 1
-	# Two across on a wide screen; the grand final stands on its own.
-	var lone := wide and matches.size() == 1
-	var across := 2 if wide and not lone else 1
+	# Two across on a wide screen, and where each still has a phone's width.
+	var across := 2 if wide or (width >= ABREAST_W and matches.size() > 1) else 1
 	var shares := wide and ceili(float(matches.size()) / across) >= SHARE_ROWS
 	var packs := shares and UiKit.view_height(host) / UiKit.text_scale < LOW_VIEW
 	if packs:
@@ -94,10 +96,8 @@ static func build(host: Control) -> Control:
 	if across == 1:
 		for m in matches:
 			clubs.append_array([str(m["home"]), str(m["away"])])
-	var look := _look(clubs, minf(width, LONE_W) if lone else ((width - UiKit.Space.SPREAD) / 2.0 if wide else width),
-			wide, lone, packs)
+	var look := _look(clubs, (width - UiKit.Space.SPREAD) / 2.0 if across > 1 else width, wide, packs)
 	look["mixed"] = done_n > 0 and done_n < matches.size()
-	look["finals"] = bool(page["finals"])
 	if done_n < matches.size():
 		look["places"] = _places(season)
 	var list := GridContainer.new()
@@ -106,9 +106,6 @@ static func build(host: Control) -> Control:
 	list.add_theme_constant_override("h_separation", UiKit.Space.SPREAD)
 	list.add_theme_constant_override("v_separation", UiKit.Space.THIN)
 	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	if lone:
-		list.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-		list.custom_minimum_size.x = minf(width, LONE_W)
 	v.add_child(list)
 	for i in range(matches.size()):
 		@warning_ignore("integer_division")
@@ -348,6 +345,7 @@ static func _sir_doug(v: Control, page: Dictionary) -> void:
 		words.add_child(title)
 		var blurb := UiKit.lbl(SirDougRound.blurb_for(GameState.season_year), UiKit.BODY)
 		blurb.name = "SirDougRoundBlurb"
+		StatsSide.keep_company(blurb, UiKit.BODY)
 		words.add_child(blurb)
 		v.add_child(words)
 	var late := SirDougRound.after_bye(GameState, _page)
@@ -496,23 +494,20 @@ static func _places(season: Season) -> Dictionary:
 
 ## How a round's rows are set for `width`: type sizes, the guernsey, whether `clubs` go by
 ## nickname or by their letters, and the score's column, one for every row so the scores
-## stand under each other. The largest set every club's name has room in; a match on its own
-## (`lone`) starts larger still, and a full round in a low window (`packs`) keeps to the
-## smallest wide set. A wide row draws its match in from both ends (`aside`), so each name
-## stays beside its score (director, 2026-10-14: a number sits next to the name it belongs to).
-static func _look(clubs: Array, width: float, wide: bool, lone := false, packs := false) -> Dictionary:
+## stand under each other. The largest set every club's name has room in; a full round in a low
+## window (`packs`) keeps to the smallest wide set. A wide row draws its match in from both ends
+## (`aside`), so each name stays beside its score (director, 2026-10-14: a number sits next to the
+## name it belongs to).
+static func _look(clubs: Array, width: float, wide: bool, packs := false) -> Dictionary:
 	var room := width / 2.0 - StatsSide.EDGE - UiKit.Space.CLOSE
 	var look := {"tall": 68.0 if wide else 54.0, "form": "code", "small": UiKit.BODY if wide else UiKit.SECONDARY,
-			"label": UiKit.SECONDARY, "air": UiKit.Space.SNUG, "aside": 0.0}
+			"air": UiKit.Space.SNUG, "aside": 0.0}
 	var sets := [[34.0, UiKit.BODY, UiKit.HEADING]]
 	if packs:
 		sets = [[40.0, UiKit.NAME, UiKit.SCORE]]
 		look.merge({"tall": 46.0, "small": UiKit.SECONDARY, "air": UiKit.Space.THIN}, true)
 	elif wide:
 		sets = [[60.0, UiKit.HEADING, UiKit.RATING], [60.0, UiKit.NAME, UiKit.RATING], [46.0, UiKit.NAME, UiKit.SCORE]]
-	if lone:
-		sets.push_front([84.0, UiKit.SECTION_HEAD, UiKit.HERO])
-		look.merge({"small": UiKit.NAME, "label": UiKit.NAME}, true)
 	for s in sets:
 		look["crest"] = s[0]
 		look["name"] = s[1]
@@ -560,19 +555,20 @@ static func _row(host: Control, season: Season, m: Dictionary, index: int, band:
 	b.row.add_child(_crest(home, float(look["crest"])))
 	b.row.add_child(middle)
 	b.row.add_child(_crest(away, float(look["crest"])))
-	if bool(look["finals"]) and str(m["label"]) != "":
-		var what := UiKit.lbl(str(m["label"]), int(look["label"]), UiKit.HEAD, true)
-		what.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		middle.add_child(what)
 	middle.add_child(_versus(m, look))
 	middle.add_child(_under(m, look))
 	_ignore(b.row)
-	b.pressed.connect(func():
-		if done:
-			_match_sheet(host, m)
-		else:
-			_preview_sheet(host, season, m))
+	_opens(b, host, season, m)
 	return b
+
+
+## A press on a match opens it: a played one its box score, one to come its preview.
+static func _opens(b: Button, host: Control, season: Season, m: Dictionary) -> void:
+	b.pressed.connect(func():
+		if (m["res"] as Dictionary).is_empty():
+			_preview_sheet(host, season, m)
+		else:
+			_match_sheet(host, m))
 
 
 ## A club's guernsey at its end of a match.
@@ -622,16 +618,10 @@ static func _versus(m: Dictionary, look: Dictionary) -> Control:
 ## A match's second line: goals and behinds under each name (or the clubs' ladder places
 ## before it is played), the ground between them.
 static func _under(m: Dictionary, look: Dictionary) -> Control:
-	var res: Dictionary = m["res"]
 	var line := UiKit.hbox(UiKit.Space.CLOSE)
 	var bits := []
 	for s in range(2):
-		var text := ""
-		if not res.is_empty():
-			text = "%d.%d" % [int(res["goals"][s]), int(res["behinds"][s])]
-		elif (look.get("places", {}) as Dictionary).has(str(m["home"] if s == 0 else m["away"])):
-			text = _ordinal(int(look["places"][str(m["home"] if s == 0 else m["away"])]))
-		var l := UiKit.line(text, int(look["small"]))
+		var l := UiKit.line(_said_under(m, s, look.get("places", {})), int(look["small"]))
 		l.name = "Under_%d" % s
 		l.custom_minimum_size.x = ceili(StatsSide.wide("22.22", int(look["small"])))
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT if s == 0 else HORIZONTAL_ALIGNMENT_RIGHT
@@ -644,6 +634,252 @@ static func _under(m: Dictionary, look: Dictionary) -> Control:
 	line.add_child(where)
 	line.add_child(bits[1])
 	return line
+
+
+# ---------------------------------------------------------------------------
+# A week of finals
+# ---------------------------------------------------------------------------
+## The frame round a final: your ink round your own, clear round the others.
+const FRAME := 3
+## The most a final stands tall for its width: one under another, two abreast, the grand final.
+const POSTER_TALL := [0.78, 0.62, 1.1]
+## The least it does, each guernsey over its club's name, or beside it from BESIDE_W wide.
+const POSTER_LEAST := [104.0, 78.0]
+const BESIDE_W := 330.0
+## The grand final is this wide at most.
+const GRAND_W := 940.0
+## How a final is set from each height up (before the text's own size): what it is, the clubs' names,
+## what stands under them, the totals. From OWN_LINE the ground has a line to itself.
+const POSTER_TYPE := [[300.0, UiKit.HEADING_MAX, UiKit.SECTION_HEAD, UiKit.NAME, UiKit.HERO],
+		[190.0, UiKit.SECTION_HEAD, UiKit.HEADING, UiKit.BODY, UiKit.HERO],
+		[140.0, UiKit.BODY, UiKit.NAME, UiKit.BODY, UiKit.RATING],
+		[0.0, UiKit.SECONDARY, UiKit.BODY, UiKit.SECONDARY, UiKit.SCORE]]
+const OWN_LINE := 190.0
+## A guernsey over its club's name: the least and the most it is. Beside the name, the same.
+const CREST_OVER := [42.0, 170.0]
+const CREST_BESIDE := [34.0, 64.0]
+## The cup between the two grand finalists: the least and the most it is tall.
+const CUP := [64.0, 200.0]
+## A final under a pointer.
+const LIT := Color(1.12, 1.12, 1.12)
+
+
+## The week's finals, each a poster in its two clubs' colours: two abreast where they fit, the grand
+## final on its own, as tall as what the page has left lets them be.
+static func _finals(host: Control, v: Control, season: Season, matches: Array, width: float) -> void:
+	var grand := matches.size() == 1
+	var across := 2 if width >= ABREAST_W and not grand else 1
+	var w := minf(width, GRAND_W) if grand else floorf((width - UiKit.Space.SPREAD * (across - 1)) / across)
+	var down := ceili(float(matches.size()) / across)
+	var places := _places(season)
+	var list := GridContainer.new()
+	list.name = "FixtureRows"
+	list.columns = across
+	list.add_theme_constant_override("h_separation", UiKit.Space.SPREAD)
+	list.add_theme_constant_override("v_separation", UiKit.GAP)
+	list.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	v.add_child(list)
+	# What stands over the list says how much is left, once the page has put it in its place.
+	var stood := [0.0]
+	var fill := func() -> void:
+		var room := float(host.call("content_height")) - list.position.y - UiKit.GAP * (down - 1)
+		var least := float(POSTER_LEAST[1 if w >= BESIDE_W * UiKit.text_scale else 0]) * UiKit.text_scale
+		var tall := clampf(floorf(room / down), least, floorf(w * float(POSTER_TALL[2 if grand else across - 1])))
+		if is_equal_approx(tall, stood[0]):
+			return
+		stood[0] = tall
+		UiKit.clear(list)
+		for i in range(matches.size()):
+			list.add_child(_final(host, season, matches[i], i, Vector2(w, tall), places))
+	list.item_rect_changed.connect(fill, CONNECT_DEFERRED)
+
+
+## One final `area` big, the whole of it the way into the match. Yours is framed in your ink.
+static func _final(host: Control, season: Season, m: Dictionary, index: int, area: Vector2, places: Dictionary) -> Control:
+	var b := UiParts.RowButton.new()
+	b.name = "Match_%d" % index
+	b.set_meta("done", not (m["res"] as Dictionary).is_empty())
+	b.dress(Color.TRANSPARENT, Color.TRANSPARENT)
+	if [str(m["home"]), str(m["away"])].has(GameState.my_club):
+		for state in ["normal", "hover", "pressed", "hover_pressed"]:
+			var sb := (b.get_theme_stylebox(state) as StyleBoxFlat).duplicate() as StyleBoxFlat
+			sb.set_border_width_all(FRAME)
+			sb.border_color = UiKit.label_ink()
+			b.add_theme_stylebox_override(state, sb)
+	var clear := Vector2(FRAME + UiKit.GAP, FRAME + UiKit.Space.CLOSE)
+	b.inset(int(clear.x), int(clear.x), int(clear.y))
+	b.custom_minimum_size.x = area.x
+	b.least = area.y / UiKit.text_scale
+	var colours := ClubDuel.new().setup(str(m["home"]), str(m["away"]), 0.45)
+	b.add_child(colours)
+	b.move_child(colours, 0)
+	colours.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, FRAME)
+	b.mouse_entered.connect(func() -> void: colours.modulate = LIT)
+	b.mouse_exited.connect(func() -> void: colours.modulate = Color.WHITE)
+	UiKit.feel(b, "soft")
+	b.row.add_child(_poster(m, area - 2.0 * clear, area.y / UiKit.text_scale, places))
+	_ignore(b.row)
+	_opens(b, host, season, m)
+	return b
+
+
+## What a final says in `room`: what it is and its ground, over each club at its own end and the totals
+## between them ("v" before it is played; the cup, for the grand final). A club is its guernsey over its
+## name and what stands under that; in a low poster (`high` before the text's own size) the three stand
+## side by side instead.
+static func _poster(m: Dictionary, room: Vector2, high: float, places: Dictionary) -> Control:
+	var type: Array = POSTER_TYPE.filter(func(t: Array) -> bool: return high >= float(t[0]))[0]
+	var codes := [str(m["home"]), str(m["away"])]
+	var v := UiKit.vbox(UiKit.Space.SLIM)
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	v.alignment = BoxContainer.ALIGNMENT_CENTER
+	var left := room.y - _poster_head(v, m, type, room.x)
+	var over := left - _line_tall(type[2]) - _line_tall(type[3]) - UiKit.Space.TIGHT >= float(CREST_OVER[0])
+	var beside := 0.0 if over else float(CREST_BESIDE[0]) + UiKit.Space.CLOSE
+	# The largest names and totals that stand side by side; the clubs' letters where no names do.
+	var names := codes.map(func(c: String) -> String: return GameDB.club_short(c))
+	var fits := func(texts: Array, fs: int, total: int) -> bool:
+		return _names_wide(texts, fs) + beside + UiKit.Space.CLOSE <= (room.x - _middle_wide(m, total)) / 2.0
+	var sizes := [int(type[2]), UiKit.SCORE]
+	var tried := [[type[2], type[4]], [type[2], UiKit.RATING], [UiKit.NAME, UiKit.RATING], [UiKit.NAME, UiKit.SCORE],
+			[UiKit.BODY, UiKit.SCORE]].filter(func(t: Array) -> bool:
+				return int(t[0]) <= int(type[2]) and int(t[1]) <= int(type[4]) and bool(fits.call(names, int(t[0]), int(t[1]))))
+	if tried.is_empty():
+		names = codes
+	else:
+		sizes = tried[0]
+	var name_w := _names_wide(names, int(sizes[0]))
+	var middle := _between(m, int(sizes[1]), Vector2(room.x - 2.0 * (name_w + beside + UiKit.Space.CLOSE), left))
+	var side_w := floorf((room.x - middle.custom_minimum_size.x) / 2.0) - UiKit.Space.CLOSE
+	var crest := clampf(minf(left, side_w - name_w - UiKit.Space.CLOSE), CREST_BESIDE[0], CREST_BESIDE[1])
+	if over:
+		crest = minf(minf(left - _line_tall(int(sizes[0])) - _line_tall(type[3]) - UiKit.Space.TIGHT, side_w), CREST_OVER[1])
+	var row := UiKit.hbox(UiKit.Space.CLOSE)
+	v.add_child(row)
+	for s in range(2):
+		var badge := UiKit.club_marker(codes[s], floorf(crest))
+		badge.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		badge.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		var words := UiKit.vbox(0)
+		words.alignment = BoxContainer.ALIGNMENT_CENTER
+		for l: Label in [_on_poster("Home" if s == 0 else "Away", names[s], int(sizes[0]), true),
+				_on_poster("Under_%d" % s, _said_under(m, s, places), type[3])]:
+			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER if over else (HORIZONTAL_ALIGNMENT_RIGHT if s == 0 else HORIZONTAL_ALIGNMENT_LEFT)
+			words.add_child(l)
+		var side: BoxContainer = UiKit.vbox(UiKit.Space.TIGHT) if over else UiKit.hbox(UiKit.Space.CLOSE)
+		side.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		side.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		side.alignment = BoxContainer.ALIGNMENT_CENTER if over else (BoxContainer.ALIGNMENT_END if s == 0 else BoxContainer.ALIGNMENT_BEGIN)
+		for part in ([badge, words] if over or s == 0 else [words, badge]):
+			side.add_child(part)
+		row.add_child(side)
+		if s == 0:
+			row.add_child(middle)
+	return v
+
+
+## Puts what a final is and its ground at the head of its poster, on a line each where it is tall
+## enough or they don't fit on one, and says how much of its height they take.
+static func _poster_head(v: Control, m: Dictionary, type: Array, w: float) -> float:
+	var what := str(m["label"])
+	var where := str(m["venue"])
+	var high := float(type[0]) >= OWN_LINE
+	var both := what + " · " + where
+	var apart := where == "" or high or StatsSide.wide(both, type[1]) > w
+	var lines := [UiKit.heading(what, type[1]) if high else UiKit.lbl(what if apart else both, type[1], Color.WHITE, true)]
+	if apart and where != "":
+		lines.append(UiKit.lbl(where, type[3], Color.WHITE))
+	(lines[-1] as Label).name = "Ground"
+	var tall := 0.0
+	for i in lines.size():
+		var l := lines[i] as Label
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		ClubDuel.on_colour(l)
+		v.add_child(l)
+		tall += l.get_theme_font("font").get_multiline_string_size(l.text, HORIZONTAL_ALIGNMENT_CENTER, w, UiKit.px(type[1 if i == 0 else 3])).y
+	return ceilf(tall) + UiKit.Space.SLIM * lines.size()
+
+
+## What stands between a final's two clubs, in `room` at most: its totals at size `fs` with a line under
+## the winner's, or "v"; for the grand final the cup over them, in the premiers' ribbons once it is won.
+static func _between(m: Dictionary, fs: int, room: Vector2) -> Control:
+	var res: Dictionary = m["res"]
+	var v := UiKit.vbox(UiKit.Space.TIGHT)
+	v.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var w := 0.0
+	var grand := str(m["label"]).begins_with("Grand Final")
+	if not res.is_empty():
+		var line := UiKit.hbox(UiKit.Space.CLOSE)
+		line.alignment = BoxContainer.ALIGNMENT_CENTER
+		for s in range(2):
+			var total := UiKit.figure(str(int((res["score"] as Array)[s])), fs, Color.WHITE)
+			total.name = "Total_%d" % s
+			ClubDuel.on_colour(total)
+			var under := StyleBoxFlat.new()
+			under.bg_color = Color.TRANSPARENT
+			under.border_color = Color.WHITE if _won(res, s) else Color.TRANSPARENT
+			under.border_width_bottom = FRAME
+			under.content_margin_bottom = FRAME
+			total.add_theme_stylebox_override("normal", under)
+			line.add_child(total)
+			if s == 0:
+				var dash := _on_poster("Dash", "–", UiKit.NAME)
+				dash.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+				line.add_child(dash)
+		v.add_child(line)
+		w = _middle_wide(m, fs)
+	elif not grand:
+		var versus := UiKit.figure("v", UiKit.RATING, Color.WHITE)
+		ClubDuel.on_colour(versus)
+		versus.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		v.add_child(versus)
+		w = _middle_wide(m, fs)
+	if grand:
+		var tall := minf(minf(room.x, CUP[1]), room.y - (0.0 if res.is_empty() else ceilf(UiKit.DISPLAY.get_height(UiKit.px(fs))) + FRAME + UiKit.Space.TIGHT))
+		if tall >= float(CUP[0]):
+			var cup := FinalsBracket.won_cup("" if res.is_empty() or _won(res, 0) == _won(res, 1) else str(m["home"] if _won(res, 0) else m["away"]), floorf(tall))
+			cup.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+			v.add_child(cup)
+			v.move_child(cup, 0)
+			w = maxf(w, floorf(tall))
+	v.custom_minimum_size.x = ceilf(w)
+	return v
+
+
+## The least that stands between a final's clubs across it: its totals at size `fs` with the dash
+## between them, the "v" of one to come, or the smallest cup.
+static func _middle_wide(m: Dictionary, fs: int) -> float:
+	if not (m["res"] as Dictionary).is_empty():
+		return 2.0 * StatsSide.figure_wide("188", fs) + StatsSide.wide("–", UiKit.NAME) + 2.0 * UiKit.Space.CLOSE
+	return float(CUP[0]) if str(m["label"]).begins_with("Grand Final") else StatsSide.figure_wide("v", UiKit.RATING)
+
+
+## The wider of two clubs' names in bold at size `fs`.
+static func _names_wide(names: Array, fs: int) -> float:
+	return ceilf(maxf(StatsSide.wide(str(names[0]), fs), StatsSide.wide(str(names[1]), fs)))
+
+
+## A line's own height at size `fs`.
+static func _line_tall(fs: int) -> float:
+	return ceilf(UiKit.BOLD.get_height(UiKit.px(fs))) + UiKit.LINE_AIR
+
+
+## White words on a final's colours.
+static func _on_poster(node_name: String, text: String, fs: int, bold := false) -> Label:
+	var l := UiKit.line(text, fs, Color.WHITE, bold)
+	l.name = node_name
+	ClubDuel.on_colour(l)
+	return l
+
+
+## What stands under club `s`'s name in a match: its goals and behinds, or before it is played its place
+## on the ladder.
+static func _said_under(m: Dictionary, s: int, places: Dictionary) -> String:
+	var res: Dictionary = m["res"]
+	if not res.is_empty():
+		return "%d.%d" % [int(res["goals"][s]), int(res["behinds"][s])]
+	var at := int(places.get(str(m["home"] if s == 0 else m["away"]), 0))
+	return "" if at == 0 else _ordinal(at)
 
 
 ## Whether side `s` (0 home, 1 away) won the match: the winner is set in bold.
@@ -751,7 +987,8 @@ static func _match_sheet(host: Control, m: Dictionary) -> void:
 	# A match from a saved season keeps its stat lines packed (StatBook):
 	# unpack them, so every game of the season opens with its players.
 	var res: Dictionary = StatBook.full(m["res"])
-	var box := _sheet(host, _result_line(res), _when_where(m))
+	# The box score sets the two clubs side by side where it can, and reads READ_W wide.
+	var box := _sheet(host, _result_line(res), _when_where(m), BoxScore.READ_W + 2.0 * UiKit.Space.COLUMN)
 	var body: VBoxContainer = box["body"]
 	body.name = "MatchBox"
 	body.add_child(BoxScore.new().setup(res, false, true))
@@ -782,20 +1019,21 @@ static func _preview_sheet(host: Control, season: Season, m: Dictionary) -> void
 	var home := str(m["home"])
 	var away := str(m["away"])
 	var wide := bool(host.call("wide"))
-	var box := _sheet(host, "%s v %s" % [GameDB.club_short(home), GameDB.club_short(away)], _when_where(m),
-			860.0 if wide else 560.0)
+	var most := 860.0 if wide else 560.0
+	var box := _sheet(host, "%s v %s" % [GameDB.club_short(home), GameDB.club_short(away)], _when_where(m), most)
 	var body: VBoxContainer = box["body"]
 	body.name = "PreviewBox"
 	var sides: BoxContainer = UiKit.hbox(UiKit.Space.SPREAD) if wide else UiKit.vbox(UiKit.Space.LOOSE)
 	body.add_child(sides)
 	var places := _places(season)
+	var room := minf(most, UiKit.view_width(host) - 24.0) - 2.0 * UiKit.Space.COLUMN
 	for code in [home, away]:
-		sides.add_child(_preview(season, str(code), places))
+		sides.add_child(_preview(season, str(code), places, (room - UiKit.Space.SPREAD) * 0.5 if wide else room))
 
 
-## One club before a match: its guernsey and name, its place and its wins and losses,
-## and its last three results, newest first.
-static func _preview(season: Season, code: String, places: Dictionary) -> Control:
+## One club before a match, `w` px wide: its guernsey and name, beside it its place and its wins and
+## losses, and its last three results, newest first, each with its round close after it.
+static func _preview(season: Season, code: String, places: Dictionary, w: float) -> Control:
 	var v := UiKit.vbox(UiKit.Space.THIN)
 	v.name = "Preview_" + code
 	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -806,10 +1044,9 @@ static func _preview(season: Season, code: String, places: Dictionary) -> Contro
 	face.content_margin_top = UiKit.Space.CLOSE
 	face.content_margin_bottom = UiKit.Space.CLOSE
 	head.add_theme_stylebox_override("panel", face)
-	var line := UiKit.hbox(UiKit.Space.ROOM)
+	var line := UiKit.hbox(UiKit.Space.LOOSE)
 	line.add_child(_crest(code, 48.0))
 	var who := UiKit.line(GameDB.club_short(code), UiKit.HEADING, UiKit.TEXT, true)
-	who.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	who.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	line.add_child(who)
 	var row: Dictionary = season.ladder.get(code, {})
@@ -822,13 +1059,19 @@ static func _preview(season: Season, code: String, places: Dictionary) -> Contro
 	var last := _last(season, code, 3)
 	if last.is_empty():
 		v.add_child(UiKit.lbl("No results yet.", UiKit.BODY))
+	# As wide as the longest of them, or as the pill and the longest round leave.
+	var longest := 0.0
+	var left := w
+	for r in last:
+		longest = maxf(longest, ceilf(StatsSide.wide(str(r["said"]), UiKit.BODY)) + 1.0)
+		left = minf(left, w - UiKit.px(24) - 2.0 * UiKit.Space.ROOM - ceilf(StatsSide.wide(str(r["label"]), UiKit.SECONDARY)))
 	for r in last:
 		var l := UiKit.hbox(UiKit.Space.ROOM)
 		var square := UiParts.form_pills(str(r["result"]))
 		square.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		l.add_child(square)
 		var said := UiKit.lbl(str(r["said"]), UiKit.BODY)
-		said.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		said.custom_minimum_size.x = minf(longest, left)
 		said.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		l.add_child(said)
 		var when := UiKit.line(str(r["label"]), UiKit.SECONDARY)

@@ -10,6 +10,8 @@ extends RefCounted
 const Dusk := preload("res://scripts/ui/DuskGround.gd")
 ## The most its painted board is wide.
 const NOTHING_BOARD := 380.0
+## The page width under which `nothing_yet` stands its picture in the middle: a phone's.
+const NOTHING_NARROW := 600.0
 
 
 ## A row that is one big button. A Button does not measure what is put in it, so
@@ -43,6 +45,9 @@ class RowButton extends Button:
 		_pad.add_child(_lines)
 		add_child(_pad)
 		_pad.minimum_size_changed.connect(_fit)
+		# Words changed in place can measure the same as before once they have their width again: no
+		# signal then, but the row is laid out.
+		_pad.sort_children.connect(_fit)
 
 	## Its box: `edge` down the left side (none when transparent) on `bg` (none when
 	## transparent), `pad` round the content; it lifts under a pointer and sinks
@@ -176,16 +181,23 @@ static func rating_plates(ovr: int, pot := 0, risen := false) -> HBoxContainer:
 ## his age and height), on a tint of his club's colour with its edge. `pot` is his
 ## potential in words: a rival's is a range. The parts are "Guernsey", "ProfileName",
 ## "ProfileType", "HeadWho" (the words' column), "ProfileOVR", "ProfilePOT", "HeadLines".
-static func player_head(p: Dictionary, club: String, type: String, pot: String, lines: Array) -> PanelContainer:
+## `across`: all of it in one row ("HeadRow"), for a wide sheet, where more can stand at its end.
+static func player_head(p: Dictionary, club: String, type: String, pot: String, lines: Array,
+		across := false) -> PanelContainer:
 	var known := club != "" and GameDB.clubs.has(club)
 	var ground := UiKit.tinted("card", UiKit.club_wash(club)) if known else UiKit.PANEL_ALT
 	var ink := UiKit.club_ink(club, ground) if known else UiKit.TEXT
 	var box := PanelContainer.new()
 	box.name = "PlayerHead"
 	box.mouse_filter = Control.MOUSE_FILTER_PASS
-	box.add_theme_stylebox_override("panel", UiKit.card_box(ink, UiKit.Space.PAD, ground))
-	var v := UiKit.vbox(UiKit.Space.ROOM)
+	var face := UiKit.card_box(ink, UiKit.Space.PAD, ground)
+	box.add_theme_stylebox_override("panel", face)
+	var v: BoxContainer = UiKit.hbox(UiKit.Space.SPREAD) if across else UiKit.vbox(UiKit.Space.ROOM)
+	v.name = "HeadRow"
 	box.add_child(v)
+	if across:
+		face.content_margin_top = UiKit.GAP
+		face.content_margin_bottom = UiKit.GAP
 	var top := UiKit.hbox(UiKit.Space.PAD)
 	v.add_child(top)
 	var num := guernsey(int(p.get("num", 0)), ink, HEAD_NUMBER)
@@ -200,9 +212,9 @@ static func player_head(p: Dictionary, club: String, type: String, pot: String, 
 	top.add_child(who)
 	var n := UiKit.person_title(GameDB.player_display_name(p), UiKit.club_name_colour(ink))
 	n.name = "ProfileName"
-	n.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	n.autowrap_mode = TextServer.AUTOWRAP_OFF if across else TextServer.AUTOWRAP_WORD_SMART
 	who.add_child(n)
-	var t := UiKit.lbl(type, UiKit.BODY, UiKit.TEXT, true)
+	var t := UiKit.line(type, UiKit.BODY, UiKit.TEXT, true) if across else UiKit.lbl(type, UiKit.BODY, UiKit.TEXT, true)
 	t.name = "ProfileType"
 	who.add_child(t)
 	var nums := UiKit.hbox(UiKit.Space.CLOSE)
@@ -223,6 +235,9 @@ static func player_head(p: Dictionary, club: String, type: String, pot: String, 
 	nums.add_child(says)
 	for l in lines:
 		says.add_child(l)
+	if across:
+		for side: Control in [who, says]:
+			side.size_flags_horizontal = Control.SIZE_FILL
 	return box
 
 
@@ -491,8 +506,14 @@ static func bar_row(what: String, value: String, share: float, ink := UiKit.AUTO
 class FitRows extends Container:
 	## The room between two rows.
 	var gap := 0.0
+	## Where every row fits they share the height that is left, up to this much each (0: none of it).
+	var most := 0.0
 	## The line that stands last when rows are left out (closing), and what it says for `n` of them.
 	var rest: Control = null
+	## What stands for the first row where that one has no room (brief), and the width and height
+	## that row had when it was last measured out of sight.
+	var short: Control = null
+	var _measured := Vector2.ZERO
 	var _say := Callable()
 
 	func _init(p_gap := 0.0) -> void:
@@ -509,13 +530,18 @@ class FitRows extends Container:
 
 	## Asks for room for the first `n` rows, and for the closing line when there are more.
 	func least(n: int) -> void:
-		var rows := get_children().filter(func(c): return c != rest)
+		var rows := get_children().filter(func(c): return c != rest and c != short)
 		var tall := 0.0
 		for c in rows.slice(0, n):
 			tall += (c as Control).get_combined_minimum_size().y + gap
 		if n < rows.size() and rest != null:
 			tall += UiKit.FONT.get_height(UiKit.px(UiKit.SECONDARY)) + gap
 		custom_minimum_size.y = maxf(0.0, tall - gap)
+
+	## `line` stands in the first row's place where that one has no room.
+	func brief(line: Control) -> void:
+		short = line
+		add_child(line)
 
 	## `line` stands under the last row that fits when some do not; `say` is told how many.
 	func closing(line: Control, say: Callable) -> void:
@@ -526,11 +552,17 @@ class FitRows extends Container:
 	func _notification(what: int) -> void:
 		if what != NOTIFICATION_SORT_CHILDREN:
 			return
-		var rows := get_children().filter(func(c): return c != rest)
+		var rows := get_children().filter(func(c): return c != rest and c != short)
+		if short != null and not rows.is_empty():
+			_stand_in(rows)
 		var tall := rows.map(func(c): return (c as Control).get_combined_minimum_size().y)
 		var fit := _fitting(tall, size.y)
 		if rest != null and fit < rows.size():
 			fit = _fitting(tall, size.y - rest.get_combined_minimum_size().y - gap)
+		if most > 0.0 and fit > 0 and fit == rows.size():
+			var each := floorf(minf(most, (size.y - gap * (fit - 1)) / fit))
+			if each > float(tall.max()):
+				tall.fill(each)
 		var y := 0.0
 		for i in rows.size():
 			(rows[i] as Control).visible = i < fit
@@ -542,6 +574,23 @@ class FitRows extends Container:
 		if rest.visible:
 			_say.call(rows.size() - fit)
 			fit_child_in_rect(rest, Rect2(0.0, y, size.x, rest.get_combined_minimum_size().y))
+
+	## Puts the brief line in the first row's place in `rows` where that row has no room; the
+	## other one of the two is out of sight.
+	func _stand_in(rows: Array) -> void:
+		var first: Control = rows[0]
+		var tall := first.get_combined_minimum_size().y
+		var out: Control = short
+		if tall > size.y + 0.5:
+			out = first
+			rows[0] = short
+		out.visible = false
+		fit_child_in_rect(out, Rect2(0.0, 0.0, size.x, out.get_combined_minimum_size().y))
+		# A row out of sight tells nobody when its words have wrapped: it is measured again next frame.
+		if out == first and _measured != Vector2(size.x, tall):
+			_measured = Vector2(size.x, tall)
+			if not get_tree().process_frame.is_connected(queue_sort):
+				get_tree().process_frame.connect(queue_sort, CONNECT_ONE_SHOT)
 
 	## How many rows of these heights fit whole in `room`.
 	func _fitting(tall: Array, room: float) -> int:
@@ -920,17 +969,23 @@ static func meaning(v: Container, word: String, kind: String, lines: Array, ink 
 
 
 ## A page with nothing on it yet, `tall` high: the ground at dusk, what the page waits for on its painted
-## board (`sign`, two to four words), and on the turf what will stand here and when (`says`). Only where the
-## message is all the page holds: one empty part of a page says it in a line.
-static func nothing_yet(sign: String, says: String, tall: float, node_name := "NothingYet") -> VBoxContainer:
+## board (`says_on_it`, two to four words), and on the turf what will stand here and when (`says`). Only where the
+## message is all the page holds: one empty part of a page says it in a line. On a phone the picture is a little
+## taller than it is broad and stands in the middle of the page: the whole height would be mostly sky.
+static func nothing_yet(says_on_it: String, says: String, tall: float, node_name := "NothingYet") -> VBoxContainer:
 	var v := UiKit.vbox(UiKit.Space.LOOSE)
 	v.name = node_name
+	v.alignment = BoxContainer.ALIGNMENT_CENTER
 	v.custom_minimum_size.y = tall
 	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var ground: Control = Dusk.hang(150.0, UiKit.team_button(), sign).inside(NOTHING_BOARD)
+	var ground: Control = Dusk.hang(150.0, UiKit.team_button(), says_on_it).inside(NOTHING_BOARD)
 	ground.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	v.add_child(ground)
+	v.resized.connect(func():
+		var narrow := v.size.x < NOTHING_NARROW
+		ground.size_flags_vertical = Control.SIZE_SHRINK_CENTER if narrow else Control.SIZE_EXPAND_FILL
+		ground.custom_minimum_size.y = maxf(150.0, minf(v.size.x * 1.2, v.size.y - 100.0 * UiKit.text_scale)) if narrow else 150.0)
 	var pad := MarginContainer.new()
 	pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	pad.add_theme_constant_override("margin_left", UiKit.Space.GUTTER)

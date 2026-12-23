@@ -74,6 +74,8 @@ static func open(host: Control, on_start: Callable) -> Control:
 	for line in lines(s):
 		var l := UiKit.lbl(str(line[0]), UiKit.BODY, UiKit.BAD if str(line[2]) == "bad" else UiKit.TEXT, bool(line[1]))
 		l.name = str(line[3])
+		if not bool(line[1]):
+			Parts.hold(l, [Parts.tail(l.text)])
 		(rule if str(line[2]) == "rule" else now).add_child(l if bool(line[1]) else UiParts.point(l))
 		if l.name == &"DraftSpotsCount":
 			var counted := "list" if bool(s.get("by_44", false)) else "held"

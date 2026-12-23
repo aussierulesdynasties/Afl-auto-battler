@@ -88,7 +88,10 @@ only appearance: light mode was removed (director, 2026-11-26).
 - **One ink per club:** `UiKit.CLUB_INKS`, the colours the director picked by hand, is the only source: a club's words,
   the wash behind its row, its bars and the line down its edge are all that one ink, lifted just far enough to read on
   each surface. Two colours for one club on one screen fails review. In a list or a sentence a red club stays red
-  (`NameInk`); only a club's own heading turns white (`UiKit.club_name_colour`).
+  (`NameInk`); only a club's own heading turns white (`UiKit.club_name_colour`). `UiKit.club_ink` reads on a card without
+  being told; words on a picked option or a button pass that face (`club_ink(code, UiKit.SURFACE)`).
+- **A sheet's wash** is the club's colour over its top band only, never lighter than club ink reads on under the title
+  (`UiKit.sheet_wash`). `tests/run_contrast_tests.gd` holds it, and the words on a header's stripes, to 4.5:1 for every club.
 - **Bold:** headings, names and the one fact per block the coach should not miss. MUTED is for
   what he can safely skip, never for something he decides on.
 - **Everything else:** TEXT, MUTED, PANEL.
@@ -147,6 +150,8 @@ ratings, titles and the "v" between two clubs, never for body copy.
   (`UiParts.BAR_LEAST`, `BAR_ROOMY`), and on a phone Gain stands over Consequence (`UiParts.one_column`).
 - On a PC a list of facts is one line each, read down one column: the name, its bar and figure, then what it means. The
   words get their room first and the bar takes what they leave (a player's Stats page).
+- A heading's count or fact stands right beside it on one baseline (`UiKit.section_row`), never at the far side of the page.
+- A screen's title stands in the middle of the page from 700 px wide, at the left beside Back on a phone (`UiKit.top_bar`).
 
 ## 3. Components: the whole kit
 
@@ -174,6 +179,7 @@ three different looks.
 | A few facts in a row | `UiParts.fact_line`, `fact_pair` | each word with its figure in bold |
 | Results | `UiParts.form_pills` | W, L and D on small painted squares |
 | A ladder | `UiKit.ladder_table` | your club's row lit in its colour, the finals line drawn |
+| A page with nothing on it yet | `UiParts.nothing_yet` | the ground at dusk, what is missing painted on a sign, and under it when it comes |
 | A football word explained | `UiParts.meaning` | the word painted, what it does, its rules as points |
 | A sheet over the screen | `UiKit.modal_box` and `UiParts.foot` | the club's top edge; the page scrolls, the foot stays |
 | Top bar, nav bar | `UiKit.top_bar`, `UiKit.nav_bar` | back, painted title, one control; the hub's four doors with an icon and a word each |

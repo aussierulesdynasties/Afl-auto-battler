@@ -110,18 +110,29 @@ func _build() -> void:
 			page.add_child(_plan_section())
 		"week":
 			if _wide():
-				_beside(page, _week_section(), _summer_side(), LOW_LEAD if _low() and _drilling() else LEAD_SHARE, not _low())
+				_beside(page, _week_section(), _summer_side(), LOW_LEAD if _low() and _drilling() else LEAD_SHARE, true)
 			else:
+				var jobs := _week_section()
+				jobs.size_flags_vertical = Control.SIZE_EXPAND_FILL
+				page.size_flags_vertical = Control.SIZE_EXPAND_FILL
 				page.add_child(_summer())
-				page.add_child(_week_section())
+				page.add_child(jobs)
 		"story":
 			# A card still to answer has a low window's whole width: its answers stand side by side.
 			if _wide() and not (_low() and _story_open()):
-				_beside(page, _story_cards(), _summer_side(), LEAD_SHARE)
+				_beside(page, _story_cards(), _summer_side(), LEAD_SHARE, _tall() or not _story_open())
+			elif _wide():
+				var both := UiKit.vbox(0)
+				both.size_flags_vertical = Control.SIZE_EXPAND_FILL
+				page.size_flags_vertical = Control.SIZE_EXPAND_FILL
+				page.add_child(both)
+				both.add_child(_story_cards())
+				both.add_child(_known_strip())
 			else:
 				page.add_child(_story_cards())
-				if not _wide():
-					page.add_child(_summer())
+				page.add_child(_weeks_strip())
+				if not _story_open():
+					page.add_child(_summer_side())
 		"practice":
 			if GameState.practice_played():
 				var report := _match_report(GameState.preseason_practice().get("report", {}), "Practice", GameState.draftee_pool)
@@ -131,20 +142,21 @@ func _build() -> void:
 				page.add_child(_practice_setup())
 		"trial":
 			var trial := _trial_section()
+			if _wide():
+				page.size_flags_vertical = Control.SIZE_EXPAND_FILL
+				trial.size_flags_vertical = Control.SIZE_EXPAND_FILL
 			page.add_child(trial)
 			_arrive(trial, "trial")
 			if not _wide():
-				# How much of the running is done stands in the heading.
-				var weeks := _week_cells()
-				weeks.name = "PreSeasonSummer"
-				page.add_child(weeks)
+				page.add_child(_weeks_strip())
 		"papers":
 			if _wide() and _low():
+				page.size_flags_vertical = Control.SIZE_EXPAND_FILL
 				page.add_child(_papers_stages())
 			else:
 				var ladder := _papers_ladder()
 				if _wide():
-					_beside(page, _papers_story(), ladder, 1.0 / PAPERS_LADDER_SHARE)
+					_beside(page, _papers_story(), ladder, 1.0 / PAPERS_LADDER_SHARE, not _papers_open())
 				else:
 					page.add_child(_papers_story())
 					page.add_child(ladder)
@@ -246,9 +258,9 @@ func _header(stop: String) -> Control:
 		names.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	if stop == "trial":
 		_hang_watch(who)
-		if not wide:
-			# Beside the stopwatch, or under both in the largest text.
-			(v if UiKit.text_scale > 1.2 else whose).add_child(_running_line(UiKit.SECONDARY))
+	if not wide and stop in ["trial", "story"]:
+		# Beside the stopwatch or our guernsey, or under them in the largest text.
+		(v if UiKit.text_scale > 1.2 else whose).add_child(_running_line(UiKit.SECONDARY))
 	var sub := UiKit.lbl(PAPERS_WEEK if stop == "papers" and wide else _hero_sub(stop), UiKit.BODY, UiKit.TEXT)
 	sub.name = "PreSeasonSub"
 	sub.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -263,8 +275,7 @@ func _header(stop: String) -> Control:
 		so_far.add_child(_running_line())
 		who.add_child(so_far)
 	if summer:
-		var weeks := _week_cells()
-		weeks.name = "PreSeasonSummer"
+		var weeks := _weeks_strip()
 		weeks.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		who.add_child(weeks)
 	# On a phone the bonding card says what to do by itself.
@@ -290,7 +301,8 @@ func _header(stop: String) -> Control:
 			for p in GameState.my_list:
 				ids.append(str(p["id"]))
 			_tick_many(ids, true))
-		line.add_child(every)
+		# Large type on a phone: the line of words has the row, the button the next.
+		(v if not wide and UiKit.text_scale > 1.2 else line).add_child(every)
 	return v
 
 
@@ -346,7 +358,7 @@ func _hero_sub(stop: String) -> String:
 		"papers":
 			return PAPERS_WEEK + " The papers have printed their ladder. This is what they want to know."
 		"story":
-			return "This week's card. Pick how it goes."
+			return "This week's card. Pick how it goes." if _story_open() else "This week's card, and how it went."
 	var w := GameState.preseason_week() + 1
 	if w <= 3:
 		return "One job this week. The time trial follows week 3."
@@ -377,6 +389,7 @@ func _papers_stages() -> Control:
 			_build())
 		tabs.add_child(t)
 	v.add_child(tabs)
+	v.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	v.add_child(_papers_story(true) if _papers_from == 0 else _papers_ladder(_papers_from - 1, PAPERS_STAGE))
 	return v
 
@@ -387,10 +400,11 @@ func _papers_story(across := false) -> Control:
 	var rec: Dictionary = GameState.papers_record()
 	var card: Dictionary = GameState.papers_card()
 	var answered := bool(rec.get("answered", false))
-	var box := EventCardView._panel(not card.is_empty() and not answered)
-	box.name = "PapersStory"
 	var v := UiKit.vbox(UiKit.GAP)
-	box.add_child(v)
+	var box: PanelContainer = _said_board(v, across) if _wide() and not _papers_open() else EventCardView._panel(_papers_open())
+	box.name = "PapersStory"
+	if v.get_parent() == null:
+		box.add_child(v)
 	if card.is_empty():
 		var none := UiKit.lbl("The papers have no question for you this year.", UiKit.BODY, UiKit.TEXT)
 		none.name = "PapersNothing"
@@ -443,6 +457,43 @@ func _papers_story(across := false) -> Control:
 		sl.name = "PapersSilence"
 		v.add_child(sl)
 	return box
+
+
+## True while the papers' question waits for an answer.
+func _papers_open() -> bool:
+	return not GameState.papers_card().is_empty() and not bool(GameState.papers_record().get("answered", false))
+
+
+## How wide our stripes are beside what was said, against the words' 1.
+const SAID_STAGE := 0.62
+
+
+## With nothing left to answer, on a PC: our stripes and guernsey, and beside them (`across`) or
+## under them the words on what came of it, down all the room the page has. Larger words, on a page
+## that may go on past the window, stand first.
+func _said_board(words: Control, across: bool) -> PanelContainer:
+	var board := UiKit.panel(UiKit.PANEL, 0, 0)
+	board.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var halves := BoxContainer.new()
+	halves.vertical = not across
+	halves.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	halves.add_theme_constant_override("separation", 0)
+	board.add_child(halves)
+	var stage := UiParts.ClubStage.new(GameState.my_club, across)
+	stage.size_flags_stretch_ratio = SAID_STAGE if across else 1.0
+	stage.custom_minimum_size.y = UiParts.ClubStage.CREST_LEAST
+	halves.add_child(stage)
+	var room := MarginContainer.new()
+	room.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	room.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	for side in ["left", "top", "right", "bottom"]:
+		room.add_theme_constant_override("margin_" + side, UiKit.Space.GUTTER if across else UiKit.Space.COLUMN)
+	halves.add_child(room)
+	words.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	room.add_child(words)
+	if not across and UiKit.text_scale > 1.0:
+		halves.move_child(stage, -1)
+	return board
 
 
 ## The papers' week, in a sentence.
@@ -851,15 +902,69 @@ func _trial_cost_text(invites: Array) -> String:
 	return "Each takes the place of our weakest player in his line. On average they rate about %d%% below the players they replace. Our side is weaker on the day." % gap
 
 
-## The bonding week's card, answered here as on the hub.
+## The bonding week's card, answered here as on the hub. On a PC the one answered has the page's
+## room, with what came of it in larger words; over one still to answer our stripes take what a
+## tall window has left.
 func _story_cards() -> Control:
 	var v := UiKit.vbox(UiKit.Space.ROOM)
 	v.name = "PreSeasonCards"
 	var names := NameInk.from_lists(GameState.season.lists)
+	var said := _wide() and not _story_open()
+	if _tall() and not said:
+		v.add_theme_constant_override("separation", 0)
+		v.add_child(_spare_stage(v))
 	for i in range(GameState.week_events.size()):
-		v.add_child(EventCardView.build(i, not _wide(), func(): _build(),
-				func(t: String): EventCardView.rule_sheet(self, t), names))
+		var card := EventCardView.build(i, not _wide(), func(): _build(),
+				func(t: String): EventCardView.rule_sheet(self, t), names, said)
+		if said:
+			UiKit.set_font_size(card.find_child("EventOutcome_%d" % i, true, false), UiKit.NAME)
+			card = _said_board(card, true)
+		v.add_child(card)
 	return v
+
+
+## The least height our stripes and guernsey are drawn in.
+const STAGE_LEAST := 112.0
+
+
+## Our stripes and guernsey for the head of `column`, in the height the cards under them leave:
+## away where that is too little. They ask for no height themselves, so their coming and going
+## changes nothing they are measured by.
+static func _spare_stage(column: VBoxContainer) -> Control:
+	var stage := UiParts.ClubStage.new(GameState.my_club, false)
+	var fit := func() -> void:
+		var left := column.size.y
+		for c: Control in column.get_children():
+			if c != stage:
+				left -= c.get_combined_minimum_size().y
+		stage.visible = left >= STAGE_LEAST
+	column.resized.connect(fit)
+	column.minimum_size_changed.connect(fit)
+	return stage
+
+
+## How well we know each game plan, side by side, under a low window's card where the card
+## leaves it room: a taller window has it beside the card.
+func _known_strip() -> UiParts.FitRows:
+	var fit := UiParts.FitRows.new()
+	var v := UiKit.vbox(UiKit.Space.TIGHT)
+	v.name = "KnownStrip"
+	v.add_child(UiKit.spacer(UiKit.GAP))
+	v.add_child(UiKit.subhead("How well we know each game plan"))
+	var row := UiKit.hbox(UiKit.Space.GUTTER)
+	v.add_child(row)
+	for g in PreSeason.DRILL_PLANS:
+		var one := UiKit.vbox(0)
+		one.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var now: float = GameState.plan_fluency(GameState.my_club, str(g))
+		var over := UiKit.hbox(UiKit.GAP)
+		over.add_child(UiKit.line(CoachReport.plan_label(str(g)), UiKit.BODY, UiKit.TEXT, true))
+		over.add_child(UiKit.line(PreSeason.fluency_short(now), UiKit.SECONDARY, UiKit.TEXT))
+		one.add_child(over)
+		one.add_child(Known.new(now, now))
+		row.add_child(one)
+	fit.add_child(v)
+	return fit
 
 
 ## True while a bonding card waits for an answer.
@@ -916,8 +1021,9 @@ func _meetings_section() -> Control:
 			v.add_child(one)
 		return v
 	# Every row as tall as the window has room for, all of them in view (director,
-	# 2026-11-25: "too small on pc too, too much empty space").
-	var room := UiKit.view_height(self) - 270.0 * UiKit.text_scale
+	# 2026-11-25: "too small on pc too, too much empty space"): what stands round them takes 255 px,
+	# and 45 for each doubling of the type.
+	var room := UiKit.view_height(self) - 255.0 - 45.0 * (UiKit.text_scale - 1.0)
 	var row_h := floorf((room + 1.0) / float(longest)) - 1.0
 	if row_h >= 44.0:
 		row_h = maxf(43.0, floorf((room + UiKit.Space.THIN) / float(longest)) - UiKit.Space.THIN)
@@ -994,19 +1100,24 @@ func _meet_column(g: String, line: Array, row_h: float) -> VBoxContainer:
 	return col
 
 
+## The widest a man's name and rating spread on his tile: a wide one leaves the rest clear.
+const TILE_MOST := 240.0
+
+
 ## One player: a tick to take him along with others, then his name and rating over the stat he
 ## works on this season, or what kind of player he is while he has none. A tap on him opens
 ## his meeting. Under 44 px tall it is one line of a PC's column.
 func _meeting_tile(p: Dictionary, row_h: float) -> Control:
 	var pid := str(p["id"])
-	var ink := UiKit.club_name_colour(UiKit.club_ink(GameState.my_club, UiKit.PANEL_ALT))
 	var ticked := _meet_sel.has(pid)
+	var lit := ticked or _meet_open == pid
+	var ink := UiKit.club_name_colour(UiKit.club_ink(GameState.my_club, UiKit.SURFACE if lit else UiKit.PANEL_ALT))
 	var word := _meeting_word(p)
 	var line := row_h < 44.0
 	var box := PanelContainer.new()
 	box.name = "Meet_" + pid
 	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var face := UiKit.SURFACE if ticked or _meet_open == pid else (Color.TRANSPARENT if line else UiKit.PANEL_ALT)
+	var face := UiKit.SURFACE if lit else (Color.TRANSPARENT if line else UiKit.PANEL_ALT)
 	var sb := UiKit.card_box(UiKit.label_ink() if word != "" else Color.TRANSPARENT, 0, face)
 	sb.content_margin_left = 4
 	box.add_theme_stylebox_override("panel", sb)
@@ -1020,14 +1131,16 @@ func _meeting_tile(p: Dictionary, row_h: float) -> Control:
 	tap.name = "MeetTap_" + pid
 	tap.dress(Color.TRANSPARENT, Color.TRANSPARENT, 0)
 	tap.inset(0, UiKit.GAP, 0 if line else UiKit.Space.TIGHT)
-	tap.least = row_h / UiKit.text_scale if line else row_h
+	tap.least = row_h / UiKit.text_scale
 	tap.pressed.connect(func():
 		_meet_open = pid
 		_build())
 	h.add_child(tap)
+	# His whole name where the row has room for it, then his initial, then his surname alone.
 	var full := GameDB.player_display_name(p)
-	var n := UiKit.fit_line(PackedStringArray([full, GameDB.card_surname(p)]) if _wide() else PackedStringArray([GameDB.card_surname(p)]),
-			UiKit.BODY, ink, true)
+	var forms := UiKit.name_forms(full)
+	forms[-1] = GameDB.card_surname(p)
+	var n := UiKit.fit_line(forms, UiKit.BODY, ink, true)
 	n.name = "MeetName_" + pid
 	n.tooltip_text = full
 	var ovr := UiKit.line(str(int(Rating.ovr(p, 0))), UiKit.BODY, UiKit.TEXT, true)
@@ -1058,7 +1171,7 @@ func _meeting_tile(p: Dictionary, row_h: float) -> Control:
 		var top := UiKit.hbox(UiKit.Space.CLOSE)
 		top.add_child(n)
 		top.add_child(ovr)
-		v.add_child(top)
+		v.add_child(Deal.Capped.new(top, UiKit.px(TILE_MOST)))
 		v.add_child(second)
 	NewsFront._ignore_mouse(tap.row)
 	return box
@@ -1114,7 +1227,7 @@ class TickBox extends Control:
 	func _draw() -> void:
 		var r := Rect2(Vector2(1, 1), size - Vector2(2, 2))
 		if on:
-			var fill := UiKit.primary_fill(UiKit.club_ink(GameState.my_club))
+			var fill := UiKit.primary_fill(UiKit.club_ink(GameState.my_club, UiKit.PANEL))
 			draw_rect(r, fill, true)
 			var at := func(x: float, y: float) -> Vector2: return Vector2(size.x * x, size.y * y)
 			draw_polyline(PackedVector2Array([at.call(0.24, 0.52), at.call(0.43, 0.71), at.call(0.77, 0.29)]),
@@ -1254,7 +1367,7 @@ func _fill_group_sheet() -> void:
 ## without a figure as its words alone. The larger text takes one to a row.
 func _focus_grid(called: String, options: Array, current: String, across: int, on_pick: Callable, figure_fs := UiKit.NAME) -> GridContainer:
 	var grid := UiParts.figure_choices(called, options, current, across if UiKit.text_scale < 1.2 or _wide() else 1, on_pick,
-			36.0 if _wide() else 44.0)
+			(36.0 if _wide() else 44.0) / UiKit.text_scale)
 	for b in grid.get_children():
 		(b as Control).size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var figure := b.find_child("Figure", true, false) as Label
@@ -1372,6 +1485,11 @@ const COUNT_WORD := ["none", "one", "two", "three", "four", "five", "six"]
 const MEET_FRAME := 116.0
 
 
+## In a low window his choices take this much of the sheet against his profile's 1: three of his
+## stats to a row, so all of them are in view.
+const LOW_CHOICES := 1.4
+
+
 ## His meeting: the stat focus for the season, then a position to learn. On a
 ## PC the choices take the left half and his profile the right (director,
 ## 2026-11-24: "shrink them to fit half the space on the left, and put the
@@ -1393,6 +1511,7 @@ func _meeting(p: Dictionary) -> Control:
 	if _low():
 		var turn := UiKit.scroll(v)
 		turn.custom_minimum_size.y = room
+		turn.size_flags_stretch_ratio = LOW_CHOICES
 		cols.add_child(turn)
 	else:
 		cols.add_child(v)
@@ -1440,7 +1559,8 @@ func _meeting_choices(p: Dictionary) -> VBoxContainer:
 			if keys.has(key):
 				rated.append(key)
 		var others := keys.filter(func(key): return not rated.has(key))
-		var both := UiKit.vbox(UiKit.Space.CLOSE)
+		var tight := _wide() and _low()
+		var both := UiKit.vbox(UiKit.Space.TIGHT if tight else UiKit.Space.CLOSE)
 		both.name = "MeetFocus"
 		v.add_child(both)
 		var current := str(_focus_draft.get(pid, GameState.stat_focus(p)))
@@ -1465,7 +1585,9 @@ func _meeting_choices(p: Dictionary) -> VBoxContainer:
 			for key in stats:
 				var now := PlayerProfile.attr_text(p, str(key))
 				options.append([str(key), GameState.train_stat_label(str(key)), now, clampf(float(now) / 99.0, 0.0, 1.0)])
-			var grid := _focus_grid("MeetFocus", options, current, 3 if _tall() else 2, pick)
+			var grid := _focus_grid("MeetFocus", options, current, _stats_across(), pick)
+			if tight:
+				grid.add_theme_constant_override("v_separation", UiKit.Space.TIGHT)
 			if part[1] == "OtherStats":
 				for b in grid.get_children():
 					(b.find_child("Words", true, false) as Label).add_theme_font_override("font", UiKit.FONT)
@@ -1475,6 +1597,12 @@ func _meeting_choices(p: Dictionary) -> VBoxContainer:
 	if learn != null:
 		v.add_child(learn)
 	return v
+
+
+## How many of his stats, or of the positions he could learn, stand side by side in his meeting:
+## three where the sheet has its full width, so a figure stays by its name.
+func _stats_across() -> int:
+	return 3 if _tall() or (UiKit.view_width(self) >= 600.0 and UiKit.text_scale < 1.1) else 2
 
 
 ## The positions he could learn (GameState.open_jobs), or who holds the club's
@@ -1505,7 +1633,7 @@ func _meeting_learn(p: Dictionary) -> Control:
 	var current := GameState.plan_for(p)
 	if not current.begins_with(GameState.LEARN_PREFIX):
 		current = ""
-	v.add_child(UiKit.choice_grid("MeetLearnPick", options, current, 2, func(key: String):
+	v.add_child(UiKit.choice_grid("MeetLearnPick", options, current, _stats_across() if _low() else 2, func(key: String):
 		var q := GameState.list_player(pid)
 		var now := GameState.plan_for(q)
 		if key == "":
@@ -1558,7 +1686,7 @@ func _plan_section() -> Control:
 		v.add_theme_constant_override("separation", UiKit.Space.TIGHT)
 	var h := UiKit.hbox(UiKit.GAP)
 	v.add_child(h)
-	# Each column as tall as its own cards, so a short plan leaves no hole beside a long one.
+	# Side by side they end level: a short plan's card grows to the foot of a long one's.
 	for c in across:
 		var col := UiKit.vbox(UiKit.GAP if across != 2 else UiKit.Space.TIGHT)
 		col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -1566,7 +1694,7 @@ func _plan_section() -> Control:
 		for i in range(c, Conditioning.PLANS.size(), across):
 			var key := str(Conditioning.PLANS[i])
 			var card := _plan_card(key, draft == key, level, across < 4)
-			if across == 4:
+			if across > 1:
 				card.size_flags_vertical = Control.SIZE_EXPAND_FILL
 			col.add_child(card)
 	# What holds under every plan, once.
@@ -1642,8 +1770,9 @@ func _plan_card(key: String, on: bool, level: int, beside: bool) -> Control:
 		v.add_child(top)
 	else:
 		v.add_child(called)
-		# The year drawn takes what the window has over the words.
-		v.add_child(SeasonLine.Shape.new(key, Vector2(0, clampf(UiKit.view_height(self) - 572.0, 84.0, 240.0))))
+		# The year drawn takes what the window has over the words, and larger words leave it less.
+		v.add_child(SeasonLine.Shape.new(key, Vector2(0,
+				clampf(UiKit.view_height(self) - 572.0 - 280.0 * (UiKit.text_scale - 1.0), 64.0, 240.0))))
 		v.add_child(blocks)
 	if weeks.get_parent() == null:
 		v.add_child(weeks)
@@ -1718,6 +1847,13 @@ func _summer() -> Control:
 	v.add_child(_running_line())
 	v.add_child(_week_cells())
 	return v
+
+
+## The weeks on their own, where how much of the running is done stands in the heading.
+func _weeks_strip() -> GridContainer:
+	var weeks := _week_cells()
+	weeks.name = "PreSeasonSummer"
+	return weeks
 
 
 ## "Running: 2 of 5 weeks done", with those weeks as blocks beside it.
@@ -1803,7 +1939,7 @@ func _week_cells() -> GridContainer:
 
 ## One week of the summer: its number and what it was spent on (WEEK_LOOK), `now` outlined.
 func _week_cell(no: int, a: String, now: bool, done: bool) -> PanelContainer:
-	var fill := UiKit.primary_fill(UiKit.club_ink(GameState.my_club))
+	var fill := UiKit.primary_fill(UiKit.club_ink(GameState.my_club, UiKit.PANEL))
 	var run := a == "run"
 	var ink := UiKit.primary_label(fill) if run else (UiKit.TEXT if now or done else UiKit.MUTED)
 	var cell := PanelContainer.new()
@@ -1830,8 +1966,8 @@ func _week_cell(no: int, a: String, now: bool, done: bool) -> PanelContainer:
 	return cell
 
 
-## The week's three jobs to pick from, down the whole page on a tall PC. On a phone what the week
-## drills stands under drilling once it is picked; a PC has the plans beside.
+## The week's three jobs to pick from, down the whole page. On a phone what the week drills
+## stands under drilling once it is picked; a PC has the plans beside.
 func _week_section() -> Control:
 	var v := UiKit.vbox(UiKit.GAP)
 	v.name = "PreSeasonWeek"
@@ -1839,12 +1975,13 @@ func _week_section() -> Control:
 	var chosen := str(GameState.preseason_next().get("a", ""))
 	for a in PreSeason.ACTIONS:
 		var card := _action_card(str(a), chosen == str(a), open.has(a))
-		if _tall() and open.has(a):
+		if open.has(a):
 			card.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		if str(a) != "drill" or _wide() or not _drilling():
 			v.add_child(card)
 			continue
 		var both := UiKit.vbox(UiKit.Space.SLIM)
+		both.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		both.add_child(card)
 		both.add_child(_drills_row())
 		v.add_child(both)
@@ -1920,8 +2057,8 @@ func _sync_drill_sheet() -> void:
 
 
 ## One job for the week: its name, then what it gains and what it costs side by side (all in
-## one row in a low PC window). A tap picks it, and the one picked is outlined and ticked. A job
-## closed this week is no button, and says why.
+## one row in a low PC window, larger words aside). A tap picks it, and the one picked is outlined
+## and ticked. A job closed this week is no button, and says why.
 func _action_card(a: String, on: bool, open: bool) -> Control:
 	var low := _wide() and _low()
 	var title := UiKit.hbox(UiKit.GAP)
@@ -1932,9 +2069,10 @@ func _action_card(a: String, on: bool, open: bool) -> Control:
 	called.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	called.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	title.add_child(called)
-	if low:
+	var one_row := low and UiKit.text_scale < 1.2
+	if one_row:
 		title.custom_minimum_size.x = UiKit.px(150)
-	var v: BoxContainer = UiKit.hbox(UiKit.Space.PAD) if low else UiKit.vbox(UiKit.Space.CLOSE)
+	var v: BoxContainer = UiKit.hbox(UiKit.Space.PAD) if one_row else UiKit.vbox(UiKit.Space.TIGHT if low else UiKit.Space.CLOSE)
 	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
 	v.add_child(title)
@@ -2082,9 +2220,17 @@ const KNOWN_NAME_W := 126.0
 const AFTER_W := 60.0
 
 
-## True where a plan's name and its line do not fit side by side.
+## How wide a plan's name, the three words over its line and the last column are side by side.
+const KNOWN_W := 316.0
+## What a phone's sheet takes from the window's width: its margins, its padding and the scroll bar's lane.
+const SHEET_TAKES := 72.0
+
+
+## True where a plan's name and its line do not fit side by side: the name then stands over it.
 func _known_stacks() -> bool:
-	return not _wide() and UiKit.text_scale > 1.2
+	if _wide():
+		return UiKit.text_scale > 1.2 and not _tall()
+	return UiKit.view_width(self) - SHEET_TAKES < KNOWN_W * UiKit.text_scale
 
 
 ## True when our drilling has any game plan better known by Round 1 than now.
@@ -2108,6 +2254,7 @@ func _known_head(left := 0, right := 0) -> MarginContainer:
 		clear.custom_minimum_size.x = UiKit.px(KNOWN_NAME_W)
 		h.add_child(clear)
 	var words := UiKit.hbox(0)
+	words.name = "KnownHeads"
 	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	h.add_child(words)
 	for i in 3:
@@ -2133,9 +2280,16 @@ func _known_line(plan: String, alone := false) -> BoxContainer:
 	called.name = "Plan"
 	var is_now := UiKit.line(PreSeason.fluency_short(now), UiKit.SECONDARY, UiKit.TEXT)
 	is_now.name = "Now"
+	var stacks := _known_stacks()
+	var known := Known.new(now, after)
 	var line := UiKit.hbox(UiKit.Space.ROOM)
 	line.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	line.add_child(Known.new(now, after))
+	# The plan's name stands over its line in larger type, beside it otherwise.
+	var left := UiKit.vbox(0)
+	if stacks:
+		left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		left.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	line.add_child(left if stacks else known)
 	var then := UiKit.vbox(0)
 	then.name = "After"
 	then.custom_minimum_size.x = UiKit.px(AFTER_W)
@@ -2159,14 +2313,19 @@ func _known_line(plan: String, alone := false) -> BoxContainer:
 			var by := UiKit.line("by Round 1", UiKit.FINE, UiKit.TEXT)
 			by.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			then.add_child(by)
-	var words: BoxContainer = UiKit.hbox(UiKit.Space.ROOM) if _known_stacks() else UiKit.vbox(0)
-	if not _known_stacks():
-		words.alignment = BoxContainer.ALIGNMENT_CENTER
-	words.add_child(called)
-	words.add_child(is_now)
-	var both: BoxContainer = UiKit.vbox(0) if _known_stacks() else UiKit.hbox(UiKit.Space.ROOM)
-	words.custom_minimum_size.x = 0.0 if _known_stacks() else float(UiKit.px(KNOWN_NAME_W))
-	both.add_child(words)
+	if stacks:
+		var over := UiKit.hbox(UiKit.Space.ROOM)
+		over.add_child(called)
+		over.add_child(is_now)
+		left.add_child(over)
+		left.add_child(known)
+		return line
+	left.alignment = BoxContainer.ALIGNMENT_CENTER
+	left.custom_minimum_size.x = float(UiKit.px(KNOWN_NAME_W))
+	left.add_child(called)
+	left.add_child(is_now)
+	var both := UiKit.hbox(UiKit.Space.ROOM)
+	both.add_child(left)
 	both.add_child(line)
 	return both
 
@@ -2261,7 +2420,8 @@ func _paint_choice(b: Button, on: bool) -> void:
 
 
 ## The time trial: the order they came home, the first five with their places and the last
-## three, side by side on a PC.
+## three. A PC has them side by side down the whole page, a runner beside a runner, our stripes
+## where the shorter list ends.
 func _trial_section() -> Control:
 	var trial: Dictionary = GameState.preseason_trial()
 	var best: Array = trial.get("best", [])
@@ -2275,14 +2435,20 @@ func _trial_section() -> Control:
 			continue
 		var p := UiKit.panel(UiKit.PANEL, UiKit.Space.ROOM if _wide() else UiKit.GAP)
 		p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		p.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 		p.size_flags_stretch_ratio = float(part[3])
 		both.add_child(p)
 		var v := UiKit.vbox(UiKit.Space.TIGHT if _wide() else UiKit.Space.SLIM)
 		p.add_child(v)
 		v.add_child(UiKit.section(str(part[0])))
 		for i in ids.size():
-			v.add_child(_runner(str(ids[i]), str(i + 1) if ids == best else "", str(part[2]) % i))
+			var runner := _runner(str(ids[i]), str(i + 1) if ids == best else "", str(part[2]) % i)
+			if _wide():
+				runner.size_flags_vertical = Control.SIZE_EXPAND_FILL
+			v.add_child(runner)
+		if _wide() and ids.size() < best.size():
+			var stage := UiParts.ClubStage.new(GameState.my_club, false)
+			stage.size_flags_stretch_ratio = float(best.size() - ids.size())
+			v.add_child(stage)
 	return both
 
 
@@ -2302,7 +2468,7 @@ func _runner(id: String, place: String, node_name: String) -> Control:
 		h.add_child(gone)
 		return h
 	var row := _his_row(p, node_name, false)
-	row.least = 74.0 if _tall() else 44.0
+	row.least = (74.0 if _tall() else 44.0) / UiKit.text_scale
 	if _tall():
 		_roomy(row)
 	row.inset(UiKit.Space.CLOSE, UiKit.Space.CLOSE, UiKit.Space.SLIM)

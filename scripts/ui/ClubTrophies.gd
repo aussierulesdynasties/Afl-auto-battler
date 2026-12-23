@@ -26,8 +26,9 @@ extends RefCounted
 const CLUB_TALL := [124.0, 140.0]
 const PLAYER_TALL := [104.0, 118.0]
 const EMPTY_TALL := [58.0, 66.0]
-## How tall the club's own places stand on a wide screen while your time there has won neither.
-const BARE_TALL := 92.0
+## How tall the club's own places stand on a wide screen while your time there has won neither: in the
+## first season, when the whole sheet shows at once, and after it, beside your seasons and achievements.
+const BARE_TALL := [92.0, 190.0]
 ## From this height a flag's year reads whole beside its cup. Under it only the shelf says it.
 const YEAR_FROM := 120.0
 ## A premiership's width as a share of its height: the flag, and the cup standing before it.
@@ -290,7 +291,7 @@ static func _club_honours(host: Control, seasons: Array, club: String, first: in
 	var mine := club == GameState.my_club
 	var tall: float = CLUB_TALL[1 if wide else 0]
 	if wide and mine and not seasons.any(func(e): return str(e.get("premier", "")) == club or int(e.get("my_position", 0)) == 1):
-		tall = BARE_TALL
+		tall = BARE_TALL[0 if seasons.is_empty() else 1]
 	var shelf := Cabinet.new(club)
 	shelf.name = "ClubShelf"
 	var flags := 0
@@ -322,6 +323,9 @@ static func _club_honours(host: Control, seasons: Array, club: String, first: in
 	# What is not won yet keeps its place on the shelf.
 	if flags == 0:
 		var none := empty_place(premiership(tall, club, 0), tall, "No premierships yet.", "NoPremierships")
+		if wide:
+			# One row: on two its last word would stand alone.
+			(none.get_node("NoPremierships") as Label).custom_minimum_size.x = StatsSide.wide("No premierships yet.", UiKit.SECONDARY) + UiKit.Space.CLOSE
 		shelf.add_child(none)
 		shelf.move_child(none, 0)
 	if mine and minors == 0 and award_filter == "":
@@ -420,6 +424,7 @@ static func _achievement(seasons: Array, across: bool, room: float) -> Control:
 	var head := UiKit.lbl("Your coaching: %d of %d achievements" % [earned.size(), coach.size()],
 			UiKit.BODY, UiKit.TEXT, true)
 	head.name = "CoachAchievements"
+	StatsSide.company(head, room, UiKit.BODY)
 	yours.add_child(head)
 	yours.add_child(UiKit.meter(float(earned.size()) / maxf(1.0, coach.size()), UiKit.club_ink(GameState.my_club)))
 	var list := GridContainer.new()
@@ -431,10 +436,11 @@ static func _achievement(seasons: Array, across: bool, room: float) -> Control:
 		var row := UiKit.hbox(UiKit.Space.PAD)
 		row.name = "Earned"
 		row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		# Its year first, so the years stand in one line and each beside what was won.
+		row.add_child(UiKit.line(str(e[1]), UiKit.BODY, UiKit.TEXT, true))
 		var what := UiKit.lbl(str(e[0]), UiKit.BODY)
 		what.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(what)
-		row.add_child(UiKit.line(str(e[1]), UiKit.BODY, UiKit.TEXT, true))
 		list.add_child(row)
 	v.add_child(yours)
 	return v
@@ -1328,6 +1334,7 @@ static func _sheet(host: Control, node: String, art: Control, tall: float, club:
 			body.add_child(row)
 			continue
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		StatsSide.balance(l, _sheet_w(host), UiKit.NAME, Control.SIZE_SHRINK_CENTER)
 		body.add_child(l)
 	var close := UiKit.btn("Close", UiKit.NAME)
 	close.name = "SheetClose"
@@ -1347,6 +1354,10 @@ static func _title(v: Control, text: String, says: Label = null) -> void:
 	t.autowrap_mode = TextServer.AUTOWRAP_OFF
 	says.autowrap_mode = TextServer.AUTOWRAP_OFF
 	says.size_flags_vertical = Control.SIZE_SHRINK_END
+	# Both stand on one line: the smaller type hangs less below it.
+	var foot := StyleBoxEmpty.new()
+	foot.content_margin_bottom = maxf(0.0, roundf(UiKit.DISPLAY.get_descent(UiKit.px(UiKit.SECTION_HEAD)) - UiKit.FONT.get_descent(UiKit.px(UiKit.BODY))))
+	says.add_theme_stylebox_override("normal", foot)
 	row.add_child(t)
 	row.add_child(says)
 	var part := UiKit.vbox(0)

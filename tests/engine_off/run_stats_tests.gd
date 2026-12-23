@@ -5,6 +5,7 @@ const Ovr := preload("res://tests/ovr.gd")
 ## button, every section, and the numbers behind them.
 const Tap := preload("res://tests/tap.gd")
 const Stats := preload("res://tests/screens/stats.gd")
+const Match := preload("res://tests/screens/match.gd")
 const HubScreen := preload("res://tests/screens/hub.gd")
 const Review := preload("res://tests/screens/season_review.gd")
 const SUITE_SEED := 2031
@@ -918,6 +919,7 @@ func _test_fixture(sz: Vector2i) -> void:
 		var box = Stats.box_score(self, sheet, true)
 		_check(box != null and not (box.get("_scores") as Array).is_empty(),
 				"The worm has the match's goals and behinds (%s)" % tag)
+		_near_figures(Match.player_row_buttons(self, Match.player_stats(self, sheet, true)), tag)
 		_fits(sheet, sz, "the box score", tag)
 	var backed: bool = s.call("handle_back")
 	await _settle()
@@ -1171,8 +1173,8 @@ func _test_ladder(sz: Vector2i) -> void:
 		_check(pos_pc == "", "A real tap on the # header reaches it (%s: %s)" % [tag, pos_pc])
 
 	# Every header and cell is whole, and nothing in a row runs into its neighbour.
-	# Under 340 units (StatsLadder.PHONE_TIGHT) the club column is the guernsey
-	# alone by design (row 84), so there the guernsey is what must show whole.
+	# Under 340 units the club column may be the guernsey alone by design
+	# (row 84), so there the guernsey is what must show whole.
 	_table_text_whole(s, "ladder", tag, sz.x < 340)
 	# A wide screen: the toggles are compact groups rather than bars across the
 	# window, each with its words whole (row 149: the 100 to 140 px band is retired).
@@ -2115,6 +2117,24 @@ static func pitch_skew(builder: Node) -> Array:
 		if d > float(worst[0]):
 			worst = [d, k]
 	return worst
+
+
+## In the match sheet's player table a name stands beside its figures: no more than 160 px from the first of
+## its row (director, 2026-10-14), or right over them.
+func _near_figures(rows: Array, tag: String) -> void:
+	var far := []
+	for row in rows:
+		var who := (row as Node).find_child("PlayerName_*", true, false) as Label
+		var first := (row as Node).find_child("Cell_rating", true, false) as Label
+		if who == null or first == null:
+			far.append(str(row.name))
+			continue
+		var words := who.get_theme_font("font").get_string_size(who.text, HORIZONTAL_ALIGNMENT_LEFT, -1, who.get_theme_font_size("font_size")).x
+		var figure := first.get_theme_font("font").get_string_size(first.text, HORIZONTAL_ALIGNMENT_LEFT, -1, first.get_theme_font_size("font_size")).x
+		var gap := first.global_position.x + (first.size.x - figure) * 0.5 - who.global_position.x - words
+		if gap > 160.0 and first.global_position.y < who.get_global_rect().end.y - 1.0:
+			far.append("%s %d px" % [who.text, int(gap)])
+	_check(rows.size() >= 20 and far.is_empty(), "Every name in the match sheet's table stands by its figures (%s: %d rows, %s)" % [tag, rows.size(), str(far)])
 
 
 func _fits(node: Node, sz: Vector2i, what: String, tag: String) -> void:

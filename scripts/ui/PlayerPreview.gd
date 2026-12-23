@@ -17,9 +17,10 @@ const PROSPECT_KIT := {"design": "plain", "base": Color("#d6d2c8"), "pattern": C
 ## Room for the tallest prospect (metres from the turf to the top of the frame).
 const FRAME_M := 2.18
 ## Close up: the least of him the frame is tall and wide, the room over his head (metres), and how much
-## nearer the middle the two of him stand: each is 0.28 m from his middle to his arm, both in the frame.
+## nearer the middle the two of him stand: 0.30 m from it, and a tall man's elbow is 0.34 m out from his own
+## middle, so both of him are whole in the frame.
 const CLOSE_M := 0.72
-const CLOSE_W := 1.2
+const CLOSE_W := 1.32
 const OVER_M := 0.12
 const CLOSE_IN := 0.72
 ## The two figures' places across the frame (metres) and how far each is turned from
