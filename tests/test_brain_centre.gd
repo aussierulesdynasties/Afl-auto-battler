@@ -1073,6 +1073,41 @@ func _test_reaction_from_the_happening() -> void:
 	for i in roundi((reaction - 0.5) / step) + 1:
 		sooner.step(step)
 	_check(sooner.target == Vector2(0.0, -100.0) and float(sooner.carry_left()) == 0.0, "and the older one never")
+	# He looks up every quarter second, so he may only see the newer thing once he has answered the older one. If it
+	# happened inside the 0.7 s of that he goes on with his answer to it, as if he had seen it at once; one that
+	# happened since has him carry his line as any new thing does.
+	for ago in [0.05, 0.1]:
+		var seen = running.call()
+		seen.react(Vector2(0.0, 100.0), 0.0)
+		for i in whole + 3:
+			seen.step(step)
+		var turned: float = seen.vel.angle()
+		var paced: Vector2 = seen.vel
+		seen.react(Vector2(0.0, -100.0), ago)
+		_check(absf(float(seen.carry_left()) - (reaction - ago)) < EPS, "the newer one he answers 0.7 s after it happened too")
+		for i in 8:
+			seen.step(step)
+		if ago > 0.075:
+			_check(float(seen.vel.angle()) > turned + 0.05 or float(seen.vel.length()) < paced.length() - 0.5,
+					"a ball that lands 0.1 s ago, before he turned for the tap, does not stop his turn: %s, then %s" % [paced, seen.vel])
+		else:
+			_check(seen.vel == paced, "one that lands after he turned has him carry his line: %s, then %s" % [paced, seen.vel])
+	# The same for a man standing still, who is off for the tap at once.
+	var off = m_s.new(70.0, d, Vector2.ZERO)
+	off.react(Vector2(0.0, 100.0), 0.1)
+	for i in 6:
+		off.step(step)
+	var early: float = off.vel.length()
+	off.react(Vector2(0.0, -100.0), 0.2)
+	for i in 8:
+		off.step(step)
+	_check(float(off.vel.length()) > early + 0.5, "nor does it stop a man who has only just set off: %.2f, then %.2f m/s" % [early, off.vel.length()])
+	# What he answered before a tackle is done with.
+	off.tied(Vector2(0.0, 6.0))
+	var held: Vector2 = off.vel
+	off.react(Vector2(0.0, 100.0), 0.6)
+	off.step(step)
+	_check(off.vel == held, "out of a tackle he carries his line for whatever is new: %s, then %s" % [held, off.vel])
 	# A happening that leaves his run as it is: no reaction.
 	var same = running.call()
 	var target: Vector2 = same.target
