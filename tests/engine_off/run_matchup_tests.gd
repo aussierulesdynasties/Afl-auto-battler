@@ -63,6 +63,7 @@ func _run() -> void:
 	await _t("_test_finals_screen_each_era")
 	await _t("_test_premiership_streamers")
 	await _t("_test_coach_approach_card")
+	await _t("_test_coach_approach_sheet")
 	await _t("_test_season_wrap")
 	await _t("_test_season_wrap_trades")
 	await _t("_test_season_wrap_shared_name")
@@ -484,6 +485,67 @@ func _test_coach_approach_card() -> void:
 		_check(why2 == "" and str(_state.coach_approaches[1]["choice"]) == "promise", "A tap on Promise the job answers it (%s)" % why2)
 		_check(_screen_text(hub).contains("senior assistant's job by"), "The promise and its season are in words")
 	hub.queue_free()
+	await _settle()
+
+
+## On a PC the offers are one line of the week's jobs. It opens a sheet for each in turn, the page
+## under it keeps up, and what came of them stays on the page in words.
+func _test_coach_approach_sheet() -> void:
+	var db = root.get_node("GameDB")
+	var size_before := root.size
+	_reset()
+	_state.start_season("GEE", db.club_list("GEE"))
+	_state.week_events = []
+	_state.media_conference = {}
+	var staff: Dictionary = _state.club_staff("GEE")
+	_check(staff.has("MID") and staff.has("FWD"), "Two coaches to approach")
+	if not (staff.has("MID") and staff.has("FWD")):
+		return
+	staff["FWD"]["since"] = _state.season_year - 10
+	_state.coach_approaches = [
+		{"cid": str(staff["MID"]["cid"]), "from_job": "MID", "club": "HAW", "job": "SA", "choice": "", "kept": false, "text": ""},
+		{"cid": str(staff["FWD"]["cid"]), "from_job": "FWD", "club": "CAR", "job": "FWD", "choice": "", "kept": false, "text": ""}]
+	root.size = Vector2i(1280, 720)
+	var hub: Control = await _open_hub()
+	var line: Control = Hub.offers_line(self, hub)
+	_check(line != null and Hub.approach_answer(self, 0, "go", hub) == null,
+			"On a PC the offers wait as one line, their answers on a sheet")
+	var tap := preload("res://tests/tap.gd")
+	var why: String = await tap.tap(line)
+	await _settle()
+	var sheet: Control = Hub.offer_sheet(self, hub)
+	_check(why == "" and sheet != null and _screen_text(sheet).contains("Offer 1 of 2") and _screen_text(sheet).contains("Hawthorn")
+			and Hub.approach_weight(self, 0, "stay", sheet) != null,
+			"A tap on the line opens the first offer: who wants him, and how he weighs each answer (%s)" % why)
+	why = await Hub.answer_approach(self, 0, "go")
+	await _settle()
+	_check(why == "" and str(_state.coach_approaches[0]["choice"]) == "go", "Let him go answers it (%s)" % why)
+	sheet = Hub.offer_sheet(self, hub)
+	_check(sheet != null and _screen_text(sheet).contains(str(_state.coach_approaches[0]["text"])),
+			"The sheet says what came of it: %s" % str(_state.coach_approaches[0]["text"]))
+	why = await Hub.offer_next(self)
+	await _settle()
+	sheet = Hub.offer_sheet(self, hub)
+	_check(why == "" and sheet != null and _screen_text(sheet).contains("Offer 2 of 2") and _screen_text(sheet).contains("Carlton"),
+			"Next offer opens the other one (%s)" % why)
+	why = await Hub.offer_later(self)
+	await _settle()
+	_check(why == "" and Hub.offer_sheet(self, hub) == null and Hub.offers_line(self, hub) != null
+			and str(_state.coach_approaches[1]["choice"]) == "",
+			"Later puts it off: the line is still on the page (%s)" % why)
+	why = await tap.tap(Hub.offers_line(self, hub))
+	await _settle()
+	why += await Hub.answer_approach(self, 1, "promise")
+	await _settle()
+	why += await Hub.offer_done(self)
+	await _settle()
+	var said := _screen_text(hub)
+	_check(why == "" and Hub.offer_sheet(self, hub) == null and str(_state.coach_approaches[1]["choice"]) == "promise"
+			and said.contains(str(_state.coach_approaches[0]["text"])) and said.contains(str(_state.coach_approaches[1]["text"])),
+			"Both answered, the page says what came of each (%s)" % why)
+	_check(Hub.week_job(self, "approach", hub) == null, "Nothing is left to answer")
+	hub.queue_free()
+	root.size = size_before
 	await _settle()
 
 

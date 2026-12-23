@@ -3532,7 +3532,7 @@ func _test_menu_and_career() -> void:
 	# The familiarity line states its percentages on purpose (row 125): a gate's numbers.
 	var fam_line: String = load("res://scripts/sim/TeamFamiliarity.gd").signing_line()
 	# So does the team rating: the ladder's number, to one decimal (row 177).
-	var rated := RegEx.create_from_string("Team rating [0-9.]+[.] On this list, [0-9.]+ in three years[.]").sub(_screen_text().replace(fam_line, ""), "", true)
+	var rated := RegEx.create_from_string("Team rating [0-9.]+[.](?: [|])? On this list, [0-9.]+ in three years[.]").sub(_screen_text().replace(fam_line, ""), "", true)
 	var no_money := RegEx.create_from_string("\\$[0-9][0-9.,]*[mk]?").sub(rated, "", true)
 	var leak := decimal.search(no_money)
 	_check(leak == null, "The trade screen shows no internal values (%s)" % (no_money.substr(maxi(0, leak.get_start() - 40), 80) if leak else ""))
@@ -5904,6 +5904,25 @@ func _test_rival_letter_taps() -> void:
 	var letter_was: Dictionary = moves.letter(_state).duplicate(true)
 	_check(_state.save_career(), "The career with the letter saves")
 	_router.stack = ["main"]
+	# On a PC it waits as a line that opens its sheet; Later puts it off.
+	root.size = Vector2i(1280, 720)
+	_router.go("hub")
+	await _settle()
+	var opens: Control = Hub.letter_line(self)
+	_check(opens != null and Hub.rival_letter_take(self) == null and not _screen_text().contains("National Draft")
+			and not _screen_text().contains("Trades & Contracts"),
+			"On a PC the letter is a line, and trades, contracts and the draft wait for his answer")
+	var said_no: String = await Tap.tap(opens)
+	await _settle()
+	var sheet: Control = Hub.letter_sheet(self)
+	_check(said_no == "" and sheet != null and Hub.rival_letter_risk(self, sheet) != null and Hub.rival_letter_stay(self, sheet) != null
+			and Hub.rival_letter_take(self, sheet) != null,
+			"Its sheet holds the offer, the risk and both answers (%s)" % said_no)
+	said_no = await Hub.letter_later(self)
+	await _settle()
+	_check(said_no == "" and Hub.letter_sheet(self) == null and Hub.letter_line(self) != null and moves.letter_open(_state),
+			"Later leaves it unanswered on the page (%s)" % said_no)
+	root.size = Vector2i(390, 844)
 	_router.go("hub")
 	await _settle()
 	var card: Control = Hub.rival_letter(self, null, true)
