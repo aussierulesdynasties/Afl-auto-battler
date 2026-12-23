@@ -4,8 +4,8 @@ extends VBoxContainer
 ## PC playtest, 2026-10-07: the old page spread three columns across the whole
 ## screen and made you scroll through the team totals to reach the players).
 ## Team stats and player stats are a tab apart; the team numbers sit in small
-## groups with each value beside its label, as many groups across as the
-## width holds. A scope picks the match so far or any single quarter played.
+## groups, each number a duel between the two sides, as many columns of groups across as
+## the width holds. A scope picks the match so far or any single quarter played.
 ## Reads a match result (finished or at a break); changes nothing.
 
 ## Team comparison groups: [title, [[stat key, label], ...]].
@@ -20,16 +20,12 @@ const GROUPS := [
 	["Discipline", [["frees_for", "Frees for"], ["frees_against", "Frees against"],
 			["clangers", "Clangers"]]],
 ]
-## A team group's width in px on a full screen.
+## The least width of a column of groups on a full screen.
 const GROUP_W := 300.0
-## The narrowest a team group may be when compact.
-const COMPACT_GROUP_W := 230.0
-## The widest a team group may be when compact.
-const COMPACT_GROUP_MAX_W := 270.0
 
 ## The match result being shown.
 var _res: Dictionary
-## Your side (0 home, 1 away); your club's column comes first.
+## Your side (0 home, 1 away): its players come first.
 var _me := 0
 ## The tab open: "team" or "players".
 var _view := "team"
@@ -39,8 +35,8 @@ var _scope := "all"      # "all" or the quarter number as a string
 var _live := false        # at a break: the match so far
 ## Opens on the player table (the break's "All player stats"), not the team's.
 var players_first := false
-## Beside the score on a PC page: as many groups across as the width the page gives the
-## team numbers (`room`), each the width of its words.
+## Beside the score on a PC page: as many columns of groups as the width the page gives the
+## team numbers (`room`) holds, their rows low.
 var compact := false
 ## The width in px the page gives the team numbers when compact.
 var room := 500.0
@@ -88,13 +84,8 @@ func _build() -> void:
 		var scope := UiKit.choice_grid("StatsScope", opts, _scope, opts.size(), func(k):
 			_scope = str(k)
 			_build.call_deferred())
-		# On a wide screen, a row of short buttons rather than a bar across
-		# it; a phone keeps them filling the row.
-		if UiKit.view_width(self) >= 600.0:
-			scope.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-			for c in scope.get_children():
-				(c as Control).size_flags_horizontal = Control.SIZE_FILL
-				(c as Control).custom_minimum_size.x = 96.0
+		# The first says two words, so it takes a little more of the row.
+		(scope.get_child(0) as Control).size_flags_stretch_ratio = 1.6
 		add_child(scope)
 	var tabs := UiKit.hbox(UiKit.Space.SLIM)
 	tabs.name = "StatsViews"
@@ -152,61 +143,147 @@ static func _minus(now: Dictionary, was: Dictionary) -> Dictionary:
 	return out
 
 
-## The team groups as a grid, as many across as the width holds (compact: the room given). Each row has your
-## number, its label and theirs; the bigger number is bold.
+## The team groups in as many columns as the width holds (compact: the room given), each number a duel:
+## the home side at the left and the away side at the right, as on the scoreboard. The groups fill the
+## columns in order, so all stand about as tall; the names of the two sides head each column.
 func _team(res: Dictionary) -> Control:
 	var codes := [str(res["home"]), str(res["away"])]
+	var inks := UiKit.club_ink_pair(codes[0], codes[1])
 	var t: Array = res["team"]
-	var cols := clampi(int(room / 250.0), 2, GROUPS.size()) if compact else clampi(int(UiKit.view_width(self) / (GROUP_W + 40.0)), 1, GROUPS.size())
+	var cols := clampi(int(room / 230.0), 1, 3) if compact else clampi(int(UiKit.view_width(self) / (GROUP_W + 40.0)), 1, GROUPS.size())
 	var grid := GridContainer.new()
 	grid.name = "TeamStats"
 	grid.columns = cols
-	grid.add_theme_constant_override("h_separation", UiKit.Space.WIDE if compact else UiKit.Space.BROAD)
-	grid.add_theme_constant_override("v_separation", UiKit.Space.LOOSE)
+	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	grid.add_theme_constant_override("h_separation", UiKit.Space.GUTTER)
+	var rows := 0
 	for g in GROUPS:
-		var box := UiKit.vbox(UiKit.Space.SLIM)
+		rows += (g[1] as Array).size() + 1
+	var each := ceili(float(rows) / float(cols))
+	var column: VBoxContainer = null
+	var filled := 0
+	for g in GROUPS:
+		var size_g := (g[1] as Array).size() + 1
+		# The next column starts where this one has had its share.
+		if column == null or (grid.get_child_count() < cols and filled + size_g / 2 >= each):
+			column = UiKit.vbox(UiKit.Space.LOOSE)
+			column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			column.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+			column.add_child(duel_names(codes[0], codes[1], inks))
+			grid.add_child(column)
+			filled = 0
+		filled += size_g
+		var box := UiKit.vbox(UiKit.Space.CLOSE if compact else UiKit.GAP)
 		box.name = "Group_" + str(g[0])
-		box.custom_minimum_size.x = (clampf((room - 20.0 * float(cols - 1)) / float(cols), COMPACT_GROUP_W, COMPACT_GROUP_MAX_W) if compact else GROUP_W) if cols > 1 else 0.0
-		box.size_flags_horizontal = Control.SIZE_EXPAND_FILL if cols == 1 else Control.SIZE_FILL
-		# Your club on the left, every group, so you never have to look up
-		# which column is yours.
-		var head := UiKit.hbox(UiKit.Space.TIGHT)
-		head.add_child(_cell(GameDB.club_short(codes[_me]), 56, UiKit.TEXT, UiKit.SMALL, true))
-		var title := UiKit.ellipsis(str(g[0]), UiKit.SMALL, UiKit.MUTED, true)
+		var title := UiKit.subhead(str(g[0]))
 		title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		head.add_child(title)
-		head.add_child(_cell(GameDB.club_short(codes[1 - _me]), 56, UiKit.TEXT, UiKit.SMALL, true))
-		box.add_child(head)
-		box.add_child(UiKit.rule())
+		box.add_child(title)
 		for row in g[1]:
 			var key := str(row[0])
-			var a: int
-			var b: int
-			if key == "pressure_rating":
-				a = MatchSim.pressure_rating(t[_me], t[1 - _me])
-				b = MatchSim.pressure_rating(t[1 - _me], t[_me])
-			else:
-				a = int(round(float(t[_me].get(key, 0.0))))
-				b = int(round(float(t[1 - _me].get(key, 0.0))))
-			var h := UiKit.hbox(UiKit.Space.TIGHT)
-			h.name = "TeamRow_" + key
-			# The bigger number in bold: more is not always better (clangers,
-			# frees against), so no good/bad colour.
-			h.add_child(_cell(str(a), 56, UiKit.TEXT, UiKit.BODY, a > b))
-			var lab := UiKit.ellipsis(str(row[1]), UiKit.SMALL, UiKit.MUTED)
-			lab.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			lab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			h.add_child(lab)
-			h.add_child(_cell(str(b), 56, UiKit.TEXT, UiKit.BODY, b > a))
-			box.add_child(h)
-		grid.add_child(box)
+			var n := [0, 0]
+			for side in [0, 1]:
+				n[side] = MatchSim.pressure_rating(t[side], t[1 - side]) if key == "pressure_rating" \
+						else int(round(float(t[side].get(key, 0.0))))
+			# More is not always better (clangers, frees against), so no good or bad colour.
+			box.add_child(duel("TeamRow_" + key, str(row[1]), str(n[0]), str(n[1]), n[0], n[1], inks, not compact))
+		column.add_child(box)
 	return grid
 
 
-## A centred label of width w.
-func _cell(text: String, w: int, col: Color, fs: int, bold := false) -> Label:
-	var l := UiKit.line(text, fs, col, bold)
-	l.custom_minimum_size = Vector2(w, 0)
-	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	return l
+## The names of the two sides over a column of duels, each at its own end in its club's ink.
+static func duel_names(home: String, away: String, inks: Array) -> HBoxContainer:
+	var h := UiKit.hbox(UiKit.GAP)
+	h.name = "DuelNames"
+	for side in [0, 1]:
+		var n := UiKit.line(GameDB.club_short([home, away][side]), UiKit.BODY, UiKit.club_name_colour(inks[side]), true)
+		n.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		n.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT if side == 1 else HORIZONTAL_ALIGNMENT_LEFT
+		h.add_child(n)
+	return h
+
+
+## One number for each side as a duel, the way every two-sided number on match day is drawn: the
+## home side's figure at the left and the away side's at the right, as on the scoreboard, and
+## between them what it counts over two bars that grow from the middle, each in its club's ink.
+## The longer bar is the bigger number; more is not always better, so nothing is green or red.
+## `left` and `right` are the figures as shown ("52", "5th"), `a` and `b` their worth for the bars.
+## The figures are the Labels "Home" and "Away". `big` is for a page of its own; without it a row
+## is as low as a column beside the oval needs.
+static func duel(node_name: String, what: String, left: String, right: String, a: float, b: float,
+		inks: Array, big := false) -> HBoxContainer:
+	var fs := UiKit.NUMBER if big else UiKit.HEADING
+	var h := UiKit.hbox(UiKit.Space.ROOM if big else UiKit.GAP)
+	h.name = node_name
+	var home := UiKit.figure(left, fs)
+	home.name = "Home"
+	var away := UiKit.figure(right, fs)
+	away.name = "Away"
+	away.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	for l: Label in [home, away]:
+		l.custom_minimum_size.x = UiKit.px(DUEL_FIGURE_W if big else DUEL_FIGURE_W - 8)
+		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var mid := UiKit.vbox(UiKit.Space.THIN if big else UiKit.Space.SLIM)
+	mid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	mid.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var lab := UiKit.line(what, UiKit.BODY if big else UiKit.SECONDARY)
+	lab.name = "What"
+	lab.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	mid.add_child(lab)
+	var bar := DuelBar.new()
+	bar.name = "Bar"
+	bar.set_duel(a, b, inks)
+	bar.custom_minimum_size.y = 8.0 if big else 6.0
+	mid.add_child(bar)
+	h.add_child(home)
+	h.add_child(mid)
+	h.add_child(away)
+	return h
+
+
+## The room a duel's figure is given at each end, so a page of duels lines up.
+const DUEL_FIGURE_W := 44
+
+
+## duel()'s two bars. Each half of the track is full for the bigger of the two numbers and in
+## proportion for the other, so the gap between the clubs is the gap between the bars.
+class DuelBar extends Control:
+	## How full each half is, 0 to 1, the home side's first.
+	var shares := [0.0, 0.0]
+	## Each side's ink, the home side's first.
+	var inks := [Color.WHITE, Color.WHITE]
+	## How far the bars have grown, 0 to 1 (grow()).
+	var grown := 1.0:
+		set(v):
+			grown = v
+			queue_redraw()
+
+	## Sets both numbers and both inks.
+	func set_duel(a: float, b: float, pair: Array) -> void:
+		var most := maxf(maxf(a, b), 0.0001)
+		shares = [clampf(a / most, 0.0, 1.0), clampf(b / most, 0.0, 1.0)]
+		inks = pair
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		queue_redraw()
+
+	## Grows the bars out from the middle, once, after `delay` seconds.
+	func grow(delay := 0.0) -> void:
+		if not UiKit.motion_on():
+			return
+		grown = 0.0
+		var tw := create_tween()
+		tw.tween_interval(maxf(delay, 0.01))
+		tw.tween_property(self, "grown", 1.0, 0.5).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+
+	## The two dark halves of the track with a gap in the middle, and each side's bar in its half.
+	func _draw() -> void:
+		var half := (size.x - 2.0) / 2.0
+		draw_rect(Rect2(0, 0, half, size.y), UiKit.INK)
+		draw_rect(Rect2(half + 2.0, 0, half, size.y), UiKit.INK)
+		var l := half * float(shares[0]) * grown
+		var r := half * float(shares[1]) * grown
+		if l >= 1.0:
+			draw_rect(Rect2(half - l, 0, l, size.y), inks[0])
+		if r >= 1.0:
+			draw_rect(Rect2(half + 2.0, 0, r, size.y), inks[1])

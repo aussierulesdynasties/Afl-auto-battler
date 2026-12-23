@@ -8,10 +8,9 @@ extends RefCounted
 ## finishing passes the spots left (YearEvents.settle_top_up). A rival
 ## Essendon signs its own (YearEvents.top_up).
 
+const Parts := preload("res://scripts/ui/DraftParts.gd")
 ## The sheet's node name.
 const NAME := "TopUpSheet"
-## How many of the pool are shown.
-const SHOWN := 8
 
 
 ## Open the sheet over `host` if your top-up picks wait on you. `on_done` runs
@@ -25,41 +24,37 @@ static func open(host: Control, on_done: Callable) -> Control:
 	var t := YearEvents.top_up_pending(GameState)
 	var year := GameState.season_year
 	var most := int(t["most"])
-	var signed: Array = t.get("signed", [])
-	var box := UiKit.modal_box(host, 560.0, 0.0)
+	var left := int(t["left"])
+	var box := UiKit.modal_box(host, Parts.men_width(host), 0.0)
 	var overlay: Control = box["overlay"]
 	overlay.name = NAME
 	var v: VBoxContainer = box["body"]
-	v.add_child(UiKit.heading("Top-up players", UiKit.TITLE))
-	var count := UiKit.lbl("Signed %d of %d" % [signed.size(), most], UiKit.NAME, UiKit.TEXT, true)
+	Parts.men_head(v, "Top-up players", "Your banned players are out for %d. Sign up to %d from those no club has signed: each plays %d only, then is out of contract." % [year, most, year],
+			_figures((t.get("signed", []) as Array).size(), most, year))
+	Parts.men_left(v, MidseasonDraft.pool(GameState), "Sign", "TopUpSign_",
+			func(id: String) -> void: _sign(host, overlay, id, on_done), false)
+	var done := UiKit.btn("Done: leave %d spot%s empty" % [left, "" if left == 1 else "s"], UiKit.NAME)
+	done.name = "TopUpDone"
+	done.pressed.connect(_done.bind(overlay, on_done))
+	UiParts.foot(box["footer"], UiKit.lbl("Playing round 1 before you finish leaves the spots you have not filled empty.", UiKit.BODY, UiKit.TEXT),
+			[done], ScreenLayout.roomy(UiKit.view_width(host), UiKit.view_height(host)))
+	return overlay
+
+
+## How many we have signed, a place drawn for each we may, and what each is paid.
+static func _figures(signed: int, most: int, year: int) -> PanelContainer:
+	var strip := UiParts.stat_strip([[Contracts.money(RookieList.senior_wage(year)), "senior minimum each"]])
+	var v := UiKit.vbox(UiKit.Space.CLOSE)
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	v.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var count := UiKit.lbl("Signed %d of %d" % [signed, most], UiKit.NAME, UiKit.TEXT, true)
 	count.name = "TopUpCount"
 	v.add_child(count)
-	var note := UiKit.lbl(("With your banned players out for %d, you may sign up to %d top-up players from those no club has signed. " +
-			"Each plays %d only, on the senior minimum of %s, and is out of contract at the end of the season. " +
-			"Playing round 1 before you finish leaves the spots you have not filled empty.") % [
-			year, most, year, Contracts.money(RookieList.senior_wage(year))], 15, UiKit.TEXT)
-	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	v.add_child(note)
-	for p in MidseasonDraft.pool(GameState).slice(0, SHOWN):
-		var row := HBoxContainer.new()
-		row.add_theme_constant_override("separation", UiKit.Space.PAD)
-		var txt := UiKit.lbl("%s  %d\n%s, %d, %s" % [GameDB.player_display_name(p), int(Rating.ovr(p, 0)),
-				DraftNight.position_words(p), int(p.get("age", 0)), MidseasonDraft.from_word(GameState, p)], 14, UiKit.TEXT)
-		txt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		txt.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		row.add_child(PlaysLikeLine.under(txt, p))
-		var sign := UiKit.btn("Sign", UiKit.NAME)
-		sign.name = "TopUpSign_%s" % str(p["id"])
-		sign.custom_minimum_size = Vector2(88, 48)
-		sign.pressed.connect(_sign.bind(host, overlay, str(p["id"]), on_done))
-		row.add_child(sign)
-		v.add_child(row)
-	var done := UiKit.btn("Done: leave %d spot%s empty" % [int(t["left"]), "" if int(t["left"]) == 1 else "s"], UiKit.NAME, true)
-	done.name = "TopUpDone"
-	done.custom_minimum_size = Vector2(0, 48)
-	done.pressed.connect(_done.bind(overlay, on_done))
-	(box["footer"] as VBoxContainer).add_child(done)
-	return overlay
+	v.add_child(Parts.Places.new(signed, most, UiKit.club_vivid(GameState.my_club, UiKit.INK), true))
+	var row := strip.get_child(0)
+	row.add_child(v)
+	row.move_child(v, 0)
+	return strip
 
 
 ## Back: close the sheet, the spots stay open.

@@ -44,6 +44,10 @@ static func skip_to_full_time(t: SceneTree) -> String:
 		var bar := S.find(t, "MatchControls")
 		why = await S.tap_text(t, SKIP, box if box != null else bar)
 		if why == "":
+			# At a break the button asks first, with what a skip does: say yes.
+			await S.settle(t)
+			if S.find(t, "SkipNow") != null:
+				why = await S.tap(t, "SkipNow")
 			break
 		await S.settle(t)
 	for i in range(900):
@@ -277,6 +281,23 @@ static func open_call_of(t: SceneTree, c: Node) -> String:
 	if row == null:
 		return "no row for the %s call" % kind
 	var why: String = await Tap.tap(row)
+	await S.settle(t)
+	return why + await open_job_of(t, c)
+
+
+## Play through shows one job at a time (a tab each): when `c` belongs to a job that is not up, tap its
+## tab (a real tap). "" when nothing needed tapping.
+static func open_job_of(t: SceneTree, c: Node, under: Node = null) -> String:
+	var up := c
+	while up != null and not str(up.name).begins_with("FocusPicker_focus_"):
+		up = up.get_parent()
+	if up == null or (c is Control and (c as Control).is_visible_in_tree()):
+		return ""
+	var slot := str(up.name).trim_prefix("FocusPicker_").trim_suffix("Grid")
+	var tab := S.find(t, "FocusTab_" + slot, under, true)
+	if tab == null:
+		return "no tab for %s" % slot
+	var why: String = await Tap.tap(tab)
 	await S.settle(t)
 	return why
 
@@ -606,6 +627,22 @@ static func moment_answers(t: SceneTree, under: Node = null) -> Array:
 	return _all(t, "Moment_*", "Button", under)
 
 
+## The name on answer `i`'s card ("Push numbers forward"), "" when there is no such answer.
+static func moment_title(t: SceneTree, i: int, under: Node = null) -> String:
+	var b := moment_answer(t, i, under, true)
+	var l := S.find(t, "Title", b, true) as Label if b != null else null
+	return l.text if l != null else ""
+
+
+## A goal's row in the feed: its club's edge and its headline.
+static func goal_edge(t: SceneTree, row: Node) -> Control:
+	return S.find(t, "GoalEdge", row, true)
+
+
+static func goal_head(t: SceneTree, row: Node) -> Control:
+	return S.find(t, "GoalHead", row, true)
+
+
 ## Tap answer `i` on the moment card up now.
 static func answer(t: SceneTree, i: int) -> String:
 	var card := S.find(t, "MomentCard")
@@ -673,6 +710,15 @@ static func clock(t: SceneTree, under: Node = null, hidden := false) -> Control:
 
 static func lead_line(t: SceneTree, under: Node = null, hidden := false) -> Control:
 	return S.find(t, "LeadLine", under, hidden)
+
+
+## Who leads and by how much, as the scoreboard says it over its two lines ("Dockers" / "by 7").
+static func lead_words(t: SceneTree, under: Node = null) -> String:
+	var who := S.find(t, "LeadLine", under, true) as Label
+	var by := S.find(t, "LeadBy", under, true) as Label
+	if who == null:
+		return ""
+	return who.text + (" " + by.text if by != null and by.visible and by.text != "" else "")
 
 
 static func setup_line(t: SceneTree, under: Node = null, hidden := false) -> Control:
@@ -776,13 +822,16 @@ static func verdict(t: SceneTree, under: Node = null, hidden := false) -> Contro
 	return S.find(t, "Verdict", under, hidden)
 
 
-## Each side's final score (0 home, 1 away).
+## Each side's points on the match's scoreboard (0 home, 1 away): at full time they are the final score.
 static func final_score(t: SceneTree, side: int, under: Node = null, hidden := false) -> Control:
-	return S.find(t, "FinalScore_%d" % side, under, hidden)
+	var board := S.find(t, "ScoreBand", under, hidden)
+	return S.find(t, "TeamScore_%d" % side, board, hidden) if board != null else null
 
 
-static func key_stats(t: SceneTree, under: Node = null) -> Control:
-	return S.find(t, "KeyStats", under)
+## What drops into place under the verdict on the impact: the winner's guernsey (the home side's on a draw) and the
+## line that says what was played.
+static func verdict_drops(t: SceneTree, under: Node = null, hidden := false) -> Array:
+	return [S.find(t, "VerdictKit", under, hidden), S.find(t, "VerdictWhere", under, hidden)]
 
 
 static func match_factors(t: SceneTree, under: Node = null, hidden := false) -> Control:
@@ -811,6 +860,12 @@ static func report_notes(t: SceneTree, under: Node = null, hidden := false) -> C
 
 static func ladder_move(t: SceneTree, under: Node = null, hidden := false) -> Control:
 	return S.find(t, "LadderMove", under, hidden)
+
+
+## The word the ladder line stands beside ("Ladder"), first in its row.
+static func ladder_word(t: SceneTree, under: Node = null, hidden := false) -> Label:
+	var line := ladder_move(t, under, hidden)
+	return line.get_parent().get_child(0) as Label if line != null else null
 
 
 static func next_fixture(t: SceneTree, under: Node = null, hidden := false) -> Control:
@@ -895,7 +950,7 @@ static func votes_heading(t: SceneTree, under: Node = null) -> Control:
 	return S.find(t, "VotesHeading", under)
 
 
-## Full time's tabs by key (summary, report, stats).
+## Full time's tabs by key (summary, calls, stats; there is no report).
 static func review_tab(t: SceneTree, key: String, under: Node = null, hidden := false) -> Control:
 	return S.find(t, "ReviewTab_" + key, under, hidden)
 
@@ -958,6 +1013,11 @@ static func box_score(t: SceneTree, under: Node = null, hidden := false) -> Cont
 
 static func box_quarter(t: SceneTree, q: int, under: Node = null, hidden := false) -> Control:
 	return S.find(t, "BoxQuarter_%d" % q, under, hidden)
+
+
+## A quarter still to be played on the box score's strip: its name, no score and nothing to press.
+static func quarter_to_come(t: SceneTree, q: int, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "QuarterToCome_%d" % q, under, hidden)
 
 
 static func worm(t: SceneTree, under: Node = null, hidden := false) -> Control:

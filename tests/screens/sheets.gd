@@ -228,6 +228,14 @@ static func detail(t: SceneTree, key := "", under: Node = null, hidden := false)
 	return S.find(t, _key("Detail_", key), under, hidden)
 
 
+## The foot of the sheet `part` stands in (its buttons and what is said beside them,
+## which stay put while the page scrolls), or null when it is on the page itself.
+static func foot_of(part: Node) -> Node:
+	while part != null and part.name != "SheetFoot":
+		part = part.get_parent()
+	return part
+
+
 static func trust_words(t: SceneTree, under: Node = null, hidden := false) -> Control:
 	return S.find(t, "TrustWords", under, hidden)
 
@@ -366,6 +374,11 @@ static func captain(t: SceneTree, under: Node = null) -> Control:
 	return S.find(t, "Captain", under)
 
 
+## Who coaches the club, as its page says it: "Senior coach" over his name, "You" at your own.
+static func senior_coach(t: SceneTree, under: Node = null, hidden := false) -> RichTextLabel:
+	return S.find(t, "Coach", under, hidden) as RichTextLabel
+
+
 ## A line of the best side, by line code ("MID"...); "" = the first.
 static func side_line(t: SceneTree, line := "", under: Node = null, hidden := false) -> Control:
 	return S.find(t, _key("Line", line), under, hidden)
@@ -497,6 +510,20 @@ static func setting(t: SceneTree, key: String, value := "", under: Node = null, 
 	return S.find(t, "Settings" + key + ("_" + value if value != "" else ""), under, hidden)
 
 
+## Turns Settings to the page that holds `c`, by a tap on its tab ("" when that page is up).
+static func turn_to(t: SceneTree, c: Node) -> String:
+	var page := c
+	while page != null and not str(page.name).begins_with("SettingsPage_"):
+		page = page.get_parent()
+	if page == null or (page as Control).visible:
+		return ""
+	var tab := "SettingsPart_" + str(page.name).trim_prefix("SettingsPage_")
+	var sheet := page.get_parent()
+	while sheet != null and S.find(t, tab, sheet) == null:
+		sheet = sheet.get_parent()
+	return await S.tap(t, tab, sheet)
+
+
 ## Every choice of one setting (e.g. "TextSize").
 static func setting_choices(t: SceneTree, key: String, under: Node = null) -> Array:
 	return _all(t, "Settings%s_*" % key, under)
@@ -573,9 +600,10 @@ static func restore_save(t: SceneTree, under: Node = null) -> Control:
 	return S.find(t, "Restore", under)
 
 
-## Tap a setting's choice (e.g. "TextSize", "large").
+## Tap a setting's choice (e.g. "TextSize", "large"), on whichever page it is.
 static func pick_setting(t: SceneTree, key: String, value: String) -> String:
-	return await S.tap(t, "Settings%s_%s" % [key, value])
+	var why := await turn_to(t, setting(t, key, value, null, true))
+	return why if why != "" else await S.tap(t, "Settings%s_%s" % [key, value])
 
 
 static func close_settings(t: SceneTree) -> String:
@@ -592,7 +620,10 @@ static func to_main_menu(t: SceneTree) -> String:
 
 ## Delete career, then Delete on its question.
 static func delete_career(t: SceneTree) -> String:
-	var why := await S.tap(t, "OptionsDelete")
+	var why := await turn_to(t, options_delete(t, null, true))
+	if why != "":
+		return why
+	why = await S.tap(t, "OptionsDelete")
 	if why != "":
 		return why
 	return await S.tap(t, "OptionsDeleteConfirm")
@@ -744,7 +775,12 @@ static func sim_order(t: SceneTree, order: String, option: String, under: Node =
 	return S.find(t, "SimOrder_%s_%s" % [order, option], under)
 
 
+## Turns to the order's page (its tab; a full PC has all three on show) and picks the option.
 static func pick_sim_order(t: SceneTree, order: String, option: String) -> String:
+	if S.find(t, "SimOrdersTab_" + order) != null:
+		var why := await S.tap(t, "SimOrdersTab_" + order)
+		if why != "":
+			return why
 	return await S.tap(t, "SimOrder_%s_%s" % [order, option])
 
 
@@ -802,7 +838,7 @@ static func season_plan_confirm(t: SceneTree, under: Node = null, hidden := fals
 	return S.find(t, "SeasonPlanConfirm", under, hidden)
 
 
-## A plan's row, its effect line and its pick button, by plan key; "" = the first.
+## A plan's row, what it gains and costs, and its pick button, by plan key; "" = the first.
 static func plan_row(t: SceneTree, key := "", under: Node = null) -> Control:
 	return S.find(t, _key("PlanRow_", key), under)
 
@@ -1048,13 +1084,23 @@ static func event_cost_mark(t: SceneTree, index: int, choice: int, under: Node =
 	return S.find(t, "EventCostMark_%d_%d" % [index, choice], under, hidden)
 
 
-## Chip `k` of choice `choice` on event card `index`, and the text it opens.
-static func event_chip(t: SceneTree, index: int, choice: int, k, under: Node = null, hidden := false) -> Control:
-	return S.find(t, "EventChip_%d_%d_%s" % [index, choice, k], under, hidden)
+## Line `k` of what choice `choice` on event card `index` does (its icon, words and
+## condition), and its whole sentence in the bubble.
+static func event_stake(t: SceneTree, index: int, choice: int, k, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "EventStake_%d_%d_%s" % [index, choice, k], under, hidden)
 
 
-static func event_chip_text(t: SceneTree, index: int, choice: int, k, under: Node = null, hidden := false) -> Control:
-	return S.find(t, "EventChipText_%d_%d_%s" % [index, choice, k], under, hidden)
+static func event_stake_text(t: SceneTree, index: int, choice: int, k, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "EventStakeText_%d_%d_%s" % [index, choice, k], under, hidden)
+
+
+## The target over a choice's lines: a tap opens its sentences ("why" bubble).
+static func event_why(t: SceneTree, index: int, choice: int, under: Node = null, hidden := false) -> Button:
+	return S.find(t, "EventWhy_%d_%d" % [index, choice], under, hidden) as Button
+
+
+static func event_bubble(t: SceneTree, index: int, choice: int, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "EventBubble_%d_%d" % [index, choice], under, hidden)
 
 
 ## The rating grids and group headings sitting directly in the profile's

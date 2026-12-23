@@ -64,8 +64,10 @@ var _root: VBoxContainer
 var _status: Label
 ## The round line under the status.
 var _round_info: Label
-## The salary cap line.
+## The salary cap line, or at the National Draft how many prospects are left.
 var _cap: Label
+## What this pick may cost, under the cap line (League draft).
+var _cap_note: Label
 ## Each position filter's count label, by position.
 var _role_labels := {}
 ## Each position filter's button, by position.
@@ -110,8 +112,6 @@ var _pool_total: Label
 var _board_box: Container
 ## The pick log's rows.
 var _history_box: Container
-## The pick log's count line.
-var _history_info: Label
 ## Your list's rows.
 var _mine_box: Container
 ## The order's rows.
@@ -129,10 +129,18 @@ var _order_scroll: ScrollContainer
 var _board: PanelContainer
 ## The line naming your next pick.
 var _your_pick: Label
+## The line saying which of your picks have no spot on the list to fill.
+var _spots_line: Label
 ## The line saying a pick of yours passed for a full list.
 var _passed_line: Label   # your picks that passed for a full list (YourPicksPassed)
-## The last few picks on the live board.
-var _recent_box: VBoxContainer
+## The last few picks on the live board, side by side, the newest first.
+var _recent_box: Container
+## The run of coming picks on the live board: a guernsey over each pick number, ours lit.
+var _run_box: HBoxContainer
+## What the run shows now, so it is only rebuilt when that changes.
+var _run_key := ""
+## The club the live board is dressed for ("" before it is).
+var _board_club := ""
 ## The pick the stage is reading, or -1.
 var _stage_pick := -1          # while the stage reads your pick, the board holds on it
 ## How many rows the pool lists.
@@ -147,8 +155,11 @@ var _beat: Control
 var _beat_timer: Timer
 ## The line saying why a rival took or passed on a prospect you opened.
 var _why_box: VBoxContainer   # one line: why a rival took or passed on a prospect you opened
-## The footer line: what you have signed and your next picks.
+## The footer line: why a button waits, or what the finished list needs.
 var _next_picks: Label
+## The foot's buttons for a pick (Pick for me, Pass, Trade picks); Finish takes their
+## place once the draft is over.
+var _acts: HBoxContainer
 ## The Finish draft or Start season button.
 var _finish_btn: Button
 ## The Pass button (National Draft only).
@@ -288,8 +299,9 @@ func _usable_size() -> Vector2:
 ## A key for the layout's shape: rebuilt only when it changes.
 func _layout_signature() -> String:
 	var area := _usable_size()
-	return "%s/%s/%s/%d/%s/%s" % [ScreenLayout.wide_view(area.x, area.y, 760.0),
-			area.y < 680.0, area.y < RECENT_TALL, _grid_columns(), _pc_gate(area), area.x < PC_SMALL_W]
+	return "%s/%s/%s/%d/%s/%s/%s" % [ScreenLayout.wide_view(area.x, area.y, 760.0),
+			area.y < 680.0, area.y < RECENT_TALL, _grid_columns(), _pc_gate(area), area.x < PC_SMALL_W,
+			UiParts.one_column()]
 
 
 ## Builds the screen for its size: the club choice or the board.
@@ -305,23 +317,22 @@ func _build_layout() -> void:
 	_layout_key = _layout_signature()
 	_built_width = UiKit.view_width(self)
 	_apply_margins()
-	_root.add_theme_constant_override("separation", UiKit.Space.CLOSE if _short else UiKit.Space.ROOM)
 	if _phase == "club":
 		_show_club_select()
 	else:
 		_show_board()
 
 
-## Sets the outer margins from the screen size and safe insets.
+## Sets the outer margins from the screen size and safe insets. Choose your club runs edge to
+## edge: its parts keep their own margins (_inset).
 func _apply_margins() -> void:
 	var safe := ScreenLayout.safe_insets()
 	var pad := 10 if UiKit.view_width(self) < 600.0 or UiKit.view_height(self) < 680.0 else 18
 	if _pc:
 		pad = 16
-	_margin.add_theme_constant_override("margin_left", pad + ceili(safe.x))
-	_margin.add_theme_constant_override("margin_top", 8 + ceili(safe.y))
-	_margin.add_theme_constant_override("margin_right", pad + ceili(safe.z))
-	_margin.add_theme_constant_override("margin_bottom", 8 + ceili(safe.w))
+	var sides := {"left": pad + ceili(safe.x), "top": 8 + ceili(safe.y), "right": pad + ceili(safe.z), "bottom": 8 + ceili(safe.w)}
+	for side in sides:
+		_margin.add_theme_constant_override("margin_" + side, 0 if _phase == "club" else int(sides[side]))
 
 
 ## The four lists' scroll places.
@@ -343,140 +354,586 @@ func _restore_scrolls(values: Array) -> void:
 # ---------------------------------------------------------------------------
 # Club selection
 # ---------------------------------------------------------------------------
-## Choose your club: the heading and line for this kind of start, then a tile
-## per club with its first pick (or the year it joins), name and ground.
+const Dusk := preload("res://scripts/ui/DuskGround.gd")
+## The clubs to a row on Choose your club on a phone.
+const PHONE_CLUBS := 4
+## How small and how big a guernsey may be there.
+const CLUB_LEAST := 40.0
+const CLUB_MOST := 104.0
+## The same on Choose your rebuild, whose two or three clubs have the page.
+const REBUILD_LEAST := 76.0
+const REBUILD_MOST := 230.0
+## Under this height a phone lies on its side: Choose your club has a plain title bar there.
+const CLUBS_LOW := 480.0
+## The club looked at on Choose your club, before you take it ("" for none).
+var _looked := ""
+## What this start is, in a few words, and the clubs you can take in it.
+var _start_words := ""
+var _club_codes: Array = []
+## The foot of Choose your club: the start's words, or the club looked at.
+var _club_foot: PanelContainer
+## Each club's cell there, by code.
+var _club_cells := {}
+## Each club's team rating there, by code, as they are worked out (_rate_clubs).
+var _club_ratings := {}
+
+
+## Choose your club: the ground at dusk, and across its turf every club's guernsey pegged on
+## the line. A tap looks at a club (its list, its picks and its cap at the foot of the page)
+## and "Take Geelong" takes it. A club that joins later opens what waiting for it means. A
+## rebuild has two or three clubs, each with what taking it means beside it.
 func _show_club_select() -> void:
+	var was := _looked
+	UiKit.club_override = ""   # nobody's colours until a club is looked at
 	UiKit.clear(_root)
-	# A career starts with the clubs active in its first season - the
-	# founding eighteen in the first season, more once expansion clubs arrive.
-	var real := GameState.opening_draft
-	var later := GameState.choosing_club()   # real lists, 2027-2029 played without you
-	var active := GameDB.active_clubs(GameDB.START_YEAR if real else GameState.season_year)
-	# Rebuild: the bottom club of 2026, or a club joining the league (row T5.Q25).
-	var rebuild := real and Challenge.kind(GameState) == "rebuild"
-	# A past season (Legacy mode, TODO row 142 L2): its real lists, its own
-	# season first, no draft before it.
-	var past := real and GameState.dataset != Datasets.DEFAULT
-	if rebuild:
-		active = [str(GameState.challenge.get("club", ""))]
-	if later:
-		# The clubs in this draft: Canberra's first list is still being built.
-		active = _draft.clubs
-	if later:
-		_root.add_child(_header("Choose your club",
-				"2027 to 2029 played  /  the %d National Draft, then %d" % [
-					GameState.season_year, GameState.season_year + 1]))
-		_root.add_child(UiKit.lbl(
-				"Every club's own staff ran it from the real 2027 lists. Tasmania joined in 2028. Canberra are building their first list for 2030. Take any club from this draft. Canberra keep their new-club picks. Your first season is 2030.",
-				16, UiKit.MUTED))
-	elif past:
-		_root.add_child(_header("Choose your club",
-				"Real %d lists  /  the %d season" % [GameDB.START_YEAR, GameDB.START_YEAR]))
-		_root.add_child(UiKit.lbl(
-				"Every club starts with its real %d list. You take over from the club's senior coach. He joins the coaches any club can hire." % GameDB.START_YEAR,
-				16, UiKit.MUTED))
-	elif rebuild:
-		_root.add_child(_header("Choose your rebuild",
-				"Real 2027 lists  /  the 2027 season"))
-		_root.add_child(UiKit.lbl(Challenge.choice_line(GameState), 16, UiKit.MUTED))
-	elif real:
-		_root.add_child(_header("Choose your club",
-				"Real 2027 lists  /  the 2027 season"))
-		_root.add_child(UiKit.lbl(
-				"Every club starts with its real 2027 list: the 2026 National Draft is done, each draftee at the club that picked him. Those who retired or were delisted after 2026 are gone; the delisted are free agents. The 2027 pre-season starts next.",
-				16, UiKit.MUTED))
+	_root.add_theme_constant_override("separation", 0)
+	_club_cells = {}
+	var start := _club_start()
+	_club_codes = start["clubs"]
+	_start_words = str(start["words"])
+	var one := _club_codes.size() == 1
+	var area := _usable_size()
+	_root.add_child(_club_sky(area, str(start["board"]), str(start["line"])))
+	var rack := _rebuild_rack(area) if one else _club_rack(area)
+	var turf := _inset(rack, UiKit.Space.CLOSE, UiKit.Space.CLOSE)
+	turf.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var scroll := UiKit.scroll(turf)
+	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER   # the next row's guernseys show there is more
+	scroll.resized.connect((_fit_rebuild if one else _fit_clubs).bind(scroll, rack))
+	_root.add_child(scroll)
+	_club_foot = PanelContainer.new()
+	_club_foot.name = "ClubFoot"
+	# As tall from the start as a club's figures need, so the guernseys stay where they are.
+	_club_foot.custom_minimum_size.y = 80.0 if area.x >= CLUBS_WIDE else (48.0 + 108.0 * UiKit.text_scale if not one else 0.0)
+	_root.add_child(_inset(_club_foot, 0, UiKit.GAP + ceili(ScreenLayout.safe_insets().w)))
+	_look_at(str(_club_codes[0]) if one else (was if _club_codes.has(was) else ""))
+	_rate_clubs()
+
+
+## The top of Choose your club: the ground at dusk, `board` on its sign and `line` on its
+## fence. A phone on its side has a title bar over the same turf instead: the guernseys need
+## the height.
+func _club_sky(area: Vector2, board: String, line: String) -> Control:
+	var leave := func() -> bool:
+			back_to_menu()
+			return true
+	var top: Control
+	if area.y < CLUBS_LOW:
+		var said := UiKit.line(line, UiKit.BODY, UiKit.TEXT)
+		said.name = "DraftSubtitle"
+		said.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		var bar := UiKit.top_bar(board, true, said, leave)
+		Parts.title_left(bar)
+		top = _inset(bar, UiKit.Space.TIGHT + ceili(ScreenLayout.safe_insets().y), UiKit.Space.TIGHT)
+		top.draw.connect(func() -> void: Dusk.Ground.mow(top, UiKit.view_width(self), top.size.y, UiKit.view_height(self)))
 	else:
-		_root.add_child(_header("Choose your club",
-				"%d  /  A fresh start for all %d clubs" % [GameState.season_year, active.size()]))
-		_root.add_child(UiKit.lbl(
-				"One player pool. One salary cap. The whole league re-drafts in a random snake order."
-				+ (" You take over from the club's senior coach. He joins the coaches any club can hire."
-					if GameState.dataset != Datasets.DEFAULT else ""),
-				16, UiKit.MUTED))
+		var tall := _dusk_height(area)
+		var ground: Dusk.Ground = LowGround.new() if tall < 120.0 else Dusk.Ground.new()
+		ground.setup(tall, UiKit.team_button(), board, line, leave)
+		ground.hoarding.name = "DraftSubtitle"
+		if area.x < CLUBS_WIDE:
+			# Close to the edge, clear of the goal post.
+			(ground.find_child("TopBarBack", true, false).get_parent() as Control).position.x = UiKit.Space.TIGHT + ScreenLayout.safe_insets().x
+		top = ground
+	var back := top.find_child("TopBarBack", true, false) as Button
+	back.name = "BackToMenu"
+	back.tooltip_text = "Back to the new career's options."
+	return top
+
+
+## The clubs to take, pegged in rows across the page; those that join later hang last, or on
+## a wide page on a line of their own at the right.
+func _club_rack(area: Vector2) -> BoxContainer:
+	var waits: Array = GameState.waiting_clubs()
+	var rack := UiKit.hbox(0)
 	var grid := GridContainer.new()
 	grid.name = "ClubGrid"
-	grid.columns = _grid_columns()
-	grid.add_theme_constant_override("h_separation", UiKit.Space.ROOM)
-	grid.add_theme_constant_override("v_separation", UiKit.Space.ROOM)
-	_root.add_child(UiKit.scroll(grid))
-	var waits: Array = GameState.waiting_clubs()
-	var waiting := GameState.waiting_club()
-	var tiles: Array = active.duplicate()
-	tiles.append_array(waits)
-	for code in tiles:
-		var b := UiKit.btn("", UiKit.NAME)
-		b.name = "Choose_" + code
-		b.custom_minimum_size = Vector2(0, 110)
-		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		var inner := MarginContainer.new()
-		inner.set_anchors_preset(Control.PRESET_FULL_RECT)
-		for edge in ["left", "right", "top", "bottom"]:
-			inner.add_theme_constant_override("margin_" + edge, 12)
-		b.add_child(inner)
-		var v := UiKit.vbox(UiKit.Space.SNUG)
-		inner.add_child(v)
-		var row := UiKit.hbox(UiKit.GAP)
-		v.add_child(row)
-		row.add_child(UiKit.club_badge(code, 13, true))
-		var first: Array = _draft.upcoming_picks(code, 1)
-		var pick_text := "Pick %d" % int(first[0]) if not first.is_empty() else "No pick"
-		if waits.has(code):
-			pick_text = "From %d" % GameDB.enter_year(code)
-		elif past:
-			pick_text = ""
-		var pick_label := UiKit.lbl(pick_text, UiKit.SMALL, UiKit.EMPH)
-		pick_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		pick_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		row.add_child(pick_label)
-		v.add_child(UiKit.lbl(GameDB.club_name(code), UiKit.HEADING, UiKit.TEXT, true))
-		v.add_child(UiKit.ellipsis(GameDB.ground_shown(str(GameDB.club(code).get("ground", ""))), UiKit.SMALL, UiKit.MUTED))
-		_ignore_mouse(inner)
-		if waits.has(code):
-			b.pressed.connect(_open_wait_sheet.bind(code))
-		else:
-			b.pressed.connect(_on_club_chosen.bind(code))
-		grid.add_child(b)
-	if later:
-		_root.add_child(UiKit.subtitle("Each card shows the club's first pick in the %d National Draft." % GameState.season_year))
-	elif rebuild or past:
-		pass
-	elif real:
-		_root.add_child(UiKit.subtitle("Each card shows the club's first pick in the 2026 National Draft." if waiting == ""
-				else "Each card shows the club's first pick in the 2026 National Draft. %s join in %d." % [
-					GameDB.club_name(waiting), GameDB.enter_year(waiting)]))
+	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	grid.add_theme_constant_override("h_separation", 0)
+	grid.add_theme_constant_override("v_separation", UiKit.Space.TIGHT)
+	rack.add_child(grid)
+	var on_line: Array = _club_codes.duplicate()
+	var wide := area.x >= CLUBS_WIDE
+	if wide:
+		var rows := 2.0 if area.y < CLUBS_LOW else 3.0
+		grid.columns = maxi(5, ceili(on_line.size() / rows))
 	else:
-		_root.add_child(UiKit.subtitle("Every club drafts %d players. Each card shows the club's first pick." % _draft.target_size))
+		on_line.append_array(waits)
+		grid.columns = PHONE_CLUBS
+	for i in range(on_line.size()):
+		grid.add_child(_club_cell(str(on_line[i]), i % grid.columns == 0,
+				i % grid.columns == grid.columns - 1 or i == on_line.size() - 1))
+	if wide and not waits.is_empty():
+		var later := UiKit.vbox(UiKit.Space.TIGHT)
+		later.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		later.size_flags_stretch_ratio = 1.0 / float(grid.columns)
+		for code in waits:
+			later.add_child(_club_cell(str(code), true, true))
+		rack.add_child(later)
+	return rack
 
+
+## The clubs of a rebuild on their line: down a phone's page, across a wide one.
+func _rebuild_rack(area: Vector2) -> BoxContainer:
+	var down := area.x < CLUBS_WIDE
+	var rack: BoxContainer = UiKit.vbox(UiKit.GAP) if down else UiKit.hbox(0)
+	rack.name = "ClubGrid"
+	rack.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var codes: Array = _club_codes + GameState.waiting_clubs()
+	for i in range(codes.size()):
+		rack.add_child(_rebuild_cell(str(codes[i]), down or i == 0, down or i == codes.size() - 1, down or area.y < CLUBS_LOW))
+	return rack
+
+
+## What taking a club means on Choose your rebuild: the bottom club loses its three best; one
+## that joins later is built from nothing, and the bottom club keeps them.
+func _rebuild_terms(code: String) -> String:
+	var bottom := str(GameState.challenge.get("club", ""))
+	if code == bottom:
+		return "Last in 2026. Their three best players walk out before the 2026 National Draft."
+	return "Join in %d. Build a new club from nothing. %s keep their three best." % [
+			GameDB.enter_year(code), GameDB.club_name(bottom)]
+
+
+## A club on Choose your rebuild: its guernsey on the line, and its name with what taking it
+## means `beside` it, or else under it.
+func _rebuild_cell(code: String, first: bool, last: bool, beside: bool) -> UiParts.RowButton:
+	var b := UiParts.RowButton.new()
+	b.name = "Choose_" + code
+	b.focus_mode = Control.FOCUS_NONE
+	b.tooltip_text = GameDB.club_name(code)
+	b.inset(0, UiKit.GAP if beside else 0, UiKit.Space.SLIM)
+	var hung := Hung.new(UiKit.club_marker(code, REBUILD_LEAST + 2.0), first, last)
+	var words := UiKit.vbox(UiKit.Space.SLIM)
+	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	words.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var name_l := UiKit.heading(GameDB.club_name(code), UiKit.SECTION_HEAD)
+	name_l.name = "ClubName"
+	name_l.add_theme_color_override("font_color", UiKit.club_name_colour(UiKit.club_ink(code, UiKit.BG)))
+	words.add_child(name_l)
+	var said := UiKit.lbl(_rebuild_terms(code), UiKit.BODY, UiKit.TEXT)
+	said.name = "Terms"
+	words.add_child(said)
+	if beside:
+		hung.size_flags_horizontal = Control.SIZE_FILL
+		b.row.add_child(hung)
+		b.row.add_child(words)
+	else:
+		var v := UiKit.vbox(UiKit.Space.CLOSE)
+		v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.row.add_child(v)
+		v.add_child(hung)
+		# The words of one club stand clear of the next one's.
+		var m := MarginContainer.new()
+		m.add_theme_constant_override("margin_left", UiKit.Space.GUTTER)
+		m.add_theme_constant_override("margin_right", UiKit.Space.GUTTER)
+		m.add_child(words)
+		v.add_child(m)
+		name_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		said.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	if _club_codes.has(code):
+		b.pressed.connect(_look_at.bind(code))
+	else:
+		b.pressed.connect(_open_wait_sheet.bind(code))
+	_ignore_mouse(b.row)
+	_dress_cell(b, false, code)
+	UiKit.feel(b, "tick")
+	_club_cells[code] = b
+	return b
+
+
+## Sizes a rebuild's guernseys to the room their page leaves beside or over the words.
+func _fit_rebuild(scroll: ScrollContainer, rack: BoxContainer) -> void:
+	var n := rack.get_child_count()
+	var s := scroll.size.y - 2.0 * UiKit.Space.CLOSE - 2.0 * UiKit.Space.SLIM
+	if rack is VBoxContainer:
+		s = minf((s - UiKit.GAP * (n - 1)) / n, scroll.size.x * 0.36)
+	elif _usable_size().y < CLUBS_LOW:
+		s = minf(s, scroll.size.x / n * 0.4)
+	else:
+		s -= UiKit.section_height() + 4.0 * UiKit.px(UiKit.BODY) * 1.36
+	for b in rack.get_children():
+		(b.find_child("Hung", true, false) as Hung).fit(clampf(floorf(s - Hung.DROP), REBUILD_LEAST, REBUILD_MOST))
+
+
+## The width from which Choose your club is laid out wide.
+const CLUBS_WIDE := 700.0
+
+
+## `child` with the page's side margins, `over` and `under` it.
+func _inset(child: Control, over: int, under: int) -> MarginContainer:
+	var safe := ScreenLayout.safe_insets()
+	var side := UiKit.Space.COLUMN if _usable_size().x >= CLUBS_WIDE else UiKit.Space.ROOM
+	var m := MarginContainer.new()
+	m.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	m.add_theme_constant_override("margin_left", side + ceili(safe.x))
+	m.add_theme_constant_override("margin_right", side + ceili(safe.z))
+	m.add_theme_constant_override("margin_top", over)
+	m.add_theme_constant_override("margin_bottom", under)
+	m.add_child(child)
+	return m
+
+
+## How tall the ground at dusk is on Choose your club, so the guernseys keep the most of it.
+func _dusk_height(area: Vector2) -> float:
+	if area.x >= CLUBS_WIDE:
+		return 112.0 if area.y < 680.0 else 168.0
+	return 104.0 if area.y < 700.0 else 124.0
+
+
+## The ground at dusk where it has little height: its sign comes down to the hoarding, so the
+## words on it stay big.
+class LowGround extends Dusk.Ground:
+	func _fit() -> void:
+		super()
+		var room := hoarding.position.y - UiKit.Space.THIN
+		board.fit(size.x * 0.46 if _wide else size.x - 120.0, room, 3)
+		board.position = Vector2(roundf((size.x - board.size.x) / 2.0), roundf(maxf(0.0, room - board.size.y)))
+		_out = maxf(board.size.x / 2.0 + UiKit.Space.LOOSE, hoarding.size.x / 2.0 + UiKit.Space.LOOSE)
+		_out = minf(_out, size.x / 2.0 - _arrow.position.x - 45.0)   # never across the Back arrow
+
+
+## This start's own words on Choose your club: {"board": what the board says, "line": what the
+## fence says, "words": what the start is, "clubs": the clubs you can take}.
+func _club_start() -> Dictionary:
+	# A career starts with the clubs active in its first season: the founding eighteen in the
+	# first season, more once expansion clubs arrive.
+	var real := GameState.opening_draft
+	var clubs: Array = GameDB.active_clubs(GameDB.START_YEAR if real else GameState.season_year)
+	var hired := "You take over from the club's senior coach. He joins the coaches any club can hire."
+	if GameState.choosing_club():
+		# Real lists, 2027-2029 played without you: the clubs in this draft, for Canberra's
+		# first list is still being built.
+		return {"board": "Choose your club", "line": "2027 to 2029 played", "clubs": _draft.clubs.duplicate(),
+				"words": ("Every club's own staff ran those seasons from the real 2027 lists. Tasmania joined in 2028. Canberra are building their first list for 2030. Take any club from the %d National Draft. Canberra keep their new-club picks. Your first season is %d."
+						% [GameState.season_year, GameState.season_year + 1])}
+	if real and GameState.dataset != Datasets.DEFAULT:
+		# A past season (Legacy mode, TODO row 142 L2): its real lists, its own season first,
+		# no draft before it.
+		return {"board": "Choose your club", "line": "Real %d lists, %d season" % [GameDB.START_YEAR, GameDB.START_YEAR],
+				"clubs": clubs, "words": "Every club starts with its real %d list. %s" % [GameDB.START_YEAR, hired]}
+	if real and Challenge.kind(GameState) == "rebuild":
+		# The bottom club of 2026, or a club joining the league (row T5.Q25).
+		return {"board": "Choose your rebuild", "line": "Real 2027 lists, 2027 season",
+				"clubs": [str(GameState.challenge.get("club", ""))], "words": ""}   # each club says its own (_rebuild_terms)
+	if real:
+		return {"board": "Choose your club", "line": "Real 2027 lists, 2027 season", "clubs": clubs,
+				"words": "Every club starts with its real 2027 list. The 2026 National Draft is done: each draftee is at the club that picked him. Those who retired or were delisted after 2026 are gone; the delisted are free agents. The 2027 pre-season starts next."}
+	return {"board": "Choose your club", "line": "%d: a fresh start for all %d clubs" % [GameState.season_year, clubs.size()],
+			"clubs": clubs, "words": "One player pool. One salary cap. The whole league re-drafts in a random snake order: %d players a club.%s" % [
+				_draft.target_size, " " + hired if GameState.dataset != Datasets.DEFAULT else ""]}
+
+
+## A club on Choose your club: its guernsey on the line, its name under it in its own ink, and
+## for a club not in the league yet the year it joins. `first` and `last`: at an end of its row,
+## where the line runs on.
+func _club_cell(code: String, first: bool, last: bool) -> Button:
+	var waits: bool = GameState.waiting_clubs().has(code)
+	var b := UiKit.btn("", UiKit.BODY)
+	b.name = "Choose_" + code
+	b.focus_mode = Control.FOCUS_NONE
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	b.tooltip_text = GameDB.club_name(code)
+	var v := UiKit.vbox(0)
+	v.name = "Club"
+	v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	v.offset_top = UiKit.Space.SLIM
+	b.add_child(v)
+	var hung := Hung.new(UiKit.club_marker(code, CLUB_LEAST + 2.0), first, last)
+	v.add_child(hung)
+	var name_l := UiKit.fit_line(PackedStringArray([GameDB.club_name(code), GameDB.club_short(code)]), UiKit.BODY,
+			UiKit.club_name_colour(UiKit.club_ink(code, UiKit.BG)), true)
+	name_l.name = "ClubName"
+	name_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	# Clear of the names on either side of it.
+	var clear := MarginContainer.new()
+	clear.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for side in ["left", "right"]:
+		clear.add_theme_constant_override("margin_" + side, UiKit.Space.TIGHT)
+	clear.add_child(name_l)
+	v.add_child(clear)
+	if waits:
+		var when := UiKit.line("From %d" % GameDB.enter_year(code), UiKit.SECONDARY, UiKit.TEXT)
+		when.name = "JoinsIn"
+		when.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		v.add_child(when)
+		b.pressed.connect(_open_wait_sheet.bind(code))
+	else:
+		b.pressed.connect(func(): _look_at("" if _looked == code and _club_codes.size() > 1 else code))
+	_ignore_mouse(v)
+	_dress_cell(b, false, code)
+	UiKit.feel(b, "tick")
+	_club_cells[code] = b
+	return b
+
+
+## A club's cell as it looks when it is the one looked at (`on`), or not.
+func _dress_cell(b: Button, on: bool, code: String) -> void:
+	var quiet := StyleBoxEmpty.new()
+	var lit := UiKit.style(UiKit.SURFACE, 0, 4, UiKit.club_ink(code, UiKit.SURFACE))
+	lit.set_border_width_all(2)
+	b.add_theme_stylebox_override("normal", lit if on else quiet)
+	for st in ["hover", "pressed", "hover_pressed"]:
+		b.add_theme_stylebox_override(st, lit if on else UiKit.row_hover(0.10 if st == "hover" else 0.16, 4))
+
+
+## Sizes the guernseys to the room their page has, so every row of them shows where it can.
+func _fit_clubs(scroll: ScrollContainer, rack: BoxContainer) -> void:
+	var grid := rack.get_child(0) as GridContainer
+	var rows := ceili(float(grid.get_child_count()) / float(grid.columns))
+	var each := (scroll.size.y - UiKit.Space.PAD) / float(rows) - UiKit.Space.TIGHT
+	var name_h := UiKit.px(UiKit.BODY) * 1.36
+	var wide := scroll.size.x / float(grid.columns + (1 if rack.get_child_count() > 1 else 0)) - UiKit.Space.CLOSE
+	var s := clampf(floorf(minf(each - name_h - Hung.DROP - UiKit.Space.CLOSE, wide)), CLUB_LEAST, CLUB_MOST)
+	for code in _club_cells:
+		var b: Button = _club_cells[code]
+		if not is_instance_valid(b):
+			continue
+		var when := b.find_child("JoinsIn", true, false) as Control
+		var hung: Hung = b.get_node("Club/Hung")
+		# A club that joins later has a line more to say: its guernsey is that much smaller.
+		hung.fit(s - (when.get_combined_minimum_size().y if when != null else 0.0))
+		b.custom_minimum_size.y = s + Hung.DROP + name_h + UiKit.Space.CLOSE
+
+
+## Looks at a club ("" at none): its cell is lit and the foot of the page says what it has.
+func _look_at(code: String) -> void:
+	for was in _club_cells:
+		_dress_cell(_club_cells[was], str(was) == code, str(was))
+	_looked = code
+	UiKit.club_override = code   # the button that takes it wears its colours
+	_club_says()
+
+
+## The foot of Choose your club: what this start is until a club is looked at, then that
+## club's figures and the button that takes it. It keeps its height from one to the next, so
+## the guernseys stay where they are.
+func _club_says() -> void:
+	var foot := _club_foot
+	foot.custom_minimum_size.y = maxf(foot.custom_minimum_size.y, foot.size.y)
+	UiKit.clear(foot)
+	var wide := _usable_size().x >= CLUBS_WIDE
+	foot.add_theme_stylebox_override("panel", UiKit.card_box(
+			Color.TRANSPARENT if _looked == "" else UiKit.club_ink(_looked, UiKit.PANEL), UiKit.Space.ROOM, UiKit.PANEL))
+	if _looked == "":
+		var start: BoxContainer = UiKit.hbox(UiKit.Space.GUTTER) if wide else UiKit.vbox(UiKit.Space.TIGHT)
+		foot.add_child(start)
+		var ask := UiKit.heading("Pick a club to look it over.", UiKit.HEADING)
+		ask.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		start.add_child(ask)
+		if wide:
+			ask.autowrap_mode = TextServer.AUTOWRAP_OFF
+		var said := UiKit.lbl(_start_words, UiKit.BODY, UiKit.TEXT)
+		said.name = "StartWords"
+		said.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		said.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		start.add_child(said)
+		return
+	var club := GameDB.club_name(_looked)
+	var name_l := UiKit.heading(club, UiKit.SECTION_HEAD)
+	name_l.name = "LookedAt"
+	name_l.add_theme_color_override("font_color", UiKit.club_name_colour(UiKit.club_ink(_looked, UiKit.PANEL)))
+	name_l.autowrap_mode = TextServer.AUTOWRAP_OFF
+	var home := UiKit.fit_line(PackedStringArray([GameDB.ground_shown(str(GameDB.club(_looked).get("ground", ""))), ""]),
+			UiKit.SECONDARY, UiKit.TEXT)
+	home.name = "HomeGround"
+	var take := UiKit.btn("Take %s" % club, UiKit.NAME, true)
+	take.name = "TakeClub"
+	take.custom_minimum_size = Vector2(0, 48)
+	take.pressed.connect(_on_club_chosen.bind(_looked))
+	UiKit.feel(take, "main")
+	var figures := _club_figures(_looked)
+	var strip: Control = Parts.figures(figures) if not figures.is_empty() else null
+	if wide:
+		var h := UiKit.hbox(UiKit.Space.COLUMN)
+		foot.add_child(h)
+		h.add_child(UiKit.club_marker(_looked, 58.0))
+		var who := UiKit.vbox(0)
+		who.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		who.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		who.add_child(name_l)
+		who.add_child(home)
+		h.add_child(who)
+		if strip != null:
+			strip.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			strip.size_flags_stretch_ratio = 2.0
+			strip.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			h.add_child(strip)
+		take.custom_minimum_size.x = maxf(200.0, _widest([take.text], UiKit.NAME) + 2.0 * UiKit.Space.WIDE)
+		take.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		h.add_child(take)
+		return
+	var v := UiKit.vbox(UiKit.Space.CLOSE)
+	v.alignment = BoxContainer.ALIGNMENT_END
+	foot.add_child(v)
+	var top := UiKit.hbox(UiKit.Space.ROOM)
+	v.add_child(top)
+	top.add_child(name_l)
+	home.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	home.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	top.add_child(home)
+	if strip != null:
+		v.add_child(strip)
+	v.add_child(take)
+
+
+## What a club has, before you take it: [[figure, what it is]...]. On real lists how good its
+## list is, where that ranks, the room under its cap and how many players it has; in the League
+## draft its first two picks, how many it drafts and the cap; its next pick where a National
+## Draft is still ahead. None for a rebuild, whose list is about to change.
+func _club_figures(code: String) -> Array:
+	var out := []
+	var first: Array = _draft.upcoming_picks(code, 2)
+	if not _draft.intake_mode:
+		for i in range(first.size()):
+			out.append([str(first[i]), ["first pick", "second pick"][i]])
+		out.append([str(_draft.target_size), "to draft" if UiParts.one_column() else "players to draft"])
+		out.append([Contracts.money(_draft.budget), "salary cap"])
+		return out
+	if Challenge.kind(GameState) == "rebuild":
+		return out
+	_rate_clubs(true)
+	var mine := float(_club_ratings.get(code, -1.0))
+	if mine >= 0.0:
+		var ahead := _club_ratings.values().filter(func(r): return float(r) > mine).size()
+		out.append(["%.1f" % mine, "team rating"])
+		out.append([GameState.ordinal(ahead + 1), "of %d clubs" % _club_ratings.size()])
+	if not first.is_empty():
+		out.append([str(first[0]), "first %d pick" % GameState.season_year])
+	var list := _list_now(code)
+	if not list.is_empty():
+		out.append([Contracts.money(_room_now(code, list)), "cap room"])
+		if first.is_empty():
+			out.append([str(list.size()), "players"])
+	return out
+
+
+## The list a club has while you choose: this season's, or the real one it starts with.
+func _list_now(code: String) -> Array:
+	if GameState.season != null:
+		return GameState.season.lists.get(code, [])
+	return GameState.league_lists.get(code, [])
+
+
+## The room under a club's cap while you choose. A real list's first contracts are written as
+## the season starts and fitted under the cap, with room kept for each open place
+## (GameState.ensure_contracts), so it is never less than that room.
+func _room_now(code: String, list: Array) -> int:
+	var room := GameState.cap_for(code) - GameState.dead_for(code) - Contracts.payroll(list)
+	if GameState.salary_cap > 0:
+		return room
+	return maxi(room + Contracts.salary_cap_for_year(GameDB.START_YEAR),
+			maxi(0, Contracts.max_list() - list.size()) * Contracts.senior_min())
+
+
+## Works out every club's team rating as the ladder will show it (GameState.club_strength),
+## a club a frame so the page opens at once; `now`: the rest of them at once.
+func _rate_clubs(now := false) -> void:
+	if not _draft.intake_mode or Challenge.kind(GameState) == "rebuild":
+		return
+	for code in _club_codes:
+		if _club_ratings.has(code):
+			continue
+		if not now:
+			await get_tree().process_frame
+			if not is_inside_tree() or _phase != "club":
+				return
+			if _club_ratings.has(code):
+				continue
+		_club_ratings[code] = snappedf(Squad.new(code, _list_now(code), false, code, {}).strength(), 0.1)
+
+
+## A club's guernsey pegged on the line that runs along its row of clubs.
+class Hung extends Control:
+	## How far under the line's height between two clubs a guernsey hangs.
+	const DROP := 6.0
+	## How far the line runs on past either end of its row.
+	const RUN := 1600.0
+	## The pegs' wood.
+	const PEG := Color("e8dcc0")
+	var _crest: Control
+	var _pegs := Control.new()
+	var _first := false
+	var _last := false
+
+	func _init(crest: Control, first: bool, last: bool) -> void:
+		name = "Hung"
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_first = first
+		_last = last
+		_crest = crest
+		add_child(crest)
+		_pegs.name = "Pegs"
+		_pegs.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_pegs.set_anchors_preset(Control.PRESET_FULL_RECT)
+		_pegs.draw.connect(_draw_pegs)
+		add_child(_pegs)
+		resized.connect(_place)
+
+	## Takes a guernsey `s` across.
+	func fit(s: float) -> void:
+		_crest.custom_minimum_size = Vector2(s, s)
+		custom_minimum_size = Vector2(s, s + DROP)
+		_place()
+
+	func _place() -> void:
+		var s := _crest.custom_minimum_size.x
+		_crest.size = Vector2(s, s)
+		_crest.position = Vector2(roundf((size.x - s) / 2.0), DROP)
+		queue_redraw()
+		_pegs.queue_redraw()
+
+	## Where the pegs hold it: on its shoulders.
+	func _shoulders() -> Array:
+		var s := _crest.size.x
+		return [Vector2(_crest.position.x + s * 0.29, DROP + s * 0.075), Vector2(_crest.position.x + s * 0.71, DROP + s * 0.075)]
+
+	func _draw() -> void:
+		var at := _shoulders()
+		var cord := UiKit.HEAD.lerp(UiKit.BG, 0.45)
+		draw_polyline(PackedVector2Array([Vector2(-RUN if _first else 0.0, 1.0), Vector2(0.0, 1.0), at[0], at[1],
+				Vector2(size.x, 1.0), Vector2(size.x + (RUN if _last else 0.0), 1.0)]), cord, 1.6, true)
+
+	func _draw_pegs() -> void:
+		var w := maxf(3.0, roundf(_crest.size.x * 0.05))
+		var h := roundf(_crest.size.x * 0.13)
+		for at in _shoulders():
+			var top := Vector2(roundf(at.x - w / 2.0), roundf(at.y - h * 0.45))
+			_pegs.draw_rect(Rect2(top, Vector2(w, h)), PEG)
+			_pegs.draw_rect(Rect2(top + Vector2(0, h - 2.0), Vector2(w, 2.0)), PEG.darkened(0.35))
 
 
 ## Take a club that joins next season (director, 2026-11-09): the sheet says
 ## what it costs and gives, and nothing is played until its own button is pressed.
 func _open_wait_sheet(code: String) -> void:
-	var year := GameDB.enter_year(code)
-	var name_ := GameDB.club_name(code)
-	var box := UiKit.modal_box(self, 460.0, 0.0)
+	var club := GameDB.club_name(code)
+	var ink := UiKit.club_ink(code, UiKit.PANEL)
+	var box := UiKit.modal_box(self, 480.0, 0.0, UiKit.club_wash(code))
 	var overlay: Control = box["overlay"]
 	overlay.name = "WaitForClub"
 	var v: VBoxContainer = box["body"]
-	v.add_child(UiKit.heading("Start with %s in %d?" % [name_, year], UiKit.H1))
+	var head := UiKit.hbox(UiKit.Space.PAD)
+	head.add_child(UiKit.club_marker(code, 66.0))
+	var title := UiKit.sheet_title("Start with %s in %d?" % [club, GameDB.enter_year(code)])
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	head.add_child(title)
+	v.add_child(head)
 	var lines := WaitWords.lines(code)
-	if Challenge.kind(GameState) == "rebuild":
+	if Challenge.kind(GameState) == "rebuild":   # the page behind says it too, but this is where it is agreed to
 		lines.append("Your Rebuild is %s, built from nothing. %s keep their three best." % [
-				name_, GameDB.club_name(str(GameState.challenge.get("club", "")))])
-	for line in lines:
-		var l := UiKit.lbl(line, UiKit.BODY, UiKit.TEXT)
-		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		v.add_child(l)
-	var row := UiKit.hbox(UiKit.GAP)
-	box["footer"].add_child(row)
+				club, GameDB.club_name(str(GameState.challenge.get("club", "")))])
+	for said in lines:
+		v.add_child(UiParts.point(UiKit.lbl(str(said), UiKit.BODY, UiKit.TEXT), ink))
 	var back := UiKit.btn("Back", UiKit.NAME)
 	back.name = "WaitBack"
-	var go := UiKit.btn("Take %s" % name_, UiKit.NAME, true)
+	var looked := UiKit.club_override
+	UiKit.club_override = code   # the button that takes it wears its colours
+	var go := UiKit.btn("Take %s" % club, UiKit.NAME, true)
+	UiKit.club_override = looked
 	go.name = "WaitGo"
-	for b in [back, go]:
-		(b as Control).custom_minimum_size = Vector2(0, 48)
-		(b as Control).size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		row.add_child(b)
+	UiParts.foot(box["footer"], null, [back, go], _usable_size().x >= CLUBS_WIDE)
 	back.pressed.connect(overlay.queue_free)
 	go.pressed.connect(func():
 		overlay.queue_free()
@@ -511,14 +968,9 @@ func _sort_options() -> Array:
 	return INTAKE_SORTS if _draft != null and _draft.intake_mode else SORTS
 
 
-## The club grid's columns for the width.
+## How Choose your club is laid out for the width: 1 wide, 0 as on a phone.
 func _grid_columns() -> int:
-	var w := _usable_size().x
-	if w < 360.0:
-		return 1
-	if w < 760.0:
-		return 2
-	return 3 if w < 1060.0 else 4
+	return 1 if _usable_size().x >= CLUBS_WIDE else 0
 
 
 ## Takes the chosen club, starts its draft, then the interview, the season or
@@ -596,36 +1048,34 @@ func _club_backdrop() -> void:
 	move_child(bd, 0)
 
 
-## The header: the back button, title and subtitle, and the Combine button on
-## the National Draft board.
-func _header(title_text: String, sub: String) -> Control:
-	var h := UiKit.hbox(UiKit.Space.ROOM)
-	var back := UiKit.btn("‹", UiKit.GLYPH)
+## The board's title bar: back, the draft's name (with its year where there is room for
+## it) and, at the National Draft, the way into the Combine.
+func _board_bar() -> HBoxContainer:
+	var title := "National Draft" if _draft.intake_mode else "League draft"
+	var dated := "%d %s" % [GameState.season_year, title]
+	var room := _usable_size().x - 44.0 - (150.0 if _draft.intake_mode else 40.0) * UiKit.text_scale
+	if UiKit.DISPLAY.get_string_size(dated, HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.px(UiKit.H1)).x <= room:
+		title = dated
+	return _back_bar(title, _combine_button() if _draft.intake_mode else null)
+
+
+## A title bar whose arrow leaves for the menu, with `right` at its other end.
+func _back_bar(title: String, right: Control = null) -> HBoxContainer:
+	var bar := UiKit.top_bar(title, true, right,
+			func() -> bool:
+				back_to_menu()
+				return true)
+	var back := bar.get_node("TopBarBack") as Button
 	back.name = "BackToMenu"
-	back.custom_minimum_size = Vector2(44, 44)
 	back.tooltip_text = "Back to the menu. The draft waits for you to come back."
-	back.pressed.connect(back_to_menu)
-	h.add_child(back)
-	var v := UiKit.vbox(0)
-	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	h.add_child(v)
-	v.add_child(UiKit.heading(title_text, UiKit.H1 if _short else 30))
-	if not _short:
-		# Whole, never cut off: it wraps on a phone.
-		var sub_l := UiKit.lbl(sub, UiKit.SECONDARY, UiKit.MUTED)
-		sub_l.name = "DraftSubtitle"
-		sub_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		v.add_child(sub_l)
-	if _phase == "board" and _draft != null and _draft.intake_mode:
-		h.add_child(_combine_button())
-	return h
+	return bar
 
 
 ## The button that opens the Combine.
 func _combine_button() -> Button:
-	var b := UiKit.btn("Combine", UiKit.SECONDARY)
+	var b := UiKit.btn("Combine", UiKit.BODY)
 	b.name = "CombineEntry"
-	b.custom_minimum_size = Vector2(88, 44)
+	b.custom_minimum_size = Vector2(92, 44)
 	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	b.pressed.connect(_open_combine)
 	return b
@@ -651,14 +1101,13 @@ func _open_combine() -> void:
 ## clock, on its own - the club's own guernsey, as everywhere else in the
 ## game. No hanger ("remove the coat hanger from the guernsey") and no lectern.
 ## Decoration: it takes no tap.
-const STAGE_NARROW := 60.0
+const STAGE_NARROW := 56.0
 ## The stage's height on a wide screen.
-const STAGE_WIDE := 72.0
-## PC (row 171, board A): the guernsey sits in the one-line clock strip.
-const STAGE_PC := 32.0
-## The guernsey's square against the stage's height: the size and the place it
-## had under the hanger, standing on the stage's foot.
-const GUERNSEY_SHARE := 0.89
+const STAGE_WIDE := 68.0
+## PC: the guernsey leads the clock strip.
+const STAGE_PC := 54.0
+## The guernsey's square against the stage's height.
+const GUERNSEY_SHARE := 0.96
 ## The holder of the guernsey on the stage.
 var _hung: Control
 ## The club whose guernsey is on the stage.
@@ -710,45 +1159,131 @@ func _hang(code: String) -> void:
 ## A real-lists career's off-season, before the opening National Draft (row
 ## 199; director, 2026-11-15: "yes, should be the full off season"): trades
 ## and free agency are open, and close when the coach starts the draft (on a
-## Legacy start, the season).
+## Legacy start, the season). Our guernsey on our stripes, and beside it (on a phone under it)
+## what is open and until when.
 func _show_first_offseason() -> void:
 	var legacy := GameDB.draftees.is_empty()
-	_root.add_child(_header("The %d off-season" % GameState.season_year, GameDB.club_name(_club)))
-	var v := UiKit.vbox(UiKit.Space.ROOM)
-	v.name = "FirstOffseason"
-	_root.add_child(v)
-	# Free agency from 2012 (EraRules); a Legacy start before it has the trade period alone.
-	var open_l := UiKit.lbl(("The trade period and free agency are open. Every club can trade players "
-			+ "and picks, and sign free agents, the players delisted this year among them.") if EraRules.on("free_agency")
-			else "The trade period is open. Every club can trade players and picks, and sign the players delisted this year.",
-			UiKit.BODY, UiKit.TEXT, true)
-	open_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	v.add_child(open_l)
-	var close_text := "They close when the National Draft starts."
-	if legacy:
-		close_text = "They close when the %d season starts. There is no National Draft before it." \
-				% GameState.season_year
-	var close_l := UiKit.lbl(close_text, UiKit.SECONDARY, UiKit.MUTED)
-	close_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	v.add_child(close_l)
+	var agents := EraRules.on("free_agency")   # from 2012; a Legacy start before it has the trade period alone
+	var big := _wide and UiKit.view_height(self) >= FIRST_TALL
+	_root.add_theme_constant_override("separation", UiKit.Space.PAD)
+	_root.add_child(_back_bar("The %d off-season" % GameState.season_year))
+	var page := UiKit.panel(UiKit.PANEL, 0, 0)
+	page.name = "FirstOffseason"
+	page.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var halves := BoxContainer.new()
+	halves.vertical = not _wide
+	halves.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	halves.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	halves.add_theme_constant_override("separation", 0)
+	var stage := UiParts.ClubStage.new(_club, _wide)
+	halves.add_child(stage)
+	var room := MarginContainer.new()
+	room.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	room.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	for side in ["left", "top", "right", "bottom"]:
+		room.add_theme_constant_override("margin_" + side, UiKit.Space.APART if big else (UiKit.Space.GUTTER if _pc else UiKit.Space.COLUMN))
+	halves.add_child(room)
+	var said := UiKit.vbox(UiKit.Space.LOOSE if big else UiKit.Space.ROOM)
+	var fs := UiKit.HERO if big else UiKit.RATING
+	var open_l := UiKit.lbl("Trades and free agency are open" if agents else "The trade period is open", fs, UiKit.TEXT, true)
+	open_l.add_theme_font_override("font", UiKit.DISPLAY)
+	UiKit.shade(open_l, fs)
+	said.add_child(open_l)
+	var points := ["Every club can trade players and picks.",
+			"Every club can sign free agents, the players delisted this year among them."] if agents \
+			else ["Every club can trade players and picks, and sign the players delisted this year."]
+	points.append("They close when the National Draft starts." if not legacy
+			else "They close when the %d season starts. There is no National Draft before it." % GameState.season_year)
+	for words in points:
+		said.add_child(UiParts.point(UiKit.lbl(str(words), UiKit.NAME if big else UiKit.BODY, UiKit.TEXT)))
 	# Your challenge, said here too: free agency is where a Rebuild's rule bites.
 	var rule := Challenge.stated_line(GameState) if Challenge.kind(GameState) in ["youth", "rebuild"] else ""
 	if rule != "":
-		var said := UiKit.lbl(rule, UiKit.SMALL, UiKit.EMPH)
-		said.name = "ChallengeRule"
-		said.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		v.add_child(said)
-	var trades := UiKit.btn("Trades & Contracts", UiKit.NAME)
+		var rule_l := UiKit.lbl(rule, UiKit.NAME if big else UiKit.BODY, UiKit.TEXT, true)
+		rule_l.name = "ChallengeRule"
+		said.add_child(UiParts.point(rule_l))
+	var trades := UiParts.link_row("Trades & Contracts", "Trade, sign and re-sign before they close." if agents
+			else "Trade and re-sign before it closes.")
 	trades.name = "FirstOffseasonTrades"
-	trades.custom_minimum_size = Vector2(0, 48)
 	trades.pressed.connect(func() -> void: Router.go("offseason"))
-	v.add_child(trades)
-	var start_text := "Start the %d season" % GameState.season_year if legacy else "Start the draft"
-	var start := UiKit.btn(start_text, UiKit.NAME, true)
+	var start := UiKit.btn("Start the %d season" % GameState.season_year if legacy else "Start the draft", UiKit.NAME, true)
 	start.name = "FirstOffseasonStart"
 	start.custom_minimum_size = Vector2(0, 48)
 	start.pressed.connect(_end_first_offseason)
-	v.add_child(start)
+	UiKit.feel(start, "main")
+	# A phone on its side has the two ways on beside each other.
+	var acts: BoxContainer = UiKit.hbox(UiKit.Space.PAD) if _wide and not _pc else UiKit.vbox(UiKit.Space.PAD)
+	for b: Control in [trades, start]:
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		acts.add_child(b)
+	if _wide:
+		stage.size_flags_stretch_ratio = FIRST_STAGE if _pc else FIRST_STAGE_LOW
+		page.custom_minimum_size.x = minf(FIRST_W, _usable_size().x - 2.0 * UiKit.Space.COLUMN)
+		page.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		page.add_child(halves)
+		var col := UiKit.vbox(UiKit.Space.LOOSE)
+		room.add_child(col)
+		col.add_child(UiKit.scroll(said))
+		col.add_child(acts)
+		_root.add_child(page)
+	else:
+		stage.custom_minimum_size.y = FIRST_LEAST
+		room.add_child(said)
+		page.add_child(UiKit.scroll(halves))
+		_root.add_child(page)
+		_root.add_child(acts)
+
+
+## The first off-season: the height from which its words are at their largest, the widest it
+## stands, our stripes against the words beside them (on a phone on its side too), and the least
+## they are tall over them.
+const FIRST_TALL := 640.0
+const FIRST_W := 1280.0
+const FIRST_STAGE := 0.62
+const FIRST_STAGE_LOW := 0.44
+const FIRST_LEAST := 168.0
+
+
+## A panel in a club's colour as a sheet has it: our edge along its top, the club's wash
+## fading down it.
+static func _washed(code: String) -> PanelContainer:
+	var p := PanelContainer.new()
+	var face := UiKit.style(UiKit.PANEL, 0, 0)
+	face.set_border_width_all(0)
+	face.border_width_top = UiKit.SHEET_EDGE
+	face.border_color = UiKit.label_ink()
+	p.add_theme_stylebox_override("panel", face)
+	var lead := UiKit.club_wash(code)
+	p.draw.connect(func() -> void:
+		var top := Color(lead, float(UiKit.TINT_SHARE["sheet"]))
+		var none := Color(lead, 0.0)
+		var h := minf(p.size.y * 0.5, 220.0)
+		p.draw_polygon(PackedVector2Array([Vector2(0, UiKit.SHEET_EDGE), Vector2(p.size.x, UiKit.SHEET_EDGE),
+				Vector2(p.size.x, h), Vector2(0, h)]), PackedColorArray([top, top, none, none])))
+	return p
+
+
+## A club's guernsey as big as its room lets it be, up to `most`, in the middle of it.
+class BigGuernsey extends Control:
+	var _most := 0.0
+	var _crest: Control
+
+	func _init(code: String, least: float, most: float) -> void:
+		name = "BigGuernsey"
+		_most = maxf(least, most)
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		custom_minimum_size = Vector2(least, least)
+		size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		size_flags_vertical = Control.SIZE_EXPAND_FILL
+		_crest = UiKit.club_marker(code, least)
+		add_child(_crest)
+		resized.connect(_place)
+
+	func _place() -> void:
+		var s := floorf(clampf(minf(size.x, size.y), custom_minimum_size.y, _most))
+		_crest.custom_minimum_size = Vector2(s, s)
+		_crest.size = Vector2(s, s)
+		_crest.position = ((size - _crest.size) / 2.0).floor()
 
 
 ## Start on the first off-season: through a loading screen when there is a draft.
@@ -779,53 +1314,40 @@ func _close_first_offseason() -> void:
 # ---------------------------------------------------------------------------
 # Persistent summary and responsive workspace
 # ---------------------------------------------------------------------------
-## The board: the first off-season while it is open; else the header, live
-## board, pool, activity and footer (the PC layout on a PC).
+## The board: the first off-season while it is open; else the title bar, the live
+## board, the pages (Prospects, Picks, My list, Order) and the foot (its own layout
+## on a PC).
 func _show_board() -> void:
 	_search_timer.stop()
+	_apply_margins()   # Choose your club has none
+	_root.add_theme_constant_override("separation", UiKit.Space.CLOSE)   # nor any gaps
 	UiKit.clear(_root)
 	if GameState.first_offseason == 1:
 		_show_first_offseason()
 		return
 	_board = null
 	_your_pick = null
+	_spots_line = null
 	_recent_box = null
+	_run_box = null
+	_run_key = ""
+	_board_club = ""
 	_why_box = null
 	_role_labels.clear()
 	_role_buttons.clear()
 	_need_labels.clear()
 	_pc_side = null
 	_pc_card = null
-	_pc_latest = null
-	_pc_reason = null
-	_pc_dot = null
 	if _pc:
 		_show_board_pc()
 		return
 	if _short:
 		_root.add_child(_compact_header())
 	else:
-		if _draft.intake_mode:
-			_root.add_child(_header("%d National Draft" % GameState.season_year,
-					"Lowest on the ladder picks first."))
-		else:
-			var sub := "%d  /  %d clubs  /  Snake draft" % [
-					GameState.season_year, _draft.clubs.size()]
-			_root.add_child(_header("League draft", sub))
+		_root.add_child(_board_bar())
 		_board = _live_board()
 		_root.add_child(_board)
-		if _draft.intake_mode:
-			var fam := UiKit.lbl(TeamFamiliarity.draft_line(), UiKit.SECONDARY, UiKit.TEXT)
-			fam.name = "DraftFamiliarity"
-			fam.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			_root.add_child(fam)
-	# Your challenge, said on the board where it bites.
-	var rule := Challenge.stated_line(GameState) if Challenge.kind(GameState) in ["youth", "rebuild"] else ""
-	if rule != "":
-		var said := UiKit.lbl(rule, UiKit.SMALL, UiKit.EMPH)
-		said.name = "ChallengeRule"
-		said.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		_root.add_child(said)
+	_challenge_line(_root)
 	if _short:
 		# No board on a short landscape screen: the reason line sits under the header.
 		_why_box = UiKit.vbox(0)
@@ -833,7 +1355,7 @@ func _show_board() -> void:
 		_why_box.visible = false
 		_root.add_child(_why_box)
 
-	_main_tabs = UiKit.hbox(UiKit.Space.THIN)
+	_main_tabs = UiKit.hbox(0)
 	_main_tabs.visible = not _wide
 	_root.add_child(_main_tabs)
 	var body := UiKit.hbox(UiKit.Space.PAD)
@@ -856,19 +1378,48 @@ func _show_board() -> void:
 	_update_visibility()
 
 
+## Your challenge, said on the board where it bites (Youth only, Rebuild).
+func _challenge_line(into: Control) -> void:
+	var rule := Challenge.stated_line(GameState) if Challenge.kind(GameState) in ["youth", "rebuild"] else ""
+	if rule == "":
+		return
+	var said := UiKit.lbl(rule, UiKit.SECONDARY, UiKit.TEXT)
+	said.name = "ChallengeRule"
+	into.add_child(said)
+
+
 # ---------------------------------------------------------------------------
-# The PC layout (row 171, board A "one-line rows + his card"; director,
-# 2026-11-26: "every sheet gets a wide layout", "No scrolling: split a screen
-# into stages instead"). 1280 units wide: the pool, the card of the player you
-# picked out and the pick log side by side. 960: the pool and the card, and
-# the picks so far as a second stage across the whole width. Lists turn pages.
+# The PC layout (row 171; director, 2026-11-26: "every sheet gets a wide layout",
+# "No scrolling: split a screen into stages instead"). 1280 units wide: the picks so
+# far, the prospects as a table and the page of the one picked out, side by side. 960:
+# the prospects and the picks are pages of one column, his page stays beside them.
+# Lists turn pages.
 # ---------------------------------------------------------------------------
 ## The paged list the PC layout uses.
 const PagedRows := preload("res://scripts/ui/PagedRows.gd")
-## A PC pool row's height.
-const PC_ROW := 26.0
-## Narrower than this (in units) the PC layout splits into two stages.
+## The pieces the draft room's screens share.
+const Parts := preload("res://scripts/ui/DraftParts.gd")
+## Narrower than this (in units) the PC layout has the prospects and the picks as pages of
+## one column.
 const PC_SMALL_W := 1100.0
+## How wide the picks' column is.
+const PC_LOG_W := 272.0
+## How wide the page of the prospect picked out is.
+const PC_PAGE_W := 348.0
+## The same on a small PC.
+const PC_PAGE_SMALL_W := 332.0
+## How wide the clock's words are on the live board.
+const PC_CLOCK_W := 296.0
+## The same on a small PC.
+const PC_CLOCK_SMALL_W := 226.0
+## How wide a prospect's sheet is on a PC, in two columns.
+const PC_SHEET_W := 900.0
+## The same for a man who has played, with every rating on it.
+const PC_SHEET_KNOWN_W := 1080.0
+## A sheet on a small PC, which is lower: in three.
+const PC_SHEET_SMALL_W := 936.0
+## The same on a wide one at the larger text.
+const PC_SHEET_BIG_W := 1240.0
 ## True in the PC layout.
 var _pc := false
 ## True on a PC narrower than PC_SMALL_W: two stages.
@@ -879,16 +1430,11 @@ var _pc_sel := ""              # the player on the card
 var _pc_side: VBoxContainer
 ## The PC card of the chosen player.
 var _pc_card: VBoxContainer
-## The latest picks under the card on a small PC.
-var _pc_latest: Container      # 960: the latest picks under the card
 ## The pool's Previous button.
 var _pc_prev: Button
 ## The pool's Next button.
 var _pc_next: Button
-## The footer's second line: why a button waits, or what to do.
-var _pc_reason: Label          # the footer's second line: why, or what to do
-## The dot between the round and your next pick on the clock strip.
-var _pc_dot: Label
+
 ## How many entries the pick log has in all.
 var _history_total := 0        # pick log entries in all, built or not
 ## The chosen pool row's style.
@@ -909,380 +1455,195 @@ func _pc_fit_window() -> void:
 		_root.queue_sort()   # the rows keep the tall room otherwise, Pass off the foot of it
 
 
-## The PC board: header, clock strip, pool, card and activity side by side,
-## and the footer.
+## The PC board: the title bar and the live board across the window; under them the picks
+## (or our list, or the order), the prospects, and the page of the one picked out over the
+## pick's buttons. On a small PC the first two take turns in one column, their pages in the
+## title bar.
 func _show_board_pc() -> void:
 	# A room grows to its contents and never shrinks back: the club chooser, and
 	# the board's first layout before its text knows its width, leave it
 	# thousands of units tall. The PC board fits the window, so the room snaps
 	# back now and again on the frame after each refresh, once the layout has settled.
 	_margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_root.add_theme_constant_override("separation", 8)
-	if _draft.intake_mode:
-		_root.add_child(_pc_header("%d National Draft" % GameState.season_year,
-				"Lowest on the ladder picks first."))
-	else:
-		_root.add_child(_pc_header("League draft", "%d  /  %d clubs  /  Snake draft" % [
-				GameState.season_year, _draft.clubs.size()]))
-	_board = _pc_clock()
+	var bar := _board_bar()
+	_root.add_child(bar)
+	_main_tabs = UiKit.hbox(0)
+	_main_tabs.visible = _pc_small
+	bar.add_child(_main_tabs)
+	bar.move_child(_main_tabs, 2)
+	if _pc_small:
+		Parts.title_left(bar)
+	_board = _live_board()
 	_root.add_child(_board)
-	_why_box = UiKit.vbox(0)
-	_why_box.name = "RivalWhy"
-	_why_box.visible = false
-	_root.add_child(_why_box)
-	if _draft.intake_mode:
-		var fam := UiKit.lbl(TeamFamiliarity.draft_line(), UiKit.SMALL, UiKit.TEXT)
-		fam.name = "DraftFamiliarity"
-		fam.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		_root.add_child(fam)
-	var rule := Challenge.stated_line(GameState) if Challenge.kind(GameState) in ["youth", "rebuild"] else ""
-	if rule != "":
-		var said := UiKit.lbl(rule, UiKit.SMALL, UiKit.EMPH)
-		said.name = "ChallengeRule"
-		said.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		_root.add_child(said)
-	var body := UiKit.hbox(24)
+	_challenge_line(_root)
+	var body := UiKit.hbox(UiKit.Space.PAD)
 	body.name = "DraftWorkspace"
 	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_root.add_child(body)
-	var left := UiKit.vbox(8)
-	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	left.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	body.add_child(left)
-	_main_tabs = UiKit.hbox(6)
-	_main_tabs.visible = _pc_small
-	left.add_child(_main_tabs)
-	_pool_panel = _pc_pool()
-	left.add_child(_pool_panel)
-	_pc_side = UiKit.vbox(12)
-	_pc_side.name = "DraftSide"
-	_pc_side.custom_minimum_size.x = 330 if _pc_small else 400
-	_pc_side.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	body.add_child(_pc_side)
-	_pc_card = UiKit.vbox(4)
-	_pc_card.name = "DraftCard"
-	_pc_side.add_child(_pc_card)
 	_activity_panel = _build_activity()
-	_activity_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_activity_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	if _pc_small:
-		left.add_child(_activity_panel)
-		_pc_side.add_child(_pc_latest_box())
+		_activity_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	else:
-		_pc_side.add_child(_activity_panel)
-	_root.add_child(_pc_footer())
+		_activity_panel.custom_minimum_size.x = PC_LOG_W
+	body.add_child(_activity_panel)
+	_pool_panel = _pc_pool()
+	body.add_child(_pool_panel)
+	_pc_side = UiKit.vbox(UiKit.GAP)
+	_pc_side.name = "DraftSide"
+	_pc_side.custom_minimum_size.x = PC_PAGE_SMALL_W if _pc_small else PC_PAGE_W
+	_pc_side.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	body.add_child(_pc_side)
+	var page := UiKit.panel(UiKit.PANEL, UiKit.Space.ROOM)
+	page.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_pc_side.add_child(page)
+	_pc_card = UiKit.vbox(UiKit.Space.ROOM)
+	_pc_card.name = "DraftCard"
+	page.add_child(_pc_card)
+	_pc_side.add_child(_footer())
 	_refresh()
 	_update_visibility()
 
 
-## The PC header: back, title and subtitle, and the Combine button.
-func _pc_header(title_text: String, sub: String) -> Control:
-	var h := UiKit.hbox(12)
-	var back := UiKit.btn("‹", UiKit.GLYPH)
-	back.name = "BackToMenu"
-	back.custom_minimum_size = Vector2(40, 40)
-	back.tooltip_text = "Back to the menu. The draft waits for you to come back."
-	back.pressed.connect(back_to_menu)
-	h.add_child(back)
-	var v := UiKit.vbox(0)
-	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	v.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	h.add_child(v)
-	v.add_child(UiKit.heading(title_text, UiKit.H1))
-	var sub_l := UiKit.lbl(sub, UiKit.SMALL, UiKit.TEXT)
-	sub_l.name = "DraftSubtitle"
-	sub_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	v.add_child(sub_l)
-	if _draft.intake_mode:
-		var c := _combine_button()
-		c.custom_minimum_size = Vector2(0, 40)
-		_pad_sides(c, 20)
-		h.add_child(c)
-	return h
-
-
-## The clock as one strip: the guernsey, "Pick 16: Melbourne", the round, your
-## next pick and the prospects left. A click opens the picks so far.
-func _pc_clock() -> PanelContainer:
-	var p := PanelContainer.new()
-	var sb := UiKit.style(UiKit.PANEL, 8, 4)
-	sb.content_margin_top = 4
-	sb.content_margin_bottom = 4
-	p.add_theme_stylebox_override("panel", sb)
-	p.name = "LiveBoard"
-	p.mouse_filter = Control.MOUSE_FILTER_STOP
-	p.tooltip_text = "Tap to see every club's selections."
-	p.gui_input.connect(_on_board_input)
-	var col := UiKit.vbox(2)
-	p.add_child(col)
-	var top := UiKit.hbox(10)
-	top.name = "OnTheClock"
-	col.add_child(top)
-	top.add_child(_stage())
-	_status = UiKit.line("", UiKit.BODY, UiKit.TEXT, true)
-	_status.name = "DraftStatus"
-	_status.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	top.add_child(_status)
-	_round_info = UiKit.line("", UiKit.SMALL, UiKit.TEXT)
-	_round_info.name = "ClockRound"
-	_round_info.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	top.add_child(_round_info)
-	_pc_dot = UiKit.line("·", UiKit.SMALL, UiKit.MUTED)
-	_pc_dot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	top.add_child(_pc_dot)
-	_your_pick = UiKit.lbl("", UiKit.SMALL, UiKit.EMPH, true)
-	_your_pick.name = "YourNextPick"
-	_your_pick.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_your_pick.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_your_pick.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	top.add_child(_your_pick)
-	_cap = UiKit.line("", UiKit.SMALL, UiKit.TEXT, true)
-	_cap.name = "SalaryCap"
-	_cap.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_cap.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	top.add_child(_cap)
-	_passed_line = UiKit.lbl("", UiKit.SMALL, UiKit.BAD, true)
-	_passed_line.name = "YourPicksPassed"
-	_passed_line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_passed_line.visible = false
-	col.add_child(_passed_line)
-	_ignore_mouse(col)
-	return p
-
-
-## The PC pool: position filters, search and sort, paged rows and the pager.
+## The PC pool: the filters, then the prospects as a table with its captions, whose pages
+## turn from the line under it.
 func _pc_pool() -> PanelContainer:
-	var panel := PanelContainer.new()
-	panel.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+	var panel := UiKit.panel(UiKit.PANEL, UiKit.Space.ROOM)
 	panel.name = "DraftPool"
 	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	var v := UiKit.vbox(6)
+	var v := UiKit.vbox(UiKit.Space.CLOSE)
 	panel.add_child(v)
-	if not _pc_small:
-		v.add_child(UiKit.heading("Draft pool", UiKit.H2))
-	_pool_total = UiKit.line("", 12, UiKit.MUTED)
-	_pool_total.visible = false
-	v.add_child(_pool_total)
-	v.add_child(_pc_filters())
-	_refresh_role_tabs()
-	var search_row := UiKit.hbox(8)
-	v.add_child(search_row)
-	_search_field = UiKit.search_field(_search)
-	_search_field.name = "PlayerSearch"
-	var col_w := _usable_size().x - 32.0 - (330.0 if _pc_small else 400.0) - 24.0
-	_search_field.custom_minimum_size = Vector2(minf(320.0, col_w * 0.55), 32)
-	_search_field.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	UiKit.set_font_size(_search_field, UiKit.BODY)
-	for st in ["normal", "focus"]:
-		var sb := UiKit.style(UiKit.INK, 8, 4, UiKit.MUTED if st == "focus" else UiKit.LINE)
-		sb.content_margin_top = 4
-		sb.content_margin_bottom = 4
-		_search_field.add_theme_stylebox_override(st, sb)
-	_search_field.text_changed.connect(func(text: String):
-		_search = text
-		_shown = PAGE_SIZE
-		_search_timer.start())
-	search_row.add_child(_search_field)
-	var sort := _sort_picker()
-	sort.custom_minimum_size = Vector2(170, 32)
-	sort.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	search_row.add_child(sort)
+	v.add_child(_filters())
+	var table := UiKit.vbox(UiKit.Space.HAIR)
+	table.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	v.add_child(table)
+	table.add_child(_pc_captions())
 	var rows := PagedRows.new()
 	rows.name = "PlayerRows"
 	rows.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	rows.paged.connect(_pc_pool_paged)
-	v.add_child(rows)
+	table.add_child(rows)
 	_board_box = rows
-	var pager := UiKit.hbox(8)
+	var pager := UiKit.hbox(UiKit.GAP)
 	pager.name = "PoolPager"
-	pager.custom_minimum_size.y = 30
+	pager.custom_minimum_size.y = Parts.PAGER
 	v.add_child(pager)
-	_board_info = UiKit.lbl("", UiKit.SMALL, UiKit.MUTED)
-	_board_info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	if _low_page():
+		# The filters' row has no room for it at the larger text.
+		var sort := _sort_picker()
+		sort.custom_minimum_size = Vector2(_widest(_sort_options().map(func(o): return o[1]), UiKit.CHOICE) + 52.0, Parts.PAGER)
+		sort.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		sort.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		pager.add_child(sort)
+	_board_info = UiKit.ellipsis("", UiKit.SECONDARY, UiKit.MUTED)
 	_board_info.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	pager.add_child(_board_info)
-	_pc_prev = _pc_link("‹ Previous")
-	_pc_prev.name = "PoolPrev"
+	_pc_prev = Parts.turn("Previous", "PoolPrev")
 	_pc_prev.pressed.connect(func(): (_board_box as PagedRows).prev_page())
 	pager.add_child(_pc_prev)
-	_pc_next = _pc_link("Next ›")
-	_pc_next.name = "PoolNext"
+	_pc_next = Parts.turn("Next", "PoolNext")
 	_pc_next.pressed.connect(_pc_pool_next)
 	pager.add_child(_pc_next)
 	_board_scroll = null
 	return panel
 
 
-## All, then a button per position sized to its words: "DEF 12  light".
-func _pc_filters() -> Control:
-	var h := UiKit.hbox(6)
-	h.name = "PositionFilters"
-	_all_button = UiKit.btn("All", UiKit.SMALL)
-	_all_button.name = "Filter_ALL"
-	_all_button.custom_minimum_size = Vector2(44, 32)
-	_all_button.tooltip_text = "Show every position."
-	_all_button.pressed.connect(_set_role.bind(""))
-	h.add_child(_all_button)
-	for role in ROLES:
-		var b := UiKit.btn("", UiKit.SMALL)
-		b.name = "Position_" + role
-		_role_buttons[role] = b
-		b.custom_minimum_size = Vector2(0, 32)
-		var inner := UiKit.hbox(8)
-		inner.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		inner.alignment = BoxContainer.ALIGNMENT_CENTER
-		b.add_child(inner)
-		var count_label := UiKit.line("", UiKit.SMALL, UiKit.ROLE_COLOUR[role], true)
-		count_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		inner.add_child(count_label)
-		_role_labels[role] = count_label
-		var need := UiKit.line("", UiKit.SMALL, UiKit.MUTED)
-		need.name = "Need_" + role
-		need.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		inner.add_child(need)
-		_need_labels[role] = need
-		b.tooltip_text = "Tap to show only %s; tap again for all." % str(UiKit.ROLE_LABEL[role]).to_lower()
-		_ignore_mouse(inner)
-		inner.minimum_size_changed.connect(func():
-			b.custom_minimum_size.x = inner.get_combined_minimum_size().x + 24.0)
-		b.pressed.connect(func(): _set_role("" if _role == role else role))
-		h.add_child(b)
+## The table's columns: his positions, his age and his price (League draft), a rating.
+const PC_TAG_W := 66
+## His age's column.
+const PC_AGE_W := 30
+## The price's column.
+const PC_PRICE_W := 58
+## A rating's column.
+const PC_READ_W := 56
+
+
+## The words over the table's figures.
+func _pc_captions() -> HBoxContainer:
+	var h := UiKit.hbox(UiKit.GAP)
+	h.name = "PoolCaptions"
+	var lead := Control.new()
+	lead.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	h.add_child(lead)
+	if not _draft.intake_mode:
+		h.add_child(Parts.cell("Age", UiKit.FINE, UiKit.MUTED, false, PC_AGE_W, true))
+		h.add_child(Parts.cell("Price", UiKit.FINE, UiKit.MUTED, false, PC_PRICE_W, true))
+	h.add_child(Parts.cell("OVR", UiKit.FINE, UiKit.MUTED, false, PC_READ_W, true))
+	h.add_child(Parts.cell("POT", UiKit.FINE, UiKit.MUTED, false, PC_READ_W, true))
+	h.add_child(UiKit.spacer(0))
 	return h
 
 
-## What a pool row and the card say of him: age, the read of his OVR and POT
-## (a range while your scouts only have a read), where from and his price.
-func _pc_facts(p: Dictionary) -> Dictionary:
-	var out := {"age": "", "ovr": "", "pot": "", "where": "", "price": "", "word": ""}
-	if float(p.get("age", 0.0)) > 0.0:
-		out["age"] = "%d yo" % int(p["age"])
-	var ovr := ""
-	var pot := ""
-	if bool(p.get("projected", false)):
-		var where := str(p.get("draft_team", p["club"]))
-		if InternationalProspects.is_international(p):
-			where = "%s, %s" % [where, str(p.get("draft_state", ""))]
-		out["where"] = where
-		if _draft.intake_mode:
-			var scout := DraftScouting.projection(p, _club, _draft.seed, _draft.scouting_mult_for(_club))
-			ovr = DraftScouting.range_text(scout["overall"])
-			pot = DraftScouting.range_text(scout["potential"])
-			out["word"] = "scouted"
-		else:
-			var proj_view := _draft.user_view(p)
-			if bool(proj_view["scouted"]):
-				ovr = DraftScouting.range_text(proj_view["overall"])
-				pot = DraftScouting.range_text(proj_view["potential"])
-			else:
-				ovr = "%d" % int(Rating.ovr(p))
-				pot = "%d" % int(p.get("potential", Rating.ovr(p)))
-			out["word"] = "projected"
-	else:
-		out["where"] = GameDB.club_short(str(p["club"]))
-		var view := _draft.user_view(p)
-		if bool(view["scouted"]):
-			ovr = DraftScouting.range_text(view["overall"])
-			pot = DraftScouting.range_text(view["potential"])
-		else:
-			ovr = "%d" % int(Rating.ovr(p))
-			pot = "%d" % int(p.get("potential", Rating.ovr(p)))
-		out["price"] = Contracts.money(_draft.price(p))
-	out["ovr"] = ovr + " OVR"
-	out["pot"] = pot + " POT"
-	return out
-
-
-## A fixed-width cell in a PC row.
-func _pc_cell(text: String, fs: int, colour: Color, bold: bool, w: float) -> Label:
-	var l := UiKit.line(text, fs, colour, bold)
-	l.custom_minimum_size.x = w
-	l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	return l
-
-
-## A pool row on one line (board A): role, name, age, OVR, POT and, at 1280,
-## where from and his type, then his fit. A click puts him on the card; the
-## card's button drafts him.
+## A prospect's line in the table: his positions, his name (with "Suits us", the star of
+## the scouting list, and the guernsey of a club with a tie to him), what kind of player he
+## is and how tall (his age and his price in the League draft), his OVR and POT. A tap
+## puts him on the page beside it, whose button picks him.
 func _pc_player_row(p: Dictionary) -> Control:
 	var id := str(p["id"])
+	var f := _facts_of(p)
 	var row := PanelContainer.new()
 	row.name = "Player_" + id
 	row.mouse_filter = Control.MOUSE_FILTER_PASS
 	row.add_theme_stylebox_override("panel", _pc_row_style(id == _pc_sel))
-	var inspect := Button.new()
-	inspect.name = "Inspect_" + id
-	inspect.flat = true
-	inspect.focus_mode = Control.FOCUS_NONE
-	inspect.mouse_filter = Control.MOUSE_FILTER_PASS
-	inspect.custom_minimum_size.y = PC_ROW
+	var made := Parts.row_button("Inspect_" + id, _pc_pick_row.bind(id))
+	var inspect: Button = made[0]
 	inspect.tooltip_text = GameDB.player_display_name(p)
-	inspect.pressed.connect(_pc_pick_row.bind(id))
 	row.add_child(inspect)
-	var h := UiKit.hbox(0)
-	h.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	inspect.add_child(h)
-	var f := _pc_facts(p)
-	var role := str(p["role"])
-	h.add_child(_pc_cell(Ratings.role_tag(p), UiKit.SMALL, UiKit.ROLE_COLOUR.get(role, UiKit.TEXT), true, 62))
-	var name_l := UiKit.ellipsis(GameDB.player_display_name(p), UiKit.BODY, UiKit.TEXT, true)
-	name_l.custom_minimum_size.x = 138
-	if not _pc_small:
-		name_l.size_flags_horizontal = Control.SIZE_FILL
+	var h: HBoxContainer = made[1]
+	h.add_child(Parts.cell(Ratings.role_tag(p), UiKit.SECONDARY, Parts.role_ink(p), true, PC_TAG_W))
+	var who := UiKit.hbox(UiKit.Space.CLOSE)
+	who.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	who.size_flags_stretch_ratio = 1.0 if UiKit.text_scale > 1.2 else 1.35
+	h.add_child(who)
+	var name_l := UiKit.person_line(GameDB.player_display_name(p), UiKit.BODY)
+	name_l.name = "PlayerName"
 	name_l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	h.add_child(name_l)
-	h.add_child(_pc_cell(str(f["age"]), UiKit.SMALL, UiKit.TEXT, false, 44))
-	h.add_child(_pc_cell(str(f["ovr"]), UiKit.SMALL, UiKit.TEXT, true, 74))
-	h.add_child(_pc_cell(str(f["pot"]), UiKit.SMALL, UiKit.TEXT, false, 72))
-	if not _pc_small:
-		var kind: PackedStringArray = []
-		if str(f["price"]) != "":
-			kind.append(str(f["price"]))
-		kind.append(str(f["where"]))
-		if _tie_word(p) != "":
-			kind.append(_tie_word(p))
-		kind.append(PlayerProfile.player_type(_draft.scouted_copy(p)))
-		var kind_l := UiKit.ellipsis(" · ".join(kind), UiKit.SMALL, UiKit.MUTED)
-		kind_l.name = "Kind_" + id
-		kind_l.custom_minimum_size.x = 120
-		kind_l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		h.add_child(kind_l)
-		var fits := _fit_of(p)
-		var push: Control
-		if not fits.is_empty():
-			var m: Dictionary = fits[0]
-			push = _pc_cell(str(m["text"]), UiKit.SMALL, _fit_colour(), true, 200)
-			push.name = "Fit_%s_%s" % [id, str(m["arch"])]
-		else:
-			push = Control.new()
-			push.custom_minimum_size.x = 200
-		h.add_child(push)
+	who.add_child(name_l)
+	var fit := _fit_label(p)
+	if fit != null:
+		who.add_child(fit)
+	if ScoutingList.has(GameState, id):
+		who.add_child(Parts.Star.new())
+	if not _draft.has(id) and _tie_word(p) != "":
+		var tie := UiKit.club_marker(str((_draft.bid_ties[id] as Dictionary)["club"]), 24.0)
+		tie.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		tie.tooltip_text = _tie_word(p)
+		who.add_child(tie)
 	var own := OwnProspect.tag(p)
 	if own != "":
-		var own_l := _pc_cell(own, UiKit.SMALL, UiKit.EMPH, true, 0)
+		var own_l := UiKit.line(own, UiKit.SECONDARY, UiKit.TEXT, true)
 		own_l.name = "Own_" + id
-		h.add_child(own_l)
+		who.add_child(own_l)
+	var kind := UiKit.facts_line(PackedStringArray([str(f["type"])] + ([str(f["height"])] if _draft.intake_mode else [])),
+			UiKit.SECONDARY, UiKit.TEXT)
+	kind.name = "Kind_" + id
+	kind.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	# At the largest text the League draft's figures leave it no room: his page beside says it.
+	kind.visible = _draft.intake_mode or UiKit.text_scale < 1.2
+	h.add_child(kind)
+	if not _draft.intake_mode:
+		h.add_child(Parts.cell(str(f["age"]).replace(" yo", ""), UiKit.SECONDARY, UiKit.TEXT, false, PC_AGE_W, true))
+		h.add_child(Parts.cell(str(f["price"]) if str(f["price"]) != "" else "-", UiKit.SECONDARY, UiKit.TEXT, false, PC_PRICE_W, true))
+	h.add_child(Parts.cell(str(f["ovr"]), UiKit.BODY, UiKit.TEXT, true, PC_READ_W, true))
+	h.add_child(Parts.cell(str(f["pot"]), UiKit.BODY, UiKit.TEXT, false, PC_READ_W, true))
 	_ignore_mouse(h)
 	return row
 
 
-## A PC pool row's style, chosen or not.
+## A PC pool row's style: a rule under it; the one whose page is open raised, with your
+## club's colour down its edge.
 func _pc_row_style(selected: bool) -> StyleBoxFlat:
 	if _pc_row_on == null:
-		_pc_row_on = StyleBoxFlat.new()
-		_pc_row_on.bg_color = UiKit.PANEL_ALT
-		_pc_row_on.set_border_width_all(1)
-		_pc_row_on.border_color = UiKit.TEXT
-		_pc_row_on.set_corner_radius_all(3)
-		_pc_row_off = StyleBoxFlat.new()
-		_pc_row_off.bg_color = Color.TRANSPARENT
-		_pc_row_off.border_width_bottom = 1
-		_pc_row_off.border_color = UiKit.LINE
+		_pc_row_off = UiKit.line_row(false)
+		_pc_row_on = UiKit.line_row(false)
+		_pc_row_on.bg_color = UiKit.SURFACE
+		_pc_row_on.border_width_bottom = 0
+		_pc_row_on.border_width_left = 4
+		_pc_row_on.border_color = UiKit.label_ink()
 		for sb in [_pc_row_on, _pc_row_off]:
-			sb.content_margin_left = 6
-			sb.content_margin_right = 6
-			sb.content_margin_top = 0
-			sb.content_margin_bottom = 0
+			for side in [SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM]:
+				(sb as StyleBoxFlat).set_content_margin(side, 0.0)
 	return _pc_row_on if selected else _pc_row_off
 
 
@@ -1329,7 +1690,7 @@ func _pc_pool_paged() -> void:
 	var box := _board_box as PagedRows
 	_refresh_pool_info()
 	var left := _pool_rows_n + _hidden_in_filter() - (box.first + box.shown)
-	_pc_next.text = "Next %d ›" % mini(maxi(box.shown, 1), maxi(left, 0))
+	_pc_next.text = "Next %d" % mini(maxi(box.shown, 1), maxi(left, 0))
 	_pc_next.visible = left > 0
 	_pc_prev.visible = box.first > 0
 	_pc_sync_sel()
@@ -1349,226 +1710,95 @@ func _pc_pool_next() -> void:
 		box.next_page(true)
 
 
-## The pool's page line: the position, search and sort, then the rows shown of all.
+## The pool's page line: the position, the search and the sort (which its own picker says beside
+## them at the larger text on a small PC), then the rows shown of all.
 func _pc_page_words(n: int, sort_label: String) -> String:
-	var lead := sort_label.left(1).to_upper() + sort_label.substr(1)
-	if _search.strip_edges() != "":
-		lead = "\"%s\"  ·  %s" % [_search.strip_edges(), lead]
+	var said := PackedStringArray()
 	if not _role.is_empty():
-		lead = "%s  ·  %s" % [_role, lead]
+		said.append(_role)
+	if _search.strip_edges() != "":
+		said.append("\"%s\"" % _search.strip_edges())
+	if not _low_page():
+		said.append(sort_label.left(1).to_upper() + sort_label.substr(1))
 	var box := _board_box as PagedRows
 	if n > 0 and box != null and box.shown > 0:
-		return "%s  ·  %d-%d of %d" % [lead, box.first + 1, mini(box.first + box.shown, n), n]
-	return lead
+		said.append("%d-%d of %d" % [box.first + 1, mini(box.first + box.shown, n), n])
+	return "  ·  ".join(said)
 
 
-## His card: name, the facts that decide a pick, how he plays, his fit, and
-## the button that drafts him.
+## The page of the prospect picked out in the table: who he is and the read of him, then as
+## much of his sheet as the column holds, what matters most first; and the button that picks
+## him, beside the one that opens the whole sheet.
 func _pc_card_refresh() -> void:
 	if not is_instance_valid(_pc_card):
 		return
 	UiKit.clear(_pc_card)
-	var rule := ColorRect.new()
-	rule.color = UiKit.LINE
-	rule.custom_minimum_size.y = 1
-	rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_pc_card.add_child(rule)
+	var page := _pc_card.get_parent() as PanelContainer
 	var p := _player_by_id(_pc_sel) if _pc_sel != "" else {}
 	if p.is_empty():
-		_pc_card.add_child(UiKit.lbl("No player selected.", UiKit.SMALL, UiKit.MUTED))
+		page.add_theme_stylebox_override("panel", UiKit.card_box(Color.TRANSPARENT, UiKit.Space.ROOM, UiKit.PANEL))
+		_pc_card.add_child(UiKit.lbl("Nobody picked out. Tap a player to see him here.", UiKit.BODY, UiKit.MUTED))
 		return
 	var id := str(p["id"])
-	var name_l := UiKit.name_label(GameDB.player_display_name(p), UiKit.H1, UiKit.TEXT)
-	name_l.name = "CardName"
-	name_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_pc_card.add_child(name_l)
-	var f := _pc_facts(p)
-	var line := UiKit.hbox(8)
-	_pc_card.add_child(line)
-	var role := str(p["role"])
-	var role_l := UiKit.line(Ratings.role_tag(p), UiKit.SMALL, UiKit.ROLE_COLOUR.get(role, UiKit.TEXT), true)
-	role_l.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	line.add_child(role_l)
-	var bits: PackedStringArray = []
-	if str(f["age"]) != "":
-		bits.append(str(f["age"]))
-	var word := str(f["word"])
-	bits.append((word + " " if word != "" else "") + str(f["ovr"]))
-	bits.append(str(f["pot"]))
-	if str(f["price"]) != "":
-		bits.append(str(f["price"]))
-	if _draft.has(id):
-		bits = ["Pick %d to %s" % [int(_draft.pick_details(id).get("pick", 0)),
-				GameDB.club_short(_draft.drafted_by(id))]]
-	var facts := UiKit.lbl(" · ".join(bits), UiKit.SMALL, UiKit.TEXT)
-	facts.name = "CardFacts"
-	facts.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	facts.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	line.add_child(facts)
-	var seen := _draft.scouted_copy(p)
-	var kind: PackedStringArray = [str(f["where"]), PlayerProfile.player_type(seen)]
-	if _tie_word(p) != "":
-		kind.insert(1, _tie_word(p))
-	kind.append_array(_kind_words(seen))
-	var kind_l := UiKit.lbl(" · ".join(kind), UiKit.SMALL, UiKit.TEXT)
-	kind_l.name = "CardKind"
-	kind_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_pc_card.add_child(kind_l)
-	var like := PlaysLikeLine.make(p)
-	if like != null:
-		_pc_card.add_child(like)
-	for m in _fit_of(p):
-		var fit_l := UiKit.lbl(str(m["text"]), UiKit.SMALL, _fit_colour(), true)
-		fit_l.name = "CardFit_" + str(m["arch"])
-		fit_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		_pc_card.add_child(fit_l)
-	var own := OwnProspect.tag(p)
-	if own != "":
-		var own_l := UiKit.lbl(own, UiKit.SMALL, UiKit.EMPH, true)
-		own_l.name = "Own_" + id
-		_pc_card.add_child(own_l)
-	var acts := UiKit.hbox(8)
+	page.add_theme_stylebox_override("panel", UiKit.card_box(Parts.role_ink(p), UiKit.Space.ROOM, UiKit.PANEL))
+	_pc_card.add_child(_who_head(p, "Card", true))
+	var room := PagedRows.new()
+	room.name = "CardBody"
+	room.turns = false
+	room.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_pc_card.add_child(room)
+	for block: Control in [_best_block(p, false), _need_block(p, false), _scouts_block(p, false)]:
+		if block == null:
+			continue
+		if room.get_child_count() > 0:
+			block.set_meta("air", UiKit.Space.PAD)
+			room.add_child(block)
+			continue
+		# The first goes in a row at a time: a low window shows as much of it as it can.
+		var air := block.get_theme_constant("separation")
+		for row in block.get_children():
+			block.remove_child(row)
+			row.set_meta("air", air)
+			room.add_child(row)
+		room.get_child(0).set_meta("with_next", true)
+		block.queue_free()
+	var why := "" if _draft.has(id) or _draft.can_pick_player(p) or _draft.is_finished() else _draft.pick_block_reason(p)
+	if why != "":
+		var said := UiKit.lbl(why, UiKit.SECONDARY, UiKit.BAD if _draft.is_user_turn() else UiKit.TEXT)
+		said.name = "CardBlocked"
+		_pc_card.add_child(said)
+	var acts := UiKit.hbox(UiKit.GAP)
 	acts.name = "CardActions"
-	_pc_card.add_child(UiKit.spacer(4))
 	_pc_card.add_child(acts)
-	var b := UiKit.btn("", UiKit.BODY)
+	var sheet := UiKit.btn("Full sheet", UiKit.BODY)
+	sheet.name = "HisSheet"
+	sheet.custom_minimum_size = Vector2(104, 44)
+	sheet.pressed.connect(_open_player.bind(id))
+	acts.add_child(sheet)
+	var b := UiKit.btn("", UiKit.BODY, true)
 	b.name = "Pick_" + id
-	b.custom_minimum_size = Vector2(0, 40)
-	b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	b.set_meta("outline", b.get_theme_stylebox("normal"))
+	b.custom_minimum_size = Vector2(0, 44)
+	b.clip_text = true
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	b.pressed.connect(_on_pick.bind(p))
 	acts.add_child(b)
 	_set_pick_state(b, b, p)
-	_pad_sides(b, 24)
-	var push := Control.new()
-	push.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	acts.add_child(push)
-	var sheet := _pc_link("His sheet ›")
-	sheet.name = "HisSheet"
-	sheet.pressed.connect(_open_player.bind(id))
-	acts.add_child(sheet)
+	b.text = _pick_words(p, _pc_side.custom_minimum_size.x - 104.0 - 60.0)
+	if not b.visible:
+		sheet.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 
 
-## A text button: words only, no box.
-func _pc_link(text: String) -> Button:
-	var b := UiKit.btn(text, UiKit.BODY)
-	b.flat = true
-	b.add_theme_color_override("font_color", UiKit.TEXT)
-	b.size_flags_horizontal = Control.SIZE_SHRINK_END
-	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	return b
-
-
-## `n` units either side of a button's words (board A: buttons sized to their words).
-func _pad_sides(b: Button, n: float) -> void:
-	for st in ["normal", "hover", "pressed", "disabled"]:
-		var sb := b.get_theme_stylebox(st)
-		if sb == null:
-			continue
-		sb = sb.duplicate()
-		sb.content_margin_left = n
-		sb.content_margin_right = n
-		b.add_theme_stylebox_override(st, sb)
-
-
-## A footer button sized to its words.
-func _pc_act(text: String, node_name: String, call: Callable, primary := false) -> Button:
-	var b := UiKit.btn(text, UiKit.BODY, primary)
-	b.name = node_name
-	b.custom_minimum_size = Vector2(0, 40)
-	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	b.pressed.connect(call)
-	_pad_sides(b, 14 if _pc_small else 20)
-	return b
-
-
-## The footer: what you have signed and your next picks, the reason line
-## under them, and the night's buttons, each sized to its words.
-func _pc_footer() -> Control:
-	var h := UiKit.hbox(8)
-	h.name = "DraftFooter"
-	var v := UiKit.vbox(0)
-	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	v.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	h.add_child(v)
-	_next_picks = UiKit.lbl("", UiKit.SMALL, UiKit.TEXT, true)
-	_next_picks.name = "UpcomingPicks"
-	_next_picks.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	v.add_child(_next_picks)
-	_pc_reason = UiKit.lbl("", UiKit.SMALL, UiKit.TEXT)
-	_pc_reason.name = "UpcomingWhy"
-	_pc_reason.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_pc_reason.visible = false
-	v.add_child(_pc_reason)
-	_pick_me_btn = _pc_act("Pick for me", "PickForMe", _on_pick_for_me)
-	h.add_child(_pick_me_btn)
-	if _draft.intake_mode:
-		_pass_btn = _pc_act("Pass", "PassPick", _on_pass)
-		h.add_child(_pass_btn)
-		_trade_btn = _pc_act("Trade picks", "TradePicks", _on_trade_picks)
-		h.add_child(_trade_btn)
-	_finish_btn = _pc_act("Finish draft" if _draft.intake_mode else "Start season", "StartSeason", _on_finish, true)
-	UiKit.feel(_finish_btn, "end")     # the end of the draft: the siren
-	h.add_child(_finish_btn)
-	return h
-
-
-## The footer's words on two lines: the first line and the next picks, then
-## the rest (why a button waits, what to fix). The cap reads on one line.
-func _pc_footer_words() -> void:
-	if is_instance_valid(_cap):
-		_cap.text = _cap.text.replace("\n", "  ·  ")
-	if not is_instance_valid(_pc_reason):
-		return
-	var lines := _next_picks.text.split("\n")
-	var head := lines[0]
-	var rest := lines.slice(1)
-	if not rest.is_empty() and (rest[0].begins_with("Our next pick") or rest[0].begins_with("Our picks")):
-		head += "  ·  " + rest[0]
-		rest = rest.slice(1)
-	_next_picks.text = head
-	_pc_reason.text = "\n".join(rest)
-	_pc_reason.visible = not rest.is_empty()
-
-
-## The tabs: at 960 the two stages ("Draft pool" / "The picks so far"); the
-## log's own tabs (Picks, My list, Order) at both widths.
-func _pc_tabs() -> void:
-	if _pc_small:
-		var pool := _pc_stage_btn("Draft pool", _tab == "pool")
-		pool.name = "Tab_pool"
-		pool.pressed.connect(_select_tab.bind("pool"))
-		_main_tabs.add_child(pool)
-		var picks := _pc_stage_btn("The picks so far", _tab != "pool")
-		picks.name = "Tab_picks"
-		picks.pressed.connect(func(): _select_tab(_side_tab))
-		_main_tabs.add_child(picks)
-	var called := _shown_picks() + _shown_passes()
-	for item in [["picks", "Picks"], ["squad", "My list"], ["order", "Order"]]:
-		var key: String = item[0]
-		var label := str(item[1])
-		if key == "picks" and called > 0:
-			label += " (%d)" % called
-		var side := UiKit.tab(label, _side_tab == key)
-		side.name = "SideTab_" + key
-		side.pressed.connect(_select_tab.bind(key))
-		_side_tabs.add_child(side)
-
-
-## A small PC's stage button, on or off.
-func _pc_stage_btn(text: String, on: bool) -> Button:
-	var b := UiKit.btn(text, UiKit.BODY)
-	b.custom_minimum_size = Vector2(0, 36)
-	var sb := UiKit.style(UiKit.PANEL_ALT if on else UiKit.INK, 20, 6, UiKit.TEXT if on else UiKit.LINE)
-	if on:
-		sb.set_border_width_all(2)
-	sb.content_margin_top = 4
-	sb.content_margin_bottom = 4
-	for st in ["normal", "hover", "pressed"]:
-		b.add_theme_stylebox_override(st, sb)
-	b.add_theme_color_override("font_color", UiKit.TEXT if on else UiKit.MUTED)
-	b.add_theme_color_override("font_hover_color", UiKit.TEXT)
-	return b
+## What the button that picks him says: "Sign Harry Ashcroft" (his name as short as `room`
+## asks), or what he costs in the League draft.
+func _pick_words(p: Dictionary, room: float) -> String:
+	if not _draft.intake_mode:
+		return "Draft for %s" % Contracts.money(_draft.price(p))
+	var words := ""
+	for form in UiKit.name_forms(GameDB.player_display_name(p)):
+		words = "Sign " + str(form)
+		if UiKit.BOLD.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.px(UiKit.BODY)).x <= room:
+			break
+	return words
 
 
 ## A paged list for the PC layout (two columns on a small PC).
@@ -1577,37 +1807,37 @@ func _pc_rows_box(node_name: String, gap := 0.0) -> Container:
 	box.name = node_name
 	box.gap = gap
 	box.columns = 2 if _pc_small else 1
-	box.col_gap = 32.0
+	box.col_gap = 20.0
 	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	box.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	return box
 
 
-## "‹ Newer picks" and "Older picks ›" under a paged list, each shown only
-## when there is a page that way.
+## The buttons that turn a paged list, under it, each shown only when there is a page
+## that way.
 func _pc_pager(box: Container, prefix: String, more_text: String, back_text: String) -> Control:
-	var h := UiKit.hbox(8)
+	var h := UiKit.hbox(UiKit.GAP)
 	h.name = prefix + "Pager"
-	h.custom_minimum_size.y = 30
-	var back := _pc_link("‹ " + back_text)
-	back.name = prefix + "Back"
+	h.custom_minimum_size.y = Parts.PAGER
+	var back := Parts.turn(back_text, prefix + "Back")
 	back.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	back.pressed.connect(func(): (box as PagedRows).prev_page())
 	h.add_child(back)
 	var push := Control.new()
 	push.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	h.add_child(push)
-	var more := _pc_link(more_text + " ›")
-	more.name = prefix + "More"
+	var more := Parts.turn(more_text, prefix + "More")
 	more.pressed.connect(_pc_more.bind(box))
 	h.add_child(more)
 	back.visible = false
 	more.visible = false
+	h.visible = false
 	var rows := box as PagedRows
 	rows.paged.connect(func():
 		var total := _history_total if box == _history_box else rows.total
 		more.visible = total - rows.first - rows.shown > 0
-		back.visible = rows.first > 0)
+		back.visible = rows.first > 0
+		h.visible = more.visible or back.visible)
 	return h
 
 
@@ -1623,193 +1853,354 @@ func _pc_more(box: Container) -> void:
 		rows.next_page(true)
 
 
-## A pick in the log on one line: number, club, name (or why it passed), and
-## his position at the right. A click on a pick opens his sheet.
-func _pc_log_row(entry: Dictionary, prefix := "History") -> Control:
+## A pick in the log on one line: its number, the club's guernsey, who it took (or whose pick
+## passed and why) and his position; ours washed in our colour. A tap on a pick opens his
+## sheet, and the pointer over it says the rest (_log_tip).
+func _pc_log_row(entry: Dictionary) -> Control:
 	var code := str(entry["club"])
 	var mine := code == _club
 	var passed := entry.has("why")
 	var no := int(entry["pick"])
 	var row := PanelContainer.new()
-	row.name = "%s%s_%d" % [prefix, "Pass" if passed else "Pick", no]
+	row.name = "History%s_%d" % ["Pass" if passed else "Pick", no]
 	row.mouse_filter = Control.MOUSE_FILTER_PASS
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = UiKit.PANEL_ALT if mine else Color.TRANSPARENT
-	sb.border_width_bottom = 1
-	sb.border_color = UiKit.LINE
-	sb.content_margin_left = 6
-	sb.content_margin_right = 6
-	sb.content_margin_top = 0
-	sb.content_margin_bottom = 0
+	var sb := UiKit.line_row(false)
+	if mine:
+		UiKit.mark_your_row(sb, _club)
+	for side in [SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM]:
+		sb.set_content_margin(side, 0.0)
 	row.add_theme_stylebox_override("panel", sb)
-	row.custom_minimum_size.y = PC_ROW
-	var h := UiKit.hbox(8)
+	var made := Parts.row_button(("HistoryPassLine_%d" if passed else "HistoryInspect_%d") % no,
+			func() -> void:
+				if not passed:
+					_open_player(str(entry.get("player_id", ""))))
+	var line := made[0] as Button
+	line.disabled = passed
+	line.tooltip_text = "Pick %d · Round %d\n%s %s" % [no, int(entry["round"]), GameDB.club_name(code), _pass_words(entry)] \
+			if passed else _log_tip(entry)
+	row.add_child(line)
+	var h: HBoxContainer = made[1]
+	h.add_child(Parts.cell(str(no), UiKit.BODY, UiKit.TEXT if mine else UiKit.MUTED, mine, 24, true))
+	var crest := UiKit.club_marker(code, 22.0)
+	crest.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	h.add_child(crest)
 	if passed:
-		row.add_child(h)
+		h.add_child(_pass_line(entry, UiKit.TEXT if mine else UiKit.MUTED))
 	else:
-		var tap := Button.new()
-		tap.name = "%sInspect_%d" % [prefix, no]
-		tap.flat = true
-		tap.focus_mode = Control.FOCUS_NONE
-		tap.mouse_filter = Control.MOUSE_FILTER_PASS
-		tap.custom_minimum_size.y = PC_ROW
-		tap.pressed.connect(_open_player.bind(str(entry.get("player_id", ""))))
-		row.add_child(tap)
-		h.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		tap.add_child(h)
-	h.add_child(_pc_cell("%d" % no, UiKit.SMALL, UiKit.EMPH if mine else UiKit.MUTED, false, 26))
-	h.add_child(_pc_cell(code, UiKit.SMALL, UiKit.club_name_colour(UiKit.club_ink(code)), true, 36))
-	if passed:
-		var why := UiKit.ellipsis("passed: " + str(PASS_WHY.get(str(entry["why"]), "passed")),
-				UiKit.SMALL, UiKit.EMPH if mine else UiKit.MUTED)
-		why.name = "%sPassWhy_%d" % [prefix, no]
-		why.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		why.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		h.add_child(why)
-	else:
-		var who := _entry_player_name(entry)
+		# What gives way first is a third and a second position, then his first name.
+		var forms := UiKit.name_forms(_entry_player_name(entry))
+		var roles := str(entry.get("role", "")).split("/")
+		h.add_child(Parts.Ends.new([[forms[0], "/".join(roles)], [forms[0], "/".join(roles.slice(0, 2))], [forms[0], roles[0]],
+				[forms, roles[0]], [forms, ""]], UiKit.TEXT, UiKit.ROLE_COLOUR.get(roles[0], UiKit.MUTED), true, _log_men))
 		if bool(entry.get("released", false)):
-			who += "  ·  released"
-		var name_l := UiKit.ellipsis(who, UiKit.BODY, UiKit.TEXT, true)
-		name_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		name_l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		h.add_child(name_l)
-		var role := str(entry.get("role", ""))
-		var role_l := _pc_cell(role, UiKit.SMALL, UiKit.ROLE_COLOUR.get(role.split("/")[0], UiKit.MUTED), true, 0)
-		role_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		h.add_child(role_l)
+			var gone := UiKit.line("released", UiKit.SECONDARY, UiKit.MUTED)
+			gone.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			h.add_child(gone)
 	_ignore_mouse(h)
 	return row
 
 
-## 960: the newest picks under the card, and the way to all of them.
-func _pc_latest_box() -> Control:
-	var v := UiKit.vbox(6)
-	v.name = "LatestPicks"
-	v.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	v.add_child(UiKit.lbl("Latest picks", UiKit.BODY, UiKit.HEAD, true))
-	var rows := _pc_rows_box("LatestRows")
-	rows.columns = 1
-	_pc_latest = rows
-	v.add_child(rows)
-	var all := _pc_link("All picks ›")
-	all.name = "AllPicks"
-	all.pressed.connect(_select_tab.bind("picks"))
-	v.add_child(all)
-	return v
+## How the log's lines agree on what gives way for want of room: the picks made, the picks
+## passed, and on a phone what is said of a pick and the club that made it.
+var _log_men: Parts.Voice
+var _log_passes: Parts.Voice
+var _log_kinds: Parts.Voice
+var _log_clubs: Parts.Voice
 
 
-## Fills the latest picks under the card, newest first.
-func _pc_latest_refresh(upto: int) -> void:
-	if not is_instance_valid(_pc_latest):
-		return
-	UiKit.clear(_pc_latest)
-	var events := _night_events(upto, true).filter(func(e): return not e.has("buyer"))
-	events.reverse()
-	for e in events.slice(0, 8):
-		_pc_latest.add_child(_pc_log_row(e, "Latest"))
-	if events.is_empty():
-		_pc_latest.add_child(UiKit.lbl("No picks yet.", UiKit.SMALL, UiKit.MUTED))
+## Whose pick passed and why, in one line of the log.
+func _pass_line(entry: Dictionary, ink: Color) -> Parts.Ends:
+	var ends := Parts.Ends.new(_pass_ways(str(entry["club"]), _pass_words(entry)), ink, ink, false, _log_passes)
+	ends.side.name = "HistoryPassWhy_%d" % int(entry["pick"])
+	return ends
+
+
+## The ways a line says whose pick passed and why, the fullest first: the club and "passed:
+## list full", or the reason alone beside it; last the reason without the club, for its
+## guernsey stands there.
+func _pass_ways(code: String, why: String) -> Array:
+	var bare := why.trim_prefix("passed: ")
+	var ways: Array = []
+	for who in [GameDB.club_name(code), GameDB.club_short(code)]:
+		ways.append([who, why])
+		ways.append([who, bare])
+	ways.append(["", bare])
+	return ways
+
+
+## Why a pick passed, for its line in the log: "passed: list full".
+func _pass_words(entry: Dictionary) -> String:
+	var why := str(entry["why"])
+	return "passed: " + str(PASS_WHY[why]) if PASS_WHY.has(why) else "passed"
 
 
 ## The short screen's header: back, the status and round, the cap and the
 ## Combine button.
 func _compact_header() -> Control:
 	var h := UiKit.hbox(UiKit.Space.ROOM)
-	var back := UiKit.btn("‹", UiKit.GLYPH)
-	back.custom_minimum_size.x = 44
+	var back := UiKit.btn("‹", UiKit.TITLE)
+	back.flat = true
+	back.custom_minimum_size = Vector2(44, 44)
+	for state in ["normal", "hover", "pressed", "hover_pressed"]:
+		back.add_theme_stylebox_override(state, StyleBoxEmpty.new())
 	back.pressed.connect(back_to_menu)
 	h.add_child(back)
 	var v := UiKit.vbox(0)
 	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	h.add_child(v)
-	_status = UiKit.lbl("", UiKit.NAME, UiKit.EMPH, true)
+	_status = UiKit.fit_line(PackedStringArray([""]), UiKit.SECTION_HEAD, UiKit.TEXT, true)
 	_status.name = "DraftStatus"
+	_status.add_theme_font_override("font", UiKit.DISPLAY)
 	v.add_child(_status)
-	_round_info = UiKit.lbl("", UiKit.SMALL, UiKit.MUTED)
+	_round_info = UiKit.lbl("", UiKit.SECONDARY, UiKit.MUTED)
 	v.add_child(_round_info)
-	_cap = UiKit.line("", UiKit.SECONDARY, UiKit.TEXT, true)
-	_cap.name = "SalaryCap"
-	_cap.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	h.add_child(_cap)
+	var cap := _cap_lines()
+	cap.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	h.add_child(cap)
 	if _draft.intake_mode:
 		h.add_child(_combine_button())
 	return h
 
 
-## The live board (P-15): the club on the clock in its guernsey and in words
-## ("Pick 12: Fremantle"), your next pick ("Your pick: 14, two away"), and the
-## last three picks under it. A tap opens the pick log (and finishes a replay).
+## The live board (P-15), on a tint of the colour of the club on the clock: its guernsey,
+## "Pick 12: Fremantle" in its ink, the round, your next pick ("Your pick: 14, two away")
+## and what is left; then the run of coming picks, ours lit (beside the words on a PC, under
+## them on a phone, over the last ones made). A tap opens the pick log (and finishes a
+## replay).
 func _live_board() -> PanelContainer:
-	var p := UiKit.panel(UiKit.PANEL, UiKit.Space.EASY, 7)
+	var p := PanelContainer.new()
 	p.name = "LiveBoard"
 	p.mouse_filter = Control.MOUSE_FILTER_STOP
 	p.tooltip_text = "Tap to see every club's selections."
 	p.gui_input.connect(_on_board_input)
+	_board = p
+	_dress_board(_club)
 	var col := UiKit.vbox(UiKit.Space.CLOSE)
 	p.add_child(col)
-	var top := UiKit.hbox(UiKit.Space.ROOM)
+	var top := UiKit.hbox(UiKit.Space.LOOSE if _pc else UiKit.Space.ROOM)
 	top.name = "OnTheClock"
 	col.add_child(top)
 	top.add_child(_stage())
-	var v := UiKit.vbox(UiKit.Space.HAIR)
-	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	v.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	top.add_child(v)
-	_status = UiKit.lbl("", UiKit.NAME, UiKit.TEXT, true)
-	_status.name = "DraftStatus"
-	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	if not _wide and _usable_size().y >= RECENT_TALL:
-		# Phone: room for two lines ("Pick 27: Greater Western Sydney"), so the
-		# board and the pool under it never jump as the clubs change (a short
-		# phone keeps the line for the pool instead).
-		var fnt := _status.get_theme_font("font")
-		var fs := _status.get_theme_font_size("font_size")
-		_status.custom_minimum_size.y = ceilf(fnt.get_height(fs) * 2.0 + _status.get_theme_constant("line_spacing"))
-		_status.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
-	v.add_child(_status)
-	_round_info = UiKit.lbl("", UiKit.SECONDARY, UiKit.MUTED)
-	_round_info.name = "ClockRound"
-	_round_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	v.add_child(_round_info)
-	_your_pick = UiKit.lbl("", UiKit.SECONDARY, UiKit.EMPH, true)
-	_your_pick.name = "YourNextPick"
-	_your_pick.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	v.add_child(_your_pick)
-	_passed_line = UiKit.lbl("", UiKit.SECONDARY, UiKit.BAD, true)
-	_passed_line.name = "YourPicksPassed"
-	_passed_line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_passed_line.visible = false
-	v.add_child(_passed_line)
-	_recent_box = UiKit.vbox(UiKit.Space.SLIM)
-	_recent_box.name = "RecentPicks"
-	if _wide:
-		# PC: the last three picks beside the club on the clock, in the same row,
-		# so the board uses the width rather than adding height.
-		v.size_flags_stretch_ratio = 0.8
-		_recent_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		_recent_box.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		top.add_child(_recent_box)
+	var words := _clock_words()
+	top.add_child(words)
+	var run := _run_row()
+	if _pc:
+		words.size_flags_horizontal = Control.SIZE_FILL
+		words.custom_minimum_size.x = (PC_CLOCK_SMALL_W if _pc_small else PC_CLOCK_W) * UiKit.text_scale
+		run.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		run.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		top.add_child(run)
+		var left := _cap_lines()
+		left.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		left.custom_minimum_size.x = PC_LEFT_SMALL_W if _pc_small else PC_LEFT_W
+		_spots_line.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		left.add_child(_spots_line)
+		top.add_child(left)
 	else:
+		words.add_child(_spots_line)
+		words.move_child(_spots_line, 2)
+		col.add_child(run)
+		_recent_box = Parts.Latest.new()
+		_recent_box.name = "RecentPicks"
 		col.add_child(_recent_box)
-	# Why a rival took or passed on a prospect you opened (P-18): on the board, so it
-	# never takes the pool's room. PC: in the board's row, beside the club on the
-	# clock; phone: under it. Hidden while it has nothing to say.
+	# Why a rival took or passed on a prospect you opened (P-18): on the board, on a phone in
+	# the last picks' place, so it never takes the pool's room. Hidden while it has nothing to say.
 	_why_box = UiKit.vbox(0)
 	_why_box.name = "RivalWhy"
 	_why_box.visible = false
-	if _wide:
-		_why_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		_why_box.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		top.add_child(_why_box)
-	else:
-		col.add_child(_why_box)
-	_cap = UiKit.line("", UiKit.SECONDARY, UiKit.TEXT, true)
+	col.add_child(_why_box)
+	_ignore_mouse(col)
+	return p
+
+
+## How wide what is left stands at the right of a PC's live board.
+const PC_LEFT_W := 186.0
+## The same on a small PC.
+const PC_LEFT_SMALL_W := 150.0
+
+
+## The words beside the guernsey on the live board: the pick on the clock and its round,
+## your next pick and (on a phone) what is left, and a pick of yours that passed. The line
+## of your picks with no spot on the list to fill (_spots_line) is made here and placed by
+## _live_board.
+func _clock_words() -> VBoxContainer:
+	var v := UiKit.vbox(UiKit.Space.SLIM)
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	v.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var one := UiKit.hbox(UiKit.GAP)
+	v.add_child(one)
+	_status = UiKit.fit_line(PackedStringArray([""]), UiKit.SECTION_HEAD, UiKit.TEXT, true)
+	_status.name = "DraftStatus"
+	_status.add_theme_font_override("font", UiKit.DISPLAY)
+	UiKit.shade(_status, UiKit.SECTION_HEAD)
+	one.add_child(_status)
+	_round_info = UiKit.line("", UiKit.SECONDARY, UiKit.MUTED)
+	_round_info.name = "ClockRound"
+	_round_info.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	one.add_child(_round_info)
+	var two := UiKit.hbox(UiKit.GAP)
+	two.alignment = BoxContainer.ALIGNMENT_END
+	v.add_child(two)
+	_your_pick = UiKit.lbl("", UiKit.BODY, UiKit.TEXT, true)
+	_your_pick.name = "YourNextPick"
+	_your_pick.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	two.add_child(_your_pick)
+	if not _pc:
+		two.add_child(_cap_lines())
+	_spots_line = UiKit.lbl("", UiKit.SECONDARY, UiKit.TEXT)
+	_spots_line.name = "SpotsOpen"
+	_spots_line.visible = false
+	_passed_line = UiKit.lbl("", UiKit.SECONDARY, UiKit.BAD, true)
+	_passed_line.name = "YourPicksPassed"
+	_passed_line.visible = false
+	v.add_child(_passed_line)
+	return v
+
+
+## What is left to draft from or to spend, at the right of the clock's words: the cap, and
+## under it what this pick may cost.
+func _cap_lines() -> VBoxContainer:
+	var v := UiKit.vbox(0)
+	v.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	_cap = UiKit.line("", UiKit.SECONDARY, UiKit.TEXT)
 	_cap.name = "SalaryCap"
 	_cap.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_cap.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	top.add_child(_cap)
-	_ignore_mouse(col)
+	v.add_child(_cap)
+	_cap_note = UiKit.line("", UiKit.SECONDARY, UiKit.TEXT)
+	_cap_note.name = "CapThisPick"
+	_cap_note.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_cap_note.visible = false
+	v.add_child(_cap_note)
+	return v
+
+
+## Dresses the live board in the colour of the club on the clock: its tint, and its ink
+## down the edge.
+func _dress_board(code: String) -> void:
+	if not is_instance_valid(_board) or code == "" or code == _board_club:
+		return
+	_board_club = code
+	var ground := _board_ground(code)
+	var face := UiKit.card_box(UiKit.club_ink(code, ground), UiKit.Space.CLOSE if _pc else UiKit.GAP, ground)
+	if _pc:
+		face.content_margin_right = UiKit.Space.PAD
+	_board.add_theme_stylebox_override("panel", face)
+
+
+## The ground the live board has while `code` is on the clock.
+func _board_ground(code: String) -> Color:
+	return UiKit.tinted("card", UiKit.club_wash(code))
+
+
+## The clock's words, longest first (the row takes the longest that fits), in `ink`.
+func _say_status(words: PackedStringArray, ink: Color) -> void:
+	_status.add_theme_color_override("font_color", ink)
+	var line := _status as UiKit.FitLine
+	line.choices = words
+	line.tooltip_text = words[0]
+	line.text = words[0]
+	line._choose()
+
+
+## One coming pick's width in the run, and its guernsey's: the club's code is on the
+## chest from 32 px.
+const RUN_CELL := 36.0
+## The guernsey's size in the run.
+const RUN_CREST := 34.0
+
+
+## The run of coming picks: a holder as wide as the board, filled by _fill_run, again when
+## its width changes. The holder asks for no width of its own, so the board can shrink.
+func _run_row() -> Control:
+	var hold := Control.new()
+	hold.name = "ComingPicks"
+	hold.clip_contents = true
+	hold.custom_minimum_size.y = RUN_CREST + ceilf(UiKit.px(UiKit.FINE) * 1.25) + 6.0
+	_run_box = UiKit.hbox(UiKit.Space.TIGHT)
+	_run_box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	hold.add_child(_run_box)
+	hold.resized.connect(func() -> void:
+		if _run_after >= 0:
+			_fill_run(_run_after))
+	return hold
+
+
+## The pick the run follows on from, or -1 when it shows nothing.
+var _run_after := -1
+
+
+## The picks after `clock_pick`, as many as the row holds (nothing for -1). When our own
+## next two are further off than that, they take the last places, past a line.
+func _fill_run(clock_pick: int) -> void:
+	if not is_instance_valid(_run_box):
+		return
+	_run_after = clock_pick
+	var seq: Array = _draft.pick_sequence
+	var hold := _run_box.get_parent() as Control
+	var some := clock_pick >= 0 and clock_pick < seq.size()
+	hold.visible = some or _pc   # a PC's keeps what is left at the board's right end
+	if not some:
+		UiKit.clear(_run_box)
+		_run_key = ""
+		return
+	var fit := maxi(1, int((hold.size.x - 2.0) / (RUN_CELL + float(UiKit.Space.TIGHT))))
+	var ours: Array = []
+	if not _draft.passed_clubs.has(_club):
+		for no in range(clock_pick + 1, seq.size() + 1):
+			if str(seq[no - 1]) == _club:
+				ours.append(no)
+				if ours.size() == 2:
+					break
+	var far: Array = []
+	var coming: Array = []
+	for go in range(3):
+		coming = range(clock_pick + 1, mini(clock_pick + fit - far.size(), seq.size()) + 1)
+		var out := ours.filter(func(no): return not coming.has(no)) if fit > 4 else []
+		if out.size() == far.size():
+			break
+		far = out
+	var key := "%s|%s|%s" % [coming, far, coming.map(func(no): return seq[no - 1])]
+	if key == _run_key:
+		return
+	_run_key = key
+	UiKit.clear(_run_box)
+	for no in coming:
+		_run_box.add_child(_run_cell(int(no)))
+	if not far.is_empty():
+		var gap := ColorRect.new()
+		gap.color = Color(UiKit.TEXT, 0.28)
+		gap.custom_minimum_size = Vector2(2, 0)
+		gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_run_box.add_child(gap)
+		for no in far:
+			_run_box.add_child(_run_cell(int(no)))
+
+
+## One coming pick in the run: the club's guernsey over the pick's number. Ours stands in
+## a well, over our colour, its number in bold.
+func _run_cell(no: int) -> PanelContainer:
+	var code := str(_draft.pick_sequence[no - 1])
+	var ours := code == _club
+	var p := PanelContainer.new()
+	p.name = "RunPick_%d" % no
+	p.custom_minimum_size.x = RUN_CELL
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var sb := UiKit.style(UiKit.INK if ours else Color.TRANSPARENT, 0, 4)
+	sb.set_border_width_all(0)
+	sb.content_margin_top = UiKit.Space.SLIM
+	sb.content_margin_bottom = UiKit.Space.HAIR
+	sb.border_width_bottom = 3
+	sb.border_color = UiKit.label_ink() if ours else Color.TRANSPARENT
+	p.add_theme_stylebox_override("panel", sb)
+	var v := UiKit.vbox(0)
+	p.add_child(v)
+	var crest := UiKit.club_marker(code, RUN_CREST)
+	crest.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	v.add_child(crest)
+	var n := UiKit.line(str(no), UiKit.FINE, UiKit.TEXT if ours else UiKit.MUTED, ours)
+	n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(n)
+	_ignore_mouse(v)
 	return p
 
 
@@ -1824,91 +2215,96 @@ func _on_board_input(event: InputEvent) -> void:
 
 # One row answers both "what does my list need?" and "show me those players":
 # a compact All, then a card per position with the count and the need.
-## The position filters: All, then a button per position with its count and need.
+## The position filters: All, then a cell per position with how many our list has there
+## and what it still needs.
 func _position_filters() -> Control:
-	var h := UiKit.hbox(UiKit.Space.SNUG)
+	var h := UiKit.hbox(UiKit.Space.TIGHT)
 	h.name = "PositionFilters"
-	var narrow := _usable_size().x < 400.0
-	var height := 52 if _short else 58
-	_all_button = UiKit.btn("All", 14)
+	_all_button = UiKit.btn("All", UiKit.BODY)
 	_all_button.name = "Filter_ALL"
-	_all_button.custom_minimum_size = Vector2(44 if narrow else 48, height)
+	_all_button.custom_minimum_size = Vector2(46, 40.0 if _pc else FILTER_H)
 	_all_button.tooltip_text = "Show every position."
 	_all_button.pressed.connect(_set_role.bind(""))
 	h.add_child(_all_button)
 	for role in ROLES:
-		var b := UiKit.btn("", 14)
+		var b := UiKit.btn("", UiKit.BODY)
 		b.name = "Position_" + role
 		_role_buttons[role] = b
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		b.custom_minimum_size = Vector2(0, height)
-		var v := UiKit.vbox(0)
-		v.set_anchors_preset(Control.PRESET_FULL_RECT)
-		v.offset_left = 2
-		v.offset_right = -2
+		# In one line where the row is wide enough for it.
+		var v: BoxContainer = UiKit.hbox(UiKit.Space.CLOSE) if _pc and not _pc_small else UiKit.vbox(UiKit.Space.TUCK)
+		v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		v.alignment = BoxContainer.ALIGNMENT_CENTER
 		b.add_child(v)
-		var count_label := UiKit.line("", 14 if narrow else 16, UiKit.ROLE_COLOUR[role], true)
+		var count_label := UiKit.line("", UiKit.BODY, UiKit.ROLE_COLOUR[role], true)
 		count_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		v.add_child(count_label)
 		_role_labels[role] = count_label
 		# One answer per position: short of the match-day side, light on a
 		# full list's depth, or covered. Each player fills one spot only.
-		var need := UiKit.line("", UiKit.FINE, UiKit.MUTED, true)
+		var need := UiKit.line("", UiKit.FINE, UiKit.MUTED)
 		need.name = "Need_" + role
 		need.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		v.add_child(need)
 		_need_labels[role] = need
 		b.tooltip_text = "Tap to show only %s; tap again for all." % str(UiKit.ROLE_LABEL[role]).to_lower()
 		_ignore_mouse(v)
+		# A Button does not measure what is put in it.
+		var fit := func() -> void:
+			var least := v.get_combined_minimum_size()
+			b.custom_minimum_size = Vector2(least.x + 8.0, maxf(40.0 if _pc else FILTER_H, least.y + 8.0))
+		v.minimum_size_changed.connect(fit)
+		fit.call()
 		b.pressed.connect(func(): _set_role("" if _role == role else role))
 		h.add_child(b)
 	return h
 
 
-## The footer: your next picks, the Finish button, and Pick for me, Pass and
-## Trade picks.
+## The least a position filter is tall.
+const FILTER_H := 48.0
+
+
+## The foot: the pick's own buttons in one row (Pick for me, Pass, Trade picks), and,
+## once the draft is over, the one that finishes it in their place. The line over them
+## shows only when it has something to say: why a button waits, or what the list needs.
 func _footer() -> Control:
-	var p := UiKit.panel(UiKit.INK, UiKit.GAP, 6)
 	var col := UiKit.vbox(UiKit.Space.CLOSE)
-	p.add_child(col)
-	var h := UiKit.hbox(UiKit.Space.ROOM)
-	col.add_child(h)
-	_next_picks = UiKit.lbl("", UiKit.SMALL, UiKit.MUTED)
+	col.name = "DraftFooter"
+	_next_picks = UiKit.lbl("", UiKit.BODY, UiKit.TEXT)
 	_next_picks.name = "UpcomingPicks"
-	_next_picks.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	h.add_child(_next_picks)
-	_finish_btn = UiKit.btn("Finish draft" if _draft.intake_mode else "Start season", 14, true)
-	_finish_btn.name = "StartSeason"
-	_finish_btn.pressed.connect(_on_finish)
-	UiKit.feel(_finish_btn, "end")     # the end of the draft: the siren
-	h.add_child(_finish_btn)
-	# Two plain buttons for your own pick; neither is the recommended one.
-	var acts := UiKit.hbox(UiKit.GAP)
-	acts.name = "PickActions"
-	col.add_child(acts)
-	_pick_me_btn = UiKit.btn("Pick for me", UiKit.SECONDARY)
-	_pick_me_btn.name = "PickForMe"
-	_pick_me_btn.custom_minimum_size = Vector2(0, 44)
-	_pick_me_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_pick_me_btn.pressed.connect(_on_pick_for_me)
-	acts.add_child(_pick_me_btn)
+	_next_picks.visible = false
+	col.add_child(_next_picks)
+	# Plain buttons for your own pick; none is the recommended one.
+	_acts = UiKit.hbox(UiKit.GAP)
+	_acts.name = "PickActions"
+	col.add_child(_acts)
+	_pick_me_btn = _act_button("Pick for me", "PickForMe", _on_pick_for_me)
+	_acts.add_child(_pick_me_btn)
 	if _draft.intake_mode:
-		_pass_btn = UiKit.btn("Pass", UiKit.SECONDARY)
-		_pass_btn.name = "PassPick"
-		_pass_btn.custom_minimum_size = Vector2(0, 44)
-		_pass_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		_pass_btn.pressed.connect(_on_pass)
-		acts.add_child(_pass_btn)
+		_pass_btn = _act_button("Pass", "PassPick", _on_pass)
+		_pass_btn.size_flags_stretch_ratio = 0.6
+		_acts.add_child(_pass_btn)
 		# Picks trade live on the night (director 2026-10-25), at any time: the
 		# sheet pauses the board; players never move on draft night.
-		_trade_btn = UiKit.btn("Trade picks", UiKit.SECONDARY)
-		_trade_btn.name = "TradePicks"
-		_trade_btn.custom_minimum_size = Vector2(0, 44)
-		_trade_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		_trade_btn.pressed.connect(_on_trade_picks)
-		acts.add_child(_trade_btn)
-	return p
+		_trade_btn = _act_button("Trade picks", "TradePicks", _on_trade_picks)
+		_acts.add_child(_trade_btn)
+	_finish_btn = UiKit.btn("Finish draft" if _draft.intake_mode else "Start season", UiKit.NAME, true)
+	_finish_btn.name = "StartSeason"
+	_finish_btn.custom_minimum_size = Vector2(0, 48)
+	_finish_btn.pressed.connect(_on_finish)
+	UiKit.feel(_finish_btn, "end")     # the end of the draft: the siren
+	col.add_child(_finish_btn)
+	return col
+
+
+## One of the foot's plain buttons.
+func _act_button(text: String, node_name: String, call: Callable) -> Button:
+	var b := UiKit.btn(text, UiKit.BODY)
+	b.name = node_name
+	b.custom_minimum_size = Vector2(0, 44 if _pc else 48)
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	b.pressed.connect(call)
+	return b
 
 
 ## The trade sheet over the board. After a deal the pick on the clock may have
@@ -1964,6 +2360,8 @@ func _select_tab(key: String) -> void:
 	if key != "pool":
 		_side_tab = key
 	_update_visibility()
+	if key == "order" and is_inside_tree() and not get_tree().process_frame.is_connected(_order_to_clock):
+		get_tree().process_frame.connect(_order_to_clock, CONNECT_ONE_SHOT)
 
 
 ## Shows the panels and views for the tab and layout, refreshing any that
@@ -1971,12 +2369,9 @@ func _select_tab(key: String) -> void:
 func _update_visibility() -> void:
 	var active := _side_tab if _wide else _tab
 	if _pc:
-		# 960: two stages, the pool (with the card) or the picks so far across
-		# the width. 1280: everything at once.
-		var stage2 := _pc_small and _tab != "pool"
-		_pool_panel.visible = not stage2
-		_pc_side.visible = not stage2
-		_activity_panel.visible = stage2 or not _pc_small
+		# 960: the prospects or the picks. 1280: everything at once.
+		_pool_panel.visible = not _pc_small or _tab == "pool"
+		_activity_panel.visible = not _pc_small or _tab != "pool"
 		active = _side_tab
 	else:
 		_pool_panel.visible = _wide or _tab == "pool"
@@ -1996,25 +2391,26 @@ func _update_visibility() -> void:
 		_recent_box.visible = _recent_wanted()
 
 
-## Rebuilds the tab rows; the Picks tab carries its count.
+## Rebuilds the tab rows; the Picks tab carries its count. The pages on a phone and a small
+## PC include the prospects ("Tab_pool", "Tab_picks", "Tab_squad", "Tab_order"); beside the
+## prospects the picks' column has its own ("SideTab_picks" and so on).
 func _refresh_tabs() -> void:
 	UiKit.clear(_main_tabs)
 	UiKit.clear(_side_tabs)
-	if _pc:
-		_pc_tabs()
-		return
-	for item in [["pool", "Pool"], ["picks", "Picks"], ["squad", "My list"], ["order", "Order"]]:
+	for item in [["pool", "Prospects" if _draft.intake_mode else "Players"], ["picks", "Picks"],
+			["squad", "My list"], ["order", "Order"]]:
 		var key: String = item[0]
 		var label := str(item[1])
 		# Every pick called so far, passes included, so the count matches the log.
 		var called := _shown_picks() + _shown_passes()
 		if key == "picks" and called > 0:
 			label += " (%d)" % called
-		var b := UiKit.tab(label, _tab == key)
-		b.name = "Tab_" + key
-		b.pressed.connect(_select_tab.bind(key))
-		_main_tabs.add_child(b)
-		if key != "pool":
+		if _pc_small or not _pc:
+			var b := UiKit.tab(label, _tab == key)
+			b.name = "Tab_" + key
+			b.pressed.connect(_select_tab.bind(key))
+			_main_tabs.add_child(b)
+		if key != "pool" and not _pc_small:
 			var side := UiKit.tab(label, _side_tab == key)
 			side.name = "SideTab_" + key
 			side.pressed.connect(_select_tab.bind(key))
@@ -2025,17 +2421,20 @@ func _refresh_tabs() -> void:
 # Draft pool. Short screens scroll the filters with the rows, rather than
 # leaving only a few pixels for players below a fixed filter toolbar.
 # ---------------------------------------------------------------------------
-## The draft pool panel: its filters and its rows in a scroll.
+## The draft pool: its filters over its rows in a scroll, straight on the page on a
+## phone, on a panel beside the picks.
 func _build_pool() -> PanelContainer:
-	var panel := UiKit.panel(UiKit.PANEL, UiKit.Space.ROOM, 10)
+	var panel := UiKit.panel(UiKit.PANEL, UiKit.Space.ROOM)
+	if not _wide:
+		panel.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
 	panel.name = "DraftPool"
-	var v := UiKit.vbox(UiKit.GAP)
+	var v := UiKit.vbox(UiKit.Space.CLOSE)
 	panel.add_child(v)
 	var filters := _filters()
-	_board_box = UiKit.vbox(0)
+	_board_box = UiKit.vbox(UiKit.Space.TIGHT)
 	_board_box.name = "PlayerRows"
 	if _short:
-		var content := UiKit.vbox(UiKit.GAP)
+		var content := UiKit.vbox(UiKit.Space.CLOSE)
 		content.add_child(filters)
 		content.add_child(_board_box)
 		_board_scroll = UiKit.scroll(content)
@@ -2048,35 +2447,39 @@ func _build_pool() -> PanelContainer:
 	return panel
 
 
-## The pool's filters: title, position filters, search and sort, and the filter line.
+## The pool's filters: a cell per position, then search and sort (beside them on a small PC,
+## which has no height to spare), then, while a filter or a search is on, what is listed
+## and what our list has there (a PC says it beside the page buttons).
 func _filters() -> Control:
 	var v := UiKit.vbox(UiKit.Space.CLOSE)
-	var title_row := UiKit.hbox(UiKit.GAP)
-	v.add_child(title_row)
-	title_row.visible = _wide and not _short
-	var title_label := UiKit.heading("Draft pool", UiKit.H1)
-	title_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	title_row.add_child(title_label)
-	# The count is said once on the board ("N prospects left") and once in the
-	# pool's filter line; the title row does not repeat it.
-	_pool_total = UiKit.line("", 12, UiKit.MUTED)
+	_pool_total = UiKit.line("", UiKit.FINE, UiKit.MUTED)
 	_pool_total.visible = false
-	title_row.add_child(_pool_total)
-	v.add_child(_position_filters())
+	v.add_child(_pool_total)
+	var places := _position_filters()
+	v.add_child(places)
 	_refresh_role_tabs()
 
-	var search_row := UiKit.hbox(UiKit.Space.CLOSE)
-	v.add_child(search_row)
+	var search_row: Control = places
+	if not _pc_small:
+		search_row = UiKit.hbox(UiKit.Space.CLOSE)
+		v.add_child(search_row)
 	_search_field = UiKit.search_field(_search)
 	_search_field.name = "PlayerSearch"
 	_search_field.text_changed.connect(func(text: String):
 		_search = text
 		_shown = PAGE_SIZE
 		_search_timer.start())
+	Parts.fit_search(_search_field, PackedStringArray(["Search players...", "Search..."]))
 	search_row.add_child(_search_field)
-	search_row.add_child(_sort_picker())
-	_board_info = UiKit.lbl("", UiKit.SMALL, UiKit.MUTED)
-	v.add_child(_board_info)
+	if not _low_page():
+		search_row.add_child(_sort_picker())
+	if _pc_small:
+		_search_field.custom_minimum_size.x = 96
+		for role in ROLES:
+			(_role_buttons[role] as Button).size_flags_horizontal = Control.SIZE_FILL
+	if not _pc:
+		_board_info = UiKit.lbl("", UiKit.SECONDARY, UiKit.MUTED)
+		v.add_child(_board_info)
 	return v
 
 
@@ -2096,16 +2499,10 @@ func _sort_picker() -> OptionButton:
 	return sort_option
 
 
-## Restyles the position filters for the one chosen.
+## Restyles the position filters for the one chosen: raised, in its position's ink.
 func _refresh_role_tabs() -> void:
-	for role in _role_buttons:
-		var colour: Color = UiKit.ROLE_COLOUR[role]
-		_role_buttons[role].add_theme_stylebox_override("normal", UiKit.style(
-				Color(colour, 0.14 if _role == role else 0.08), 6, 6,
-				colour if _role == role else UiKit.LINE))
-	_all_button.add_theme_stylebox_override("normal", UiKit.style(
-			Color.TRANSPARENT, 6, 6, UiKit.TEXT if _role.is_empty() else UiKit.LINE))
-	_all_button.add_theme_color_override("font_color", UiKit.TEXT if _role.is_empty() else UiKit.MUTED)
+	for key in [""] + ROLES:
+		Parts.paint_place(_all_button if key == "" else _role_buttons[key], key, _role == key)
 
 
 ## Filters the pool to a position ("" for all).
@@ -2116,25 +2513,16 @@ func _set_role(role: String) -> void:
 	_refresh_board(true)
 
 
-## His DNA and his other traits as the board's rows name them: "Contested Bull,
-## dormant", "Hothead" (director 18 Dec 2026: the DNA replace the old Football DNA).
-func _kind_words(p: Dictionary) -> PackedStringArray:
-	var out: PackedStringArray = []
-	for d in PlayerDNA.of(p):
-		out.append(PlayerDNA.label(d))
-	for t in PlayerDNA.other_traits(p):
-		out.append(UiKit.trait_label(str(t)))
-	return out
-
-
 ## The pool's players for the filters and sort.
 func _board_rows(available := true) -> Array:
 	return _draft.board(_role, "", _search.strip_edges(), _sort, available)
 
 
-## The pool's filter line: "26 available · best scouted". During draft night's
-## replay the count holds back with the board: a prospect whose pick has not
-## been shown yet still counts as available.
+## The pool's filter line. A position chosen: how many are left there, what our list has,
+## and the order ("31 MID left · we have 12, light 1 · best scouted"); a search: how many
+## it found. With neither it holds the order alone and a phone hides it: the strip says how
+## many are left. During draft night's replay the count holds back with the board: a
+## prospect whose pick has not been shown yet still counts as left.
 func _refresh_pool_info() -> void:
 	if not is_instance_valid(_board_info):
 		return
@@ -2146,11 +2534,17 @@ func _refresh_pool_info() -> void:
 	if _pc:
 		_board_info.text = _pc_page_words(n, sort_label)
 		return
-	var role_text := "" if _role.is_empty() else _role + " "
-	_board_info.text ="%d %savailable · %s" % [n, role_text, sort_label]
-	if _draft.intake_mode and _role.is_empty() and _search.strip_edges() == "":
-		# The board already says how many are left: the line keeps only the order.
+	var searching := _search.strip_edges() != ""
+	_board_info.visible = _role != "" or searching
+	if _role == "" and not searching:
 		_board_info.text = sort_label.left(1).to_upper() + sort_label.substr(1)
+		return
+	var bits: PackedStringArray = ["%d %s%s" % [n, "" if _role == "" else _role + " ", "found" if searching else "left"]]
+	if _role != "":
+		var st: Dictionary = _draft.position_status()[_role]
+		bits.append("we have %d, %s" % [int(st["count"]), Draft.need_word(st, _role)])
+	bits.append(sort_label)
+	_board_info.text = " · ".join(bits)
 
 
 ## Prospects picked in the part of the night the board has not replayed yet
@@ -2204,12 +2598,12 @@ func _refresh_board(reset_scroll := false) -> void:
 		_board_box.move_child(row, i)
 	if rows.is_empty():
 		_board_box.add_child(UiKit.lbl("No players match these filters.", UiKit.NAME, UiKit.TEXT, true))
-		_board_box.add_child(UiKit.lbl("Try another position or player name.", 14, UiKit.MUTED))
-		var reset := UiKit.btn("Clear filters", 14)
+		_board_box.add_child(UiKit.lbl("Try another position or player name.", UiKit.SECONDARY, UiKit.MUTED))
+		var reset := UiKit.btn("Clear filters", UiKit.SECONDARY)
 		reset.pressed.connect(_clear_filters)
 		_board_box.add_child(reset)
 	elif shown < rows.size() and not _pc:
-		var more := UiKit.btn("Show more  ·  %d of %d" % [shown, rows.size()], 14)
+		var more := UiKit.btn("Show more  ·  %d of %d" % [shown, rows.size()], UiKit.SECONDARY)
 		more.name = "MorePlayers"
 		more.pressed.connect(func():
 			_shown += PAGE_SIZE
@@ -2253,154 +2647,213 @@ func _clear_filters() -> void:
 	_show_board()
 
 
-## A pool row: role, name, the read of him, his type, fit and own-prospect
-## tag, and a pick button; a tap opens his sheet. On a PC the one-line row.
+## A prospect on the board (_row_face), whose third line is what matters most about him, and
+## the button that picks him, live on your turn. On a PC the one-line row.
 func _player_row(p: Dictionary) -> Control:
 	if _pc:
 		return _pc_player_row(p)
-	var row := _row_panel(false)
-	row.name = "Player_" + str(p["id"])
-	var h := UiKit.hbox(UiKit.GAP)
-	row.add_child(h)
-	var role := str(p["role"])
-	# Tapping the player (chip, name, line) inspects him; only the button on
-	# the right drafts.
-	var inspect := Button.new()
-	inspect.name = "Inspect_" + str(p["id"])
-	inspect.flat = true
-	inspect.focus_mode = Control.FOCUS_NONE
-	inspect.mouse_filter = Control.MOUSE_FILTER_PASS
-	inspect.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	inspect.custom_minimum_size.y = 66
-	inspect.tooltip_text = "Inspect %s" % GameDB.player_display_name(p)
-	inspect.pressed.connect(_open_player.bind(str(p["id"])))
-	h.add_child(inspect)
-	# His role and name on top; under them, at the row's full width, the
-	# facts that decide a pick and how he plays (they wrap, never cut).
-	var face := UiKit.vbox(UiKit.Space.SLIM)
-	face.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	inspect.add_child(face)
-	var top := UiKit.hbox(UiKit.GAP)
-	face.add_child(top)
-	var chip := UiKit.role_chip(Ratings.role_tag(p))
-	var info := UiKit.vbox(UiKit.Space.SLIM)
-	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	if UiKit.text_scale > 1.0 and not _wide:
-		# At a larger text size (Settings) a phone puts his role over his name,
-		# so the name has the row's width: "McCluggage" is never cut short.
-		chip.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-		info.add_child(chip)
-	else:
-		top.add_child(chip)
-	top.add_child(info)
-	info.add_child(UiKit.name_label(GameDB.player_display_name(p)))
-	var taken := _draft.has(str(p["id"]))
-	# Line two: what decides a pick, first so a phone never cuts it off -
-	# his age, the read of his OVR and POT, his price. Line three: where he
-	# comes from and how he plays (director's PC playtest, 2026-10-07).
-	var where := ""
-	var read := ""
-	if bool(p.get("projected", false)):
-		where = str(p.get("draft_team", p["club"]))
-		if InternationalProspects.is_international(p):
-			where = "%s, %s" % [where, str(p.get("draft_state", ""))]
-		if _draft.intake_mode:
-			var scout := DraftScouting.projection(p, _club, _draft.seed,
-					_draft.scouting_mult_for(_club))
-			read = "scouted %s OVR · %s POT" % [DraftScouting.range_text(scout["overall"]),
-					DraftScouting.range_text(scout["potential"])]
-		else:
-			# Your recruiters' read, as for every other League Draft player: a
-			# range until he is yours.
-			var proj_view := _draft.user_view(p)
-			if bool(proj_view["scouted"]):
-				read = "projected %s OVR · %s POT" % [DraftScouting.range_text(proj_view["overall"]),
-						DraftScouting.range_text(proj_view["potential"])]
-			else:
-				read = "projected %d OVR · %d POT" % [int(Rating.ovr(p)), int(p.get("potential", Rating.ovr(p)))]
-	else:
-		where = GameDB.club_short(str(p["club"]))
-		var view := _draft.user_view(p)
-		if bool(view["scouted"]):
-			read = "%s OVR · %s POT" % [DraftScouting.range_text(view["overall"]),
-					DraftScouting.range_text(view["potential"])]
-		else:
-			read = "%d OVR · %d POT" % [int(Rating.ovr(p)), int(p.get("potential", Rating.ovr(p)))]
-		read += " · " + Contracts.money(_draft.price(p))
-	var facts := read
-	if float(p.get("age", 0.0)) > 0.0:
-		facts = "%d yo · %s" % [int(p["age"]), read]
-	if taken:
-		var entry := _draft.pick_details(str(p["id"]))
-		facts = "Pick %d to %s" % [int(entry.get("pick", 0)),
-				GameDB.club_short(_draft.drafted_by(str(p["id"])))]
-		if not bool(_draft.user_view(p)["scouted"]):
-			facts += " · %d OVR" % int(Rating.ovr(p))
-	# Every fact on these lines decides a pick (his price is last): they wrap
-	# rather than cut on a phone, and the row grows to fit them.
-	face.add_child(_row_line(facts, UiKit.TEXT))
-	# His type and traits as your scouts read him (L1).
-	var seen := _draft.scouted_copy(p)
-	var kind: PackedStringArray = [where, PlayerProfile.player_type(seen)]
-	var tie_word := _tie_word(p)
-	if tie_word != "":
-		kind.insert(1, tie_word)
-	kind.append_array(_kind_words(seen))
-	var kind_line := _row_line(" · ".join(kind), UiKit.MUTED)
-	kind_line.name = "Kind_" + str(p["id"])
-	face.add_child(kind_line)
-	# The real player he plays like at his best (director 2026-11-12): his own line.
-	var like := PlaysLikeLine.make(p)
-	if like != null:
-		face.add_child(like)
-	# Draft fit (row 127): how he suits your coach's game, as a fact with
-	# the scouts' read. Your club's colour: it is about your club.
-	for m in _fit_of(p):
-		var fit_line := _row_line(str(m["text"]), _fit_colour(), true)
-		fit_line.name = "Fit_%s_%s" % [str(p["id"]), str(m["arch"])]
-		face.add_child(fit_line)
-	# The prospect you created at New Career (row 64), easy to find.
-	var own := OwnProspect.tag(p)
-	if own != "":
-		var own_line := UiKit.lbl(own, UiKit.FINE, UiKit.TEXT, true)
-		own_line.name = "Own_" + str(p["id"])
-		face.add_child(own_line)
-	top.add_child(UiKit.line("›", 20, UiKit.MUTED, true))
-	_ignore_mouse(face)
-	# The face is laid over the button, so the button takes its height.
-	face.minimum_size_changed.connect(func():
-		inspect.custom_minimum_size.y = maxf(66.0, face.get_combined_minimum_size().y))
-	var b := UiKit.btn("", UiKit.SECONDARY)
-	b.name = "Pick_" + str(p["id"])
-	b.custom_minimum_size = Vector2(66, 44)
-	# Its own height, centred: a taller row (wrapped facts) does not stretch it.
+	var id := str(p["id"])
+	var f := _facts_of(p)
+	var made := _row_face(p, f, "Inspect_", _row_from(p, f))
+	var row: Control = made[0]
+	row.name = "Player_" + id
+	var b := UiKit.btn("Pick", UiKit.BODY)
+	b.name = "Pick_" + id
+	b.custom_minimum_size = Vector2(50, 44)
 	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	b.pressed.connect(_on_pick.bind(p))
-	# Its outline, for when a kept row's button closes again (_set_pick_state).
-	b.set_meta("outline", b.get_theme_stylebox("normal"))
 	row.set_meta("pick", b)
-	h.add_child(b)
+	(made[1] as Container).add_child(b)
 	_set_pick_state(row, b, p)
 	return row
 
 
-## The row's pick button and tip as the draft stands: his own, taken, wait or
-## the reason he cannot be picked. A row kept across a pick (_refresh_board)
-## is brought up to date here; the rest of it does not change with a pick.
+## The face of a prospect's row: his position's colour down the edge; his name, with his
+## positions when he plays more than one and a star when he is on your scouting list; what
+## kind of player he is and how tall; `third`, the line under them; his OVR and POT on two
+## plates, a range while your scouts only have a read. All of it is one button that opens
+## his sheet, named from `prefix`. `facts`: see _row_kind. Returns [the row, the box a button
+## beside it goes in].
+func _row_face(p: Dictionary, f: Dictionary, prefix: String, third: Control, facts := PackedStringArray()) -> Array:
+	var id := str(p["id"])
+	var ink := Parts.role_ink(p)
+	var row := PanelContainer.new()
+	row.mouse_filter = Control.MOUSE_FILTER_PASS
+	var face := UiKit.card_box(ink, 0)
+	face.content_margin_right = UiKit.Space.CLOSE
+	row.add_theme_stylebox_override("panel", face)
+	var h := UiKit.hbox(0)
+	row.add_child(h)
+	# Tapping the player inspects him; only the button at the right drafts.
+	var inspect := UiParts.RowButton.new()
+	inspect.name = prefix + id
+	inspect.focus_mode = Control.FOCUS_NONE
+	inspect.dress(Color.TRANSPARENT, Color.TRANSPARENT, UiKit.GAP)
+	inspect.inset(UiKit.GAP, UiKit.Space.CLOSE, UiKit.Space.TIGHT)
+	inspect.least = ROW_LEAST
+	inspect.row.add_theme_constant_override("separation", UiKit.GAP)
+	inspect.tooltip_text = "Inspect %s" % GameDB.player_display_name(p)
+	inspect.pressed.connect(_open_player.bind(id))
+	h.add_child(inspect)
+	var who := UiKit.vbox(0)
+	who.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	who.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	inspect.row.add_child(who)
+	who.add_child(_row_name(p))
+	who.add_child(_row_kind(p, f, ink, facts))
+	who.add_child(third)
+	var plates := Parts.read_plates(str(f["ovr"]), str(f["pot"]), UiParts.one_column())
+	inspect.row.add_child(plates)
+	_ignore_mouse(who)
+	_ignore_mouse(plates)
+	return [row, h]
+
+
+## The least a prospect's row is tall.
+const ROW_LEAST := 60.0
+
+
+## The first line of a prospect's row: his name, his positions when he plays more than one
+## ("FWD/RUCK"; the line under it names the one), and a star when he is on your scouting list.
+func _row_name(p: Dictionary) -> HBoxContainer:
+	var h := UiKit.hbox(UiKit.Space.CLOSE)
+	var name_l := UiKit.person_line(GameDB.player_display_name(p))
+	name_l.name = "PlayerName"
+	h.add_child(name_l)
+	var tag := Ratings.role_tag(p)
+	if tag.contains("/"):
+		var both := UiKit.line(tag, UiKit.FINE, Parts.role_ink(p), true)
+		both.name = "Positions"
+		both.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		h.add_child(both)
+	if ScoutingList.has(GameState, str(p["id"])):
+		h.add_child(Parts.Star.new())
+	return h
+
+
+## "Suits us" in your club's colour for a prospect who fits how your coach plays (draft fit,
+## row 127), or null. How he does, with your scouts' read, is on his sheet and in its tip.
+func _fit_label(p: Dictionary) -> Label:
+	var fits := _fit_of(p)
+	if fits.is_empty():
+		return null
+	var fit := UiKit.line("Suits us", UiKit.SECONDARY, Parts.fit_colour(_club), true)
+	fit.name = "Fit_%s_%s" % [str(p["id"]), str(fits[0]["arch"])]
+	fit.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	fit.tooltip_text = "\n".join(fits.map(func(m): return str(m["text"])))
+	return fit
+
+
+## The second line of a prospect's row: what kind of player he is in his position's ink,
+## and how tall (his age, in the League draft; at the largest text his row has a line of its
+## own for those), or the longest of `facts` that fits.
+func _row_kind(p: Dictionary, f: Dictionary, ink: Color, facts := PackedStringArray()) -> HBoxContainer:
+	var h := UiKit.hbox(UiKit.Space.CLOSE)
+	var type_l := UiKit.line(str(f["type"]), UiKit.SECONDARY, ink, true)
+	h.add_child(type_l)
+	if facts.is_empty():
+		var fact := str(f["height"]) if _draft.intake_mode else str(f["age"])
+		facts = PackedStringArray(["", ""] if UiParts.one_column() else [fact, ""])
+	var rest := UiKit.fit_line(facts, UiKit.SECONDARY, UiKit.TEXT)
+	rest.name = "Kind_" + str(p["id"])
+	h.add_child(rest)
+	return h
+
+
+## The third line of a prospect's row: what stands him apart (the club with a tie to him,
+## or that he is the one you made, or his price; "Suits us"), then his age and where he is
+## from, or at the largest text how tall and how old. For a man already taken, who took him
+## and when.
+func _row_from(p: Dictionary, f: Dictionary) -> HBoxContainer:
+	var id := str(p["id"])
+	var h := UiKit.hbox(UiKit.Space.CLOSE)
+	var bits: PackedStringArray = []
+	var led := false
+	if _draft.has(id):
+		bits = ["Pick %d to %s" % [int(_draft.pick_details(id).get("pick", 0)),
+				GameDB.club_short(_draft.drafted_by(id))]]
+	else:
+		var own := OwnProspect.tag(p)
+		if own != "":
+			var own_l := UiKit.line(own, UiKit.SECONDARY, UiKit.TEXT, true)
+			own_l.name = "Own_" + id
+			h.add_child(own_l)
+		elif _tie_word(p) != "":
+			var tied := str((_draft.bid_ties[id] as Dictionary)["club"])
+			h.add_child(UiKit.line(_tie_word(p), UiKit.SECONDARY,
+					UiKit.club_name_colour(UiKit.club_ink(tied, UiKit.PANEL_ALT)), true))
+		elif str(f["price"]) != "":
+			h.add_child(UiKit.line(str(f["price"]), UiKit.SECONDARY, UiKit.TEXT, true))
+		var fit := _fit_label(p)
+		if fit != null:
+			h.add_child(fit)
+		led = h.get_child_count() > 0
+		if UiParts.one_column():
+			bits = PackedStringArray([f["height"], f["age"]] if _draft.intake_mode else [f["age"], f["where"]])
+		else:
+			if not _draft.intake_mode and str(f["word"]) != "":
+				bits.append(str(f["word"]))
+			if _draft.intake_mode and str(f["age"]) != "":
+				bits.append(str(f["age"]))
+			bits.append(str(f["where"]))
+			if led:
+				bits.reverse()        # beside a lead there may be room for one fact: where he is from
+	var choices := PackedStringArray()
+	for n in range(bits.size(), 0, -1):
+		choices.append(" · ".join(bits.slice(0, n)))
+	if led:
+		choices.append("")    # or for none: his sheet has it
+	h.add_child(UiKit.fit_line(choices, UiKit.SECONDARY, UiKit.MUTED))
+	return h
+
+
+## What the board says of him, each fact in words: "age" ("18 yo"), "height" ("178 cm"),
+## "type" ("Small defender", as your scouts read him), the read of his OVR and his POT
+## ("66-70" while there is only a read, else the figure), "word" for whose read it is
+## ("scouted", "projected", "" once it is known), "where" he is from, and his "price" in
+## the League draft.
+func _facts_of(p: Dictionary) -> Dictionary:
+	var out := {"age": "", "height": "", "type": Roles.label(_draft.scouted_copy(p)),
+			"ovr": "", "pot": "", "where": "", "price": "", "word": ""}
+	if float(p.get("age", 0.0)) > 0.0:
+		out["age"] = "%d yo" % int(p["age"])
+	if float(p.get("height_cm", 0.0)) > 0.0:
+		out["height"] = "%d cm" % int(p["height_cm"])
+	var projected := bool(p.get("projected", false))
+	if projected:
+		out["where"] = str(p.get("draft_team", p["club"]))
+		if InternationalProspects.is_international(p):
+			out["where"] = "%s, %s" % [out["where"], str(p.get("draft_state", ""))]
+		out["word"] = "scouted" if _draft.intake_mode else "projected"
+	else:
+		out["where"] = GameDB.club_short(str(p["club"]))
+		out["price"] = Contracts.money(_draft.price(p))
+	var view := DraftScouting.projection(p, _club, _draft.seed, _draft.scouting_mult_for(_club)) \
+			if projected and _draft.intake_mode else _draft.user_view(p)
+	if (projected and _draft.intake_mode) or bool(view["scouted"]):
+		out["ovr"] = DraftScouting.range_text(view["overall"])
+		out["pot"] = DraftScouting.range_text(view["potential"])
+	else:
+		out["ovr"] = "%d" % int(Rating.ovr(p))
+		out["pot"] = "%d" % int(p.get("potential", Rating.ovr(p)))
+	return out
+
+
+## The row's pick button and tip as the draft stands: live on your turn, dead while the
+## others pick or with the reason he cannot be yours, gone once he is taken or the draft is
+## over. A row kept across a pick (_refresh_board) is brought up to date here; the rest of
+## it does not change with a pick.
 func _set_pick_state(row: Control, b: Button, p: Dictionary) -> void:
-	var role := str(p["role"])
 	var taken := _draft.has(str(p["id"]))
 	var can_pick := _draft.can_pick_player(p)
-	var text := "+ " + role
+	var text := "Pick"
 	var reason := "Draft %s for %s" % [GameDB.player_display_name(p), Contracts.money(_draft.price(p))]
 	if _draft.intake_mode:
 		reason = "Select %s in the National Draft" % GameDB.player_display_name(p)
 	if taken:
-		text = "Taken"
 		reason = "Drafted by %s at pick %d" % [GameDB.club_name(_draft.drafted_by(str(p["id"]))),
 				int(_draft.pick_details(str(p["id"])).get("pick", 0))]
 	elif not _draft.is_user_turn():
-		text = "Closed" if _draft.is_finished() else "Wait"
 		reason = "The draft is complete." if _draft.is_finished() else "Waiting for our next pick."
 	elif not can_pick:
 		reason = _draft.pick_block_reason(p)
@@ -2408,11 +2861,7 @@ func _set_pick_state(row: Control, b: Button, p: Dictionary) -> void:
 	b.text = text
 	b.disabled = not can_pick
 	b.tooltip_text = reason
-	if can_pick:
-		b.add_theme_color_override("font_color", UiKit.TEXT)
-		b.add_theme_stylebox_override("normal", UiKit.style(UiKit.PANEL, UiKit.Space.CLOSE, 5, Color("6c5142")))
-	else:
-		b.add_theme_stylebox_override("normal", b.get_meta("outline"))
+	b.visible = not taken and not _draft.is_finished()
 	if bool(p.get("projected", false)) and _draft.intake_mode:
 		var production := PlayerProfile.production(p)
 		row.tooltip_text = "%s · %s\n%s\n%s" % [
@@ -2491,10 +2940,11 @@ func _after_mine(then: Callable) -> void:
 		for c in _board_box.get_children():
 			var b: Button = c.get_meta("pick") if c.has_meta("pick") else null
 			if b != null:
-				b.text = "Wait"
+				b.text = "Pick"
 				b.disabled = true
 				b.tooltip_text = "Waiting for our next pick."
-				b.add_theme_stylebox_override("normal", b.get_meta("outline"))
+		if _pc:
+			_pc_card_refresh()
 		_refresh_tabs()
 		_run_rivals(then)
 		return
@@ -2748,13 +3198,18 @@ func _shown_picks() -> int:
 	return all if _shown_upto < 0 else mini(_shown_upto, all)
 
 
-## The live board, the pick log and its tab, as far as the replay has reached.
+## The live board, the pick log, the order and the tabs, as far as the replay has reached.
 func _refresh_shown(settle := false) -> void:
 	_refresh_live(settle)
 	if is_instance_valid(_main_tabs):
 		_refresh_tabs()
 	if is_instance_valid(_history_box) and _history_box.is_visible_in_tree():
 		_refresh_history()
+	if is_instance_valid(_order_box):
+		if _order_box.is_visible_in_tree():
+			_refresh_order()
+		else:
+			_order_stale = true
 	_refresh_pool_info()
 	_refresh_why()
 
@@ -2790,21 +3245,13 @@ func _finish_night() -> void:
 		_hold_pick_buttons(false)
 
 
-## The stage beat: the new man on the award stage in your club's guernsey, the
-## pick read out in words and the recruiter's one line. Over the pool (PC:
-## beside the pick log; phone: under the board). A tap ends it.
+## The stage beat: the new man on the award stage in your club's guernsey, the pick read out
+## in words and the recruiter's one line (_fill_beat). A tap ends it.
 func _show_beat(entry: Dictionary) -> void:
 	var p := _player_by_id(str(entry.get("player_id", "")))
 	if p.is_empty() or not is_instance_valid(_pool_panel):
 		_end_beat()
 		return
-	# PC: over the pool, beside the pick log. Phone: the whole workspace under
-	# the board, tabs included.
-	var area := _pool_panel.get_global_rect()
-	if not _wide:
-		area = (_pool_panel.get_parent() as Control).get_global_rect()
-		if is_instance_valid(_main_tabs) and _main_tabs.is_visible_in_tree():
-			area = area.merge(_main_tabs.get_global_rect())
 	var stage := Button.new()
 	stage.name = "DraftNightStage"
 	stage.flat = true
@@ -2812,59 +3259,21 @@ func _show_beat(entry: Dictionary) -> void:
 	for st in ["normal", "hover", "pressed", "focus", "disabled"]:
 		stage.add_theme_stylebox_override(st, StyleBoxEmpty.new())
 	stage.tooltip_text = "Tap to carry on."
-	stage.position = area.position - get_global_rect().position
-	stage.size = area.size
+	stage.clip_contents = true
 	stage.set_meta("announcement", DraftNight.announcement(int(entry["pick"]), _club, p))
 	stage.set_meta("recruiter", DraftNight.recruiter_line(p, _club))
 	add_child(stage)
 	_beat = stage
+	_place_beat()
+	# The board over it is a row shorter while he is on the stage: the stage follows it up.
+	var under := _pool_panel.get_parent() as Control
+	if not under.item_rect_changed.is_connected(_place_beat):
+		under.item_rect_changed.connect(_place_beat, CONNECT_DEFERRED)
 	# While his name is read, Pick for me and Pass wait (disabled look, no tap).
 	_hold_pick_buttons(true)
 	if is_instance_valid(_recent_box):
 		_recent_box.visible = _recent_wanted()
-	var panel := UiKit.panel(UiKit.BG, 0)
-	panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	stage.add_child(panel)
-	var v := UiKit.vbox(0)
-	panel.add_child(v)
-	if GameState.vignettes_on():
-		var scene := AwardWinnerVignette.new()
-		scene.name = "DraftNightVignette"
-		scene.medal = false
-		scene.size_flags_vertical = Control.SIZE_EXPAND_FILL
-		scene.custom_minimum_size = Vector2(0, 160)
-		v.add_child(scene)
-		scene.setup_winner(_club, 0, str(p.get("id", "")))
-	var words := MarginContainer.new()
-	for edge in ["left", "right"]:
-		words.add_theme_constant_override("margin_" + edge, 14)
-	words.add_theme_constant_override("margin_top", UiKit.Space.ROOM)
-	words.add_theme_constant_override("margin_bottom", UiKit.Space.PAD)
-	if not GameState.vignettes_on():
-		words.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	v.add_child(words)
-	var say := UiKit.vbox(UiKit.Space.THIN)
-	say.alignment = BoxContainer.ALIGNMENT_CENTER
-	words.add_child(say)
-	# The pick in the club's ink, his name big, where from and what he plays,
-	# then the recruiter's line in his own words.
-	var pick_l := _beat_line(DraftNight.clock_line(int(entry["pick"]), _club),
-			UiKit.HEADING, UiKit.club_name_colour(UiKit.club_ink(_club)), true)
-	pick_l.name = "BeatPick"
-	say.add_child(pick_l)
-	var name_l := _beat_line(GameDB.player_display_name(p), UiKit.TITLE, UiKit.TEXT, true)
-	name_l.name = "BeatName"
-	name_l.add_theme_font_override("font", UiKit.DISPLAY)
-	say.add_child(name_l)
-	var from := DraftNight.from_words(p)
-	var where_l := _beat_line(((from + ", ") if from != "" else "") + DraftNight.position_words(p),
-			UiKit.BODY, UiKit.TEXT)
-	where_l.name = "BeatFrom"
-	say.add_child(where_l)
-	var rec := _beat_line("Recruiting note: %s" % DraftNight.recruiter_line(p, _club), UiKit.BODY, UiKit.TEXT)
-	rec.name = "BeatRecruiter"
-	say.add_child(rec)
-	_ignore_mouse(panel)
+	var name_l := _fill_beat(entry, p)
 	stage.pressed.connect(_end_beat)
 	# His name lands with weight, as UiKit.land does, on the label's own tween so
 	# a tap or Back that frees the stage first leaves nothing waiting on it.
@@ -2879,6 +3288,148 @@ func _show_beat(entry: Dictionary) -> void:
 	_beat_timer.start(BEAT_TIME)
 
 
+## Stands the stage where the prospects are: on a PC over the page beside them too, clear of
+## the pick log; on a phone over all there is under the board, tabs included.
+func _place_beat() -> void:
+	if not is_instance_valid(_beat) or not is_instance_valid(_pool_panel):
+		return
+	var area := _pool_panel.get_global_rect()
+	if _pc:
+		# A unit over it all round: nothing of the page shows at its edges.
+		area = area.merge((_pc_card.get_parent() as Control).get_global_rect()).grow(1.0)
+	elif not _wide:
+		area = (_pool_panel.get_parent() as Control).get_global_rect()
+		if is_instance_valid(_main_tabs) and _main_tabs.is_visible_in_tree():
+			area = area.merge(_main_tabs.get_global_rect())
+	_beat.position = area.position - get_global_rect().position
+	_beat.size = area.size
+
+
+## A stage narrower than this has what is read out under the scene, line by line.
+const BEAT_WIDE := 480.0
+## A wide stage lower than this has it beside the scene.
+const BEAT_LOW := 330.0
+## Our guernsey at the foot of a wide stage, and the least room beside the name there.
+const BEAT_CREST := 104.0
+const BEAT_TAIL := 200.0
+
+
+## What stands on the stage: him in our guernsey under the lights (the guernsey alone where
+## scenes are switched off), and what is read out: "BeatPick", "BeatName" as big as its room
+## lets it be, "BeatFrom" (where he is from and what he plays) and "BeatRecruiter". A phone has
+## them under the scene. A wide stage has them along its foot with our guernsey; a low one, or
+## one without the scene, has them beside it. Returns his name's label.
+func _fill_beat(entry: Dictionary, p: Dictionary) -> Label:
+	var room := _beat.size
+	var scene := GameState.vignettes_on()
+	var wide := room.x >= BEAT_WIDE
+	var along := wide and scene and room.y >= BEAT_LOW   # the words along its foot
+	var tight := room.y < (BEAT_LOW if wide else 400.0 * UiKit.text_scale)
+	var back: PanelContainer = UiKit.panel(UiKit.PANEL, 0, 0) if scene else _washed(_club)
+	back.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_beat.add_child(back)
+	var box: BoxContainer = UiKit.hbox(0) if wide and not along else UiKit.vbox(0)
+	back.add_child(box)
+	if scene:
+		var act := AwardWinnerVignette.new()
+		act.name = "DraftNightVignette"
+		act.medal = false
+		act.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		act.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		act.custom_minimum_size = Vector2(0, 120 if tight else 160)
+		box.add_child(act)
+		act.setup_winner(_club, 0, str(p.get("id", "")))
+	else:
+		box.add_child(BigGuernsey.new(_club, 96.0 if tight else 140.0, room.y * (0.7 if wide else 0.5)))
+	var line_w := room.x - 2.0 * UiKit.Space.LOOSE
+	if along:
+		line_w -= BEAT_CREST + BEAT_TAIL + 2.0 * UiKit.Space.COLUMN
+	elif wide:
+		line_w = room.x * 0.54 - 2.0 * UiKit.Space.LOOSE
+	var from := DraftNight.from_words(p)
+	var pick_l := _beat_line("BeatPick", DraftNight.clock_line(int(entry["pick"]), _club),
+			[UiKit.HEADING] if tight else [UiKit.TITLE, UiKit.HEADING], line_w, UiKit.club_name_colour(UiKit.club_ink(_club)))
+	var name_l := _beat_line("BeatName", GameDB.player_display_name(p),
+			[UiKit.RATING] if tight else [UiKit.HERO, UiKit.RATING], line_w, UiKit.TEXT)
+	var from_l := UiKit.lbl(((from + ", ") if from != "" else "") + DraftNight.position_words(p),
+			UiKit.BODY if tight else UiKit.NAME, UiKit.TEXT)
+	from_l.name = "BeatFrom"
+	if from != "":
+		# On two lines they are where he is from and what he plays.
+		from_l.resized.connect(func() -> void:
+			var said := Parts.halves(from + ",", DraftNight.position_words(p), UiKit.BODY if tight else UiKit.NAME, from_l.size.x)
+			if from_l.text != said:
+				from_l.text = said)
+	var note_l := UiKit.lbl("Recruiting note: %s" % DraftNight.recruiter_line(p, _club), UiKit.BODY, UiKit.TEXT)
+	note_l.name = "BeatRecruiter"
+	var words := MarginContainer.new()
+	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	for edge in ["left", "right"]:
+		words.add_theme_constant_override("margin_" + edge, UiKit.Space.LOOSE)
+	for edge in ["top", "bottom"]:
+		words.add_theme_constant_override("margin_" + edge, UiKit.Space.CLOSE if tight else UiKit.Space.LOOSE)
+	# Under the scene the words have the club's colour for their ground.
+	var ground: Container = _washed(_club) if scene else back
+	if scene:
+		box.add_child(ground)
+		ground.add_child(words)
+	else:
+		box.add_child(words)
+	if along:
+		var h := UiKit.hbox(UiKit.Space.COLUMN)
+		words.add_child(h)
+		h.add_child(UiKit.club_marker(_club, BEAT_CREST + 2.0))
+		var lead := UiKit.vbox(0)
+		lead.alignment = BoxContainer.ALIGNMENT_CENTER
+		lead.custom_minimum_size.x = minf(line_w, maxf(_line_wide(pick_l), _line_wide(name_l)) + UiKit.Space.CLOSE)
+		lead.add_child(pick_l)
+		lead.add_child(name_l)
+		h.add_child(lead)
+		var tail := UiKit.vbox(UiKit.Space.TIGHT)
+		tail.alignment = BoxContainer.ALIGNMENT_CENTER
+		tail.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		tail.add_child(from_l)
+		tail.add_child(note_l)
+		h.add_child(tail)
+	else:
+		var v := UiKit.vbox(UiKit.Space.SLIM if tight else UiKit.Space.TIGHT)
+		v.alignment = BoxContainer.ALIGNMENT_CENTER
+		words.add_child(v)
+		for l: Label in [pick_l, name_l, from_l, note_l]:
+			v.add_child(l)
+			if not wide:
+				l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		if wide:
+			words.size_flags_stretch_ratio = 1.3
+			ground.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			ground.size_flags_stretch_ratio = 1.3
+		elif not scene:
+			words.add_theme_constant_override("margin_bottom", UiKit.Space.APART)
+	_ignore_mouse(back)
+	return name_l
+
+
+## A painted line read out on the stage, at the largest of `sizes` that keeps it on one line
+## in `room`.
+func _beat_line(node_name: String, words: String, sizes: Array, room: float, ink: Color) -> Label:
+	var fs: int = sizes[-1]
+	for one: int in sizes:
+		if UiKit.DISPLAY.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.px(one)).x <= room:
+			fs = one
+			break
+	var l := UiKit.lbl(words, fs, ink)
+	l.name = node_name
+	l.add_theme_font_override("font", UiKit.DISPLAY)
+	UiKit.shade(l, fs)
+	return l
+
+
+## How wide a label's words are on one line.
+static func _line_wide(l: Label) -> float:
+	return ceilf(l.get_theme_font("font").get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1,
+			l.get_theme_font_size("font_size")).x)
+
+
 ## Pick for me and Pass held while the stage plays; released to their own
 ## state (_refresh_status) when it ends.
 func _hold_pick_buttons(hold: bool) -> void:
@@ -2888,14 +3439,6 @@ func _hold_pick_buttons(hold: bool) -> void:
 				b.disabled = true
 	elif is_instance_valid(_status):
 		_refresh_status()
-
-
-## A centred, wrapping line on the stage.
-func _beat_line(text: String, fs: int, colour: Color, bold := false) -> Label:
-	var l := UiKit.lbl(text, fs, colour, bold)
-	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	return l
 
 
 ## The beat is over (its time, or a tap): back to the board, which replays
@@ -3049,8 +3592,8 @@ func _bid_after_close(node: Node) -> void:
 			_bid_if_due.call_deferred())
 
 
-## Opens the bid sheet when a bid waits for us, or says the bids that
-## touched us, once the night's stage and replay are done.
+## Puts up what the night owes us about bids once the board is still: the bid that waits for
+## our answer, or the news of the ones that touched our club.
 func _bid_if_due() -> void:
 	if not is_inside_tree() or _draft == null or is_instance_valid(_bid_box):
 		return
@@ -3061,26 +3604,18 @@ func _bid_if_due() -> void:
 	if _draft.bid_waiting():
 		_show_bid()
 		return
-	var lines: Array = []
-	for i in range(_bids_said, _draft.bids.size()):
-		var b: Dictionary = _draft.bids[i]
-		if _club in [str(b["club"]), str(b["bidder"])]:
-			lines.append(_draft.bid_line(b, GameDB.player_display_name))
-			if str(b["bidder"]) == _club and bool(b.get("matched", false)):
-				lines.append("Our pick moves to %d." % (int(b["pick"]) + 1))
+	var news := _draft.bids.slice(_bids_said).filter(func(b): return _club in [str(b["club"]), str(b["bidder"])])
 	_bids_said = _draft.bids.size()
-	if lines.is_empty():
+	if news.is_empty():
 		return
-	var box := UiKit.modal_box(self, 520.0, 0.0)
+	var box := UiKit.modal_box(self, 560.0, 0.0)
 	_bid_box = box["overlay"]
 	_bid_box.name = "DraftBidNews"
 	var v: VBoxContainer = box["body"]
-	v.add_child(UiKit.lbl("A bid", 20, UiKit.TEXT, true))
-	for line in lines:
-		var l := UiKit.lbl(str(line), 14, UiKit.TEXT)
-		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		v.add_child(l)
-	var ok := UiKit.btn("Back to the draft", UiKit.BODY)
+	v.add_child(UiKit.sheet_title("A bid" if news.size() == 1 else "%d bids" % news.size()))
+	for b in news:
+		v.add_child(_bid_told(b))
+	var ok := UiKit.btn("Back to the draft", UiKit.NAME, true)
 	ok.name = "BidNewsDone"
 	ok.custom_minimum_size.y = 48
 	var overlay := _bid_box
@@ -3090,86 +3625,136 @@ func _bid_if_due() -> void:
 	(box["footer"] as VBoxContainer).add_child(ok)
 
 
-## The bid on our prospect: who bid, at what pick, what matching costs in
-## points and picks, and what letting him go means.
+## How a bid ended, on the colours of the club that has him now: that club and the player,
+## how it went, and where it leaves our own pick.
+func _bid_told(b: Dictionary) -> PanelContainer:
+	var kept := bool(b.get("matched", false))
+	var has := str(b["club"] if kept else b["bidder"])
+	var card := UiKit.card(UiKit.club_ink(has, UiKit.PANEL_ALT), UiKit.Space.PAD)
+	var h := UiKit.hbox(UiKit.Space.PAD)
+	card.add_child(h)
+	var crest := UiKit.club_marker(has, 44.0)
+	crest.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	h.add_child(crest)
+	var v := UiKit.vbox(UiKit.Space.TIGHT)
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	h.add_child(v)
+	v.add_child(UiKit.lbl("%s %s %s" % [GameDB.club_name(has), "keep" if kept else "take",
+			GameDB.player_display_name(_player_by_id(str(b["id"])))], UiKit.NAME, UiKit.TEXT, true))
+	v.add_child(UiKit.lbl(_draft.bid_line(b, GameDB.player_display_name), UiKit.BODY, UiKit.TEXT))
+	if kept and str(b["bidder"]) == _club:
+		v.add_child(UiKit.lbl("Our pick moves to %d." % (int(b["pick"]) + 1), UiKit.BODY, UiKit.TEXT, true))
+	return card
+
+
+## The bid on our prospect, laid out as the decision it is: who he is (his row opens his
+## sheet), what he costs us in points and which picks would pay it, then each answer over what
+## it gains and what it costs. Neither is the primary button: the choice is ours.
 func _show_bid() -> void:
 	var b: Dictionary = _draft.pending_bid
 	var p := _player_by_id(str(b["id"]))
-	var plan := _draft.match_plan(_club, p, int(b["pick"]) - 1)
-	var box := UiKit.modal_box(self, 520.0, 0.0)
+	var pick := int(b["pick"])
+	var plan := _draft.match_plan(_club, p, pick - 1)
+	var bidder := GameDB.club_name(str(b["bidder"]))
+	var box := UiKit.modal_box(self, 900.0 if _pc else 560.0, 0.0)
 	_bid_box = box["overlay"]
 	_bid_box.name = "DraftBid"
-	var v: VBoxContainer = box["body"]
-	var bidder := GameDB.club_name(str(b["bidder"]))
-	var who := GameDB.player_display_name(p)
-	var title := UiKit.lbl("%s bid on %s" % [bidder, who], 20, UiKit.TEXT, true)
-	title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	v.add_child(title)
-	for line in _bid_lines(b, p, plan):
-		var l := UiKit.lbl(str(line), 14, UiKit.TEXT)
-		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		v.add_child(l)
-	var footer: VBoxContainer = box["footer"]
-	var look := UiKit.btn("His sheet", UiKit.BODY)
-	look.name = "BidSheet"
-	look.custom_minimum_size.y = 48
-	look.pressed.connect(_open_player.bind(str(b["id"])))
-	footer.add_child(look)
-	# Neither answer is the primary button: the choice is ours.
-	var row := UiKit.hbox(UiKit.GAP)
-	footer.add_child(row)
-	var go := UiKit.btn("Let him go", UiKit.BODY)
-	go.name = "BidLetGo"
-	go.custom_minimum_size.y = 48
-	go.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	go.pressed.connect(_answer_bid.bind(false))
-	row.add_child(go)
-	var match_btn := UiKit.btn("Match", UiKit.BODY)
-	match_btn.name = "BidMatch"
-	match_btn.custom_minimum_size.y = 48
-	match_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	match_btn.pressed.connect(_answer_bid.bind(true))
-	row.add_child(match_btn)
-
-
-## The bid sheet's facts, a line each.
-func _bid_lines(b: Dictionary, p: Dictionary, plan: Dictionary) -> Array:
-	var out: Array = []
-	var pick := int(b["pick"])
-	if str(b["kind"]) == "FS":
-		var father := ""
-		for f in p.get("family", []):
-			if str(f.get("relation", "")) == "son of":
-				father = GameDB.player_display_name_by_id(str(f.get("id", "")), "")
-		out.append("Our father-son: son of %s." % father if father != "" else "Our father-son.")
-	else:
-		out.append("From our Next Generation Academy.")
-	var pts := DraftPoints.points(pick)
-	out.append("Their bid: pick %d, worth %s points." % [pick, Draft._thousands(pts)])
-	var price := int(plan["price"])
-	var finish := int(_draft.ladder_pos.get(_club, 0))
-	if price > pts:
-		out.append("We finished %s: we pay %d%% more, %s points." % [
-				GameState.ordinal(finish), roundi(100.0 * (price - pts) / pts), Draft._thousands(price)])
-	elif price < pts:
-		out.append("We finished %s: we pay 10%% less, %s points." % [
-				GameState.ordinal(finish), Draft._thousands(price)])
+	var across: BoxContainer = UiKit.hbox(UiKit.Space.GUTTER) if _pc else UiKit.vbox(UiKit.Space.PAD)
+	(box["body"] as Control).add_child(across)
+	var asked := UiKit.vbox(UiKit.Space.PAD)
+	var answers := UiKit.vbox(UiKit.Space.PAD)
+	for col in [asked, answers]:
+		col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		col.custom_minimum_size.x = 1.0
+		across.add_child(col)
+	var head := UiKit.hbox(UiKit.Space.ROOM)
+	asked.add_child(head)
+	head.add_child(UiKit.club_marker(str(b["bidder"]), 40.0))
+	var words := UiKit.vbox(UiKit.Space.SLIM)
+	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(words)
+	words.add_child(UiKit.sheet_title("%s bid on %s" % [bidder, GameDB.player_display_name(p)]))
+	words.add_child(UiKit.lbl(_bid_tie(b, p), UiKit.BODY, UiKit.TEXT))
+	var f := _facts_of(p)
+	var row: Control = _row_face(p, f, "Bid_", _row_from(p, f))[0]
+	var sheet := row.find_child("Bid_" + str(p["id"]), true, false) as UiParts.RowButton
+	sheet.name = "BidSheet"
+	sheet.row.add_child(UiKit.chevron())
+	asked.add_child(row)
+	asked.add_child(_bid_price(b, plan))
 	var pays: Array = plan["pays"]
-	if pays.is_empty():
-		out.append("We hold no later pick to pay with.")
-	else:
-		var got := 0
-		for n in pays:
-			got += DraftPoints.points(int(n))
-		out.append("Matching uses %s %s (%s points)." % ["pick" if pays.size() == 1 else "picks",
-				Draft.picks_words(pays), Draft._thousands(got)])
+	var picks := "%s %s" % ["pick" if pays.size() == 1 else "picks", Draft.picks_words(pays)]
+	var lost := []
+	if not pays.is_empty():
+		lost.append(["pick", "Our %s" % picks, "Pick %d comes back as pick %d" % [int(pays[-1]), _draft.change_pick_spot(plan, pick - 1)]
+				if int(plan["change"]) > 0 else ""])
 	if int(plan["short"]) > 0:
-		out.append("%s points short: off our first pick next year." % Draft._thousands(int(plan["short"])))
+		lost.append(["pick", "%s points off our first pick next year" % Draft._thousands(int(plan["short"])), ""])
+	var at := Parts.bind("at pick %d" % pick)
+	for one in [["BidMatch", "Match", true, [["contract", "He is ours, %s" % at, ""]], lost],
+			["BidLetGo", "Let him go", false, [["pick", "We keep our %s" % picks if not pays.is_empty() else "Our picks stay as they are", ""]],
+				[["leaves", "%s takes him %s" % [bidder, at], ""]]]]:
+		var answer := UiParts.answer_button(str(one[1]))
+		answer.name = str(one[0])
+		answer.pressed.connect(_answer_bid.bind(bool(one[2])))
+		answers.add_child(UiParts.answer_box(answer, [UiParts.stakes(one[3], one[4])]))
+
+
+## Why a bid on him is ours to answer: "Our father-son: son of X.".
+func _bid_tie(b: Dictionary, p: Dictionary) -> String:
+	if str(b["kind"]) != "FS":
+		return "From our Next Generation Academy."
+	for f in p.get("family", []):
+		if str(f.get("relation", "")) == "son of":
+			var father := GameDB.player_display_name_by_id(str(f.get("id", "")), "")
+			if father != "":
+				return "Our father-son: son of %s." % father
+	return "Our father-son."
+
+
+## What a bid costs us, added up as on a receipt: what their pick is worth, what we pay for
+## where we finished, what the picks that would pay it are worth, those drawn against the
+## price, and what is left over or owed.
+func _bid_price(b: Dictionary, plan: Dictionary) -> VBoxContainer:
+	var v := UiKit.vbox(UiKit.Space.CLOSE)
+	v.name = "BidPrice"
+	var pick := int(b["pick"])
+	var pts := DraftPoints.points(pick)
+	var price := int(plan["price"])
+	var finish := GameState.ordinal(int(_draft.ladder_pos.get(_club, 0)))
+	var pays: Array = plan["pays"]
+	var worth := pays.map(func(n): return DraftPoints.points(int(n)))
+	var got := int(worth.reduce(func(sum, n): return sum + n, 0))
+	var rows := [["Their bid: pick %d" % pick, pts]]
+	if price > pts:
+		rows.append(["We finished %s: we pay %d%% more" % [finish, roundi(100.0 * (price - pts) / pts)], price])
+	elif price < pts:
+		rows.append(["We finished %s: we pay 10%% less" % finish, price])
+	if not pays.is_empty():
+		rows.append(["Matching uses %s %s" % ["pick" if pays.size() == 1 else "picks", Draft.picks_words(pays)], got])
+	v.add_child(UiKit.section_row("The price", "in draft points"))
+	for i in rows.size():
+		if i > 0:
+			v.add_child(UiKit.rule())
+		var h := UiKit.hbox(UiKit.GAP)
+		v.add_child(h)
+		var what := UiKit.lbl(str(rows[i][0]), UiKit.BODY, UiKit.TEXT)
+		what.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		h.add_child(what)
+		var figure := UiKit.figure(Draft._thousands(int(rows[i][1])), UiKit.HEADING)
+		figure.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		h.add_child(figure)
+	if not pays.is_empty():
+		v.add_child(Parts.Payment.new(pays, worth, price, UiKit.club_vivid(_club)))
+	var left := "We hold no later pick to pay with." if pays.is_empty() else ""
+	if int(plan["short"]) > 0:
+		left += "%s%s points short: off our first pick next year." % [" " if left != "" else "", Draft._thousands(int(plan["short"]))]
 	elif int(plan["change"]) > 0:
-		out.append("Pick %d keeps %s points: now pick %d." % [
-				int(pays[-1]), Draft._thousands(int(plan["change"])), _draft.change_pick_spot(plan, pick - 1)])
-	out.append("Let him go: %s takes him at pick %d." % [GameDB.club_name(str(b["bidder"])), pick])
-	return out
+		left = "Pick %d keeps %s points: now pick %d." % [
+				int(pays[-1]), Draft._thousands(int(plan["change"])), _draft.change_pick_spot(plan, pick - 1)]
+	if left != "":
+		v.add_child(UiKit.lbl(left, UiKit.BODY, UiKit.TEXT, true))
+	return v
 
 
 ## Our answer to the bid: he is ours at the bid's pick, or the bidder's. The
@@ -3188,49 +3773,77 @@ func _answer_bid(do_match: bool) -> void:
 		_after_mine(_after_my_pick.bind(before) if do_match else _start_replay.bind(before))
 
 
-## Before the National Draft: what the list does well, where it is short,
-## and a few prospects recruiting liked - a starting point, not an answer.
+## Before the National Draft: what the list does well, where it is short, and a few prospects
+## recruiting liked, each as his row on the board with why under it (side by side on a PC) - a
+## starting point, not an answer.
 func _show_meeting() -> void:
 	var notes := RecruitMeeting.notes(_draft, GameState.my_list, GameState.list_profile(), GameState.club_plan)
-	var box := UiKit.modal_box(self, 520.0, 0.0)
+	var box := UiKit.modal_box(self, 900.0 if _pc else 560.0, 0.0)
 	var overlay: Control = box["overlay"]
 	overlay.name = "DraftMeeting"
 	_meeting = overlay
 	var v: VBoxContainer = box["body"]
-	v.add_child(UiKit.lbl("Before the draft", 20, UiKit.TEXT, true))
+	v.add_child(UiKit.sheet_title("Before the draft"))
+	var parts := UiKit.vbox(UiKit.SECTION)
+	v.add_child(parts)
 	if not (notes["list"] as Array).is_empty():
-		v.add_child(UiKit.lbl("Our list", 14, UiKit.MUTED, true))
+		var list := UiKit.vbox(UiKit.Space.CLOSE)
+		list.add_child(UiKit.section("Our list"))
 		for line in notes["list"]:
-			var l := UiKit.lbl(str(line), 14, UiKit.TEXT)
-			l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			v.add_child(l)
+			list.add_child(UiParts.point(UiKit.lbl(str(line), UiKit.BODY, UiKit.TEXT)))
+		parts.add_child(list)
 	if not (notes["names"] as Array).is_empty():
-		v.add_child(UiKit.spacer(UiKit.Space.TIGHT))
-		v.add_child(UiKit.lbl("Recruiting liked", 14, UiKit.MUTED, true))
+		var liked := UiKit.vbox(UiKit.GAP)
+		liked.add_child(UiKit.section("Recruiting liked"))
+		var men: BoxContainer = UiKit.hbox(UiKit.GAP) if _pc else UiKit.vbox(UiKit.GAP)
 		for row in notes["names"]:
-			var id := str(row["id"])
-			var b := UiKit.btn(str(row["line"]), 14)
-			b.name = "MeetingName_" + id
-			b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-			b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			b.custom_minimum_size.y = 44
-			b.pressed.connect(func():
-				overlay.queue_free()
-				_open_player(id))
-			v.add_child(b)
-	var go := UiKit.btn("To the draft", UiKit.BODY, true)
+			men.add_child(_liked_row(str(row["id"]), str(row["line"])))
+		liked.add_child(men)
+		parts.add_child(liked)
+	var day := UiKit.btn("See the Combine", UiKit.BODY)
+	day.name = "MeetingCombine"
+	day.pressed.connect(_open_combine)
+	var go := UiKit.btn("To the draft", UiKit.NAME, true)
 	go.name = "MeetingDone"
-	go.custom_minimum_size.y = 48
 	# The panel meets first; the draft's own tip follows it, once.
 	go.pressed.connect(func():
 		overlay.queue_free()
 		FirstVisitIntro.show_if_due.call_deferred(self, _intro_key()))
-	var day := UiKit.btn("See the Combine", UiKit.BODY)
-	day.name = "MeetingCombine"
-	day.custom_minimum_size.y = 48
-	day.pressed.connect(_open_combine)
-	(box["footer"] as VBoxContainer).add_child(day)
-	(box["footer"] as VBoxContainer).add_child(go)
+	UiParts.foot(box["footer"], null, [day, go], _pc)
+
+
+## A prospect recruiting liked: his row as the board has it over why they did (`line`, whose
+## own opening with his name his row already says). A tap leaves the meeting for his sheet.
+func _liked_row(id: String, line: String) -> UiParts.RowButton:
+	var p := _player_by_id(id)
+	var f := _facts_of(p)
+	var who := GameDB.player_display_name(p)
+	var b := UiParts.RowButton.new()
+	b.name = "MeetingName_" + id
+	b.dress(Parts.role_ink(p), UiKit.AUTO_COLOUR, UiKit.GAP)
+	b.focus_mode = Control.FOCUS_NONE
+	b.tooltip_text = "Inspect %s" % who
+	var words := UiKit.vbox(0)
+	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	words.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	words.add_child(_row_name(p))
+	words.add_child(_row_kind(p, f, Parts.role_ink(p)))
+	b.row.add_child(words)
+	b.row.add_child(Parts.read_plates(str(f["ovr"]), str(f["pot"]), UiParts.one_column()))
+	b.row.add_child(UiKit.chevron())
+	# Side by side they start at one height, however many lines each reason takes.
+	b.row.size_flags_vertical = Control.SIZE_FILL
+	(b.row.get_parent() as VBoxContainer).alignment = BoxContainer.ALIGNMENT_BEGIN
+	var reason := line.trim_prefix(who + ": ")
+	var why := UiKit.lbl(reason.left(1).to_upper() + reason.substr(1), UiKit.BODY, UiKit.TEXT)
+	b.under(why)
+	_ignore_mouse(b.row)
+	_ignore_mouse(why)
+	var overlay := _meeting
+	b.pressed.connect(func():
+		overlay.queue_free()
+		_open_player(id))
+	return b
 
 
 ## Closes the player sheet.
@@ -3242,9 +3855,9 @@ func _close_player() -> void:
 	_detail_all = false
 
 
-## Opens a player's sheet: who he is, your read of him, his type, traits and
-## fit, the Combine, his production, the full ratings, and the button that
-## drafts him.
+## Opens a prospect's sheet: who he is and your read of him, his best attributes, how he fits
+## our list, what the scouts saw, the Combine and his season, and the button that drafts him,
+## pinned under them. One column on a phone; on a PC two or three, so it never scrolls.
 func _open_player(id: String) -> void:
 	var p := _player_by_id(id)
 	if p.is_empty():
@@ -3255,249 +3868,681 @@ func _open_player(id: String) -> void:
 	if not _draft.has(id):
 		_draft.wanted()[id] = true  # he's on your mind: a rival passing on him says why
 	_detail_all = keep_all
-	var box := UiKit.modal_box(self, 560.0, 0.0)
+	var cols := 1 if not _pc else (3 if _pc_small or UiKit.text_scale > 1.0 else 2)
+	var known := not (bool(p.get("projected", false)) and _draft.intake_mode)
+	var wide: float = [560.0, PC_SHEET_W, PC_SHEET_BIG_W][cols - 1]
+	if _pc_small:
+		wide = PC_SHEET_SMALL_W
+	elif _pc and known:
+		wide = PC_SHEET_KNOWN_W
+	# A small PC's sheet that turns in pages is one height, whichever page is up.
+	var turned := _pc_small and (known or _low_page())
+	var box := UiKit.modal_box(self, wide, 0.0, UiKit.AUTO_COLOUR, false, turned)
 	_detail = box["overlay"]
 	_detail.name = "PlayerDetail"
 	_bid_after_close(_detail)
-	var v: VBoxContainer = box["body"]
-	var projected := bool(p.get("projected", false))
-	var scouted := projected and _draft.intake_mode
-	# Your club's read: a range for anyone you have not drafted (League Draft
-	# players too), exact once he is yours.
-	var view := _draft.user_view(p)
-	var read := bool(view["scouted"])
-	# Everything below the read (type, strengths, traits, full ratings) is as
-	# your scouts see him (row T1.R26 L1, director 2026-11-10).
-	var seen := _draft.scouted_copy(p)
-
-	# Who he is.
-	var name_l := UiKit.lbl(GameDB.player_display_name(p), 22, UiKit.TEXT, true)
-	name_l.name = "DetailName"
-	name_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	v.add_child(name_l)
-	var who: PackedStringArray = [Ratings.role_tag(p)]
-	if float(p.get("age", 0.0)) > 0.0:
-		who.append("%d yo" % int(p["age"]))
-	if float(p.get("height_cm", 0.0)) > 0.0 and not projected:
-		who.append("%d cm" % int(p["height_cm"]))
-	if not projected:
-		who.append(GameDB.club_name(str(p["club"])))
-	v.add_child(UiKit.lbl("  ·  ".join(who), UiKit.SECONDARY, UiKit.MUTED))
-	var like := PlaysLikeLine.make(p)
-	if like != null:
-		like.name = "DetailPlaysLike"
-		v.add_child(like)
-	var ped := PlayerProfile.pedigree(p)
-	if ped != "":
-		var pl := UiKit.lbl(ped, UiKit.SECONDARY, UiKit.MUTED)
-		pl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		v.add_child(pl)
-	var intl_note := InternationalProspects.note(p)
-	if intl_note != "":
-		var il := UiKit.lbl(intl_note, UiKit.SECONDARY, UiKit.MUTED)
-		il.name = "DetailInternational"
-		il.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		v.add_child(il)
-	var family := FamilyLine.make(p, self)
-	if family != null:
-		v.add_child(family)
-	var status := _draft_status(p)
-	var st := UiKit.lbl(status[0], 14, status[1])
-	st.name = "DetailStatus"
-	st.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	v.add_child(st)
-
-	# How good, and how much room. National Draft prospects stay inside the
-	# club's scouting view rather than revealing hidden true ratings.
-	var nums := UiKit.hbox(UiKit.SECTION)
-	v.add_child(nums)
-	if read:
-		nums.add_child(_big_range(view["overall"], "Projected OVR" if projected else "OVR", "DetailOVR"))
-		nums.add_child(_big_range(view["potential"], "POT", "DetailPOT"))
+	if _pc and known:
+		_known_sheet(box["body"], p)
 	else:
-		nums.add_child(_big_number(int(Rating.ovr(p)), "Projected OVR" if projected else "OVR", "DetailOVR"))
-		nums.add_child(_big_number(int(p.get("potential", Rating.ovr(p))), "POT", "DetailPOT"))
-	var room := UiKit.lbl("Scouting estimate" if read else GameState.development_state(p), 14,
-			UiKit.MUTED if read else UiKit.TEXT)
-	room.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	room.size_flags_vertical = Control.SIZE_SHRINK_END
-	room.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	nums.add_child(room)
-	# His price rides on the Draft button; the intake has none worth a line.
+		var head := _who_head(p, "Detail", false)
+		var ratings := _ratings_block(p) if known else null
+		var best := _best_block(p, true)
+		var need := _need_block(p, true)
+		var scouts := _scouts_block(p, true)
+		var tests := _tests_block(p)
+		var season := _season_block(p)
+		var dna := _dna_lines(p)
+		if _low_page():
+			_paged_sheet(box["body"], [head], [["read", "Strengths", [[best], [scouts]]], ["tests", "Combine and season", [[tests], [season]]],
+					["list", "Our list" if dna == null else "Our list and DNA", [[need], [dna]]]])
+		else:
+			var plan: Array = [[[head, best, need, scouts, tests, season, dna, ratings]],
+					[[head, best, need], [scouts, tests, season, dna]],
+					[[head, best], [need, season, dna], [scouts, tests]]][cols - 1]
+			# Of three, the last holds the names, the bars and the words of both reads of him.
+			_sheet_columns(box["body"], plan, [1.0, 1.0] if cols < 3 else [1.0, 0.86, 1.14])
 
-	# What kind of footballer: type, then what he is picked for. Flat, no box.
-	v.add_child(UiKit.spacer(UiKit.Space.TIGHT))
-	var kv := UiKit.vbox(UiKit.Space.THIN)
-	v.add_child(kv)
-	var type_l := UiKit.lbl(Roles.label(seen), UiKit.HEADING, UiKit.TEXT, true)
-	type_l.name = "DetailType"
-	kv.add_child(type_l)
-	PlayerSheet.top_attributes_block(kv, seen, scouted, 14, UiKit.SECONDARY)
-	var dna := UiKit.dna_block(seen, UiKit.SECONDARY, UiKit.SECONDARY)
-	if dna.get_child_count() > 0:
-		kv.add_child(UiKit.spacer(UiKit.Space.TIGHT))
-		kv.add_child(dna)
-	var traits: Array = PlayerDNA.other_traits(seen)
-	if not traits.is_empty():
-		kv.add_child(UiKit.spacer(UiKit.Space.TIGHT))
-		for t in traits:
-			var tl := UiKit.lbl("%s. %s" % [UiKit.trait_label(str(t)), Traits.scout(str(t))], 13,
-					UiKit.BAD if Traits.is_bad(str(t)) else UiKit.TEXT)
-			tl.name = "Trait_" + str(t)
-			tl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			if TraitLink.known(str(t)):
-				TraitLink.tappable(tl, str(t))
-			kv.add_child(tl)
-
-	# Draft fit (row 127): how he suits your coach's game.
-	var fits := _fit_of(p)
-	if not fits.is_empty():
-		kv.add_child(UiKit.spacer(UiKit.Space.TIGHT))
-		for m in fits:
-			var fl := UiKit.lbl(str(m["text"]), 14, _fit_colour(), true)
-			fl.name = "DetailFit_" + str(m["arch"])
-			fl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			kv.add_child(fl)
-
-	# The Combine: his results on the day (measured, the same for every club),
-	# then the scouts' read of what they say about his football.
-	if _draft.intake_mode and bool(p.get("projected", false)):
-		v.add_child(UiKit.spacer(UiKit.Space.TIGHT))
-		var tested_head := UiKit.lbl("Combine testing", UiKit.SECONDARY, UiKit.MUTED, true)
-		tested_head.name = "CombineTesting"
-		v.add_child(tested_head)
-		if not Combine.tested(p, _draft.seed):
-			var missed := UiKit.lbl("He missed testing this year.", 14, UiKit.MUTED)
-			missed.name = "Tested_none"
-			v.add_child(missed)
-		for t in (Combine.TESTS if Combine.tested(p, _draft.seed) else []):
-			var key := str(t[0])
-			var r := Combine.result(p, key, _draft.seed)
-			var tr := UiKit.hbox(UiKit.GAP)
-			tr.name = "Tested_" + key
-			var tn := UiKit.lbl(str(t[1]), 14, UiKit.TEXT)
-			tn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			tr.add_child(tn)
-			var stand := Combine.standing(key, r, Combine.field(_draft.pool, key, _draft.seed))
-			if stand != "":
-				tr.add_child(UiKit.line(stand, 13, UiKit.MUTED))
-			tr.add_child(UiKit.line(Combine.text(key, r), 14, UiKit.TEXT if r >= 0.0 else UiKit.MUTED, r >= 0.0))
-			v.add_child(tr)
-	# Seen in your pre-season match: what he did that day.
-	var seen_line := PreSeason.seen_line(p, _club)
-	if seen_line != "":
-		v.add_child(UiKit.spacer(UiKit.Space.TIGHT))
-		var seen_lbl := UiKit.lbl(seen_line, UiKit.SECONDARY, UiKit.TEXT, true)
-		seen_lbl.name = "SeenPreSeason"
-		seen_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		v.add_child(seen_lbl)
-	if scouted:
-		v.add_child(UiKit.spacer(UiKit.Space.TIGHT))
-		var combine_head := UiKit.lbl("What the scouts saw", UiKit.SECONDARY, UiKit.MUTED, true)
-		combine_head.name = "CombineHeading"
-		v.add_child(combine_head)
-		for result in DraftScouting.combine_lines(p, _club, _draft.seed,
-				_draft.scouting_mult_for(_club)):
-			var cr := UiKit.hbox(UiKit.GAP)
-			cr.name = "Combine_" + str(result["label"]).replace(" ", "_").replace("/", "_")
-			var cl := UiKit.lbl(str(result["label"]), 14, UiKit.TEXT)
-			cl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			cr.add_child(cl)
-			cr.add_child(UiKit.line(str(result["grade"]), 14, UiKit.MUTED))
-			v.add_child(cr)
-		var combine_note := UiKit.lbl("Testing is one part of our scouts' read. Junior football still counts.", UiKit.SMALL, UiKit.MUTED)
-		combine_note.name = "CombineNote"
-		combine_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		v.add_child(combine_note)
-
-	# What he has done.
-	var prod := PlayerProfile.production(p)
-	v.add_child(UiKit.spacer(UiKit.Space.TIGHT))
-	v.add_child(UiKit.lbl(str(prod["title"]), UiKit.SECONDARY, UiKit.MUTED))
-	var pl2 := UiKit.lbl(str(prod["line"]) if str(prod["line"]) != "" else "No stats on record.",
-			14, UiKit.TEXT if str(prod["line"]) != "" else UiKit.MUTED)
-	pl2.name = "DetailProduction"
-	pl2.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	v.add_child(pl2)
-	if projected:
-		var tie := str(p.get("tied_club", ""))
-		var bid_tie: Dictionary = _draft.bid_ties.get(str(p["id"]), {})
-		if not bid_tie.is_empty():
-			# Open to bids: the rule in a line (Bible rule 34).
-			var tie_club := GameDB.club_name(str(bid_tie["club"]))
-			var tl := UiKit.lbl("%s tie to %s. Any club may bid; %s may match." % [
-					_tie_kind(str(bid_tie["kind"])), tie_club, tie_club], 13, UiKit.TEXT)
-			tl.name = "DetailTie"
-			tl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			v.add_child(tl)
-		elif tie != "":
-			v.add_child(UiKit.lbl("%s tie to %s" % [_tie_kind(str(p.get("tied_type", ""))), GameDB.club_name(tie)], 13, UiKit.TEXT))
-		var note := str(p.get("note", ""))
-		if note != "":
-			var nl := UiKit.lbl(note, UiKit.SECONDARY, UiKit.MUTED)
-			nl.name = "DetailNote"
-			nl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			v.add_child(nl)
-
-	# Established players can expose their exact sheet. A draft prospect cannot:
-	# funding changes uncertainty only if hidden ratings remain hidden.
-	if not scouted:
-		var all := UiKit.btn("Hide full ratings" if _detail_all else "Full ratings", UiKit.SECONDARY)
-		all.name = "DetailAllRatings"
-		all.custom_minimum_size = Vector2(0, 44)
-		all.pressed.connect(func():
-			_detail_all = not _detail_all
-			_open_player(id))
-		v.add_child(all)
-		if _detail_all:
-			if read:
-				var rl := UiKit.lbl("Our scouts' read. Each rating can be out as far as his OVR range.",
-						UiKit.SECONDARY, UiKit.MUTED)
-				rl.name = "DetailAttributesRead"
-				rl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-				v.add_child(rl)
-			var groups := PlayerSheet.attr_groups(self, seen["attr"])
-			groups.name = "DetailAttributes"
-			v.add_child(groups)
-
-	# The decision.
-	var footer: VBoxContainer = box["footer"]
-	# Before the opening National Draft (its off-season still open) nobody can be
-	# picked yet: the button is greyed and the line says why (director,
-	# 2026-11-25, bug bash batch F).
+	# The decision. Before the opening National Draft (its off-season still open) nobody can
+	# be picked yet: the button is greyed and the line says why (director, 2026-11-25, bug
+	# bash batch F).
 	var before_draft := GameState.first_offseason == 1
 	var can := _draft.can_pick_player(p) and not before_draft
+	var said: Label = null
 	# A taken player's status already says where he went.
 	if not can and not _draft.has(id):
 		var why := "The National Draft hasn't started. The trade period and free agency are still open." \
 				if before_draft else _draft.pick_block_reason(p)
-		var wl := UiKit.lbl(why if why != "" else "He cannot be picked right now.", UiKit.SECONDARY, UiKit.BAD)
-		wl.name = "DetailBlocked"
-		wl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		footer.add_child(wl)
-	var buttons := UiKit.hbox(UiKit.GAP)
-	footer.add_child(buttons)
+		said = UiKit.lbl(why if why != "" else "He cannot be picked right now.", UiKit.SECONDARY,
+				UiKit.BAD if before_draft or _draft.is_user_turn() else UiKit.TEXT)
+		said.name = "DetailBlocked"
 	var close := UiKit.btn("Close", UiKit.BODY)
 	close.name = "DetailClose"
-	close.custom_minimum_size = Vector2(96, 48)
 	close.pressed.connect(_close_player)
-	buttons.add_child(close)
+	var buttons: Array = [close]
 	if not _draft.has(id):
-		var who_name := GameDB.player_display_name(p)
-		var act := UiKit.btn("Sign " + who_name if _draft.intake_mode
-				# His name heads the sheet: the button keeps the price whole on a phone
-				# (Redraft salaries are always clear, director 2026-11-10).
-				else "Draft for %s" % Contracts.money(_draft.price(p)), 15, true)
+		var act := UiKit.btn(_pick_words(p, 180.0 if not _pc else 240.0), UiKit.BODY, true)
 		act.name = "DetailDraft"
 		act.clip_text = true
-		act.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		act.custom_minimum_size = Vector2(0, 48)
 		act.disabled = not can
 		act.pressed.connect(func():
 			var target := _player_by_id(id)
 			_close_player()
 			_on_pick(target))
-		buttons.add_child(act)
+		buttons.append(act)
+	UiParts.foot(box["footer"], said, buttons, _pc)
+
+
+# ---------------------------------------------------------------------------
+# What there is to say of a prospect, in blocks: his sheet has them all, the PC's page
+# beside the table as many as it holds. `sheet` heads a block as a section of the sheet;
+# without it, as a small heading in the page's column. Everything below the read (his type,
+# his strengths, his traits, the full ratings) is as your scouts see him (row T1.R26 L1,
+# director 2026-11-10).
+# ---------------------------------------------------------------------------
+## A block with its heading.
+func _block(title: String, sheet: bool, node_name := "") -> VBoxContainer:
+	# Where a row's bar stands under its words, more air keeps it theirs.
+	var v := UiKit.vbox(UiKit.GAP if _grades_under() else UiKit.Space.TIGHT)
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var head: Label = UiKit.section(title) if sheet else UiKit.subhead(title)
+	if node_name != "":
+		head.name = node_name
+	v.add_child(head)
+	return v
+
+
+## Who he is: his name painted, what kind of player he is in his position's ink, who he plays
+## like, his positions, age and height, where he is from and where he ranks in the class; the
+## read of him on two plates (`beside`: at the right of his name, on the PC's page); a club's
+## tie to him and how he suits your coach's game. The parts are named from `prefix`: "DetailName",
+## "DetailType", "DetailStatus", "DetailPlaysLike", "DetailFit_" and the game he suits; "CardName",
+## "CardFit_" and the rest on the PC's page.
+func _who_head(p: Dictionary, prefix: String, beside: bool) -> Control:
+	var id := str(p["id"])
+	var f := _facts_of(p)
+	var fs := UiKit.SECONDARY if beside else UiKit.BODY
+	var v := UiKit.vbox(UiKit.GAP)
+	v.name = prefix + "Head"
+	var top := UiKit.hbox(UiKit.Space.PAD)
+	v.add_child(top)
+	var who := UiKit.vbox(UiKit.Space.HAIR)
+	who.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top.add_child(who)
+	var name_l := UiKit.person_title(GameDB.player_display_name(p))
+	name_l.name = prefix + "Name"
+	name_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	who.add_child(name_l)
+	var type_l := UiKit.lbl(str(f["type"]), UiKit.BODY if beside else UiKit.NAME, Parts.role_ink(p), true)
+	type_l.name = prefix + "Type"
+	who.add_child(type_l)
+	var rest := who
+	var plates := _read_plates(p, prefix, UiKit.NUMBER if beside else UiKit.RATING)
+	if beside:
+		plates.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+		top.add_child(plates)
+		rest = UiKit.vbox(UiKit.Space.HAIR)
+		v.add_child(rest)
+	var status := _draft_status(p)
+	if beside and _draft.has(id):
+		var gone := UiKit.lbl(str(status[0]), UiKit.BODY, status[1], true)
+		gone.name = prefix + "Status"
+		rest.add_child(gone)
+	var like := PlaysLikeLine.make(p, UiKit.BODY)
+	if like != null:
+		like.name = prefix + "PlaysLike"
+		like.add_theme_font_override("font", UiKit.BOLD)
+		rest.add_child(like)
+	var bits := PackedStringArray([Ratings.role_tag(p)])
+	for fact in ["age", "height", "price"]:
+		if str(f[fact]) != "":
+			bits.append(str(f[fact]))
+	var facts := Parts.facts(bits, fs)
+	facts.name = prefix + "Facts"
+	rest.add_child(facts)
+	_background(rest, p, prefix, fs)
+	if not beside:
+		var nums := UiKit.hbox(UiKit.Space.PAD)
+		v.add_child(nums)
+		nums.add_child(plates)
+		var says := UiKit.vbox(UiKit.Space.HAIR)
+		says.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		says.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		nums.add_child(says)
+		var st := UiKit.lbl(str(status[0]), UiKit.BODY, UiKit.TEXT if status[1] == UiKit.MUTED else status[1], true)
+		st.name = prefix + "Status"
+		says.add_child(st)
+		says.add_child(_whose_read(p))
+		if _grades_under():
+			says.reparent(v, false)      # no room for a word beside the plates at the largest text
+	elif not _pc_small:
+		rest.add_child(_whose_read(p))   # his full sheet has it where the page is short
+	var tie := _tie_row(p, prefix)
+	if tie != null:
+		v.add_child(tie)
+	# Draft fit (row 127): how he suits your coach's game, in your club's colour: it is about
+	# your club.
+	var fits := _fit_of(p)
+	if not fits.is_empty():
+		var suits := UiKit.vbox(UiKit.Space.SLIM)
+		v.add_child(suits)
+		for m in fits:
+			var fl := UiKit.lbl(str(m["text"]), fs, Parts.fit_colour(_club), true)
+			fl.name = "%sFit_%s" % [prefix, str(m["arch"])]
+			suits.add_child(UiParts.point(fl, Parts.fit_colour(_club)))
+	if beside:
+		return v
+	var box := UiKit.card(Parts.role_ink(p), UiKit.Space.PAD)
+	box.add_child(v)
+	return box
+
+
+## Where he comes from, a line each: his club and state, where he ranks in the class with a
+## relative in the game right after it, an international's note ("DetailInternational"), a note
+## of his own ("DetailNote"), and that he is the one you made.
+func _background(into: VBoxContainer, p: Dictionary, prefix: String, fs: int) -> void:
+	var from: PackedStringArray = []
+	var rank := ""
+	for bit in PlayerProfile.pedigree(p).split(" · ", false):
+		if bit.begins_with("Ranked #"):
+			rank = bit.replace("#%d" % int(p["draft_rank"]), GameState.ordinal(int(p["draft_rank"])))   # "Ranked 25th"
+		elif not bit.ends_with(" cm"):
+			from.append(str(MidseasonDraft.STATE_WORDS.get(bit, bit)).trim_prefix("the "))   # "VICM": Vic Metro
+	if not bool(p.get("projected", false)):
+		from.append(GameDB.club_name(str(p["club"])))
+	if _low_page() and prefix == "Card":
+		# His strengths take the room of these two there; his full sheet has them.
+		from.clear()
+		rank = ""
+	if not from.is_empty():
+		var from_l := Parts.facts(from, fs)
+		from_l.name = prefix + "From"
+		into.add_child(from_l)
+	if rank != "":
+		var rank_l := UiKit.lbl(rank, fs, UiKit.TEXT)
+		rank_l.name = prefix + "Rank"
+		into.add_child(rank_l)
+	var family := FamilyLine.make(p, self) if prefix == "Detail" else null
+	if family != null:
+		into.add_child(family)
+	var own := OwnProspect.tag(p)
+	if own != "":
+		var own_l := UiKit.lbl(own, fs, UiKit.TEXT, true)
+		own_l.name = "Own_" + str(p["id"])
+		into.add_child(own_l)
+	for note in [[InternationalProspects.note(p), "International"],
+			[str(p.get("note", "")) if bool(p.get("projected", false)) else "", "Note"]]:
+		if str(note[0]) != "" and prefix == "Detail":
+			var nl := UiKit.lbl(str(note[0]), UiKit.SECONDARY, UiKit.MUTED)
+			nl.name = prefix + str(note[1])
+			into.add_child(nl)
+
+
+## His OVR and his POT on two plates: a range while your scouts only have a read, exact once
+## he is yours. Each plate's column ("DetailOVR", "DetailPOT") holds the figure, then its caption.
+func _read_plates(p: Dictionary, prefix: String, fs: int) -> HBoxContainer:
+	var f := _facts_of(p)
+	var h := UiKit.hbox(UiKit.Space.CLOSE)
+	h.name = "Plates"
+	var projected := bool(p.get("projected", false)) and prefix == "Detail"
+	for one in [["ovr", "Projected OVR" if projected else "OVR", "OVR"], ["pot", "POT", "POT"]]:
+		var read := str(f[one[0]])
+		var plate := UiKit.plate(read, str(one[1]), UiKit.lit_rating(float(read.split("-")[0])), fs)
+		plate.get_child(0).name = prefix + str(one[2])
+		h.add_child(plate)
+	return h
+
+
+## Whose figures the plates hold: your scouts' estimate, or how a man you know is developing.
+func _whose_read(p: Dictionary) -> Label:
+	var read := bool(_draft.user_view(p)["scouted"]) or (bool(p.get("projected", false)) and _draft.intake_mode
+			and not _draft.has(str(p["id"])))
+	return UiKit.lbl("Scouting estimate" if read else GameState.development_state(p), UiKit.SECONDARY,
+			UiKit.MUTED if read else UiKit.TEXT)
+
+
+## A club's tie to him, its guernsey before the words (null without one). Open to bids: the
+## rule in a line (Bible rule 34).
+func _tie_row(p: Dictionary, prefix: String) -> Control:
+	if not bool(p.get("projected", false)):
+		return null
+	var bid_tie: Dictionary = _draft.bid_ties.get(str(p["id"]), {})
+	var code := str(bid_tie.get("club", p.get("tied_club", "")))
+	if code == "":
+		return null
+	var club := GameDB.club_name(code)
+	var words := "%s tie to %s" % [_tie_kind(str(p.get("tied_type", ""))), club]
+	if not bid_tie.is_empty():
+		words = "%s tie to %s. Any club may bid; %s may match." % [_tie_kind(str(bid_tie["kind"])), club, club]
+	var h := UiKit.hbox(UiKit.GAP)
+	var crest := UiKit.club_marker(code, 34.0)
+	crest.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	h.add_child(crest)
+	var l := UiKit.lbl(words, UiKit.SECONDARY, UiKit.TEXT)
+	l.name = prefix + "Tie"
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	h.add_child(l)
+	return h
+
+
+## The words for a man's best attributes against the league's at his position
+## (PlayerProfile.grade), the lowest first. That scale has no word for one below Good; the
+## game's own ladder of these grades has: "Fair" (Coaches.GRADES).
+const ATTRIBUTE_WORDS := ["Fair", "Good", "Strong", "Elite"]
+## The scouts' words for what they saw (DraftScouting).
+const SCOUT_WORDS := ["Below average", "Developing", "Solid", "Above average", "Strong", "Standout"]
+## Where a Combine result stands in the class (Combine.standing).
+const STANDING_WORDS := ["Bottom quarter", "Below the middle", "Above the middle", "Top quarter", "Top ten",
+		"Best in the class"]
+
+
+## His best three attributes: a grade in words while your scouts only have a read of him, the
+## rating once it is known; then what he needs to work on. Beside the table on a PC (not
+## `sheet`) every one of them has a single line, so the three fit a low window.
+func _best_block(p: Dictionary, sheet: bool) -> VBoxContainer:
+	var seen := _draft.scouted_copy(p)
+	var hidden := bool(p.get("projected", false)) and _draft.intake_mode
+	var v := _block("Top attributes", sheet, "TopAttributesHead")
+	var top := PlayerProfile.top_attributes(seen)
+	var name_w := float(UiKit.px(PlayerSheet.ATTR_W))
+	if not sheet:
+		v.add_theme_constant_override("separation", UiKit.Space.TIGHT)
+	var lined := not sheet and UiKit.text_scale > 1.0
+	if lined:
+		name_w = _widest(top.map(func(t): return t["label"]), UiKit.BODY, UiKit.FONT)
+	if not hidden:
+		UiKit.drop(v.get_child(0))
+		PlayerSheet.top_attributes_block(v, seen, false, UiKit.BODY if sheet else UiKit.SECONDARY, UiKit.SECONDARY)
+		if lined:
+			for t in top:
+				Parts.lined(v.get_node("TopAttr_" + str(t["key"])), name_w)
+		return v
+	if top.is_empty():
+		var none := UiKit.lbl("No ratings on record yet.", UiKit.SECONDARY, UiKit.MUTED)
+		none.name = "TopAttributesNone"
+		v.add_child(none)
+	for t in top:
+		var word := PlayerProfile.grade(PlayerProfile.percentile(seen, str(t["key"])))
+		var row := _grade_row("TopAttr_" + str(t["key"]), str(t["label"]), word if word != "" else str(ATTRIBUTE_WORDS[0]),
+				ATTRIBUTE_WORDS, name_w, _widest(ATTRIBUTE_WORDS), sheet and _grades_under())
+		if lined:
+			row.custom_minimum_size.y = 0.0
+		v.add_child(row)
+	var needs := PlayerProfile.needs_work_line(seen)
+	if needs != "":
+		var nl := UiKit.lbl(needs, UiKit.SECONDARY, UiKit.TEXT)
+		nl.name = "NeedsWork"
+		v.add_child(nl)
+	return v
+
+
+## Whether a small PC is set to the larger text: its window is low for it.
+func _low_page() -> bool:
+	return _pc_small and UiKit.text_scale > 1.0
+
+
+## What our list has at each position and what it still needs there: a bar as full as the
+## position is covered. On a prospect's sheet his own positions are lit; on My list (no
+## prospect) every one is, and a tap shows who is left there.
+func _need_block(p: Dictionary, sheet: bool) -> VBoxContainer:
+	var v := _block("Our list by position", sheet)
+	v.add_theme_constant_override("separation", UiKit.Space.SLIM)
+	var status := _draft.position_status()
+	var his := PackedStringArray() if p.is_empty() else Ratings.role_tag(p).split("/")
+	for role in ROLES:
+		var one: Dictionary = status[role]
+		var have := int(one["count"])
+		var short := int(one["short"])
+		var miss := short if short > 0 else int(one["light"])
+		var lit := his.has(role)
+		var ink: Color = UiKit.ROLE_COLOUR[role]
+		var word := UiKit.line(str(UiKit.ROLE_LABEL[role]), UiKit.BODY, ink, lit or p.is_empty())
+		word.custom_minimum_size.x = UiKit.px(68)
+		var bar := UiKit.meter(float(have) / maxf(1.0, float(have + miss)), ink if lit or p.is_empty() else Color(ink, 0.5), 9.0)
+		var n := UiKit.line(str(have), UiKit.BODY, UiKit.TEXT, true)
+		n.custom_minimum_size.x = UiKit.px(22)
+		n.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		var need := UiKit.line(Draft.need_word(one, role), UiKit.SECONDARY, UiKit.BAD if short > 0 else UiKit.TEXT)
+		need.custom_minimum_size.x = UiKit.px(52)
+		need.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		var row: Control
+		var h: HBoxContainer
+		if p.is_empty():
+			var b := UiParts.RowButton.new()
+			b.dress(Color.TRANSPARENT, Color.TRANSPARENT if _pc else UiKit.AUTO_COLOUR, UiKit.GAP)
+			b.least = Parts.ROW if _pc else 44.0
+			b.focus_mode = Control.FOCUS_NONE
+			b.tooltip_text = "See who is left at %s." % str(UiKit.ROLE_LABEL[role]).to_lower()
+			b.pressed.connect(func():
+				if _role != role:
+					_set_role(role)
+				_select_tab("pool"))
+			h = b.row
+			row = b
+		else:
+			row = PanelContainer.new()
+			var sb := UiKit.style(UiKit.SURFACE if lit else Color.TRANSPARENT, 0, 4)
+			sb.set_border_width_all(0)
+			sb.content_margin_left = UiKit.GAP
+			sb.content_margin_right = UiKit.GAP
+			row.add_theme_stylebox_override("panel", sb)
+			h = UiKit.hbox(UiKit.Space.ROOM)
+			h.custom_minimum_size.y = UiKit.px(26)
+			row.add_child(h)
+		row.name = "ListHas_" + role
+		for part in [word, bar, n, need]:
+			h.add_child(part)
+		if p.is_empty():
+			if not _pc:
+				h.add_child(UiKit.chevron())
+			_ignore_mouse(h)
+		v.add_child(row)
+	return v
+
+
+## What your scouts saw of a prospect, in their words (null for a man who has played).
+func _scouts_block(p: Dictionary, sheet: bool) -> VBoxContainer:
+	if not (bool(p.get("projected", false)) and _draft.intake_mode):
+		return null
+	var v := _block("What the scouts saw", sheet, "CombineHeading")
+	for result in DraftScouting.combine_lines(p, _club, _draft.seed, _draft.scouting_mult_for(_club)):
+		v.add_child(_grade_row("Combine_" + str(result["label"]).replace(" ", "_").replace("/", "_"),
+				str(result["label"]), str(result["grade"]), SCOUT_WORDS, _read_names_w(), _read_words_w(), _grades_under()))
+	if sheet:
+		var note := UiKit.lbl("Testing is one part of our scouts' read. Junior football still counts.",
+				UiKit.SECONDARY, UiKit.MUTED)
+		note.name = "CombineNote"
+		v.add_child(note)
+	return v
+
+
+## The room the names of what the scouts saw and of the Combine's tests get beside their bars:
+## the longest is a test's.
+func _read_names_w() -> float:
+	return _widest(Combine.TESTS.map(func(t): return t[1]), UiKit.BODY, UiKit.FONT)
+
+
+## The room their words get: one column for both blocks, so every bar in them is one length.
+func _read_words_w() -> float:
+	return maxf(_widest(SCOUT_WORDS), _widest(STANDING_WORDS, UiKit.SECONDARY, UiKit.FONT))
+
+
+## His results at the Combine, measured on the day and the same for every club: each test,
+## its figure, and where that stands in the class. Then what he did in your pre-season match.
+## Null when there is neither.
+func _tests_block(p: Dictionary) -> VBoxContainer:
+	var seen_line := PreSeason.seen_line(p, _club)
+	var day := _draft.intake_mode and bool(p.get("projected", false))
+	if not day and seen_line == "":
+		return null
+	var v := _block("Combine testing" if day else "Pre-season", true, "CombineTesting" if day else "")
+	if day and not Combine.tested(p, _draft.seed):
+		var missed := UiKit.lbl("He missed testing this year.", UiKit.BODY, UiKit.TEXT)
+		missed.name = "Tested_none"
+		v.add_child(missed)
+	elif day:
+		for t in Combine.TESTS:
+			var key := str(t[0])
+			var r := Combine.result(p, key, _draft.seed)
+			v.add_child(_grade_row("Tested_" + key, str(t[1]), Combine.standing(key, r, Combine.field(_draft.pool, key, _draft.seed)),
+					STANDING_WORDS, _read_names_w(), _read_words_w(), _grades_under(), Combine.text(key, r)))
+	if seen_line != "":
+		var sl := UiKit.lbl(seen_line, UiKit.SECONDARY, UiKit.TEXT, true)
+		sl.name = "SeenPreSeason"
+		v.add_child(sl)
+	return v
+
+
+## What he has done: his last season's figures a game, side by side.
+func _season_block(p: Dictionary) -> VBoxContainer:
+	var prod := PlayerProfile.production(p)
+	var title := str(prod["title"]).split(", ")
+	var items: Array = prod.get("items", [])
+	var v := UiKit.vbox(UiKit.Space.CLOSE)
+	v.name = "Season"
+	var over := "" if title.size() < 2 else ("a game over " + title[1] if not items.is_empty() else title[1])
+	if (UiParts.one_column() or _pc_small) and over != "":
+		# The heading takes the whole line at the largest text and in a narrow column.
+		v.add_child(UiKit.section(title[0]))
+		v.add_child(UiKit.lbl(over.left(1).to_upper() + over.substr(1), UiKit.SECONDARY, UiKit.MUTED))
+	else:
+		v.add_child(UiKit.section_row(title[0], over))
+	if items.is_empty():
+		var none := UiKit.lbl(str(prod["line"]) if str(prod["line"]) != "" else "No stats on record.", UiKit.BODY,
+				UiKit.TEXT if str(prod["line"]) != "" else UiKit.MUTED)
+		none.name = "DetailProduction"
+		v.add_child(none)
+		return v
+	var strip := Parts.figures(items)
+	strip.name = "DetailProduction"
+	v.add_child(strip)
+	if str(prod.get("note", "")) != "":
+		v.add_child(UiKit.lbl(str(prod["note"]), UiKit.SECONDARY, UiKit.TEXT))
+	return v
+
+
+## His DNA, in `columns`, then what is not DNA (Hothead), a tap on each saying what it does;
+## null when he has neither.
+func _dna_lines(p: Dictionary, columns := 1) -> VBoxContainer:
+	var seen := _draft.scouted_copy(p)
+	var v := UiKit.vbox(UiKit.GAP)
+	var dna := UiKit.dna_block(seen, UiKit.BODY, UiKit.SECONDARY)
+	if dna.get_child_count() > 0:
+		v.add_child(dna)
+		if columns > 1:
+			var grid := GridContainer.new()
+			grid.columns = columns
+			grid.add_theme_constant_override("h_separation", UiKit.GAP)
+			grid.add_theme_constant_override("v_separation", UiKit.GAP)
+			for row in dna.get_children().slice(1):
+				row.reparent(grid, false)
+				(row as Control).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			dna.add_child(grid)
+	for t in PlayerDNA.other_traits(seen):
+		var tl := UiKit.lbl("%s. %s" % [UiKit.trait_label(str(t)), Traits.scout(str(t))], UiKit.SECONDARY,
+				UiKit.BAD if Traits.is_bad(str(t)) else UiKit.TEXT)
+		tl.name = "Trait_" + str(t)
+		if TraitLink.known(str(t)):
+			TraitLink.tappable(tl, str(t))
+		v.add_child(tl)
+	return v if v.get_child_count() > 0 else null
+
+
+## A man who has played can show every rating (a draft prospect cannot: funding changes how
+## sure the scouts are only if what they can't see stays hidden): at once on a PC, on a phone
+## behind the button that opens them.
+func _ratings_block(p: Dictionary) -> VBoxContainer:
+	var v := UiKit.vbox(UiKit.GAP)
+	if not _pc:
+		var all := UiKit.btn("Hide full ratings" if _detail_all else "Full ratings", UiKit.BODY)
+		all.name = "DetailAllRatings"
+		all.custom_minimum_size = Vector2(0, 44)
+		all.pressed.connect(func():
+			_detail_all = not _detail_all
+			_open_player(str(p["id"])))
+		v.add_child(all)
+		if not _detail_all:
+			return v
+	elif not _pc_small and UiKit.text_scale <= 1.0:
+		v.add_child(UiKit.section("Ratings"))
+	var seen := _draft.scouted_copy(p)
+	var groups := PlayerSheet.attr_groups(self, seen["attr"], [], {}, [[0, 2], [1, 3]] if _pc else [])
+	groups.name = "DetailAttributes"
+	if _pc and UiKit.text_scale > 1.0:
+		var name_w := _widest(Attributes.CARD_ROWS.map(func(r): return r[1]), UiKit.BODY, UiKit.FONT)
+		for grid in groups.find_children("AttrGrid_*", "", true, false):
+			for row in grid.get_children():
+				Parts.lined(row, name_w)
+	var notes: Array = [v, groups]
+	if _pc:
+		# What is said of them all stands under the shorter column.
+		var under := groups.get_node("AttrColumn_0") as Container
+		under.add_child(UiKit.spacer(UiKit.GAP))
+		var needs := PlayerProfile.needs_work_line(seen)
+		if needs != "":
+			var nl := UiKit.lbl(needs, UiKit.SECONDARY, UiKit.TEXT)
+			nl.name = "NeedsWork"
+			under.add_child(nl)
+		notes = [groups, under]
+	if bool(_draft.user_view(p)["scouted"]):
+		var rl := UiKit.lbl("Our scouts' read. Each rating can be out as far as his OVR range.",
+				UiKit.SECONDARY, UiKit.MUTED)
+		rl.name = "DetailAttributesRead"
+		(notes[1] if _pc else v).add_child(rl)
+	v.add_child(groups)
+	return v
+
+
+## The sheet of a man who has played, on a PC: who he is and what our list has at his position
+## down the left, every rating beside them, then his season and his DNA. On a small PC, and at
+## the larger text, those two have a page of their own, so the sheet never scrolls.
+func _known_sheet(into: Container, p: Dictionary) -> void:
+	var head := _who_head(p, "Detail", false)
+	var need := _need_block(p, true)
+	var ratings := _ratings_block(p)
+	var season := _season_block(p)
+	var dna := _dna_lines(p, 2)
+	if not _pc_small and UiKit.text_scale <= 1.0:
+		_sheet_columns(into, [[head, need, season], [ratings, dna]], [1.0, 2.0])
+		return
+	var pages := [["ratings", "Ratings", [[ratings]]], ["season", "Season and DNA" if dna != null else "Season", [[season, dna]]]]
+	if not _low_page():
+		_paged_sheet(into, [head, need], pages)
+		return
+	# What is said of all his ratings stands under his card there.
+	var said := UiKit.vbox(UiKit.GAP)
+	for line in ["NeedsWork", "DetailAttributesRead"]:
+		var l := ratings.find_child(line, true, false)
+		if l != null:
+			l.reparent(said, false)
+	_paged_sheet(into, [head, said], pages + [["list", "Our list", [[need]]]])
+
+
+## Stands the blocks of a sheet in columns: `plan` has the blocks of each (null for one he has
+## not got), `shares` how the width is shared. A column with nothing in it is left out.
+func _sheet_columns(into: Container, plan: Array, shares: Array) -> void:
+	var across := UiKit.hbox(UiKit.Space.GUTTER)
+	into.add_child(across)
+	for i in plan.size():
+		var blocks: Array = plan[i].filter(func(b): return b != null)
+		if blocks.is_empty():
+			continue
+		var col := UiKit.vbox(UiKit.SECTION)
+		col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		col.size_flags_stretch_ratio = shares[i]
+		col.custom_minimum_size.x = 1.0
+		across.add_child(col)
+		for block in blocks:
+			col.add_child(block)
+
+
+## A sheet on a PC whose window cannot hold it all at once: `left` stays, and everything else
+## turns in pages beside it, each [key, what its tab says, the blocks of each of its columns].
+func _paged_sheet(into: Container, left: Array, pages: Array) -> void:
+	var right := UiKit.vbox(UiKit.Space.PAD)
+	_sheet_columns(into, [left, [right]], [1.0, 2.0])
+	var made := {}
+	var turn := func(key: String) -> void:
+		for k in made:
+			(made[k] as Control).visible = k == key
+	right.add_child(UiKit.segmented("DetailPage", pages.map(func(one): return [one[0], one[1]]), str(pages[0][0]), turn))
+	for one in pages:
+		var page := UiKit.vbox(0)
+		right.add_child(page)
+		_sheet_columns(page, one[2], [1.0, 1.0])
+		made[str(one[0])] = page
+	turn.call(str(pages[0][0]))
+
+
+## A grade as a row: what was graded, as many steps lit as its word stands for in `words`,
+## and the word; no figure, for a word is all the scouts have, unless one was measured
+## (`figure`, which stands over its word). `name_w` and `word_w` are the room (px) the names and
+## the words get, so every bar of a column starts at one place and is one length. `under`: the
+## name has a line of its own, the bar and its word the next.
+func _grade_row(node_name: String, what: String, word: String, words: Array, name_w: float, word_w: float,
+		under := false, figure := "") -> Control:
+	var n := UiKit.lbl(what, UiKit.BODY, UiKit.TEXT)
+	n.name = "Name"
+	n.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var steps := Steps.new(words.find(word) + 1, words.size())
+	var w: Label = UiKit.line(word, UiKit.BODY, UiKit.TEXT, true) if figure == "" else UiKit.line(word, UiKit.SECONDARY, UiKit.MUTED)
+	w.name = "Word"
+	w.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	w.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	if w.get_minimum_size().x > word_w:
+		w.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	w.custom_minimum_size.x = word_w
+	var f: Label = null
+	if figure != "":
+		f = UiKit.line(figure, UiKit.BODY, UiKit.TEXT, true)
+		f.name = "Figure"
+		f.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	var h := UiKit.hbox(UiKit.Space.ROOM)
+	if under:
+		var v := UiKit.vbox(UiKit.Space.SLIM)
+		v.name = node_name
+		var top := UiKit.hbox(UiKit.Space.ROOM)
+		n.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		top.add_child(n)
+		if f != null:
+			top.add_child(f)
+		v.add_child(top)
+		h.add_child(steps)
+		h.add_child(w)
+		v.add_child(h)
+		return v
+	h.name = node_name
+	h.custom_minimum_size.y = UiKit.px(26)
+	n.custom_minimum_size.x = name_w
+	h.add_child(n)
+	h.add_child(steps)
+	if f == null:
+		h.add_child(w)
+		return h
+	var side := UiKit.vbox(UiKit.Space.TUCK)
+	side.add_child(f)
+	side.add_child(w)
+	h.add_child(side)
+	return h
+
+
+## Whether a grade's bar and word have the line under its name on his sheet: at the largest
+## text on a phone, at the larger ones in a small PC's narrow columns.
+func _grades_under() -> bool:
+	return UiParts.one_column() or _low_page()
+
+
+## How wide the longest of `words` is, at the text size in use.
+static func _widest(words: Array, fs := UiKit.BODY, font: Font = UiKit.BOLD) -> float:
+	var w := 0.0
+	for said in words:
+		w = maxf(w, font.get_string_size(str(said), HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.px(fs)).x)
+	return ceilf(w) + 1.0
+
+
+## A grade drawn: `of` steps, `lit` of them in the colour a rating of that standing has.
+class Steps extends Control:
+	## How many steps are lit, and how many there are.
+	var lit := 0
+	var of := 4
+
+	func _init(lit_n: int, of_n: int) -> void:
+		name = "Steps"
+		lit = lit_n
+		of = maxi(1, of_n)
+		custom_minimum_size = Vector2(40, 9)
+		size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func _draw() -> void:
+		var gap := 3.0
+		var w := (size.x - gap * float(of - 1)) / float(of)
+		# The lowest of a man's best three attributes is no weakness: red is for the six-step grades.
+		var share := float(lit) / float(of)
+		var ink := PlayerSheet.attr_colour(99.0 * (maxf(share, 0.4) if of < 6 else share))
+		for i in range(of):
+			draw_rect(Rect2(roundf(float(i) * (w + gap)), 0, roundf(w), size.y), ink if i < lit else UiKit.INK)
 
 
 ## [text, colour] for where he stands in this draft.
@@ -3514,53 +4559,24 @@ func _draft_status(p: Dictionary) -> Array:
 	return ["Available", UiKit.MUTED]
 
 
-## A large figure over its label.
-func _big_number(value: int, label: String, node_name: String) -> Control:
-	var col := UiKit.vbox(0)
-	col.name = node_name
-	col.add_child(UiKit.line(str(value), 30, UiKit.TEXT, true))
-	col.add_child(UiKit.line(label, 12, UiKit.MUTED))
-	return col
-
-
-## A large scouted range over its label.
-func _big_range(values: Array, label: String, node_name: String) -> Control:
-	var col := UiKit.vbox(0)
-	col.name = node_name
-	col.add_child(UiKit.line(DraftScouting.range_text(values), UiKit.TITLE, UiKit.TEXT, true))
-	col.add_child(UiKit.line(label, 12, UiKit.MUTED))
-	return col
-
-
 # ---------------------------------------------------------------------------
 # League activity: every selection, your list, and the current snake round.
 # ---------------------------------------------------------------------------
-## The activity panel: its tabs, the pick log with a club filter, your list
-## and the order.
+## The activity panel: its tabs beside the prospects, then a page at a time: the pick log
+## under its club filter, our list, the order of the round. Straight on the page on a phone
+## and a small PC, on a panel of its own beside the prospects.
 func _build_activity() -> PanelContainer:
-	var p := UiKit.panel(UiKit.PANEL, UiKit.Space.ROOM, 10)
-	p.name = "DraftActivity"
-	if _pc:
+	var beside := _wide if not _pc else not _pc_small
+	var p := UiKit.panel(UiKit.PANEL, UiKit.Space.ROOM)
+	if not beside:
 		p.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
-	var v := UiKit.vbox(8 if _pc else UiKit.GAP)
+	p.name = "DraftActivity"
+	var v := UiKit.vbox(UiKit.GAP)
 	p.add_child(v)
-	_side_tabs = UiKit.hbox(UiKit.Space.SLIM)
-	_side_tabs.visible = _wide or _pc
+	_side_tabs = UiKit.hbox(0)
+	_side_tabs.visible = beside
 	v.add_child(_side_tabs)
 
-	_history_view = UiKit.vbox(UiKit.Space.CLOSE)
-	_history_view.name = "PickLog"
-	_history_view.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	v.add_child(_history_view)
-	var head := UiKit.hbox(UiKit.GAP)
-	_history_view.add_child(head)
-	var title_label := UiKit.heading("Pick log", UiKit.H1)
-	title_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	head.add_child(title_label)
-	# The tab already says how many picks: the log's header does not repeat it.
-	_history_info = UiKit.line("", 12, UiKit.MUTED)
-	_history_info.visible = false
-	head.add_child(_history_info)
 	var clubs := UiKit.option()
 	clubs.name = "PickLogClubFilter"
 	clubs.add_item("All clubs · newest first")
@@ -3575,65 +4591,73 @@ func _build_activity() -> PanelContainer:
 			(_history_box as PagedRows).to_start()
 		else:
 			_history_scroll.set_deferred("scroll_vertical", 0))
-	_history_view.add_child(clubs)
 	if _pc:
-		# Pages, not a scroll (row 171): "Older picks ›" turns the log.
-		head.visible = false
-		clubs.custom_minimum_size = Vector2(300 if _pc_small else 0, 30)
+		clubs.custom_minimum_size = Vector2(300 if _pc_small else 0, 36)
 		if _pc_small:
 			clubs.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-		_history_box = _pc_rows_box("PickLogRows")
-		_history_view.add_child(_history_box)
-		_history_view.add_child(_pc_pager(_history_box, "Log", "Older picks", "Newer picks"))
-		_history_scroll = null
-	else:
-		var log_rows := UiKit.vbox(UiKit.Space.TIGHT)
-		log_rows.name = "PickLogRows"
-		_history_box = log_rows
-		if _short:
-			# Filters scroll with the log on low-height screens as well.
-			_history_view.remove_child(head)
-			_history_view.remove_child(clubs)
-			var content := UiKit.vbox(UiKit.Space.CLOSE)
-			head.visible = false
-			content.add_child(head)
-			content.add_child(clubs)
-			content.add_child(_history_box)
-			_history_scroll = UiKit.scroll(content)
-		else:
-			_history_scroll = UiKit.scroll(_history_box)
-		_history_view.add_child(_history_scroll)
-
-	_squad_view = UiKit.vbox(UiKit.Space.CLOSE)
-	_squad_view.name = "MySquad"
-	_squad_view.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	v.add_child(_squad_view)
-	if _pc:
-		_mine_box = _pc_rows_box("MineRows", 4.0)
-		_squad_view.add_child(_mine_box)
-		_squad_view.add_child(_pc_pager(_mine_box, "Mine", "Next", "Previous"))
-		_mine_scroll = null
-	else:
-		_squad_view.add_child(UiKit.heading("Our list", UiKit.H1))
-		_mine_box = UiKit.vbox(UiKit.Space.SNUG)
-		_mine_scroll = UiKit.scroll(_mine_box)
-		_squad_view.add_child(_mine_scroll)
-
-	_order_view = UiKit.vbox(UiKit.Space.CLOSE)
-	_order_view.name = "DraftOrder"
-	_order_view.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	v.add_child(_order_view)
-	if _pc:
-		_order_box = _pc_rows_box("OrderRows", 4.0)
-		_order_view.add_child(_order_box)
-		_order_view.add_child(_pc_pager(_order_box, "Order", "Next", "Previous"))
-		_order_scroll = null
-	else:
-		_order_view.add_child(UiKit.heading("Draft order", UiKit.H1))
-		_order_box = UiKit.vbox(UiKit.Space.TIGHT)
-		_order_scroll = UiKit.scroll(_order_box)
-		_order_view.add_child(_order_scroll)
+	_log_men = Parts.Voice.new()
+	_log_passes = Parts.Voice.new()
+	_log_kinds = Parts.Voice.new()
+	_log_clubs = Parts.Voice.new()
+	var log := _activity_page(v, "PickLog", "PickLogRows", "Log", ["Older picks", "Newer picks"], clubs)
+	_history_view = log[0]
+	_history_box = log[1]
+	_history_scroll = log[2]
+	var mine := _activity_page(v, "MySquad", "MineRows", "Mine", ["Next", "Previous"])
+	_squad_view = mine[0]
+	_mine_box = mine[1]
+	_mine_scroll = mine[2]
+	var order := _activity_page(v, "DraftOrder", "OrderRows", "Order", ["Next", "Previous"])
+	_order_view = order[0]
+	_order_box = order[1]
+	_order_scroll = order[2]
 	return p
+
+
+## One of the activity's pages: its rows scroll on a phone and turn pages on a PC, whose
+## buttons read `turns` (on, back). `head` stands over them, in the scroll on a short screen.
+## Returns [the page, its rows, its scroll or null].
+func _activity_page(into: Container, page_name: String, rows_name: String, prefix: String, turns: Array, head: Control = null) -> Array:
+	var page := UiKit.vbox(UiKit.GAP)
+	page.name = page_name
+	page.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	into.add_child(page)
+	if head != null and not _short:
+		page.add_child(head)
+	if _pc:
+		var paged := _pc_rows_box(rows_name)
+		page.add_child(paged)
+		page.add_child(_pc_pager(paged, prefix, str(turns[0]), str(turns[1])))
+		return [page, paged, null]
+	var rows := UiKit.vbox(UiKit.Space.TIGHT)
+	rows.name = rows_name
+	var all := rows
+	if head != null and _short:
+		all = UiKit.vbox(UiKit.Space.CLOSE)
+		all.add_child(head)
+		all.add_child(rows)
+	var scroll := UiKit.scroll(all)
+	page.add_child(scroll)
+	return [page, rows, scroll]
+
+
+## The number of the pick the board is on: the one on the clock, or while draft night is
+## replayed the next one it has to show; one past the last once the draft is over.
+func _clock_pick() -> int:
+	var upto := _shown_picks()
+	return int(_draft.pick_history[upto]["pick"]) if upto < _draft.pick_history.size() else int(_draft.pick_index) + 1
+
+
+## Every pick called so far, as far as the board has shown them, by its number: the log's
+## entry for it (who it took, or "why" it passed).
+func _called() -> Dictionary:
+	var out := {}
+	var clock := _clock_pick()
+	for entries in [_draft.pick_history, _draft.passed_picks]:
+		for e in entries:
+			if int(e["pick"]) < clock:
+				out[int(e["pick"])] = e
+	return out
 
 
 ## The night in order, oldest first, over the first `upto` picks of the log:
@@ -3672,9 +4696,7 @@ func _night_events(upto: int, passes := false) -> Array:
 ## The passed picks the log shows: every one, or during a replay those before
 ## the next pick it has still to show.
 func _shown_passes() -> int:
-	var upto := _shown_picks()
-	var hist: Array = _draft.pick_history
-	var next := int(hist[upto]["pick"]) if upto < hist.size() else int(_draft.pick_index) + 1
+	var next := _clock_pick()
 	var n := 0
 	for g in _draft.passed_picks:
 		if int(g["pick"]) < next:
@@ -3687,26 +4709,15 @@ func _shown_passes() -> int:
 func _refresh_history() -> void:
 	_history_stale = false
 	var entries := []
-	var picks_n := 0
-	var passed_n := 0
 	# During draft night's replay the log holds back the picks the board has not shown.
 	# Newest first: a pick trade sits under the pick it was struck before, never
 	# above it, where it would read as a deal for a pick already called (row 175).
 	for e in _night_events(_shown_picks(), true):
-		if e.has("buyer"):
-			if _history_club.is_empty() or str(e["buyer"]) == _history_club or str(e["seller"]) == _history_club:
-				entries.append(e)
-		elif _history_club.is_empty() or str(e["club"]) == _history_club:
+		var clubs: Array = [str(e["buyer"]), str(e["seller"])] if e.has("buyer") else [str(e["club"])]
+		if _history_club.is_empty() or clubs.has(_history_club):
 			entries.append(e)
-			if e.has("why"):
-				passed_n += 1
-			else:
-				picks_n += 1
 	entries.reverse()
 	_history_total = entries.size()
-	_history_info.text = "%d %s" % [picks_n, "pick" if picks_n == 1 else "picks"]
-	if passed_n > 0:
-		_history_info.text += ", %d passed" % passed_n
 	# A row already built for an entry that has not changed stays: a new pick
 	# adds its own row at the top instead of the whole log being built again
 	# (bug bash 2026-11-25, M-6: on a PC-width window every pick rebuilt the
@@ -3744,13 +4755,13 @@ func _refresh_history() -> void:
 	for i in range(rows.size()):
 		_history_box.move_child(rows[i], i)
 	if entries.is_empty():
-		_history_box.add_child(UiKit.lbl("No picks yet" if _history_club.is_empty() else "No picks for this club yet", UiKit.HEADING, UiKit.TEXT, true))
+		_history_box.add_child(UiKit.lbl("No picks yet" if _history_club.is_empty() else "No picks for this club yet", UiKit.NAME, UiKit.TEXT, true))
 		_history_box.add_child(UiKit.lbl(
-				"Every pick shows here, from all %d rival clubs too. The newest come first." % maxi(1, _draft.clubs.size() - 1), 15, UiKit.MUTED))
+				"Every pick shows here, from all %d rival clubs too. The newest come first." % maxi(1, _draft.clubs.size() - 1), UiKit.BODY, UiKit.MUTED))
 	if _pc:
 		(_history_box as PagedRows).repage()
 	elif _history_shown < entries.size():
-		var more := UiKit.btn("Earlier picks  ·  %d more" % (entries.size() - _history_shown), 14)
+		var more := UiKit.btn("Earlier picks · %d more" % (entries.size() - _history_shown), UiKit.BODY)
 		more.name = "EarlierPicks"
 		more.pressed.connect(func():
 			_history_shown += PAGE_SIZE
@@ -3764,213 +4775,346 @@ func _entry_player_name(entry: Dictionary) -> String:
 			str(entry.get("player_name", "Player")))
 
 
-## Why a pick passed, after "passed: " in its log row.
-const PASS_WHY := {"list_full": "list full", "passed": "the club passed",
-		"no_pick": "nobody left it would take"}
+## Why a pick passed, after "passed: " in its log row; a club that simply passed has none.
+const PASS_WHY := {"list_full": "list full", "no_pick": "nobody left it would take"}
 
 
-## A passed pick in the log: its number, the club and why ("14 STK passed:
-## list full"). Short and muted, so the picks made still lead the log.
+## A passed pick in the log: its number, the club and why ("St Kilda  passed: list full").
+## Low and quiet on the page itself, so the picks made still lead the log.
 func _history_pass_row(entry: Dictionary) -> Control:
 	var code := str(entry["club"])
-	var mine := code == _club
-	var p := _row_panel(mine)
-	p.name = "HistoryPass_%d" % int(entry["pick"])
-	p.custom_minimum_size.y = 36   # a short row: nobody joined
-	var h := UiKit.hbox(UiKit.Space.NEAT)
-	p.add_child(h)
-	var number := UiKit.line("%d" % int(entry["pick"]), UiKit.SECONDARY, UiKit.EMPH if mine else UiKit.MUTED)
-	number.custom_minimum_size.x = 32
-	h.add_child(number)
-	var badge := UiKit.club_badge(code, UiKit.SMALL, true)
-	badge.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	h.add_child(badge)
-	var why := "passed: " + str(PASS_WHY.get(str(entry["why"]), "passed"))
-	var words := UiKit.ellipsis(why, UiKit.SMALL, UiKit.EMPH if mine else UiKit.MUTED)
-	words.name = "HistoryPassWhy_%d" % int(entry["pick"])
-	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	words.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	h.add_child(words)
-	return p
+	var no := int(entry["pick"])
+	var b := _night_row(no, code, false)
+	b.name = "HistoryPass_%d" % no
+	b.disabled = true
+	b.mouse_default_cursor_shape = Control.CURSOR_ARROW
+	b.least = 40.0
+	b.row.add_child(_pass_line(entry, UiKit.TEXT if code == _club else UiKit.MUTED))
+	_ignore_mouse(b.row)
+	return b
 
 
-## A pick in the log: number, name, club and position; a tap opens his sheet.
+## The least a line of the night is tall on a phone.
+const NIGHT_LEAST := 52.0
+
+
+## A line of the night: the number of a pick and the guernsey of the club that has it, for
+## the words to follow; ours washed in our colour. One low line on a PC, a card on a phone
+## (`face` false: straight on the page).
+func _night_row(no: int, code: String, face := true) -> UiParts.RowButton:
+	var slim := _short   # a phone on its side: the picks have a narrow column there
+	var b := UiParts.RowButton.new()
+	b.focus_mode = Control.FOCUS_NONE
+	b.row.add_theme_constant_override("separation", UiKit.Space.CLOSE if slim else UiKit.GAP)
+	b.least = Parts.ROW if _pc else NIGHT_LEAST
+	b.dress(Color.TRANSPARENT, Color.TRANSPARENT if _pc or not face else UiKit.AUTO_COLOUR, UiKit.GAP)
+	b.inset(UiKit.GAP, UiKit.GAP, 0 if _pc else UiKit.Space.TIGHT)
+	if _pc or not face:
+		for st in ["normal", "disabled"]:
+			b.add_theme_stylebox_override(st, UiKit.line_row(false))
+	if code == _club:
+		for st in ["normal", "disabled", "hover", "pressed", "hover_pressed"]:
+			var sb := b.get_theme_stylebox(st).duplicate() as StyleBoxFlat
+			UiKit.mark_your_row(sb, _club)
+			b.add_theme_stylebox_override(st, sb)
+	var n: Label = UiKit.line(str(no), UiKit.BODY, UiKit.TEXT if code == _club else UiKit.MUTED, code == _club) if _pc \
+			else UiKit.figure(str(no), UiKit.HEADING)
+	n.name = "No"
+	n.custom_minimum_size.x = UiKit.px(24 if _pc or slim else 28)
+	n.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	n.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	b.row.add_child(n)
+	var crest := UiKit.club_marker(code, 22.0 if _pc else (28.0 if slim else 34.0))
+	crest.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	b.row.add_child(crest)
+	return b
+
+
+## Two lines of words in a line of the night: `lead` over what is said of it.
+func _night_words(lead: Label, under: Array) -> VBoxContainer:
+	var v := UiKit.vbox(0)
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	v.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	v.add_child(lead)
+	var h := UiKit.hbox(UiKit.Space.CLOSE)
+	for l in under:
+		h.add_child(l)
+	v.add_child(h)
+	return v
+
+
+## A pick in the log: its number, the club's guernsey, who it took, what kind of player he
+## is, and the read of him on a plate; a tap opens his sheet. The guernsey says who picked
+## him: only your own pick, a matched bid and a release say more.
 func _history_row(entry: Dictionary) -> Control:
-	var mine := str(entry["club"]) == _club
-	var p := _row_panel(mine)
-	p.name = "HistoryPick_%d" % int(entry["pick"])
-	# Tapping a pick inspects the player.
-	var tap := Button.new()
-	tap.name = "HistoryInspect_%d" % int(entry["pick"])
-	tap.flat = true
-	tap.focus_mode = Control.FOCUS_NONE
-	tap.mouse_filter = Control.MOUSE_FILTER_PASS
-	tap.custom_minimum_size.y = 54
-	tap.pressed.connect(_open_player.bind(str(entry.get("player_id", ""))))
-	p.add_child(tap)
-	var h := UiKit.hbox(UiKit.Space.NEAT)
-	h.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	tap.add_child(h)
-	var number := UiKit.line("%d" % int(entry["pick"]), UiKit.SECONDARY, UiKit.EMPH if mine else UiKit.MUTED)
-	number.custom_minimum_size.x = 32
-	h.add_child(number)
-	var info := UiKit.vbox(UiKit.Space.THIN)
-	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	h.add_child(info)
-	# His name whole: it wraps to a second line rather than cut, and the row grows.
-	info.add_child(UiKit.name_label(_entry_player_name(entry), UiKit.NAME, UiKit.TEXT))
-	h.minimum_size_changed.connect(func():
-		tap.custom_minimum_size.y = maxf(54.0, h.get_combined_minimum_size().y))
-	var club_row := UiKit.hbox(UiKit.Space.CLOSE)
-	info.add_child(club_row)
-	club_row.add_child(UiKit.club_badge(str(entry["club"]), UiKit.SMALL, true))
-	# The club code says who picked him; only your own pick and a release say more.
-	var tag := "Our pick" if mine else ""
+	var code := str(entry["club"])
+	var no := int(entry["pick"])
+	var p := PanelContainer.new()
+	p.name = "HistoryPick_%d" % no
+	p.mouse_filter = Control.MOUSE_FILTER_PASS
+	p.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+	p.tooltip_text = _log_tip(entry)
+	var b := _night_row(no, code)
+	b.name = "HistoryInspect_%d" % no
+	b.tooltip_text = p.tooltip_text
+	b.pressed.connect(_open_player.bind(str(entry.get("player_id", ""))))
+	p.add_child(b)
+	var who := _player_by_id(str(entry.get("player_id", "")))
+	var f := _facts_of(who) if not who.is_empty() else {}
+	var role := str(entry["role"]).split("/")[0]
+	var ink: Color = UiKit.ROLE_COLOUR.get(role, UiKit.TEXT)
+	var said := PackedStringArray()
 	if bool(entry.get("matched", false)):
-		var bid_word := "matched %s bid" % GameDB.club_short(str(entry.get("bid_by", "")))
-		tag = "Our pick · " + bid_word if mine else bid_word
+		var bid := "matched %s bid" % GameDB.club_short(str(entry.get("bid_by", "")))
+		said = PackedStringArray(["Our pick, " + bid, bid] if code == _club else [bid])
+	elif code == _club:
+		said = PackedStringArray(["Our pick"])
 	if bool(entry.get("released", false)):
-		tag = "released"
-	if tag != "":
-		club_row.add_child(UiKit.ellipsis(tag, UiKit.SMALL, UiKit.EMPH if mine else UiKit.MUTED))
+		said = PackedStringArray(["released"])
+	var kind := str(f.get("type", UiKit.ROLE_LABEL.get(role, role)))
+	var note: Label
+	if said.is_empty():
+		note = Parts.same_line(_log_clubs, PackedStringArray([GameDB.club_name(code), GameDB.club_short(code), ""]),
+				UiKit.SECONDARY, UiKit.MUTED)
 	else:
-		var push := Control.new()
-		push.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		club_row.add_child(push)
-	# His position sits at the right end of the club line, so his name has the
-	# row's whole width (a name was cut at 960x540 with the chip beside it).
-	club_row.add_child(UiKit.role_chip(str(entry["role"])))
-	if _draft.intake_mode:
-		var picked_player := _player_by_id(str(entry.get("player_id", "")))
-		var scout := DraftScouting.projection(picked_player, _club, _draft.seed,
-				_draft.scouting_mult_for(_club)) if not picked_player.is_empty() else {}
-		var rating := DraftScouting.range_text(scout.get("overall", [])) if not scout.is_empty() else "-"
-		p.tooltip_text = "Pick %d · Round %d\n%s selected %s from %s\nScouted %s OVR" % [
-				entry["pick"], entry["round"], GameDB.club_name(str(entry["club"])), _entry_player_name(entry),
-				str(entry.get("source_club", "")), rating]
-	else:
-		# Another club's pick is still your recruiters' read of him.
-		var seen := str(entry["overall"])
-		var who := _player_by_id(str(entry.get("player_id", "")))
-		if not who.is_empty() and bool(_draft.user_view(who)["scouted"]):
-			seen = DraftScouting.range_text(_draft.user_view(who)["overall"])
-		p.tooltip_text = "Pick %d · Round %d\n%s drafted %s from %s\n%s OVR · %s" % [
-			entry["pick"], entry["round"], GameDB.club_name(str(entry["club"])), _entry_player_name(entry),
-			GameDB.club_name(str(entry["source_club"])), seen, Contracts.money(int(entry["value"]))]
-	_ignore_mouse(h)
+		note = UiKit.fit_line(said, UiKit.SECONDARY, UiKit.TEXT if code == _club else UiKit.MUTED)
+	var under: Array = [UiKit.line(kind, UiKit.SECONDARY, ink, true), note]
+	if _short:
+		# The narrow column has room for one of them: what makes the pick more than its club's.
+		if said.is_empty():
+			note.free()
+			under = [Parts.same_line(_log_kinds, PackedStringArray([kind, role]), UiKit.SECONDARY, ink, true)]
+		else:
+			under = [UiKit.line(role, UiKit.SECONDARY, ink, true), note]
+	b.row.add_child(_night_words(UiKit.person_line(_entry_player_name(entry)), under))
+	if not f.is_empty():
+		b.row.add_child(Parts.read_plate(str(f["ovr"]), "OVR"))
+	_ignore_mouse(b.row)
 	return p
 
 
-## My list: the list's spots or the cap, any fix needed, your picks, the
-## side's shape, then your players by position.
+## What a pick's row in the log says under the pointer: the pick and its round, who took him
+## from where, and the read of him.
+func _log_tip(entry: Dictionary) -> String:
+	var who := _player_by_id(str(entry.get("player_id", "")))
+	var head := "Pick %d · Round %d\n%s %s %s from %s\n" % [entry["pick"], entry["round"],
+			GameDB.club_name(str(entry["club"])), "selected" if _draft.intake_mode else "drafted", _entry_player_name(entry),
+			str(entry.get("source_club", "")) if _draft.intake_mode else GameDB.club_name(str(entry["source_club"]))]
+	if _draft.intake_mode:
+		return head + "Scouted %s OVR" % (str(_facts_of(who)["ovr"]) if not who.is_empty() else "-")
+	# Another club's pick is still your recruiters' read of him.
+	return head + "%s OVR · %s" % [str(_facts_of(who)["ovr"]) if not who.is_empty() else str(entry["overall"]),
+			Contracts.money(int(entry["value"]))]
+
+
+## My list: what is signed and what is left to sign, any fix needed, our picks and what each
+## brought, who we took, what the list has at each position, and the rules it is held to.
 func _refresh_mine() -> void:
 	_mine_stale = false
 	UiKit.clear(_mine_box)
-	if _draft.intake_mode:
-		if _draft.senior_cap > 0:
-			var open := _draft.open_spots(_club)
-			var head_words := "%d draftee%s signed · senior list %d / %d · %d spot%s open" % [
-				_draft.count(), "" if _draft.count() == 1 else "s",
-				_draft.list_cap() - open, _draft.list_cap(), open, "" if open == 1 else "s"]
-			if _draft.full_at_44(_club):
-				# The 44 leaves no spot though the senior list has some: say which.
-				head_words = "%d draftee%s signed · list %d / %d (senior list and Category A rookies) · no spot open" % [
-					_draft.count(), "" if _draft.count() == 1 else "s", _draft.list_now(_club), Contracts.max_list()]
-			var head := UiKit.lbl(head_words, 15, UiKit.EMPH, true)
-			head.name = "DraftListSpots"
-			head.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			_mine_box.add_child(head)
-			var said := _spots_words()
-			if said != "":
-				var pl := UiKit.lbl(said, 14, UiKit.BAD, true)
-				pl.name = "DraftPassingPicks"
-				pl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-				_mine_box.add_child(pl)
-			var rule := UiKit.lbl(
-				"Draftees join the senior list we kept. A club with a full senior list passes its picks. So does a club with %d on its senior and Category A rookie lists. Players we kept cannot be delisted during the draft. The Rookie Draft follows." % Contracts.max_list(),
-				13, UiKit.MUTED)
-			rule.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			_mine_box.add_child(rule)
-		else:
-			_mine_box.add_child(UiKit.lbl("%d draftee%s signed · list %d / %d" % [
-				_draft.count(), "" if _draft.count() == 1 else "s",
-				int(GameState.league_lists.get(_club, []).size()), Ratings.LIST_SIZE],
-				15, UiKit.EMPH, true))
-			_mine_box.add_child(UiKit.lbl(
-				"Draftees join the list we kept. There is no cap here. The draft runs until every list is full or the prospects run out.",
-				13, UiKit.MUTED))
+	_list_state()
+	_my_picks()
+	if _draft.count() == 0:
+		_mine_add(_list_start())
+	elif _draft.intake_mode:
+		_who_we_took()
+	_mine_rows(_need_block({}, true))
+	_side_shape()
+	if _draft.count() > 0 and not _draft.intake_mode:
+		_who_we_took()   # a whole list: after what it adds up to
+	for block in _list_rules():
+		_mine_add(block)
+	if _pc:
+		(_mine_box as PagedRows).repage()
+
+
+## Adds a part to My list. One that opens with a section's heading stands a section clear of
+## what is over it; on a PC a heading on its own also stays in the column of what it heads.
+func _mine_add(part: Control) -> void:
+	var words: Array = [part] if part is Label else part.find_children("*", "Label", true, false)
+	if not words.is_empty() and words[0] is UiKit.SectionLabel:
+		if _pc:
+			part.set_meta("air", UiKit.SECTION)
+			if part is UiKit.SectionLabel or part.get_child(0) is UiKit.SectionRule:
+				part.set_meta("with_next", true)
+		elif _mine_box.get_child_count() > 0:
+			_mine_box.add_child(UiKit.spacer(UiKit.SECTION - 2 * UiKit.Space.TIGHT))
+	_mine_box.add_child(part)
+
+
+## Adds a part of My list that is a heading over rows: whole on a phone, whose page scrolls; on
+## a PC a row at a time, kept together in one column. The heading keeps the part's name there.
+func _mine_rows(part: VBoxContainer) -> void:
+	if not _pc:
+		_mine_add(part)
+		return
+	var air := part.get_theme_constant("separation")
+	var rows := part.get_children()
+	for i in range(rows.size()):
+		part.remove_child(rows[i])
+		rows[i].set_meta("air", air)
+		_mine_add(rows[i])
+		if i < rows.size() - 1:
+			rows[i].set_meta("with_next", true)
+	part.queue_free()
+
+
+## Where our list stands, as figures (signed, the list's places, what is left), then what is
+## wrong with it: picks that will pass, a list the rules refuse, nobody left who fits.
+func _list_state() -> void:
+	var n := _draft.count()
+	var figures := []
+	if not _draft.intake_mode:
+		figures = [["%d / %d" % [n, _draft.target_size], "signed"], [str(_draft.target_size - n), "left to sign"],
+				[Contracts.money(_draft.spent()), "of %s spent" % Contracts.money(_draft.budget)]]
 	else:
-		_mine_box.add_child(UiKit.lbl("%d / %d signed · %s of %s spent" % [
-			_draft.count(), _draft.target_size, Contracts.money(_draft.spent()), Contracts.money(_draft.budget)], 15, UiKit.EMPH, true))
-		_mine_box.add_child(UiKit.lbl(
-			"Cover 6 DEF, 6 MID and 6 FWD for the ground. Carry at least 2 RUCK. The bench is open. The rest is a guide, not a limit.",
-			13, UiKit.MUTED))
-	var stuck := _draft.can_release()
+		figures = [[str(n), "signed" if _pc else ("draftee signed" if n == 1 else "draftees signed")]]
+		if _draft.senior_cap <= 0:
+			figures.append(["%d / %d" % [int(GameState.league_lists.get(_club, []).size()), Ratings.LIST_SIZE], "on the list"])
+		elif _draft.full_at_44(_club):
+			# The 44 leaves no spot though the senior list has some: say which.
+			figures.append(["%d / %d" % [_draft.list_now(_club), Contracts.max_list()], "senior list and Category A rookies"])
+			figures.append(["0", "spots open"])
+		else:
+			var open := _draft.open_spots(_club)
+			figures.append(["%d / %d" % [_draft.list_cap() - open, _draft.list_cap()], "senior list"])
+			figures.append([str(open), "spot open" if open == 1 else "spots open"])
+	var strip := Parts.figures(figures)
+	strip.name = "DraftListSpots"
+	_mine_box.add_child(strip)
+	var later := _draft.upcoming_picks(_club, 3)
+	if not _draft.intake_mode and not later.is_empty():
+		var next := UiKit.lbl("%s: %s" % ["Our next pick" if later.size() == 1 else "Our next picks",
+				", ".join(later.map(func(no): return str(no)))], UiKit.BODY, UiKit.TEXT)
+		next.set_meta("air", UiKit.Space.CLOSE)
+		_mine_box.add_child(next)
+	var bad := [["DraftPassingPicks", _spots_words()]]
 	if _draft.finished_list_refused():
-		var fix := UiKit.lbl("%s Release a player. He goes back into the pool and we pick again." % _draft.invalid_reason(),
-				14, UiKit.BAD)
-		fix.name = "DraftFix"
-		fix.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		_mine_box.add_child(UiKit.spacer(UiKit.Space.CLOSE))
-		_mine_box.add_child(fix)
+		bad.append(["DraftFix", "%s Release a player. He goes back into the pool and we pick again." % _draft.invalid_reason()])
 	elif _draft.user_stuck():
 		# Only an older save can get here: say so plainly and offer the one
 		# legal way on - never a cap breach.
-		var why := UiKit.lbl("No player left fits our cap and our list. Release one of our picks to make room. He goes back into the pool. We get an extra pick at the end of the draft.",
-				14, UiKit.BAD)
-		why.name = "DraftStuck"
-		why.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		_mine_box.add_child(UiKit.spacer(UiKit.Space.CLOSE))
-		_mine_box.add_child(why)
-	_my_picks()
-	if _draft.count() == 0:
-		_mine_box.add_child(UiKit.spacer(UiKit.GAP))
-		_mine_box.add_child(UiKit.lbl("Our list starts here.", 20, UiKit.TEXT, true))
-		_mine_box.add_child(UiKit.lbl("Take a player from the pool. Tap a position to find the cover we lack.", UiKit.BODY, UiKit.MUTED))
-		var pool := UiKit.btn("Explore the player pool", UiKit.BODY, true)
-		pool.pressed.connect(func(): _select_tab("pool"))
-		_mine_box.add_child(pool)
+		bad.append(["DraftStuck", "No player left fits our cap and our list. Release one of our picks to make room. He goes back into the pool. We get an extra pick at the end of the draft."])
+	for one in bad:
+		if str(one[1]) != "":
+			var said := UiKit.lbl(str(one[1]), UiKit.BODY, UiKit.BAD, true)
+			said.name = str(one[0])
+			said.set_meta("air", UiKit.Space.CLOSE)
+			_mine_box.add_child(said)
+
+
+## Before our first pick: what to do about it.
+func _list_start() -> Control:
+	var v := UiKit.vbox(UiKit.Space.CLOSE)
+	v.add_child(UiKit.section("Our list starts here."))
+	v.add_child(UiKit.lbl("Take a player from the pool. Tap a position to find the cover we lack.", UiKit.BODY, UiKit.TEXT))
+	var pool := UiKit.btn("Explore the player pool", UiKit.BODY)
+	pool.pressed.connect(func(): _select_tab("pool"))
+	v.add_child(pool)
+	return v
+
+
+## Who we took: in the order we took them at the National Draft; position by position in
+## the League draft, whose list is a whole side.
+func _who_we_took() -> void:
+	var stuck := _draft.can_release()
+	var took: Array = _draft.list().duplicate()
+	if _draft.intake_mode:
+		_mine_add(UiKit.section_row("Who we took", ""))
+		for p in took:
+			_mine_box.add_child(_mine_row(p, stuck))
 		return
-	_side_shape()
-	var counts := _draft.role_counts()
 	for role in ROLES:
-		_mine_box.add_child(UiKit.spacer(UiKit.Space.CLOSE))
-		_mine_box.add_child(UiKit.lbl("%s  /  %d" % [str(UiKit.ROLE_LABEL[role]), counts[role]],
-				13, UiKit.ROLE_COLOUR[role], true))
-		for player in _draft.list():
-			if str(player["role"]) == role:
-				var entry := _draft.pick_details(str(player["id"]))
-				var p := _row_panel(false)
-				var v := UiKit.vbox(UiKit.Space.SLIM)
-				p.add_child(v)
-				var picked_name := UiKit.ellipsis(GameDB.player_display_name(player), UiKit.NAME, UiKit.TEXT, true)
-				picked_name.name = "PickedName_" + str(player["id"])
-				v.add_child(NameLink.tappable(picked_name, str(player["id"])))
-				if _draft.intake_mode:
-					var scout := DraftScouting.projection(player, _club, _draft.seed,
-							_draft.scouting_mult_for(_club))
-					v.add_child(UiKit.lbl("Pick %d · scouted %s OVR" % [
-							int(entry.get("pick", 0)), DraftScouting.range_text(scout["overall"])],
-							12, UiKit.MUTED))
-				else:
-					v.add_child(UiKit.lbl("Pick %d · %d OVR · %s" % [
-							int(entry.get("pick", 0)), int(Rating.ovr(player)), Contracts.money(_draft.price(player))],
-							12, UiKit.MUTED))
-				var like := PlaysLikeLine.make(player)
-				if like != null:
-					v.add_child(like)
-				if stuck:
-					var row := UiKit.hbox(UiKit.GAP)
-					v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-					p.remove_child(v)
-					row.add_child(v)
-					var rel := UiKit.btn("Release", 14)
-					rel.name = "Release_" + str(player["id"])
-					rel.custom_minimum_size = Vector2(92, 44)
-					rel.pressed.connect(_on_release.bind(str(player["id"])))
-					row.add_child(rel)
-					p.add_child(row)
-				_mine_box.add_child(p)
+		var here := took.filter(func(p): return str(p["role"]) == role)
+		if here.is_empty():
+			continue
+		_mine_add(UiKit.section_row(str(UiKit.ROLE_LABEL[role]), "%d player%s" % [here.size(), "" if here.size() == 1 else "s"]))
+		for p in here:
+			_mine_box.add_child(_mine_row(p, stuck))
+
+
+## One of ours, as the board shows him, with the pick that took him; his third line is who he
+## plays like. A tap opens his sheet; where a pick has to be let go, the button that does.
+func _mine_row(p: Dictionary, stuck: bool) -> Control:
+	var id := str(p["id"])
+	var no := int(_draft.pick_details(id).get("pick", 0))
+	var f := _facts_of(p)
+	var row: Control
+	var side: Container
+	if _pc:
+		row = PanelContainer.new()
+		row.add_theme_stylebox_override("panel", UiKit.line_row(false))
+		var h := UiKit.hbox(0)
+		row.add_child(h)
+		var made := Parts.row_button("MineInspect_" + id, _open_player.bind(id))
+		(made[0] as Button).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		h.add_child(made[0])
+		var cells: HBoxContainer = made[1]
+		cells.add_child(Parts.cell(str(no), UiKit.BODY, UiKit.MUTED, false, 24, true))
+		var name_l := UiKit.person_line(GameDB.player_display_name(p), UiKit.BODY)
+		name_l.name = "PlayerName"
+		name_l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		cells.add_child(name_l)
+		(made[0] as Button).tooltip_text = "\n".join(PackedStringArray([GameDB.player_display_name(p) + ", " + str(f["type"]),
+				PlaysLike.line(p)])).strip_edges()
+		cells.add_child(Parts.cell(str(p["role"]), UiKit.SECONDARY, Parts.role_ink(p), true, 0, true))
+		cells.add_child(Parts.cell(str(f["ovr"]), UiKit.BODY, UiKit.TEXT, true, 44, true))
+		_ignore_mouse(cells)
+		side = h
+	else:
+		var fact := str(f["height"]) if _draft.intake_mode else str(f["age"])
+		var said := PackedStringArray()
+		for form in UiKit.name_forms(PlaysLike.name_of(p)):
+			said.append(PlaysLike.LABEL + str(form))
+		if PlaysLike.name_of(p) == "":
+			said = PackedStringArray([str(f["where"])])
+		var made := _row_face(p, f, "MineInspect_", UiKit.fit_line(said, UiKit.SECONDARY, UiKit.MUTED),
+				PackedStringArray(["%s · Pick %d" % [fact, no], "Pick %d" % no]))
+		row = made[0]
+		side = made[1]
+	row.name = "Mine_" + id
+	row.find_child("PlayerName", true, false).name = "PickedName_" + id
+	if stuck:
+		var rel := UiKit.btn("Release", UiKit.SECONDARY if _pc else UiKit.BODY)
+		rel.name = "Release_" + id
+		rel.custom_minimum_size = Vector2(76, Parts.ROW - 2.0) if _pc else Vector2(92, 44)
+		rel.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		rel.pressed.connect(_on_release.bind(id))
+		side.add_child(rel)
+	return row
+
+
+## The rules our list is held to during the draft, a point each, last on its page: one part,
+## or on a PC a line at a time, so they fill what room a page has left.
+func _list_rules() -> Array:
+	var rules := []
+	if not _draft.intake_mode:
+		rules = ["Cover 6 DEF, 6 MID and 6 FWD for the ground.", "Carry at least 2 RUCK.",
+				"The bench is open. The rest is a guide, not a limit."]
+	elif _draft.senior_cap > 0:
+		rules = ["Draftees join the senior list we kept.",
+				"A club with a full senior list passes its picks. So does a club with %d on its senior and Category A rookie lists." % Contracts.max_list(),
+				"Players we kept cannot be delisted during the draft.", "The Rookie Draft follows."]
+	else:
+		rules = ["Draftees join the list we kept. There is no cap here.",
+				"The draft runs until every list is full or the prospects run out."]
+	if _draft.intake_mode:
+		rules.append(TeamFamiliarity.draft_line())
+	var v := UiKit.vbox(UiKit.GAP)
+	v.name = "ListRules"
+	v.add_child(UiKit.section("How the draft works"))
+	var out: Array = [v]
+	for i in range(rules.size()):
+		var said := UiKit.lbl(str(rules[i]), UiKit.SECONDARY, UiKit.MUTED)
+		if _draft.intake_mode and i == rules.size() - 1:
+			said.name = "DraftFamiliarity"
+		var point := UiParts.point(said, UiKit.MUTED)
+		if _pc and i > 0:
+			point.set_meta("air", UiKit.GAP)
+			out.append(point)
+		else:
+			v.add_child(point)
+	return out
 
 
 ## The picks a side needs before _side_shape compares it with the others.
@@ -3984,13 +5128,21 @@ func _side_shape() -> void:
 	if _draft.intake_mode or _draft.count() < SHAPE_FROM:
 		return
 	var own := Squad.new(_club, _draft.club_lists[_club], false, _club)
-	var box := UiKit.vbox(UiKit.Space.SLIM)
+	var rows := Matchup.standing(_club, _draft.club_lists, {}, own)
+	# A PC's column is too narrow for the bar between its name and its word.
+	var under := _pc or _grades_under()
+	var box := UiKit.vbox(UiKit.GAP if under else UiKit.Space.TIGHT)
 	box.name = "SideShape"
-	_mine_box.add_child(UiKit.spacer(UiKit.GAP))
-	box.add_child(UiKit.lbl("Our side so far, against the league", UiKit.BODY, UiKit.TEXT, true))
-	for row in Matchup.standing(_club, _draft.club_lists, {}, own):
-		box.add_child(UiKit.lbl("%s: %s." % [str(row[0]), str(row[1])], UiKit.BODY, UiKit.TEXT))
-	_mine_box.add_child(box)
+	box.add_child(UiKit.section("Our side so far, against the league"))
+	var word_w := minf(_widest(rows.map(func(r): return str(r[1]))), UiKit.px(130))
+	for row in rows:
+		box.add_child(_grade_row("Shape_" + str(row[0]), str(row[0]), str(row[1]), SHAPE_WORDS, UiKit.px(72), word_w, under))
+	_mine_rows(box)
+
+
+## Where a side's line can rank in the league (Matchup), the lowest first.
+const SHAPE_WORDS := ["among the weakest", "below par", "middle of the pack", "strong", "one of the best",
+		"the best in the competition"]
 
 
 ## Releases one of your picks to make room.
@@ -3999,95 +5151,274 @@ func _on_release(id: String) -> void:
 		_refresh()
 
 
-## The order: this round's picks, the one on the clock, who each took, and
-## how each pick was got.
+## The order: this round's picks down the page. A pick made shows who it took and the read of
+## him, one to come the club that has it, where it is from and how good that club's list is;
+## a tap on a row says how the club got the pick. During draft night's replay a pick the
+## board has not shown is still to come.
 func _refresh_order() -> void:
 	_order_stale = false
 	UiKit.clear(_order_box)
-	var by_pick := {}
-	for e in _draft.pick_history:
-		by_pick[int(e["pick"])] = e
-	var round_no := _draft.current_round() if _draft.intake_mode else mini(_draft.current_round(), _draft.target_size)
-	var going_back := round_no % 2 == 0 and not _draft.intake_mode
-	_order_box.add_child(UiKit.lbl(("Round %d" % round_no) if _draft.intake_mode
-			else ("Round %d of %d" % [round_no, _draft.target_size]), UiKit.SMALL, UiKit.MUTED, true))
-	var direction := UiKit.heading("‹ Order" if going_back else "Order ›", UiKit.H1)
-	direction.add_theme_color_override("font_color", UiKit.EMPH)
-	_order_box.add_child(direction)
-	_order_box.add_child(UiKit.lbl(
-			("Every round runs in the same order, worst club first. Our club is highlighted." if _draft.intake_mode
-			else "The arrow shows which way this round runs. It flips every round. Our club is highlighted."),
-			13, UiKit.MUTED))
-	var start := (round_no - 1) * _draft.clubs.size()
-	var end := mini(start + _draft.clubs.size(), _draft.pick_sequence.size())
-	if _draft.pick_rounds.size() == _draft.pick_sequence.size() and not _draft.pick_rounds.is_empty():
+	_order_men = Parts.Voice.new()
+	_order_clubs = Parts.Voice.new()
+	_order_from = Parts.Voice.new()
+	var total := _draft.pick_sequence.size()
+	var clubs := maxi(1, _draft.clubs.size())
+	var clock := _clock_pick()
+	var at := clampi(clock - 1, 0, maxi(0, total - 1))
+	var rounds: Array = _draft.pick_rounds
+	var round_no := int(at / clubs) + 1
+	var start := (round_no - 1) * clubs
+	var end := mini(start + clubs, total)
+	if rounds.size() == total and total > 0:
 		# Compensation picks sit inside their round: list the round as drafted.
-		start = _draft.pick_rounds.find(round_no)
+		round_no = int(rounds[at])
+		start = rounds.find(round_no)
 		end = start
-		while end < _draft.pick_rounds.size() and int(_draft.pick_rounds[end]) == round_no:
+		while end < total and int(rounds[end]) == round_no:
 			end += 1
-	for index in range(maxi(0, start), end):
-		var code := str(_draft.pick_sequence[index])
-		var mine := code == _club
-		var p := _row_panel(mine)
-		var h := UiKit.hbox(UiKit.Space.NEAT)
-		p.add_child(h)
-		var arrow := UiKit.line("‹" if going_back else "›", UiKit.NAME, UiKit.EMPH, true)
-		arrow.custom_minimum_size.x = 16
-		h.add_child(arrow)
-		var number := UiKit.line("%d" % (index + 1), UiKit.SECONDARY, UiKit.MUTED)
-		number.custom_minimum_size.x = 34
-		h.add_child(number)
-		var v := UiKit.vbox(UiKit.Space.SLIM)
-		v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		h.add_child(v)
-		# The club by its guernsey and name, as the ladder shows it.
-		var badge := UiKit.club_badge(code, 14, false, true)
-		badge.alignment = BoxContainer.ALIGNMENT_BEGIN
-		v.add_child(badge)
-		var description := "Up next"
-		if index == _draft.pick_index and not _draft.is_finished():
-			description = "On the clock"
-		elif index < _draft.pick_index:
-			var entry: Dictionary = by_pick.get(index + 1, {})
-			description = _entry_player_name(entry) if not entry.is_empty() \
-					else "passed"
-		v.add_child(UiKit.ellipsis(description, UiKit.SMALL, UiKit.MUTED))
-		# Where the club is in its cycle and its list today (TeamRating).
-		var outlook := GameState.team_outlook(code)
+	var head := UiKit.vbox(UiKit.Space.TIGHT)
+	head.name = "OrderHead"
+	head.set_meta("with_next", true)
+	head.add_child(UiKit.section_row(("Round %d" % round_no) if _draft.intake_mode
+			else "Round %d of %d" % [round_no, _draft.target_size], "%d picks" % (end - start)))
+	head.add_child(UiKit.lbl("Every round runs in the same order, worst club first." if _draft.intake_mode
+			else "Snake draft: the order flips every round.", UiKit.SECONDARY, UiKit.MUTED))
+	# Clear of the first row by GAP, with what stands between the rows of the page.
+	head.add_child(UiKit.spacer(UiKit.GAP - UiKit.Space.TIGHT if _pc else 0))
+	_order_box.add_child(head)
+	var called := _called()
+	for index in range(start, end):
+		_order_box.add_child(_order_row(index, clock, called))
+	if _pc:
+		(_order_box as PagedRows).repage()
+
+
+## The rows of the order opened by a tap, by pick number: they stay open as picks come in.
+var _order_open := {}
+## How the order's lines agree on what gives way for want of room: the picks made, the clubs'
+## names, and on a phone where a pick came from.
+var _order_men: Parts.Voice
+var _order_clubs: Parts.Voice
+var _order_from: Parts.Voice
+
+
+## A pick in the round's order (see _refresh_order).
+func _order_row(index: int, clock: int, called: Dictionary) -> Control:
+	var no := index + 1
+	var code := str(_draft.pick_sequence[index])
+	var e: Dictionary = called.get(no, {})
+	var took := str(e.get("player_id", ""))
+	var b := _night_row(no, code)
+	b.name = "OrderRow_%d" % no
+	if no == clock and code != _club and not _pc:
+		b.dress(UiKit.club_ink(code, UiKit.PANEL_ALT), UiKit.AUTO_COLOUR, UiKit.GAP)
+		b.inset(UiKit.GAP + 4, UiKit.GAP, UiKit.Space.TIGHT)
+	# Opened, its first line stays where it was.
+	b.row.custom_minimum_size.y = b.least * UiKit.text_scale - (0 if _pc else 2 * UiKit.Space.TIGHT)
+	var outlook := GameState.team_outlook(code)
+	if _pc:
+		b.row.add_child(_order_line(index, clock, e))
+	else:
+		var lead: Label = UiKit.person_line(_entry_player_name(e), UiKit.NAME) if took != "" \
+				else Parts.same_line(_order_clubs, PackedStringArray([GameDB.club_name(code), GameDB.club_short(code)]), UiKit.NAME, UiKit.TEXT, true)
+		# What there is to say of the pick itself, then where it came from.
+		var state := _order_state(index, clock, e)
+		var from := _pick_from(index)
+		var said: Array = []
+		if state != "":
+			said.append(UiKit.fit_line(PackedStringArray([state, ""]), UiKit.SECONDARY, UiKit.TEXT, no == clock) if _short
+					else UiKit.line(state, UiKit.SECONDARY, UiKit.TEXT, no == clock))
+		var ways := PackedStringArray([_pick_from(index, true, true), from, ""])
+		if state == "":
+			said.append(Parts.same_line(_order_from, ways, UiKit.SECONDARY, UiKit.MUTED))
+		elif from != "":
+			said.append(UiKit.fit_line(ways, UiKit.SECONDARY, UiKit.MUTED))
+		b.row.add_child(_night_words(lead, said))
+		var plate: PanelContainer = null
+		if took != "":
+			plate = Parts.read_plate(str(_facts_of(_player_by_id(took))["ovr"]), "OVR")
+		elif not outlook.is_empty():
+			plate = UiKit.plate("%.1f" % float(outlook["rating"]), str(outlook["category"]), false, UiKit.HEADING)
+			plate.name = "OrderOutlook_%d" % index
+		if plate != null:
+			b.row.add_child(plate)
+	var fold := _order_fold(index, code, outlook)
+	if fold.get_child_count() > 0:
+		# As clear of the row's foot as its first line is of its top.
+		fold.add_child(UiKit.spacer(UiKit.Space.TIGHT if _pc else UiKit.Space.SLIM))
+		var mark := FoldMark.new()
+		b.row.add_child(mark)
+		b.under(fold)
+		mark.open = _order_open.has(no)
+		fold.visible = mark.open
+		b.pressed.connect(func():
+			mark.open = not mark.open
+			fold.visible = mark.open
+			if mark.open:
+				_order_open[no] = true
+			else:
+				_order_open.erase(no)
+			_order_in_view(b))
+	else:
+		b.disabled = true
+	_ignore_mouse(b.row)
+	_ignore_mouse(fold)
+	return b
+
+
+## Keeps a row of the order in view, whole, once it has opened or shut.
+func _order_in_view(row: Control) -> void:
+	if _pc:
+		(_order_box as PagedRows).keep(row)
+		return
+	for i in 2:
+		await get_tree().process_frame
+	if is_instance_valid(row) and is_instance_valid(_order_scroll):
+		_order_scroll.ensure_control_visible(row)
+
+
+## What has become of a pick in the order: the club that used it, that it is on the clock or
+## passed, or how far along a club is that has yet to pick in the League draft.
+func _order_state(index: int, clock: int, e: Dictionary) -> String:
+	var code := str(_draft.pick_sequence[index])
+	if e.has("player_id"):
+		return GameDB.club_short(code)
+	if index + 1 == clock:
+		return "On the clock"
+	if index + 1 < clock:
+		return _pass_words(e) if e.has("why") else "passed"
+	return "" if _draft.intake_mode else "%d of %d signed" % [_draft.count_for(code), _draft.pick_limit(code)]
+
+
+## A pick in the order on a PC's one line, as much of it as fits every row of its kind: who it
+## took and at the right his new club, which the guernsey says where there is no room; the club
+## that passed and why; or the club still to pick and where the pick came from, when not its
+## own, or how many it has signed (League draft).
+func _order_line(index: int, clock: int, e: Dictionary) -> Parts.Ends:
+	var code := str(_draft.pick_sequence[index])
+	var no := index + 1
+	var name := GameDB.club_name(code)
+	var short := GameDB.club_short(code)
+	if e.has("player_id"):
+		var forms := UiKit.name_forms(_entry_player_name(e))
+		return Parts.Ends.new([[forms[0], short], [forms, ""]], UiKit.TEXT, UiKit.MUTED, false, _order_men)
+	# What is said at the right, in full and at its shortest.
+	var full := ""
+	var brief := ""
+	if no < clock:
+		full = _pass_words(e) if e.has("why") else "passed"
+		brief = full.trim_prefix("passed: ")
+	elif no == clock:
+		full = "On the clock"
+		brief = "Now"
+	elif not _draft.intake_mode:
+		full = _order_state(index, clock, e)
+		brief = "%d signed" % _draft.count_for(code)
+	else:
+		full = _pick_from(index, false, true)
+		brief = _pick_from(index, false).trim_suffix(" pick")
+	var ways := [[name, full], [short, full], [short, brief], ["", brief] if no < clock else [short, brief if no == clock else ""]]
+	return Parts.Ends.new(ways, UiKit.MUTED if no < clock else UiKit.TEXT, UiKit.TEXT if no == clock else UiKit.MUTED, no == clock, _order_clubs)
+
+
+## What a row of the order opens to: how the club got the pick in full, how many it has
+## signed in this draft, and where its list stands.
+func _order_fold(index: int, code: String, outlook: Dictionary) -> VBoxContainer:
+	var v := UiKit.vbox(UiKit.Space.SLIM)
+	v.name = "Fold"
+	var story := _pick_story(index)
+	if story != "":
+		var comp := not _draft.comp_at(index).is_empty()
+		var l: Control = UiKit.lbl(story, UiKit.SECONDARY, UiKit.TEXT) if comp else _story_line(story)
+		l.name = "CompPick" if comp else ("OwnPick" if str(_draft.pick_origin[index]) == code else "ViaPick")
+		v.add_child(l)
+	if _draft.intake_mode:
+		var n := _draft.count_for(code)
+		var bits := ["%d draftee%s signed" % [n, "" if n == 1 else "s"]]
 		if not outlook.is_empty():
-			var tl := UiKit.ellipsis("%s · %.1f" % [str(outlook["category"]), float(outlook["rating"])], UiKit.SMALL, UiKit.MUTED)
-			tl.name = "OrderOutlook_%d" % index
-			v.add_child(tl)
-		var comp := _draft.comp_at(index)
-		if not comp.is_empty():
-			var said := "Compensation for losing %s" % str(comp.get("name", "a free agent"))
-			if bool(comp.get("bid_comp", false)):
-				said = "Extra pick: first-round pick pushed back by a bid"
-			elif bool(comp.get("afl_help", false)):
-				said = AFL_HELP_PICK
-			elif bool(comp.get("concession", false)):
-				var from := GameDB.club_name(str(comp.get("origin", code)))
-				said = ("Traded by %s for a senior player" % from) if bool(comp.get("traded", false)) \
-						else "%s list-build pick" % from
-			var why := UiKit.ellipsis(said, UiKit.SMALL, UiKit.TEXT)
-			why.name = "CompPick"
-			v.add_child(why)
-		elif _draft.intake_mode and index < _draft.pick_origin.size():
-			# How the club got this pick, on every row: its own, or from whom and for what.
-			var traded := str(_draft.pick_origin[index]) != code
-			var story := _story_line(GameState.pick_story(GameState.season_year,
-					int(_draft.pick_rounds[index]), str(_draft.pick_origin[index])))
-			story.name = "ViaPick" if traded else "OwnPick"
-			v.add_child(story)
-		elif index < _draft.pick_origin.size() and str(_draft.pick_origin[index]) != code:
-			var via := UiKit.ellipsis("Via %s" % GameDB.club_name(str(_draft.pick_origin[index])), UiKit.SMALL, UiKit.TEXT)
-			via.name = "ViaPick"
-			v.add_child(via)
-		var made_text := ("%d signed" % _draft.count_for(code)) if _draft.intake_mode \
-				else ("%d/%d" % [_draft.count_for(code), _draft.pick_limit(code)])
-		h.add_child(UiKit.line(made_text, 12, UiKit.EMPH if mine else UiKit.MUTED))
-		_order_box.add_child(p)
+			bits.append("%s, list rated %.1f" % [str(outlook["category"]), float(outlook["rating"])])
+		v.add_child(Parts.facts(bits, UiKit.SECONDARY, UiKit.MUTED))
+	return v
+
+
+## Where a pick came from, short enough for its row: "from Cats" for one traded in ("from
+## Geelong" when `whole`), "5th on the ladder" for the club's own this year (when `own` is
+## asked for), "extra pick" for one the league added; "" when there is nothing to say.
+## _pick_story has it in full.
+func _pick_from(index: int, own := true, whole := false) -> String:
+	if not _draft.comp_at(index).is_empty():
+		return "extra pick"
+	if index >= _draft.pick_origin.size():
+		return ""
+	var origin := str(_draft.pick_origin[index])
+	if origin != str(_draft.pick_sequence[index]):
+		var had := origin
+		if _draft.intake_mode:
+			had = str((GameState.pick_got.get("%d:%d:%s" % [GameState.season_year, int(_draft.pick_rounds[index]), origin], {})
+					as Dictionary).get("from", origin))
+		return "from " + (GameDB.club_name(had) if whole else GameDB.club_short(had))
+	if own and _draft.intake_mode and GameState.season != null and GameState.season.ladder.has(origin):
+		return "%s on the ladder" % GameState.ordinal(GameState.club_position(origin))
+	return ""
+
+
+## How the club that holds a pick got it, in full: an extra pick and what for, its own and
+## where it finished, or from whom and for whom.
+func _pick_story(index: int) -> String:
+	var comp := _draft.comp_at(index)
+	if not comp.is_empty():
+		if bool(comp.get("bid_comp", false)):
+			return "Extra pick: first-round pick pushed back by a bid"
+		if bool(comp.get("afl_help", false)):
+			return AFL_HELP_PICK
+		if bool(comp.get("concession", false)):
+			var from := GameDB.club_name(str(comp.get("origin", str(_draft.pick_sequence[index]))))
+			return ("Traded by %s for a senior player" if bool(comp.get("traded", false)) else "%s list-build pick") % from
+		return "Compensation for losing %s" % str(comp.get("name", "a free agent"))
+	if index >= _draft.pick_origin.size():
+		return ""
+	var origin := str(_draft.pick_origin[index])
+	if _draft.intake_mode:
+		return GameState.pick_story(GameState.season_year, int(_draft.pick_rounds[index]), origin)
+	return "Via %s" % GameDB.club_name(origin) if origin != str(_draft.pick_sequence[index]) else ""
+
+
+## Brings the pick on the clock into view as the order opens, the two before it over it.
+func _order_to_clock() -> void:
+	if not is_instance_valid(_order_box) or not _order_box.is_visible_in_tree():
+		return
+	var clock := _clock_pick()
+	var row := _order_box.get_node_or_null("OrderRow_%d" % (clock - 2)) as Control
+	if row == null:
+		return
+	if not _pc:
+		_order_scroll.scroll_vertical = int(row.position.y)
+		return
+	var on := _order_box.get_node_or_null("OrderRow_%d" % clock) as Control
+	var rows := _order_box as PagedRows
+	if on != null and on.get_index() >= rows.first + rows.shown:
+		rows.first = row.get_index()
+		rows.repage()
+
+
+## The mark of a row that opens where it is: pointing down while it is shut, up once open.
+class FoldMark extends Control:
+	## Whether the row is open.
+	var open := false:
+		set(v):
+			open = v
+			queue_redraw()
+
+	func _init() -> void:
+		name = "FoldMark"
+		custom_minimum_size = Vector2(12, 7)
+		size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func _draw() -> void:
+		var tip := 1.0 if open else 6.0
+		var ends := 7.0 - tip
+		draw_polyline(PackedVector2Array([Vector2(1, ends), Vector2(6, tip), Vector2(11, ends)]), UiKit.MUTED, 2.0, true)
 
 
 # ---------------------------------------------------------------------------
@@ -4105,22 +5436,22 @@ func _refresh() -> void:
 		get_tree().process_frame.connect(_pc_fit_window, CONNECT_ONE_SHOT)
 
 
-## The cap, the position counts and needs, the next picks line, and the state
-## of each button.
+## The cap, the position counts and needs, the state of each button, and the foot's line
+## when something has to be said before the next one is pressed.
 func _refresh_status() -> void:
 	var done := _draft.is_finished()
-	if _draft.intake_mode:
-		pass   # "N prospects left" is the live board's (_refresh_live)
-	else:
+	if not _draft.intake_mode:   # "N prospects left" is the live board's (_refresh_live)
 		# The cap you have, and what you can actually spend on this pick once
 		# enough is kept to fill the rest of your list.
 		var usable := maxi(0, _draft.usable_cap_for(_club))
+		_cap.text = "Cap left %s" % Contracts.money(_draft.remaining())
+		_cap_note.visible = true
 		if _draft.count() >= _draft.target_size:
-			_cap.text = "Cap left %s\nList complete" % Contracts.money(_draft.remaining())
+			_cap_note.text = "List complete"
 		elif usable < _draft.remaining():
-			_cap.text = "Cap left %s\nUp to %s this pick" % [Contracts.money(_draft.remaining()), Contracts.money(usable)]
+			_cap_note.text = "Up to %s this pick" % Contracts.money(usable)
 		else:
-			_cap.text = "Cap left %s\n%s spent" % [Contracts.money(_draft.remaining()), Contracts.money(_draft.spent())]
+			_cap_note.text = "%s spent" % Contracts.money(_draft.spent())
 	var status := _draft.position_status()
 	for role in ROLES:
 		var st: Dictionary = status[role]
@@ -4128,18 +5459,6 @@ func _refresh_status() -> void:
 		_need_labels[role].text = Draft.need_word(st, role)
 		_need_labels[role].add_theme_color_override("font_color",
 				UiKit.BAD if int(st["short"]) > 0 else UiKit.MUTED)
-	var upcoming := _draft.upcoming_picks(_club, 3)
-	var pick_labels := []
-	for number in upcoming:
-		pick_labels.append("%d" % int(number))
-	if _draft.intake_mode:
-		# The board says the next pick; the footer the ones after it.
-		var later := pick_labels.slice(1)
-		_next_picks.text = "%d signed" % _draft.count()
-		if not later.is_empty():
-			_next_picks.text += "\n%s: %s" % ["Our next pick" if later.size() == 1 else "Our next picks", ", ".join(later)]
-	else:
-		_next_picks.text = "%d left to sign\nOur picks: %s" % [_draft.target_size - _draft.count(), ", ".join(pick_labels)]
 	var my_turn := _draft.is_user_turn()
 	if my_turn and _draft.intake_mode:
 		GameState.make_night_offers()
@@ -4147,18 +5466,20 @@ func _refresh_status() -> void:
 		_bid_if_due.call_deferred()
 	if is_instance_valid(_trade_btn):
 		var offers := GameState.open_trade_offers().size()
-		_trade_btn.text = "Trade picks" if offers == 0 else ("Trade picks (%d offer%s)" % [offers, "" if offers == 1 else "s"])
+		var waiting := "%d offer%s" % [offers, "" if offers == 1 else "s"]
+		_trade_btn.text = "Trade picks" if offers == 0 else "Trade picks (%s)" % (str(offers) if UiParts.one_column() else waiting)
 		_trade_btn.disabled = done or _draft.passed_clubs.has(_club) or _draft.bid_waiting()
 		_trade_btn.tooltip_text = "Offer or accept pick trades. The night waits while we deal." if not _trade_btn.disabled \
 				else "No picks of ours left to trade tonight."
 	_pick_me_btn.disabled = not my_turn
 	_pick_me_btn.tooltip_text = "Takes the best available player with this one pick." if my_turn else "Waiting for our pick."
+	var why := ""
 	if _pass_btn != null:
 		var pass_why := _draft.pass_block_reason()
 		_pass_btn.disabled = pass_why != ""
 		_pass_btn.tooltip_text = "We take no more players in this draft." if pass_why == "" else pass_why
 		if my_turn and pass_why != "":
-			_next_picks.text += "\n" + pass_why
+			why = _no_pass_words(pass_why)
 	_finish_btn.disabled = not (done and _draft.is_valid())
 	if _draft.intake_mode:
 		_finish_btn.tooltip_text = \
@@ -4166,25 +5487,43 @@ func _refresh_status() -> void:
 	else:
 		_finish_btn.tooltip_text = "Fill our list under the cap, with at least one ruck."
 	if _draft.user_stuck():
-		_next_picks.text = "No player fits our cap and list.\nRelease a pick on My list."
+		why = "No player fits our cap and list. Release a pick on My list."
 	if done:
-		# The footer says what is true of this list. The rules let a full list
-		# within the cap start even when a position is short, so the button is
-		# live then and the footer says who will have to fill in.
-		var invalid := _draft.invalid_reason()
-		var short := _draft.short_positions()
-		if invalid != "":
-			_next_picks.text = invalid + ("\nRelease a player on My list to fix it."
-					if _draft.finished_list_refused() else "\nStart season waits until that is fixed.")
-		elif short != "":
-			_next_picks.text = "We're short of %s.\nOthers will fill in." % short
-		else:
-			_next_picks.text = "Our list is ready.\nTime for Round 1."
-
-	if _pc:
-		_pc_footer_words()
+		why = _finished_words()
+	UiKit.set_font_size(_next_picks, UiKit.BODY if done else UiKit.SECONDARY)
+	_next_picks.text = why
+	_next_picks.visible = why != ""
+	_acts.visible = not done
+	_finish_btn.visible = done
 	_refresh_live()
 	_refresh_why()
+
+
+## Why you can't pass yet, short enough for one line over the buttons: "33 on your list after
+## 4 retire. You need 37, so you can't pass." The figures are Draft.pass_block_reason's; its
+## other reason ("Answer the bid first.") stands as it is.
+func _no_pass_words(reason: String) -> String:
+	if _draft.bid_waiting():
+		return reason
+	var gone := int(_draft.leaving.get(_club, 0))
+	var have := int(_draft.existing_sizes.get(_club, 0)) + _draft.count_for(_club) - gone
+	var after := "" if gone <= 0 else (" after %d retire" % gone if gone > 1 else " after 1 retires")
+	return ("%d listed%s. You need %d to pass." if _pc_small or UiParts.one_column()
+			else "%d on your list%s. You need %d, so you can't pass.") % [have, after, Contracts.min_list()]
+
+
+## What the finished draft leaves, over the button that ends it. The rules let a full list
+## within the cap start even when a position is short, so the button is live then and this
+## says who will have to fill in.
+func _finished_words() -> String:
+	var invalid := _draft.invalid_reason()
+	if invalid != "":
+		return invalid + ("\nRelease a player on My list to fix it."
+				if _draft.finished_list_refused() else "\nStart season waits until that is fixed.")
+	var short := _draft.short_positions()
+	if short != "":
+		return "We're short of %s. Others will fill in." % short
+	return "Our list is ready. Time for Round 1."
 
 
 ## The live board from the pick history: everything, or during a replay the
@@ -4211,20 +5550,22 @@ func _refresh_live(settle := false) -> void:
 		clock_round = _draft.current_round()
 	var done := clock_club == ""
 	_hang(_club if done else clock_club)
+	_dress_board(_club if done else clock_club)
 	if _draft.intake_mode:
 		# Each pick not yet replayed still has its prospect in the pool.
 		var left := _draft.remaining_pool() + hist.size() - upto
 		_cap.text = "%d prospect%s left" % [left, "" if left == 1 else "s"]
 	if done:
-		_status.text = "Draft complete"
-		_status.add_theme_color_override("font_color", UiKit.GOOD if _draft.is_valid() else UiKit.BAD)
+		_say_status(PackedStringArray(["Draft complete"]), UiKit.GOOD if _draft.is_valid() else UiKit.BAD)
 	else:
-		_status.text = DraftNight.clock_line(clock_pick, clock_club)
-		_status.add_theme_color_override("font_color", UiKit.club_name_colour(UiKit.club_ink(clock_club)))
+		var ground := UiKit.BG if _short else _board_ground(clock_club)
+		_say_status(PackedStringArray([DraftNight.clock_line(clock_pick, clock_club),
+				"Pick %d: %s" % [clock_pick, GameDB.club_short(clock_club)]]),
+				UiKit.club_name_colour(UiKit.club_ink(clock_club, ground)))
 	if _short:
-		_round_info.text = "%s · %d signed · R%d" % [_club, _draft.count(), _draft.current_round()]
+		_round_info.text = "%s · %d signed · Round %d" % [GameDB.club_short(_club), _draft.count(), _draft.current_round()]
 		if not _draft.intake_mode:
-			_round_info.text = "%s · %d/%d signed · R%d/%d" % [_club, _draft.count(),
+			_round_info.text = "%s · %d of %d signed · Round %d of %d" % [GameDB.club_short(_club), _draft.count(),
 					_draft.target_size, mini(_draft.current_round(), _draft.target_size), _draft.target_size]
 	elif done:
 		_round_info.text = "%d picks made" % hist.size()
@@ -4235,14 +5576,16 @@ func _refresh_live(settle := false) -> void:
 		_round_info.text = "Round %d of %d" % [mini(clock_round, _draft.target_size), _draft.target_size]
 	if is_instance_valid(_your_pick):
 		_your_pick.text = "" if _stage_pick >= 0 else _your_pick_words(clock_pick, done)
-		if _pc:
-			_your_pick.text = _your_pick.text.replace("\n", "  ·  ")
 		_your_pick.visible = _your_pick.text != ""
-		if is_instance_valid(_pc_dot):
-			_pc_dot.visible = _your_pick.visible
+		var spots := "" if _stage_pick >= 0 or _your_pick.text == "" else _spots_words()
+		if spots != "":
+			# Where it takes two lines they are the spots and the picks.
+			var halves := spots.split(": ")
+			_spots_line.text = Parts.halves(halves[0] + ":", halves[1], UiKit.SECONDARY,
+					(_spots_line.get_parent() as Control).custom_minimum_size.x if _pc else INF)
+		_spots_line.visible = spots != ""
 	_refresh_passed(clock_pick, done)
-	if _pc:
-		_pc_latest_refresh(upto)
+	_fill_run(-1 if done else clock_pick)
 	if is_instance_valid(_recent_box):
 		_recent_rows(hist, upto, settle)
 		_recent_box.visible = _recent_wanted()
@@ -4265,15 +5608,14 @@ func _your_pick_words(clock_pick: int, done: bool) -> String:
 	var upcoming := _draft.upcoming_picks(_club, 1)
 	if upcoming.is_empty():
 		return "No picks left"
-	var line := DraftNight.your_pick_line(int(upcoming[0]), clock_pick)
-	var said := _spots_words()
-	return line + ("\n" + said if said != "" else "")
+	return DraftNight.your_pick_line(int(upcoming[0]), clock_pick)
 
 
 ## Your picks still to come that have no list spot, in words ("" when every
-## pick has one): "1 spot open: pick 49 will pass".
+## pick has one, and once the list is full, when the line above says it): "1 spot open:
+## pick 49 will pass".
 func _spots_words() -> String:
-	if not _draft.intake_mode or _draft.is_finished():
+	if not _draft.intake_mode or _draft.is_finished() or _draft._list_full(_club) or _draft.passed_clubs.has(_club):
 		return ""
 	var plan := _draft.spots_plan(_club)
 	var passing: Array = plan["passing"]
@@ -4304,9 +5646,8 @@ func _refresh_passed(clock_pick: int, done: bool) -> void:
 	_passed_line.visible = text != ""
 
 
-## The last three picks the board shows, newest first: number, guernsey, name
-## and club; two on a phone shorter than RECENT_TALL, so the pool keeps its room
-## (on PC they sit beside the club on the clock and take no height).
+## The last three picks the board shows, newest first: number, guernsey and name, side by
+## side; two on a phone shorter than RECENT_TALL.
 const RECENT := 3
 ## The screen height from which a phone shows all the recent picks.
 const RECENT_TALL := 780.0
@@ -4322,12 +5663,13 @@ func _recent_wanted() -> bool:
 	return not is_instance_valid(_beat)
 
 
-## Fills the recent picks strip, newest first; the newest eases in.
+## Fills the last picks, side by side, newest first; the newest eases in.
 func _recent_rows(hist: Array, upto: int, settle: bool) -> void:
 	UiKit.clear(_recent_box)
 	if upto == 0:
 		var none := UiKit.lbl("No picks yet.", UiKit.SECONDARY, UiKit.MUTED)
 		none.name = "RecentNone"
+		none.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_recent_box.add_child(none)
 		return
 	var shown := RECENT if _wide or _usable_size().y >= RECENT_TALL else RECENT - 1
@@ -4339,33 +5681,16 @@ func _recent_rows(hist: Array, upto: int, settle: bool) -> void:
 	var events := _night_events(upto)
 	for k in range(events.size() - 1, maxi(-1, events.size() - 1 - shown), -1):
 		var entry: Dictionary = events[k]
-		var i := hist.find(entry)
+		var newest := k == events.size() - 1
 		if entry.has("buyer"):
 			_recent_box.add_child(_recent_trade_row(entry))
 			continue
 		var code := str(entry["club"])
-		var mine := code == _club
-		var row := UiKit.hbox(UiKit.GAP)
-		row.name = "RecentPick_%d" % int(entry["pick"])
-		var number := UiKit.line("%d" % int(entry["pick"]), UiKit.SECONDARY, UiKit.TEXT if mine else UiKit.MUTED, mine)
-		number.custom_minimum_size.x = 26
-		number.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		row.add_child(number)
-		var marker := UiKit.club_marker(code, 20.0)
-		marker.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		row.add_child(marker)
-		# Phone: the name takes the row and the club sits at its end. PC: the club
-		# straight after the name, so the eye does not cross an empty row.
-		var who := UiKit.line(_entry_player_name(entry), UiKit.SECONDARY, UiKit.TEXT, mine) if _wide \
-				else UiKit.ellipsis(_entry_player_name(entry), UiKit.SECONDARY, UiKit.TEXT, mine)
-		if not _wide:
-			who.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		row.add_child(who)
-		row.add_child(UiKit.line(GameDB.club_short(code), UiKit.SECONDARY, UiKit.club_name_colour(UiKit.club_ink(code)), mine))
-		_ignore_mouse(row)
+		var row := _recent_cell("RecentPick_%d" % int(entry["pick"]), [code], int(entry["pick"]),
+				UiKit.name_forms(_entry_player_name(entry)), code == _club, newest)
 		_recent_box.add_child(row)
-		if settle and i == upto - 1 and k == events.size() - 1 and UiKit.motion_on():
-			# The newest pick fades in while the older rows slide down a row.
+		if settle and hist.find(entry) == upto - 1 and newest and UiKit.motion_on():
+			# The newest pick fades in while the older ones slide along a place.
 			row.modulate.a = 0.0
 			row.create_tween().tween_property(row, "modulate:a", 1.0, RECENT_SETTLE) \
 					.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
@@ -4373,77 +5698,76 @@ func _recent_rows(hist: Array, upto: int, settle: bool) -> void:
 		_slide_recent.call_deferred()
 
 
-## Seconds the newest pick takes to fade in, and the older ones to slide down.
-const RECENT_SETTLE := 0.12
-
-
-## A pick trade on the board's strip: "Trade", the buyer's guernsey, and the deal
-## in words ("Melbourne get pick 7 from Carlton for pick 11 and ...").
-func _recent_trade_row(t: Dictionary) -> Control:
-	var buyer := str(t["buyer"])
-	var involved := buyer == _club or str(t["seller"]) == _club
-	var row := UiKit.hbox(UiKit.GAP)
-	# Two deals can come before the same pick: the deal's place in the night keeps
-	# each row's name its own (a repeated name is renamed out of reach).
-	row.name = "RecentTrade_%d_%d" % [int(t["at"]), _draft.night_trades.find(t)]
-	var tag := UiKit.line("Trade", UiKit.FINE, UiKit.EMPH, true)
-	tag.custom_minimum_size.x = 26
-	row.add_child(tag)
-	var marker := UiKit.club_marker(buyer, 20.0)
-	marker.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	row.add_child(marker)
-	var what := UiKit.ellipsis(_trade_short(t), UiKit.SECONDARY, UiKit.TEXT, involved)
-	what.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_child(what)
+## One of the last picks: its number (none for a trade), the guernsey of the club or
+## clubs, and who or what, the longest of `words` that fits. Ours is in bold; all but the
+## newest are quieter.
+func _recent_cell(node_name: String, codes: Array, number: int, words: PackedStringArray, ours: bool, newest: bool) -> HBoxContainer:
+	var row := UiKit.hbox(UiKit.Space.TIGHT)
+	row.name = node_name
+	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	if number > 0:
+		row.add_child(UiKit.line(str(number), UiKit.SECONDARY, UiKit.MUTED))
+	for code in codes:
+		var marker := UiKit.club_marker(str(code), 20.0)
+		marker.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		row.add_child(marker)
+	row.add_child(UiKit.fit_line(words, UiKit.SECONDARY, UiKit.TEXT if ours or newest else UiKit.MUTED, ours))
 	_ignore_mouse(row)
 	return row
 
 
-## The deal on the strip: "Fremantle get pick 18 from Gold Coast for pick 6".
-## Each club by its place name, as every trade line says it (director,
-## 2026-12-07, row 235: "Place name").
-func _trade_short(t: Dictionary) -> String:
-	return str(t["text"]).trim_suffix(".").replace(" tonight", "")
+## Seconds the newest pick takes to fade in, and the older ones to slide down.
+const RECENT_SETTLE := 0.12
 
 
-## A pick trade in the pick log: "Trade", the buyer's guernsey and the deal in full.
+## A pick trade among the last picks: both guernseys and what the buyer got. The deal in
+## full is in the pick log.
+func _recent_trade_row(t: Dictionary) -> Control:
+	var buyer := str(t["buyer"])
+	var seller := str(t["seller"])
+	var got := str(t["text"]).get_slice(" get ", 1).get_slice(" from ", 0).replace(" tonight", "")
+	# Two deals can come before the same pick: the deal's place in the night keeps
+	# each row's name its own (a repeated name is renamed out of reach).
+	return _recent_cell("RecentTrade_%d_%d" % [int(t["at"]), _draft.night_trades.find(t)], [buyer, seller], 0,
+			PackedStringArray(["Trade: " + got, "Trade"]), buyer == _club or seller == _club, true)
+
+
+## A pick trade in the pick log: both guernseys, when it was struck, and the deal in full.
 func _history_trade_row(t: Dictionary) -> Control:
-	var involved := str(t["buyer"]) == _club or str(t["seller"]) == _club
-	var p := _row_panel(involved)
+	var ours := str(t["buyer"]) == _club or str(t["seller"]) == _club
+	var p := PanelContainer.new()
 	p.name = "HistoryTrade_%d_%d" % [int(t["at"]), _draft.night_trades.find(t)]
-	var h := UiKit.hbox(UiKit.Space.NEAT)
-	p.add_child(h)
-	var tag := UiKit.line("Trade", UiKit.FINE, UiKit.EMPH, true)
-	tag.custom_minimum_size.x = 32
-	h.add_child(tag)
-	var info := UiKit.vbox(UiKit.Space.THIN)
-	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	h.add_child(info)
-	var said := UiKit.lbl(str(t["text"]), UiKit.SECONDARY, UiKit.TEXT, involved)
-	said.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	info.add_child(said)
-	var who := UiKit.hbox(UiKit.Space.CLOSE)
-	who.add_child(UiKit.club_badge(str(t["buyer"]), UiKit.SMALL, true))
-	who.add_child(UiKit.line("before pick %d" % int(t["at"]), UiKit.FINE, UiKit.MUTED))
-	info.add_child(who)
+	p.mouse_filter = Control.MOUSE_FILTER_PASS
+	var face := UiKit.card_box(Color.TRANSPARENT, UiKit.GAP)
+	if ours:
+		UiKit.mark_your_row(face, _club)
+	p.add_theme_stylebox_override("panel", face)
+	var v := UiKit.vbox(UiKit.Space.TIGHT)
+	p.add_child(v)
+	var head := UiKit.hbox(UiKit.Space.CLOSE)
+	v.add_child(head)
+	for code in [str(t["buyer"]), str(t["seller"])]:
+		var crest := UiKit.club_marker(code, 22.0 if _pc else 34.0)
+		crest.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		head.add_child(crest)
+	head.add_child(UiKit.line("Trade", UiKit.BODY, UiKit.TEXT, true))
+	head.add_child(UiKit.line("before pick %d" % int(t["at"]), UiKit.SECONDARY, UiKit.MUTED))
+	v.add_child(UiKit.lbl(str(t["text"]), UiKit.SECONDARY, UiKit.TEXT, ours))
 	return p
 
 
-## After the board's layout: each older row starts one row higher (where it
-## was) and slides down into its place.
+## After the board's layout: each older pick starts at its newer neighbour's place, where it
+## was, and slides along into its own.
 func _slide_recent() -> void:
 	if not is_instance_valid(_recent_box):
 		return
 	var rows: Array = _recent_box.get_children().filter(func(c): return c is Control and c.visible \
 			and str(c.name).begins_with("RecentPick_"))
-	if rows.size() < 2:
-		return
-	var step: float = (rows[1] as Control).position.y - (rows[0] as Control).position.y
-	for k in range(1, rows.size()):
+	for k in range(rows.size() - 1, 0, -1):
 		var row := rows[k] as Control
-		var home := row.position.y
-		row.position.y = home - step
-		row.create_tween().tween_property(row, "position:y", home, RECENT_SETTLE) \
+		var home := row.position.x
+		row.position.x = (rows[k - 1] as Control).position.x
+		row.create_tween().tween_property(row, "position:x", home, RECENT_SETTLE) \
 				.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 
 
@@ -4462,7 +5786,7 @@ func _refresh_why() -> void:
 	var club := str(e["club"])
 	var index := {GameDB.club_name(club): club}
 	var line := NameInk.label(_draft.wanted_line(e, func(q: Dictionary) -> String:
-			return GameDB.player_display_name(q) if not q.is_empty() else "another player"), index, UiKit.SMALL, UiKit.TEXT)
+			return GameDB.player_display_name(q) if not q.is_empty() else "another player"), index, UiKit.SECONDARY, UiKit.TEXT)
 	line.name = "RivalWhyLine"
 	line.mouse_filter = Control.MOUSE_FILTER_IGNORE   # a tap on the board still opens the pick log
 	if line is Label:
@@ -4529,7 +5853,7 @@ func _on_finish() -> void:
 func _story_line(text: String) -> Control:
 	if _name_index.is_empty() and GameState.season != null:
 		_name_index = NameInk.from_lists(GameState.season.lists)
-	var l := NameInk.label(text, _name_index, UiKit.SMALL, UiKit.TEXT)
+	var l := NameInk.label(text, _name_index, UiKit.SECONDARY, UiKit.TEXT)
 	if l is Label:
 		(l as Label).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -4544,57 +5868,105 @@ func _passed_for_room(pick_no: int) -> bool:
 	return false
 
 
-## Your picks in this draft, each with how you got it and who you took with
-## it. National Draft only.
+## Our picks in this draft as a row of plates: each its number over its round, or over the
+## name of who it took; a pick traded in wears the guernsey of the club it came from. The
+## one chosen (the next to come, until another is tapped) says how we got it. National
+## Draft only.
 func _my_picks() -> void:
 	if not _draft.intake_mode:
 		return
-	var by_pick := {}
-	for e in _draft.pick_history:
-		by_pick[int(e["pick"])] = e
-	var box := UiKit.vbox(UiKit.Space.THIN)
-	box.name = "MyPicks"
-	box.add_child(UiKit.lbl("Our picks", 13, UiKit.EMPH, true))
-	var shown := 0
+	var at := []
 	for index in range(_draft.pick_sequence.size()):
-		if str(_draft.pick_sequence[index]) != _club:
-			continue
-		var comp := _draft.comp_at(index)
-		var story := ("Extra pick: first-round pick pushed back by a bid" if bool(comp.get("bid_comp", false)) else AFL_HELP_PICK if bool(comp.get("afl_help", false)) else "Compensation for losing %s" % str(comp.get("name", "a free agent"))) if not comp.is_empty() else GameState.pick_story(GameState.season_year, int(_draft.pick_rounds[index]), str(_draft.pick_origin[index]))
-		var taken := ""
-		if index < _draft.pick_index:
-			var entry: Dictionary = by_pick.get(index + 1, {})
-			taken = _entry_player_name(entry) if not entry.is_empty() \
-					else ("passed: list full" if _passed_for_room(index + 1) else "passed")
-		var row := UiKit.vbox(UiKit.Space.HAIR)
-		row.name = "MyPick_%d" % (index + 1)
-		row.add_child(UiKit.lbl("No. %d  ·  Round %d%s" % [index + 1, int(_draft.pick_rounds[index]),
-				("  ·  " + taken) if taken != "" else ""], UiKit.BODY, UiKit.TEXT, true))
-		var line := _story_line(story)
-		line.name = "MyPickStory_%d" % (index + 1)
-		row.add_child(line)
-		box.add_child(row)
-		shown += 1
-		if shown >= 8:
-			break
-	if shown > 0:
-		_mine_box.add_child(box)
-		_mine_box.add_child(UiKit.spacer(UiKit.Space.CLOSE))
+		if str(_draft.pick_sequence[index]) == _club:
+			at.append(index)
+	if at.is_empty():
+		return
+	var clock := _clock_pick()
+	var called := _called()
+	if not at.has(_my_pick - 1):
+		var later := at.filter(func(i): return i + 1 >= clock)
+		_my_pick = int(later[0] if not later.is_empty() else at[at.size() - 1]) + 1
+	var box := UiKit.vbox(UiKit.Space.CLOSE)
+	box.name = "MyPicks"
+	box.add_child(UiKit.section("Our picks"))
+	var grid := GridContainer.new()
+	# As many across as "Round 2" has room for, or fewer where that leaves one alone on its row.
+	var most := (5 if _pc_small else 4) - (1 if _pc and UiKit.text_scale > 1.15 else 0)
+	grid.columns = ceili(at.size() / float(ceili(at.size() / float(most))))
+	grid.add_theme_constant_override("h_separation", UiKit.Space.CLOSE)
+	grid.add_theme_constant_override("v_separation", UiKit.Space.CLOSE)
+	box.add_child(grid)
+	var told := {}    # pick number -> [its plate, its words]
+	for index in at:
+		var no := int(index) + 1
+		var e: Dictionary = called.get(no, {})
+		var cell := _my_pick_cell(int(index), e, no < clock)
+		grid.add_child(cell)
+		var words := UiKit.vbox(0)
+		var head := "Pick %d, Round %d" % [no, int(_draft.pick_rounds[index])]
+		if e.has("player_id"):
+			head += ": " + _entry_player_name(e)
+		elif no < clock:
+			head += " passed" + (": list full" if _passed_for_room(no) else "")
+		words.add_child(UiKit.lbl(head, UiKit.BODY, UiKit.TEXT, true))
+		var line := _story_line(_pick_story(int(index)))
+		line.name = "MyPickStory_%d" % no
+		words.add_child(line)
+		box.add_child(words)
+		told[no] = [cell, words]
+	var show := func() -> void:
+		for no in told:
+			UiKit.paint_choice(told[no][0], no == _my_pick, true)
+			var tick := (told[no][0] as Button).get_node_or_null("ChoiceTick") as Control
+			if tick != null:
+				tick.visible = false   # the plate is too narrow for a corner tick beside its figure
+			(told[no][1] as Control).visible = no == _my_pick
+	for no in told:
+		(told[no][0] as Button).pressed.connect(func():
+			_my_pick = no
+			show.call())
+	show.call()
+	_mine_add(box)
 
 
-## A row's panel, marked when it is yours.
-func _row_panel(mine: bool) -> PanelContainer:
-	var p := PanelContainer.new()
-	p.mouse_filter = Control.MOUSE_FILTER_PASS
-	var sb := UiKit.style(UiKit.PANEL_ALT if mine else Color.TRANSPARENT, UiKit.Space.NEAT, 4)
-	sb.set_border_width_all(0)
-	sb.border_width_bottom = 1
-	if mine:
-		sb.border_width_left = 2
-		sb.border_color = UiKit.EMPH
-	p.add_theme_stylebox_override("panel", sb)
-	p.custom_minimum_size.y = 62
-	return p
+## The pick of ours whose story My list tells (its number).
+var _my_pick := 0
+
+
+## A pick of ours on its plate (see _my_picks): `e` is what the log has of it once called.
+func _my_pick_cell(index: int, e: Dictionary, gone: bool) -> Button:
+	var b := Button.new()
+	b.name = "MyPick_%d" % (index + 1)
+	b.focus_mode = Control.FOCUS_NONE
+	b.mouse_filter = Control.MOUSE_FILTER_PASS
+	b.custom_minimum_size = Vector2(0, maxf(44.0, UiKit.px(50)))
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var v := UiKit.vbox(UiKit.Space.TUCK)
+	v.alignment = BoxContainer.ALIGNMENT_CENTER
+	v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	v.offset_left = UiKit.Space.TIGHT
+	v.offset_right = -UiKit.Space.TIGHT
+	b.add_child(v)
+	var top := UiKit.hbox(UiKit.Space.TIGHT)
+	top.alignment = BoxContainer.ALIGNMENT_CENTER
+	v.add_child(top)
+	top.add_child(UiKit.figure(str(index + 1), UiKit.NUMBER, UiKit.MUTED if gone else UiKit.TEXT))
+	var origin := str(_draft.pick_origin[index]) if index < _draft.pick_origin.size() else _club
+	if origin != _club and _draft.comp_at(index).is_empty():
+		var crest := UiKit.club_marker(origin, 20.0)
+		crest.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		top.add_child(crest)
+	var words := PackedStringArray(["Round %d" % int(_draft.pick_rounds[index])])
+	if e.has("player_id"):
+		var forms := UiKit.name_forms(_entry_player_name(e))
+		words = PackedStringArray([forms[forms.size() - 1], "signed"])
+	elif gone:
+		words = PackedStringArray(["passed"])
+	var said := UiKit.fit_line(words, UiKit.FINE, UiKit.TEXT if e.has("player_id") else UiKit.MUTED)
+	said.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(said)
+	_ignore_mouse(v)
+	return b
 
 
 ## Makes a node and everything under it ignore taps.
@@ -4615,20 +5987,3 @@ func _fit_of(p: Dictionary) -> Array:
 				_draft.seed, _draft.scouting_mult_for(_club))
 	return (_fit as Dictionary).get(str(p.get("id", "")), [])
 
-
-## Your club's ink; a red club (whose red stays off text, club_name_colour)
-## uses its second ink, so the mark still reads as yours and never as white.
-func _fit_colour() -> Color:
-	var ink := UiKit.club_name_colour(UiKit.club_ink(_club))
-	if ink == UiKit.TEXT:
-		ink = UiKit.club_name_colour(UiKit.club_ink_second(_club))
-	return ink
-
-
-## A secondary line of a pool row: wraps, never cut (style guide: names and
-## the facts that decide never truncate).
-func _row_line(text: String, colour: Color, bold := false) -> Label:
-	var l := UiKit.lbl(text, UiKit.SECONDARY, colour, bold)
-	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	return l
