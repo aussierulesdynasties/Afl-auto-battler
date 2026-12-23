@@ -87,7 +87,10 @@ const CLUB_GROUND := 0.9
 ## A club whose ground takes a smaller share: Hawthorn's dark brown at 0.9 read as
 ## oxblood, "not really evoking hawthorn vibes"; at a third it is a dark brown
 ## (director 2026-12-06, "C: a third": page 180f0b, panel 221712).
-const CLUB_GROUND_SHARE := {"HAW": 0.3}
+## Richmond's yellow at 0.9 turned every panel olive; at a fifth its page is the
+## guernsey's black, warm, and the yellow lives in its lines, names and buttons
+## (23 Dec 2026).
+const CLUB_GROUND_SHARE := {"HAW": 0.3, "RIC": 0.2}
 ## How much of the page's colour each step keeps. The page is the club's own deep
 ## shade; what sits on it greys as it lightens, so a card parts from the page by
 ## colour as well as by light, and words on it stay easy to read.
@@ -572,9 +575,10 @@ const SCROLL_THUMB_HOT := 10  # the same line, fatter, under the pointer or held
 ## The thumb's shortest length, a fingertip.
 const SCROLL_THUMB_MIN := 48  # never shorter than a fingertip
 
-## Wraps `child` in a scroll that moves up and down only, with the wide thumb
-## rail, a 12 unit deadzone, and buttons that let a swipe reach the scroll.
-static func scroll(child: Control) -> ScrollContainer:
+## Wraps `child` in a scroll that moves up and down only, with the wide thumb rail, a 12 unit
+## deadzone, buttons that let a swipe reach the scroll, and a soft edge at its foot while there
+## is more below. `ground` is the colour behind the page, found when it isn't given.
+static func scroll(child: Control, ground := AUTO_COLOUR) -> ScrollContainer:
 	var s := ScrollContainer.new()
 	s.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	s.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -585,52 +589,54 @@ static func scroll(child: Control) -> ScrollContainer:
 	child.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	s.add_child(child)
 	_let_drags_through(s)
+	_ease_out(s, ground)
 	return s
 
 
-## A scrolling body that says there is more. No line is ever drawn half
-## transparent: the scroll clips hard, 24 px above whatever sits below it, and
-## in that clear strip a plain "Scroll for more" (full text colour) shows while
-## there is more below. The scroll is wrapped (it keeps its place in its
-## parent). `tint` and `h` are kept for callers; nothing is faded now.
-static func edge_fade(sc: ScrollContainer, _tint := Color(0, 0, 0, 0), _h := 28.0) -> Control:
-	var parent := sc.get_parent()
-	var idx := sc.get_index()
-	var holder := VBoxContainer.new()
-	holder.name = "EdgeFade"
-	holder.add_theme_constant_override("separation", 0)
-	holder.size_flags_horizontal = sc.size_flags_horizontal
-	holder.size_flags_vertical = sc.size_flags_vertical
-	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	parent.remove_child(sc)
-	parent.add_child(holder)
-	parent.move_child(holder, idx)
-	holder.add_child(sc)
-	var hint := Label.new()
-	hint.name = "ScrollHint"
-	hint.text = "Scroll for more"
-	hint.add_theme_font_override("font", FONT)
-	set_font_size(hint, SECONDARY)
-	hint.add_theme_color_override("font_color", TEXT)
-	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	hint.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	holder.add_child(hint)
-	var refresh := func() -> void:
-		var bar := sc.get_v_scroll_bar()
-		var more := bar.max_value - bar.page - float(sc.scroll_vertical) > 4.0
-		# The clear strip exists only when the body scrolls at all.
-		hint.visible = bar.max_value > bar.page + 1.0
-		hint.custom_minimum_size.y = SCROLL_END_GAP
-		hint.text = "Scroll for more" if more else ""
-	sc.get_v_scroll_bar().value_changed.connect(func(_v: float) -> void: refresh.call())
-	sc.get_v_scroll_bar().changed.connect(func() -> void: refresh.call())
-	refresh.call()
-	return holder
+## How tall the soft edge at the foot of a page is.
+const SOFT_FOOT := 36.0
 
 
-## The height of the clear strip under a scrolling body, where "Scroll for more" shows.
-const SCROLL_END_GAP := 24   # clear strip under a scrolling body, in units
+## How strongly the soft edge at the foot of a page shows now, 0 to 1: full while more than its
+## own height is below, thinning as the end comes into view and gone at the end, so it never sits
+## on the last row (director, 2026-11-07: "the bottom row is faded by the UI effect"). A page that
+## runs to the foot of the screen has none.
+static func soft_foot(s: ScrollContainer) -> float:
+	var bar := s.get_v_scroll_bar()
+	var below := bar.max_value - bar.page - bar.value
+	if below < 1.0 or s.get_global_rect().end.y > s.get_viewport_rect().size.y - Space.COLUMN:
+		return 0.0
+	return minf(1.0, below / SOFT_FOOT)
+
+
+## Eases a page that goes on under the buttons below it out into its ground, so no line is sliced
+## in half there. The scroll bar draws it: it is over the page and takes no room in it.
+static func _ease_out(s: ScrollContainer, ground: Color) -> void:
+	var bar := s.get_v_scroll_bar()
+	bar.draw.connect(func() -> void:
+		var strength := soft_foot(s)
+		if strength <= 0.0:
+			return
+		var ink := _ground_of(s) if ground == AUTO_COLOUR else ground
+		var clear := Color(ink, 0.0)
+		ink.a = strength
+		var left := -bar.position.x
+		var foot := s.size.y - bar.position.y
+		var top := foot - minf(SOFT_FOOT, s.size.y / 4.0)
+		bar.draw_polygon(PackedVector2Array([Vector2(left, top), Vector2(0.0, top), Vector2(0.0, foot), Vector2(left, foot)]),
+				PackedColorArray([clear, clear, ink, ink])))
+
+
+## The colour behind `c`: the nearest solid panel it stands in, or the page's ground.
+static func _ground_of(c: Control) -> Color:
+	var n := c.get_parent()
+	while n != null:
+		if n is PanelContainer or n is Panel:
+			var sb := (n as Control).get_theme_stylebox("panel") as StyleBoxFlat
+			if sb != null and sb.draw_center and sb.bg_color.a > 0.9:
+				return sb.bg_color
+		n = n.get_parent()
+	return BG
 
 
 ## A swipe that starts on a button must scroll the page, not stop at the button:
@@ -810,9 +816,19 @@ static func row_hover(alpha := 0.05, radius := 0) -> StyleBoxFlat:
 	return sb
 
 
+## How much of a club's colour a marked row of a table carries.
+const ROW_WASH := 0.26
+
+
+## A see-through wash of `colour` for a marked row, over whatever the table sits on. A
+## yellow over the dark is an olive, so its row is lit in the text's own off-white.
+static func row_wash(colour: Color, share := ROW_WASH) -> Color:
+	return Color(TEXT, share * 0.6) if is_yellow(colour) else Color(colour, share)
+
+
 ## Your club's row in a table: a wash of your colour, a bar down its left edge.
 static func mark_your_row(sb: StyleBoxFlat, code: String) -> void:
-	sb.bg_color = Color(club_vivid(code), 0.22)
+	sb.bg_color = row_wash(club_vivid(code), 0.22)
 	sb.border_width_left = 4
 	sb.border_color = club_vivid(code)
 
@@ -889,16 +905,17 @@ class SectionLabel extends Label:
 	func _follows() -> bool:
 		return follows(self)
 
-	## Whether something stands over `at` in the column it opens.
+	## Whether something stands over `at` in the column it opens. A row of tabs has a rule
+	## of its own, so the first heading under one (under_tabs) needs no other.
 	static func follows(at: Node) -> bool:
 		var n := at
-		while true:
+		while not n.has_meta("under_tabs"):
 			var up := n.get_parent()
 			if not (up is VBoxContainer or up is MarginContainer):
 				return false
 			if up is VBoxContainer and n.get_index() > 0:
 				var over := up.get_child(n.get_index() - 1)
-				return not (over is ColorRect or over is HSeparator)
+				return not (over is ColorRect or over is HSeparator or over.has_meta("tabs"))
 			n = up
 		return false
 
@@ -938,21 +955,27 @@ static func _whole_first(h: Control, head: Label) -> void:
 	head.theme_changed.connect(whole)
 
 
-## The rule over a section_row: SectionLabel's, on its own.
+## The rule over a section_row: SectionLabel's, on its own, with its clear space. The first
+## thing in its column needs neither.
 class SectionRule extends Control:
 	func _init() -> void:
-		custom_minimum_size = Vector2(0, SectionLabel.AIR)
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 
+	func _notification(what: int) -> void:
+		if what == NOTIFICATION_ENTER_TREE:
+			custom_minimum_size.y = SectionLabel.AIR if _follows() else 0.0
+
 	func _draw() -> void:
-		# The first thing in its column needs none, as SectionLabel.
-		var row: Node = self if get_parent() is Container else get_parent()
-		while row.get_index() == 0 and (row.get_parent() is HBoxContainer):
-			row = row.get_parent()
-		if not SectionLabel.follows(row):
+		if not _follows():
 			return
 		draw_rect(Rect2(0, 1, size.x, 1), UiKit.LINE)
 		draw_rect(Rect2(Vector2.ZERO, SectionLabel.TAB), UiKit.label_ink())
+
+	func _follows() -> bool:
+		var row: Node = self if get_parent() is Container else get_parent()
+		while row.get_index() == 0 and row.get_parent() is HBoxContainer:
+			row = row.get_parent()
+		return SectionLabel.follows(row)
 
 
 ## Clubs whose data order is not the colour a supporter names first. The data
@@ -1047,10 +1070,25 @@ const TINT_SHARE := {"story": 0.22, "card": 0.18, "sheet": 0.30}
 
 
 ## The colour of a club-tinted surface of `kind` (TINT_SHARE) in `tint`. Text
-## in a club's colour on it takes club_ink(code, tinted(kind, tint)).
+## in a club's colour on it takes club_ink(code, tinted(kind, tint)). A yellow
+## mixed into the dark turns olive on black and khaki on navy, so it lifts the
+## surface in the surface's own hue instead (Richmond, West Coast; 23 Dec 2026):
+## the club's yellow stays pure in the edge and the words.
 static func tinted(kind: String, tint: Color) -> Color:
 	var base := PANEL_ALT if kind == "card" else PANEL
-	return base.lerp(Color(tint, 1.0), float(TINT_SHARE[kind]))
+	var share := float(TINT_SHARE[kind])
+	if is_yellow(tint):
+		return Color.from_ok_hsl(base.ok_hsl_h, base.ok_hsl_s, minf(1.0, base.ok_hsl_l + share * YELLOW_LIFT))
+	return base.lerp(Color(tint, 1.0), share)
+
+
+## How far a yellow lifts a surface (tinted), a share of the tint in OKHSL lightness.
+const YELLOW_LIFT := 0.35
+
+
+## True for a gold or a yellow: a colour with no dark shade of its own, only olive.
+static func is_yellow(c: Color) -> bool:
+	return c.s > 0.4 and c.h > 0.10 and c.h < 0.19
 
 
 ## `colour` unchanged when it reads at 4.5:1 on `surface`; else brightened along
@@ -1302,6 +1340,11 @@ static func _drop(child: Node, under: Control) -> void:
 	if child.get_parent() != null:
 		child.get_parent().remove_child(child)
 	child.queue_free()
+
+
+## The air between two lines of a paragraph, the same whether it is one colour (a Label's own
+## default) or has names in their clubs' ink (NameInk).
+const LINE_AIR := 3
 
 
 ## A wrapping label in `color` (TEXT by default), bold or regular, at the text size.
@@ -2332,6 +2375,7 @@ static func segmented(node_name: String, options: Array, current: String,
 		on_pick: Callable = Callable()) -> HBoxContainer:
 	var row := hbox(0)
 	row.name = node_name
+	row.set_meta("tabs", true)
 	var state := {"current": current}
 	var buttons := {}
 	var paint := func() -> void:
@@ -2356,17 +2400,27 @@ static func segmented(node_name: String, options: Array, current: String,
 
 
 ## A row that may run past the screen's edge scrolls sideways, no scrollbar,
-## opening on the row's current button when it has one.
+## opening on the row's current button when it has one. A row with room to spare takes the whole
+## width, so its tabs share it and their rule runs to both edges.
 static func strip(row: Control, height := 46.0) -> ScrollContainer:
 	var sc := ScrollContainer.new()
 	sc.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
 	sc.custom_minimum_size.y = height
 	sc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	sc.add_child(row)
+	if row.has_meta("tabs"):
+		sc.set_meta("tabs", true)
 	if row.has_meta("current"):
 		sc.call_deferred("ensure_control_visible", row.get_meta("current"))
 	return sc
+
+
+## Marks a page that a row of tabs opens, one of several standing in the same place: its
+## first heading draws no rule, the tabs' own being right over it.
+static func under_tabs(page: Control) -> void:
+	page.set_meta("under_tabs", true)
 
 
 ## A secondary action said as words (guide §3): no surface, TEXT ink, thumb-high,
@@ -2794,6 +2848,8 @@ static func top_bar(title_text: String, back := true, right: Control = null,
 			pad.visible = wide
 	h.resized.connect(place)
 	place.call()
+	# The page's gold trim stands clear of the bar's words (a club with a gold only).
+	h.sort_children.connect(func() -> void: ClubBackdrop.mind(h), CONNECT_DEFERRED)
 	return h
 
 
@@ -2952,8 +3008,8 @@ static func modal_box(parent: Control, max_w: float, prefer_h := 0.0, wash := AU
 		var w := shell.size.x
 		var h := minf(shell.size.y * 0.5, 220.0)
 		var y := float(SHEET_EDGE)
-		var top := Color(lead, float(TINT_SHARE["sheet"]))
-		var none := Color(lead, 0.0)
+		var top := tinted("sheet", lead)
+		var none := Color(top, 0.0)
 		shell.draw_polygon(PackedVector2Array([Vector2(0, y), Vector2(w, y), Vector2(w, h), Vector2(0, h)]),
 				PackedColorArray([top, top, none, none])))
 	var outer := vbox(GAP)
@@ -3215,7 +3271,7 @@ static func _ladder_data_row(r: Dictionary, pos: int, specs: Array, mine: String
 	var is_mine: bool = code == mine
 	h.custom_minimum_size.y = float(LADDER_ROWS[0 if tall else 1]) * text_scale
 	var edge := club_ink(code)
-	var shade_row := Color(edge, 0.26) if is_mine else (Color(TEXT, 0.055) if pos % 2 == 1 else Color.TRANSPARENT)
+	var shade_row := row_wash(edge) if is_mine else (Color(TEXT, 0.055) if pos % 2 == 1 else Color.TRANSPARENT)
 	h.draw.connect(func() -> void:
 		h.draw_rect(Rect2(Vector2.ZERO, h.size), shade_row)
 		h.draw_rect(Rect2(0, 0, 4, h.size.y - 1.0), edge))

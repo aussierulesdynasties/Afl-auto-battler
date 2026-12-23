@@ -51,7 +51,7 @@ static func row_surfaces(code: String) -> Array:
 		out.append(b)
 		out.append(b.lerp(UiKit.TEXT, 0.06))
 		if code == GameState.my_club:
-			out.append(b.lerp(UiKit.club_ink(code), MINE))
+			out.append(b.blend(UiKit.row_wash(UiKit.club_ink(code), MINE)))
 	return out
 
 
@@ -79,7 +79,7 @@ static func row_style(club: String, band := false, mine := false) -> StyleBoxFla
 	flat.border_width_left = EDGE
 	flat.border_color = UiKit.club_ink(club)
 	if mine:
-		flat.bg_color = Color(UiKit.club_ink(club), MINE)
+		flat.bg_color = UiKit.row_wash(UiKit.club_ink(club), MINE)
 	return flat
 
 
@@ -100,7 +100,7 @@ static func dress(b: Button, club: String, band := false, mine := false) -> void
 static func wash(b: Button, club: String) -> void:
 	for s in [["normal", 0.0], ["hover", 0.05], ["pressed", 0.12], ["hover_pressed", 0.12]]:
 		var sb := (b.get_theme_stylebox(str(s[0])) as StyleBoxFlat).duplicate() as StyleBoxFlat
-		sb.bg_color = Color(UiKit.club_ink(club), MINE).blend(Color(UiKit.TEXT, float(s[1])))
+		sb.bg_color = UiKit.row_wash(UiKit.club_ink(club), MINE).blend(Color(UiKit.TEXT, float(s[1])))
 		b.add_theme_stylebox_override(str(s[0]), sb)
 
 
@@ -279,6 +279,87 @@ static func badge(b: Node, code: String, bold := false) -> void:
 			l.add_theme_color_override("font_color", ink(code))
 			if bold:
 				l.add_theme_font_override("font", UiKit.BOLD)
+
+
+## A wide screen's page head: `stand` (where you are, large) at the page's left edge and its
+## `tabs` at the right one, `room` px across, centred beside the `gutter` the page's scroll
+## bar keeps. Two lines where one cannot hold both (a small window, large text).
+static func page_head(stand: Control, tabs: Control, room: float, gutter: float) -> MarginContainer:
+	var seat := MarginContainer.new()
+	seat.add_theme_constant_override("margin_right", int(gutter))
+	var head := BoxContainer.new()
+	head.name = "Head"
+	head.add_theme_constant_override("separation", UiKit.Space.SPREAD)
+	head.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	stand.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	tabs.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	head.add_child(stand)
+	head.add_child(tabs)
+	seat.add_child(head)
+	head.custom_minimum_size.x = room
+	measured(head, func() -> void:
+		var need := stand.get_combined_minimum_size().x + tabs.get_combined_minimum_size().x + UiKit.Space.SPREAD
+		if need > room:
+			head.vertical = true
+			head.add_theme_constant_override("separation", UiKit.GAP))
+	return seat
+
+
+## Runs `fn` once `part` has joined the page, where its type has its true size: before that
+## a control measures its words at the default one. A part joins as it is added, so this
+## runs before anything is drawn.
+static func measured(part: Control, fn: Callable) -> void:
+	if part.is_node_ready():
+		fn.call()
+	else:
+		part.ready.connect(fn, CONNECT_ONE_SHOT)
+
+
+## The width of a row of tabs (UiKit.segmented) before it joins the page: its words and
+## their padding.
+static func tabs_wide(tabs: BoxContainer) -> float:
+	var w := float(tabs.get_theme_constant("separation") * maxi(0, tabs.get_child_count() - 1))
+	for t in tabs.get_children():
+		var sb := (t as Button).get_theme_stylebox("normal")
+		w += wide((t as Button).text, UiKit.BODY) + sb.content_margin_left + sb.content_margin_right
+	return w
+
+
+## A row of tabs that has to share `room` px (a phone): when their words and the kit's
+## padding do not fit, the padding gives way first, then the type steps down one size, so
+## every tab stays on screen and whole. False when even that does not fit. Measured from the
+## words themselves (the row is not on screen yet, so its own sizes are not settled).
+static func tighten(tabs: BoxContainer, room: float) -> bool:
+	for step in [[10, UiKit.BODY], [4, UiKit.BODY], [2, UiKit.SECONDARY]]:
+		var pad := int(step[0])
+		var fs := int(step[1])
+		var w := float(tabs.get_theme_constant("separation") * maxi(0, tabs.get_child_count() - 1))
+		for t in tabs.get_children():
+			w += wide((t as Button).text, fs) + 2.0 * pad
+		if w > room:
+			continue
+		for t in tabs.get_children():
+			for state in ["normal", "hover", "pressed", "hover_pressed", "focus"]:
+				var sb := (t as Button).get_theme_stylebox(state) as StyleBoxFlat
+				if sb != null:
+					sb.content_margin_left = pad
+					sb.content_margin_right = pad
+			UiKit.set_font_size(t as Button, fs)
+		return true
+	return false
+
+
+## Keeps a page's scroll bar in its gutter at all times, so a short page is not laid out
+## wider than a long one, and shows it only when there is more than the screen holds.
+static func quiet_bar(sc: ScrollContainer) -> void:
+	sc.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_ALWAYS
+	var bar := sc.get_v_scroll_bar()
+	var seen := func() -> void:
+		var more := bar.max_value > bar.page + 0.5
+		bar.self_modulate.a = 1.0 if more else 0.0
+		bar.mouse_filter = Control.MOUSE_FILTER_STOP if more else Control.MOUSE_FILTER_IGNORE
+	bar.changed.connect(seen)
+	seen.call()
 
 
 ## Weight for every label under a node.

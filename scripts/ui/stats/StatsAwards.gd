@@ -368,12 +368,13 @@ static func _honours(host: Control, aw: Dictionary, sealed: bool) -> Control:
 	grid.columns = 2 if wide else 1
 	grid.add_theme_constant_override("h_separation", UiKit.Space.PAD)
 	grid.add_theme_constant_override("v_separation", UiKit.Space.ROOM if wide else UiKit.GAP)
+	var room := float(host.call("content_width")) - (0.0 if wide else StatsLadder.BAR_GUTTER)
 	for w in winners:
 		var r: Dictionary = w[1]
 		var n := int(r.get(str(w[2]), 0))
 		var lead := str(w[4]) == "league_bnf_medal"
-		var b := _honour(host, str(w[0]), r, n if str(w[2]) != "" else -1, str(w[3]) if n == 1 else str(w[3]) + "s", str(w[4]),
-				lead, float(art[0 if lead else 1]))
+		var b := _honour(host, str(w[0]), r, str(n) if str(w[2]) != "" else "", str(w[3]) if n == 1 else str(w[3]) + "s", str(w[4]),
+				lead, float(art[0 if lead else 1]), "", room if lead or not wide else (room - UiKit.Space.PAD) / 2.0)
 		var key := "Honour_" + str(w[0]).replace(" (joint)", "").replace(" ", "")
 		b.name = key if not v.has_node(key) else "%s_%d" % [key, v.get_child_count()]  # a joint medallist
 		(v if lead else grid).add_child(b)
@@ -381,11 +382,18 @@ static func _honours(host: Control, aw: Dictionary, sealed: bool) -> Control:
 	return v
 
 
+## A trophy card at least this wide (at the standard text size) has his count in a column of
+## its own; in a narrower one it stands on his club's line, and his name has the whole width.
+const FIGURE_BESIDE := 460.0
+
+
 ## One honour: its trophy at `side` px, what it is, its winner with his guernsey and club,
-## and his count (`n`; below 0, none is shown). A large trophy's words are a size up. A tap
-## opens his profile.
-static func _honour(host: Control, award: String, r: Dictionary, n: int, unit: String, art: String, lead: bool,
-		side: float) -> Button:
+## his `figure` over its `unit` ("": none is shown) and what is said of him (`said`), on a
+## card `room` px wide. A large trophy's words are a size up, and his name is as large as two
+## lines have room for; where even the smallest has none beside his figure, the figure goes
+## under him. A tap opens his profile; a coach (no id, his `r` gives his name) has none.
+static func _honour(host: Control, award: String, r: Dictionary, figure: String, unit: String, art: String, lead: bool,
+		side: float, said: String, room: float) -> Button:
 	var id := str(r.get("id", ""))
 	var club := str(r.get("club", ""))
 	var known := GameDB.clubs.has(club)
@@ -397,10 +405,13 @@ static func _honour(host: Control, award: String, r: Dictionary, n: int, unit: S
 	var b := UiParts.RowButton.new()
 	b.dress(UiKit.club_ink(club) if known else UiKit.LINE, UiKit.AUTO_COLOUR, UiKit.Space.PAD)
 	UiKit.feel(b, "soft")
-	b.row.add_theme_constant_override("separation", UiKit.Space.BROAD if wide else UiKit.Space.PAD)
+	var narrow := room < FIGURE_BESIDE * UiKit.text_scale
+	var gap := UiKit.Space.BROAD if wide and not narrow else UiKit.Space.PAD
+	b.row.add_theme_constant_override("separation", gap)
 	var stand := CenterContainer.new()
 	stand.custom_minimum_size.x = side
-	if art != "" and HonoursArt.has_art(art):
+	var pictured := art != "" and HonoursArt.has_art(art)
+	if pictured:
 		stand.add_child(_art(art, side, club))
 	elif known:
 		# An honour with no picture stands behind its winner's guernsey.
@@ -413,10 +424,22 @@ static func _honour(host: Control, award: String, r: Dictionary, n: int, unit: S
 	var what := UiKit.lbl(award, int(fs[0]), UiKit.HEAD, true)
 	what.name = "Award"
 	words.add_child(what)
-	var who := UiKit.name_label(GameState.award_name(r), int(fs[1]), UiKit.TEXT, true)
-	words.add_child(who)
+	var name := GameState.award_name(r) if id != "" else str(r.get("name", ""))
+	var left := room - StatsSide.EDGE - 2.0 * UiKit.Space.PAD - side - gap
+	# "intercept marks": two short lines under the number, no wider than they need.
+	var unit_w := _two_lines(unit, UiKit.SECONDARY) + UiKit.Space.TIGHT
+	var figure_w := maxf(unit_w, _figure_wide(figure, UiKit.HERO if lead else UiKit.RATING)) + gap
+	var under := figure != "" and ((lead and narrow) or _two_lines(name, UiKit.NAME) > left - figure_w)
+	if figure != "" and not under:
+		left -= figure_w
+	var size := int(fs[1])
+	for smaller in [UiKit.TITLE, UiKit.SECTION_HEAD, UiKit.NAME]:
+		if _two_lines(name, size) > left:
+			size = mini(size, int(smaller))
+	words.add_child(UiKit.name_label(name, size, UiKit.TEXT, true))
 	var his := UiKit.hbox(UiKit.Space.CLOSE)
-	if known:
+	# Where his guernsey stands for the trophy it is not drawn again.
+	if known and pictured:
 		var mark := StatsSide.guernsey(club, int(_find(id).get("num", 0)) if lead else 0, float(fs[3]))
 		mark.name = "ClubMark"
 		his.add_child(mark)
@@ -424,22 +447,58 @@ static func _honour(host: Control, award: String, r: Dictionary, n: int, unit: S
 	UiKit.set_font_size(side_name, int(fs[2]))
 	his.add_child(side_name)
 	words.add_child(his)
-	if n >= 0:
-		var figs := UiKit.vbox(0)
+	if said != "":
+		var how := UiKit.lbl(said, UiKit.BODY)
+		how.name = "Said"
+		words.add_child(how)
+	if figure != "":
+		var figs: BoxContainer = UiKit.hbox(UiKit.Space.CLOSE) if under else UiKit.vbox(0)
 		figs.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		b.row.add_child(figs)
-		var fig := UiKit.figure(str(n), UiKit.HERO if lead else UiKit.RATING)
+		var fig := UiKit.figure(figure, UiKit.HERO if lead and not under else UiKit.RATING)
 		fig.name = "Figure"
 		fig.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		figs.add_child(fig)
 		var u := UiKit.line(unit, UiKit.SECONDARY, UiKit.TEXT)
 		u.name = "Unit"
-		u.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		figs.add_child(u)
+		if not under:
+			u.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			if unit.contains(" "):
+				u.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+				u.custom_minimum_size.x = unit_w
+			b.row.add_child(figs)
+		elif float(fs[3]) + StatsSide.wide(side_name.text, int(fs[2])) + _figure_wide(figure, UiKit.RATING) \
+				+ StatsSide.wide(unit, UiKit.SECONDARY) + 3.0 * UiKit.Space.CLOSE <= left:
+			side_name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			his.add_child(figs)
+		else:
+			# No room on his club's line either: the figure has the next.
+			u.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			u.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			u.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			words.add_child(figs)
 	for c in b.find_children("*", "Control", true, false):
 		c.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	b.pressed.connect(func(): open_player(host, id))
+	if id == "":
+		b.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		b.focus_mode = Control.FOCUS_NONE
+	else:
+		b.pressed.connect(func(): open_player(host, id))
 	return b
+
+
+## The least width that sets `text` whole on no more than two lines at a type size.
+static func _two_lines(text: String, fs: int) -> float:
+	var all := text.split(" ", false)
+	var least := StatsSide.wide(text, fs)
+	for i in range(1, all.size()):
+		least = minf(least, maxf(StatsSide.wide(" ".join(all.slice(0, i)), fs), StatsSide.wide(" ".join(all.slice(i)), fs)))
+	return ceilf(least)
+
+
+## A figure's width in the painted cut.
+static func _figure_wide(figure: String, fs: int) -> float:
+	return UiKit.DISPLAY.get_string_size(figure, HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.px(fs)).x
 
 
 # ---------------------------------------------------------------------------
@@ -503,6 +562,12 @@ static func _aa(host: Control, team: Array, awarded: bool, min_games: int) -> Co
 	builder.name = "AATeam"
 	builder.field_only = true
 	builder.notes = notes
+	if "edges" in builder:
+		# Each man under his own club's colour: the side is drawn from the whole league.
+		var edges := {}
+		for r in team:
+			edges[str(r.get("id", ""))] = UiKit.club_ink(str(r.get("club", "")))
+		builder.set("edges", edges)
 	builder.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	builder.setup(side, bool(host.call("wide")), list, true)
 	builder.inspect.connect(func(id: String): open_player(host, id))

@@ -870,16 +870,18 @@ func _test_another_dataset_has_a_pool() -> void:
 
 func _test_nobody_to_compare() -> void:
 	var PLL = load("res://scripts/ui/PlaysLikeLine.gd")
-	var UK = load("res://scripts/ui/UiKit.gd")
 	_fresh_career()
 	var kept: Array = _db.plays_like_pool
 	_db.plays_like_pool = []
 	var p: Dictionary = _prospects[0]
 	_check(PL.line(p) == "" and PLL.make(p) == null, "With no real player to compare, there is no line")
-	var above: Label = UK.lbl("His name", 14)
-	var got: Control = PLL.under(above, p)
-	_check(got == above, "A sheet row is then his name alone")
-	above.free()
+	var sheet := VBoxContainer.new()
+	root.add_child(sheet)
+	load("res://scripts/ui/DraftParts.gd").men_left(sheet, [p], "Pick", "Take_", func(_id: String) -> void: pass, false)
+	_check(sheet.find_child("PlayerName", true, false) != null
+			and DraftBoard.plays_like_lines(self, sheet, true).is_empty(),
+			"A rookie sheet's card is then about him alone")
+	sheet.queue_free()
 	# A screen opened in that state shows its rows without the line.
 	var sc: Control = load("res://scenes/ScoutingScene.tscn").instantiate()
 	root.add_child(sc)

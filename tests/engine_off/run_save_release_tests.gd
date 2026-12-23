@@ -307,7 +307,7 @@ func _test_restore_from_menu() -> void:
 	var sheet := MainMenu.restore_sheet(self, true, main)
 	var which := MainMenu.restore_which(self, true, main) as Label
 	_check(sheet != null and which != null and which.text.contains("Fremantle") and which.text.contains("Round 2")
-			and which.text.contains("saved "), "It asks first, naming the save it goes back to: %s" % (which.text if which != null else ""))
+			and which.text.contains("Saved "), "It asks first, naming the save it goes back to: %s" % (which.text if which != null else ""))
 	why = await Tap.tap(MainMenu.cancel_restore_button(self, true, main) as Button)
 	await process_frame
 	_check(why == "" and MainMenu.restore_sheet(self, true, main) == null and _stage() == "Round 3",

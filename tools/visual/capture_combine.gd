@@ -1,6 +1,6 @@
 extends SceneTree
 ## The Combine screen (row 83), for the director's look. Needs a real renderer:
-##   godot --path . --windowed --script tools/visual/capture_combine.gd -- --out /tmp/cb [--club COL] [--size 390x844]
+##   godot --path . --windowed --script tools/visual/capture_combine.gd -- --out /tmp/cb [--club FRE] [--size 390x844]
 ## Writes <out>_room.png, _intro.png, _day.png, _day_end.png, _test.png,
 ## _test_end.png, _filtered.png, _sheet.png, _postseason.png.
 
@@ -27,7 +27,7 @@ func _shot(path: String) -> void:
 
 func _run() -> void:
 	var out := "/tmp/cb"
-	var club := "COL"
+	var club := "FRE"
 	var a := OS.get_cmdline_user_args()
 	for i in range(a.size() - 1):
 		if str(a[i]) == "--out":
