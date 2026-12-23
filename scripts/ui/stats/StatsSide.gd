@@ -369,6 +369,10 @@ const EMPTY_LEAST := 130.0
 static func waiting(page: Control, sign: String, says: String, node: String) -> Control:
 	var v := UiParts.nothing_yet(sign, says, 0.0, node)
 	(v.get_node("DuskGround") as Control).custom_minimum_size.y = EMPTY_LEAST
+	var words := v.find_child("NothingSays", true, false) as Label
+	var pad := words.get_parent() as Control
+	pad.resized.connect(func() -> void:
+		balance(words, pad.size.x - 2.0 * UiKit.Space.GUTTER, UiKit.NAME, Control.SIZE_SHRINK_CENTER))
 	for c: Control in [v, page]:
 		c.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	page.add_child(v)
@@ -412,23 +416,38 @@ static func two_lines(text: String, fs: int) -> float:
 	return ceilf(least)
 
 
-## Words that would leave one alone on their last row in `room` px, at type size `fs`, or part one at its
-## hyphen, held just narrow enough to mend it. Unlike `balance` it leaves every other label as wide as it
-## was, so a column of them keeps one edge.
+## The least of its width the last row of a paragraph is to fill.
+const LAST_ROW := 0.2
+
+
+## Words that would leave one alone on their last row in `room` px, at type size `fs`, or a short row of
+## them, or part one at its hyphen, held just narrow enough to mend it; where no width does, a word alone
+## takes the one before it along. Unlike `balance` it leaves every other label as wide as it was, so a
+## column of them keeps one edge.
 static func company(l: Label, room: float, fs: int) -> void:
 	var set_as := TextParagraph.new()
 	set_as.add_string(l.text, l.get_theme_font("font"), UiKit.px(fs))
 	set_as.width = room
 	var rows := set_as.get_line_count()
+	var held := 0.0
 	var w := room
 	while rows > 1 and w > room * 0.6 and set_as.get_line_count() == rows:
 		if _in_company(l.text, set_as):
-			if w < room:
-				l.custom_minimum_size.x = w
-				l.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-			return
+			var full := set_as.get_line_size(rows - 1).x >= room * LAST_ROW
+			if held == 0.0 or full:
+				held = w
+			if full:
+				break
 		w -= 4.0
 		set_as.width = w
+	if held > 0.0 and held < room:
+		l.custom_minimum_size.x = held
+		l.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	elif held == 0.0 and rows > 1:
+		set_as.width = room
+		var last := l.text.rfind(" ")
+		if set_as.get_line_range(rows - 1).x > last and not l.text.substr(last).contains("\u00a0"):
+			l.text = l.text.left(last) + "\u00a0" + l.text.substr(last + 1)
 
 
 ## Whether `text`, wrapped as `set_as` has it, leaves no word alone on its last row and parts none at
@@ -438,7 +457,7 @@ static func _in_company(text: String, set_as: TextParagraph) -> bool:
 	for i in range(rows):
 		var at := set_as.get_line_range(i)
 		var row := text.substr(at.x, at.y - at.x).strip_edges()
-		if (i == rows - 1 and not row.contains(" ")) or (i < rows - 1 and row.ends_with("-")):
+		if (i == rows - 1 and not (row.contains(" ") or row.contains("\u00a0"))) or (i < rows - 1 and row.ends_with("-")):
 			return false
 	return true
 

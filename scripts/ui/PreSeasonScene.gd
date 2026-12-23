@@ -110,20 +110,29 @@ func _build() -> void:
 			page.add_child(_plan_section())
 		"week":
 			if _wide():
-				_beside(page, _week_section(), _summer_side(), LOW_LEAD if _low() and _drilling() else LEAD_SHARE, not _low())
+				_beside(page, _week_section(), _summer_side(), LOW_LEAD if _low() and _drilling() else LEAD_SHARE, true)
 			else:
+				var jobs := _week_section()
+				jobs.size_flags_vertical = Control.SIZE_EXPAND_FILL
+				page.size_flags_vertical = Control.SIZE_EXPAND_FILL
 				page.add_child(_summer())
-				page.add_child(_week_section())
+				page.add_child(jobs)
 		"story":
 			# A card still to answer has a low window's whole width: its answers stand side by side.
 			if _wide() and not (_low() and _story_open()):
 				_beside(page, _story_cards(), _summer_side(), LEAD_SHARE, _tall() or not _story_open())
+			elif _wide():
+				var both := UiKit.vbox(0)
+				both.size_flags_vertical = Control.SIZE_EXPAND_FILL
+				page.size_flags_vertical = Control.SIZE_EXPAND_FILL
+				page.add_child(both)
+				both.add_child(_story_cards())
+				both.add_child(_known_strip())
 			else:
 				page.add_child(_story_cards())
-				if not _wide():
-					page.add_child(_weeks_strip())
-					if not _story_open():
-						page.add_child(_summer_side())
+				page.add_child(_weeks_strip())
+				if not _story_open():
+					page.add_child(_summer_side())
 		"practice":
 			if GameState.practice_played():
 				var report := _match_report(GameState.preseason_practice().get("report", {}), "Practice", GameState.draftee_pool)
@@ -460,7 +469,8 @@ const SAID_STAGE := 0.62
 
 
 ## With nothing left to answer, on a PC: our stripes and guernsey, and beside them (`across`) or
-## under them the words on what came of it, down all the room the page has.
+## under them the words on what came of it, down all the room the page has. Larger words, on a page
+## that may go on past the window, stand first.
 func _said_board(words: Control, across: bool) -> PanelContainer:
 	var board := UiKit.panel(UiKit.PANEL, 0, 0)
 	board.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -481,6 +491,8 @@ func _said_board(words: Control, across: bool) -> PanelContainer:
 	halves.add_child(room)
 	words.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	room.add_child(words)
+	if not across and UiKit.text_scale > 1.0:
+		halves.move_child(stage, -1)
 	return board
 
 
@@ -898,9 +910,9 @@ func _story_cards() -> Control:
 	v.name = "PreSeasonCards"
 	var names := NameInk.from_lists(GameState.season.lists)
 	var said := _wide() and not _story_open()
-	if _tall() and not said and UiKit.text_scale < 1.2:
+	if _tall() and not said:
 		v.add_theme_constant_override("separation", 0)
-		v.add_child(UiParts.ClubStage.new(GameState.my_club, false))
+		v.add_child(_spare_stage(v))
 	for i in range(GameState.week_events.size()):
 		var card := EventCardView.build(i, not _wide(), func(): _build(),
 				func(t: String): EventCardView.rule_sheet(self, t), names, said)
@@ -909,6 +921,50 @@ func _story_cards() -> Control:
 			card = _said_board(card, true)
 		v.add_child(card)
 	return v
+
+
+## The least height our stripes and guernsey are drawn in.
+const STAGE_LEAST := 112.0
+
+
+## Our stripes and guernsey for the head of `column`, in the height the cards under them leave:
+## away where that is too little. They ask for no height themselves, so their coming and going
+## changes nothing they are measured by.
+static func _spare_stage(column: VBoxContainer) -> Control:
+	var stage := UiParts.ClubStage.new(GameState.my_club, false)
+	var fit := func() -> void:
+		var left := column.size.y
+		for c: Control in column.get_children():
+			if c != stage:
+				left -= c.get_combined_minimum_size().y
+		stage.visible = left >= STAGE_LEAST
+	column.resized.connect(fit)
+	column.minimum_size_changed.connect(fit)
+	return stage
+
+
+## How well we know each game plan, side by side, under a low window's card where the card
+## leaves it room: a taller window has it beside the card.
+func _known_strip() -> UiParts.FitRows:
+	var fit := UiParts.FitRows.new()
+	var v := UiKit.vbox(UiKit.Space.TIGHT)
+	v.name = "KnownStrip"
+	v.add_child(UiKit.spacer(UiKit.GAP))
+	v.add_child(UiKit.subhead("How well we know each game plan"))
+	var row := UiKit.hbox(UiKit.Space.GUTTER)
+	v.add_child(row)
+	for g in PreSeason.DRILL_PLANS:
+		var one := UiKit.vbox(0)
+		one.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var now: float = GameState.plan_fluency(GameState.my_club, str(g))
+		var over := UiKit.hbox(UiKit.GAP)
+		over.add_child(UiKit.line(CoachReport.plan_label(str(g)), UiKit.BODY, UiKit.TEXT, true))
+		over.add_child(UiKit.line(PreSeason.fluency_short(now), UiKit.SECONDARY, UiKit.TEXT))
+		one.add_child(over)
+		one.add_child(Known.new(now, now))
+		row.add_child(one)
+	fit.add_child(v)
+	return fit
 
 
 ## True while a bonding card waits for an answer.
@@ -1543,9 +1599,10 @@ func _meeting_choices(p: Dictionary) -> VBoxContainer:
 	return v
 
 
-## How many of his stats, or of the positions he could learn, stand side by side in his meeting.
+## How many of his stats, or of the positions he could learn, stand side by side in his meeting:
+## three where the sheet has its full width, so a figure stays by its name.
 func _stats_across() -> int:
-	return 3 if _tall() or (_wide() and UiKit.text_scale < 1.1) else 2
+	return 3 if _tall() or (UiKit.view_width(self) >= 600.0 and UiKit.text_scale < 1.1) else 2
 
 
 ## The positions he could learn (GameState.open_jobs), or who holds the club's
@@ -1629,7 +1686,7 @@ func _plan_section() -> Control:
 		v.add_theme_constant_override("separation", UiKit.Space.TIGHT)
 	var h := UiKit.hbox(UiKit.GAP)
 	v.add_child(h)
-	# Each column as tall as its own cards, so a short plan leaves no hole beside a long one.
+	# Side by side they end level: a short plan's card grows to the foot of a long one's.
 	for c in across:
 		var col := UiKit.vbox(UiKit.GAP if across != 2 else UiKit.Space.TIGHT)
 		col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -1637,7 +1694,7 @@ func _plan_section() -> Control:
 		for i in range(c, Conditioning.PLANS.size(), across):
 			var key := str(Conditioning.PLANS[i])
 			var card := _plan_card(key, draft == key, level, across < 4)
-			if across == 4:
+			if across > 1:
 				card.size_flags_vertical = Control.SIZE_EXPAND_FILL
 			col.add_child(card)
 	# What holds under every plan, once.
@@ -1909,8 +1966,8 @@ func _week_cell(no: int, a: String, now: bool, done: bool) -> PanelContainer:
 	return cell
 
 
-## The week's three jobs to pick from, down the whole page on a tall PC. On a phone what the week
-## drills stands under drilling once it is picked; a PC has the plans beside.
+## The week's three jobs to pick from, down the whole page. On a phone what the week drills
+## stands under drilling once it is picked; a PC has the plans beside.
 func _week_section() -> Control:
 	var v := UiKit.vbox(UiKit.GAP)
 	v.name = "PreSeasonWeek"
@@ -1918,12 +1975,13 @@ func _week_section() -> Control:
 	var chosen := str(GameState.preseason_next().get("a", ""))
 	for a in PreSeason.ACTIONS:
 		var card := _action_card(str(a), chosen == str(a), open.has(a))
-		if _tall() and open.has(a):
+		if open.has(a):
 			card.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		if str(a) != "drill" or _wide() or not _drilling():
 			v.add_child(card)
 			continue
 		var both := UiKit.vbox(UiKit.Space.SLIM)
+		both.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		both.add_child(card)
 		both.add_child(_drills_row())
 		v.add_child(both)
@@ -2162,9 +2220,17 @@ const KNOWN_NAME_W := 126.0
 const AFTER_W := 60.0
 
 
+## How wide a plan's name, the three words over its line and the last column are side by side.
+const KNOWN_W := 316.0
+## What a phone's sheet takes from the window's width: its margins, its padding and the scroll bar's lane.
+const SHEET_TAKES := 72.0
+
+
 ## True where a plan's name and its line do not fit side by side: the name then stands over it.
 func _known_stacks() -> bool:
-	return UiKit.text_scale > 1.2 and not _tall()
+	if _wide():
+		return UiKit.text_scale > 1.2 and not _tall()
+	return UiKit.view_width(self) - SHEET_TAKES < KNOWN_W * UiKit.text_scale
 
 
 ## True when our drilling has any game plan better known by Round 1 than now.

@@ -145,7 +145,8 @@ func _level(column: VBoxContainer) -> MarginContainer:
 # ---------------------------------------------------------------------------
 ## How we play: the game plans and what the one we play gives and costs. A full PC has them as
 ## cards, the one we play lying open. A phone has them as rows over that plan's card, then what
-## else our list is good at and how we win and lose; a low PC has the card beside the rows.
+## else our list is good at and how we win and lose; a low PC has the card beside the rows, both
+## down to the foot of the window.
 func _how_we_play() -> BoxContainer:
 	var plans := UiKit.vbox(UiKit.GAP)
 	plans.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -174,9 +175,12 @@ func _how_we_play() -> BoxContainer:
 		plans.add_child(board)
 		return plans
 	var picked := _picked()
-	plans.add_child(PlanTiles.column(GameState.list_profile(), func(k: String): _say_plan(picked.get_child(0), k),
-			44.0 if _low else 48.0))
+	var rows := PlanTiles.column(GameState.list_profile(), func(k: String): _say_plan(picked.get_child(0), k),
+			44.0 if _low else 48.0)
+	plans.add_child(rows)
 	if _low:
+		for part: Control in [rows, picked] + rows.get_children():
+			part.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		plans.add_child(_strengths())
 		var note := UiKit.vbox(UiKit.GAP)
 		note.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -186,6 +190,7 @@ func _how_we_play() -> BoxContainer:
 		var both := UiKit.hbox(UiKit.Space.BROAD)
 		both.name = "HowWePlay"
 		both.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		both.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		both.add_child(plans)
 		both.add_child(note)
 		return both
@@ -232,7 +237,11 @@ func _say_plan(v: VBoxContainer, key: String) -> void:
 	else:
 		v.add_child(UiKit.subhead(CoachReport.plan_label(key)))
 		v.add_child(_named(UiKit.lbl(str(parts["does"]), UiKit.BODY, UiKit.TEXT), "PlanDoes"))
-	v.add_child(PlanTiles.stakes(key, GameState.my_coached_squad(), _wide))
+	var stakes := PlanTiles.stakes(key, GameState.my_coached_squad(), _wide)
+	if _low:
+		# Its two sides take what the window's height leaves, so the notes stand at the card's foot.
+		stakes.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	v.add_child(stakes)
 	if parts.has("beats"):
 		v.add_child(UiParts.point(_named(UiKit.lbl(str(parts["beats"]), UiKit.SECONDARY, UiKit.TEXT), "PlanBeats")))
 	var fit_text := GameState.plan_fit_line(GameState.my_squad().ground, key)
@@ -562,7 +571,7 @@ func _board() -> VBoxContainer:
 		v.add_child(UiKit.lbl("You are on a final warning.", UiKit.BODY, UiKit.BAD, true))
 	v.add_child(UiParts.fact_line([["Their goal", GameState.board_goal_text()]], UiKit.BODY))
 	# Where the goal came from: the list's pre-season rank, said aloud (row 115).
-	var goal_why := UiKit.lbl(GameState.board_goal_reason(), UiKit.SECONDARY, UiKit.TEXT)
+	var goal_why := UiKit.lbl(GameState.board_goal_reason(), UiKit.BODY if _low else UiKit.SECONDARY, UiKit.TEXT)
 	goal_why.name = "BoardGoalWhy"
 	v.add_child(goal_why)
 	if GameState.board_why() != "":
@@ -592,17 +601,20 @@ func _staff() -> VBoxContainer:
 	var lines := _full()
 	# The last of its column: its rows share the room that is left. Larger text has the page
 	# scroll, so there is none, and the name goes under the job to stay whole.
-	var share := lines and UiKit.text_scale <= 1.0
+	var share := _wide and UiKit.text_scale <= 1.0
 	if share:
 		v.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	var pairs := GridContainer.new()
 	pairs.columns = 2
+	if share:
+		pairs.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		pairs.size_flags_stretch_ratio = 2.0
 	pairs.add_theme_constant_override("h_separation", UiKit.Space.CLOSE)
 	pairs.add_theme_constant_override("v_separation", UiKit.Space.CLOSE)
 	for job in Coaches.JOBS:
 		if job == "SC":
 			continue
-		var row := _staff_row(job, {} if vacant.has(job) or not staff.has(job) else staff[job], share)
+		var row := _staff_row(job, {} if vacant.has(job) or not staff.has(job) else staff[job], lines and share)
 		if share:
 			row.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		if lines or v.get_child_count() == 1:

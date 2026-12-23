@@ -7906,16 +7906,16 @@ func finals_outcome_line(res: Dictionary) -> String:
 	match tag.substr(0, 2):
 		"WC":
 			return "Through. We go into a qualifying or elimination final, placed by ladder position." \
-					if won else "Knocked out in the wildcard round. Your season is over."
+					if won else "Knocked out in the wildcard round. Our season is over."
 		"QF":
 			return "Straight through to a home preliminary final, with a week off." if won \
-					else "Second chance: you host a semi final next week."
+					else "Second chance: we host a semi final next week."
 		"EF":
 			return "Through to the semi finals." if won \
-					else "Knocked out in an elimination final. Your season is over."
+					else "Knocked out in an elimination final. Our season is over."
 		"SF":
 			return "Through to the preliminary finals." if won \
-					else "Knocked out in the semi finals. Your season is over."
+					else "Knocked out in the semi finals. Our season is over."
 		"PF":
 			return "Into the Grand Final." if won \
 					else "One game short: out in the preliminary final."
@@ -7933,7 +7933,7 @@ func _past_finals_outcome_line(res: Dictionary, tag: String, won: bool) -> Strin
 	if tag == "GF":
 		return ("Premiers in %d" % season_year) if won else ("Runners-up in %d" % season_year)
 	if not won:
-		return "Second chance: you play again next week." if season.loser_goes_on(tag, my_club) 				else "Knocked out. Your season is over."
+		return "Second chance: we play again next week." if season.loser_goes_on(tag, my_club) 				else "Knocked out. Our season is over."
 	var spec := SeasonRules.bracket(season.finals_format())
 	var at := -1
 	var next_week := -1
@@ -11129,7 +11129,7 @@ func release_player(player_id: String) -> Dictionary:
 	if p.is_empty() or not offseason_open():
 		return {"ok": false, "reason": "Players can only be released in the off-season."}
 	if my_list.size() - 1 + _draft_takes_ahead() + _draft_ties_ahead() < Contracts.min_list():
-		return {"ok": false, "reason": "Your list cannot go below %d." % Contracts.min_list()}
+		return {"ok": false, "reason": "Our list can't go below %d." % Contracts.min_list()}
 	if ListStings.release_held(p, season_year + 1):
 		return {"ok": false, "reason": ListCosts.HELD_REASON % GameDB.player_display_name(p)}
 	# A player whose career ends at this rollover leaves the game when he is
@@ -11907,7 +11907,7 @@ func offer_free_agent(player_id: String, salary: int, years: int, shape := "even
 		var club := _decide_fa(p)
 		out["answer"] = "signed" if club == my_club else "lost"
 		out["ok"] = club == my_club
-		out["reason"] = ("%s signs with you: %s for %d season%s." % [name, Contracts.money(salary), years, "" if years == 1 else "s"]) if club == my_club \
+		out["reason"] = ("%s signs with us: %s for %d season%s." % [name, Contracts.money(salary), years, "" if years == 1 else "s"]) if club == my_club \
 				else "%s chooses %s." % [name, GameDB.club_name(club)] if club != "" else "%s stays on the market." % name
 		if club != "" and club != my_club and fa_last_why != "":
 			# Why he went there, from the branch his choice took (P-18).
@@ -11916,7 +11916,7 @@ func offer_free_agent(player_id: String, salary: int, years: int, shape := "even
 			out["reason"] = AiReasons.line(fa_last_why, {"player": name, "club": GameDB.club_name(club)})
 	else:
 		var lead := Contracts.best_offer(p, p["offers"])
-		out["reason"] = "Your offer leads." if lead == mine else "%s's offer leads." % GameDB.club_name(str(lead["club"]))
+		out["reason"] = "Our offer leads." if lead == mine else "%s's offer leads." % GameDB.club_name(str(lead["club"]))
 	if str(out["answer"]) == "signed":
 		RecruitUndo.push(self, snap, "sign", p)
 	mark_dirty()
@@ -12160,7 +12160,7 @@ func pick_owner_of(year: int, rnd: int, origin: String) -> String:
 	return str(pick_owner.get("%d:%d:%s" % [year, rnd, origin], origin))
 
 
-## How the club that holds a pick got it, in one line. Its own: "Your own, 7th
+## How the club that holds a pick got it, in one line. Its own: "Our own, 7th
 ## on the ladder" (this year's draft; next year's has no place yet). Traded in:
 ## "From Melbourne, for Jack Smith, 2027 trade period", or, when the club it
 ## came from had it from someone else, "Melbourne's pick, from Carlton, for ...".
@@ -12172,7 +12172,7 @@ func pick_story(year: int, rnd: int, origin: String) -> String:
 		return ""
 	var holder := pick_owner_of(year, rnd, origin)
 	if holder == origin:
-		var whose := "Your own" if holder == my_club else "%s own" % CopyRules.possessive(GameDB.club_name(holder))
+		var whose := "Our own" if holder == my_club else "%s own" % CopyRules.possessive(GameDB.club_name(holder))
 		if year == season_year and season != null and season.ladder.has(origin):
 			whose += ", %s on the ladder" % ordinal(club_position(origin))
 		return whose
@@ -12192,7 +12192,7 @@ func pick_story(year: int, rnd: int, origin: String) -> String:
 		what = "%s and %s" % [words[0], words[1]]
 	elif words.size() > 2:
 		what = "%s and %d more" % [words[0], words.size() - 1]
-	var from_words := "you" if prev == my_club else GameDB.club_name(prev)
+	var from_words := "us" if prev == my_club else GameDB.club_name(prev)
 	var line := ("From %s" % from_words) if prev == origin else (
 			"%s pick, from %s" % [CopyRules.possessive(GameDB.club_name(origin)), from_words])
 	if what != "":
@@ -12214,12 +12214,12 @@ func pick_order_line() -> String:
 			if pick_owner_of(year, rnd, str(origin)) != my_club:
 				continue
 			var at := draft_spot(year, rnd, str(origin))
-			var lead := "Your first pick:" if season.is_regular_done() else "Your first pick today:"
+			var lead := "Our first pick:" if season.is_regular_done() else "Our first pick today:"
 			var line := "%s No. %d" % [lead, at]
 			if str(origin) != my_club:
 				line += ", %s" % CopyRules.possessive(GameDB.club_name(str(origin)))
 			return line + "."
-	return "You hold no pick in the first %d rounds of this draft." % trade_pick_rounds(year)
+	return "We hold no pick in the first %d rounds of this draft." % trade_pick_rounds(year)
 
 
 ## The last six home-and-away rounds show where the first pick falls (the
@@ -13182,7 +13182,7 @@ func make_night_offers() -> int:
 		trade_offers.append({"club": club, "give": pkg.map(func(a): return str(a["id"])),
 				"take": [str(pick["id"])], "status": "open", "night": true})
 		made += 1
-		add_news("trade", "%s have made an offer for your pick %d." % [GameDB.club_name(club), int(pick["spot"])])
+		add_news("trade", "%s have made an offer for our pick %d." % [GameDB.club_name(club), int(pick["spot"])])
 	_freeze_league(false)
 	if made > 0:
 		mark_dirty()
@@ -13225,7 +13225,7 @@ func _counter(club: String, mine: Array, theirs: Array) -> Dictionary:
 			var w := evaluate_trade(club, mine + [id], theirs)
 			if bool(w["ok"]) and float(w["in"]) < least:
 				least = float(w["in"])
-				best = {"say": "“We'd need %s as well.”" % _ask_name(str(id)), "mine": mine + [id], "theirs": theirs.duplicate()}
+				best = {"say": "“We'd need %s as well.”" % _ask_name(str(id), "your"), "mine": mine + [id], "theirs": theirs.duplicate()}
 	if not best.is_empty() or theirs.size() < 2:
 		return _with_code(best, v)
 	var most := -1.0
@@ -13245,9 +13245,9 @@ func _with_code(counter: Dictionary, verdict: Dictionary) -> Dictionary:
 	return counter
 
 
-## A player's name, or a pick as `whose` ("your", "our", "their") would
-## put it: "your 2027 second-round pick".
-func _ask_name(id: String, whose := "your") -> String:
+## A player's name, or a pick as `whose` ("our", "their", and "your" when a rival is
+## speaking) would put it: "our 2027 second-round pick".
+func _ask_name(id: String, whose := "our") -> String:
 	if id.begins_with("pick:"):
 		var pk := pick_asset(id)
 		if pk.is_empty():
@@ -13674,7 +13674,7 @@ func _captain_asked(club: String, id: String) -> void:
 		return
 	captaincy[club]["asked_out"] = {"id": id, "year": season_year}
 	if club == my_club:
-		Trust.change(relations, Trust.player_key(id), Captaincy.ASKED_OUT_TRUST, "Your captain asked to leave",
+		Trust.change(relations, Trust.player_key(id), Captaincy.ASKED_OUT_TRUST, "Our captain asked to leave",
 				season_year, "Off-season")
 
 
@@ -14223,7 +14223,7 @@ func draft_spots_line(going: int = -1) -> String:
 			_count_word(picks.size()), "" if picks.size() == 1 else "s", season_year]
 	if bool(s.get("by_44", false)):
 		# The 44, not the senior list, sets the spots: say which count it is.
-		line = "%s list spot%s (%d of %d on your senior and Category A rookie lists together), %s pick%s in the %d draft." % [
+		line = "%s list spot%s (%d of %d on our senior and Category A rookie lists together), %s pick%s in the %d draft." % [
 				_count_word(spots, true), "" if spots == 1 else "s", int(s["list"]), int(s["list_cap"]),
 				_count_word(picks.size()), "" if picks.size() == 1 else "s", season_year]
 	var passing: Array = s["passing"]
@@ -14422,7 +14422,7 @@ func draft_room_line(spots := {}) -> String:
 	if held < DRAFT_MIN_TAKE:
 		# Fewer than three picks: every one is used, so the line names them
 		# (row 221: "at least three players" read wrong to a club holding two).
-		return "Clubs must use every pick when they hold fewer than three, and you hold %s. Delist %s to make room, or trade a pick." % [
+		return "Clubs must use every pick when they hold fewer than three, and we hold %s. Delist %s to make room, or trade a pick." % [
 				"one pick" if held == 1 else "%s picks" % _count_word(held), _count_word(n)]
 	return "Clubs must take at least three players. Delist %s to make room, or trade the picks." % _count_word(n)
 
@@ -14597,7 +14597,7 @@ func ask_price(club: String, id: String) -> Dictionary:
 		mine = (packages[at][0] as Array).map(func(i): return str(pool[i][0]))
 	_freeze_league(false)
 	if mine.is_empty():
-		none["line"] = hard if hard != "" else "%s: nothing of yours they'd take for %s." % [name, who]
+		none["line"] = hard if hard != "" else "%s: nothing of ours they'd take for %s." % [name, who]
 		return none
 	return {"ok": true, "mine": mine, "theirs": theirs, "line": "%s would take %s for %s." % [name,
 			" and ".join(mine.map(func(x): return _ask_name(str(x)))), who]}
@@ -18725,7 +18725,7 @@ func _coaching_offseason() -> void:
 		if str(w["club"]) == my_club:
 			if Coaches.JOBS.has(str(w["job"])):
 				staff_vacancies.append({"job": str(w["job"]), "reason": "%s has walked out." % str(w["name"])})
-			add_news("coaching", "Your %s, %s, has walked out on the club." % [Council.role_word(str(w["job"])), str(w["name"])])
+			add_news("coaching", "Our %s, %s, has walked out on the club." % [Council.role_word(str(w["job"])), str(w["name"])])
 	var before := Council.posts(self)
 	var watching := CoachBoard.watch_snapshot(coaches)
 	var out := CoachMarket.offseason(ctx)
@@ -18806,7 +18806,7 @@ func _find_coach_approaches() -> void:
 					"job": str(n["job"]), "choice": "", "kept": false, "text": "",
 					"over": float(n.get("over_ask", 0.0))})
 	for a in coach_approaches:
-		add_news("coaching", "%s want your %s, %s, as their %s." % [GameDB.club_name(str(a["club"])),
+		add_news("coaching", "%s want our %s, %s, as their %s." % [GameDB.club_name(str(a["club"])),
 				CoachMarket._job_word(str(a["from_job"])), _coach_name(coaches[str(a["cid"])]),
 				CoachMarket._job_word(str(a["job"]))])
 	mark_dirty()
@@ -18818,7 +18818,7 @@ func approach_promise_block(i: int) -> String:
 		return "No such approach."
 	var a: Dictionary = coach_approaches[i]
 	if str(a["from_job"]) == "SA":
-		return "He is already your senior assistant."
+		return "He is already our senior assistant."
 	if CoachMarket.holds_promise(coaches.get(str(a["cid"]), {}), my_club):
 		return "You have already promised him that job."
 	return ""
@@ -18847,11 +18847,11 @@ func approach_promote_block(i: int) -> String:
 		return "No such approach."
 	var a: Dictionary = coach_approaches[i]
 	if str(a["from_job"]) == "SA":
-		return "He is already your senior assistant."
+		return "He is already our senior assistant."
 	var staff := Coaches.staff(coaches, my_club)
 	if staff.has("SA"):
 		var sa: Dictionary = coaches.get(str(staff["SA"]), {})
-		return "%s is your senior assistant." % _coach_name(sa)
+		return "%s is our senior assistant." % _coach_name(sa)
 	return "We can't pay him, even with every department at Minimal." if approach_promote_short(i) else ""
 
 
@@ -18888,7 +18888,7 @@ func answer_approach(i: int, choice: String) -> String:
 			CoachMarket.promote_to_sa(c, my_club, season_year, career_seed)
 			_let_down("SA", str(a["cid"]))
 			staff_vacancies.append({"job": old, "reason": "%s stepped up to senior assistant." % who})
-			a["text"] = "%s turns %s down to become your senior assistant." % [who, rival]
+			a["text"] = "%s turns %s down to become our senior assistant." % [who, rival]
 		elif choice == "promise":
 			CoachMarket.make_promise(c, season_year)
 			a["text"] = "%s turns %s down. You have promised him the senior assistant's job by %d." % [
@@ -19830,7 +19830,7 @@ func _captaincy_refresh() -> void:
 				for r in (intake_summary.get("retired", []) as Array) + medical_retired:
 					if str((r as Dictionary).get("id", "")) == lost_captain:
 						retired = true
-				var note := "Your captain has %s, so %s takes over as captain. You can change it on the Captaincy page." % [
+				var note := "Our captain has %s, so %s takes over as captain. You can change it on the Captaincy page." % [
 						"retired" if retired else "left the club", _captain_name(stepped, roster)]
 				# Before Round 1 it is the off-season, as the feed calls it; the page says Pre-season.
 				Captaincy.add_log(rec, season_year,

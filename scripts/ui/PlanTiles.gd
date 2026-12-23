@@ -24,7 +24,7 @@ const STEPS_W := 42.0
 const WHO_W := 204.0
 const COST_SHARE := 1.3
 ## The widest a card's words spread on a full PC, before the text grows.
-const CARD_MOST := 1000.0
+const CARD_MOST := 940.0
 
 
 ## The words of your side as picked, by strength (ListProfile, against the league).

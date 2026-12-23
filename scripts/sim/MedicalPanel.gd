@@ -95,7 +95,7 @@ static func result_line(row: Dictionary) -> String:
 	if bool(row.get("cleared", false)):
 		return "%s had his %s concussion in %d years and the medical panel sat. The panel cleared him to keep playing once he recovers (%s%% chance). Another concussion and it sits again." % [
 				who, Almanac.ordinal(n), YEARS, CopyRules.a_number(pct)]
-	return "%s had his %s concussion in %d years and the medical panel sat. The panel did not clear him to keep playing. He had %s%% chance. His career is over and your list is a player short." % [
+	return "%s had his %s concussion in %d years and the medical panel sat. The panel did not clear him to keep playing. He had %s%% chance. His career is over and our list is a player short." % [
 			who, Almanac.ordinal(n), YEARS, CopyRules.a_number(pct)]
 
 
