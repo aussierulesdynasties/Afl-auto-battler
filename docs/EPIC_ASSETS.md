@@ -6,7 +6,7 @@ public repo.** They live in a private repo and are copied in when you build, tes
 
 ## What is private
 
-`tools/epic_assets.lock` lists every file (43 today) with its sha256, and pins one commit of the
+`tools/epic_assets.lock` lists every file (53 today) with its sha256, and pins one commit of the
 private repo (`gabebartolo-spec/ard-asset-pipeline`, branch `epic-assets`, same paths as here):
 
 | Files | What they are |
