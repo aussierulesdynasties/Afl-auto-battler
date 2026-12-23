@@ -76,6 +76,12 @@ const KNEE := 135.0
 ## rad his clip may turn a joint before what holds it is set on it again (_hold_joints): each time costs, and the engine
 ## forgets how hard the joint was being held.
 const JOINT_SLIP := 0.05
+## s his hand takes on to the ball and off it while someone touches him (a handball's fist, the hand that leaves a kick).
+const GRASP := 0.2
+## Times the ball in a touched man's hands is put clear of his own trunk and back in his arms' reach, at the most.
+const ROUNDS := 16
+## Times they are then shifted for an arm that no turn of its elbow keeps out of it, at the most: the best of them is drawn.
+const SHIFTS := 5
 ## Times as hard to turn, any way, as a loose rod of its weight and length: a man's muscles hold a part on its joint.
 ## Loose, a forearm or a boot turned up to 45 deg off his clip in a single picture as something touched it, and a tackler's
 ## face went to the sky and back (23 Dec 2026). His hips and chest less than his limbs: as hard, and never spun, a man who
@@ -112,6 +118,9 @@ class Body:
 	var held := Transform3D.IDENTITY
 	var least := 0.0
 	var full := 0.0
+	## A left forearm's joint to the right one while both hands are on the ball (_clasp), and the right one's place from it.
+	var clasp := RID()
+	var clasped := Transform3D.IDENTITY
 	var bone := -1
 	## The bone its shape ends at where his back bends in between (his hips' body, at his chest), or -1: it is laid along the
 	## line to that bone in every picture (Draw).
@@ -161,6 +170,9 @@ class Home:
 				if b.joint.is_valid():
 					PhysicsServer3D.free_rid(b.joint)
 					b.joint = RID()
+				if b.clasp.is_valid():
+					PhysicsServer3D.free_rid(b.clasp)
+					b.clasp = RID()
 
 
 ## A "free" row being kept to (_let_through): the two men, and [body of the one, body of the other] for each part and bone in it.
@@ -176,6 +188,15 @@ class Fold:
 	var solid := false
 	## m between the two where his clip has them in this picture (_apart).
 	var gap := 0.0
+
+
+## A hand that may have the ball: its arm's two bodies, its bone, the pose Draw last gave it, and where the ball sits in it.
+class Hand:
+	var upper: Body
+	var lower: Body
+	var bone := -1
+	var put := Transform3D.IDENTITY
+	var seat := Vector3.ZERO
 
 
 ## One man's bodies.
@@ -202,6 +223,16 @@ class Man:
 	var made := false
 	## His own bodies by their place in the engine, to tell them from another man's.
 	var own := {}
+	## His hands, left and right; how much each is to be on the ball, and is (0 to 1): a touch moves the two of them and the
+	## ball as one (holds). The ball while it is his (null: it is not), where his clip has it, the place in the world his
+	## hands hold it at, and how much of its way there it has come.
+	var hands: Array[Hand] = []
+	var want := Vector2.ZERO
+	var grip := Vector2.ZERO
+	var ball: Node3D
+	var lies := Transform3D.IDENTITY
+	var held := Vector3.ZERO
+	var share := 0.0
 	## The push given since the picture was last drawn, and the push drawn this frame (xz).
 	var off := Vector2.ZERO
 	var shoved := Vector2.ZERO
@@ -243,10 +274,18 @@ class Draw:
 		man.made = true
 		if not man.touched:
 			return
+		var holds := man.grip != Vector2.ZERO
 		if made:
 			for b in man.bodies:
 				skel.set_bone_pose(b.bone, b.put)
+			if holds:
+				for h in man.hands:
+					skel.set_bone_pose(h.bone, h.put)
 			return
+		var palms: Array[Transform3D] = []
+		if holds:
+			for h in man.hands:
+				palms.append(g * skel.get_bone_global_pose(h.bone))
 		# Each bone is set by its own turn and place on the bone above it, which rides on the body above: set by its place on
 		# the whole man, each has the engine work every bone below it out again.
 		var rides: Array[Transform3D] = []
@@ -272,6 +311,8 @@ class Draw:
 			rides.append(to * w.affine_inverse())
 			b.put = above.affine_inverse() * to
 			skel.set_bone_pose(b.bone, b.put)
+		if holds:
+			Oval3DBodies._on_the_ball(man, skel, palms, rides)
 
 
 var oval: Oval3D
@@ -293,6 +334,24 @@ var _through := {}
 func _init(p_oval: Oval3D, p_director: MatchDirector) -> void:
 	oval = p_oval
 	director = p_director
+
+
+## Man `i` has the ball in this picture (-1: no man has it in his hands): how much each hand is on it (left, right), where
+## his clip has it (`lies`) and has his hands hold it (`held`), in the world, and how much of its way into them it has come.
+func holds(i: int, grip: Vector2, lies: Transform3D, held: Vector3, share: float, dt: float) -> void:
+	for m: Man in _rig:
+		if m == null:
+			continue
+		var his := m.i == i and grip != Vector2.ZERO
+		m.want = grip if his else Vector2.ZERO
+		m.ball = oval.ball if his else null
+		m.lies = lies
+		m.held = held
+		m.share = share
+		if m.on and m.touched:
+			m.grip = m.grip.move_toward(m.want, dt / GRASP * sqrt(2.0))
+		else:
+			m.grip = m.want
 
 
 ## The picture is being drawn from the tokens again (Oval3D.sync): the last tick's contact is read, so
@@ -469,6 +528,15 @@ func _build(p: Dictionary) -> Man:
 			b.pin.node_a = b.pin.get_path_to(m.bodies[b.up].node)
 			b.pin.node_b = b.pin.get_path_to(b.node)
 			PhysicsServer3D.pin_joint_set_local_b(b.pin.get_rid(), -b.mid)
+	for side: String in ["_l", "_r"]:
+		var h := Hand.new()
+		h.bone = skel.find_bone("hand" + side)
+		for b in m.bodies:
+			if b.bone == skel.find_bone("upperarm" + side):
+				h.upper = b
+			elif b.bone == skel.find_bone("lowerarm" + side):
+				h.lower = b
+		m.hands.append(h)
 	m.draw = Draw.new()
 	m.draw.name = "BodiesDraw"
 	m.draw.man = m
@@ -565,6 +633,8 @@ func _switch(m: Man, on: bool) -> void:
 	m.draw.seen = false
 	m.draw.active = on
 	if not on:
+		m.want = Vector2.ZERO
+		_clasp(m)
 		for b in m.bodies:
 			b.node.freeze = true
 			b.node.collision_layer = 0
@@ -678,6 +748,233 @@ func _hold_joints(m: Man) -> void:
 			ps.joint_make_cone_twist(b.joint, over.rid, at, b.rid, b.hinge)
 			ps.cone_twist_joint_set_param(b.joint, ps.CONE_TWIST_JOINT_SWING_SPAN, b.most)
 			ps.cone_twist_joint_set_param(b.joint, ps.CONE_TWIST_JOINT_TWIST_SPAN, b.most)
+
+
+## Both his hands on the ball, his forearms are held to each other as his clip has them, so what pushes one hand takes the
+## ball and the other with it. Let go as either hand leaves it.
+func _clasp(m: Man) -> void:
+	var ps := PhysicsServer3D
+	var l := m.hands[0].lower
+	var r := m.hands[1].lower
+	if m.want.x < 1.0 or m.want.y < 1.0:
+		if l.clasp.is_valid():
+			ps.free_rid(l.clasp)
+			l.clasp = RID()
+		return
+	var by := l.aim.affine_inverse() * r.aim
+	if l.clasp.is_valid() and by.origin.distance_to(l.clasped.origin) < PIN_SLIP \
+			and _turn(l.clasped.basis, by.basis).get_angle() < JOINT_SLIP:
+		return
+	if not l.clasp.is_valid():
+		l.clasp = ps.joint_create()
+	l.clasped = by
+	var at := Transform3D(Basis.IDENTITY, l.here.affine_inverse() * m.held)
+	ps.joint_make_generic_6dof(l.clasp, l.rid, at, r.rid, by.affine_inverse() * at)
+	# (Made on the server, it holds nothing until each way is told to: its limits start at nought, and off.)
+	for axis: Vector3.Axis in [Vector3.AXIS_X, Vector3.AXIS_Y, Vector3.AXIS_Z]:
+		ps.generic_6dof_joint_set_flag(l.clasp, axis, ps.G6DOF_JOINT_FLAG_ENABLE_LINEAR_LIMIT, true)
+		ps.generic_6dof_joint_set_flag(l.clasp, axis, ps.G6DOF_JOINT_FLAG_ENABLE_ANGULAR_LIMIT, true)
+
+
+## A touched man with the ball in his hands: the ball and both hands (`palms`: where his clip has them) are drawn moved as
+## one, by what the touch did to his forearms (`rides`: how each of his bodies is drawn moved), each hand by as much as it
+## is on the ball, and his elbows bend to it.
+static func _on_the_ball(man: Man, skel: Skeleton3D, palms: Array[Transform3D], rides: Array[Transform3D]) -> void:
+	var held := man.held
+	if man.ball != null:
+		for k in range(2):
+			man.hands[k].seat = palms[k].affine_inverse() * held
+	else:
+		held = (palms[0] * man.hands[0].seat + palms[1] * man.hands[1].seat) * 0.5
+	var l := rides[man.bodies.find(man.hands[0].lower)]
+	var r := rides[man.bodies.find(man.hands[1].lower)]
+	var w := man.grip.y / (man.grip.x + man.grip.y)
+	var turn := Basis(l.basis.get_rotation_quaternion().slerp(r.basis.get_rotation_quaternion(), w))
+	var to := (l * held).lerp(r * held, w)
+	var arms := []
+	for k in range(2):
+		var h := man.hands[k]
+		var up := rides[man.bodies.find(h.upper)]
+		var shoulder := up * h.upper.at.origin
+		var elbow := h.lower.at.origin
+		arms.append([shoulder, elbow, h.upper.at.origin.distance_to(elbow), elbow.distance_to(palms[k].origin)])
+	# Neither the ball nor a wrist goes into his own trunk, or no further in than his clip has it; nor further than his arms
+	# reach. What puts one right may put another wrong, so round it goes until nothing has to move.
+	var trunk := []
+	var clear := []
+	for b in man.bodies:
+		if b.arm or not (b.above or b.up < 0):
+			continue
+		# (His spine bends between his hips and his chest: the hips' end is where his chest is, not where it was when his
+		# bodies were made.)
+		var up: Body = null
+		for c in man.bodies:
+			if b.up < 0 and c.above and not c.arm and man.bodies[c.up] == b:
+				up = c
+		var clip := [b.here * -b.half, b.here * b.half]
+		var ride := rides[man.bodies.find(b)]
+		var now := [ride * clip[0], ride * clip[1]]
+		if up != null:
+			clip[1] = up.at.origin
+			now[1] = rides[man.bodies.find(up)] * up.at.origin
+		var gaps := []
+		clear.append([now, held, minf(b.thick + Oval3D.BALL_R, _from_line(held, clip).length()), 1.0])
+		for k in range(2):
+			var h := man.hands[k]
+			var elbow := h.lower.at.origin
+			var wrist := palms[k].origin
+			clear.append([now, wrist, minf(b.thick + h.lower.thick, _from_line(wrist, clip).length()), man.grip[k]])
+			gaps.append([minf(b.thick + h.upper.thick, _between(h.upper.at.origin, elbow, clip)),
+					minf(b.thick + h.lower.thick, _between(elbow, wrist, clip))])
+		trunk.append([now, gaps])
+	var elbows := []
+	var goes := to
+	var least := INF
+	for go in range(SHIFTS):
+		var bends := [Vector3.ZERO, Vector3.ZERO]
+		for n in range(ROUNDS):
+			var was := to
+			for c: Array in clear:
+				var way := _from_line(to + turn * ((c[1] as Vector3) - held), c[0])
+				to += way.normalized() * maxf(float(c[2]) - way.length(), 0.0) * float(c[3])
+			for k in range(2):
+				var wrist := to + turn * (palms[k].origin - held)
+				var off: Vector3 = wrist - (arms[k][0] as Vector3)
+				to -= off.normalized() * maxf(off.length() - (arms[k][2] + arms[k][3]) * 0.999, 0.0) * man.grip[k]
+			if to.distance_to(was) < 0.001:
+				break
+		# (An arm straight across his chest is clear of it by no turn of the elbow: hands and ball go out with it.)
+		var out := Vector3.ZERO
+		for k in range(2):
+			if man.grip[k] <= 0.0:
+				continue
+			var h := man.hands[k]
+			var shoulder: Vector3 = arms[k][0]
+			var a: float = arms[k][2]
+			var b: float = arms[k][3]
+			var way := to + turn * (palms[k].origin - held) - shoulder
+			var far := clampf(way.length(), absf(a - b) + 0.001, a + b)
+			way = way.normalized()
+			var bent := (l if k == 0 else r) * h.lower.at.origin - shoulder
+			bent = (bent - way * bent.dot(way)).normalized()
+			var on := (a * a - b * b + far * far) / (2.0 * far)
+			bends[k] = _elbow(trunk, k, shoulder, shoulder + way * on, bent * sqrt(maxf(a * a - on * on, 0.0)), shoulder + way * far)
+			var by := _way_out(trunk, k, shoulder, bends[k], shoulder + way * far) * man.grip[k]
+			if by.length() > out.length():
+				out = by
+		if out.length() < least:
+			least = out.length()
+			goes = to
+			elbows = bends
+		if least < BACK:
+			break
+		to += out
+	to = goes
+	for k in range(2):
+		if man.grip[k] <= 0.0:
+			continue
+		var h := man.hands[k]
+		var up := rides[man.bodies.find(h.upper)]
+		var low := l if k == 0 else r
+		var shoulder: Vector3 = arms[k][0]
+		var wrist := to + turn * (palms[k].origin - held)
+		var elbow: Vector3 = elbows[k]
+		var upper := up * h.upper.at
+		var lower := low * h.lower.at
+		var hand := low * palms[k]
+		var above := upper * h.upper.put.affine_inverse()
+		var upper_to := _swung(upper, h.upper.at.affine_inverse() * h.lower.at.origin, shoulder, elbow)
+		var lower_to := _swung(lower, h.lower.at.affine_inverse() * palms[k].origin, elbow, wrist)
+		var hand_to := Transform3D(turn * palms[k].basis, wrist)
+		upper = upper.interpolate_with(upper_to, man.grip[k])
+		lower = lower.interpolate_with(lower_to, man.grip[k])
+		hand = hand.interpolate_with(hand_to, man.grip[k])
+		h.upper.put = above.affine_inverse() * upper
+		h.lower.put = upper.affine_inverse() * lower
+		h.put = lower.affine_inverse() * hand
+		skel.set_bone_pose(h.upper.bone, h.upper.put)
+		skel.set_bone_pose(h.lower.bone, h.lower.put)
+	for h in man.hands:
+		if man.grip[man.hands.find(h)] <= 0.0:
+			h.put = skel.get_bone_pose(h.bone)
+		skel.set_bone_pose(h.bone, h.put)
+	if man.ball != null:
+		# (Into moved hands it goes as they close on it.)
+		var share := man.share * maxf(man.grip.x, man.grip.y)
+		var part := Basis(Quaternion.IDENTITY.slerp(turn.get_rotation_quaternion(), share))
+		man.ball.global_transform = Transform3D(part * man.lies.basis, man.lies.origin + (to - held) * share)
+
+
+## Where the elbow of arm `k` goes with its shoulder and wrist where they are: `mid` + `out`, or as little further round the
+## line between the two as keeps the arm out of his own trunk (`trunk`: per part of it
+## its drawn ends, and how near each arm may come to it above and below the elbow).
+static func _elbow(trunk: Array, k: int, shoulder: Vector3, mid: Vector3, out: Vector3, wrist: Vector3) -> Vector3:
+	var least := _sunk(trunk, k, shoulder, mid + out, wrist)
+	if least < BACK or shoulder.distance_to(wrist) < 0.01:
+		return mid + out
+	var way := (wrist - shoulder).normalized()
+	var best := 0.0
+	for n in range(1, 10):
+		for side: float in [1.0, -1.0]:
+			var turn := side * deg_to_rad(10.0 * n)
+			var sunk := _sunk(trunk, k, shoulder, mid + out.rotated(way, turn), wrist)
+			if sunk < least - 0.001:
+				least = sunk
+				best = turn
+		if least < BACK:
+			break
+	# (Between that step and the one before it, just where it comes clear.)
+	if least < BACK:
+		var near := best - signf(best) * deg_to_rad(10.0)
+		for n in range(4):
+			var half := (near + best) * 0.5
+			if _sunk(trunk, k, shoulder, mid + out.rotated(way, half), wrist) < BACK:
+				best = half
+			else:
+				near = half
+	return mid + out.rotated(way, best)
+
+
+## m arm `k`, drawn from `shoulder` by `elbow` to `wrist`, is into his own trunk, further than his clip has it.
+static func _sunk(trunk: Array, k: int, shoulder: Vector3, elbow: Vector3, wrist: Vector3) -> float:
+	var worst := 0.0
+	for part: Array in trunk:
+		var near: Array = part[1][k]
+		worst = maxf(worst, maxf(float(near[0]) - _between(shoulder, elbow, part[0]), float(near[1]) - _between(elbow, wrist, part[0])))
+	return worst
+
+
+## How far the wrist of arm `k` has to go, and which way, for the arm to come out of his own trunk where it is in the
+## deepest: the nearer his shoulder that is, the further the wrist goes for it.
+static func _way_out(trunk: Array, k: int, shoulder: Vector3, elbow: Vector3, wrist: Vector3) -> Vector3:
+	var worst := 0.0
+	var out := Vector3.ZERO
+	for part: Array in trunk:
+		for n in range(2):
+			var p := Geometry3D.get_closest_points_between_segments(shoulder if n == 0 else elbow, elbow if n == 0 else wrist, part[0][0], part[0][1])
+			var sunk: float = float(part[1][k][n]) - p[0].distance_to(p[1])
+			if sunk > worst:
+				worst = sunk
+				var far := shoulder.distance_to(wrist)
+				out = (p[0] - p[1]).normalized() * sunk * far / maxf(p[0].distance_to(shoulder), far * 0.33)
+	return out
+
+
+## m between the lines from `a` to `b` and between the two `ends`.
+static func _between(a: Vector3, b: Vector3, ends: Array) -> float:
+	var p := Geometry3D.get_closest_points_between_segments(a, b, ends[0], ends[1])
+	return p[0].distance_to(p[1])
+
+
+## From the nearest point of the line between the two `ends` to `at`.
+static func _from_line(at: Vector3, ends: Array) -> Vector3:
+	return at - Geometry3D.get_closest_point_to_segment(at, ends[0], ends[1])
+
+
+## Bone `b` moved to start at `from` and turned, the short way, so that `end` (in its own frame) lies toward `to`.
+static func _swung(b: Transform3D, end: Vector3, from: Vector3, to: Vector3) -> Transform3D:
+	var now := (b.basis * end).normalized()
+	return Transform3D(Basis(Quaternion(now, (to - from).normalized())) * b.basis, from)
 
 
 ## The axis of his knee on `side` ("_l", "_r") in his calf's own frame: across his shin and the way his toes point as he
@@ -928,6 +1225,7 @@ func _send(m: Man, dt: float, left: int) -> void:
 				b.seat = seat
 				ps.pin_joint_set_local_a(b.pin.get_rid(), seat)
 	_hold_joints(m)
+	_clasp(m)
 	m.stepped = true
 
 

@@ -38,6 +38,17 @@ const CLIP_PRESSED := 7
 const CASES := [["pass", 0.9, 5.0, 5.0], ["abreast", 1.25, 7.0, 7.0], ["head on", 0.0, 5.0, 5.0],
 	["shoulder", 0.3, 5.0, 5.0], ["standing", 0.1, 5.0, 0.0], ["pressed", 1.2, 5.0, 5.0],
 	["clip", 1.2, 5.6, 5.6], ["clip, pressed", 1.2, 5.6, 5.6]]
+## The man with the ball (_carry): another man this far (m) to his side, near him and then, at the hand the ball is over,
+## leaning on him; the pictures at
+## which he runs on (m/s) and at which his boot meets the ball, how many before that the kick starts, and how many after it
+## are watched. In KICK the ball is in both hands, then in the right one alone up to LET_GO s of the clip (kick_ball.json).
+const BESIDE := [1.2, -0.4]
+const RUN_ON := 24
+const RUN_PACE := 5.6
+const BOOT := 90
+const RUN_UP := 30
+const AFTER := 6
+const LET_GO := 0.957
 ## Leg joints: [the bone above, the bone below, the bone at its far end, deg a touch may bend or turn it off the clip any
 ## way (Oval3DBodies.BEND, and 15 for what the clip itself moves in the picture)]. A knee only bends: 15 deg round or past
 ## straight.
@@ -103,6 +114,9 @@ var _bent := {}
 var _wrung := {}
 var _ended := {}
 var _reach := {}
+## Per BESIDE, per picture with the ball his: how far (m) the ball is drawn from where each hand that has it on his clip has
+## it, how far from where his clip has the ball, and how far his hands are off his clip; and the same at his boot.
+var _held: Array = []
 ## Per DOING: his bodies as they were made, [his bone, one end, the other end] in the bone's own frame, and what they should
 ## be (_shapes); m from the far end of his hips' body to his chest as he does it; and per picture where his bones are drawn as the other man walks into him, from the spot he stands on.
 var _bodies := []
@@ -177,6 +191,23 @@ class Clip:
 		return out
 
 
+## His hands and the hold of the ball in them: where his clip has it (told by _carry), then where all of it is drawn.
+class Hands:
+	extends SkeletonModifier3D
+	var bones: PackedInt32Array
+	var clip: Array[Transform3D] = []
+
+	func _process_modification_with_delta(_delta: float) -> void:
+		clip = read()
+
+	func read() -> Array[Transform3D]:
+		var skel := get_skeleton()
+		var out: Array[Transform3D] = []
+		for b in bones:
+			out.append(skel.global_transform * skel.get_bone_global_pose(b))
+		return out
+
+
 func _initialize() -> void:
 	_run.call_deferred()
 
@@ -206,6 +237,13 @@ func _run() -> void:
 		_t("_test_a_push_moves_a_man_on_the_ball_once")
 	_t("_test_a_leg_is_drawn_where_the_engine_has_it")
 	_t("_test_a_knee_goes_through_straight_smoothly")
+	# (After the crashes, which then start the same whatever is done with the ball, and before other men take these men's places.)
+	for sign: float in [1.0, -1.0]:
+		_end = "home end" if sign > 0.0 else "ends changed"
+		_oval.set_ends(sign)
+		await _carry()
+		_t("_test_a_touched_man_keeps_the_ball_in_his_hands")
+		_t("_test_a_ball_out_of_a_moved_hand_meets_his_boot")
 	_end = "whatever he was doing"
 	await _meet()
 	_t("_test_his_bodies_are_his_own_size_whatever_he_was_doing")
@@ -389,6 +427,106 @@ func _play(sign: float) -> void:
 	_director.ball["mode"] = "loose"
 	for k in range(homes.size()):
 		(_oval.umpires[k]["node"] as Node3D).position = homes[k]
+
+
+## A man with the ball stands, runs on and kicks it, another man beside him all the way (BESIDE).
+func _carry() -> void:
+	_held.clear()
+	var i: int = _men[PASS][0]
+	var j: int = _men[PASS][1]
+	var skel: Skeleton3D = _oval.players[i]["skel"]
+	var hands := Hands.new()
+	hands.bones = PackedInt32Array([skel.find_bone("hand_l"), skel.find_bone("hand_r")])
+	skel.add_child(hands)
+	var whole := Clip.new()
+	whole.bones = PackedInt32Array(BONES.map(func(b): return skel.find_bone(b)))
+	whole.shapes = _shapes(skel)
+	skel.add_child(whole)
+	var contact := skel.get_node_or_null("BodiesDraw")
+	if contact != null:
+		skel.move_child(hands, contact.get_index())
+		skel.move_child(whole, contact.get_index())
+	var drawn := {}
+	var look := func():
+		drawn["hands"] = hands.read()
+		drawn["ball"] = _oval.ball.global_transform
+		drawn["at"] = whole.read()
+	skel.skeleton_updated.connect(look)
+	for side: float in BESIDE:
+		for k in range(_director.tokens.size()):
+			_put(k, Vector2(-60.0 + 6.0 * (k % 18), 45.0 + 6.0 * floorf(k / 18.0)), Vector2.ZERO)
+		_director.contacts.clear()
+		# (Out of the kick before this one first.)
+		_director.ball["mode"] = "loose"
+		for f in range(60):
+			await process_frame
+			_oval.sync(DT)
+		_director.ball["mode"] = "held"
+		_director.ball["holder"] = i
+		var at := Vector2(-30.0, 0.0)
+		var rows := []
+		for f in range(BOOT + AFTER):
+			var run := Vector2(RUN_PACE if f >= RUN_ON else 0.0, 0.0)
+			at += run * DT
+			_put(i, at, run)
+			_put(j, at + Vector2(0.0, side), run)
+			_director.ball["pos"] = at
+			if f == BOOT - RUN_UP:
+				_oval.anim._start_move(i, KICK, RUN_UP * DT, Vector2.INF, false)
+			elif f == BOOT:
+				_director.contacts.append({"who": i, "kind": &"kick", "at": at, "other": -1})
+			_oval.sync(DT)
+			var ball: Transform3D = _oval.ball.global_transform
+			var once: Dictionary = _oval.anim._once[i]
+			await process_frame
+			# (A new holder's ball is still on its way into his hands: Oval3D.GATHER_TIME.)
+			if f < 14 or hands.clip.is_empty() or not drawn.has("hands"):
+				continue
+			var kicking := not once.is_empty()
+			var falling := kicking and float(once["t"]) >= LET_GO
+			var row := {"off": 0.0, "moved": 0.0, "in": not falling, "kick": kicking, "boot": false,
+					"ball": (_oval.players[i]["node"] as Node3D).global_transform.affine_inverse() * (drawn["ball"] as Transform3D).origin,
+					"in him": _in_trunk(drawn["at"], (drawn["ball"] as Transform3D).origin) - maxf(_in_trunk(whole.at, ball.origin), 0.0),
+					"apart": 0.0 if kicking else _hands_apart(i)}
+			for k in range(2):
+				var clip: Transform3D = hands.clip[k]
+				var now: Transform3D = drawn["hands"][k]
+				row["moved"] = maxf(row["moved"], clip.origin.distance_to(now.origin))
+				if not falling and (k == 1 or not kicking):
+					row["off"] = maxf(row["off"], (now * clip.affine_inverse() * ball.origin).distance_to((drawn["ball"] as Transform3D).origin))
+			row["boot"] = falling and float(once["t"]) >= float(once["touch"]) - 0.001
+			rows.append(row)
+			if row["boot"]:
+				break
+		_held.append(rows)
+	skel.skeleton_updated.disconnect(look)
+	hands.queue_free()
+	whole.queue_free()
+	_director.ball["mode"] = "loose"
+	_director.contacts.clear()
+
+
+## m the ball at `ball` is in the trunk of the man whose bones are at `at`; below zero, it is that far clear.
+func _in_trunk(at: PackedVector3Array, ball: Vector3) -> float:
+	var worst := -INF
+	var all := _ends(at)
+	for b in range(_parts.size()):
+		if str(_parts[b][0]) in ["pelvis", "spine_03", "head"]:
+			var near := Geometry3D.get_closest_point_to_segment(ball, all[b][0], all[b][1])
+			worst = maxf(worst, float(all[b][2]) + _oval.BALL_R - near.distance_to(ball))
+	return worst
+
+
+## m between where the engine's push on man `i`'s left forearm takes the ball he holds and where that on his right does.
+func _hands_apart(i: int) -> float:
+	var man = _oval.bodies._rig[i]
+	if man == null or not man.touched:
+		return 0.0
+	var at := []
+	for part in ["lowerarm_l", "lowerarm_r"]:
+		var b = man.bodies[_parts.find(_parts.filter(func(p): return p[0] == part)[0])]
+		at.append(Transform3D(Basis(b.turned), b.here.origin + b.moved) * (_oval.ball.global_position - b.here.origin))
+	return (at[0] as Vector3).distance_to(at[1])
 
 
 ## The same man four times over, each on his own strip with another man beside him, and all four at something else as their
@@ -759,6 +897,7 @@ func _ends(at: PackedVector3Array) -> Array:
 	var out := []
 	for k in range(_parts.size()):
 		out.append([at[BONES.size() + 2 * k], at[BONES.size() + 2 * k + 1], _parts[k][2]])
+	# (His spine bends between his hips and his chest: the hips' part ends where his chest is.)
 	out[0][1] = at[BONES.find(str(_parts[0][1]))]
 	return out
 
@@ -1010,6 +1149,45 @@ func _test_back_on_the_clip_when_clear() -> void:
 		_check(clear > 20, "%s: they met and got clear of each other (%d pictures clear)" % [CASES[c][0], clear])
 		_check(worst < 0.005, "%s: a third of a second clear, each is back on his clip (%.1f cm off)"
 				% [CASES[c][0], worst * 100.0])
+
+
+## Someone leaning on the man with the ball moves his hands: the ball goes with them, in the hands his clip has it in, as he
+## stands, runs and starts his kick (23 Dec 2026: it was left where his clip had it, one hand up to 28 cm off it). Nobody
+## touching him, hands and ball are where his clip has them.
+func _test_a_touched_man_keeps_the_ball_in_his_hands() -> void:
+	for n in range(BESIDE.size()):
+		var held: Array = (_held[n] as Array).filter(func(row): return row["in"])
+		var worst := 0.0
+		var moved := 0.0
+		var apart := 0.0
+		var inside := 0.0
+		for row in held:
+			apart = maxf(apart, row["apart"])
+			inside = maxf(inside, row["in him"])
+			worst = maxf(worst, row["off"])
+			moved = maxf(moved, row["moved"])
+		_check(held.size() > 50 and held.any(func(row): return row["kick"]), "%.1f m beside him: he had the ball and began his kick (%d pictures)"
+				% [BESIDE[n], held.size()])
+		if n == 0:
+			_check(moved < 0.005 and worst < 0.005, "nobody touching him, hands and ball are on his clip (%.1f cm, %.1f cm off)"
+					% [moved * 100.0, worst * 100.0])
+		else:
+			_check(moved > 0.05, "leaned on, his hands are moved (%.1f cm)" % (moved * 100.0))
+			_check(worst < 0.02, "leaned on, the ball stays in the hands that have it (%.1f cm off)" % (worst * 100.0))
+			_check(apart < 0.12, "leaned on, a push on one hand takes the other with it (%.1f cm apart)" % (apart * 100.0))
+			_check(inside < 0.02, "leaned on, the ball is not pushed into his own chest (%.1f cm in)" % (inside * 100.0))
+
+
+## Let go out of a hand that had been moved, the ball starts its fall from that hand and is back on its way to his boot by
+## the time the boot is there: where and when he kicks it does not change.
+func _test_a_ball_out_of_a_moved_hand_meets_his_boot() -> void:
+	for n in range(BESIDE.size()):
+		var rows: Array = _held[n]
+		var last: Dictionary = rows.back()
+		_check(last["boot"], "%.1f m beside him: his boot met the ball" % BESIDE[n])
+		var off: float = (last["ball"] as Vector3).distance_to((_held[0] as Array).back()["ball"])
+		_check(off < 0.02, "%.1f m beside him: the ball is where his boot meets it with nobody on him (%.1f cm off)"
+				% [BESIDE[n], off * 100.0])
 
 
 ## His bodies are the man himself: each runs from its bone to the next one as he is made, whatever he was doing when somebody
