@@ -24,6 +24,7 @@ func run() -> void:
 	_t("_test_it_gets_there_then")
 	_t("_test_it_bounces_and_rolls")
 	_t("_test_it_skids_then_kicks_up")
+	_t("_test_the_grass_turns_it_over")
 	_t("_test_a_high_kick_hops_as_high_as_a_real_one")
 	_t("_test_its_bounces_can_be_read_ahead")
 	_t("_test_a_kick_nobody_takes_stops_where_the_play_has_it")
@@ -126,6 +127,46 @@ func _test_it_skids_then_kicks_up() -> void:
 		_check(spot < 1.2, "...and hardly hops on the spot (%.2f s)" % spot)
 	_check(skids >= 6 and kicked >= 4, "of 18 ways it lies, %d skid low and %d then kick up higher" % [skids, kicked])
 	_check(most > 0.45, "...up to a man's knee or hands (%.2f m; 0.6 on film)" % most)
+
+
+## The grass that slows it turns it over: it never slides on along the grass like a puck, nor hops on without turning
+## (critic of the films, 24 Dec 2026). On film one going on at 6.6 m/s tumbled at 32 rad/s.
+func _test_the_grass_turns_it_over() -> void:
+	# Pushed flat along the grass, not turning.
+	var pushed := BallPath.rolled(Vector2.ZERO, BallPath.BALL_R, Vector2(8, 0), 1.6)
+	var began := INF
+	for i in int(pushed.stops() / DT):
+		if _turning(pushed, i * DT) > 10.0:
+			began = i * DT
+			break
+	_check(began < 0.3, "pushed along the grass it is going over its ends after %.2f s" % began)
+	# Let go as the ball on film was, it comes off the grass tumbling as that one did.
+	for tilt in [-40, -30, 20, 30, 40]:
+		var a := deg_to_rad(tilt)
+		var p := BallPath.let_go(Vector2.ZERO, 0.85, Vector3(8.1, 0.0, 0.0), Vector3(cos(a), 0.0, sin(a)), BallPath.backspin(Vector2.RIGHT, 13.0))
+		var turns := p.turning(p.lands() + DT).length()
+		_check(turns > 18.0 and turns < 40.0, "let go at %d degrees it comes off the grass at %.0f rad/s (32 on film)" % [tilt, turns])
+	for high in [false, true]:
+		var longest: Array[float] = []
+		for n in 41:
+			var d := 30.0 + 0.5 * n
+			var p := BallPath.flown(Vector2.ZERO, 1.0, Vector2(d, 0), BallPath.BALL_R, BallPath.up_secs(d, 48.0) if high else BallPath.low_secs(d),
+					BallPath.backspin(Vector2.RIGHT))
+			var held := 0.0
+			var worst := 0.0
+			for i in range(ceili(p.lands() / DT), int(p.stops() / DT)):
+				var turns := _turning(p, i * DT)
+				held = held + DT if turns < 5.0 and p.pace(i * DT).length() > 1.5 else 0.0
+				worst = maxf(worst, held)
+			longest.append(worst)
+		longest.sort()
+		# (One in ten or so comes off its first bounce standing up and hardly turning, as real ones do.)
+		_check(longest[34] < 0.3, "%s kicks: five in six are never longer than %.2f s going on without turning over" % ["high" if high else "low", longest[34]])
+
+
+## How fast its long axis turns at `t`, rad/s.
+func _turning(p: BallPath, t: float) -> float:
+	return acos(clampf(absf(p.axis(t).dot(p.axis(t + DT))), 0.0, 1.0)) / DT
 
 
 ## A long ball on film landed on its end at 13.4 m/s and hopped about 1.5 m (docs/research/BALL_FLIGHT.md); the turf
@@ -297,12 +338,26 @@ func _test_drawn(which: String) -> void:
 	s.oval.set_process(false)
 	var m := {"was": Vector3.INF, "step": Vector3.INF, "leap": 0.0, "low": INF, "turn": 0.0, "n": 0, "axis": Vector3.ZERO, "off": 0.0, "rush": 0.0}
 	var fly := false
+	var taken := -1.0
+	var off := 0.0
 	for f in 3000:
 		await tree.process_frame
 		s.step(DT)
 		var b: Dictionary = s.director.ball
 		var at: Vector3 = s.oval.ball.position
 		var axis: Vector3 = s.oval.ball.quaternion * Vector3.BACK
+		if s._put and fly and int(b["holder"]) >= 0 and which in ["bullet", "lead"]:
+			# Taken: it goes with his hands from there (it hung in the air as he drew them down, 24 Dec 2026).
+			var skel: Skeleton3D = s.oval.players[int(b["holder"])]["skel"]
+			var hands := skel.global_transform * ((skel.get_bone_global_pose(skel.find_bone("hand_l")).origin
+					+ skel.get_bone_global_pose(skel.find_bone("hand_r")).origin) * 0.5)
+			if taken < 0.0:
+				taken = 0.0
+			taken += DT
+			off = maxf(off, s.oval.ball.global_position.distance_to(hands))
+			if taken > 0.4:
+				break
+			continue
 		if s._put and b["mode"] == "flight":
 			fly = true
 		elif fly and not b["mode"] in ["flight", "loose"]:
@@ -330,6 +385,8 @@ func _test_drawn(which: String) -> void:
 	_check(m["off"] < 0.05, "%s: ...on the match's own line (%.2f m off)" % [which, m["off"]])
 	# (Aimed over his head and taken on his chest, it was pulled down to his hands at 2.3 times its pace, 24 Dec 2026.)
 	_check(m["rush"] < 1.5, "%s: ...and into his hands at its own pace (%.2f times it at the most)" % [which, m["rush"]])
+	if taken >= 0.0:
+		_check(off < 0.25, "%s: ...and stays in them (%.2f m from the middle of his wrists at the most)" % [which, off])
 	s.oval.queue_free()
 
 

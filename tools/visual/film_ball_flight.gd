@@ -4,7 +4,7 @@ extends SceneTree
 ##         [--from S] [--to S] [--rate 60|30] [--size WxH] [--ground NAME] [--eye X,Y,Z,X,Y,Z,FOV] [--close X,Y,Z]
 ## Headless, or without --out, it only prints. Pictures go to DIR/<kick>_<view>_NNNN.jpg, 60 a second of play, and an AT
 ## line says where the ball is in each and how many pixels a metre is there:
-##   side   square on to the kick from the ground's near side, the whole of its flight, bounce and roll in the picture
+##   side   square on to the kick from the near side, inside the fence, the whole of its flight, bounce and roll in the picture
 ##   close  on the ball all the way with a long lens, from one spot on the near side of where it comes down
 ##   game   the match's own coverage (Oval3DBroadcast)
 ## --eye, --close: where the side view stands, looks and how wide, and where the close one stands, as the EYE and CLOSE
@@ -149,10 +149,17 @@ func _side_eye(way: Array[Vector3], size: Vector2i) -> Array:
 	if across.z < 0.0:
 		across = -across
 	var wide := maxf(on.length() + 2.0 * ROOM, (top + 3.0) * size.x / size.y)
-	var fov := 32.0
-	var back := wide * 0.5 / (tan(deg_to_rad(fov * 0.5)) * size.x / size.y)
+	var back := wide * 0.5 / (tan(deg_to_rad(32.0 * 0.5)) * size.x / size.y)
+	# On the ground, never in the stands behind it (their backs hid a whole shot at goal, 24 Dec 2026): nearer and wider.
+	while back > 10.0 and _outside(mid + across * back):
+		back -= 1.0
+	var fov := rad_to_deg(2.0 * atan(wide * 0.5 / back * size.y / size.x))
 	var look := mid + Vector3.UP * wide * 0.5 * size.y / size.x * 0.8
 	return [mid + across * back + Vector3.UP * 5.0, look, fov]
+
+
+func _outside(p: Vector3) -> bool:
+	return Vector2(p.x, p.z).length() > GroundModels.signs_r(atan2(p.z, p.x)) - 2.0
 
 
 func _opt(args: PackedStringArray, name: String, other: String) -> String:

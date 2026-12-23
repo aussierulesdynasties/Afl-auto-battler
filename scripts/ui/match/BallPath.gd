@@ -252,6 +252,7 @@ static func rolled(from: Vector2, h0: float, to: Vector2, secs := 0.0, axis := V
 	var p := _going(b, start, best, spin, axis, 0.0, false)
 	if start.z < ON_GRASS and best.z == 0.0:
 		b.roll(from, Vector2(best.x, best.y))
+		b.turned_over()
 	p._fit_to(from, to)
 	return p
 
@@ -331,7 +332,7 @@ func _fit_to(from: Vector2, to: Vector2) -> void:
 func _keep() -> void:
 	var z := _ball.pos.z
 	var lift := BALL_R
-	if z < NEAR_GRASS and _ball.mode != BrainBall.Mode.LOOSE:
+	if z < NEAR_GRASS and not _ball.rolls():
 		lift = lerpf(_ball.middle_height(rad_to_deg(asin(clampf(absf(_ball.axis.z), 0.0, 1.0)))), BALL_R, z / NEAR_GRASS)
 	_at.append(Vector3(_ball.pos.x, _ball.pos.y, z + lift))
 	_axes.append(_ball.axis)
@@ -349,7 +350,7 @@ func _follow(t: float) -> void:
 		if _ball.landings > landings:
 			_hits.append(_at.size() - 1)
 			_lands = minf(_lands, now)
-		if _ball.mode == BrainBall.Mode.LOOSE and _rolls == INF:
+		if _ball.rolls() and _rolls == INF:
 			_rolls = now
 		if (_ball.mode == BrainBall.Mode.LOOSE and _ball.vel == Vector3.ZERO) or now > LONGEST or not _ball.problems.is_empty():
 			_stops = now

@@ -95,10 +95,15 @@ measured them (0.36 to 0.45 of the speed down goes sideways from 20 to 45 degree
 | Goes on at | 6.6 m/s | 5.2 m/s | 6.4 m/s |
 | Then | hugs the grass, an end digs in, up to 0.6 m | each hop lower than the last | hugs the grass, then kicks up by how it lies |
 
-Each hop after the first costs it 6.3 m/s for every second of it, as rolling does (director, 9 December), off its turning by
-the same share. It still kicks off to the side as Cross's did, or a high ball would end up hopping on the one spot.
+Each hop after the first costs it 6.3 m/s for every second of it, as rolling does (director, 9 December). It still kicks off
+to the side as Cross's did, or a high ball would end up hopping on the one spot.
 On the film the ball lost about 3.4 m/s a second between its first bounce and the kick-up, so 6.3 may stop a ball short. One
 ball is not enough to say.
+
+The grass that slows it turns it over. That pull is at the grass, under the ball's middle, so it turns the ball over its front
+as well: a ball that comes down flat skids for about 0.2 s, then goes over its end and tumbles on. Up to 4.85 rad/s for each
+m/s, as Akermanis's did (32 at 6.6). Let go as his was, ours comes off the grass at 21 to 31. Before this, the critic of the
+films saw one slide 9 m like a puck, and hops at 5 m/s that hardly turned.
 
 What a kick nobody touches does now (a drop punt landing on flat grass; which way it bounces depends on how it lies):
 
@@ -106,10 +111,10 @@ What a kick nobody touches does now (a drop punt landing on flat grass; which wa
 |---|---|---|---|---|
 | Low, 20 m | 1.2 s | 11 m/s | 0.8 m | 12 m on |
 | Low, 30 m | 1.7 s | 11 m/s | 0.7 m | 11 m on |
-| Low, 40 m | 2.3 s | 10 m/s | 0.8 m | 10 m on |
+| Low, 40 m | 2.2 s | 10 m/s | 0.8 m | 10 m on |
 | High, 30 m | 2.8 s | 3 m/s | 1.6 m | 5 m on |
 | High, 40 m | 3.3 s | 3 m/s | 0.9 m | 3 m on |
-| High, 46 m | 3.6 s | 7 m/s | 1.2 m | 6 m on |
+| High, 46 m | 3.6 s | 7 m/s | 1.1 m | 6 m on |
 
 Over 81 lengths from 30 to 50 m, the first hop off a high kick is most often 1.1 m (0.7 to 1.7 for eight in ten, 2.0 at
 most); off a low one 0.7 m. Before the fast landing was counted, high kicks hopped 3.6 m, and none as low as Port's.
@@ -148,6 +153,8 @@ The ball comes back off the ring of signs, which stands a metre in front of the 
 the traced fence where there is one). Over their top (0.9 m) it is in the crowd and drops.
 
 ## Filming it
+
+The side view stands inside the fence: a kick at goal filmed from its usual distance was hidden behind a grandstand.
 
 At 30 pictures a second and the match's pace (1.65 times real) a ball turning at 26 rad/s goes round 82 degrees between pictures.
 An oval is the same both ends, so every second picture looks alike and a tumbling ball seems to slide on its side. Film it at 60.

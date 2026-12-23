@@ -262,7 +262,7 @@ var _line_u := 0.0
 var _carrier := -1
 ## The ball was drawn in a man's hands last frame.
 var _in_hands := false         # the ball was drawn in a man's hands last frame
-## Whose hands the ball last went to (-1 when nobody's), where it was when they did, and the
+## Whose hands the ball last went to (-1 when nobody's), how far off them it was when they did, and the
 ## seconds since: it travels into a new holder's hands over GATHER_TIME instead of appearing there
 ## (director 2026-12-04: "Yes, 6-frame gather"; it jumped 1.6 m from the man he pressured to his
 ## hands in one frame).
@@ -281,7 +281,6 @@ const GATHER_TIME := 0.2
 ## The man a handball is going to, or has just reached (-1 when nobody): until his hands are out for it the ball
 ## stays at his front. It flies to the middle of him, and between two hanging hands is inside him too.
 var _meeting := -1
-var _meeting_at := Vector3.ZERO   # where that man was last frame
 ## How far (m) the ball's middle keeps from his spine then: the front of him, and half the ball.
 const MEET_CLEAR := 0.27
 ## His hands are on it once his wrists are this near each other (m), a ball between them: from then it eases, over
@@ -528,7 +527,6 @@ func sync(dt: float) -> void:
 		var held := ball.global_position
 		_gather(holder, was, turn, dt)
 		if holder == _meeting:
-			_meeting_at = (players[holder]["node"] as Node3D).global_position
 			var at_him := ball.global_position
 			if _gather_t < 0.0 and _hands_apart(players[holder]) < MEET_HANDS or _meet_clear < MEET_CLEAR:
 				_meet_clear = maxf(0.0, _meet_clear - MEET_CLEAR * dt / MEET_LET)
@@ -611,7 +609,6 @@ func sync(dt: float) -> void:
 		_meeting = int(director.ball.get("hand_to", -1)) if mode == "flight" else -1
 		if _meeting >= 0 and _meeting < players.size():
 			_meet_clear = MEET_CLEAR
-			_meeting_at = (players[_meeting]["node"] as Node3D).global_position
 			to = to_local(_clear_of(players[_meeting], to_global(to), ball.global_position, dt))
 		var turned := false
 		if _filmed and mode == "loose":
@@ -915,24 +912,22 @@ func _in_his_hands(i: int, held: Vector3, dt: float) -> void:
 
 
 ## A new holder's ball travels from where it was into his hands over GATHER_TIME (eased in and
-## out), turning into them on the way, and follows his hands as they move; a holder it is already with
-## keeps it where his hands are. `was` and `turn`: where it was and how it lay the frame before.
+## out), turning into them on the way, and goes with his hands all that time: left where it met them, it hung in the air
+## over a marker's hands as he drew them down to his belt (24 Dec 2026). A holder it is already with keeps it where his
+## hands are. `was` and `turn`: where it was and how it lay the frame before.
 func _gather(holder: int, was: Vector3, turn: Quaternion, dt: float) -> void:
 	if holder != _gather_who:
 		_gather_who = holder
-		_gather_from = was
+		_gather_from = was - ball.global_position
 		_gather_turn = turn
 		# (The turn take's hands meet the ball where it comes down: nothing to make up.)
 		_gather_t = 0.0 if was.distance_to(ball.global_position) > 0.05 and not anim.turning(holder) and not anim.taking(holder) else -1.0
 	if _gather_t < 0.0:
 		return
 	_gather_t += dt
-	if holder == _meeting:
-		# He takes a handball on the run: it comes along with him. Left behind where it met him, it came into his
-		# hands from half a metre behind his back.
-		_gather_from += (players[holder]["node"] as Node3D).global_position - _meeting_at
 	var w := smoothstep(0.0, GATHER_TIME, _gather_t)
-	ball.global_position = _gather_from.lerp(ball.global_position, w)
+	ball.global_position += _gather_from * (1.0 - w)
+	ball.global_position.y = maxf(ball.global_position.y, minf(BALL_R, was.y))
 	ball.quaternion = _gather_turn.slerp(ball.quaternion, w)
 	if w >= 1.0:
 		_gather_t = -1.0
