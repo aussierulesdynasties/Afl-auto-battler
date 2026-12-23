@@ -331,7 +331,7 @@ void fragment() {
 		out_n *= dot(out_n, to_glass) > 0.0 ? -1.0 : 1.0;
 		// no two panes hang quite alike, so the mirrored grass breaks from pane to pane (the December 2025 photo)
 		vec2 hang = fract(sin(vec2(floor(UV.x) + 3.1, floor(UV.x) + 7.7) * vec2(12.9898, 78.233)) * 43758.5453) - 0.5;
-		out_n = normalize(out_n + vec3(0.0, 0.010 * hang.x - mix(field_glass_lean.x, field_glass_lean.y, step(field_glass_lean.z, wp.y)), 0.0)
+		out_n = normalize(out_n + vec3(0.0, 0.006 * hang.x - mix(field_glass_lean.x, field_glass_lean.y, step(field_glass_lean.z, wp.y)), 0.0)
 				+ cross(out_n, vec3(0.0, 1.0, 0.0)) * 0.05 * hang.y);
 		vec3 down = reflect(to_glass, out_n);
 		vec2 lands = wp.xz + down.xz * wp.y / max(-down.y, 0.001);
@@ -341,6 +341,7 @@ void fragment() {
 		vec2 cut = smoothstep(-0.35, 0.35, sin(band * PI)) - 0.5;
 		float mown = 1.0 + 0.3 * (cut.x + cut.y) / (1.0 + 2.0 * max(fwidth(band.x), fwidth(band.y)));
 		float mirrored_field = on_grass * (1.0 - oval_night);
+		mown *= mix(1.0, 0.6, wet);   // the rain's duller grass
 		EMISSION = mix(EMISSION, field_glass * mown * (1.0 - 0.4 * smoothstep(0.022, 0.036, a.g)), mirrored_field);   // the mullions darker
 		ALBEDO *= 1.0 - mirrored_field;
 		SPECULAR *= 1.0 - mirrored_field;
