@@ -410,6 +410,10 @@ func _wrap_told(column: Control, title: String) -> VBoxContainer:
 	return v
 
 
+## The least a man's row is tall on the wrap: as tall as one whose name opens his profile.
+const WRAP_ROW := 26
+
+
 ## The men who came or went (`title` "In" or "Out"): each one's name in the colours of the club
 ## he is at now, a tap opening his profile, and how beside it. Rows are named `prefix` and
 ## their place in `rows`.
@@ -433,6 +437,7 @@ func _wrap_men(title: String, rows: Array, prefix: String) -> Control:
 		var name := str(r["name"])
 		var row := UiKit.hbox(UiKit.Space.PAD)
 		row.name = "%s_%d" % [prefix, i]
+		row.custom_minimum_size.y = UiKit.px(WRAP_ROW)
 		# He is known by his id, so a name two players share wears the right club (row 235).
 		var who := NameInk.label(name, {name: ids[id], "#" + name: id} if str(ids[id]) != "" else {}, UiKit.BODY, UiKit.TEXT, true)
 		who.custom_minimum_size.x = widest
@@ -441,6 +446,7 @@ func _wrap_men(title: String, rows: Array, prefix: String) -> Control:
 		var how := str(r["how"])
 		var said := NameInk.label(_opened(how), _club_names(), UiKit.BODY, UiKit.TEXT)
 		said.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		said.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 		row.add_child(said)
 		v.add_child(row)
 	return v
@@ -1636,7 +1642,7 @@ func _week_section(season: Season) -> Control:
 	var jobs := _week_jobs_card()
 	var listed := one_view and jobs != null
 	var hearing := not GameState.pending_mro_challenges().is_empty() and not listed
-	var offers: Control = _approach_cards() if not one_view else (null if listed else _offers_line())
+	var offers: Control = null if one_view else _approach_cards()
 	if one_view:
 		var settled := _offers_settled()
 		if settled != null:
@@ -2244,21 +2250,24 @@ func _milestone_card() -> VBoxContainer:
 ## routine jobs, each one tap from its screen and ticked when done. null with
 ## no jobs (the season is over).
 func _week_jobs_card() -> Control:
-	var items := WeekChecklist.items(GameState)
+	var one_view := _one_view()
+	# A season that is over has no week's list; seen in one view, what it still asks is told the
+	# same way.
+	var closing := one_view and GameState.season.is_season_over()
+	var items := _still_asked() if closing else WeekChecklist.items(GameState)
 	var call := WeekChecklist.big_call(GameState)
-	if items.is_empty() and call.is_empty():
+	# Seen in one view the offers to our coaches are one job: the big call when that is what it is,
+	# else a row of its own.
+	var offers := _offers_open() if one_view else []
+	if items.is_empty() and call.is_empty() and offers.is_empty():
 		return null
 	var panel := UiKit.vbox(UiKit.Space.TIGHT)
 	panel.name = "WeekJobs"
-	var left := WeekChecklist.left(GameState)
-	# Seen in one view the offers to our coaches are one job: the big call when that is what it is,
-	# else a row of its own.
-	var one_view := _one_view()
-	var offers := _offers_open() if one_view else []
+	var left := WeekChecklist.left(GameState) + (items.size() if closing else 0)
 	var led := not offers.is_empty() and str(call.get("kind", "")) == "approach" and not bool(call.get("done", false))
 	if not offers.is_empty() and not led:
 		left += 1
-	var head := UiKit.section("This week" if left == 0 else "This week  ·  %d to do" % left)
+	var head := UiKit.section("This week" if left == 0 else "Still to do" if closing else "This week  ·  %d to do" % left)
 	head.name = "WeekJobsHead"
 	panel.add_child(head)
 	var v := UiKit.vbox(UiKit.Space.TIGHT)
@@ -2292,6 +2301,18 @@ func _week_jobs_card() -> Control:
 		pair.add_child(row)
 		pair = null
 	return panel
+
+
+## What a season that is over still asks of the coach, as the week's jobs are ([{key, text, done,
+## route}], WeekChecklist.items): a place on his staff to fill, and a hearing to decide.
+func _still_asked() -> Array:
+	var out := []
+	if _job_note("coaching") != "":
+		out.append({"key": "coaching", "text": WeekChecklist.coaching_words(GameState.staff_vacancies.size()), "done": false,
+				"route": "staff"})
+	if not GameState.pending_mro_challenges().is_empty():
+		out.append({"key": "tribunal", "text": WeekChecklist.TRIBUNAL, "done": false, "route": ""})
+	return out
 
 
 ## The least a row that opens something is tall in one view, where a mouse picks it. At the bigger
@@ -2788,15 +2809,6 @@ func _offers_said(open: Array) -> String:
 	return "Answer %s's approach for our %s" % [GameDB.club_name(str(a["club"])), CoachMarket._job_word(str(a["from_job"]))]
 
 
-## The same as a line, once the season is over and there is no list of jobs; null with none open.
-func _offers_line() -> Control:
-	var open := _offers_open()
-	if open.is_empty():
-		return null
-	return _ask_line("OffersLine", _offers_said(open), UiKit.club_ink(str(GameState.coach_approaches[open[0]]["club"]), UiKit.PANEL_ALT),
-			_open_offer_sheet.bind(open[0]))
-
-
 ## What came of the offers already answered, or null.
 func _offers_settled() -> Control:
 	var v := UiKit.vbox(UiKit.Space.CLOSE)
@@ -3140,8 +3152,10 @@ func _week_without_us(season: Season) -> Control:
 				_where(next), false, false, _board_rows(opp).slice(0, NEXT_ROWS)))
 		_said_on_poster = true
 		return v
-	var played := season.finals_week_matches().filter(func(m): return m["home"] != "" and m["away"] != "")
-	if season.is_season_over() or played.is_empty():
+	# A season that is over has no week of finals to show (its finals may keep nothing but that).
+	var played := [] if season.is_season_over() else season.finals_week_matches().filter(
+			func(m): return m["home"] != "" and m["away"] != "")
+	if played.is_empty():
 		v.free()
 		return null
 	v.add_child(UiKit.section_row("This week's finals", ""))

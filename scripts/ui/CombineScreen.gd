@@ -286,7 +286,7 @@ func _count_line() -> Label:
 
 ## What testing isn't.
 func _caveat() -> Label:
-	var note := UiKit.lbl(CAVEAT, UiKit.SECONDARY, UiKit.MUTED)
+	var note := Parts.sentence(CAVEAT, UiKit.SECONDARY, UiKit.MUTED)
 	note.name = "CombineCaveat"
 	return note
 
@@ -411,7 +411,7 @@ func _turned_head(r: Dictionary) -> UiParts.RowButton:
 	b.row.add_child(who)
 	who.add_child(_name_row(p))
 	who.add_child(_kind_row(p))
-	who.add_child(UiKit.lbl(Combine.top_ten_words(r["tests"]), UiKit.SECONDARY, UiKit.TEXT))
+	who.add_child(Parts.sentence(Combine.top_ten_words(r["tests"])))
 	_ignore_mouse(who)
 	return b
 
@@ -444,7 +444,7 @@ func _headline(t: Array) -> VBoxContainer:
 	var head := UiKit.section_link(str(t[1]), "All results ›", "AllResults_" + key)
 	head.pressed.connect(_open_view.bind(key), CONNECT_DEFERRED)
 	v.add_child(head)
-	v.add_child(UiKit.lbl(str(t[4]), UiKit.SECONDARY, UiKit.MUTED))
+	v.add_child(Parts.sentence(str(t[4]), UiKit.SECONDARY, UiKit.MUTED))
 	v.add_child(UiKit.spacer(UiKit.Space.CLOSE))
 	if rows.is_empty():
 		v.add_child(UiKit.lbl("Nobody tested.", UiKit.SECONDARY, UiKit.TEXT))
@@ -492,7 +492,7 @@ func _test_board(key: String) -> void:
 	var t := Combine.test(key)
 	var head := UiKit.vbox(0)
 	head.add_child(_test_name(t, "CombineTest"))
-	head.add_child(UiKit.lbl(str(t[4]), UiKit.SECONDARY, UiKit.MUTED))
+	head.add_child(Parts.sentence(str(t[4]), UiKit.SECONDARY, UiKit.MUTED))
 	_body.add_child(head)
 	if not (_ranked[key] as Array).is_empty():
 		_body.add_child(_crowd(key, 44.0, true))
@@ -768,7 +768,7 @@ func _test_pc(t: Array, fit: Array, best: String, voice: Parts.Voice) -> PanelCo
 	var head := UiKit.vbox(0)
 	head.add_child(_test_name(t, "TestName"))
 	if int(fit[3]) > 0:
-		var says := UiKit.lbl(str(t[4]), int(fit[3]), UiKit.MUTED)
+		var says := Parts.sentence(str(t[4]), int(fit[3]), UiKit.MUTED)
 		says.name = "TestSays"
 		head.add_child(says)
 	v.add_child(head)
@@ -823,7 +823,7 @@ func _test_board_pc(key: String) -> void:
 	left.size_flags_stretch_ratio = 1.5
 	head.add_child(left)
 	left.add_child(_test_name(t, "CombineTest"))
-	left.add_child(UiKit.lbl(str(t[4]), UiKit.SECONDARY, UiKit.MUTED))
+	left.add_child(Parts.sentence(str(t[4]), UiKit.SECONDARY, UiKit.MUTED))
 	left.add_child(UiKit.spacer(UiKit.GAP))
 	var filters := _places(40.0)
 	for b in filters.get_children():

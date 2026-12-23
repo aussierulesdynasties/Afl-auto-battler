@@ -703,7 +703,7 @@ func _test_pick_order_and_untouchable_ui() -> void:
 	await _settle()
 	var line: Control = Hub.draft_pick_line(self, hub, true)
 	_check(line != null and (line as Label).text == _state.pick_order_line()
-			and (line as Label).text.begins_with("Your first pick today: No. "),
+			and (line as Label).text.begins_with("Our first pick today: No. "),
 			"In the last rounds the hub says where your first pick would fall: %s" % ((line as Label).text if line else "-"))
 	hub.queue_free()
 	await _settle()
@@ -844,7 +844,7 @@ func _test_full_list_before_and_during_draft() -> void:
 			_check(sheet != null, "The draft button first opens the list gate")
 			_check(_state.draft == null or not _state.draft.intake_mode, "The draft has not started yet")
 			var gate: Label = Sheets.draft_room_gate(self, hub, true)
-			_check(gate != null and gate.text == want_gate, "The gate says the rule: %s" % (gate.text if gate else "-"))
+			_check(_line_text(gate) == want_gate, "The gate says the rule: %s" % (gate.text if gate else "-"))
 			_check(Sheets.draft_spots_start(self, hub, true) == null, "The gate has no start button")
 			_check(Hub.event_sheet(self, hub, true) == null, "The gate is the only sheet open")
 			for bn in ["DraftRoomDelist", "DraftRoomTrade"]:
@@ -859,7 +859,7 @@ func _test_full_list_before_and_during_draft() -> void:
 			var left: Dictionary = _state.draft_list_spots()
 			var want := "%s %s will pass." % ["Pick" if (left["passing"] as Array).size() == 1 else "Picks",
 					load("res://scripts/sim/Draft.gd").picks_words(left["passing"])]
-			_check(passing != null and passing.text == want,
+			_check(_line_text(passing) == want,
 					"The sheet names the picks that will pass: %s" % (passing.text if passing else "-"))
 			var rule: Label = Sheets.draft_spots_rule(self, hub, true)
 			_check(rule != null and rule.text.contains("delisted before the draft starts"), "The sheet states the rule")
@@ -937,13 +937,12 @@ func _ink(c: Control) -> Color:
 	return c.get_theme_color("font_color")
 
 
-## The words of a line, whether a plain label or one with names in ink.
+## The words of a line, whether a plain label or one with names in ink. Words the page keeps
+## together on a line have no-break spaces: read as plain ones.
 func _line_text(c: Control) -> String:
 	if c == null:
 		return ""
-	if c.has_meta("plain"):
-		return str(c.get_meta("plain"))
-	return str(c.get("text"))
+	return str(c.get_meta("plain") if c.has_meta("plain") else c.get("text")).replace("\u00a0", " ")
 
 
 func _snapshot(ui: Control) -> Dictionary:
@@ -1142,7 +1141,7 @@ func _test_draft_night_screen(size: Vector2i) -> void:
 	var mine_no: int = draft.pick_index + 1
 	_check(status != null and status.text == "Pick %d: Fremantle" % mine_no,
 			"The board has Fremantle on the clock in words (%s: %s)" % [tag, status.text if status else "-"])
-	_check(yours != null and yours.is_visible_in_tree() and yours.text == "You're on the clock",
+	_check(yours != null and yours.is_visible_in_tree() and _line_text(yours) == "You're on the clock",
 			"The board shows your pick (%s: %s)" % [tag, yours.text if yours else "-"])
 	# A rivals' trade struck on the night takes a row of the strip like a pick.
 	var recent: Array = DraftBoard.recent_pick_rows(self, ui, true) \
@@ -1316,7 +1315,7 @@ func _test_draft_night_screen(size: Vector2i) -> void:
 		await Tap.tap(board)
 		await _settle()
 		_check(not ui.call("replaying") and status.text == "Pick %d: Fremantle" % next_mine
-				and yours.text == "You're on the clock",
+				and _line_text(yours) == "You're on the clock",
 				"A tap on the board finishes the replay: you are on the clock again (%s: %s)" % [tag, status.text])
 		picks_tab = DraftBoard.side_tab(self, "picks", ui, true) if size.x >= 760 else DraftBoard.tab(self, "picks", ui, true)
 		_check(picks_tab != null and picks_tab.text == "Picks (%d)" % (draft.pick_history.size() + draft.passed_picks.size()),

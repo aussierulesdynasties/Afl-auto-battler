@@ -696,10 +696,11 @@ static func _state(walk: SceneTree, who: String, how: String) -> void:
 ## off no match is played, and a page with one story in it says nothing about the usual week.
 static func _afl_news(walk: SceneTree, when: String) -> void:
 	var gs = walk.gs
+	var rating = load("res://scripts/sim/Rating.gd")
 	var men := {}
 	for code in ["GEE", "SYD", "BRL", "HAW", "FRE", "MEL"]:
 		var side: Array = (gs.season.lists[code] as Array).duplicate()
-		side.sort_custom(func(a, b): return int(a["overall"]) > int(b["overall"]))
+		side.sort_custom(func(a, b): return rating.ovr(a, 64) > rating.ovr(b, 64))
 		men[code] = side.map(func(p): return walk.db.player_display_name(p))
 	gs.add_news("injury", "%s (Brisbane Lions) is out for 4 weeks with a hamstring strain." % men["BRL"][1], when)
 	gs.add_news("mro", "%s (Hawthorn) has been suspended for 2 matches for rough conduct." % men["HAW"][2], when)

@@ -156,7 +156,11 @@ static func run(walk: SceneTree, state: String) -> void:
 									"Tutorials_" + ("on" if yes else "off"), "Controversies_" + ("on" if yes else "off"),
 									"Supplements_" + ("on" if yes else "off")]:
 								var b = m._content.find_child(n, true, false)
-								if b != null:
+								# Not one of a question this start does not ask.
+								var up = b
+								while up != null and up.visible and not str(up.name).begins_with("Step_"):
+									up = up.get_parent()
+								if b != null and str(up.name).begins_with("Step_"):
 									b.pressed.emit()
 							await _wait(walk, 3)
 							var past: float = m._content.get_combined_minimum_size().y - m._page.size.y

@@ -12214,12 +12214,12 @@ func pick_order_line() -> String:
 			if pick_owner_of(year, rnd, str(origin)) != my_club:
 				continue
 			var at := draft_spot(year, rnd, str(origin))
-			var lead := "Your first pick:" if season.is_regular_done() else "Your first pick today:"
+			var lead := "Our first pick:" if season.is_regular_done() else "Our first pick today:"
 			var line := "%s No. %d" % [lead, at]
 			if str(origin) != my_club:
 				line += ", %s" % CopyRules.possessive(GameDB.club_name(str(origin)))
 			return line + "."
-	return "You hold no pick in the first %d rounds of this draft." % trade_pick_rounds(year)
+	return "We hold no pick in the first %d rounds of this draft." % trade_pick_rounds(year)
 
 
 ## The last six home-and-away rounds show where the first pick falls (the
