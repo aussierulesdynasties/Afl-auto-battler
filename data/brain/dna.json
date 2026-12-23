@@ -109,7 +109,7 @@
 		},
 		"pulls": {
 			"Playmaker/runs on": {
-				"value": 1.077,
+				"value": 1.062,
 				"unit": "times its worth to a man without it",
 				"text": "How much more a Playmaker makes of running on with it, set so he does it 12 times for every 10 the same man would without it, in the same moments over 1,800 ball-ups of all 18 clubs.",
 				"src": [
@@ -190,9 +190,9 @@
 				"note": "Measured over 1,800 ball-ups, 200 in each of nine matches that take in all 18 clubs (seeds from 191000, a thousand on for each match), 23 Dec 2026: in 2,936 moments, 2,090 times with the pull and 1,779 without, 1.17 to 1. Without the pull he already gets 61 in 100 of them."
 			},
 			"Interceptor/reads the pass": {
-				"value": 1.38,
+				"value": 2.0,
 				"unit": "times its worth to a man without it",
-				"text": "How much more an Interceptor makes of leaving his own man to cut off the pass he reads, set so he does it 12 times for every 10 the same man would without it, in the same moments over 1,800 ball-ups of all 18 clubs.",
+				"text": "How much more an Interceptor makes of what cutting off the pass he reads would bring his side, never less of what leaving his own man costs it, set so he goes for it 12 times for every 10 the same man would without it, in the same moments over 1,800 ball-ups of all 18 clubs.",
 				"src": [
 					"DIR-2026-12-22-DNA-PULL",
 					"DIR-2026-12-21-DNA-TRIES"

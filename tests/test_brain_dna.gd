@@ -73,6 +73,7 @@ func run() -> void:
 	_t("_test_the_stronger_gives_less")
 	_t("_test_a_playmaker_shoots_when_the_goal_is_on")
 	_t("_test_the_ruck_looks_for_his_playmaker_first")
+	_t("_test_the_ruck_taps_past_nobody_and_keeps_to_his_call")
 	print(Ran.line("Brain DNA", self))
 
 
@@ -252,6 +253,52 @@ func _test_the_ruck_looks_for_his_playmaker_first() -> void:
 	_check(int(to_him["his DNA"]) > int(to_him["no DNA"]) and lost == 0, "he looks for his Playmaker first: %s, lost %d" % [str(to_him), lost])
 	_check(2 * int(to_him["a man on him"]) < int(to_him["his DNA"]), "with a man tight on him he goes to another: %s" % str(to_him))
 	_check(int(to_him["missed"]) == 3 * LOOKS, "missing the look he hits it to the Playmaker anyway: %s" % str(to_him))
+
+
+## A tap is no use to a man when one of theirs gets a hand to it on the way: with one of them stood under the path of the
+## tap he names first, the ruck does not name that man running that way (BrainPlayer._finds). And once he has called a man he
+## keeps to him while the tap still finds him, though another comes to be worth more: his mids go by his call.
+func _test_the_ruck_taps_past_nobody_and_keeps_to_his_call() -> void:
+	var away := _side("HAW", false)
+	var wing: int = 18 + BrainRules.SLOT_KEYS.find("WR")
+	var through := 0
+	var named := 0
+	var kept := 0
+	var tempted := 0
+	for slot in ["C", "IL", "IR"]:
+		var home := _side("GEE", true)
+		var k: int = BrainRules.SLOT_KEYS.find(slot)
+		for e in home:
+			(e["player"] as Dictionary).erase("dna")
+			if str((e["slot"] as Dictionary)["key"]) == slot and not bool(e.get("bench", false)):
+				e["player"]["dna"] = [{"dna": "Playmaker", "tier": "Bronze", "locked": true}]
+		for n in LOOKS:
+			var w = _world(home, away, n)
+			if w == null:
+				return
+			var ruck = w._minds[11]
+			ruck.dna_table().pulls["Playmaker/gets the tap"] = 1.0
+			ruck.think(11, w.view(11), w.ground, SURE)
+			var call := _call(w, 0)
+			var man := int(call.get("man", -1))
+			if man < 0:
+				continue
+			named += 1
+			var hit: float = ruck._hit_in(w.view(11))
+			var from: Vector2 = ruck._hit_from(w.view(11), hit)
+			var under := from.lerp(ruck._on_the_run(w.view(11), man, call["way"], hit + ruck._react), 0.6)
+			var again := _names(home, away, n, 1.0, func(other): other.men[wing]["move"].pos = under, SURE)
+			through += 1 if int(again["man"]) == man and (again["way"] as Vector2).is_equal_approx(call["way"]) else 0
+			# The Playmaker comes to be worth three times as much to him: named afresh, but not once another is called.
+			if man == k or int(_names(home, away, n, 3.0, Callable(), SURE)["man"]) != k:
+				continue
+			tempted += 1
+			ruck.dna_table().pulls["Playmaker/gets the tap"] = 3.0
+			w.steps += w.think_every
+			ruck.think(11, w.view(11), w.ground, SURE)
+			kept += 1 if int(_call(w, 0)["man"]) == man else 0
+	_check(named > LOOKS and through == 0, "one of theirs under the tap's path: of %d taps he still means %d for that man that way" % [named, through])
+	_check(tempted > 0 and kept == tempted, "of %d times another comes to be worth more, he keeps to the man he has called %d" % [tempted, kept])
 
 
 ## AC-2: Bontempelli, Legend Playmaker; Kicking 65, Handballing 60, Vision 81: on the move
