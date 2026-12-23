@@ -453,14 +453,10 @@ var _feet: Array = []
 ## A snap's boot met the ball since the last picture: {who, ago: director seconds since, pose: how he was then}.
 var strike := {}
 var _struck := false           # a filmed ball has just been kicked (struck)
-## Whether the last filmed ball kicked went off a left boot.
-var _struck_left := false
 ## The man whose clip still owes the ball its contact, or -1.
 var _launching := -1           # the man whose clip still owes the ball its contact (launch_pending)
 ## KICK_BALL's entries.
 var _kick_ball := {}
-## The last kick or handball was a kick, and the ball has yet to be sent on its way (off_boot).
-var _off_boot := false
 ## Clip to its clip_moments.json entry, plus what _read_moments measures.
 var _moments := {}             # clip -> clip_moments.json entry, plus what _read_moments measures
 var _turn_ball := {}           # the TURN_BALL entry: his ball in his hand through that take
@@ -1277,7 +1273,7 @@ func film_ball() -> Array:
 
 
 ## A film take has knocked the ball out: "t" clip s ago, going over the ground at "vel" and rising at "up" m/s; until it
-## has bounced and rolls, its middle is "h" m up ("h0" as it left his hands) and its long axis points along "axis"; the take plays "rate" times as
+## has bounced and rolls ("for" s), its middle is "h" m up ("h0" as it left his hands) and its long axis points along "axis"; the take plays "rate" times as
 ## fast. {} when none has (Oval3D.sync).
 func film_spill() -> Dictionary:
 	var pr := _spilling(true)
@@ -1296,6 +1292,7 @@ func film_spill() -> Dictionary:
 		var a1: Array = b["out_axis"][k + 1]
 		out["h"] = lerpf(high[k], high[k + 1], u - k)
 		out["h0"] = float(high[0])
+		out["for"] = float(high.size() - 1) / float(b["hz"])
 		out["axis"] = turn * Vector3(a0[0], a0[1], a0[2]).normalized().slerp(Vector3(a1[0], a1[1], a1[2]).normalized(), u - k)
 	return out
 
@@ -2525,8 +2522,6 @@ func event(i: int, kind: StringName, at: Vector2, other := -1) -> void:
 				"end": float(sc["end"]), "yaw": yaw, "at": spot, "off": here - fw * run - spot}
 		return
 	var o: Dictionary = _once[i]
-	if kind in [&"kick", &"handball"]:
-		_off_boot = kind == &"kick"
 	if kind in [&"kick", &"handball", &"mark"]:
 		if kind == &"mark" and str(o.get("anim", "")) == TURN_CLIP and str(o["how"]) == "handball":
 			return    # taken already, and turning with it
@@ -2662,13 +2657,6 @@ func _read_moments(p: Dictionary) -> void:
 	var film = load(KICK_BALL) if ResourceLoader.exists(KICK_BALL) else null
 	if film is JSON:
 		_kick_ball = (film as JSON).data
-
-
-## True once after a kick's ball leaves (not a handball's): it goes end over end (Oval3D.sync).
-func off_boot() -> bool:
-	var was := _off_boot
-	_off_boot = false
-	return was
 
 
 ## A row of a KICK_BALL entry at clip second `t`.
@@ -3264,7 +3252,6 @@ func _arrive(i: int, o: Dictionary) -> void:
 	o["arrived"] = true
 	if o.has("kick_at"):
 		_struck = true   # his boot is there already (_snap_time)
-		_struck_left = str(o["anim"]) == SNAP_LEFT
 		return
 	var to_go := float(o["touch"]) - float(o["t"])
 	if str(o["anim"]) == TURN_CLIP and str(o["how"]) == "mark":
@@ -3315,11 +3302,6 @@ func struck() -> bool:
 	var was := _struck
 	_struck = false
 	return was
-
-
-## Whether that filmed kick was off a left boot.
-func struck_left() -> bool:
-	return _struck_left
 
 
 ## The man launch_pending draws the ball for, -1 when none.
