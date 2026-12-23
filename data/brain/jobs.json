@@ -84,10 +84,6 @@
 				]
 			},
 			{
-				"text": "Where a ruck with no ruck role goes once the ball is past both rucks: no source found says.",
-				"gap": "S-ruck-next"
-			},
-			{
 				"text": "A ball-up or throw-in where he is his side's ruck: one nominated ruck a side.",
 				"src": [
 					"LAWS26",
@@ -195,7 +191,7 @@
 				]
 			},
 			{
-				"text": "Where and when a forward with no forward role leads after a centre tap: no source found says.",
+				"text": "Where and when a forward leads after a centre tap: no source found says.",
 				"gap": "F11"
 			}
 		],

@@ -13,9 +13,8 @@ extends RefCounted
 ## position's duties afresh.
 ##
 ## Where each job sends him:
-## - ruck: his contest moves him (BrainRuckContest). Once the ball has been hit,
-##   or is past both rucks, his role says what he does (below). One with no ruck
-##   role goes at it like a mid (a stand-in, gap S-ruck-next);
+## - ruck: his contest moves him (BrainRuckContest). Once the ball has been hit he plays as anyone would
+##   (below; DIR-2026-12-21-RUCK);
 ## - contest (the mids): at the throw he runs in to the 10 m circle's edge (a
 ##   stand-in: the laws let him in, no source says how far, gap S-mid-run-in), and
 ##   once the ball has been hit he goes at it: to where it will come down, and
@@ -28,8 +27,7 @@ extends RefCounted
 ## - man: goal side of his man, on the line to the middle of the goal he defends,
 ##   going with him as he runs (YC24, DIR-2026-12-11-MANFIRST), at the arm's reach
 ##   a back stands off him at the throw (DIR-2026-12-11-BACKS);
-## - lead: where and when a forward with no role of his own leads is not sourced (gap
-##   F11), so he holds his place and has no job;
+## - lead: where and when a forward leads is not sourced (gap F11), so he holds his place and has no job;
 ## - press: once the other side has the ball, one man goes straight at the man
 ##   with it (ABC15): of those who would, the one of his side who can get a hand on him soonest,
 ##   with him going on as he is going, each man judging it afresh as he thinks, a stand-in, as no
@@ -1406,7 +1404,7 @@ func _can_be_at(i: int, his: Vector2, off: Vector2, t: float) -> bool:
 	return _can_reach(i, his, off, _reach, t)
 
 
-## The job his position gives him now, if any, with why.
+## The job a back's, a wing's or a forward's position gives him now, if any, with why.
 func _take_job(view: BrainView, here: Vector2) -> void:
 	var theirs := _holding(view)
 	if theirs != 0:
@@ -1419,12 +1417,6 @@ func _take_job(view: BrainView, here: Vector2) -> void:
 	if _duties.has("man"):
 		job = "man"
 		why = "at a ball-up a back minds his man"
-	elif _duties.has("ruck"):
-		job = "contest" if _hit else "ruck"
-		why = "the ball is past him: he goes at it" if _hit else "his side's ruck"
-	elif _duties.has("contest") and _thrown:
-		job = "contest"
-		why = "the ball is thrown up"
 	elif _duties.has("wing_join") and _hit:
 		var near := _comes_down(view).y * here.y > 0.0
 		job = "wing_join" if near else "wing_hold"

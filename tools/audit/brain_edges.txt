@@ -1,1 +1,1 @@
-Contested Bull/feeds his playmaker=1.06,1.075;Contested Bull/goes in=1.4,1.48;Mobile Ruck/goes in=2.25,2.8;Playmaker/forward on the move=1.065,1.078;Playmaker/gets the tap=1.17,1.18,1.21;Playmaker/runs on=1.05,1.07;Two Way Runner/backs up=10,15;Two Way Runner/blocks=2.7,3.2
+Contested Bull/feeds his playmaker=1.055,1.067;Mobile Ruck/goes in=2.5,3;Playmaker/forward on the move=1.062,1.072;Playmaker/gets the tap=1.18,1.195;Playmaker/runs on=1.07,1.085;Two Way Runner/backs up=6,10;Two Way Runner/blocks=2.7,3
