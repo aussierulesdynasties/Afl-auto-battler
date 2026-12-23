@@ -1274,38 +1274,45 @@ func _test_a_tagger_is_with_his_man_as_he_takes_it() -> void:
 			var turn := Vector2(-side, -side * over)
 			var says := "%s's tagger, %s" % ["home" if side == 1 else "away", "tapped to his left" if over == 1 else "tapped to his right"]
 			for his: bool in [true, false]:
-				# Not to be his man's: the same tap, with his man 6 m the other side of him.
-				var w = _after_the_hit([[him, turn * (Vector2(5.7, -0.7) if his else Vector2(12.7, -0.7))], [me, turn * Vector2(6.7, -0.7)]])
-				if w == null:
+				var seen = _tapped_to_his_man(me, him, turn, his)
+				if seen == null:
 					return
-				w._minds[me]._his_man = him
-				w._minds[me].dna_table().tags[w._minds[me]._id] = w._minds[him]._id
-				w.men[him]["move"].set_velocity(turn * Vector2(-1.8, 0.1))
-				w.men[me]["move"].set_velocity(turn * Vector2(-2.2, 0.2))
-				var at := turn * Vector2(0.66, -0.35)
-				var goes := turn * Vector2(7.4, -2.0)
-				w.ball.launch(Vector3(at.x, at.y, 3.25), Vector3(goes.x, goes.y, -2.4))
-				var first: Dictionary = w._minds[me].think(me, w.view(me), w.ground, null)
+				var first: Dictionary = seen._minds[me].think(me, seen.view(me), seen.ground, null)
 				_check(str(first["job"]) == ("tag" if his else "contest"), "%s, %s to have it first: \"%s\" (%s)" % [
 						says, "his man" if his else "his man not", first["job"], first["why"]])
-				if not his:
-					continue
-				var runs := PlanMind.new()
-				runs.targets[him] = turn * Vector2(5.2, -40.0)
-				w._minds[him] = runs
-				var got := -1
-				for n in 80:
-					w.step()
-					if got < 0 and int(w.ball.mode) == bb.Mode.HELD:
-						got = n
-					if got >= 0 and n == got + w.react_steps:
-						break
-				_check(w.ok() and got >= 0 and w.happenings.any(func(h): return h["kind"] == "gather" and int(h["i"]) == him),
-						"%s: his man takes it on the run: %s" % [says, _said(w)])
-				off.append(w._pos(me).distance_to(w._pos(him)))
+			var w = _tapped_to_his_man(me, him, turn, true)
+			var runs := PlanMind.new()
+			runs.targets[him] = turn * Vector2(5.2, -40.0)
+			w._minds[him] = runs
+			var got := -1
+			for n in 80:
+				w.step()
+				if got < 0 and int(w.ball.mode) == bb.Mode.HELD:
+					got = n
+				if got >= 0 and n == got + w.react_steps:
+					break
+			_check(w.ok() and got >= 0 and w.happenings.any(func(h): return h["kind"] == "gather" and int(h["i"]) == him),
+					"%s: his man takes it on the run: %s" % [says, _said(w)])
+			off.append(w._pos(me).distance_to(w._pos(him)))
 	off.sort()
 	print("  a tagger a metre behind his man as it is tapped across him: 0.7 s after he has it, %s m off him" % str(off))
 	_check(off.size() == 4 and off[-1] < 2.0, "he goes with him: %s m off him" % str(off))
+
+
+## The film's own moment (Sydney v Melbourne, seed 47148): `him` jogging in, `me` set to tag him a metre behind, and the
+## tap on its way across them. `his` false: his man is 6 m the other side of him, so not the one to have it first.
+func _tapped_to_his_man(me: int, him: int, turn: Vector2, his: bool):
+	var w = _after_the_hit([[him, turn * (Vector2(5.7, -0.7) if his else Vector2(12.7, -0.7))], [me, turn * Vector2(6.7, -0.7)]])
+	if w == null:
+		return null
+	w._minds[me]._his_man = him
+	w._minds[me].dna_table().tags[w._minds[me]._id] = w._minds[him]._id
+	w.men[him]["move"].set_velocity(turn * Vector2(-1.8, 0.1))
+	w.men[me]["move"].set_velocity(turn * Vector2(-2.2, 0.2))
+	var at := turn * Vector2(0.66, -0.35)
+	var goes := turn * Vector2(7.4, -2.0)
+	w.ball.launch(Vector3(at.x, at.y, 3.25), Vector3(goes.x, goes.y, -2.4))
+	return w
 
 
 ## A world after the hit with the men in `there` ([man, place]) standing where it says and

@@ -92,9 +92,9 @@ extends RefCounted
 ## can miss the men in the clear: then he weighs only what he saw, and the only kick he sees is
 ## the blaze straight at goal (DIR-2026-12-13-KICK).
 ## Running on, he bounces it when the Laws ask him to (Law 18.13(c), DIR-2026-12-22-REAL-RULES:
-## "people have to bounce every so often"), as late as they and his next look round let him, or
-## now when that is worth more: with a man coming, better now than under his hands. Until it is back
-## in his hands he runs on where he was going.
+## "people have to bounce every so often"), as late as they and his next look round let him; or now,
+## when a man would otherwise get to him with it out of his hands and that is worth more. Until it is
+## back in his hands he runs on where he was going.
 ## A Playmaker makes more of running on and of sending it forward on the move ("bursts away
 ## either by hand or foot or with run and carry"); a Contested Bull of the handball to his
 ## playmaker ("handball to the playmaker (daicos)", MIDROLES). With no room to run his run is
