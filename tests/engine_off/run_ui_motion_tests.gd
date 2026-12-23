@@ -379,7 +379,8 @@ func _test_result_sheet_win() -> void:
 			"Win: every line of text on the sheet is fully opaque at frame 0")
 	var best: Button = Hub.my_best(self, hub, true) as Button
 	_check(best != null and best.size.y >= 44.0, "Your best player is a row a thumb can open")
-	_check(Hub.bar_fade(self, hub, true) != null, "The results list fades out above Continue, so no row is sliced by the button")
+	_check(Hub.soft_foot(Hub.results_list(self, hub, true)) >= 0.0,
+			"The results stand on a page whose lines ease out above Continue, so no row is sliced by the button")
 	await create_timer(1.2).timeout
 	_check(_feel.moved.has("sheet_in") and _feel.moved.has("land") and not _feel.moved.has("stagger") and not _feel.moved.has("reveal"),
 			"Win: Feel.moved shows sheet_in and land, no stagger, no reveal (%s)" % str(_feel.moved))
@@ -617,31 +618,29 @@ func _test_round_list() -> void:
 	_check(wide_card < 200.0, "A club's score is within its own small card (%.0f px wide)" % wide_card)
 	# The whole round is on the phone at once: nothing under Continue, so nothing faded.
 	var sc := list.get_parent().get_parent() as ScrollContainer
-	var fade: Control = Hub.bar_fade(self, sheet, true)
 	var last_row: Control = Hub.result_rows(self, (games[games.size() - 1] as Node), true)[1]
 	var view := sc.get_global_rect()
 	var lr := last_row.get_global_rect()
 	_check(lr.position.y >= view.position.y and lr.end.y <= view.end.y + 0.5 and not sc.get_v_scroll_bar().visible,
 			"Every game of the round shows without scrolling (%s in %s)" % [str(lr), str(view)])
-	_check(is_equal_approx(fade.modulate.a, 0.0), "With nothing below, no fade is drawn (alpha %.2f)" % fade.modulate.a)
+	_check(is_equal_approx(_uk.soft_foot(sc), 0.0), "With nothing below, no soft edge is drawn (%.2f)" % _uk.soft_foot(sc))
 	var tapped: String = await Tap.tap(Hub.results_continue(self, sheet, true))
 	await _settle(3)
 	_check(tapped == "" and Hub.round_results(self, hub, true) == null,
 			"A real tap on Continue still closes the sheet (%s)" % tapped)
-	# The hub's own page: its fade over the pinned bar also goes at the page's end.
+	# The hub's own page: its soft edge over the pinned bar also goes at the page's end.
 	await _settle(4)
-	var page_fade: Control = Hub.bar_fade(self, hub, true)
 	var page_sc: ScrollContainer = null
 	for n in hub.find_children("*", "ScrollContainer", true, false):
 		if not (n as Node).is_queued_for_deletion() and (n as Control).is_visible_in_tree():
 			page_sc = n
 			break
-	_check(page_fade != null and page_sc != null, "The hub page has its scroll and its fade")
-	if page_fade != null and page_sc != null:
+	_check(page_sc != null, "The hub page has its scroll")
+	if page_sc != null:
 		page_sc.scroll_vertical = int(page_sc.get_v_scroll_bar().max_value)
 		await _settle(3)
-		_check(is_equal_approx(page_fade.modulate.a, 0.0),
-				"At the hub page's end its fade is gone too (alpha %.2f)" % page_fade.modulate.a)
+		_check(is_equal_approx(_uk.soft_foot(page_sc), 0.0),
+				"At the hub page's end its soft edge is gone too (%.2f)" % _uk.soft_foot(page_sc))
 	hub.queue_free()
 	await _settle()
 

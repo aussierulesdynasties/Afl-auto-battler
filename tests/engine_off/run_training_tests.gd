@@ -356,7 +356,7 @@ func _test_training_grid() -> void:
 	var before_y := {}
 	for c in cards:
 		before_y[c.name] = (c as Control).get_global_rect().position.y
-	# The group bar: one outlined row, no extra sentence.
+	# The group bar: how many are picked, Clear and Set training, which opens the choices.
 	var first: Button = cards[0]
 	var first_id: String = first.name.trim_prefix("Trainee_")
 	var second_id: String = str(cards[1].name).trim_prefix("Trainee_")
@@ -368,7 +368,7 @@ func _test_training_grid() -> void:
 	scene.set("_bulk_selected", {first_id: true, second_id: true})
 	scene.call("_build")
 	await _settle()
-	var bar := Training.bulk_row(self, scene, true)
+	var bar := Training.bulk_bar(self, scene, true)
 	var shifted := ""
 	for c in Training.trainees(self, scene, true):
 		if before_y.has(c.name) and absf((c as Control).get_global_rect().position.y - float(before_y[c.name])) > 0.5 and (c as Control).get_global_rect().position.y < 600.0:
@@ -376,21 +376,23 @@ func _test_training_grid() -> void:
 			break
 	_check(shifted == "", "Grid: picking a group moves no card (%s)" % shifted)
 	_check(Training.ticks(self, scene, true).size() == 2, "Grid: each picked player carries a tick")
-	var plan_buttons := Training.group_plans(self, scene, true)
-	var outlined := not plan_buttons.is_empty()
-	for pb in plan_buttons:
-		var psb := (pb as Button).get_theme_stylebox("normal") as StyleBoxFlat
-		if psb == null or psb.border_width_left < 1 or psb.bg_color.a > 0.01 or (pb as Button).size.y < 47.5:
-			outlined = false
-	_check(bar != null and outlined, "Grid: the group bar's plans are outlined buttons 48 tall (%d)" % plan_buttons.size())
 	var clear_btn := Training.clear_bulk_button(self, scene, true) as Button
-	_check(clear_btn != null and clear_btn.size.y >= 47.5, "Grid: Clear is 48 tall")
-	var worded := true
+	var open_btn := Training.bulk_open_button(self, scene, true) as Button
+	_check(bar != null and clear_btn != null and clear_btn.size.y >= 47.5 and open_btn != null and open_btn.size.y >= 47.5,
+			"Grid: the group bar's Clear and Set training are 48 tall")
+	_check(bar != null and bar.size.y <= 60.5, "Grid: the group bar is one row (%.0f px)" % (bar.size.y if bar != null else 0.0))
+	var opened: String = await Tap.tap(open_btn)
+	await _settle()
+	var plan_buttons := Training.group_plans(self, scene, true)
+	var worded := not plan_buttons.is_empty()
 	for pb in plan_buttons:
-		var key: String = str(pb.name).trim_prefix("GroupPlan_")
-		if key != "position" and not (pb as Button).text.begins_with("Train as "):
+		if not (pb as Control).get_rect().size.y >= 47.5 or (pb as Button).text == "" and pb.find_children("*", "Label", true, false).size() < 2:
 			worded = false
-	_check(worded, "Grid: a role plan in the group bar reads 'Train as ...'")
+	_check(opened == "" and worded, "Grid: Set training opens what they can all train as, each with what it does (%d)" % plan_buttons.size())
+	scene.call("handle_back")
+	await _settle()
+	_check(Training.group_plans(self, scene, true).is_empty() and (scene.get("_bulk_selected") as Dictionary).size() == 2,
+			"Grid: Back closes the choices and keeps the group picked")
 	var sentence := false
 	for l in scene.find_children("*", "Label", true, false):
 		if (l as Label).text.contains("Apply one development focus"):
