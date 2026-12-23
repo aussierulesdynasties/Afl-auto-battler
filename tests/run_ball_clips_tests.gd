@@ -278,7 +278,13 @@ func _test_jogging_handball_clip() -> void:
 	_check(there, "the jogging handball is on every man, with its contact time and its filmed ball")
 	if not there:
 		return
-	_check(absf(ap.get_animation(clip).length - 2.4) < 0.01, "it is the whole clip (%.2f s of 2.40)" % ap.get_animation(clip).length)
+	var a := ap.get_animation(clip)
+	_check(absf(a.length - 2.4) < 0.01, "it is the whole clip (%.2f s of 2.40)" % a.length)
+	# Godot's import thins an animation out unless its .import says not to: that put his boots up to 36 mm off the clip.
+	var fewest := 1000
+	for t in a.get_track_count():
+		fewest = mini(fewest, a.track_get_key_count(t))
+	_check(fewest >= 73, "the import kept every picture of it (%d of 73 on the barest bone)" % fewest)
 	var fps := float(m["ball"]["fps"])
 	var hit := roundi(float(m["contact"]) * fps)
 	var xf: Transform3D = (p["node"] as Node3D).transform
