@@ -225,6 +225,22 @@ static func run(walk: SceneTree, state: String) -> void:
 			for k in bits.slice(2):
 				print("VAL %s %s: %s" % [n.name, k, str(n.get(k))])
 		return
+	if bits[0] == "mymatch":
+		# On the fixture: opens our own match of the round on show.
+		for n in walk.root.find_children("Match_*", "Button", true, false):
+			for l in (n as Node).find_children("*", "Label", true, false):
+				if (n as Control).is_visible_in_tree() and (l as Label).text == walk.db.club_short(gs.my_club):
+					(n as Button).pressed.emit()
+					return
+		print("MISSING mymatch")
+		return
+	if bits[0] == "day":
+		# A match-day state of group e's prep: `day.ft/GWS/win`.
+		for at in ["res://tools/visual/prep_e.gd", "D:/Temp/claude/s/306454430378/scratchpad/capbranch/prep/e.gd"]:
+			if FileAccess.file_exists(at):
+				await load(at).run(walk, state.trim_prefix("day."))
+				return
+		return
 	if bits[0] == "at":
 		# Brownlow night left part way: `at.<rounds read>.<games read of the next>`.
 		gs.awards_nights["brownlow_at"] = {"round": int(bits[1]), "match": int(bits[2]) if bits.size() > 2 else 0}

@@ -65,10 +65,10 @@ static func build(host: Control) -> Control:
 	else:
 		v.add_child(tabs)
 	match _view:
-		"rising":
-			v.add_child(_rising(host))
-		"aa":
-			v.add_child(_aa_page(host, won))
+		"rising", "aa":
+			var page := _rising(host) if _view == "rising" else _aa_page(host, won)
+			v.size_flags_vertical = page.size_flags_vertical
+			v.add_child(page)
 		_:
 			if won.is_empty():
 				_races(host, v)
@@ -78,11 +78,12 @@ static func build(host: Control) -> Control:
 
 
 ## A line about the page's awards: beside the tabs on a wide screen, under them on a phone.
-static func _say(v: Control, words: String, node_name: String) -> void:
+static func _say(host: Control, v: Control, words: String, node_name: String) -> void:
 	var said := UiKit.lbl(words, UiKit.BODY)
 	said.name = node_name
 	var bar := v.get_node_or_null("AwardsBar")
 	if bar == null:
+		StatsSide.company(said, float(host.call("content_width")) - StatsLadder.BAR_GUTTER, UiKit.BODY)
 		v.add_child(said)
 		return
 	said.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -140,7 +141,7 @@ static func _races(host: Control, v: Control) -> void:
 		info = "Home and away complete. The awards are presented after the Grand Final."
 	elif played == 0:
 		info = "The races start with %s. Nothing here is awarded until the season's end." % season.round_name(0)
-	_say(v, info, "AwardsProvisional")
+	_say(host, v, info, "AwardsProvisional")
 	var wide := bool(host.call("wide"))
 	var pair: BoxContainer = UiKit.hbox(UiKit.Space.BROAD) if wide else UiKit.vbox(UiKit.Space.LOOSE)
 	pair.name = "Races"
@@ -155,18 +156,18 @@ static func _races(host: Control, v: Control) -> void:
 	# already in the finals when the night came to the game counts after the Grand Final.
 	var gf_week := night or not season.is_regular_done()
 	if wide and float(host.call("content_width")) >= SEAL_BESIDE * UiKit.text_scale:
-		var seal := _sealed(gf_week, 190.0, true)
+		var seal := _sealed(host, gf_week, 190.0, true)
 		seal.custom_minimum_size.x = SEAL_W
 		seal.size_flags_horizontal = Control.SIZE_SHRINK_END
 		pair.add_child(seal)
 	else:
-		v.add_child(_sealed(gf_week, 64.0))
+		v.add_child(_sealed(host, gf_week, 64.0))
 
 
 ## The Brownlow, sealed until its count: on Brownlow night, in Grand Final
 ## week, or after the Grand Final in a season that has no such night. Its medal at `side`
 ## px, with the words beside it, or under it (`tall`).
-static func _sealed(gf_week: bool, side: float, tall := false) -> Control:
+static func _sealed(host: Control, gf_week: bool, side: float, tall := false) -> Control:
 	var box := UiKit.card(UiKit.label_ink(), UiKit.Space.PAD)
 	box.name = "BrownlowSealed"
 	var h: BoxContainer = UiKit.vbox(UiKit.Space.PAD) if tall else UiKit.hbox(UiKit.Space.PAD)
@@ -188,6 +189,8 @@ static func _sealed(gf_week: bool, side: float, tall := false) -> Control:
 	if tall:
 		for l in [t, said]:
 			(l as Label).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	else:
+		StatsSide.company(said, float(host.call("content_width")) - StatsLadder.BAR_GUTTER - side - 3.0 * UiKit.Space.PAD, UiKit.BODY)
 	return box
 
 
@@ -325,10 +328,10 @@ static func _art(id: String, side: float, club: String) -> Control:
 ## The season's honours, then the Brownlow's seal while its count is still to come.
 static func _won(host: Control, v: Control, won: Dictionary) -> void:
 	var sealed := bool(won["sealed"])
-	_say(v, str(won["note"]), "AwardsAwarded")
+	_say(host, v, str(won["note"]), "AwardsAwarded")
 	v.add_child(_honours(host, won["aw"], sealed))
 	if sealed:
-		v.add_child(_sealed(true, _wide_art(host, 0, 3)[1] if bool(host.call("wide")) else 64.0))
+		v.add_child(_sealed(host, true, _wide_art(host, 0, 3)[1] if bool(host.call("wide")) else 64.0))
 
 
 ## The honours' pictures on a wide screen, [the Brownlow's, the rest's]: as large as lets
@@ -529,7 +532,10 @@ static func _aa(host: Control, team: Array, awarded: bool, min_games: int) -> Co
 				% [min_games, "game" if min_games == 1 else "games"]
 	words.add_child(said)
 	if team.is_empty():
-		v.add_child(UiKit.lbl("Nobody has played enough games yet.", UiKit.BODY))
+		var says := "Nobody has played enough games yet."
+		if GameState.season.round_index <= 0:
+			says += " The first team stands here after %s." % GameState.season.round_name(0)
+		StatsSide.waiting(v, "No team yet", says, "AAEmpty")
 		return v
 	var side := {"RUCK": [], "MID": [], "WING": [], "DEF": [], "FWD": [], "BENCH": []}
 	var used := {}
@@ -669,7 +675,8 @@ static func _rising(host: Control) -> Control:
 	noms.sort_custom(func(a, b): return int(a["round"]) > int(b["round"]))
 	v.add_child(_race_head("Rising Star nominations", "rising_star"))
 	if noms.is_empty() and from <= 1:
-		v.add_child(UiKit.lbl("The first nomination comes after %s." % GameState.season.round_name(0), UiKit.BODY))
+		StatsSide.waiting(v, "No nominations yet", "The first nomination comes after %s." % GameState.season.round_name(0), "RisingEmpty")
+		return v
 	var across := clampi(int(float(host.call("content_width")) / (RISING_W * UiKit.text_scale)), 1, 3)
 	var down := maxi(1, ceili(noms.size() / float(across)))
 	# A wide screen's rows share the height it has.

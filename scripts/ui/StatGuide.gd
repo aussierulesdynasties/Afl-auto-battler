@@ -113,8 +113,8 @@ static func show(parent: Control) -> Control:
 	overlay.set_meta("foot", box["footer"])
 	# On a short screen the rows close up, so the list never scrolls.
 	overlay.set_meta("row", clampf((UiKit.view_height(parent) - 200.0) / tiles().size() - UiKit.Space.TIGHT, 32.0, 46.0))
-	overlay.set_meta("page_w", minf(1000.0, UiKit.view_width(parent) - 24.0) - 2.0 * UiKit.Space.COLUMN
-			- LIST_W * UiKit.text_scale - UiKit.Space.SPREAD)
+	overlay.set_meta("page_w", minf(1000.0 if wide else 560.0, UiKit.view_width(parent) - 24.0) - 2.0 * UiKit.Space.COLUMN
+			- (LIST_W * UiKit.text_scale + UiKit.Space.SPREAD if wide else 0.0))
 	if wide:
 		open_page(overlay, str(tiles()[0][0]))
 	else:
@@ -153,16 +153,19 @@ static func open_page(overlay: Control, id: String) -> void:
 	else:
 		v.add_child(page)
 	var type := _type(overlay, id) if wide else TYPE[0] as Array
+	var w := float(overlay.get_meta("page_w"))
 	if id.begins_with("group"):
 		var g: Array = GROUPS[int(id.trim_prefix("group"))]
 		page.add_child(UiKit.sheet_title(str(g[0])))
 		for key in g[1]:
-			page.add_child(_stat(str(key), wide, type))
+			page.add_child(_stat(str(key), wide, type, w))
 	else:
 		var t: Array = TOPICS[int(id.trim_prefix("topic"))]
 		page.add_child(UiKit.sheet_title(str(t[0])))
 		for said in _sentences(t):
-			page.add_child(UiParts.point(UiKit.lbl(said, type[1]), _mark()))
+			var l := UiKit.lbl(said, type[1])
+			page.add_child(UiParts.point(l, _mark()))
+			StatsSide.company(l, w - UiKit.Space.PAD, type[1])
 	_foot(overlay)
 
 
@@ -197,8 +200,8 @@ static func _name_w(type: Array) -> float:
 	return NAME_W * UiKit.text_scale * int(type[0]) / UiKit.NAME
 
 
-## A stat and what it does: side by side on a wide screen, one over the other on a phone.
-static func _stat(key: String, wide: bool, type: Array) -> Control:
+## A stat and what it does in a page `w` px wide: side by side on a wide screen, one over the other on a phone.
+static func _stat(key: String, wide: bool, type: Array, w: float) -> Control:
 	var item: BoxContainer = UiKit.hbox(UiKit.Space.PAD) if wide else UiKit.vbox(UiKit.Space.HAIR)
 	item.name = "Guide_" + key
 	var what := UiKit.lbl(_label_for(key), type[0], _ink(), true)
@@ -208,6 +211,7 @@ static func _stat(key: String, wide: bool, type: Array) -> Control:
 	item.add_child(what)
 	var does := UiKit.lbl(short(key), type[1])
 	does.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	StatsSide.company(does, w - (_name_w(type) + UiKit.Space.PAD if wide else 0.0), type[1])
 	item.add_child(does)
 	return item
 

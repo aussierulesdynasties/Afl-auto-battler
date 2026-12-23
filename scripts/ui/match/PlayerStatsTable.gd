@@ -1,25 +1,37 @@
 class_name PlayerStatsTable
 extends VBoxContainer
 ## Every player's match, both clubs: a tab per club (yours first), a row per
-## player with his rating and the headline numbers, sortable by any column.
-## On a wide screen more columns sit in the row (the director's PC playtest:
-## sparse rows meant scrolling); a key under the table spells out every
-## heading, since a phone has no hover. Tap a row for the rest of his line.
-## Reads a match result (finished or at a break); changes nothing.
+## player with his rating and the numbers worth comparing down the table,
+## sortable by any column. A name is never cut and never far from its figures
+## (director, 2026-10-14: "having all this space between divorces the number from
+## the source and harms readability"): as many columns stand beside the names as
+## the width holds and share what is left of it; where not even the headline ones
+## fit (a phone), a name has a line of its own over its figures. A key under the
+## table spells out every heading, since a phone has no hover. Tap a row for the
+## rest of his line. Reads a match result (finished or at a break); changes nothing.
 
-## Headline columns: [stat key ("rating" is the match rating), header, width].
+## Headline columns: [stat key ("rating" is the match rating), header, least width at SECONDARY].
 const COLUMNS := [
 	["rating", "Rating", 48], ["disposals", "D", 30], ["goals", "G", 26],
 	["marks", "M", 28], ["tackles", "T", 28], ["clearances", "CL", 30],
 ]
-## A wide screen's columns: the phone's, then the rest of a line worth
-## comparing down the table. Disposals stays the second column.
+## The columns where there is width for them (the director's PC playtest: sparse rows meant scrolling):
+## the headline ones and the rest of a line worth comparing. Disposals stays the second column.
 const WIDE_COLUMNS := [
 	["rating", "Rating", 52], ["disposals", "D", 34], ["kicks", "K", 32], ["handballs", "H", 32],
 	["marks", "M", 32], ["contested_marks", "CM", 36], ["tackles", "T", 32], ["clearances", "CL", 34],
 	["inside50", "I50", 36], ["intercepts", "INT", 36], ["pressure_acts", "PA", 34],
 	["goals", "G", 30], ["behinds", "B", 30],
 ]
+## The ones that give way, first to last, where there isn't: each is in the rest of a player's line (DETAIL).
+const GIVE_WAY := ["behinds", "contested_marks", "pressure_acts", "intercepts", "inside50", "handballs", "kicks"]
+## The most a name may stand from the first figure of its row, in px.
+const NEAR := 160.0
+## The clear space after the longest name.
+const AFTER_NAME := UiKit.Space.PAD
+## The most the columns may grow by, as a share of their own width, where there is width to spare: in more
+## than that the table stands only as wide as its columns.
+const GROW := 0.6
 ## Each column's full name, for the key under the table and the sort buttons' tooltips.
 const NAMES := {
 	"rating": "match rating", "disposals": "disposals", "kicks": "kicks", "handballs": "handballs",
@@ -57,45 +69,57 @@ static func detail_words(words: String, n: int) -> String:
 var _res: Dictionary
 ## Your side; its tab comes first.
 var _me := 0
-## True while the wide columns are shown.
+## True on a wide screen, where a pointer picks a row: the rows are lower than a thumb's.
 var _wide := false
-## True when the screen is wide enough to ask for the wide columns.
-var _wanted_wide := false   # the screen is wide enough to ask for the wide columns
-## The table's width when the wide columns cut a name; -1 before that.
-var _narrowed_at := -1.0    # the table's width when the wide columns cut a name
+## How the table stands now (_set_out).
+var _at := {}
 ## The club whose players are shown (0 home, 1 away).
 var _side := 0
 ## The column sorted by; "rating" is the match rating.
 var _sort := "rating"
 ## The player whose row is opened for the rest of his line; "" for none.
 var _open := ""
+## The table itself, and the clear room beside it where the page is wider than it should be.
+var _page: VBoxContainer
+var _beside: Control
 ## The club tabs.
 var _tabs: HBoxContainer
 ## The header, the rows and the key.
 var _rows: VBoxContainer
 
 
-## Shows result res, opening on first_side's players; wide asks for the wide columns. Refits the columns
-## whenever it is resized. Gives itself.
+## Shows result res, opening on first_side's players; `wide` is a screen with a pointer. Set out again
+## whenever its width changes. Gives itself.
 func setup(res: Dictionary, first_side: int, wide := false) -> PlayerStatsTable:
 	_res = res
 	_me = first_side
 	_side = first_side
 	_wide = wide
-	_wanted_wide = wide
 	name = "PlayerStats"
-	resized.connect(func() -> void: _fit_columns.call_deferred())
-	add_theme_constant_override("separation", UiKit.Space.TIGHT)
+	resized.connect(func() -> void: _refit.call_deferred())
+	var across := UiKit.hbox(0)
+	add_child(across)
+	_page = UiKit.vbox(UiKit.Space.TIGHT)
+	_page.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	across.add_child(_page)
+	_beside = Control.new()
+	_beside.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	across.add_child(_beside)
 	_tabs = UiKit.hbox(UiKit.Space.SLIM)
-	add_child(_tabs)
+	_page.add_child(_tabs)
 	_rows = UiKit.vbox(0)
-	add_child(_rows)
+	_page.add_child(_rows)
 	_rebuild()
 	return self
 
 
 ## Rebuilds the tabs, the sortable header, a row per player and the key that spells out every heading.
 func _rebuild() -> void:
+	_at = _set_out(size.x)
+	var over := size.x - float(_at["wide"])
+	_beside.visible = over > 1.0
+	_page.size_flags_stretch_ratio = float(_at["wide"])
+	_beside.size_flags_stretch_ratio = maxf(over, 1.0)
 	UiKit.clear(_tabs)
 	for side in [_me, 1 - _me]:
 		var code := str(_res["home"] if side == 0 else _res["away"])
@@ -110,16 +134,26 @@ func _rebuild() -> void:
 	UiKit.clear(_rows)
 	var head := UiKit.hbox(UiKit.Space.SLIM)
 	head.name = "StatsHeader"
-	var who := UiKit.line("Player", UiKit.SECONDARY, UiKit.MUTED)
-	who.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	who.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	head.add_child(who)
-	for c in _columns():
+	var over_names: Control = null
+	if bool(_at["stack"]):
+		over_names = Control.new()
+		over_names.custom_minimum_size.x = _lead() - UiKit.Space.SLIM
+	else:
+		over_names = UiKit.line("Player", UiKit.SECONDARY, UiKit.MUTED)
+		(over_names as Label).vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		over_names.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(over_names)
+	for i in (_at["cols"] as Array).size():
+		var c: Array = _at["cols"][i]
 		var key := str(c[0])
-		var b := UiKit.btn(str(c[1]), UiKit.SECONDARY)
+		var b := UiKit.btn(str(c[1]), int(_at["fs"]))
 		b.name = "Sort_" + key
 		UiKit.paint_tab(b, key == _sort)
-		b.custom_minimum_size = Vector2(int(c[2]), 44)
+		# One face for every state: a heading is no wider than its column.
+		var face := b.get_theme_stylebox("normal") as StyleBoxFlat
+		face.content_margin_left = UiKit.Space.SLIM
+		face.content_margin_right = UiKit.Space.SLIM
+		b.custom_minimum_size = Vector2(float(_at["widths"][i]), 44)
 		b.tooltip_text = "Sort by %s" % str(NAMES.get(key, key))
 		b.pressed.connect(func():
 			_sort = key
@@ -132,9 +166,9 @@ func _rebuild() -> void:
 		_rows.add_child(_row(p, shaded))
 		shaded = not shaded
 	var key_bits: PackedStringArray = []
-	for c in _columns():
+	for c in _at["cols"]:
 		if str(c[0]) != "rating":
-			key_bits.append("%s %s" % [str(c[1]), str(NAMES.get(str(c[0]), ""))])
+			key_bits.append(("%s %s" % [str(c[1]), str(NAMES.get(str(c[0]), ""))]).replace(" ", "\u00a0"))
 	var legend := UiKit.lbl("  ·  ".join(key_bits), UiKit.SECONDARY, UiKit.MUTED)
 	legend.name = "StatsKey"
 	legend.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -142,35 +176,68 @@ func _rebuild() -> void:
 	_rows.add_child(legend)
 
 
-## The wide columns only while every name still reads in full: a wide screen
-## whose table sits in a narrow pane cut "Zach Merrett" to "Za" (director's
-## capture, 2026-11-24). Back to the wide columns when the table grows again.
-func _fit_columns() -> void:
-	if not is_inside_tree():
-		return
-	if _wide and _names_cut():
-		_wide = false
-		_narrowed_at = size.x
-		_rebuild()
-	elif not _wide and _wanted_wide and size.x > _narrowed_at + 1.0:
-		_wide = true
+## Sets the table out again when its width asks for another way of standing.
+func _refit() -> void:
+	if is_inside_tree() and size.x > 0.0 and _set_out(size.x) != _at:
 		_rebuild()
 
 
-## True when any name in the table is cut short by its column.
-func _names_cut() -> bool:
-	for n in _rows.find_children("PlayerName_*", "Label", true, false):
-		var lab := n as Label
-		var font := lab.get_theme_font("font")
-		var fs := lab.get_theme_font_size("font_size")
-		if lab.size.x > 0.0 and font.get_string_size(lab.text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > lab.size.x + 1.0:
-			return true
-	return false
+## How the table stands in `w` px: "cols", its columns, and "widths", theirs; "fs", its type size; "stack",
+## each name on a line of its own over its figures; and "wide", how much of `w` it takes. Every column at
+## BODY where they all fit beside the names, else as many as do at SECONDARY.
+func _set_out(w: float) -> Dictionary:
+	var cols := WIDE_COLUMNS.duplicate()
+	var at := _abreast(w, cols, UiKit.BODY)
+	for key in [""] + GIVE_WAY:
+		if not at.is_empty():
+			return at
+		cols = cols.filter(func(c: Array) -> bool: return str(c[0]) != str(key))
+		at = _abreast(w, cols, UiKit.SECONDARY)
+	if not at.is_empty():
+		return at
+	# Over its figures: the headline columns share the whole width, each in its own measure.
+	var least := COLUMNS.map(func(c: Array) -> float: return _least(c, UiKit.BODY))
+	var held := float(least.reduce(func(a: float, b: float) -> float: return a + b, 0.0))
+	var room := maxf(w, 260.0) - _lead() - UiKit.Space.SLIM * (COLUMNS.size() - 1)
+	return {"cols": COLUMNS, "widths": least.map(func(x: float) -> float: return floorf(x * room / held)), "fs": UiKit.BODY,
+			"stack": true, "wide": maxf(w, 1.0)}
 
 
-## The wide columns or the phone's.
-func _columns() -> Array:
-	return WIDE_COLUMNS if _wide else COLUMNS
+## The table with each name beside its figures: `cols` at type size `fs`, or {} where `w` px don't hold
+## them with every name in full. What is left of `w` goes evenly to the columns.
+func _abreast(w: float, cols: Array, fs: int) -> Dictionary:
+	var longest := 0.0
+	# Where the first figure may stand at the latest: NEAR past the end of the name furthest from its own.
+	var latest := INF
+	for side in [0, 1]:
+		for p in MatchNotes.rated_players(_res, side):
+			var name_w := UiKit.mark_w(str(p["name"]), fs)
+			longest = maxf(longest, name_w)
+			latest = minf(latest, name_w + NEAR + UiKit.DISPLAY.get_string_size(MatchNotes.rating_text(float(p["rating"])),
+					HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.px(UiKit.HEADING)).x * 0.5)
+	var widths := cols.map(func(c: Array) -> float: return _least(c, fs))
+	var held := float(widths.reduce(func(a: float, b: float) -> float: return a + b, 0.0))
+	var spare := w - _lead() - longest - AFTER_NAME - held - UiKit.Space.SLIM * cols.size()
+	if spare < 0.0:
+		return {}
+	var more := floori(minf(spare, held * GROW))
+	for i in widths.size():
+		# Whole pixels: the first columns take the odd ones.
+		@warning_ignore("integer_division")
+		widths[i] = float(widths[i]) + (more + widths.size() - 1 - i) / widths.size()
+	var names := minf(longest + AFTER_NAME, latest - float(widths[0]) * 0.5)
+	return {"cols": cols, "widths": widths, "fs": fs, "stack": false,
+			"wide": _lead() + names + held + more + UiKit.Space.SLIM * cols.size()}
+
+
+## The least a column takes at type size `fs`: its own width, grown with the type, or its heading's.
+func _least(c: Array, fs: int) -> float:
+	return ceilf(maxf(float(c[2]) * UiKit.px(fs) / UiKit.SECONDARY, UiKit.mark_w(str(c[1]), fs) + 2.0 * UiKit.Space.SLIM))
+
+
+## What a row holds before a name: his number and the space after it.
+func _lead() -> float:
+	return UiKit.px(roundi(UiKit.NAME * 1.3)) + 2.0 * UiKit.Space.SLIM + UiKit.Space.TIGHT
 
 
 ## The shown club's players by match rating, or by the sort column (highest first, ties by rating).
@@ -186,9 +253,9 @@ func _sorted() -> Array:
 	return rows
 
 
-## A player's row: his number and name in his club's ink, then his column numbers, every second row a
-## shade up so the eye keeps its line. Tapping it opens or closes the rest of his line (distance in km,
-## the other counts above nought, disposal efficiency).
+## A player's row: his number and name in his club's ink, then his column numbers (the sorted one bold, a
+## nought grey), every second row a shade up so the eye keeps its line. Tapping it opens or closes the rest
+## of his line (distance in km, the other counts above nought, disposal efficiency).
 func _row(p: Dictionary, shaded := false) -> Control:
 	var v := UiKit.vbox(0)
 	var id := str(p["id"])
@@ -196,7 +263,7 @@ func _row(p: Dictionary, shaded := false) -> Control:
 	var b := UiParts.RowButton.new()
 	b.name = "PlayerRow_" + id
 	b.dress(Color.TRANSPARENT, UiKit.PANEL_ALT if _open == id else Color(UiKit.TEXT, 0.05 if shaded else 0.0), 0)
-	b.inset(0, UiKit.Space.TIGHT, UiKit.Space.SLIM)
+	b.inset(0, 0, UiKit.Space.SLIM)
 	b.least = 34.0 if _wide else 44.0
 	b.row.add_theme_constant_override("separation", UiKit.Space.SLIM)
 	b.pressed.connect(func():
@@ -207,20 +274,34 @@ func _row(p: Dictionary, shaded := false) -> Control:
 	var st: Dictionary = p["stats"]
 	# His name in his club's ink, both clubs alike (director A1, 2026-10-14).
 	b.row.add_child(UiParts.guernsey(int(p["num"]), ink, UiKit.NAME))
-	b.row.add_child(UiKit.spacer(UiKit.Space.TIGHT))
-	var who := UiKit.person_line(str(p["name"]), UiKit.SECONDARY, UiKit.club_name_colour(ink))
+	var clear := Control.new()
+	clear.custom_minimum_size.x = UiKit.Space.TIGHT
+	b.row.add_child(clear)
+	var fs := int(_at["fs"])
+	var who := UiKit.person_line(str(p["name"]), fs, UiKit.club_name_colour(ink))
 	who.name = "PlayerName_" + id
-	b.row.add_child(who)
-	for c in _columns():
-		var key := str(c[0])
+	var figures: BoxContainer = b.row
+	if bool(_at["stack"]):
+		var lines := UiKit.vbox(0)
+		lines.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		lines.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		b.row.add_child(lines)
+		lines.add_child(who)
+		figures = UiKit.hbox(UiKit.Space.SLIM)
+		lines.add_child(figures)
+	else:
+		b.row.add_child(who)
+	for i in (_at["cols"] as Array).size():
+		var key := str(_at["cols"][i][0])
 		var rating := key == "rating"
-		var text := MatchNotes.rating_text(float(p["rating"])) if rating else str(int(float(st.get(key, 0.0))))
-		var cell := UiKit.figure(text, UiKit.HEADING) if rating else UiKit.line(text, UiKit.SECONDARY)
+		var n := int(float(st.get(key, 0.0)))
+		var cell := UiKit.figure(MatchNotes.rating_text(float(p["rating"])), UiKit.HEADING) if rating \
+				else UiKit.line(str(n), fs, UiKit.TEXT if n != 0 else UiKit.MUTED, key == _sort)
 		cell.name = "Cell_" + key
-		cell.custom_minimum_size.x = int(c[2])
+		cell.custom_minimum_size.x = float(_at["widths"][i])
 		cell.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		cell.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		b.row.add_child(cell)
+		figures.add_child(cell)
 	for n in b.find_children("*", "Control", true, false):
 		(n as Control).mouse_filter = Control.MOUSE_FILTER_IGNORE
 	if _open == id:
@@ -243,7 +324,7 @@ func _row(p: Dictionary, shaded := false) -> Control:
 		more.name = "PlayerDetail"
 		more.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		var held := MarginContainer.new()
-		held.add_theme_constant_override("margin_left", UiKit.Space.GUTTER)
+		held.add_theme_constant_override("margin_left", roundi(_lead()))
 		held.add_theme_constant_override("margin_bottom", UiKit.GAP)
 		held.add_theme_constant_override("margin_top", UiKit.Space.TIGHT)
 		held.add_child(more)
