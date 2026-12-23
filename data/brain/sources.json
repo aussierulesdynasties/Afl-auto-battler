@@ -403,6 +403,42 @@
 			"year": "2024",
 			"url": "https://europepmc.org/article/PMC/PMC11246955"
 		},
+		"LOTU20": {
+			"kind": "behaviour",
+			"source": "Loturco et al., Curve sprinting in soccer: relationship with linear sprints and vertical jump performance (Biol Sport 37(3):277-283)",
+			"year": "2020",
+			"url": "https://europepmc.org/article/PMC/PMC7433323"
+		},
+		"SOLL26": {
+			"kind": "behaviour",
+			"source": "Solleiro-Duran et al., Does curvilinear sprint training with different radii improve multidirectional speed and sprint mechanics in youth soccer players? (Biol Sport)",
+			"year": "2026",
+			"url": "https://europepmc.org/article/PMC/PMC13217406"
+		},
+		"STAM23": {
+			"kind": "behaviour",
+			"source": "Stamenkovic et al., Correlation between linear speed, change of direction speed and dribble deficit in male handball players (Journal of Men's Health)",
+			"year": "2023",
+			"url": "https://www.jomh.org/articles/10.22514/jomh.2023.063"
+		},
+		"BOUNCEWIKI": {
+			"kind": "behaviour",
+			"source": "Wikipedia, Running bounce (how it is held, struck and penalised)",
+			"year": "read 2026",
+			"url": "https://en.wikipedia.org/wiki/Running_bounce"
+		},
+		"YAMA26": {
+			"kind": "behaviour",
+			"source": "Yamazaki et al., A behavioral principle underlying attacker-defender interactions in soccer (arXiv 2607.05845)",
+			"year": "2026",
+			"url": "https://arxiv.org/abs/2607.05845"
+		},
+		"FAJW07": {
+			"kind": "behaviour",
+			"source": "Fajen and Warren, Behavioral dynamics of intercepting a moving target (Exp Brain Res 180(2):303-319; abstract read)",
+			"year": "2007",
+			"url": "https://pubmed.ncbi.nlm.nih.gov/17273872/"
+		},
 		"TOPEND10": {
 			"kind": "behaviour",
 			"source": "Topend Sports, 2010 AFL draft camp results",
@@ -977,6 +1013,11 @@
 			"path": "data/attributes_2026.csv",
 			"what": "The 127 men rated 50 or more at Contested ball: their Vision starts its bottom tenth at 38, is 53 in the middle and starts its top tenth at 73; their middle Pressure is 67."
 		},
+		"REPO-BACKS26": {
+			"kind": "repo",
+			"path": "data/attributes_2026.csv",
+			"what": "The 231 men the league lists as defenders (apos Gen. Defender or Key Defender), 22 Dec 2026: their Reading the play has its bottom tenth end at 41, is 58 in the middle and starts its top tenth at 76 (lowest 29, highest 96)."
+		},
 		"REPO-HANDBALL26": {
 			"kind": "repo",
 			"path": "docs/research/wheelo/afl_player_stats_2026.json",
@@ -1070,6 +1111,18 @@
 			"source": "Kim, Coincidence anticipation timing requirements across different stimulus speeds in various sports: a pilot study, The Sport Journal (seven university volleyballers pressing a button as a light arrives: 39.4, 49.3 and 53.8 ms out on average at 3, 6 and 9 mph)",
 			"year": "2023",
 			"url": "https://thesportjournal.org/article/coincidence-anticipation-timing-requirements-across-different-stimulus-speeds-in-various-sports-a-pilot-study/"
+		},
+		"ROCA11": {
+			"kind": "behaviour",
+			"source": "Roca, Perceptual-cognitive expertise and its acquisition in soccer, PhD thesis, Liverpool John Moores University (20 life-size clips of 11 v 11 from a central defender's place, each stopped 120 ms before the man with the ball passed, shot or ran on: professionals and semi-professionals picked right what he did, and to whom, 65.5, 68.0, 68.3 and 69.3 in 100 over four groups, SD 7.2 to 8.3; weekend players 34.9 to 37.5)",
+			"year": "2011",
+			"url": "https://researchonline.ljmu.ac.uk/id/eprint/6109/1/555808.pdf"
+		},
+		"CCICADA17": {
+			"kind": "behaviour",
+			"source": "Kantor et al., Confidence Assertions in Cyber-Security for an Information-Sharing Environment, CCICADA-TR/2017-001, Rutgers (Exhibit 4-1, the FBI's likelihood scale: \"Very likely / Highly probable\" is 80-95%, \"Likely / Probable\" 55-80%)",
+			"year": "2017",
+			"url": "https://arxiv.org/pdf/2105.07937"
 		},
 		"DIR-2026-12-11-RUNIN": {
 			"kind": "director",
@@ -1195,7 +1248,7 @@
 			"date": "2026-12-13",
 			"words": "a: yeah, a fast player will use his legs, a powerful player might try to break the tackle or fend off the tackler / a player who is neither fast or strong relative to his direct opponent would probably try to quickly dispose of it / that said, both the strong and the fast man may decide to simply kick or handball if they have an open teammate in a good position or if their vision is good enough to spot a forward on a lead inside 50, for example / what i mean by that is, a player wont try to take on the tackler just because they can, they will do it if they dont have a better option at that moment",
 			"where": "question box, 13 Dec 2026 about 06:00 AEDT, and two messages just after it",
-			"what": "The man with the ball and exactly one opponent within 3 m. Option A was 'Backs his legs (Recommended)': quicker than his man (the higher Speed), he runs, and gets rid of it when a second opponent is within 3 m or after 2 to 4 seconds. His words add the strong man, who takes the tackle on, and that a man takes his opponent on only when he has no better option at that moment: an open team-mate in a good position comes first. How the builder reads the rest, which he has not been asked: 'his direct opponent' is the one man within 3 m, whoever he is; 'strong' is the higher Strength; his 'might' and 'may' are every time, by any edge at all (gap S-edge-size); a man both quicker and stronger uses his legs; a team-mate level or behind is no better option, so he gets it only when the man with it is neither or his run is up; 'a good position' is nearer the goal they kick to than he is, within a handball, and he looks again every time he thinks, running or not. The forward on a lead and Vision wait for leads (gap F11) and the flight of a kick (gap S-first-kick)."
+			"what": "The man with the ball and exactly one opponent within 3 m. Option A was 'Backs his legs (Recommended)': quicker than his man (the higher Speed), he runs, and gets rid of it when a second opponent is within 3 m or after 2 to 4 seconds. His words add the strong man, who takes the tackle on, and that a man takes his opponent on only when he has no better option at that moment: an open team-mate in a good position comes first. How the builder read the rest then, which he was not asked: 'his direct opponent' is the one man within 3 m, whoever he is; 'strong' is the higher Strength; and he looks again every time he thinks, running or not. Since 22 Dec (DIR-2026-12-22-THINK) his 'might' and 'may', 'a good position' and 'a better option' are weighed, not ruled: he does whichever is worth most to his side (body.json edge_size, good_position, carry_way). The forward on a lead waits for leads (gap F11)."
 		},
 		"DIR-2026-12-13-FIRST": {
 			"kind": "director",
@@ -1483,6 +1536,76 @@
 			"where": "replies to the brain-DNA questions, 22 Dec 2026",
 			"what": "Every choice a man makes is him weighing his options from what he sees and taking the one worth most; no dice decide a choice. Chance stays only in how a thing comes off."
 		},
+		"DIR-2026-12-22-DNA-PULL": {
+			"kind": "director",
+			"date": "2026-12-22",
+			"words": "12 for 10, measured (Recommended)",
+			"where": "question box, 22 Dec 2026",
+			"what": "Each DNA's pull is set on its own, measured over 200 ball-ups (the same moments with the pull on and off), until its thing comes out 12 times for every 10. Picked over keeping one pull of a fifth more worth for every DNA."
+		},
+		"DIR-2026-12-22-SECOND-MAN": {
+			"kind": "director",
+			"date": "2026-12-22",
+			"words": "Build the fix (Recommended)",
+			"where": "question box, 22 Dec 2026",
+			"what": "A man not first to a loose ball counts that no man's time to it is sure, so with a second man in his side's chance goes up (McCluggage 1.0 s, Neale 1.3 s, Pendlebury 1.2 s: 69 in 100 alone, 74 with Neale in too). More men go in when it is worth it, as in a real pack."
+		},
+		"DIR-2026-12-22-HANDBALLS": {
+			"kind": "director",
+			"date": "2026-12-22",
+			"words": "Turning speed,Count the man on him",
+			"where": "question box, 22 Dec 2026",
+			"what": "Both fixes for handballs kept 70 in 100 against 82: a man cannot turn faster than real players do (a real figure found and shown to him first), and the man handballing weighs the chance that the receiver's opponent gets it, as he does for kicks."
+		},
+		"DIR-2026-12-22-SHOT": {
+			"kind": "director",
+			"date": "2026-12-22",
+			"words": "Keep it (Recommended)",
+			"where": "question box, 22 Dec 2026",
+			"what": "A man in range weighs a shot by what it scores: 6 for a goal, 1 for a behind, a miss everything their free kick at the behind post; the chances from the game's own kick spread for his Kicking and the pressure on him."
+		},
+		"DIR-2026-12-22-TURN": {
+			"kind": "director",
+			"date": "2026-12-22",
+			"words": "Build it (Recommended) / 6.0 (Recommended)",
+			"where": "question box, 22 Dec 2026, morning and about 19:00 AEDT",
+			"what": "A running man's path bends no tighter than a sideways push of 6.0 m/s2 allows: at 6.5 m/s his tightest bend has a 7 m radius, at 8 m/s 10.7 m, at 3 m/s 1.5 m. To turn sharper he brakes first, at up to 6.0 m/s2 (the middle of HARP22's 5.7-6.3), and once stopped sets off any way. Each man counts his turn when he judges how long he takes to get somewhere. The 6.0 is his second answer: the 4.5 he said yes to in the morning was the builder's mistake, worked out as if the players in LOTU20 were already flying when they started from a stand. Done properly LOTU20 and SOLL26 give ten measurements, 4.9 to 6.9, average 5.8. Worked: Neale running at 6.5 m/s swings a quarter turn in 11 m and 1.7 s."
+		},
+		"DIR-2026-12-22-REACT-SECOND": {
+			"kind": "director",
+			"date": "2026-12-22",
+			"words": "Build it (Recommended)",
+			"where": "question box, 22 Dec 2026, about 19:00 AEDT",
+			"what": "A man answers each new thing 0.7 s after it happened (DIR-2026-12-11-REACT); a second thing inside the 0.7 s no longer starts his clock again. Worked: Jack Crisp flat out near the boundary while the ball is handballed, picked up, handballed again and picked up turns for the first handball 0.7 s after it, then for each later one when its own 0.7 s is up. He was told he will sometimes turn toward a man who has just got rid of it."
+		},
+		"DIR-2026-12-22-REAL-RULES": {
+			"kind": "director",
+			"date": "2026-12-22",
+			"words": "people have to bounce every so often, check the rules, bouncing slows their run and invites pressure, i dont understand the questions, the rules of the game should be as real",
+			"where": "question box, 22 Dec 2026, about 19:00 AEDT, his own words in place of an option",
+			"what": "Asked whether to play holding the ball. The rules of the game are the real Laws: holding the ball (18.6) and a bounce every 15 m (18.13(c)) are built from them, and bouncing slows a man's run and invites pressure."
+		},
+		"DIR-2026-12-22-RUN-WITH": {
+			"kind": "director",
+			"date": "2026-12-22",
+			"words": "Yes, run with him (Recommended)",
+			"where": "question box, 22 Dec 2026, about 21:20 AEDT",
+			"what": "A man going at a man on the run runs across with him first, matching the way he is going, and closes in as he does. The box's example: McCluggage running with the ball and Howes 19 m in front of him going at him."
+		},
+		"DIR-2026-12-22-INTERCEPT": {
+			"kind": "director",
+			"date": "2026-12-22",
+			"words": "if Howes is a good interceptor he will attempt to read where Neale is intending to pass and try to intercept it\nif hes not a good interceptor he will just try to sure up Morris, he would only attack Neale if he could realistically stop him with a high likelihood",
+			"where": "question box, 22 Dec 2026, about 21:20 AEDT, his own words in place of an option",
+			"what": "Asked whether to keep a back in front of a runner weighing the runner against his own man left free: Neale running clear 76 m from goal, Nick Daicos chasing, Howes 20 m in front minding Logan Morris, who came out at Neale with Morris 46 m from goal and stayed with him at 39 m. He gave this rule instead."
+		},
+		"DIR-2026-12-23-IN-RANGE": {
+			"kind": "director",
+			"date": "2026-12-23",
+			"words": "Go at Daicos (Recommended)",
+			"where": "question box, 23 Dec 2026, about 00:04 AEDT",
+			"what": "Asked what the nearest back should do once Nick Daicos, clear with the ball, is close enough to kick the goal himself (told: every back stayed on his man, a back who went at the runner got a hand on him 7 times in 100, and in about 1 ball-up in 20 somebody ran the whole way in). The option he picked: \"Once Daicos is in kicking range, the back weighs it up and leaves his man if that's better than leaving Daicos alone. Good: Daicos has to rush his shot or give it off. Bad: the man he left is free for a handball or a short kick.\""
+		},
 		"DIR-2026-12-21-HOLDING": {
 			"kind": "director",
 			"date": "2026-12-21",
@@ -1652,21 +1775,9 @@
 			"section": "spec",
 			"what": "How long after a man is caught the ball comes out or is called held: not sourced, not ruled. His 0.7 s reaction stands in."
 		},
-		"S-good-position": {
-			"section": "spec",
-			"what": "When an open team-mate is in a good position, the better option than taking a man on: his words give no measure. Nearer the goal they kick to than the man with it, and near enough for a handball, stands in; for a kick, no more than 3 m behind him up the ground, as the director's own example is the open man on the wing, who is level with him."
-		},
-		"S-carry-way": {
-			"section": "spec",
-			"what": "Which way a man runs with the ball: not sourced, not ruled. Away from his man and at goal in equal parts stands in for the quick man, straight at goal for the strong man and a man with nobody near."
-		},
 		"S-carry-height": {
 			"section": "spec",
 			"what": "How high a man carries the ball, and a handball or a spill leaves him: not sourced, not ruled. His hip, an arm below his shoulder as he stands, stands in."
-		},
-		"S-edge-size": {
-			"section": "spec",
-			"what": "How much quicker or stronger than his man a man with the ball has to be to take him on, and how often he does: the director said 'might' and 'may' and gave no measure. Any edge, every time, stands in; with both, his legs."
 		},
 		"S-first-kick": {
 			"section": "spec",
@@ -1680,17 +1791,33 @@
 			"section": "spec",
 			"what": "Which of several men near the holder is the first tackler, who counts in full: not sourced, not ruled. The nearest goes first."
 		},
+		"S-run-too-far": {
+			"section": "spec",
+			"what": "Who takes the free kick when a man runs too far without bouncing the ball: the Laws say his side gives it away, not which opponent takes it. The nearest does."
+		},
+		"S-had-his-chance": {
+			"section": "spec",
+			"what": "How long a man has to have had the ball before he has had his chance to get rid of it: the Laws give no time. His 0.7 s reaction stands in, once he runs on."
+		},
+		"S-bounce-slow": {
+			"section": "spec",
+			"what": "How much an Australian footballer slows to bounce the ball on the run: Young, Hawken and McDonald timed 18 of them over 20 m in 1996, but only the abstract is open to read. Handball players' times stand in (STAM23)."
+		},
+		"S-bounce-tilt": {
+			"section": "spec",
+			"what": "How far the ball is tilted as it strikes the ground in a running bounce: slightly, in the only description found. How it is held (about 30 degrees) stands in."
+		},
+		"S-bounce-lost": {
+			"section": "spec",
+			"what": "How often a running bounce lands on its point and gets away from the man: it happens to the best (BOUNCEWIKI), but no source says how often. Until one does it always comes back true."
+		},
 		"S-press-who": {
 			"section": "spec",
-			"what": "Which man goes at the man with the ball: the source says one does, not which. The nearest of his side goes until a source or the director says."
+			"what": "Which man goes at the man with the ball: the source says one does, not which. Of those who would go, the one who can get a hand on him soonest goes until a source or the director says; a man in front of him minding his own man goes only when he is very likely to stop him (DIR-2026-12-22-INTERCEPT)."
 		},
 		"S-mind-stance": {
 			"section": "spec",
 			"what": "How close a man who is not a back stands to the man he minds, and on which side of him: no source says. He stands as a back does until one does."
-		},
-		"S-ruck-next": {
-			"section": "spec",
-			"what": "Where a ruck with no ruck role of his own (a made-up player has none yet) goes once the ball is past both of them: no source says. He goes at the ball as a mid does until one does."
 		},
 		"S-mid-run-in": {
 			"section": "spec",
@@ -1698,7 +1825,7 @@
 		},
 		"S-avoidance": {
 			"section": "spec",
-			"what": "How far players keep from each other when running, and how a man steps round one he can see coming: the research gives none. Two men who meet stop at shoulder width (radius_m); until there is a line, one running almost dead straight at a man standing his ground leans on him for seconds before he gets past."
+			"what": "How far players keep from each other when running, and how a man steps round one he can see coming: the research gives none. Two men who meet stop at shoulder width (radius_m); until there is a line, a man running somewhere goes past the near shoulder of whoever is in his way, by no more than their two bodies, and a man going for a loose ball has his eyes on the ball and goes round nobody."
 		},
 		"G3-soccer-clearance": {
 			"section": "G3",

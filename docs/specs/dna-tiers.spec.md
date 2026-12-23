@@ -380,8 +380,10 @@ Each phase ends with its suites and both data checks green. A phase that changes
   Partly inside it: Mobile Ruck, Contested Bull, Playmaker (the first kick), Two Way Runner (the pressure and the
   block; the run back comes later), Tagger (his boost and what he takes off his man; breaking the tag and the rally
   come in phase 3). The ruck contest is reworked around them (decision 14).
-  - [ ] The per-match DNA table; tendencies and boosts at the ball-up.
-  - [ ] AC-1, AC-2, AC-3 (pressure and block), AC-5, AC-6, AC-11, AC-12, AC-13, AC-16, AC-17, AC-18.
+  - [x] The per-match DNA table (`BrainDNA.of_match`); tendencies and boosts at the ball-up (23 Dec). Each DNA's pull is
+        measured over all 18 clubs with `tools/brain/dna_pulls.gd` (`data/brain/dna.json` `rules.pulls`).
+  - [x] AC-1, AC-2, AC-3 (pressure and block), AC-5, AC-6, AC-11, AC-12, AC-13, AC-16, AC-17, AC-18, AC-23: a named check
+        for each in `tests/test_brain_dna.gd`.
   - [ ] One real-pace film to him: he says whether each ball-up DNA reads as real footy.
 - **Phase 3, every match (row 233).** The other DNA as the brain reaches each part of the game, each asked of him
   first.

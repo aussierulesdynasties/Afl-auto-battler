@@ -5,6 +5,14 @@ extends RefCounted
 ## flight under gravity, by bouncing off the grass, by rolling, or with the man
 ## who holds it. Nothing else moves it, and in DEAD mode nothing moves it at all.
 ##
+## A running bounce (let_go; body.json run_bounce, BOUNCEWIKI): a man on the run pushes it down
+## in front of him, its far end first, and it comes back up to his hands. The Laws count it as in
+## his possession the whole time (Part B, "in the act of bouncing the football"), so its mode stays
+## HELD and he is still its holder, but it is out of his hands (`bouncing`): it falls, bounces and
+## rises by the same physics as any ball. He pushes it just hard enough to come back up as high as it
+## left him, and just far enough to be there as he is. Back up (is_back), the world gives it back to
+## him (hold) or takes it that he has lost it (lost).
+##
 ## Position x, y on the ground (BrainGround's frame), z height above the grass,
 ## in metres; velocity in m/s. The ball's long axis is `axis` (a unit vector,
 ## either end) and its turning `spin` (rad/s, about the line through its middle
@@ -34,7 +42,13 @@ extends RefCounted
 ##   tilt), until it rolls off the grass: its speed there and its turning
 ##   (ball_mass_kg, ball_inertia_kgm2) share the grip, so a ball landing with
 ##   no turning keeps m h^2 / (I + m h^2) of its speed along the ground; then it
-##   turns as it rolls.
+##   turns as it rolls;
+## - on along the grass: off its first bounce it is running along the ground, and
+##   hopping along it slows as it does rolling, 6.3 m/s each second (BALL2010's
+##   figure is a whole grubber kick's, from the boot to where it stops; the director
+##   was shown a tap landing at 6 m/s going on 2.8 m, DIR-2026-12-09-ROLL). Nothing
+##   holds it in the air, so it loses it as it touches down: what it would have
+##   lost rolling for as long as that hop took (_hop_takes).
 ## A bounce that would rise less than ROLL_BELOW_M rolls along the grass
 ## instead (its turning is kept, its tilt no longer followed).
 ## The air slows a kicked ball and nothing else (body.json kick_flies, kick_drag): it pulls
@@ -92,6 +106,8 @@ var holder := -1
 ## True once the ball in the air has bounced off the grass since it was last
 ## launched, rolled, held or made dead.
 var has_bounced := false
+## True while the man holding it has it out of his hands in a running bounce (see the class notes).
+var bouncing := false
 ## How many times it has met the grass, ever.
 var landings := 0
 ## Why the ball cannot move (missing sourced numbers), [] when it can.
@@ -174,6 +190,7 @@ func set_dead(at: Vector3) -> void:
 	spin = Vector3.ZERO
 	holder = -1
 	has_bounced = false
+	bouncing = false
 
 
 ## Its long axis along `long_axis` (an umpire holds it point up to throw it).
@@ -193,6 +210,7 @@ func launch(from: Vector3, velocity: Vector3, thrown_up := false, turning := Vec
 	spin = turning
 	holder = -1
 	has_bounced = false
+	bouncing = false
 
 
 ## Kicked from `from` at `velocity`: as launch, with the air holding it back by `held_back`
@@ -211,6 +229,7 @@ func roll(from: Vector2, velocity: Vector2) -> void:
 	spin = Vector3.ZERO
 	holder = -1
 	has_bounced = false
+	bouncing = false
 
 
 ## Held by man `id` at `at`.
@@ -222,12 +241,57 @@ func hold(id: int, at: Vector3) -> void:
 	vel = Vector3.ZERO
 	spin = Vector3.ZERO
 	has_bounced = false
+	bouncing = false
 
 
-## The holder carries it to `at` (HELD mode only).
+## The holder carries it to `at` (HELD mode only, and in his hands).
 func carry(at: Vector3) -> void:
-	if mode == Mode.HELD:
+	if mode == Mode.HELD and not bouncing:
 		pos = at
+
+
+## How long a running bounce let go `high` m up and struck `tilt` degrees off flat falls, and how long it
+## then rises until it is as high again and stops: (x, y) in s. No matter how fast he runs.
+func bounce_secs(high: float, tilt: float) -> Vector2:
+	var up := sqrt(2.0 * _g * high)
+	var lands := up / turf_up(float(cross_at(tilt)[0]))
+	return Vector2((lands - sqrt(lands * lands - up * up)) / _g, up / _g)
+
+
+## The man holding it lets it go in a running bounce, struck `tilt` degrees off flat on the end furthest
+## from him, to stop rising as high as it is now and `to` from here, where he will be then (bounce_secs):
+## how fast it has to go out to be there is how far that is, with what the bounce takes off it worked back.
+func let_go(to: Vector2, tilt: float) -> void:
+	if mode != Mode.HELD or bouncing or to == Vector2.ZERO:
+		return
+	var cross := cross_at(tilt)
+	var up_share := turf_up(float(cross[0]))
+	var secs := bounce_secs(pos.z, tilt)
+	var lands := _g * secs.y / up_share
+	var back := float(cross[1]) * up_share / float(cross[0]) * lands
+	var h := middle_height(tilt)
+	var keeps := 1.0 - 1.0 / (1.0 + _m * h * h / _i)
+	var way := to.normalized()
+	var out := (to.length() + back * secs.y) / (secs.x + keeps * secs.y)
+	vel = Vector3(way.x * out, way.y * out, _g * secs.x - lands)
+	var a := deg_to_rad(tilt)
+	axis = Vector3(-way.x * cos(a), -way.y * cos(a), sin(a))
+	spin = Vector3.ZERO
+	air = 0.0
+	has_bounced = false
+	bouncing = true
+
+
+## True once a running bounce is as high as it comes back up.
+func is_back() -> bool:
+	return bouncing and has_bounced and vel.z <= 0.0
+
+
+## The man bouncing it has lost it: it is anybody's, off a bounce, going as it is.
+func lost() -> void:
+	mode = Mode.FLIGHT
+	holder = -1
+	bouncing = false
 
 
 ## An umpire's throw the rucks did not hit: it flies on as thrown, and now
@@ -244,7 +308,7 @@ func step(dt: float) -> void:
 	if dt <= 0.0 or not problems.is_empty():
 		return
 	var left := dt
-	while left > 0.0 and (mode == Mode.UP or mode == Mode.FLIGHT) and problems.is_empty():
+	while left > 0.0 and (mode == Mode.UP or mode == Mode.FLIGHT or bouncing) and problems.is_empty():
 		left = _fly(left)
 	if left > 0.0 and mode == Mode.LOOSE:
 		_roll(left)
@@ -314,11 +378,12 @@ func can_take(body: Vector2, body_vel: Vector2, reach_top: float) -> bool:
 
 ## True when a man whose shoulder is at `hand` moving at `hand_vel` can take
 ## the bouncing or rolling ball clean: within arm's reach and meeting his hands
-## at no more than the limit (his run plus the ball's own speed toward him).
+## at no more than the limit (his run plus the ball's own speed toward him). A running
+## bounce coming back up is taken the same way.
 func can_gather(hand: Vector3, hand_vel: Vector3) -> bool:
 	if not problems.is_empty():
 		return false
-	if mode != Mode.LOOSE and not (mode == Mode.FLIGHT and has_bounced):
+	if mode != Mode.LOOSE and not ((mode == Mode.FLIGHT or bouncing) and has_bounced):
 		return false
 	return pos.distance_to(hand) <= _reach and (vel - hand_vel).length() <= _gather_limit
 
@@ -381,6 +446,8 @@ func _bounce() -> void:
 	var flat := Vector2(vel.x, vel.y)
 	var slip := flat + Vector2(-h * spin.y, h * spin.x)
 	flat -= slip / (1.0 + _m * h * h / _i)
+	if has_bounced:
+		flat = flat.move_toward(Vector2.ZERO, _hop_takes(down))
 	var upper := axis if axis.z >= 0.0 else -axis
 	var lean := Vector2(upper.x, upper.y)
 	if lean.length_squared() > 0.0:
@@ -393,8 +460,15 @@ func _bounce() -> void:
 		has_bounced = false
 		return
 	vel = Vector3(flat.x, flat.y, up)
-	mode = Mode.FLIGHT
+	if not bouncing:
+		mode = Mode.FLIGHT
 	has_bounced = true
+
+
+## What a hop that ends going down at `down` takes off its speed along the ground (see the class notes): it left
+## the grass going up as fast.
+func _hop_takes(down: float) -> float:
+	return _roll_decel * 2.0 * down / _g
 
 
 func _roll(dt: float) -> void:
@@ -406,7 +480,8 @@ func _roll(dt: float) -> void:
 	var used := minf(dt, s / _roll_decel)
 	var d := flat / s
 	var gone := s * used - 0.5 * _roll_decel * used * used
-	var s2 := maxf(s - _roll_decel * used, 0.0)
+	# With time to spare it has stopped dead, not to within a rounding of it.
+	var s2 := maxf(s - _roll_decel * used, 0.0) if used == dt else 0.0
 	pos += Vector3(d.x, d.y, 0.0) * gone
 	vel = Vector3(d.x, d.y, 0.0) * s2
 

@@ -67,7 +67,7 @@
 				"DIR-2026-12-13-HOLDER",
 				"DIR-2026-12-22-THINK"
 			],
-			"note": "Forwards lead now (jobs.json lead), and a man who means to kick it sees them; running past a chance to kick to one is still open. How Vision decides where a kick out of a ball-up goes is body.json kick_goes. What real play looks like: the brain does not play by this line, it weighs every option by what it is worth (BrainPlayer.options, DIR-2026-12-22-THINK), and its play is measured against it."
+			"note": "Forwards do not lead at a ball-up yet (jobs.json lead, gap F11): they hold their places, and a man with it weighs a kick to each of them where he stands. How Vision decides where a kick out of a ball-up goes is body.json kick_goes. What real play looks like: the brain does not play by this line, it weighs every option by what it is worth (BrainPlayer.options, DIR-2026-12-22-THINK), and its play is measured against it."
 		},
 		{
 			"text": "If he has marked in space, he looks for a short kick he can keep; if it is covered, he kicks long down the line or switches.",
@@ -318,9 +318,10 @@
 		"race_sd_s": {
 			"value": 0.45,
 			"unit": "s",
-			"text": "How unsure a man's time to a place is, as a spread: which of two men gets there first goes by the gap in their times over this, a logistic curve.",
+			"text": "How unsure a man's time to a place is, as a spread: which of two men gets there first goes by the gap in their times over this, a logistic curve. Two men of a side in for one ball get there sooner than the nearer alone by the same spread.",
 			"src": [
-				"M-PC"
+				"M-PC",
+				"DIR-2026-12-22-SECOND-MAN"
 			]
 		}
 	}

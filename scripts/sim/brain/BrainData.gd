@@ -274,6 +274,14 @@ func points(phase: String, from_goal: float, across: float) -> float:
 	return _table_points(phase, from_goal, across)
 
 
+## The least a ball got as `phase` is worth anywhere on the table.
+func least(phase: String) -> float:
+	var low := INF
+	for row in (_equity.get(phase, {}) as Dictionary).get("rows", []):
+		low = minf(low, float((row as Array).min()))
+	return low
+
+
 ## The table's grid for `phase` (see _grids), null when the table is missing or its marks are
 ## not whole metres from 0.
 func _grid_of(phase: String):

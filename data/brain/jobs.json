@@ -18,13 +18,20 @@
 				]
 			},
 			{
-				"text": "A mid or a ruck in the square, once the ball is hit: the first of his side to the loose ball goes for it, whatever his DNA. A team-mate nearer it, he goes in for it as well on a Contested Bull's or a Mobile Ruck's chance (12 times in 20, 10 for a man without it), each to the first place on the ball's way he can get a hand to it, getting there with it.",
+				"text": "A mid or a ruck in the square, once the ball is hit: the first of his side to the loose ball goes for it, whatever his DNA; with two of them in time for a ball still in the air, the first is the one who is there soonest. With a team-mate first to it he does whichever he weighs as worth most to his side: he goes in for it as well, to the first place on the ball's way he can get a hand to it, getting there with it; he puts his body in the way for his team-mate; he runs to be the option for the handball; or he goes to his own man, for when the other side wins it. A Contested Bull and a Mobile Ruck make more of going in (dna.json pulls).",
 				"src": [
 					"DIR-2026-12-21-GROUNDBALL",
 					"DIR-2026-12-17-DNA-SHEET-MIDS",
 					"DIR-2026-12-21-DNA-TRIES",
 					"DIR-2026-12-13-ONTHERUN"
 				]
+			},
+			{
+				"text": "Going in for the ball, when one of theirs is to have it before him, he goes at that man, not at where the ball comes down: one man pressures the carrier.",
+				"src": [
+					"ABC15"
+				],
+				"note": "The builder's reading, not the director's words: from the hit on, not only once the man has it. He sees that man getting there, so that man having it is nothing new to him. The one whose own man that is goes at him whoever else does, and so does one on his way at him already."
 			}
 		],
 		"ratings": [
@@ -75,10 +82,6 @@
 					"DIR-2026-12-21-RUCK",
 					"DIR-2026-12-17-DNA-SHEET-MIDS"
 				]
-			},
-			{
-				"text": "Where a ruck with no ruck role goes once the ball is past both rucks: no source found says.",
-				"gap": "S-ruck-next"
 			},
 			{
 				"text": "A ball-up or throw-in where he is his side's ruck: one nominated ruck a side.",
@@ -148,7 +151,7 @@
 			]
 		},
 		"tap_aim": {
-			"text": "Each ruck taps it to whichever of his mids a tap is worth most to, as he weighs it when the ball goes up: what the ball is worth to his side in that mid's hands where he stands, times the chance the mid gets to where it comes down before the nearest of theirs; his playmaker's worth tilted a fifth up, so he looks for him first, and a mid with a man tight on him, or set to tag, is worth less or left out. He can miss it as a man with the ball misses the open man (body miss_open), by his Vision and the Pressure of the ruck against him, one look a throw, and then goes to the playmaker regardless, or with none to the level mid over his hitting shoulder, where the mid stands at the hit. Either way he allows for all of his own leap and run-in; the ball goes where the hit sends it, and whoever gets there first takes it. He misses only because his arm speed varies from hit to hit (body tap_arm_cv). His Ruck rating does not steer the tap: it wins the hit, through reach.",
+			"text": "Each ruck names one of his mids before the ball goes up, so that the man is on his run as it is hit, and looks again while it is up. He taps it down onto that run, hard enough to be down before anybody can answer the hit (reaction_s) when he can, and never harder than the hardest handball (body handball_most_mps): the man takes it out of the air as he takes a handball. Of his mids not set to tag he names the one a tap is worth most to, of those it finds: near enough for that, and in the man's hands before anybody else can get one to it on its way, taking it that an opponent near enough to tackle him (body tackle_reach) goes with him: with a man tight on his playmaker he names another. The man runs the first way that is open, from straight at goal out to square across, and the tap is worth what the ball is to his side where he gets it, less with one of theirs on him there; his playmaker's worth is pulled up (dna.json Playmaker/gets the tap), so he looks for him first. When his man is shut off while the ball is up he goes to another. He can miss all that as a man with the ball misses the open man (body miss_open), by his Vision (a Tap Ruck's higher at the hitout) and the Pressure of the ruck against him, one look a throw, and then goes to the playmaker regardless, who runs the first open way such a tap can get to him on. With nobody it finds he goes to the level mid over his hitting shoulder, where the mid stands at the hit. Either way he allows for all of his own leap and run-in; the ball goes where the hit sends it, and whoever gets there first takes it. He misses only because his arm speed varies from hit to hit (body tap_arm_cv). His Ruck rating does not steer the tap: it wins the hit, through reach.",
 			"src": [
 				"DIR-2026-12-13-TAPWHO",
 				"DIR-2026-12-13-ONTHERUN",
@@ -156,8 +159,11 @@
 				"DIR-2026-12-09-HAND",
 				"DIR-2026-12-11-HIT",
 				"DIR-2026-12-22-THINK",
-				"OSH06"
-			]
+				"OSH06",
+				"PARR09",
+				"TW-CB"
+			],
+			"note": "The builder's readings, not the director's words: naming his man before the ball goes up; 'tight on him' as near enough to tackle him; a tap that is down inside a reaction; and none harder than a handball."
 		},
 		"ends": [
 			{
@@ -185,7 +191,7 @@
 				]
 			},
 			{
-				"text": "Where and when a forward with no forward role leads after a centre tap: no source found says.",
+				"text": "Where and when a forward leads after a centre tap: no source found says.",
 				"gap": "F11"
 			}
 		],
@@ -239,8 +245,25 @@
 				]
 			},
 			{
-				"text": "Which man goes: the nearest of his side, each man judging it afresh as he thinks, as no source found says which.",
+				"text": "Which man goes: of those who would, the one who can get a hand on him soonest, a man not on his way to him yet having his reaction (body.json reaction_s) to spend first; each man judges it afresh as he thinks, as no source found says which.",
 				"gap": "S-press-who"
+			},
+			{
+				"text": "The man whose own man has it goes at him whoever is sooner, until he has had his go at him.",
+				"gap": "S-press-who",
+				"note": "The builder's reading: minding a man who has the ball is going at him."
+			},
+			{
+				"text": "A man in front of him who is minding a man of his own goes at him only when he is very likely to stop him: to have a hand on him before he can answer (body.json sure_to_stop).",
+				"src": [
+					"DIR-2026-12-22-INTERCEPT"
+				]
+			},
+			{
+				"text": "Once the man with it is close enough to kick the goal himself, the nearest of them weighs it up and leaves his own man to go at him when that is better than leaving him alone, whoever is chasing him; if it is not, the next nearest weighs it up, and one goes at a time.",
+				"src": [
+					"DIR-2026-12-23-IN-RANGE"
+				]
 			},
 			{
 				"text": "Pressure from in front or the side: corralling holds space in front of the carrier, closing gets close to contact.",
@@ -280,6 +303,13 @@
 				]
 			},
 			{
+				"id": "another_sooner",
+				"text": "Another of his side can get a hand on him sooner, his reaction counted in, and backing that man up is worth less than minding his own. Never for the man whose own man has it.",
+				"src": [
+					"ABC15"
+				]
+			},
+			{
 				"id": "ball_won_back",
 				"text": "His team has the ball.",
 				"src": [
@@ -305,7 +335,7 @@
 				]
 			},
 			{
-				"text": "A mid in the square: before the hit, on a Playmaker's chance, he holds off, then starts his run as the throw comes down, the way that has most room, to take the tap on the run. Once the ball is hit and a team-mate goes for it, on a Two Way Runner's chance he puts his body in the way of the opponent nearest where it will be met (a block); else he runs to be the option for the handball. With the other side first to the ball he holds off it, on his own side of it.",
+				"text": "A mid in the square: before the hit, the mid his ruck means to tap it to stands off, then starts his run as the throw comes down, the way his ruck called, to take the tap on the run and keep running with it. Once the ball is hit and a team-mate is first to it, he puts his body in the way of the opponent nearest where it will be met (a block) when that is worth most to his side, which a Two Way Runner makes more of (dna.json pulls), or runs to be the option for the handball when that is. With the other side likelier to have it he goes to his own man when that is worth most; otherwise he holds off the ball, on his own side of it.",
 				"src": [
 					"DIR-2026-12-13-ONTHERUN",
 					"DIR-2026-12-13-BLOCKS",
@@ -410,6 +440,14 @@
 			{
 				"text": "Once the other side has the ball every man minds the man opposite him. How close a man who is not a back stands, and on which side: no source found says.",
 				"gap": "S-mind-stance"
+			},
+			{
+				"text": "A mid or a ruck in the square, once the ball is hit: with the other side likelier to have it he goes to his man before it is even taken, when that is worth more to his side than going in for the ball, a block or being the option for the handball. The rest cover while one man pressures the carrier.",
+				"src": [
+					"ABC15",
+					"DIR-2026-12-22-THINK"
+				],
+				"note": "The builder's reading: the source says it of a man who has the ball. A ruck without the Mobile Ruck DNA minds the other ruck."
 			},
 			{
 				"text": "His man leads: stay goal side and run with him.",
@@ -575,6 +613,12 @@
 					"ABC15",
 					"SPEN19"
 				]
+			},
+			{
+				"text": "The other side has the ball and he is a good interceptor (body.json good_interceptor_rating): he reads where the man with it means to kick it (read_pass) and plays off his own man to cut it off, when that is worth more than minding him. One who is not stays with his own man.",
+				"src": [
+					"DIR-2026-12-22-INTERCEPT"
+				]
 			}
 		],
 		"ratings": [
@@ -592,6 +636,21 @@
 			"text": "How much each rating counts."
 		},
 		"ends": [
+			{
+				"id": "man_first",
+				"text": "The kick he reads is to his own man, another of his side is better placed to cut it off, or leaving his man no longer pays: he goes back to his man.",
+				"src": [
+					"DIR-2026-12-22-INTERCEPT"
+				]
+			},
+			{
+				"id": "carrier_disposes",
+				"text": "The man with it has got rid of it: he reads the next man who has it afresh.",
+				"src": [
+					"DIR-2026-12-22-INTERCEPT",
+					"M-COMMIT"
+				]
+			},
 			{
 				"id": "ball_marked",
 				"text": "The ball is marked.",
@@ -625,7 +684,7 @@
 				]
 			},
 			{
-				"text": "A man holding the Tagger DNA, set by hand to tag a man of the other side, stays on him the whole match: his body between his man and the ball once it is near enough to shepherd, goal side of him until then; when his man has it he goes at him. A locked Tagger does the same, with no boost and nothing taken off.",
+				"text": "A man holding the Tagger DNA, set by hand to tag a man of the other side, stays on him the whole match: his body between his man and the ball once it is near enough to shepherd, goal side of him until then; when his man has it he goes at him. He goes for a loose ball only when he is the first of his side to it and his man is not to have it before him. A locked Tagger does the same, with no boost and nothing taken off.",
 				"src": [
 					"DIR-2026-12-18-DNA-CABLE",
 					"DIR-2026-12-18-DNA-TAGGER",

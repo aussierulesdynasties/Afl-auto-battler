@@ -87,8 +87,9 @@ assets/
   vignette/               figure sheets and the figure and grade shaders for vignettes
   grounds/                stadium models: only Godot's .import files are in git
 addons/                   vendored plugins: openvat_animated, sky_3d (debug_draw_3d removed, F-058)
-tests/                    178 suite runners (run_<name>_tests.gd), their test bodies
-                          (test_<name>.gd), helpers (tap.gd, functions_ran.gd), the session safety guard
+tests/                    the suite runners (run_<name>_tests.gd), their test bodies
+                          (test_<name>.gd), helpers (tap.gd, functions_ran.gd, brain_kit.gd: what
+                          the four centre ball-up suites share), the session safety guard
                           (safety_guard.gd), fixtures/ (old saves,
                           a 1989 dataset), screens/ (screen walk-through scripts), floor_deltas/
 tools/                    work outside the game (in no build but Android 3D probe): run_tests.sh, CI,
@@ -121,7 +122,7 @@ captures/                 committed screen captures; Godot ignores it (.gdignore
 | `balance/`, `balance.sh` | the local balance harness and its real AFL reference numbers |
 | `perf/` | performance probes, including the `Oval3DPhone.tscn` second main scene |
 | `visual/` | capture scripts for screens, vignettes and the match view |
-| `brain/` | the brain's pictures: `draw_brain_log.gd` draws a position log from above; `film_brain_centre.gd` plays one centre ball-up and films it at real pace, the whole ground beside the 40 m round the ball |
+| `brain/` | the brain's pictures: `draw_brain_log.gd` draws a position log from above; `film_brain_centre.gd` plays one centre ball-up and films it at real pace, the whole ground beside the 40 m round the ball; `dna_pulls.gd` counts how often each DNA's thing is done with its pull and without, in the same moments, to set each pull to 12 for 10 |
 | `grounds/`, `ground_packs/`, `fault_scan/`, `inspect/`, `ground_assets.sh`, `ground_assets.lock` | the stadium pipeline: build, pack, scan, fly-through inspector, private-repo fetch |
 | `kits/`, `oval3d/`, `audio/`, `typeface/`, `bugbash3d/` | guernsey, 3D crowd and player, sound, font and 3D bug-bash tools |
 | `epic_assets.sh`, `epic_assets.lock`, `epic_purge.sh`, `check_epic_files.py` | the MetaHuman fetch from the private repo and the guard that keeps those files out |

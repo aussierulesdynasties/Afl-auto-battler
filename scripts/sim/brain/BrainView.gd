@@ -7,10 +7,11 @@ extends RefCounted
 ##
 ## Holds no object: the men's places and speeds are this view's own copies, the
 ## ball is its numbers, the roster is 36 read-only entries {id, side, slot,
-## number, name, club, hand, speed, strength, pressure, vision, contested_marking,
-## one_on_one} (the ratings: every man knows who is quick, strong, hard on the man with it,
-## good in the air and hard to beat there), and the news is read-only. Man i is the world's
-## man i: home 0-17, away 18-35, each side in the team screen's slot order.
+## number, name, club, hand, speed, strength, pressure, vision, handballing, kicking,
+## contested_marking, one_on_one, reading_play, contested_ball} (the ratings: every man knows who is
+## quick, strong, hard on the man with it, good by hand and foot, good in the air, hard to beat there
+## and good at reading the play), and the news is read-only. Man i is the world's man i: home 0-17,
+## away 18-35, each side in the team screen's slot order.
 
 ## The clock in seconds, and the step it is the start of.
 var t := 0.0
@@ -22,6 +23,9 @@ var ball_vel := Vector3.ZERO
 ## BrainBall.Mode, and the man holding it (HELD) or -1.
 var ball_mode := 0
 var ball_holder := -1
+## In the air off a bounce: like one on the grass, he has to meet it no harder than he can take
+## clean (BrainBall.can_take).
+var ball_bounced := false
 ## A ball just out of a man's hands (BrainWorld._take), as every man sees it go: when it left
 ## them (-1 for none since the last gather), the man a handball is meant for (-1 for a spill),
 ## whether it has gone astray to the man on him, and the tackler whose man got it away.
@@ -29,6 +33,11 @@ var ball_out_t := -1.0
 var ball_meant_for := -1
 var ball_astray := false
 var ball_let_go_by := -1
+## How far the man with the ball has run since he got it or it last touched the grass, in m, and,
+## while he has it out of his hands in a running bounce, when it will be back in them (-1 while
+## it is in them): everybody sees both.
+var ball_ran := 0.0
+var ball_back_t := -1.0
 ## What has happened since this man last thought (all of it at his first
 ## think), oldest first: read-only {t, kind, i}, i the man who did it or -1. A
 ## mind whose new target answers one of these gives its t back as react_at.

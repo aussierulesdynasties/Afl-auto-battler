@@ -241,6 +241,21 @@ static func dna_tries(holder: bool) -> Variant:
 	return float(tries) / float(out_of)
 
 
+## Each DNA thing's pull (DIR-2026-12-22-DNA-PULL): how many times its worth a holder makes of
+## it, set so he does it 12 times for every 10 the same man would without it. "Dna/thing" ->
+## the pull; a thing with no sourced number is left out.
+static func dna_pulls() -> Dictionary:
+	warm()
+	var rules = (_rules.get("dna", {}) as Dictionary).get("rules", {})
+	var pulls = (rules as Dictionary).get("pulls", {}) if rules is Dictionary else {}
+	var out := {}
+	for k in (pulls as Dictionary):
+		var v = number(pulls, str(k))
+		if v != null:
+			out[str(k)] = float(v)
+	return out
+
+
 ## How much lower `rating` counts for the man Tagger `tagger` is close to
 ## (director 17 Dec, "His skills, not his body" and "Your ladder, flipped"):
 ## his Tagger tier's ladder number on the skills dna.json lists, 0 for a locked
