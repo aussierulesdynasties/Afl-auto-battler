@@ -54,6 +54,10 @@ const BALL_CLIPS := ["drop_punt_short_01", "handball_stand_01", "drop_punt_run_0
 ## The centre-bounce ruck contest's two moves, in place (MatchMotion.RUCK_JSON has their ground paths):
 ## an AnimationLibrary baked by tools/oval3d/gaits/bake_ruck_moves.gd. Private as the clips.
 const RUCK_RES := "res://assets/oval3d/ruck_clips.res"
+## The same contest read off footage, both men (tools/oval3d/gaits/bake_ruck_pair.py): loaded, not played yet. Their
+## ground paths and the tap are in ruck_contest_clips.moves.json, both men's measured from the ball.
+const RUCK_CONTEST_RES := "res://assets/oval3d/ruck_contest_clips.res"
+const RUCK_CONTEST := ["ruck_contest_win_01", "ruck_contest_loss_01"]
 ## m/s the old body's jog loop was taken to cover at rate 1; the rate now scales from the pace
 ## measured off each body's own loop (Oval3DAnim.loop_speed), this only when it cannot be read.
 const LOOP_SPEED := 5.83
@@ -3300,6 +3304,7 @@ static func _loop_anims(skel_path: NodePath) -> Dictionary:
 	# The moves play once each, never looping.
 	_read_loops(MOVES_GLB, MatchMotion.moves().keys(), key, out, false)
 	_read_loops(RUCK_RES, ["ruck_win", "ruck_loss"], key, out, false)
+	_read_loops(RUCK_CONTEST_RES, RUCK_CONTEST, key, out, false)
 	_read_loops(BALL_GLB, BALL_CLIPS, key, out, false)
 	_loops[key] = out
 	return out

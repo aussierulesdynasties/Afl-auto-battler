@@ -8,4 +8,5 @@ orbit          # prints SKIP and checks nothing without Marvel's model
 grass_view     # each ground's grass-view grid against its model (assets/grounds/<slug>/*_grass_view.bin)
 set_shot_snap  # its drawn half prints SKIP without the private snap clip
 ball_clips     # the player, his kicks, handballs and marks (assets/oval3d/)
+ruck_contest_clips   # both rucks' clips and the body they are on (assets/oval3d/)
 guernseys      # each club's body cut and the bindings on it (assets/oval3d/player_mh.glb, cuts/)
