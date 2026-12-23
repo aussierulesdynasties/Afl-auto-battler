@@ -1352,8 +1352,13 @@ func _texts(n: Node, out: Array) -> void:
 
 
 func _screen_text() -> String:
+	return _said(current_scene)
+
+
+## Every word on a part of the screen.
+func _said(node: Node) -> String:
 	var out := []
-	_texts(current_scene, out)
+	_texts(node, out)
 	return " | ".join(out)
 
 
@@ -2447,24 +2452,21 @@ func _test_menu_and_career() -> void:
 	MainMenu.new_career_button(self, true).emit_signal("pressed")
 	await _settle()
 	await _pick_year()
-	NewCareer.option(self, "BoardPatience", "ruthless", null, true).emit_signal("pressed")
-	NewCareer.option(self, "RivalRecruiting", "cutthroat", null, true).emit_signal("pressed")
+	# The other end of both dials, so that the picks the career starts with below are the taps' own.
+	NewCareer.option(self, "BoardPatience", "patient", null, true).emit_signal("pressed")
+	NewCareer.option(self, "RivalRecruiting", "easygoing", null, true).emit_signal("pressed")
 	_check(NewCareer.option(self, "ForgedClub", "in", null, true) != null, "New career offers your Forge club")
-	# On a phone, where the setup form's steps take turns.
+	# On a phone, where the setup form's steps take turns: each pick opens its step, waits for it to be
+	# laid out, brings the button into reach and taps it.
 	var win_was := root.size
 	root.size = Vector2i(390, 844)
 	await _settle()
-	var tut_off = NewCareer.option(self, "Tutorials", "off")
-	var tut_tap: String = await Tap.tap(tut_off) if tut_off != null else "missing"
-	var con_off = NewCareer.option(self, "Controversies", "off")
-	var con_tap: String = await Tap.tap(con_off) if con_off != null else "missing"
+	var tut_tap: String = await NewCareer.pick_option(self, "Tutorials", "off")
+	var con_tap: String = await NewCareer.pick_option(self, "Controversies", "off")
 	# The supplements saga is its own switch: on, with Controversies off.
-	var sup_on = NewCareer.option(self, "Supplements", "on")
-	var sup_tap: String = await Tap.tap(sup_on) if sup_on != null else "missing"
-	var board_btn = NewCareer.option(self, "BoardPatience", "ruthless")
-	var rival_btn = NewCareer.option(self, "RivalRecruiting", "cutthroat")
-	var board_tap: String = await Tap.tap(board_btn) if board_btn != null else "missing"
-	var rival_tap: String = await Tap.tap(rival_btn) if rival_btn != null else "missing"
+	var sup_tap: String = await NewCareer.pick_option(self, "Supplements", "on")
+	var board_tap: String = await NewCareer.pick_option(self, "BoardPatience", "ruthless")
+	var rival_tap: String = await NewCareer.pick_option(self, "RivalRecruiting", "cutthroat")
 	root.size = win_was
 	await _settle()
 	_check(tut_tap == "", "New career offers Tutorials On/Off, and Off takes a real tap (%s)" % tut_tap)
@@ -2519,7 +2521,7 @@ func _test_menu_and_career() -> void:
 			"Season review: no premiers gives only your finish, no blank club name")
 	_check(review.summary_text("FRE", false, "7th") == "%s take the flag. You finished 7th." % _db.club_name("FRE"),
 			"Season review: another club's flag names them and your finish")
-	_check(review.summary_text("FRE", true, "1st") == "PREMIERSHIP!", "Season review: your flag says PREMIERSHIP!")
+	_check(review.summary_text("FRE", true, "1st") == "Premiership!", "Season review: your flag says Premiership!")
 	# Bug-bash 4 (2026-11-10): every season fact is home-and-away, like the
 	# ladder's points for and against: a final's big win, goals and streak
 	# are left out.
@@ -2618,7 +2620,7 @@ func _test_menu_and_career() -> void:
 			"How we play says in a line that a plan costs something and buys an edge (P-63)")
 	_check(lp_rows.all(func(b): return (b as Button).size.y >= 44), "Each strength is a thumb-sized tap")
 	if not lp_rows.is_empty():
-		var detail: Label = (lp_rows[0] as Node).get_parent().find_child("Detail", false, false)
+		var detail: Label = lp.find_child("Detail_" + str((lp_rows[0] as Node).name).trim_prefix("Profile_"), true, false)
 		(lp_rows[0] as Button).emit_signal("pressed")
 		await _settle()
 		_check(detail != null and detail.visible and detail.text.contains("Leading it: "),
@@ -2748,7 +2750,7 @@ func _test_menu_and_career() -> void:
 	var rest_said := " | ".join(chip_said[1])
 	_check(kid_card != null and Sheets.event_stakes(self, 0, kid_card, true) == null
 			and back_mark != null and back_mark.text == "Gain" and cost_mark != null and cost_mark.text == "Consequence"
-			and cost_mark.get_theme_color("font_color") == load("res://scripts/ui/UiKit.gd").label_ink()
+			and cost_mark.get_theme_color("font_color") == load("res://scripts/ui/UiKit.gd").stake_ink("Consequence")
 			and back_gain != null and back_cost != null and back_said.contains("promise breaks")
 			and rest_gain != null and rest_cost != null and rest_said.contains(" opinion of you down") and not rest_said.begins_with("His ")
 			and rest_said.contains("re-sign with us") and not rest_said.contains("{name_s}")
@@ -2768,10 +2770,17 @@ func _test_menu_and_career() -> void:
 	_check(chip_tap == "" and chip_opened and chip_tap2 == "" and not its.is_visible_in_tree(),
 			"A real tap on a choice's lines shows their sentences without answering; a second tap hides them (%s / %s)" % [chip_tap, chip_tap2])
 	var first_btn: Button = Sheets.event_choice(self, 0, kid_card, true) if kid_card != null else null
-	_check(first_btn != null and rest_btn != null and back_gain != null and back_cost != null
-			and rest_btn.get_global_rect().position.y - maxf(back_cost.get_global_rect().end.y, back_gain.get_global_rect().end.y)
-			> back_gain.get_global_rect().position.y - first_btn.get_global_rect().end.y + 4.0,
-			"The gap to the next button is larger than the gap from a button to its own lines")
+	# Under it on a phone, beside it on a wide sheet: the next answer stands clear of these lines.
+	var gaps := [0.0, 0.0]
+	if first_btn != null and rest_btn != null and back_gain != null and back_mark != null and back_cost != null:
+		var one := first_btn.get_global_rect()
+		var two := rest_btn.get_global_rect()
+		# From the button to the first of its own lines: the word "Gain" over what it gains.
+		gaps[0] = minf(back_mark.get_global_rect().position.y, back_gain.get_global_rect().position.y) - one.end.y
+		gaps[1] = two.position.x - one.end.x if absf(one.position.y - two.position.y) < 1.0 \
+				else two.position.y - maxf(back_cost.get_global_rect().end.y, back_gain.get_global_rect().end.y)
+	_check(gaps[1] > gaps[0] + 4.0,
+			"The gap to the next button is larger than the gap from a button to its own lines (%s)" % str(gaps))
 	var cost_tap: String = await Tap.tap(rest_btn) if rest_btn != null else "missing"
 	await _settle()
 	_check(cost_tap == "" and bool(_state.week_events[0].get("resolved", false)),
@@ -2800,7 +2809,7 @@ func _test_menu_and_career() -> void:
 	var first_reason: Label = memory.get_child(1) if memory != null and memory.get_child_count() > 2 else null
 	_check(why_tap == "" and treasons.visible and twhy.size.y >= 44 and first_reason != null
 			and first_reason.text.begins_with("Round 5, ") and first_reason.text.ends_with("Opinion of you +5.")
-			and (treasons.get_child(0) as Label).text.contains("he may refuse to re-sign with us"),
+			and _said(treasons.get_child(0)).contains("he may refuse to re-sign with us"),
 			"A tap on Why shows the rule, then his reasons newest first with their size (%s, %s)" % [why_tap,
 					first_reason.text if first_reason != null else "missing"])
 	tsheet.queue_free()
@@ -3157,13 +3166,13 @@ func _test_menu_and_career() -> void:
 	await _settle()
 	_check(_state.plan_for(first) == other_key, "Tapping a plan sets his plan")
 	var adv: Button = Training.stats_toggle(self, null, true)
-	_check(adv != null and adv.text == "Stats" and Training.manual_warning(self, null, true) == null,
+	_check(adv != null and _said(adv).contains("Stats |") and Training.manual_warning(self, null, true) == null,
 			"His stats sit behind one button; there is no hand training")
 	if adv != null:
 		adv.emit_signal("pressed")
 		await _settle()
 	var adv2: Button = Training.stats_toggle(self, null, true)
-	_check(adv2 != null and adv2.text.begins_with("Hide"), "The button opens his stats")
+	_check(adv2 != null and _said(adv2).contains("Hide stats"), "The button opens his stats")
 	# Back inside a player detail steps out to the list, not out of Training.
 	_router.handle_back(true)
 	await _settle()
@@ -3278,12 +3287,14 @@ func _test_menu_and_career() -> void:
 	current_scene.set("_pane", "list")
 	current_scene.call("_build")
 	await _settle()
-	# STYLE-05: the guernsey is his number in your club's ink.
-	var mine_col: Color = load("res://scripts/ui/UiKit.gd").club_ink(_state.my_club)
+	# STYLE-05: the guernsey is his number in your club's ink, on the page or lifted for the card it is on.
+	var kit = load("res://scripts/ui/UiKit.gd")
+	var mine_cols := [kit.club_ink(_state.my_club), kit.club_ink(_state.my_club, kit.PANEL_ALT)]
 	var guernseys: Array = current_scene.find_children("Guernsey", "Label", true, false)
 	var all_ours := not guernseys.is_empty()
 	for g in guernseys:
-		all_ours = all_ours and (g as Label).get_theme_color("font_color").is_equal_approx(mine_col)
+		all_ours = all_ours and mine_cols.any(func(ink: Color) -> bool:
+			return (g as Label).get_theme_color("font_color").is_equal_approx(ink))
 	_check(all_ours, "My list: every guernsey is your club's (%d rows)" % guernseys.size())
 	var list_back: Button = Sheets.back_button(self, null, true)
 	_check(list_back != null, "My list has a back arrow")
@@ -3540,12 +3551,13 @@ func _test_menu_and_career() -> void:
 			Offseason.remove_button(self, pick_row, true).emit_signal("pressed")
 			await _settle()
 			_check(Offseason.give_rows(self, null, true).size() == 1, "Remove takes it out")
-	# Changing club: every other club, two to a row; Back closes it.
+	# Changing club: every other club, two to a row (three on a PC); Back closes it.
 	Offseason.trade_club_button(self, null, true).emit_signal("pressed")
 	await _settle()
 	var club_grid = Offseason.trade_club_choice(self, null, true)
 	_check(club_grid != null and club_grid.get_child_count() == _db.active_clubs(_state.season_year).size() - 1
-			and int(club_grid.columns) == 3, "Change club lists every other club, three to a row on a PC")
+			and int(club_grid.columns) == (3 if bool(current_scene.call("_wide")) else 2),
+			"Change club lists every other club, two to a row (three on a PC)")
 	_router.handle_back(true)
 	await _settle()
 	_check(_router.current() == "offseason" and Offseason.trade_club_choice(self, null, true) == null
@@ -3589,7 +3601,7 @@ func _test_menu_and_career() -> void:
 	_state.trade_requests = {str(asker["id"]): {"club": rival_code, "why": "home", "to": [_state.my_club]}}
 	current_scene.call("_build")
 	await _settle()
-	await Offseason.open_requests(self)
+	Offseason.requests_button(self, null, true).emit_signal("pressed")
 	await _settle()
 	var req_btn = Offseason.request_trade_button(self, "", null, true)
 	_check(Offseason.request_row(self, str(asker["id"]), null, true) != null and req_btn != null,
@@ -3675,17 +3687,18 @@ func _test_menu_and_career() -> void:
 	_state.set_confirm_sim_round(false)
 	_router.go("hub")
 	await _settle()
-	# The line under each club on the hub says the same numbers the game holds (TeamRating).
-	var own_line: Label = Hub.my_team_outlook(self, null, true)
-	var opp_line: Label = Hub.opp_team_outlook(self, null, true)
-	var own_o: Dictionary = _state.team_outlook(_state.my_club)
-	var opp_o: Dictionary = _state.team_outlook(str(_state.my_next_opponent().get("code", "")))
-	var rating_tail := "%s. Team rating %.1f. On this list, %.1f in three years."
-	_check(own_line != null and opp_line != null
-			and own_line.text == rating_tail % [own_o["category"], own_o["rating"], own_o["forecast"]]
-			and opp_line.text.ends_with(rating_tail % [opp_o["category"], opp_o["rating"], opp_o["forecast"]])
-			and own_line.autowrap_mode != TextServer.AUTOWRAP_OFF and opp_line.autowrap_mode != TextServer.AUTOWRAP_OFF,
-			"The hub's two rating lines read as the game's numbers and wrap rather than cut off (%s | %s)" % [own_line.text if own_line else "-", opp_line.text if opp_line else "-"])
+	# The row under each club on the hub says the same numbers the game holds (TeamRating):
+	# where the club is in its cycle, then its rating now and in three years, each named.
+	for side in [["ours", Hub.my_team_outlook(self, null, true), _state.my_club],
+			["theirs", Hub.opp_team_outlook(self, null, true), str(_state.my_next_opponent().get("code", ""))]]:
+		var line: Control = side[1]
+		var o: Dictionary = _state.team_outlook(side[2])
+		var words := _said(line) if line != null else "-"
+		var whole := line != null
+		for l in (line.find_children("*", "Label", true, false) if line != null else []):
+			whole = whole and (l.autowrap_mode != TextServer.AUTOWRAP_OFF or l.text_overrun_behavior == TextServer.OVERRUN_NO_TRIMMING)
+		_check(words == "%s | %.1f | Team rating | %.1f | In three years" % [o["category"], o["rating"], o["forecast"]] and whole,
+				"The hub's two rating rows read as the game's numbers and wrap rather than cut off (%s: %s)" % [side[0], words])
 	_state.set_confirm_sim_round(true)
 
 	# --- Settings from the hub: speed, the menu, and deleting the career ----

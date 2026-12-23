@@ -140,6 +140,7 @@ func _build() -> void:
 	_body = UiKit.vbox(UiKit.Space.ROOM)
 	_body.name = "SectionBody"
 	_body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_body.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	var sc := UiKit.scroll(_body)
 	sc.name = "StatsScroll"
 	StatsSide.quiet_bar(sc)

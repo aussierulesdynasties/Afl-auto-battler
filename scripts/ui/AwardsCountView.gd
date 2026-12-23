@@ -595,10 +595,14 @@ static func card(id: String, head: String, sub: String, lines: Array, area: Vect
 	var t := UiKit.heading(head, UiKit.HEADING_MAX)
 	t.name = "CountTitle"
 	words.add_child(t)
-	words.add_child(_words(sub, UiKit.TEXT, UiKit.NAME, true))
+	var said := [_words(sub, UiKit.TEXT, UiKit.NAME, true)]
 	for line in lines:
 		var l := _words(str(line), UiKit.TEXT, UiKit.NAME)
 		l.name = "CountOpening"
+		said.append(l)
+	for l in said:
+		StatsSide.balance(l, (area.x - UiKit.Space.APART) / 2.0 if split else area.x, UiKit.NAME,
+				Control.SIZE_SHRINK_BEGIN if split else Control.SIZE_SHRINK_CENTER)
 		words.add_child(l)
 	if not split:
 		for l in words.get_children():

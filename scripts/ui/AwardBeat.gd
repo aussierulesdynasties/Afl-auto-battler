@@ -455,6 +455,7 @@ func _layout() -> void:
 		_cw = size.x - floorf(size.x * float(STAGE_W[1 if is_team() else 0])) - UiKit.Space.GUTTER - float(PAD[1]) - safe.z
 		if not is_team():
 			_cw = minf(_cw, WORDS_W)
+	StatsSide.balance(_title, _head_wide(), UiKit.HEADING_MAX)
 	if is_team():
 		var fs := _finale_size(safe)
 		if _team.is_empty() or turned or fs != _team_fs:
@@ -472,7 +473,7 @@ func _layout() -> void:
 func _finale_size(safe: Vector4) -> int:
 	var lines: Array = data.get("lines", [])
 	var gap := float(UiKit.Space.ROOM if _split else UiKit.Space.CLOSE)
-	var tall := size.y - safe.y - safe.w - BTN_H - _head.get_combined_minimum_size().y
+	var tall := size.y - safe.y - safe.w - BTN_H - _head_tall()
 	if str(data.get("ours_line", "")) != "":
 		tall -= ceilf(UiKit.BOLD.get_height(UiKit.px(UiKit.NAME))) + gap
 	if _split:
@@ -483,6 +484,18 @@ func _finale_size(safe: Vector4) -> int:
 		if fs >= UiKit.NAME:
 			return fs
 	return TEAM_FS[-1]
+
+
+## How wide the head is: the words' column, on a wide screen no wider than the buttons under it.
+func _head_wide() -> float:
+	return minf(_cw, BTN_W * 2.0 + UiKit.GAP) if _split else _cw
+
+
+## How tall the head stands, from its words: a wrapping line doesn't know its own height until
+## it is laid out.
+func _head_tall() -> float:
+	return ceilf(_when.get_minimum_size().y) + UiKit.Space.TIGHT + ceilf(UiKit.DISPLAY.get_multiline_string_size(
+			_title.text, HORIZONTAL_ALIGNMENT_LEFT, _head_wide(), UiKit.px(UiKit.HEADING_MAX)).y)
 
 
 ## Everything in its place round the words' height.
@@ -539,7 +552,7 @@ func _place_wide() -> void:
 	var cw := _cw
 	var foot := h - safe.w - UiKit.Space.GUTTER - BTN_H
 	# The night's line over the words ends where the buttons under them do.
-	var line := minf(cw, BTN_W * 2.0 + UiKit.GAP)
+	var line := _head_wide()
 	_place_buttons(x, foot, line)
 	_head.size = Vector2(line, _head.get_combined_minimum_size().y)
 	var words := _col.get_combined_minimum_size().y
@@ -590,6 +603,9 @@ func _fit_words(cw: float, align: HorizontalAlignment, most: int) -> void:
 	for l in [_name, _club, _line, _figure, _unit]:
 		if l != null:
 			l.horizontal_alignment = align
+	if _line != null:
+		StatsSide.balance(_line, cw, UiKit.HEADING if _split else UiKit.NAME,
+				Control.SIZE_SHRINK_CENTER if align == HORIZONTAL_ALIGNMENT_CENTER else Control.SIZE_SHRINK_BEGIN)
 	if _count != null:
 		_count.alignment = BoxContainer.ALIGNMENT_CENTER if align == HORIZONTAL_ALIGNMENT_CENTER else BoxContainer.ALIGNMENT_BEGIN
 		if _unit != null:

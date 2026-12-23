@@ -639,7 +639,7 @@ static func open_side(host: Control, code: String) -> Control:
 	var wide: bool = bool(host.call("wide")) if host.has_method("wide") \
 			else ScreenLayout.roomy(UiKit.view_width(host), UiKit.view_height(host))
 	builder.setup(their["side"], wide, their["list"], true)
-	_whole_cards(builder)
+	_whole_cards(builder, wide)
 	StatsAwards.fit_oval(builder, wide)
 	builder.inspect.connect(func(id: String):
 		for p in their["list"]:
@@ -651,14 +651,15 @@ static func open_side(host: Control, code: String) -> Control:
 
 
 ## Every card of the side holds its words whole: one on the oval is as wide as its longer line
-## (a man of three positions keeps them on one), one on the bench grows where his wrap, and a
-## list card's position and age wrap where two cards share the width, the card growing with them.
-static func _whole_cards(builder: TeamBuilder) -> void:
+## (a man of three positions keeps them on one), so is one on a wide sheet's bench, a phone's
+## grows where his wrap, and a list card's position and age wrap where two cards share the
+## width, the card growing with them.
+static func _whole_cards(builder: TeamBuilder, wide: bool) -> void:
 	for card in builder.find_children("Spot_*", "Button", true, false):
-		for line in card.find_children("Sub_*", "Label", true, false):
-			card.set_meta("name_w", maxf(float(card.get_meta("name_w", 0.0)),
-					ceilf(StatsSide.wide((line as Label).text, UiKit.FINE)) + UiKit.Space.PAD))
+		card.set_meta("name_w", maxf(float(card.get_meta("name_w", 0.0)), _line_wide(card)))
 	for card in builder.find_children("BenchSpot_*", "Button", true, false):
+		if wide:
+			(card as Control).custom_minimum_size.x = maxf((card as Control).custom_minimum_size.x, _line_wide(card))
 		if card.get_child_count() > 0:
 			_grow_with(card as Control, card.get_child(0) as Control, UiKit.Space.CLOSE)
 	var list := builder.find_child("NotSelected", true, false)
@@ -668,6 +669,14 @@ static func _whole_cards(builder: TeamBuilder) -> void:
 	list.child_entered_tree.connect(_whole_card)
 
 
+## How wide a card stands with the line under his name whole on one row (0: it has none).
+static func _line_wide(card: Node) -> float:
+	var w := 0.0
+	for line in card.find_children("Sub_*", "Label", true, false):
+		w = maxf(w, ceilf(StatsSide.wide((line as Label).text, UiKit.FINE)) + UiKit.Space.PAD)
+	return w
+
+
 ## One of the list's cards: the line under the name wraps rather than end in dots.
 static func _whole_card(card: Node) -> void:
 	var third := card.find_child("Third", true, false) as Label
@@ -675,6 +684,8 @@ static func _whole_card(card: Node) -> void:
 		return
 	var face := third.get_parent() as Control
 	var line := face.get_child(third.get_index() - 1) as Label
+	# His age stays in one piece ("20 yo").
+	line.text = line.text.replace(" yo", "\u00a0yo")
 	line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	line.text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING
 	line.add_theme_constant_override("line_spacing", -1)

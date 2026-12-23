@@ -133,7 +133,8 @@ func _pc_stages() -> void:
 ## Beside the board: how the side stacks up, a line each, the count, captaincy and
 ## scouting, then, on a window with the height for them, the best of the men outside the 23.
 func _facts_column() -> Control:
-	var col := UiKit.vbox(UiKit.Space.ROOM)
+	# A window as low as a TV's gives the gaps' room to the links at the foot.
+	var col := UiKit.vbox(UiKit.Space.ROOM if UiKit.view_height(self) >= 540.0 * UiKit.text_scale else UiKit.Space.CLOSE)
 	col.name = "ListFacts"
 	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	col.add_child(UiKit.section("How we stack up"))
@@ -411,7 +412,11 @@ func _info_bits(info: Control, p: Dictionary, fs: int) -> void:
 	var status := _status(p)
 	var l: Label
 	if str(status[0]) != "":
-		l = UiKit.ellipsis(str(status[0]), fs, status[1], true)
+		# "Out 3 weeks", and in a narrow column the weeks alone, in the same red.
+		var out := PackedStringArray([str(status[0])])
+		if out[0].begins_with("Out "):
+			out.append(out[0].trim_prefix("Out "))
+		l = UiKit.fit_line(out, fs, status[1], true)
 		l.name = "RowStatus"
 		# A cut always ends in "…": Godot drops it when under six letters stay,
 		# and "Conc" then reads as a word.
@@ -425,8 +430,9 @@ func _info_bits(info: Control, p: Dictionary, fs: int) -> void:
 		var type := Roles.label(p)
 		var says := PackedStringArray()
 		if who.is_empty():
-			# With no room for his type, his line: "Defender" for "Small defender".
+			# With no room for his type, his line: "Defender" for "Small defender", or its code.
 			var line := type.get_slice(" ", type.get_slice_count(" ") - 1)
+			says.append(str(p.get("role", "")))
 			says.append(line.left(1).to_upper() + line.substr(1))
 		who.append(type)
 		if float(p.get("age", 0.0)) > 0.0:

@@ -495,7 +495,7 @@ class TileGrid extends Container:
 ## nothing where there is too little.
 class PlanBoard extends Control:
 	## The least height worth drawing in, and the most the ground is wider than it is high.
-	const LEAST := 130.0
+	const LEAST := 160.0
 	const WIDEST := 1.62
 	## Our eighteen when every line is held, our goal at the left, back line first (-1 to 1 each way).
 	const EVEN := [Vector2(-0.84, 0.0), Vector2(-0.67, -0.40), Vector2(-0.67, 0.40), Vector2(-0.42, -0.62),

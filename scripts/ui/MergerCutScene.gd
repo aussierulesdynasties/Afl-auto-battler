@@ -98,7 +98,10 @@ func _build() -> void:
 	_shown.clear()
 	_side = null
 	# No way round it: Back leaves for the title, as the hub's does.
-	_root.add_child(UiKit.top_bar("After the merger" if GameState.list_cut_after_merger() else "List cut", false))
+	var bar := UiKit.top_bar("After the merger" if GameState.list_cut_after_merger() else "List cut", false)
+	# As tall as a bar with a Back key, so the page starts clear of the stripes behind it.
+	bar.custom_minimum_size.y = 44.0
+	_root.add_child(bar)
 	if _wide():
 		_build_pc()
 	else:
@@ -467,6 +470,8 @@ const ROW_LEAST := 24
 const ROW_MOST := 40
 ## The columns his rating and his potential stand in.
 const FIG_W := 32
+## How wide the picked man's card is on a full window.
+const SIDE_W := 350.0
 
 
 ## A window under 1000 units wide (960 x 540) takes two columns and pages.
@@ -512,7 +517,10 @@ func _build_pc() -> void:
 	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	split.add_child(left)
 	var top := UiKit.hbox(UiKit.Space.GUTTER)
-	top.add_child(_heading(kinds[0]))
+	var heading := _heading(kinds[0])
+	# Level with the words of the pages' tabs, which stand beside it.
+	heading.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	top.add_child(heading)
 	left.add_child(top)
 	var cols := 2 if narrow else 3
 	left.add_child(_captions(cols))
@@ -538,7 +546,7 @@ func _build_pc() -> void:
 
 	var right := UiKit.vbox(UiKit.GAP)
 	right.name = "MergerSide"
-	right.custom_minimum_size.x = 300.0 if narrow else 350.0
+	right.custom_minimum_size.x = 300.0 if narrow else SIDE_W
 	split.add_child(right)
 	_side = UiKit.vbox(0)
 	_side.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -567,16 +575,13 @@ func _captions(cols: int) -> HBoxContainer:
 	return h
 
 
-## The list in the room: as many rows to a column as it holds at the board's
-## row heights, one page of three columns on a full window, pages of two on a
-## narrow one, the pages named by the players on them ("1 to 26").
+## The list in the room: one page of three columns on a full window, pages of two on a narrow one, the
+## pages named by the players on them ("1 to 26"). As few pages as the board's row heights allow, each
+## as full as the next, and the rows as tall as that leaves them.
 func _lay_list(top: HBoxContainer, grid: HBoxContainer, items: Array, players: Array, cols: int, room_h: float) -> void:
-	var per := int(ceil(float(items.size()) / float(cols)))
 	var per_fit := maxi(1, int(room_h / float(UiKit.px(ROW_LEAST))))
-	var pages := 1
-	if per > per_fit:
-		per = per_fit
-		pages = int(ceil(float(items.size()) / float(per * cols)))
+	var pages := maxi(1, ceili(items.size() / float(per_fit * cols)))
+	var per := maxi(1, ceili(items.size() / float(pages * cols)))
 	# Clamped here only: the room's first size, mid-layout, can fit the list on
 	# one page, and clamping _page itself then lost the page you turned to.
 	var at := clampi(_page, 0, pages - 1)
@@ -689,7 +694,8 @@ func _man(p: Dictionary) -> VBoxContainer:
 		best.name = "TopThree"
 		v.add_child(best)
 		for t in PlayerProfile.top_attributes(p):
-			best.add_child(UiParts.bar_row(str(t["label"]), str(t["value"]), float(t["value"]) / 100.0, UiKit.TEXT, 132.0, UiKit.SECONDARY))
+			best.add_child(UiParts.bar_row(str(t["label"]), str(t["value"]), float(t["value"]) / 100.0, UiKit.TEXT, 132.0,
+					UiKit.SECONDARY, SIDE_W))
 	v.add_child(UiKit.rule())
 	v.add_child(Deal.card_foot([_pay(p)], _acts(p)))
 	v.add_child(_outcome(p))

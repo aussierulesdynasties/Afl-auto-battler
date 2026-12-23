@@ -212,6 +212,9 @@ static func run(walk: SceneTree, state: String) -> void:
 	if bits[0] == "gap":
 		_gaps(walk, bits.slice(1))
 		return
+	if bits[0] == "type":
+		_type(walk, bits.slice(1))
+		return
 	if bits[0] == "dump":
 		for k in bits.slice(1):
 			print("DUMP %s: %s" % [k, var_to_str(gs.get(k))])
@@ -411,6 +414,8 @@ static func _measure(walk: SceneTree, names: Array) -> void:
 				var least := (c as Control).get_combined_minimum_size()
 				print("LOOKED at %s: x %d to %d, y %d to %d (%d x %d, least %d x %d)" % [c.name, r.position.x, r.end.x, r.position.y, r.end.y, r.size.x, r.size.y, least.x, least.y])
 	_cut(walk)
+	_lone(walk)
+	_far(walk)
 
 
 ## `prep:gap.<node>...`: how near the nearest two of a node's own parts stand (below 0 they
@@ -470,6 +475,76 @@ static func _cut(walk: SceneTree) -> void:
 			print("LOOKED cut: '%s' at %d px needs %d has %d (%s)" % [l.text.left(60), fs, need, l.size.x, l.get_parent().get_parent().name])
 		elif l.max_lines_visible > 0 and l.get_line_count() > l.max_lines_visible:
 			print("LOOKED cut: '%s' at %d px takes %d lines of %d (%s)" % [l.text.left(60), fs, l.get_line_count(), l.max_lines_visible, l.get_parent().get_parent().name])
+
+
+## A row whose figure stands further than FAR from the words it belongs to (the parked row gap
+## suite's own measure, run_rowgap_tests.gd _audit, on whatever page is open).
+const FAR := 160.0
+static func _far(walk: SceneTree) -> void:
+	for h in walk.root.find_children("*", "HBoxContainer", true, false):
+		if not (h as Control).is_visible_in_tree():
+			continue
+		var kids: Array = h.get_children().filter(func(c): return c is Control and (c as Control).visible)
+		for i in range(kids.size() - 1):
+			var a = kids[i]
+			if not (a is Label) or (a as Label).text.strip_edges() == "" or (kids[i + 1] is Label and (kids[i + 1] as Label).text.ends_with("›")):
+				continue
+			var b: Label = null
+			for j in range(i + 1, kids.size()):
+				if kids[j] is Label and (kids[j] as Label).text.strip_edges() != "":
+					b = kids[j]
+					break
+				if (kids[j] as Control).size.x > 1.0 or kids[j] is Label:
+					break
+			if b == null:
+				continue
+			var gap := _edge(b, false) - _edge(a, true)
+			if gap > FAR:
+				print("LOOKED far: %d px between '%s' and '%s' (%s in %s)" % [gap, (a as Label).text.left(24), b.text.left(16), h.name, h.get_parent().name])
+
+
+## Where a label's words end (`last`) or start, across the screen.
+static func _edge(l: Label, last: bool) -> float:
+	var w := minf(l.get_theme_font("font").get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, l.get_theme_font_size("font_size")).x, l.size.x)
+	var x := l.global_position.x
+	if l.horizontal_alignment == HORIZONTAL_ALIGNMENT_RIGHT:
+		x += l.size.x - w
+	elif l.horizontal_alignment == HORIZONTAL_ALIGNMENT_CENTER:
+		x += (l.size.x - w) * 0.5
+	return x + w if last else x
+
+
+## Wrapped words whose last row is one word alone.
+static func _lone(walk: SceneTree) -> void:
+	for c in walk.root.find_children("*", "Label", true, false):
+		var l := c as Label
+		if not l.is_visible_in_tree() or l.autowrap_mode == TextServer.AUTOWRAP_OFF or l.get_line_count() < 2:
+			continue
+		var para := TextParagraph.new()
+		para.width = l.size.x
+		para.add_string(l.text, l.get_theme_font("font"), l.get_theme_font_size("font_size"))
+		var last := para.get_line_range(para.get_line_count() - 1)
+		var words := l.text.substr(last.x, last.y - last.x).strip_edges()
+		if para.get_line_count() > 1 and not words.contains(" ") and l.text.split(" ", false).size() > 3:
+			print("LOOKED lone: '%s' alone under '%s' (%s)" % [words, l.text.left(50), l.name])
+
+
+## `prep:type.<node>...`: the size, in design px, of every line of words in the named nodes, and its rows.
+static func _type(walk: SceneTree, names: Array) -> void:
+	var by := {}
+	for n in names:
+		for at in walk.root.find_children(str(n), "Control", true, false):
+			if not (at as Control).is_visible_in_tree():
+				continue
+			for c in ([at] if at is Label else []) + at.find_children("*", "Label", true, false):
+				var l := c as Label
+				if l.is_visible_in_tree() and l.text.strip_edges() != "":
+					var key := "%d px, %d row" % [l.get_theme_font_size("font_size"), l.get_line_count()]
+					if not by.has(key):
+						by[key] = []
+					(by[key] as Array).append(l.text.left(40))
+	for key in by:
+		print("LOOKED type %s: %d, %s" % [key, (by[key] as Array).size(), " | ".join((by[key] as Array).slice(0, 5))])
 
 
 ## Writes the career to the kept folder, or opens it from there.

@@ -604,6 +604,10 @@ func _content_width() -> float:
 	return maxf(240.0, UiKit.view_width(self) - 28.0)
 
 
+## Under this height a PC window is low: the poster gives the week's jobs its room.
+const LOW_WINDOW := 640.0
+
+
 ## True when the page is narrower than 680 px.
 func _narrow() -> bool:
 	return _content_width() < 680.0
@@ -717,7 +721,6 @@ func _build() -> void:
 				third.add_child(_news_card())
 			right.add_child(third)
 	if _narrow():
-		_root.add_child(UiKit.spacer(UiKit.Space.ROOM))
 		# The decision stays in view whatever the week has to say above it: the
 		# poster leads, the facts follow and Play match never drops off the phone.
 		var actions := _week_actions(season)
@@ -730,7 +733,6 @@ func _build() -> void:
 		# On a wide screen the rest of the club stays pinned, but only under
 		# the ladder column, not stretched across the page (director: no
 		# full-width bars on PC).
-		_root.add_child(UiKit.spacer(UiKit.Space.ROOM))
 		var foot := UiKit.hbox(UiKit.Space.SPREAD)
 		foot.name = "HubFooterWide"
 		_root.add_child(foot)
@@ -1517,7 +1519,8 @@ func _week_section(season: Season) -> Control:
 		if wx != "":
 			where_text += " · " + Weather.label(wx)
 		# The week's hero: the match as a poster (director, 2026-10-08).
-		var poster := MatchPoster.new().setup(GameState.my_club, opp, is_home, where_text, _narrow())
+		var poster := MatchPoster.new().setup(GameState.my_club, opp, is_home, where_text, _narrow(),
+				UiKit.view_height(self) < LOW_WINDOW)
 		if not _settled:
 			UiKit.reveal(poster)
 		nv.add_child(poster)

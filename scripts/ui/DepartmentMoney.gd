@@ -427,7 +427,7 @@ static func _department(area: String, change: Callable, short: bool, why := true
 	var label := UiKit.heading(str(ClubBudget.AREA_LABEL[area]), UiKit.H2)
 	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(label)
-	head.add_child(Pips.new(level, UiKit.label_ink(), Vector2(16, 10)))
+	head.add_child(_pips(level, UiKit.label_ink(), Vector2(16, 10)))
 	var can := gs.can_set_department_budget(area, level + 1)
 	if why and level < top and not can:
 		v.add_child(UiParts.point(_why_not("BudgetWhy_" + area, "it"), UiKit.BAD))
@@ -503,7 +503,8 @@ class Columns extends HBoxContainer:
 
 	func _init() -> void:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
-		add_theme_constant_override("separation", UiKit.Space.PAD + 1)
+		# "Consequence" in large type needs the column.
+		add_theme_constant_override("separation", (UiKit.Space.PAD if UiKit.text_scale < 1.2 else UiKit.Space.TIGHT) + 1)
 		child_entered_tree.connect(func(c: Node): (c as Control).size_flags_horizontal = Control.SIZE_EXPAND_FILL)
 		sort_children.connect(queue_redraw)
 
@@ -637,30 +638,10 @@ static func _against(mult: float, more: String, less: String) -> String:
 
 
 ## A funding level as four blocks, one lit for Minimal up to four for Elite.
-class Pips extends Control:
-	## How many are lit.
-	var lit := 1
-	## The lit blocks' colour.
-	var ink := Color.WHITE
-	## A block's size.
-	var block := Vector2(12, 8)
-	## Between two blocks.
-	const BETWEEN := 2.0
-
-	func _init(level: int, the_ink: Color, size_of := Vector2(12, 8)) -> void:
-		name = "Pips"
-		lit = level + 1
-		ink = the_ink
-		block = size_of
-		var n := ClubBudget.LEVELS.size()
-		custom_minimum_size = Vector2(n * block.x + (n - 1) * BETWEEN, block.y)
-		size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		mouse_filter = Control.MOUSE_FILTER_IGNORE
-		tooltip_text = ClubBudget.level_label(level)
-
-	func _draw() -> void:
-		for i in ClubBudget.LEVELS.size():
-			draw_rect(Rect2(Vector2(i * (block.x + BETWEEN), 0), block), ink if i < lit else UiKit.INK)
+static func _pips(level: int, ink: Color, block := Vector2(12, 8)) -> Control:
+	var p := Deal.Steps.new(level + 1, ClubBudget.LEVELS.size(), ink, block)
+	p.tooltip_text = ClubBudget.level_label(level)
+	return p
 
 
 # -- The board's money --------------------------------------------------------------------
@@ -698,9 +679,9 @@ static func _board(open: Callable, low := false, tall := false) -> Control:
 
 
 ## A row that opens one of the other pages: what it is, a fact about it and a figure. `low`
-## sets it on one line, the fact at the right.
+## sets it on one line, the fact at the right, unless large type needs both lines.
 static func _link(title: String, fact: String, figure: String, low: bool) -> UiParts.RowButton:
-	if not low:
+	if not low or UiKit.text_scale > 1.2:
 		return UiParts.link_row(title, fact, figure)
 	var b := UiParts.link_row(title, "", fact)
 	b.least = 40.0
@@ -945,6 +926,6 @@ static func _club_rows(v: VBoxContainer, some: Array, most: float) -> void:
 			(l as Control).size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		row.add_child(UiKit.spacer(0))
 		for area in ClubBudget.AREA_ORDER:
-			var pips := Pips.new(int(split.get(area, ClubBudget.STANDARD)), ink)
+			var pips := _pips(int(split.get(area, ClubBudget.STANDARD)), ink)
 			pips.custom_minimum_size.x = col
 			row.add_child(pips)

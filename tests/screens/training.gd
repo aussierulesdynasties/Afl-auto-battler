@@ -71,9 +71,9 @@ static func rows(t: SceneTree, under: Node = null, hidden := false) -> Control:
 	return S.find(t, "TrainingRows", under, hidden)
 
 
-## The PC grid (TrainingGrid); there can be one per group.
+## A phone's columns of cards, one to a line (TrainingGrid_<role>).
 static func grids(t: SceneTree, under: Node = null, hidden := false) -> Array:
-	return _all(t, "TrainingGrid", under, "Control", hidden)
+	return _all(t, "TrainingGrid_*", under, "Control", hidden)
 
 
 static func role_tabs(t: SceneTree, under: Node = null, hidden := false) -> Control:
