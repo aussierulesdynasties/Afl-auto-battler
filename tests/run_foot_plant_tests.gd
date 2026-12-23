@@ -64,6 +64,14 @@ const OFF_SPREAD := 9
 const OFF_FOR := 18
 ## The furthest under the turf a boot may be in them (m).
 const SUNK := 0.02
+## Men standing and going every way as they are put somewhere else at once (m/s; the picture it happens in and the
+## pictures played), and how much higher a boot may be than with no foot held, and further from its place (m).
+const PUT_PACES := [0.0, 0.9, 1.5, 2.4, 5.0, 8.0]
+const PUT_WAYS := [Vector2.UP, Vector2.DOWN, Vector2.RIGHT, Vector2.LEFT, Vector2(1.0, 1.0), Vector2(-1.0, 1.0)]
+const PUT_AT := 90
+const PUT_FRAMES := 130
+const PUT_UP := 0.25
+const PUT_OFF := 0.8
 const LEGS := [["thigh_l", "calf_l", "foot_l", "ball_l"], ["thigh_r", "calf_r", "foot_r", "ball_r"]]
 
 var _checks := 0
@@ -97,6 +105,8 @@ func _run() -> void:
 	await _t("_test_a_man_sent_back_does_not_jump")
 	await _t("_test_a_man_pulling_up_does_not_hang_on_one_leg")
 	await _t("_test_no_boot_sinks_as_a_man_comes_out_of_a_start_a_stop_or_a_turn")
+	await _t("_test_a_man_put_somewhere_else_takes_his_feet_with_him", ["the ends change"])
+	await _t("_test_a_man_put_somewhere_else_takes_his_feet_with_him", ["he runs on from the gate"])
 	print(Ran.line("Foot plant", self))
 	quit(0 if _failures.is_empty() else 1)
 
@@ -437,6 +447,60 @@ func _test_no_boot_sinks_as_a_man_comes_out_of_a_start_a_stop_or_a_turn() -> voi
 				100.0 * SUNK])
 	_men = men
 	oval.queue_free()
+
+
+## The ground turns half round under the men as the ends change, and a man coming on is drawn at the gate from one picture
+## to the next. A foot held where he had been pulled his leg out flat after it, the boot 97 cm up for 0.4 s (23 Dec 2026).
+func _test_a_man_put_somewhere_else_takes_his_feet_with_him(how: String) -> void:
+	var men := _men
+	_men = []
+	var g := _ground(how, 60, 1.0, 0.0)
+	var clip := _ground("clip", 60, 1.0, 0.0)
+	clip["oval"].anim._legs = []
+	for i in range(g["director"].tokens.size()):
+		_men.append({"way": how, "speed": PUT_PACES[i % 6]})
+	for x in [g, clip]:
+		for i in range(_men.size()):
+			# Clear of the umpires, who are put on their spots as the ends change and move the men near them.
+			_put(x["director"], i, Vector2(-54.0 + 3.0 * i, 25.0), (PUT_WAYS[int(i / 6.0)] as Vector2).normalized() * PUT_PACES[i % 6])
+		x["oval"].sync(0.0)
+	var up := []
+	var off := []
+	up.resize(_men.size())
+	off.resize(_men.size())
+	up.fill(0.0)
+	off.fill(0.0)
+	for f in range(PUT_FRAMES):
+		await process_frame
+		for x in [g, clip]:
+			if f == PUT_AT and how == "the ends change":
+				x["oval"].set_ends(-1.0)
+			elif f == PUT_AT:
+				for i in range(_men.size()):
+					x["oval"].anim.run_on(i, x["oval"]._gate())
+			_picture(x)
+		if f < PUT_AT:
+			continue
+		for i in range(_men.size()):
+			for side in range(2):
+				# From his hip, the way he faces: he turns a little slower with a foot held.
+				var a := _from_him(g, i, side)
+				var b := _from_him(clip, i, side)
+				up[i] = maxf(up[i], a.y - b.y)
+				off[i] = maxf(off[i], Vector2(a.x - b.x, a.z - b.z).length())
+	_check(_men.size() == 36, "%d men were put somewhere else, not 36" % _men.size())
+	for i in range(_men.size()):
+		var who := "%s: man %d, at %.1f m/s, has a boot" % [how, i, _men[i]["speed"]]
+		_check(up[i] < PUT_UP, "%s %.0f cm up, over %.0f" % [who, 100.0 * up[i], 100.0 * PUT_UP])
+		_check(off[i] < PUT_OFF, "%s %.0f cm from its place, over %.0f" % [who, 100.0 * off[i], 100.0 * PUT_OFF])
+	print("%s: a boot at most %.0f cm up and %.0f cm from its place" % [how, 100.0 * up.max(), 100.0 * off.max()])
+	for x in [g, clip]:
+		x["oval"].queue_free()
+	_men = men
+
+
+func _from_him(g: Dictionary, i: int, side: int) -> Vector3:
+	return (g["oval"].players[i]["node"] as Node3D).global_basis.inverse() * (g["now"][_key(i, side)]["boot"] as Vector3)
 
 
 ## Whether man i stands on one leg with the other boot in the air and neither leg going anywhere.

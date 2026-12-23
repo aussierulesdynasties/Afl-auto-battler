@@ -23,6 +23,7 @@ const RATE_MAX := 3.4
 const PACE_FOLLOW := 0.08      # s: the drawn pace is smoothed over about this long
 ## A drawn move faster than this (m/s) is a re-placement, not running.
 const JUMP := 20.0             # m/s: a drawn move faster than this is a re-placement, not running
+const PUT := 30.0              # m/s: nobody is drawn this fast (a sprint out of a kick reaches 22): he was put there, and his feet with him
 ## Seconds he must stay slow before he stands; a shorter check is part of the run.
 const STOP_HOLD := 0.2         # s: he must be that slow this long to stand; a shorter check is part of the run
 ## A man closing on the ball carrier who slows as he gets there is setting himself for the
@@ -1571,6 +1572,12 @@ func _plant(i: int, p: Dictionary, dt: float, standing: bool) -> void:
 	if dt <= 0.0:
 		_free_feet(i)
 		return
+	# Put somewhere else, not gone there: the ends change (the ground turns under him, so this is in the world), he comes
+	# on at the gate. Held where he had been, a boot pulled his leg out flat after it, 97 cm up for 0.4 s (23 Dec 2026).
+	var him := node.global_position
+	for f in range(2):
+		if not (feet[f] as Dictionary).is_empty() and him.distance_to(feet[f]["him"]) > PUT * dt:
+			feet[f] = {}
 	# The one foot allowed to step this frame, standing: the one furthest off its place.
 	var stepper := -1
 	if standing:
@@ -1604,12 +1611,13 @@ func _plant(i: int, p: Dictionary, dt: float, standing: bool) -> void:
 		var under := to_him * q
 		if lk.is_empty():
 			if down:
-				feet[f] = {"at": q, "yaw": node.rotation.y, "w": 1.0, "step": -1.0, "from": q, "under": under}
+				feet[f] = {"at": q, "yaw": node.rotation.y, "w": 1.0, "step": -1.0, "from": q, "under": under, "him": him}
 			continue
 		if down and way != Vector3.ZERO:
 			var back := (node.basis * (under - (lk["under"] as Vector3))).dot(way) / dt
 			down = absf(back + pace) < SWUNG * pace
 		lk["under"] = under
+		lk["him"] = him
 		var at: Vector3 = lk["at"]
 		var pull := Vector2(q.x - at.x, q.z - at.z).length()
 		if standing and down and float(lk["w"]) >= 1.0:
