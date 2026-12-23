@@ -10,3 +10,15 @@ SYD|MEL|MCG|47356|Tom Sparrow>Chad Warner@IR|Two Way Runner: Jack Steele comes i
 SYD|MEL|MCG|48009||Two Way Runner: Jack Viney tackles Errol Gulden, then backs up the next tackle
 SYD|MEL|MCG|47017|Tom Sparrow>Chad Warner@IR|Interceptor: Jake Lever leaves his man for Errol Gulden's kick
 SYD|MEL|MCG|48194||Interceptor: Jake Lever leaves his man for Chad Warner's kick
+COL|BRL|MCG|42113||Darcy Cameron taps it to Scott Pendlebury
+COL|BRL|MCG|42113||Darcy Cameron taps it to Scott Pendlebury|TAPDEG=8
+COL|BRL|MCG|42113||Darcy Cameron taps it to Scott Pendlebury|TAPDEG=24
+COL|BRL|MCG|42157||Sam Draper taps it to Hugh McCluggage
+COL|BRL|MCG|42157||Sam Draper taps it to Hugh McCluggage|TAPDEG=8
+COL|BRL|MCG|42157||Sam Draper taps it to Hugh McCluggage|TAPDEG=24
+COL|BRL|MCG|42068||Darcy Cameron taps it to Nick Daicos
+COL|BRL|MCG|42068||Darcy Cameron taps it to Nick Daicos|TAPDEG=8
+COL|BRL|MCG|42068||Darcy Cameron taps it to Nick Daicos|TAPDEG=24
+COL|BRL|MCG|42017||Sam Draper taps it to Lachie Neale
+COL|BRL|MCG|42017||Sam Draper taps it to Lachie Neale|TAPDEG=8
+COL|BRL|MCG|42017||Sam Draper taps it to Lachie Neale|TAPDEG=24

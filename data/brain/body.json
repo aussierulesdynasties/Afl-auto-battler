@@ -724,7 +724,7 @@
 		"src": [
 			"DIR-2026-12-13-TACKLE"
 		],
-		"note": "He asked for diminishing returns and for stoppages to match real AFL; the half is the builder's starting figure, not his and not measured. Beside the real figure (centre_cleared_pct: at most 12.3 in 100 ball-ups end in another) it hardly matters: counting the second man for nothing took repeats from 26 in 100 to 23, and what brought them to 12 was who gets there first (tackle_or_away). So his other idea, more free kicks against a gang tackle, is not needed for that."
+		"note": "He asked for diminishing returns and for stoppages to match real AFL; the half is the builder's starting figure, not his and not measured. It hardly matters yet: a second opponent is within 2 m of the man caught in 2 of 61 tackles (240 ball-ups of two matches), and a ball-up ends in another about 3 in 100 times (really at most 12.3, centre_cleared_pct). So his other idea, more free kicks against a gang tackle, is not needed yet."
 	},
 	"caught_goes": {
 		"text": "Caught with it, he tries the handball first: his chance is his Handballing's share of his Handballing and the tackler's Pressure. If he cannot get it away, his Contested ball's share of his Contested ball and the tackler's Pressure says whether he hangs on, and then it is a ball-up; if he does not, it spills. Viney (95) on Nick Daicos (73 and 78): away 43 times in 100, spills 31, held 26.",
