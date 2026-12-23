@@ -207,7 +207,9 @@ const STEP_LIFT := 0.06        # m: how high the foot comes off the turf in that
 ## Walking, backing off or side-stepping, the swinging foot skims 0 to 5 cm over the turf, so its height does
 ## not tell it from the planted one: held, it was dragged along up to 38 cm off the clip's. How it moves does.
 ## A planted foot all but stands still on the turf, mostly within 0.4 of his pace; a swinging one passes
-## over it at his pace and more (every such clip, measured 2026-12-22). Up to this share of it is planted.
+## over it at his pace and more (every such clip, measured 2026-12-22). Up to this share of it is planted. One going
+## back faster than the turf is planted too: a man slowing from a sprint has a stride too quick for him for a moment, and
+## let go for it his boot slid 19 cm in a picture (2026-12-23).
 const SWUNG := 0.5
 ## A held foot leaves the knee at least this share of the clip's own bend, on the side the clip has it.
 ## Walking or running forwards it comes to that only in setting off (measured 2026-12-22).
@@ -1746,7 +1748,7 @@ func _plant(i: int, p: Dictionary, dt: float, standing: bool) -> void:
 			continue
 		if down and way != Vector3.ZERO:
 			var back := (node.basis * (under - (lk["under"] as Vector3))).dot(way) / dt
-			down = absf(back + pace) < SWUNG * pace
+			down = back + pace < SWUNG * pace
 		lk["under"] = under
 		lk["him"] = him
 		var at: Vector3 = lk["at"]
