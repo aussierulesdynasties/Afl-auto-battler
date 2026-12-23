@@ -21,6 +21,12 @@ extends RefCounted
 ##                         the longest name and twelve intercepts, a man is named in each job to play through, and with
 ##                         cover a forward is on their loose man
 ##   fit/<name>            how much each page on the screen holds against the room it has (printed)
+##   state/pick            the state league's club picker, as the title leaves it; then open:state_pick
+##   state/<CODE>/<n>      coach of that state club with n AFL weeks behind him, his league's rounds filled by its own quick
+##                         model (never the match engine); then open:state_hub
+##   state/<CODE>/<phase>  the same after his season: wait, new, letter, stayed, offers, over, joins; record (four seasons)
+##   chem/<n>[/<value>]    before open:selection: the n men of our side with the longest names came from other clubs and one
+##                         more is a draftee, all with the chemistry of Round 1 (70) or of <value>
 ##   board/<what>          on a team board (Team selection, Best 23): raise or drop the list; in (the first of those not
 ##                         picked comes in for the full forward), swap (centre and full forward), refuse (a hurt man)
 
@@ -57,9 +63,25 @@ static func run(walk: SceneTree, state: String) -> void:
 		"texts": _texts(walk)
 		"feed": _feed(walk)
 		"minder": _minder(walk)
+		"state": await _state(walk, p[1], p[2] if p.size() > 2 else "")
 		"fullest": _fullest(walk, p.size() > 1 and p[1] == "cover")
 		"fit": await _fit(walk, p[1] if p.size() > 1 else "")
 		"board": await _board(walk, p[1])
+		"chem": _chem(walk, int(p[1]), float(p[2]) if p.size() > 2 else 70.0)
+
+
+## New men in our side: `n` from other clubs, the longest names first, and one draftee.
+static func _chem(walk: SceneTree, n: int, value: float) -> void:
+	var tf = load("res://scripts/sim/TeamFamiliarity.gd")
+	var men: Array = walk.gs.familiarity_side().duplicate()
+	men.sort_custom(func(a, b): return walk.db.player_display_name(a).length() > walk.db.player_display_name(b).length())
+	for i in mini(n + (1 if n > 0 else 0), men.size()):
+		var man: Dictionary = walk.gs.list_player(str(men[i]["id"]))
+		if i < n:
+			tf.arrive_club(man)
+		else:
+			tf.arrive_draftee(man)
+		man["team_fam"] = value
 
 
 ## The board as the played quarters left it: a screen opened at a break has shown no event yet.
@@ -585,3 +607,135 @@ static func _fullest(walk: SceneTree, cover: bool) -> void:
 		t["spare_minder_id"] = longest.call(["FWD"], used)
 	sim.set_tactics(me, t)
 	print("FULLEST ours %s, theirs %s, cover %s" % [db.player_display_name_by_id(mine, "?"), db.player_display_name(spare), str(t.get("spare_minder_id", ""))])
+
+
+## A state league career at one point of its first year (see the list above).
+static func _state(walk: SceneTree, who: String, how: String) -> void:
+	var gs = walk.gs
+	var job = load("res://scripts/state/StateJob.gd")
+	if who == "pick" or not job.on(gs) or job.club(gs) != who or (how.is_valid_int() and int(how) < gs.season.round_index):
+		gs.reset()
+		gs.real_after_draft = not walk.db.national_draft.is_empty()
+		gs.challenge = {}
+		gs.interview_due = false
+		gs.state_picking = true
+		gs.begin_real_lists()
+		gs.draft.start_for_user("")
+		gs.finish_intake_draft()
+		gs.remove_meta("state_end")
+		await _wait(walk, 2)
+	if who == "pick":
+		return
+	if not job.on(gs):
+		print("STATE %s begins: %s" % [who, job.begin(gs, who)])
+		gs.state_picking = false
+	if how.is_valid_int():
+		if _on():
+			# The capture branch plays the weeks for real, so the news is the week's own.
+			var guard := 0
+			while gs.season.round_index < int(how) and guard < 40:
+				job.step(gs)
+				guard += 1
+				await _wait(walk, 1)
+			return
+		_state_weeks(gs, int(how))
+		if int(how) > 0:
+			_afl_news(walk, "Round %d" % int(how))
+		return
+	var s = job.season_of(gs)
+	if not gs.has_meta("state_end"):
+		# His league's whole season, then his board's verdict on it.
+		_state_weeks(gs, 1 << 20)
+		job._season_end(gs, s)
+		gs.set_meta("state_end", gs.state_job.duplicate(true))
+	gs.state_job = (gs.get_meta("state_end") as Dictionary).duplicate(true)
+	var last: Dictionary = (gs.state_job["history"] as Array)[-1]
+	if how == "wait":
+		gs.season.round_index = gs.season.fixture.size() - 1
+		gs.season.finals = {}
+		return
+	gs.season.round_index = gs.season.fixture.size()
+	if gs.season.finals.is_empty():
+		gs.season.start_finals()
+	gs.season.finals["done"] = true
+	match how:
+		"letter", "stayed":
+			last["met"] = true
+			last["finals"] = true
+			job._letter(gs)
+			if how == "stayed":
+				job.decline_letter(gs)
+		"offers", "over":
+			gs.state_job["board"]["sacked"] = true
+			last["verdict"] = "The board has sacked you."
+			last["met"] = false
+			gs.state_job["reprieves"] = 1
+			job._sacked(gs)
+			if how == "over":
+				job.retire(gs)
+		"joins":
+			last["met"] = true
+			last["finals"] = true
+			job._letter(gs)
+			job.accept_letter(gs)
+		"record":
+			var rows: Array = gs.state_job["history"]
+			for i in range(3):
+				var row := last.duplicate(true)
+				row["year"] = int(last["year"]) - 3 + i
+				row["position"] = [14, 9, 2][i]
+				row["record"] = ["5-13-0", "9-8-1", "14-4-0"][i]
+				row["met"] = i > 0
+				row["finals"] = i > 0
+				row["premier"] = i == 2
+				rows.insert(i, row)
+	print("STATE %s %s: phase %s" % [who, how, load("res://scripts/state/StateWeek.gd").phase(gs)])
+
+
+## A round's news as the played AFL week writes it (GameState), in its own sentences: with the engine
+## off no match is played, and a page with one story in it says nothing about the usual week.
+static func _afl_news(walk: SceneTree, when: String) -> void:
+	var gs = walk.gs
+	var men := {}
+	for code in ["GEE", "SYD", "BRL", "HAW", "FRE", "MEL"]:
+		var side: Array = (gs.season.lists[code] as Array).duplicate()
+		side.sort_custom(func(a, b): return int(a["overall"]) > int(b["overall"]))
+		men[code] = side.map(func(p): return walk.db.player_display_name(p))
+	gs.add_news("injury", "%s (Brisbane Lions) is out for 4 weeks with a hamstring strain." % men["BRL"][1], when)
+	gs.add_news("mro", "%s (Hawthorn) has been suspended for 2 matches for rough conduct." % men["HAW"][2], when)
+	gs.add_news("game", "%s had 38 disposals for Fremantle against Melbourne." % men["FRE"][0], when)
+	gs.add_news("game", "%s kicked 7 goals for Geelong against Sydney." % men["GEE"][3], when)
+	gs.add_news("injury", "%s (Melbourne) is out for 2 weeks with a calf strain." % men["MEL"][3], when)
+	gs.add_news("milestone", "%s kicked his first AFL goal for Sydney." % men["SYD"][8], when)
+
+
+## Every state league's rounds and finals up to AFL week `upto`, each match by the league's quick model.
+static func _state_weeks(gs, upto: int) -> void:
+	var leagues = load("res://scripts/state/StateLeagues.gd")
+	for id in gs.state_seasons:
+		var s = gs.state_seasons[id]
+		s.set_strengths(leagues.strengths(gs, s.clubs))
+		while s.round_index < s.fixture.size() and int(s.weeks[s.round_index]) <= upto:
+			var played := []
+			for m in s.fixture[s.round_index]:
+				# The model has no dice, so a match's margin leans on its round to make a season of it.
+				var res: Dictionary = s.quick_result(m["home"], m["away"], [1.0, -2.5, 3.0, -1.0, 2.0, -3.5][(s.round_index + played.size()) % 6], 0)
+				res["round"] = s.round_index + 1
+				res["label"] = "Round %d" % (s.round_index + 1)
+				s.record_regular(res)
+				played.append(res)
+			s.results.append(played)
+			s.round_index += 1
+			s.recalc_ladder()
+		if s.is_regular_done() and not s.is_season_over():
+			if s.finals.is_empty():
+				s.start_finals()
+			while not s.is_season_over() and s.finals_afl_week(int(s.finals["week"])) <= upto:
+				var played := []
+				for pair in s._finals_ready():
+					var m: Dictionary = pair[1]
+					var res: Dictionary = s.quick_result(m["home"], m["away"], 1.0, 0)
+					s.record_final(m, res)
+					played.append(res)
+				s.complete_finals_week(played)
+	gs.season.round_index = mini(upto, gs.season.fixture.size() - 1)

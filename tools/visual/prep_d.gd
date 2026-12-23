@@ -13,6 +13,7 @@ extends RefCounted
 ##   prep:deal/<club>/<mine>/<theirs>   the trade built: my_list / their list places, "-" for none, "p0" for the first pick
 ##   prep:asked/<n>          every club's answer about our n-th best man (the trade tab open)
 ##   prep:clubs              the list of clubs to trade with
+##   prep:request            "Trade for him" on the first request of a man who is not Collingwood's
 ##   prep:pre/<stop>/<extra>/...   the pre-season at a stop: meetings, plan, week, trial, story or papers. For a week:
 ##                           w<n> the week we are in (w3), <plan> our fitness plan (peak, develop, ...), split (the
 ##                           forwards drill a plan of their own). For the papers: finish, pressure or breakout
@@ -33,6 +34,7 @@ extends RefCounted
 ##   prep:plan/<key>         our game plan is that one
 ##   prep:measure            prints how wide the page's words are
 ##   prep:fits               prints how far each list on show goes past its window
+##   prep:heads              prints what stands under each word of every row of headings on show
 ##   prep:tree/<node>/<n>    prints the sizes of that node and of what is in it, n levels down
 
 
@@ -94,11 +96,22 @@ static func run(walk: SceneTree, state: String) -> void:
 					(b as Button).pressed.emit()
 					break
 			await _wait(walk, 6)
+		"request":
+			# The first man who asked to go whose club is not Collingwood (none of theirs in a picture).
+			for card in walk.root.find_children("Request_*", "", true, false):
+				var ask: Dictionary = walk.gs.trade_requests.get(str(card.name).trim_prefix("Request_"), {})
+				var go := card.find_child("RequestTrade", true, false) as Button
+				if go != null and str(ask.get("club", "")) != "COL":
+					print("REQUEST ", card.name, " ", ask.get("club", ""))
+					go.pressed.emit()
+					break
+			await _wait(walk, 6)
 		"warned":
 			walk.gs.board["confidence"] = 24
 			walk.gs.board["warned"] = true
 		"measure": _measure()
 		"fits": _fits(walk)
+		"heads": _heads(walk, true)
 		"tree":
 			var top := walk.root.find_child(p[1], true, false) as Control
 			if top == null:
@@ -320,6 +333,7 @@ static func _fits(walk: SceneTree) -> void:
 				break
 			up = up.get_parent()
 	_gaps(walk)
+	_heads(walk, false)
 
 
 ## Every label and figure side by side more than 160 px apart (tests/engine_off/run_rowgap_tests.gd's rule).
@@ -342,6 +356,44 @@ static func _gaps(walk: SceneTree) -> void:
 					break
 				if kids[j].size.x > 1.0 or b != null:
 					break
+
+
+## Every row of headings on show (its name ends in "Heads"): what stands first under each of its words, and whether the
+## two begin or end on one line, 4 px either way. Prints the ones that do not, or `all` of them.
+static func _heads(walk: SceneTree, all: bool) -> void:
+	for h in walk.root.find_children("*Heads", "HBoxContainer", true, false):
+		if not (h as Control).is_visible_in_tree():
+			continue
+		var foot: float = h.global_position.y + h.size.y - 2.0
+		var cells := []
+		var up: Node = h.get_parent()
+		while up is Control and cells.is_empty():
+			for c in up.find_children("*", "Control", true, false):
+				if h.is_ancestor_of(c) or not c.is_visible_in_tree() or c.global_position.y < foot or c.size.x < 4.0 or c.size.y < 3.0:
+					continue
+				var says: Variant = c.get("text")
+				if c is Label:
+					if says.strip_edges() != "":
+						cells.append([c, _starts(c), _starts(c) + _wide(c)])
+				elif c.get_child_count() == 0 or says is String and says != "":
+					cells.append([c, c.global_position.x, c.global_position.x + c.size.x])
+			up = up.get_parent()
+		for l in h.find_children("*", "Label", true, false):
+			if l.text.strip_edges() == "" or not l.is_visible_in_tree():
+				continue
+			var from := _starts(l)
+			var to := from + _wide(l)
+			var best := []
+			for c in cells:
+				if c[1] < to + 2.0 and c[2] > from - 2.0 and (best.is_empty() or c[0].global_position.y < best[0].global_position.y - 1.0):
+					best = c
+			if best.is_empty():
+				print("HEADMISS %s '%s' %.0f..%.0f: nothing under it" % [h.name, l.text.left(24), from, to])
+				continue
+			var off := minf(absf(best[1] - from), absf(best[2] - to))
+			if off > 4.0 or all:
+				print("%s %s '%s' %.0f..%.0f over %s '%s' %.0f..%.0f" % ["HEADMISS" if off > 4.0 else "HEAD", h.name, l.text.left(24), from, to,
+						best[0].name, str(best[0].get("text")).left(24) if best[0].get("text") != null else best[0].get_class(), best[1], best[2]])
 
 
 ## How wide a label's words are, at most its own width.

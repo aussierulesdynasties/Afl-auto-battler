@@ -45,6 +45,9 @@ class RowButton extends Button:
 		_pad.add_child(_lines)
 		add_child(_pad)
 		_pad.minimum_size_changed.connect(_fit)
+		# Words changed in place can measure the same as before once they have their width again: no
+		# signal then, but the row is laid out.
+		_pad.sort_children.connect(_fit)
 
 	## Its box: `edge` down the left side (none when transparent) on `bg` (none when
 	## transparent), `pad` round the content; it lifts under a pointer and sinks
@@ -178,16 +181,23 @@ static func rating_plates(ovr: int, pot := 0, risen := false) -> HBoxContainer:
 ## his age and height), on a tint of his club's colour with its edge. `pot` is his
 ## potential in words: a rival's is a range. The parts are "Guernsey", "ProfileName",
 ## "ProfileType", "HeadWho" (the words' column), "ProfileOVR", "ProfilePOT", "HeadLines".
-static func player_head(p: Dictionary, club: String, type: String, pot: String, lines: Array) -> PanelContainer:
+## `across`: all of it in one row ("HeadRow"), for a wide sheet, where more can stand at its end.
+static func player_head(p: Dictionary, club: String, type: String, pot: String, lines: Array,
+		across := false) -> PanelContainer:
 	var known := club != "" and GameDB.clubs.has(club)
 	var ground := UiKit.tinted("card", UiKit.club_wash(club)) if known else UiKit.PANEL_ALT
 	var ink := UiKit.club_ink(club, ground) if known else UiKit.TEXT
 	var box := PanelContainer.new()
 	box.name = "PlayerHead"
 	box.mouse_filter = Control.MOUSE_FILTER_PASS
-	box.add_theme_stylebox_override("panel", UiKit.card_box(ink, UiKit.Space.PAD, ground))
-	var v := UiKit.vbox(UiKit.Space.ROOM)
+	var face := UiKit.card_box(ink, UiKit.Space.PAD, ground)
+	box.add_theme_stylebox_override("panel", face)
+	var v: BoxContainer = UiKit.hbox(UiKit.Space.SPREAD) if across else UiKit.vbox(UiKit.Space.ROOM)
+	v.name = "HeadRow"
 	box.add_child(v)
+	if across:
+		face.content_margin_top = UiKit.GAP
+		face.content_margin_bottom = UiKit.GAP
 	var top := UiKit.hbox(UiKit.Space.PAD)
 	v.add_child(top)
 	var num := guernsey(int(p.get("num", 0)), ink, HEAD_NUMBER)
@@ -202,9 +212,9 @@ static func player_head(p: Dictionary, club: String, type: String, pot: String, 
 	top.add_child(who)
 	var n := UiKit.person_title(GameDB.player_display_name(p), UiKit.club_name_colour(ink))
 	n.name = "ProfileName"
-	n.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	n.autowrap_mode = TextServer.AUTOWRAP_OFF if across else TextServer.AUTOWRAP_WORD_SMART
 	who.add_child(n)
-	var t := UiKit.lbl(type, UiKit.BODY, UiKit.TEXT, true)
+	var t := UiKit.line(type, UiKit.BODY, UiKit.TEXT, true) if across else UiKit.lbl(type, UiKit.BODY, UiKit.TEXT, true)
 	t.name = "ProfileType"
 	who.add_child(t)
 	var nums := UiKit.hbox(UiKit.Space.CLOSE)
@@ -225,6 +235,9 @@ static func player_head(p: Dictionary, club: String, type: String, pot: String, 
 	nums.add_child(says)
 	for l in lines:
 		says.add_child(l)
+	if across:
+		for side: Control in [who, says]:
+			side.size_flags_horizontal = Control.SIZE_FILL
 	return box
 
 
@@ -493,6 +506,8 @@ static func bar_row(what: String, value: String, share: float, ink := UiKit.AUTO
 class FitRows extends Container:
 	## The room between two rows.
 	var gap := 0.0
+	## Where every row fits they share the height that is left, up to this much each (0: none of it).
+	var most := 0.0
 	## The line that stands last when rows are left out (closing), and what it says for `n` of them.
 	var rest: Control = null
 	## What stands for the first row where that one has no room (brief), and the width and height
@@ -544,6 +559,10 @@ class FitRows extends Container:
 		var fit := _fitting(tall, size.y)
 		if rest != null and fit < rows.size():
 			fit = _fitting(tall, size.y - rest.get_combined_minimum_size().y - gap)
+		if most > 0.0 and fit > 0 and fit == rows.size():
+			var each := floorf(minf(most, (size.y - gap * (fit - 1)) / fit))
+			if each > float(tall.max()):
+				tall.fill(each)
 		var y := 0.0
 		for i in rows.size():
 			(rows[i] as Control).visible = i < fit
