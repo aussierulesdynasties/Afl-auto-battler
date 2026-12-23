@@ -44,6 +44,7 @@ func _run() -> void:
 	_t("_test_far_off_stripes")
 	_t("_test_far_off_skin")
 	_t("_test_far_off_edges")
+	_t("_test_hidden_skin")
 	_t("_test_bare_neck")
 	_t("_test_strap_on_the_shoulder")
 	print(Ran.line("Guernseys", self))
@@ -268,6 +269,30 @@ func _test_far_off_edges() -> void:
 					worst = maxf(worst, sqrt(near))
 				_check(worst < EDGE_HOLD, "%s, level %d: the neck and armholes hold (%.1f mm off)" % [code, l, worst * 1000.0])
 		_check(seen >= 3, "%s has far-off levels of its guernsey (%d)" % [code, seen])
+
+
+## All of his skin under the guernsey gives way to the cloth on it, over the ribs as well as at the armholes: far off, skin
+## and cloth are simplified each on its own, and a patch of his side came through the front of the Suns' guernsey.
+func _test_hidden_skin() -> void:
+	var body := _body()
+	for code in CLUBS:
+		var m := Oval._kit_edges(Oval.club_body(body, code)) as ArrayMesh
+		var hidden := 0
+		var stays := 0
+		for s in range(m.get_surface_count()):
+			if Oval._surface_name(m, s) != Oval.SKIN_SURFACE:
+				continue
+			var a := m.surface_get_arrays(s)
+			var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+			var uv: PackedVector2Array = a[Mesh.ARRAY_TEX_UV]
+			var edge: PackedFloat32Array = a[Mesh.ARRAY_CUSTOM1]
+			for i in range(v.size()):
+				if uv[i].x >= Oval.TUCKED or v[i].y > 1.3:
+					continue
+				hidden += 1
+				if edge[i * 4 + 3] < Oval.SKIN + Oval.TUCK * 0.99:
+					stays += 1
+		_check(hidden > 200 and stays == 0, "%s: the skin under the guernsey gives way (%d of %d points don't)" % [code, stays, hidden])
 
 
 ## The open edges of the guernsey's outside drawn by index, from low (m) up: the two ends of each, one after the other.

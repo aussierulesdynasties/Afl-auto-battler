@@ -2229,10 +2229,15 @@ static func _kit_edges(m: Mesh) -> Mesh:
 					e = off_skin
 			elif kind == SKIN:
 				e = off_skin
+			var under := kind == SKIN and tucked.size() > i and tucked[i].x < TUCKED
 			if kind == SKIN and p.y > low - 0.06:
 				var t := _nearest_arm(p, arms)
-				e.w += TUCK * (lerpf(0.5, 1.0, smoothstep(0.0, 0.02, t.y)) if tucked.size() > i and tucked[i].x < TUCKED
+				e.w += TUCK * (lerpf(0.5, 1.0, smoothstep(0.0, 0.02, t.y)) if under
 						else 0.5 * (1.0 - smoothstep(0.0, TUCK_REACH, t.y)))
+			elif under:
+				# Down over the ribs too: far off, skin and cloth are simplified each on its own, and a patch of his
+				# side came through the front of the Suns' guernsey (23 Dec 2026).
+				e.w += TUCK
 			if kind != SKIN and p.y < hem_top + 0.06:
 				e.z = p.y - level
 			out[i * 4] = e.x

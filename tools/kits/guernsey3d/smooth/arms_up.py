@@ -88,6 +88,11 @@ def hold(m, skin):
 def normals(v, w, T):
     N = np.zeros((w.max() + 1, 3)); c = np.cross(v[T[:, 1]] - v[T[:, 0]], v[T[:, 2]] - v[T[:, 0]]); [np.add.at(N, w[T[:, j]], c) for j in range(3)]; N = N[w]
     return N / np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-12)
+def calm(p, T, new, old, far=.004, most=.978):
+    """new, but where one point's direction stands 12 degrees off those around it, and did not before, theirs: a triangle a millimetre
+    wide has none worth keeping (a dark wedge at the back of the neck)."""
+    unit = lambda a: a / np.maximum(np.linalg.norm(a, axis=1, keepdims=True), 1e-12); use = np.unique(T); n = np.full(len(p), -1); n[use] = np.arange(len(use)); one = np.ones(len(use))
+    mean, was = (unit(even(p[use], n[T], x[use], one, far)) for x in (new, old)); odd = ((mean * new[use]).sum(1) < most) & ((was * old[use]).sum(1) > most); out = new.copy(); out[use[odd]] = mean[odd]; return out
 def laid(p, t, d):
     """The points of the surface p, t nearer than BAND to the line (d: how near), as the smoothest surface that meets the rest:
     (which points move, their new places from any build's places)."""
@@ -127,7 +132,10 @@ def step(m, count):
         y[under] += ((y - old)[top][who] * share[:, :, None]).sum(1); y = np.where(hit[w][:, None], y[w], x); most = max(most, np.linalg.norm(y - x, axis=1).max())
         for nm, r, tr, c, off in parts:
             i = rows[nm] + off; was, new = normals(x, w, tr)[i], normals(y, w, tr)[i]; n0 = m[f'{c}n{k}'][rows[nm]].astype(float); side = np.sign((was * n0).sum(1, keepdims=True))
-            nn = side * new + (n0 - side * was) * fade[i]; nn /= np.maximum(np.linalg.norm(nn, axis=1, keepdims=True), 1e-12); t0 = m[f'{c}t{k}'][rows[nm]].astype(float)
+            nn = side * new + (n0 - side * was) * fade[i]; nn /= np.maximum(np.linalg.norm(nn, axis=1, keepdims=True), 1e-12)
+            if nm == 'cloth':
+                old = np.zeros((len(p), 3)); old[w[off:]] = m[f'cn{k}']; at = w[i]; now = old.copy(); now[at] = nn; same = (now[at] == nn).all(1, keepdims=True); nn = np.where(same, calm(p, solid(w[tr]), now, old)[at], nn)
+            t0 = m[f'{c}t{k}'][rows[nm]].astype(float)
             tt = t0[:, :3] - nn * (t0[:, :3] * nn).sum(1, keepdims=True); tt /= np.maximum(np.linalg.norm(tt, axis=1, keepdims=True), 1e-12); res[nm].append((y[i], nn, np.c_[tt, t0[:, 3]]))
     return {k: (rows[k], res[k]) for k in rows}, (bs, ws), most
 if __name__ == '__main__':
