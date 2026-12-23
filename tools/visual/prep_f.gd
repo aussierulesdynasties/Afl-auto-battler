@@ -219,6 +219,28 @@ static func run(walk: SceneTree, state: String) -> void:
 		for k in bits.slice(1):
 			print("DUMP %s: %s" % [k, var_to_str(gs.get(k))])
 		return
+	if bits[0] == "val":
+		# What a node on show holds: `val.<node>.<property>...`.
+		for n in walk.root.find_children(str(bits[1]), "", true, false):
+			for k in bits.slice(2):
+				print("VAL %s %s: %s" % [n.name, k, str(n.get(k))])
+		return
+	if bits[0] == "mymatch":
+		# On the fixture: opens our own match of the round on show.
+		for n in walk.root.find_children("Match_*", "Button", true, false):
+			for l in (n as Node).find_children("*", "Label", true, false):
+				if (n as Control).is_visible_in_tree() and (l as Label).text == walk.db.club_short(gs.my_club):
+					(n as Button).pressed.emit()
+					return
+		print("MISSING mymatch")
+		return
+	if bits[0] == "day":
+		# A match-day state of group e's prep: `day.ft/GWS/win`.
+		for at in ["res://tools/visual/prep_e.gd", "D:/Temp/claude/s/306454430378/scratchpad/capbranch/prep/e.gd"]:
+			if FileAccess.file_exists(at):
+				await load(at).run(walk, state.trim_prefix("day."))
+				return
+		return
 	if bits[0] == "at":
 		# Brownlow night left part way: `at.<rounds read>.<games read of the next>`.
 		gs.awards_nights["brownlow_at"] = {"round": int(bits[1]), "match": int(bits[2]) if bits.size() > 2 else 0}
@@ -415,6 +437,7 @@ static func _measure(walk: SceneTree, names: Array) -> void:
 				print("LOOKED at %s: x %d to %d, y %d to %d (%d x %d, least %d x %d)" % [c.name, r.position.x, r.end.x, r.position.y, r.end.y, r.size.x, r.size.y, least.x, least.y])
 	_cut(walk)
 	_lone(walk)
+	_far(walk)
 
 
 ## `prep:gap.<node>...`: how near the nearest two of a node's own parts stand (below 0 they
@@ -474,6 +497,43 @@ static func _cut(walk: SceneTree) -> void:
 			print("LOOKED cut: '%s' at %d px needs %d has %d (%s)" % [l.text.left(60), fs, need, l.size.x, l.get_parent().get_parent().name])
 		elif l.max_lines_visible > 0 and l.get_line_count() > l.max_lines_visible:
 			print("LOOKED cut: '%s' at %d px takes %d lines of %d (%s)" % [l.text.left(60), fs, l.get_line_count(), l.max_lines_visible, l.get_parent().get_parent().name])
+
+
+## A row whose figure stands further than FAR from the words it belongs to (the parked row gap
+## suite's own measure, run_rowgap_tests.gd _audit, on whatever page is open).
+const FAR := 160.0
+static func _far(walk: SceneTree) -> void:
+	for h in walk.root.find_children("*", "HBoxContainer", true, false):
+		if not (h as Control).is_visible_in_tree():
+			continue
+		var kids: Array = h.get_children().filter(func(c): return c is Control and (c as Control).visible)
+		for i in range(kids.size() - 1):
+			var a = kids[i]
+			if not (a is Label) or (a as Label).text.strip_edges() == "" or (kids[i + 1] is Label and (kids[i + 1] as Label).text.ends_with("›")):
+				continue
+			var b: Label = null
+			for j in range(i + 1, kids.size()):
+				if kids[j] is Label and (kids[j] as Label).text.strip_edges() != "":
+					b = kids[j]
+					break
+				if (kids[j] as Control).size.x > 1.0 or kids[j] is Label:
+					break
+			if b == null:
+				continue
+			var gap := _edge(b, false) - _edge(a, true)
+			if gap > FAR:
+				print("LOOKED far: %d px between '%s' and '%s' (%s in %s)" % [gap, (a as Label).text.left(24), b.text.left(16), h.name, h.get_parent().name])
+
+
+## Where a label's words end (`last`) or start, across the screen.
+static func _edge(l: Label, last: bool) -> float:
+	var w := minf(l.get_theme_font("font").get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, l.get_theme_font_size("font_size")).x, l.size.x)
+	var x := l.global_position.x
+	if l.horizontal_alignment == HORIZONTAL_ALIGNMENT_RIGHT:
+		x += l.size.x - w
+	elif l.horizontal_alignment == HORIZONTAL_ALIGNMENT_CENTER:
+		x += (l.size.x - w) * 0.5
+	return x + w if last else x
 
 
 ## Wrapped words whose last row is one word alone.
