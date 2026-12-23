@@ -48,6 +48,7 @@ func run() -> void:
 	_t("_test_mid_goes_where_the_ball_will_be")
 	_t("_test_the_man_sooner_to_the_drop_goes_for_it")
 	_t("_test_a_beaten_man_goes_at_the_man_who_will_have_it")
+	_t("_test_going_at_the_man_who_will_have_it_he_goes_on")
 	_t("_test_a_tagger_is_with_his_man_as_he_takes_it")
 	_t("_test_he_keeps_running_for_a_ball_he_will_still_meet")
 	_t("_test_he_and_the_ball_get_there_together")
@@ -1437,6 +1438,57 @@ func _test_a_beaten_man_goes_at_the_man_who_will_have_it() -> void:
 		var v = w.view(me)
 		var beaten: int = w._minds[me]._beaten_by(v, float(w._minds[me]._gets_to(v, me)["t"]))
 		_check(beaten == (him if mate_at.x < -10.0 else -1), "his team-mate at %s: beaten by %d" % [str(mate_at), beaten])
+
+
+## On his way at the man who will have the ball, he goes on at him whoever of his side counts as nearest it for a
+## moment (BrainPlayer._goes_on_at_him): left alone the ball would run on past that man, to where a team-mate gets to it
+## first. A man who dropped off for that would be standing off with a new job to answer just as that man takes it
+## (Collingwood v Brisbane, seed 42018: Ashcroft going at Pendlebury). From behind him and either side of him, 6 and
+## 8 m off, with the team-mate put there once he has set off.
+func _test_going_at_the_man_who_will_have_it_he_goes_on() -> void:
+	var bb = _cls("BrainBall")
+	if _d() == null or bb == null or _cls("BrainPlayer") == null:
+		return
+	var asked := 0
+	var bad: Array = []
+	for side: int in [1, -1]:
+		var own := 0 if side == 1 else 18
+		var him := 18 - own + _slot_index("C")
+		var me := own + _slot_index("C")
+		var mate := own + _slot_index("IL")
+		for far: float in [6.0, 8.0]:
+			for turn: int in [-2, -1, 0, 1, 2]:
+				var out := Vector2(float(side), 0.0)
+				var w = _after_the_hit([[him, Vector2.ZERO], [me, out.rotated(TAU * float(turn) / 8.0) * far]])
+				if w == null:
+					return
+				var his: BrainMovement = w.men[him]["move"]
+				var mine: BrainMovement = w.men[me]["move"]
+				his.set_velocity(out * -5.0)
+				his.set_target(out * -40.0)
+				w.ball.launch(Vector3(out.x * 3.5, 0.0, 3.2), Vector3(out.x * -9.5, 0.0, 0.5))
+				for n in w.think_every:
+					w.step()
+				var at_him := func() -> bool: return is_inf(mine.pace) and mine.target.distance_to(his.pos) < 0.5
+				w.men[mate]["move"].pos = out * -8.0 + Vector2(0.0, 1.0)
+				var says := "%s, %.1f m off at %d degrees" % ["home" if side == 1 else "away", far, 45 * turn]
+				if int(w.ball.mode) == bb.Mode.HELD or not at_him.call() or w._minds[me]._gets_there_first(w.view(me), side) != mate:
+					bad.append("%s: not the scene: %s" % [says, w._minds[me].why])
+					continue
+				asked += 1
+				var got := -1
+				for n in 120:
+					w.step()
+					if not at_him.call() or mine.carry_left() > 0.0:
+						bad.append("%s: he drops off, %s" % [says, w._minds[me].why])
+						break
+					if got < 0 and int(w.ball.mode) == bb.Mode.HELD:
+						got = n
+					if got >= 0 and n == got + w.think_every:
+						break
+				if not w.ok() or got < 0:
+					bad.append("%s: nobody took it %s" % [says, _said(w)])
+	_check(asked == 20 and bad.is_empty(), "he goes on at him (%d of 20 asked): %s" % [asked, str(bad.slice(0, 4))])
 
 
 ## A tagger whose own man is about to have the ball stays with him ("sticks to his man and limits his impact",
