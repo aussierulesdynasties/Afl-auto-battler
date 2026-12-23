@@ -1,6 +1,6 @@
 extends SceneTree
 ## Films the run-down tackle that knocks the ball loose (run_down_stage.gd: no match is played), prints a line a picture:
-##   godot --path . --script tools/visual/film_run_down.gd -- [--out DIR] [--views game,close,front,side,behind] [--side 0|1]
+##   godot --path . --fixed-fps 60 --script tools/visual/film_run_down.gd -- [--out DIR] [--views game,close,front,side,behind] [--side 0|1]
 ##         [--held] [--filmed-pace] [--run M] [--from S] [--to S] [--size WxH]
 ## Headless, or without --out, it only prints. Pictures go to DIR/<view>_NNNN.png, 30 a second of play:
 ##   game    the match's own coverage (Oval3DBroadcast)       front   ahead of the two of them, looking back at them
@@ -8,6 +8,8 @@ extends SceneTree
 ##   side    square on to the run, on the ground's near side   behind  the other side of them, from higher up
 ## Every line ends with how much of the two of them other men hide from the match camera ("hid", 0 to 1).
 ## --from, --to: seconds before and after the contact (1.5 and 3). --held: the tackle sticks and the umpire balls it up.
+## --fixed-fps 60 always: the men's bodies (Oval3DBodies) then take one physics tick a step, as in a match at 60 pictures a
+## second; without it a slow film shoves them many times over.
 ## --filmed-pace: from the contact the take plays at the pace it was filmed at (see the stage).
 
 const FAR := 9.0
@@ -31,6 +33,9 @@ func _run() -> void:
 	var after := float(_opt(args, "--to", "3"))
 	# When the contact comes, from a run of the director's and the drawing's numbers alone.
 	var hit := -1
+	# The way they run into it: over the half second before the contact (earlier the chase may not have begun).
+	var way := Vector3.ZERO
+	var ran: Array[Vector3] = []
 	for pass_ in range(2):
 		var s = load("res://tools/visual/run_down_stage.gd").new()
 		s.filmed_pace = "--filmed-pace" in args
@@ -42,29 +47,28 @@ func _run() -> void:
 		root.add_child(world)
 		s.build(world)
 		var tv = load("res://scripts/ui/match/Oval3DBroadcast.gd").new(s.oval)
-		var way := Vector3.ZERO
-		var last := Vector3.ZERO
 		var n := 0
 		for f in range(1800):
+			await process_frame      # one physics tick
 			s.step()
 			tv.frame(s.DT, s.DT)
 			var hips: Vector3 = (s.bone(s.who, "pelvis") + s.bone(s.victim, "pelvis")) * 0.5
 			if pass_ == 0:
+				ran.append(hips)
 				if s.beat() == s.TACKLE and s.phase() == "down":
 					hit = f
+					var last := ran[maxi(0, f - int(0.5 * s.FPS))]
+					way = Vector3(hips.x - last.x, 0.0, hips.z - last.z).normalized()
 					break
 				continue
-			if f == hit - int((before + 0.5) * s.FPS):
-				last = hips
 			if f < hit - int(before * s.FPS) or (f - hit) % 2 != 0:
 				continue
-			if way == Vector3.ZERO:
-				way = Vector3(hips.x - last.x, 0.0, hips.z - last.z).normalized()
 			if f > hit + int(after * s.FPS):
 				break
 			print("P %d at %.3f %s/%s take %s %.3f T %s C %s ball %s %s hid %.2f" % [n, (f - hit) / s.FPS, s.beat(), s.phase(), s.take(s.victim),
 					s.take_t(s.victim), _v(s.bone(s.who, "pelvis")), _v(s.bone(s.victim, "pelvis")), _v(s.oval.ball.global_position), s.director.ball["mode"], hidden(s, s.oval.camera)])
 			if draw:
+				# The other views are of this same moment: the bodies wait for them.
 				var c: Camera3D = s.oval.camera
 				var own := [c.global_transform, c.fov, c.near]
 				for v in views:
@@ -81,9 +85,13 @@ func _run() -> void:
 					world.render_target_update_mode = SubViewport.UPDATE_ONCE
 					await RenderingServer.frame_post_draw
 					world.get_texture().get_image().save_png("%s/%s_%04d.png" % [out, v, n])
+					PhysicsServer3D.set_active(false)
+					s.oval.set_physics_process(false)
 					c.global_transform = own[0]
 					c.fov = own[1]
 					c.near = own[2]
+				PhysicsServer3D.set_active(true)
+				s.oval.set_physics_process(true)
 			n += 1
 		s.oval.queue_free()
 		world.queue_free()
