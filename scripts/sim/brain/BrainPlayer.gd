@@ -1005,12 +1005,6 @@ func _together(a: float, b: float) -> float:
 	return minf(a, b) - s * log(1.0 + exp(-absf(a - b) / s))
 
 
-## How long man `i` takes to get within `within` m of `at`, from where he is and how he is
-## moving now, counting his turn, in s.
-func _time_to(view: BrainView, i: int, at: Vector2, within := 0.0) -> float:
-	return _secs_turn(i, view.vel_of(i), at - view.pos_of(i), within)
-
-
 ## How long man `i`, going `his`, takes to get within `within` m of the place `off` from him,
 ## going no more than `pace` there, counting his turn (BrainMovement.turn_plan,
 ## DIR-2026-12-22-TURN: "Each man counts his turn when he judges how long he takes to get
@@ -2157,7 +2151,7 @@ func _nearest_of(view: BrainView, from: Vector2, men: Array) -> int:
 
 
 ## Whether he misses the men in the clear on his one look since he gathered it (body.json
-## miss_open, DIR-2026-12-13-MISS): by his Vision `vision` and the Pressure of man `k`, the
+## miss_open, DIR-2026-12-13-MISSED): by his Vision `vision` and the Pressure of man `k`, the
 ## nearest of theirs within 3 m when he looked. The look is drawn once and stands, whoever comes
 ## at him after ("One look each time he wins the ball"); a Playmaker's higher Vision
 ## sending it forward on the move is the same look with more Vision. With no dice (a test's

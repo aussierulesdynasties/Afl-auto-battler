@@ -50,6 +50,7 @@ func run() -> void:
 	_t("_test_a_beaten_man_goes_at_the_man_who_will_have_it")
 	_t("_test_going_at_the_man_who_will_have_it_he_goes_on")
 	_t("_test_beaten_to_it_every_man_defends")
+	_t("_test_he_goes_to_his_man_only_when_theirs_are_likelier_to_have_it")
 	_t("_test_a_tagger_is_with_his_man_as_he_takes_it")
 	_t("_test_he_keeps_running_for_a_ball_he_will_still_meet")
 	_t("_test_he_and_the_ball_get_there_together")
@@ -1445,7 +1446,8 @@ func _test_a_beaten_man_goes_at_the_man_who_will_have_it() -> void:
 ## moment (BrainPlayer._his_to_go_at): left alone the ball would run on past that man, to where a team-mate gets to it
 ## first. A man who dropped off for that would be standing off with a new job to answer just as that man takes it
 ## (Collingwood v Brisbane, seed 42018: Ashcroft going at Pendlebury). From behind him and either side of him, 6 and
-## 8 m off, with the team-mate put there once he has set off.
+## 8 m off, with the team-mate put there once he has set off. The centre goes at his own man; the inside mid at a man
+## who is not his, until that man has it (then the nearest of his side goes, here the team-mate).
 func _test_going_at_the_man_who_will_have_it_he_goes_on() -> void:
 	var bb = _cls("BrainBall")
 	if _d() == null or bb == null or _cls("BrainPlayer") == null:
@@ -1455,41 +1457,44 @@ func _test_going_at_the_man_who_will_have_it_he_goes_on() -> void:
 	for side: int in [1, -1]:
 		var own := 0 if side == 1 else 18
 		var him := 18 - own + _slot_index("C")
-		var me := own + _slot_index("C")
-		var mate := own + _slot_index("IL")
-		for far: float in [6.0, 8.0]:
-			for turn: int in [-2, -1, 0, 1, 2]:
-				var out := Vector2(float(side), 0.0)
-				var w = _after_the_hit([[him, Vector2.ZERO], [me, out.rotated(TAU * float(turn) / 8.0) * far]])
-				if w == null:
-					return
-				var his: BrainMovement = w.men[him]["move"]
-				var mine: BrainMovement = w.men[me]["move"]
-				his.set_velocity(out * -5.0)
-				his.set_target(out * -40.0)
-				w.ball.launch(Vector3(out.x * 3.5, 0.0, 3.2), Vector3(out.x * -9.5, 0.0, 0.5))
-				for n in w.think_every:
-					w.step()
-				var at_him := func() -> bool: return is_inf(mine.pace) and mine.target.distance_to(his.pos) < 0.5
-				w.men[mate]["move"].pos = out * -8.0 + Vector2(0.0, 1.0)
-				var says := "%s, %.1f m off at %d degrees" % ["home" if side == 1 else "away", far, 45 * turn]
-				if int(w.ball.mode) == bb.Mode.HELD or not at_him.call() or w._minds[me]._gets_there_first(w.view(me), side) != mate:
-					bad.append("%s: not the scene: %s" % [says, w._minds[me].why])
-					continue
-				asked += 1
-				var got := -1
-				for n in 120:
-					w.step()
-					if not at_him.call() or mine.carry_left() > 0.0:
-						bad.append("%s: he drops off, %s" % [says, w._minds[me].why])
-						break
-					if got < 0 and int(w.ball.mode) == bb.Mode.HELD:
-						got = n
-					if got >= 0 and n == got + w.think_every:
-						break
-				if not w.ok() or got < 0:
-					bad.append("%s: nobody took it %s" % [says, _said(w)])
-	_check(asked == 20 and bad.is_empty(), "he goes on at him (%d of 20 asked): %s" % [asked, str(bad.slice(0, 4))])
+		var mate := own + _slot_index("IR")
+		for case in 20:
+			var slot := "C" if case < 10 else "IL"
+			var me := own + _slot_index(slot)
+			var far := 6.0 if case % 10 < 5 else 8.0
+			var turn := case % 5 - 2
+			var out := Vector2(float(side), 0.0)
+			var w = _after_the_hit([[him, Vector2.ZERO], [me, out.rotated(TAU * float(turn) / 8.0) * far]])
+			if w == null:
+				return
+			var his: BrainMovement = w.men[him]["move"]
+			var mine: BrainMovement = w.men[me]["move"]
+			his.set_velocity(out * -5.0)
+			his.set_target(out * -40.0)
+			w.ball.launch(Vector3(out.x * 3.5, 0.0, 3.2), Vector3(out.x * -9.5, 0.0, 0.5))
+			for n in w.think_every:
+				w.step()
+			var at_him := func() -> bool: return is_inf(mine.pace) and mine.target.distance_to(his.pos) < 0.5
+			w.men[mate]["move"].pos = out * -8.0 + Vector2(0.0, 1.0)
+			var says := "%s %s, %.1f m off at %d degrees" % ["home" if side == 1 else "away", slot, far, 45 * turn]
+			if int(w.ball.mode) == bb.Mode.HELD or not at_him.call() or w._minds[me]._gets_there_first(w.view(me), side) != mate \
+					or (w._minds[me]._opposite == him) != (slot == "C"):
+				bad.append("%s: not the scene: %s" % [says, w._minds[me].why])
+				continue
+			asked += 1
+			var got := -1
+			for n in 120:
+				w.step()
+				if not at_him.call() or mine.carry_left() > 0.0:
+					bad.append("%s: he drops off, %s" % [says, w._minds[me].why])
+					break
+				if got < 0 and int(w.ball.mode) == bb.Mode.HELD:
+					got = n
+				if got >= 0 and n == got + (w.think_every if slot == "C" else 0):
+					break
+			if not w.ok() or got < 0:
+				bad.append("%s: nobody took it %s" % [says, _said(w)])
+	_check(asked == 40 and bad.is_empty(), "he goes on at him (%d of 40 asked): %s" % [asked, str(bad.slice(0, 4))])
 
 
 ## The other side is to have the tap: every man near it defends, before it is even taken (BrainPlayer._take_square). The
@@ -1536,6 +1541,35 @@ func _test_beaten_to_it_every_man_defends() -> void:
 			_check(w.ok() and got >= 0 and w._holder == him and at_him.carry_left() <= 0.0 and (not near_by or w.men[mid]["move"].carry_left() <= 0.0),
 					"%s: as he takes it nobody has it to answer: %.2f and %.2f s left, %s, %s" % [says, at_him.carry_left(),
 					w.men[mid]["move"].carry_left(), w._minds[his_man].why, w._minds[mid].why])
+
+
+## What letting his own man go costs counts only as often as theirs would win the ball (BrainPlayer._loose_ball). It drops
+## between a team-mate and the other centre, one of them 2 m from it and the other 4 m, and his own man is loose 10 m
+## behind it: with his team-mate the nearer he offers himself for the handball, with the other centre the nearer he
+## goes to his man.
+func _test_he_goes_to_his_man_only_when_theirs_are_likelier_to_have_it() -> void:
+	if _d() == null or _cls("BrainPlayer") == null:
+		return
+	for side: int in [1, -1]:
+		var own := 0 if side == 1 else 18
+		var out := Vector2(float(side), 0.0)
+		var mate := own + _slot_index("C")
+		var them := 18 - own + _slot_index("C")
+		var me := own + _slot_index("IL")
+		var loose: int = 18 - own + _slot_index("IR")
+		for ours: bool in [true, false]:
+			var w = _after_the_hit([[mate, out * (-2.0 if ours else -4.0)], [them, Vector2(0.0, 4.0 if ours else 2.0)],
+					[me, out * 4.0 + Vector2(0.0, -4.0)], [loose, out * -10.0 + Vector2(0.0, -8.0)]])
+			if w == null:
+				return
+			w.ball.launch(Vector3(0.0, 0.0, 1.0), Vector3.ZERO)
+			for n in w.think_every:
+				w.step()
+			var m = w._minds[me]
+			var first: int = m._gets_there_first(w.view(me), side if ours else -side)
+			var says := "%s, %s the nearer" % ["home" if side == 1 else "away", "his team-mate" if ours else "their centre"]
+			_check(w.ok() and m._opposite == loose and first == (mate if ours else them), "%s: the scene %s" % [says, _said(w)])
+			_check(w.job_of(me) == ("support" if ours else "man") and not m._blocking, "%s: his job: %s" % [says, m.why])
 
 
 ## A tagger whose own man is about to have the ball stays with him ("sticks to his man and limits his impact",

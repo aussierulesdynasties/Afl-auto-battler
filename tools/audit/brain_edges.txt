@@ -1,1 +1,1 @@
-Contested Bull/goes in=1.06,1.12,1.15;Mobile Ruck/goes in=1.5,2,2.5,3.5,4,5;Two Way Runner/backs up=1.65,1.8;Interceptor/reads the pass=1.3,1.5;Two Way Runner/blocks=2,3,5,8
+Contested Bull/goes in=1.05,1.08;Mobile Ruck/goes in=2.2,2.8;Two Way Runner/blocks=2,3,5,8

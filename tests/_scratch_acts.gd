@@ -83,7 +83,7 @@ class Seen extends RefCounted:
 						gain = inner._beats(inner._together(t_mate, mine), t_opp) - p0
 					else:
 						var cut: Vector2 = view.pos_of(opp).lerp(at, 0.5)
-						p = inner._beats(inner._time_to(view, inner._me, cut), inner._time_to(view, opp, cut))
+						p = inner._beats(inner._secs_turn(inner._me, view.vel_of(inner._me), cut - view.pos_of(inner._me), 0.0), inner._secs_turn(opp, view.vel_of(opp), cut - view.pos_of(opp), 0.0))
 						gain = p * (inner._beats(t_mate, t_next) - p0)
 			var off: float = view.pos_of(k).distance_to(Vector2(view.ball_pos.x, view.ball_pos.y))
 			print("ACT %s %s %d %.3f %d %.1f %.4f %.4f %.3f" % [kind, "new" if last != kind else "on", seed_now, view.t, k, off, p, gain, outlet])
