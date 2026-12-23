@@ -340,6 +340,7 @@ def clear(mb):
         if m in TOP_M and z0 > 13.2 and z1 < 28.75 and a.min() > -0.40 and c.max() < 0.04:
             if m in ('conc_grey', 'conc_light', 'conc_floor') and c.max() > -0.5 and b.min() < BAY: continue   # the outside wall's bands
             gone.add(i); continue
+        if m == 'tread_dark' and z0 > 27.3 and z1 < 27.7 and c.min() > -1.8 and c.max() < 0.45: gone.add(i); continue   # the older walk behind the top row: a piece by the race lay past the wall's line and through two chairs
         if np.abs(c).max() < 0.32 and z0 > 25.9 and m == 'sw_soffit': gone.add(i); continue   # the back wall's inside: back_wall() draws it
         if np.abs(c).max() < 0.60 and z1 > 28.3 and z1 - z0 > 1.0 and m == 'glass': outer += [(float(x), float(y)) for x, y in zip(b, r)]   # its outside
         if b.min() > BAY and np.abs(c).max() < 0.32 and z0 > 27.3 and m in ('conc_grey', 'tread_dark_riser'): gone.add(i); continue

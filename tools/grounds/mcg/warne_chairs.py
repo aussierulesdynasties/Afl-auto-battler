@@ -95,8 +95,13 @@ def main():
     s0, s1 = (lower.stairs()[1][i] for i in NAVY); files["sw_l1"], files["sw_l1r"] = [], []
     for name, k, run in lower.runs():
         u = k + deck.SEAT_U / lower.GL; navy = name == "bot" and s0.b(u, 0) < run[0][4] < s1.b(u, 0); files["sw_l1" if navy else "sw_l1r"] += [(name, *q) for q in run]
+    was = {}
+    for name in files:
+        path = os.path.join(ASSETS, "seats_seat_mcg_%s.bin" % name); was[name] = np.fromfile(path, "<f4").reshape(-1, 3, 4) if os.path.exists(path) else np.zeros((0, 3, 4), "<f4")
+    left = lambda m: np.degrees(np.arctan2(m[:, 0, 3], -m[:, 2, 3])) % 360 < deck.B0   # the next stand's few by the left end are grey: the navy file held them while both were one paint
+    was["sw_l1r"] = np.concatenate([was["sw_l1r"], was["sw_l1"][left(was["sw_l1"])]]); was["sw_l1"] = was["sw_l1"][~left(was["sw_l1"])]
     for name, rows in files.items():
-        path = os.path.join(ASSETS, "seats_seat_mcg_%s.bin" % name); m = np.fromfile(path, "<f4").reshape(-1, 3, 4) if os.path.exists(path) else np.zeros((0, 3, 4), "<f4"); new = matrices(rows)
+        path = os.path.join(ASSETS, "seats_seat_mcg_%s.bin" % name); m = was[name]; new = matrices(rows)
         b = np.degrees(np.arctan2(m[:, 0, 3], -m[:, 2, 3])) % 360; new = np.concatenate([m[(b < deck.B0) | (b > deck.B1 + 0.03)], new])   # the grey file holds a few of the next stand's
         if write: new.astype("<f4").tofile(path)
         print("%-8s %5d chairs (was %d)%s" % (name, len(new), len(m), " written" if write else ""))
