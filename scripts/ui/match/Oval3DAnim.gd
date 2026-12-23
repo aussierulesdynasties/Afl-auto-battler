@@ -1085,7 +1085,8 @@ func _film_tackle(who: int, v: int, dt: float) -> bool:
 		var going: Vector2 = (director.tokens[i]["vel"] as Vector2) * MatchDirector.TEMPO
 		role["go"] = Vector3(going.x - on.x, 0.0, going.y - on.z)
 		_once[i] = {}
-		_snap(i, players[i])
+		_snap(i, players[i], true)
+		_fit_stride(i, players[i], role["anim"], c0, float(pr["film"]))
 		_in[i] = pr
 		_back[i] = Vector2.INF
 		_gap[i] = Vector2.ZERO
@@ -1368,8 +1369,9 @@ func _in_step(p: Dictionary, was: String, at: float, want: String, rate: float) 
 
 ## Out of his run and into a kick: the run under the ease (_snap) keeps its own pace, and hurries (or holds back
 ## up to STRIDE_BACK of a stride) onto the stride the kick is in by the end of BLEND. A kick comes on whatever
-## foot he is: joined on the wrong one, his feet bunched up under him for a tenth of a second.
-func _fit_stride(i: int, p: Dictionary, clip: String, t0: float) -> void:
+## foot he is: joined on the wrong one, his feet bunched up under him for a tenth of a second. So does a filmed take,
+## which waits for one of the two men's strides, not for both. `speed`: clip s to a picture s.
+func _fit_stride(i: int, p: Dictionary, clip: String, t0: float, speed := MOVE_SPEED) -> void:
 	var b: Dictionary = _blend[i]
 	var run := str(b["src"])
 	if run == "" or not is_loop(run) or run == "idle" or (_pace[i] as Vector2).length() <= RUN_FROM:
@@ -1377,7 +1379,7 @@ func _fit_stride(i: int, p: Dictionary, clip: String, t0: float) -> void:
 	var rate := float(_rate[i])
 	var length := (p["anim"] as AnimationPlayer).get_animation(run).length
 	var stride := length / float(_cycles.get(run, 1))
-	var there := _in_step(p, clip, t0 + BLEND * MOVE_SPEED, run, rate)
+	var there := _in_step(p, clip, t0 + BLEND * speed, run, rate)
 	b["rate"] = rate
 	b["fit"] = wrapf(there - float(b["st"]) - BLEND * rate, -STRIDE_BACK * stride, (1.0 - STRIDE_BACK) * stride)
 
@@ -1593,8 +1595,9 @@ func _round(i: int, pos: Vector2, pull: Vector2, step_len: float) -> void:
 	_gap[i] = them + out * APART + side * step_len * 0.5 - pos
 
 
-## Hold the pose he is in now, to ease out of over BLEND (_ease).
-func _snap(i: int, p: Dictionary) -> void:
+## Hold the pose he is in now, to ease out of over BLEND (_ease). `run_on`: a man still easing into his run keeps that
+## run going under the ease too, the pose he is in laid over it, so that his strides can be fitted (_fit_stride).
+func _snap(i: int, p: Dictionary, run_on := false) -> void:
 	# Still easing out of a clip: he goes on from the pose he is drawn in, not from the stand or run he had
 	# hardly begun (out of a standing kick he stood bolt upright in one frame, his feet 1.3 m apart from
 	# where they were, measured 2026-12-22).
@@ -1606,7 +1609,7 @@ func _snap(i: int, p: Dictionary) -> void:
 		rots.append(skel.get_bone_pose_rotation(b))
 	_blend[i] = {"rots": rots, "hips": skel.get_bone_pose_position(_pelvis),
 			"yaw": (p["node"] as Node3D).rotation.y, "t": 0.0, "src": ""}
-	if easing:
+	if easing and not run_on:
 		return
 	var ap: AnimationPlayer = p["anim"]
 	if (_in[i] as Dictionary).is_empty() and (ap.current_animation == "idle" or is_loop(ap.current_animation)):
@@ -1616,19 +1619,17 @@ func _snap(i: int, p: Dictionary) -> void:
 		_blend[i]["st"] = ap.current_animation_position
 		# Sprinting out of the run: the sprint stays laid over it while he eases out.
 		_blend[i]["fast"] = float(_fast[i]) if ap.current_animation == "jog" else 0.0
+		if easing:
+			var under := _under(p, _blend[i])
+			var off := []
+			for k in range(rots.size()):
+				off.append((under[0][k] as Quaternion).inverse() * (rots[k] as Quaternion))
+			_blend[i]["off"] = off
+			_blend[i]["hips_off"] = skel.get_bone_pose_position(_pelvis) - (under[1] as Vector3)
 
 
-## Ease from the held pose into the one the clip just set. The hips keep the clip's place on
-## the ground (the node carries that) and their facing in the world, so nobody spins or slides.
-func _ease(i: int, p: Dictionary, dt: float) -> void:
-	var b: Dictionary = _blend[i]
-	if b.is_empty():
-		return
-	b["t"] = float(b["t"]) + dt
-	var w := smoothstep(0.0, BLEND, float(b["t"]))
-	if w >= 1.0:
-		_blend[i] = {}
-		return
+## What he eases out of now: [each bone's turn, his hips]. The held pose, or the clip that plays on under it.
+func _under(p: Dictionary, b: Dictionary) -> Array:
 	var skel: Skeleton3D = p["skel"]
 	var rots: Array = b["rots"]
 	var hips_from: Vector3 = b["hips"]
@@ -1636,11 +1637,6 @@ func _ease(i: int, p: Dictionary, dt: float) -> void:
 	if src != "":
 		var a := (p["anim"] as AnimationPlayer).get_animation(src)
 		var tr := _bone_tracks(src, a, skel)
-		if b.has("pace"):
-			b["st"] = minf(float(b["st"]) + dt * float(b["pace"]), a.length)
-		else:
-			var hurry := float(b.get("fit", 0.0)) * (w - smoothstep(0.0, BLEND, float(b["t"]) - dt))
-			b["st"] = fposmod(float(b["st"]) + dt * float(b.get("rate", _rate[i])) + hurry, maxf(a.length, 0.001))
 		rots = rots.duplicate()
 		for bone in tr:
 			if bone is int:
@@ -1657,6 +1653,37 @@ func _ease(i: int, p: Dictionary, dt: float) -> void:
 					rots[bone] = (rots[bone] as Quaternion).slerp(sa.rotation_track_interpolate(int(sprint_tr[bone]), st), fast)
 			if int(sprint_tr["hips"]) >= 0:
 				hips_from = hips_from.lerp(sa.position_track_interpolate(int(sprint_tr["hips"]), st) * skel.motion_scale, fast)
+		if b.has("off"):
+			var on := 1.0 - smoothstep(0.0, BLEND, float(b["t"]))
+			for k in range(rots.size()):
+				rots[k] = (rots[k] as Quaternion) * Quaternion.IDENTITY.slerp(b["off"][k], on)
+			hips_from += (b["hips_off"] as Vector3) * on
+	return [rots, hips_from]
+
+
+## Ease from the held pose into the one the clip just set. The hips keep the clip's place on
+## the ground (the node carries that) and their facing in the world, so nobody spins or slides.
+func _ease(i: int, p: Dictionary, dt: float) -> void:
+	var b: Dictionary = _blend[i]
+	if b.is_empty():
+		return
+	b["t"] = float(b["t"]) + dt
+	var w := smoothstep(0.0, BLEND, float(b["t"]))
+	if w >= 1.0:
+		_blend[i] = {}
+		return
+	var skel: Skeleton3D = p["skel"]
+	var src := str(b["src"])
+	if src != "":
+		var length := (p["anim"] as AnimationPlayer).get_animation(src).length
+		if b.has("pace"):
+			b["st"] = minf(float(b["st"]) + dt * float(b["pace"]), length)
+		else:
+			var hurry := float(b.get("fit", 0.0)) * (w - smoothstep(0.0, BLEND, float(b["t"]) - dt))
+			b["st"] = fposmod(float(b["st"]) + dt * float(b.get("rate", _rate[i])) + hurry, maxf(length, 0.001))
+	var from := _under(p, b)
+	var rots: Array = from[0]
+	var hips_from: Vector3 = from[1]
 	for k in range(rots.size()):
 		if k != _pelvis:
 			skel.set_bone_pose_rotation(k, (rots[k] as Quaternion).slerp(skel.get_bone_pose_rotation(k), w))

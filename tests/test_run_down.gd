@@ -18,6 +18,7 @@ func run() -> void:
 	_t("_test_numbers")
 	for side in [0, 1]:
 		await _t("_test_drawn", [side])
+		await _t("_test_in_step", [side])
 	await _t("_test_no_other_tackle", ["held"])
 	await _t("_test_no_other_tackle", ["a spill with no chase"])
 	for which in ["spill", "held", "a spill with no chase"]:
@@ -149,6 +150,36 @@ func _test_drawn(side: int) -> void:
 	_check(m["low"] > 0.05, "%s: the ball stays out of the turf (%.2f m)" % [name, m["low"]])
 	_check(m["rest"] < 0.3, "%s: the ball runs to where the match says (%.2f m off)" % [name, m["rest"]])
 	_check(m["back"] < 0.3, "%s: he is drawn on his marker when it is over (%.2f m off)" % [name, m["back"]])
+
+
+## Both men run on into the take: whatever foot they are on, their feet never bunch up under them (23 Dec 2026: the
+## carrier glided a step with both feet behind him).
+func _test_in_step(side: int) -> void:
+	var s = load(STAGE).new()
+	# On side 0 he runs into it out of the first strides of his run, still easing into it.
+	if side == 0:
+		s.stage(0, true, 16.0, 11.0, Vector2.ZERO, -3.0)
+	else:
+		s.stage(1)
+	var gaps := {s.who: [], s.victim: []}
+	var was := {}
+	await _play(s, 1, func(_k: int) -> void:
+		for i in gaps:
+			var hip: Vector3 = s.bone(i, "pelvis")
+			if was.has(i) and s.take(i) == TAKE and (gaps[i] as Array).size() < 18:
+				var way := Vector3(hip.x - was[i].x, 0.0, hip.z - was[i].z).normalized()
+				(gaps[i] as Array).append(absf((s.bone(i, "foot_l") - s.bone(i, "foot_r")).dot(way)))
+			was[i] = hip)
+	if not _have_it(s):
+		_check(true, "skipped")
+		return
+	for i in gaps:
+		var g: Array = gaps[i]
+		var least := INF
+		for k in range(g.size() - 5):
+			least = minf(least, g.slice(k, k + 6).max())
+		_check(g.size() == 18 and least > 0.3, "side %d: the %s strides on into it (his feet %.2f m apart at most for a tenth of a second)"
+				% [side, "tackler" if i == s.who else "carrier", least])
 
 
 ## A chase-down that sticks, and a tackle that spills it with no chase, keep the takes they had.
