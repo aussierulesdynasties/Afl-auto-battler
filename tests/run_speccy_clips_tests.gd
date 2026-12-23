@@ -86,6 +86,8 @@ func _test_the_entry_and_the_files() -> void:
 			_check(clips.has("%s_%s" % [name, role]), "%s_%s is read from a file" % [name, role])
 		var at := 0.0
 		for moment in ["take_off_s", "touch_s", "mark_s", "land_s", "up_s", "length_s"]:
+			if moment == "up_s" and not e.has(moment):
+				continue        # it ends with the leaper still on the ground
 			_check(float(e[moment]) > at, "%s: %s comes after what is before it (%.3f s)" % [name, moment, float(e[moment])])
 			at = float(e[moment])
 		for r: Dictionary in e["contacts"]:
