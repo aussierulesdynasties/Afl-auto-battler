@@ -31,11 +31,13 @@ EASE = 0.4          # s: from the film's last pose into the get-up
 STANDS = 0.9        # of his full hip height: he is on his feet
 TAIL = 0.6          # s: at most this much of the films after both are up
 # NAME's entry in the ball file. Held: "hz", "hand" and, key by key up to the knock, "off" (m) and "axis" (the way its
-# long axis points), both against that hand. Knocked out: "out_s" (clip s), "out_at" (m), "out_vel" (m/s) and "out_spin"
-# (rad/s about that axis, right-handed), on the clips' own ground (y up, the run along +z) at the pace it was filmed at.
-BALL = ("hz", "hand", "off", "axis", "out_s", "out_at", "out_vel", "out_spin")
+# long axis points), both against that hand. Knocked out: "out_s" (clip s), "out_at" (m), "out_vel" (m/s) and, key by key
+# until it has bounced and rolls, "out_h" (m) and "out_axis", on the clips' own ground (y up, the run along +z).
+BALL = ("hz", "hand", "off", "axis", "out_s", "out_at", "out_vel", "out_h", "out_axis")
+ROLLS = 0.2         # m: with its middle under this it rolls
+BALL_R = 0.09       # m: as Oval3D draws it on the turf
 G = 9.81
-FLY = 8             # keys after the knock its speed and spin are read over (it must still be in the air)
+FLY = 8             # keys after the knock its speed is read over (it must still be in the air)
 SKIN = 0.01         # m: skin this far under the grass is let be on the way
 LIMBS = [[b + s for b in x] for s in ("_l", "_r") for x in (("thigh", "calf", "foot"), ("upperarm", "lowerarm", "hand"))]
 FIT = ["pelvis", "spine_03", "head"] + [b + s for b in ["upperarm", "lowerarm", "hand", "thigh", "calf", "foot", "ball"] for s in ("_l", "_r")]
@@ -275,6 +277,15 @@ def off_the_grass(sk, P, Q, u, first, U, H):
     return P, Q, most
 
 
+def one_way(ax):
+    """The long axis key by key, the same end of the ball first all the way."""
+    ax = ax.copy()
+    for k in range(1, len(ax)):
+        if ax[k] @ ax[k - 1] < 0:
+            ax[k] *= -1
+    return ax
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("film")
@@ -437,23 +448,20 @@ def main():
         held[h] = (np.ptp(off, axis=0).max(), off, rot(inv(q), axis[:kn + 1]))
     h = min(held, key=lambda k: held[k][0])
     print("ball against each hand moves", {k: round(float(v[0]), 3) for k, v in held.items()}, "->", h)
-    ax = held[h][2]
-    for k in range(1, len(ax)):
-        if ax[k] @ ax[k - 1] < 0:
-            ax[k] *= -1
+    ax = one_way(held[h][2])
     balls = json.load(open(a.ball)) if os.path.exists(a.ball) else {}
-    # Out of them: its speed off a fall under gravity, its turn off its long axis, over the first keys in the air.
+    # Out of them: its speed off a fall under gravity over the first keys in the air, then its height and turn key by key.
     t = np.arange(FLY + 1)[:, None] / FPS
     p = ball[kn:kn + FLY + 1] - ball[kn] + [0, G / 2, 0] * t * t
     vel = (t * p).sum(0) / (t * t).sum()
     print("ball out at %.2f s, %.1f m/s, its fall missed by %.3f m at most" % (kn / FPS, np.linalg.norm(vel), np.abs(p - t * vel).max()))
-    turn = np.zeros(3)
-    for k in range(kn, kn + FLY):
-        b = axis[k + 1] * (1 if axis[k + 1] @ axis[k] >= 0 else -1)
-        x = np.cross(axis[k], b)
-        turn += x / max(np.linalg.norm(x), 1e-9) * np.arctan2(np.linalg.norm(x), axis[k] @ b) * FPS / FLY
+    end = int(np.nonzero(ball[:, 1] > ROLLS)[0].max()) + 2
+    high = np.append(ball[kn:end, 1], BALL_R)
+    way = one_way(axis[kn:end + 1])[:len(high)]
+    way = np.vstack([way, way[-1:]])[:len(high)]
+    print("then bounces and turns until %.2f s: heights" % ((kn + len(high) - 1) / FPS), np.round(high, 2).tolist())
     balls[a.name] = dict(zip(BALL, (FPS, h, np.round(held[h][1], 3).tolist(), np.round(ax, 3).tolist(), round(kn / FPS, 3),
-                                    np.round(ball[kn], 3).tolist(), np.round(vel, 2).tolist(), np.round(turn, 2).tolist())))
+                                    np.round(ball[kn], 3).tolist(), np.round(vel, 2).tolist(), np.round(high, 3).tolist(), np.round(way, 3).tolist())))
     pairs = json.load(open(a.pairs))
     pairs[a.name] = entry
     out["buffers"] = [{"byteLength": len(blob)}]

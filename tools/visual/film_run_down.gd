@@ -1,20 +1,23 @@
 extends SceneTree
 ## Films the run-down tackle that knocks the ball loose (run_down_stage.gd: no match is played), prints a line a picture:
-##   godot --path . --fixed-fps 60 --script tools/visual/film_run_down.gd -- [--out DIR] [--views game,close,front,side,behind] [--side 0|1]
-##         [--held] [--pace X] [--run M] [--rolls M] [--behind M] [--from S] [--to S] [--size WxH]
+##   godot --path . --fixed-fps 60 --script tools/visual/film_run_down.gd -- [--out DIR] [--views game,stay,close,front,side,behind] [--side 0|1]
+##         [--held] [--pace X] [--run M] [--rolls M] [--across M] [--behind M] [--from S] [--to S] [--size WxH]
 ## Headless, or without --out, it only prints. Pictures go to DIR/<view>_NNNN.png, 30 a second of play:
 ##   game    the match's own coverage (Oval3DBroadcast)       front   ahead of the two of them, looking back at them
+##   stay    the match's own until the contact, then from there it stays on the two of them (the match's goes with the ball)
 ##   close   from the match camera's own place, zoomed in on the two of them
 ##   side    square on to the run, on the ground's near side   behind  the other side of them, from higher up
-## Every line ends with how much of the two of them other men hide from the match camera ("hid", 0 to 1).
+## Every line ends with how much of the two of them other men hide from the match camera ("hid", 0 to 1), and where the two
+## are in the pictures of "game" and of "stay" ("on x,y x,y", px).
 ## --from, --to: seconds before and after the contact (1.5 and 3). --held: the tackle sticks and the umpire balls it up.
 ## --fixed-fps 60 always: the men's bodies (Oval3DBodies) then take one physics tick a step, as in a match at 60 pictures a
 ## second; without it a slow film shoves them many times over.
 ## --pace: from the contact the take plays X times as fast as it was filmed (1.65 as fast as the match plays everything);
 ## without it the two men are up in the match's own 1.5 s (see the stage).
-## --run: metres the man with the ball runs before he is caught. --rolls: metres past that spot the ball stops.
+## --run: metres the man with the ball runs before he is caught. --rolls: metres past that spot the ball stops, --across: how far
+## across the ground (he is caught at 3).
 ## --behind: metres behind him the tackler starts the chase (without it, wherever the match has him).
-## The other men are hidden in every view but the match's own, or they stand in front of the two; so is the ball once one of
+## The other men are hidden in every view but "game" and "stay", or they stand in front of the two; so is the ball once one of
 ## them has picked it up, or it floats by with nobody at it.
 
 const FAR := 9.0
@@ -47,7 +50,7 @@ func _run() -> void:
 		var s = load("res://tools/visual/run_down_stage.gd").new()
 		s.pace_of_film = float(_opt(args, "--pace", "0"))
 		s.stage(int(_opt(args, "--side", "0")), not "--held" in args, float(_opt(args, "--run", "14")),
-				float(_opt(args, "--rolls", "12")), Vector2(float(_opt(args, "--behind", "0")), 0.0))
+				float(_opt(args, "--rolls", "12")), Vector2(float(_opt(args, "--behind", "0")), 0.0), float(_opt(args, "--across", "1")))
 		var world := SubViewport.new()
 		world.own_world_3d = true
 		world.size = Vector2i(int(size[0]), int(size[1]))
@@ -58,6 +61,7 @@ func _run() -> void:
 		var n := 0
 		var loose := false      # knocked out of his hands
 		var gone := false       # and picked up by one of the others
+		var stay := []          # the match camera at the contact: its place, its view, and the way from it to the two
 		for f in range(1800):
 			await process_frame      # one physics tick
 			s.step()
@@ -78,17 +82,28 @@ func _run() -> void:
 				continue
 			if f > hit + int(after * s.FPS):
 				break
-			print("P %d at %.3f %s/%s take %s %.3f T %s C %s ball %s %s hid %.2f" % [n, (f - hit) / s.FPS, s.beat(), s.phase(), s.take(s.victim),
-					s.take_t(s.victim), _v(s.bone(s.who, "pelvis")), _v(s.bone(s.victim, "pelvis")), _v(s.oval.ball.global_position), s.director.ball["mode"], hidden(s, s.oval.camera)])
+			var c: Camera3D = s.oval.camera
+			var own := [c.global_transform, c.fov, c.near]
+			var two := hips + Vector3.UP * 0.6
+			if f <= hit:
+				stay = [c.global_transform, c.fov, two - c.global_position]
+			var on := c.unproject_position(two)
+			_stay(c, stay, two)
+			var on2 := c.unproject_position(two)
+			c.global_transform = own[0]
+			c.fov = own[1]
+			print("P %d at %.3f %s/%s take %s %.3f T %s C %s ball %s %s hid %.2f on %.0f,%.0f %.0f,%.0f" % [n, (f - hit) / s.FPS, s.beat(), s.phase(), s.take(s.victim),
+					s.take_t(s.victim), _v(s.bone(s.who, "pelvis")), _v(s.bone(s.victim, "pelvis")), _v(s.oval.ball.global_position), s.director.ball["mode"], hidden(s, c),
+					on.x, on.y, on2.x, on2.y])
 			if draw:
 				# The other views are of this same moment: the bodies wait for them.
-				var c: Camera3D = s.oval.camera
-				var own := [c.global_transform, c.fov, c.near]
 				for v in views:
 					DirAccess.make_dir_recursive_absolute(out)
 					var look := Vector3(hips.x, 0.8, hips.z)
-					_others(s, v == "game", gone)
-					if v == "close":
+					_others(s, v in ["game", "stay"], gone)
+					if v == "stay":
+						_stay(c, stay, two)
+					elif v == "close":
 						c.look_at(look, Vector3.UP)
 						c.fov = rad_to_deg(2.0 * atan(CLOSE * 0.5 * world.size.y / world.size.x / c.global_position.distance_to(look)))
 					elif v != "game":
@@ -113,6 +128,17 @@ func _run() -> void:
 		await process_frame
 	print("DONE %d ms" % Time.get_ticks_msec())
 	quit()
+
+
+## Camera c where it was as `stay` was noted, turned (never rolled) to have `two` where they were in its picture then.
+func _stay(c: Camera3D, stay: Array, two: Vector3) -> void:
+	c.global_transform = stay[0]
+	c.fov = stay[1]
+	var was: Vector3 = stay[2]
+	var now := two - c.global_position
+	var flat := Vector2(was.x, was.z).length()
+	c.global_basis = Basis(Vector3.UP, atan2(now.x, now.z) - atan2(was.x, was.z)) * c.global_basis
+	c.global_basis = Basis(c.global_basis.x.normalized(), atan2(now.y, Vector2(now.x, now.z).length()) - atan2(was.y, flat)) * c.global_basis
 
 
 ## Hides everybody but the tackler and his man (and the ball, if one of the others has it), or shows those it hid again.

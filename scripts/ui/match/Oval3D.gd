@@ -515,18 +515,17 @@ func sync(dt: float) -> void:
 		_in_hands = false
 		var turned := false
 		if _drop_t >= 0.0 and dt > 0.0 and _drop_off != Vector3.INF:
-			# Knocked out at a run it goes on: up, down and turning as the film has it, at the take's own pace, leaving as
-			# fast and the way it does there and coming onto the line it rolls over _drop_join (put on that line by the
-			# time it had fallen it sped up from 8 to 15 m/s on its own).
+			# Knocked out at a run it goes on: down, off the turf and turning as the film has it, at the take's own pace,
+			# leaving as fast and the way it does there and coming onto the line it rolls over _drop_join (put on that line
+			# by the time it had fallen it sped up from 8 to 15 m/s on its own).
 			var t: float = spill.get("t", INF)
-			var up: float = spill.get("up", 0.0)
 			var u := minf(t / _drop_join, 1.0)
 			to = Vector3(to.x, BALL_R, to.z) + _drop_off * (1.0 - smoothstep(0.0, 1.0, u)) + _drop_go * _drop_join * u * (1.0 - u) * (1.0 - u)
-			if t < _fall_time(up):
-				to.y = maxf(BALL_R, _drop_from.y + up * t - HALF_G * t * t)
-				ball.quaternion = (Quaternion(spill["axis"], float(spill["spin"]) * (t - _drop_t)) * ball.quaternion).normalized()
-				turned = true
-			_drop_t = t if u < 1.0 else -1.0
+			if spill.has("h"):
+				# (A man of another size had it a little higher or lower than the film's.)
+				to.y = maxf(BALL_R, float(spill["h"]) + (_drop_from.y - float(spill["h0"])) * (1.0 - smoothstep(0.0, DROP_T, t)))
+				turned = _point_ball(spill["axis"])
+			_drop_t = t if u < 1.0 or spill.has("h") else -1.0
 		elif _drop_t >= 0.0 and dt > 0.0:
 			_drop_t += dt
 			var u := clampf(_drop_t / DROP_T, 0.0, 1.0)

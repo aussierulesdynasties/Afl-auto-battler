@@ -1110,20 +1110,28 @@ func film_ball() -> Array:
 	return [] if pr.is_empty() else _film_held(int(pr["victim"]))
 
 
-## A film take has knocked the ball out: "t" clip s ago, going over the ground at "vel" and rising at "up" m/s, turning
-## about "axis" at "spin" rad/s (in the world, a clip second); the take plays "rate" times as fast. {} when none has
-## (Oval3D.sync).
+## A film take has knocked the ball out: "t" clip s ago, going over the ground at "vel" and rising at "up" m/s; until it
+## has bounced and rolls, its middle is "h" m up ("h0" as it left his hands) and its long axis points along "axis"; the take plays "rate" times as
+## fast. {} when none has (Oval3D.sync).
 func film_spill() -> Dictionary:
 	var pr := _spilling(true)
 	if pr.is_empty():
 		return {}
 	var b: Dictionary = _tackle_ball[pr["name"]]
-	var s: Array = b["out_spin"]
 	var g: Array = b["out_vel"]
 	var turn := (pr["adj"] as Transform3D).basis * (pr["P"] as Transform3D).basis
-	var spin := turn * Vector3(s[0], s[1], s[2])
-	return {"t": float(pr["c"]) - float(b["out_s"]), "vel": turn * Vector3(g[0], 0.0, g[2]), "up": float(g[1]),
-			"axis": spin.normalized(), "spin": spin.length(), "rate": _fall_rate(pr)}
+	var t := float(pr["c"]) - float(b["out_s"])
+	var out := {"t": t, "vel": turn * Vector3(g[0], 0.0, g[2]), "up": float(g[1]), "rate": _fall_rate(pr)}
+	var high: Array = b["out_h"]
+	var u := t * float(b["hz"])
+	var k := int(u)
+	if k < high.size() - 1:
+		var a0: Array = b["out_axis"][k]
+		var a1: Array = b["out_axis"][k + 1]
+		out["h"] = lerpf(high[k], high[k + 1], u - k)
+		out["h0"] = float(high[0])
+		out["axis"] = turn * Vector3(a0[0], a0[1], a0[2]).normalized().slerp(Vector3(a1[0], a1[1], a1[2]).normalized(), u - k)
+	return out
 
 
 ## The ball in the hands of a man in a film take, where the film has it, until it is knocked out: [its place, the way

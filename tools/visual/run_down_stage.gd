@@ -27,8 +27,9 @@ var _up := 0.0
 ## The tackle: a man of `p_side` (0 home) runs the other side's man down after `run` metres
 ## up the ground. `spills` has the ball come loose and roll `rolls` metres on; without it the tackle is held and
 ## the umpire balls it up. In the film it is 7.5 m past the knock 1.3 s after it and still rolling at 4 m/s, the two men
-## sliding to 5.6 m: so it stops about 9.5 m on, clear of them, with the default `rolls` and loose_s. `off` moves the tackler as the chase starts: metres behind the man he chases, metres to his side.
-func stage(p_side := 0, spills := true, run := 14.0, rolls := 12.0, off := Vector2.ZERO) -> void:
+## sliding to 5.6 m: so it stops about 9.5 m on, clear of them, with the default `rolls` and loose_s. `off` moves the tackler as the chase starts: metres behind the man he chases, metres to his side. `across`: metres
+## across the ground the ball stops at (the tackle is at 3).
+func stage(p_side := 0, spills := true, run := 14.0, rolls := 12.0, off := Vector2.ZERO, across := 1.0) -> void:
 	side = p_side
 	var res: Dictionary = MatchSim.new(Squad.new("SYD", GameDB.club_list("SYD"), true, "SYD"),
 			Squad.new("PAD", GameDB.club_list("PAD"), false, "PAD"), 7).result()
@@ -44,7 +45,7 @@ func stage(p_side := 0, spills := true, run := 14.0, rolls := 12.0, off := Vecto
 	var caught := {"run_down": 3.0}           # and this far across it
 	if spills:
 		caught.merge({"loose_how": "tackle", "loose_to": fp + rolls * on,
-				"loose_across": 1.0, "loose_s": 1.8, "loose_touches": 0})
+				"loose_across": across, "loose_s": 1.8, "loose_touches": 0})
 	var rest := float(caught.get("loose_to", fp))
 	var after := [_event("kick", side, crumb, rest), _event("mark", side, mate, rest - on * 30.0)] if spills \
 			else [_event("ballup", side, crumb, fp), _event("kick", side, crumb, fp)]

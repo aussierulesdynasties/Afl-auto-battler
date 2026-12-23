@@ -38,16 +38,18 @@ func _check(ok: bool, what: String) -> void:
 		print("FAIL: " + what)
 
 
-## The filmed ball is followed to the knock, against his hand, and comes out where, how fast and turning how the film has
-## it; only this take waits for its own tackle.
+## The filmed ball is followed to the knock, against his hand, comes out where and how fast the film has it and bounces as
+## it does there; only this take waits for its own tackle.
 func _test_numbers() -> void:
 	var pairs: Dictionary = (load("res://assets/oval3d/tackle_pairs.json") as JSON).data
 	var held: Dictionary = (load(Oval3DAnim.TACKLE_BALL) as JSON).data[TAKE]
 	var e: Dictionary = pairs[TAKE]
 	_check((held["off"] as Array).size() == int(roundf(float(held["out_s"]) * float(held["hz"]))) + 1
 			and (held["axis"] as Array).size() == (held["off"] as Array).size(), "the filmed ball goes to the knock and no further")
-	_check(float(held["out_s"]) >= float(e["contact_s"]) and ["out_at", "out_vel", "out_spin"].all(func(key): return (held[key] as Array).size() == 3),
-			"it is knocked out once their bodies have met, with its place, speed and spin")
+	_check(float(held["out_s"]) >= float(e["contact_s"]) and ["out_at", "out_vel"].all(func(key): return (held[key] as Array).size() == 3),
+			"it is knocked out once their bodies have met, with its place and speed")
+	_check((held["out_h"] as Array).size() == (held["out_axis"] as Array).size() and absf(float(held["out_h"][0]) - float(held["out_at"][1])) < 0.01
+			and is_equal_approx(float((held["out_h"] as Array).back()), Oval3D.BALL_R), "it falls from there and bounces until it rolls")
 	_check(pairs.keys().filter(func(n): return pairs[n].has("when")) == [TAKE], "one take waits for its own tackle")
 	_check(e.has("up_s"), "both men get up in it")
 	_check(float(e["down_s"]) > float(e["contact_s"]) and float(e.get("up_s", INF)) > float(e["down_s"])
@@ -86,7 +88,7 @@ func _test_drawn(side: int) -> void:
 	var s = load(STAGE).new()
 	s.stage(side)
 	var m := {"join": 0.0, "apart": 0.0, "held": 0.0, "leap": 0.0, "n": 0, "late": 0, "rest": INF, "back": INF, "low": INF,
-			"got": false, "was": [], "ball": Vector3.INF, "out": 0.0, "fast": 0.0}
+			"got": false, "was": [], "ball": Vector3.INF, "out": 0.0, "fast": 0.0, "down": false, "hop": 0.0}
 	await _play(s, 200, func(k: int) -> void:
 		var hips := [s.bone(s.who, "pelvis"), s.bone(s.victim, "pelvis")]
 		var ball: Vector3 = s.oval.ball.global_position
@@ -125,6 +127,9 @@ func _test_drawn(side: int) -> void:
 				if m["out"] == 0.0:
 					m["out"] = on
 				m["fast"] = maxf(m["fast"], on)
+				m["down"] = m["down"] or ball.y < 0.2
+				if m["down"]:
+					m["hop"] = maxf(m["hop"], ball.y)
 		m["was"] = [was[-1] if not was.is_empty() else hips, hips]
 		m["ball"] = ball)
 	var name := "side %d" % side
@@ -140,6 +145,7 @@ func _test_drawn(side: int) -> void:
 	_check(m["leap"] < 0.5, "%s: the ball never jumps (%.2f m in a picture)" % [name, m["leap"]])
 	_check(m["out"] > 0.0 and m["fast"] < 1.15 * m["out"], "%s: knocked out, the ball never speeds up on its own (%.1f m/s, then %.1f)"
 			% [name, m["out"] * 60.0, m["fast"] * 60.0])
+	_check(m["hop"] > 0.28 and m["hop"] < 0.36, "%s: it bounces off the turf as in the film (%.2f m up)" % [name, m["hop"]])
 	_check(m["low"] > 0.05, "%s: the ball stays out of the turf (%.2f m)" % [name, m["low"]])
 	_check(m["rest"] < 0.3, "%s: the ball runs to where the match says (%.2f m off)" % [name, m["rest"]])
 	_check(m["back"] < 0.3, "%s: he is drawn on his marker when it is over (%.2f m off)" % [name, m["back"]])
