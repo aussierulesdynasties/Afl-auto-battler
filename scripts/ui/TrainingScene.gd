@@ -31,8 +31,9 @@ var _advanced := false
 var _focus_choice := ""
 ## The line shown after a stat focus is locked in.
 var _focus_notice := ""
-## Whether the PC panel had no room for every focus's sentence (_fit_plans), and whose cards those were.
-var _plans_short := false
+## How far the PC panel had to shorten the focus cards to hold them all (_shorten_plans; 0: not
+## at all), and whose cards those were.
+var _plans_step := 0
 var _plans_for := ""
 ## Whether the screen is wide enough for the PC layout, set on each build.
 var _wide := false
@@ -79,6 +80,8 @@ var _scroll_to_learn := false
 ## The least a row is tall; the rows share out whatever height the box has over that,
 ## up to PC_ROW_MAX.
 const PC_ROW_H := 23.0
+## A PC row easy to point at, 44 px on a 1080p screen: the list goes four across to get it.
+const PC_ROW_EASY := 29.5
 ## The most a PC row is tall.
 const PC_ROW_MAX := 34.0
 ## The gap between a PC list's rows.
@@ -145,7 +148,7 @@ func _ready() -> void:
 	margin.add_child(_root)
 	get_viewport().size_changed.connect(func():
 		if is_inside_tree() and not UiKit.keyboard_resize(self, _built_width):
-			_plans_short = false
+			_plans_step = 0
 			_build())
 	_build()
 	if open_player_id != "":
@@ -506,8 +509,8 @@ func _pc_fit(sc: Control) -> void:
 
 ## A band per position (director, 2026-11-26: "B: band per position"): its
 ## head runs across the list and its men fill three across beneath it, best
-## first. A list too long for the box goes four across (up to six) rather
-## than scroll. Every band shares one grid of columns.
+## first. Four across where three would make its rows thin (PC_ROW_EASY), and up
+## to six rather than scroll. Every band shares one grid of columns.
 func _pc_fill(grid: GridContainer) -> void:
 	if not is_instance_valid(grid):
 		return
@@ -534,6 +537,8 @@ func _pc_fill(grid: GridContainer) -> void:
 		grid.add_child(UiKit.lbl("No players match.", UiKit.NAME, UiKit.TEXT, true))
 		return
 	var n := 3
+	if _pc_area_h > 0.0 and _pc_area_h / float(_pc_band_lines(groups, n)) - PC_ROW_SEP < PC_ROW_EASY * UiKit.text_scale:
+		n = 4
 	while n < PC_BAND_MAX and _pc_band_lines(groups, n) > _pc_fit_rows:
 		n += 1
 	# Five and six across, the names need the gaps' room more than the gaps do.
@@ -777,14 +782,13 @@ func _pc_player(page: bool) -> Control:
 		cols.add_child(_detail_scroll)
 		if dev:
 			cols.add_theme_constant_override("separation", UiKit.Space.WIDE)
-			cols.add_child(_pc_attributes(p))
+			cols.add_child(_pc_attributes(p, page))
 			if _plans_for != _selected:
 				_plans_for = _selected
-				_plans_short = false
-			if _plans_short:
-				_fit_plans(_detail_scroll, half)
-			else:
-				_detail_scroll.resized.connect(_fit_plans.bind(_detail_scroll, half))
+				_plans_step = 0
+			for step in range(1, _plans_step + 1):
+				_shorten_plans(half, step, page)
+			_detail_scroll.resized.connect(_fit_plans.bind(_detail_scroll, half, page))
 	var res_line := _reserves_line(duty)
 	if res_line != null:
 		foot.add_child(res_line)
@@ -792,19 +796,24 @@ func _pc_player(page: bool) -> Control:
 	return panel
 
 
-## How wide the attributes are beside his development focus on a PC.
+## How wide the attributes are beside his development focus on a PC. They widen with the text
+## while that leaves the focus cards PC_CARDS_LEAST.
 const PC_ATTR_W := 272.0
+const PC_CARDS_LEAST := 640.0
 ## The room an attribute's name takes there, the longest ("One-on-one defence") whole.
 const PC_ATTR_NAME_W := 124.0
 
 
 ## His attributes beside his development focus on a PC, each with its bar: the three it works
 ## on in the club's colour, then the ones that count where he plays, the rest quiet and last.
-## As many as fit; Stats has every one with what it does.
-func _pc_attributes(p: Dictionary) -> Control:
+## As many as fit; Stats has every one with what it does. `page`: he has the whole screen.
+func _pc_attributes(p: Dictionary, page: bool) -> Control:
 	var v := UiKit.vbox(UiKit.Space.TIGHT)
 	v.name = "PlayerAttributes"
-	v.custom_minimum_size.x = PC_ATTR_W
+	var wide := PC_ATTR_W * UiKit.text_scale
+	if not page or UiKit.view_width(self) - wide < PC_CARDS_LEAST + UiKit.Space.APART * 2.0:
+		wide = PC_ATTR_W
+	v.custom_minimum_size.x = wide
 	var head := UiKit.hbox(UiKit.GAP)
 	v.add_child(head)
 	var title := UiKit.subhead("Attributes")
@@ -823,9 +832,10 @@ func _pc_attributes(p: Dictionary) -> Control:
 		var lit := on.has(key)
 		var share := float((p["attr"] as Dictionary).get(key, 0)) / 99.0
 		var ink := UiKit.label_ink() if lit else (UiKit.TEXT if bool(s[2]) else UiKit.FAINT)
-		var row := UiParts.bar_row(str(s[1]), PlayerProfile.attr_text(p, key), share, ink, PC_ATTR_NAME_W, UiKit.SECONDARY)
+		var row := UiParts.bar_row(str(s[1]), PlayerProfile.attr_text(p, key), share, ink, PC_ATTR_NAME_W, UiKit.SECONDARY, wide)
 		row.name = "Attribute_" + key
-		row.custom_minimum_size.y = float(UiKit.px(19))
+		# Closer than a list of its own, so more of them fit.
+		row.custom_minimum_size.y -= float(UiKit.px(4))
 		var word := row.find_child("Name", true, false) as Label
 		word.add_theme_color_override("font_color", ink if lit else (UiKit.TEXT if bool(s[2]) else UiKit.MUTED))
 		if lit:
@@ -1963,20 +1973,61 @@ func _trade_off() -> Label:
 	return trade
 
 
-## On a PC the cards that aren't his drop their sentence when the panel is too short for every
-## one, so nothing scrolls: each still names the stats it works on. `_plans_short` keeps the
-## answer for him, so a tap doesn't show the long cards for a frame.
-func _fit_plans(sc: Control, half: Control) -> void:
-	if not _plans_short:
+## Shortens the focus cards on a PC while they are taller than their panel, so nothing scrolls.
+## `_plans_step` keeps the answer for him, so a tap doesn't show the long cards for a frame.
+func _fit_plans(sc: Control, half: Control, page: bool) -> void:
+	while _plans_step < PLAN_STEPS:
 		await get_tree().process_frame
 		if not is_instance_valid(half) or not is_instance_valid(sc) or sc.size.y <= 0.0:
 			return
-		if half.get_combined_minimum_size().y <= sc.size.y + 0.5:
+		# It runs once for each resize, and another may have shortened them in this frame.
+		if _plans_step == PLAN_STEPS or half.get_combined_minimum_size().y <= sc.size.y + 0.5:
 			return
-		_plans_short = true
-	for b in half.find_children("PlayerPlan_*", "Button", true, false):
-		if not bool(b.get_meta("on", false)):
-			(b.find_child("PlanSays", true, false) as Control).visible = false
+		_plans_step += 1
+		_shorten_plans(half, _plans_step, page)
+
+
+## How many ways _shorten_plans has.
+const PLAN_STEPS := 2
+## The room a focus's name takes where its stats stand beside it, the longest of a man's own
+## ("Inside midfielder") whole.
+const PLAN_NAME_W := 124.0
+
+
+## Step 1: the cards that aren't his drop their sentence; each still names the stats it works on.
+## Step 2 (a man with a card for every line): they go on one line each and, with the whole
+## screen (`page`), the button to learn a position stands beside its words.
+func _shorten_plans(half: Control, step: int, page: bool) -> void:
+	for b: UiParts.RowButton in half.find_children("PlayerPlan_*", "Button", true, false):
+		if bool(b.get_meta("on", false)):
+			continue
+		(b.find_child("PlanSays", true, false) as Control).visible = false
+		var works := b.find_child("PlanWorks", true, false) as Control
+		if step == 1 or works == null:
+			continue
+		var nm := b.find_child("PlanName", true, false) as Label
+		nm.autowrap_mode = TextServer.AUTOWRAP_OFF
+		nm.custom_minimum_size.x = PLAN_NAME_W * UiKit.text_scale
+		for fact: Control in works.get_children():
+			fact.size_flags_vertical = Control.SIZE_SHRINK_END
+		(works.get_child(0) as Control).visible = false
+		nm.reparent(works, false)
+		works.move_child(nm, 0)
+		b.least = 0.0
+		b.inset(UiKit.Space.ROOM, UiKit.Space.ROOM, UiKit.Space.CLOSE)
+	var cost := half.find_child("LearnCost", true, false) as Control
+	var learn := half.find_child("PlayerLearn", true, false) as GridContainer
+	if step == 1 or not page or cost == null or learn.get_child_count() > 1:
+		return
+	var row := UiKit.hbox(UiKit.Space.WIDE)
+	cost.get_parent().add_child(row)
+	cost.reparent(row, false)
+	cost.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	learn.reparent(row, false)
+	learn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	learn.size_flags_horizontal = Control.SIZE_SHRINK_END
+	var b := learn.get_child(0) as Button
+	b.custom_minimum_size.x = float(b.get_meta("wide")) + UiKit.Space.WIDE
 
 
 ## A PC's grid of choices: a pointer's height, and all of them on one row where their

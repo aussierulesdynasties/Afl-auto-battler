@@ -371,28 +371,36 @@ func _wrap_ours(w: Dictionary, wide: bool) -> Container:
 		var rows: Array = w.get(part[1], [])
 		if not rows.is_empty():
 			page.add_child(_wrap_men(str(part[0]), rows, str(part[2])))
-	var rest := UiKit.vbox(UiKit.Space.CLOSE)
+	var rest := UiKit.vbox(UiKit.SECTION)
 	rest.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	# Free agents you were after who chose a rival, and why (P-18): the
 	# rival's name in its ink. This session's market only (not saved).
 	var lost: Array = GameState.fa_lost_lines()
 	if not lost.is_empty():
-		rest.add_child(UiKit.section("Free agency" if EraRules.on("free_agency") else "Delisted players"))
+		var told := _wrap_told(rest, "Free agency" if EraRules.on("free_agency") else "Delisted players")
 		for i in range(lost.size()):
 			var club := str(lost[i]["club"])
 			var l := NameInk.label(str(lost[i]["text"]), {GameDB.club_name(club): club}, UiKit.BODY, UiKit.TEXT)
 			l.name = "WrapFreeAgent_%d" % i
-			rest.add_child(UiParts.point(l, UiKit.club_ink(club)))
+			told.add_child(UiParts.point(l, UiKit.club_ink(club)))
 	var staff: Array = w.get("staff", [])
 	if not staff.is_empty():
-		rest.add_child(UiKit.section("Coaching"))
+		var told := _wrap_told(rest, "Coaching")
 		for line in staff:
-			rest.add_child(UiParts.point(UiKit.lbl(str(line), UiKit.BODY, UiKit.TEXT)))
+			told.add_child(UiParts.point(UiKit.lbl(str(line), UiKit.BODY, UiKit.TEXT)))
 	if rest.get_child_count() > 0:
 		page.add_child(rest)
 	else:
 		rest.queue_free()
 	return page
+
+
+## The heading `title` in `column`, and under it the box its lines go in.
+func _wrap_told(column: Control, title: String) -> VBoxContainer:
+	var v := UiKit.vbox(UiKit.Space.CLOSE)
+	v.add_child(UiKit.section(title))
+	column.add_child(v)
+	return v
 
 
 ## The men who came or went (`title` "In" or "Out"): each one's name in the colours of the club
@@ -596,6 +604,10 @@ func _content_width() -> float:
 	return maxf(240.0, UiKit.view_width(self) - 28.0)
 
 
+## Under this height a PC window is low: the poster gives the week's jobs its room.
+const LOW_WINDOW := 640.0
+
+
 ## True when the page is narrower than 680 px.
 func _narrow() -> bool:
 	return _content_width() < 680.0
@@ -709,7 +721,6 @@ func _build() -> void:
 				third.add_child(_news_card())
 			right.add_child(third)
 	if _narrow():
-		_root.add_child(UiKit.spacer(UiKit.Space.ROOM))
 		# The decision stays in view whatever the week has to say above it: the
 		# poster leads, the facts follow and Play match never drops off the phone.
 		var actions := _week_actions(season)
@@ -722,7 +733,6 @@ func _build() -> void:
 		# On a wide screen the rest of the club stays pinned, but only under
 		# the ladder column, not stretched across the page (director: no
 		# full-width bars on PC).
-		_root.add_child(UiKit.spacer(UiKit.Space.ROOM))
 		var foot := UiKit.hbox(UiKit.Space.SPREAD)
 		foot.name = "HubFooterWide"
 		_root.add_child(foot)
@@ -1415,19 +1425,26 @@ func _show_news() -> void:
 	box["footer"].add_child(ok)
 
 
-## A club by its guernsey, `side` tall, with what it won over its name ("Premiers", "Adelaide").
-func _season_honour(what: String, code: String, side: float, fs: int) -> Control:
+## How tall the premiers' guernsey is when the season is over, then the runners-up's.
+const HONOUR_SIDES := [60.0, 40.0]
+
+
+## A club by its guernsey, with what it won over its name ("Premiers", "Adelaide"), the winner's
+## bigger. Both stand in a column of one width, so the words under each other share an edge.
+func _season_honour(what: String, code: String, winner: bool) -> Control:
 	var row := UiKit.hbox(UiKit.Space.PAD)
 	if not GameDB.clubs.has(code):
 		return row
-	var crest := UiKit.club_marker(code, side)
-	crest.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var crest := CenterContainer.new()
+	crest.custom_minimum_size.x = HONOUR_SIDES[0]
+	crest.add_child(UiKit.club_marker(code, HONOUR_SIDES[0] if winner else HONOUR_SIDES[1]))
 	row.add_child(crest)
 	var words := UiKit.vbox(0)
 	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	words.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	words.add_child(UiKit.line(what, UiKit.SECONDARY, UiKit.TEXT))
-	words.add_child(UiKit.ellipsis(GameDB.club_name(code), fs, UiKit.club_name_colour(UiKit.club_ink(code)), true))
+	words.add_child(UiKit.ellipsis(GameDB.club_name(code), UiKit.SECTION_HEAD if winner else UiKit.NAME,
+			UiKit.club_name_colour(UiKit.club_ink(code)), true))
 	row.add_child(words)
 	return row
 
@@ -1450,8 +1467,8 @@ func _week_section(season: Season) -> Control:
 	var asks_at := -1
 	if season.is_season_over():
 		nv.add_child(UiKit.lbl("Season complete", UiKit.H1, UiKit.TEXT, true))
-		nv.add_child(_season_honour("Premiers", GameState.premier(), 60.0, UiKit.SECTION_HEAD))
-		nv.add_child(_season_honour("Runners-up", str(season.finals.get("runner_up", "")), 40.0, UiKit.NAME))
+		nv.add_child(_season_honour("Premiers", GameState.premier(), true))
+		nv.add_child(_season_honour("Runners-up", str(season.finals.get("runner_up", "")), false))
 		var medal: Array = GameState.season_awards.get("brownlow", [])
 		var medallist: Dictionary = GameState.season_awards.get("brownlow_winner", {})
 		if medallist.is_empty() and not medal.is_empty():
@@ -1502,7 +1519,8 @@ func _week_section(season: Season) -> Control:
 		if wx != "":
 			where_text += " · " + Weather.label(wx)
 		# The week's hero: the match as a poster (director, 2026-10-08).
-		var poster := MatchPoster.new().setup(GameState.my_club, opp, is_home, where_text, _narrow())
+		var poster := MatchPoster.new().setup(GameState.my_club, opp, is_home, where_text, _narrow(),
+				UiKit.view_height(self) < LOW_WINDOW)
 		if not _settled:
 			UiKit.reveal(poster)
 		nv.add_child(poster)

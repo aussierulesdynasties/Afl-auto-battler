@@ -595,13 +595,30 @@ static func scroll(child: Control, ground := AUTO_COLOUR) -> ScrollContainer:
 
 ## A scrolling page. Its soft edge depends on where its foot stands on the screen, so it is drawn
 ## again when the page moves, not only when it scrolls or changes size.
+##
+## A page can fit at its full width and not once the bar has taken its lane, because a line wraps.
+## The bar then comes and goes for ever inside one frame, and the game hangs. A page that has
+## turned MOST_TURNS times in a frame keeps the lane, and stands still.
 class Page extends ScrollContainer:
+	const MOST_TURNS := 6
+	## The frame the bar last came or went in, and how often it has in that frame.
+	var _frame := -1
+	var _turns := 0
+
 	func _init() -> void:
 		set_notify_transform(true)
+		get_v_scroll_bar().visibility_changed.connect(_on_bar_turned)
 
 	func _notification(what: int) -> void:
 		if what == NOTIFICATION_TRANSFORM_CHANGED:
 			get_v_scroll_bar().queue_redraw()
+
+	func _on_bar_turned() -> void:
+		var now := Engine.get_process_frames()
+		_turns = _turns + 1 if now == _frame else 1
+		_frame = now
+		if _turns >= MOST_TURNS and vertical_scroll_mode == SCROLL_MODE_AUTO:
+			vertical_scroll_mode = SCROLL_MODE_RESERVE
 
 
 ## How tall the soft edge at the foot of a page is.
@@ -2916,6 +2933,11 @@ static func club_badge(code: String, fs := SECONDARY, compact := false, shrink :
 ## A score as goals.behinds (total).
 static func scoreline(goals: int, behinds: int) -> String:
 	return "%d.%d (%d)" % [goals, behinds, goals * 6 + behinds]
+
+
+## `text` with no score in it broken over two lines: "14.11 (95)" stays whole.
+static func whole_scores(text: String) -> String:
+	return RegEx.create_from_string("(\\d+\\.\\d+) (\\(\\d+\\))").sub(text, "$1\u00A0$2", true)
 
 
 ## GOOD for a win, BAD otherwise.
