@@ -210,6 +210,9 @@ const SWUNG := 0.5
 const KNEE_KEEP := 0.25
 ## A straight leg has no bend to tell the side by: it counts as bent this much (m) over his toes.
 const KNEE_FRONT := 0.01
+## Easing from one gait to another a boot may sit this far (m) in the grass. The walk's own sits 0.7 cm lower than the
+## jog's (measured 2026-12-23): lifted that last bit in one picture, his knee kicked out 4 degrees.
+const SOLE_IN := 0.01
 ## Each leg's bones, thigh, calf, foot and ball: left, then right.
 const LEGS := [["thigh_l", "calf_l", "foot_l", "ball_l"], ["thigh_r", "calf_r", "foot_r", "ball_r"]]
 
@@ -1173,7 +1176,7 @@ func step(i: int, p: Dictionary, holder: int, pos: Vector2, vel: Vector2, dt: fl
 	if float(_fast[i]) > 0.0:
 		_blend_fast(p, float(_fast[i]))
 	_ease(i, p, dt)
-	_off_turf(i, p)
+	_off_turf(i, p, SOLE_IN)
 	_plant(i, p, dt, not running)
 	_look_at_ball(i, i == holder, dt)
 	_tell_token(i, p, running and is_loop(ap.current_animation))
@@ -1320,14 +1323,15 @@ func _ring_under(p: Dictionary) -> void:
 
 ## Into a clip on whatever foot he is: part way from one pose to the other a leg hangs straighter than in either,
 ## and put his boot 10 cm through the turf (measured 2026-12-23). Its knee bends until the boot is on it.
-func _off_turf(i: int, p: Dictionary) -> void:
+## `slack`: how far under (m) it may stay.
+func _off_turf(i: int, p: Dictionary, slack := 0.0) -> void:
 	if (_blend[i] as Dictionary).is_empty() or _legs.is_empty() or _floor[0] == INF:
 		return
 	var skel: Skeleton3D = p["skel"]
 	var g := skel.global_transform
 	for f in range(2):
 		var y := (g * skel.get_bone_global_pose(_legs[f][3]).origin).y - (p["node"] as Node3D).global_position.y
-		var low := float(_floor[f]) * float(p.get("leg", 1.0)) - y
+		var low := float(_floor[f]) * float(p.get("leg", 1.0)) - y - slack
 		if low > 0.0:
 			_reach(skel, g, _legs[f], Vector3.UP * low, 0.0)
 
