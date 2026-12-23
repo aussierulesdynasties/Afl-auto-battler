@@ -45,10 +45,12 @@ const MOVES_GLB := "res://assets/oval3d/moves_clips.glb"
 ## rig (director 21 Dec 2026: the punt for his short kicks, the handball for his standing ones;
 ## Oval3DAnim._move_clip). With them a drop punt on the run, copied from film of a real kick, and the
 ## same kick mirrored for left-footers (director 22 Dec 2026: "Add it to the game", "Mirror the new
-## one"; Oval3DAnim.RUN_KICKS). On the MetaHuman skeleton, so private like the rest; without it the
-## older kicks and handball play.
+## one"; Oval3DAnim.RUN_KICKS), and the set shot snap, Bobby Hill's, read off footage and put in by
+## tools/oval3d/add_film_clip.py (director 22 Dec 2026). On the MetaHuman skeleton, so private like the
+## rest; without it the older kicks and handball play.
 const BALL_GLB := "res://assets/oval3d/ball_clips.glb"
-const BALL_CLIPS := ["drop_punt_short_01", "handball_stand_01", "drop_punt_run_01", "drop_punt_run_01_left"]
+const BALL_CLIPS := ["drop_punt_short_01", "handball_stand_01", "drop_punt_run_01", "drop_punt_run_01_left",
+		"set_shot_snap_01", "set_shot_snap_left_01"]
 ## The centre-bounce ruck contest's two moves, in place (MatchMotion.RUCK_JSON has their ground paths):
 ## an AnimationLibrary baked by tools/oval3d/gaits/bake_ruck_moves.gd. Private as the clips.
 const RUCK_RES := "res://assets/oval3d/ruck_clips.res"
@@ -197,7 +199,11 @@ const LAUNCH_FASTEST := 60.0
 ## A kicked ball goes end over end, its top going back: 75 degrees a thirtieth of a second in the film of
 ## the run-in drop punt (6.25 turns a second), at the pace the picture runs at. rad/s.
 const TUMBLE := 6.25 * TAU * MatchDirector.TEMPO
-## The line it turns about in the flight it is in (across the way it goes), ZERO when not off a boot.
+## A snapped ball spins on a tilt, 5.75 turns a second in the film of the set shot snap off a right foot: this much
+## of it across the way it goes (end over end, as above), up, and along the way it goes. A left foot's is its mirror.
+const SNAP_SPIN := Vector3(0.60, -0.10, 0.79)
+const SNAP_TURNS := 5.75 * TAU * MatchDirector.TEMPO
+## The line it turns about in the flight it is in, as long as its rad/s, ZERO when not off a boot.
 var _tumble := Vector3.ZERO
 ## Seconds since it left; -1 once it has joined the flight's line.
 var _launch_t := -1.0             # s since it did, -1 once it has joined the flight's line
@@ -285,6 +291,7 @@ func build(p_director: MatchDirector, home: String, away: String) -> void:
 		# One spare a side ready, so the first interchange builds nothing mid-match.
 		(_spares[side] as Array).append(_spare(side))
 	anim = Oval3DAnim.new(director, players)
+	director.can_snap = anim.has_snaps()
 	bodies = Oval3DBodies.new(self, director)
 	anim.bodies = bodies
 	director.want_contacts = true
@@ -470,11 +477,18 @@ func sync(dt: float) -> void:
 				_let_go_off = ball.position - to
 				if dt > 0.0 and gone.length() <= LAUNCH_FASTEST * dt:
 					_let_go_off += gone
-				_launch_t = 0.0
 				var line := (director.ball.get("to", bp) as Vector2) - bp
+				var boot := anim.off_boot()
 				_tumble = Vector3.ZERO
-				if anim.off_boot() and line.length() > 0.5:
-					_tumble = Vector3(line.x, 0.0, line.y).normalized().cross(Vector3.UP)
+				if anim.struck():
+					# A snap: his boot met it on the director's line, so there is nothing to join.
+					_launch_t = -1.0
+					if line.length() > 0.5:
+						_tumble = _snap_spin(Vector3(line.x, 0.0, line.y).normalized(), anim.struck_left())
+				else:
+					_launch_t = 0.0
+					if boot and line.length() > 0.5:
+						_tumble = Vector3(line.x, 0.0, line.y).normalized().cross(Vector3.UP) * TUMBLE
 			if _launch_t >= 0.0 and dt > 0.0:
 				_launch_t += dt
 				var w := smoothstep(0.0, LAUNCH_EASE, _launch_t)
@@ -503,7 +517,7 @@ func sync(dt: float) -> void:
 			if _tumble == Vector3.ZERO:
 				ball.rotation = Vector3.ZERO
 			else:
-				ball.quaternion = (Quaternion(_tumble, TUMBLE * dt) * ball.quaternion).normalized()
+				ball.quaternion = (Quaternion(_tumble.normalized(), _tumble.length() * dt) * ball.quaternion).normalized()
 			_roll_yaw = 0.0
 			_roll = 0.0
 			_on_turf = false
@@ -603,6 +617,12 @@ func _carried(bp: Vector2) -> Vector3:
 	var whole := Vector2(_carry_from.x, _carry_from.z).distance_to(_carry_to)
 	var u := 1.0 - clampf(bp.distance_to(_carry_to) / maxf(whole, 0.01), 0.0, 1.0)
 	return Vector3(bp.x, lerpf(maxf(_carry_from.y, BALL_R), BALL_R, u) + 4.0 * TOSS_APEX * u * (1.0 - u), bp.y)
+
+
+## The spin (rad/s, about its own direction) of a ball snapped along `way`.
+static func _snap_spin(way: Vector3, left: bool) -> Vector3:
+	var hand := -1.0 if left else 1.0
+	return (way.cross(Vector3.UP) * SNAP_SPIN.x + Vector3.UP * SNAP_SPIN.y * hand + way * SNAP_SPIN.z * hand).normalized() * SNAP_TURNS
 
 
 ## Turn the ball's long axis along `axis` (ground space, as ball.position), the shorter way round: it is the
