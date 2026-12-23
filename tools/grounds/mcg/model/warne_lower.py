@@ -51,6 +51,7 @@ RACE_R = ((0.0, 235.23), (11.29, 234.42)), ((11.29, 234.05), (23.48, 232.95))
 RACE_F, RACE_T, LINTEL = -4.12, 0.65, (-0.435, 0.515)   # its floor, its walls over the rows beside them, the wall over its way in
 PON = Deck(lambda b, u: fence(b) + (1.45 + 0.82 * (u - 1) if u >= 1 else 0.12 + 1.33 * u), lambda b, u: -4.2 + 0.2013 * u, 28)   # the Ponsford's rows beside it
 SLOT = 1.40                                     # the passage beside the stair tower
+LID = 106.1                                     # where that passage's own floor starts (m from the middle of the ground, build.py's SLOT floor_r)
 # the small race: inside of its left wall from the stair's middle (m), its right wall's (depth, bearing); the hood's front and back (depth, height)
 PIT_L, PIT_R, HOOD = 0.85, ((3.0, 199.18), (11.7, 198.60)), ((8.4, -2.26), (11.7, -1.37))
 # the grey columns just behind the last row, one left of each stair (middles). Seen from 107 on; before that on the upper decks' stair grid
@@ -119,8 +120,11 @@ def clear(mb):
     gone = set()
     for i, (f, m) in enumerate(zip(mb.F, mb.M)):
         if i == wd.NEW: break   # from here on they are the upper decks', just drawn
-        if m not in OLD: continue
         P = np.array([mb.V[j] for j in f])
+        if m == 'conc_floor' and np.abs(P[:, 2] - SLOT).max() < 0.02:   # the old race end's lid and filled pocket: they hung over the rows that run there now (race() lays the floor from the last row's back)
+            b, d = np.degrees(np.arctan2(P[:, 0], P[:, 1])) % 360, np.hypot(P[:, 0], P[:, 1])
+            if 234.7 < b.min() and b.max() < B1 + 0.06 and 102.4 < d.min() and d.max() < LID + 0.03: gone.add(i)
+        if m not in OLD: continue
         if P[:, 2].max() > 3.45 or P[:, 2].min() < -4.6: continue
         b = np.degrees(np.arctan2(P[:, 0], P[:, 1])) % 360
         if b.min() < B0 - 0.01 or b.max() > B1 + 0.06: continue
@@ -318,6 +322,8 @@ def race(pen, s):
             r = float(PON.r(B1, j)); pen.q([xyz(B1, r, zp(j - 1)), xyz(B1, r + 0.17, zp(j - 1)), xyz(B1, r + 0.17, zp(j)), xyz(B1, r, zp(j))], 'tread_dark_riser', (math.cos(math.radians(B1)), -math.sin(math.radians(B1)), 0.0))
     D = dp(28); q = lambda d: [(B0 - 1.0, race_r(d, 0.2)), (end_b(float(fence(234.5)) + d), B1 + 1.0)]
     band(pen, pw(28, zp(27)), pw(28, SLOT), q(D), q(D), 'conc_grey', FLD); band(pen, pw(28, SLOT), lambda b: at(b, WALL, SLOT), q(D), q(WALL), 'conc_floor', UPW)
+    g = lambda d: [(B0 - 1.0, end_b(float(fence(234.5)) + d)), (B1, B1 + 1.0)]; L_ = LID - float(fence(235.1))   # and on to the passage beside the stair tower
+    band(pen, pw(28, zp(27)), pw(28, SLOT), g(D), g(D), 'conc_grey', FLD); band(pen, pw(28, SLOT), lambda b: xyz(b, LID, SLOT), g(D), g(L_), 'conc_floor', UPW)
     t = SLOT + 1.0; i0, i1, o0, o1 = race_r(Z), race_r(WALL), race_r(Z, 0.2), race_r(WALL, 0.2)   # the rows' end over the race: a wall beside that passage
     pen.q([at(i0, Z, LZ(OVER)), at(i1, WALL, LZ(OVER)), at(i1, WALL, t), at(i0, Z, t)], 'sw_conc', -np.asarray(sd)); pen.q([at(o0, Z, SLOT - 0.2), at(o1, WALL, SLOT - 0.2), at(o1, WALL, t), at(o0, Z, t)], 'sw_conc', sd)
     pen.q([at(i0, Z, t), at(o0, Z, t), at(o1, WALL, t), at(i1, WALL, t)], 'conc_light', up); pen.q([at(i0, Z, LINTEL[1]), at(o0, Z, LINTEL[1]), at(o0, Z, t), at(i0, Z, t)], 'conc_light', nb)
@@ -371,5 +377,5 @@ def runs():
         if k >= OVER: o.append((race_r(d, -0.10), B1 + 1.0))
         out += [('bot', k, wd.line_up(BOT, k, a, c)) for a, c in wd.pieces(o)]
     for j in range(1, 28):   # the wedge beside the race: the Ponsford's rows
-        d = float(PON.r(233.0, j)) - float(fence(233.0)) + wd.SEAT_U; out.append(('pon', j, wd.line_up(PON, j, race_r(d, 0.2 + e), min(B1 - 0.02, end_b(float(fence(235.0)) + d, 0.05) if d > 18.0 else 999.0))))
+        d = float(PON.r(233.0, j)) - float(fence(233.0)) + wd.SEAT_U; out.append(('pon', j, wd.line_up(PON, j, race_r(d, 0.2 + e), B1 - 0.02)))
     return [q for q in out if q[2]]

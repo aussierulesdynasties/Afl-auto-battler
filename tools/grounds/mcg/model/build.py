@@ -7912,6 +7912,9 @@ def join_open(R_, bk):
         r_bk, z_bk, T = bk[key]
         if r_bk is None or z_bk - zc < 0.5: continue
         n2 = _join_n(key); n3 = (float(n2[0]), float(n2[1]), 0.0); dl_ = dlk(key); o1 = -JOIN_REC; r0_, r1_ = r_bk + 0.02, rout - 0.02
+        if key == 'L':  # (24 Dec) behind the last of the rows that run on under it: from their line its floor and side stood in two rows of chairs
+            rs_ = np.linspace(r0_, r0_ + 4.0, 401); q_ = [np.array(_line_r(SLOT[key], r)) for r in rs_]
+            r0_ = float(next(r for r, p in zip(rs_, q_) if r >= float(warne_lower.PON.r(math.degrees(math.atan2(p[0], p[1])) % 360, 28)) + 0.02))
         fq = [PK(key, r0_, zc), PK(key, r1_, zc), PK(key, r1_, zc, o1), PK(key, r0_, zc, o1)]
         _face_to(R_, fq, 'conc_floor', (0, 0, 1), uv=[join_floor_uv(p) for p in fq])
         _face_to(R_, [(x, y, z_bk) for x, y, _ in fq], 'void_ceil', (0, 0, -1))
