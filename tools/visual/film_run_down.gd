@@ -1,7 +1,7 @@
 extends SceneTree
 ## Films the run-down tackle that knocks the ball loose (run_down_stage.gd: no match is played), prints a line a picture:
 ##   godot --path . --fixed-fps 60 --script tools/visual/film_run_down.gd -- [--out DIR] [--views game,stay,close,front,side,behind] [--side 0|1]
-##         [--held] [--pace X] [--run M] [--rolls M] [--across M] [--behind M] [--clear M] [--from S] [--to S] [--size WxH]
+##         [--held] [--pace X] [--run M] [--rolls M] [--across M] [--behind M] [--clear M] [--heights CM,CM] [--from S] [--to S] [--size WxH]
 ## Headless, or without --out, it only prints. Pictures go to DIR/<view>_NNNN.png, 30 a second of play:
 ##   game    the match's own coverage (Oval3DBroadcast)       front   ahead of the two of them, looking back at them
 ##   stay    the match's own until the contact, then from there it stays on the two of them (the match's goes with the ball)
@@ -13,11 +13,12 @@ extends SceneTree
 ## --fixed-fps 60 always: the men's bodies (Oval3DBodies) then take one physics tick a step, as in a match at 60 pictures a
 ## second; without it a slow film shoves them many times over.
 ## --pace: from the contact the take plays X times as fast as it was filmed (1.65 as fast as the match plays everything);
-## without it the two men are up in the match's own 1.5 s (see the stage).
+## without it the two men are up as the match has them (see the stage).
 ## --run: metres the man with the ball runs before he is caught. --rolls: metres past that spot the ball stops, --across: how far
 ## across the ground (he is caught at 3).
 ## --behind: metres behind him the tackler starts the chase (without it, wherever the match has him).
 ## --clear: metres the other men are kept away from the two of them (without it, wherever the match has them).
+## --heights: how tall the tackler and the tackled man are (without it, as the squads have them).
 ## The other men are hidden in every view but "game" and "stay", or they stand in front of the two; so is the ball once one of
 ## them has picked it up, or it floats by with nobody at it.
 
@@ -59,6 +60,10 @@ func _run() -> void:
 		world.render_target_update_mode = SubViewport.UPDATE_DISABLED
 		root.add_child(world)
 		s.build(world)
+		var tall := _opt(args, "--heights", "").split(",", false)
+		for i in tall.size():
+			var p: Dictionary = s.oval.players[[s.who, s.victim][i]]
+			load("res://scripts/ui/match/Oval3DBuild.gd").apply(p, s.oval.player_glb, {"height_cm": float(tall[i])}, str(p.get("pid", "")))
 		var tv = load("res://scripts/ui/match/Oval3DBroadcast.gd").new(s.oval)
 		var n := 0
 		var loose := false      # knocked out of his hands

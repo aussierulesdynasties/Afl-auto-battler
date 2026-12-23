@@ -19,7 +19,7 @@ When you watch a match in 3D, every footballer moves with motion-capture clips: 
 
 **Controller contract (Oval3D).** `Oval3D::build` makes `Oval3DAnim.new(director, players)`, sets `director.want_contacts = true`, then makes `Oval3DCrewMotion` (`build`) and `Oval3DInjury` (`load_clips` on the first figure). `PitchView::_sync_3d` calls `Oval3D::sync(dt)` each frame, which runs in this order:
 
-1. `Oval3DAnim::frame(dt)`: advances the animation clock, clears `MatchDirector.lying_spots`, and starts a tackle's two-man clip when `MatchDirector.tackle_ahead()` says one is close enough (using `chasing_down()` / `run_down_due()` for run-down tackles). A run-down that knocks the ball loose (`run_down_spills()`) starts its own take, `tackle_rundown_01`, in `_film_tackle`: from where the carrier has as far to run as he runs in it, and the take then leads the chase (`lead_run_down`), so the tackle lands as his hands lose the ball. Then every running pair is advanced (`_advance`, `_follow`).
+1. `Oval3DAnim::frame(dt)`: advances the animation clock, clears `MatchDirector.lying_spots`, and starts a tackle's two-man clip when `MatchDirector.tackle_ahead()` says one is close enough (using `chasing_down()` / `run_down_due()` for run-down tackles). A run-down that knocks the ball loose (`run_down_spills()`) starts its own take, `tackle_rundown_01`, in `_film_tackle`: from where the carrier has as far to run as he runs in it, and the take then leads the chase (`lead_run_down`), so the tackle lands as his hands lose the ball. Both men are up 2.0 s after it (`up_in` in `tackle_pairs.json`; director 23 Dec 2026: "2.0 s"); every other take has them up in 1.5 s (`UP_IN`, his 17 Nov rule). Then every running pair is advanced (`_advance`, `_follow`).
 2. Each entry of `MatchDirector.contacts` (filled by `MatchDirector::_contact`) goes through `Oval3D::anim_event` to `Oval3DAnim::event(i, kind, at, other)`, then the list is cleared.
 3. `Oval3DInjury::step`, then `Oval3D::_move_umpires` (which drives `Oval3DGoalUmpire`), then `Oval3DCrewMotion::step`.
 4. Per player: on an interchange, `Oval3DInjury::hand_off` (hurt man) or `Oval3D::_send_off`, then `Oval3DAnim::run_on`. A slot that `Oval3DInjury::owns` is skipped. Otherwise the node is placed at its token's spot and `Oval3DAnim::step(i, p, holder, pos, vel, dt)` poses him.
@@ -61,7 +61,7 @@ The move, take and scoop clips are looked up on the figure's own AnimationPlayer
 
 ## What other systems it touches
 
-- `MatchDirector` (read): tokens, ball, `contacts`, `hurt`, `tackle_ahead`, `dispose_due`, `catch_due`, `SCOOPS`, `TEMPO`, `TAKE_UP`, `PULL_UP`, `TRAINER_REACT`. Two writes from `Oval3DAnim`: it fills `lying_spots` (`_lying`), and `_follow` sets a downed man's token `pos` to where the take put him.
+- `MatchDirector` (read): tokens, ball, `contacts`, `hurt`, `tackle_ahead`, `dispose_due`, `catch_due`, `SCOOPS`, `TEMPO`, `TAKE_UP`, `up_left`, `PULL_UP`, `TRAINER_REACT`. Two writes from `Oval3DAnim`: it fills `lying_spots` (`_lying`), and `_follow` sets a downed man's token `pos` to where the take put him.
 - `Oval3D` (scene owner), `PitchView` (frame driver), `Oval3DBroadcast` (reads `injury.scenes` / `hips` for its camera, and calls `Oval3DGoalUmpire.in_replay`), `Oval3DCrew` (crew figures and clip names), `MatchMotion.keep_off` (via `lying_spots`).
 - `MatchScene`, `HubScene`, `UiKit`, `Feel`, `PremiershipStreamers` (ceremony).
 

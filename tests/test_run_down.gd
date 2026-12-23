@@ -191,6 +191,7 @@ func _test_no_other_tackle(which: String) -> void:
 	if which != "held":
 		(s.director.events[s.TACKLE] as Dictionary).erase("run_down")
 	await _play(s, 20, func(_k: int) -> void: pass)
+	_check(is_equal_approx(float(s.director.tokens[s.victim]["tackle_up"]), 1.5 * MatchDirector.TEMPO), "%s: he is up in 1.5 s" % which)
 	var names: Array = s.oval.anim.tackles.map(func(t): return t["pair"])
 	_check(names.size() == 1 and names[0] != TAKE, "%s: an older take plays (%s)" % [which, names])
 
@@ -236,7 +237,7 @@ func _test_off_he_goes(side: int) -> void:
 	s.stage(side)
 	var men := {}
 	for i in [s.who, s.victim]:
-		men[i] = {"was": INF, "out": -1, "first": 0.0, "turn": 0.0, "anims": []}
+		men[i] = {"was": INF, "out": -1, "first": 0.0, "turn": 0.0, "anims": [], "up": -1.0}
 	await _play(s, 300, func(_k: int) -> void:
 		for i in men:
 			var m: Dictionary = men[i]
@@ -246,6 +247,8 @@ func _test_off_he_goes(side: int) -> void:
 			if s.take(i) != "":
 				m["out"] = 0
 			elif m["out"] >= 0 and m["out"] < 15:
+				if m["up"] < 0.0:
+					m["up"] = (s.director.time - float(s.director.tokens[i]["tackle_t"])) / MatchDirector.TEMPO
 				m["out"] += 1
 				var by := rad_to_deg(absf(wrapf(way - m["was"], -PI, PI)))
 				m["turn"] = maxf(m["turn"], by)
@@ -259,6 +262,7 @@ func _test_off_he_goes(side: int) -> void:
 	for i in men:
 		var m: Dictionary = men[i]
 		var he := "side %d: the %s" % [side, "tackler" if i == s.who else "carrier"]
+		_check(absf(m["up"] - 2.0) < 0.1, "%s is on his feet 2.0 s after the tackle, the director's time for it (%.2f s)" % [he, m["up"]])
 		# The first picture still plays the last of the take.
 		_check(m["out"] == 15 and str(m["anims"][1]).begins_with("start_"), "%s sets off with a start (%s)" % [he, m["anims"].slice(0, 5)])
 		_check(m["first"] < 12.0, "%s is let go as he stands (%.0f degrees in a picture)" % [he, m["first"]])

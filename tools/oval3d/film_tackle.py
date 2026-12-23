@@ -2,7 +2,7 @@
 """Puts a tackle read off footage (the footage-to-anim skill) into the game: both men as one pair of clips.
 
   python tools/oval3d/film_tackle.py FILM.json NAME assets/oval3d/tackle_clips.glb assets/oval3d/tackle_pairs.json
-      assets/oval3d/tackle_ball.json --contact KEY --knock KEY [--touch KEY] [--tackler GETUP.json:WHO:START[:lie=S][:mirror]] [--tacklee ...]
+      assets/oval3d/tackle_ball.json --contact KEY --knock KEY [--touch KEY] [--up-in S] [--tackler GETUP.json:WHO:START[:lie=S][:mirror]] [--tacklee ...]
 
 FILM.json is the skill's game_clip.py on the finished keys (each man's bone turns on the game's own skeleton, his
 hips, the ball). --contact is the key their bodies meet at: the game's tackle lands there. --touch is
@@ -296,6 +296,7 @@ def main():
     ap.add_argument("--contact", type=float, required=True)
     ap.add_argument("--knock", type=float, required=True)
     ap.add_argument("--touch", type=float)
+    ap.add_argument("--up-in", type=float, help="seconds of the match from the contact until both are up (left out: 1.5, Oval3DAnim.UP_IN)")
     ap.add_argument("--tackler", default="")
     ap.add_argument("--tacklee", default="")
     ap.add_argument("--people", default="T,C", help="the tackler's and the tackled man's letters in FILM.json")
@@ -440,6 +441,8 @@ def main():
              "run": round(float(hips_c[2] - men["tacklee"][0][0, pel, 2]), 3)}
     if len(up) == 2:
         entry["up_s"] = round(max(up.values()) / FPS, 3)
+        if a.up_in:
+            entry["up_in"] = a.up_in
     # The ball against the hand that moves least under it, key by key to the knock.
     held = {}
     for h in ("hand_l", "hand_r"):

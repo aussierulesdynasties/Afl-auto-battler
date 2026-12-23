@@ -259,6 +259,7 @@
   "approach": "behind",
   "when": "run_down_spill",
   "run": 6.275,
-  "up_s": 4.467
+  "up_s": 4.467,
+  "up_in": 2.0
  }
 }

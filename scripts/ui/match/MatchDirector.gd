@@ -1515,9 +1515,10 @@ func run_down_left() -> float:
 
 ## The 3D view's take has the run-down's two men from here, and its tackle lands in `left` seconds of the
 ## picture: the chase ends then, so the ball comes out as the picture shows it.
-func lead_run_down(left: float) -> void:
+## `up` is how long after it the take has both men on their feet, for one with a time of its own.
+func lead_run_down(left: float, up := TAKE_UP) -> void:
 	if chasing_down():
-		(_phases[_pi] as Dictionary)["take"] = left
+		(_phases[_pi] as Dictionary).merge({"take": left, "take_up": up}, true)
 
 
 ## The phases of a tackle, event k: a chase (a run-down when MatchSim tags it "run_down"), then the
@@ -2453,7 +2454,13 @@ const TACKLE_FREE_REACH := 15.0
 
 ## Whether he is back on his feet from his last tackle (either man of it).
 func _on_feet(id: int) -> bool:
-	return time - float(tokens[id].get("tackle_t", -TAKE_UP)) >= TAKE_UP and not hurt.has(id)
+	return up_left(id) <= 0.0 and not hurt.has(id)
+
+
+## Director seconds until he is up from his last tackle: TAKE_UP after it, or as long as its take has him (lead_run_down).
+func up_left(id: int) -> float:
+	var t: Dictionary = tokens[id]
+	return float(t["tackle_t"]) + float(t.get("tackle_up", TAKE_UP)) - time if t.has("tackle_t") else 0.0
 
 
 
@@ -3402,9 +3409,13 @@ func _enter(p: Dictionary) -> void:
 			_busy[int(p["who"])] = true
 			_busy[int(p["victim"])] = true
 		"down":
+			var up := TAKE_UP
+			for q in _phases:
+				up = float((q as Dictionary).get("take_up", up))
 			for id in [int(p["who"]), int(p["victim"])]:
 				tokens[id]["down"] = float(p["dur"])
 				tokens[id]["tackle_t"] = time
+				tokens[id]["tackle_up"] = up
 				tokens[id]["vel"] = (tokens[id]["vel"] as Vector2) * 0.3
 			ball["mode"] = "dead"
 			ball["holder"] = -1

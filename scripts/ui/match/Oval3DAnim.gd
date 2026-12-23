@@ -134,7 +134,8 @@ const HURRY := 2.0             # how fast the get-up plays once the play has mov
 ## Clip s from the arms meeting to the take's up_s: a tackled man is back on his feet 1.5 s
 ## after the tackle (director, 2026-11-17: "1.5 would probably be the sweet spot"), so the
 ## clip's own 2.7-3.1 s from contact to standing plays faster to fit (MatchDirector.TAKE_UP
-## lets him move from then).
+## lets him move from then). A take may have a time of its own, its "up_in" in tackle_pairs.json: the filmed
+## chase-down has 2.0 s, the pace the match plays everything at (director, 2026-12-23: "2.0 s").
 const UP_IN := 1.5
 ## The least time (s) the get-up is ever squeezed into.
 const UP_LATE := 0.25           # s: the get-up never squeezed into less than this
@@ -764,7 +765,7 @@ func _advance(pr: Dictionary, dt: float) -> void:
 	if c < cs:
 		if pr.has("film") and director.chasing_down():
 			rate = lerpf(float(pr["film"]), _fall_rate(pr), smoothstep(float(pr["c0"]), cs, c))
-			director.lead_run_down((cs - c) / rate - dt)
+			director.lead_run_down((cs - c) / rate - dt, _up_in(pr) * MatchDirector.TEMPO)
 		elif pr["arrived"]:
 			rate = CATCH_UP
 		else:
@@ -784,7 +785,7 @@ func _advance(pr: Dictionary, dt: float) -> void:
 			# behind him (3D bug bash, 2026-11-23).
 			var tk: Dictionary = director.tokens[int(pr["who"])]
 			if tk.has("tackle_t"):
-				var left := (MatchDirector.TAKE_UP - (director.time - float(tk["tackle_t"]))) / MatchDirector.TEMPO
+				var left := director.up_left(int(pr["who"])) / MatchDirector.TEMPO
 				rate = maxf(rate, (float(pr["up"]) - c) / maxf(left, UP_LATE))
 		# The get-up hurries when the play has gone on without them.
 		for i in [int(pr["who"]), int(pr["victim"])]:
@@ -805,7 +806,12 @@ func _advance(pr: Dictionary, dt: float) -> void:
 
 ## How fast a take plays from its contact until both men are up, to have them up in UP_IN.
 func _fall_rate(pr: Dictionary) -> float:
-	return maxf(1.0, (float(pr["up"]) - float(pr["cs"])) / UP_IN)
+	return maxf(1.0, (float(pr["up"]) - float(pr["cs"])) / _up_in(pr))
+
+
+## Seconds of the picture from pair `pr`'s contact until both men are up.
+func _up_in(pr: Dictionary) -> float:
+	return float((_pairs[pr["name"]] as Dictionary).get("up_in", UP_IN))
 
 
 ## Keep the pair and the director together. A man the director has down in this take (from

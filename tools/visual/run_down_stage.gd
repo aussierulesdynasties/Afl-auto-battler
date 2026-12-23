@@ -19,9 +19,9 @@ var victim := -1         # the man run down
 var side := 0            # the tackler's side
 var _off := Vector2.ZERO
 ## From the contact on the take plays this many times as fast as it was filmed (1.0 as filmed, MatchDirector.TEMPO as fast
-## as the match plays everything else), the two men down until they are up in it: longer than the match's own 1.5 s
-## (MatchDirector.TAKE_UP, which 0.0 leaves as it is), and waits are not hurried: the one after the next mark would have
-## them get up twice as fast. To show the director the difference; no match plays so.
+## as the match plays everything else), the two men down until they are up in it; 0.0 leaves it as the match has it. Waits
+## are not hurried: the one after the next mark would have them get up twice as fast. To show the director the
+## difference; no match plays so.
 var pace_of_film := 0.0
 var _up := 0.0
 ## Metres every other man is kept from the strip the two of them run, fall and get up on, 0.0 for as the match has them: it
@@ -150,15 +150,15 @@ func _at_pace_of_film() -> void:
 		return
 	if _up == 0.0:
 		_up = float(pr["up"])
-		pr["up"] = float(pr["cs"]) + Oval3DAnim.UP_IN * pace_of_film
+		pr["up"] = float(pr["cs"]) + oval.anim._up_in(pr) * pace_of_film
 	var c := float(pr["c"])
 	if c >= float(pr["cs"]):
-		# The take's rate is what is left to "up" over UP_IN: kept that far ahead of him, it holds this pace to the end.
+		# The take's rate is what is left to "up" over the take's up_in: kept that far ahead of him, it holds this pace to the end.
 		pr["cs"] = c
-		pr["up"] = c + (Oval3DAnim.UP_IN * pace_of_film if c < _up else 0.0)
+		pr["up"] = c + (oval.anim._up_in(pr) * pace_of_film if c < _up else 0.0)
 	for i in [who, victim]:
 		if director.tokens[i].has("tackle_t") and c >= float(pr["cs"]):
-			director.tokens[i]["tackle_t"] = director.time - (0.0 if c < _up else MatchDirector.TAKE_UP)
+			director.tokens[i]["tackle_t"] = director.time - (0.0 if c < _up else float(director.tokens[i]["tackle_up"]))
 
 
 ## The event on now (its place in events) and the phase of it ("chase", "down"...).
