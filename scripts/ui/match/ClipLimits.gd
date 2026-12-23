@@ -37,10 +37,15 @@ const PARENT := {"lowerarm_l": "upperarm_l", "lowerarm_r": "upperarm_r", "calf_l
 const GAITS := ["walk", "backstep", "backpedal", "shuffle_l", "shuffle_r", "side_run_l", "side_run_r"]
 
 
-## True for a clip left exactly as it is: jog, carry, idle, the slow gaits (GAITS), every tackle_ clip and
+## The jogging handball (Oval3D.HANDBALL_CLIPS): fitted inside joint limits of its own when it was made. These would
+## move his right hand 5 mm off the ball it holds.
+const APPROVED_HANDBALL := "handball_jog_01"
+
+
+## True for a clip left exactly as it is: jog, carry, idle, APPROVED_HANDBALL, the slow gaits (GAITS), every tackle_ clip and
 ## the pack's starts, stops and turns (optical motion capture, as the gaits: MatchMotion.MOVES_JSON).
 static func kept(clip: String) -> bool:
-	return clip in ["jog", "carry", "idle", "sprint"] or clip in GAITS or clip.begins_with("tackle_") 			or clip.begins_with("start_jog_") or clip.begins_with("start_run_") or clip.begins_with("stop_") 			or clip.begins_with("turn_")
+	return clip in ["jog", "carry", "idle", "sprint", APPROVED_HANDBALL] or clip in GAITS or clip.begins_with("tackle_") 			or clip.begins_with("start_jog_") or clip.begins_with("start_run_") or clip.begins_with("stop_") 			or clip.begins_with("turn_")
 
 
 ## Holds every rotation key of every limited bone inside its LIMITS, in each of ap's clips except the kept

@@ -51,6 +51,10 @@ const MOVES_GLB := "res://assets/oval3d/moves_clips.glb"
 const BALL_GLB := "res://assets/oval3d/ball_clips.glb"
 const BALL_CLIPS := ["drop_punt_short_01", "handball_stand_01", "drop_punt_run_01", "drop_punt_run_01_left",
 		"set_shot_snap_01", "set_shot_snap_left_01"]
+## The jogging handball, solved off footage (director 2026-12-23), put in by tools/oval3d/add_film_clip.py. Private as
+## the others. Every man has it, but nothing plays it yet: a handball on the run is still handball_on_run_01.
+const HANDBALL_GLB := "res://assets/oval3d/handball_clips.glb"
+const HANDBALL_CLIPS := ["handball_jog_01"]
 ## The centre-bounce ruck contest's two moves, in place (MatchMotion.RUCK_JSON has their ground paths):
 ## an AnimationLibrary baked by tools/oval3d/gaits/bake_ruck_moves.gd. Private as the clips.
 const RUCK_RES := "res://assets/oval3d/ruck_clips.res"
@@ -3301,6 +3305,7 @@ static func _loop_anims(skel_path: NodePath) -> Dictionary:
 	_read_loops(MOVES_GLB, MatchMotion.moves().keys(), key, out, false)
 	_read_loops(RUCK_RES, ["ruck_win", "ruck_loss"], key, out, false)
 	_read_loops(BALL_GLB, BALL_CLIPS, key, out, false)
+	_read_loops(HANDBALL_GLB, HANDBALL_CLIPS, key, out, false)
 	_loops[key] = out
 	return out
 

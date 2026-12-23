@@ -7,7 +7,8 @@ so that its contact frame lands on the director's touch of the ball.
 
   godot --headless --path . --script tools/oval3d/dump_clip_bones.gd -- /tmp/bones.json
   godot --headless --path . --script tools/oval3d/dump_clip_bones.gd -- /tmp/ball.json res://assets/oval3d/ball_clips.glb
-  python3 tools/oval3d/clip_markers.py /tmp/bones.json,/tmp/ball.json assets/oval3d/clip_moments.json
+  godot --headless --path . --script tools/oval3d/dump_clip_bones.gd -- /tmp/hb.json res://assets/oval3d/handball_clips.glb
+  python3 tools/oval3d/clip_markers.py /tmp/bones.json,/tmp/ball.json,/tmp/hb.json assets/oval3d/clip_moments.json
 
 Per clip:
   kind      kick | handball | mark
@@ -38,6 +39,9 @@ CLIPS = {
     "kick_on_run_02_run": "kick",    # left foot, on the run
     "drop_punt_02": "kick",          # right foot, from a walk-in (set up, after a mark)
     "handball_on_run_01": "handball",
+    # A jogging handball, no pressure, solved off footage of a real one (director 23 Dec 2026), in
+    # assets/oval3d/handball_clips.glb. Nothing plays it yet.
+    "handball_jog_01": "handball",
     # Rokoko video mocap on the same rig (director 21 Dec 2026), in assets/oval3d/ball_clips.glb:
     # a right-foot drop punt from a stand (his short kicks) and a handball from a stand (Hamish
     # Hartlett's, the punching hand clenched).
@@ -57,10 +61,13 @@ CLIPS = {
 # s: the contact where the film itself shows it, used in place of the fastest-foot reading. The run-in
 # punt's boot meets the ball low (toe bone 0.12 m up, under kick()'s 0.15 m floor), so the reading
 # lands a frame early, with the boot still coming down and the ball under his hips.
-SEEN = {"drop_punt_run_01": 37 / 30, "drop_punt_run_01_left": 37 / 30}
+# The jogging handball's palms come closest a frame later, going through where the ball was.
+SEEN = {"drop_punt_run_01": 37 / 30, "drop_punt_run_01_left": 37 / 30, "handball_jog_01": 31 / 30}
 # Clip s these start before the palms part: the ease from his run (Oval3DAnim.BLEND, 0.2 s at 1.65 times)
 # is over by then, so his left arm goes out when hers does in the film.
 EASE_IN = 0.33
+# s: how long a handball's hands stay out after the ball before they come down to the run, where the film shows it.
+OUT = {"handball_jog_01": 52 / 30}
 
 
 # A set shot played whole: from its first frame, the ball in both hands through the run-up, to its last,
@@ -97,13 +104,18 @@ def kick(F, hz, seen=None):
     return c, limb, [p[0], p[1] + BALL_ON_BOOT, p[2]], start
 
 
-def handball(F, hz):
+def handball(F, hz, seen=None):
     gaps = [dist(f["hand_l"], f["hand_r"]) for f in F]
-    c = min(range(len(F)), key=lambda i: gaps[i])
+    c = min(range(len(F)), key=lambda i: gaps[i]) if seen is None else round(seen * hz)
     # The punching hand is the one moving faster into the ball.
     sp = {h: dist(F[c][h], F[c - 1][h]) * hz for h in ("hand_l", "hand_r")}
     limb = max(sp, key=sp.get)
-    return c, limb, mid(F[c]["hand_l"], F[c]["hand_r"]), 0
+    start = 0
+    if seen is not None:
+        while start < c and gaps[start] <= HELD_GAP:
+            start += 1
+        start = max(0, start - 1 - round(EASE_IN * hz))
+    return c, limb, mid(F[c]["hand_l"], F[c]["hand_r"]), start
 
 
 def mark(F, hz):
@@ -128,9 +140,11 @@ def main():
             c, limb, at, s = kick(F, hz, SEEN.get(name))
             if name in SEEN:
                 s = max(0, s - round(EASE_IN * hz))
+        elif kind == "handball":
+            c, limb, at, s = handball(F, hz, SEEN.get(name))
         else:
-            c, limb, at, s = {"handball": handball, "mark": mark}[kind](F, hz)
-        end = min(clip["len"], c / hz + FOLLOW)
+            c, limb, at, s = mark(F, hz)
+        end = min(clip["len"], OUT.get(name, c / hz + FOLLOW))
         if name in WHOLE:
             s, end = 0, clip["len"]
         h0, h1 = F[s]["pelvis"], F[c]["pelvis"]
