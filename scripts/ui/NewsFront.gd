@@ -36,7 +36,7 @@ const BRIEF_ORDER := [_FIRST_GOAL, _INJURY, _MRO, _MILESTONE, _YOURS, _AROUND]
 ## Each brief's title by key.
 const BRIEF_TITLE := {
 	_FIRST_GOAL: "First AFL goals", _INJURY: "Injuries", _MRO: "Tribunal and MRO",
-	_MILESTONE: "Milestones", _YOURS: "Your club", _AROUND: "Around the league",
+	_MILESTONE: "Milestones", _YOURS: "Our club", _AROUND: "Around the league",
 }
 ## The numbers 0 to 10 in words.
 const WORDS := ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"]
@@ -192,7 +192,7 @@ static func story(item: Dictionary, my_club := "") -> Dictionary:
 				"standfirst": ("Your word on %s after the match." % on) if on != "" else "Your word after the match."}, true)
 		return s
 	elif kind == "board":
-		s.merge({"club": my_club, "weight": 75, "mine": true, "standfirst": "From your board."}, true)
+		s.merge({"club": my_club, "weight": 75, "mine": true, "standfirst": "From our board."}, true)
 		return s
 	elif kind in ["club", "captaincy", "coaching", "achievement"]:
 		# Your own club's business, told as yours.
@@ -376,9 +376,9 @@ static func _headline(st: Dictionary, fs: int, surface := UiKit.AUTO_COLOUR) -> 
 	return l
 
 
-## The small "Your club" tag.
+## The small "Our club" tag.
 static func _yours_tag() -> Label:
-	var t := UiKit.lbl("Your club", UiKit.FINE, UiKit.EMPH, true)
+	var t := UiKit.lbl("Our club", UiKit.FINE, UiKit.EMPH, true)
 	t.name = "YoursTag"
 	return t
 

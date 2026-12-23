@@ -191,6 +191,12 @@ static func run(walk: SceneTree, state: String) -> void:
 			print("WALK CUTROWS %s: %d rows whole in %d..%d, card %s" % [p[1] if p.size() > 1 else "", whole, room.position.y, room.end.y,
 					"%d..%d, row %s" % [open.get_global_rect().position.y, open.get_global_rect().end.y, (open.get_parent().get_child(0) as Control).get_global_rect()] if open != null else "none"])
 		"line": print("WALK LINE %s" % p[1])
+		"asked":
+			# As Choose your club's Back leaves it: the next menu opens on the setup.
+			gs.new_career_setup_requested = true
+		"win":
+			walk.root.size = Vector2i(int(p[1]), int(p[2]))
+			await _wait(walk, 8)
 		"scrolls":
 			for sc in walk.scene.find_children("*", "ScrollContainer", true, false):
 				var held := (sc as ScrollContainer).get_child(0) as Control

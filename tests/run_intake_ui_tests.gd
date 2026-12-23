@@ -211,9 +211,9 @@ func _test_intake_by_taps() -> void:
 			"The player in that line wears his club's ink")
 	var own_node: Control = null
 	for c in DraftBoard.own_pick_rows(self, ui, true):
-		if own_node == null and _line_text(c).begins_with("Your own, "):
+		if own_node == null and _line_text(c).begins_with("Our own, "):
 			own_node = c
-	_check(own_node != null and _line_text(own_node).begins_with("Your own, ")
+	_check(own_node != null and _line_text(own_node).begins_with("Our own, ")
 			and _line_text(own_node).ends_with("on the ladder"),
 			"Your own pick says so and where the club finished: %s" % (_line_text(own_node) if own_node else "-"))
 	# One ink for every provenance line (lead review): own and traded alike, and a
@@ -254,7 +254,7 @@ func _test_intake_by_taps() -> void:
 	var stories := DraftBoard.my_pick_stories(self, ui, true)
 	var told := stories.filter(func(c): return _line_text(c) == want_via)
 	_check(DraftBoard.my_picks(self, ui, true) != null and not told.is_empty()
-			and stories.any(func(c): return _line_text(c).begins_with("Your own, ")),
+			and stories.any(func(c): return _line_text(c).begins_with("Our own, ")),
 			"Your picks list each one with how you got it (%d lines)" % stories.size())
 	if order_tab != null:
 		await _press(order_tab, "the draft order")
@@ -332,7 +332,7 @@ func _test_intake_by_taps() -> void:
 				"Sign from the details signs that prospect")
 	else:
 		var why: Label = DraftBoard.detail_blocked(self, ui, true)
-		_check(act.disabled and why != null and why.text.begins_with("Not your pick"),
+		_check(act.disabled and why != null and why.text.begins_with("Not our pick"),
 				"Off your turn, Sign is off and says why")
 		ui.call("_close_player")
 
@@ -1054,8 +1054,8 @@ func _test_draft_night_words() -> void:
 			and dn.from_words({"draft_team": "Swan Districts"}) == "from Swan Districts"
 			and dn.from_words({"draft_team": "Suns Academy"}) == "from the Suns Academy",
 			"A club by its place takes no \"the\"; a nickname or an academy does")
-	_check(dn.your_pick_line(14, 12) == "Your pick: 14, two away" and dn.your_pick_line(14, 13) == "Your pick: 14, next"
-			and dn.your_pick_line(14, 14) == "You're on the clock" and dn.your_pick_line(40, 12) == "Your pick: 40, 28 away",
+	_check(dn.your_pick_line(14, 12) == "Our pick: 14, two away" and dn.your_pick_line(14, 13) == "Our pick: 14, next"
+			and dn.your_pick_line(14, 14) == "We're on the clock" and dn.your_pick_line(40, 12) == "Our pick: 40, 28 away",
 			"Your next pick reads in words: %s" % dn.your_pick_line(14, 12))
 	_check(dn.clock_line(12, "FRE") == "Pick 12: Fremantle", "The club on the clock reads \"Pick 12: Fremantle\"")
 	_check(dn.recruiter_line(walter, "FRE") == "A key forward who kicks goals in bunches; key position players take time.",
@@ -1141,7 +1141,7 @@ func _test_draft_night_screen(size: Vector2i) -> void:
 	var mine_no: int = draft.pick_index + 1
 	_check(status != null and status.text == "Pick %d: Fremantle" % mine_no,
 			"The board has Fremantle on the clock in words (%s: %s)" % [tag, status.text if status else "-"])
-	_check(yours != null and yours.is_visible_in_tree() and _line_text(yours) == "You're on the clock",
+	_check(yours != null and yours.is_visible_in_tree() and _line_text(yours) == "We're on the clock",
 			"The board shows your pick (%s: %s)" % [tag, yours.text if yours else "-"])
 	# A rivals' trade struck on the night takes a row of the strip like a pick.
 	var recent: Array = DraftBoard.recent_pick_rows(self, ui, true) \
@@ -1231,9 +1231,11 @@ func _test_draft_night_screen(size: Vector2i) -> void:
 			and from_l.text.replace("\u00a0", " ") == "%s, %s" % [dn.from_words(target), dn.position_words(target)],
 			"It says his name, where he is from and his position (%s: %s / %s)" % [tag,
 			name_l.text if name_l else "-", from_l.text if from_l else "-"])
-	_check(rec_l != null and rec_l.text.begins_with("Recruiting note: ") and not rec_l.text.contains("“") and rec_l.text.contains(dn.recruiter_line(target, "FRE"))
-			and _night_forbidden(rec_l.text) == "",
-			"Then the recruiter's one line, with no grade in it (%s: %s)" % [tag, rec_l.text if rec_l else "-"])
+	# What it says, however its lines are held together.
+	var rec_says: String = rec_l.text.replace("\u00a0", " ").replace("\n", " ") if rec_l != null else "-"
+	_check(rec_says.begins_with("Recruiting note: ") and not rec_says.contains("“") and rec_says.contains(dn.recruiter_line(target, "FRE"))
+			and _night_forbidden(rec_says) == "",
+			"Then the recruiter's one line, with no grade in it (%s: %s)" % [tag, rec_says])
 	var vignette: Control = DraftBoard.night_vignette(self, stage, true)
 	_check(vignette != null and vignette.get_script() == load("res://scripts/ui/match/AwardWinnerVignette.gd")
 			and vignette.get("club") == "FRE" and vignette.get("medal") == false,
@@ -1315,7 +1317,7 @@ func _test_draft_night_screen(size: Vector2i) -> void:
 		await Tap.tap(board)
 		await _settle()
 		_check(not ui.call("replaying") and status.text == "Pick %d: Fremantle" % next_mine
-				and _line_text(yours) == "You're on the clock",
+				and _line_text(yours) == "We're on the clock",
 				"A tap on the board finishes the replay: you are on the clock again (%s: %s)" % [tag, status.text])
 		picks_tab = DraftBoard.side_tab(self, "picks", ui, true) if size.x >= 760 else DraftBoard.tab(self, "picks", ui, true)
 		_check(picks_tab != null and picks_tab.text == "Picks (%d)" % (draft.pick_history.size() + draft.passed_picks.size()),

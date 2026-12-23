@@ -524,7 +524,7 @@ func _club_page_side(code: String) -> Array:
 	var heading := ""
 	for l in page.find_children("*", "Label", true, false):
 		var s := (l as Label).text
-		if s.begins_with("Best ") or s.begins_with("Your best "):
+		if s.begins_with("Best ") or s.begins_with("Our best "):
 			heading = s
 	var names := 0
 	var side: Node = page.find_child("BestSide", true, false)

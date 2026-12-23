@@ -2,8 +2,9 @@ class_name OptionsSheet
 extends RefCounted
 ## Settings, from the main menu and from the hub's top bar, as pages under tabs: sound, the screen,
 ## playing, the career's saves, inside a career the career itself, and help. A phone turns to one
-## part at a time; a wide window lays two parts on a page, in two columns. No page scrolls at the
-## standard text size. A choice applies at once; a career is deleted only behind a question.
+## part at a time; a wide window lays the parts on three pages in two columns, or on four where three would
+## scroll. No page scrolls at the standard text size. A choice applies at once; a career is deleted only
+## behind a question.
 
 ## The line under Report a problem.
 const REPORT_INFO := "Copies the build, the round, this screen and the last 20 lines of the match feed. Paste it into a message. Nothing is sent from the game."
@@ -16,8 +17,9 @@ const SPEED_OPTIONS := [["1", "1x"], ["2", "2x"], ["4", "4x"], ["8", "8x"]]
 const PHONE_W := 440.0
 const WIDE_W := 940.0
 const WIDE_H := 600.0
-## A wide window lower than this sets its rows closer, and what each setting does a size smaller.
+## A wide window lower than this sets its rows closer.
 const LOW_H := 640.0
+const Lay := preload("res://scripts/ui/LayOut.gd")
 
 
 ## Opens the sheet over `host`. `in_career` adds the career's own part, and Main menu at the foot;
@@ -30,19 +32,6 @@ static func open(host: Control, in_career: bool, quit := false) -> Control:
 	var overlay: Control = box["overlay"]
 	overlay.name = "Settings"
 	UiKit.close_on_outside_tap(box)
-	var body: VBoxContainer = box["body"]
-	var pages := _pages(host, overlay, in_career, wide, UiKit.Space.CLOSE if wide and view.y < LOW_H else UiKit.Space.LOOSE)
-	var roomy := wide and view.y >= LOW_H * UiKit.text_scale
-	for p in pages:
-		(p[2] as Control).name = "SettingsPage_" + str(p[0])
-		body.add_child(p[2])
-		_fit_choices(p[2], _row_w(host))
-		if roomy:
-			for l in (p[2] as Control).find_children("*", "Label", true, false):
-				if l.has_meta("note"):
-					UiKit.set_font_size(l, UiKit.BODY)
-	(box["outer"] as Control).add_child(_top(pages, body.get_parent() as ScrollContainer, wide))
-	(box["outer"] as Control).move_child((box["outer"] as Control).get_child(-1), 0)
 	if not wide:
 		# A phone's sheet is as tall as its page and hangs from the top, so the tabs stay under the thumb.
 		var holds := (box["shell"] as Control).get_parent()
@@ -68,12 +57,57 @@ static func open(host: Control, in_career: bool, quit := false) -> Control:
 		q.pressed.connect(func(): host.get_tree().quit())
 		feet.push_front(q)
 	UiParts.foot(box["footer"], null, feet, wide)
+	var gap := UiKit.Space.CLOSE if wide and view.y < LOW_H else UiKit.Space.LOOSE
+	if not _fill(box, _pages(host, overlay, in_career, wide, gap), host, wide) and wide:
+		_fill(box, _pages(host, overlay, in_career, wide, gap, true), host, wide)
 	return overlay
 
 
+## Hangs `pages` and their tabs in the sheet, the notes in the larger type where no page then has to scroll.
+## False where the tallest scrolls even with the smaller.
+static func _fill(box: Dictionary, pages: Array, host: Control, wide: bool) -> bool:
+	var body := box["body"] as Control
+	var outer := box["outer"] as Control
+	UiKit.clear(body)
+	if outer.has_node("SettingsTop"):
+		UiKit.drop(outer.get_node("SettingsTop"))
+	var row_w := _row_w(host)
+	var notes := []
+	for p in pages:
+		var page := p[2] as Control
+		page.name = "SettingsPage_" + str(p[0])
+		body.add_child(page)
+		_fit_choices(page, row_w)
+		notes.append_array(page.find_children("*", "Label", true, false).filter(func(l): return l.has_meta("note")))
+	var tall := {}
+	for fs in [UiKit.SECONDARY, UiKit.BODY]:
+		for l in notes:
+			UiKit.set_font_size(l, fs)
+		tall[fs] = pages.map(func(p): return Lay.needs(p[2], 2.0 * row_w + UiKit.Space.APART if wide else row_w)).max()
+	var top := _top(pages, body.get_parent() as ScrollContainer, wide)
+	top.name = "SettingsTop"
+	outer.add_child(top)
+	outer.move_child(top, 0)
+	var room := _page_room(box, body.get_parent(),
+			minf(UiKit.view_height(host) - 24.0, WIDE_H * UiKit.text_scale if wide else INF))
+	if tall[UiKit.BODY] > room:
+		for l in notes:
+			UiKit.set_font_size(l, UiKit.SECONDARY)
+	return tall[UiKit.SECONDARY] <= room
+
+
+## How tall a page may be before the sheet, `most` tall, has to scroll it: what stands round `scroll` with the
+## air over the buttons given up.
+static func _page_room(box: Dictionary, scroll: Control, most: float) -> float:
+	var outer := box["outer"] as Control
+	var round_it := (box["shell"] as Control).get_combined_minimum_size().y - scroll.get_combined_minimum_size().y
+	var air := float(outer.get_theme_constant("separation") - UiKit.GAP) * (outer.get_child_count() - 1)
+	return most - round_it + air
+
+
 ## The pages in their order, each its key, its tab's words and what it holds, rows `gap` apart: a
-## part to a page on a phone, two parts to a page on a wide window.
-static func _pages(host: Control, overlay: Control, in_career: bool, wide: bool, gap: int) -> Array:
+## part to a page on a phone; on a wide window two columns to a page, three pages or, `apart`, four.
+static func _pages(host: Control, overlay: Control, in_career: bool, wide: bool, gap: int, apart := false) -> Array:
 	var sound := _sound()
 	var screen := _screen(overlay, host)
 	var playing := _playing()
@@ -91,8 +125,6 @@ static func _pages(host: Control, overlay: Control, in_career: bool, wide: bool,
 		for row in sound + screen + playing + help:
 			if row is VBoxContainer:
 				(row as Control).add_theme_constant_override("separation", UiKit.Space.TIGHT)
-	var seen := sound + screen
-	var half := ceili(seen.size() / 2.0)
 	# The career stands under its backup, or beside it when there is no earlier save to list there. With no
 	# career open either, what to do when something is wrong stands there.
 	var kept := [UiKit.section("Your career saves"), saves[0]]
@@ -107,11 +139,16 @@ static func _pages(host: Control, overlay: Control, in_career: bool, wide: bool,
 			kept.append_array(career)
 	elif beside.is_empty():
 		names = ["Playing", "Saves and help"]
-		beside = help.slice(1)
-		help = help.slice(0, 1)
-	return [["sound", "Sound and screen", _columns(seen.slice(0, half), seen.slice(half), gap)],
-			["playing", names[0], _columns(playing.slice(0, -1), [playing[-1]] + help, gap)],
-			["saves", names[1], _columns(kept, beside, gap)]]
+		var stays := 0 if apart else 1
+		beside = help.slice(stays)
+		help = help.slice(0, stays)
+	var kept_page := ["saves", names[1], _columns(kept, beside, gap)]
+	if apart:
+		var first := ["sound", "Sound", _halves(sound, gap)] if help.is_empty() \
+				else ["sound", "Sound and help", _columns(sound, help, gap)]
+		return [first, ["screen", "Screen", _halves(screen, gap)], ["playing", "Playing", _halves(playing, gap)], kept_page]
+	return [["sound", "Sound and screen", _halves(sound + screen, gap)],
+			["playing", names[0], _columns(playing.slice(0, -1), [playing[-1]] + help, gap)], kept_page]
 
 
 ## How wide a setting is: the whole sheet on a phone, one of its two columns on a wide window.
@@ -147,6 +184,12 @@ static func _columns(left: Array, right: Array, gap: int) -> HBoxContainer:
 	h.add_child(_column(left, gap))
 	h.add_child(_column(right, gap))
 	return h
+
+
+## `rows` in two columns, the first half in the left one.
+static func _halves(rows: Array, gap: int) -> HBoxContainer:
+	var half := ceili(rows.size() / 2.0)
+	return _columns(rows.slice(0, half), rows.slice(half), gap)
 
 
 ## The sheet's title and its tabs, which stay while a page is read: one over the other on a phone,
@@ -328,7 +371,8 @@ static func _pair(a: Button, b: Button) -> HFlowContainer:
 	return row
 
 
-## What a setting does, under it: what you pick by, so in the page's own ink.
+## What a setting does, under it: what you pick by, so in the page's own ink, and body copy as long as every
+## page then has the room for it (open).
 static func _note(words: String) -> Label:
 	var l := UiKit.lbl(words, UiKit.SECONDARY)
 	l.set_meta("note", true)

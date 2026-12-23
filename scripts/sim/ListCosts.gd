@@ -15,7 +15,7 @@ const RELEASE_DEAD_SHARE := ListStings.RELEASE_DEAD_SHARE
 const OLD_LEGS := ListStings.OLD_LEGS
 
 ## Haggle upside.
-const HAGGLE_GAIN := "you save %s a season, %s under his ask"
+const HAGGLE_GAIN := "we save %s a season, %s under his ask"
 ## Haggle downside at his floor or below.
 const HAGGLE_COST := "if he signs, his morale is %s lower all season"
 ## Above his floor the sting is a share of the full one: the gate says both.

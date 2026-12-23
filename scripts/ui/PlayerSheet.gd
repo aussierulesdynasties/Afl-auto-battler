@@ -13,7 +13,8 @@ const OPINION_RULE := "%s's opinion of you sets how much a talk lifts him.\nUnde
 ## The attribute rows on his card (Attributes.CARD_ROWS).
 const ATTR_ROWS := Attributes.CARD_ROWS
 
-## How wide the sheet is on a phone, and on a wide screen, where he stands in columns.
+## How wide the sheet is on a phone, and on a wide screen at standard text, where he stands in
+## columns (_wide_sheet).
 const SHEET_W := [560.0, 1240.0]
 ## The view width a wide sheet needs.
 const WIDE := 900.0
@@ -41,7 +42,7 @@ const RATINGS_W := 1040.0
 static func open(host: Control, p: Dictionary, on_close: Callable = Callable(),
 		actions: Array = [], lead: Control = null) -> Control:
 	var wide := UiKit.view_width(host) >= WIDE
-	var box := UiKit.modal_box(host, SHEET_W[1 if wide else 0], 0.0)
+	var box := UiKit.modal_box(host, _wide_sheet() if wide else SHEET_W[0], 0.0)
 	var overlay: Control = box["overlay"]
 	overlay.name = "PlayerProfile"
 	UiKit.close_on_outside_tap(box, on_close)
@@ -254,9 +255,15 @@ const DNA_ROW := 30.0
 const RATING_ROW := 24.0
 
 
+## The most a wide sheet is wide: bigger text asks for a wider one, so a window with the room keeps
+## his three columns.
+static func _wide_sheet() -> float:
+	return SHEET_W[1] * UiKit.text_scale
+
+
 ## How wide a wide sheet's page is (UiKit.modal_box, less its sides and the scroll bar's lane).
 static func _inside(host: Control) -> float:
-	return minf(SHEET_W[1], UiKit.view_width(host) - UiKit.Space.PAD * 2.0) - UiKit.Space.COLUMN - UiKit.SCROLL_RAIL
+	return minf(_wide_sheet(), UiKit.view_width(host) - UiKit.Space.PAD * 2.0) - UiKit.Space.COLUMN - UiKit.SCROLL_RAIL
 
 
 ## How a wide sheet's columns share its page: "side" and "wide", the widths of a side column and

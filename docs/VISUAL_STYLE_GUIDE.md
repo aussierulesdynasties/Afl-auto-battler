@@ -174,7 +174,7 @@ three different looks.
 | One option out of a few | `UiKit.choice_grid`, `segmented`, `UiParts.figure_choices` | outlined; the picked one lifted and ticked |
 | Pages of one screen | `UiKit.strip`, `UiKit.tab` | words, the current one underlined in the club's colour; the first heading below draws no second rule (`UiKit.under_tabs`) |
 | A question that wants an answer | `UiParts.ask_card` with one `answer_box` for each answer | the asker's club edge, the words, each answer over what it gains and costs |
-| What an answer gains and costs | `UiKit.stake_row`; `UiParts.stakes` for a choice's two sides | Gain in GOOD, Consequence in BAD, the figure bold |
+| What an answer gains and costs | `UiParts.stake`; `UiParts.stakes` for a choice's two sides | Gain in GOOD, Consequence in BAD, the figure bold |
 | A share, a rank, a stat | `UiParts.bar_row`, `stat_cell`, `stat_strip`, `UiKit.meter` | the word, the figure, a bar on one scale |
 | A few facts in a row | `UiParts.fact_line`, `fact_pair` | each word with its figure in bold |
 | Results | `UiParts.form_pills` | W, L and D on small painted squares |

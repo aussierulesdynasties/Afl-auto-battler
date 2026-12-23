@@ -240,7 +240,9 @@ static func _draftees(host: Control, v: Control) -> void:
 	v.add_child(UiKit.section("Players you drafted"))
 	var rows := _drafted()
 	if rows.is_empty():
-		v.add_child(_para(DRAFTEES_YET, "DrafteesEmpty"))
+		var said := _para(DRAFTEES_YET, "DrafteesEmpty")
+		StatsSide.keep_company(said, UiKit.BODY)
+		v.add_child(said)
 		return
 	var list := UiKit.vbox(0)
 	list.name = "Draftees"

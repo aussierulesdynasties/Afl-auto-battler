@@ -37,11 +37,11 @@ const LINES := {
 ## The mark's words, as a recruiter says them (director 2026-11-10): the fit,
 ## then the rating's name ("" when the fit already names it).
 const SUITS := {
-	"DS": ["Presses like your side", "pressure"],
-	"TA": ["Runs and uses it like your side", ""],
+	"DS": ["Presses like our side", "pressure"],
+	"TA": ["Runs and uses it like our side", ""],
 	"CC": ["Wins it in close", "contested ball"],
 	"PC": ["Looks after the ball", "ball use"],
-	"HARD": ["Plays to your standards", "discipline"],
+	"HARD": ["Plays to our standards", "discipline"],
 	"ANA": ["Reads the play", ""],
 	"FATH": ["A kid to bring on", ""],
 	"GAMB": ["A punt", ""],
