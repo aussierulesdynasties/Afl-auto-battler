@@ -644,6 +644,9 @@ const MATERIAL_FIX := {
 const RIBS := {"mcg": {"roof_soffit_s0": [0.15, 105.0, 0.0], "roof_soffit_s1": [0.15, 105.0, 0.0],
 		"roof_soffit_s2": [0.15, 105.0, 0.0], "roof_soffit_s3": [0.15, 105.0, 0.0]}}
 
+## Windows to the outside behind a stand's food bars, seen from the ground (the stand shader's day_window: their own paint times
+## this by day, nothing after dark). The Shane Warne Stand's read as white as the sky in the photo of December 2025.
+const DAY_WINDOWS := {"sw_day": 1.0}
 ## The MCC's rooms behind the glass, lit after dark (the stand shader's lit_room: their own paint, warm, times this).
 ## mcc_glaze_b's paint is about 1.46 x mcc_glaze's (MATERIAL_FIX), so its share is smaller for the same light.
 ## (t65c) 0.42 of t65b's: there the night glass clipped to white over 27-36% of L2 and red over 63-82% (both Sonnets).
