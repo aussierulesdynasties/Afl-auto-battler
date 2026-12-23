@@ -784,6 +784,7 @@ func _build() -> void:
 		week_row.size_flags_vertical = Control.SIZE_SHRINK_END
 		if not season.is_season_over() and not _upcoming_match().is_empty():
 			week_row.add_child(_sim_round_button())
+		_keep_whole(week_row, (_content_width() - UiKit.Space.SPREAD) / (1.0 + RIGHT_SHARE))
 		# The same split as the columns above, so the club buttons stand under the ladder.
 		week_row.size_flags_stretch_ratio = 1.0
 		foot.add_child(_with_night(week_row))
@@ -1062,17 +1063,23 @@ func _record_words(row: Dictionary) -> String:
 ## A club's list as its phase and two ratings: now, and in three years on this list
 ## (TeamRating). The whole sentence stays as the row's tooltip.
 func _outlook_row(outlook: Dictionary, node_name: String) -> Control:
-	var row := UiKit.hbox(UiKit.Space.ROOM)
+	# A flow: in a narrow column the two ratings go under the word, which is never broken up.
+	var row := HFlowContainer.new()
+	row.add_theme_constant_override("h_separation", UiKit.Space.ROOM)
+	row.add_theme_constant_override("v_separation", UiKit.Space.SLIM)
 	row.name = node_name
 	row.tooltip_text = str(outlook["line"])
 	row.mouse_filter = Control.MOUSE_FILTER_PASS
-	var phase := UiKit.lbl(str(outlook["category"]), UiKit.BODY, UiKit.TEXT, true)
+	var phase := UiKit.line(str(outlook["category"]), UiKit.BODY, UiKit.TEXT, true)
 	phase.name = "Phase"
 	phase.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	phase.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(phase)
-	row.add_child(UiParts.fact_pair("Team rating", "%.1f" % float(outlook["rating"]), UiKit.TEXT))
-	row.add_child(UiParts.fact_pair("In three years", "%.1f" % float(outlook["forecast"]), _later_ink(outlook)))
+	var pair := UiKit.hbox(UiKit.Space.ROOM)
+	pair.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pair.add_child(UiParts.fact_pair("Team rating", "%.1f" % float(outlook["rating"]), UiKit.TEXT))
+	pair.add_child(UiParts.fact_pair("In three years", "%.1f" % float(outlook["forecast"]), _later_ink(outlook)))
+	row.add_child(pair)
 	return row
 
 
@@ -2653,6 +2660,24 @@ func _week_actions(season: Season) -> Control:
 	return row
 
 
+## In a window too narrow for the week's buttons side by side (a TV's), their words go on to a second
+## line, all of them alike, rather than being cut short. `wide`: the room the row has.
+func _keep_whole(row: Control, wide: float) -> void:
+	var buttons := row.get_children().filter(func(c): return c is Button)
+	var each := (wide - UiKit.GAP * (buttons.size() - 1)) / maxf(1.0, buttons.size())
+	var whole := true
+	for b: Button in buttons:
+		var box := b.get_theme_stylebox("normal")
+		var words := b.get_theme_font("font").get_string_size(b.text, HORIZONTAL_ALIGNMENT_LEFT, -1, b.get_theme_font_size("font_size"))
+		whole = whole and words.x + box.get_margin(SIDE_LEFT) + box.get_margin(SIDE_RIGHT) + 1.0 <= each
+	if whole:
+		return
+	for b: Button in buttons:
+		b.clip_text = false
+		b.text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING
+		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+
+
 ## Sim the week: the one quick sim, a single round. It sits at the bottom
 ## right on a phone and a PC alike, so it carries the season skips' hold.
 func _sim_round_button() -> Button:
@@ -2705,19 +2730,28 @@ func _under_the_edge(box: Control, edge: float) -> bool:
 		var at := card.get_global_rect()
 		if at.end.y <= clear:
 			continue
-		if at.position.y >= edge:
+		# A heading keeps to the card under it: both show, or both start under the edge.
+		var head := box.get_child(card.get_index() - 1) as Control if card.get_index() > 0 else null
+		var led := head != null and _is_heading(head)
+		if at.position.y >= edge and not led:
 			return true
-		if card is VBoxContainer:
+		if card is VBoxContainer and not _is_heading(card):
 			if _under_the_edge(card, edge):
 				return true
 			continue
-		if _title_end(card) > clear:
-			var gap := UiKit.spacer(maxf(0.0, ceilf(edge - at.position.y) - float(box.get_theme_constant("separation"))))
+		if _title_end(card) > clear or at.position.y >= edge:
+			var first := head if led else card
+			var gap := UiKit.spacer(maxf(0.0, ceilf(edge - first.get_global_rect().position.y) - float(box.get_theme_constant("separation"))))
 			gap.name = "EdgeGap"
 			box.add_child(gap)
-			box.move_child(gap, card.get_index())
+			box.move_child(gap, first.get_index())
 		return true
 	return false
+
+
+## True for a section's heading, alone or with something at its right.
+func _is_heading(c: Control) -> bool:
+	return c is UiKit.SectionLabel or (c is VBoxContainer and c.get_child_count() > 0 and c.get_child(0) is UiKit.SectionRule)
 
 
 ## Where a card's first line of words ends; a card without any never needs moving.
