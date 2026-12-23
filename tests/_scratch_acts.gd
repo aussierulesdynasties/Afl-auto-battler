@@ -58,6 +58,7 @@ class Seen extends RefCounted:
 		if kind != "":
 			var p := NAN
 			var gain := NAN
+			var outlet := NAN
 			if kind == "back":
 				var left := maxf(inner._any_got_at + inner._react - view.t, 0.0)
 				p = inner._beats(float(inner._goers(view)[3]), left)
@@ -67,13 +68,24 @@ class Seen extends RefCounted:
 				if mate >= 0 and opp >= 0:
 					var at: Vector2 = inner._gets_to(view, mate)["at"]
 					var t_opp := float(inner._gets_to(view, opp)["t"])
+					var t_mate := float(inner._gets_to(view, mate)["t"])
+					var t_next := INF
+					for i in 36:
+						if int(view.roster[i]["side"]) != inner._side and i != opp and (inner._had or not inner._rucks.has(i)):
+							t_next = minf(t_next, float(inner._gets_to(view, i, t_next)["t"]))
+					t_opp = minf(t_opp, t_next)
+					var p0: float = inner._beats(t_mate, t_opp)
+					var won := "hard" if t_opp - t_mate < inner._react else "loose"
+					outlet = p0 * maxf(inner._ours("directed", view.pos_of(inner._me)) - inner._ours(won, at), 0.0)
 					if kind == "in":
-						p = inner._beats(float(inner._gets_to(view, inner._me)["t"]), t_opp)
-						gain = float(inner._gets_to(view, inner._me)["t"]) - float(inner._gets_to(view, mate)["t"])
+						var mine := float(inner._gets_to(view, inner._me)["t"])
+						p = inner._beats(mine, t_opp)
+						gain = inner._beats(inner._together(t_mate, mine), t_opp) - p0
 					else:
 						var cut: Vector2 = view.pos_of(opp).lerp(at, 0.5)
 						p = inner._beats(inner._time_to(view, inner._me, cut), inner._time_to(view, opp, cut))
+						gain = p * (inner._beats(t_mate, t_next) - p0)
 			var off: float = view.pos_of(k).distance_to(Vector2(view.ball_pos.x, view.ball_pos.y))
-			print("ACT %s %s %d %.3f %d %.1f %.4f %.2f" % [kind, "new" if last != kind else "on", seed_now, view.t, k, off, p, gain])
+			print("ACT %s %s %d %.3f %d %.1f %.4f %.4f %.3f" % [kind, "new" if last != kind else "on", seed_now, view.t, k, off, p, gain, outlet])
 		last = kind
 		return out
