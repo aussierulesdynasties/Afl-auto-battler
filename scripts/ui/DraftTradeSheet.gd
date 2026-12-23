@@ -334,7 +334,7 @@ func _in_deal(id: String, prefix: String, ids: Array, low: bool) -> Control:
 			words.add_child(UiKit.fit_line(PackedStringArray(["Tonight"] if tonight else ["%d draft" % int(pk["year"]), "Draft"]),
 					UiKit.BODY, UiKit.TEXT, true))
 		if from_other:
-			words.add_child(_via(pk, UiKit.SECONDARY, UiKit.PANEL_ALT))
+			words.add_child(_from(pk, true))
 	if prefix == "":
 		return h
 	var holder := MarginContainer.new()
@@ -468,7 +468,7 @@ func _pick_button(pk: Dictionary, chosen: Array, prefix: String) -> UiParts.RowB
 	under.name = "Caption"
 	var lines: Array = [figure, under]
 	if str(pk["origin"]) != str(pk["owner"]):
-		lines.append(_via(pk, UiKit.FINE, UiKit.PANEL_ALT))
+		lines.append(_from(pk, false))
 	for l in lines:
 		(l as Label).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		(l as Label).mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -494,12 +494,14 @@ static func _figure(pk: Dictionary) -> String:
 	return str(int(pk["spot"])) if _tonight(pk) else str(ROUNDS_SHORT[clampi(int(pk["round"]) - 1, 0, 3)])
 
 
-## Whose pick it was before the club traded for it, in that club's ink on `surface`; its
-## three letters where its name has no room.
-static func _via(pk: Dictionary, fs: int, surface: Color) -> Label:
-	var from := GameDB.club_short(str(pk["origin"]))
-	var l := UiKit.fit_line(PackedStringArray(["via " + from, from, "via " + str(pk["origin"])]), fs,
-			UiKit.club_name_colour(UiKit.club_ink(str(pk["origin"]), surface)))
+## Whose pick it was before the club traded for it, in that club's ink: "via Eagles" in the
+## deal, and the name alone on a pick's own plate, where only some clubs' would have room for
+## more. Its three letters where the name has none.
+static func _from(pk: Dictionary, in_deal: bool) -> Label:
+	var who := GameDB.club_short(str(pk["origin"]))
+	var ways := PackedStringArray(["via " + who, who, "via " + str(pk["origin"])] if in_deal else [who, str(pk["origin"])])
+	var l := UiKit.fit_line(ways, UiKit.SECONDARY if in_deal else UiKit.FINE,
+			UiKit.club_name_colour(UiKit.club_ink(str(pk["origin"]), UiKit.PANEL_ALT)))
 	l.name = "Via"
 	return l
 

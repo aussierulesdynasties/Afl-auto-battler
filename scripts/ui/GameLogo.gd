@@ -84,6 +84,47 @@ static func light() -> GradientTexture2D:
 	return _pool_tex
 
 
+## The board's own wood, before any paint.
+static func wood() -> Color:
+	return UiKit.BG.darkened(0.05).lerp(Color("2b2a26"), 0.34)
+
+
+## A timber board over `all`, its planks in `paint`, with its shade on what it hangs from: `least`
+## planks or more. Returns its face, inside the dark edge.
+static func timber(on: CanvasItem, all: Rect2, paint: Color, least := 3) -> Rect2:
+	_box(on, Rect2(all.position + Vector2(3, 5), all.size), Color(0, 0, 0, 0.4))
+	_box(on, all, paint.darkened(0.4))
+	var face := all.grow(-3.0)
+	_box(on, face, paint)
+	# The planks: a dark joint between each and the next a breath lighter.
+	var planks := maxi(least, int(face.size.y / 24.0))
+	var deep := face.size.y / planks
+	for i in planks:
+		var y := face.position.y + deep * i
+		if i % 2 == 1:
+			on.draw_rect(Rect2(face.position.x, y, face.size.x, deep), Color(1, 1, 1, 0.022))
+		if i > 0:
+			on.draw_rect(Rect2(face.position.x, roundf(y), face.size.x, 1.0), Color(0, 0, 0, 0.35))
+	return face
+
+
+## A box with a board's own small corners.
+static func _box(on: CanvasItem, r: Rect2, ink: Color) -> void:
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = ink
+	sb.set_corner_radius_all(3)
+	on.draw_style_box(sb, r)
+
+
+## A board's painted border: one line round it, its corners cut.
+static func border(on: CanvasItem, r: Rect2, ink: Color) -> void:
+	var c := 5.0
+	on.draw_polyline(PackedVector2Array([Vector2(r.position.x + c, r.position.y), Vector2(r.end.x - c, r.position.y),
+			Vector2(r.end.x, r.position.y + c), Vector2(r.end.x, r.end.y - c), Vector2(r.end.x - c, r.end.y),
+			Vector2(r.position.x + c, r.end.y), Vector2(r.position.x, r.end.y - c),
+			Vector2(r.position.x, r.position.y + c), Vector2(r.position.x + c, r.position.y)]), ink, 1.5, true)
+
+
 ## The painted board. Drawn once; never takes a tap.
 class Board extends Control:
 	## What is painted on it, a line each: the first in cream, the next in red.
@@ -106,23 +147,10 @@ class Board extends Control:
 
 	func _draw() -> void:
 		var all := Rect2(0.0, LAMP_ROOM, size.x, size.y - LAMP_ROOM)
-		var wood := UiKit.BG.darkened(0.05).lerp(Color("2b2a26"), 0.34)
-		_box(Rect2(all.position + Vector2(3, 5), all.size), Color(0, 0, 0, 0.4))
-		_box(all, wood.darkened(0.4))
-		var face := all.grow(-3.0)
-		_box(face, wood)
-		# The planks: a dark joint between each and the next a breath lighter.
-		var planks := maxi(3, int(face.size.y / 24.0))
-		var deep := face.size.y / planks
-		for i in planks:
-			var y := face.position.y + deep * i
-			if i % 2 == 1:
-				draw_rect(Rect2(face.position.x, y, face.size.x, deep), Color(1, 1, 1, 0.022))
-			if i > 0:
-				draw_rect(Rect2(face.position.x, roundf(y), face.size.x, 1.0), Color(0, 0, 0, 0.35))
+		var face := GameLogo.timber(self, all, GameLogo.wood())
 		for i in _lamps:
 			_pool(face, _lamp_x(i), face.size.x / _lamps * 0.95, face.size.y * 0.98)
-		_border(face.grow(-6.0))
+		GameLogo.border(self, face.grow(-6.0), Color(CREAM, 0.85))
 		_letters(all)
 		for i in _lamps:
 			_lamp(_lamp_x(i), all.position.y)
@@ -130,13 +158,6 @@ class Board extends Control:
 	## Lamp `i`'s place along the board.
 	func _lamp_x(i: int) -> float:
 		return size.x * (i + 0.5) / _lamps
-
-	## A box with the board's own small corners.
-	func _box(r: Rect2, ink: Color) -> void:
-		var sb := StyleBoxFlat.new()
-		sb.bg_color = ink
-		sb.set_corner_radius_all(3)
-		draw_style_box(sb, r)
 
 	## A lamp's light on the board: the lower half of a round pool, kept on the wood.
 	func _pool(face: Rect2, x: float, across: float, down: float) -> void:
@@ -146,15 +167,6 @@ class Board extends Control:
 		var k := float(tex.get_width()) / (2.0 * across)
 		draw_texture_rect_region(tex, Rect2(left, face.position.y, right - left, down),
 				Rect2((left - x + across) * k, tex.get_height() / 2.0, (right - left) * k, tex.get_height() / 2.0))
-
-	## The painted border: one line round the board, its corners cut.
-	func _border(r: Rect2) -> void:
-		var c := 5.0
-		draw_polyline(PackedVector2Array([Vector2(r.position.x + c, r.position.y), Vector2(r.end.x - c, r.position.y),
-				Vector2(r.end.x, r.position.y + c), Vector2(r.end.x, r.end.y - c), Vector2(r.end.x - c, r.end.y),
-				Vector2(r.position.x + c, r.end.y), Vector2(r.position.x, r.end.y - c),
-				Vector2(r.position.x, r.position.y + c), Vector2(r.position.x + c, r.position.y)]),
-				Color(CREAM, 0.85), 1.5, true)
 
 	## The words, each line in its own paint over its own shade.
 	func _letters(all: Rect2) -> void:

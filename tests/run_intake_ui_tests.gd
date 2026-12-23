@@ -317,7 +317,7 @@ func _test_intake_by_taps() -> void:
 			"His U18 / state-league production is shown (%s)" % prod)
 	var found_ped := false
 	for l in ui.find_children("*", "Label", true, false):
-		if str(l.text).begins_with("Ranked #%d" % int(prospect["draft_rank"])):
+		if str(l.text).begins_with("Ranked %s" % _state.ordinal(int(prospect["draft_rank"]))):
 			found_ped = true
 	_check(found_ped, "His draft ranking and pathway are shown")
 	var type_l: Label = DraftBoard.detail_type(self, ui, true)

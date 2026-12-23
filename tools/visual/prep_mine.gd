@@ -8,6 +8,13 @@ extends RefCounted
 ##   culture       things have moved the culture, over three seasons
 ##   results       (after weeks and open:hub) the round's results sheet; resultsall, resultsloss
 ##   pitch         this week's card has a coach backing one answer; clash: two who disagree
+##   sacked        the season is over and the board has sacked him, three clubs with a job open;
+##                 sackednew: one of them joins next year; sackedover: none; retired: he retired
+##   letter        a rival board's letter waits for his answer
+##   tribunal=<weeks>/<roll>/<appeal roll>   one of ours is up on a charge (0 weeks: a fine)
+##   wrap          the off-season, wrapped up; wrapours: our changes only
+##   carnival, midseason, talk, talkbroken   the week's sheet of that kind
+##   skip=<step>/<season|home_away>   (after open:hub) the skip's survey at a step, 9 = what it asks last
 static func run(walk: SceneTree, state: String) -> void:
 	var gs = walk.root.get_node("GameState")
 	match state.get_slice("=", 0):
@@ -27,6 +34,133 @@ static func run(walk: SceneTree, state: String) -> void:
 			_pitch(gs, state == "clash")
 		"results", "resultsall", "resultsloss":
 			await _results(walk, gs, state.trim_prefix("results"))
+		"sacked", "sackednew", "sackedover", "retired":
+			_sacked(gs, state)
+		"letter":
+			_letter(gs)
+		"tribunal":
+			var a := state.get_slice("=", 1).split("/")
+			_charged(gs, int(a[0]), float(a[1]), float(a[2]))
+		"wrap", "wrapours":
+			_wrap(gs, state == "wrap")
+		"carnival":
+			var M = load("res://scripts/state/MidseasonDraft.gd")
+			gs.midseason = {}
+			M._carnival(gs)
+		"midseason":
+			for p in (gs.draftee_pool as Array).slice(0, 14):
+				p["draft_year"] = gs.season_year - 1
+			gs.midseason = {"year": gs.season_year, "carnival": [], "carnival_seen": true, "order": [gs.my_club], "next": 0, "picks": [], "done": false}
+		"talk", "talkbroken":
+			var B = load("res://scripts/sim/Backing.gd")
+			var kid: Dictionary = gs.my_list.filter(func(q): return B.kpi_kind(q) == "mid")[0]
+			gs.backing_talk = B.talk(kid, {"state": "done" if state == "talk" else "broken", "games": 3, "played": 3 if state == "talk" else 1,
+					"tot": {"disposals": 28 if state == "talk" else 9, "clearances": 2}})
+		"skip":
+			var bits := state.get_slice("=", 1).split("/")
+			var hub = walk.current_scene
+			hub._skip_to = str(bits[1])
+			hub._skip_answers = load("res://scripts/sim/SkipOrders.gd").defaults(gs.club_plan)
+			hub.call("_skip_show", mini(int(bits[0]), gs.skip_questions(hub._skip_to).size()))
+			for i in 24:
+				await walk.process_frame
+
+
+## A season played out, its ladder filled in by hand, our club finishing at `place`.
+static func _ended(gs, place: int) -> void:
+	var codes: Array = gs.season.ladder.keys()
+	codes.sort()
+	codes.erase(gs.my_club)
+	codes.insert(place - 1, gs.my_club)
+	for i in codes.size():
+		var row: Dictionary = gs.season.ladder[codes[i]]
+		var w := clampi(19 - i, 2, 19)
+		row["p"] = 23; row["w"] = w; row["l"] = 23 - w; row["d"] = 0
+		row["pf"] = 2260 - i * 41; row["pa"] = 1700 + i * 37
+	gs.season.recalc_ladder()
+	gs.season.round_index = gs.season.fixture.size()
+	gs.season.finals = {"week": 4, "top": codes.slice(0, 8), "slots": {}, "weeks": [], "premier": codes[0], "runner_up": codes[1], "done": true}
+	gs.postseason_intro_seen = true
+	gs.media_conference = {}
+	gs.week_events = []
+
+
+static func _sacked(gs, how: String) -> void:
+	var arcs = load("res://scripts/sim/CoachArcs.gd")
+	var moves = load("res://scripts/state/ClubMoves.gd")
+	_ended(gs, 17)
+	gs.coach_arcs = arcs.ensure(gs.coach_arcs)
+	var st: Dictionary = gs.coach_arcs
+	var year := int(gs.season_year)
+	st["coach"]["start"] = year - 2
+	for h in st["coach"]["clubs"]:
+		h["from"] = year - 2
+	gs.honour_roll = [{"year": year - 2, "my_club": gs.my_club, "my_record": "13-10-0", "my_finals": "Elimination final", "premier": "GEE"},
+			{"year": year - 1, "my_club": gs.my_club, "my_record": "8-14-1", "premier": "BRL"},
+			{"year": year, "my_club": gs.my_club, "my_record": "3-20-0", "premier": "SYD"}]
+	gs.board["sacked"] = true
+	st["sack"] = {"from": gs.my_club, "year": year, "heir": ""}
+	st["offers"] = moves._jobs_after_sack(gs, st) if how in ["sacked", "sackednew"] else []
+	if how == "sackednew":
+		st["offers"][0] = moves._new_club_offer(gs, "TAS", year, 18)
+	if how in ["sackedover", "retired"]:
+		st["coach"]["reprieves"] = 0
+	if how == "retired":
+		st["coach"]["retired"] = year
+
+
+static func _letter(gs) -> void:
+	var arcs = load("res://scripts/sim/CoachArcs.gd")
+	_ended(gs, 3)
+	gs.coach_arcs = arcs.ensure(gs.coach_arcs)
+	var year := int(gs.season_year)
+	gs.board["history"] = [{"year": year, "met": true, "confidence": 81}]
+	gs.honour_roll = [{"year": year, "my_club": gs.my_club, "my_record": "17-6-0", "my_finals": "Preliminary final", "premier": "SYD"}]
+	load("res://scripts/state/ClubMoves.gd")._rival_letter(gs, gs.coach_arcs)
+
+
+static func _charged(gs, weeks: int, roll: float, appeal: float) -> void:
+	var p: Dictionary = gs.my_list[2]
+	var row := {"side": 0, "id": str(p["id"]), "name": gs.get_node("/root/GameDB").player_display_name(p), "victim_id": "v1",
+			"victim_name": "Victim", "reason": "rough conduct", "outcome": "suspension" if weeks > 0 else "fine",
+			"weeks": weeks, "tribunal_roll": roll, "appeal_roll": appeal, "challenged": false, "appealed": false}
+	gs._process_discipline([{"home": gs.my_club, "away": "MEL" if gs.my_club != "MEL" else "GEE", "reports": [row]}])
+
+
+static func _wrap(gs, league: bool) -> void:
+	var db = gs.get_node("/root/GameDB")
+	gs.season.round_index = gs.season.fixture.size()
+	gs.season.finals = {"done": true, "premier": "GEE", "runner_up": "SYD"}
+	gs.open_offseason()
+	var open: Array = gs.open_trade_offers()
+	if not open.is_empty():
+		gs.decline_trade_offer(int(open[0]))
+	var lines := []
+	var ids := []
+	for e in gs.offseason_log:
+		if str(e.get("kind", "")) in ["ai_trade", "offer_declined"]:
+			lines.append(str(e.get("text", "")))
+			ids.append(((e.get("in", []) as Array) + (e.get("out", []) as Array) + (e.get("take", []) as Array)).filter(func(x): return not str(x).begins_with("pick")))
+	var ins := []
+	for i in 6:
+		var p: Dictionary = gs.my_list[i * 5 + 1]
+		ins.append({"id": str(p["id"]), "name": db.player_display_name(p), "how": ["pick 7", "free agent", "trade", "pick 24", "father-son", "pick 61"][i]})
+	var outs := []
+	var others: Array = gs.season.lists[["SYD", "ESS", "ADE", "WBD"].filter(func(c): return c != gs.my_club)[0]]
+	for i in 5:
+		var p: Dictionary = others[i * 4 + 2]
+		outs.append({"id": str(p["id"]) if i < 2 else "gone_%d" % i, "name": db.player_display_name(p),
+				"how": ["signed with Sydney; compensation pick after pick 12", "trade", "retired", "delisted", "retired, medical panel"][i]})
+	var stars: Array = gs.season.lists["PAD"]
+	gs.fa_lost = [{"id": str(stars[3]["id"]), "name": db.player_display_name(stars[3]), "club": "PAD", "code": "fa_money"},
+			{"id": str(stars[6]["id"]), "name": db.player_display_name(stars[6]), "club": "GCS", "code": "fa_wants_senior_football"}]
+	gs.season_wrap = {"year": gs.season_year, "seen": false, "ins": ins, "outs": outs,
+			"staff": ["Brendon Lade left: assistant coach at Richmond.", "New head of fitness: Darren Burgess."],
+			"trades": lines if league else [], "trade_ids": ids if league else [],
+			"league_coaches": ["Carlton: Josh Fraser replaces Michael Voss as senior coach.", "Essendon: Dean Solomon is the new senior coach."] if league else [],
+			"goal": "Make the finals", "reason": "Our list ranks 9th on paper, and we finished 11th."}
+	gs.almanac = [{"year": gs.season_year - 1, "story_of_the_season": "We won 11 of 23 and finished 11th. More of it follows."}]
+	print("WRAP ", lines.size(), " trades: ", lines.slice(0, 4))
 
 
 static func _report(gs, full: bool) -> void:

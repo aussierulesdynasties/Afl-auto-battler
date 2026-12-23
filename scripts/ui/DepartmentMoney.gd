@@ -2,33 +2,41 @@ class_name DepartmentMoney
 extends RefCounted
 ## The off-season Budget tab (row 193): what our football department may spend and where it
 ## goes, then the three departments, each with a step down and a step up at the two sides of
-## what it costs and does now. What each coach is paid, every club's money, the board's money
-## and the rules stand beside them on a PC, or a tap away. Figures come from ClubMoney and
-## ClubBudget; nothing here works out money or an effect of its own.
+## what it costs and does now. What each coach is paid and every club's money stand beside
+## them on a full PC, or a tap away; the board's money and the rules are always a tap away.
+## Figures come from ClubMoney and ClubBudget; nothing here works out money or an effect of
+## its own.
 
 const Deal := preload("res://scripts/ui/DealParts.gd")
 ## What our money goes on, in the bar's order: [book key, label]. What is left is the headline.
 const PARTS := [["wages", "Coaches"], ["dials", "Departments"], ["tax", "Tax"]]
 ## The department columns of the clubs' table, short enough for a phone.
-const SHORT := {"recruiting": "Recruiting", "development": "Develop", "high_performance": "High perf"}
-## The icon of each department's facts (StakeIcons.OF), in _facts' order.
+const SHORT := {"recruiting": ["Recruiting", "Recruit"], "development": ["Develop"], "high_performance": ["High perf"]}
+## The icon of each department's facts, in _facts' order: StakeIcons.OF, or "range" (RANGE).
 const FACT_ICON := {
-	"recruiting": ["opinion", "other", "other"],
+	"recruiting": ["range", "other", "other", "range"],
 	"development": ["development"],
 	"high_performance": ["legs", "running", "other", "drill"],
 }
+## How far out a read can be: an arrow both ways between two posts, on StakeIcons' grid.
+const RANGE := '<path d="M3 5v14" /> <path d="M21 5v14" /> <path d="M7 12h10" /> <path d="m10 9-3 3 3 3" /> <path d="m14 9 3 3-3 3" />'
+## The department with the least to say: on a PC its column has room for more under it.
+const SHORTEST := "development"
 
 
 ## Fills `body`; `wide` on a PC, `short` on a low one. `hooks` are what its buttons call:
-## "change" with (area, level), "ask" to put it to the board, and "open" with the page a tap
-## opens over this one: "rules", "pitch", "coaches" or "clubs".
+## "change" with (area, level), and "open" with the page a tap opens over this one: "rules",
+## "pitch" (the board), "coaches" or "clubs".
 static func fill(body: VBoxContainer, wide: bool, short: bool, hooks: Dictionary) -> void:
 	var open: Callable = hooks["open"]
 	if not wide:
 		body.add_theme_constant_override("separation", UiKit.GAP)
 		body.add_child(_money(false, open))
 		_note(body)
-		_pitch_row(body, open)
+		var asked := _board(open)
+		if asked != null:
+			body.add_child(asked)
+		body.add_child(_bars_say())
 		for area in ClubBudget.AREA_ORDER:
 			body.add_child(_department(area, hooks["change"], false))
 		body.add_child(_coaches_row(open))
@@ -38,56 +46,65 @@ static func fill(body: VBoxContainer, wide: bool, short: bool, hooks: Dictionary
 	body.add_theme_constant_override("separation", UiKit.Space.CLOSE if short else UiKit.GAP)
 	if short:
 		body.add_child(_money(true, open, true))
-		_notes(body)
-		var three := _departments(hooks["change"], true)
+		_notes(body, true)
+		var three := _departments(hooks["change"], true, [_board(open, true), _coaches_row(open, true), _clubs_row(open, true)])
 		three.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		body.add_child(three)
-		var links := UiKit.hbox(UiKit.GAP)
-		links.name = "BudgetLinks"
-		body.add_child(links)
-		_pitch_row(links, open, true)
-		links.add_child(_coaches_row(open, true))
-		links.add_child(_clubs_row(open, true))
-		for l in links.get_children():
-			(l as Control).size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			if l is UiParts.RowButton:
-				(l as UiParts.RowButton).least = 40.0
-			if l.name == "BudgetPitch":
-				# The board's words are the longest of the three.
-				(l as Control).size_flags_stretch_ratio = 1.5
 		return
-	# A full PC: our money, the departments and the board at the left, wages and the league at the right.
+	# A full PC: our money, the departments with the board under the shortest of them, and the
+	# wages at the left, every club down the right.
 	var across := UiKit.hbox(UiKit.Space.PAD)
 	across.name = "BudgetColumns"
 	across.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	body.add_child(across)
-	var cols := []
-	for share in [2.6, 1.0]:
-		var v := UiKit.vbox(UiKit.GAP)
-		v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		v.size_flags_stretch_ratio = share
-		across.add_child(v)
-		cols.append(v)
-	cols[0].add_child(_money(true, open))
-	_notes(cols[0])
-	cols[0].add_child(_departments(hooks["change"], false))
-	_pitch_panel(cols[0], hooks["ask"])
-	for part in [["Coach wages", "BudgetCoaches", coaches], ["Every club", "BudgetClubs", clubs]]:
-		var p := UiKit.panel(UiKit.PANEL, UiKit.Space.ROOM)
-		p.name = str(part[1])
-		var v := UiKit.vbox(UiKit.Space.TIGHT)
-		p.add_child(v)
-		v.add_child(UiKit.heading(str(part[0]), UiKit.H2))
-		(part[2] as Callable).call(v, true)
-		cols[1].add_child(p)
-	(cols[1].get_child(1) as Control).size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var left := UiKit.vbox(UiKit.GAP)
+	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	left.size_flags_stretch_ratio = 2.6
+	across.add_child(left)
+	left.add_child(_money(true, open))
+	_notes(left)
+	var board := _board(open, false, true)
+	if board != null:
+		board.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var three := _departments(hooks["change"], false, [board])
+	three.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	left.add_child(three)
+	var wages := _panel("BudgetCoaches", "Coach wages", _your_wage(), "WageYours")
+	coaches(wages, true, 3)
+	left.add_child(wages.get_parent())
+	var league := _panel("BudgetClubs", "Every club", "Richest first, same rules for all")
+	clubs(league, true)
+	(league.get_parent() as Control).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	across.add_child(league.get_parent())
+
+
+## A titled panel of the full PC page, with a few words at the title's right (`side`, on a
+## label called `side_name`). Gives back the box its content goes in.
+static func _panel(called: String, title: String, side := "", side_name := "Side") -> VBoxContainer:
+	var p := UiKit.panel(UiKit.PANEL, UiKit.Space.ROOM)
+	p.name = called
+	var v := UiKit.vbox(UiKit.Space.CLOSE)
+	p.add_child(v)
+	var head := UiKit.hbox(UiKit.Space.COLUMN)
+	v.add_child(head)
+	var name := UiKit.heading(title, UiKit.H2)
+	name.autowrap_mode = TextServer.AUTOWRAP_OFF
+	head.add_child(name)
+	if side != "":
+		var l := UiKit.lbl(side, UiKit.SECONDARY, UiKit.TEXT)
+		l.name = side_name
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		head.add_child(l)
+	return v
 
 
 # -- Our money ----------------------------------------------------------------------------
 
 ## Our football money: what is left to spend, the whole of it as a bar with the soft cap
 ## marked, and what each part of the bar is. A tap says where it comes from and the soft
-## cap's rule. `beside` puts it on one line for a PC, `low` sets that line smaller.
+## cap's rule. `beside` puts it on one line for a PC, `low` sets that line lower.
 static func _money(beside: bool, open: Callable, low := false) -> Button:
 	var gs := GameState
 	var year := gs.money_year()
@@ -122,7 +139,7 @@ static func _money(beside: bool, open: Callable, low := false) -> Button:
 			c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		key.add_child(c)
 	if beside:
-		var bar := _bar(book, year)
+		var bar := _bar(book, year, 14.0 if low else 22.0)
 		bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.row.add_child(bar)
@@ -133,8 +150,8 @@ static func _money(beside: bool, open: Callable, low := false) -> Button:
 		b.under(_bar(book, year))
 		b.under(key)
 	b.row.add_child(UiKit.chevron())
-	# What changed this year's money is said, not only behind the tap.
-	for l in [_extra_line(year), _fine_line(year)]:
+	# What changed this year's money is said, not only behind the tap (_notes says it on a low PC).
+	for l in [] if low else [_extra_line(year), _fine_line(year)]:
 		if l != null:
 			b.under(l)
 	NewsFront._ignore_mouse(b.row)
@@ -178,9 +195,9 @@ static func _part_ink(key: String) -> Color:
 	return UiKit.club_ink_second(GameState.my_club) if UiKit.colour_distance(ink, UiKit.BAD) < 2.0 * UiKit.INK_CLASH else ink
 
 
-## The bar: coaches, departments and tax out of what we may spend. Past the soft cap's mark
-## the empty part wears the tax's colour, dark.
-static func _bar(book: Dictionary, year: int) -> Control:
+## The bar, `tall` px high: coaches, departments and tax out of what we may spend. Past the
+## soft cap's mark the empty part wears the tax's colour, dark.
+static func _bar(book: Dictionary, year: int, tall := 22.0) -> Control:
 	var v := UiKit.vbox(UiKit.Space.HAIR)
 	v.name = "BudgetBar"
 	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -189,7 +206,7 @@ static func _bar(book: Dictionary, year: int) -> Control:
 	var cap_at := ClubMoney.SOFT_CAP / most
 	var track := Control.new()
 	track.name = "Track"
-	track.custom_minimum_size = Vector2(120, 22)
+	track.custom_minimum_size = Vector2(120, tall)
 	track.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	v.add_child(track)
 	_piece(track, 0.0, 1.0, UiKit.INK)
@@ -279,19 +296,31 @@ static func _note(body: Container) -> void:
 	body.add_child(UiParts.point(short))
 
 
-## The words over a PC's three departments, side by side: what Standard in all of them costs,
-## and that none can be raised, said once for the three of them.
-static func _notes(body: Container) -> void:
+## The words over a PC's three departments, side by side: on a low one (`short`) what changed
+## this year's money, then what Standard in all of them costs, that none can be raised, said
+## once for the three of them, and what their bars say.
+static func _notes(body: Container, short := false) -> void:
 	var said := UiKit.hbox(UiKit.Space.GUTTER)
+	for l in [_extra_line(GameState.money_year()), _fine_line(GameState.money_year())] if short else []:
+		if l != null:
+			said.add_child(UiParts.point(l, UiKit.BAD if l.name == "BudgetFine" else UiKit.AUTO_COLOUR))
 	_note(said)
 	if _none_can_rise():
 		said.add_child(UiParts.point(_why_not("BudgetWhy", "any of them"), UiKit.BAD))
-	if said.get_child_count() == 0:
-		said.free()
-		return
+	said.add_child(_bars_say())
 	for one in said.get_children():
+		# Each has its share of the line by how much it says.
 		(one as Control).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var words := one as Label if one is Label else one.get_child(-1) as Label
+		(one as Control).size_flags_stretch_ratio = float(words.text.length())
 	body.add_child(said)
+
+
+## How to read the departments' bars, said once on the page.
+static func _bars_say() -> Label:
+	var l := UiKit.lbl("A longer bar is better for us.", UiKit.SECONDARY, UiKit.TEXT)
+	l.name = "BudgetBars"
+	return l
 
 
 ## True when every department that could still go up costs more than we have left.
@@ -356,23 +385,33 @@ static func cap_line(gs, club: String, year: int) -> String:
 
 # -- The three departments ----------------------------------------------------------------
 
-## The three departments side by side on a PC.
-static func _departments(change: Callable, short: bool) -> HBoxContainer:
+## The three departments side by side on a PC. `under` (each may be null) stands under the
+## one with the least to say, in the room the other two leave beside it.
+static func _departments(change: Callable, short: bool, under: Array) -> HBoxContainer:
 	var h := UiKit.hbox(UiKit.GAP)
 	h.name = "BudgetDepartments"
 	# When none of them can go up it is said once over them (_notes).
 	var each := not _none_can_rise()
+	var more := under.filter(func(c): return c != null)
 	for area in ClubBudget.AREA_ORDER:
 		var d := _department(area, change, short, each)
-		d.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		h.add_child(d)
+		var column: Control = d
+		if area == SHORTEST and not more.is_empty():
+			var v := UiKit.vbox(UiKit.Space.CLOSE if short else UiKit.GAP)
+			v.add_child(d)
+			for c in more:
+				v.add_child(c)
+			column = v
+		column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		h.add_child(column)
 	return h
 
 
-## One department as a stepper: in the middle what it costs now and at which level, at its
-## left a step down and at its right a step up, each over its Gain and its Consequence, then
-## a fact a line for what each of the three does. A level with no step on a side leaves that
-## side out. `why`: it says itself that our money can't raise it.
+## One department as a stepper: three columns the eye runs down, with a rule between them. In
+## the middle what it costs now and at which level, at its left a step down and at its right a
+## step up, each over its own Gain and Consequence; then a fact a line for what the department
+## does at each of the three. A level with no step on a side leaves that side out. `why`: it
+## says itself that our money can't raise it.
 static func _department(area: String, change: Callable, short: bool, why := true) -> PanelContainer:
 	var gs := GameState
 	var year := gs.money_year()
@@ -380,7 +419,8 @@ static func _department(area: String, change: Callable, short: bool, why := true
 	var top := ClubBudget.LEVELS.size() - 1
 	var card := UiKit.panel(UiKit.PANEL, UiKit.GAP if short else UiKit.Space.PAD)
 	card.name = "Budget_" + area
-	var v := UiKit.vbox(UiKit.Space.THIN if short else UiKit.Space.SNUG)
+	var between := UiKit.Space.SLIM if short else UiKit.Space.CLOSE
+	var v := UiKit.vbox(between)
 	card.add_child(v)
 	var head := UiKit.hbox(UiKit.GAP)
 	v.add_child(head)
@@ -389,6 +429,8 @@ static func _department(area: String, change: Callable, short: bool, why := true
 	head.add_child(label)
 	head.add_child(Pips.new(level, UiKit.label_ink(), Vector2(16, 10)))
 	var can := gs.can_set_department_budget(area, level + 1)
+	if why and level < top and not can:
+		v.add_child(UiParts.point(_why_not("BudgetWhy_" + area, "it"), UiKit.BAD))
 	var steps := []
 	if level > 0:
 		steps.append(["Down", level - 1])
@@ -396,11 +438,12 @@ static func _department(area: String, change: Callable, short: bool, why := true
 	if level < top:
 		steps.append(["Up", level + 1])
 	# The buttons at the two sides of what we pay now.
-	var row := _columns(v)
+	var row := _columns(v, between)
 	for s in steps:
 		if s[0] == "Now":
 			var plate := UiKit.plate(ClubBudget.money_m(ClubBudget.cost_m(level), year), ClubBudget.level_label(level), false, UiKit.H2)
 			plate.name = "BudgetNow_" + area
+			plate.size_flags_vertical = Control.SIZE_FILL
 			row.add_child(plate)
 			continue
 		var up: bool = s[0] == "Up"
@@ -411,9 +454,9 @@ static func _department(area: String, change: Callable, short: bool, why := true
 		b.pressed.connect(change.bind(area, s[1]))
 		row.add_child(b)
 	# The money each step moves.
-	row = _columns(v)
+	row = _columns(v, between)
 	for s in steps:
-		var cell := UiKit.vbox(UiKit.Space.TUCK)
+		var cell := UiKit.vbox(UiKit.Space.THIN)
 		cell.name = "Money" + str(s[0])
 		if s[0] == "Down":
 			cell.add_child(_mark("Gain", UiKit.GOOD))
@@ -424,20 +467,19 @@ static func _department(area: String, change: Callable, short: bool, why := true
 			cell.add_child(_mark("Consequence", UiKit.BAD))
 			cell.add_child(_value("%s more" % ClubMoney.text(cost, year)))
 			if cost > plain:
-				cell.add_child(UiKit.lbl("%s of it tax" % ClubMoney.text(cost - plain, year), UiKit.SECONDARY, UiKit.BAD, true))
+				cell.add_child(UiKit.lbl("%s is tax" % ClubMoney.text(cost - plain, year), UiKit.SECONDARY, UiKit.BAD, true))
 		row.add_child(cell)
-	if why and level < top and not can:
-		v.add_child(UiParts.point(_why_not("BudgetWhy_" + area, "it"), UiKit.BAD))
 	# What it does, a fact at a time, at each of the levels.
 	row = _columns(v)
 	for s in steps:
-		row.add_child(_mark("", UiKit.TEXT) if s[0] == "Now" else (_mark("Gain", UiKit.GOOD) if s[0] == "Up" else _mark("Consequence", UiKit.BAD)))
-	var facts := UiKit.vbox(UiKit.Space.THIN if short else UiKit.Space.CLOSE)
+		row.add_child(_mark("Now", UiKit.TEXT) if s[0] == "Now" else (_mark("Gain", UiKit.GOOD) if s[0] == "Up" else _mark("Consequence", UiKit.BAD)))
+	var facts := UiKit.vbox(between)
 	facts.name = "BudgetFacts_" + area
+	facts.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	v.add_child(facts)
 	var all := _facts(area)
 	for i in all.size():
-		facts.add_child(_fact(all[i], str(FACT_ICON[area][i]), steps))
+		facts.add_child(_fact(all[i], str(FACT_ICON[area][i]), steps, level, short))
 	if area == "recruiting":
 		var young := UiKit.lbl("Under 50 games: about 1 POT read in %d misses." % ClubBudget.RIVAL_POT_YOUNG_MISS_IN[level], UiKit.SECONDARY, UiKit.TEXT)
 		young.name = "BudgetYoung"
@@ -445,12 +487,31 @@ static func _department(area: String, change: Callable, short: bool, why := true
 	return card
 
 
-## A row of equal columns in `v`.
-static func _columns(v: Container) -> HBoxContainer:
-	var h := UiKit.hbox(UiKit.Space.CLOSE)
-	h.child_entered_tree.connect(func(c: Node): (c as Control).size_flags_horizontal = Control.SIZE_EXPAND_FILL)
+## A row of equal columns in `v`, a rule between each two. `on` is how far the rule runs past
+## the row's foot, to meet the next row's.
+static func _columns(v: Container, on := 0.0) -> Columns:
+	var h := Columns.new()
+	h.on = on
 	v.add_child(h)
 	return h
+
+
+## _columns' row.
+class Columns extends HBoxContainer:
+	## How far the rules run past the foot.
+	var on := 0.0
+
+	func _init() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_theme_constant_override("separation", UiKit.Space.PAD + 1)
+		child_entered_tree.connect(func(c: Node): (c as Control).size_flags_horizontal = Control.SIZE_EXPAND_FILL)
+		sort_children.connect(queue_redraw)
+
+	func _draw() -> void:
+		for i in range(1, get_child_count()):
+			var left := get_child(i - 1) as Control
+			var x := roundf((left.position.x + left.size.x + (get_child(i) as Control).position.x - 1.0) / 2.0)
+			draw_rect(Rect2(x, 0.0, 1.0, size.y + on), UiKit.LINE)
 
 
 ## "Gain" or "Consequence" over what a step brings; it shrinks a little rather than be cut.
@@ -467,59 +528,104 @@ static func _value(words: String) -> Label:
 	return l
 
 
-## One thing a department does: what it is, then how it stands at each step, each over a bar
-## of its size. The level we have now is on a plate.
-static func _fact(fact: Array, icon: String, steps: Array) -> VBoxContainer:
-	var v := UiKit.vbox(UiKit.Space.SLIM)
+## One thing a department does: what it is, then its value at each step over a bar of how
+## good that is for us, `level` being where we are now. Facts share a tall card's spare room.
+static func _fact(fact: Array, icon: String, steps: Array, level: int, short: bool) -> VBoxContainer:
+	var v := UiKit.vbox(UiKit.Space.SLIM if short else UiKit.Space.THIN)
 	v.name = "Fact"
+	v.size_flags_vertical = Control.SIZE_EXPAND | Control.SIZE_SHRINK_BEGIN
 	var head := UiKit.hbox(UiKit.Space.SNUG)
 	v.add_child(head)
-	head.add_child(Deal.icon(icon, 17, UiKit.MUTED))
+	var pic := Deal.icon(icon, 15, UiKit.MUTED)
+	if icon == "range":
+		pic.texture = StakeIcons.draw("range", RANGE, UiKit.px(15), UiKit.MUTED, UiParts.STAKE_STROKE)
+	head.add_child(pic)
 	var what := UiKit.lbl(str(fact[0]), UiKit.SECONDARY, UiKit.TEXT)
 	what.name = "What"
 	what.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(what)
 	var row := _columns(v)
 	for s in steps:
-		var now: bool = s[0] == "Now"
-		var cell := Deal.ShareRow.new(float(fact[2][s[1]]), UiKit.label_ink() if now else UiKit.MUTED)
+		var cell := UiKit.vbox(UiKit.Space.SLIM if short else UiKit.Space.THIN)
 		cell.name = str(s[0])
-		cell.add_theme_constant_override("margin_bottom", UiKit.Space.TIGHT)
-		cell.add_child(_value(str(fact[1][s[1]])))
+		var value := _value(str(fact[1][s[1]]))
+		value.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		cell.add_child(value)
+		cell.add_child(Size.new(float(fact[2][level]), float(fact[2][s[1]])))
 		row.add_child(cell)
 	return v
 
 
+## How good a value is for us, as a bar: what we have now in our ink, with what a step up
+## adds in green at its end, or what a step down takes away as an empty red box. The word for
+## either stands at the head of its column.
+class Size extends Control:
+	## What we have now, 0 to 1.
+	var have := 0.0
+	## What the step makes it.
+	var then := 0.0
+
+	func _init(now: float, step: float) -> void:
+		name = "Size"
+		have = now
+		then = step
+		custom_minimum_size = Vector2(0, 5)
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func _draw() -> void:
+		draw_rect(Rect2(Vector2.ZERO, size), UiKit.INK)
+		var low := roundf(size.x * minf(have, then))
+		var high := roundf(size.x * maxf(have, then))
+		draw_rect(Rect2(0, 0, low, size.y), UiKit.label_ink())
+		if then > have:
+			draw_rect(Rect2(low + 1.0, 0, high - low - 1.0, size.y), UiKit.GOOD)
+		elif then < have:
+			draw_rect(Rect2(low + 1.5, 0.5, high - low - 2.0, size.y - 1.0), UiKit.BAD, false, 1.0)
+
+
 ## What a department does, from the constants ClubBudget.benefit_text() is written from:
-## [what it is, its value at each level, that value's size as a share of the most it can be].
+## [what it is, its value at each level, how good that is for us against the best level].
 static func _facts(area: String) -> Array:
 	var levels := range(ClubBudget.LEVELS.size())
 	if area == "recruiting":
 		return [["Scouts' ranges on prospects",
 				levels.map(func(i): return _against(ClubBudget.SCOUT_UNCERTAINTY[i], "wider", "narrower")),
-				levels.map(func(i): return ClubBudget.SCOUT_UNCERTAINTY[i] / ClubBudget.SCOUT_UNCERTAINTY[0])],
+				_least_best(ClubBudget.SCOUT_UNCERTAINTY)],
 			["About 1 read in 7 misses, by up to",
 				levels.map(func(i): return str(ClubBudget.SCOUT_WORST_MISS[i])),
-				levels.map(func(i): return float(ClubBudget.SCOUT_WORST_MISS[i]) / ClubBudget.SCOUT_WORST_MISS[0])],
+				_least_best(ClubBudget.SCOUT_WORST_MISS)],
 			["Other clubs' POT reads that miss",
-				levels.map(func(i): return "1 in %d, by up to %d" % [ClubBudget.RIVAL_POT_MISS_IN[i], ClubBudget.RIVAL_POT_WORST_MISS[i]]),
-				levels.map(func(i): return float(ClubBudget.RIVAL_POT_MISS_IN[0]) / ClubBudget.RIVAL_POT_MISS_IN[i])]]
+				levels.map(func(i): return "1\u00a0in\u00a0%d" % ClubBudget.RIVAL_POT_MISS_IN[i]),
+				_most_best(ClubBudget.RIVAL_POT_MISS_IN)],
+			["They miss by up to",
+				levels.map(func(i): return str(ClubBudget.RIVAL_POT_WORST_MISS[i])),
+				_least_best(ClubBudget.RIVAL_POT_WORST_MISS)]]
 	if area == "development":
 		return [["Players %d and under develop" % int(ClubBudget.YOUNG_AGE),
 				levels.map(func(i): return _against(ClubBudget.DEVELOPMENT_XP[i], "faster", "slower")),
-				levels.map(func(i): return ClubBudget.DEVELOPMENT_XP[i] / ClubBudget.DEVELOPMENT_XP[-1])]]
+				_most_best(ClubBudget.DEVELOPMENT_XP)]]
 	return [["Legs recover each week",
 			levels.map(func(i): return _against(ClubBudget.RECOVERY[i], "faster", "slower")),
-			levels.map(func(i): return ClubBudget.RECOVERY[i] / ClubBudget.RECOVERY[-1])],
-		["Of a planned peak's full height",
+			_most_best(ClubBudget.RECOVERY)],
+		["How much of its full lift a planned peak reaches",
 			levels.map(func(i): return Conditioning.pct(Conditioning.PEAK_HEIGHT[i])),
-			levels.map(func(i): return Conditioning.PEAK_HEIGHT[i])],
-		["It lands within %d weeks of plan" % Conditioning.PLATEAU,
-			levels.map(func(i): return "every season" if Conditioning.on_time_pct(i) == "" else Conditioning.on_time_pct(i) + " of the time"),
+			_most_best(Conditioning.PEAK_HEIGHT)],
+		["Chance it lands within %d weeks of plan" % Conditioning.PLATEAU,
+			levels.map(func(i): return "every season" if Conditioning.on_time_pct(i) == "" else Conditioning.on_time_pct(i)),
 			levels.map(func(i): return Conditioning.on_time_share(i))],
 		["A game plan's edge (not Balanced)",
 			levels.map(func(i): return _against(ClubBudget.TACTICS_EXEC[i], "more", "less")),
-			levels.map(func(i): return ClubBudget.TACTICS_EXEC[i] / ClubBudget.TACTICS_EXEC[-1])]]
+			_most_best(ClubBudget.TACTICS_EXEC)]]
+
+
+## Each level's figure as a share of Elite's, where the most is the best for us.
+static func _most_best(figures: Array) -> Array:
+	return figures.map(func(x): return float(x) / float(figures[-1]))
+
+
+## The same where the least is the best for us: how far a read can be out.
+static func _least_best(figures: Array) -> Array:
+	return figures.map(func(x): return float(figures[-1]) / float(x))
 
 
 ## A multiplier in words against Standard: "10% faster", "25% wider", "standard".
@@ -559,70 +665,61 @@ class Pips extends Control:
 
 # -- The board's money --------------------------------------------------------------------
 
-## The board as a row that opens its page, or what it said once we have asked. Nothing when
-## there is no asking this year.
-static func _pitch_row(body: Container, open: Callable, low := false) -> void:
+## The board as a row that opens its page (`tall` a panel with its odds drawn), or what it
+## said once we have asked. Null when there is no asking this year.
+static func _board(open: Callable, low := false, tall := false) -> Control:
 	var gs := GameState
 	var year := gs.money_year()
 	var answer := BoardPitch.asked(gs, gs.my_club, year)
 	if not answer.is_empty():
-		body.add_child(_pitch_answer(answer, year))
-		return
+		return _pitch_answer(answer, year)
 	if not gs.can_pitch_board():
-		return
-	var row := _link("Ask the board for %s" % ClubMoney.text(BoardPitch.ASK, year), "%d%% chance of a yes" % gs.board_confidence(), "", low)
+		return null
+	var title := "Ask the board for %s" % ClubMoney.text(BoardPitch.ASK, year)
+	var row: UiParts.RowButton
+	if tall:
+		row = UiParts.RowButton.new()
+		row.dress(Color.TRANSPARENT, UiKit.AUTO_COLOUR, UiKit.Space.PAD)
+		var v := UiKit.vbox(UiKit.GAP)
+		v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		v.alignment = BoxContainer.ALIGNMENT_CENTER
+		row.row.add_child(v)
+		v.add_child(UiKit.heading(title, UiKit.H2))
+		_pitch_odds(v)
+		row.row.add_child(UiKit.chevron())
+		NewsFront._ignore_mouse(row.row)
+		UiKit.feel(row, "soft")
+	else:
+		var odds := "%d%% chance" % gs.board_confidence()
+		row = _link(title, odds if low else odds + " of a yes", "", low)
 	row.name = "BudgetPitch"
 	row.pressed.connect(open.bind("pitch"))
-	body.add_child(row)
+	return row
 
 
 ## A row that opens one of the other pages: what it is, a fact about it and a figure. `low`
 ## sets it on one line, the fact at the right.
-static func _link(title: String, fact: String, figure: String, low: bool) -> Button:
+static func _link(title: String, fact: String, figure: String, low: bool) -> UiParts.RowButton:
 	if not low:
 		return UiParts.link_row(title, fact, figure)
-	return UiParts.link_row(title, "", fact if figure == "" else figure)
-
-
-## The board on a full PC: its page on a panel of its own.
-static func _pitch_panel(body: Container, ask: Callable) -> void:
-	var gs := GameState
-	var answer := BoardPitch.asked(gs, gs.my_club, gs.money_year())
-	if not answer.is_empty():
-		body.add_child(_pitch_answer(answer, gs.money_year()))
-		return
-	if not gs.can_pitch_board():
-		return
-	var p := UiKit.panel(UiKit.PANEL, UiKit.Space.PAD)
-	p.name = "BudgetPitch"
-	body.add_child(p)
-	var h := UiKit.hbox(UiKit.Space.GUTTER)
-	p.add_child(h)
-	var left := UiKit.vbox(UiKit.Space.CLOSE)
-	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	h.add_child(left)
-	left.add_child(UiKit.heading("Ask the board for %s" % ClubMoney.text(BoardPitch.ASK, gs.money_year()), UiKit.H2))
-	_pitch_odds(left)
-	var b := ask_button(ask)
-	left.add_child(b)
-	var right := UiKit.vbox(UiKit.Space.CLOSE)
-	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	right.size_flags_stretch_ratio = 1.9
-	h.add_child(right)
-	_pitch_stakes(right, true)
-	right.add_child(UiKit.lbl("We can ask once, before the National Draft.", UiKit.SECONDARY, UiKit.TEXT))
+	var b := UiParts.link_row(title, "", fact)
+	b.least = 40.0
+	return b
 
 
 ## What the board said, on a strip with its yes or no in the edge.
 static func _pitch_answer(answer: Dictionary, year: int) -> Control:
 	var yes := bool(answer["yes"])
-	var said := "The board said yes. We have %s more for %d. That season's goal is %s." % [ClubMoney.text(BoardPitch.ASK, year), year, _least(str(answer.get("least", "")))] if yes \
+	var goal := _least(str(answer.get("least", "")))
+	var said := "The board said yes: %s more for %d, with a goal %s." % [ClubMoney.text(BoardPitch.ASK, year), year, "of " + goal if goal.begins_with("\"") else goal] if yes \
 			else "The board said no. Its confidence in you fell to %d%%. We can't ask again this off-season." % maxi(0, int(answer["chance"]) - BoardPitch.REFUSED)
-	var card := UiKit.panel(UiKit.PANEL, UiKit.Space.CLOSE)
+	var card := UiKit.panel(UiKit.PANEL, UiKit.GAP)
 	card.name = "BudgetPitch"
 	var l := UiKit.lbl(said, UiKit.SECONDARY, UiKit.TEXT)
 	l.name = "PitchAnswer"
-	card.add_child(UiParts.point(l, Deal.mark(yes)))
+	var p := UiParts.point(l, Deal.mark(yes))
+	p.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	card.add_child(p)
 	return card
 
 
@@ -695,18 +792,28 @@ static func _coaches_row(open: Callable, low := false) -> Button:
 	return row
 
 
+## What we pay you, and the part of it the soft cap doesn't count.
+static func _your_wage() -> String:
+	return "You're paid %s. A fifth of a senior coach's wage sits outside the soft cap." % ClubMoney.text(ClubMoney.YOUR_WAGE, GameState.money_year())
+
+
 ## What each of our coaches is paid, you included, each over a bar of his share of the
-## highest wage, and what one out of contract asks. `tight` puts name and job on one line.
-static func coaches(v: VBoxContainer, tight := false) -> void:
+## highest wage, and what one out of contract asks. `tight` puts name and job on one line;
+## with several to a row (`across`) your own pay is left to the title.
+static func coaches(body: VBoxContainer, tight := false, across := 1) -> void:
 	var gs := GameState
+	var v := GridContainer.new()
+	v.columns = across
+	v.add_theme_constant_override("h_separation", UiKit.Space.GUTTER)
+	v.add_theme_constant_override("v_separation", UiKit.Space.TIGHT)
+	body.add_child(v)
 	var year := gs.money_year()
 	var staff := gs.club_staff(gs.my_club)
 	var ending := gs.expiring_staff()
 	var most := float(ClubMoney.counted(ClubMoney.YOUR_WAGE, "SC"))
 	for job in staff:
 		most = maxf(most, float(int(staff[job].get("wage", 0))))
-	var yours := "You're paid %s. A fifth of a senior coach's wage sits outside the soft cap." % ClubMoney.text(ClubMoney.YOUR_WAGE, year)
-	_wage(v, "Wage_SC", "You", "senior coach", ClubMoney.counted(ClubMoney.YOUR_WAGE, "SC"), most, tight, yours, "WageYours")
+	_wage(v, "Wage_SC", "You", "senior coach", ClubMoney.counted(ClubMoney.YOUR_WAGE, "SC"), most, tight, "" if across > 1 else _your_wage(), "WageYours")
 	for job in Coaches.JOBS:
 		if job == "SC":
 			continue
@@ -719,10 +826,13 @@ static func coaches(v: VBoxContainer, tight := false) -> void:
 
 
 ## One wage: who, what he does and the figure over its bar, with a note under it.
-static func _wage(v: VBoxContainer, called: String, who: String, job: String, wage: int, most: float, tight: bool, note := "", note_name := "") -> void:
+static func _wage(grid: GridContainer, called: String, who: String, job: String, wage: int, most: float, tight: bool, note := "", note_name := "") -> void:
+	var v := UiKit.vbox(UiKit.Space.TIGHT)
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	grid.add_child(v)
 	var r := Deal.ShareRow.new(wage / maxf(1.0, most), UiKit.label_ink())
 	r.name = called
-	r.add_theme_constant_override("margin_bottom", UiKit.Space.THIN if tight else UiKit.Space.CLOSE)
+	r.add_theme_constant_override("margin_bottom", UiKit.Space.SNUG if tight else UiKit.Space.CLOSE)
 	r.add_theme_constant_override("margin_top", 0 if tight else UiKit.Space.THIN)
 	v.add_child(r)
 	var h := UiKit.hbox(UiKit.GAP)
@@ -767,10 +877,11 @@ static func _clubs_row(open: Callable, low := false) -> Button:
 
 
 ## Every club's revenue as a bar and its three departments' levels, richest first, ours
-## marked, in `across` columns.
-static func clubs(v: VBoxContainer, tight := false, across := 1) -> void:
+## marked, in `across` columns. `titled`: the words over them are the title's.
+static func clubs(v: VBoxContainer, titled := false, across := 1) -> void:
 	var all := _richest()
-	v.add_child(UiKit.lbl("Richest first. The same rules for all of us.", UiKit.SECONDARY, UiKit.TEXT))
+	if not titled:
+		v.add_child(UiKit.lbl("Richest first. The same rules for all of us.", UiKit.SECONDARY, UiKit.TEXT))
 	var h := UiKit.hbox(UiKit.Space.SPREAD)
 	h.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	v.add_child(h)
@@ -779,7 +890,7 @@ static func clubs(v: VBoxContainer, tight := false, across := 1) -> void:
 		var part := UiKit.vbox(UiKit.Space.HAIR)
 		part.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		h.add_child(part)
-		_club_rows(part, all.slice(c * per, (c + 1) * per), float(maxi(1, ClubMoney.revenue(GameState, str(all[0])))), tight)
+		_club_rows(part, all.slice(c * per, (c + 1) * per), float(maxi(1, ClubMoney.revenue(GameState, str(all[0])))))
 	var words := PackedStringArray()
 	for i in ClubBudget.LEVELS.size():
 		words.append("%s %s" % [["one", "two", "three", "four"][i], ClubBudget.level_label(i)])
@@ -787,7 +898,7 @@ static func clubs(v: VBoxContainer, tight := false, across := 1) -> void:
 
 
 ## Some of the clubs under one head: name, revenue against `most`, and three levels.
-static func _club_rows(v: VBoxContainer, some: Array, most: float, tight: bool) -> void:
+static func _club_rows(v: VBoxContainer, some: Array, most: float) -> void:
 	var gs := GameState
 	var year := gs.money_year()
 	var col := 56.0
@@ -797,7 +908,7 @@ static func _club_rows(v: VBoxContainer, some: Array, most: float, tight: bool) 
 	first.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(first)
 	for area in ClubBudget.AREA_ORDER:
-		var l := UiKit.fit_line(PackedStringArray([str(SHORT[area])]), UiKit.FINE, UiKit.MUTED)
+		var l := UiKit.fit_line(PackedStringArray(SHORT[area]), UiKit.FINE, UiKit.MUTED)
 		l.size_flags_horizontal = Control.SIZE_FILL
 		l.custom_minimum_size.x = col
 		head.add_child(l)
@@ -822,14 +933,16 @@ static func _club_rows(v: VBoxContainer, some: Array, most: float, tight: bool) 
 		back.add_theme_stylebox_override("panel", sb)
 		rows.add_child(back)
 		var under := Deal.ShareRow.new(ClubMoney.revenue(gs, code) / most, ink)
-		for edge in ["margin_top", "margin_bottom"]:
-			under.add_theme_constant_override(edge, UiKit.Space.HAIR if tight else UiKit.Space.CLOSE)
+		under.add_theme_constant_override("margin_top", UiKit.Space.THIN)
+		under.add_theme_constant_override("margin_bottom", UiKit.Space.CLOSE)
 		back.add_child(under)
 		var row := UiKit.hbox(UiKit.Space.TIGHT)
 		under.add_child(row)
-		var who := UiKit.fit_line(PackedStringArray([GameDB.club_short(code)]), UiKit.SECONDARY, UiKit.club_name_colour(ink), true)
+		var who := UiKit.fit_line(PackedStringArray([GameDB.club_short(code)]), UiKit.SECONDARY, ink, true)
 		row.add_child(who)
 		row.add_child(UiKit.line(ClubMoney.text(ClubMoney.revenue(gs, code), year), UiKit.SECONDARY, UiKit.TEXT, mine))
+		for l in row.get_children():
+			(l as Control).size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		row.add_child(UiKit.spacer(0))
 		for area in ClubBudget.AREA_ORDER:
 			var pips := Pips.new(int(split.get(area, ClubBudget.STANDARD)), ink)

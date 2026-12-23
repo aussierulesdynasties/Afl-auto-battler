@@ -6,7 +6,8 @@ extends Container
 ## before it and past the room are hidden. Emits `paged` whenever the page or
 ## the rows on it change, so a pager line can say "1-14 of 37". A row's meta "air"
 ## is the clear space it wants over it, none at the top of a column; its meta
-## "with_next" keeps it in the column of the row after it, as a heading is.
+## "with_next" keeps it in the column of the row after it, as a heading is, or a few rows that
+## are read together.
 
 ## Emitted when the page or the rows on it change.
 signal paged
@@ -69,11 +70,6 @@ func can_next() -> bool:
 ## True when the page is not the first.
 func can_prev() -> bool:
 	return first > 0
-
-
-## The rows the next page would show, as far as is known: a page's worth.
-func next_count() -> int:
-	return mini(maxi(shown, 1), total - first - shown)
 
 
 ## `force`: the caller has just added the rows the next page shows.
@@ -166,6 +162,7 @@ func _lay() -> void:
 func _place(kids: Array, w: float, cols: int) -> void:
 	var col := 0
 	var y := 0.0
+	var led := false
 	shown = 0
 	for i in range(kids.size()):
 		var c: Control = kids[i]
@@ -174,12 +171,14 @@ func _place(kids: Array, w: float, cols: int) -> void:
 			continue
 		c.size.x = w
 		var h := c.get_combined_minimum_size().y
-		# A row that keeps the next one with it needs room for both.
+		# A row that keeps the next one with it needs room for both: asked where they begin, so
+		# that more of them than a column holds still fill it.
 		var need := h
 		var with := i
-		while with + 1 < kids.size() and (kids[with] as Control).has_meta("with_next"):
+		while not led and with + 1 < kids.size() and (kids[with] as Control).has_meta("with_next"):
 			with += 1
 			need += gap + _air(kids[with]) + (kids[with] as Control).get_combined_minimum_size().y
+		led = c.has_meta("with_next")
 		if y > 0.0 and y + _air(c) + need > size.y:
 			col += 1
 			y = 0.0

@@ -398,22 +398,20 @@ func _draw_ground() -> void:
 		return
 	var goal_y := _ground_y(1.0)
 	var near_y := _ground_y(0.0)
-	# The turf fades into the cover, so the shot has no edge.
+	# The turf runs right across the window and fades into the cover above and below it.
 	var turf_clear := TURF
 	turf_clear.a = 0.0
 	var turf := TURF
 	turf.a = 0.8
+	var from := -_stage.position.x
+	var to := from + get_viewport_rect().size.x
 	var horizon := _ground_y(1.35)
-	var far_l := _x_at(-16.0, 1.35)
-	var far_r := _x_at(16.0, 1.35)
-	var mid_l := _x_at(-9.0, 0.5)
-	var mid_r := _x_at(9.0, 0.5)
 	var mid_y := _ground_y(0.5)
-	_stage.draw_polygon(PackedVector2Array([Vector2(far_l, horizon), Vector2(far_r, horizon),
-			Vector2(mid_r, mid_y), Vector2(mid_l, mid_y)]),
+	_stage.draw_polygon(PackedVector2Array([Vector2(from, horizon), Vector2(to, horizon),
+			Vector2(to, mid_y), Vector2(from, mid_y)]),
 			PackedColorArray([turf_clear, turf_clear, turf, turf]))
-	_stage.draw_polygon(PackedVector2Array([Vector2(mid_l, mid_y), Vector2(mid_r, mid_y),
-			Vector2(w * 0.5 + w * 0.3, near_y), Vector2(w * 0.5 - w * 0.3, near_y)]),
+	_stage.draw_polygon(PackedVector2Array([Vector2(from, mid_y), Vector2(to, mid_y),
+			Vector2(to, near_y), Vector2(from, near_y)]),
 			PackedColorArray([turf, turf, turf_clear, turf_clear]))
 	# The goal line and behind line, then the goal square coming toward you.
 	var line_w := maxf(1.0, w * 0.006)

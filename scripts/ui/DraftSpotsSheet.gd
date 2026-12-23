@@ -16,40 +16,12 @@ extends RefCounted
 ## the draft cannot start, and its two routes are Delist (the Contracts tab) and
 ## Trade (the Trade tab). Once the rule is met, the picks left over pass as before.
 
+const Parts := preload("res://scripts/ui/DraftParts.gd")
 ## The sheet's node name.
 const NAME := "DraftSpots"
 ## The off-season tab the gate's route opens ("" for the screen's own default).
 ## OffseasonScene reads it once on opening and clears it.
 static var route_tab := ""
-
-
-## A place on the list for every one it may hold: those taken when the draft opens, then the
-## open ones in your club's ink.
-class Places extends Control:
-	## How many are taken.
-	var held := 0
-	## How many there are.
-	var cap := 0
-	## The open places' colour.
-	var ink := Color.WHITE
-
-	func _init(is_held: int, the_cap: int, the_ink: Color) -> void:
-		name = "Places"
-		held = is_held
-		cap = maxi(1, the_cap)
-		ink = the_ink
-		custom_minimum_size = Vector2(80, 16)
-		size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		mouse_filter = Control.MOUSE_FILTER_IGNORE
-
-	func _notification(what: int) -> void:
-		if what == NOTIFICATION_RESIZED:
-			queue_redraw()
-
-	func _draw() -> void:
-		var step := size.x / cap
-		for i in cap:
-			draw_rect(Rect2(roundf(i * step), 0, maxf(2.0, floorf(step) - 2.0), size.y), Color(UiKit.TEXT, 0.28) if i < held else ink)
 
 
 ## True when the coach should see the sheet first: a pick of his would pass,
@@ -105,7 +77,7 @@ static func open(host: Control, on_start: Callable) -> Control:
 		(rule if str(line[2]) == "rule" else now).add_child(l if bool(line[1]) else UiParts.point(l))
 		if l.name == &"DraftSpotsCount":
 			var counted := "list" if bool(s.get("by_44", false)) else "held"
-			now.add_child(Places.new(int(s[counted]), int(s["list_cap" if counted == "list" else "cap"]), UiKit.club_vivid(GameState.my_club)))
+			now.add_child(Parts.Places.new(int(s[counted]), int(s["list_cap" if counted == "list" else "cap"]), UiKit.club_vivid(GameState.my_club)))
 			now.add_child(_picks(s))
 	if gate != "":
 		var routes := []

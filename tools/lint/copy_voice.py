@@ -247,7 +247,7 @@ MATCH_NEW = [
     "\"What our calls did\"", "\"Our calls\"", "\"Our side\"", "\"Assistant's pick\"",
     "An even quarter. None of our calls shifted the margin by a point.", "Our tag on %s: %d disposal%s, %d goal%s.",
     "\"Back to our calls\"", "\"Our plan: \"", "\"Our best: %s\"", "\"Why we won\"", "\"Why we lost\"",
-    "\"Our calls by quarter\"", "\"Our week\"", "Finish the match first. Skip to full time jumps ahead.",
+    "\"Our calls by quarter\"", "Finish the match first. Skip to full time jumps ahead.",
 ]
 MATCH_OLD = [
     "a behind a little; it fades", "loose balls - never a guarantee", "can run away with it: the further ahead",
@@ -287,7 +287,7 @@ DRAFT_PASS = {
         "Our scouts' read. Each rating can be out as far as his OVR range.", "\"On our list\"", "\"Our list\"",
         "Every pick shows here, from all %d rival clubs too. The newest come first.", "\"Our pick\"",
         "Our list starts here.", "Take a player from the pool. Tap a position to find the cover we lack.",
-        "Our side so far, against the league", "Our club is highlighted.", "Waiting for our next pick.",
+        "Our side so far, against the league", "Waiting for our next pick.",
         "We're short of %s. Others will fill in.", "Our list is ready. Time for Round 1.",
         "We have passed: no more picks", "Our list is full: %s %s will pass", "We take no more players in this draft.",
         "Each card shows the club's first pick in the %d National Draft.",

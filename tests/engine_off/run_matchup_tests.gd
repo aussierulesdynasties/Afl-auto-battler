@@ -499,6 +499,23 @@ func _test_season_review_scrolls() -> void:
 	await _settle()
 
 
+## Every name written on one of the wrap's cards, with its colour, as the text drawn.
+func _card_ink(card: Node) -> String:
+	var out := ""
+	if card != null:
+		for n in card.find_children("*", "RichTextLabel", true, false):
+			out += (n as RichTextLabel).text + "\n"
+	return out
+
+
+## Whether a wrap card names the club `code` in its own colour, on the line it opens.
+func _card_club(card: Node, code: String) -> bool:
+	var CL = load("res://scripts/ui/ClubLink.gd")
+	var name := str(root.get_node("GameDB").club_short(code))
+	return card.find_children("Club", "Label", true, false).any(func(l: Label) -> bool:
+		return l.text == name and l.get_theme_color("font_color").is_equal_approx(CL.colour(code)))
+
+
 ## The wrap's Trade period (row 176; director 2026-11-12: "no colour coding on
 ## names"): every club in its colours and every player in the ink of the club
 ## he moved to. A fixture: deals forced through the trade log (no valuation),
@@ -548,19 +565,21 @@ func _test_season_wrap_trades() -> void:
 	root.size = Vector2i(390, 844)
 	var hub: Control = await _open_hub()
 	var marked := ""
+	var cards := []
 	for i in range(lines.size()):
-		var row: Node = Hub.wrap_trade(self, i, hub, true)
-		_check(row is RichTextLabel, "Trade line %d is inked: %s" % [i, lines[i]])
-		if row is RichTextLabel:
-			marked += (row as RichTextLabel).text + "\n"
+		var card: Node = Hub.wrap_trade(self, i, hub, true)
+		var inked := _card_ink(card)
+		_check(card != null and NI.plain(card) == str(lines[i]) and inked != "", "Trade %d has its card, its names inked: %s" % [i, lines[i]])
+		marked += inked
+		if card != null:
+			cards.append(card)
 	var ink := func(name: String, col: Color) -> String:
 		return "[color=#%s]%s[/color]" % [col.to_html(false), name.replace(" ", NI.NBSP)]
 	for m in moved:
 		# Exactly his club's name colour: a red club's players are not left white.
 		_check(marked.contains(ink.call(str(m[0]), CL.colour(str(m[1])))), "%s wears %s's colours" % [m[0], m[1]])
 	for code in ["FRE", "WBD", "STK", "ADE"]:
-		var name := str(db.club_name(code))
-		_check(marked.contains(ink.call(name, CL.colour(code))), "%s is in its colours" % name)
+		_check(cards.any(func(c: Node) -> bool: return _card_club(c, code)), "%s is in its colours" % db.club_name(code))
 	hub.queue_free()
 	await _settle()
 
@@ -618,11 +637,10 @@ func _test_season_wrap_shared_name() -> void:
 	var hub: Control = await _open_hub()
 	var moved: Node = Hub.wrap_trade(self, 0, hub, true)
 	var ours: Node = Hub.wrap_trade(self, 1, hub, true)
-	_check(ours is RichTextLabel and (ours as RichTextLabel).text.contains(ink.call(CL.colour("STK"))),
-			"St Kilda's Max King wears St Kilda's colours: %s" % (str((ours as RichTextLabel).text) if ours is RichTextLabel else "no line"))
-	_check(ours is RichTextLabel and (ours as RichTextLabel).text.contains(stk_id), "A tap on his name opens the St Kilda man")
-	_check(moved is RichTextLabel and (moved as RichTextLabel).text.contains(ink.call(CL.colour("FRE"))),
-			"Sydney's Max King wears Fremantle's, the club he moved to: %s" % (str((moved as RichTextLabel).text) if moved is RichTextLabel else "no line"))
+	_check(_card_ink(ours).contains(ink.call(CL.colour("STK"))), "St Kilda's Max King wears St Kilda's colours: %s" % _card_ink(ours))
+	_check(_card_ink(ours).contains(stk_id), "A tap on his name opens the St Kilda man")
+	_check(_card_ink(moved).contains(ink.call(CL.colour("FRE"))),
+			"Sydney's Max King wears Fremantle's, the club he moved to: %s" % _card_ink(moved))
 	hub.queue_free()
 	await _settle()
 	# An older save's wrap: no ids. The lines still show, as they did.
@@ -633,7 +651,7 @@ func _test_season_wrap_shared_name() -> void:
 	hub = await _open_hub()
 	var plain: Node = Hub.wrap_trade(self, 1, hub, true)
 	_check(plain != null and NI.plain(plain) == str(lines[1]), "A wrap saved without ids still shows the line")
-	_check(plain is RichTextLabel and not (plain as RichTextLabel).text.contains(ink.call(CL.colour("STK"))),
+	_check(plain != null and not _card_ink(plain).contains(ink.call(CL.colour("STK"))),
 			"Without ids the shared name is plain, as before")
 	hub.queue_free()
 	await _settle()

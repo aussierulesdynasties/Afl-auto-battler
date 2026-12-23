@@ -52,17 +52,17 @@ class Tab extends Button:
 	## The drawer this tab belongs to.
 	var drawer: BenchDrawer
 
-	## Draws the pill (brighter while open), the word "Bench", and beside it the worst mark on the bench.
+	## Draws the tab (outlined in full while open), the word "Bench", and beside it the worst mark on the bench.
 	func _draw() -> void:
 		var pill := Rect2(0.0, size.y - BenchDrawer.TAB_PILL_H, size.x, BenchDrawer.TAB_PILL_H)
-		draw_style_box(UiKit.ground_tag(Color(PitchView.RING_COLOUR, 0.55 if not drawer.is_open else 0.95)), pill)
+		draw_style_box(UiKit.style(UiKit.KEY, 0, UiKit.RADIUS, UiKit.TEXT if drawer.is_open else UiKit.LINE), pill)
 		var fs := UiKit.px(UiKit.SECONDARY)
 		var word := "Bench"
 		var w := UiKit.BOLD.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 		var mark := drawer.worst_mark()
 		var x := pill.position.x + (pill.size.x - w) * 0.5 - (9.0 if mark != "" else 0.0)
 		var base := pill.position.y + pill.size.y * 0.5 + fs * 0.36
-		draw_string(UiKit.BOLD, Vector2(x, base), word, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, PitchView.RING_COLOUR)
+		draw_string(UiKit.BOLD, Vector2(x, base), word, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UiKit.TEXT)
 		if mark != "":
 			# PlayerMarks.paint puts the badge on a disc's upper right: name the disc
 			# whose badge lands beside the word.
@@ -247,7 +247,7 @@ func rows() -> Array:
 		return out
 	var pr := panel_rect()
 	var col_w := pr.size.x * 0.5
-	var fs := UiKit.px(UiKit.SECONDARY)
+	var fs := UiKit.px(UiKit.BODY)
 	var fine := UiKit.px(UiKit.FINE)
 	for side in range(2):
 		var list: Array = view.director.bench[side]
@@ -266,18 +266,13 @@ func rows() -> Array:
 	return out
 
 
-## His name as it fits: in full, then initial and surname, then the surname.
+## His name as it fits `room` at size `fs`: whole, then each shorter form (UiKit.name_forms), never cut.
 static func _fit_name(full: String, room: float, fs: int) -> String:
-	var tries := [full]
-	var bits := full.split(" ", false)
-	if bits.size() >= 2:
-		var surname := " ".join(bits.slice(1))
-		tries.append("%s. %s" % [bits[0].left(1), surname])
-		tries.append(surname)
-	for t in tries:
-		if UiKit.BOLD.get_string_size(str(t), HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x <= room:
-			return str(t)
-	return str(tries[tries.size() - 1])
+	var forms := UiKit.name_forms(full)
+	for f in forms:
+		if UiKit.BOLD.get_string_size(str(f), HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x <= room:
+			return str(f)
+	return str(forms[forms.size() - 1])
 
 
 ## What his mark means as it fits: the long press's words for a player on the
@@ -297,8 +292,9 @@ static func _cap(s: String) -> String:
 	return s.left(1).to_upper() + s.substr(1) if s != "" else s
 
 
-## Draws the open panel on ci: each club's column under its short name in its ink with a bar of its colours, a
-## line between the columns, then each row's disc, mark, name and (when marked) what the mark means.
+## Draws the open panel on ci: each club's column under its end of a scoreboard (its board colour, its short
+## name painted in white), a line between the columns, then each row's disc, mark, name and (when marked) what
+## the mark means.
 func _draw_panel(ci: CanvasItem) -> void:
 	if not is_open or not has_bench():
 		return
@@ -306,23 +302,16 @@ func _draw_panel(ci: CanvasItem) -> void:
 	# Solid: the discs behind must not show through the names.
 	ci.draw_style_box(UiKit.ground_tag(UiKit.LINE, true), pr)
 	var col_w := pr.size.x * 0.5
-	var fs := UiKit.px(UiKit.SECONDARY)
+	var fs := UiKit.px(UiKit.BODY)
 	var fine := UiKit.px(UiKit.FINE)
 	var codes := [view.home_code, view.away_code]
-	# Each side's column under its club's name in its own ink, a bar of its two
-	# colours beneath: whose bench is whose reads before a name does.
+	var inks := UiKit.club_ink_pair(str(codes[0]), str(codes[1]))
+	var head := UiKit.px(UiKit.BODY)
 	for side in range(2):
-		var x := pr.position.x + col_w * float(side)
-		var head := "%s bench" % GameDB.club_short(str(codes[side]))
-		ci.draw_string(UiKit.BOLD, Vector2(x + PAD, pr.position.y + 20.0), head, HORIZONTAL_ALIGNMENT_LEFT,
-				col_w - PAD * 1.5, fs, UiKit.club_ink(str(codes[side]), UiKit.BG))
-		var cols: Array = GameDB.club_colours(str(codes[side]))
-		var bar := Rect2(x + PAD, pr.position.y + HEAD_H - 4.0, col_w - PAD * 2.0, 3.0)
-		if cols.size() >= 2:
-			ci.draw_rect(Rect2(bar.position, Vector2(bar.size.x * 0.5, bar.size.y)), cols[0])
-			ci.draw_rect(Rect2(bar.position + Vector2(bar.size.x * 0.5, 0.0), Vector2(bar.size.x * 0.5, bar.size.y)), cols[1])
-		elif cols.size() == 1:
-			ci.draw_rect(bar, cols[0])
+		var band := Rect2(pr.position.x + col_w * float(side) + 1.0, pr.position.y + 1.0, col_w - 1.0, HEAD_H - 4.0)
+		ci.draw_rect(band, ScoreBug.deep(inks[side]))
+		ci.draw_string(UiKit.DISPLAY, Vector2(band.position.x + PAD, band.get_center().y + float(head) * 0.34),
+				"%s bench" % GameDB.club_short(str(codes[side])), HORIZONTAL_ALIGNMENT_LEFT, col_w - PAD * 1.5, head, Color.WHITE)
 	ci.draw_line(Vector2(pr.position.x + col_w, pr.position.y + PAD), Vector2(pr.position.x + col_w, pr.end.y - PAD), UiKit.LINE, 1.0)
 	var kits: Array = view._kits
 	for row in rows():

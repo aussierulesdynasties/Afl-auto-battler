@@ -25,6 +25,11 @@ const BOARD_W := 330.0
 const TROPHY := [[104.0, 64.0], [130.0, 68.0]]
 ## The board's moods in order (ClubLife.board_state).
 const MOODS := ["In trouble", "Under pressure", "Stable", "Secure", "Very secure"]
+## The height a phone's screen needs for your season to fit it without scrolling, at the
+## standard text size.
+const SEASON_FITS := 820.0
+## A record's row, and a year's on the honour roll, where three columns share the page.
+const RECORD_ROW := 72.0
 
 ## The page's column: top bar, tabs, the page and its actions.
 var _root: VBoxContainer
@@ -182,10 +187,23 @@ func _full_width() -> float:
 	return maxf(240.0, UiKit.view_width(self) - 28.0)
 
 
-## The width a page has to lay itself out in: beside its scroll bar, and held to one column
-## on a wide screen.
+## The width a page has to lay itself out in: beside its scroll bar where it has one, and
+## held to one column on a wide screen.
 func content_width() -> float:
-	return minf(_full_width() - BAR_GUTTER, PAGE_W)
+	return minf(_full_width() - (BAR_GUTTER if _lane() else 0.0), PAGE_W)
+
+
+## Whether the page on show stands beside a scroll bar: on a wide screen always, so every
+## page keeps the one column; on a phone only a page that runs past its room, so your season
+## and the ladder, which fit, have the phone's whole width.
+func _lane() -> bool:
+	match _view:
+		"season":
+			return wide() or UiKit.text_scale > 1.0 or UiKit.view_height(self) < SEASON_FITS
+		"ladder":
+			# Its clubs, its heads and the finals line.
+			return wide() or (GameState.season.ladder.size() + 2) * LADDER_ROW[0] * UiKit.text_scale > content_height()
+	return true
 
 
 ## A wide screen (a PC).
@@ -231,9 +249,10 @@ func _build() -> void:
 	page.name = "ReviewPage"
 	var sc := UiKit.scroll(page)
 	sc.name = "ReviewScroll"
-	StatsSide.quiet_bar(sc)
 	_root.add_child(sc)
 	_root.move_child(sc, foot.get_index())
+	if _lane():
+		StatsSide.quiet_bar(sc)
 	var part: Control
 	match _view:
 		"ladder":
@@ -261,7 +280,7 @@ func _head(pages: Array) -> Control:
 			(t as Control).size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		return tabs if StatsSide.tighten(tabs, _full_width()) else UiKit.strip(tabs)
 	var room := content_width()
-	var seat := StatsSide.page_head(_finish(room - tabs.get_combined_minimum_size().x - UiKit.Space.SPREAD), tabs, room, BAR_GUTTER)
+	var seat := StatsSide.page_head(_finish(room - StatsSide.tabs_wide(tabs) - UiKit.Space.SPREAD), tabs, room, BAR_GUTTER)
 	seat.name = "ReviewHead"
 	return seat
 
@@ -278,7 +297,7 @@ func _actions(foot: Container) -> void:
 	if GameState.is_sacked():
 		draft_text = "Back"
 	elif not letter.is_empty():
-		draft_text = "Read the letter from %s" % GameDB.club_short(str(letter["code"]))
+		draft_text = "Read the letter from the %s" % GameDB.club_short(str(letter["code"]))
 	var draft_btn := UiKit.btn(draft_text, UiKit.NAME, true)
 	draft_btn.name = "NationalDraft"
 	draft_btn.pressed.connect(_on_intake_draft)
@@ -424,7 +443,7 @@ func _finish(room: float) -> Control:
 	rec.name = "SeasonRecord"
 	var left := room - crest - UiKit.Space.PAD
 	if across:
-		left -= rec.get_combined_minimum_size().x + UiKit.Space.PAD
+		left -= StatsSide.wide(say.call(pts), UiKit.NAME) + UiKit.Space.PAD
 	var pos := GameState.my_position()
 	var words := func(n: int) -> String: return "Finished %s" % _ordinal(n)
 	var fs := UiKit.HEADING_MAX
@@ -473,19 +492,22 @@ func _run(mine: Array, stats: Dictionary, w: float) -> Control:
 	# 2026-11-10): said once, over its games.
 	var what := UiKit.line("Home and away", UiKit.BODY, UiKit.HEAD, true)
 	what.name = "SeasonFactsLabel"
-	var head: BoxContainer = UiKit.hbox(UiKit.GAP)
+	var head := BoxContainer.new()
+	head.add_theme_constant_override("separation", UiKit.GAP)
 	head.add_child(what)
 	var fl := finals_line(stats)
 	if fl != "":
 		var fin := UiKit.line(fl, UiKit.SECONDARY, UiKit.TEXT, true)
 		fin.name = "SeasonFinalsLine"
-		fin.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		fin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		fin.size_flags_vertical = Control.SIZE_SHRINK_END
 		head.add_child(fin)
-		if head.get_combined_minimum_size().x > w:
+		if StatsSide.wide(what.text, UiKit.BODY) + UiKit.GAP + StatsSide.wide(fl, UiKit.SECONDARY) > w:
 			head.vertical = true
 			head.add_theme_constant_override("separation", 0)
+			fin.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		else:
+			fin.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	v.add_child(head)
 	v.add_child(_margin_line("Best win", int(stats["best_margin"]), str(stats["best_code"]), "No wins"))
 	var chart := Run.new(games, wide())
@@ -659,7 +681,9 @@ func _award(title: String, node: String, r: Dictionary, n: int, unit: String, ar
 	if not row.has("club"):
 		row["club"] = GameState.my_club   # your own best and fairest's rows carry no club
 	var side: float = TROPHY[1 if wide() else 0][0 if lead else 1]
-	var b := StatsAwards._honour(self, title, row, n, unit if n == 1 else unit + "s", art, lead, side, said)
+	var columns := 3 if _third() else (2 if wide() else 1)
+	var b := StatsAwards._honour(self, title, row, str(n) if n >= 0 else "", unit if n == 1 else unit + "s", art, lead, side, said,
+			(content_width() - UiKit.Space.WIDE * (columns - 1)) / columns)
 	b.name = node
 	return b
 
@@ -772,6 +796,8 @@ func _replays(year: int) -> Array:
 		return b)
 
 
+## A place getter's row in the program on a wide screen.
+const PLACING_ROW := 36.0
 ## The program's pages, as key and tab title.
 const PROGRAM := [["brownlow", "Brownlow"], ["others", "Other awards"], ["aa", "All-Australian"]]
 
@@ -782,7 +808,7 @@ func _open_awards_program() -> void:
 	var aw: Dictionary = GameState.season_awards
 	if aw.is_empty():
 		return
-	var modal := UiKit.modal_box(self, 900.0 if wide() else 560.0)
+	var modal := UiKit.modal_box(self, PAGE_W if wide() else 560.0)
 	var overlay: Control = modal["overlay"]
 	overlay.name = "AwardsProgramModal"
 	UiKit.close_on_outside_tap(modal)
@@ -794,7 +820,7 @@ func _open_awards_program() -> void:
 	var tabs := UiKit.segmented("ProgramView", PROGRAM, _program_view, func(key: String) -> void:
 		_program_view = key
 		_fill_program(page, aw))
-	StatsSide.tighten(tabs, minf(_full_width(), 900.0) - 56.0)
+	StatsSide.tighten(tabs, _full_width() - 28.0)
 	body.add_child(tabs)
 	body.add_child(page)
 	_fill_program(page, aw)
@@ -814,7 +840,7 @@ func _fill_program(page: Container, aw: Dictionary) -> void:
 			page.add_child(StatsAwards._aa(self, aw.get("all_australian", []), true, 0))
 		"others":
 			var counts := _counts(aw)
-			var columns := 2 if wide() else 1
+			var columns := (3 if UiKit.text_scale < 1.2 else 2) if wide() else 1
 			var row := UiKit.hbox(UiKit.Space.GUTTER)
 			page.add_child(row)
 			for c in range(columns):
@@ -860,8 +886,11 @@ func _count_list(title: String, side: String, art: String, rows: Array, key: Str
 	v.add_child(StatsAwards._race_head(title, side, art))
 	for i in range(rows.size()):
 		var r: Dictionary = rows[i]
-		v.add_child(_placing(r, i + 1, int(r[key]), maxi(1, int(rows[0][key])), i % 2 == 0,
-				"" if bool(r.get("brownlow_eligible", true)) else "ineligible", i == 0))
+		var b := _placing(r, i + 1, int(r[key]), maxi(1, int(rows[0][key])), i % 2 == 0,
+				"" if bool(r.get("brownlow_eligible", true)) else "ineligible", i == 0)
+		if wide() and i > 0:
+			StatsSide.squeeze(b, PLACING_ROW * UiKit.text_scale)
+		v.add_child(b)
 	return v
 
 
@@ -987,6 +1016,7 @@ func _record(title: String, it: Dictionary, unit: String, how: String, band: boo
 	var b := UiParts.RowButton.new()
 	StatsSide.dress(b, club, band, club == GameState.my_club)
 	b.inset(StatsSide.EDGE + UiKit.GAP, UiKit.Space.ROOM, UiKit.Space.CLOSE)
+	b.least = RECORD_ROW if _third() else 0.0
 	b.row.add_theme_constant_override("separation", UiKit.Space.ROOM)
 	if club != "":
 		b.row.add_child(StatsSide.guernsey(club, int(StatsAwards._find(id).get("num", 0)) if id != "" else 0, 36.0))
@@ -1022,12 +1052,16 @@ func _honour_roll() -> Control:
 		return null
 	var v := UiKit.vbox(0)
 	v.name = "HonourRoll"
-	v.add_child(UiKit.section_row("Honour roll", "You finished"))
+	var head := UiKit.section_row("Honour roll", "You finished")
+	# First in its column it has no rule over it, nor the rule's room.
+	(head.get_child(0) as Control).visible = not _third()
+	v.add_child(head)
 	for i in range(GameState.honour_roll.size() - 1, -1, -1):
 		var h: Dictionary = GameState.honour_roll[i]
 		var premier := str(h.get("premier", ""))
 		var row := PanelContainer.new()
 		row.name = "HonourYear_%d" % int(h["year"])
+		row.custom_minimum_size.y = RECORD_ROW * UiKit.text_scale if _third() else 0.0
 		var face := StatsSide.row_style(premier, v.get_child_count() % 2 == 1, premier == GameState.my_club)
 		face.content_margin_left = StatsSide.EDGE + UiKit.GAP
 		face.content_margin_right = UiKit.Space.ROOM
@@ -1060,7 +1094,8 @@ func _honour_roll() -> Control:
 # What it draws
 # ---------------------------------------------------------------------------
 ## A season game by game: a bar up for a win and down for a loss, each as long as its margin,
-## the finals set apart at the end. The margin stands at a bar's end wherever it fits; a wide
+## the finals set apart past a line at the end. Every bar has its margin at its end where
+## the bars are wide enough for all of them; a wide
 ## screen has the other club's guernsey under each.
 class Run extends Control:
 	## The clear space before the finals.
@@ -1124,6 +1159,10 @@ class Run extends Control:
 				return "%s v %s, %s" % [str(g["label"]), GameDB.club_short(str(g["opp"])), how]
 		return ""
 
+	## How wide a game's margin is written.
+	func _wide(g: Dictionary, fs: int) -> float:
+		return UiKit.BOLD.get_string_size(str(absi(int(g["margin"]))), HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+
 	func _draw() -> void:
 		if _games.is_empty():
 			return
@@ -1137,8 +1176,13 @@ class Run extends Control:
 		var foot := CREST + UiKit.Space.TIGHT if not _crests.is_empty() else 0.0
 		var k := (size.y - foot - line * 2.0) / (up + down)
 		var middle := roundf(line + up * k)
+		var said := true
+		for g in _games:
+			said = said and _wide(g, fs) <= _column(0).y - 1.0
 		for i in range(_games.size()):
 			var at := _column(i)
+			if i > 0 and bool(_games[i]["final"]) and not bool(_games[i - 1]["final"]):
+				draw_rect(Rect2(at.x - roundf(APART / 2.0), 0, 1.0, size.y), UiKit.OUTLINE)
 			var m := float(_games[i]["margin"])
 			var wide := maxf(3.0, at.y - (4.0 if at.y >= 20.0 else 2.0))
 			var tall := roundf(absf(m) * k * grown)
@@ -1146,11 +1190,10 @@ class Run extends Control:
 				draw_rect(Rect2(at.x, middle - 2.0, wide, 5.0), UiKit.MUTED)
 				continue
 			draw_rect(Rect2(at.x, middle - tall if m > 0.0 else middle + 1.0, wide, tall), UiKit.GOOD if m > 0.0 else UiKit.BAD)
-			var words := str(int(absf(m)))
-			var room := UiKit.BOLD.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-			if room <= at.y - 1.0:
+			if said:
 				var y := middle - tall - 3.0 if m > 0.0 else middle + tall + line
-				draw_string(UiKit.BOLD, Vector2(roundf(at.x + (wide - room) / 2.0), y), words, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UiKit.TEXT)
+				draw_string(UiKit.BOLD, Vector2(roundf(at.x + (wide - _wide(_games[i], fs)) / 2.0), y), str(int(absf(m))),
+						HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UiKit.TEXT)
 		var last := _column(_games.size() - 1)
 		draw_rect(Rect2(0, middle, last.x + last.y, 1.0), UiKit.TEXT)
 
