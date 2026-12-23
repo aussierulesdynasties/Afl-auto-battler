@@ -30,11 +30,10 @@ extends RefCounted
 ##   a slow man shoved from behind holds the quicker one up;
 ## - a man `fixed` this step (a ruck the ruck contest is moving) gives nothing, and
 ##   whoever runs into him gives it all;
-## - nobody steps round a man he can see coming (gap S-avoidance). A man running
-##   at the point of another's shoulder is hardly held up, but one running almost
-##   dead straight at a man who stands his ground leans on him first, for seconds
-##   the straighter he runs. It never happens before the ball is won at a ball-up
-##   (0 of 60); it will matter once men run through traffic (step D).
+## - nobody steps round anybody here: that is the men's own doing (BrainPlayer._go_round,
+##   gap S-avoidance). A man who does not, his eyes on a loose ball, is hardly held up
+##   at the point of another's shoulder, but running almost dead straight at a man who
+##   stands his ground he leans on him first, for seconds the straighter he runs.
 
 ## A millimetre, the closest two middles are settled to, and the partings tried
 ## in one step before the rest waits for the next. Settings of the arithmetic, not

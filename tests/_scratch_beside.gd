@@ -18,6 +18,8 @@ func _run() -> void:
 	var bp = load("res://scripts/sim/brain/BrainPlayer.gd")
 	var bw = load("res://scripts/sim/brain/BrainWorld.gd")
 	var g = load("res://scripts/sim/brain/BrainGround.gd").named(args[2], d)
+	var from: int = int(OS.get_environment("SEED0")) if OS.get_environment("SEED0") != "" else int(args[3])
+	var many: int = int(OS.get_environment("SEEDS")) if OS.get_environment("SEEDS") != "" else int(args[4])
 	var sides: Array = []
 	for n in 2:
 		var sq = squad.new(gdb.club_name(args[n]), gdb.club_list(args[n]), n == 0, args[n])
@@ -47,9 +49,9 @@ func _run() -> void:
 				var p = mine["player"]
 				mine["player"] = there["player"]
 				there["player"] = p
-	for k in int(args[4]):
+	for k in many:
 		var ms: Array = bp.both_sides(d, sides[0], sides[1], tags)
-		var w = bw.make(d, g, sides[0], sides[1], int(args[3]) + k, ms, null, true)
+		var w = bw.make(d, g, sides[0], sides[1], from + k, ms, null, true)
 		var names: Array = w.men.map(func(m): return str(m["player"].get("real_name", m["player"].get("name", ""))).get_slice(" ", 1))
 		var ids: Array = w.men.map(func(m): return str(m["player"]["id"]))
 		var tagger := -1
@@ -86,7 +88,7 @@ func _run() -> void:
 							got["go_by"] = int(h["i"])
 					"gather":
 						if not got.is_empty():
-							_say(got, int(args[3]) + k, names, "passed on")
+							_say(got, from + k, names, "passed on")
 						var i := int(h["i"])
 						var near := -1
 						for j in 36:
@@ -103,15 +105,15 @@ func _run() -> void:
 							any = minf(any, pos.call(j).distance_to(pos.call(int(got["i"]))))
 					(got["any"] as Array).append(any)
 			if tagger >= 0 and st % 20 == 0 and OS.get_environment("TRACE") == "1":
-				print("CABLE %d %.2f gap %.2f %s" % [int(args[3]) + k, w.now() - w.throw_step * 0.025, cable[-1], ms[tagger].job])
+				print("CABLE %d %.2f gap %.2f %s" % [from + k, w.now() - w.throw_step * 0.025, cable[-1], ms[tagger].job])
 		if not got.is_empty():
-			_say(got, int(args[3]) + k, names, w.over)
+			_say(got, from + k, names, w.over)
 		if tagger >= 0:
 			var at_most: float = cable.max()
-			print("TAGGED %d worst gap %.2f" % [int(args[3]) + k, at_most])
+			print("TAGGED %d worst gap %.2f" % [from + k, at_most])
 		if not w.ok():
-			print("BAD %d %s" % [int(args[3]) + k, str(w.problems)])
-		print("END %d %s %.2f" % [int(args[3]) + k, w.over, w.now() - w.throw_step * 0.025])
+			print("BAD %d %s" % [from + k, str(w.problems)])
+		print("END %d %s %.2f" % [from + k, w.over, w.now() - w.throw_step * 0.025])
 	quit(0)
 
 
