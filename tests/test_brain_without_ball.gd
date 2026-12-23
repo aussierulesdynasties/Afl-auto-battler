@@ -44,6 +44,7 @@ func run() -> void:
 	_t("_test_an_interceptor_makes_more_only_of_what_his_going_brings")
 	_t("_test_a_man_running_to_help_stays_on_the_ground")
 	_t("_test_an_option_stays_near_enough_for_the_handball")
+	_t("_test_two_options_are_not_in_the_one_place")
 	_t("_test_every_man_his_job_at_the_ball_up")
 	_t("_test_the_man_the_tap_is_meant_for_takes_it_on_the_run")
 	_t("_test_every_man_has_the_right_man")
@@ -1133,6 +1134,43 @@ func _test_an_option_stays_near_enough_for_the_handball() -> void:
 				_check(most < maxf(far, float(c[2])) + 0.7 * float(c[3]) + 3.0 and ends <= far + 0.5 and least > 2.0,
 						"%s: he stays near enough to be handballed it: %.1f m at the most, %.1f at the least, %.1f m at the end (a handball goes %.0f)" % [
 						says, most, least, ends, far])
+
+
+## Two men in the one place are one option, not two (DIR-2026-12-13-MIDROLES: "bees to the honey pot"): a metre apart
+## behind the man who has run on with it, they do not both go at the one spot. The one nearer the ball keeps his run and the
+## other finds his own, far enough off him that his man is not on them both: a second on they are not within 2 m of each
+## other for as long as half a second, up to where he would have to bounce it.
+func _test_two_options_are_not_in_the_one_place() -> void:
+	if _d() == null:
+		return
+	for side in [1, -1]:
+		for wide in [1.0, -1.0]:
+			for pace in [0.0, 5.0]:
+				var own := 0 if side == 1 else 18
+				var h := own + _slot_index("C")
+				var near := own + _slot_index("IL")
+				var far := own + _slot_index("IR")
+				var on := Vector2(float(side), 0.0)
+				var w = _choice_world(h, [[h, Vector2.ZERO, 70, 50], [near, on * -14.0, 70, 50], [far, on * -14.5 + Vector2(0.0, wide), 70, 50]])
+				if w == null:
+					return
+				_he_stands(w)
+				w._minds[h].targets[h] = on * 60.0
+				w.men[h]["move"].set_velocity(on * 5.0)
+				w.happen("hitout", 11 if side == 1 else 29)
+				w.happen("gather", h)
+				for i in [near, far]:
+					w.men[i]["move"].set_velocity(on * pace)
+				var now := 0
+				var together := 0
+				while w.over == "" and w.now() < 4.0:
+					w.step()
+					now = now + 1 if w.now() >= 1.0 and w._pos(near).distance_to(w._pos(far)) < 2.0 else 0
+					together = maxi(together, now)
+				var says := "%s, the second man a metre %s, %.0f m/s" % ["home" if side == 1 else "away", "one side" if wide > 0.0 else "the other", pace]
+				print("  %s: %.1f m apart %.1f s on, within 2 m for %.2f s at a time" % [says, w._pos(near).distance_to(w._pos(far)), w.now(), together * 0.025])
+				_check(w.ok() and w.job_of(near) == "support" and w.job_of(far) == "support", "%s: both are helping" % says)
+				_check(together < 20, "%s: two men helping are two options, not one: within 2 m of each other for %.2f s" % [says, together * 0.025])
 
 
 ## The man with the ball stands still with it from here on, whatever he would have done,
