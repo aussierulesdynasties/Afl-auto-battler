@@ -6,9 +6,10 @@ extends RefCounted
 ## Offers rivals have put to you for the pick you are on the clock with come
 ## first, on a page of their own with Accept and No thanks. The other page is
 ## your own deal: the club you are trading with, what you give and get as two
-## boards side by side, their answer in words (never a value) over Make trade,
-## and every pick to add from, a painted plate each under its draft. A PC shows
-## the deal at the left and both clubs' picks at the right.
+## boards side by side, their answer in words (never a value) where it is always
+## in sight (over Make trade on a phone, under the club's name on a PC), and
+## every pick to add from, a painted plate each under its draft. A PC shows the
+## deal at the left and both clubs' picks at the right.
 
 ## The pieces the off-season's trade board is made of.
 const Deal := preload("res://scripts/ui/DealParts.gd")
@@ -57,7 +58,7 @@ static func open(scene: Control, draft: Draft, on_change: Callable) -> Control:
 	sheet._draft = draft
 	sheet._on_change = on_change
 	sheet._club = sheet._first_rival()
-	var box := UiKit.modal_box(scene, WIDE_W if sheet._wide() else PHONE_W, 0.0)
+	var box := UiKit.modal_box(scene, WIDE_W if sheet._wide() else PHONE_W * UiKit.text_scale, 0.0)
 	sheet._overlay = box["overlay"]
 	sheet._overlay.name = "TradeSheet"
 	sheet._body = box["body"]
@@ -111,6 +112,8 @@ func _build() -> void:
 	var rule := UiKit.lbl("Only picks change hands tonight, from this draft and the next two. The draft waits while we deal.",
 			UiKit.SECONDARY, UiKit.MUTED)
 	rule.name = "TradeSheetRule"
+	if wide and UiKit.text_scale > 1.15:   # two lines beside the buttons: a sentence on each
+		rule.text = rule.text.replace("two. The", "two.\nThe")
 	if _choosing:
 		_club_sheet()
 		UiParts.foot(_foot, null, [close], wide)
@@ -132,7 +135,7 @@ func _build() -> void:
 	if wide:
 		var across := UiKit.hbox(UiKit.Space.GUTTER)
 		_body.add_child(across)
-		for part in [["", 1.6], ["mine", 1.0], ["theirs", 1.0]]:
+		for part in [["", 1.6 if UiKit.view_width(_scene) < 1100.0 else 1.5], ["mine", 1.0], ["theirs", 1.0]]:
 			var col := UiKit.vbox(UiKit.Space.PAD)
 			col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			col.size_flags_stretch_ratio = float(part[1])
@@ -142,9 +145,11 @@ func _build() -> void:
 				col.add_child(UiKit.section("Our picks" if str(part[0]) == "mine" else "Their picks"))
 				_picks(col, str(part[0]))
 				continue
+			# Their answer stands under their name, over the boards: however long the deal gets,
+			# it never goes under the sheet's foot.
 			col.add_child(_partner())
-			col.add_child(_boards(_mine, _theirs, _club, true))
 			_answer(col, verdict)
+			col.add_child(_boards(_mine, _theirs, _club, true))
 		UiParts.foot(_foot, rule, [close, go], true)
 		return
 	_body.add_child(_partner())
@@ -243,6 +248,7 @@ func _partner() -> PanelContainer:
 	change.name = "TradeClub"
 	change.custom_minimum_size = Vector2(0, 44)
 	change.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	Parts.lift(change, ground)
 	change.pressed.connect(func():
 		_choosing = true
 		_build())
@@ -275,10 +281,18 @@ func _boards(give: Array, take: Array, club: String, edit: bool) -> BoxContainer
 	var none := ["Nothing yet. Add one of our picks below.", "Nothing yet. Add one of their picks below."]
 	if _wide():   # there they stand beside the deal
 		none = none.map(func(words): return str(words).replace(" below", ""))
-	# Four or five picks a side in a low window: a line each, so the answer stays in view.
-	var low := _wide() and UiKit.view_height(_scene) < 640.0 and maxi(give.size(), take.size()) > 3
+	# Four or five picks a side in a low window, or in large text: a line each, so all are in view.
+	var low := _wide() and maxi(give.size(), take.size()) > 3 \
+			and (UiKit.view_height(_scene) < 640.0 or UiKit.text_scale > 1.15)
 	h.add_child(_board("We give", GameState.my_club, give, "GiveRow_" if edit else "", none[0], low))
 	h.add_child(_board("We get", club, take, "GetRow_" if edit else "", none[1], low))
+	# One width for every plate, so the words beside them start on one line.
+	var plates := h.find_children("Plate", "PanelContainer", true, false)
+	var wide := 0.0
+	for p: Control in plates:
+		wide = maxf(wide, p.get_combined_minimum_size().x)
+	for p: Control in plates:
+		p.custom_minimum_size.x = wide
 	return h
 
 
@@ -314,7 +328,7 @@ func _board(title: String, club: String, ids: Array, prefix: String, none: Strin
 ## A pick on a board: its plate, when it is and whose it was (whose, else when, where it has
 ## one `low` line). With a `prefix` it is a button that takes it out of `ids`.
 func _in_deal(id: String, prefix: String, ids: Array, low: bool) -> Control:
-	var h := UiKit.hbox(UiKit.GAP)
+	var h := UiKit.hbox(UiKit.Space.CLOSE if low else UiKit.GAP)
 	h.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var pk := GameState.pick_asset(id)
 	if pk.is_empty():
@@ -334,7 +348,7 @@ func _in_deal(id: String, prefix: String, ids: Array, low: bool) -> Control:
 			words.add_child(UiKit.fit_line(PackedStringArray(["Tonight"] if tonight else ["%d draft" % int(pk["year"]), "Draft"]),
 					UiKit.BODY, UiKit.TEXT, true))
 		if from_other:
-			words.add_child(_via(pk, UiKit.SECONDARY, UiKit.PANEL_ALT))
+			words.add_child(_from(pk, true))
 	if prefix == "":
 		return h
 	var holder := MarginContainer.new()
@@ -416,7 +430,9 @@ func _picks(into: VBoxContainer, side: String) -> void:
 		into.add_child(UiKit.lbl("%s have no picks left to trade." % GameDB.club_name(code), UiKit.BODY, UiKit.TEXT))
 		return
 	# As many across as "Round 2" has room for under a pick's number.
-	var across := 3 if UiKit.text_scale > 1.15 and UiKit.view_width(_scene) < 1100.0 else 4
+	var w := UiKit.view_width(_scene)
+	var large := UiKit.text_scale > (1.0 if _wide() else 1.15)
+	var across := 3 if (large and w < 1100.0) or (_wide() and w < 900.0) else 4
 	var drafts := {}
 	for pk in picks:
 		(drafts.get_or_add(int(pk["year"]), []) as Array).append(pk)
@@ -468,7 +484,7 @@ func _pick_button(pk: Dictionary, chosen: Array, prefix: String) -> UiParts.RowB
 	under.name = "Caption"
 	var lines: Array = [figure, under]
 	if str(pk["origin"]) != str(pk["owner"]):
-		lines.append(_via(pk, UiKit.FINE, UiKit.PANEL_ALT))
+		lines.append(_from(pk, false))
 	for l in lines:
 		(l as Label).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		(l as Label).mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -494,12 +510,14 @@ static func _figure(pk: Dictionary) -> String:
 	return str(int(pk["spot"])) if _tonight(pk) else str(ROUNDS_SHORT[clampi(int(pk["round"]) - 1, 0, 3)])
 
 
-## Whose pick it was before the club traded for it, in that club's ink on `surface`; its
-## three letters where its name has no room.
-static func _via(pk: Dictionary, fs: int, surface: Color) -> Label:
-	var from := GameDB.club_short(str(pk["origin"]))
-	var l := UiKit.fit_line(PackedStringArray(["via " + from, from, "via " + str(pk["origin"])]), fs,
-			UiKit.club_name_colour(UiKit.club_ink(str(pk["origin"]), surface)))
+## Whose pick it was before the club traded for it, in that club's ink: "via Eagles" in the
+## deal, and the name alone on a pick's own plate, where only some clubs' would have room for
+## more. Its three letters where the name has none.
+static func _from(pk: Dictionary, in_deal: bool) -> Label:
+	var who := GameDB.club_short(str(pk["origin"]))
+	var ways := PackedStringArray(["via " + who, who, "via " + str(pk["origin"])] if in_deal else [who, str(pk["origin"])])
+	var l := UiKit.fit_line(ways, UiKit.SECONDARY if in_deal else UiKit.FINE,
+			UiKit.club_name_colour(UiKit.club_ink(str(pk["origin"]), UiKit.PANEL_ALT)))
 	l.name = "Via"
 	return l
 

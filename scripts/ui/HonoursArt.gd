@@ -22,10 +22,27 @@ const DIR := "res://assets/honours/"
 ## The manifest file listing each honour's picture.
 const MANIFEST := DIR + "honours.json"
 
-## The winner's guernsey in an award's empty frame (frame()), as a share of its height.
+## The guernsey in an award's frame (frame()), as a share of its height.
 const FRAMED := 0.6
 
+## The shadow under a standing piece runs on to its picture's edge and stops there in a
+## straight cut: drawn with this it has faded out before it gets that far. Only the shadow (it
+## is painted pure black) is touched.
+const FADE := """
+shader_type canvas_item;
+void fragment() {
+	vec4 c = texture(TEXTURE, UV);
+	float shadow = 1.0 - step(0.012, max(c.r, max(c.g, c.b)));
+	float keep = smoothstep(0.0, 0.2, min(UV.x, 1.0 - UV.x)) * smoothstep(0.0, 0.05, 1.0 - UV.y);
+	c.a *= mix(1.0, keep, shadow);
+	COLOR = c * COLOR;
+}
+"""
+
 static var _manifest = null
+## The fade's one material, and the tint shader with the same fade, made as first asked for.
+static var _fade_mat: ShaderMaterial
+static var _tint_fade: Shader
 
 
 ## The manifest, read once and kept; empty when the file is missing or not a dictionary.
@@ -81,6 +98,8 @@ static func view(id: String, height: float, club: String, year: int, name: Strin
 	var size := Vector2(round(tex.get_width() * scale), height)
 	art.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	art.material = _tint(e, club)
+	if art.material == null and e.has("base_y"):
+		art.material = _faded()
 	var box: Array = e.get("year_box", [])
 	if year > 0 and box.size() == 4:
 		var year_px := maxi(8, int(float(box[3]) * scale * 0.7))
@@ -106,10 +125,17 @@ static func view(id: String, height: float, club: String, year: int, name: Strin
 	return slot
 
 
-## An award with no picture of its own: an empty frame, `side` px high, where its winner's
-## guernsey hangs (FRAMED).
-static func frame(side: float) -> Control:
-	return Frame.new(side)
+## An award with no picture of its own: a frame, `side` px high, round its winner's guernsey
+## (`hung`, FRAMED of its height). Until he is named a plain dark one keeps the place.
+static func frame(side: float, hung: Control = null) -> Control:
+	var f := Frame.new(side)
+	var g := hung if hung != null else UiKit.colour_marker([Frame.SHADE], roundf(side * FRAMED))
+	if hung == null:
+		g.name = "Waiting"
+	f.add_child(g)
+	g.size = g.custom_minimum_size
+	g.position = ((f.custom_minimum_size - g.size) * 0.5).round()
+	return f
 
 
 ## The tint for a masked honour, or null to show it as drawn.
@@ -122,11 +148,33 @@ static func _tint(e: Dictionary, club: String) -> Material:
 	var u: Dictionary = manifest().get("uniforms", {})
 	var colours := GameDB.club_colours(club)
 	var m := ShaderMaterial.new()
-	m.shader = load(shader_path)
+	m.shader = _tinted_fade(load(shader_path)) if e.has("base_y") else load(shader_path)
 	m.set_shader_parameter(str(u.get("mask", "mask_tex")), load(DIR + mask_png))
 	m.set_shader_parameter(str(u.get("primary", "primary")), colours[0])
 	m.set_shader_parameter(str(u.get("secondary", "secondary")), colours[1])
 	return m
+
+
+## The material a standing piece is drawn with as painted: its shadow fades out at the sides.
+static func _faded() -> ShaderMaterial:
+	if _fade_mat == null:
+		_fade_mat = ShaderMaterial.new()
+		var sh := Shader.new()
+		sh.code = FADE
+		_fade_mat.shader = sh
+	return _fade_mat
+
+
+## The tint shader with FADE's fade on the picture's shadow: the same words with the picture's
+## alpha (`art.a`) faded where it is painted black.
+static func _tinted_fade(tint: Shader) -> Shader:
+	if _tint_fade == null:
+		_tint_fade = Shader.new()
+		_tint_fade.code = tint.code.replace("vec2 m = texture(mask_tex, UV).rg;", """vec2 m = texture(mask_tex, UV).rg;
+	float shadow = 1.0 - step(0.012, max(art.r, max(art.g, art.b)));
+	float keep = smoothstep(0.0, 0.2, min(UV.x, 1.0 - UV.x)) * smoothstep(0.0, 0.05, 1.0 - UV.y);
+	art.a *= mix(1.0, keep, shadow);""")
+	return _tint_fade
 
 
 ## The honour's name in the picture's place: a square of quiet type.

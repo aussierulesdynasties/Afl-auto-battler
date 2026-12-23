@@ -25,6 +25,9 @@ extends RefCounted
 ##   paged              check every paged list: rows out of their column, words cut or set small, room left empty
 ##   bid/<how>          (before open:draft) a rival's bid on our father-son: match, short, nopick or academy
 ##   bidnews/<n>        n bids that touched our club, told at once
+##   bidtold            the last bid of the night told (after bid/short or bid/nopick and open:draft)
+##   part/<key>         the scouting page's part on a small PC at the largest text: list or class
+##   moved              (before open:scouting) both reads of everyone listed were wider when they went on
 ##   meeting            the recruiting panel before the draft
 ##   beat/<k>           our k-th pick read out on the stage (beat/<k>/plain without the drawn scene)
 ##   rookie/<kind>      the Rookie Draft waiting on us, over the hub: "", or youth (a challenge that bars the older)
@@ -98,6 +101,18 @@ static func run(walk: SceneTree, state: String) -> void:
 		"paged": _paged(walk)
 		"bid": await _bid(walk, arg)
 		"bidnews": await _bid_news(walk, int(arg))
+		"bidtold":
+			walk.scene.set("_bids_said", maxi(0, walk.gs.draft.bids.size() - 1))
+			walk.scene.call("_bid_if_due")
+			await _wait(walk, 8)
+		"part":
+			(walk.scene.find_child("ScoutPart_" + arg, true, false) as Button).pressed.emit()
+			await _wait(walk, 8)
+		"moved":
+			for e: Dictionary in walk.gs.scouting_list:
+				for key in ["overall", "potential"]:
+					var was: Array = e["first"][key]
+					e["first"][key] = [int(was[0]) - 3, int(was[1]) + 3]
 		"meeting":
 			walk.scene.call("_show_meeting")
 			await _wait(walk, 8)
@@ -288,7 +303,10 @@ static func _new_career(walk: SceneTree, kind: String) -> void:
 	gs.tutorials = false
 	gs.interview_due = false
 	if kind == "later":
-		print("LATER ", gs.begin_from_history(2030))
+		# The game plays those years live now, for its pre-made histories are of an older save:
+		# one of them restored as an old save is stands at the same club choice.
+		var path: String = load("res://scripts/state/PremadeHistory.gd").path_for(2030, 0)
+		print("LATER ", gs._restore_career(load("res://scripts/state/CareerSave.gd").read_packed(path)), " choosing ", gs.choosing_club())
 		return
 	gs.replay_seed = 4242
 	gs.real_after_draft = not past and kind != "open" and not walk.db.national_draft.is_empty()
@@ -331,8 +349,66 @@ static func _combine(walk: SceneTree, a: PackedStringArray) -> void:
 	await _wait(walk, 6)
 
 
+## Every word on the page against the room it has: a line cut or set small, a word wider than the
+## paragraph it is in (it breaks in the middle), a button's or a search's words cut, and a
+## heading of my own lists with nothing under it.
+static func _words(walk: SceneTree) -> void:
+	var view: Rect2 = walk.root.get_visible_rect()
+	for c in walk.scene.find_children("*", "Control", true, false):
+		if not c.is_visible_in_tree() or not view.intersects(c.get_global_rect()):
+			continue
+		var where := str(walk.scene.get_path_to(c)).right(60)
+		var font: Font = c.get_theme_font("font")
+		var fs: int = c.get_theme_font_size("font_size")
+		if c is Label:
+			if c.text == "":
+				continue
+			if c.get("_small") != null and int(c.get("_small")) > 0:
+				print("SMALL word '%s' set at %d  %s" % [c.text.left(40), int(c.get("_small")), where])
+			if c.autowrap_mode == TextServer.AUTOWRAP_OFF:
+				# A line that trims shows its "..." as soon as it is a hair too long; no allowance there.
+				var need: float = font.get_string_size(c.text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+				var spare := 1.0 if c.text_overrun_behavior == TextServer.OVERRUN_NO_TRIMMING and not c.clip_text else 0.0
+				if need > c.size.x + spare and not "\n" in c.text:
+					print("CUT word '%s' needs %.0f has %.0f  %s" % [c.text.left(40), need, c.size.x, where])
+			else:
+				for word in c.text.replace("\n", " ").split(" ", false):
+					var wide: float = font.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+					if wide > c.size.x + 0.5:
+						print("CUT word '%s' of '%s' needs %.0f has %.0f  %s" % [word, c.text.left(30), wide, c.size.x, where])
+						break
+		elif c is LineEdit:
+			var said: String = c.text if c.text != "" else c.placeholder_text
+			var free: float = c.size.x - c.get_theme_stylebox("normal").get_minimum_size().x
+			var need: float = font.get_string_size(said, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+			if need > free + 0.5:
+				print("CUT search '%s' needs %.0f has %.0f  %s" % [said, need, free, where])
+		elif c is Button and c.text != "":
+			var free: float = c.size.x - c.get_theme_stylebox("normal").get_minimum_size().x
+			if c is OptionButton:
+				free -= c.get_theme_icon("arrow").get_width() + c.get_theme_constant("h_separation")
+			var need: float = font.get_string_size(c.text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+			if need > free + 1.0:
+				print("CUT button '%s' needs %.0f has %.0f  %s" % [c.text.left(40), need, free, where])
+			elif not c is OptionButton and not c.has_meta("tab") and c.size.x - need < 8.0:
+				print("NEAR button '%s' %.0f in %.0f  %s" % [c.text.left(40), need, c.size.x, where])
+	# Figures that share a strip: one with less room than its words need runs into the next.
+	for cells in walk.scene.find_children("Figures", "Container", true, false):
+		for c: Control in cells.get_children():
+			if cells.is_visible_in_tree() and c.size.x < c.get_combined_minimum_size().x - 0.5:
+				print("LAP figures '%s' needs %.0f has %.0f  %s" % [str(c.get_child(1).get("text")), c.get_combined_minimum_size().x,
+						c.size.x, str(walk.scene.get_path_to(cells)).right(60)])
+	for box in walk.scene.find_children("*", "Container", true, false):
+		if not box.has_method("next_page") or not box.is_visible_in_tree():
+			continue
+		var seen: Array = box.rows().filter(func(r): return r.visible)
+		if not seen.is_empty() and seen[-1].has_meta("with_next") and box.first + box.shown < box.total:
+			print("LAP heading %s: '%s' is the last thing on its page" % [box.name, seen[-1].name])
+
+
 ## What the walk's own checks pass over, for these lists clip what they hold.
 static func _paged(walk: SceneTree) -> void:
+	_words(walk)
 	var K = load("res://scripts/ui/UiKit.gd")
 	var wide: bool = walk.root.get_visible_rect().size.x >= 900.0
 	for box in walk.scene.find_children("*", "Container", true, false):
@@ -372,6 +448,18 @@ static func _paged(walk: SceneTree) -> void:
 						print("CUT paged %s: '%s' needs %.0f has %.0f" % [box.name, l.text.left(40), need_w, l.size.x])
 				if l.get("_small") != null and int(l.get("_small")) > 0:
 					print("SMALL paged %s: '%s' set at %d" % [box.name, l.text.left(40), int(l.get("_small"))])
+	# The tables that count their own rows: none may end under its room.
+	for room in walk.scene.find_children("ClassRoom", "Control", true, false) + walk.scene.find_children("CombineRoom", "Control", true, false):
+		if not room.is_visible_in_tree():
+			continue
+		var foot: float = room.get_global_rect().end.y
+		var held := 0
+		for r in room.find_children("*", "Control", true, false):
+			if ["ClassRow_", "Prospect_", "Missed_"].any(func(s): return str(r.name).begins_with(s)):
+				held += 1
+				if r.get_global_rect().end.y > foot + 1.0:
+					print("LAP paged %s: %s ends at %.0f of %.0f" % [room.name, r.name, r.get_global_rect().end.y, foot])
+		print("PAGED %s holds %d rows in %.0f x %.0f" % [room.name, held, room.size.x, room.size.y])
 	if wide and K.text_scale <= 1.0:
 		for sc in walk.scene.find_children("*", "ScrollContainer", true, false):
 			if sc.is_visible_in_tree() and sc.get_v_scroll_bar().visible and sc.get_v_scroll_bar().max_value > sc.get_v_scroll_bar().page + 1.0:
@@ -458,9 +546,8 @@ static func _bid(walk: SceneTree, how: String) -> void:
 	while not d.is_finished() and guard < 300:
 		var on: String = d.current_club()
 		var at: bool = d.pick_index + 1 < d.pick_sequence.size() and str(d.pick_sequence[d.pick_index + 1]) == me
-		if on != me and not d.passed_clubs.has(on) and not d._list_full(on) and not d.passed_clubs.has(me):
-			if (how in ["match", "academy", "nopick"] and at) or (how == "short" and d.pick_index == 1):
-				break
+		if on != me and at and not d.passed_clubs.has(on) and not d._list_full(on) and not d.passed_clubs.has(me):
+			break
 		guard += 1
 		if d.is_user_turn():
 			draft_gd.hold_rivals = true
@@ -478,10 +565,12 @@ static func _bid(walk: SceneTree, how: String) -> void:
 	son["tied_type"] = "NGA" if how == "academy" else "FS"
 	if how != "academy":
 		son["family"] = [{"id": str(gs.my_list[0]["id"]), "relation": "son of"}]
-	if how == "nopick":
-		for i in range(d.pick_index + 1, d.pick_sequence.size()):
-			if str(d.pick_sequence[i]) == me:
-				d.pick_sequence[i] = "CAR"
+	if how in ["nopick", "short"]:   # short: only our last pick is left to pay with
+		var ours: Array = range(d.pick_index + 1, d.pick_sequence.size()).filter(func(i): return str(d.pick_sequence[i]) == me)
+		if how == "short":
+			ours.pop_back()
+		for i in ours:
+			d.pick_sequence[i] = "CAR"
 	draft_gd.ask_bids = true
 	d._ai_pick_made(bidder, son, {})
 	print("BID %s waiting %s: %s plan %s" % [how, d.bid_waiting(), str(d.pending_bid), str(d.match_plan(me, son, int(d.pending_bid.get("pick", 1)) - 1))])
@@ -532,8 +621,9 @@ static func _rookie(walk: SceneTree, kind: String) -> void:
 	gs.finish_intake_draft()
 	if gs.needs_season_wrap():
 		gs.begin_season_from_wrap()
-	if kind == "youth":
+	if kind == "youth":   # one of the eight is too old for it
 		gs.challenge = {"kind": "youth"}
+		load("res://scripts/state/MidseasonDraft.gd").pool(gs)[2]["age"] = 27.0
 	print("ROOKIE waiting ", load("res://scripts/state/RookieList.gd").waiting(gs), " preseason ", gs.preseason_active())
 	await _wait(walk, 2)
 
@@ -545,17 +635,18 @@ static func _spots(walk: SceneTree, how: String) -> void:
 	gs.season.round_index = gs.season.fixture.size()
 	gs.season.finals = {"done": true, "premier": "CAR", "runner_up": "ESS"}
 	gs.open_offseason()
-	var want: int = rl.senior_spots() - {"passing": 2, "gate": 0, "maybe": 4}.get(how, 2)
-	var n := 0
-	while rl.senior_count(gs.my_list) < want and n < 40:
-		var copy: Dictionary = (gs.my_list[n % gs.my_list.size()] as Dictionary).duplicate(true)
-		copy["id"] = "pad_%d" % n
-		copy["rookie_list"] = ""
-		gs.my_list.append(copy)
-		n += 1
 	if how != "maybe":
 		for p in gs.my_list:
 			p["contract_years"] = 3
+	# Padded with men who stay until so few spots are open.
+	var stay: Array = gs.my_list.filter(func(p): return not gs.retiring_now(p) and not rl.is_rookie(p))
+	var want: int = rl.senior_spots() - {"passing": 3, "gate": 1, "maybe": 4}.get(how, 2)
+	var n := 0
+	while int(gs.draft_list_spots()["held"]) < want and n < 40:
+		var copy: Dictionary = (stay[n % stay.size()] as Dictionary).duplicate(true)
+		copy["id"] = "pad_%d" % n
+		gs.my_list.append(copy)
+		n += 1
 	print("SPOTS ", gs.draft_list_spots(), " | ", gs.draft_room_line())
 	load("res://scripts/ui/DraftSpotsSheet.gd").open(walk.scene, func(): pass)
 	await _wait(walk, 8)

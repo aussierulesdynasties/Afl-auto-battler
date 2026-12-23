@@ -3,7 +3,8 @@ extends VBoxContainer
 ## The box score, one design for a played match wherever it opens: at the
 ## breaks, at full time and on Season stats > Fixture (director, 2026-10-08:
 ## not a table of text). Both scores; the worm - the margin across the match
-## with each club's goals and behinds marked on the clock under it; a quarter
+## with each club's goals and behinds marked on the clock under it, or from break
+## to break where the match kept no scoring shots; a quarter
 ## or a goal tapped says what happened; the goalkickers and the best rated,
 ## each a tap from his line; and, where no team stats sit beside it, the key
 ## team numbers head to head. Reads a match result; changes nothing.
@@ -36,7 +37,7 @@ var _scores: Array = []       # [{q, min, side, goal, id, name, set}] in match o
 var _periods := 4
 ## What is picked: a quarter or a score.
 var _pick := {}               # {"q": n} or {"i": event index}; empty = nothing picked
-## The worm chart.
+## The worm chart, or null for a match that kept neither its scoring shots nor its quarters.
 var _worm: Control
 ## The line under the strip that says what the picked quarter or score was.
 var _says: Label
@@ -110,12 +111,21 @@ func _build() -> void:
 		add_child(_col)
 	else:
 		add_child(UiKit.reading_column(_col, READ_W))
-	_col.add_child(_header())
-	_worm = Worm.new()
-	_worm.name = "Worm"
-	_worm.call("setup", self)
-	_col.add_child(_worm)
-	_col.add_child(_quarter_strip())
+	# A PC page writes each club's name and points at the head of its row of quarters; a page of its own gives
+	# the score a line a club over the worm.
+	var joined := compact and show_score
+	if show_score and not joined:
+		_col.add_child(_header())
+	if joined:
+		_col.add_child(_quarter_strip(true))
+	_worm = null
+	if not _scores.is_empty() or not (_res.get("q_goals", []) as Array).is_empty():
+		_worm = Worm.new()
+		_worm.name = "Worm"
+		_worm.call("setup", self)
+		_col.add_child(_worm)
+	if not joined:
+		_col.add_child(_quarter_strip(false))
 	_says = UiKit.lbl("", UiKit.SECONDARY, UiKit.MUTED)
 	_says.name = "WormSays"
 	_says.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -143,11 +153,10 @@ func _inks() -> Array:
 
 
 ## The score, a line a side: the guernsey, the club's name and its points in its ink, its goals and
-## behinds after them. Hidden where the scoreboard beside the page says it already.
+## behinds after them.
 func _header() -> Control:
 	var v := UiKit.vbox(UiKit.Space.TIGHT)
 	v.name = "BoxHeader"
-	v.visible = show_score
 	var names := 0.0
 	for code in _codes:
 		names = maxf(names, UiKit.DISPLAY.get_string_size(GameDB.club_short(code), HORIZONTAL_ALIGNMENT_LEFT, -1,
@@ -160,42 +169,89 @@ func _header() -> Control:
 		nm.custom_minimum_size.x = ceilf(names) + 1.0
 		nm.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		h.add_child(nm)
-		# The score in its club's ink, the same ink as the name beside it, for both clubs
-		# (director A1, 2026-10-14): the guernsey colour for a club like Melbourne is white.
-		var g := int(_res["goals"][side])
-		var b := int(_res["behinds"][side])
-		var fig := UiKit.figure(str(g * 6 + b), UiKit.RATING, _inks()[side])
-		fig.name = "BoxScore_%d" % side
-		fig.custom_minimum_size.x = UiKit.DISPLAY.get_string_size("000", HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.px(UiKit.RATING)).x
-		fig.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		h.add_child(fig)
-		var gb := UiKit.figure("%d.%d" % [g, b], UiKit.HEADING)
+		h.add_child(_points(side, UiKit.RATING))
+		var gb := UiKit.figure("%d.%d" % [int(_res["goals"][side]), int(_res["behinds"][side])], UiKit.HEADING)
 		gb.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		h.add_child(gb)
 		v.add_child(h)
 	return v
 
 
+## A side's points at `fs`, in its club's ink, the same ink as the name beside it, for both clubs (director A1,
+## 2026-10-14): the guernsey colour for a club like Melbourne is white. Room for three figures.
+func _points(side: int, fs: int) -> Label:
+	var fig := UiKit.figure(str(int(_res["goals"][side]) * 6 + int(_res["behinds"][side])), fs, _inks()[side])
+	fig.name = "BoxScore_%d" % side
+	fig.custom_minimum_size.x = UiKit.DISPLAY.get_string_size("000", HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.px(fs)).x
+	fig.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	return fig
+
+
+## The head of the quarter table's rows: each club's guernsey, or with the score (`joined`) its guernsey, its name
+## and its points.
+func _strip_heads(joined: bool, row_h: float) -> Control:
+	var heads := UiKit.vbox(0)
+	heads.name = "BoxHeader" if joined else "StripClubs"
+	heads.alignment = BoxContainer.ALIGNMENT_CENTER
+	heads.add_child(_strip_cell("", false, CELL_H))
+	if joined:
+		heads.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		heads.size_flags_stretch_ratio = HEADS_SHARE
+	for side in [0, 1]:
+		var h := UiKit.hbox(UiKit.GAP)
+		h.custom_minimum_size = Vector2(30, row_h * UiKit.text_scale)
+		h.alignment = BoxContainer.ALIGNMENT_BEGIN if joined else BoxContainer.ALIGNMENT_CENTER
+		var kit := UiKit.club_marker(_codes[side], 26.0 if joined else 22.0)
+		kit.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		h.add_child(kit)
+		if joined:
+			h.name = "BoxHeader_%d" % side
+			var nm := UiKit.fit_line(PackedStringArray([GameDB.club_short(_codes[side]), ""]), UiKit.HEADING,
+					UiKit.club_name_colour(_inks()[side]), true)
+			nm.add_theme_font_override("font", UiKit.DISPLAY)
+			UiKit.shade(nm, UiKit.HEADING)
+			h.add_child(nm)
+			h.add_child(_points(side, UiKit.TITLE))
+		heads.add_child(h)
+	return heads
+
+
 ## The quarter-by-quarter scoreboard, the AFL way: each club's goals and
 ## behinds at every break, running. Each quarter's column is one button;
-## tapping it says that quarter's scores and goalkickers, again clears it.
-func _quarter_strip() -> Control:
+## tapping it says that quarter's scores and goalkickers, again clears it. Its four columns
+## stand from the first bounce, those still to come with their name alone. `joined`: the score at the head of
+## each row.
+func _quarter_strip(joined: bool) -> Control:
 	var h := UiKit.hbox(UiKit.Space.TIGHT)
 	h.name = "QuarterStrip"
-	var marks := UiKit.vbox(0)
-	marks.alignment = BoxContainer.ALIGNMENT_CENTER
-	marks.add_child(_strip_cell("", false))
-	for side in [0, 1]:
-		var m := CenterContainer.new()
-		m.custom_minimum_size = Vector2(30, CELL_H * UiKit.text_scale)
-		m.add_child(UiKit.club_marker(_codes[side], 22.0))
-		marks.add_child(m)
-	h.add_child(marks)
+	var row_h := JOINED_H if joined else CELL_H
+	var tall := (CELL_H + row_h * 2.0) * UiKit.text_scale + UiKit.GAP
+	h.add_child(_strip_heads(joined, row_h))
 	var g := [0, 0]
 	var bh := [0, 0]
 	var qg: Array = _res.get("q_goals", [])
 	var qb: Array = _res.get("q_behinds", [])
-	for i in range(_periods):
+	for i in range(maxi(4, _periods)):
+		var col := UiKit.vbox(0)
+		col.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		col.alignment = BoxContainer.ALIGNMENT_CENTER
+		col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var name_l := _strip_cell(_period(i), false, CELL_H)
+		col.add_child(name_l)
+		if i >= _periods:
+			# Still to be played: its place on the board, and nothing on it.
+			name_l.add_theme_color_override("font_color", UiKit.FAINT)
+			for side in [0, 1]:
+				col.add_child(_strip_cell("", false, row_h))
+			var blank := Panel.new()
+			blank.name = "QuarterToCome_%d" % (i + 1)
+			blank.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			blank.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			blank.custom_minimum_size.y = tall
+			blank.add_theme_stylebox_override("panel", UiKit.style(Color.TRANSPARENT, 0, 4, Color(UiKit.LINE, 0.6)))
+			blank.add_child(col)
+			h.add_child(blank)
+			continue
 		for side in [0, 1]:
 			g[side] += int(qg[i][side])
 			bh[side] += int(qb[i][side])
@@ -203,17 +259,12 @@ func _quarter_strip() -> Control:
 		var b := Button.new()
 		b.name = "BoxQuarter_%d" % (i + 1)
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		b.custom_minimum_size.y = CELL_H * 3.0 * UiKit.text_scale + UiKit.GAP
+		b.custom_minimum_size.y = tall
 		UiKit.set_selected(b, int(_pick.get("q", 0)) == i + 1)
 		UiKit.feel(b, "tick")
-		var col := UiKit.vbox(0)
-		col.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		col.alignment = BoxContainer.ALIGNMENT_CENTER
-		col.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		col.add_child(_strip_cell(_period(i), false))
 		for side in [0, 1]:
 			# The side ahead at the break at full strength, as a scoreboard would.
-			col.add_child(_strip_cell("%d.%d" % [int(g[side]), int(bh[side])], int(pts[side]) >= int(pts[1 - side])))
+			col.add_child(_strip_cell("%d.%d" % [int(g[side]), int(bh[side])], int(pts[side]) >= int(pts[1 - side]), row_h))
 		b.add_child(col)
 		var q := i + 1
 		b.pressed.connect(func(): pick_quarter(q))
@@ -221,17 +272,20 @@ func _quarter_strip() -> Control:
 	return h
 
 
-## The height of one cell in the quarter strip.
+## The height of one cell in the quarter strip, and of a club's row where its score stands at the head of it.
 const CELL_H := 24.0
+const JOINED_H := 30.0
+## The room the names and the score take beside the quarters, against one quarter's.
+const HEADS_SHARE := 2.6
 
 
 ## One centred quarter-strip label that takes no taps: a score (with a ".") in the scoreboard's
 ## face, bright when that side is `ahead`; a quarter's name small.
-func _strip_cell(text: String, ahead: bool) -> Label:
+func _strip_cell(text: String, ahead: bool, tall: float) -> Label:
 	var score := text.contains(".")
 	var l := UiKit.figure(text, UiKit.HEADING, UiKit.TEXT if ahead else UiKit.MUTED) if score \
 			else UiKit.line(text, UiKit.SECONDARY, UiKit.MUTED)
-	l.custom_minimum_size.y = CELL_H * UiKit.text_scale
+	l.custom_minimum_size.y = tall * UiKit.text_scale
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -257,7 +311,8 @@ func _refresh() -> void:
 		for b in strip.get_children():
 			if b is Button:
 				UiKit.set_selected(b, str(b.name) == "BoxQuarter_%d" % int(_pick.get("q", 0)))
-	_worm.queue_redraw()
+	if _worm != null:
+		_worm.queue_redraw()
 	_say()
 
 
@@ -342,7 +397,11 @@ func _fill_players() -> void:
 		col.name = "BoxPlayers_%d" % side
 		col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		# Its first heading needs no rule: the club's own line opens the column.
-		var head := UiKit.club_heading(_codes[side], null, UiKit.NAME, 24.0, _inks()[side])
+		var head := UiKit.club_heading(_codes[side], null, UiKit.NAME, 24.0, _inks()[side], false, false)
+		var club := UiKit.fit_line(PackedStringArray([GameDB.club_name(_codes[side]), GameDB.club_short(_codes[side])]),
+				UiKit.NAME, UiKit.club_name_colour(_inks()[side]), true)
+		club.name = "ClubName"
+		head.add_child(club)
 		col.add_child(head)
 		col.add_child(UiKit.subhead("Goalkickers"))
 		var kickers := rated.filter(func(r): return int(r["stats"].get("goals", 0.0)) > 0)
@@ -386,7 +445,7 @@ func _player_row(r: Dictionary, figure: String, share: float, ink: Color) -> Con
 	b.least = 34.0 if compact else 50.0
 	b.dress(Color.TRANSPARENT, UiKit.AUTO_COLOUR, UiKit.Space.CLOSE)
 	b.inset(UiKit.Space.TIGHT, UiKit.GAP, UiKit.Space.TIGHT)
-	b.row.add_theme_constant_override("separation", UiKit.GAP)
+	b.row.add_theme_constant_override("separation", UiKit.Space.CLOSE if compact else UiKit.GAP)
 	b.row.add_child(UiParts.guernsey(int(r.get("num", 0)), UiKit.readable_ink(ink, UiKit.PANEL_ALT),
 			UiKit.NAME if compact else UiKit.HEADING))
 	var words := UiKit.vbox(0)
@@ -463,6 +522,8 @@ class Worm extends Control:
 	const QUARTER := 30.0
 	## The box score this worm belongs to.
 	var _box: BoxScore
+	## The height of the two lanes of marks together.
+	var _lanes := 2.0 * LANE_H
 	# Emulated touch/mouse deliver one tap twice in a frame; take it once.
 	## The process frame of the last tap taken.
 	var _tap_frame := -1
@@ -471,8 +532,10 @@ class Worm extends Control:
 	func setup(box: BoxScore) -> void:
 		_box = box
 		if box.compact:
-			CHART_H = 76.0
-		custom_minimum_size = Vector2(0, CHART_H + 2.0 * LANE_H + PAD * 2.0)
+			CHART_H = 68.0
+		# No lanes of marks where the match kept none.
+		_lanes = 0.0 if box._scores.is_empty() else 2.0 * LANE_H
+		custom_minimum_size = Vector2(0, CHART_H + _lanes + PAD * 2.0)
 		mouse_filter = Control.MOUSE_FILTER_STOP
 
 	## The minutes the chart covers: every period, or longer when a score came later.
@@ -493,7 +556,44 @@ class Worm extends Control:
 		for s in _box._scores:
 			run[int(s["side"])] += 6 if bool(s["goal"]) else 1
 			most = maxf(most, absf(float(run[0] - run[1])))
+		if _box._scores.is_empty():
+			for m in _breaks():
+				most = maxf(most, absf(float(m)))
 		return most * 1.15
+
+	## The home side's margin at the start and at each break: what the line runs through where the match
+	## kept no scoring shot.
+	func _breaks() -> Array:
+		var out := [0]
+		var qg: Array = _box._res.get("q_goals", [])
+		var qb: Array = _box._res.get("q_behinds", [])
+		for i in range(mini(_box._periods, mini(qg.size(), qb.size()))):
+			out.append(int(out[-1]) + (int(qg[i][0]) - int(qg[i][1])) * 6 + int(qb[i][0]) - int(qb[i][1]))
+		return out
+
+	## The line from one break's margin to the next, in the ink of whoever leads, the ground between it
+	## and level painted in the same ink, thinner.
+	func _from_breaks(col: Array) -> void:
+		var at := _breaks()
+		var mid := _y(0.0)
+		for i in range(1, at.size()):
+			var a := float(at[i - 1])
+			var b := float(at[i])
+			# Where the lead changes hands inside the quarter the line changes ink.
+			var cuts := [0.0, 1.0] if a * b >= 0.0 else [0.0, a / (a - b), 1.0]
+			for k in range(1, cuts.size()):
+				var p0 := Vector2(_x((i - 1 + float(cuts[k - 1])) * QUARTER), _y(lerpf(a, b, float(cuts[k - 1]))))
+				var p1 := Vector2(_x((i - 1 + float(cuts[k])) * QUARTER), _y(lerpf(a, b, float(cuts[k]))))
+				var lead := lerpf(a, b, (float(cuts[k - 1]) + float(cuts[k])) / 2.0)
+				var c: Color = UiKit.MUTED if is_zero_approx(lead) else (col[0] if lead > 0.0 else col[1])
+				if not is_zero_approx(lead):
+					var ground := PackedVector2Array([p0, p1])
+					for foot in [Vector2(p1.x, mid), Vector2(p0.x, mid)]:
+						if not foot.is_equal_approx(p1) and not foot.is_equal_approx(p0):
+							ground.append(foot)
+					if ground.size() > 2:
+						draw_colored_polygon(ground, UiKit.row_wash(c, 0.3))
+				draw_line(p0, p1, c, 2.0, true)
 
 	## The y of a margin: the home lead up, the away lead down.
 	func _y(margin: float) -> float:
@@ -515,12 +615,16 @@ class Worm extends Control:
 		if q_pick > 0:
 			var x0 := _x(float(q_pick - 1) * QUARTER)
 			var x1 := _x(float(q_pick) * QUARTER)
-			draw_rect(Rect2(x0, top, x1 - x0, CHART_H + 2.0 * LANE_H), UiKit.PANEL_ALT)
+			draw_rect(Rect2(x0, top, x1 - x0, CHART_H + _lanes), UiKit.PANEL_ALT)
 		for i in range(1, periods):
 			var x := _x(float(i) * QUARTER)
-			draw_line(Vector2(x, top), Vector2(x, bottom + 2.0 * LANE_H), UiKit.LINE, 1.0)
+			draw_line(Vector2(x, top), Vector2(x, bottom + _lanes), UiKit.LINE, 1.0)
 		var mid := _y(0.0)
 		draw_line(Vector2(PAD, mid), Vector2(size.x - PAD, mid), UiKit.LINE, 1.0)
+		if _box._scores.is_empty():
+			_from_breaks(_box._inks())
+			_sides(top, bottom, _box._inks())
+			return
 		for side in [0, 1]:
 			draw_line(Vector2(PAD, _lane_y(side) + LANE_H / 2.0), Vector2(size.x - PAD, _lane_y(side) + LANE_H / 2.0),
 					Color(UiKit.LINE, 0.5), 1.0)
@@ -558,7 +662,7 @@ class Worm extends Control:
 		var c: Color = UiKit.MUTED if margin == 0 else (col[0] if margin > 0 else col[1])
 		if margin != 0 and b.x > a.x:
 			var mid := _y(0.0)
-			draw_rect(Rect2(a.x, minf(a.y, mid), b.x - a.x, absf(a.y - mid)), Color(c, 0.3))
+			draw_rect(Rect2(a.x, minf(a.y, mid), b.x - a.x, absf(a.y - mid)), UiKit.row_wash(c, 0.3))
 		draw_line(a, b, c, 2.0, true)
 
 	## Whose half is whose, written in the chart's two left corners in each club's ink.
@@ -585,7 +689,7 @@ class Worm extends Control:
 			return
 		_tap_frame = Engine.get_process_frames()
 		# Near the lanes, the closest mark on that side (a fingertip wide).
-		if at.y >= PAD + CHART_H - 4.0:
+		if _lanes > 0.0 and at.y >= PAD + CHART_H - 4.0:
 			var side := 0 if at.y < PAD + CHART_H + LANE_H else 1
 			var best := -1
 			var best_d := 22.0

@@ -48,12 +48,18 @@ const ROW_H_NARROW := 46
 const RANK_W := 26.0
 const TOTAL_W := 28.0
 const GAIN_W := 22.0
-## A man's guernsey on his row: a phone's, and a wide screen's with his number on it.
-const CREST := [22.0, 34.0]
+## A man's guernsey on his row: a phone's, and one with his number on it (a wide screen's,
+## and a phone's rows with the height for it).
+const CREST := [26.0, 34.0]
 ## The bar along a row's foot, as long as his votes are of the leader's.
 const BAR_H := 4.0
-## What a wide screen's board has over and under its rows: its heading and a line.
-const UNDER_BOARD := 74.0
+## What a wide screen's board has over and under its rows: its heading and two lines.
+const UNDER_BOARD := 92.0
+## What a phone's page has round its board's rows, at the standard text size: on your club's
+## count, on a Brownlow round read at a glance, and what a game read out adds to that.
+const PHONE_REST := [190.0, 250.0, 84.0]
+## The most a phone's row takes where its page has the height to spare.
+const ROW_H_ROOMY := 44
 ## A count this wide has two columns: the round at the left, the board at the right.
 const SPLIT_W := 700.0
 ## The left column's share of the width.
@@ -62,6 +68,10 @@ const ROUND_SHARE := 0.4
 const ART_H := [64.0, 190.0]
 ## The honour's art as the count opens: the most it takes.
 const ART_OPEN := 440.0
+## What a wide screen's left column holds beside the art while no game is read out, and the
+## least art worth standing over the round there.
+const ASIDE_REST := 290.0
+const ART_OVER := 200.0
 ## The order stops play in when several come on one read (spec 4.4).
 const STOP_ORDER := ["ineligible", "caught", "leader", "ours"]
 
@@ -559,11 +569,11 @@ func render() -> void:
 			columns.add_child(c[0])
 	_round_heading(at_left)
 	# The last round read stays up under the final count; Skip to the result
-	# shows the final board alone, under its own "Final count". A round read at
-	# a glance shows its board alone: its games are not read out.
-	if not skipped and current() >= glance_rounds():
+	# shows the final board alone, the round's own "Final count" its heading. A round
+	# read at a glance shows its board alone: its games are not read out.
+	if _game_up():
 		_latest_game(at_left)
-	_board_section(at_right, at_left, "Final count" if done() or skipped else "Leaderboard")
+	_board_section(at_right, at_left, "" if skipped else ("Final count" if done() else "Leaderboard"))
 	var now := {}
 	for r in AwardsCount.board(steps, rounds, matches, order):
 		now[str(r["id"])] = int(r["total"])
@@ -585,10 +595,14 @@ static func card(id: String, head: String, sub: String, lines: Array, area: Vect
 	var t := UiKit.heading(head, UiKit.HEADING_MAX)
 	t.name = "CountTitle"
 	words.add_child(t)
-	words.add_child(_words(sub, UiKit.TEXT, UiKit.NAME, true))
+	var said := [_words(sub, UiKit.TEXT, UiKit.NAME, true)]
 	for line in lines:
 		var l := _words(str(line), UiKit.TEXT, UiKit.NAME)
 		l.name = "CountOpening"
+		said.append(l)
+	for l in said:
+		StatsSide.balance(l, (area.x - UiKit.Space.APART) / 2.0 if split else area.x, UiKit.NAME,
+				Control.SIZE_SHRINK_BEGIN if split else Control.SIZE_SHRINK_CENTER)
 		words.add_child(l)
 	if not split:
 		for l in words.get_children():
@@ -638,14 +652,21 @@ func _round_heading(v: Container) -> void:
 			var m: Dictionary = (st["matches"] as Array)[0]
 			parts.append("v %s" % GameDB.club_name(str(m["away"])))
 		small = " · ".join(parts)
-	var row := UiKit.hbox(UiKit.Space.PAD)
+	# With no game read out a wide screen's column has the height to stand the honour over
+	# its round, large.
+	var over := room - ASIDE_REST * UiKit.text_scale if split and not _game_up() else 0.0
+	var stood := over >= ART_OVER
+	var row: BoxContainer = UiKit.vbox(UiKit.Space.CLOSE) if stood else UiKit.hbox(UiKit.Space.PAD)
 	v.add_child(row)
 	var side: float = ART_H[1 if split else 0]
-	if split and room > 0.0:
+	if stood:
+		side = minf(over, ART_OPEN)
+	elif split and room > 0.0:
 		side = clampf(room * 0.3, 96.0, side)
 	var pic := HonoursArt.view(art, side, GameState.my_club, 0, title)
 	pic.name = "CountArt"
 	pic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	pic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	row.add_child(pic)
 	var words := UiKit.vbox(0)
 	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -662,6 +683,9 @@ func _round_heading(v: Container) -> void:
 	s.name = "CountRoundLine"
 	if kind == "bf" or split:
 		words.add_child(s)
+	if stood:
+		for l in [head, h, s]:
+			(l as Label).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var track := Track.new(steps.size(), rounds, part, steps.size() - glance_rounds() if kind == "votes" else 0)
 	v.add_child(track)
 	if s.get_parent() == null:
@@ -745,8 +769,9 @@ func _vote(vote: Array, fs: int) -> Control:
 	return one
 
 
-## The board's head: its heading, and over it, while the count is being read, the stop
-## line's one slot. The slot holds its place between reads, so the board under it never jumps.
+## The board's head: its heading (none where "": the page has said it), and over it, while the
+## count is being read, the stop line's one slot. The slot holds its place between reads, so the
+## board under it never jumps.
 func _board_head(box: Container, heading: String) -> void:
 	var stack := MarginContainer.new()
 	stack.name = "CountHead"
@@ -755,8 +780,9 @@ func _board_head(box: Container, heading: String) -> void:
 	var row := UiKit.hbox(UiKit.Space.CLOSE)
 	row.size_flags_vertical = Control.SIZE_SHRINK_END
 	stack.add_child(row)
-	var h := UiKit.heading(heading, UiKit.HEADING)
-	h.name = "CountBoardHeading"
+	var h: Control = UiKit.spacer(0) if heading == "" else UiKit.heading(heading, UiKit.HEADING)
+	if heading != "":
+		h.name = "CountBoardHeading"
 	h.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(h)
 	# What the figures are, at the end of their columns.
@@ -894,6 +920,7 @@ func _board_section(v: Container, aside: Container, heading: String) -> void:
 			var more := _words("%d more on %d %s." % [level, next, "vote" if next == 1 else "votes"],
 					UiKit.TEXT, UiKit.SECONDARY)
 			more.name = "CountMore"
+			box.add_child(_gap(UiKit.Space.CLOSE))
 			box.add_child(more)
 	if kind != "votes":
 		return
@@ -908,7 +935,7 @@ func _board_section(v: Container, aside: Container, heading: String) -> void:
 	for r in rows:
 		if str(r["club"]) == GameState.my_club:
 			under.add_child(_gap(UiKit.GAP))
-			under.add_child(_words("Your leading vote-getter", UiKit.TEXT, UiKit.SECONDARY, true))
+			under.add_child(_words("Our leading vote-getter", UiKit.TEXT, UiKit.BODY if _split() else UiKit.SECONDARY, true))
 			var row := _row(r, false, most)
 			row.name = "CountRowMine"
 			under.add_child(row)
@@ -953,8 +980,12 @@ func _row(r: Dictionary, band: bool, most: int) -> Control:
 	rank.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	rank.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	h.add_child(rank)
-	if kind == "votes" or split:
-		h.add_child(StatsSide.guernsey(club, _num(id) if split else 0, minf(CREST[1 if split else 0], _row_h() - BAR_H - UiKit.Space.TIGHT)))
+	# On your club's count every guernsey is yours: it is there for his number, where a row has
+	# the height to read it.
+	var numbered: bool = split or (kind == "bf" and _row_h() - BAR_H - UiKit.Space.TIGHT >= CREST[1])
+	if kind == "votes" or numbered:
+		h.add_child(StatsSide.guernsey(club, _num(id) if numbered else 0,
+				minf(CREST[1 if numbered else 0], _row_h() - BAR_H - UiKit.Space.CLOSE)))
 	var full := GameState.award_name({"id": id})
 	var says := PackedStringArray([full])
 	var last := full.get_slice(" ", full.get_slice_count(" ") - 1)
@@ -1001,8 +1032,8 @@ func _row(r: Dictionary, band: bool, most: int) -> Control:
 	total.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	h.add_child(total)
 	var gain := UiKit.line("+%d" % int(r["last"]) if int(r["last"]) > 0 and not skipped else "",
-			UiKit.SECONDARY, UiKit.TEXT, true)
-	gain.name = "Gain"
+			UiKit.BODY if split or _row_h() >= ROW_H_ROOMY else UiKit.SECONDARY, UiKit.TEXT, true)
+	gain.name = "Latest"
 	gain.custom_minimum_size.x = ceilf(GAIN_W * UiKit.text_scale)
 	gain.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	gain.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -1028,7 +1059,7 @@ func _ours_line(box: Control) -> void:
 	var parts := []
 	for o in ours:
 		parts.append("%s %d" % [_name(str(o[0])), int(o[1])])
-	var l := _words("Ours: " + ", ".join(parts), StatsSide.mine_ink(), UiKit.SECONDARY, true)
+	var l := _words("Ours: " + ", ".join(parts), StatsSide.mine_ink(), UiKit.BODY if _split() else UiKit.SECONDARY, true)
 	l.name = "CountOurs"
 	box.add_child(_gap(4))
 	box.add_child(l)
@@ -1077,14 +1108,28 @@ func _ineligible_in_lists(id: String) -> bool:
 	return q is Dictionary and bool((q as Dictionary).get("brownlow_ineligible", false))
 
 
-## A board row's height, grown with the coach's text size; on a wide screen a share of the
-## height the board has, up to ROW_H_WIDE.
+## A board row's height, grown with the coach's text size: a share of the height the board
+## has, up to ROW_H_WIDE on a wide screen and ROW_H_ROOMY on a phone. It is the same from round
+## to round, so the board never jumps, until the run home's games need the room.
 func _row_h() -> float:
 	var h := ROW_H_NARROW if kind == "votes" and _narrow() else ROW_H
 	var tall := ceilf(float(h) * UiKit.text_scale)
-	if _split() and room > 0.0:
-		tall = clampf(floorf((room - UNDER_BOARD * UiKit.text_scale) / BOARD_ROWS), tall, ROW_H_WIDE * UiKit.text_scale)
-	return tall
+	if room <= 0.0:
+		return tall
+	if _split():
+		return clampf(floorf((room - UNDER_BOARD * UiKit.text_scale) / BOARD_ROWS), tall, ROW_H_WIDE * UiKit.text_scale)
+	var rest: float = PHONE_REST[0]
+	var men := BOARD_ROWS
+	if kind == "votes":
+		# Your best man takes a row of his own under the Brownlow's board.
+		men += 1
+		rest = PHONE_REST[1] + (PHONE_REST[2] if _game_up() else 0.0)
+	return clampf(floorf((room - rest * UiKit.text_scale) / men), tall, maxf(tall, ROW_H_ROOMY * UiKit.text_scale))
+
+
+## Whether the page shows the game just read: never at a glance, nor after Skip to the result.
+func _game_up() -> bool:
+	return not skipped and current() >= glance_rounds()
 
 
 ## The count's width.

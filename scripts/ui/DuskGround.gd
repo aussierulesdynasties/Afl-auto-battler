@@ -9,10 +9,11 @@ extends RefCounted
 
 ## The ground `height` tall (a phone's own inset at the top comes on top of that), its goal posts
 ## padded in `ink`, a club's colour. `sign` is what the board says, the game's name when it is "";
-## `line` is painted on a hoarding on the fence, none when it is ""; `back`, when given, puts the
-## Back arrow at the top left and is what it calls.
-static func hang(height: float, ink: Color, sign := "", line := "", back := Callable()) -> Ground:
-	return Ground.new().setup(height, ink, sign, line, back)
+## `line` is painted on a hoarding on the fence, none when it is "" (`shorter` instead where it is too
+## long for the room between the posts); `back`, when given, puts the Back arrow at the top left and is
+## what it calls.
+static func hang(height: float, ink: Color, sign := "", line := "", back := Callable(), shorter := "") -> Ground:
+	return Ground.new().setup(height, ink, sign, line, back, shorter)
 
 
 ## The picture. It fits itself to the size it is given; a wide window sees more of the place: the
@@ -38,8 +39,12 @@ class Ground extends Control:
 	var _wide := false
 	## How far the goal posts stand from the middle.
 	var _out := 0.0
+	## The Back arrow at the top left (null without one).
+	var _arrow: Control
+	## What the hoarding may say, the longest first.
+	var _lines := PackedStringArray()
 
-	func setup(height: float, ink: Color, sign: String, line: String, back: Callable) -> Ground:
+	func setup(height: float, ink: Color, sign: String, line: String, back: Callable, shorter := "") -> Ground:
 		name = "DuskGround"
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 		size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -50,16 +55,17 @@ class Ground extends Control:
 		board.name = "Logo" if sign == "" else "Sign"
 		add_child(board)
 		if line != "":
+			_lines = PackedStringArray([line] if shorter == "" else [line, shorter])
 			hoarding = _paint_hoarding(line)
 			add_child(hoarding)
 		if back.is_valid():
-			var arrow := UiKit.top_bar("", true, Control.new(), back)
+			_arrow = UiKit.top_bar("", true, Control.new(), back)
 			# The bar's own rule belongs under a title, and the board has that.
-			var rule := arrow.find_child("TopBarRule", true, false) as Control
+			var rule := _arrow.find_child("TopBarRule", true, false) as Control
 			if rule != null:
 				rule.hide()
-			arrow.position = Vector2(UiKit.Space.COLUMN + ScreenLayout.safe_insets().x, _inset + UiKit.Space.PAD)
-			add_child(arrow)
+			_arrow.position = Vector2(UiKit.Space.COLUMN + ScreenLayout.safe_insets().x, _inset + UiKit.Space.PAD)
+			add_child(_arrow)
 		resized.connect(_fit)
 		return self
 
@@ -89,14 +95,24 @@ class Ground extends Control:
 		var room := hor - top - (46.0 if hor - _inset > 170.0 else 34.0)
 		board.fit(size.x * 0.46 if _wide else size.x - 74.0, room, 4 if _wide else 3)
 		board.position = Vector2(roundf((size.x - board.size.x) / 2.0), roundf(top + maxf(0.0, room - board.size.y) * 0.45))
+		# The posts never stand across the Back arrow.
+		var most := size.x / 2.0 - (_arrow.position.x + 45.0 if _arrow != null else 10.0)
 		if hoarding != null:
-			var need := hoarding.get_combined_minimum_size()
-			hoarding.size = Vector2(maxf(230.0 if _wide else 190.0, need.x + 32.0), need.y)
+			# Between the posts' padding: the longest line that fits there, with less paint round it where
+			# that is what it takes.
+			var between := 2.0 * (most - 10.0)
+			for words in _lines:
+				hoarding.text = words
+				if hoarding.get_minimum_size().x + 14.0 <= between:
+					break
+			var need := hoarding.get_minimum_size()
+			hoarding.size = Vector2(maxf(need.x + 14.0, minf(between, maxf(230.0 if _wide else 190.0, need.x + 32.0))), need.y)
 			hoarding.position = Vector2(roundf((size.x - hoarding.size.x) / 2.0), roundf(hor + 5.0 - hoarding.size.y))
-		# The posts stand clear of the board, and of a hoarding wider than it.
+		# They stand clear of the board, and of a hoarding wider than it.
 		_out = board.size.x / 2.0 + (24.0 if _wide else 14.0)
 		if hoarding != null:
 			_out = maxf(_out, hoarding.size.x / 2.0 + 14.0)
+		_out = minf(_out, most)
 		queue_redraw()
 
 	func _draw() -> void:

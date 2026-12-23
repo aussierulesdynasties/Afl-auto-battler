@@ -51,7 +51,7 @@ static func row_surfaces(code: String) -> Array:
 		out.append(b)
 		out.append(b.lerp(UiKit.TEXT, 0.06))
 		if code == GameState.my_club:
-			out.append(b.lerp(UiKit.club_ink(code), MINE))
+			out.append(b.blend(UiKit.row_wash(UiKit.club_ink(code), MINE)))
 	return out
 
 
@@ -79,7 +79,7 @@ static func row_style(club: String, band := false, mine := false) -> StyleBoxFla
 	flat.border_width_left = EDGE
 	flat.border_color = UiKit.club_ink(club)
 	if mine:
-		flat.bg_color = Color(UiKit.club_ink(club), MINE)
+		flat.bg_color = UiKit.row_wash(UiKit.club_ink(club), MINE)
 	return flat
 
 
@@ -100,7 +100,7 @@ static func dress(b: Button, club: String, band := false, mine := false) -> void
 static func wash(b: Button, club: String) -> void:
 	for s in [["normal", 0.0], ["hover", 0.05], ["pressed", 0.12], ["hover_pressed", 0.12]]:
 		var sb := (b.get_theme_stylebox(str(s[0])) as StyleBoxFlat).duplicate() as StyleBoxFlat
-		sb.bg_color = Color(UiKit.club_ink(club), MINE).blend(Color(UiKit.TEXT, float(s[1])))
+		sb.bg_color = UiKit.row_wash(UiKit.club_ink(club), MINE).blend(Color(UiKit.TEXT, float(s[1])))
 		b.add_theme_stylebox_override(str(s[0]), sb)
 
 
@@ -258,6 +258,53 @@ static func wide(text: String, fs: int) -> float:
 	return UiKit.BOLD.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.px(fs)).x
 
 
+## The least width that sets `text` whole on no more than two lines at a type size.
+static func two_lines(text: String, fs: int) -> float:
+	var all := text.split(" ", false)
+	var least := wide(text, fs)
+	for i in range(1, all.size()):
+		least = minf(least, maxf(wide(" ".join(all.slice(0, i)), fs), wide(" ".join(all.slice(i)), fs)))
+	return ceilf(least)
+
+
+## Words that need more than one row in `room` px, at type size `fs`, set so that none stands
+## alone on the last: the label is made as narrow as keeps it on the same rows, and held at
+## that side of its column (`to`).
+static func balance(l: Label, room: float, fs: int, to := Control.SIZE_SHRINK_BEGIN) -> void:
+	l.custom_minimum_size.x = 0.0
+	l.size_flags_horizontal = Control.SIZE_FILL
+	var font := l.get_theme_font("font")
+	var px := UiKit.px(fs)
+	var deep := func(w: float) -> float:
+		return font.get_multiline_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, w, px).y
+	var rows: float = deep.call(room)
+	if room <= 0.0 or rows < font.get_height(px) * 1.5:
+		return
+	var least := room * 0.5
+	var most := room
+	while most - least > 2.0:
+		var mid := (least + most) * 0.5
+		if float(deep.call(mid)) > rows:
+			least = mid
+		else:
+			most = mid
+	l.custom_minimum_size.x = minf(room, ceilf(most) + 2.0)
+	l.size_flags_horizontal = to
+
+
+## How tall `text` stands wrapped at `w` px, known before it is on show.
+static func wrapped_tall(text: String, w: float, fs: int, bold := false) -> float:
+	var font: Font = UiKit.BOLD if bold else UiKit.FONT
+	var one := font.get_height(UiKit.px(fs))
+	var lines := maxi(1, roundi(font.get_multiline_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, w, UiKit.px(fs)).y / one))
+	return lines * (ceilf(one) + UiKit.LINE_AIR) - UiKit.LINE_AIR
+
+
+## A figure's width in the painted cut.
+static func figure_wide(figure: String, fs: int) -> float:
+	return UiKit.DISPLAY.get_string_size(figure, HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.px(fs)).x
+
+
 ## Facts on as few lines as fit `room` px: a line ends between two of them, so no fact is
 ## split and no dot is left hanging.
 static func facts(bits: PackedStringArray, fs: int, room: float) -> String:
@@ -296,11 +343,33 @@ static func page_head(stand: Control, tabs: Control, room: float, gutter: float)
 	head.add_child(stand)
 	head.add_child(tabs)
 	seat.add_child(head)
-	if head.get_combined_minimum_size().x > room:
-		head.vertical = true
-		head.add_theme_constant_override("separation", UiKit.GAP)
 	head.custom_minimum_size.x = room
+	measured(head, func() -> void:
+		var need := stand.get_combined_minimum_size().x + tabs.get_combined_minimum_size().x + UiKit.Space.SPREAD
+		if need > room:
+			head.vertical = true
+			head.add_theme_constant_override("separation", UiKit.GAP))
 	return seat
+
+
+## Runs `fn` once `part` has joined the page, where its type has its true size: before that
+## a control measures its words at the default one. A part joins as it is added, so this
+## runs before anything is drawn.
+static func measured(part: Control, fn: Callable) -> void:
+	if part.is_node_ready():
+		fn.call()
+	else:
+		part.ready.connect(fn, CONNECT_ONE_SHOT)
+
+
+## The width of a row of tabs (UiKit.segmented) before it joins the page: its words and
+## their padding.
+static func tabs_wide(tabs: BoxContainer) -> float:
+	var w := float(tabs.get_theme_constant("separation") * maxi(0, tabs.get_child_count() - 1))
+	for t in tabs.get_children():
+		var sb := (t as Button).get_theme_stylebox("normal")
+		w += wide((t as Button).text, UiKit.BODY) + sb.content_margin_left + sb.content_margin_right
+	return w
 
 
 ## A row of tabs that has to share `room` px (a phone): when their words and the kit's

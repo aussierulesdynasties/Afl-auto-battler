@@ -2,6 +2,7 @@
 ## in one place. See tests/screens/screen.gd.
 
 const S := preload("res://tests/screens/screen.gd")
+const NameInk := preload("res://scripts/ui/NameInk.gd")
 
 
 ## Sim to Round 1, and Go on the sheet that asks first (when Confirm before
@@ -105,6 +106,14 @@ static func meet_all_lines(t: SceneTree, under: Node = null, hidden := false) ->
 	return S.find(t, "MeetAllLines", under, hidden)
 
 
+## A phone shows the lines one at a time under tabs: taps the tab of `line` ("MID" ...) where
+## the page has them. "" when the line is on the page.
+static func show_line(t: SceneTree, line: String, under: Node = null) -> String:
+	if S.find(t, "MeetTab_" + line, under) == null:
+		return ""
+	return await S.tap(t, "MeetTab_" + line, under)
+
+
 ## A player's row: the tap that opens his meeting, his tick, what he said.
 static func meet_tap(t: SceneTree, pid: String, under: Node = null, hidden := false) -> Control:
 	return S.find(t, "MeetTap_" + pid, under, hidden)
@@ -148,13 +157,25 @@ static func meet_profile_open(t: SceneTree, under: Node = null, hidden := false)
 	return S.find(t, "MeetProfileOpen", under, hidden)
 
 
-## His stat focus: the grid, a focus on it ("contested_ball" ...), the rated line.
+## His stat focus: every choice, one of them ("contested_ball" ...) with its words and the group
+## it stands in ("RatedOn" the stats his position is rated on, "OtherStats" the rest), and the
+## line over the rated ones.
 static func meet_focus_grid(t: SceneTree, under: Node = null, hidden := false) -> Control:
 	return S.find(t, "MeetFocus", under, hidden)
 
 
 static func meet_focus(t: SceneTree, key: String, under: Node = null, hidden := false) -> Control:
 	return S.find(t, "MeetFocus_" + key, under, hidden)
+
+
+static func meet_focus_words(t: SceneTree, key: String, under: Node = null, hidden := false) -> Label:
+	var b := meet_focus(t, key, under, hidden)
+	return b.find_child("Words", true, false) as Label if b != null else null
+
+
+static func meet_focus_group(t: SceneTree, key: String, under: Node = null, hidden := false) -> String:
+	var b := meet_focus(t, key, under, hidden)
+	return str(b.get_parent().name) if b != null else ""
 
 
 static func meet_focus_rated(t: SceneTree, under: Node = null) -> Control:
@@ -227,8 +248,58 @@ static func drill_picker(t: SceneTree, under: Node = null, hidden := false) -> C
 	return S.find(t, "DrillPicker", under, hidden)
 
 
+## A phone has the picker in a sheet the week's drilling row opens; a PC has it on the page.
+## "" once the picker is showing.
+static func open_drills(t: SceneTree, under: Node = null) -> String:
+	if S.find(t, "DrillPicker", under) != null:
+		return ""
+	return await S.tap(t, "DrillOpen", under)
+
+
+## Closes the picker's sheet where it stands in one.
+static func close_drills(t: SceneTree, under: Node = null) -> String:
+	if S.find(t, "DrillDone", under) == null:
+		return ""
+	return await S.tap(t, "DrillDone", under)
+
+
 static func drill(t: SceneTree, key: String, under: Node = null, hidden := false) -> Control:
 	return S.find(t, "Drill_" + key, under, hidden)
+
+
+## What a plan's button says, a line for each thing: the plan, how well the side knows it, and
+## where the drilling set has it by Round 1 when that moves it ("Rd 1: 50% to high").
+static func drill_words(t: SceneTree, key: String, under: Node = null, hidden := false) -> String:
+	var b := drill(t, key, under, hidden)
+	if b == null:
+		return ""
+	var out := [_says(b, "Plan"), _says(b, "Now")]
+	var to := _says(b, "To")
+	if to != "":
+		var share := _says(b, "Share")
+		out.append("Rd 1: " + (share + " " if share != "" else "") + to)
+	return "\n".join(PackedStringArray(out))
+
+
+## The words of the label called `name` under `b` that a coach can see, "" without one.
+static func _says(b: Control, name: String) -> String:
+	var l := b.find_child(name, true, false) as Label
+	return l.text if l != null and l.is_visible_in_tree() else ""
+
+
+## The first line of a plan's button that is cut: wider than its place, or over the button's
+## edge. "" when every line is whole.
+static func drill_cut(t: SceneTree, key: String, under: Node = null, hidden := false) -> String:
+	var b := drill(t, key, under, hidden)
+	if b == null:
+		return "no Drill_" + key
+	for l: Label in b.find_children("*", "Label", true, false):
+		if not l.is_visible_in_tree() or l.text == "":
+			continue
+		var wide := l.get_theme_font("font").get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, l.get_theme_font_size("font_size")).x
+		if wide > l.size.x + 0.5 or not b.get_global_rect().grow(0.5).encloses(l.get_global_rect()):
+			return "%s: %.0f wide in %s, the button %s" % [l.text, wide, str(l.get_global_rect()), str(b.get_global_rect())]
+	return ""
 
 
 static func drill_tabs(t: SceneTree, under: Node = null, hidden := false) -> Control:
@@ -241,6 +312,20 @@ static func drill_for(t: SceneTree, group: String, under: Node = null, hidden :=
 
 static func drill_split(t: SceneTree, under: Node = null, hidden := false) -> Control:
 	return S.find(t, "DrillSplit", under, hidden)
+
+
+## What the picker says of who drills what: the line under the tabs, then "Forwards: Win Contest."
+## for every group in the table a split puts under it.
+static func drill_split_says(t: SceneTree, under: Node = null, hidden := false) -> String:
+	var l := drill_split(t, under, hidden) as Label
+	var out := l.text if l != null else ""
+	var table := S.find(t, "DrillGroups", under, hidden)
+	if table == null:
+		return out
+	for i in range(0, table.get_child_count() - 1, 2):
+		for group in (table.get_child(i + 1) as Label).text.split(", "):
+			out += " %s: %s." % [group, (table.get_child(i) as Label).text]
+	return out
 
 
 # --- The practice match ------------------------------------------------------
@@ -359,7 +444,7 @@ static func papers_result(t: SceneTree, under: Node = null, hidden := false) -> 
 
 
 ## The papers' tipped ladder: the ladder, its columns, a row (0 = top), every
-## row, a club's blurb.
+## row, a club's blurb and the words it shows.
 static func papers_ladder(t: SceneTree, under: Node = null, hidden := false) -> Control:
 	return S.find(t, "PapersLadder", under, hidden)
 
@@ -377,7 +462,7 @@ static func papers_rows(t: SceneTree, under: Node = null, hidden := false) -> Ar
 	var out := []
 	if from == null:
 		return out
-	for c in from.find_children("PapersRow_*", "HBoxContainer", true, false):
+	for c in from.find_children("PapersRow_*", "BoxContainer", true, false):
 		if hidden or (not c.is_queued_for_deletion() and (c as Control).is_visible_in_tree()):
 			out.append(c)
 	return out
@@ -385,6 +470,19 @@ static func papers_rows(t: SceneTree, under: Node = null, hidden := false) -> Ar
 
 static func papers_blurb(t: SceneTree, i: int, under: Node = null, hidden := false) -> Control:
 	return S.find(t, "PapersBlurb_%d" % i, under, hidden)
+
+
+## The words a club's blurb shows, "" where any of them are held back (cut to a number of lines
+## or letters, or in a box that clips them). The players in it are set in their club's ink.
+static func papers_blurb_says(t: SceneTree, i: int, under: Node = null, hidden := false) -> String:
+	var c := papers_blurb(t, i, under, hidden)
+	if c is Label:
+		var l := c as Label
+		return "" if l.clip_text or l.max_lines_visible >= 0 or l.visible_ratio < 1.0 else l.text
+	if c is RichTextLabel:
+		var r := c as RichTextLabel
+		return "" if not r.fit_content or r.visible_ratio < 1.0 else r.get_parsed_text().replace(NameInk.NBSP, " ")
+	return ""
 
 
 ## A line of the medical panel in a practice match's report (PracticeMedical_<i>).

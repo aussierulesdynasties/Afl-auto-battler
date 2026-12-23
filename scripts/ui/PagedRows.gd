@@ -6,7 +6,8 @@ extends Container
 ## before it and past the room are hidden. Emits `paged` whenever the page or
 ## the rows on it change, so a pager line can say "1-14 of 37". A row's meta "air"
 ## is the clear space it wants over it, none at the top of a column; its meta
-## "with_next" keeps it in the column of the row after it, as a heading is.
+## "with_next" keeps it in the column of the row after it, as a heading is, or a few rows that
+## are read together.
 
 ## Emitted when the page or the rows on it change.
 signal paged
@@ -19,6 +20,9 @@ var col_gap := 32.0
 var gap := 0.0
 ## The index of the first row on the page.
 var first := 0
+## False where nothing turns the pages: the rows that don't fit are left out, a heading with its
+## rows.
+var turns := true
 ## Rows on this page, and rows in all.
 var shown := 0
 ## How many rows there are in all.
@@ -33,6 +37,10 @@ var _kept: Control = null
 var _settling := 0
 ## Enough turns for the lines deepest in a row to have their width.
 const SETTLE := 10
+## The first row of the second column on a page that holds every row left (_level), and the page
+## it was worked out for: a row that opens where it is moves no other to the other column.
+var _split := -1
+var _levelled := Vector4.ZERO
 
 
 ## Clips the rows to the room.
@@ -69,11 +77,6 @@ func can_next() -> bool:
 ## True when the page is not the first.
 func can_prev() -> bool:
 	return first > 0
-
-
-## The rows the next page would show, as far as is known: a page's worth.
-func next_count() -> int:
-	return mini(maxi(shown, 1), total - first - shown)
 
 
 ## `force`: the caller has just added the rows the next page shows.
@@ -156,16 +159,45 @@ func _lay() -> void:
 	while kept >= first + shown and first < kept:
 		first += 1
 		_place(kids, w, cols)
+	if cols == 2 and first + shown >= total:
+		_level(kids, w)
+	while not turns and shown > 0 and first + shown < total and (kids[first + shown - 1] as Control).has_meta("with_next"):
+		shown -= 1
+		(kids[first + shown] as Control).visible = false
 	var now := Vector3i(first, shown, total)
 	if now != _said:
 		_said = now
 		paged.emit.call_deferred()
 
 
-## Stands the rows from `first` on down the columns, each `w` wide, and hides the others.
-func _place(kids: Array, w: float, cols: int) -> void:
+## Shares a page that holds every row left between its two columns as evenly as it can: the first
+## is the shortest that is no shorter than the second.
+func _level(kids: Array, w: float) -> void:
+	var page := Vector4(first, total, size.x, size.y)
+	if page != _levelled:
+		_levelled = page
+		_split = first + 1
+		while _split < total and ((kids[_split - 1] as Control).has_meta("with_next")
+				or _tall(kids, first, _split) < _tall(kids, _split, total)):
+			_split += 1
+	if maxf(_tall(kids, first, _split), _tall(kids, _split, total)) <= size.y:
+		_place(kids, w, 2, _split)
+
+
+## How tall the rows from `from` up to `to` stand in one column.
+func _tall(kids: Array, from: int, to: int) -> float:
+	var y := 0.0
+	for i in range(from, to):
+		y += (kids[i] as Control).get_combined_minimum_size().y + (gap + _air(kids[i]) if i > from else 0.0)
+	return y
+
+
+## Stands the rows from `first` on down the columns, each `w` wide, and hides the others. The
+## second column begins at row `split` where that is known.
+func _place(kids: Array, w: float, cols: int, split := -1) -> void:
 	var col := 0
 	var y := 0.0
+	var led := false
 	shown = 0
 	for i in range(kids.size()):
 		var c: Control = kids[i]
@@ -174,13 +206,15 @@ func _place(kids: Array, w: float, cols: int) -> void:
 			continue
 		c.size.x = w
 		var h := c.get_combined_minimum_size().y
-		# A row that keeps the next one with it needs room for both.
+		# A row that keeps the next one with it needs room for both: asked where they begin, so
+		# that more of them than a column holds still fill it.
 		var need := h
 		var with := i
-		while with + 1 < kids.size() and (kids[with] as Control).has_meta("with_next"):
+		while not led and with + 1 < kids.size() and (kids[with] as Control).has_meta("with_next"):
 			with += 1
 			need += gap + _air(kids[with]) + (kids[with] as Control).get_combined_minimum_size().y
-		if y > 0.0 and y + _air(c) + need > size.y:
+		led = c.has_meta("with_next")
+		if y > 0.0 and (i == split or (split < 0 and y + _air(c) + need > size.y)):
 			col += 1
 			y = 0.0
 			if col >= cols:

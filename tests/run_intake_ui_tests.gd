@@ -317,7 +317,7 @@ func _test_intake_by_taps() -> void:
 			"His U18 / state-league production is shown (%s)" % prod)
 	var found_ped := false
 	for l in ui.find_children("*", "Label", true, false):
-		if str(l.text).begins_with("Ranked #%d" % int(prospect["draft_rank"])):
+		if str(l.text).begins_with("Ranked %s" % _state.ordinal(int(prospect["draft_rank"]))):
 			found_ped = true
 	_check(found_ped, "His draft ranking and pathway are shown")
 	var type_l: Label = DraftBoard.detail_type(self, ui, true)
@@ -1217,6 +1217,10 @@ func _test_draft_night_screen(size: Vector2i) -> void:
 		ui.queue_free()
 		await _settle()
 		return
+	# The stage leaves by itself after BEAT_TIME: its clock waits while it is looked at, so a slow
+	# machine never loses it between two of the checks. A tap still ends it.
+	var beat_clock: Timer = ui.get("_beat_timer")
+	beat_clock.paused = true
 	var want: String = dn.announcement(mine_no, "FRE", target)
 	_check(str(stage.get_meta("announcement", "")) == want, "The stage reads the pick: %s" % want)
 	var name_l: Label = DraftBoard.beat(self, "Name", stage, true)
@@ -1225,7 +1229,7 @@ func _test_draft_night_screen(size: Vector2i) -> void:
 	var rec_l: Label = DraftBoard.beat(self, "Recruiter", stage, true)
 	_check(pick_l != null and pick_l.text == "Pick %d: Fremantle" % mine_no and name_l != null
 			and name_l.text == _db.player_display_name(target) and from_l != null
-			and from_l.text == "%s, %s" % [dn.from_words(target), dn.position_words(target)],
+			and from_l.text.replace("\u00a0", " ") == "%s, %s" % [dn.from_words(target), dn.position_words(target)],
 			"It says his name, where he is from and his position (%s: %s / %s)" % [tag,
 			name_l.text if name_l else "-", from_l.text if from_l else "-"])
 	_check(rec_l != null and rec_l.text.begins_with("Recruiting note: ") and not rec_l.text.contains("“") and rec_l.text.contains(dn.recruiter_line(target, "FRE"))
@@ -1271,6 +1275,7 @@ func _test_draft_night_screen(size: Vector2i) -> void:
 			"The stage writes Fremantle in the same ink as the board (%s)" % tag)
 	# A tap skips the beat; the board then replays the rival picks.
 	var why: String = await Tap.tap(stage as Button)
+	beat_clock.paused = false
 	await _settle()
 	_check(why == "" and DraftBoard.night_stage(self, ui, true) == null, "A tap ends the beat (%s: %s)" % [tag, why])
 	# The stage fades out first; then the board moves on.

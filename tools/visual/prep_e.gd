@@ -13,9 +13,11 @@ extends RefCounted
 ##   moment/<kind>[/plain] on the open match at a break: a call put up by hand, with its scene or (plain) as a card:
 ##                         bounce, run, hot, set_shot
 ##   hurt                  two of the side hurt, one named in it
+##   week                  after ft: what the week adds to full time (two hurt in it, one cleared, three better)
 ##   quiet                 no first-match notes
 ##   score                 on the open match: the board shows the score the match stands at
 ##   draw/<name>           the screen written down for _mock/draw.py (this PC only)
+##   fit/<name>            how much each page on the screen holds against the room it has (printed)
 
 const DIR := "D:/Temp/claude/s/306454430378/scratchpad/capbranch/prep/e_states/"
 
@@ -44,11 +46,13 @@ static func run(walk: SceneTree, state: String) -> void:
 			for k in ["momentum", "coach_box", "selection", "match_preview"]:
 				walk.gs.set_setting("seen_%s_intro" % k, true)
 		"hurt": _hurt(walk)
+		"week": _week(walk)
 		"score": await _score(walk)
 		"draw": await load("D:/Temp/claude/uih/e/_mock/dump.gd").run(walk, p[1])
 		"texts": _texts(walk)
 		"feed": _feed(walk)
 		"minder": _minder(walk)
+		"fit": await _fit(walk, p[1] if p.size() > 1 else "")
 
 
 ## The board as the played quarters left it: a screen opened at a break has shown no event yet.
@@ -403,6 +407,23 @@ static func _hurt(walk: SceneTree) -> void:
 			man["injury_kind"] = "hamstring"
 
 
+## What the week adds to full time: two of ours hurt in the match, one the medical panel cleared, three better.
+static func _week(walk: SceneTree) -> void:
+	var gs = walk.gs
+	var db = walk.root.get_node("GameDB")
+	var side: Dictionary = gs.current_side()
+	gs.last_injuries = []
+	for at in [["MID", 1, "hamstring", 3], ["DEF", 3, "ankle", 1]]:
+		var ids: Array = side.get(at[0], [])
+		if ids.size() > int(at[1]):
+			gs.last_injuries.append({"id": str(ids[int(at[1])]), "club": gs.my_club, "kind": at[2], "weeks": at[3]})
+	var fwd: Array = side.get("FWD", [])
+	if fwd.size() > 1:
+		gs.last_medical = [{"club": gs.my_club, "name": db.player_display_name(gs.list_player(str(fwd[1]))), "cleared": true, "pct": 80}]
+	gs.last_training_report = {"home": gs.last_match.get("home", ""), "away": gs.last_match.get("away", ""),
+			"auto": {"rises": [{}, {}, {}]}}
+
+
 ## Every option of every call with what it gains and costs, printed (to size the option rows).
 static func _texts(walk: SceneTree) -> void:
 	var gs = walk.gs
@@ -455,3 +476,30 @@ static func _minder(walk: SceneTree) -> void:
 	t["spare_accountable"] = true
 	t["spare_minder_id"] = str(df["id"])
 	sim.set_tactics(me, t)
+
+
+## Every page on the screen with the height it holds and the height it shows, printed: more than it shows, it scrolls.
+static func _fit(walk: SceneTree, name: String) -> void:
+	await _wait(walk, 4)
+	for n in walk.root.find_children("*", "ScrollContainer", true, false):
+		var s := n as ScrollContainer
+		if not s.is_visible_in_tree() or s.vertical_scroll_mode == ScrollContainer.SCROLL_MODE_DISABLED:
+			continue
+		var held := 0.0
+		for c in s.get_children():
+			if c is Control and (c as Control).visible and not (c is ScrollBar):
+				held = maxf(held, (c as Control).size.y)
+		print("FIT %s %s holds %d of %d%s" % [name, s.name, int(held), int(s.size.y), "  SCROLLS" if held > s.size.y + 1.0 else ""])
+		if name.ends_with("_tree") and held > s.size.y + 1.0:
+			_tree(s, 0)
+
+
+## Every control in `n` down five steps: its height and the least it asks for.
+static func _tree(n: Node, deep: int) -> void:
+	for c in n.get_children():
+		if c is Control and (c as Control).visible:
+			var k := c as Control
+			print("TREE %s%s %s size %.0fx%.0f at %.0f least %.0f" % ["  ".repeat(deep), k.get_class(), k.name, k.size.x, k.size.y,
+					k.position.y, k.get_combined_minimum_size().y])
+			if deep < 5:
+				_tree(c, deep + 1)

@@ -253,10 +253,6 @@ static func card_name(t: SceneTree, under: Node = null) -> Control:
 	return S.find(t, "CardName", under)
 
 
-static func card_kind(t: SceneTree, under: Node = null) -> Control:
-	return S.find(t, "CardKind", under)
-
-
 static func card_facts(t: SceneTree, under: Node = null) -> Control:
 	return S.find(t, "CardFacts", under)
 
@@ -429,10 +425,6 @@ static func trade_picks_button(t: SceneTree, under: Node = null, hidden := false
 
 static func upcoming_picks(t: SceneTree, under: Node = null, hidden := false) -> Control:
 	return S.find(t, "UpcomingPicks", under, hidden)
-
-
-static func upcoming_why(t: SceneTree, under: Node = null) -> Control:
-	return S.find(t, "UpcomingWhy", under)
 
 
 static func your_next_pick(t: SceneTree, under: Node = null, hidden := false) -> Control:

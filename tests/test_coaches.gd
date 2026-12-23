@@ -664,7 +664,8 @@ func _test_ui_first_staff() -> void:
 		if row == null:
 			continue
 		var t := _text(row)
-		sided = sided and t.contains("Gain:") and t.contains("Consequence:") and t.contains("%")
+		sided = sided and Staff.candidate_side(row, "Gain") != "" \
+				and Staff.candidate_side(row, "Consequence") != "" and t.contains("%")
 	_check(sided, "Every candidate states a gain and a cost, with its size")
 	var listed := []
 	for c in GameState.staff_shortlist("SA"):

@@ -24,6 +24,8 @@ const SPLIT_W := 700.0
 const ART := [64.0, 52.0, 96.0]
 ## What the results sheet's title, headings and Done take of a wide window's height.
 const FRAME_H := 176.0
+## Done's width on a wide screen.
+const DONE_W := 240.0
 ## The four lines of the All-Australian team, each with the slots it holds.
 const TEAM_LINES := [["Defence", ["DEF"]], ["Midfield and ruck", ["RUCK", "MID"]],
 		["Forwards", ["FWD"]], ["Interchange", ["BENCH"]]]
@@ -41,6 +43,7 @@ var beat: AwardBeat
 ## The results sheet once it is up, else null, and what is laid out on it.
 var results: Control
 var _sheet: BoxContainer
+var _foot: HBoxContainer
 ## Player profiles opened from the results sheet, the last on top.
 var _sheets: Array = []
 
@@ -86,8 +89,8 @@ static func awards_for(y: int) -> Dictionary:
 # --- What each beat shows -------------------------------------------------------
 ## Every beat of season `y`'s night, in order. An award beat: {kind "award",
 ## award, art, club, name, num (-1 for none), post (after the number), unit,
-## line, ours}. The finale: {kind "team", award, art, lines [[heading, rows]],
-## captains, ours_line}.
+## line, ours}. The finale: {kind "team", award, art, lines [[heading, rows]], ours_line}
+## (a row says who captains the team: captain, vice).
 static func beats(y: int) -> Array:
 	var aw := awards_for(y)
 	var out: Array = []
@@ -105,7 +108,8 @@ static func beats(y: int) -> Array:
 		var n := int((gf.get("counts", {}) as Dictionary).get(k, 0)) if k != "" else -1
 		var unit := "" if k == "" else str(Awards.FIST_WORDS[k][0 if n == 1 else 1])
 		var how := Awards.golden_fist_line(gf)
-		var line := "" if how == "" else "A %s defender: %s." % [Awards.golden_fist_path(gf).to_lower(), how]
+		var kind := Awards.golden_fist_path(gf).to_lower()
+		var line := "" if how == "" else "%s %s defender: %s." % ["An" if kind.left(1) in "aeiou" else "A", kind, how]
 		out.append(_player_beat(Awards.golden_fist_name(y), "golden_fist", gf, n, unit, line))
 	var rs := _first(aw.get("rising_star", []))
 	if not rs.is_empty():
@@ -142,9 +146,12 @@ static func _coach_beat(y: int) -> Dictionary:
 		post = "-%d" % int(row.get("l", 0))
 		if int(row.get("d", 0)) > 0:
 			post += "-%d" % int(row["d"])
+	# One without a name of his own is "the Geelong coach": a capital where it stands as a name.
+	var who := str(e.get("name", ""))
 	return {"kind": "award", "award": "Coach of the Year", "art": "coach_of_the_year", "club": club,
-			"name": str(e.get("name", "")), "num": num, "post": post,
-			"unit": "" if num < 0 else "home-and-away record", "line": str(e.get("line", "")),
+			"name": who.left(1).to_upper() + who.substr(1), "num": num, "post": post,
+			"unit": "" if num < 0 else "home-and-away record", "unit_short": "" if num < 0 else "home and away",
+			"line": str(e.get("line", "")),
 			"ours": false, "you": bool(e.get("you", false))}
 
 
@@ -160,26 +167,19 @@ static func _player_beat(award: String, art: String, row: Dictionary, num: int, 
 			"line": line, "ours": ours}
 
 
-## The All-Australian finale: the team in its four lines, the captain and
-## vice-captain (a line each), and how many of ours were picked.
+## The All-Australian finale: the team in its four lines, and how many of ours were picked.
 static func _team_beat(team: Array) -> Dictionary:
 	var lines: Array = []
 	for tl in TEAM_LINES:
 		var rows: Array = team.filter(func(r: Variant) -> bool: return (tl[1] as Array).has(str((r as Dictionary).get("slot", ""))))
 		if not rows.is_empty():
 			lines.append([tl[0], rows])
-	var parts: Array = []
-	for pair in [["captain", "Captain"], ["vice", "Vice-captain"]]:
-		for r in team:
-			if bool((r as Dictionary).get(pair[0], false)):
-				parts.append("%s: %s, %s" % [pair[1], GameState.award_name(r), GameDB.club_name(str(r.get("club", "")))])
-				break
 	var ours_line := ""
 	if GameState.my_club != "":
 		var n := team.filter(func(r: Variant) -> bool: return str((r as Dictionary).get("club", "")) == GameState.my_club).size()
 		ours_line = "None of ours selected." if n == 0 else "%d of ours selected." % n
 	return {"kind": "team", "award": "All-Australian team", "art": "all_australian", "lines": lines,
-			"captains": "\n".join(parts), "ours_line": ours_line}
+			"ours_line": ours_line}
 
 
 ## The first of an award's rows, or {} when nobody won it.
@@ -330,7 +330,7 @@ func leave() -> void:
 
 # --- The results sheet ------------------------------------------------------------
 ## One page, scrolling if it must: the year's heading, each award's trophy with its winner
-## and his number, the team in its four lines with the captains, and Done.
+## and his number, the team in its four lines, and Done.
 func _results_sheet() -> Control:
 	var page := Control.new()
 	page.name = "AwardsNightResults"
@@ -364,7 +364,11 @@ func _results_sheet() -> Control:
 	done.custom_minimum_size.y = 48
 	UiKit.feel(done, "main")
 	done.pressed.connect(leave)
-	col.add_child(done)
+	_foot = UiKit.hbox(0)
+	_foot.name = "ResultsFoot"
+	_foot.alignment = BoxContainer.ALIGNMENT_END
+	_foot.add_child(done)
+	col.add_child(_foot)
 	return page
 
 
@@ -385,6 +389,12 @@ func _lay_out() -> void:
 	if not is_instance_valid(_sheet) or _sheet.is_queued_for_deletion():
 		return
 	UiKit.clear(_sheet)
+	# Done across a phone, at the right end of a wide screen's page.
+	var done := _foot.get_child(0) as Control
+	_foot.custom_minimum_size.x = content_width() if wide() else 0.0
+	_foot.size_flags_horizontal = Control.SIZE_SHRINK_CENTER if wide() else Control.SIZE_FILL
+	done.custom_minimum_size.x = DONE_W if wide() else 0.0
+	done.size_flags_horizontal = Control.SIZE_SHRINK_END if wide() else Control.SIZE_EXPAND_FILL
 	_sheet.vertical = not wide()
 	_sheet.alignment = BoxContainer.ALIGNMENT_CENTER if wide() else BoxContainer.ALIGNMENT_BEGIN
 	_sheet.add_theme_constant_override("separation", UiKit.Space.GUTTER if wide() else UiKit.Space.LOOSE)
@@ -423,22 +433,28 @@ func _column(head: String, w: float) -> VBoxContainer:
 func _award_card(d: Dictionary, w: float, side: float) -> Control:
 	var num := int(d.get("num", -1))
 	var b := StatsAwards._honour(self, str(d.get("award", "")), d, "" if num < 0 else "%d%s" % [num, str(d.get("post", ""))],
-			str(d.get("unit", "")), str(d.get("art", "")), false, side, "", w)
+			str(d.get("unit_short", d.get("unit", ""))), str(d.get("art", "")), false, side, "", w)
 	b.name = "Result_" + str(d.get("art", ""))
 	b.find_child("Name", true, false).name = "Winner"
 	return b
 
 
-## The All-Australian team on the results sheet: the captains, each line with its men in
-## their clubs' colours, and how many are ours.
+## The All-Australian team on the results sheet: each line with its men in their clubs'
+## colours, as large as a wide screen has the height for, and how many are ours.
 func _team_block(d: Dictionary, w: float) -> Control:
 	var v := _column(str(d.get("award", "")), w)
 	v.name = "Result_all_australian"
 	v.add_theme_constant_override("separation", UiKit.Space.PAD)
-	if str(d.get("captains", "")) != "":
-		v.add_child(UiKit.lbl(str(d["captains"]), UiKit.BODY))
-	for ln in d.get("lines", []):
-		v.add_child(AwardBeat.team_line(str(ln[0]), ln[1]))
-	if str(d.get("ours_line", "")) != "":
-		v.add_child(UiKit.lbl(str(d["ours_line"]), UiKit.BODY, StatsSide.mine_ink(), true))
+	var lines: Array = d.get("lines", [])
+	var ours := str(d.get("ours_line", ""))
+	var fs := UiKit.NAME
+	if wide():
+		var tall := UiKit.view_height(self) - FRAME_H * UiKit.text_scale
+		if ours != "":
+			tall -= ceilf(UiKit.BOLD.get_height(UiKit.px(UiKit.NAME))) + UiKit.Space.PAD
+		fs = AwardBeat.team_size(lines, Vector2(w, tall), UiKit.Space.PAD)
+	for ln in lines:
+		v.add_child(AwardBeat.team_line(str(ln[0]), ln[1], w, 0.0, false, fs))
+	if ours != "":
+		v.add_child(UiKit.lbl(ours, UiKit.NAME, StatsSide.mine_ink(), true))
 	return v
