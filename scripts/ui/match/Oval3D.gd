@@ -51,6 +51,11 @@ const MOVES_GLB := "res://assets/oval3d/moves_clips.glb"
 const BALL_GLB := "res://assets/oval3d/ball_clips.glb"
 const BALL_CLIPS := ["drop_punt_short_01", "handball_stand_01", "drop_punt_run_01", "drop_punt_run_01_left",
 		"set_shot_snap_01", "set_shot_snap_left_01"]
+## An uncontested mark and a drop punt on the spot, in one take off film of Logan Morris, and its mirror for
+## left-footers (director 22 Dec 2026: "uncontested mark, drop punt on the spot"). On every figure, but nothing
+## in play chooses it yet. Private like the rest.
+const PUNT_GLB := "res://assets/oval3d/mark_punt_clips.glb"
+const PUNT_CLIPS := ["mark_drop_punt_01", "mark_drop_punt_01_left"]
 ## The centre-bounce ruck contest's two moves, in place (MatchMotion.RUCK_JSON has their ground paths):
 ## an AnimationLibrary baked by tools/oval3d/gaits/bake_ruck_moves.gd. Private as the clips.
 const RUCK_RES := "res://assets/oval3d/ruck_clips.res"
@@ -3301,6 +3306,7 @@ static func _loop_anims(skel_path: NodePath) -> Dictionary:
 	_read_loops(MOVES_GLB, MatchMotion.moves().keys(), key, out, false)
 	_read_loops(RUCK_RES, ["ruck_win", "ruck_loss"], key, out, false)
 	_read_loops(BALL_GLB, BALL_CLIPS, key, out, false)
+	_read_loops(PUNT_GLB, PUNT_CLIPS, key, out, false)
 	_loops[key] = out
 	return out
 

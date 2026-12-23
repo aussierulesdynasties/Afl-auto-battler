@@ -7,7 +7,8 @@ so that its contact frame lands on the director's touch of the ball.
 
   godot --headless --path . --script tools/oval3d/dump_clip_bones.gd -- /tmp/bones.json
   godot --headless --path . --script tools/oval3d/dump_clip_bones.gd -- /tmp/ball.json res://assets/oval3d/ball_clips.glb
-  python3 tools/oval3d/clip_markers.py /tmp/bones.json,/tmp/ball.json assets/oval3d/clip_moments.json
+  godot --headless --path . --script tools/oval3d/dump_clip_bones.gd -- /tmp/punt.json res://assets/oval3d/mark_punt_clips.glb
+  python3 tools/oval3d/clip_markers.py /tmp/bones.json,/tmp/ball.json,/tmp/punt.json assets/oval3d/clip_moments.json
 
 Per clip:
   kind      kick | handball | mark
@@ -25,11 +26,18 @@ Per clip:
 """
 import json
 import math
+import os
 import sys
 
 BALL_ON_BOOT = 0.09   # m: the ball's centre above the toe bone at contact (boot top + ball radius)
 HELD_GAP = 0.32       # m: palms closer than this hold the ball
 FOLLOW = 0.45         # s after contact the follow-through runs before he can run on
+
+# The film's own ball through a kick (Oval3DAnim.KICK_BALL). A mark in there is one he kicks from in the same
+# take: the ball is where the film has it at the catch (SEEN), and the clip runs its whole length.
+FILMED = os.path.join(os.path.dirname(__file__), "../../assets/oval3d/kick_ball.json")
+# Clip s his boots stay down until; the clip lifts them for the step to the ball from there ("still"). Set by hand.
+STILL = {"mark_drop_punt_01": 0.47, "mark_drop_punt_01_left": 0.47}
 
 # Which clips play which move. Picked by eye from the side and front stills
 # (docs/research/ANIMATION_AUDIT_2026-11-22.md): each one starts with the ball in both hands.
@@ -50,6 +58,10 @@ CLIPS = {
     # Read off footage (tools/oval3d/add_film_clip.py): Bobby Hill's right-foot set-shot snap.
     "set_shot_snap_01": "kick",
     "set_shot_snap_left_01": "kick",
+    # An uncontested mark and a drop punt off the spot (Logan Morris's, director 22 Dec 2026), and its
+    # mirror, in assets/oval3d/mark_punt_clips.glb.
+    "mark_drop_punt_01": "mark",        # right foot
+    "mark_drop_punt_01_left": "mark",   # left foot
     "chest_mark_02": "mark",
     "overhead_mark_01": "mark",
 }
@@ -57,7 +69,8 @@ CLIPS = {
 # s: the contact where the film itself shows it, used in place of the fastest-foot reading. The run-in
 # punt's boot meets the ball low (toe bone 0.12 m up, under kick()'s 0.15 m floor), so the reading
 # lands a frame early, with the boot still coming down and the ball under his hips.
-SEEN = {"drop_punt_run_01": 37 / 30, "drop_punt_run_01_left": 37 / 30}
+SEEN = {"drop_punt_run_01": 37 / 30, "drop_punt_run_01_left": 37 / 30,
+        "mark_drop_punt_01": 21.6 / 30, "mark_drop_punt_01_left": 21.6 / 30}
 # Clip s these start before the palms part: the ease from his run (Oval3DAnim.BLEND, 0.2 s at 1.65 times)
 # is over by then, so his left arm goes out when hers does in the film.
 EASE_IN = 0.33
@@ -120,6 +133,7 @@ def main():
     data = {}
     for one in src.split(","):
         data.update(json.load(open(one)))
+    filmed = json.load(open(FILMED))
     res = {}
     for name, kind in CLIPS.items():
         clip = data[name]
@@ -133,11 +147,18 @@ def main():
         end = min(clip["len"], c / hz + FOLLOW)
         if name in WHOLE:
             s, end = 0, clip["len"]
+        contact = c / hz
+        if kind == "mark" and name in filmed:
+            f, contact = filmed[name], SEEN[name]
+            c, limb, end = round(contact * hz), f["hand"], clip["len"]
+            k, u = divmod((contact - f["from"]) * f["hz"], 1.0)
+            path = [a + (b - a) * u for a, b in zip(f["path"][int(k)], f["path"][int(k) + 1])]
+            at = [F[c]["pelvis"][0] + path[0], path[1], F[c]["pelvis"][2] + path[2]]
         h0, h1 = F[s]["pelvis"], F[c]["pelvis"]
         secs = max((c - s) / hz, 1e-3)
         res[name] = {
             "kind": kind,
-            "contact": round(c / hz, 3),
+            "contact": round(contact, 3),
             "limb": limb,
             "at": [round(v, 3) for v in at],
             "start": round(s / hz, 3),
@@ -145,6 +166,8 @@ def main():
             "hips": [round(h1[0], 3), round(h1[2], 3)],
             "speed": round(math.dist((h0[0], h0[2]), (h1[0], h1[2])) / secs, 2),
         }
+        if name in STILL:
+            res[name]["still"] = STILL[name]
         print(name, res[name])
     with open(out, "w") as f:
         json.dump(res, f, indent=1, sort_keys=True)
