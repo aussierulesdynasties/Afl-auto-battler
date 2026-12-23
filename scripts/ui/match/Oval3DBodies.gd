@@ -58,8 +58,8 @@ const CONTACTS := 16
 const PIN_SLIP := 0.001
 ## deg a touch may bend or twist a joint off where his clip has it, by the part below the joint. Pinned only, a crash
 ## folded a forearm the way no elbow goes, spun a calf 145 deg round on its thigh and a foot back on its shin (23 Dec
-## 2026). Hip and ankle: the least they turn either way in the AAOS normal ranges (hip 45, ankle 30 between them).
-const BEND := {"upperarm": 60.0, "lowerarm": 60.0, "thigh": 45.0, "foot": 30.0}
+## 2026). Neck, hip and ankle: the least they turn either way in the AAOS normal ranges (45, 45, ankle 30 between them).
+const BEND := {"head": 45.0, "upperarm": 25.0, "lowerarm": 25.0, "thigh": 45.0, "foot": 30.0}
 ## deg his knee bends at most, and it only bends: never past straight, to a side, or round (AAOS: 0 to 135).
 const KNEE := 135.0
 ## rad his clip may turn a joint before what holds it is set on it again (_hold_joints): each time costs, and the engine
@@ -71,6 +71,19 @@ const GRASP := 0.2
 const ROUNDS := 16
 ## Times they are then shifted for an arm that no turn of its elbow keeps out of it, at the most: the best of them is drawn.
 const SHIFTS := 5
+## Times as hard to turn, any way, as a loose rod of its weight and length: a man's muscles hold a part on its joint.
+## Loose, a forearm or a boot turned up to 45 deg off his clip in a single picture as something touched it, and a tackler's
+## face went to the sky and back (23 Dec 2026). His hips and chest less than his limbs: as hard, and never spun, a man who
+## ran into another at 12 m/s was thrown 3 m off his line. His thighs and shins as loose as they were: a knee has to
+## give. What he weighs, and so how he is pushed, is unchanged.
+const FIRM := {"head": 10.0, "upperarm": 10.0, "lowerarm": 10.0, "foot": 10.0, "pelvis": 3.0, "spine_03": 3.0}
+## The parts whose spin about their own length is always his clip's. A touch on a round part cannot say how it should be
+## spun; it changes where the part is and where it points (23 Dec 2026: a tackler's forearm was spun 105 deg round while its
+## ends had moved 7 cm). Not his trunk or his thighs: his hips and shoulders do come round, and a shin knocked sideways goes
+## there by his hip rolling.
+const OWN_SPIN := ["head", "upperarm", "lowerarm", "foot"]
+## kg m2: so hard to spin that nothing does.
+const NO_SPIN := 100.0
 
 
 ## One body of a man: a PARTS row. Its own frame sits at its middle (its centre of mass, where the
@@ -98,7 +111,10 @@ class Body:
 	var clasp := RID()
 	var clasped := Transform3D.IDENTITY
 	var bone := -1
-	## Its middle in the bone's own frame, m.
+	## The bone its shape ends at where his back bends in between (his hips' body, at his chest), or -1: it is laid along the
+	## line to that bone in every picture (Draw).
+	var tip := -1
+	## Its middle in the bone's own frame (laid along that line, where there is a tip), m.
 	var mid := Vector3.ZERO
 	## The body above it (its place in Man.bodies; -1 for the pelvis), the pin to it, and where that
 	## pin sits in the upper body's frame.
@@ -122,6 +138,8 @@ class Body:
 	## Its shape in its own frame: from its middle to either end of its middle line (zero for the head), and its radius, m.
 	var half := Vector3.ZERO
 	var thick := 0.0
+	## Its own length (his head's: up from his neck) in its own frame, where only his clip spins it about that (OWN_SPIN).
+	var long := Vector3.ZERO
 	## What the contact has done to it: its middle moved, and its turn.
 	var moved := Vector3.ZERO
 	var turned := Quaternion.IDENTITY
@@ -225,6 +243,9 @@ class Draw:
 			made = false
 			b.at = w
 			var turn := w.basis.orthonormalized()
+			if b.tip >= 0:
+				var line := (g * skel.get_bone_global_pose(b.tip)).origin - w.origin
+				turn = Basis(Quaternion((turn * b.mid).normalized(), line.normalized())) * turn
 			b.here = Transform3D(turn, w.origin + turn * b.mid)
 			if not seen:
 				b.was = b.here
@@ -436,7 +457,10 @@ func _build(p: Dictionary) -> Man:
 		b.node = _solid(kg * float(part[3]), skin)
 		b.rid = b.node.get_rid()
 		m.own[b.rid] = b
-		var shape := _shape(b, part, skel, pose)
+		var shape := _shape(b, part, skel)
+		var tip := skel.find_bone(str(part[1])) if str(part[1]) != "" else -1
+		if tip >= 0 and skel.get_bone_parent(tip) != bone:
+			b.tip = tip
 		b.node.add_child(shape)
 		home.add_child(b.node)
 		b.node.global_transform = skel.global_transform.orthonormalized() \
@@ -446,11 +470,16 @@ func _build(p: Dictionary) -> Man:
 			over = skel.get_bone_parent(over)
 		b.up = int(of.get(over, -1))
 		b.above = part[0] == "spine_03" or part[0] == "head" or ARMS.has(part[0])
-		b.most = deg_to_rad(float(BEND.get(str(part[0]).left(-2), 0.0)))
-		if str(part[0]).begins_with("calf"):
+		var name := str(part[0]).trim_suffix("_l").trim_suffix("_r")
+		b.most = deg_to_rad(float(BEND.get(name, 0.0)))
+		if name == "calf":
 			b.knee = _knee(skel, str(part[0]).right(2))
-		if b.half != Vector3.ZERO:
-			var along := b.half.normalized()
+		var along := (b.half if b.half != Vector3.ZERO else b.mid).normalized()
+		if OWN_SPIN.has(name):
+			b.long = along
+		if FIRM.has(name):
+			b.node.inertia = _firm(b, float(FIRM[name]), along)
+		if b.most > 0.0 or name == "calf":
 			var out := b.knee
 			if out == Vector3.ZERO:
 				out = along.cross(Vector3.FORWARD if absf(along.z) < 0.9 else Vector3.RIGHT).normalized()
@@ -494,6 +523,15 @@ func _build(p: Dictionary) -> Man:
 	return m
 
 
+## How hard a body is to turn about each of its own lines (kg m2, zero: as the engine has it from its shape): `times` a rod of
+## its weight and length (FIRM), and about its own length not at all where only his clip spins it (OWN_SPIN).
+static func _firm(b: Body, times: float, along: Vector3) -> Vector3:
+	var out := Vector3.ONE * times * b.node.mass * pow(2.0 * (b.half.length() + b.thick), 2.0) / 12.0
+	if b.long != Vector3.ZERO:
+		out[along.abs().max_axis_index()] = NO_SPIN
+	return out
+
+
 ## A body of `kg`, out of play (_switch).
 func _solid(kg: float, skin: PhysicsMaterial) -> RigidBody3D:
 	var body := RigidBody3D.new()
@@ -517,20 +555,23 @@ func _solid(kg: float, skin: PhysicsMaterial) -> RigidBody3D:
 
 
 ## The shape of PARTS row `part` for body `b`, and the body's middle: midway along the bone, the
-## shape's long axis (y) along it.
-func _shape(b: Body, part: Array, skel: Skeleton3D, pose: Array) -> CollisionShape3D:
+## shape's long axis (y) along it. From how he is made (his skeleton at rest, at his own size: Oval3DBuild), never from
+## what he is doing as somebody first comes near him: made while he lay curled up, his hips' body missed his chest by up
+## to 13 cm for the rest of the match, and the next touch drew him up to 21 cm off his clip (23 Dec 2026). His back bends
+## with what he does, so that body is his own size and is laid from his hips to his chest in each picture (Body.tip).
+func _shape(b: Body, part: Array, skel: Skeleton3D) -> CollisionShape3D:
 	var shape := CollisionShape3D.new()
-	var g: Transform3D = pose[b.bone]
+	var g := skel.get_bone_global_rest(b.bone)
 	var from := g.origin
 	var to: Vector3
 	if str(part[1]) == "":
-		from += (from - (pose[skel.find_bone("neck_01")] as Transform3D).origin).normalized() * HEAD_UP
+		from += (from - skel.get_bone_global_rest(skel.find_bone("neck_01")).origin).normalized() * HEAD_UP
 		var ball := SphereShape3D.new()
 		ball.radius = float(part[2])
 		shape.shape = ball
 		to = from
 	else:
-		to = (pose[skel.find_bone(str(part[1]))] as Transform3D).origin
+		to = skel.get_bone_global_rest(skel.find_bone(str(part[1]))).origin
 		var cap := CapsuleShape3D.new()
 		cap.radius = float(part[2])
 		cap.height = from.distance_to(to) + 2.0 * float(part[2])
@@ -623,7 +664,12 @@ func _read(m: Man) -> void:
 	for b in m.bodies:
 		var now: Transform3D = PhysicsServer3D.body_get_state(b.rid, PhysicsServer3D.BODY_STATE_TRANSFORM)
 		b.moved = now.origin - b.aim.origin
-		b.turned = _turn(b.aim.basis, now.basis)
+		if b.long == Vector3.ZERO:
+			b.turned = _turn(b.aim.basis, now.basis)
+			continue
+		b.turned = Quaternion(b.aim.basis * b.long, now.basis * b.long)
+		now.basis = Basis(b.turned) * b.aim.basis
+		PhysicsServer3D.body_set_state(b.rid, PhysicsServer3D.BODY_STATE_TRANSFORM, now)
 	_push(m)
 	if hit:
 		_hold_arms(m, true)
@@ -1064,6 +1110,10 @@ func _send(m: Man, dt: float, left: int) -> void:
 					maxf(PULL * dt, (go - b.go).length()))
 			to_spin = is_spin + (spin - _back(b.turned.get_axis() * b.turned.get_angle(), TWIST, dt) - is_spin) \
 					.limit_length(maxf(TWIST * dt, (spin - b.spin).length()))
+			if b.long != Vector3.ZERO:
+				var along := b.aim.basis * b.long
+				var now := b.turned * along
+				to_spin += now * (spin.dot(along) - to_spin.dot(now))
 		else:
 			ps.body_set_state(b.rid, ps.BODY_STATE_TRANSFORM, b.aim)
 		ps.body_set_state(b.rid, ps.BODY_STATE_LINEAR_VELOCITY, to_go)
@@ -1097,10 +1147,16 @@ static func _leg(b: Body, over: Body) -> Transform3D:
 	var real := (Basis(over.turned) * over.aim.basis).inverse() * (Basis(b.turned) * b.aim.basis)
 	var by := sent.inverse() * real
 	if b.knee == Vector3.ZERO:
-		# (His hip or ankle no further than its joint lets it, where his clip jumped and the engine could not hold it.)
+		# His hip or ankle no further than its joint lets it, bent and twisted each by itself as the engine has it: held to
+		# the two together, a leg at the end of both was drawn up to 27 cm off where the engine kept it clear of the other
+		# man (23 Dec 2026).
 		var turned := _turn(Basis.IDENTITY, by)
-		if turned.get_angle() > b.most:
-			by = Basis(turned.get_axis().normalized(), b.most)
+		var along := b.half.normalized()
+		var round_it := along * Vector3(turned.x, turned.y, turned.z).dot(along)
+		var twist := Quaternion(round_it.x, round_it.y, round_it.z, turned.w).normalized()
+		var swing := turned * twist.inverse()
+		if swing.get_angle() > b.most or twist.get_angle() > b.most:
+			by = Basis(_no_further(swing, b.most) * _no_further(twist, b.most))
 	else:
 		var bent := _bend(clip, b, over)
 		var to := clampf(bent + _bend(real, b, over) - _bend(sent, b, over), minf(bent, 0.0), maxf(bent, deg_to_rad(KNEE)))
@@ -1108,6 +1164,11 @@ static func _leg(b: Body, over: Body) -> Transform3D:
 	var turn := over.drawn.basis * clip * by
 	var joint := over.drawn * (over.here.affine_inverse() * (b.here * -b.mid))
 	return Transform3D(turn, joint + turn * b.mid)
+
+
+## The turn `by`, or as much of it as `most` rad.
+static func _no_further(by: Quaternion, most: float) -> Quaternion:
+	return Quaternion(by.get_axis().normalized(), most) if by.get_angle() > most else by
 
 
 ## rad the knee of shin `b` is bent, turned `by` in the frame of the thigh `over`.

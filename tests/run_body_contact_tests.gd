@@ -15,6 +15,7 @@ const LEAN := 0.45
 ## A clip that takes his hips metres on from the spot it began at; the picture it starts in, and how many later his boot
 ## meets the ball.
 const KICK := "drop_punt_run_01"
+const RUN := "jog"
 const START := {CLIP: 40, CLIP_PRESSED: 100}
 const TO_BALL := 10
 ## [name, m between two men's lines, speed of each m/s (the second runs at the first)]; they meet after 1.5 s
@@ -48,6 +49,19 @@ const LET_GO := 0.957
 ## way (Oval3DBodies.BEND, and 15 for what the clip itself moves in the picture)]. A knee only bends: 15 deg round or past
 ## straight.
 const JOINTS := [["pelvis", "thigh", "calf", 60.0], ["thigh", "calf", "foot", 15.0], ["calf", "foot", "ball", 45.0]]
+## What the same tall man is doing as somebody first comes near him (_meet), and for how long (pictures) another then walks
+## into him.
+const DOING := ["standing", "running", "bent over", "lying curled up"]
+const TALL := {"height_cm": 203.0, "weight_kg": 105.0}
+const MEET := 70
+## Two men in one clip each, all over each other: held from behind and wrapped up at three pairs of heights, a speccy,
+## and both tackles again at 2.2 times the speed they were filmed at. [name, its place in PAIRS, their heights, cm, times
+## the filmed speed].
+const PAIRS := "res://tests/fixtures/two_man_clips.json"
+const TWOS := [["held from behind", 0, 188, 188, 1.0], ["held from behind", 1, 171, 195, 1.0],
+		["held from behind", 2, 195, 171, 1.0], ["wrapped up", 3, 188, 188, 1.0], ["wrapped up", 3, 171, 195, 1.0],
+		["wrapped up", 3, 195, 171, 1.0], ["speccy", 4, 171, 195, 1.0], ["held from behind, fast", 0, 188, 188, 2.2],
+		["wrapped up, fast", 3, 188, 188, 2.2]]
 ## Bones measured, and the bodies as they are drawn: [bone, end bone, radius m] (Oval3DBodies.PARTS).
 const BONES := ["pelvis", "spine_03", "neck_01", "head", "thigh_l", "calf_l", "foot_l", "ball_l", "thigh_r", "calf_r",
 	"foot_r", "ball_r", "upperarm_l", "lowerarm_l", "hand_l", "upperarm_r", "lowerarm_r", "hand_r"]
@@ -74,11 +88,22 @@ var _astray := {}
 var _on := {}
 ## Per man, per picture: his leg joints as his clip has them and as they are drawn (Clip.joints).
 var _bent := {}
+## Per man of _play, per part: as _twos has them.
+var _wrung := {}
 var _ended := {}
 var _reach := {}
 ## Per BESIDE, per picture with the ball his: how far (m) the ball is drawn from where each hand that has it on his clip has
 ## it, how far from where his clip has the ball, and how far his hands are off his clip; and the same at his boot.
 var _held: Array = []
+## Per DOING: his bodies as they were made, [his bone, one end, the other end] in the bone's own frame, and what they should
+## be (_shapes); m from the far end of his hips' body to his chest as he does it; and per picture where his bones are drawn as the other man walks into him, from the spot he stands on.
+var _bodies := []
+var _made_for := []
+var _from_chest := []
+var _met := []
+## Per TWOS row, per man, per part (its bone): [the most it is turned off his clip, the most of that round its own length,
+## the most that turn changes from one picture to the next (deg), the furthest it is off (m), the pictures it was read in].
+var _twos := []
 
 
 ## Reads a man's bones before the contact changes them: first in the row of modifiers on his skeleton, or last (drawn).
@@ -90,10 +115,17 @@ class Clip:
 	var at := PackedVector3Array()
 
 	var legs: Array = []
+	## The bones of `shapes` as they are turned, in the world, and their places.
+	var turns: Array = []
 
 	func _process_modification_with_delta(_delta: float) -> void:
 		at = read()
 		legs = joints()
+		turns = facing()
+
+	func facing() -> Array:
+		var skel := get_skeleton()
+		return shapes.map(func(s): return (skel.global_transform * skel.get_bone_global_pose(s[0])).orthonormalized())
 
 	## Per leg joint: the turn of the bone below in the frame of the bone above, the way that bone runs in its own frame,
 	## and for a knee the way the shin faces in it (from how he stands; zero for the others).
@@ -165,6 +197,7 @@ func _run() -> void:
 		_t("_test_bodies_part")
 		_t("_test_no_arm_goes_into_his_own_trunk")
 		_t("_test_no_leg_bends_the_way_no_leg_goes")
+		_t("_test_no_running_man_is_spun_or_flicked")
 		_t("_test_a_clip_ends_beside_another_man")
 		_t("_test_bodies_are_on_by_where_men_are")
 		_t("_test_men_who_meet_are_pushed_apart")
@@ -172,13 +205,21 @@ func _run() -> void:
 		_t("_test_an_umpire_run_into_is_pushed_on")
 		_t("_test_a_push_in_a_clip_is_run_off")
 		_t("_test_a_push_moves_a_man_on_the_ball_once")
-	# (Last, so that the crashes above start the same whatever is done with the ball.)
+	_t("_test_a_leg_is_drawn_where_the_engine_has_it")
+	# (After the crashes, which then start the same whatever is done with the ball, and before other men take these men's places.)
 	for sign: float in [1.0, -1.0]:
 		_end = "home end" if sign > 0.0 else "ends changed"
 		_oval.set_ends(sign)
 		await _carry()
 		_t("_test_a_touched_man_keeps_the_ball_in_his_hands")
 		_t("_test_a_ball_out_of_a_moved_hand_meets_his_boot")
+	_end = "whatever he was doing"
+	await _meet()
+	_t("_test_his_bodies_are_his_own_size_whatever_he_was_doing")
+	_t("_test_he_is_moved_the_same_whatever_he_was_doing")
+	_end = "two men in one clip"
+	await _tangle()
+	_t("_test_no_head_or_limb_is_spun_or_flicked")
 	print(Ran.line("Body contact", self))
 	quit(0 if _failures.is_empty() else 1)
 
@@ -286,9 +327,12 @@ func _play(sign: float) -> void:
 		_on[i] = []
 		_bent[i] = []
 		var last := {}
+		_wrung[i] = {}
+		clip.set_meta("man", {"read": clip, "of": _wrung[i], "before": []})
 		skel.skeleton_updated.connect(func():
 			last["at"] = clip.read()
-			last["legs"] = clip.joints())
+			last["legs"] = clip.joints()
+			clip.set_meta("drawn", clip.facing()))
 		clip.set_meta("last", last)
 	for f in range(FRAMES):
 		await process_frame
@@ -298,6 +342,7 @@ func _play(sign: float) -> void:
 				_drawn[i].append(clips[i].get_meta("last")["at"])
 				_on[i].append(_director.bodied.has(i))
 				_bent[i].append([clips[i].legs, clips[i].get_meta("last")["legs"]])
+				_note(clips[i].get_meta("man"))
 		if f == PART:
 			_umpire_moved = Vector2(umpire.position.x - 56.0, umpire.position.z)
 			go[_runner] = Vector2(0.0, 5.0 if (_director.tokens[_runner]["pos"] as Vector2).y > umpire.position.z else -5.0)
@@ -429,6 +474,196 @@ func _hands_apart(i: int) -> float:
 	return (at[0] as Vector3).distance_to(at[1])
 
 
+## The same man four times over, each on his own strip with another man beside him, and all four at something else as their
+## bodies are made (DOING). Then everybody goes out of sight, comes back standing, and the other man walks into him.
+func _meet() -> void:
+	var gdb = root.get_node("GameDB")
+	var build = load("res://scripts/ui/match/Oval3DBuild.gd")
+	var glb: String = _oval.player_glb
+	for p in _oval.players + _oval.umpires:
+		(p["node"] as Node3D).visible = false
+	for f in range(3):
+		await process_frame
+		_oval.bodies.synced()
+	var kit = _oval._kit(gdb.club_guernsey("COL"))
+	var men := []
+	for k in range(DOING.size()):
+		for side in range(2):
+			var i := k + 18 * side
+			var p: Dictionary = _oval._player(load(glb), kit, gdb.club_colours("COL"), "COL")
+			build.apply(p, glb, TALL if side == 0 else {}, "")
+			(p["node"] as Node3D).position = Vector3(-30.0 + 20.0 * k, 0.0, 1.5 * side)
+			_oval.players[i] = p
+			_oval.bodies._rig[i] = null
+			_oval.anim._once[i] = {"clip": "still"}  # a take holds him to his spot: he is posed here, not by the match
+			_do(p, DOING[k] if side == 0 else DOING[0])
+			men.append(p)
+	for f in range(4):
+		await process_frame
+		_oval.bodies.synced()
+	for k in range(DOING.size()):
+		var m = _oval.bodies._rig[k]
+		_bodies.append([] if m == null else m.bodies.map(func(b): return [b.bone, b.mid - b.half, b.mid + b.half]))
+		var his: Skeleton3D = _oval.players[k]["skel"]
+		_made_for.append(_shapes(his))
+		var chest := (his.global_transform * his.get_bone_global_pose(his.find_bone(str(_parts[0][1])))).origin
+		var hips = null if m == null else m.bodies[0]
+		_from_chest.append(INF if m == null else minf(chest.distance_to(hips.here * hips.half),
+				chest.distance_to(hips.here * -hips.half)))
+		_met.append([])
+	for p in men:
+		(p["node"] as Node3D).visible = false
+	for f in range(3):
+		await process_frame
+		_oval.bodies.synced()
+	for k in range(DOING.size()):
+		var skel: Skeleton3D = _oval.players[k]["skel"]
+		var node: Node3D = _oval.players[k]["node"]
+		var clip := Clip.new()
+		clip.bones = PackedInt32Array(BONES.map(func(b): return skel.find_bone(b)))
+		skel.add_child(clip)
+		skel.skeleton_updated.connect(func(): clip.set_meta("drawn", node.global_transform.affine_inverse() * clip.read()))
+		men.append(clip)
+	for p in men.slice(0, 2 * DOING.size()):
+		_do(p, DOING[0])
+		(p["node"] as Node3D).visible = true
+	for f in range(MEET):
+		await process_frame
+		for k in range(DOING.size()):
+			if f > 0:
+				_met[k].append(men[2 * DOING.size() + k].get_meta("drawn"))
+			(_oval.players[k + 18]["node"] as Node3D).position.z = maxf(1.5 - 1.5 * f * DT, 0.15)
+		_oval.bodies.synced()
+
+
+## Every pair of TWOS at once, each on ground of its own, from the first picture of its clip to the last.
+func _tangle() -> void:
+	var build = load("res://scripts/ui/match/Oval3DBuild.gd")
+	var file: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(PAIRS))
+	var bones: Array = file["bones"]
+	var glb: String = _oval.player_glb
+	var kit = _oval._kit(root.get_node("GameDB").club_guernsey("COL"))
+	for p in _oval.players + _oval.umpires:
+		(p["node"] as Node3D).visible = false
+	for f in range(3):
+		await process_frame
+		_oval.bodies.synced()
+	var men := []
+	var last := 0
+	for k in range(TWOS.size()):
+		var row: Array = TWOS[k]
+		var clip: Dictionary = file["clips"][row[1]]
+		last = maxi(last, ceili((int(clip["frames"]) - 1) * 2.0 / float(row[4])))
+		_twos.append([{}, {}])
+		for side in range(2):
+			var i := k + 18 * side
+			var cm := float(row[2 + side])
+			var p: Dictionary = _oval._player(load(glb), kit, root.get_node("GameDB").club_colours("COL"), "COL")
+			build.apply(p, glb, {"height_cm": cm, "weight_kg": build.avg_kg(cm)}, "")
+			(p["anim"] as AnimationPlayer).stop()
+			_oval.players[i] = p
+			_oval.bodies._rig[i] = null
+			_oval.anim._once[i] = {"clip": "still"}
+			var skel: Skeleton3D = p["skel"]
+			var one: Dictionary = clip["men"][side]
+			var read := Clip.new()
+			read.bones = PackedInt32Array([skel.find_bone("pelvis")])
+			read.shapes = _shapes(skel)
+			skel.add_child(read)
+			skel.skeleton_updated.connect(func(): read.set_meta("drawn", read.facing()))
+			men.append({"node": p["node"], "skel": skel, "read": read, "of": _twos[k][side], "pace": float(row[4]),
+					"home": Vector3(-160.0 + 40.0 * k, 0.0, 0.0), "frames": int(clip["frames"]), "before": [],
+					"bones": bones.map(func(b): return skel.find_bone(str(b))), "turns": Marshalls.base64_to_raw(one["turns"]),
+					"hips": Marshalls.base64_to_raw(one["hips"]), "stands": Marshalls.base64_to_raw(one.get("stands", ""))})
+	for f in range(-8, last + 1):
+		for m in men:
+			_pose(m, clampf(f / 2.0 * float(m["pace"]), 0.0, int(m["frames"]) - 1.0))
+		await process_frame
+		if f > 0:
+			for m in men:
+				_note(m)
+		_oval.bodies.synced()
+
+
+## A man of _tangle as his clip has him at frame `at`.
+func _pose(m: Dictionary, at: float) -> void:
+	var i := floori(at)
+	var j := mini(i + 1, int(m["frames"]) - 1)
+	var skel: Skeleton3D = m["skel"]
+	var n: int = (m["bones"] as Array).size()
+	var turns: PackedByteArray = m["turns"]
+	for b in range(n):
+		var q := []
+		for f in [i, j]:
+			var from: int = 8 * (n * int(f) + b)
+			q.append(Quaternion(turns.decode_s16(from), turns.decode_s16(from + 2), turns.decode_s16(from + 4),
+					turns.decode_s16(from + 6)).normalized())
+		skel.set_bone_pose_rotation(m["bones"][b], (q[0] as Quaternion).slerp(q[1], at - i))
+	skel.set_bone_pose_position(m["bones"][0], _spot(m["hips"], i).lerp(_spot(m["hips"], j), at - i))
+	(m["node"] as Node3D).position = m["home"]
+	if not (m["stands"] as PackedByteArray).is_empty():
+		(m["node"] as Node3D).position += _spot(m["stands"], i).lerp(_spot(m["stands"], j), at - i)
+
+
+func _spot(of: PackedByteArray, f: int) -> Vector3:
+	return Vector3(of.decode_float(12 * f), of.decode_float(12 * f + 4), of.decode_float(12 * f + 8))
+
+
+## What the contact did to each part of him in the picture just drawn, against the clip he had in the same picture.
+func _note(m: Dictionary) -> void:
+	var read: Clip = m["read"]
+	var drawn: Array = read.get_meta("drawn")
+	var now := []
+	for k in range(_parts.size()):
+		var part := str(_parts[k][0])
+		var clip: Transform3D = read.turns[k]
+		var turn := (clip.basis.inverse() * (drawn[k] as Transform3D).basis).get_rotation_quaternion()
+		var ends: Array = read.shapes[k]
+		var along: Vector3 = (ends[1] if ends[1] == ends[2] else ends[2] - ends[1]).normalized()
+		var of: Array = (m["of"] as Dictionary).get_or_add(part, [0.0, 0.0, 0.0, 0.0, 0])
+		of[0] = maxf(of[0], _deg(turn))
+		of[1] = maxf(of[1], absf(rad_to_deg(wrapf(2.0 * atan2(Vector3(turn.x, turn.y, turn.z).dot(along), turn.w), -PI, PI))))
+		if not (m["before"] as Array).is_empty():
+			of[2] = maxf(of[2], _deg((m["before"][k] as Quaternion).inverse() * turn))
+		of[3] = maxf(of[3], (clip * (ends[2] as Vector3)).distance_to((drawn[k] as Transform3D) * (ends[2] as Vector3)))
+		of[4] += 1
+		now.append(turn)
+	m["before"] = now
+
+
+func _deg(turn: Quaternion) -> float:
+	return rad_to_deg(2.0 * acos(minf(absf(turn.w), 1.0)))
+
+
+## A man posed by hand: standing and running from the match's own clips, bent over and lying curled up from how he stands.
+func _do(p: Dictionary, what: String) -> void:
+	var ap: AnimationPlayer = p["anim"]
+	var skel: Skeleton3D = p["skel"]
+	ap.play(RUN if what == "running" else "idle")
+	ap.seek(0.2, true)
+	if what == "bent over":
+		for bone in ["spine_01", "spine_02", "spine_03"]:
+			_bend(skel, bone, 28.0)
+	elif what == "lying curled up":
+		_bend(skel, "pelvis", 80.0)
+		for bone in ["spine_01", "spine_02", "spine_03", "neck_01"]:
+			_bend(skel, bone, 25.0)
+		for side in ["_l", "_r"]:
+			_bend(skel, "thigh" + side, -100.0)
+			_bend(skel, "calf" + side, 90.0)
+
+
+## A bone and all below it turned `deg` forward, about the line across him.
+func _bend(skel: Skeleton3D, bone: String, deg: float) -> void:
+	var b := skel.find_bone(bone)
+	var front := skel.get_bone_global_rest(skel.find_bone("ball_l")).origin - skel.get_bone_global_rest(skel.find_bone("foot_l")).origin
+	var over := skel.get_bone_parent(b)
+	var up := skel.get_bone_global_pose(over) if over >= 0 else Transform3D.IDENTITY
+	var at := up * skel.get_bone_pose(b)
+	at.basis = Basis(Vector3.UP.cross(Vector3(front.x, 0.0, front.z)).normalized(), deg_to_rad(deg)) * at.basis
+	skel.set_bone_pose_rotation(b, (up.basis.inverse() * at.basis).get_rotation_quaternion())
+
+
 ## The next man no case has used: one from each side in turn.
 func _fresh() -> int:
 	_next += 1
@@ -476,23 +711,27 @@ func _gap(i: int, j: int, f: int) -> float:
 
 
 ## Each part of a man (Oval3DBodies.PARTS) fixed to its own bone, as his skin is: [bone, from, to] in the bone's frame.
+## From how he is made, as his bodies are, not from what he is doing at the time. (His hips' part ends at his chest
+## wherever that is: _ends.)
 func _shapes(skel: Skeleton3D) -> Array:
 	var out := []
 	for part in _parts:
 		var bone := skel.find_bone(str(part[0]))
-		var g := skel.get_bone_global_pose(bone)
+		var g := skel.get_bone_global_rest(bone)
 		var from := g.origin
 		var to := from
 		if str(part[1]) == "":
-			from += (from - skel.get_bone_global_pose(skel.find_bone("neck_01")).origin).normalized() * 0.09
+			from += (from - skel.get_bone_global_rest(skel.find_bone("neck_01")).origin).normalized() * 0.09
 			to = from
 		else:
-			to = skel.get_bone_global_pose(skel.find_bone(str(part[1]))).origin
+			to = skel.get_bone_global_rest(skel.find_bone(str(part[1]))).origin
 		out.append([bone, g.affine_inverse() * from, g.affine_inverse() * to])
 	return out
 
 
 
+## Each part of a man as he is drawn, his bones and the ends of his parts at `at` (Clip.read): [one end, the other, radius].
+## His back bends between his hips and his chest, so his hips' part runs to where his chest is.
 func _ends(at: PackedVector3Array) -> Array:
 	var out := []
 	for k in range(_parts.size()):
@@ -585,6 +824,28 @@ func _test_no_leg_bends_the_way_no_leg_goes() -> void:
 		_check(rad_to_deg(most) < float(JOINTS[k][3]), "a touch turns no %s further than it goes (%.0f deg)" % [what, rad_to_deg(most)])
 		if knee:
 			_check(rad_to_deg(past) < float(JOINTS[k][3]), "a touch bends no knee back past straight (%.0f deg)" % rad_to_deg(past))
+
+
+## Bent and twisted at once by a touch, each less than its joint lets it, a leg is drawn where the engine has it, or he is
+## drawn into the man the engine keeps it clear of; past that, no further than the joint goes.
+func _test_a_leg_is_drawn_where_the_engine_has_it() -> void:
+	var bodies: GDScript = load("res://scripts/ui/match/Oval3DBodies.gd")
+	for part: String in ["thigh", "foot"]:
+		var most: float = bodies.BEND[part]
+		for deg: float in [most * 0.9, most * 1.4]:
+			var over = bodies.Body.new()
+			over.turned = Quaternion(Vector3.UP, 0.4)
+			over.drawn = Transform3D(Basis(over.turned), Vector3.ZERO)
+			var leg = bodies.Body.new()
+			leg.most = deg_to_rad(most)
+			leg.half = Vector3(0.0, 0.2, 0.0)
+			leg.mid = leg.half
+			var by := func(a: float) -> Quaternion:
+				return Quaternion(Vector3.RIGHT, deg_to_rad(a)) * Quaternion(Vector3.UP, deg_to_rad(a))
+			leg.turned = over.turned * by.call(deg)
+			var want: Quaternion = over.turned * by.call(minf(deg, most))
+			var off := rad_to_deg((bodies._leg(leg, over) as Transform3D).basis.get_rotation_quaternion().angle_to(want))
+			_check(off < 0.1, "a %s bent and twisted %.0f deg by a touch is drawn so, up to %.0f each (%.1f deg off)" % [part, deg, most, off])
 
 
 ## rad a knee (Clip.joints) is bent the wrong way: how far his hip is in front of the line of his shin.
@@ -750,3 +1011,99 @@ func _test_a_ball_out_of_a_moved_hand_meets_his_boot() -> void:
 		var off: float = (last["ball"] as Vector3).distance_to((_held[0] as Array).back()["ball"])
 		_check(off < 0.02, "%.1f m beside him: the ball is where his boot meets it with nobody on him (%.1f cm off)"
 				% [BESIDE[n], off * 100.0])
+
+
+## His bodies are the man himself: each runs from its bone to the next one as he is made, whatever he was doing when somebody
+## first came near him (23 Dec 2026: made while he lay curled up, his hips' body missed his chest by 11 to 17 cm for the
+## rest of the match).
+func _test_his_bodies_are_his_own_size_whatever_he_was_doing() -> void:
+	for k in range(DOING.size()):
+		_check(_bodies[k].size() == _parts.size(), "%s: he has all his bodies (%d)" % [DOING[k], _bodies[k].size()])
+		var worst := 0.0
+		for n in range(_bodies[k].size()):
+			var his: Array = _bodies[k][n]
+			var should: Array = _made_for[k][n]
+			var a: float = maxf((his[1] as Vector3).distance_to(should[1]), (his[2] as Vector3).distance_to(should[2]))
+			var b: float = maxf((his[2] as Vector3).distance_to(should[1]), (his[1] as Vector3).distance_to(should[2]))
+			worst = maxf(worst, minf(a, b))
+		_check(worst < 0.001, "%s: his bodies are as long as he is (%.1f cm out)" % [DOING[k], worst * 100.0])
+		_check(_from_chest[k] < 0.03, "%s: his hips' body reaches his chest (%.1f cm off)" % [DOING[k], _from_chest[k] * 100.0])
+
+
+## The same man walks into him standing: it moves him the same, whatever he was doing when his bodies were made.
+func _test_he_is_moved_the_same_whatever_he_was_doing() -> void:
+	var moved := 0.0
+	for at: PackedVector3Array in _met[0]:
+		moved = maxf(moved, at[0].distance_to(_met[0][0][0]))
+	_check(moved > 0.02, "he is walked into and his hips are moved (%.1f cm)" % (moved * 100.0))
+	for k in range(1, DOING.size()):
+		var worst := 0.0
+		for f in range(_met[k].size()):
+			for n in range(BONES.size()):
+				worst = maxf(worst, (_met[k][f][n] as Vector3).distance_to(_met[0][f][n]))
+		_check(worst < 0.005, "%s: walked into, he is drawn as the man made standing is (%.1f cm off)" % [DOING[k], worst * 100.0])
+
+
+## A tackler's face went to the sky and back and his forearm was wrung round like a cloth while his joints hardly moved
+## (23 Dec 2026), so distances never showed it. How far each part may be turned off his clip, how far round its own length,
+## and how much of that may come or go in one picture (deg): two men in one clip at the speed it was filmed at, then at 2.2
+## times that; and men who run into each other, at up to 10 m/s. Set outside the worst of seven, seven and eight runs that
+## began a few mm to 3 cm apart.
+const MOST_TURN := [["head", [8.0, 2.0, 6.0], [28.0, 3.0, 22.0], [65.0, 15.0, 52.0]],
+		["spine_03", [18.0, 10.0, 10.0], [18.0, 10.0, 14.0], [33.0, 33.0, 28.0]],
+		["pelvis", [32.0, 32.0, 18.0], [32.0, 32.0, 18.0], [32.0, 15.0, 18.0]],
+		["upperarm", [32.0, 3.0, 20.0], [32.0, 3.0, 28.0], [44.0, 6.0, 30.0]],
+		["lowerarm", [38.0, 3.0, 28.0], [38.0, 3.0, 28.0], [65.0, 16.0, 44.0]],
+		["thigh", [36.0, 30.0, 20.0], [48.0, 48.0, 38.0], [80.0, 62.0, 65.0]],
+		["calf", [36.0, 30.0, 20.0], [48.0, 48.0, 38.0], [98.0, 72.0, 75.0]],
+		["foot", [30.0, 6.0, 22.0], [48.0, 10.0, 40.0], [108.0, 25.0, 78.0]]]
+
+
+func _test_no_head_or_limb_is_spun_or_flicked() -> void:
+	_check(_twos.size() == TWOS.size(), "%d of %d pairs played" % [_twos.size(), TWOS.size()])
+	var bent := 0.0
+	for speed in range(2):
+		var men := {}
+		for k in range(_twos.size()):
+			if (float(TWOS[k][4]) > 1.0) == (speed == 1):
+				for side in range(2):
+					men["%s, %d on %d, man %d" % [TWOS[k][0], TWOS[k][2], TWOS[k][3], side + 1]] = _twos[k][side]
+		for row: Array in MOST_TURN:
+			bent = maxf(bent, _turned_most(men, str(row[0]), row[1 + speed]))
+	_check(bent > 5.0, "nobody gave at all as two men wrapped each other up: %.1f deg" % bent)
+
+
+## No part `bone` of any of `men` (name: _twos' measures) turned more than `most`; the most any was.
+func _turned_most(men: Dictionary, bone: String, most: Array) -> float:
+	var worst := [0.0, 0.0, 0.0]
+	var who := ["", "", ""]
+	for man: String in men:
+		for part: String in men[man]:
+			if part.trim_suffix("_l").trim_suffix("_r") != bone:
+				continue
+			var of: Array = men[man][part]
+			_check(int(of[4]) > 50, "%s: %s read in %d pictures" % [man, part, of[4]])
+			for x in range(3):
+				if of[x] > worst[x]:
+					worst[x] = of[x]
+					who[x] = "%s, %s" % [man, part]
+	print("  %-9s turned %3.0f deg off the clip (%s), %3.0f round itself, %3.0f in one picture" % [bone, worst[0], who[0],
+			worst[1], worst[2]])
+	_check(worst[0] <= float(most[0]), "%s: turned %.0f deg off his clip" % [who[0], worst[0]])
+	_check(worst[1] <= float(most[1]), "%s: spun %.0f deg about its own length" % [who[1], worst[1]])
+	_check(worst[2] <= float(most[2]), "%s: flicked %.0f deg in one picture" % [who[2], worst[2]])
+	return worst[0]
+
+
+## Running past and beside each other, nobody touching: nothing is turned. Into and against each other: no more than the
+## crash turns it.
+func _test_no_running_man_is_spun_or_flicked() -> void:
+	for touching in range(2):
+		var men := {}
+		for c in range(CASES.size()):
+			if (c in [PASS, ABREAST, CLIP]) == (touching == 0):
+				for m in range((_men[c] as Array).size()):
+					men["%s, man %d" % [CASES[c][0], m + 1]] = _wrung[_men[c][m]]
+		_check(men.size() > 6, "%d men looked at" % men.size())
+		for row: Array in MOST_TURN:
+			_turned_most(men, str(row[0]), [0.5, 0.5, 0.5] if touching == 0 else row[3])
