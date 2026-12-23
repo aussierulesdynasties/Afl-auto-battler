@@ -179,11 +179,15 @@ func _fill_page(body: VBoxContainer, mine: bool, open: Dictionary) -> void:
 		_page = "terms" if open.is_empty() and keys.has("terms") and not GameState.expiring_staff().is_empty() else str(keys[0])
 	var top := UiKit.hbox(UiKit.Space.COLUMN)
 	top.custom_minimum_size.y = 36
-	top.add_child(_whose("Hire our first staff" if first else ""))
-	# A tab for every open job is a line of its own where they don't all fit beside the title.
+	# A tab for every open job is a line of its own where they don't all fit beside the title,
+	# which a narrow window says shorter first.
+	var left := _title_room(pages)
+	var said := "Hire our first staff" if first else ""
+	if first and UiKit.mark_w(said, UiKit.H2) > left:
+		said = "First staff"
+	top.add_child(_whose(said))
 	var tabs := _tabs(pages) if pages.size() > 1 else null
-	var apart := tabs != null and top.get_combined_minimum_size().x + UiKit.Space.COLUMN + tabs.get_combined_minimum_size().x \
-			> UiKit.view_width(self) - 2.0 * UiKit.Space.PAD - UiKit.SCROLL_RAIL
+	var apart := tabs != null and UiKit.mark_w(GameDB.club_name(_club) if said == "" else said, UiKit.H2) > left
 	if tabs != null and not apart:
 		top.add_child(tabs)
 	if mine and not open.has(_page):
@@ -200,6 +204,16 @@ func _fill_page(body: VBoxContainer, mine: bool, open: Dictionary) -> void:
 		body.add_child(grid)
 		for seat in _seats(mine, open):
 			grid.add_child(seat)
+
+
+## The width a PC's page has for its title beside the tabs of `pages`. What isn't on screen yet
+## can't say how wide it is, so the tabs' words are measured.
+func _title_room(pages: Array) -> float:
+	var left := UiKit.view_width(self) - 2.0 * UiKit.Space.PAD - UiKit.SCROLL_RAIL
+	left -= 26.0 + UiKit.GAP + UiKit.Space.COLUMN + (2.0 * UiKit.Space.ROOM if UiKit.club_is_black(_club) else 0.0)
+	for s in pages:
+		left -= UiKit.mark_w(str(s[1]), UiKit.BODY) + 2.0 * UiKit.Space.ROOM + UiKit.Space.SLIM
+	return left
 
 
 ## A PC's pages: each open job's shortlist, the eight seats and, after the season, the
@@ -1016,7 +1030,9 @@ func _candidate(job: String, c: Dictionary, i: int, parts := Vector3.ZERO) -> Co
 	facts.add_child(Deal.Facts.new([Coaches.rep_word(c), Coaches.experience_word(c, job)], UiKit.SECONDARY, UiKit.TEXT))
 	var box: PanelContainer
 	if _wide:
-		who.custom_minimum_size.y = 30 if _low else 40
+		# The largest text needs every unit of the height.
+		var tight := _low or UiKit.text_scale > 1.2
+		who.custom_minimum_size.y = 30 if tight else 40
 		var plain := UiKit.text_scale <= 1.0
 		if plain:
 			facts.add_child(UiParts.fact_line([["Specialty", Parts.specialty(c)]]))
@@ -1030,15 +1046,16 @@ func _candidate(job: String, c: Dictionary, i: int, parts := Vector3.ZERO) -> Co
 		if not _low:
 			# A rule over each part, at the same height on every card. Larger type has the grades'
 			# two only, and the room for its words.
-			what = [facts, Deal.hairline(), Parts.grades(c, job, UiKit.label_ink(), UiKit.BODY, UiKit.Space.CLOSE), Deal.hairline(), does]
+			what = [facts, Deal.hairline(), Parts.grades(c, job, UiKit.label_ink(), UiKit.BODY, UiKit.Space.TIGHT if tight else UiKit.Space.CLOSE),
+					Deal.hairline(), does]
 			if plain:
 				does.add_child(Deal.hairline())
 				does.move_child(does.get_child(-1), 1)
 				what.append(Deal.hairline())
 			what.append_array([CoachOffer.ask(cid, job, fs), pick])
 		box = UiParts.answer_box(who, what)
-		if _low:
-			(box.get_child(0) as VBoxContainer).add_theme_constant_override("separation", UiKit.Space.TIGHT)
+		if tight:
+			(box.get_child(0) as VBoxContainer).add_theme_constant_override("separation", UiKit.Space.TIGHT if _low else UiKit.Space.CLOSE)
 	else:
 		var head := UiKit.hbox(UiKit.GAP)
 		head.add_child(who)

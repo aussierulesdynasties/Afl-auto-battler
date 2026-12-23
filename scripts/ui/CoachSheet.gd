@@ -11,41 +11,52 @@ const Deal := preload("res://scripts/ui/DealParts.gd")
 const DOES := {"teach": "Develops his players.", "tactics": "Sharpens the game plan.", "manage": "Softens being left out."}
 ## The room a spell's years take, so its jobs line up under each other.
 const YEARS_W := 84.0
+## A career of no more lines than this is too short for a column of its own.
+const BRIEF := 2
 
 
-## Opens coach c's profile over host and returns its overlay; on_close runs when it shuts.
+## Opens coach c's profile over host and returns its overlay; on_close runs when it shuts. A PC
+## has what he is like and his careers in two columns; a career still short stands under how he
+## is with us, or for anyone else's coach at the end of a single one.
 static func open(host: Control, c: Dictionary, on_close: Callable = Callable()) -> Control:
-	var wide := ScreenLayout.roomy(UiKit.view_width(host), UiKit.view_height(host))
+	var roomy := ScreenLayout.roomy(UiKit.view_width(host), UiKit.view_height(host))
+	var past := UiKit.vbox(UiKit.Space.COLUMN)
+	var lines := 0
+	for part in [_playing(c), _coaching(c)]:
+		if part != null:
+			past.add_child(part)
+			lines += part.get_child(1).get_child_count()
+	past.visible = lines > 0
+	var stands := _standing(c)
+	var brief := lines <= BRIEF
+	# One column of larger text would run past a short window.
+	var tall := UiKit.view_height(host) < 640.0 and UiKit.text_scale > 1.0
+	var wide := roomy and (not brief or stands != null or (tall and past.visible))
 	var box := UiKit.modal_box(host, 880.0 if wide else 520.0, 0.0)
 	var overlay: Control = box["overlay"]
 	overlay.name = "CoachProfile"
 	UiKit.close_on_outside_tap(box, on_close)
 	var v: VBoxContainer = box["body"]
 	v.add_child(_who(c))
-	var man := UiKit.vbox(UiKit.Space.COLUMN)
-	man.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var stands := _standing(c)
-	if stands != null:
-		man.add_child(stands)
-	man.add_child(_skills(c, wide and UiKit.text_scale <= 1.0))
-	var past := UiKit.vbox(UiKit.Space.COLUMN)
-	past.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	for part in [_playing(c), _coaching(c)]:
-		if part != null:
-			past.add_child(part)
 	var both: BoxContainer = UiKit.hbox(UiKit.Space.GUTTER) if wide else UiKit.vbox(UiKit.Space.COLUMN)
-	both.add_child(man)
-	if past.get_child_count() > 0:
-		both.add_child(past)
-	else:
-		past.free()
 	v.add_child(both)
+	var first := UiKit.vbox(UiKit.Space.COLUMN)
+	var second := UiKit.vbox(UiKit.Space.COLUMN)
+	for col in [first, second]:
+		col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		both.add_child(col)
+	if stands != null:
+		first.add_child(stands)
+	var under := wide and brief and stands != null
+	(second if under else first).add_child(_skills(c, roomy and UiKit.text_scale <= 1.0))
+	(first if under else second).add_child(past)
+	second.visible = under or past.visible
 	var close := UiKit.btn("Close", UiKit.NAME, true)
 	close.pressed.connect(func():
 		overlay.queue_free()
 		if on_close.is_valid():
 			on_close.call())
-	UiParts.foot(box["footer"], null, [close], wide)
+	UiParts.foot(box["footer"], null, [close], roomy)
 	return overlay
 
 

@@ -135,8 +135,6 @@ COLOUR_CUES = {
         ["ink = UiKit.TEXT if by == 0", "the word itself: Won, Lost or Drew", 1]],
     "TeamBuilder.gd": [
         ["start_note != \"\"", "the note in words", 1],
-        ["Workload.NEEDS_BREAK", "the workload word", 1],
-        ["Ratings.available(p)", "why he is out, in words", 1],
         ["fill.color = UiKit.BAD", "his Form figure beside the bar, well below his season's (director, 2026-11-25)", 1]],
     "Main.gd": [["UiKit.BAD if why != \"\"", "the card's words say why that save can't be opened", 1]],
     "TrainingReportSheet.gd": [["UiKit.GOOD if now > was else UiKit.BAD", "the signed change, +2 or -1", 1]],

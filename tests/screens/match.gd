@@ -124,6 +124,25 @@ static func break_open_call(t: SceneTree, under: Node = null, hidden := false) -
 	return S.find(t, "BreakOpenCall", under, hidden)
 
 
+## Both clubs' names over a PC's break, and a side's points beside them.
+static func break_clubs(t: SceneTree, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "BreakClubs", under, hidden)
+
+
+static func break_points(t: SceneTree, side: int, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "BreakPoints_%d" % side, under, hidden)
+
+
+## The head over a column of a call's cards: "GainHead" or "CostHead".
+static func stake_head(t: SceneTree, which: String, under: Node = null, hidden := false) -> Label:
+	return S.find(t, which, under, hidden) as Label
+
+
+## Half time's two talks: "sit" and "speech".
+static func talk_tab(t: SceneTree, which: String, under: Node = null, hidden := false) -> Button:
+	return S.find(t, "TalkTab_" + which, under, hidden) as Button
+
+
 ## The break's Stats button, the sheet it opens and the box score on it.
 static func break_stats(t: SceneTree, under: Node = null, hidden := false) -> Control:
 	return S.find(t, "BreakStats", under, hidden)
@@ -285,18 +304,29 @@ static func open_call_of(t: SceneTree, c: Node) -> String:
 	return why + await open_job_of(t, c)
 
 
-## Play through shows one job at a time (a tab each): when `c` belongs to a job that is not up, tap its
-## tab (a real tap). "" when nothing needed tapping.
+## Play through shows one job at a time and half time's Talks one talk (a tab each): when `c` belongs to one
+## that is not up, tap its tab (a real tap). "" when nothing needed tapping.
 static func open_job_of(t: SceneTree, c: Node, under: Node = null) -> String:
-	var up := c
-	while up != null and not str(up.name).begins_with("FocusPicker_focus_"):
-		up = up.get_parent()
-	if up == null or (c is Control and (c as Control).is_visible_in_tree()):
+	if c is Control and (c as Control).is_visible_in_tree():
 		return ""
-	var slot := str(up.name).trim_prefix("FocusPicker_").trim_suffix("Grid")
-	var tab := S.find(t, "FocusTab_" + slot, under, true)
+	var tab_name := ""
+	var up := c
+	while up != null and tab_name == "":
+		match str(up.name):
+			"SitBlock":
+				tab_name = "TalkTab_sit"
+			"SpeechBlock":
+				tab_name = "TalkTab_speech"
+			_:
+				if str(up.name).begins_with("FocusJob_"):
+					tab_name = "FocusTab_" + str(up.name).trim_prefix("FocusJob_")
+		up = up.get_parent()
+	if tab_name == "":
+		return ""
+	var tab := S.find(t, tab_name, under, true)
 	if tab == null:
-		return "no tab for %s" % slot
+		# Only half time has two talks; with one there is no tab.
+		return "" if tab_name.begins_with("TalkTab_") else "no tab %s" % tab_name
 	var why: String = await Tap.tap(tab)
 	await S.settle(t)
 	return why
