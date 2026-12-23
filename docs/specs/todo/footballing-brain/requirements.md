@@ -100,6 +100,17 @@ like AFL. The coach who skips the match: his result comes from the same football
 - **FR-40** The brain shall play every match in the league, watched or not.
 - **FR-41** Coach calls during a match (`set_matchup`, `set_interceptor`, `set_tactics`, decision moments) shall
   change jobs and shape through FR-4 and FR-5.
+- **FR-42** A ball bouncing along ahead of a man: when he grabs it is his own choice, made from the ball's real bounce.
+  Not built; after the centre ball-up. The director, 24 Dec 2026 (passed on by the session running the animations):
+  "players are tracking a ball bouncing along the ground just in front of them, it is difficult to pickup a moving
+  football so players will time their grab when the ball has kicked up into an easier grabbing position"; "maybe multiple
+  players are chasing it, fighting with body position to get to the ball first / the faster player might even slap the
+  ball onward rather than taking posession, knowing that if they posess it then they're likely to be tackled immediately,
+  if they slap the ball forward they give themselves a chance to either get some distance from their man and collect the
+  ball safely, or tap it forward to a teammate who can take it and go".
+  So he weighs three things: wait for it to kick up and grab it, slap it on into space for himself, or slap it to a
+  team-mate. He has given no sizes: how high is easy to grab, how far and how true a slap goes, and which ratings decide
+  each are gaps to ask him about, one at a time with a worked example, never to fill in.
 
 ## 3. Non-functional requirements
 
