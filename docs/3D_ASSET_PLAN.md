@@ -59,7 +59,7 @@ needs, **C** ceremony, reactions and the 3D scenes. Counts are estimates to plan
 |---|---|---|---|
 | Stand idle loop and 6-12 idle breaks, two moods | neutral and relaxed sets (36 clips, GASP) | Rokoko | A |
 | Walk, jog, run, sprint loops, without and with the ball | mocap jog, run, carry loops (#1689, approved) | his Rokoko | A |
-| Backpedal and side-step loops | `backpedal`, `backstep`, `shuffle_l`/`_r`, `side_run_l`/`_r` (`gait_clips.glb`) | Rokoko | A |
+| Backpedal and side-step loops | `backpedal`, `backstep` (`mobility_clips.glb`, bought); no side step (the old ones are out, director 23 Dec) | Rokoko | A |
 | Starts, stops, plant-and-turn 90 and 180 at walk, jog and run | stand turns 45-180 (16 clips) | Rokoko for the running turns | A |
 | Sidestep a man at pace | 12 avoid clips (GASP) | Rokoko | B |
 | Bounce on the run | run_bounce_01 | re-made on the MetaHuman body | B |
