@@ -33,6 +33,7 @@ func run() -> void:
 	_t("_test_a_chaser_drops_off_when_a_team_mate_is_sooner")
 	_t("_test_a_two_way_runner_backs_up_only_when_he_can_get_there")
 	_t("_test_nobody_joins_in_with_nothing_to_bring")
+	_t("_test_a_block_holds_a_man_up")
 	_t("_test_a_man_runs_round_whoever_is_in_his_way")
 	_t("_test_a_good_reader_leaves_his_man_for_the_kick")
 	_t("_test_one_man_at_most_leaves_his_man")
@@ -469,17 +470,23 @@ func _test_a_chaser_drops_off_when_a_team_mate_is_sooner() -> void:
 
 ## Nobody joins in at a loose ball for next to nothing (BrainPlayer._loose_ball): with a team-mate sooner to it, a
 ## man 20 or 40 m behind the play neither goes in after it nor sets off to put his body in the way, however strong
-## his DNA's pull to either: he does as anyone does, and runs to be the option. Beside his team-mate, with one of
-## theirs coming for it too, he goes in; beside that opponent's way to it, a man whose DNA leans to it gets in his way.
+## his DNA's pull to either: he does as anyone does, and runs to be the option. Nor does a man 7 m to the side of the
+## opponent's way to it try to block him. Beside his team-mate he goes in when their man would be there as soon, and
+## runs to be the option when the ball is his team-mate's. Right in their man's way he blocks him, whatever his DNA;
+## a step to the side of it only a man whose DNA leans to it does.
 func _test_nobody_joins_in_with_nothing_to_bring() -> void:
-	# [where he is from the ball, how strong his DNA's pulls are, what he does]
-	for c in [[Vector2(-20.0, 0.0), 1.0, "support"], [Vector2(-20.0, 0.0), 100.0, "support"], [Vector2(-40.0, 0.0), 1.0, "support"],
-			[Vector2(-40.0, 0.0), 100.0, "support"], [Vector2(-3.0, 1.2), 1.0, "contest"], [Vector2(2.5, 3.2), 3.0, "block"]]:
+	# [where he is from the ball, how far off it their man is, how strong his DNA's pull to going in and to blocking
+	# are, what he does]
+	for c in [[Vector2(-20.0, 0.0), 3.2, 1.0, 1.0, "support"], [Vector2(-20.0, 0.0), 3.2, 100.0, 100.0, "support"],
+			[Vector2(-40.0, 0.0), 3.2, 1.0, 1.0, "support"], [Vector2(-40.0, 0.0), 3.2, 100.0, 100.0, "support"],
+			[Vector2(3.0, 7.0), 4.0, 1.0, 100.0, "support"], [Vector2(-3.0, 1.2), 2.8, 1.0, 1.0, "contest"],
+			[Vector2(-3.0, 1.2), 4.0, 1.0, 1.0, "support"], [Vector2(3.4, 0.0), 4.0, 1.0, 1.0, "block"],
+			[Vector2(3.5, 0.8), 4.0, 1.0, 1.0, "support"], [Vector2(3.5, 0.8), 4.0, 1.0, 5.0, "block"]]:
 		for side in [1, -1]:
 			var own := 0 if side == 1 else 18
 			var way := Vector2(float(side), 1.0)
 			var me := own + _slot_index("IL")
-			var w = _after_the_hit([[own + _slot_index("C"), Vector2(-3.0, 0.0) * way], [18 - own + _slot_index("C"), Vector2(3.5, 0.0) * way],
+			var w = _after_the_hit([[own + _slot_index("C"), Vector2(-3.0, 0.0) * way], [18 - own + _slot_index("C"), Vector2(c[1], 0.0) * way],
 					[me, (c[0] as Vector2) * way]])
 			if w == null:
 				return
@@ -488,14 +495,59 @@ func _test_nobody_joins_in_with_nothing_to_bring() -> void:
 			var table = m.dna_table()
 			for dna in ["Contested Bull", "Two Way Runner"]:
 				table.men[m._id]["dna"][dna] = true
-			table.pulls["Contested Bull/goes in"] = c[1]
-			table.pulls["Two Way Runner/blocks"] = c[1]
+			table.pulls["Contested Bull/goes in"] = c[2]
+			table.pulls["Two Way Runner/blocks"] = c[3]
 			var dice := RandomNumberGenerator.new()
 			dice.seed = WORLD_SEED
 			var out: Dictionary = m.think(me, w.view(me), w.ground, dice)
 			var does := "block" if m._blocking else str(out.get("job", ""))
-			_check(m._gets_there_first(w.view(me), side) == own + _slot_index("C") and does == c[2],
-					"%s, %s from the ball with a pull of %.0f: %s (%s)" % ["home" if side == 1 else "away", str(c[0]), c[1], does, m.why])
+			_check(m._gets_there_first(w.view(me), side) == own + _slot_index("C") and does == c[4],
+					"%s, %s from the ball, their man %.1f m off it, with pulls of %.0f and %.0f: %s (%s)" % ["home" if side == 1 else "away",
+					str(c[0]), c[1], c[2], c[3], does, m.why])
+
+
+## A block holds a man up (BrainPlayer._ways_to_block): with their man going for a ball lying still and a team-mate going
+## for it too, a man whose DNA leans to it, just ahead of their man and 0.4 m to the side of his way, gets in front of him
+## and leans back into him, and he is a second or more later within reach of the ball than with nobody there, if he
+## gets there at all in 5 s; the team-mate has it all the same. In his way from the start, a man with no such DNA
+## holds him up as well.
+func _test_a_block_holds_a_man_up() -> void:
+	var c := _slot_index("C")
+	var me := _slot_index("IL")
+	# [how far off the ball their man is, how far ahead of him the blocker is and how far to the side, his DNA's
+	# pull, how much later their man must be]
+	for row in [[4.0, 0.6, 0.4, 100.0, 1.0], [5.5, 1.2, 0.4, 100.0, 1.0], [4.0, 0.6, 0.0, 1.0, 0.2], [5.5, 0.6, 0.0, 1.0, 0.2]]:
+		var free := 0.0
+		for blocks in [false, true]:
+			var at := Vector2(float(row[0]) - float(row[1]), row[2]) if blocks else Vector2(-40.0, 30.0)
+			var w = _after_the_hit([[c, Vector2(-3.0, 0.0)], [18 + c, Vector2(row[0], 0.0)], [me, at]])
+			if w == null:
+				return
+			w.ball.roll(Vector2.ZERO, Vector2(0.01, 0.0))
+			var plan := PlanMind.new()
+			for k in 36:
+				if not k in [c, 18 + c, me] or (k == me and not blocks):
+					w._minds[k] = plan
+			if blocks and float(row[3]) != 1.0:
+				var table = w._minds[me].dna_table()
+				table.men[w._minds[me]._id]["dna"]["Two Way Runner"] = true
+				table.pulls["Two Way Runner/blocks"] = row[3]
+			var there := -1.0
+			var who := -1
+			while w.now() < 5.0 and w.ok() and w.over == "" and there < 0.0:
+				w.step()
+				if who < 0:
+					who = w._holder
+				# Where it lay, or in the hands of the man who has it.
+				if w._pos(18 + c).distance_to(w._pos(who) if who >= 0 else Vector2.ZERO) < 0.9 or who == 18 + c:
+					there = w.now()
+			if not blocks:
+				free = there
+				_check(free > 0.0, "with nobody in his way he gets there: %.2f s" % free)
+			else:
+				_check(w.ok() and who == c and (there < 0.0 or there >= free + float(row[4])),
+						"their man %.1f m off it, a blocker %.1f m ahead and %.1f to the side: there after %.2f s, %.2f with nobody there; man %d has it %s" % [
+						row[0], row[1], row[2], there, free, who, str(w.problems)])
 
 
 ## A Two Way Runner's DNA makes more of what backing up the tackle can bring, and of nothing else
@@ -564,7 +616,8 @@ func _test_a_two_way_runner_backs_up_only_when_he_can_get_there() -> void:
 ## A man running somewhere goes round whoever is in his way, not into him (BrainPlayer._go_round): from a stand with a
 ## man right in front of him, as a back leaving his own man has; at a run, with one standing on his line or cutting
 ## across it. Going at the man with the ball he loses no more pace in a step than a man can brake by, and gets to
-## him, whom he does not go round, within a quarter second (a test setting) of when he would with nobody between them.
+## him within a quarter second (a test setting) of when he would with nobody between them. The man he goes at is not
+## in his way: he runs straight at him.
 func _test_a_man_runs_round_whoever_is_in_his_way() -> void:
 	var d = _d()
 	if d == null:
@@ -613,6 +666,19 @@ func _test_a_man_runs_round_whoever_is_in_his_way() -> void:
 		_check(there[0] > 0.0 and there[1] > 0.0 and there[1] <= there[0] + 0.25 and lost <= float(d.number("braking_limit")) * 0.025 + STEP_EPS,
 				"a man %s: he loses %.2f m/s in a step at most and gets to the man with it at %.2f s, with nobody there %.2f" % [
 				c[0], lost, there[1], there[0]])
+	# The man he goes at, 3 m in front of him and running on: he goes straight at him, not past his shoulder.
+	for side in [1, -1]:
+		var has := 6 if side == 1 else 24
+		var him := 30 - has
+		var out := Vector2(-float(side), 0.0)
+		var w = _choice_world(has, [[has, out * 3.0, 70, 60], [him, Vector2.ZERO, 70, 60, 50, 60]])
+		if w == null:
+			return
+		w.men[has]["move"].set_velocity(out * 3.0)
+		w.men[him]["move"].set_velocity(out * 6.0)
+		var goes: Dictionary = w._minds[him].think(him, w.view(him), w.ground, null)
+		_check(str(goes.get("job", "")) == "press" and (goes["target"] as Vector2).distance_to(out * 3.0) < STEP_EPS,
+				"the man with it 3 m in front of him: he goes at him, who is at %s: %s, to %s" % [str(out * 3.0), str(goes.get("job", "")), str(goes["target"])])
 
 
 ## What the ball in a man's hands is worth to his side counts his being caught before he can do anything with it:

@@ -30,6 +30,8 @@ func _run() -> void:
 		var st := 0
 		# man -> his block: what he set out to do and what came of it
 		var on := {}
+		var hold := {}
+		var sh := {}
 		while w.ok() and w.over == "" and st < 1200:
 			var was: Array = []
 			for i in 36:
@@ -38,7 +40,7 @@ func _run() -> void:
 			st += 1
 			var held: bool = w.ball.mode == 4
 			for b in 36:
-				if ms[b]._blocking and not held and not on.has(b):
+				if ms[b]._blocking and not held and not on.has(b) and not ("_shepherding" in ms[b] and int(ms[b]._shepherding) >= 0):
 					var side := 1 if b < 18 else -1
 					var view = w.view(b)
 					var o: int = ms[b]._gets_there_first(view, -side)
@@ -64,6 +66,51 @@ func _run() -> void:
 					on[b] = {"t": w.now(), "o": o, "m": m, "to": float(to["t"]), "tm": float(tm["t"]), "chance": chance, "then": then,
 							"apart": bpos.distance_to(opos), "obal": opos.distance_to(to["at"]), "bbal": bpos.distance_to(to["at"]),
 							"near": INF, "touch": 0, "lost": 0.0, "looks": 0, "two": ms[b]._holds("Two Way Runner"), "got": -1.0, "by": -1, "gap0": -1.0, "gap7": -1.0}
+			# Every hold: when each of theirs first gets within a tackle of the man with it.
+			var h_now: int = w.ball.holder if held else -1
+			if h_now != int(hold.get("m", -1)) or (w.over != "" and hold.has("m")):
+				if hold.has("m"):
+					var saw := ""
+					for i in hold["in"]:
+						saw += " %d@%.2f" % [i, hold["in"][i]]
+					print("HD %d %.3f %d to %.2f %s |%s" % [seed_at, hold["t"], hold["m"], w.now() - float(hold["t"]), w.over if w.over != "" else "off", saw])
+					hold.clear()
+				if h_now >= 0 and w.over == "":
+					hold = {"t": w.now(), "m": h_now, "in": {}}
+			if hold.has("m"):
+				var at: Vector2 = w.men[h_now]["move"].pos
+				for i in 36:
+					if (i < 18) != (h_now < 18) and not hold["in"].has(i) and (w.men[i]["move"].pos as Vector2).distance_to(at) <= 1.0:
+						hold["in"][i] = w.now() - float(hold["t"])
+			if held and hold.has("m"):
+				for b in 36:
+					if not ("_shepherding" in ms[b]) or int(ms[b]._shepherding) < 0 or b == h_now or sh.has(b):
+						continue
+					var o: int = ms[b]._shepherding
+					var view = w.view(b)
+					var by: float = ms[b]._time_to_man(view, o, h_now, 4.0)
+					sh[b] = {"t": w.now(), "t0": hold["t"], "o": o, "m": h_now, "by": by, "chance": ms[b]._in_his_way(view, o, h_now, by),
+							"apart": (w.men[b]["move"].pos as Vector2).distance_to(w.men[o]["move"].pos), "gap": (w.men[o]["move"].pos as Vector2).distance_to(w.men[h_now]["move"].pos),
+							"two": ms[b]._holds("Two Way Runner"), "near": INF, "touch": 0, "lost": 0.0, "looks": 0, "ball": -1.0}
+			for b in sh.keys():
+				var r: Dictionary = sh[b]
+				var o: int = r["o"]
+				var mo = w.men[o]["move"]
+				var apart: float = (mo.pos as Vector2).distance_to(w.men[b]["move"].pos)
+				var over: bool = w.over != "" or not held or w.ball.holder != int(r["m"])
+				if not over:
+					r["near"] = minf(r["near"], apart)
+					r["looks"] += 1 if int(ms[b]._shepherding) == o else 0
+					if apart < 0.46:
+						r["touch"] += 1
+						r["lost"] += maxf((was[o] as Vector2).length() - (mo.vel as Vector2).length(), 0.0)
+						if float(r["ball"]) < 0.0:
+							r["ball"] = (mo.pos as Vector2).distance_to(w.men[r["m"]]["move"].pos)
+				if over or int(ms[b]._shepherding) != o:
+					print("SH %d %.3f %d on %d for %d since %.2f two %d | chance %.2f by %.2f | apart %.1f, he is %.1f off the ball | nearest %.2f touching %d looks %d lost %.1f, ball %.1f off then | %s" % [
+							seed_at, r["t0"], b, o, r["m"], float(r["t"]) - float(r["t0"]), 1 if r["two"] else 0, r["chance"], r["by"], r["apart"], r["gap"],
+							r["near"], r["touch"], r["looks"], r["lost"], r["ball"], "ball gone" if over else "left him"])
+					sh.erase(b)
 			for b in on.keys():
 				var r: Dictionary = on[b]
 				var o: int = r["o"]
