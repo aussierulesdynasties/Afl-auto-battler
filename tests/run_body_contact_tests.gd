@@ -51,6 +51,24 @@ const TWOS := [["held from behind", 0, 188, 188, 1.0], ["held from behind", 1, 1
 		["held from behind", 2, 195, 171, 1.0], ["wrapped up", 3, 188, 188, 1.0], ["wrapped up", 3, 171, 195, 1.0],
 		["wrapped up", 3, 195, 171, 1.0], ["speccy", 4, 171, 195, 1.0], ["held from behind, fast", 0, 188, 188, 2.2],
 		["wrapped up, fast", 3, 188, 188, 2.2]]
+## A man stands with his right leg straight out and another comes onto it, hips first, stays, backs off and comes again
+## (_rest), in a take whose entry says: nothing; to leave that leg to the clip (LEFT), from before it is in him to while it
+## still is; the same, and the take is broken off with it in him; the same, with a third man coming onto the leg from the
+## side; and rows that are not for this leg or this moment.
+const RESTS := ["no row", "left to the clip", "broken off", "a third man", "other rows"]
+const LEFT := {"who": "one", "parts": ["thigh_r", "calf_r", "foot_r"], "on": "other",
+		"bones": ["pelvis", "spine_03", "thigh_l", "thigh_r"], "from_s": 0.305, "to_s": 1.105, "fix": "free"}
+const OTHERS := [{"who": "one", "part": "calf_r", "on": "other", "bone": "pelvis", "from_s": 0.3, "to_s": 1.1, "in_s": 0.1,
+		"out_s": 0.1, "fix": "lift"}, {"who": "one", "parts": ["calf_r"], "on": "other", "bones": ["pelvis"], "from_s": 9.0,
+		"to_s": 9.5, "fix": "free"}]
+## m between their hips, as [picture, m]; the picture the take is broken off in, and the one he comes again from.
+const COMES := [[0, 1.7], [20, 1.7], [50, 0.8], [90, 0.8], [120, 1.7], [135, 1.7], [165, 0.8], [185, 0.8]]
+const BROKEN := 60
+## m the third man is to the side of the one.
+const SIDE := [[0, 1.8], [30, 1.8], [55, 0.3], [60, 0.3], [64, 9.0]]
+const AGAIN := 130
+## m the skin of a limb a "free" row leaves to the clip may be in the other man on the film: flesh pressed together.
+const SKIN := 0.02
 ## Bones measured, and the bodies as they are drawn: [bone, end bone, radius m] (Oval3DBodies.PARTS).
 const BONES := ["pelvis", "spine_03", "neck_01", "head", "thigh_l", "calf_l", "foot_l", "ball_l", "thigh_r", "calf_r",
 	"foot_r", "ball_r", "upperarm_l", "lowerarm_l", "hand_l", "upperarm_r", "lowerarm_r", "hand_r"]
@@ -90,6 +108,11 @@ var _met := []
 ## Per TWOS row, per man, per part (its bone): [the most it is turned off his clip, the most of that round its own length,
 ## the most that turn changes from one picture to the next (deg), the furthest it is off (m), the pictures it was read in].
 var _twos := []
+## Per RESTS, a picture each from the second: m each man is drawn off his clip, and, as the engine has them, the pairs of
+## bodies let through each other ("calf_r-pelvis"), those of LEFT that are inside each other, and how far at most.
+var _rests := []
+## m the leg's skin is in the other man at its furthest in, one value.
+var _leg_in := []
 
 
 ## Reads a man's bones before the contact changes them: first in the row of modifiers on his skeleton, or last (drawn).
@@ -182,6 +205,13 @@ func _run() -> void:
 	_end = "two men in one clip"
 	await _tangle()
 	_t("_test_no_head_or_limb_is_spun_or_flicked")
+	_end = "a limb left to the clip"
+	await _rest()
+	_t("_test_a_limb_no_row_names_is_solid")
+	_t("_test_a_limb_left_to_the_clip_is_drawn_on_it")
+	_t("_test_it_is_solid_again_once_they_are_clear")
+	_t("_test_it_is_solid_to_a_third_man")
+	_t("_test_a_limb_left_to_the_clip_only_touches_him")
 	print(Ran.line("Body contact", self))
 	quit(0 if _failures.is_empty() else 1)
 
@@ -491,6 +521,112 @@ func _note(m: Dictionary) -> void:
 		of[4] += 1
 		now.append(turn)
 	m["before"] = now
+
+
+## Every take of RESTS at once, each on ground of its own.
+func _rest() -> void:
+	var build = load("res://scripts/ui/match/Oval3DBuild.gd")
+	var glb: String = _oval.player_glb
+	var kit = _oval._kit(root.get_node("GameDB").club_guernsey("COL"))
+	for p in _oval.players + _oval.umpires:
+		(p["node"] as Node3D).visible = false
+	for f in range(3):
+		await process_frame
+		_oval.bodies.synced()
+	var men := []
+	for k in range(RESTS.size()):
+		men.append([])
+		_rests.append([])
+		for side in range(3 if RESTS[k] == "a third man" else 2):
+			var i: int = k + [0, 18, 9][side]
+			var p: Dictionary = _oval._player(load(glb), kit, root.get_node("GameDB").club_colours("COL"), "COL")
+			build.apply(p, glb, {}, "")
+			_do(p, "standing")
+			if side == 0:
+				_bend(p["skel"], "thigh_r", -80.0)
+			(p["node"] as Node3D).position = Vector3(-80.0 + 40.0 * k, 0.0, 40.0)
+			_oval.players[i] = p
+			_oval.bodies._rig[i] = null
+			_oval.anim._once[i] = {"clip": "still"}
+			_oval.anim._in[i] = {}
+			var skel: Skeleton3D = p["skel"]
+			var read := Clip.new()
+			read.bones = PackedInt32Array(BONES.map(func(b): return skel.find_bone(b)))
+			skel.add_child(read)
+			skel.skeleton_updated.connect(func(): read.set_meta("drawn", read.read()))
+			men[k].append({"i": i, "node": p["node"], "skel": skel, "read": read})
+		var pr := {"name": "rest_%d" % k, "who": k, "victim": k + 18, "c": 0.0,
+				"roles": {k: {"anim": "rest_%d_one" % k}, k + 18: {"anim": "rest_%d_other" % k}}}
+		_oval.anim._pairs[pr["name"]] = {"contacts": [[], [LEFT], [LEFT], [LEFT], OTHERS][k]}
+		_oval.anim._in[k] = pr
+		_oval.anim._in[k + 18] = pr
+	for f in range(int(COMES[-1][0])):
+		var apart := _way(COMES, f)
+		for k in range(RESTS.size()):
+			var one: Vector3 = (men[k][0]["node"] as Node3D).position
+			(men[k][1]["node"] as Node3D).position = one + Vector3(-0.1, 0.0, apart)
+			if men[k].size() > 2:
+				# From the side onto his shin, and gone while the row still lasts.
+				(men[k][2]["node"] as Node3D).position = one + Vector3(-_way(SIDE, f), 0.0, 0.45)
+			for m in men[k]:
+				# As the game does: his pose is set in every picture, so he is drawn in every one.
+				(m["skel"] as Skeleton3D).set_bone_pose_rotation(0, (m["skel"] as Skeleton3D).get_bone_pose_rotation(0))
+			if not (_oval.anim._in[k] as Dictionary).is_empty():
+				_oval.anim._in[k]["c"] = f * DT
+		if f == BROKEN:
+			_oval.anim._in[2] = {}
+			_oval.anim._in[20] = {}
+			_leg_in = [_skin_in(_skin(men[0][1]["skel"]), _skin(men[0][0]["skel"]), LEFT["parts"], LEFT["bones"])]
+		await process_frame
+		if f > 0:
+			for k in range(RESTS.size()):
+				_rests[k].append(_looked_at(men[k]))
+		_oval.bodies.synced()
+	for k in range(RESTS.size()):
+		_oval.anim._pairs.erase("rest_%d" % k)
+		for m in men[k]:
+			_oval.anim._in[m["i"]] = {}
+
+
+## What `way` ([picture, value], in order) comes to in picture `f`, evenly from each to the next.
+func _way(way: Array, f: int) -> float:
+	for n in range(1, way.size()):
+		if f <= int(way[n][0]):
+			return lerpf(way[n - 1][1], way[n][1], inverse_lerp(float(way[n - 1][0]), float(way[n][0]), f))
+	return way[-1][1]
+
+
+## A picture of _rests: {"off": per man, "through": the pairs let through, "in": those of LEFT inside each other, "deep": m}.
+func _looked_at(men: Array) -> Dictionary:
+	var off := []
+	for m in men:
+		var clip: PackedVector3Array = (m["read"] as Clip).at
+		var drawn: PackedVector3Array = m["read"].get_meta("drawn")
+		var most := 0.0
+		for b in range(BONES.size()):
+			most = maxf(most, clip[b].distance_to(drawn[b]))
+		off.append(most)
+	var out := {"off": off, "through": [], "in": [], "deep": 0.0}
+	var one = _oval.bodies._rig[men[0]["i"]]
+	for m in men.slice(1):
+		var other = _oval.bodies._rig[m["i"]]
+		if one == null or other == null:
+			continue
+		for a in one.bodies:
+			for b in other.bodies:
+				var part: String = men[0]["skel"].get_bone_name(a.bone)
+				var bone: String = m["skel"].get_bone_name(b.bone)
+				var pair := part + "-" + bone + ("" if m == men[1] else " of the third man")
+				var let: bool = b.node in a.node.get_collision_exceptions()
+				if let != (a.node in b.node.get_collision_exceptions()):
+					pair += ", one way only"
+				if let:
+					(out["through"] as Array).append(pair)
+				var deep: float = -_oval.bodies._skins_apart(a, a.node.global_transform, b, b.node.global_transform)
+				if m == men[1] and part in LEFT["parts"] and bone in LEFT["bones"] and deep > 0.0:
+					(out["in"] as Array).append(pair)
+					out["deep"] = maxf(out["deep"], deep)
+	return out
 
 
 func _deg(turn: Quaternion) -> float:
@@ -929,3 +1065,213 @@ func _test_no_running_man_is_spun_or_flicked() -> void:
 		_check(men.size() > 6, "%d men looked at" % men.size())
 		for row: Array in MOST_TURN:
 			_turned_most(men, str(row[0]), [0.5, 0.5, 0.5] if touching == 0 else row[3])
+
+
+## No row for that leg at that moment: nothing at all is let through, in any picture, and the leg is thrown.
+func _test_a_limb_no_row_names_is_solid() -> void:
+	for k: int in [0, 4]:
+		var let := 0
+		var off := 0.0
+		for of in _rests[k]:
+			let += (of["through"] as Array).size()
+			off = maxf(off, of["off"][0])
+		_check(_rests[k].size() > 150 and let == 0, "%s: %d pairs let through in %d pictures" % [RESTS[k], let, _rests[k].size()])
+		_check(off > 0.05, "%s: his leg is thrown off the clip by the man he meets (%.1f cm)" % [RESTS[k], off * 100.0])
+
+
+## Left to the clip, neither man is moved off it at all, from the first touch until the leg is out of him, though the row or
+## the take is over with it still in him. All the row's pairs are let through while it lasts, and no other pair ever is.
+func _test_a_limb_left_to_the_clip_is_drawn_on_it() -> void:
+	var named := []
+	for a: String in LEFT["parts"]:
+		for b: String in LEFT["bones"]:
+			named.append("%s-%s" % [a, b])
+	for k: int in [1, 2]:
+		var off := 0.0
+		var deep := 0.0
+		var wrong := []
+		for n in range(AGAIN):
+			var of: Dictionary = _rests[k][n]
+			var let: Array = of["through"]
+			var at := (n + 1) * DT
+			var on: bool = at > float(LEFT["from_s"]) and at < float(LEFT["to_s"]) and (k == 1 or n + 1 < BROKEN)
+			off = maxf(off, maxf(of["off"][0], of["off"][1]))
+			deep = maxf(deep, of["deep"])
+			if (on and let.size() != named.size()) or (at < float(LEFT["from_s"]) and not let.is_empty()) \
+					or not let.all(func(pair): return pair in named):
+				wrong.append("%.2f s: %s" % [at, let])
+		_check(deep > 0.04, "%s: his leg is in the other man (%.1f cm)" % [RESTS[k], deep * 100.0])
+		_check(off < 0.001, "%s: both are drawn on the clip throughout (%.1f cm off)" % [RESTS[k], off * 100.0])
+		_check(wrong.is_empty(), "%s: not the row's pairs, or not at its time: %s" % [RESTS[k], wrong.slice(0, 3)])
+
+
+## The row over, or the take: no pair is solid while the one is in the other, all are once the leg is out, and when he comes
+## again it is thrown as any other.
+func _test_it_is_solid_again_once_they_are_clear() -> void:
+	for k: int in [1, 2]:
+		var still := 0
+		var early := []
+		var left := 0
+		var off := 0.0
+		for n in range(_rests[k].size()):
+			var of: Dictionary = _rests[k][n]
+			if n < AGAIN:
+				early += (of["in"] as Array).filter(func(pair): return not pair in of["through"])
+				if n + 1 > (BROKEN if k == 2 else ceili(float(LEFT["to_s"]) / DT)):
+					still += (of["through"] as Array).size()
+			else:
+				left += (of["through"] as Array).size()
+				off = maxf(off, of["off"][0])
+		_check(still > 0, "%s: it is over with the leg still in the other man" % RESTS[k])
+		_check(early.is_empty(), "%s: solid with the one in the other: %s" % [RESTS[k], early.slice(0, 3)])
+		_check(left == 0, "%s: %d pairs still let through once they are clear" % [RESTS[k], left])
+		_check(off > 0.05, "%s: when he comes again his leg is thrown (%.1f cm)" % [RESTS[k], off * 100.0])
+
+
+## A third man comes from the side onto the same leg while the row lasts: it meets him, and gives way as any leg does.
+func _test_it_is_solid_to_a_third_man() -> void:
+	var off := 0.0
+	var let := 0
+	for n in range(BROKEN):
+		var of: Dictionary = _rests[3][n]
+		off = maxf(off, of["off"][0])
+		let += (of["through"] as Array).filter(func(pair): return "third" in str(pair)).size()
+	_check(let == 0, "%d of his bodies let through" % let)
+	_check(off > 0.03, "the leg meets him (%.1f cm)" % (off * 100.0))
+
+
+## Every "free" row of every take in the game: its limb's skin is clear of the other man on the film, both men as big as the
+## film was made for. Prints the skin's depth all through the row. The leg of _rest, which goes right into the other man's
+## hips, shows that this would see it.
+func _test_a_limb_left_to_the_clip_only_touches_him() -> void:
+	_check(_leg_in.size() == 1 and _leg_in[0] > 0.05, "a leg in a man's hips is seen to be in him: %s m" % [_leg_in])
+	var names: Array = _parts.map(func(p): return str(p[0]))
+	for name: String in _oval.anim._pairs:
+		for r: Dictionary in (_oval.anim._pairs[name] as Dictionary).get("contacts", []):
+			if str(r.get("fix", "")) != "free":
+				continue
+			var what := "%s, %s of %s" % [name, r["parts"], r["who"]]
+			_check(r["parts"].all(func(b): return b in names) and r["bones"].all(func(b): return b in names)
+					and float(r["from_s"]) < float(r["to_s"]), "%s: the row names bodies he has, and a time" % what)
+			var men: Array = [r["who"], r["on"]].map(func(role): return _in_take(name, str(role)))
+			var worst := 0.0
+			var line := []
+			for n in range(ceili((float(r["to_s"]) - float(r["from_s"])) * 15.0) + 1):
+				var at := minf(float(r["from_s"]) + n / 15.0, float(r["to_s"]))
+				for p in men:
+					(p["anim"] as AnimationPlayer).seek(at, true)
+				var deep := _skin_in(_skin(men[1]["skel"]), _skin(men[0]["skel"]), r["parts"], r["bones"])
+				worst = maxf(worst, deep)
+				line.append("%.2f s %.1f" % [at, deep * 100.0])
+			print("  %s: cm of skin in the other man: %s" % [what, ", ".join(line)])
+			_check(worst < SKIN, "%s: his skin is %.1f cm inside the other man on the film" % [what, worst * 100.0])
+			for p in men:
+				(p["node"] as Node3D).queue_free()
+
+
+## A man as big as the films are made for, playing `role` of take `name`.
+func _in_take(name: String, role: String) -> Dictionary:
+	var db = root.get_node("GameDB")
+	var p: Dictionary = _oval._player(load(_oval.player_glb), _oval._kit(db.club_guernsey("COL")), db.club_colours("COL"), "COL")
+	load("res://scripts/ui/match/Oval3DBuild.gd").apply(p, _oval.player_glb, {}, "")
+	_check((p["anim"] as AnimationPlayer).has_animation(name + "_" + role), "%s has a clip for its %s" % [name, role])
+	(p["anim"] as AnimationPlayer).play(name + "_" + role)
+	return p
+
+
+## His skin as he is posed now: {"at": its corners in the world, "part": the body (Oval3DBodies.PARTS) each goes with, "faces":
+## three corners in a row for each face, "mesh": those faces for casting rays at}.
+func _skin(skel: Skeleton3D) -> Dictionary:
+	var at := PackedVector3Array()
+	var part := PackedStringArray()
+	var faces := PackedVector3Array()
+	var names: Array = _parts.map(func(p): return str(p[0]))
+	for mi: MeshInstance3D in skel.find_children("*", "MeshInstance3D", true, false):
+		if mi.skin == null or not mi.visible:
+			continue
+		var to: Array[Transform3D] = []
+		var of := []
+		for b in range(mi.skin.get_bind_count()):
+			var bone := mi.skin.get_bind_bone(b)
+			bone = bone if bone >= 0 else skel.find_bone(mi.skin.get_bind_name(b))
+			to.append(skel.global_transform * skel.get_bone_global_pose(bone) * mi.skin.get_bind_pose(b))
+			while bone > 0 and not skel.get_bone_name(bone) in names:
+				bone = skel.get_bone_parent(bone)
+			of.append(skel.get_bone_name(bone))
+		for s in range(mi.mesh.get_surface_count()):
+			var made := mi.mesh.surface_get_arrays(s)
+			var corners: PackedVector3Array = made[Mesh.ARRAY_VERTEX]
+			var bones: PackedInt32Array = PackedInt32Array(made[Mesh.ARRAY_BONES])
+			var weights: PackedFloat32Array = PackedFloat32Array(made[Mesh.ARRAY_WEIGHTS])
+			var per := floori(float(bones.size()) / corners.size())
+			var first := at.size()
+			for c in range(corners.size()):
+				var sum := Vector3.ZERO
+				var all := 0.0
+				var most := per * c
+				for x in range(per * c, per * c + per):
+					var w := weights[x]
+					if w > 0.0:
+						sum += to[bones[x]] * corners[c] * w
+						all += w
+						if w > weights[most]:
+							most = x
+				at.append(sum / all)
+				part.append(of[bones[most]])
+			for c in (made[Mesh.ARRAY_INDEX] as PackedInt32Array):
+				faces.append(at[first + c])
+	var mesh := TriangleMesh.new()
+	mesh.create_from_faces(faces)
+	return {"at": at, "part": part, "faces": faces, "mesh": mesh}
+
+
+## m the skin of `one`'s `parts` is inside `other`, or that of `other`'s `bones` inside those parts, whichever is the deeper.
+func _skin_in(other: Dictionary, one: Dictionary, parts: Array, bones: Array) -> float:
+	var deep := 0.0
+	for way: Array in [[one, parts, other], [other, bones, one]]:
+		var box := AABB()
+		for c in range(one["at"].size()):
+			if one["part"][c] in parts:
+				box = box.expand(one["at"][c]) if box.has_surface() else AABB(one["at"][c], Vector3.ONE * 0.001)
+		for c in range(way[0]["at"].size()):
+			if way[0]["part"][c] in way[1] and box.has_point(way[0]["at"][c]):
+				deep = maxf(deep, _depth(way[0]["at"][c], way[2]))
+	return deep
+
+
+## m from `at` to the nearest way out of `skin`, 0 when it is outside. Each way: how often a line from it goes out through
+## the skin more than it comes in is how many layers (shorts over a thigh) it is under.
+func _depth(at: Vector3, skin: Dictionary) -> float:
+	var least := INF
+	var inside := 0
+	var ways := 0
+	for x in range(-1, 2):
+		for y in range(-1, 2):
+			for z in range(-1, 2):
+				if x == 0 and y == 0 and z == 0:
+					continue
+				var way := Vector3(x + 0.013, y + 0.007, z + 0.011).normalized()
+				var from := at
+				var hits := []
+				var under := 0
+				while hits.size() < 40:
+					var hit: Dictionary = (skin["mesh"] as TriangleMesh).intersect_ray(from, way)
+					if hit.is_empty():
+						break
+					var c := 3 * int(hit["face_index"])
+					var side := signf((skin["faces"][c + 1] - skin["faces"][c]).cross(skin["faces"][c + 2] - skin["faces"][c]).dot(way))
+					under += int(side)
+					hits.append([at.distance_to(hit["position"]), int(side)])
+					from = hit["position"] + way * 0.0002
+				ways += 1
+				if under == 0:
+					if ways == 3 and inside == 0:
+						return 0.0
+					continue
+				inside += 1
+				for hit in hits:
+					under -= hit[1]
+					if under == 0:
+						least = minf(least, hit[0])
+						break
+	return least if inside * 2 > ways else 0.0

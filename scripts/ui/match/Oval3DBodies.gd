@@ -13,6 +13,17 @@ extends RefCounted
 ## touching him they lagged his clip by two pictures and could not turn a running leg as fast as it does
 ## (PULL): his hands were up to 57 cm and his feet 131 cm off it, and the lag of his limbs, read as a
 ## push, moved the men 3.8 m in 3.6 s. So what is drawn is his clip, plus only what a touch did.
+##
+## A limb that rests on the other man in a two-man clip may be left to the clip, by a row in the entry's "contacts":
+##   {"who": "leaper", "parts": ["thigh_r", "calf_r", "foot_r"], "on": "under", "bones": ["spine_03", "upperarm_l", "lowerarm_l"],
+##   "from_s": 0.55, "to_s": 1.85, "fix": "free"}
+## who / on: the pair's two roles. parts: the limb of `who`. bones: the parts of `on` it rests on. Both are names in PARTS.
+## Only for a limb whose skin is clear of the other man on the film. These bodies are blunter than he is: a shin swung over
+## a man's shoulder was 9 cm inside the body of his chest with the skin only touching, and the contact threw the boot up to
+## 58 cm off the film (23 Dec 2026). Never to hide a limb that goes through him: tests/run_body_contact_tests.gd measures the
+## skin of every such row. From from_s to to_s each of those parts is let through each of those bones, and nothing else is:
+## the rest of the two men, and any other man, stay solid to it. After to_s, or when the clip ends or is broken off, they are
+## solid again together, once every one of the parts is clear of every one of the bones, so nothing jumps (_let_through).
 
 ## m between two men's hips at which both turn physical (director 2026-12-05, option B: "it would
 ## only switch on for men within 2 m of someone").
@@ -152,6 +163,12 @@ class Home:
 					b.joint = RID()
 
 
+## A "free" row being kept to (_let_through): the two men, and [body of the one, body of the other] for each part and bone in it.
+class Through:
+	var men: Array[Man] = []
+	var pairs: Array = []
+
+
 ## One of a man's arms and a part of his trunk (ARMS, TRUNK), and whether they are solid to each other now.
 class Fold:
 	var arm: Body
@@ -269,6 +286,8 @@ var _per := 1
 ## place in _rig) has another man near him.
 var _hips: Array = []
 var _near := {}
+## The "free" rows being kept to: [the one, the other, the row] to its Through.
+var _through := {}
 
 
 func _init(p_oval: Oval3D, p_director: MatchDirector) -> void:
@@ -324,6 +343,7 @@ func tick(dt: float) -> void:
 			players[i] = true
 	director.bodied = players
 	var left := maxi(_per - _ticks, 1)
+	var fresh := _ticks == 0
 	_ticks += 1
 	for i in range(men.size()):
 		var m: Man = _rig[i]
@@ -343,6 +363,8 @@ func tick(dt: float) -> void:
 			else:
 				_start(m)
 			_send(m, dt, left)
+	if fresh:
+		_let_through()
 
 
 ## The men with another within ON of them, by their hips.
@@ -716,6 +738,76 @@ func _hold_arms(m: Man, on: bool) -> void:
 			f.trunk.node.add_collision_exception_with(f.arm.node)
 
 
+## Once a picture: the pairs of bodies a two-man clip's entry leaves to the clip at this moment (its "free" rows, at the top)
+## are let through each other. When a row's time is up its pairs are solid again together, once all of them are clear of each
+## other, both where the clip has them and where they are: with his shin still over a man's shoulder, the boot behind that
+## man's back is clear of him but has to come back the way it went.
+func _let_through() -> void:
+	var now := {}
+	for take: Dictionary in _takes():
+		for r: Dictionary in take["contacts"]:
+			if str(r.get("fix", "")) != "free" or float(take["at"]) < float(r["from_s"]) or float(take["at"]) > float(r["to_s"]):
+				continue
+			var a: Man = _rig[int(take["men"][str(r["who"])])]
+			var b: Man = _rig[int(take["men"][str(r["on"])])]
+			if a == null or b == null:
+				continue
+			var row := [a, b, r]
+			now[row] = true
+			if _through.has(row):
+				continue
+			var by := Through.new()
+			by.men = [a, b]
+			for part: String in r["parts"]:
+				for bone: String in r["bones"]:
+					var pair := [_part(a, part), _part(b, bone)]
+					if pair[0] != null and pair[1] != null:
+						by.pairs.append(pair)
+						_stop(pair, false)
+			_through[row] = by
+	for row: Array in _through.keys():
+		var by: Through = _through[row]
+		if now.has(row) or (by.men[0].on and by.men[1].on and not by.pairs.all(_clear)):
+			continue
+		_through.erase(row)
+		for pair: Array in by.pairs:
+			if not _through.values().any(func(other: Through) -> bool: return other.pairs.has(pair)):
+				_stop(pair, true)
+
+
+## The two bodies of `pair` stop each other, or are let through each other.
+static func _stop(pair: Array, on: bool) -> void:
+	for k in range(2):
+		var node: RigidBody3D = (pair[k] as Body).node
+		if on:
+			node.remove_collision_exception_with((pair[1 - k] as Body).node)
+		else:
+			node.add_collision_exception_with((pair[1 - k] as Body).node)
+
+
+## The two-man clips being played whose entry says how the two touch (Oval3DAnim.takes).
+func _takes() -> Array:
+	return oval.anim.takes() if oval.anim != null else []
+
+
+## His body on `bone` (a name in PARTS), null when he has none.
+func _part(m: Man, bone: String) -> Body:
+	var at := (m.p["skel"] as Skeleton3D).find_bone(bone)
+	for b in m.bodies:
+		if b.bone == at:
+			return b
+	return null
+
+
+## The two bodies of `pair` are out of each other, both where their clips have them and where the engine does.
+static func _clear(pair: Array) -> bool:
+	var a: Body = pair[0]
+	var b: Body = pair[1]
+	var ps := PhysicsServer3D
+	return _apart(a, b) > 0.0 and _skins_apart(a, ps.body_get_state(a.rid, ps.BODY_STATE_TRANSFORM),
+			b, ps.body_get_state(b.rid, ps.BODY_STATE_TRANSFORM)) > 0.0
+
+
 ## m the end of arm `a` that a touch has moved the most is off his clip, less what it did to his trunk `b`.
 static func _knocked(a: Body, b: Body) -> float:
 	var half := a.aim.basis * a.half
@@ -726,8 +818,12 @@ static func _knocked(a: Body, b: Body) -> float:
 
 ## m between two of his bodies' skins where his clip has them; below zero, his clip has them that far into each other.
 static func _apart(a: Body, b: Body) -> float:
-	var p := Geometry3D.get_closest_points_between_segments(
-			a.here * -a.half, a.here * a.half, b.here * -b.half, b.here * b.half)
+	return _skins_apart(a, a.here, b, b.here)
+
+
+## m between the skins of body `a` lying at `at` and body `b` lying at `on`; below zero, they are that far into each other.
+static func _skins_apart(a: Body, at: Transform3D, b: Body, on: Transform3D) -> float:
+	var p := Geometry3D.get_closest_points_between_segments(at * -a.half, at * a.half, on * -b.half, on * b.half)
 	return p[0].distance_to(p[1]) - a.thick - b.thick
 
 

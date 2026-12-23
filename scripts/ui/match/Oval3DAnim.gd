@@ -600,6 +600,27 @@ func on_take(i: int) -> bool:
 	return (not o.is_empty() and not o.has("face")) or not (_in[i] as Dictionary).is_empty()
 
 
+## The two-man takes being played by both their men whose entry says something of how the two touch: {"contacts": its rows,
+## "at": the clip second, "men": each part in it ("tackler", "tacklee") to the man who has it} (Oval3DBodies).
+func takes() -> Array:
+	var out := []
+	for i in range(_in.size()):
+		var pr: Dictionary = _in[i]
+		if pr.is_empty() or int(pr["who"]) != i:
+			continue
+		var v := int(pr["victim"])
+		if not is_same(_in[v], pr) or _mid_move(i) or _mid_move(v):
+			continue
+		var rows: Array = (_pairs[pr["name"]] as Dictionary).get("contacts", [])
+		if rows.is_empty():
+			continue
+		var men := {}
+		for k: int in pr["roles"]:
+			men[str(pr["roles"][k]["anim"]).trim_prefix(str(pr["name"]) + "_")] = k
+		out.append({"contacts": rows, "at": float(pr["c"]), "men": men})
+	return out
+
+
 ## The clip that held man `i` is over and other men's bodies had moved him `by` off it (Oval3DBodies):
 ## he goes on from where he was put.
 func put(i: int, by: Vector2) -> void:
