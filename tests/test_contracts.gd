@@ -752,7 +752,7 @@ func _test_list_costs() -> void:
 			"The haggle gate states the saving and the morale cost (%s)" % [hl])
 	_check(ListCosts.haggle_lines(1000000, 1000000).is_empty(), "No haggle line at his ask")
 	var al := ListCosts.ask_lines("")
-	_check(str(al[0]).contains("40% chance") and str(al[1]).contains("15% down") and str(al[1]).contains("can't release him until next off-season"),
+	_check(str(al[0]).contains("40% chance") and str(al[1]).contains("15% down") and str(al[1]).contains("we can't release him until next off-season"),
 			"The ask gate states the odds, the legs and the hold on releasing him (%s)" % [al])
 	# A yes holds him on the list: his club cannot release him until the next
 	# off-season, yours or a rival (director 2026-11-10).

@@ -700,6 +700,11 @@ func _pc_player(page: bool) -> Control:
 	words.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(words)
+	# He and what he plays are one tap to his profile, on the PC as on a phone.
+	words.name = "PlayerNameLink"
+	words.custom_minimum_size.y = 44.0
+	words.alignment = BoxContainer.ALIGNMENT_CENTER
+	NameLink.tappable(words, str(p["id"]))
 	words.add_child(_name_header(p))
 	var duty := GameState.last_duty(_selected)
 	var rise := _last_rise(_selected)
@@ -1766,14 +1771,13 @@ static func _fit_name(text: String, width: float) -> String:
 	return forms[forms.size() - 1]
 
 
-## His name at the head of a PC's plan: tap it for his profile.
+## His name at the head of a PC's plan, with the mark of a way on.
 func _name_header(p: Dictionary) -> Control:
 	var l := UiKit.person_title(GameDB.player_display_name(p) + "  ›",
 			UiKit.club_name_colour(UiKit.club_ink(GameState.my_club)))
-	l.name = "PlayerNameLink"
+	l.name = "PlayerName"
 	l.autowrap_mode = TextServer.AUTOWRAP_OFF
 	l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	NameLink.tappable(l, str(p["id"]))
 	return l
 
 
@@ -1956,12 +1960,20 @@ func _detail_panel() -> Control:
 	var head := UiParts.player_head(p, GameState.my_club,
 			"%s  ·  %s" % [Ratings.role_tag(p), duty if duty != "" else "Not yet played"],
 			str(int(p.get("potential", Rating.ovr(p)))), lines)
-	var nm := head.find_child("ProfileName", true, false) as Label
-	nm.name = "PlayerNameLink"
-	nm.text += "  ›"
-	NameLink.tappable(nm, str(p["id"]))
+	# He and what he plays are one tap to his profile, a thumb tall.
+	var who := head.find_child("HeadWho", true, false) as VBoxContainer
+	(who.get_node("ProfileName") as Label).text += "  ›"
+	var link := UiKit.vbox(0)
+	link.name = "PlayerNameLink"
+	link.custom_minimum_size.y = 44.0
+	link.alignment = BoxContainer.ALIGNMENT_CENTER
+	for part in who.get_children():
+		who.remove_child(part)
+		link.add_child(part)
+	who.add_child(link)
+	NameLink.tappable(link, str(p["id"]))
 	if not PlayerDNA.of(p).is_empty() or not PlayerDNA.other_traits(p).is_empty():
-		(head.find_child("HeadWho", true, false) as VBoxContainer).add_child(
+		who.add_child(
 				UiKit.trait_chips(p, (head.get_theme_stylebox("panel") as StyleBoxFlat).bg_color))
 	body.add_child(head)
 	# The decision: what kind of footballer he becomes.

@@ -289,7 +289,7 @@ func _test_rookie_draft_tap() -> void:
 	_check(sheet != null, "The Rookie Draft sheet opens on %s" % scene_path.get_file())
 	var want: String = RookieDraftSheet.PASS_PRESEASON if gs.preseason_active() else RookieDraftSheet.PASS_HUB
 	var said := sheet != null and sheet.find_children("*", "Label", true, false).any(
-			func(l): return (l as Label).text.replace("\u00a0", " ").contains(want))
+			func(l): return (l as Label).text.replace("\u00a0", " ").replace("\n", " ").contains(want))
 	_check(said, "The sheet names the action on this screen that passes: %s" % want)
 	var pool := MidseasonDraft.pool(gs)
 	if sheet == null or pool.is_empty():

@@ -72,9 +72,8 @@ static func run(walk: SceneTree, state: String) -> void:
 		"resort":
 			# Every list of rows that fit (UiParts.FitRows) says what it holds, then looks at its rows again: a probe.
 			# With "/again" the rows out of sight are asked for their heights afresh first.
-			var rows = load("res://scripts/ui/UiParts.gd").FitRows
 			for n in walk.root.find_children("*", "Container", true, false):
-				if is_instance_of(n, rows):
+				if n.has_method("closing") and n.has_method("brief"):
 					if p.size() > 1:
 						for c in n.get_children():
 							if not (c as Control).visible:

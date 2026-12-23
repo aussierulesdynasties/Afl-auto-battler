@@ -165,7 +165,33 @@ static func _wide_body(v: VBoxContainer, p: Dictionary, host: Control) -> void:
 		add.custom_minimum_size = Vector2(0.0, 36.0)
 		life.add_child(nickname_row)
 	if three:
+		_weighs_apart(life, how, p, float(shape["wide"]))
 		_even_out(v, now, how, life, p)
+
+
+## On three columns how he takes our calls opens at the foot of the widest one, a line each; what
+## his opinion does, and what he holds on to, stay under it. The page comes down to show both.
+static func _weighs_apart(life: VBoxContainer, how: VBoxContainer, p: Dictionary, across: float) -> void:
+	var there := life.find_child("TemperamentReactions", true, false)
+	if there == null:
+		return
+	there.get_parent().remove_child(there)
+	there.free()
+	_weighs(how, p, across)
+	var box := how.get_node("TemperamentReactions") as Control
+	box.visible = false
+	(life.find_child("TrustWhy", true, false) as Button).pressed.connect(func() -> void:
+		box.visible = not box.visible
+		if not box.visible:
+			return
+		await box.get_tree().process_frame
+		if not is_instance_valid(box):
+			return
+		var up := box.get_parent()
+		while up != null and not up is ScrollContainer:
+			up = up.get_parent()
+		if up != null:
+			(up as ScrollContainer).ensure_control_visible(box))
 
 
 ## Three columns evened out, once every line has its width. Where one runs past the sheet, what can
@@ -1129,14 +1155,21 @@ static func _opinion(block: VBoxContainer, p: Dictionary, temps: Array) -> void:
 
 ## How his temperament weighs what happens to him, a row each: what it is, a bar to the
 ## right for more and to the left for less, and how much more or less it counts with him,
-## under the temperament that does it.
-static func _weighs(list: VBoxContainer, p: Dictionary) -> void:
+## under the temperament that does it. `across`: how wide `list` is when that is room enough for
+## each on one line, the bars taking what the words leave.
+static func _weighs(list: VBoxContainer, p: Dictionary, across := 0.0) -> void:
 	var reactions := Temperament.reactions(p)
 	if reactions.is_empty():
 		return
 	var box := UiKit.vbox(UiKit.Space.CLOSE)
 	box.name = "TemperamentReactions"
-	box.add_child(UiKit.subhead("How he takes your calls"))
+	box.add_child(UiKit.section("How he takes your calls") if across > 0.0 else UiKit.subhead("How he takes your calls"))
+	var words_w := 0.0
+	if across > 0.0:
+		box.add_theme_constant_override("separation", UiKit.Space.THIN)
+		for r in reactions:
+			words_w = maxf(words_w, ceilf(UiKit.FONT.get_string_size(str(Temperament.reaction_parts(str(r["lever"]), 1.1)[0]),
+					HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.px(UiKit.SECONDARY)).x) + 2.0)
 	var said := ""
 	for r in reactions:
 		if str(r["label"]) != said:
@@ -1148,7 +1181,12 @@ static func _weighs(list: VBoxContainer, p: Dictionary) -> void:
 		var what := UiKit.lbl(str(words[0]), UiKit.SECONDARY, UiKit.TEXT)
 		what.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(what)
-		row.add_child(UiParts.Swing.new(float(r["mult"])))
+		var swing := UiParts.Swing.new(float(r["mult"]))
+		row.add_child(swing)
+		if across > 0.0:
+			what.custom_minimum_size.x = words_w
+			what.size_flags_horizontal = Control.SIZE_FILL
+			swing.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var much := UiKit.line(str(words[1]), UiKit.SECONDARY, UiKit.TEXT, true)
 		much.custom_minimum_size.x = float(UiKit.px(104))
 		row.add_child(much)

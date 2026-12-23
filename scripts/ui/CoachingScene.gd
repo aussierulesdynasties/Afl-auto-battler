@@ -14,6 +14,8 @@ const LOW := 640.0
 ## How a full PC's three columns share the width (how we play half of it), and a low one's.
 const SHARES := [620.0, 346.0, 242.0]
 const LOW_SHARES := [1.09, 1.0, 1.0]
+## A low PC's plan card, against the plans' rows beside it.
+const NOTE_SHARE := 1.3
 ## The line over the game plans saying each has a trade-off.
 const TRADE_OFF_LINE := "Each plan buys an edge and gives something up. The note below says which."
 ## What How we win and How we get beaten measure us by, said once over their lines.
@@ -82,14 +84,26 @@ func _build() -> void:
 				_level(_stack([_list_and_cap(), _board(), _staff()]))], SHARES)
 	else:
 		_root.add_child(_stages())
-		page = _how_we_play() if _stage == "play" else _columns([_stack([_form(), _style()]),
-				_level(_stack([_list_and_cap(), _board()])), _level(_stack([_sim_orders(), _staff()]))], LOW_SHARES)
+		page = _how_we_play() if _stage == "play" else _the_club()
 	_root.add_child(UiKit.scroll(page))
 
 
 ## True on a PC with the height for the whole page at once.
 func _full() -> bool:
 	return _wide and not _low
+
+
+## A low PC's second stage: the games just played, the list and the board, then the lines a sim
+## follows and the staff. With nobody and nothing standing out yet the first column has the room
+## for the sim's lines, and the staff have the last to themselves.
+func _the_club() -> HBoxContainer:
+	var form := GameState.player_form()
+	var quiet := _quiet() and (form["hot"] as Array).is_empty() and (form["cold"] as Array).is_empty()
+	var first := [_form(), _style()]
+	var last := []
+	(first if quiet else last).append(_sim_orders())
+	last.append(_staff(quiet))
+	return _columns([_stack(first), _level(_stack([_list_and_cap(), _board()])), _level(_stack(last))], LOW_SHARES)
 
 
 ## A low PC's two stages, the one showing underlined.
@@ -168,15 +182,15 @@ func _how_we_play() -> BoxContainer:
 		plans.name = "HowWePlay"
 		if trade.get_parent() == null:
 			plans.add_child(trade)
-		var board := UiKit.vbox(UiKit.Space.TIGHT)
-		board.size_flags_vertical = Control.SIZE_EXPAND_FILL
-		board.add_child(PlanTiles.heads())
-		board.add_child(PlanTiles.cards(GameState.list_profile(), _plan_note))
-		plans.add_child(board)
+		plans.add_child(PlanTiles.cards(GameState.list_profile(), _plan_note))
 		return plans
 	var picked := _picked()
+	# The page less its gutters and its scroll bar, or the first of a low PC's two columns.
+	var across := UiKit.view_width(self) - UiKit.Space.GUTTER - UiKit.SCROLL_RAIL
+	if _low:
+		across = (across - UiKit.Space.BROAD) / (1.0 + NOTE_SHARE)
 	var rows := PlanTiles.column(GameState.list_profile(), func(k: String): _say_plan(picked.get_child(0), k),
-			44.0 if _low else 48.0)
+			44.0 if _low else 48.0, across)
 	plans.add_child(rows)
 	if _low:
 		for part: Control in [rows, picked] + rows.get_children():
@@ -184,7 +198,7 @@ func _how_we_play() -> BoxContainer:
 		plans.add_child(_strengths())
 		var note := UiKit.vbox(UiKit.GAP)
 		note.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		note.size_flags_stretch_ratio = 1.3
+		note.size_flags_stretch_ratio = NOTE_SHARE
 		note.add_child(trade)
 		note.add_child(picked)
 		var both := UiKit.hbox(UiKit.Space.BROAD)
@@ -237,9 +251,12 @@ func _say_plan(v: VBoxContainer, key: String) -> void:
 	else:
 		v.add_child(UiKit.subhead(CoachReport.plan_label(key)))
 		v.add_child(_named(UiKit.lbl(str(parts["does"]), UiKit.BODY, UiKit.TEXT), "PlanDoes"))
-	var stakes := PlanTiles.stakes(key, GameState.my_coached_squad(), _wide)
-	if _low:
+	# A low PC's card has the height for its two sides at reading size, but not a TV's.
+	var reads := _low and UiKit.text_scale <= 1.0 and UiKit.view_height(self) >= 540.0
+	var stakes := PlanTiles.stakes(key, GameState.my_coached_squad(), _wide, UiKit.BODY if reads else UiKit.SECONDARY)
+	if _low and UiKit.text_scale < 1.2:
 		# Its two sides take what the window's height leaves, so the notes stand at the card's foot.
+		# At the largest text the plans run past the window: there the notes follow them.
 		stakes.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	v.add_child(stakes)
 	if parts.has("beats"):
@@ -442,8 +459,9 @@ func _form() -> VBoxContainer:
 		return v
 	var sides := BoxContainer.new()
 	sides.add_theme_constant_override("separation", UiKit.Space.ROOM)
-	# Large type leaves half a phone no room for a long name: one side goes under the other.
-	sides.vertical = not _wide and UiKit.text_scale > 1.2
+	# Large type leaves half a phone, or half a low PC's column, no room for a long name: one side
+	# goes under the other.
+	sides.vertical = not _full() and UiKit.text_scale > (UiKit.view_width(self) / 900.0 if _low else 1.2)
 	v.add_child(sides)
 	for part in [["In good form", "hot", "up", UiKit.GOOD], ["In poor form", "cold", "down", UiKit.BAD]]:
 		var rows: Array = form[part[1]]
@@ -585,8 +603,8 @@ func _board() -> VBoxContainer:
 # Staff
 # ---------------------------------------------------------------------------
 ## The staff: each job but the senior coach's with who holds it. Its heading is the way to Staff,
-## with the jobs still to fill.
-func _staff() -> VBoxContainer:
+## with the jobs still to fill. `alone` when a low PC's column has nothing else in it.
+func _staff(alone := false) -> VBoxContainer:
 	var v := UiKit.vbox(UiKit.Space.CLOSE if not _wide else UiKit.Space.TIGHT)
 	v.name = "Staff"
 	var to_fill := GameState.staff_vacancies.size()
@@ -597,8 +615,9 @@ func _staff() -> VBoxContainer:
 	v.add_child(open)
 	var staff := GameState.club_staff(GameState.my_club)
 	var vacant := GameState.staff_vacancies.map(func(vac): return str(vac["job"]))
-	# The full PC has a row for each; a phone and a low PC two across, under the senior assistant.
-	var lines := _full()
+	# The full PC has a row for each; a phone and a low PC two across, under the senior assistant,
+	# unless they have the column to themselves.
+	var lines := _full() or alone
 	# The last of its column: its rows share the room that is left. Larger text has the page
 	# scroll, so there is none, and the name goes under the job to stay whole.
 	var share := _wide and UiKit.text_scale <= 1.0
@@ -614,7 +633,7 @@ func _staff() -> VBoxContainer:
 	for job in Coaches.JOBS:
 		if job == "SC":
 			continue
-		var row := _staff_row(job, {} if vacant.has(job) or not staff.has(job) else staff[job], lines and share)
+		var row := _staff_row(job, {} if vacant.has(job) or not staff.has(job) else staff[job], _full() and share)
 		if share:
 			row.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		if lines or v.get_child_count() == 1:
