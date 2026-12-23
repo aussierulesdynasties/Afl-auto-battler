@@ -39,8 +39,8 @@ extends RefCounted
 ##   is sooner, until he has had his go: minding a man with the ball is going at him, the builder's own
 ##   reading. Once the man with it is close enough to kick the
 ##   goal himself the nearest of those in front goes at him as well when that is better than
-##   leaving him alone (_leaves_his_man, DIR-2026-12-23-IN-RANGE). He runs across with the man and
-##   at him with what he has left (BrainMovement._at_place, DIR-2026-12-22-RUN-WITH). His job is
+##   leaving him alone (_leaves_his_man, DIR-2026-12-23-IN-RANGE). He runs flat out, across with the man
+##   and at him with the pace that leaves (BrainMovement._at_place, DIR-2026-12-22-RUN-WITH). His job is
 ##   over once that man no longer has it, and he takes the one his position gives him with the ball
 ##   loose, or with the next man who has it; and once a team-mate can get to him sooner, unless
 ##   backing that man up is worth more than minding his own (_presses): the rest cover;

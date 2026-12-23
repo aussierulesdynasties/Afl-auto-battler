@@ -95,7 +95,8 @@ func _test_a_spill_runs_on_and_nobody_grabs_it_at_once() -> void:
 						"half of each man's pace as it landed: %s, they ran at %s and %s" % [str(landed), str(his), str(its)])
 				if ends == "ball_up":
 					w._pressure[24] = none
-				w._handballing[6] = 1e-9
+				# No handball, even beside a hold as weak as that.
+				w._handballing[6] = none * 1e-6
 			var kind := str(((w.happenings as Array).back() as Dictionary).get("kind", "")) if not (w.happenings as Array).is_empty() else ""
 			if out < 0.0 and kind == ends:
 				out = w.now()
