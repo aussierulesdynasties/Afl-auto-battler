@@ -186,6 +186,42 @@
   "speed": 6.46,
   "start": 0.0
  },
+ "mark_drop_punt_01": {
+  "at": [
+   -0.107,
+   1.891,
+   0.401
+  ],
+  "contact": 0.72,
+  "end": 3.65,
+  "hips": [
+   -0.0,
+   -0.0
+  ],
+  "kind": "mark",
+  "limb": "hand_r",
+  "speed": 0.55,
+  "start": 0.0,
+  "still": 0.47
+ },
+ "mark_drop_punt_01_left": {
+  "at": [
+   0.107,
+   1.891,
+   0.401
+  ],
+  "contact": 0.72,
+  "end": 3.65,
+  "hips": [
+   0.0,
+   -0.0
+  ],
+  "kind": "mark",
+  "limb": "hand_l",
+  "speed": 0.55,
+  "start": 0.0,
+  "still": 0.47
+ },
  "overhead_mark_01": {
   "at": [
    0.279,

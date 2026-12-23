@@ -40,6 +40,9 @@ const GAITS := ["walk", "backstep", "backpedal", "shuffle_l", "shuffle_r", "side
 ## The jogging handball (Oval3D.HANDBALL_CLIPS): fitted inside joint limits of its own when it was made. These would
 ## move his right hand 5 mm off the ball it holds.
 const APPROVED_HANDBALL := "handball_jog_01"
+## The mark and drop punt in one take, and its mirror: fitted inside joint limits of its own when it was made, and
+## approved by the director as it is (22 Dec 2026).
+const APPROVED := ["mark_drop_punt_01", "mark_drop_punt_01_left"]
 
 
 ## True for a clip left exactly as it is: jog, carry, idle, the slow gaits (GAITS), every tackle_ clip and
@@ -49,7 +52,7 @@ const APPROVED_HANDBALL := "handball_jog_01"
 ## together: one of them bent on his own no longer meets the other. The
 ## footage ruck contest (ruck_contest_) too, approved as it is (director 23 Dec 2026).
 static func kept(clip: String) -> bool:
-	return clip in ["jog", "carry", "idle", "sprint", "lead_mark_01", APPROVED_HANDBALL] or clip in GAITS \
+	return clip in ["jog", "carry", "idle", "sprint", "lead_mark_01", APPROVED_HANDBALL] or clip in APPROVED or clip in GAITS \
 			or clip.begins_with("tackle_") or clip.begins_with("ruck_contest_") or clip.begins_with("fend_off_") or clip.begins_with("speccy_") \
 			or clip.begins_with("start_jog_") or clip.begins_with("start_run_") or clip.begins_with("stop_") \
 			or clip.begins_with("turn_")

@@ -12,5 +12,6 @@ fend_off_clips # its clips print SKIP without the private file
 speccy_clips   # its clips print SKIP without the private file
 ball_clips     # the player, his kicks, handballs and marks (assets/oval3d/)
 ruck_contest_clips   # both rucks' clips and the body they are on (assets/oval3d/)
+mark_punt_clips # the clip itself (mark_punt_clips.glb) is private; without it only its data is checked
 guernseys      # each club's body cut and the bindings on it (assets/oval3d/player_mh.glb, cuts/)
 lead_mark      # the lead mark's clip on the footballer (assets/oval3d/lead_mark_clips.glb)
