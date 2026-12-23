@@ -14,6 +14,8 @@ extends RefCounted
 const DIR := "res://assets/grounds/"
 ## How far the fence stands outside the boundary line (Oval3D.FENCE).
 const FENCE := 6.0
+## How far in front of the fence the ring of fence signs stands (m), at every ground (Oval3DScreens).
+const SIGNS_IN := 1.0
 ## A model mesh bigger than SLICE_OVER triangles is cut into SLICES pieces round the bowl (slice_big_meshes).
 const SLICE_OVER := 200000
 ## How many pieces a big mesh is cut into round the bowl.
@@ -1010,6 +1012,19 @@ static func play_on(slug: String, half: Vector2) -> void:
 	var sh := shape_for(slug) if slug != "" else {}
 	if not sh.is_empty():
 		MatchMotion.use_shape(PackedFloat32Array(sh["boundary"]), float(sh["goal_x"]))
+	_fence_on = match_fence_shape(slug)
+
+
+static var _fence_on := PackedFloat32Array()   # match_fence_shape of the ground the match is on
+
+
+## How far from the middle of the ground the match is on its fence signs stand, at angle `t` from the +x goal: what a
+## ball that runs to the fence meets.
+static func signs_r(t: float) -> float:
+	if MatchMotion.shaped() and not _fence_on.is_empty():
+		return MatchMotion.series_r(_fence_on, t) - SIGNS_IN
+	var f := match_fence() - Vector2(SIGNS_IN, SIGNS_IN)
+	return 1.0 / sqrt(pow(cos(t) / f.x, 2.0) + pow(sin(t) / f.y, 2.0))
 
 
 ## The fence (grass edge) of the ground the match is on, as a Fourier radius in the match's frame, where it was

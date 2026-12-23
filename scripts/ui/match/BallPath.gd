@@ -43,8 +43,9 @@ const SNAP_TURNS := 5.75 * TAU
 const BOOT_SPEED_MIN := 13.0
 const BOOT_SPEED_MAX := 29.7
 const BOOT_SPEED_LEN := 50.0
-## The top of a match ground's fence (m), and how far over it (m) the crowd has the ball: it drops there.
-const FENCE_TOP := 1.1
+## The top of the signs along a match ground's fence (m, Oval3DScreens.SIGN_H), and how far over them (m) the crowd has
+## the ball: it drops there.
+const FENCE_TOP := 0.9
 const CROWD := 1.0
 
 static var _data: BrainData
@@ -68,6 +69,8 @@ var _from := Vector2.ZERO
 var _fit := Vector2.RIGHT
 ## True when it comes back off the ground's fence.
 var _fenced := false
+## True once it has gone over the top of it.
+var _over := false
 
 
 ## The brain's numbers, read once.
@@ -356,14 +359,18 @@ func _follow(t: float) -> void:
 ## one over the top is in the crowd, and drops.
 func _off_fence() -> void:
 	var p := Vector2(_ball.pos.x, _ball.pos.y)
-	if MatchMotion.inside_oval(p, -GroundModels.FENCE + BALL_R):
+	var past := p.length() + BALL_R - GroundModels.signs_r(p.angle())
+	if past < 0.0:
 		return
-	if not MatchMotion.inside_oval(p, -GroundModels.FENCE - CROWD):
+	if past > CROWD:
 		_ball.vel = Vector3(0.0, 0.0, minf(_ball.vel.z, 0.0))
 		_ball.spin = Vector3.ZERO
 		return
-	if _ball.pos.z > FENCE_TOP:
+	_over = _over or _ball.pos.z > FENCE_TOP
+	if _over:
 		return
+	# Back to their face: in one step a fast ball is a hand's width into them.
+	_ball.pos -= Vector3(p.x, p.y, 0.0).normalized() * past
 	var out := MatchMotion.fence_normal(p)
 	var into := Vector2(_ball.vel.x, _ball.vel.y).dot(out)
 	if into > 0.0:

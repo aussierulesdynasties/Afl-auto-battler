@@ -206,7 +206,7 @@ func _test_it_comes_back_off_the_fence() -> void:
 	var p := BallPath.flown(line - Vector2(40, 0), 1.0, line + Vector2(MatchDirector.SHOT_PAST, 0), BallPath.BALL_R, BallPath.low_secs(43.0),
 			BallPath.backspin(Vector2.RIGHT))
 	# The fence is round the boundary, which bows out behind the goals.
-	var fence := MatchMotion.HALF_LEN + GroundModels.FENCE - line.x
+	var fence := MatchMotion.HALF_LEN + GroundModels.FENCE - GroundModels.SIGNS_IN - line.x
 	var out := 0.0
 	for r in _along(p, p.stops()):
 		out = maxf(out, r.x - line.x)
@@ -219,6 +219,22 @@ func _test_it_comes_back_off_the_fence() -> void:
 		out = maxf(out, r.x - line.x)
 	_check(out > 1.0 and out < fence + 0.1, "a ball along the grass gets %.1f m past the line, the fence %.1f" % [out, fence])
 	_check(p.stop().x - line.x < out - 0.3, "...and comes back off it (it stops %.1f m past)" % (p.stop().x - line.x))
+	# At a real ground it meets the signs that are drawn there, all the way round (at the SCG it went 70 cm through them,
+	# 24 Dec 2026).
+	for ground in ["SCG", "MCG", "Norwood Oval"]:
+		GroundModels.play_at(ground)
+		var through := -INF
+		var near := -INF
+		for k in 24:
+			var way := Vector2.from_angle(TAU * k / 24.0)
+			p = BallPath.let_go(MatchMotion.edge_point(way.angle()) - way * 2.0, 0.2, Vector3(way.x, way.y, 0.0) * 14.0)
+			for r in _along(p, p.stops()):
+				var at := Vector2(r.x, r.y)
+				near = maxf(near, at.length() - GroundModels.signs_r(at.angle()))
+			through = maxf(through, p.stop().length() - GroundModels.signs_r(p.stop().angle()))
+		_check(near < 0.05 and near > -BallPath.BALL_R - 0.3, "%s: it gets to the signs and no further (%.2f m past them)" % [ground, near])
+		_check(through < 0.0, "%s: ...and stops on the grass this side (%.2f m past them)" % [ground, through])
+	GroundModels.play_at("")
 
 
 # ---------------------------------------------------------------------------
