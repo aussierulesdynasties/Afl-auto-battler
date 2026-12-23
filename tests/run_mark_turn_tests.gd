@@ -354,7 +354,8 @@ func _test_the_teammate(way: float) -> void:
 
 ## One picture of a man and the ball: [it is in the air, how far each palm is from its middle (the farther), how far
 ## the nearest of his forearms and wrists is into it (0: clear; 1: at its middle), his hands from his hips, how far
-## it is to one side of the middle between them (m), as it comes in between them].
+## it is to one side of the middle between them (m) once they have it, where it is from that middle, and the way from
+## one hand to the other].
 func _in_hands(st, who: int) -> Array:
 	var p: Dictionary = st.oval.players[who]
 	var skel: Skeleton3D = p["skel"]
@@ -376,8 +377,9 @@ func _in_hands(st, who: int) -> Array:
 			into = maxf(into, 1.0 - (at / Vector3(BALL_WIDE, BALL_WIDE, BALL_LONG)).length())
 	var gap: Vector3 = node.basis * ((palms[1] as Vector3) - (palms[0] as Vector3))
 	var to_it := ball.global_position - node * (((palms[0] as Vector3) + (palms[1] as Vector3)) * 0.5)
-	var aside := absf(to_it.dot(gap.normalized())) if to_it.length() < 0.4 else 0.0
-	return [str(st.d.ball["mode"]) == "flight", off, into, hands, aside]
+	var flies := str(st.d.ball["mode"]) == "flight"
+	var aside := absf(to_it.dot(gap.normalized())) if to_it.length() < 0.4 and not flies else 0.0
+	return [flies, off, into, hands, aside, to_it, gap.normalized()]
 
 
 ## He takes the handball with both hands (it went past his elbow to his stomach while his arms swung on, 2026-12-23):
@@ -395,7 +397,12 @@ func _takes_it(held: Array) -> void:
 		into = maxf(into, held[i][2])
 	_check(off < 0.18, "And on it from then on (%.2f m from its middle at the most)" % off)
 	_check(into < 0.05, "No forearm goes through it (%.2f of the way in at the most)" % into)
-	var aside: float = held.map(func(h): return h[4]).max()
+	# As it gets to them, along the way it was coming (still a picture short of them it is off to a side when it comes in
+	# at an angle: 6.3 cm there and 0 between his hands, 24 Dec 2026).
+	var near: Vector3 = held[b - 1][5]
+	var came: Vector3 = near - (held[b - 2][5] as Vector3)
+	var there := near + came * maxf(-near.dot(came) / came.length_squared(), 0.0)
+	var aside := maxf(absf(there.dot(held[b - 1][6])), held.map(func(h): return h[4]).max())
 	_check(aside < 0.06, "It comes in between his hands, not through one of them (%.2f m off the middle at the most)" % aside)
 	var whip := 0.0
 	for i in range(1, held.size()):

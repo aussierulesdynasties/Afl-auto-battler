@@ -293,9 +293,15 @@ var _meet_clear := MEET_CLEAR
 const MEET_ROUND := 8.0
 ## Where the ball left his hands on its fall to the turf.
 var _drop_from := Vector3.ZERO # where it left his hands
-var _drop_off := Vector3.INF     # ...and how far off its line a ball knocked out at a run left his hands (INF: any other)
-var _drop_go := Vector3.ZERO     # ...and how much faster than that line goes (m a clip second)
-var _drop_join := 0.0            # ...and how long it takes to come onto that line (clip s)
+var _drop_off := Vector3.INF     # ...and how far off its line it was then (a film's: its place there; INF: it only falls)
+var _drop_join := 0.0            # ...and how long it takes to come onto that line (s; a film's, clip s)
+## How a film's ball goes over the ground until then (_knocked_out): m a clip second as it leaves his hands, and what
+## that changes by over the join, evenly and more and more.
+var _drop_go := Vector3.ZERO
+var _drop_bend := Vector3.ZERO
+var _drop_ends := Vector3.ZERO
+## The longest it may take, clip s: the take has them up not long after.
+const LONGEST_JOIN := 2.0
 ## A film had it bounce and come to roll: it rolls from there, whatever its line is still doing.
 var _filmed := false
 ## Seconds into its fall to the turf; -1 when not falling.
@@ -586,10 +592,7 @@ func sync(dt: float) -> void:
 			catch = anim.catch_at()
 			if not catch.is_empty():
 				# The last of its flight into the marking hands.
-				if catch.has("end"):
-					to += ((catch["to"] as Vector3) - (catch["end"] as Vector3)) * float(catch["w"])
-				else:
-					to = to.lerp(catch["to"], float(catch["w"]))
+				to += ((catch["to"] as Vector3) - (catch["end"] as Vector3)) * float(catch["w"])
 		elif _in_hands and dt > 0.0 and mode != "carry" and (ball.position.distance_to(to) > DROP_SNAP or path != null or float(spill.get("t", INF)) < DROP_T):
 			# Out of his hands (a spill from a tackle, a fumble, a man walking off a dead ball): it falls from
 			# where his hands had it, never jumps there in one frame.
@@ -600,17 +603,9 @@ func sync(dt: float) -> void:
 			if path != null:
 				# The match has it falling, bouncing and rolling away: it joins that as it falls.
 				_drop_off = ball.position - to
-				_drop_go = Vector3.ZERO
 				_drop_join = DROP_T
 			if float(spill.get("t", INF)) < DROP_T:
-				# Where it was knocked out, from last picture's place, and where the match's line had it then.
-				var rate: float = spill["rate"]
-				var line: Vector2 = director.ball.get("vel", Vector2.ZERO) * MatchDirector.TEMPO / rate
-				var since: float = spill["t"]
-				_drop_go = (spill["vel"] as Vector3) - Vector3(line.x, 0.0, line.y)
-				_drop_off = ball.position + (spill["vel"] as Vector3) * (dt * rate) - to - _drop_go * since
-				_drop_off.y = 0.0
-				_drop_join = float(spill["for"])
+				_knocked_out(spill, dt)
 				_filmed = true
 		_in_hands = false
 		_meeting = int(director.ball.get("hand_to", -1)) if mode == "flight" else -1
@@ -627,7 +622,10 @@ func sync(dt: float) -> void:
 			# that line by the time it had fallen it sped up from 8 to 15 m/s on its own). Any other joins it as it falls.
 			_drop_t = float(spill.get("t", INF)) if _filmed else _drop_t + dt
 			var u := minf(_drop_t / _drop_join, 1.0)
-			to += _drop_off * (1.0 - smoothstep(0.0, 1.0, u)) + _drop_go * _drop_join * u * (1.0 - u) * (1.0 - u)
+			if not _filmed:
+				to += _drop_off * (1.0 - smoothstep(0.0, 1.0, u))
+			elif u < 1.0:
+				to = _drop_off + _drop_join * (_drop_go * u + _drop_bend * (u * u / 2.0) + _drop_ends * (u * u * u / 3.0))
 			to.y = maxf(BALL_R, to.y)
 			if spill.has("h"):
 				# (A man of another size had it a little higher or lower than the film's.)
@@ -760,12 +758,12 @@ func _turn_ball(path: BallPath, dt: float) -> void:
 		return
 	var t := float(director.ball["t"])
 	var gone := dt * MatchDirector.TEMPO
-	var before := path.axis(maxf(t - gone, 0.0))
+	# (The path has its third way up; here that is the second, so a turn goes the other way about.)
 	var now := path.axis(t)
-	var was := Vector3(before.x, before.z, before.y)
 	var axis := Vector3(now.x, now.z, now.y)
-	if was.dot(axis) > -0.99:
-		ball.quaternion = (Quaternion(was, axis) * ball.quaternion).normalized()
+	var by := path.turning(maxf(t - gone, 0.0))
+	if by.length() > 0.01:
+		ball.quaternion = (Quaternion(-Vector3(by.x, by.z, by.y).normalized(), by.length() * gone) * ball.quaternion).normalized()
 	var mine := ball.quaternion
 	_point_ball(axis)
 	var left := (float(director.ball["dur"]) if str(director.ball["mode"]) == "flight" else path.lands()) - t
@@ -784,6 +782,34 @@ func _point_ball(axis: Vector3) -> bool:
 		want = -want
 	ball.quaternion = (Quaternion(now, want) * ball.quaternion).normalized()
 	return true
+
+
+## A film take has knocked the ball out (Oval3DAnim.film_spill): from last picture's place, as fast and the way it went in
+## the film, until it is on the match's line. That line may leave faster than the film's ball did: it is on it as soon as
+## that takes no speeding up on the way.
+func _knocked_out(spill: Dictionary, dt: float) -> void:
+	var rate: float = spill["rate"]
+	var since: float = spill["t"]
+	var quick := MatchDirector.TEMPO / rate   # the match's seconds in one of the take's
+	var path: BallPath = director.ball["path"]
+	_drop_go = spill["vel"]
+	_drop_off = ball.position + _drop_go * (dt * rate - since)
+	_drop_off.y = 0.0
+	_drop_join = float(spill["for"])
+	while true:
+		var then: float = float(director.ball["t"]) + (_drop_join - since) * quick
+		var at := path.spot(then)
+		var pace := path.pace(then) * quick
+		var mean := (Vector3(at.x, 0.0, at.y) - _drop_off) / _drop_join - _drop_go
+		var end := Vector3(pace.x, 0.0, pace.y) - _drop_go
+		_drop_bend = mean * 6.0 - end * 2.0
+		_drop_ends = end - _drop_bend
+		var fastest := 0.0
+		for i in range(1, 11):
+			fastest = maxf(fastest, (_drop_go + _drop_bend * (i * 0.1) + _drop_ends * (i * i * 0.01)).length())
+		if fastest <= _drop_go.length() * 1.02 or _drop_join > LONGEST_JOIN:
+			return
+		_drop_join += 0.05
 
 
 ## How much of the director's flight has gone, 0 to 1.

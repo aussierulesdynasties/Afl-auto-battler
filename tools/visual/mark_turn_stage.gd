@@ -15,7 +15,7 @@ const FROM := Vector2(0.0, 3.5)
 ## footage's own. From a standing start he was at 6 m/s 1.5 m short of the ball with time in hand, and braked to
 ## 2.7 in the air; the distance is the one that has him meet the ball on the take's foot.
 const LEAD := -32.0
-const LEAD_FROM := 9.25
+const LEAD_FROM := 9.35
 const LEAD_RUN := 4.1
 const LEAD_PACE := 0.6
 ## The teammate runs past him for it, towards goal: `MATE_WAY` (deg) off the handball's own way, so that it comes to

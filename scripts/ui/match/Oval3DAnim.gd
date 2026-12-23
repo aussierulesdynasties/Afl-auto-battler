@@ -275,6 +275,8 @@ const BALL_EASE := 0.2
 const SNAP_TURN := 3.5
 ## m/s: how fast he comes back to his spot from where his snap left him, under a walk: he stands and shuffles.
 const SNAP_SETTLE := 0.5
+## The most a stop's clip may turn him as it takes him (radians): see _pulls_up_askew.
+const ASKEW := PI / 3.0
 ## The slowest a kick, handball or mark plays while its touch is coming.
 const MOVE_RATE_MIN := 0.6     # slowest a kick, handball or mark plays while its touch is coming
 ## The fastest it plays.
@@ -1421,7 +1423,8 @@ func step(i: int, p: Dictionary, holder: int, pos: Vector2, vel: Vector2, dt: fl
 		_step_once(i, p, o, dt)
 		return
 	var mv: Dictionary = (director.tokens[i] as Dictionary).get("move", MatchMotion.NO_MOVE)
-	if not mv.is_empty() and (gap == Vector2.ZERO or (gap.length() < START_GAP and (up_now or is_same(_moving[i], mv)))) and (p["anim"] as AnimationPlayer).has_animation(str(mv["name"])):
+	if not mv.is_empty() and (gap == Vector2.ZERO or (gap.length() < START_GAP and (up_now or is_same(_moving[i], mv)))) and (p["anim"] as AnimationPlayer).has_animation(str(mv["name"])) \
+			and not _pulls_up_askew(i, p, mv):
 		_step_move(i, p, mv, dt)
 		_arms_on_ball(i, p, i == holder, dt)
 		return
@@ -1462,6 +1465,12 @@ func step(i: int, p: Dictionary, holder: int, pos: Vector2, vel: Vector2, dt: fl
 		hold = CLOSE_HOLD
 	elif holder == i and is_finite(director.snap_yaw(i)):
 		hold = 0.0   # he has pulled up to line up his snap: no foot left hanging in mid-stride
+		if (director.tokens[i]["vel"] as Vector2).length() <= MatchDirector.SNAP_WALK + 0.01:
+			speed = minf(speed, go)   # and walks to his spot, side-on: a hair over a walk as he caught up, he spun to run at it
+	if is_finite(director.mark_yaw(i)) and (director.tokens[i]["vel"] as Vector2).length() < 0.05:
+		# On his spot, a step from where he was, he shuffles round to face the kicker: still drawn running, he spun on it.
+		speed = 0.0
+		hold = 0.0
 	var fast := 0.0
 	var running: bool = speed > go or (float(_still[i]) < hold
 			and is_loop(ap.current_animation) and dt > 0.0)
@@ -1469,7 +1478,9 @@ func step(i: int, p: Dictionary, holder: int, pos: Vector2, vel: Vector2, dt: fl
 	# first draw) sets him facing.
 	var turn := TURN * dt if dt > 0.0 else PI
 	if running:
-		_settling[i] = false
+		# Off his snap until he runs of his own accord: closing on his spot, he is drawn at a jog for a few steps.
+		if (director.tokens[i]["vel"] as Vector2).length() > RUN_FROM:
+			_settling[i] = false
 		want = "carry" if i == holder else "jog"
 		var face := atan2(vel.x, vel.y)
 		if i != holder and go < RUN_FROM:
@@ -1486,6 +1497,8 @@ func step(i: int, p: Dictionary, holder: int, pos: Vector2, vel: Vector2, dt: fl
 			var swing := turn
 			if dt > 0.0 and not _legs.is_empty():
 				swing = (TURN_PLANTED if _held(i) else TURN_AIR) * dt
+			if _settling[i] and dt > 0.0:
+				swing = minf(swing, SNAP_TURN * dt)   # a few steps off his snap: round a step at a time, till he runs
 			node.rotation.y = rotate_toward(node.rotation.y, face, swing)
 		var least := RUN_FROM if want in ["jog", "carry"] else go
 		rate = clampf(maxf(speed, least) / loop_speed(want, p), RATE_MIN, RATE_MAX)
@@ -1625,6 +1638,15 @@ func _tell_token(i: int, p: Dictionary, running: bool) -> void:
 	var tok: Dictionary = director.tokens[i]
 	tok["face"] = (p["node"] as Node3D).rotation.y
 	tok["foot"] = _planted(p) if running and not _legs.is_empty() else -1
+
+
+## Just off his snap he drifts to a stop facing another way than he goes: put in a stop's clip there, which goes the way it
+## faces, he spun 103 degrees in one picture. Past ASKEW he pulls up as he is.
+func _pulls_up_askew(i: int, p: Dictionary, mv: Dictionary) -> bool:
+	if not _settling[i] or is_same(_moving[i], mv) or not str(mv["name"]).begins_with("stop_"):
+		return false
+	var h: Vector2 = mv["h"]
+	return absf(angle_difference((p["node"] as Node3D).rotation.y, atan2(h.x, h.y) + MatchMotion.move_at(str(mv["name"]), float(mv["c"])).z)) > ASKEW
 
 
 ## A start, stop or turn (MatchMotion's move): the clip at the token's clip time, his facing the run it
@@ -2084,9 +2106,16 @@ func _ease(i: int, p: Dictionary, dt: float) -> void:
 		else:
 			var hurry := float(b.get("fit", 0.0)) * (w - smoothstep(0.0, BLEND, float(b["t"]) - dt))
 			b["st"] = fposmod(float(b["st"]) + dt * float(b.get("rate", _rate[i])) + hurry, maxf(length, 0.001))
+			b["hurried"] = float(b.get("hurried", 0.0)) + hurry
 	var from := _under(p, b)
 	var rots: Array = from[0]
 	var hips_from: Vector3 = from[1]
+	if (_in[i] as Dictionary).has("film") and src != "" and b.has("hurried"):
+		# His legs hurry onto the take's stride; his hips go on up and down as they were (hurried too, they dropped 6 cm
+		# in a picture).
+		var own := b.duplicate()
+		own["st"] = fposmod(float(b["st"]) - float(b["hurried"]), maxf((p["anim"] as AnimationPlayer).get_animation(src).length, 0.001))
+		hips_from = _under(p, own)[1]
 	for k in _arms + _spine if b.has("arms") and not (taking(i) and _on_legs(i)) else []:
 		rots[k] = (b["arms"] as Array)[k]
 	for k in range(rots.size()):
@@ -3215,9 +3244,9 @@ func caught() -> int:
 
 
 ## A mark's last CATCH_EASE before its contact: the ball comes the rest of the way into his
-## hands. {} when nobody's mark is that close. {to: between his palms, w: 0..1 of the way}, and for the
-## turn take "end", where the flight itself comes down: he runs onto that ball, and only what his hands
-## are out by is made up (drawn all the way to hands still short of it, it darted the last 2 m).
+## hands. {} when nobody's mark is that close. {to: between his palms, where he has run them to as it comes down, end:
+## where the flight itself comes down, w: 0..1 of the way}: only what his hands are out by is made up (drawn all the way
+## to hands still short of it, it darted the last 2 m).
 func catch_at() -> Dictionary:
 	var with := int(_take.get("who", -1))
 	var left := float(director.ball.get("dur", 0.0)) - float(director.ball.get("t", 0.0))
@@ -3237,12 +3266,11 @@ func catch_at() -> Dictionary:
 		var p: Dictionary = players[i]
 		var palms := _palms(p)
 		var hold: Vector3 = _turn_seat(p, 0.0)[0] if str(o["anim"]) == TURN_CLIP else (palms[0] + palms[1]) * 0.5
-		var out := {"to": (p["node"] as Node3D).transform * hold,
-				"w": 1.0 - clampf(to_go / CATCH_EASE, 0.0, 1.0)}
-		if turning(i):
-			var land: Vector2 = director.ball["to"]
-			out["end"] = Vector3(land.x, float(director.ball["h1"]), land.y)
-		return out
+		var land: Vector2 = director.ball["to"]
+		var runs: Vector2 = Vector2.ZERO if turning(i) else director.tokens[i]["vel"] * maxf(left, 0.0)
+		return {"to": (p["node"] as Node3D).transform * hold + Vector3(runs.x, 0.0, runs.y),
+				"w": 1.0 - clampf(to_go / CATCH_EASE, 0.0, 1.0),
+				"end": Vector3(land.x, float(director.ball["h1"]), land.y)}
 	return {}
 
 

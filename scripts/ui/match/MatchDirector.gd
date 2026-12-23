@@ -1475,12 +1475,17 @@ func catch_due(who: int) -> Dictionary:
 	var p: Dictionary = _phases[_pi]
 	if str(p.get("t", "")) != "flight" or int(p.get("recv", -1)) != who:
 		return {}
-	var high: bool = float(p.get("apex", 0.0)) >= MARK_HIGH_APEX or bool(p.get("contest", false))
+	var high := _overhead(p, float(p.get("apex", 0.0)))
 	var due := {"how": "mark", "left": maxf(0.0, float(p["dur"]) - _pt) / TEMPO, "aim": p["to"],
-			"from": ball["pos"], "h": 2.4 if high else 1.3}
+			"from": ball["pos"], "h": MARK_OVERHEAD if high else MARK_CHEST}
 	if p.get("turn", false):
 		due["then"] = _loc(_next_real(int(_beat["k"])))
 	return due
+
+
+## True when the mark of a kick in phase `p` that rises `apex` m is taken overhead, false on the chest.
+func _overhead(p: Dictionary, apex: float) -> bool:
+	return apex >= MARK_HIGH_APEX or bool(p.get("contest", false))
 
 
 ## A centre bounce's phases: everyone to his centre bounce spot (the men the match had at the
@@ -1735,6 +1740,11 @@ func _run_down_step(p: Dictionary, tk: Dictionary, v: Dictionary) -> bool:
 	var on: Vector2 = vp - (tk["pos"] as Vector2)
 	var aim := vp + on.normalized() * 6.0 if gap > RUN_DOWN_REACH else vp
 	MatchMotion.set_goal(tk, aim, 1.0, true)
+	# He sets off after him once. The man he is after runs across him, so where he heads moves on and he drops that move
+	# (MatchMotion.MOVE_QUIT): beginning it again each time, he stood there 1.6 s.
+	if p.get("_set_off", false):
+		tk["move_rest"] = maxf(float(tk.get("move_rest", 0.0)), 0.1)
+	p["_set_off"] = p.get("_set_off", false) or tk.has("move")
 	return false
 
 
@@ -1896,11 +1906,16 @@ func _inside50_phases(k: int) -> Array:
 					{"t": "hold", "who": recv, "carry": loc, "run": true,
 						"max": (d - HANDBALL_DISH) / float(tokens[recv]["top"]) * 1.6 + 0.5}]
 		return out
+	if recv >= 0 and str((events[nk] as Dictionary).get("kind", "")) == "mark":
+		# Marked: his mark's own beat flies it into his hands, as any kick to a man who marks it (_possession_phases). Flown
+		# here it came down at his feet and jumped up into them.
+		return out + [{"t": "emit"}]
 	var shape := _flight_shape("kick", d)
 	out += [{"t": "emit"},
 			{"t": "flight", "to": loc, "dur": shape.x, "apex": shape.y, "recv": recv,
-				"adapt": true, "contest": true, "log_k": k, "mode": "shot"},
-			{"t": "wait", "dur": 0.1}]
+				"adapt": true, "contest": true, "log_k": k, "mode": "shot"}]
+	if recv < 0:
+		out.append({"t": "wait", "dur": 0.1})
 	return out
 
 
@@ -3277,6 +3292,9 @@ const KICK_LEAD := 0.67
 ## A kick to a mark that goes this high (m at its top) or is contested is taken overhead; a
 ## flatter one is a chest mark.
 const MARK_HIGH_APEX := 9.0
+## How high the ball is as it meets his hands in either (m).
+const MARK_OVERHEAD := 2.4
+const MARK_CHEST := 1.3
 ## The snap for a set shot (Bobby Hill's, read off footage; director 22 Dec 2026: "set shot snap from
 ## boundary, limited runup", "Put it in"; a left-footer's is the same in a mirror). SNAP_RUN: his run-up, metres to his left and ahead of the way he
 ## faces as it starts; SNAP_YAW: how far to his left of that the ball leaves; SNAP_LEAD: his hold before the
@@ -3303,6 +3321,9 @@ const SNAP_CLEAR := 2.0
 ## m/s: he goes back to where the run-up starts at a walk (drawn, under Oval3DAnim.RUN_FROM: short steps with
 ## the ball in both hands).
 const SNAP_WALK := 1.0
+## How long a man who stood waiting under a high ball is coming down with it (s) before he walks anywhere: the end of the
+## marking clips. Sent off as he caught it, he was drawn sliding back to where he should be, turning a right angle in a picture.
+const MARK_DOWN := 0.5
 ## Picture seconds a handball takes from the ball in both hands to its leaving him, as KICK_LEAD.
 const HANDBALL_LEAD := 0.3
 ## A man short of a ball no further off than this runs onto it alone; past it the men near it come at it too.
@@ -4151,10 +4172,10 @@ func _done(p: Dictionary) -> bool:
 							or _pt >= float(p["max"])
 				return (c["pos"] as Vector2).distance_to(p["carry"]) <= float(p.get("reach", 1.5)) or _pt >= float(p["max"])
 			if str(p.get("snap", "")) == "line_up":
-				# Pulled up, he walks back to his spot.
+				# Pulled up, and down out of his mark, he walks back to his spot.
 				var sn: Dictionary = tokens[int(p["who"])]
 				if not sn.has("move") and (sn["vel"] as Vector2).length() <= SNAP_WALK:
-					sn["cap"] = SNAP_WALK
+					sn["cap"] = SNAP_WALK if _pt > MARK_DOWN else 0.01
 				if _pt < float(p["dur"]) + SNAP_WAIT:
 					# ...and runs in once he and the man on the mark are each on their spot, turned and still.
 					for id in [int(p["who"]), int(p.get("on_mark", -1))]:
@@ -4600,6 +4621,11 @@ func _kick_goes(p: Dictionary, from: Vector2, to: Vector2, h0: float, dur: float
 		_kick_short(from, to, h0, func(x: float) -> float: return maxf(BallPath.low_secs(x), BallPath.drive_secs(x, leg)))
 		return
 	_ball_flight(from, to, h0, float(p.get("h1", 1.0)), dur, spin, true)
+	if recv >= 0 and str(_beat.get("kind", "")) == "mark" and float(p.get("h1", 1.0)) > MARK_CHEST \
+			and not p.get("turn", false) and not _overhead(p, float(ball["apex"])):
+		# Low, he takes it on his chest: it comes in there, not over his head (aimed up there it was pulled down a
+		# metre into his hands in the last three pictures, 24 Dec 2026).
+		_ball_flight(from, to, h0, MARK_CHEST, dur, spin, true)
 
 
 ## Kicked for nobody to take: it lands short of `rest` and goes on along the grass to stop there. In flight until it lands.

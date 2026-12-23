@@ -8,16 +8,19 @@ const FPS := 60.0
 const DT := 1.0 / FPS
 ## The kicker (A) has the ball at `from` and it goes to `to`, side 0 attacking +x. `next` is the event after his kick, `by`
 ## the man it is of: R his own, F the other side's. `men` are put where they stand as he takes it, M men who make a pack
-## (theirs) and N (ours). `leg`: the longest kick in the side's midfield, or the shortest.
+## (theirs) and N (ours). `clear`: how far (m) everybody else is kept from the ball's way, so that nobody with no part in
+## the kick runs over it. `under`: who else runs in to where it comes down. `leg`: the longest kick in the side's midfield, or the shortest.
 const KICKS := {
 	"lead": {"from": Vector2(-22, 6), "to": Vector2(10, 0), "next": "mark", "by": "R", "men": {"R": Vector2(28, -6), "F": Vector2(33, -7)}},
+	"bullet": {"from": Vector2(-22, 6), "to": Vector2(18, 0), "next": "mark", "by": "R", "men": {"R": Vector2(27, -4), "F": Vector2(32, -5)}},
 	"over": {"from": Vector2(-22, 6), "to": Vector2(8, 2), "next": "mark", "by": "R", "men": {"R": Vector2(12, 1.5), "F": Vector2(-15, 5)}},
 	"pack": {"from": Vector2(-8, 4), "to": Vector2(38, 0), "next": "inside50", "by": "R", "leg": "long",
-			"men": {"R": Vector2(41, 3), "F": Vector2(42, -2), "M": Vector2(36, 3), "N": Vector2(37, -4)}},
+			"men": {"R": Vector2(41, 3), "F": Vector2(43, -2.5), "M": Vector2(34.5, 4), "N": Vector2(34, -4)}, "under": "FMN"},
 	"drive": {"from": Vector2(-3, 4), "to": Vector2(38, 0), "next": "inside50", "by": "F", "leg": "long",
 			"men": {"R": Vector2(43, 4), "F": Vector2(41, -2), "M": Vector2(36, 3), "N": Vector2(37, -4)}},
 	"scrub": {"from": Vector2(-22, 6), "to": Vector2(2, 0), "next": "kick", "by": "F", "men": {"F": Vector2(16, -7), "T": Vector2(-24, 7.5)}},
-	"missed": {"from": Vector2(-22, 6), "to": Vector2(26, -4), "next": "kick", "by": "F", "men": {"F": Vector2(-50, -42)}},
+	"rolls": {"from": Vector2(-22, -24), "to": Vector2(8, -28), "next": "kick", "by": "F", "clear": 20.0, "men": {"F": Vector2(52, 8), "T": Vector2(-24, -22.5)}},
+	"missed": {"from": Vector2(-22, 6), "to": Vector2(26, -4), "next": "kick", "by": "F", "clear": 14.0, "men": {"F": Vector2(-50, -42)}},
 	"behind": {"from": Vector2(34, 10), "to": Vector2(82.5, 5), "next": "behind", "by": "A", "men": {}},
 	"goal": {"from": Vector2(36, 12), "to": Vector2(82.5, 0), "next": "goal", "by": "A", "men": {}},
 }
@@ -73,9 +76,10 @@ func shot_at() -> int:
 	return 1 if str(KICKS[kick]["next"]) in ["goal", "behind"] else 0
 
 
-## The 3D view of it, in `parent`.
-func build(parent: Node) -> void:
+## The 3D view of it, in `parent`, at `ground` (VignetteGround's name for it; "" the game's own oval).
+func build(parent: Node, ground := "") -> void:
 	oval = Oval3D.new()
+	oval.ground = ground
 	parent.add_child(oval)
 	oval.build(director, "SYD", "PAD")
 
@@ -91,11 +95,42 @@ func step(dt := DT) -> void:
 			var t: Dictionary = director.tokens[men[k]]
 			t["pos"] = (KICKS[kick]["men"][k] as Vector2) * way
 			t["vel"] = Vector2.ZERO
+	if _put and KICKS[kick].has("clear"):
+		_keep_clear(float(KICKS[kick]["clear"]))
+	if _put and KICKS[kick].has("under") and (has_it() or str(director.ball["mode"]) == "flight"):
+		_run_under(str(KICKS[kick]["under"]))
 	if _put and (KICKS[kick]["men"] as Dictionary).has("T") and str(director.ball["mode"]) == "held":
 		MatchMotion.set_goal(director.tokens[men["T"]], at(men["A"]), 1.0, true)
 		director._busy[int(men["T"])] = true
 	if oval != null:
 		oval.sync(h)
+
+
+## Brings each of `who` in under the ball while it is up, to be a stride off it as it comes down, round the man it is for.
+func _run_under(who: String) -> void:
+	var way := 1.0 if int(director.tokens[men["A"]]["side"]) == 0 else -1.0
+	for i in who.length():
+		var t: Dictionary = director.tokens[men[who[i]]]
+		var spot := (KICKS[kick]["to"] as Vector2) * way + Vector2.from_angle(TAU * i / who.length()) * 1.1
+		var left := 3.0 if has_it() else maxf(float(director.ball["dur"]) - float(director.ball["t"]), 0.1)
+		MatchMotion.set_goal(t, spot, clampf((t["pos"] as Vector2).distance_to(spot) / left / float(t["top"]), 0.05, 1.0), true)
+		director._busy[int(t["id"])] = true
+
+
+## Sends everybody with no part in it to a spot `off` m from the ball's way, or leaves him where he was going.
+func _keep_clear(off: float) -> void:
+	var way := 1.0 if int(director.tokens[men["A"]]["side"]) == 0 else -1.0
+	var a := (KICKS[kick]["from"] as Vector2) * way
+	var b := a + ((KICKS[kick]["to"] as Vector2) * way - a) * 1.5
+	for t: Dictionary in director.tokens:
+		if int(t["id"]) in men.values():
+			continue
+		var spot: Vector2 = t["pending"]
+		var on := Geometry2D.get_closest_point_to_segment(spot, a, b)
+		if spot.distance_to(on) < off:
+			spot = on + (Vector2(0.1, 0.1) + (t["pos"] as Vector2) - on).normalized() * off
+			director._busy[int(t["id"])] = true
+			MatchMotion.set_goal(t, MatchMotion.clamp_to_oval(spot, 2.0), 0.6, true)
 
 
 ## The event on now (its place in events) and the phase of it.

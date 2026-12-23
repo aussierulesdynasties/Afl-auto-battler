@@ -56,6 +56,7 @@ static var _legs := {}
 var _ball: BrainBall
 var _at := PackedVector3Array()
 var _axes := PackedVector3Array()
+var _spins := PackedVector3Array()
 ## When it stops (s), when it only rolls from, and when it first meets the grass: INF until it has been followed that far.
 var _stops := INF
 var _rolls := INF
@@ -331,6 +332,7 @@ func _keep() -> void:
 		lift = lerpf(_ball.middle_height(rad_to_deg(asin(clampf(absf(_ball.axis.z), 0.0, 1.0)))), BALL_R, z / NEAR_GRASS)
 	_at.append(Vector3(_ball.pos.x, _ball.pos.y, z + lift))
 	_axes.append(_ball.axis)
+	_spins.append(_ball.spin)
 
 
 func _follow(t: float) -> void:
@@ -393,6 +395,14 @@ func axis(t: float) -> Vector3:
 	var b := _axes[mini(int(i) + 1, _axes.size() - 1)]
 	var v := a.slerp(b, i - floorf(i)) if a.dot(b) > -0.99 else a
 	return Vector3(v.x * _fit.x - v.y * _fit.y, v.x * _fit.y + v.y * _fit.x, v.z).normalized()
+
+
+## How it turns at `t`, rad/s about each way.
+func turning(t: float) -> Vector3:
+	_follow(t)
+	var v := _spins[int(clampf(t / STEP, 0.0, float(_spins.size() - 1)))]
+	return Vector3(v.x * _fit.x - v.y * _fit.y, v.x * _fit.y + v.y * _fit.x, v.z) / _fit.length() \
+			if _fit != Vector2.RIGHT else v
 
 
 ## How fast it goes over the ground at `t`, m/s.

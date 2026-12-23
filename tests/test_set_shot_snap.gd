@@ -405,8 +405,8 @@ func _test_drawn(foot: String) -> void:
 			spin = maxf(spin, absf(angle_difference(was["yaw"], now["yaw"])))
 			var went := (now["hips"] as Vector3).distance_to(was["hips"])
 			if lining:
-				# Once he has pulled up from the mark, how fast he goes back to his spot.
-				stood = i if stood < 0 and went < 0.13 else stood
+				# Once he has pulled up from the mark, and is down out of its clip, how fast he goes back to his spot.
+				stood = i if stood < 0 and went < 0.13 and s.clip() == "" else stood
 				if stood >= 0:
 					back = maxf(back, went)
 			if on:

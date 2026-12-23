@@ -9,6 +9,10 @@ extends RefCounted
 const Ran := preload("res://tests/functions_ran.gd")
 const STAGE := "res://tools/visual/ball_flight_stage.gd"
 const DT := 1.0 / 60.0
+## m/s a rolling ball loses each second (director 9 Dec 2026), and the pace the one landing measured on film went on at
+## (Akermanis 2005, docs/research/BALL_FLIGHT.md): nothing faster is held to more than that one showed.
+const ROLL_SLOWS := 6.3
+const FILMED_ON := 6.6
 
 var failures: Array[String] = []
 var checks := 0
@@ -20,6 +24,7 @@ func run() -> void:
 	_t("_test_it_gets_there_then")
 	_t("_test_it_bounces_and_rolls")
 	_t("_test_it_skids_then_kicks_up")
+	_t("_test_a_high_kick_hops_as_high_as_a_real_one")
 	_t("_test_its_bounces_can_be_read_ahead")
 	_t("_test_a_kick_nobody_takes_stops_where_the_play_has_it")
 	_t("_test_a_loose_ball_stops_where_the_play_has_it")
@@ -32,7 +37,7 @@ func run() -> void:
 	_t("_test_under_pressure")
 	_t("_test_shots_at_goal")
 	_t("_test_never_a_dead_stop")
-	for which in ["pack", "missed"]:
+	for which in ["pack", "missed", "bullet", "lead"]:
 		await _t("_test_drawn", [which])
 	print(Ran.line("Ball flight", self))
 
@@ -92,7 +97,7 @@ func _test_it_bounces_and_rolls() -> void:
 			hops += int(rows[i].z > rows[i - 1].z and rows[i].z >= rows[i + 1].z and rows[i].z > 0.2 and i * DT > p.lands())
 		_check(hops >= 2, "%s: it bounces again and again (%d times over 0.2 m)" % [up, hops])
 		_check(p.stops() - p.lands() > 1.5, "%s: it is %.1f s stopping after it lands" % [up, p.stops() - p.lands()])
-		_check(_slowest_stop(p) < 0.5, "%s: it rolls to a stop (its last step but one at %.2f m/s)" % [up, _slowest_stop(p)])
+		_check(_eases_to_a_stop(p), "%s: it rolls to a stop (its last step but one at %.2f m/s)" % [up, _before_it_stops(p)])
 		_check(_lowest(p) > 0.05, "%s: it never goes into the grass (its middle %.2f m up at its lowest)" % [up, _lowest(p)])
 
 
@@ -123,6 +128,26 @@ func _test_it_skids_then_kicks_up() -> void:
 	_check(most > 0.45, "...up to a man's knee or hands (%.2f m; 0.6 on film)" % most)
 
 
+## A long ball on film landed on its end at 13.4 m/s and hopped about 1.5 m (docs/research/BALL_FLIGHT.md); the turf
+## test's 2 m drop still comes back 0.6 to 1.0 m (director 9 Dec 2026).
+func _test_a_high_kick_hops_as_high_as_a_real_one() -> void:
+	var on_end := BallPath.let_go(Vector2.ZERO, 13.4 * 13.4 / 19.6, Vector3.ZERO, Vector3(0.0, 0.0, 1.0))
+	var up: float = on_end.bounces(0.0)[0]["h"]
+	_check(up > 1.2 and up < 1.8, "landing on its end at 13.4 m/s it hops %.2f m (about 1.5 on film)" % up)
+	for tilt in [0, 40, 90]:
+		var a := deg_to_rad(tilt)
+		var dropped := BallPath.let_go(Vector2.ZERO, 2.0, Vector3.ZERO, Vector3(cos(a), 0.0, sin(a)))
+		var back: float = dropped.bounces(0.0)[0]["h"]
+		_check(back > 0.5 and back < 1.1, "dropped from 2 m, %d degrees off flat, it comes back %.2f m" % [tilt, back])
+	var hops: Array[float] = []
+	for d in range(30, 51):
+		var p := BallPath.flown(Vector2.ZERO, 1.0, Vector2(d, 0), BallPath.BALL_R, BallPath.up_secs(d, 48.0), BallPath.backspin(Vector2.RIGHT))
+		hops.append(p.bounces(0.0)[0]["h"])
+	hops.sort()
+	_check(hops[0] > 0.2 and hops[-1] < 2.5, "high kicks hop %.1f to %.1f m first" % [hops[0], hops[-1]])
+	_check(hops[10] > 0.7 and hops[10] < 1.8, "...the middle one %.1f m" % hops[10])
+
+
 ## Director 24 Dec 2026: "players will time their grab when the ball has kicked up into an easier grabbing position".
 func _test_its_bounces_can_be_read_ahead() -> void:
 	var p := BallPath.flown(Vector2.ZERO, 1.0, Vector2(35, 0), BallPath.BALL_R, BallPath.low_secs(35.0), BallPath.backspin(Vector2.RIGHT))
@@ -138,13 +163,28 @@ func _test_its_bounces_can_be_read_ahead() -> void:
 	_check(p.bounces(hops[0]["t"]).size() == hops.size() - 1, "once it has bounced that one is gone")
 
 
+## The soonest a ball that lands going on at `pace` m/s can be still, and the shortest way it can run on. The director has
+## a rolling ball lose 6.3 m/s each second (9 Dec 2026); the one ball measured on film lost 3.4, so a real one goes on
+## longer, never shorter (docs/research/BALL_FLIGHT.md, "What the tests hold it to"). One number for every kick was wrong
+## both ways: half a second is more than an 8 m dab has in it (2.8 m/s, still after 0.45 s), and far less than a scrub has.
+func _soonest_still(pace: float) -> float:
+	return minf(pace, FILMED_ON) / ROLL_SLOWS
+
+
+func _shortest_on(pace: float) -> float:
+	return minf(pace, FILMED_ON) * minf(pace, FILMED_ON) / (2.0 * ROLL_SLOWS)
+
+
 func _test_a_kick_nobody_takes_stops_where_the_play_has_it() -> void:
 	for d in [8.0, 15.0, 25.0, 40.0, 55.0]:
 		for up in [MatchDirector.SCRUB_UP, 45.0]:
 			var rest := Vector2(-10, 0) + Vector2(d, 0).rotated(-0.4)
 			var p := BallPath.short(Vector2(-10, 0), 1.0, rest, func(x: float) -> float: return BallPath.up_secs(x, up))
-			_check(p.stop().distance_to(rest) < 0.05 and p.stops() > p.lands() + 0.3,
-					"%d m at %d degrees: lands at %.1f s, stops %.2f m off at %.1f s" % [d, up, p.lands(), p.stop().distance_to(rest), p.stops()])
+			var on := p.pace(p.lands() + 0.02).length()
+			var least := _soonest_still(on)
+			_check(p.stop().distance_to(rest) < 0.05, "%d m at %d degrees: it stops %.2f m off" % [d, up, p.stop().distance_to(rest)])
+			_check(least > 0.0 and p.stops() - p.lands() >= least, "...landing at %.1f m/s it goes on for %.2f s, %.2f at the least"
+					% [on, p.stops() - p.lands(), least])
 
 
 func _test_a_loose_ball_stops_where_the_play_has_it() -> void:
@@ -154,9 +194,10 @@ func _test_a_loose_ball_stops_where_the_play_has_it() -> void:
 				var to := Vector2(5, 5) + Vector2(d, 0).rotated(2.0)
 				var p := BallPath.rolled(Vector2(5, 5), h, to, secs, MatchDirector._knock_axis(int(d), 1))
 				_check(p.stop().distance_to(to) < 0.05, "%.1f m from %.1f up: it stops %.2f m off" % [d, h, p.stop().distance_to(to)])
-				_check(_slowest_stop(p) < 0.5 and _lowest(p) > 0.05, "...rolling to it, out of the grass")
+				_check(_eases_to_a_stop(p) and _lowest(p) > 0.05, "...easing to it (%.2f m/s just before), out of the grass" % _before_it_stops(p))
 	var still := BallPath.let_go(Vector2.ZERO, 1.0, Vector3.ZERO, MatchDirector._knock_axis(3))
-	_check(still.lands() > 0.35 and still.lands() < 0.5 and still.stops() > still.lands() + 0.3,
+	# Off the turf test (0.6 m back from 2 m at the least) one dropped from 1 m comes back 0.27 m, a hop of 0.47 s.
+	_check(still.lands() > 0.35 and still.lands() < 0.5 and still.stops() > still.lands() + 0.47,
 			"a dropped ball falls in %.2f s and bounces until %.2f" % [still.lands(), still.stops()])
 
 
@@ -207,8 +248,9 @@ func _test_to_a_pack_by_his_leg_and_who_is_under_it() -> void:
 
 func _test_under_pressure() -> void:
 	var k: Dictionary = _seen["scrub"]
-	_check(k["rest"] - k["lands_at"] > 4.0 and k["top"] < 2.5, "with a tackler on him he scrubs it along the ground: %.1f m up, down after %.0f m of %.0f"
-			% [k["top"], k["lands_at"], k["rest"]])
+	_check(k["goes"] >= FILMED_ON and k["rest"] - k["lands_at"] > _shortest_on(k["goes"]) and k["top"] < 2.5,
+			"with a tackler on him he scrubs it along the ground: %.1f m up, down after %.0f m of %.0f, going on at %.1f m/s"
+			% [k["top"], k["lands_at"], k["rest"], k["goes"]])
 	var free: Dictionary = _seen["missed"]
 	_check(free["up"] > 40.0 and free["top"] > 8.0, "with room and nobody free it is high: %d degrees, %.1f m up" % [free["up"], free["top"]])
 
@@ -222,7 +264,8 @@ func _test_shots_at_goal() -> void:
 
 func _test_never_a_dead_stop() -> void:
 	var k: Dictionary = _seen["missed"]
-	_check(k["hops"] >= 1 and k["ran"] > 3.0, "a ball nobody marks bounces (%d) and runs on %.1f m" % [k["hops"], k["ran"]])
+	_check(k["hops"] >= 1 and k["goes"] > 0.0 and k["ran"] > _shortest_on(k["goes"]), "a ball nobody marks bounces (%d) and runs on %.1f m, %.1f at the least"
+			% [k["hops"], k["ran"], _shortest_on(k["goes"])])
 	for which in _seen:
 		_check((_seen[which] as Dictionary)["stuck"] == 0.0, "%s: it never stops dead (%.2f s dead still off a flight)" % [which, _seen[which]["stuck"]])
 
@@ -236,7 +279,7 @@ func _test_drawn(which: String) -> void:
 	s.stage(which)
 	s.build(tree.root)
 	s.oval.set_process(false)
-	var m := {"was": Vector3.INF, "step": Vector3.INF, "leap": 0.0, "low": INF, "turn": 0.0, "n": 0, "axis": Vector3.ZERO, "off": 0.0}
+	var m := {"was": Vector3.INF, "step": Vector3.INF, "leap": 0.0, "low": INF, "turn": 0.0, "n": 0, "axis": Vector3.ZERO, "off": 0.0, "rush": 0.0}
 	var fly := false
 	for f in 3000:
 		await tree.process_frame
@@ -251,6 +294,10 @@ func _test_drawn(which: String) -> void:
 		if fly and m["was"] != Vector3.INF:
 			m["leap"] = maxf(m["leap"], at.distance_to(m["was"]))
 			m["low"] = minf(m["low"], at.y)
+			var left := float(b["dur"]) - float(b["t"])
+			if b["mode"] == "flight" and left < 0.35 and left > 0.0:
+				var on: Vector3 = b["path"].at(float(b["t"])) - b["path"].at(float(b["t"]) - DT * MatchDirector.TEMPO)
+				m["rush"] = maxf(m["rush"], at.distance_to(m["was"]) / on.length())
 			if b["mode"] == "flight" and float(b["t"]) > 0.4:
 				m["n"] += 1
 				m["turn"] += acos(clampf(absf(axis.dot(m["axis"])), 0.0, 1.0))
@@ -265,6 +312,8 @@ func _test_drawn(which: String) -> void:
 	var turns: float = m["turn"] / maxf(m["n"], 1.0) / DT / MatchDirector.TEMPO
 	_check(absf(turns - BallPath.TURNS) < 4.0, "%s: ...and goes end over end at %.0f rad/s (%.0f measured)" % [which, turns, BallPath.TURNS])
 	_check(m["off"] < 0.05, "%s: ...on the match's own line (%.2f m off)" % [which, m["off"]])
+	# (Aimed over his head and taken on his chest, it was pulled down to his hands at 2.3 times its pace, 24 Dec 2026.)
+	_check(m["rush"] < 1.5, "%s: ...and into his hands at its own pace (%.2f times it at the most)" % [which, m["rush"]])
 	s.oval.queue_free()
 
 
@@ -274,7 +323,7 @@ func _watch(which: String) -> Dictionary:
 	var s = load(STAGE).new()
 	s.stage(which)
 	var k := {"up": 0.0, "top": 0.0, "secs": 0.0, "far": 0.0, "taken": false, "over_him": 0.0, "lands_at": 0.0, "rest": 0.0,
-			"line_h": 0.0, "hops": 0, "ran": 0.0, "stuck": 0.0}
+			"line_h": 0.0, "hops": 0, "ran": 0.0, "stuck": 0.0, "goes": 0.0}
 	var from := Vector2.INF
 	var path: BallPath
 	var was := []
@@ -292,6 +341,7 @@ func _watch(which: String) -> Dictionary:
 				k["top"] = path.top(b["dur"])
 				k["line_h"] = path.at(b["dur"]).z
 				k["lands_at"] = path.spot(path.lands()).distance_to(from)
+				k["goes"] = path.pace(path.lands() + 0.02).length()
 				k["rest"] = path.stop().distance_to(from)
 				if which == "over":
 					k["over_him"] = path.at(path.when((s.at(s.men["F"]) as Vector2).distance_to(from))).z
@@ -334,6 +384,16 @@ func _lowest(p: BallPath) -> float:
 	return low
 
 
+## Whether nothing stops it but the grass: it loses 6.3 m/s for each second it rolls, and as much for each second of a hop
+## as it lands (director 9 Dec 2026), so off a last hop of a few centimetres it stops from a slow walk, never from more.
+func _eases_to_a_stop(p: BallPath) -> bool:
+	var hops := p.bounces(0.0)
+	var air := 0.0
+	if hops.size() > 1 and p.stops() - float(hops[-1]["t"]) < 1.5 * BallPath.STEP:
+		air = float(hops[-1]["t"]) - float(hops[-2]["t"])   # it lands off that hop and lies there
+	return air < 0.2 and _before_it_stops(p) <= ROLL_SLOWS * (air + 2.0 * BallPath.STEP) + 0.01
+
+
 ## How fast it is going just before it stops, m/s.
-func _slowest_stop(p: BallPath) -> float:
+func _before_it_stops(p: BallPath) -> float:
 	return p.pace(p.stops() - 2.0 * BallPath.STEP).length()

@@ -8,17 +8,21 @@ to come to a complete stop without rolling or bouncing which is unnatural".
 ## Real kicks, timed
 
 Boot to hands, counted in frames off the videos named. Distances are read off the ground's lines, give or take 5 m.
-Most are famous marks, so high kicks are over-represented: this shows the range, not how often each is kicked. The two
-marked * are ordinary kicks inside 50 that only happened to lead to a tackle; the game clock agrees with both.
+Most are famous marks, so high kicks are over-represented: this shows the range, not how often each is kicked. The five
+marked * are ordinary kicks that only happened to lead to a tackle or a tap-on; the game clock agrees with each. Of those,
+the three long balls to a pack hung for about 3 s, and the one to a lead was a bullet.
 
 | Kick | Metres | Seconds in the air |
 |---|---|---|
+| * St Kilda, tackled as he kicks, up to a pack at the 50, 2020 | 18 | 1.7 |
 | Farmer, pass to a lead | 27 | 1.5 |
 | Farmer, pass to a lead | 30 | 1.6 |
+| * Bulldogs, running along the boundary, to a lead 25 m out, 2020 | 38 | 2.2 |
 | Long kick to Hooker and Franklin, 2010 | 45 | 2.8 |
 | Set shots | 45-50 | about 3 |
 | * Hawthorn, from the centre circle to a pack just inside 50, 2026 | 45 | 3.0 |
 | * St Kilda, from the boundary near 50 to the goal square, 2026 | 45 | 3.0 |
+| * Port Adelaide, long ball inside 50, nobody touches it, 2020 | 40 | 3.05 |
 | Hayes to Goddard, 2010 Grand Final | 42 | 3.2 |
 | Gold Coast clearing kick | 45 | 3.3 |
 | Kick to Dempsey's pack, 2014 | 38 | 3.4 |
@@ -26,7 +30,7 @@ marked * are ordinary kicks inside 50 that only happened to lead to a tackle; th
 | Kick to Pickett's mark | 45 | 3.6 |
 
 From "HOW DID THEY DO THAT: Jaw-dropping AFL athletic moments" (YouTube HJGjahEYRuk), "Dees hit the front after genius
-tap-on", "Top 10 AFL Tackles of 2026" (YouTube nxNx_UAEmNE) and "Mark of the Year: Kozzy climbs the clouds".
+tap-on", "Smart tap-ons" (YouTube rwAmnH6BGn4), "Top 10 AFL Tackles of 2026" (YouTube nxNx_UAEmNE) and "Mark of the Year: Kozzy climbs the clouds".
 
 ## What we had
 
@@ -57,6 +61,11 @@ So the first hop is not the highest: a tumbling ball turns its turning into heig
 and skids when an end comes down behind. Cross says the same of a kicked ball that would normally come back up half a
 metre: it can rise 2 m or more, or skid below 0.1 m, by how it lies as it lands.
 
+**A high kick landing.** Port Adelaide's long ball (Smart tap-ons, 0:30 to 0:35) lands untouched, on its end and not
+turning. After 3.05 s in the air it comes down at 13.4 m/s (our gravity and air), rises for 0.56 s and tops out about
+1.5 m up, so it left the grass at 5.4 m/s: 0.40 of what it came down at. The turf test drops a ball 2 m, so it lands at
+only 6.3 m/s and keeps 0.55 to 0.71. Used for a high kick, that share sent the same ball about 4 m up.
+
 ## The figures the ball goes by
 
 | What | Figure | Source |
@@ -66,6 +75,7 @@ metre: it can rise 2 m or more, or skid below 0.1 m, by how it lies as it lands.
 | How far a man kicks it | 30 m and 0.35 m a point of Kicking | `MatchSim.kick_range` |
 | End-over-end turning | 26.0 rad/s, 6.7 either side | 114 kicks at 30 m: Peacock, PhD, Victoria University, table 8.1 (vuir.vu.edu.au/37861) |
 | Bounce | by its tilt and turning as it lands, 0.6-1.0 m back from a 2 m drop | director 2026-12-09, Cross 2010 (`CROSS`) |
+| Landing faster than that test | the share falls away, to 0.40 at 13.4 m/s and on past it | Port Adelaide's ball, above; no figure for a Sherrin on grass at that speed has been published |
 | How hard the grass can hold back a ball that skids | 0.30 of its push up | Cross 2010: at most 0.27 to 0.30, near 45 degrees |
 | Rolling | loses 6.3 m/s each second | director 2026-12-09 |
 | Handball pace | 27 km/h to 5 m, 35 at 6.5 m, 37 at 10 m | director 2026-12-13, "Harder the further" |
@@ -95,14 +105,47 @@ What a kick nobody touches does now (a drop punt landing on flat grass; which wa
 | Kick | In the air | Lands going on at | Highest hop | Stops |
 |---|---|---|---|---|
 | Low, 20 m | 1.2 s | 11 m/s | 0.8 m | 12 m on |
-| Low, 30 m | 1.7 s | 11 m/s | 0.5 m | 11 m on |
-| Low, 40 m | 2.3 s | 9 m/s | 1.7 m | 10 m on |
-| High, 30 m | 2.8 s | 3 m/s | 3.6 m | 7 m on |
-| High, 40 m | 3.3 s | 3 m/s | 2.4 m | 3 m on |
-| High, 46 m | 3.6 s | 8 m/s | 4.6 m | 16 m on |
+| Low, 30 m | 1.7 s | 11 m/s | 0.7 m | 11 m on |
+| Low, 40 m | 2.3 s | 10 m/s | 0.8 m | 10 m on |
+| High, 30 m | 2.8 s | 3 m/s | 1.6 m | 5 m on |
+| High, 40 m | 3.3 s | 3 m/s | 0.9 m | 3 m on |
+| High, 46 m | 3.6 s | 7 m/s | 1.2 m | 6 m on |
+
+Over 81 lengths from 30 to 50 m, the first hop off a high kick is most often 1.1 m (0.7 to 1.7 for eight in ten, 2.0 at
+most); off a low one 0.7 m. Before the fast landing was counted, high kicks hopped 3.6 m, and none as low as Port's.
 
 `BallPath.bounces(t)` gives every bounce still to come: when and where it leaves the grass, and when, where and how high the
 top of that hop is.
+
+## What the tests hold it to
+
+How long must a ball that lands go on for? The first test said half a second for every kick, a number of ours that nothing
+measured stood behind. It was wrong both ways. An 8 m dab lands going on at 2.8 m/s, and at the 6.3 m/s a second the grass takes
+(director, 9 December) that is still after 0.45 s, so a right one failed. A scrub lands at 11 m/s or more, and half a second
+let one through that stopped nearly dead. So each kick is now held to its own landing:
+
+| It lands going on at | Must still be going after | And run on at least |
+|---|---|---|
+| 2.8 m/s (a dab of 8 m) | 0.45 s | 0.6 m |
+| 3.9 m/s (a floater of 40 m) | 0.6 s | 1.2 m |
+| 6.6 m/s (Akermanis's, on film) and anything faster | 1.05 s | 3.5 m |
+
+That is pace / 6.3 and pace squared / 12.6, with nothing faster held to more than the one landing measured on film. Akermanis's
+ball lost only 3.4 m/s a second, so a real one goes on longer than this, never shorter. Ours do: 2.0 s, 2.9 s and 2.1 s or more.
+
+How soft must its stop be? Rolling, it eases to nothing. Off a last hop of a few centimetres it lands and lies there, from
+0.7 m/s at the most: the 6.3 m/s a second for the time it was in the air. The old limit of 0.5 m/s was ours too.
+
+## Into his hands
+
+A mark that is not contested and tops out under 9 m is taken on the chest. The kick was still aimed over his head (2.4 m up), so in its
+last three pictures it was pulled down a metre into his hands and went from 13 to 32 m/s; the old match view did the same. It is now
+aimed at his chest (1.3 m) and only what his hands are out by is made up: it comes in at 15 to 18 m/s.
+
+## Filming it
+
+At 30 pictures a second and the match's pace (1.65 times real) a ball turning at 26 rad/s goes round 82 degrees between pictures.
+An oval is the same both ends, so every second picture looks alike and a tumbling ball seems to slide on its side. Film it at 60.
 
 ## How high, by the angle off the boot
 
