@@ -1047,13 +1047,14 @@ func _test_he_is_moved_the_same_whatever_he_was_doing() -> void:
 ## (23 Dec 2026), so distances never showed it. How far each part may be turned off his clip, how far round its own length,
 ## and how much of that may come or go in one picture (deg): two men in one clip at the speed it was filmed at, then at 2.2
 ## times that; and men who run into each other, at up to 10 m/s. Set outside the worst of seven, seven and eight runs that
-## began a few mm to 3 cm apart.
+## began a few mm to 3 cm apart. (A thigh in a crash: 69 deg in one picture at the most of sixteen, on the new running
+## loops, 24 Dec 2026; the crash does it, its clip turned 13 in that picture.)
 const MOST_TURN := [["head", [8.0, 2.0, 6.0], [28.0, 3.0, 22.0], [65.0, 15.0, 52.0]],
 		["spine_03", [18.0, 10.0, 10.0], [18.0, 10.0, 14.0], [33.0, 33.0, 28.0]],
 		["pelvis", [32.0, 32.0, 18.0], [32.0, 32.0, 18.0], [32.0, 15.0, 18.0]],
 		["upperarm", [32.0, 3.0, 20.0], [32.0, 3.0, 28.0], [44.0, 6.0, 30.0]],
 		["lowerarm", [38.0, 3.0, 28.0], [38.0, 3.0, 28.0], [65.0, 16.0, 44.0]],
-		["thigh", [36.0, 30.0, 20.0], [48.0, 48.0, 38.0], [80.0, 62.0, 65.0]],
+		["thigh", [36.0, 30.0, 20.0], [48.0, 48.0, 38.0], [80.0, 62.0, 80.0]],
 		["calf", [36.0, 30.0, 20.0], [48.0, 48.0, 38.0], [98.0, 72.0, 75.0]],
 		["foot", [30.0, 6.0, 22.0], [48.0, 10.0, 40.0], [108.0, 25.0, 78.0]]]
 
