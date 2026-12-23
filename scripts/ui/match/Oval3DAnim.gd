@@ -298,6 +298,12 @@ const TAKE_HELD := 0.68
 const TAKE_SLOWS := 0.12
 const TAKE_KEPT := 1.0
 const TAKE_EASE := 0.25
+## He turns his shoulders to the way it comes at him, this far (deg) at most: it went through the fingers of the hand
+## on its side. Once he has it they come back over this long (s).
+const TAKE_TURN := 40.0
+const TAKE_SQUARE := 0.4
+## Clip s before it is in his hands from which its way in goes over to where they will be then.
+const TAKE_IN := 0.24
 ## The director's touch can come before the clip's contact (its estimate of the hold was long, or
 ## it gave no warning at all). The ball then stays on his palm or falls to his boot a moment
 ## longer while the clip hurries to the contact (launch_pending), never leaving from his hands:
@@ -403,8 +409,10 @@ var _off_boot := false
 ## Clip to its clip_moments.json entry, plus what _read_moments measures.
 var _moments := {}             # clip -> clip_moments.json entry, plus what _read_moments measures
 var _turn_ball := {}           # the TURN_BALL entry: his ball in his hand through that take
-var _take := {}                # the man taking its handball: {who, t: clip s, w: how much of his arms, kept: s held}
+## The man taking its handball: {who, t: clip s, w: how much of his arms, kept: s held, turn: how far his shoulders go}
+var _take := {}
 var _arms: Array = []          # his collarbones and every bone out from them
+var _spine: Array = []         # from the waist up
 ## Per player: the kicks he has played, so his next one on the run is the next in RUN_KICKS.
 var _kicks: Array = []
 
@@ -471,6 +479,8 @@ func _init(p_director: MatchDirector, p_players: Array) -> void:
 		for b in range(skel0.get_bone_count()):
 			if skel0.get_bone_name(b).begins_with("clavicle") or skel0.get_bone_parent(b) in _arms:
 				_arms.append(b)
+			elif skel0.get_bone_name(b).begins_with("spine_"):
+				_spine.append(b)
 
 
 ## Each take's run-in, frame by frame: how far apart the two men's hips are and which of the
@@ -683,7 +693,7 @@ func frame(dt: float) -> void:
 	_clock += dt
 	strike = {}
 	var with := int(_take.get("who", -1))
-	if with >= 0 and not ((_once[with] as Dictionary).is_empty() and (_in[with] as Dictionary).is_empty()):
+	if with >= 0 and not _on_legs(with):
 		_take = {}   # into a kick, a handball, a tackle
 	director.lying_spots.clear()
 	var ahead := director.tackle_ahead()
@@ -1634,7 +1644,7 @@ func _ease(i: int, p: Dictionary, dt: float) -> void:
 					rots[bone] = (rots[bone] as Quaternion).slerp(sa.rotation_track_interpolate(int(sprint_tr[bone]), st), fast)
 			if int(sprint_tr["hips"]) >= 0:
 				hips_from = hips_from.lerp(sa.position_track_interpolate(int(sprint_tr["hips"]), st) * skel.motion_scale, fast)
-	for k in _arms if b.has("arms") else []:
+	for k in _arms + _spine if b.has("arms") and not (taking(i) and _on_legs(i)) else []:
 		rots[k] = (b["arms"] as Array)[k]
 	for k in range(rots.size()):
 		if k != _pelvis:
@@ -1905,12 +1915,14 @@ func _yaw_vec(v: Vector2) -> float:
 func _take_hands(i: int, p: Dictionary, holder: int, dt: float) -> void:
 	var coming: bool = str(director.ball["mode"]) == "flight" and int(director.ball.get("hand_to", -1)) == i
 	if coming and not taking(i) and range(_once.size()).any(turning):
-		_take = {"who": i, "t": 0.0, "w": 0.0, "kept": 0.0}
+		_take = {"who": i, "t": 0.0, "w": 0.0, "kept": 0.0, "turn": 0.0}
 	if not taking(i):
 		return
 	var left := float(director.ball["dur"]) - float(director.ball["t"])
 	if coming and left > 0.0:
 		_take["t"] = float((_moments[TURN_CLIP] as Dictionary)["contact"]) - left
+		var from: Vector2 = (director.tokens[i]["vel"] as Vector2) - ((director.ball["to"] as Vector2) - (director.ball["from"] as Vector2)) / float(director.ball["dur"])
+		_take["turn"] = clampf(angle_difference((p["node"] as Node3D).rotation.y, atan2(from.x, from.y)), -deg_to_rad(TAKE_TURN), deg_to_rad(TAKE_TURN))
 	else:
 		_take["t"] = float(_take["t"]) + dt * MOVE_SPEED * clampf((TAKE_HELD - float(_take["t"])) / TAKE_SLOWS, 0.0, 1.0)
 		_take["kept"] = float(_take["kept"]) + dt
@@ -1923,9 +1935,36 @@ func _take_hands(i: int, p: Dictionary, holder: int, dt: float) -> void:
 	var skel: Skeleton3D = p["skel"]
 	var a := (p["anim"] as AnimationPlayer).get_animation(TURN_CLIP)
 	var tr := _bone_tracks(TURN_CLIP, a, skel)
+	var up := (_rig.basis.inverse() * Vector3.UP).normalized()
+	var turn := float(_take["turn"]) * float(_take["w"]) * (1.0 - smoothstep(0.0, TAKE_SQUARE, float(_take["kept"])))
+	for b in _spine:
+		var under := skel.get_bone_global_pose(skel.get_bone_parent(b)).basis.get_rotation_quaternion()
+		skel.set_bone_pose_rotation(b, under.inverse() * Quaternion(up, turn / _spine.size()) * under * skel.get_bone_pose_rotation(b))
 	for b in _arms:
 		if tr.has(b):
 			skel.set_bone_pose_rotation(b, skel.get_bone_pose_rotation(b).slerp(a.rotation_track_interpolate(int(tr[b]), maxf(float(_take["t"]), 0.0)), float(_take["w"])))
+
+
+## Where the ball will be in his hands as it gets to them, in the figure's space, his body as it is now.
+func _take_at(p: Dictionary) -> Vector3:
+	var skel: Skeleton3D = p["skel"]
+	var a := (p["anim"] as AnimationPlayer).get_animation(TURN_CLIP)
+	var tr := _bone_tracks(TURN_CLIP, a, skel)
+	var at := float((_moments[TURN_CLIP] as Dictionary)["contact"])
+	var now := {}
+	for b in _arms:
+		if tr.has(b):
+			now[b] = skel.get_bone_pose_rotation(b)
+			skel.set_bone_pose_rotation(b, a.rotation_track_interpolate(int(tr[b]), at))
+	var seat: Vector3 = _turn_seat(p, at)[0]
+	for b in now:
+		skel.set_bone_pose_rotation(b, now[b])
+	return seat
+
+
+## True while man `i` is in no clip of his own and no tackle: he stands, walks or runs.
+func _on_legs(i: int) -> bool:
+	return (_once[i] as Dictionary).is_empty() and (_in[i] as Dictionary).is_empty()
 
 
 ## True while man `i` is taking the turn take's handball, or runs with it as he took it.
@@ -2652,10 +2691,11 @@ func caught() -> int:
 func catch_at() -> Dictionary:
 	var with := int(_take.get("who", -1))
 	var left := float(director.ball.get("dur", 0.0)) - float(director.ball.get("t", 0.0))
-	if with >= 0 and left <= CATCH_EASE:
+	if with >= 0 and left <= TAKE_IN:
 		var down: Vector2 = director.ball["to"]
-		return {"to": (players[with]["node"] as Node3D).transform * (_turn_seat(players[with], float(_take["t"]))[0] as Vector3),
-				"w": 1.0 - clampf(left / CATCH_EASE, 0.0, 1.0), "axis": ball_axis(with),
+		var run: Vector2 = director.tokens[with]["vel"]
+		return {"to": (players[with]["node"] as Node3D).transform * _take_at(players[with]) + Vector3(run.x, 0.0, run.y) * maxf(left, 0.0),
+				"w": 1.0 - clampf(left / TAKE_IN, 0.0, 1.0), "axis": ball_axis(with),
 				"end": Vector3(down.x, float(director.ball["h1"]), down.y)}
 	for i in range(_once.size()):
 		var o: Dictionary = _once[i]

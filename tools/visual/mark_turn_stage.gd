@@ -21,15 +21,18 @@ const LEAD_PACE := 0.6
 ## The teammate runs past him for it, towards goal: `MATE_WAY` (deg) off the handball's own way, so that it comes to
 ## him from in front and to his right; at a jog (m/s) until it is marked, then at the pace that has him where the ball
 ## comes down `MATE_MEETS` picture seconds after the mark, as it does.
-const MATE_WAY := -104.0
+const MATE_WAY := -122.0
 const MATE_FROM := 20.0
 const MATE_JOG := 3.4
-## Then he runs on with it this way (m), at this (m/s), for this long (s): the film is over by then.
-const MATE_RUNS := Vector2(30.0, -10.0)
+## Then he swings round this far (deg) towards goal and runs on with it, at this (m/s), for this long (s): the film is
+## over by then.
+const MATE_SWINGS := 35.0
 const MATE_ON := 6.5
 const MATE_HOLDS := 4.0
 const MATE_MEETS := 1.5
-const MATE_SHORT := 0.45     # m short of it as it comes down: at the end of his reach for it
+## He is this far (m) short of it as it comes down and this far to the right of its line: where his hands are.
+const MATE_SHORT := 0.34
+const MATE_WIDE := 0.18
 ## The clearing man jogs on after his kick, this way, at this (m/s): still going when the film ends.
 const FOLLOW := Vector2(34.0, -2.0)
 const FOLLOW_ON := 3.4
@@ -38,6 +41,8 @@ const RUN_OFF := 3.0
 ## Men who would run past him, close behind him or across a close camera: "side number" -> where each starts.
 const ASIDE := {"1 18": Vector2(-14.0, -26.0), "0 41": Vector2(44.0, -12.0), "1 9": Vector2(-5.0, -8.0), "1 26": Vector2(66.0, -22.0),
 		"1 29": Vector2(-6.0, -12.0), "1 24": Vector2(62.0, 30.0), "1 27": Vector2(-10.0, -4.0)}
+## The field umpire who follows the ball starts here, back from it: on his own spot he ran up against a close camera.
+const UMPIRE := Vector2(-24.0, -4.0)
 
 var d                        # MatchDirector
 var oval                     # Oval3D, null when only the director is wanted
@@ -127,8 +132,11 @@ func step(dt: float) -> bool:
 			d.tokens[ids[1]]["move_rest"] = 1.0
 		elif lead_run > 0.0:
 			d.tokens[ids[1]]["vel"] = on * lead_run
-		_put(ids[2], to - _mate_on() * mate_from)
+		_put(ids[2], _mate_line() - _mate_on() * mate_from)
 		d.tokens[ids[2]]["vel"] = _mate_on() * MATE_JOG
+		if oval != null and not oval.umpires.is_empty():
+			var ump: Node3D = oval.umpires[0]["node"]
+			ump.position = Vector3(UMPIRE.x, ump.position.y, UMPIRE.y)
 		for id in range(d.tokens.size()):
 			var tag := "%d %d" % [int(d.tokens[id]["side"]), int(d.tokens[id]["num"])]
 			if ASIDE.has(tag) and not id in ids:
@@ -169,6 +177,12 @@ func _mate_on() -> Vector2:
 	return (to - off).normalized().rotated(deg_to_rad(mate_way))
 
 
+## The spot on his line beside where it comes down.
+func _mate_line() -> Vector2:
+	var on := _mate_on()
+	return to + Vector2(-on.y, on.x) * MATE_WIDE
+
+
 ## The teammate's run, until the ball is his.
 func _mate(dt: float) -> void:
 	var t: Dictionary = d.tokens[ids[2]]
@@ -182,9 +196,9 @@ func _mate(dt: float) -> void:
 	for p in d._phases:
 		if str(p.get("t", "")) == "hold" and int(p.get("who", -1)) == ids[2]:
 			p["dur"] = MATE_HOLDS
-			p["carry"] = to + MATE_RUNS
+			p["carry"] = to + _mate_on().rotated(deg_to_rad(MATE_SWINGS)) * 30.0
 	var on := _mate_on()
-	load("res://scripts/ui/match/MatchMotion.gd").set_goal(t, to + on * 6.0, 1.0, true)
+	load("res://scripts/ui/match/MatchMotion.gd").set_goal(t, _mate_line() + on * 6.0, 1.0, true)
 	if _marked < 0.0:
 		_mate_pace = MATE_JOG
 	else:
