@@ -1746,7 +1746,10 @@ func _plant(i: int, p: Dictionary, dt: float, standing: bool) -> void:
 			if down:
 				feet[f] = {"at": q, "yaw": node.rotation.y, "w": 1.0, "step": -1.0, "from": q, "under": under, "him": him}
 			continue
-		if down and way != Vector3.ZERO:
+		# A boot kept as a start, stop or turn ended (_keep_boots): he eases out of a still pose, so how it moves under him says nothing.
+		if (_blend[i] as Dictionary).is_empty():
+			lk.erase("kept")
+		if down and way != Vector3.ZERO and not lk.has("kept"):
 			var back := (node.basis * (under - (lk["under"] as Vector3))).dot(way) / dt
 			down = back + pace < SWUNG * pace
 		lk["under"] = under
@@ -1845,7 +1848,7 @@ func _keep_boots(i: int, p: Dictionary, dt: float) -> void:
 		if q.y - node.global_position.y < foot_floor(i, f) * float(p.get("leg", 1.0)) + FOOT_DOWN:
 			var gone := (node.get_parent() as Node3D).global_transform.basis * on
 			_feet[i][f] = {"at": q - gone, "yaw": node.rotation.y, "w": 1.0, "step": -1.0, "from": q - gone,
-					"under": node.global_transform.affine_inverse() * q, "him": node.global_position - gone}
+					"under": node.global_transform.affine_inverse() * q, "him": node.global_position - gone, "kept": true}
 
 
 ## Whether a foot of his is held on the turf now (last frame's plant).
