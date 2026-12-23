@@ -107,17 +107,17 @@ extends RefCounted
 ## The three mids and the two rucks at the ball-up (_take_square), judged afresh at every think:
 ## - the first of his side to a loose ball goes for it, whatever his DNA ("all players must go
 ##   for ground balls sometimes", 21 Dec);
-## - one of theirs is to have it before any of his side, and he is his own man or he is on his way at him
-##   already: he goes at him (_his_to_go_at, the builder's own);
+## - one of theirs is to have it before any of his side: he goes at that man when it is his own man, or
+##   when he is on his way at him already (_his_to_go_at, the builder's own);
 ## - not first (_loose_ball), he goes in for it as well, puts his body in the way of the man
 ##   of theirs who would beat his team-mate to it (block, DIR-2026-12-13-BLOCKS), runs to be
-##   the option for the handball (support), or goes to his own man for when theirs win it (man): whichever
-##   is worth most. Going in tilts for a Contested Bull and a Mobile Ruck ("more likely to engage the contest, get the ground ball",
-##   MIDROLES; "after the tap he will hunt the ball", DNA sheet), the block for a Two Way Runner
-##   ("blocking at stoppages", DNA sheet). A man going in goes to the first place on the
-##   ball's way he can get a hand to it, and gets there with it (_meet, DIR-2026-12-13-ONTHERUN),
-##   or, when one of theirs is to have it before him, at that man ("one man pressures the carrier",
-##   ABC15; _beaten_by, the builder's own);
+##   the option for the handball (support), or goes to his own man for when theirs win it (man):
+##   whichever is worth most. Going in tilts for a Contested Bull and a Mobile Ruck ("more likely to
+##   engage the contest, get the ground ball", MIDROLES; "after the tap he will hunt the ball", DNA
+##   sheet), the block for a Two Way Runner ("blocking at stoppages", DNA sheet). A man going in goes
+##   to the first place on the ball's way he can get a hand to it, and gets there with it (_meet,
+##   DIR-2026-12-13-ONTHERUN), or, when one of theirs is to have it before him, at that man ("one man
+##   pressures the carrier", ABC15; _beaten_by, the builder's own);
 ## - their ball: the one of his side soonest to the man with it, of those who would, goes at him
 ##   (press); the next soonest goes too when backing up the tackle is worth more than minding his
 ##   man (_backs_up), which tilts for a Two Way Runner ("supporting pressure"); the rest mind their
@@ -1144,9 +1144,8 @@ func _take_square(view: BrainView) -> void:
 ##   minded (_let_go), as it will be once one of them has it.
 ## It is won under pressure when one of theirs is on the winner before he can get rid of it, else in the clear (a
 ## loose ball get). Each race goes by the two men's times (_beats). Going in or blocking counts for nothing when it
-## makes next to no difference to how it is won (LEAST_CHANCE), so nobody sets off for a ball he is 30 m from: he
-## runs to be the option. His DNA tilts its own: going in a Contested Bull's and a Mobile Ruck's, the block
-## a Two Way Runner's.
+## makes next to no difference to how it is won (LEAST_CHANCE), so nobody sets off for a ball he is 30 m from.
+## His DNA tilts its own: going in a Contested Bull's and a Mobile Ruck's, the block a Two Way Runner's.
 func _loose_ball(view: BrainView) -> String:
 	var mate := _gets_there_first(view, _side)
 	# The first of theirs to it, and when the next gets there.
