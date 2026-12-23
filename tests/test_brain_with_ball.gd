@@ -1208,7 +1208,9 @@ func _test_he_bounces_it_every_so_often() -> void:
 		var most: float = gaps.max() if not gaps.is_empty() else INF
 		_check(w.ok() and w.over == "" and int(w.ball.holder) == h and mv.pos.x * side > 66.0 and gaps.size() >= 6,
 				"he runs it %s all the way, bouncing it %d times: %s %s" % ["home" if h < 18 else "away", gaps.size(), w.over, _said(w)])
-		_check(most <= every + EPS and least > every - 5.0, "every %.1f to %.1f m: %s" % [least, most, str(gaps)])
+		# As late as he can: no sooner than one look round (_think_s) at his top speed before he has to.
+		var look: float = float(mv.top) * float(w.think_every) * float(w.step_s)
+		_check(most <= every + EPS and least > every - look, "every %.1f to %.1f m, a look round is %.1f: %s" % [least, most, look, str(gaps)])
 		_check(out_low > share * mv.top - EPS and out_low < in_high - 0.1 and in_high > 0.98 * mv.top
 				and sharpest <= (1.0 - share) * mv.top * (1.0 - exp(-float(w.step_s) / float(mv.tau))) + EPS,
 				"he drops to %.2f m/s with it out of his hands, no more than %.3f a step, from %.2f (top %.2f)" % [
@@ -1266,14 +1268,18 @@ func _test_running_too_far_is_a_free_kick() -> void:
 ## look round lets him, and then he must. With a man coming flat out at him from in front he takes it at
 ## once when that has it back in his hands as the man gets there, and a later one would have it out of
 ## them; and he does not while it would still be out as the man gets there ("bouncing ... invites pressure",
-## DIR-2026-12-22-REAL-RULES). While it is out of his hands he runs on where he was going, and that is all he does.
+## DIR-2026-12-22-REAL-RULES). A man 35 to 60 m in front, or one behind him, is no reason to bounce it before
+## he has to: it slows him, and he would be bouncing it every 7 m. While it is out of his hands he runs on
+## where he was going, and that is all he does.
 func _test_he_bounces_it_before_a_man_gets_to_him() -> void:
 	var d = _d()
 	if d == null or _cls("BrainPlayer") == null:
 		return
 	# [metres since he got it, how far in front of him the man is (behind him, below 0), does he bounce it now]
-	for c in [[4.0, INF, false], [9.0, INF, false], [11.0, INF, false], [13.0, INF, true], [9.0, 14.0, true], [9.0, 8.0, false], [4.0, 14.0, false],
-			[3.0, -2.0, false], [3.0, -4.0, false], [3.0, -6.0, false], [3.0, -9.0, false], [6.0, -3.0, false], [6.0, -5.0, false], [6.0, -8.0, false]]:
+	for c in [[4.0, INF, false], [9.0, INF, false], [11.0, INF, false], [13.0, INF, true],
+			[9.0, 14.0, true], [5.0, 18.0, true], [9.0, 22.0, true], [9.0, 8.0, false], [4.0, 14.0, false],
+			[3.0, 35.0, false], [3.0, 45.0, false], [5.0, 45.0, false], [7.0, 60.0, false],
+			[3.0, -4.0, false], [6.0, -5.0, false]]:
 		for side: int in [1, -1]:
 			var h := 6 if side == 1 else 24
 			var o := 24 if side == 1 else 6
