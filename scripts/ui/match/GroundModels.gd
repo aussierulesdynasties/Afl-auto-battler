@@ -659,7 +659,7 @@ const DAY_WINDOWS := {"sw_day": 1.0}
 const FIELD_GLASS := {"sw_recess_glz": Vector3(0.060, 0.120, 0.042)}
 ## How far that glass leans out (radians): the boxes under the height z (metres over the field), the ones over it. The only leans
 ## at which the photos hold together: grass right across the 2013 one, all but the left end of the December 2025 one, past the fence from the 2026 one.
-const FIELD_GLASS_LEAN := Vector3(0.0495, 0.078, 15.0)
+const FIELD_GLASS_LEAN := Vector3(0.044, 0.074, 15.0)
 ## Open steel decks (bars, mesh) seen from under: the daylight between the bars, as a share of their own paint (the stand
 ## shader's open_deck). Photo 23 (2023) reads 112, 122, 132 under the members' gate's shelves.
 const OPEN_DECKS := {"gate_louvre": 0.65, "gate_grating": 0.65}
