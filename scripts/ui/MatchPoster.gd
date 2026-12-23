@@ -26,7 +26,7 @@ const BALL_LOW := 34.0
 ## The clear edge round what is on the poster (px).
 const INSET := 14.0
 ## With a board at its foot the guernseys take the height that is left: the least and the most.
-const CREST_LEAST := 60.0
+const CREST_LEAST := 48.0
 ## The most a guernsey's box is on a poster with a board.
 const CREST_MOST := 200.0
 ## How tall such a poster gets, as a share of its width: no tower in a very tall window.
@@ -112,6 +112,8 @@ func setup(my_club: String, opp: String, is_home: bool, line: String, narrow: bo
 		_crest = crest
 		row.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		clear.add_theme_constant_override("margin_bottom", UiKit.GAP)
+		if UiKit.text_scale > 1.2:
+			clear.add_theme_constant_override("margin_top", UiKit.GAP)
 	var mine := _side(my_club, crest, not board.is_empty())
 	_crest_box = mine.get_child(0)
 	row.add_child(mine)
@@ -178,7 +180,7 @@ func _board(rows: Array, slot: Control) -> Control:
 		line.name = "BoardLine_%d" % i
 		line.add_theme_constant_override("margin_left", int(INSET))
 		line.add_theme_constant_override("margin_right", int(INSET))
-		line.custom_minimum_size.y = UiKit.px(BOARD_ROW)
+		line.custom_minimum_size.y = BOARD_ROW
 		var face := UiKit.PANEL_ALT if i % 2 == 0 else UiKit.PANEL
 		line.draw.connect(func() -> void:
 			line.draw_rect(Rect2(Vector2.ZERO, line.size), face)
@@ -204,7 +206,7 @@ func _board(rows: Array, slot: Control) -> Control:
 	return board
 
 
-## The least a line of the board is tall.
+## The least a line of the board is tall; at the bigger texts its words set its height.
 const BOARD_ROW := 28
 
 

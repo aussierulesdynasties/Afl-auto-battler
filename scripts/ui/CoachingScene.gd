@@ -79,11 +79,11 @@ func _build() -> void:
 		page = _stack([_how_we_play(), _form(), _sim_orders(), _list_and_cap(), _board(), _staff()])
 	elif _full():
 		page = _columns([_how_we_play(), _stack([_strengths(), _style(), _form(), _sim_orders()]),
-				_stack([_list_and_cap(), _board(), _staff()])], SHARES)
+				_level(_stack([_list_and_cap(), _board(), _staff()]))], SHARES)
 	else:
 		_root.add_child(_stages())
 		page = _how_we_play() if _stage == "play" else _columns([_stack([_form(), _style()]),
-				_stack([_list_and_cap(), _board()]), _stack([_sim_orders(), _staff()])], LOW_SHARES)
+				_level(_stack([_list_and_cap(), _board()])), _level(_stack([_sim_orders(), _staff()]))], LOW_SHARES)
 	_root.add_child(UiKit.scroll(page))
 
 
@@ -130,12 +130,23 @@ func _columns(parts: Array, shares: Array) -> HBoxContainer:
 	return cols
 
 
+## A column that starts with a heading that is a way in, drawn up so that its words stand level
+## with the plain headings beside it: its button is taller than they are, its words in the middle.
+func _level(column: VBoxContainer) -> MarginContainer:
+	var m := MarginContainer.new()
+	m.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	m.add_theme_constant_override("margin_top", -maxi(0, (48 - UiKit.px(UiKit.SECTION_HEAD)) / 2))
+	m.add_child(column)
+	return m
+
+
 # ---------------------------------------------------------------------------
 # How we play
 # ---------------------------------------------------------------------------
 ## How we play: the game plans and what the one we play gives and costs. A full PC has them as
 ## cards, the one we play lying open. A phone has them as rows over that plan's card, then what
-## else our list is good at and how we win and lose; a low PC has the card beside the rows.
+## else our list is good at and how we win and lose; a low PC has the card beside the rows, both
+## down to the foot of the window.
 func _how_we_play() -> BoxContainer:
 	var plans := UiKit.vbox(UiKit.GAP)
 	plans.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -164,9 +175,12 @@ func _how_we_play() -> BoxContainer:
 		plans.add_child(board)
 		return plans
 	var picked := _picked()
-	plans.add_child(PlanTiles.column(GameState.list_profile(), func(k: String): _say_plan(picked.get_child(0), k),
-			40.0 if _low else 48.0))
+	var rows := PlanTiles.column(GameState.list_profile(), func(k: String): _say_plan(picked.get_child(0), k),
+			44.0 if _low else 48.0)
+	plans.add_child(rows)
 	if _low:
+		for part: Control in [rows, picked] + rows.get_children():
+			part.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		plans.add_child(_strengths())
 		var note := UiKit.vbox(UiKit.GAP)
 		note.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -176,6 +190,7 @@ func _how_we_play() -> BoxContainer:
 		var both := UiKit.hbox(UiKit.Space.BROAD)
 		both.name = "HowWePlay"
 		both.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		both.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		both.add_child(plans)
 		both.add_child(note)
 		return both
@@ -222,16 +237,23 @@ func _say_plan(v: VBoxContainer, key: String) -> void:
 	else:
 		v.add_child(UiKit.subhead(CoachReport.plan_label(key)))
 		v.add_child(_named(UiKit.lbl(str(parts["does"]), UiKit.BODY, UiKit.TEXT), "PlanDoes"))
-	v.add_child(PlanTiles.stakes(key, GameState.my_coached_squad(), _wide))
+	var stakes := PlanTiles.stakes(key, GameState.my_coached_squad(), _wide)
+	if _low:
+		# Its two sides take what the window's height leaves, so the notes stand at the card's foot.
+		stakes.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	v.add_child(stakes)
 	if parts.has("beats"):
 		v.add_child(UiParts.point(_named(UiKit.lbl(str(parts["beats"]), UiKit.SECONDARY, UiKit.TEXT), "PlanBeats")))
 	var fit_text := GameState.plan_fit_line(GameState.my_squad().ground, key)
 	if fit_text != "":
-		# The rules speak to the coach ("Your runners"), the page for the club. Our own players,
-		# so each name wears the club's ink (NameInk).
+		# Our own players, so each name wears the club's ink (NameInk).
 		var fit := NameInk.rich(UiKit.SECONDARY, UiKit.TEXT)
 		fit.name = "PlanFit"
-		NameInk.set_line(fit, "Our " + fit_text.trim_prefix("Your "), NameInk.from_squads([GameState.my_list], [GameState.my_club]))
+		NameInk.set_line(fit, fit_text, NameInk.from_squads([GameState.my_list], [GameState.my_club]))
+		if _full():
+			# There the note lies on the lit card of the plan: the names take the ink that reads on it.
+			fit.text = fit.text.replace(UiKit.club_ink(GameState.my_club).to_html(false),
+					UiKit.club_ink(GameState.my_club, UiKit.SURFACE).to_html(false))
 		v.add_child(UiParts.point(fit))
 	if not _full():
 		v.add_child(UiParts.point(UiKit.lbl(starts, UiKit.SECONDARY, UiKit.TEXT)))
@@ -254,7 +276,9 @@ func _strengths() -> VBoxContainer:
 	var title := "Our list's strengths" if all else "Also on our list"
 	v.add_child(UiKit.section(title) if _full() else UiKit.subhead(title))
 	var rows: BoxContainer = v
-	if all:
+	# The six share what room the column has; larger text has the page scroll, so there is none to share.
+	var share := all and UiKit.text_scale <= 1.0
+	if share:
 		v.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	elif _wide and UiKit.text_scale <= 1.0:
 		rows = UiKit.hbox(UiKit.Space.CLOSE)
@@ -267,8 +291,8 @@ func _strengths() -> VBoxContainer:
 		b.name = ("PlanStrength_" if on_a_plan else "Profile_") + str(row["dim"])
 		rows.add_child(b)
 		if all:
-			# The six share what room the column has.
 			b.least = 36.0
+		if share:
 			b.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		var said := _strength_said(str(row["dim"]))
 		v.add_child(said)
@@ -302,7 +326,6 @@ func _strength(row: Dictionary, line: bool) -> UiParts.RowButton:
 		b.row.add_child(word)
 		b.row.add_child(UiKit.chevron())
 	else:
-		called.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.row.add_child(word)
 		b.under(bar)
 	NewsFront._ignore_mouse(b.row)
@@ -311,12 +334,14 @@ func _strength(row: Dictionary, line: bool) -> UiParts.RowButton:
 
 
 ## What a strength means and who leads it ("Detail_<dim>"), hidden until its button is tapped.
-func _strength_said(dim: String) -> Label:
+## Our own players, so each name wears the club's ink and is a way to his profile (NameInk).
+func _strength_said(dim: String) -> Control:
 	var names := PackedStringArray()
 	for p in ListProfile.leaders(GameState.my_squad().ground, dim):
 		names.append(GameDB.player_display_name(p))
-	var l := _named(UiKit.lbl("%s Leading it: %s." % [str(ListProfile.MEANS[dim]), ", ".join(names)],
-			UiKit.SECONDARY, UiKit.TEXT), "Detail_" + dim)
+	var l := NameInk.label("%s Leading it: %s." % [str(ListProfile.MEANS[dim]), ", ".join(names)],
+			NameInk.from_squads([GameState.my_list], [GameState.my_club]), UiKit.SECONDARY, UiKit.TEXT)
+	l.name = "Detail_" + dim
 	l.visible = false
 	return l
 
@@ -469,11 +494,14 @@ func _sim_orders() -> VBoxContainer:
 			if is_instance_valid(self) and is_inside_tree() and not is_queued_for_deletion():
 				_build()))
 	v.add_child(open)
+	# Larger text has each answer under what it answers, on one line.
+	var under := UiKit.text_scale > 1.2
 	for i in SimOrders.KEYS.size():
 		var key := str(SimOrders.KEYS[i])
-		var h := UiKit.hbox(UiKit.Space.ROOM)
+		var h: BoxContainer = UiKit.vbox(UiKit.Space.HAIR) if under else UiKit.hbox(UiKit.Space.ROOM)
 		var asks := UiKit.line(str(SimOrders.SHORT[key]), UiKit.SECONDARY, UiKit.TEXT)
-		asks.custom_minimum_size.x = UiKit.px(122)
+		if not under:
+			asks.custom_minimum_size.x = UiKit.px(122)
 		h.add_child(asks)
 		var set_to := UiKit.lbl(SimOrders.label(key, GameState.sim_order(key)), UiKit.BODY, UiKit.TEXT, true)
 		set_to.name = "SimOrderLine_%d" % i
@@ -543,7 +571,7 @@ func _board() -> VBoxContainer:
 		v.add_child(UiKit.lbl("You are on a final warning.", UiKit.BODY, UiKit.BAD, true))
 	v.add_child(UiParts.fact_line([["Their goal", GameState.board_goal_text()]], UiKit.BODY))
 	# Where the goal came from: the list's pre-season rank, said aloud (row 115).
-	var goal_why := UiKit.lbl(GameState.board_goal_reason(), UiKit.SECONDARY, UiKit.TEXT)
+	var goal_why := UiKit.lbl(GameState.board_goal_reason(), UiKit.BODY if _low else UiKit.SECONDARY, UiKit.TEXT)
 	goal_why.name = "BoardGoalWhy"
 	v.add_child(goal_why)
 	if GameState.board_why() != "":
@@ -569,20 +597,25 @@ func _staff() -> VBoxContainer:
 	v.add_child(open)
 	var staff := GameState.club_staff(GameState.my_club)
 	var vacant := GameState.staff_vacancies.map(func(vac): return str(vac["job"]))
-	# The full PC has a line for each; a phone and a low PC two across, under the senior assistant.
+	# The full PC has a row for each; a phone and a low PC two across, under the senior assistant.
 	var lines := _full()
-	if lines:
-		# The last of its column: its rows share the room that is left.
+	# The last of its column: its rows share the room that is left. Larger text has the page
+	# scroll, so there is none, and the name goes under the job to stay whole.
+	var share := _wide and UiKit.text_scale <= 1.0
+	if share:
 		v.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	var pairs := GridContainer.new()
 	pairs.columns = 2
+	if share:
+		pairs.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		pairs.size_flags_stretch_ratio = 2.0
 	pairs.add_theme_constant_override("h_separation", UiKit.Space.CLOSE)
 	pairs.add_theme_constant_override("v_separation", UiKit.Space.CLOSE)
 	for job in Coaches.JOBS:
 		if job == "SC":
 			continue
-		var row := _staff_row(job, {} if vacant.has(job) or not staff.has(job) else staff[job], lines)
-		if lines:
+		var row := _staff_row(job, {} if vacant.has(job) or not staff.has(job) else staff[job], lines and share)
+		if share:
 			row.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		if lines or v.get_child_count() == 1:
 			v.add_child(row)
@@ -600,7 +633,7 @@ func _staff() -> VBoxContainer:
 func _staff_row(job: String, c: Dictionary, line: bool) -> UiParts.RowButton:
 	var b := UiParts.RowButton.new()
 	b.name = "StaffLine_" + job
-	b.least = 34.0 if line else (42.0 if _low else 48.0)
+	b.least = 34.0 if line else (42.0 if _wide else 48.0)
 	b.dress(Color.TRANSPARENT, UiKit.AUTO_COLOUR, UiKit.Space.ROOM)
 	b.inset(UiKit.Space.ROOM, UiKit.Space.CLOSE, UiKit.Space.TIGHT)
 	var both: BoxContainer = UiKit.hbox(UiKit.Space.ROOM) if line else UiKit.vbox(UiKit.Space.HAIR)

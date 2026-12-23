@@ -8,9 +8,11 @@ extends RefCounted
 ##   logged             (on the open draft) matched bids and a release in the pick log
 ##   list/<n>           the first n prospects of the class on your scouting list
 ##   first/<kind>       a real-lists career's first off-season: "" with a draft after it, or legacy
+##   opening            (after first) that off-season closed and its draft open, on our turn
 ##   clubs/<kind>       choosing a club: real, redraft, rebuild, later (2030), legacy, legacyredraft
 ## On the open screen:
 ##   back/<n>           the board as it stood n picks ago (a rival on the clock)
+##   upto/<n>           the board as it stood after the draft's first n picks
 ##   wait               our pick made and the rivals still choosing
 ##   page/<key>         a page of that sheet on a small PC: ratings or season
 ##   pickme             Pick for me, with the night's stage when motion is on
@@ -54,6 +56,11 @@ static func run(walk: SceneTree, state: String) -> void:
 		"list": _list(walk, int(arg))
 		"clubs": await _clubs(walk, arg)
 		"first": await _first(walk, arg)
+		"opening": await _opening(walk)
+		"upto":
+			walk.scene.set("_shown_upto", int(arg))
+			walk.scene.call("_refresh_shown")
+			await _wait(walk, 6)
 		"look":
 			(walk.scene.find_child("Choose_" + arg, true, false) as Button).pressed.emit()
 			await _wait(walk, 10)
@@ -357,9 +364,27 @@ static func _clubs(walk: SceneTree, kind: String) -> void:
 
 static func _first(walk: SceneTree, kind: String) -> void:
 	_new_career(walk, kind if kind != "" else "open")
-	walk.gs.choose_real_club(walk.club)
+	# The Legacy start is 1990: a club of that season takes it.
+	walk.gs.choose_real_club("MEL" if kind.begins_with("legacy") else walk.club)
 	print("FIRST ", walk.gs.first_offseason)
 	await _open_draft(walk)
+
+
+## What Start the draft does, without its loading screen; then the recruiting panel is closed.
+static func _opening(walk: SceneTree) -> void:
+	walk.scene.call("_close_first_offseason")
+	for i in 900:
+		await walk.process_frame
+		if not bool(walk.scene.call("rivals_running")):
+			break
+	var done := walk.scene.find_child("MeetingDone", true, false) as Button
+	if done != null:
+		done.pressed.emit()
+		await _wait(walk, 6)
+	walk.scene.call("_finish_night")
+	await _wait(walk, 10)
+	print("OPENING ", walk.gs.draft.pick_history.size(), " made, matched ",
+			walk.gs.draft.pick_history.filter(func(e): return bool(e.get("matched", false))).map(func(e): return int(e["pick"])))
 
 
 static func _combine(walk: SceneTree, a: PackedStringArray) -> void:

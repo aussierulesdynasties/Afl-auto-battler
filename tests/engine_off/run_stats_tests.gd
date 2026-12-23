@@ -1173,8 +1173,8 @@ func _test_ladder(sz: Vector2i) -> void:
 		_check(pos_pc == "", "A real tap on the # header reaches it (%s: %s)" % [tag, pos_pc])
 
 	# Every header and cell is whole, and nothing in a row runs into its neighbour.
-	# Under 340 units (StatsLadder.PHONE_TIGHT) the club column is the guernsey
-	# alone by design (row 84), so there the guernsey is what must show whole.
+	# Under 340 units the club column may be the guernsey alone by design
+	# (row 84), so there the guernsey is what must show whole.
 	_table_text_whole(s, "ladder", tag, sz.x < 340)
 	# A wide screen: the toggles are compact groups rather than bars across the
 	# window, each with its words whole (row 149: the 100 to 140 px band is retired).

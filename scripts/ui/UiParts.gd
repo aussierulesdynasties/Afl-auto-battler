@@ -45,6 +45,9 @@ class RowButton extends Button:
 		_pad.add_child(_lines)
 		add_child(_pad)
 		_pad.minimum_size_changed.connect(_fit)
+		# Words changed in place can measure the same as before once they have their width again: no
+		# signal then, but the row is laid out.
+		_pad.sort_children.connect(_fit)
 
 	## Its box: `edge` down the left side (none when transparent) on `bg` (none when
 	## transparent), `pad` round the content; it lifts under a pointer and sinks
@@ -178,16 +181,23 @@ static func rating_plates(ovr: int, pot := 0, risen := false) -> HBoxContainer:
 ## his age and height), on a tint of his club's colour with its edge. `pot` is his
 ## potential in words: a rival's is a range. The parts are "Guernsey", "ProfileName",
 ## "ProfileType", "HeadWho" (the words' column), "ProfileOVR", "ProfilePOT", "HeadLines".
-static func player_head(p: Dictionary, club: String, type: String, pot: String, lines: Array) -> PanelContainer:
+## `across`: all of it in one row ("HeadRow"), for a wide sheet, where more can stand at its end.
+static func player_head(p: Dictionary, club: String, type: String, pot: String, lines: Array,
+		across := false) -> PanelContainer:
 	var known := club != "" and GameDB.clubs.has(club)
 	var ground := UiKit.tinted("card", UiKit.club_wash(club)) if known else UiKit.PANEL_ALT
 	var ink := UiKit.club_ink(club, ground) if known else UiKit.TEXT
 	var box := PanelContainer.new()
 	box.name = "PlayerHead"
 	box.mouse_filter = Control.MOUSE_FILTER_PASS
-	box.add_theme_stylebox_override("panel", UiKit.card_box(ink, UiKit.Space.PAD, ground))
-	var v := UiKit.vbox(UiKit.Space.ROOM)
+	var face := UiKit.card_box(ink, UiKit.Space.PAD, ground)
+	box.add_theme_stylebox_override("panel", face)
+	var v: BoxContainer = UiKit.hbox(UiKit.Space.SPREAD) if across else UiKit.vbox(UiKit.Space.ROOM)
+	v.name = "HeadRow"
 	box.add_child(v)
+	if across:
+		face.content_margin_top = UiKit.GAP
+		face.content_margin_bottom = UiKit.GAP
 	var top := UiKit.hbox(UiKit.Space.PAD)
 	v.add_child(top)
 	var num := guernsey(int(p.get("num", 0)), ink, HEAD_NUMBER)
@@ -202,9 +212,9 @@ static func player_head(p: Dictionary, club: String, type: String, pot: String, 
 	top.add_child(who)
 	var n := UiKit.person_title(GameDB.player_display_name(p), UiKit.club_name_colour(ink))
 	n.name = "ProfileName"
-	n.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	n.autowrap_mode = TextServer.AUTOWRAP_OFF if across else TextServer.AUTOWRAP_WORD_SMART
 	who.add_child(n)
-	var t := UiKit.lbl(type, UiKit.BODY, UiKit.TEXT, true)
+	var t := UiKit.line(type, UiKit.BODY, UiKit.TEXT, true) if across else UiKit.lbl(type, UiKit.BODY, UiKit.TEXT, true)
 	t.name = "ProfileType"
 	who.add_child(t)
 	var nums := UiKit.hbox(UiKit.Space.CLOSE)
@@ -225,6 +235,9 @@ static func player_head(p: Dictionary, club: String, type: String, pot: String, 
 	nums.add_child(says)
 	for l in lines:
 		says.add_child(l)
+	if across:
+		for side: Control in [who, says]:
+			side.size_flags_horizontal = Control.SIZE_FILL
 	return box
 
 
@@ -493,8 +506,18 @@ static func bar_row(what: String, value: String, share: float, ink := UiKit.AUTO
 class FitRows extends Container:
 	## The room between two rows.
 	var gap := 0.0
+	## Where every row fits they share the height that is left, up to this much each (0: none of it).
+	var most := 0.0
 	## The line that stands last when rows are left out (closing), and what it says for `n` of them.
 	var rest: Control = null
+	## What stands for the first row where that one has no room (brief).
+	var short: Control = null
+	## The width the rows were last measured at. Words only know how deep they stand once they
+	## have been drawn at their width, so on a new one every row that is left out stands unseen
+	## for SETTLE frames before it goes.
+	var _known := -1.0
+	var _settling := 0
+	const SETTLE := 2
 	var _say := Callable()
 
 	func _init(p_gap := 0.0) -> void:
@@ -511,13 +534,18 @@ class FitRows extends Container:
 
 	## Asks for room for the first `n` rows, and for the closing line when there are more.
 	func least(n: int) -> void:
-		var rows := get_children().filter(func(c): return c != rest)
+		var rows := get_children().filter(func(c): return c != rest and c != short)
 		var tall := 0.0
 		for c in rows.slice(0, n):
 			tall += (c as Control).get_combined_minimum_size().y + gap
 		if n < rows.size() and rest != null:
 			tall += UiKit.FONT.get_height(UiKit.px(UiKit.SECONDARY)) + gap
 		custom_minimum_size.y = maxf(0.0, tall - gap)
+
+	## `line` stands in the first row's place where that one has no room.
+	func brief(line: Control) -> void:
+		short = line
+		add_child(line)
 
 	## `line` stands under the last row that fits when some do not; `say` is told how many.
 	func closing(line: Control, say: Callable) -> void:
@@ -526,17 +554,28 @@ class FitRows extends Container:
 		add_child(line)
 
 	func _notification(what: int) -> void:
+		if what == NOTIFICATION_VISIBILITY_CHANGED and not is_visible_in_tree():
+			_known = -1.0
 		if what != NOTIFICATION_SORT_CHILDREN:
 			return
-		var rows := get_children().filter(func(c): return c != rest)
+		if _known != size.x and is_visible_in_tree():
+			_known = size.x
+			_settling = SETTLE
+			_look_again()
+		var rows := get_children().filter(func(c): return c != rest and c != short)
+		if short != null and not rows.is_empty():
+			_stand_in(rows)
 		var tall := rows.map(func(c): return (c as Control).get_combined_minimum_size().y)
 		var fit := _fitting(tall, size.y)
 		if rest != null and fit < rows.size():
 			fit = _fitting(tall, size.y - rest.get_combined_minimum_size().y - gap)
+		if most > 0.0 and fit > 0 and fit == rows.size():
+			var each := floorf(minf(most, (size.y - gap * (fit - 1)) / fit))
+			if each > float(tall.max()):
+				tall.fill(each)
 		var y := 0.0
 		for i in rows.size():
-			(rows[i] as Control).visible = i < fit
-			fit_child_in_rect(rows[i], Rect2(0.0, y, size.x, float(tall[i])))
+			_stand(rows[i], i < fit, Rect2(0.0, y, size.x, float(tall[i])))
 			y += float(tall[i]) + gap if i < fit else 0.0
 		if rest == null:
 			return
@@ -544,6 +583,34 @@ class FitRows extends Container:
 		if rest.visible:
 			_say.call(rows.size() - fit)
 			fit_child_in_rect(rest, Rect2(0.0, y, size.x, rest.get_combined_minimum_size().y))
+
+	## Lays the rows out again next frame, until they have settled at their width.
+	func _look_again() -> void:
+		if not get_tree().process_frame.is_connected(_next_look):
+			get_tree().process_frame.connect(_next_look, CONNECT_ONE_SHOT)
+
+	func _next_look() -> void:
+		_settling = maxi(0, _settling - 1)
+		if _settling > 0 and is_inside_tree():
+			_look_again()
+		queue_sort()
+
+	## `row` in its place, or out of sight: unseen while it is still measured, then gone.
+	func _stand(row: Control, shown: bool, at: Rect2) -> void:
+		var clear := shown or _settling == 0
+		row.visible = shown or not clear
+		if row.modulate.a == 0.0 or not clear:
+			row.modulate.a = 1.0 if clear else 0.0
+		fit_child_in_rect(row, at)
+
+	## Puts the brief line in the first row's place in `rows` where that row has no room; the
+	## other one of the two is out of sight.
+	func _stand_in(rows: Array) -> void:
+		var out: Control = short
+		if (rows[0] as Control).get_combined_minimum_size().y > size.y + 0.5:
+			out = rows[0]
+			rows[0] = short
+		_stand(out, false, Rect2(0.0, 0.0, size.x, out.get_combined_minimum_size().y))
 
 	## How many rows of these heights fit whole in `room`.
 	func _fitting(tall: Array, room: float) -> int:

@@ -12,6 +12,8 @@ extends RefCounted
 ##   sacked        the season is over and the board has sacked him, three clubs with a job open;
 ##                 sackednew: one of them joins next year; sackedover: none; retired: he retired
 ##   letter        a rival board's letter waits for his answer
+##   offers=<n>    rival clubs want n of our coaches
+##   left=<n>      n of our coaches have left, their jobs open
 ##   tribunal=<weeks>/<roll>/<appeal roll>   one of ours is up on a charge (0 weeks: a fine)
 ##   wrap          the off-season, wrapped up; wrapours: our changes only
 ##   carnival, midseason, talk, talkbroken   the week's sheet of that kind
@@ -47,6 +49,11 @@ static func run(walk: SceneTree, state: String) -> void:
 			_sacked(gs, state)
 		"letter":
 			_letter(gs)
+		"offers":
+			_offers(gs, int(state.get_slice("=", 1)))
+		"left":
+			gs.staff_vacancies = [{"job": "MID", "reason": "Joel Corey left to become midfield & ruck coach at North Melbourne."},
+					{"job": "FWD", "reason": "Jade Rawlings left to become forwards coach at Hawthorn."}].slice(0, int(state.get_slice("=", 1)))
 		"tribunal":
 			var a := state.get_slice("=", 1).split("/")
 			_charged(gs, int(a[0]), float(a[1]), float(a[2]))
@@ -301,3 +308,14 @@ static func _nothing(walk: SceneTree) -> void:
 	v.add_child(sc)
 	for i in 20:
 		await walk.process_frame
+
+
+## Rival clubs want `n` of our coaches, long with us (the checks' own case: run_matchup_tests.gd).
+static func _offers(gs, n: int) -> void:
+	var staff: Dictionary = gs.club_staff(gs.my_club)
+	gs.coach_approaches = []
+	for one in [["MID", "HAW", "SA"], ["FWD", "CAR", "FWD"], ["DEF", "SYD", "DEF"]].slice(0, n):
+		if staff.has(one[0]):
+			staff[one[0]]["since"] = gs.season_year - 10
+			gs.coach_approaches.append({"cid": str(staff[one[0]]["cid"]), "from_job": one[0], "club": one[1], "job": one[2],
+					"choice": "", "kept": false, "text": ""})

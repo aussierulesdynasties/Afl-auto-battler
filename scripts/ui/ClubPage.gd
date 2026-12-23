@@ -31,8 +31,9 @@ const LINES := [["DEF", "Defence"], ["MID", "Midfield"], ["WING", "Wings"], ["RU
 		["FWD", "Forwards"], ["BENCH", "Interchange"]]
 ## The most players shown each way in the swapped list.
 const SWAPPED_SHOWN := 6
-## The board's extra columns (Brownlow, All-Australian) fit from this width.
+## The board's extra columns (Brownlow, All-Australian) fit from this width; its sheet's widest.
 const BOARD_WIDE := 640.0
+const BOARD_W := 860.0
 ## From this width the page stands in two columns; the page's widest under it and from it.
 const WIDE := 900.0
 const PAGE_W := [620.0, 1120.0]
@@ -167,7 +168,7 @@ static func _head(code: String, title: String, node_name: String, crest := SHEET
 
 
 ## The club page's head: guernsey and name, and once it has played its place on the ladder and
-## its wins, losses and draws: under the name on a phone, large at the right on a wide screen.
+## its wins, losses and draws: under the name on a phone, large right after it on a wide screen.
 static func _club_head(code: String, wide: bool) -> Control:
 	var season: Season = GameState.season
 	var row: Dictionary = season.ladder.get(code, {}) if season != null else {}
@@ -193,6 +194,9 @@ static func _club_head(code: String, wide: bool) -> Control:
 			stands.add_child(UiKit.figure(wld, UiKit.NUMBER))
 	var h := _head(code, GameDB.club_name(code), "ClubName", CREST[1 if wide else 0], null if wide else stands)
 	if wide and stands != null:
+		var words := h.find_child("ClubName", true, false).get_parent() as Control
+		words.size_flags_horizontal = Control.SIZE_FILL
+		words.custom_minimum_size.x = ceilf(StatsSide.figure_wide(GameDB.club_name(code), UiKit.SHEET_TITLE)) + UiKit.Space.GUTTER
 		h.add_child(stands)
 	return h
 
@@ -456,13 +460,15 @@ static func _last_five(about: VBoxContainer, code: String, games: Array, w: floa
 		return
 	var names := 0.0
 	var rest := 0.0
+	var scores := 0.0
 	for g in games:
 		names = maxf(names, StatsSide.wide(_met(g, code)[0], type[0]))
 		rest = maxf(rest, StatsSide.wide(str(g.get("label", "")), type[1]))
-	rest += StatsSide.EDGE + 6.0 * UiKit.Space.ROOM + RESULT_CREST + _how_wide(type) + _score_wide()
+		scores = maxf(scores, ceilf(StatsSide.figure_wide(_score(g, code), UiKit.HEADING)) + 1.0)
+	rest += StatsSide.EDGE + 6.0 * UiKit.Space.ROOM + RESULT_CREST + _how_wide(type) + scores
 	names = minf(ceilf(names) + 1.0, w - ceilf(rest)) if w > 0.0 else 0.0
 	for i in games.size():
-		var b := _result(games[i], code, names, type)
+		var b := _result(games[i], code, names, scores, type)
 		b.name = "Result%d" % i
 		v.add_child(b)
 
@@ -475,18 +481,22 @@ static func _met(res: Dictionary, code: String) -> PackedStringArray:
 	return PackedStringArray([at + GameDB.club_name(opp), at + GameDB.club_short(opp)])
 
 
-## How wide "Won", "Lost" or "Drew" stands on a result, and its score.
+## How wide "Won", "Lost" or "Drew" stands on a result.
 static func _how_wide(type: Array) -> float:
 	return ceilf(StatsSide.wide("Drew", type[0])) + UiKit.Space.THIN
 
 
-static func _score_wide() -> float:
-	return ceilf(StatsSide.figure_wide("188-188", UiKit.HEADING))
+## A result's score, `code`'s first.
+static func _score(res: Dictionary, code: String) -> String:
+	var side := 0 if str(res.get("home", "")) == code else 1
+	var s: Array = res.get("score", [0, 0])
+	return "%d-%d" % [int(s[side]), int(s[1 - side])]
 
 
 ## One result from `code`'s side: how it went, who against, the score and the round. On a wide screen the
-## name's column is `names` px wide; on a phone (0) the round stands under the name and the score at the end.
-static func _result(res: Dictionary, code: String, names: float, type: Array) -> Button:
+## name's column is `names` px wide and the score's `scores`; on a phone (0) the round stands under the
+## name and the score at the end.
+static func _result(res: Dictionary, code: String, names: float, scores: float, type: Array) -> Button:
 	var wide := names > 0.0
 	var side := 0 if str(res.get("home", "")) == code else 1
 	var s: Array = res.get("score", [0, 0])
@@ -507,14 +517,14 @@ static func _result(res: Dictionary, code: String, names: float, type: Array) ->
 	b.row.add_child(g)
 	var who := UiKit.fit_line(_met(res, code), type[0], UiKit.club_name_colour(UiKit.club_ink(opp)), true)
 	var when := UiKit.lbl(str(res.get("label", "")), type[1], UiKit.MUTED)
-	var score := UiKit.figure("%d-%d" % [us, them], UiKit.HEADING)
+	var score := UiKit.figure(_score(res, code), UiKit.HEADING)
 	score.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	if wide:
 		who.size_flags_horizontal = Control.SIZE_FILL
 		who.custom_minimum_size.x = names
 		when.autowrap_mode = TextServer.AUTOWRAP_OFF
 		when.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		score.custom_minimum_size.x = _score_wide()
+		score.custom_minimum_size.x = scores
 		score.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		b.row.add_child(who)
 		b.row.add_child(score)
@@ -746,7 +756,7 @@ static func _grow_with(card: Control, face: Control, clear: int) -> void:
 static func _side_note(code: String, mine: bool) -> String:
 	var season: Season = GameState.season
 	if mine:
-		return "Your side as it stands"
+		return "Our side as it stands"
 	return "Side named for this round" if season != null and not (season.selections.get(code, {}) as Dictionary).is_empty() \
 			else "Projected side: picked on match day"
 
@@ -759,7 +769,7 @@ static func _side_note(code: String, mine: bool) -> String:
 ## career facts.
 static func open_board(host: Control) -> Control:
 	var code := GameState.my_club
-	var box := UiKit.modal_box(host, 860.0, 0.0, _wash(code))
+	var box := UiKit.modal_box(host, BOARD_W, 0.0, _wash(code))
 	var overlay := _over(host, box, BOARD_NAME)
 	var body: VBoxContainer = box["body"]
 	body.add_child(_head(code, "Honour board", "BoardTitle", SHEET_CREST,
@@ -783,9 +793,13 @@ static func open_board(host: Control) -> Control:
 	else:
 		var wide := UiKit.view_width(host) >= BOARD_WIDE
 		var columns := _columns(wide, rows)
-		table.add_child(_board_head(wide, columns))
+		var names := 0.0
+		if wide:
+			names = _spread(rows, columns, minf(BOARD_W, UiKit.view_width(host) - 24.0) - 2.0 * (UiKit.Space.COLUMN
+					+ Timber.FRAME + UiKit.Space.TIGHT + UiKit.GAP))
+		table.add_child(_board_head(names, columns))
 		for row in rows:
-			table.add_child(_board_row(host, row, wide, columns))
+			table.add_child(_board_row(host, row, names, columns))
 	_close(host, box, "CloseBoard")
 	return overlay
 
@@ -823,6 +837,22 @@ static func _columns(wide: bool, rows: Array) -> Array:
 	return cols
 
 
+## Shares a wide board's row, `room` px across: the names' column is as wide as the longest of them,
+## and what is left goes to the `columns` in even parts, so a man's figures start close after his name.
+## Gives back the names' width.
+static func _spread(rows: Array, columns: Array, room: float) -> float:
+	var longest := 0.0
+	for r in rows:
+		longest = maxf(longest, ceilf(StatsSide.wide(_row_name(r), UiKit.NAME)) + 2.0)
+	var left := room - UiKit.Space.WIDE * columns.size()
+	for c in columns:
+		left -= float(c[2])
+	var more := floorf(maxf(0.0, left - longest) / columns.size())
+	for c in columns:
+		c[2] = float(c[2]) + more
+	return minf(longest, left)
+
+
 ## A row of the board's columns, right-aligned; `row` empty for their heads.
 static func _cells(row: Dictionary, wide: bool, columns: Array) -> HBoxContainer:
 	var h := UiKit.hbox(UiKit.Space.WIDE if wide else UiKit.GAP)
@@ -837,8 +867,9 @@ static func _cells(row: Dictionary, wide: bool, columns: Array) -> HBoxContainer
 	return h
 
 
-## The heads over the board's columns.
-static func _board_head(wide: bool, columns: Array) -> Control:
+## The heads over the board's columns; the names' column is `names` px wide (0: a phone).
+static func _board_head(names: float, columns: Array) -> Control:
+	var wide := names > 0.0
 	var face := MarginContainer.new()
 	face.name = "BoardHead"
 	for side in ["left", "right"]:
@@ -846,17 +877,21 @@ static func _board_head(wide: bool, columns: Array) -> Control:
 	var h := UiKit.hbox(UiKit.Space.WIDE)
 	h.custom_minimum_size.y = UiKit.px(28)
 	var name_l := UiKit.line("Player" if wide else "", UiKit.SECONDARY, GOLD, true)
-	name_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	if wide:
+		name_l.custom_minimum_size.x = names
+	else:
+		name_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	h.add_child(name_l)
 	h.add_child(_cells({}, wide, columns))
 	face.add_child(h)
 	return face
 
 
-## A player on the board, a tap to his facts. A phone has no room for a name beside five
-## figures: the name takes its own line, then the honours it has no column for, then the figures
-## under their heads.
-static func _board_row(host: Control, row: Dictionary, wide: bool, columns: Array) -> Control:
+## A player on the board, a tap to his facts, his name in a column `names` px wide. A phone (0) has
+## no room for a name beside five figures: the name takes its own line, then the honours it has no
+## column for, then the figures under their heads.
+static func _board_row(host: Control, row: Dictionary, names: float, columns: Array) -> Control:
+	var wide := names > 0.0
 	var b := UiParts.RowButton.new()
 	b.name = "Board_" + str(row["id"])
 	b.dress(Color.TRANSPARENT, Color.TRANSPARENT, UiKit.GAP)
@@ -870,6 +905,8 @@ static func _board_row(host: Control, row: Dictionary, wide: bool, columns: Arra
 	who.name = "BoardName"
 	b.row.add_child(who)
 	if wide:
+		who.size_flags_horizontal = Control.SIZE_FILL
+		who.custom_minimum_size.x = names
 		b.row.add_theme_constant_override("separation", UiKit.Space.WIDE)
 		b.row.add_child(_cells(row, wide, columns))
 	else:

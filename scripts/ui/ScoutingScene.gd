@@ -188,7 +188,7 @@ func _build() -> void:
 		_root.add_child(_scrolling(body))
 	_scroll.name = "ScoutScroll"
 	_fill_mine()
-	_rest.add_child(UiKit.section_row("The class", "by your recruiters' ranking"))
+	_rest.add_child(UiKit.section_row("The class", "by our recruiters' ranking"))
 	for p in _class:
 		if not ScoutingList.has(GameState, str(p["id"])):
 			_rest.add_child(_class_card(p))
@@ -202,7 +202,7 @@ func _part_switch() -> HBoxContainer:
 	_count = UiKit.hbox(UiKit.GAP)
 	_count.name = "ScoutCount"
 	h.add_child(_count)
-	h.add_child(UiKit.segmented("ScoutPart", [["list", "On your list"], ["class", "The class"]], _part,
+	h.add_child(UiKit.segmented("ScoutPart", [["list", "On our list"], ["class", "The class"]], _part,
 			func(key: String) -> void:
 		_part = key
 		_show_part()))
@@ -236,7 +236,7 @@ func _scrolling(what: Control) -> ScrollContainer:
 
 ## The list's use and its room, in one sentence.
 func _intro() -> Label:
-	var l := UiKit.lbl("Your scouts watch every player on this list each week, so their read of him narrows faster. Room for %d."
+	var l := UiKit.lbl("Our scouts watch every player on this list each week, so their read of him narrows faster. Room for %d."
 			% ScoutingList.LIMIT, UiKit.SECONDARY, UiKit.TEXT)
 	l.name = "ScoutIntro"
 	Parts.hold(l, ["Room for %d." % ScoutingList.LIMIT])
@@ -249,8 +249,8 @@ func _not_out() -> Control:
 	var v := UiKit.vbox(UiKit.Space.ROOM)
 	card.add_child(v)
 	v.add_child(_places(0))
-	var none := UiKit.lbl("The next draft class is not out yet. It opens once this year's National Draft is done.",
-			UiKit.BODY, UiKit.TEXT)
+	var none := Parts.sentence("The next draft class is not out yet. It opens once this year's National Draft is done.",
+			UiKit.BODY)
 	none.name = "ScoutNoClass"
 	v.add_child(none)
 	if _on_pc():
@@ -291,7 +291,7 @@ func _fill_mine() -> void:
 		_count.add_child(UiKit.line(told, UiKit.SECONDARY, UiKit.TEXT))
 		_count.add_child(_places(listed.size()))
 	else:
-		var head := UiKit.section_row("On your list", told, taken)
+		var head := UiKit.section_row("On our list", told, taken)
 		(head.get_child(head.get_child_count() - 1) as Container).add_child(_places(listed.size()))
 		_mine.add_child(head)
 	if _one_part():
@@ -309,7 +309,7 @@ func _fill_mine() -> void:
 
 ## What an empty list says.
 func _nobody() -> Label:
-	var empty := UiKit.lbl("Nobody yet. Add a prospect from the class.", UiKit.BODY, UiKit.TEXT)
+	var empty := Parts.sentence("Nobody yet. Add a prospect from the class.", UiKit.BODY)
 	empty.name = "ScoutListEmpty"
 	return empty
 
@@ -441,7 +441,9 @@ func _age(p: Dictionary) -> String:
 func _marks(into: VBoxContainer, id: String) -> void:
 	var ink := Parts.fit_colour(GameState.my_club)
 	for m in _fit.get(id, []):
-		into.add_child(UiParts.point(UiKit.lbl(str(m.get("text", "")), UiKit.SECONDARY, ink, true), ink))
+		var mark := UiKit.lbl(str(m.get("text", "")), UiKit.SECONDARY, ink, true)
+		Parts.hold(mark, [Parts.tail(mark.text)])
+		into.add_child(UiParts.point(mark, ink))
 
 
 ## How his read has moved since he went on the list, or that it has not.
@@ -450,14 +452,15 @@ func _moved(id: String, entry: Dictionary) -> String:
 	return said if said != "" else ScoutingList.listed_when(entry) + ": the read has not moved yet"
 
 
-## How his read has moved in a paragraph's words: each figure stays on one line with its name.
+## How his read has moved in a paragraph's words: each figure stays on one line with its name,
+## and "moved yet" together while it has not.
 func _moved_words(id: String, entry: Dictionary) -> Label:
 	var moved := ScoutingList.change_text(entry, _reads.get(id, {}))
 	var l := UiKit.lbl(_moved(id, entry), UiKit.SECONDARY, UiKit.TEXT if moved != "" else UiKit.MUTED)
 	l.name = "ScoutChange_" + id
 	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	Parts.hold(l, Array(moved.get_slice(": ", 1).split(", ")))
+	Parts.hold(l, Array(moved.get_slice(": ", 1).split(", ")) if moved != "" else [Parts.tail(l.text)])
 	return l
 
 
@@ -722,7 +725,7 @@ func _suits(id: String) -> Label:
 ## line that turns the pages.
 func _class_table() -> void:
 	if not _one_part():
-		_rest.add_child(UiKit.section_row("The class", "by your recruiters' ranking"))
+		_rest.add_child(UiKit.section_row("The class", "by our recruiters' ranking"))
 	var table := UiKit.vbox(UiKit.Space.HAIR)
 	table.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_rest.add_child(table)
@@ -781,7 +784,7 @@ func _fill_table() -> void:
 	for p in rest.slice(first, last):
 		_rows.add_child(_class_line(p))
 	var info := UiKit.line("%d-%d of %d%s" % [first + 1, last, rest.size(),
-			", by your recruiters' ranking" if _one_part() else ""], UiKit.SECONDARY, UiKit.MUTED)
+			", by our recruiters' ranking" if _one_part() else ""], UiKit.SECONDARY, UiKit.MUTED)
 	info.name = "ClassPageInfo"
 	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	info.size_flags_vertical = Control.SIZE_SHRINK_CENTER

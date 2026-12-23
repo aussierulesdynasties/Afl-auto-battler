@@ -1265,8 +1265,11 @@ static func _career(p: Dictionary, room: float) -> Control:
 		if GameDB.clubs.has(code):
 			h.add_child(StatsSide.guernsey(code, 0, 22.0))
 		var said := UiKit.lbl(str(by_club[i]), UiKit.BODY)
-		said.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		h.add_child(said)
+		var words := UiKit.vbox(0)
+		words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		words.add_child(said)
+		StatsSide.keep_company(said, UiKit.BODY)
+		h.add_child(words)
 		v.add_child(h)
 	if lines.is_empty() and by_club.is_empty():
 		v.add_child(UiKit.lbl("No senior games before this season.", UiKit.BODY))

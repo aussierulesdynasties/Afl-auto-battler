@@ -225,7 +225,7 @@ func _inked(node: Node, res: Dictionary, tag: String, on_board := false) -> void
 		var points := str(int(res["goals"][side]) * 6 + int(res["behinds"][side]))
 		var head: Node = Match.box_header(self, side, node, true)
 		if on_board:
-			var shown := Match.final_score(self, side) as Label
+			var shown := Match.final_score(self, side, root) as Label
 			_check(shown != null and shown.text == points, "%s: side %d's score stands on the scoreboard (%s)" % [tag, side, points])
 			_check(shown != null and shown.is_visible_in_tree()
 					and shown.get_global_rect().end.y <= (node as Control).get_global_rect().position.y + 1.0,
@@ -423,6 +423,10 @@ func _phone_scorers(sheet: Node, tag: String) -> void:
 	_check(worst <= MAX_GAP, tag + ": a scorer's name, bar and figure %d px apart ('%s')" % [int(worst), who])
 
 
+## How far under a row of heads its cells are looked for.
+const HEADS_OVER := 320.0
+
+
 func _audit(scene: Node, tag: String) -> void:
 	var worst := 0.0
 	var where := ""
@@ -435,6 +439,9 @@ func _audit(scene: Node, tag: String) -> void:
 				kids.append(c)
 		if str(h.name) == "DuelNames":
 			_over_their_figures(h, tag)    # two heads, each over its own column of figures
+			continue
+		if str(h.name).ends_with("Heads"):
+			_over_their_cells(h, tag)    # the head of each column, not a name and its figure
 			continue
 		for i in range(kids.size() - 1):
 			var a = kids[i]
@@ -483,6 +490,27 @@ func _over_their_figures(heads: Control, tag: String) -> void:
 		off = maxf(off, absf(_text_end(away) - other.get_global_rect().end.x))
 	_check(rows > 0, "%s: '%s' and '%s' head a run of figures" % [tag, home.text, away.text])
 	_check(off <= 2.0, "%s: '%s' and '%s' stand over their own figures (%.0f px off)" % [tag, home.text, away.text, off])
+
+
+## A row of column heads: each starts, ends or is centred where something under it does.
+func _over_their_cells(heads: Control, tag: String) -> void:
+	var foot := heads.get_global_rect().end.y - 1.0
+	var cells: Array = []
+	var from: Node = heads
+	while cells.is_empty() and from.get_parent() is Control:
+		from = from.get_parent()
+		for c in from.find_children("*", "Control", true, false):
+			var box := (c as Control).get_global_rect()
+			if (c as Control).get_child_count() == 0 and (c as Control).is_visible_in_tree() and box.size.x > 1.0 \
+					and box.position.y >= foot and box.position.y < foot + HEADS_OVER:
+				cells.append(Vector2(_text_start(c), _text_end(c)) if c is Label else Vector2(box.position.x, box.end.x))
+	for l in heads.find_children("*", "Label", true, false):
+		if not (l as Control).is_visible_in_tree() or str((l as Label).text).strip_edges() == "":
+			continue
+		var a := _text_start(l)
+		var b := _text_end(l)
+		_check(cells.any(func(c): return absf(c.x - a) <= 4.0 or absf(c.y - b) <= 4.0 or absf((c.x + c.y) - (a + b)) <= 8.0),
+				"%s: '%s' stands over its own column" % [tag, (l as Label).text])
 
 
 func _text_w(l: Label) -> float:

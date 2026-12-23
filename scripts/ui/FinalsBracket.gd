@@ -232,7 +232,7 @@ func _status(wide: bool) -> Control:
 	var top: Array = f.get("top", [])
 	var words := ""
 	if not top.has(_me):
-		words = "You missed the top %d." % _season.finalists() + ("" if done else " The series plays on week by week.")
+		words = "We missed the top %d." % _season.finalists() + ("" if done else " The series plays on week by week.")
 	else:
 		var out_in := ""
 		for week in _weeks():
@@ -245,9 +245,9 @@ func _status(wide: bool) -> Control:
 		if done and str(f.get("premier", "")) == _me:
 			words = ""   # the cup over this line already says it
 		elif out_in != "":
-			words = "Your season ended in the %s." % out_in + ("" if done else " The series plays on.")
+			words = "Our season ended in the %s." % out_in + ("" if done else " The series plays on.")
 		else:
-			words = "You finished %s. Still alive." % _ordinal(top.find(_me) + 1)
+			words = "We finished %s. Still alive." % _ordinal(top.find(_me) + 1)
 	if words == "":
 		return v
 	var l := UiKit.lbl(words, UiKit.BODY, UiKit.TEXT)
@@ -309,16 +309,10 @@ static func premiers(prem: String, said: String, width: float, cup_h := HERO_CUP
 	var row: BoxContainer = UiKit.hbox(UiKit.Space.LOOSE) if beside else UiKit.vbox(UiKit.GAP)
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	m.add_child(row)
-	var cup := _cup(cup_h)
-	cup.name = "FinalsHeroCup"
-	# The premiers' ribbons on the handles, in the club's two colours (director,
-	# 2026-10-14: the silver cup with the premier's ribbon). Drawn in the cup
-	# art's own square, so they lie straight over it.
-	var ribbons := _ribbons(prem, cup_h)
-	if ribbons != null:
-		cup.add_child(ribbons)
-	cup.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	row.add_child(cup)
+	var held := won_cup(prem, cup_h)
+	held.name = "FinalsHeroCup"
+	held.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	row.add_child(held)
 	var t := UiKit.vbox(0)
 	t.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	var who := UiKit.figure(name_text, size_fits if beside else UiKit.HEADING_MAX, Color.WHITE)
@@ -340,6 +334,17 @@ static func premiers(prem: String, said: String, width: float, cup_h := HERO_CUP
 ## The premiership cup `height` tall, silver as drawn (never tinted).
 static func _cup(height: float) -> Control:
 	return HonoursArt.view("premiership_cup", height, "", 0, "Premiership cup")
+
+
+## The cup in its premiers' hands ("" while it is still to be won): their ribbons on its handles, in
+## the club's two colours (director, 2026-10-14: the silver cup with the premier's ribbon). Drawn in
+## the cup art's own square, so they lie straight over it.
+static func won_cup(prem: String, height: float) -> Control:
+	var held := _cup(height)
+	var ribbons := _ribbons(prem, height) if prem != "" else null
+	if ribbons != null:
+		held.add_child(ribbons)
+	return held
 
 
 ## The premiers' ribbons: not an honour, so not in honours.json. Drawn in the
@@ -473,7 +478,8 @@ static func board(said: String, f: Dictionary, look: Look, wide: bool) -> Contro
 	return band
 
 
-## One club on the board, at its own end: its guernsey, its name and its goals and behinds.
+## One club on the board, at its own end: its guernsey, its name and its goals and behinds. On one
+## line across a wide board it stands up against its total instead.
 static func _poster_side(f: Dictionary, i: int, look: Look, wide: bool) -> Control:
 	var stacked := look != Look.LINE
 	var code := str(f["home"] if i == 0 else f["away"])
@@ -507,6 +513,12 @@ static func _poster_side(f: Dictionary, i: int, look: Look, wide: bool) -> Contr
 	side.add_child(words)
 	if crest != null and not stacked and i == 1:
 		side.add_child(crest)
+	if wide and not stacked:
+		side.alignment = BoxContainer.ALIGNMENT_END if i == 0 else BoxContainer.ALIGNMENT_BEGIN
+		words.size_flags_horizontal = Control.SIZE_FILL
+		var whole := ceilf(StatsSide.wide(GameDB.club_short(code), UiKit.NAME)) + 2.0
+		side.resized.connect(func() -> void:
+			words.custom_minimum_size.x = minf(whole, side.size.x - crest.custom_minimum_size.x - UiKit.Space.CLOSE))
 	return side
 
 
