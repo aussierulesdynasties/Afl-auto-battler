@@ -37,7 +37,7 @@ BALL = ("hz", "hand", "off", "axis", "out_s", "out_at", "out_vel", "out_h", "out
 ROLLS = 0.2         # m: with its middle under this it rolls
 BALL_R = 0.09       # m: as Oval3D draws it on the turf
 G = 9.81
-FLY = 8             # keys after the knock its speed is read over (it must still be in the air)
+FLY = 8             # keys after the knock its speed is read over, fewer if it is on the turf sooner
 SKIN = 0.01         # m: skin this far under the grass is let be on the way
 LIMBS = [[b + s for b in x] for s in ("_l", "_r") for x in (("thigh", "calf", "foot"), ("upperarm", "lowerarm", "hand"))]
 FIT = ["pelvis", "spine_03", "head"] + [b + s for b in ["upperarm", "lowerarm", "hand", "thigh", "calf", "foot", "ball"] for s in ("_l", "_r")]
@@ -451,8 +451,9 @@ def main():
     ax = one_way(held[h][2])
     balls = json.load(open(a.ball)) if os.path.exists(a.ball) else {}
     # Out of them: its speed off a fall under gravity over the first keys in the air, then its height and turn key by key.
-    t = np.arange(FLY + 1)[:, None] / FPS
-    p = ball[kn:kn + FLY + 1] - ball[kn] + [0, G / 2, 0] * t * t
+    fly = min(FLY, int(np.argmax(ball[kn:, 1] < ROLLS)) - 1)
+    t = np.arange(fly + 1)[:, None] / FPS
+    p = ball[kn:kn + fly + 1] - ball[kn] + [0, G / 2, 0] * t * t
     vel = (t * p).sum(0) / (t * t).sum()
     print("ball out at %.2f s, %.1f m/s, its fall missed by %.3f m at most" % (kn / FPS, np.linalg.norm(vel), np.abs(p - t * vel).max()))
     end = int(np.nonzero(ball[:, 1] > ROLLS)[0].max()) + 2
