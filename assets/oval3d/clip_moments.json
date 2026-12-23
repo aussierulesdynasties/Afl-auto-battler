@@ -152,6 +152,23 @@
   "speed": 2.36,
   "start": 0.35
  },
+ "lead_mark_01": {
+  "at": [
+   -0.046,
+   2.097,
+   0.37
+  ],
+  "contact": 0.78,
+  "end": 2.283,
+  "hips": [
+   0.0,
+   0.0
+  ],
+  "kind": "mark",
+  "limb": "hand_l",
+  "speed": 6.46,
+  "start": 0.0
+ },
  "overhead_mark_01": {
   "at": [
    0.279,

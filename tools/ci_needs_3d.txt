@@ -9,3 +9,4 @@ grass_view     # each ground's grass-view grid against its model (assets/grounds
 set_shot_snap  # its drawn half prints SKIP without the private snap clip
 ball_clips     # the player, his kicks, handballs and marks (assets/oval3d/)
 guernseys      # each club's body cut and the bindings on it (assets/oval3d/player_mh.glb, cuts/)
+lead_mark      # the lead mark's clip on the footballer (assets/oval3d/lead_mark_clips.glb)

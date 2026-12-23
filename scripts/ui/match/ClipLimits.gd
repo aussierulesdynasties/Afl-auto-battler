@@ -39,8 +39,9 @@ const GAITS := ["walk", "backstep", "backpedal", "shuffle_l", "shuffle_r", "side
 
 ## True for a clip left exactly as it is: jog, carry, idle, the slow gaits (GAITS), every tackle_ clip and
 ## the pack's starts, stops and turns (optical motion capture, as the gaits: MatchMotion.MOVES_JSON).
+## The lead mark (Oval3D.LEAD_CLIP) too: approved as it is, and the limits turned the wrist that holds the ball.
 static func kept(clip: String) -> bool:
-	return clip in ["jog", "carry", "idle", "sprint"] or clip in GAITS or clip.begins_with("tackle_") 			or clip.begins_with("start_jog_") or clip.begins_with("start_run_") or clip.begins_with("stop_") 			or clip.begins_with("turn_")
+	return clip in ["jog", "carry", "idle", "sprint", "lead_mark_01"] or clip in GAITS or clip.begins_with("tackle_") 			or clip.begins_with("start_jog_") or clip.begins_with("start_run_") or clip.begins_with("stop_") 			or clip.begins_with("turn_")
 
 
 ## Holds every rotation key of every limited bone inside its LIMITS, in each of ap's clips except the kept

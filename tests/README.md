@@ -211,6 +211,7 @@ More suites, A to Z (one line each from the suite's header comment):
 | `international_dealt` | An international's own story cards can come up in his first season |
 | `international_tap` | An international player's story card on a phone, by real taps |
 | `kick_range` | Kick range: the receiver is within the kicker's reach on every match path |
+| `lead_mark` | A key forward's uncontested mark on the lead (Oval3D.LEAD_CLIP): the clip loads on the footballer and plays once, the joint limits leave it as approved, the ball meets both hands overhead and stays in his left, and its ground path fits |
 | `legacy_2000` | The 2000 Legacy start: real 2000 lists rated on 1999, coaches, captains, a seeded career |
 | `legacy_2000_long` | Nightly, part 1: a seeded 2000 Geelong career rolls to 2014 (Gold Coast 2011, GWS 2012) and saves |
 | `legacy_2000_long_2` | Nightly, part 2: loads part 1's 2014 save and rolls past 2027, no end year (run part 1 first) |
