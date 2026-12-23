@@ -26,6 +26,7 @@ func _run() -> void:
 	_stage = load("res://tools/visual/mark_turn_stage.gd")
 	_t("_test_when")
 	_t("_test_its_files_agree")
+	_t("_test_no_key_dropped")
 	_t("_test_one_take")
 	_t("_test_from_the_side")
 	_t("_test_pulling_up")
@@ -224,6 +225,25 @@ func _test_its_files_agree() -> void:
 	var span := float(ball["release"]) - float(ball["from"])
 	_check(absf(span - float(D.TURN_LEAD)) < 0.02, "Mark to handball takes the time the director gives it")
 	_check((ball["at"] as Array).size() == (ball["axis"] as Array).size() and (ball["at"] as Array).size() > 50, "Its ball is placed on every frame")
+
+
+func _test_no_key_dropped() -> void:
+	# Godot's import thins an animation's keys unless the .glb.import says not to: one in seven of the moving ones went, and his
+	# fingers were up to 3 cm off the clip as it was baked (2026-12-23).
+	var O: GDScript = load("res://scripts/ui/match/Oval3D.gd")
+	var set_to := FileAccess.get_file_as_string(O.TURN_GLB + ".import")
+	_check(set_to.contains("\"optimizer/enabled\": false"), "The import is told to keep every key")
+	if not ResourceLoader.exists(O.TURN_GLB):
+		return
+	var n: Node = (load(O.TURN_GLB) as PackedScene).instantiate()
+	var player: AnimationPlayer = n.find_children("*", "AnimationPlayer", true, false)[0]
+	var a := player.get_animation(load("res://scripts/ui/match/Oval3DAnim.gd").TURN_CLIP)
+	var frames := roundi(a.length * 30.0)
+	var short := 0
+	for t in range(a.get_track_count()):
+		short += int(a.track_get_key_count(t) < frames)
+	_check(a.get_track_count() > 40 and short == 0, "Every bone has a key for every frame (%d of %d short of %d)" % [short, a.get_track_count(), frames])
+	n.free()
 
 
 ## The passage played through on the figures. Where the private clip is not on this machine only the football
