@@ -329,17 +329,18 @@ func _test_phone_match(sz: Vector2i) -> void:
 		if str(c.get_meta("feed_kind", "")) == "goal":
 			shown += 1
 	_check(shown == int(g[0]) + int(g[1]), "Every goal has its own row (%d of %d, %s)" % [shown, int(g[0]) + int(g[1]), tag])
-	var score_text: String = lead.text
+	var score_text: String = Match.lead_words(self, m)
 	var sc := [int(g[0]) * 6 + int(m.get("_shown_behinds")[0]), int(g[1]) * 6 + int(m.get("_shown_behinds")[1])]
 	_check(score_text == ("Scores level" if sc[0] == sc[1] else "%s by %d" % [
 			db.club_short(str(m.get("_res")["home"] if sc[0] > sc[1] else m.get("_res")["away"])), absi(sc[0] - sc[1])]),
 			"The lead line matches the scoreboard (%s: %s)" % [tag, score_text])
 
 	# The break: the score, what happened, then the calls.
-	# A phone leaves the score to the scoreboard above the sheet (director, 2026-11-26, pick A).
-	_check((Match.break_score(self, box, true) != null) == bool(m.call("_wide_break"))
+	# The scoreboard says the score wherever the sheet leaves it in view (a phone, a wide PC window); only
+	# where the sheet covers it does the break carry it, as the same scoreboard in one low row.
+	_check((Match.break_score(self, box, true) != null) != bool(m.call("_board_in_view", bool(m.call("_wide_break"))))
 			and Match.quarter_facts(self, box, true) != null,
-			"Quarter time says what happened, and the score beside the title on a wide screen only (%s)" % tag)
+			"Quarter time says what happened, and the score only where the sheet hides the scoreboard (%s)" % tag)
 	var facts: Node = Match.quarter_facts(self, box, true)
 	_check(facts != null and facts.get_child_count() <= 3,
 			"What happened in the quarter is three things at most (%s)" % tag)
@@ -435,11 +436,14 @@ func _test_phone_match(sz: Vector2i) -> void:
 			await _settle()
 	await _settle()
 	box = Match.coach_box(self, m, true)
-	# From quarter time on the break is one line a call: on a phone the match
-	# stats sit with Best so far, one tap from the break.
+	# From quarter time on the break is one line a call: the match stats sit
+	# beside Best so far, each one tap from the break.
 	var best_open_h: Button = Match.best_so_far_open(self, box, true) if box != null else null
 	if best_open_h != null:
 		_check((await Tap.tap(best_open_h)) == "", "Best so far opens from the half-time break with a real tap (%s)" % tag)
+		await _settle()
+		_check(m.call("handle_back") == true and Match.coach_box(self, m, true) != null,
+				"Back closes Best so far and keeps the break (%s)" % tag)
 		await _settle()
 	var stats_b: Button = Match.break_stats(self, m, true) if box != null else null
 	_check(stats_b != null and Match.half_time_report(self, box, true) == null,
@@ -450,7 +454,10 @@ func _test_phone_match(sz: Vector2i) -> void:
 		var sheet: Node = Match.break_stats_sheet(self, m, true)
 		var bs: Node = Match.break_box_score(self, sheet, true) if sheet != null else null
 		var bs_text := _text(bs) if bs != null else ""
-		_check(bs != null and bs_text.contains("Q2") and not bs_text.contains("Q3")
+		# Four boxes all match: a quarter still to come is its name alone, with no score and nothing to press.
+		var to_come: Node = Match.quarter_to_come(self, 3, bs, true) if bs != null else null
+		_check(bs != null and bs_text.contains("Q2") and Match.box_quarter(self, 2, bs, true) != null
+				and Match.box_quarter(self, 3, bs, true) == null and to_come != null and _text(to_come).strip_edges() == "Q3"
 				and Match.worm(self, bs, true) != null,
 				"The box score shows the quarters played so far, and the worm (%s)" % tag)
 		# A finger on a quarter's column says that quarter (director, 2026-10-08).
@@ -545,8 +552,14 @@ func _test_phone_match(sz: Vector2i) -> void:
 	var verdict: Label = Match.verdict(self, ft_box, true) if ft_box != null else null
 	_check(verdict != null and (verdict.text.begins_with("Won by") or verdict.text.begins_with("Lost by")
 			or verdict.text == "Draw"), "Full time leads with the result (%s: %s)" % [tag, verdict.text if verdict else "-"])
-	for n in ["MatchFactors", "BestPlayers", "KeyStats", "FinalScore_0", "FinalScore_1", "StandoutVotes"]:
+	for n in ["MatchFactors", "BestPlayers", "StandoutVotes"]:
 		_check(ft_box != null and ft_box.find_child(n, true, false) != null, "Full time shows %s (%s)" % [n, tag])
+	# The final score is the scoreboard's, in view over the review.
+	var final_sc: Array = m.get("_res")["score"]
+	for side in 2:
+		var fs: Label = Match.final_score(self, side, m, true)
+		_check(fs != null and fs.text == str(int(final_sc[side])) and fs.is_visible_in_tree(),
+				"Full time shows the final score of side %d (%s: %s)" % [side, tag, fs.text if fs != null else "-"])
 	# The coaches' votes as the AFL gives them (director, 2026-11-08): every
 	# player either coach voted for is listed with his total.
 	if ft_box != null:
@@ -591,8 +604,8 @@ func _test_phone_match(sz: Vector2i) -> void:
 			and not ft.contains("Possession chains"),
 			"The full-time screen keeps the analysis a tap away (%s)" % tag)
 	_check(not ft.contains(" XP"), "Development reads in words at full time, not XP (%s)" % tag)
-	# One review, two tabs, one way out: the Summary is the one report.
-	for n in ["ReviewTab_summary", "ReviewTab_stats", "FullTimeContinue"]:
+	# One review, three tabs, one way out: the Summary is the one report, Our calls what our coaching was worth.
+	for n in ["ReviewTab_summary", "ReviewTab_calls", "ReviewTab_stats", "FullTimeContinue"]:
 		_check(ft_box != null and ft_box.find_child(n, true, false) != null, "Full time has %s (%s)" % [n, tag])
 	_check(ft_box != null and Match.review_tab(self, "report", ft_box, true) == null
 			and not ft.contains("Second-half notes") and not ft.contains("Match read"),
@@ -606,6 +619,9 @@ func _test_phone_match(sz: Vector2i) -> void:
 		_check(ms != null and Match.box_score(self, ms, true) != null and Match.team_stats(self, ms, true) != null
 				and Match.stats_view(self, "players", ms, true) != null,
 				"Match stats holds the full numbers: team stats, players a tab away (%s)" % tag)
+		# The four numbers the Summary used to carry stand in the team stats, both clubs side by side.
+		for k in ["disposals", "inside50", "clearances", "pressure_rating"]:
+			_check(ms != null and Match.team_row(self, k, ms, true) != null, "Full time shows the key stats: %s (%s)" % [k, tag])
 		var ptab: Button = Match.stats_view(self, "players", ms, true) if ms != null else null
 		if ptab != null:
 			ptab.emit_signal("pressed")
@@ -626,8 +642,7 @@ func _test_phone_match(sz: Vector2i) -> void:
 			await _settle()
 			var cells := []
 			for row in Match.player_row_buttons(self, table):
-				var labels: Array = row.find_children("*", "Label", true, false)
-				cells.append(int(str(labels[2].text)))
+				cells.append(int((row.find_child("Cell_disposals", true, false) as Label).text))
 			var sorted_ok := true
 			for i in range(1, cells.size()):
 				if int(cells[i]) > int(cells[i - 1]):
@@ -714,13 +729,13 @@ func _test_coach_descriptions(sz: Vector2i) -> void:
 		_check(w == "", "A finger picks the %s pep talk (%s: %s)" % [k, tag, w])
 		await _settle()
 		var note: Control = Match.pep_note(self, m, true)
-		# Gain and Cost, sized (M3, director 2026-11-10), replaced the old words;
-		# each reads as one line, its parts joined with " · " (copy voice, #1614).
-		var MS = load("res://scripts/ui/MatchScene.gd")
+		# Gain and Cost, sized (M3, director 2026-11-10), replaced the old words:
+		# each is a column of its own, a line for every part.
 		var gc: Array = load("res://scripts/sim/GateOdds.gd").pep_texts(k, _state.pending_sim.fire_up_contest(int(m.get("_my_side"))))
 		_check(note != null and note.is_visible_in_tree() and Match.pep_gain(self, note, true) != null
 				and Match.pep_cost(self, note, true) != null
-				and _flat(_text(note)) == _flat("Gain: %s\nConsequence: %s" % [MS._break_line(str(gc[0])), MS._break_line(str(gc[1]))]),
+				and _said(_text(Match.pep_gain(self, note, true))) == _said("Gain" + str(gc[0]))
+				and _said(_text(Match.pep_cost(self, note, true))) == _said("Consequence" + str(gc[1])),
 				"The %s pep talk shows its own gain and cost (%s: %s)" % [k, tag, _text(note) if note else "-"])
 		pep_seen[_flat(_text(note)) if note != null else ""] = true
 	_check(pep_seen.size() == 4, "Each pep talk has its own words (%s)" % tag)
@@ -801,11 +816,17 @@ func _test_coach_descriptions(sz: Vector2i) -> void:
 				and cards.filter(func(cd): return Match.card_pick(self, cd, true) != null).size() == 1,
 				"Only your assistant's pick carries the pick label (%s)" % tag)
 		if cards.size() >= 2:
-			# One man to a row, the column's full width, so no fact wraps a
-			# word to a line (A2: half-width cards stacked "57 / their / man").
-			_check((cards[1] as Control).global_position.y > (cards[0] as Control).global_position.y + 10.0
-					and absf((cards[1] as Control).global_position.x - (cards[0] as Control).global_position.x) < 2.0,
-					"The Who tags cards are one man to a row (%s)" % tag)
+			var c0 := (cards[0] as Control).get_global_rect()
+			var c1 := (cards[1] as Control).get_global_rect()
+			if sz.x < 800:
+				# One man to a row, the column's full width, so no fact wraps a
+				# word to a line (A2: half-width cards stacked "57 / their / man").
+				_check(c1.position.y > c0.position.y + 10.0 and absf(c1.position.x - c0.position.x) < 2.0,
+						"The Who tags cards are one man to a row (%s)" % tag)
+			else:
+				# A PC's sheet is wide enough for two, each as wide as a phone's whole card, so A2's fault can't come back.
+				_check(absf(c1.position.y - c0.position.y) < 2.0 and c1.position.x >= c0.end.x and c0.size.x >= 340.0,
+						"On a PC the Who tags cards stand two to a row, each as wide as a phone's (%s: %.0f wide)" % [tag, c0.size.x])
 			var tall := []
 			for cd in cards:
 				for f in Match.card_facts(self, cd, true).get_children():
@@ -1391,13 +1412,20 @@ func _test_one_line_break(sz: Vector2i) -> void:
 
 ## What the break's list holds against the room it has (a break that fits does not scroll).
 func _break_fit(box: Node) -> Array:
+	var worst := [INF, 0.0]
+	var most := -INF
+	# The sheet, and on a PC each of its two sides, scrolls by itself: the one that overruns most is read.
 	for sc in box.find_children("*", "ScrollContainer", true, false):
-		if (sc as ScrollContainer).vertical_scroll_mode == ScrollContainer.SCROLL_MODE_DISABLED:
+		if (sc as ScrollContainer).vertical_scroll_mode == ScrollContainer.SCROLL_MODE_DISABLED \
+				or not (sc as Control).is_visible_in_tree():
 			continue
 		for ch in sc.get_children():
 			if ch is Control and not (ch is ScrollBar):
-				return [(ch as Control).get_combined_minimum_size().y, (sc as Control).size.y]
-	return [INF, 0.0]
+				var over := (ch as Control).get_combined_minimum_size().y - (sc as Control).size.y
+				if over > most:
+					most = over
+					worst = [(ch as Control).get_combined_minimum_size().y, (sc as Control).size.y]
+	return worst
 
 
 ## The tallest body the break's sheet can show without scrolling: its overlay's
@@ -1471,6 +1499,9 @@ func _tap_call(m: Node, c: Control) -> String:
 		await _settle()
 		if w_row != "":
 			return "row: " + w_row
+	var w_job: String = await Match.open_job_of(self, c, m)
+	if w_job != "":
+		return "job: " + w_job
 	return await Tap.tap(c)
 
 
@@ -1480,12 +1511,17 @@ func _open_call_of(m: Node, c: Node) -> void:
 	var up: Node = c
 	while up != null and not str(up.name).begins_with("CallBody_"):
 		up = up.get_parent()
-	if up == null or (up as Control).is_visible_in_tree():
+	if up == null:
+		return
+	if (up as Control).is_visible_in_tree():
+		await Match.open_job_of(self, c, m)
 		return
 	var row: Button = Match.call_row(self, str(up.name).trim_prefix("CallBody_"), m, true)
 	if row != null:
 		await Tap.tap(row)
 		await _settle()
+	# Play through shows one job at a time: its tab too.
+	await Match.open_job_of(self, c, m)
 
 
 ## Every club's two hand-picked inks (director, 2026-10-13: hand-picked, clash
@@ -2274,18 +2310,18 @@ func _test_ballup_two_scene() -> void:
 		await process_frame      # the call slides up (0.3 s)
 	var btns := Match.moment_answers(self, card)
 	_check(btns.size() == 2 and Match.moment_answer(self, 2, card, true) == null, "Two choices on the card (%d)" % btns.size())
-	_check((Match.moment_answer(self, 0, card, true) as Button).text == "Flood behind the ball"
-			and (Match.moment_answer(self, 1, card, true) as Button).text == "Push numbers forward",
+	_check(Match.moment_title(self, 0, card) == "Flood behind the ball"
+			and Match.moment_title(self, 1, card) == "Push numbers forward",
 			"The two moves are Flood behind the ball and Push numbers forward (row 151)")
 	var pct_lines := 0
-	for l in card.find_children("*", "Label", true, false):
-		pct_lines += 1 if (l as Label).text.contains("%") else 0
+	for l in card.find_children("Text", "Control", true, false):
+		pct_lines += 1 if _plain(l).contains("%") else 0
 	_check(pct_lines >= 4, "Each gain and each cost is sized as a percentage on the card (%d lines)" % pct_lines)
 	var gains := 0
 	var costs := 0
-	for l in card.find_children("*", "Label", true, false):
-		gains += 1 if (l as Label).text.begins_with("Gain:") else 0
-		costs += 1 if (l as Label).text.begins_with("Consequence:") else 0
+	for l in card.find_children("Mark", "Label", true, false):
+		gains += 1 if (l as Label).text == "Gain" else 0
+		costs += 1 if (l as Label).text == "Consequence" else 0
 	_check(gains == 2 and costs == 2, "Each choice says its gain and its cost (%d, %d)" % [gains, costs])
 	var low := _text(card).to_lower()
 	_check(not low.contains("play it straight") and not low.contains("recommend") and not low.contains("best"),
@@ -2357,7 +2393,8 @@ func _test_hot_tag_tap() -> void:
 	for i in range(30):
 		await process_frame      # the call slides up (0.3 s)
 	var b0: Button = Match.moment_answer(self, 0, card, true)
-	_check(b0 != null and b0.text == "Tag him with %s" % who, "The first answer names the man who goes (%s)" % (b0.text if b0 else "-"))
+	_check(b0 != null and Match.moment_title(self, 0, card) == "Tag him with %s" % who,
+			"The first answer names the man who goes (%s)" % Match.moment_title(self, 0, card))
 	var low := _text(card)
 	_check(low.contains("usually gets %d touches" % roundi(float(load("res://scripts/sim/Roles.gd").usual_touches(hot)))) and low.contains(str(load("res://scripts/sim/GateOdds.gd").tag_gives())),
 			"The card sizes the tag in touches and what he gives up (%s)" % low)
@@ -2514,9 +2551,9 @@ func _test_rings_on_the_oval() -> void:
 	await _settle()
 
 
-## Rows 9 and 161: our goals read in our club's colour, goals against in red,
-## every other line in grey (director 2026-11-10: "your club's colour, not
-## blue"). Collingwood's ink is white, Richmond's yellow: both are checked.
+## A goal reads in the ink of the club that kicked it (the pair the scoreboard's bars wear), its edge the
+## same and its score in full ink; every other line is grey (rows 9 and 161). Collingwood's ink is white,
+## Richmond's yellow: both are checked.
 func _test_feed_colours() -> void:
 	var db = root.get_node("GameDB")
 	var ui = load("res://scripts/ui/UiKit.gd")
@@ -2534,9 +2571,10 @@ func _test_feed_colours() -> void:
 		var me := int(m.get("_my_side"))
 		print("  feed colours: %s plays as side %d" % [club, me])
 		var feed: Node = Match.feed(self, m, true)
-		# Hawthorn's brown looks like the red, so its goals are in its gold (director 2026-12-06).
-		var ours: Color = ui.club_ink_second(club, ui.PANEL) if club == "HAW" else ui.club_ink(club, ui.PANEL)
-		_check(ours != ui.BAD and ours != ui.MUTED, "%s: our club's colour is neither the red nor the grey" % club)
+		var res: Dictionary = m.get("_res")
+		var pair: Array = ui.club_ink_pair(str(res["home"]), str(res["away"])).map(func(c): return ui.readable_ink(c, ui.PANEL_ALT))
+		_check(pair[me] != ui.MUTED and pair[1 - me] != ui.MUTED and pair[0] != pair[1],
+				"%s: the two clubs' colours are neither the grey nor each other's" % club)
 		var goal := {"kind": "goal", "q": 1, "min": 3, "name": "Test Kicker", "goals": [1, 0], "behinds": [0, 0], "score": [6, 0]}
 		goal["side"] = me
 		m.call("_feed_add", goal)
@@ -2548,19 +2586,19 @@ func _test_feed_colours() -> void:
 				rows.append(c)
 		_check(rows.size() == 2, "Both goals reach the feed (%d, %s)" % [rows.size(), club])
 		if rows.size() == 2:
-			var head0: Node = rows[0].get_child(1).get_child(0)
-			var head1: Node = rows[1].get_child(1).get_child(0)
-			_check(str(rows[0].get_meta("tone")) == "good" and ink_of.call(head0) == ours,
-					"%s: our goal reads in our club's colour (%s, wanted %s)" % [club, ink_of.call(head0).to_html(false), ours.to_html(false)])
-			_check(str(rows[1].get_meta("tone")) == "bad" and ink_of.call(head1) == ui.BAD,
-					"%s: a goal against reads in red (%s)" % [club, ink_of.call(head1).to_html(false)])
-			# One colour per line (director 2026-12-06): the bar and the scorer's name too.
-			for r in rows:
-				var head: Node = r.get_child(1).get_child(0)
-				_check((r.get_child(0) as ColorRect).color == ink_of.call(head),
-						"%s: a goal row's bar is the line's colour" % club)
+			for i in 2:
+				var side := me if i == 0 else 1 - me
+				var head: Control = Match.goal_head(self, rows[i])
+				var edge: ColorRect = Match.goal_edge(self, rows[i])
+				_check(edge != null and edge.color == pair[side],
+						"%s: a goal row's edge is the scoring club's colour (side %d)" % [club, side])
+				_check(head != null and ink_of.call(head) == ui.club_name_colour(pair[side]),
+						"%s: a goal reads in the scoring club's colour (side %d: %s)" % [club, side,
+						ink_of.call(head).to_html(false) if head != null else "-"])
 				_check(not (head is RichTextLabel and (head as RichTextLabel).text.contains("[color=")),
 						"%s: a goal row's names are in the line's colour" % club)
+				for l in rows[i].find_child("GoalScore", true, false).get_children():
+					_check(ink_of.call(l) == ui.TEXT, "%s: the score a goal made reads in full ink" % club)
 		# A behind, a coach's call, a run of goals, a break and a hint: every other line is
 		# grey. Every text line goes through _feed_text, which sets the grey itself.
 		var before := feed.get_child_count()
@@ -2584,7 +2622,6 @@ func _test_feed_colours() -> void:
 				"%s: a name in a grey line stays grey and still opens him (%s)" % [club, call_bb])
 		_check(kinds == ["PlayLine", "PlayLine", "RunLine", "BreakLine", "Hint"],
 				"%s: the behind, call, run, break and hint lines reach the feed (%s)" % [club, str(kinds)])
-		_check(notes.feed_tone({"kind": "moment", "side": me}, me) == "neutral", "A coach's call stays neutral")
 		m.queue_free()
 		await _settle()
 
@@ -3184,16 +3221,15 @@ func _test_press_effects_shown(db) -> void:
 		var fig_b: Control = Press.answer_odds_figure(self, i, "b", hub, true)
 		var side_a: Control = Press.answer_odds_bar(self, i, hub, true)
 		side_a = side_a.find_child("Side_a", false, false) if side_a != null else null
-		var way_a: Control = Press.answer_way(self, i, "a", hub, true)
-		var way_b: Control = Press.answer_way(self, i, "b", hub, true)
 		var line: Control = Press.answer_line(self, i, hub, true)
 		var rest: String = MC.SEP.join(parts.get("rest", PackedStringArray()))
-		var text := "" if line == null else _plain(line)
+		var text: String = MC.SEP.join(Press.answer_line_words(self, i, hub, true))
 		shown = shown and int(parts.get("chance", -1)) == c and fig_a != null and fig_a.is_visible_in_tree()
 		shown = shown and _plain(fig_a) == "%d%%" % c and fig_b != null and _plain(fig_b) == "%d%%" % (100 - c)
 		shown = shown and side_a != null and is_equal_approx(side_a.anchor_right, c / 100.0)
-		shown = shown and way_a != null and _plain(way_a) == PS.keep_figures(str(parts["a"]))
-		shown = shown and way_b != null and _plain(way_b) == PS.keep_figures(str(parts["b"]))
+		# Each way's pieces: what happens, then every size it moves.
+		shown = shown and Press.answer_way_words(self, i, "a", hub, true) == PS.way_words(str(parts["a"]))
+		shown = shown and Press.answer_way_words(self, i, "b", hub, true) == PS.way_words(str(parts["b"]))
 		shown = shown and (rest == "" or (line != null and line.is_visible_in_tree() and text == rest))
 		# The same words the one-line odds always gave, in their pieces.
 		shown = shown and _state.press_odds_line(i).begins_with("%d%% %s" % [c, str(parts["a"])])
@@ -3727,6 +3763,7 @@ func _test_vignettes_setting() -> void:
 		_check(on != null and off != null and _text(sheet).contains("Vignettes"),
 				"Settings has a Vignettes On/Off row (%s)" % tag)
 		if off != null:
+			await Sheets.turn_to(self, off)
 			_check((await Tap.tap(off)) == "", "Vignettes Off takes a real tap (%s)" % tag)
 			await _settle()
 			_check(not _state.vignettes_on(), "Off turns the vignettes off (%s)" % tag)
@@ -3734,6 +3771,7 @@ func _test_vignettes_setting() -> void:
 		# puts it back to 60.
 		if tag == "390x844":
 			var saver: Button = Sheets.setting(self, "BatterySaver", "on", sheet, true)
+			await Sheets.turn_to(self, saver)
 			var tapped: String = await Tap.tap(saver) if saver != null else "missing"
 			await _settle()
 			_check(tapped == "" and _state.battery_saver() and Engine.max_fps == _state.FPS_SAVER,
@@ -3746,6 +3784,7 @@ func _test_vignettes_setting() -> void:
 			# Graphics: a real tap on Low keeps it for the next 3D match; High is the look as built.
 			_check(_state.graphics_quality() == Oval3DQuality.HIGH, "Graphics starts at High")
 			var low: Button = Sheets.setting(self, "Graphics", "low", sheet, true)
+			await Sheets.turn_to(self, low)
 			tapped = await Tap.tap(low) if low != null else "missing"
 			await _settle()
 			_check(tapped == "" and _state.graphics_quality() == Oval3DQuality.LOW,
@@ -3771,6 +3810,7 @@ func _test_vignettes_setting() -> void:
 		await _settle()
 		on = Sheets.setting(self, "Vignettes", "on", sheet, true)
 		if on != null:
+			await Sheets.turn_to(self, on)
 			_check((await Tap.tap(on)) == "", "Vignettes On takes a real tap (%s)" % tag)
 			await _settle()
 			_check(_state.vignettes_on(), "On turns them back on (%s)" % tag)
@@ -3779,6 +3819,7 @@ func _test_vignettes_setting() -> void:
 		_check(tv != null and Sheets.setting(self, "Fullscreen", "on", sheet, true) != null,
 				"Settings has Screen size and Full screen on a desktop (%s)" % tag)
 		if tv != null:
+			await Sheets.turn_to(self, tv)
 			_check((await Tap.tap(tv)) == "", "TV takes a real tap (%s)" % tag)
 			await _settle()
 			_check(_state.screen_size() == "tv" and is_equal_approx(float(root.get_node("ScreenLayout").ui_scale), 1.6),
@@ -4705,6 +4746,15 @@ func _inside_scroll(c: Node) -> bool:
 			return true
 		p = p.get_parent()
 	return false
+
+
+## The letters and figures of a text in order: what it says, whatever its lines, capitals and marks.
+func _said(s: String) -> String:
+	var out := ""
+	for c in s.to_lower():
+		if (c >= "a" and c <= "z") or (c >= "0" and c <= "9"):
+			out += c
+	return out
 
 
 ## Words with the line breaks and the colons and semicolons that split a call's
