@@ -303,9 +303,9 @@ def race(pen, s):
     for d0, d1, r in F:   # the floor, 2.8 m strips
         A, B = c(d0, li(d0), r(max(d0, 0.0))), c(d1, li(d1), r(d1)); [pen.q([at(A[i], d0, RACE_F), at(A[i + 1], d0, RACE_F), at(B[i + 1], d1, RACE_F), at(B[i], d1, RACE_F)], 'mcc_slab_d', up, fit=True) for i in (0, 1)]
     a0, a1, b0, b1 = li(Z), ri(Z), cut(li, E), cut(ri, E)
-    pen.q([at(a0, Z, RACE_F), at(a1, Z, RACE_F), at(b1, E, RACE_F), at(b0, E, RACE_F)], 'mcc_slab_d', up, fit=True); pen.q([at(a0, Z, LINTEL[0]), at(a1, Z, LINTEL[0]), at(b1, E, LINTEL[0]), at(b0, E, LINTEL[0])], 'vom_wing', (0, 0, -1.0), fit=True)
-    pen.q([at(b0, E, RACE_F), at(b1, E, RACE_F), at(b1, E, LINTEL[0]), at(b0, E, LINTEL[0])], 'vom_wing', nb, fit=True)   # photo 09: dim concrete inside, not a black hole
-    for x0, x1, g in ((a0, b0, 1), (a1, b1, -1)): pen.q([at(x0, Z, RACE_F), at(x1, E, RACE_F), at(x1, E, LINTEL[0]), at(x0, Z, LINTEL[0])], 'vom_wing', sd * g, fit=True)
+    pen.q([at(a0, Z, RACE_F), at(a1, Z, RACE_F), at(b1, E, RACE_F), at(b0, E, RACE_F)], 'walk_dark', up, fit=True); pen.q([at(a0, Z, LINTEL[0]), at(a1, Z, LINTEL[0]), at(b1, E, LINTEL[0]), at(b0, E, LINTEL[0])], 'walk_dark', (0, 0, -1.0), fit=True)
+    pen.q([at(b0, E, RACE_F), at(b1, E, RACE_F), at(b1, E, LINTEL[0]), at(b0, E, LINTEL[0])], 'walk_dark', nb, fit=True)   # photo 09: dim and lamp-lit inside, not a black hole
+    for x0, x1, g in ((a0, b0, 1), (a1, b1, -1)): pen.q([at(x0, Z, RACE_F), at(x1, E, RACE_F), at(x1, E, LINTEL[0]), at(x0, Z, LINTEL[0])], 'walk_dark', sd * g, fit=True)
     x0, x1 = lo(Z), race_r(Z, 0.2); X = [x0 + (x1 - x0) * t for t in (0, 0.25, 0.5, 0.75, 1)]; f, k = Z - 0.05, Z + 0.10   # the wall over it, a rail on that
     for p, q in zip(X, X[1:]):
         pen.q([at(p, f, LINTEL[0]), at(q, f, LINTEL[0]), at(q, f, LINTEL[1]), at(p, f, LINTEL[1])], 'conc_light', nb); pen.q([at(p, f, LINTEL[1]), at(q, f, LINTEL[1]), at(q, k, LINTEL[1]), at(p, k, LINTEL[1])], 'conc_light', up)

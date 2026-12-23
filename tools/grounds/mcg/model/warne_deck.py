@@ -492,7 +492,7 @@ def low_wall(pen, sts):
         D = 1.4; sheet(a, c, fl, zd, 'sw_fascia3', D); pen.q([w(0, fl)(a), w(0, fl)(c), w(D, fl)(c), w(D, fl)(a)], 'sw_fascia3', (0, 0, 1.0)); pen.q([w(0, zd)(a), w(0, zd)(c), w(D, zd)(c), w(D, zd)(a)], 'vom_wing', (0, 0, -1.0))
         for b, g in ((a, 1), (c, -1)): pen.q([w(0, fl)(b), w(D, fl)(b), w(D, zd)(b), w(0, zd)(b)], 'vom_wing', side(b, g))
         sheet(c, c + deg(c, 0.08), fl, zd, 'g3_soffit', -0.02)
-    a, c = DARK2; sheet(a, c - deg(c, 0.42), z0, 12.22, 'sw_conc', -0.02); sheet(a, c, z0, zg, 'sw_fascia3'); sheet(c - deg(c, 0.42), c - deg(c, 0.05), fl, SOFFIT, 'vom_wing', -0.03)
+    a, c = DARK2; sheet(a, c - deg(c, 0.42), z0, 12.22, 'sw_conc', -0.02); sheet(c - deg(c, 0.42), c, z0, zg, 'sw_fascia3'); sheet(c - deg(c, 0.42), c - deg(c, 0.05), fl, SOFFIT, 'vom_wing', -0.03)
     LU = 16.0 * (z1 - z0) / 0.80   # the strip's picture (paint5.py BRD) keeps its own shape at this height
     for a, c in pieces(gap):
         P0, P1 = (deg(a, 0.25) if a > B0 else 0.0), (deg(c, 0.25) if c < B1 else 0.0)
