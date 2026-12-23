@@ -25,6 +25,7 @@ private repo (`gabebartolo-spec/ard-asset-pipeline`, branch `epic-assets`, same 
 | `assets/oval3d/handball_clips.glb` | the jogging handball, solved off footage onto the MetaHuman skeleton (`tools/oval3d/add_film_clip.py`), private like the body (2026-12-23) |
 | `assets/oval3d/tackle_clips.glb` | the chase-down tackle, both men (solved off film, 2026-12-23; `tools/oval3d/film_tackle.py`), on the MetaHuman skeleton, private like the body |
 | `assets/oval3d/ruck_clips.res`, `assets/oval3d/ruck_clips.moves.json` | the ruck contest: the winning jump (a take on the MetaHuman body) and the losing swat (Mixamo), baked with their ground paths: private like the clips they come from (2026-12-05) |
+| `assets/oval3d/ruck_contest_clips.res`, `assets/oval3d/ruck_contest_clips.moves.json` | the centre-bounce ruck contest, both men, read off footage (2026-12-23; `tools/oval3d/gaits/bake_ruck_pair.py`), each run-up the end of a MoCap Online start: private like the clips they come from. Loaded; nothing plays it yet |
 
 Their `.import` files stay here (Godot's import settings only). Measurements we took from the body
 (`player_mh_builds.json` joint offsets, `heads/socket.json` neck ring) are numbers, not Epic's art, and

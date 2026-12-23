@@ -46,10 +46,11 @@ const APPROVED_HANDBALL := "handball_jog_01"
 ## the pack's starts, stops and turns (optical motion capture, as the gaits: MatchMotion.MOVES_JSON).
 ## So are the clips the director passed as filmed: the lead mark (Oval3D.LEAD_CLIP) and the jogging handball
 ## (APPROVED_HANDBALL), whose limits turned the hands on the ball, and every fend_off_ and speccy_ clip, two men solved
-## together: one of them bent on his own no longer meets the other.
+## together: one of them bent on his own no longer meets the other. The
+## footage ruck contest (ruck_contest_) too, approved as it is (director 23 Dec 2026).
 static func kept(clip: String) -> bool:
 	return clip in ["jog", "carry", "idle", "sprint", "lead_mark_01", APPROVED_HANDBALL] or clip in GAITS \
-			or clip.begins_with("tackle_") or clip.begins_with("fend_off_") or clip.begins_with("speccy_") \
+			or clip.begins_with("tackle_") or clip.begins_with("ruck_contest_") or clip.begins_with("fend_off_") or clip.begins_with("speccy_") \
 			or clip.begins_with("start_jog_") or clip.begins_with("start_run_") or clip.begins_with("stop_") \
 			or clip.begins_with("turn_")
 
