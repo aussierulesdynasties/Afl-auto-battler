@@ -31,6 +31,9 @@ const CREST_LEAST := 48.0
 const CREST_MOST := 200.0
 ## How tall such a poster gets, as a share of its width: no tower in a very tall window.
 const TALLEST := 0.95
+## The most each club's side of such a poster is wide: on a very wide screen the two guernseys stay
+## beside each other, and each value on the board stays beside what it is.
+const SIDE_MOST := 240.0
 
 ## Your club.
 var _mine := ""
@@ -56,6 +59,8 @@ var _crest_box: Control
 var _crest_other: Control
 ## The two clubs' name labels.
 var _names: Array[Label] = []
+## What keeps to SIDE_MOST: the picture's own content, then each line of the board.
+var _held: Array[MarginContainer] = []
 ## The ball keeps at least this far from each guernsey, however narrow the phone.
 const BALL_CLEAR := 8.0
 ## The share of the poster above the clubs' names, where only the guernseys are.
@@ -91,8 +96,7 @@ func setup(my_club: String, opp: String, is_home: bool, line: String, narrow: bo
 	parts.minimum_size_changed.connect(func():
 		custom_minimum_size.y = maxf(least, parts.get_combined_minimum_size().y))
 	add_child(parts)
-	var picture := PanelContainer.new()
-	picture.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+	var picture := MarginContainer.new()
 	picture.mouse_filter = Control.MOUSE_FILTER_PASS
 	picture.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	picture.add_child(ClubDuel.new().setup(my_club, opp, 0.55, OPEN))
@@ -157,9 +161,21 @@ func setup(my_club: String, opp: String, is_home: bool, line: String, narrow: bo
 	v.add_child(where)
 	if not board.is_empty():
 		size_flags_vertical = Control.SIZE_EXPAND_FILL
-		resized.connect(func() -> void: custom_maximum_size.y = maxf(size.x * TALLEST, custom_minimum_size.y))
+		_held.append(clear)
 		parts.add_child(_board(board, vs))
+		resized.connect(_hold)
 	return self
+
+
+## No taller than TALLEST, and its two sides no wider than SIDE_MOST, about the middle.
+func _hold() -> void:
+	custom_maximum_size.y = maxf(size.x * TALLEST, custom_minimum_size.y)
+	var both := 2.0 * (SIDE_MOST * UiKit.text_scale + UiKit.Space.ROOM) + _versus.custom_minimum_size.x
+	var edge := int(maxf(INSET, floorf((size.x - both) / 2.0)))
+	for part in _held:
+		if part.get_theme_constant("margin_left") != edge:
+			part.add_theme_constant_override("margin_left", edge)
+			part.add_theme_constant_override("margin_right", edge)
 
 
 ## The board at the foot: one thing to a line, ours under our guernsey, theirs under theirs, and
@@ -187,6 +203,7 @@ func _board(rows: Array, slot: Control) -> Control:
 			line.draw_rect(Rect2(0.0, 0.0, 4.0, line.size.y), inks[0])
 			line.draw_rect(Rect2(line.size.x - 4.0, 0.0, 4.0, line.size.y), inks[1]))
 		board.add_child(line)
+		_held.append(line)
 		var h := UiKit.hbox(UiKit.Space.ROOM)
 		line.add_child(h)
 		var what := UiKit.line(str(rows[i][1]), UiKit.SECONDARY, UiKit.MUTED)
@@ -279,6 +296,8 @@ func _side(code: String, crest: float, grows: bool) -> Control:
 	var c: Container = CrestRoom.new() if grows else CenterContainer.new()
 	var marker := UiKit.club_marker(code, crest)
 	if grows:
+		# The ball follows its size.
+		c.sort_children.connect(_place_ball)
 		c.custom_minimum_size.y = CREST_LEAST
 		c.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		marker.custom_minimum_size = Vector2.ZERO

@@ -358,42 +358,45 @@ static func _gaps(walk: SceneTree) -> void:
 					break
 
 
-## Every row of headings on show (its name ends in "Heads"): what stands first under each of its words, and whether the
-## two begin or end on one line, 4 px either way. Prints the ones that do not, or `all` of them.
+## Every row of headings on show (its name ends in "Heads"): how much of what stands in the columns under each of its
+## words begins, ends or is centred on one line with it, 4 px either way. Prints a heading that has nothing on its line, or `all`
+## of them with what is off it.
 static func _heads(walk: SceneTree, all: bool) -> void:
-	for h in walk.root.find_children("*Heads", "HBoxContainer", true, false):
-		if not (h as Control).is_visible_in_tree():
-			continue
-		var foot: float = h.global_position.y + h.size.y - 2.0
+	var rows := walk.root.find_children("*Heads", "HBoxContainer", true, false).filter(func(h): return h.is_visible_in_tree())
+	for h: Control in rows:
+		var foot := h.global_position.y + h.size.y - 2.0
 		var cells := []
 		var up: Node = h.get_parent()
 		while up is Control and cells.is_empty():
 			for c in up.find_children("*", "Control", true, false):
-				if h.is_ancestor_of(c) or not c.is_visible_in_tree() or c.global_position.y < foot or c.size.x < 4.0 or c.size.y < 3.0:
+				if h.is_ancestor_of(c) or not c.is_visible_in_tree() or c.global_position.y < foot or c.global_position.y > foot + 260.0 \
+						or c.size.x < 4.0 or c.size.y < 3.0 or c is Container or c is ColorRect:
 					continue
 				var says: Variant = c.get("text")
 				if c is Label:
 					if says.strip_edges() != "":
-						cells.append([c, _starts(c), _starts(c) + _wide(c)])
+						cells.append([c, _starts(c), _starts(c) + _wide(c), says])
+				elif c is RichTextLabel:
+					cells.append([c, c.global_position.x, c.global_position.x + minf(c.size.x, c.get_content_width()), c.get_parsed_text()])
 				elif c.get_child_count() == 0 or says is String and says != "":
-					cells.append([c, c.global_position.x, c.global_position.x + c.size.x])
+					cells.append([c, c.global_position.x, c.global_position.x + c.size.x, says if says is String else c.get_class()])
 			up = up.get_parent()
-		for l in h.find_children("*", "Label", true, false):
+		for l: Label in h.find_children("*", "Label", true, false):
 			if l.text.strip_edges() == "" or not l.is_visible_in_tree():
 				continue
 			var from := _starts(l)
 			var to := from + _wide(l)
-			var best := []
+			var on := 0
+			var off := []
 			for c in cells:
-				if c[1] < to + 2.0 and c[2] > from - 2.0 and (best.is_empty() or c[0].global_position.y < best[0].global_position.y - 1.0):
-					best = c
-			if best.is_empty():
-				print("HEADMISS %s '%s' %.0f..%.0f: nothing under it" % [h.name, l.text.left(24), from, to])
-				continue
-			var off := minf(absf(best[1] - from), absf(best[2] - to))
-			if off > 4.0 or all:
-				print("%s %s '%s' %.0f..%.0f over %s '%s' %.0f..%.0f" % ["HEADMISS" if off > 4.0 else "HEAD", h.name, l.text.left(24), from, to,
-						best[0].name, str(best[0].get("text")).left(24) if best[0].get("text") != null else best[0].get_class(), best[1], best[2]])
+				if c[1] < to + 2.0 and c[2] > from - 2.0:
+					if minf(minf(absf(c[1] - from), absf(c[2] - to)), absf(c[1] + c[2] - from - to) * 0.5) <= 4.0:
+						on += 1
+					else:
+						off.append("%s '%s' %.0f..%.0f" % [c[0].name, str(c[3]).left(16), c[1], c[2]])
+			if on == 0 or all:
+				print("%s %s '%s' %.0f..%.0f: %d on its line, %d off it: %s" % ["HEADMISS" if on == 0 else "HEAD", h.name, l.text.left(24),
+						from, to, on, off.size(), ", ".join(off.slice(0, 5))])
 
 
 ## How wide a label's words are, at most its own width.

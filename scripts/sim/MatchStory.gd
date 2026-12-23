@@ -222,13 +222,13 @@ static func reasons(res: Dictionary, side: int) -> Array:
 		var b := int(float(op.get(e[0], 0.0)))
 		if (a - b) * dir >= int(e[1]):
 			edges.append({"gap": float(absi(a - b)) / float(e[1]), "stat": str(e[0]), "mine": a, "theirs": b,
-					"text": ("You won the %s %d to %d." if a > b else "They won the %s %d to %d.") % [e[2], a if a > b else b, b if a > b else a]})
+					"text": ("We won the %s %d to %d." if a > b else "They won the %s %d to %d.") % [e[2], a if a > b else b, b if a > b else a]})
 	var pa := MatchSim.pressure_rating(me, op)
 	var pb := MatchSim.pressure_rating(op, me)
 	if (pa - pb) * dir >= MatchNotes.PRESSURE_GAP:
 		edges.append({"gap": float(absi(pa - pb)) / float(MatchNotes.PRESSURE_GAP), "stat": "pressure_rating",
 				"mine": pa, "theirs": pb,
-				"text": ("Your pressure told: a rating of %d to %d." if pa > pb else "Their pressure told: a rating of %d to %d.") % [maxi(pa, pb), mini(pa, pb)]})
+				"text": ("Our pressure told: a rating of %d to %d." if pa > pb else "Their pressure told: a rating of %d to %d.") % [maxi(pa, pb), mini(pa, pb)]})
 	edges.sort_custom(func(x, y): return float(x["gap"]) > float(y["gap"]))
 	var out := []
 	for e in edges.slice(0, 2):
@@ -244,7 +244,7 @@ static func reasons(res: Dictionary, side: int) -> Array:
 		var sa := int(g[side]) + int(bh[side])
 		var sb := int(g[1 - side]) + int(bh[1 - side])
 		out.append({"stat": "scoring_shots", "mine": sa, "theirs": sb,
-				"text": "Scoring shots were %d to %d, and you kicked %d.%d to %d.%d." % [sa, sb,
+				"text": "Scoring shots were %d to %d, and we kicked %d.%d to %d.%d." % [sa, sb,
 				int(g[side]), int(bh[side]), int(g[1 - side]), int(bh[1 - side])]})
 	return out.slice(0, MAX_REASONS)
 

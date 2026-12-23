@@ -232,7 +232,7 @@ func _status(wide: bool) -> Control:
 	var top: Array = f.get("top", [])
 	var words := ""
 	if not top.has(_me):
-		words = "You missed the top %d." % _season.finalists() + ("" if done else " The series plays on week by week.")
+		words = "We missed the top %d." % _season.finalists() + ("" if done else " The series plays on week by week.")
 	else:
 		var out_in := ""
 		for week in _weeks():
@@ -245,9 +245,9 @@ func _status(wide: bool) -> Control:
 		if done and str(f.get("premier", "")) == _me:
 			words = ""   # the cup over this line already says it
 		elif out_in != "":
-			words = "Your season ended in the %s." % out_in + ("" if done else " The series plays on.")
+			words = "Our season ended in the %s." % out_in + ("" if done else " The series plays on.")
 		else:
-			words = "You finished %s. Still alive." % _ordinal(top.find(_me) + 1)
+			words = "We finished %s. Still alive." % _ordinal(top.find(_me) + 1)
 	if words == "":
 		return v
 	var l := UiKit.lbl(words, UiKit.BODY, UiKit.TEXT)

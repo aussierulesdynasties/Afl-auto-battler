@@ -2517,9 +2517,9 @@ func _test_menu_and_career() -> void:
 			"goals": [8, 19], "behinds": [13, 12]}, "FRE")
 	_check(gf_line.begins_with(_db.club_name("FRE")) and gf_line.contains("d.  " + _db.club_name("BRL")),
 			"Season review: the Grand Final winner comes first, home or away (%s)" % gf_line)
-	_check(review.summary_text("", false, "7th") == "You finished 7th.",
+	_check(review.summary_text("", false, "7th") == "We finished 7th.",
 			"Season review: no premiers gives only your finish, no blank club name")
-	_check(review.summary_text("FRE", false, "7th") == "%s take the flag. You finished 7th." % _db.club_name("FRE"),
+	_check(review.summary_text("FRE", false, "7th") == "%s take the flag. We finished 7th." % _db.club_name("FRE"),
 			"Season review: another club's flag names them and your finish")
 	_check(review.summary_text("FRE", true, "1st") == "Premiership!", "Season review: your flag says Premiership!")
 	# Bug-bash 4 (2026-11-10): every season fact is home-and-away, like the

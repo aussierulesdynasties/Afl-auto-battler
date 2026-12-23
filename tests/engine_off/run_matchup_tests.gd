@@ -1471,7 +1471,7 @@ func _to_finals() -> void:
 
 ## The status line over the bracket on every path a side can take through the finals: a
 ## qualifying final's loser is still alive (the double chance), every other loser's season
-## has ended, the premiers say so (found by uiart: "Your season ended in the Qualifying
+## has ended, the premiers say so (found by uiart: "Our season ended in the Qualifying
 ## Final 2" over a side in the Grand Final).
 func _test_finals_status_paths() -> void:
 	var db = root.get_node("GameDB")

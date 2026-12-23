@@ -4081,12 +4081,12 @@ func _test_pick_provenance() -> void:
 	var rival := "COL"
 	var third := "ESS"
 	var own := GameState.pick_story(year, 2, me)
-	_check(own.begins_with("Your own, ") and own.ends_with("on the ladder")
+	_check(own.begins_with("Our own, ") and own.ends_with("on the ladder")
 			and own.contains(GameState.ordinal(GameState.club_position(me))),
 			"Your own pick says so and where the club finished: %s" % own)
 	_check(GameState.pick_story(year, 2, rival).begins_with("%s's own, " % GameDB.club_name(rival)),
 			"A rival's own pick names the rival: %s" % GameState.pick_story(year, 2, rival))
-	_check(GameState.pick_story(year + 1, 1, me) == "Your own",
+	_check(GameState.pick_story(year + 1, 1, me) == "Our own",
 			"Next year's own pick has no ladder place yet: %s" % GameState.pick_story(year + 1, 1, me))
 
 	# You send a pick away for a fringe player: the rival's record says so.
@@ -4133,7 +4133,7 @@ func _test_pick_provenance() -> void:
 		var third_player: Dictionary = third_list[third_list.size() - 1]
 		GameState._execute_trade(me, third, [GameState.pick_asset(bought)], [third_player])
 		var onward := GameState.pick_story(year, int(parts[2]), rival)
-		_check(onward == "%s's pick, from you, for %s, %d trade period" % [GameDB.club_name(rival),
+		_check(onward == "%s's pick, from us, for %s, %d trade period" % [GameDB.club_name(rival),
 				GameDB.player_display_name(third_player), year], "A pick traded on keeps its origin and its last trade: %s" % onward)
 		# Sent home: no story but its own.
 		GameState._execute_trade(third, rival, [GameState.pick_asset(bought)], [])
@@ -4267,7 +4267,7 @@ func _test_pick_order_line() -> void:
 	_check(GameState.pick_order_line() == "", "Before the last six rounds the ladder says nothing about the draft")
 	s.round_index = total - GameState.PICK_LINE_ROUNDS
 	var line := GameState.pick_order_line()
-	_check(line.begins_with("Your first pick today: No. ") and line.ends_with("."),
+	_check(line.begins_with("Our first pick today: No. ") and line.ends_with("."),
 			"From the last six rounds it says where your first pick would fall: %s" % line)
 	# Today's ladder only: put you last, then first, and the pick follows.
 	var n := s.ladder.size()
@@ -4294,7 +4294,7 @@ func _test_pick_order_line() -> void:
 	_check(not lc.contains("best") and not lc.contains("should") and not lc.contains("tank") and not lc.contains("lose"),
 			"The line gives no advice")
 	s.round_index = total
-	_check(GameState.pick_order_line().begins_with("Your first pick: No. "), "Once the home-and-away is done the pick is settled: %s" % GameState.pick_order_line())
+	_check(GameState.pick_order_line().begins_with("Our first pick: No. "), "Once the home-and-away is done the pick is settled: %s" % GameState.pick_order_line())
 	GameState.pick_owner = {}
 
 

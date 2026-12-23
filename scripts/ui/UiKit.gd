@@ -488,8 +488,6 @@ class Space:
 
 ## Each position's full word ("Midfield").
 const ROLE_LABEL := {"RUCK": "Ruck", "MID": "Midfield", "DEF": "Defence", "FWD": "Forward"}
-## Each position's three-letter tag.
-const ROLE_SHORT := {"RUCK": "RUC", "MID": "MID", "DEF": "DEF", "FWD": "FWD"}
 ## Each position's colour on its role tag.
 const ROLE_COLOUR := {
 	"DEF": Color("8db9c0"), "MID": Color("9bc69d"),
@@ -2529,8 +2527,12 @@ static func section_link(title: String, leads_to: String, node_name: String, sho
 	for n in [h, t, to]:
 		(n as Control).mouse_filter = Control.MOUSE_FILTER_IGNORE
 	b.add_child(h)
+	# Under a rule its words stand as clear of it as any heading's.
 	var top := SectionRule.new()
 	top.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	top.tree_entered.connect(func() -> void:
+		h.offset_top = top.custom_minimum_size.y
+		b.custom_minimum_size.y = maxf(b.custom_minimum_size.y, section_height() + h.offset_top))
 	b.add_child(top)
 	return b
 
@@ -2868,11 +2870,6 @@ static func role_chip(role: String) -> PanelContainer:
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	p.add_child(l)
 	return p
-
-
-## The position tag for player `p`.
-static func role_chip_for(p: Dictionary) -> PanelContainer:
-	return role_chip(Ratings.role_tag(p))
 
 
 ## Near-black on a light colour, else white.
@@ -3502,22 +3499,3 @@ static func stake_ink(marker: String) -> Color:
 	if marker.begins_with("Consequence") or marker.begins_with("Cost"):
 		return BAD
 	return label_ink()
-
-
-## A gate's "Gain: ..." or "Consequence: ..." line as a row (the card-stakes pattern):
-## the marker bold in its stake_ink, the sentence beside it in body text. The
-## row is named `node_name`; its sentence label is "Text".
-static func stake_row(line: String, node_name: String) -> Control:
-	var cut := line.find(": ")
-	var item := hbox(Space.CLOSE)
-	item.name = node_name
-	var mk := lbl(line.substr(0, cut + 1) if cut > 0 else "", SECONDARY, stake_ink(line), true)
-	mk.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	mk.autowrap_mode = TextServer.AUTOWRAP_OFF
-	item.add_child(mk)
-	var l := lbl(line.substr(cut + 2) if cut > 0 else line, SECONDARY, TEXT)
-	l.name = "Text"
-	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	item.add_child(l)
-	return item

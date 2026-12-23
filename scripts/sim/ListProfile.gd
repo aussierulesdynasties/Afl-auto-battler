@@ -18,12 +18,12 @@ const LABEL := {"contest": "Contest", "control": "Control", "running": "Running 
 		"pressure": "Pressure", "aerial": "Aerial power", "finishing": "Finishing"}
 ## What each strength is, for the player who asks.
 const MEANS := {
-	"contest": "Winning it at the stoppages: your centre-square midfielders' contested ball and your ruck's tap work.",
+	"contest": "Winning it at the stoppages: our centre-square midfielders' contested ball and our ruck's tap work.",
 	"control": "Keeping the ball: disposal under pressure and discipline with it, right across the side.",
-	"running": "Taking it forward on the run: your runners' work rate and their disposal on the move.",
-	"pressure": "Making them cough it up: your midfielders' and forwards' pressure.",
-	"aerial": "Winning it in the air: your best marks, at both ends.",
-	"finishing": "Turning entries into scores: your best forwards' forward craft, goalkicking and contested marking.",
+	"running": "Taking it forward on the run: our runners' work rate and their disposal on the move.",
+	"pressure": "Making them cough it up: our midfielders' and forwards' pressure.",
+	"aerial": "Winning it in the air: our best marks, at both ends.",
+	"finishing": "Turning entries into scores: our best forwards' forward craft, goalkicking and contested marking.",
 }
 ## Where the words fall, as a share of the league from the top.
 ## Elite is the top three of eighteen (rank 2 is 0.111, rank 3 is 0.167; T8.Q2).

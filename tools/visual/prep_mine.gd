@@ -13,6 +13,7 @@ extends RefCounted
 ##                 sackednew: one of them joins next year; sackedover: none; retired: he retired
 ##   letter        a rival board's letter waits for his answer
 ##   offers=<n>    rival clubs want n of our coaches
+##   left=<n>      n of our coaches have left, their jobs open
 ##   tribunal=<weeks>/<roll>/<appeal roll>   one of ours is up on a charge (0 weeks: a fine)
 ##   wrap          the off-season, wrapped up; wrapours: our changes only
 ##   carnival, midseason, talk, talkbroken   the week's sheet of that kind
@@ -50,6 +51,9 @@ static func run(walk: SceneTree, state: String) -> void:
 			_letter(gs)
 		"offers":
 			_offers(gs, int(state.get_slice("=", 1)))
+		"left":
+			gs.staff_vacancies = [{"job": "MID", "reason": "Joel Corey left to become midfield & ruck coach at North Melbourne."},
+					{"job": "FWD", "reason": "Jade Rawlings left to become forwards coach at Hawthorn."}].slice(0, int(state.get_slice("=", 1)))
 		"tribunal":
 			var a := state.get_slice("=", 1).split("/")
 			_charged(gs, int(a[0]), float(a[1]), float(a[2]))

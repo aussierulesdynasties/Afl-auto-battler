@@ -410,6 +410,10 @@ func _wrap_told(column: Control, title: String) -> VBoxContainer:
 	return v
 
 
+## The least a man's row is tall on the wrap: as tall as one whose name opens his profile.
+const WRAP_ROW := 26
+
+
 ## The men who came or went (`title` "In" or "Out"): each one's name in the colours of the club
 ## he is at now, a tap opening his profile, and how beside it. Rows are named `prefix` and
 ## their place in `rows`.
@@ -433,6 +437,7 @@ func _wrap_men(title: String, rows: Array, prefix: String) -> Control:
 		var name := str(r["name"])
 		var row := UiKit.hbox(UiKit.Space.PAD)
 		row.name = "%s_%d" % [prefix, i]
+		row.custom_minimum_size.y = UiKit.px(WRAP_ROW)
 		# He is known by his id, so a name two players share wears the right club (row 235).
 		var who := NameInk.label(name, {name: ids[id], "#" + name: id} if str(ids[id]) != "" else {}, UiKit.BODY, UiKit.TEXT, true)
 		who.custom_minimum_size.x = widest
@@ -441,6 +446,7 @@ func _wrap_men(title: String, rows: Array, prefix: String) -> Control:
 		var how := str(r["how"])
 		var said := NameInk.label(_opened(how), _club_names(), UiKit.BODY, UiKit.TEXT)
 		said.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		said.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 		row.add_child(said)
 		v.add_child(row)
 	return v
@@ -735,7 +741,7 @@ func _build() -> void:
 		if ladder_hugs and not beside:
 			right.size_flags_horizontal = Control.SIZE_SHRINK_END
 		if beside:
-			var third := UiKit.vbox(UiKit.SECTION if not one_view or UiKit.text_scale <= 1.2 else UiKit.Space.PAD)
+			var third := UiKit.vbox(UiKit.SECTION if not one_view or UiKit.text_scale <= 1.2 else UiKit.GAP)
 			third.name = "HubThird"
 			third.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			third.size_flags_stretch_ratio = 1.2
@@ -759,6 +765,7 @@ func _build() -> void:
 		if actions.get_child_count() > 0 or AwardsNight.due() or BrownlowNight.due() or ClubNight.due():
 			_root.add_child(_with_night(actions))
 		_root.add_child(_footer(season))
+		_clear_titles.call_deferred(page, page_scroll)
 	else:
 		# On a wide screen the rest of the club stays pinned, but only under
 		# the ladder column, not stretched across the page (director: no
@@ -1144,7 +1151,7 @@ func _event_card(index: int) -> Control:
 ## off waits as a line that opens its sheet again, so the week under it stays in view.
 func _waiting_events() -> Control:
 	var box: VBoxContainer = null
-	var as_lines := not _narrow() and GameState.event_sheets
+	var as_lines := not _narrow()
 	for i in range(GameState.week_events.size()):
 		if bool((GameState.week_events[i] as Dictionary).get("resolved", false)) or _on_sheet(i):
 			continue
@@ -1482,7 +1489,7 @@ func _job_facts(v: VBoxContainer, o: Dictionary, goal: String, node_name := "") 
 	var figures := []
 	# A club yet to play has no ladder finish.
 	if int(o.get("joins", 0)) <= 0:
-		figures.append([GameState.ordinal(int(o["finish"])), "Ladder, of %d" % int(o["clubs"])])
+		figures.append([GameState.ordinal(int(o["finish"])), "Ladder, of\u00a0%d" % int(o["clubs"])])
 	var said := str(o.get("list", ""))
 	var rates := RegEx.create_from_string("^Team rating ([0-9.]+)\\. On this list, ([0-9.]+) in three years\\.$").search(said)
 	if rates != null:
@@ -1602,7 +1609,7 @@ func _season_honour(what: String, code: String, winner: bool) -> Control:
 	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	words.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	words.add_child(UiKit.line(what, UiKit.SECONDARY, UiKit.TEXT))
-	words.add_child(UiKit.ellipsis(GameDB.club_name(code), UiKit.SECTION_HEAD if winner else UiKit.NAME,
+	words.add_child(UiKit.fit_line([GameDB.club_name(code), GameDB.club_short(code)], UiKit.SECTION_HEAD if winner else UiKit.NAME,
 			UiKit.club_name_colour(UiKit.club_ink(code)), true))
 	row.add_child(words)
 	return row
@@ -1636,7 +1643,7 @@ func _week_section(season: Season) -> Control:
 	var jobs := _week_jobs_card()
 	var listed := one_view and jobs != null
 	var hearing := not GameState.pending_mro_challenges().is_empty() and not listed
-	var offers: Control = _approach_cards() if not one_view else (null if listed else _offers_line())
+	var offers: Control = null if one_view else _approach_cards()
 	if one_view:
 		var settled := _offers_settled()
 		if settled != null:
@@ -2244,21 +2251,24 @@ func _milestone_card() -> VBoxContainer:
 ## routine jobs, each one tap from its screen and ticked when done. null with
 ## no jobs (the season is over).
 func _week_jobs_card() -> Control:
-	var items := WeekChecklist.items(GameState)
+	var one_view := _one_view()
+	# A season that is over has no week's list; seen in one view, what it still asks is told the
+	# same way.
+	var closing := one_view and GameState.season.is_season_over()
+	var items := _still_asked() if closing else WeekChecklist.items(GameState)
 	var call := WeekChecklist.big_call(GameState)
-	if items.is_empty() and call.is_empty():
+	# Seen in one view the offers to our coaches are one job: the big call when that is what it is,
+	# else a row of its own.
+	var offers := _offers_open() if one_view else []
+	if items.is_empty() and call.is_empty() and offers.is_empty():
 		return null
 	var panel := UiKit.vbox(UiKit.Space.TIGHT)
 	panel.name = "WeekJobs"
-	var left := WeekChecklist.left(GameState)
-	# Seen in one view the offers to our coaches are one job: the big call when that is what it is,
-	# else a row of its own.
-	var one_view := _one_view()
-	var offers := _offers_open() if one_view else []
+	var left := WeekChecklist.left(GameState) + (items.size() if closing else 0)
 	var led := not offers.is_empty() and str(call.get("kind", "")) == "approach" and not bool(call.get("done", false))
 	if not offers.is_empty() and not led:
 		left += 1
-	var head := UiKit.section("This week" if left == 0 else "This week  ·  %d to do" % left)
+	var head := UiKit.section("This week" if left == 0 else "Still to do" if closing else "This week  ·  %d to do" % left)
 	head.name = "WeekJobsHead"
 	panel.add_child(head)
 	var v := UiKit.vbox(UiKit.Space.TIGHT)
@@ -2294,6 +2304,18 @@ func _week_jobs_card() -> Control:
 	return panel
 
 
+## What a season that is over still asks of the coach, as the week's jobs are ([{key, text, done,
+## route}], WeekChecklist.items): a place on his staff to fill, and a hearing to decide.
+func _still_asked() -> Array:
+	var out := []
+	if _job_note("coaching") != "":
+		out.append({"key": "coaching", "text": WeekChecklist.coaching_words(GameState.staff_vacancies.size()), "done": false,
+				"route": "staff"})
+	if not GameState.pending_mro_challenges().is_empty():
+		out.append({"key": "tribunal", "text": WeekChecklist.TRIBUNAL, "done": false, "route": ""})
+	return out
+
+
 ## The least a row that opens something is tall in one view, where a mouse picks it. At the bigger
 ## texts its words set its height.
 static func _row_least() -> float:
@@ -2318,7 +2340,7 @@ func _half_a_row(text: String) -> bool:
 func _opens_here(key: String) -> Callable:
 	if key == "tribunal" and not GameState.pending_mro_challenges().is_empty():
 		return _open_tribunal_sheet
-	if key == "club" and GameState.event_sheets:
+	if key == "club" and (GameState.event_sheets or not _narrow()):
 		for i in range(GameState.week_events.size()):
 			if not bool((GameState.week_events[i] as Dictionary).get("resolved", false)):
 				return _open_event_sheet.bind(i)
@@ -2637,6 +2659,75 @@ func _sim_round_button() -> Button:
 	return _with_bulk_skip(sim, GameState.season)
 
 
+## At rest on a phone the foot of the page never cuts a title (director, 2026-11-09, "peek with
+## fade"): a card there shows its whole title line clear of the fade, or starts under the edge.
+## Only the page as it opens is fitted: a player's own scroll is never moved. The page settles
+## over its first frames, so it is fitted again whenever its height changes.
+func _clear_titles(page: Control, sc: ScrollContainer) -> void:
+	if is_instance_valid(sc) and is_instance_valid(page):
+		sc.resized.connect(_fit_titles.bind(page, sc))
+		_fit_titles(page, sc)
+
+
+## Counts the fits, so only the latest one acts.
+var _title_fits := 0
+
+
+## Some frames after a layout: a card whose title the page's foot would cut goes under the edge.
+func _fit_titles(page: Control, sc: ScrollContainer) -> void:
+	_title_fits += 1
+	var fit := _title_fits
+	for wait in 3:
+		# The hub can leave the tree during a wait (a screen change).
+		if not is_inside_tree():
+			return
+		await get_tree().process_frame
+		if fit != _title_fits or not is_instance_valid(page) or not is_instance_valid(sc) or not sc.is_inside_tree():
+			return
+		if wait == 0:
+			for gap in page.find_children("EdgeGap", "", true, false):
+				gap.get_parent().remove_child(gap)
+				gap.free()
+	_under_the_edge(page, sc.get_global_rect().end.y - float(sc.scroll_vertical))
+
+
+## Puts a gap over the first card in `box` that the page's `edge` cuts through its title. True once
+## the edge is dealt with. Columns are walked into, so the gap falls between two cards. The poster
+## is a picture: its colours running under the fade say the week goes on.
+func _under_the_edge(box: Control, edge: float) -> bool:
+	var clear := edge - UiKit.SOFT_FOOT
+	for c: Node in box.get_children():
+		var card := c as Control
+		if card == null or not card.visible or card is MatchPoster:
+			continue
+		var at := card.get_global_rect()
+		if at.end.y <= clear:
+			continue
+		if at.position.y >= edge:
+			return true
+		if card is VBoxContainer:
+			if _under_the_edge(card, edge):
+				return true
+			continue
+		if _title_end(card) > clear:
+			var gap := UiKit.spacer(maxf(0.0, ceilf(edge - at.position.y) - float(box.get_theme_constant("separation"))))
+			gap.name = "EdgeGap"
+			box.add_child(gap)
+			box.move_child(gap, card.get_index())
+		return true
+	return false
+
+
+## Where a card's first line of words ends; a card without any never needs moving.
+func _title_end(card: Control) -> float:
+	if card is Label:
+		return card.get_global_rect().end.y
+	for n in card.find_children("*", "Control", true, false):
+		if (n is Label or n is RichTextLabel) and (n as Control).is_visible_in_tree():
+			return (n as Control).get_global_rect().end.y
+	return 0.0
+
+
 ## Everything else, one quiet row pinned under the page.
 func _footer(season: Season, with_sim := true) -> Control:
 	var buttons: Array = []
@@ -2786,15 +2877,6 @@ func _offers_said(open: Array) -> String:
 		return "Answer %d approaches for our coaches" % open.size()
 	var a: Dictionary = GameState.coach_approaches[open[0]]
 	return "Answer %s's approach for our %s" % [GameDB.club_name(str(a["club"])), CoachMarket._job_word(str(a["from_job"]))]
-
-
-## The same as a line, once the season is over and there is no list of jobs; null with none open.
-func _offers_line() -> Control:
-	var open := _offers_open()
-	if open.is_empty():
-		return null
-	return _ask_line("OffersLine", _offers_said(open), UiKit.club_ink(str(GameState.coach_approaches[open[0]]["club"]), UiKit.PANEL_ALT),
-			_open_offer_sheet.bind(open[0]))
 
 
 ## What came of the offers already answered, or null.
@@ -3140,8 +3222,10 @@ func _week_without_us(season: Season) -> Control:
 				_where(next), false, false, _board_rows(opp).slice(0, NEXT_ROWS)))
 		_said_on_poster = true
 		return v
-	var played := season.finals_week_matches().filter(func(m): return m["home"] != "" and m["away"] != "")
-	if season.is_season_over() or played.is_empty():
+	# A season that is over has no week of finals to show (its finals may keep nothing but that).
+	var played := [] if season.is_season_over() else season.finals_week_matches().filter(
+			func(m): return m["home"] != "" and m["away"] != "")
+	if played.is_empty():
 		v.free()
 		return null
 	v.add_child(UiKit.section_row("This week's finals", ""))

@@ -364,7 +364,8 @@ static func _clubs(walk: SceneTree, kind: String) -> void:
 
 static func _first(walk: SceneTree, kind: String) -> void:
 	_new_career(walk, kind if kind != "" else "open")
-	walk.gs.choose_real_club(walk.club)
+	# The Legacy start is 1990: a club of that season takes it.
+	walk.gs.choose_real_club("MEL" if kind.begins_with("legacy") else walk.club)
 	print("FIRST ", walk.gs.first_offseason)
 	await _open_draft(walk)
 
