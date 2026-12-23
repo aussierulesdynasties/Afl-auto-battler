@@ -79,6 +79,7 @@ static func line(text: String, ids: Dictionary, size: int, colour: Color) -> Ric
 	UiKit.set_font_size(r, size, "normal_font_size")
 	UiKit.set_font_size(r, size, "bold_font_size")
 	r.add_theme_color_override("default_color", colour)
+	r.add_theme_constant_override("line_separation", UiKit.LINE_AIR)
 	# One colour for the whole line, so its names are bold to read as taps
 	# (director, 2026-10-19: no underline).
 	r.text = markup(text, ids).replace("[url=", "[b][url=").replace("[/url]", "[/url][/b]")
@@ -322,9 +323,8 @@ const PROFILE_W := 56.0
 
 ## Adds a flat Profile button at the right edge of row that opens player id's profile.
 static func profile_tap(row: Button, id: String) -> Button:
-	var t := UiKit.btn("Profile", UiKit.FINE)
+	var t := UiKit.text_action("Profile", UiKit.FINE)
 	t.name = "Profile_" + id
-	t.flat = true
 	t.set_anchors_and_offsets_preset(Control.PRESET_RIGHT_WIDE)
 	t.offset_left = -PROFILE_W
 	t.offset_right = 0

@@ -10,6 +10,8 @@ extends Control
 const H_NARROW := 216.0
 ## The poster's height on a wide screen.
 const H_WIDE := 220.0
+## And in a low PC window, so more of the week's jobs show under it.
+const H_LOW := 164.0
 ## The match ball between the two clubs, where the "v" was (director,
 ## 2026-10-14: "Bigger, in real colours", then "footy is too big"): a real
 ## footy beside a jumper, about 1.4 times a drawn guernsey's width (the
@@ -17,6 +19,10 @@ const H_WIDE := 220.0
 const BALL_NARROW := 44.0
 ## The ball's size on a wide screen.
 const BALL_WIDE := 50.0
+## And in a low PC window.
+const BALL_LOW := 34.0
+## The clear edge round what is on the poster (px).
+const INSET := 14.0
 
 ## Your club.
 var _mine := ""
@@ -40,6 +46,8 @@ var _crest_other: Control
 var _names: Array[Label] = []
 ## The ball keeps at least this far from each guernsey, however narrow the phone.
 const BALL_CLEAR := 8.0
+## The share of the poster above the clubs' names, where only the guernseys are.
+const OPEN := 0.36
 ## How much of its box a guernsey fills across.
 const GUERNSEY_FILL := 0.6
 
@@ -47,25 +55,31 @@ static var _shadow_tex: GradientTexture2D
 
 
 ## `line` is the fixture line under the clubs ("Round 1 · Away · Optus
-## Stadium · Hot"). Your club sits on the left whoever is at home.
-func setup(my_club: String, opp: String, is_home: bool, line: String, narrow: bool) -> MatchPoster:
+## Stadium · Hot"). Your club sits on the left whoever is at home. `low`: a PC
+## window with little height.
+func setup(my_club: String, opp: String, is_home: bool, line: String, narrow: bool, low := false) -> MatchPoster:
 	_mine = my_club
 	_opp = opp
 	_home = is_home
 	_cols = [(GameDB.club_colours(my_club) as Array)[0], (GameDB.club_colours(opp) as Array)[0]]
 	name = "MatchPoster"
-	custom_minimum_size = Vector2(0, H_NARROW if narrow else H_WIDE)
+	low = low and not narrow
+	var least := H_NARROW if narrow else (H_LOW * UiKit.text_scale if low else H_WIDE)
+	custom_minimum_size = Vector2(0, least)
 	size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	clip_contents = true
-	add_child(ClubDuel.new().setup(my_club, opp))
+	add_child(ClubDuel.new().setup(my_club, opp, 0.55, OPEN))
 	var v := UiKit.vbox(UiKit.Space.CLOSE)
-	v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 14)
+	v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, int(INSET))
+	# A long ground's name wraps: the poster grows with it, so nothing on it is cut.
+	v.minimum_size_changed.connect(func():
+		custom_minimum_size.y = maxf(least, v.get_combined_minimum_size().y + INSET * 2.0))
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
 	add_child(v)
 	var row := UiKit.hbox(UiKit.Space.ROOM)
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	v.add_child(row)
-	var crest := 88.0 if narrow else 92.0
+	var crest := 88.0 if narrow else (60.0 if low else 92.0)
 	var mine := _side(my_club, crest, narrow)
 	_crest_box = mine.get_child(0)
 	row.add_child(mine)
@@ -77,7 +91,7 @@ func setup(my_club: String, opp: String, is_home: bool, line: String, narrow: bo
 	# The ball takes the "v"'s place and none of the names' room: the "v"
 	# keeps its slot, unseen, and the ball sits over it at the guernseys'
 	# height. Without the picture the "v" shows, as before.
-	_ball = UiArt.view("match_ball", BALL_NARROW if narrow else BALL_WIDE)
+	_ball = UiArt.view("match_ball", BALL_NARROW if narrow else (BALL_LOW if low else BALL_WIDE))
 	if _ball != null:
 		vs.self_modulate.a = 0.0
 		_ball.name = "MatchBall"

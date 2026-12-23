@@ -140,7 +140,7 @@ static func open(from: Node, words: Array) -> Control:
 	overlay.name = SHEET_NAME
 	UiKit.close_on_outside_tap(box)
 	var v: VBoxContainer = box["body"]
-	v.add_theme_constant_override("separation", UiKit.Space.CLOSE)
+	v.add_theme_constant_override("separation", UiKit.GAP)
 	var shown := 0
 	for w in words:
 		var e: Dictionary = all.get(str(w), {})
@@ -154,27 +154,18 @@ static func open(from: Node, words: Array) -> Control:
 			kind = str(rows[1])
 			lines = rows.slice(2)
 		if shown > 0:
-			v.add_child(UiKit.spacer(UiKit.GAP))
-		var t := UiKit.lbl(title, UiKit.H1 if words.size() == 1 else UiKit.NAME, UiKit.TEXT, true)
-		t.name = "WordTitle_%d" % shown
-		t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		v.add_child(t)
-		var k := UiKit.lbl(kind, UiKit.SMALL, UiKit.MUTED)
-		k.name = "WordKind_%d" % shown
-		v.add_child(k)
-		for i in lines.size():
-			if str(lines[i]).strip_edges() == "":
-				continue
-			var l := UiKit.lbl(str(lines[i]), UiKit.BODY if i == 0 else UiKit.SMALL, UiKit.TEXT if i == 0 else UiKit.MUTED)
-			l.name = "WordRule_%d_%d" % [shown, i]
-			l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			v.add_child(l)
+			v.add_child(UiKit.rule())
+		lines = lines.filter(func(s) -> bool: return str(s).strip_edges() != "")
+		var said := UiParts.meaning(v, title, kind, lines)
+		(said[0] as Label).name = "WordTitle_%d" % shown
+		(said[1] as Label).name = "WordKind_%d" % shown
+		for i in range(2, said.size()):
+			(said[i] as Label).name = "WordRule_%d_%d" % [shown, i - 2]
 		shown += 1
-	var close := UiKit.btn("Close", UiKit.NAME, true)
+	var close := UiKit.btn("Close", UiKit.NAME)
 	close.name = "WordClose"
-	close.custom_minimum_size = Vector2(0, 48)
 	close.pressed.connect(func() -> void: overlay.queue_free())
-	box["footer"].add_child(close)
+	UiParts.foot(box["footer"], null, [close], false)
 	return overlay
 
 

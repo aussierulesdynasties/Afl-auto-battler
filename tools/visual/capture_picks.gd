@@ -151,6 +151,13 @@ func _run() -> void:
 		await _frames(8)
 		var via: Control = ui.find_child("ViaPick", true, false)
 		if via != null:
+			# The line stands behind its row: a tap shows it.
+			var row: Node = via
+			while row != null and not str(row.name).begins_with("OrderRow_"):
+				row = row.get_parent()
+			if row != null:
+				(row as Button).emit_signal("pressed")
+				await _frames(6)
 			await _scroll_to(ui, via, 150)
 		await _shot(dir + "/picks_draft_order.png")
 		ui.call("_select_tab", "squad")

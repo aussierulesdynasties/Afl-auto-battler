@@ -52,6 +52,7 @@ func _run() -> void:
 	_t("_test_helper")
 	_t("_test_tinted_ink")
 	_t("_test_club_names")
+	_t("_test_wrapping_names")
 	_t("_test_red_club_players")
 	await _t("_test_match_screen")
 	print(Ran.line("Name colour", self))
@@ -165,6 +166,21 @@ func _test_club_names() -> void:
 	_check(whites.is_empty(), "Every club's name is in its strongest real colour, never white (%s)" % ", ".join(whites))
 	var ess: Color = load("res://scripts/ui/ClubLink.gd").colour("ESS")
 	_check(ess.s > 0.4 and (ess.h < 0.06 or ess.h > 0.92), "Essendon's name is red, not white (#%s)" % ess.to_html(false))
+
+
+## A name keeps to one line, except a club's of three words, which is wider than a narrow column
+## and would break inside a word. A surname on its own is a player's; standing after someone
+## else's first name it is that man's, and is left plain.
+func _test_wrapping_names() -> void:
+	var clubs: Dictionary = NI.from_clubs([])
+	_check(NI.markup("A trade with West Coast.", clubs).contains("West%sCoast" % NB), "A two-word name never splits over two lines")
+	_check(NI.markup("A trade with Greater Western Sydney.", clubs).contains("Greater Western Sydney"), "A club's name of three words may")
+	_check(NI.markup("Tom De Koning kicked two.", {"Tom De Koning": "STK"}).contains("Tom De Koning".replace(" ", NB)),
+			"A player's name of three words does not")
+	var men := {"Caleb Serong": "FRE", "Serong": "FRE", "Jai Serong": "HAW"}
+	_check(NI.markup("Serong kicked two.", men).contains("[color="), "A surname on its own is inked")
+	_check(NI.markup("Caleb Serong kicked two.", {"Serong": "HAW", "Jai Serong": "HAW", "Caleb Daniel": "NTH"}) == "",
+			"After another man's first name it is not his")
 
 
 ## A player at a red club wears its red, as its name does (row 174, director

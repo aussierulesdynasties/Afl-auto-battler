@@ -105,6 +105,13 @@ func _run() -> void:
 		await _frames(6)
 		draft.call("_select_tab", tab)
 		await _frames(10)
+		# How a pick was got stands behind its row: a tap shows it.
+		var row: Node = draft.find_child("CompPick", true, false) if tab == "order" else null
+		while row != null and not str(row.name).begins_with("OrderRow_"):
+			row = row.get_parent()
+		if row != null:
+			(row as Button).emit_signal("pressed")
+			await _frames(6)
 		await _to(draft, "CompPick" if tab == "order" else "MyPicks")
 		await _save("draft_" + tab)
 	for l in draft.find_children("*", "Label", true, false):

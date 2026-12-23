@@ -1,13 +1,11 @@
 extends Control
-## Your list: how the side stacks up, the best 23 on an oval, and every
+## Your list: how the side stacks up, the best 23 on the ground, and every
 ## player in one line each - who he is, whether he is available, how good.
 ## Tap a player for his profile: role, state, development, strengths,
 ## season and the attributes behind his rating.
 
 ## The page's column.
 var _root: VBoxContainer
-## Your squad as selected.
-var _squad: Squad = null
 ## The pane on show on a phone ("shape" or "list").
 var _pane := "shape"
 ## The open profile or captaincy sheet.
@@ -34,7 +32,6 @@ func _ready() -> void:
 	if GameState.my_club == "" or GameState.my_list.is_empty():
 		Router.replace("main")
 		return
-	_squad = GameState.my_squad()
 
 	# Your club's colour behind the page, as on the hub and match day
 	# (director, 2026-10-10: every screen in the gameday style).
@@ -103,7 +100,7 @@ func _build() -> void:
 
 
 ## A PC: the page in two stages, neither scrolling (director's pick B, 2026-11-26).
-## Best 23: the oval, how we stack up, captaincy and scouting. Full list: every
+## Best 23: the board, how we stack up, captaincy and scouting. Full list: every
 ## man ranked best first, down then across in three columns.
 func _pc_stages() -> void:
 	var tabs := UiKit.hbox(UiKit.Space.TIGHT)
@@ -120,17 +117,21 @@ func _pc_stages() -> void:
 	if _stage == "full":
 		_root.add_child(_full_stage())
 		return
-	var row := UiKit.hbox(UiKit.Space.APART)
+	var row := UiKit.hbox(UiKit.Space.GUTTER)
 	row.name = "BestStage"
 	row.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_root.add_child(row)
-	var oval := _shape_panel()
-	oval.size_flags_stretch_ratio = 1.9
-	row.add_child(oval)
+	# The board fills the height there is; where even its least is too tall (the largest
+	# text in a small window) it scrolls.
+	var sc := UiKit.scroll(_shape_panel())
+	sc.name = "BestScroll"
+	sc.size_flags_stretch_ratio = 1.9
+	row.add_child(sc)
 	row.add_child(_facts_column())
 
 
-## Beside the oval: how the side stacks up, a line each, the count, then captaincy and scouting.
+## Beside the board: how the side stacks up, a line each, the count, captaincy and
+## scouting, then, on a window with the height for them, the best of the men outside the 23.
 func _facts_column() -> Control:
 	var col := UiKit.vbox(UiKit.Space.ROOM)
 	col.name = "ListFacts"
@@ -141,7 +142,48 @@ func _facts_column() -> Control:
 	col.add_child(UiKit.lbl(_count_line(), UiKit.BODY, UiKit.TEXT))
 	col.add_child(_captaincy_link(false))
 	col.add_child(_scouting_link())
+	var out := _outside() if UiKit.view_height(self) >= 640.0 * UiKit.text_scale else []
+	if not out.is_empty():
+		var head := UiKit.section_row("Outside the 23", "")
+		head.name = "OutsideHead"
+		col.add_child(head)
+		var line := head.get_child(-1) as Control
+		line.add_theme_constant_override("separation", UiKit.Space.CLOSE)
+		for l in _number_labels():
+			line.add_child(l)
+		var rows := UiParts.FitRows.new()
+		rows.name = "OutsideRows"
+		for p in out:
+			rows.add_child(_compact_row(p))
+		# How many there was no room for: a way to the page that has them.
+		var more := UiKit.text_action("", UiKit.SECONDARY)
+		more.name = "OutsideMore"
+		more.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		more.pressed.connect(func():
+			_stage = "full"
+			_build())
+		rows.closing(more, func(n: int) -> void:
+			var said := "%d more in Full list ›" % n
+			if more.text != said:
+				more.text = said)
+		col.add_child(rows)
 	return col
+
+
+## Everyone on our list the Best 23 on the board leaves out, best first.
+func _outside() -> Array:
+	var ids := {}
+	for group: Array in GameState.current_side().values():
+		for id in group:
+			ids[str(id)] = true
+	var out: Array = GameState.my_list.filter(func(p): return not ids.has(str(p["id"])))
+	out.sort_custom(func(a, b): return int(Rating.ovr(a)) > int(Rating.ovr(b)))
+	return out
+
+
+## The most room the words for a line's place take; the longest ("The best in the
+## competition") goes on to a second line.
+const STAND_W := 138
 
 
 ## Where each line of the side stands in the league: its name, a bar (full for the best
@@ -149,6 +191,12 @@ func _facts_column() -> Control:
 func _stack_up() -> Control:
 	var v := UiKit.vbox(UiKit.Space.SLIM)
 	v.name = "LineStanding"
+	# The words' column is as wide as the longest of them, so the bars get the rest and
+	# still end in one place.
+	var wide := 0.0
+	for r in GameState.my_line_standing():
+		wide = maxf(wide, UiKit.FONT.get_string_size(str(r[1]).left(1).to_upper() + str(r[1]).substr(1),
+				HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.px(UiKit.BODY)).x + 1.0)
 	for r in GameState.my_line_standing():
 		var place := int(r[2])
 		var clubs := maxi(2, int(r[3]))
@@ -157,9 +205,10 @@ func _stack_up() -> Control:
 				float(clubs - place + 1) / float(clubs), UiKit.AUTO_COLOUR, 76.0)
 		(row.find_child("Name", true, false) as Label).add_theme_font_override("font", UiKit.BOLD)
 		var words := row.find_child("Value", true, false) as Label
-		words.remove_theme_font_override("font")
+		words.add_theme_font_override("font", UiKit.FONT)
 		words.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-		words.custom_minimum_size.x = float(UiKit.px(196 if place == 1 else 138))
+		words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		words.custom_minimum_size.x = minf(ceilf(wide), float(UiKit.px(STAND_W)))
 		v.add_child(row)
 	return v
 
@@ -171,27 +220,25 @@ func _captaincy_link(surnames: bool) -> Control:
 	return b
 
 
-## A link row whose second line is one line, cut at its end rather than wrapped.
+## A link row whose second line, a fact, reads at full strength and wraps rather than
+## cutting a name.
 func _link(title: String, detail: String, node_name: String) -> UiParts.RowButton:
 	var b := UiParts.link_row(title, detail)
 	b.name = node_name
-	b.tooltip_text = detail
-	var d := b.find_child("Detail", true, false) as Label
-	d.autowrap_mode = TextServer.AUTOWRAP_OFF
-	d.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	d.add_theme_color_override("font_color", UiKit.TEXT)
+	(b.find_child("Detail", true, false) as Label).add_theme_color_override("font_color", UiKit.TEXT)
 	return b
 
 
-## "30 senior  ·  7 rookie  ·  2 injured"; before the rookie list (1997) "37 on our list".
-func _count_line() -> String:
+## "30 senior  ·  7 rookie  ·  2 injured"; before the rookie list (1997), and where the
+## lists' own headings say the split (`split` off), "37 on our list".
+func _count_line(split := true) -> String:
 	var injured := 0
 	for p in GameState.my_list:
 		if int(p.get("injury_weeks", 0)) > 0:
 			injured += 1
 	# Before the rookie list (1997) a club has one list.
 	var count := "%d on our list" % GameState.my_list.size()
-	if RookieList.in_force() or RookieList.rookie_count(GameState.my_list) > 0:
+	if split and (RookieList.in_force() or RookieList.rookie_count(GameState.my_list) > 0):
 		count = "%d senior  ·  %d rookie" % [RookieList.senior_count(GameState.my_list),
 				RookieList.rookie_count(GameState.my_list)]
 	if injured > 0:
@@ -205,7 +252,7 @@ func _captains(surnames: bool) -> String:
 	for id in Captaincy.ids(GameState.captaincy_record(GameState.my_club)):
 		for q in GameState.my_list:
 			if str(q.get("id", "")) == str(id):
-				named.append(GameDB.player_surname(q) if surnames else GameDB.player_display_name(q))
+				named.append(GameDB.card_surname(q) if surnames else GameDB.player_display_name(q))
 	return ", ".join(named) if not named.is_empty() else "No captain named"
 
 
@@ -284,14 +331,22 @@ func _numbers_head() -> Control:
 	var push := Control.new()
 	push.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	hc.add_child(push)
+	for th in _number_labels():
+		hc.add_child(th)
+	return hc
+
+
+## "OVR" and "POT", each as wide as the figures under it (_compact_row).
+func _number_labels() -> Array[Label]:
+	var out: Array[Label] = []
 	for t in ["OVR", "POT"]:
 		var th := UiKit.line(t, UiKit.SMALL, UiKit.MUTED, true)
 		th.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		th.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
 		th.custom_minimum_size = Vector2(28, 0)
 		th.size_flags_vertical = Control.SIZE_SHRINK_END
-		hc.add_child(th)
-	return hc
+		out.append(th)
+	return out
 
 
 ## One man in one line of the Full list stage: guernsey, name, then what stops him
@@ -309,7 +364,7 @@ func _compact_row(p: Dictionary) -> Control:
 		row.add_theme_stylebox_override(state, UiKit.line_row(state == "hover" or state == "pressed"))
 	row.pressed.connect(_open_profile.bind(str(p["id"])))
 	UiKit.feel(row, "soft")
-	var h := UiKit.hbox(UiKit.Space.CLOSE)
+	var h := UiKit.hbox(UiKit.Space.CLOSE if roomy else UiKit.Space.THIN)
 	h.set_anchors_preset(Control.PRESET_FULL_RECT)
 	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(h)
@@ -358,21 +413,29 @@ func _info_bits(info: Control, p: Dictionary, fs: int) -> void:
 	if str(status[0]) != "":
 		l = UiKit.ellipsis(str(status[0]), fs, status[1], true)
 		l.name = "RowStatus"
+		# A cut always ends in "…": Godot drops it when under six letters stay,
+		# and "Conc" then reads as a word.
+		l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS_FORCE
 	else:
 		var who := PackedStringArray()
 		if RookieList.is_cat_b(p):
 			who.append("Cat B")
 		elif RookieList.is_rookie(p):
 			who.append("Rookie")
-		who.append(Roles.label(p))
+		var type := Roles.label(p)
+		var says := PackedStringArray()
+		if who.is_empty():
+			# With no room for his type, his line: "Defender" for "Small defender".
+			var line := type.get_slice(" ", type.get_slice_count(" ") - 1)
+			says.append(line.left(1).to_upper() + line.substr(1))
+		who.append(type)
 		if float(p.get("age", 0.0)) > 0.0:
 			who.append("%d" % int(p["age"]))
-		l = UiKit.ellipsis(" · ".join(who), fs, UiKit.MUTED)
+		for n in range(1, who.size() + 1):
+			says.append(" · ".join(who.slice(0, n)))
+		says.reverse()
+		l = UiKit.fit_line(says, fs, UiKit.MUTED)
 		l.name = "RowIdentity"
-	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	# A cut always ends in "…": Godot drops it when under six letters stay,
-	# and "Defe" then reads as a word.
-	l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS_FORCE
 	info.add_child(l)
 
 
@@ -402,44 +465,25 @@ func _build_pane() -> Control:
 		page.add_child(_stack_up())
 		return sc
 	page.name = "ListPage"
-	page.add_child(UiKit.lbl(_count_line(), UiKit.BODY, UiKit.TEXT))
+	page.add_child(UiKit.lbl(_count_line(false), UiKit.BODY, UiKit.TEXT, true))
 	page.add_child(_full_list_panel())
 	return sc
 
 
-## The Best 23: on a phone the team board, straight on the page, otherwise the oval in
-## its panel.
-func _shape_panel() -> Control:
-	if _narrow():
-		# A phone gets the selection board itself, read-only (guide §4.3: one
-		# board grammar, names readable on the tokens), not a postage-stamp oval.
-		var board := TeamBuilder.new()
-		board.name = "Best22Board"
-		board.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		board.setup(GameState.current_side(), false, [], true)
-		board.inspect.connect(_open_profile)
-		return board
-	var left := UiKit.panel(UiKit.PANEL, UiKit.Space.PAD)
-	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	left.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	left.custom_minimum_size = Vector2(0, 220)
-	var lv := UiKit.vbox(UiKit.Space.SNUG)
-	lv.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	left.add_child(lv)
-	var shape_note := UiKit.lbl("Six defenders, six midfielders with the ruck, six forwards and five on the bench. Click a guernsey for his profile.",
-			UiKit.SECONDARY, UiKit.MUTED)
-	shape_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	lv.add_child(shape_note)
-	var oval := FormationView.new()
-	oval.name = "Best22Oval"
-	oval.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	oval.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	oval.custom_minimum_size = Vector2(0, 180)
-	# At 960 the oval shows numbers only (director's pick B, 2026-11-26): names can't be read there.
-	oval.names_shown = UiKit.view_height(self) >= 640.0
-	oval.setup(_squad.ground, _squad.bench, GameState.my_club, not GameState.my_selection().is_empty())
-	lv.add_child(oval)
-	return left
+## The Best 23 on the selection board, only to look at: every name on his card, on a phone
+## (guide §4.3: one board grammar) and on a PC, where the ground runs across with the
+## interchange under it and takes the height the window has. A tap opens his profile.
+func _shape_panel() -> TeamBuilder:
+	var board := TeamBuilder.new()
+	board.name = "Best22Board"
+	board.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	board.inspect.connect(_open_profile)
+	if not _narrow():
+		board.field_only = true
+		board.stacked = true
+		board.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	board.setup(GameState.current_side(), not _narrow(), [], true)
+	return board
 
 
 ## The full list: the senior list, the rookie list and Category B rookies, by role, each

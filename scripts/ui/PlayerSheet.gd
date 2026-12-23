@@ -13,6 +13,13 @@ const OPINION_RULE := "%s's opinion of you sets how much a talk lifts him.\nUnde
 ## The attribute rows on his card (Attributes.CARD_ROWS).
 const ATTR_ROWS := Attributes.CARD_ROWS
 
+## How wide the sheet is on a phone, and on a wide screen, where he stands in two columns.
+const SHEET_W := [560.0, 1040.0]
+## The view width a wide sheet needs.
+const WIDE := 900.0
+## The attribute groups in each of a wide sheet's three columns of ratings.
+const WIDE_GROUPS := [[0, 2], [1], [3]]
+
 
 ## Opens the sheet over `host` and returns its overlay (the host keeps it to
 ## close on Back). `on_close` runs when Close is pressed. `actions` are what the
@@ -23,50 +30,56 @@ const ATTR_ROWS := Attributes.CARD_ROWS
 ## leaving him out would cost).
 static func open(host: Control, p: Dictionary, on_close: Callable = Callable(),
 		actions: Array = [], lead: Control = null) -> Control:
-	var box := UiKit.modal_box(host, 560.0, 0.0)
+	var wide := UiKit.view_width(host) >= WIDE
+	var box := UiKit.modal_box(host, SHEET_W[1 if wide else 0], 0.0)
 	var overlay: Control = box["overlay"]
 	overlay.name = "PlayerProfile"
 	UiKit.close_on_outside_tap(box, on_close)
 	var v: VBoxContainer = box["body"]
-	var nickname_row := profile_body(v, p, host)
+	var nickname_row: Control = null
+	if wide:
+		_wide_body(v, p, host)
+	else:
+		nickname_row = profile_body(v, p, host)
 	if lead != null:
 		# Under how he is now: his availability, and his load and readiness when shown.
 		var after: Node = null
 		for n in ["ProfileReadiness", "ProfileState"]:
-			after = v.find_child(n, false, false)
+			after = v.find_child(n, true, false)
 			if after != null:
 				break
-		v.add_child(lead)
-		if after != null:
-			v.move_child(lead, after.get_index() + 1)
+		if after == null:
+			v.add_child(lead)
+		else:
+			after.get_parent().add_child(lead)
+			after.get_parent().move_child(lead, after.get_index() + 1)
 	if nickname_row != null:
 		v.add_child(UiKit.spacer(UiKit.Space.ROOM))
 		v.add_child(nickname_row)
 		v.add_child(UiKit.spacer(UiKit.Space.LOOSE))   # clear of Close
 
 	# What the host offers sits in its own block under a rule, so a line about the
-	# action is never read as the end of the scrolled sheet above it.
-	if not actions.is_empty():
-		box["footer"].add_child(UiKit.rule())
-	for a in actions:
-		var action: Dictionary = a
-		var detail := UiKit.lbl(str(action.get("detail", "")), UiKit.SMALL, UiKit.TEXT)
-		detail.name = "Detail_" + str(action.get("name", ""))
-		detail.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		box["footer"].add_child(detail)
-		var act := UiKit.btn(str(action.get("label", "")), UiKit.BODY)
-		act.name = str(action.get("name", "Action"))
-		act.custom_minimum_size = Vector2(0, 48)
-		act.disabled = bool(action.get("disabled", false))
-		act.pressed.connect(action["run"])
-		box["footer"].add_child(act)
+	# action is never read as the end of the scrolled sheet above it. The last of them
+	# shares its row with Close.
 	var close := UiKit.btn("Close", UiKit.NAME, true)
-	close.custom_minimum_size = Vector2(0, 48)
+	close.name = "ProfileClose"
 	close.pressed.connect(func():
 		overlay.queue_free()
 		if on_close.is_valid():
 			on_close.call())
-	box["footer"].add_child(close)
+	if actions.is_empty():
+		UiParts.foot(box["footer"], null, [close], wide)
+		return overlay
+	box["footer"].add_child(UiKit.rule())
+	for i in range(actions.size()):
+		var action: Dictionary = actions[i]
+		var detail := UiKit.lbl(str(action.get("detail", "")), UiKit.SECONDARY, UiKit.TEXT)
+		detail.name = "Detail_" + str(action.get("name", ""))
+		var act := UiKit.btn(str(action.get("label", "")), UiKit.BODY)
+		act.name = str(action.get("name", "Action"))
+		act.disabled = bool(action.get("disabled", false))
+		act.pressed.connect(action["run"])
+		UiParts.foot(box["footer"], detail, [act, close] if i == actions.size() - 1 else [act], wide)
 	return overlay
 
 
@@ -77,11 +90,37 @@ static func open(host: Control, p: Dictionary, on_close: Callable = Callable(),
 ## 2026-11-24: "put the player's profile on the right"). Returns the row to
 ## add a first nickname (the sheet sets it at its foot), or null.
 static func profile_body(v: VBoxContainer, p: Dictionary, host: Control) -> Control:
+	_who(v, p)
+	var nickname_row := _record(v, p, host)
+	_ratings(v, p, host)
+	return nickname_row
+
+
+## The profile on a wide sheet: who he is, how he is now and what he is best at, beside
+## what he has done and his life at the club, then every rating across the foot of it.
+static func _wide_body(v: VBoxContainer, p: Dictionary, host: Control) -> void:
+	var cols := UiKit.hbox(UiKit.Space.BROAD)
+	cols.name = "ProfileColumns"
+	v.add_child(cols)
+	var halves: Array[VBoxContainer] = []
+	for nm in ["ProfileNow", "ProfileRecord"]:
+		var c := UiKit.vbox(UiKit.GAP)
+		c.name = nm
+		c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		cols.add_child(c)
+		halves.append(c)
+	_who(halves[0], p)
+	var nickname_row := _record(halves[1], p, host)
+	if nickname_row != null:
+		halves[1].add_child(nickname_row)
+	_ratings(v, p, host, WIDE_GROUPS)
+
+
+## Who he is, how he is now and what he is picked for: his top attributes and his DNA.
+static func _who(v: VBoxContainer, p: Dictionary) -> void:
 	var his_club := str(p.get("club", ""))
-	var rival := is_rival(p)
-	var mine := not GameState.list_player(str(p.get("id", ""))).is_empty()
 	v.add_child(_head(p, his_club))
-	_now(v, p, rival, mine)
+	_now(v, p, is_rival(p), not GameState.list_player(str(p.get("id", ""))).is_empty())
 
 	# What he is picked for.
 	v.add_child(UiKit.spacer(UiKit.Space.TIGHT))
@@ -99,11 +138,12 @@ static func profile_body(v: VBoxContainer, p: Dictionary, host: Control) -> Cont
 		TraitLink.tappable(tl, str(t))
 		v.add_child(tl)
 
+
+## What he has done and his life at the club. Returns _off_field's row, or null.
+static func _record(v: VBoxContainer, p: Dictionary, host: Control) -> Control:
 	_season(v, p)
-	_career(v, p, mine, his_club)
-	var nickname_row := _off_field(v, p, host)
-	_ratings(v, p, host)
-	return nickname_row
+	_career(v, p, not GameState.list_player(str(p.get("id", ""))).is_empty(), str(p.get("club", "")))
+	return _off_field(v, p, host)
 
 
 ## Who he is and how good: his number, name, type and club, his rating and potential on
@@ -113,16 +153,18 @@ static func _head(p: Dictionary, his_club: String) -> Control:
 	var type := Roles.label(p)
 	var dev := UiKit.lbl(GameState.development_state(p), UiKit.BODY, UiKit.TEXT, true)
 	dev.name = "ProfileDevelopment"
-	# The line under names the line he plays in, unless the type above already says it
-	# ("Forward", "Key forward").
+	var by_line := line_ratings_text(p)
+	var body := PackedStringArray()
+	if float(p.get("age", 0.0)) > 0.0:
+		body.append("%d years old" % int(p["age"]))
+	if float(p.get("height_cm", 0.0)) > 0.0:
+		body.append("%d cm" % int(p["height_cm"]))
+	# The line he plays in, unless the type above already says it ("Forward", "Key
+	# forward") or his rating in each line does, then his armband.
 	var who := PackedStringArray()
 	var line_name := str(UiKit.ROLE_LABEL.get(str(p["role"]), str(p["role"])))
-	if type == "" or not type.to_lower().contains(line_name.to_lower()):
+	if by_line == "" and (type == "" or not type.to_lower().contains(line_name.to_lower())):
 		who.append(line_name)
-	if float(p.get("age", 0.0)) > 0.0:
-		who.append("%d years old" % int(p["age"]))
-	if float(p.get("height_cm", 0.0)) > 0.0:
-		who.append("%d cm" % int(p["height_cm"]))
 	# His armband now (every club's record); a leader traded away since the
 	# 2026 record still reads with the club that named him, in the first season.
 	var role := GameState.captaincy_word(p)
@@ -130,16 +172,20 @@ static func _head(p: Dictionary, his_club: String) -> Control:
 		role = Leadership.role_line(p, GameState.season_year, func(code): return GameDB.club_short(code))
 	if role != "":
 		who.append(role)
-	var facts := UiKit.lbl(" · ".join(who), UiKit.SECONDARY, UiKit.TEXT)
-	facts.name = "ProfileFacts"
-	var head := UiParts.player_head(p, his_club, type, str(GameState.pot_view(p)["text"]), [dev, facts])
+	var lines := [dev]
+	# Each on a line of its own, so no line ends on a dot with nothing after it.
+	for one in [["ProfileFacts", body], ["ProfileRole", who]]:
+		if not (one[1] as PackedStringArray).is_empty():
+			var l := UiKit.lbl(" · ".join(one[1]), UiKit.SECONDARY, UiKit.TEXT)
+			l.name = str(one[0])
+			lines.append(l)
 	# His rating in each line he plays, when they differ (director 2026-11-28,
 	# decision 3: "show secondary line OVR on the card"); the headline is the best.
-	var by_line := line_ratings_text(p)
 	if by_line != "":
 		var bl := UiKit.lbl(by_line, UiKit.SECONDARY, UiKit.TEXT)
 		bl.name = "ProfileLines"
-		head.find_child("HeadLines", true, false).add_child(bl)
+		lines.append(bl)
+	var head := UiParts.player_head(p, his_club, type, str(GameState.pot_view(p)["text"]), lines)
 	# His club, a tap to its page (rulings no. 113).
 	if his_club != "" and GameDB.clubs.has(his_club):
 		var ink := (head.find_child("ProfileName", true, false) as Label).get_theme_color("font_color")
@@ -167,15 +213,22 @@ static func _now(v: VBoxContainer, p: Dictionary, rival: bool, mine: bool) -> vo
 		state.append("Rested this week.")
 	else:
 		state.append("Available.")
-	if not rival:
-		state.append("Mood: %s." % ClubLife.mood(ClubLife.morale(p)).to_lower())
-		if ClubLife.mood_effect(ClubLife.morale(p)) != "":
-			state.append(ClubLife.mood_effect(ClubLife.morale(p)))
-	# One fact a line (style guide 5.1): his availability, then his mood.
-	var sl := UiKit.lbl("\n".join(state), UiKit.BODY, UiKit.BAD if weeks > 0 else UiKit.TEXT, weeks > 0)
+	var sl := UiKit.lbl("\n".join(state), UiKit.BODY, UiKit.BAD if weeks > 0 else UiKit.TEXT, true)
 	sl.name = "ProfileState"
 	sl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v.add_child(sl)
+	# His mood in a word when his morale has no row of its own below, and what it does.
+	var mood := PackedStringArray()
+	if not rival:
+		if not mine:
+			mood.append("Mood: %s." % ClubLife.mood(ClubLife.morale(p)).to_lower())
+		if ClubLife.mood_effect(ClubLife.morale(p)) != "":
+			mood.append(ClubLife.mood_effect(ClubLife.morale(p)))
+	if not mood.is_empty():
+		var ml := UiKit.lbl(" ".join(mood), UiKit.BODY, UiKit.TEXT)
+		ml.name = "ProfileMood"
+		ml.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		v.add_child(ml)
 	# His concussions once they matter (MedicalPanel): any club's player, a fact,
 	# with the panel's odds read from its one constant.
 	var head := MedicalPanel.warning(GameState.concussions_in_window(p))
@@ -335,8 +388,9 @@ static func _off_field(v: VBoxContainer, p: Dictionary, host: Control) -> Contro
 	return later
 
 
-## The attributes behind the rating: the deepest layer, last.
-static func _ratings(v: VBoxContainer, p: Dictionary, host: Control) -> void:
+## The attributes behind the rating: the deepest layer, last. `across` stands their
+## groups in columns (attr_groups), the notes under the last of them.
+static func _ratings(v: VBoxContainer, p: Dictionary, host: Control, across: Array = []) -> void:
 	if not (p.get("attr") is Dictionary) or (p["attr"] as Dictionary).is_empty():
 		return
 	v.add_child(UiKit.spacer(UiKit.Space.CLOSE))
@@ -344,11 +398,14 @@ static func _ratings(v: VBoxContainer, p: Dictionary, host: Control) -> void:
 	# His own rating with his DNA's boost beside it (director 17 Dec 2026,
 	# "Let it run past 99": the boost counts inside a match only).
 	var boosts := BrainRules.dna_rating_boosts(p)
-	var lead := attr_bar("leadership", "Leadership", float(Leadership.of(p)), {}, not boosts.is_empty())
+	var lead := attr_bar("leadership", "Leadership", float(Leadership.of(p)), {}, not boosts.is_empty(),
+			_column_room(host, across.size()))
 	lead.name = "ProfileLeadership"
-	var groups := attr_groups(host, p["attr"], [lead], boosts)
+	var groups := attr_groups(host, p["attr"], [lead], boosts, across)
 	groups.name = "ProfileAttributes"
 	v.add_child(groups)
+	if not across.is_empty():
+		v = groups.get_child(groups.get_child_count() - 1)
 	v.add_child(UiKit.spacer(UiKit.Space.TIGHT))
 	var lead_note := UiKit.lbl(Leadership.basis_text(), UiKit.SECONDARY, UiKit.MUTED)
 	lead_note.name = "ProfileLeadershipNote"
@@ -362,6 +419,15 @@ static func _ratings(v: VBoxContainer, p: Dictionary, host: Control) -> void:
 		v.add_child(bn)
 
 
+## How wide each of a wide sheet's `columns` of ratings stands (INF for a card with none).
+static func _column_room(host: Control, columns: int) -> float:
+	if columns == 0:
+		return INF
+	var sheet := minf(SHEET_W[1], UiKit.view_width(host) - UiKit.Space.PAD * 2.0)
+	var inside := sheet - UiKit.Space.COLUMN * 2.0 - UiKit.SCROLL_RAIL
+	return (inside - UiKit.Space.BROAD * (columns - 1)) / columns
+
+
 ## His attributes in their four groups (Attributes.GROUPS), each under its own
 ## small heading: one column on a phone, two from 520 px. A Speed judged from
 ## his game reads as plain Speed (director 18 Dec 2026: "remove (est.) from the
@@ -369,29 +435,40 @@ static func _ratings(v: VBoxContainer, p: Dictionary, host: Control) -> void:
 ## `extra` rows (Leadership) close the last group. `boosts`
 ## (BrainRules.dna_rating_boosts) puts his DNA's boost beside each rating it
 ## lifts. The profile sheet and the draft detail share it, so every card reads
-## the same.
-static func attr_groups(host: Control, attr: Dictionary, extra: Array = [], boosts: Dictionary = {}) -> VBoxContainer:
-	var box := UiKit.vbox(UiKit.Space.THIN)
+## the same. `across` stands the groups side by side instead, each entry the groups
+## of one column.
+static func attr_groups(host: Control, attr: Dictionary, extra: Array = [], boosts: Dictionary = {},
+		across: Array = []) -> BoxContainer:
+	var page: BoxContainer = UiKit.vbox(UiKit.Space.THIN) if across.is_empty() else UiKit.hbox(UiKit.Space.BROAD)
+	var column_of := {}
+	for c in range(across.size()):
+		var col := UiKit.vbox(UiKit.Space.THIN)
+		col.name = "AttrColumn_%d" % c
+		col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		page.add_child(col)
+		for gi in across[c]:
+			column_of[int(gi)] = col
 	for gi in Attributes.GROUPS.size():
 		var g: Array = Attributes.GROUPS[gi]
-		if gi > 0:
+		var box: BoxContainer = column_of.get(gi, page)
+		if box.get_child_count() > 0:
 			box.add_child(UiKit.spacer(UiKit.GAP))
 		var head := UiKit.subhead(str(g[0]))
 		head.name = "AttrGroup_%d" % gi
 		box.add_child(head)
 		var grid := GridContainer.new()
 		grid.name = "AttrGrid_%d" % gi
-		grid.columns = 1 if UiKit.view_width(host) < 520.0 else 2
+		grid.columns = 1 if not across.is_empty() or UiKit.view_width(host) < 520.0 else 2
 		grid.add_theme_constant_override("h_separation", UiKit.Space.GUTTER)
 		grid.add_theme_constant_override("v_separation", 0)
 		box.add_child(grid)
 		for key in g[1]:
 			grid.add_child(attr_bar(str(key), Attributes.label(str(key)), float(attr.get(key, 0.0)),
-					boosts.get(key, {}), not boosts.is_empty()))
+					boosts.get(key, {}), not boosts.is_empty(), _column_room(host, across.size())))
 		if gi == Attributes.GROUPS.size() - 1:
 			for row in extra:
 				grid.add_child(row)
-	return box
+	return page
 
 
 ## Top attributes and the Needs work line: his
@@ -434,7 +511,7 @@ static func top_attributes_block(v: VBoxContainer, p: Dictionary, hidden: bool, 
 
 
 ## The room every attribute's name gets beside its bar ("Uncontested marking").
-const ATTR_W := 148.0
+const ATTR_W := 138.0
 
 
 ## The same three on a compact card (Team builder, Training, Off-season;
@@ -559,9 +636,12 @@ static func _only_club(p: Dictionary, code: String) -> bool:
 ## A rating's row: its label, a bar filled to value out of 99 in attr_colour, and the number.
 ## `boost` (one row of BrainRules.dna_rating_boosts) adds "+N" after the
 ## rating; `reserve` keeps that column on a row without one, so every bar on a
-## card with any boost stays in line.
-static func attr_bar(key: String, label: String, value: float, boost: Dictionary = {}, reserve := false) -> Control:
-	var h := UiParts.bar_row(label, str(int(round(value))), value / 99.0, attr_colour(value), ATTR_W)
+## card with any boost stays in line. `room` is how wide the row will be, when that is known.
+static func attr_bar(key: String, label: String, value: float, boost: Dictionary = {}, reserve := false,
+		room := INF) -> Control:
+	if reserve:
+		room -= UiKit.px(28) + UiKit.Space.ROOM
+	var h := UiParts.bar_row(label, str(int(round(value))), value / 99.0, attr_colour(value), ATTR_W, UiKit.BODY, room)
 	h.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	# His DNA's boost on this rating, in that DNA's tier ink (his DNA list above
 	# says how each plays).
@@ -640,7 +720,7 @@ static func _trust(v: VBoxContainer, p: Dictionary) -> void:
 	var want := RelationsView.ambition(GameState, p) if mine else {}
 	if not mine and temps.is_empty() and ties.is_empty():
 		return
-	var block := UiKit.vbox(UiKit.Space.TIGHT)
+	var block := UiKit.vbox(UiKit.GAP)
 	block.name = "ProfileRelations"
 	v.add_child(UiKit.spacer(UiKit.Space.TIGHT))
 	v.add_child(block)
@@ -726,11 +806,18 @@ static func _opinion(block: VBoxContainer, p: Dictionary, temps: Array) -> void:
 	why.custom_minimum_size = Vector2(72, 48)
 	row.add_child(why)
 	block.add_child(row)
-	var list := UiKit.vbox(UiKit.Space.TIGHT)
+	# How much of 100, with a line where he starts to think of leaving.
+	var bar := UiKit.meter(float(o["shown"]) / 100.0, UiKit.BAD if int(o["shown"]) < Contracts.REFUSE_BELOW
+			else UiKit.label_ink(), 9.0, float(Contracts.REFUSE_BELOW) / 100.0)
+	bar.name = "TrustMeter"
+	block.add_child(bar)
+	# The breakdown: the rule in three points, then each list under its own heading.
+	var list := UiKit.vbox(UiKit.Space.OPEN)
 	list.name = "TrustReasons"
 	list.visible = false
-	var rule := UiKit.lbl(OPINION_RULE % [name, Contracts.REFUSE_BELOW, Contracts.REFUSE_PER_POINT], UiKit.SMALL, UiKit.MUTED)
-	rule.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	var rule := UiKit.vbox(UiKit.Space.THIN)
+	for said in (OPINION_RULE % [name, Contracts.REFUSE_BELOW, Contracts.REFUSE_PER_POINT]).split("\n"):
+		rule.add_child(UiParts.point(UiKit.lbl(said, UiKit.BODY, UiKit.TEXT)))
 	list.add_child(rule)
 	# Scars (a mark that never fades) are set apart from what fades: bold, and
 	# listed with what he remembers.
@@ -739,22 +826,48 @@ static func _opinion(block: VBoxContainer, p: Dictionary, temps: Array) -> void:
 	_lines(list, "OpinionScars", "Scars: these never fade", o["marks"].filter(func(m): return int(m["weeks"]) < 0)
 			.map(func(m): return str(m["text"])), true)
 	_lines(list, "OpinionMemory", "He remembers", o["reasons"])
-	var weighs := []
-	for t in temps:
-		for r in (t["reactions"] as Array):
-			weighs.append(str(r))
-	_lines(list, "TemperamentReactions", "How he takes your calls", weighs)
+	if not temps.is_empty():
+		_weighs(list, p)
 	block.add_child(list)
 	why.pressed.connect(func():
 		list.visible = not list.visible
 		why.text = "Hide" if list.visible else "Why")
 
 
+## How his temperament weighs what happens to him, a row each: what it is, a bar to the
+## right for more and to the left for less, and how much more or less it counts with him,
+## under the temperament that does it.
+static func _weighs(list: VBoxContainer, p: Dictionary) -> void:
+	var reactions := Temperament.reactions(p)
+	if reactions.is_empty():
+		return
+	var box := UiKit.vbox(UiKit.Space.CLOSE)
+	box.name = "TemperamentReactions"
+	box.add_child(UiKit.subhead("How he takes your calls"))
+	var said := ""
+	for r in reactions:
+		if str(r["label"]) != said:
+			said = str(r["label"])
+			box.add_child(UiKit.lbl(said, UiKit.SECONDARY, UiKit.TEXT, true))
+		var row := UiKit.hbox(UiKit.GAP)
+		row.name = "Weighs_" + str(r["lever"])
+		var words := Temperament.reaction_parts(str(r["lever"]), float(r["mult"]))
+		var what := UiKit.lbl(str(words[0]), UiKit.SECONDARY, UiKit.TEXT)
+		what.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(what)
+		row.add_child(UiParts.Swing.new(float(r["mult"])))
+		var much := UiKit.line(str(words[1]), UiKit.SECONDARY, UiKit.TEXT, true)
+		much.custom_minimum_size.x = float(UiKit.px(104))
+		row.add_child(much)
+		box.add_child(row)
+	list.add_child(box)
+
+
 ## A small heading and its lines, into `list`; nothing when there are none.
 static func _lines(list: VBoxContainer, node_name: String, head: String, lines: Array, bold := false) -> void:
 	if lines.is_empty():
 		return
-	var box := UiKit.vbox(UiKit.Space.SLIM)
+	var box := UiKit.vbox(UiKit.Space.TIGHT)
 	box.name = node_name
 	box.add_child(UiKit.subhead(head))
 	for t in lines:
@@ -787,11 +900,9 @@ static func _identity(v: VBoxContainer, p: Dictionary) -> Control:
 		edit.name = "NicknameEdit"
 		edit.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		if nick == "":
-			# No nickname yet: a full-width outline button at the foot, not a chip.
+			# No nickname yet: a button across the foot, not a chip.
 			edit.custom_minimum_size = Vector2(0, 48)
 			edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			for st in ["normal", "hover", "pressed", "hover_pressed"]:
-				edit.add_theme_stylebox_override(st, UiKit.style(Color.TRANSPARENT, UiKit.GAP, UiKit.RADIUS, UiKit.MUTED))
 		var field := UiKit.search_field(nick, "Nickname, or leave it blank")
 		field.name = "NicknameField"
 		field.max_length = GameState.NICKNAME_MAX
@@ -843,12 +954,12 @@ static func _identity(v: VBoxContainer, p: Dictionary) -> Control:
 	# else "Not recorded" - never a guess.
 	var fav := FictionalIdentity.favourite_club(p)
 	if fav != "":
-		var fl := UiKit.lbl("Favourite club: %s" % GameDB.club_short(fav), UiKit.SMALL, UiKit.MUTED)
+		var fl := UiKit.lbl("Favourite club: %s" % GameDB.club_short(fav), UiKit.SMALL, UiKit.TEXT)
 		fl.name = "ProfileFavouriteClub"
 		v.add_child(fl)
 	var what := FictionalIdentity.interest(p)
 	if what != "":
-		var il := UiKit.lbl("Outside footy: %s." % what, UiKit.SMALL, UiKit.MUTED)
+		var il := UiKit.lbl("Outside footy: %s." % what, UiKit.SMALL, UiKit.TEXT)
 		il.name = "ProfileInterest"
 		il.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		v.add_child(il)

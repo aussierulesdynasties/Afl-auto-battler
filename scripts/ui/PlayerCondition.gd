@@ -161,7 +161,8 @@ static func _bar(fill: float, colour: Color) -> Control:
 
 
 ## The player sheet's block: a row each, the word, a bar, the number, and
-## what it means in words. Your own players only.
+## what it means in words; one with no number yet says so in words alone. Your own
+## players only.
 static func sheet_block(p: Dictionary, form_log: Dictionary, reserves_log: Dictionary) -> VBoxContainer:
 	var c := read(p, form_log, reserves_log)
 	var id := str(p.get("id", ""))
@@ -173,13 +174,17 @@ static func sheet_block(p: Dictionary, form_log: Dictionary, reserves_log: Dicti
 		w.custom_minimum_size.x = float(UiKit.px(66))
 		w.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		row.add_child(w)
+		row.custom_minimum_size.y = float(UiKit.px(26))
 		var val := int(c[k]["value"])
 		var bar := UiKit.meter(float(c[k]["fill"]), c[k]["colour"])
+		bar.name = "Meter"
 		bar.custom_minimum_size.x = 72
 		bar.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		bar.visible = val >= 0
 		row.add_child(bar)
 		var n := UiKit.figure(str(val) if val >= 0 else "-", UiKit.H2, c[k]["colour"])
 		n.name = "Sheet%s_%s" % [WORDS[k], id]
+		n.visible = val >= 0
 		n.custom_minimum_size.x = float(UiKit.px(36))
 		n.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		n.size_flags_vertical = Control.SIZE_SHRINK_CENTER

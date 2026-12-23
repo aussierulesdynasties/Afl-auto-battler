@@ -3,7 +3,7 @@ extends Control
 ## Training. Every listed player is here. XP is personal and earned every
 ## game; each player's training plan spends it automatically after the game.
 
-## Each position's word in a stat row's warning ("Does little for a ruck in a match").
+## Each position's word on the card of stats that "Does little for a ruck in a match".
 const ROLE_NOUN := {"RUCK": "ruck", "MID": "midfielder", "DEF": "defender", "FWD": "forward"}
 ## The position tabs in order, as [key, label]. Only the key is read: each
 ## tab's word comes from GRID_TAB_NAMES.
@@ -31,6 +31,10 @@ var _advanced := false
 var _focus_choice := ""
 ## The line shown after a stat focus is locked in.
 var _focus_notice := ""
+## How far the PC panel had to shorten the focus cards to hold them all (_shorten_plans; 0: not
+## at all), and whose cards those were.
+var _plans_step := 0
+var _plans_for := ""
 ## Whether the screen is wide enough for the PC layout, set on each build.
 var _wide := false
 ## Long-press one player to enter group selection. Once active, ordinary
@@ -76,16 +80,26 @@ var _scroll_to_learn := false
 ## The least a row is tall; the rows share out whatever height the box has over that,
 ## up to PC_ROW_MAX.
 const PC_ROW_H := 23.0
+## A PC row easy to point at, 44 px on a 1080p screen: the list goes four across to get it.
+const PC_ROW_EASY := 29.5
 ## The most a PC row is tall.
 const PC_ROW_MAX := 34.0
 ## The gap between a PC list's rows.
 const PC_ROW_SEP := 3.0
 ## A PC row's height at the last fill.
 var _pc_row_h := PC_ROW_H
+
+
+## The least a PC row is tall at this text size.
+func _pc_least() -> float:
+	return roundf(PC_ROW_H * UiKit.text_scale)
+
+
 ## The most men across a band before the list would need a scroll.
 const PC_BAND_MAX := 6
-## A choice on a PC: a click target, not a thumb's.
+## A choice on a PC: a click target, not a thumb's; less in a short window.
 const PC_CHOICE_H := 40.0
+const PC_CHOICE_SHORT_H := 36.0
 ## The narrowest list column that still shows a man's position beside his name.
 const PC_POS_MIN_W := 200.0
 ## The narrowest list column that also shows where he stands (injured, omitted...).
@@ -102,6 +116,8 @@ var _pc_area_w := 0.0
 var _pc_area_h := 0.0
 ## The PC list's grid, null on a phone.
 var _pc_grid: GridContainer = null
+## How deep the news band last stood, for the group's bar that takes its place.
+var _band_h := 0.0
 ## Whether the PC list sits beside the player rather than on its own.
 var _pc_compact := false
 ## Stats beside the list open his full page (the panel has no room for every stat).
@@ -132,6 +148,7 @@ func _ready() -> void:
 	margin.add_child(_root)
 	get_viewport().size_changed.connect(func():
 		if is_inside_tree() and not UiKit.keyboard_resize(self, _built_width):
+			_plans_step = 0
 			_build())
 	_build()
 	if open_player_id != "":
@@ -245,6 +262,7 @@ func _build() -> void:
 	var pc := _pc_mode()
 	if pc != "":
 		_build_pc(pc)
+		UiKit.restore_scroll(_detail_scroll, detail_y)
 		return
 	if _paged():
 		# Training grid on a phone: the news, the tabs and the cards are one
@@ -254,7 +272,6 @@ func _build() -> void:
 		page.add_child(_list_panel())
 		_list_scroll = UiKit.scroll(page)
 		_list_scroll.name = "ListScroll"
-		_list_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
 		_root.add_child(_list_scroll)
 		if not _bulk_selected.is_empty():
 			# The group bar is docked under the page: it takes room from the
@@ -267,10 +284,10 @@ func _build() -> void:
 
 
 ## Training on a PC (director's board, Batch 5, "A: one page"): on a window 640
-## tall or more, the squad list sits beside the picked player; on a shorter one
-## the screen is two stages, the squad and the player.
+## tall or more (more again at a larger text size), the squad list sits beside the
+## picked player; on a shorter one the screen is two stages, the squad and the player.
 func _short_pc() -> bool:
-	return UiKit.view_height(self) < 640.0
+	return UiKit.view_height(self) < 640.0 * UiKit.text_scale
 
 
 ## "one", "squad" or "player" on a PC; "" on a phone.
@@ -308,26 +325,36 @@ func _build_pc(mode: String) -> void:
 	if mode == "player":
 		_root.add_child(_pc_player(true))
 		return
-	_root.add_child(_band())
+	var group := not _bulk_selected.is_empty()
+	if mode == "squad" and group:
+		# The group's bar stands where the news does, as deep, so no row moves.
+		var bar := _bulk_bar()
+		bar.custom_minimum_size.y = maxf(BAR_SLOT, _band_h)
+		_root.add_child(bar)
+	else:
+		var band := _band()
+		band.resized.connect(func() -> void: _band_h = band.size.y)
+		_root.add_child(band)
 	if mode == "one":
 		var body := UiKit.hbox(UiKit.Space.ROOM)
 		body.name = "TrainingBody"
 		body.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		_root.add_child(body)
 		body.add_child(_pc_list(true))
-		body.add_child(_pc_player(false))
+		body.add_child(_pc_group() if group else _pc_player(false))
 	else:
 		_root.add_child(_pc_list(false))
 
 
-## The week's news as one band across the top: the gear, how many rose and
-## who, the training report and the season plan.
+## The week's news as one band across the top: the gear (where the window has the
+## height for it), how many rose and who, the training report and the season plan.
 func _band() -> Control:
 	var panel := UiKit.panel(UiKit.PANEL, UiKit.Space.PAD, 8)
 	panel.name = "TrainingBand"
 	var h := UiKit.hbox(UiKit.Space.LOOSE)
 	panel.add_child(h)
-	var hero := UiArt.view("training_gear", 64.0)
+	var short := _short_pc()
+	var hero := null if short else UiArt.view("training_gear", 64.0)
 	if hero != null:
 		hero.name = "TrainingHero"
 		hero.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -335,6 +362,7 @@ func _band() -> Control:
 	var report: Dictionary = GameState.last_training_report
 	var played := int(report.get("count", 0)) > 0
 	var rows: Array = GameState.training_rise_rows() if played else []
+	var rises: GridContainer = null
 	var v := UiKit.vbox(UiKit.Space.THIN)
 	v.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	h.add_child(v)
@@ -352,13 +380,12 @@ func _band() -> Control:
 			var what := _news_line(more)
 			what.name = "TrainingNews"
 			v.add_child(what)
-		var rl := _rise_list(rows, fresh) as GridContainer
-		rl.columns = 1 if (_short_pc() or rows.size() < 3) else 2
-		rl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		rl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		for r in rl.get_children():
-			(r as Control).custom_minimum_size.x = 200
-		h.add_child(rl)
+		rises = _rise_list(rows, fresh) as GridContainer
+		rises.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		rises.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		for r in rises.get_children():
+			(r as Control).custom_minimum_size.x = float(UiKit.px(RISE_W))
+		h.add_child(rises)
 	else:
 		v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		if played:
@@ -375,7 +402,7 @@ func _band() -> Control:
 			v.add_child(UiKit.lbl("No game played yet. Our players develop after every game.", UiKit.BODY, UiKit.EMPH, true))
 	var links := UiKit.vbox(UiKit.Space.CLOSE)
 	links.name = "TrainingLinks"
-	links.custom_minimum_size.x = 280
+	links.custom_minimum_size.x = float(UiKit.px(280))
 	links.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	if played:
 		var month := TrainingReportSheet.link(self, _open_to_learn)
@@ -392,7 +419,18 @@ func _band() -> Control:
 		h.add_child(links)
 	else:
 		links.free()
+	if rises != null:
+		# Two deep, in as many columns as the rest of the band leaves room for.
+		var room := UiKit.view_width(self) - 2.0 * UiKit.Space.PAD
+		rises.columns = 1
+		room -= panel.get_combined_minimum_size().x - float(UiKit.px(RISE_W))
+		var fit := floori((room + UiKit.Space.GUTTER) / (UiKit.px(RISE_W) + UiKit.Space.GUTTER))
+		rises.columns = clampi(ceili(rows.size() / 2.0), 1, clampi(fit, 1, 3))
 	return panel
+
+
+## The least a riser takes in the PC's band: his name, what he was and what he is.
+const RISE_W := 190
 
 
 ## The squad: the tabs, the search and the group hint on one line, then every
@@ -432,15 +470,11 @@ func _pc_list(compact: bool) -> Control:
 	slot.name = "GroupSlot"
 	slot.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	slot.alignment = BoxContainer.ALIGNMENT_END
-	if _bulk_selected.is_empty():
-		var hint := UiKit.lbl("%s and hold a player to pick several." % ("Press" if ScreenLayout.is_touch() else "Click"),
-				UiKit.SECONDARY, _soft())
-		hint.name = "GroupHint"
-		hint.autowrap_mode = TextServer.AUTOWRAP_OFF
-		hint.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		slot.add_child(hint)
-	else:
-		slot.add_child(_bulk_bar())
+	var hint := UiKit.lbl(_group_hint(), UiKit.SECONDARY, _soft())
+	hint.name = "GroupHint"
+	hint.autowrap_mode = TextServer.AUTOWRAP_OFF
+	hint.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	slot.add_child(hint)
 	if compact:
 		v.add_child(slot)
 	else:
@@ -452,8 +486,6 @@ func _pc_list(compact: bool) -> Control:
 	_pc_grid = grid
 	var sc := UiKit.scroll(grid)
 	sc.name = "ListScroll"
-	sc.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
-	sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_list_scroll = sc
 	v.add_child(sc)
 	sc.resized.connect(_pc_fit.bind(sc))
@@ -466,7 +498,7 @@ func _pc_list(compact: bool) -> Control:
 func _pc_fit(sc: Control) -> void:
 	if sc.size.y <= 0.0:
 		return
-	var fit := maxi(2, int((sc.size.y + PC_ROW_SEP) / (PC_ROW_H + PC_ROW_SEP)))
+	var fit := maxi(2, int((sc.size.y + PC_ROW_SEP) / (_pc_least() + PC_ROW_SEP)))
 	if fit != _pc_fit_rows or absf(sc.size.x - _pc_area_w) > 1.0 or absf(sc.size.y - _pc_area_h) > 1.0:
 		_pc_fit_rows = fit
 		_pc_area_w = sc.size.x
@@ -477,8 +509,8 @@ func _pc_fit(sc: Control) -> void:
 
 ## A band per position (director, 2026-11-26: "B: band per position"): its
 ## head runs across the list and its men fill three across beneath it, best
-## first. A list too long for the box goes four across (up to six) rather
-## than scroll. Every band shares one grid of columns.
+## first. Four across where three would make its rows thin (PC_ROW_EASY), and up
+## to six rather than scroll. Every band shares one grid of columns.
 func _pc_fill(grid: GridContainer) -> void:
 	if not is_instance_valid(grid):
 		return
@@ -505,13 +537,17 @@ func _pc_fill(grid: GridContainer) -> void:
 		grid.add_child(UiKit.lbl("No players match.", UiKit.NAME, UiKit.TEXT, true))
 		return
 	var n := 3
+	if _pc_area_h > 0.0 and _pc_area_h / float(_pc_band_lines(groups, n)) - PC_ROW_SEP < PC_ROW_EASY * UiKit.text_scale:
+		n = 4
 	while n < PC_BAND_MAX and _pc_band_lines(groups, n) > _pc_fit_rows:
 		n += 1
-	var colw := (_pc_area_w - float(UiKit.Space.LOOSE) * float(n - 1)) / float(n) if _pc_area_w > 0.0 else 300.0
+	# Five and six across, the names need the gaps' room more than the gaps do.
+	var air: int = UiKit.Space.LOOSE if n < 5 else UiKit.GAP
+	var colw := (_pc_area_w - float(air) * float(n - 1)) / float(n) if _pc_area_w > 0.0 else 300.0
 	var lines := _pc_band_lines(groups, n)
-	_pc_row_h = PC_ROW_H
+	_pc_row_h = _pc_least()
 	if _pc_area_h > 0.0:
-		_pc_row_h = clampf(floorf(_pc_area_h / float(lines)) - PC_ROW_SEP, PC_ROW_H, PC_ROW_MAX)
+		_pc_row_h = clampf(floorf(_pc_area_h / float(lines)) - PC_ROW_SEP, _pc_least(), PC_ROW_MAX * UiKit.text_scale)
 	for g in groups:
 		var role := str(g[0])
 		var men: Array = g[1]
@@ -519,7 +555,7 @@ func _pc_fill(grid: GridContainer) -> void:
 		var band := GridContainer.new()
 		band.name = "Band_" + role
 		band.columns = n
-		band.add_theme_constant_override("h_separation", UiKit.Space.LOOSE)
+		band.add_theme_constant_override("h_separation", air)
 		band.add_theme_constant_override("v_separation", int(PC_ROW_SEP))
 		band.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		grid.add_child(band)
@@ -569,18 +605,9 @@ func _pc_item(it: Array, colw: float) -> Control:
 	face.offset_left = 6
 	face.offset_right = -6
 	b.add_child(face)
-	if in_group:
-		var tick := _Tick.new()
-		tick.name = "Ticked"
-		face.add_child(tick)
-	var full_name := GameDB.player_display_name(p)
-	var n := UiKit.ellipsis(full_name, UiKit.SMALL, UiKit.TEXT, true)
+	var n := UiKit.person_line(GameDB.player_display_name(p), UiKit.SMALL)
 	n.name = "TraineeName"
-	n.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	n.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	n.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS_FORCE
-	n.resized.connect(func():
-		n.text = BenchDrawer._fit_name(full_name, n.size.x, n.get_theme_font_size("font_size")))
 	face.add_child(n)
 	if colw >= PC_POS_MIN_W:
 		var pos := UiKit.line(_card_position(p), UiKit.SECONDARY, UiKit.MUTED)
@@ -591,10 +618,18 @@ func _pc_item(it: Array, colw: float) -> Control:
 	var ovr := UiKit.line(("▲ " if rise.size() > 0 else "") + str(int(Rating.ovr(p))), UiKit.BODY,
 			UiKit.GOOD if rise.size() > 0 else UiKit.TEXT, true)
 	ovr.name = "Rating"
-	ovr.custom_minimum_size.x = 38
+	# Where nothing stands between the two, a long name runs up to the figure.
+	ovr.custom_minimum_size.x = 38 if colw >= PC_POS_MIN_W else 0
 	ovr.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	ovr.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	face.add_child(ovr)
+	if in_group:
+		# A picked man's tick stands where his rating does, which the group's page beside the
+		# list has: his name keeps the room it had.
+		var tick := _Tick.new()
+		tick.name = "Ticked"
+		face.add_child(tick)
+		ovr.visible = not _pc_compact
 	if colw >= (PC_STATUS_MIN_W_BESIDE if _pc_compact else PC_STATUS_MIN_W):
 		# Where he stands (injured, omitted, reserves, developing); the name keeps the rest of the row.
 		var status := _card_status(p, id, 122.0)
@@ -603,7 +638,7 @@ func _pc_item(it: Array, colw: float) -> Control:
 		st.size_flags_horizontal = Control.SIZE_FILL
 		st.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		face.add_child(st)
-	b.tooltip_text = full_name
+	b.tooltip_text = GameDB.player_display_name(p)
 	_ignore_mouse(face)
 	b.button_down.connect(_begin_player_hold.bind(id))
 	b.set_meta(WordPress.OWN_HOLD, true)
@@ -720,18 +755,40 @@ func _pc_player(page: bool) -> Control:
 				func(k: String):
 					_pc_tab = k
 					_build())
-		outer.add_child(tabs)
-		outer.move_child(tabs, cols.get_index())
-		# Three choices across beside the list, four on the player stage.
-		var across := 4 if page else 3
-		var half := _stat_focus_panel(p, across, true) if _pc_tab == "stat" else _focus_box(p, true, across)
+		var bar := UiKit.hbox(UiKit.Space.WIDE)
+		bar.add_child(tabs)
+		outer.add_child(bar)
+		outer.move_child(bar, cols.get_index())
+		# The stat focus has a figure on every choice and takes the panel. The development
+		# focus has his attributes beside it: they are what the choice is made on.
+		var dev := _pc_tab != "stat"
+		if dev:
+			var trade := _trade_off()
+			trade.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			trade.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			trade.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+			bar.add_child(trade)
+		var half := _focus_box(p, true, 3 if page else 2) if dev else _stat_focus_panel(p, 4 if page else 3, true)
 		half.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		# Sized to its words, not stretched across the panel.
+		# Sized to its words, at the end of what it costs.
 		var lock := half.find_child("StatFocusLock", true, false) as Control
 		if lock != null:
-			lock.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-			lock.custom_minimum_size.x = 320
-		cols.add_child(half)
+			lock.size_flags_horizontal = Control.SIZE_SHRINK_END
+			lock.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			lock.custom_minimum_size.x = 260 if page else 180
+			(lock as Button).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_detail_scroll = UiKit.scroll(half)
+		_detail_scroll.name = "FocusScroll"
+		cols.add_child(_detail_scroll)
+		if dev:
+			cols.add_theme_constant_override("separation", UiKit.Space.WIDE)
+			cols.add_child(_pc_attributes(p, page))
+			if _plans_for != _selected:
+				_plans_for = _selected
+				_plans_step = 0
+			for step in range(1, _plans_step + 1):
+				_shorten_plans(half, step, page)
+			_detail_scroll.resized.connect(_fit_plans.bind(_detail_scroll, half, page))
 	var res_line := _reserves_line(duty)
 	if res_line != null:
 		foot.add_child(res_line)
@@ -739,12 +796,60 @@ func _pc_player(page: bool) -> Control:
 	return panel
 
 
+## How wide the attributes are beside his development focus on a PC. They widen with the text
+## while that leaves the focus cards PC_CARDS_LEAST.
+const PC_ATTR_W := 272.0
+const PC_CARDS_LEAST := 640.0
+## The room an attribute's name takes there, the longest ("One-on-one defence") whole.
+const PC_ATTR_NAME_W := 124.0
+
+
+## His attributes beside his development focus on a PC, each with its bar: the three it works
+## on in the club's colour, then the ones that count where he plays, the rest quiet and last.
+## As many as fit; Stats has every one with what it does. `page`: he has the whole screen.
+func _pc_attributes(p: Dictionary, page: bool) -> Control:
+	var v := UiKit.vbox(UiKit.Space.TIGHT)
+	v.name = "PlayerAttributes"
+	var wide := PC_ATTR_W * UiKit.text_scale
+	if not page or UiKit.view_width(self) - wide < PC_CARDS_LEAST + UiKit.Space.APART * 2.0:
+		wide = PC_ATTR_W
+	v.custom_minimum_size.x = wide
+	var head := UiKit.hbox(UiKit.GAP)
+	v.add_child(head)
+	var title := UiKit.subhead("Attributes")
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(title)
+	var on := _worked_on(p)
+	if not on.is_empty():
+		head.add_child(UiKit.line("Working on", UiKit.SECONDARY, UiKit.label_ink(), true))
+	var rows := UiParts.FitRows.new(UiKit.Space.HAIR)
+	rows.name = "AttributeRows"
+	v.add_child(rows)
+	var stats := _stat_list(p)
+	stats.sort_custom(func(a, b): return on.find(str(a[0])) != -1 and (on.find(str(b[0])) == -1 or on.find(str(a[0])) < on.find(str(b[0]))))
+	for s in stats:
+		var key := str(s[0])
+		var lit := on.has(key)
+		var share := float((p["attr"] as Dictionary).get(key, 0)) / 99.0
+		var ink := UiKit.label_ink() if lit else (UiKit.TEXT if bool(s[2]) else UiKit.FAINT)
+		var row := UiParts.bar_row(str(s[1]), PlayerProfile.attr_text(p, key), share, ink, PC_ATTR_NAME_W, UiKit.SECONDARY, wide)
+		row.name = "Attribute_" + key
+		# Closer than a list of its own, so more of them fit.
+		row.custom_minimum_size.y -= float(UiKit.px(4))
+		var word := row.find_child("Name", true, false) as Label
+		word.add_theme_color_override("font_color", ink if lit else (UiKit.TEXT if bool(s[2]) else UiKit.MUTED))
+		if lit:
+			word.add_theme_font_override("font", UiKit.BOLD)
+		rows.add_child(row)
+	return v
+
+
 ## The least a stat's card is wide on a PC: its name whole, a bar and its figure.
 const PC_STAT_W := 296.0
 
 
-## His background and every stat, as the Stats button shows them: two columns
-## down then across, more (as many as fit whole) only when the box is too short for two.
+## His background and every stat, as the Stats button shows them: two columns down
+## then across, more (as many as fit whole) only when the box is too short for two.
 func _pc_stats(p: Dictionary) -> Control:
 	var v := UiKit.vbox(UiKit.Space.SLIM)
 	v.name = "PlayerStats"
@@ -755,50 +860,56 @@ func _pc_stats(p: Dictionary) -> Control:
 		var bl := UiKit.lbl(background, UiKit.SECONDARY, UiKit.MUTED)
 		bl.name = "BackgroundLine"
 		v.add_child(bl)
-	var rows := _stat_list(p)
-	var sc := ScrollContainer.new()
-	sc.name = "StatBox"
-	sc.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
-	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	v.add_child(sc)
-	var g := GridContainer.new()
+	var g := UiKit.hbox(UiKit.GAP)
 	g.name = "StatColumns"
-	g.add_theme_constant_override("h_separation", UiKit.GAP)
-	g.add_theme_constant_override("v_separation", UiKit.Space.TIGHT)
-	g.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	sc.add_child(g)
-	var fill := func(k: int) -> void:
-		for c in g.get_children():
-			g.remove_child(c)
-			c.queue_free()
-		g.columns = k
-		var per := int(ceil(rows.size() / float(k)))
-		for i in range(per):
-			for j in range(k):
-				var idx := j * per + i
-				if idx < rows.size():
-					var r: Array = rows[idx]
-					var sr := _stat_row(p, str(r[0]), str(r[1]), bool(r[2]))
-					sr.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-					# A PC card keeps its words, with less air above and below them.
-					var sb := (sr.get_theme_stylebox("panel") as StyleBoxFlat).duplicate() as StyleBoxFlat
-					sb.content_margin_top = 4
-					sb.content_margin_bottom = 5
-					sr.add_theme_stylebox_override("panel", sb)
-					(sr.get_child(0) as Control).add_theme_constant_override("separation", 2)
-					g.add_child(sr)
-				else:
-					g.add_child(Control.new())
-	fill.call(2)
+	var sc := UiKit.scroll(g)
+	sc.name = "StatBox"
+	v.add_child(sc)
+	_fill_stats(g, p, 2)
 	sc.resized.connect(func():
 		await get_tree().process_frame
 		if not is_instance_valid(g) or sc.size.y <= 0.0:
 			return
-		if g.get_combined_minimum_size().y > sc.size.y + 0.5 and g.columns < floori(sc.size.x / PC_STAT_W):
-			fill.call(g.columns + 1)
+		var k := int(g.get_meta("columns")) + 1
+		if g.get_combined_minimum_size().y > sc.size.y + 0.5 and k <= floori(sc.size.x / PC_STAT_W):
+			_fill_stats(g, p, k)
 			sc.resized.emit())
 	return v
+
+
+## Every stat of his in `k` columns, down then across: the ones that count, then the card
+## of the ones that do little, at the end of the last. Shared out so the tallest column is
+## as short as it can be.
+func _fill_stats(g: HBoxContainer, p: Dictionary, k: int) -> void:
+	UiKit.clear(g)
+	g.set_meta("columns", k)
+	var counts := _stat_list(p).filter(func(r): return bool(r[2]))
+	var idle := _idle_stats(p)
+	# How many stat cards tall the idle card is: a line, then a row for each.
+	var tall := 0.0 if idle == null else 0.5 + 0.44 * float(idle.get_child(0).get_child_count() - 1)
+	var last := 0
+	var best := INF
+	for n in range(counts.size() + 1):
+		var most := maxf(ceilf((counts.size() - n) / float(k - 1)), float(n) + tall)
+		if most < best:
+			best = most
+			last = n
+	var per := ceili((counts.size() - last) / float(k - 1))
+	for j in range(k):
+		var col := UiKit.vbox(UiKit.Space.TIGHT)
+		col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		g.add_child(col)
+		var to := counts.size() if j == k - 1 else mini((j + 1) * per, counts.size() - last)
+		for i in range(mini(j * per, counts.size() - last) if j < k - 1 else counts.size() - last, to):
+			var row := _stat_row(p, str(counts[i][0]), str(counts[i][1]))
+			# A PC card keeps its words, with less air above and below them.
+			var sb := (row.get_theme_stylebox("panel") as StyleBoxFlat).duplicate() as StyleBoxFlat
+			sb.content_margin_top = UiKit.Space.TIGHT
+			sb.content_margin_bottom = UiKit.Space.SNUG
+			row.add_theme_stylebox_override("panel", sb)
+			col.add_child(row)
+		if j == k - 1 and idle != null:
+			col.add_child(idle)
 
 
 ## The grid on a phone with the list open: one page, one scroll.
@@ -863,22 +974,60 @@ func _news(v: VBoxContainer, panel: Control, report: Dictionary, played: bool) -
 			v.add_child(UiKit.lbl(reserves, UiKit.SECONDARY, UiKit.MUTED))
 
 
-## This player's plans as taps: Position plan and his roles' archetypes. The
-## chosen one is outlined. Positions he could learn have their own group
-## (_learn_picker).
-func _plan_picker(p: Dictionary, on_pick: Callable, across := 2) -> Control:
+## The kinds of footballer he could become, a card each (_plan_card), his own ticked. Positions
+## he could learn have their own group (_learn_picker).
+func _plan_picker(p: Dictionary, on_pick: Callable, fs := UiKit.SECONDARY) -> Control:
 	# A dual-role player's Position plan trains his first role: say which.
 	var first := str(p.get("role", ""))
 	var dual := str(p.get("role2", "")) != "" and str(p.get("role2", "")) != first
-	var options := []
+	var v := UiKit.vbox(UiKit.Space.CLOSE)
+	v.name = "PlayerPlan"
 	for key in GameState.plans_for(p):
 		if key.begins_with(GameState.LEARN_PREFIX):
 			continue
 		var label := GameState.train_plan_label(key)
 		if key == "position" and dual:
 			label = "By position (%s)" % PlayerProfile.role_word(first).to_lower()
-		options.append([key, label])
-	return UiKit.choice_grid("PlayerPlan", options, GameState.plan_for(p), across, on_pick, _keys_of(options))
+		var b := _plan_card(key, label, GameState.train_plan_description(key, first if first != "" else "MID"), [p], fs)
+		b.name = "PlayerPlan_" + key
+		b.pressed.connect(on_pick.bind(key))
+		v.add_child(b)
+	return v
+
+
+## One development focus to tap: its name ("PlanName"), what it makes of a player ("PlanSays",
+## in `fs`) and the stats it works most on ("PlanWorks"): with his figures when `men` is one
+## player, by name for several. Ticked when every one of them trains it.
+func _plan_card(key: String, label: String, says: String, men: Array, fs := UiKit.SECONDARY) -> UiParts.RowButton:
+	var b := UiParts.RowButton.new()
+	b.dress()
+	var on := men.all(func(p: Dictionary) -> bool: return GameState.plan_for(p) == key)
+	UiKit.paint_choice(b, on, true)
+	b.set_meta("on", on)
+	var words := UiKit.vbox(UiKit.Space.HAIR)
+	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	b.row.add_child(words)
+	var nm := UiKit.lbl(label, UiKit.NAME, UiKit.TEXT, true)
+	nm.name = "PlanName"
+	words.add_child(nm)
+	var line := UiKit.lbl(says, fs, UiKit.TEXT)
+	line.name = "PlanSays"
+	words.add_child(line)
+	var one: Dictionary = men[0] if men.size() == 1 else {}
+	# By position trains each of several by his own.
+	var keys: Array = _worked_on(one, key) if not one.is_empty() or key != "position" else []
+	if not keys.is_empty():
+		var ink := UiKit.label_ink() if on else UiKit.MUTED
+		var facts := keys.map(func(k: String) -> Array:
+			return [GameState.train_stat_label(k), "" if one.is_empty() else PlayerProfile.attr_text(one, k)])
+		var works := UiParts.fact_line(facts, UiKit.SECONDARY, ink)
+		works.name = "PlanWorks"
+		var lead := UiKit.line("Works most on", UiKit.SECONDARY, UiKit.MUTED)
+		works.add_child(lead)
+		works.move_child(lead, 0)
+		words.add_child(works)
+	_ignore_mouse(b.get_child(0))
+	return b
 
 
 ## Every option's key: they are all the coach's to pick, so all read in full.
@@ -899,6 +1048,22 @@ func _learn_picker(p: Dictionary, on_pick: Callable, across := 2) -> Control:
 		return null
 	var v := UiKit.vbox(UiKit.Space.TIGHT)
 	v.name = "LearnPosition"
+	if learning != "":
+		# He is learning one: that card alone, with how far he has come.
+		var key := GameState.LEARN_PREFIX + learning
+		var grid := UiKit.vbox(0)
+		grid.name = "PlayerLearn"
+		v.add_child(grid)
+		var card := _plan_card(key, GameState.train_plan_label(key), GameState.train_plan_description(key), [p],
+				UiKit.SECONDARY if _wide else UiKit.BODY)
+		card.name = "PlayerLearn_" + key
+		card.pressed.connect(on_pick.bind(key))
+		var progress := UiKit.lbl(_project_line(p), UiKit.SECONDARY if _wide else UiKit.BODY, UiKit.TEXT, true)
+		progress.name = "ProjectProgress"
+		card.under(progress)
+		progress.visible = progress.text != ""
+		grid.add_child(card)
+		return v
 	v.add_child(UiKit.subhead("Learn a new position"))
 	var options := []
 	for key in GameState.plans_for(p):
@@ -918,20 +1083,23 @@ func _learn_picker(p: Dictionary, on_pick: Callable, across := 2) -> Control:
 		full.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		v.add_child(full)
 		return v
-	if learning == "":
-		# What a project costs, before the tap that starts it.
-		var key0 := str(options[0][0])
-		var text := GameState.train_plan_description(key0)
-		if options.size() > 1:
-			var word := str(GameState.LEARN_JOBS[key0.trim_prefix(GameState.LEARN_PREFIX)]["word"])
-			text = text.replace("as %s %s instead" % ["an" if word.substr(0, 1) in ["a", "e", "i", "o", "u"] else "a", word],
-					"in the new position instead")
-		var cost := UiKit.lbl(text, UiKit.SMALL, UiKit.TEXT)
-		cost.name = "LearnCost"
-		cost.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		v.add_child(cost)
+	# What a project costs, before the tap that starts it.
+	var cost := UiKit.lbl(_learn_cost(str(options[0][0]), options.size() > 1), UiKit.SECONDARY, UiKit.TEXT)
+	cost.name = "LearnCost"
+	v.add_child(cost)
 	v.add_child(UiKit.choice_grid("PlayerLearn", options, GameState.plan_for(p), across, on_pick, _keys_of(options)))
 	return v
+
+
+## What learning the position of plan `key` costs; `several`: told for any of the positions
+## he can choose from, not that one by name.
+static func _learn_cost(key: String, several: bool) -> String:
+	var text := GameState.train_plan_description(key)
+	if not several:
+		return text
+	var word := str(GameState.LEARN_JOBS[key.trim_prefix(GameState.LEARN_PREFIX)]["word"])
+	return text.replace("as %s %s alongside" % ["an" if word.substr(0, 1) in ["a", "e", "i", "o", "u"] else "a", word],
+			"in the new position alongside")
 
 
 ## The line after a focus change: his OVR rise, banked development spent, or
@@ -970,9 +1138,7 @@ func _list_panel() -> Control:
 		_query = text
 		_refresh_rows())
 	v.add_child(search)
-	var hint := UiKit.lbl(("Touch and hold a player to pick several." if UiKit.view_width(self) < 600.0
-			else "Press and hold a player to pick several.") if _bulk_selected.is_empty()
-			else "Tap a player to add him or take him out.", UiKit.SECONDARY, _soft())
+	var hint := UiKit.lbl(_group_hint(), UiKit.SECONDARY, _soft())
 	hint.name = "GroupHint"
 	v.add_child(hint)
 	var rows := UiKit.vbox(UiKit.GAP)
@@ -995,53 +1161,233 @@ func _set_role(role: String) -> void:
 	_build()
 
 
-## Grid: the group bar on one row. The count, one button per plan he
-## can all take, Clear; it wraps only if the plans do not fit across.
-func _bulk_bar() -> Control:
-	var panel := UiKit.panel(UiKit.SURFACE, UiKit.Space.CLOSE)
+## How a group is started, or added to once there is one.
+func _group_hint() -> String:
+	if not _bulk_selected.is_empty():
+		return "Tap a player to add him or take him out."
+	return "Press and hold a player to pick several."
+
+
+## The picked players' page, beside the list on a PC where the one player's stands: how many
+## there are, what they can all train as (a tap sets it for every one of them), and each of
+## them with what he trains now.
+func _pc_group() -> Control:
+	var panel := UiKit.panel(UiKit.PANEL, UiKit.Space.PAD, 8)
 	panel.name = "BulkTraining"
-	var v := UiKit.vbox(UiKit.Space.TIGHT)
+	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	panel.size_flags_stretch_ratio = 1.25
+	var v := UiKit.vbox(UiKit.Space.PAD)
 	panel.add_child(v)
-	panel.custom_minimum_size.y = BAR_SLOT
-	var flow := HFlowContainer.new()
-	flow.name = "BulkRow"
-	flow.add_theme_constant_override("h_separation", UiKit.Space.TIGHT)
-	flow.add_theme_constant_override("v_separation", UiKit.Space.TIGHT)
-	v.add_child(flow)
+	var head := UiKit.hbox(UiKit.Space.LOOSE)
+	v.add_child(head)
 	var count := _bulk_selected.size()
-	var head := UiKit.line("%d selected" % count, UiKit.BODY, UiKit.TEXT, true)
-	head.custom_minimum_size = Vector2(0, GRID_TOUCH)
-	head.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	flow.add_child(head)
-	for key in _bulk_plans():
-		var b := UiKit.btn(_group_button_word(str(key)), UiKit.SECONDARY)
-		b.name = "GroupPlan_%s" % str(key)
-		b.custom_minimum_size.y = GRID_TOUCH
-		b.pressed.connect(_apply_bulk_plan.bind(str(key)))
-		flow.add_child(b)
+	var title := UiKit.heading("%d %s picked" % [count, "player" if count == 1 else "players"])
+	title.name = "BulkCount"
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(title)
+	head.add_child(_clear_bulk(PC_CHOICE_H))
+	var cols := UiKit.hbox(UiKit.Space.WIDE)
+	cols.name = "BulkColumns"
+	cols.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	v.add_child(cols)
+	var men := _picked_men()
+	_detail_scroll = UiKit.scroll(_group_choices(men))
+	_detail_scroll.name = "FocusScroll"
+	cols.add_child(_detail_scroll)
+	cols.add_child(_group_men(men))
+	return panel
+
+
+## The players picked for the group, in the order they were picked.
+func _picked_men() -> Array:
+	var men: Array = []
+	for id in _bulk_selected:
+		var p := GameState.list_player(str(id))
+		if not p.is_empty():
+			men.append(p)
+	return men
+
+
+## What all of `men` can train as, each with what it does; the one they are all on is marked.
+## The positions they could all learn follow, with what learning costs.
+func _group_choices(men: Array) -> Control:
+	var v := UiKit.vbox(UiKit.GAP)
+	v.name = "BulkRow"
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	v.add_child(UiKit.section("Development focus"))
+	if _notice != "":
+		v.add_child(_bulk_notice())
+	var plans := _bulk_plans()
+	# One line of work between them: what training by position means is told for it.
+	var role := str(men[0].get("role", "")) if not men.is_empty() else ""
+	if men.any(func(p: Dictionary) -> bool: return str(p.get("role", "")) != role):
+		role = ""
+	var learn := []
+	for raw in plans:
+		var key := str(raw)
+		if key.begins_with(GameState.LEARN_PREFIX):
+			learn.append([key, "Learn " + str(GameState.LEARN_JOBS[key.trim_prefix(GameState.LEARN_PREFIX)]["word"])])
+			continue
+		var b := _plan_card(key, GameState.train_plan_label(key), GameState.train_plan_description(key, role), men)
+		b.name = "GroupPlan_" + key
+		b.pressed.connect(_apply_bulk_plan.bind(key))
+		v.add_child(b)
+	if role == "" and plans.size() == 1:
+		v.add_child(UiKit.lbl("Pick players of one position to give them its own focuses.", UiKit.SECONDARY, UiKit.TEXT))
+	if learn.is_empty():
+		return v
+	v.add_child(UiKit.spacer(UiKit.Space.TIGHT))
+	v.add_child(UiKit.subhead("Learn a new position"))
+	v.add_child(UiKit.lbl(_learn_cost(str(learn[0][0]), learn.size() > 1), UiKit.SECONDARY, UiKit.TEXT))
+	var free := GameState.PROJECT_MAX - GameState.active_projects()
+	if men.size() > free:
+		v.add_child(UiKit.lbl("Only the first %s: a club trains %d new positions at a time." % [
+				"one starts" if free == 1 else "%d start" % free, GameState.PROJECT_MAX], UiKit.SECONDARY, UiKit.TEXT, true))
+	var grid := UiKit.choice_grid("GroupPlan", learn, "", 1 if UiParts.one_column() else 2, _apply_bulk_plan, _keys_of(learn))
+	if _wide:
+		_pc_choices(grid)
+	v.add_child(grid)
+	return v
+
+
+## Everyone picked, each with his number, what he trains now and his rating. His name opens
+## his profile.
+func _group_men(men: Array) -> Control:
+	var v := UiKit.vbox(UiKit.Space.CLOSE)
+	v.name = "BulkMen"
+	v.custom_minimum_size.x = PC_ATTR_W
+	v.add_child(UiKit.section("Training now"))
+	var rows := UiParts.FitRows.new(UiKit.Space.CLOSE)
+	rows.name = "BulkRows"
+	v.add_child(rows)
+	for p: Dictionary in men:
+		var id := str(p["id"])
+		var row := UiKit.hbox(UiKit.GAP)
+		row.name = "Picked_" + id
+		row.add_child(UiParts.guernsey(int(p.get("num", 0)), UiKit.club_ink(GameState.my_club)))
+		var who := UiKit.vbox(0)
+		who.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(who)
+		var nm := UiKit.person_line(GameDB.player_display_name(p))
+		nm.name = "PickedName"
+		NameLink.tappable(nm, id)
+		who.add_child(nm)
+		var now := UiKit.ellipsis(GameState.train_plan_label(GameState.plan_for(p)), UiKit.SECONDARY, UiKit.MUTED)
+		now.name = "PickedNow"
+		who.add_child(now)
+		var ovr := UiKit.line(str(int(Rating.ovr(p))), UiKit.NAME, UiKit.TEXT, true)
+		ovr.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		row.add_child(ovr)
+		rows.add_child(row)
+	var rest := UiKit.lbl("", UiKit.SECONDARY, UiKit.MUTED)
+	rows.closing(rest, func(n: int) -> void: rest.text = "%d more" % n)
+	return v
+
+
+## Lets the whole group go.
+func _clear_bulk(tall: float) -> Button:
 	var clear := UiKit.btn("Clear", UiKit.SECONDARY)
 	clear.name = "ClearBulk"
-	clear.custom_minimum_size.y = GRID_TOUCH
+	clear.custom_minimum_size.y = tall
+	clear.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	clear.pressed.connect(func():
 		_bulk_selected.clear()
 		_notice = ""
 		_build())
-	flow.add_child(clear)
+	return clear
+
+
+## What the last choice for the group did.
+func _bulk_notice() -> Label:
+	var note := UiKit.lbl(_notice, UiKit.SECONDARY, UiKit.GOOD)
+	note.name = "BulkNotice"
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	return note
+
+
+## The group's bar: how many are picked and who, Clear, and the button that opens what they
+## can all train as (_open_group). What the last choice did stands under them.
+func _bulk_bar() -> Control:
+	var panel := UiKit.panel(UiKit.SURFACE, UiKit.Space.CLOSE)
+	panel.name = "BulkTraining"
+	panel.custom_minimum_size.y = BAR_SLOT
+	var v := UiKit.vbox(UiKit.Space.TIGHT)
+	v.alignment = BoxContainer.ALIGNMENT_CENTER
+	panel.add_child(v)
+	var row := UiKit.hbox(UiKit.GAP)
+	row.name = "BulkBar"
+	v.add_child(row)
+	var said := UiKit.vbox(0)
+	said.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	said.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_child(said)
+	var names := PackedStringArray()
+	for p: Dictionary in _picked_men():
+		names.append(UiKit.name_forms(GameDB.player_display_name(p))[-1])
+	var count := UiKit.line("%d picked" % _bulk_selected.size(), UiKit.BODY, UiKit.TEXT, true)
+	count.name = "BulkCount"
+	said.add_child(count)
+	# As many of their names as fit, then how many more.
+	var ways := PackedStringArray([", ".join(names)])
+	for n in range(names.size() - 1, 0, -1):
+		ways.append("%s, %d more" % [", ".join(names.slice(0, n)), names.size() - n])
+	ways.append("")
+	var who := UiKit.fit_line(ways, UiKit.SECONDARY, UiKit.MUTED)
+	who.name = "BulkNames"
+	said.add_child(who)
+	row.add_child(_clear_bulk(GRID_TOUCH))
+	var open := UiKit.btn("Set training", UiKit.BODY, true)
+	open.name = "BulkOpen"
+	open.custom_minimum_size.y = GRID_TOUCH
+	open.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	open.pressed.connect(_open_group)
+	row.add_child(open)
 	if _notice != "":
-		var note := UiKit.lbl(_notice, UiKit.SECONDARY, UiKit.GOOD)
-		note.name = "BulkNotice"
-		note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		v.add_child(note)
+		v.add_child(_bulk_notice())
 	return panel
 
 
-## What a group button says: "By position" as it is; a role plan as the job
-## it is, "Train as ruck", so it cannot be read as "set them to Ruck".
-func _group_button_word(key: String) -> String:
-	var label := GameState.train_plan_label(key)
-	if key == "position":
-		return label
-	return "Train as %s" % label.to_lower()
+## How wide the group's sheet is: on a phone, and on a PC with everyone picked beside the choices.
+const GROUP_W := [560.0, 880.0]
+## What stands round the picked players on that sheet (its title, their heading, Close), and about
+## how tall one of them is.
+const GROUP_FRAME := 236.0
+const GROUP_ROW := 48
+
+
+## What the picked players can all train as, on a sheet over the list. A choice sets it for
+## every one of them and closes the sheet.
+func _open_group() -> void:
+	_notice = ""
+	var box := UiKit.modal_box(self, GROUP_W[1 if _wide else 0], 0.0)
+	_overlay = box["overlay"]
+	_overlay.name = "GroupSheet"
+	UiKit.close_on_outside_tap(box)
+	var v: VBoxContainer = box["body"]
+	var men := _picked_men()
+	v.add_child(UiKit.sheet_title("Training for %d %s" % [men.size(), "player" if men.size() == 1 else "players"]))
+	if _wide:
+		var cols := UiKit.hbox(UiKit.Space.GUTTER)
+		v.add_child(cols)
+		cols.add_child(_group_choices(men))
+		cols.add_child(_group_men(men))
+		# The sheet is as tall as what is in it: room for as many of them as the window holds.
+		(cols.find_child("BulkRows", true, false) as UiParts.FitRows).least(
+				maxi(3, int((UiKit.view_height(self) - GROUP_FRAME) / UiKit.px(GROUP_ROW))))
+	else:
+		v.add_child(_group_choices(men))
+	var shut := UiKit.btn("Close", UiKit.NAME)
+	shut.name = "GroupClose"
+	shut.pressed.connect(_shut_group)
+	UiParts.foot(box["footer"], null, [shut], _wide)
+
+
+## Closes the group's sheet, if it is open.
+func _shut_group() -> void:
+	if is_instance_valid(_overlay) and _overlay.name == &"GroupSheet":
+		_overlay.queue_free()
+		_overlay = null
 
 
 ## The plans every player in the group can take.
@@ -1079,6 +1425,7 @@ func _apply_bulk_plan(key: String) -> void:
 	_notice = "%s set for %d %s." % [label, changed, "player" if changed == 1 else "players"]
 	if spent > 0:
 		_notice += " Banked development went straight into it."
+	_shut_group()
 	if is_inside_tree():
 		_build()
 
@@ -1237,11 +1584,12 @@ func _player_card(p: Dictionary) -> Control:
 		b.row.move_child(tick, 0)
 		(b.find_child("Guernsey", true, false) as Control).visible = false
 	# Beside his name: where he plays, and how many more places he can.
-	var nm := b.find_child("PlayerName", true, false) as Label
-	nm.tooltip_text = nm.text
+	var nm := b.find_child("PlayerName", true, false) as UiKit.FitLine
 	var pos := UiKit.line(_card_position(p), UiKit.SECONDARY, UiKit.MUTED)
 	pos.name = "Position"
 	nm.text = _fit_name(nm.text, _card_text_width() - UiKit.mark_w(pos.text) - UiKit.GAP)
+	# Fitted here, beside his position: the row leaves it as it is.
+	nm.choices = PackedStringArray([nm.text])
 	var first := UiKit.hbox(UiKit.GAP)
 	nm.add_sibling(first)
 	nm.reparent(first, false)
@@ -1337,16 +1685,14 @@ func _card_status(p: Dictionary, id: String, width: float) -> Array:
 	return [options.back(), _soft()]
 
 
-## His name on one line `width` wide at the name size: whole, else his first names as
-## initials ("M. Bontempelli"), so a surname is never cut.
+## His name on one line `width` wide at the name size: whole, else shorter
+## (UiKit.name_forms), a surname never cut.
 static func _fit_name(text: String, width: float) -> String:
-	if UiKit.BOLD.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.px(UiKit.NAME)).x <= width:
-		return text
-	var parts := text.split(" ")
-	var short := ""
-	for i in range(parts.size() - 1):
-		short += parts[i].substr(0, 1) + ". "
-	return short + parts[parts.size() - 1]
+	var forms := UiKit.name_forms(text)
+	for f in forms:
+		if UiKit.mark_w(f, UiKit.NAME) <= width:
+			return f
+	return forms[forms.size() - 1]
 
 
 ## His name at the head of a PC's plan: tap it for his profile.
@@ -1385,8 +1731,8 @@ func _wash_head(panel: Control) -> void:
 	panel.draw.connect(func() -> void:
 		var w := panel.size.x
 		var h := minf(panel.size.y * 0.6, 150.0)
-		var top := Color(lead, float(UiKit.TINT_SHARE["story"]))
-		var none := Color(lead, 0.0)
+		var top := UiKit.tinted("story", lead)
+		var none := Color(top, 0.0)
 		panel.draw_polygon(PackedVector2Array([Vector2(0, 0), Vector2(w, 0), Vector2(w, h), Vector2(0, h)]),
 				PackedColorArray([top, top, none, none])))
 
@@ -1448,22 +1794,21 @@ func _rise_list(rows: Array, fresh: bool) -> Control:
 	return grid
 
 
-## One riser: his name as a link, "from to", his new OVR in green. The lead
-## row is bigger and counts up when the news is new.
+## One riser: his name as a link, "from to", his new OVR in green, every row one size.
+## The lead's figure counts up when the news is new.
 func _rise_row(r: Dictionary, lead: bool, fresh: bool) -> Control:
 	var row := UiKit.hbox(UiKit.GAP)
 	row.name = "Rise_" + str(r["id"])
 	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.custom_minimum_size = Vector2(240 if _wide else 0, 44 if lead else 30)
-	var nm := NameLink.line(str(r["name"]), {str(r["name"]): str(r["id"])},
-			UiKit.HEADING if lead else UiKit.BODY, UiKit.TEXT)
+	row.custom_minimum_size = Vector2(240 if _wide else 0, 32)
+	var nm := NameLink.line(str(r["name"]), {str(r["name"]): str(r["id"])}, UiKit.BODY, UiKit.TEXT)
 	nm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	nm.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(nm)
 	var was := UiKit.line("%d to" % int(r["from"]), UiKit.SECONDARY, UiKit.TEXT)
 	was.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(was)
-	var now := UiKit.figure(str(r["to"]), UiKit.RATING if lead else UiKit.NUMBER, UiKit.GOOD)
+	var now := UiKit.figure(str(r["to"]), UiKit.NUMBER, UiKit.GOOD)
 	now.name = "RiseTo"
 	now.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	# One figure column for every row, so each "to" and each figure line up.
@@ -1568,44 +1913,25 @@ func _detail_panel() -> Control:
 		if background != "":
 			body.add_child(UiKit.lbl(background, UiKit.SECONDARY, UiKit.MUTED))
 		for r in _stat_list(p):
-			body.add_child(_stat_row(p, str(r[0]), str(r[1]), bool(r[2])))
+			if bool(r[2]):
+				body.add_child(_stat_row(p, str(r[0]), str(r[1])))
+		var idle := _idle_stats(p)
+		if idle != null:
+			body.add_child(idle)
 	return _detail_scroll
 
 
-## Development focus: what kind of footballer he becomes now, on a card with what it
-## works on, then the kinds he could become, `across` in a row. A PC's tab names it.
+## Development focus: the kinds of footballer he could become, each a card, his own ticked. A
+## position he is learning comes first: it is what his development goes into now. A PC's tab
+## names the panel and holds the line on what a focus does.
 func _focus_box(p: Dictionary, pc: bool, across := 2) -> Control:
-	var fv := UiKit.vbox(UiKit.GAP)
+	var fv := UiKit.vbox(UiKit.Space.CLOSE if pc else UiKit.GAP)
 	fv.name = "DevelopmentFocus"
 	if not pc:
 		var title := UiKit.section("Development focus")
 		title.name = "FocusTitle"
 		fv.add_child(title)
-	var card := UiKit.card()
-	fv.add_child(card)
-	var now := UiKit.vbox(UiKit.Space.TIGHT)
-	card.add_child(now)
-	var plan := GameState.plan_for(p)
-	var plan_name := UiKit.lbl(GameState.train_plan_label(plan), UiKit.HEADING, UiKit.EMPH, true)
-	plan_name.name = "FocusName"
-	now.add_child(plan_name)
-	var meaning := UiKit.lbl(GameState.train_plan_description(plan, str(p.get("role", "MID"))),
-			UiKit.SECONDARY if pc else UiKit.BODY, UiKit.TEXT)
-	meaning.name = "FocusMeaning"
-	now.add_child(meaning)
-	var progress := _project_line(p)
-	if progress != "":
-		var pl := UiKit.lbl(progress, UiKit.SECONDARY if pc else UiKit.BODY, UiKit.TEXT, true)
-		pl.name = "ProjectProgress"
-		now.add_child(pl)
-	var working := _working_on(p, pc)
-	if working != null:
-		now.add_child(working)
-	if _notice != "":
-		fv.add_child(UiKit.lbl(_notice, UiKit.BODY, UiKit.GOOD, true))
-	var trade := UiKit.lbl(GRID_TRADE_OFF_LINE, UiKit.SECONDARY, UiKit.TEXT)
-	trade.name = "TrainingTradeOff"
-	fv.add_child(trade)
+		fv.add_child(_trade_off())
 	var pid := str(p["id"])
 	var on_pick := func(key: String):
 		var q := GameState.list_player(pid)
@@ -1613,15 +1939,126 @@ func _focus_box(p: Dictionary, pc: bool, across := 2) -> Control:
 		var gains := GameState.set_player_plan(pid, key)
 		_notice = _spend_notice(gains, before, int(Rating.ovr(GameState.list_player(pid), 0)))
 		_build()
-	fv.add_child(_plan_picker(p, on_pick, across))
+	var kinds := _plan_picker(p, on_pick, UiKit.SECONDARY if pc else UiKit.BODY)
+	fv.add_child(kinds)
 	var learn := _learn_picker(p, on_pick, across)
 	if learn != null:
+		if pc:
+			_pc_choices(learn.find_child("PlayerLearn", true, false) as GridContainer)
 		fv.add_child(UiKit.spacer(UiKit.Space.CLOSE))
 		fv.add_child(learn)
+		if GameState.project_job(p) != "":
+			fv.move_child(learn, kinds.get_index())
+			fv.move_child(kinds, -1)
 		if _scroll_to_learn:
 			_scroll_to_learn = false
 			_bring_into_view.call_deferred(learn)
+	if _notice != "":
+		# On the card it is about, under what that card works on.
+		var note := UiKit.lbl(_notice, UiKit.SECONDARY if pc else UiKit.BODY, UiKit.GOOD, true)
+		note.name = "FocusNotice"
+		note.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var on := fv.find_children("Player*_*", "Button", true, false).filter(func(b: Node) -> bool: return bool(b.get_meta("on", false)))
+		if on.is_empty():
+			fv.add_child(note)
+		else:
+			(on[0] as UiParts.RowButton).under(note)
 	return fv
+
+
+## The line on what a development focus does.
+func _trade_off() -> Label:
+	var trade := UiKit.lbl(GRID_TRADE_OFF_LINE, UiKit.SECONDARY, UiKit.TEXT)
+	trade.name = "TrainingTradeOff"
+	return trade
+
+
+## Shortens the focus cards on a PC while they are taller than their panel, so nothing scrolls.
+## `_plans_step` keeps the answer for him, so a tap doesn't show the long cards for a frame.
+func _fit_plans(sc: Control, half: Control, page: bool) -> void:
+	while _plans_step < PLAN_STEPS:
+		await get_tree().process_frame
+		if not is_instance_valid(half) or not is_instance_valid(sc) or sc.size.y <= 0.0:
+			return
+		# It runs once for each resize, and another may have shortened them in this frame.
+		if _plans_step == PLAN_STEPS or half.get_combined_minimum_size().y <= sc.size.y + 0.5:
+			return
+		_plans_step += 1
+		_shorten_plans(half, _plans_step, page)
+
+
+## How many ways _shorten_plans has.
+const PLAN_STEPS := 2
+## The room a focus's name takes where its stats stand beside it, the longest of a man's own
+## ("Inside midfielder") whole.
+const PLAN_NAME_W := 124.0
+
+
+## Step 1: the cards that aren't his drop their sentence; each still names the stats it works on.
+## Step 2 (a man with a card for every line): they go on one line each and, with the whole
+## screen (`page`), the button to learn a position stands beside its words.
+func _shorten_plans(half: Control, step: int, page: bool) -> void:
+	for b: UiParts.RowButton in half.find_children("PlayerPlan_*", "Button", true, false):
+		if bool(b.get_meta("on", false)):
+			continue
+		(b.find_child("PlanSays", true, false) as Control).visible = false
+		var works := b.find_child("PlanWorks", true, false) as Control
+		if step == 1 or works == null:
+			continue
+		var nm := b.find_child("PlanName", true, false) as Label
+		nm.autowrap_mode = TextServer.AUTOWRAP_OFF
+		nm.custom_minimum_size.x = PLAN_NAME_W * UiKit.text_scale
+		for fact: Control in works.get_children():
+			fact.size_flags_vertical = Control.SIZE_SHRINK_END
+		(works.get_child(0) as Control).visible = false
+		nm.reparent(works, false)
+		works.move_child(nm, 0)
+		b.least = 0.0
+		b.inset(UiKit.Space.ROOM, UiKit.Space.ROOM, UiKit.Space.CLOSE)
+	var cost := half.find_child("LearnCost", true, false) as Control
+	var learn := half.find_child("PlayerLearn", true, false) as GridContainer
+	if step == 1 or not page or cost == null or learn.get_child_count() > 1:
+		return
+	var row := UiKit.hbox(UiKit.Space.WIDE)
+	cost.get_parent().add_child(row)
+	cost.reparent(row, false)
+	cost.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	learn.reparent(row, false)
+	learn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	learn.size_flags_horizontal = Control.SIZE_SHRINK_END
+	var b := learn.get_child(0) as Button
+	b.custom_minimum_size.x = float(b.get_meta("wide")) + UiKit.Space.WIDE
+
+
+## A PC's grid of choices: a pointer's height, and all of them on one row where their
+## words fit it.
+func _pc_choices(grid: GridContainer) -> void:
+	if grid == null:
+		return
+	var need := 0.0
+	for b: Button in grid.get_children():
+		var w := ceilf(b.get_theme_font("font").get_string_size(b.text, HORIZONTAL_ALIGNMENT_LEFT, -1,
+				b.get_theme_font_size("font_size")).x + b.get_theme_stylebox("normal").get_minimum_size().x) + 1.0
+		b.custom_minimum_size.y = _pc_choice_h()
+		b.set_meta("wide", w)
+		need += w
+	need += grid.get_theme_constant("h_separation") * (grid.get_child_count() - 1)
+	var most := grid.get_child_count()
+	var least := grid.columns
+	if most <= least:
+		return
+	grid.resized.connect(func() -> void:
+		var one := grid.size.x >= need
+		if one == (grid.columns == most):
+			return
+		grid.columns = most if one else least
+		for b: Button in grid.get_children():
+			b.custom_minimum_size.x = float(b.get_meta("wide")) if one else 0.0)
+
+
+## A choice's height on this PC's window.
+func _pc_choice_h() -> float:
+	return PC_CHOICE_SHORT_H if _short_pc() else PC_CHOICE_H
 
 
 ## What the reserves gave him last game, against a senior game. Null unless
@@ -1645,17 +2082,24 @@ func _stat_list(p: Dictionary) -> Array:
 	return rows
 
 
+## What putting a third of his training into one stat costs him.
+const FOCUS_COST := "Each point on one stat costs more as it climbs. So his OVR grows more slowly than with no stat focus."
+
+
 ## One stat a season gets extra work (row 97, director 2026-11-06: "one stat
 ## focus per player per season, drills do the rest"). Tap a stat, then lock it
 ## in; it stays until the next season opens. `across` stats in a row, each with his
 ## figure on it and a bar; `pc`: a pointer taps them, and the tab names the block.
 func _stat_focus_panel(p: Dictionary, across := 2, pc := false) -> Control:
-	var v := UiKit.vbox(UiKit.GAP)
+	var v := UiKit.vbox(UiKit.Space.CLOSE if pc else UiKit.GAP)
 	v.name = "StatFocus"
 	var year := GameState.season_year
 	var said := UiKit.SECONDARY if pc else UiKit.BODY
+	# On a PC the tab above says what this is: the season stands beside the first line.
+	var top := UiKit.hbox(UiKit.Space.PAD) if pc else null
 	if pc:
-		v.add_child(UiKit.subhead("%d season" % year))
+		top.add_child(UiKit.line("%d season" % year, UiKit.HEADING, UiKit.HEAD, true))
+		v.add_child(top)
 	else:
 		v.add_child(UiKit.section_row("Stat focus", "%d season" % year))
 	v.get_child(0).name = "StatFocusTitle"
@@ -1681,14 +2125,16 @@ func _stat_focus_panel(p: Dictionary, across := 2, pc := false) -> Control:
 		if _focus_notice != "":
 			v.add_child(UiKit.lbl(_focus_notice, UiKit.BODY, UiKit.GOOD, true))
 		return v
-	var intro := "Extra work on one stat. About a third of his training goes into it. The rest goes into his development drills. Each point on one stat costs more as it climbs. So his OVR grows more slowly than with no stat focus. Locked in until the %d season." % [
-			year + 1]
+	# What it is, the stats to pick from, what the pick buys and costs, then the button.
+	var intro := "Extra work on one stat, all season."
 	if current != "":
-		intro = "Last season's focus, %s, carries on until we lock one in for %d. " % [
-				GameState.train_stat_label(current).to_lower(), year] + intro
-	var il := UiKit.lbl(intro, UiKit.SECONDARY, UiKit.TEXT)
+		intro = "Last season's focus, %s, carries on until we lock one in for %d." % [
+				GameState.train_stat_label(current).to_lower(), year]
+	var il := UiKit.lbl(intro, said, UiKit.TEXT)
 	il.name = "StatFocusIntro"
-	v.add_child(il)
+	il.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	il.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	(top if pc else v).add_child(il)
 	var options := []
 	for key in GameState.focus_options(p):
 		options.append([key, GameState.train_stat_label(key), PlayerProfile.attr_text(p, key),
@@ -1696,7 +2142,17 @@ func _stat_focus_panel(p: Dictionary, across := 2, pc := false) -> Control:
 	var chosen := _focus_choice if _focus_choice != "" else current
 	v.add_child(UiParts.figure_choices("StatFocusPick", options, chosen, across, func(key: String):
 		_focus_choice = key
-		_build(), PC_CHOICE_H if pc else GRID_TOUCH))
+		_build(), _pc_choice_h() if pc else GRID_TOUCH))
+	var costs := FOCUS_COST.trim_suffix(".").split(". ")
+	var stakes := UiParts.stakes(
+			[["drill", "About a third of his training goes into it", "The rest goes into his development drills"]],
+			[["slow", costs[0], costs[1]],
+			["locked", "Locked in until the %d season" % (year + 1), ""]])
+	stakes.name = "StatFocusStakes"
+	var foot: BoxContainer = UiKit.hbox(UiKit.Space.WIDE) if pc else v
+	if pc:
+		v.add_child(foot)
+	foot.add_child(stakes)
 	if chosen != "":
 		var lock := UiKit.btn("Lock in %s for %d" % [GameState.train_stat_label(chosen).to_lower(), year], UiKit.BODY, true)
 		lock.name = "StatFocusLock"
@@ -1709,7 +2165,7 @@ func _stat_focus_panel(p: Dictionary, across := 2, pc := false) -> Control:
 				_focus_notice = "Banked development lifted his OVR from %d to %d." % [before, after] if after > before else ""
 			_focus_choice = ""
 			_build())
-		v.add_child(lock)
+		foot.add_child(lock)
 	return v
 
 
@@ -1729,41 +2185,47 @@ static func _project_line(p: Dictionary) -> String:
 	return head + "Get within %d by week %d and he can be picked there." % [GameState.PROJECT_PASS, GameState.PROJECT_WEEKS]
 
 
-## What his plan is spending on: its three heaviest stats, each with his figure and a
-## bar, under one another on a phone and side by side on a PC. Null when it has none.
-func _working_on(p: Dictionary, pc: bool) -> Control:
-	var w: Dictionary = GameState.plan_weights(p)
+## The three stats plan `key` (his own when "") spends most on, the heaviest first; empty when
+## it has none.
+func _worked_on(p: Dictionary, key := "") -> Array:
+	var w: Dictionary = GameState.plan_weights(p, key)
 	var keys := w.keys()
-	if keys.is_empty():
-		return null
 	keys.sort_custom(func(a, b): return float(w[a]) > float(w[b]))
-	var box := UiKit.vbox(UiKit.Space.SLIM)
-	box.name = "WorkingOn"
-	box.add_child(UiKit.lbl("Working on", UiKit.SECONDARY, UiKit.MUTED))
-	var rows: BoxContainer = UiKit.hbox(UiKit.Space.GUTTER) if pc else UiKit.vbox(0)
-	box.add_child(rows)
-	for k in keys.slice(0, 3):
-		var row := UiParts.bar_row(GameState.train_stat_label(str(k)), PlayerProfile.attr_text(p, str(k)),
-				float((p["attr"] as Dictionary).get(str(k), 0)) / 99.0, UiKit.AUTO_COLOUR, 130.0 if pc else PlayerSheet.ATTR_W)
-		row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		rows.add_child(row)
-	return box
+	return keys.slice(0, 3).map(func(k): return str(k))
 
 
-## One stat as a card: the name, a bar and his figure, then what it does, or that it
-## does little in his position (a quieter card).
-func _stat_row(p: Dictionary, key: String, label: String, useful := true) -> Control:
+## One stat as a card: the name, a bar and his figure, then what it does.
+func _stat_row(p: Dictionary, key: String, label: String) -> Control:
 	var card := UiKit.card(Color.TRANSPARENT, UiKit.GAP)
 	var v := UiKit.vbox(UiKit.Space.SLIM)
 	card.add_child(v)
 	var cur := int((p["attr"] as Dictionary).get(key, 1))
 	var row := UiParts.bar_row(label, PlayerProfile.attr_text(p, key), float(cur) / 99.0,
-			PlayerSheet.attr_colour(float(cur)) if useful else UiKit.FAINT, PlayerSheet.ATTR_W)
+			PlayerSheet.attr_colour(float(cur)), PlayerSheet.ATTR_W)
 	(row.find_child("Name", true, false) as Label).add_theme_font_override("font", UiKit.BOLD)
 	v.add_child(row)
-	v.add_child(UiKit.lbl(StatGuide.short(key) if useful
-			else "Does little for a %s in a match." % ROLE_NOUN.get(str(p.get("role", "MID")), "player"),
-			UiKit.SECONDARY, UiKit.TEXT if useful else UiKit.MUTED))
+	v.add_child(UiKit.lbl(StatGuide.short(key), UiKit.SECONDARY, UiKit.TEXT))
+	return card
+
+
+## The stats that do little where he plays, on one card that says so once: each his name,
+## bar and figure, all quiet. Null when every stat counts.
+func _idle_stats(p: Dictionary) -> Control:
+	var idle := _stat_list(p).filter(func(r): return not bool(r[2]))
+	if idle.is_empty():
+		return null
+	var card := UiKit.card(Color.TRANSPARENT, UiKit.GAP)
+	card.name = "IdleStats"
+	var v := UiKit.vbox(UiKit.Space.HAIR)
+	card.add_child(v)
+	v.add_child(UiKit.lbl("Does little for a %s in a match" % ROLE_NOUN.get(str(p.get("role", "MID")), "player"),
+			UiKit.SECONDARY, UiKit.TEXT, true))
+	for r in idle:
+		var key := str(r[0])
+		var row := UiParts.bar_row(str(r[1]), PlayerProfile.attr_text(p, key),
+				float((p["attr"] as Dictionary).get(key, 1)) / 99.0, UiKit.FAINT, PlayerSheet.ATTR_W, UiKit.SECONDARY)
+		(row.find_child("Name", true, false) as Label).add_theme_color_override("font_color", UiKit.MUTED)
+		v.add_child(row)
 	return card
 
 
