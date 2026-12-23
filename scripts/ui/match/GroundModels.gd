@@ -392,6 +392,11 @@ const MATERIAL_FIX := {
 		# values until the P02 day-photo fit (43fdc94f 13 Dec 20:32). The end trusses and the hung box (roof_end, roof_pa) are
 		# main's steel_dark too (mb.py ALIAS), untinted; the guy strut and the cabinet (roof_strut, roof_cab) are main's
 		# steel_galv, its paint below copied by name.
+		# (24 Dec) The Shane Warne side's front sheets (s0, s1, then s2, s3 further in) by day: the sunlit bowl lights them
+		# (photo of December 2025: 118, 120, 121 at the front edge), more than this light gives them (44, 56, 68). Raised to
+		# the photo by day only (night_tint takes it back). For the present light: with more light under the roofs, take off.
+		"roof_soffit_s0": {"albedo_color": Color(1.80, 1.72, 1.62)}, "roof_soffit_s1": {"albedo_color": Color(1.80, 1.72, 1.62)},
+		"roof_soffit_s2": {"albedo_color": Color(1.35, 1.31, 1.26)}, "roof_soffit_s3": {"albedo_color": Color(1.35, 1.31, 1.26)},
 		# (22 Dec) the south roof's trusses are near-black blue steel in the sun too (photos 06, 07); ours caught it as pale wedges.
 		"roof_rafter": {"metallic": 0.0, "roughness": 0.9, "metallic_specular": 0.0, "albedo_color": Color(0.55, 0.58, 0.62)},
 		"roof_strut": {"metallic": 0.0, "roughness": 0.55, "albedo_color": Color(0.9, 0.9, 0.88)},
@@ -685,9 +690,12 @@ const DAY_LAMPS := {"mcc_conc": 0.547, "mcc_ceil": 0.238, "mcc_lounge": 0.547, "
 ## its own colour in MATERIAL_FIX (red over green by 1.15 or more: the soffits, ceilings, voids) taken back to grey.
 const NIGHT_GREY := Vector3(0.91, 1.06, 1.03)
 static func night_tint(mat: String) -> Vector3:
+	var fix: Dictionary = MATERIAL_FIX["mcg"].get(mat, {})
+	if mat.begins_with("roof_soffit_s") and fix.has("albedo_color"):   # raised for the day only: its own paint at night
+		var day := (fix["albedo_color"] as Color).srgb_to_linear()
+		return Vector3(1.0 / day.r, 1.0 / day.g, 1.0 / day.b)
 	if not mat.begins_with("mcc_") or LIT_ROOMS.has(mat):
 		return Vector3.ONE
-	var fix: Dictionary = MATERIAL_FIX["mcg"].get(mat, {})
 	var c: Color = fix.get("albedo_color", Color.WHITE)
 	if c.r < 1.15 * c.g:
 		return NIGHT_GREY
@@ -810,13 +818,13 @@ const SEAT_COLOURS := {
 	# fourteen bays of the top and lower decks and pale blue-grey in the seven bays at each end (the "r" files hold both
 	# ends: model bearings under 108.15 and over 194 on the top deck, under the aisle at 107 and over 193.6 on the lower),
 	# the narrow deck under the top one bright light blue and the one under that navy, both from end to end. Each paint is
-	# the one that shows the photos' own colours, sunlit and shaded, under our light (sun / shade, film sRGB: navy 104, 135,
-	# 175 / 13, 29, 75 on the straight-on photo's 101, 133, 181 / 10, 28, 66; grey 185, 192, 206 / 62, 84, 127 on the photos'
-	# median 186, 194, 210 / 65, 86, 125).
-	"seat_mcg_sw_l3": Color(0.05, 0.21, 0.46), "seat_mcg_sw_l3r": Color(0.50, 0.56, 0.73),
-	"seat_mcg_sw_l2b": Color(0.37, 0.60, 0.95), "seat_mcg_sw_l2br": Color(0.37, 0.60, 0.95),
-	"seat_mcg_sw_l2a": Color(0.05, 0.21, 0.46), "seat_mcg_sw_l2ar": Color(0.05, 0.21, 0.46),
-	"seat_mcg_sw_l1": Color(0.05, 0.21, 0.46), "seat_mcg_sw_l1r": Color(0.50, 0.56, 0.73),
+	# the one that shows the straight-on photo's colours in the sun under the present light (film sRGB, paints filmed at 1,
+	# 0.9, 0.8 and 0.7: grey 187, 193, 210 on the photo's 192, 193, 206; navy 84, 128, 196 on 99, 132, 184; light blue 155,
+	# 193, 222 on 174, 193, 220). Fitted again when the light changes.
+	"seat_mcg_sw_l3": Color(0.05, 0.19, 0.41), "seat_mcg_sw_l3r": Color(0.385, 0.41, 0.51),
+	"seat_mcg_sw_l2b": Color(0.335, 0.53, 0.84), "seat_mcg_sw_l2br": Color(0.335, 0.53, 0.84),
+	"seat_mcg_sw_l2a": Color(0.05, 0.19, 0.41), "seat_mcg_sw_l2ar": Color(0.05, 0.19, 0.41),
+	"seat_mcg_sw_l1": Color(0.05, 0.19, 0.41), "seat_mcg_sw_l1r": Color(0.385, 0.41, 0.51),
 	# Marvel Stadium by level (tools/grounds/marvel/seats.py): neutral grey, as photos of the bowl show them (2026-11-22).
 	"seat_marvel_lo": Color8(110, 112, 116), "seat_marvel_mid": Color8(110, 112, 116), "seat_marvel_up": Color8(110, 112, 116),
 	# The MARVEL letters' red (outside audit 2026-11-28, "bright scarlet"): measured against the grey seats beside them,
