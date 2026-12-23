@@ -98,8 +98,11 @@ extends RefCounted
 ## His chance is his Pressure's share of his Pressure and the holder's Strength,
 ## from the world's dice; each further man on the same holder counts
 ## tackle_next_man_share of what the man before him did. The first go that works
-## catches him ("tackle", by the tackler): he goes nowhere of his own, whatever his
-## mind wants, until the ball leaves his hands; men running into him still shove him. One that does
+## catches him ("tackle", by the tackler): neither of them goes anywhere of his own, whatever
+## their minds want, until the ball leaves his hands. They go on together at the pace they had
+## between them as it landed, half of each man's, and pull up as quickly as a man does
+## (BrainMovement.pull_up, DIR-2026-12-22-TURN): run down from behind, two or three metres; met
+## head on, hardly at all. Men running into them still shove them. One that does
 ## not is a "broken_tackle" (for the minds only) and that man has no second go at him. Of the free
 ## kicks for a tackle only holding the ball is played (below).
 ##
@@ -121,7 +124,7 @@ extends RefCounted
 ## paid to, and `freed` says who gave it away and why.
 ## With no chance yet and no hold on it, it spills ("spill", by him, for the minds only): it squirts
 ## out of his hands away from the tackler, any way but back through him (body.json spill_pace_mps),
-## on top of the pace the two of them had together as the tackle landed, half of each man's, and
+## on top of the pace the two of them still have together, and
 ## the fall and the bounces are the ball's own. However it came out, nobody can put his
 ## hands on it until he has had his 0.7 s to react, but the man a handball is meant
 ## for, who is waiting for it (DIR-2026-12-13-LOOSE). An opponent who can reach that
@@ -293,7 +296,7 @@ var _back_t := -1.0
 var _bounce_every := NAN
 var _bounce_top := NAN
 var _bounce_tilt := NAN
-## The step he was caught by, and the pace the two of them had together then.
+## The step he was caught by, and the pace the two of them have together.
 var _caught_from := 0
 var _caught_pace := Vector2.ZERO
 ## What the man with the ball has made up his mind to do with it ("" for nothing yet), whose
@@ -476,6 +479,11 @@ func is_caught(k: int) -> bool:
 	return k >= 0 and caught_by >= 0 and k == _holder and ball.mode == BrainBall.Mode.HELD and ball.holder == k
 
 
+## True while man `k` is held in a tackle with the ball, or is the man holding him.
+func in_tackle(k: int) -> bool:
+	return (k == _holder or k == caught_by) and is_caught(_holder)
+
+
 ## The clock, in seconds.
 func now() -> float:
 	return float(steps) * step_s
@@ -535,14 +543,17 @@ func step() -> void:
 	for i in MEN:
 		if ruck_contest != null and (i == HOME_RUCK or i == AWAY_RUCK):
 			continue
-		if not standing and not is_caught(i):
+		if in_tackle(i):
+			(men[i]["move"] as BrainMovement).pull_up(step_s)
+		elif not standing:
 			(men[i]["move"] as BrainMovement).step(step_s)
 	if ruck_contest != null:
 		ruck_contest.step()
 		_place_rucks()
 	bodies.part(_moves, began, step_s, [HOME_RUCK, AWAY_RUCK] if ruck_contest != null else [], _strengths())
 	if is_caught(_holder):
-		(men[_holder]["move"] as BrainMovement).stop()   # shoved, he picks up no pace of his own
+		# Shoved, they pick up no pace: they pull up as one.
+		_go_together(_caught_pace.move_toward(Vector2.ZERO, (men[_holder]["move"] as BrainMovement).brake * step_s))
 	var landed := ball.landings
 	if ball.mode == BrainBall.Mode.HELD and ball.holder == _holder and caught_by < 0:
 		_ran += began[_holder].distance_to(_pos(_holder))
@@ -775,8 +786,7 @@ func _tackle() -> void:
 			caught_by = i
 			_caught_in_support = support
 			_caught_from = steps
-			_caught_pace = (him.vel + (men[i]["move"] as BrainMovement).vel) * 0.5
-			him.stop()
+			_go_together((him.vel + (men[i]["move"] as BrainMovement).vel) * 0.5)
 			happen("tackle", i)
 			if ball.bouncing:
 				_free_kick(i, _holder, "holding the ball")
@@ -784,6 +794,16 @@ func _tackle() -> void:
 		if _had_chance_at < 0:
 			_had_chance_at = steps
 		happen("broken_tackle", i)
+
+
+## The man caught with it and the man who has him go at `pace`, no faster than the slower of them runs
+## (see the class notes).
+func _go_together(pace: Vector2) -> void:
+	var him: BrainMovement = men[_holder]["move"]
+	var on_him: BrainMovement = men[caught_by]["move"]
+	_caught_pace = pace.limit_length(minf(him.top, on_him.top))
+	him.tied(_caught_pace)
+	on_him.tied(_caught_pace)
 
 
 ## The caught man gets rid of it, is penalised for holding it, is held with it, or spills it (see

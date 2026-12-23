@@ -865,11 +865,11 @@
 			4.0
 		],
 		"unit": "m/s",
-		"text": "How fast a spill squirts out of his hands, away from the tackler and any way but back through him, on top of the pace the two of them had together as the tackle landed, half of each man's. The builder's starting figures.",
+		"text": "How fast a spill squirts out of his hands, away from the tackler and any way but back through him, on top of the pace the two of them still have together as it comes out: half of each man's as the tackle landed, less what they have pulled up since. The builder's starting figures.",
 		"src": [
 			"DIR-2026-12-13-LOOSE"
 		],
-		"note": "The director asked for spills closer to real footy; these two figures, every way away from the tackler being as likely as any other, and the half of each man's pace are the builder's pick, not his and not measured. They are judged by how long the ball is loose and how far it goes beside 26 filmed tackle spills (docs/research/LOOSE_BALL_TRAVEL.md), a check, not a setting."
+		"note": "The director asked for spills closer to real footy; these two figures, every way away from the tackler being as likely as any other, and the pace the two of them share are the builder's pick, not his and not measured. They are judged by how long the ball is loose and how far it goes beside 26 filmed tackle spills (docs/research/LOOSE_BALL_TRAVEL.md), a check, not a setting."
 	},
 	"handball_reach_in_share": {
 		"value": 0.3,

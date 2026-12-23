@@ -30,7 +30,7 @@ func run() -> void:
 	_t("_test_a_tackle_goes_by_pressure_against_strength")
 	_t("_test_a_tackler_reacts_then_has_one_go")
 	_t("_test_who_gets_there_first")
-	_t("_test_a_caught_man_stays_put")
+	_t("_test_a_tackler_and_the_man_he_has_pull_up_together")
 	_t("_test_a_man_caught_bouncing_it_is_penalised")
 	_t("_test_a_man_run_into_loses_his_bounce")
 	_t("_test_holding_the_ball")
@@ -274,15 +274,56 @@ func _test_a_tackler_reacts_then_has_one_go() -> void:
 	_check((w.gone_at as Array).is_empty(), "a new man with it has not been tackled yet: %s" % str(w.gone_at))
 
 
-## Caught, he cannot run on: he stays where he was caught while the ball is in
-## his hands, 0.7 s, whatever his mind wants, and the log has the tackle by the man who
-## caught him; the ball gone, he runs again. A man who breaks it runs on as if nobody had touched him.
-func _test_a_caught_man_stays_put() -> void:
+## Caught, he cannot run on, whatever his mind wants, and the man who has him does not run on past him:
+## while the ball is in his hands, 0.7 s, the two go on together at half of each man's pace as it landed
+## and pull up as quickly as a man brakes ("every turn and stop in the game is as quick as real players
+## manage, and no quicker", DIR-2026-12-22-TURN), as far apart as they were. The log has the tackle by the
+## man who caught him; the ball gone, he runs again. A man who breaks it runs on as if nobody had touched him.
+func _test_a_tackler_and_the_man_he_has_pull_up_together() -> void:
 	var d = _d()
 	if d == null:
 		return
 	var from := Vector2(-20.0, 5.0)
 	var way := Vector2(25.0, 0.0)
+	var brake := float(d.need("braking_limit"))
+	# [what, how the man with it is going, where the tackler is from him and how he is going]
+	for c in [["run down from behind", Vector2(6.0, 0.0), Vector2(-0.8, 0.0), Vector2(8.0, 0.0)],
+			["met head on", Vector2(7.0, 0.0), Vector2(0.9, 0.0), Vector2(-6.0, 0.0)],
+			["taken from the side", Vector2(7.0, 0.0), Vector2(0.0, 0.8), Vector2(3.0, -4.0)],
+			["stood still, a man running onto him", Vector2.ZERO, Vector2(-0.8, 0.0), Vector2(6.0, 0.0)]]:
+		var w = _tackle_world(6, [[6, from, 50, NEXT_TO_NOTHING, NEXT_TO_NOTHING, NEXT_TO_NOTHING], [24, from + (c[2] as Vector2), 50, 50]],
+				{6: from + way, 24: from + (c[2] as Vector2) + way})
+		if w == null:
+			return
+		var him = w.men[6]["move"]
+		var by = w.men[24]["move"]
+		him.set_velocity(c[1])
+		by.set_velocity(c[3])
+		w._holder = 6
+		w._held_from = w.steps - w.react_steps
+		w._took_at = HELD_Z
+		var ran: Array = [him.vel, by.vel]
+		w.step()
+		var pace: Vector2 = w._caught_pace
+		# In the step it takes to land each of them has run on, no harder than a man can.
+		_check(w.is_caught(6) and pace.distance_to(((ran[0] as Vector2) + (ran[1] as Vector2)) * 0.5) < 0.2,
+				"%s: half of each man's pace: %s, they ran at %s" % [c[0], str(pace), str(ran)])
+		var at: Vector2 = him.pos
+		var apart: Vector2 = by.pos - at
+		var off := 0.0
+		var held := 0
+		while w.is_caught(6) and w.ok() and held < 80:
+			var left := maxf(pace.length() - brake * w.step_s * held, 0.0)
+			off = maxf(off, maxf(him.vel.distance_to(pace.normalized() * left), by.vel.distance_to(pace.normalized() * left)))
+			off = maxf(off, (by.pos - him.pos).distance_to(apart))
+			held += 1
+			w.step()
+		var secs: float = w.react_steps * w.step_s
+		var stops := minf(secs, pace.length() / brake)
+		var far := pace.length() * stops - brake * stops * stops * 0.5
+		_check(w.ok() and held == w.react_steps and off < 1e-3 and absf(him.pos.distance_to(at) - far) < 0.1,
+				"%s: from %.2f m/s they pull up as one, %.4f off it at most, and go %.2f m of %.2f in %d steps: %s" % [
+				c[0], pace.length(), off, him.pos.distance_to(at), far, held, _said(w)])
 	var runs: Array = []
 	for case in ["caught", "broken", "nobody near"]:
 		var pressure := 50.0 if case == "caught" else NEXT_TO_NOTHING
@@ -294,6 +335,7 @@ func _test_a_caught_man_stays_put() -> void:
 		if w == null:
 			return
 		var at_catch = null
+		var pace := 0.0
 		var moved := 0.0
 		var held_for := 0
 		for n in 80:
@@ -302,25 +344,25 @@ func _test_a_caught_man_stays_put() -> void:
 				held_for += 1
 				if at_catch == null:
 					at_catch = w.men[6]["move"].pos
-					_check(int(w.caught_by) == 24 and not w.is_caught(24), "it is the tackler who has him")
+					pace = (w.men[6]["move"]).vel.length()
+					_check(int(w.caught_by) == 24 and not w.is_caught(24) and w.in_tackle(24) and w.in_tackle(6),
+							"it is the tackler who has him")
 				moved = maxf(moved, (w.men[6]["move"]).pos.distance_to(at_catch))
-				if held_for == 1 or held_for == w.react_steps:
-					_check((w.men[6]["move"]).vel == Vector2.ZERO, "held, he has no pace")
 		var tackles: Array = log.rows().filter(func(x): return str(x.get("e", "")) == "tackle")
 		runs.append((w.men[6]["move"]).pos)
 		if case == "caught":
 			_check(w.ok() and at_catch != null and held_for == w.react_steps and not w.is_caught(6)
-					and (at_catch as Vector2).x > from.x + 1.0 and moved < 0.05,
-					"caught on the run he goes no further, %.3f m in %d steps: %s" % [moved, held_for, _said(w)])
+					and (at_catch as Vector2).x > from.x + 1.0 and moved <= pace * pace / (2.0 * brake) + STEP_EPS,
+					"caught on the run at %.2f m/s he goes no further than a man pulls up in, %.3f m in %d steps: %s" % [pace, moved, held_for, _said(w)])
 			_check(tackles.size() == 1 and int(tackles[0]["i"]) == 24, "the log has the one tackle, by the man who made it: %s" % str(
 					tackles))
-			_check((w.men[6]["move"]).pos.x > (at_catch as Vector2).x + 0.5 and w.over == "",
+			_check((w.men[6]["move"]).pos.x > (at_catch as Vector2).x + moved + 0.5 and w.over == "",
 					"the ball gone, he runs again: %s" % str((w.men[6]["move"]).pos))
 		else:
 			_check(w.ok() and int(w.caught_by) == -1 and at_catch == null and tackles.is_empty()
 					and (w.gone_at as Array).size() == (1 if case == "broken" else 0),
 					"%s: nobody catches him: %s" % [case, str(w.gone_at)])
-	# Another man runs into him once he is caught: shoved, he picks up no pace of his own.
+	# Another man runs into him once he is caught: shoved, neither of them picks up any pace of his own.
 	var w = _tackle_world(6, [[6, from, 50, NEXT_TO_NOTHING], [24, from + Vector2(0.0, 0.6), 50, 50],
 			[25, from + Vector2(5.0, 0.0), 50, 50]], {25: from + Vector2(-9.0, 0.0)})
 	if w == null:
@@ -330,10 +372,10 @@ func _test_a_caught_man_stays_put() -> void:
 	for n in 100:
 		w.step()
 		if w.is_caught(6):
-			quickest = maxf(quickest, (w.men[6]["move"]).vel.length())
+			quickest = maxf(quickest, maxf((w.men[6]["move"]).vel.length(), (w.men[24]["move"]).vel.length()))
 			shoved = maxf(shoved, (w.men[6]["move"]).pos.distance_to(from))
 	_check(w.ok() and shoved > 0.01 and quickest == 0.0,
-			"a caught man run into picks up no pace: %.2f m/s, shoved %.2f m" % [quickest, shoved])
+			"a caught man run into picks up no pace, nor the man who has him: %.2f m/s, shoved %.2f m" % [quickest, shoved])
 	_check(runs.size() == 3 and (runs[1] as Vector2).distance_to(runs[2]) < 0.05,
 			"a man who breaks a tackle runs on as if nobody had touched him: %s" % str(runs))
 

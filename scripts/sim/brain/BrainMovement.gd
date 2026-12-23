@@ -25,9 +25,9 @@ extends RefCounted
 ##   way at its pace, turning and slowing as it does, and closes the gap with what push he has
 ##   left over ("run with him"; YAMA26: a defender keeps down his speed relative to his man;
 ##   _with_place). At a man on the run whom he means to tackle (pace INF) he need not pull up:
-##   he goes across with him first, so that man stays on the same bearing, and at him with what
-##   push and pace that leaves (FAJW07: people meet a moving target by keeping it on the same
-##   bearing; _at_place);
+##   he goes flat out, across with him so that man stays on the same bearing, and at him with all
+##   the pace that leaves (FAJW07: people meet a moving target by keeping it on the same bearing;
+##   _at_place);
 ## - never faster than his own rated top speed: the curve never reaches it,
 ##   and a speed handed in above it is cut to it. With the ball out of his hands in a running
 ##   bounce he has only a share of it (of_top, body.json bounce_top_share, STAM23): his sprint
@@ -41,7 +41,8 @@ extends RefCounted
 ## - his stop (the same ruling: "every turn and stop in the game is as quick as real players
 ##   manage, and no quicker"): he starts to brake where braking_limit has him pull up on the
 ##   place, and a man going for a ball on the grass where it has him down to the pace he picks
-##   it up clean at (near, pace; _may_go).
+##   it up clean at (near, pace; _may_go). Two men in a tackle pull up together as quickly, from
+##   the pace they share (tied, pull_up).
 ## Two men in the same place are parted after they have moved (BrainBodies).
 ## Left out (no line yet, gap S-avoidance): steering clear of other men.
 ## A man with no Speed rating is not moved (speed_of gives NAN; no line gives
@@ -243,13 +244,20 @@ func got_it() -> void:
 		_due.append(a)
 
 
-## Stopped dead where he is, whatever he was doing (he is caught in a tackle):
-## how fast a tackled man slows is not sourced.
-func stop() -> void:
-	vel = Vector2.ZERO
+## Held in a tackle, or holding a man in one, he goes at `with`, the pace the two of them have
+## together, and heads for where that has him pulled up: whatever he was doing, and had yet to
+## answer, is done with.
+func tied(with: Vector2) -> void:
 	_due.clear()
 	_holds = false
-	set_target(pos)
+	set_velocity(with)
+	set_target(pos + vel * vel.length() / (2.0 * brake))
+
+
+## He pulls up in his line as quickly as a man does, `dt` s of it, wherever he was heading.
+func pull_up(dt: float) -> void:
+	if dt > 0.0 and problems.is_empty() and vel != Vector2.ZERO:
+		_braking(vel.normalized(), vel.length(), dt)
 
 
 ## Set his velocity (a hand-over from elsewhere), cut to his own top speed. Stood
@@ -444,21 +452,18 @@ func _with_place(dt: float) -> void:
 	_push(changing + (want.limit_length(top) - vel) / by, vel.length(), dt)
 
 
-## He goes at a man on the run and need not pull up when he gets there: across with him first, so
-## he stays on the same bearing, and at him with what push and pace that leaves.
+## He goes at a man on the run and need not pull up when he gets there: flat out, across with him so
+## he stays on the same bearing, and at him with all the pace that leaves. When he is short of both,
+## turning with him and picking up pace, his push goes to both.
 func _at_place(dt: float) -> void:
-	var by := look_s * 0.5
 	var off := target - pos
 	var gap := off.length()
-	if gap <= 0.0:
-		_push((going - vel) / by, vel.length(), dt)
-		return
-	var line := off / gap
-	var across := (going - line * going.dot(line)).limit_length(top)
-	var at := sqrt(maxf(top * top - across.length_squared(), 0.0))
-	var side := (across - (vel - line * vel.dot(line))) / by
-	var left := sqrt(maxf(bend * bend - side.length_squared(), 0.0))
-	_push(side + line * clampf((at - vel.dot(line)) / by, -left, left), vel.length(), dt)
+	var want := going
+	if gap > 0.0:
+		var line := off / gap
+		var across := (going - line * going.dot(line)).limit_length(top)
+		want = across + line * sqrt(maxf(top * top - across.length_squared(), 0.0))
+	_push((want - vel) / (look_s * 0.5), vel.length(), dt)
 
 
 ## He pushes `by` (m/s2) this step, going `s`, as far as his body lets him: on along his line up

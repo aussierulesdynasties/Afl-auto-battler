@@ -1186,17 +1186,21 @@ func _loose_ball(view: BrainView) -> String:
 ##   nothing when his man is the man with it, or beyond the kicking range of the man with it.
 ## A Two Way Runner's DNA makes more of what his going brings ("supporting pressure"), and of nothing else:
 ## one who cannot get there in time does as anyone would, and none goes in to stop a man so deep in his
-## own end that his side is better off held. Asked only of the second soonest of those who would go at
-## him (_goers).
+## own end that his side is better off held. Nobody sets off with next to no chance of getting there
+## (LEAST_CHANCE), however little he leaves behind: a man 20 m off is not backing up a tackle. Asked only of
+## the second soonest of those who would go at him (_goers).
 func _backs_up(view: BrainView) -> bool:
 	var carrier := view.ball_holder
 	var at := view.pos_of(carrier)
 	var strength := float(view.roster[carrier]["strength"])
 	var left := maxf(_any_got_at + _react - view.t, 0.0)
 	var goers := _goers(view)
+	var there := _beats(float(goers[3]), left)
+	if there < LEAST_CHANCE:
+		return false
 	var first := float(view.roster[int(goers[0])]["pressure"])
 	var mine := float(view.roster[_me]["pressure"])
-	var holds := _beats(float(goers[3]), left) * _next_man * mine / (mine + strength)
+	var holds := there * _next_man * mine / (mine + strength)
 	var minded := _theirs("hard", at)
 	var free := minded
 	if _opposite >= 0 and _opposite != carrier:

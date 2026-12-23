@@ -57,7 +57,8 @@ func run() -> void:
 
 
 ## A spill squirts out of his hands away from the tackler, any way but back through him,
-## as fast as spill_pace_mps says on top of half the pace of each of them as the tackle landed,
+## as fast as spill_pace_mps says on top of the pace the two of them still have together (half of each
+## man's as the tackle landed, less what they have pulled up since),
 ## and nobody gets a hand on it for 0.7 s, however near; then whoever can reach it may.
 ## Held instead, play is over in that world and no step moves it on.
 func _test_a_spill_runs_on_and_nobody_grabs_it_at_once() -> void:
@@ -76,19 +77,22 @@ func _test_a_spill_runs_on_and_nobody_grabs_it_at_once() -> void:
 		var w = _tackle_world(6, there, {6: from + Vector2(25.0, 0.0), 24: from + Vector2(25.0, 0.0)}, log)
 		if w == null:
 			return
+		# They are at a run already: too quick to pull up before it comes out.
+		for i in [6, 24]:
+			(w.men[i]["move"]).set_velocity(Vector2(6.0, 0.0))
 		var his := Vector2.ZERO
 		var its := Vector2.ZERO
-		var both := Vector2.ZERO
+		var landed := Vector2.ZERO
 		var out := -1.0
 		var taken := -1.0
 		for n in 160:
 			his = (w.men[6]["move"]).vel
 			its = (w.men[24]["move"]).vel
 			w.step()
-			if both == Vector2.ZERO and w.is_caught(6):
-				both = w._caught_pace
-				_check(both.distance_to((his + its) * 0.5) < 0.5 and both.length() > 1.0,
-						"half of each man's pace as it landed: %s, they ran at %s and %s" % [str(both), str(his), str(its)])
+			if landed == Vector2.ZERO and w.is_caught(6):
+				landed = w._caught_pace
+				_check(landed.distance_to((his + its) * 0.5) < 0.5 and landed.length() > 5.0,
+						"half of each man's pace as it landed: %s, they ran at %s and %s" % [str(landed), str(his), str(its)])
 				if ends == "ball_up":
 					w._pressure[24] = none
 				w._handballing[6] = 1e-9
@@ -96,6 +100,9 @@ func _test_a_spill_runs_on_and_nobody_grabs_it_at_once() -> void:
 			if out < 0.0 and kind == ends:
 				out = w.now()
 				if ends == "spill":
+					var both: Vector2 = w._caught_pace
+					_check(absf(both.length() - (landed.length() - float(_d().need("braking_limit")) * 0.7)) < STEP_EPS and both.length() > 1.0,
+							"they have pulled up for 0.7 s: %.3f m/s left of %.3f" % [both.length(), landed.length()])
 					var squirt := Vector2(w.ball.vel.x, w.ball.vel.y) - both
 					var off: Vector2 = (w.men[6]["move"]).pos - (w.men[24]["move"]).pos
 					_check(squirt.length() > float(quick[0]) - EPS and squirt.length() < float(quick[1]) + EPS and squirt.dot(off) >= -EPS
@@ -460,10 +467,15 @@ func _test_a_chaser_drops_off_when_a_team_mate_is_sooner() -> void:
 ## A Two Way Runner's DNA makes more of what backing up the tackle can bring, and of nothing else
 ## (BrainPlayer._backs_up): on his way to the runner and close enough behind him to get a hand on him, with a
 ## team-mate nearer, he goes in where the same man without the pull stays on his man; 22 m behind, where nobody
-## could get there in time, he does as anyone does, however strong the pull.
+## could get there in time, he does as anyone does, however strong the pull. A man whose own man is out of the
+## play, too far off for a kick, leaves nothing behind and goes in without any pull; but not from 22 m behind,
+## with next to no chance of getting there: that is not backing up a tackle.
 func _test_a_two_way_runner_backs_up_only_when_he_can_get_there() -> void:
-	# [how far behind the runner, the pull, whether he backs up]: his own man is in the clear 8 m from the runner.
-	for c in [[1.5, 1.0, false], [1.5, 100.0, true], [22.0, 1.0, false], [22.0, 100.0, false]]:
+	# [how far behind the runner, the pull, where his own man is from the runner, whether he backs up]
+	var clear := Vector2(0.0, 8.0)
+	var out_of_it := Vector2(-70.0, 8.0)
+	for c in [[1.5, 1.0, clear, false], [1.5, 100.0, clear, true], [22.0, 1.0, clear, false], [22.0, 100.0, clear, false],
+			[1.5, 1.0, out_of_it, true], [22.0, 1.0, out_of_it, false], [22.0, 100.0, out_of_it, false]]:
 		for side in [1, -1]:
 			var w = _read_world(side, [["HBFL", 20, Vector2(-60.0, 10.0), 40]])
 			if w == null:
@@ -479,13 +491,14 @@ func _test_a_two_way_runner_backs_up_only_when_he_can_get_there() -> void:
 			for b in [[back, c[0]], [their + _slot_index("C"), 1.0]]:
 				w.men[b[0]]["move"].pos = -out * float(b[1])
 				w.men[b[0]]["move"].set_velocity(out * 6.0)
-			w.men[m._opposite]["move"].pos = Vector2(0.0, 8.0)
+			w.men[m._opposite]["move"].pos = Vector2((c[2] as Vector2).x * float(side), (c[2] as Vector2).y)
 			for i in [back, their + _slot_index("C")]:
 				m._shared["on"][i] = 6 if side == 1 else 24
 			m.think(back, w.view(back), w.ground, null)
 			var goes: bool = m._backs_up(w.view(back))
-			_check(int(m._goers(w.view(back))[2]) == back and goes == c[2],
-					"%s has it, %.1f m behind him with a pull of %.0f: backs up %s" % ["home" if side == 1 else "away", c[0], c[1], goes])
+			_check(int(m._goers(w.view(back))[2]) == back and goes == c[3],
+					"%s has it, %.1f m behind him with a pull of %.0f, his own man %.0f m from the ball: backs up %s" % [
+					"home" if side == 1 else "away", c[0], c[1], (c[2] as Vector2).length(), goes])
 	# The runner 99 m from the goal he attacks, his ball worth less than nothing to his side, and the back's own man far
 	# out of his kick: holding him wins nothing, so no pull sends a man in.
 	for t in [1.0, 4.5, 100.0]:

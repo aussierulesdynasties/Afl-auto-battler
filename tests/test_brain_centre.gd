@@ -3731,12 +3731,13 @@ func _test_body_runs_with_a_moving_place() -> void:
 			str(still.pos), str(still.vel)])
 
 
-## Going at a man on the run (near a hand's reach, pace INF), he goes across with him first, so the
-## man stays on the same bearing, and at him with what push that leaves (FAJW07). Told where the
+## Going at a man on the run (near a hand's reach, pace INF), he goes flat out: across with him, so the
+## man stays on the same bearing, and at him with all the pace that leaves (FAJW07). Told where the
 ## man is and how he is going every quarter second, as a mind is, he gets near enough to tackle a
 ## man of his own Speed who runs past him, who turns back inside him, and who cuts twice, from in front of
 ## him; he never pushes harder than his body can; and one level with the man and behind him, no
-## quicker than he is, does not catch him.
+## quicker than he is, does not catch him. One on the heels of a man who bends away from him runs on
+## round after him: he never slows, and stays close.
 func _test_he_goes_across_with_a_man_on_the_run() -> void:
 	var bm = _cls("BrainMovement")
 	var d = _d()
@@ -3778,6 +3779,23 @@ func _test_he_goes_across_with_a_man_on_the_run() -> void:
 			_check((nearest <= tackle) == bool(c[3]), "a man who %s: he %s near enough to tackle him, %.2f m off at the nearest (a tackle reaches %.2f)" % [
 					c[0], "gets" if c[3] else "never gets", nearest, tackle])
 			_check(hard <= 1.0 + STEP_EPS, "a man who %s: no step takes more push than he has: %.4f of it" % [c[0], hard])
+	for from in [Vector2(-1.5, 0.0), Vector2(-1.5, -1.5), Vector2(0.0, -1.2)]:
+		for flip in [1.0, -1.0]:
+			var man = bm.new(70.0, d, Vector2.ZERO)
+			man.set_velocity(Vector2(7.0, 0.0))
+			man.set_target(Vector2(0.0, 80.0 * flip))
+			var him = bm.new(70.0, d, Vector2(from.x, from.y * flip))
+			him.set_velocity(Vector2(7.0, 0.0))
+			var slowest := INF
+			for n in 160:
+				if n % 10 == 0:
+					him.set_target(man.pos, man.vel, Vector2.ZERO, tackle, INF)
+				man.step(dt)
+				him.step(dt)
+				slowest = minf(slowest, him.vel.length())
+			_check(slowest >= 7.0 - STEP_EPS and him.pos.distance_to(man.pos) < 3.0,
+					"from %s, the man bending away through a right angle at 7 m/s: he never slows under %.2f m/s and is %.2f m off him 4 s on" % [
+					str(from), slowest, him.pos.distance_to(man.pos)])
 
 
 class DiceMind extends RefCounted:

@@ -321,6 +321,7 @@ func _caught(w, h: int, t: int, there: Array) -> void:
 	w.gone_at = [t]
 	w.caught_by = t
 	w._caught_from = w.steps + 1 - w.react_steps
+	w._caught_pace = Vector2.ZERO
 
 
 ## A world of the men's own minds with man `h` holding the ball and everyone in `there`
