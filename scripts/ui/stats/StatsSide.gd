@@ -422,9 +422,14 @@ const LAST_ROW := 0.2
 
 ## Words that would leave one alone on their last row in `room` px, at type size `fs`, or a short row of
 ## them, or part one at its hyphen, held just narrow enough to mend it; where no width does, a word alone
-## takes the one before it along. Unlike `balance` it leaves every other label as wide as it was, so a
-## column of them keeps one edge.
+## takes the one before it along, and a word that would part at its hyphen starts a row. Unlike `balance`
+## it leaves every other label as wide as it was, so a column of them keeps one edge.
 static func company(l: Label, room: float, fs: int) -> void:
+	if room <= 0.0:
+		return
+	# What was mended for another width starts again from the words as given.
+	if l.has_meta("said") and l.text == str(l.get_meta("mended")):
+		l.text = str(l.get_meta("said"))
 	var set_as := TextParagraph.new()
 	set_as.add_string(l.text, l.get_theme_font("font"), UiKit.px(fs))
 	set_as.width = room
@@ -440,14 +445,29 @@ static func company(l: Label, room: float, fs: int) -> void:
 				break
 		w -= 4.0
 		set_as.width = w
-	if held > 0.0 and held < room:
-		l.custom_minimum_size.x = held
-		l.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	elif held == 0.0 and rows > 1:
-		set_as.width = room
-		var last := l.text.rfind(" ")
-		if set_as.get_line_range(rows - 1).x > last and not l.text.substr(last).contains("\u00a0"):
-			l.text = l.text.left(last) + "\u00a0" + l.text.substr(last + 1)
+	var narrower := held > 0.0 and held < room
+	l.custom_minimum_size.x = held if narrower else 0.0
+	l.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN if narrower else Control.SIZE_FILL
+	if held > 0.0 or rows < 2:
+		return
+	var said := l.text
+	var mended := said
+	set_as.width = room
+	var last := said.rfind(" ")
+	if set_as.get_line_range(rows - 1).x > last and not said.substr(last).contains("\u00a0"):
+		mended = said.left(last) + "\u00a0" + said.substr(last + 1)
+	set_as.clear()
+	set_as.add_string(mended, l.get_theme_font("font"), UiKit.px(fs))
+	for i in range(set_as.get_line_count() - 1):
+		var at := set_as.get_line_range(i)
+		var space := mended.rfind(" ", at.y - 1)
+		if mended.substr(at.x, at.y - at.x).strip_edges().ends_with("-") and space > at.x:
+			mended = mended.left(space) + "\n" + mended.substr(space + 1)
+			break
+	if mended != said:
+		l.set_meta("said", said)
+		l.set_meta("mended", mended)
+		l.text = mended
 
 
 ## Whether `text`, wrapped as `set_as` has it, leaves no word alone on its last row and parts none at
@@ -462,9 +482,11 @@ static func _in_company(text: String, set_as: TextParagraph) -> bool:
 	return true
 
 
-## `company` for a line in a column, settled once the column has its width.
+## `company` for a line in a column, settled again whenever the column changes its width.
 static func keep_company(l: Label, fs: int) -> void:
-	l.resized.connect(func() -> void: company(l, (l.get_parent() as Control).size.x, fs))
+	var settle := func() -> void: company(l, (l.get_parent() as Control).size.x, fs)
+	l.resized.connect(settle)
+	measured(l, func() -> void: (l.get_parent() as Control).resized.connect(settle))
 
 
 ## Words that need more than one row in `room` px, at type size `fs`, set so that none stands
@@ -478,7 +500,12 @@ static func balance(l: Label, room: float, fs: int, to := Control.SIZE_SHRINK_BE
 	var deep := func(w: float) -> float:
 		return font.get_multiline_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, w, px).y
 	var rows: float = deep.call(room)
-	if room <= 0.0 or rows < font.get_height(px) * 1.5:
+	if room <= 0.0:
+		return
+	if rows < font.get_height(px) * 1.5:
+		# One row keeps its own width: beside something, a wrapping label is given none.
+		l.custom_minimum_size.x = minf(room, ceilf(font.get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x) + 2.0)
+		l.size_flags_horizontal = to
 		return
 	var least := room * 0.5
 	var most := room
@@ -586,7 +613,8 @@ static func tabs_wide(tabs: BoxContainer) -> float:
 ## A row of tabs that has to share `room` px (a phone): when their words and the kit's
 ## padding do not fit, the padding gives way first, then the type steps down one size, so
 ## every tab stays on screen and whole. False when even that does not fit. Measured from the
-## words themselves (the row is not on screen yet, so its own sizes are not settled).
+## words themselves (the row is not on screen yet, so its own sizes are not settled). A pick
+## paints the row afresh, so it is done again after each.
 static func tighten(tabs: BoxContainer, room: float) -> bool:
 	for step in [[10, UiKit.BODY], [4, UiKit.BODY], [2, UiKit.SECONDARY]]:
 		var pad := int(step[0])
@@ -603,6 +631,10 @@ static func tighten(tabs: BoxContainer, room: float) -> bool:
 					sb.content_margin_left = pad
 					sb.content_margin_right = pad
 			UiKit.set_font_size(t as Button, fs)
+		if not tabs.has_meta("tight"):
+			tabs.set_meta("tight", true)
+			for t in tabs.get_children():
+				(t as Button).pressed.connect(func() -> void: tighten(tabs, room))
 		return true
 	return false
 

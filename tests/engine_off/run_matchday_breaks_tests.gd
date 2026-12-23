@@ -146,6 +146,14 @@ func _test_every_break_fits(club: String, vs: String, sz: Vector2i) -> void:
 					f = _break_fit(box)
 					if f[0] > f[1] + 1.0:
 						tall.append("tag on %.0f of %.0f" % [f[0], f[1]])
+				# Half time's two talks have a tab each: the speech's page is read as well.
+				var speech_tab: Button = Match.talk_tab(self, "speech", box, true) if str(r.name) == "CallRow_sit" else null
+				if speech_tab != null:
+					var w_tab: String = await Tap.tap(speech_tab)
+					await _settle()
+					f = _break_fit(box)
+					if w_tab != "" or f[0] > f[1] + 1.0:
+						tall.append("speech %.0f of %.0f %s" % [f[0], f[1], w_tab])
 		_check(tall.is_empty(), "The break fits its sheet, nothing scrolls or overruns its row (%s: %s)" % [tag, str(tall)])
 		# On a phone what your calls did is one row; a real tap opens the lot.
 		var open_did: Button = Match.calls_did_open(self, box, true)

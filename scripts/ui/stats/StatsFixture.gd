@@ -358,6 +358,7 @@ static func _sir_doug(v: Control, page: Dictionary) -> void:
 		var after := UiKit.lbl("%s after the bye: %s" % [SirDougRound.name_for(GameState.season_year), who],
 				UiKit.SECONDARY, UiKit.HEAD, true)
 		after.name = "SirDougAfterBye"
+		StatsSide.keep_company(after, UiKit.SECONDARY)
 		v.add_child(after)
 
 

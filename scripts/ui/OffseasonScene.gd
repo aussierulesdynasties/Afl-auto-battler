@@ -47,6 +47,12 @@ var _pick_id := ""
 ## The height under the tabs as last laid out (0 until then): a PC's Contracts
 ## and Our list fill it rather than scroll.
 var _room := 0.0
+## The height the page on screen was drawn for, 0 where it isn't drawn to its window.
+var _room_used := 0.0
+## True while a look at the room the page really has is on its way.
+var _measuring := false
+## True when Contracts on a PC has more men to decide on than its window holds.
+var _decide_long := false
 ## The release confirm while it is open.
 var _release_overlay: Control
 ## The contract talks sheet while it is open, and its parts (UiKit.modal_box).
@@ -128,6 +134,7 @@ func _build() -> void:
 			_scroll_positions[key] = 0
 	_pages = {}
 	_to_top = []
+	_room_used = 0.0
 	UiKit.clear(_root)
 	var wide := _wide()
 	# The whole list is a tab of its own on a PC, and a sheet from Contracts on a phone.
@@ -185,8 +192,10 @@ func _build() -> void:
 	_fill_waiting()
 	if wide and _tab in ["contracts", "list"]:
 		# These pages fit their window. A scroll bar would take 10 px of width, rewrap the card's
-		# words and grow the page past the window it fitted.
-		_scroll_box.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
+		# words and grow the page past the window it fitted. One with more men than the window
+		# holds has its bar.
+		if _tab == "list" or not _decide_long:
+			_scroll_box.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
 		_fit_room(_scroll_box, _room_now())
 	if _land_on_expiring and _tab == "contracts":
 		_land_on_expiring = false
@@ -522,6 +531,22 @@ func _list_brief(beside: bool) -> Container:
 	return brief
 
 
+## How tall that brief stands beside itself across `width`: its longest line decides, or the mark
+## before each, which is taller than one line of words.
+func _brief_h(width: float) -> float:
+	var lines := GameState.list_problem()
+	var shares := lines.map(func(l): return maxf(1.0, float(str(l).length()) / 40.0))
+	var room := width - UiKit.Space.GUTTER * (lines.size() - 1)
+	var fs := UiKit.px(UiKit.SECONDARY)
+	var tall := UiKit.px(UiKit.BODY) * 1.3
+	for i in lines.size():
+		var font: Font = UiKit.BOLD if i == 0 else UiKit.FONT
+		var w := room * float(shares[i]) / float(shares.reduce(func(a, b): return a + b)) - UiKit.Space.LOOSE
+		var words := font.get_multiline_string_size(str(lines[i]), HORIZONTAL_ALIGNMENT_LEFT, w, fs).y
+		tall = maxf(tall, words + get_theme_constant("line_spacing", "Label") * (roundf(words / font.get_height(fs)) - 1.0))
+	return ceilf(tall)
+
+
 ## What a player is and how old: "Inside midfielder", "26 years old".
 static func _identity(p: Dictionary) -> Array:
 	return [Roles.label(p), "%d years old" % int(p.get("age", 0))]
@@ -773,7 +798,7 @@ func _talk_player() -> Dictionary:
 ## The contract talks sheet: who he is and what he asks, our offer drawn against what he
 ## takes with everything it gains and costs, what it leaves of our cap, and the answers. A
 ## tap on it draws it again in place. On a PC he stands at the left with how far he bends, and
-## our offer at the right.
+## our offer with what it leaves of our cap at the right.
 func _show_talks() -> void:
 	var p := _talk_player()
 	var want := Contracts.wants(p)
@@ -833,8 +858,9 @@ func _show_talks() -> void:
 	if not (moves[0] as Array).is_empty():
 		ours.add_child(Deal.stakes(moves[0], moves[1]))
 	var later := CapRules.later_line(GameState, GameState.my_club, p, _offer_salary, _offer_years, _offer_shape)
-	# His side has the room for our cap on a PC, unless his market fills it.
-	_talk_cap(ours if _talk_fa or not wide else his, p, first, on_books, over, room_after)
+	# A short window at the largest text has no room for our cap under all that: his side has.
+	var full := wide and not _talk_fa and _short_pc() and UiKit.text_scale > 1.2
+	_talk_cap(his if full else ours, p, first, on_books, over, room_after)
 	if _talk_fa:
 		if not wide:
 			_talk_market(ours)
@@ -930,6 +956,8 @@ func _talk_foot(stops: Array, meet: Button, offer: Button, wide: bool) -> void:
 	var row := HFlowContainer.new()
 	row.add_theme_constant_override("h_separation", UiKit.Space.CLOSE)
 	row.add_theme_constant_override("v_separation", UiKit.Space.CLOSE)
+	# On a phone too narrow for the two of them, the way out stands last.
+	row.reverse_fill = true
 	footer.add_child(row)
 	for b in [cancel, meet]:
 		(b as Button).custom_minimum_size = Vector2(0, 48)
@@ -1392,7 +1420,7 @@ func _agents(body: VBoxContainer) -> void:
 	# (0.3 s, bug bash 2026-11-25; director, batch F): the list looks the same.
 	var grid := GridContainer.new()
 	grid.name = "AgentCards"
-	grid.columns = 2 if _wide() else 1
+	grid.columns = clampi(int(UiKit.view_width(self) / (AGENT_ROOM * UiKit.text_scale)), 2, 4) if _wide() else 1
 	grid.add_theme_constant_override("h_separation", UiKit.Space.CLOSE)
 	grid.add_theme_constant_override("v_separation", UiKit.Space.CLOSE)
 	body.add_child(grid)
@@ -1451,6 +1479,8 @@ func _agent_sort() -> HBoxContainer:
 	return controls
 
 
+## How wide a PC window is for each agent's card it has side by side, before the text size.
+const AGENT_ROOM := 560.0
 ## Cards built when the list opens, and added each time the scroll comes
 ## within a screen of the last one built.
 const AGENT_BATCH := 10
@@ -2535,16 +2565,20 @@ func _room_now() -> float:
 ## different. Measured a frame later, once the rows over it have settled: a size on the way
 ## there would draw it again for ever.
 func _fit_room(sc: ScrollContainer, used: float) -> void:
+	_room_used = used
 	sc.resized.connect(func():
-		if is_inside_tree():
-			get_tree().process_frame.connect(_measure_room.bind(sc, used), CONNECT_ONE_SHOT))
+		if is_inside_tree() and not _measuring:
+			_measuring = true
+			get_tree().process_frame.connect(_measure_room, CONNECT_ONE_SHOT))
 
 
-## Draws the page for the room it really has, when that is not the room it `used`.
-func _measure_room(sc: ScrollContainer, used: float) -> void:
-	if not is_instance_valid(sc) or sc != _scroll_box or sc.size.y <= 0.0 or absf(sc.size.y - used) <= 1.0:
+## Draws the page for the room it really has, when that is not the room it was drawn for.
+func _measure_room() -> void:
+	_measuring = false
+	if _room_used <= 0.0 or not is_instance_valid(_scroll_box) or _scroll_box.size.y <= 0.0 \
+			or absf(_scroll_box.size.y - _room_used) <= 1.0:
 		return
-	_room = sc.size.y
+	_room = _scroll_box.size.y
 	_build()
 
 
@@ -2582,9 +2616,10 @@ func _contracts_pc(body: VBoxContainer) -> void:
 	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	body.add_theme_constant_override("separation", UiKit.GAP)
 	var above := 0.0
+	var whole := UiKit.view_width(self) - 2.0 * UiKit.Space.PAD
 	if GameState.offseason_open():
 		body.add_child(_list_brief(true))
-		above += 2.0 * UiKit.px(UiKit.SECONDARY) * 1.35 + UiKit.GAP
+		above += _brief_h(whole) + UiKit.GAP
 	_compensation_lines(body)
 	above += (body.get_child_count() - (1 if above > 0.0 else 0)) * (UiKit.px(UiKit.SECONDARY) * 1.35 + UiKit.GAP)
 	var all := _to_decide()
@@ -2608,14 +2643,18 @@ func _contracts_pc(body: VBoxContainer) -> void:
 	var room := _room_now() - above
 	var tall := 56.0 * UiKit.text_scale + UiKit.Space.TIGHT
 	var rich := not short and all.size() * tall <= room
-	var row_h := tall if rich else _decide_h() * UiKit.text_scale + UiKit.Space.TIGHT
+	var row_h := tall if rich else _decide_h() + UiKit.Space.TIGHT
 	var per_col := maxi(1, int(floor((room + UiKit.Space.TIGHT) / row_h)))
 	var cols := int(ceil(float(all.size()) / float(per_col)))
 	# No more columns than leave what each man wants whole: the page goes on instead.
 	var share := 1.35 if UiKit.text_scale < 1.2 else 1.55
-	var list_w := (UiKit.view_width(self) - 2.0 * UiKit.Space.PAD - UiKit.Space.COLUMN) / (1.0 + share)
+	whole -= UiKit.Space.COLUMN
+	var list_w := whole / (1.0 + share)
 	cols = mini(cols, maxi(1, int((list_w + UiKit.GAP) / (DECIDE_W * UiKit.text_scale + UiKit.Space.GUTTER + UiKit.GAP))))
 	per_col = int(ceil(float(all.size()) / float(cols)))
+	_decide_long = per_col * row_h - UiKit.Space.TIGHT > room
+	# A very wide window gives his card what the rows have no use for.
+	share = maxf(share, whole / ((DECIDE_MOST if cols == 1 else DECIDE_MOST * 0.7) * cols * UiKit.text_scale) - 1.0)
 	# They grow into what the longest column leaves of it.
 	var grown := minf(floorf((room + UiKit.Space.TIGHT) / per_col) - UiKit.Space.TIGHT, (76.0 if rich else 64.0) * UiKit.text_scale)
 	var list := UiKit.hbox(UiKit.GAP)
@@ -2637,16 +2676,17 @@ func _contracts_pc(body: VBoxContainer) -> void:
 	split.add_child(pane)
 	var pv := UiKit.vbox(UiKit.GAP)
 	pane.add_child(pv)
+	var pad := 2.0 * (UiKit.Space.ROOM if short else UiKit.Space.PAD)
 	for e in all:
 		if str(e["p"]["id"]) == _pick_id:
-			_decide_man(e, pv)
+			_decide_man(e, pv, whole * share / (1.0 + share) - pad - UiKit.SCROLL_RAIL)
 
 
-## The picked man on a PC. Who he is and his money, with what can be done about it, stand
-## still; under them his ratings, how he is going and what happens if we leave him, which go
-## up and down only when there is more than the window holds. A full window has those in two
-## columns, a short one his ratings three across.
-func _decide_man(e: Dictionary, pv: VBoxContainer) -> void:
+## The picked man on a PC, on a card `room` wide. Who he is and his money, with what can be done
+## about it, stand still; under them his ratings, how he is going and what happens if we leave
+## him, which go up and down only when there is more than the window holds. A full window has
+## those in two columns down to the card's foot, a short one his ratings over the rest.
+func _decide_man(e: Dictionary, pv: VBoxContainer, room: float) -> void:
 	var p: Dictionary = e["p"]
 	var id := str(p["id"])
 	var short := _short_pc()
@@ -2680,12 +2720,12 @@ func _decide_man(e: Dictionary, pv: VBoxContainer) -> void:
 		else:
 			pv.add_child(row)
 	var more := UiKit.vbox(UiKit.Space.CLOSE if short else UiKit.GAP)
-	if short:
-		more.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	more.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	pv.add_child(UiKit.scroll(more))
 	var his := more
 	if not short:
 		var split := UiKit.hbox(UiKit.Space.GUTTER)
+		split.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		more.add_child(split)
 		his = UiKit.vbox(UiKit.Space.ROOM)
 		his.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -2693,10 +2733,11 @@ func _decide_man(e: Dictionary, pv: VBoxContainer) -> void:
 		var right := UiKit.vbox(0)
 		# Wide enough for the longest rating's name in each of its two columns.
 		right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		right.size_flags_stretch_ratio = 1.3 if UiKit.text_scale < 1.2 else 1.9
+		var ratio := 1.3 if UiKit.text_scale < 1.2 else 1.9
+		right.size_flags_stretch_ratio = ratio
 		split.add_child(right)
 		# A wider window has more of them across, so a figure stays by the name it belongs to.
-		_ratings_grid(right, p, clampi(int(UiKit.view_width(self) / (RATING_ROOM * UiKit.text_scale)), 2, 4))
+		_ratings_grid(right, p, _ratings_across((room - UiKit.Space.GUTTER) * ratio / (1.0 + ratio)))
 	if said.get_child_count() > 0:
 		his.add_child(said)
 	else:
@@ -2704,7 +2745,7 @@ func _decide_man(e: Dictionary, pv: VBoxContainer) -> void:
 	if short:
 		if with_us != null:
 			his.add_child(with_us)
-		_ratings_grid(his, p, 3 if UiKit.text_scale < 1.2 else 2)
+		_ratings_grid(his, p, _ratings_across(room))
 	if not retiring and GameState.offseason_open():
 		his.add_child(_unsigned_rule())
 	var block := PlayerSheet.with_us_block(p)
@@ -2718,8 +2759,9 @@ func _decide_man(e: Dictionary, pv: VBoxContainer) -> void:
 			block = null
 	if block != null:
 		his.add_child(block)
-	var season := _his_season(p, 3 if short else 1)
+	var season := _his_season(p, _ratings_across(room) if short else 1)
 	if season != null and not short:
+		season.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		his.add_child(season)
 	var form := _form_line(p)
 	if form != null:
@@ -2731,8 +2773,8 @@ func _decide_man(e: Dictionary, pv: VBoxContainer) -> void:
 		his.add_child(spare)
 
 
-## How wide a PC window is for each rating it has side by side on the picked man's card.
-const RATING_ROOM := 560.0
+## The most width a row of that list has a use for, before the text size.
+const DECIDE_MOST := 600.0
 ## The men of a line, in a sentence.
 const LINE_MEN := {"MID": "midfielders", "DEF": "defenders", "FWD": "forwards", "RUCK": "rucks"}
 
@@ -2759,24 +2801,31 @@ func _his_season(p: Dictionary, across := 1) -> Control:
 	head.add_child(UiKit.line(said[0], UiKit.BODY, UiKit.TEXT, true))
 	if said.size() > 1:
 		head.add_child(UiKit.line("a game, over %s" % said[1], UiKit.SECONDARY, UiKit.TEXT))
-	var rows: Container = v if across == 1 else _small_grid(across)
+	var rows: Container = v if across == 1 else _small_grid(across, _ratings_gap())
 	for it in items:
 		var word := str(it[1])
 		var called := word.left(1).to_upper() + word.substr(1)
 		var share := float(it[0]) / maxf(0.1, float(best.get(word, it[0])))
-		rows.add_child(UiParts.bar_row(called, str(it[0]), share, UiKit.AUTO_COLOUR, 118.0) if across == 1 \
-				else Deal.share_line(called, str(it[0]), share, UiKit.label_ink()))
+		var row: Control = UiParts.bar_row(called, str(it[0]), share, UiKit.AUTO_COLOUR, 118.0) if across == 1 \
+				else Deal.share_line(called, str(it[0]), share, UiKit.label_ink())
+		if across == 1:
+			# Down a column they share the height there is.
+			row.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		rows.add_child(row)
 	if rows != v:
 		v.add_child(rows)
-	v.add_child(UiKit.lbl("Each bar is against the best of our %s." % str(LINE_MEN.get(role, "players")), UiKit.SECONDARY, UiKit.TEXT))
+	# On one line on a short window: out of sight a wrapped one never learns how tall it is, and
+	# FitRows asks.
+	var against := "Each bar is against the best of our %s." % str(LINE_MEN.get(role, "players"))
+	v.add_child(UiKit.lbl(against, UiKit.SECONDARY, UiKit.TEXT) if across == 1 else UiKit.line(against, UiKit.SECONDARY, UiKit.TEXT))
 	return v
 
 
-## A grid for figures on small lines over their bars, `across` of them to a row.
-static func _small_grid(across: int) -> GridContainer:
+## A grid for figures on small lines over their bars, `across` of them to a row, `gap` apart.
+static func _small_grid(across: int, gap: int) -> GridContainer:
 	var grid := GridContainer.new()
 	grid.columns = across
-	grid.add_theme_constant_override("h_separation", UiKit.Space.LOOSE)
+	grid.add_theme_constant_override("h_separation", gap)
 	grid.add_theme_constant_override("v_separation", UiKit.Space.THIN)
 	return grid
 
@@ -2809,18 +2858,44 @@ func _form_line(p: Dictionary) -> Control:
 	return _named(UiKit.lbl("Match ratings. " + " ".join(form), UiKit.SECONDARY, UiKit.TEXT), "DecideForm")
 
 
-## Every rating as a bar with its figure, `across` of them to a row, as his profile has them.
-## Three across on a short window are set smaller, each a line over its bar.
+## Whether his ratings are set small, each a line over its bar: on a short window, larger text
+## aside.
+func _ratings_small() -> bool:
+	return _short_pc() and UiKit.text_scale < 1.2
+
+
+## The room between two ratings side by side.
+func _ratings_gap() -> int:
+	if not _ratings_small():
+		return UiKit.Space.WIDE
+	return UiKit.Space.LOOSE if UiKit.text_scale <= 1.0 else UiKit.Space.ROOM
+
+
+## How many of his ratings stand side by side in `room`: as many as hold the longest name whole
+## with its figure.
+func _ratings_across(room: float) -> int:
+	var small := _ratings_small()
+	var fs := UiKit.SECONDARY if small else UiKit.BODY
+	var least := 0.0
+	for r in PlayerSheet.ATTR_ROWS:
+		least = maxf(least, UiKit.FONT.get_string_size(str(r[1]), HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.px(fs)).x)
+	least = ceilf(least) + UiKit.mark_w("99", fs) + (UiKit.Space.TIGHT if small else UiKit.Space.CLOSE)
+	return clampi(int((room + _ratings_gap()) / (least + _ratings_gap())), 2, 3 if small else 5)
+
+
+## Every rating as a bar with its figure, `across` of them to a row, as his profile has them. A
+## full window's rows share the height there is.
 func _ratings_grid(pv: VBoxContainer, p: Dictionary, across: int) -> void:
 	var attr: Dictionary = p.get("attr", {}) if p.get("attr") is Dictionary else {}
 	if attr.is_empty():
 		return
-	var small := across > 2
-	var grid := _small_grid(across)
+	var small := _ratings_small()
+	var grid := _small_grid(across, _ratings_gap())
 	grid.name = "DecideRatings"
 	if not small:
-		grid.add_theme_constant_override("h_separation", UiKit.Space.WIDE)
 		grid.add_theme_constant_override("v_separation", UiKit.Space.CLOSE)
+	if not _short_pc():
+		grid.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	pv.add_child(grid)
 	var rows: Array = PlayerSheet.ATTR_ROWS.duplicate()
 	rows.append(["leadership", "Leadership"])
@@ -2829,6 +2904,8 @@ func _ratings_grid(pv: VBoxContainer, p: Dictionary, across: int) -> void:
 		var cell: Control = Deal.rating_line(str(r[1]), int(round(v)), PlayerSheet.attr_colour(v)) if small \
 				else UiParts.stat_cell(str(r[1]), str(int(round(v))), v / 100.0, PlayerSheet.attr_colour(v))
 		cell.name = "Rating_" + str(r[0])
+		if not _short_pc():
+			cell.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		grid.add_child(cell)
 
 
@@ -2836,10 +2913,10 @@ func _ratings_grid(pv: VBoxContainer, p: Dictionary, across: int) -> void:
 const DECIDE_W := 116.0
 
 
-## The least height of a short row in that list, before the text size: a finger's, which larger
-## text reaches with less.
+## The least height of a short row in that list: a finger's, or what its two lines of larger
+## words take.
 static func _decide_h() -> float:
-	return 44.0 if UiKit.text_scale < 1.2 else 40.0
+	return maxf(44.0, UiKit.BOLD.get_height(UiKit.px(UiKit.BODY)) + UiKit.FONT.get_height(UiKit.px(UiKit.SECONDARY)) + 2.0 * UiKit.Space.TIGHT)
 
 
 ## One man in the list: a tap shows his card. A tall row (`rich`) has who he is and his
@@ -2857,7 +2934,7 @@ func _decide_row(e: Dictionary, rich: bool, roomy: bool) -> UiParts.RowButton:
 		b.row.add_child(Deal.plates(p, "" if not (e["retire"] as Dictionary).is_empty() else str(int(p.get("potential", Rating.ovr(p))))))
 	else:
 		b = UiParts.RowButton.new()
-		b.least = _decide_h()
+		b.least = _decide_h() / UiKit.text_scale
 		if roomy:
 			b.row.add_child(UiParts.guernsey(int(p.get("num", 0)), ink))
 		var v := UiKit.vbox(0)
@@ -2879,7 +2956,7 @@ func _decide_row(e: Dictionary, rich: bool, roomy: bool) -> UiParts.RowButton:
 		var ovr := UiKit.figure(str(int(Rating.ovr(p))), UiKit.H2)
 		ovr.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		b.row.add_child(ovr)
-	b.dress(ink, face, UiKit.Space.CLOSE)
+	b.dress(ink, face, UiKit.Space.CLOSE if rich or UiKit.text_scale <= 1.0 else UiKit.Space.TIGHT)
 	b.name = "Decide_" + str(p["id"])
 	b.pressed.connect(func():
 		_pick_id = str(p["id"])

@@ -402,7 +402,7 @@ func _flag(w: float, cup: float, across: bool) -> Control:
 		if not gf.is_empty():
 			var winner := str((season.finals.get("slots", {}) as Dictionary).get("W_GF", premier))
 			var board := FinalsBracket.board("Grand Final", _winner_first(gf, winner),
-					FinalsBracket.Look.STAND if across else FinalsBracket.Look.LINE, across)
+					FinalsBracket.Look.STAND if across else FinalsBracket.Look.LINE, across or w >= FinalsBracket.CLUBS_IN)
 			box.tooltip_text = gf_text(gf, winner)
 			if across:
 				board.custom_minimum_size.x = BOARD_W
@@ -1091,13 +1091,13 @@ func _record(title: String, it: Dictionary, unit: String, how: String, band: boo
 
 
 ## The honour roll, the newest season first: its premiers, its Brownlow and Norm Smith
-## winners and where you finished; null while it is empty.
+## winners and where the coach's club of that season finished; null while it is empty.
 func _honour_roll() -> Control:
 	if GameState.honour_roll.is_empty():
 		return null
 	var v := UiKit.vbox(0)
 	v.name = "HonourRoll"
-	var head := UiKit.section_row("Honour roll", "You finished")
+	var head := UiKit.section_row("Honour roll", "Finished")
 	# These words head the column at the right.
 	var side := head.find_child("Side", true, false) as Label
 	side.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT

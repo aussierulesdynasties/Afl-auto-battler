@@ -23,6 +23,9 @@ const STEPS_W := 42.0
 ## gain: it takes more words.
 const WHO_W := 204.0
 const COST_SHARE := 1.3
+## The other way about in a plan's figures at reading size: a gain can run to six lines, each with
+## what a list that suits the plan would get.
+const GAIN_SHARE := 1.2
 ## The widest a card's words spread on a full PC, before the text grows.
 const CARD_MOST := 940.0
 
@@ -46,8 +49,9 @@ static func strength_line(key: String, words_by_dim: Dictionary) -> String:
 
 ## The plans one under the other in a column named "ClubPlan", each a button "ClubPlan_<key>" at
 ## least `least` tall: the plan ("Plan"), its strength ("Strength") and how well the side knows it
-## ("Known"). A tap makes that plan the club's and calls on_pick(key).
-static func column(profile: Array, on_pick := Callable(), least := 48.0) -> VBoxContainer:
+## ("Known"). In a column `across` wide where one plan's facts don't fit beside its name, every
+## plan's stand under it. A tap makes that plan the club's and calls on_pick(key).
+static func column(profile: Array, on_pick := Callable(), least := 48.0, across := INF) -> VBoxContainer:
 	var v := UiKit.vbox(UiKit.Space.CLOSE if least > 44.0 else UiKit.Space.TIGHT)
 	v.name = "ClubPlan"
 	var by_dim := words(profile)
@@ -57,10 +61,11 @@ static func column(profile: Array, on_pick := Callable(), least := 48.0) -> VBox
 			UiKit.paint_choice(b, on)
 			# The plan we play is bold, the others regular.
 			(b.find_child("Plan", true, false) as Label).add_theme_font_override("font", UiKit.BOLD if on else UiKit.FONT)
+	var under := _face_w(by_dim) > across - 2 * UiKit.Space.ROOM
 	for key in GameState.CLUB_PLANS:
 		var k := str(key)
 		var b := _button(k, least)
-		b.row.add_child(_face(k, by_dim))
+		b.row.add_child(_face(k, by_dim, under))
 		NewsFront._ignore_mouse(b.row)
 		b.pressed.connect(func():
 			GameState.set_club_plan(k)
@@ -74,15 +79,18 @@ static func column(profile: Array, on_pick := Callable(), least := 48.0) -> VBox
 
 ## The plans as cards that share their column's height, named as column() names them. Each says
 ## what the plan gives us ("Gives") and what it costs us ("Costs") in words, in two columns under
-## heads(). The one we play lies open: its name and facts over opened(key), the figures. A tap
-## makes that plan the club's.
+## heads(), which stand right over the first of them. The one we play lies open: its name and
+## facts over opened(key), the figures. A tap makes that plan the club's.
 static func cards(profile: Array, opened: Callable) -> VBoxContainer:
 	var v := UiKit.vbox(UiKit.Space.TIGHT)
 	v.name = "ClubPlan"
 	v.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	var by_dim := words(profile)
+	var over := heads()
+	v.add_child(over)
 	var fill := func() -> void:
-		for b: UiParts.RowButton in v.get_children():
+		v.move_child(over, 1 if str(GameState.CLUB_PLANS[0]) == GameState.club_plan else 0)
+		for b: UiParts.RowButton in v.get_children().filter(func(c): return c is UiParts.RowButton):
 			var k := str(b.name).trim_prefix("ClubPlan_")
 			var on := k == GameState.club_plan
 			# A tap changes two cards. The others stay as they are: filled again, a row keeps the
@@ -211,10 +219,22 @@ static func _facts(key: String, by_dim: Dictionary) -> Array:
 	return out
 
 
-## A plan's row: its name, then its facts, which go under the name where the row is too narrow
+## How wide the widest plan's row is with its facts beside its name.
+static func _face_w(by_dim: Dictionary) -> float:
+	var widest := 0.0
+	for key in GameState.CLUB_PLANS:
+		var said := [strength_line(str(key), by_dim)]
+		if GameState.plan_known_shown():
+			said.append(GameState.plan_known_line(str(key)))
+		for t: String in said:
+			widest = maxf(widest, UiKit.FONT.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.px(UiKit.SECONDARY)).x)
+	return UiKit.px(NAME_W) + UiKit.Space.ROOM + STEPS_W + UiKit.Space.CLOSE + widest
+
+
+## A plan's row: its name, then its facts, which go `under` the name where the rows are too narrow
 ## for both.
-static func _face(key: String, by_dim: Dictionary) -> HFlowContainer:
-	var flow := HFlowContainer.new()
+static func _face(key: String, by_dim: Dictionary, under: bool) -> Container:
+	var flow: Container = UiKit.vbox(UiKit.Space.THIN) if under else HFlowContainer.new()
 	flow.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	flow.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	flow.add_theme_constant_override("h_separation", UiKit.Space.ROOM)
@@ -275,9 +295,9 @@ static func _sizes(text: String) -> Array:
 
 
 ## What the plan `key` gives us ("PlanGain") and costs us ("PlanCost"), sized for the side `sq`:
-## a line for each effect, the gains with what they would be for a list that suits the plan. One
-## over the other unless `beside`. Balanced has the two sides too.
-static func stakes(key: String, sq: Squad, beside: bool) -> BoxContainer:
+## a line of size `fs` for each effect, the gains with what they would be for a list that suits the
+## plan. One over the other unless `beside`. Balanced has the two sides too.
+static func stakes(key: String, sq: Squad, beside: bool, fs := UiKit.SECONDARY) -> BoxContainer:
 	var t := GateOdds.plan_texts_for(sq, key)
 	var box := BoxContainer.new()
 	box.name = "PlanStakes"
@@ -296,13 +316,13 @@ static func stakes(key: String, sq: Squad, beside: bool) -> BoxContainer:
 		var col := UiKit.vbox(UiKit.Space.THIN)
 		col.name = str(side[0])
 		col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		if beside and side[3]:
-			box.add_child(Deal.Capped.new(col, _gains_wide(gain)))
-		else:
-			box.add_child(col)
+		var held: Control = Deal.Capped.new(col, _gains_wide(gain, fs)) if beside and side[3] else col
+		if fs > UiKit.SECONDARY and str(side[1]) == "Gain":
+			held.size_flags_stretch_ratio = GAIN_SHARE
+		box.add_child(held)
 		var head := UiKit.hbox(UiKit.Space.CLOSE)
 		head.name = "StakeHeads"
-		var mark := UiKit.line(str(side[1]), UiKit.SECONDARY, ink, true)
+		var mark := UiKit.line(str(side[1]), fs, ink, true)
 		mark.name = "Mark"
 		mark.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		head.add_child(mark)
@@ -310,32 +330,32 @@ static func stakes(key: String, sq: Squad, beside: bool) -> BoxContainer:
 			head.add_child(UiKit.line("For a list that suits it", UiKit.FINE, UiKit.TEXT))
 		col.add_child(head)
 		for e in side[2]:
-			col.add_child(_effect(e, ink))
+			col.add_child(_effect(e, ink, fs))
 	return box
 
 
 ## How wide the gains stand with each on one line: a wider column still has what a list that suits
 ## the plan would get right after the words it belongs to.
-static func _gains_wide(gain: Array) -> float:
+static func _gains_wide(gain: Array, fs: int) -> float:
 	var widest := 0.0
 	for g in gain:
-		widest = maxf(widest, UiKit.mark_w(str(g[1])) + UiKit.mark_w(str(g[2])))
+		widest = maxf(widest, UiKit.mark_w(str(g[1]), fs) + UiKit.mark_w(str(g[2]), fs))
 	return UiKit.px(UiParts.STAKE_ICON) + widest + 3.0 * UiKit.Space.CLOSE
 
 
 ## One effect of a plan: its icon in the side's ink, the sentence with its size in bold, and at
-## the end of a gain's line what a list that suits the plan would get ("Suits").
-static func _effect(e: Array, ink: Color) -> HBoxContainer:
+## the end of a gain's line what a list that suits the plan would get ("Suits"); words of size `fs`.
+static func _effect(e: Array, ink: Color, fs: int) -> HBoxContainer:
 	var h := UiKit.hbox(UiKit.Space.CLOSE)
 	h.name = "Effect"
 	var pic := CallParts.icon(str(e[0]), UiParts.STAKE_ICON, ink)
 	pic.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	h.add_child(pic)
-	var said := CallParts.sentence(str(e[1]), {}, UiKit.SECONDARY)
+	var said := CallParts.sentence(str(e[1]), {}, fs)
 	said.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	h.add_child(said)
 	if str(e[2]) != "":
-		var suits := UiKit.line(str(e[2]), UiKit.SECONDARY, UiKit.TEXT, true)
+		var suits := UiKit.line(str(e[2]), fs, UiKit.TEXT, true)
 		suits.name = "Suits"
 		suits.custom_minimum_size.y = UiKit.px(UiParts.STAKE_ICON)
 		suits.vertical_alignment = VERTICAL_ALIGNMENT_CENTER

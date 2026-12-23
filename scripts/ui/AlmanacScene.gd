@@ -173,8 +173,10 @@ func _flags(seasons: Array, flags: int) -> Control:
 	shelf.name = "CoachFlags"
 	var tall: float = FLAG_TALL[0 if flags <= 2 else 1]
 	if flags == 0:
-		shelf.add_child(ClubTrophies.empty_place(ClubTrophies.premiership(tall, GameState.my_club, 0), tall,
-				"No premierships yet.", "CoachNoFlags"))
+		var none := ClubTrophies.empty_place(ClubTrophies.premiership(tall, GameState.my_club, 0), tall,
+				"No premierships yet.", "CoachNoFlags")
+		ClubTrophies.one_row(none.get_node("CoachNoFlags"))
+		shelf.add_child(none)
 		return shelf
 	for i in range(seasons.size() - 1, -1, -1):
 		var e: Dictionary = seasons[i]
@@ -483,7 +485,7 @@ func _facts(e: Dictionary, club: String, room: float) -> Control:
 	var widest := 0.0
 	var most := room
 	for man: Control in counted:
-		widest = maxf(widest, float(man.get_meta("name_w")))
+		widest = maxf(widest, maxf(float(man.get_meta("name_w")), float(man.get_meta("what_w"))))
 		most = minf(most, room - PICTURE - float(man.get_meta("count_w")) - 3.0 * UiKit.Space.ROOM)
 	for man: Control in counted:
 		var words := man.get_node("Words") as Control
@@ -609,6 +611,7 @@ func _man(node: String, art: String, what: String, r: Dictionary, club: String, 
 		who.text += "  " + ClubLink.ink(club, GameDB.club_name(club).replace(" ", "\u00a0"))
 		name_w += StatsSide.wide("  " + GameDB.club_name(club), UiKit.BODY)
 	h.set_meta("name_w", ceilf(name_w) + 2.0)
+	h.set_meta("what_w", ceilf(StatsSide.wide(what, UiKit.SECONDARY)) + 2.0)
 	h.add_child(_words(what, who))
 	if count != "":
 		var n := UiKit.figure(count, UiKit.HEADING)

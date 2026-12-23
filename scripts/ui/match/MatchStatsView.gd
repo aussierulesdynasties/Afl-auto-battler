@@ -226,8 +226,11 @@ static func duel(node_name: String, what: String, left: String, right: String, a
 	var mid := UiKit.vbox(UiKit.Space.THIN if big else UiKit.Space.SLIM)
 	mid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	mid.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	var lab := UiKit.line(what, UiKit.BODY if big else UiKit.SECONDARY)
+	# On a page of its own the longest ("Hit-outs to advantage") is set a little smaller where a narrow
+	# phone's largest text has no room for it.
+	var lab: Label = UiKit.fit_line(PackedStringArray([what]), UiKit.BODY) if big else UiKit.line(what, UiKit.SECONDARY)
 	lab.name = "What"
+	lab.tooltip_text = ""
 	lab.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	mid.add_child(lab)
 	var bar := DuelBar.new()
@@ -239,6 +242,25 @@ static func duel(node_name: String, what: String, left: String, right: String, a
 	h.add_child(mid)
 	h.add_child(away)
 	return h
+
+
+## Puts a name at each end of a duel()'s caption, over his own half of the bar; at the largest text on a phone,
+## where the three have no room beside each other, the names stand on a line of their own under it.
+static func name_ends(row: HBoxContainer, left: Label, right: Label) -> void:
+	var what: Control = row.find_child("What", true, false)
+	var mid := what.get_parent()
+	var line := UiKit.hbox(UiKit.GAP)
+	line.name = "Ends"
+	right.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	for n: Label in [left, right]:
+		n.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	line.add_child(left)
+	if not UiParts.one_column():
+		mid.remove_child(what)
+		line.add_child(what)
+	line.add_child(right)
+	mid.add_child(line)
+	mid.move_child(line, mid.get_child_count() - 2)
 
 
 ## The room a duel's figure is given at each end, so a page of duels lines up.
@@ -266,6 +288,12 @@ class DuelBar extends Control:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 		size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		queue_redraw()
+
+	## Sets how full each half is by itself (0 to 1) and both inks: for places in a league, where each
+	## side is measured against the same whole instead of against the other.
+	func set_shares(left: float, right: float, pair: Array) -> void:
+		set_duel(1.0, 1.0, pair)
+		shares = [clampf(left, 0.0, 1.0), clampf(right, 0.0, 1.0)]
 
 	## Grows the bars out from the middle, once, after `delay` seconds.
 	func grow(delay := 0.0) -> void:

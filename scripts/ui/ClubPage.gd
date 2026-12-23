@@ -37,6 +37,8 @@ const BOARD_W := 860.0
 ## From this width the page stands in two columns; the page's widest under it and from it.
 const WIDE := 900.0
 const PAGE_W := [620.0, 1120.0]
+## From this width a one-column page sets a result on one line, the score after the club's name.
+const LEVEL_W := 480.0
 ## The guernsey at the head of the page, on a phone and on a wide screen, and at the head of
 ## the sheets it opens.
 const CREST := [64.0, 76.0]
@@ -86,7 +88,9 @@ static func open(host: Control, code: String) -> Control:
 	var eras := _premiership_side(code, type[0])
 	if eras != null:
 		about.add_child(eras)
-	_last_five(about, code, games, _column(host) if wide else 0.0, type)
+	# A phone on its side has the room for a wide screen's rows: each score beside its club.
+	var across := minf(PAGE_W[0], UiKit.view_width(host) - 24.0) - 2.0 * UiKit.Space.COLUMN - UiKit.Space.WIDE
+	_last_five(about, code, games, _column(host) if wide else (across if across >= LEVEL_W else 0.0), type)
 
 	var side := UiKit.vbox(UiKit.Space.PAD)
 	side.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -350,7 +354,8 @@ static func _premiership_side(code: String, fs: int) -> Control:
 	l.name = "PremiershipSide"
 	l.text = _esc(str(words[0]))
 	if str(words[1]) != "":
-		l.text = "%s:  [b]%s[/b]" % [_esc(str(words[0])), str(words[1])]
+		# "21 of 23" never breaks at a line's end.
+		l.text = "%s:  [b]%s[/b]" % [_esc(str(words[0])), str(words[1]).replace(" of ", "\u00a0of\u00a0")]
 	NameLink.wire(l)
 	return l
 
@@ -675,6 +680,7 @@ static func open_side(host: Control, code: String) -> Control:
 		var tl := UiKit.lbl(str(outlook["line"]), UiKit.BODY)
 		tl.name = "TeamOutlook"
 		under.add_child(tl)
+		StatsSide.keep_company(tl, UiKit.BODY)
 	var n := UiKit.lbl(_side_note(code, mine), UiKit.SECONDARY, UiKit.MUTED)
 	n.name = "SideNote"
 	under.add_child(n)
@@ -772,9 +778,10 @@ static func open_board(host: Control) -> Control:
 	var box := UiKit.modal_box(host, BOARD_W, 0.0, _wash(code))
 	var overlay := _over(host, box, BOARD_NAME)
 	var body: VBoxContainer = box["body"]
-	body.add_child(_head(code, "Honour board", "BoardTitle", SHEET_CREST,
-			UiKit.lbl("Players who left %s with 150 games, a best and fairest, a Brownlow or a flag." % GameDB.club_name(code),
-			UiKit.SECONDARY)))
+	var who := UiKit.lbl("Players who left %s with 150 games, a best and fairest, a Brownlow or a flag." % GameDB.club_name(code),
+			UiKit.SECONDARY)
+	body.add_child(_head(code, "Honour board", "BoardTitle", SHEET_CREST, who))
+	StatsSide.keep_company(who, UiKit.SECONDARY)
 	body.add_child(_strip(code))
 	var rows := HonourBoard.rows(GameState.honour_board, GameState.my_list)
 	var board := Timber.new()
@@ -876,13 +883,14 @@ static func _board_head(names: float, columns: Array) -> Control:
 		face.add_theme_constant_override("margin_" + side, UiKit.GAP)
 	var h := UiKit.hbox(UiKit.Space.WIDE)
 	h.custom_minimum_size.y = UiKit.px(28)
-	var name_l := UiKit.line("Player" if wide else "", UiKit.SECONDARY, GOLD, true)
 	if wide:
+		var name_l := UiKit.line("Player", UiKit.SECONDARY, GOLD, true)
 		name_l.custom_minimum_size.x = names
-	else:
-		name_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	h.add_child(name_l)
-	h.add_child(_cells({}, wide, columns))
+		h.add_child(name_l)
+	var heads := _cells({}, wide, columns)
+	if not wide:
+		heads.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	h.add_child(heads)
 	face.add_child(h)
 	return face
 
@@ -983,7 +991,10 @@ static func open_facts(host: Control, row: Dictionary) -> Control:
 	var overlay := _over(host, box, FACTS_NAME)
 	var v: VBoxContainer = box["body"]
 	var how := _how(row)
-	v.add_child(_head(code, _row_name(row), "FactsName", SHEET_CREST, UiKit.lbl(how, UiKit.BODY) if how != "" else null))
+	var left := UiKit.lbl(how, UiKit.BODY) if how != "" else null
+	v.add_child(_head(code, _row_name(row), "FactsName", SHEET_CREST, left))
+	if left != null:
+		StatsSide.keep_company(left, UiKit.BODY)
 	v.add_child(_strip(code))
 	var figures := _facts_head(row)
 	figures.name = "FactsHead"
