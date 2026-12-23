@@ -67,6 +67,7 @@ class Option extends Button:
 		line.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		add_child(line)
 		resized.connect(fit)
+		line.minimum_size_changed.connect(fit)
 
 	## Paints it picked or not, and names its line `named` ("Says" when not picked).
 	func paint(on: bool, named: String) -> void:
@@ -79,8 +80,10 @@ class Option extends Button:
 		var room := size.x - 2.0 * SIDE
 		if room < 40.0:
 			return
-		line.size = Vector2(room, 0.0)
-		var said := line.get_combined_minimum_size().y
+		# The words wrap to the width they are given first; only then is their height known.
+		if not is_equal_approx(line.size.x, room):
+			line.size = Vector2(room, line.size.y)
+		var said := line.get_minimum_size().y
 		line.size = Vector2(room, said)
 		var head := UiKit.BOLD.get_height(UiKit.px(UiKit.NAME))
 		var need := EDGE + head + BETWEEN + said + EDGE

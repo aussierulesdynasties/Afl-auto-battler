@@ -22,20 +22,21 @@ const MINE := 0.26
 const RANKED := 0.08
 
 
-## A club's colour as ink where it reads at 4.5:1; plain TEXT when it does not
-## or when there is no club.
+## A name or a heading in its club's colour: the club's one ink, the one its bars wear
+## (UiKit.club_ink). A red club's is plain TEXT, its red kept for the bar and the
+## guernsey (UiKit.club_name_colour); so is a line with no club.
 static func ink(code: String) -> Color:
 	if code == "" or not GameDB.clubs.has(code):
 		return UiKit.TEXT
-	return UiKit.club_name_colour(UiKit.score_colour(code))
+	return UiKit.club_name_colour(UiKit.club_ink(code))
 
 
-## A club's line under a name on a Season stats list: its strongest real
-## colour that reads (director, 2026-11-06), never white or the pitch tint;
+## A club's line under a name on a Season stats list: the club's one ink
+## (UiKit.club_code_colour), never white or the pitch tint (director, 2026-11-06);
 ## a black-and-white club (Collingwood) plain white (director, 2026-11-07).
 ## Read at 4.5:1 on every surface such a row sits on: the page and its lighter
 ## streaks (up to PANEL_ALT), a pressed row (TEXT at 5%), and for your own
-## club its row's tint (its vivid colour at 22%).
+## club its row's wash (its ink at MINE).
 static func code_ink(code: String) -> Color:
 	if code == "" or not GameDB.clubs.has(code):
 		return UiKit.MUTED
@@ -50,7 +51,7 @@ static func row_surfaces(code: String) -> Array:
 		out.append(b)
 		out.append(b.lerp(UiKit.TEXT, 0.06))
 		if code == GameState.my_club:
-			out.append(b.lerp(UiKit.club_vivid(code), 0.22))
+			out.append(b.lerp(UiKit.club_ink(code), MINE))
 	return out
 
 
@@ -94,6 +95,15 @@ static func dress(b: Button, club: String, band := false, mine := false) -> void
 	b.add_theme_stylebox_override("focus", UiKit.focus_ring())
 
 
+## Washes a dressed row in `club`'s ink over whatever edge it has: your own match, on a
+## row that starts with the other club.
+static func wash(b: Button, club: String) -> void:
+	for s in [["normal", 0.0], ["hover", 0.05], ["pressed", 0.12], ["hover_pressed", 0.12]]:
+		var sb := (b.get_theme_stylebox(str(s[0])) as StyleBoxFlat).duplicate() as StyleBoxFlat
+		sb.bg_color = Color(UiKit.club_ink(club), MINE).blend(Color(UiKit.TEXT, float(s[1])))
+		b.add_theme_stylebox_override(str(s[0]), sb)
+
+
 ## The board a table's heads stand on: a dark strip across the table, as on a
 ## painted scoreboard.
 static func head_board(h: Control) -> void:
@@ -132,6 +142,110 @@ static func guernsey(club: String, number: int, side: float) -> Control:
 	return g
 
 
+## A leader's guernsey on a ranked list, with room for his own number (large text takes
+## some of it for the words beside it), and everyone else's.
+const LEAD_CREST := 54.0
+const ROW_CREST := 26.0
+## The bar along the foot of a man's row: the leader's, and everyone else's.
+const BAR_H := [8.0, 5.0]
+
+
+## One man on a ranked list, the one way every such list shows him: his place, his
+## club's guernsey, his name over a line about him, his figure big at the right, and a
+## bar along the foot on the leader's scale. The leader stands taller, his own number on
+## the guernsey. `m` holds club, num, name, place (0: unranked, nothing written) or lead
+## (words in its place: a round), place_w, first, band, line (a Control under his name),
+## beside (a Control next to it instead: a short row), crest (his guernsey's size, his
+## number on it), figure (none: no figure) and figure_name, faint (a figure that isn't
+## ranked), under (the small words beneath it), share (0 to 1; none: no bar) and ink (the
+## bar's).
+static func man_row(m: Dictionary) -> UiParts.RowButton:
+	var club := str(m.get("club", ""))
+	var first := bool(m.get("first", false))
+	var short := m.has("beside")
+	var b := UiParts.RowButton.new()
+	dress(b, club, bool(m.get("band", false)), club == GameState.my_club)
+	b.inset(EDGE + UiKit.Space.CLOSE, UiKit.Space.ROOM, UiKit.Space.ROOM if first else (UiKit.Space.TIGHT if short else UiKit.Space.CLOSE))
+	b.least = 44.0 if short and not first else 56.0
+	b.row.add_theme_constant_override("separation", UiKit.GAP)
+	UiKit.feel(b, "soft")
+	var place := int(m.get("place", 0))
+	var said := str(m.get("lead", str(place) if place > 0 else ""))
+	var pos := UiKit.figure(said, UiKit.NUMBER) if first else UiKit.line(said, UiKit.BODY, UiKit.TEXT, not m.has("lead"))
+	pos.name = "Rank"
+	pos.custom_minimum_size.x = float(m.get("place_w", 24.0))
+	pos.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT if m.has("lead") else HORIZONTAL_ALIGNMENT_RIGHT
+	pos.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	b.row.add_child(pos)
+	if club != "":
+		var big := first or m.has("crest")
+		var crest := guernsey(club, int(m.get("num", 0)) if big else 0,
+				roundf(LEAD_CREST / UiKit.text_scale) if first else float(m.get("crest", ROW_CREST)))
+		crest.name = "ClubMark"
+		b.row.add_child(crest)
+	var fs := UiKit.HEADING if first else (UiKit.BODY if short else UiKit.NAME)
+	if short and not first:
+		# His club beside his name, or under it where a long name needs the line.
+		var flow := HFlowContainer.new()
+		flow.add_theme_constant_override("h_separation", UiKit.GAP)
+		flow.add_theme_constant_override("v_separation", 0)
+		flow.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		flow.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		var who := UiKit.line(str(m.get("name", "")), fs, UiKit.TEXT, true)
+		who.name = "Name"
+		flow.add_child(who)
+		flow.add_child(m["beside"])
+		b.row.add_child(flow)
+	else:
+		var words := UiKit.vbox(0)
+		words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		words.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		words.add_child(UiKit.name_label(str(m.get("name", "")), fs, UiKit.TEXT, true))
+		var about: Control = m.get("beside", m.get("line"))
+		if about != null:
+			words.add_child(about)
+		b.row.add_child(words)
+	if m.has("figure"):
+		var figs := UiKit.vbox(0)
+		figs.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		b.row.add_child(figs)
+		var fig := UiKit.figure(str(m["figure"]), UiKit.RATING if first else (UiKit.HEADING if short else UiKit.NUMBER),
+				UiKit.MUTED if bool(m.get("faint", false)) else UiKit.TEXT)
+		fig.name = str(m.get("figure_name", "Figure"))
+		fig.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		figs.add_child(fig)
+		if str(m.get("under", "")) != "":
+			var u := UiKit.line(str(m["under"]), UiKit.SECONDARY, UiKit.MUTED)
+			u.name = "Under"
+			u.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+			figs.add_child(u)
+	if m.has("share"):
+		var share := clampf(float(m["share"]), 0.0, 1.0)
+		var bar := UiKit.meter(share, m.get("ink", UiKit.club_ink(club) if club != "" else UiKit.TEXT), BAR_H[0] if first else BAR_H[1])
+		bar.name = "Bar"
+		bar.set_meta("share", share)
+		b.under(bar)
+	for n in b.find_children("*", "Control", true, false):
+		n.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return b
+
+
+## Makes a man_row `tall` px where a wide screen's list has to fit its page: its air gives
+## way, never its words.
+static func squeeze(b: UiParts.RowButton, tall: float) -> void:
+	b.least = tall / UiKit.text_scale
+	b.inset(EDGE + UiKit.Space.CLOSE, UiKit.Space.ROOM, UiKit.Space.HAIR if tall < 44.0 else UiKit.Space.TIGHT)
+
+
+## A club's name as a man's row writes it, in the club's strongest colour that reads
+## (director, 2026-11-06).
+static func club_line(club: String) -> Label:
+	var l := UiKit.line(GameDB.club_short(club) if club != "" else "No club", UiKit.SECONDARY, code_ink(club), true)
+	l.name = "Club"
+	l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	return l
+
+
 ## Shades a cell of the column a table is ranked by.
 static func rank_cell(l: Label) -> void:
 	var sb := StyleBoxFlat.new()
@@ -144,6 +258,19 @@ static func wide(text: String, fs: int) -> float:
 	return UiKit.BOLD.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.px(fs)).x
 
 
+## Facts on as few lines as fit `room` px: a line ends between two of them, so no fact is
+## split and no dot is left hanging.
+static func facts(bits: PackedStringArray, fs: int, room: float) -> String:
+	var lines := PackedStringArray()
+	for bit in bits:
+		var longer := lines[-1] + " · " + bit if not lines.is_empty() else bit
+		if not lines.is_empty() and wide(longer, fs) <= room:
+			lines[-1] = longer
+		else:
+			lines.append(bit)
+	return "\n".join(lines)
+
+
 ## Colour the name beside a club_badge's guernsey (and set it bold for yours).
 static func badge(b: Node, code: String, bold := false) -> void:
 	for c in b.get_children():
@@ -152,6 +279,65 @@ static func badge(b: Node, code: String, bold := false) -> void:
 			l.add_theme_color_override("font_color", ink(code))
 			if bold:
 				l.add_theme_font_override("font", UiKit.BOLD)
+
+
+## A wide screen's page head: `stand` (where you are, large) at the page's left edge and its
+## `tabs` at the right one, `room` px across, centred beside the `gutter` the page's scroll
+## bar keeps. Two lines where one cannot hold both (a small window, large text).
+static func page_head(stand: Control, tabs: Control, room: float, gutter: float) -> MarginContainer:
+	var seat := MarginContainer.new()
+	seat.add_theme_constant_override("margin_right", int(gutter))
+	var head := BoxContainer.new()
+	head.name = "Head"
+	head.add_theme_constant_override("separation", UiKit.Space.SPREAD)
+	head.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	stand.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	tabs.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	head.add_child(stand)
+	head.add_child(tabs)
+	seat.add_child(head)
+	if head.get_combined_minimum_size().x > room:
+		head.vertical = true
+		head.add_theme_constant_override("separation", UiKit.GAP)
+	head.custom_minimum_size.x = room
+	return seat
+
+
+## A row of tabs that has to share `room` px (a phone): when their words and the kit's
+## padding do not fit, the padding gives way first, then the type steps down one size, so
+## every tab stays on screen and whole. False when even that does not fit. Measured from the
+## words themselves (the row is not on screen yet, so its own sizes are not settled).
+static func tighten(tabs: BoxContainer, room: float) -> bool:
+	for step in [[10, UiKit.BODY], [4, UiKit.BODY], [2, UiKit.SECONDARY]]:
+		var pad := int(step[0])
+		var fs := int(step[1])
+		var w := float(tabs.get_theme_constant("separation") * maxi(0, tabs.get_child_count() - 1))
+		for t in tabs.get_children():
+			w += wide((t as Button).text, fs) + 2.0 * pad
+		if w > room:
+			continue
+		for t in tabs.get_children():
+			for state in ["normal", "hover", "pressed", "hover_pressed", "focus"]:
+				var sb := (t as Button).get_theme_stylebox(state) as StyleBoxFlat
+				if sb != null:
+					sb.content_margin_left = pad
+					sb.content_margin_right = pad
+			UiKit.set_font_size(t as Button, fs)
+		return true
+	return false
+
+
+## Keeps a page's scroll bar in its gutter at all times, so a short page is not laid out
+## wider than a long one, and shows it only when there is more than the screen holds.
+static func quiet_bar(sc: ScrollContainer) -> void:
+	sc.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_ALWAYS
+	var bar := sc.get_v_scroll_bar()
+	var seen := func() -> void:
+		var more := bar.max_value > bar.page + 0.5
+		bar.self_modulate.a = 1.0 if more else 0.0
+		bar.mouse_filter = Control.MOUSE_FILTER_STOP if more else Control.MOUSE_FILTER_IGNORE
+	bar.changed.connect(seen)
+	seen.call()
 
 
 ## Weight for every label under a node.

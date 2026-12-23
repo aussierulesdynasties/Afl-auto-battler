@@ -8,10 +8,14 @@ extends RefCounted
 ##   prep:fa/<n>             talks with the n-th free agent on the list; fa/best the one with most offers
 ##   prep:pay/<share>        the offer at that share of his ask, in percent (pay/70)
 ##   prep:term/<years>/<shape>   the offer's seasons and shape
+##   prep:money/<extra>/...   the budget page with our money: tight, low, top, up, yes or no (what the board says)
+##   prep:answer/<club>/<yes|change|close|no>   a one-for-one (or player for player and pick) trade they answer that way
 ##   prep:deal/<club>/<mine>/<theirs>   the trade built: my_list / their list places, "-" for none, "p0" for the first pick
 ##   prep:asked/<n>          every club's answer about our n-th best man (the trade tab open)
 ##   prep:clubs              the list of clubs to trade with
 ##   prep:measure            prints how wide the page's words are
+##   prep:fits               prints how far each list on show goes past its window
+##   prep:tree/<node>/<n>    prints the sizes of that node and of what is in it, n levels down
 
 
 static func run(walk: SceneTree, state: String) -> void:
@@ -32,6 +36,8 @@ static func run(walk: SceneTree, state: String) -> void:
 			walk.scene._show_talks()
 			await _wait(walk, 6)
 		"deal": await _deal(walk, p[1], p[2], p[3])
+		"answer": await _answer(walk, p[1], p[2])
+		"money": await _money(walk, p.slice(1))
 		"asked":
 			var Rate = load("res://scripts/sim/Rating.gd")
 			var men: Array = walk.gs.my_list.duplicate()
@@ -45,6 +51,13 @@ static func run(walk: SceneTree, state: String) -> void:
 			walk.scene._build()
 			await _wait(walk, 8)
 		"measure": _measure()
+		"fits": _fits(walk)
+		"tree":
+			var top := walk.root.find_child(p[1], true, false) as Control
+			if top == null:
+				print("TREE no " + p[1])
+			else:
+				_tree(top, int(p[2]), 0)
 
 
 static func _wait(walk: SceneTree, n: int) -> void:
@@ -181,6 +194,42 @@ static func _deal(walk: SceneTree, club: String, mine: String, theirs: String) -
 	await _wait(walk, 8)
 
 
+## The first trade of a player each (then with one of our picks added) that `club` answers as asked.
+static func _answer(walk: SceneTree, club: String, want: String) -> void:
+	var gs = walk.gs
+	var s = walk.scene
+	var Rate = load("res://scripts/sim/Rating.gd")
+	s._tab = "trade"
+	s._trade_club = club
+	var ours: Array = (gs.my_list as Array).duplicate()
+	var theirs: Array = (gs.season.lists[club] as Array).duplicate()
+	for list in [ours, theirs]:
+		list.sort_custom(func(a, b): return int(Rate.ovr(a)) > int(Rate.ovr(b)))
+	var picks: Array = gs.club_picks(str(gs.my_club))
+	for extra in [[], [str(picks[0]["id"])]]:
+		for t in range(2, 24):
+			for m in range(3, 30):
+				var mine: Array = [str(ours[m]["id"])] + (extra as Array)
+				var get_ids: Array = [str(theirs[t]["id"])]
+				var said: Dictionary = gs.evaluate_trade(club, mine, get_ids)
+				var ok := bool(said["ok"])
+				var code := str(said.get("code", ""))
+				var hit := false
+				match want:
+					"yes": hit = ok
+					"close": hit = not ok and code == "trade_value_close" and (gs.trade_counter(club, mine, get_ids) as Dictionary).is_empty()
+					"no": hit = not ok and code != "trade_value_close" and said.has("in") and (gs.trade_counter(club, mine, get_ids) as Dictionary).is_empty()
+					"change": hit = not ok and said.has("in") and not (gs.trade_counter(club, mine, get_ids) as Dictionary).is_empty()
+				if hit:
+					print("ANSWER %s %s: ours %d theirs %d code %s" % [club, want, m, t, code])
+					s._mine = mine
+					s._theirs = get_ids
+					s._build()
+					await _wait(walk, 8)
+					return
+	print("ANSWER %s %s: none found" % [club, want])
+
+
 ## Widths in the kit's two faces, for settling a row's columns before it is built.
 static func _measure() -> void:
 	var K = load("res://scripts/ui/UiKit.gd")
@@ -196,3 +245,62 @@ static func _measure() -> void:
 			["$14.37m of the $19.92m salary cap", 16, "r"], ["$5.55m", 34, "d"], ["$5.55m", 28, "d"], ["cap room", 14, "r"],
 			["Meet his terms: $1.30m for 3 seasons", 16, "b"], ["Offer $1.30m for 3 seasons, over the cap", 16, "b"]]:
 		say.call(str(row[0]), int(row[1]), str(row[2]))
+
+
+## Every list on show and how far what is in it goes past its window.
+static func _fits(walk: SceneTree) -> void:
+	for n in walk.root.find_children("*", "ScrollContainer", true, false):
+		var sc := n as ScrollContainer
+		if not sc.is_visible_in_tree() or sc.get_child_count() == 0:
+			continue
+		var inner := sc.get_child(0) as Control
+		print("FITS %s in %s: window %.0fx%.0f, words %.0f, over by %.0f" % [sc.name, sc.get_parent().name, sc.size.x, sc.size.y,
+				inner.size.y, inner.get_combined_minimum_size().y - sc.size.y])
+
+
+## A control's place, size and least size, then what is in it, `deep` levels down.
+static func _tree(c: Control, deep: int, at: int) -> void:
+	var said := str(c.get("text")).replace("\n", " / ").left(60) if c.get("text") != null else ""
+	print("TREE %s%s %s at %.0f,%.0f size %.0fx%.0f least %.0fx%.0f %s" % ["  ".repeat(at), c.name, c.get_class(), c.global_position.x, c.global_position.y,
+			c.size.x, c.size.y, c.get_combined_minimum_size().x, c.get_combined_minimum_size().y, said])
+	if deep <= 0:
+		return
+	for n in c.get_children():
+		if n is Control and (n as Control).visible:
+			_tree(n, deep - 1, at + 1)
+
+
+## Our football money for the budget page: "tight" (coaches paid all we have, so nothing can be
+## raised), "low" (every department at Minimal), "top" (one at Elite), "asked/yes" and
+## "asked/no" (the board has answered), "up" (a coach out of contract).
+static func _money(walk: SceneTree, extras: Array) -> void:
+	var gs = walk.gs
+	var year: int = gs.money_year()
+	var Money = load("res://scripts/sim/ClubMoney.gd")
+	for extra in extras:
+		match str(extra):
+			"low":
+				for area in gs.department_budget:
+					gs.department_budget[area] = 0
+			"top":
+				gs.department_budget = {"recruiting": 0, "development": 0, "high_performance": 3}
+			"tight":
+				var staff: Dictionary = gs.club_staff(gs.my_club)
+				var left := int(Money.book(gs, gs.my_club, year)["left"])
+				for job in staff:
+					staff[job]["wage"] = int(staff[job]["wage"]) + maxi(0, int(left * 0.55 / staff.size() / 5000.0) * 5000)
+			"yes", "no":
+				# The board's roll is the season's own: the confidence is set to the side of it asked for.
+				var rng := RandomNumberGenerator.new()
+				rng.seed = hash(["board_pitch", gs.career_seed, int(gs.season_year) + 1, str(gs.my_club)])
+				var roll := rng.randi_range(1, 100)
+				gs.board["confidence"] = clampi(roll, 62, 100) if str(extra) == "yes" else clampi(roll - 1, 1, 62)
+				gs.pitch_board()
+			"up":
+				for job in gs.club_staff(gs.my_club):
+					if job != "SC":
+						gs.club_staff(gs.my_club)[job]["contract_to"] = int(gs.season_year)
+						break
+	walk.scene._tab = "budget"
+	walk.scene._build()
+	await _wait(walk, 8)

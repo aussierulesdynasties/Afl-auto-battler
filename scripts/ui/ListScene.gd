@@ -121,13 +121,17 @@ func _pc_stages() -> void:
 	row.name = "BestStage"
 	row.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_root.add_child(row)
-	var board := _shape_panel()
-	board.size_flags_stretch_ratio = 1.9
-	row.add_child(board)
+	# The board fills the height there is; where even its least is too tall (the largest
+	# text in a small window) it scrolls.
+	var sc := UiKit.scroll(_shape_panel())
+	sc.name = "BestScroll"
+	sc.size_flags_stretch_ratio = 1.9
+	row.add_child(sc)
 	row.add_child(_facts_column())
 
 
-## Beside the board: how the side stacks up, a line each, the count, then captaincy and scouting.
+## Beside the board: how the side stacks up, a line each, the count, captaincy and
+## scouting, then, on a window with the height for them, the best of the men outside the 23.
 func _facts_column() -> Control:
 	var col := UiKit.vbox(UiKit.Space.ROOM)
 	col.name = "ListFacts"
@@ -138,11 +142,47 @@ func _facts_column() -> Control:
 	col.add_child(UiKit.lbl(_count_line(), UiKit.BODY, UiKit.TEXT))
 	col.add_child(_captaincy_link(false))
 	col.add_child(_scouting_link())
+	var out := _outside() if UiKit.view_height(self) >= 640.0 * UiKit.text_scale else []
+	if not out.is_empty():
+		var head := UiKit.section_row("Outside the 23", "")
+		head.name = "OutsideHead"
+		col.add_child(head)
+		var line := head.get_child(-1) as Control
+		line.add_theme_constant_override("separation", UiKit.Space.CLOSE)
+		for l in _number_labels():
+			line.add_child(l)
+		var rows := UiParts.FitRows.new()
+		rows.name = "OutsideRows"
+		for p in out:
+			rows.add_child(_compact_row(p))
+		# How many there was no room for: a way to the page that has them.
+		var more := UiKit.text_action("", UiKit.SECONDARY)
+		more.name = "OutsideMore"
+		more.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		more.pressed.connect(func():
+			_stage = "full"
+			_build())
+		rows.closing(more, func(n: int) -> void:
+			var said := "%d more in Full list ›" % n
+			if more.text != said:
+				more.text = said)
+		col.add_child(rows)
 	return col
 
 
-## The room the words for a line's place take, the same on every row so the bars end in
-## one place; the longest ("The best in the competition") goes on to a second line.
+## Everyone on our list the Best 23 on the board leaves out, best first.
+func _outside() -> Array:
+	var ids := {}
+	for group: Array in GameState.current_side().values():
+		for id in group:
+			ids[str(id)] = true
+	var out: Array = GameState.my_list.filter(func(p): return not ids.has(str(p["id"])))
+	out.sort_custom(func(a, b): return int(Rating.ovr(a)) > int(Rating.ovr(b)))
+	return out
+
+
+## The most room the words for a line's place take; the longest ("The best in the
+## competition") goes on to a second line.
 const STAND_W := 138
 
 
@@ -151,6 +191,12 @@ const STAND_W := 138
 func _stack_up() -> Control:
 	var v := UiKit.vbox(UiKit.Space.SLIM)
 	v.name = "LineStanding"
+	# The words' column is as wide as the longest of them, so the bars get the rest and
+	# still end in one place.
+	var wide := 0.0
+	for r in GameState.my_line_standing():
+		wide = maxf(wide, UiKit.FONT.get_string_size(str(r[1]).left(1).to_upper() + str(r[1]).substr(1),
+				HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.px(UiKit.BODY)).x + 1.0)
 	for r in GameState.my_line_standing():
 		var place := int(r[2])
 		var clubs := maxi(2, int(r[3]))
@@ -162,7 +208,7 @@ func _stack_up() -> Control:
 		words.add_theme_font_override("font", UiKit.FONT)
 		words.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 		words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		words.custom_minimum_size.x = float(UiKit.px(STAND_W))
+		words.custom_minimum_size.x = minf(ceilf(wide), float(UiKit.px(STAND_W)))
 		v.add_child(row)
 	return v
 
@@ -285,14 +331,22 @@ func _numbers_head() -> Control:
 	var push := Control.new()
 	push.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	hc.add_child(push)
+	for th in _number_labels():
+		hc.add_child(th)
+	return hc
+
+
+## "OVR" and "POT", each as wide as the figures under it (_compact_row).
+func _number_labels() -> Array[Label]:
+	var out: Array[Label] = []
 	for t in ["OVR", "POT"]:
 		var th := UiKit.line(t, UiKit.SMALL, UiKit.MUTED, true)
 		th.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		th.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
 		th.custom_minimum_size = Vector2(28, 0)
 		th.size_flags_vertical = Control.SIZE_SHRINK_END
-		hc.add_child(th)
-	return hc
+		out.append(th)
+	return out
 
 
 ## One man in one line of the Full list stage: guernsey, name, then what stops him
@@ -368,10 +422,19 @@ func _info_bits(info: Control, p: Dictionary, fs: int) -> void:
 			who.append("Cat B")
 		elif RookieList.is_rookie(p):
 			who.append("Rookie")
-		who.append(Roles.label(p))
+		var type := Roles.label(p)
+		var says := PackedStringArray()
+		if who.is_empty():
+			# With no room for his type, his line: "Defender" for "Small defender".
+			var line := type.get_slice(" ", type.get_slice_count(" ") - 1)
+			says.append(line.left(1).to_upper() + line.substr(1))
+		who.append(type)
 		if float(p.get("age", 0.0)) > 0.0:
 			who.append("%d" % int(p["age"]))
-		l = UiKit.facts_line(who, fs, UiKit.MUTED)
+		for n in range(1, who.size() + 1):
+			says.append(" · ".join(who.slice(0, n)))
+		says.reverse()
+		l = UiKit.fit_line(says, fs, UiKit.MUTED)
 		l.name = "RowIdentity"
 	info.add_child(l)
 

@@ -1,7 +1,7 @@
 extends SceneTree
 ## Review capture for the full-list draft fix (director report 2026-11-07: "I
 ## had 4 picks in the draft but it only let me use two"), dark, 390x844,
-## Collingwood with a senior list one short of the cap:
+## Fremantle with a senior list one short of the cap:
 ##   godot --path . --script tools/visual/capture_draft_spots.gd -- --out /tmp/spots
 ## Needs a real renderer and a window (keep it off screen with an override.cfg).
 ## Writes <out>_1_sheet.png (the sheet the draft button opens), <out>_2_passed.png
@@ -42,7 +42,7 @@ func _run() -> void:
 	state.reset()
 	root.size = Vector2i(W, H)
 	DisplayServer.window_set_size(Vector2i(W, H))
-	state.start_season("COL", db.club_list("COL"))
+	state.start_season("FRE", db.club_list("FRE"))
 	var s = state.season
 	s.round_index = s.fixture.size()
 	s.finals = {"done": true, "premier": "CAR", "runner_up": "ESS"}
@@ -62,6 +62,11 @@ func _run() -> void:
 	for i in range(8):
 		await process_frame
 	hub.call("_on_intake_draft")
+	# The room opens under a cover: its sheet is up once the cover has gone.
+	for i in range(120):
+		if hub.get_node_or_null("DraftSpots") != null and not bool(root.get_node("ScreenTransition").get("busy")):
+			break
+		await process_frame
 	await _shot(out + "_1_sheet.png")
 	hub.queue_free()
 	state.begin_intake_draft()

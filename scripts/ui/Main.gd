@@ -80,6 +80,8 @@ var _challenge_row: VBoxContainer
 var _goal_row: VBoxContainer
 ## The setup's start button, and the one that leads on to the next step.
 var _start_btn: Button
+## Over the button to your club while it waits for a goal: what it waits for.
+var _goal_first: Label
 var _next_btn: Button
 ## True when your Club Forge player comes into the career.
 var _pick_prospect := false
@@ -932,9 +934,6 @@ func _back_from_setup() -> void:
 # ---------------------------------------------------------------------------
 # New career setup
 # ---------------------------------------------------------------------------
-## Space under a page centred on a wide window relative to the space above it: a
-## little more below, so the page sits just above the middle of the screen.
-const SETUP_BELOW := 1.3
 ## The setup's steps in order: the id and its tab. A phone shows one at a time, a wide
 ## window all of them side by side.
 const STEPS := [["league", "League"], ["challenge", "Challenge"], ["difficulty", "Difficulty"], ["extras", "Extras"]]
@@ -962,7 +961,10 @@ func _show_setup() -> void:
 		var yr := _under_title("Starting in %d" % _first_season())
 		yr.name = "SetupYear"
 		_head.add_child(yr)
-	var form: BoxContainer = UiKit.hbox(UiKit.Space.GUTTER) if _all_steps else UiKit.vbox(0)
+	# A plain box, not a column: each step opens its own page, so its first heading has no rule over it.
+	var form := BoxContainer.new()
+	form.vertical = not _all_steps
+	form.add_theme_constant_override("separation", UiKit.Space.GUTTER if _all_steps else 0)
 	form.name = "NewCareerSetup"
 	_steps = {}
 	for step in STEPS:
@@ -979,7 +981,7 @@ func _show_setup() -> void:
 	_difficulty_step(_steps["difficulty"])
 	_extras_step(_steps["extras"])
 	var shown := _step_ids()
-	_content.add_child(UiKit.reading_column(form, shown.size() * (STEP_W + UiKit.Space.GUTTER) if _all_steps else 900.0))
+	_content.add_child(UiKit.reading_column(form, shown.size() * (STEP_W + UiKit.Space.GUTTER) if _all_steps else ALL_STEPS_W))
 	_tabs = {}
 	if not _all_steps:
 		var row := UiKit.hbox(0)
@@ -1035,6 +1037,10 @@ func _setup_foot() -> void:
 	_next_btn.pressed.connect(func() -> void:
 		var shown := _step_ids()
 		_show_step(str(shown[mini(shown.find(_step) + 1, shown.size() - 1)])))
+	_goal_first = UiKit.lbl("Pick the goal you are setting yourself.", UiKit.BODY, UiKit.TEXT, true)
+	_goal_first.name = "GoalFirst"
+	_goal_first.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_footer.add_child(_goal_first)
 	for b in [_start_btn, _next_btn]:
 		(b as Control).custom_minimum_size = Vector2(300.0 if _all_steps or _two_up else 0.0, 52.0)
 		(b as Control).size_flags_horizontal = Control.SIZE_SHRINK_CENTER if _all_steps or _two_up else Control.SIZE_EXPAND_FILL
@@ -1126,7 +1132,8 @@ func _league_step(step: VBoxContainer) -> void:
 ## The challenge step (ruling 115): one rule for the whole career, said here before you begin,
 ## and for a goal of your own which goal it is.
 func _challenge_step(step: VBoxContainer) -> void:
-	_challenge_row = _card_choice("Challenge", "Challenge",
+	# On a phone the tab over the page says Challenge already.
+	_challenge_row = _card_choice("Challenge" if _all_steps or _two_up else "", "Challenge",
 			[["none", "None"], ["youth", "Youth only"], ["rebuild", "Rebuild"], ["goal", "Your goal"]],
 			_pick_challenge, func(k): return _challenge_says(str(k)), _on_pick_challenge)
 	# A past season: its real lists or a redraft, and no challenge (today's league only).
@@ -1350,7 +1357,8 @@ func _repaint_canberra() -> void:
 func _refresh_start() -> void:
 	if not is_instance_valid(_start_btn):
 		return
-	_start_btn.disabled = not GameDB.loaded or (_pick_challenge == "goal" and _pick_goal == "")
+	_goal_first.visible = _pick_challenge == "goal" and _pick_goal == ""
+	_start_btn.disabled = not GameDB.loaded or _goal_first.visible
 
 
 ## The challenge as GameState keeps it ({} for none).
@@ -1368,10 +1376,11 @@ func _challenge_state() -> Dictionary:
 ## A question answered by cards, each saying what picking it changes. The picked card's line is
 ## named "<prefix>Note", the cards "<prefix>_<key>". `says` gives a key's line; `on_pick` records a
 ## pick; another question moves this one's pick through the row's "select" (Rebuild needs the real
-## lists).
+## lists). No heading when `title` is "".
 func _card_choice(title: String, prefix: String, options: Array, current: String, says: Callable, on_pick: Callable) -> VBoxContainer:
 	var v := UiKit.vbox(UiKit.Space.CLOSE)
-	v.add_child(UiKit.section(title))
+	if title != "":
+		v.add_child(UiKit.section(title))
 	var cards := {}
 	var paint := func(on: String) -> void:
 		for k in cards:
@@ -1650,7 +1659,7 @@ func _confirm_new_career() -> void:
 		v.add_child(UiKit.lbl("This replaces your current career.", UiKit.BODY))
 	else:
 		v.add_child(UiKit.lbl("This replaces your saved career:", UiKit.BODY))
-		v.add_child(_career_strip(meta, UiKit.lbl(_two_lines(OptionsSheet._save_line(meta)), UiKit.BODY, UiKit.TEXT, true)))
+		v.add_child(_career_strip(meta, UiKit.lbl(_save_words(meta), UiKit.BODY, UiKit.TEXT, true)))
 	v.add_child(UiKit.lbl("It cannot be undone.", UiKit.BODY, UiKit.TEXT, true))
 	var cancel := UiKit.btn("Cancel", UiKit.NAME)
 	cancel.pressed.connect(_close_confirm)
@@ -1679,10 +1688,14 @@ func _career_strip(meta: Dictionary, words: Label) -> PanelContainer:
 	return card
 
 
-## A save's line broken after its club's name, so the name leads and never wraps.
-func _two_lines(said: String) -> String:
+## A save in three lines, none of which wraps: its club, how far it is, and when it was saved.
+func _save_words(meta: Dictionary) -> String:
+	var said := _meta_line(meta)
 	var at := said.find("  ·  ")
-	return said if at < 0 else said.left(at) + "\n" + said.substr(at + 5)
+	if at >= 0:
+		said = said.left(at) + "\n" + said.substr(at + 5)
+	var when := OptionsSheet.saved_words(str(meta.get("saved_at", "")))
+	return said if when == "" else said + "\n" + when
 
 # ---------------------------------------------------------------------------
 # Restore last good save (row T7.R84)
@@ -1712,7 +1725,7 @@ func _confirm_restore() -> void:
 	v.add_theme_constant_override("separation", UiKit.Space.PAD)
 	v.add_child(UiKit.sheet_title(RESTORE_LAST_GOOD + "?"))
 	v.add_child(UiKit.lbl("This goes back to the save before your last one:", UiKit.BODY))
-	var which := UiKit.lbl(_two_lines(OptionsSheet._save_line(bak["meta"])), UiKit.BODY, UiKit.TEXT, true)
+	var which := UiKit.lbl(_save_words(bak["meta"]), UiKit.BODY, UiKit.TEXT, true)
 	which.name = "RestoreWhich"
 	v.add_child(_career_strip(bak["meta"], which))
 	v.add_child(UiKit.lbl("The save you have now is kept. Restore again to return to it.", UiKit.BODY))
