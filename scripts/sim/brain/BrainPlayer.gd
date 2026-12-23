@@ -75,8 +75,8 @@ extends RefCounted
 ## a man without it tries 10 (DIR-2026-12-21-DNA-TRIES), so he makes more of an option that is his
 ## DNA's thing, whichever way it lies, by that thing's own pull, measured to come out 12 for 10
 ## (DIR-2026-12-22-DNA-PULL), at every tier, locked or not
-## (DIR-2026-12-17-DNA-SAME, FR-1, FR-2). It moves him only where two options are close: the
-## game state comes first (FR-11).
+## (DIR-2026-12-17-DNA-SAME, FR-1, FR-2). However big the pull, a thing that would bring his side nothing
+## stays worth nothing and a loss stays a loss (_tilted, LEAST_CHANCE): the game state comes first (FR-11).
 ##
 ## With the ball in his hands he has no job. His options (options): run on with it, whichever
 ## way from straight at goal to square across is worth most (_best_run), each worth the ball in
