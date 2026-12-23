@@ -34,9 +34,9 @@ extends RefCounted
 ##   source says which man goes (gap S-press-who). One who is not on his way to him yet has his reaction to
 ##   spend first (_turns_to), so nobody takes over from a man on his way unless he is sooner even so. Anyone
 ##   already on him, behind him or on his way would; a man in front of him with a man of his own to mind only
-##   when he is very likely to stop him (_would_go: "he would only attack Neale if he could realistically stop
-##   him with a high likelihood", DIR-2026-12-22-INTERCEPT). The man whose own man has it goes at him whoever
-##   is sooner, until he has had his go: minding a man with the ball is going at him, the builder's own
+##   when he is very likely to stop him, and he is not about to get rid of it (_would_go: "he would only attack
+##   Neale if he could realistically stop him with a high likelihood", DIR-2026-12-22-INTERCEPT). The man whose
+##   own man has it goes at him whoever is sooner, until he has had his go: minding a man with the ball is going at him, the builder's own
 ##   reading. Once the man with it is close enough to kick the
 ##   goal himself the nearest of those in front goes at him as well when that is better than
 ##   leaving him alone (_leaves_his_man, DIR-2026-12-23-IN-RANGE). He runs flat out, across with the man
@@ -133,8 +133,7 @@ extends RefCounted
 ## - a Tagger set to tag a man (by hand: no coach sets one yet) stays on him the whole time, his
 ##   body between his man and the ball once it is near, goal side of him until then, "like
 ##   theyre attached by a cable" (tag; a locked Tagger too, FR-28); he goes at him when his man
-##   has it, and goes for a loose ball only when he is the first of his side to it and his man is not to
-##   have it before him.
+##   has it, and goes for a loose ball only when he is to have it before any of theirs.
 ## Before the ball goes up a ruck says whom he means to tap it to, and he looks again while it is up (_taps_to,
 ## "He reads who's free", DIR-2026-12-13-TAPWHO): the mid not set to tag a tap is worth most to, of those it
 ## gets to with nobody else's hands on its way (one of theirs tight on him goes with him, _tight_on); his
@@ -308,6 +307,8 @@ var _release: Array = []
 var _far_hand := NAN
 ## The way he is running for the handball or the tap, ZERO before he starts.
 var _away := Vector2.ZERO
+## True when that run is back at the ball, to be near enough to it for a handball again (_way_out).
+var _comes_back := false
 ## The match's DNA table (BrainDNA), his player id, and the man he is set to tag and the Tagger
 ## set on him (-1 for none).
 var _dna: BrainDNA = null
@@ -1074,9 +1075,9 @@ func _take_square(view: BrainView) -> void:
 			job = "press"
 			why = "his man has it: he goes at him"
 		elif held == 0 and _hit and _gets_there_first(view, _side) == _me \
-				and _beaten_by(view, float(_gets_to(view, _me)["t"])) != _his_man:
+				and _beaten_by(view, float(_gets_to(view, _me)["t"])) < 0:
 			job = "contest"
-			why = "he is the first of his side to it"
+			why = "he is the first to it"
 		else:
 			job = "tag"
 			why = "he stays on the man he is set to tag"
@@ -1382,7 +1383,8 @@ func _goers(view: BrainView) -> Array:
 ## somebody always chases; in front of him, with a man of his own to mind, only when he is very likely to stop him
 ## (DIR-2026-12-22-INTERCEPT, "only ... if he could realistically stop him with a high likelihood"):
 ## starting once he has reacted, with `k` going on as he is going, he has a hand on him before `k`
-## can answer it, sure_to_stop of the time (_sure_by). A man set to tag another stays on that one.
+## can answer it, sure_to_stop of the time (_sure_by), and he reads him as running on with it (_runs_on), for a man
+## about to get rid of it cannot be stopped. A man set to tag another stays on that one.
 func _would_go(view: BrainView, i: int, k: int) -> bool:
 	if _dna.tags.has(str(view.roster[i]["id"])):
 		return str(_dna.tags[str(view.roster[i]["id"])]) == str(view.roster[k]["id"])
@@ -1391,7 +1393,22 @@ func _would_go(view: BrainView, i: int, k: int) -> bool:
 	if int(_whom[i]) == k or _on_his_way(i, k) or his.distance_to(at) <= _crowd \
 			or his.distance_to(_defend) >= at.distance_to(_defend):
 		return true
-	return _time_to_man(view, i, k, _sure_by, _react) <= _sure_by
+	return _time_to_man(view, i, k, _sure_by, _react) <= _sure_by and _runs_on(view, k)
+
+
+## Whether running on with it is worth more to man `k`, who has the ball, than all he can do with it as it is,
+## by the sums he makes himself (_worth_to_him), with all of theirs to get past: what one of the other side reads him
+## to be about to do, as he reads his kick (_read). Worked out once for all of them (_shared).
+func _runs_on(view: BrainView, k: int) -> bool:
+	var known: Dictionary = _shared.get("runs", {})
+	if float(known.get("t", -1.0)) == view.t and int(known.get("k", -1)) == k:
+		return known["on"]
+	_change_ends()
+	var now := _now_worth(view, k)
+	var on := _worth_to_him(view, k, now, null) > now
+	_change_ends()
+	_shared["runs"] = {"t": view.t, "k": k, "on": on}
+	return on
 
 
 ## Whether man `i` of his side was going at man `k`, or with him as the one he is set to tag, the last time he
@@ -1446,10 +1463,7 @@ func _leaves_his_man(view: BrainView, k: int, first: int, stay: Array) -> int:
 	sooner.sort()
 	_change_ends()
 	var pressure := _pressure_at(view, k)
-	var now := _long_worth(view.pos_of(k), _ranges[k], float(view.roster[k].get("kicking", _stray_rating)), pressure)
-	for j in view.roster.size():
-		if j != k and int(view.roster[j]["side"]) != _side:
-			now = maxf(now, _to_his_man(view, k, j, pressure, {}).worth)
+	var now := _now_worth(view, k)
 	var comes := {first: 0.0} if first >= 0 else {}
 	var alone := _worth_to_him(view, k, now, comes)
 	for s in sooner:
@@ -1462,6 +1476,17 @@ func _leaves_his_man(view: BrainView, k: int, first: int, stay: Array) -> int:
 			break
 	_change_ends()
 	return got["who"]
+
+
+## The best man `k` of theirs, who has the ball, can do with it as it is: a long kick or a shot, or the ball to any man
+## of his as they stand. In his goals (_change_ends).
+func _now_worth(view: BrainView, k: int) -> float:
+	var pressure := _pressure_at(view, k)
+	var now := _long_worth(view.pos_of(k), _ranges[k], float(view.roster[k].get("kicking", _stray_rating)), pressure)
+	for j in view.roster.size():
+		if j != k and int(view.roster[j]["side"]) != _side:
+			now = maxf(now, _to_his_man(view, k, j, pressure, {}).worth)
+	return now
 
 
 ## Weigh it in the other side's goals, or back in his own side's: what a thing is worth to the man of theirs
@@ -1809,11 +1834,11 @@ func _best_run(view: BrainView, ground: BrainGround, here: Vector2, goal: Vector
 
 
 ## What the ball in man `k`'s hands is worth to his side, by the sums he makes himself (options), with
-## only the men `comes` of the other side after him (man -> how long before he starts, in s): the most of
-## running on with it (_run_on) and of `now`, the best he can do with it as it is, if he still has it when he can first
+## only the men `comes` of the other side after him (man -> how long before he starts, in s; null for all of
+## them): the most of running on with it (_run_on) and of `now`, the best he can do with it as it is, if he still has it when he can first
 ## do anything new with it. No further than `enough`: once it is worth that, nothing more is looked at. In
 ## the goals of the man with the ball (_change_ends).
-func _worth_to_him(view: BrainView, k: int, now: float, comes: Dictionary, enough := INF) -> float:
+func _worth_to_him(view: BrainView, k: int, now: float, comes: Variant, enough := INF) -> float:
 	var here := view.pos_of(k)
 	var strong := float(view.roster[k]["strength"])
 	var wait := maxf(_any_got_at + _react - view.t, 0.0)
@@ -2606,7 +2631,8 @@ func _held_off(view: BrainView, i: int) -> float:
 ##   runs the way his ruck called, or with none called (his ruck missed the look) an open way the tap can
 ##   get to him on (_way_for_it), so that it meets him on the move;
 ## - with the ball loose and a team-mate first to it, or once his side has it, he is off: the
-##   way at goal that is open, so the handball meets him on the run;
+##   way at goal that is open, so the handball meets him on the run, a mid or a ruck never further
+##   from the ball than a handball goes;
 ## - with the other side first to it he holds off it, 4 to 6 m behind it where there is most
 ##   room; a wing or a ruck as far as a handball goes, on his own side.
 func _support(view: BrainView, ground: BrainGround, here: Vector2, out: Dictionary) -> void:
@@ -2625,16 +2651,19 @@ func _support(view: BrainView, ground: BrainGround, here: Vector2, out: Dictiona
 			_run_out(here, out)
 		return
 	if _holding(view) == _side or int(view.roster[_gets_there_first(view, 0)]["side"]) == _side:
-		# One run: he changes it only when somebody shuts it, or it would take him off the ground.
+		# One run: he changes it only when somebody shuts it, or it would take him off the ground or too far from
+		# the ball to be handballed it (_in_a_handball). Coming back for it he looks for a new one each time.
 		# With every way off the ground he pulls up (think's own target), and looks again next time;
 		# already over the line, he runs straight back on, at the middle of the ground.
 		if not ground.on_ground(here):
 			_away = Vector2.ZERO
 			out["target"] = Vector2.ZERO
 			return
-		_kept_run = _away != Vector2.ZERO and _room_on(view, ground, here, _away) > 0.0
+		_kept_run = _away != Vector2.ZERO and not _comes_back and _room_on(view, ground, here, _away) > 0.0 \
+				and _in_a_handball(view, here, _away)
 		if not _kept_run:
 			var open := _way_out(view, ground, here, goal)
+			_comes_back = open.get("back", false)
 			_away = open["way"] if float(open["room"]) > -INF else Vector2.ZERO
 		if _away != Vector2.ZERO:
 			_run_out(here, out)
@@ -3057,18 +3086,40 @@ func _room(view: BrainView, at: Vector2) -> float:
 
 ## His way out from `here`: {way, room}. He looks every 15 degrees, from straight at `goal` out
 ## to square across, and takes the first that is open (_room_on). With every way shut he takes
-## the one with most room, and `room` is nothing or less; -INF when they all leave the ground.
+## the one with most room, and `room` is nothing or less; -INF when they all leave the ground. A mid or a
+## ruck runs "with his mids to create an option" (DIR-2026-12-17-DNA-SHEET-MIDS): a way that takes him too far
+## from the ball to be handballed it is no way for him (_in_a_handball), and when they all do he runs back at the ball.
 func _way_out(view: BrainView, ground: BrainGround, here: Vector2, goal: Vector2) -> Dictionary:
 	var best := {"way": (goal - here).normalized(), "room": -INF}
 	for k in 7:
 		for turn in ([0.0] if k == 0 else [1.0, -1.0]):
 			var way: Vector2 = (goal - here).normalized().rotated(deg_to_rad(15.0 * k * turn))
+			if not _in_a_handball(view, here, way):
+				continue
 			var room := _room_on(view, ground, here, way)
 			if room > float(best["room"]):
 				best = {"way": way, "room": room}
 		if float(best["room"]) > 0.0:
 			return best
+	if float(best["room"]) == -INF:
+		var back := (_ball_then(view, 2.0 * _react) - here).normalized()
+		if back != Vector2.ZERO:
+			return {"way": back, "room": _room_on(view, ground, here, back), "back": true}
 	return best
+
+
+## Whether he would be near enough to the ball to be handballed it (handball_most_at_m), had he run `way` from
+## `here` for as long as it takes to react twice (as _room_on looks), with the ball going on as it is.
+func _in_a_handball(view: BrainView, here: Vector2, way: Vector2) -> bool:
+	var t := 2.0 * _react
+	return _run_at(here, view.vel_of(_me), way, _run_plan(view, way), t).distance_to(_ball_then(view, t)) <= _far_hand
+
+
+## Where the ball is `t` s from now as it goes now: with the man who has it, where it comes down, or where it lies.
+func _ball_then(view: BrainView, t: float) -> Vector2:
+	if view.ball_mode == BrainBall.Mode.HELD and view.ball_holder >= 0:
+		return view.pos_of(view.ball_holder) + view.vel_of(view.ball_holder) * t
+	return _comes_down(view) if view.ball_mode == BrainBall.Mode.FLIGHT else Vector2(view.ball_pos.x, view.ball_pos.y)
 
 
 ## How far the nearest opponent would still be from getting an arm to him, or to man `k` of his side, if he

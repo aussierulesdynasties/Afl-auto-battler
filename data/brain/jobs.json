@@ -254,7 +254,7 @@
 				"note": "The builder's reading: minding a man who has the ball is going at him."
 			},
 			{
-				"text": "A man in front of him who is minding a man of his own goes at him only when he is very likely to stop him: to have a hand on him before he can answer (body.json sure_to_stop).",
+				"text": "A man in front of him who is minding a man of his own goes at him only when he is very likely to stop him: to have a hand on him before he can answer (body.json sure_to_stop), with running on worth more to that man than all he can do with the ball as it is, for a man about to kick it or handball it cannot be stopped.",
 				"src": [
 					"DIR-2026-12-22-INTERCEPT"
 				]
@@ -335,7 +335,7 @@
 				]
 			},
 			{
-				"text": "A mid in the square: before the hit, the mid his ruck means to tap it to stands off, then starts his run as the throw comes down, the way his ruck called, to take the tap on the run and keep running with it. Once the ball is hit and a team-mate is first to it, he puts his body in the way of the opponent nearest where it will be met (a block) when that is worth most to his side, which a Two Way Runner makes more of (dna.json pulls), or runs to be the option for the handball when that is. With the other side likelier to have it he goes to his own man when that is worth most; otherwise he holds off the ball, on his own side of it.",
+				"text": "A mid in the square: before the hit, the mid his ruck means to tap it to stands off, then starts his run as the throw comes down, the way his ruck called, to take the tap on the run and keep running with it. Once the ball is hit and a team-mate is first to it, he puts his body in the way of the opponent nearest where it will be met (a block) when that is worth most to his side, which a Two Way Runner makes more of (dna.json pulls), or runs to be the option for the handball when that is: the first open way at goal that keeps him no further from the ball than a handball goes (body handball_most_at_m), and back at the ball when none does. With the other side likelier to have it he goes to his own man when that is worth most; otherwise he holds off the ball, on his own side of it.",
 				"src": [
 					"DIR-2026-12-13-ONTHERUN",
 					"DIR-2026-12-13-BLOCKS",
@@ -684,7 +684,7 @@
 				]
 			},
 			{
-				"text": "A man holding the Tagger DNA, set by hand to tag a man of the other side, stays on him the whole match: his body between his man and the ball once it is near enough to shepherd, goal side of him until then; when his man has it he goes at him. He goes for a loose ball only when he is the first of his side to it and his man is not to have it before him. A locked Tagger does the same, with no boost and nothing taken off.",
+				"text": "A man holding the Tagger DNA, set by hand to tag a man of the other side, stays on him the whole match: his body between his man and the ball once it is near enough to shepherd, goal side of him until then; when his man has it he goes at him. He goes for a loose ball only when he is to have it before any of theirs. A locked Tagger does the same, with no boost and nothing taken off.",
 				"src": [
 					"DIR-2026-12-18-DNA-CABLE",
 					"DIR-2026-12-18-DNA-TAGGER",

@@ -43,6 +43,7 @@ func run() -> void:
 	_t("_test_an_interceptor_goes_first_and_alike_at_every_tier")
 	_t("_test_an_interceptor_makes_more_only_of_what_his_going_brings")
 	_t("_test_a_man_running_to_help_stays_on_the_ground")
+	_t("_test_an_option_stays_near_enough_for_the_handball")
 	_t("_test_every_man_his_job_at_the_ball_up")
 	_t("_test_the_man_the_tap_is_meant_for_takes_it_on_the_run")
 	_t("_test_every_man_has_the_right_man")
@@ -274,7 +275,8 @@ func _test_the_nearest_man_goes_at_the_holder() -> void:
 ## Neale if he could realistically stop him with a high likelihood", DIR-2026-12-22-INTERCEPT):
 ## running straight at him close by he does; 20 m off, or beside his way, he stays. Not once he has
 ## had his go; and the chaser goes whenever he does not. A man who already has him within 3 m goes at
-## him, whatever man he minds. Both ways round.
+## him, whatever man he minds. Nor when the man with it has a team-mate in the clear ahead to kick it to, worth more to him
+## than running on: he is about to get rid of it. Both ways round.
 func _test_a_man_in_front_goes_at_him_when_sure_of_him() -> void:
 	for side in [1, -1]:
 		var h := 6 if side == 1 else 24
@@ -289,9 +291,13 @@ func _test_a_man_in_front_goes_at_him_when_sure_of_him() -> void:
 				["6.5 m off, the man with it standing", out * 6.5, 0.0, false, false],
 				["6 m up and 6 m beside his way", out * 6.0 + Vector2(0.0, 6.0), 6.0, false, false],
 				["2.5 m beside him, the man with it standing", Vector2(0.0, 2.5), 0.0, false, true],
-				["6.5 m off, run straight at, his go had", out * 6.5, 6.0, true, false]]:
-			var w = _choice_world(h, [[h, Vector2.ZERO, 70, 60], [chaser, out * -4.0, 70, 60], [back, c[1], 70, 60],
-					[mans, out * -30.0 + Vector2(0.0, 10.0), 70, 60]])
+				["6.5 m off, run straight at, his go had", out * 6.5, 6.0, true, false],
+				["6.5 m off, run straight at, a team-mate clear ahead", out * 6.5, 6.0, false, false, out * 45.0]]:
+			var men := [[h, Vector2.ZERO, 70, 60], [chaser, out * -4.0, 70, 60], [back, c[1], 70, 60],
+					[mans, out * -30.0 + Vector2(0.0, 10.0), 70, 60]]
+			if (c as Array).size() > 5:
+				men.append([(0 if side == 1 else 18) + _slot_index("HFFL"), c[5], 70, 60])
+			var w = _choice_world(h, men)
 			if w == null:
 				return
 			w.men[h]["move"].set_velocity(out * float(c[2]))
@@ -1083,6 +1089,44 @@ func _test_a_man_running_to_help_stays_on_the_ground() -> void:
 		_check(w2.ground.on_ground(place), "the ball 1 m inside the line, he is at %s: he holds off it at %s, on the ground" % [str(c[0]), str(place)])
 
 
+## A mid running to be the option for the handball is one ("run with his mids to create an option",
+## DIR-2026-12-17-DNA-SHEET-MIDS): off wide on a run for a tap that never came to him, he turns before he is too far from
+## the ball to be handballed it, allowing for the 0.7 s he takes to answer his side having it; and from too far off he
+## comes back, but not right up to the man with it. Warner ran 36 m from the ball that way (Sydney v Melbourne, seed 47033).
+func _test_an_option_stays_near_enough_for_the_handball() -> void:
+	if _d() == null:
+		return
+	var far := float(_d().need("handball_most_at_m"))
+	for side in [1, -1]:
+		for wide in [1.0, -1.0]:
+			for c in [["off wide 5 m from it", "IL", 5.0, 5.0], ["15 m wide of it, still going", "IL", 15.0, 7.0], ["15 m wide of it, standing", "IR", 15.0, 0.0]]:
+				var own := 0 if side == 1 else 18
+				var h := own + _slot_index("C")
+				var him := own + _slot_index(c[1])
+				var way := Vector2(0.0, wide)
+				var w = _choice_world(h, [[h, Vector2.ZERO, 70, 50], [him, way * float(c[2]), 70, 50]])
+				if w == null:
+					return
+				_he_stands(w)
+				w.happen("hitout", 11 if side == 1 else 29)
+				w.happen("gather", h)
+				w.men[him]["move"].set_velocity(way * float(c[3]))
+				w._minds[him]._away = way
+				var most := 0.0
+				var least := INF
+				for n in 160:
+					w.step()
+					most = maxf(most, w._pos(him).length())
+					least = minf(least, w._pos(him).length())
+				var ends: float = w._pos(him).length()
+				var says := "%s, %s" % ["home" if side == 1 else "away", c[0]]
+				print("  %s: %.1f m off it at the most, %.1f at the least, %.1f m 4 s on (%s)" % [says, most, least, ends, w.job_of(him)])
+				_check(w.ok() and w.job_of(him) == "support", "%s: his job: %s" % [says, w._minds[him].why])
+				_check(most < maxf(far, float(c[2])) + 0.7 * float(c[3]) + 3.0 and ends <= far + 0.5 and least > 2.0,
+						"%s: he stays near enough to be handballed it: %.1f m at the most, %.1f at the least, %.1f m at the end (a handball goes %.0f)" % [
+						says, most, least, ends, far])
+
+
 ## The man with the ball stands still with it from here on, whatever he would have done,
 ## so what the others do about him can be seen. Gives back his own mind.
 func _he_stands(w) -> Variant:
@@ -1843,7 +1887,9 @@ func _test_he_goes_to_his_man_only_when_theirs_are_likelier_to_have_it() -> void
 ## have it first (BrainPlayer._take_square). The film's own moment (Sydney v Melbourne, seed 47148): Warner is
 ## jogging in when his ruck taps it out across him, turns over it, takes it at a run and is off square to the way
 ## he was going, with Sparrow a metre behind him; Sparrow used to leave him for the ball, and was 3.6 m off him
-## 0.7 s after he had it. Then the same tap with his man standing 25 m the other side of him.
+## 0.7 s after he had it. Then the same tap with his man standing 25 m the other side of him. And with the tap going to
+## another of theirs, he the nearest of his side to it, he stays on his man too: Sparrow left Warner for Heeney's ball
+## (seed 47102) and was 8.7 m off Warner as he took the handball.
 func _test_a_tagger_is_with_his_man_as_he_takes_it() -> void:
 	var bb = _cls("BrainBall")
 	if _d() == null or bb == null or _cls("BrainPlayer") == null:
@@ -1903,6 +1949,22 @@ func _test_a_tagger_is_with_his_man_as_he_takes_it() -> void:
 					off.append(w._pos(me).distance_to(w._pos(him)))
 	# About 1.4 m; leaving him for the ball and coming back it was 2.5 m.
 	_check(off.size() == 4 and off.max() < 2.0, "he goes with him: %s m off him" % str(off))
+	for side: int in [1, -1]:
+		var me: int = _slot_index("C") + (0 if side == 1 else 18)
+		var him: int = _slot_index("C") + (18 if side == 1 else 0)
+		var other: int = _slot_index("IR") + (18 if side == 1 else 0)
+		for sooner: bool in [true, false]:
+			var out := Vector2(-side, 0.0)
+			var w = _after_the_hit([[him, out * 8.0], [me, out * 6.9], [other, out * (2.0 if sooner else -30.0)]])
+			if w == null:
+				return
+			w._minds[me]._his_man = him
+			w._minds[me].dna_table().tags[w._minds[me]._id] = w._minds[him]._id
+			w.ball.roll(Vector2.ZERO, Vector2.ZERO)
+			var job := str(w._minds[me].think(me, w.view(me), w.ground, null)["job"])
+			_check(w._minds[me]._gets_there_first(w.view(me), side) == me and job == ("tag" if sooner else "contest"),
+					"%s's tagger, the first of his side to it, %s: %s (%s)" % ["home" if side == 1 else "away",
+					"another of theirs to have it before him" if sooner else "nobody of theirs near", job, w._minds[me].why])
 
 
 ## A world after the hit (or with `hit` false, with the throw up) with the men in `there` ([man, place])
