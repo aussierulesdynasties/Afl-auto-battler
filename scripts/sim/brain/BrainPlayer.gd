@@ -2559,8 +2559,9 @@ func _support(view: BrainView, ground: BrainGround, here: Vector2, out: Dictiona
 			_run_out(here, out)
 		return
 	if _holding(view) == _side or int(view.roster[_gets_there_first(view, 0)]["side"]) == _side:
-		# One run: he changes it only when somebody shuts it, or it would take him off the ground or too far from
-		# the ball to be handballed it (_in_a_handball). Coming back for it he looks for a new one each time.
+		# One run: he changes it only when somebody shuts it, or it would take him off the ground, too far from the
+		# ball to be handballed it (_in_a_handball) or on top of a team-mate (_is_taken). Coming back for it he looks
+		# for a new one each time.
 		# With every way off the ground he pulls up (think's own target), and looks again next time;
 		# already over the line, he runs straight back on, at the middle of the ground.
 		if not ground.on_ground(here):
@@ -2568,7 +2569,7 @@ func _support(view: BrainView, ground: BrainGround, here: Vector2, out: Dictiona
 			out["target"] = Vector2.ZERO
 			return
 		_kept_run = _away != Vector2.ZERO and not _comes_back and _room_on(view, ground, here, _away) > 0.0 \
-				and _in_a_handball(view, here, _away)
+				and _in_a_handball(view, here, _away) and not _is_taken(view, here, _away, true)
 		if not _kept_run:
 			var open := _way_out(view, ground, here, goal)
 			_comes_back = open.get("back", false)
@@ -2980,23 +2981,58 @@ func _room(view: BrainView, at: Vector2) -> float:
 ## the one with most room, and `room` is nothing or less; -INF when they all leave the ground. A mid or a
 ## ruck runs "with his mids to create an option" (DIR-2026-12-17-DNA-SHEET-MIDS): a way that takes him too far
 ## from the ball to be handballed it is no way for him (_in_a_handball), and when they all do he runs back at the ball.
+## Two men in the one place are one option (DIR-2026-12-13-MIDROLES, no "bees to the honey pot"): he goes on top of a
+## team-mate (_is_taken) only when that way is open and no other is, and coming back he turns off him the least he can,
+## to the side he is going already.
 func _way_out(view: BrainView, ground: BrainGround, here: Vector2, goal: Vector2) -> Dictionary:
 	var best := {"way": (goal - here).normalized(), "room": -INF}
+	var beside := best
 	for k in 7:
 		for turn in ([0.0] if k == 0 else [1.0, -1.0]):
 			var way: Vector2 = (goal - here).normalized().rotated(deg_to_rad(15.0 * k * turn))
 			if not _in_a_handball(view, here, way):
 				continue
 			var room := _room_on(view, ground, here, way)
-			if room > float(best["room"]):
-				best = {"way": way, "room": room}
+			if room == -INF:
+				continue
+			if not _is_taken(view, here, way):
+				if room > float(best["room"]):
+					best = {"way": way, "room": room}
+			elif room > float(beside["room"]) and float(beside["room"]) <= 0.0:
+				beside = {"way": way, "room": room}
 		if float(best["room"]) > 0.0:
 			return best
-	if float(best["room"]) == -INF:
-		var back := (_ball_then(view, 2.0 * _react) - here).normalized()
-		if back != Vector2.ZERO:
-			return {"way": back, "room": _room_on(view, ground, here, back), "back": true}
-	return best
+	if float(beside["room"]) > 0.0 or float(best["room"]) > -INF:
+		return beside if float(beside["room"]) > 0.0 else best
+	var at_it := (_ball_then(view, 2.0 * _react) - here).normalized()
+	var his_side := 1.0 if at_it.cross(view.vel_of(_me)) >= 0.0 else -1.0
+	for k in 7:
+		for turn in ([0.0] if k == 0 else [his_side, -his_side]):
+			var back := at_it.rotated(deg_to_rad(15.0 * k * turn))
+			if back != Vector2.ZERO and not _is_taken(view, here, back, true):
+				return {"way": back, "room": _room_on(view, ground, here, back), "back": true}
+	return beside if at_it == Vector2.ZERO else {"way": at_it, "room": _room_on(view, ground, here, at_it), "back": true}
+
+
+## Whether running `way` from `here` for as long as it takes to react twice (as _room_on looks) has him on top of a
+## team-mate, that man flat out the way he is going: so near him that the man's own opponent, an arm's reach off him, is
+## too close for him to be in the clear (clear_of_m). A run he is `on`, or a run back at the ball, he gives up only to a
+## man nearer the ball: of two going back at it together, one goes straight.
+func _is_taken(view: BrainView, here: Vector2, way: Vector2, on := false) -> bool:
+	var t := 2.0 * _react
+	var at := _run_at(here, view.vel_of(_me), way, _run_plan(view, way), t)
+	var ball := Vector2(view.ball_pos.x, view.ball_pos.y)
+	for i in view.roster.size():
+		var from := view.pos_of(i)
+		if i == _me or int(view.roster[i]["side"]) != _side or (on and from.distance_to(ball) >= here.distance_to(ball)):
+			continue
+		var his := view.vel_of(i)
+		var then := from
+		if his != Vector2.ZERO:
+			then = _run_at(from, his, his.normalized(), _run_plan(view, his.normalized(), i), t, float(_tops[i]), float(_taus[i]))
+		if then.distance_to(at) < _reach + _clear:
+			return true
+	return false
 
 
 ## Whether he would be near enough to the ball to be handballed it (handball_most_at_m), had he run `way` from

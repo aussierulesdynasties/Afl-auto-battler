@@ -335,10 +335,11 @@
 				]
 			},
 			{
-				"text": "A mid in the square: before the hit, the mid his ruck means to tap it to stands off, then starts his run as the throw comes down, the way his ruck called, to take the tap on the run and keep running with it. Once the ball is hit and a team-mate is first to it, he puts his body in the way of the opponent nearest where it will be met (a block) when that is worth most to his side, which a Two Way Runner makes more of (dna.json pulls), or runs to be the option for the handball when that is: the first open way at goal that keeps him no further from the ball than a handball goes (body handball_most_at_m), and back at the ball when none does. With the other side likelier to have it he goes to his own man when that is worth most; otherwise he holds off the ball, on his own side of it.",
+				"text": "A mid in the square: before the hit, the mid his ruck means to tap it to stands off, then starts his run as the throw comes down, the way his ruck called, to take the tap on the run and keep running with it. Once the ball is hit and a team-mate is first to it, he puts his body in the way of the opponent nearest where it will be met (a block) when that is worth most to his side, which a Two Way Runner makes more of (dna.json pulls), or runs to be the option for the handball when that is: the first open way at goal that keeps him no further from the ball than a handball goes (body handball_most_at_m) and not on top of a team-mate, two men in the one place being one option, and back at the ball when none does. With the other side likelier to have it he goes to his own man when that is worth most; otherwise he holds off the ball, on his own side of it.",
 				"src": [
 					"DIR-2026-12-13-ONTHERUN",
 					"DIR-2026-12-13-BLOCKS",
+					"DIR-2026-12-13-MIDROLES",
 					"DIR-2026-12-17-DNA-SHEET-MIDS",
 					"DIR-2026-12-21-DNA-TRIES",
 					"GF26"
