@@ -11,6 +11,7 @@ const Match := preload("res://tests/screens/match.gd")
 const MatchPreview := preload("res://tests/screens/match_preview.gd")
 const Press := preload("res://tests/screens/press.gd")
 const SeasonReview := preload("res://tests/screens/season_review.gd")
+const Sheets := preload("res://tests/screens/sheets.gd")
 var _state: Node
 var _checks := 0
 var _failures: Array[String] = []
@@ -62,6 +63,7 @@ func _run() -> void:
 	await _t("_test_finals_screen_each_era")
 	await _t("_test_premiership_streamers")
 	await _t("_test_coach_approach_card")
+	await _t("_test_coach_approach_sheet")
 	await _t("_test_season_wrap")
 	await _t("_test_season_wrap_trades")
 	await _t("_test_season_wrap_shared_name")
@@ -72,6 +74,13 @@ func _run() -> void:
 	_state.replay_seed = 0
 	print(Ran.line("Matchup + hub", self, [suite]))
 	quit(0 if _failures.is_empty() else 1)
+
+
+## A fact's row on the results: the word it stands under, then what it says ("Next: Round 5 at Brisbane").
+func _row_said(fact: Control) -> String:
+	if fact == null:
+		return "-"
+	return "%s: %s" % [(fact.get_parent().get_child(0) as Label).text, (fact as Label).text]
 
 
 func _test_hub_tests() -> void:
@@ -117,20 +126,23 @@ func _test_hub_tests() -> void:
 	var form: Label = Hub.opp_form_line(self, hub, true)
 	_check(form != null and not form.text.contains("(") and form.text.contains("on the ladder"),
 			"Their standing reads in words (%s)" % (form.text if form else "-"))
-	# Each result in its own colour, letters kept: a W reads as a win.
-	var streak: Node = Hub.form_streak(self, hub, true)
-	var letters := ""
-	var coloured := true
+	# Each result in its own colour, letters kept: a W reads as a win. Ours stands on our
+	# season's card and theirs on the opposition's.
 	var kit = load("res://scripts/ui/UiKit.gd")
-	for l in (streak.get_children() if streak != null else []):
-		var ch := str((l as Label).text)
-		letters += ch
-		var want: Color = kit.GOOD if ch == "W" else (kit.BAD if ch == "L" else kit.MUTED)
-		coloured = coloured and (l as Label).get_theme_color("font_color").is_equal_approx(want)
-	var info: Dictionary = _state.club_form_info(_state.my_club)
-	_check(streak != null and letters == str(info.get("last", "")) and letters != "",
-			"The form line keeps the result letters (%s)" % letters)
-	_check(coloured, "Wins, losses and draws each read in their own colour (%s)" % letters)
+	for side in [["ours", Hub.season_block(self, hub), _state.my_club], ["theirs", Hub.opp_block(self, hub, true), str(nxt["code"])]]:
+		var streak: Node = Hub.form_streak(self, side[1], true) if side[1] != null else null
+		var letters := ""
+		var coloured := true
+		for pill in (streak.get_children() if streak != null else []):
+			var ch := str((pill.get_node("Letter") as Label).text)
+			letters += ch
+			var want: Color = kit.GOOD if ch == "W" else (kit.BAD if ch == "L" else kit.MUTED)
+			var face := (pill as Control).get_theme_stylebox("panel") as StyleBoxFlat
+			coloured = coloured and face.bg_color.is_equal_approx(kit.INK.lerp(want, 0.42))
+		var info: Dictionary = _state.club_form_info(side[2])
+		_check(streak != null and letters == str(info.get("last", "")) and letters != "",
+				"The form line keeps the result letters (%s: %s)" % [side[0], letters])
+		_check(coloured, "Wins, losses and draws each read in their own colour (%s: %s)" % [side[0], letters])
 	var actions: Control = Hub.week_actions(self, hub, true)
 	var play := _button(actions, "Play match")
 	_check(play != null and play.size.y >= 44, "Play match sits in this week, thumb-sized")
@@ -148,10 +160,11 @@ func _test_hub_tests() -> void:
 	# Sim a round from the hub: the result says what it means and what's next.
 	hub.call("_on_sim_round")
 	await _settle()
-	var move: Label = Hub.ladder_move(self, hub, true)
-	_check(move != null and move.text.ends_with("on the ladder."), "The results say where you now sit (%s)" % (move.text if move else "-"))
-	var nl: Label = Hub.next_fixture(self, hub, true)
-	_check(nl != null and nl.text.begins_with("Next: Round"), "The results say who is next (%s)" % (nl.text if nl else "-"))
+	var moved := _row_said(Hub.ladder_move(self, hub, true))
+	var place := "%s" % _state.ordinal(_state.my_position())
+	_check(moved.begins_with("Ladder: ") and moved.ends_with(place), "The results say where you now sit (%s)" % moved)
+	var upcoming := _row_said(Hub.next_fixture(self, hub, true))
+	_check(upcoming.begins_with("Next: Round"), "The results say who is next (%s)" % upcoming)
 	hub.queue_free()
 	await _settle()
 
@@ -475,8 +488,69 @@ func _test_coach_approach_card() -> void:
 	await _settle()
 
 
-## The Season Review runs well past one phone screen: everything under the
-## top bar scrolls, so the National Draft button at the bottom is reachable.
+## On a PC the offers are one line of the week's jobs. It opens a sheet for each in turn, the page
+## under it keeps up, and what came of them stays on the page in words.
+func _test_coach_approach_sheet() -> void:
+	var db = root.get_node("GameDB")
+	var size_before := root.size
+	_reset()
+	_state.start_season("GEE", db.club_list("GEE"))
+	_state.week_events = []
+	_state.media_conference = {}
+	var staff: Dictionary = _state.club_staff("GEE")
+	_check(staff.has("MID") and staff.has("FWD"), "Two coaches to approach")
+	if not (staff.has("MID") and staff.has("FWD")):
+		return
+	staff["FWD"]["since"] = _state.season_year - 10
+	_state.coach_approaches = [
+		{"cid": str(staff["MID"]["cid"]), "from_job": "MID", "club": "HAW", "job": "SA", "choice": "", "kept": false, "text": ""},
+		{"cid": str(staff["FWD"]["cid"]), "from_job": "FWD", "club": "CAR", "job": "FWD", "choice": "", "kept": false, "text": ""}]
+	root.size = Vector2i(1280, 720)
+	var hub: Control = await _open_hub()
+	var line: Control = Hub.offers_line(self, hub)
+	_check(line != null and Hub.approach_answer(self, 0, "go", hub) == null,
+			"On a PC the offers wait as one line, their answers on a sheet")
+	var why: String = await Tap.tap(line)
+	await _settle()
+	var sheet: Control = Hub.offer_sheet(self, hub)
+	_check(why == "" and sheet != null and _screen_text(sheet).contains("Offer 1 of 2") and _screen_text(sheet).contains("Hawthorn")
+			and Hub.approach_weight(self, 0, "stay", sheet) != null,
+			"A tap on the line opens the first offer: who wants him, and how he weighs each answer (%s)" % why)
+	why = await Hub.answer_approach(self, 0, "go", hub)
+	await _settle()
+	_check(why == "" and str(_state.coach_approaches[0]["choice"]) == "go", "Let him go answers it (%s)" % why)
+	sheet = Hub.offer_sheet(self, hub)
+	_check(sheet != null and _screen_text(sheet).contains(str(_state.coach_approaches[0]["text"])),
+			"The sheet says what came of it: %s" % str(_state.coach_approaches[0]["text"]))
+	why = await Hub.offer_next(self, hub)
+	await _settle()
+	sheet = Hub.offer_sheet(self, hub)
+	_check(why == "" and sheet != null and _screen_text(sheet).contains("Offer 2 of 2") and _screen_text(sheet).contains("Carlton"),
+			"Next offer opens the other one (%s)" % why)
+	why = await Hub.offer_later(self, hub)
+	await _settle()
+	_check(why == "" and Hub.offer_sheet(self, hub) == null and Hub.offers_line(self, hub) != null
+			and str(_state.coach_approaches[1]["choice"]) == "",
+			"Later puts it off: the line is still on the page (%s)" % why)
+	why = await Tap.tap(Hub.offers_line(self, hub))
+	await _settle()
+	why += await Hub.answer_approach(self, 1, "promise", hub)
+	await _settle()
+	why += await Hub.offer_done(self, hub)
+	await _settle()
+	var said := _screen_text(hub)
+	_check(why == "" and Hub.offer_sheet(self, hub) == null and str(_state.coach_approaches[1]["choice"]) == "promise"
+			and said.contains(str(_state.coach_approaches[0]["text"])) and said.contains(str(_state.coach_approaches[1]["text"])),
+			"Both answered, the page says what came of each (%s)" % why)
+	_check(Hub.week_job(self, "approach", hub) == null, "Nothing is left to answer")
+	hub.queue_free()
+	root.size = size_before
+	await _settle()
+
+
+## A page of the Season Review can run past one phone screen: everything under
+## the tabs scrolls, and the National Draft button is on the screen on every page,
+## at its head and at its foot.
 func _test_season_review_scrolls() -> void:
 	var db = root.get_node("GameDB")
 	_reset()
@@ -485,18 +559,46 @@ func _test_season_review_scrolls() -> void:
 	var review: Control = load("res://scenes/SeasonReviewScene.tscn").instantiate()
 	root.add_child(review)
 	await _settle()
-	var page: Control = SeasonReview.page(self, review, true)
-	var sc := page.get_parent() as ScrollContainer if page != null else null
-	_check(sc != null, "The Season Review sits in a scroll")
-	var draft: Button = SeasonReview.draft_button(self, review, true)
 	var viewport := Rect2(Vector2.ZERO, Vector2(root.size))
-	if sc != null and draft != null:
-		_check(page.size.y > sc.size.y, "On a phone the review runs past one screen (%.0f > %.0f)" % [page.size.y, sc.size.y])
-		sc.scroll_vertical = int(page.size.y)
+	var tabs := SeasonReview.views(self, review).map(func(b): return str(b.name).trim_prefix("ReviewView_"))
+	_check(tabs.has("season") and tabs.has("ladder") and tabs.has("records") and tabs.size() == 3 + int(tabs.has("awards")),
+			"A phone's review has its season, ladder and records pages, and awards once there are any (%s)" % str(tabs))
+	for view in tabs:
+		var why: String = await SeasonReview.open_view(self, view, review)
 		await _settle()
-		_check(viewport.encloses(draft.get_global_rect()), "Scrolled down, the National Draft button is on screen")
+		var page: Control = SeasonReview.page(self, review, true)
+		var sc := page.get_parent() as ScrollContainer if page != null else null
+		_check(why == "" and sc != null, "The Season Review's %s page sits in a scroll (%s)" % [view, why])
+		if sc == null:
+			continue
+		for at in [0, int(page.size.y)]:
+			sc.scroll_vertical = at
+			await _settle()
+			var draft: Button = SeasonReview.draft_button(self, review, true)
+			# It stands under the page, whatever the page holds and however far it is scrolled.
+			_check(draft != null and draft.is_visible_in_tree() and not sc.is_ancestor_of(draft)
+					and viewport.encloses(draft.get_global_rect()),
+					"The National Draft button is on screen at the %s of the %s page" % ["head" if at == 0 else "foot", view])
+		_check(page.get_global_rect().end.y <= sc.get_global_rect().end.y + 1.0, "...and the %s page's last line can be reached" % view)
 	review.queue_free()
 	await _settle()
+
+
+## Every name written on one of the wrap's cards, with its colour, as the text drawn.
+func _card_ink(card: Node) -> String:
+	var out := ""
+	if card != null:
+		for n in card.find_children("*", "RichTextLabel", true, false):
+			out += (n as RichTextLabel).text + "\n"
+	return out
+
+
+## Whether a wrap card names the club `code` in its own colour, on the line it opens.
+func _card_club(card: Node, code: String) -> bool:
+	var CL = load("res://scripts/ui/ClubLink.gd")
+	var name := str(root.get_node("GameDB").club_short(code))
+	return card.find_children("Club", "Label", true, false).any(func(l: Label) -> bool:
+		return l.text == name and l.get_theme_color("font_color").is_equal_approx(CL.colour(code)))
 
 
 ## The wrap's Trade period (row 176; director 2026-11-12: "no colour coding on
@@ -548,19 +650,21 @@ func _test_season_wrap_trades() -> void:
 	root.size = Vector2i(390, 844)
 	var hub: Control = await _open_hub()
 	var marked := ""
+	var cards := []
 	for i in range(lines.size()):
-		var row: Node = Hub.wrap_trade(self, i, hub, true)
-		_check(row is RichTextLabel, "Trade line %d is inked: %s" % [i, lines[i]])
-		if row is RichTextLabel:
-			marked += (row as RichTextLabel).text + "\n"
+		var card: Node = Hub.wrap_trade(self, i, hub, true)
+		var inked := _card_ink(card)
+		_check(card != null and NI.plain(card) == str(lines[i]) and inked != "", "Trade %d has its card, its names inked: %s" % [i, lines[i]])
+		marked += inked
+		if card != null:
+			cards.append(card)
 	var ink := func(name: String, col: Color) -> String:
 		return "[color=#%s]%s[/color]" % [col.to_html(false), name.replace(" ", NI.NBSP)]
 	for m in moved:
 		# Exactly his club's name colour: a red club's players are not left white.
 		_check(marked.contains(ink.call(str(m[0]), CL.colour(str(m[1])))), "%s wears %s's colours" % [m[0], m[1]])
 	for code in ["FRE", "WBD", "STK", "ADE"]:
-		var name := str(db.club_name(code))
-		_check(marked.contains(ink.call(name, CL.colour(code))), "%s is in its colours" % name)
+		_check(cards.any(func(c: Node) -> bool: return _card_club(c, code)), "%s is in its colours" % db.club_name(code))
 	hub.queue_free()
 	await _settle()
 
@@ -618,11 +722,10 @@ func _test_season_wrap_shared_name() -> void:
 	var hub: Control = await _open_hub()
 	var moved: Node = Hub.wrap_trade(self, 0, hub, true)
 	var ours: Node = Hub.wrap_trade(self, 1, hub, true)
-	_check(ours is RichTextLabel and (ours as RichTextLabel).text.contains(ink.call(CL.colour("STK"))),
-			"St Kilda's Max King wears St Kilda's colours: %s" % (str((ours as RichTextLabel).text) if ours is RichTextLabel else "no line"))
-	_check(ours is RichTextLabel and (ours as RichTextLabel).text.contains(stk_id), "A tap on his name opens the St Kilda man")
-	_check(moved is RichTextLabel and (moved as RichTextLabel).text.contains(ink.call(CL.colour("FRE"))),
-			"Sydney's Max King wears Fremantle's, the club he moved to: %s" % (str((moved as RichTextLabel).text) if moved is RichTextLabel else "no line"))
+	_check(_card_ink(ours).contains(ink.call(CL.colour("STK"))), "St Kilda's Max King wears St Kilda's colours: %s" % _card_ink(ours))
+	_check(_card_ink(ours).contains(stk_id), "A tap on his name opens the St Kilda man")
+	_check(_card_ink(moved).contains(ink.call(CL.colour("FRE"))),
+			"Sydney's Max King wears Fremantle's, the club he moved to: %s" % _card_ink(moved))
 	hub.queue_free()
 	await _settle()
 	# An older save's wrap: no ids. The lines still show, as they did.
@@ -633,7 +736,7 @@ func _test_season_wrap_shared_name() -> void:
 	hub = await _open_hub()
 	var plain: Node = Hub.wrap_trade(self, 1, hub, true)
 	_check(plain != null and NI.plain(plain) == str(lines[1]), "A wrap saved without ids still shows the line")
-	_check(plain is RichTextLabel and not (plain as RichTextLabel).text.contains(ink.call(CL.colour("STK"))),
+	_check(plain != null and not _card_ink(plain).contains(ink.call(CL.colour("STK"))),
 			"Without ids the shared name is plain, as before")
 	hub.queue_free()
 	await _settle()
@@ -896,12 +999,12 @@ func _test_former_rules() -> void:
 			"Former players: how he left, his role now and his best and fairests are what was kept")
 	if rows.size() < 2:
 		return
-	_check(FP.poster_line(rows[0], "Sam Walsh", "Carlton") == "Sam Walsh, 142 games for you, now Carlton's captain.",
+	_check(FP.poster_line(rows[0], "Sam Walsh", "Carlton") == "Sam Walsh, 142 games for us, now Carlton's captain.",
 			"Poster line with a role: %s" % FP.poster_line(rows[0], "Sam Walsh", "Carlton"))
-	_check(FP.poster_line(rows[1], "Jo Bloggs", "Carlton") == "Jo Bloggs, traded to Carlton last year, lines up against you.",
+	_check(FP.poster_line(rows[1], "Jo Bloggs", "Carlton") == "Jo Bloggs, traded to Carlton last year, lines up against us.",
 			"Poster line for last year's trade: %s" % FP.poster_line(rows[1], "Jo Bloggs", "Carlton"))
 	var older: Array = FP.against([short], "FRE", 2034, wrap)
-	_check(older.size() == 1 and FP.poster_line(older[0], "Jo Bloggs", "Carlton") == "Jo Bloggs, 12 games for you, now plays for Carlton.",
+	_check(older.size() == 1 and FP.poster_line(older[0], "Jo Bloggs", "Carlton") == "Jo Bloggs, 12 games for us, now plays for Carlton.",
 			"An older move is not called last year's")
 	_check(FP.report_line("Sam Walsh", 31, 1) == "Sam Walsh against his old side: 31 touches, 1 goal."
 			and FP.report_line("Sam Walsh", 12, 0) == "Sam Walsh against his old side: 12 touches, no goals.",
@@ -966,7 +1069,7 @@ func _test_former_player() -> void:
 	_state.season_wrap = {"year": _state.season_year, "outs": [{"id": str(gone["id"]), "how": "delisted"},
 			{"id": str(never["id"]), "how": "delisted"}], "seen": true}
 	var gname: String = db.player_display_name(gone)
-	var want := "%s, 42 games for you, now plays for %s." % [gname, db.club_name(opp)]
+	var want := "%s, 42 games for us, now plays for %s." % [gname, db.club_name(opp)]
 	for sz in [Vector2i(390, 844), Vector2i(1280, 720)]:
 		var tag := "%dx%d" % [sz.x, sz.y]
 		root.size = sz
@@ -990,9 +1093,7 @@ func _test_former_player() -> void:
 			var sheet: Node = hub.get_node_or_null("PlayerProfile")
 			var shown := ""
 			if sheet != null:
-				for c in sheet.find_children("*", "Label", true, false):
-					shown = (c as Label).text
-					break
+				shown = (Sheets.profile_name(self, sheet, true) as Label).text
 			_check(opened and shown == gname, "%s: a tap on his name opens his profile (got '%s')" % [tag, shown])
 		hub.queue_free()
 		current_scene = null
@@ -1000,7 +1101,7 @@ func _test_former_player() -> void:
 	# His role now leads: made their captain.
 	_state.captaincy[opp] = {"slots": [{"id": str(gone["id"]), "role": "captain"}], "since": _state.season_year}
 	var rows: Array = _state.former_players(opp)
-	_check(rows.size() == 1 and FP.poster_line(rows[0], gname, db.club_name(opp)) == "%s, 42 games for you, now %s's captain." % [gname, db.club_name(opp)],
+	_check(rows.size() == 1 and FP.poster_line(rows[0], gname, db.club_name(opp)) == "%s, 42 games for us, now %s's captain." % [gname, db.club_name(opp)],
 			"His captaincy at his new club is in the line")
 	# The match: the report line is there exactly when he played most of it or kicked one.
 	root.size = Vector2i(390, 844)
@@ -1070,7 +1171,7 @@ func _test_old_club_rules() -> void:
 	if rows.size() < 2:
 		return
 	_check(OC.line(rows[1], "Jack Gunston", "Carlton") == "Jack Gunston faces his old club: 100 games for Carlton."
-			and OC.line(rows[0], "Sam Walsh", "Fremantle") == "Sam Walsh faces his old club: 187 games for you.",
+			and OC.line(rows[0], "Sam Walsh", "Fremantle") == "Sam Walsh faces his old club: 187 games for us.",
 			"Old club lines: %s | %s" % [OC.line(rows[1], "Jack Gunston", "Carlton"), OC.line(rows[0], "Sam Walsh", "Fremantle")])
 	# That MatchSim never names OldClubLines is a static lint: tools/lint/boundaries.py.
 
@@ -1115,7 +1216,7 @@ func _test_old_club_preview() -> void:
 	var an: String = db.player_display_name(a)
 	var bn: String = db.player_display_name(b)
 	var tn: String = db.player_display_name(t)
-	var want := ["%s faces his old club: 151 games for you." % tn,
+	var want := ["%s faces his old club: 151 games for us." % tn,
 			"%s faces his old club: 100 games for %s." % [an, db.club_name(opp)]]
 	hub = await _open_hub()
 	current_scene = hub
@@ -1135,9 +1236,7 @@ func _test_old_club_preview() -> void:
 		var sheet: Node = hub.get_node_or_null("PlayerProfile")
 		var shown := ""
 		if sheet != null:
-			for c in sheet.find_children("*", "Label", true, false):
-				shown = (c as Label).text
-				break
+			shown = (Sheets.profile_name(self, sheet, true) as Label).text
 		_check(opened and shown == tn, "A tap on his name opens his profile (got '%s')" % shown)
 	hub.queue_free()
 	current_scene = null
@@ -1148,7 +1247,7 @@ func _test_old_club_preview() -> void:
 	hub = await _open_hub()
 	got = Hub.old_clubs(self, hub, true)
 	said = got.map(func(c): return _plain(c))
-	_check(said.size() == 3 and str(said[0]).ends_with("151 games for you.") and str(said[1]).ends_with("130 games for %s." % db.club_name(opp))
+	_check(said.size() == 3 and str(said[0]).ends_with("151 games for us.") and str(said[1]).ends_with("130 games for %s." % db.club_name(opp))
 			and str(said[2]).ends_with("120 games for %s." % db.club_name(opp)),
 			"At most three storylines, the most games first (%s)" % " | ".join(said))
 	hub.queue_free()
@@ -1231,9 +1330,10 @@ func _test_facts_without_options() -> void:
 					if want.contains(opp_ink):
 						opp_named += 1
 				if i > 0 and fl != null:
+					# Each stands in its own row, after its mark.
 					var before: Control = Hub.fact(self, (i - 1), hub, true)
-					close = close and before != null and before.get_parent() == fl.get_parent() \
-							and fl.get_index() == before.get_index() + 1
+					close = close and before != null and before.get_parent().get_parent() == fl.get_parent().get_parent() \
+							and fl.get_parent().get_index() == before.get_parent().get_index() + 1
 			_check(facts.size() >= 2 and said, "%s: each opposition fact is on the hub, word for word (%d facts) %s" % [tag, facts.size(), bad])
 			_check(close, "%s: each fact follows the one before it, nothing left between them" % tag)
 			_check(named > 0 and inked and opp_named > 0,
@@ -1370,7 +1470,7 @@ func _to_finals() -> void:
 
 ## The status line over the bracket on every path a side can take through the finals: a
 ## qualifying final's loser is still alive (the double chance), every other loser's season
-## has ended, the premiers say so (found by uiart: "Your season ended in the Qualifying
+## has ended, the premiers say so (found by uiart: "Our season ended in the Qualifying
 ## Final 2" over a side in the Grand Final).
 func _test_finals_status_paths() -> void:
 	var db = root.get_node("GameDB")
@@ -1602,12 +1702,17 @@ func _test_finals_screen_each_era() -> void:
 				var all := " | ".join(words)
 				_check(all.to_lower().contains("wildcard") == (y >= 2026),
 						"%d %dx%d week %d: a wildcard round only from 2026 (%s)" % [y, sz.x, sz.y, int(s.finals["week"]), all.left(300)])
-				if sz.x < 600:
-					var tabs: Control = fb.find_child("FinalsStage", true, false)
-					_check(tabs != null and tabs.get_child_count() == s.finals_weeks(),
-							"%d: the phone's stage tabs are the %d weeks" % [y, s.finals_weeks()])
+				# The whole series is drawn at once, week by week, on a phone too.
+				var drawn: Control = fb.find_child("FinalsStage", true, false)
+				var finals := 0
+				for w in fb._weeks():
+					finals += (w[2] as Array).size()
+				_check(drawn != null and drawn.get_child_count() == s.finals_weeks()
+						and fb.find_children("Final_*", "Button", true, false).size() == finals,
+						"%d %dx%d: the series is drawn whole, its %d weeks and %d finals" % [y, sz.x, sz.y, s.finals_weeks(), finals])
 				if done:
 					_check(not all.contains("Winner of") and not all.contains("Loser of") and not all.contains("-placed")
+							and not all.contains(" winner") and not all.contains(" loser")
 							and not all.contains("highest") and not all.contains("To be decided"),
 							"%d %dx%d: once the flag is decided every final shows its clubs (%s)" % [y, sz.x, sz.y, all.left(400)])
 					# Every final after week one has a route in from each side that is not a seed.
@@ -1645,6 +1750,7 @@ func _test_premiership_streamers() -> void:
 	# on these hubs otherwise turns on whether the seeded season leaves a press
 	# conference waiting after the Grand Final, which it is held back behind.
 	_state.mark_intro_seen("postseason")
+	_state.set_setting("seen_weekly_loop_intro", true)
 	_state.season.round_index = _state.season.fixture.size() - 1
 	_mine_only("FRE")
 	_state.advance()
@@ -1727,20 +1833,28 @@ func _test_premiership_streamers() -> void:
 		t += 0.2
 	_check(both, "Mid-fall both colours are on screen")
 	_check(clear, "No streamer reaches the Done button at any moment")
-	# The bracket redraws when a stage is picked: no second fall.
+	# The board changes when another final is picked: no second fall.
 	fall.call("seek", 1.6)
-	var stage: Node = Hub.finals_stage(self, hub, true)
+	var drawn: Node = Hub.finals_stage(self, hub, true)
 	var tab: Button = null
-	if stage != null:
-		for b in stage.find_children("*", "BaseButton", true, false):
-			if not (b as BaseButton).button_pressed:
+	if drawn != null:
+		for b in drawn.get_parent().find_children("Final_*", "Button", false, false):
+			if not (b as Button).disabled and b.name != "Final_GF":
 				tab = b
 				break
-	var tab_why: String = await Tap.tap(tab) if tab != null else "no stage tab"
+	var tab_why: String = await Tap.tap(tab) if tab != null else "no final to pick"
 	await _settle()
 	var after := Hub.premiership_streamers(self, hub, true)
 	_check(tab_why == "" and after.size() == 1 and after[0] == fall and feel.moved.count("streamers") == 1,
-			"A tap goes through the streamers to the stage tabs, and no second fall starts (%s)" % tab_why)
+			"A tap goes through the streamers to a final on the bracket, and no second fall starts (%s)" % tab_why)
+	# The board names the final picked, whichever it was.
+	var on_board := _screen_text(Hub.finals_poster(self, hub, true))
+	var picked := ""
+	for week in SeasonRules.bracket(_state.season.finals_format()):
+		for m in week:
+			if tab != null and str(tab.name) == "Final_" + str(m[0]):
+				picked = str(m[1])
+	_check(picked != "" and on_board.contains(picked), "...and the board shows it (%s: %s)" % [picked, on_board.left(40)])
 	# The fall ends and takes itself away; nothing plays again on this visit.
 	fall.call("seek", float(fall.get("DURATION")))
 	await _settle()

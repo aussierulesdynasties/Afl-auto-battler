@@ -124,6 +124,25 @@ static func break_open_call(t: SceneTree, under: Node = null, hidden := false) -
 	return S.find(t, "BreakOpenCall", under, hidden)
 
 
+## Both clubs' names over a PC's break, and a side's points beside them.
+static func break_clubs(t: SceneTree, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "BreakClubs", under, hidden)
+
+
+static func break_points(t: SceneTree, side: int, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "BreakPoints_%d" % side, under, hidden)
+
+
+## The head over a column of a call's cards: "GainHead" or "CostHead".
+static func stake_head(t: SceneTree, which: String, under: Node = null, hidden := false) -> Label:
+	return S.find(t, which, under, hidden) as Label
+
+
+## Half time's two talks: "sit" and "speech".
+static func talk_tab(t: SceneTree, which: String, under: Node = null, hidden := false) -> Button:
+	return S.find(t, "TalkTab_" + which, under, hidden) as Button
+
+
 ## The break's Stats button, the sheet it opens and the box score on it.
 static func break_stats(t: SceneTree, under: Node = null, hidden := false) -> Control:
 	return S.find(t, "BreakStats", under, hidden)
@@ -285,18 +304,29 @@ static func open_call_of(t: SceneTree, c: Node) -> String:
 	return why + await open_job_of(t, c)
 
 
-## Play through shows one job at a time (a tab each): when `c` belongs to a job that is not up, tap its
-## tab (a real tap). "" when nothing needed tapping.
+## Play through shows one job at a time and half time's Talks one talk (a tab each): when `c` belongs to one
+## that is not up, tap its tab (a real tap). "" when nothing needed tapping.
 static func open_job_of(t: SceneTree, c: Node, under: Node = null) -> String:
-	var up := c
-	while up != null and not str(up.name).begins_with("FocusPicker_focus_"):
-		up = up.get_parent()
-	if up == null or (c is Control and (c as Control).is_visible_in_tree()):
+	if c is Control and (c as Control).is_visible_in_tree():
 		return ""
-	var slot := str(up.name).trim_prefix("FocusPicker_").trim_suffix("Grid")
-	var tab := S.find(t, "FocusTab_" + slot, under, true)
+	var tab_name := ""
+	var up := c
+	while up != null and tab_name == "":
+		match str(up.name):
+			"SitBlock":
+				tab_name = "TalkTab_sit"
+			"SpeechBlock":
+				tab_name = "TalkTab_speech"
+			_:
+				if str(up.name).begins_with("FocusJob_"):
+					tab_name = "FocusTab_" + str(up.name).trim_prefix("FocusJob_")
+		up = up.get_parent()
+	if tab_name == "":
+		return ""
+	var tab := S.find(t, tab_name, under, true)
 	if tab == null:
-		return "no tab for %s" % slot
+		# Only half time has two talks; with one there is no tab.
+		return "" if tab_name.begins_with("TalkTab_") else "no tab %s" % tab_name
 	var why: String = await Tap.tap(tab)
 	await S.settle(t)
 	return why
@@ -828,8 +858,10 @@ static func final_score(t: SceneTree, side: int, under: Node = null, hidden := f
 	return S.find(t, "TeamScore_%d" % side, board, hidden) if board != null else null
 
 
-static func key_stats(t: SceneTree, under: Node = null) -> Control:
-	return S.find(t, "KeyStats", under)
+## What drops into place under the verdict on the impact: the winner's guernsey (the home side's on a draw) and the
+## line that says what was played.
+static func verdict_drops(t: SceneTree, under: Node = null, hidden := false) -> Array:
+	return [S.find(t, "VerdictKit", under, hidden), S.find(t, "VerdictWhere", under, hidden)]
 
 
 static func match_factors(t: SceneTree, under: Node = null, hidden := false) -> Control:
@@ -858,6 +890,12 @@ static func report_notes(t: SceneTree, under: Node = null, hidden := false) -> C
 
 static func ladder_move(t: SceneTree, under: Node = null, hidden := false) -> Control:
 	return S.find(t, "LadderMove", under, hidden)
+
+
+## The word the ladder line stands beside ("Ladder"), first in its row.
+static func ladder_word(t: SceneTree, under: Node = null, hidden := false) -> Label:
+	var line := ladder_move(t, under, hidden)
+	return line.get_parent().get_child(0) as Label if line != null else null
 
 
 static func next_fixture(t: SceneTree, under: Node = null, hidden := false) -> Control:
@@ -942,7 +980,7 @@ static func votes_heading(t: SceneTree, under: Node = null) -> Control:
 	return S.find(t, "VotesHeading", under)
 
 
-## Full time's tabs by key (summary, report, stats).
+## Full time's tabs by key (summary, calls, stats; there is no report).
 static func review_tab(t: SceneTree, key: String, under: Node = null, hidden := false) -> Control:
 	return S.find(t, "ReviewTab_" + key, under, hidden)
 
@@ -1005,6 +1043,11 @@ static func box_score(t: SceneTree, under: Node = null, hidden := false) -> Cont
 
 static func box_quarter(t: SceneTree, q: int, under: Node = null, hidden := false) -> Control:
 	return S.find(t, "BoxQuarter_%d" % q, under, hidden)
+
+
+## A quarter still to be played on the box score's strip: its name, no score and nothing to press.
+static func quarter_to_come(t: SceneTree, q: int, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "QuarterToCome_%d" % q, under, hidden)
 
 
 static func worm(t: SceneTree, under: Node = null, hidden := false) -> Control:
@@ -1158,6 +1201,22 @@ static func box_column(t: SceneTree, side: int, under: Node = null, hidden := fa
 
 static func box_player_names(t: SceneTree, under: Node = null) -> Array:
 	return _all(t, "BoxPlayerName_*", "Label", under)
+
+
+## The club's name at the head of a side's players (`under` its box_column).
+static func box_club_name(t: SceneTree, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "ClubName", under, hidden)
+
+
+## A scorer's row from left to right: his name, the bar and the figure at its end ([] when a part is missing).
+static func box_player_parts(row: Node) -> Array:
+	var out: Array = []
+	for pattern in ["BoxPlayerName_*", "BoxPlayerBar", "BoxPlayerFigure_*"]:
+		var found := row.find_children(pattern, "Control", true, false)
+		if found.is_empty():
+			return []
+		out.append(found[0])
+	return out
 
 
 ## A line of the medical panel in the full-time summary (YourMedical_<i>).

@@ -5,6 +5,7 @@ const Ovr := preload("res://tests/ovr.gd")
 ## button, every section, and the numbers behind them.
 const Tap := preload("res://tests/tap.gd")
 const Stats := preload("res://tests/screens/stats.gd")
+const Match := preload("res://tests/screens/match.gd")
 const HubScreen := preload("res://tests/screens/hub.gd")
 const Review := preload("res://tests/screens/season_review.gd")
 const SUITE_SEED := 2031
@@ -211,9 +212,7 @@ func _test_ladder_only_in_season_stats(sz: Vector2i) -> void:
 			var got2 := await Tap.tap(tab)
 			_check(got2 == "", "The Ladder tab takes a real tap (%s: %s)" % [tag, got2])
 			await _settle()
-			tab = Stats.section_tab(self, "ladder", s, true)
-			var sb := tab.get_theme_stylebox("normal") as StyleBoxFlat if tab != null else null
-			_check(sb != null and sb.border_width_bottom == 2, "The Ladder tab is the selected one (%s)" % tag)
+			_check(_lit_tab(Stats.section_tabs(self, s)) == "Section_ladder", "The Ladder tab is the selected one (%s)" % tag)
 			_check(Stats.ladder_header(self, s, true) != null,
 					"The ladder shows in Season stats (%s)" % tag)
 	# Leave the tree as it was: no stray Season stats, stack, section or size.
@@ -323,11 +322,12 @@ func _test_ratings_section(sz: Vector2i) -> void:
 	var mine_n := 0
 	for r in rows:
 		var w: Dictionary = by_id.get(str(r.name).trim_prefix("RatingRow_"), {})
-		var sb := (r as Button).get_theme_stylebox("normal") as StyleBoxFlat
-		var lit := sb != null and sb.bg_color.a > 0.0
-		if str(w.get("club", "")) == _state.my_club:
+		var ours: bool = str(w.get("club", "")) == _state.my_club
+		if ours:
 			mine_n += 1
-		if lit != (str(w.get("club", "")) == _state.my_club):
+		# Everyone else's rows are plain, or in the faint shade every other row has.
+		var face := _row_face(r)
+		if (face == "mine") != ours or face == "?":
 			mine_ok = false
 	_check(mine_ok and mine_n > 0, "Your club's players are highlighted, and only they are (%s: %d)" % [tag, mine_n])
 	# Nothing cut off: the rule line wraps on screen, every label of the first
@@ -529,7 +529,8 @@ func _test_players_section() -> void:
 			_check(nm != null and nm.text == str(top["name"]) and nm.get_line_count() <= 2,
 					"A row shows the player's full name (%s: %s)" % [tag, nm.text if nm else "-"])
 			var meta := _text(Stats.meta(self, first_row, true))
-			_check(meta.contains(str(top["club"])) and meta.contains("game"), "...with his club and games under it (%s: %s)" % [tag, meta])
+			_check(meta.contains(str(root.get_node("GameDB").club_short(str(top["club"])))) and meta.contains("game"),
+					"...with his club and games under it (%s: %s)" % [tag, meta])
 			_check(_text(Stats.under_line(self, first_row, true)).ends_with("a game"),
 					"...and the figure a game under his total (%s)" % tag)
 		# Per game: one toggle, by finger.
@@ -833,7 +834,6 @@ func _test_fixture(sz: Vector2i) -> void:
 	var db = root.get_node("GameDB")
 	var season = _state.season
 	var fix = load("res://scripts/ui/stats/StatsFixture.gd")
-	var bold_font = load("res://scripts/ui/UiKit.gd").BOLD
 	fix.reset()
 	root.size = sz
 	load("res://scripts/ui/StatsHubScene.gd").current = "fixture"
@@ -848,37 +848,39 @@ func _test_fixture(sz: Vector2i) -> void:
 			"Every match of the round is a row (%s)" % tag)
 	var upcoming := true
 	for r in rows:
-		upcoming = upcoming and not bool(r.get_meta("done")) and not _text(r).contains("(") 				and not _text(r).contains("Upcoming")
+		upcoming = upcoming and not bool(r.get_meta("done")) and _scoreline(r).is_empty() and not _text(r).contains("Upcoming")
 	_check(upcoming, "A round all to come shows the ground, not a score and not Upcoming on every row (%s)" % tag)
 	var grounds := true
-	for i in range(rows.size()):
-		var m: Dictionary = season.fixture[season.round_index][i]
-		grounds = grounds and _text(rows[i]).contains(season.round_venue(season.round_index, str(m["home"]), str(m["away"])))
+	for r in rows:
+		var m: Dictionary = season.fixture[season.round_index][_match_no(r)]
+		grounds = grounds and _text(r).contains(season.round_venue(season.round_index, str(m["home"]), str(m["away"])))
 	_check(grounds, "Each match shows its ground (%s)" % tag)
 	if sz.x >= 900:
 		var widest := 0.0
+		var abreast := {}
 		for r in rows:
 			widest = maxf(widest, r.size.x)
-		_check(widest <= 430.0, "On a wide screen a match row is compact, not a bar across the window (%s: %d)" % [tag, int(widest)])
+			abreast[int(r.global_position.x)] = true
+		_check(widest <= sz.x * 0.5 and abreast.size() == 2,
+				"On a wide screen the matches stand two abreast, never one a bar across the window (%s: %d wide, %d columns)" % [
+				tag, int(widest), abreast.size()])
 		var nav_w: float = Stats.next_round(self, s, true).get_global_rect().end.x - Stats.prev_round(self, s, true).get_global_rect().position.x
 		_check(nav_w <= 560.0, "Previous, round and Next are a compact group (%s: %d)" % [tag, int(nav_w)])
 	var byes: Node = Stats.bye_line(self, s, true)
 	_check(byes == null or _text(byes).begins_with("Bye: "), "A round with byes names the clubs (%s)" % tag)
 	_fits(s, sz, "the next round", tag)
 
-	# Your club's match is set in bold, the others' are not.
-	var mine_name: String = str(_state.my_club) if sz.x < 900 else str(db.club_short(str(_state.my_club)))
-	var bold_mine := false
-	var bold_other := false
+	# Your club's match is washed in your colour, the others' are not.
+	var yours := []
+	var washed := []
 	for r in rows:
-		var yours: bool = _text(r).contains(mine_name)
-		for l in r.find_children("*", "Label", true, false):
-			var is_bold: bool = l.get_theme_font("font") == bold_font
-			if yours:
-				bold_mine = bold_mine or is_bold
-			elif is_bold:
-				bold_other = true
-	_check(bold_mine and not bold_other, "Your club's match stands out by weight (%s)" % tag)
+		var m: Dictionary = season.fixture[season.round_index][_match_no(r)]
+		if str(m["home"]) == str(_state.my_club) or str(m["away"]) == str(_state.my_club):
+			yours.append(str(r.name))
+		if _row_face(r) == "mine":
+			washed.append(str(r.name))
+	_check(yours.size() == 1 and washed == yours,
+			"Your club's match stands out in your colour, and only that one (%s: %s, yours %s)" % [tag, str(washed), str(yours)])
 
 	# Previous, by finger: the round before, played, with both scores.
 	var why: String = await Tap.tap(Stats.prev_round(self, s, true))
@@ -889,7 +891,14 @@ func _test_fixture(sz: Vector2i) -> void:
 	rows = Stats.matches(self, s, true)
 	var played := not rows.is_empty()
 	for r in rows:
-		played = played and bool(r.get_meta("done")) and not _text(r).contains("Upcoming") and _text(r).contains("(") 				and _text(r).contains(season.home_ground(str(season.fixture[season.round_index - 1][r.get_index()]["home"])))
+		var home := str(season.fixture[season.round_index - 1][_match_no(r)]["home"])
+		var want := []
+		for res in season.results[season.round_index - 1]:
+			if str(res["home"]) == home:
+				for side in 2:
+					want.append_array([str(int(res["score"][side])), "%d.%d" % [int(res["goals"][side]), int(res["behinds"][side])]])
+		played = played and bool(r.get_meta("done")) and not _text(r).contains("Upcoming") and _text(r).contains(season.home_ground(home)) \
+				and want.size() == 4 and _scoreline(r) == want
 	_check(played, "Played matches show both scorelines (%s)" % tag)
 	_fits(s, sz, "a played round", tag)
 
@@ -910,6 +919,7 @@ func _test_fixture(sz: Vector2i) -> void:
 		var box = Stats.box_score(self, sheet, true)
 		_check(box != null and not (box.get("_scores") as Array).is_empty(),
 				"The worm has the match's goals and behinds (%s)" % tag)
+		_near_figures(Match.player_row_buttons(self, Match.player_stats(self, sheet, true)), tag)
 		_fits(sheet, sz, "the box score", tag)
 	var backed: bool = s.call("handle_back")
 	await _settle()
@@ -954,7 +964,7 @@ func _test_fixture(sz: Vector2i) -> void:
 		_check(pt.contains(season.round_venue(season.round_index, str(f0["home"]), str(f0["away"]))), "...and the ground (%s)" % tag)
 		_check(pt.contains("st ·") or pt.contains("nd ·") or pt.contains("rd ·") or pt.contains("th ·"),
 				"...and where each sits on the ladder (%s)" % tag)
-		_check(pt.contains("Round %d:" % season.round_index) and (pt.contains("won by") or pt.contains("lost by") or pt.contains("drew")),
+		_check(pt.contains("Round %d" % season.round_index) and (pt.contains("Won by") or pt.contains("Lost by") or pt.contains("Drew with")),
 				"...and how each has gone lately (%s)" % tag)
 		_fits(sheet, sz, "the preview", tag)
 	s.call("handle_back")
@@ -974,12 +984,17 @@ func _test_fixture(sz: Vector2i) -> void:
 # ---------------------------------------------------------------------------
 # Awards
 # ---------------------------------------------------------------------------
-func _open_awards(sz: Vector2i) -> Control:
+## The Awards page on one of its views: "races" (the one it opens on), "rising" or "aa".
+func _open_awards(sz: Vector2i, view := "races") -> Control:
 	root.size = sz
+	load("res://scripts/ui/stats/StatsAwards.gd").reset()
 	load("res://scripts/ui/StatsHubScene.gd").current = "awards"
 	var s: Control = load("res://scenes/StatsHubScene.tscn").instantiate()
 	root.add_child(s)
 	await _settle()
+	if view != "races":
+		_check((await Stats.open_awards_view(self, view, s)) == "", "The Awards page's %s view takes a tap (%dx%d)" % [view, sz.x, sz.y])
+		await _settle()
 	return s
 
 
@@ -1058,8 +1073,8 @@ func _close(s: Control) -> void:
 	await _settle()
 
 
-## Season stats > Ladder, by finger: the true order to start, a header sorts and
-## sorts back, "Ladder order" and Reset restore it, the filters narrow it, the
+## Season stats > Ladder, by finger: the true order to start, a column sorts and
+## sorts back, its place and Reset restore it, the filters narrow it, the
 ## team view is per game from season_team, and a club opens its side on the field
 ## view with Back returning to the table as it was.
 func _test_ladder(sz: Vector2i) -> void:
@@ -1067,7 +1082,7 @@ func _test_ladder(sz: Vector2i) -> void:
 	var db = root.get_node("GameDB")
 	var season = _state.season
 	var ladder = load("res://scripts/ui/stats/StatsLadder.gd")
-	var bold_font = load("res://scripts/ui/UiKit.gd").BOLD
+	var kit = load("res://scripts/ui/UiKit.gd")
 	ladder.reset()
 	root.size = sz
 	load("res://scripts/ui/StatsHubScene.gd").current = "ladder"
@@ -1087,16 +1102,18 @@ func _test_ladder(sz: Vector2i) -> void:
 	var heads := []
 	for b in Stats.ladder_header(self, s, true).get_children():
 		heads.append(str(b.name))
-	# On a phone every head is a title: the "Sort by" row above the table sorts
-	# (director 2026-11-15, "Sort-by row").
-	var phone: Array = ["Head_pos", "Head_club", "Head_p", "Head_w", "Head_l", "Head_d", "Head_pct", "Head_pts", "Head_rating"]
+	# On a phone every head is a title: the "Sorted by" button above the table opens
+	# the words that sort it (director 2026-11-15, "Sort-by row"). "End" is the room
+	# a row leaves at its right.
+	var phone: Array = ["Head_pos", "Head_club", "Head_p", "Head_w", "Head_l", "Head_d", "Head_pct", "Head_pts", "Head_rating", "End"]
 	if sz.x < 900:
 		_check(heads == phone, "Phone columns are # Club P W L D %% Pts Rating (%s: %s)" % [tag, str(heads)])
 	else:
 		_check(heads.slice(0, 8).size() == 8 and heads.has("Sort_pf") and heads.has("Sort_home") and heads.has("Sort_away"),
 				"A wide screen adds points for and against, home and away (%s: %s)" % [tag, str(heads)])
 		var row_text := _text(Stats.club_row(self, mine, s, true))
-		_check(season.club_results(mine).size() == 0 or row_text.contains("".join(PackedStringArray((season.club_results(mine) as Array).slice(-5)))),
+		_check(season.club_results(mine).size() == 0
+				or row_text.replace("\n", "").contains("".join(PackedStringArray((season.club_results(mine) as Array).slice(-5)))),
 				"...and the last five results as letters (%s)" % tag)
 
 	# The sort headers are thumb high (44 px; the sweep, 2026-10-18: they were
@@ -1112,33 +1129,42 @@ func _test_ladder(sz: Vector2i) -> void:
 		header_w += (b as Control).size.x
 	_check(short_heads.is_empty(), "Ladder sort headers are at least 44 px %s (%s: short %s)" % [
 			"tall" if sz.x < 900 else "each way", tag, str(short_heads)])
+	# A PC's rows give way, to 26 px at the least, so that every club shows at once.
 	var short_rows := []
 	for b in Stats.club_rows(self, s, true):
-		if (b as Control).size.y < (44.0 if sz.x < 900 else 32.0):
+		if (b as Control).size.y < (44.0 if sz.x < 900 else 26.0):
 			short_rows.append("%s %.0f" % [b.name, (b as Control).size.y])
-	_check(short_rows.is_empty() and not _row_codes(s).is_empty(), "Ladder rows are %s px tall (%s: short %s)" % ["at least 44" if sz.x < 900 else "at least 32", tag, str(short_rows.slice(0, 3))])
+	_check(short_rows.is_empty() and not _row_codes(s).is_empty(), "Ladder rows are %s px tall (%s: short %s)" % ["at least 44" if sz.x < 900 else "at least 26", tag, str(short_rows.slice(0, 3))])
+	if sz.x >= 900 and sz.y >= 700:
+		var page: ScrollContainer = Stats.scroll(self, s, true)
+		_check(page != null and page.get_v_scroll_bar().max_value <= page.size.y + 1.0,
+				"...so the whole ladder stands on a PC's screen without a scroll (%s: %.0f px in %.0f)" % [tag,
+				page.get_v_scroll_bar().max_value if page != null else -1.0, page.size.y if page != null else -1.0])
 	if sz.x < 900:
 		_check(header_w <= sz.x, "...and the header row still fits the screen (%s: %.0f px)" % [tag, header_w])
-		# The phone's sort is a "Sort by" row of every column's word, two lines,
-		# each word a thumb's target (44 px each way) inside the screen; the
-		# header's titles are not buttons.
-		var row: Control = Stats.sort_line(self, s, true)
+		# The phone's sort is a button that says what the table is sorted by. It opens
+		# a sheet of every column's word, in the columns' order, each a thumb's target
+		# (44 px each way) inside the screen; the header's titles are not buttons.
+		var by: Button = Stats.sort_line(self, s, true)
+		_check(by != null and by.text == "Sorted by place" and by.size.y >= 44.0 and _button_text_fits(by)
+				and (await Stats.open_sort(self, s)) == "",
+				"A phone's ladder says what it is sorted by, on a button that takes a tap (%s: %s)" % [tag, by.text if by != null else "-"])
+		await _settle()
+		var sheet: Control = Stats.sort_sheet(self, s, true)
 		var words := []
 		var narrow := []
-		if row != null:
-			for b in Stats.sorts(self, row, true):
-				words.append(str(b.name).trim_prefix("Sort_"))
-				var r := (b as Control).get_global_rect()
-				if r.size.x < 44.0 or r.size.y < 44.0 or r.end.x > sz.x or not _button_text_fits(b as Button):
-					narrow.append("%s %.0fx%.0f" % [b.name, r.size.x, r.size.y])
+		for b in Stats.sorts(self, sheet, true) if sheet != null else []:
+			words.append(str(b.name).trim_prefix("Sort_"))
+			var r := (b as Control).get_global_rect()
+			if r.size.x < 44.0 or r.size.y < 44.0 or r.end.x > sz.x or not _button_text_fits(b as Button):
+				narrow.append("%s %.0fx%.0f" % [b.name, r.size.x, r.size.y])
 		var head_buttons := Stats.ladder_header(self, s, true).find_children("*", "Button", true, false)
-		_check(row != null and words == ["pos", "p", "w", "l", "d", "pct", "pts", "club", "rating"]
-				and row.get_child_count() == 2 and head_buttons.is_empty(),
-				"A phone sorts by a two-line \"Sort by\" row of # P W L D %% Pts Club Rating (%s: %s)" % [tag, str(words)])
+		_check(words == ["pos", "club", "p", "w", "l", "d", "pct", "pts", "rating"] and head_buttons.is_empty(),
+				"A phone sorts by a word for each of # Club P W L D %% Pts Rating (%s: %s)" % [tag, str(words)])
 		_check(narrow.is_empty(), "Every sort word on a phone is whole and at least 44 x 44 px (%s: %s)" % [tag, str(narrow)])
-		_check(row != null and _bold_button(Stats.sort(self, "pos", s, true), bold_font)
-				and not _bold_button(Stats.sort(self, "w", s, true), bold_font),
-				"The true order shows as \"#\" in bold (%s)" % tag)
+		_check(_picked(Stats.sort(self, "pos", sheet, true)) and not _picked(Stats.sort(self, "w", sheet, true)),
+				"The true order shows as the word in use (%s)" % tag)
+		_check((await Stats.close_sort(self, s)) == "" and Stats.sort_sheet(self, s, true) == null, "The sheet closes on its button (%s)" % tag)
 	else:
 		# On a PC the "#" header, the way back to the true order, is at least thumb-wide too.
 		var pos_btn: Control = Stats.sort(self, "pos", s, true)
@@ -1147,8 +1173,8 @@ func _test_ladder(sz: Vector2i) -> void:
 		_check(pos_pc == "", "A real tap on the # header reaches it (%s: %s)" % [tag, pos_pc])
 
 	# Every header and cell is whole, and nothing in a row runs into its neighbour.
-	# Under 340 units (StatsLadder.PHONE_TIGHT) the club column is the guernsey
-	# alone by design (row 84), so there the guernsey is what must show whole.
+	# Under 340 units the club column may be the guernsey alone by design
+	# (row 84), so there the guernsey is what must show whole.
 	_table_text_whole(s, "ladder", tag, sz.x < 340)
 	# A wide screen: the toggles are compact groups rather than bars across the
 	# window, each with its words whole (row 149: the 100 to 140 px band is retired).
@@ -1158,20 +1184,17 @@ func _test_ladder(sz: Vector2i) -> void:
 			_check(tb != null and _button_text_fits(tb) and tb.size.x < sz.x * 0.5,
 					"%s shows its words whole and is not a bar across the window (%s: %.0f px)" % [n, tag, tb.size.x if tb != null else -1.0])
 
-	# Your club is set in bold, another is not.
+	# Your club's figures are set in bold, another's are not (every club's name is).
 	var other: String = true_order[0] if true_order[0] != mine else true_order[1]
-	var mine_name := mine if sz.x < 900 else str(db.club_short(mine))
-	var other_name := other if sz.x < 900 else str(db.club_short(other))
-	_check(_label_bold(Stats.club_row(self, mine, s, true), mine_name, bold_font)
-			and not _label_bold(Stats.club_row(self, other, s, true), other_name, bold_font),
+	_check(_is_bold(Stats.cell(self, Stats.club_row(self, mine, s, true), "w", true))
+			and not _is_bold(Stats.cell(self, Stats.club_row(self, other, s, true), "w", true)),
 			"Your club is in bold, another is not (%s)" % tag)
 
-	# Sort by wins, by finger (a phone's "Sort by" word, a PC's column head);
-	# again to reverse; Ladder order to restore.
+	# Sort by wins, by finger (a word on a phone's sheet, a PC's column head);
+	# again to reverse; the place to restore.
 	var sk := "w"
-	var sname := "W"
-	var why: String = await Tap.tap(Stats.sort(self, sk, s, true))
-	await _settle()
+	var sname := "won"
+	var why: String = await _ladder_sort(s, sk)
 	_check(why == "", "A finger on %s sorts (%s: %s)" % [sname, tag, why])
 	var wins := _by(s, season, sk)
 	_check(_non_increasing(wins), "%s sorts most first (%s: %s)" % [sname, tag, str(wins)])
@@ -1180,32 +1203,34 @@ func _test_ladder(sz: Vector2i) -> void:
 	_check(Stats.ladder_order(self, s, true) == null, "One way back, Reset: no second Ladder order button (%s)" % tag)
 	if sz.x < 900:
 		var hw: Label = Stats.head(self, "w", s, true)
-		_check(_bold_button(Stats.sort(self, "w", s, true), bold_font) and not _bold_button(Stats.sort(self, "pos", s, true), bold_font)
-				and hw != null and hw.get_theme_font("font") == bold_font,
-				"The sorted word and its column's title turn bold (%s)" % tag)
-	await Tap.tap(Stats.sort(self, sk, s, true))
-	await _settle()
+		var hp: Label = Stats.head(self, "p", s, true)
+		_check((Stats.sort_line(self, s, true) as Button).text == "Sorted by won" and hw != null and hp != null
+				and hw.get_theme_color("font_color") == kit.TEXT and hp.get_theme_color("font_color") == kit.MUTED,
+				"The button names the sort, and its column's title is the bright one (%s)" % tag)
+		await Stats.open_sort(self, s)
+		await _settle()
+		_check(_picked(Stats.sort(self, "w", s, true)) and not _picked(Stats.sort(self, "pos", s, true)),
+				"The sorted word is the one in use (%s)" % tag)
+		await Stats.close_sort(self, s)
+	await _ladder_sort(s, sk)
 	wins = _by(s, season, sk)
 	_check(_non_decreasing(wins), "A second tap reverses it (%s: %s)" % [tag, str(wins)])
 	_header_aligns(s, tag + " sorted")
-	await Tap.tap(Stats.sort(self, "pos", s, true))
-	await _settle()
+	await _ladder_sort(s, "pos")
 	_check(_row_codes(s) == true_order and Stats.active_state(self, s, true) == null,
-			"The # word restores the true order (%s)" % tag)
+			"The place restores the true order (%s)" % tag)
 	if true:
-		_check((await Tap.tap(Stats.sort(self, "club", s, true))) == "", "A finger on Club sorts (%s)" % tag)
-		await _settle()
+		_check((await _ladder_sort(s, "club")) == "", "A finger on Club sorts (%s)" % tag)
 		var names := []
 		for c in _row_codes(s):
 			names.append(str(db.club_short(c)))
 		var az := names.duplicate()
 		az.sort()
 		_check(names == az, "The club column sorts A to Z first (%s)" % tag)
-		_check(_text(Stats.active_state(self, s, true)).contains("Club, A–Z first"), "The club sort reads A–Z, not fewest first (%s)" % tag)
+		_check(_text(Stats.active_state(self, s, true)).contains("club name, A–Z first"), "The club sort reads A–Z, not fewest first (%s)" % tag)
 
 	# Filters, by finger: Top 10, Near us, and Reset.
-	await Tap.tap(Stats.filter(self, "top10", s, true))
-	await _settle()
+	await _ladder_filter(s, "top10")
 	var top8 := _row_codes(s)
 	var expect8 := []
 	for c in true_order.slice(0, load("res://scripts/sim/Season.gd").FINALISTS):
@@ -1214,8 +1239,7 @@ func _test_ladder(sz: Vector2i) -> void:
 	expect8.sort()
 	_check(top8 == expect8, "Top 10 shows every finals club (%s)" % tag)
 	_check(_text(Stats.active_state(self, s, true)).contains("Top %d" % load("res://scripts/sim/Season.gd").FINALISTS), "The active filter is shown (%s)" % tag)
-	await Tap.tap(Stats.filter(self, "near", s, true))
-	await _settle()
+	await _ladder_filter(s, "near")
 	var near := _row_codes(s)
 	var at := true_order.find(mine)
 	var expect_near := []
@@ -1240,13 +1264,21 @@ func _test_ladder(sz: Vector2i) -> void:
 			"Team stats is a leaderboard with its own picker (%s)" % tag)
 	var mine_row: Node = Stats.club_row(self, mine, s, true)
 	var club_nm: Label = Stats.name_label(self, mine_row, true) if mine_row else null
-	_check(club_nm != null and club_nm.text == str(db.club_name(mine)), "Each club by its name (%s: %s)" % [tag, club_nm.text if club_nm else "-"])
+	# Its nickname, as on the ladder; its letters where a phone is too narrow for one.
+	_check(club_nm != null and club_nm.text == (mine if sz.x < 340 else str(db.club_short(mine))),
+			"Each club by its name (%s: %s)" % [tag, club_nm.text if club_nm else "-"])
 	var want_pf: String = ladder.team_text(float(t["for"]) / float(games), "for")
 	_check(_text(Stats.figure(self, mine_row, true)) == want_pf,
 			"Points for is a game over games played, whole: %s (%s)" % [want_pf, tag])
-	var others := _text(Stats.others(self, mine_row, true))
-	_check(others.contains("inside 50s") and others.contains("goals"),
-			"...with the view's other two facts beside it (%s: %s)" % [tag, others])
+	# The view's other two facts stand in their own columns, each under its head, over a bar.
+	var others := []
+	for k in ["inside50", "goals"]:
+		var head_k: Button = Stats.team_head(self, k, s, true)
+		var fact: Control = Stats.fact(self, k, mine_row, true)
+		if head_k == null or fact == null or _text(fact).strip_edges() != ladder.team_text(float(t[k]) / float(games), k) \
+				or absf(head_k.get_global_rect().end.x - fact.get_global_rect().end.x) > 2.0:
+			others.append("%s: %s" % [k, _text(fact)])
+	_check(others.is_empty(), "...with the view's other two facts beside it, each under its own head (%s: %s)" % [tag, str(others)])
 	var figs := []
 	for c in _row_codes(s):
 		figs.append(float(_text(Stats.figure(self, Stats.club_row(self, c, s, true), true))))
@@ -1274,14 +1306,14 @@ func _test_ladder(sz: Vector2i) -> void:
 	_fits(s, sz, "team stats", tag)
 	# No word or figure is cut short, runs out of its row or into its neighbour,
 	# and no figure is drawn over its bar (row 149, director 2026-11-10: the
-	# 3 to 8 px band between them is retired).
+	# 3 to 8 px band between them is retired): it stands over it.
 	_table_text_whole(s, "team stats", tag)
 	var on_bar := []
 	for c in _row_codes(s):
 		var row: Node = Stats.club_row(self, c, s, true)
 		var bar: Control = Stats.bar(self, row, true)
 		var fig: Label = Stats.figure(self, row, true)
-		if _ink_rect(fig).position.x < bar.get_global_rect().end.x - 0.5:
+		if _ink_rect(fig).grow(-0.5).intersects(bar.get_global_rect()):
 			on_bar.append("%s %s" % [c, fig.text])
 	_check(on_bar.is_empty() and not _row_codes(s).is_empty(),
 			"Every team stats figure is clear of its bar (%s: %s)" % [tag, str(on_bar.slice(0, 4))])
@@ -1290,10 +1322,8 @@ func _test_ladder(sz: Vector2i) -> void:
 	await _settle()
 
 	# A club opens its side, read-only; Back returns to the table as it was.
-	await Tap.tap(Stats.sort(self, "pts", s, true))
-	await _settle()
-	await Tap.tap(Stats.filter(self, "top10", s, true))
-	await _settle()
+	await _ladder_sort(s, "pts")
+	await _ladder_filter(s, "top10")
 	var before := _row_codes(s)
 	var tapped: String = before[1] if before[0] == mine else before[0]
 	var why2: String = await Tap.tap(Stats.club_row(self, tapped, s, true))
@@ -1362,7 +1392,7 @@ func _test_ladder(sz: Vector2i) -> void:
 	_check(s.call("handle_back") == true, "Back closes the club's page (%s)" % tag)
 	await _settle()
 	_check(Stats.club_page(self, s, true) == null and _row_codes(s) == before
-			and _text(Stats.active_state(self, s, true)).contains("orted by Pts"),
+			and _text(Stats.active_state(self, s, true)).contains("orted by points"),
 			"Back returns to the ladder as it was, sort and filter kept (%s)" % tag)
 	s.queue_free()
 	await _settle()
@@ -1408,22 +1438,18 @@ func _table_text_whole(s: Node, what: String, tag: String, guernsey_only := fals
 	_check(table != null and not rows.is_empty(), "The %s table has rows to read (%s)" % [what, tag])
 	if table == null:
 		return
-	# The club's code beside its guernsey, where the guernsey stands for the club.
-	var codes := []
+	# Where there is no room for a name the guernsey stands for the club.
 	if guernsey_only:
 		var bare := []
 		for b in rows:
 			var code := str(b.name).trim_prefix("Club_")
-			var crest: Control = null
-			for n in (b as Node).find_children("*", "Label", true, false):
-				if (n as Label).text == code and (n as Label).text_overrun_behavior != TextServer.OVERRUN_NO_TRIMMING:
-					codes.append(n)
-					crest = n.get_parent().get_child(0) as Control
+			var club: Control = Stats.club_cell(self, b, true)
+			var crest := club.get_child(0) as Control if club != null else null
 			var row_box := (b as Control).get_global_rect()
 			if crest == null or crest is Label or not crest.is_visible_in_tree() or crest.size.x < 18.0 					or crest.get_global_rect().position.x < row_box.position.x - 1.0 					or crest.get_global_rect().end.x > row_box.end.x + 1.0:
 				bare.append(code)
 		_check(bare.is_empty(), "Every %s row shows its club's guernsey whole (%s: %s)" % [what, tag, str(bare.slice(0, 4))])
-	var cut: Array = _cut_text(table, codes)
+	var cut: Array = _cut_text(table)
 	var header: Node = Stats.ladder_header(self, s, true)
 	if header != null:
 		cut.append_array(_cut_text(header))
@@ -1443,11 +1469,11 @@ func _table_text_whole(s: Node, what: String, tag: String, guernsey_only := fals
 ## to an ellipsis or set in a box narrower than its words, or whole in its own
 ## box but drawn outside a row or a clipping parent (a row of fixed columns
 ## that outgrows its button is cut at the button's edge).
-func _cut_text(root_node: Node, skip := []) -> Array:
+func _cut_text(root_node: Node) -> Array:
 	var out := []
 	for n in root_node.find_children("*", "Label", true, false):
 		var l := n as Label
-		if skip.has(l) or not l.is_visible_in_tree() or l.text == "" or l.autowrap_mode != TextServer.AUTOWRAP_OFF:
+		if not l.is_visible_in_tree() or l.text == "" or l.autowrap_mode != TextServer.AUTOWRAP_OFF:
 			continue   # wrapped text takes another line instead
 		if _text_width(l) > l.size.x + 1.0:
 			out.append("%s \"%s\" is cut to %.0f px" % [l.name, l.text.left(24), l.size.x])
@@ -1593,9 +1619,9 @@ func _test_whole_text_checks_bite() -> void:
 	await _settle()
 
 
-## The shared table recipe: no panel around the table, every other
-## row banded in PANEL, numbers and their headers right-aligned, the position
-## muted, a zero muted, the sort key's header bold.
+## The shared table recipe: no panel around the table, every other row
+## faintly shaded, numbers and their headers right-aligned, the position
+## bold, a zero muted, the sort key's header bright.
 func _table_recipe(s: Node, tag: String, with_pos: bool) -> void:
 	var table: Control = Stats.ladder_table(self, s, true)
 	_check(table.get_parent().name == "StatsLadder", "The table sits in no panel or card (%s)" % tag)
@@ -1604,19 +1630,16 @@ func _table_recipe(s: Node, tag: String, with_pos: bool) -> void:
 	# 32 and 44 px are retired (row 149).
 	_check(not rows.is_empty(), "The table has rows (%s)" % tag)
 	# Your club's row is in your colour instead of its band.
-	var kit = load("res://scripts/ui/UiKit.gd")
 	var mine := str(_state.my_club)
 	var banded := rows.size() > 1
 	var mine_tinted := false
 	for i in range(rows.size()):
-		var sb := (rows[i] as Button).get_theme_stylebox("normal") as StyleBoxFlat
 		if rows[i].name == "Club_" + mine:
-			mine_tinted = sb != null and sb.bg_color.is_equal_approx(Color(kit.club_vivid(mine), 0.22))
+			mine_tinted = _row_face(rows[i]) == "mine"
 			continue
-		var want := (kit.PANEL as Color) if i % 2 == 1 else Color.TRANSPARENT
-		if sb == null or not sb.bg_color.is_equal_approx(want):
+		if _row_face(rows[i]) != ("band" if i % 2 == 0 else "plain"):
 			banded = false
-	_check(banded, "Every other row is banded in the panel colour (%s)" % tag)
+	_check(banded, "Every other row is banded (%s)" % tag)
 	_check(mine_tinted, "...and your club's row is in your colour (%s)" % tag)
 	var right := true
 	var zero_muted := true
@@ -1641,13 +1664,9 @@ func _table_recipe(s: Node, tag: String, with_pos: bool) -> void:
 			head_right = false
 	_check(head_right, "Their headers are right-aligned to match (%s)" % tag)
 	if with_pos:
-		var pos: Label = null
-		for l in (rows[0] as Node).find_children("*", "Label", true, false):
-			if str(l.text) == "1":
-				pos = l
-				break
-		_check(pos != null and pos.get_theme_color("font_color") == muted and pos.horizontal_alignment == HORIZONTAL_ALIGNMENT_RIGHT,
-				"The position is its own muted, right-aligned column (%s)" % tag)
+		var pos: Label = Stats.cell(self, rows[0], "pos", true)
+		_check(pos != null and pos.text == "1" and _is_bold(pos) and pos.horizontal_alignment == HORIZONTAL_ALIGNMENT_RIGHT,
+				"The position is its own bold, right-aligned column (%s)" % tag)
 
 
 ## Team rating and category (director, 2026-10-11): a club's best 22 today on
@@ -1717,8 +1736,12 @@ func _test_team_rating(sz: Vector2i) -> void:
 	var s: Control = load("res://scenes/StatsHubScene.tscn").instantiate()
 	root.add_child(s)
 	await _settle()
+	var titled: Control = Stats.head(self, "rating", s, true)
+	await Stats.open_sort(self, s)   # a phone's words are on their sheet
+	await _settle()
 	var head: Button = Stats.sort(self, "rating", s, true)
-	_check(head != null and head.text == "Rating", "The ladder has a Rating column (%s)" % tag)
+	_check(head != null and head.text == "Rating" and (sz.x >= 900 or (titled is Label and (titled as Label).text == "Rating")),
+			"The ladder has a Rating column (%s)" % tag)
 	if head != null:
 		_check((await Tap.tap(head)) == "", "Rating takes a tap (%s)" % tag)
 		await _settle()
@@ -1726,8 +1749,7 @@ func _test_team_rating(sz: Vector2i) -> void:
 		for c in _row_codes(s):
 			vals.append(float(_state.club_strength(c)))
 		_check(_non_increasing(vals), "...and ranks the clubs by their best side, best first (%s)" % tag)
-		await Tap.tap(Stats.sort(self, "pos", s, true))
-		await _settle()
+		await _ladder_sort(s, "pos")
 	_check(Stats.sort(self, "window", s, true) == null and _text(Stats.ladder_table(self, s, true)).find("Contender") < 0,
 			"The ladder keeps one compact column; the category is a tap away (%s)" % tag)
 	# Nothing cut off, with the longest club names on show.
@@ -1741,10 +1763,9 @@ func _test_team_rating(sz: Vector2i) -> void:
 		for l in row.find_children("*", "Label", true, false):
 			if l.is_visible_in_tree() and (l.get_global_rect().end.x > sz.x + 1 or l.get_global_rect().position.x < -1):
 				off.append("%s/%s" % [c, l.name])
-		var cells: Array = row.get_child(0).get_children()
-		var last: Control = cells[cells.size() - 1]
-		if last is Label and not _label_fits(last):
-			off.append(c + "/last")
+		var rated: Label = Stats.cell(self, row, "rating", true)
+		if rated == null or not _label_fits(rated):
+			off.append(c + "/rating")
 	_check(off.is_empty(), "No ladder cell runs off the screen, the Rating column included (%s: %s)" % [tag, str(off)])
 	var long_row: Node = Stats.club_row(self, longest, s, true)
 	var shown := ""
@@ -1891,16 +1912,87 @@ func _label_width(row: Node, text: String) -> float:
 	return 0.0
 
 
-## Whether the label reading `text` in `row` is in the bold face.
-func _label_bold(row: Node, text: String, bold_font) -> bool:
-	for l in row.find_children("*", "Label", true, false):
-		if str(l.text) == text:
-			return l.get_theme_font("font") == bold_font
-	return false
+## Whether a label is set in the bold face.
+func _is_bold(l: Node) -> bool:
+	return l is Label and (l as Label).get_theme_font("font") == load("res://scripts/ui/UiKit.gd").BOLD
 
 
-func _bold_button(b: Node, bold_font) -> bool:
-	return b is Button and (b as Button).get_theme_font("font") == bold_font
+## Whether a choice is drawn as the one in use: bright words in the thick frame.
+func _picked(b: Node) -> bool:
+	if not b is Button:
+		return false
+	var sb := (b as Button).get_theme_stylebox("normal") as StyleBoxFlat
+	return sb != null and sb.border_width_left == 2 \
+			and (b as Button).get_theme_color("font_color") == load("res://scripts/ui/UiKit.gd").TEXT
+
+
+## The one tab of a row drawn as the current one, by its name: the deepest underline,
+## 3 px or more. "" where none stands out, or more than one.
+func _lit_tab(tabs: Array) -> String:
+	var lit := ""
+	var deepest := 2
+	for b in tabs:
+		var sb := (b as Button).get_theme_stylebox("normal") as StyleBoxFlat
+		var deep := sb.border_width_bottom if sb != null else 0
+		if deep > deepest:
+			deepest = deep
+			lit = str(b.name)
+		elif deep == deepest and deep > 2:
+			lit = ""
+	return lit
+
+
+## How a row is faced (StatsSide.row_style): "mine" in your club's wash, "band" in every
+## other row's faint shade, "plain" in neither, "?" in anything else.
+func _row_face(row: Node) -> String:
+	var kit = load("res://scripts/ui/UiKit.gd")
+	var side = load("res://scripts/ui/stats/StatsSide.gd")
+	var sb := (row as Button).get_theme_stylebox("normal") as StyleBoxFlat
+	if sb == null:
+		return "?"
+	if sb.bg_color.is_equal_approx(kit.row_wash(kit.club_ink(str(_state.my_club)), side.MINE)):
+		return "mine"
+	if sb.bg_color.is_equal_approx(Color(kit.TEXT, side.SHADE)):
+		return "band"
+	return "plain" if sb.bg_color.a == 0.0 else "?"
+
+
+## Sorts the ladder by finger: a phone's words stand on the sheet its "Sorted by" button
+## opens (choosing one closes it), a PC's are the column heads.
+func _ladder_sort(s: Node, key: String) -> String:
+	var why: String = await Stats.open_sort(self, s)
+	await _settle()
+	if why == "":
+		why = await Stats.sort_by(self, key, s)
+	await _settle()
+	return why
+
+
+## Filters the ladder by finger: on that same sheet on a phone, over the table on a PC.
+func _ladder_filter(s: Node, key: String) -> String:
+	var why: String = await Stats.open_sort(self, s)
+	await _settle()
+	if why == "":
+		why = await Stats.filter_by(self, key, s)
+	await _settle()
+	return why
+
+
+## A fixture row's place in its round.
+func _match_no(row: Node) -> int:
+	return int(str(row.name).trim_prefix("Match_"))
+
+
+## A fixture row's score as it stands there: the home side's total and its goals and behinds
+## ("12.8"), then the away side's; [] where no total is given.
+func _scoreline(row: Node) -> Array:
+	var out := []
+	for side in 2:
+		var total: Label = Stats.total(self, side, row, true)
+		if total == null:
+			return []
+		out.append_array([total.text, _text(Stats.goals_behinds(self, side, row, true))])
+	return out
 
 
 ## The finals weeks are in the fixture once the finals start, and not before.
@@ -2027,10 +2119,33 @@ static func pitch_skew(builder: Node) -> Array:
 	return worst
 
 
+## In the match sheet's player table a name stands beside its figures: no more than 160 px from the first of
+## its row (director, 2026-10-14), or right over them.
+func _near_figures(rows: Array, tag: String) -> void:
+	var far := []
+	for row in rows:
+		var who := (row as Node).find_child("PlayerName_*", true, false) as Label
+		var first := (row as Node).find_child("Cell_rating", true, false) as Label
+		if who == null or first == null:
+			far.append(str(row.name))
+			continue
+		var words := who.get_theme_font("font").get_string_size(who.text, HORIZONTAL_ALIGNMENT_LEFT, -1, who.get_theme_font_size("font_size")).x
+		var figure := first.get_theme_font("font").get_string_size(first.text, HORIZONTAL_ALIGNMENT_LEFT, -1, first.get_theme_font_size("font_size")).x
+		var gap := first.global_position.x + (first.size.x - figure) * 0.5 - who.global_position.x - words
+		if gap > 160.0 and first.global_position.y < who.get_global_rect().end.y - 1.0:
+			far.append("%s %d px" % [who.text, int(gap)])
+	_check(rows.size() >= 20 and far.is_empty(), "Every name in the match sheet's table stands by its figures (%s: %d rows, %s)" % [tag, rows.size(), str(far)])
+
+
 func _fits(node: Node, sz: Vector2i, what: String, tag: String) -> void:
 	var off := []
 	for c in node.find_children("*", "Label", true, false):
-		if c.is_visible_in_tree() and c.get_global_rect().end.x > sz.x + 1:
+		# Your season's run is a strip a finger slides: there the strip has to fit.
+		var strip: Node = c.get_parent()
+		while strip != null and str(strip.name) != "OurRunStrip":
+			strip = strip.get_parent()
+		var seen: Control = strip as Control if strip != null else c
+		if c.is_visible_in_tree() and seen.get_global_rect().end.x > sz.x + 1:
 			off.append(str(c.name))
 	_check(off.is_empty(), "Nothing runs off the screen on %s (%s: %s)" % [what, tag, str(off)])
 
@@ -2058,8 +2173,11 @@ func _test_awards_early() -> void:
 	_check(none != null and none.text == "No goals kicked yet.", "The Coleman race before a goal says so")
 	_check(Stats.race_leader(self, Stats.COLEMAN, 1, s, true) == null, "No Coleman leader before a goal")
 	_check(Stats.race_empty(self, Stats.COACHES_AWARD, s, true) != null, "The Coaches Award before a vote says so")
-	_check(Stats.aa_team(self, s, true) == null, "No projected All-Australian team before Round 1")
 	_check(Stats.brownlow_sealed(self, s, true) != null, "The Brownlow is sealed before Round 1")
+	await _close(s)
+	s = await _open_awards(Vector2i(390, 844), "aa")
+	_check(Stats.aa_team(self, s, true) == null and _text(Stats.section(self, "awards", s, true)).contains("Nobody has played enough games yet."),
+			"No projected All-Australian team before Round 1, and the page says why")
 	await _close(s)
 
 
@@ -2078,10 +2196,6 @@ func _test_awards_races() -> void:
 		var sealed: Node = Stats.brownlow_sealed(self, s, true)
 		_check(sealed != null and sealed.find_children("*", "Button", true, false).is_empty(),
 				"The Brownlow stays sealed: no names, no counts (%s)" % tag)
-		var proj: Label = Stats.aa_projected(self, s, true)
-		_check(proj != null and proj.text.begins_with("Projected") and proj.text.contains("2 or more games"),
-				"The All-Australian team is labelled projected, with its games line (%s)" % tag)
-		_check(Stats.aa_named(self, s, true) == null, "The projected team is never called named (%s)" % tag)
 		# A finger on the Coleman leader opens his profile; Back shuts it first.
 		var lead: Button = Stats.race_leader(self, Stats.COLEMAN, 1, s, true)
 		_check(lead != null, "The Coleman race has a leader (%s)" % tag)
@@ -2093,7 +2207,14 @@ func _test_awards_races() -> void:
 			await _settle()
 			_check(Stats.player_profile(self, s, true) == null and not s.call("handle_back"),
 					"The profile is gone, and the next Back leaves (%s)" % tag)
-		# The projected team on the oval: 18 spots and five on the bench, filled.
+		# The projected team, on its own view.
+		_check((await Stats.open_awards_view(self, "aa", s)) == "", "The All-Australian view takes a tap (%s)" % tag)
+		await _settle()
+		var proj: Label = Stats.aa_projected(self, s, true)
+		_check(proj != null and proj.text.begins_with("Projected") and proj.text.contains("2 or more games"),
+				"The All-Australian team is labelled projected, with its games line (%s)" % tag)
+		_check(Stats.aa_named(self, s, true) == null, "The projected team is never called named (%s)" % tag)
+		# On the oval: 18 spots and five on the bench, filled.
 		var team: Node = Stats.aa_team(self, s, true)
 		if team != null:
 			var agap: Array = pitch_gap(team)
@@ -2138,11 +2259,10 @@ func _test_awards_races() -> void:
 			"Every projected All-Australian plays his position and has the games (%s)" % str(slots))
 
 
-## The Awards tab after four rounds of the suite's seeded season, read off the
-## screen: every race row, every Rising Star row and every card on the
-## All-Australian oval with where it sits. Recorded from main before the
-## Awards speed-up (AWARDS_SNAPSHOT_WRITE=1 rewrites it); the faster tab must
-## show exactly the same thing.
+## The Awards tab after four rounds of the suite's seeded season, read off its
+## three views: every race row, every Rising Star row and every card on the
+## All-Australian oval with where it sits. AWARDS_SNAPSHOT_WRITE=1 rewrites it,
+## which the views need once, with the match engine on.
 const AWARDS_SNAPSHOT := "res://tests/fixtures/awards_round4_snapshot.txt"
 
 
@@ -2152,6 +2272,8 @@ func _awards_snapshot(s: Control, tag: String) -> PackedStringArray:
 	if sec == null:
 		return out
 	for b in sec.find_children("*", "Button", true, false):
+		if str(b.name).begins_with("AwardsView_"):
+			continue   # the views' own words
 		var words := PackedStringArray()
 		for l in (b as Node).find_children("*", "Label", true, false):
 			words.append((l as Label).text)
@@ -2167,9 +2289,10 @@ func _awards_snapshot(s: Control, tag: String) -> PackedStringArray:
 func _test_awards_unchanged() -> void:
 	var now := PackedStringArray()
 	for sz in [Vector2i(390, 844), Vector2i(360, 800), Vector2i(1280, 720)]:
-		var s := await _open_awards(sz)
-		now.append_array(_awards_snapshot(s, "%dx%d" % [sz.x, sz.y]))
-		await _close(s)
+		for view in ["races", "rising", "aa"]:
+			var s := await _open_awards(sz, view)
+			now.append_array(_awards_snapshot(s, "%dx%d" % [sz.x, sz.y]))
+			await _close(s)
 	_check(now.size() > 60, "The Awards tab has its races, nominations and oval to compare (%d lines)" % now.size())
 	if OS.get_environment("AWARDS_SNAPSHOT_WRITE") == "1":
 		var f := FileAccess.open(ProjectSettings.globalize_path(AWARDS_SNAPSHOT), FileAccess.WRITE)
@@ -2194,11 +2317,12 @@ func _test_awards_unchanged() -> void:
 
 
 ## The director's report: the Awards tab was slow to open. A tap on the tab
-## builds the section and lays out the oval's cards once (not again for every
-## size the page passes through on its way to the screen), well inside a
-## frame budget a phone can live with.
+## builds the races, and one on All-Australian lays out the oval's cards once (not
+## again for every size the page passes through on its way to the screen), each
+## well inside a frame budget a phone can live with.
 func _test_awards_open_fast() -> void:
 	root.size = Vector2i(390, 844)
+	load("res://scripts/ui/stats/StatsAwards.gd").reset()
 	load("res://scripts/ui/StatsHubScene.gd").current = "ladder"
 	var s: Control = load("res://scenes/StatsHubScene.tscn").instantiate()
 	root.add_child(s)
@@ -2208,10 +2332,23 @@ func _test_awards_open_fast() -> void:
 	if tab == null:
 		await _close(s)
 		return
-	var tb = load("res://scripts/ui/TeamBuilder.gd")
-	tb.layouts = 0
 	var t0 := Time.get_ticks_usec()
 	_check((await Tap.tap(tab)) == "", "The Awards tab takes a tap")
+	var races: Node = null
+	for i in range(30):
+		await process_frame
+		races = Stats.race_leader(self, Stats.COLEMAN, 1, s, true)
+		if races != null:
+			break
+	await process_frame
+	var ms := (Time.get_ticks_usec() - t0) / 1000.0
+	print("PERF awards tab tap to drawn: %.0f ms" % ms)
+	_check(races != null, "The tap opens the Awards tab with its races")
+	_check(ms < 400.0, "The Awards tab opens inside 400 ms here (%.0f ms; it took over 20 s before the fix)" % ms)
+	var tb = load("res://scripts/ui/TeamBuilder.gd")
+	tb.layouts = 0
+	t0 = Time.get_ticks_usec()
+	_check((await Tap.tap(Stats.awards_view(self, "aa", s, true))) == "", "The All-Australian view takes a tap")
 	var team: Node = null
 	for i in range(30):
 		await process_frame
@@ -2219,11 +2356,11 @@ func _test_awards_open_fast() -> void:
 		if team != null:
 			break
 	await process_frame
-	var ms := (Time.get_ticks_usec() - t0) / 1000.0
-	print("PERF awards tab tap to drawn: %.0f ms, %d oval layouts" % [ms, int(tb.layouts)])
-	_check(team != null, "The tap opens the Awards tab with its oval")
+	ms = (Time.get_ticks_usec() - t0) / 1000.0
+	print("PERF all-australian view tap to drawn: %.0f ms, %d oval layouts" % [ms, int(tb.layouts)])
+	_check(team != null, "The tap opens the team on its oval")
 	_check(int(tb.layouts) == 1, "The oval's cards are laid out once on the way in (%d)" % int(tb.layouts))
-	_check(ms < 400.0, "The Awards tab opens inside 400 ms here (%.0f ms; it took over 20 s before the fix)" % ms)
+	_check(ms < 400.0, "The All-Australian view opens inside 400 ms here (%.0f ms)" % ms)
 	await _close(s)
 
 
@@ -2313,7 +2450,7 @@ func _test_rising_star_saves() -> void:
 	var before := JSON.stringify(_state.rising_star_noms)
 	_check(_state.save_career() and _state.load_career(), "The career saves and loads")
 	_check(JSON.stringify(_state.rising_star_noms) == before, "The Rising Star nominations survive a save and load")
-	var s := await _open_awards(Vector2i(390, 844))
+	var s := await _open_awards(Vector2i(390, 844), "rising")
 	_check(Stats.rising_star(self, 4, s, true) != null and Stats.rising_star_unrecorded(self, s, true) == null,
 			"The nominations show by round, with no unrecorded rounds")
 	await _close(s)
@@ -2324,7 +2461,7 @@ func _test_rising_star_saves() -> void:
 	_check(_state.load_career(), "An older save, without nominations, loads")
 	_check(int(_state.rising_star_noms["from"]) == 5 and (_state.rising_star_noms["rounds"] as Array).is_empty(),
 			"An older save invents no nominations for the rounds played")
-	s = await _open_awards(Vector2i(390, 844))
+	s = await _open_awards(Vector2i(390, 844), "rising")
 	var gap: Label = Stats.rising_star_unrecorded(self, s, true)
 	_check(gap != null and gap.text == "Nominations from Rounds 1 to 4 weren't recorded in this save."
 			and Stats.rising_star(self, 1, s, true) == null, "An older save says plainly which rounds weren't recorded")
@@ -2347,11 +2484,11 @@ func _test_awards_awarded() -> void:
 				"Presented awards are labelled awarded (%s)" % tag)
 		_check(Stats.awards_provisional(self, s, true) == null and Stats.aa_projected(self, s, true) == null,
 				"Nothing presented is called provisional or projected (%s)" % tag)
-		_check(Stats.aa_named(self, s, true) != null, "The All-Australian team is the one named (%s)" % tag)
 		var medal: Button = Stats.honour(self, "BrownlowMedal", s, true)
 		var fig: Label = Stats.figure(self, medal, true) if medal != null else null
-		_check(fig != null and (fig.text.ends_with(" votes") or fig.text.ends_with(" vote")),
-				"The medallist's count carries its unit (%s: %s)" % [tag, fig.text if fig else "none"])
+		var unit: Label = Stats.unit(self, medal, true) if medal != null else null
+		_check(fig != null and fig.text.is_valid_int() and unit != null and unit.text == ("vote" if int(fig.text) == 1 else "votes"),
+				"The medallist's count carries its unit (%s: %s %s)" % [tag, fig.text if fig else "none", unit.text if unit else "none"])
 		var name_l: Label = Stats.name_label(self, medal, true) if medal != null else null
 		var club_l: Label = Stats.club_label(self, medal, true) if medal != null else null
 		_check(name_l != null and club_l != null and _label_fits(name_l),
@@ -2360,6 +2497,10 @@ func _test_awards_awarded() -> void:
 		_check(medal != null and (await Tap.tap(medal)) == "", "The Brownlow medallist takes a tap (%s)" % tag)
 		await _settle()
 		_check(Stats.player_profile(self, s, true) != null, "The tap opens the medallist's profile (%s)" % tag)
+		await _close(s)
+		s = await _open_awards(sz, "aa")
+		_check(Stats.aa_named(self, s, true) != null and Stats.aa_projected(self, s, true) == null,
+				"The All-Australian team is the one named, never called projected (%s)" % tag)
 		await _close(s)
 	_state.season_awards = {}
 
@@ -2385,7 +2526,7 @@ func _label_fits(l: Label) -> bool:
 
 
 func _rank(row: Node) -> String:
-	return str((row.get_child(0).get_child(0) as Label).text)
+	return _text(Stats.rank(self, row, true))
 
 
 ## Every club's line under a name on the Season stats lists: the club's one ink
@@ -2574,18 +2715,26 @@ func _test_trophies() -> void:
 		s = await _open_trophies(sz)
 		var tag := "%dx%d" % [sz.x, sz.y]
 		var hist_title: Label = Stats.history_title(self, s, true)
-		var hist_list: Label = Stats.history_years(self, s, true)
+		var hist_list: Control = Stats.history_years(self, s, true)
 		var yours: Label = Stats.your_premierships(self, s, true)
-		_check(hist_title != null and hist_title.text == "Before you: 15 premierships"
-				and hist_list != null and hist_list.text == ", ".join(hist_years.map(func(y): return str(y))),
-				"The club's history reads from the file: a count, then every year (%s)" % tag)
-		var fz: Label = Stats.history_as_years(self, "Fitzroy", s, true)
+		_check(hist_title != null and hist_title.text == "Before you: 15 premierships" and Stats.pennants(hist_list) == hist_years,
+				"The club's history reads from the file: a count, then every year (%s: %s)" % [tag, str(Stats.pennants(hist_list))])
+		var fz: Control = Stats.history_as_years(self, "Fitzroy", s, true)
 		var fzt: Label = Stats.history_as(self, "Fitzroy", s, true)
-		_check(fz != null and fz.text == "1898, 1899" and fzt != null and fzt.text == "Fitzroy: 2 premierships",
+		_check(Stats.pennants(fz) == [1898, 1899] and fzt != null and fzt.text == "Fitzroy: 2 premierships",
 				"Flags carried from a merged club read under its name, apart from the club's own (%s)" % tag)
-		_check(hist_list != null and hist_list.get_theme_color("font_color") == load("res://scripts/ui/UiKit.gd").MUTED
-				and hist_list.autowrap_mode != TextServer.AUTOWRAP_OFF and hist_list.get_combined_minimum_size().x < 380.0,
-				"The history is the quiet colour and wraps rather than widening the screen (%s)" % tag)
+		# Quiet beside your own: a year's pennant is at most half as tall as your flag, every one
+		# whole inside the page, on as many lines as that takes.
+		var flag: Button = Stats.club_flag(self, "premiership", year, s, true)
+		var lines := {}
+		var loud := []
+		for y in hist_list.get_children() if hist_list != null else []:
+			var r := (y as Control).get_global_rect()
+			lines[int(r.position.y)] = true
+			if flag == null or r.size.y * 2.0 > flag.size.y or not _label_fits(y as Label) or not hist_list.get_global_rect().grow(1.0).encloses(r):
+				loud.append("%s %s" % [y.name, str(r)])
+		_check(hist_list != null and loud.is_empty() and (sz.x >= 900 or lines.size() > 1) and hist_list.get_combined_minimum_size().x < 380.0,
+				"The history is quiet and wraps rather than widening the screen (%s: %d lines, %s)" % [tag, lines.size(), str(loud)])
 		_check(hist_list != null and yours != null and hist_list.is_visible_in_tree()
 				and Stats.club_history(self, s, true).get_index() < yours.get_index()
 				and yours.get_index() < Stats.club_shelf(self, s, true).get_index(),
@@ -2597,7 +2746,6 @@ func _test_trophies() -> void:
 		intro = Stats.trophies_tenure(self, s, true)
 		_check(intro != null and intro.text.ends_with("2 seasons, from %d." % (year - 1)),
 				"Only seasons at your club count (%s: %s)" % [tag, intro.text if intro else "none"])
-		var flag: Button = Stats.club_flag(self, "premiership", year, s, true)
 		_check(flag != null and Stats.club_flag(self, "minor_premiership", year, s, true) != null,
 				"The premiership and minor premiership are on the shelf (%s)" % tag)
 		_check(Stats.club_flag(self, "premiership", year - 2, s, true) == null
@@ -2794,6 +2942,7 @@ func _t(test: String, args := []) -> Variant:
 	return await Ran.one(self, test, args)
 func _test_readability_b1() -> void:
 	var uk = load("res://scripts/ui/UiKit.gd")
+	var side = load("res://scripts/ui/stats/StatsSide.gd")
 	var fix = load("res://scripts/ui/stats/StatsFixture.gd")
 	var mine: String = _state.my_club
 	for sz in [Vector2i(390, 844), Vector2i(1280, 720)]:
@@ -2809,10 +2958,9 @@ func _test_readability_b1() -> void:
 		var marked := 0
 		var rows := Stats.matches(self, s, true)
 		for r in rows:
-			var sb := (r as Button).get_theme_stylebox("normal") as StyleBoxFlat
-			if sb != null and sb.border_width_left == 4:
+			if _row_face(r) == "mine":
 				marked += 1
-		var face = load("res://scripts/ui/stats/StatsSide.gd").row_style(mine, false, true)
+		var face = side.row_style(mine, false, true)
 		_check(marked <= 1 and face.border_width_left == 4 and face.bg_color.a > 0.0,
 				"At most your own match is marked, with the ladder's mine row face (%s: %d of %d)" % [tag, marked, rows.size()])
 		_check(_clipped(s).is_empty(), "No fixture text is clipped (%s: %s)" % [tag, str(_clipped(s).slice(0, 3))])
@@ -2820,14 +2968,17 @@ func _test_readability_b1() -> void:
 		await _settle()
 		_check(Stats.fixture_sheet(self, s, true) != null, "The tap opens the match (%s)" % tag)
 		await _close(s)
-		s = await _open_awards(sz)
-		_check(_clipped(s).is_empty(), "No awards text is clipped (%s: %s)" % [tag, str(_clipped(s).slice(0, 3))])
-		await _close(s)
+		for view in ["races", "rising", "aa"]:
+			s = await _open_awards(sz, view)
+			_check(_clipped(s).is_empty(), "No awards text is clipped (%s, %s: %s)" % [tag, view, str(_clipped(s).slice(0, 3))])
+			await _close(s)
 		s = await _open_trophies(sz)
 		_check(_clipped(s).is_empty(), "No trophy room text is clipped (%s: %s)" % [tag, str(_clipped(s).slice(0, 3))])
-		var head: Label = Stats.heading(self, s, true)
-		_check(head != null and head.get_theme_color("font_color") == load("res://scripts/ui/stats/StatsSide.gd").mine_ink(),
-				"A trophy room section heading carries your colour where it reads (%s)" % tag)
+		var head: Label = Stats.heading(self, Stats.trophies(self, s, true), true)
+		var opening: Label = Stats.trophies_tenure(self, s, true)
+		_check(head != null and head.get_theme_color("font_color") == uk.HEAD and opening != null
+				and opening.get_theme_color("font_color") == side.mine_ink(),
+				"The trophy room opens in your colour where it reads, its sections headed as every page's are (%s)" % tag)
 		await _close(s)
 	# The season review and its awards night, by finger.
 	if _state.season != null and _state.season.is_season_over() and not _state.season_awards.is_empty():

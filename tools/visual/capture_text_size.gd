@@ -154,6 +154,12 @@ func _run() -> void:
 	_state.advance()
 	await _go("almanac")
 	await _shot("almanac")
+	# A phone's club records are the almanac's second page.
+	var page := root.find_child("AlmanacView_records", true, false) as Button
+	if page != null:
+		page.emit_signal("pressed")
+		await _frames(10)
+		await _shot("almanac_records")
 	var pick := await _wait_for("ClubRecordsPick") as OptionButton
 	if pick != null:
 		pick.show_popup()

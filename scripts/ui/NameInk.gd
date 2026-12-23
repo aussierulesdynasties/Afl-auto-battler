@@ -167,7 +167,11 @@ static func markup(text: String, index: Dictionary, clubs := true, as_club := fa
 		# player's name: his club's ink (player_ink), or with `as_club` exactly his
 		# club's name colour.
 		var col := ClubLink.colour(str(s[2])) if id.begins_with(ClubLink.SCHEME) or as_club else player_ink(str(s[2]))
-		var ink := _escape(shown).replace(" ", NBSP)
+		# A name never splits over two lines, except a club's of three words (Greater Western
+		# Sydney), which is wider than a narrow column and would break inside a word.
+		var ink := _escape(shown)
+		if shown.count(" ") < 2 or not id.begins_with(ClubLink.SCHEME):
+			ink = ink.replace(" ", NBSP)
 		if not flat:
 			ink = "[color=#%s]%s[/color]" % [col.to_html(false), ink]
 		out += NameLink.url(ink, id) if id != "" else ink

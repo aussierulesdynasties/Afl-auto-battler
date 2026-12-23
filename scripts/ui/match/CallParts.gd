@@ -12,6 +12,7 @@ const SHAPES := {
 	"gauge": '<path d="m12 14 4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/>',
 	"triangle-alert": '<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/>',
 	"arrow-right": '<path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>',
+	"arrow-up": '<path d="m5 12 7-7 7 7"/><path d="M12 19V5"/>',
 	"shield": '<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/>',
 	"megaphone": '<path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/>',
 	"message-circle": '<path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/>',
@@ -29,7 +30,7 @@ const OF := {
 	"aim": "target", "pressure": "gauge", "error": "triangle-alert", "legs": "battery-low",
 	"running": "footprints", "contest": "contest", "ground": "arrow-right", "ball": "ball",
 	"back": "shield", "slow": "snail", "calm": "smile", "men": "users", "odds": "dices",
-	"up": "trending-up", "down": "trending-down", "time": "hourglass", "none": "equal",
+	"up": "trending-up", "down": "trending-down", "time": "hourglass", "above": "arrow-up", "none": "equal",
 }
 
 ## The words that say what a line is about, first match first: [[words], icon].
@@ -41,7 +42,7 @@ const ABOUT := [
 	[["fewer contests", "contest,", "centre bounce", "every contest", "at the contest"], "contest"],
 	[["inside 50", "holds his man", "loose man", "nobody spare", "plays free", "exploit"], "back"],
 	[["more ground", "less ground"], "ground"], [["touches", "ball", "first use"], "ball"],
-	[["midfield"], "men"],
+	[["midfield"], "men"], [["above"], "above"],
 ]
 
 ## Lines that only say when, or how far, the line before them holds: they go under it.
@@ -121,7 +122,7 @@ static func effect(what: String, words: String, when: String, ink: Color, names:
 	h.add_child(v)
 	v.add_child(sentence(words, names, fs))
 	if when != "":
-		var w := UiKit.lbl(when, UiKit.FINE if fs == UiKit.SECONDARY else UiKit.SECONDARY, UiKit.TEXT)
+		var w := UiKit.lbl(when, UiKit.SECONDARY, UiKit.TEXT)
 		w.name = "When"
 		w.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		v.add_child(w)
@@ -169,10 +170,10 @@ static var _fig: RegEx = null
 ## Fills `box` with a call's two sides, [gain, cost] as GateOdds writes them: what it gains on the
 ## left and what it costs on the right, or one over the other when not `beside` (or when a phone's
 ## text is too large for two columns: UiParts.one_column). `cols` names the two columns, the gain's
-## first; their headings are "Mark", their lines set at `fs`. The whole reads as before through the box's
-## "plain" meta.
+## first; their headings are "Mark", their lines set at `fs`. Without `marks` two columns say it once for a
+## whole call (stake_heads). The whole reads as before through the box's "plain" meta.
 static func fill_stakes(box: BoxContainer, cols: Array, gc: Array, names: Dictionary, beside := true,
-		fs := UiKit.SECONDARY) -> void:
+		fs := UiKit.SECONDARY, marks := true) -> void:
 	beside = beside and not UiParts.one_column()
 	UiKit.clear(box)
 	box.vertical = not beside
@@ -194,20 +195,44 @@ static func fill_stakes(box: BoxContainer, cols: Array, gc: Array, names: Dictio
 		col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		col.size_flags_stretch_ratio = 1.0
 		box.add_child(col)
-		var mark := UiKit.line(str(side[1]), fs, ink, true)
-		mark.name = "Mark"
-		col.add_child(mark)
+		if marks or not beside:
+			var mark := UiKit.line(str(side[1]), fs, ink, true)
+			mark.name = "Mark"
+			col.add_child(mark)
 		for e in effects(str(side[2])):
 			col.add_child(effect(str(e[0]), str(e[1]), str(e[2]), ink, names, fs))
 
 
 ## A box for fill_stakes, named `node_name`, filled.
 static func stakes(node_name: String, cols: Array, gc: Array, names: Dictionary, beside := true,
-		fs := UiKit.SECONDARY) -> BoxContainer:
+		fs := UiKit.SECONDARY, marks := true) -> BoxContainer:
 	var box := BoxContainer.new()
 	box.name = node_name
-	fill_stakes(box, cols, gc, names, beside, fs)
+	fill_stakes(box, cols, gc, names, beside, fs, marks)
 	return box
+
+
+## The heads of a call's option cards, said once over them all: "Gain" and "Consequence" ("GainHead",
+## "CostHead"), each where its column starts in the cards. Null where the two sides stand one under the
+## other: there each card says it itself.
+static func stake_heads() -> MarginContainer:
+	if UiParts.one_column():
+		return null
+	var pad := MarginContainer.new()
+	pad.name = "StakeHeads"
+	pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	# A card's own margins, and the gap its hairline stands in.
+	pad.add_theme_constant_override("margin_left", UiKit.Space.ROOM)
+	pad.add_theme_constant_override("margin_right", UiKit.Space.ROOM)
+	var row := UiKit.hbox(UiKit.Space.ROOM * 2 + 1)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pad.add_child(row)
+	for side in [["GainHead", "Gain"], ["CostHead", "Consequence"]]:
+		var l := UiKit.line(str(side[1]), UiKit.SECONDARY, UiKit.stake_ink(str(side[1])), true)
+		l.name = str(side[0])
+		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(l)
+	return pad
 
 
 ## How a kick at goal's 100% splits, for the bar of a set-shot choice: [a goal, short of a goal,
@@ -313,7 +338,7 @@ const ODDS_WORDS_W := 150
 static func option(title: String, sides: Control) -> UiParts.RowButton:
 	var b := UiParts.RowButton.new()
 	b.least = 48.0
-	b.inset(UiKit.Space.ROOM, UiKit.Space.ROOM, UiKit.GAP)
+	b.inset(UiKit.Space.ROOM, UiKit.Space.ROOM, UiKit.Space.CLOSE)
 	var t := UiKit.lbl(title, UiKit.BODY, UiKit.TEXT, true)
 	t.name = "Title"
 	t.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -364,7 +389,7 @@ class Tile extends UiParts.RowButton:
 		_label = UiKit.fit_line(PackedStringArray(what), UiKit.SECONDARY, UiKit.TEXT, true)
 		_label.name = "RowLabel"
 		_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		_changed = UiKit.line("changed", UiKit.FINE, UiKit.label_ink())
+		_changed = UiKit.line("changed", UiKit.FINE, UiKit.label_ink(UiKit.SURFACE))
 		_changed.name = "RowChanged"
 		_changed.visible = false
 		_answer = NameInk.rich(UiKit.BODY, UiKit.TEXT)
@@ -414,7 +439,7 @@ class Tile extends UiParts.RowButton:
 			return
 		_look = [away, open]
 		var club := UiKit.my_club()
-		var ink := UiKit.club_ink(club, UiKit.PANEL_ALT) if club != "" else UiKit.TEXT
+		var ink := UiKit.club_ink(club, UiKit.SURFACE if open else UiKit.PANEL_ALT) if club != "" else UiKit.TEXT
 		dress(ink if away else Color.TRANSPARENT, UiKit.SURFACE if open else UiKit.AUTO_COLOUR,
 				UiKit.GAP if _low else UiKit.Space.ROOM)
 		# The words start at the same place with the edge and without it.
@@ -495,7 +520,7 @@ class TileGrid extends Container:
 ## nothing where there is too little.
 class PlanBoard extends Control:
 	## The least height worth drawing in, and the most the ground is wider than it is high.
-	const LEAST := 130.0
+	const LEAST := 160.0
 	const WIDEST := 1.62
 	## Our eighteen when every line is held, our goal at the left, back line first (-1 to 1 each way).
 	const EVEN := [Vector2(-0.84, 0.0), Vector2(-0.67, -0.40), Vector2(-0.67, 0.40), Vector2(-0.42, -0.62),

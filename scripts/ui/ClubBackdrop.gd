@@ -23,8 +23,10 @@ const FOOT_MIX := 0.30        # how much of the stripe is left at the foot of th
 ## The brightest relative luminance a stripe may have: MUTED keeps 5.7:1 on it.
 ## 0.034 until 23 Dec 2026: a red stripe was a maroon and a teal one near black.
 const TOP_LUM := 0.05
-## A gold stripe's own cap, MUTED 4.7:1: any darker and gold is a brown.
-const GOLD_LUM := 0.07
+## The least luminance of a black club's stripe, so it stands off the black page.
+const BLACK_LUM := 0.14
+## How far a yellow club's second stripe sinks from its first toward the page.
+const DEEPER := 0.6
 ## How long the stripes take to slide in (s).
 const SLIDE_SECS := 0.6       # the stripes sweep in from off-screen, eased out
 
@@ -34,41 +36,39 @@ static var trail: Array = []
 
 ## A stripe's width, used to push the stripes off screen before the slide.
 const SW := 150.0             # a stripe's width across the page
+## How far a stripe leans across for each px down.
+const LEAN := 0.55
+## The gold trim's width across the page: a broad line, a gap and a fine line (px).
+const TRIM_W := 16.0
+## How far after the title's last letter the trim stands at rest (px).
+const TRIM_AFTER := 36.0
+## The least clear air between the trim and any words on the title bar (px).
+const TRIM_AIR := 14.0
+## How much less it takes at a time where the words on a bar leave no gap that wide.
+const TRIM_AIR_STEP := 3.0
 ## The drift's starting speed (px a second).
 const DRIFT_PX_PER_SEC := 8.0 # the slow drift after the slide: this fast at first, easing to a stop
 ## How long the drift takes to ease to a stop (s).
 const DRIFT_SECS := 12.0      # (so 48 px in all; a stripe is 150 px wide)
 
-## The stripes' shader: two club colours fading to the foot, a gold top edge for a yellow club,
-## faded out by stop_y.
+## The stripes' shader: two club colours fading to the foot, a club's gold as a bright
+## trim between them, faded out by stop_y.
 const SHADER := """
 shader_type canvas_item;
 // Antialiased guernsey stripes, so they move by fractions of a pixel. Two
-// stripe colours, each fading at the foot; a yellow club's get a full-
-// brightness edge along the very top (above any text).
+// stripe colours, each fading at the foot; a club's gold is a trim, a broad line
+// and a fine one, at full brightness along the leading edge of every second stripe.
 uniform vec2 area = vec2(390.0, 844.0);
 uniform float offset = 0.0;
 uniform float sw = 150.0;
 uniform float run = 464.0;
-uniform float edge = 6.0;
 uniform vec4 top_a : source_color;
 uniform vec4 top_b : source_color;
 uniform vec4 foot_a : source_color;
 uniform vec4 foot_b : source_color;
-uniform vec4 raw_a : source_color;
-uniform vec4 raw_b : source_color;
-uniform vec2 gold = vec2(0.0, 0.0);
+uniform vec4 trim : source_color = vec4(0.0);
 uniform float stop_y = 64.0;
 uniform float stop_fade = 16.0;
-
-vec4 stripe(bool a, float y) {
-	float g = clamp(y / area.y, 0.0, 1.0);
-	vec4 c = a ? mix(top_a, foot_a, g) : mix(top_b, foot_b, g);
-	float on = a ? gold.x : gold.y;
-	vec4 r = a ? raw_a : raw_b;
-	float e = 1.0 - smoothstep(edge - 0.5, edge + 0.5, y);
-	return mix(c, r, on * e);
-}
 
 void fragment() {
 	vec2 p = UV * area;
@@ -78,14 +78,21 @@ void fragment() {
 	float cosine = area.y / sqrt(area.y * area.y + run * run);
 	float t = min(f, 1.0 - f) * sw * cosine;   // pixels from the nearest stripe edge
 	bool even = mod(k, 2.0) < 1.0;
-	vec4 here = stripe(even, p.y);
-	vec4 other = stripe(!even, p.y);
+	float g = clamp(p.y / area.y, 0.0, 1.0);
+	vec3 a = mix(top_a, foot_a, g).rgb;
+	vec3 b = mix(top_b, foot_b, g).rgb;
+	vec3 col = mix(even ? b : a, even ? a : b, clamp(0.5 + t, 0.0, 1.0));
+	// Pixels past the leading edge of a first-colour stripe: 6 of gold, a gap, 2 of gold.
+	float past = (even ? f : f - 1.0) * sw * cosine;
+	float broad = clamp(past + 0.5, 0.0, 1.0) * clamp(6.5 - past, 0.0, 1.0);
+	float fine = clamp(1.5 - abs(past - 11.0), 0.0, 1.0);
+	col = mix(col, trim.rgb, max(broad, fine) * trim.a);
 	// Only stripes from the page's left onward exist, so the slide enters from
 	// off screen instead of shifting a pattern that already covers it.
 	float cover = clamp(0.5 + (u + 2.0) * sw * cosine, 0.0, 1.0);
 	// Behind the title only: gone by stop_y.
 	cover *= 1.0 - smoothstep(stop_y - stop_fade, stop_y, p.y);
-	COLOR = vec4(mix(other, here, clamp(0.5 + t, 0.0, 1.0)).rgb, cover);
+	COLOR = vec4(col, cover);
 }
 """
 
@@ -101,8 +108,12 @@ var _drift := 0.0:         # px the slow drift has carried the stripes
 	set(v):
 		_drift = v
 		_sync()
-## The club colours as given, one for each stripe colour.
-var _raw: Array = []       # the club colours as they are, under the stripes (the gold edge)
+## The club's gold, drawn as a bright trim between its stripes; clear for a club without one.
+var _trim := Color(0, 0, 0, 0)
+## How far the stripes stand from their plain place so the trim clears the title (px, _mind).
+var _phase := 0.0
+## How far the drift will have carried the stripes when they come to rest (px).
+var _rest := 0.0
 ## The rect the stripe shader draws on (null with no club).
 var _stripes: ColorRect = null
 ## True while the turf bands are still rolling in with the slide.
@@ -131,16 +142,13 @@ func setup(club: String) -> ClubBackdrop:
 		var lab := func(c: Color) -> Color:
 			return _from_oklab(_to_oklab(UiKit.BG).lerp(_to_oklab(c), FOOT_MIX))
 		var b: Color = cols[1] if cols.size() > 1 else cols[0]
-		var rb: Color = _raw[1] if _raw.size() > 1 else _raw[0]
 		mat.set_shader_parameter("top_a", cols[0])
 		mat.set_shader_parameter("top_b", b)
 		mat.set_shader_parameter("foot_a", lab.call(cols[0]))
 		mat.set_shader_parameter("foot_b", lab.call(b))
-		mat.set_shader_parameter("raw_a", _raw[0])
-		mat.set_shader_parameter("raw_b", rb)
+		mat.set_shader_parameter("trim", _trim)
 		mat.set_shader_parameter("stop_y", STOP_Y)
 		mat.set_shader_parameter("stop_fade", STOP_FADE)
-		mat.set_shader_parameter("gold", Vector2(1.0 if _is_gold(_raw[0]) else 0.0, 1.0 if _is_gold(rb) else 0.0))
 		_resized()
 	return self
 
@@ -157,10 +165,10 @@ func _sync() -> void:
 		return
 	var w := maxf(size.x, 1.0)
 	var h := maxf(size.y, 1.0)
-	var run := h * 0.55   # how far a stripe leans across
+	var run := h * LEAN   # how far a stripe leans across
 	# Off to the right at the start (a page-width and the lean away), in place
 	# once the slide is done, then drifting on left.
-	var offset := (1.0 - _settle) * (w + run + SW * 3.0) - _drift
+	var offset := (1.0 - _settle) * (w + run + SW * 3.0) - _drift - _phase
 	var mat := _stripes.material as ShaderMaterial
 	mat.set_shader_parameter("area", Vector2(w, h))
 	mat.set_shader_parameter("run", run)
@@ -181,6 +189,7 @@ func live() -> ClubBackdrop:
 		_settle = 1.0
 		return self
 	_settle = 0.0
+	_rest = DRIFT_PX_PER_SEC * DRIFT_SECS * 0.5
 	tree_entered.connect(func() -> void:
 		Feel.moved.append("slide")
 		Feel.moved.append("drift")
@@ -218,23 +227,111 @@ func _draw() -> void:
 		i += 1
 
 
-## The club's own colours, primary first (the home colour in the club data),
-## then its second, each as the stripe it makes at the top of the page.
+## The two stripe colours: the club's own first and second (the home colour in the
+## club data first), each as the stripe it makes at the top of the page. A yellow has
+## no dark shade but a brown, so it is never a stripe: it is the bright trim (_trim),
+## as on a guernsey, and the club's other colour makes both stripes, one deeper.
 func _colours() -> Array:
 	var out: Array = []
-	_raw = []
-	for c in GameDB.club_colours(_club):
-		var col := stripe_top(c)
+	_trim = Color(0, 0, 0, 0)
+	for c in GameDB.club_marker_colours(_club):
+		if _is_gold(c) and _trim.a == 0.0:
+			_trim = Color(c, 1.0)
+	var own: Array = GameDB.club_colours(_club)
+	for i in own.size():
+		if _is_gold(own[i]) or (_trim.a > 0.0 and i > 1):
+			continue
+		var col := stripe_top(own[i])
 		var dup := false
 		for o in out:
 			if ClubDuel._diff(col, o) < 0.12:
 				dup = true
 		if not dup:
 			out.append(col)
-			_raw.append(c)
 		if out.size() == 2:
 			break
+	if _trim.a > 0.0 and out.size() == 1:
+		out[0] = lifted(out[0], BLACK_LUM)
+		out.append((out[0] as Color).lerp(UiKit.BG, DEEPER))
+	if out.is_empty():
+		out.append(UiKit.BG.lightened(0.06))
 	return out
+
+
+## Called by the title bar each time it is laid out (UiKit.top_bar): the page's stripes
+## stand so their gold trim is clear of the words on `bar`.
+static func mind(bar: Control) -> void:
+	var at := bar.get_parent()
+	while at != null:
+		var bd := at.get_node_or_null("ClubBackdrop") as ClubBackdrop
+		if bd != null:
+			bd._mind(bar)
+			return
+		at = at.get_parent()
+
+
+## Stands the trim just after the title, or as soon past that as clears every other word on the
+## bar and the buttons with a face of their own; closer to them in a narrow window, and behind
+## such a button before behind a word. Where nothing clears (a title wider than two stripes) it
+## stays after the title.
+func _mind(bar: Control) -> void:
+	if _trim.a == 0.0 or not is_inside_tree():
+		return
+	var words: Array[Vector2] = []
+	var faces: Array[Vector2] = []
+	var title := Rect2()
+	for n in bar.find_children("*", "Control", true, false):
+		var c := n as Control
+		if not (c is Label or c is Button) or not c.is_visible_in_tree():
+			continue
+		if c is Button and not (c as Button).flat:
+			var from := c.global_position.x - global_position.x
+			faces.append(Vector2(from, from + c.size.x))
+			continue
+		var said := str(c.get("text"))
+		var w := minf(c.size.x, c.get_theme_font("font").get_string_size(said,
+				HORIZONTAL_ALIGNMENT_LEFT, -1, c.get_theme_font_size("font_size")).x)
+		var left := c.global_position.x - global_position.x
+		if c is Button or (c as Label).horizontal_alignment == HORIZONTAL_ALIGNMENT_CENTER:
+			left += (c.size.x - w) / 2.0
+		words.append(Vector2(left, left + w))
+		if c is Label and title.size.x == 0.0:
+			title = Rect2(left, c.global_position.y - global_position.y, w, c.size.y)
+	if title.size.x == 0.0:
+		return
+	# `edge` is where the trim's first line meets the top of the page at rest; over the
+	# title's height it leans from `edge - LEAN * bottom` to `edge - LEAN * top`.
+	var edge := title.end.x + TRIM_AFTER + LEAN * title.end.y
+	faces.append_array(words)
+	var pick := _first_clear(edge, title, faces)
+	if pick < 0.0:
+		pick = _first_clear(edge, title, words)
+	_phase = -fposmod((pick if pick >= 0.0 else edge) + _rest, SW * 2.0)
+	_sync()
+
+
+## The first place from `edge` on where the trim is clear of `spots` (left and right ends), with
+## as much air as they leave; -1 when it always runs behind one.
+func _first_clear(edge: float, title: Rect2, spots: Array[Vector2]) -> float:
+	var air := TRIM_AIR
+	while air > 0.0:
+		for step in range(0, int(SW * 2.0), 4):
+			if _clear(edge + step, title, spots, air):
+				return edge + step
+		air -= TRIM_AIR_STEP
+	return -1.0
+
+
+## True when no trim runs behind `spots`, or within `air` of one, with the first line at `edge`
+## along the top.
+func _clear(edge: float, title: Rect2, spots: Array[Vector2], air: float) -> bool:
+	for w in spots:
+		var x := fposmod(edge, SW * 2.0) - SW * 2.0
+		while x < size.x + SW:
+			if x - LEAN * title.position.y + TRIM_W + air > w.x and x - LEAN * title.end.y - air < w.y:
+				return false
+			x += SW * 2.0
+	return true
 
 
 ## OKLCH <-> sRGB (Ottosson's OKLab).
@@ -299,25 +396,25 @@ static func lifted(c: Color, min_lum := 0.16) -> Color:
 	return c
 
 
-## The club colour at its brightest the page can carry: its OKLCH hue and
-## chroma kept (chroma only shrinks to stay inside sRGB; yellow leans to amber),
-## lightness lowered
-## until the stripe's luminance is TOP_LUM or less (GOLD_LUM for a gold). A colour already darker
-## than that keeps its own lightness, but never darker than the page itself.
+## The club colour as a stripe: at its brightest the page can carry (TOP_LUM).
 static func stripe_top(c: Color) -> Color:
+	return shade(c, TOP_LUM)
+
+
+## The brightest shade of `c` no lighter than `most` (relative luminance): its OKLCH hue
+## and chroma kept (chroma only shrinks to stay inside sRGB; a yellow leans to amber, as
+## any darker shade of its own hue is an olive), its lightness lowered until it fits. A
+## colour already darker than that keeps its own lightness, but never darker than the page.
+static func shade(c: Color, most: float) -> Color:
 	var lab := _to_oklab(c)
 	var chroma := Vector2(lab.y, lab.z).length()
 	var hue := atan2(lab.z, lab.y)
-	# A yellow this dark can only be olive; leaning it to amber (OKLCH 75 deg)
-	# keeps it reading as gold (Suns, Tigers, Crows' second colour).
-	var most := TOP_LUM
 	if chroma > 0.08 and hue > deg_to_rad(75.0) and hue < deg_to_rad(120.0):
 		hue = deg_to_rad(75.0)
-		most = GOLD_LUM
 	var floor_l := _to_oklab(UiKit.BG).x + 0.02
 	var l := lab.x
 	var guard := 0
-	while guard < 60:
+	while guard < 90:
 		var cc := chroma
 		var col := Color(0, 0, 0, 0)
 		while cc >= 0.0:
@@ -339,4 +436,4 @@ static func _is_gold(c: Color) -> bool:
 	var lab := _to_oklab(c)
 	var chroma := Vector2(lab.y, lab.z).length()
 	var hue := atan2(lab.z, lab.y)
-	return chroma > 0.08 and hue > deg_to_rad(80.0) and hue < deg_to_rad(120.0) and lab.x > 0.7
+	return chroma > 0.08 and hue > deg_to_rad(72.0) and hue < deg_to_rad(120.0) and lab.x > 0.7

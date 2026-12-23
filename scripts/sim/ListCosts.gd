@@ -15,7 +15,7 @@ const RELEASE_DEAD_SHARE := ListStings.RELEASE_DEAD_SHARE
 const OLD_LEGS := ListStings.OLD_LEGS
 
 ## Haggle upside.
-const HAGGLE_GAIN := "you save %s a season, %s under his ask"
+const HAGGLE_GAIN := "we save %s a season, %s under his ask"
 ## Haggle downside at his floor or below.
 const HAGGLE_COST := "if he signs, his morale is %s lower all season"
 ## Above his floor the sting is a share of the full one: the gate says both.
@@ -23,25 +23,25 @@ const HAGGLE_COST_PART := "if he signs, his morale is %s lower all season (%s at
 ## Upside of an offer under his floor.
 const HAGGLE_SHORT_GAIN := "none: he won't sign for under %s"
 ## Downside of an offer under his floor.
-const HAGGLE_SHORT_COST := "it uses 1 of your %d offers left"
+const HAGGLE_SHORT_COST := "it uses 1 of our %d offers left"
 ## Downside of an insulting offer.
-const HAGGLE_INSULT_COST := "he's insulted: it uses %d of your %d offers left and his morale drops %s"
+const HAGGLE_INSULT_COST := "he's insulted: it uses %d of our %d offers left and his morale drops %s"
 ## Release upside.
 const RELEASE_GAIN := "a list spot, and %s a season off our books"
 ## Release downside with contract left.
-const RELEASE_COST := "%s of his remaining contract (%s) stays on your cap next season"
+const RELEASE_COST := "%s of his remaining contract (%s) stays on our cap next season"
 ## Release downside with his contract up.
-const RELEASE_COST_NONE := "nothing stays on your cap: his contract is up"
+const RELEASE_COST_NONE := "nothing stays on our cap: his contract is up"
 ## Ask-again upside.
 const ASK_GAIN := "%s chance he says yes and plays one more season"
 ## Ask-again upside when he won't say yes.
 const ASK_GAIN_NONE := "0%% chance he says yes (%s)"
 ## Ask-again downside.
-const ASK_COST := "if he says yes, his legs are %s down all season (he tires %s faster) and you can't release him until next off-season"
+const ASK_COST := "if he says yes, his legs are %s down all season (he tires %s faster) and we can't release him until next off-season"
 ## Release refused for a man talked round this off-season.
 const HELD_REASON := "%s said he'd go around again for you: he can't be released until next off-season."
 ## Under his card, in place of Release.
-const HELD_LINE := "He said he'd go around again: you can't release him until next off-season."
+const HELD_LINE := "He said he'd go around again: we can't release him until next off-season."
 ## Ask-again downside when he won't say yes.
 const ASK_COST_NONE := "none: he retires either way"
 

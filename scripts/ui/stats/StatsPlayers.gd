@@ -82,8 +82,11 @@ static func build(host: Control) -> Control:
 	if rows.is_empty():
 		if not wide:
 			v.add_child(_mode(host, wide))
-		var none := UiKit.lbl("No one has played a game yet." if GameState.season_stats.is_empty()
-				else "No players match these filters.", UiKit.NAME, UiKit.TEXT, true)
+		if GameState.season_stats.is_empty():
+			StatsSide.waiting(v, "No games yet", "Every player's numbers stand here after %s."
+					% GameState.season.round_name(0), "PlayersEmpty")
+			return v
+		var none := UiKit.lbl("No players match these filters.", UiKit.NAME, UiKit.TEXT, true)
 		none.name = "PlayersEmpty"
 		v.add_child(none)
 		return v
@@ -1262,8 +1265,11 @@ static func _career(p: Dictionary, room: float) -> Control:
 		if GameDB.clubs.has(code):
 			h.add_child(StatsSide.guernsey(code, 0, 22.0))
 		var said := UiKit.lbl(str(by_club[i]), UiKit.BODY)
-		said.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		h.add_child(said)
+		var words := UiKit.vbox(0)
+		words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		words.add_child(said)
+		StatsSide.keep_company(said, UiKit.BODY)
+		h.add_child(words)
 		v.add_child(h)
 	if lines.is_empty() and by_club.is_empty():
 		v.add_child(UiKit.lbl("No senior games before this season.", UiKit.BODY))

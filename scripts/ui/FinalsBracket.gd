@@ -48,6 +48,11 @@ static func routes_for(format: String) -> Array:
 
 ## The view width (px) from which the series is drawn from left to right.
 const WIDE := 900.0
+## From this width a board stands its clubs up against their totals, not at its ends, and the
+## series keeps a phone's width, so a club's score stays beside its name.
+const CLUBS_IN := 500.0
+## The width the series keeps there.
+const ROAD_W := 480.0
 
 ## How each finals system is drawn. "wide": a column a week, each final [tag, how far
 ## down it stands, 0 to 1]. "tall": rows from the first week up, a left and a right place
@@ -149,12 +154,17 @@ func _routes() -> Array:
 	return out
 
 
-## Builds the page: a waiting line before the finals; else where you stand, the board, and
-## the series drawn under them.
+## How tall the page stands before the finals.
+const WAITING_TALL := 320.0
+
+
+## Builds the page: the ground waiting for the finals before they start; else where you stand,
+## the board, and the series drawn under them.
 func _build() -> void:
 	UiKit.clear(self)
 	if _season == null or _season.finals.is_empty():
-		add_child(UiKit.lbl("The finals start after the last home-and-away round.", UiKit.BODY))
+		add_child(UiParts.nothing_yet("No finals yet", "The finals start after the last home-and-away round.",
+				WAITING_TALL, "FinalsEmpty"))
 		return
 	var wide := UiKit.view_width(self) >= WIDE
 	if _picked == "":
@@ -173,6 +183,9 @@ func _build() -> void:
 	_series.name = "FinalsColumns" if wide else "FinalsRoad"
 	add_child(_series)
 	_series.setup(self, wide)
+	if not wide and UiKit.view_width(self) >= CLUBS_IN:
+		_series.custom_minimum_size.x = ROAD_W
+		_series.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_show_board(wide)
 
 
@@ -227,7 +240,7 @@ func _status(wide: bool) -> Control:
 	var top: Array = f.get("top", [])
 	var words := ""
 	if not top.has(_me):
-		words = "You missed the top %d." % _season.finalists() + ("" if done else " The series plays on week by week.")
+		words = "We missed the top %d." % _season.finalists() + ("" if done else " The series plays on week by week.")
 	else:
 		var out_in := ""
 		for week in _weeks():
@@ -240,9 +253,9 @@ func _status(wide: bool) -> Control:
 		if done and str(f.get("premier", "")) == _me:
 			words = ""   # the cup over this line already says it
 		elif out_in != "":
-			words = "Your season ended in the %s." % out_in + ("" if done else " The series plays on.")
+			words = "Our season ended in the %s." % out_in + ("" if done else " The series plays on.")
 		else:
-			words = "You finished %s. Still alive." % _ordinal(top.find(_me) + 1)
+			words = "We finished %s. Still alive." % _ordinal(top.find(_me) + 1)
 	if words == "":
 		return v
 	var l := UiKit.lbl(words, UiKit.BODY, UiKit.TEXT)
@@ -304,16 +317,10 @@ static func premiers(prem: String, said: String, width: float, cup_h := HERO_CUP
 	var row: BoxContainer = UiKit.hbox(UiKit.Space.LOOSE) if beside else UiKit.vbox(UiKit.GAP)
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	m.add_child(row)
-	var cup := _cup(cup_h)
-	cup.name = "FinalsHeroCup"
-	# The premiers' ribbons on the handles, in the club's two colours (director,
-	# 2026-10-14: the silver cup with the premier's ribbon). Drawn in the cup
-	# art's own square, so they lie straight over it.
-	var ribbons := _ribbons(prem, cup_h)
-	if ribbons != null:
-		cup.add_child(ribbons)
-	cup.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	row.add_child(cup)
+	var held := won_cup(prem, cup_h)
+	held.name = "FinalsHeroCup"
+	held.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	row.add_child(held)
 	var t := UiKit.vbox(0)
 	t.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	var who := UiKit.figure(name_text, size_fits if beside else UiKit.HEADING_MAX, Color.WHITE)
@@ -332,35 +339,20 @@ static func premiers(prem: String, said: String, width: float, cup_h := HERO_CUP
 	return p
 
 
-## The cup art's own shadow runs to the picture's edge, which shows as a box
-## on a colour: here it fades out before the edge. The cup itself is untouched.
-const CUP_SHADER := """
-shader_type canvas_item;
-void fragment() {
-	vec4 c = texture(TEXTURE, UV);
-	float shadow = 1.0 - step(0.012, max(c.r, max(c.g, c.b)));
-	float keep = smoothstep(0.0, 0.2, min(UV.x, 1.0 - UV.x)) * smoothstep(0.0, 0.05, 1.0 - UV.y);
-	c.a *= mix(1.0, keep, shadow);
-	COLOR = c * COLOR;
-}
-"""
-static var _cup_mat: ShaderMaterial
-
-
 ## The premiership cup `height` tall, silver as drawn (never tinted).
 static func _cup(height: float) -> Control:
-	var cup := HonoursArt.view("premiership_cup", height, "", 0, "Premiership cup")
-	var art := cup.find_child("Art_premiership_cup", true, false) as TextureRect
-	if art == null and cup.get_child_count() > 0:
-		art = cup.get_child(0) as TextureRect
-	if art != null:
-		if _cup_mat == null:
-			_cup_mat = ShaderMaterial.new()
-			var sh := Shader.new()
-			sh.code = CUP_SHADER
-			_cup_mat.shader = sh
-		art.material = _cup_mat
-	return cup
+	return HonoursArt.view("premiership_cup", height, "", 0, "Premiership cup")
+
+
+## The cup in its premiers' hands ("" while it is still to be won): their ribbons on its handles, in
+## the club's two colours (director, 2026-10-14: the silver cup with the premier's ribbon). Drawn in
+## the cup art's own square, so they lie straight over it.
+static func won_cup(prem: String, height: float) -> Control:
+	var held := _cup(height)
+	var ribbons := _ribbons(prem, height) if prem != "" else null
+	if ribbons != null:
+		held.add_child(ribbons)
+	return held
 
 
 ## The premiers' ribbons: not an honour, so not in honours.json. Drawn in the
@@ -443,7 +435,8 @@ func _poster(f: Dictionary, wide: bool) -> Control:
 	var said := str(f["label"]) + ("  ·  " + str(f["venue"]) if str(f["venue"]) != "" else "")
 	# Beside the premiers, on a wide screen, it stands as tall as they do.
 	var stands := wide and bool(_season.finals.get("done", false))
-	var out := board(said, f, Look.CUP if cup else (Look.STAND if stands else Look.LINE), wide)
+	var out := board(said, f, Look.CUP if cup else (Look.STAND if stands else Look.LINE),
+			wide or (not cup and UiKit.view_width(self) >= CLUBS_IN))
 	out.name = "FinalsCupBand" if cup else "FinalsBoard"
 	return out
 
@@ -494,7 +487,8 @@ static func board(said: String, f: Dictionary, look: Look, wide: bool) -> Contro
 	return band
 
 
-## One club on the board, at its own end: its guernsey, its name and its goals and behinds.
+## One club on the board, at its own end: its guernsey, its name and its goals and behinds. On one
+## line across a wide board it stands up against its total instead.
 static func _poster_side(f: Dictionary, i: int, look: Look, wide: bool) -> Control:
 	var stacked := look != Look.LINE
 	var code := str(f["home"] if i == 0 else f["away"])
@@ -528,6 +522,12 @@ static func _poster_side(f: Dictionary, i: int, look: Look, wide: bool) -> Contr
 	side.add_child(words)
 	if crest != null and not stacked and i == 1:
 		side.add_child(crest)
+	if wide and not stacked:
+		side.alignment = BoxContainer.ALIGNMENT_END if i == 0 else BoxContainer.ALIGNMENT_BEGIN
+		words.size_flags_horizontal = Control.SIZE_FILL
+		var whole := ceilf(StatsSide.wide(GameDB.club_short(code), UiKit.NAME)) + 2.0
+		side.resized.connect(func() -> void:
+			words.custom_minimum_size.x = minf(whole, side.size.x - crest.custom_minimum_size.x - UiKit.Space.CLOSE))
 	return side
 
 

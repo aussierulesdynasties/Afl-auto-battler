@@ -29,15 +29,16 @@ static func open(host: Control, on_done: Callable) -> Control:
 	var overlay: Control = box["overlay"]
 	overlay.name = NAME
 	var v: VBoxContainer = box["body"]
-	Parts.men_head(v, "Top-up players", "Your banned players are out for %d. Sign up to %d from those no club has signed: each plays %d only, then is out of contract." % [year, most, year],
+	Parts.men_head(v, "Top-up players", "Our banned players are out for %d. Sign up to %d from those no club has signed: each plays %d only, then is out of contract." % [year, most, year],
 			_figures((t.get("signed", []) as Array).size(), most, year))
 	Parts.men_left(v, MidseasonDraft.pool(GameState), "Sign", "TopUpSign_",
 			func(id: String) -> void: _sign(host, overlay, id, on_done), false)
 	var done := UiKit.btn("Done: leave %d spot%s empty" % [left, "" if left == 1 else "s"], UiKit.NAME)
 	done.name = "TopUpDone"
 	done.pressed.connect(_done.bind(overlay, on_done))
-	UiParts.foot(box["footer"], UiKit.lbl("Playing round 1 before you finish leaves the spots you have not filled empty.", UiKit.BODY, UiKit.TEXT),
-			[done], ScreenLayout.roomy(UiKit.view_width(host), UiKit.view_height(host)))
+	var said := UiKit.lbl("Playing round 1 before we finish leaves the spots we have not filled empty.", UiKit.BODY, UiKit.TEXT)
+	Parts.hold(said, [Parts.tail(said.text)])
+	UiParts.foot(box["footer"], said, [done], ScreenLayout.roomy(UiKit.view_width(host), UiKit.view_height(host)))
 	return overlay
 
 

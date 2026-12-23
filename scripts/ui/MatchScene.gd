@@ -6,8 +6,8 @@ extends Control
 
 ## The most rows the feed keeps; the oldest go first.
 const FEED_LIMIT := 60
-## The room the clock's column takes at the left of the feed ("Q2 14'").
-const FEED_STAMP_W := 44
+## The bar in the scorer's club's ink down a goal's row in the feed, in px.
+const GOAL_EDGE_W := 4.0
 ## The playback speeds the speed buttons offer.
 const SPEEDS := [1.0, 2.0, 4.0, 8.0]
 ## Routine play drives the animation but would drown the feed; the feed
@@ -233,7 +233,7 @@ var _ft_box := {}               # the full-time review: overlay, body, footer
 ## The full-time review's tab row.
 var _ft_tabs: HBoxContainer
 ## The full-time tab on show.
-var _ft_tab := "summary"        # summary (home), stats or report
+var _ft_tab := "summary"        # summary (first), calls or stats
 ## Full time's motion (director, 2026-11-25; FullTimeMotion says what it does).
 const FullTimeMotion := preload("res://scripts/ui/match/FullTimeMotion.gd")
 ## The tiles, cards, icons and two-sided lines the coach's calls are drawn with.
@@ -1222,7 +1222,8 @@ func _controls() -> Control:
 
 
 ## The break button says the break in full ("Skip to three-quarter time") where the row has the
-## room beside Skip to full time, else in the clock's short form ("Skip to 3/4 time").
+## room beside Skip to full time, else in the clock's short form ("Skip to 3/4 time"), and on the
+## narrowest phone at the largest text without its first word ("To quarter time").
 func _fit_break_skip() -> void:
 	if _break_skip == null or not is_instance_valid(_break_skip) or _break_skip.disabled:
 		return
@@ -1231,12 +1232,18 @@ func _fit_break_skip() -> void:
 		return
 	var fs := _break_skip.get_theme_font_size("font_size")
 	var sty := _break_skip.get_theme_stylebox("normal")
-	var need := UiKit.BOLD.get_string_size("Skip to " + str(BREAK_NAMES[at - 1]), HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x \
-			+ sty.get_margin(SIDE_LEFT) + sty.get_margin(SIDE_RIGHT) + 4.0
-	var row := _break_skip.get_parent() as Control
-	var fits := need + UiKit.GAP + _full_skip.get_combined_minimum_size().x <= row.size.x or row.size.x < 1.0
-	_break_skip.custom_minimum_size.x = ceilf(need) if fits else 0.0
-	_break_skip.text = "Skip to " + str(BREAK_NAMES[at - 1] if fits else BREAK_SHORT[at - 1])
+	var around := sty.get_margin(SIDE_LEFT) + sty.get_margin(SIDE_RIGHT) + 4.0
+	# Until the row has its width the button asks for none of its own: asked for then, the row would
+	# grow to it and every word would seem to fit.
+	var room := (_break_skip.get_parent() as Control).size.x - UiKit.GAP - _full_skip.get_combined_minimum_size().x
+	var words := ["Skip to " + str(BREAK_NAMES[at - 1]), "Skip to " + str(BREAK_SHORT[at - 1]), "To " + str(BREAK_NAMES[at - 1]),
+			"To " + str(BREAK_SHORT[at - 1])]
+	for say: String in words:
+		var need := ceilf(UiKit.BOLD.get_string_size(say, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + around)
+		if need <= room or say == words[-1]:
+			_break_skip.custom_minimum_size.x = need if need <= room else 0.0
+			_break_skip.text = say
+			return
 
 
 ## Updates the play button's text, the chosen speed, and the way on: to the next break, or to full
@@ -1434,9 +1441,14 @@ func _gameplans() -> Array:
 
 ## A PC break's choice buttons: a mouse, not a thumb (phones keep 44).
 const PC_CHOICE_H := 36.0
-## How wide and how tall a PC's break grows: past this its lines are too long to read
-## across and its two halves too far apart to compare.
+## How wide and how tall a PC's break grows (taller with the text): past this its lines are too long to
+## read across and its two halves too far apart to compare.
 const BREAK_MAX := Vector2(1240, 780)
+## How a PC's break sheet is shared between the quarter with its calls at the left and the open call at the right.
+const BREAK_LEFT := 0.9
+const BREAK_RIGHT := 1.1
+## A guernsey's size on the band before the bounce.
+const BAND_KIT := 48.0
 ## A PC window narrower than this has no room for a break beside the feed: the break takes
 ## the whole window, the scoreboard as one low row at its head.
 const WHOLE_BREAK_W := 1100.0
@@ -1480,7 +1492,7 @@ func _show_coach_box() -> void:
 	# The sheet keeps the room it has whatever the quarter threw up, its actions at the foot.
 	var wide := _wide_break()
 	_pc_break = wide
-	var box := UiKit.modal_box(_over, BREAK_MAX.x if wide else 640.0, BREAK_MAX.y if wide else 0.0, _wash(), false, true)
+	var box := UiKit.modal_box(_over, BREAK_MAX.x if wide else 640.0, BREAK_MAX.y * UiKit.text_scale if wide else 0.0, _wash(), false, true)
 	var overlay: Control = box["overlay"]
 	overlay.name = "CoachBox"
 	_coach_overlay = overlay
@@ -1499,9 +1511,6 @@ func _show_coach_box() -> void:
 	# Every call is built into a store, out of sight, and laid out by _mount_one_line as a tile
 	# that shows its pick and opens on a tap (director, 2026-10-14 and 2026-11-12: "one screen,
 	# tap to change").
-	# How many from the game so far each player call shows before "Other
-	# player...": two on a wide screen, so every call fits without scrolling.
-	var quick := 2 if wide else 0
 	var store := UiKit.vbox(UiKit.Space.CLOSE)
 	store.name = "CallStore"
 	store.visible = false
@@ -1577,6 +1586,8 @@ func _show_coach_box() -> void:
 	plan_note.name = "PlanNote"
 	var my_ground: Array = (sim.squads[_my_side] as Squad).ground
 	var sync_note := func(key: String) -> void:
+		if plan_known_row.get_parent() != null:
+			plan_known_row.get_parent().remove_child(plan_known_row)
 		UiKit.clear(plan_note)
 		var d := CoachReport.plan_parts(key)
 		var does := UiKit.lbl(str(d["does"]), UiKit.NAME if roomy else UiKit.BODY, UiKit.TEXT, true)
@@ -1601,19 +1612,17 @@ func _show_coach_box() -> void:
 			who.add_child(UiParts.point(_say(str(fit["judged"]), UiKit.SECONDARY, UiKit.TEXT)))
 			who.add_child(UiParts.point(_plan_row("Best for it:", str(fit["names"]), "PlanBest")))
 			facts.add_child(who)
-		if facts.get_child_count() > 0:
-			plan_note.add_child(facts)
-		else:
-			facts.free()
 		var known := GameState.plan_known_line(key)
 		plan_known.text = known
 		plan_known_row.visible = known != ""
+		facts.visible = known != "" or facts.get_child_count() > 0
+		facts.add_child(plan_known_row)
+		plan_note.add_child(facts)
 	# The five plans stand in one row where the longest word of each still fits.
 	var across := 5 if roomy and UiKit.view_width(self) / UiKit.text_scale >= 900.0 else (2 if narrow else 3)
 	var plan := _choice_grid("PlanPicker", _gameplans(), calls, "gameplan", across, sync_note)
 	store.add_child(_call_block("Gameplan", plan))
 	store.add_child(plan_note)
-	store.add_child(plan_known_row)
 	sync_note.call(str(calls["gameplan"]))
 
 	# Tag: their most influential so far first, anyone on the ground a tap away.
@@ -1698,13 +1707,15 @@ func _show_coach_box() -> void:
 	# left. A ruck or a defender running through the middle is not offered, so
 	# "Tag which midfielder?" stays true.
 	var opp_listed := opp.filter(func(r): return _can_play_midfield(sim, r))
-	var tag_first := _in_the_game(opp_listed, quick if quick > 0 else 4)
+	var tag_first := _in_the_game(opp_listed, _men_on_show())
 	# The player the break names as their best is always on offer, if he can
-	# play midfield at all.
+	# play midfield at all: in place of the last of the others, so the rows stay full.
 	for best_p in MatchNotes.standouts(_res, 1 - _my_side, 1):
 		var bid := str(best_p.get("id", ""))
 		for r in opp_listed:
 			if str(r["id"]) == bid and not tag_first.any(func(x): return str(x["id"]) == bid):
+				if not tag_first.is_empty():
+					tag_first.pop_back()
 				tag_first.append(r)
 	# No tag leaves their busiest midfielder free, the man the sheet's fact line
 	# names; before anyone has had the ball, the first one offered.
@@ -1729,9 +1740,8 @@ func _show_coach_box() -> void:
 	store.add_child(tag_block)
 	if tagger != null and not others.is_empty():
 		# Your assistant's man carries the same facts as the others, so
-		# they can be compared card for card.
-		# On a PC two alternatives beside his card (two rows, so the fullest
-		# break still fits 1280x720); the rest are behind Other player....
+		# they can be compared card for card. A PC's sheet has them two to a row, his card, four
+		# others and the button to the rest filling three rows; a phone has three others under his.
 		var card := func(b: Button, id: String) -> void:
 			var who: Dictionary = tagger if id == "" else my_mids.get(id, {})
 			if who.is_empty():
@@ -1743,7 +1753,7 @@ func _show_coach_box() -> void:
 			if hv != null:
 				holds_lines.append([hv, b, pid])
 		var who_tags := _player_choice("TaggerPicker", _card_text(tagger, tag_detail) + "\nAssistant's pick", others,
-				others.slice(0, 2 if _pc_break else 3),
+				others.slice(0, 4 if _pc_break else 3),
 				calls, "tagger_id", "Who goes to him?", sync_tag, tag_detail, card, "Other tagger…")
 		var wb := _call_block("Who tags", who_tags)
 		who_wb = wb
@@ -1777,7 +1787,7 @@ func _show_coach_box() -> void:
 		if not pool.any(func(r): return str(r["id"]) == str(calls["focus_mid_swap"])):
 			calls["focus_mid_swap"] = ""
 		var ask := "Who goes forward?" if from == "FWD" else "Who goes back?"
-		var who := _player_choice("FocusSwapPicker", "Nobody", pool, _in_the_game(pool, quick if quick > 0 else 3),
+		var who := _player_choice("FocusSwapPicker", "Nobody", pool, _in_the_game(pool, 4),
 				calls, "focus_mid_swap", ask, func(_id: String) -> void:
 					if (mid_sync[0] as Callable).is_valid():
 						(mid_sync[0] as Callable).call(str(calls["focus_mid"])))
@@ -1807,9 +1817,10 @@ func _show_coach_box() -> void:
 			CallParts.fill_stakes(gc_rows, ["FocusGain", "FocusCost"], GateOdds.focus_texts(slot,
 					GameDB.player_display_name_by_id(id, "our player") if id != "" else ""), _names())
 		var text: Array = MatchNotes.FOCUS_SLOT_TEXT[slot]
-		var pick := _player_choice("FocusPicker_" + slot, "No one", fits, _in_the_game(fits, 4), calls, slot,
+		var pick := _player_choice("FocusPicker_" + slot, "No one", fits, _in_the_game(fits, _men_on_show()), calls, slot,
 				"Play through: %s" % str(text[0]).to_lower(), sync)
 		var block := _call_block("Play through: %s" % str(text[0]).to_lower(), pick)
+		block.name = "FocusJob_" + slot
 		sync.call(str(calls[slot]))
 		block.add_child(note)
 		block.add_child(gc_rows)
@@ -1867,14 +1878,18 @@ func _show_coach_box() -> void:
 			(df_how[0] as Control).visible = cover_on
 			if cover_on:
 				_fill_df_duel(df_how[0], calls, opp_spare)
+	# The last set-up is the two over it at once, so its card says so instead of saying all four again.
 	var def_pick := _option_cards("DefenceSetupPicker", def_opts, calls, "defence", def_sides,
-			"DefenceGainCost", ["DefenceGain", "DefenceCost"], sync_def)
-	var def_block := _call_block("Defensive set-up", def_pick)
+			"DefenceGainCost", ["DefenceGain", "DefenceCost"], sync_def,
+			{"both": ["Both gains above", "Both consequences above"]})
+	var def_block := _cards_block("Defensive set-up", def_pick)
 	def_block.name = "DefenceBlock"
 	var def_ask := UiKit.lbl(MatchNotes.defence_question(), UiKit.BODY, UiKit.TEXT, true)
 	def_ask.name = "DefenceQuestion"
 	def_block.add_child(def_ask)
 	def_block.move_child(def_ask, 1)
+	# With all four up, the cards name every man and what he is sent to do: a sentence would say it again.
+	def_note.visible = def_opts.size() < 4
 	def_block.add_child(def_note)
 	# From quarter time on: how your loose man and your forward on theirs are going.
 	var loose_now := str(sim.interceptor[_my_side])
@@ -1898,7 +1913,7 @@ func _show_coach_box() -> void:
 	var pep_sides := func(key: String) -> Array:
 		return GateOdds.pep_texts(key, sim.fire_up_contest(_my_side))
 	var pep := _option_cards("PepPicker", PEP_TALKS, calls, "pep", pep_sides, "PepNote", ["PepGain", "PepCost"])
-	store.add_child(_call_block("Pep talk", pep))
+	store.add_child(_cards_block("Pep talk", pep))
 
 	# Quarter-break talks (director, 2026-11-21): sit down with one player at
 	# every break, and speak to the group at half time. Each rolls two dice on a
@@ -1992,13 +2007,15 @@ const CALL_LABELS := {"def": ["Defensive set-up", "Defence"], "sit": ["Sit down 
 ## The three jobs of Play through, as its tabs name them, longest first.
 const JOB_LABELS := {"focus_fwd": ["Forward target", "Forward"], "focus_mid": ["Midfield pillar", "Midfield"],
 		"focus_def": ["Backline distributor", "Distributor", "Back line"]}
+## The two talks of half time, as their tabs name them, longest first.
+const TALK_LABELS := {"sit": ["Sit down with a player", "Sit-down"], "speech": ["Half-time speech", "Speech"]}
 ## Where a man played through plays, after his name in the call's answer.
 const JOB_WORDS := {"focus_fwd": "forward", "focus_mid": "midfield", "focus_def": "back"}
 
 
-## "How it's going" for the forward sent to their loose defender, this match so far: the two names at their
-## ends in their clubs' inks, their ratings as every two-sided number of the match, then the contests
-## between them and his intercepts.
+## "How it's going" for the forward sent to their loose defender, this match so far: their ratings as every
+## two-sided number of the match, each man's name over his own half of the bar in his club's ink, then the
+## contests between them and his intercepts.
 func _fill_df_duel(box: VBoxContainer, calls: Dictionary, roamer: Dictionary) -> void:
 	UiKit.clear(box)
 	var ids := [str(calls["minder_id"]), str(roamer.get("id", ""))]
@@ -2009,24 +2026,21 @@ func _fill_df_duel(box: VBoxContainer, calls: Dictionary, roamer: Dictionary) ->
 	box.add_child(head)
 	# The home side's man at the left, as on the scoreboard.
 	var order := [0, 1] if _my_side == 0 else [1, 0]
-	var row := UiKit.hbox(UiKit.GAP)
-	row.name = "DfNames"
-	for side in 2:
-		var nm := UiKit.person_line(names[order[side]], UiKit.BODY, UiKit.club_name_colour(inks[side]))
-		nm.name = "DfName_" + str(ids[order[side]])
-		nm.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT if side == 0 else HORIZONTAL_ALIGNMENT_RIGHT
-		row.add_child(nm)
-	box.add_child(row)
 	var rated := order.map(func(i: int) -> float: return float(MatchNotes.match_rating(_res, str(ids[i]))))
-	box.add_child(MatchStatsView.duel("DfRatings", "Match rating", MatchNotes.rating_text(rated[0]),
-			MatchNotes.rating_text(rated[1]), rated[0], rated[1], inks))
-	var lines := MatchNotes.df_duel_lines(MatchNotes.df_duel(_res, ids[0], ids[1]), _surname(names[0]), _surname(names[1]))
-	for i in lines.size():
-		if str(lines[i]) == "":
-			continue
-		var l := UiKit.lbl(str(lines[i]), UiKit.SECONDARY, UiKit.TEXT)
-		l.name = "DfLine_%d" % i
-		box.add_child(_point(l))
+	var row := MatchStatsView.duel("DfRatings", "Match rating", MatchNotes.rating_text(rated[0]),
+			MatchNotes.rating_text(rated[1]), rated[0], rated[1], inks)
+	var ends := []
+	for side in 2:
+		var nm := UiKit.person_line(names[order[side]], UiKit.SECONDARY, UiKit.club_name_colour(inks[side]))
+		nm.name = "DfName_" + str(ids[order[side]])
+		ends.append(nm)
+	MatchStatsView.name_ends(row, ends[0], ends[1])
+	box.add_child(row)
+	var said := MatchNotes.df_duel_lines(MatchNotes.df_duel(_res, ids[0], ids[1]), _surname(names[0]), _surname(names[1])) \
+			.filter(func(l): return str(l) != "")
+	var lines := ScoreBug.FactLines.new().setup(PackedStringArray(said), UiKit.SECONDARY, UiKit.TEXT)
+	lines.name = "DfLines"
+	box.add_child(lines)
 
 
 ## Lays the break out: the quarter just played, or the day before it, then one tile a call. Every
@@ -2062,11 +2076,11 @@ func _mount_one_line(c: Dictionary) -> void:
 		if b.get_child_count() == 0:
 			b.free()
 			return
-		# The sheet or the pane says what the call is, and a play-through job's tab which job: their
-		# own small headings go (at half time the talks keep theirs, see below).
+		# The sheet or the pane says what the call is, and a tab which play-through job or which talk: their
+		# own small headings go.
 		var heads := b.find_children("CallHeading", "", true, false)
 		for i in heads.size():
-			if i == 0 or key == "pt":
+			if i == 0 or key == "pt" or key == "sit":
 				(heads[i] as Control).visible = false
 		bodies[key] = b
 		order.append(key)
@@ -2075,8 +2089,8 @@ func _mount_one_line(c: Dictionary) -> void:
 	# Who tags, inside the Tag call from the start: who it is, and the whole row changes him.
 	var who_wb: Control = c["who_wb"]
 	var who_line: HBoxContainer = null
-	var who_name: Label = null
-	var who_sub: Label = null
+	var who_name: UiKit.FitLine = null
+	var who_sub: UiKit.FitLine = null
 	var who_change: UiParts.RowButton = null
 	if who_wb != null:
 		who_line = UiKit.hbox(0)
@@ -2088,10 +2102,10 @@ func _mount_one_line(c: Dictionary) -> void:
 		var wc := UiKit.vbox(0)
 		wc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		wc.alignment = BoxContainer.ALIGNMENT_CENTER
-		who_name = UiKit.ellipsis("", UiKit.BODY, UiKit.TEXT, true)
+		who_name = UiKit.person_line("Nobody", UiKit.BODY, UiKit.TEXT)
 		who_name.name = "WhoTagsName"
 		wc.add_child(who_name)
-		who_sub = UiKit.line("", UiKit.SECONDARY, UiKit.MUTED)
+		who_sub = UiKit.fit_line(PackedStringArray([""]), UiKit.SECONDARY, UiKit.MUTED)
 		who_sub.name = "WhoTagsSub"
 		wc.add_child(who_sub)
 		who_change.row.add_child(wc)
@@ -2114,9 +2128,16 @@ func _mount_one_line(c: Dictionary) -> void:
 			if not is_instance_valid(who_name):
 				return
 			var who = (c["my_mids"] as Dictionary).get(str(calls["tagger_id"]), c["tagger"])
-			who_name.text = GameDB.player_display_name(who) if has_tag and who != null else "Nobody"
-			who_sub.text = "Goes to nobody: there is no tag" if not has_tag \
-					else ("Goes to him, our assistant's pick" if str(calls["tagger_id"]) == "" else "Goes to him, your pick")
+			who_name.choices = UiKit.name_forms(GameDB.player_display_name(who) if has_tag and who != null else "Nobody")
+			who_name.text = who_name.choices[0]
+			who_name.tooltip_text = who_name.choices[0]
+			who_name.notification(Control.NOTIFICATION_RESIZED)
+			var why := ["Goes to nobody: there is no tag", "There is no tag"] if not has_tag \
+					else (["Goes to him, our assistant's pick", "Our assistant's pick"] if str(calls["tagger_id"]) == "" \
+					else ["Goes to him, your pick", "Your pick"])
+			who_sub.choices = PackedStringArray(why)
+			who_sub.text = str(why[0])
+			who_sub.notification(Control.NOTIFICATION_RESIZED)
 			who_change.disabled = not has_tag
 			who_change.modulate.a = 1.0 if has_tag else 0.6
 
@@ -2125,7 +2146,7 @@ func _mount_one_line(c: Dictionary) -> void:
 	if fact_text != "":
 		fact = UiKit.lbl(fact_text, UiKit.BODY, UiKit.TEXT)
 		fact.name = "TagFact"
-	body.call("plan", [take.call("PlanPicker", true), take.call("PlanNote"), take.call("PlanKnownRow"), _calls_record("gameplan")])
+	body.call("plan", [take.call("PlanPicker", true), take.call("PlanNote"), _calls_record("gameplan")])
 	body.call("pep", [take.call("PepPicker", true), _calls_record("pep")])
 	body.call("tag", [fact, take.call("TagPicker", true), who_line, take.call("TagNote")])
 	# Play through is three jobs, one open at a time under a tab that says who has it.
@@ -2147,18 +2168,29 @@ func _mount_one_line(c: Dictionary) -> void:
 		through.append(job)
 	body.call("pt", through)
 	body.call("def", [take.call("DefenceBlock")])
-	# The talks share one tile (director's call via the coordinator, 2026-11-23): at
-	# half time the speech sits under the sit-down, so the phone break still fits
-	# without scrolling.
+	# The talks share one tile (director's call via the coordinator, 2026-11-23). At half time there are two,
+	# one open at a time under a tab that says how it stands.
 	var speech_block: Control = take.call("SpeechBlock")
-	body.call("sit", [take.call("SitBlock"), speech_block])
 	var titles := CALL_TITLES.duplicate()
-	if speech_block != null:
+	var talks := {}
+	var open_talk := ["sit"]
+	if speech_block == null:
+		body.call("sit", [take.call("SitBlock")])
+	else:
 		titles["sit"] = TALKS_TITLE
-		# Under one Talks heading, each talk keeps its own.
-		var sit_h: Node = (bodies["sit"] as Node).find_child("CallHeading", true, false) if bodies.has("sit") else null
-		if sit_h != null:
-			(sit_h as Control).visible = true
+		var talk_tabs := CallParts.TileGrid.new()
+		talk_tabs.name = "TalkTabs"
+		talk_tabs.size_flags_vertical = Control.SIZE_FILL
+		for t in [["TalkTab_sit", "sit", take.call("SitBlock")], ["TalkTab_speech", "speech", speech_block]]:
+			var tab: CallParts.Tile = CallParts.Tile.new().setup("sit", TALK_LABELS[t[1]], true, false)
+			tab.name = str(t[0])
+			talk_tabs.add_child(tab)
+			talks[str(t[1])] = [tab, t[2]]
+		body.call("sit", [talk_tabs, talks["sit"][1], speech_block])
+	# Talks opens on the one still to give: the speech once he has sat down with somebody.
+	var talk_next := func() -> void:
+		open_talk[0] = "speech" if not talks.is_empty() and not sim.talk_now(_my_side, "sit").is_empty() \
+				and sim.talk_now(_my_side, "speech").is_empty() else "sit"
 	if ((c["who_hook"] as Array)[0] as Callable).is_valid():
 		((c["who_hook"] as Array)[0] as Callable).call()
 
@@ -2197,9 +2229,19 @@ func _mount_one_line(c: Dictionary) -> void:
 					_names_named([id] if id != "" else []))
 			tab.paint(id != "", slot == str(open_job[0]))
 			(jobs[slot][1] as Control).visible = slot == str(open_job[0])
+		for talk in talks:
+			var tab: CallParts.Tile = talks[talk][0]
+			NameInk.set_line(tab.get_meta("answer") as RichTextLabel, _talk_answer(str(talk), calls, sim),
+					_names_named(_answer_ids("sit", calls, c)))
+			tab.paint(not sim.talk_now(_my_side, str(talk)).is_empty(), talk == str(open_talk[0]))
+			(talks[talk][1] as Control).visible = talk == str(open_talk[0])
 	for slot in jobs:
 		(jobs[slot][0] as Button).pressed.connect(func():
 			open_job[0] = slot
+			_break_refresh.call())
+	for talk in talks:
+		(talks[talk][0] as Button).pressed.connect(func():
+			open_talk[0] = talk
 			_break_refresh.call())
 	_break_refresh.call()
 
@@ -2222,26 +2264,29 @@ func _mount_one_line(c: Dictionary) -> void:
 		cols.name = "BreakColumns"
 		cols.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		v.add_child(cols)
-		page = UiKit.vbox(UiKit.GAP)
+		# A window with little height sets both sides a little tighter, so all six calls stand whole.
+		# A window is low for its text: at a larger size the same height holds less.
+		var gap := UiKit.GAP if UiKit.view_height(self) >= TALL_BREAK_H * UiKit.text_scale else UiKit.Space.CLOSE
+		page = UiKit.vbox(gap)
 		page.name = "BreakPage"
 		# Each side of the sheet scrolls by itself when larger text needs it, so the way on is always in
 		# view. The page's bar has its lane where the gap between the two sides is.
 		var page_sc := UiKit.scroll(page)
 		page_sc.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_RESERVE
 		cols.add_child(page_sc)
-		page_sc.size_flags_stretch_ratio = 0.9
+		page_sc.size_flags_stretch_ratio = BREAK_LEFT
 		# The open call's own side of the sheet, a hairline between it and the tiles.
 		var right := PanelContainer.new()
 		right.name = "BreakOpenCall"
 		right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		right.size_flags_stretch_ratio = 1.1
+		right.size_flags_stretch_ratio = BREAK_RIGHT
 		var hairline := UiKit.style(Color.TRANSPARENT, 0, 0, UiKit.LINE)
 		hairline.set_border_width_all(0)
 		hairline.border_width_left = 1
 		hairline.content_margin_left = UiKit.Space.WIDE
 		right.add_theme_stylebox_override("panel", hairline)
 		cols.add_child(right)
-		var open := UiKit.vbox(UiKit.GAP)
+		var open := UiKit.vbox(gap)
 		right.add_child(open)
 		pane_title = UiKit.sheet_title("")
 		pane_title.name = "CallPaneTitle"
@@ -2258,16 +2303,16 @@ func _mount_one_line(c: Dictionary) -> void:
 		pane.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		for key in order:
 			(bodies[key] as Control).size_flags_vertical = Control.SIZE_FILL
+			(bodies[key] as Control).add_theme_constant_override("separation", gap)
 		var sc := UiKit.scroll(pane)
 		sc.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_RESERVE
 		open.add_child(sc)
-		# Over the whole window the way on stands under the call that is open, so the quarter and all six
-		# calls have the sheet's full height beside it.
-		if not overlay.has_meta("docked"):
-			foot.visible = false
-			foot = UiKit.vbox(UiKit.Space.CLOSE)
-			foot.name = "BreakFoot"
-			open.add_child(foot)
+		# The way on stands under the call that is open, so the quarter and all six calls have the sheet's
+		# full height beside it.
+		foot.visible = false
+		foot = UiKit.vbox(UiKit.Space.CLOSE)
+		foot.name = "BreakFoot"
+		open.add_child(foot)
 	var did_link: Button = null
 	var facts: Control = take.call("QuarterFacts")
 	if q > 1:
@@ -2285,6 +2330,8 @@ func _mount_one_line(c: Dictionary) -> void:
 			var did_note: Node = take.call("CallsDidNote")
 			did_link = UiKit.text_action("What our calls did", UiKit.BODY)
 			did_link.name = "CallsDidOpen"
+			if wide:
+				did_link.custom_minimum_size.y = _head_h()
 			did_link.pressed.connect(func(): _open_break_sheet("did", "What our calls did", [did_note, did], store))
 	else:
 		# Before the bounce: the day, the side (its row is added by _show_coach_box while
@@ -2320,10 +2367,19 @@ func _mount_one_line(c: Dictionary) -> void:
 		_fit_break_facts(facts)
 	UiParts.foot(foot, null, [c["skip"], c["start"]], wide)
 	foot.get_child(-1).name = "BreakActions"
+	if wide and UiKit.view_width(self) < WHOLE_BREAK_W:
+		# Half a small window is about as wide as the two ways on: they share it, as on a phone.
+		for way: Button in [c["skip"], c["start"]]:
+			way.custom_minimum_size.x = 0.0
+			way.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	if not wide:
 		for key in order:
 			var k := str(key)
-			(tile_of[key] as Button).pressed.connect(func(): _open_break_sheet(k, str(titles[k]), [bodies[k]], store))
+			(tile_of[key] as Button).pressed.connect(func():
+				if k == "sit":
+					talk_next.call()
+					_break_refresh.call()
+				_open_break_sheet(k, str(titles[k]), [bodies[k]], store))
 	else:
 		# A PC: the chosen call sits open beside the tiles, its tile lifted.
 		var select := func(key: String) -> void:
@@ -2333,6 +2389,8 @@ func _mount_one_line(c: Dictionary) -> void:
 			for k in order:
 				(bodies[k] as Control).visible = str(k) == key
 			board.visible = key == "plan"
+			if key == "sit":
+				talk_next.call()
 			_break_refresh.call()
 		for key in order:
 			var k := str(key)
@@ -2345,6 +2403,20 @@ func _mount_one_line(c: Dictionary) -> void:
 			select.call(str(order[0]))
 	v.add_child(store)
 	overlay.set_meta("one_line", true)
+
+
+## The size the two clubs' names take on a PC's band before the bounce, each between its guernsey and its
+## points: the largest at which the left half of the sheet holds both, 0 when it holds neither.
+func _band_name_size(home: String, away: String) -> int:
+	var half := (minf(UiKit.view_width(self) - 24.0, BREAK_MAX.x) - 2.0 * UiKit.Space.COLUMN) * BREAK_LEFT / (BREAK_LEFT + BREAK_RIGHT)
+	var room := half - UiKit.Space.WIDE - 2.0 * (UiKit.Space.PAD + BAND_KIT + ScoreBug.Tally.width_of("0", UiKit.RATING)) - 5.0 * UiKit.Space.ROOM
+	for fs: int in [UiKit.TITLE, UiKit.HEADING]:
+		var need := 0.0
+		for code in [home, away]:
+			need += ceilf(UiKit.DISPLAY.get_string_size(GameDB.club_short(code), HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.px(fs)).x)
+		if need <= room:
+			return fs
+	return 0
 
 
 ## A PC sheet over the oval has the oval's height, not the window's: it keeps less of it for its
@@ -2364,9 +2436,9 @@ func _board_in_view(wide: bool) -> bool:
 
 
 ## The break's head. Before the bounce it is the day on both clubs' colours: who plays, where, and the
-## forecast with the odds it turns at a break (row 160, director 2026-11-12: "Yes, at a break"). At
-## a break it is the scoreboard as one low row, where the sheet covers the real one; with that in view
-## there is no band.
+## forecast with the odds it turns at a break (row 160, director 2026-11-12: "Yes, at a break"); a PC's covers
+## the scoreboard then, so it carries the score. At a break it is the scoreboard as one low row, where the
+## sheet covers the real one; with that in view there is no band.
 func _break_band(sim: MatchSim, q: int, wide: bool) -> Control:
 	if q > 1 and _board_in_view(wide):
 		return null
@@ -2388,35 +2460,40 @@ func _break_band(sim: MatchSim, q: int, wide: bool) -> Control:
 		label = GatherRound.NAME
 	var parts := [label, "%s v %s" % [GameDB.club_short(home), GameDB.club_short(away)], GameDB.ground_shown(_venue())]
 	content.add_child(title)
-	# On a PC nothing over the sheet names the two sides, so the band does, their guernseys at its ends.
+	# On a PC nothing over the sheet names the two sides, so the band does, their guernseys at its ends and
+	# their points in its middle, on the scoreboard's own plates. Where a small window's half has no room
+	# for the names there, they stand in the line under it, as on a phone.
 	if wide:
-		parts.remove_at(1)
+		var fs := _band_name_size(home, away)
+		if fs > 0:
+			parts.remove_at(1)
 		var clubs := UiKit.hbox(UiKit.Space.ROOM)
 		clubs.name = "BreakClubs"
 		for side in [0, 1]:
 			var code: String = [home, away][side]
-			var nm := UiKit.heading(GameDB.club_short(code), UiKit.TITLE)
+			var nm := UiKit.heading(GameDB.club_short(code) if fs > 0 else "", maxi(fs, UiKit.HEADING))
 			nm.autowrap_mode = TextServer.AUTOWRAP_OFF
 			nm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			nm.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			nm.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT if side == 1 else HORIZONTAL_ALIGNMENT_LEFT
 			ClubDuel.on_colour(nm)
-			var kit := UiKit.club_marker(code, 48.0)
+			var kit := UiKit.club_marker(code, BAND_KIT)
 			kit.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-			clubs.add_child(kit if side == 0 else nm)
-			clubs.add_child(nm if side == 0 else kit)
+			var points := ScoreBug.Tally.new().setup(UiKit.RATING)
+			points.name = "BreakPoints_%d" % side
+			points.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			points.show_points(int(_res.get("goals", [0, 0])[side]) * 6 + int(_res.get("behinds", [0, 0])[side]), false)
+			for part: Control in ([kit, nm, points] if side == 0 else [points, nm, kit]):
+				clubs.add_child(part)
 		content.add_child(clubs)
-	# Never cut short (row 168): the line may wrap, but only between its parts, so no name is
-	# split (each part's own spaces don't break).
-	for i in parts.size():
-		parts[i] = str(parts[i]).replace(" ", "\u00A0")
-	var where := UiKit.lbl("  ·  ".join(parts), UiKit.BODY, UiKit.TEXT, true)
+	# Never cut short (row 168): the line may wrap, but only between its parts, so no name is split.
+	var where := ScoreBug.FactLines.new().setup(PackedStringArray(parts), UiKit.BODY, UiKit.TEXT, true)
 	where.name = "BreakWhere"
 	ClubDuel.on_colour(where)
 	content.add_child(where)
 	var fc := _forecast_line(sim)
 	if fc != "":
-		var fcl := UiKit.lbl(fc, UiKit.BODY, UiKit.TEXT)
+		var fcl := ScoreBug.FactLines.new().setup(fc.split(ScoreBug.FactLines.SPLIT), UiKit.BODY, UiKit.TEXT)
 		fcl.name = "BreakForecast"
 		ClubDuel.on_colour(fcl)
 		content.add_child(fcl)
@@ -2433,7 +2510,7 @@ func _quarter_head(q: int, best: Control, stats: Button, store: Node) -> Control
 	head.name = "QuarterHead"
 	head.add_theme_constant_override("h_separation", UiKit.Space.TIGHT)
 	head.add_theme_constant_override("v_separation", 0)
-	var least := 36.0 if _pc_break else 48.0
+	var least := _head_h()
 	var played := UiKit.sheet_title(str(QUARTER_NAMES.get(q, "Last quarter")))
 	played.name = "QuarterHeading"
 	played.autowrap_mode = TextServer.AUTOWRAP_OFF
@@ -2445,6 +2522,10 @@ func _quarter_head(q: int, best: Control, stats: Button, store: Node) -> Control
 	var ways := UiKit.hbox(UiKit.Space.TIGHT)
 	ways.name = "QuarterLinks"
 	head.add_child(ways)
+	# On a line of its own its first words start under the quarter's name, their button's margin outside it.
+	head.sort_children.connect(func() -> void:
+		if ways.position.y > 0.0:
+			ways.position.x = -float(UiKit.GAP))
 	if best != null:
 		var open_best := UiKit.text_action("Best so far", UiKit.BODY)
 		open_best.name = "BestSoFarOpen"
@@ -2456,6 +2537,12 @@ func _quarter_head(q: int, best: Control, stats: Button, store: Node) -> Control
 		stats.custom_minimum_size.y = least
 		ways.add_child(stats)
 	return head
+
+
+## How tall a heading is with a way to more beside it: thumb-high on a phone, lower for a PC's mouse and
+## lowest in a window with little height.
+func _head_h() -> float:
+	return 48.0 if not _pc_break else (36.0 if UiKit.view_height(self) >= TALL_BREAK_H else 32.0)
 
 
 ## Whether the break draws the quarter's figures as bars: a phone's always does; a low PC window has
@@ -2472,15 +2559,12 @@ func _quarter_duels(q: int) -> Control:
 	var res := MatchStatsView.scoped(_res, str(q))
 	var team: Array = res.get("team", [{}, {}])
 	var inks := UiKit.club_ink_pair(str(_res["home"]), str(_res["away"]))
-	var clubs := UiKit.hbox(UiKit.GAP)
+	var clubs := []
 	for side in [0, 1]:
 		var n := UiKit.line(GameDB.club_short(str(_res["home"] if side == 0 else _res["away"])), UiKit.SECONDARY,
 				UiKit.club_name_colour(inks[side]), true)
 		n.name = "QuarterClub_%d" % side
-		n.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		n.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT if side == 1 else HORIZONTAL_ALIGNMENT_LEFT
-		clubs.add_child(n)
-	v.add_child(clubs)
+		clubs.append(n)
 	var kicked := PackedStringArray()
 	var points: Array[int] = []
 	for side in [0, 1]:
@@ -2488,7 +2572,9 @@ func _quarter_duels(q: int) -> Control:
 		var b := int(float((team[side] as Dictionary).get("behinds", 0.0)))
 		kicked.append("%d.%d" % [g, b])
 		points.append(g * 6 + b)
-	v.add_child(MatchStatsView.duel("QuarterScore", "Kicked", kicked[0], kicked[1], points[0], points[1], inks))
+	var first := MatchStatsView.duel("QuarterScore", "Kicked", kicked[0], kicked[1], points[0], points[1], inks)
+	MatchStatsView.name_ends(first, clubs[0], clubs[1])
+	v.add_child(first)
 	for row in MatchNotes.key_stats(res, 0):
 		if str(row[0]) != "Disposals":
 			v.add_child(MatchStatsView.duel("Quarter" + str(row[0]).replace(" ", ""), str(row[0]),
@@ -2582,26 +2668,36 @@ func _call_answer(key: String, calls: Dictionary, c: Dictionary) -> String:
 		"def":
 			return MatchNotes.defence_answer(str(calls["defence"]))
 		"pt":
-			# Each man with where he is played through.
+			# Each man with where he is played through: his surname, or his initial too when two share it.
+			var set_jobs := MatchNotes.FOCUS_ORDER.filter(func(slot): return str(calls[slot]) != "")
+			var last := set_jobs.map(func(slot): return _surname(GameDB.player_display_name_by_id(str(calls[slot]), "our player")))
 			var who_through := PackedStringArray()
-			for slot in MatchNotes.FOCUS_ORDER:
-				if str(calls[slot]) != "":
-					who_through.append("%s %s" % [named.call(str(calls[slot]), "our player"), str(JOB_WORDS[slot])])
+			for i in set_jobs.size():
+				who_through.append("%s %s" % [last[i] if last.count(last[i]) == 1
+						else named.call(str(calls[set_jobs[i]]), "our player"), str(JOB_WORDS[set_jobs[i]])])
 			return ", ".join(who_through) if not who_through.is_empty() else "No one"
 		"sit":
-			var st := sim.talk_now(_my_side, "sit")
-			var sat := "Nobody yet"
-			if not st.is_empty():
-				sat = "%s: %s" % [named.call(str(st["id"]), "our player"), str(TALK_WORDS[str(st["band"])])]
-			elif str(calls.get("sit_id", "")) != "":
-				sat = "%s, dice not rolled" % named.call(str(calls["sit_id"]), "our player")
+			var sat := _talk_answer("sit", calls, sim)
 			if sim.current_quarter != 3:
 				return sat
 			# Half time: the speech shares the row.
 			var sp := sim.talk_now(_my_side, "speech")
-			var spoke := "speech %s" % str(TALK_WORDS[str(sp["band"])]) if not sp.is_empty() else "no speech yet"
-			return "%s; %s" % [sat, spoke]
+			return "%s; %s" % [sat, "speech %s" % str(TALK_WORDS[str(sp["band"])]) if not sp.is_empty() else "no speech yet"]
 	return ""
+
+
+## How a talk ("sit", "speech") stands at this break, as its tab says it: who he sat down with and what came of
+## it, or what the speech did.
+func _talk_answer(talk: String, calls: Dictionary, sim: MatchSim) -> String:
+	var t := sim.talk_now(_my_side, talk)
+	var came := str(TALK_WORDS[str(t["band"])]) if not t.is_empty() else ""
+	if talk == "speech":
+		return "Not given yet" if came == "" else came.left(1).to_upper() + came.substr(1)
+	var id := str(t.get("id", calls.get("sit_id", "")))
+	if id == "":
+		return "Nobody yet"
+	var who := _initial_name(GameDB.player_display_name_by_id(id, "our player"))
+	return "%s, dice not rolled" % who if came == "" else "%s: %s" % [who, came]
 
 
 ## A talk's outcome as a row says it (BreakTalks bands).
@@ -2640,7 +2736,7 @@ func _sit_block(sim: MatchSim, calls: Dictionary) -> Control:
 					BreakTalks.gate_texts("sit", sim.talk_edge(_my_side, "sit", id), who), _names())
 		go.text = "Sit down with %s" % who if id != "" else "Pick a player first"
 		go.disabled = id == "" or not sim.can_sit_down(_my_side)
-	var pick := _player_choice("SitPicker", "Nobody", mine, _in_the_game(mine, 4), calls, "sit_id",
+	var pick := _player_choice("SitPicker", "Nobody", mine, _in_the_game(mine, _men_on_show()), calls, "sit_id",
 			"Sit down with", sync)
 	var block := _call_block("Sit down with a player", pick)
 	block.name = "SitBlock"
@@ -2695,7 +2791,6 @@ func _speech_block(sim: MatchSim) -> Control:
 	var e := sim.talk_edge(_my_side, "speech")
 	var block := UiKit.vbox(UiKit.GAP)
 	block.name = "SpeechBlock"
-	block.add_child(UiKit.rule())
 	block.add_child(_call_heading("Half-time speech"))
 	var ask := UiKit.lbl("The whole group, once, at half time. Two dice say how it lands.", UiKit.BODY, UiKit.TEXT)
 	ask.name = "SpeechQuestion"
@@ -2768,25 +2863,26 @@ func _answer_ids(key: String, calls: Dictionary, c: Dictionary) -> Array:
 	return ids.filter(func(i): return str(i) != "")
 
 
-## `_names()` with the surname of each of these players pinned to his own club:
-## a surname both clubs carry is left plain by the index (a guess could be
+## `_names()` with the surname of each of these players, and his name cut to its initial, pinned to his own
+## club: a surname both clubs carry is left plain by the index (a guess could be
 ## wrong), but a line that says which player it means can say whose he is. Two
-## of them sharing one surname across the clubs stay plain.
+## of them sharing one across the clubs stay plain.
 func _names_named(ids: Array) -> Dictionary:
 	var out := _names().duplicate()
 	var seen := {}
 	var clash := {}
 	for id in ids:
 		var code := _club_code_of(str(id))
-		var sur := _surname(GameDB.player_display_name_by_id(str(id), ""))
-		if code == "" or sur == "":
+		var full := GameDB.player_display_name_by_id(str(id), "")
+		if code == "" or full == "":
 			continue
-		if seen.has(sur) and str(seen[sur]) != code:
-			clash[sur] = true
-		seen[sur] = code
-	for sur in seen:
-		if not clash.has(sur):
-			out[sur] = seen[sur]
+		for said in [_surname(full), _initial_name(full)]:
+			if seen.has(said) and str(seen[said]) != code:
+				clash[said] = true
+			seen[said] = code
+	for said in seen:
+		if not clash.has(said):
+			out[said] = seen[said]
 	return out
 
 
@@ -2832,8 +2928,9 @@ func _busiest_mid(sim: MatchSim) -> Dictionary:
 ## at the thumb's end, so opening a call and closing it never shifts the screen; on a PC it is as
 ## tall as what it holds.
 func _open_break_sheet(node_name: String, title: String, parts: Array, home: Node) -> void:
-	# The two sides' best stand beside each other on a PC, so theirs is the wide one.
-	var box := UiKit.modal_box(_over, 900.0 if node_name == "best" and _pc_break else 640.0, 0.0, _wash(), false, not _pc_break)
+	# The two sides' best, and the men who could tag, stand beside each other on a PC, so theirs are the wide ones.
+	var broad := _pc_break and ["best", "who"].has(node_name)
+	var box := UiKit.modal_box(_over, 900.0 if broad else 640.0, 0.0, _wash(), false, not _pc_break)
 	var ov: Control = box["overlay"]
 	ov.name = "CallSheet_" + node_name
 	_over_break(ov)
@@ -3033,7 +3130,7 @@ func _calls_record(kind: String) -> Control:
 	if hist.is_empty():
 		return null
 	var inks := UiKit.club_ink_pair(str(_res["home"]), str(_res["away"]))
-	var v := UiKit.vbox(UiKit.Space.CLOSE)
+	var v := UiKit.vbox(UiKit.Space.THIN)
 	v.name = "CallsRecord_" + kind
 	v.add_child(UiKit.spacer(UiKit.Space.TIGHT))
 	v.add_child(UiKit.subhead("Calls so far"))
@@ -3085,87 +3182,21 @@ func _opp_last_plan() -> String:
 	return str(((hist[hist.size() - 1]["plans"] as Array)[1 - _my_side] as Dictionary).get("gameplan", "balanced"))
 
 
-## "What our calls did" for quarter `q` (0 = the whole match): what each cause was
-## worth in expected points, the moments and how they came off, and the tag.
-func _calls_view(q: int) -> Control:
-	var v := UiKit.vbox(UiKit.Space.THIN)
-	v.name = "CallsReadout"
-	var snaps: Array = _res.get("quarter_teams", [])
-	var now: Array = _res.get("impact", [{}, {}])
-	var before: Array = [{}, {}]
-	if q > 0 and snaps.size() >= q:
-		now = (snaps[q - 1] as Dictionary).get("impact", now)
-		if q >= 2:
-			before = (snaps[q - 2] as Dictionary).get("impact", [{}, {}])
-	v.add_child(UiKit.section("What our calls did" + (" in Q%d" % q if q > 0 else "")))
-	var lines := CoachReport.impact_lines(now, before, _my_side, 0.3)
-	if not lines.is_empty():
-		var wnote := UiKit.lbl(MatchNotes.CALLS_WORTH_NOTE, UiKit.SECONDARY, UiKit.TEXT)
-		wnote.name = "CallsWorthNote"
-		v.add_child(wnote)
-	# Each cause beside what it was worth (director, 2026-10-14: a figure at the far
-	# end of the row "divorces the number from the source"): the bar joins them.
-	if not lines.is_empty():
-		var rows := []
-		for l in lines.slice(0, 5):
-			rows.append([str(l["label"]), float(l["pts"]), "%+.1f pts" % float(l["pts"])])
-		var worth := _worth_grid(rows)
-		worth.name = "CallsWorth"
-		v.add_child(worth)
-	# The calls, a quarter at a time.
-	var moments: Array = _res.get("moments", [])
-	var last_q := -1
-	for m in moments:
-		if q > 0 and int(m.get("q", 0)) != q:
-			continue
-		var mq := int(m["q"])
-		if q == 0 and mq != last_q:
-			last_q = mq
-			_part(v, "Q%d" % mq if mq <= 4 else "Extra time", true, "CallsQuarter_%d" % mq)
-		var clock := _clock_text(mq, int(m["min"]))
-		if q == 0:
-			clock = clock.substr(clock.find(" ") + 1) if clock.contains(" ") else clock
-		var l2 := _say("%s  %s: %s. %s" % [clock,
-				str(m.get("title", "")), str(m.get("choice_label", "")), str(m.get("outcome", ""))],
-				UiKit.BODY, UiKit.EMPH if int(m.get("points", 0)) >= 6 else UiKit.TEXT)
-		v.add_child(_point(l2))
-	var tag_line := _tag_line(q)
-	if tag_line != "":
-		v.add_child(_point(_say(tag_line, UiKit.BODY, UiKit.TEXT)))
-	if lines.is_empty() and v.get_child_count() == 1:
-		v.add_child(UiKit.lbl("An even quarter. None of our calls shifted the margin by a point.", UiKit.BODY, UiKit.TEXT))
-	return v
-
-
-## How your tag went in quarter q (or the match): the tagged player's line.
-func _tag_line(q: int) -> String:
-	var hist: Array = _res.get("tactics_history", [])
-	var snaps: Array = _res.get("quarter_teams", [])
+## How our tag went over the match: the man we tagged (the last, if there were two) and his numbers; "" when we
+## tagged nobody.
+func _tag_line() -> String:
 	var tag_id := ""
-	for h in hist:
-		if q > 0 and int(h.get("quarter", 0)) != q:
-			continue
+	for h in _res.get("tactics_history", []):
 		var t := str(((h["plans"] as Array)[_my_side] as Dictionary).get("tag_id", ""))
 		if t != "":
 			tag_id = t
 	if tag_id == "":
 		return ""
-	var d := 0.0
-	var g := 0.0
-	if q > 0 and snaps.size() >= q:
-		var now: Dictionary = ((snaps[q - 1] as Dictionary)["players"] as Dictionary).get(tag_id, {})
-		var was: Dictionary = {}
-		if q >= 2:
-			was = ((snaps[q - 2] as Dictionary)["players"] as Dictionary).get(tag_id, {})
-		d = float(now.get("disposals", 0.0)) - float(was.get("disposals", 0.0))
-		g = float(now.get("goals", 0.0)) - float(was.get("goals", 0.0))
-	else:
-		var st: Dictionary = (_res.get("players", {}) as Dictionary).get(tag_id, {})
-		d = float(st.get("disposals", 0.0))
-		g = float(st.get("goals", 0.0))
+	var st: Dictionary = (_res.get("players", {}) as Dictionary).get(tag_id, {})
+	var d := int(st.get("disposals", 0.0))
+	var g := int(st.get("goals", 0.0))
 	return "Our tag on %s: %d disposal%s, %d goal%s." % [
-			GameDB.player_display_name_by_id(tag_id, "their player"), int(d), "" if int(d) == 1 else "s",
-			int(g), "" if int(g) == 1 else "s"]
+			GameDB.player_display_name_by_id(tag_id, "their player"), d, "" if d == 1 else "s", g, "" if g == 1 else "s"]
 
 
 ## Legs in words: how both midfields are going, and who is running on empty.
@@ -3181,7 +3212,7 @@ func _legs_view() -> Control:
 	h.add_child(v)
 	v.add_child(UiKit.lbl(MatchNotes.legs_line(_group_energy(_my_side), _group_energy(1 - _my_side),
 			_opp_legs_reason()), UiKit.SECONDARY, UiKit.TEXT))
-	var cooked := MatchNotes.cooked(GameState.pending_sim.legs(_my_side))
+	var cooked := MatchNotes.cooked(GameState.pending_sim.legs(_my_side)).map(func(n): return _initial_name(str(n)))
 	if not cooked.is_empty():
 		v.add_child(_say("Running on empty: %s." % ", ".join(cooked), UiKit.SECONDARY, UiKit.TEXT))
 	return h
@@ -3418,6 +3449,16 @@ func _call_block(label: String, control: Control) -> Control:
 	return v
 
 
+## A call whose options are cards (_option_cards): its heading, what the cards' two columns are, the cards.
+func _cards_block(label: String, cards: Control) -> Control:
+	var v := _call_block(label, cards)
+	var heads := CallParts.stake_heads()
+	if heads != null:
+		v.add_child(heads)
+		v.move_child(heads, cards.get_index())
+	return v
+
+
 ## One tap picks one (UiKit.choice_grid); the key lands in calls[field]
 ## and on_change(key) runs.
 func _choice_grid(node_name: String, options: Array, calls: Dictionary, field: String, columns: int,
@@ -3473,7 +3514,7 @@ func _player_choice(node_name: String, none_label: String, roster: Array, first:
 			var shown := [["", none_label]]
 			for r in men:
 				shown.append([str(r["id"]), _card_text(r, detail)])
-			grid = _choice_grid(node_name + "Grid", shown, calls, field, 1, on_change)
+			grid = _choice_grid(node_name + "Grid", shown, calls, field, 2 if _pc_break else 1, on_change)
 		else:
 			grid = _men_grid(node_name + "Grid", none_label, men, calls, field, on_change, line)
 		box.add_child(grid)
@@ -3499,7 +3540,7 @@ func _player_choice(node_name: String, none_label: String, roster: Array, first:
 			grid.add_child(other)
 		if card.is_valid():
 			# Cards set their own facts (_dress_tagger_card): one man to a
-			# row, the column's full width, so his facts never wrap a word to a
+			# row on a phone and two in a PC's wide sheet, so his facts never wrap a word to a
 			# line (A2); "Other player..." last.
 			for gb in grid.get_children().duplicate():
 				if gb is Button and gb != other:
@@ -3588,9 +3629,11 @@ func _touch_forms(r: Dictionary, usual: int) -> PackedStringArray:
 
 ## A call whose options each carry what they gain and what they cost: a card to a row, the whole
 ## card the tap. `options` is [[key, words], ...] and `sides` gives a key's [gain, cost]. The picked card's
-## two sides are named `note`, the others' `note`_<key>; `cols` names the gain's column and the cost's.
+## two sides are named `note`, the others' `note`_<key>; `cols` names the gain's column and the cost's. What
+## each column is stands once over the cards (_cards_block). `drawn` has the words a key's card draws in place
+## of its own two sides, where the cards over it have just said them; its "plain" meta keeps its own.
 func _option_cards(node_name: String, options: Array, calls: Dictionary, field: String, sides: Callable,
-		note: String, cols: Array, on_change: Callable = Callable()) -> GridContainer:
+		note: String, cols: Array, on_change: Callable = Callable(), drawn := {}) -> GridContainer:
 	var grid := GridContainer.new()
 	grid.name = node_name
 	grid.columns = 1
@@ -3599,7 +3642,10 @@ func _option_cards(node_name: String, options: Array, calls: Dictionary, field: 
 	var cards := {}
 	for o in options:
 		var key := str(o[0])
-		var two := CallParts.stakes("%s_%s" % [note, key], cols, sides.call(key), _names())
+		var gc: Array = sides.call(key)
+		var two := CallParts.stakes("%s_%s" % [note, key], cols, drawn.get(key, gc), _names(), true,
+				UiKit.SECONDARY, false)
+		two.set_meta("plain", "%s\n%s" % [GateOdds.gain(str(gc[0])), GateOdds.cost(str(gc[1]))])
 		var b := CallParts.option(str(o[1]), two)
 		b.name = "%s_%s" % [node_name, key]
 		cards[key] = [b, two]
@@ -3632,7 +3678,7 @@ func _card_text(r: Dictionary, detail: Callable) -> String:
 ## A "Who tags" card (director, 2026-10-13: it must read at a glance): your club's colour down its left
 ## edge, his number, his name in bold with where he plays under it, then his Pressure and his legs along one
 ## line, and what sending him does: their man's touches with him on (row 120) and what he gives up of his own
-## game. One man to a row, the column's full width (A2). The button is the card's face and its tap, under
+## game. One man to a row on a phone, the column's full width (A2). The button is the card's face and its tap, under
 ## the words, which are kept in its "card_text" meta for the tests.
 func _dress_tagger_card(b: Button, who: Dictionary, c: Dictionary, is_pick: bool) -> void:
 	var who_name := _short_name(who)
@@ -3658,7 +3704,8 @@ func _dress_tagger_card(b: Button, who: Dictionary, c: Dictionary, is_pick: bool
 	wrap.add_child(pad)
 	var row := UiKit.hbox(UiKit.Space.CLOSE)
 	pad.add_child(row)
-	var ink: Color = UiKit.club_ink_pair(str(_res["home"]), str(_res["away"]))[_my_side]
+	# Readable on the chosen card, the lightest of them, so it is on the others.
+	var ink := UiKit.readable_ink(UiKit.club_ink_pair(str(_res["home"]), str(_res["away"]))[_my_side], UiKit.SURFACE)
 	var rule := ColorRect.new()
 	rule.name = "ClubRule"
 	rule.color = ink
@@ -3686,7 +3733,7 @@ func _dress_tagger_card(b: Button, who: Dictionary, c: Dictionary, is_pick: bool
 	nm.name = "CardName"
 	head.add_child(nm)
 	if is_pick:
-		var pick := UiKit.line("Assistant's pick", UiKit.SECONDARY, UiKit.label_ink(), true)
+		var pick := UiKit.line("Assistant's pick", UiKit.SECONDARY, UiKit.label_ink(UiKit.SURFACE), true)
 		pick.name = "CardPick"
 		pick.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		head.add_child(pick)
@@ -3785,7 +3832,9 @@ func _short_name(r: Dictionary) -> String:
 func _player_sheet(title: String, roster: Array, current: String, detail: Callable, on_pick: Callable,
 		line: Callable = Callable()) -> void:
 	_close_sheet()
-	var box := UiKit.modal_box(_over, 480.0, 0.0, _wash())
+	# A PC's sheet shows a whole side at once: two columns, or three in a window too low for eleven rows.
+	var across := 1 if not _pc_break else (2 if UiKit.view_height(self) / UiKit.text_scale >= 540.5 else 3)
+	var box := UiKit.modal_box(_over, [480.0, 780.0, 936.0][across - 1], 0.0, _wash())
 	var overlay: Control = box["overlay"]
 	overlay.name = "PlayerSheet"
 	_sheet_overlay = overlay
@@ -3794,6 +3843,13 @@ func _player_sheet(title: String, roster: Array, current: String, detail: Callab
 		_dock(overlay)
 	var v: VBoxContainer = box["body"]
 	v.add_child(UiKit.sheet_title(title))
+	var list := GridContainer.new()
+	list.name = "PlayerSheetList"
+	list.columns = across
+	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	list.add_theme_constant_override("h_separation", UiKit.GAP)
+	list.add_theme_constant_override("v_separation", UiKit.GAP if across == 1 else UiKit.Space.TIGHT)
+	v.add_child(list)
 	var ordered := roster.duplicate()
 	ordered.sort_custom(func(a, b): return int(a.get("num", 0)) < int(b.get("num", 0)))
 	for r in ordered:
@@ -3801,11 +3857,13 @@ func _player_sheet(title: String, roster: Array, current: String, detail: Callab
 		var b := _man_card("Sheet_" + id, r, line.call(r) if line.is_valid() else _game_forms(r))
 		if detail.is_valid():
 			b.under(UiKit.lbl(str(detail.call(r, true)), UiKit.SECONDARY, UiKit.TEXT))
+		if across > 1:
+			b.least = 44.0
 		CallParts.paint_option(b, id == current)
 		b.pressed.connect(func():
 			_close_sheet()
 			on_pick.call(id))
-		v.add_child(b)
+		list.add_child(b)
 	var close := UiKit.btn("Close", UiKit.NAME)
 	close.custom_minimum_size = Vector2(0, 44)
 	close.pressed.connect(_close_sheet)
@@ -3852,6 +3910,12 @@ func _in_the_game(roster: Array, n: int) -> Array:
 			return x > y
 		return int(a["overall"]) > int(b["overall"]))
 	return out.slice(0, n)
+
+
+## How many men a call shows before "Other player…": four, so the grid's rows are full with "No tag" first and the
+## button to the rest last; six where a PC's page has the height for a row more.
+func _men_on_show() -> int:
+	return 6 if _pc_break and UiKit.view_height(self) / UiKit.text_scale >= 640.0 else 4
 
 
 ## Their midfielders only, by where each plays now (the roster copy carries
@@ -3946,7 +4010,8 @@ func _best_so_far() -> Control:
 		var rows := UiKit.vbox(UiKit.Space.TIGHT)
 		rows.name = "BestSideBox_%d" % side
 		for p in best[side]:
-			rows.add_child(_best_row(p, side, inks[side], UiKit.TEXT, str(p["line"]),
+			rows.add_child(_best_row(p, side, inks[side], UiKit.TEXT,
+					ScoreBug.FactLines.new().setup(str(p["line"]).split(", "), UiKit.SECONDARY, UiKit.TEXT, false, ", "),
 					UiKit.plate(MatchNotes.rating_text(float(p["rating"])), "Rating"), float(p["rating"]) / top))
 		club.add_child(rows)
 		clubs.add_child(club)
@@ -3959,25 +4024,21 @@ func _best_so_far() -> Control:
 	return box
 
 
-## A part of the page with a line to each point, or nothing when there are none. `opened` when a heading of the
-## same section stands over it. Returns whether the section is open now.
-func _glance_section(v: VBoxContainer, title: String, node_name: String, lines: Array, opened: bool) -> bool:
+## A part of a full-time page with a line to each point, or nothing when there are none.
+func _glance_section(page: Container, title: String, node_name: String, lines: Array) -> void:
 	if lines.is_empty():
-		return opened
-	_part(v, title, opened)
+		return
 	var box := UiKit.vbox(UiKit.Space.TIGHT)
 	box.name = node_name
 	for t in lines:
 		box.add_child(_point(_say(str(t), UiKit.BODY, UiKit.TEXT)))
-	v.add_child(box)
-	return true
+	_page_part(page, title).add_child(box)
 
 
-## A part of the page naming players, each with his line under his name, or nothing when there are none.
-func _glance_people(v: VBoxContainer, title: String, node_name: String, people: Array, opened: bool) -> void:
+## A part of a full-time page naming players, each with his line under his name, or nothing when there are none.
+func _glance_people(page: Container, title: String, node_name: String, people: Array) -> void:
 	if people.is_empty():
 		return
-	_part(v, title, opened)
 	var box := UiKit.vbox(UiKit.Space.CLOSE)
 	box.name = node_name
 	for p in people:
@@ -3985,7 +4046,7 @@ func _glance_people(v: VBoxContainer, title: String, node_name: String, people: 
 		row.add_child(_say(str(p["name"]), UiKit.BODY, UiKit.TEXT, true))
 		row.add_child(_say(str(p["line"]), UiKit.SECONDARY, UiKit.TEXT))
 		box.add_child(UiParts.point(row))
-	v.add_child(box)
+	_page_part(page, title).add_child(box)
 
 
 ## Closes the report sheet.
@@ -4413,6 +4474,7 @@ func _goal_row(ev: Dictionary, stamp: String) -> Control:
 	var row := UiKit.hbox(UiKit.Space.THIN)
 	row.name = "GoalRow"
 	row.set_meta("feed_kind", "goal")
+	row.set_meta("club", code)
 	var face := UiKit.style(UiKit.PANEL_ALT, 0, 4)
 	face.set_border_width_all(0)
 	row.draw.connect(func() -> void: row.draw_style_box(face, Rect2(Vector2.ZERO, row.size)))
@@ -4421,12 +4483,12 @@ func _goal_row(ev: Dictionary, stamp: String) -> Control:
 	var edge := ColorRect.new()
 	edge.name = "GoalEdge"
 	edge.color = ink
-	edge.custom_minimum_size = Vector2(4, 0)
+	edge.custom_minimum_size = Vector2(GOAL_EDGE_W, 0)
 	row.add_child(edge)
 	# Its clock in the feed's own column, so its words start where every line's do.
 	var at := UiKit.line(stamp, UiKit.SECONDARY, UiKit.MUTED)
 	at.name = "Stamp"
-	at.custom_minimum_size.x = UiKit.px(FEED_STAMP_W) - edge.custom_minimum_size.x - 2.0 * UiKit.Space.THIN
+	at.custom_minimum_size.x = _feed_stamp_w() - GOAL_EDGE_W - 2.0 * UiKit.Space.THIN
 	row.add_child(at)
 	var who := str(ev.get("name", ""))
 	var one_line := _stacked and UiKit.text_scale <= 1.15
@@ -4609,6 +4671,13 @@ func _stamp(ev: Dictionary) -> String:
 	return _clock_text(int(ev.get("q", 1)), int(ev.get("min", 0)))
 
 
+## How wide the feed's clock column is, its words' start: a goal's bar, then the widest clock there is at the
+## text size now, and the air before the words.
+func _feed_stamp_w() -> float:
+	return GOAL_EDGE_W + UiKit.Space.THIN + UiKit.Space.CLOSE + ceilf(UiKit.FONT.get_string_size("Q4 30'",
+			HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.px(UiKit.SECONDARY)).x)
+
+
 ## Adds an event's feed line: a goal row, a break line or a play line with its clock.
 func _feed_add(ev: Dictionary) -> void:
 	var kind := str(ev.get("kind", ""))
@@ -4629,7 +4698,8 @@ func _feed_add(ev: Dictionary) -> void:
 
 
 ## The players of both clubs in this match, by name, so a name in a sentence can
-## wear his club's colour (NameInk). Built from the squads, never from the text.
+## wear his club's colour (NameInk). Built from the squads, never from the text. A name cut to its
+## initial ("T. Taranto") is his as well, unless two of them share it.
 func _names() -> Dictionary:
 	if not _name_index.is_empty():
 		return _name_index
@@ -4646,6 +4716,21 @@ func _names() -> Dictionary:
 			lists.append(roster[side])
 			codes.append(str(_res["home"]) if side == 0 else str(_res["away"]))
 	_name_index = NameInk.from_squads(lists, codes)
+	var short := {}
+	for i in lists.size():
+		for p in lists[i]:
+			var id := str(p.get("id", ""))
+			var said := _initial_name(GameDB.player_display_name(p))
+			if not short.has(said):
+				short[said] = [str(codes[i]), id]
+			elif str(short[said][0]) != str(codes[i]):
+				short[said] = ["", ""]
+			elif str(short[said][1]) != id:
+				short[said][1] = ""
+	for said in short:
+		if str(short[said][0]) != "" and not _name_index.has(said):
+			_name_index[said] = short[said][0]
+			_name_index["#" + str(said)] = short[said][1]
 	return _name_index
 
 
@@ -4676,12 +4761,13 @@ func _feed_text(text: String, strong: bool, node_name: String, stamp := "") -> v
 	l.set_meta("feed_kind", node_name)
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	var clear := StyleBoxEmpty.new()
-	clear.content_margin_left = UiKit.px(FEED_STAMP_W)
+	clear.content_margin_left = _feed_stamp_w()
 	l.add_theme_stylebox_override("normal", clear)
 	if stamp != "":
 		var at := UiKit.line(stamp, UiKit.SECONDARY, UiKit.MUTED)
 		at.name = "Stamp"
-		at.position.y = float(UiKit.px(UiKit.BODY) - UiKit.px(UiKit.SECONDARY)) * 0.76
+		# Every clock of the feed stands in one column, a goal's inside its bar.
+		at.position = Vector2(GOAL_EDGE_W + UiKit.Space.THIN, float(UiKit.px(UiKit.BODY) - UiKit.px(UiKit.SECONDARY)) * 0.76)
 		l.add_child(at)
 	_feed.add_child(l)
 	ProblemReport.note_feed(text if stamp == "" else "%s  %s" % [stamp, text])
@@ -4706,23 +4792,29 @@ const FEED_GAP_MAX := 20.0
 ## Puts the feed at its newest line, its rows spread over their room (_space_feed). A row's height is
 ## known a frame after it is added, and the scroll takes its range from its rows only when it is laid out
 ## after that, so every pass lays it out again; a row that grows later starts this over (_feed.resized).
+## Scrolled back up by the coach meanwhile, it stays where he put it.
 func _follow_feed() -> void:
 	if not is_inside_tree():
 		return
 	_feed_round += 1
 	var mine := _feed_round
+	var put := -1
 	for again in 4:
 		await get_tree().process_frame
 		if mine != _feed_round or not is_instance_valid(_feed_scroll) or not is_instance_valid(_feed):
 			return
+		var bar := _feed_scroll.get_v_scroll_bar()
+		if _feed_scroll.scroll_vertical < put and bar.value < bar.max_value - bar.page - 1.0:
+			return
 		if again == 0:
 			_space_feed()
-		_feed_scroll.scroll_vertical = int(_feed_scroll.get_v_scroll_bar().max_value)
+		_feed_scroll.scroll_vertical = int(bar.max_value)
 		# The newest row taller than the feed's room (a two-line row under a
 		# two-line plan): open on its first line, never hide it as cut.
 		var last := _feed.get_child(_feed.get_child_count() - 1) as Control if _feed.get_child_count() > 0 else null
 		if last != null and last.size.y > _feed_scroll.size.y:
 			_feed_scroll.scroll_vertical = int(last.position.y)
+		put = _feed_scroll.scroll_vertical
 		_hide_cut_rows()
 		_feed_scroll.queue_sort()
 
@@ -4932,8 +5024,9 @@ func _farewell_for(match: Dictionary) -> Dictionary:
 # ---------------------------------------------------------------------------
 # Full time
 # ---------------------------------------------------------------------------
-## Full time is one review with two tabs - the Summary (the one coaching
-## report) and Stats - and one way out: Continue. Back on Stats returns to
+## Full time is one review with three tabs - the Summary (what happened, who
+## did it and why), Our calls (what our coaching was worth) and Stats - and one
+## way out: Continue. Back on the other two returns to the
 ## Summary. Review match (Sim round) opens the same screen. `play_now` false:
 ## the result's motion waits (_ft_play_pending) while the farewell plays over it.
 func _show_fulltime(play_now := true, still := false) -> void:
@@ -4951,11 +5044,8 @@ func _show_fulltime(play_now := true, still := false) -> void:
 	outer.add_child(_ft_tabs)
 	outer.move_child(_ft_tabs, 0)
 
-	var home: String = _res["home"]
-	var away: String = _res["away"]
-	var mine := GameState.my_club != "" and (home == GameState.my_club or away == GameState.my_club)
 	var foot := []
-	if mine and (_interactive or _review):
+	if _ours() and (_interactive or _review):
 		var train := UiKit.btn("Training", UiKit.BODY)
 		train.name = "FullTimeTraining"
 		train.pressed.connect(func():
@@ -5010,7 +5100,7 @@ func _ft_motion_facts() -> Dictionary:
 	var s: Array = _res["score"]
 	var home := str(_res["home"])
 	var away := str(_res["away"])
-	var mine := GameState.my_club != "" and (home == GameState.my_club or away == GameState.my_club)
+	var mine := _ours()
 	var me := 0 if home == GameState.my_club else 1
 	var diff := int(s[0]) - int(s[1])
 	var winner := -1 if diff == 0 else (0 if diff > 0 else 1)
@@ -5056,9 +5146,19 @@ func _ft_motion_facts() -> Dictionary:
 	return f
 
 
-## The full-time tabs, as key and label.
+## Whether our club played in this match.
+func _ours() -> bool:
+	return GameState.my_club != "" and [str(_res["home"]), str(_res["away"])].has(GameState.my_club)
+
+
+## The full-time tabs, as key and label. Our calls only for a match of ours that kept what our coaching did.
 func _ft_tab_list() -> Array:
-	return [["summary", "Summary"], ["stats", "Stats"]]
+	var tabs := [["summary", "Summary"]]
+	if _ours() and ((_res.get("quarter_teams", []) as Array).size() >= 2 or not (_res.get("moments", []) as Array).is_empty()
+			or not MatchStory.calls(_res, _my_side).is_empty()):
+		tabs.append(["calls", "Our calls"])
+	tabs.append(["stats", "Stats"])
+	return tabs
 
 
 ## Draws the tab row and the chosen tab's page; Stats takes the screen.
@@ -5075,8 +5175,8 @@ func _render_ft() -> void:
 			_ft_tab = key
 			_render_ft())
 		_ft_tabs.add_child(b)
-	# A PC: the Summary reads over the oval, the score and the feed still beside
-	# it; the Stats tab is the one page of every number, and takes the screen.
+	# A PC: the Summary and Our calls read over the oval, the score and the feed still beside
+	# them; the Stats tab is the one page of every number, and takes the screen.
 	if _ft_tab == "stats":
 		_undock(_ft_box["overlay"])
 	else:
@@ -5084,6 +5184,8 @@ func _render_ft() -> void:
 	match _ft_tab:
 		"stats":
 			_ft_stats(v)
+		"calls":
+			_ft_calls(v)
 		_:
 			_ft_summary(v)
 	var sc := v.get_parent() as ScrollContainer
@@ -5091,16 +5193,113 @@ func _render_ft() -> void:
 		sc.scroll_vertical = 0
 
 
-## The match story on the Summary: the hero and what he did, the turning point, why it was won or lost, how
-## it went, and what our calls were worth. Read from MatchStory; it never changes the result. Returns
-## every fact now said on the screen, so the parts below say each fact once.
-func _ft_story(v: VBoxContainer, me: int) -> Dictionary:
+## A page's parts one under another, each on from the last with the kit's rule over it; in two columns where the
+## page is wide enough. `right` opens the right column; the other parts stand in their order down the left one or
+## under it, shared out so that the taller column is as short as it can be.
+class TwoColumns extends Container:
+	## The least width of a column at standard text.
+	const LEAST := 250.0
+	## From one part's foot to the next one's heading: the rule over the heading stands in it.
+	const BETWEEN := UiKit.GAP + UiKit.SectionLabel.AIR
+	## The part at the head of the right column; null when the parts just run on into it.
+	var right: Control = null
+	## Where the rules over the parts start, and how wide a column is.
+	var _rules := PackedVector2Array()
+	var _wide := 0.0
+
+	func _notification(what: int) -> void:
+		if what == NOTIFICATION_RESIZED:
+			update_minimum_size()
+		elif what == NOTIFICATION_SORT_CHILDREN:
+			_place()
+
+	func _get_minimum_size() -> Vector2:
+		var least := Vector2.ZERO
+		for col: Array in _columns():
+			least.y = maxf(least.y, _tall(col))
+			for part: Control in col:
+				least.x = maxf(least.x, part.get_combined_minimum_size().x)
+		return least
+
+	## The parts in their columns.
+	func _columns() -> Array:
+		var run := []
+		for c in get_children():
+			if c is Control and (c as Control).visible:
+				run.append(c)
+		if run.size() < 2 or size.x < LEAST * 2.0 * UiKit.text_scale + UiKit.Space.GUTTER:
+			return [run]
+		var head := []
+		if run.has(right):
+			run.erase(right)
+			head.append(right)
+		var best := []
+		var least := INF
+		for way: int in _ways(run.size()):
+			var cols := [[], head.duplicate()]
+			for i in run.size():
+				(cols[(way >> i) & 1] as Array).append(run[i])
+			var tall := maxf(_tall(cols[0]), _tall(cols[1]))
+			if tall < least:
+				least = tall
+				best = cols
+		return best
+
+	## Every way to share out `n` parts, the first of them always at the left: bit i set puts part i at the
+	## right. Those that leave the parts in one run come first, so they win a tie.
+	static func _ways(n: int) -> Array:
+		var runs := []
+		for k in range(n, 0, -1):
+			runs.append((1 << n) - (1 << k))
+		var out := runs.duplicate()
+		for way in range(0, 1 << n, 2):
+			if not runs.has(way):
+				out.append(way)
+		return out
+
+	## How tall a column of these parts is.
+	func _tall(col: Array) -> float:
+		var tall := BETWEEN * maxi(0, col.size() - 1)
+		for part: Control in col:
+			tall += part.get_combined_minimum_size().y
+		return tall
+
+	func _place() -> void:
+		var cols := _columns()
+		_wide = (size.x - UiKit.Space.GUTTER * (cols.size() - 1)) / cols.size()
+		_rules.clear()
+		for i in cols.size():
+			var at := Vector2(i * (_wide + UiKit.Space.GUTTER), 0)
+			for part: Control in cols[i]:
+				if at.y > 0.0:
+					_rules.append(at + Vector2(0, UiKit.GAP))
+					at.y += BETWEEN
+				var tall := part.get_combined_minimum_size().y
+				fit_child_in_rect(part, Rect2(at, Vector2(_wide, tall)))
+				at.y += tall
+		queue_redraw()
+
+	func _draw() -> void:
+		for at in _rules:
+			draw_rect(Rect2(at + Vector2(0, 1), Vector2(_wide, 1)), UiKit.LINE)
+			draw_rect(Rect2(at, UiKit.SectionLabel.TAB), UiKit.label_ink())
+
+
+## A new part of a full-time page under its painted heading; what it says is added to it.
+func _page_part(page: Container, title: String) -> VBoxContainer:
+	var part := UiKit.vbox(UiKit.GAP)
+	part.add_child(UiKit.section(title))
+	page.add_child(part)
+	return part
+
+
+## The match story on the Summary: the hero and what he did, the turning point, why it was won or lost, and how
+## it went. Read from MatchStory; it never changes the result.
+func _ft_story(page: Container, me: int) -> void:
 	var st := MatchStory.build(_res, me)
 	if st.is_empty():
-		return _how_it_went(v, me, true, {}, true)
-	var box := UiKit.vbox(UiKit.GAP)
-	box.name = "MatchStory"
-	v.add_child(box)
+		_how_it_went(page, me, true, {})
+		return
 	# Best players above already gives a player's numbers: the hero's line
 	# keeps only what it adds (director's bug report, 2026-11-06).
 	var shown := {}
@@ -5109,55 +5308,93 @@ func _ft_story(v: VBoxContainer, me: int) -> Dictionary:
 		for p in MatchNotes.standouts_by_votes(_res, side, 99, votes):
 			shown[str(p["id"])] = str(p["line"])
 	var hero: Dictionary = st["hero"]
-	var opened := false
-	if not hero.is_empty():
-		opened = _part(box, "Hero of the match", opened)
-		box.add_child(_star_row(hero, MatchStory.line_less(hero, str(shown.get(str(hero["id"]), ""))), "MatchHero",
-				"MatchHeroLine"))
 	# A loss: your best player too (director, 2026-11-03).
-	if int(st["margin"]) < 0:
-		var mb := MatchStory.my_best(_res, me)
+	var mb: Dictionary = MatchStory.my_best(_res, me) if int(st["margin"]) < 0 else {}
+	var turn := _short_clubs(str(st["turning_point"]))
+	if not (hero.is_empty() and mb.is_empty() and turn == ""):
+		var box := UiKit.vbox(UiKit.GAP)
+		box.name = "MatchStory"
+		page.add_child(box)
+		if not (hero.is_empty() and mb.is_empty()):
+			box.add_child(UiKit.section("Hero of the match" if not hero.is_empty() else "Our best"))
+		if not hero.is_empty():
+			box.add_child(_star_row(hero, MatchStory.line_less(hero, str(shown.get(str(hero["id"]), ""))), "MatchHero",
+					"MatchHeroLine"))
 		if not mb.is_empty():
 			var mb_line := MatchStory.line_less(mb, str(shown.get(str(mb["id"]), "")))
 			var ml := UiKit.lbl("Our best: %s" % str(mb["name"]) + (", " + mb_line.left(1).to_lower() + mb_line.substr(1) if mb_line != "" else ""),
 					UiKit.BODY, UiKit.TEXT)
 			ml.name = "MatchMyBest"
 			box.add_child(_point(ml))
-	if str(st["turning_point"]) != "":
-		opened = _part(box, "Turning point", opened)
-		var tl := UiKit.lbl(_short_clubs(str(st["turning_point"])), UiKit.BODY, UiKit.TEXT)
-		tl.name = "TurningPoint"
-		box.add_child(tl)
+		if turn != "":
+			box.add_child(UiKit.section("Turning point"))
+			var tl := UiKit.lbl(turn, UiKit.BODY, UiKit.TEXT)
+			tl.name = "TurningPoint"
+			box.add_child(tl)
 	var why: Array = st["reasons"]
 	if not why.is_empty():
-		opened = _part(box, "Why we won" if bool(st["won"])
-				else ("Why it was a draw" if bool(st["drawn"]) else "Why we lost"), opened)
 		var rv := UiKit.vbox(UiKit.Space.TIGHT)
 		rv.name = "WhyReasons"
 		for r in why:
 			rv.add_child(_point(UiKit.lbl(str(r["text"]), UiKit.BODY, UiKit.TEXT)))
-		box.add_child(rv)
-	var told := MatchStory.told_facts(st)
-	var said := _how_it_went(box, me, true, told, not opened)
-	_ft_calls(box, me, told)
-	return said
+		_page_part(page, "Why we won" if bool(st["won"])
+				else ("Why it was a draw" if bool(st["drawn"]) else "Why we lost")).add_child(rv)
+	_how_it_went(page, me, true, MatchStory.told_facts(st))
 
 
-## Our calls (row 144): each call with a bar from the middle for what it added to the margin (right) or
-## took off it (left), then theirs and the players and the bounce, adding up to the final margin on the
-## last row. Read from MatchStory.calls; nothing when the result carries no impact ledger (a match saved
-## before it was kept). Under it, the calls a quarter at a time and how each went, less what `told` says.
-func _ft_calls(box: VBoxContainer, me: int, told: Dictionary) -> void:
-	var c := MatchStory.calls(_res, me)
-	var opened := false
-	if not c.is_empty():
-		opened = _part(box, "Our calls", opened)
-		var note := UiKit.lbl("What each call added to our margin, in points.", UiKit.SECONDARY, UiKit.TEXT)
+## The Our calls tab: what each of our calls added to the margin, the calls and the moments a quarter at a time
+## and how each went, then what to work on and who needs a lift. What the Summary says is not said again.
+func _ft_calls(v: VBoxContainer) -> void:
+	var page := TwoColumns.new()
+	page.name = "CallsReadout"
+	v.add_child(page)
+	var told := MatchStory.told_facts(MatchStory.build(_res, _my_side))
+	_calls_worth(page)
+	page.right = _calls_by_quarter(page, told)
+	# The coach's side of it, less what the Summary says already.
+	if (_res.get("quarter_teams", []) as Array).size() >= 2:
+		var g := CoachReport.glance(CoachReport.match_report(_res, _my_side), true)
+		_glance_section(page, "Coaching notes", "ReportNotes",
+				CoachReport.notes_not_told(g["notes"], _summary_says(told)).slice(0, 2))
+		_glance_people(page, "Needs a lift", "ReportLift", g["lift"])
+
+
+## Every fact the Summary says: those of its story (`told`) and those How it went adds.
+func _summary_says(told: Dictionary) -> Dictionary:
+	var out := told.duplicate()
+	var shown := MatchNotes.match_factors(_res, _my_side, told)
+	for it in MatchNotes.match_factor_items(_res, _my_side):
+		if shown.has(str(it["text"])):
+			out[str(it["fact"])] = true
+	return out
+
+
+## What each call added (row 144): each of ours with a bar from the middle for what it added to the margin (right)
+## or took off it (left), then theirs and the players and the bounce, adding up to the final margin on the last
+## row. A row that adds several things up says what they were. Read from MatchStory.calls; nothing when the
+## result carries no impact ledger (a match saved before it was kept).
+func _calls_worth(page: Container) -> void:
+	if (_res.get("impact", []) as Array).is_empty():
+		return
+	var part := _page_part(page, "What each call added")
+	var c := MatchStory.calls(_res, _my_side)
+	var rows := []
+	var shown := []
+	for r in c.get("rows", []):
+		if str(r["kind"]) == "call":
+			shown.append(str(r["cause"]))
+	var split := _worth_split(shown)
+	var ours := false
+	for r in c.get("rows", []):
+		ours = ours or ["call", "other"].has(str(r["kind"]))
+		rows.append([str(r["name"]), float(r["pts"]), "%+d" % int(r["pts"]), split.get(str(r["kind"]), [])])
+	if not rows.is_empty():
+		var note := UiKit.lbl(MatchNotes.CALLS_WORTH_NOTE, UiKit.SECONDARY, UiKit.TEXT)
 		note.name = "CallsStoryNote"
-		box.add_child(note)
-		var rows := []
-		for r in c["rows"]:
-			rows.append([str(r["name"]), float(r["pts"]), "%+d" % int(r["pts"])])
+		part.add_child(note)
+	if not ours:
+		part.add_child(UiKit.lbl("None of our calls shifted the margin by a point.", UiKit.BODY, UiKit.TEXT))
+	if not rows.is_empty():
 		var grid := _worth_grid(rows)
 		grid.name = "CallsStory"
 		var m := int(c["margin"])
@@ -5165,22 +5402,84 @@ func _ft_calls(box: VBoxContainer, me: int, told: Dictionary) -> void:
 		total.name = "CallsStoryMargin"
 		grid.add_child(total)
 		grid.add_child(_worth_figure("%+d" % m if m != 0 else "0", float(m)))
-		box.add_child(grid)
+		part.add_child(grid)
+	var tag := _tag_line()
+	if tag != "":
+		part.add_child(_point(_say(tag, UiKit.BODY, UiKit.TEXT)))
+
+
+## What stands behind the rows that add several things up, the biggest first: {"other": our calls that have no
+## row of their own (`shown` have one), "theirs": their calls, "rest": both sides' legs and form}.
+func _worth_split(shown: Array) -> Dictionary:
+	var out := {"other": [], "theirs": [], "rest": []}
+	for l in CoachReport.impact_lines(_res["impact"], [{}, {}], _my_side, 0.3):
+		var label := str(l["label"])
+		var words := label.substr(label.find(" ") + 1)
+		var cause := str(CoachReport.IMPACT_LABELS.find_key(words))
+		var figure := " %+.1f" % float(l["pts"])
+		if not MatchSim.DECISION_CAUSES.has(cause):
+			(out["rest"] as Array).append(label + figure)
+		elif label.begins_with("Their"):
+			(out["theirs"] as Array).append(words.left(1).to_upper() + words.substr(1) + figure)
+		elif not shown.has(cause):
+			(out["other"] as Array).append(words.left(1).to_upper() + words.substr(1) + figure)
+	return out
+
+
+## Our calls and the match's moments, a quarter at a time, and how each went, less what `told` says already.
+## Returns the part, or null with nothing to tell.
+func _calls_by_quarter(page: Container, told: Dictionary) -> Control:
 	if not (_interactive or _review):
-		return
-	var did := MatchNotes.full_time_calls(_res, me, told, 5)
-	if did.is_empty():
-		return
-	_part(box, "Our calls by quarter", opened)
-	var list := UiKit.vbox(UiKit.Space.TIGHT)
+		return null
+	# quarter -> [[words, ink], ...]
+	var said := {}
+	for t in MatchNotes.full_time_calls(_res, _my_side, told):
+		var q := str(t).substr(1, 1).to_int()
+		if not said.has(q):
+			said[q] = []
+		(said[q] as Array).append([str(t).substr(str(t).find(ScoreBug.FactLines.SPLIT) + ScoreBug.FactLines.SPLIT.length()), UiKit.TEXT])
+	for m in _res.get("moments", []):
+		var q := int(m["q"])
+		if not said.has(q):
+			said[q] = []
+		var clock := _clock_text(q, int(m["min"]))
+		(said[q] as Array).append(["%s  %s: %s. %s" % [clock.substr(clock.find(" ") + 1), str(m.get("title", "")),
+				str(m.get("choice_label", "")), str(m.get("outcome", ""))],
+				UiKit.EMPH if int(m.get("points", 0)) >= 6 else UiKit.TEXT])
+	if said.is_empty():
+		return null
+	var part := _page_part(page, "Our calls by quarter")
+	var list := UiKit.vbox(UiKit.Space.ROOM)
 	list.name = "FullTimeCalls"
-	for t in did:
-		list.add_child(_point(_say(str(t), UiKit.BODY, UiKit.TEXT)))
-	box.add_child(list)
+	part.add_child(list)
+	var order := said.keys()
+	order.sort()
+	for q: int in order:
+		var word := "Q%d" % q if q <= 4 else "ET"
+		var row := UiKit.hbox(UiKit.Space.ROOM)
+		var head := UiKit.figure(word, UiKit.NAME, UiKit.HEAD)
+		head.custom_minimum_size.x = UiKit.px(QUARTER_W)
+		head.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+		row.add_child(head)
+		var lines := UiKit.vbox(UiKit.Space.TIGHT)
+		lines.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var plain := PackedStringArray()
+		for l in said[q]:
+			lines.add_child(_point(_say(str(l[0]), UiKit.BODY, l[1])))
+			plain.append(word + ScoreBug.FactLines.SPLIT + str(l[0]))
+		row.add_child(lines)
+		row.set_meta("plain", "\n".join(plain))
+		list.add_child(row)
+	return part
+
+
+## The column a quarter's name stands in beside what was called in it.
+const QUARTER_W := 26
 
 
 ## What a list of things was worth, two to a row: its name over a bar from the middle (right of it helped us,
-## left of it hurt us, the longest the most), and the figure beside them. `rows`: [[name, worth, figure]].
+## left of it hurt us, the longest the most) and the figure beside them; under the bar, what the row adds up.
+## `rows`: [[name, worth, figure, [parts]]].
 func _worth_grid(rows: Array) -> GridContainer:
 	var grid := GridContainer.new()
 	grid.columns = 2
@@ -5197,6 +5496,8 @@ func _worth_grid(rows: Array) -> GridContainer:
 		bar.share = float(r[1]) / most
 		bar.custom_minimum_size.y = 6.0
 		v.add_child(bar)
+		if not (r[3] as Array).is_empty():
+			v.add_child(ScoreBug.FactLines.new().setup(PackedStringArray(r[3]), UiKit.SECONDARY, UiKit.TEXT))
 		grid.add_child(v)
 		grid.add_child(_worth_figure(str(r[2]), float(r[1])))
 	return grid
@@ -5218,20 +5519,6 @@ func _short_clubs(text: String) -> String:
 	for code: String in codes:
 		text = text.replace(GameDB.club_name(code), GameDB.club_short(code))
 	return text
-
-
-## Opens the next part of a page: a painted section heading for the first part of a section, a small
-## heading for each one after it (`opened`). Returns true: the section is open now.
-func _part(v: VBoxContainer, title: String, opened: bool, node_name := "") -> bool:
-	var head := UiKit.subhead(title) if opened else UiKit.section(title)
-	if opened:
-		var air := StyleBoxEmpty.new()
-		air.content_margin_top = UiKit.Space.CLOSE
-		head.add_theme_stylebox_override("normal", air)
-	if node_name != "":
-		head.name = node_name
-	v.add_child(head)
-	return true
 
 
 ## A line of a list as a point; its words ride on the row too ("plain"), as they do on a line with names.
@@ -5261,7 +5548,8 @@ func _star_row(who: Dictionary, line: String, node_name: String, line_name: Stri
 	var b := UiParts.RowButton.new()
 	b.name = "StarRow_%s" % id
 	b.dress()
-	b.least = 56.0
+	b.inset(UiKit.Space.ROOM, UiKit.Space.ROOM, UiKit.Space.CLOSE)
+	b.least = 54.0
 	b.row.add_child(UiParts.guernsey(_worn(id), UiKit.readable_ink(ink, UiKit.PANEL_ALT), UiKit.SCORE))
 	var words := UiKit.vbox(UiKit.Space.HAIR)
 	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -5287,19 +5575,16 @@ func _star_row(who: Dictionary, line: String, node_name: String, line_name: Stri
 
 
 ## How it went: the few things that decided it, in football words, less what the story above already said
-## (`told`; director, 2026-11-06), then what a former player of yours did against you (P-16). `first` when no
-## heading stands over it. Returns `told` with what is now said on the screen added.
-func _how_it_went(v: VBoxContainer, me: int, mine: bool, told: Dictionary, first: bool) -> Dictionary:
-	_part(v, "How it went", not first, "HowItWentHead")
-	var head := v.get_child(-1) as Control
+## (`told`; director, 2026-11-06), then what a former player of yours did against you (P-16). With nothing left
+## to say the part stays, hidden.
+func _how_it_went(page: Container, me: int, mine: bool, told: Dictionary) -> void:
+	var part := _page_part(page, "How it went")
+	var head := part.get_child(0) as Control
+	head.name = "HowItWentHead"
 	var factors := UiKit.vbox(UiKit.Space.TIGHT)
 	factors.name = "MatchFactors"
-	var shown := MatchNotes.match_factors(_res, me, told)
-	var said := told.duplicate()
-	for it in MatchNotes.match_factor_items(_res, me):
-		if shown.has(str(it["text"])):
-			said[str(it["fact"])] = true
-	for f in shown:
+	part.add_child(factors)
+	for f in MatchNotes.match_factors(_res, me, told):
 		factors.add_child(_point(_say(str(f), UiKit.BODY, UiKit.TEXT)))
 	if mine:
 		var opp_code := str(_res["away"] if me == 0 else _res["home"])
@@ -5308,67 +5593,42 @@ func _how_it_went(v: VBoxContainer, me: int, mine: bool, told: Dictionary, first
 			var gl := NameInk.label(str(gone[i]["text"]), _names(), UiKit.BODY, UiKit.TEXT)
 			gl.name = "FormerAgainst_%d" % i
 			factors.add_child(_point(gl))
-	v.add_child(factors)
-	# Everything was said above: no empty heading. The node stays, hidden.
 	var any := factors.get_child_count() > 0
 	head.visible = any
 	factors.visible = any
-	return said
+	part.visible = any
 
 
-## The Summary tab: the result and what it means for the week, then the best players, the story of it, what our
-## calls did, what to work on and a few numbers. A wide sheet has the players and the numbers at the left and
-## the story at the right.
+## The Summary tab: the result and what it means for the week, then the best players and the story of it. A wide
+## sheet has the players at the right.
 func _ft_summary(v: VBoxContainer) -> void:
 	var s: Array = _res["score"]
-	var home: String = _res["home"]
-	var away: String = _res["away"]
-	var mine := GameState.my_club != "" and (home == GameState.my_club or away == GameState.my_club)
-	var me := 0 if home == GameState.my_club else 1
+	var mine := _ours()
+	var me := 0 if str(_res["home"]) == GameState.my_club else 1
 	var winner := -1 if int(s[0]) == int(s[1]) else (0 if int(s[0]) > int(s[1]) else 1)
-	var wide := _stats_wide() and UiKit.view_width(self) >= WHOLE_BREAK_W
-	v.add_child(_result_card(mine, me, winner, absi(int(s[0]) - int(s[1])), wide))
-	var left := v
-	var right := v
-	if wide:
-		var cols := UiKit.hbox(UiKit.Space.GUTTER)
-		cols.name = "SummaryColumns"
-		left = UiKit.vbox(UiKit.GAP)
-		right = UiKit.vbox(UiKit.GAP)
-		for c: Control in [left, right]:
-			c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			c.size_flags_stretch_ratio = 1.0
-			cols.add_child(c)
-		v.add_child(cols)
+	var page := TwoColumns.new()
+	page.name = "SummaryColumns"
+	v.add_child(page)
+	page.add_child(_result_card(mine, me, winner, absi(int(s[0]) - int(s[1]))))
 	# The Grand Final's best on ground, from either side.
 	var medal := GameState.norm_smith_for(_res)
 	if not medal.is_empty():
-		left.add_child(UiKit.section("Norm Smith Medal"))
-		left.add_child(_star_row(medal, str(medal["line"]), "NormSmithMedal", "NormSmithLine"))
+		_page_part(page, "Norm Smith Medal").add_child(_star_row(medal, str(medal["line"]), "NormSmithMedal", "NormSmithLine"))
 	# Best players and the coaches' votes, first under the result (director's
 	# review 2026-11-04: they were below the fold).
-	_ft_best_players(left)
-	if mine and not _is_practice(_res):
-		_ft_milestones(left)
-	var said := _ft_story(right, me) if mine else _how_it_went(right, 0, false, {}, true)
-	# The coach's side of it: what to work on, and who needs a lift. Only for your match, and only what
-	# the result above does not already say.
-	if mine and (_res.get("quarter_teams", []) as Array).size() >= 2:
-		var g := CoachReport.glance(CoachReport.match_report(_res, me), true)
-		var opened := _glance_section(right, "Coaching notes", "ReportNotes",
-				CoachReport.notes_not_told(g["notes"], said).slice(0, 2), false)
-		_glance_people(right, "Needs a lift", "ReportLift", g["lift"], opened)
-	# A handful of numbers worth a glance; the full table is a tap away. A PC's column has them
-	# beside the sheet already.
-	if not _pc:
-		left.add_child(UiKit.section("Key numbers"))
-		left.add_child(_key_stats_view())
+	page.right = _ft_best_players(page)
+	if mine:
+		_ft_story(page, me)
+		if not _is_practice(_res):
+			_ft_milestones(page)
+	else:
+		_how_it_went(page, 0, false, {})
 
 
 ## The result over everything on the Summary: what happened and by how much on the winner's board, then what it
 ## means: a final's outcome, the ladder, who is next, who is hurt. The score is on the scoreboard over the sheet,
-## so it is not written again. On a wide sheet the two stand side by side.
-func _result_card(mine: bool, me: int, winner: int, margin: int, wide: bool) -> Control:
+## so it is not written again.
+func _result_card(mine: bool, me: int, winner: int, margin: int) -> Control:
 	var codes := [str(_res["home"]), str(_res["away"])]
 	var boards := ScoreBug.board_colours(codes[0], codes[1])
 	var won := winner >= 0 and (winner == me or not mine)
@@ -5383,15 +5643,19 @@ func _result_card(mine: bool, me: int, winner: int, margin: int, wide: bool) -> 
 	var where := PackedStringArray(["Full time", str(_res.get("label", "Match"))])
 	if bool(_res.get("extra_time", false)):
 		where.append("after extra time")
-	var wl := UiKit.lbl(ScoreBug.ResultBand.SPLIT.join(where), UiKit.BODY, Color.WHITE if won else UiKit.TEXT, true)
+	var wl := ScoreBug.FactLines.new().setup(where, UiKit.BODY, Color.WHITE if won else UiKit.TEXT, true)
 	wl.name = "VerdictWhere"
 	var band := ScoreBug.ResultBand.new()
 	if winner < 0:
 		band.setup(codes, boards, UiKit.INK, UiKit.TEXT, vl, wl)
 	else:
 		var face: Color = boards[winner]
-		band.setup([codes[winner]], [face.darkened(0.45) if won else face], face if won else UiKit.INK,
-				ScoreBug.other_colour(codes[winner], face), vl, wl)
+		if won:
+			ScoreBug.paint_on(vl, face)
+			ScoreBug.paint_on(wl, face)
+		# The guernsey stands on a darker shade of a board in its club's colour; a gold one has none, only olive.
+		band.setup([codes[winner]], [face.darkened(0.45) if won and not UiKit.is_yellow(face) else face],
+				face if won else UiKit.INK, ScoreBug.other_colour(codes[winner], face), vl, wl)
 	var facts := UiKit.vbox(UiKit.Space.CLOSE)
 	facts.name = "WhatItMeans"
 	# (Nothing about the ladder or the finals for a practice match.)
@@ -5416,18 +5680,14 @@ func _result_card(mine: bool, me: int, winner: int, margin: int, wide: bool) -> 
 		var week := _our_week()
 		if week != null:
 			facts.add_child(week)
-	var out: BoxContainer = UiKit.hbox(UiKit.GAP) if wide else UiKit.vbox(0)
+	var out := UiKit.vbox(0)
 	out.name = "ResultCard"
-	band.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	band.size_flags_stretch_ratio = 1.15
 	out.add_child(band)
 	if facts.get_child_count() == 0:
 		facts.queue_free()
 		return out
 	var box := PanelContainer.new()
 	box.add_theme_stylebox_override("panel", UiKit.style(UiKit.PANEL_ALT, UiKit.Space.PAD, 0, UiKit.PANEL_ALT))
-	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	facts.alignment = BoxContainer.ALIGNMENT_CENTER
 	box.add_child(facts)
 	out.add_child(box)
 	return out
@@ -5438,19 +5698,28 @@ func _ladder_words() -> String:
 	return GameState.ladder_move_line(_pos_before).trim_suffix(".").trim_suffix(" on the ladder")
 
 
-## One fact of the week: the word it goes under in bold (in `ink`), then what it is, one thing a line; with
-## `short`, on a line of its own that says the short form where the whole won't fit.
-func _fact_row(word: String, words: String, node_name: String, ink := UiKit.HEAD, short := "") -> Control:
+## One fact of the week: the word it goes under in bold (in `ink`), then what it is, one thing a line. A fact in
+## two parts (a man and his injury) starts its second part on a new line where one line can't hold both.
+func _fact_row(word: String, words: String, node_name: String, ink := UiKit.HEAD, then := "") -> Control:
 	var h := UiKit.hbox(UiKit.GAP)
 	var lead := UiKit.line(word, UiKit.BODY, ink, true)
 	lead.custom_minimum_size.x = float(UiKit.px(FACT_WORD_W))
 	lead.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	h.add_child(lead)
-	var l: Label = UiKit.lbl(words, UiKit.BODY, UiKit.TEXT) if short == "" \
-			else UiKit.fit_line(PackedStringArray([words, short]), UiKit.BODY, UiKit.TEXT)
-	l.name = node_name
-	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	h.add_child(l)
+	if then == "":
+		var l := UiKit.lbl(words, UiKit.BODY, UiKit.TEXT)
+		l.name = node_name
+		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		h.add_child(l)
+		return h
+	var both := HFlowContainer.new()
+	both.name = node_name
+	both.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	both.add_theme_constant_override("h_separation", UiKit.Space.TIGHT)
+	both.add_theme_constant_override("v_separation", 0)
+	both.add_child(UiKit.line(words, UiKit.BODY, UiKit.TEXT))
+	both.add_child(UiKit.line(then, UiKit.BODY, UiKit.TEXT))
+	h.add_child(both)
 	return h
 
 
@@ -5465,11 +5734,11 @@ func _our_week() -> Control:
 	week.name = "YourWeek"
 	var hurt := GameState.my_new_injuries()
 	for i in range(hurt.size()):
-		# A line to each man, his first name an initial where the whole of it won't fit.
+		# A line to each man: "Andrew Brayshaw (hamstring, 3 weeks)".
 		var whole := str(hurt[i])
 		var who := whole.get_slice(" (", 0)
-		week.add_child(_fact_row("Injured" if i == 0 else "", whole, "YourInjured_%d" % i, UiKit.BAD,
-				_initial_name(who) + whole.trim_prefix(who)))
+		week.add_child(_fact_row("Injured" if i == 0 else "", who, "YourInjured_%d" % i, UiKit.BAD,
+				whole.trim_prefix(who).strip_edges()))
 	# One line per sitting, the first headed "Medical panel:". A cleared
 	# player is good news: body ink; a career ended is the injury red.
 	var panel := GameState.my_medical_rows()
@@ -5495,7 +5764,7 @@ func _our_week() -> Control:
 ## The milestones of the match, then the people it was about: a debut, a first goal, a promised run done. Said
 ## only when the facts kept on the players say it; otherwise silent. A debut is said once, in the fuller words
 ## ("kicked a goal on debut"; director, 2026-11-06).
-func _ft_milestones(v: VBoxContainer) -> void:
+func _ft_milestones(page: Container) -> void:
 	var debut_ids := {}
 	var texts := []
 	if Milestones.shown():
@@ -5514,28 +5783,29 @@ func _ft_milestones(v: VBoxContainer) -> void:
 		told = told.slice(0, Firsts.MAX_LINES)
 	if texts.is_empty() and told.is_empty():
 		return
-	v.add_child(UiKit.section("Milestones"))
-	for part in [["MilestoneLine", texts], ["PayoffLines", told]]:
-		if (part[1] as Array).is_empty():
+	var part := _page_part(page, "Milestones")
+	for kind in [["MilestoneLine", texts], ["PayoffLines", told]]:
+		if (kind[1] as Array).is_empty():
 			continue
 		var list := UiKit.vbox(UiKit.Space.TIGHT)
-		list.name = str(part[0])
-		for line in part[1]:
+		list.name = str(kind[0])
+		for line in kind[1]:
 			list.add_child(_point(UiKit.lbl(str(line), UiKit.BODY, UiKit.TEXT)))
-		v.add_child(list)
+		part.add_child(list)
 
 
 ## A player of the match as a row: his club's bar, the number he wore in its ink, his name, what he did under it
 ## and at the right the figure the list is ordered by (his votes, or his rating so far). It opens his profile.
-## `name_ink` is his club's colour where both clubs share one list, TEXT under a club's own heading. `share` draws
-## that figure as a bar under his line, against the best of the list (-1 for no bar).
-func _best_row(p: Dictionary, side: int, ink: Color, name_ink: Color, words: String, figure: Control, share := -1.0) -> Control:
+## `name_ink` is his club's colour where both clubs share one list, TEXT under a club's own heading. `line` is the
+## label with what he did. `share` draws that figure as a bar under it, against the best of the list (-1 for no bar).
+func _best_row(p: Dictionary, side: int, ink: Color, name_ink: Color, line: Label, figure: Control, share := -1.0) -> Control:
 	var id := str(p["id"])
 	var b := UiParts.RowButton.new()
 	b.name = "BestRow_%s" % id
 	b.set_meta("side", side)
 	b.dress()
-	b.least = 48.0
+	b.inset(UiKit.Space.ROOM, UiKit.Space.ROOM, UiKit.Space.CLOSE)
+	b.least = 44.0 if _pc else 48.0
 	b.row.add_child(UiParts.guernsey(_worn(id), UiKit.readable_ink(ink, UiKit.PANEL_ALT)))
 	var who := UiKit.vbox(0)
 	who.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -5544,8 +5814,7 @@ func _best_row(p: Dictionary, side: int, ink: Color, name_ink: Color, words: Str
 	var n := UiKit.lbl(str(p["name"]), UiKit.NAME, name_ink, true)
 	n.name = "StandoutName"
 	n.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var l := UiKit.lbl(words, UiKit.SECONDARY, UiKit.TEXT)
-	l.name = "StandoutLine"
+	line.name = "StandoutLine"
 	b.row.add_child(who)
 	if figure is Label:
 		# A figure in words stands on his name's line, so what he did has the width of the row.
@@ -5557,7 +5826,7 @@ func _best_row(p: Dictionary, side: int, ink: Color, name_ink: Color, words: Str
 		who.add_child(n)
 		figure.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		b.row.add_child(figure)
-	who.add_child(l)
+	who.add_child(line)
 	if share >= 0.0:
 		var bar := UiKit.meter(clampf(share, 0.0, 1.0), UiKit.readable_ink(ink, UiKit.PANEL_ALT), 6)
 		bar.name = "StandoutBar"
@@ -5569,12 +5838,15 @@ func _best_row(p: Dictionary, side: int, ink: Color, name_ink: Color, words: Str
 	return wrap
 
 
-## What the votes are, said once over both clubs: who voted, how the list runs.
+## What the votes are, said once at the end of the heading over both clubs: who voted, how the list runs.
 ## Hidden in a season before the coaches voted (2003, EraRules coaches_votes;
 ## director 2026-11-13: "Hide before 2003"): the best players still show.
 func _votes_header() -> Control:
-	var l := UiKit.lbl("Coaches' votes: 5, 4, 3, 2, 1 from each coach", UiKit.SECONDARY, UiKit.TEXT)
+	var l := UiKit.fit_line(PackedStringArray(["Coaches' votes: 5, 4, 3, 2, 1 from each coach",
+			"Votes: 5, 4, 3, 2, 1 from each coach", "5, 4, 3, 2, 1 from each coach"]), UiKit.SECONDARY, UiKit.TEXT)
 	l.name = "VotesHeading"
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	l.size_flags_vertical = Control.SIZE_SHRINK_END
 	l.visible = EraRules.on("coaches_votes")
 	return l
 
@@ -5595,22 +5867,32 @@ func _votes_figure(votes: Dictionary, id: String) -> Label:
 ## Best players, from the coaches' votes, as the AFL publishes them (director,
 ## 2026-11-08: "One ranked list"): every player either coach voted for, from
 ## both clubs in one list, most votes first (his side's match-rating order
-## breaks a tie). Each name is in its club's colour beside its club's bar.
-func _ft_best_players(v: VBoxContainer) -> void:
-	v.add_child(UiKit.section("Best players"))
-	v.add_child(_votes_header())
-	var best_box := UiKit.vbox(UiKit.Space.CLOSE)
+## breaks a tie). Each name is in its club's colour beside its club's bar. Returns the part of the page.
+func _ft_best_players(page: Container) -> Control:
+	var part := UiKit.vbox(UiKit.GAP)
+	page.add_child(part)
+	var top := UiKit.hbox(UiKit.Space.PAD)
+	var head := UiKit.section("Best players")
+	head.autowrap_mode = TextServer.AUTOWRAP_OFF
+	head.size_flags_horizontal = 0
+	top.add_child(head)
+	top.add_child(_votes_header())
+	part.add_child(top)
+	var best_box := UiKit.vbox(UiKit.Space.TIGHT)
 	best_box.name = "BestPlayers"
 	var votes := MatchNotes.coaches_votes(_res)
 	var codes := [str(_res["home"]), str(_res["away"])]
 	var inks := UiKit.club_ink_pair(codes[0], codes[1])
 	for r in _ranked_votes(votes):
 		var side := int(r["side"])
+		var did := ScoreBug.FactLines.new().setup(PackedStringArray([GameDB.club_short(codes[side]), str(r["line"])]),
+				UiKit.SECONDARY, UiKit.TEXT)
 		var row := _best_row(r, side, inks[side], UiKit.readable_ink(UiKit.club_name_colour(inks[side]), UiKit.PANEL_ALT),
-				"%s  ·  %s" % [GameDB.club_short(codes[side]), str(r["line"])], _votes_figure(votes, str(r["id"])))
+				did, _votes_figure(votes, str(r["id"])))
 		row.name = "BestRank_%s" % str(r["id"])
 		best_box.add_child(row)
-	v.add_child(best_box)
+	part.add_child(best_box)
+	return part
 
 
 ## Both clubs' voted players in one list: most votes first; a tie keeps each
@@ -5636,20 +5918,6 @@ func _ranked_votes(votes: Dictionary) -> Array:
 	return all
 
 
-## The key numbers, both clubs' side by side as on the scoreboard: the home side's at the left.
-func _key_stats_view() -> Control:
-	var v := UiKit.vbox(UiKit.Space.CLOSE)
-	v.name = "KeyStats"
-	var home := str(_res["home"])
-	var away := str(_res["away"])
-	var inks := UiKit.club_ink_pair(home, away)
-	v.add_child(MatchStatsView.duel_names(home, away, inks))
-	for row in MatchNotes.key_stats(_res, 0):
-		v.add_child(MatchStatsView.duel("Key_" + str(row[0]).validate_node_name(), str(row[0]), str(int(row[1])), str(int(row[2])),
-				float(row[1]), float(row[2]), inks))
-	return v
-
-
 ## A PC (landscape, roomy) shows the score and the team numbers side by side on one
 ## page, so nothing needs scrolling to reach the stats (director, 2026-10-14: "having to
 ## scroll down to see the stats part is bad"); a phone stacks them and scrolls.
@@ -5661,19 +5929,16 @@ func _stats_wide() -> bool:
 ## ScreenLayout sizes: a 2560x1440 window is a 1280x720 canvas at twice the pixels), up
 ## to its margins.
 const SHEET_MAX_W := 4096.0
-## The columns of a PC stats page: the score (box score), the team numbers and, at full
-## time, what the calls did. This is the score column's share of the page.
+## The columns of a PC stats page: the score (box score) and the team numbers. This is the score column's share
+## of the page.
 const SCORE_SHARE := 1.1
 ## The team numbers' share of the page.
 const TEAM_SHARE := 1.4
-## The calls column's share of the page.
-const CALLS_SHARE := 0.9
 
 
-## The score (the worm, the quarters and who kicked them), the team numbers and, at full time, what our
-## calls did: side by side on a PC, each as wide as its share of the page, the calls under the score
-## where three columns don't fit; one above the other on a phone.
-func _stats_page(host: VBoxContainer, live: bool, players_first: bool, calls: Control = null) -> BoxScore:
+## The score (the worm, the quarters and who kicked them) and the team numbers: side by side on a PC, each as
+## wide as its share of the page; one above the other on a phone.
+func _stats_page(host: VBoxContainer, live: bool, players_first: bool) -> BoxScore:
 	var bs := BoxScore.new()
 	# The scoreboard stays over a phone's sheets, so there the page opens on the worm.
 	bs.show_score = not _stacked
@@ -5683,27 +5948,14 @@ func _stats_page(host: VBoxContainer, live: bool, players_first: bool, calls: Co
 		host.add_child(bs.setup(_res, live))
 		host.add_child(UiKit.spacer(UiKit.GAP))
 		host.add_child(msv.setup(_res, _my_side, live))
-		if calls != null:
-			host.add_child(UiKit.spacer(UiKit.GAP))
-			host.add_child(calls)
 		return bs
-	var w := UiKit.view_width(self)
-	var three := calls != null and w >= WHOLE_BREAK_W
-	var shares := SCORE_SHARE + TEAM_SHARE + (CALLS_SHARE if three else 0.0)
 	bs.compact = true
 	msv.compact = true
 	# The width the team numbers will have: how many columns of groups they stand in.
-	msv.room = (w - 24.0 - 40.0 - float(UiKit.Space.GUTTER) * (2.0 if three else 1.0)) * TEAM_SHARE / shares
+	msv.room = (UiKit.view_width(self) - 24.0 - 40.0 - UiKit.Space.GUTTER) * TEAM_SHARE / (SCORE_SHARE + TEAM_SHARE)
 	var cols := UiKit.hbox(UiKit.Space.GUTTER)
 	cols.name = "StatsColumns"
-	var left := UiKit.vbox(UiKit.Space.COLUMN)
-	left.add_child(bs.setup(_res, live))
-	var parts := [[left, SCORE_SHARE], [msv.setup(_res, _my_side, live), TEAM_SHARE]]
-	if three:
-		parts.append([calls, CALLS_SHARE])
-	elif calls != null:
-		left.add_child(calls)
-	for p in parts:
+	for p in [[bs.setup(_res, live), SCORE_SHARE], [msv.setup(_res, _my_side, live), TEAM_SHARE]]:
 		var c: Control = p[0]
 		c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		c.size_flags_stretch_ratio = float(p[1])
@@ -5714,13 +5966,12 @@ func _stats_page(host: VBoxContainer, live: bool, players_first: bool, calls: Co
 
 
 ## The Stats tab: the box score (BoxScore), then team and player stats a tab apart
-## (MatchStatsView, the same view as at the breaks), and what your calls did - on a
-## PC a third column beside them, so the whole page shows at once.
+## (MatchStatsView, the same view as at the breaks); a PC has them side by side.
 func _ft_stats(v: VBoxContainer) -> void:
 	var box := UiKit.vbox(UiKit.GAP)
 	box.name = "MatchStats"
 	v.add_child(box)
-	_stats_page(box, false, false, _calls_view(0) if _interactive else null)
+	_stats_page(box, false, false)
 
 
 ## Router back hook. A live match cannot be abandoned half way (the rest of
@@ -5755,7 +6006,7 @@ func handle_back() -> bool:
 	if not _break_sheets.is_empty():
 		_close_top_break_sheet()
 		return true
-	# In the full-time review, Stats and Report go back to Summary.
+	# In the full-time review, Our calls and Stats go back to the Summary.
 	if _fulltime_shown and _ft_tab != "summary" and not _ft_box.is_empty() \
 			and is_instance_valid(_ft_box["overlay"]):
 		_ft_tab = "summary"

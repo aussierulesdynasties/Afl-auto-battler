@@ -524,21 +524,20 @@ func _club_page_side(code: String) -> Array:
 	var heading := ""
 	for l in page.find_children("*", "Label", true, false):
 		var s := (l as Label).text
-		if s.begins_with("Best ") or s.begins_with("Your best "):
+		if s.begins_with("Best ") or s.begins_with("Our best "):
 			heading = s
 	var names := 0
 	var side: Node = page.find_child("BestSide", true, false)
 	if side != null:
-		for r in side.get_children():
-			if r is RichTextLabel:
-				names += (r as RichTextLabel).text.count("[url=")
+		for r in side.find_children("*", "RichTextLabel", true, false):
+			names += (r as RichTextLabel).text.count("[url=")
 	host.queue_free()
 	await process_frame
 	return [heading, names]
 
 
 # F-053: the page heads the match-day 23 (18 on the ground and Ratings.bench()
-# on the bench) "Best 23" / "Your best 23", as every other screen names that
+# on the bench) "Best 23" / "Our best 23", as every other screen names that
 # side (it said Best 22): the heading's number is the number of names listed.
 func _test_f053_club_page_heads_best_23() -> void:
 	_new_season()
@@ -548,7 +547,7 @@ func _test_f053_club_page_heads_best_23() -> void:
 	_check(str(theirs[0]) == "Best 23" and int(theirs[1]) == want,
 			"F-053: a rival's page heads %d names \"%s\"" % [int(theirs[1]), str(theirs[0])])
 	var ours: Array = await _club_page_side("GEE")
-	_check(str(ours[0]) == "Your best 23" and int(ours[1]) == want,
+	_check(str(ours[0]) == "Our best 23" and int(ours[1]) == want,
 			"F-053: your page heads %d names \"%s\"" % [int(ours[1]), str(ours[0])])
 
 

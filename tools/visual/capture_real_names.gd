@@ -2,10 +2,10 @@ extends SceneTree
 ## The two screens that lost the "Player names" choice (director, 2026-11-12:
 ## "Real Names only"), for a frame check. Windowed:
 ##   godot --windowed --path . --script tools/visual/capture_real_names.gd -- --out <dir> --size 390x844
-## Writes <dir>/new_career_<size>.png (the New career setup; _scrolled too where
-## it scrolls), settings_menu_<size>.png
-## (Settings from the main menu) and settings_hub_<size>.png (Settings in a
-## Fremantle career). Dark theme. Never touches a real save or settings file.
+## Writes <dir>/new_career_<size>.png (the New career setup's first page) and, on a phone,
+## new_career_canberra_<size>.png (its last), then a picture of each page of Settings:
+## settings_menu_<page>_<size>.png from the main menu and settings_hub_<page>_<size>.png in a
+## Fremantle career. Dark theme. Never touches a real save or settings file.
 
 const Sheets := preload("res://tests/screens/sheets.gd")
 const NewCareer := preload("res://tests/screens/new_career.gd")

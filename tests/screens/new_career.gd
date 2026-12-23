@@ -50,14 +50,17 @@ static func _into_view(c: Control) -> void:
 
 
 ## On a phone the form's steps take turns: this opens the one that holds `c`, as its tab does. What
-## a step holds is in the tree whether the step shows or not.
-static func _open_step(t: SceneTree, c: Node) -> void:
+## a step holds is in the tree whether the step shows or not. On a wide window's two pages several steps share a tab.
+static func turn_to(t: SceneTree, c: Node) -> void:
 	var step := c
 	while step != null and not str(step.name).begins_with("Step_"):
 		step = step.get_parent()
 	if step == null or (step as Control).visible:
 		return
-	var tab := S.find(t, "StepTab_" + str(step.name).trim_prefix("Step_")) as Button
+	var id := str(step.name).trim_prefix("Step_")
+	var tab := S.find(t, "StepTab_" + id) as Button
+	if tab == null:
+		tab = S.find(t, "StepTab_" + ("challenge" if id == "difficulty" else "league")) as Button
 	if tab != null:
 		tab.pressed.emit()
 
@@ -65,7 +68,7 @@ static func _open_step(t: SceneTree, c: Node) -> void:
 ## A part of the form by name. Unless `hidden` is true its step is opened first.
 static func _part(t: SceneTree, name: String, under: Node, hidden: bool) -> Control:
 	if not hidden:
-		_open_step(t, S.find(t, name, under, true))
+		turn_to(t, S.find(t, name, under, true))
 	return S.find(t, name, under, hidden)
 
 

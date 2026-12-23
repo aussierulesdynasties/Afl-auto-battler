@@ -93,10 +93,10 @@ static func result_line(row: Dictionary) -> String:
 	var n := int(row.get("count", SITS_AT))
 	var pct := int(row.get("pct", clear_pct()))
 	if bool(row.get("cleared", false)):
-		return "%s had his %s concussion in %d years and the medical panel sat. The panel cleared him to keep playing once he recovers (a %d%% chance). Another concussion and it sits again." % [
-				who, Almanac.ordinal(n), YEARS, pct]
-	return "%s had his %s concussion in %d years and the medical panel sat. The panel did not clear him to keep playing. He had a %d%% chance. His career is over and your list is a player short." % [
-			who, Almanac.ordinal(n), YEARS, pct]
+		return "%s had his %s concussion in %d years and the medical panel sat. The panel cleared him to keep playing once he recovers (%s%% chance). Another concussion and it sits again." % [
+				who, Almanac.ordinal(n), YEARS, CopyRules.a_number(pct)]
+	return "%s had his %s concussion in %d years and the medical panel sat. The panel did not clear him to keep playing. He had %s%% chance. His career is over and our list is a player short." % [
+			who, Almanac.ordinal(n), YEARS, CopyRules.a_number(pct)]
 
 
 ## The same, short enough to sit under the week's injuries: the result first,
@@ -105,8 +105,8 @@ static func result_short(row: Dictionary) -> String:
 	var who := str(row.get("name", "The player"))
 	var pct := int(row.get("pct", clear_pct()))
 	if bool(row.get("cleared", false)):
-		return "%s was cleared to keep playing once he recovers (a %d%% chance)." % [who, pct]
-	return "%s was not cleared to keep playing. He had a %d%% chance. His career is over." % [who, pct]
+		return "%s was cleared to keep playing once he recovers (%s%% chance)." % [who, CopyRules.a_number(pct)]
+	return "%s was not cleared to keep playing. He had %s%% chance. His career is over." % [who, CopyRules.a_number(pct)]
 
 
 ## A rival's sitting, for league news.

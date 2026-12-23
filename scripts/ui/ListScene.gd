@@ -127,13 +127,21 @@ func _pc_stages() -> void:
 	sc.name = "BestScroll"
 	sc.size_flags_stretch_ratio = 1.9
 	row.add_child(sc)
-	row.add_child(_facts_column())
+	var facts := _facts_column()
+	if UiKit.view_height(self) >= 540.0 * UiKit.text_scale:
+		row.add_child(facts)
+		return
+	# So do the facts, or the links at their foot would be out of reach.
+	var beside := UiKit.scroll(facts)
+	beside.name = "FactsScroll"
+	row.add_child(beside)
 
 
 ## Beside the board: how the side stacks up, a line each, the count, captaincy and
 ## scouting, then, on a window with the height for them, the best of the men outside the 23.
 func _facts_column() -> Control:
-	var col := UiKit.vbox(UiKit.Space.ROOM)
+	# A window as low as a TV's gives the gaps' room to the links at the foot.
+	var col := UiKit.vbox(UiKit.Space.ROOM if UiKit.view_height(self) >= 540.0 * UiKit.text_scale else UiKit.Space.CLOSE)
 	col.name = "ListFacts"
 	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	col.add_child(UiKit.section("How we stack up"))
@@ -181,9 +189,10 @@ func _outside() -> Array:
 	return out
 
 
-## The most room the words for a line's place take; the longest ("The best in the
-## competition") goes on to a second line.
-const STAND_W := 138
+## The least room the words for a line's place take, and the shortest bar that leaves them more:
+## with less than that the longest ("The best in the competition") goes on to a second line.
+const STAND_W := 130
+const STAND_BAR := 84
 
 
 ## Where each line of the side stands in the league: its name, a bar (full for the best
@@ -197,6 +206,8 @@ func _stack_up() -> Control:
 	for r in GameState.my_line_standing():
 		wide = maxf(wide, UiKit.FONT.get_string_size(str(r[1]).left(1).to_upper() + str(r[1]).substr(1),
 				HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.px(UiKit.BODY)).x + 1.0)
+	wide = ceilf(wide)
+	var all_words: Array[Control] = []
 	for r in GameState.my_line_standing():
 		var place := int(r[2])
 		var clubs := maxi(2, int(r[3]))
@@ -208,8 +219,13 @@ func _stack_up() -> Control:
 		words.add_theme_font_override("font", UiKit.FONT)
 		words.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 		words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		words.custom_minimum_size.x = minf(ceilf(wide), float(UiKit.px(STAND_W)))
+		words.custom_minimum_size.x = minf(wide, float(UiKit.px(STAND_W)))
+		all_words.append(words)
 		v.add_child(row)
+	v.resized.connect(func() -> void:
+		var left := v.size.x - UiKit.px(76 + STAND_BAR) - UiKit.Space.ROOM * 2.0
+		for words in all_words:
+			words.custom_minimum_size.x = minf(wide, maxf(left, float(UiKit.px(STAND_W)))))
 	return v
 
 
@@ -411,7 +427,11 @@ func _info_bits(info: Control, p: Dictionary, fs: int) -> void:
 	var status := _status(p)
 	var l: Label
 	if str(status[0]) != "":
-		l = UiKit.ellipsis(str(status[0]), fs, status[1], true)
+		# "Out 3 weeks", and in a narrow column the weeks alone, in the same red.
+		var out := PackedStringArray([str(status[0])])
+		if out[0].begins_with("Out "):
+			out.append(out[0].trim_prefix("Out "))
+		l = UiKit.fit_line(out, fs, status[1], true)
 		l.name = "RowStatus"
 		# A cut always ends in "…": Godot drops it when under six letters stay,
 		# and "Conc" then reads as a word.
@@ -425,8 +445,9 @@ func _info_bits(info: Control, p: Dictionary, fs: int) -> void:
 		var type := Roles.label(p)
 		var says := PackedStringArray()
 		if who.is_empty():
-			# With no room for his type, his line: "Defender" for "Small defender".
+			# With no room for his type, his line: "Defender" for "Small defender", or its code.
 			var line := type.get_slice(" ", type.get_slice_count(" ") - 1)
+			says.append(str(p.get("role", "")))
 			says.append(line.left(1).to_upper() + line.substr(1))
 		who.append(type)
 		if float(p.get("age", 0.0)) > 0.0:

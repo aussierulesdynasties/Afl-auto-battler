@@ -244,13 +244,20 @@ func _build() -> void:
 	_root.add_child(_head(pages))
 	var foot := UiKit.vbox(UiKit.Space.CLOSE)
 	_actions(foot)
-	_root.add_child(foot)
+	# On a wide screen the buttons end where the page does, beside its scroll bar's lane.
+	var seat := MarginContainer.new()
+	if wide():
+		seat.add_theme_constant_override("margin_right", int(BAR_GUTTER))
+		foot.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		foot.custom_minimum_size.x = content_width()
+	seat.add_child(foot)
+	_root.add_child(seat)
 	var page := UiKit.vbox(0)
 	page.name = "ReviewPage"
 	var sc := UiKit.scroll(page)
 	sc.name = "ReviewScroll"
 	_root.add_child(sc)
-	_root.move_child(sc, foot.get_index())
+	_root.move_child(sc, seat.get_index())
 	if _lane():
 		StatsSide.quiet_bar(sc)
 	var part: Control
@@ -280,7 +287,7 @@ func _head(pages: Array) -> Control:
 			(t as Control).size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		return tabs if StatsSide.tighten(tabs, _full_width()) else UiKit.strip(tabs)
 	var room := content_width()
-	var seat := StatsSide.page_head(_finish(room - tabs.get_combined_minimum_size().x - UiKit.Space.SPREAD), tabs, room, BAR_GUTTER)
+	var seat := StatsSide.page_head(_finish(room - StatsSide.tabs_wide(tabs) - UiKit.Space.SPREAD), tabs, room, BAR_GUTTER)
 	seat.name = "ReviewHead"
 	return seat
 
@@ -297,7 +304,8 @@ func _actions(foot: Container) -> void:
 	if GameState.is_sacked():
 		draft_text = "Back"
 	elif not letter.is_empty():
-		draft_text = "Read the letter from %s" % GameDB.club_short(str(letter["code"]))
+		# Where it takes two lines (a phone) it breaks before "from".
+		draft_text = "Read the letter from\u00a0the\u00a0%s" % GameDB.club_short(str(letter["code"]))
 	var draft_btn := UiKit.btn(draft_text, UiKit.NAME, true)
 	draft_btn.name = "NationalDraft"
 	draft_btn.pressed.connect(_on_intake_draft)
@@ -394,7 +402,7 @@ func _flag(w: float, cup: float, across: bool) -> Control:
 		if not gf.is_empty():
 			var winner := str((season.finals.get("slots", {}) as Dictionary).get("W_GF", premier))
 			var board := FinalsBracket.board("Grand Final", _winner_first(gf, winner),
-					FinalsBracket.Look.STAND if across else FinalsBracket.Look.LINE, across)
+					FinalsBracket.Look.STAND if across else FinalsBracket.Look.LINE, across or w >= FinalsBracket.CLUBS_IN)
 			box.tooltip_text = gf_text(gf, winner)
 			if across:
 				board.custom_minimum_size.x = BOARD_W
@@ -443,7 +451,7 @@ func _finish(room: float) -> Control:
 	rec.name = "SeasonRecord"
 	var left := room - crest - UiKit.Space.PAD
 	if across:
-		left -= rec.get_combined_minimum_size().x + UiKit.Space.PAD
+		left -= StatsSide.wide(say.call(pts), UiKit.NAME) + UiKit.Space.PAD
 	var pos := GameState.my_position()
 	var words := func(n: int) -> String: return "Finished %s" % _ordinal(n)
 	var fs := UiKit.HEADING_MAX
@@ -502,7 +510,7 @@ func _run(mine: Array, stats: Dictionary, w: float) -> Control:
 		fin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		fin.size_flags_vertical = Control.SIZE_SHRINK_END
 		head.add_child(fin)
-		if head.get_combined_minimum_size().x > w:
+		if StatsSide.wide(what.text, UiKit.BODY) + UiKit.GAP + StatsSide.wide(fl, UiKit.SECONDARY) > w:
 			head.vertical = true
 			head.add_theme_constant_override("separation", 0)
 			fin.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -681,9 +689,8 @@ func _award(title: String, node: String, r: Dictionary, n: int, unit: String, ar
 	if not row.has("club"):
 		row["club"] = GameState.my_club   # your own best and fairest's rows carry no club
 	var side: float = TROPHY[1 if wide() else 0][0 if lead else 1]
-	var columns := 3 if _third() else (2 if wide() else 1)
 	var b := StatsAwards._honour(self, title, row, str(n) if n >= 0 else "", unit if n == 1 else unit + "s", art, lead, side, said,
-			(content_width() - UiKit.Space.WIDE * (columns - 1)) / columns)
+			_column_w())
 	b.name = node
 	return b
 
@@ -719,16 +726,24 @@ func _placings(v: Container, rows: Array, key: String, won: Array) -> void:
 		if not str(r["id"]) in won:
 			list.add_child(_placing(r, i + 1, int(r[key]), maxi(1, int(rows[0][key])), list.get_child_count() % 2 == 0,
 					"" if bool(r.get("brownlow_eligible", true)) else "ineligible"))
-	if list.get_child_count() > 0:
-		v.add_child(list)
-	else:
+	if list.get_child_count() == 0:
 		list.free()
+		return
+	if wide():
+		StatsSide.line_up(list, _column_w())
+	v.add_child(list)
+
+
+## The width of one of the awards' columns.
+func _column_w() -> float:
+	var columns := 3 if _third() else (2 if wide() else 1)
+	return (content_width() - UiKit.Space.WIDE * (columns - 1)) / columns
 
 
 ## A man in a count: his place, his club's guernsey, his name, his club (and `note` after
-## it), his count and its bar out of `top`; the leader of a list on his own (`first`) large.
-## A tap opens his profile.
-func _placing(r: Dictionary, place: int, n: int, top: int, band: bool, note := "", first := false) -> Button:
+## it), his count (over its `unit`) and its bar out of `top`; the leader of a list on his own
+## (`first`) large, and with `large` the rest a size up too. A tap opens his profile.
+func _placing(r: Dictionary, place: int, n: int, top: int, band: bool, note := "", first := false, unit := "", large := false) -> Button:
 	var id := str(r["id"])
 	var club := str(r.get("club", GameState.my_club))
 	var about := StatsSide.club_line(club)
@@ -736,7 +751,7 @@ func _placing(r: Dictionary, place: int, n: int, top: int, band: bool, note := "
 		about.text += "  ·  " + note
 	var b := StatsSide.man_row({"club": club, "num": int(StatsAwards._find(id).get("num", 0)), "name": GameState.award_name(r),
 			"place": place, "place_w": ceilf(StatsSide.wide("10", UiKit.BODY)) + 2.0, "first": first, "band": band,
-			"beside": about, "figure": str(n), "share": n / float(top)})
+			"beside": about, "large": large, "figure": str(n), "under": unit, "share": n / float(top)})
 	b.name = "Placing_%d" % place
 	b.pressed.connect(func(): StatsAwards.open_player(self, id))
 	return b
@@ -747,7 +762,8 @@ func _aa_row(aa: Array) -> Control:
 	var ours := PackedStringArray()
 	for r in aa:
 		if str(r["club"]) == GameState.my_club:
-			ours.append(GameState.award_name(r))
+			# A line never ends inside a name.
+			ours.append(GameState.award_name(r).replace(" ", " "))
 	var b := UiParts.RowButton.new()
 	b.name = "AllAustralianTeam"
 	b.dress(UiKit.label_ink(), UiKit.AUTO_COLOUR, UiKit.Space.ROOM)
@@ -796,8 +812,10 @@ func _replays(year: int) -> Array:
 		return b)
 
 
-## A place getter's row in the program on a wide screen.
+## A place getter's row in the program on a wide screen, and how wide a list has to be for
+## its names to go a size up.
 const PLACING_ROW := 36.0
+const BOARD_FROM := 700.0
 ## The program's pages, as key and tab title.
 const PROGRAM := [["brownlow", "Brownlow"], ["others", "Other awards"], ["aa", "All-Australian"]]
 
@@ -820,6 +838,8 @@ func _open_awards_program() -> void:
 	var tabs := UiKit.segmented("ProgramView", PROGRAM, _program_view, func(key: String) -> void:
 		_program_view = key
 		_fill_program(page, aw))
+	for t in tabs.get_children():
+		(t as Control).size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	StatsSide.tighten(tabs, _full_width() - 28.0)
 	body.add_child(tabs)
 	body.add_child(page)
@@ -839,8 +859,8 @@ func _fill_program(page: Container, aw: Dictionary) -> void:
 		"aa":
 			page.add_child(StatsAwards._aa(self, aw.get("all_australian", []), true, 0))
 		"others":
-			var counts := _counts(aw)
 			var columns := (3 if UiKit.text_scale < 1.2 else 2) if wide() else 1
+			var counts := _counts(aw, (_program_w() - UiKit.Space.GUTTER * (columns - 1)) / columns)
 			var row := UiKit.hbox(UiKit.Space.GUTTER)
 			page.add_child(row)
 			for c in range(columns):
@@ -850,47 +870,58 @@ func _fill_program(page: Container, aw: Dictionary) -> void:
 				for i in range(c, counts.size(), columns):
 					v.add_child(counts[i])
 		_:
-			page.add_child(_count_list("Brownlow Medal", "Votes", "league_bnf_medal", (aw.get("brownlow", []) as Array).slice(0, 10), "votes"))
+			page.add_child(_count_list("Brownlow Medal", "Votes", "league_bnf_medal", (aw.get("brownlow", []) as Array).slice(0, 10), "votes",
+					_program_w()))
 
 
-## The counts after the Brownlow's, a list each: your best and fairest, the Coaches Award,
-## the Coleman, the best defender's and the Rising Star.
-func _counts(aw: Dictionary) -> Array:
+## The width of the program's page on a wide screen.
+func _program_w() -> float:
+	return minf(PAGE_W, UiKit.view_width(self) - 24.0) - 32.0
+
+
+## The counts after the Brownlow's, a list each `room` px wide: your best and fairest, the
+## Coaches Award, the Coleman, the best defender's and the Rising Star.
+func _counts(aw: Dictionary, room: float) -> Array:
 	var out := []
 	var bf: Array = (aw.get("best_and_fairest", {}) as Dictionary).get(GameState.my_club, [])
 	for r in [[BestAndFairest.award_name(GameState.my_club), "Votes", "club_bnf", bf, "bf"],
 			["Coaches Award", "Votes", "coaches_award", (aw.get("coaches_award", []) as Array).slice(0, 5), "coaches"],
 			["Coleman Medal", "Goals", "leading_goalkicker_medal", (aw.get("coleman", []) as Array).slice(0, 3), "goals"]]:
 		if not (r[3] as Array).is_empty():
-			out.append(_count_list(str(r[0]), str(r[1]), str(r[2]), r[3], str(r[4])))
+			out.append(_count_list(str(r[0]), str(r[1]), str(r[2]), r[3], str(r[4]), room))
 	var year := int(aw.get("year", GameState.season_year))
 	var fist: Array = (aw.get("golden_fist", []) as Array).slice(0, 3)
 	if not fist.is_empty():
 		var v := UiKit.vbox(0)
-		v.add_child(StatsAwards._race_head(Awards.golden_fist_name(year), "", ""))
+		v.add_child(StatsAwards._race_head(Awards.golden_fist_name(year), ""))
 		for i in range(fist.size()):
 			v.add_child(_man(fist[i], i + 1, i % 2 == 0, Awards.golden_fist_line(fist[i])))
 		out.append(v)
 	var rising := StatsAwards._first(aw.get("rising_star", []))
 	if not rising.is_empty():
 		var v := UiKit.vbox(0)
-		v.add_child(StatsAwards._race_head("Rising Star", "", "rising_star"))
+		v.add_child(StatsAwards._race_head("Rising Star", "rising_star"))
 		v.add_child(_man(rising, 0, true, "Age %d" % int(rising["age"])))
 		out.append(v)
 	return out
 
 
-## One count as a list under its trophy: its leader large, the rest behind him.
-func _count_list(title: String, side: String, art: String, rows: Array, key: String) -> Control:
+## One count as a list `room` px wide under its trophy: its leader large with what is counted
+## under his figure (`what`: "Votes"), the rest behind him.
+func _count_list(title: String, what: String, art: String, rows: Array, key: String, room: float) -> Control:
 	var v := UiKit.vbox(0)
-	v.add_child(StatsAwards._race_head(title, side, art))
+	v.add_child(StatsAwards._race_head(title, art))
+	var large := wide() and room >= BOARD_FROM * UiKit.text_scale
 	for i in range(rows.size()):
 		var r: Dictionary = rows[i]
 		var b := _placing(r, i + 1, int(r[key]), maxi(1, int(rows[0][key])), i % 2 == 0,
-				"" if bool(r.get("brownlow_eligible", true)) else "ineligible", i == 0)
+				"" if bool(r.get("brownlow_eligible", true)) else "ineligible", i == 0,
+				StatsAwards._counted(what, int(r[key])) if i == 0 else "", large)
 		if wide() and i > 0:
 			StatsSide.squeeze(b, PLACING_ROW * UiKit.text_scale)
 		v.add_child(b)
+	if wide():
+		StatsSide.line_up(v, room)
 	return v
 
 
@@ -900,7 +931,9 @@ func _man(r: Dictionary, place: int, band: bool, said: String) -> Button:
 	var id := str(r["id"])
 	var about := UiKit.vbox(0)
 	about.add_child(StatsSide.club_line(str(r["club"])))
-	about.add_child(UiKit.lbl(said, UiKit.BODY))
+	var how := UiKit.lbl(said, UiKit.BODY)
+	StatsSide.keep_company(how, UiKit.BODY)
+	about.add_child(how)
 	var b := StatsSide.man_row({"club": str(r["club"]), "num": int(StatsAwards._find(id).get("num", 0)), "crest": 40.0,
 			"name": GameState.award_name(r), "place": place, "place_w": ceilf(StatsSide.wide("10", UiKit.BODY)) + 2.0 if place > 0 else 0.0,
 			"band": band, "line": about})
@@ -974,7 +1007,9 @@ func _achievement(d: Dictionary, club: String, who: String) -> Control:
 	words.add_child(UiKit.lbl(str(d["name"]), UiKit.NAME, UiKit.TEXT, true))
 	if who != "":
 		words.add_child(UiKit.lbl(who, UiKit.SECONDARY, StatsSide.code_ink(club), true))
-	words.add_child(UiKit.lbl(str(d["desc"]), UiKit.BODY))
+	var takes := UiKit.lbl(str(d["desc"]), UiKit.BODY)
+	StatsSide.keep_company(takes, UiKit.BODY)
+	words.add_child(takes)
 	if club != "":
 		h.add_child(UiParts.Tick.new(true))
 	return card
@@ -987,6 +1022,8 @@ func _league_records() -> Control:
 	var v := UiKit.vbox(0)
 	v.name = "LeagueRecords"
 	v.add_child(UiKit.section("League records"))
+	var figs_w := 0.0
+	var figures := []
 	for r in [["highest_score", "Highest score", "points", "v %s"], ["biggest_win", "Biggest win", "points", "v %s"],
 			["biggest_comeback", "Greatest comeback", "points down", "%s, beat %s"],
 			["biggest_blown", "Biggest lead lost", "points up", "%s, lost to %s"],
@@ -994,6 +1031,7 @@ func _league_records() -> Control:
 		var it: Dictionary = rec.get(str(r[0]), {})
 		if it.is_empty():
 			continue
+		figs_w = maxf(figs_w, ceilf(StatsSide.wide(str(r[2]), UiKit.SECONDARY)))
 		var how := str(r[3])
 		var opp := GameDB.club_short(str(it.get("opp", "")))
 		if how.count("%s") == 2:
@@ -1001,15 +1039,20 @@ func _league_records() -> Control:
 			how = how % ["At " + when, opp]
 		elif how != "":
 			how = how % opp
-		v.add_child(_record(str(r[1]), it, str(r[2]), how, v.get_child_count() % 2 == 1))
+		var row := _record(str(r[1]), it, str(r[2]), how, v.get_child_count() % 2 == 1)
+		figures.append(row.find_child("Figs", true, false))
+		v.add_child(row)
 	if v.get_child_count() == 1:
 		v.free()
 		return null
+	# One column of figures down the list.
+	for figs: Control in figures:
+		figs.custom_minimum_size.x = figs_w
 	return v
 
 
-## One record: what it is, who holds it with how and when under his name, and its figure over
-## what it counts. A player's opens his profile.
+## One record: its figure over what it counts, then what it is and who holds it, with how and
+## when under his name. A player's opens his profile.
 func _record(title: String, it: Dictionary, unit: String, how: String, band: bool) -> Control:
 	var club := str(it.get("club", ""))
 	var id := str(it.get("id", ""))
@@ -1018,6 +1061,13 @@ func _record(title: String, it: Dictionary, unit: String, how: String, band: boo
 	b.inset(StatsSide.EDGE + UiKit.GAP, UiKit.Space.ROOM, UiKit.Space.CLOSE)
 	b.least = RECORD_ROW if _third() else 0.0
 	b.row.add_theme_constant_override("separation", UiKit.Space.ROOM)
+	var figs := UiKit.vbox(0)
+	figs.name = "Figs"
+	figs.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	b.row.add_child(figs)
+	for l in [UiKit.figure(str(int(it.get("value", 0))), UiKit.SCORE), UiKit.line(unit, UiKit.SECONDARY, UiKit.TEXT)]:
+		(l as Label).horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		figs.add_child(l)
 	if club != "":
 		b.row.add_child(StatsSide.guernsey(club, int(StatsAwards._find(id).get("num", 0)) if id != "" else 0, 36.0))
 	var words := UiKit.vbox(0)
@@ -1027,13 +1077,8 @@ func _record(title: String, it: Dictionary, unit: String, how: String, band: boo
 	words.add_child(UiKit.lbl(title, UiKit.SECONDARY, UiKit.TEXT))
 	words.add_child(UiKit.lbl(GameState.award_name(it) if id != "" else GameDB.club_short(club), UiKit.NAME, UiKit.TEXT, true))
 	var when := str(int(it.get("year", 0)))
-	words.add_child(UiKit.lbl(how + ", " + when if how != "" else when, UiKit.SECONDARY, UiKit.MUTED))
-	var figs := UiKit.vbox(0)
-	figs.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	b.row.add_child(figs)
-	for l in [UiKit.figure(str(int(it.get("value", 0))), UiKit.SCORE), UiKit.line(unit, UiKit.SECONDARY, UiKit.TEXT)]:
-		(l as Label).horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		figs.add_child(l)
+	# The year keeps the word before it.
+	words.add_child(UiKit.lbl(how + ",\u00a0" + when if how != "" else when, UiKit.SECONDARY, UiKit.MUTED))
 	for c in b.find_children("*", "Control", true, false):
 		(c as Control).mouse_filter = Control.MOUSE_FILTER_IGNORE
 	if id != "" and not StatsAwards._find(id).is_empty():
@@ -1046,13 +1091,17 @@ func _record(title: String, it: Dictionary, unit: String, how: String, band: boo
 
 
 ## The honour roll, the newest season first: its premiers, its Brownlow and Norm Smith
-## winners and where you finished; null while it is empty.
+## winners and where the coach's club of that season finished; null while it is empty.
 func _honour_roll() -> Control:
 	if GameState.honour_roll.is_empty():
 		return null
 	var v := UiKit.vbox(0)
 	v.name = "HonourRoll"
-	var head := UiKit.section_row("Honour roll", "You finished")
+	var head := UiKit.section_row("Honour roll", "Finished")
+	# These words head the column at the right.
+	var side := head.find_child("Side", true, false) as Label
+	side.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	var rows := []
 	# First in its column it has no rule over it, nor the rule's room.
 	(head.get_child(0) as Control).visible = not _third()
 	v.add_child(head)
@@ -1087,7 +1136,39 @@ func _honour_roll() -> Control:
 		var mine := UiKit.figure(_ordinal(int(h.get("my_position", 0))), UiKit.HEADING, UiKit.club_ink(str(h.get("my_club", GameState.my_club))))
 		mine.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		line.add_child(mine)
+		rows.append([words, mine])
+	if wide():
+		var room := (content_width() - UiKit.Space.GUTTER) / 2.0
+		if _third():
+			room = ((content_width() - UiKit.Space.GUTTER) * 2.0 / 3.0 - UiKit.Space.GUTTER) / 2.0
+		StatsSide.measured(v, _finish_near.bind(side, rows, room))
 	return v
+
+
+## Brings an honour roll's column of finishes (`side` its head; `rows` each [its words, its
+## finish]) in from the edge of a list `room` px wide, until none stands further than
+## StatsSide.NEAR from the words of its row.
+func _finish_near(side: Label, rows: Array, room: float) -> void:
+	var over := 0.0
+	for r in rows:
+		var words: Control = r[0]
+		var x := float(StatsSide.EDGE + UiKit.GAP)
+		for c in words.get_parent().get_children():
+			if c == words:
+				break
+			x += (c as Control).get_combined_minimum_size().x + UiKit.Space.ROOM
+		var w := 0.0
+		for l: Label in words.get_children():
+			w = maxf(w, l.get_theme_font("font").get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1,
+					l.get_theme_font_size("font_size")).x)
+		over = maxf(over, room - UiKit.Space.ROOM - (r[1] as Control).get_combined_minimum_size().x - x - w - StatsSide.NEAR)
+	if over <= 0.0:
+		return
+	for end: Control in rows.map(func(r: Array) -> Control: return r[1]) + [side]:
+		var row := end.get_parent() as HBoxContainer
+		var clear := Control.new()
+		clear.custom_minimum_size.x = maxf(0.0, ceilf(over) - row.get_theme_constant("separation"))
+		row.add_child(clear)
 
 
 # ---------------------------------------------------------------------------
@@ -1224,13 +1305,13 @@ class Mood extends Control:
 # ---------------------------------------------------------------------------
 ## The line under the premiers. With no premiers (the finals were not played)
 ## it gives only your finish: the club name once came out blank, leaving
-## " take the flag. You finished 7th." under "Grand Final: not played".
+## " take the flag. We finished 7th." under "Grand Final: not played".
 static func summary_text(premier: String, mine_won: bool, finish: String) -> String:
 	if premier == "":
-		return "You finished %s." % finish
+		return "We finished %s." % finish
 	if mine_won:
 		return "Premiership!"
-	return "%s take the flag. You finished %s." % [GameDB.club_name(premier), finish]
+	return "%s take the flag. We finished %s." % [GameDB.club_name(premier), finish]
 
 
 ## "Fremantle 19.12 (126)  d.  Brisbane 8.13 (61)": the premiers first,

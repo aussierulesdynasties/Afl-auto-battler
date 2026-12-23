@@ -12,7 +12,8 @@ extends SceneTree
 ##   prep:<state>    --prep SCRIPT's `static func run(walk: SceneTree, state: String)` sets the game up
 ##   hurt:3          my_list[3] is out for three weeks
 ##   open:<key>      a Router.SCENES screen
-##   press:<node>    press the button of that name; "@3" is my_list[3]'s id, "@best", "@young"
+##   press:<node>    press the button of that name; "@3" is my_list[3]'s id, "@best", "@young",
+##                   "@dual" (two positions), "@learn" (could learn one), "@learning" (is learning one)
 ##   nth:<start>=<n> press the n-th button whose name starts so (0 = the first)
 ##   say:<words>     press the first button that reads exactly that ("_" for a space)
 ##   scroll:<node>   that node to the top of its page
@@ -23,6 +24,7 @@ var gs; var db; var out := "walk"; var club := "GEE"; var W := 390; var H := 844
 var scene: Control
 var faults := 0
 var prep := ""
+var lint = null
 
 
 func _initialize() -> void:
@@ -43,6 +45,7 @@ func _run() -> void:
 			"--club": club = str(cli[i + 1])
 			"--walk": walks = str(cli[i + 1])
 			"--prep": prep = str(cli[i + 1])
+			"--lint": lint = load(str(cli[i + 1])).new()
 			"--size":
 				W = int(str(cli[i + 1]).get_slice("x", 0)); H = int(str(cli[i + 1]).get_slice("x", 1))
 	root.size = Vector2i(W, H)
@@ -88,6 +91,9 @@ func _who(s: String) -> String:
 			pick = p
 		if tag == "young" and float(p.get("age", 99)) < float(pick.get("age", 99)):
 			pick = p
+		if (tag == "dual" and str(p.get("role2", "")) not in ["", str(p.get("role", ""))] and gs.open_jobs(p).is_empty()) \
+				or (tag == "learn" and not gs.open_jobs(p).is_empty()) or (tag == "learning" and gs.project_job(p) != ""):
+			return s.get_slice("@", 0) + str(p["id"])
 	return s.get_slice("@", 0) + str(pick["id"])
 
 
@@ -210,6 +216,20 @@ func _below(s: Node) -> void:
 		print("BELOW %dx%d: %d past the foot with no bar: %s" % [W, H, n, first])
 
 
+## What makes a control as wide as it is: from it down, the child that asks for the most width.
+func _widest(k: Control, at: String) -> void:
+	var says := PackedStringArray()
+	var c := k
+	while c != null:
+		says.append("%s %.0f" % [c.name, c.get_combined_minimum_size().x])
+		var best: Control = null
+		for n in c.get_children():
+			if n is Control and (n as Control).visible and not (n is ScrollBar) and (best == null or (n as Control).get_combined_minimum_size().x > best.get_combined_minimum_size().x):
+				best = n
+		c = best
+	print("WIDE %s: %s" % [at, " > ".join(says.slice(maxi(0, says.size() - 9)))])
+
+
 func _wait(n: int) -> void:
 	for i in n:
 		await process_frame
@@ -219,7 +239,7 @@ func _look(tag: String) -> void:
 	var at := "%dx%d %s" % [W, H, tag]
 	var s: Node = scene if scene != null else root
 	var w := root.get_visible_rect().size.x
-	var over := 0; var tight := 0; var cut := 0; var small := 0; var lap := 0
+	var over := 0; var tight := 0; var cut := 0; var small := 0; var lap := 0; var nest := 0
 	for c in s.find_children("*", "Control", true, false):
 		var k := c as Control
 		if not k.is_visible_in_tree() or k.size.x <= 0 or k is ScrollBar or _slides(k):
@@ -227,6 +247,7 @@ func _look(tag: String) -> void:
 		var r := k.get_global_rect()
 		if r.end.x > w + 1.5 or r.position.x < -1.5:
 			over += 1
+			if over == 1: _widest(k, at)
 			if over <= 5: print("OVER %s: %s %s %.0f..%.0f of %.0f '%s'" % [at, k.get_class(), k.name, r.position.x, r.end.x, w, _said(k)])
 		elif r.position.x > 3.0 and r.end.x > w - 5.0:
 			tight += 1
@@ -234,12 +255,37 @@ func _look(tag: String) -> void:
 		if w < 700 and k is Button and not (k as Button).disabled and k.mouse_filter != Control.MOUSE_FILTER_IGNORE and k.size.y < 43.5:
 			small += 1
 			if small <= 4: print("SMALL %s: %s %.0fx%.0f '%s'" % [at, k.name, k.size.x, k.size.y, _said(k)])
+		# A button inside another button: a finger's tap presses both.
+		if k is BaseButton and k.mouse_filter != Control.MOUSE_FILTER_IGNORE:
+			var out := k.get_parent()
+			while out != null and not (out is BaseButton and (out as Control).mouse_filter != Control.MOUSE_FILTER_IGNORE):
+				out = out.get_parent()
+			if out != null:
+				nest += 1
+				if nest <= 4: print("NEST %s: %s '%s' stands inside the button %s '%s'" % [at, k.name, _said(k), out.name, _first(out)])
 		var l := k as Label
 		if l != null and l.text != "" and l.autowrap_mode == TextServer.AUTOWRAP_OFF:
 			var need := l.get_theme_font("font").get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, l.get_theme_font_size("font_size")).x
-			if need > l.size.x + 1.0:
+			# A label that trims does so at a whole pixel; one that doesn't may run a hair past its box.
+			var trims := l.text_overrun_behavior != TextServer.OVERRUN_NO_TRIMMING or l.clip_text
+			if need > (floorf(l.size.x) if trims else l.size.x + 1.0):
 				cut += 1
 				if cut <= 6: print("CUT %s: %s '%s' needs %.0f has %.0f" % [at, l.name, l.text.left(50), need, l.size.x])
+		# A button's words cut short, and a word broken up because its box is narrower than it.
+		if (k is Label or k is Button) and str(k.get("text")) != "":
+			var f: Font = k.get_theme_font("font"); var fs: int = k.get_theme_font_size("font_size")
+			var has: float = k.size.x
+			if k is Button:
+				var bx: StyleBox = k.get_theme_stylebox("normal")
+				has -= bx.get_margin(SIDE_LEFT) + bx.get_margin(SIDE_RIGHT)
+			var wraps: bool = int(k.get("autowrap_mode")) != TextServer.AUTOWRAP_OFF
+			if wraps or k is Button:
+				for word in (str(k.get("text")).replace("\n", " ").split(" ", false) if wraps else PackedStringArray([str(k.get("text"))])):
+					var ww := f.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+					if ww > has + 1.0:
+						cut += 1
+						if cut <= 6: print("CUT %s: %s '%s' needs %.0f has %.0f" % [at, k.name, word.left(50), ww, has])
+						break
 		# Rows of a list printed over each other, and words that run out of their own box.
 		if k is BoxContainer or k is GridContainer or k is FlowContainer:
 			var kids := k.get_children().filter(func(n): return n is Control and (n as Control).visible and not (n as Control).top_level and (n as Control).size.x > 2 and (n as Control).size.y > 2)
@@ -257,8 +303,9 @@ func _look(tag: String) -> void:
 		if up != null and (up is Container or up is Button) and not up is ScrollContainer and not up.clip_contents and not k.top_level and k.position.y + k.size.y > up.size.y + 1.5:
 			lap += 1
 			if lap <= 5: print("LAP %s: %s in %s ends at %.0f of %.0f '%s'" % [at, k.name, up.name, k.position.y + k.size.y, up.size.y, _first(k)])
-	faults += over + tight + cut + lap
+	faults += over + tight + cut + lap + nest
 	_below(s)
+	if lint != null: lint.look(self, W, H, tag)
 	print("LOOKED %s: over %d edge %d cut %d small %d lap %d" % [at, over, tight, cut, small, lap])
 
 

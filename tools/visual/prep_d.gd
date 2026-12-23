@@ -13,6 +13,7 @@ extends RefCounted
 ##   prep:deal/<club>/<mine>/<theirs>   the trade built: my_list / their list places, "-" for none, "p0" for the first pick
 ##   prep:asked/<n>          every club's answer about our n-th best man (the trade tab open)
 ##   prep:clubs              the list of clubs to trade with
+##   prep:request            "Trade for him" on the first request of a man who is not Collingwood's
 ##   prep:pre/<stop>/<extra>/...   the pre-season at a stop: meetings, plan, week, trial, story or papers. For a week:
 ##                           w<n> the week we are in (w3), <plan> our fitness plan (peak, develop, ...), split (the
 ##                           forwards drill a plan of their own). For the papers: finish, pressure or breakout
@@ -23,8 +24,17 @@ extends RefCounted
 ##                           vacant2 (the development job too), first (a made club before its first staff), hired (two
 ##                           of those five jobs filled)
 ##   prep:warned             the board on its last warning
+##   prep:board/<state>/...  the coach board with any of: over (the season done, so its window is open), jobs (our senior
+##                           assistant's and forwards jobs open), watch (three coaches watched)
+##   prep:turn/<pattern>     turns the coach board's pages until a button of that name is on show
+##   prep:hit/<pattern>      presses the first button of that name, on show or on another page
+##   prep:coach/<state>/...  what Coaching says of the season with any of: style (ten games in: two ways we win and two
+##                           we get beaten, three men in form and three out), early (four games, nothing stands out),
+##                           even (twelve games, nothing stands out), board<n> (the board's confidence at n)
+##   prep:plan/<key>         our game plan is that one
 ##   prep:measure            prints how wide the page's words are
 ##   prep:fits               prints how far each list on show goes past its window
+##   prep:heads              prints what stands under each word of every row of headings on show
 ##   prep:tree/<node>/<n>    prints the sizes of that node and of what is in it, n levels down
 
 
@@ -56,6 +66,10 @@ static func run(walk: SceneTree, state: String) -> void:
 			walk.scene._asked = walk.gs.ask_around(walk.scene._asked_id)
 			walk.scene._show_asked()
 			await _wait(walk, 8)
+		"nobody":
+			walk.gs.free_agents.clear()
+			walk.scene._build()
+			await _wait(walk, 8)
 		"clubs":
 			walk.scene._choosing_club = true
 			walk.scene._build()
@@ -67,11 +81,41 @@ static func run(walk: SceneTree, state: String) -> void:
 				walk.scene._build()
 				await _wait(walk, 6)
 		"staff": await _staff(walk, p.slice(1))
+		"board": await _board(walk, p.slice(1))
+		"coach": await _coach(walk, p.slice(1))
+		"plan": walk.gs.set_club_plan(p[1])
+		"turn":
+			var next := walk.root.find_child("BoardNext", true, false) as Button
+			for i in 40:
+				var on := walk.root.find_children(p[1], "Button", true, false).filter(func(b): return b.is_visible_in_tree())
+				if not on.is_empty() or next == null or next.disabled:
+					print("TURN %s: %d on show after %d pages" % [p[1], on.size(), i])
+					break
+				next.pressed.emit()
+				await _wait(walk, 3)
+		"hit":
+			for b in walk.root.find_children(p[1], "Button", true, false):
+				if not (b as Button).disabled:
+					print("HIT ", b.name)
+					(b as Button).pressed.emit()
+					break
+			await _wait(walk, 6)
+		"request":
+			# The first man who asked to go whose club is not Collingwood (none of theirs in a picture).
+			for card in walk.root.find_children("Request_*", "", true, false):
+				var ask: Dictionary = walk.gs.trade_requests.get(str(card.name).trim_prefix("Request_"), {})
+				var go := card.find_child("RequestTrade", true, false) as Button
+				if go != null and str(ask.get("club", "")) != "COL":
+					print("REQUEST ", card.name, " ", ask.get("club", ""))
+					go.pressed.emit()
+					break
+			await _wait(walk, 6)
 		"warned":
 			walk.gs.board["confidence"] = 24
 			walk.gs.board["warned"] = true
 		"measure": _measure()
 		"fits": _fits(walk)
+		"heads": _heads(walk, true)
 		"tree":
 			var top := walk.root.find_child(p[1], true, false) as Control
 			if top == null:
@@ -210,6 +254,7 @@ static func _deal(walk: SceneTree, club: String, mine: String, theirs: String) -
 			else:
 				ids.append(str(list[int(bit)]["id"]))
 		s.set(str(side[2]), ids)
+	s._to_top = ["trade", "trade_desk"]
 	s._build()
 	await _wait(walk, 8)
 
@@ -244,6 +289,7 @@ static func _answer(walk: SceneTree, club: String, want: String) -> void:
 					print("ANSWER %s %s: ours %d theirs %d code %s" % [club, want, m, t, code])
 					s._mine = mine
 					s._theirs = get_ids
+					s._to_top = ["trade", "trade_desk"]
 					s._build()
 					await _wait(walk, 8)
 					return
@@ -276,6 +322,98 @@ static func _fits(walk: SceneTree) -> void:
 		var inner := sc.get_child(0) as Control
 		print("FITS %s in %s: window %.0fx%.0f, words %.0f, over by %.0f" % [sc.name, sc.get_parent().name, sc.size.x, sc.size.y,
 				inner.size.y, inner.get_combined_minimum_size().y - sc.size.y])
+	# Words squeezed to a letter or two a line.
+	for l in walk.root.find_children("*", "Label", true, false) + walk.root.find_children("*", "RichTextLabel", true, false):
+		if l.is_visible_in_tree() and l.autowrap_mode != TextServer.AUTOWRAP_OFF and l.size.x < 40.0 and str(l.text).length() > 6:
+			print("THIN %s in %s: %.0f wide: %s" % [l.name, l.get_parent().name, l.size.x, str(l.text).left(40)])
+	# A button inside a button: one tap presses both.
+	for b in walk.root.find_children("*", "BaseButton", true, false):
+		if not b.is_visible_in_tree() or b.mouse_filter == Control.MOUSE_FILTER_IGNORE:
+			continue
+		var up: Node = b.get_parent()
+		while up != null:
+			if up is BaseButton:
+				print("NEST %s inside %s" % [b.name, up.name])
+				break
+			up = up.get_parent()
+	_gaps(walk)
+	_heads(walk, false)
+
+
+## Every label and figure side by side more than 160 px apart (tests/engine_off/run_rowgap_tests.gd's rule).
+static func _gaps(walk: SceneTree) -> void:
+	for h in walk.root.find_children("*", "HBoxContainer", true, false):
+		# A row called ...Heads is columns' headings, each over its own column.
+		if not (h as Control).is_visible_in_tree() or str(h.name).ends_with("Heads"):
+			continue
+		var kids := h.get_children().filter(func(c): return c is Control and c.visible)
+		for i in range(kids.size() - 1):
+			var a := kids[i] as Label
+			if a == null or a.text.strip_edges() == "" or kids[i + 1] is Label and str(kids[i + 1].text).ends_with("\u203a"):
+				continue
+			for j in range(i + 1, kids.size()):
+				var b := kids[j] as Label
+				if b != null and b.text.strip_edges() != "":
+					var gap := _starts(b) - _starts(a) - _wide(a)
+					if gap > 160.0:
+						print("GAP %.0f in %s: '%s' / '%s'" % [gap, h.name, a.text.left(30), b.text.left(30)])
+					break
+				if kids[j].size.x > 1.0 or b != null:
+					break
+
+
+## Every row of headings on show (its name ends in "Heads"): how much of what stands in the columns under each of its
+## words begins, ends or is centred on one line with it, 4 px either way. Prints a heading that has nothing on its line, or `all`
+## of them with what is off it.
+static func _heads(walk: SceneTree, all: bool) -> void:
+	var rows := walk.root.find_children("*Heads", "HBoxContainer", true, false).filter(func(h): return h.is_visible_in_tree())
+	for h: Control in rows:
+		var foot := h.global_position.y + h.size.y - 2.0
+		var cells := []
+		var up: Node = h.get_parent()
+		while up is Control and cells.is_empty():
+			for c in up.find_children("*", "Control", true, false):
+				if h.is_ancestor_of(c) or not c.is_visible_in_tree() or c.global_position.y < foot or c.global_position.y > foot + 260.0 \
+						or c.size.x < 4.0 or c.size.y < 3.0 or c is Container or c is ColorRect:
+					continue
+				var says: Variant = c.get("text")
+				if c is Label:
+					if says.strip_edges() != "":
+						cells.append([c, _starts(c), _starts(c) + _wide(c), says])
+				elif c is RichTextLabel:
+					cells.append([c, c.global_position.x, c.global_position.x + minf(c.size.x, c.get_content_width()), c.get_parsed_text()])
+				elif c.get_child_count() == 0 or says is String and says != "":
+					cells.append([c, c.global_position.x, c.global_position.x + c.size.x, says if says is String else c.get_class()])
+			up = up.get_parent()
+		for l: Label in h.find_children("*", "Label", true, false):
+			if l.text.strip_edges() == "" or not l.is_visible_in_tree():
+				continue
+			var from := _starts(l)
+			var to := from + _wide(l)
+			var on := 0
+			var off := []
+			for c in cells:
+				if c[1] < to + 2.0 and c[2] > from - 2.0:
+					if minf(minf(absf(c[1] - from), absf(c[2] - to)), absf(c[1] + c[2] - from - to) * 0.5) <= 4.0:
+						on += 1
+					else:
+						off.append("%s '%s' %.0f..%.0f" % [c[0].name, str(c[3]).left(16), c[1], c[2]])
+			if on == 0 or all:
+				print("%s %s '%s' %.0f..%.0f: %d on its line, %d off it: %s" % ["HEADMISS" if on == 0 else "HEAD", h.name, l.text.left(24),
+						from, to, on, off.size(), ", ".join(off.slice(0, 5))])
+
+
+## How wide a label's words are, at most its own width.
+static func _wide(l: Label) -> float:
+	return minf(l.get_theme_font("font").get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, l.get_theme_font_size("font_size")).x, l.size.x)
+
+
+## Where a label's words begin.
+static func _starts(l: Label) -> float:
+	var x := l.global_position.x
+	if l.horizontal_alignment == HORIZONTAL_ALIGNMENT_RIGHT:
+		return x + l.size.x - _wide(l)
+	return x + (l.size.x - _wide(l)) * 0.5 if l.horizontal_alignment == HORIZONTAL_ALIGNMENT_CENTER else x
 
 
 ## A control's place, size and least size, then what is in it, `deep` levels down.
@@ -315,6 +453,7 @@ static func _money(walk: SceneTree, extras: Array) -> void:
 				rng.seed = hash(["board_pitch", gs.career_seed, int(gs.season_year) + 1, str(gs.my_club)])
 				var roll := rng.randi_range(1, 100)
 				gs.board["confidence"] = clampi(roll, 62, 100) if str(extra) == "yes" else clampi(roll - 1, 1, 62)
+				(gs.board_pitch.get("asked", {}) as Dictionary).erase(str(gs.my_club))
 				gs.pitch_board()
 			"up":
 				for job in gs.club_staff(gs.my_club):
@@ -375,6 +514,65 @@ static func _pre(walk: SceneTree, bits: Array) -> void:
 			gs.preseason_next(), gs.week_events[0].get("tid", "") if not gs.week_events.is_empty() else ""])
 
 
+## The coach board in a state: see the list at the top.
+static func _board(walk: SceneTree, extras: Array) -> void:
+	var gs = walk.gs
+	for extra in extras:
+		match str(extra):
+			"over":
+				gs.season.round_index = maxi(gs.season.round_index, gs.season.fixture.size())
+				gs.ensure_finals()
+				gs.season.finals["done"] = true
+			"jobs":
+				for job in ["SA", "FWD"]:
+					gs.release_staff(str(gs.club_staff(gs.my_club)[job]["cid"]))
+			"watch":
+				for i in [3, 40, 90]:
+					gs.set_coach_watched(str(gs.coach_board("all")[i]["cid"]), true)
+			"more":
+				for i in [12, 25, 70]:
+					gs.set_coach_watched(str(gs.coach_board("all")[i]["cid"]), true)
+	var ways := {"sign": 0, "approach": 0, "room": 0}
+	for c in gs.coach_board("all"):
+		var cid := str(c["cid"])
+		ways["sign"] += gs.coach_sign_jobs(cid).size()
+		ways["approach"] += gs.coach_approach_jobs(cid).size()
+		ways["room"] += 1 if gs.coach_room_job(cid) != "" else 0
+	print("BOARD ", extras, " of ", gs.coach_board("all").size(), " ways ", ways, " window ", gs.coach_window_open())
+	await _wait(walk, 2)
+
+
+## What the season has shown of us, for Coaching: see the list at the top.
+static func _coach(walk: SceneTree, extras: Array) -> void:
+	var gs = walk.gs
+	var usual := {"for": 85, "against": 85, "clearances": 37, "inside50": 52, "pressure_acts": 180, "marks": 88,
+			"clangers": 55, "hitouts": 36, "from_stoppage": 32, "conceded_stoppage": 32}
+	for extra in extras:
+		var what := str(extra)
+		if what.begins_with("board"):
+			gs.board["confidence"] = int(what.trim_prefix("board"))
+			continue
+		var games: int = {"style": 10, "early": 4, "even": 12}[what]
+		for code in walk.db.clubs:
+			var row := {"games": games}
+			for k in usual:
+				row[k] = int(usual[k]) * games
+			gs.season_team[code] = row
+		var ours: Dictionary = gs.season_team[gs.my_club]
+		if what == "style":
+			for d in [["clearances", 6], ["conceded_stoppage", -14], ["from_stoppage", -13], ["clangers", 9]]:
+				ours[d[0]] = int(ours[d[0]]) + int(d[1]) * games
+			var men: Array = gs.my_list.duplicate()
+			men.sort_custom(func(a, b): return str(walk.db.player_display_name(a)).length() > str(walk.db.player_display_name(b)).length())
+			for i in 6:
+				gs.form_log[str(men[i]["id"])] = {"last": [95, 95, 95], "n": 10, "sum": 500} if i % 2 == 0 \
+						else {"last": [15, 15, 15], "n": 10, "sum": 600}
+		else:
+			gs.form_log = {}
+	print("COACH ", extras, " ", gs.how_we_play(), " ", gs.player_form(), " board ", gs.board_state())
+	await _wait(walk, 2)
+
+
 ## Our staff in a state: see the list at the top.
 static func _staff(walk: SceneTree, extras: Array) -> void:
 	var gs = walk.gs
@@ -412,6 +610,10 @@ static func _staff(walk: SceneTree, extras: Array) -> void:
 				Market.make_promise(staff["MID"], gs.season_year)
 				staff["FWD"]["broken"] = {str(gs.my_club): 1}
 			"up":
+				# The season is over: assistants can be released, and the ones whose term is up re-signed.
+				gs.season.round_index = maxi(gs.season.round_index, gs.season.fixture.size())
+				gs.ensure_finals()
+				gs.season.finals["done"] = true
 				var n := 0
 				for job in ["MID", "DEV", "FWD"]:
 					if gs.club_staff(gs.my_club).has(job) and n < 2:
