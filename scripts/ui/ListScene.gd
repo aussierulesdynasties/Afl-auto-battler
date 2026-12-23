@@ -127,7 +127,14 @@ func _pc_stages() -> void:
 	sc.name = "BestScroll"
 	sc.size_flags_stretch_ratio = 1.9
 	row.add_child(sc)
-	row.add_child(_facts_column())
+	var facts := _facts_column()
+	if UiKit.view_height(self) >= 540.0 * UiKit.text_scale:
+		row.add_child(facts)
+		return
+	# So do the facts, or the links at their foot would be out of reach.
+	var beside := UiKit.scroll(facts)
+	beside.name = "FactsScroll"
+	row.add_child(beside)
 
 
 ## Beside the board: how the side stacks up, a line each, the count, captaincy and

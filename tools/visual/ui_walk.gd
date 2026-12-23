@@ -271,6 +271,21 @@ func _look(tag: String) -> void:
 			if need > (floorf(l.size.x) if trims else l.size.x + 1.0):
 				cut += 1
 				if cut <= 6: print("CUT %s: %s '%s' needs %.0f has %.0f" % [at, l.name, l.text.left(50), need, l.size.x])
+		# A button's words cut short, and a word broken up because its box is narrower than it.
+		if (k is Label or k is Button) and str(k.get("text")) != "":
+			var f: Font = k.get_theme_font("font"); var fs: int = k.get_theme_font_size("font_size")
+			var has: float = k.size.x
+			if k is Button:
+				var bx: StyleBox = k.get_theme_stylebox("normal")
+				has -= bx.get_margin(SIDE_LEFT) + bx.get_margin(SIDE_RIGHT)
+			var wraps: bool = int(k.get("autowrap_mode")) != TextServer.AUTOWRAP_OFF
+			if wraps or k is Button:
+				for word in (str(k.get("text")).replace("\n", " ").split(" ", false) if wraps else PackedStringArray([str(k.get("text"))])):
+					var ww := f.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+					if ww > has + 1.0:
+						cut += 1
+						if cut <= 6: print("CUT %s: %s '%s' needs %.0f has %.0f" % [at, k.name, word.left(50), ww, has])
+						break
 		# Rows of a list printed over each other, and words that run out of their own box.
 		if k is BoxContainer or k is GridContainer or k is FlowContainer:
 			var kids := k.get_children().filter(func(n): return n is Control and (n as Control).visible and not (n as Control).top_level and (n as Control).size.x > 2 and (n as Control).size.y > 2)

@@ -102,7 +102,7 @@ func _test_selection_tests() -> void:
 	var rank_rx := RegEx.new()
 	rank_rx.compile("^(Yours|Theirs) [^0-9]*[0-9]+(st|nd|rd|th)$")
 	for l in h2h_lines:
-		if not (_plain(l).contains("yours") or _plain(l).contains("even, both")):
+		if not (_plain(l).contains("ours ") or _plain(l).contains("even, both")):
 			h2h_ok = false
 		for side in ["mine", "theirs"]:
 			var said: Label = Preview.h2h(self, side, l, true)
@@ -113,7 +113,7 @@ func _test_selection_tests() -> void:
 	_check(h2h_ok, "The matchup reads overall, then every line, each side with its league rank (%s)" %
 			" | ".join(h2h_lines.map(func(l): return _plain(l))))
 	var mid_line: Control = Preview.h2h(self, "midfield", pv, true)
-	_check(mid_line != null and _plain(mid_line).begins_with("Midfield: "), "Midfield sets yours against theirs")
+	_check(mid_line != null and _plain(mid_line).begins_with("Midfield: "), "Midfield sets ours against theirs")
 	# The ranks are the league's: each between 1st and the number of clubs, and
 	# the overall rank is the list strength's (Squad.strength) on the side as picked.
 	var rows_h2h: Array = _state.my_head_to_head(str(_state.my_next_opponent().get("code", "")))
@@ -333,10 +333,10 @@ func _test_selection_tests() -> void:
 
 ## Team selection on a phone (director, 2026-11-25): every card on the oval
 ## one size and all 18 inside the boundary line, 8 px apart; a long surname
-## drawn narrower to fit its card; on a phone narrower than 390 the key line
-## and the interchange go up with the list and the ground runs off the sides;
-## a picked player's line takes the filter row's place at rest, so the oval
-## never moves, and sits above the filter row when the list is pulled up.
+## drawn narrower to fit its card; on a phone narrower than 390 the interchange
+## goes up with the list and the ground runs off the sides; a picked player's
+## line takes the place of the foot's buttons, so the oval never moves and the
+## list keeps its filter row when it is pulled up.
 func _test_selection_narrow_phones() -> void:
 	var db = root.get_node("GameDB")
 	_state.reset()
@@ -399,7 +399,7 @@ func _test_selection_narrow_phones() -> void:
 			if not (card as Control).get_global_rect().grow(0.5).encloses(drawn):
 				spilt.append(l.text)
 		_check(spilt.is_empty(), "%s: every name sits inside its card (%s)" % [tag, str(spilt)])
-		# Under 390 the key line and the interchange wait in the list.
+		# Under 390 the interchange waits in the list.
 		var bench := Selection.bench_spots(self, ui, true)
 		var word: Control = Selection.interchange_word(self, ui, true)
 		_check(not bench.is_empty() and word != null and sheet.is_ancestor_of(bench[0]) == narrow and sheet.is_ancestor_of(word) == narrow,
@@ -409,42 +409,44 @@ func _test_selection_narrow_phones() -> void:
 		_check(save != null and not sheet.is_ancestor_of(save) and (confirm == null or not sheet.is_ancestor_of(confirm)),
 				"%s: Save as my Best 23 and Confirm side stay by the oval" % tag)
 		_check(_no_scroll(Selection.scroll(self, ui, true)), "%s: the page does not scroll" % tag)
-		# A real tap on a card: his line takes the filter row's place.
-		var row: Control = Selection.controls_row(self, ui, true)
-		var row_y := (row.get_child(0) as Control).global_position.y
+		# A real tap on a card: his line takes the place of the foot's buttons.
+		var foot: Control = Selection.side_foot(self, ui)
+		var foot_at := foot.get_global_rect() if foot != null else Rect2()
 		var oval_at := pitch.get_global_rect()
 		var why: String = await Tap.tap(Selection.spot(self, "RUCK", ui, true))
 		for i in range(20):
 			await process_frame
 		pitch = Selection.pitch(self, ui, true)
-		var bar: Control = Selection.picked_bar(self, ui, true)
-		_check(why == "" and bar != null and bar.is_visible_in_tree() and absf(bar.global_position.y - row_y) < 1.5,
-				"%s: a real tap picks him and his line takes the filter row's place (%s, bar y %.0f, row y %.0f)" % [tag, why, bar.global_position.y if bar else -1.0, row_y])
+		var bar: Control = Selection.picked_bar(self, ui)
+		_check(why == "" and foot != null and bar != null and foot_at.grow(1.5).encloses(bar.get_global_rect())
+				and Selection.save_best_23_button(self, ui) == null,
+				"%s: a real tap picks him and his line takes the foot's place (%s, line %s, foot %s)" % [tag, why, str(bar.get_global_rect()) if bar else "none", str(foot_at)])
+		var says := Selection.lane_says(self, ui)
+		_check(says != null and says.text.contains("Tap who he swaps with"), "%s: the list's edge says what to tap next (%s)" % [tag, says.text if says else "none"])
 		_check(pitch.get_global_rect().is_equal_approx(oval_at), "%s: the oval does not move when you pick" % tag)
 		_check(_no_scroll(Selection.scroll(self, ui, true)), "%s: the page does not scroll with a player picked" % tag)
-		# Pulled up with a real tap: his line on top, the filter row under it.
+		# Pulled up with a real tap: the filter row heads the list, his line keeps the foot.
 		sheet = Selection.list_sheet(self, ui, true)
 		var pull: Control = Selection.list_pull(self, ui, true)
 		var why_up: String = await Tap.tap(pull) if pull != null else "no pull"
 		await Tap.steady(sheet)
 		tb = Selection.builder(self, ui, true)
-		row = Selection.controls_row(self, ui, true)
-		bar = Selection.picked_bar(self, ui, true)
-		_check(why_up == "" and tb.is_raised() and bar != null and row != null and bar.global_position.y < row.global_position.y,
-				"%s: pulled up, his line sits above the filter row (%s)" % [tag, why_up])
+		var row: Control = Selection.controls_row(self, ui)
+		bar = Selection.picked_bar(self, ui)
+		_check(why_up == "" and tb.is_raised() and row != null and sheet.get_global_rect().grow(0.5).encloses(row.get_global_rect())
+				and bar != null and foot_at.grow(1.5).encloses(bar.get_global_rect()),
+				"%s: pulled up, the list has its filter row and his line keeps the foot (%s)" % [tag, why_up])
 		tb.set_raised(false, false)
 		await Tap.steady(sheet)
 		var why_c: String = await Tap.tap(Selection.picked_cancel_button(self, ui, true))
 		for i in range(20):
 			await process_frame
-		row = Selection.controls_row(self, ui, true)
-		bar = Selection.picked_bar(self, ui, true)
-		_check(why_c == "" and (bar == null or not bar.is_visible_in_tree()) and row != null
-				and absf((row.get_child(0) as Control).global_position.y - row_y) < 1.5,
-				"%s: Cancel brings the filter row back (%s)" % [tag, why_c])
-		# A swap from the list by real taps: his note rests in the filter row's
-		# place (director, 2026-11-25), the oval does not move, and the next
-		# tap on a player brings the filter row back.
+		_check(why_c == "" and Selection.picked_bar(self, ui) == null and Selection.save_best_23_button(self, ui) != null
+				and foot.get_global_rect().is_equal_approx(foot_at),
+				"%s: Cancel brings the foot's buttons back (%s)" % [tag, why_c])
+		# A swap from the list by real taps: his note rests in the list's top
+		# edge, under the oval (director, 2026-11-25), the oval does not move,
+		# and the next tap on a player ends it.
 		var why_s: String = await Tap.tap(Selection.spot(self, "FF", ui, true))
 		await _settle()
 		sheet = Selection.list_sheet(self, ui, true)
@@ -459,11 +461,11 @@ func _test_selection_narrow_phones() -> void:
 		for i in range(20):
 			await process_frame
 		tb = Selection.builder(self, ui, true)
-		var note := Selection.hint(self, ui, true) as Label
+		var note := Selection.hint(self, ui) as Label
 		var slot := Selection.list_slot(self, ui, true) as Control
 		_check(why_s == "" and not tb.is_raised() and note != null and note.text.contains(" comes in")
-				and absf(note.global_position.y - row_y) < 1.5 and slot.get_global_rect().grow(0.5).encloses(note.get_global_rect()),
-				"%s: after a swap his note rests in the filter row's place (%s, %s)" % [tag, why_s, note.text if note != null else "none"])
+				and slot.get_global_rect().grow(0.5).encloses(note.get_global_rect()),
+				"%s: after a swap his note rests in the list's top edge (%s, %s)" % [tag, why_s, note.text if note != null else "none"])
 		_check(note != null and note.get_theme_color("font_color").is_equal_approx(load("res://scripts/ui/UiKit.gd").GOOD), "%s: the note in green" % tag)
 		pitch = Selection.pitch(self, ui, true)
 		_check(pitch.get_global_rect().is_equal_approx(oval_at), "%s: the oval does not move with the note up" % tag)
@@ -472,24 +474,18 @@ func _test_selection_narrow_phones() -> void:
 		why_n += await Tap.tap(Selection.picked_cancel_button(self, ui, true))
 		for i in range(20):
 			await process_frame
-		row = Selection.controls_row(self, ui, true)
-		_check(why_n == "" and row != null and absf((row.get_child(0) as Control).global_position.y - row_y) < 1.5,
-				"%s: the next tap on a player brings the filter row back (%s)" % [tag, why_n])
+		var left := Selection.lane_count(self, ui)
+		_check(why_n == "" and Selection.hint(self, ui) == null and left != null and slot.get_global_rect().grow(0.5).encloses(left.get_global_rect()),
+				"%s: the next tap on a player ends it, and the edge says how many are not picked again (%s, %s)" % [tag, why_n, left.text if left != null else "none"])
 		ui.queue_free()
 		await _settle()
 
 
-## Gap between two controls' boxes across the page, 0 when they overlap in x.
-func _gap_x(a: Control, b: Control) -> float:
-	var ra := a.get_global_rect()
-	var rb := b.get_global_rect()
-	return maxf(0.0, maxf(rb.position.x - ra.end.x, ra.position.x - rb.end.x))
-
-
-func _gap_y(a: Control, b: Control) -> float:
-	var ra := a.get_global_rect()
-	var rb := b.get_global_rect()
-	return maxf(0.0, maxf(rb.position.y - ra.end.y, ra.position.y - rb.end.y))
+## True when `b` stands in the foot under the side, big enough for a thumb and whole on the screen.
+func _in_foot(ui: Control, b: Control) -> bool:
+	var foot: Control = Selection.side_foot(self, ui)
+	return foot != null and b != null and foot.is_ancestor_of(b) and b.size.y >= 44.0 \
+			and ui.get_viewport_rect().grow(0.5).encloses(b.get_global_rect())
 
 
 ## True when the scroller shows no bar and its page fits inside it.
@@ -505,7 +501,8 @@ func _no_scroll(sc: ScrollContainer) -> bool:
 
 ## Team selection without scrolling (director, 2026-10-13): a phone has "The
 ## side" and "This week" a tap apart, a PC shows both; nothing scrolls for a
-## normal side; every control sits beside the line it belongs to.
+## normal side; what is done with the whole side (save it, confirm it) stands in
+## the foot under it, always in view.
 func _test_selection_pages_tests() -> void:
 	var db = root.get_node("GameDB")
 	for club in ["FRE", "WBD"]:
@@ -534,14 +531,15 @@ func _test_selection_pages_tests() -> void:
 				and not phone_hint.text.contains("Click"), "Phone: the help line says Tap, not Click (%s)" % tag)
 		var inter := Selection.interchange_row(self, ui, true)
 		var save: Button = Selection.save_best_23_button(self, ui, true)
-		_check(inter != null and save != null and _gap_x(inter.get_child(0), save) < 48.0 and save.size.y >= 44,
-				"Phone: Save as my Best 23 sits beside the interchange it saves (%s)" % tag)
-		var list_h := (Selection.not_selected_scroll(self, ui, true) as Control).size.y
+		_check(inter != null and save != null and _in_foot(ui, save)
+				and save.global_position.y >= inter.get_global_rect().end.y,
+				"Phone: Save as my Best 23 stands in the foot under the side it saves, in view (%s)" % tag)
+		_check(_in_foot(ui, Selection.confirm_side_button(self, ui)), "Phone: Confirm side stands there with it (%s)" % tag)
 		var rest_slot: Control = Selection.list_slot(self, ui, true)
-		var rest_row: Control = Selection.controls_row(self, ui, true)
-		_check(rest_slot != null and rest_row != null and rest_row.get_child_count() > 0
-				and rest_slot.get_global_rect().grow(0.5).encloses((rest_row.get_child(0) as Control).get_global_rect()),
-				"Phone: at rest the list shows its filter buttons (%s)" % tag)
+		var left := Selection.lane_count(self, ui)
+		_check(rest_slot != null and left != null and rest_slot.get_global_rect().grow(0.5).encloses(left.get_global_rect())
+				and left.text.contains("%d not picked" % (_state.my_list.size() - 23)) and Selection.not_selected_scroll(self, ui) == null,
+				"Phone: at rest the list's top edge says how many are not picked (%s: %s)" % [tag, left.text if left != null else "none"])
 		# The list pulls up over the bottom half of the oval (director, 2026-11-11).
 		var tb_p: Node = Selection.builder(self, ui, true)
 		var pull: Control = Selection.list_pull(self, ui, true)
@@ -551,12 +549,17 @@ func _test_selection_pages_tests() -> void:
 		await Tap.steady(sheet_p)
 		var up_h := (Selection.not_selected_scroll(self, ui, true) as Control).size.y
 		var mid_y := pitch_p.global_position.y + pitch_p.size.y * 0.5
-		_check(tb_p.is_raised() and absf(sheet_p.global_position.y - mid_y) < 2.0 and up_h >= list_h + 180.0,
+		_check(tb_p.is_raised() and absf(sheet_p.global_position.y - mid_y) < 2.0 and up_h >= 180.0
+				and Selection.not_selected_scroll(self, ui) != null,
 				"Phone: a tap on the top edge raises the list to the middle of the oval (%d px of list, sheet at %d, middle %d) (%s)" % [int(up_h), int(sheet_p.global_position.y), int(mid_y), tag])
+		var up_row: Control = Selection.controls_row(self, ui)
+		_check(up_row != null and sheet_p.get_global_rect().grow(0.5).encloses(up_row.get_global_rect()),
+				"Phone: raised, the list has its filter buttons (%s)" % tag)
 		_check(_no_scroll(Selection.scroll(self, ui, true)), "Phone: the page still does not scroll with the list raised (%s)" % tag)
 		await Tap.tap_at(pitch_p, Vector2(6, 6))
 		await Tap.steady(sheet_p)
-		_check(not tb_p.is_raised() and is_equal_approx((Selection.not_selected_scroll(self, ui, true) as Control).size.y, list_h),
+		_check(not tb_p.is_raised() and Selection.not_selected_scroll(self, ui) == null
+				and sheet_p.get_global_rect().is_equal_approx(rest_slot.get_global_rect()),
 				"Phone: a tap on the oval drops the list back (%s)" % tag)
 		tb_p.set_raised(true, false)
 		_check((await Tap.tap(Selection.spot(self, "FF", ui, true))) == "" and not tb_p.is_raised() and tb_p.picked() != "",
@@ -573,9 +576,9 @@ func _test_selection_pages_tests() -> void:
 		_check(why1 == "" and why2 == "" and str(_state.my_selection()["MID"][0]) == wing
 				and str(_state.my_selection()["WING"][0]) == centre,
 				"Phone: two real taps swap a centre and a wing (%s, %s)" % [why1, why2])
-		_check(Selection.hint(self, ui, true) != null
-				and str(Selection.hint(self, ui, true).text).contains("swap"),
-				"Phone: the swap is said under the interchange (%s)" % tag)
+		_check(Selection.hint(self, ui) != null
+				and str(Selection.hint(self, ui).text).contains("swap"),
+				"Phone: the swap is said under the side, in view (%s)" % tag)
 		ui.queue_free()
 		await _settle()
 		# The match preview carries the swap: the week as the side stands now.
@@ -610,8 +613,8 @@ func _test_selection_pages_tests() -> void:
 			_check(head2 == null and rep2 == null and Preview.head_to_head(self, ui, true) == null,
 					"PC: the report and the match-up are the preview's (%s)" % ptag)
 			var inter2 := Selection.interchange_row(self, ui, true)
-			_check(_gap_x(inter2.get_child(0), Selection.save_best_23_button(self, ui, true)) < 48.0,
-					"PC: Save as my Best 23 is beside the interchange (%s)" % ptag)
+			_check(_in_foot(ui, Selection.save_best_23_button(self, ui)) and _in_foot(ui, Selection.confirm_side_button(self, ui)),
+					"PC: Save as my Best 23 and Confirm side stand in the foot under the side, in view (%s)" % ptag)
 			_check(Selection.bench_host(self, ui, true) == null
 					and Selection.field(self, ui, true).is_ancestor_of(inter2),
 					"PC: from 1280 wide the interchange stays under the ground (%s)" % ptag)
@@ -636,9 +639,14 @@ func _test_selection_pages_tests() -> void:
 			_check(col2 != null and lsc != null and col2.is_ancestor_of(lsc) and grid2 != null and grid2.columns == 2
 					and lsc.size.y >= size.y * 0.5,
 					"PC: the players not picked take the right column, two across, %d tall (%s)" % [int(lsc.size.y) if lsc != null else 0, ptag])
-			# One line a man (Batch 5, the director's board): the old card's extras stay in his tooltip and profile.
-			_check(grid2.get_child_count() > 0 and (grid2.get_child(0) as Control).size.y <= 30.0,
-					"PC: a player not picked is a one-line row (%s, %d tall)" % [ptag, int((grid2.get_child(0) as Control).size.y) if grid2.get_child_count() > 0 else 0])
+			# A row a man (the readability pass, 23 Dec 2026): 30 px or more, his name whole.
+			var low_rows := grid2.get_children().filter(func(c): return c is Button and (c as Control).size.y < 30.0)
+			_check(grid2.get_child_count() > 0 and low_rows.is_empty(),
+					"PC: a player not picked has a row 30 px or taller (%s, %d lower)" % [ptag, low_rows.size()])
+			var short := Selection.card_names(self, grid2).filter(func(l: Label) -> bool:
+				return l.get_theme_font("font").get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, l.get_theme_font_size("font_size")).x > l.size.x + 0.5)
+			_check(not Selection.card_names(self, grid2).is_empty() and short.is_empty(),
+					"PC: every name on the rows is whole (%s, cut: %s)" % [ptag, str(short.map(func(l): return l.text))])
 			var tl: String = await Tap.tap(grid2.get_child(0))
 			await _settle()
 			_check(tl == "" and Selection.picked_bar(self, ui, true) != null,
@@ -705,7 +713,7 @@ func _test_selection_pages_tests() -> void:
 				"PC 960x540: Back from the players not picked goes to the oval (%s)" % club)
 		tap_rest = await Tap.tap(Selection.stage_tab(self, "rest", ui, true))
 		await _settle()
-		# ...and a real click on one takes him back to the oval, held, his line under the switch.
+		# ...and a real click on one takes him back to the oval, held, his line in the foot.
 		var grid9: GridContainer = Selection.not_selected(self, ui, true)
 		var tap_np: String = "no player not picked"
 		if tap_rest != "":
@@ -713,9 +721,9 @@ func _test_selection_pages_tests() -> void:
 		elif grid9 != null and grid9.get_child_count() > 0:
 			tap_np = await Tap.tap(grid9.get_child(0))
 		await _settle()
-		var bar9: Control = Selection.picked_bar(self, ui, true)
-		var note9: Control = Selection.stage_note(self, ui, true)
-		_check(tap_np == "" and bar9 != null and note9 != null and note9.is_ancestor_of(bar9) and bar9.is_visible_in_tree()
+		var bar9: Control = Selection.picked_bar(self, ui)
+		var foot9: Control = Selection.side_foot(self, ui)
+		_check(tap_np == "" and bar9 != null and foot9 != null and foot9.is_ancestor_of(bar9)
 				and field9.is_visible_in_tree() and str(ui.get("_stage")) == "side",
 				"PC 960x540: a real click on a player not picked takes him back to the oval, held (%s: %s)" % [club, tap_np])
 		ui.queue_free()
@@ -869,7 +877,7 @@ func _list_tests() -> void:
 
 ## My list on a PC (the director's pick B, 2026-11-26, row 171): two stages.
 ## Best 23: the oval beside how we stack up, captaincy and scouting; the oval
-## names its players at 1280x720 and shows numbers only at 960x540. Full list:
+## names its players at both sizes. Full list:
 ## every player ranked best first, down then across, with his OVR and POT.
 ## Neither scrolls. A row shows what keeps him out, else who he is: his marks
 ## (untouchable, chemistry, past concussions) are on his profile only (the
@@ -905,8 +913,8 @@ func _test_list_pc() -> void:
 				and List.captaincy_link(self, facts, true) != null
 				and List.scouting_link(self, facts, true) != null,
 				"PC %s: My list opens on Best 23, the board beside how we stack up, captaincy and scouting" % tag)
-		_check(board != null and board.find_children("Card_*", "Button", true, false).size() == 23,
-				"PC %s: the board names all 23 players" % tag)
+		var named: Array = List.board_names(self, board) if board != null else []
+		_check(named.size() == 23, "PC %s: the board names all 23 players (%d)" % [tag, named.size()])
 		var f1 := _pc_fits(ls)
 		_check(f1 == "", "PC %s: Best 23 fits the window, nothing scrolls (%s)" % [tag, f1])
 		var why: String = await Tap.tap(full) if full != null else "no Full list"
@@ -1595,18 +1603,18 @@ func _test_week_ink_tests() -> void:
 		i += 1
 	_check(Preview.line_standings(self, ui, true) == null and Preview.h2h(self, "midfield", ui, true) != null,
 			"The week says line against line once, not twice")
-	var long_tag := false
+	# Every position he plays stands on his tile, whole (the readability pass, 23 Dec 2026: a fact the
+	# coach decides on): on one line, or broken after a slash; "RUC" where "RUCK" has no room.
+	var short_tags := []
 	var sel_ui := await _open()
 	for c in Selection.spots(self, sel_ui, true):
-		for l in c.find_children("*", "Label", true, false):
-			# The position tag only: "RUCK/MID 89/94" ends in his OVR/POT, not a third position.
-			var tag := str(l.text)
-			var last := tag.get_slice(" ", tag.get_slice_count(" ") - 1)
-			if last.replace("/", "").is_valid_int():
-				tag = tag.trim_suffix(last)
-			if tag.count("/") >= 2:
-				long_tag = true
-	_check(not long_tag, "No oval tile lists three positions")
+		var id := str(c.get_meta("id"))
+		var want_tag: String = load("res://scripts/sim/Ratings.gd").role_tag(_state.list_player(id)).replace("RUCK", "RUC")
+		var sub := Selection.card_sub(self, id, c) as Label
+		var read := sub.text.replace("\n", "").replace("RUCK", "RUC") if sub != null else "nothing"
+		if read != want_tag or not (c as Control).get_global_rect().grow(0.5).encloses(sub.get_global_rect()):
+			short_tags.append("%s: %s for %s" % [id, read, want_tag])
+	_check(short_tags.is_empty(), "Every oval tile says every position he plays (%s)" % str(short_tags))
 	sel_ui.queue_free()
 	await _settle()
 	ui.queue_free()
@@ -1670,6 +1678,12 @@ func _test_top_three_on_compact_cards() -> void:
 	var cards: Array = grid.get_children() if grid != null else []
 	_check(cards.size() == _state.my_list.size() - 23 and cards.size() >= 4,
 			"Team builder: everyone outside the 23 has a card (%d)" % cards.size())
+	# At rest the phone's list shows its top edge alone: a real tap pulls it up.
+	var pull: Control = Selection.list_pull(self, ui, true)
+	_check(pull != null and (await Tap.tap(pull)) == "", "Team builder: a real tap pulls the phone's list up")
+	await Tap.steady(Selection.list_sheet(self, ui, true))
+	await _settle()
+	cards = grid.get_children() if grid != null else []
 	var bad := ""
 	for c in cards:
 		bad = _top_three_fault(c, _state.list_player(str(c.get_meta("id"))), profile) if bad == "" else bad
@@ -1677,18 +1691,12 @@ func _test_top_three_on_compact_cards() -> void:
 	var first: Button = cards[0] if not cards.is_empty() else null
 	var three: Control = Sheets.top_three(self, first, true) if first != null else null
 	var first_id := str(first.get_meta("id")) if first != null else ""
-	# The phone's list stays two cards across, as it was before the top three
-	# went on (one to a row is a layout the director has not ruled on).
-	_check(grid != null and int(grid.get("columns")) == 2 and cards.size() >= 2
-			and absf(cards[0].global_position.y - cards[1].global_position.y) < 0.5
-			and cards[1].global_position.x > cards[0].global_position.x + cards[0].size.x - 0.5,
-			"Team builder: the phone's list is still two cards across (%s columns)" % (str(grid.get("columns")) if grid != null else "no grid"))
-	# At rest the phone's list shows its filter row (director, 2026-11-25): a
-	# real tap pulls it up, then a finger's scroll brings the first card's top
-	# three whole into its window.
-	var pull: Control = Selection.list_pull(self, ui, true)
-	_check(pull != null and (await Tap.tap(pull)) == "", "Team builder: a real tap pulls the phone's list up")
-	await Tap.steady(Selection.list_sheet(self, ui, true))
+	# The phone's list is a row a man, as every other list of players is (the readability pass, 23 Dec
+	# 2026: two across cut his line).
+	_check(grid != null and int(grid.get("columns")) == 1 and cards.size() >= 2
+			and cards[1].global_position.y > cards[0].global_position.y + cards[0].size.y - 0.5,
+			"Team builder: the phone's list is one row a man (%s columns)" % (str(grid.get("columns")) if grid != null else "no grid"))
+	# A finger's scroll brings the first card's top three whole into the list's window.
 	var window: ScrollContainer = Selection.not_selected_scroll(self, ui, true)
 	if window != null and three != null:
 		window.ensure_control_visible(three)
@@ -1844,4 +1852,3 @@ func _top_three_fault(card: Node, p: Dictionary, profile) -> String:
 		if after != null and after.is_visible_in_tree() and after.get_global_rect().position.y < last_end - 0.5:
 			return "%s: %s sits over the top three" % [who, after.name]
 	return ""
-
