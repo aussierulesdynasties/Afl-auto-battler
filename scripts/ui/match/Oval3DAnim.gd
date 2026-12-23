@@ -1167,12 +1167,12 @@ func step(i: int, p: Dictionary, holder: int, pos: Vector2, vel: Vector2, dt: fl
 		# Spread over the loop (the stand most of all) so a standing line doesn't sway in step.
 		var at := fmod(float(i) * 1.37, maxf(ap.get_animation(want).length, 0.001)) if ap.has_animation(want) else 0.0
 		var was := str(ap.current_animation)
-		if was in ["jog", "carry"] and want in ["jog", "carry"]:
-			at = ap.current_animation_position
-		elif is_loop(was) and is_loop(want) and _lift.has(was) and _lift.has(want):
+		if is_loop(was) and is_loop(want) and _lift.has(was) and _lift.has(want):
 			# From one gait to another in step: the new loop joins at the same point of the
-			# stride (the left foot as far from lifting), so no foot jumps.
-			var u := ap.current_animation_position / maxf(ap.current_animation_length, 0.001) - float(_lift[was])
+			# stride (the left foot as far from lifting), so no foot jumps. One play of a loop
+			# holds several strides (the run with the ball), so it is counted in strides.
+			var u := (ap.current_animation_position / maxf(ap.current_animation_length, 0.001) - float(_lift[was])) \
+					* float(_cycles.get(was, 1)) / float(_cycles.get(want, 1))
 			at = fposmod(u + float(_lift[want]), 1.0) * ap.get_animation(want).length
 		elif running and was != "" and was != "idle" and ap.has_animation(was) and ap.has_animation(want):
 			at = _in_step(p, was, ap.current_animation_position, want, rate)
@@ -1575,6 +1575,8 @@ func _snap(i: int, p: Dictionary, as_drawn := false) -> void:
 
 ## Ease from the held pose into the one the clip just set. The hips keep the clip's place on
 ## the ground (the node carries that) and their facing in the world, so nobody spins or slides.
+## From one loop to another they ease over the ground too: each has them a few centimetres before or behind the
+## node (4 cm from the run to the run with the ball, a hitch in one picture).
 func _ease(i: int, p: Dictionary, dt: float) -> void:
 	var b: Dictionary = _blend[i]
 	if b.is_empty():
@@ -1623,7 +1625,10 @@ func _ease(i: int, p: Dictionary, dt: float) -> void:
 	var height := (to_model.inverse() * Vector3.UP).normalized()
 	var cur := skel.get_bone_pose_position(_pelvis)
 	var h := lerpf(hips_from.dot(height), cur.dot(height), w)
-	skel.set_bone_pose_position(_pelvis, cur + height * (h - cur.dot(height)))
+	var at := cur + height * (h - cur.dot(height))
+	if is_loop(src) and is_loop((p["anim"] as AnimationPlayer).current_animation):
+		at = hips_from.lerp(cur, w)
+	skel.set_bone_pose_position(_pelvis, at)
 
 
 ## Keep his planted feet where they came down (see LET_GO). `standing`: he is in the stand

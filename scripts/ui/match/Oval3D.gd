@@ -240,8 +240,14 @@ const GATHER_TIME := 0.2
 ## The man a handball is going to, or has just reached (-1 when nobody): until his hands are out for it the ball
 ## stays at his front. It flies to the middle of him, and between two hanging hands is inside him too.
 var _meeting := -1
+var _meeting_at := Vector3.ZERO   # where that man was last frame
 ## How far (m) the ball's middle keeps from his spine then: the front of him, and half the ball.
 const MEET_CLEAR := 0.27
+## His hands are on it once his wrists are this near each other (m), a ball between them: from then it eases, over
+## MEET_LET s, to where they carry it, close in to him.
+const MEET_HANDS := 0.3
+const MEET_LET := 0.25
+var _meet_clear := MEET_CLEAR
 ## How fast (per second) it comes round to his front from where it met him.
 const MEET_ROUND := 8.0
 ## Where the ball left his hands on its fall to the turf.
@@ -463,7 +469,10 @@ func sync(dt: float) -> void:
 		_carry_ball(holder)
 		_gather(holder, was, dt)
 		if holder == _meeting:
+			_meeting_at = (players[holder]["node"] as Node3D).global_position
 			var at_him := ball.global_position
+			if _gather_t < 0.0 and _hands_apart(players[holder]) < MEET_HANDS or _meet_clear < MEET_CLEAR:
+				_meet_clear = maxf(0.0, _meet_clear - MEET_CLEAR * dt / MEET_LET)
 			ball.global_position = _clear_of(players[holder], at_him, was, dt)
 			if _gather_t < 0.0 and ball.global_position == at_him:
 				_meeting = -1   # his hands have it, out in front of him
@@ -531,6 +540,8 @@ func sync(dt: float) -> void:
 		_in_hands = false
 		_meeting = int(director.ball.get("hand_to", -1)) if mode == "flight" else -1
 		if _meeting >= 0 and _meeting < players.size():
+			_meet_clear = MEET_CLEAR
+			_meeting_at = (players[_meeting]["node"] as Node3D).global_position
 			to = to_local(_clear_of(players[_meeting], to_global(to), ball.global_position, dt))
 		if _drop_t >= 0.0 and dt > 0.0:
 			_drop_t += dt
@@ -713,14 +724,24 @@ func _gather(holder: int, was: Vector3, dt: float) -> void:
 	if _gather_t < 0.0:
 		return
 	_gather_t += dt
+	if holder == _meeting:
+		# He takes a handball on the run: it comes along with him. Left behind where it met him, it came into his
+		# hands from half a metre behind his back.
+		_gather_from += (players[holder]["node"] as Node3D).global_position - _meeting_at
 	var w := smoothstep(0.0, GATHER_TIME, _gather_t)
 	ball.global_position = _gather_from.lerp(ball.global_position, w)
 	if w >= 1.0:
 		_gather_t = -1.0
 
 
-## `at`, moved off his spine to MEET_CLEAR when it is nearer than that: along the way the ball was from him
-## (`was`), coming round to his front. Nothing at MEET_CLEAR itself, so it neither jumps in nor out.
+## How far apart (m) his wrists are.
+func _hands_apart(p: Dictionary) -> float:
+	var skel: Skeleton3D = p["skel"]
+	return skel.get_bone_global_pose(skel.find_bone("hand_l")).origin.distance_to(skel.get_bone_global_pose(skel.find_bone("hand_r")).origin)
+
+
+## `at`, moved off his spine to _meet_clear when it is nearer than that: along the way the ball was from him
+## (`was`), coming round to his front. Nothing at _meet_clear itself, so it neither jumps in nor out.
 func _clear_of(p: Dictionary, at: Vector3, was: Vector3, dt: float) -> Vector3:
 	var skel: Skeleton3D = p["skel"]
 	var gt := skel.global_transform
@@ -728,13 +749,13 @@ func _clear_of(p: Dictionary, at: Vector3, was: Vector3, dt: float) -> Vector3:
 	var high := gt * skel.get_bone_global_pose(skel.find_bone("neck_01")).origin
 	var spine := low.lerp(high, clampf((at.y - low.y) / maxf(high.y - low.y, 0.1), 0.0, 1.0))
 	var off := Vector2(at.x - spine.x, at.z - spine.z)
-	if off.length() >= MEET_CLEAR:
+	if off.length() >= _meet_clear:
 		return at
 	var yaw := global_rotation.y + anim.hips_yaw(p)
 	var way := Vector2(was.x - spine.x, was.z - spine.z).normalized()
 	way = Vector2.from_angle(lerp_angle(way.angle(), Vector2(sin(yaw), cos(yaw)).angle(), 1.0 - exp(-MEET_ROUND * dt)))
 	var on := off.dot(way)
-	off += way * (sqrt(on * on + MEET_CLEAR * MEET_CLEAR - off.length_squared()) - on)
+	off += way * (sqrt(on * on + _meet_clear * _meet_clear - off.length_squared()) - on)
 	return Vector3(spine.x + off.x, at.y, spine.z + off.y)
 
 

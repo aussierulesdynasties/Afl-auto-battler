@@ -18,12 +18,24 @@ const LEAD := -32.0
 const LEAD_FROM := 9.25
 const LEAD_RUN := 4.1
 const LEAD_PACE := 0.6
+## The teammate runs past him for it, towards goal: `MATE_WAY` (deg) off the handball's own way, so that it comes to
+## him from in front and to his right; at a jog (m/s) until it is marked, then at the pace that has him where the ball
+## comes down `MATE_MEETS` picture seconds after the mark, as it does.
+const MATE_WAY := -104.0
+const MATE_FROM := 20.0
+const MATE_JOG := 3.4
+## Then he runs on with it this way (m), at this (m/s), for this long (s): the film is over by then.
+const MATE_RUNS := Vector2(30.0, -10.0)
+const MATE_ON := 6.5
+const MATE_HOLDS := 4.0
+const MATE_MEETS := 1.5
+const MATE_SHORT := 0.25     # m short of it as it comes down: it is in front of him, not against his side
 ## The clearing man follows his kick up to here and watches.
 const FOLLOW := Vector2(12.0, 6.0)
 ## Once his handball is away the marker jogs on, getting going at this many m/s each second (the director's own).
 const RUN_OFF := 3.0
 ## Men who would run past him, close behind him or across a close camera: "side number" -> where each starts.
-const ASIDE := {"1 18": Vector2(2.0, -9.0), "0 41": Vector2(44.0, -12.0), "1 9": Vector2(-5.0, -8.0), "1 26": Vector2(58.0, 4.0),
+const ASIDE := {"1 18": Vector2(-14.0, -26.0), "0 41": Vector2(44.0, -12.0), "1 9": Vector2(-5.0, -8.0), "1 26": Vector2(66.0, -22.0),
 		"1 29": Vector2(-6.0, -12.0), "1 24": Vector2(62.0, 30.0), "1 27": Vector2(-10.0, -4.0)}
 
 var d                        # MatchDirector
@@ -35,6 +47,10 @@ var lead := LEAD             # deg: the line he runs onto the ball on
 var lead_from := LEAD_FROM   # m: from how far
 var lead_pace := LEAD_PACE   # how hard he goes at first
 var lead_run := LEAD_RUN     # m/s he is already leading at as the clearing man gets it (0: from a stand)
+var mate_way := MATE_WAY     # deg
+var mate_from := MATE_FROM   # m
+var _mate_pace := 0.0        # m/s
+var _marked := -1.0          # picture s since the mark (-1: not yet)
 var early := false           # he is moving straight away, gets there first and is pulling up as the ball comes
 var _back := Vector2.ZERO
 var _placed := false
@@ -110,7 +126,8 @@ func step(dt: float) -> bool:
 			d.tokens[ids[1]]["move_rest"] = 1.0
 		elif lead_run > 0.0:
 			d.tokens[ids[1]]["vel"] = on * lead_run
-		_put(ids[2], to)
+		_put(ids[2], to - _mate_on() * mate_from)
+		d.tokens[ids[2]]["vel"] = _mate_on() * MATE_JOG
 		for id in range(d.tokens.size()):
 			var tag := "%d %d" % [int(d.tokens[id]["side"]), int(d.tokens[id]["num"])]
 			if ASIDE.has(tag) and not id in ids:
@@ -133,6 +150,8 @@ func step(dt: float) -> bool:
 		motion.set_goal(him, LAND, lead_pace, true)
 		if lead_run > 0.0 and not early:
 			him["cap"] = lead_run
+	if _placed:
+		_mate(dt)
 	d.advance(dt)
 	if oval != null:
 		if _placed:
@@ -141,6 +160,39 @@ func step(dt: float) -> bool:
 					oval.anim._kicks[id] += 1
 		oval.sync(dt)
 	return _placed
+
+
+## The way the teammate runs.
+func _mate_on() -> Vector2:
+	return (to - off).normalized().rotated(deg_to_rad(mate_way))
+
+
+## The teammate's run, until the ball is his.
+func _mate(dt: float) -> void:
+	var t: Dictionary = d.tokens[ids[2]]
+	if _marked >= 0.0 or int(d.ball["holder"]) == ids[1]:
+		_marked = maxf(_marked, 0.0) + dt
+	if _marked >= 0.0 and int(d.ball["holder"]) == ids[2]:
+		t["cap"] = MATE_ON
+		return
+	if int(d._beat.get("k", -1)) > 2:
+		return
+	for p in d._phases:
+		if str(p.get("t", "")) == "hold" and int(p.get("who", -1)) == ids[2]:
+			p["dur"] = MATE_HOLDS
+			p["carry"] = to + MATE_RUNS
+	var on := _mate_on()
+	load("res://scripts/ui/match/MatchMotion.gd").set_goal(t, to + on * 6.0, 1.0, true)
+	if _marked < 0.0:
+		_mate_pace = MATE_JOG
+	else:
+		var left: float = (MATE_MEETS - _marked) * d.TEMPO
+		var p: Dictionary = d._phases[d._pi] if d._pi < d._phases.size() else {}
+		if int(d.ball.get("hand_to", -1)) == ids[2] and str(p.get("t", "")) == "flight":
+			left = float(p["dur"]) - d._pt   # it is on its way: the ball's own time
+		if left > 0.3 * d.TEMPO:
+			_mate_pace = ((to - (t["pos"] as Vector2)).dot(on) - MATE_SHORT) / left
+	t["cap"] = _mate_pace   # and through it at that
 
 
 ## Stand token `id` at `at`, still, whatever he was at done with (a stop he had just ended kept the marker from

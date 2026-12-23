@@ -27,6 +27,8 @@ func _run() -> void:
 	_t("_test_one_take")
 	_t("_test_from_the_side")
 	_t("_test_pulling_up")
+	for way in [131.0, 95.0, 178.0]:
+		_t("_test_the_teammate", [way])
 	print(Ran.line("Mark turn", self))
 	quit(0 if _failures.is_empty() else 1)
 
@@ -161,14 +163,16 @@ func _brakes(a: int) -> float:
 	return most
 
 
-## How far (m, over the ground) the ball is from the spine of man `who`.
-func _off_spine(st, who: int) -> float:
+## Where the ball is from the spine of man `who`, over the ground (m): [how far, how far in front of him].
+func _off_spine(st, who: int) -> Array:
 	var skel: Skeleton3D = st.oval.players[who]["skel"]
 	var low: Vector3 = skel.global_transform * skel.get_bone_global_pose(skel.find_bone("pelvis")).origin
 	var high: Vector3 = skel.global_transform * skel.get_bone_global_pose(skel.find_bone("neck_01")).origin
 	var ball: Vector3 = st.oval.ball.global_position
 	var by := low.lerp(high, clampf((ball.y - low.y) / (high.y - low.y), 0.0, 1.0))
-	return Vector2(ball.x - by.x, ball.z - by.z).length()
+	var yaw: float = st.oval.global_rotation.y + st.oval.anim.hips_yaw(st.oval.players[who])
+	var off := Vector2(ball.x - by.x, ball.z - by.z)
+	return [off.length(), off.dot(Vector2(sin(yaw), cos(yaw)))]
 
 
 ## He never whips round in one frame (he spun 159 degrees as the take ended, when it had broken into a stop) and
@@ -275,7 +279,8 @@ func _test_one_take() -> void:
 		st.step(DT)
 		_note(st, who, clip)
 		got = got or int(st.d.ball["holder"]) == st.ids[2]
-		inside = minf(inside, _off_spine(st, st.ids[2]))
+		if st.oval._hands_apart(st.oval.players[st.ids[2]]) > st.oval.MEET_HANDS:   # until his hands are on it
+			inside = minf(inside, _off_spine(st, st.ids[2])[0])
 		if i in range(2, 20):
 			var pace: float = st.oval.ball.position.distance_to(was) / DT / load("res://scripts/ui/match/MatchDirector.gd").TEMPO
 			paces = [minf(paces[0], pace), maxf(paces[1], pace)]
@@ -285,6 +290,39 @@ func _test_one_take() -> void:
 		_check(paces[0] > 11.0 and paces[1] < 13.0, "It leaves at the footage's pace (%.1f to %.1f m/s)" % paces)
 		_joins()
 		_sizes(st, clip, rel)
+	st.oval.queue_free()
+
+
+## The man he handballs to is running onto it, not standing for it: it meets him in front, comes along with him into
+## his hands, and he runs on with it. (Standing, it stopped dead against his hip. On the run, it was half a metre
+## behind his back before his hands had it, and he lost 2 m/s in the one picture his run with the ball began in, 23 Dec 2026.)
+func _test_the_teammate(way: float) -> void:
+	var st = _stage.new(root, way, 9.0, "plain")
+	var who: int = st.ids[2]
+	var skel: Skeleton3D = st.oval.players[who]["skel"]
+	var last := Vector3.INF
+	var paces := []
+	var behind := INF
+	var gone := 0
+	for i in 3600:
+		if not st.step(DT):
+			continue
+		var at: Vector3 = skel.global_transform * skel.get_bone_global_pose(skel.find_bone("pelvis")).origin
+		if int(st.d.ball.get("hand_to", -1)) == who or gone > 0:
+			gone += 1
+			paces.append(Vector2(at.x - last.x, at.z - last.z).length() / DT / st.d.TEMPO)
+			if str(st.d.ball["mode"]) != "flight" or int(st.d.ball["holder"]) == who:
+				behind = minf(behind, _off_spine(st, who)[1])
+		last = at
+		if gone > 60:
+			break
+	_check(gone > 60 and int(st.d.ball["holder"]) == who, "Turning %d degrees, his teammate has it" % int(way))
+	var jolt := 0.0
+	for i in range(1, paces.size()):
+		jolt = maxf(jolt, absf(paces[i] - paces[i - 1]))
+	_check(not paces.is_empty() and paces.min() > 3.0, "He is running all the while (%.1f m/s at the slowest)" % (0.0 if paces.is_empty() else paces.min()))
+	_check(jolt < 1.0, "And never jolts (%.1f m/s from one picture to the next at most)" % jolt)
+	_check(behind > 0.05 and behind < 1.0, "The ball is in front of him from the moment it arrives (%.2f m at the least)" % behind)
 	st.oval.queue_free()
 
 
