@@ -514,7 +514,9 @@ func _test_club_tap(sz: Vector2i) -> void:
 			_cl.open(screen, "FRE")
 			await _settle()
 			p2 = _page(screen)
-		_check(_text_of(p2).contains("Senior coach  You"), "%s: your own page names you as senior coach" % tag)
+		var coach := Sheets.senior_coach(self, p2, true)
+		_check(coach != null and coach.is_visible_in_tree() and coach.get_parsed_text() == "Senior coach\nYou",
+				"%s: your own page names you as senior coach (%s)" % [tag, coach.get_parsed_text() if coach != null else "no coach row"])
 		_check(Sheets.honour_board_button(self, p2, true) != null, "%s: your page leads to the honour board" % tag)
 		# The close button, a real tap.
 		var why2: String = await Tap.tap(Sheets.close_club_button(self, p2, true))

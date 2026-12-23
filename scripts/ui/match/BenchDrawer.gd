@@ -293,7 +293,7 @@ static func _cap(s: String) -> String:
 
 
 ## Draws the open panel on ci: each club's column under its end of a scoreboard (its board colour, its short
-## name painted in white), a line between the columns, then each row's disc, mark, name and (when marked) what
+## name painted on it), a line between the columns, then each row's disc, mark, name and (when marked) what
 ## the mark means.
 func _draw_panel(ci: CanvasItem) -> void:
 	if not is_open or not has_bench():
@@ -309,9 +309,11 @@ func _draw_panel(ci: CanvasItem) -> void:
 	var head := UiKit.px(UiKit.BODY)
 	for side in range(2):
 		var band := Rect2(pr.position.x + col_w * float(side) + 1.0, pr.position.y + 1.0, col_w - 1.0, HEAD_H - 4.0)
-		ci.draw_rect(band, ScoreBug.deep(inks[side]))
+		var board := ScoreBug.deep(inks[side])
+		ci.draw_rect(band, board)
 		ci.draw_string(UiKit.DISPLAY, Vector2(band.position.x + PAD, band.get_center().y + float(head) * 0.34),
-				"%s bench" % GameDB.club_short(str(codes[side])), HORIZONTAL_ALIGNMENT_LEFT, col_w - PAD * 1.5, head, Color.WHITE)
+				"%s bench" % GameDB.club_short(str(codes[side])), HORIZONTAL_ALIGNMENT_LEFT, col_w - PAD * 1.5, head,
+				ScoreBug.type_on(board))
 	ci.draw_line(Vector2(pr.position.x + col_w, pr.position.y + PAD), Vector2(pr.position.x + col_w, pr.end.y - PAD), UiKit.LINE, 1.0)
 	var kits: Array = view._kits
 	for row in rows():

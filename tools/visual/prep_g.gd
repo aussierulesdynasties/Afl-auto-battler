@@ -30,6 +30,7 @@ extends RefCounted
 ##   intro/<key>         that screen's first-visit tip over it (FirstVisitIntro.TEXT's key)
 ##   bay                 prints how a Club Forge page fills its window: the wall, the page, what is left
 ##   line/<name>         prints that name, to tell one line's shots from the next's
+##   cast                prints the sizes the press answers are set in, their page's room and the picture's height
 
 
 static func _wait(walk: SceneTree, n: int) -> void:
@@ -104,6 +105,12 @@ static func run(walk: SceneTree, state: String) -> void:
 		"intro":
 			load("res://scripts/ui/FirstVisitIntro.gd").show(walk.scene, p[1])
 			await _wait(walk, 6)
+		"cast":
+			await _wait(walk, 8)
+			var pr = walk.scene
+			var stage := pr._root.find_child("MediaConferenceStage", true, false) as Control
+			print("WALK CAST %d: page needs %d in %d, picture %s" % [pr._cast, pr._column.get_combined_minimum_size().y, pr._page_room,
+					str(stage.size.round()) if stage != null and stage.visible else "none"])
 		"bay":
 			await _wait(walk, 6)
 			var f = walk.scene

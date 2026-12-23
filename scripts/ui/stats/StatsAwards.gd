@@ -198,7 +198,7 @@ static func race(host: Control, title: String, node: String, key: String, head: 
 		empty: String, art := "") -> Control:
 	var v := UiKit.vbox(0)
 	v.name = node + "Leaders"
-	v.add_child(_race_head(title, head, art))
+	v.add_child(_race_head(title, art))
 	var rows := []
 	for id in GameState.season_tally:
 		var n := int((GameState.season_tally[id] as Dictionary).get(key, 0))
@@ -234,7 +234,8 @@ static func race(host: Control, title: String, node: String, key: String, head: 
 		var r: Dictionary = rows[i]
 		if i == 0 or int(r["n"]) != int(rows[i - 1]["n"]):
 			rank = i + 1
-		var b := _race_row(host, r, rank, i == 0 and alone, i % 2 == 0, float(r["n"]) / float(rows[0]["n"]))
+		var b := _race_row(host, r, rank, i == 0 and alone, i % 2 == 0, float(r["n"]) / float(rows[0]["n"]),
+				_counted(head, int(r["n"])) if i == 0 else "")
 		b.name = "%s_%d" % [node, i + 1]
 		if tall > 0.0 and not (i == 0 and alone):
 			StatsSide.squeeze(b, tall)
@@ -250,12 +251,12 @@ static func race(host: Control, title: String, node: String, key: String, head: 
 			if int(r["n"]) == next:
 				level += 1
 		if shown + level > RACE_ROWS:
-			var unit := head.to_lower()
-			if next == 1:
-				unit = unit.trim_suffix("s")
-			var more := UiKit.lbl("%d more on %d %s." % [level, next, unit], UiKit.BODY)
+			var more := UiKit.lbl("%d more on %d %s." % [level, next, _counted(head, next)], UiKit.BODY)
 			more.name = node + "More"
-			(rest if rest != null else v).add_child(more)
+			var air := Control.new()
+			air.custom_minimum_size.y = UiKit.Space.SNUG
+			for c in [air, more]:
+				(rest if rest != null else v).add_child(c)
 	if rest != null and not bool(_open.get(node, false)):
 		rest.hide()
 		var all := UiKit.btn("Show the top %d" % shown, UiKit.BODY)
@@ -276,8 +277,14 @@ static func race(host: Control, title: String, node: String, key: String, head: 
 const LEAD_ROW := 84.0
 
 
-## A race's head: its medal, its name, and what its figures count.
-static func _race_head(title: String, side: String, art: String) -> Control:
+## What `n` of a race's figures are ("goals", "1 vote").
+static func _counted(what: String, n: int) -> String:
+	var unit := what.to_lower()
+	return unit.trim_suffix("s") if n == 1 else unit
+
+
+## A race's head: its medal and its name.
+static func _race_head(title: String, art: String) -> Control:
 	var h := UiKit.hbox(UiKit.Space.ROOM)
 	if art != "":
 		h.add_child(_art(art, RACE_ART, ""))
@@ -286,10 +293,6 @@ static func _race_head(title: String, side: String, art: String) -> Control:
 	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	t.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	h.add_child(t)
-	var s := UiKit.line(side, UiKit.SECONDARY, UiKit.TEXT, true)
-	s.name = "Side"
-	s.size_flags_vertical = Control.SIZE_SHRINK_END
-	h.add_child(s)
 	var m := MarginContainer.new()
 	m.add_theme_constant_override("margin_right", UiKit.Space.ROOM)
 	m.add_theme_constant_override("margin_bottom", UiKit.Space.CLOSE)
@@ -297,13 +300,14 @@ static func _race_head(title: String, side: String, art: String) -> Control:
 	return m
 
 
-## A man in a race: a full row for a leader on his own, a short one for the rest.
-static func _race_row(host: Control, r: Dictionary, rank: int, first: bool, band: bool, share: float) -> Button:
+## A man in a race: a full row for a leader on his own, a short one for the rest. The first
+## man's figure says what it counts (`unit`).
+static func _race_row(host: Control, r: Dictionary, rank: int, first: bool, band: bool, share: float, unit := "") -> Button:
 	var id := str(r["id"])
 	var club := str(r["club"])
 	var b := StatsSide.man_row({"club": club, "num": int(_find(id).get("num", 0)), "name": GameState.award_name({"id": id}),
 			"place": rank, "place_w": ceilf(StatsSide.wide("10", UiKit.BODY)) + 2.0, "first": first, "band": band,
-			"beside": StatsSide.club_line(club), "figure": str(int(r["n"])), "share": share})
+			"beside": StatsSide.club_line(club), "figure": str(int(r["n"])), "under": unit, "share": share})
 	b.pressed.connect(func(): open_player(host, id))
 	return b
 
@@ -560,7 +564,7 @@ static func _aa(host: Control, team: Array, awarded: bool, min_games: int) -> Co
 
 ## The least height the All-Australian oval keeps its cards clear of each other at: a phone's,
 ## and a wide screen's. It grows with the text, as the cards do.
-const OVAL_LEAST := [430, 300]
+const OVAL_LEAST := [430, 280]
 
 
 ## Each man of the All-Australian team on the oval under his own club's colour, its captains
@@ -603,9 +607,9 @@ static func fit_oval(builder: TeamBuilder, wide: bool) -> void:
 	StatsSide.measured(builder, _fit_oval.bind(builder, float(UiKit.px(OVAL_LEAST[1 if wide else 0]))))
 
 
-## Takes what the page runs past its foot by off the oval, so the whole side shows without a
-## scroll. Where even `least` px does not fit (large text), the oval keeps its own height and
-## the page scrolls.
+## Gives the oval the height its page has left, up to its own, so the whole side shows without
+## a scroll. Where even `least` px does not fit (large text), it keeps its own height and the
+## page scrolls. It has none until the page is measured, so its cards are laid out once.
 static func _fit_oval(builder: Control, least: float) -> void:
 	var pitch := builder.find_child("Pitch", true, false) as Control
 	var page: Node = builder.get_parent()
@@ -621,8 +625,17 @@ static func _fit_oval(builder: Control, least: float) -> void:
 		var rest := (sc.get_child(0) as Control).get_combined_minimum_size().y - pitch.custom_minimum_size.y
 		var has := floorf(sc.size.y - rest)
 		pitch.custom_minimum_size.y = clampf(has, least, full) if has >= least else full
+	pitch.custom_minimum_size.y = 0.0
 	sc.get_v_scroll_bar().changed.connect(fit, CONNECT_DEFERRED)
+	# A page no taller than the one it replaced changes nothing on the bar.
+	var tree := builder.get_tree()
+	var late := func() -> void:
+		if pitch.custom_minimum_size.y <= 0.0:
+			fit.call()
+	tree.process_frame.connect(late, CONNECT_ONE_SHOT)
 	builder.tree_exited.connect(func() -> void:
+		if tree.process_frame.is_connected(late):
+			tree.process_frame.disconnect(late)
 		if is_instance_valid(sc) and sc.get_v_scroll_bar().changed.is_connected(fit):
 			sc.get_v_scroll_bar().changed.disconnect(fit))
 
@@ -654,7 +667,7 @@ static func _rising(host: Control) -> Control:
 	var from := int(rec.get("from", 1))
 	var noms: Array = (rec.get("rounds", []) as Array).duplicate()
 	noms.sort_custom(func(a, b): return int(a["round"]) > int(b["round"]))
-	v.add_child(_race_head("Rising Star nominations", "", "rising_star"))
+	v.add_child(_race_head("Rising Star nominations", "rising_star"))
 	if noms.is_empty() and from <= 1:
 		v.add_child(UiKit.lbl("The first nomination comes after %s." % GameState.season.round_name(0), UiKit.BODY))
 	var across := clampi(int(float(host.call("content_width")) / (RISING_W * UiKit.text_scale)), 1, 3)

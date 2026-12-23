@@ -487,8 +487,9 @@ func _test_coach_approach_card() -> void:
 	await _settle()
 
 
-## The Season Review runs well past one phone screen: everything under the
-## top bar scrolls, so the National Draft button at the bottom is reachable.
+## A page of the Season Review can run past one phone screen: everything under
+## the tabs scrolls, and the National Draft button is on the screen on every page,
+## at its head and at its foot.
 func _test_season_review_scrolls() -> void:
 	var db = root.get_node("GameDB")
 	_reset()
@@ -497,18 +498,27 @@ func _test_season_review_scrolls() -> void:
 	var review: Control = load("res://scenes/SeasonReviewScene.tscn").instantiate()
 	root.add_child(review)
 	await _settle()
-	var page: Control = SeasonReview.page(self, review, true)
-	var sc := page.get_parent() as ScrollContainer if page != null else null
-	_check(sc != null, "The Season Review sits in a scroll")
-	var draft: Button = SeasonReview.draft_button(self, review, true)
 	var viewport := Rect2(Vector2.ZERO, Vector2(root.size))
-	if sc != null and draft != null:
-		# It stands under the page, whatever the page holds and however far it is scrolled.
-		_check(not sc.is_ancestor_of(draft) and viewport.encloses(draft.get_global_rect()),
-				"The National Draft button is on screen without a scroll")
-		sc.scroll_vertical = int(page.size.y)
+	var tabs := SeasonReview.views(self, review).map(func(b): return str(b.name).trim_prefix("ReviewView_"))
+	_check(tabs.has("season") and tabs.has("ladder") and tabs.has("records") and tabs.size() == 3 + int(tabs.has("awards")),
+			"A phone's review has its season, ladder and records pages, and awards once there are any (%s)" % str(tabs))
+	for view in tabs:
+		var why: String = await SeasonReview.open_view(self, view, review)
 		await _settle()
-		_check(viewport.encloses(draft.get_global_rect()), "Scrolled down, the National Draft button is on screen")
+		var page: Control = SeasonReview.page(self, review, true)
+		var sc := page.get_parent() as ScrollContainer if page != null else null
+		_check(why == "" and sc != null, "The Season Review's %s page sits in a scroll (%s)" % [view, why])
+		if sc == null:
+			continue
+		for at in [0, int(page.size.y)]:
+			sc.scroll_vertical = at
+			await _settle()
+			var draft: Button = SeasonReview.draft_button(self, review, true)
+			# It stands under the page, whatever the page holds and however far it is scrolled.
+			_check(draft != null and draft.is_visible_in_tree() and not sc.is_ancestor_of(draft)
+					and viewport.encloses(draft.get_global_rect()),
+					"The National Draft button is on screen at the %s of the %s page" % ["head" if at == 0 else "foot", view])
+		_check(page.get_global_rect().end.y <= sc.get_global_rect().end.y + 1.0, "...and the %s page's last line can be reached" % view)
 	review.queue_free()
 	await _settle()
 
@@ -1631,12 +1641,17 @@ func _test_finals_screen_each_era() -> void:
 				var all := " | ".join(words)
 				_check(all.to_lower().contains("wildcard") == (y >= 2026),
 						"%d %dx%d week %d: a wildcard round only from 2026 (%s)" % [y, sz.x, sz.y, int(s.finals["week"]), all.left(300)])
-				if sz.x < 600:
-					var tabs: Control = fb.find_child("FinalsStage", true, false)
-					_check(tabs != null and tabs.get_child_count() == s.finals_weeks(),
-							"%d: the phone's stage tabs are the %d weeks" % [y, s.finals_weeks()])
+				# The whole series is drawn at once, week by week, on a phone too.
+				var drawn: Control = fb.find_child("FinalsStage", true, false)
+				var finals := 0
+				for w in fb._weeks():
+					finals += (w[2] as Array).size()
+				_check(drawn != null and drawn.get_child_count() == s.finals_weeks()
+						and fb.find_children("Final_*", "Button", true, false).size() == finals,
+						"%d %dx%d: the series is drawn whole, its %d weeks and %d finals" % [y, sz.x, sz.y, s.finals_weeks(), finals])
 				if done:
 					_check(not all.contains("Winner of") and not all.contains("Loser of") and not all.contains("-placed")
+							and not all.contains(" winner") and not all.contains(" loser")
 							and not all.contains("highest") and not all.contains("To be decided"),
 							"%d %dx%d: once the flag is decided every final shows its clubs (%s)" % [y, sz.x, sz.y, all.left(400)])
 					# Every final after week one has a route in from each side that is not a seed.
@@ -1674,6 +1689,7 @@ func _test_premiership_streamers() -> void:
 	# on these hubs otherwise turns on whether the seeded season leaves a press
 	# conference waiting after the Grand Final, which it is held back behind.
 	_state.mark_intro_seen("postseason")
+	_state.set_setting("seen_weekly_loop_intro", true)
 	_state.season.round_index = _state.season.fixture.size() - 1
 	_mine_only("FRE")
 	_state.advance()
@@ -1770,6 +1786,14 @@ func _test_premiership_streamers() -> void:
 	var after := Hub.premiership_streamers(self, hub, true)
 	_check(tab_why == "" and after.size() == 1 and after[0] == fall and feel.moved.count("streamers") == 1,
 			"A tap goes through the streamers to a final on the bracket, and no second fall starts (%s)" % tab_why)
+	# The board names the final picked, whichever it was.
+	var on_board := _screen_text(Hub.finals_poster(self, hub, true))
+	var picked := ""
+	for week in SeasonRules.bracket(_state.season.finals_format()):
+		for m in week:
+			if tab != null and str(tab.name) == "Final_" + str(m[0]):
+				picked = str(m[1])
+	_check(picked != "" and on_board.contains(picked), "...and the board shows it (%s: %s)" % [picked, on_board.left(40)])
 	# The fall ends and takes itself away; nothing plays again on this visit.
 	fall.call("seek", float(fall.get("DURATION")))
 	await _settle()

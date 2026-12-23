@@ -26,7 +26,8 @@ extends RefCounted
 ##   bid/<how>          (before open:draft) a rival's bid on our father-son: match, short, nopick or academy
 ##   bidnews/<n>        n bids that touched our club, told at once
 ##   bidtold            the last bid of the night told (after bid/short or bid/nopick and open:draft)
-##   part/<key>         the scouting page's part on a small PC at the largest text: mine or class
+##   part/<key>         the scouting page's part on a small PC at the largest text: list or class
+##   moved              (before open:scouting) both reads of everyone listed were wider when they went on
 ##   meeting            the recruiting panel before the draft
 ##   beat/<k>           our k-th pick read out on the stage (beat/<k>/plain without the drawn scene)
 ##   rookie/<kind>      the Rookie Draft waiting on us, over the hub: "", or youth (a challenge that bars the older)
@@ -105,9 +106,13 @@ static func run(walk: SceneTree, state: String) -> void:
 			walk.scene.call("_bid_if_due")
 			await _wait(walk, 8)
 		"part":
-			walk.scene.set("_part", arg)
-			walk.scene.call("_show_part")
+			(walk.scene.find_child("ScoutPart_" + arg, true, false) as Button).pressed.emit()
 			await _wait(walk, 8)
+		"moved":
+			for e: Dictionary in walk.gs.scouting_list:
+				for key in ["overall", "potential"]:
+					var was: Array = e["first"][key]
+					e["first"][key] = [int(was[0]) - 3, int(was[1]) + 3]
 		"meeting":
 			walk.scene.call("_show_meeting")
 			await _wait(walk, 8)
@@ -115,6 +120,14 @@ static func run(walk: SceneTree, state: String) -> void:
 		"rookie": await _rookie(walk, arg)
 		"spots": await _spots(walk, arg)
 		"topup": await _top_up(walk, int(arg))
+		"midseason":
+			var gs = walk.gs
+			for p in (gs.draftee_pool as Array).slice(0, 14):
+				p["draft_year"] = gs.season_year - 1
+			gs.midseason = {"year": gs.season_year, "carnival": [], "carnival_seen": true, "order": [gs.my_club], "next": 0, "picks": [], "done": false}
+		"small":   # the longest a man's card says: a small defender
+			var man: Dictionary = load("res://scripts/state/MidseasonDraft.gd").pool(walk.gs)[1]
+			man.merge({"role": "DEF", "role2": "", "height_cm": 176}, true)
 		"measure": _measure()
 		"heights": _heights(walk.scene.find_child(arg, true, false) as Control, 0)
 		"wide": _wide_chain(walk.scene.find_child(arg, true, false) as Control if arg != "" else walk.scene as Control)
@@ -361,10 +374,19 @@ static func _words(walk: SceneTree) -> void:
 			if c.get("_small") != null and int(c.get("_small")) > 0:
 				print("SMALL word '%s' set at %d  %s" % [c.text.left(40), int(c.get("_small")), where])
 			if c.autowrap_mode == TextServer.AUTOWRAP_OFF:
+				# A line that trims shows its "..." as soon as it is a hair too long; no allowance there.
 				var need: float = font.get_string_size(c.text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-				if need > c.size.x + 1.0 and not "\n" in c.text:
+				var spare := 1.0 if c.text_overrun_behavior == TextServer.OVERRUN_NO_TRIMMING and not c.clip_text else 0.0
+				if need > c.size.x + spare and not "\n" in c.text:
 					print("CUT word '%s' needs %.0f has %.0f  %s" % [c.text.left(40), need, c.size.x, where])
 			else:
+				# A dot between two facts that the line breaks after.
+				var dot: int = c.text.find(" · ")
+				while dot >= 0:
+					if c.get_character_bounds(dot + 3).position.y > c.get_character_bounds(dot + 1).position.y + 2.0:
+						print("DOT hangs '%s'  %s" % [c.text.replace("\n", "/").left(60), where])
+						break
+					dot = c.text.find(" · ", dot + 1)
 				for word in c.text.replace("\n", " ").split(" ", false):
 					var wide: float = font.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 					if wide > c.size.x + 0.5:
@@ -385,6 +407,12 @@ static func _words(walk: SceneTree) -> void:
 				print("CUT button '%s' needs %.0f has %.0f  %s" % [c.text.left(40), need, free, where])
 			elif not c is OptionButton and not c.has_meta("tab") and c.size.x - need < 8.0:
 				print("NEAR button '%s' %.0f in %.0f  %s" % [c.text.left(40), need, c.size.x, where])
+	# Figures that share a strip: one with less room than its words need runs into the next.
+	for cells in walk.scene.find_children("Figures", "Container", true, false):
+		for c: Control in cells.get_children():
+			if cells.is_visible_in_tree() and c.size.x < c.get_combined_minimum_size().x - 0.5:
+				print("LAP figures '%s' needs %.0f has %.0f  %s" % [str(c.get_child(1).get("text")), c.get_combined_minimum_size().x,
+						c.size.x, str(walk.scene.get_path_to(cells)).right(60)])
 	for box in walk.scene.find_children("*", "Container", true, false):
 		if not box.has_method("next_page") or not box.is_visible_in_tree():
 			continue

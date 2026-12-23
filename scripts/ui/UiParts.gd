@@ -6,6 +6,12 @@ extends RefCounted
 ## with both, so one thing looks one way on every screen.
 
 
+## The ground at dusk, for a page with nothing on it yet (nothing_yet).
+const Dusk := preload("res://scripts/ui/DuskGround.gd")
+## The most its painted board is wide.
+const NOTHING_BOARD := 380.0
+
+
 ## A row that is one big button. A Button does not measure what is put in it, so
 ## this one stands as tall as its content needs, at least `least`. Its content goes
 ## in `row`; dress() gives it its box.
@@ -911,3 +917,28 @@ static func meaning(v: Container, word: String, kind: String, lines: Array, ink 
 		out.append(l)
 		v.add_child(l if i == 0 else point(l, tone))
 	return out
+
+
+## A page with nothing on it yet, `tall` high: the ground at dusk, what the page waits for on its painted
+## board (`sign`, two to four words), and on the turf what will stand here and when (`says`). Only where the
+## message is all the page holds: one empty part of a page says it in a line.
+static func nothing_yet(sign: String, says: String, tall: float, node_name := "NothingYet") -> VBoxContainer:
+	var v := UiKit.vbox(UiKit.Space.LOOSE)
+	v.name = node_name
+	v.custom_minimum_size.y = tall
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var ground: Control = Dusk.hang(150.0, UiKit.team_button(), sign).inside(NOTHING_BOARD)
+	ground.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	v.add_child(ground)
+	var pad := MarginContainer.new()
+	pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pad.add_theme_constant_override("margin_left", UiKit.Space.GUTTER)
+	pad.add_theme_constant_override("margin_right", UiKit.Space.GUTTER)
+	pad.add_theme_constant_override("margin_bottom", UiKit.Space.GUTTER)
+	var words := UiKit.lbl(says, UiKit.NAME, UiKit.TEXT)
+	words.name = "NothingSays"
+	words.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	pad.add_child(words)
+	v.add_child(pad)
+	return v

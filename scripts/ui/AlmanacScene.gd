@@ -639,6 +639,7 @@ func _waiting(room: float, wide: bool) -> Control:
 	var words := annual.get_node("AlmanacEmpty") as Label
 	UiKit.set_font_size(words, UiKit.BODY)
 	words.custom_minimum_size.x = minf(StatsSide.two_lines(words.text, UiKit.BODY) + UiKit.GAP, room - 2.0 * ClubTrophies.Cabinet.POST)
+	words.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	shelf.add_child(annual)
 	var flag_tall := top if wide else low
 	var flags := ClubTrophies.empty_place(ClubTrophies.premiership(flag_tall, club, 0), flag_tall, "Premierships", "WaitingFlags")

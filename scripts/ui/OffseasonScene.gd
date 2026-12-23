@@ -251,7 +251,8 @@ func _cap_strip(beside: bool) -> Button:
 		(l as Label).horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		said.add_child(l)
 	if beside:
-		bar.size_flags_stretch_ratio = 1.4
+		# Large type takes its room from the bar.
+		bar.size_flags_stretch_ratio = 1.4 if UiKit.text_scale < 1.2 else 0.7
 		b.row.add_child(bar)
 		b.row.add_child(said)
 		b.row.add_child(UiKit.chevron())
@@ -2093,7 +2094,9 @@ func _show_asked() -> void:
 	var head := NameInk.label("Asked around about %s" % GameDB.player_display_name(p), _names(), UiKit.H2, UiKit.TEXT, true)
 	head.name = "AskHead"
 	box.add_child(head)
-	var yes := _asked_grid(2 if wide else 1, UiKit.Space.CLOSE)
+	# Seventeen clubs can answer: three across a low window, so the sheet has them all in sight.
+	var three := wide and _short_pc() and UiKit.text_scale < 1.2
+	var yes := _asked_grid(3 if three else (2 if wide else 1), UiKit.Space.CLOSE)
 	# What a club said -> the clubs who said it, in the answers' own order: those who want him
 	# but have nothing to swap, then those who don't.
 	var near := {}
@@ -2101,7 +2104,7 @@ func _show_asked() -> void:
 	for row in _asked:
 		var club := str(row["club"])
 		if str(row["kind"]) != "no":
-			yes.add_child(_asked_row(row))
+			yes.add_child(_asked_row(row, UiKit.SECONDARY if three else UiKit.BODY))
 			continue
 		var said := str(row["line"]).trim_prefix(GameDB.club_name(club) + ": ")
 		var why := said.trim_prefix(NOT_KEEN)
@@ -2123,15 +2126,15 @@ func _show_asked() -> void:
 
 
 ## A club that would deal, as a row that puts its deal on the trade desk: what it said, in
-## its own ink ("Answer_<club>").
-func _asked_row(row: Dictionary) -> UiParts.RowButton:
+## its own ink ("Answer_<club>") at size `fs`.
+func _asked_row(row: Dictionary, fs: int) -> UiParts.RowButton:
 	var club := str(row["club"])
 	var go := UiParts.RowButton.new()
 	go.name = "AskTrade_" + club
 	go.dress(UiKit.club_ink(club, UiKit.PANEL_ALT))
 	go.least = 48.0
 	go.row.add_child(UiKit.club_marker(club, 32.0))
-	var line := _why_para(str(row["line"]), club, UiKit.BODY, UiKit.TEXT)
+	var line := _why_para(str(row["line"]), club, fs, UiKit.TEXT)
 	line.name = "Answer_" + club
 	line.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	line.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -2525,9 +2528,12 @@ func _contracts_pc(body: VBoxContainer) -> void:
 	var room := _room_now() - above
 	var tall := 56.0 * UiKit.text_scale + UiKit.Space.TIGHT
 	var rich := not short and all.size() * tall <= room
-	var row_h := tall if rich else 44.0 * UiKit.text_scale + UiKit.Space.TIGHT
+	var row_h := tall if rich else _decide_h() * UiKit.text_scale + UiKit.Space.TIGHT
 	var per_col := maxi(1, int(floor((room + UiKit.Space.TIGHT) / row_h)))
 	var cols := int(ceil(float(all.size()) / float(per_col)))
+	if short and UiKit.text_scale > 1.2:
+		# A third column of large type would cut what each man wants: the page goes on instead.
+		cols = mini(cols, 2)
 	per_col = int(ceil(float(all.size()) / float(cols)))
 	var list := UiKit.hbox(UiKit.GAP)
 	list.name = "DecideList"
@@ -2542,7 +2548,7 @@ func _contracts_pc(body: VBoxContainer) -> void:
 	var pane := UiKit.panel(UiKit.PANEL, UiKit.Space.PAD)
 	pane.name = "DecideCard"
 	pane.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	pane.size_flags_stretch_ratio = 1.35
+	pane.size_flags_stretch_ratio = 1.35 if UiKit.text_scale < 1.2 else 1.55
 	split.add_child(pane)
 	var pv := UiKit.vbox(UiKit.GAP)
 	pane.add_child(pv)
@@ -2600,7 +2606,7 @@ func _decide_man(e: Dictionary, pv: VBoxContainer) -> void:
 		var right := UiKit.vbox(0)
 		# Wide enough for the longest rating's name in each of its two columns.
 		right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		right.size_flags_stretch_ratio = 1.3
+		right.size_flags_stretch_ratio = 1.3 if UiKit.text_scale < 1.2 else 1.9
 		split.add_child(right)
 		_ratings_grid(right, p, 2)
 	if said.get_child_count() > 0:
@@ -2610,7 +2616,7 @@ func _decide_man(e: Dictionary, pv: VBoxContainer) -> void:
 	if short:
 		if with_us != null:
 			his.add_child(with_us)
-		_ratings_grid(his, p, 3)
+		_ratings_grid(his, p, 3 if UiKit.text_scale < 1.2 else 2)
 	if not retiring and GameState.offseason_open():
 		his.add_child(_unsigned_rule())
 	var block := PlayerSheet.with_us_block(p)
@@ -2716,6 +2722,12 @@ func _ratings_grid(pv: VBoxContainer, p: Dictionary, across: int) -> void:
 		grid.add_child(cell)
 
 
+## The least height of a short row in that list, before the text size: a finger's, which larger
+## text reaches with less.
+static func _decide_h() -> float:
+	return 44.0 if UiKit.text_scale < 1.2 else 40.0
+
+
 ## One man in the list: a tap shows his card. A tall row (`rich`) has who he is and his
 ## ratings; a short one his name over where he stands, with what kind of player he is at its
 ## end where the row is `roomy`, and his rating.
@@ -2730,7 +2742,7 @@ func _decide_row(e: Dictionary, rich: bool, roomy: bool) -> Button:
 		b.row.add_child(Deal.plates(p, "" if not (e["retire"] as Dictionary).is_empty() else str(int(p.get("potential", Rating.ovr(p))))))
 	else:
 		b = UiParts.RowButton.new()
-		b.least = 44.0
+		b.least = _decide_h()
 		if roomy:
 			b.row.add_child(UiParts.guernsey(int(p.get("num", 0)), ink))
 		var v := UiKit.vbox(0)
@@ -2738,8 +2750,9 @@ func _decide_row(e: Dictionary, rich: bool, roomy: bool) -> Button:
 		v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		v.alignment = BoxContainer.ALIGNMENT_CENTER
 		b.row.add_child(v)
-		# What he wants stays whole in a narrow column: "$1.00m for 3 seasons".
-		var stands := UiKit.fit_line(PackedStringArray([str(st[0]), str(st[0]).trim_prefix("wants ")]), UiKit.SECONDARY, st[1])
+		# What he wants stays whole in a narrow column: "$1.00m for 3 seasons", "$1.00m, 3 seasons".
+		var wants := str(st[0]).trim_prefix("wants ")
+		var stands := UiKit.fit_line(PackedStringArray([str(st[0]), wants, wants.replace(" for ", ", ")]), UiKit.SECONDARY, st[1])
 		for l in [UiKit.person_line(GameDB.player_display_name(p), UiKit.BODY), stands]:
 			(l as Control).mouse_filter = Control.MOUSE_FILTER_IGNORE
 			v.add_child(l)
@@ -2812,9 +2825,14 @@ func _show_list() -> void:
 const LIST_W := [[28, 52, 86], [40, 64, 112]]
 
 
+## The room between two of our list's figures: large type needs it for the names.
+func _list_gap() -> int:
+	return UiKit.GAP if UiKit.text_scale < 1.2 else UiKit.Space.TIGHT
+
+
 ## The headings over our list.
 func _list_head(tight: bool) -> HBoxContainer:
-	var h := UiKit.hbox(UiKit.GAP)
+	var h := UiKit.hbox(_list_gap())
 	h.custom_minimum_size.y = 24.0 * UiKit.text_scale
 	var said := ["Player", "OVR", "Pay", "Contract"]
 	for k in said.size():
@@ -2834,7 +2852,7 @@ func _list_head(tight: bool) -> HBoxContainer:
 func _list_row(p: Dictionary, most: int, row_h: float, tight: bool) -> Control:
 	var row := Deal.ShareRow.new(float(int(p.get("salary", 0))) / float(maxi(1, most)))
 	row.custom_minimum_size.y = row_h
-	var h := UiKit.hbox(UiKit.GAP)
+	var h := UiKit.hbox(_list_gap())
 	row.add_child(h)
 	var fs := UiKit.SECONDARY if tight and row_h < 32.0 else UiKit.BODY
 	var who := UiKit.person_line(GameDB.player_display_name(p), fs)

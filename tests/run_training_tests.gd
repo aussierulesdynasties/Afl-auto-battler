@@ -272,10 +272,21 @@ func _test_training_grid() -> void:
 	_check(tab_ok, "Grid: the role tabs are sentence case and 48 tall (%s)" % str(tab_names))
 	var back := Training.top_back(self, scene, true) as Control
 	_check(back != null and back.size.y >= 47.5 and back.size.x >= 47.5, "Grid: Back is a thumb target (%s)" % str(back.size if back != null else "missing"))
-	# The words behind the title are opaque, whatever the club.
-	var header := Training.header(self, scene, true) as PanelContainer
-	var sb := header.get_theme_stylebox("panel") as StyleBoxFlat if header != null else null
-	_check(sb != null and sb.bg_color.a >= 0.99, "Grid: the title and Stat guide sit on an opaque backing")
+	# The header stands on the club's stripes with no backing of its own: every word on it
+	# reads on both (run_contrast_tests checks every club).
+	var header := Training.header(self, scene, true)
+	var stripes: Array = scene.find_child("ClubBackdrop", true, false).call("_colours")
+	var words := 0
+	var dim := []
+	for w in header.find_children("*", "", true, false) if header != null else []:
+		if not (w is Label or w is Button) or str(w.get("text")) == "":
+			continue
+		words += 1
+		for stripe in stripes:
+			var reads: float = ui_kit.contrast((w as Control).get_theme_color("font_color"), stripe)
+			if reads < 4.5:
+				dim.append("%s %.2f" % [w.get("text"), reads])
+	_check(words >= 2 and dim.is_empty(), "Grid: the title and Stat guide read on the club's stripes (%d words, dim: %s)" % [words, str(dim)])
 	# The hint, in words a thumb or a mouse can follow.
 	var hint := Training.group_hint(self, scene, true) as Label
 	_check(hint != null and hint.text.contains("Touch and hold") and not hint.text.contains("Click"), "Grid: the group hint says 'Touch and hold' on a phone (%s)" % (hint.text if hint != null else "missing"))

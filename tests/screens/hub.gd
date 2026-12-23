@@ -1029,6 +1029,11 @@ static func finals_stage(t: SceneTree, under: Node = null, hidden := false) -> C
 	return S.find(t, "FinalsStage", under, hidden)
 
 
+## The board the final picked on the bracket stands on.
+static func finals_poster(t: SceneTree, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "FinalsPoster", under, hidden)
+
+
 ## Option `key` on the skip step asking about `q` (e.g. "questions", "usual").
 static func skip_option(t: SceneTree, q, key, under: Node = null, hidden := false) -> Control:
 	return S.find(t, "SkipOption_%s_%s" % [q, key], under, hidden)

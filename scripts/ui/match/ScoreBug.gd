@@ -34,7 +34,7 @@ var _bottom: Label
 
 
 ## The two colours the clubs' names are painted on: the inks the screen's bars and names use
-## (UiKit.club_ink_pair, so two alike clubs never share one), deepened until white type reads.
+## (UiKit.club_ink_pair, so two alike clubs never share one), deepened until the type on them reads (deep).
 static func board_colours(home: String, away: String) -> Array:
 	var out := []
 	for ink: Color in UiKit.club_ink_pair(home, away):
@@ -42,14 +42,29 @@ static func board_colours(home: String, away: String) -> Array:
 	return out
 
 
-## `ink` darkened until white type reads on it.
+## The colour a club's name is painted on: its ink darkened until white type reads on it. A yellow has no dark
+## shade of its own, only olive, so it keeps its gold and takes dark type (type_on).
 static func deep(ink: Color) -> Color:
+	if UiKit.is_yellow(ink):
+		return ink
 	var c := ink
 	var guard := 0
 	while guard < 20 and UiKit.contrast(c, Color.WHITE) < 4.6:
 		c = c.darkened(0.08)
 		guard += 1
 	return c
+
+
+## The colour of type on a painted `face`: dark on a yellow club's gold, white on every other club's.
+static func type_on(face: Color) -> Color:
+	return UiKit.INK if UiKit.is_yellow(face) else Color.WHITE
+
+
+## Paints `l` to stand on `face`. Dark type on gold lies flat: a shade under it would only smudge it.
+static func paint_on(l: Label, face: Color) -> void:
+	l.add_theme_color_override("font_color", type_on(face))
+	if UiKit.is_yellow(face):
+		l.add_theme_color_override("font_shadow_color", Color.TRANSPARENT)
 
 
 ## The club's colour that stands out most from `face`: the stripe along a painted board's cut.
@@ -102,6 +117,7 @@ class NameBoard extends MarginContainer:
 		marker.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		_marker_w = marker.get_combined_minimum_size().x + UiKit.Space.CLOSE
 		name_label = UiKit.figure(GameDB.club_short(code), SIZES[0], Color.WHITE)
+		ScoreBug.paint_on(name_label, face)
 		name_label.clip_text = true
 		name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT if home else HORIZONTAL_ALIGNMENT_RIGHT
@@ -328,6 +344,7 @@ func _cell(code: String, home: bool, h: float, face: Color) -> Control:
 	crest.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	var score := UiKit.figure("0", UiKit.RATING, Color.WHITE)
 	ClubDuel.on_colour(score)
+	paint_on(score, face)
 	UiKit.set_font_size(score, SCORE_FS, "font_size", true)  # fixed, as the board
 	score.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	score.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -363,6 +380,52 @@ func show_score(home_pts: int, away_pts: int, clock: String) -> void:
 	_bottom.text = clock.substr(at + 1)
 
 
+## Facts on as few lines as hold them, each line made of whole facts with a dot (or a comma) between two of them:
+## no fact is split while a line holds it, and no dot is left at a line's end.
+class FactLines extends Label:
+	## What stands between two facts on one line.
+	const SPLIT := "  ·  "
+	## The facts, in order.
+	var facts := PackedStringArray()
+	## What stands between two of these on one line: SPLIT, or ", " for a list in a sentence.
+	var _between := SPLIT
+
+	## Says `what` in `colour` at `fs`, bold or regular.
+	func setup(what: PackedStringArray, fs: int, colour: Color, bold := false, between := SPLIT) -> FactLines:
+		facts = what
+		_between = between
+		text = between.join(facts)
+		autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		add_theme_font_override("font", UiKit.BOLD if bold else UiKit.FONT)
+		add_theme_color_override("font_color", colour)
+		UiKit.set_font_size(self, fs)
+		return self
+
+	func _notification(what: int) -> void:
+		if what == NOTIFICATION_RESIZED or what == NOTIFICATION_THEME_CHANGED:
+			_fill()
+
+	## Puts each fact on the line before it where that line still holds it, else on a new one.
+	func _fill() -> void:
+		if facts.is_empty() or size.x < 8.0:
+			return
+		var font := get_theme_font("font")
+		var fs := get_theme_font_size("font_size")
+		var lines := PackedStringArray()
+		# A comma stays with the fact before it.
+		var stop := "" if _between == SPLIT else _between.strip_edges()
+		for i in facts.size():
+			var f := facts[i] + (stop if i < facts.size() - 1 else "")
+			var longer := f if lines.is_empty() else lines[-1] + _between.trim_prefix(stop) + f
+			if not lines.is_empty() and font.get_string_size(longer, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x <= size.x:
+				lines[-1] = longer
+			else:
+				lines.append(f)
+		var words := "\n".join(lines)
+		if words != text:
+			text = words
+
+
 ## Full time's result as the ground would paint it: what happened in big letters on a board cut on
 ## the slant, a guernsey standing at the far end on its club's colour. After a win the whole board is
 ## the winner's colour; after a loss, or a draw, the words stand on a dark one.
@@ -378,17 +441,13 @@ class ResultBand extends PanelContainer:
 	const KIT := 1.3
 	const KIT_W := 0.78
 	const KITS_MOST := 0.44
-	## What stands between the facts of the line under the verdict.
-	const SPLIT := "  ·  "
 	## The words' ground, and the colour behind each guernsey, left to right.
 	var _ground := Color.BLACK
 	var _far: Array = []
 	## The stripe's colour.
 	var _stripe := Color.WHITE
-	## What happened ("Won by 71") and what it was ("Full time", the round), with that line's facts.
+	## What happened ("Won by 71").
 	var _verdict: Label
-	var _where: Label
-	var _facts := PackedStringArray()
 	## The guernseys, in a picture as large as the board that cuts off what stands over its edge.
 	var _art := Control.new()
 	var _kits: Array = []
@@ -404,11 +463,9 @@ class ResultBand extends PanelContainer:
 		_ground = ground
 		_stripe = stripe
 		_verdict = verdict
-		_where = where
-		_facts = where.text.split(SPLIT)
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 		add_theme_stylebox_override("panel", StyleBoxEmpty.new())
-		var tall := UiKit.px(UiKit.HERO) + UiKit.px(UiKit.BODY) * 1.3 + UiKit.Space.PAD * 2.0
+		var tall := float(UiKit.px(UiKit.HERO) + UiKit.px(UiKit.BODY) + UiKit.Space.ROOM * 2)
 		custom_minimum_size.y = tall
 		_art.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_art.clip_contents = true
@@ -436,8 +493,7 @@ class ResultBand extends PanelContainer:
 		return self
 
 	## The guernseys as tall as the board carries and no wider than their share of it, at its far end; then
-	## the largest of SIZES at which the verdict fits beside them, and a line to each fact where one line
-	## cannot hold them.
+	## the largest of SIZES at which the verdict fits beside them.
 	func _fit() -> void:
 		var n := maxi(1, _kits.size())
 		var k := roundf(minf(size.y * KIT, size.x * KITS_MOST / (KIT_W * n)))
@@ -450,9 +506,6 @@ class ResultBand extends PanelContainer:
 				fs = s
 				break
 		UiKit.set_font_size(_verdict, fs)
-		var line := SPLIT.join(_facts)
-		var whole := UiKit.BOLD.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.px(UiKit.BODY)).x <= room
-		_where.text = line if whole else "\n".join(_facts)
 		var one := (_end_w - UiKit.Space.CLOSE) / n
 		for i in range(_kits.size()):
 			var kit: Control = _kits[i]

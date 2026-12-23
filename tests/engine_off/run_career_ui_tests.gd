@@ -2521,7 +2521,7 @@ func _test_menu_and_career() -> void:
 			"Season review: no premiers gives only your finish, no blank club name")
 	_check(review.summary_text("FRE", false, "7th") == "%s take the flag. You finished 7th." % _db.club_name("FRE"),
 			"Season review: another club's flag names them and your finish")
-	_check(review.summary_text("FRE", true, "1st") == "PREMIERSHIP!", "Season review: your flag says PREMIERSHIP!")
+	_check(review.summary_text("FRE", true, "1st") == "Premiership!", "Season review: your flag says Premiership!")
 	# Bug-bash 4 (2026-11-10): every season fact is home-and-away, like the
 	# ladder's points for and against: a final's big win, goals and streak
 	# are left out.
@@ -2620,7 +2620,7 @@ func _test_menu_and_career() -> void:
 			"How we play says in a line that a plan costs something and buys an edge (P-63)")
 	_check(lp_rows.all(func(b): return (b as Button).size.y >= 44), "Each strength is a thumb-sized tap")
 	if not lp_rows.is_empty():
-		var detail: Label = (lp_rows[0] as Node).get_parent().find_child("Detail", false, false)
+		var detail: Label = lp.find_child("Detail_" + str((lp_rows[0] as Node).name).trim_prefix("Profile_"), true, false)
 		(lp_rows[0] as Button).emit_signal("pressed")
 		await _settle()
 		_check(detail != null and detail.visible and detail.text.contains("Leading it: "),
@@ -3551,12 +3551,13 @@ func _test_menu_and_career() -> void:
 			Offseason.remove_button(self, pick_row, true).emit_signal("pressed")
 			await _settle()
 			_check(Offseason.give_rows(self, null, true).size() == 1, "Remove takes it out")
-	# Changing club: every other club, two to a row; Back closes it.
+	# Changing club: every other club, two to a row (three on a PC); Back closes it.
 	Offseason.trade_club_button(self, null, true).emit_signal("pressed")
 	await _settle()
 	var club_grid = Offseason.trade_club_choice(self, null, true)
 	_check(club_grid != null and club_grid.get_child_count() == _db.active_clubs(_state.season_year).size() - 1
-			and int(club_grid.columns) == 3, "Change club lists every other club, three to a row on a PC")
+			and int(club_grid.columns) == (3 if bool(current_scene.call("_wide")) else 2),
+			"Change club lists every other club, two to a row (three on a PC)")
 	_router.handle_back(true)
 	await _settle()
 	_check(_router.current() == "offseason" and Offseason.trade_club_choice(self, null, true) == null
@@ -3600,7 +3601,7 @@ func _test_menu_and_career() -> void:
 	_state.trade_requests = {str(asker["id"]): {"club": rival_code, "why": "home", "to": [_state.my_club]}}
 	current_scene.call("_build")
 	await _settle()
-	await Offseason.open_requests(self)
+	Offseason.requests_button(self, null, true).emit_signal("pressed")
 	await _settle()
 	var req_btn = Offseason.request_trade_button(self, "", null, true)
 	_check(Offseason.request_row(self, str(asker["id"]), null, true) != null and req_btn != null,

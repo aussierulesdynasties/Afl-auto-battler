@@ -454,7 +454,10 @@ func _test_phone_match(sz: Vector2i) -> void:
 		var sheet: Node = Match.break_stats_sheet(self, m, true)
 		var bs: Node = Match.break_box_score(self, sheet, true) if sheet != null else null
 		var bs_text := _text(bs) if bs != null else ""
-		_check(bs != null and bs_text.contains("Q2") and not bs_text.contains("Q3")
+		# Four boxes all match: a quarter still to come is its name alone, with no score and nothing to press.
+		var to_come: Node = Match.quarter_to_come(self, 3, bs, true) if bs != null else null
+		_check(bs != null and bs_text.contains("Q2") and Match.box_quarter(self, 2, bs, true) != null
+				and Match.box_quarter(self, 3, bs, true) == null and to_come != null and _text(to_come).strip_edges() == "Q3"
 				and Match.worm(self, bs, true) != null,
 				"The box score shows the quarters played so far, and the worm (%s)" % tag)
 		# A finger on a quarter's column says that quarter (director, 2026-10-08).
@@ -551,14 +554,12 @@ func _test_phone_match(sz: Vector2i) -> void:
 			or verdict.text == "Draw"), "Full time leads with the result (%s: %s)" % [tag, verdict.text if verdict else "-"])
 	for n in ["MatchFactors", "BestPlayers", "StandoutVotes"]:
 		_check(ft_box != null and ft_box.find_child(n, true, false) != null, "Full time shows %s (%s)" % [n, tag])
-	# The final score is the scoreboard's, in view over the review; the key stats are the review's own on a
-	# phone and the column's live stats beside it on a PC.
+	# The final score is the scoreboard's, in view over the review.
 	var final_sc: Array = m.get("_res")["score"]
 	for side in 2:
 		var fs: Label = Match.final_score(self, side, m, true)
 		_check(fs != null and fs.text == str(int(final_sc[side])) and fs.is_visible_in_tree(),
 				"Full time shows the final score of side %d (%s: %s)" % [side, tag, fs.text if fs != null else "-"])
-	_check(Match.key_stats(self, ft_box) != null or Match.live_stats(self, m) != null, "Full time shows the key stats (%s)" % tag)
 	# The coaches' votes as the AFL gives them (director, 2026-11-08): every
 	# player either coach voted for is listed with his total.
 	if ft_box != null:
@@ -603,8 +604,8 @@ func _test_phone_match(sz: Vector2i) -> void:
 			and not ft.contains("Possession chains"),
 			"The full-time screen keeps the analysis a tap away (%s)" % tag)
 	_check(not ft.contains(" XP"), "Development reads in words at full time, not XP (%s)" % tag)
-	# One review, two tabs, one way out: the Summary is the one report.
-	for n in ["ReviewTab_summary", "ReviewTab_stats", "FullTimeContinue"]:
+	# One review, three tabs, one way out: the Summary is the one report, Our calls what our coaching was worth.
+	for n in ["ReviewTab_summary", "ReviewTab_calls", "ReviewTab_stats", "FullTimeContinue"]:
 		_check(ft_box != null and ft_box.find_child(n, true, false) != null, "Full time has %s (%s)" % [n, tag])
 	_check(ft_box != null and Match.review_tab(self, "report", ft_box, true) == null
 			and not ft.contains("Second-half notes") and not ft.contains("Match read"),
@@ -618,6 +619,9 @@ func _test_phone_match(sz: Vector2i) -> void:
 		_check(ms != null and Match.box_score(self, ms, true) != null and Match.team_stats(self, ms, true) != null
 				and Match.stats_view(self, "players", ms, true) != null,
 				"Match stats holds the full numbers: team stats, players a tab away (%s)" % tag)
+		# The four numbers the Summary used to carry stand in the team stats, both clubs side by side.
+		for k in ["disposals", "inside50", "clearances", "pressure_rating"]:
+			_check(ms != null and Match.team_row(self, k, ms, true) != null, "Full time shows the key stats: %s (%s)" % [k, tag])
 		var ptab: Button = Match.stats_view(self, "players", ms, true) if ms != null else null
 		if ptab != null:
 			ptab.emit_signal("pressed")
@@ -812,11 +816,17 @@ func _test_coach_descriptions(sz: Vector2i) -> void:
 				and cards.filter(func(cd): return Match.card_pick(self, cd, true) != null).size() == 1,
 				"Only your assistant's pick carries the pick label (%s)" % tag)
 		if cards.size() >= 2:
-			# One man to a row, the column's full width, so no fact wraps a
-			# word to a line (A2: half-width cards stacked "57 / their / man").
-			_check((cards[1] as Control).global_position.y > (cards[0] as Control).global_position.y + 10.0
-					and absf((cards[1] as Control).global_position.x - (cards[0] as Control).global_position.x) < 2.0,
-					"The Who tags cards are one man to a row (%s)" % tag)
+			var c0 := (cards[0] as Control).get_global_rect()
+			var c1 := (cards[1] as Control).get_global_rect()
+			if sz.x < 800:
+				# One man to a row, the column's full width, so no fact wraps a
+				# word to a line (A2: half-width cards stacked "57 / their / man").
+				_check(c1.position.y > c0.position.y + 10.0 and absf(c1.position.x - c0.position.x) < 2.0,
+						"The Who tags cards are one man to a row (%s)" % tag)
+			else:
+				# A PC's sheet is wide enough for two, each as wide as a phone's whole card, so A2's fault can't come back.
+				_check(absf(c1.position.y - c0.position.y) < 2.0 and c1.position.x >= c0.end.x and c0.size.x >= 340.0,
+						"On a PC the Who tags cards stand two to a row, each as wide as a phone's (%s: %.0f wide)" % [tag, c0.size.x])
 			var tall := []
 			for cd in cards:
 				for f in Match.card_facts(self, cd, true).get_children():
@@ -4738,9 +4748,6 @@ func _inside_scroll(c: Node) -> bool:
 	return false
 
 
-## Words with the line breaks and the colons and semicolons that split a call's
-## words into lines taken out, in lower case, so the lines can be compared with
-## the call's full sentence.
 ## The letters and figures of a text in order: what it says, whatever its lines, capitals and marks.
 func _said(s: String) -> String:
 	var out := ""
@@ -4750,6 +4757,9 @@ func _said(s: String) -> String:
 	return out
 
 
+## Words with the line breaks and the colons and semicolons that split a call's
+## words into lines taken out, in lower case, so the lines can be compared with
+## the call's full sentence.
 func _flat(s: String) -> String:
 	var out := s.to_lower().replace(":", " ").replace(";", " ").replace("\n", " ")
 	while out.contains("  "):
