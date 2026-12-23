@@ -27,6 +27,7 @@ chairs() gives the same rows' chairs (tools/grounds/mcg/warne_chairs.py writes t
 photo shows the stand left of bearing 97: its first five stairs are where Google Earth's slanting view has them, set square to
 the rows, and the walls there are carried on plain.
 """
+import functools
 import json
 import math
 import os
@@ -579,23 +580,52 @@ def left_end(pen):
 def _on(d, n): return [end_r(lambda b, j=j: d.r(b, j)) for j in range(n + 1)]
 
 
+class Section(list):
+    """a section's outline and the round holes through it, (r, z, radius)"""
+    holes = ()
+
+
+# the light blue deck's end at the city end, photo 06 (2022): a pale end wall, one straight slope on top with a black rail, stepped under the rows;
+# under it a dark beam with four round holes, to BEAM_R; the space over the navy tier open behind it back to the glass, where that tier's wall ends in
+# a rail across its walk
+BEAM_R, HOLES = 113.1, ((106.95, 8.70, 0.31), (108.70, 8.80, 0.31), (110.40, 8.92, 0.31), (112.15, 9.05, 0.31))
+SLAB = 0.31                              # the pale wall's stepped foot under each row's floor
+beam_foot = lambda r: float(np.interp(r, (103.8, BEAM_R), (TOP2 - BOARD, 8.35)))
+
+
+def beam_top(r):
+    """where the pale wall ends and the beam under it starts, at radius r on the end's line"""
+    return F2 + R2 * sum(r >= a for a in _low_end()[1:N2]) - SLAB
+
+
+_low_end = functools.lru_cache(None)(lambda: _on(LOW, N2))
+
+
+@functools.lru_cache(None)
+def rakes():
+    """the straight tops of the end wall beside the light blue and the navy rows: (r0, r1, its top at r)"""
+    a, b, c, d = end_r(rail2), end_r(lambda b: fence(b) + WALL2), end_r(rail1), _on(NAVY, N1)[N1 - 1]
+    return ((a - OUT, b, lambda r: float(np.interp(r, (a, b), (8.95, 11.25)))), (c - OUT, d, lambda r: float(np.interp(r, (c, d), (4.20, 7.00)))))
+
+
 def outline(P):
-    """build's section of the stand at that end, (r, z), with these three decks in it. The wall stands as high as the light
-    blue deck from that deck's front back: beside the navy tier's walk it closes it, as in the photo of September 2026"""
+    """build's section of the stand at that end, (r, z), with these three decks in it, open between the navy tier and the
+    light blue deck's beam back to the glass behind that tier's walk"""
     r1, r2, r3 = end_r(rail1), end_r(rail2), end_r(rail3)
     A, B, C = _on(LOW, N2), _on(TOP, N), _on(NAVY, N1); A[N2] = end_r(lambda b: fence(b) + WALL2); zl = [F2 + R2 * j for j in range(N2)]; zt = [T0 + R * j for j in range(N)]
     A[0], B[0], C[0] = r2 + 0.42, r3 + IN, r1 + 0.42
-    rows = lambda r, z: [q for j in range(len(z)) for q in ((r[j], z[j]), (r[j + 1], z[j]))]; k = sum(x < r2 - OUT for x in C); C[k] = r2 - OUT   # the navy rows in front of the light blue board
-    return (list(P[:5]) + [(r1 + 0.40, LIP1), (r1 + IN, TOP1 - BOARD), (r1 - OUT, TOP1 - BOARD), (r1 - OUT, TOP1), (r1 + 0.42, TOP1)] + rows(C, [F1 + R1 * j for j in range(k)])
-            + [(r2 - OUT, TOP2), (r2 + 0.42, TOP2)] + rows(A, zl)
-            + [(A[N2], SOFFIT), (r3 - OUT, SOFFIT), (r3 - OUT, TOP3), (r3 + IN, TOP3)] + rows(B, zt) + [(B[N], P[-1][1])])
+    rows = lambda r, z: [q for j in range(len(z)) for q in ((r[j], z[j]), (r[j + 1], z[j]))]
+    w = end_r(lambda b: fence(b) + WALL1)
+    o = Section(list(P[:6]) + [(r1 + 0.40, LIP1), (r1 + IN, TOP1 - BOARD), (r1 - OUT, TOP1 - BOARD), (r1 - OUT, TOP1), (r1 + 0.42, TOP1)] + rows(C[:N1], [F1 + R1 * j for j in range(N1 - 1)])
+            + [(w, WALK), (w, beam_foot(w)), (103.8, beam_foot(103.8)), (r2 - OUT, TOP2 - BOARD), (r2 - OUT, TOP2), (r2 + 0.42, TOP2)] + rows(A, zl)
+            + [(A[N2], SOFFIT), (r3 - OUT, SOFFIT), (r3 - OUT, TOP3), (r3 + IN, TOP3)] + rows(B, zt) + [(B[N], P[-1][1])]); o.holes = HOLES; return o
 
 
 def floors():
     """these rows' level floors on that line: (r0, r1, z)"""
     r1, r2, r3 = end_r(rail1), end_r(rail2), end_r(rail3); A, B, C = _on(LOW, N2), _on(TOP, N), _on(NAVY, N1)
     A[0], A[N2], B[0], C[0] = r2 + 0.42, end_r(lambda b: fence(b) + WALL2), r3 + IN, r1 + 0.42
-    return ([(C[j], min(C[j + 1], r2 - OUT), F1 + R1 * j) for j in range(N1) if C[j] < r2 - OUT] + [(A[j], A[j + 1], F2 + R2 * j) for j in range(N2)]
+    return ([(C[j], C[j + 1], F1 + R1 * j) for j in range(N1 - 1)] + [(A[j], A[j + 1], F2 + R2 * j) for j in range(N2)]
             + [(B[j], B[j + 1], T0 + R * j) for j in range(N)])
 
 

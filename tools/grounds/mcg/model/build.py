@@ -7659,14 +7659,28 @@ def join_base(P):
             if b <= zc + 1e-6: continue
             if a > zc + 1e-6: out.append((a, b))
             elif r_bk is not None and r >= r_bk - 1e-9 and b > z_bk + 1e-4: out.append((z_bk, b))
-        return _imerge(out)
+        out = _imerge(out)
+        for rc, zh, R in getattr(P, 'holes', ()):  # (24 Dec) round holes through it (photo 06's beam)
+            if abs(r - rc) < R: out = _isub(out, [_hole_z(rc, zh, R, r)])
+        return out
     return W, r_bk, z_bk
+
+
+def _hole_z(rc, zh, R, r):
+    """(24 Dec) a round hole's foot and top at r, as a 16-sided one"""
+    k = [(rc - R * math.cos(math.pi * i / 8), R * math.sin(math.pi * i / 8)) for i in range(9)]
+    h = float(np.interp(r, [x for x, _ in k], [y for _, y in k])); return (zh - h, zh + h)
+
+
+def _hole_rs(P):  # (24 Dec) the radii its corners stand at
+    return {round(rc - R * math.cos(math.pi * i / 8), 6) for rc, _, R in getattr(P, 'holes', ()) for i in range(9)}
 
 
 def join_fill(P, r0, r1):
     """(JOIN fix round) slot_walls' zero-thickness wall on an edge line: join_base's extent as convex (r, z) quads"""
     W, r_bk, z_bk = join_base(P)
     rs = sorted({r0, r1} | {round(r, 6) for r, _ in P if r0 < r < r1} | ({r_bk} if r_bk is not None and r0 < r_bk < r1 else set()))
+    rs = sorted(set(rs) | _hole_rs(P))
     F = lambda r: [z for iv in _zint(P, r) for z in iv] + ([z_bk] if z_bk is not None else [])
     return _cols(rs, F, W)
 
@@ -7774,6 +7788,8 @@ def slot_join(mb, secs):
             out = []
             for a, b in base(r):
                 zt = tread(r, b); top = b if zt is None else max(b, (zt if key == 'L' else b) + END_PARAPET)
+                for r0, r1, line in warne_deck.rakes() if key == 'L' else ():  # (24 Dec, photo 06) the Shane Warne's two lower decks: straight tops
+                    if r0 <= r <= r1 and -0.2 < line(r) - b < 1.6: top = line(r)
                 for r0, r1, line in rakes:  # (24 Dec) over the rows really built, one straight rake: the section's own line rises slower
                     if r0 <= r <= r1 and abs(b - line(r)) < 1.6: top = max(b, line(r) + END_PARAPET)
                 for rr, zr, zb, rb in JOIN_FRONTS[key]:  # (fix round) down to the cut tier rail's top at the deck's front
@@ -7784,10 +7800,27 @@ def slot_join(mb, secs):
             return _imerge(out)
         rs = {rin, rout} | {round(r, 6) for r, _ in P if rin < r < rout}
         rs |= {r for r0, r1, _ in T for r in (r0, r1) if rin < r < rout} | {float(r) for r in np.arange(rin, rout, 0.25)}
+        rs |= _hole_rs(P)
+        if key == 'L': rs |= {round(r, 6) for r in (warne_deck.BEAM_R, *(x for k_ in warne_deck.rakes() for x in k_[:2]))}
         rs = sorted(rs | ({r_bk} if r_bk is not None and rin < r_bk < rout else set()))
+        Wd = lambda r: []
         if key == 'L':
-            Wg = lambda r, W=W: [(a, top - bd) for a, top in W(r) if top - bd > a + 1e-4]   # the wall under the pale band
-            Wb = lambda r, W=W: [(max(a, top - bd), top) for a, top in W(r)]                 # the band
+            rk_ = warne_deck.rakes(); r2_ = rk_[0][0]; rb_ = warne_deck.BEAM_R
+
+            def Wd(r, W=W):  # (24 Dec, photo 06) the dark beam under the light blue deck's end
+                if not r2_ <= r <= rb_: return []
+                w_ = W(r); return _isub(w_, _isub(w_, [(warne_deck.beam_foot(r), warne_deck.beam_top(r))]))
+
+            def Wb(r, W=W):  # the pale band: along each top; the whole wall beside the navy rows, down to the beam beside the light blue ones
+                o = []
+                for a, top in W(r):
+                    if r2_ <= r <= rb_ and warne_deck.beam_foot(r) < top <= warne_deck.beam_top(r): continue  # under a hole in the beam
+                    lo = top - bd
+                    if rk_[1][0] <= r <= rk_[1][1] and top < 7.2: lo = a
+                    elif r2_ <= r <= rk_[0][1] and 7.2 < top < 11.5: lo = warne_deck.beam_top(r)
+                    if top > max(a, lo) + 1e-4: o.append((max(a, lo), top))
+                return o
+            Wg = lambda r, W=W, Wb=Wb, Wd=Wd: _isub(_isub(W(r), Wb(r)), Wd(r))   # the wall under it
         else:  # (JOIN fix round, photo 07) the Ponsford's deck ends: the pale band on the raked parapet and a pale soffit band
             # JOIN_SOFF deep along each underside (the decks' thick cream edges), the wall's grey between
             Wb = lambda r, W=W: _imerge([(max(a, top - bd), top) for a, top in W(r)] + [(a, min(top, a + JOIN_SOFF)) for a, top in W(r)])
@@ -7798,7 +7831,7 @@ def slot_join(mb, secs):
         uvw = lambda q, m, o_=o_, dl_=dl_: [(float((np.array(p[:2]) - o_) @ dl_) / TILE.get(m, (6.0, 6.0))[0], p[2] / TILE.get(m, (6.0, 6.0))[1]) for p in q]
         # one mapping along each wall (a column's own restarted mapping drew a joint every 0.25 m); the Shane Warne's
         # body under its pale stepped band in its own concrete (sw_conc; its dark slate read as a hole in the recess's shade)
-        for fn, m, o, nn in ((Wg, 'sw_conc' if key == 'L' else 'conc_grey', t, n3), (Wb, 'conc_light', t, n3), (Wp, 'conc_light', 0.0, (-n3[0], -n3[1], 0.0))):
+        for fn, m, o, nn in ((Wg, 'sw_conc' if key == 'L' else 'conc_grey', t, n3), (Wd, 'vom_wing', t, n3), (Wb, 'conc_light', t, n3), (Wp, 'conc_light', 0.0, (-n3[0], -n3[1], 0.0))):
             k_ = 0
             for q in _cols(rs, Fz(fn), fn):
                 q3 = [pk(r, z, o) for r, z in q]; _face_to(R_, q3, m, nn, uv=uvw(q3, m)); k_ += 1
@@ -7806,8 +7839,9 @@ def slot_join(mb, secs):
         cols = _join_cols(rs, W)
         for u0, u1, A, B in cols:  # its top between the stand's line and its own face; its underside where it hangs over L1
             for (a0, b0), (a1, b1) in zip(A, B):
-                f2([pk(u0, b0), pk(u1, b1), pk(u1, b1, t), pk(u0, b0, t)], 'conc_light')
-                if min(a0, a1) > zc + 0.01: f2([pk(u0, a0), pk(u1, a1), pk(u1, a1, t), pk(u0, a0, t)], 'sw_conc' if key == 'L' else 'conc_light')
+                um_ = 0.5 * (u0 + u1); dk_ = lambda z: key == 'L' and any(p - 0.02 <= z <= q + 0.02 for p, q in Wd(um_))  # (24 Dec) the beam's own faces
+                f2([pk(u0, b0), pk(u1, b1), pk(u1, b1, t), pk(u0, b0, t)], 'vom_wing' if dk_(0.5 * (b0 + b1)) else 'conc_light')
+                if min(a0, a1) > zc + 0.01: f2([pk(u0, a0), pk(u1, a1), pk(u1, a1, t), pk(u0, a0, t)], 'vom_wing' if dk_(0.5 * (a0 + a1)) else 'sw_conc' if key == 'L' else 'conc_light')
         for u in sorted({c[0] for c in cols} | {c[1] for c in cols}):  # its ends and the steps' risers
             lf = [x for c in cols if abs(c[1] - u) < 1e-9 for x in c[3]]; rt = [x for c in cols if abs(c[0] - u) < 1e-9 for x in c[2]]
             tops = [b for _, b in lf + rt]; bots = [a for a, _ in lf + rt]
@@ -7825,6 +7859,7 @@ def slot_join(mb, secs):
     S = sec['R']['S']; nL_, nR_ = _join_n('L'), _join_n('R'); nl_ = 0
     PL = lambda r, z: (*(np.array(_line_r(SLOT['L'], r)) + t * nL_), z); PR = lambda r, z: (*(np.array(_line_r(SLOT['R'], r)) + t * nR_), z)
     for zf, r0, zb0, zb1, glass in ((S[7][1], S[7][0], S[7][1] - 0.60, S[7][1] + 0.30, True), (S[9][1], S[10][0], S[9][1] - JOIN_SLAB, S[10][1], False)):
+        if zf < 12.0: r0 = max(r0, warne_deck.BEAM_R + 0.05)  # (24 Dec, photo 06) the lower one starts behind the beam's end: the beam is seen clear to there
         if not (rfl < r0 < rout - 2.0): continue
         q = [PL(r0, zf), PR(r0, zf), PR(rout, zf), PL(rout, zf)]
         _face_to(R_, q, 'conc_floor', (0, 0, 1), uv=[join_floor_uv(p) for p in q])
@@ -7841,6 +7876,16 @@ def slot_join(mb, secs):
         nl_ += 1
         print('(JOIN) landing floor %.2f from r %.2f to the tower (%.2f m wide at its front), beam %.2f-%.2f, %s'
               % (zf, r0, np.hypot(*(b - a)), zb0, zb1, 'glass and rail to %.2f' % (zf + 1.0) if glass else 'rail at %.2f' % (zb1 + 0.12)))
+    # (24 Dec, photo 06) the Shane Warne's end: a black rail along both straight tops, glass and a rail across the navy tier's walk; the beam's last
+    # hole stands before a wall: dark behind it
+    pl_ = lambda r, z, o=0.5 * t: (*(np.array(_line_r(SLOT['L'], r)) + o * nL_), z); r1_, r2_ = warne_deck.rails()[0][0], warne_deck.rails()[1][0]
+    for (a, b, line), a in zip(warne_deck.rakes(), (r2_ + 0.75, r1_ + 0.75)):
+        n_ = max(2, round((b - a) / 1.5)); K = [a + (b - a) * i / n_ for i in range(n_ + 1)]
+        for u, v in zip(K, K[1:]): R_.beam(pl_(u, line(u) + 0.30), pl_(v, line(v) + 0.30), 0.045, 0.045, 'mcc_rail_k')
+        for u in K: R_.beam(pl_(u, line(u)), pl_(u, line(u) + 0.30), 0.04, 0.04, 'mcc_rail_k')
+    e_ = warne_deck.end_r(lambda b: warne_deck.fence(b) + warne_deck.WALL1); balus_run(R_, [pl_(b + (e_ - b) * i / 2, warne_deck.WALK) for i in range(3)])
+    rc, zh, hr = warne_deck.HOLES[-1]; hr += 0.15
+    f2([pl_(rc - hr, zh - hr, -0.03), pl_(rc + hr, zh - hr, -0.03), pl_(rc + hr, zh + hr, -0.03), pl_(rc - hr, zh + hr, -0.03)], 'sw_fascia3')
     # the door at the passage's end, on the tower's concrete base
     c0 = 0.5 * (np.array(pol(*SLOT['L'][0])) + np.array(pol(*SLOT['R'][0]))); ec = np.array(pol(*SLOT['R'][0])) - np.array(pol(*SLOT['L'][0]))
     ec = ec / np.hypot(*ec); nc = -c0 / np.hypot(*c0); c0 = c0 + 0.04 * nc; w_ = 1.15

@@ -314,6 +314,8 @@ def race(pen, s):
         d0, d1 = dp(j), dp(j + 1); g = [(B0 - 1.0, min(race_r(d0 + 1e-3, 0.2), B1 - 0.01))], [(B0 - 1.0, min(race_r(d1 - 1e-3, 0.2), B1 - 0.005))]
         band(pen, pw(j, zp(j)), pw(j + 1, zp(j)), g[0], g[1], 'tread_dark', UPW)
         if j: band(pen, pw(j, zp(j - 1)), pw(j, zp(j)), g[0], g[0], 'tread_dark_riser', FLD)
+        if j:   # the next stand's rows start 17 cm further back: the step between them closed at each row
+            r = float(PON.r(B1, j)); pen.q([xyz(B1, r, zp(j - 1)), xyz(B1, r + 0.17, zp(j - 1)), xyz(B1, r + 0.17, zp(j)), xyz(B1, r, zp(j))], 'tread_dark_riser', (math.cos(math.radians(B1)), -math.sin(math.radians(B1)), 0.0))
     D = dp(28); q = lambda d: [(B0 - 1.0, race_r(d, 0.2)), (end_b(float(fence(234.5)) + d), B1 + 1.0)]
     band(pen, pw(28, zp(27)), pw(28, SLOT), q(D), q(D), 'conc_grey', FLD); band(pen, pw(28, SLOT), lambda b: at(b, WALL, SLOT), q(D), q(WALL), 'conc_floor', UPW)
     t = SLOT + 1.0; i0, i1, o0, o1 = race_r(Z), race_r(WALL), race_r(Z, 0.2), race_r(WALL, 0.2)   # the rows' end over the race: a wall beside that passage

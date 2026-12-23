@@ -418,6 +418,7 @@ const MATERIAL_FIX := {
 		"conc_light": {"albedo_color": Color(0.85, 0.85, 0.85)},
 		"pon_fascia": {"albedo_color": Color(0.75, 0.75, 0.75)},
 		"fac_gate": {"albedo_color": Color(0.7, 0.7, 0.7)},
+		"fac_gate2": {"albedo_color": Color(0.7, 0.7, 0.7)},
 		"fac_neblock": {"albedo_color": Color(0.62, 0.62, 0.62)},
 		"fac_plant": {"albedo_color": Color(0.66, 0.66, 0.66)},
 		"fac_endpale": {"albedo_color": Color(0.66, 0.66, 0.66)},
