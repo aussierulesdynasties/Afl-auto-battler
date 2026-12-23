@@ -183,6 +183,7 @@ More suites, A to Z (one line each from the suite's header comment):
 | `mark_punt_clips` | The mark and drop punt clip, either foot: on the figures with every key, left as approved by the joint limits, and its catch, ball and ground path agree (Oval3D.PUNT_CLIPS) |
 | `behaviour_probe` | The behaviour harness (`tools/balance.sh behaviour`): a position log read, checked and refused by name, and scored into known answers from hand-written logs and tests/fixtures/poslog/ |
 | `big_call` | The Hub's weekly "one big call": which beat, press item or approach comes first |
+| `body_contact` | Real body contact on the 3D oval (Oval3DBodies): untouched men are drawn exactly as their clips, men who meet part and are pushed, and in a tackle or a speccy (`fixtures/two_man_clips.json`) no head, arm or boot is spun or flicked off its clip |
 | `bonds` | Player bonds: seeded by one rule at every club, both sides of a tie, the cap, the fallout of a drop, trade or delisting |
 | `brain_centre` | The players' brain at a centre ball-up: the ground at its published size and traced shape (an untraced ground refused by name), the arc, square and circle from the Laws, the ball under gravity and still when dead, no man faster than his rated top speed, and a legal setup on 200 seeds at Norwood for every man a line places (the full forwards and full backs left out by a named gap; the MCG and Bellerive refused until traced) |
 | `brain_rules` | The brain's rules as data (data/brain/): a source on every line, gaps null and named, every position in every phase, each job's own reasons to end |
@@ -247,6 +248,7 @@ More suites, A to Z (one line each from the suite's header comment):
 | `planpane` | The break's Game plan, Pep talk and Rotations panes |
 | `plan_know` | Plan familiarity (PreSeason.gd): drilling a plan moves it up a step, the off-season fade |
 | `player_condition` | Fatigue, morale and form shown as numbers on team selection |
+| `ball_carrier` | The man running with the ball in 3D: both hands on it on every size of man from a jog to flat out, standing, through a turn and into a kick or a handball, on the run's own legs, his head out in front and his eyes up. Plays no match |
 | `guernseys` | The 3D guernseys: home or away, every club's picture, bindings and body cut. Plays no match |
 | `player_looks` | Player looks: hair styles and the face overlay, so players don't look like clones |
 | `practice` | The pre-season practice match (PreSeason.gd): pairings, sides, what it leaves behind, AI clubs, saves |

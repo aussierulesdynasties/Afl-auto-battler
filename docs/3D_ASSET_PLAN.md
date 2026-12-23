@@ -55,7 +55,7 @@ needs, **C** ceremony, reactions and the 3D scenes. Counts are estimates to plan
 | Item | Have | Source | Order |
 |---|---|---|---|
 | Stand idle loop and 6-12 idle breaks, two moods | neutral and relaxed sets (36 clips, GASP) | Rokoko | A |
-| Walk, jog, run, sprint loops, without and with the ball | mocap jog, run, carry loops (#1689, approved) | his Rokoko | A |
+| Walk, jog, run, sprint loops, without and with the ball | mocap jog, run, carry loops (#1689, approved); with the ball, a real carrier's arms on the bought jog and sprint (23 Dec 2026) | his Rokoko | A |
 | Backpedal and side-step loops | none | Rokoko | A |
 | Starts, stops, plant-and-turn 90 and 180 at walk, jog and run | stand turns 45-180 (16 clips) | Rokoko for the running turns | A |
 | Sidestep a man at pace | 12 avoid clips (GASP) | Rokoko | B |
