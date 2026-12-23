@@ -85,6 +85,9 @@ class Bay extends Control:
 	const POST := 12.0
 	const BEAM := 8.0
 	const BENCH := 10.0
+	## The least a phone's wall shows of him where his look is picked: too low a wall for that is his alone.
+	## The name comes down first, then the line at his feet; both hang on every other page.
+	const HIS := 160.0
 
 	## The guernsey (GuernseyCrest) or the player (PlayerPreview) in it.
 	var hero: Control
@@ -107,6 +110,8 @@ class Bay extends Control:
 	var _wood := GameLogo.wood()
 	var _ink := GameLogo.CREAM
 	var _edge := Color(GameLogo.CREAM, 0.85)
+	## True while the board is down (HIS).
+	var _bare := false
 	## Where the board hangs, the beam's top and the bench's.
 	var _board := Rect2()
 	var _beam := 0.0
@@ -182,13 +187,19 @@ class Bay extends Control:
 		var said := line.get_minimum_size().y
 		line.size = Vector2(room, said)
 		hero.visible = not slim
+		var floor_h := maxf(said + (UiKit.Space.GUTTER if big else UiKit.Space.LOOSE), 56.0 if big else 0.0)
+		var his := size.y - floor_h - BENCH
+		_bare = not slim and not big and hero.get("close") == true and his - _board.end.y - UiKit.GAP - BEAM < HIS
+		title.visible = not _bare
+		line.visible = not _bare or his >= HIS
 		if slim:
 			line.position = Vector2(UiKit.Space.COLUMN, _board.end.y + UiKit.Space.CLOSE)
 			queue_redraw()
 			return
-		var floor_h := maxf(said + (UiKit.Space.GUTTER if big else UiKit.Space.LOOSE), 56.0 if big else 0.0)
 		line.position = Vector2(UiKit.Space.COLUMN, roundf(size.y - floor_h + (floor_h - said) / 2.0))
-		_beam = _board.end.y + UiKit.GAP
+		if not line.visible:
+			floor_h = 0.0
+		_beam = -BEAM if _bare else _board.end.y + UiKit.GAP
 		_bench = size.y - floor_h - BENCH
 		var top := _beam + BEAM
 		if hero is GuernseyCrest:
@@ -253,6 +264,8 @@ class Bay extends Control:
 
 	## The name's board: its planks in its own paint, and the painted border.
 	func _hang_board() -> void:
+		if _bare:
+			return
 		var face := GameLogo.timber(self, _board, _wood, 2)
 		GameLogo.border(self, face.grow(-4.0), _edge)
 
@@ -416,15 +429,19 @@ class Card extends UiParts.RowButton:
 		disabled = not can
 		row.get_parent_control().modulate.a = 1.0 if can else 0.5
 
-	## Lets a tap on anything in it reach the card itself.
-	func hold(c: Control, below := false) -> void:
+	## Lets a tap on anything in it reach the card itself. What goes `below` its row follows on from it,
+	## `apart` px down, however much taller the card beside it makes this one.
+	func hold(c: Control, below := false, apart := UiKit.Space.THIN) -> void:
 		c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		for n in c.find_children("*", "Control", true, false):
 			(n as Control).mouse_filter = Control.MOUSE_FILTER_IGNORE
-		if below:
-			under(c)
-		else:
+		if not below:
 			row.add_child(c)
+			return
+		row.size_flags_vertical = Control.SIZE_FILL
+		_lines.alignment = BoxContainer.ALIGNMENT_BEGIN
+		_lines.add_theme_constant_override("separation", apart)
+		under(c)
 
 
 ## A part of the guernsey and the colour it wears now: a bar of the paint, what the part is, and the
@@ -481,12 +498,12 @@ static func place(words: String, hung: Hung, fs: int) -> Card:
 ## A guernsey design: the guernsey in the club's colours, its name at `fs` under it.
 static func design(words: String, hung: Hung, fs: int) -> Card:
 	var b := Card.new()
-	b.inset(UiKit.Space.TIGHT, UiKit.Space.TIGHT, UiKit.Space.CLOSE)
+	b.inset(UiKit.Space.TIGHT, UiKit.Space.TIGHT, UiKit.Space.TIGHT)
 	hung.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	b.hold(hung)
 	var l := UiKit.lbl(words, fs)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	b.hold(l, true)
+	b.hold(l, true, UiKit.Space.NEAT)
 	return b
 
 
@@ -501,7 +518,7 @@ static func facts(rows: Array, room: float, big: bool) -> VBoxContainer:
 	for r in rows:
 		across = maxf(across, UiKit.FONT.get_string_size(str(r[1]), HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.px(fs)).x)
 	across = ceilf(across) + 1.0
-	var v := UiKit.vbox(UiKit.Space.CLOSE if big else UiKit.Space.TIGHT)
+	var v := UiKit.vbox(UiKit.Space.ROOM if big else UiKit.Space.TIGHT)
 	for r in rows:
 		var lines: Array = r[2] if r[2] is Array else [r[2]]
 		var broad := 0.0

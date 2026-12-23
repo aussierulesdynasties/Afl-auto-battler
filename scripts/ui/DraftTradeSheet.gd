@@ -124,7 +124,9 @@ func _build() -> void:
 		UiParts.foot(_foot, null, [close], wide)
 		return
 	if not GameState.open_trade_offers().is_empty():
-		top.add_child(UiKit.segmented("TradePage", [["offers", "Offers for our pick"], ["deal", "Our own deal"]],
+		# The narrowest phone's sheet has no room for the two in full at the largest text.
+		var narrow := UiParts.one_column() and UiKit.view_width(_scene) < 380.0
+		top.add_child(UiKit.segmented("TradePage", [["offers", "Offers for our pick" if not narrow else "Offers"], ["deal", "Our own deal"]],
 				"deal" if _own_deal else "offers", func(key: String) -> void:
 			_own_deal = key == "deal"
 			_build()))
@@ -276,12 +278,13 @@ func _partner() -> PanelContainer:
 
 
 ## A deal as two boards side by side: what we give under our guernsey, what we get under
-## theirs; one under the other at the largest text on a phone (_slim: on its side too).
-## `edit`: the deal being built, where a tap on a pick takes it out.
+## theirs; one under the other at the largest text on a phone (_slim: on its side too), and
+## beside both clubs' picks in the narrowest PC window. `edit`: the deal being built, where a
+## tap on a pick takes it out.
 func _boards(give: Array, take: Array, club: String, edit: bool) -> BoxContainer:
 	var h := BoxContainer.new()
 	h.name = "Deal"
-	h.vertical = UiParts.one_column() or (edit and _slim())
+	h.vertical = UiParts.one_column() or (edit and (_slim() or (_wide() and UiKit.view_width(_scene) < 830.0)))
 	h.add_theme_constant_override("separation", UiKit.Space.CLOSE)
 	var none := ["Nothing yet. Add one of our picks below.", "Nothing yet. Add one of their picks below."]
 	if _wide():   # there they stand beside the deal

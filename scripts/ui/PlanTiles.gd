@@ -23,6 +23,8 @@ const STEPS_W := 42.0
 ## gain: it takes more words.
 const WHO_W := 204.0
 const COST_SHARE := 1.3
+## The widest a card's words spread on a full PC, before the text grows.
+const CARD_MOST := 1000.0
 
 
 ## The words of your side as picked, by strength (ListProfile, against the league).
@@ -83,8 +85,14 @@ static func cards(profile: Array, opened: Callable) -> VBoxContainer:
 		for b: UiParts.RowButton in v.get_children():
 			var k := str(b.name).trim_prefix("ClubPlan_")
 			var on := k == GameState.club_plan
+			# A tap changes two cards. The others stay as they are: filled again, a row keeps the
+			# height its words measure before they have their width.
+			if b.has_meta("open") and bool(b.get_meta("open")) == on:
+				continue
+			b.set_meta("open", on)
 			UiKit.clear(b.row)
-			b.row.add_child(_open_card(k, by_dim, opened.call(k)) if on else _card(k, by_dim))
+			b.row.add_child(Deal.Capped.new(_open_card(k, by_dim, opened.call(k)) if on else _card(k, by_dim), UiKit.px(CARD_MOST)))
+			b.inset(UiKit.Space.ROOM, UiKit.Space.ROOM, UiKit.GAP if on else UiKit.Space.TIGHT)
 			NewsFront._ignore_mouse(b.row)
 			# A tap does nothing more to the plan we play: the names on its card open profiles.
 			var fit := b.row.find_child("PlanFit", true, false) as RichTextLabel
@@ -122,7 +130,9 @@ static func heads() -> MarginContainer:
 	for side in ["margin_left", "margin_right"]:
 		m.add_theme_constant_override(side, UiKit.Space.ROOM)
 	var said := ["Gain", "Consequence"].map(func(w): return UiKit.line(w, UiKit.SECONDARY, UiKit.stake_ink(w), true))
-	m.add_child(_across(Control.new(), said[0], said[1], Color.TRANSPARENT))
+	var row := _across(Control.new(), said[0], said[1], Color.TRANSPARENT)
+	row.name = "PlanHeads"
+	m.add_child(Deal.Capped.new(row, UiKit.px(CARD_MOST)))
 	return m
 
 
@@ -149,12 +159,16 @@ static func _card(key: String, by_dim: Dictionary) -> HBoxContainer:
 	return _across(who, said[0], said[1], UiKit.LINE)
 
 
-## The card of the plan we play: its name with its facts beside it, over `note`.
+## The card of the plan we play: its name with its facts beside it (under it where larger text
+## leaves them no room), over `note`.
 static func _open_card(key: String, by_dim: Dictionary, note: Control) -> VBoxContainer:
 	var v := UiKit.vbox(UiKit.Space.CLOSE)
 	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	v.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	var head := UiKit.hbox(UiKit.Space.WIDE)
+	var head := HFlowContainer.new()
+	head.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	head.add_theme_constant_override("h_separation", UiKit.Space.WIDE)
+	head.add_theme_constant_override("v_separation", UiKit.Space.THIN)
 	v.add_child(head)
 	var called := UiKit.line(CoachReport.plan_label(key), UiKit.H2, UiKit.HEAD, true)
 	called.name = "Plan"
@@ -162,6 +176,8 @@ static func _open_card(key: String, by_dim: Dictionary, note: Control) -> VBoxCo
 	head.add_child(called)
 	for f in _facts(key, by_dim):
 		head.add_child(f)
+	# Nothing, one gap further on: the facts keep clear of the ticked corner.
+	head.add_child(Control.new())
 	v.add_child(note)
 	return v
 
@@ -280,8 +296,12 @@ static func stakes(key: String, sq: Squad, beside: bool) -> BoxContainer:
 		var col := UiKit.vbox(UiKit.Space.THIN)
 		col.name = str(side[0])
 		col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		box.add_child(col)
+		if beside and side[3]:
+			box.add_child(Deal.Capped.new(col, _gains_wide(gain)))
+		else:
+			box.add_child(col)
 		var head := UiKit.hbox(UiKit.Space.CLOSE)
+		head.name = "StakeHeads"
 		var mark := UiKit.line(str(side[1]), UiKit.SECONDARY, ink, true)
 		mark.name = "Mark"
 		mark.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -292,6 +312,15 @@ static func stakes(key: String, sq: Squad, beside: bool) -> BoxContainer:
 		for e in side[2]:
 			col.add_child(_effect(e, ink))
 	return box
+
+
+## How wide the gains stand with each on one line: a wider column still has what a list that suits
+## the plan would get right after the words it belongs to.
+static func _gains_wide(gain: Array) -> float:
+	var widest := 0.0
+	for g in gain:
+		widest = maxf(widest, UiKit.mark_w(str(g[1])) + UiKit.mark_w(str(g[2])))
+	return UiKit.px(UiParts.STAKE_ICON) + widest + 3.0 * UiKit.Space.CLOSE
 
 
 ## One effect of a plan: its icon in the side's ink, the sentence with its size in bold, and at

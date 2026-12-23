@@ -193,10 +193,10 @@ static func _role(r: Dictionary, clubs: bool, fs: int, room: float) -> String:
 ## after them, and the wash's margins round one of ours.
 static func _man_wide(r: Dictionary, clubs: bool, fs: int, role: String) -> float:
 	var club := str(r.get("club", ""))
-	var w := float(UiKit.px(fs + 4)) + UiKit.Space.TIGHT + StatsSide.wide(GameState.award_name(r), fs)
+	var w := float(UiKit.px(fs + 4)) + UiKit.Space.CLOSE + StatsSide.wide(GameState.award_name(r), fs)
 	for beside in [GameDB.club_short(club) if clubs else "", role]:
 		if beside != "":
-			w += UiKit.Space.TIGHT + StatsSide.wide(beside, _club_fs(fs))
+			w += UiKit.Space.CLOSE + StatsSide.wide(beside, _club_fs(fs))
 	if club != "" and club == GameState.my_club:
 		w += UiKit.Space.EASY + UiKit.Space.CLOSE
 	return w
@@ -207,7 +207,7 @@ static func _man_wide(r: Dictionary, clubs: bool, fs: int, role: String) -> floa
 static func _team_man(r: Dictionary, clubs: bool, fs: int, room: float) -> Control:
 	var club := str(r.get("club", ""))
 	var ours := club != "" and club == GameState.my_club
-	var h := UiKit.hbox(UiKit.Space.TIGHT)
+	var h := UiKit.hbox(UiKit.Space.CLOSE)
 	h.add_child(StatsSide.guernsey(club, 0, float(UiKit.px(fs + 4))))
 	var l := UiKit.line(GameState.award_name(r), fs, UiKit.club_name_colour(UiKit.club_ink(club)), true)
 	l.name = "Ours" if ours else "Name"
