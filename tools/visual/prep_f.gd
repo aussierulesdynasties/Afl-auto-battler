@@ -219,6 +219,12 @@ static func run(walk: SceneTree, state: String) -> void:
 		for k in bits.slice(1):
 			print("DUMP %s: %s" % [k, var_to_str(gs.get(k))])
 		return
+	if bits[0] == "val":
+		# What a node on show holds: `val.<node>.<property>...`.
+		for n in walk.root.find_children(str(bits[1]), "", true, false):
+			for k in bits.slice(2):
+				print("VAL %s %s: %s" % [n.name, k, str(n.get(k))])
+		return
 	if bits[0] == "at":
 		# Brownlow night left part way: `at.<rounds read>.<games read of the next>`.
 		gs.awards_nights["brownlow_at"] = {"round": int(bits[1]), "match": int(bits[2]) if bits.size() > 2 else 0}
