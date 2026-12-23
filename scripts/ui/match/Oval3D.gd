@@ -53,9 +53,43 @@ const BALL_CLIPS := ["drop_punt_short_01", "handball_stand_01", "drop_punt_run_0
 ## Oval3DAnim.TURN_CLIP). On the MetaHuman skeleton, so private like the rest; without it he marks it
 ## and handballs it as two moves.
 const TURN_GLB := "res://assets/oval3d/mark_turn_clips.glb"
+## A key forward's uncontested mark on the lead, taken overhead on the run (Josh Treacy's, solved off film; director
+## 23 Dec 2026: "Approve it"). Loaded only: nothing in play chooses it yet. Its ball, in his left hand from the catch on, is
+## lead_mark_ball.json, and its ground path from the catch on lead_mark_clips.moves.json. Private like the rest.
+const LEAD_GLB := "res://assets/oval3d/lead_mark_clips.glb"
+const LEAD_CLIP := "lead_mark_01"
+## Don't argues (fend-offs) read off footage, both men of each in a file of its own (tools/oval3d/film_fend_off.py; their
+## timing, places, contacts and filmed ball are in fend_off_pairs.json, apart from the tackles' so no tackle plays one):
+## palm to chest on the run (director 23 Dec 2026: "Looks right"). On the players and ready; nothing in a match plays them
+## yet, and the film ends with the defender in the air. On the MetaHuman skeleton, so private like the rest.
+const FEND_OFF_GLB := {"res://assets/oval3d/fend_off_01.glb": ["fend_off_01_carrier", "fend_off_01_defender"]}
+## Speccies read off footage, both men of each in a file of its own (tools/oval3d/film_speccy.py; their timing, places,
+## contacts and filmed ball are in speccy_pairs.json, apart from the tackles' so no tackle plays one): Kysaiah Pickett's
+## off a man's back (director 23 Dec 2026: "i want this speccy by kozzy", "Looks right"). On the players and ready; nothing
+## in a match plays them yet. On the MetaHuman skeleton, so private like the rest; without a file its two clips are missing.
+const SPECCY_GLB := {"res://assets/oval3d/speccy_back.glb": ["speccy_back_leaper", "speccy_back_under"]}
+## The jogging handball, solved off footage (director 2026-12-23), put in by tools/oval3d/add_film_clip.py. Private as
+## the others. Every man has it, but nothing plays it yet: a handball on the run is still handball_on_run_01.
+const HANDBALL_GLB := "res://assets/oval3d/handball_clips.glb"
+const HANDBALL_CLIPS := ["handball_jog_01"]
+## Tackles read off footage, both men of each (tools/oval3d/film_tackle.py; their timing and places are in
+## tackle_pairs.json with the older takes'): the chase-down that knocks the ball loose (director 23 Dec 2026:
+## "Approved for the game"; Oval3DAnim._film_tackle). On the MetaHuman skeleton, so private like the rest;
+## without it that tackle plays an older take.
+const TACKLE_GLB := "res://assets/oval3d/tackle_clips.glb"
+const TACKLE_CLIPS := ["tackle_rundown_01_tackler", "tackle_rundown_01_tacklee"]
+## An uncontested mark and a drop punt on the spot, in one take off film of Logan Morris, and its mirror for
+## left-footers (director 22 Dec 2026: "uncontested mark, drop punt on the spot"). On every figure, but nothing
+## in play chooses it yet. Private like the rest.
+const PUNT_GLB := "res://assets/oval3d/mark_punt_clips.glb"
+const PUNT_CLIPS := ["mark_drop_punt_01", "mark_drop_punt_01_left"]
 ## The centre-bounce ruck contest's two moves, in place (MatchMotion.RUCK_JSON has their ground paths):
 ## an AnimationLibrary baked by tools/oval3d/gaits/bake_ruck_moves.gd. Private as the clips.
 const RUCK_RES := "res://assets/oval3d/ruck_clips.res"
+## The same contest read off footage, both men (tools/oval3d/gaits/bake_ruck_pair.py): loaded, not played yet. Their
+## ground paths and the tap are in ruck_contest_clips.moves.json, both men's measured from the ball.
+const RUCK_CONTEST_RES := "res://assets/oval3d/ruck_contest_clips.res"
+const RUCK_CONTEST := ["ruck_contest_win_01", "ruck_contest_loss_01"]
 ## m/s the old body's jog loop was taken to cover at rate 1; the rate now scales from the pace
 ## measured off each body's own loop (Oval3DAnim.loop_speed), this only when it cannot be read.
 const LOOP_SPEED := 5.83
@@ -129,6 +163,11 @@ const TOSS_APEX := 0.6        # m a ball tossed back to a ball-up's spot rises o
 const DROP_T := 0.35          # s: a ball out of a man's hands takes this to reach where it lies
 ## A gap smaller than this (m) between his hands and where the ball lies is drawn at once, with no fall.
 const DROP_SNAP := 0.25       # m: a smaller gap than this is drawn straight away
+## How far (m) a falling ball drops in its first second: half of g.
+const HALF_G := 4.905
+## A ball knocked out slower than its line rolls comes onto it over this many times the time the line takes to slow
+## to a third, less the share of the line's speed it has: any sooner and it speeds up on the grass with nobody at it.
+const DROP_JOIN := 4.4
 ## The fastest (rad/s) a rolling ball's long axis turns across its way.
 const ROLL_TURN := 8.0         # rad/s: a rolling ball's long axis turns across its way at most this fast
 ## Seconds a ball out of his hands or a landing takes to ease into its roll.
@@ -249,6 +288,9 @@ var _meet_clear := MEET_CLEAR
 const MEET_ROUND := 8.0
 ## Where the ball left his hands on its fall to the turf.
 var _drop_from := Vector3.ZERO # where it left his hands
+var _drop_off := Vector3.INF     # ...and how far off its line a ball knocked out at a run left his hands (INF: any other)
+var _drop_go := Vector3.ZERO     # ...and how much faster than that line rolls (m a clip second)
+var _drop_join := 0.0            # ...and how long it takes to come onto that line (clip s)
 ## Seconds into its fall to the turf; -1 when not falling.
 var _drop_t := -1.0            # s into its fall to the turf; -1 when not falling
 ## The rolling ball's long axis, as a turn about UP.
@@ -476,8 +518,17 @@ func sync(dt: float) -> void:
 		_in_hands = true
 		_on_turf = false
 		_drop_t = -1.0
+	elif not anim.film_ball().is_empty():
+		# The tackle has landed and the film knocks it out of his hands a moment later.
+		var held := anim.film_ball()
+		ball.position = held[0]
+		_point_ball(held[1])
+		_in_hands = true
+		_on_turf = false
+		_drop_t = -1.0
 	else:
 		_gather_who = -1
+		var spill := anim.film_spill()
 		var to := Vector3(bp.x, BALL_R if resting else maxf(BALL_R, h), bp.y)
 		var catch := {}
 		if mode == "carry":
@@ -530,18 +581,43 @@ func sync(dt: float) -> void:
 					to += ((catch["to"] as Vector3) - (catch["end"] as Vector3)) * float(catch["w"])
 				else:
 					to = to.lerp(catch["to"], float(catch["w"]))
-		elif _in_hands and dt > 0.0 and ball.position.distance_to(to) > DROP_SNAP and mode != "carry":
+		elif _in_hands and dt > 0.0 and mode != "carry" and (ball.position.distance_to(to) > DROP_SNAP or float(spill.get("t", INF)) < DROP_T):
 			# Out of his hands onto the turf (a spill from a tackle, a fumble, a man walking off a
 			# dead ball): it falls from where his hands had it, never jumps there in one frame.
 			_drop_from = ball.position
 			_drop_t = 0.0
+			_drop_off = Vector3.INF
+			if float(spill.get("t", INF)) < DROP_T:
+				# Where it was knocked out, from last picture's place, and where the match's line had it then.
+				var rate: float = spill["rate"]
+				var line: Vector2 = director.ball.get("vel", Vector2.ZERO) * MatchDirector.TEMPO / rate
+				var since: float = spill["t"]
+				_drop_go = (spill["vel"] as Vector3) - Vector3(line.x, 0.0, line.y)
+				_drop_off = ball.position + (spill["vel"] as Vector3) * (dt * rate) - to - _drop_go * since
+				_drop_off.y = 0.0
+				var slows: float = director._decay() * MatchDirector.TEMPO / rate
+				var share := (spill["vel"] as Vector3).length() / maxf(line.length(), 0.01)
+				_drop_join = maxf(_fall_time(float(spill["up"])), minf(DROP_JOIN * (1.0 - share), log(100.0)) / slows)
 		_in_hands = false
 		_meeting = int(director.ball.get("hand_to", -1)) if mode == "flight" else -1
 		if _meeting >= 0 and _meeting < players.size():
 			_meet_clear = MEET_CLEAR
 			_meeting_at = (players[_meeting]["node"] as Node3D).global_position
 			to = to_local(_clear_of(players[_meeting], to_global(to), ball.global_position, dt))
-		if _drop_t >= 0.0 and dt > 0.0:
+		var turned := false
+		if _drop_t >= 0.0 and dt > 0.0 and _drop_off != Vector3.INF:
+			# Knocked out at a run it goes on: down, off the turf and turning as the film has it, at the take's own pace,
+			# leaving as fast and the way it does there and coming onto the line it rolls over _drop_join (put on that line
+			# by the time it had fallen it sped up from 8 to 15 m/s on its own).
+			var t: float = spill.get("t", INF)
+			var u := minf(t / _drop_join, 1.0)
+			to = Vector3(to.x, BALL_R, to.z) + _drop_off * (1.0 - smoothstep(0.0, 1.0, u)) + _drop_go * _drop_join * u * (1.0 - u) * (1.0 - u)
+			if spill.has("h"):
+				# (A man of another size had it a little higher or lower than the film's.)
+				to.y = maxf(BALL_R, float(spill["h"]) + (_drop_from.y - float(spill["h0"])) * (1.0 - smoothstep(0.0, DROP_T, t)))
+				turned = _point_ball(spill["axis"])
+			_drop_t = t if u < 1.0 or spill.has("h") else -1.0
+		elif _drop_t >= 0.0 and dt > 0.0:
 			_drop_t += dt
 			var u := clampf(_drop_t / DROP_T, 0.0, 1.0)
 			to = Vector3(lerpf(_drop_from.x, to.x, u), lerpf(_drop_from.y, to.y, u * u), lerpf(_drop_from.z, to.z, u))
@@ -561,6 +637,8 @@ func sync(dt: float) -> void:
 			_roll_yaw = 0.0
 			_roll = 0.0
 			_on_turf = false
+		elif turned:
+			_on_turf = false
 		else:
 			_tumble = Vector3.ZERO
 			_roll_ball(moved, dt)
@@ -570,6 +648,11 @@ func sync(dt: float) -> void:
 	# end stays in view (aim_end stops looking ahead there).
 	var target := Vector3(clampf(bp.x, -look_x(), look_x()), 0.0, clampf(bp.y, -look_z(), look_z()))
 	_look = target if dt <= 0.0 else _look.lerp(target, clampf(dt * 1.5, 0.0, 1.0))
+
+
+## How long (clip s) a ball that left his hands at _drop_from rising at `up` m/s takes to reach the turf.
+func _fall_time(up: float) -> float:
+	return (up + sqrt(up * up + 4.0 * HALF_G * maxf(_drop_from.y - BALL_R, 0.01))) / (2.0 * HALF_G)
 
 
 ## Where each body is drawn: the director's spot, except that two bodies closer than BODY_GAP
@@ -3401,8 +3484,17 @@ static func _loop_anims(skel_path: NodePath) -> Dictionary:
 	# The moves play once each, never looping.
 	_read_loops(MOVES_GLB, MatchMotion.moves().keys(), key, out, false)
 	_read_loops(RUCK_RES, ["ruck_win", "ruck_loss"], key, out, false)
+	_read_loops(RUCK_CONTEST_RES, RUCK_CONTEST, key, out, false)
 	_read_loops(BALL_GLB, BALL_CLIPS, key, out, false)
 	_read_loops(TURN_GLB, [Oval3DAnim.TURN_CLIP], key, out, false)
+	_read_loops(LEAD_GLB, [LEAD_CLIP], key, out, false)
+	for file in FEND_OFF_GLB:
+		_read_loops(file, FEND_OFF_GLB[file], key, out, false)
+	for file in SPECCY_GLB:
+		_read_loops(file, SPECCY_GLB[file], key, out, false)
+	_read_loops(HANDBALL_GLB, HANDBALL_CLIPS, key, out, false)
+	_read_loops(TACKLE_GLB, TACKLE_CLIPS, key, out, false)
+	_read_loops(PUNT_GLB, PUNT_CLIPS, key, out, false)
 	_loops[key] = out
 	return out
 

@@ -177,7 +177,10 @@ More suites, A to Z (one line each from the suite's header comment):
 | `archetypes` | The coach's two archetypes (Archetypes.gd): the interview's totals and tie rule, drift, match levers, saves |
 | `awards_count` | Awards night's Brownlow count on a phone in portrait: a round at a tap, live, Watch, Pause, Skip |
 | `back_nav` | Back on every screen, opened the way a player gets to it |
-| `ball_clips` | Kicks, handballs and marks in the 3D match (Oval3DAnim.gd): the contact pose is drawn on the touch, once; his run falls in with a kick's stride; a kick straight after his mark starts on time; the running drop punt never lurches and keeps the film's own ball and head |
+| `speccy_clips` | The speccies read off footage (assets/oval3d/speccy_pairs.json): both men's clips on every player as filmed and on one clock, no tackle plays one, the ball stays in his hands |
+| `ball_clips` | Kicks, handballs and marks in the 3D match (Oval3DAnim.gd): the contact pose is drawn on the touch, once; his run falls in with a kick's stride; a kick straight after his mark starts on time; the running drop punt never lurches and keeps the film's own ball and head; the jogging handball (not played yet) is on every man, its ball in his right hand until his left fist hits it |
+| `ruck_contest_clips` | The ruck contest read off footage (ruck_contest_win_01, ruck_contest_loss_01): both load on the footballer unchanged, every bone keyed on every frame, their ground paths and the tap agree with the clips. |
+| `mark_punt_clips` | The mark and drop punt clip, either foot: on the figures with every key, left as approved by the joint limits, and its catch, ball and ground path agree (Oval3D.PUNT_CLIPS) |
 | `behaviour_probe` | The behaviour harness (`tools/balance.sh behaviour`): a position log read, checked and refused by name, and scored into known answers from hand-written logs and tests/fixtures/poslog/ |
 | `big_call` | The Hub's weekly "one big call": which beat, press item or approach comes first |
 | `bonds` | Player bonds: seeded by one rule at every club, both sides of a tie, the cap, the fallout of a drop, trade or delisting |
@@ -204,6 +207,7 @@ More suites, A to Z (one line each from the suite's header comment):
 | `era_football` | Each season's football by era (Legacy L5): era rows, 2026 unchanged, 1990 and 2010 seasons play their own year |
 | `era_rules` | Legacy season rules by year (L4): list sizes, rookie list, Category B, free agency, mid-season draft, bench, sub |
 | `family` | Family ties in the bio (data/player_relations.csv): the profile and draft card lines, both directions |
+| `fend_off_clips` | The don't argues read off footage (assets/oval3d/fend_off_pairs.json): both men's clips on every player as filmed and on one clock, no tackle plays one, the palm is on the chest when the entry says, the ball stays in his hand |
 | `first_visit_intro` | First-visit intros on the main screens: each opens once, "Got it" closes it, tips off opens none |
 | `foot_plant` | The 3D match's foot plant (Oval3DAnim) on men walking, running, backing off and side-stepping: no knee jumps or bends backwards, a held foot stays put, both feet take their turn; a man sent back the way he came does not jump, or hang on one leg as he pulls up |
 | `form_marks` | Form marks on Team selection: the three worst- and best-form players in the side |
@@ -212,6 +216,7 @@ More suites, A to Z (one line each from the suite's header comment):
 | `international_dealt` | An international's own story cards can come up in his first season |
 | `international_tap` | An international player's story card on a phone, by real taps |
 | `kick_range` | Kick range: the receiver is within the kicker's reach on every match path |
+| `lead_mark` | A key forward's uncontested mark on the lead (Oval3D.LEAD_CLIP): the clip loads on the footballer and plays once, the joint limits leave it as approved, the ball meets both hands overhead and stays in his left, and its ground path fits |
 | `legacy_2000` | The 2000 Legacy start: real 2000 lists rated on 1999, coaches, captains, a seeded career |
 | `legacy_2000_long` | Nightly, part 1: a seeded 2000 Geelong career rolls to 2014 (Gold Coast 2011, GWS 2012) and saves |
 | `legacy_2000_long_2` | Nightly, part 2: loads part 1's 2014 save and rolls past 2027, no end year (run part 1 first) |

@@ -755,6 +755,10 @@ func _tick(h: float) -> void:
 			# him, so whatever the play asks of him waits until he is up.
 			t["down"] = maxf(0.0, float(t["down"]) - h)
 			t["vel"] = Vector2.ZERO
+			# He reads the play as he gets up, and is rested from the start he made before he was caught. Counted
+			# only once up, he set off for where he was last wanted, then dropped that a moment later and turned again,
+			# and had no start to set off with: he swung round on the spot instead.
+			MatchMotion.count_down(t, h)
 			# A move ends when he goes down (MatchMotion.step's "unless he is knocked down"), here
 			# because step never runs while he lies: he gets up out of his take, not mid-stop.
 			t.erase("move")
@@ -1702,11 +1706,16 @@ const RUN_DOWN_AT := 0.8
 const RUN_DOWN_REACH := 1.8
 ## The longest a run-down chase may take (director seconds).
 const RUN_DOWN_MAX := 6.0
+## ...and how much longer when a take of the 3D view has begun (director seconds, lead_run_down).
+const RUN_DOWN_TAKE := 2.5
 
 
 ## One step of a run-down (_done "chase"): the carrier's pace for the tackler to reach him at the
 ## spot, the tackler flat out at his back. True when the take comes.
 func _run_down_step(p: Dictionary, tk: Dictionary, v: Dictionary) -> bool:
+	if p.has("take"):
+		# The 3D view's take is running the two of them in (lead_run_down): the tackle lands with it.
+		return float(p["take"]) <= 0.0 or _pt >= float(p["max"]) + RUN_DOWN_TAKE
 	var to: Vector2 = p["to"]
 	var vp: Vector2 = v["pos"]
 	var gap := vp.distance_to(tk["pos"])
@@ -1755,6 +1764,26 @@ func chasing_down() -> bool:
 	return str(p.get("t", "")) == "chase" and bool(p.get("chasing", false))
 
 
+## Whether the ball comes loose in the run-down under way (its event says where it comes to rest). Known
+## before the arms meet: the 3D view has a tackle of its own for it (Oval3DAnim._film_tackle).
+func run_down_spills() -> bool:
+	return chasing_down() and (events[int(_beat["k"])] as Dictionary).has("loose_to")
+
+
+## How far (m) the man being run down still is from the spot he is caught at.
+func run_down_left() -> float:
+	var p: Dictionary = _phases[_pi]
+	return (tokens[int(p["victim"])]["pos"] as Vector2).distance_to(p["to"])
+
+
+## The 3D view's take has the run-down's two men from here, and its tackle lands in `left` seconds of the
+## picture: the chase ends then, so the ball comes out as the picture shows it.
+## `up` is how long after it the take has both men on their feet, for one with a time of its own.
+func lead_run_down(left: float, up := TAKE_UP) -> void:
+	if chasing_down():
+		(_phases[_pi] as Dictionary).merge({"take": left, "take_up": up}, true)
+
+
 ## The phases of a tackle, event k: a chase (a run-down when MatchSim tags it "run_down"), then the
 ## event released and both men down.
 func _tackle_phases(k: int) -> Array:
@@ -1774,7 +1803,7 @@ func _tackle_phases(k: int) -> Array:
 		chase.merge({"run_down": true, "to": _loc(k), "max": RUN_DOWN_MAX}, true)
 	return [chase,
 			{"t": "emit", "log": true},
-			{"t": "down", "who": tk, "victim": victim, "dur": 0.55}]
+			{"t": "down", "who": tk, "victim": victim, "dur": 0.55, "spills": chase.has("run_down") and ev.has("loose_to")}]
 
 
 ## A blocked kick: the defender reaches the boot, the ball spills and both
@@ -2691,7 +2720,13 @@ const TACKLE_FREE_REACH := 15.0
 
 ## Whether he is back on his feet from his last tackle (either man of it).
 func _on_feet(id: int) -> bool:
-	return time - float(tokens[id].get("tackle_t", -TAKE_UP)) >= TAKE_UP and not hurt.has(id)
+	return up_left(id) <= 0.0 and not hurt.has(id)
+
+
+## Director seconds until he is up from his last tackle: TAKE_UP after it, or as long as its take has him (lead_run_down).
+func up_left(id: int) -> float:
+	var t: Dictionary = tokens[id]
+	return float(t["tackle_t"]) + float(t.get("tackle_up", TAKE_UP)) - time if t.has("tackle_t") else 0.0
 
 
 
@@ -3710,13 +3745,25 @@ func _enter(p: Dictionary) -> void:
 			_busy[int(p["who"])] = true
 			_busy[int(p["victim"])] = true
 		"down":
+			var up := TAKE_UP
+			for q in _phases:
+				up = float((q as Dictionary).get("take_up", up))
 			for id in [int(p["who"]), int(p["victim"])]:
 				tokens[id]["down"] = float(p["dur"])
 				tokens[id]["tackle_t"] = time
+				tokens[id]["tackle_up"] = up
 				tokens[id]["vel"] = (tokens[id]["vel"] as Vector2) * 0.3
 			ball["mode"] = "dead"
 			ball["holder"] = -1
 			mode = "stoppage"
+			if p.get("spills", false):
+				# Knocked out of his hands at a full run it runs on from there, not once the two of them are
+				# down: to the same spot, there by the same time ("fumble" carries it on).
+				var dk := int(_beat["k"])
+				_rest_from_ball(dk)
+				ball["mode"] = "loose"
+				ball["decay"] = _loose_rate(dk)
+				ball["vel"] = (_rest_spot(dk) - (ball["pos"] as Vector2)) * _decay()
 		"pack":
 			mode = str(p.get("mode", "stoppage"))
 			var at2: Vector2 = p["at"]
