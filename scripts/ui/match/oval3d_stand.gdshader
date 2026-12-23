@@ -119,6 +119,8 @@ uniform vec3 night_tint = vec3(1.0);
 uniform float lit_room = 0.0;
 uniform float lamps = 0.0;   // a room's own lamps, on in every look (GroundModels.DAY_LAMPS; Board 2, 15 Dec)
 uniform float day_window = 0.0;   // a window to the outside seen from indoors: the daylight in it, gone after dark (GroundModels.DAY_WINDOWS)
+uniform vec3 field_glass = vec3(0.0);   // glass leaning out over the field: the lit grass it mirrors by day, seen level or from above (GroundModels.FIELD_GLASS)
+uniform float open_deck = 0.0;   // an open steel deck from under: the daylight between its bars (GroundModels.OPEN_DECKS)
 uniform vec4 refl_zenith : source_color = vec4(0.22, 0.43, 0.78, 1.0);
 uniform vec4 refl_horizon : source_color = vec4(0.68, 0.78, 0.88, 1.0);
 uniform vec4 refl_ground : source_color = vec4(0.3, 0.3, 0.28, 1.0);
@@ -320,6 +322,13 @@ void fragment() {
 		EMISSION += a.rgb * vec3(1.0, 0.88, 0.7) * room;
 	}
 	EMISSION += a.rgb * day_window * (1.0 - oval_night);
+	EMISSION += a.rgb * open_deck * step(n_y, -0.5) * (1.0 - oval_night);
+	if (field_glass.g > 0.0) {
+		float mirrored_field = (1.0 - smoothstep(0.05, 0.11, r_y)) * (1.0 - oval_night) * (1.0 - 0.5 * smoothstep(0.022, 0.036, a.g));   // its mullions darker
+		EMISSION = mix(EMISSION, field_glass, mirrored_field);
+		ALBEDO *= 1.0 - mirrored_field;
+		SPECULAR *= 1.0 - mirrored_field;
+	}
 	if (paint_pass > 0.5) {   // the diffuse paint as drawn (texture, vertex colour, greying, wet, night tint); glass 0 (mirror, not paint x light)
 		EMISSION = glass ? vec3(0.0) : a.rgb * (1.0 - metallic_v) * paint_pass;   // paint_pass = gain
 		ALBEDO = vec3(0.0); SPECULAR = 0.0; ROUGHNESS = 1.0; METALLIC = 0.0; AO = 0.0;

@@ -1366,6 +1366,9 @@ func light_stands(model: Node) -> void:
 				own.set_shader_parameter("lit_room", float(GroundModels.LIT_ROOMS.get(m.resource_name, 0.0)))
 				own.set_shader_parameter("lamps", float(GroundModels.DAY_LAMPS.get(m.resource_name, 0.0)) if fill else 0.0)
 				own.set_shader_parameter("day_window", float(GroundModels.DAY_WINDOWS.get(m.resource_name, 0.0)))
+				if ground == "mcg":
+					own.set_shader_parameter("field_glass", GroundModels.FIELD_GLASS.get(m.resource_name, Vector3.ZERO))
+					own.set_shader_parameter("open_deck", float(GroundModels.OPEN_DECKS.get(m.resource_name, 0.0)))
 				own.set_shader_parameter("lit_windows", windows)
 				own.set_shader_parameter("windows_from", float(WINDOWS_FROM.get(ground, 0.0)))
 				own.set_shader_parameter("full_fix", m.resource_name in (GroundModels.FULL_FIX.get(ground, []) as Array))
