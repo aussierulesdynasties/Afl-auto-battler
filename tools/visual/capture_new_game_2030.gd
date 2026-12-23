@@ -9,6 +9,8 @@ extends SceneTree
 ##   4_choose_2030.png         Choose your club at the 2029 National Draft after 2027-2029 play out,
 ##                             scrolled to Tasmania and Canberra (the list top starts with Collingwood)
 
+const NewCareer := preload("res://tests/screens/new_career.gd")
+
 var W := 390
 var H := 844
 var out := "C:/Users/DANTE/Documents/GitHub/afl-wt/caps/new-game-2030"
@@ -110,12 +112,13 @@ func _press(scene: Node, name: String) -> void:
 	b.emit_signal("pressed")
 
 
-## Scrolls the node into view in every scroll container above it.
+## Turns to the node's page and scrolls it into view in every scroll container above it.
 func _show(scene: Node, name: String) -> void:
 	var n := scene.find_child(name, true, false) as Control
 	if n == null:
 		print("missing ", name)
 		return
+	NewCareer.turn_to(self, n)
 	var p := n.get_parent()
 	while p != null:
 		if p is ScrollContainer:
