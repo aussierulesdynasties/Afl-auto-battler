@@ -510,8 +510,7 @@ func _test_coach_approach_sheet() -> void:
 	var line: Control = Hub.offers_line(self, hub)
 	_check(line != null and Hub.approach_answer(self, 0, "go", hub) == null,
 			"On a PC the offers wait as one line, their answers on a sheet")
-	var tap := preload("res://tests/tap.gd")
-	var why: String = await tap.tap(line)
+	var why: String = await Tap.tap(line)
 	await _settle()
 	var sheet: Control = Hub.offer_sheet(self, hub)
 	_check(why == "" and sheet != null and _screen_text(sheet).contains("Offer 1 of 2") and _screen_text(sheet).contains("Hawthorn")
@@ -533,7 +532,7 @@ func _test_coach_approach_sheet() -> void:
 	_check(why == "" and Hub.offer_sheet(self, hub) == null and Hub.offers_line(self, hub) != null
 			and str(_state.coach_approaches[1]["choice"]) == "",
 			"Later puts it off: the line is still on the page (%s)" % why)
-	why = await tap.tap(Hub.offers_line(self, hub))
+	why = await Tap.tap(Hub.offers_line(self, hub))
 	await _settle()
 	why += await Hub.answer_approach(self, 1, "promise", hub)
 	await _settle()

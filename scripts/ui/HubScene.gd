@@ -1771,12 +1771,12 @@ func _week_section(season: Season) -> Control:
 		# In one view the poster's board says who they are and how the two sides stand; this card is
 		# the football.
 		if not one_view:
-			var who := UiKit.hbox(UiKit.GAP)
+			var who := HFlowContainer.new()
+			who.add_theme_constant_override("h_separation", UiKit.GAP)
 			who.add_child(UiKit.club_marker(opp, 24.0))
-			var called := UiKit.ellipsis(GameDB.club_short(opp), UiKit.NAME,
+			var called := UiKit.line(GameDB.club_short(opp), UiKit.NAME,
 					UiKit.club_name_colour(UiKit.club_ink(opp, UiKit.PANEL_ALT)), true)
 			called.name = "OppName"
-			called.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			who.add_child(called)
 			if standing_text != "":
 				var standing := UiKit.line(standing_text, UiKit.SECONDARY, UiKit.TEXT, true)
@@ -2564,16 +2564,18 @@ func _close_ask() -> void:
 ## a word: green when good, red when poor, muted when steady. The letters stay on the
 ## squares, so colour is never the only signal.
 func _form_row(form: Dictionary) -> Control:
-	var row := UiKit.hbox(UiKit.GAP)
+	# A flow: in a narrow column the word goes under the squares, whole.
+	var row := HFlowContainer.new()
+	row.add_theme_constant_override("h_separation", UiKit.GAP)
+	row.add_theme_constant_override("v_separation", UiKit.Space.SLIM)
 	var last := str(form.get("last", ""))
 	if last != "":
 		var streak := UiParts.form_pills(last)
 		streak.name = "FormStreak"
 		row.add_child(streak)
-	var head := UiKit.ellipsis(str(form["label"]) if last != "" else "No games yet", UiKit.SECONDARY,
+	var head := UiKit.line(str(form["label"]) if last != "" else "No games yet", UiKit.SECONDARY,
 			_form_colour(float(form["value"])) if last != "" else UiKit.MUTED, last != "")
 	head.name = "FormLine"
-	head.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(head)
 	return row
@@ -2989,8 +2991,8 @@ func _letter_line() -> Control:
 	var l := ClubMoves.letter(GameState)
 	if l.is_empty() or not GameState.season.is_season_over() or str(l.get("answer", "")) != "":
 		return _letter_card()
-	var line := _ask_line("LetterLine", "A letter from %s" % str(l["name"]), UiKit.club_ink(str(l["code"]), UiKit.PANEL_ALT),
-			_open_letter_sheet)
+	var edge := UiKit.club_ink(str(l["code"]), UiKit.PANEL_ALT)
+	var line := _ask_line("LetterLine", "A letter from %s" % str(l["name"]), edge, _open_letter_sheet)
 	if not _settled:
 		UiKit.attention(line)
 	return line

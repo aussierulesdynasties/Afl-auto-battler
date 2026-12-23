@@ -184,7 +184,7 @@ func _outside() -> Array:
 
 ## The least room the words for a line's place take, and the shortest bar that leaves them more:
 ## with less than that the longest ("The best in the competition") goes on to a second line.
-const STAND_W := 138
+const STAND_W := 130
 const STAND_BAR := 84
 
 

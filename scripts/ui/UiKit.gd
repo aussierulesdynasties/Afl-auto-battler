@@ -949,7 +949,7 @@ class SectionLabel extends Label:
 ## A section heading with something said beside it ("Ruck  3 players"), on its line, the
 ## rule over both: a count stands next to what it counts, never at the page's far side. The
 ## words are the child named "Side"; a heading over a list whose right-hand column they name
-## ("Honour roll    You finished") turns them to the right itself.
+## ("Honour roll    Finished") turns them to the right itself.
 static func section_row(text: String, side: String, shorter := "") -> VBoxContainer:
 	var v := vbox(0)
 	var h := hbox(Space.COLUMN)
