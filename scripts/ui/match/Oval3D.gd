@@ -65,9 +65,11 @@ const LEAD_CLIP := "lead_mark_01"
 const FEND_OFF_GLB := {"res://assets/oval3d/fend_off_01.glb": ["fend_off_01_carrier", "fend_off_01_defender"]}
 ## Speccies read off footage, both men of each in a file of its own (tools/oval3d/film_speccy.py; their timing, places,
 ## contacts and filmed ball are in speccy_pairs.json, apart from the tackles' so no tackle plays one): Kysaiah Pickett's
-## off a man's back (director 23 Dec 2026: "i want this speccy by kozzy", "Looks right"). On the players and ready; nothing
+## off a man's back (director 23 Dec 2026: "i want this speccy by kozzy", "Looks right"), and Isaac Heeney's over a man's
+## shoulder (director 24 Dec 2026: "Yes, put it in"), which ends with him on the ground. On the players and ready; nothing
 ## in a match plays them yet. On the MetaHuman skeleton, so private like the rest; without a file its two clips are missing.
-const SPECCY_GLB := {"res://assets/oval3d/speccy_back.glb": ["speccy_back_leaper", "speccy_back_under"]}
+const SPECCY_GLB := {"res://assets/oval3d/speccy_back.glb": ["speccy_back_leaper", "speccy_back_under"],
+		"res://assets/oval3d/speccy_over.glb": ["speccy_over_leaper", "speccy_over_under"]}
 ## The jogging handball, solved off footage (director 2026-12-23), put in by tools/oval3d/add_film_clip.py. Private as
 ## the others. Every man has it, but nothing plays it yet: a handball on the run is still handball_on_run_01.
 const HANDBALL_GLB := "res://assets/oval3d/handball_clips.glb"
