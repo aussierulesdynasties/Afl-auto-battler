@@ -605,20 +605,26 @@ static func set_goal(t: Dictionary, goal: Vector2, urgency: float, immediate := 
 		t["urgency"] = urgency
 
 
-## One integration step of `dt` seconds.
-static func step(t: Dictionary, dt: float) -> void:
+## What runs down on a man whether he is on his feet or on the turf, over `dt` seconds: his read of the play (once he
+## has it, he heads for where it last sent him, set_goal) and the rest after his last start or stop.
+static func count_down(t: Dictionary, dt: float) -> void:
+	if t.has("move_rest"):
+		t["move_rest"] = float(t["move_rest"]) - dt
+		if float(t["move_rest"]) <= 0.0:
+			t.erase("move_rest")
 	if float(t["react_left"]) > 0.0:
 		t["react_left"] = float(t["react_left"]) - dt
 		if float(t["react_left"]) <= 0.0:
 			t["goal"] = t["pending"]
 			t["urgency"] = t["pending_urgency"]
+
+
+## One integration step of `dt` seconds.
+static func step(t: Dictionary, dt: float) -> void:
+	count_down(t, dt)
 	if float(t["air"]) > 0.0:
 		t["air"] = maxf(0.0, float(t["air"]) - dt)
 	_note_goal(t, dt)
-	if t.has("move_rest"):
-		t["move_rest"] = float(t["move_rest"]) - dt
-		if float(t["move_rest"]) <= 0.0:
-			t.erase("move_rest")
 	if t.has("move"):
 		# A move he is in plays out (director 2026-12-04: "Finish the move"), unless he is knocked
 		# down, leaves the turf or is held to a set pace.
