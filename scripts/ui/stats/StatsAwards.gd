@@ -78,12 +78,12 @@ static func build(host: Control) -> Control:
 
 
 ## A line about the page's awards: beside the tabs on a wide screen, under them on a phone.
-static func _say(host: Control, v: Control, words: String, node_name: String) -> void:
+static func _say(v: Control, words: String, node_name: String) -> void:
 	var said := UiKit.lbl(words, UiKit.BODY)
 	said.name = node_name
 	var bar := v.get_node_or_null("AwardsBar")
 	if bar == null:
-		StatsSide.company(said, float(host.call("content_width")) - StatsLadder.BAR_GUTTER, UiKit.BODY)
+		StatsSide.keep_company(said, UiKit.BODY)
 		v.add_child(said)
 		return
 	said.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -141,33 +141,37 @@ static func _races(host: Control, v: Control) -> void:
 		info = "Home and away complete. The awards are presented after the Grand Final."
 	elif played == 0:
 		info = "The races start with %s. Nothing here is awarded until the season's end." % season.round_name(0)
-	_say(host, v, info, "AwardsProvisional")
+	_say(v, info, "AwardsProvisional")
 	var wide := bool(host.call("wide"))
 	var pair: BoxContainer = UiKit.hbox(UiKit.Space.BROAD) if wide else UiKit.vbox(UiKit.Space.LOOSE)
 	pair.name = "Races"
 	v.add_child(pair)
+	var across := float(host.call("content_width"))
+	var beside := wide and across >= SEAL_BESIDE * UiKit.text_scale
+	if beside:
+		across -= SEAL_W + UiKit.Space.BROAD
 	for r in [["Coleman Medal", "Coleman", "goals_ha", "Goals", "No goals kicked yet.", "leading_goalkicker_medal"],
 			["Coaches Award", "CoachesAward", "coaches", "Votes", "No votes yet.", "coaches_award"]]:
-		var one := race(host, str(r[0]), str(r[1]), str(r[2]), str(r[3]), str(r[4]), str(r[5]))
+		var one := race(host, str(r[0]), str(r[1]), str(r[2]), str(r[3]), str(r[4]), str(r[5]), (across - UiKit.Space.BROAD) / 2.0)
 		one.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		one.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 		pair.add_child(one)
 	# A season not yet through its home and away will hold Brownlow night; one
 	# already in the finals when the night came to the game counts after the Grand Final.
 	var gf_week := night or not season.is_regular_done()
-	if wide and float(host.call("content_width")) >= SEAL_BESIDE * UiKit.text_scale:
-		var seal := _sealed(host, gf_week, 190.0, true)
+	if beside:
+		var seal := _sealed(gf_week, 190.0, true)
 		seal.custom_minimum_size.x = SEAL_W
 		seal.size_flags_horizontal = Control.SIZE_SHRINK_END
 		pair.add_child(seal)
 	else:
-		v.add_child(_sealed(host, gf_week, 64.0))
+		v.add_child(_sealed(gf_week, 64.0))
 
 
 ## The Brownlow, sealed until its count: on Brownlow night, in Grand Final
 ## week, or after the Grand Final in a season that has no such night. Its medal at `side`
 ## px, with the words beside it, or under it (`tall`).
-static func _sealed(host: Control, gf_week: bool, side: float, tall := false) -> Control:
+static func _sealed(gf_week: bool, side: float, tall := false) -> Control:
 	var box := UiKit.card(UiKit.label_ink(), UiKit.Space.PAD)
 	box.name = "BrownlowSealed"
 	var h: BoxContainer = UiKit.vbox(UiKit.Space.PAD) if tall else UiKit.hbox(UiKit.Space.PAD)
@@ -190,15 +194,15 @@ static func _sealed(host: Control, gf_week: bool, side: float, tall := false) ->
 		for l in [t, said]:
 			(l as Label).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	else:
-		StatsSide.company(said, float(host.call("content_width")) - StatsLadder.BAR_GUTTER - side - 3.0 * UiKit.Space.PAD, UiKit.BODY)
+		StatsSide.keep_company(said, UiKit.BODY)
 	return box
 
 
-## One race from the season tally, under its medal: the leader large with his own number
-## and the men behind him, every bar on his scale. Level counts share a rank; a tie
+## One race from the season tally, `room` px wide under its medal: the leader large with his
+## own number and the men behind him, every bar on his scale. Level counts share a rank; a tie
 ## across the cut is summed up rather than listed.
 static func race(host: Control, title: String, node: String, key: String, head: String,
-		empty: String, art := "") -> Control:
+		empty: String, art: String, room: float) -> Control:
 	var v := UiKit.vbox(0)
 	v.name = node + "Leaders"
 	v.add_child(_race_head(title, art))
@@ -226,8 +230,8 @@ static func race(host: Control, title: String, node: String, key: String, head: 
 	# that sums up a tie keeps its own).
 	var tall := 0.0
 	if bool(host.call("wide")):
-		var room := _room(host) - RACE_ART - UiKit.Space.CLOSE - float(UiKit.px(UiKit.BODY)) * 1.4
-		tall = clampf(floorf((room - LEAD_ROW * UiKit.text_scale) / (RACE_ROWS - 1)),
+		var high := _room(host) - RACE_ART - UiKit.Space.CLOSE - float(UiKit.px(UiKit.BODY)) * 1.4
+		tall = clampf(floorf((high - LEAD_ROW * UiKit.text_scale) / (RACE_ROWS - 1)),
 				RACE_ROW[0] * UiKit.text_scale, RACE_ROW[1] * UiKit.text_scale)
 	# A phone shows the first few; the places after them open under a button.
 	var rest: VBoxContainer = null
@@ -247,6 +251,8 @@ static func race(host: Control, title: String, node: String, key: String, head: 
 			rest.name = node + "Rest"
 			v.add_child(rest)
 		(rest if rest != null else v).add_child(b)
+	if bool(host.call("wide")):
+		StatsSide.line_up(v, room)
 	if shown < rows.size():
 		var next := int(rows[shown]["n"])
 		var level := 0
@@ -328,10 +334,10 @@ static func _art(id: String, side: float, club: String) -> Control:
 ## The season's honours, then the Brownlow's seal while its count is still to come.
 static func _won(host: Control, v: Control, won: Dictionary) -> void:
 	var sealed := bool(won["sealed"])
-	_say(host, v, str(won["note"]), "AwardsAwarded")
+	_say(v, str(won["note"]), "AwardsAwarded")
 	v.add_child(_honours(host, won["aw"], sealed))
 	if sealed:
-		v.add_child(_sealed(host, true, _wide_art(host, 0, 3)[1] if bool(host.call("wide")) else 64.0))
+		v.add_child(_sealed(true, _wide_art(host, 0, 3)[1] if bool(host.call("wide")) else 64.0))
 
 
 ## The honours' pictures on a wide screen, [the Brownlow's, the rest's]: as large as lets
@@ -398,7 +404,8 @@ const FIGURE_BESIDE := 460.0
 ## his `figure` over its `unit` ("": none is shown) and what is said of him (`said`), on a
 ## card `room` px wide. A large trophy's words are a size up, and his name is as large as two
 ## lines have room for; where even the smallest has none beside his figure, the figure goes
-## under him. A tap opens his profile; a coach (no id, his `r` gives his name) has none.
+## under him. On a wide screen the figure stands right after his words, the whole of a leading
+## card in its middle. A tap opens his profile; a coach (no id, his `r` gives his name) has none.
 static func _honour(host: Control, award: String, r: Dictionary, figure: String, unit: String, art: String, lead: bool,
 		side: float, said: String, room: float) -> Button:
 	var id := str(r.get("id", ""))
@@ -444,6 +451,13 @@ static func _honour(host: Control, award: String, r: Dictionary, figure: String,
 		if StatsSide.two_lines(name, size) > left:
 			size = mini(size, int(smaller))
 	words.add_child(UiKit.name_label(name, size, UiKit.TEXT, true))
+	if wide and figure != "" and not under:
+		var his_w := StatsSide.wide(name, size)
+		words.size_flags_horizontal = Control.SIZE_FILL
+		words.custom_minimum_size.x = minf(left, ceilf(maxf(StatsSide.wide(award, int(fs[0])),
+				his_w if his_w <= left else StatsSide.two_lines(name, size))) + 2.0)
+		if lead:
+			b.row.alignment = BoxContainer.ALIGNMENT_CENTER
 	var his := UiKit.hbox(UiKit.Space.CLOSE)
 	# Where his guernsey stands for the trophy it is not drawn again.
 	if known and pictured:
@@ -457,6 +471,7 @@ static func _honour(host: Control, award: String, r: Dictionary, figure: String,
 	if said != "":
 		var how := UiKit.lbl(said, UiKit.BODY)
 		how.name = "Said"
+		StatsSide.keep_company(how, UiKit.BODY)
 		words.add_child(how)
 	if figure != "":
 		var figs: BoxContainer = UiKit.hbox(UiKit.Space.CLOSE) if under else UiKit.vbox(0)
@@ -530,6 +545,7 @@ static func _aa(host: Control, team: Array, awarded: bool, min_games: int) -> Co
 		said.name = "AAProjected"
 		said.text = "Projected: picked today, from players with %d or more %s. The real team is named at season's end." \
 				% [min_games, "game" if min_games == 1 else "games"]
+	StatsSide.keep_company(said, UiKit.BODY)
 	words.add_child(said)
 	if team.is_empty():
 		var says := "Nobody has played enough games yet."

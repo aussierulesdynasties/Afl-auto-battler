@@ -126,7 +126,7 @@ static func run(walk: SceneTree, state: String) -> void:
 			await _wait(walk, 6)
 			var f = walk.scene
 			var step = f._steps[f._page]
-			print("WALK BAY %s: wall %s%s, page needs %d in %d, foot %s" % [f._page, f._bay.size.round(), " slim" if f._bay.slim else "",
+			print("WALK BAY %s: wall %s%s, page needs %d in %d, foot %s" % [f._page, f._bay.size.round(), " gone" if not f._bay.visible else (" slim" if f._bay.slim else ""),
 					step.get_combined_minimum_size().y, f._scroll.size.y, f._low.size.round()])
 		"cover":
 			var over := walk.root.get_node("ScreenTransition")
@@ -140,6 +140,22 @@ static func run(walk: SceneTree, state: String) -> void:
 				over._set_factor(1.0)
 				over.show_line(p[1].replace("_", " "))
 				await _wait(walk, 45)
+		"steps":
+			# New career side by side: what its fit measured, and what the page really holds.
+			await _wait(walk, 6)
+			var m = walk.scene
+			var cols := []
+			for id in m._steps:
+				if (m._steps[id] as Control).visible:
+					cols.append("%s %d/%d" % [id, m._steps[id].get_combined_minimum_size().y, m._steps[id].size.x])
+			print("WALK STEPS before: words %d, content %d in %d, %s" % [m._say_fs, m._content.get_combined_minimum_size().y, m._page.size.y, ", ".join(cols)])
+			print("WALK STEPS measured %d" % m._steps_tall())
+		"fs":
+			await _wait(walk, 4)
+			for n in p.slice(1):
+				var one := walk.scene.find_child(n, true, false) as Control
+				var words := one if one is Label or one is Button or one is RichTextLabel else (one.find_children("*", "Label", true, false)[0] if one != null else null) as Control
+				print("WALK FS %s %s" % [n, "none" if words == null else str(words.get_theme_font_size("normal_font_size" if words is RichTextLabel else "font_size"))])
 		"rects":
 			for n in p.slice(1):
 				var c := walk.scene.find_child(n, true, false) as Control

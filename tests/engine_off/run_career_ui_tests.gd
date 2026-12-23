@@ -2620,10 +2620,10 @@ func _test_menu_and_career() -> void:
 			"How we play says in a line that a plan costs something and buys an edge (P-63)")
 	_check(lp_rows.all(func(b): return (b as Button).size.y >= 44), "Each strength is a thumb-sized tap")
 	if not lp_rows.is_empty():
-		var detail: Label = lp.find_child("Detail_" + str((lp_rows[0] as Node).name).trim_prefix("Profile_"), true, false)
+		var detail: Control = lp.find_child("Detail_" + str((lp_rows[0] as Node).name).trim_prefix("Profile_"), true, false)
 		(lp_rows[0] as Button).emit_signal("pressed")
 		await _settle()
-		_check(detail != null and detail.visible and detail.text.contains("Leading it: "),
+		_check(detail != null and detail.visible and str(detail.get("text")).contains("Leading it: "),
 				"A tap says what the strength is and who leads it")
 	# Recent games: who is in and out of form, by name - no "his".
 	var form_box: Node = Coaching.form(self, null, true)

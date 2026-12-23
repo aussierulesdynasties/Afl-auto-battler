@@ -85,7 +85,7 @@ const BOX := {"who": "ForgeWho", "where": "ForgeWhere", "style": "ForgePlay", "t
 		"look": "ForgeLook", "home": "ForgeHome", "names": "ForgeNames", "kit": "ForgeKit", "paint": "ForgeColours"}
 ## The least and the most a phone's wall stands. A page that leaves it less gets the name on its board
 ## and no more, except on these pages: they change what hangs there.
-const WALL_H := [150.0, 480.0]
+const WALL_H := [146.0, 480.0]
 const SHOWN := ["look", "guernsey", "colours"]
 ## How a page is dressed: how big its words, its cards' names and its keys are, how far apart its lines
 ## stand, and how many cards a PC sets in a row. A page wears the first of these that fits its window
@@ -97,6 +97,9 @@ const DRESS := [
 ]
 ## What a phone's wall keeps of the window beside a page in each of them.
 const WALL_FOR := [380.0, 228.0, 0.0]
+## A phone lower than this at the standard text, and any whose words are larger by as much, has the ground at
+## the top of the front page at its lowest: the picture gives way before the page has to scroll.
+const LOW_PHONE := 820.0
 ## What stands beside the DNA page's heading until he has one.
 const NEED_DNA := "Pick one Football DNA to save him."
 ## The most a key, and a swatch of paint or a place, stands on a PC's page with room left.
@@ -267,7 +270,9 @@ func _lane() -> int:
 func _front() -> void:
 	_steps = {}
 	var inset := ScreenLayout.safe_insets()
-	var tall := 150.0 if not _wide else (176.0 if _tall else 130.0)
+	var tall := 176.0 if _tall else 130.0
+	if not _wide and UiKit.view_height(self) >= LOW_PHONE * UiKit.text_scale:
+		tall = 150.0
 	var page := UiKit.vbox(0)
 	page.add_child(Dusk.hang(tall, UiKit.team_button(), "Club Forge", "Make a player. Make a club.", handle_back))
 	var both: BoxContainer = UiKit.hbox(UiKit.Space.GUTTER) if _wide else UiKit.vbox(UiKit.Space.PAD)
@@ -277,8 +282,10 @@ func _front() -> void:
 	# At a larger type the words need the wall's room: 126 of it, 84 at the largest.
 	var wall := 126.0 - 140.0 * (UiKit.text_scale - 1.0) if not _wide else (280.0 if _tall else 164.0)
 	var room := ((minf(across, LOCKERS_W) - UiKit.Space.GUTTER) / 2.0 if _wide else across) - wall - 2.0 * UiKit.Space.PAD
-	for locker in [_player_locker(wall, room), _club_locker(wall, room)]:
-		(locker as Control).size_flags_vertical = Control.SIZE_EXPAND_FILL
+	for locker: Parts.Locker in [_player_locker(wall, room), _club_locker(wall, room)]:
+		locker.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		if _tall:
+			locker.words.add_theme_constant_override("separation", UiKit.Space.PAD)
 		both.add_child(locker)
 	var body: Control = UiKit.reading_column(both, LOCKERS_W) if _wide else both
 	_scroll = _page_scroll(body)
@@ -1338,18 +1345,22 @@ func _fill_dna(box: VBoxContainer) -> void:
 		pair.add_child(row)
 		_dna_cards[d] = card
 	_paint_dna()
+	_grow_dna()
 
 
 ## The two positions whose DNA can show: beside the page's heading where a PC's row has the room for them
 ## and for what is still to do, else on a row of their own.
 func _dna_tabs(box: VBoxContainer, head: HBoxContainer, second: String) -> void:
-	var tabs := UiKit.segmented("ForgeDNAFor", [[_spec["role"], _role_label(str(_spec["role"]))], [second, _role_label(second)]],
-			_dna_for, func(k):
-				_dna_for = k
-				_paint_dna()
-				_refit())
+	var ways := [_role_label(str(_spec["role"])), _role_label(second)]
+	var tabs := UiKit.segmented("ForgeDNAFor", [[_spec["role"], ways[0]], [second, ways[1]]], _dna_for, func(k):
+		_dna_for = k
+		_paint_dna()
+		_grow_dna()
+		_refit())
 	var called := head.get_child(0) as Label
-	var across := _widest([called.text], UiKit.SECTION_HEAD, UiKit.DISPLAY) + tabs.get_combined_minimum_size().x \
+	# Not yet on the page the tabs can't say how wide they are: their words and the air beside each.
+	var both := _widest([ways[0]], UiKit.BODY, UiKit.BOLD) + _widest([ways[1]], UiKit.BODY, UiKit.BOLD) + 4.0 * UiKit.Space.ROOM
+	var across := _widest([called.text], UiKit.SECTION_HEAD, UiKit.DISPLAY) + both \
 			+ _widest([NEED_DNA], _wear["words"], UiKit.BOLD) + 2.0 * UiKit.Space.COLUMN + UiKit.GAP
 	if not _wide or across > _room():
 		box.add_child(tabs)
@@ -1386,7 +1397,10 @@ func _paint_dna() -> void:
 		var row := card.get_parent() as Control
 		row.visible = str(_spec["role2"]) == "" or str(row.get_meta("role")) == _dna_for
 		(row.get_parent() as Control).visible = row.visible
-	# The ones on show stand taller where the page has room.
+
+
+## Has the DNA cards on show stand taller where the page has room.
+func _grow_dna() -> void:
 	_filling = "dna"
 	var pairs := (_boxes["dna"] as Node).get_node("ForgeDNAList").get_children()
 	_grow("ForgeDNAList", 0, pairs.filter(func(pair): return pair.visible).size(), 28.0,

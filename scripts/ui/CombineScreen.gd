@@ -266,7 +266,6 @@ func _open_view(key: String) -> void:
 	place["shown"] = PAGE
 	place["page"] = 0
 	place["scroll"] = 0
-	_day_fit = 0
 	_build()
 
 
@@ -396,6 +395,9 @@ func _day_line(key: String) -> Label:
 		return null
 	var l := UiKit.lbl(line, UiKit.SECONDARY, UiKit.TEXT)
 	l.name = "DayLine_" + key
+	# The next man's figure keeps the word before it.
+	var next := Combine.text(key, float(rows[1]["result"]))
+	Parts.hold(l, ["on %s." % next, "was %s." % next])
 	return l
 
 
@@ -646,28 +648,46 @@ func _kind_ways(p: Dictionary, short := "") -> PackedStringArray:
 # ---------------------------------------------------------------------------
 # A PC: the board the director picked (UI batch 5, "four tests across").
 # ---------------------------------------------------------------------------
-## The roomiest of DAY_FITS that ends above the window's foot.
+## The roomiest of DAY_FITS that ends above the window's foot. The day comes up once it fits, and
+## its tabs stand still meanwhile.
 func _check_day_fit() -> void:
 	var at := _day_fit
+	_body.modulate.a = 0.0
 	for f in 2:
 		await get_tree().process_frame
 	if not is_instance_valid(_scroll) or not _pc or _view() != "day" or _day_fit != at:
 		return
-	if _body.get_combined_minimum_size().y > _scroll.size.y + 0.5 and _day_fit < DAY_FITS.size() - 1:
-		_day_fit += 1
-		_build()
+	if _body.get_combined_minimum_size().y <= _scroll.size.y + 0.5 or _day_fit == DAY_FITS.size() - 1:
+		_body.modulate.a = 1.0
+		return
+	_day_fit += 1
+	UiKit.clear(_body)
+	_day_pc()
+	_check_day_fit()
+
+
+## What a scroll bar takes of the page, where the day may need one (its last fit).
+const SCROLL_W := 20.0
 
 
 ## The day on a PC: how many tested, the four tests side by side, the turned heads in a row and
 ## a caveat, in the DAY_FITS step's sizes.
 func _day_pc() -> void:
 	_body.add_child(_count_line())
-	var across := UiKit.hbox(UiKit.Space.PAD)
+	var fit: Array = DAY_FITS[_day_fit]
+	var across: Container = UiKit.hbox(UiKit.Space.PAD)
+	var best := _best_words(int(fit[0]), 4)
+	if best == "":   # a narrow window at the largest text: two by two
+		across.free()
+		var grid := GridContainer.new()
+		grid.columns = 2
+		for way in ["h_separation", "v_separation"]:
+			grid.add_theme_constant_override(way, UiKit.Space.PAD)
+		across = grid
+		best = _best_words(int(fit[0]), 2)
 	across.name = "CombineDay"
 	across.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_body.add_child(across)
-	var fit: Array = DAY_FITS[_day_fit]
-	var best := _best_words(int(fit[0]))
 	var voice := Parts.Voice.new()
 	var said := []
 	for t in Combine.TESTS:
@@ -694,21 +714,32 @@ func _day_pc() -> void:
 	_body.add_child(_caveat())
 
 
-## What stands beside the best man's figure, set at `fs`: "Best in the class" where all four
-## cards have room for it, else "Best" on every one.
-func _best_words(fs: int) -> String:
-	var whole := "Best in the class"
-	var card := (size.x - 2.0 * UiKit.Space.COLUMN - 3.0 * UiKit.Space.PAD) / 4.0 - 2.0 * UiKit.Space.PAD - 2.0 * UiKit.Space.PAD
-	var words := UiKit.FONT.get_string_size(whole, HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.px(UiKit.SECONDARY)).x
+## What stands beside the best man's figure, set at `fs`, with `across` tests side by side: "Best in
+## the class" where all their cards have room for it, else "Best" on every one, or "" where the
+## cards have no room for that either.
+func _best_words(fs: int, across: int) -> String:
+	var width := func(font: Font, words: String, at: int) -> float:
+		return font.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.px(at)).x
+	var page := size.x - 2.0 * UiKit.Space.COLUMN - (across - 1.0) * UiKit.Space.PAD
+	if _day_fit == DAY_FITS.size() - 1:
+		page -= SCROLL_W
+	var figure := 0.0
+	var room := page
+	var share := across
 	for t in Combine.TESTS:
+		# A name longer than its share of the page leaves the others less.
+		var name_w: float = width.call(UiKit.DISPLAY, str(t[1]), UiKit.SECTION_HEAD) + 2.0 * UiKit.Space.PAD
+		if name_w > page / across:
+			room -= name_w
+			share -= 1
 		var rows: Array = _ranked[str(t[0])]
-		if rows.is_empty():
-			continue
-		var figure := UiKit.DISPLAY.get_string_size(Combine.text(str(t[0]), float(rows[0]["result"])),
-				HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.px(fs)).x
-		if figure + UiKit.GAP + words > card - UiKit.Space.CLOSE:
-			return "Best"
-	return whole
+		if not rows.is_empty():
+			figure = maxf(figure, width.call(UiKit.DISPLAY, Combine.text(str(t[0]), float(rows[0]["result"])), fs))
+	var card := room / share - 4.0 * UiKit.Space.PAD
+	for words in ["Best in the class", "Best"]:
+		if figure + UiKit.GAP + width.call(UiKit.FONT, words, UiKit.SECONDARY) <= card:
+			return words
+	return ""
 
 
 ## Gives words that stand side by side the height of the longest, so what is under them is

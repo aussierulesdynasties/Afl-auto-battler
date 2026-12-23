@@ -37,13 +37,14 @@ static func _line(text: String, name: String, ink := UiKit.AUTO_COLOUR, bold := 
 	return l
 
 
-## His ask beside a button that signs him, with the way to make room when we're short.
-static func ask(cid: String, job: String) -> Control:
+## His ask beside a button that signs him, at size `fs`, with the way to make room when we're
+## short.
+static func ask(cid: String, job: String, fs := UiKit.SECONDARY) -> Control:
 	var v := UiKit.vbox(UiKit.Space.SLIM)
 	v.name = "CoachAsk_%s_%s" % [cid, job]
 	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var want := ClubMoney.coach_ask(GameState.coaches.get(cid, {}), job)
-	var facts := UiParts.fact_line([["He asks", "%s a season" % ClubMoney.text(want, _year())], _left(cid, job, 0.0)], UiKit.SECONDARY)
+	var facts := UiParts.fact_line([["He asks", "%s a season" % ClubMoney.text(want, _year())], _left(cid, job, 0.0)], fs)
 	facts.name = "Ask"
 	v.add_child(facts)
 	if GameState.coach_short(cid, job) > 0:
