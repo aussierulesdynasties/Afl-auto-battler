@@ -948,11 +948,13 @@ class SectionLabel extends Label:
 		return false
 
 
-## A section heading with something said at its right end ("Ruck    3 players"),
-## the rule over both. The words are the child named "Side".
+## A section heading with something said beside it ("Ruck  3 players"), on its line, the
+## rule over both: a count stands next to what it counts, never at the page's far side. The
+## words are the child named "Side"; a heading over a list whose right-hand column they name
+## ("Honour roll    You finished") turns them to the right itself.
 static func section_row(text: String, side: String, shorter := "") -> VBoxContainer:
 	var v := vbox(0)
-	var h := hbox(GAP)
+	var h := hbox(Space.COLUMN)
 	var head := section(text)
 	head.autowrap_mode = TextServer.AUTOWRAP_OFF
 	head.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
@@ -964,8 +966,11 @@ static func section_row(text: String, side: String, shorter := "") -> VBoxContai
 		says.append("")
 	var s := fit_line(says, SECONDARY, MUTED)
 	s.name = "Side"
-	s.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	s.size_flags_vertical = Control.SIZE_SHRINK_END
+	# Both stand on one line: the smaller type hangs less below it.
+	var foot := StyleBoxEmpty.new()
+	foot.content_margin_bottom = maxf(0.0, roundf(DISPLAY.get_descent(px(SECTION_HEAD)) - FONT.get_descent(px(SECONDARY))))
+	s.add_theme_stylebox_override("normal", foot)
 	h.add_child(s)
 	_whole_first(h, head)
 	var top := SectionRule.new()
@@ -3024,6 +3029,13 @@ static func _wash_under(top: Color, at: float) -> Color:
 	return face
 
 
+## The colours of a sheet's wash in the colour `lead`, `h` deep: at the sheet's top edge, and
+## where its title ends.
+static func sheet_wash(lead: Color, h: float) -> PackedColorArray:
+	var top := tinted("sheet", lead)
+	return PackedColorArray([top, _wash_under(top, SHEET_WASH_TITLE / maxf(h, SHEET_WASH_TITLE))])
+
+
 ## A band across `on` from `y` to `to`, `from` fading into `into`.
 static func _fade(on: CanvasItem, y: float, to: float, w: float, from: Color, into: Color) -> void:
 	on.draw_polygon(PackedVector2Array([Vector2(0, y), Vector2(w, y), Vector2(w, to), Vector2(0, to)]),
@@ -3091,13 +3103,12 @@ static func modal_box(parent: Control, max_w: float, prefer_h := 0.0, wash := AU
 		var w := shell.size.x
 		var h := minf(shell.size.y * 0.5, 220.0)
 		var y := float(SHEET_EDGE)
-		var top := tinted("sheet", lead)
+		var cols := sheet_wash(lead, h)
 		if h <= SHEET_WASH_TITLE * 1.5:
-			_fade(shell, y, h, w, top, Color(top, 0.0))
+			_fade(shell, y, h, w, cols[0], Color(cols[0], 0.0))
 			return
-		var under := _wash_under(top, SHEET_WASH_TITLE / h)
-		_fade(shell, y, SHEET_WASH_TITLE, w, top, under)
-		_fade(shell, SHEET_WASH_TITLE, h, w, under, Color(under, 0.0)))
+		_fade(shell, y, SHEET_WASH_TITLE, w, cols[0], cols[1])
+		_fade(shell, SHEET_WASH_TITLE, h, w, cols[1], Color(cols[1], 0.0)))
 	var outer := vbox(GAP)
 	shell.add_child(outer)
 	var body := vbox(GAP)
@@ -3217,6 +3228,7 @@ static func ladder_table(rows: Array, mine: String, width: float, limit := 0,
 	if finalists <= 0:
 		finalists = Season.FINALISTS
 	var v := vbox(0)
+	v.name = "ClubLadder"
 	var specs := ladder_specs(width, full)
 	var shown := rows.size() if limit <= 0 else mini(limit, rows.size())
 	# A fixed club column ends at the longest name it holds (plus a gutter), not
@@ -3248,6 +3260,18 @@ static func ladder_table(rows: Array, mine: String, width: float, limit := 0,
 		if i == cut and (shown > finalists or limit == finalists):
 			v.add_child(FinalsLine.new())
 	return v
+
+
+## Sets the height of a ladder's rows (ladder_table) so that all of it stands in `room`: never lower
+## than a line of its type, never taller than a phone's row.
+static func fit_ladder(table: Control, room: float) -> void:
+	var rows := table.get_children().filter(func(c): return c is HBoxContainer).slice(1)
+	for c in table.get_children():
+		if not rows.has(c):
+			room -= (c as Control).get_combined_minimum_size().y
+	var least := ceilf(BOLD.get_height(px(BODY))) + Space.THIN
+	for r: Control in rows:
+		r.custom_minimum_size.y = clampf(floorf(room / rows.size()), least, float(LADDER_ROWS[0]) * text_scale)
 
 
 ## The widest a fixed club column on the ladder may be.

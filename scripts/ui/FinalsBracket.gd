@@ -149,12 +149,17 @@ func _routes() -> Array:
 	return out
 
 
-## Builds the page: a waiting line before the finals; else where you stand, the board, and
-## the series drawn under them.
+## How tall the page stands before the finals.
+const WAITING_TALL := 320.0
+
+
+## Builds the page: the ground waiting for the finals before they start; else where you stand,
+## the board, and the series drawn under them.
 func _build() -> void:
 	UiKit.clear(self)
 	if _season == null or _season.finals.is_empty():
-		add_child(UiKit.lbl("The finals start after the last home-and-away round.", UiKit.BODY))
+		add_child(UiParts.nothing_yet("No finals yet", "The finals start after the last home-and-away round.",
+				WAITING_TALL, "FinalsEmpty"))
 		return
 	var wide := UiKit.view_width(self) >= WIDE
 	if _picked == "":

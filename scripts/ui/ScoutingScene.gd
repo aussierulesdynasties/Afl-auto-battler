@@ -18,6 +18,8 @@ const PAGE_W := 640.0
 ## How wide the list is on a PC, and on a small one (px).
 const LIST_W := 556.0
 const LIST_SMALL_W := 484.0
+## How wide his read is on half a small PC's page (px).
+const HALF_READ_W := 152
 ## A PC narrower than this (in units) is a small one.
 const SMALL_W := 1100.0
 ## The room between two places of the list on a PC.
@@ -132,6 +134,7 @@ func _build() -> void:
 	_scroll = null
 	_room = null
 	UiKit.apply_insets(_margin, UiKit.Space.ROOM)
+	_root.add_theme_constant_override("separation", UiKit.GAP if _on_pc() else UiKit.Space.LOOSE)
 	var side := float(UiKit.Space.COLUMN) if _on_pc() else (UiKit.view_width(self) - PAGE_W) / 2.0
 	if _on_pc() or (_built == "tall" and side > UiKit.Space.ROOM):
 		_margin.add_theme_constant_override("margin_left", int(side))
@@ -156,7 +159,7 @@ func _build() -> void:
 	_mine.name = "ScoutListed"
 	_rest = UiKit.vbox(UiKit.GAP)
 	_rest.name = "ScoutClass"
-	var body: BoxContainer = UiKit.vbox(UiKit.SECTION) if _built == "tall" else UiKit.hbox(UiKit.Space.PAD)
+	var body: BoxContainer = UiKit.vbox(UiKit.SECTION) if _built == "tall" else UiKit.hbox(UiKit.Space.PAD if _on_pc() else UiKit.Space.WIDE)
 	body.name = "ScoutBody"
 	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	if _on_pc():
@@ -236,6 +239,7 @@ func _intro() -> Label:
 	var l := UiKit.lbl("Your scouts watch every player on this list each week, so their read of him narrows faster. Room for %d."
 			% ScoutingList.LIMIT, UiKit.SECONDARY, UiKit.TEXT)
 	l.name = "ScoutIntro"
+	Parts.hold(l, ["Room for %d." % ScoutingList.LIMIT])
 	return l
 
 
@@ -290,12 +294,13 @@ func _fill_mine() -> void:
 		var head := UiKit.section_row("On your list", told, taken)
 		(head.get_child(head.get_child_count() - 1) as Container).add_child(_places(listed.size()))
 		_mine.add_child(head)
-	if _on_pc():
-		if not _one_part():
-			_mine.add_child(_intro())
-		_list_places(listed)
+	if _one_part():
+		_list_page(listed)
 		return
 	_mine.add_child(_intro())
+	if _on_pc():
+		_list_places(listed)
+		return
 	if listed.is_empty():
 		_mine.add_child(_nobody())
 	for r in listed:
@@ -440,6 +445,17 @@ func _moved(id: String, entry: Dictionary) -> String:
 	return said if said != "" else ScoutingList.listed_when(entry) + ": the read has not moved yet"
 
 
+## How his read has moved in a paragraph's words: each figure stays on one line with its name.
+func _moved_words(id: String, entry: Dictionary) -> Label:
+	var moved := ScoutingList.change_text(entry, _reads.get(id, {}))
+	var l := UiKit.lbl(_moved(id, entry), UiKit.SECONDARY, UiKit.TEXT if moved != "" else UiKit.MUTED)
+	l.name = "ScoutChange_" + id
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	Parts.hold(l, Array(moved.get_slice(": ", 1).split(", ")))
+	return l
+
+
 ## A listed prospect on a phone: who he is and the read of him on two plates, that read drawn
 ## with where it stood when he went on, how far it has moved in words beside the button that
 ## takes him off, and his fit marks.
@@ -456,12 +472,7 @@ func _listed_card(p: Dictionary, entry: Dictionary) -> PanelContainer:
 	v.add_child(_drawn(id, entry))
 	var foot := UiKit.hbox(UiKit.GAP)
 	v.add_child(foot)
-	var said := UiKit.lbl(_moved(id, entry), UiKit.SECONDARY,
-			UiKit.TEXT if ScoutingList.change_text(entry, _reads.get(id, {})) != "" else UiKit.MUTED)
-	said.name = "ScoutChange_" + id
-	said.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	said.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	foot.add_child(said)
+	foot.add_child(_moved_words(id, entry))
 	foot.add_child(_act(id, false))
 	_marks(v, id)
 	return card
@@ -516,10 +527,8 @@ func _class_card(p: Dictionary) -> PanelContainer:
 # as a table whose pages turn. Nothing scrolls.
 # ---------------------------------------------------------------------------
 ## The list's places on a PC: everyone on it, then the ones still free. Where the window has no
-## room for all eight they turn pages, and the free ones are left out; shown by itself, the
-## list has its use at its foot and turns its pages there.
+## room for all eight they turn pages, and the free ones are left out.
 func _list_places(listed: Array) -> void:
-	var one := _one_part()
 	var rows := PagedRows.new()
 	rows.name = "ListRows"
 	rows.gap = PLACE_GAP
@@ -527,24 +536,23 @@ func _list_places(listed: Array) -> void:
 	_mine.add_child(rows)
 	var pager := UiKit.hbox(UiKit.GAP)
 	pager.name = "ListPager"
-	pager.visible = one
+	pager.hide()
 	_mine.add_child(pager)
+	var push := Control.new()
+	push.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var back := Parts.turn("Previous", "ListPrev")
 	back.pressed.connect(rows.prev_page)
 	var more := Parts.turn("Next", "ListNext")
 	more.pressed.connect(rows.next_page)
-	var push: Control = _intro() if one else Control.new()
-	push.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	push.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	for c in [push, back, more]:
 		pager.add_child(c)
 	rows.paged.connect(func():
 		back.visible = rows.can_prev()
 		more.visible = rows.can_next()
-		pager.visible = one or back.visible or more.visible)
+		pager.visible = back.visible or more.visible)
 	var fill := func() -> void:
 		var tall := floorf((rows.size.y - PLACE_GAP * (ScoutingList.LIMIT - 1)) / ScoutingList.LIMIT)
-		if (pager.visible and not one) or tall == float(rows.get_meta("tall", -1.0)) or rows.size.y <= 0.0:
+		if pager.visible or tall == float(rows.get_meta("tall", -1.0)) or rows.size.y <= 0.0:
 			return
 		rows.set_meta("tall", tall)
 		for c in rows.get_children():
@@ -562,6 +570,28 @@ func _list_places(listed: Array) -> void:
 		rows.repage()
 	rows.resized.connect(fill)
 	fill.call()
+
+
+## The list with a small PC's page to itself: its eight places two by two, the free ones among
+## them, over what the list is for.
+func _list_page(listed: Array) -> void:
+	var grid := GridContainer.new()
+	grid.name = "ListRows"
+	grid.columns = 2
+	grid.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	grid.add_theme_constant_override("h_separation", UiKit.GAP)
+	grid.add_theme_constant_override("v_separation", PLACE_GAP)
+	_mine.add_child(grid)
+	for i in ScoutingList.LIMIT:
+		var place: PanelContainer
+		if i < listed.size():
+			place = _listed_half(listed[i]["p"], listed[i]["entry"])
+		else:
+			place = _free_place(_nobody() if i == 0 else null)
+		place.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		place.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		grid.add_child(place)
+	_mine.add_child(_intro())
 
 
 ## A place on the list still free: a hollow star (and `says`, on an empty list).
@@ -582,48 +612,79 @@ func _free_place(says: Label) -> PanelContainer:
 
 ## A listed prospect on a PC: who he is, his read in figures either side of its line, how far
 ## it has moved, and the button that takes him off. Who he plays like is a `third` line under
-## him, or a column of its own where the list has the whole page; with room for neither it is in
-## the row's tip, as what suits your coach is.
+## him; with no room for it it is in the row's tip, as what suits your coach is.
 func _listed_line(p: Dictionary, entry: Dictionary, third: bool) -> PanelContainer:
 	var id := str(p["id"])
-	var one := _one_part()
 	var usual := _built == "pc" and UiKit.text_scale <= 1.0
 	var card := _card(p, "ScoutRow_" + id, UiKit.Space.TIGHT)
 	card.tooltip_text = _tip(p, entry)
-	var h := UiKit.hbox(UiKit.Space.PAD if usual or one else UiKit.GAP)
+	var h := UiKit.hbox(UiKit.Space.PAD if usual else UiKit.GAP)
 	card.add_child(h)
 	var rank := PreSeason.ordinal(_rank(p))
-	var facts := PackedStringArray([_age(p), "Ranked " + rank] if usual or one else [rank, _age(p)])
-	var who := _who(p, facts, third and not one, UiKit.BODY)
+	var who := _who(p, PackedStringArray([_age(p), "Ranked " + rank] if usual else [rank, _age(p)]), third, UiKit.BODY)
 	h.add_child(who)
 	var suits := _suits(id)
 	if suits != null:
 		who.get_child(0).add_child(suits)
-	if one and PlaysLike.line(p) != "":
-		var like := _like(p)
-		like.size_flags_stretch_ratio = 0.8
-		like.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		h.add_child(like)
 	var read := UiKit.vbox(UiKit.Space.HAIR)
 	# Narrower as the text grows on a wide PC, for his second line to keep all it says.
-	read.custom_minimum_size.x = UiKit.px(228 if usual or one else (200 if _built == "pc" else 214))
+	read.custom_minimum_size.x = UiKit.px(228 if usual else (200 if _built == "pc" else 214))
 	read.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	h.add_child(read)
-	var line := UiKit.hbox(UiKit.Space.CLOSE)
-	read.add_child(line)
-	line.add_child(UiKit.figure(_range(id, "overall"), UiKit.NAME))
-	line.add_child(_drawn(id, entry))
-	line.add_child(UiKit.figure(_range(id, "potential"), UiKit.NAME))
-	var moved := ScoutingList.change_text(entry, _reads.get(id, {}))
-	var ink := UiKit.TEXT if moved != "" else UiKit.MUTED
-	var said: Label = UiKit.lbl(_moved(id, entry), UiKit.SECONDARY, ink) if third else UiKit.fit_line(PackedStringArray([
-			_moved(id, entry), moved.get_slice(": ", 1) if moved != "" else ScoutingList.listed_when(entry)]), UiKit.SECONDARY, ink)
-	said.name = "ScoutChange_" + id
-	read.add_child(said)
+	read.add_child(_read_line(id, entry))
+	if third:
+		read.add_child(_moved_words(id, entry))
+	else:
+		var moved := ScoutingList.change_text(entry, _reads.get(id, {}))
+		var said := UiKit.fit_line(PackedStringArray([_moved(id, entry),
+				moved.get_slice(": ", 1) if moved != "" else ScoutingList.listed_when(entry)]),
+				UiKit.SECONDARY, UiKit.TEXT if moved != "" else UiKit.MUTED)
+		said.name = "ScoutChange_" + id
+		read.add_child(said)
 	var off := _act(id, false)
 	off.custom_minimum_size = Vector2(76, 32)
 	h.add_child(off)
 	return card
+
+
+## A listed prospect on half a small PC's page: who he is beside his read and the player he
+## plays like, over how far that read has moved and the button that takes him off.
+func _listed_half(p: Dictionary, entry: Dictionary) -> PanelContainer:
+	var id := str(p["id"])
+	var card := _card(p, "ScoutRow_" + id, UiKit.Space.SLIM)
+	card.tooltip_text = _tip(p, entry)
+	var v := UiKit.vbox(UiKit.Space.HAIR)
+	v.alignment = BoxContainer.ALIGNMENT_CENTER
+	card.add_child(v)
+	var top := UiKit.hbox(UiKit.GAP)
+	v.add_child(top)
+	var who := _who(p, PackedStringArray([_age(p), "Ranked " + PreSeason.ordinal(_rank(p))]), false, UiKit.BODY)
+	top.add_child(who)
+	var suits := _suits(id)
+	if suits != null:
+		who.get_child(0).add_child(suits)
+	var read := UiKit.vbox(UiKit.Space.HAIR)
+	read.custom_minimum_size.x = UiKit.px(HALF_READ_W)
+	top.add_child(read)
+	read.add_child(_read_line(id, entry))
+	if PlaysLike.line(p) != "":
+		read.add_child(_like(p))
+	var foot := UiKit.hbox(UiKit.GAP)
+	v.add_child(foot)
+	foot.add_child(_moved_words(id, entry))
+	var off := _act(id, false)
+	off.custom_minimum_size = Vector2(76, 32)
+	foot.add_child(off)
+	return card
+
+
+## His read in figures either side of its line, OVR first.
+func _read_line(id: String, entry: Dictionary) -> HBoxContainer:
+	var line := UiKit.hbox(UiKit.Space.CLOSE)
+	line.add_child(UiKit.figure(_range(id, "overall"), UiKit.NAME))
+	line.add_child(_drawn(id, entry))
+	line.add_child(UiKit.figure(_range(id, "potential"), UiKit.NAME))
+	return line
 
 
 ## All there is to say of a prospect, for a PC row's tip.

@@ -1114,7 +1114,7 @@ class TickBox extends Control:
 	func _draw() -> void:
 		var r := Rect2(Vector2(1, 1), size - Vector2(2, 2))
 		if on:
-			var fill := UiKit.primary_fill(UiKit.club_ink(GameState.my_club))
+			var fill := UiKit.primary_fill(UiKit.club_ink(GameState.my_club, UiKit.PANEL))
 			draw_rect(r, fill, true)
 			var at := func(x: float, y: float) -> Vector2: return Vector2(size.x * x, size.y * y)
 			draw_polyline(PackedVector2Array([at.call(0.24, 0.52), at.call(0.43, 0.71), at.call(0.77, 0.29)]),
@@ -1803,7 +1803,7 @@ func _week_cells() -> GridContainer:
 
 ## One week of the summer: its number and what it was spent on (WEEK_LOOK), `now` outlined.
 func _week_cell(no: int, a: String, now: bool, done: bool) -> PanelContainer:
-	var fill := UiKit.primary_fill(UiKit.club_ink(GameState.my_club))
+	var fill := UiKit.primary_fill(UiKit.club_ink(GameState.my_club, UiKit.PANEL))
 	var run := a == "run"
 	var ink := UiKit.primary_label(fill) if run else (UiKit.TEXT if now or done else UiKit.MUTED)
 	var cell := PanelContainer.new()

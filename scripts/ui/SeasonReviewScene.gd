@@ -726,9 +726,9 @@ func _placings(v: Container, rows: Array, key: String, won: Array) -> void:
 
 
 ## A man in a count: his place, his club's guernsey, his name, his club (and `note` after
-## it), his count and its bar out of `top`; the leader of a list on his own (`first`) large.
-## A tap opens his profile.
-func _placing(r: Dictionary, place: int, n: int, top: int, band: bool, note := "", first := false) -> Button:
+## it), his count (over its `unit`) and its bar out of `top`; the leader of a list on his own
+## (`first`) large. A tap opens his profile.
+func _placing(r: Dictionary, place: int, n: int, top: int, band: bool, note := "", first := false, unit := "") -> Button:
 	var id := str(r["id"])
 	var club := str(r.get("club", GameState.my_club))
 	var about := StatsSide.club_line(club)
@@ -736,7 +736,7 @@ func _placing(r: Dictionary, place: int, n: int, top: int, band: bool, note := "
 		about.text += "  ·  " + note
 	var b := StatsSide.man_row({"club": club, "num": int(StatsAwards._find(id).get("num", 0)), "name": GameState.award_name(r),
 			"place": place, "place_w": ceilf(StatsSide.wide("10", UiKit.BODY)) + 2.0, "first": first, "band": band,
-			"beside": about, "figure": str(n), "share": n / float(top)})
+			"beside": about, "figure": str(n), "under": unit, "share": n / float(top)})
 	b.name = "Placing_%d" % place
 	b.pressed.connect(func(): StatsAwards.open_player(self, id))
 	return b
@@ -747,7 +747,8 @@ func _aa_row(aa: Array) -> Control:
 	var ours := PackedStringArray()
 	for r in aa:
 		if str(r["club"]) == GameState.my_club:
-			ours.append(GameState.award_name(r))
+			# A line never ends inside a name.
+			ours.append(GameState.award_name(r).replace(" ", " "))
 	var b := UiParts.RowButton.new()
 	b.name = "AllAustralianTeam"
 	b.dress(UiKit.label_ink(), UiKit.AUTO_COLOUR, UiKit.Space.ROOM)
@@ -869,27 +870,29 @@ func _counts(aw: Dictionary) -> Array:
 	var fist: Array = (aw.get("golden_fist", []) as Array).slice(0, 3)
 	if not fist.is_empty():
 		var v := UiKit.vbox(0)
-		v.add_child(StatsAwards._race_head(Awards.golden_fist_name(year), "", ""))
+		v.add_child(StatsAwards._race_head(Awards.golden_fist_name(year), ""))
 		for i in range(fist.size()):
 			v.add_child(_man(fist[i], i + 1, i % 2 == 0, Awards.golden_fist_line(fist[i])))
 		out.append(v)
 	var rising := StatsAwards._first(aw.get("rising_star", []))
 	if not rising.is_empty():
 		var v := UiKit.vbox(0)
-		v.add_child(StatsAwards._race_head("Rising Star", "", "rising_star"))
+		v.add_child(StatsAwards._race_head("Rising Star", "rising_star"))
 		v.add_child(_man(rising, 0, true, "Age %d" % int(rising["age"])))
 		out.append(v)
 	return out
 
 
-## One count as a list under its trophy: its leader large, the rest behind him.
-func _count_list(title: String, side: String, art: String, rows: Array, key: String) -> Control:
+## One count as a list under its trophy: its leader large with what is counted under his figure
+## (`what`: "Votes"), the rest behind him.
+func _count_list(title: String, what: String, art: String, rows: Array, key: String) -> Control:
 	var v := UiKit.vbox(0)
-	v.add_child(StatsAwards._race_head(title, side, art))
+	v.add_child(StatsAwards._race_head(title, art))
 	for i in range(rows.size()):
 		var r: Dictionary = rows[i]
 		var b := _placing(r, i + 1, int(r[key]), maxi(1, int(rows[0][key])), i % 2 == 0,
-				"" if bool(r.get("brownlow_eligible", true)) else "ineligible", i == 0)
+				"" if bool(r.get("brownlow_eligible", true)) else "ineligible", i == 0,
+				StatsAwards._counted(what, int(r[key])) if i == 0 else "")
 		if wide() and i > 0:
 			StatsSide.squeeze(b, PLACING_ROW * UiKit.text_scale)
 		v.add_child(b)
@@ -1055,6 +1058,8 @@ func _honour_roll() -> Control:
 	var v := UiKit.vbox(0)
 	v.name = "HonourRoll"
 	var head := UiKit.section_row("Honour roll", "You finished")
+	# These words head the column at the right.
+	(head.find_child("Side", true, false) as Label).horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	# First in its column it has no rule over it, nor the rule's room.
 	(head.get_child(0) as Control).visible = not _third()
 	v.add_child(head)

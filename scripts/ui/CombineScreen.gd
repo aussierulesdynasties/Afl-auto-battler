@@ -215,6 +215,9 @@ func _build() -> void:
 		Parts.title_left(bar)
 	else:
 		_root.add_child(tabs)
+	# The day scrolls in a window as low as a phone on its side: a little air under its title.
+	var low := _pc and _view() == "day" and size.y < 500.0
+	_root.add_theme_constant_override("separation", UiKit.Space.LOOSE if low else UiKit.GAP)
 	_body = UiKit.vbox(UiKit.GAP)
 	_body.name = "CombineBody"
 	_body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -307,8 +310,9 @@ func _share(key: String, value: float) -> float:
 
 ## Everybody's result in a test as a crowd, the best lit and our own men in our colour, with
 ## the middle of the class said under it. On a test's own page (`ends`) the figures at its
-## two ends are said too, and a position picked out there stands out in its ink.
-func _crowd(key: String, tall: float, ends: bool) -> VBoxContainer:
+## two ends are said too, and a position picked out there stands out in its ink. Crowds side by
+## side say their middle the same way (`voice`).
+func _crowd(key: String, tall: float, ends: bool, voice: Parts.Voice = null) -> VBoxContainer:
 	var rows: Array = _ranked[key]
 	var stand_out := []
 	var rest := []
@@ -336,7 +340,7 @@ func _crowd(key: String, tall: float, ends: bool) -> VBoxContainer:
 	v.add_child(says)
 	if ends:
 		says.add_child(UiKit.line(Combine.text(key, float(rows[-1]["result"])), UiKit.FINE, UiKit.MUTED))
-	var m := UiKit.fit_line(PackedStringArray(["The middle of the class: %s." % Combine.text(key, mid),
+	var m := Parts.same_line(voice, PackedStringArray(["The middle of the class: %s." % Combine.text(key, mid),
 			"The middle: %s." % Combine.text(key, mid)]), UiKit.FINE, UiKit.MUTED)
 	m.name = "CombineMiddle"
 	if tall > 0.0:   # centred as the crowd over it is; with no crowd it starts where the rest does
@@ -417,6 +421,7 @@ func _turned_head(r: Dictionary) -> UiParts.RowButton:
 func _day() -> void:
 	_body.add_child(_count_line())
 	for t in Combine.TESTS:
+		_body.add_child(UiKit.spacer(UiKit.SECTION - 2 * UiKit.GAP))
 		_body.add_child(_headline(t))
 	var heads := Combine.all_rounders(_pool, draft.seed)
 	if not heads.is_empty():
@@ -635,7 +640,7 @@ func _kind_ways(p: Dictionary, short := "") -> PackedStringArray:
 	var went := draft.drafted_by(id)
 	if went == club:
 		return PackedStringArray([pick + ", on our list", pick + ", ours", "ours"])
-	return PackedStringArray(["%s, %s" % [pick, GameDB.club_name(went)], "%s, %s" % [pick, GameDB.club_short(went)], pick])
+	return PackedStringArray([pick + ", " + GameDB.club_name(went), pick + ", " + GameDB.club_short(went), pick + ", " + went, pick])
 
 
 # ---------------------------------------------------------------------------
@@ -663,9 +668,10 @@ func _day_pc() -> void:
 	_body.add_child(across)
 	var fit: Array = DAY_FITS[_day_fit]
 	var best := _best_words(int(fit[0]))
+	var voice := Parts.Voice.new()
 	var said := []
 	for t in Combine.TESTS:
-		var panel := _test_pc(t, fit, best)
+		var panel := _test_pc(t, fit, best, voice)
 		across.add_child(panel)
 		if int(fit[3]) > 0:
 			said.append(panel.find_child("TestSays", true, false))
@@ -718,8 +724,8 @@ func _level(said: Array) -> void:
 
 ## One test on the day, on its own panel: its name, what it says about his football, the best
 ## man, his figure and `best` beside it, everybody's result, how clear he was, and the way to
-## the rest.
-func _test_pc(t: Array, fit: Array, best: String) -> PanelContainer:
+## the rest. `voice`: how the four say the middle of the class.
+func _test_pc(t: Array, fit: Array, best: String, voice: Parts.Voice) -> PanelContainer:
 	var key := str(t[0])
 	var rows: Array = _ranked[key]
 	var panel := UiKit.panel(UiKit.PANEL, UiKit.Space.PAD)
@@ -756,7 +762,7 @@ func _test_pc(t: Array, fit: Array, best: String) -> PanelContainer:
 		who.add_child(big)
 		_ignore_mouse(who)
 		v.add_child(b)
-		v.add_child(_crowd(key, float(fit[1]), false))
+		v.add_child(_crowd(key, float(fit[1]), false, voice))
 		var line := _day_line(key)
 		if line != null:
 			v.add_child(line)
