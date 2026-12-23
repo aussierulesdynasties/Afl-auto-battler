@@ -3307,9 +3307,11 @@ static func _loop_anims(skel_path: NodePath) -> Dictionary:
 
 ## Copies each clip in names from file's animations (a scene's AnimationPlayer, or an AnimationLibrary)
 ## into out, looping (unless `loop` is false), its tracks pointed at the skeleton at key by bone name. A
-## missing file or clip is skipped.
+## missing clip is skipped. A missing file is too, and says so (director 23 Dec 2026): a new copy of the game
+## played the old walk with nothing to show for it, and he judged a film of that.
 static func _read_loops(file: String, names: Array, key: String, out: Dictionary, loop := true) -> void:
 	if not ResourceLoader.exists(file):
+		push_error("Oval3D: %s is missing or not imported, so older clips play or none do. Run tools/epic_assets.sh fetch, then godot --headless --import" % file)
 		return
 	var res = load(file)
 	var n: Node = (res as PackedScene).instantiate() if res is PackedScene else null
