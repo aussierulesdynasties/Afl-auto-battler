@@ -56,7 +56,8 @@ const BALL_CLIPS := ["drop_punt_short_01", "handball_stand_01", "drop_punt_run_0
 ## "Approved for the game"; Oval3DAnim._film_tackle). On the MetaHuman skeleton, so private like the rest;
 ## without it that tackle plays an older take.
 const TACKLE_GLB := "res://assets/oval3d/tackle_clips.glb"
-const TACKLE_CLIPS := ["tackle_rundown_01_tackler", "tackle_rundown_01_tacklee"]
+const TACKLE_CLIPS := ["tackle_rundown_01_tackler", "tackle_rundown_01_tacklee",
+		"tackle_rundown_02_tackler", "tackle_rundown_02_tacklee"]
 ## The centre-bounce ruck contest's two moves, in place (MatchMotion.RUCK_JSON has their ground paths):
 ## an AnimationLibrary baked by tools/oval3d/gaits/bake_ruck_moves.gd. Private as the clips.
 const RUCK_RES := "res://assets/oval3d/ruck_clips.res"

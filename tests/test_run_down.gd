@@ -9,6 +9,8 @@ extends RefCounted
 const Ran := preload("res://tests/functions_ran.gd")
 const STAGE := "res://tools/visual/run_down_stage.gd"
 const TAKE := "tackle_rundown_01"
+## The second chase-down: in the files, and nothing plays it yet.
+const SECOND := "tackle_rundown_02"
 
 var failures: Array[String] = []
 var checks := 0
@@ -27,6 +29,7 @@ func run() -> void:
 	for which in ["spill", "held", "a spill with no chase"]:
 		await _t("_test_half_way_through_a_move", [which])
 	await _t("_test_without_the_clip")
+	_t("_test_the_second")
 	print(Ran.line("Run-down", self))
 
 
@@ -54,7 +57,7 @@ func _test_numbers() -> void:
 			"it is knocked out once their bodies have met, with its place and speed")
 	_check((held["out_h"] as Array).size() == (held["out_axis"] as Array).size() and absf(float(held["out_h"][0]) - float(held["out_at"][1])) < 0.01
 			and is_equal_approx(float((held["out_h"] as Array).back()), Oval3D.BALL_R), "it falls from there and bounces until it rolls")
-	_check(pairs.keys().filter(func(n): return pairs[n].has("when")) == [TAKE], "one take waits for its own tackle")
+	_check(pairs.keys().filter(func(n): return pairs[n].get("when", "") == "run_down_spill") == [TAKE], "one take waits for its own tackle")
 	_check(e.has("up_s"), "both men get up in it")
 	_check(float(e["down_s"]) > float(e["contact_s"]) and float(e.get("up_s", INF)) > float(e["down_s"])
 			and float(e["length_s"]) >= float(e.get("up_s", 0.0)), "contact, down, up, end, in that order")
@@ -325,3 +328,27 @@ func _test_without_the_clip() -> void:
 		_check(names.size() == 1 and (names[0] == TAKE) == with, "with the clips %s: %s" % [with, names])
 		rest.append(s.director._rest_spot(s.TACKLE))
 	_check((rest[0] as Vector2).distance_to(rest[1]) < 0.01, "the ball comes to rest in the same place either way")
+
+
+## The second chase-down is whole (both men, the ball up to the knock, both up 2.0 s after the contact) and no tackle may
+## pick it: not an ordinary one, nor the chase-down that plays the first.
+func _test_the_second() -> void:
+	var e: Dictionary = (load("res://assets/oval3d/tackle_pairs.json") as JSON).data[SECOND]
+	var held: Dictionary = (load(Oval3DAnim.TACKLE_BALL) as JSON).data[SECOND]
+	_check(float(e["contact_s"]) < float(e["down_s"]) and float(e["down_s"]) < float(e["up_s"])
+			and float(e["up_s"]) <= float(e["length_s"]), "the second: contact, down, up, end, in that order")
+	_check(is_equal_approx(float(e["up_in"]), 2.0), "the second has both men up 2.0 s after the contact")
+	_check((held["off"] as Array).size() == int(roundf(float(held["out_s"]) * float(held["hz"]))) + 1
+			and float(held["out_s"]) >= float(e["contact_s"]), "the second's ball goes to the knock, after the contact")
+	_check(str(e.get("when", "")) not in ["", "run_down_spill"], "no tackle's name is on the second")
+	var s = load(STAGE).new()
+	s.stage(0)
+	var world := SubViewport.new()
+	(Engine.get_main_loop() as SceneTree).root.add_child(world)
+	s.build(world)
+	var anim: Oval3DAnim = s.oval.anim
+	if _have_it(s):
+		_check(anim._pairs.has(SECOND), "both men of the second are loaded")
+		for n in [TAKE, SECOND]:
+			_check(not anim._any_tackle(n), "%s is not offered to an ordinary tackle" % n)
+	world.queue_free()
