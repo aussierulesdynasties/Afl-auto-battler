@@ -24,6 +24,8 @@ const SPLIT_W := 700.0
 const ART := [64.0, 52.0, 96.0]
 ## What the results sheet's title, headings and Done take of a wide window's height.
 const FRAME_H := 176.0
+## The winners' share of a wide screen's results page; the All-Australian team has the rest.
+const WON_SHARE := 0.45
 ## Done's width on a wide screen.
 const DONE_W := 240.0
 ## The four lines of the All-Australian team, each with the slots it holds.
@@ -405,8 +407,11 @@ func _lay_out() -> void:
 				UiKit.view_height(self) - FRAME_H * UiKit.text_scale, "AwardsEmpty"))
 		return
 	var w := content_width()
+	var team_w := w
 	if wide() and not won.is_empty() and not team.is_empty():
-		w = floorf((w - UiKit.Space.GUTTER) / 2.0)
+		var both := w - UiKit.Space.GUTTER
+		w = floorf(both * WON_SHARE)
+		team_w = both - w
 	var side: float = ART[0]
 	if wide():
 		var each := (UiKit.view_height(self) - FRAME_H * UiKit.text_scale) / maxi(1, won.size())
@@ -417,7 +422,7 @@ func _lay_out() -> void:
 			v.add_child(_award_card(d, w, side))
 		_sheet.add_child(v)
 	for d in team:
-		_sheet.add_child(_team_block(d, w))
+		_sheet.add_child(_team_block(d, team_w))
 
 
 ## A column of the results sheet `w` px wide under its heading ("": none).

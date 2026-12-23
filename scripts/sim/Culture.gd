@@ -371,12 +371,12 @@ static func effect_line(strand: String, t: int) -> String:
 static func moves_line(strand: String) -> String:
 	match strand:
 		"standards":
-			return "Moves at the end of each season: up when your list is well more disciplined than the league's, down when it is well less."
+			return "Moves at the end of each season: up when our list is well more disciplined than the league's, down when it is well less."
 		"together":
 			return "Rises with finals (top %s), a premiership, runs of %s and %s wins and a settled list. Falls with a bottom-%s finish, runs of %s and %s losses, many new faces and promises you break." % [
 					FINALS_PLACES, WINNING_RUNS[0], WINNING_RUNS[1], BOTTOM_PLACES, LOSING_RUNS[0], LOSING_RUNS[1]]
 		"ambition":
-			return "Moves at the end of each season with the age of your best 22: a year or more older than the league's average pushes it towards winning now, a year or more younger towards building for later."
+			return "Moves at the end of each season with the age of our best 22: a year or more older than the league's average pushes it towards winning now, a year or more younger towards building for later."
 	return ""
 
 

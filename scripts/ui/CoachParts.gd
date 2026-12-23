@@ -9,12 +9,20 @@ const Deal := preload("res://scripts/ui/DealParts.gd")
 
 ## How many of the four grades a skill has reached: Fair one, Good two, Strong three, Elite four.
 static func reached(v: float) -> int:
-	return 1 + Coaches.GRADES.filter(func(g): return v >= float(g[0])).size()
+	return Coaches.GRADES.filter(func(g): return v >= float(g[0])).size()
 
 
 ## A grade drawn: four blocks, as many lit in `ink` as it has reached.
 static func steps(v: float, ink: Color, block := Vector2(9, 9)) -> Control:
-	return Deal.Steps.new(reached(v), Coaches.GRADES.size() + 1, ink, block)
+	return Deal.Steps.new(reached(v), Coaches.GRADES.size(), ink, block)
+
+
+## The most room a grade takes, drawn in blocks of this size with its word after them.
+static func grade_w(block: Vector2, fs := UiKit.SECONDARY) -> float:
+	var word := 0.0
+	for g in Coaches.GRADES:
+		word = maxf(word, UiKit.mark_w(str(g[1]), fs))
+	return Coaches.GRADES.size() * (block.x + Deal.Steps.BETWEEN) - Deal.Steps.BETWEEN + UiKit.Space.SNUG + word
 
 
 ## A coach's grades, a line each: what it is, its steps, its word, in columns, so a coach
@@ -37,6 +45,18 @@ static func grades(c: Dictionary, job: String, ink: Color, fs := UiKit.SECONDARY
 		row.get_node("Steps").visible = drawn
 		v.add_child(row)
 	return v
+
+
+## What a coach is on, "$340k a season", "" for one no club employs.
+static func wage(c: Dictionary) -> String:
+	if str(c.get("status", "")) != "club" or not c.has("wage") or str(c.get("club", "")) == "" or str(c.get("job", "")) == "":
+		return ""
+	return "%s a season" % ClubMoney.text(int(c["wage"]), GameState.money_year())
+
+
+## What he knows best: "Forwards", "Whole game".
+static func specialty(c: Dictionary) -> String:
+	return str(Coaches.SPEC_LABEL.get(str(c.get("spec", "")), "Whole game"))
 
 
 ## One line of grades(): "Teaching", its steps, "Strong". The words take `wide` of the line, so
@@ -127,8 +147,9 @@ static func where(c: Dictionary, ground: Color, fs := UiKit.SECONDARY) -> HFlowC
 
 
 ## What he does in a job of ours and what comes with him, against an average coach, from the
-## rules' own sentences (CoachEffects.hire_lines). A line is named "Stake_<job>_<i>_<k>".
-static func hire(c: Dictionary, job: String, i: int, beside: bool) -> BoxContainer:
+## rules' own sentences (CoachEffects.hire_lines), at size `fs`. A line is named
+## "Stake_<job>_<i>_<k>".
+static func hire(c: Dictionary, job: String, i: int, beside: bool, fs := UiKit.SECONDARY) -> BoxContainer:
 	var said := CoachEffects.hire_lines(c, job, GameState.season_year)
 	var box := UiParts.stakes([], [], beside)
 	var k := 0
@@ -142,6 +163,9 @@ static func hire(c: Dictionary, job: String, i: int, beside: bool) -> BoxContain
 			row.name = "Stake_%s_%d_%d" % [job, i, k]
 			col.add_child(row)
 			k += 1
+	if fs != UiKit.SECONDARY:
+		for l in box.find_children("*", "Label", true, false):
+			UiKit.set_font_size(l, fs)
 	return box
 
 
@@ -159,8 +183,8 @@ static func _about(words: String) -> String:
 
 ## A coach's name as the way to his profile (`open` is called on a tap): bold, underlined in
 ## the club's ink as every tappable line of words is.
-static func name_button(c: Dictionary, open: Callable) -> Button:
-	var b := UiKit.text_action(GameDB.player_display_name(c), UiKit.NAME)
+static func name_button(c: Dictionary, open: Callable, fs := UiKit.NAME) -> Button:
+	var b := UiKit.text_action(GameDB.player_display_name(c), fs)
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	b.add_theme_font_override("font", UiKit.BOLD)
 	for state in ["normal", "hover", "pressed", "hover_pressed"]:

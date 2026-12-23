@@ -319,6 +319,42 @@ static func _fits(walk: SceneTree) -> void:
 				print("NEST %s inside %s" % [b.name, up.name])
 				break
 			up = up.get_parent()
+	_gaps(walk)
+
+
+## Every label and figure side by side more than 160 px apart (tests/engine_off/run_rowgap_tests.gd's rule).
+static func _gaps(walk: SceneTree) -> void:
+	for h in walk.root.find_children("*", "HBoxContainer", true, false):
+		# A row called ...Heads is columns' headings, each over its own column.
+		if not (h as Control).is_visible_in_tree() or str(h.name).ends_with("Heads"):
+			continue
+		var kids := h.get_children().filter(func(c): return c is Control and c.visible)
+		for i in range(kids.size() - 1):
+			var a := kids[i] as Label
+			if a == null or a.text.strip_edges() == "" or kids[i + 1] is Label and str(kids[i + 1].text).ends_with("\u203a"):
+				continue
+			for j in range(i + 1, kids.size()):
+				var b := kids[j] as Label
+				if b != null and b.text.strip_edges() != "":
+					var gap := _starts(b) - _starts(a) - _wide(a)
+					if gap > 160.0:
+						print("GAP %.0f in %s: '%s' / '%s'" % [gap, h.name, a.text.left(30), b.text.left(30)])
+					break
+				if kids[j].size.x > 1.0 or b != null:
+					break
+
+
+## How wide a label's words are, at most its own width.
+static func _wide(l: Label) -> float:
+	return minf(l.get_theme_font("font").get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, l.get_theme_font_size("font_size")).x, l.size.x)
+
+
+## Where a label's words begin.
+static func _starts(l: Label) -> float:
+	var x := l.global_position.x
+	if l.horizontal_alignment == HORIZONTAL_ALIGNMENT_RIGHT:
+		return x + l.size.x - _wide(l)
+	return x + (l.size.x - _wide(l)) * 0.5 if l.horizontal_alignment == HORIZONTAL_ALIGNMENT_CENTER else x
 
 
 ## A control's place, size and least size, then what is in it, `deep` levels down.

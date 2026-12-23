@@ -71,6 +71,8 @@ var _res: Dictionary
 var _me := 0
 ## True on a wide screen, where a pointer picks a row: the rows are lower than a thumb's.
 var _wide := false
+## Every man of both clubs as the table is measured by: [his name, his rating].
+var _men := []
 ## How the table stands now (_set_out).
 var _at := {}
 ## The club whose players are shown (0 home, 1 away).
@@ -95,6 +97,9 @@ func setup(res: Dictionary, first_side: int, wide := false) -> PlayerStatsTable:
 	_me = first_side
 	_side = first_side
 	_wide = wide
+	for side in [0, 1]:
+		for p in MatchNotes.rated_players(res, side):
+			_men.append([str(p["name"]), MatchNotes.rating_text(float(p["rating"]))])
 	name = "PlayerStats"
 	resized.connect(func() -> void: _refit.call_deferred())
 	var across := UiKit.hbox(0)
@@ -169,11 +174,27 @@ func _rebuild() -> void:
 	for c in _at["cols"]:
 		if str(c[0]) != "rating":
 			key_bits.append(("%s %s" % [str(c[1]), str(NAMES.get(str(c[0]), ""))]).replace(" ", "\u00a0"))
-	var legend := UiKit.lbl("  ·  ".join(key_bits), UiKit.SECONDARY, UiKit.MUTED)
+	var legend := UiKit.lbl(_in_rows(key_bits, "  ·  ", "", float(_at["wide"]), UiKit.SECONDARY), UiKit.SECONDARY, UiKit.MUTED)
 	legend.name = "StatsKey"
 	legend.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_rows.add_child(UiKit.spacer(UiKit.Space.TIGHT))
 	_rows.add_child(legend)
+
+
+## `bits` in rows of `room` px at type size `fs`, `between` two of a row and `after` one that another
+## row follows: none is parted, nor left alone on the last row where the one over it can spare its last.
+static func _in_rows(bits: Array, between: String, after: String, room: float, fs: int) -> String:
+	var rows := [[]]
+	for bit in bits:
+		var row := (rows[-1] as Array) + [bit]
+		var w := UiKit.FONT.get_string_size(between.join(row) + after, HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.px(fs)).x
+		if ceilf(w) + 2.0 > room and row.size() > 1:
+			rows.append([bit])
+		else:
+			rows[-1] = row
+	if rows.size() > 1 and (rows[-1] as Array).size() == 1 and (rows[-2] as Array).size() > 2:
+		(rows[-1] as Array).push_front((rows[-2] as Array).pop_back())
+	return (after + "\n").join(rows.map(func(row: Array) -> String: return between.join(row)))
 
 
 ## Sets the table out again when its width asks for another way of standing.
@@ -209,12 +230,11 @@ func _abreast(w: float, cols: Array, fs: int) -> Dictionary:
 	var longest := 0.0
 	# Where the first figure may stand at the latest: NEAR past the end of the name furthest from its own.
 	var latest := INF
-	for side in [0, 1]:
-		for p in MatchNotes.rated_players(_res, side):
-			var name_w := UiKit.mark_w(str(p["name"]), fs)
-			longest = maxf(longest, name_w)
-			latest = minf(latest, name_w + NEAR + UiKit.DISPLAY.get_string_size(MatchNotes.rating_text(float(p["rating"])),
-					HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.px(UiKit.HEADING)).x * 0.5)
+	for man in _men:
+		var name_w := UiKit.mark_w(man[0], fs)
+		longest = maxf(longest, name_w)
+		latest = minf(latest, name_w + NEAR + UiKit.DISPLAY.get_string_size(man[1],
+				HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.px(UiKit.HEADING)).x * 0.5)
 	var widths := cols.map(func(c: Array) -> float: return _least(c, fs))
 	var held := float(widths.reduce(func(a: float, b: float) -> float: return a + b, 0.0))
 	var spare := w - _lead() - longest - AFTER_NAME - held - UiKit.Space.SLIM * cols.size()
@@ -319,8 +339,8 @@ func _row(p: Dictionary, shaded := false) -> Control:
 			if key == "handballs" and st.has("effective_disposals") \
 					and float(st.get("disposals", 0.0)) > 0.0:
 				bits.append("%d%% disposal efficiency" % MatchSim.disposal_efficiency(st))
-		var more := UiKit.lbl(", ".join(bits) if not bits.is_empty() else "No other stats.",
-				UiKit.SECONDARY, UiKit.TEXT)
+		var more := UiKit.lbl(_in_rows(bits, ", ", ",", float(_at["wide"]) - _lead(), UiKit.SECONDARY) if not bits.is_empty()
+				else "No other stats.", UiKit.SECONDARY, UiKit.TEXT)
 		more.name = "PlayerDetail"
 		more.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		var held := MarginContainer.new()

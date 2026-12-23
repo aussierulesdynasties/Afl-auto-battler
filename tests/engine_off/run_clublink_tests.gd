@@ -493,7 +493,7 @@ func _test_club_tap(sz: Vector2i) -> void:
 			_check(not txt.contains(banned), "%s: a rival's page never shows '%s'" % [tag, banned])
 		_check(CopyRules.words_in(txt).is_empty(), "%s: a rival's page keeps the copy rules: %s" % [tag, CopyRules.words_in(txt)])
 		_check(Sheets.honour_board_button(self, page, true) == null, "%s: a rival's page has no honour board" % tag)
-		_check(txt.contains("Players swapped") and txt.contains("Played 160 for you"),
+		_check(txt.contains("Players swapped") and txt.contains("Played 160 for us"),
 				"%s: the page names the player you swapped with them" % tag)
 		_check(Sheets.club_name(self, page, true).get_global_rect().size.x <= float(sz.x),
 				"%s: the club's name fits the screen" % tag)
