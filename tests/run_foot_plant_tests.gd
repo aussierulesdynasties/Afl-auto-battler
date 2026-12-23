@@ -45,6 +45,17 @@ const TURN_FRAMES := 170
 ## a boot may move off his hip in one (m), as he turns.
 const SNAP := 20.0
 const BOOT_JUMP := 0.5
+## Men running from the ball who pull up and come back at it, each a picture later than the last: m/s, how hard they pull
+## up (m/s2) and the pictures played.
+const PULL_PACE := 4.6
+const PULL_UP := 9.0
+const PULL_FRAMES := 180
+## A boot is hung when it is this far off the turf (m) and no big joint of either leg turns this much (degrees) from one
+## picture to the next; and the most pictures in a row it may be. The bought side-step hangs one for 11 at its own pace
+## (1.0 m/s to his left; 10 at 1.2 to his right), so a man stepping through a dead stop does too (23 Dec 2026).
+const HUNG_HIGH := 0.15
+const HUNG_TURN := 4.0
+const HUNG_FOR := 12
 const LEGS := [["thigh_l", "calf_l", "foot_l", "ball_l"], ["thigh_r", "calf_r", "foot_r", "ball_r"]]
 
 var _checks := 0
@@ -76,6 +87,7 @@ func _run() -> void:
 	_t("_test_a_held_foot_stays_put")
 	_t("_test_both_feet_are_held_in_turn")
 	await _t("_test_a_man_sent_back_does_not_jump")
+	await _t("_test_a_man_pulling_up_does_not_hang_on_one_leg")
 	print(Ran.line("Foot plant", self))
 	quit(0 if _failures.is_empty() else 1)
 
@@ -200,7 +212,8 @@ func _leg(oval, i: int, side: int) -> Dictionary:
 	var knee: Vector3 = (at[1] as Vector3) - (at[0] as Vector3)
 	var front := ((oval.players[i]["node"] as Node3D).global_basis * Vector3.BACK).normalized()
 	var lock: Dictionary = oval.anim._feet[i][side]
-	return {"bend": rad_to_deg(knee.angle_to((at[2] as Vector3) - (at[1] as Vector3))),
+	return {"joints": [0, 1].map(func(k: int) -> Quaternion: return skel.get_bone_pose_rotation(skel.find_bone(LEGS[side][k]))),
+			"bend": rad_to_deg(knee.angle_to((at[2] as Vector3) - (at[1] as Vector3))),
 			"boot": (at[3] as Vector3) - (at[0] as Vector3), "knee": knee, "behind": -(knee - line * knee.dot(line)).dot(front), "ball": at[3],
 			"held": not lock.is_empty() and float(lock["w"]) >= 1.0 and float(lock["step"]) < 0.0}
 
@@ -326,3 +339,51 @@ func _test_a_man_sent_back_does_not_jump() -> void:
 				100.0 * jump, 100.0 * BOOT_JUMP])
 	_men = men
 	g["oval"].queue_free()
+
+
+## Sent back at the ball as he runs from it, he goes side-on as he pulls up. Kept in the side-run down to a stand, it
+## played at a third of its pace and he hung on one leg for 24 pictures, a boot cocked behind him (23 Dec 2026).
+func _test_a_man_pulling_up_does_not_hang_on_one_leg() -> void:
+	var men := _men
+	_men = []
+	var g := _ground("pulling up", 60, 1.0, 0.0)
+	var tokens: Array = g["director"].tokens
+	var run := []
+	var most := []
+	var side_on := 0
+	for i in range(tokens.size()):
+		_put(g["director"], i, Vector2(-54.0 + 3.0 * i, 0.0), Vector2(0.0, PULL_PACE))
+		_men.append({"way": "pulling up", "speed": PULL_PACE})
+		run.append(0)
+		most.append(0)
+	g["oval"].sync(0.0)
+	for f in range(PULL_FRAMES):
+		await process_frame
+		for i in range(tokens.size()):
+			if f >= TURN_AT + i:
+				tokens[i]["vel"] = (tokens[i]["vel"] as Vector2).move_toward(Vector2(0.0, -PULL_PACE), PULL_UP / 60.0)
+		_picture(g)
+		for i in range(tokens.size()):
+			if f < TURN_AT + i:
+				continue
+			side_on += int(str(g["oval"].players[i]["anim"].current_animation).begins_with("side_run"))
+			run[i] = int(run[i]) + 1 if _hung(g, i) else 0
+			most[i] = maxi(int(most[i]), int(run[i]))
+	_check(tokens.size() == 36, "%d men pull up, not 36" % tokens.size())
+	_check(side_on > 0, "no man pulling up went side-on, so the hang was not looked for")
+	for i in range(tokens.size()):
+		_check(int(most[i]) <= HUNG_FOR, "man %d pulling up hung on one leg for %d pictures, over %d" % [i, most[i], HUNG_FOR])
+	_men = men
+	g["oval"].queue_free()
+
+
+## Whether man i stands on one leg with the other boot in the air and neither leg going anywhere.
+func _hung(g: Dictionary, i: int) -> bool:
+	var high := 0.0
+	var turn := 0.0
+	for side in range(2):
+		var now: Dictionary = g["now"][_key(i, side)]
+		high = maxf(high, (now["ball"] as Vector3).y)
+		for k in range(2):
+			turn = maxf(turn, rad_to_deg((now["joints"][k] as Quaternion).angle_to(g["last"][_key(i, side)]["joints"][k])))
+	return high > HUNG_HIGH and turn < HUNG_TURN

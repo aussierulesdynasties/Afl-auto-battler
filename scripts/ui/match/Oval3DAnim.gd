@@ -77,8 +77,8 @@ const SIDE_FROM := deg_to_rad(60.0)    # this far: side-on
 const GAIT_STAY := 0.1         # a gait is kept until its edge is passed by this share (no flicker)
 ## The same for an angle edge.
 const GAIT_TURN := deg_to_rad(20.0)    # and an angle edge by this
-## The least time (s) he stays in a moving loop before changing to another.
-const GAIT_HOLD := 0.6         # s: the least he stays in a moving loop before changing to another
+## The least time (s) he keeps going one way (forward, back or to a side) before changing to another.
+const GAIT_HOLD := 0.6         # s: the least he keeps going one way (GAIT_WAY) before changing to another
 ## The way each gait carries him, against the way he faces, as a turn of his yaw (+ to his left).
 const GAIT_WAY := {"walk": 0.0, "backstep": PI, "backpedal": PI, "shuffle_l": PI / 2.0,
 		"shuffle_r": -PI / 2.0, "side_run_l": PI / 2.0, "side_run_r": -PI / 2.0}
@@ -360,7 +360,7 @@ var _loop_speed := {}          # loop name -> m/s its planted foot covers at rat
 ## Loop name to the share of its cycle at which the left foot lifts.
 var _lift := {}                # loop name -> the share of its cycle at which the left foot lifts
 ## Per player: seconds in his current clip.
-var _gait_t: Array = []        # per player: s in his current clip
+var _gait_t: Array = []        # per player: s in his current clip, or in another that goes the same way
 var _fast: Array = []          # per player: the sprint's share of his run this frame (0 none)
 var _fast_stride: Array = []   # m the run loop with the sprint laid over covers, average build, at share k / FAST_STEPS
 var _cycles := {}              # loop name -> strides (left-foot lifts) in one play of it
@@ -550,7 +550,7 @@ func _gait(cur: String, pos: Vector2, vel: Vector2, speed: float) -> String:
 	var backing := cur in ["backstep", "backpedal"]
 	var siding := cur.begins_with("shuffle") or cur.begins_with("side_run")
 	if off > BACK_FROM - (GAIT_TURN if backing else 0.0) and speed < keep.call("backpedal", BACK_TO):
-		return "backstep" if speed < keep.call("backstep", BACKSTEP_TO) else "backpedal"
+		return _at_pace("backstep", cur, speed)
 	if off > SIDE_FROM - (GAIT_TURN if siding or backing else 0.0) and speed < SIDE_TO * (1.0 + GAIT_STAY if siding else 1.0 - GAIT_STAY):
 		# Side-on to the ball's way: face whichever side keeps the ball the more in front, and
 		# step the way he goes. His right, facing yaw y, is (-cos y, sin y).
@@ -559,11 +559,21 @@ func _gait(cur: String, pos: Vector2, vel: Vector2, speed: float) -> String:
 		var ball_y := atan2(to.x, to.y)
 		var y := y1 if absf(angle_difference(y1, ball_y)) < absf(angle_difference(y2, ball_y)) else y2
 		var right := Vector2(-cos(y), sin(y)).dot(vel) > 0.0
-		var quick := speed >= SHUFFLE_TO * (1.0 - GAIT_STAY if cur.begins_with("side_run") else 1.0 + GAIT_STAY)
-		return ("side_run_" if quick else "shuffle_") + ("r" if right else "l")
+		return _at_pace("shuffle_r" if right else "shuffle_l", cur, speed)
 	if speed < keep.call("walk", WALK_TO):
 		return "walk"
 	return ""
+
+
+## Of the gaits that go the way `name` does, the one for his pace: the step or the backpedal, the side-step or the
+## side-run. `cur` is kept until the edge is passed by GAIT_STAY.
+func _at_pace(name: String, cur: String, speed: float) -> String:
+	if name.begins_with("back"):
+		return "backstep" if speed < BACKSTEP_TO * (1.0 + GAIT_STAY if cur == "backstep" else 1.0 - GAIT_STAY) else "backpedal"
+	if name == "walk":
+		return name
+	var quick := speed >= SHUFFLE_TO * (1.0 - GAIT_STAY if cur.begins_with("side_run") else 1.0 + GAIT_STAY)
+	return ("side_run_" if quick else "shuffle_") + name.right(1)
 
 
 ## The sprint's share of a man's run (FAST): only off the ball, in the run loop, and only when the
@@ -1093,8 +1103,10 @@ func step(i: int, p: Dictionary, holder: int, pos: Vector2, vel: Vector2, dt: fl
 		if i != holder and go < RUN_FROM:
 			var g := _gait(ap.current_animation, pos, vel, maxf(speed, go))
 			var cur := str(ap.current_animation)
-			if g != "" and cur in GAITS and g != cur and float(_gait_t[i]) < GAIT_HOLD:
-				g = cur   # settled into a gait a moment before changing to another
+			if g != "" and cur in GAITS and GAIT_WAY[g] != GAIT_WAY[cur] and float(_gait_t[i]) < GAIT_HOLD:
+				# Settled into a way of going a moment before changing to another, but at his pace: held to the
+				# side-run itself as he pulled up, he hung on one leg for a third of a second (2026-12-23).
+				g = _at_pace(cur, cur, speed)
 			if g != "":
 				want = g
 				face = wrapf(face - float(GAIT_WAY[g]), -PI, PI)
@@ -1128,7 +1140,8 @@ func step(i: int, p: Dictionary, holder: int, pos: Vector2, vel: Vector2, dt: fl
 		node.rotation.y = rotate_toward(node.rotation.y, director.snap_yaw(i), SNAP_TURN * dt if dt > 0.0 else PI)
 		if _moments.has(_snap_clip(i)):
 			want = _snap_clip(i)
-	_gait_t[i] = float(_gait_t[i]) + dt if ap.current_animation == want else 0.0
+	var same: bool = ap.current_animation == want or GAIT_WAY.get(str(ap.current_animation), -1.0) == GAIT_WAY.get(want, -2.0)
+	_gait_t[i] = float(_gait_t[i]) + dt if same else 0.0
 	if ap.current_animation != want:
 		# Spread over the loop (the stand most of all) so a standing line doesn't sway in step.
 		var at := fmod(float(i) * 1.37, maxf(ap.get_animation(want).length, 0.001)) if ap.has_animation(want) else 0.0
