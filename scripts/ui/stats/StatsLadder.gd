@@ -48,8 +48,6 @@ const WORDS := {"pos": "place", "club": "club name", "p": "played", "w": "won", 
 const SORTS := ["pos", "club", "p", "w", "l", "d", "pct", "pts", "rating"]
 ## The guernsey in a row and the gap after it (UiKit.club_badge): where a name starts.
 const NAME_INSET := 26
-## Under this many units of table (a small phone) a club is its guernsey alone.
-const PHONE_TIGHT := 270.0
 ## What the hub's always-kept scroll bar takes from a phone's content_width.
 const BAR_GUTTER := 20.0
 

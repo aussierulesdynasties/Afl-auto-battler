@@ -26,7 +26,7 @@ const FEW := 4.0
 ## The stage beside them, against their own width.
 const STAGE := 0.8
 ## The tallest a table's line grows to where the coaches leave room under them.
-const LINE_MOST := 84.0
+const LINE_MOST := 108.0
 
 ## From how wide a window the table has room for what he knows best and what he is on.
 const MORE_AT := 1600.0

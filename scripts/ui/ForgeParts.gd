@@ -165,9 +165,17 @@ class Bay extends Control:
 		title.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.7 if _ink == GameLogo.CREAM else 0.0))
 		queue_redraw()
 
-	## How tall it is with only its name and its line.
+	## How tall it is with only its name and its line; it can say so before it has been laid out.
 	func slim_height() -> float:
-		return ceilf(_board.end.y + UiKit.Space.CLOSE + line.get_minimum_size().y + UiKit.GAP + BEAM)
+		var said := UiKit.FONT.get_height(UiKit.px(UiKit.SECONDARY))
+		if line.size.x >= 40.0:
+			said = maxf(said, line.get_minimum_size().y)
+		return ceilf(_hangs().y + UiKit.Space.CLOSE + said + UiKit.GAP + BEAM)
+
+	## How far down the board's top and its foot are.
+	func _hangs() -> Vector2:
+		var top := 22.0 if big else 10.0
+		return Vector2(top, top + roundf((60.0 if big else 44.0) * minf(UiKit.text_scale, 1.2)))
 
 	## How far the posts stand in from the sides.
 	func _in() -> float:
@@ -178,8 +186,8 @@ class Bay extends Control:
 		if hero == null or size.x < 40.0:
 			return
 		var long := minf(340.0 if big else 300.0, size.x - (120.0 if big else 2.0 * UiKit.Space.COLUMN))
-		var tall := roundf((60.0 if big else 44.0) * minf(UiKit.text_scale, 1.2))
-		_board = Rect2(roundf((size.x - long) / 2.0), 22.0 if big else 10.0, long, tall)
+		var hangs := _hangs()
+		_board = Rect2(roundf((size.x - long) / 2.0), hangs.x, long, hangs.y - hangs.x)
 		_letter()
 		var room := size.x - 2.0 * UiKit.Space.COLUMN
 		if not is_equal_approx(line.size.x, room):
@@ -296,6 +304,14 @@ class Locker extends PanelContainer:
 		v.add_child(words)
 		v.add_child(buttons)
 		pad.add_child(v)
+
+	## Stands its lines, its buttons and its edges closer, on a page too low for them as they are.
+	func close_up() -> void:
+		words.add_theme_constant_override("separation", UiKit.Space.TIGHT)
+		var v := words.get_parent() as Control
+		v.add_theme_constant_override("separation", UiKit.GAP)
+		for side in ["top", "bottom"]:
+			(v.get_parent() as Control).add_theme_constant_override("margin_" + side, UiKit.GAP)
 
 
 ## A locker's wall: a rail across it and the guernsey on a peg under it.
@@ -537,39 +553,6 @@ static func facts(rows: Array, room: float, big: bool) -> VBoxContainer:
 		row.add_child(said)
 		v.add_child(row)
 	return v
-
-
-## Lays `c` and all that is in it out at the width it has, at once, as the engine does over the next
-## frames: how tall it needs to be can be read straight after.
-static func lay_out(c: Control) -> void:
-	# Twice: a line's height is only known once its width is.
-	for i in 2:
-		_sort(c)
-
-
-## One pass of it, from `c` down.
-static func _sort(c: Control) -> void:
-	if not c.visible:
-		return
-	if c is Container:
-		c.notification(Container.NOTIFICATION_SORT_CHILDREN)
-	for child in c.get_children():
-		if child is Control:
-			_sort(child)
-	if c is Button and (c as Button).autowrap_mode != TextServer.AUTOWRAP_OFF:
-		c.custom_minimum_size.y = maxf(c.custom_minimum_size.y, _words_h(c))
-	if c is Label:
-		c.update_minimum_size()
-	if c is UiParts.RowButton:
-		# Setting it measures the row again.
-		(c as UiParts.RowButton).least = (c as UiParts.RowButton).least
-
-
-## How tall a key stands for its words at the width it has: it only knows itself once it is drawn.
-static func _words_h(b: Button) -> float:
-	var box := b.get_theme_stylebox("normal").get_minimum_size()
-	return ceilf(b.get_theme_font("font").get_multiline_string_size(b.text, HORIZONTAL_ALIGNMENT_LEFT, b.size.x - box.x,
-			b.get_theme_font_size("font_size")).y + box.y)
 
 
 ## A yes to one side of a trait: the word on an outlined key, filled in the side's own ink and

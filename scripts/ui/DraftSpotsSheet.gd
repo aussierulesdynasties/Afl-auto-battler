@@ -69,13 +69,13 @@ static func open(host: Control, on_start: Callable) -> Control:
 	if gate != "":
 		# The gate: no start until the list meets the rule; two routes to meet it.
 		var said := UiKit.lbl(gate, UiKit.BODY, UiKit.BAD, true)
+		Parts.hold(said, [Parts.tail(gate)])
 		said.name = "DraftRoomGate"
 		now.add_child(said)
 	for line in lines(s):
 		var l := UiKit.lbl(str(line[0]), UiKit.BODY, UiKit.BAD if str(line[2]) == "bad" else UiKit.TEXT, bool(line[1]))
 		l.name = str(line[3])
-		if not bool(line[1]):
-			Parts.hold(l, [Parts.tail(l.text)])
+		Parts.hold(l, [Parts.tail(l.text)])
 		(rule if str(line[2]) == "rule" else now).add_child(l if bool(line[1]) else UiParts.point(l))
 		if l.name == &"DraftSpotsCount":
 			var counted := "list" if bool(s.get("by_44", false)) else "held"
@@ -109,17 +109,25 @@ static func open(host: Control, on_start: Callable) -> Control:
 	return overlay
 
 
-## Our picks on their plates, in order: those with a spot on the list and those that pass.
-static func _picks(s: Dictionary) -> HFlowContainer:
-	var row := HFlowContainer.new()
+## Our picks on their plates, in order: those with a spot on the list and those that pass. At the
+## largest text the plates close up, so four still stand side by side on a phone.
+static func _picks(s: Dictionary) -> Control:
+	var row := Parts.Figures.new()
 	row.name = "SpotPicks"
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	row.add_theme_constant_override("h_separation", UiKit.Space.CLOSE)
-	row.add_theme_constant_override("v_separation", UiKit.Space.CLOSE)
+	row.spread = false
+	var close := UiKit.text_scale > 1.15
+	if close:
+		row.gap = UiKit.Space.TIGHT
 	for n in s["picks"]:
 		var passes := (s["passing"] as Array).has(n)
-		row.add_child(UiKit.plate(str(int(n)), "will pass" if passes else "has a spot", not passes, UiKit.NUMBER,
-				UiKit.BAD if passes else UiKit.AUTO_COLOUR))
+		var plate := UiKit.plate(str(int(n)), "will pass" if passes else "has a spot", not passes, UiKit.NUMBER,
+				UiKit.BAD if passes else UiKit.AUTO_COLOUR)
+		if close:
+			var face := plate.get_theme_stylebox("panel")   # its own: UiKit.set_plate makes one for each
+			face.content_margin_left = UiKit.Space.TIGHT
+			face.content_margin_right = UiKit.Space.TIGHT
+		row.add_child(plate)
 	return row
 
 
@@ -132,11 +140,11 @@ static func lines(s: Dictionary) -> Array:
 	# Small counts in words, as the gate's line says them; list sizes stay digits.
 	if bool(s.get("by_44", false)):
 		# The 44, not the senior list, sets the spots: the count shown is that one.
-		out.append(["Your senior and Category A rookie lists together will hold %d of %d when the draft opens: %s spot%s for %s pick%s." % [
+		out.append(["Our senior and Category A rookie lists together will hold %d of %d when the draft opens: %s spot%s for %s pick%s." % [
 				int(s["list"]), int(s["list_cap"]), GameState._count_word(int(s["open"])), "" if int(s["open"]) == 1 else "s",
 				GameState._count_word(picks.size()), "" if picks.size() == 1 else "s"], true, "", "DraftSpotsCount"])
 	else:
-		out.append(["Your senior list will hold %d of %d when the draft opens: %s spot%s for %s pick%s." % [
+		out.append(["Our senior list will hold %d of %d when the draft opens: %s spot%s for %s pick%s." % [
 				int(s["held"]), int(s["cap"]), GameState._count_word(int(s["open"])), "" if int(s["open"]) == 1 else "s",
 				GameState._count_word(picks.size()), "" if picks.size() == 1 else "s"], true, "", "DraftSpotsCount"])
 	if not passing.is_empty():
@@ -147,11 +155,11 @@ static func lines(s: Dictionary) -> Array:
 				GameState._count_word(int(s["resign"])), "" if int(s["resign"]) == 1 else "s", "s" if int(s["resign"]) == 1 else ""],
 				false, "", "DraftSpotsResign"])
 	if int(s["ties"]) > 0:
-		out.append(["It counts %s father-son or academy player%s who join%s your list first." % [
+		out.append(["It counts %s father-son or academy player%s who join%s our list first." % [
 				GameState._count_word(int(s["ties"])), "" if int(s["ties"]) == 1 else "s", "s" if int(s["ties"]) == 1 else ""],
 				false, "", "DraftSpotsTies"])
 	if int(s["maybe"]) > 0:
-		out.append(["%s player%s testing the market or holding your offer could still sign; each who does takes a spot." % [
+		out.append(["%s player%s testing the market or holding our offer could still sign; each who does takes a spot." % [
 				GameState._count_word(int(s["maybe"]), true), "" if int(s["maybe"]) == 1 else "s"], false, "", "DraftSpotsMaybe"])
 	if int(s["retiring"]) > 0:
 		out.append(["Retiring players hold their spot until the draft is over.", false, "", "DraftSpotsRetiring"])

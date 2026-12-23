@@ -47,7 +47,9 @@ static func fill(body: VBoxContainer, wide: bool, short: bool, hooks: Dictionary
 	if short:
 		body.add_child(_money(true, open, true))
 		_notes(body, true)
-		var three := _departments(hooks["change"], true, [_board(open, true), _coaches_row(open, true), _clubs_row(open, true)])
+		# In a window as small as a television's these rows need a line for each of their facts.
+		var one_line := UiKit.view_width(body) >= 900.0
+		var three := _departments(hooks["change"], true, [_board(open, one_line), _coaches_row(open, one_line), _clubs_row(open, one_line)])
 		three.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		body.add_child(three)
 		return
@@ -505,15 +507,22 @@ static func _columns(v: Container, on := 0.0) -> Columns:
 
 ## _columns' row.
 class Columns extends HBoxContainer:
+	## Narrower than this, three columns stand closer, so "Consequence" fits in each.
+	const NARROW := 244.0
 	## How far the rules run past the foot.
 	var on := 0.0
 
 	func _init() -> void:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
-		# "Consequence" in large type needs the column.
-		add_theme_constant_override("separation", (UiKit.Space.PAD if UiKit.text_scale < 1.2 else UiKit.Space.TIGHT) + 1)
+		_stand()
+		resized.connect(_stand)
 		child_entered_tree.connect(func(c: Node): (c as Control).size_flags_horizontal = Control.SIZE_EXPAND_FILL)
 		sort_children.connect(queue_redraw)
+
+	## The room between two columns.
+	func _stand() -> void:
+		var close := UiKit.text_scale > 1.2 or (size.x > 0.0 and size.x < NARROW)
+		add_theme_constant_override("separation", (UiKit.Space.TIGHT if close else UiKit.Space.PAD) + 1)
 
 	func _draw() -> void:
 		for i in range(1, get_child_count()):

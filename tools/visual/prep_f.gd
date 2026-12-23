@@ -209,6 +209,12 @@ static func run(walk: SceneTree, state: String) -> void:
 			if (n as Control).is_visible_in_tree():
 				_least(n, (n as Control).get_combined_minimum_size().x - 30.0, 0)
 		return
+	if bits[0] == "high":
+		# What makes a node as tall as it is: `high.<node>`.
+		for n in walk.root.find_children(str(bits[1]), "Control", true, false):
+			if (n as Control).is_visible_in_tree():
+				_high(n, 0)
+		return
 	if bits[0] == "gap":
 		_gaps(walk, bits.slice(1))
 		return
@@ -477,6 +483,17 @@ static func _least(n: Control, w: float, deep: int) -> void:
 	for c in n.get_children():
 		if c is Control:
 			_least(c, 1.0 if row else w, deep + 1)
+
+
+## The tree under `n` with each part's least height, its own, and how tall it stands.
+static func _high(n: Control, deep: int) -> void:
+	if not n.visible or deep > 7:
+		return
+	print("LOOKED high %s%s %s: least %d (own %d) stands %d at %d%s" % ["  ".repeat(deep), n.get_class(), n.name, n.get_combined_minimum_size().y,
+			n.custom_minimum_size.y, n.size.y, n.position.y, " '%s'" % (n as Label).text.left(40) if n is Label else ""])
+	for c in n.get_children():
+		if c is Control:
+			_high(c, deep + 1)
 
 
 ## Every label on show whose words are cut with "...": a word wider than its column, more

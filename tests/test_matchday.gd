@@ -774,26 +774,26 @@ func _find_turn_seed(pr: Array, from: int, want: String) -> int:
 func _test_comeback_telling() -> void:
 	# Quarter rows are [home goals, away goals, home behinds, away behinds].
 	var turned := _story([[0, 3, 0, 0], [4, 1, 0, 0], [2, 0, 0, 0]], [])
-	_check(ComebackTelling.break_line(turned, 0) == "You lead by 12, after trailing by 18 at quarter time.",
+	_check(ComebackTelling.break_line(turned, 0) == "We lead by 12, after trailing by 18 at quarter time.",
 			"Ahead after trailing by three goals: said (%s)" % ComebackTelling.break_line(turned, 0))
-	_check(ComebackTelling.break_line(turned, 1) == "You trail by 12, after leading by 18 at quarter time.",
+	_check(ComebackTelling.break_line(turned, 1) == "We trail by 12, after leading by 18 at quarter time.",
 			"The other side is told the same fact the other way (%s)" % ComebackTelling.break_line(turned, 1))
 	var level_q := [[3, 3, 0, 0], [3, 3, 0, 0], [2, 0, 0, 0]]
 	var run_but := _story(level_q, [0, 0, 1, 1, 1, 1])
-	_check(ComebackTelling.break_line(run_but, 0) == "You lead by 12, but they have kicked the last four goals.",
+	_check(ComebackTelling.break_line(run_but, 0) == "We lead by 12, but they have kicked the last four goals.",
 			"Ahead, with the other side on a run (%s)" % ComebackTelling.break_line(run_but, 0))
 	var behind_q := [[3, 3, 0, 0], [3, 3, 0, 0], [0, 2, 0, 0]]
-	_check(ComebackTelling.break_line(_story(behind_q, [0, 0, 1, 1, 1, 1]), 0) == "You trail by 12, and they have kicked the last four goals.",
+	_check(ComebackTelling.break_line(_story(behind_q, [0, 0, 1, 1, 1, 1]), 0) == "We trail by 12, and they have kicked the last four goals.",
 			"Behind, with them still running")
-	_check(ComebackTelling.break_line(_story(behind_q, [1, 1, 0, 0, 0, 0]), 0) == "You trail by 12, but you have kicked the last four goals.",
+	_check(ComebackTelling.break_line(_story(behind_q, [1, 1, 0, 0, 0, 0]), 0) == "We trail by 12, but we have kicked the last four goals.",
 			"Behind, but on a run of your own")
-	_check(ComebackTelling.break_line(_story(level_q, [1, 1, 0, 0, 0, 0]), 0) == "You lead by 12, and you have kicked the last four goals.",
+	_check(ComebackTelling.break_line(_story(level_q, [1, 1, 0, 0, 0, 0]), 0) == "We lead by 12, and we have kicked the last four goals.",
 			"Ahead and still running")
 	var eaten := _story([[3, 0, 0, 0], [2, 0, 0, 0], [0, 3, 0, 0]], [])
-	_check(ComebackTelling.break_line(eaten, 0) == "You lead by 12, down from 30 at half time.",
+	_check(ComebackTelling.break_line(eaten, 0) == "We lead by 12, down from 30 at half time.",
 			"A lead worn down since half time (%s)" % ComebackTelling.break_line(eaten, 0))
 	var cut := _story([[0, 3, 0, 0], [0, 2, 0, 0], [3, 0, 0, 0]], [])
-	_check(ComebackTelling.break_line(cut, 0) == "You trail by 12, back from 30 down at half time.",
+	_check(ComebackTelling.break_line(cut, 0) == "We trail by 12, back from 30 down at half time.",
 			"A deficit cut since half time (%s)" % ComebackTelling.break_line(cut, 0))
 	# Nothing to say: an ordinary game, level scores, a blowout with a short run.
 	var plain := _story([[2, 2, 1, 1], [2, 3, 0, 0], [3, 2, 1, 0]], [0, 1, 0, 1, 0, 1, 1, 0])
@@ -802,7 +802,7 @@ func _test_comeback_telling() -> void:
 	var rout := _story([[6, 1, 0, 0], [6, 1, 0, 0], [6, 1, 0, 0]], [1, 0, 0, 0])
 	_check(ComebackTelling.break_line(rout, 0) == "", "A decided game with a short run: nothing")
 	_check(ComebackTelling.break_line(_story(rout["q_goals"].map(func(x): return [x[0], x[1], 0, 0]), [1, 0, 0, 0, 0, 0, 0]), 0)
-			== "You lead by 90, and you have kicked the last six goals.", "Six in a row is said even in a blowout")
+			== "We lead by 90, and we have kicked the last six goals.", "Six in a row is said even in a blowout")
 	_check(ComebackTelling.break_line({}, 0) == "", "No quarters, no line")
 
 	# Seeded matches (SYD v CAR from 700, MEL v FRE from 188, SYD v CAR from 3).

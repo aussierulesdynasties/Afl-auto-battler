@@ -13,7 +13,8 @@ const OPINION_RULE := "%s's opinion of you sets how much a talk lifts him.\nUnde
 ## The attribute rows on his card (Attributes.CARD_ROWS).
 const ATTR_ROWS := Attributes.CARD_ROWS
 
-## How wide the sheet is on a phone, and on a wide screen, where he stands in columns.
+## How wide the sheet is on a phone, and on a wide screen at standard text, where he stands in
+## columns (_wide_sheet).
 const SHEET_W := [560.0, 1240.0]
 ## The view width a wide sheet needs.
 const WIDE := 900.0
@@ -41,7 +42,7 @@ const RATINGS_W := 1040.0
 static func open(host: Control, p: Dictionary, on_close: Callable = Callable(),
 		actions: Array = [], lead: Control = null) -> Control:
 	var wide := UiKit.view_width(host) >= WIDE
-	var box := UiKit.modal_box(host, SHEET_W[1 if wide else 0], 0.0)
+	var box := UiKit.modal_box(host, _wide_sheet() if wide else SHEET_W[0], 0.0)
 	var overlay: Control = box["overlay"]
 	overlay.name = "PlayerProfile"
 	UiKit.close_on_outside_tap(box, on_close)
@@ -147,9 +148,13 @@ static func _wide_body(v: VBoxContainer, p: Dictionary, host: Control) -> void:
 	# Every rating, and the DNA that lifts some of them in a match.
 	var how: VBoxContainer = parts["ProfileRatings"]
 	_wide_ratings(how, p, host, boosts, shape)
-	_dna(how, p, 2 if float(shape["wide"]) >= UiKit.px(DNA_PAIR) else 1, DNA_ROW)
-	if not boosts.is_empty():
-		how.add_child(_boost_note())
+	var his := UiKit.vbox(UiKit.GAP)
+	his.name = "ProfileDNA"
+	_dna(his, p, 2 if float(shape["wide"]) >= UiKit.px(DNA_PAIR) else 1, DNA_ROW)
+	how.add_child(his)
+	his.visible = his.get_child_count() > 0
+	if his.visible:
+		(his.get_child(0) as Control).visible = false  # its heading's rule keeps it off the ratings
 	# His life off the field.
 	var life: VBoxContainer = parts["ProfileLife"]
 	var nickname_row := _off_field(life, p, host)
@@ -159,6 +164,88 @@ static func _wide_body(v: VBoxContainer, p: Dictionary, host: Control) -> void:
 		add.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 		add.custom_minimum_size = Vector2(0.0, 36.0)
 		life.add_child(nickname_row)
+	if three:
+		_even_out(v, now, how, life, p)
+
+
+## Three columns evened out, once every line has its width. Where one runs past the sheet, what can
+## move goes to his life's column: his DNA over it when none of it waits to be woken, what the club
+## remembers of him under it, or both, whichever fits first or else comes nearest. A column that still
+## runs past closes up. The columns show once that is settled.
+static func _even_out(v: VBoxContainer, now: VBoxContainer, how: VBoxContainer, life: VBoxContainer, p: Dictionary) -> void:
+	var cols := now.get_parent() as Control
+	cols.modulate.a = 0.0
+	for _i in 3:
+		if not v.is_inside_tree():
+			return
+		await v.get_tree().process_frame
+		if not is_instance_valid(v):
+			return
+	cols.modulate.a = 1.0
+	var view := v.get_parent()
+	while view != null and not view is ScrollContainer:
+		view = view.get_parent()
+	if view == null:
+		return
+	var tall := func(c: Control) -> float: return c.get_combined_minimum_size().y
+	var room: float = (view as Control).size.y - (tall.call(v) - tall.call(cols))
+	if tall.call(cols) <= room:
+		return
+	var his := how.get_node("ProfileDNA") as VBoxContainer
+	var us := now.get_node_or_null("ProfileWithUs") as Control
+	var down := UiKit.vbox(UiKit.GAP)
+	down.name = "ProfileDNA"
+	if his.visible and PlayerDNA.of(p).all(func(d): return PlayerDNA.wake_parts(p, d).is_empty()):
+		_dna(down, p, 1, DNA_ROW)
+		(down.get_child(0) as Control).visible = false  # the air over it: it stands first there
+	var dna_moves := down.get_child_count() > 0
+	var best: float = tall.call(cols)
+	var picked := [false, false]
+	for moves: Array in [[true, false], [false, true], [true, true]]:
+		if moves[0] and not dna_moves or moves[1] and us == null or best <= room:
+			continue
+		var heights: Array = [tall.call(now), tall.call(how), tall.call(life)]
+		if moves[0]:
+			heights[1] -= tall.call(his) + UiKit.GAP
+			heights[2] += tall.call(down) + UiKit.GAP
+		if moves[1]:
+			heights[0] -= tall.call(us) + UiKit.GAP
+			heights[2] += tall.call(us) + UiKit.GAP * 2.0 + UiKit.Space.TIGHT
+		if float(heights.max()) < best:
+			best = heights.max()
+			picked = moves
+	if picked[0]:
+		how.remove_child(his)
+		his.queue_free()
+		life.add_child(down)
+		life.move_child(down, 0)
+	else:
+		down.free()
+	if picked[1]:
+		now.remove_child(us)
+		_apart(life)
+		life.add_child(us)
+	_close_up(how, tall.call(how) - room)
+	for column: VBoxContainer in [now, how, life]:
+		if tall.call(column) > room:
+			column.add_theme_constant_override("separation", UiKit.Space.SNUG)
+
+
+## Takes `over` out of his ratings' rows, as far as their words let them close up.
+static func _close_up(how: VBoxContainer, over: float) -> void:
+	var rows := []
+	var most := 0
+	for column in how.find_children("AttrColumn_*", "", true, false):
+		var its := []
+		for grid in column.find_children("AttrGrid_*", "", true, false):
+			its.append_array(grid.get_children())
+		most = maxi(most, its.size())
+		rows.append_array(its)
+	if over <= 0.0 or most == 0:
+		return
+	var least := UiKit.FONT.get_height(UiKit.px(UiKit.BODY)) + UiKit.Space.SLIM
+	for row: Control in rows:
+		row.custom_minimum_size.y = maxf(least, floorf(row.custom_minimum_size.y - over / most))
 
 
 ## The width that stands two of his DNA side by side, and the heights of a DNA's row and of a
@@ -168,9 +255,15 @@ const DNA_ROW := 30.0
 const RATING_ROW := 24.0
 
 
+## The most a wide sheet is wide: bigger text asks for a wider one, so a window with the room keeps
+## his three columns.
+static func _wide_sheet() -> float:
+	return SHEET_W[1] * UiKit.text_scale
+
+
 ## How wide a wide sheet's page is (UiKit.modal_box, less its sides and the scroll bar's lane).
 static func _inside(host: Control) -> float:
-	return minf(SHEET_W[1], UiKit.view_width(host) - UiKit.Space.PAD * 2.0) - UiKit.Space.COLUMN - UiKit.SCROLL_RAIL
+	return minf(_wide_sheet(), UiKit.view_width(host) - UiKit.Space.PAD * 2.0) - UiKit.Space.COLUMN - UiKit.SCROLL_RAIL
 
 
 ## How a wide sheet's columns share its page: "side" and "wide", the widths of a side column and
@@ -212,7 +305,16 @@ static func _ratings_shape(p: Dictionary, inside: float, three: bool, boosted: b
 static func _wide_ratings(v: VBoxContainer, p: Dictionary, host: Control, boosts: Dictionary, shape: Dictionary) -> void:
 	if not (p.get("attr") is Dictionary) or (p["attr"] as Dictionary).is_empty():
 		return
-	v.add_child(UiKit.section("Ratings"))
+	if boosts.is_empty():
+		v.add_child(UiKit.section("Ratings"))
+	else:
+		# What a + is stands beside the heading, over the numbers that carry one.
+		var head := UiKit.section_row("Ratings", "+ is what his DNA adds in a match", "+ from his DNA in a match")
+		var note := head.find_child("Side", true, false) as Control
+		note.name = "ProfileBoostNote"
+		note.tooltip_text = BOOST_SAYS
+		note.mouse_filter = Control.MOUSE_FILTER_PASS
+		v.add_child(head)
 	var last: int = (shape["groups"] as Array).size() - 1
 	var lead := attr_bar("leadership", "Leadership", float(Leadership.of(p)), {}, not boosts.is_empty(), INF,
 			float(shape["names"][last]) / UiKit.text_scale)
@@ -221,7 +323,7 @@ static func _wide_ratings(v: VBoxContainer, p: Dictionary, host: Control, boosts
 	lead.mouse_filter = Control.MOUSE_FILTER_PASS
 	var groups := attr_groups(host, p["attr"], [lead], boosts, shape["groups"], shape)
 	groups.name = "ProfileAttributes"
-	var row_h := maxf(RATING_ROW, UiKit.FONT.get_height(UiKit.px(UiKit.BODY)) + UiKit.Space.TIGHT)
+	var row_h := maxf(RATING_ROW, UiKit.FONT.get_height(UiKit.px(UiKit.BODY)) + UiKit.Space.SLIM)
 	for grid in groups.find_children("AttrGrid_*", "", true, false):
 		for row: Control in grid.get_children():
 			row.custom_minimum_size.y = row_h
@@ -301,7 +403,7 @@ static func _head(p: Dictionary, his_club: String, across := false) -> Control:
 	# Each on a line of its own, so no line ends on a dot with nothing after it.
 	for one in [["ProfileFacts", body], ["ProfileRole", who]]:
 		if not (one[1] as PackedStringArray).is_empty():
-			var l := UiKit.lbl(" · ".join(one[1]), UiKit.SECONDARY, UiKit.TEXT)
+			var l := UiKit.lbl(("\n" if UiParts.one_column() else " · ").join(one[1]), UiKit.SECONDARY, UiKit.TEXT)
 			l.name = str(one[0])
 			lines.append(l)
 	# His rating in each line he plays, when they differ (director 2026-11-28,
@@ -587,9 +689,12 @@ static func _ratings(v: VBoxContainer, p: Dictionary, host: Control) -> void:
 
 
 ## What the + beside a rating is.
+const BOOST_SAYS := "A + is what his DNA adds to that rating in a match, only when he is doing what that DNA does."
+
+
+## The same, under his ratings.
 static func _boost_note() -> Label:
-	var bn := UiKit.lbl("A + is what his DNA adds to that rating in a match, only when he is doing what that DNA does.",
-			UiKit.SECONDARY, UiKit.MUTED)
+	var bn := UiKit.lbl(BOOST_SAYS, UiKit.SECONDARY, UiKit.MUTED)
 	bn.name = "ProfileBoostNote"
 	bn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	return bn
