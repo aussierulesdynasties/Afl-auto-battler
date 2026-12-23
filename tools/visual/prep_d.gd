@@ -66,6 +66,10 @@ static func run(walk: SceneTree, state: String) -> void:
 			walk.scene._asked = walk.gs.ask_around(walk.scene._asked_id)
 			walk.scene._show_asked()
 			await _wait(walk, 8)
+		"nobody":
+			walk.gs.free_agents.clear()
+			walk.scene._build()
+			await _wait(walk, 8)
 		"clubs":
 			walk.scene._choosing_club = true
 			walk.scene._build()

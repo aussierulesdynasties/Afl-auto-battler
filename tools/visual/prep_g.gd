@@ -198,7 +198,8 @@ static func run(walk: SceneTree, state: String) -> void:
 			walk.root.size = Vector2i(int(p[1]), int(p[2]))
 			await _wait(walk, 8)
 		"scrolls":
-			for sc in walk.scene.find_children("*", "ScrollContainer", true, false):
+			# From the root: the button before may have changed the page, and the walk's own is gone then.
+			for sc in walk.root.find_children("*", "ScrollContainer", true, false):
 				var held := (sc as ScrollContainer).get_child(0) as Control
 				if (sc as Control).is_visible_in_tree() and held != null:
 					var by: float = held.size.y - (sc as Control).size.y

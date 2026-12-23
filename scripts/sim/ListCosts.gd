@@ -37,11 +37,11 @@ const ASK_GAIN := "%s chance he says yes and plays one more season"
 ## Ask-again upside when he won't say yes.
 const ASK_GAIN_NONE := "0%% chance he says yes (%s)"
 ## Ask-again downside.
-const ASK_COST := "if he says yes, his legs are %s down all season (he tires %s faster) and you can't release him until next off-season"
+const ASK_COST := "if he says yes, his legs are %s down all season (he tires %s faster) and we can't release him until next off-season"
 ## Release refused for a man talked round this off-season.
 const HELD_REASON := "%s said he'd go around again for you: he can't be released until next off-season."
 ## Under his card, in place of Release.
-const HELD_LINE := "He said he'd go around again: you can't release him until next off-season."
+const HELD_LINE := "He said he'd go around again: we can't release him until next off-season."
 ## Ask-again downside when he won't say yes.
 const ASK_COST_NONE := "none: he retires either way"
 

@@ -510,34 +510,33 @@ func _test_coach_approach_sheet() -> void:
 	var line: Control = Hub.offers_line(self, hub)
 	_check(line != null and Hub.approach_answer(self, 0, "go", hub) == null,
 			"On a PC the offers wait as one line, their answers on a sheet")
-	var tap := preload("res://tests/tap.gd")
-	var why: String = await tap.tap(line)
+	var why: String = await Tap.tap(line)
 	await _settle()
 	var sheet: Control = Hub.offer_sheet(self, hub)
 	_check(why == "" and sheet != null and _screen_text(sheet).contains("Offer 1 of 2") and _screen_text(sheet).contains("Hawthorn")
 			and Hub.approach_weight(self, 0, "stay", sheet) != null,
 			"A tap on the line opens the first offer: who wants him, and how he weighs each answer (%s)" % why)
-	why = await Hub.answer_approach(self, 0, "go")
+	why = await Hub.answer_approach(self, 0, "go", hub)
 	await _settle()
 	_check(why == "" and str(_state.coach_approaches[0]["choice"]) == "go", "Let him go answers it (%s)" % why)
 	sheet = Hub.offer_sheet(self, hub)
 	_check(sheet != null and _screen_text(sheet).contains(str(_state.coach_approaches[0]["text"])),
 			"The sheet says what came of it: %s" % str(_state.coach_approaches[0]["text"]))
-	why = await Hub.offer_next(self)
+	why = await Hub.offer_next(self, hub)
 	await _settle()
 	sheet = Hub.offer_sheet(self, hub)
 	_check(why == "" and sheet != null and _screen_text(sheet).contains("Offer 2 of 2") and _screen_text(sheet).contains("Carlton"),
 			"Next offer opens the other one (%s)" % why)
-	why = await Hub.offer_later(self)
+	why = await Hub.offer_later(self, hub)
 	await _settle()
 	_check(why == "" and Hub.offer_sheet(self, hub) == null and Hub.offers_line(self, hub) != null
 			and str(_state.coach_approaches[1]["choice"]) == "",
 			"Later puts it off: the line is still on the page (%s)" % why)
-	why = await tap.tap(Hub.offers_line(self, hub))
+	why = await Tap.tap(Hub.offers_line(self, hub))
 	await _settle()
-	why += await Hub.answer_approach(self, 1, "promise")
+	why += await Hub.answer_approach(self, 1, "promise", hub)
 	await _settle()
-	why += await Hub.offer_done(self)
+	why += await Hub.offer_done(self, hub)
 	await _settle()
 	var said := _screen_text(hub)
 	_check(why == "" and Hub.offer_sheet(self, hub) == null and str(_state.coach_approaches[1]["choice"]) == "promise"

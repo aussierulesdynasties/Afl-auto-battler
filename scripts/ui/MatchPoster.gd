@@ -53,6 +53,8 @@ var _crest := 0.0
 var _ball_shadow: TextureRect
 ## The "v" label.
 var _versus: Label
+## The fixture line under the clubs.
+var _venue: Label
 ## Your guernsey.
 var _crest_box: Control
 ## The opponent's guernsey.
@@ -63,6 +65,8 @@ var _names: Array[Label] = []
 var _held: Array[MarginContainer] = []
 ## The ball keeps at least this far from each guernsey, however narrow the phone.
 const BALL_CLEAR := 8.0
+## How far under the ball's middle its shadow ends, in ball heights.
+const SHADOW_FOOT := 0.69
 ## The share of the poster above the clubs' names, where only the guernseys are.
 const OPEN := 0.36
 ## How much of its box a guernsey fills across.
@@ -155,6 +159,7 @@ func setup(my_club: String, opp: String, is_home: bool, line: String, narrow: bo
 	v.add_child(who)
 	var where := UiKit.lbl(line, UiKit.BODY, Color(1, 1, 1, 0.92), true)
 	where.name = "MatchVenue"
+	_venue = where
 	where.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	where.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_shade(where)
@@ -243,9 +248,14 @@ func _place_ball() -> void:
 	var room := theirs.get_center().x - mine.get_center().x - drawn - 2.0 * BALL_CLEAR
 	if room > 0.0 and bs.x > room:
 		bs *= room / bs.x
-	_ball.custom_minimum_size = bs
 	var centre := Vector2(_versus.global_position.x + _versus.size.x / 2.0,
 			_crest_box.global_position.y + _crest_box.size.y / 2.0) - global_position
+	# Nor over the line under the clubs: on a very wide screen the ball and its shadow stop above it.
+	if _venue != null:
+		var under := _venue.global_position.y - global_position.y - centre.y - UiKit.Space.TIGHT
+		if under > 0.0 and bs.y * SHADOW_FOOT > under:
+			bs *= under / (bs.y * SHADOW_FOOT)
+	_ball.custom_minimum_size = bs
 	_ball.size = bs
 	_ball.position = (centre - bs / 2.0).round()
 	_ball_shadow.size = Vector2(bs.x * 0.96, bs.y * 0.36)

@@ -548,7 +548,7 @@ func _test_ui() -> void:
 	_check(wages != null and wages.text == ClubMoney.text(int(book["wages"]), GameState.money_year())
 			and left != null and left.text == ClubMoney.text(int(book["left"]), GameState.money_year()),
 			"The Budget tab states exactly what our coaches cost and what is left")
-	_check(now_says.contains("Scouts' ranges on prospects: standard") and next_says.contains("Scouts' ranges on prospects: 20% narrower"),
+	_check(now_says.contains("Scouts' ranges on prospects: standard") and next_says.contains("Scouts' ranges on prospects: 20% tighter"),
 			"Current and next Recruiting effects are visible before spending (%s | %s)" % [now_says, next_says])
 	_check(values.size() == 8 and values.all(func(l): return (l as Label).autowrap_mode != TextServer.AUTOWRAP_OFF)
 			and lower != null and raise != null
