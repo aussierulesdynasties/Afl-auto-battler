@@ -9,6 +9,14 @@ const CLUBS := ["ADE", "BRL", "CAR", "COL", "ESS", "FRE", "GEE", "GCS", "GWS", "
 ## Sydney's and Tasmania's away guernseys have no picture on file: they wear their own.
 const NO_AWAY := ["SYD", "TAS"]
 const BODY := "res://assets/oval3d/player_mh.glb"
+## The most the strap's outer edge may stand off the shoulder, arms up (m, the middle one). Three clubs' jumpers are cut
+## out over the shoulder's side, which turns further under them.
+const STRAP_GAP := 0.010
+const STRAP_GAP_WIDE := 0.0135
+const WIDE_SHOULDERS := ["GCS", "GWS", "PAD"]
+## The arms of a man at the top of a mark (the speccy's capture, S1, frame 42).
+const ARMS_UP := {"clavicle_l": Quaternion(0.0425, -0.1889, -0.6311, 0.7512), "upperarm_l": Quaternion(0.5566, -0.4941, -0.1525, 0.6502),
+		"clavicle_r": Quaternion(0.1415, 0.1284, 0.6486, 0.7367), "upperarm_r": Quaternion(0.404, 0.609, 0.0656, 0.6794)}
 
 ## Loaded at run time: they need the autoloads.
 var GameDB: Node
@@ -33,6 +41,8 @@ func _run() -> void:
 	_t("_test_nobody_looks_fat")
 	_t("_test_far_off_stripes")
 	_t("_test_far_off_skin")
+	_t("_test_bare_neck")
+	_t("_test_strap_on_the_shoulder")
 	print(Ran.line("Guernseys", self))
 	for f in _failures:
 		print("ERROR: " + f)
@@ -224,6 +234,127 @@ func _test_far_off_skin() -> void:
 				_check(torn == 0, "%s %s, level %d: the skin keeps to its pictures (%d torn triangles of %d)"
 						% [code, levels.get_surface_name(s), l, torn, index.size() / 3])
 		_check(seen >= 8, "%s has far-off levels of its skin and scalp (%d)" % [code, seen])
+
+
+## Thin lines of the guernsey's colour ran across the back of the neck at the match camera (2026-12-23): on bare skin the
+## distance to the guernsey's edge dropped a metre within one triangle, which a pixel's softening read as a wide edge.
+func _test_bare_neck() -> void:
+	var body := _body()
+	_check(body != null, "the player's body is here")
+	for code in CLUBS + ["CANB"]:
+		var worn: Mesh = Oval._kit_edges(Oval.club_body(body, code))
+		var seen := 0
+		var jumps := 0
+		for s in range(worn.get_surface_count()):
+			if Oval._surface_name(worn, s) != Oval.SKIN_SURFACE:
+				continue
+			var a := worn.surface_get_arrays(s)
+			var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+			var edge: PackedFloat32Array = a[Mesh.ARRAY_CUSTOM1]
+			var index: PackedInt32Array = a[Mesh.ARRAY_INDEX]
+			for f in range(0, index.size(), 3):
+				var bare := true
+				var outrun := 0.0
+				for e in range(3):
+					var i := index[f + e]
+					var j := index[f + (e + 1) % 3]
+					bare = bare and minf(edge[i * 4], edge[i * 4 + 1]) < 0.0
+					var far := maxf(absf(edge[i * 4] - edge[j * 4]), absf(edge[i * 4 + 1] - edge[j * 4 + 1]))
+					outrun = maxf(outrun, far - v[i].distance_to(v[j]))
+				seen += int(bare)
+				jumps += int(bare and outrun > 0.01)
+		_check(seen > 1000 and jumps == 0, "%s: no thin lines on the bare skin (%d of %d triangles)" % [code, jumps, seen])
+
+
+## Arms up, the shoulder dropped away from under the strap, which stood 2 to 5 cm off it (2026-12-23): the strap followed
+## the upper arm by a tenth and the skin under it by four tenths. Over the shoulder it holds to that skin (arms_up.py).
+func _test_strap_on_the_shoulder() -> void:
+	var body := _body()
+	_check(body != null, "the player's body is here")
+	var man := (load(BODY) as PackedScene).instantiate()
+	var sk := man.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
+	var worn_by: MeshInstance3D = null
+	for n in man.find_children("*", "MeshInstance3D", true, false):
+		if (n as MeshInstance3D).mesh == body:
+			worn_by = n
+	root.add_child(man)
+	for bone in ARMS_UP:
+		sk.set_bone_pose_rotation(sk.find_bone(bone), (ARMS_UP[bone] as Quaternion).normalized())
+	sk.force_update_all_bone_transforms()
+	var to: Array[Transform3D] = []
+	for i in range(worn_by.skin.get_bind_count()):
+		var bone := worn_by.skin.get_bind_bone(i)
+		if bone < 0:
+			bone = sk.find_bone(worn_by.skin.get_bind_name(i))
+		to.append(sk.get_bone_global_pose(bone) * worn_by.skin.get_bind_pose(i))
+	var joints: Array[Vector3] = []
+	for side in ["l", "r"]:
+		joints.append(sk.get_bone_global_pose(sk.find_bone("upperarm_" + side)).origin)
+	for code in CLUBS + ["CANB"]:
+		var worn: Mesh = Oval._kit_edges(Oval.club_body(body, code))
+		var rim := PackedVector3Array()
+		var skin := PackedVector3Array()
+		for s in range(worn.get_surface_count()):
+			var what: String = Oval._surface_name(worn, s)
+			if what in [Oval.SKIN_SURFACE, Oval.GUERNSEY_SURFACE]:
+				var a := worn.surface_get_arrays(s)
+				var at := _posed(a, to)
+				if what == Oval.SKIN_SURFACE:
+					skin = _on_the_shoulders(at, a[Mesh.ARRAY_INDEX], joints)
+					continue
+				var edge: PackedFloat32Array = a[Mesh.ARRAY_CUSTOM1]
+				for i in range(at.size()):
+					if edge[i * 4 + 1] < 0.02 and edge[i * 4 + 3] < 1.1 and _over(at[i], joints, 0.09, 0.03):
+						rim.append(at[i])
+		var gaps := PackedFloat32Array()
+		for p in rim:
+			var least := 1.0
+			for q in skin:
+				least = minf(least, p.distance_squared_to(q))
+			gaps.append(sqrt(least))
+		gaps.sort()
+		var middle := gaps[gaps.size() / 2] if gaps.size() > 0 else 1.0
+		var most := STRAP_GAP_WIDE if code in WIDE_SHOULDERS else STRAP_GAP
+		_check(gaps.size() > 50 and middle < most, "%s: the strap lies on the shoulder (%d points, %.1f mm off it)"
+				% [code, gaps.size(), middle * 1000.0])
+	man.queue_free()
+
+
+## Within reach of a shoulder's joint, seen from above, and no lower than this below it.
+func _over(p: Vector3, joints: Array[Vector3], reach: float, below: float) -> bool:
+	for j in joints:
+		if p.y > j.y - below and Vector2(p.x - j.x, p.z - j.z).length() < reach:
+			return true
+	return false
+
+
+## A surface's points where the bones take them.
+func _posed(a: Array, to: Array[Transform3D]) -> PackedVector3Array:
+	var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+	var bones: PackedInt32Array = a[Mesh.ARRAY_BONES]
+	var shares: PackedFloat32Array = a[Mesh.ARRAY_WEIGHTS]
+	var per := bones.size() / v.size()
+	var out := PackedVector3Array()
+	out.resize(v.size())
+	for i in range(v.size()):
+		var p := Vector3.ZERO
+		for k in range(i * per, i * per + per):
+			if shares[k] > 0.0:
+				p += to[bones[k]] * v[i] * shares[k]
+		out[i] = p
+	return out
+
+
+## The skin of the shoulders as points close together: the corners, sides and middles of its triangles.
+func _on_the_shoulders(at: PackedVector3Array, index: PackedInt32Array, joints: Array[Vector3]) -> PackedVector3Array:
+	var out := PackedVector3Array()
+	for f in range(0, index.size(), 3):
+		var a := at[index[f]]
+		var b := at[index[f + 1]]
+		var c := at[index[f + 2]]
+		if _over(a, joints, 0.13, 0.08):
+			out.append_array([a, (a + b) / 2.0, (b + c) / 2.0, (c + a) / 2.0, (a + b + c) / 3.0])
+	return out
 
 
 ## Triangles that cover over three times as much of the pattern as is usual for their size.

@@ -2170,6 +2170,9 @@ static func _kit_edges(m: Mesh) -> Mesh:
 	var rimmed := false
 	for t in tucked:
 		rimmed = rimmed or t.x < TUCKED
+	# Skin away from the neck's line. Its armhole distance stays FAR, as beside the line: a drop from FAR within one
+	# triangle made the drawn edge metres wide there, and it drew as thin lines of the guernsey's colour on the neck.
+	var off_skin := Vector4(-SKIN_REACH, FAR, FAR, SKIN)
 	# The points from i0 to i1 (_in_blocks measures a surface in blocks side by side).
 	var measure := func(vs: PackedVector3Array, kind: float, i0: int, i1: int) -> Array:
 		var out := PackedFloat32Array()
@@ -2219,13 +2222,13 @@ static func _kit_edges(m: Mesh) -> Mesh:
 						more[i * 4 + 3] = 1.0 - guv2[bi].y
 					# Skin in a notch lies on or just under the guernsey's surface; skin across a gap from
 					# it, or standing out from it (the inner arm, which hangs beside the armpit), never
-					# wears it.
-					if bd > SKIN_GAP * SKIN_GAP or (bi >= 0 and (p - gv[bi]).dot(gn[bi]) > SKIN_OFF):
-						e = Vector4(-SKIN_REACH, -SKIN_REACH, FAR, SKIN)
+					# wears it. Outside the line it wears nothing anyway, and keeps its true distance.
+					if e.x > 0.0 and (bd > SKIN_GAP * SKIN_GAP or (bi >= 0 and (p - gv[bi]).dot(gn[bi]) > SKIN_OFF)):
+						e = off_skin
 				else:
-					e = Vector4(-SKIN_REACH, -SKIN_REACH, FAR, SKIN)
+					e = off_skin
 			elif kind == SKIN:
-				e = Vector4(-SKIN_REACH, -SKIN_REACH, FAR, SKIN)
+				e = off_skin
 			if kind == SKIN and p.y > low - 0.06:
 				var t := _nearest_arm(p, arms)
 				e.w += TUCK * (lerpf(0.5, 1.0, smoothstep(0.0, 0.02, t.y)) if tucked.size() > i and tucked[i].x < TUCKED

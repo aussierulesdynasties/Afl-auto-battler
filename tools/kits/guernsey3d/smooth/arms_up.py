@@ -3,6 +3,8 @@
    arm by unequal shares, and armhole.py's own evening (point to neighbour, 8 times) reaches nothing where the cut has a run of points
    under a millimetre apart. Here the shares spread like heat through the cloth, by the metre and not by the point. The collar keeps the
    body's own hold (no gap round the neck), and so does everything SOFT[1] from the armholes.
+   Over the shoulder the strap takes the hold of the skin it lies on. It followed the upper arm by a tenth and the skin by four tenths, so
+   with the arm up the shoulder dropped away and the strap stood 2 to 5 cm off it, with its far side showing through the gap.
 2. The body's own skin steps up 11 mm where its own jumper began, at the armholes and at the neck. Our armholes and necks are wider, so
    the step stood on the bare shoulder as a ledge, in the armpit as torn folds with pale lines, and across the neck's edge as notches.
    BAND either side of that line the surface is laid the smoothest way that meets the rest (least bending), in every build."""
@@ -14,6 +16,10 @@ from scipy.spatial import cKDTree
 SPREAD = .018           # how far a share spreads along the cloth (m)
 SOFT = (.015, .04)      # full this near an armhole's edge, nothing from here on (m)
 NECK = (.012, .05)      # nothing this near the neck's edge, full from here on (m)
+TOP = (1.44, 1.6)       # the strap holds to the shoulder: not at all this high, fully from there up (m, standing)
+STRAP = (.03, .10)      # fully this near an armhole's edge, not at all from here on (m)
+COLLAR = (.005, .03)    # not at all this near the neck's edge, fully from here on (m)
+RIDE = .035             # and how far that hold spreads along the cloth (m)
 BAND = .022             # the skin laid anew this far either side of the body's own armhole (m)
 def smst(a, b, x): t = np.clip((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t)
 def read(d, c):
@@ -47,22 +53,35 @@ def slopes(p, T, least=.02):
     C = coo_matrix((np.concatenate(K), (np.concatenate(I), np.concatenate(J))), shape=(n, n)).tocsr()
     return diags(np.asarray(C.sum(1)).ravel()) - C, area
 def solid(t): return t[(t[:, 0] != t[:, 1]) & (t[:, 1] != t[:, 2]) & (t[:, 0] != t[:, 2])]
-def even(p, T, X, pull):
-    """X spread along the surface: (A + pull s^2 L) Y = A X."""
-    L, A = slopes(p, solid(T)); A = np.maximum(A, 1e-10); lu = splu((diags(A) + diags(pull * SPREAD ** 2) @ L).tocsc()); Y = X.copy()
+def even(p, T, X, pull, far=SPREAD):
+    """X spread along the surface: (A + pull far^2 L) Y = A X."""
+    L, A = slopes(p, solid(T)); A = np.maximum(A, 1e-10); lu = splu((diags(A) + diags(pull * far ** 2) @ L).tocsc()); Y = X.copy()
     for j in np.flatnonzero(X.any(0)): Y[:, j] = lu.solve(A * X[:, j])
     return Y
 def shares(b, w, first): W = np.zeros((len(first), 64)); [np.add.at(W, (np.arange(len(first)), b[first, j]), w[first, j]) for j in range(4)]; return W
 def four(Y):
     """The four strongest bones, all a point can hold."""
     q = np.argsort(-Y, 1, kind='stable')[:, :4]; z = np.maximum(np.take_along_axis(Y, q, 1), 0); return q.astype('<i4'), (z / z.sum(1, keepdims=True)).astype('<f4')
-def hold(m):
+def under(q, v, t, W, k=12):
+    """The shares W of the surface v, t at its nearest place to each point q."""
+    c = cKDTree(v[t].mean(1)).query(q, k)[1]; best = np.full(len(q), np.inf); out = np.zeros((len(q), W.shape[1]))
+    for j in range(k):
+        x = t[c[:, j]]; a = v[x[:, 0]]; ab, ac, ap = v[x[:, 1]] - a, v[x[:, 2]] - a, q - a; dot = lambda i, o: (i * o).sum(1); den = np.maximum(dot(ab, ab) * dot(ac, ac) - dot(ab, ac) ** 2, 1e-18)
+        y = (dot(ac, ac) * dot(ap, ab) - dot(ab, ac) * dot(ap, ac)) / den; z = (dot(ab, ab) * dot(ap, ac) - dot(ab, ac) * dot(ap, ab)) / den; b = np.clip(np.c_[1 - y - z, y, z], 0, None); b /= b.sum(1, keepdims=True)
+        d = np.linalg.norm((v[x] * b[..., None]).sum(1) - q, axis=1); m = d < best; best[m] = d[m]; out[m] = (W[x[m]] * b[m][..., None]).sum(1)
+    return out
+def worn(first, k, T):
+    """first, but of the points in one place one that T draws: the body's own may lie there undrawn, with another hold."""
+    first = first.copy(); u = np.unique(T)[::-1]; first[k[u]] = u; return first
+def hold(m, skin):
     na = len(m['shared_v']); v, b, w = (np.concatenate([m['shared_' + k], m['own_' + k]]) for k in 'vbw'); v = v.astype(float); w = w.astype(float); T = m['cloth_i']
-    first, k = weld(v); p = v[first]; used = np.unique(k[T]); W = shares(b, w, first)
+    first, k = weld(v); first = worn(first, k, T); p = v[first]; used = np.unique(k[T]); W = shares(b, w, first)
     edge = rings(k[T]); arms = [r for r in edge if abs(p[r].mean(0)[0]) > .1]; neck = [r for r in edge if abs(p[r].mean(0)[0]) < .1 and p[r].mean(0)[1] > 1.4]
     assert len(arms) == 2 and len(neck) == 1, [p[r].mean(0) for r in edge]
     pull = (1 - smst(*SOFT, cKDTree(p[np.concatenate(arms)]).query(p)[0])) * smst(*NECK, cKDTree(p[neck[0]]).query(p)[0])
     n = np.full(len(p), -1); n[used] = np.arange(len(used)); Y = W.copy(); Y[used] = even(p[used], n[k[T]], W[used], pull[used])
+    ride = smst(*TOP, p[:, 1]) * (1 - smst(*STRAP, cKDTree(p[np.concatenate(arms)]).query(p)[0])) * smst(*COLLAR, cKDTree(p[neck[0]]).query(p)[0]); ride = ride[used][:, None]
+    S = under(p[used], m['v0'].astype(float), m['skin_i'], shares(*skin, np.arange(len(skin[0])))); Y[used] = even(p[used], n[k[T]], Y[used] * (1 - ride) + S * ride, ride[:, 0], RIDE); pull[used] = np.maximum(pull[used], ride[:, 0])
     q, z = four(Y); B = q[k]; Z = z[k]; keep = (pull < 1e-4)[k]; B[keep] = b[keep]; Z[keep] = w[keep]; moved = np.abs(Y - W).sum(1) / 2
     assert not ((moved[k][:na] > 1e-4) & np.isin(np.arange(na), T)).any(), 'a point the shared body owns would change'
     return B[na:], Z[na:], (moved[used] > 1e-3).sum(), moved[used].max()
@@ -94,7 +113,7 @@ def step(m, count):
     hit = np.zeros(len(p), bool)
     for ids, _ in jobs: hit[ids] = True
     # the bare skin's own hold, evened along the same line (its shares jump there: dimples with the arm up)
-    bs, ws = m['skin_b'].copy(), m['skin_w'].copy(); sf, sw = weld(m['v0']); W = shares(bs, ws, sf); st = solid(sw[skin]); st = st[(d[0][w[sf][st]] < BAND * 2.2).all(1) & ~head[w[sf][st]].any(1)]; use = np.unique(st); n = np.full(len(sf), -1); n[use] = np.arange(len(use))
+    bs, ws = m['skin_b'].copy(), m['skin_w'].copy(); sf, sw = weld(m['v0']); sf = worn(sf, sw, skin); W = shares(bs, ws, sf); st = solid(sw[skin]); st = st[(d[0][w[sf][st]] < BAND * 2.2).all(1) & ~head[w[sf][st]].any(1)]; use = np.unique(st); n = np.full(len(sf), -1); n[use] = np.arange(len(use))
     pull = 1 - smst(BAND * .8, BAND * 2, d[0][w[sf]]); pull[abs(p[w[sf], 0]) < .12] = 0; e = np.sort(np.concatenate([n[st][:, x] for x in ([0, 1], [1, 2], [2, 0])]), 1); u, c = np.unique(e, axis=0, return_counts=True); pull[use[u[c == 1].ravel()]] = 0
     Y = W.copy(); Y[use] = even(p[w[sf[use]]], n[st], W[use], pull[use]); q, z = four(Y); new = (pull > 1e-4)[sw] & (n >= 0)[sw]; bs[new] = q[sw][new]; ws[new] = z[sw][new]
     # under the cloth round the neck the skin goes where the cloth over it goes
@@ -114,7 +133,7 @@ def step(m, count):
 if __name__ == '__main__':
     d = sys.argv[1]
     for c in sys.argv[2].split(','):
-        m, count = read(d, c); B, Z, points, most = hold(m); new, skin, far = step(m, count); at = {}
+        m, count = read(d, c); new, skin, far = step(m, count); B, Z, points, most = hold(m, skin); at = {}
         with open(f'{d}/{c}.new.bin', 'wb') as f:
             def put(k, a, t): a = np.ascontiguousarray(a, t); at[k] = [f.tell(), a.nbytes]; f.write(a.tobytes())
             put('own_b', B, '<i4'); put('own_w', Z, '<f4'); put('skin_b', skin[0], '<i4'); put('skin_w', skin[1], '<f4')
