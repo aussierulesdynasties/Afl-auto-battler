@@ -289,6 +289,15 @@ const GUIDE_TILT := deg_to_rad(42.0)
 const DROP_TILT := deg_to_rad(82.0)
 ## Seconds of clip before a mark's contact in which the ball runs into his hands.
 const CATCH_EASE := 0.12       # s of clip before a mark's contact that the ball runs into his hands
+## Nobody has been captured taking a handball yet. The man the turn take's is for takes it with that take's own
+## filmed hands (out for the ball, both on it, in to the chest), laid over his own run (_take_hands): over these
+## clip s they come up, and from here on he runs with it in both hands as they had it there.
+const TAKE_UP := Vector2(0.05, 0.35)
+const TAKE_HELD := 0.68
+## Clip s before that over which they slow to it; s he keeps it so; s the carry's own arms then take to have it.
+const TAKE_SLOWS := 0.12
+const TAKE_KEPT := 1.0
+const TAKE_EASE := 0.25
 ## The director's touch can come before the clip's contact (its estimate of the hold was long, or
 ## it gave no warning at all). The ball then stays on his palm or falls to his boot a moment
 ## longer while the clip hurries to the contact (launch_pending), never leaving from his hands:
@@ -394,6 +403,8 @@ var _off_boot := false
 ## Clip to its clip_moments.json entry, plus what _read_moments measures.
 var _moments := {}             # clip -> clip_moments.json entry, plus what _read_moments measures
 var _turn_ball := {}           # the TURN_BALL entry: his ball in his hand through that take
+var _take := {}                # the man taking its handball: {who, t: clip s, w: how much of his arms, kept: s held}
+var _arms: Array = []          # his collarbones and every bone out from them
 ## Per player: the kicks he has played, so his next one on the run is the next in RUN_KICKS.
 var _kicks: Array = []
 
@@ -457,6 +468,9 @@ func _init(p_director: MatchDirector, p_players: Array) -> void:
 				_legs = []
 				break
 			_legs.append(ids)
+		for b in range(skel0.get_bone_count()):
+			if skel0.get_bone_name(b).begins_with("clavicle") or skel0.get_bone_parent(b) in _arms:
+				_arms.append(b)
 
 
 ## Each take's run-in, frame by frame: how far apart the two men's hips are and which of the
@@ -668,6 +682,9 @@ func _add_look(p: Dictionary) -> void:
 func frame(dt: float) -> void:
 	_clock += dt
 	strike = {}
+	var with := int(_take.get("who", -1))
+	if with >= 0 and not ((_once[with] as Dictionary).is_empty() and (_in[with] as Dictionary).is_empty()):
+		_take = {}   # into a kick, a handball, a tackle
 	director.lying_spots.clear()
 	var ahead := director.tackle_ahead()
 	if not ahead.is_empty() and not _pairs.is_empty():
@@ -1203,6 +1220,7 @@ func step(i: int, p: Dictionary, holder: int, pos: Vector2, vel: Vector2, dt: fl
 		node.position += Vector3(miss.x, 0.0, miss.y)
 		_was[i] = here + miss
 	_plant(i, p, dt, not running)
+	_take_hands(i, p, holder, dt)
 	_look_at_ball(i, i == holder, dt)
 	_tell_token(i, p, running and is_loop(ap.current_animation))
 
@@ -1571,6 +1589,8 @@ func _snap(i: int, p: Dictionary, as_drawn := false) -> void:
 		_blend[i]["st"] = ap.current_animation_position
 		# Sprinting out of the run: the sprint stays laid over it while he eases out.
 		_blend[i]["fast"] = float(_fast[i]) if ap.current_animation == "jog" else 0.0
+		if taking(i):
+			_blend[i]["arms"] = rots
 
 
 ## Ease from the held pose into the one the clip just set. The hips keep the clip's place on
@@ -1614,6 +1634,8 @@ func _ease(i: int, p: Dictionary, dt: float) -> void:
 					rots[bone] = (rots[bone] as Quaternion).slerp(sa.rotation_track_interpolate(int(sprint_tr[bone]), st), fast)
 			if int(sprint_tr["hips"]) >= 0:
 				hips_from = hips_from.lerp(sa.position_track_interpolate(int(sprint_tr["hips"]), st) * skel.motion_scale, fast)
+	for k in _arms if b.has("arms") else []:
+		rots[k] = (b["arms"] as Array)[k]
 	for k in range(rots.size()):
 		if k != _pelvis:
 			skel.set_bone_pose_rotation(k, (rots[k] as Quaternion).slerp(skel.get_bone_pose_rotation(k), w))
@@ -1877,6 +1899,38 @@ func _yaw_of(b: Basis) -> float:
 ## The node yaw facing along `v` (0 faces +Z).
 func _yaw_vec(v: Vector2) -> float:
 	return atan2(v.x, v.y)
+
+
+## The hands of the man the turn take's handball is for (TAKE_UP). They meet the ball as it gets to him.
+func _take_hands(i: int, p: Dictionary, holder: int, dt: float) -> void:
+	var coming: bool = str(director.ball["mode"]) == "flight" and int(director.ball.get("hand_to", -1)) == i
+	if coming and not taking(i) and range(_once.size()).any(turning):
+		_take = {"who": i, "t": 0.0, "w": 0.0, "kept": 0.0}
+	if not taking(i):
+		return
+	var left := float(director.ball["dur"]) - float(director.ball["t"])
+	if coming and left > 0.0:
+		_take["t"] = float((_moments[TURN_CLIP] as Dictionary)["contact"]) - left
+	else:
+		_take["t"] = float(_take["t"]) + dt * MOVE_SPEED * clampf((TAKE_HELD - float(_take["t"])) / TAKE_SLOWS, 0.0, 1.0)
+		_take["kept"] = float(_take["kept"]) + dt
+		if holder != i and float(_take["kept"]) > TAKE_EASE:
+			_take["kept"] = maxf(float(_take["kept"]), TAKE_KEPT)   # it never became his
+	_take["w"] = smoothstep(TAKE_UP.x, TAKE_UP.y, float(_take["t"])) * (1.0 - smoothstep(TAKE_KEPT, TAKE_KEPT + TAKE_EASE, float(_take["kept"])))
+	if float(_take["kept"]) >= TAKE_KEPT + TAKE_EASE:
+		_take = {}
+		return
+	var skel: Skeleton3D = p["skel"]
+	var a := (p["anim"] as AnimationPlayer).get_animation(TURN_CLIP)
+	var tr := _bone_tracks(TURN_CLIP, a, skel)
+	for b in _arms:
+		if tr.has(b):
+			skel.set_bone_pose_rotation(b, skel.get_bone_pose_rotation(b).slerp(a.rotation_track_interpolate(int(tr[b]), maxf(float(_take["t"]), 0.0)), float(_take["w"])))
+
+
+## True while man `i` is taking the turn take's handball, or runs with it as he took it.
+func taking(i: int) -> bool:
+	return i >= 0 and int(_take.get("who", -1)) == i
 
 
 ## Moves man `i`'s look-at target toward the ball (at once when `dt` is 0). `own`: his head is his clip's, not
@@ -2397,6 +2451,10 @@ func ball_at(i: int) -> Vector3:
 	var o: Dictionary = _once[i]
 	if turning(i):
 		return (players[i]["node"] as Node3D).transform * (_turn_seat(players[i], float(o["t"]))[0] as Vector3)
+	if o.is_empty() and taking(i):
+		var palms := _palms(players[i])
+		var seat: Vector3 = _turn_seat(players[i], float(_take["t"]))[0]
+		return (players[i]["node"] as Node3D).transform * (((palms[0] as Vector3) + (palms[1] as Vector3)) * 0.5).lerp(seat, float(_take["w"]))
 	if o.is_empty() or not str(o.get("kind", "")) in ["kick", "handball"]:
 		return Vector3.INF
 	var p: Dictionary = players[i]
@@ -2544,6 +2602,11 @@ func ball_axis(i: int) -> Vector3:
 	var o: Dictionary = _once[i]
 	if turning(i):
 		return (players[i]["node"] as Node3D).transform.basis * (_turn_seat(players[i], float(o["t"]))[1] as Vector3)
+	if o.is_empty() and taking(i):
+		var hands := _palms(players[i])
+		var seat: Vector3 = _turn_seat(players[i], float(_take["t"]))[1]
+		var over := ((hands[1] as Vector3) - (hands[0] as Vector3)).normalized()
+		return (players[i]["node"] as Node3D).transform.basis * (over if over.dot(seat) >= 0.0 else -over).slerp(seat, float(_take["w"]))
 	if not o.is_empty() and _kick_ball.has(str(o["anim"])):
 		return ((players[i]["node"] as Node3D).transform.basis * (_film_kick(players[i], o)[1] as Vector3)).normalized()
 	if o.is_empty() or str(o.get("kind", "")) != "kick" or float(o["t"]) >= float(o["touch"]):
@@ -2587,6 +2650,13 @@ func caught() -> int:
 ## turn take "end", where the flight itself comes down: he runs onto that ball, and only what his hands
 ## are out by is made up (drawn all the way to hands still short of it, it darted the last 2 m).
 func catch_at() -> Dictionary:
+	var with := int(_take.get("who", -1))
+	var left := float(director.ball.get("dur", 0.0)) - float(director.ball.get("t", 0.0))
+	if with >= 0 and left <= CATCH_EASE:
+		var down: Vector2 = director.ball["to"]
+		return {"to": (players[with]["node"] as Node3D).transform * (_turn_seat(players[with], float(_take["t"]))[0] as Vector3),
+				"w": 1.0 - clampf(left / CATCH_EASE, 0.0, 1.0), "axis": ball_axis(with),
+				"end": Vector3(down.x, float(director.ball["h1"]), down.y)}
 	for i in range(_once.size()):
 		var o: Dictionary = _once[i]
 		if o.is_empty() or str(o.get("kind", "")) != "mark" or o.get("arrived", false):

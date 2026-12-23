@@ -482,6 +482,7 @@ func sync(dt: float) -> void:
 	else:
 		_gather_who = -1
 		var to := Vector3(bp.x, BALL_R if resting else maxf(BALL_R, h), bp.y)
+		var catch := {}
 		if mode == "carry":
 			to = _carried(bp)
 		else:
@@ -525,7 +526,7 @@ func sync(dt: float) -> void:
 				to += _let_go_off * (1.0 - w)
 				if w >= 1.0:
 					_launch_t = -1.0
-			var catch := anim.catch_at()
+			catch = anim.catch_at()
 			if not catch.is_empty():
 				# The last of its flight into the marking hands.
 				if catch.has("end"):
@@ -556,6 +557,10 @@ func sync(dt: float) -> void:
 				ball.rotation = Vector3.ZERO
 			else:
 				ball.quaternion = (Quaternion(_tumble.normalized(), _tumble.length() * dt) * ball.quaternion).normalized()
+			if catch.has("axis"):
+				var flown := ball.quaternion
+				_point_ball(catch["axis"])   # and round to how his hands will hold it
+				ball.quaternion = flown.slerp(ball.quaternion, float(catch["w"]))
 			_roll_yaw = 0.0
 			_roll = 0.0
 			_on_turf = false
@@ -720,7 +725,7 @@ func _gather(holder: int, was: Vector3, dt: float) -> void:
 		_gather_who = holder
 		_gather_from = was
 		# (The turn take's hands meet the ball where it comes down: nothing to make up.)
-		_gather_t = 0.0 if was.distance_to(ball.global_position) > 0.05 and not anim.turning(holder) else -1.0
+		_gather_t = 0.0 if was.distance_to(ball.global_position) > 0.05 and not anim.turning(holder) and not anim.taking(holder) else -1.0
 	if _gather_t < 0.0:
 		return
 	_gather_t += dt

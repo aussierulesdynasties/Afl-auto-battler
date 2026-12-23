@@ -8,6 +8,8 @@ extends SceneTree
 
 const Ran := preload("res://tests/functions_ran.gd")
 const DT := 1.0 / 60.0
+const BALL_WIDE := 0.09    # m: half the ball's width and length as drawn
+const BALL_LONG := 0.09 * 1.6
 
 var _checks := 0
 var _failures: Array[String] = []
@@ -304,6 +306,7 @@ func _test_the_teammate(way: float) -> void:
 	var paces := []
 	var behind := INF
 	var gone := 0
+	var held := []
 	for i in 3600:
 		if not st.step(DT):
 			continue
@@ -313,6 +316,7 @@ func _test_the_teammate(way: float) -> void:
 			paces.append(Vector2(at.x - last.x, at.z - last.z).length() / DT / st.d.TEMPO)
 			if str(st.d.ball["mode"]) != "flight" or int(st.d.ball["holder"]) == who:
 				behind = minf(behind, _off_spine(st, who)[1])
+			held.append(_in_hands(st, who))
 		last = at
 		if gone > 60:
 			break
@@ -323,7 +327,55 @@ func _test_the_teammate(way: float) -> void:
 	_check(not paces.is_empty() and paces.min() > 3.0, "He is running all the while (%.1f m/s at the slowest)" % (0.0 if paces.is_empty() else paces.min()))
 	_check(jolt < 1.0, "And never jolts (%.1f m/s from one picture to the next at most)" % jolt)
 	_check(behind > 0.05 and behind < 1.0, "The ball is in front of him from the moment it arrives (%.2f m at the least)" % behind)
+	if ResourceLoader.exists(load("res://scripts/ui/match/Oval3D.gd").TURN_GLB):
+		_takes_it(held)
 	st.oval.queue_free()
+
+
+## One picture of a man and the ball: [it is in the air, how far each palm is from its middle (the farther), how far
+## the nearest of his forearms and wrists is into it (0: clear; 1: at its middle), his hands from his hips].
+func _in_hands(st, who: int) -> Array:
+	var p: Dictionary = st.oval.players[who]
+	var skel: Skeleton3D = p["skel"]
+	var node: Transform3D = (p["node"] as Node3D).global_transform
+	var ball: Node3D = st.oval.ball
+	var hips: Vector3 = skel.global_transform * skel.get_bone_global_pose(skel.find_bone("pelvis")).origin
+	var palms: Array = st.oval.anim._palms(p)
+	var off := 0.0
+	var hands := []
+	for q in palms:
+		off = maxf(off, (node * (q as Vector3)).distance_to(ball.global_position))
+		hands.append(node * (q as Vector3) - hips)
+	var into := 0.0
+	for side in ["l", "r"]:
+		var elbow: Vector3 = skel.global_transform * skel.get_bone_global_pose(skel.find_bone("lowerarm_" + side)).origin
+		var wrist: Vector3 = skel.global_transform * skel.get_bone_global_pose(skel.find_bone("hand_" + side)).origin
+		for k in range(9):
+			var at := ball.global_transform.basis.orthonormalized().inverse() * (elbow.lerp(wrist, k / 8.0) - ball.global_position)
+			into = maxf(into, 1.0 - (at / Vector3(BALL_WIDE, BALL_WIDE, BALL_LONG)).length())
+	return [str(st.d.ball["mode"]) == "flight", off, into, hands]
+
+
+## He takes the handball with both hands (it went past his elbow to his stomach while his arms swung on, 2026-12-23):
+## they are out for it as it gets to him, on it from then on, and no forearm goes through it.
+func _takes_it(held: Array) -> void:
+	var b := held.find_custom(func(h): return not h[0])
+	_check(b > 5 and held.size() > b + 25, "It is in the air, then in his hands")
+	if b <= 5 or held.size() <= b + 25:
+		return
+	_check(held[b - 1][1] < 0.45, "Both hands are out for it as it gets to him (%.2f m from it)" % held[b - 1][1])
+	var off := 0.0
+	var into := 0.0
+	for i in range(b, held.size()):
+		off = maxf(off, held[i][1] if i > b + 1 else 0.0)
+		into = maxf(into, held[i][2])
+	_check(off < 0.18, "And on it from then on (%.2f m from its middle at the most)" % off)
+	_check(into < 0.05, "No forearm goes through it (%.2f of the way in at the most)" % into)
+	var whip := 0.0
+	for i in range(1, held.size()):
+		for k in range(2):
+			whip = maxf(whip, (held[i][3][k] as Vector3).distance_to(held[i - 1][3][k]))
+	_check(whip < 0.2, "His hands never jump (%.2f m from one picture to the next at most)" % whip)
 
 
 ## Running in from well off the take's own line (45 degrees), he comes round onto it: his hips never go the take's

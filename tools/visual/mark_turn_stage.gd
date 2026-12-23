@@ -29,9 +29,10 @@ const MATE_RUNS := Vector2(30.0, -10.0)
 const MATE_ON := 6.5
 const MATE_HOLDS := 4.0
 const MATE_MEETS := 1.5
-const MATE_SHORT := 0.25     # m short of it as it comes down: it is in front of him, not against his side
-## The clearing man follows his kick up to here and watches.
-const FOLLOW := Vector2(12.0, 6.0)
+const MATE_SHORT := 0.45     # m short of it as it comes down: at the end of his reach for it
+## The clearing man jogs on after his kick, this way, at this (m/s): still going when the film ends.
+const FOLLOW := Vector2(34.0, -2.0)
+const FOLLOW_ON := 3.4
 ## Once his handball is away the marker jogs on, getting going at this many m/s each second (the director's own).
 const RUN_OFF := 3.0
 ## Men who would run past him, close behind him or across a close camera: "side number" -> where each starts.
@@ -139,7 +140,8 @@ func step(dt: float) -> bool:
 	var him: Dictionary = d.tokens[ids[1]]
 	var taking: bool = str((him.get("move", {}) as Dictionary).get("name", "")) == d.TURN_MOVE
 	if _placed and int(d._beat.get("k", -1)) >= 1:
-		motion.set_goal(d.tokens[ids[0]], FOLLOW, 0.3)
+		motion.set_goal(d.tokens[ids[0]], FOLLOW, 1.0, true)
+		d.tokens[ids[0]]["cap"] = FOLLOW_ON
 	if _in_take and not taking:
 		_away += dt * d.TEMPO
 		motion.set_goal(him, (him["pos"] as Vector2) + (him["vel"] as Vector2).normalized() * 12.0, 0.3, true)
