@@ -50,21 +50,102 @@ class Star extends Control:
 			draw_polyline(points, ink, 1.2, true)
 
 
+## What the lines of one list agree on, so that they all say their words the same way: each
+## says how far down its ways it has to go to fit, and they all go as far as the one with the
+## least room.
+class Voice extends RefCounted:
+	## The way they all use has moved.
+	signal changed
+	## The way they all use.
+	var level := 0
+	## The first way that fits each line, by its instance id.
+	var _needs := {}
+
+	## `line` fits from its way `way` on.
+	func needs(line: Object, way: int) -> void:
+		if int(_needs.get(line.get_instance_id(), -1)) != way:
+			_needs[line.get_instance_id()] = way
+			_agree()
+
+	## `line` has left the list.
+	func gone(line: Object) -> void:
+		if _needs.erase(line.get_instance_id()):
+			_agree()
+
+	func _agree() -> void:
+		var most := 0
+		for way: int in _needs.values():
+			most = maxi(most, way)
+		if most != level:
+			level = most
+			changed.emit()
+
+
+## A line that takes the longest of its `choices` that fits, as the kit's own does
+## (UiKit.fit_line), along with the rest of its list: see Voice.
+class SameLine extends UiKit.FitLine:
+	## Its list's voice.
+	var voice: Voice:
+		set(v):
+			voice = v
+			voice.changed.connect(_choose)
+
+	func _notification(what: int) -> void:
+		if what == NOTIFICATION_PREDELETE and voice != null:
+			voice.gone(self)
+
+	func _choose() -> void:
+		if voice == null or choices.is_empty() or size.x <= 1.0:
+			super()
+			return
+		_full = get_theme_font_size("font_size") if _small == 0 else _full
+		var at := 0
+		while at < choices.size() - 1 and _wide(choices[at]) > size.x + 0.5:
+			at += 1
+		voice.needs(self, at)
+		var all := choices
+		choices = all.slice(clampi(voice.level, at, all.size() - 1))
+		super()
+		choices = all
+
+
+## UiKit.fit_line for a line of a list whose lines all say the same: `voice` is the list's.
+static func same_line(voice: Voice, choices: PackedStringArray, fs := UiKit.BODY, ink := UiKit.AUTO_COLOUR, bold := false) -> SameLine:
+	var l := SameLine.new()
+	l.voice = voice
+	l.choices = choices
+	l.text = choices[0]
+	l.tooltip_text = choices[0]
+	l.add_theme_font_override("font", UiKit.BOLD if bold else UiKit.FONT)
+	UiKit.set_font_size(l, fs)
+	l.add_theme_color_override("font_color", UiKit.TEXT if ink == UiKit.AUTO_COLOUR else ink)
+	l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	return l
+
+
 ## The words at a row's two ends, in the first of `ways` ([left, right], the fullest first)
 ## that fits its width: what gives way goes whole, nothing is cut and no type is set smaller.
-## The parts are "Lead" and "Side".
+## The left of a way may be a list of forms, the longest first: it takes the longest that fits
+## beside the right. With a `voice`, the rows of one list all speak in the same way. The parts
+## are "Lead" and "Side".
 class Ends extends Container:
 	## What it may say, the fullest first: [left, right].
 	var ways: Array = []
+	## Its list's voice, or null.
+	var voice: Voice
 	## The words at its left.
 	var lead: Label
 	## The words at its right.
 	var side: Label
 
-	func _init(the_ways: Array, lead_ink: Color, side_ink: Color, side_bold := false) -> void:
+	func _init(the_ways: Array, lead_ink: Color, side_ink: Color, side_bold := false, the_voice: Voice = null) -> void:
 		name = "Ends"
 		ways = the_ways
-		lead = UiKit.line(str(ways[0][0]), UiKit.BODY, lead_ink, true)
+		voice = the_voice
+		if voice != null:
+			voice.changed.connect(queue_sort)
+		lead = UiKit.line(str(_forms(ways[0])[0]), UiKit.BODY, lead_ink, true)
 		lead.name = "Lead"
 		side = UiKit.line(str(ways[0][1]), UiKit.SECONDARY, side_ink, side_bold)
 		side.name = "Side"
@@ -80,21 +161,40 @@ class Ends extends Container:
 		return Vector2(0, maxf(lead.get_combined_minimum_size().y, side.get_combined_minimum_size().y))
 
 	func _notification(what: int) -> void:
-		if what != NOTIFICATION_SORT_CHILDREN:
+		if what == NOTIFICATION_PREDELETE and voice != null:
+			voice.gone(self)
+		if what != NOTIFICATION_SORT_CHILDREN or size.x <= 1.0:
 			return
-		var way: Array = ways[-1]
-		for one in ways:
-			if _wide(lead, one[0]) + _beside(one[1]) <= size.x + 0.5:
-				way = one
-				break
-		if lead.text != str(way[0]):
-			lead.text = str(way[0])
+		var at := 0
+		while at < ways.size() - 1 and _left(ways[at]) == null:
+			at += 1
+		if voice != null:
+			voice.needs(self, at)
+			at = clampi(voice.level, at, ways.size() - 1)
+		var way: Array = ways[at]
+		var said: Variant = _left(way)
+		if said == null:
+			said = _forms(way)[-1]
+		if lead.text != str(said):
+			lead.text = str(said)
 		if side.text != str(way[1]):
 			side.text = str(way[1])
 		var taken := _beside(way[1])
 		fit_child_in_rect(lead, Rect2(0, 0, maxf(0.0, size.x - taken), size.y))
 		var w := _wide(side, way[1])
 		fit_child_in_rect(side, Rect2(size.x - w, 0, w, size.y))
+
+	## The forms a way has for the left, the longest first.
+	static func _forms(way: Array) -> Array:
+		return Array(way[0]) if way[0] is Array or way[0] is PackedStringArray else [way[0]]
+
+	## The longest form of a way's left that stands clear of its right, or null.
+	func _left(way: Array) -> Variant:
+		var room := size.x + 0.5 - _beside(str(way[1]))
+		for words in _forms(way):
+			if _wide(lead, str(words)) <= room:
+				return str(words)
+		return null
 
 	## How wide these words are in a label's type.
 	static func _wide(l: Label, words: String) -> float:
@@ -103,6 +203,110 @@ class Ends extends Container:
 	## The room the words at the right take, with the gap before them; none when there are none.
 	func _beside(words: String) -> float:
 		return 0.0 if words == "" else UiKit.GAP + _wide(side, words)
+
+
+## The last picks side by side: each cell the room its words need and an equal share of what is
+## left. Where they don't all fit, the longest is said shorter first (its last part is a
+## UiKit.FitLine); where even their shortest don't, the last cell, the oldest pick, is left out.
+class Latest extends Container:
+	func _init() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func _get_minimum_size() -> Vector2:
+		var tall := 0.0
+		for c in _cells():
+			tall = maxf(tall, c.get_combined_minimum_size().y)
+		return Vector2(0, tall)
+
+	func _notification(what: int) -> void:
+		if what != NOTIFICATION_SORT_CHILDREN or size.x <= 1.0:
+			return
+		var cells := _cells()
+		var wide: Array = []
+		var n := cells.size()
+		while n > 0 and wide.is_empty():
+			wide = _shares(cells.slice(0, n))
+			n -= 1
+		var x := 0.0
+		for i in cells.size():
+			var cell: Control = cells[i]
+			if cell.visible != (i < wide.size()):
+				cell.visible = i < wide.size()
+			if i < wide.size():
+				fit_child_in_rect(cell, Rect2(x, 0, wide[i], size.y))
+				x += float(wide[i]) + UiKit.GAP
+
+	func _cells() -> Array:
+		return get_children().filter(func(c): return c is Control and not c.is_queued_for_deletion())
+
+	## How wide each of these stands; none when they don't fit side by side at their shortest.
+	func _shares(cells: Array) -> Array:
+		var at: Array = cells.map(func(_c): return 0)
+		while true:
+			var need: Array = []
+			var spare := size.x - UiKit.GAP * (cells.size() - 1)
+			for i in cells.size():
+				need.append(_need(cells[i], at[i]))
+				spare -= float(need[i])
+			if spare >= 0.0 or cells.size() == 1:
+				return need.map(func(w): return maxf(1.0, float(w) + spare / cells.size()))
+			var long := -1
+			for i in cells.size():
+				if at[i] < _line(cells[i]).choices.size() - 1 and (long < 0 or float(need[i]) > float(need[long])):
+					long = i
+			if long < 0:
+				return []
+			at[long] += 1
+		return []
+
+	## The words of a cell, or null for one that is a single line of words.
+	static func _line(cell: Control) -> UiKit.FitLine:
+		return (cell.get_child(cell.get_child_count() - 1) as UiKit.FitLine) if cell.get_child_count() > 0 else null
+
+	## The room a cell needs to say its words in their `k`-th form.
+	static func _need(cell: Control, k: int) -> float:
+		var line := _line(cell)
+		if line == null:
+			return cell.get_combined_minimum_size().x
+		return cell.get_combined_minimum_size().x - line.get_combined_minimum_size().x + Ends._wide(line, line.choices[k])
+
+
+## The figures of a strip (figures) side by side: equal shares where the longest word fits one,
+## else each the room its words need; on two lines where they don't all fit one.
+class Figures extends Container:
+	## How many lines they stand on.
+	var _lines := 1
+
+	func _get_minimum_size() -> Vector2:
+		return Vector2(0, _tall() * _lines + UiKit.Space.CLOSE * (_lines - 1))
+
+	func _tall() -> float:
+		var tall := 0.0
+		for c in get_children():
+			tall = maxf(tall, (c as Control).get_combined_minimum_size().y)
+		return tall
+
+	func _notification(what: int) -> void:
+		if what != NOTIFICATION_SORT_CHILDREN or size.x <= 1.0 or get_child_count() == 0:
+			return
+		var gap := float(UiKit.Space.CLOSE)
+		var need: Array = get_children().map(func(c): return (c as Control).get_combined_minimum_size().x)
+		var spare: float = size.x - gap * (need.size() - 1) - float(need.reduce(func(sum, w): return sum + w, 0.0))
+		var lines := 1 if spare >= 0.0 or need.size() < 3 else 2
+		var across := ceili(need.size() / float(lines))
+		var share := (size.x - gap * (across - 1)) / across
+		var equal: bool = lines > 1 or float(need.max()) <= share
+		var tall := _tall()
+		var x := 0.0
+		for i in need.size():
+			if i % across == 0:
+				x = 0.0
+			var w := share if equal else float(need[i]) + spare / need.size()
+			fit_child_in_rect(get_child(i), Rect2(x, (tall + gap) * floori(i / float(across)), w, tall))
+			x += w + gap
+		if lines != _lines:
+			_lines = lines
+			update_minimum_size()
 
 
 ## A whole class's results in one test, as the crowd on a terrace: a block for every
@@ -118,8 +322,11 @@ class Crowd extends Control:
 	var steps := 1
 	## The least a column is wide, its gap included.
 	const COLUMN := 7.0
-	## The tallest a block is, its gap included.
-	const BLOCK := 7.0
+	## The fewest columns a class is stood in.
+	const COLUMNS_LEAST := 10
+	## The tallest a block is, its gap included: beside its width, and at all.
+	const SQUAT := 1.25
+	const BLOCK := 24.0
 
 	func _init(the_marks: Array, the_middle: float, the_steps: int, h: float) -> void:
 		name = "Crowd"
@@ -135,28 +342,38 @@ class Crowd extends Control:
 		if what == NOTIFICATION_RESIZED:
 			queue_redraw()
 
+	## Which of `columns` a result stands in.
+	static func _column(good: float, columns: int) -> int:
+		return clampi(roundi(good * (columns - 1)), 0, columns - 1)
+
+	## How many stand in the fullest of `columns`.
+	func _tallest(columns: int) -> int:
+		var stood := PackedInt32Array()
+		stood.resize(columns)
+		var most := 1
+		for m in marks:
+			var c := _column(float(m[0]), columns)
+			stood[c] += 1
+			most = maxi(most, stood[c])
+		return most
+
 	func _draw() -> void:
+		var ground := size.y - 1.0
+		# A column for every result there is room for, or as many fewer as it takes for the
+		# fullest to reach the top.
 		var columns := clampi(steps + 1, 2, maxi(2, floori(size.x / COLUMN)))
+		while columns > COLUMNS_LEAST and _tallest(columns) * size.x / columns * SQUAT < ground:
+			columns -= 1
 		var wide := size.x / columns
 		var stood := PackedInt32Array()
 		stood.resize(columns)
-		var at := PackedInt32Array()
-		for m in marks:
-			var c := clampi(roundi(float(m[0]) * (columns - 1)), 0, columns - 1)
-			at.append(c)
-			stood[c] += 1
-		var tallest := 1
-		for n in stood:
-			tallest = maxi(tallest, n)
-		var ground := size.y - 1.0
-		var step := minf(BLOCK, (ground - 1.0) / tallest)
+		var step := minf(minf(BLOCK, wide * SQUAT), (ground - 1.0) / _tallest(columns))
 		var gap := 1.0 if step >= 3.0 else 0.0
 		if middle >= 0.0:
 			var x := roundf(wide * (roundf(middle * (columns - 1)) + 0.5))
 			draw_rect(Rect2(x - 1.0, 0, 2.0, ground), Color(UiKit.TEXT, 0.35))
-		stood.fill(0)
 		for i in marks.size():
-			var c := at[i]
+			var c := _column(float(marks[i][0]), columns)
 			stood[c] += 1
 			draw_rect(Rect2(roundf(wide * c) + 0.5, ground - step * stood[c],
 					maxf(2.0, roundf(wide) - 1.0), step - gap), marks[i][1])
@@ -242,6 +459,82 @@ class Payment extends Control:
 				draw_string(UiKit.DISPLAY, Vector2(x + UiKit.Space.CLOSE, roundf((size.y + fs * 0.7) / 2.0)), words,
 						HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UiKit.readable_on(ink))
 			x += w
+
+
+## A fact held together: its spaces do not break, so a line of facts breaks only between them.
+static func bind(words: String) -> String:
+	return words.replace(" ", "\u00a0")
+
+
+## A sentence in two parts that breaks, where it needs two lines of `room`, between them: a part
+## one line has room for is held together (bind). `fs`: its type's size.
+static func halves(first: String, second: String, fs: int, room: float) -> String:
+	var said := PackedStringArray()
+	for part in [first, second]:
+		var w := UiKit.FONT.get_string_size(part, HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.px(fs)).x
+		said.append(bind(part) if w <= room else str(part))
+	return " ".join(said)
+
+
+## A line of facts with " · " between them that breaks, where it must, between two of them and
+## never inside one that a line has room for.
+static func facts(list: Array, fs := UiKit.BODY, ink := UiKit.AUTO_COLOUR) -> Label:
+	var l := UiKit.lbl(" · ".join(PackedStringArray(list)), fs, UiKit.TEXT if ink == UiKit.AUTO_COLOUR else ink)
+	l.resized.connect(func() -> void:
+		var said := PackedStringArray()
+		for fact in list:
+			var w := l.get_theme_font("font").get_string_size(str(fact), HORIZONTAL_ALIGNMENT_LEFT, -1, l.get_theme_font_size("font_size")).x
+			said.append(bind(str(fact)) if w <= l.size.x else str(fact))
+		var words := " · ".join(said)
+		if l.text != words:
+			l.text = words)
+	return l
+
+
+## Stands a stat's bar (UiParts.bar_row) beside its name where the kit has run it under: for a
+## column with the width for it and not the height. `name_w`: the names' room (px).
+static func lined(row: HBoxContainer, name_w: float) -> void:
+	var what := row.find_child("Name", true, false) as Label
+	var bar := row.find_child("Meter", true, false) as Control
+	var under := what.get_parent()
+	if under != row:
+		for part in [bar, what]:
+			under.remove_child(part)
+			row.add_child(part)
+			row.move_child(part, 0)
+		UiKit.drop(under)
+	what.size_flags_horizontal = Control.SIZE_FILL
+	what.custom_minimum_size.x = name_w
+	row.custom_minimum_size.y = 0.0
+
+
+## Has a search field say, while it is empty, the longest of `choices` it has room for.
+static func fit_search(field: LineEdit, choices: PackedStringArray) -> void:
+	var say := func() -> void:
+		var room := field.size.x - field.get_theme_stylebox("normal").get_minimum_size().x
+		for words in choices:
+			field.placeholder_text = words
+			if field.get_theme_font("font").get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1,
+					field.get_theme_font_size("font_size")).x <= room:
+				break
+	field.resized.connect(say)
+
+
+## UiParts.stat_strip whose figures share its width by what their words need (Figures), so no
+## word breaks while its neighbour has room to spare.
+static func figures(items: Array) -> PanelContainer:
+	var strip := UiParts.stat_strip(items)
+	var row := strip.get_child(0)
+	var cells := Figures.new()
+	cells.name = "Figures"
+	cells.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for stat in row.get_children():
+		row.remove_child(stat)
+		(stat.get_node("Caption") as Label).autowrap_mode = TextServer.AUTOWRAP_OFF
+		cells.add_child(stat)
+	UiKit.drop(row)
+	strip.add_child(cells)
+	return strip
 
 
 ## His position's ink.
@@ -345,6 +638,15 @@ static func cell(text: String, fs: int, colour: Color, bold: bool, w: int, right
 	if right:
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	return l
+
+
+## A quiet button on a surface in a club's colour: lifted from that surface, where the kit's own
+## face would sink into it.
+static func lift(b: Button, ground: Color) -> void:
+	for state in [["normal", 0.16], ["hover", 0.24], ["pressed", 0.10], ["hover_pressed", 0.10]]:
+		var face := b.get_theme_stylebox(state[0]).duplicate() as StyleBoxFlat
+		face.bg_color = ground.lerp(UiKit.TEXT, state[1])
+		b.add_theme_stylebox_override(state[0], face)
 
 
 ## Makes a button low enough for a table's row: less room over and under its word.

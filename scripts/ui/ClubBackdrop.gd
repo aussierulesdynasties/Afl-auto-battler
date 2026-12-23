@@ -43,7 +43,9 @@ const TRIM_W := 16.0
 ## How far after the title's last letter the trim stands at rest (px).
 const TRIM_AFTER := 36.0
 ## The least clear air between the trim and any words on the title bar (px).
-const TRIM_AIR := 6.0
+const TRIM_AIR := 14.0
+## How much less it takes at a time where the words on a bar leave no gap that wide.
+const TRIM_AIR_STEP := 3.0
 ## The drift's starting speed (px a second).
 const DRIFT_PX_PER_SEC := 8.0 # the slow drift after the slide: this fast at first, easing to a stop
 ## How long the drift takes to ease to a stop (s).
@@ -268,16 +270,23 @@ static func mind(bar: Control) -> void:
 		at = at.get_parent()
 
 
-## Stands the trim just after the title, or as soon past that as clears every other word
-## on the bar; where nothing clears (a title wider than two stripes) it stays after the title.
+## Stands the trim just after the title, or as soon past that as clears every other word on the
+## bar and the buttons with a face of their own; closer to them in a narrow window, and behind
+## such a button before behind a word. Where nothing clears (a title wider than two stripes) it
+## stays after the title.
 func _mind(bar: Control) -> void:
 	if _trim.a == 0.0 or not is_inside_tree():
 		return
 	var words: Array[Vector2] = []
+	var faces: Array[Vector2] = []
 	var title := Rect2()
 	for n in bar.find_children("*", "Control", true, false):
 		var c := n as Control
-		if not (c is Label or (c is Button and (c as Button).flat)) or not c.is_visible_in_tree():
+		if not (c is Label or c is Button) or not c.is_visible_in_tree():
+			continue
+		if c is Button and not (c as Button).flat:
+			var from := c.global_position.x - global_position.x
+			faces.append(Vector2(from, from + c.size.x))
 			continue
 		var said := str(c.get("text"))
 		var w := minf(c.size.x, c.get_theme_font("font").get_string_size(said,
@@ -293,21 +302,33 @@ func _mind(bar: Control) -> void:
 	# `edge` is where the trim's first line meets the top of the page at rest; over the
 	# title's height it leans from `edge - LEAN * bottom` to `edge - LEAN * top`.
 	var edge := title.end.x + TRIM_AFTER + LEAN * title.end.y
-	var pick := edge
-	for step in range(0, int(SW * 2.0), 4):
-		if _clear(edge + step, title, words):
-			pick = edge + step
-			break
-	_phase = -fposmod(pick + _rest, SW * 2.0)
+	faces.append_array(words)
+	var pick := _first_clear(edge, title, faces)
+	if pick < 0.0:
+		pick = _first_clear(edge, title, words)
+	_phase = -fposmod((pick if pick >= 0.0 else edge) + _rest, SW * 2.0)
 	_sync()
 
 
-## True when no trim runs behind `words` with the first line at `edge` along the top.
-func _clear(edge: float, title: Rect2, words: Array[Vector2]) -> bool:
-	for w in words:
+## The first place from `edge` on where the trim is clear of `spots` (left and right ends), with
+## as much air as they leave; -1 when it always runs behind one.
+func _first_clear(edge: float, title: Rect2, spots: Array[Vector2]) -> float:
+	var air := TRIM_AIR
+	while air > 0.0:
+		for step in range(0, int(SW * 2.0), 4):
+			if _clear(edge + step, title, spots, air):
+				return edge + step
+		air -= TRIM_AIR_STEP
+	return -1.0
+
+
+## True when no trim runs behind `spots`, or within `air` of one, with the first line at `edge`
+## along the top.
+func _clear(edge: float, title: Rect2, spots: Array[Vector2], air: float) -> bool:
+	for w in spots:
 		var x := fposmod(edge, SW * 2.0) - SW * 2.0
 		while x < size.x + SW:
-			if x - LEAN * title.position.y + TRIM_W + TRIM_AIR > w.x and x - LEAN * title.end.y - TRIM_AIR < w.y:
+			if x - LEAN * title.position.y + TRIM_W + air > w.x and x - LEAN * title.end.y - air < w.y:
 				return false
 			x += SW * 2.0
 	return true

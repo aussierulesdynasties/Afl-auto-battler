@@ -87,18 +87,25 @@ static func _pages(host: Control, overlay: Control, in_career: bool, wide: bool,
 				(row as Control).add_theme_constant_override("separation", UiKit.Space.TIGHT)
 	var seen := sound + screen
 	var half := ceili(seen.size() / 2.0)
-	# The career stands under its backup, or beside it when there is no earlier save to list there.
+	# The career stands under its backup, or beside it when there is no earlier save to list there. With no
+	# career open either, what to do when something is wrong stands there.
 	var kept := [UiKit.section("Your career saves"), saves[0]]
 	var beside := saves.slice(1)
+	var names := ["Playing and help", "Saves"]
 	if in_career:
+		names[1] = "Saves and career"
 		career.push_front(UiKit.section("Career"))
 		if beside.is_empty():
 			beside = career
 		else:
 			kept.append_array(career)
+	elif beside.is_empty():
+		names = ["Playing", "Saves and help"]
+		beside = help.slice(1)
+		help = help.slice(0, 1)
 	return [["sound", "Sound and screen", _columns(seen.slice(0, half), seen.slice(half), gap)],
-			["playing", "Playing and help", _columns(playing.slice(0, -1), [playing[-1]] + help, gap)],
-			["saves", "Saves and career" if in_career else "Saves", _columns(kept, beside, gap)]]
+			["playing", names[0], _columns(playing.slice(0, -1), [playing[-1]] + help, gap)],
+			["saves", names[1], _columns(kept, beside, gap)]]
 
 
 ## `rows` one under another.
@@ -510,7 +517,7 @@ const BACKUP_INFO := "Back up writes your career to a file you keep. Use it to m
 ## Backups and earlier saves (row 57): write the career to a file the coach keeps, load one back,
 ## or go back to one of the last few saves. Loading or restoring keeps the career it replaces as an
 ## earlier save, so each can be undone from the same list. The backup, then the earlier saves when
-## there are any.
+## there are any, and only then what is said of their list.
 static func _saves(overlay: Control, host: Control) -> Array:
 	var box := UiKit.vbox(UiKit.GAP)
 	box.name = "SettingsSaves"
@@ -548,10 +555,10 @@ static func _saves(overlay: Control, host: Control) -> Array:
 	# In two short paragraphs: what a backup is for, then what becomes of the career replaced.
 	var then := BACKUP_INFO.find("Loading")
 	box.add_child(_note(BACKUP_INFO.left(then).strip_edges()))
-	box.add_child(_note(BACKUP_INFO.substr(then)))
 	var earlier := GameState.saved_career_history()
 	if earlier.is_empty():
 		return [box]
+	box.add_child(_note(BACKUP_INFO.substr(then)))
 	var list := UiKit.vbox(UiKit.Space.CLOSE)
 	list.name = "EarlierSaves"
 	list.add_child(UiKit.section("Earlier saves"))

@@ -950,7 +950,7 @@ func _show_setup() -> void:
 	var title := bar.find_children("*", "Label", true, false)[0] as Label
 	title.name = "SetupTitle"
 	if _has_year_step():
-		_hang_year(title, _first_season())
+		_hang_year(bar, title, _first_season())
 	_head.add_child(bar)
 	# A plain box, not a column: each step opens its own page, so its first heading has no rule over it.
 	var form := BoxContainer.new()
@@ -993,8 +993,8 @@ func _show_setup() -> void:
 
 
 ## Hangs a start's first season in number plates after a page's title, and keeps them with its
-## words: at the left on a phone, the two together in the middle of a wide window.
-func _hang_year(title: Label, year: int) -> void:
+## words: at the left on a phone, the two together in the middle of a wide window's `bar`.
+func _hang_year(bar: Control, title: Label, year: int) -> void:
 	var plates := Parts.Tins.new(str(year), 26)
 	plates.name = "SetupYear"
 	plates.tooltip_text = "Starting in %d" % year
@@ -1004,13 +1004,21 @@ func _hang_year(title: Label, year: int) -> void:
 	room.content_margin_right = gap + plates.custom_minimum_size.x
 	title.add_theme_stylebox_override("normal", room)
 	title.add_child(plates)
+	# A centred title stands in the middle of its own room: as much again beside it, as the plates
+	# take, puts the title and the plates together in the middle of the window.
+	var beside := Control.new()
+	beside.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	beside.custom_minimum_size.x = room.content_margin_right - bar.get_theme_constant("separation")
+	bar.add_child(beside)
+	bar.move_child(beside, bar.get_child_count() - 2)
 	var place := func() -> void:
+		var wide := bar.size.x >= UiKit.TITLE_CENTRED
+		beside.visible = wide
 		var words := title.get_theme_font("font").get_string_size(title.text, HORIZONTAL_ALIGNMENT_LEFT, -1,
 				title.get_theme_font_size("font_size")).x
-		var from := (title.size.x - room.content_margin_right - words) / 2.0
-		if title.horizontal_alignment != HORIZONTAL_ALIGNMENT_CENTER:
-			from = 0.0
+		var from := (title.size.x - words) / 2.0 if wide else 0.0
 		plates.position = Vector2(roundf(from + words + gap), roundf((title.size.y - plates.size.y) / 2.0))
+	bar.resized.connect(place)
 	title.resized.connect(place)
 
 

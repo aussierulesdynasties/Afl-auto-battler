@@ -1244,9 +1244,15 @@ func _test_ladder(sz: Vector2i) -> void:
 	var want_pf: String = ladder.team_text(float(t["for"]) / float(games), "for")
 	_check(_text(Stats.figure(self, mine_row, true)) == want_pf,
 			"Points for is a game over games played, whole: %s (%s)" % [want_pf, tag])
-	var others := _text(Stats.others(self, mine_row, true))
-	_check(others.contains("inside 50s") and others.contains("goals"),
-			"...with the view's other two facts beside it (%s: %s)" % [tag, others])
+	# The view's other two facts stand in their own columns, each under its head, over a bar.
+	var others := []
+	for k in ["inside50", "goals"]:
+		var head_k: Button = Stats.team_head(self, k, s, true)
+		var fact: Control = Stats.fact(self, k, mine_row, true)
+		if head_k == null or fact == null or _text(fact) != ladder.team_text(float(t[k]) / float(games), k) \
+				or absf(head_k.get_global_rect().end.x - fact.get_global_rect().end.x) > 2.0:
+			others.append("%s: %s" % [k, _text(fact)])
+	_check(others.is_empty(), "...with the view's other two facts beside it, each under its own head (%s: %s)" % [tag, str(others)])
 	var figs := []
 	for c in _row_codes(s):
 		figs.append(float(_text(Stats.figure(self, Stats.club_row(self, c, s, true), true))))

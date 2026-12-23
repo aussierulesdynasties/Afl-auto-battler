@@ -56,20 +56,28 @@ var _rows: BoxContainer
 
 # A PC (UI batch 5, the director's board A, "four tests across"): the window,
 # not a phone column. The day's four tests side by side and the turned heads
-# in a row under them; a test's class in one-line rows, two columns, a page at
-# a time. Nothing scrolls.
+# in a row under them; a test's class in one-line rows, two columns where there is
+# room, a page at a time. Nothing scrolls.
 ## The day on a PC, roomiest first: the size of the best man's figure, how tall the crowd
-## under him is at the least, and the room between a test's parts. The first that ends above
-## the window's foot is used.
-const DAY_FITS := [[UiKit.HERO, 64.0, 14], [UiKit.HERO, 44.0, 8], [UiKit.RATING, 34.0, 6], [UiKit.RATING, 0.0, 3]]
+## under him is at the least, the room between a test's parts, and the size of what each test
+## tells you (0: only its own page says it). The first that ends above the window's foot is used.
+const DAY_FITS := [[UiKit.HERO, 64.0, 14, UiKit.BODY], [UiKit.HERO, 44.0, 8, UiKit.BODY],
+		[UiKit.HERO, 44.0, 8, UiKit.SECONDARY], [UiKit.RATING, 34.0, 6, UiKit.SECONDARY],
+		[UiKit.RATING, 0.0, 3, UiKit.SECONDARY], [UiKit.RATING, 0.0, 3, 0]]
 ## How a test's class is ordered, said at the foot of its page.
 const ORDER := {"sprint": "Fastest first", "trial": "Fastest first", "leap": "Highest first", "kick": "Best first"}
 ## The columns of a PC row: his place, his positions, his figure, where it stands.
 const PC_COLUMNS := [26, 66, 62, 104]
 ## The space between the PC's two columns.
 const PC_BETWEEN := 20
-## A PC column narrower than this leaves his positions to the row's tip.
+## A PC row at least this wide has a column for his positions beside how he plays; a narrower
+## one says how he plays in their ink.
 const PC_FULL_ROW := 540.0
+## The least a PC row is wide (both at the standard text): a page too narrow for two such
+## columns has one.
+const PC_LEAN_ROW := 440.0
+## What a man of one position is called when he is no special kind of it: his tag has said it.
+const PLAIN_KIND := {"DEF": "Defender", "MID": "Midfielder", "RUCK": "Ruck", "FWD": "Forward"}
 ## True when the PC layout shows.
 var _pc := false
 ## The size at the last fit.
@@ -331,7 +339,8 @@ func _crowd(key: String, tall: float, ends: bool) -> VBoxContainer:
 	var m := UiKit.fit_line(PackedStringArray(["The middle of the class: %s." % Combine.text(key, mid),
 			"The middle: %s." % Combine.text(key, mid)]), UiKit.FINE, UiKit.MUTED)
 	m.name = "CombineMiddle"
-	m.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	if tall > 0.0:   # centred as the crowd over it is; with no crowd it starts where the rest does
+		m.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	says.add_child(m)
 	if ends:
 		says.add_child(UiKit.line(Combine.text(key, float(rows[0]["result"])), UiKit.FINE, UiKit.TEXT, true))
@@ -362,11 +371,15 @@ func _name_row(p: Dictionary) -> HBoxContainer:
 	return h
 
 
-## His positions in their ink and what kind of player he is; once he's gone, where he went.
+## His positions in their ink and what kind of player he is, unless that only says his one
+## position again; once he's gone, where he went.
 func _kind_row(p: Dictionary) -> HBoxContainer:
 	var h := UiKit.hbox(UiKit.Space.CLOSE)
-	h.add_child(UiKit.line(Ratings.role_tag(p), UiKit.SECONDARY, Parts.role_ink(p), true))
-	h.add_child(UiKit.fit_line(PackedStringArray([_kind(p)]), UiKit.SECONDARY, UiKit.MUTED))
+	var tag := Ratings.role_tag(p)
+	h.add_child(UiKit.line(tag, UiKit.SECONDARY, Parts.role_ink(p), true))
+	var ways := _kind_ways(p)
+	if ways[0] != str(PLAIN_KIND.get(tag, "")):
+		h.add_child(UiKit.fit_line(ways, UiKit.SECONDARY, UiKit.MUTED))
 	return h
 
 
@@ -502,7 +515,8 @@ func _places(least: float) -> HBoxContainer:
 
 ## The name search.
 func _name_search(key: String, least: float) -> LineEdit:
-	var field := UiKit.search_field(_search(), "Search prospects...")
+	var field := UiKit.search_field(_search())
+	Parts.fit_search(field, PackedStringArray(["Search prospects...", "Search..."]))
 	field.name = "CombineSearch"
 	field.custom_minimum_size.y = least
 	field.text_changed.connect(func(text: String):
@@ -610,16 +624,18 @@ func _face(prefix: String, p: Dictionary, rank: String) -> UiParts.RowButton:
 	return b
 
 
-## How he plays; once he's gone, where he went.
-func _kind(p: Dictionary) -> String:
+## The ways to say how he plays, the fullest first; once he's gone, where he went. With no room
+## for either, a man still there is `short`.
+func _kind_ways(p: Dictionary, short := "") -> PackedStringArray:
 	var id := str(p.get("id", ""))
-	if draft.has(id):
-		var went := draft.drafted_by(id)
-		var pick := int(draft.pick_details(id).get("pick", 0))
-		if went == club:
-			return "Pick %d, on our list" % pick
-		return "Pick %d, %s" % [pick, GameDB.club_name(went)]
-	return PlayerProfile.player_type(p)
+	if not draft.has(id):
+		var kind := PlayerProfile.player_type(p)
+		return PackedStringArray([kind, kind.replace("midfielder", "mid"), short])
+	var pick := "Pick %d" % int(draft.pick_details(id).get("pick", 0))
+	var went := draft.drafted_by(id)
+	if went == club:
+		return PackedStringArray([pick + ", on our list", pick + ", ours", "ours"])
+	return PackedStringArray(["%s, %s" % [pick, GameDB.club_name(went)], "%s, %s" % [pick, GameDB.club_short(went)], pick])
 
 
 # ---------------------------------------------------------------------------
@@ -645,11 +661,14 @@ func _day_pc() -> void:
 	across.name = "CombineDay"
 	across.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_body.add_child(across)
+	var fit: Array = DAY_FITS[_day_fit]
+	var best := _best_words(int(fit[0]))
 	var said := []
 	for t in Combine.TESTS:
-		var panel := _test_pc(t, DAY_FITS[_day_fit])
-		said.append(panel.find_child("TestSays", true, false))
+		var panel := _test_pc(t, fit, best)
 		across.add_child(panel)
+		if int(fit[3]) > 0:
+			said.append(panel.find_child("TestSays", true, false))
 	for l: Label in said:
 		l.resized.connect(_level.bind(said))
 	var heads := Combine.all_rounders(_pool, draft.seed)
@@ -669,6 +688,23 @@ func _day_pc() -> void:
 	_body.add_child(_caveat())
 
 
+## What stands beside the best man's figure, set at `fs`: "Best in the class" where all four
+## cards have room for it, else "Best" on every one.
+func _best_words(fs: int) -> String:
+	var whole := "Best in the class"
+	var card := (size.x - 2.0 * UiKit.Space.COLUMN - 3.0 * UiKit.Space.PAD) / 4.0 - 2.0 * UiKit.Space.PAD - 2.0 * UiKit.Space.PAD
+	var words := UiKit.FONT.get_string_size(whole, HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.px(UiKit.SECONDARY)).x
+	for t in Combine.TESTS:
+		var rows: Array = _ranked[str(t[0])]
+		if rows.is_empty():
+			continue
+		var figure := UiKit.DISPLAY.get_string_size(Combine.text(str(t[0]), float(rows[0]["result"])),
+				HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.px(fs)).x
+		if figure + UiKit.GAP + words > card - UiKit.Space.CLOSE:
+			return "Best"
+	return whole
+
+
 ## Gives words that stand side by side the height of the longest, so what is under them is
 ## level.
 func _level(said: Array) -> void:
@@ -681,8 +717,9 @@ func _level(said: Array) -> void:
 
 
 ## One test on the day, on its own panel: its name, what it says about his football, the best
-## man and his figure, everybody's result, how clear he was, and the way to the rest.
-func _test_pc(t: Array, fit: Array) -> PanelContainer:
+## man, his figure and `best` beside it, everybody's result, how clear he was, and the way to
+## the rest.
+func _test_pc(t: Array, fit: Array, best: String) -> PanelContainer:
 	var key := str(t[0])
 	var rows: Array = _ranked[key]
 	var panel := UiKit.panel(UiKit.PANEL, UiKit.Space.PAD)
@@ -693,9 +730,10 @@ func _test_pc(t: Array, fit: Array) -> PanelContainer:
 	panel.add_child(v)
 	var head := UiKit.vbox(0)
 	head.add_child(_test_name(t, "TestName"))
-	var says := UiKit.lbl(str(t[4]), UiKit.SECONDARY, UiKit.MUTED)
-	says.name = "TestSays"
-	head.add_child(says)
+	if int(fit[3]) > 0:
+		var says := UiKit.lbl(str(t[4]), int(fit[3]), UiKit.MUTED)
+		says.name = "TestSays"
+		head.add_child(says)
 	v.add_child(head)
 	if rows.is_empty():
 		v.add_child(UiKit.lbl("Nobody tested.", UiKit.SECONDARY, UiKit.TEXT))
@@ -711,7 +749,7 @@ func _test_pc(t: Array, fit: Array) -> PanelContainer:
 		var f := UiKit.figure(Combine.text(key, float(rows[0]["result"])), int(fit[0]))
 		f.name = "Result"
 		big.add_child(f)
-		var said := UiKit.fit_line(PackedStringArray(["Best in the class", "Best"]), UiKit.SECONDARY, UiKit.MUTED)
+		var said := UiKit.line(best, UiKit.SECONDARY, UiKit.MUTED)
 		said.name = "Standing"
 		said.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		big.add_child(said)
@@ -784,8 +822,9 @@ func _test_board_pc(key: String) -> void:
 			_fill_pc_rows(key))
 
 
-## Fills the PC test page: as many rows as the room holds in two columns, a page at a time, with
-## the order, the range shown and the buttons that turn the page.
+## Fills the PC test page: as many rows as the room holds in two columns (one where they would
+## be too narrow), a page at a time, with the order, the range shown and the buttons that turn
+## the page.
 func _fill_pc_rows(key: String) -> void:
 	if not is_instance_valid(_room) or not is_instance_valid(_rows):
 		return
@@ -802,15 +841,19 @@ func _fill_pc_rows(key: String) -> void:
 		_rows.add_child(v)
 		_none_match(v)
 		return
+	_kinds = Parts.Voice.new()
+	_went = Parts.Voice.new()
 	var per := maxi(1, int(_room.size.y / Parts.row_h()))
-	var per_page := per * 2
+	var half := (_room.size.x - PC_BETWEEN) * 0.5
+	var columns := 2 if half >= PC_LEAN_ROW * UiKit.text_scale else 1
+	var full := (half if columns == 2 else _room.size.x) >= PC_FULL_ROW * UiKit.text_scale
+	var per_page := per * columns
 	var pages := ceili(float(total) / float(per_page))
 	var page := clampi(int(place.get("page", 0)), 0, pages - 1)
 	place["page"] = page
-	var full := (_room.size.x - PC_BETWEEN) * 0.5 >= PC_FULL_ROW * UiKit.text_scale
 	var first := page * per_page
 	var last := mini(total, first + per_page)
-	for c in 2:
+	for c in columns:
 		var col := UiKit.vbox(0)
 		col.name = "CombineColumn_%d" % c
 		col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -828,6 +871,11 @@ func _fill_pc_rows(key: String) -> void:
 		_pager.add_child(_page_button("CombinePrev", "Previous", key, page - 1))
 	if last < total:
 		_pager.add_child(_page_button("CombineNext", "Next %d" % mini(per_page, total - last), key, page + 1))
+
+
+## How a PC page's rows agree on how much they say of how a man plays, and of where one went.
+var _kinds: Parts.Voice
+var _went: Parts.Voice
 
 
 ## A button that turns to page `to`.
@@ -849,7 +897,8 @@ func _line_row(p: Dictionary, key: String, r: Dictionary, full: bool) -> Button:
 	var b: Button = made[0]
 	b.set_meta("prospect_id", id)
 	var tag := Ratings.role_tag(p)
-	b.tooltip_text = "%s, %s, %s" % [GameDB.player_display_name(p), tag, _kind(p)]
+	var ways := _kind_ways(p, "" if full else str(p.get("role", "")))
+	b.tooltip_text = "%s, %s, %s" % [GameDB.player_display_name(p), tag, ways[0]]
 	var h: HBoxContainer = made[1]
 	var no := Parts.cell("" if r.is_empty() else str(int(r["rank"])), UiKit.SECONDARY, UiKit.MUTED, true, PC_COLUMNS[0], true)
 	no.name = "Rank"
@@ -866,7 +915,7 @@ func _line_row(p: Dictionary, key: String, r: Dictionary, full: bool) -> Button:
 		who.add_child(Parts.Star.new())
 	if full:
 		h.add_child(Parts.cell(tag, UiKit.SECONDARY, Parts.role_ink(p), true, PC_COLUMNS[1]))
-	var kind := UiKit.fit_line(PackedStringArray([_kind(p)]), UiKit.SECONDARY, UiKit.MUTED if full else Parts.role_ink(p))
+	var kind := Parts.same_line(_went if draft.has(id) else _kinds, ways, UiKit.SECONDARY, UiKit.MUTED if full else Parts.role_ink(p))
 	kind.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	h.add_child(kind)
 	var standing := "Did not test"

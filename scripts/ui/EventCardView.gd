@@ -159,7 +159,9 @@ static func _advice(index: int, pitch: Array, from: int, narrow: bool) -> Contro
 		var at := said.find(": ")
 		if moves == null or said.left(at) != way:
 			way = said.left(at)
-			var row := UiKit.hbox(UiKit.Space.ROOM)
+			# At the largest text on a phone what a way moves stands under it, not beside.
+			var stacked := UiParts.one_column()
+			var row: BoxContainer = UiKit.vbox(UiKit.Space.SLIM) if stacked else UiKit.hbox(UiKit.Space.ROOM)
 			v.add_child(row)
 			var lead := UiKit.lbl(way, UiKit.SECONDARY, UiKit.TEXT)
 			lead.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
@@ -177,6 +179,9 @@ static func _advice(index: int, pitch: Array, from: int, narrow: bool) -> Contro
 			moves.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			row.add_child(moves)
 		var what := said.substr(at + 2)
+		# A figure stays with the word it is a figure of.
+		for sign in ["+", "-", "−"]:
+			what = what.replace(" " + sign, NameInk.NBSP + sign)
 		var up := what.contains("+")
 		var line := UiParts.stake("authority" if what.contains("Authority") else ("loyalty" if up else "loyalty-"),
 				what.left(1).to_upper() + what.substr(1), "", UiKit.stake_ink("Gain" if up else "Consequence"))
@@ -395,7 +400,8 @@ const TAP_H := 44.0
 class InfoMark extends Control:
 	func _init() -> void:
 		name = "InfoMark"
-		custom_minimum_size = Vector2.ONE * float(UiKit.px(16))
+		# Never taller than the heading it stands on, so it is clear of the line under that.
+		custom_minimum_size = Vector2.ONE * float(mini(UiKit.px(16), 18))
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 	func _draw() -> void:

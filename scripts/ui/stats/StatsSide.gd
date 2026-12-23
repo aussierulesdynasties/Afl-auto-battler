@@ -258,6 +258,28 @@ static func wide(text: String, fs: int) -> float:
 	return UiKit.BOLD.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.px(fs)).x
 
 
+## The least width that sets `text` whole on no more than two lines at a type size.
+static func two_lines(text: String, fs: int) -> float:
+	var all := text.split(" ", false)
+	var least := wide(text, fs)
+	for i in range(1, all.size()):
+		least = minf(least, maxf(wide(" ".join(all.slice(0, i)), fs), wide(" ".join(all.slice(i)), fs)))
+	return ceilf(least)
+
+
+## How tall `text` stands wrapped at `w` px, known before it is on show.
+static func wrapped_tall(text: String, w: float, fs: int, bold := false) -> float:
+	var font: Font = UiKit.BOLD if bold else UiKit.FONT
+	var one := font.get_height(UiKit.px(fs))
+	var lines := maxi(1, roundi(font.get_multiline_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, w, UiKit.px(fs)).y / one))
+	return lines * (ceilf(one) + UiKit.LINE_AIR) - UiKit.LINE_AIR
+
+
+## A figure's width in the painted cut.
+static func figure_wide(figure: String, fs: int) -> float:
+	return UiKit.DISPLAY.get_string_size(figure, HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.px(fs)).x
+
+
 ## Facts on as few lines as fit `room` px: a line ends between two of them, so no fact is
 ## split and no dot is left hanging.
 static func facts(bits: PackedStringArray, fs: int, room: float) -> String:

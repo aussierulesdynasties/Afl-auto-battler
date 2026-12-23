@@ -427,14 +427,14 @@ static func _honour(host: Control, award: String, r: Dictionary, figure: String,
 	var name := GameState.award_name(r) if id != "" else str(r.get("name", ""))
 	var left := room - StatsSide.EDGE - 2.0 * UiKit.Space.PAD - side - gap
 	# "intercept marks": two short lines under the number, no wider than they need.
-	var unit_w := _two_lines(unit, UiKit.SECONDARY) + UiKit.Space.TIGHT
-	var figure_w := maxf(unit_w, _figure_wide(figure, UiKit.HERO if lead else UiKit.RATING)) + gap
-	var under := figure != "" and ((lead and narrow) or _two_lines(name, UiKit.NAME) > left - figure_w)
+	var unit_w := StatsSide.two_lines(unit, UiKit.SECONDARY) + UiKit.Space.TIGHT
+	var figure_w := maxf(unit_w, StatsSide.figure_wide(figure, UiKit.HERO if lead else UiKit.RATING)) + gap
+	var under := figure != "" and ((lead and narrow) or StatsSide.two_lines(name, UiKit.NAME) > left - figure_w)
 	if figure != "" and not under:
 		left -= figure_w
 	var size := int(fs[1])
 	for smaller in [UiKit.TITLE, UiKit.SECTION_HEAD, UiKit.NAME]:
-		if _two_lines(name, size) > left:
+		if StatsSide.two_lines(name, size) > left:
 			size = mini(size, int(smaller))
 	words.add_child(UiKit.name_label(name, size, UiKit.TEXT, true))
 	var his := UiKit.hbox(UiKit.Space.CLOSE)
@@ -467,7 +467,7 @@ static func _honour(host: Control, award: String, r: Dictionary, figure: String,
 				u.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 				u.custom_minimum_size.x = unit_w
 			b.row.add_child(figs)
-		elif float(fs[3]) + StatsSide.wide(side_name.text, int(fs[2])) + _figure_wide(figure, UiKit.RATING) \
+		elif float(fs[3]) + StatsSide.wide(side_name.text, int(fs[2])) + StatsSide.figure_wide(figure, UiKit.RATING) \
 				+ StatsSide.wide(unit, UiKit.SECONDARY) + 3.0 * UiKit.Space.CLOSE <= left:
 			side_name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			his.add_child(figs)
@@ -485,20 +485,6 @@ static func _honour(host: Control, award: String, r: Dictionary, figure: String,
 	else:
 		b.pressed.connect(func(): open_player(host, id))
 	return b
-
-
-## The least width that sets `text` whole on no more than two lines at a type size.
-static func _two_lines(text: String, fs: int) -> float:
-	var all := text.split(" ", false)
-	var least := StatsSide.wide(text, fs)
-	for i in range(1, all.size()):
-		least = minf(least, maxf(StatsSide.wide(" ".join(all.slice(0, i)), fs), StatsSide.wide(" ".join(all.slice(i)), fs)))
-	return ceilf(least)
-
-
-## A figure's width in the painted cut.
-static func _figure_wide(figure: String, fs: int) -> float:
-	return UiKit.DISPLAY.get_string_size(figure, HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.px(fs)).x
 
 
 # ---------------------------------------------------------------------------
@@ -558,21 +544,87 @@ static func _aa(host: Control, team: Array, awarded: bool, min_games: int) -> Co
 		(side[str(spots[mini(n, spots.size() - 1)])] as Array).append(id)
 		list.append(p)
 		notes[id] = GameDB.club_short(str(r.get("club", "")))
+	var wide := bool(host.call("wide"))
 	var builder := TeamBuilder.new()
 	builder.name = "AATeam"
 	builder.field_only = true
 	builder.notes = notes
-	if "edges" in builder:
-		# Each man under his own club's colour: the side is drawn from the whole league.
-		var edges := {}
-		for r in team:
-			edges[str(r.get("id", ""))] = UiKit.club_ink(str(r.get("club", "")))
-		builder.set("edges", edges)
 	builder.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	builder.setup(side, bool(host.call("wide")), list, true)
+	builder.setup(side, wide, list, true)
 	builder.inspect.connect(func(id: String): open_player(host, id))
+	_own_colours(builder, team, wide)
+	fit_oval(builder, wide)
 	v.add_child(builder)
 	return v
+
+
+## The least height the All-Australian oval keeps its cards clear of each other at: a phone's,
+## and a wide screen's. It grows with the text, as the cards do.
+const OVAL_LEAST := [430, 300]
+
+
+## Each man of the All-Australian team on the oval under his own club's colour, its captains
+## marked, and his name a size larger on a wide screen: the side is the whole league's, and
+## TeamBuilder's cards are drawn for one club's.
+static func _own_colours(builder: TeamBuilder, team: Array, wide: bool) -> void:
+	var by := {}
+	for r in team:
+		by[str((r as Dictionary).get("id", ""))] = r
+	for card: Button in builder.find_children("*", "Button", true, false):
+		var id := str(card.get_meta("id", ""))
+		if not by.has(id):
+			continue
+		var r: Dictionary = by[id]
+		var club := str(r.get("club", ""))
+		for state in ["normal", "hover", "pressed", "hover_pressed", "focus"]:
+			var face := (card.get_theme_stylebox(state) as StyleBoxFlat).duplicate() as StyleBoxFlat
+			face.set_border_width_all(0)
+			face.border_width_top = 3
+			face.border_color = UiKit.club_ink(club)
+			card.add_theme_stylebox_override(state, face)
+		var fit := card.find_child("NameFit", true, false)
+		var said := card.find_child("Sub_*", true, false) as Label
+		if fit == null or said == null:
+			continue
+		var who := fit.get_child(0) as Label
+		who.text += " (c)" if bool(r.get("captain", false)) else " (vc)" if bool(r.get("vice", false)) else ""
+		said.add_theme_color_override("font_color", StatsSide.code_ink(club))
+		var fs := UiKit.BODY if wide else UiKit.FINE
+		if wide:
+			UiKit.set_font_size(who, UiKit.BODY)
+			UiKit.set_font_size(said, UiKit.SECONDARY)
+			card.custom_minimum_size.y = maxf(card.custom_minimum_size.y,
+					ceilf(UiKit.BOLD.get_height(UiKit.px(UiKit.BODY)) + UiKit.FONT.get_height(UiKit.px(UiKit.SECONDARY))) + UiKit.Space.CLOSE)
+		card.set_meta("name_w", ceilf(StatsSide.wide(who.text, fs)) + UiKit.Space.LOOSE)
+
+
+## Fits a side's oval to the page it is on (`wide`: a wide screen's cards).
+static func fit_oval(builder: TeamBuilder, wide: bool) -> void:
+	StatsSide.measured(builder, _fit_oval.bind(builder, float(UiKit.px(OVAL_LEAST[1 if wide else 0]))))
+
+
+## Takes what the page runs past its foot by off the oval, so the whole side shows without a
+## scroll. Where even `least` px does not fit (large text), the oval keeps its own height and
+## the page scrolls.
+static func _fit_oval(builder: Control, least: float) -> void:
+	var pitch := builder.find_child("Pitch", true, false) as Control
+	var page: Node = builder.get_parent()
+	while page != null and not page is ScrollContainer:
+		page = page.get_parent()
+	if pitch == null or page == null:
+		return
+	var full := pitch.custom_minimum_size.y
+	var sc := page as ScrollContainer
+	var fit := func() -> void:
+		if not is_instance_valid(pitch) or not is_instance_valid(sc):
+			return
+		var rest := (sc.get_child(0) as Control).get_combined_minimum_size().y - pitch.custom_minimum_size.y
+		var has := floorf(sc.size.y - rest)
+		pitch.custom_minimum_size.y = clampf(has, least, full) if has >= least else full
+	sc.get_v_scroll_bar().changed.connect(fit, CONNECT_DEFERRED)
+	builder.tree_exited.connect(func() -> void:
+		if is_instance_valid(sc) and sc.get_v_scroll_bar().changed.is_connected(fit):
+			sc.get_v_scroll_bar().changed.disconnect(fit))
 
 
 ## The All-Australian team as a list of names, line by line, when it cannot be

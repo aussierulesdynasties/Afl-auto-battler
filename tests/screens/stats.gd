@@ -86,7 +86,7 @@ static func head(t: SceneTree, key: String, under: Node = null, hidden := false)
 	return S.find(t, "Head_" + key, under, hidden)
 
 
-## A sort button: a column head on a PC, a word in the Sort by line on a phone
+## A sort button: a column head on a PC, a word on the Sort by sheet on a phone (open_sort)
 ## (ladder: "pos", "w", "pts", "club", "rating", "pf", "home", "away"; players:
 ## "disposals", "goals", "efficiency" ...).
 static func sort(t: SceneTree, key: String, under: Node = null, hidden := false) -> Control:
@@ -101,9 +101,28 @@ static func sort_by(t: SceneTree, key: String, under: Node = null) -> String:
 	return await S.tap(t, "Sort_" + key, under)
 
 
-## The phone's Sort by line.
+## The phone's Sort by button: what the ladder is sorted by, opening the sheet of its words.
 static func sort_line(t: SceneTree, under: Node = null, hidden := false) -> Control:
 	return S.find(t, "SortBy", under, hidden)
+
+
+## The phone's sheet of sorts and filters.
+static func sort_sheet(t: SceneTree, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "SortSheet", under, hidden)
+
+
+## Opens that sheet, where there is one to open: a PC sorts by its heads and filters over the
+## table. "" when the words can be tapped.
+static func open_sort(t: SceneTree, under: Node = null) -> String:
+	if sort_line(t, under) == null or sort_sheet(t, under) != null:
+		return ""
+	return await S.tap(t, "SortBy", under)
+
+
+static func close_sort(t: SceneTree, under: Node = null) -> String:
+	if sort_sheet(t, under) == null:
+		return ""
+	return await S.tap(t, "SortSheetClose", under)
 
 
 ## A filter: ladder "all", "top10", "near"; players' sheet "club", "games", "trait".
@@ -146,8 +165,14 @@ static func team_board(t: SceneTree, under: Node = null, hidden := false) -> Con
 	return S.find(t, "TeamBoard", under, hidden)
 
 
+## The team board's heads: each ranks the clubs by its fact.
 static func team_stat(t: SceneTree, under: Node = null, hidden := false) -> Control:
 	return S.find(t, "TeamStat", under, hidden)
+
+
+## One of those heads ("for", "inside50", "goals" ...).
+static func team_head(t: SceneTree, key: String, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "TeamStat_" + key, under, hidden)
 
 
 ## A club's row on the ladder (or the team board), by club code.
@@ -214,8 +239,9 @@ static func figure(t: SceneTree, row: Node, hidden := false) -> Control:
 	return S.find(t, "Figure", row, hidden)
 
 
-static func others(t: SceneTree, row: Node, hidden := false) -> Control:
-	return S.find(t, "Others", row, hidden)
+## A fact on a team-board row ("inside50", "goals" ...): its figure over its bar.
+static func fact(t: SceneTree, key: String, row: Node, hidden := false) -> Control:
+	return S.find(t, "Fact_" + key, row, hidden)
 
 
 static func bar(t: SceneTree, row: Node, hidden := false) -> Control:
@@ -271,7 +297,7 @@ static func stat_sheet(t: SceneTree, under: Node = null, hidden := false) -> Con
 	return S.find(t, "StatSheet", under, hidden)
 
 
-## A stat on the stat sheet ("rating", "clangers" ...).
+## A stat on the stat sheet ("rating", "clangers" ...), under its group's heading.
 static func stat(t: SceneTree, key: String, under: Node = null, hidden := false) -> Control:
 	return S.find(t, "Stat_" + key, under, hidden)
 
@@ -568,8 +594,18 @@ static func sir_doug_after_bye(t: SceneTree, under: Node = null, hidden := false
 
 # --- Coach (StatsCoach) ------------------------------------------------------
 
-static func coach_record_line(t: SceneTree, under: Node = null, hidden := false) -> Control:
-	return S.find(t, "CoachRecordLine", under, hidden)
+## Your record as the page shows it: what you won, lost and drew, then each figure under it
+## with its word: ["43-26-0", "3 Seasons", "1 Year in finals", "1 Premiership"].
+static func coach_record(t: SceneTree, under: Node = null, hidden := false) -> Array:
+	var board := S.find(t, "CoachRecord", under, hidden)
+	var out := []
+	var won := S.find(t, "CoachWonLost", board, hidden) as Label if board != null else null
+	if won != null:
+		out.append(won.text)
+	var strip := S.find(t, "CoachRecordStrip", board, hidden) if board != null else null
+	for value in strip.find_children("Value", "Label", true, false) if strip != null else []:
+		out.append("%s %s" % [(value as Label).text, (value.get_parent().get_node("Caption") as Label).text])
+	return out
 
 
 static func coach_record_empty(t: SceneTree, under: Node = null, hidden := false) -> Control:
