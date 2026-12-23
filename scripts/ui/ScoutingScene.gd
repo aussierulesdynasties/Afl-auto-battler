@@ -188,7 +188,7 @@ func _build() -> void:
 		_root.add_child(_scrolling(body))
 	_scroll.name = "ScoutScroll"
 	_fill_mine()
-	_rest.add_child(UiKit.section_row("The class", "by your recruiters' ranking"))
+	_rest.add_child(UiKit.section_row("The class", "by our recruiters' ranking"))
 	for p in _class:
 		if not ScoutingList.has(GameState, str(p["id"])):
 			_rest.add_child(_class_card(p))
@@ -202,7 +202,7 @@ func _part_switch() -> HBoxContainer:
 	_count = UiKit.hbox(UiKit.GAP)
 	_count.name = "ScoutCount"
 	h.add_child(_count)
-	h.add_child(UiKit.segmented("ScoutPart", [["list", "On your list"], ["class", "The class"]], _part,
+	h.add_child(UiKit.segmented("ScoutPart", [["list", "On our list"], ["class", "The class"]], _part,
 			func(key: String) -> void:
 		_part = key
 		_show_part()))
@@ -236,7 +236,7 @@ func _scrolling(what: Control) -> ScrollContainer:
 
 ## The list's use and its room, in one sentence.
 func _intro() -> Label:
-	var l := UiKit.lbl("Your scouts watch every player on this list each week, so their read of him narrows faster. Room for %d."
+	var l := UiKit.lbl("Our scouts watch every player on this list each week, so their read of him narrows faster. Room for %d."
 			% ScoutingList.LIMIT, UiKit.SECONDARY, UiKit.TEXT)
 	l.name = "ScoutIntro"
 	Parts.hold(l, ["Room for %d." % ScoutingList.LIMIT])
@@ -291,7 +291,7 @@ func _fill_mine() -> void:
 		_count.add_child(UiKit.line(told, UiKit.SECONDARY, UiKit.TEXT))
 		_count.add_child(_places(listed.size()))
 	else:
-		var head := UiKit.section_row("On your list", told, taken)
+		var head := UiKit.section_row("On our list", told, taken)
 		(head.get_child(head.get_child_count() - 1) as Container).add_child(_places(listed.size()))
 		_mine.add_child(head)
 	if _one_part():
@@ -725,7 +725,7 @@ func _suits(id: String) -> Label:
 ## line that turns the pages.
 func _class_table() -> void:
 	if not _one_part():
-		_rest.add_child(UiKit.section_row("The class", "by your recruiters' ranking"))
+		_rest.add_child(UiKit.section_row("The class", "by our recruiters' ranking"))
 	var table := UiKit.vbox(UiKit.Space.HAIR)
 	table.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_rest.add_child(table)
@@ -784,7 +784,7 @@ func _fill_table() -> void:
 	for p in rest.slice(first, last):
 		_rows.add_child(_class_line(p))
 	var info := UiKit.line("%d-%d of %d%s" % [first + 1, last, rest.size(),
-			", by your recruiters' ranking" if _one_part() else ""], UiKit.SECONDARY, UiKit.MUTED)
+			", by our recruiters' ranking" if _one_part() else ""], UiKit.SECONDARY, UiKit.MUTED)
 	info.name = "ClassPageInfo"
 	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	info.size_flags_vertical = Control.SIZE_SHRINK_CENTER

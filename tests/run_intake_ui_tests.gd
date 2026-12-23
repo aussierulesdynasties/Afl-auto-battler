@@ -1054,8 +1054,8 @@ func _test_draft_night_words() -> void:
 			and dn.from_words({"draft_team": "Swan Districts"}) == "from Swan Districts"
 			and dn.from_words({"draft_team": "Suns Academy"}) == "from the Suns Academy",
 			"A club by its place takes no \"the\"; a nickname or an academy does")
-	_check(dn.your_pick_line(14, 12) == "Your pick: 14, two away" and dn.your_pick_line(14, 13) == "Your pick: 14, next"
-			and dn.your_pick_line(14, 14) == "You're on the clock" and dn.your_pick_line(40, 12) == "Your pick: 40, 28 away",
+	_check(dn.your_pick_line(14, 12) == "Our pick: 14, two away" and dn.your_pick_line(14, 13) == "Our pick: 14, next"
+			and dn.your_pick_line(14, 14) == "We're on the clock" and dn.your_pick_line(40, 12) == "Our pick: 40, 28 away",
 			"Your next pick reads in words: %s" % dn.your_pick_line(14, 12))
 	_check(dn.clock_line(12, "FRE") == "Pick 12: Fremantle", "The club on the clock reads \"Pick 12: Fremantle\"")
 	_check(dn.recruiter_line(walter, "FRE") == "A key forward who kicks goals in bunches; key position players take time.",
@@ -1141,7 +1141,7 @@ func _test_draft_night_screen(size: Vector2i) -> void:
 	var mine_no: int = draft.pick_index + 1
 	_check(status != null and status.text == "Pick %d: Fremantle" % mine_no,
 			"The board has Fremantle on the clock in words (%s: %s)" % [tag, status.text if status else "-"])
-	_check(yours != null and yours.is_visible_in_tree() and _line_text(yours) == "You're on the clock",
+	_check(yours != null and yours.is_visible_in_tree() and _line_text(yours) == "We're on the clock",
 			"The board shows your pick (%s: %s)" % [tag, yours.text if yours else "-"])
 	# A rivals' trade struck on the night takes a row of the strip like a pick.
 	var recent: Array = DraftBoard.recent_pick_rows(self, ui, true) \
@@ -1317,7 +1317,7 @@ func _test_draft_night_screen(size: Vector2i) -> void:
 		await Tap.tap(board)
 		await _settle()
 		_check(not ui.call("replaying") and status.text == "Pick %d: Fremantle" % next_mine
-				and _line_text(yours) == "You're on the clock",
+				and _line_text(yours) == "We're on the clock",
 				"A tap on the board finishes the replay: you are on the clock again (%s: %s)" % [tag, status.text])
 		picks_tab = DraftBoard.side_tab(self, "picks", ui, true) if size.x >= 760 else DraftBoard.tab(self, "picks", ui, true)
 		_check(picks_tab != null and picks_tab.text == "Picks (%d)" % (draft.pick_history.size() + draft.passed_picks.size()),

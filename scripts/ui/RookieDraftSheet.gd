@@ -29,7 +29,7 @@ static func open(host: Control, on_done: Callable, pass_line := PASS_PRESEASON) 
 	overlay.name = NAME
 	var v: VBoxContainer = box["body"]
 	Parts.men_head(v, "Rookie Draft",
-			"Round %d, your pick. A player under 21 signs for two seasons, anyone older for one." % RookieList.round_now(GameState),
+			"Round %d, our pick. A player under 21 signs for two seasons, anyone older for one." % RookieList.round_now(GameState),
 			Parts.figures([["%d of %d" % [RookieList.cat_a_count(GameState.my_list), RookieList.cat_a_spots()], "on the rookie list"],
 			[Contracts.money(RookieList.wage(GameState.season_year)), "rookie wage a season"]]))
 	Parts.men_left(v, MidseasonDraft.pool(GameState), "Pick", "RookiePick_",
@@ -37,7 +37,7 @@ static func open(host: Control, on_done: Callable, pass_line := PASS_PRESEASON) 
 	var pass_btn := UiKit.btn("Pass", UiKit.NAME)
 	pass_btn.name = "RookiePass"
 	pass_btn.pressed.connect(_choose.bind(host, overlay, "", on_done, pass_line))
-	var said := UiKit.lbl("Pass and your Rookie Draft is over. %s" % pass_line, UiKit.BODY, UiKit.TEXT)
+	var said := UiKit.lbl("Pass and our Rookie Draft is over. %s" % pass_line, UiKit.BODY, UiKit.TEXT)
 	Parts.hold(said, [Parts.tail(pass_line)])
 	UiParts.foot(box["footer"], said, [pass_btn],
 			ScreenLayout.roomy(UiKit.view_width(host), UiKit.view_height(host)))

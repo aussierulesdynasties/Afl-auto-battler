@@ -1261,7 +1261,7 @@ func _show_first_offseason() -> void:
 	for side in ["left", "top", "right", "bottom"]:
 		room.add_theme_constant_override("margin_" + side, UiKit.Space.APART if big else (UiKit.Space.GUTTER if _pc else UiKit.Space.COLUMN))
 	halves.add_child(room)
-	var said := UiKit.vbox(UiKit.Space.LOOSE if big else UiKit.Space.ROOM)
+	var said := UiKit.vbox(UiKit.Space.WIDE if big else UiKit.Space.ROOM)
 	var open_l := UiKit.lbl("Trades and free agency are open" if agents else "The trade period is open", UiKit.RATING, UiKit.TEXT, true)
 	open_l.add_theme_font_override("font", UiKit.DISPLAY)
 	Parts.hold(open_l, ["are open", "is open"])
@@ -1290,6 +1290,13 @@ func _show_first_offseason() -> void:
 	var start := UiKit.btn("Start the %d season" % GameState.season_year if legacy else "Start the draft", UiKit.NAME, true)
 	start.name = "FirstOffseasonStart"
 	start.custom_minimum_size = Vector2(0, 48)
+	if big:
+		# The ways on stand as big as the words over them.
+		trades.least = 64.0 / UiKit.text_scale
+		UiKit.set_font_size(trades.find_child("Title", true, false), UiKit.NAME)
+		UiKit.set_font_size(until, UiKit.BODY)
+		UiKit.set_font_size(start, UiKit.HEADING)
+		start.custom_minimum_size.y = 56.0
 	start.pressed.connect(_end_first_offseason)
 	UiKit.feel(start, "main")
 	# A phone on its side has the two ways on beside each other.
@@ -1302,7 +1309,7 @@ func _show_first_offseason() -> void:
 		page.custom_minimum_size.x = minf(FIRST_W, _usable_size().x - 2.0 * UiKit.Space.COLUMN)
 		page.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		page.add_child(halves)
-		var col := UiKit.vbox(UiKit.Space.BROAD if _pc else UiKit.Space.LOOSE)
+		var col := UiKit.vbox(UiKit.Space.APART if big else (UiKit.Space.BROAD if _pc else UiKit.Space.LOOSE))
 		room.add_child(col)
 		var scroll := UiKit.scroll(said)
 		col.add_child(scroll)
@@ -1326,8 +1333,8 @@ func _show_first_offseason() -> void:
 
 ## The sizes of the first off-season's heading and of the points under it, the biggest first. A
 ## PC takes the first that leaves room for the ways on (_fit_first); a phone has the last.
-const FIRST_SIZES := [[UiKit.HERO, UiKit.HEADING], [UiKit.HERO, UiKit.NAME], [UiKit.RATING, UiKit.HEADING],
-	[UiKit.RATING, UiKit.NAME], [UiKit.RATING, UiKit.BODY]]
+const FIRST_SIZES := [[UiKit.HERO, UiKit.SHEET_TITLE], [UiKit.HERO, UiKit.HEADING], [UiKit.HERO, UiKit.NAME],
+	[UiKit.RATING, UiKit.HEADING], [UiKit.RATING, UiKit.NAME], [UiKit.RATING, UiKit.BODY]]
 
 
 ## Gives the first off-season's words their biggest sizes that fit over the ways on (`acts`), and
@@ -1376,7 +1383,7 @@ static func _first_tall(said: VBoxContainer, sizes: Array, wide: float) -> float
 ## they are tall over them.
 const FIRST_TALL := 640.0
 const FIRST_W := 1280.0
-const FIRST_STAGE := 0.62
+const FIRST_STAGE := 0.72
 const FIRST_STAGE_LOW := 0.44
 const FIRST_LEAST := 168.0
 
@@ -2108,7 +2115,7 @@ func _compact_header() -> Control:
 
 
 ## The live board (P-15), on a tint of the colour of the club on the clock: its guernsey,
-## "Pick 12: Fremantle" in its ink, the round, your next pick ("Your pick: 14, two away")
+## "Pick 12: Fremantle" in its ink, the round, our next pick ("Our pick: 14, two away")
 ## and what is left; then the run of coming picks, ours lit (beside the words on a PC, under
 ## them on a phone, over the last ones made). A tap opens the pick log (and finishes a
 ## replay).
@@ -3950,7 +3957,7 @@ func _show_bid() -> void:
 	var at := Parts.bind("at pick %d" % pick)
 	for one in [["BidMatch", "Match", true, [["contract", "He is ours, %s" % at, ""]], lost],
 			["BidLetGo", "Let him go", false, [["pick", "We keep our %s" % picks if not pays.is_empty() else "Our picks stay as they are", ""]],
-				[["leaves", "%s takes him %s" % [bidder, at], ""]]]]:
+				[["leaves", "%s take him %s" % [bidder, at], ""]]]]:
 		var answer := UiParts.answer_button(str(one[1]))
 		answer.name = str(one[0])
 		answer.pressed.connect(_answer_bid.bind(bool(one[2])))
@@ -5835,8 +5842,8 @@ func _refresh_status() -> void:
 	_refresh_why()
 
 
-## Why you can't pass yet, short enough for one line over the buttons: "33 on your list after
-## 4 retire. You need 37, so you can't pass." The figures are Draft.pass_block_reason's; its
+## Why we can't pass yet, short enough for one line over the buttons: "33 on our list after
+## 4 retire. We need 37, so we can't pass." The figures are Draft.pass_block_reason's; its
 ## other reason ("Answer the bid first.") stands as it is.
 func _no_pass_words(reason: String) -> String:
 	if _draft.bid_waiting():
@@ -5844,8 +5851,8 @@ func _no_pass_words(reason: String) -> String:
 	var gone := int(_draft.leaving.get(_club, 0))
 	var have := int(_draft.existing_sizes.get(_club, 0)) + _draft.count_for(_club) - gone
 	var after := "" if gone <= 0 else (" after %d retire" % gone if gone > 1 else " after 1 retires")
-	return ("%d listed%s. You need %d to pass." if _pc_small or UiParts.one_column()
-			else "%d on your list%s. You need %d, so you can't pass.") % [have, after, Contracts.min_list()]
+	return ("%d listed%s. We need %d to pass." if _pc_small or UiParts.one_column()
+			else "%d on our list%s. We need %d, so we can't pass.") % [have, after, Contracts.min_list()]
 
 
 ## What the finished draft leaves, over the button that ends it. The rules let a full list
@@ -5929,7 +5936,7 @@ func _refresh_live(settle := false) -> void:
 		_recent_box.visible = _recent_wanted()
 
 
-## "Your pick: 14, two away", or why there is none.
+## "Our pick: 14, two away", or why there is none.
 func _your_pick_words(clock_pick: int, done: bool) -> String:
 	if done:
 		return ""
