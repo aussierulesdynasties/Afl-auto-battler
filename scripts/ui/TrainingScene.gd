@@ -470,9 +470,9 @@ func _pc_list(compact: bool) -> Control:
 	slot.name = "GroupSlot"
 	slot.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	slot.alignment = BoxContainer.ALIGNMENT_END
-	var hint := UiKit.lbl(_group_hint(), UiKit.SECONDARY, _soft())
+	var hint := UiKit.fit_line(_group_hint(), UiKit.SECONDARY, _soft())
 	hint.name = "GroupHint"
-	hint.autowrap_mode = TextServer.AUTOWRAP_OFF
+	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	hint.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	slot.add_child(hint)
 	if compact:
@@ -543,7 +543,7 @@ func _pc_fill(grid: GridContainer) -> void:
 		n += 1
 	if _pc_band_lines(groups, n) > _pc_fit_rows:
 		# It scrolls whatever it does: the names' room comes first then.
-		n = 3 if _pc_compact else 4
+		n = 3 if _pc_compact or UiKit.text_scale > 1.2 else 4
 	# Five and six across, and beside a player's page, the names need the gaps' room more
 	# than the gaps do.
 	var air: int = UiKit.Space.LOOSE if n < 5 and not _pc_compact else UiKit.GAP
@@ -706,10 +706,11 @@ func _pc_player(page: bool) -> Control:
 	var says := UiKit.hbox(UiKit.Space.PAD)
 	words.add_child(says)
 	says.add_child(UiKit.line("%s  ·  %s" % [Ratings.role_tag(p), duty if duty != "" else "Not yet played"], UiKit.SECONDARY, UiKit.MUTED))
-	var state := UiKit.ellipsis(GameState.development_state(p) + ("  ·  up from %d last game" % int(rise[0]) if rise.size() > 0 else ""), UiKit.SECONDARY,
-			UiKit.GOOD if rise.size() > 0 else UiKit.TEXT, true)
+	var grows := PackedStringArray([GameState.development_state(p)])
+	if rise.size() > 0:
+		grows.insert(0, "%s  ·  up from %d last game" % [grows[0], int(rise[0])])
+	var state := UiKit.fit_line(grows, UiKit.SECONDARY, UiKit.GOOD if rise.size() > 0 else UiKit.TEXT, true)
 	state.name = "DevState"
-	state.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	says.add_child(state)
 	head.add_child(UiParts.rating_plates(int(Rating.ovr(p)), int(p.get("potential", Rating.ovr(p))), rise.size() > 0))
 	var stats := _advanced and page
@@ -1184,7 +1185,7 @@ func _list_panel() -> Control:
 		_query = text
 		_refresh_rows())
 	v.add_child(search)
-	var hint := UiKit.lbl(_group_hint(), UiKit.SECONDARY, _soft())
+	var hint := UiKit.lbl(_group_hint()[0], UiKit.SECONDARY, _soft())
 	hint.name = "GroupHint"
 	v.add_child(hint)
 	var rows := UiKit.vbox(UiKit.GAP)
@@ -1208,10 +1209,11 @@ func _set_role(role: String) -> void:
 
 
 ## How a group is started, or added to once there is one.
-func _group_hint() -> String:
+func _group_hint() -> PackedStringArray:
 	if not _bulk_selected.is_empty():
-		return "Tap a player to add him or take him out."
-	return "%s and hold a player to pick several." % ("Press" if _pc_mode() != "" else "Touch")
+		return PackedStringArray(["Tap a player to add him or take him out.", "Tap to add him or take him out."])
+	return PackedStringArray(["%s and hold a player to pick several." % ("Press" if _pc_mode() != "" else "Touch"),
+			"Hold a player to pick several.", "Hold to pick several."])
 
 
 ## The picked players' page, beside the list on a PC where the one player's stands: how many

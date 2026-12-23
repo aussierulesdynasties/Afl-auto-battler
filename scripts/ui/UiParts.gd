@@ -10,6 +10,8 @@ extends RefCounted
 const Dusk := preload("res://scripts/ui/DuskGround.gd")
 ## The most its painted board is wide.
 const NOTHING_BOARD := 380.0
+## The page width under which `nothing_yet` stands its picture in the middle: a phone's.
+const NOTHING_NARROW := 600.0
 
 
 ## A row that is one big button. A Button does not measure what is put in it, so
@@ -920,17 +922,23 @@ static func meaning(v: Container, word: String, kind: String, lines: Array, ink 
 
 
 ## A page with nothing on it yet, `tall` high: the ground at dusk, what the page waits for on its painted
-## board (`sign`, two to four words), and on the turf what will stand here and when (`says`). Only where the
-## message is all the page holds: one empty part of a page says it in a line.
-static func nothing_yet(sign: String, says: String, tall: float, node_name := "NothingYet") -> VBoxContainer:
+## board (`says_on_it`, two to four words), and on the turf what will stand here and when (`says`). Only where the
+## message is all the page holds: one empty part of a page says it in a line. On a phone the picture is a little
+## taller than it is broad and stands in the middle of the page: the whole height would be mostly sky.
+static func nothing_yet(says_on_it: String, says: String, tall: float, node_name := "NothingYet") -> VBoxContainer:
 	var v := UiKit.vbox(UiKit.Space.LOOSE)
 	v.name = node_name
+	v.alignment = BoxContainer.ALIGNMENT_CENTER
 	v.custom_minimum_size.y = tall
 	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var ground: Control = Dusk.hang(150.0, UiKit.team_button(), sign).inside(NOTHING_BOARD)
+	var ground: Control = Dusk.hang(150.0, UiKit.team_button(), says_on_it).inside(NOTHING_BOARD)
 	ground.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	v.add_child(ground)
+	v.resized.connect(func():
+		var narrow := v.size.x < NOTHING_NARROW
+		ground.size_flags_vertical = Control.SIZE_SHRINK_CENTER if narrow else Control.SIZE_EXPAND_FILL
+		ground.custom_minimum_size.y = maxf(150.0, minf(v.size.x * 1.2, v.size.y - 100.0 * UiKit.text_scale)) if narrow else 150.0)
 	var pad := MarginContainer.new()
 	pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	pad.add_theme_constant_override("margin_left", UiKit.Space.GUTTER)

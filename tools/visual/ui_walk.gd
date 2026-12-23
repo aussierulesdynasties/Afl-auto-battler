@@ -239,7 +239,7 @@ func _look(tag: String) -> void:
 	var at := "%dx%d %s" % [W, H, tag]
 	var s: Node = scene if scene != null else root
 	var w := root.get_visible_rect().size.x
-	var over := 0; var tight := 0; var cut := 0; var small := 0; var lap := 0
+	var over := 0; var tight := 0; var cut := 0; var small := 0; var lap := 0; var nest := 0
 	for c in s.find_children("*", "Control", true, false):
 		var k := c as Control
 		if not k.is_visible_in_tree() or k.size.x <= 0 or k is ScrollBar or _slides(k):
@@ -255,6 +255,14 @@ func _look(tag: String) -> void:
 		if w < 700 and k is Button and not (k as Button).disabled and k.mouse_filter != Control.MOUSE_FILTER_IGNORE and k.size.y < 43.5:
 			small += 1
 			if small <= 4: print("SMALL %s: %s %.0fx%.0f '%s'" % [at, k.name, k.size.x, k.size.y, _said(k)])
+		# A button inside another button: a finger's tap presses both.
+		if k is BaseButton and k.mouse_filter != Control.MOUSE_FILTER_IGNORE:
+			var out := k.get_parent()
+			while out != null and not (out is BaseButton and (out as Control).mouse_filter != Control.MOUSE_FILTER_IGNORE):
+				out = out.get_parent()
+			if out != null:
+				nest += 1
+				if nest <= 4: print("NEST %s: %s '%s' stands inside the button %s '%s'" % [at, k.name, _said(k), out.name, _first(out)])
 		var l := k as Label
 		if l != null and l.text != "" and l.autowrap_mode == TextServer.AUTOWRAP_OFF:
 			var need := l.get_theme_font("font").get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, l.get_theme_font_size("font_size")).x
@@ -280,7 +288,7 @@ func _look(tag: String) -> void:
 		if up != null and (up is Container or up is Button) and not up is ScrollContainer and not up.clip_contents and not k.top_level and k.position.y + k.size.y > up.size.y + 1.5:
 			lap += 1
 			if lap <= 5: print("LAP %s: %s in %s ends at %.0f of %.0f '%s'" % [at, k.name, up.name, k.position.y + k.size.y, up.size.y, _first(k)])
-	faults += over + tight + cut + lap
+	faults += over + tight + cut + lap + nest
 	_below(s)
 	if lint != null: lint.look(self, W, H, tag)
 	print("LOOKED %s: over %d edge %d cut %d small %d lap %d" % [at, over, tight, cut, small, lap])

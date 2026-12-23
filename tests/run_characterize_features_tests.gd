@@ -537,7 +537,7 @@ func _club_page_side(code: String) -> Array:
 
 
 # F-053: the page heads the match-day 23 (18 on the ground and Ratings.bench()
-# on the bench) "Best 23" / "Your best 23", as every other screen names that
+# on the bench) "Best 23" / "Our best 23", as every other screen names that
 # side (it said Best 22): the heading's number is the number of names listed.
 func _test_f053_club_page_heads_best_23() -> void:
 	_new_season()
@@ -547,7 +547,7 @@ func _test_f053_club_page_heads_best_23() -> void:
 	_check(str(theirs[0]) == "Best 23" and int(theirs[1]) == want,
 			"F-053: a rival's page heads %d names \"%s\"" % [int(theirs[1]), str(theirs[0])])
 	var ours: Array = await _club_page_side("GEE")
-	_check(str(ours[0]) == "Your best 23" and int(ours[1]) == want,
+	_check(str(ours[0]) == "Our best 23" and int(ours[1]) == want,
 			"F-053: your page heads %d names \"%s\"" % [int(ours[1]), str(ours[0])])
 
 

@@ -237,6 +237,7 @@ static func _deal(walk: SceneTree, club: String, mine: String, theirs: String) -
 			else:
 				ids.append(str(list[int(bit)]["id"]))
 		s.set(str(side[2]), ids)
+	s._to_top = ["trade", "trade_desk"]
 	s._build()
 	await _wait(walk, 8)
 
@@ -271,6 +272,7 @@ static func _answer(walk: SceneTree, club: String, want: String) -> void:
 					print("ANSWER %s %s: ours %d theirs %d code %s" % [club, want, m, t, code])
 					s._mine = mine
 					s._theirs = get_ids
+					s._to_top = ["trade", "trade_desk"]
 					s._build()
 					await _wait(walk, 8)
 					return
@@ -356,6 +358,7 @@ static func _money(walk: SceneTree, extras: Array) -> void:
 				rng.seed = hash(["board_pitch", gs.career_seed, int(gs.season_year) + 1, str(gs.my_club)])
 				var roll := rng.randi_range(1, 100)
 				gs.board["confidence"] = clampi(roll, 62, 100) if str(extra) == "yes" else clampi(roll - 1, 1, 62)
+				(gs.board_pitch.get("asked", {}) as Dictionary).erase(str(gs.my_club))
 				gs.pitch_board()
 			"up":
 				for job in gs.club_staff(gs.my_club):
@@ -430,6 +433,9 @@ static func _board(walk: SceneTree, extras: Array) -> void:
 					gs.release_staff(str(gs.club_staff(gs.my_club)[job]["cid"]))
 			"watch":
 				for i in [3, 40, 90]:
+					gs.set_coach_watched(str(gs.coach_board("all")[i]["cid"]), true)
+			"more":
+				for i in [12, 25, 70]:
 					gs.set_coach_watched(str(gs.coach_board("all")[i]["cid"]), true)
 	var ways := {"sign": 0, "approach": 0, "room": 0}
 	for c in gs.coach_board("all"):

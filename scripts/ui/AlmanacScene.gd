@@ -629,7 +629,9 @@ class Fold extends Control:
 func _waiting(room: float, wide: bool) -> Control:
 	var club := GameState.my_club
 	var high := UiKit.view_height(self)
-	var top := clampf(high * (0.29 if wide else 0.2), 120.0, 240.0)
+	# A phone's three shelves: the largest text takes some of their height for the words on them.
+	var phone := [0.3, 0.175] if UiKit.text_scale < 1.2 else [0.22, 0.15]
+	var top := clampf(high * (0.29 if wide else float(phone[0])), 120.0, 240.0)
 	var low := clampf(high * (0.25 if wide else 0.15), 96.0, 200.0)
 	var shelf := ClubTrophies.Cabinet.new(club)
 	shelf.name = "AlmanacWaiting"
@@ -638,14 +640,15 @@ func _waiting(room: float, wide: bool) -> Control:
 	# The one sentence of the page: a size up on the other shelves' words.
 	var words := annual.get_node("AlmanacEmpty") as Label
 	UiKit.set_font_size(words, UiKit.BODY)
-	words.custom_minimum_size.x = minf(StatsSide.two_lines(words.text, UiKit.BODY) + UiKit.GAP, room - 2.0 * ClubTrophies.Cabinet.POST)
-	words.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	StatsSide.balance(words, minf(StatsSide.two_lines(words.text, UiKit.BODY) + UiKit.GAP, room - 2.0 * ClubTrophies.Cabinet.POST),
+			UiKit.BODY, Control.SIZE_SHRINK_CENTER)
 	shelf.add_child(annual)
-	var flag_tall := top if wide else low
+	var flag_tall := top if wide else maxf(low, high * float(phone[1]))
 	var flags := ClubTrophies.empty_place(ClubTrophies.premiership(flag_tall, club, 0), flag_tall, "Premierships", "WaitingFlags")
 	flags.set_meta("shelf", not wide)
 	shelf.add_child(flags)
-	var framed := ClubTrophies.empty_place(ClubTrophies.shown("", low, club, 0, ""), low, "Club legends", "WaitingLegends")
+	var frame_tall := low if wide else flag_tall
+	var framed := ClubTrophies.empty_place(ClubTrophies.shown("", frame_tall, club, 0, ""), frame_tall, "Club legends", "WaitingLegends")
 	var medals := []
 	for m in [["club_bnf", BestAndFairest.award_name(club)], ["leading_goalkicker_medal", "Leading goalkicker"],
 			["league_bnf_medal", "Brownlow Medal"]]:

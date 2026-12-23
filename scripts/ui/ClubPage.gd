@@ -47,6 +47,8 @@ const TYPE := [[UiKit.BODY, UiKit.SECONDARY], [UiKit.NAME, UiKit.BODY]]
 const CHROME := 214.0
 ## How tall one of the last five is, on a phone and on a wide screen.
 const RESULT_ROW := [44.0, 36.0]
+## The other club's guernsey on it.
+const RESULT_CREST := 26.0
 ## The honour board's lettering.
 const GOLD := Color("dcb96b")
 
@@ -83,7 +85,7 @@ static func open(host: Control, code: String) -> Control:
 	var eras := _premiership_side(code, type[0])
 	if eras != null:
 		about.add_child(eras)
-	_last_five(about, code, games, wide, type)
+	_last_five(about, code, games, _column(host) if wide else 0.0, type)
 
 	var side := UiKit.vbox(UiKit.Space.PAD)
 	side.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -101,11 +103,16 @@ static func open(host: Control, code: String) -> Control:
 	return overlay
 
 
+## How wide each of a wide screen's two columns is.
+static func _column(host: Control) -> float:
+	return (minf(PAGE_W[1], UiKit.view_width(host) - 24.0) - 2.0 * UiKit.Space.COLUMN - UiKit.Space.SPREAD) * 0.5
+
+
 ## The type a wide screen sets the page in: the larger of TYPE while both columns still show
 ## whole at it, measured from what the club has to say, so nothing starts to scroll.
 static func _type(host: Control, code: String, lines: Array, games: Array, crossed: Array) -> Array:
 	var big: Array = TYPE[1]
-	var w := (minf(PAGE_W[1], UiKit.view_width(host) - 24.0) - 2.0 * UiKit.Space.COLUMN - UiKit.Space.SPREAD) * 0.5
+	var w := _column(host)
 	var one := StatsSide.wrapped_tall("1", w, big[0])
 	var small := StatsSide.wrapped_tall("1", w, big[1])
 	var heading := UiKit.section_height() + UiKit.SectionLabel.AIR + UiKit.Space.PAD
@@ -134,6 +141,11 @@ static func _wash(code: String) -> Color:
 	return UiKit.club_black(code) if UiKit.club_is_black(code) else UiKit.club_vivid(code)
 
 
+## A club's ink for the top of its own sheet, where its colour (_wash) is strongest, whoever you coach.
+static func wash_ink(code: String) -> Color:
+	return UiKit.club_ink(code, UiKit.sheet_wash(_wash(code), 0.0)[0])
+
+
 ## The top of a club's sheet: its guernsey, then what the sheet is in the club's ink with
 ## `under` below it.
 static func _head(code: String, title: String, node_name: String, crest := SHEET_CREST, under: Control = null) -> HBoxContainer:
@@ -146,7 +158,7 @@ static func _head(code: String, title: String, node_name: String, crest := SHEET
 	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	words.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	h.add_child(words)
-	var t := UiKit.person_title(title, UiKit.club_name_colour(UiKit.club_ink(code, UiKit.PANEL)))
+	var t := UiKit.person_title(title, UiKit.club_name_colour(wash_ink(code)))
 	t.name = node_name
 	words.add_child(t)
 	if under != null:
@@ -170,11 +182,11 @@ static func _club_head(code: String, wide: bool) -> Control:
 	if spot > 0:
 		stands = UiKit.hbox(UiKit.Space.PAD)
 		stands.name = "ClubStanding"
-		stands.add_child(UiKit.figure(GameState.ordinal(spot), UiKit.HERO if wide else UiKit.NUMBER, UiKit.club_ink(code, UiKit.PANEL)))
+		stands.add_child(UiKit.figure(GameState.ordinal(spot), UiKit.HERO if wide else UiKit.NUMBER, wash_ink(code)))
 		if wide:
 			var words := UiKit.vbox(0)
 			words.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-			words.add_child(UiKit.line("on the ladder", UiKit.BODY, UiKit.MUTED))
+			words.add_child(UiKit.line("on the ladder", UiKit.BODY))
 			words.add_child(UiKit.figure(wld, UiKit.NUMBER))
 			stands.add_child(words)
 		else:
@@ -287,6 +299,10 @@ static func _rooms(host: Control, code: String, mine: bool, wide: bool, type: Ar
 		board.name = "HonourBoardButton"
 		board.pressed.connect(func(): open_board(host))
 		rooms.add_child(board)
+		if wide:
+			# Each has half the column, less its edge and air, its picture and its arrow.
+			var words := (_column(host) - UiKit.Space.PAD) * 0.5 - StatsSide.EDGE - 4.0 * UiKit.Space.ROOM - 40.0 - StatsSide.wide("\u203a", UiKit.NUMBER)
+			StatsSide.company(trophies.find_child("Detail", true, false), words, type[1])
 	return rooms
 
 
@@ -428,8 +444,9 @@ static func _recent(code: String) -> Array:
 	return games
 
 
-## This season's last five results; each opens the opponent's page.
-static func _last_five(about: VBoxContainer, code: String, games: Array, wide: bool, type: Array) -> void:
+## This season's last five results; each opens the opponent's page. In a wide screen's column, `w` px
+## wide (0: a phone), the scores stand in one line close after the longest name.
+static func _last_five(about: VBoxContainer, code: String, games: Array, w: float, type: Array) -> void:
 	about.add_child(UiKit.section("Last five"))
 	var v := UiKit.vbox(UiKit.Space.TIGHT)
 	v.name = "LastFive"
@@ -437,15 +454,40 @@ static func _last_five(about: VBoxContainer, code: String, games: Array, wide: b
 	if games.is_empty():
 		v.add_child(UiKit.lbl("No games played yet this season.", type[0]))
 		return
+	var names := 0.0
+	var rest := 0.0
+	for g in games:
+		names = maxf(names, StatsSide.wide(_met(g, code)[0], type[0]))
+		rest = maxf(rest, StatsSide.wide(str(g.get("label", "")), type[1]))
+	rest += StatsSide.EDGE + 6.0 * UiKit.Space.ROOM + RESULT_CREST + _how_wide(type) + _score_wide()
+	names = minf(ceilf(names) + 1.0, w - ceilf(rest)) if w > 0.0 else 0.0
 	for i in games.size():
-		var b := _result(games[i], code, wide, type)
+		var b := _result(games[i], code, names, type)
 		b.name = "Result%d" % i
 		v.add_child(b)
 
 
-## One result from `code`'s side: how it went, who against, the round (under him on a phone) and
-## the score.
-static func _result(res: Dictionary, code: String, wide: bool, type: Array) -> Button:
+## Who a club met and where, the club's name long and short: "v Melbourne", "at Melbourne".
+static func _met(res: Dictionary, code: String) -> PackedStringArray:
+	var home := str(res.get("home", "")) == code
+	var opp := str(res.get("away" if home else "home", ""))
+	var at := "v " if home else "at "
+	return PackedStringArray([at + GameDB.club_name(opp), at + GameDB.club_short(opp)])
+
+
+## How wide "Won", "Lost" or "Drew" stands on a result, and its score.
+static func _how_wide(type: Array) -> float:
+	return ceilf(StatsSide.wide("Drew", type[0])) + UiKit.Space.THIN
+
+
+static func _score_wide() -> float:
+	return ceilf(StatsSide.figure_wide("188-188", UiKit.HEADING))
+
+
+## One result from `code`'s side: how it went, who against, the score and the round. On a wide screen the
+## name's column is `names` px wide; on a phone (0) the round stands under the name and the score at the end.
+static func _result(res: Dictionary, code: String, names: float, type: Array) -> Button:
+	var wide := names > 0.0
 	var side := 0 if str(res.get("home", "")) == code else 1
 	var s: Array = res.get("score", [0, 0])
 	var us := int(s[side])
@@ -458,23 +500,24 @@ static func _result(res: Dictionary, code: String, wide: bool, type: Array) -> B
 	b.inset(StatsSide.EDGE + UiKit.Space.ROOM, UiKit.Space.ROOM, UiKit.Space.TIGHT)
 	b.least = RESULT_ROW[1 if wide else 0]
 	var how := UiKit.line(word, type[0], col, true)
-	how.custom_minimum_size.x = ceilf(StatsSide.wide("Drew", type[0])) + UiKit.Space.THIN
+	how.custom_minimum_size.x = _how_wide(type)
 	b.row.add_child(how)
-	var g := UiKit.club_marker(opp, 26.0)
+	var g := UiKit.club_marker(opp, RESULT_CREST)
 	g.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	b.row.add_child(g)
-	var at := "v " if side == 0 else "at "
-	var who := UiKit.fit_line(PackedStringArray([at + GameDB.club_name(opp), at + GameDB.club_short(opp)]), type[0],
-			UiKit.club_name_colour(UiKit.club_ink(opp)), true)
+	var who := UiKit.fit_line(_met(res, code), type[0], UiKit.club_name_colour(UiKit.club_ink(opp)), true)
 	var when := UiKit.lbl(str(res.get("label", "")), type[1], UiKit.MUTED)
 	var score := UiKit.figure("%d-%d" % [us, them], UiKit.HEADING)
 	score.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	if wide:
+		who.size_flags_horizontal = Control.SIZE_FILL
+		who.custom_minimum_size.x = names
 		when.autowrap_mode = TextServer.AUTOWRAP_OFF
 		when.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		score.custom_minimum_size.x = ceilf(StatsSide.figure_wide("188-188", UiKit.HEADING))
+		score.custom_minimum_size.x = _score_wide()
 		score.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		b.row.add_child(who)
+		b.row.add_child(score)
 		b.row.add_child(when)
 	else:
 		var words := UiKit.vbox(0)
@@ -484,7 +527,7 @@ static func _result(res: Dictionary, code: String, wide: bool, type: Array) -> B
 		words.add_child(who)
 		words.add_child(when)
 		b.row.add_child(words)
-	b.row.add_child(score)
+		b.row.add_child(score)
 	b.pressed.connect(func(): ClubLink.open(b, opp))
 	return b
 
@@ -517,14 +560,14 @@ static func _lead_w(fs: int) -> float:
 
 ## The best 23 as a team sheet, line by line: names only, never a rating.
 static func _best22(v: VBoxContainer, code: String, mine: bool, lines: Array, type: Array) -> void:
-	v.add_child(UiKit.section("Best 23" if not mine else "Your best 23"))
+	v.add_child(UiKit.section("Best 23" if not mine else "Our best 23"))
 	var note := UiKit.lbl(_side_note(code, mine), type[1], UiKit.MUTED)
 	note.name = "SideNote"
 	v.add_child(note)
 	var sheet := UiKit.vbox(0)
 	sheet.name = "BestSide"
 	v.add_child(sheet)
-	var ink := UiKit.club_name_colour(UiKit.club_ink(code, UiKit.PANEL))
+	var ink := UiKit.club_name_colour(UiKit.club_ink(code))
 	# At the largest text on a phone a line's names go under what the line is.
 	var stacked := UiParts.one_column()
 	var lead := _lead_w(type[0])
@@ -562,7 +605,7 @@ static func _crossed(code: String) -> Array:
 		return []
 	var out := []
 	for row in GameState.former_players(code).slice(0, SWAPPED_SHOWN):
-		out.append([row, "Played %d for you" % int(row["games"]), code])
+		out.append([row, "Played %d for us" % int(row["games"]), code])
 	for row in FormerPlayers.against(GameState.my_list, code, GameState.season_year).slice(0, SWAPPED_SHOWN):
 		out.append([row, "Played %d for %s" % [int(row["games"]), GameDB.club_name(code)], GameState.my_club])
 	return out

@@ -196,7 +196,7 @@ func _strip_heads(joined: bool, row_h: float) -> Control:
 	heads.add_child(_strip_cell("", false, CELL_H))
 	if joined:
 		heads.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		heads.size_flags_stretch_ratio = HEADS_SHARE
+		heads.size_flags_stretch_ratio = HEADS_SHARE * UiKit.text_scale
 	for side in [0, 1]:
 		var h := UiKit.hbox(UiKit.GAP)
 		h.custom_minimum_size = Vector2(30, row_h * UiKit.text_scale)
@@ -206,7 +206,7 @@ func _strip_heads(joined: bool, row_h: float) -> Control:
 		h.add_child(kit)
 		if joined:
 			h.name = "BoxHeader_%d" % side
-			var nm := UiKit.fit_line(PackedStringArray([GameDB.club_short(_codes[side]), ""]), UiKit.HEADING,
+			var nm := UiKit.fit_line(PackedStringArray([GameDB.club_short(_codes[side])]), UiKit.HEADING,
 					UiKit.club_name_colour(_inks()[side]), true)
 			nm.add_theme_font_override("font", UiKit.DISPLAY)
 			UiKit.shade(nm, UiKit.HEADING)
@@ -275,7 +275,7 @@ func _quarter_strip(joined: bool) -> Control:
 ## The height of one cell in the quarter strip, and of a club's row where its score stands at the head of it.
 const CELL_H := 24.0
 const JOINED_H := 30.0
-## The room the names and the score take beside the quarters, against one quarter's.
+## The room the names and the score take beside the quarters, against one quarter's; more at a larger text size.
 const HEADS_SHARE := 2.6
 
 
@@ -376,14 +376,17 @@ func _period(i: int) -> String:
 # Players: the goalkickers, then the best rated; a tap opens his profile
 # ---------------------------------------------------------------------------
 ## Fills the players' section: for each side its goalkickers (goals, then fewest behinds), then its best by
-## match rating who did not kick a goal. Side by side when compact or the view is at least 760 px wide,
+## match rating who did not kick a goal. Side by side where the view has the width for two names abreast,
 ## otherwise one above the other. Every bar is a share of the most anybody kicked, or of the best rating.
 func _fill_players() -> void:
 	UiKit.clear(_players)
 	var players: Dictionary = _res.get("players", {})
 	if players.is_empty():
 		return
-	var wide := compact or UiKit.view_width(self) >= 760.0
+	var wide := UiKit.view_width(self) >= 760.0
+	if compact:
+		# Half of a PC page's column holds a long surname whole, but not at a larger text size on a small window.
+		wide = UiKit.view_width(self) / UiKit.text_scale >= 860.0
 	var cols := UiKit.hbox(UiKit.Space.WIDE)
 	cols.name = "BoxPlayerColumns"
 	var most_goals := 1

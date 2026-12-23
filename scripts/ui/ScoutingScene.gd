@@ -384,10 +384,15 @@ func _range(id: String, key: String) -> String:
 	return DraftScouting.range_text((_reads.get(id, {}) as Dictionary).get(key, [0, 0]))
 
 
-## A prospect's card: his position's colour down its edge.
-func _card(p: Dictionary, node_name: String, pad: int) -> PanelContainer:
+## A prospect's card: his position's colour down its edge, and `pad` of room round its words, or
+## `sides` of it at the left and the right.
+func _card(p: Dictionary, node_name: String, pad: int, sides := 0) -> PanelContainer:
 	var card := UiKit.card(Parts.role_ink(p), pad)
 	card.name = node_name
+	if sides > pad:
+		var box := card.get_theme_stylebox("panel")
+		box.content_margin_left += sides - pad
+		box.content_margin_right = sides
 	return card
 
 
@@ -494,7 +499,9 @@ func _class_card(p: Dictionary) -> PanelContainer:
 	var card := _card(p, "ClassRow_" + id, UiKit.Space.CLOSE)
 	var v := UiKit.vbox(UiKit.Space.TIGHT)
 	card.add_child(v)
-	var h := UiKit.hbox(UiKit.Space.CLOSE)
+	# The narrowest phone's name and facts need the air between the parts.
+	var narrow := UiKit.view_width(self) < 380.0
+	var h := UiKit.hbox(UiKit.Space.TIGHT if narrow else UiKit.Space.CLOSE)
 	v.add_child(h)
 	var rank := PreSeason.ordinal(_rank(p))
 	if not tight:
@@ -506,7 +513,7 @@ func _class_card(p: Dictionary) -> PanelContainer:
 	h.add_child(_who(p, PackedStringArray([rank, _age(p)] if tight else [_age(p)]), false))
 	h.add_child(Parts.read_plates(_range(id, "overall"), _range(id, "potential"), tight))
 	var b := _act(id, true)
-	b.custom_minimum_size.x = 52
+	b.custom_minimum_size.x = 48 if narrow else 52
 	h.add_child(b)
 	card.set_meta("add", b)
 	# The player he plays like has the card's whole width, under his name.
@@ -616,7 +623,7 @@ func _free_place(says: Label) -> PanelContainer:
 func _listed_line(p: Dictionary, entry: Dictionary, third: bool) -> PanelContainer:
 	var id := str(p["id"])
 	var usual := _built == "pc" and UiKit.text_scale <= 1.0
-	var card := _card(p, "ScoutRow_" + id, UiKit.Space.TIGHT)
+	var card := _card(p, "ScoutRow_" + id, UiKit.Space.TIGHT, UiKit.GAP if usual else 0)
 	card.tooltip_text = _tip(p, entry)
 	var h := UiKit.hbox(UiKit.Space.PAD if usual else UiKit.GAP)
 	card.add_child(h)
@@ -651,7 +658,7 @@ func _listed_line(p: Dictionary, entry: Dictionary, third: bool) -> PanelContain
 ## plays like, over how far that read has moved and the button that takes him off.
 func _listed_half(p: Dictionary, entry: Dictionary) -> PanelContainer:
 	var id := str(p["id"])
-	var card := _card(p, "ScoutRow_" + id, UiKit.Space.SLIM)
+	var card := _card(p, "ScoutRow_" + id, UiKit.Space.SLIM, UiKit.GAP)
 	card.tooltip_text = _tip(p, entry)
 	var v := UiKit.vbox(UiKit.Space.HAIR)
 	v.alignment = BoxContainer.ALIGNMENT_CENTER

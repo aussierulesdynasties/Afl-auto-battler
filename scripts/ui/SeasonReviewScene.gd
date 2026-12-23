@@ -747,7 +747,8 @@ func _aa_row(aa: Array) -> Control:
 	var ours := PackedStringArray()
 	for r in aa:
 		if str(r["club"]) == GameState.my_club:
-			ours.append(GameState.award_name(r))
+			# A line never ends inside a name.
+			ours.append(GameState.award_name(r).replace(" ", " "))
 	var b := UiParts.RowButton.new()
 	b.name = "AllAustralianTeam"
 	b.dress(UiKit.label_ink(), UiKit.AUTO_COLOUR, UiKit.Space.ROOM)
@@ -1057,6 +1058,8 @@ func _honour_roll() -> Control:
 	var v := UiKit.vbox(0)
 	v.name = "HonourRoll"
 	var head := UiKit.section_row("Honour roll", "You finished")
+	# These words head the column at the right.
+	(head.find_child("Side", true, false) as Label).horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	# First in its column it has no rule over it, nor the rule's room.
 	(head.get_child(0) as Control).visible = not _third()
 	v.add_child(head)

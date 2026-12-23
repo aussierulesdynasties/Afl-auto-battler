@@ -18,6 +18,8 @@ extends RefCounted
 ##   score                 on the open match: the board shows the score the match stands at
 ##   draw/<name>           the screen written down for _mock/draw.py (this PC only)
 ##   fit/<name>            how much each page on the screen holds against the room it has (printed)
+##   board/<what>          on a team board (Team selection, Best 23): raise or drop the list; in (the first of those not
+##                         picked comes in for the full forward), swap (centre and full forward), refuse (a hurt man)
 
 const DIR := "D:/Temp/claude/s/306454430378/scratchpad/capbranch/prep/e_states/"
 
@@ -53,6 +55,7 @@ static func run(walk: SceneTree, state: String) -> void:
 		"feed": _feed(walk)
 		"minder": _minder(walk)
 		"fit": await _fit(walk, p[1] if p.size() > 1 else "")
+		"board": await _board(walk, p[1])
 
 
 ## The board as the played quarters left it: a screen opened at a break has shown no event yet.
@@ -503,3 +506,41 @@ static func _tree(n: Node, deep: int) -> void:
 					k.position.y, k.get_combined_minimum_size().y])
 			if deep < 5:
 				_tree(c, deep + 1)
+
+
+## A team board's own moves, as taps make them.
+static func _board(walk: SceneTree, what: String) -> void:
+	var tb = walk.scene.find_child("TeamBuilder", true, false)
+	if tb == null:
+		for n in walk.scene.find_children("*", "BoxContainer", true, false):
+			if n.has_method("set_raised"):
+				tb = n
+	if tb == null:
+		print("MISSING board ", what)
+		return
+	var side: Dictionary = tb.side()
+	var ff := str(side["FWD"][0])
+	var out := ""
+	for p in tb.get("_list"):
+		var id := str(p["id"])
+		var fit := int(p.get("injury_weeks", 0)) == 0 and int(p.get("suspension_weeks", 0)) == 0
+		if tb.call("_where", id).is_empty() and (fit or what == "refuse") and out == "":
+			out = id
+	match what:
+		"raise": tb.set_raised(true, false)
+		"drop": tb.set_raised(false, false)
+		"in":
+			tb.call("_tap", ff, "FWD:0")
+			tb.call("_tap", out, "")
+		"swap":
+			tb.call("_tap", str(side["MID"][0]), "MID:0")
+			tb.call("_tap", ff, "FWD:0")
+		"refuse":
+			for p in tb.get("_list"):
+				if str(p["id"]) == out:
+					p["injury_weeks"] = 3
+			tb.call("_tap", ff, "FWD:0")
+			tb.call("_tap", out, "")
+	print("BOARD ", what, " pitch ", tb.get("_pitch").size, " plate ", tb.get("_one"), " name ", tb.get("_name_fs"), " gap ", tb.get("_gap"),
+			" bench ", tb.get("_bench_h"), " layouts ", tb.get("layouts"), " rows ", tb.get("_row_cols"), " slim ", tb.get("_slim"), " ", tb.get("_row_h"))
+	await _wait(walk, 12)

@@ -23,6 +23,7 @@ extends RefCounted
 ##   seated              waits until the coach is seated and the question is up
 ##   cover/<words>       holds the loading screen up with that line on it (cover/off takes it down)
 ##   splash              saves the boot splash: the ground and the board alone, on the splash's own colour
+##   oldsaves/<n>[/out]  n earlier saves and one in place, each with the longest date there is (out: none in memory)
 ##   rects/<a>/<b>       prints where the named controls sit, for a gap or a target's size
 ##   tree/<a>            prints that control and all in it: place, size, least size, words
 ##   scrolls/<word>      prints every scroll on the screen: how much it holds in how much room
@@ -30,6 +31,7 @@ extends RefCounted
 ##   intro/<key>         that screen's first-visit tip over it (FirstVisitIntro.TEXT's key)
 ##   bay                 prints how a Club Forge page fills its window: the wall, the page, what is left
 ##   line/<name>         prints that name, to tell one line's shots from the next's
+##   cast                prints the sizes the press answers are set in, their page's room and the picture's height
 
 
 static func _wait(walk: SceneTree, n: int) -> void:
@@ -53,6 +55,16 @@ static func run(walk: SceneTree, state: String) -> void:
 				gs.save_career()
 				_play(walk, 1)
 			gs.save_career()
+		"oldsaves":
+			# The longest date a save can carry: September, of another year.
+			gs.delete_saved_career()
+			for i in int(p[1]) + 1:
+				var old: Dictionary = gs._save_meta()
+				old["saved_at"] = "2025-09-28T22:28:31"
+				old["stage"] = "Round %d" % (20 + i)
+				load("res://scripts/state/CareerSave.gd").write(gs._save_state(), old, gs.save_path)
+			if p.size() > 2:
+				gs.reset()
 		"none":
 			gs.delete_saved_career()
 			gs.reset()
@@ -104,6 +116,12 @@ static func run(walk: SceneTree, state: String) -> void:
 		"intro":
 			load("res://scripts/ui/FirstVisitIntro.gd").show(walk.scene, p[1])
 			await _wait(walk, 6)
+		"cast":
+			await _wait(walk, 8)
+			var pr = walk.scene
+			var stage := pr._root.find_child("MediaConferenceStage", true, false) as Control
+			print("WALK CAST %d: page needs %d in %d, picture %s" % [pr._cast, pr._column.get_combined_minimum_size().y, pr._page_room,
+					str(stage.size.round()) if stage != null and stage.visible else "none"])
 		"bay":
 			await _wait(walk, 6)
 			var f = walk.scene

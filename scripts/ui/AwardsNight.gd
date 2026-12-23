@@ -401,7 +401,8 @@ func _lay_out() -> void:
 	var won := beats_list.filter(func(d: Dictionary) -> bool: return str(d.get("kind", "")) != "team")
 	var team := beats_list.filter(func(d: Dictionary) -> bool: return str(d.get("kind", "")) == "team")
 	if beats_list.is_empty():
-		_sheet.add_child(UiKit.lbl("No awards were presented this season.", UiKit.BODY))
+		_sheet.add_child(UiParts.nothing_yet("Awards night", "No awards were presented this season.",
+				UiKit.view_height(self) - FRAME_H * UiKit.text_scale, "AwardsEmpty"))
 		return
 	var w := content_width()
 	if wide() and not won.is_empty() and not team.is_empty():
