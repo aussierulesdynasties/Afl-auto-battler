@@ -13,7 +13,7 @@ extends SceneTree
 ##   lead=DEG    how far off the ball's line he runs onto it (default the footage's, mark_turn_stage.LEAD)
 ##   gap=M       how far off the teammate is as the ball leaves his fist (default 9)
 ##   cams=A,B    tv (the match's own camera), zoom (its spot, three times closer), game (close, from its
-##               side), front (close, on one spot in front of him through the turn), both (him and the man he
+##               side), front (close, on one spot in front of him as he marks it), both (him and the man he
 ##               handballs to, so that man's run and the handball leaving one and reaching the other are all in
 ##               one picture); default all five
 ##   size=WxH    default 1280x720
@@ -24,8 +24,8 @@ const DT := 1.0 / 60.0
 const GROUND := "M.C.G."
 const AFTER := 1.0    # s filmed after his handball leaves: he is away, and nobody has yet run past the lens
 ## The front camera stands this far (deg) round to his left from where the ball comes, half way round his turn: he
-## takes the ball three-quarters on to it, turns through it and handballs three-quarters on to it, with no cut.
-const FRONT_WAY := 65.0
+## takes the ball face on to it and turns away from it to handball (at 65 it saw what "game" sees, 15 degrees off).
+const FRONT_WAY := 25.0
 ## The camera on both men stands this far off (m) from where the ball leaves his fist, this way (deg) off the
 ## handball's own, and turns to keep the two either side of the middle. Until they are near enough for that it keeps
 ## him this far (deg) from the middle at most, the other man coming in from that side.

@@ -39,10 +39,16 @@ const FOLLOW_ON := 3.4
 ## Once his handball is away the marker jogs on, getting going at this many m/s each second (the director's own).
 const RUN_OFF := 3.0
 ## Men who would run past him, close behind him or across a close camera: "side number" -> where each starts.
-const ASIDE := {"1 18": Vector2(-14.0, -26.0), "0 41": Vector2(44.0, -12.0), "1 9": Vector2(-5.0, -8.0), "1 26": Vector2(66.0, -22.0),
-		"1 29": Vector2(-6.0, -12.0), "1 24": Vector2(62.0, 30.0), "1 27": Vector2(-10.0, -4.0)}
+const ASIDE := {"1 18": Vector2(-24.0, -29.0), "0 41": Vector2(44.0, -12.0), "1 26": Vector2(66.0, -22.0),
+		"1 24": Vector2(62.0, 30.0), "1 9": Vector2(-19.0, -12.0), "1 29": Vector2(-16.0, -20.0), "1 27": Vector2(-20.0, -5.0),
+		"0 25": Vector2(-19.0, 8.0), "0 14": Vector2(-14.0, -4.0), "1 7": Vector2(-16.0, 38.0), "1 42": Vector2(54.0, -30.0)}
 ## The field umpire who follows the ball starts here, back from it: on his own spot he ran up against a close camera.
 const UMPIRE := Vector2(-24.0, -4.0)
+## Everybody else is on his way with the play as the clearing man gets the ball: the passage opens on the centre bounce's
+## set-up, and they stood in it like statues while he kicked. Each runs to his spot in the game's own shape for where the
+## kick is going so as to be there in this long (s), no slower and no faster than these (m/s).
+const PLAY_IN := 3.4
+const PLAY_ON := Vector2(2.4, 6.0)
 
 var d                        # MatchDirector
 var oval                     # Oval3D, null when only the director is wanted
@@ -56,6 +62,7 @@ var lead_run := LEAD_RUN     # m/s he is already leading at as the clearing man 
 var mate_way := MATE_WAY     # deg
 var mate_from := MATE_FROM   # m
 var _mate_pace := 0.0        # m/s
+var _pace := {}              # token id -> m/s, everybody outside the passage
 var _marked := -1.0          # picture s since the mark (-1: not yet)
 var early := false           # he is moving straight away, gets there first and is pulling up as the ball comes
 var _back := Vector2.ZERO
@@ -144,6 +151,7 @@ func step(dt: float) -> bool:
 			var q: Vector2 = d.tokens[id]["pos"]
 			if not id in ids.slice(0, 3) and (q.distance_to(LAND) < 14.0 or q.distance_to(to) < 9.0):
 				_put(id, LAND + (q - LAND + Vector2(0.1, 0.1)).normalized() * 17.0)
+		_play_on()
 	var motion = load("res://scripts/ui/match/MatchMotion.gd")
 	var him: Dictionary = d.tokens[ids[1]]
 	var taking: bool = str((him.get("move", {}) as Dictionary).get("name", "")) == d.TURN_MOVE
@@ -162,6 +170,10 @@ func step(dt: float) -> bool:
 			him["cap"] = lead_run
 	if _placed:
 		_mate(dt)
+		if _marked < 0.0:
+			d._struct_ball = LAND   # the game's own shape, for where the kick is going
+		for id in _pace:
+			d.tokens[id]["cap"] = _pace[id] if _marked < 0.0 else PLAY_ON.y
 	d.advance(dt)
 	if oval != null:
 		if _placed:
@@ -170,6 +182,22 @@ func step(dt: float) -> bool:
 					oval.anim._kicks[id] += 1
 		oval.sync(dt)
 	return _placed
+
+
+## Sends every man outside the passage to his spot in the game's own shape for a ball where the kick is going, already running.
+func _play_on() -> void:
+	d._struct_ball = LAND
+	for id in range(d.tokens.size()):
+		if not id in ids.slice(0, 3):
+			d._busy.erase(id)   # the bounce's set-up is over
+	d._refresh_structure()
+	for t in d.tokens:
+		if int(t["id"]) in ids.slice(0, 3):
+			continue
+		var way: Vector2 = (t["pending"] as Vector2) - (t["pos"] as Vector2)
+		load("res://scripts/ui/match/MatchMotion.gd").set_goal(t, t["pending"], t["pending_urgency"], true)
+		_pace[int(t["id"])] = clampf(way.length() / PLAY_IN, PLAY_ON.x, PLAY_ON.y)
+		t["vel"] = (way / PLAY_IN).limit_length(PLAY_ON.y)
 
 
 ## The way the teammate runs.
