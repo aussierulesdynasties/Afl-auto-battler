@@ -27,6 +27,10 @@ extends RefCounted
 ##                           assistant's and forwards jobs open), watch (three coaches watched)
 ##   prep:turn/<pattern>     turns the coach board's pages until a button of that name is on show
 ##   prep:hit/<pattern>      presses the first button of that name, on show or on another page
+##   prep:coach/<state>/...  what Coaching says of the season with any of: style (ten games in: two ways we win and two
+##                           we get beaten, three men in form and three out), early (four games, nothing stands out),
+##                           even (twelve games, nothing stands out), board<n> (the board's confidence at n)
+##   prep:plan/<key>         our game plan is that one
 ##   prep:measure            prints how wide the page's words are
 ##   prep:fits               prints how far each list on show goes past its window
 ##   prep:tree/<node>/<n>    prints the sizes of that node and of what is in it, n levels down
@@ -72,6 +76,8 @@ static func run(walk: SceneTree, state: String) -> void:
 				await _wait(walk, 6)
 		"staff": await _staff(walk, p.slice(1))
 		"board": await _board(walk, p.slice(1))
+		"coach": await _coach(walk, p.slice(1))
+		"plan": walk.gs.set_club_plan(p[1])
 		"turn":
 			var next := walk.root.find_child("BoardNext", true, false) as Button
 			for i in 40:
@@ -297,6 +303,20 @@ static func _fits(walk: SceneTree) -> void:
 		var inner := sc.get_child(0) as Control
 		print("FITS %s in %s: window %.0fx%.0f, words %.0f, over by %.0f" % [sc.name, sc.get_parent().name, sc.size.x, sc.size.y,
 				inner.size.y, inner.get_combined_minimum_size().y - sc.size.y])
+	# Words squeezed to a letter or two a line.
+	for l in walk.root.find_children("*", "Label", true, false) + walk.root.find_children("*", "RichTextLabel", true, false):
+		if l.is_visible_in_tree() and l.autowrap_mode != TextServer.AUTOWRAP_OFF and l.size.x < 40.0 and str(l.text).length() > 6:
+			print("THIN %s in %s: %.0f wide: %s" % [l.name, l.get_parent().name, l.size.x, str(l.text).left(40)])
+	# A button inside a button: one tap presses both.
+	for b in walk.root.find_children("*", "BaseButton", true, false):
+		if not b.is_visible_in_tree() or b.mouse_filter == Control.MOUSE_FILTER_IGNORE:
+			continue
+		var up: Node = b.get_parent()
+		while up != null:
+			if up is BaseButton:
+				print("NEST %s inside %s" % [b.name, up.name])
+				break
+			up = up.get_parent()
 
 
 ## A control's place, size and least size, then what is in it, `deep` levels down.
@@ -418,6 +438,37 @@ static func _board(walk: SceneTree, extras: Array) -> void:
 		ways["approach"] += gs.coach_approach_jobs(cid).size()
 		ways["room"] += 1 if gs.coach_room_job(cid) != "" else 0
 	print("BOARD ", extras, " of ", gs.coach_board("all").size(), " ways ", ways, " window ", gs.coach_window_open())
+	await _wait(walk, 2)
+
+
+## What the season has shown of us, for Coaching: see the list at the top.
+static func _coach(walk: SceneTree, extras: Array) -> void:
+	var gs = walk.gs
+	var usual := {"for": 85, "against": 85, "clearances": 37, "inside50": 52, "pressure_acts": 180, "marks": 88,
+			"clangers": 55, "hitouts": 36, "from_stoppage": 32, "conceded_stoppage": 32}
+	for extra in extras:
+		var what := str(extra)
+		if what.begins_with("board"):
+			gs.board["confidence"] = int(what.trim_prefix("board"))
+			continue
+		var games: int = {"style": 10, "early": 4, "even": 12}[what]
+		for code in walk.db.clubs:
+			var row := {"games": games}
+			for k in usual:
+				row[k] = int(usual[k]) * games
+			gs.season_team[code] = row
+		var ours: Dictionary = gs.season_team[gs.my_club]
+		if what == "style":
+			for d in [["clearances", 6], ["conceded_stoppage", -14], ["from_stoppage", -13], ["clangers", 9]]:
+				ours[d[0]] = int(ours[d[0]]) + int(d[1]) * games
+			var men: Array = gs.my_list.duplicate()
+			men.sort_custom(func(a, b): return str(walk.db.player_display_name(a)).length() > str(walk.db.player_display_name(b)).length())
+			for i in 6:
+				gs.form_log[str(men[i]["id"])] = {"last": [95, 95, 95], "n": 10, "sum": 500} if i % 2 == 0 \
+						else {"last": [15, 15, 15], "n": 10, "sum": 600}
+		else:
+			gs.form_log = {}
+	print("COACH ", extras, " ", gs.how_we_play(), " ", gs.player_form(), " board ", gs.board_state())
 	await _wait(walk, 2)
 
 

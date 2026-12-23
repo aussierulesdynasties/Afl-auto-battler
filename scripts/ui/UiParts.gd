@@ -357,6 +357,8 @@ static func form_pills(results: String) -> HBoxContainer:
 
 ## The shortest bar two values can still be compared by.
 const BAR_LEAST := 44.0
+## The same at the largest text, where a short bar is lost beside big words.
+const BAR_ROOMY := 120.0
 ## What a row with its bar under the name takes beyond one with it beside.
 const UNDER_AIR := 14.0
 
@@ -441,8 +443,9 @@ class ClubStage extends Control:
 
 ## A stat as a bar: its name, how much of the most it could be, its figure at the
 ## end. A column of them lines up when they share `name_w`. The parts are "Name",
-## "Meter" and "Value". Where the name leaves a bar beside it shorter than BAR_LEAST (the
-## largest text, or a row only `room` wide), the bar runs under the name instead.
+## "Meter" and "Value". Where the name leaves too short a bar beside it (BAR_LEAST; at the
+## largest text BAR_ROOMY, or no `room` said), the bar runs under the name instead. `room` is how
+## wide the row will be.
 static func bar_row(what: String, value: String, share: float, ink := UiKit.AUTO_COLOUR,
 		name_w := 132.0, fs := UiKit.BODY, room := INF) -> HBoxContainer:
 	var h := UiKit.hbox(UiKit.Space.ROOM)
@@ -453,7 +456,8 @@ static func bar_row(what: String, value: String, share: float, ink := UiKit.AUTO
 	var m := UiKit.meter(share, UiKit.label_ink() if ink == UiKit.AUTO_COLOUR else ink, 9.0)
 	m.name = "Meter"
 	var left := room - UiKit.px(name_w) - UiKit.px(28) - UiKit.Space.ROOM * 2.0
-	if name_w > 100.0 and (UiKit.text_scale > 1.2 or left < BAR_LEAST):
+	var big := UiKit.text_scale > 1.2
+	if name_w > 100.0 and (left < (BAR_ROOMY if big else BAR_LEAST) or (big and room == INF)):
 		h.custom_minimum_size.y += UNDER_AIR
 		var both := UiKit.vbox(UiKit.Space.THIN)
 		both.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -697,8 +701,9 @@ static func stakes(gain: Array, cost: Array, beside := true, gain_when := "", co
 
 ## A line of facts in one row, each a word in MUTED and its figure in bold TEXT
 ## ("Durability 77   Endurance 71"), going on to a second line rather than cutting.
-## `facts` is [[word, figure], ...]; each pair is named "Fact".
-static func fact_line(facts: Array, fs := UiKit.SECONDARY) -> HFlowContainer:
+## `facts` is [[word, figure], ...], a figure "" for a word alone; each pair is named "Fact".
+## `ink` is the words' colour.
+static func fact_line(facts: Array, fs := UiKit.SECONDARY, ink := UiKit.MUTED) -> HFlowContainer:
 	var flow := HFlowContainer.new()
 	flow.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	flow.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -708,8 +713,9 @@ static func fact_line(facts: Array, fs := UiKit.SECONDARY) -> HFlowContainer:
 		var pair := UiKit.hbox(UiKit.Space.TIGHT)
 		pair.name = "Fact"
 		pair.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		pair.add_child(UiKit.line(str(f[0]), fs, UiKit.MUTED))
-		pair.add_child(UiKit.line(str(f[1]), fs, UiKit.TEXT, true))
+		pair.add_child(UiKit.line(str(f[0]), fs, ink))
+		if str(f[1]) != "":
+			pair.add_child(UiKit.line(str(f[1]), fs, UiKit.TEXT, true))
 		flow.add_child(pair)
 	return flow
 

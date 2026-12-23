@@ -26,6 +26,10 @@ extends RefCounted
 const CLUB_TALL := [124.0, 140.0]
 const PLAYER_TALL := [104.0, 118.0]
 const EMPTY_TALL := [58.0, 70.0]
+## How tall the club's own places stand on a wide screen while your time there has won neither.
+const BARE_TALL := 104.0
+## From this height a flag's year reads whole beside its cup. Under it only the shelf says it.
+const YEAR_FROM := 120.0
 ## A premiership's width as a share of its height: the flag, and the cup standing before it.
 const PAIR_W := 1.32
 ## An honour's own width as a share of its height. The pictures are squares with room at
@@ -43,9 +47,11 @@ const SHEET_MAX_W := 480.0
 ## The trophies sheet's widest (ClubPage.open_trophies): your club's, its seasons beside the
 ## cabinets, and another club's.
 const ROOM_W := [1120.0, 780.0]
-## From this width your seasons stand beside the cabinets, in a column between these widths.
+## From this width your seasons stand beside the club's cabinet, in a column between these widths.
 const WIDE := 900.0
 const SIDE_W := [330.0, 400.0]
+## The most seasons (this one apart) that leave room for the achievements under them there.
+const FEW := 2
 ## The honours a player can win, as the honour roll stores them: the entry's
 ## key, the art's id, the honour's name, the count's key and its unit.
 const PLAYER_HONOURS := [
@@ -113,24 +119,27 @@ static func build(host: Control, code: String, rebuild: Callable) -> Control:
 		v.add_child(top)
 	else:
 		top.free()
-	# A wide screen: your seasons stand beside the cabinets. A phone, and another club: one column.
+	# A wide screen: your seasons stand beside the club's cabinet, and your players' runs the
+	# whole way across under both (beside your seasons while the filter shows one kind). A
+	# phone, and another club: one column.
 	var inside := minf(UiKit.view_width(host) - 24.0, float(ROOM_W[0 if mine else 1])) - 2.0 * UiKit.Space.COLUMN
 	var side := clampf(inside * 0.37, float(SIDE_W[0]), float(SIDE_W[1])) if wide and mine else 0.0
+	var across := side > 0.0 and award_filter == ""
 	var won := UiKit.vbox(UiKit.Space.LOOSE)
 	won.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	if award_filter == "" or CLUB_KINDS.has(award_filter):
 		won.add_child(_club_honours(host, seasons, code, first, wide))
+	var men: Control = null
 	if award_filter == "" or not CLUB_KINDS.has(award_filter):
-		won.add_child(_player_honours(host, seasons, code, kinds,
-				inside - (side + UiKit.Space.SPREAD if side > 0.0 else 0.0), wide))
+		men = _player_honours(host, seasons, code, kinds,
+				inside - (side + UiKit.Space.SPREAD if side > 0.0 and not across else 0.0), wide)
+		if not across:
+			won.add_child(men)
 	if not mine:
 		v.add_child(won)
 		return v
 	var yours := UiKit.vbox(UiKit.Space.LOOSE)
 	yours.add_child(_tenure_table(seasons, in_progress))
-	var ach := _achievement(seasons) if award_filter == "" else null
-	if ach != null:
-		yours.add_child(ach)
 	if side > 0.0:
 		var page := UiKit.hbox(UiKit.Space.SPREAD)
 		yours.custom_minimum_size.x = side
@@ -140,6 +149,14 @@ static func build(host: Control, code: String, rebuild: Callable) -> Control:
 	else:
 		v.add_child(won)
 		v.add_child(yours)
+	if across:
+		v.add_child(men)
+	# Under a short run of seasons there is room for the achievements; a long one sends them
+	# to the foot of the sheet.
+	var foot := across and seasons.size() > FEW
+	var ach := _achievement(seasons, foot) if award_filter == "" else null
+	if ach != null:
+		(v if foot else yours).add_child(ach)
 	return v
 
 
@@ -265,6 +282,8 @@ static func _club_honours(host: Control, seasons: Array, club: String, first: in
 	_title(v, "Club honours")
 	var mine := club == GameState.my_club
 	var tall: float = CLUB_TALL[1 if wide else 0]
+	if wide and mine and not seasons.any(func(e): return str(e.get("premier", "")) == club or int(e.get("my_position", 0)) == 1):
+		tall = BARE_TALL
 	var shelf := Cabinet.new(club)
 	shelf.name = "ClubShelf"
 	var flags := 0
@@ -363,8 +382,8 @@ static func _club_item(host: Control, it: Dictionary, tall: float) -> Button:
 
 
 ## Your club's two achievements (Achievements.gd), when each came or what it
-## asks, then the coach achievements you have earned.
-static func _achievement(seasons: Array) -> Control:
+## asks, then the coach achievements you have earned; `across` the whole sheet in columns.
+static func _achievement(seasons: Array, across := false) -> Control:
 	var forge: Array = []
 	if bool((GameDB.clubs.get(GameState.my_club, {}) as Dictionary).get("custom", false)):
 		forge = [GameState.my_club]
@@ -375,9 +394,13 @@ static func _achievement(seasons: Array) -> Control:
 	v.name = "ClubAchievement"
 	_title(v, "Achievements")
 	var start := int(seasons[0]["year"]) if not seasons.is_empty() else GameState.season_year
+	var quests: BoxContainer = UiKit.hbox(UiKit.Space.SPREAD) if across else UiKit.vbox(UiKit.Space.PAD)
+	v.add_child(quests)
 	for d in defs:
 		var year := int((GameState.achievements.get(str(d["id"]), {}) as Dictionary).get("year", 0))
-		v.add_child(_quest(str(d["name"]), str(d["desc"]), year if year >= start else 0))
+		var quest := _quest(str(d["name"]), str(d["desc"]), year if year >= start else 0)
+		quest.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		quests.add_child(quest)
 	var coach := Achievements.coach_list()
 	var earned := []
 	for d in coach:
@@ -390,14 +413,20 @@ static func _achievement(seasons: Array) -> Control:
 	head.name = "CoachAchievements"
 	yours.add_child(head)
 	yours.add_child(UiKit.meter(float(earned.size()) / maxf(1.0, coach.size()), UiKit.club_ink(GameState.my_club)))
+	var list := GridContainer.new()
+	list.columns = 3 if across else 1
+	list.add_theme_constant_override("h_separation", UiKit.Space.APART)
+	list.add_theme_constant_override("v_separation", UiKit.Space.CLOSE)
+	yours.add_child(list)
 	for e in earned:
 		var row := UiKit.hbox(UiKit.Space.PAD)
 		row.name = "Earned"
+		row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var what := UiKit.lbl(str(e[0]), UiKit.BODY)
 		what.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(what)
 		row.add_child(UiKit.line(str(e[1]), UiKit.BODY, UiKit.TEXT, true))
-		yours.add_child(row)
+		list.add_child(row)
 	v.add_child(yours)
 	return v
 
@@ -497,9 +526,15 @@ static func _player_honours(host: Control, seasons: Array, club: String, kinds: 
 	else:
 		var shelves := Cabinet.new(club, true)
 		shelves.name = "PlayerShelves"
+		# A man with more than one shelf has them to himself: nobody stands beside a shelf that
+		# doesn't carry its name.
+		var alone := false
 		for g in by_player(items):
-			for part in _groups(host, g, club, tall, room - 2.0 * Cabinet.POST):
-				shelves.add_child(part)
+			var parts := _groups(host, g, club, tall, room - 2.0 * Cabinet.POST)
+			for i in parts.size():
+				(parts[i] as Control).set_meta("shelf", alone or parts.size() > 1)
+				shelves.add_child(parts[i])
+			alone = parts.size() > 1
 		v.add_child(shelves)
 	if award_filter == "" and club == GameState.my_club:
 		_empty_places(v, seasons, club, kinds, not items.is_empty(), wide)
@@ -514,43 +549,68 @@ static func _player_honours(host: Control, seasons: Array, club: String, kinds: 
 	return v
 
 
-## One player's honours under his name, side by side; more than one shelf holds go on in a
-## second part, his name over it again.
+## One player's honours side by side under his name. What one shelf can't hold goes on along the
+## next ones, which are his as well and say so by carrying no name.
 static func _groups(host: Control, g: Dictionary, club: String, tall: float, room: float) -> Array:
 	var id := str(g["id"])
-	var who := GameState.award_name({"id": id})
-	var out := []
-	var shelf: HBoxContainer
-	var used := 0.0
+	var pieces := []
 	for it in g["items"]:
 		var b := Piece.new(shown(str(it["art"]), tall, club, int(it["year"]), str(it["name"]), id), tall,
 				str(it["name"]), str(it["year"]))
 		b.name = "Honour_%s_%d" % [str(it["key"]), int(it["year"])]
 		b.pressed.connect(func(): _open_player(host, it))
-		var w := b.least_wide()
-		if shelf == null or used + Cabinet.GAP + w > room:
-			var part := _group(who, tall)
-			part.name = "PlayerGroup_" + id if out.is_empty() else "PlayerMore_%s_%d" % [id, out.size()]
-			shelf = part.get_node("PlayerShelf")
-			used = 0.0
-			out.append(part)
-		used += w + (Cabinet.GAP if used > 0.0 else 0.0)
-		shelf.add_child(b)
+		pieces.append(b)
+	var out := []
+	for line in _shelved(pieces, room):
+		var part := _group(GameState.award_name({"id": id}) if out.is_empty() else "", tall)
+		part.name = "PlayerGroup_" + id if out.is_empty() else "PlayerMore_%s_%d" % [id, out.size()]
+		for b in line:
+			part.get_node("PlayerShelf").add_child(b)
+		out.append(part)
 	return out
 
 
-## A player's part of the cabinet, his name on the strip over it, with nothing in it yet.
+## `pieces` in turn on as few shelves `room` px across as hold them, each about as full as the next.
+static func _shelved(pieces: Array, room: float) -> Array:
+	var most := pieces.size()
+	var lines := _filled(pieces, room, most)
+	while most > 1:
+		most -= 1
+		var evener := _filled(pieces, room, most)
+		if evener.size() > lines.size():
+			break
+		lines = evener
+	return lines
+
+
+## `pieces` in turn, a shelf taking what `room` px hold and `most` of them at the most.
+static func _filled(pieces: Array, room: float, most: int) -> Array:
+	var lines := []
+	var used := 0.0
+	for b: Piece in pieces:
+		var w := b.least_wide()
+		if lines.is_empty() or (lines[-1] as Array).size() == most or used + Cabinet.GAP + w > room:
+			lines.append([])
+			used = -Cabinet.GAP
+		used += Cabinet.GAP + w
+		(lines[-1] as Array).append(b)
+	return lines
+
+
+## A player's part of the cabinet with nothing in it yet, his name on the strip over it ("" for
+## none).
 static func _group(who: String, tall: float) -> VBoxContainer:
 	var block := UiKit.vbox(0)
-	var strip := float(UiKit.px(28))
+	var strip := float(UiKit.px(28)) if who != "" else 0.0
 	block.set_meta("strip", strip)
 	block.set_meta("stands", strip + tall)
-	var name_l := UiKit.line(who, UiKit.BODY, UiKit.HEAD, true)
-	name_l.name = "PlayerName"
-	name_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	name_l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	name_l.custom_minimum_size = Vector2(ceilf(StatsSide.wide(who, UiKit.BODY)) + UiKit.Space.PAD, strip)
-	block.add_child(name_l)
+	if who != "":
+		var name_l := UiKit.line(who, UiKit.BODY, UiKit.HEAD, true)
+		name_l.name = "PlayerName"
+		name_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		name_l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		name_l.custom_minimum_size = Vector2(ceilf(StatsSide.wide(who, UiKit.BODY)) + UiKit.Space.PAD, strip)
+		block.add_child(name_l)
 	var shelf := UiKit.hbox(int(Cabinet.GAP))
 	shelf.name = "PlayerShelf"
 	shelf.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -593,6 +653,7 @@ static func _tenure_table(seasons: Array, in_progress: bool) -> Control:
 	var v := UiKit.vbox(0)
 	v.name = "Tenure"
 	_title(v, "Your seasons")
+	v.add_child(UiKit.spacer(UiKit.Space.SNUG))
 	v.add_child(_season_head())
 	var n := 0
 	if in_progress:
@@ -786,15 +847,15 @@ static func hang(hold: Control, id: String) -> Control:
 	return hold
 
 
-## A premiership `tall` px high: the flag with its year (none for 0), and before it the cup in
-## the club's ribbons.
+## A premiership `tall` px high: the flag with its year (none for 0, nor where the cup would cover
+## it), and before it the cup in the club's ribbons.
 static func premiership(tall: float, club: String, year: int) -> Control:
 	var both := Control.new()
 	both.name = "CupAndFlag"
 	both.custom_minimum_size = Vector2(ceilf(tall * PAIR_W), tall)
 	both.size = both.custom_minimum_size
 	both.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var flag := HonoursArt.view("premiership_flag", tall, club, year, "Premiership flag")
+	var flag := HonoursArt.view("premiership_flag", tall, club, year if tall >= YEAR_FROM else 0, "Premiership flag")
 	flag.position.x = roundf(tall * -0.11)
 	both.add_child(flag)
 	var cup := HonoursArt.view("premiership_cup", tall, club, 0, "Premiership cup")
@@ -1163,7 +1224,8 @@ static func _open_club(host: Control, it: Dictionary) -> void:
 	var title := ""
 	var tall := _sheet_tall(host)
 	if str(it["kind"]) == "premiership":
-		tall = minf(tall, floorf((_sheet_w(host) - 2.0 * Cabinet.POST) / PAIR_W))
+		# Its ribbons hang clear of the posts.
+		tall = minf(tall, floorf((_sheet_w(host) - 2.0 * (Cabinet.POST + UiKit.Space.COLUMN)) / PAIR_W))
 		art = premiership(tall, club, year)
 		title = "Premiers %d" % year
 		var opp := str(e.get("runner_up", ""))

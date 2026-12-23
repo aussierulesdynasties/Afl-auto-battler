@@ -267,6 +267,14 @@ static func two_lines(text: String, fs: int) -> float:
 	return ceilf(least)
 
 
+## How tall `text` stands wrapped at `w` px, known before it is on show.
+static func wrapped_tall(text: String, w: float, fs: int, bold := false) -> float:
+	var font: Font = UiKit.BOLD if bold else UiKit.FONT
+	var one := font.get_height(UiKit.px(fs))
+	var lines := maxi(1, roundi(font.get_multiline_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, w, UiKit.px(fs)).y / one))
+	return lines * (ceilf(one) + UiKit.LINE_AIR) - UiKit.LINE_AIR
+
+
 ## A figure's width in the painted cut.
 static func figure_wide(figure: String, fs: int) -> float:
 	return UiKit.DISPLAY.get_string_size(figure, HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.px(fs)).x

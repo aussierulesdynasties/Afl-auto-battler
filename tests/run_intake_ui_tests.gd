@@ -1217,6 +1217,10 @@ func _test_draft_night_screen(size: Vector2i) -> void:
 		ui.queue_free()
 		await _settle()
 		return
+	# The stage leaves by itself after BEAT_TIME: its clock waits while it is looked at, so a slow
+	# machine never loses it between two of the checks. A tap still ends it.
+	var beat_clock: Timer = ui.get("_beat_timer")
+	beat_clock.paused = true
 	var want: String = dn.announcement(mine_no, "FRE", target)
 	_check(str(stage.get_meta("announcement", "")) == want, "The stage reads the pick: %s" % want)
 	var name_l: Label = DraftBoard.beat(self, "Name", stage, true)
@@ -1271,6 +1275,7 @@ func _test_draft_night_screen(size: Vector2i) -> void:
 			"The stage writes Fremantle in the same ink as the board (%s)" % tag)
 	# A tap skips the beat; the board then replays the rival picks.
 	var why: String = await Tap.tap(stage as Button)
+	beat_clock.paused = false
 	await _settle()
 	_check(why == "" and DraftBoard.night_stage(self, ui, true) == null, "A tap ends the beat (%s: %s)" % [tag, why])
 	# The stage fades out first; then the board moves on.

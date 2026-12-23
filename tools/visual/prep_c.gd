@@ -334,8 +334,58 @@ static func _combine(walk: SceneTree, a: PackedStringArray) -> void:
 	await _wait(walk, 6)
 
 
+## Every word on the page against the room it has: a line cut or set small, a word wider than the
+## paragraph it is in (it breaks in the middle), a button's or a search's words cut, and a
+## heading of my own lists with nothing under it.
+static func _words(walk: SceneTree) -> void:
+	var view: Rect2 = walk.root.get_visible_rect()
+	for c in walk.scene.find_children("*", "Control", true, false):
+		if not c.is_visible_in_tree() or not view.intersects(c.get_global_rect()):
+			continue
+		var where := str(walk.scene.get_path_to(c)).right(60)
+		var font: Font = c.get_theme_font("font")
+		var fs: int = c.get_theme_font_size("font_size")
+		if c is Label:
+			if c.text == "":
+				continue
+			if c.get("_small") != null and int(c.get("_small")) > 0:
+				print("SMALL word '%s' set at %d  %s" % [c.text.left(40), int(c.get("_small")), where])
+			if c.autowrap_mode == TextServer.AUTOWRAP_OFF:
+				var need: float = font.get_string_size(c.text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+				if need > c.size.x + 1.0 and not "\n" in c.text:
+					print("CUT word '%s' needs %.0f has %.0f  %s" % [c.text.left(40), need, c.size.x, where])
+			else:
+				for word in c.text.replace("\n", " ").split(" ", false):
+					var wide: float = font.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+					if wide > c.size.x + 0.5:
+						print("CUT word '%s' of '%s' needs %.0f has %.0f  %s" % [word, c.text.left(30), wide, c.size.x, where])
+						break
+		elif c is LineEdit:
+			var said: String = c.text if c.text != "" else c.placeholder_text
+			var free: float = c.size.x - c.get_theme_stylebox("normal").get_minimum_size().x
+			var need: float = font.get_string_size(said, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+			if need > free + 0.5:
+				print("CUT search '%s' needs %.0f has %.0f  %s" % [said, need, free, where])
+		elif c is Button and c.text != "":
+			var free: float = c.size.x - c.get_theme_stylebox("normal").get_minimum_size().x
+			if c is OptionButton:
+				free -= c.get_theme_icon("arrow").get_width() + c.get_theme_constant("h_separation")
+			var need: float = font.get_string_size(c.text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+			if need > free + 1.0:
+				print("CUT button '%s' needs %.0f has %.0f  %s" % [c.text.left(40), need, free, where])
+			elif not c is OptionButton and not c.has_meta("tab") and c.size.x - need < 8.0:
+				print("NEAR button '%s' %.0f in %.0f  %s" % [c.text.left(40), need, c.size.x, where])
+	for box in walk.scene.find_children("*", "Container", true, false):
+		if not box.has_method("next_page") or not box.is_visible_in_tree():
+			continue
+		var seen: Array = box.rows().filter(func(r): return r.visible)
+		if not seen.is_empty() and seen[-1].has_meta("with_next") and box.first + box.shown < box.total:
+			print("LAP heading %s: '%s' is the last thing on its page" % [box.name, seen[-1].name])
+
+
 ## What the walk's own checks pass over, for these lists clip what they hold.
 static func _paged(walk: SceneTree) -> void:
+	_words(walk)
 	var K = load("res://scripts/ui/UiKit.gd")
 	var wide: bool = walk.root.get_visible_rect().size.x >= 900.0
 	for box in walk.scene.find_children("*", "Container", true, false):

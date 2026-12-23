@@ -3,6 +3,7 @@ extends RefCounted
 ##   plan=<week>   the season stands at that week (13 = round 14, 20 = the last month, 6 = locked)
 ##   quiet         no press conference, card or report waiting over the hub
 ##   peak          Peak for September is the plan in force
+##   learning      the first who can is learning another position ("@learning" in the walk)
 ##   report        a training report of last month, with risers, fallers and learners
 ##   reportfull    the same, two already learning
 ##   culture       things have moved the culture, over three seasons
@@ -27,6 +28,12 @@ static func run(walk: SceneTree, state: String) -> void:
 			gs.season.round_index = int(state.get_slice("=", 1))
 		"peak":
 			gs.set_fitness_plan("peak")
+		"learning":
+			for p in gs.my_list:
+				var jobs: Array = gs.open_jobs(p)
+				if not jobs.is_empty():
+					gs.set_player_plan(str(p["id"]), gs.LEARN_PREFIX + str(jobs[0]))
+					return
 		"report", "reportfull":
 			_report(gs, state == "reportfull")
 		"culture":

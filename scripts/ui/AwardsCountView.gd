@@ -569,11 +569,11 @@ func render() -> void:
 			columns.add_child(c[0])
 	_round_heading(at_left)
 	# The last round read stays up under the final count; Skip to the result
-	# shows the final board alone, under its own "Final count". A round read at
-	# a glance shows its board alone: its games are not read out.
+	# shows the final board alone, the round's own "Final count" its heading. A round
+	# read at a glance shows its board alone: its games are not read out.
 	if _game_up():
 		_latest_game(at_left)
-	_board_section(at_right, at_left, "Final count" if done() or skipped else "Leaderboard")
+	_board_section(at_right, at_left, "" if skipped else ("Final count" if done() else "Leaderboard"))
 	var now := {}
 	for r in AwardsCount.board(steps, rounds, matches, order):
 		now[str(r["id"])] = int(r["total"])
@@ -765,8 +765,9 @@ func _vote(vote: Array, fs: int) -> Control:
 	return one
 
 
-## The board's head: its heading, and over it, while the count is being read, the stop
-## line's one slot. The slot holds its place between reads, so the board under it never jumps.
+## The board's head: its heading (none where "": the page has said it), and over it, while the
+## count is being read, the stop line's one slot. The slot holds its place between reads, so the
+## board under it never jumps.
 func _board_head(box: Container, heading: String) -> void:
 	var stack := MarginContainer.new()
 	stack.name = "CountHead"
@@ -775,8 +776,9 @@ func _board_head(box: Container, heading: String) -> void:
 	var row := UiKit.hbox(UiKit.Space.CLOSE)
 	row.size_flags_vertical = Control.SIZE_SHRINK_END
 	stack.add_child(row)
-	var h := UiKit.heading(heading, UiKit.HEADING)
-	h.name = "CountBoardHeading"
+	var h: Control = UiKit.spacer(0) if heading == "" else UiKit.heading(heading, UiKit.HEADING)
+	if heading != "":
+		h.name = "CountBoardHeading"
 	h.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(h)
 	# What the figures are, at the end of their columns.

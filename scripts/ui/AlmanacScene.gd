@@ -20,12 +20,18 @@ const ROW_WIDE := 680.0
 const FLAG_TALL := [96.0, 64.0]
 ## The width of the picture before a row of a season's page.
 const PICTURE := 36.0
+## The league's records in the order GameState.history_record_lines tells them: the key each is
+## kept under, what it is, and who and how under it.
+const LEAGUE_RECORDS := [["highest_score", "Highest score", "{club} v {opp}"], ["biggest_win", "Biggest win", "{club} v {opp}"],
+		["biggest_comeback", "Greatest comeback", "{club}, down at {at}, beat {opp}"],
+		["biggest_blown", "Biggest lead lost", "{club}, up at {at}, lost to {opp}"],
+		["most_goals", "Most goals in a season", "{who}"], ["most_votes", "Most Brownlow votes", "{who}"]]
 
 ## The page's column, rebuilt by _build.
 var _root: VBoxContainer
 ## The club whose records the records card shows: your club unless picked.
 var _records_club := ""
-## The part of the almanac a phone shows: "seasons", "records" or "legends".
+## The part of the almanac a phone shows: "seasons" or "records" (the club records and legends).
 var _view := "seasons"
 ## The seasons whose pages you opened or closed (year -> open); the newest starts open.
 var _opened := {}
@@ -66,8 +72,9 @@ func _build() -> void:
 	var room := UiKit.view_width(self) - 24.0 - BAR
 	var seasons := Almanac.rows(GameState.almanac, GameState.honour_roll)
 	var legends := _all_legends(seasons)
-	var records := _records(wide) if not GameState.club_records.is_empty() else null
-	var gone := _legends(legends, wide) if not legends.is_empty() else null
+	# A phone's tab says what stands under it, unless both do.
+	var records := _records(wide or not legends.is_empty()) if not GameState.club_records.is_empty() else null
+	var gone := _legends(legends, wide or records != null) if not legends.is_empty() else null
 	if wide:
 		_wide_page(minf(room, PAGE_W), seasons, records, gone)
 	else:
@@ -109,17 +116,20 @@ func _phone_page(room: float, seasons: Array, records: Control, gone: Control) -
 		first.add_child(_years(seasons, room))
 	var parts := {"seasons": first}
 	var tabs := [["seasons", "Seasons"]]
-	if records != null:
-		parts["records"] = records
-		tabs.append(["records", "Club records"])
-	if gone != null:
-		parts["legends"] = gone
-		tabs.append(["legends", "Legends"])
+	if records != null or gone != null:
+		var kept := UiKit.vbox(UiKit.Space.COLUMN)
+		for c in [records, gone]:
+			if c != null:
+				kept.add_child(c)
+		parts["records"] = kept
+		tabs.append(["records", "Legends" if records == null else ("Club records" if gone == null else "Records and legends")])
 	if not parts.has(_view):
 		_view = "seasons"
 	var sc := UiKit.scroll(page)
 	for key in parts:
 		(parts[key] as Control).visible = key == _view
+		if parts.size() > 1:
+			UiKit.under_tabs(parts[key])
 		page.add_child(parts[key])
 	if tabs.size() > 1:
 		var row := UiKit.segmented("AlmanacView", tabs, _view, func(key: String) -> void:
@@ -383,16 +393,42 @@ func _best(e: Dictionary, club: String, room: float) -> Control:
 	return box
 
 
-## A season's page: the story of the season, and beside it (under it on a phone) what was won,
-## set and said goodbye to.
+## A season's page: the story of the season, what was won and who was farewelled, and the records
+## it set. On a wide screen they stand in two columns, each part in turn under the shorter one, so
+## the two end near each other; on a phone one is under the other.
 func _season_page(e: Dictionary, club: String, room: float) -> Control:
-	var flat := room >= ROW_WIDE * UiKit.text_scale
-	var h: BoxContainer = UiKit.hbox(UiKit.Space.GUTTER) if flat else UiKit.vbox(UiKit.Space.PAD)
-	var parts := [_story(e), _facts(e, club)].filter(func(c): return c != null)
-	for c in parts:
-		(c as Control).size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		h.add_child(c)
-	return h
+	var story := _story(e)
+	var facts := _facts(e, club)
+	var parts := [story, facts, _record_rows("League records", "Record", _league_set(e)),
+			_record_rows("Club records", "ClubRecordBroken", _club_set(e, club))].filter(func(c): return c != null)
+	if room < ROW_WIDE * UiKit.text_scale:
+		var v := UiKit.vbox(UiKit.Space.PAD)
+		for c in parts:
+			v.add_child(c)
+		return v
+	var page := UiKit.hbox(UiKit.Space.GUTTER)
+	var w := (room - 2.0 * UiKit.Space.ROOM - UiKit.Space.GUTTER) * 0.5
+	var columns := [UiKit.vbox(UiKit.Space.PAD), UiKit.vbox(UiKit.Space.PAD)]
+	var tall := [0.0, 0.0]
+	for c: Control in parts:
+		var i := 0 if tall[0] <= tall[1] else 1
+		(columns[i] as Control).add_child(c)
+		tall[i] += UiKit.Space.PAD
+		if c == story:
+			for l: Label in c.get_children():
+				tall[i] += StatsSide.wrapped_tall(l.text, w, UiKit.BODY) + UiKit.GAP
+		elif c == facts:
+			tall[i] += c.get_child_count() * (UiKit.px(UiKit.BODY) + UiKit.px(UiKit.SECONDARY) + UiKit.Space.LOOSE)
+		else:
+			tall[i] += UiKit.px(UiKit.BODY) + UiKit.GAP + c.get_node("Rows").get_child_count() * (UiKit.px(UiKit.BODY)
+					+ UiKit.px(UiKit.SECONDARY) + 2.0 * UiKit.GAP + UiKit.Space.TIGHT)
+	for col: Control in columns:
+		if col.get_child_count() == 0:
+			col.free()
+			continue
+		col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		page.add_child(col)
+	return page
 
 
 ## The story of the season, a line to each thing it tells. Null without one.
@@ -417,8 +453,8 @@ func _story(e: Dictionary) -> Control:
 	return v
 
 
-## What else the season's page keeps: your goal on the season it was met, the men who won
-## something, the records set, the legends who left. Null when it keeps none of them.
+## Who the season's page keeps: your goal on the season it was met, the men who won something and
+## the legends who left. Null when it keeps none of them.
 func _facts(e: Dictionary, club: String) -> Control:
 	var v := UiKit.vbox(UiKit.GAP)
 	v.name = "SeasonFacts"
@@ -443,8 +479,6 @@ func _facts(e: Dictionary, club: String) -> Control:
 	var gfist: Array = e.get("golden_fist", [])
 	if not gfist.is_empty():
 		v.add_child(_man("GoldenFist", "", Awards.GOLDEN_FIST_SHORT, gfist[0], str(gfist[0].get("club", ""))))
-	_lines(v, "League records", "Record", e.get("records", []))
-	_lines(v, "Club records", "ClubRecordBroken", e.get("club_records_broken", []))
 	var gone: Array = e.get("legends", [])
 	if not gone.is_empty():
 		v.add_child(UiKit.subhead("Farewell"))
@@ -464,15 +498,61 @@ func _facts(e: Dictionary, club: String) -> Control:
 	return v
 
 
-## Sentences under a small heading, a point each named `node`; nothing without any.
-func _lines(v: VBoxContainer, what: String, node: String, said: Array) -> void:
-	if said.is_empty():
-		return
+## The league records the season set, a row each as _kept() takes them. One that still stands is
+## told from the game's own record. All that is left of one beaten since is the sentence the page
+## kept, so that stands as it was written.
+func _league_set(e: Dictionary) -> Array:
+	var year := int(e.get("year", 0))
+	var now := GameState.history_record_lines()
+	var stands := {}
+	var n := 0
+	for r in LEAGUE_RECORDS:
+		var it: Dictionary = GameState.records.get(str(r[0]), {})
+		if it.is_empty():
+			continue
+		# A record and its sentence go by the same opening words.
+		if int(it.get("year", 0)) == year:
+			var club := str(it.get("club", ""))
+			var who := str(r[2]).format({"club": GameDB.club_name(club), "opp": GameDB.club_name(str(it.get("opp", ""))),
+					"at": GameState._break_name(int(it.get("at", 1))), "who": GameState.award_name(it)})
+			stands[_opening(str(now[n]))] = [club, str(int(it.get("value", 0))), str(r[1]), "%s, %d" % [who, year]]
+		n += 1
+	return (e.get("records", []) as Array).map(func(s): return stands.get(_opening(str(s)), ["", "", str(s), ""]))
+
+
+## The club records the season set, as _league_set() has the league's.
+func _club_set(e: Dictionary, club: String) -> Array:
+	var stands := {}
+	for row in Almanac.club_record_rows(GameState, club):
+		if int(row.get("year", 0)) == int(e.get("year", 0)):
+			stands[str(Almanac.CLUB_RECORD_NAMES[row["key"]])] = _club_record(club, row)
+	return (e.get("club_records_broken", []) as Array).map(func(s): return stands.get(_opening(str(s)), ["", "", str(s), ""]))
+
+
+## The words a record's sentence opens with, which name the record: "Biggest win".
+func _opening(said: String) -> String:
+	return said.get_slice(":", 0)
+
+
+## A club record as _kept() takes it: whose, its figure, what it is, and who and when.
+func _club_record(club: String, row: Dictionary) -> Array:
+	var who := str(row.get("who", ""))
+	var when := "%s, %d" % [str(row.get("label", "")), int(row.get("year", 0))]
+	return [club, str(int(row.get("value", 0))), str(Almanac.CLUB_RECORD_NAMES[row["key"]]), who + "  ·  " + when if who != "" else when]
+
+
+## Records under a small heading, a row each named `node`; null without any.
+func _record_rows(what: String, node: String, rows: Array) -> Control:
+	if rows.is_empty():
+		return null
+	var v := UiKit.vbox(UiKit.Space.TIGHT)
 	v.add_child(UiKit.subhead(what))
-	for s in said:
-		var one := UiParts.point(UiKit.lbl(str(s), UiKit.BODY))
-		one.name = node
-		v.add_child(one)
+	var list := UiKit.vbox(0)
+	list.name = "Rows"
+	v.add_child(list)
+	for r in rows:
+		list.add_child(_kept(node, r, list.get_child_count() % 2 == 0, "188"))
+	return v
 
 
 ## A picture in the middle of its column.
@@ -618,13 +698,14 @@ class Annual extends Control:
 # ---------------------------------------------------------------------------
 # Club records and legends
 # ---------------------------------------------------------------------------
-## Club records (kept for every club; your club first, others by the picker).
-func _records(wide: bool) -> Control:
+## Club records (kept for every club; your club first, others by the picker), under their heading
+## when they are `headed`.
+func _records(headed: bool) -> Control:
 	if _records_club == "" or not GameState.club_records.has(_records_club):
 		_records_club = GameState.my_club
 	var v := UiKit.vbox(UiKit.GAP)
 	v.name = "ClubRecords"
-	if wide:
+	if headed:
 		v.add_child(UiKit.section("Club records"))
 	var codes: Array = GameState.club_records.keys()
 	codes.sort_custom(func(a, b): return GameDB.club_name(str(a)) < GameDB.club_name(str(b)))
@@ -644,19 +725,16 @@ func _records(wide: bool) -> Control:
 	v.add_child(top)
 	var list := UiKit.vbox(0)
 	v.add_child(list)
-	var ink := UiKit.club_ink(_records_club)
 	for row in Almanac.club_record_rows(GameState, _records_club):
-		var who := str(row.get("who", ""))
-		var where := "%s, %d" % [str(row.get("label", "")), int(row.get("year", 0))]
-		list.add_child(_kept("ClubRecord_" + str(row["key"]), _records_club, list.get_child_count() % 2 == 0,
-				str(int(row.get("value", 0))), "188", ink, str(Almanac.CLUB_RECORD_NAMES[row["key"]]),
-				who + "  ·  " + where if who != "" else where))
+		list.add_child(_kept("ClubRecord_" + str(row["key"]), _club_record(_records_club, row), list.get_child_count() % 2 == 0, "188"))
 	return v
 
 
-## A row of what the club keeps: a figure in its ink (its column as wide as `widest`), what it
-## is, and who and when.
-func _kept(node: String, club: String, band: bool, figure: String, widest: String, ink: Color, what: String, detail: String) -> Control:
+## A row of what is kept, `row` as [club, figure, what, who and when]: behind the club's edge the
+## figure in its ink (its column as wide as `widest`), what it is, and who and when under it. With
+## no figure the words stand alone.
+func _kept(node: String, row: Array, band: bool, widest: String) -> Control:
+	var club := str(row[0])
 	var p := PanelContainer.new()
 	p.name = node
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -666,9 +744,12 @@ func _kept(node: String, club: String, band: bool, figure: String, widest: Strin
 	face.content_margin_top = UiKit.GAP
 	face.content_margin_bottom = UiKit.GAP
 	p.add_theme_stylebox_override("panel", face)
+	if str(row[1]) == "":
+		p.add_child(UiKit.lbl(str(row[2]), UiKit.BODY))
+		return p
 	var h := UiKit.hbox(UiKit.Space.PAD)
 	p.add_child(h)
-	var n := UiKit.figure(figure, UiKit.NUMBER, ink)
+	var n := UiKit.figure(str(row[1]), UiKit.NUMBER, UiKit.club_ink(club) if club != "" else UiKit.TEXT)
 	n.custom_minimum_size.x = ceilf(UiKit.DISPLAY.get_string_size(widest, HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.px(UiKit.NUMBER)).x)
 	n.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	n.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -677,9 +758,9 @@ func _kept(node: String, club: String, band: bool, figure: String, widest: Strin
 	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	words.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	h.add_child(words)
-	words.add_child(UiKit.lbl(what, UiKit.BODY, UiKit.TEXT, true))
-	if detail != "":
-		words.add_child(UiKit.lbl(detail, UiKit.SECONDARY))
+	words.add_child(UiKit.lbl(str(row[2]), UiKit.BODY, UiKit.TEXT, true))
+	if str(row[3]) != "":
+		words.add_child(UiKit.lbl(str(row[3]), UiKit.SECONDARY))
 	return p
 
 
@@ -694,11 +775,12 @@ func _all_legends(seasons: Array) -> Array:
 	return out
 
 
-## The club's legends, a row each by the year he left, with his reasons or his games and goals.
-func _legends(legends: Array, wide: bool) -> Control:
+## The club's legends, a row each by the year he left, with his reasons or his games and goals,
+## under their heading when they are `headed`.
+func _legends(legends: Array, headed: bool) -> Control:
 	var v := UiKit.vbox(UiKit.GAP)
 	v.name = "LegendsCard"
-	if wide:
+	if headed:
 		v.add_child(UiKit.section("Legends"))
 	var list := UiKit.vbox(0)
 	v.add_child(list)
@@ -706,8 +788,8 @@ func _legends(legends: Array, wide: bool) -> Control:
 		var why: Array = lg.get("why", [])
 		var tail := ", ".join(PackedStringArray(why.map(func(w): return str(w)))) if not why.is_empty() \
 				else games_goals(int(lg.get("games", 0)), int(lg.get("goals", 0)))
-		list.add_child(_kept("LegendRow_" + str(lg.get("id", "")), GameState.my_club, list.get_child_count() % 2 == 0,
-				str(int(lg.get("year", 0))), "2028", UiKit.club_ink(GameState.my_club), str(lg.get("name", "")), tail))
+		list.add_child(_kept("LegendRow_" + str(lg.get("id", "")), [GameState.my_club, str(int(lg.get("year", 0))),
+				str(lg.get("name", "")), tail], list.get_child_count() % 2 == 0, "2028"))
 	return v
 
 

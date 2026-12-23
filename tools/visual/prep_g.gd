@@ -29,6 +29,7 @@ extends RefCounted
 ##   note/<which>        the menu's line after a restore (restored) or a browser's refusal (storage)
 ##   intro/<key>         that screen's first-visit tip over it (FirstVisitIntro.TEXT's key)
 ##   bay                 prints how a Club Forge page fills its window: the wall, the page, what is left
+##   line/<name>         prints that name, to tell one line's shots from the next's
 
 
 static func _wait(walk: SceneTree, n: int) -> void:
@@ -135,6 +136,7 @@ static func run(walk: SceneTree, state: String) -> void:
 			var open := walk.scene.find_child("MergerCard", true, false) as Control
 			print("WALK CUTROWS %s: %d rows whole in %d..%d, card %s" % [p[1] if p.size() > 1 else "", whole, room.position.y, room.end.y,
 					"%d..%d, row %s" % [open.get_global_rect().position.y, open.get_global_rect().end.y, (open.get_parent().get_child(0) as Control).get_global_rect()] if open != null else "none"])
+		"line": print("WALK LINE %s" % p[1])
 		"scrolls":
 			for sc in walk.scene.find_children("*", "ScrollContainer", true, false):
 				var held := (sc as ScrollContainer).get_child(0) as Control
