@@ -1262,7 +1262,7 @@ func _test_a_beaten_man_goes_at_the_man_who_will_have_it() -> void:
 ## have it first (BrainPlayer._take_square). The film's own moment (Sydney v Melbourne, seed 47148): Warner is
 ## jogging in when his ruck taps it out across him, turns over it, takes it at a run and is off square to the way
 ## he was going, with Sparrow a metre behind him; Sparrow used to leave him for the ball, and was 3.6 m off him
-## 0.7 s after he had it. Then the same tap with his man standing 6 m the other side of him.
+## 0.7 s after he had it. Then the same tap with his man standing 10 m the other side of him.
 func _test_a_tagger_is_with_his_man_as_he_takes_it() -> void:
 	var bb = _cls("BrainBall")
 	if _d() == null or bb == null or _cls("BrainPlayer") == null:
@@ -1275,14 +1275,14 @@ func _test_a_tagger_is_with_his_man_as_he_takes_it() -> void:
 			var turn := Vector2(-side, -side * over)
 			for his: bool in [true, false]:
 				# Where they are a second before the hit: he has been on him since the throw.
-				var w = _after_the_hit([[him, turn * (Vector2(7.5, -0.8) if his else Vector2(12.7, -0.7))],
+				var w = _after_the_hit([[him, turn * (Vector2(7.5, -0.8) if his else Vector2(16.7, -0.7))],
 						[me, turn * (Vector2(8.9, -0.9) if his else Vector2(6.7, -0.7))]], false)
 				if w == null:
 					return
 				w._minds[me]._his_man = him
 				w._minds[me].dna_table().tags[w._minds[me]._id] = w._minds[him]._id
 				var runs := PlanMind.new()
-				runs.targets[him] = turn * (Vector2(-40.0, 2.0) if his else Vector2(12.7, -0.7))
+				runs.targets[him] = turn * (Vector2(-40.0, 2.0) if his else Vector2(16.7, -0.7))
 				w._minds[him] = runs
 				if his:
 					w.men[him]["move"].set_velocity(turn * Vector2(-1.8, 0.1))
