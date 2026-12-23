@@ -182,9 +182,10 @@ func _outside() -> Array:
 	return out
 
 
-## The most room the words for a line's place take; the longest ("The best in the
-## competition") goes on to a second line.
-const STAND_W := 138
+## The least room the words for a line's place take, and the shortest bar that leaves them more:
+## with less than that the longest ("The best in the competition") goes on to a second line.
+const STAND_W := 130
+const STAND_BAR := 84
 
 
 ## Where each line of the side stands in the league: its name, a bar (full for the best
@@ -198,6 +199,8 @@ func _stack_up() -> Control:
 	for r in GameState.my_line_standing():
 		wide = maxf(wide, UiKit.FONT.get_string_size(str(r[1]).left(1).to_upper() + str(r[1]).substr(1),
 				HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.px(UiKit.BODY)).x + 1.0)
+	wide = ceilf(wide)
+	var all_words: Array[Control] = []
 	for r in GameState.my_line_standing():
 		var place := int(r[2])
 		var clubs := maxi(2, int(r[3]))
@@ -209,8 +212,13 @@ func _stack_up() -> Control:
 		words.add_theme_font_override("font", UiKit.FONT)
 		words.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 		words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		words.custom_minimum_size.x = minf(ceilf(wide), float(UiKit.px(STAND_W)))
+		words.custom_minimum_size.x = minf(wide, float(UiKit.px(STAND_W)))
+		all_words.append(words)
 		v.add_child(row)
+	v.resized.connect(func() -> void:
+		var left := v.size.x - UiKit.px(76 + STAND_BAR) - UiKit.Space.ROOM * 2.0
+		for words in all_words:
+			words.custom_minimum_size.x = minf(wide, maxf(left, float(UiKit.px(STAND_W)))))
 	return v
 
 

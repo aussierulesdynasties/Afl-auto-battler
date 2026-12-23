@@ -60,6 +60,7 @@ static func run(walk: SceneTree, state: String) -> void:
 		"upto":
 			walk.scene.set("_shown_upto", int(arg))
 			walk.scene.call("_refresh_shown")
+			walk.scene.call("_refresh_turn")
 			await _wait(walk, 6)
 		"look":
 			(walk.scene.find_child("Choose_" + arg, true, false) as Button).pressed.emit()
@@ -68,6 +69,7 @@ static func run(walk: SceneTree, state: String) -> void:
 			var d = walk.gs.draft
 			walk.scene.set("_shown_upto", maxi(0, d.pick_history.size() - int(arg)) if int(arg) > 0 else -1)
 			walk.scene.call("_refresh_shown")
+			walk.scene.call("_refresh_turn")
 			await _wait(walk, 6)
 		"wait":
 			var draft_gd = load("res://scripts/sim/Draft.gd")
@@ -364,7 +366,8 @@ static func _clubs(walk: SceneTree, kind: String) -> void:
 
 static func _first(walk: SceneTree, kind: String) -> void:
 	_new_career(walk, kind if kind != "" else "open")
-	walk.gs.choose_real_club(walk.club)
+	# The Legacy start is 1990: a club of that season takes it.
+	walk.gs.choose_real_club("MEL" if kind.begins_with("legacy") else walk.club)
 	print("FIRST ", walk.gs.first_offseason)
 	await _open_draft(walk)
 

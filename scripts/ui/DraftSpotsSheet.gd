@@ -140,11 +140,11 @@ static func lines(s: Dictionary) -> Array:
 	# Small counts in words, as the gate's line says them; list sizes stay digits.
 	if bool(s.get("by_44", false)):
 		# The 44, not the senior list, sets the spots: the count shown is that one.
-		out.append(["Your senior and Category A rookie lists together will hold %d of %d when the draft opens: %s spot%s for %s pick%s." % [
+		out.append(["Our senior and Category A rookie lists together will hold %d of %d when the draft opens: %s spot%s for %s pick%s." % [
 				int(s["list"]), int(s["list_cap"]), GameState._count_word(int(s["open"])), "" if int(s["open"]) == 1 else "s",
 				GameState._count_word(picks.size()), "" if picks.size() == 1 else "s"], true, "", "DraftSpotsCount"])
 	else:
-		out.append(["Your senior list will hold %d of %d when the draft opens: %s spot%s for %s pick%s." % [
+		out.append(["Our senior list will hold %d of %d when the draft opens: %s spot%s for %s pick%s." % [
 				int(s["held"]), int(s["cap"]), GameState._count_word(int(s["open"])), "" if int(s["open"]) == 1 else "s",
 				GameState._count_word(picks.size()), "" if picks.size() == 1 else "s"], true, "", "DraftSpotsCount"])
 	if not passing.is_empty():
@@ -155,11 +155,11 @@ static func lines(s: Dictionary) -> Array:
 				GameState._count_word(int(s["resign"])), "" if int(s["resign"]) == 1 else "s", "s" if int(s["resign"]) == 1 else ""],
 				false, "", "DraftSpotsResign"])
 	if int(s["ties"]) > 0:
-		out.append(["It counts %s father-son or academy player%s who join%s your list first." % [
+		out.append(["It counts %s father-son or academy player%s who join%s our list first." % [
 				GameState._count_word(int(s["ties"])), "" if int(s["ties"]) == 1 else "s", "s" if int(s["ties"]) == 1 else ""],
 				false, "", "DraftSpotsTies"])
 	if int(s["maybe"]) > 0:
-		out.append(["%s player%s testing the market or holding your offer could still sign; each who does takes a spot." % [
+		out.append(["%s player%s testing the market or holding our offer could still sign; each who does takes a spot." % [
 				GameState._count_word(int(s["maybe"]), true), "" if int(s["maybe"]) == 1 else "s"], false, "", "DraftSpotsMaybe"])
 	if int(s["retiring"]) > 0:
 		out.append(["Retiring players hold their spot until the draft is over.", false, "", "DraftSpotsRetiring"])

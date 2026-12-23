@@ -199,6 +199,7 @@ func _offers() -> void:
 		var club := str(o["club"])
 		var card := UiParts.ask_card("%s want to deal" % GameDB.club_name(club), club)
 		card.name = "Offer_%d" % i
+		Parts.hold(card.find_child("AskTitle", true, false) as Label, ["want to deal"])
 		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		card.tooltip_text = GameState.trade_offer_text(i)
 		into.add_child(card)
@@ -394,6 +395,7 @@ func _answer(into: Container, verdict: Dictionary) -> void:
 	if empty:
 		into.add_child(said)
 		return
+	Parts.hold(said, [Parts.tail(said.text)])
 	said.set_meta("code", str(verdict.get("code", "")))
 	if verdict.has("in"):
 		into.add_child(Deal.trade_gauge(verdict, not counter.is_empty()))
