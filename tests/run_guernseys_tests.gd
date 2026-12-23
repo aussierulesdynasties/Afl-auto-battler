@@ -32,6 +32,7 @@ func _run() -> void:
 	_t("_test_bodies")
 	_t("_test_nobody_looks_fat")
 	_t("_test_far_off_stripes")
+	_t("_test_far_off_skin")
 	print(Ran.line("Guernseys", self))
 	for f in _failures:
 		print("ERROR: " + f)
@@ -191,6 +192,38 @@ func _test_far_off_stripes() -> void:
 				var torn := _torn(a, levels.get_surface_lod_indices(s, l))
 				_check(torn <= whole + 10, "%s, level %d: the stripes hold (%d torn triangles, %d in full detail)" % [code, l, torn, whole])
 		_check(seen >= 3, "%s has far-off levels on its pattern (%d)" % [code, seen])
+
+
+## Far off, the skin keeps to its own pictures: no level joins corners from two parts of them, which drew pale and red lines
+## round the neck and in the armpits (Oval3D._levels). The mouth's inside is folded that tight in full detail: not counted.
+func _test_far_off_skin() -> void:
+	var body := _body()
+	_check(body != null, "the player's body is here")
+	for code in ["MEL", "SYD", "NTH"]:
+		var levels: ImporterMesh = Oval._levels(Oval.club_body(body, code))
+		var seen := 0
+		for s in range(levels.get_surface_count()):
+			var a := levels.get_surface_arrays(s)
+			var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+			if not levels.get_surface_name(s) in [Oval.SKIN_SURFACE, Oval.HAIR_SURFACE]:
+				continue
+			var c: PackedFloat32Array = a[Mesh.ARRAY_CUSTOM0]
+			for l in range(-1, levels.get_surface_lod_count(s)):
+				seen += 1
+				var index: PackedInt32Array = a[Mesh.ARRAY_INDEX] if l < 0 else levels.get_surface_lod_indices(s, l)
+				var torn := 0
+				for f in range(0, index.size(), 3):
+					for e in range(3):
+						var i := index[f + e]
+						var j := index[f + (e + 1) % 3]
+						var on := Vector2(c[i * 2] - c[j * 2], c[i * 2 + 1] - c[j * 2 + 1]).length()
+						var mouth := v[i].y > 1.65 and v[i].z > 0.02
+						if not mouth and on > 0.02 and on > 10.0 * v[i].distance_to(v[j]):
+							torn += 1
+							break
+				_check(torn == 0, "%s %s, level %d: the skin keeps to its pictures (%d torn triangles of %d)"
+						% [code, levels.get_surface_name(s), l, torn, index.size() / 3])
+		_check(seen >= 8, "%s has far-off levels of its skin and scalp (%d)" % [code, seen])
 
 
 ## Triangles that cover over three times as much of the pattern as is usual for their size.

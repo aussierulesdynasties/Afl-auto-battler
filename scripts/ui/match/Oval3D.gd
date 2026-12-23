@@ -2846,16 +2846,12 @@ static func _lodded(m: Mesh) -> Mesh:
 	return out
 
 
-## `am` with its detail levels. The simplifier joins corners that share a place and a UV and never looks at CUSTOM3, so far
-## off the stripes of a guernsey on a flat pattern (North, St Kilda) broke up into rings (22 Dec 2026). There it is given
-## the pattern's place as the second UV, which it does look at; the corners keep all their own values.
+## `am` with its detail levels. The simplifier joins corners that share a place and a UV and never looks at CUSTOM3 or
+## CUSTOM0, so far off the stripes of a guernsey on a flat pattern (North, St Kilda) broke up into rings (22 Dec 2026), and
+## the skin drew pale and red lines along the joins of its pictures, at the neck and in the armpits (23 Dec 2026). There it
+## is given those places as UVs, which it does look at; the corners keep all their own values.
 static func _levels(am: ArrayMesh) -> ImporterMesh:
 	var im := ImporterMesh.from_mesh(am)
-	im.generate_lods(60.0, 25.0, [])
-	var on_pattern := range(im.get_surface_count()).filter(func(s: int) -> bool:
-			return im.get_surface_arrays(s)[Mesh.ARRAY_CUSTOM3] != null)
-	if on_pattern.is_empty():
-		return im
 	var out := ImporterMesh.new()
 	out.set_blend_shape_mode(im.get_blend_shape_mode())
 	for b in range(im.get_blend_shape_count()):
@@ -2865,26 +2861,35 @@ static func _levels(am: ArrayMesh) -> ImporterMesh:
 		var shapes: Array[Array] = []
 		for b in range(im.get_blend_shape_count()):
 			shapes.append(im.get_surface_blend_shape_arrays(s, b))
-		var from := im
-		var at := s
-		if s in on_pattern:
-			var places: PackedFloat32Array = arrays[Mesh.ARRAY_CUSTOM3]
-			var uv2 := PackedVector2Array()
-			uv2.resize((arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array).size())
-			for i in range(uv2.size()):
-				uv2[i] = Vector2(places[i * 2], places[i * 2 + 1])
-			var swapped := arrays.duplicate()
-			swapped[Mesh.ARRAY_TEX_UV2] = uv2
-			from = ImporterMesh.new()
-			from.add_surface(Mesh.PRIMITIVE_TRIANGLES, swapped, [], {}, null, "", im.get_surface_format(s))
-			from.generate_lods(60.0, 25.0, [])
-			at = 0
+		var seen := arrays.duplicate()          # what the simplifier looks at
+		var into := [Mesh.ARRAY_TEX_UV2, Mesh.ARRAY_TEX_UV]
+		for places: PackedFloat32Array in _picture_places(arrays, _surface_name(am, s)):
+			var uv := PackedVector2Array()
+			uv.resize(places.size() / 2)
+			for i in range(uv.size()):
+				uv[i] = Vector2(places[i * 2], places[i * 2 + 1])
+			seen[into.pop_front()] = uv
+		var from := ImporterMesh.new()
+		from.add_surface(im.get_surface_primitive_type(s), seen, [], {}, null, "", im.get_surface_format(s))
+		from.generate_lods(60.0, 25.0, [])
 		var lods := {}
-		for l in range(from.get_surface_lod_count(at)):
-			lods[from.get_surface_lod_size(at, l)] = from.get_surface_lod_indices(at, l)
+		for l in range(from.get_surface_lod_count(0)):
+			lods[from.get_surface_lod_size(0, l)] = from.get_surface_lod_indices(0, l)
 		out.add_surface(im.get_surface_primitive_type(s), arrays, shapes, lods, im.get_surface_material(s),
 				im.get_surface_name(s), im.get_surface_format(s))
 	return out
+
+
+## Where each corner of `surface` sits on the pictures its UVs do not speak of: a flat guernsey pattern (CUSTOM3), and the
+## skin's own (CUSTOM0) on the skin and the scalp; the kit has that too, from the body it was cut from, but never shows it.
+## Two numbers a corner. The skin under a flat-pattern guernsey has both, most surfaces neither.
+static func _picture_places(arrays: Array, surface: String) -> Array:
+	var places := []
+	if arrays[Mesh.ARRAY_CUSTOM3] != null:
+		places.append(arrays[Mesh.ARRAY_CUSTOM3])
+	if surface in [SKIN_SURFACE, HAIR_SURFACE] and arrays[Mesh.ARRAY_CUSTOM0] != null:
+		places.append(arrays[Mesh.ARRAY_CUSTOM0])
+	return places
 
 
 ## The guernsey's cloth below the drawn hem line (level), which the shader paints as shorts: the
