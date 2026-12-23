@@ -82,8 +82,11 @@ static func build(host: Control) -> Control:
 	if rows.is_empty():
 		if not wide:
 			v.add_child(_mode(host, wide))
-		var none := UiKit.lbl("No one has played a game yet." if GameState.season_stats.is_empty()
-				else "No players match these filters.", UiKit.NAME, UiKit.TEXT, true)
+		if GameState.season_stats.is_empty():
+			StatsSide.waiting(v, "No games yet", "Every player's numbers stand here after %s."
+					% GameState.season.round_name(0), "PlayersEmpty")
+			return v
+		var none := UiKit.lbl("No players match these filters.", UiKit.NAME, UiKit.TEXT, true)
 		none.name = "PlayersEmpty"
 		v.add_child(none)
 		return v

@@ -19,6 +19,8 @@ const MEN_LINES_W := 868.0
 ## from and who he plays like share the rest).
 const MEN_LINE_H := 38.0
 const MEN_COLUMNS := [166.0, 112.0, 42.0]
+## How wide the button beside a man is, at normal text.
+const MEN_KEY_W := 68
 
 
 ## The star of a prospect on your scouting list; hollow, a place still free on it.
@@ -72,6 +74,7 @@ class Voice extends RefCounted:
 		if _needs.erase(line.get_instance_id()):
 			_agree()
 
+	## The shortest way that any of them needs is the one they all take.
 	func _agree() -> void:
 		var most := 0
 		for way: int in _needs.values():
@@ -84,16 +87,18 @@ class Voice extends RefCounted:
 ## A line that takes the longest of its `choices` that fits, as the kit's own does
 ## (UiKit.fit_line), along with the rest of its list: see Voice.
 class SameLine extends UiKit.FitLine:
-	## Its list's voice.
+	## Its list's voice, or null for a line that speaks for itself.
 	var voice: Voice:
 		set(v):
 			voice = v
-			voice.changed.connect(_choose)
+			if voice != null:
+				voice.changed.connect(_choose)
 
 	func _notification(what: int) -> void:
 		if what == NOTIFICATION_PREDELETE and voice != null:
 			voice.gone(self)
 
+	## Takes the longest way that fits, or a shorter one the list has agreed on.
 	func _choose() -> void:
 		if voice == null or choices.is_empty() or size.x <= 1.0:
 			super()
@@ -109,7 +114,8 @@ class SameLine extends UiKit.FitLine:
 		choices = all
 
 
-## UiKit.fit_line for a line of a list whose lines all say the same: `voice` is the list's.
+## UiKit.fit_line for a line of a list whose lines all say the same: `voice` is the list's (null: it
+## stands alone).
 static func same_line(voice: Voice, choices: PackedStringArray, fs := UiKit.BODY, ink := UiKit.AUTO_COLOUR, bold := false) -> SameLine:
 	var l := SameLine.new()
 	l.voice = voice
@@ -236,6 +242,7 @@ class Latest extends Container:
 				fit_child_in_rect(cell, Rect2(x, 0, wide[i], size.y))
 				x += float(wide[i]) + UiKit.GAP
 
+	## What it holds and is not on its way out.
 	func _cells() -> Array:
 		return get_children().filter(func(c): return c is Control and not c.is_queued_for_deletion())
 
@@ -272,14 +279,29 @@ class Latest extends Container:
 
 
 ## The figures of a strip (figures) side by side: equal shares where the longest word fits one,
-## else each the room its words need; on two lines where they don't all fit one.
+## else each the room its words need; on as many lines as it takes for all of them to fit, what
+## is over on the last one sharing the whole of it.
 class Figures extends Container:
 	## How many lines they stand on.
 	var _lines := 1
 
 	func _get_minimum_size() -> Vector2:
-		return Vector2(0, _tall() * _lines + UiKit.Space.CLOSE * (_lines - 1))
+		return Vector2(_need().reduce(func(most, w): return maxf(most, w), 0.0), _tall() * _lines + UiKit.Space.CLOSE * (_lines - 1))
 
+	## The room each one's words need.
+	func _need() -> Array:
+		return get_children().map(func(c): return (c as Control).get_combined_minimum_size().x)
+
+	## What is left of the width with `row` of them side by side (under 0: they don't fit).
+	func _spare(row: Array) -> float:
+		return size.x - UiKit.Space.CLOSE * (row.size() - 1) - float(row.reduce(func(sum, w): return sum + w, 0.0))
+
+	## The needs as they stand on `lines` lines: [[need...]...].
+	static func _rows(need: Array, lines: int) -> Array:
+		var across := ceili(need.size() / float(lines))
+		return range(0, need.size(), across).map(func(at): return need.slice(at, at + across))
+
+	## How tall one line of them is.
 	func _tall() -> float:
 		var tall := 0.0
 		for c in get_children():
@@ -290,20 +312,23 @@ class Figures extends Container:
 		if what != NOTIFICATION_SORT_CHILDREN or size.x <= 1.0 or get_child_count() == 0:
 			return
 		var gap := float(UiKit.Space.CLOSE)
-		var need: Array = get_children().map(func(c): return (c as Control).get_combined_minimum_size().x)
-		var spare: float = size.x - gap * (need.size() - 1) - float(need.reduce(func(sum, w): return sum + w, 0.0))
-		var lines := 1 if spare >= 0.0 or need.size() < 3 else 2
-		var across := ceili(need.size() / float(lines))
-		var share := (size.x - gap * (across - 1)) / across
-		var equal: bool = lines > 1 or float(need.max()) <= share
+		var need := _need()
+		var lines := 1
+		while lines < need.size() and _rows(need, lines).any(func(row): return _spare(row) < 0.0):
+			lines += 1
+		var rows := _rows(need, lines)
+		var share := func(row: Array) -> float: return (size.x - gap * (row.size() - 1)) / row.size()
+		# Equal shares on every line or on none, so figures stand under each other.
+		var equal: bool = rows.all(func(row): return float(row.max()) <= share.call(row))
 		var tall := _tall()
-		var x := 0.0
-		for i in need.size():
-			if i % across == 0:
-				x = 0.0
-			var w := share if equal else float(need[i]) + spare / need.size()
-			fit_child_in_rect(get_child(i), Rect2(x, (tall + gap) * floori(i / float(across)), w, tall))
-			x += w + gap
+		var i := 0
+		for at in rows.size():
+			var x := 0.0
+			for w: float in rows[at]:
+				var wide: float = share.call(rows[at]) if equal else w + _spare(rows[at]) / rows[at].size()
+				fit_child_in_rect(get_child(i), Rect2(x, (tall + gap) * at, wide, tall))
+				x += wide + gap
+				i += 1
 		if lines != _lines:
 			_lines = lines
 			update_minimum_size()
@@ -471,21 +496,62 @@ static func bind(words: String) -> String:
 static func halves(first: String, second: String, fs: int, room: float) -> String:
 	var said := PackedStringArray()
 	for part in [first, second]:
-		var w := UiKit.FONT.get_string_size(part, HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.px(fs)).x
-		said.append(bind(part) if w <= room else str(part))
+		said.append(bind(part) if _wide_in(UiKit.FONT, part, fs) <= room else str(part))
 	return " ".join(said)
 
 
-## A line of facts with " · " between them that breaks, where it must, between two of them and
-## never inside one that a line has room for.
+## Keeps each of `parts` of what a label says on one line wherever a line has room for it: a
+## man's name, a club's, a sentence. A double-barrelled name at its end breaks at the hyphen all
+## the same, so it starts a line of its own where the words do not fit on one. To be told again
+## whenever the label says something new.
+static func hold(l: Label, parts: Array) -> void:
+	var told := l.has_meta("held")
+	l.set_meta("held", [l.text, parts])
+	var say := func() -> void:
+		var words := str((l.get_meta("held") as Array)[0])
+		for part in (l.get_meta("held") as Array)[1]:
+			var one := str(part)
+			if one == "" or _line_wide(l, one) > l.size.x:
+				continue
+			var kept := bind(one)
+			words = words.replace(one, kept)
+			if one.contains("-") and words.ends_with(" " + kept) and _line_wide(l, words) > l.size.x:
+				words = words.trim_suffix(" " + kept) + "\n" + kept
+		if l.text != words:
+			l.text = words
+	if not told:
+		l.resized.connect(say)
+	say.call()
+
+
+## The last two words of what is said: held together (hold), they leave no word alone on a last
+## line.
+static func tail(words: String) -> String:
+	return " ".join(words.split(" ").slice(-2))
+
+
+## How wide `words` are on one line of a label.
+static func _line_wide(l: Label, words: String) -> float:
+	return l.get_theme_font("font").get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, l.get_theme_font_size("font_size")).x
+
+
+## A line of facts with " · " between them that runs on, where it must, to a line that starts
+## with a fact: no dot hangs at a line's end, and none breaks inside that a line has room for.
+## One too long for a line breaks before its brackets ("Sandringham Dragons", "(Talent League)").
 static func facts(list: Array, fs := UiKit.BODY, ink := UiKit.AUTO_COLOUR) -> Label:
 	var l := UiKit.lbl(" · ".join(PackedStringArray(list)), fs, UiKit.TEXT if ink == UiKit.AUTO_COLOUR else ink)
 	l.resized.connect(func() -> void:
-		var said := PackedStringArray()
+		var lines := PackedStringArray()
 		for fact in list:
-			var w := l.get_theme_font("font").get_string_size(str(fact), HORIZONTAL_ALIGNMENT_LEFT, -1, l.get_theme_font_size("font_size")).x
-			said.append(bind(str(fact)) if w <= l.size.x else str(fact))
-		var words := " · ".join(said)
+			var one := bind(str(fact))
+			var cut := str(fact).rfind(" (") + 1
+			if _line_wide(l, str(fact)) > l.size.x:
+				one = str(fact) if cut == 0 else str(fact).left(cut) + bind(str(fact).substr(cut))
+			if lines.is_empty() or _line_wide(l, lines[-1] + " · " + one) > l.size.x:
+				lines.append(one)
+			else:
+				lines[-1] += " · " + one
+		var words := "\n".join(lines)
 		if l.text != words:
 			l.text = words)
 	return l
@@ -521,9 +587,9 @@ static func fit_search(field: LineEdit, choices: PackedStringArray) -> void:
 
 
 ## UiParts.stat_strip whose figures share its width by what their words need (Figures), so no
-## word breaks while its neighbour has room to spare.
-static func figures(items: Array) -> PanelContainer:
-	var strip := UiParts.stat_strip(items)
+## word breaks while its neighbour has room to spare. `fs`: the figures' size.
+static func figures(items: Array, fs := UiKit.NUMBER) -> PanelContainer:
+	var strip := UiParts.stat_strip(items, fs)
 	var row := strip.get_child(0)
 	var cells := Figures.new()
 	cells.name = "Figures"
@@ -542,13 +608,13 @@ static func role_ink(p: Dictionary) -> Color:
 	return UiKit.ROLE_COLOUR.get(str(p.get("role", "")).split("/")[0], UiKit.TEXT)
 
 
-## Your club's ink for what suits your coach's game (draft fit): a red club (whose red stays
-## off text, club_name_colour) uses its second, so the mark still reads as yours and never as
-## white.
-static func fit_colour(club: String) -> Color:
-	var ink := UiKit.club_name_colour(UiKit.club_ink(club))
+## Your club's ink for what suits your coach's game (draft fit), on `surface` (a card by default): a
+## red club (whose red stays off text, club_name_colour) uses its second, so the mark still reads as
+## yours and never as white.
+static func fit_colour(club: String, surface := UiKit.AUTO_COLOUR) -> Color:
+	var ink := UiKit.club_name_colour(UiKit.club_ink(club, surface))
 	if ink == UiKit.TEXT:
-		ink = UiKit.club_name_colour(UiKit.club_ink_second(club))
+		ink = UiKit.club_name_colour(UiKit.club_ink_second(club, surface))
 	return ink
 
 
@@ -717,11 +783,14 @@ static func men_head(into: Container, title: String, words: String, figures: Con
 	v.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	head.add_child(v)
 	v.add_child(UiKit.sheet_title(title))
-	v.add_child(UiKit.lbl(words, UiKit.BODY, UiKit.TEXT))
+	var said := UiKit.lbl(words, UiKit.BODY, UiKit.TEXT)
+	hold(said, [tail(words)])
+	v.add_child(said)
 	if figures == null:
 		return
 	if wide:
 		figures.custom_minimum_size.x = UiKit.px(320)
+		figures.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	head.add_child(figures)
 
 
@@ -732,7 +801,8 @@ static func men_head(into: Container, title: String, words: String, figures: Con
 ## why; `challenge` false: it has no say on this sheet.
 static func men_left(into: Container, pool: Array, word: String, prefix: String, take: Callable, challenge := true) -> void:
 	var wide := _roomy(into)
-	var lines := wide and minf(MEN_W[0], UiKit.view_width(into) - 24.0) - 32.0 >= MEN_LINES_W * UiKit.text_scale
+	var inside := minf(men_width(into), UiKit.view_width(into) - 24.0) - 32.0
+	var lines := wide and inside >= MEN_LINES_W * UiKit.text_scale
 	var men := into
 	if wide:
 		var grid := GridContainer.new()
@@ -741,10 +811,13 @@ static func men_left(into: Container, pool: Array, word: String, prefix: String,
 		grid.add_theme_constant_override("v_separation", UiKit.Space.TIGHT if lines else UiKit.GAP)
 		into.add_child(grid)
 		men = grid
-	for p in pool.slice(0, MEN_SHOWN):
+		inside = (inside - UiKit.GAP) / 2.0
+	var shown: Array = pool.slice(0, MEN_SHOWN)
+	var under := _button_under(shown, inside - UiKit.SHEET_EDGE - 2.0 * UiKit.GAP, challenge)
+	for p in shown:
 		var b := UiKit.btn(word, UiKit.BODY)
 		b.name = prefix + str(p["id"])
-		b.custom_minimum_size = Vector2(UiKit.px(68), MEN_LINE_H - UiKit.Space.CLOSE if lines else 44.0)
+		b.custom_minimum_size = Vector2(UiKit.px(MEN_KEY_W), MEN_LINE_H - UiKit.Space.CLOSE if lines else 44.0)
 		b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		# Said on the button and in a line under him, never only on hover (a phone has none).
 		var barred := Challenge.block_reason(GameState, p) if challenge else ""
@@ -752,12 +825,31 @@ static func men_left(into: Container, pool: Array, word: String, prefix: String,
 			b.text = Challenge.short_tag(GameState, p)
 			b.disabled = true
 		b.pressed.connect(take.bind(str(p["id"])))
-		men.add_child(_man_line(p, b, barred) if lines else _man_card(p, b, barred))
+		men.add_child(_man_line(p, b, barred) if lines else _man_card(p, b, barred, under))
+
+
+## Whether the buttons on these men's cards have to stand under the ratings: on a narrow phone at a
+## large text size `room` holds a rating, a button and what some man plays with his age no more.
+static func _button_under(men: Array, room: float, challenge: bool) -> bool:
+	for p in men:
+		var kind := _wide_in(UiKit.BOLD, DraftNight.position_words(p), UiKit.SECONDARY) + UiKit.Space.CLOSE \
+				+ _wide_in(UiKit.FONT, _man_age(p), UiKit.SECONDARY)
+		var shut := Challenge.short_tag(GameState, p) if challenge else ""
+		var key := maxf(UiKit.px(MEN_KEY_W), _wide_in(UiKit.BOLD, shut, UiKit.BODY) + 2.0 * UiKit.GAP)
+		if kind + UiKit.px(UiKit.PLATE_W) + key + 2.0 * UiKit.GAP > room:
+			return true
+	return false
+
+
+## How wide `words` are on one line in `font` at the type size `fs`.
+static func _wide_in(font: Font, words: String, fs: int) -> float:
+	return ceilf(font.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.px(fs)).x)
 
 
 ## A man left to take, on his position's edge: who he is, his rating and his button; under
-## them where he comes from, who he plays like and, when our challenge bars him, why.
-static func _man_card(p: Dictionary, button: Button, barred: String) -> PanelContainer:
+## them where he comes from, who he plays like and, when our challenge bars him, why. `under`:
+## his button stands under his rating, beside where he comes from.
+static func _man_card(p: Dictionary, button: Button, barred: String, under: bool) -> PanelContainer:
 	var card := UiKit.card(role_ink(p), UiKit.GAP)
 	card.name = "Man_%s" % str(p["id"])
 	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -774,12 +866,24 @@ static func _man_card(p: Dictionary, button: Button, barred: String) -> PanelCon
 	who.add_child(kind)
 	kind.add_child(_man_position(p))
 	kind.add_child(UiKit.line(_man_age(p), UiKit.SECONDARY, UiKit.TEXT))
-	h.add_child(UiParts.rating_plates(int(Rating.ovr(p, 0))))
-	h.add_child(button)
-	v.add_child(_man_from(p))
-	var like := PlaysLikeLine.make(p)
+	var plates := UiParts.rating_plates(int(Rating.ovr(p, 0)))
+	h.add_child(plates)
+	var says := v
+	if under:
+		(plates.get_node("RowOvr") as Control).custom_minimum_size.x = UiKit.px(MEN_KEY_W)
+		var low := UiKit.hbox(UiKit.GAP)
+		v.add_child(low)
+		says = UiKit.vbox(UiKit.Space.THIN)
+		says.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		says.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		low.add_child(says)
+		low.add_child(button)
+	else:
+		h.add_child(button)
+	says.add_child(_man_from(p))
+	var like := _man_like(p)
 	if like != null:
-		v.add_child(like)
+		says.add_child(like)
 	if barred != "":
 		v.add_child(_man_barred(p, barred))
 	return card
@@ -809,7 +913,7 @@ static func _man_line(p: Dictionary, button: Button, barred: String) -> PanelCon
 	var from := UiKit.hbox(UiKit.Space.PAD)
 	says.add_child(from)
 	from.add_child(_man_from(p))
-	var like := PlaysLikeLine.make(p)
+	var like := _man_like(p)
 	if like != null:
 		from.add_child(like)
 	for c in from.get_children():
@@ -842,11 +946,21 @@ static func _man_age(p: Dictionary) -> String:
 	return "%d yo" % int(p.get("age", 0))
 
 
-## Where he comes from: passed over in a National Draft, or a free agent.
+## Where he comes from: passed over in a National Draft, or a free agent. Where that takes two
+## lines the second is his club.
 static func _man_from(p: Dictionary) -> Label:
 	var words := MidseasonDraft.from_word(GameState, p)
 	var l := UiKit.lbl(words.left(1).to_upper() + words.substr(1), UiKit.SECONDARY, UiKit.TEXT)
 	l.name = "From"
+	hold(l, [words.get_slice(", ", 1)])
+	return l
+
+
+## Who he plays like, null for nobody; that player's name in one piece.
+static func _man_like(p: Dictionary) -> Label:
+	var l := PlaysLikeLine.make(p)
+	if l != null:
+		hold(l, [l.text.get_slice(": ", 1)])
 	return l
 
 

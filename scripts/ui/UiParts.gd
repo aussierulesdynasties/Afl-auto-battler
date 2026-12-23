@@ -6,6 +6,14 @@ extends RefCounted
 ## with both, so one thing looks one way on every screen.
 
 
+## The ground at dusk, for a page with nothing on it yet (nothing_yet).
+const Dusk := preload("res://scripts/ui/DuskGround.gd")
+## The most its painted board is wide.
+const NOTHING_BOARD := 380.0
+## The page width under which `nothing_yet` stands its picture in the middle: a phone's.
+const NOTHING_NARROW := 600.0
+
+
 ## A row that is one big button. A Button does not measure what is put in it, so
 ## this one stands as tall as its content needs, at least `least`. Its content goes
 ## in `row`; dress() gives it its box.
@@ -487,6 +495,10 @@ class FitRows extends Container:
 	var gap := 0.0
 	## The line that stands last when rows are left out (closing), and what it says for `n` of them.
 	var rest: Control = null
+	## What stands for the first row where that one has no room (brief), and the width and height
+	## that row had when it was last measured out of sight.
+	var short: Control = null
+	var _measured := Vector2.ZERO
 	var _say := Callable()
 
 	func _init(p_gap := 0.0) -> void:
@@ -503,13 +515,18 @@ class FitRows extends Container:
 
 	## Asks for room for the first `n` rows, and for the closing line when there are more.
 	func least(n: int) -> void:
-		var rows := get_children().filter(func(c): return c != rest)
+		var rows := get_children().filter(func(c): return c != rest and c != short)
 		var tall := 0.0
 		for c in rows.slice(0, n):
 			tall += (c as Control).get_combined_minimum_size().y + gap
 		if n < rows.size() and rest != null:
 			tall += UiKit.FONT.get_height(UiKit.px(UiKit.SECONDARY)) + gap
 		custom_minimum_size.y = maxf(0.0, tall - gap)
+
+	## `line` stands in the first row's place where that one has no room.
+	func brief(line: Control) -> void:
+		short = line
+		add_child(line)
 
 	## `line` stands under the last row that fits when some do not; `say` is told how many.
 	func closing(line: Control, say: Callable) -> void:
@@ -520,7 +537,9 @@ class FitRows extends Container:
 	func _notification(what: int) -> void:
 		if what != NOTIFICATION_SORT_CHILDREN:
 			return
-		var rows := get_children().filter(func(c): return c != rest)
+		var rows := get_children().filter(func(c): return c != rest and c != short)
+		if short != null and not rows.is_empty():
+			_stand_in(rows)
 		var tall := rows.map(func(c): return (c as Control).get_combined_minimum_size().y)
 		var fit := _fitting(tall, size.y)
 		if rest != null and fit < rows.size():
@@ -536,6 +555,23 @@ class FitRows extends Container:
 		if rest.visible:
 			_say.call(rows.size() - fit)
 			fit_child_in_rect(rest, Rect2(0.0, y, size.x, rest.get_combined_minimum_size().y))
+
+	## Puts the brief line in the first row's place in `rows` where that row has no room; the
+	## other one of the two is out of sight.
+	func _stand_in(rows: Array) -> void:
+		var first: Control = rows[0]
+		var tall := first.get_combined_minimum_size().y
+		var out: Control = short
+		if tall > size.y + 0.5:
+			out = first
+			rows[0] = short
+		out.visible = false
+		fit_child_in_rect(out, Rect2(0.0, 0.0, size.x, out.get_combined_minimum_size().y))
+		# A row out of sight tells nobody when its words have wrapped: it is measured again next frame.
+		if out == first and _measured != Vector2(size.x, tall):
+			_measured = Vector2(size.x, tall)
+			if not get_tree().process_frame.is_connected(queue_sort):
+				get_tree().process_frame.connect(queue_sort, CONNECT_ONE_SHOT)
 
 	## How many rows of these heights fit whole in `room`.
 	func _fitting(tall: Array, room: float) -> int:
@@ -911,3 +947,34 @@ static func meaning(v: Container, word: String, kind: String, lines: Array, ink 
 		out.append(l)
 		v.add_child(l if i == 0 else point(l, tone))
 	return out
+
+
+## A page with nothing on it yet, `tall` high: the ground at dusk, what the page waits for on its painted
+## board (`says_on_it`, two to four words), and on the turf what will stand here and when (`says`). Only where the
+## message is all the page holds: one empty part of a page says it in a line. On a phone the picture is a little
+## taller than it is broad and stands in the middle of the page: the whole height would be mostly sky.
+static func nothing_yet(says_on_it: String, says: String, tall: float, node_name := "NothingYet") -> VBoxContainer:
+	var v := UiKit.vbox(UiKit.Space.LOOSE)
+	v.name = node_name
+	v.alignment = BoxContainer.ALIGNMENT_CENTER
+	v.custom_minimum_size.y = tall
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var ground: Control = Dusk.hang(150.0, UiKit.team_button(), says_on_it).inside(NOTHING_BOARD)
+	ground.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	v.add_child(ground)
+	v.resized.connect(func():
+		var narrow := v.size.x < NOTHING_NARROW
+		ground.size_flags_vertical = Control.SIZE_SHRINK_CENTER if narrow else Control.SIZE_EXPAND_FILL
+		ground.custom_minimum_size.y = maxf(150.0, minf(v.size.x * 1.2, v.size.y - 100.0 * UiKit.text_scale)) if narrow else 150.0)
+	var pad := MarginContainer.new()
+	pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pad.add_theme_constant_override("margin_left", UiKit.Space.GUTTER)
+	pad.add_theme_constant_override("margin_right", UiKit.Space.GUTTER)
+	pad.add_theme_constant_override("margin_bottom", UiKit.Space.GUTTER)
+	var words := UiKit.lbl(says, UiKit.NAME, UiKit.TEXT)
+	words.name = "NothingSays"
+	words.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	pad.add_child(words)
+	v.add_child(pad)
+	return v

@@ -5,11 +5,14 @@ extends RefCounted
 ##   league/<n>         the League draft (redraft) for the walk's club, on your turn after n picks
 ##   leagueend/<how>    the League draft played out: short, ready, or invalid (over the cap)
 ##   nightend           the National Draft played out
+##   logged             (on the open draft) matched bids and a release in the pick log
 ##   list/<n>           the first n prospects of the class on your scouting list
 ##   first/<kind>       a real-lists career's first off-season: "" with a draft after it, or legacy
+##   opening            (after first) that off-season closed and its draft open, on our turn
 ##   clubs/<kind>       choosing a club: real, redraft, rebuild, later (2030), legacy, legacyredraft
 ## On the open screen:
 ##   back/<n>           the board as it stood n picks ago (a rival on the clock)
+##   upto/<n>           the board as it stood after the draft's first n picks
 ##   wait               our pick made and the rivals still choosing
 ##   page/<key>         a page of that sheet on a small PC: ratings or season
 ##   pickme             Pick for me, with the night's stage when motion is on
@@ -47,11 +50,17 @@ static func run(walk: SceneTree, state: String) -> void:
 	match a[0]:
 		"night": _night(walk, int(arg))
 		"nightend": _night(walk, 99)
+		"logged": await _logged(walk)
 		"league": await _league(walk, int(arg))
 		"leagueend": await _league_end(walk, arg)
 		"list": _list(walk, int(arg))
 		"clubs": await _clubs(walk, arg)
 		"first": await _first(walk, arg)
+		"opening": await _opening(walk)
+		"upto":
+			walk.scene.set("_shown_upto", int(arg))
+			walk.scene.call("_refresh_shown")
+			await _wait(walk, 6)
 		"look":
 			(walk.scene.find_child("Choose_" + arg, true, false) as Button).pressed.emit()
 			await _wait(walk, 10)
@@ -120,6 +129,14 @@ static func run(walk: SceneTree, state: String) -> void:
 		"rookie": await _rookie(walk, arg)
 		"spots": await _spots(walk, arg)
 		"topup": await _top_up(walk, int(arg))
+		"midseason":
+			var gs = walk.gs
+			for p in (gs.draftee_pool as Array).slice(0, 14):
+				p["draft_year"] = gs.season_year - 1
+			gs.midseason = {"year": gs.season_year, "carnival": [], "carnival_seen": true, "order": [gs.my_club], "next": 0, "picks": [], "done": false}
+		"small":   # the longest a man's card says: a small defender
+			var man: Dictionary = load("res://scripts/state/MidseasonDraft.gd").pool(walk.gs)[1]
+			man.merge({"role": "DEF", "role2": "", "height_cm": 176}, true)
 		"measure": _measure()
 		"heights": _heights(walk.scene.find_child(arg, true, false) as Control, 0)
 		"wide": _wide_chain(walk.scene.find_child(arg, true, false) as Control if arg != "" else walk.scene as Control)
@@ -146,6 +163,26 @@ static func _night(walk: SceneTree, mine: int) -> void:
 			break
 		d.pick_for_me()
 		made += 1
+
+
+## The log's newest picks as they read after bids: ours and another club's matched, and one of ours let
+## go again. (on the open draft)
+static func _logged(walk: SceneTree) -> void:
+	var d = walk.gs.draft
+	var mine := []
+	var theirs := []
+	for e in d.pick_history:
+		(mine if str(e["club"]) == d.user_club else theirs).append(e)
+	for e in [mine[-1], theirs[-1]]:
+		e["matched"] = true
+	mine[-1]["bid_by"] = "NTH"
+	theirs[-1]["bid_by"] = "WBD"
+	theirs[-2]["matched"] = true
+	theirs[-2]["bid_by"] = "NTH"
+	if mine.size() > 1:
+		mine[-2]["released"] = true
+	walk.scene.call("_refresh_history")
+	await _wait(walk, 10)
 
 
 static func _draft_for_league(walk: SceneTree) -> void:
@@ -332,6 +369,23 @@ static func _first(walk: SceneTree, kind: String) -> void:
 	await _open_draft(walk)
 
 
+## What Start the draft does, without its loading screen; then the recruiting panel is closed.
+static func _opening(walk: SceneTree) -> void:
+	walk.scene.call("_close_first_offseason")
+	for i in 900:
+		await walk.process_frame
+		if not bool(walk.scene.call("rivals_running")):
+			break
+	var done := walk.scene.find_child("MeetingDone", true, false) as Button
+	if done != null:
+		done.pressed.emit()
+		await _wait(walk, 6)
+	walk.scene.call("_finish_night")
+	await _wait(walk, 10)
+	print("OPENING ", walk.gs.draft.pick_history.size(), " made, matched ",
+			walk.gs.draft.pick_history.filter(func(e): return bool(e.get("matched", false))).map(func(e): return int(e["pick"])))
+
+
 static func _combine(walk: SceneTree, a: PackedStringArray) -> void:
 	var ui: Node = walk.scene
 	if ui.get("_combine") == null or not is_instance_valid(ui.get("_combine")):
@@ -349,6 +403,26 @@ static func _combine(walk: SceneTree, a: PackedStringArray) -> void:
 	await _wait(walk, 6)
 
 
+## Words that run out of the card or the button they are on: containers inside a button do not push it
+## wider, so nothing else says so.
+static func _in_card(c: Control, font: Font, fs: int, where: String) -> void:
+	var words: String = c.text if c is Label else ""
+	if words == "":
+		return
+	var card: Node = c.get_parent()
+	while card != null and not (card is PanelContainer or card is BaseButton or card is ScrollContainer):
+		card = card.get_parent()
+	if card == null or card is ScrollContainer:   # a page that scrolls: what is past its foot is on its way
+		return
+	var at: Rect2 = c.get_global_rect()
+	var ends := at.end.x
+	if c.autowrap_mode == TextServer.AUTOWRAP_OFF and c.horizontal_alignment == HORIZONTAL_ALIGNMENT_LEFT:
+		ends = at.position.x + minf(at.size.x, font.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x)
+	var edge: Rect2 = (card as Control).get_global_rect()
+	if ends > edge.end.x + 0.6 or at.position.x < edge.position.x - 0.6 or at.end.y > edge.end.y + 1.0:
+		print("LAP card '%s' %s ends at %.0f, card %s  %s" % [words.left(30), at, ends, edge, where])
+
+
 ## Every word on the page against the room it has: a line cut or set small, a word wider than the
 ## paragraph it is in (it breaks in the middle), a button's or a search's words cut, and a
 ## heading of my own lists with nothing under it.
@@ -360,6 +434,7 @@ static func _words(walk: SceneTree) -> void:
 		var where := str(walk.scene.get_path_to(c)).right(60)
 		var font: Font = c.get_theme_font("font")
 		var fs: int = c.get_theme_font_size("font_size")
+		_in_card(c, font, fs, where)
 		if c is Label:
 			if c.text == "":
 				continue
@@ -372,6 +447,13 @@ static func _words(walk: SceneTree) -> void:
 				if need > c.size.x + spare and not "\n" in c.text:
 					print("CUT word '%s' needs %.0f has %.0f  %s" % [c.text.left(40), need, c.size.x, where])
 			else:
+				# A dot between two facts that the line breaks after.
+				var dot: int = c.text.find(" · ")
+				while dot >= 0:
+					if c.get_character_bounds(dot + 3).position.y > c.get_character_bounds(dot + 1).position.y + 2.0:
+						print("DOT hangs '%s'  %s" % [c.text.replace("\n", "/").left(60), where])
+						break
+					dot = c.text.find(" · ", dot + 1)
 				for word in c.text.replace("\n", " ").split(" ", false):
 					var wide: float = font.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 					if wide > c.size.x + 0.5:

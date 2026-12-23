@@ -3432,7 +3432,8 @@ func _test_press_scene_taps() -> void:
 		if way == "back":
 			router.handle_back(true)
 		else:
-			var b: Button = sp.find_child(way, true, false)
+			# With the answers on the page the bar's way out says so: "Skip, say nothing".
+			var b: Button = Press.top_skip(self, sp) if way == "MediaTopSkip" else Press.skip_button(self, sp)
 			why = await Tap.tap(b) if b != null else "missing"
 		await _settle()
 		await _settle()

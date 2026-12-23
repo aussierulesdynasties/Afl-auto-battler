@@ -733,7 +733,7 @@ func _test_list_costs() -> void:
 		var rel := GameState.release_player(str(dear["id"]))
 		_check(bool(rel["ok"]), "He can be released (%s)" % str(rel["reason"]))
 		_check(GameState.dead_for(GameState.my_club) == dead and GameState.my_payroll() == before - sal + dead,
-				"Half of his remaining contract stays on your cap (%d, payroll %d -> %d)" % [dead, before, GameState.my_payroll()])
+				"Half of his remaining contract stays on our cap (%d, payroll %d -> %d)" % [dead, before, GameState.my_payroll()])
 		RecruitUndo.undo(GameState)
 		_check(GameState.dead_for(GameState.my_club) == 0 and GameState.my_payroll() == before,
 				"Undoing the release takes the dead money off too")
@@ -771,10 +771,10 @@ func _test_list_costs() -> void:
 			"A retiree who will say no is shown as no chance, and no legs cost (%s)" % [no])
 	# Under his floor he does not sign: the gate promises no saving.
 	var short := ListCosts.haggle_lines(850000, 1000000, 900000, 3)
-	_check(str(short[0]).contains("won't sign for under $900k") and str(short[1]).contains("1 of your 3 offers"),
+	_check(str(short[0]).contains("won't sign for under $900k") and str(short[1]).contains("1 of our 3 offers"),
 			"Under his floor the gate says he won't sign and what the offer uses (%s)" % [short])
 	var rude := ListCosts.haggle_lines(500000, 1000000, 900000, 3)
-	_check(str(rude[1]).contains("insulted: it uses 2 of your 3 offers") and str(rude[1]).contains("drops 5%"),
+	_check(str(rude[1]).contains("insulted: it uses 2 of our 3 offers") and str(rude[1]).contains("drops 5%"),
 			"Under the insult line the gate says so (%s)" % [rude])
 
 

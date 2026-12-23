@@ -2,7 +2,9 @@
 ## in one place. See tests/screens/screen.gd.
 
 const S := preload("res://tests/screens/screen.gd")
-const NameInk := preload("res://scripts/ui/NameInk.gd")
+## The space inside a name that never breaks (NameInk.NBSP, by value: naming the class here
+## would hang a suite that preloads this file).
+const NBSP := "\u00A0"
 
 
 ## Sim to Round 1, and Go on the sheet that asks first (when Confirm before
@@ -481,7 +483,7 @@ static func papers_blurb_says(t: SceneTree, i: int, under: Node = null, hidden :
 		return "" if l.clip_text or l.max_lines_visible >= 0 or l.visible_ratio < 1.0 else l.text
 	if c is RichTextLabel:
 		var r := c as RichTextLabel
-		return "" if not r.fit_content or r.visible_ratio < 1.0 else r.get_parsed_text().replace(NameInk.NBSP, " ")
+		return "" if not r.fit_content or r.visible_ratio < 1.0 else r.get_parsed_text().replace(NBSP, " ")
 	return ""
 
 

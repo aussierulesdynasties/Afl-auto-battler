@@ -17,7 +17,12 @@ extends RefCounted
 ##   quiet                 no first-match notes
 ##   score                 on the open match: the board shows the score the match stands at
 ##   draw/<name>           the screen written down for _mock/draw.py (this PC only)
+##   fullest[/cover]       before open:match: the break with the most to say. Both sides play a loose man, ours the back with
+##                         the longest name and twelve intercepts, a man is named in each job to play through, and with
+##                         cover a forward is on their loose man
 ##   fit/<name>            how much each page on the screen holds against the room it has (printed)
+##   board/<what>          on a team board (Team selection, Best 23): raise or drop the list; in (the first of those not
+##                         picked comes in for the full forward), swap (centre and full forward), refuse (a hurt man)
 
 const DIR := "D:/Temp/claude/s/306454430378/scratchpad/capbranch/prep/e_states/"
 
@@ -52,7 +57,9 @@ static func run(walk: SceneTree, state: String) -> void:
 		"texts": _texts(walk)
 		"feed": _feed(walk)
 		"minder": _minder(walk)
+		"fullest": _fullest(walk, p.size() > 1 and p[1] == "cover")
 		"fit": await _fit(walk, p[1] if p.size() > 1 else "")
+		"board": await _board(walk, p[1])
 
 
 ## The board as the played quarters left it: a screen opened at a break has shown no event yet.
@@ -503,3 +510,78 @@ static func _tree(n: Node, deep: int) -> void:
 					k.position.y, k.get_combined_minimum_size().y])
 			if deep < 5:
 				_tree(c, deep + 1)
+
+
+## A team board's own moves, as taps make them.
+static func _board(walk: SceneTree, what: String) -> void:
+	var tb = walk.scene.find_child("TeamBuilder", true, false)
+	if tb == null:
+		for n in walk.scene.find_children("*", "BoxContainer", true, false):
+			if n.has_method("set_raised"):
+				tb = n
+	if tb == null:
+		print("MISSING board ", what)
+		return
+	var side: Dictionary = tb.side()
+	var ff := str(side["FWD"][0])
+	var out := ""
+	for p in tb.get("_list"):
+		var id := str(p["id"])
+		var fit := int(p.get("injury_weeks", 0)) == 0 and int(p.get("suspension_weeks", 0)) == 0
+		if tb.call("_where", id).is_empty() and (fit or what == "refuse") and out == "":
+			out = id
+	match what:
+		"raise": tb.set_raised(true, false)
+		"drop": tb.set_raised(false, false)
+		"in":
+			tb.call("_tap", ff, "FWD:0")
+			tb.call("_tap", out, "")
+		"swap":
+			tb.call("_tap", str(side["MID"][0]), "MID:0")
+			tb.call("_tap", ff, "FWD:0")
+		"refuse":
+			for p in tb.get("_list"):
+				if str(p["id"]) == out:
+					p["injury_weeks"] = 3
+			tb.call("_tap", ff, "FWD:0")
+			tb.call("_tap", out, "")
+	print("BOARD ", what, " pitch ", tb.get("_pitch").size, " plate ", tb.get("_one"), " name ", tb.get("_name_fs"), " gap ", tb.get("_gap"),
+			" bench ", tb.get("_bench_h"), " layouts ", tb.get("layouts"), " rows ", tb.get("_row_cols"), " slim ", tb.get("_slim"), " ", tb.get("_row_h"))
+	await _wait(walk, 12)
+
+
+## The break with the most to say (see the list at the top).
+static func _fullest(walk: SceneTree, cover: bool) -> void:
+	var sim = walk.gs.pending_sim
+	var me := int(sim.moment_side)
+	var mu = load("res://scripts/sim/Matchups.gd")
+	var db = walk.root.get_node("GameDB")
+	var ms = load("res://scripts/sim/MatchSim.gd")
+	var longest := func(roles: Array, not_him: Array) -> String:
+		var best := ""
+		for p in sim.squads[me].ground:
+			var id := str(p["id"])
+			if roles.has(str(p["role"])) and not not_him.has(id) \
+					and (best == "" or db.player_display_name_by_id(id, "").length() > db.player_display_name_by_id(best, "").length()):
+				best = id
+		return best
+	var spare: Dictionary = sim._roaming_interceptor(1 - me)
+	if spare.is_empty():
+		spare = mu.best_interceptor((sim.squads[1 - me] as Object).ground, 0.0)
+	sim.set_interceptor(1 - me, str(spare.get("id", "")), true)
+	var mine: String = longest.call(["DEF"], [])
+	sim.coach_interceptor(me, mine)
+	if not sim.player_stats.has(mine):
+		sim.player_stats[mine] = {}
+	(sim.player_stats[mine] as Dictionary)["intercepts"] = 12.0
+	var t: Dictionary = (sim.tactics[me] as Dictionary).duplicate()
+	var used := [mine]
+	for slot in ["focus_fwd", "focus_mid", "focus_def"]:
+		var id: String = longest.call(ms.FOCUS_SLOT_ROLES[slot], used)
+		used.append(id)
+		t[slot] = id
+	if cover:
+		t["spare_accountable"] = true
+		t["spare_minder_id"] = longest.call(["FWD"], used)
+	sim.set_tactics(me, t)
+	print("FULLEST ours %s, theirs %s, cover %s" % [db.player_display_name_by_id(mine, "?"), db.player_display_name(spare), str(t.get("spare_minder_id", ""))])
