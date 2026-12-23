@@ -12,17 +12,18 @@ extends "res://tools/brain/draw_brain_log.gd"
 ## own top speed (his Speed rating as the world reckons it) shows red, and the top line names the
 ## fastest man now against his top.
 ##
-##   godot --path . --script tools/brain/film_brain_centre.gd -- HOME AWAY GROUND SEED OUTDIR [tag=...] [watch=...]
+##   godot --path . --script tools/brain/film_brain_centre.gd -- HOME AWAY GROUND SEED OUTDIR [tag=...] [watch=...] [smooth=...]
 ##
 ## tag=Jarrod Berry>Nick Daicos@IR sets the one to tag the other from that position in the square,
 ## changing places with the man who has it (no coach sets a tag yet, row 233; only a man with
 ## the Tagger DNA can be set to); watch=... is a line across the top of the film, and each man it
 ## names has his surname in yellow near his disc, with a line to him, so he can be found. The
-## clubs' men by their real names.
+## clubs' men by their real names. smooth=3 draws three pictures to each tenth of a second, every man and the ball on the
+## straight line between the two moments the world logs, for a film at 30 a second.
 ##
 ## writes the world's own log, OUTDIR/<ground>_<HOME>_<AWAY>_<SEED>.poslog.jsonl, and the pictures,
 ## OUTDIR/frames/frame_0000.png and on; then, for the film,
-##   ffmpeg -framerate 10 -i OUTDIR/frames/frame_%04d.png -c:v libx264 -pix_fmt yuv420p FILM.mp4
+##   ffmpeg -framerate 10 (30 with smooth=3) -i OUTDIR/frames/frame_%04d.png -c:v libx264 -pix_fmt yuv420p FILM.mp4
 ## Windowed: a headless run draws nothing. Looks only: nothing here changes a match.
 
 ## The close view's width and height, in m.
@@ -78,6 +79,8 @@ var _events: Array = []
 ## The line across the top, from watch=, and who is set to tag whom, from tag=.
 var _watch := ""
 var _tag_line := ""
+## How many pictures to each of the log's frames, from smooth=.
+var _smooth := 1
 ## The men the line across the top names, and which of PLACES each one's name last had in each view
 ## ("man radius" -> place), so that it does not jump from side to side.
 var _named: Array = []
@@ -124,6 +127,8 @@ func _run() -> void:
 				_watch = str(more).trim_prefix("watch=")
 			elif str(more).begins_with("tag="):
 				_tag_line = str(more).trim_prefix("tag=")
+			elif str(more).begins_with("smooth=") and int(str(more).trim_prefix("smooth=")) >= 1:
+				_smooth = int(str(more).trim_prefix("smooth="))
 			else:
 				fault = "what is %s?" % str(more)
 		var path := out_dir.path_join("%s_%s_%s_%s.poslog.jsonl" % [str(args[2]).to_lower().replace(" ", "_"),
@@ -349,21 +354,38 @@ func _film(out_dir: String) -> String:
 	_add(Rect2(SIDE.position.x, close_top + SIDE.size.x + GAP, SIDE.size.x,
 			SIDE.end.y - close_top - SIDE.size.x - GAP), _paint_events)
 	DirAccess.make_dir_recursive_absolute(out_dir)
+	var drawn := 0
 	for k in _frames.size():
-		_frame = _frames[k]
 		_prev = _frames[k - 1] if k > 0 and not bool(_fresh[k]) else {}
-		for c in _panels:
-			(c as Control).queue_redraw()
-		for n in 2:
-			await process_frame
-		await RenderingServer.frame_post_draw
-		var img := root.get_viewport().get_texture().get_image()
-		if img == null or img.get_size() != SIZE:
-			return "the window drew no %s picture (a headless run draws nothing)" % str(SIZE)
-		var png := out_dir.path_join("frame_%04d.png" % k)
-		if img.save_png(png) != OK:
-			return "cannot write %s" % png
+		var parts := 1 if _prev.is_empty() else _smooth
+		for part in range(1, parts + 1):
+			_frame = _frames[k] if part == parts else _between(_prev, _frames[k], float(part) / parts)
+			for c in _panels:
+				(c as Control).queue_redraw()
+			for n in 2:
+				await process_frame
+			await RenderingServer.frame_post_draw
+			var img := root.get_viewport().get_texture().get_image()
+			if img == null or img.get_size() != SIZE:
+				return "the window drew no %s picture (a headless run draws nothing)" % str(SIZE)
+			var png := out_dir.path_join("frame_%04d.png" % drawn)
+			if img.save_png(png) != OK:
+				return "cannot write %s" % png
+			drawn += 1
 	return ""
+
+
+## The moment `share` of the way from frame `a` to the next one, `b`: every man and the ball on the straight line between
+## the two, the ball in whose hands it was at `a`.
+func _between(a: Dictionary, b: Dictionary, share: float) -> Dictionary:
+	var mid := a.duplicate()
+	mid["t"] = lerpf(float(a["t"]), float(b["t"]), share)
+	for key in ["p", "b"]:
+		var at: Array = []
+		for i in (a[key] as Array).size():
+			at.append(lerpf(float(a[key][i]), float(b[key][i]), share))
+		mid[key] = at
+	return mid
 
 
 func _add(rect: Rect2, paint: Callable) -> void:
