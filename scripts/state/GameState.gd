@@ -11907,7 +11907,7 @@ func offer_free_agent(player_id: String, salary: int, years: int, shape := "even
 		var club := _decide_fa(p)
 		out["answer"] = "signed" if club == my_club else "lost"
 		out["ok"] = club == my_club
-		out["reason"] = ("%s signs with you: %s for %d season%s." % [name, Contracts.money(salary), years, "" if years == 1 else "s"]) if club == my_club \
+		out["reason"] = ("%s signs with us: %s for %d season%s." % [name, Contracts.money(salary), years, "" if years == 1 else "s"]) if club == my_club \
 				else "%s chooses %s." % [name, GameDB.club_name(club)] if club != "" else "%s stays on the market." % name
 		if club != "" and club != my_club and fa_last_why != "":
 			# Why he went there, from the branch his choice took (P-18).
@@ -14422,7 +14422,7 @@ func draft_room_line(spots := {}) -> String:
 	if held < DRAFT_MIN_TAKE:
 		# Fewer than three picks: every one is used, so the line names them
 		# (row 221: "at least three players" read wrong to a club holding two).
-		return "Clubs must use every pick when they hold fewer than three, and you hold %s. Delist %s to make room, or trade a pick." % [
+		return "Clubs must use every pick when they hold fewer than three, and we hold %s. Delist %s to make room, or trade a pick." % [
 				"one pick" if held == 1 else "%s picks" % _count_word(held), _count_word(n)]
 	return "Clubs must take at least three players. Delist %s to make room, or trade the picks." % _count_word(n)
 

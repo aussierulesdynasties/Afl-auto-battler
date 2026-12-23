@@ -361,7 +361,7 @@ func _test_record_words() -> void:
 	_check(_say(RivalRead.season_line([{"p": ["contest"], "w": ["chase"]}, {"p": ["balanced"], "w": ["usual"]}], "balanced"))
 			== "This season they've gone to %s when chasing." % CoachReport.plan_label("contest"), "Win Contest reads without \"the\"")
 	var v := _say(RivalRead.vs_line(rows, "GEE"))
-	_check(v == "Against you in Round 2, they started with the %s and switched to %s in the second quarter." % [
+	_check(v == "Against us in Round 2, they started with the %s and switched to %s in the second quarter." % [
 			CoachReport.plan_label("defensive"), CoachReport.plan_label("controlled")], v)
 	_check(RivalRead.vs_line(rows, "SYD") == "", "No line before you have met")
 	var last_row := {"l": "Round 6", "v": "COL", "p": ["defensive", "attacking"], "w": ["usual", "chase"]}
@@ -445,7 +445,7 @@ func _test_in_career() -> void:
 		for t in part[1]:
 			flat.append(_say(str(t)))
 	var text := "\n".join(flat)
-	_check(text.contains("Against you in Round 1, "), "Their report tells the match against you: %s" % text)
+	_check(text.contains("Against us in Round 1, "), "Their report tells the match against us: %s" % text)
 	_check(text.contains("Their usual game plan is %s." % RivalRead.called(str(usual.get(r1, "")))), "...and their usual game: %s" % text)
 	_check(report.size() == 3 and str(report[2][0]) == "Their coach" and (report[2][1] as Array).size() == 3,
 			"Their coach: his habits, his box, his counter")
@@ -477,7 +477,7 @@ func _test_in_career() -> void:
 	GameState.reset()
 	_check(GameState.load_career() and GameState.rival_plans.is_empty(), "A save from before the record opens with none")
 	var old_text := str(GameState.opponent_report(r1))
-	_check(not old_text.contains("This season") and not old_text.contains("Against you"),
+	_check(not old_text.contains("This season") and not old_text.contains("Against us"),
 			"...and its report says nothing of a season it did not keep")
 	# Last year's record is never read as this year's.
 	GameState.rival_plans = {"year": GameState.season_year - 1, "clubs": clubs}

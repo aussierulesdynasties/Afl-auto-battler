@@ -37,7 +37,7 @@ class Star extends Control:
 		custom_minimum_size = Vector2(16, 16)
 		size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
-		tooltip_text = "On your scouting list." if full else ""
+		tooltip_text = "On our scouting list." if full else ""
 
 	func _draw() -> void:
 		var points := PackedVector2Array()

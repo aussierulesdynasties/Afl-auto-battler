@@ -26,6 +26,7 @@ const FADE_ONE := "It wears off over %d round%s."
 const FADE_BOTH := "Morale wears off over %d round%s, the board over %d."
 ## The screen's title.
 const TITLE := "Press conference"
+const Lay := preload("res://scripts/ui/LayOut.gd")
 ## The rules paragraph's tap, shut and open (row 167).
 const RULES_SEE := "See the rules"
 ## The rules tap's words while the rules show.
@@ -51,8 +52,8 @@ const MARK := 1
 ## The sizes a page of answers can be set in, the largest first: the question ("ask"), what you would say
 ## ("say"), what follows from it and its chance ("does", "odds"), the rest of its facts ("rest"), how tall an
 ## answer's button is and the clear space round its facts. The page takes the first it has room for
-## (_fit_facts): from ALONE where nothing stands over it, from SHARED under the room, from SMALL on a phone
-## and where the room has been put away.
+## (_fit_facts): from ALONE where nothing stands over it, from SHARED under the room, from SMALL where more
+## than three answers have a phone or the page the room has left.
 const CASTS := [
 	{"ask": UiKit.H1, "say": UiKit.H2, "does": UiKit.NAME, "odds": UiKit.H2, "rest": UiKit.BODY, "key": 56.0, "air": UiKit.Space.ROOM},
 	{"ask": UiKit.H1, "say": UiKit.NAME, "does": UiKit.BODY, "odds": UiKit.NAME, "rest": UiKit.BODY, "key": 48.0, "air": UiKit.Space.SNUG},
@@ -332,7 +333,7 @@ func _show_answers(on: bool) -> void:
 ## The largest of CASTS this page may take.
 func _first_cast() -> int:
 	if _on_answers or not ScreenLayout.roomy(UiKit.view_width(self), UiKit.view_height(self)):
-		return SMALL
+		return SMALL if (GameState.media_conference.get("options", []) as Array).size() > 3 else ALONE
 	return SHARED if GameState.vignettes_on() else ALONE
 
 
@@ -481,7 +482,7 @@ func _question(wide: bool) -> Array:
 	# said once here rather than under every answer (director 2026-11-07),
 	# behind a tap (row 167, director 2026-11-12: "the rules paragraph behind a
 	# tap"). A second tap puts it away.
-	var rules := UiKit.lbl(MediaConference.rules_line(_journalist), UiKit.SMALL, UiKit.TEXT)
+	var rules := UiKit.lbl(MediaConference.rules_line(_journalist), UiKit.BODY if wide else UiKit.SMALL, UiKit.TEXT)
 	rules.name = "MediaRules"
 	rules.visible = false
 	see.pressed.connect(func():
@@ -643,10 +644,15 @@ static func _key_w(words: Array, fs: int) -> float:
 	return ceilf(out) + 2.0 * UiKit.GAP
 
 
-## The question's size: the largest over "Answer", the cast's where its answers are on the page.
+## The question's size: the largest over "Answer", the cast's where its answers are on the page, and there no
+## larger than it needs to be once it has been read over the room.
 func _size_question() -> void:
-	if _asked != null:
-		_type_size(_asked, UiKit.H1 if _room_stage != null and not _on_answers else int(CASTS[_cast]["ask"]))
+	if _asked == null:
+		return
+	var fs := int(CASTS[_cast]["ask"])
+	if _room_stage != null:
+		fs = mini(fs, UiKit.H2) if _on_answers else UiKit.H1
+	_type_size(_asked, fs)
 
 
 ## Sets one of `_says` in the cast's size: the button as tall as its words need (it only learns that itself
@@ -1007,6 +1013,23 @@ func _show_outcome(said: String, landed: Dictionary) -> void:
 		ok.size_flags_horizontal = Control.SIZE_SHRINK_END
 	ok.pressed.connect(_leave)
 	out.add_child(ok)
+	if not GameState.vignettes_on():
+		_fit_result(out, quote, head, moved)
+
+
+## With no room drawn over it the result has the page to itself: its words, and the air between them, are a size
+## larger where they then fit.
+func _fit_result(out: Control, said: Control, head: Label, moved: Control) -> void:
+	for large in [true, false]:
+		_type_size(said, UiKit.NAME if large else UiKit.BODY)
+		_type_size(head, UiKit.H1 if large else UiKit.SHEET_TITLE)
+		for l in moved.find_children("*", "Label", true, false):
+			_type_size(l, UiKit.NAME if large else UiKit.BODY)
+		out.add_theme_constant_override("separation", UiKit.Space.WIDE if large else UiKit.Space.PAD)
+		moved.add_theme_constant_override("separation", UiKit.Space.ROOM if large else UiKit.Space.CLOSE)
+		_fit_wide()
+		if Lay.needs(_column, _column.size.x) <= _page_room:
+			return
 
 
 ## One line of what the answer moved, an icon before it: each size on its own, his opinion of you

@@ -35,7 +35,7 @@ const KIND := "midseason"
 const NOBODY_LEFT_NEWS := "Mid-season rookie draft: nobody was left when our pick came up, so it passed."
 ## Nobody to take from the start: one line, not "no club took a player" and
 ## "nobody was left" side by side.
-const NOBODY_AT_ALL_NEWS := "Mid-season rookie draft: there was nobody to take, so no club made a pick, yours included."
+const NOBODY_AT_ALL_NEWS := "Mid-season rookie draft: there was nobody to take, so no club made a pick, ours included."
 
 ## Each carnival side's code as words.
 const STATE_WORDS := {

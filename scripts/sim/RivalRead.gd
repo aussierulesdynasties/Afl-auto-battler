@@ -418,7 +418,7 @@ static func season_line(rows: Array, usual: String) -> String:
 	return "This season they've gone to %s." % " and ".join(bits)
 
 
-## Their last match against you this season, as a story: "Against you in
+## Their last match against you this season, as a story: "Against us in
 ## Round 6, they started with ...". "" when they have not met you.
 static func vs_line(rows: Array, me: String) -> String:
 	for i in range(rows.size() - 1, -1, -1):
@@ -428,7 +428,7 @@ static func vs_line(rows: Array, me: String) -> String:
 		var story := plan_story("they", r.get("p", []))
 		if story == "":
 			story = "they played it straight all game."
-		return "Against you %s, %s" % [where(str(r.get("l", ""))), story]
+		return "Against us %s, %s" % [where(str(r.get("l", ""))), story]
 	return ""
 
 

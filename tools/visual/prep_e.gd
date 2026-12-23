@@ -70,10 +70,19 @@ static func run(walk: SceneTree, state: String) -> void:
 		"board": await _board(walk, p[1])
 		"chem": _chem(walk, int(p[1]), float(p[2]) if p.size() > 2 else 70.0)
 		"resort":
-			# Every list of rows that fit (UiParts.FitRows) looks at its rows again: a probe of its first look.
+			# Every list of rows that fit (UiParts.FitRows) says what it holds, then looks at its rows again: a probe.
+			# With "/again" the rows out of sight are asked for their heights afresh first.
 			var rows = load("res://scripts/ui/UiParts.gd").FitRows
 			for n in walk.root.find_children("*", "Container", true, false):
 				if is_instance_of(n, rows):
+					if p.size() > 1:
+						for c in n.get_children():
+							if not (c as Control).visible:
+								for k in c.find_children("*", "Control", true, false):
+									(k as Control).update_minimum_size()
+					print("ROWS in %s size %s seen %s short %s" % [n.get_parent().get_parent().name, n.size, n.is_visible_in_tree(), n.short])
+					for c in n.get_children():
+						print("ROWS   %s %s shown %s size %s least %s" % [c.get_class(), c.name, c.visible, c.size, c.get_combined_minimum_size()])
 					n.queue_sort()
 
 

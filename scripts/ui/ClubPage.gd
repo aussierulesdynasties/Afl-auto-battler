@@ -756,7 +756,7 @@ static func _grow_with(card: Control, face: Control, clear: int) -> void:
 static func _side_note(code: String, mine: bool) -> String:
 	var season: Season = GameState.season
 	if mine:
-		return "Your side as it stands"
+		return "Our side as it stands"
 	return "Side named for this round" if season != null and not (season.selections.get(code, {}) as Dictionary).is_empty() \
 			else "Projected side: picked on match day"
 

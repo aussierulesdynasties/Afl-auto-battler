@@ -869,7 +869,7 @@ static func offseason(ctx: Dictionary) -> Dictionary:
 	# A job agreed in the finals that never came open: he stays where he is.
 	for cid in promised:
 		if not moved.has(cid) and coaches.has(cid):
-			news.append([1, "%s's move to %s fell through when the job never came up. He stays with you." % [
+			news.append([1, "%s's move to %s fell through when the job never came up. He stays with us." % [
 					_name(coaches[cid]), GameDB.club_name(str((promised[cid] as Array)[0]))]])
 
 	# Promises whose time ran out: the job never came, and he remembers.

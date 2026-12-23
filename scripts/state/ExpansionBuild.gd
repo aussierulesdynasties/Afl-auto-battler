@@ -357,7 +357,7 @@ static func card_facts(gs, p: Dictionary, code: String) -> Dictionary:
 			"keep_price": Contracts.money(price),
 			"keep_seasons": "%s more season%s" % [MatchNotes.count_word(years), "" if years == 1 else "s"],
 			"keep_room": room,
-			"keep_note": "" if room else "You do not have the cap room for his price today.",
+			"keep_note": "" if room else "We don't have the cap room for his price today.",
 			"comp_after": int(comp["after"]),
 			"comp_line": str(comp["line"])}
 
@@ -373,7 +373,7 @@ static func compensation(gs, p: Dictionary) -> Dictionary:
 	var after := Contracts.compensation_after(Contracts.compensation_value(p, int(deal["salary"]), int(deal["years"])), clubs)
 	if after <= 0:
 		return {"after": 0, "line": "A player on his wage earns his club no draft pick."}
-	return {"after": after, "line": "You receive a draft pick %s." % Contracts.pick_words(after, clubs)}
+	return {"after": after, "line": "We receive a draft pick %s." % Contracts.pick_words(after, clubs)}
 
 
 ## You re-sign him at his asking price: he stays, and the new club looks

@@ -285,7 +285,7 @@ func _test_start_season_footer() -> void:
 	_check(fin.disabled and not DraftBoard.upcoming_picks(self, ui, true).text.contains("over the salary cap"),
 			"Start season stays off until the list is whole, and the cap reason is gone")
 	d.budget += 1000
-	_check(d.invalid_reason() == "You have %d of %d players." % [d.target_size - 1, d.target_size],
+	_check(d.invalid_reason() == "We have %d of %d players." % [d.target_size - 1, d.target_size],
 			"A short list says how many players it has: " + d.invalid_reason())
 
 	# Short at defence: the released player taken back makes the list whole

@@ -88,9 +88,9 @@ func wide() -> bool:
 func content_height() -> float:
 	var margin := _root.get_parent() as MarginContainer
 	var h := UiKit.view_height(self) - margin.get_theme_constant("margin_top") - margin.get_theme_constant("margin_bottom")
-	for c in _root.get_children():
-		if not c is ScrollContainer and (c as Control).visible:
-			h -= (c as Control).get_combined_minimum_size().y + UiKit.GAP
+	for c: Control in _root.get_children():
+		if c.name != &"StatsScroll" and c.visible:
+			h -= c.get_combined_minimum_size().y + UiKit.GAP
 	return h
 
 

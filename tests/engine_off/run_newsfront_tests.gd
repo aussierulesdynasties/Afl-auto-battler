@@ -216,7 +216,7 @@ func _test_page() -> void:
 		if not earlier:
 			old_on_front += 1
 	_check(old_lines >= 1 and old_on_front == 0, "An older round's story is only under Earlier (%d lines, %d on the front)" % [old_lines, old_on_front])
-	_check(blob.contains("Your club"), "Your own item is marked as yours")
+	_check(blob.contains("Our club"), "Our own item is marked as ours")
 	_check(Hub.lead_story(self, body, true) != null and Hub.secondary_stories(self, body, true) != null, "Lead and secondary stories are there")
 	var firsts := 0
 	for t in texts:

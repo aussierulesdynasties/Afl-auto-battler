@@ -2527,8 +2527,12 @@ static func section_link(title: String, leads_to: String, node_name: String, sho
 	for n in [h, t, to]:
 		(n as Control).mouse_filter = Control.MOUSE_FILTER_IGNORE
 	b.add_child(h)
+	# Under a rule its words stand as clear of it as any heading's.
 	var top := SectionRule.new()
 	top.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	top.tree_entered.connect(func() -> void:
+		h.offset_top = top.custom_minimum_size.y
+		b.custom_minimum_size.y = maxf(b.custom_minimum_size.y, section_height() + h.offset_top))
 	b.add_child(top)
 	return b
 

@@ -1065,7 +1065,7 @@ func _test_finished_list_reachability() -> void:
 				lst[i] = fake
 				swapped = true
 	_check(swapped and not r.is_valid() and r.count_covering("RUCK") == 0 and r.finished_list_refused()
-			and r.invalid_reason() == "You have no ruck. Every list needs one.",
+			and r.invalid_reason() == "We have no ruck. Every list needs one.",
 			"Finished with no ruck: refused (%s)" % r.invalid_reason())
 	var any_id := ""
 	for p in r.list():

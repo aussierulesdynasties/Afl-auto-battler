@@ -1454,10 +1454,10 @@ func invalid_reason() -> String:
 	if intake_mode or is_valid():
 		return ""
 	if count() != target_size:
-		return "You have %d of %d players." % [count(), target_size]
+		return "We have %d of %d players." % [count(), target_size]
 	if spent() > budget:
 		return "We're %s over the salary cap." % Contracts.money(spent() - budget)
-	return "You have no ruck. Every list needs one."
+	return "We have no ruck. Every list needs one."
 
 
 ## [[role, role2], ...] for everyone on `code`'s list (kept players too).
