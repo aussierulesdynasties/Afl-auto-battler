@@ -111,7 +111,7 @@ func _test_on_every_player(name: String) -> void:
 	for role: String in ROLES:
 		var one: Animation = film[role]
 		clock.append(range(one.track_get_key_count(0)).map(func(k): return one.track_get_key_time(0, k)))
-	_check(clock[0].size() > 30 and clock[0] == clock[1], "%s: both men are on one clock, key for key (%d, %d)" % [name, clock[0].size(), clock[1].size()])
+	_check(clock[0].size() == roundi(film["leaper"].length * 30.0) + 1 and clock[0] == clock[1], "%s: both men are on one clock, every key of the film still there (%d, %d)" % [name, clock[0].size(), clock[1].size()])
 	for role: String in ROLES:
 		var clip := "%s_%s" % [name, role]
 		var without := 0
