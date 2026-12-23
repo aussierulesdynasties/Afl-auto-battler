@@ -560,7 +560,7 @@ static func _lead_w(fs: int) -> float:
 
 ## The best 23 as a team sheet, line by line: names only, never a rating.
 static func _best22(v: VBoxContainer, code: String, mine: bool, lines: Array, type: Array) -> void:
-	v.add_child(UiKit.section("Best 23" if not mine else "Your best 23"))
+	v.add_child(UiKit.section("Best 23" if not mine else "Our best 23"))
 	var note := UiKit.lbl(_side_note(code, mine), type[1], UiKit.MUTED)
 	note.name = "SideNote"
 	v.add_child(note)
@@ -605,7 +605,7 @@ static func _crossed(code: String) -> Array:
 		return []
 	var out := []
 	for row in GameState.former_players(code).slice(0, SWAPPED_SHOWN):
-		out.append([row, "Played %d for you" % int(row["games"]), code])
+		out.append([row, "Played %d for us" % int(row["games"]), code])
 	for row in FormerPlayers.against(GameState.my_list, code, GameState.season_year).slice(0, SWAPPED_SHOWN):
 		out.append([row, "Played %d for %s" % [int(row["games"]), GameDB.club_name(code)], GameState.my_club])
 	return out
