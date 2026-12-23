@@ -1270,7 +1270,7 @@ func _show_first_offseason() -> void:
 			"Every club can sign free agents, the players delisted this year among them."] if agents \
 			else ["Every club can trade players and picks, and sign the players delisted this year."]
 	points.append("They close when the National Draft starts." if not legacy
-			else "They close when the %d season starts. There is no National Draft before it." % GameState.season_year)
+			else "They close when the %d season starts. There is no National Draft before it." % GameDB.START_YEAR)
 	for words in points:
 		said.add_child(UiParts.point(Parts.sentence(str(words), UiKit.BODY)))
 	# Your challenge, said here too: free agency is where a Rebuild's rule bites.
@@ -1287,7 +1287,7 @@ func _show_first_offseason() -> void:
 	var until := trades.find_child("Detail", true, false) as Label
 	Parts.hold(until, [Parts.tail(until.text)])
 	trades.pressed.connect(func() -> void: Router.go("offseason"))
-	var start := UiKit.btn("Start the %d season" % GameState.season_year if legacy else "Start the draft", UiKit.NAME, true)
+	var start := UiKit.btn("Start the %d season" % GameDB.START_YEAR if legacy else "Start the draft", UiKit.NAME, true)
 	start.name = "FirstOffseasonStart"
 	start.custom_minimum_size = Vector2(0, 48)
 	if big:
@@ -5723,7 +5723,8 @@ func _pick_story(index: int) -> String:
 	return "Via %s" % GameDB.club_name(origin) if origin != str(_draft.pick_sequence[index]) else ""
 
 
-## Brings the pick on the clock into view as the order opens, the two before it over it.
+## Brings the pick on the clock into view as the order opens, the two before it over it; a PC's
+## last page starts as many picks earlier as fill it.
 func _order_to_clock() -> void:
 	if not is_instance_valid(_order_box) or not _order_box.is_visible_in_tree():
 		return
@@ -5737,8 +5738,8 @@ func _order_to_clock() -> void:
 	var on := _order_box.get_node_or_null("OrderRow_%d" % clock) as Control
 	var rows := _order_box as PagedRows
 	if on != null and on.get_index() >= rows.first + rows.shown:
-		rows.first = row.get_index()
-		rows.repage()
+		rows.first = maxi(0, mini(row.get_index(), rows.total - rows.shown))
+		rows.keep(on)
 
 
 ## The mark of a row that opens where it is: pointing down while it is shut, up once open.
