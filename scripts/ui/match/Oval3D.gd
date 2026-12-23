@@ -48,8 +48,8 @@ const MOVES_GLB := "res://assets/oval3d/moves_clips.glb"
 const BALL_GLB := "res://assets/oval3d/ball_clips.glb"
 const BALL_CLIPS := ["drop_punt_short_01", "handball_stand_01"]
 ## The run with the ball in his hands (director 22 and 23 Dec 2026, of the older one: "its still not
-## great", "Rebuild it"): MOBILITY_GLB's jog and SPRINT_GLB's sprint, legs, body and head, under a real
-## ball carrier's arms and fingers, solved from footage (tools/oval3d/gaits/carry_hold.py). Read last, so it
+## great", "Rebuild it"): MOBILITY_GLB's jog and SPRINT_GLB's sprint, legs and body, under a real
+## ball carrier's head, arms and fingers, solved from footage (tools/oval3d/gaits/carry_hold.py). Read last, so it
 ## takes the older carry's place. On the MetaHuman skeleton, so private like the rest; without it the
 ## older carry plays.
 const CARRY_GLB := "res://assets/oval3d/carry_clips.glb"

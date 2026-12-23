@@ -15,7 +15,7 @@ const TIPS := ["thumb_03_", "index_03_", "middle_03_", "ring_03_", "pinky_03_"]
 const MEN := [[168, 66], [184, 80], [188, 104], [200, 108], [211, 106]]
 
 ## Legs, hips and trunk: these bones are the run's own.
-const BODY := ["pelvis", "spine_01", "spine_03", "neck_01", "head", "thigh_l", "calf_l", "foot_l", "thigh_r", "calf_r", "foot_r"]
+const BODY := ["pelvis", "spine_01", "spine_03", "thigh_l", "calf_l", "foot_l", "thigh_r", "calf_r", "foot_r"]
 
 ## Loaded at run time: they need the autoloads.
 var Oval: GDScript
@@ -219,17 +219,25 @@ func _test_through_a_turn() -> void:
 		_check(off < OUT, "Both hands are on the ball in %s (%.1f cm)" % [name, off * 100.0])
 
 
-## He runs with his eyes up, as real ball carriers do: his face within 15 degrees of level on average.
+## His head as two filmed carriers have it: out in front of his shoulders, his face just under level.
 func _test_eyes_up() -> void:
 	var p: Dictionary = oval.players[0]
 	var ap: AnimationPlayer = p["anim"]
 	var skel: Skeleton3D = p["skel"]
-	ap.play("carry")
-	var sum := 0.0
-	for k in range(40):
-		ap.seek(ap.current_animation_length * k / 40.0, true)
-		sum += asin(clampf((skel.global_basis * skel.get_bone_global_pose(skel.find_bone("head")).basis.z).normalized().y, -1.0, 1.0))
-	_check(absf(rad_to_deg(sum / 40.0)) < 15.0, "He runs with his eyes up (%.0f degrees)" % rad_to_deg(sum / 40.0))
+	for clip in ["carry", oval.anim.CARRY_FAST]:
+		ap.play(clip)
+		var face := 0.0
+		var lean := 0.0
+		for k in range(40):
+			ap.seek(ap.current_animation_length * k / 40.0, true)
+			skel.force_update_all_bone_transforms()
+			var head := skel.global_transform * skel.get_bone_global_pose(skel.find_bone("head"))
+			var front := head.basis.z.normalized()
+			var up := head.origin - skel.global_transform * skel.get_bone_global_pose(skel.find_bone("neck_01")).origin
+			face += rad_to_deg(asin(clampf(front.y, -1.0, 1.0))) / 40.0
+			lean += rad_to_deg(atan2(up.dot(Vector3(front.x, 0.0, front.z).normalized()), up.y)) / 40.0
+		_check(face > -15.0 and face < 0.0, "%s: his eyes are up, his face just under level (%.0f degrees)" % [clip, face])
+		_check(lean > 28.0 and lean < 42.0, "%s: his head is out in front of his shoulders (%.0f degrees)" % [clip, lean])
 
 
 ## The ball sits where filmed men running with it have it: above the hips, ahead of the body, its front end up.

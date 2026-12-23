@@ -43,7 +43,7 @@ The picture runs `MatchDirector.TEMPO` times the director's movement clock; `Ova
 
 **Clip sources, as the code names them.**
 - `Oval3D.LOOPS_GLB` (= `PLAYER_GLB`, `res://assets/oval3d/player_mh.glb`): `jog`, `idle`, and the `carry` used when `CARRY_GLB` is missing.
-- `Oval3D.CARRY_GLB` (`res://assets/oval3d/carry_clips.glb`, private): `carry` and `carry_fast`, the run with the ball. Legs, hips, trunk and head are `MOBILITY_GLB`'s jog and `SPRINT_GLB`'s sprint; arms, hands and fingers are a real ball carrier's, off footage. `Oval3D.CARRY_BALL` (`carry_ball.json`) is where the ball sits in each hand. Both are made by `tools/oval3d/gaits/carry_hold.py`.
+- `Oval3D.CARRY_GLB` (`res://assets/oval3d/carry_clips.glb`, private): `carry` and `carry_fast`, the run with the ball. Legs, hips and trunk are `MOBILITY_GLB`'s jog and `SPRINT_GLB`'s sprint; how his head sits, arms, hands and fingers are a real ball carrier's, off footage. `Oval3D.CARRY_BALL` (`carry_ball.json`) is where the ball sits in each hand. Both are made by `tools/oval3d/gaits/carry_hold.py`.
 - `Oval3D.GAITS_GLB` (`res://assets/oval3d/gait_clips.glb`): the `ClipLimits.GAITS` loops.
 - `Oval3DAnim.PAIRS` (`res://assets/oval3d/tackle_pairs.json`): the tackle takes.
 - `Oval3D.BALL_GLB` (`res://assets/oval3d/ball_clips.glb`, private): `drop_punt_short_01` and `handball_stand_01`, Rokoko video mocap on the same rig (director 21 Dec 2026).

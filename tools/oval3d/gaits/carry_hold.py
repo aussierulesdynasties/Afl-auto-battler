@@ -1,5 +1,5 @@
-"""The run with the ball: the bought run's legs, hips, trunk and head with a real ball carrier's arms,
-hands and fingers, and where the ball sits in his hands.
+"""The run with the ball: the bought run's legs, hips and trunk with a real ball carrier's arms, hands and
+fingers, his head carried as filmed carriers carry it, and where the ball sits in his hands.
 
     python tools/oval3d/gaits/carry_hold.py CLIP.glb BALL.npz assets/oval3d/carry_clips.glb assets/oval3d/carry_ball.json
 
@@ -14,7 +14,9 @@ is the third column) at t seconds. Its first moment is the grip: every finger on
 That player is about to kick, so there the ball is low and rocks. Where a man running with it holds the
 ball, which way it points and how it swings come from two men filmed running with it, measured straight off
 the film (AT, AXIS, SWING). A football is round about its long axis, so each hand slides round it (SLIDE)
-with its fingers still exactly on it. Nothing is keyed.
+with its fingers still exactly on it. The bought runs hold the head straight up over the shoulders with the
+face tipped up; both filmed men push the head out in front and look level or a little down. NECK and FACE are
+the second man's, who leans as the bought jog does. Nothing is keyed.
 
 All of it is on the MetaHuman skeleton: private files (docs/EPIC_ASSETS.md).
 Publish with tools/epic_assets.sh publish "why" assets/oval3d/carry_clips.glb. Needs numpy and scipy.
@@ -36,6 +38,8 @@ FPS = 60.0
 AT = (0.03, -0.49, 0.51)
 AXIS = (-0.14, 0.80, 0.58)     # the ball's front end
 SWING = ((0.05, -0.01, -0.01), (-0.10, 0.10, 0.03))
+NECK = 23.0     # degrees his neck leans forward of how it stands on the skeleton at rest
+FACE = -10.0    # degrees his face points up
 SLIDE = {"l": 34.0, "r": -2.0}    # degrees each hand slides round the ball
 ELBOW = {"l": -23.0, "r": 10.0}   # degrees each elbow swings about the line from shoulder to wrist
 ARM = ("clavicle", "arm", "hand", "thumb", "index", "middle", "ring", "pinky")
@@ -97,18 +101,28 @@ class Clip:
             m[:, :3, 3] = np.stack([np.interp(t, k, v[:, a]) for a in range(3)], 1)
         return m
 
-    def world(self, t, over=None):
+    def world(self, t, given=None):
         out = {}
 
         def go(i):
             if i in out:
                 return out[i]
-            m = (over or {}).get(self.names[i])
+            m = (given or {}).get(self.names[i])
             m = self.loc(i, t) if m is None else m
             out[i] = m if self.up[i] < 0 else go(self.up[i]) @ m
             return out[i]
 
         return {n: go(i) for i, n in enumerate(self.names)}
+
+    def over(self, bone):
+        """The bone this one hangs off."""
+        return self.names[self.up[self.at[bone]]]
+
+    def rest(self):
+        """Every bone's place as the skeleton stands at rest."""
+        still = Clip.__new__(Clip)
+        still.__dict__.update(self.__dict__, tr={}, ro={})
+        return still.world(np.zeros(1))
 
 
 def swing(v, u):
@@ -168,6 +182,26 @@ def stride(w, frame):
     return turn - np.angle((apart * np.exp(1j * turn)).sum())
 
 
+def pitch(m, deg):
+    """The turn m (n, 4, 4) with its front dipped by deg."""
+    m = m.copy()
+    m[:, :3, :3] = Ro.from_euler("x", deg, degrees=True).as_matrix() @ m[:, :3, :3]
+    return m
+
+
+def head(base, w, loc):
+    """His neck and head (local) as filmed carriers have them, still going with the run's own bob."""
+    rest = base.rest()
+    lean = lambda x: np.degrees(np.arctan2(*(x["head"] - x["neck_01"])[:, [2, 1], 3].mean(0)))
+    front = rest["head"][0, :3, :3].T @ [0.0, 0.0, 1.0]
+    face = np.degrees(np.arcsin((w["head"][:, :3, :3] @ front)[:, 1])).mean()
+    neck = pitch(w["neck_01"], lean(rest) + NECK - lean(w))
+    loc["neck_01"] = inv(w[base.over("neck_01")]) @ neck
+    top = pitch(w["head"], face - FACE)
+    top[:, :3, 3] = (neck @ inv(w["neck_01"]) @ w["head"])[:, :3, 3]
+    loc["head"] = inv(neck) @ top
+
+
 def hold(clip, ball, base, t):
     """The footage's arms (local), carrying the ball where running men carry it, and the ball."""
     zero = np.zeros(1)
@@ -176,6 +210,7 @@ def hold(clip, ball, base, t):
     loc = {b: same(clip.loc(clip.at[b], zero)) for b in names}
     film = clip.world(zero)
     w = base.world(t, loc)
+    head(base, w, loc)
     frame, long = trunk(w)
     turn = stride(w, frame)[:, None]
     b = frame.copy()
