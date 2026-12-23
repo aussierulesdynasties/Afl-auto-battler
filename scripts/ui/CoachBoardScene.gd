@@ -26,7 +26,7 @@ const FEW := 4.0
 ## The stage beside them, against their own width.
 const STAGE := 0.8
 ## The tallest a table's line grows to where the coaches leave room under them.
-const LINE_MOST := 84.0
+const LINE_MOST := 108.0
 
 ## From how wide a window the table has room for what he knows best and what he is on.
 const MORE_AT := 1600.0
@@ -147,14 +147,14 @@ func _edge(c: Dictionary) -> Color:
 	return UiKit.club_ink(club, UiKit.PANEL_ALT) if club != "" else UiKit.FAINT
 
 
-## His name over where he is, that at size `fs` and the name a step up from it.
-func _who(c: Dictionary, fs := UiKit.SECONDARY) -> VBoxContainer:
+## His name over where he is, that at size `fs` and the name a step up from it, `room` across.
+func _who(c: Dictionary, fs := UiKit.SECONDARY, room := INF) -> VBoxContainer:
 	var v := UiKit.vbox(UiKit.Space.SLIM)
 	v.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	var n := UiKit.person_line(GameDB.player_display_name(c), UiKit.H2 if fs > UiKit.SECONDARY else UiKit.NAME)
 	n.name = "Name"
 	v.add_child(n)
-	v.add_child(Parts.where(c, UiKit.PANEL_ALT, fs))
+	v.add_child(Parts.where(c, UiKit.PANEL_ALT, fs, room))
 	return v
 
 
@@ -463,7 +463,7 @@ func _line(c: Dictionary) -> Control:
 	var b := _open_row(c)
 	b.dress(_edge(c), UiKit.AUTO_COLOUR, UiKit.Space.ROOM)
 	var row := UiKit.hbox(_between())
-	row.add_child(_cell(_who(c), _words_w["who"]))
+	row.add_child(_cell(_who(c, UiKit.SECONDARY, _words_w["who"]), _words_w["who"]))
 	for key in Coaches.SKILLS:
 		row.add_child(_cell(_grade(c, key), _skill_w(key)))
 	if _words_w.has("Specialty"):

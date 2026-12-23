@@ -35,6 +35,8 @@ const LADDER_PHONE := [["pos", "#", 26], ["club", "Club", 0], ["p", "P", 22], ["
 		["l", "L", 22], ["d", "D", 16], ["pct", "%", 30], ["pts", "Pts", 24], ["rating", "Rating", 32]]
 ## The club column of a wide screen's tables: a guernsey and the longest nickname.
 const WIDE_CLUB := 112
+## From this width a one-column page's ladder holds its club column too.
+const LEVEL_W := 600.0
 ## The ladder's columns on a wide screen.
 const LADDER_WIDE := [["pos", "#", 44], ["club", "Club", WIDE_CLUB], ["p", "P", 44], ["w", "W", 44],
 		["l", "L", 44], ["d", "D", 44], ["pf", "PF", 50], ["pa", "PA", 50], ["pct", "%", 50],
@@ -136,12 +138,18 @@ static func build(host: Control) -> Control:
 	# never changes their widths.
 	var all := rows(season)
 	var shown := visible_rows(season, GameState.my_club, _filter, _sort, _desc, all)
-	var specs := fit(columns(wide), all, width)
+	var cols := columns(wide)
+	# A phone on its side: the club keeps its width and the figures share the rest, beside it.
+	var level := not wide and width >= LEVEL_W
+	if level:
+		cols = cols.duplicate(true)
+		cols[1][2] = WIDE_CLUB
+	var specs := fit(cols, all, width)
 	var form := _name_form(specs, all, width)
 	var t := UiKit.vbox(0)
 	t.name = "LadderTable"
 	v.add_child(t)
-	if wide:
+	if wide or level:
 		# As wide as the page, its figure columns sharing what is left over.
 		t.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		_spread(specs, width)

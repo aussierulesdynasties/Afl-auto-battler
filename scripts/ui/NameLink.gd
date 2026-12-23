@@ -334,18 +334,6 @@ static func profile_tap(row: Button, id: String) -> Button:
 	return t
 
 
-## A button that carries its own words (a trade or contract pick): leave room for
-## the Profile tap on the right of its text, then add the tap.
-static func profile_tap_text(b: Button, id: String) -> Button:
-	for state in ["normal", "hover", "pressed", "hover_pressed", "focus", "disabled"]:
-		var sb := b.get_theme_stylebox(state)
-		if sb != null:
-			sb = sb.duplicate()
-			sb.content_margin_right = maxf(sb.content_margin_right, PROFILE_W)
-			b.add_theme_stylebox_override(state, sb)
-	return profile_tap(b, id)
-
-
 ## True when the pointer is on `row`'s Profile tap: the press that opened a profile
 ## also reaches the row under it, which must not act.
 static func on_profile_tap(row: Control) -> bool:

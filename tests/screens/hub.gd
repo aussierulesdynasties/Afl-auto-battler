@@ -440,6 +440,16 @@ static func opp_team_outlook(t: SceneTree, under: Node = null, hidden := false) 
 	return S.find(t, "OppTeamOutlook", under, hidden)
 
 
+## How the two clubs stand, on a PC's match poster: a line for each question, ours on the left.
+static func poster_board(t: SceneTree, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "PosterBoard", under, hidden)
+
+
+## Where the opposition sit (or finished last year) on that board.
+static func opp_place(t: SceneTree, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "OppPlace", under, hidden)
+
+
 ## The opposition's card.
 static func opp_block(t: SceneTree, under: Node = null, hidden := false) -> Control:
 	return S.find(t, "OppBlock", under, hidden)
@@ -514,6 +524,11 @@ static func waiting_events(t: SceneTree, under: Node = null, hidden := false) ->
 	return S.find(t, "WaitingEvents", under, hidden)
 
 
+## A card put off with Later as a PC's home page lists it: a line that opens its sheet, `i` from 0.
+static func waiting_event(t: SceneTree, i := 0, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "WaitingEvent_%d" % i, under, hidden)
+
+
 ## Later: the sheet closes, the cards wait on the hub.
 static func put_off_events(t: SceneTree) -> String:
 	return await S.tap(t, "EventLater")
@@ -527,6 +542,18 @@ static func close_events(t: SceneTree) -> String:
 
 static func tribunal_card(t: SceneTree, under: Node = null, hidden := false) -> Control:
 	return S.find(t, "TribunalCard", under, hidden)
+
+
+## The case where the coach can read it: a phone's home page shows it whole, a PC's keeps it behind
+## the week's job, which a finger opens. "" once it is in view.
+static func open_tribunal_case(t: SceneTree) -> String:
+	if tribunal_card(t) != null:
+		return ""
+	return await S.tap(t, "WeekJob_tribunal")
+
+
+static func tribunal_sheet(t: SceneTree, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "TribunalSheet", under, hidden)
 
 
 static func tribunal_line(t: SceneTree, under: Node = null, hidden := false) -> Control:
@@ -807,11 +834,50 @@ static func approach_weight(t: SceneTree, i: int, choice: String, under: Node = 
 	return S.find(t, "Approach_%d_%s_weight" % [i, choice], under, hidden)
 
 
-static func answer_approach(t: SceneTree, i: int, choice: String) -> String:
-	return await S.tap(t, "Approach_%d_%s" % [i, choice])
+static func answer_approach(t: SceneTree, i: int, choice: String, under: Node = null) -> String:
+	return await S.tap(t, "Approach_%d_%s" % [i, choice], under)
+
+
+## A PC's home page asks about every offer in one line: the week's big call, or a job of its own.
+## The one that is up opens the first offer's sheet.
+static func offers_line(t: SceneTree, under: Node = null, hidden := false) -> Control:
+	for called in ["WeekJob_approach", "BigCall"]:
+		var line := S.find(t, called, under, hidden)
+		if line != null:
+			return line
+	return null
+
+
+static func offer_sheet(t: SceneTree, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "OfferSheet", under, hidden)
+
+
+static func offer_later(t: SceneTree, under: Node = null) -> String:
+	return await S.tap(t, "OfferLater", under)
+
+
+static func offer_next(t: SceneTree, under: Node = null) -> String:
+	return await S.tap(t, "OfferNext", under)
+
+
+static func offer_done(t: SceneTree, under: Node = null) -> String:
+	return await S.tap(t, "OfferDone", under)
 
 
 # --- the rival's letter -----------------------------------------------------
+
+## On a PC the letter is a line on the home page that opens its sheet.
+static func letter_line(t: SceneTree, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "LetterLine", under, hidden)
+
+
+static func letter_sheet(t: SceneTree, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "LetterSheet", under, hidden)
+
+
+static func letter_later(t: SceneTree) -> String:
+	return await S.tap(t, "LetterLater")
+
 
 static func rival_letter(t: SceneTree, under: Node = null, hidden := false) -> Control:
 	return S.find(t, "RivalLetter", under, hidden)

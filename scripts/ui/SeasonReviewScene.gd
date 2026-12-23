@@ -402,7 +402,7 @@ func _flag(w: float, cup: float, across: bool) -> Control:
 		if not gf.is_empty():
 			var winner := str((season.finals.get("slots", {}) as Dictionary).get("W_GF", premier))
 			var board := FinalsBracket.board("Grand Final", _winner_first(gf, winner),
-					FinalsBracket.Look.STAND if across else FinalsBracket.Look.LINE, across)
+					FinalsBracket.Look.STAND if across else FinalsBracket.Look.LINE, across or w >= FinalsBracket.CLUBS_IN)
 			box.tooltip_text = gf_text(gf, winner)
 			if across:
 				board.custom_minimum_size.x = BOARD_W
@@ -1091,13 +1091,13 @@ func _record(title: String, it: Dictionary, unit: String, how: String, band: boo
 
 
 ## The honour roll, the newest season first: its premiers, its Brownlow and Norm Smith
-## winners and where you finished; null while it is empty.
+## winners and where the coach's club of that season finished; null while it is empty.
 func _honour_roll() -> Control:
 	if GameState.honour_roll.is_empty():
 		return null
 	var v := UiKit.vbox(0)
 	v.name = "HonourRoll"
-	var head := UiKit.section_row("Honour roll", "You finished")
+	var head := UiKit.section_row("Honour roll", "Finished")
 	# These words head the column at the right.
 	var side := head.find_child("Side", true, false) as Label
 	side.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
@@ -1305,13 +1305,13 @@ class Mood extends Control:
 # ---------------------------------------------------------------------------
 ## The line under the premiers. With no premiers (the finals were not played)
 ## it gives only your finish: the club name once came out blank, leaving
-## " take the flag. You finished 7th." under "Grand Final: not played".
+## " take the flag. We finished 7th." under "Grand Final: not played".
 static func summary_text(premier: String, mine_won: bool, finish: String) -> String:
 	if premier == "":
-		return "You finished %s." % finish
+		return "We finished %s." % finish
 	if mine_won:
 		return "Premiership!"
-	return "%s take the flag. You finished %s." % [GameDB.club_name(premier), finish]
+	return "%s take the flag. We finished %s." % [GameDB.club_name(premier), finish]
 
 
 ## "Fremantle 19.12 (126)  d.  Brisbane 8.13 (61)": the premiers first,

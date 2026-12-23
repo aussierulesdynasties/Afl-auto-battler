@@ -45,6 +45,9 @@ class RowButton extends Button:
 		_pad.add_child(_lines)
 		add_child(_pad)
 		_pad.minimum_size_changed.connect(_fit)
+		# Words changed in place can measure the same as before once they have their width again: no
+		# signal then, but the row is laid out.
+		_pad.sort_children.connect(_fit)
 
 	## Its box: `edge` down the left side (none when transparent) on `bg` (none when
 	## transparent), `pad` round the content; it lifts under a pointer and sinks
@@ -507,10 +510,10 @@ class FitRows extends Container:
 	var most := 0.0
 	## The line that stands last when rows are left out (closing), and what it says for `n` of them.
 	var rest: Control = null
-	## What stands for the first row where that one has no room (brief), and the width and height
-	## that row had when it was last measured out of sight.
+	## What stands for the first row where that one has no room (brief).
 	var short: Control = null
-	var _measured := Vector2.ZERO
+	## The width each row was last laid out at.
+	var _laid := {}
 	var _say := Callable()
 
 	func _init(p_gap := 0.0) -> void:
@@ -549,6 +552,11 @@ class FitRows extends Container:
 	func _notification(what: int) -> void:
 		if what != NOTIFICATION_SORT_CHILDREN:
 			return
+		if size.x > 1.0 and is_visible_in_tree():
+			for c in get_children():
+				if _laid.get(c) != size.x:
+					_laid[c] = size.x
+					_wrap(c)
 		var rows := get_children().filter(func(c): return c != rest and c != short)
 		if short != null and not rows.is_empty():
 			_stand_in(rows)
@@ -572,22 +580,31 @@ class FitRows extends Container:
 			_say.call(rows.size() - fit)
 			fit_child_in_rect(rest, Rect2(0.0, y, size.x, rest.get_combined_minimum_size().y))
 
+	## Lays a row out at the column's width at once, so its height is that of its wrapped words before it
+	## is shown or left out: the engine lays out nothing inside a row that is out of sight, and it would
+	## keep for good the height its words had before they had a width (a word a line).
+	func _wrap(row: Control) -> void:
+		row.visible = true
+		row.size = Vector2(size.x, 0.0)
+		_lay_out(row)
+
+	static func _lay_out(c: Control) -> void:
+		if c is Container:
+			c.notification(NOTIFICATION_SORT_CHILDREN)
+		for k in c.get_children():
+			if k is Control and (k as Control).visible:
+				_lay_out(k)
+		c.update_minimum_size()
+
 	## Puts the brief line in the first row's place in `rows` where that row has no room; the
 	## other one of the two is out of sight.
 	func _stand_in(rows: Array) -> void:
 		var first: Control = rows[0]
-		var tall := first.get_combined_minimum_size().y
-		var out: Control = short
-		if tall > size.y + 0.5:
-			out = first
+		var whole := first.get_combined_minimum_size().y <= size.y + 0.5
+		first.visible = whole
+		short.visible = not whole
+		if not whole:
 			rows[0] = short
-		out.visible = false
-		fit_child_in_rect(out, Rect2(0.0, 0.0, size.x, out.get_combined_minimum_size().y))
-		# A row out of sight tells nobody when its words have wrapped: it is measured again next frame.
-		if out == first and _measured != Vector2(size.x, tall):
-			_measured = Vector2(size.x, tall)
-			if not get_tree().process_frame.is_connected(queue_sort):
-				get_tree().process_frame.connect(queue_sort, CONNECT_ONE_SHOT)
 
 	## How many rows of these heights fit whole in `room`.
 	func _fitting(tall: Array, room: float) -> int:

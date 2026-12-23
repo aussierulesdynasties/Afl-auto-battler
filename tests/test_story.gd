@@ -274,7 +274,7 @@ const COST_WORDS := {
 }
 const SAMPLE_FACTS := {"sore_odds": "about 1 in 6", "take_odds": "about 6 in 10", "proj_word": "key forward", "proj_line": "up forward", "run_games": 3, "early_price": "$1m", "more_seasons": "two more seasons",
 		"new_club": "Tasmania", "keep_seasons": "three more seasons", "keep_price": "$600k", "comp_after": 20,
-		"comp_line": "You receive a draft pick after pick 20, early in the second round."}
+		"comp_line": "We receive a draft pick after pick 20, early in the second round."}
 
 
 ## [gains, costs]: the kinds of effect a choice really has (a flag, a note or an
@@ -2971,7 +2971,7 @@ func _test_vacancy_is_filled() -> void:
 	_check(Captaincy.ids(now, "captain") == [best_vice], "A retired captain is replaced by the best-rated vice-captain")
 	var noted := false
 	for i in range(GameState.news.size() - news_before):
-		if str(GameState.news[i]["text"]).begins_with("Your captain has left the club, so"):
+		if str(GameState.news[i]["text"]).begins_with("Our captain has left the club, so"):
 			noted = true
 	_check(noted, "The coach gets a short note when the vice takes over")
 	_check(not Captaincy.ids(now).has(str(cap["id"])), "The man who left is not in the record")
@@ -3025,7 +3025,7 @@ func _test_vacancy_is_filled() -> void:
 			"...and on the rounds that follow")
 	var alone_note := false
 	for item in GameState.news:
-		if str(item["kind"]) == "captaincy" and str(item["text"]).begins_with("Your captain has left the club, so"):
+		if str(item["kind"]) == "captaincy" and str(item["text"]).begins_with("Our captain has left the club, so"):
 			alone_note = true
 	_check(alone_note, "...and the coach still gets the note")
 
@@ -3035,7 +3035,7 @@ func _test_vacancy_is_filled() -> void:
 	_remove_from_my_list(str(cap["id"]))
 	GameState._captaincy_refresh()
 	var top: Dictionary = GameState.news[0]
-	_check(str(top["kind"]) == "captaincy" and str(top["text"]).begins_with("Your captain has retired, so ")
+	_check(str(top["kind"]) == "captaincy" and str(top["text"]).begins_with("Our captain has retired, so ")
 			and str(top["text"]).contains(" takes over as captain. You can change it on the Captaincy page."),
 			"A captain who retired is told so: 'has retired', not 'has left the club'")
 	_check(str(top["when"]) == "Off-season", "A step-up before Round 1 is dated to the off-season, not Round 1")

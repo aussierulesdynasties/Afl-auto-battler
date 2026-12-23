@@ -48,6 +48,11 @@ static func routes_for(format: String) -> Array:
 
 ## The view width (px) from which the series is drawn from left to right.
 const WIDE := 900.0
+## From this width a board stands its clubs up against their totals, not at its ends, and the
+## series keeps a phone's width, so a club's score stays beside its name.
+const CLUBS_IN := 500.0
+## The width the series keeps there.
+const ROAD_W := 480.0
 
 ## How each finals system is drawn. "wide": a column a week, each final [tag, how far
 ## down it stands, 0 to 1]. "tall": rows from the first week up, a left and a right place
@@ -178,6 +183,9 @@ func _build() -> void:
 	_series.name = "FinalsColumns" if wide else "FinalsRoad"
 	add_child(_series)
 	_series.setup(self, wide)
+	if not wide and UiKit.view_width(self) >= CLUBS_IN:
+		_series.custom_minimum_size.x = ROAD_W
+		_series.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_show_board(wide)
 
 
@@ -232,7 +240,7 @@ func _status(wide: bool) -> Control:
 	var top: Array = f.get("top", [])
 	var words := ""
 	if not top.has(_me):
-		words = "You missed the top %d." % _season.finalists() + ("" if done else " The series plays on week by week.")
+		words = "We missed the top %d." % _season.finalists() + ("" if done else " The series plays on week by week.")
 	else:
 		var out_in := ""
 		for week in _weeks():
@@ -245,9 +253,9 @@ func _status(wide: bool) -> Control:
 		if done and str(f.get("premier", "")) == _me:
 			words = ""   # the cup over this line already says it
 		elif out_in != "":
-			words = "Your season ended in the %s." % out_in + ("" if done else " The series plays on.")
+			words = "Our season ended in the %s." % out_in + ("" if done else " The series plays on.")
 		else:
-			words = "You finished %s. Still alive." % _ordinal(top.find(_me) + 1)
+			words = "We finished %s. Still alive." % _ordinal(top.find(_me) + 1)
 	if words == "":
 		return v
 	var l := UiKit.lbl(words, UiKit.BODY, UiKit.TEXT)
@@ -427,7 +435,8 @@ func _poster(f: Dictionary, wide: bool) -> Control:
 	var said := str(f["label"]) + ("  ·  " + str(f["venue"]) if str(f["venue"]) != "" else "")
 	# Beside the premiers, on a wide screen, it stands as tall as they do.
 	var stands := wide and bool(_season.finals.get("done", false))
-	var out := board(said, f, Look.CUP if cup else (Look.STAND if stands else Look.LINE), wide)
+	var out := board(said, f, Look.CUP if cup else (Look.STAND if stands else Look.LINE),
+			wide or (not cup and UiKit.view_width(self) >= CLUBS_IN))
 	out.name = "FinalsCupBand" if cup else "FinalsBoard"
 	return out
 

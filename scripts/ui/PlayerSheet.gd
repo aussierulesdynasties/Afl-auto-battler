@@ -13,7 +13,8 @@ const OPINION_RULE := "%s's opinion of you sets how much a talk lifts him.\nUnde
 ## The attribute rows on his card (Attributes.CARD_ROWS).
 const ATTR_ROWS := Attributes.CARD_ROWS
 
-## How wide the sheet is on a phone, and on a wide screen, where he stands in columns.
+## How wide the sheet is on a phone, and on a wide screen at standard text, where he stands in
+## columns (_wide_sheet).
 const SHEET_W := [560.0, 1240.0]
 ## The view width a wide sheet needs.
 const WIDE := 900.0
@@ -41,7 +42,7 @@ const RATINGS_W := 1040.0
 static func open(host: Control, p: Dictionary, on_close: Callable = Callable(),
 		actions: Array = [], lead: Control = null) -> Control:
 	var wide := UiKit.view_width(host) >= WIDE
-	var box := UiKit.modal_box(host, SHEET_W[1 if wide else 0], 0.0)
+	var box := UiKit.modal_box(host, _wide_sheet() if wide else SHEET_W[0], 0.0)
 	var overlay: Control = box["overlay"]
 	overlay.name = "PlayerProfile"
 	UiKit.close_on_outside_tap(box, on_close)
@@ -152,6 +153,8 @@ static func _wide_body(v: VBoxContainer, p: Dictionary, host: Control) -> void:
 	_dna(his, p, 2 if float(shape["wide"]) >= UiKit.px(DNA_PAIR) else 1, DNA_ROW)
 	how.add_child(his)
 	his.visible = his.get_child_count() > 0
+	if his.visible:
+		(his.get_child(0) as Control).visible = false  # its heading's rule keeps it off the ratings
 	# His life off the field.
 	var life: VBoxContainer = parts["ProfileLife"]
 	var nickname_row := _off_field(life, p, host)
@@ -162,12 +165,39 @@ static func _wide_body(v: VBoxContainer, p: Dictionary, host: Control) -> void:
 		add.custom_minimum_size = Vector2(0.0, 36.0)
 		life.add_child(nickname_row)
 	if three:
+		_weighs_apart(life, how, p, float(shape["wide"]))
 		_even_out(v, now, how, life, p)
 
 
-## Three columns evened out, once every line has its width. Where one runs past the sheet, what it
-## can give up goes to his life's column, if the page is shorter for it: what the club remembers of
-## him, and his DNA when none of it waits to be woken. The columns show once that is settled.
+## On three columns how he takes our calls opens at the foot of the widest one, a line each; what
+## his opinion does, and what he holds on to, stay under it. The page comes down to show both.
+static func _weighs_apart(life: VBoxContainer, how: VBoxContainer, p: Dictionary, across: float) -> void:
+	var there := life.find_child("TemperamentReactions", true, false)
+	if there == null:
+		return
+	there.get_parent().remove_child(there)
+	there.free()
+	_weighs(how, p, across)
+	var box := how.get_node("TemperamentReactions") as Control
+	box.visible = false
+	(life.find_child("TrustWhy", true, false) as Button).pressed.connect(func() -> void:
+		box.visible = not box.visible
+		if not box.visible:
+			return
+		await box.get_tree().process_frame
+		if not is_instance_valid(box):
+			return
+		var up := box.get_parent()
+		while up != null and not up is ScrollContainer:
+			up = up.get_parent()
+		if up != null:
+			(up as ScrollContainer).ensure_control_visible(box))
+
+
+## Three columns evened out, once every line has its width. Where one runs past the sheet, what can
+## move goes to his life's column: his DNA over it when none of it waits to be woken, what the club
+## remembers of him under it, or both, whichever fits first or else comes nearest. A column that still
+## runs past closes up. The columns show once that is settled.
 static func _even_out(v: VBoxContainer, now: VBoxContainer, how: VBoxContainer, life: VBoxContainer, p: Dictionary) -> void:
 	var cols := now.get_parent() as Control
 	cols.modulate.a = 0.0
@@ -185,24 +215,63 @@ static func _even_out(v: VBoxContainer, now: VBoxContainer, how: VBoxContainer, 
 		return
 	var tall := func(c: Control) -> float: return c.get_combined_minimum_size().y
 	var room: float = (view as Control).size.y - (tall.call(v) - tall.call(cols))
+	if tall.call(cols) <= room:
+		return
 	var his := how.get_node("ProfileDNA") as VBoxContainer
-	if tall.call(how) > room and his.visible and PlayerDNA.of(p).all(func(d): return PlayerDNA.wake_parts(p, d).is_empty()):
-		var down := UiKit.vbox(UiKit.GAP)
-		down.name = "ProfileDNA"
-		_dna(down, p, 1, DNA_ROW)
-		(down.get_child(0) as Control).visible = false  # the air over it: it stands first here
-		if tall.call(life) + tall.call(down) + UiKit.GAP < tall.call(how):
-			how.remove_child(his)
-			his.queue_free()
-			life.add_child(down)
-			life.move_child(down, 0)
-		else:
-			down.free()
 	var us := now.get_node_or_null("ProfileWithUs") as Control
-	if us != null and tall.call(now) > room and tall.call(life) + tall.call(us) + UiKit.GAP * 2.0 < tall.call(now):
+	var down := UiKit.vbox(UiKit.GAP)
+	down.name = "ProfileDNA"
+	if his.visible and PlayerDNA.of(p).all(func(d): return PlayerDNA.wake_parts(p, d).is_empty()):
+		_dna(down, p, 1, DNA_ROW)
+		(down.get_child(0) as Control).visible = false  # the air over it: it stands first there
+	var dna_moves := down.get_child_count() > 0
+	var best: float = tall.call(cols)
+	var picked := [false, false]
+	for moves: Array in [[true, false], [false, true], [true, true]]:
+		if moves[0] and not dna_moves or moves[1] and us == null or best <= room:
+			continue
+		var heights: Array = [tall.call(now), tall.call(how), tall.call(life)]
+		if moves[0]:
+			heights[1] -= tall.call(his) + UiKit.GAP
+			heights[2] += tall.call(down) + UiKit.GAP
+		if moves[1]:
+			heights[0] -= tall.call(us) + UiKit.GAP
+			heights[2] += tall.call(us) + UiKit.GAP * 2.0 + UiKit.Space.TIGHT
+		if float(heights.max()) < best:
+			best = heights.max()
+			picked = moves
+	if picked[0]:
+		how.remove_child(his)
+		his.queue_free()
+		life.add_child(down)
+		life.move_child(down, 0)
+	else:
+		down.free()
+	if picked[1]:
 		now.remove_child(us)
 		_apart(life)
 		life.add_child(us)
+	_close_up(how, tall.call(how) - room)
+	for column: VBoxContainer in [now, how, life]:
+		if tall.call(column) > room:
+			column.add_theme_constant_override("separation", UiKit.Space.SNUG)
+
+
+## Takes `over` out of his ratings' rows, as far as their words let them close up.
+static func _close_up(how: VBoxContainer, over: float) -> void:
+	var rows := []
+	var most := 0
+	for column in how.find_children("AttrColumn_*", "", true, false):
+		var its := []
+		for grid in column.find_children("AttrGrid_*", "", true, false):
+			its.append_array(grid.get_children())
+		most = maxi(most, its.size())
+		rows.append_array(its)
+	if over <= 0.0 or most == 0:
+		return
+	var least := UiKit.FONT.get_height(UiKit.px(UiKit.BODY)) + UiKit.Space.SLIM
+	for row: Control in rows:
+		row.custom_minimum_size.y = maxf(least, floorf(row.custom_minimum_size.y - over / most))
 
 
 ## The width that stands two of his DNA side by side, and the heights of a DNA's row and of a
@@ -212,9 +281,15 @@ const DNA_ROW := 30.0
 const RATING_ROW := 24.0
 
 
+## The most a wide sheet is wide: bigger text asks for a wider one, so a window with the room keeps
+## his three columns.
+static func _wide_sheet() -> float:
+	return SHEET_W[1] * UiKit.text_scale
+
+
 ## How wide a wide sheet's page is (UiKit.modal_box, less its sides and the scroll bar's lane).
 static func _inside(host: Control) -> float:
-	return minf(SHEET_W[1], UiKit.view_width(host) - UiKit.Space.PAD * 2.0) - UiKit.Space.COLUMN - UiKit.SCROLL_RAIL
+	return minf(_wide_sheet(), UiKit.view_width(host) - UiKit.Space.PAD * 2.0) - UiKit.Space.COLUMN - UiKit.SCROLL_RAIL
 
 
 ## How a wide sheet's columns share its page: "side" and "wide", the widths of a side column and
@@ -1080,14 +1155,21 @@ static func _opinion(block: VBoxContainer, p: Dictionary, temps: Array) -> void:
 
 ## How his temperament weighs what happens to him, a row each: what it is, a bar to the
 ## right for more and to the left for less, and how much more or less it counts with him,
-## under the temperament that does it.
-static func _weighs(list: VBoxContainer, p: Dictionary) -> void:
+## under the temperament that does it. `across`: how wide `list` is when that is room enough for
+## each on one line, the bars taking what the words leave.
+static func _weighs(list: VBoxContainer, p: Dictionary, across := 0.0) -> void:
 	var reactions := Temperament.reactions(p)
 	if reactions.is_empty():
 		return
 	var box := UiKit.vbox(UiKit.Space.CLOSE)
 	box.name = "TemperamentReactions"
-	box.add_child(UiKit.subhead("How he takes your calls"))
+	box.add_child(UiKit.section("How he takes your calls") if across > 0.0 else UiKit.subhead("How he takes your calls"))
+	var words_w := 0.0
+	if across > 0.0:
+		box.add_theme_constant_override("separation", UiKit.Space.THIN)
+		for r in reactions:
+			words_w = maxf(words_w, ceilf(UiKit.FONT.get_string_size(str(Temperament.reaction_parts(str(r["lever"]), 1.1)[0]),
+					HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.px(UiKit.SECONDARY)).x) + 2.0)
 	var said := ""
 	for r in reactions:
 		if str(r["label"]) != said:
@@ -1099,7 +1181,12 @@ static func _weighs(list: VBoxContainer, p: Dictionary) -> void:
 		var what := UiKit.lbl(str(words[0]), UiKit.SECONDARY, UiKit.TEXT)
 		what.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(what)
-		row.add_child(UiParts.Swing.new(float(r["mult"])))
+		var swing := UiParts.Swing.new(float(r["mult"]))
+		row.add_child(swing)
+		if across > 0.0:
+			what.custom_minimum_size.x = words_w
+			what.size_flags_horizontal = Control.SIZE_FILL
+			swing.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var much := UiKit.line(str(words[1]), UiKit.SECONDARY, UiKit.TEXT, true)
 		much.custom_minimum_size.x = float(UiKit.px(104))
 		row.add_child(much)

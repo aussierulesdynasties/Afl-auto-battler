@@ -110,20 +110,29 @@ func _build() -> void:
 			page.add_child(_plan_section())
 		"week":
 			if _wide():
-				_beside(page, _week_section(), _summer_side(), LOW_LEAD if _low() and _drilling() else LEAD_SHARE, not _low())
+				_beside(page, _week_section(), _summer_side(), LOW_LEAD if _low() and _drilling() else LEAD_SHARE, true)
 			else:
+				var jobs := _week_section()
+				jobs.size_flags_vertical = Control.SIZE_EXPAND_FILL
+				page.size_flags_vertical = Control.SIZE_EXPAND_FILL
 				page.add_child(_summer())
-				page.add_child(_week_section())
+				page.add_child(jobs)
 		"story":
 			# A card still to answer has a low window's whole width: its answers stand side by side.
 			if _wide() and not (_low() and _story_open()):
 				_beside(page, _story_cards(), _summer_side(), LEAD_SHARE, _tall() or not _story_open())
+			elif _wide():
+				var both := UiKit.vbox(0)
+				both.size_flags_vertical = Control.SIZE_EXPAND_FILL
+				page.size_flags_vertical = Control.SIZE_EXPAND_FILL
+				page.add_child(both)
+				both.add_child(_story_cards())
+				both.add_child(_known_strip())
 			else:
 				page.add_child(_story_cards())
-				if not _wide():
-					page.add_child(_weeks_strip())
-					if not _story_open():
-						page.add_child(_summer_side())
+				page.add_child(_weeks_strip())
+				if not _story_open():
+					page.add_child(_summer_side())
 		"practice":
 			if GameState.practice_played():
 				var report := _match_report(GameState.preseason_practice().get("report", {}), "Practice", GameState.draftee_pool)
@@ -460,7 +469,8 @@ const SAID_STAGE := 0.62
 
 
 ## With nothing left to answer, on a PC: our stripes and guernsey, and beside them (`across`) or
-## under them the words on what came of it, down all the room the page has.
+## under them the words on what came of it, down all the room the page has. Larger words, on a page
+## that may go on past the window, stand first.
 func _said_board(words: Control, across: bool) -> PanelContainer:
 	var board := UiKit.panel(UiKit.PANEL, 0, 0)
 	board.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -481,6 +491,8 @@ func _said_board(words: Control, across: bool) -> PanelContainer:
 	halves.add_child(room)
 	words.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	room.add_child(words)
+	if not across and UiKit.text_scale > 1.0:
+		halves.move_child(stage, -1)
 	return board
 
 
@@ -495,17 +507,19 @@ var _papers_from := 0
 ## whole blurb is in view at once.
 const PAPERS_COLUMNS := 3
 ## The ladder's width on a PC, against the story's 1.
-const PAPERS_LADDER_SHARE := 2.2
+const PAPERS_LADDER_SHARE := 2.4
+## What of a PC window's height stands over and under the ladder.
+const PAPERS_FRAME := 204.0
 ## The ladder the papers printed, best first: the place, the club's guernsey and its name in its
 ## own colour (ours on a wash of it), and under them its power-ranking blurb (its practice move
 ## the last sentence), every player in it in his club's colour. A PC runs it down side-by-side
-## columns, so all of it is in view; `from` and `count` pick a part of it (count 0 = all).
+## columns, so all of it is in view: the heading is the first column's own, as in a paper, and
+## words that run past the window stand a little closer. `from` and `count` pick a part of it
+## (count 0 = all).
 func _papers_ladder(from := 0, count := 0) -> Control:
 	var wide := _wide()
 	var v := UiKit.vbox(UiKit.Space.CLOSE)
 	v.name = "PapersLadder"
-	if count == 0:
-		v.add_child(UiKit.section("The papers' ladder"))
 	var order: Array = GameState.papers_record().get("order", [])
 	var last := order.size() if count == 0 else mini(order.size(), from + count)
 	var blurbs: Dictionary = GameState.papers_blurbs()
@@ -523,7 +537,12 @@ func _papers_ladder(from := 0, count := 0) -> Control:
 			columns.add_child(col)
 			cols.append(col)
 		v.add_child(columns)
+	if count == 0:
+		(cols[0] as Control).add_child(UiKit.section("The papers' ladder"))
+		if wide:
+			(cols[0] as Control).add_child(UiKit.spacer(UiKit.Space.TIGHT))
 	var rows := []
+	var notes := []
 	var whys := []
 	for i in range(from, last):
 		var code := str(order[i])
@@ -531,7 +550,14 @@ func _papers_ladder(from := 0, count := 0) -> Control:
 		var said := (rows[-1] as Control).find_child("PapersBlurb_%d" % i, true, false) as Control
 		# As it is set: a name is never broken over two lines.
 		whys.append("" if said == null else ((said as RichTextLabel).get_parsed_text() if said is RichTextLabel else NameInk.plain(said)))
-	var ends := _papers_split(whys, cols.size(), count > 0)
+		if said != null:
+			notes.append(said)
+	var cut := _papers_split(whys, cols.size(), count > 0, UiKit.LINE_AIR)
+	if wide and count == 0 and float(cut[1]) > UiKit.view_height(self) - PAPERS_FRAME:
+		cut = _papers_split(whys, cols.size(), false, UiKit.Space.SLIM)
+		for said: Control in notes:
+			said.add_theme_constant_override("line_separation" if said is RichTextLabel else "line_spacing", UiKit.Space.SLIM)
+	var ends: Array = cut[0]
 	for i in range(from, last):
 		var code := str(order[i])
 		var at := 0
@@ -540,7 +566,8 @@ func _papers_ladder(from := 0, count := 0) -> Control:
 		var into := cols[at] as Control
 		var row: Control = rows[i - from]
 		if code != GameState.my_club:
-			if into.get_child_count() > 0 and str(order[i - 1]) != GameState.my_club:
+			var opens := i == from or (at > 0 and i - from == int(ends[at - 1]))
+			if not opens and str(order[i - 1]) != GameState.my_club:
 				into.add_child(UiKit.rule())
 			into.add_child(row)
 			continue
@@ -565,12 +592,13 @@ func _papers_ladder(from := 0, count := 0) -> Control:
 
 
 ## How many of the clubs whose words are `whys` stand by the foot of each of the ladder's columns
-## (in order, the last all of them), so that the columns come out near one height. `alone` when
-## the ladder has the page to itself.
-func _papers_split(whys: Array, columns: int, alone: bool) -> Array:
+## (in order, the last all of them), so that the columns come out near one height, and how tall
+## the tallest is: [[clubs, ...], height]. `alone` when the ladder has the page to itself, without
+## its heading; `air` is the room between two lines of words.
+func _papers_split(whys: Array, columns: int, alone: bool, air: float) -> Array:
 	var n := whys.size()
 	if columns == 1 or n <= columns:
-		return range(1, columns).map(func(c): return mini(c, n)) + [n]
+		return [range(1, columns).map(func(c): return mini(c, n)) + [n], 0.0]
 	var room := UiKit.view_width(self) - UiKit.Space.GUTTER - UiKit.SCROLL_RAIL
 	if not alone:
 		room = (room - UiKit.Space.COLUMN) * PAPERS_LADDER_SHARE / (1.0 + PAPERS_LADDER_SHARE)
@@ -581,16 +609,17 @@ func _papers_split(whys: Array, columns: int, alone: bool) -> Array:
 	var down := [0.0]
 	for why in whys:
 		var lines := roundf(UiKit.FONT.get_multiline_string_size(str(why), HORIZONTAL_ALIGNMENT_LEFT, wide, fs).y / line)
-		down.append(float(down[-1]) + PAPERS_MARK + UiKit.Space.THIN + (lines * (line + UiKit.LINE_AIR) if str(why) != "" else 0.0))
+		down.append(float(down[-1]) + PAPERS_MARK + UiKit.Space.THIN + (lines * (line + air) if str(why) != "" else 0.0))
+	var over := 0.0 if alone else UiKit.section_height() + UiKit.Space.CLOSE
 	var best := []
 	var least := INF
 	for a in range(1, n - 1):
 		for b in range(a + 1, n):
-			var tallest := maxf(maxf(down[a], down[b] - down[a]), down[n] - down[b])
+			var tallest := maxf(maxf(over + down[a], down[b] - down[a]), down[n] - down[b])
 			if tallest < least:
 				least = tallest
 				best = [a, b, n]
-	return best
+	return [best, least]
 
 
 ## The size of a club's guernsey on the ladder on a PC: a line of it is no taller.
@@ -898,9 +927,9 @@ func _story_cards() -> Control:
 	v.name = "PreSeasonCards"
 	var names := NameInk.from_lists(GameState.season.lists)
 	var said := _wide() and not _story_open()
-	if _tall() and not said and UiKit.text_scale < 1.2:
+	if _tall() and not said:
 		v.add_theme_constant_override("separation", 0)
-		v.add_child(UiParts.ClubStage.new(GameState.my_club, false))
+		v.add_child(_spare_stage(v))
 	for i in range(GameState.week_events.size()):
 		var card := EventCardView.build(i, not _wide(), func(): _build(),
 				func(t: String): EventCardView.rule_sheet(self, t), names, said)
@@ -909,6 +938,50 @@ func _story_cards() -> Control:
 			card = _said_board(card, true)
 		v.add_child(card)
 	return v
+
+
+## The least height our stripes and guernsey are drawn in.
+const STAGE_LEAST := 112.0
+
+
+## Our stripes and guernsey for the head of `column`, in the height the cards under them leave:
+## away where that is too little. They ask for no height themselves, so their coming and going
+## changes nothing they are measured by.
+static func _spare_stage(column: VBoxContainer) -> Control:
+	var stage := UiParts.ClubStage.new(GameState.my_club, false)
+	var fit := func() -> void:
+		var left := column.size.y
+		for c: Control in column.get_children():
+			if c != stage:
+				left -= c.get_combined_minimum_size().y
+		stage.visible = left >= STAGE_LEAST
+	column.resized.connect(fit)
+	column.minimum_size_changed.connect(fit)
+	return stage
+
+
+## How well we know each game plan, side by side, under a low window's card where the card
+## leaves it room: a taller window has it beside the card.
+func _known_strip() -> UiParts.FitRows:
+	var fit := UiParts.FitRows.new()
+	var v := UiKit.vbox(UiKit.Space.TIGHT)
+	v.name = "KnownStrip"
+	v.add_child(UiKit.spacer(UiKit.GAP))
+	v.add_child(UiKit.subhead("How well we know each game plan"))
+	var row := UiKit.hbox(UiKit.Space.GUTTER)
+	v.add_child(row)
+	for g in PreSeason.DRILL_PLANS:
+		var one := UiKit.vbox(0)
+		one.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var now: float = GameState.plan_fluency(GameState.my_club, str(g))
+		var over := UiKit.hbox(UiKit.GAP)
+		over.add_child(UiKit.line(CoachReport.plan_label(str(g)), UiKit.BODY, UiKit.TEXT, true))
+		over.add_child(UiKit.line(PreSeason.fluency_short(now), UiKit.SECONDARY, UiKit.TEXT))
+		one.add_child(over)
+		one.add_child(Known.new(now, now))
+		row.add_child(one)
+	fit.add_child(v)
+	return fit
 
 
 ## True while a bonding card waits for an answer.
@@ -1448,7 +1521,7 @@ func _meeting(p: Dictionary) -> Control:
 	cols.name = "Meeting_" + pid
 	v.name = "MeetChoices"
 	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	v.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	v.size_flags_vertical = Control.SIZE_EXPAND_FILL if _tall() else Control.SIZE_SHRINK_BEGIN
 	# His profile turns by itself, so it is read with the choices still beside it; in a low
 	# window they are longer than the sheet too.
 	var room := UiKit.view_height(self) - MEET_FRAME - 40.0 * (UiKit.text_scale - 1.0)
@@ -1506,11 +1579,13 @@ func _meeting_choices(p: Dictionary) -> VBoxContainer:
 		var tight := _wide() and _low()
 		var both := UiKit.vbox(UiKit.Space.TIGHT if tight else UiKit.Space.CLOSE)
 		both.name = "MeetFocus"
+		both.size_flags_vertical = Control.SIZE_EXPAND_FILL if _tall() else Control.SIZE_FILL
 		v.add_child(both)
 		var current := str(_focus_draft.get(pid, GameState.stat_focus(p)))
 		var pick := func(key: String):
 			_focus_draft[pid] = key
 			_build()
+		var head_fs := UiKit.BODY if _tall() else UiKit.SECONDARY
 		for part in [[rated, "RatedOn"], [others, "OtherStats"]]:
 			var stats: Array = part[0]
 			if stats.is_empty():
@@ -1519,12 +1594,12 @@ func _meeting_choices(p: Dictionary) -> VBoxContainer:
 				var key_line := UiKit.lbl("His rating as a %s rests most on %s." % [
 						str(LINE_NOUN.get(str(p.get("role", "MID")), "player")),
 						"this one" if rated.size() == 1 else "these %s" % COUNT_WORD[mini(rated.size(), COUNT_WORD.size() - 1)]],
-						UiKit.SECONDARY, UiKit.TEXT, true)
+						head_fs, UiKit.TEXT, true)
 				key_line.name = "MeetFocusRated"
 				both.add_child(key_line)
 			elif not rated.is_empty():
 				both.add_child(UiKit.spacer(UiKit.Space.SLIM))
-				both.add_child(UiKit.lbl("The other stats he can work on", UiKit.SECONDARY, UiKit.TEXT, true))
+				both.add_child(UiKit.lbl("The other stats he can work on", head_fs, UiKit.TEXT, true))
 			var options := []
 			for key in stats:
 				var now := PlayerProfile.attr_text(p, str(key))
@@ -1532,6 +1607,8 @@ func _meeting_choices(p: Dictionary) -> VBoxContainer:
 			var grid := _focus_grid("MeetFocus", options, current, _stats_across(), pick)
 			if tight:
 				grid.add_theme_constant_override("v_separation", UiKit.Space.TIGHT)
+			elif _tall():
+				_fill_down(grid)
 			if part[1] == "OtherStats":
 				for b in grid.get_children():
 					(b.find_child("Words", true, false) as Label).add_theme_font_override("font", UiKit.FONT)
@@ -1543,9 +1620,22 @@ func _meeting_choices(p: Dictionary) -> VBoxContainer:
 	return v
 
 
-## How many of his stats, or of the positions he could learn, stand side by side in his meeting.
+## How many of his stats, or of the positions he could learn, stand side by side in his meeting:
+## three where the sheet has its full width, so a figure stays by its name.
 func _stats_across() -> int:
-	return 3 if _tall() or (_wide() and UiKit.text_scale < 1.1) else 2
+	return 3 if _tall() or (UiKit.view_width(self) >= 600.0 and UiKit.text_scale < 1.1) else 2
+
+
+## Lets a grid of stats share the height a full window has to spare: each stat a size up (the
+## larger text has its size already), its name and figure over its bar in the middle of the button.
+static func _fill_down(grid: GridContainer) -> void:
+	grid.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	grid.size_flags_stretch_ratio = ceilf(float(grid.get_child_count()) / grid.columns)
+	for b: UiParts.RowButton in grid.get_children():
+		b.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		b.row.size_flags_vertical = Control.SIZE_FILL
+		if UiKit.text_scale < 1.1:
+			UiKit.set_font_size(b.find_child("Words", true, false) as Label, UiKit.BODY)
 
 
 ## The positions he could learn (GameState.open_jobs), or who holds the club's
@@ -1629,7 +1719,7 @@ func _plan_section() -> Control:
 		v.add_theme_constant_override("separation", UiKit.Space.TIGHT)
 	var h := UiKit.hbox(UiKit.GAP)
 	v.add_child(h)
-	# Each column as tall as its own cards, so a short plan leaves no hole beside a long one.
+	# Side by side they end level: a short plan's card grows to the foot of a long one's.
 	for c in across:
 		var col := UiKit.vbox(UiKit.GAP if across != 2 else UiKit.Space.TIGHT)
 		col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -1637,7 +1727,7 @@ func _plan_section() -> Control:
 		for i in range(c, Conditioning.PLANS.size(), across):
 			var key := str(Conditioning.PLANS[i])
 			var card := _plan_card(key, draft == key, level, across < 4)
-			if across == 4:
+			if across > 1:
 				card.size_flags_vertical = Control.SIZE_EXPAND_FILL
 			col.add_child(card)
 	# What holds under every plan, once.
@@ -1909,8 +1999,8 @@ func _week_cell(no: int, a: String, now: bool, done: bool) -> PanelContainer:
 	return cell
 
 
-## The week's three jobs to pick from, down the whole page on a tall PC. On a phone what the week
-## drills stands under drilling once it is picked; a PC has the plans beside.
+## The week's three jobs to pick from, down the whole page. On a phone what the week drills
+## stands under drilling once it is picked; a PC has the plans beside.
 func _week_section() -> Control:
 	var v := UiKit.vbox(UiKit.GAP)
 	v.name = "PreSeasonWeek"
@@ -1918,12 +2008,13 @@ func _week_section() -> Control:
 	var chosen := str(GameState.preseason_next().get("a", ""))
 	for a in PreSeason.ACTIONS:
 		var card := _action_card(str(a), chosen == str(a), open.has(a))
-		if _tall() and open.has(a):
+		if open.has(a):
 			card.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		if str(a) != "drill" or _wide() or not _drilling():
 			v.add_child(card)
 			continue
 		var both := UiKit.vbox(UiKit.Space.SLIM)
+		both.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		both.add_child(card)
 		both.add_child(_drills_row())
 		v.add_child(both)
@@ -2140,7 +2231,7 @@ func _drill_picker() -> Control:
 		var b := UiParts.RowButton.new()
 		b.name = "Drill_" + key
 		b.least = 38.0 if low else 50.0
-		if _tall():
+		if _wide():
 			b.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		# Its line ends clear of the ticked corner.
 		b.inset(UiKit.Space.ROOM, UiKit.Space.WIDE, UiKit.Space.SLIM if low else UiKit.Space.TIGHT)
@@ -2162,9 +2253,17 @@ const KNOWN_NAME_W := 126.0
 const AFTER_W := 60.0
 
 
+## How wide a plan's name, the three words over its line and the last column are side by side.
+const KNOWN_W := 316.0
+## What a phone's sheet takes from the window's width: its margins, its padding and the scroll bar's lane.
+const SHEET_TAKES := 72.0
+
+
 ## True where a plan's name and its line do not fit side by side: the name then stands over it.
 func _known_stacks() -> bool:
-	return UiKit.text_scale > 1.2 and not _tall()
+	if _wide():
+		return UiKit.text_scale > 1.2 and not _tall()
+	return UiKit.view_width(self) - SHEET_TAKES < KNOWN_W * UiKit.text_scale
 
 
 ## True when our drilling has any game plan better known by Round 1 than now.

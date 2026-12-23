@@ -18,6 +18,54 @@ const OFFICE_ABOUT := {
 	"HP": ["Looks after the bodies", [["running", "Fitness"], ["legs", "Loads"], ["injury", "Injuries"]]],
 }
 
+
+## A PC card from the top down: the lines it always has, the `spare` ones where the window's
+## height leaves room for them (the first of them first), and at the bottom its foot, which
+## takes `spread` of the height still over. Only the lines it always has ask for height, so a
+## card with much to say never makes the page scroll.
+class CardBody extends Container:
+	## The room between two lines.
+	var gap := 0.0
+	## The lines shown only where there is room.
+	var spare := []
+	## What stands at the bottom, null for nothing.
+	var foot: Control = null
+	## How much of the height left over the foot takes, from 0 to 1.
+	var spread := 0.0
+
+	func _init(the_gap: float) -> void:
+		gap = the_gap
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		size_flags_horizontal = Control.SIZE_EXPAND_FILL
+
+	func _get_minimum_size() -> Vector2:
+		var least := Vector2(0.0, -gap)
+		for c: Control in get_children():
+			var takes := c.get_combined_minimum_size()
+			least.x = maxf(least.x, takes.x)
+			if not spare.has(c):
+				least.y += takes.y + gap
+		return least.max(Vector2.ZERO)
+
+	func _notification(what: int) -> void:
+		if what != NOTIFICATION_SORT_CHILDREN:
+			return
+		var over := size.y - _get_minimum_size().y
+		for c: Control in spare:
+			var takes := c.get_combined_minimum_size().y + gap
+			c.visible = takes <= over + 0.5
+			if c.visible:
+				over -= takes
+		var y := 0.0
+		for c: Control in get_children():
+			var tall := c.get_combined_minimum_size().y
+			if c == foot:
+				tall += maxf(0.0, over) * spread
+				y = size.y - tall
+			fit_child_in_rect(c, Rect2(0.0, y, size.x, tall))
+			if c.visible:
+				y += tall + gap
+
 ## The page's column.
 var _root: VBoxContainer
 ## The club whose staff is showing.
@@ -131,16 +179,22 @@ func _fill_page(body: VBoxContainer, mine: bool, open: Dictionary) -> void:
 		_page = "terms" if open.is_empty() and keys.has("terms") and not GameState.expiring_staff().is_empty() else str(keys[0])
 	var top := UiKit.hbox(UiKit.Space.COLUMN)
 	top.custom_minimum_size.y = 36
-	top.add_child(_whose("Hire our first staff" if first else ""))
-	# A tab for every open job, in large type, is a line of its own in a low window.
-	var apart := _low and UiKit.text_scale > 1.2 and pages.size() > 3
-	if pages.size() > 1 and not apart:
-		top.add_child(_tabs(pages))
+	# A tab for every open job is a line of its own where they don't all fit beside the title,
+	# which a narrow window says shorter first.
+	var left := _title_room(pages)
+	var said := "Hire our first staff" if first else ""
+	if first and UiKit.mark_w(said, UiKit.H2) > left:
+		said = "First staff"
+	top.add_child(_whose(said))
+	var tabs := _tabs(pages) if pages.size() > 1 else null
+	var apart := tabs != null and UiKit.mark_w(GameDB.club_name(_club) if said == "" else said, UiKit.H2) > left
+	if tabs != null and not apart:
+		top.add_child(tabs)
 	if mine and not open.has(_page):
 		top.add_child(_context())
 	body.add_child(top)
 	if apart:
-		body.add_child(_tabs(pages))
+		body.add_child(tabs)
 	if open.has(_page):
 		body.add_child(_shortlist_page(_page, open[_page], open.size() if first else 0))
 	elif _page == "terms":
@@ -150,6 +204,16 @@ func _fill_page(body: VBoxContainer, mine: bool, open: Dictionary) -> void:
 		body.add_child(grid)
 		for seat in _seats(mine, open):
 			grid.add_child(seat)
+
+
+## The width a PC's page has for its title beside the tabs of `pages`. What isn't on screen yet
+## can't say how wide it is, so the tabs' words are measured.
+func _title_room(pages: Array) -> float:
+	var left := UiKit.view_width(self) - 2.0 * UiKit.Space.PAD - UiKit.SCROLL_RAIL
+	left -= 26.0 + UiKit.GAP + UiKit.Space.COLUMN + (2.0 * UiKit.Space.ROOM if UiKit.club_is_black(_club) else 0.0)
+	for s in pages:
+		left -= UiKit.mark_w(str(s[1]), UiKit.BODY) + 2.0 * UiKit.Space.ROOM + UiKit.Space.SLIM
+	return left
 
 
 ## A PC's pages: each open job's shortlist, the eight seats and, after the season, the
@@ -326,9 +390,11 @@ func _pad() -> int:
 ##   good_at  what he is best at, beside his job (a phone's row)
 ##   pushes   what he pushes for
 ##   why      the lines under it all: why he feels as he does, what we have promised him
+##   spare    those of them a PC's card shows only where there is room, the first of them first
 ##   low      a card's foot: his grades, or what his seat looks after
+##   spread   how much of the height left over that foot takes
 ## A row on a phone, a card on a PC.
-func _face(job: String, who: String, has: Dictionary) -> VBoxContainer:
+func _face(job: String, who: String, has: Dictionary) -> Container:
 	var role := UiKit.line(job, _fs, _ink(), true)
 	role.name = "Role"
 	var n := UiKit.person_line(who, UiKit.H2 if _wide and not _low else UiKit.NAME, UiKit.EMPH if who == "Vacant" else UiKit.TEXT)
@@ -340,30 +406,35 @@ func _face(job: String, who: String, has: Dictionary) -> VBoxContainer:
 	if has.has("figure"):
 		(has["figure"] as Control).size_flags_vertical = Control.SIZE_SHRINK_BEGIN if _wide else Control.SIZE_SHRINK_CENTER
 		head.add_child(has["figure"])
-	if _wide:
-		_card_words(words, role, n, has)
-	else:
+	if not _wide:
 		_row_words(words, role, n, has)
-	var v := UiKit.vbox(UiKit.Space.TIGHT if _low or not _wide else UiKit.Space.CLOSE)
-	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	v.add_child(head)
-	if _wide and has.has("pushes"):
-		v.add_child(has["pushes"])
+		var row := UiKit.vbox(UiKit.Space.TIGHT)
+		row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.alignment = BoxContainer.ALIGNMENT_CENTER
+		row.add_child(head)
+		for l in has.get("why", []):
+			row.add_child(l)
+		return row
+	_card_words(words, role, n, has)
+	var card := CardBody.new(UiKit.Space.TIGHT if _low else UiKit.Space.CLOSE)
+	card.spare = has.get("spare", [])
+	card.spread = float(has.get("spread", 0.0))
+	card.add_child(head)
+	if has.has("pushes"):
+		card.add_child(has["pushes"])
 	for l in has.get("why", []):
-		v.add_child(l)
+		card.add_child(l)
 	if has.has("low"):
-		var room := Control.new()
-		room.size_flags_vertical = Control.SIZE_EXPAND_FILL
-		v.add_child(room)
-		v.add_child(Deal.hairline())
-		v.add_child(has["low"])
-	return v
+		card.foot = UiKit.vbox(int(card.gap))
+		card.foot.add_child(Deal.hairline())
+		card.foot.add_child(has["low"])
+		card.add_child(card.foot)
+	return card
 
 
-## Lets the lines at a full PC's card's foot share the height the words over them leave.
+## Lets the lines at a PC's card's foot share whatever height the foot is given.
 static func _spread(lines: VBoxContainer) -> void:
 	lines.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	lines.size_flags_stretch_ratio = 4.0
 	for l: Control in lines.get_children():
 		l.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		if l is Label:
@@ -418,8 +489,6 @@ func _still(node: String, face: Control, lit := false) -> PanelContainer:
 	sb.content_margin_bottom = _high()
 	p.add_theme_stylebox_override("panel", sb)
 	p.add_child(face)
-	if not _wide:
-		(face as VBoxContainer).alignment = BoxContainer.ALIGNMENT_CENTER
 	return p
 
 
@@ -439,8 +508,6 @@ func _open_seat(node: String, face: Control, tap: Callable) -> UiParts.RowButton
 	b.least = 44.0
 	b.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	b.row.add_child(face)
-	if not _wide:
-		(face as VBoxContainer).alignment = BoxContainer.ALIGNMENT_CENTER
 	b.dress(_ink(), UiKit.AUTO_COLOUR, _pad())
 	b.inset(_pad() + 4, _pad(), _high())
 	NewsFront._ignore_mouse(b.row)
@@ -453,32 +520,28 @@ func _open_seat(node: String, face: Control, tap: Callable) -> UiParts.RowButton
 ## can be done about him under it.
 func _coach(job: String, c: Dictionary, mine: bool) -> Control:
 	var has := _standing(job, _member(str(c.get("cid", ""))), mine)
-	if _wide:
-		var grades := Parts.grades(c, job if str(c.get("status", "")) == "club" else "", _ink(), _fs,
-				UiKit.Space.THIN if _low else UiKit.Space.CLOSE, not _slim)
-		grades.name = "Grades_" + job
-		has["low"] = grades
-		if not _low:
-			_spread(grades)
-	else:
-		has["good_at"] = _headline(c)
 	var why: Array = has["why"]
 	var word := _word_line(c)
+	# What a PC's card always says is our word to him, or else his first reason; the others and
+	# the facts of his job stand under it where there is room (his profile has them all).
+	var spare := why.slice(0 if word != null else 1)
 	if word != null:
-		# On a PC's card our word to him takes the place of the last reason: his profile has them all.
-		while _wide and why.size() > (0 if _low else 1):
-			(why.pop_back() as Control).free()
 		why.append(word)
-	if _wide and not _low:
-		var terms := CoachBoard.contract_line(c)
-		# With few reasons to give, his card has the room for what he knows and what he is on.
-		if why.size() < 2 and UiKit.text_scale < 1.2:
-			var facts := [["Specialty", Parts.specialty(c)]]
-			if Parts.wage(c) != "":
-				facts.append(["Wage", Parts.wage(c)])
-			why.push_front(UiParts.fact_line(facts, _fs))
-		if terms != "":
-			why.append(UiKit.lbl(terms, _fs, UiKit.TEXT))
+	if _wide:
+		has["low"] = Parts.grades(c, job if str(c.get("status", "")) == "club" else "", _ink(), _fs, _between(), not _slim)
+		(has["low"] as Control).name = "Grades_" + job
+		has["spare"] = spare
+		var ends_on := CoachBoard.contract_line(c)
+		if ends_on != "":
+			why.append(UiKit.lbl(ends_on, _fs, UiKit.TEXT))
+			if _low:
+				spare.append(why.back())
+		for fact in [["Specialty", Parts.specialty(c)], ["Wage", Parts.wage(c)]]:
+			if str(fact[1]) != "":
+				why.append(UiParts.fact_line([fact], _fs))
+				spare.append(why.back())
+	else:
+		has["good_at"] = _headline(c)
 	var face := _face(str(Coaches.JOB_LABEL[job]), GameDB.player_display_name(c), has)
 	var b := _open_seat("StaffRow_" + job, face, _open_profile.bind(c))
 	if _wide or not (mine and GameState.can_release_staff()):
@@ -506,6 +569,14 @@ func _coach(job: String, c: Dictionary, mine: bool) -> Control:
 	return card
 
 
+## The room between two grades on a PC's card: more in a taller window, the same on every card,
+## so the lines over them stand at one height across the page.
+func _between() -> int:
+	if _low:
+		return UiKit.Space.THIN
+	return UiKit.Space.CLOSE + int(maxf(0.0, UiKit.view_height(self) - 720.0) / 12.0)
+
+
 ## What he is best at in his job, drawn and said ("Strong teacher"): a phone's row has the one
 ## grade his job leans on, his profile the rest.
 func _headline(c: Dictionary) -> Control:
@@ -520,8 +591,7 @@ func _headline(c: Dictionary) -> Control:
 
 ## Where a man at the table stands, for _face(): what he pushes for and, at our club, his
 ## loyalty and the reasons behind it now, the biggest first (another club's loyalties stay its
-## own). A phone's row and a low window's card have one reason, a full PC's card two; his
-## profile has them all.
+## own). A phone's row has one reason, a PC's card two; his profile has them all.
 func _standing(job: String, m: Dictionary, mine: bool) -> Dictionary:
 	if m.is_empty():
 		return {"why": []}
@@ -536,7 +606,7 @@ func _standing(job: String, m: Dictionary, mine: bool) -> Dictionary:
 		has["figure"] = Parts.loyalty_plate(loyal, 50 if _low else 58)
 		(has["figure"] as Control).name = "Loyalty_" + job
 		has["word"] = Parts.loyalty_word(loyal, _fs)
-	for mark in Opinion.breakdown(GameState.relations, str(m["key"])).slice(0, 1 if _low or not _wide else 2):
+	for mark in Opinion.breakdown(GameState.relations, str(m["key"])).slice(0, 2 if _wide else 1):
 		var why := UiKit.lbl("%s, %+d" % [str(mark["why"]), int(mark["points"])] if _low else Opinion.mark_text(mark),
 				_fs, UiKit.TEXT)
 		why.name = "LoyaltyWhy_" + job
@@ -619,7 +689,8 @@ func _you() -> Control:
 		how.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		h.add_child(how)
 		stand.add_child(h)
-	return _still("StaffRow_SC", _face("Senior coach", "You", {"pushes": calls, "low": stand}), true)
+	_spread(stand)
+	return _still("StaffRow_SC", _face("Senior coach", "You", {"pushes": calls, "low": stand, "spread": 0.7}), true)
 
 
 ## The list manager or the head of high performance: his seat, what he pushes for and, at our
@@ -627,6 +698,7 @@ func _you() -> Control:
 func _office(m: Dictionary, mine: bool) -> Control:
 	var job := str(m["job"])
 	var has := _standing(job, m, mine)
+	has["spare"] = (has["why"] as Array).slice(1)
 	if _wide and OFFICE_ABOUT.has(job):
 		var about := UiKit.vbox(UiKit.Space.THIN if _low else UiKit.GAP)
 		about.name = "About_" + job
@@ -637,8 +709,8 @@ func _office(m: Dictionary, mine: bool) -> Control:
 			h.add_child(UiKit.line(str(r[1]), _fs, UiKit.TEXT))
 			about.add_child(h)
 		has["low"] = about
-		if not _low:
-			_spread(about)
+		has["spread"] = 0.5 if _low else 0.8
+		_spread(about)
 	return _still("StaffRow_" + job, _face(str(Council.OFFICE_LABEL[job]), str(m["name"]), has))
 
 
@@ -680,6 +752,8 @@ func _terms() -> VBoxContainer:
 ## contract, Release and, with his term up, Re-sign.
 func _term_row(job: String, c: Dictionary) -> Control:
 	var has := _standing(job, _member(str(c.get("cid", ""))), true)
+	for l: Control in has["why"] + ([has["pushes"]] if has.has("pushes") else []):
+		l.free()
 	var ends := GameState.expiring_staff().has(c)
 	var words := UiKit.vbox(UiKit.Space.HAIR)
 	words.custom_minimum_size.x = 176 if _low else 230
@@ -874,9 +948,43 @@ func _shortlist_page(job: String, vac: Dictionary, left: int) -> Control:
 	men.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	v.add_child(men)
 	var list := _shortlist(job)
+	var parts := _longest(list, job)
 	for i in range(list.size()):
-		men.add_child(_candidate(job, list[i], i))
+		men.add_child(_candidate(job, list[i], i, parts))
 	return v
+
+
+## How tall the parts the cards of a PC's shortlist share are at their longest: where he is, what
+## he gains us and what he costs us. With them every card gives each part the same height, so
+## the four can be read across as well as down.
+func _longest(list: Array, job: String) -> Vector3:
+	var room := (UiKit.view_width(self) - 2.0 * UiKit.Space.PAD - UiKit.GAP * (list.size() - 1.0)) / maxf(1.0, list.size()) - 2.0 * UiKit.GAP
+	var out := Vector3.ZERO
+	for c in list:
+		var said := CoachEffects.hire_lines(c, job, GameState.season_year)
+		out = out.max(Vector3(_tall(Coaches.whereabouts(c), UiKit.SECONDARY, room), _side_tall(said["gain"], room), _side_tall(said["cost"], room)))
+	return out
+
+
+## How tall one side of a candidate's card is, `room` wide: its heading and its lines.
+func _side_tall(lines: Array, room: float) -> float:
+	var tall := float(UiKit.px(UiKit.SECONDARY))
+	for l in lines:
+		tall += UiKit.Space.THIN + maxf(UiKit.px(UiParts.STAKE_ICON), _tall(str(l), _card_fs(), room - UiKit.px(UiParts.STAKE_ICON) - UiKit.Space.CLOSE))
+	return tall
+
+
+## How tall these words are, wrapped `room` wide.
+static func _tall(words: String, fs: int, room: float) -> float:
+	var one := UiKit.BOLD.get_height(UiKit.px(fs))
+	var lines := roundf(UiKit.BOLD.get_multiline_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, room, UiKit.px(fs)).y / one)
+	return lines * (one + UiKit.LINE_AIR) - UiKit.LINE_AIR
+
+
+## The type size of a candidate's lines: a full PC's card has the room for larger words, until
+## the text itself is larger.
+func _card_fs() -> int:
+	return UiKit.BODY if _wide and not _low and UiKit.text_scale <= 1.0 else UiKit.SECONDARY
 
 
 ## The club picks for us; closed when it can pay nobody.
@@ -900,14 +1008,13 @@ func _auto_short(job: String) -> Label:
 
 
 ## A shortlisted coach: his name (opens his profile), where he is and his record, what he
-## gains and costs us in the job, what he asks, and Appoint. A full PC window has his grades
-## too, so the four can be read against each other without opening each.
-func _candidate(job: String, c: Dictionary, i: int) -> Control:
+## gains and costs us in the job, what he asks, and Appoint. A PC's card says what he knows
+## best, larger type aside, and a full window's has his grades, so the four can be read against
+## each other without opening each; `parts` is what _longest() says of them.
+func _candidate(job: String, c: Dictionary, i: int, parts := Vector3.ZERO) -> Control:
 	var cid := str(c["cid"])
-	# A full PC's card has the room for larger words, until the text itself is larger.
-	var roomy := _wide and not _low and UiKit.text_scale <= 1.0
-	var fs := UiKit.BODY if roomy else UiKit.SECONDARY
-	var who := Parts.name_button(c, _open_profile.bind(c), UiKit.H2 if roomy else UiKit.NAME)
+	var fs := _card_fs()
+	var who := Parts.name_button(c, _open_profile.bind(c), UiKit.H2 if fs == UiKit.BODY else UiKit.NAME)
 	who.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var pick := UiKit.btn("Appoint", UiKit.BODY)
 	pick.name = "Appoint_%s_%d" % [job, i]
@@ -917,21 +1024,38 @@ func _candidate(job: String, c: Dictionary, i: int) -> Control:
 		GameState.appoint_staff(job, cid)
 		_build())
 	var facts := UiKit.vbox(UiKit.Space.HAIR)
-	facts.add_child(Parts.where(c, UiKit.PANEL_ALT))
+	var where := Parts.where(c, UiKit.PANEL_ALT)
+	where.custom_minimum_size.y = parts.x
+	facts.add_child(where)
 	facts.add_child(Deal.Facts.new([Coaches.rep_word(c), Coaches.experience_word(c, job)], UiKit.SECONDARY, UiKit.TEXT))
 	var box: PanelContainer
 	if _wide:
-		who.custom_minimum_size.y = 30 if _low else 40
-		var what := [facts]
+		# The largest text needs every unit of the height.
+		var tight := _low or UiKit.text_scale > 1.2
+		who.custom_minimum_size.y = 30 if tight else 40
+		var plain := UiKit.text_scale <= 1.0
+		if plain:
+			facts.add_child(UiParts.fact_line([["Specialty", Parts.specialty(c)]]))
+		var does := Parts.hire(c, job, i, false, fs)
+		does.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		for side in [["Gain", parts.y], ["Cost", parts.z]]:
+			var col := does.get_node(str(side[0])) as Control
+			col.size_flags_vertical = Control.SIZE_EXPAND_FILL
+			col.size_flags_stretch_ratio = maxf(1.0, float(side[1])) / 100.0
+		var what := [facts, does, CoachOffer.ask(cid, job, fs), pick]
 		if not _low:
-			what.append_array([Deal.hairline(), Parts.grades(c, job, UiKit.label_ink(), UiKit.BODY, UiKit.Space.CLOSE), Deal.hairline()])
-		what.append(Parts.hire(c, job, i, false, fs))
-		var room := Control.new()
-		room.size_flags_vertical = Control.SIZE_EXPAND_FILL
-		what.append_array([room, CoachOffer.ask(cid, job, fs), pick])
+			# A rule over each part, at the same height on every card. Larger type has the grades'
+			# two only, and the room for its words.
+			what = [facts, Deal.hairline(), Parts.grades(c, job, UiKit.label_ink(), UiKit.BODY, UiKit.Space.TIGHT if tight else UiKit.Space.CLOSE),
+					Deal.hairline(), does]
+			if plain:
+				does.add_child(Deal.hairline())
+				does.move_child(does.get_child(-1), 1)
+				what.append(Deal.hairline())
+			what.append_array([CoachOffer.ask(cid, job, fs), pick])
 		box = UiParts.answer_box(who, what)
-		if _low:
-			(box.get_child(0) as VBoxContainer).add_theme_constant_override("separation", UiKit.Space.TIGHT)
+		if tight:
+			(box.get_child(0) as VBoxContainer).add_theme_constant_override("separation", UiKit.Space.TIGHT if _low else UiKit.Space.CLOSE)
 	else:
 		var head := UiKit.hbox(UiKit.GAP)
 		head.add_child(who)

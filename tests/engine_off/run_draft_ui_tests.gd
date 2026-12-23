@@ -139,11 +139,11 @@ func _test_subtitle_whole(sz: Vector2i) -> void:
 		for c in ui.find_children("*", "Label", true, false):
 			var l := c as Label
 			if l.is_visible_in_tree() and (l.name == "DraftSubtitle" or l.text.begins_with("Every club drafts")
-					or l.text.begins_with("Your first pick")):
+					or l.text.begins_with("Our first pick")):
 				subs.append(l)
 		if mode == "board":
 			var rule: Label = DraftBoard.order_rule(self, ui)
-			_check(rule != null and rule.text == "Snake draft: the order flips every round.",
+			_check(rule != null and rule.text.replace("\u00a0", " ") == "Snake draft: the order flips every round.",
 					"The board's order says how its rounds run (%s, %s)" % [tag, rule.text if rule != null else "not there"])
 			if rule != null:
 				subs.append(rule)
@@ -285,7 +285,7 @@ func _test_start_season_footer() -> void:
 	_check(fin.disabled and not DraftBoard.upcoming_picks(self, ui, true).text.contains("over the salary cap"),
 			"Start season stays off until the list is whole, and the cap reason is gone")
 	d.budget += 1000
-	_check(d.invalid_reason() == "You have %d of %d players." % [d.target_size - 1, d.target_size],
+	_check(d.invalid_reason() == "We have %d of %d players." % [d.target_size - 1, d.target_size],
 			"A short list says how many players it has: " + d.invalid_reason())
 
 	# Short at defence: the released player taken back makes the list whole
@@ -893,7 +893,7 @@ func _test_inspect(ui: Control) -> void:
 	ui.call("_open_player", str(free["id"]))
 	await _settle()
 	blocked = DraftBoard.detail_blocked(self, ui, true)
-	_check(blocked != null and blocked.text.begins_with("Not your pick"), "Between your picks, the details say so")
+	_check(blocked != null and blocked.text.begins_with("Not our pick"), "Between your picks, the details say so")
 	ui.call("_close_player")
 	draft.pick_index = idx
 	# Ruck rule: with one place left and no ruck, a midfielder is off
@@ -1494,8 +1494,8 @@ func _test_draft_fit() -> void:
 			"Different archetypes mark different prospects")
 	var one: Dictionary = Fit.marks(d.pool, {"s": "DS", "p": ""}, "MEL", d.seed, mult)
 	var first: String = str(one.values()[0][0]["text"])
-	var span: PackedStringArray = first.trim_prefix("Presses like your side: pressure ").split("-")
-	_check(first.begins_with("Presses like your side: pressure ") and span.size() == 2
+	var span: PackedStringArray = first.trim_prefix("Presses like our side: pressure ").split("-")
+	_check(first.begins_with("Presses like our side: pressure ") and span.size() == 2
 			and int(span[1]) - int(span[0]) == 12,
 			"Defence and System reads the pressure rating as a range 12 wide at a plain budget (%s)" % first)
 	# A coach with no archetype marks nobody.
@@ -1538,7 +1538,7 @@ func _test_draft_fit() -> void:
 	var sheet_ok := why == ""
 	for m in marked.get(target, []):
 		var fl: Label = DraftBoard.detail_fit(self, str(m["arch"]), ui, true)
-		sheet_ok = sheet_ok and fl != null and fl.is_visible_in_tree() and fl.text == str(m["text"])
+		sheet_ok = sheet_ok and fl != null and fl.is_visible_in_tree() and fl.text.replace("\u00a0", " ") == str(m["text"])
 	_check(sheet_ok, "A real tap on a marked prospect opens his sheet with his marks (%s)" % why)
 	var told := 0
 	for pid in marked:
@@ -1546,7 +1546,8 @@ func _test_draft_fit() -> void:
 		await _settle()
 		for m in marked[pid]:
 			var fl: Label = DraftBoard.detail_fit(self, str(m["arch"]), ui, true)
-			told += 1 if fl != null and fl.is_visible_in_tree() and fl.text == str(m["text"]) and not _cut(fl) else 0
+			told += 1 if fl != null and fl.is_visible_in_tree() and fl.text.replace("\u00a0", " ") == str(m["text"]) \
+					and not _cut(fl) else 0
 	var in_all := 0
 	for pid in marked:
 		in_all += (marked[pid] as Array).size()
@@ -1756,7 +1757,7 @@ func _sign_waits_for_the_draft(ui: Control) -> void:
 	_check(why == "" and sign != null and sign.is_visible_in_tree() and sign.disabled,
 			"A finger on a prospect opens his sheet with Sign there but greyed (%s)" % why)
 	_check(line != null and line.is_visible_in_tree()
-			and line.text == "The National Draft hasn't started. The trade period and free agency are still open."
+			and line.text.replace("\u00a0", " ") == "The National Draft hasn't started. The trade period and free agency are still open."
 			and line.get_theme_color("font_color") == load("res://scripts/ui/UiKit.gd").BAD
 			and sign != null and line.get_global_rect().end.y <= sign.get_global_rect().position.y + 0.5,
 			"Above it, in red: %s" % (line.text if line != null else "no line"))

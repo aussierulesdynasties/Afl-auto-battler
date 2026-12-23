@@ -197,21 +197,6 @@ static func place_gone(gs) -> void:
 		p.erase("offers")
 
 
-## What Choose your rebuild offers: the bottom club less its three best, or a
-## club joining the league, built from nothing (row T5.Q25).
-static func choice_line(gs) -> String:
-	var bottom := GameDB.club_name(str(gs.challenge.get("club", "")))
-	var line := "Take %s, last in 2026: their three best players walk out before the 2026 National Draft." % bottom
-	var waits: Array = gs.waiting_clubs()
-	if waits.is_empty():
-		return line
-	var joins := []
-	for code in waits:
-		joins.append("%s (%d)" % [GameDB.club_name(str(code)), GameDB.enter_year(str(code))])
-	return line + " Or wait for %s and build a new club from nothing; %s then keep their three." % [
-			" or ".join(PackedStringArray(joins)), bottom]
-
-
 ## The Rebuild's departed players as shown names, joined with commas and "and".
 static func gone_names(gs) -> String:
 	var names := []
