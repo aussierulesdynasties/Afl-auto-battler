@@ -43,6 +43,8 @@ class Ground extends Control:
 	var _arrow: Control
 	## What the hoarding may say, the longest first.
 	var _lines := PackedStringArray()
+	## The most the board is wide where the picture stands inside a page (`inside`); INF across a page's top.
+	var _most := INF
 
 	func setup(height: float, ink: Color, sign: String, line: String, back: Callable, shorter := "") -> Ground:
 		name = "DuskGround"
@@ -69,6 +71,14 @@ class Ground extends Control:
 		resized.connect(_fit)
 		return self
 
+	## Stands the picture inside a page instead of across its top: its board no wider than `most` and
+	## close over the fence, its sides fading into the page.
+	func inside(most: float) -> Ground:
+		custom_minimum_size.y -= _inset
+		_inset = 0.0
+		_most = most
+		return self
+
 	## The hoarding with the page's line on it.
 	func _paint_hoarding(line: String) -> Label:
 		var l := UiKit.line(line, UiKit.BODY, HOARDING_INK, true)
@@ -93,8 +103,9 @@ class Ground extends Control:
 		var hor := _fence()
 		var top := _inset + (UiKit.Space.PAD if _wide else UiKit.Space.ROOM)
 		var room := hor - top - (46.0 if hor - _inset > 170.0 else 34.0)
-		board.fit(size.x * 0.46 if _wide else size.x - 74.0, room, 4 if _wide else 3)
-		board.position = Vector2(roundf((size.x - board.size.x) / 2.0), roundf(top + maxf(0.0, room - board.size.y) * 0.45))
+		board.fit(minf(_most, size.x * 0.46 if _wide else size.x - 74.0), room, 4 if _wide else 3)
+		board.position = Vector2(roundf((size.x - board.size.x) / 2.0),
+				roundf(top + maxf(0.0, room - board.size.y) * (0.45 if _most == INF else 0.85)))
 		# The posts never stand across the Back arrow.
 		var most := size.x / 2.0 - (_arrow.position.x + 45.0 if _arrow != null else 10.0)
 		if hoarding != null:
@@ -117,7 +128,7 @@ class Ground extends Control:
 
 	func _draw() -> void:
 		# The page may keep a lane at its right for the scroll bar: the picture runs under it.
-		var w := maxf(size.x, UiKit.view_width(self))
+		var w := maxf(size.x, UiKit.view_width(self)) if _most == INF else size.x
 		var hor := _fence()
 		var mid := size.x / 2.0
 		var low := UiKit.BG.lerp(UiKit.SURFACE, 0.72)
@@ -140,6 +151,11 @@ class Ground extends Control:
 			_post(mid + side * _out, -6.0, 6.4)
 			if _wide:
 				_post(mid + side * _out * 1.85, hor * 0.36, 5.4)
+		if _most < INF:
+			for x in [0.0, w]:
+				var into := absf(float(x) - minf(56.0, w * 0.12))
+				draw_polygon(PackedVector2Array([Vector2(x, 0), Vector2(into, 0), Vector2(into, hor + 3000.0), Vector2(x, hor + 3000.0)]),
+						PackedColorArray([UiKit.BG, Color(UiKit.BG, 0.0), Color(UiKit.BG, 0.0), UiKit.BG]))
 
 	## A band of sky from `y` to `to`, `top` fading to `foot`.
 	func _fade(y: float, to: float, w: float, top: Color, foot: Color) -> void:

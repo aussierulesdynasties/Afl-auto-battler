@@ -541,8 +541,9 @@ func _pc_fill(grid: GridContainer) -> void:
 		n = 4
 	while n < PC_BAND_MAX and _pc_band_lines(groups, n) > _pc_fit_rows:
 		n += 1
-	# Five and six across, the names need the gaps' room more than the gaps do.
-	var air: int = UiKit.Space.LOOSE if n < 5 else UiKit.GAP
+	# Five and six across, and beside a player's page, the names need the gaps' room more
+	# than the gaps do.
+	var air: int = UiKit.Space.LOOSE if n < 5 and not _pc_compact else UiKit.GAP
 	var colw := (_pc_area_w - float(air) * float(n - 1)) / float(n) if _pc_area_w > 0.0 else 300.0
 	var lines := _pc_band_lines(groups, n)
 	_pc_row_h = _pc_least()
@@ -602,8 +603,9 @@ func _pc_item(it: Array, colw: float) -> Control:
 	_paint_row(b, in_group or (_bulk_selected.is_empty() and _pc_compact and id == _selected))
 	var face := UiKit.hbox(UiKit.Space.TIGHT)
 	face.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	face.offset_left = 6
-	face.offset_right = -6
+	var side: int = UiKit.Space.TIGHT if _pc_compact else UiKit.Space.CLOSE
+	face.offset_left = side
+	face.offset_right = -side
 	b.add_child(face)
 	var n := UiKit.person_line(GameDB.player_display_name(p), UiKit.SMALL)
 	n.name = "TraineeName"
@@ -1056,7 +1058,7 @@ func _plan_card(key: String, label: String, says: String, men: Array, fs := UiKi
 	# By position trains each of several by his own.
 	var keys: Array = _worked_on(one, key) if not one.is_empty() or key != "position" else []
 	if not keys.is_empty():
-		var ink := UiKit.label_ink() if on else UiKit.MUTED
+		var ink := UiKit.label_ink(UiKit.SURFACE) if on else UiKit.MUTED
 		var facts := keys.map(func(k: String) -> Array:
 			return [GameState.train_stat_label(k), "" if one.is_empty() else PlayerProfile.attr_text(one, k)])
 		var works := UiParts.fact_line(facts, UiKit.SECONDARY, ink)
@@ -1206,7 +1208,7 @@ func _set_role(role: String) -> void:
 func _group_hint() -> String:
 	if not _bulk_selected.is_empty():
 		return "Tap a player to add him or take him out."
-	return "Press and hold a player to pick several."
+	return "%s and hold a player to pick several." % ("Press" if _pc_mode() != "" else "Touch")
 
 
 ## The picked players' page, beside the list on a PC where the one player's stands: how many
@@ -1568,12 +1570,13 @@ func _fill_rows(rows: Node) -> void:
 			continue
 		group.sort_custom(func(a, b): return int(Rating.ovr(a)) > int(Rating.ovr(b)))
 		var head := UiKit.section_row(UiKit.ROLE_LABEL[role], "%d player%s" % [group.size(), "" if group.size() == 1 else "s"])
-		head.name = "GroupHead"
+		# One name each: siblings that share a name are renamed by Godot.
+		head.name = "GroupHead_" + role
 		if shown > 0:
 			rows.add_child(UiKit.spacer(UiKit.Space.CLOSE))
 		rows.add_child(head)
 		var grid := UiKit.vbox(UiKit.Space.CLOSE)
-		grid.name = "TrainingGrid"
+		grid.name = "TrainingGrid_" + role
 		rows.add_child(grid)
 		for p in group:
 			grid.add_child(_player_card(p))
@@ -1931,7 +1934,8 @@ func _detail_panel() -> Control:
 	nm.text += "  ›"
 	NameLink.tappable(nm, str(p["id"]))
 	if not PlayerDNA.of(p).is_empty() or not PlayerDNA.other_traits(p).is_empty():
-		(head.find_child("HeadWho", true, false) as VBoxContainer).add_child(UiKit.trait_chips(p))
+		(head.find_child("HeadWho", true, false) as VBoxContainer).add_child(
+				UiKit.trait_chips(p, (head.get_theme_stylebox("panel") as StyleBoxFlat).bg_color))
 	body.add_child(head)
 	# The decision: what kind of footballer he becomes.
 	body.add_child(_focus_box(p, false))

@@ -24,6 +24,7 @@ var gs; var db; var out := "walk"; var club := "GEE"; var W := 390; var H := 844
 var scene: Control
 var faults := 0
 var prep := ""
+var lint = null
 
 
 func _initialize() -> void:
@@ -44,6 +45,7 @@ func _run() -> void:
 			"--club": club = str(cli[i + 1])
 			"--walk": walks = str(cli[i + 1])
 			"--prep": prep = str(cli[i + 1])
+			"--lint": lint = load(str(cli[i + 1])).new()
 			"--size":
 				W = int(str(cli[i + 1]).get_slice("x", 0)); H = int(str(cli[i + 1]).get_slice("x", 1))
 	root.size = Vector2i(W, H)
@@ -214,6 +216,20 @@ func _below(s: Node) -> void:
 		print("BELOW %dx%d: %d past the foot with no bar: %s" % [W, H, n, first])
 
 
+## What makes a control as wide as it is: from it down, the child that asks for the most width.
+func _widest(k: Control, at: String) -> void:
+	var says := PackedStringArray()
+	var c := k
+	while c != null:
+		says.append("%s %.0f" % [c.name, c.get_combined_minimum_size().x])
+		var best: Control = null
+		for n in c.get_children():
+			if n is Control and (n as Control).visible and not (n is ScrollBar) and (best == null or (n as Control).get_combined_minimum_size().x > best.get_combined_minimum_size().x):
+				best = n
+		c = best
+	print("WIDE %s: %s" % [at, " > ".join(says.slice(maxi(0, says.size() - 9)))])
+
+
 func _wait(n: int) -> void:
 	for i in n:
 		await process_frame
@@ -231,6 +247,7 @@ func _look(tag: String) -> void:
 		var r := k.get_global_rect()
 		if r.end.x > w + 1.5 or r.position.x < -1.5:
 			over += 1
+			if over == 1: _widest(k, at)
 			if over <= 5: print("OVER %s: %s %s %.0f..%.0f of %.0f '%s'" % [at, k.get_class(), k.name, r.position.x, r.end.x, w, _said(k)])
 		elif r.position.x > 3.0 and r.end.x > w - 5.0:
 			tight += 1
@@ -265,6 +282,7 @@ func _look(tag: String) -> void:
 			if lap <= 5: print("LAP %s: %s in %s ends at %.0f of %.0f '%s'" % [at, k.name, up.name, k.position.y + k.size.y, up.size.y, _first(k)])
 	faults += over + tight + cut + lap
 	_below(s)
+	if lint != null: lint.look(self, W, H, tag)
 	print("LOOKED %s: over %d edge %d cut %d small %d lap %d" % [at, over, tight, cut, small, lap])
 
 

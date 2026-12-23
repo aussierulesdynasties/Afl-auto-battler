@@ -27,7 +27,7 @@ const CLUB_TALL := [124.0, 140.0]
 const PLAYER_TALL := [104.0, 118.0]
 const EMPTY_TALL := [58.0, 66.0]
 ## How tall the club's own places stand on a wide screen while your time there has won neither.
-const BARE_TALL := 104.0
+const BARE_TALL := 92.0
 ## From this height a flag's year reads whole beside its cup. Under it only the shelf says it.
 const YEAR_FROM := 120.0
 ## A premiership's width as a share of its height: the flag, and the cup standing before it.
@@ -103,15 +103,28 @@ static func build(host: Control, code: String, rebuild: Callable) -> Control:
 	var kinds := kinds_won(seasons, code)
 	if not kinds.has(award_filter):
 		award_filter = ""
-	var top: BoxContainer = UiKit.hbox(UiKit.Space.COLUMN) if wide else UiKit.vbox(UiKit.GAP)
+	# A wide screen: your seasons stand beside the club's cabinet, and your players' runs the
+	# whole way across under both (beside your seasons while the filter shows one kind). A
+	# phone, and another club: one column.
+	var inside := minf(UiKit.view_width(host) - 24.0, float(ROOM_W[0 if mine else 1])) - 2.0 * UiKit.Space.COLUMN
+	var side := clampf(inside * 0.37, float(SIDE_W[0]), float(SIDE_W[1])) if wide and mine else 0.0
+	var across := side > 0.0 and award_filter == ""
+	var intro: Label = null
 	if mine:
 		var count := seasons.size() + (1 if in_progress else 0)
 		# The page's one headline fact, in your colour where it reads.
-		var intro := UiKit.lbl("Your time at %s: %d %s, from %d." % [GameDB.club_name(code), count,
+		intro = UiKit.lbl("Your time at %s: %d %s, from %d." % [GameDB.club_name(code), count,
 				"season" if count == 1 else "seasons", first], UiKit.BODY, StatsSide.mine_ink(), true)
 		intro.name = "TrophiesTenure"
 		intro.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		intro.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	# It shares its line with the filter; with nothing to filter yet it heads your seasons where
+	# they stand on their own, and the cabinets move up.
+	var top: BoxContainer = UiKit.hbox(UiKit.Space.COLUMN) if wide else UiKit.vbox(UiKit.GAP)
+	var heads := side > 0.0 and kinds.size() <= 1
+	if intro != null and (heads or not wide):
+		StatsSide.balance(intro, side if heads else inside, UiKit.BODY)
+	if intro != null and not heads:
 		top.add_child(intro)
 	if kinds.size() > 1:
 		top.add_child(_filter(kinds, code, wide, rebuild))
@@ -119,12 +132,6 @@ static func build(host: Control, code: String, rebuild: Callable) -> Control:
 		v.add_child(top)
 	else:
 		top.free()
-	# A wide screen: your seasons stand beside the club's cabinet, and your players' runs the
-	# whole way across under both (beside your seasons while the filter shows one kind). A
-	# phone, and another club: one column.
-	var inside := minf(UiKit.view_width(host) - 24.0, float(ROOM_W[0 if mine else 1])) - 2.0 * UiKit.Space.COLUMN
-	var side := clampf(inside * 0.37, float(SIDE_W[0]), float(SIDE_W[1])) if wide and mine else 0.0
-	var across := side > 0.0 and award_filter == ""
 	var won := UiKit.vbox(UiKit.Space.LOOSE)
 	won.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	if award_filter == "" or CLUB_KINDS.has(award_filter):
@@ -139,7 +146,7 @@ static func build(host: Control, code: String, rebuild: Callable) -> Control:
 		v.add_child(won)
 		return v
 	var yours := UiKit.vbox(UiKit.Space.LOOSE)
-	yours.add_child(_tenure_table(seasons, in_progress))
+	yours.add_child(_tenure_table(seasons, in_progress, intro if heads else null))
 	if side > 0.0:
 		var page := UiKit.hbox(UiKit.Space.SPREAD)
 		yours.custom_minimum_size.x = side
@@ -154,7 +161,7 @@ static func build(host: Control, code: String, rebuild: Callable) -> Control:
 	# Under a short run of seasons there is room for the achievements; a long one sends them
 	# to the foot of the sheet.
 	var foot := across and seasons.size() > FEW
-	var ach := _achievement(seasons, foot) if award_filter == "" else null
+	var ach := _achievement(seasons, foot, inside if foot or side <= 0.0 else side) if award_filter == "" else null
 	if ach != null:
 		(v if foot else yours).add_child(ach)
 	return v
@@ -382,8 +389,9 @@ static func _club_item(host: Control, it: Dictionary, tall: float) -> Button:
 
 
 ## Your club's two achievements (Achievements.gd), when each came or what it
-## asks, then the coach achievements you have earned; `across` the whole sheet in columns.
-static func _achievement(seasons: Array, across := false) -> Control:
+## asks, then the coach achievements you have earned, in `room` px; `across` the whole sheet
+## in columns.
+static func _achievement(seasons: Array, across: bool, room: float) -> Control:
 	var forge: Array = []
 	if bool((GameDB.clubs.get(GameState.my_club, {}) as Dictionary).get("custom", false)):
 		forge = [GameState.my_club]
@@ -398,7 +406,8 @@ static func _achievement(seasons: Array, across := false) -> Control:
 	v.add_child(quests)
 	for d in defs:
 		var year := int((GameState.achievements.get(str(d["id"]), {}) as Dictionary).get("year", 0))
-		var quest := _quest(str(d["name"]), str(d["desc"]), year if year >= start else 0)
+		var quest := _quest(str(d["name"]), str(d["desc"]), year if year >= start else 0,
+				(room - UiKit.Space.SPREAD) / 2.0 if across else room)
 		quest.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		quests.add_child(quest)
 	var coach := Achievements.coach_list()
@@ -431,22 +440,24 @@ static func _achievement(seasons: Array, across := false) -> Control:
 	return v
 
 
-## One of the club's achievements: ticked with its year once it is done, an open ring and
-## "Not yet" until then, and what it asks under its name.
-static func _quest(what: String, asks: String, year: int) -> Control:
+## One of the club's achievements, `room` px wide: ticked with its year once it is done, an
+## open ring and "Not yet" until then beside its name, and what it asks under that.
+static func _quest(what: String, asks: String, year: int, room: float) -> Control:
 	var h := UiKit.hbox(UiKit.Space.PAD)
 	var mark := UiParts.Tick.new(year > 0)
 	mark.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	h.add_child(mark)
 	var words := UiKit.vbox(UiKit.Space.HAIR)
 	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var top := UiKit.hbox(UiKit.Space.PAD)
-	var name_l := UiKit.lbl(what, UiKit.BODY, UiKit.TEXT, true)
-	name_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	top.add_child(name_l)
+	var top := HFlowContainer.new()
+	top.add_theme_constant_override("h_separation", UiKit.Space.PAD)
+	top.add_theme_constant_override("v_separation", UiKit.Space.HAIR)
+	top.add_child(UiKit.line(what, UiKit.BODY, UiKit.TEXT, true))
 	top.add_child(UiKit.line(str(year) if year > 0 else "Not yet", UiKit.BODY, UiKit.TEXT, year > 0))
 	words.add_child(top)
-	words.add_child(_para(asks))
+	var ask := _para(asks)
+	StatsSide.balance(ask, room - mark.custom_minimum_size.x - UiKit.Space.PAD - UiKit.Space.HAIR, UiKit.SECONDARY)
+	words.add_child(ask)
 	h.add_child(words)
 	return h
 
@@ -514,15 +525,18 @@ static func by_player(items: Array) -> Array:
 static func _player_honours(host: Control, seasons: Array, club: String, kinds: Array, room: float, wide: bool) -> Control:
 	var v := UiKit.vbox(UiKit.GAP)
 	v.name = "PlayerHonours"
-	_title(v, "Players' honours")
 	var items := player_honours(seasons, club)
 	if award_filter != "":
 		items = items.filter(func(it): return str(it["key"]) == award_filter)
 	var tall: float = PLAYER_TALL[1 if wide else 0]
+	var none: Label = null
 	if items.is_empty():
-		var none := UiKit.lbl("No player honours yet.", UiKit.BODY)
+		none = UiKit.lbl("No player honours yet.", UiKit.BODY)
 		none.name = "NoPlayerHonours"
-		v.add_child(none)
+	_title(v, "Players' honours", none if wide else null)
+	if none != null:
+		if not wide:
+			v.add_child(none)
 	else:
 		var shelves := Cabinet.new(club, true)
 		shelves.name = "PlayerShelves"
@@ -648,11 +662,15 @@ static func _empty_places(v: Control, seasons: Array, club: String, kinds: Array
 # Your seasons
 # ---------------------------------------------------------------------------
 ## Your seasons (season, finish, record, finals), the season in progress first, with
-## the win-loss totals and the seasons whose records were not kept.
-static func _tenure_table(seasons: Array, in_progress: bool) -> Control:
+## the win-loss totals and the seasons whose records were not kept; `intro`, when given,
+## stands over them.
+static func _tenure_table(seasons: Array, in_progress: bool, intro: Label = null) -> Control:
 	var v := UiKit.vbox(0)
 	v.name = "Tenure"
 	_title(v, "Your seasons")
+	if intro != null:
+		v.add_child(UiKit.spacer(UiKit.GAP))
+		v.add_child(intro)
 	v.add_child(UiKit.spacer(UiKit.Space.SNUG))
 	v.add_child(_season_head())
 	var n := 0
@@ -1318,11 +1336,23 @@ static func _sheet(host: Control, node: String, art: Control, tall: float, club:
 	ClubLink.keep(host, overlay)
 
 
-## A section's title.
-static func _title(v: Control, text: String) -> void:
+## A section's title; `says`, when given, stands beside it on its line.
+static func _title(v: Control, text: String, says: Label = null) -> void:
 	var t := UiKit.section(text)
 	t.name = "Title"
-	v.add_child(t)
+	if says == null:
+		v.add_child(t)
+		return
+	var row := UiKit.hbox(UiKit.Space.COLUMN)
+	t.autowrap_mode = TextServer.AUTOWRAP_OFF
+	says.autowrap_mode = TextServer.AUTOWRAP_OFF
+	says.size_flags_vertical = Control.SIZE_SHRINK_END
+	row.add_child(t)
+	row.add_child(says)
+	var part := UiKit.vbox(0)
+	part.add_child(UiKit.SectionRule.new())
+	part.add_child(row)
+	v.add_child(part)
 
 
 ## "2027", "2027 and 2028", "2026, 2027 and 2028".

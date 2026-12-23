@@ -775,7 +775,12 @@ static func sim_order(t: SceneTree, order: String, option: String, under: Node =
 	return S.find(t, "SimOrder_%s_%s" % [order, option], under)
 
 
+## Turns to the order's page (its tab; a full PC has all three on show) and picks the option.
 static func pick_sim_order(t: SceneTree, order: String, option: String) -> String:
+	if S.find(t, "SimOrdersTab_" + order) != null:
+		var why := await S.tap(t, "SimOrdersTab_" + order)
+		if why != "":
+			return why
 	return await S.tap(t, "SimOrder_%s_%s" % [order, option])
 
 

@@ -260,7 +260,7 @@ const CODE_MIN_SAT := 0.25
 ## A club's name in a line of words, and its line under a name on a Season stats
 ## list: one colour for a club wherever it is named. It is the hand-picked ink its
 ## bars, headlines and players wear (CLUB_INKS), lifted along its own hue until it
-## reads at 4.5:1 on every surface the line can sit on (`surfaces`, a panel by
+## reads at 4.5:1 on every surface the line can sit on (`surfaces`, a card by
 ## default). It used to be worked out apart from that ink, so Melbourne was red in a
 ## headline and blue in the line under it (readability pass, 23 Dec 2026).
 ## A club with no picked ink (a created one) takes its strongest real colour, never
@@ -268,14 +268,14 @@ const CODE_MIN_SAT := 0.25
 ## From its real colours (GameDB.club_marker_colours: primary, secondary, and
 ## the third only where it is a real club colour), white and greys left out,
 ## the most saturated one that reads at 4.5:1 on every surface the line can
-## sit on (`surfaces`, a panel by default); when none does, the most saturated one lightened, its hue kept,
+## sit on (`surfaces`, a card by default); when none does, the most saturated one lightened, its hue kept,
 ## until it reads (a readable red is allowed here, unlike club_name_colour).
 ## A club with no colour but black and white (Collingwood, club_is_black)
 ## reads plain white (TEXT) here, never its black lightened to a grey (director
 ## 2026-11-07, "white"); its headings are a black tag instead (club_title).
 static func club_code_colour(code: String, surfaces: Array = []) -> Color:
 	if surfaces.is_empty():
-		surfaces = [PANEL]
+		surfaces = [PANEL_ALT]
 	if club_is_black(code):
 		return TEXT
 	if CLUB_INKS.has(code):
@@ -1051,8 +1051,8 @@ const CLUB_INKS := {
 const INK_CLASH := 25.0
 
 
-## The club's primary identity colour as text on `surface` (the screen's ground
-## by default, the panel, a little lighter than the page): the first of its two
+## The club's primary identity colour as text on `surface` (a card by default, so it
+## reads there, on a panel and on the page): the first of its two
 ## hand-picked inks (CLUB_INKS). A single-club screen shows this one; a screen
 ## with two sides uses club_ink_pair. A created club has
 ## no picked ink: its colour is lifted (or deepened) along its own hue only as
@@ -1139,7 +1139,7 @@ static func _lift_on(colour: Color, surface: Color) -> Color:
 	return TEXT
 
 
-## A club's readable ink on `surface` (a panel by default): its hand-picked ink
+## A club's readable ink on `surface` (a card by default): its hand-picked ink
 ## from CLUB_INKS lifted until it reads; else its colour in INK_SLOT's slot (the
 ## other slot when `which` is 1), lightened on a dark surface or darkened on a
 ## light one until it reads at 4.5:1. TEXT when none does.
@@ -1148,13 +1148,13 @@ static func _ink(code: String, which: int, surface) -> Color:
 		var picked := Color(str((CLUB_INKS[code] as Array)[which]))
 		# On a club-tinted surface the hand-picked ink is lifted along its own
 		# hue only as far as it takes to read there. With no surface named it
-		# reads on a panel, which on your club's ground (shade_ground) has a hue
-		# of its own: Melbourne's red on Port's teal panel is 4.49:1 as picked.
+		# reads on a card, the lightest face most words stand on: lifted for a
+		# panel only, Carlton's blue on its own cards was 3.9:1.
 		if surface == AUTO_COLOUR:
-			surface = PANEL
+			surface = PANEL_ALT
 		return _lift_on(picked, surface)
 	if surface == AUTO_COLOUR:
-		surface = PANEL
+		surface = PANEL_ALT
 	var slot := int(INK_SLOT.get(code, 0))
 	if which == 1:
 		slot = 1 if slot == 0 else 0
@@ -1442,7 +1442,7 @@ class FitLine extends Label:
 			_choose()
 
 	## Takes the longest choice that fits. Where even the shortest is a little too long,
-	## its type is set smaller, to LEAST of its size.
+	## its type is set smaller, to LEAST of its size and never under FINE.
 	func _choose() -> void:
 		if choices.is_empty():
 			return
@@ -1464,7 +1464,7 @@ class FitLine extends Label:
 				break
 		var said := choices[at]
 		if at == -1:
-			var least := ceili(_full * LEAST)
+			var least := maxi(ceili(_full * LEAST), mini(_full, UiKit.FINE))
 			fs = clampi(floori(_full * room / maxf(1.0, _wide(said))), least, _full)
 			# Letters are not in exact proportion at every size: down until the words fit.
 			while fs > least and _wide(said, fs) > room:
@@ -2223,12 +2223,13 @@ static func team_colour() -> Color:
 ## The ink a label takes when it owns the controls or the line beside it (STYLE-03,
 ## row 6.34): a call's heading over its choices, a "Gain:" / "Consequence:" marker. Your
 ## club's readable ink; plain TEXT for a club with no hue or before a club exists.
-## Club red is fine here (director, 2026-11-04).
-static func label_ink() -> Color:
+## Club red is fine here (director, 2026-11-04). `surface`: the face it stands on, where
+## that is lighter than a card (a choice that is on: SURFACE).
+static func label_ink(surface := AUTO_COLOUR) -> Color:
 	var club := my_club()
 	if club == "" or not GameDB.clubs.has(club):
 		return TEXT
-	return club_ink(club)
+	return club_ink(club, surface)
 
 
 ## The wash of your club's colour from the top of a sheet: team_colour, but a
@@ -2704,9 +2705,11 @@ const DNA_TIER_INK := {"Bronze": Color("eea258"), "Silver": Color("a8bfe0"), "Go
 		"Hall of Fame": Color("6fd3d6"), "Legend": LEGEND_INK}
 
 
-## The ink for DNA `d`'s tier: its tier's, or MUTED when dormant.
-static func dna_tier_ink(d: Dictionary) -> Color:
-	return MUTED if PlayerDNA.dormant(d) else DNA_TIER_INK.get(str(d.get("tier", "")), TEXT)
+## The ink for DNA `d`'s tier: its tier's, or MUTED when dormant. `surface`: the face it
+## stands on, where that is lighter than a card (the head of a player's page).
+static func dna_tier_ink(d: Dictionary, surface := AUTO_COLOUR) -> Color:
+	var ink: Color = MUTED if PlayerDNA.dormant(d) else DNA_TIER_INK.get(str(d.get("tier", "")), TEXT)
+	return _lift_on(ink, PANEL_ALT if surface == AUTO_COLOUR else surface)
 
 
 ## His DNA (PlayerDNA) as the profile shows it: a "Football DNA" heading, then one row
@@ -2769,20 +2772,21 @@ const LOOSE_EDGE := 14
 ## his traits that are not DNA (PlayerDNA.other_traits), Hothead
 ## in BAD with its mark, wrapping onto a second line when he carries many.
 ## Empty when he has none. Hover or tap says what each one does
-## (TraitLink).
-static func trait_chips(p: Dictionary) -> HFlowContainer:
+## (TraitLink). `surface`: the face they stand on, a card by default.
+static func trait_chips(p: Dictionary, surface := AUTO_COLOUR) -> HFlowContainer:
 	var h := HFlowContainer.new()
 	h.add_theme_constant_override("h_separation", Space.ROOM)
 	h.add_theme_constant_override("v_separation", Space.SLIM)
 	h.name = "Traits"
 	# His DNA first (director 18 Dec 2026: the DNA replace the old Football DNA).
 	for d in PlayerDNA.of(p):
-		var dl := line(PlayerDNA.label(d), SMALL, dna_tier_ink(d))
+		var dl := line(PlayerDNA.label(d), SMALL, dna_tier_ink(d, surface))
 		dl.name = "DNA_" + PlayerDNA.name_of(d).replace(" ", "")
 		TraitLink.tappable(dl, PlayerDNA.key(d))
 		h.add_child(dl)
 	for t in PlayerDNA.other_traits(p):
-		var l := line(dna_label(p, str(t)), SMALL, dna_ink(p, str(t), MUTED))
+		var l := line(dna_label(p, str(t)), SMALL,
+				_lift_on(dna_ink(p, str(t), MUTED), PANEL_ALT if surface == AUTO_COLOUR else surface))
 		TraitLink.tappable(l, str(t))
 		h.add_child(l)
 	return h
@@ -2882,6 +2886,8 @@ static func top_bar(title_text: String, back := true, right: Control = null,
 			pad.visible = wide
 	h.resized.connect(place)
 	place.call()
+	var box: Control = t if under == null else t.get_parent()
+	h.sort_children.connect(func() -> void: _centre_title(h, box, t))
 	# The page's gold trim stands clear of the bar's words (a club with a gold only).
 	h.sort_children.connect(func() -> void: ClubBackdrop.mind(h), CONNECT_DEFERRED)
 	return h
@@ -2889,6 +2895,22 @@ static func top_bar(title_text: String, back := true, right: Control = null,
 
 ## The narrowest bar whose title is centred (top_bar).
 const TITLE_CENTRED := 700.0
+
+
+## Stands a wide bar's title (`title`, in `box`) in the middle of the page, not of the room the
+## bar's buttons leave it, while its words stand clear of them there. What hangs on the title in
+## its own margin (a career's year plates) counts as part of it.
+static func _centre_title(bar: HBoxContainer, box: Control, title: Label) -> void:
+	if title.horizontal_alignment != HORIZONTAL_ALIGNMENT_CENTER:
+		return
+	var side := maxf(box.position.x, bar.size.x - box.position.x - box.size.x)
+	var face := title.get_theme_stylebox("normal")
+	var hung := face.get_margin(SIDE_RIGHT) - face.get_margin(SIDE_LEFT)
+	var words := title.get_theme_font("font").get_string_size(title.text, HORIZONTAL_ALIGNMENT_LEFT,
+			-1, title.get_theme_font_size("font_size")).x
+	var room := bar.size.x - side * 2.0 - absf(hung)
+	if room >= words + Space.GUTTER * 2.0:
+		bar.fit_child_in_rect(box, Rect2(side + maxf(-hung, 0.0), box.position.y, room, box.size.y))
 
 
 ## A club's marker: its own guernsey, front on (club marker A, director
@@ -2987,6 +3009,27 @@ static func no_match_engine(parent: Control) -> Control:
 const SHEET_EDGE := 4
 
 
+## How far down a sheet its title reaches (modal_box's wash).
+const SHEET_WASH_TITLE := 52.0
+
+
+## The sheet's wash `at` (0 to 1) of its way down, from `top` toward the bare sheet: further on where
+## your club's ink or BAD would not read there (St Kilda's red on a red wash was 3.7:1).
+static func _wash_under(top: Color, at: float) -> Color:
+	var face := top.lerp(PANEL, at)
+	for i in 12:
+		if contrast(label_ink(), face) >= 4.5 and contrast(BAD, face) >= 4.5:
+			break
+		face = face.lerp(PANEL, 0.15)
+	return face
+
+
+## A band across `on` from `y` to `to`, `from` fading into `into`.
+static func _fade(on: CanvasItem, y: float, to: float, w: float, from: Color, into: Color) -> void:
+	on.draw_polygon(PackedVector2Array([Vector2(0, y), Vector2(w, y), Vector2(w, to), Vector2(0, to)]),
+			PackedColorArray([from, from, into, into]))
+
+
 ## Dialog that stays inside the viewport. Body scrolls; footer stays put.
 ## `wash` tints the top of the sheet; by default your club's colour (match
 ## day passes the opponent's, from `opponent_wash`). `scrim` is how much of the
@@ -3042,15 +3085,19 @@ static func modal_box(parent: Control, max_w: float, prefer_h := 0.0, wash := AU
 	else:
 		center.add_child(shell)
 	# Not boring (director, 2026-10-08): a wash of your club's colour from the
-	# top of every sheet, fading before the content needs the contrast.
+	# top of every sheet: strongest behind the title, and under it never lighter than
+	# what words in your club's ink read on.
 	shell.draw.connect(func() -> void:
 		var w := shell.size.x
 		var h := minf(shell.size.y * 0.5, 220.0)
 		var y := float(SHEET_EDGE)
 		var top := tinted("sheet", lead)
-		var none := Color(top, 0.0)
-		shell.draw_polygon(PackedVector2Array([Vector2(0, y), Vector2(w, y), Vector2(w, h), Vector2(0, h)]),
-				PackedColorArray([top, top, none, none])))
+		if h <= SHEET_WASH_TITLE * 1.5:
+			_fade(shell, y, h, w, top, Color(top, 0.0))
+			return
+		var under := _wash_under(top, SHEET_WASH_TITLE / h)
+		_fade(shell, y, SHEET_WASH_TITLE, w, top, under)
+		_fade(shell, SHEET_WASH_TITLE, h, w, under, Color(under, 0.0)))
 	var outer := vbox(GAP)
 	shell.add_child(outer)
 	var body := vbox(GAP)

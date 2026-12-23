@@ -26,7 +26,8 @@ extends RefCounted
 ##   bid/<how>          (before open:draft) a rival's bid on our father-son: match, short, nopick or academy
 ##   bidnews/<n>        n bids that touched our club, told at once
 ##   bidtold            the last bid of the night told (after bid/short or bid/nopick and open:draft)
-##   part/<key>         the scouting page's part on a small PC at the largest text: mine or class
+##   part/<key>         the scouting page's part on a small PC at the largest text: list or class
+##   moved              (before open:scouting) both reads of everyone listed were wider when they went on
 ##   meeting            the recruiting panel before the draft
 ##   beat/<k>           our k-th pick read out on the stage (beat/<k>/plain without the drawn scene)
 ##   rookie/<kind>      the Rookie Draft waiting on us, over the hub: "", or youth (a challenge that bars the older)
@@ -105,9 +106,13 @@ static func run(walk: SceneTree, state: String) -> void:
 			walk.scene.call("_bid_if_due")
 			await _wait(walk, 8)
 		"part":
-			walk.scene.set("_part", arg)
-			walk.scene.call("_show_part")
+			(walk.scene.find_child("ScoutPart_" + arg, true, false) as Button).pressed.emit()
 			await _wait(walk, 8)
+		"moved":
+			for e: Dictionary in walk.gs.scouting_list:
+				for key in ["overall", "potential"]:
+					var was: Array = e["first"][key]
+					e["first"][key] = [int(was[0]) - 3, int(was[1]) + 3]
 		"meeting":
 			walk.scene.call("_show_meeting")
 			await _wait(walk, 8)
@@ -387,6 +392,12 @@ static func _words(walk: SceneTree) -> void:
 				print("CUT button '%s' needs %.0f has %.0f  %s" % [c.text.left(40), need, free, where])
 			elif not c is OptionButton and not c.has_meta("tab") and c.size.x - need < 8.0:
 				print("NEAR button '%s' %.0f in %.0f  %s" % [c.text.left(40), need, c.size.x, where])
+	# Figures that share a strip: one with less room than its words need runs into the next.
+	for cells in walk.scene.find_children("Figures", "Container", true, false):
+		for c: Control in cells.get_children():
+			if cells.is_visible_in_tree() and c.size.x < c.get_combined_minimum_size().x - 0.5:
+				print("LAP figures '%s' needs %.0f has %.0f  %s" % [str(c.get_child(1).get("text")), c.get_combined_minimum_size().x,
+						c.size.x, str(walk.scene.get_path_to(cells)).right(60)])
 	for box in walk.scene.find_children("*", "Container", true, false):
 		if not box.has_method("next_page") or not box.is_visible_in_tree():
 			continue

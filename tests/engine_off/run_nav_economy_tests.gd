@@ -649,9 +649,9 @@ func _test_sim_orders() -> void:
 		return
 	for k in ["youth", "questions", "press"]:
 		_check(Coaching.sim_order_options(self, k, sheet, true) != null, "the sheet has the %s line" % k)
-	why = await Tap.tap(Coaching.sim_order(self, "questions", "ask", sheet, true))
+	why = await Coaching.set_sim_order(self, "questions", "ask", sheet)
 	await _settle(2)
-	var why2: String = await Tap.tap(Coaching.sim_order(self, "press", "assistant", sheet, true))
+	var why2: String = await Coaching.set_sim_order(self, "press", "assistant", sheet)
 	await _settle(2)
 	_check(why == "" and why2 == "" and _gs.sim_order("questions") == "ask" and _gs.sim_order("press") == "assistant",
 			"a tap sets a line (%s, %s)" % [why, why2])
