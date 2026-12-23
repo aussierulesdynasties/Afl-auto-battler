@@ -37,6 +37,7 @@ func _run() -> void:
 	Build = load("res://scripts/ui/match/Oval3DBuild.gd")
 	_t("_test_files")
 	_stage()
+	_t("_test_no_key_is_lost_on_the_way_in")
 	_t("_test_same_legs")
 	_t("_test_both_hands_on_it")
 	_t("_test_standing_and_off_again")
@@ -68,6 +69,33 @@ func _test_files() -> void:
 	var seats: Dictionary = Oval.carry_ball()
 	_check(seats.has("l") and seats.has("r"), "The ball has a place in each hand")
 	_check((seats["l"] as Array).size() == 6 and (seats["r"] as Array).size() == 6, "Each is a middle and an axis")
+
+
+## Left to itself Godot's import thins a clip and reads it at 30 pictures a second (his hands then come off the ball).
+## `optimizer/enabled` false and `animation/fps` 60 in carry_clips.glb.import keep every key, as the loops' own do.
+func _test_no_key_is_lost_on_the_way_in() -> void:
+	var file := _file_keys(Oval.CARRY_GLB)
+	var ap: AnimationPlayer = oval.players[0]["anim"]
+	for clip: String in ["carry", oval.anim.CARRY_FAST]:
+		var a := ap.get_animation(clip) if ap.has_animation(clip) else null
+		var keys := range(a.get_track_count()).map(func(t: int) -> int: return a.track_get_key_count(t)) if a != null else []
+		_check(file.has(clip) and keys.size() > 40 and int(keys.min()) >= int(file[clip]),
+				"%s: a bone has %d keys in the game, the clip's file has %d" % [clip, keys.min() if not keys.is_empty() else 0, file.get(clip, 0)])
+
+
+## Each clip in a .glb, and the keys its fullest track has.
+func _file_keys(path: String) -> Dictionary:
+	var out := {}
+	var b := FileAccess.get_file_as_bytes(path)
+	if b.size() < 20:
+		return out
+	var gltf: Dictionary = JSON.parse_string(b.slice(20, 20 + b.decode_u32(12)).get_string_from_utf8())
+	for a: Dictionary in gltf["animations"]:
+		var most := 0
+		for s: Dictionary in a["samplers"]:
+			most = maxi(most, int(gltf["accessors"][int(s["input"])]["count"]))
+		out[str(a["name"])] = most
+	return out
 
 
 ## A ground with its men on it and no match played.
