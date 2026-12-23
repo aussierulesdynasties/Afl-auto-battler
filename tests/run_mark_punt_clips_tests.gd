@@ -3,6 +3,7 @@ extends SceneTree
 ## The mark and drop punt off the spot in one take, and its left-foot mirror (director 22 Dec 2026:
 ## "uncontested mark, drop punt on the spot"): both are on the figures with every key they were made with, and
 ## the catch, the ball and the ground path that go with them say the same thing. Nothing in play chooses them yet.
+## Seeded by design: it reads two clips on the figures; nothing random runs.
 
 const Ran := preload("res://tests/functions_ran.gd")
 const FPS := 30.0
