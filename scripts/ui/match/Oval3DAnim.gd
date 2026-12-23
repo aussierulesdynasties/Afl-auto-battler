@@ -2374,9 +2374,9 @@ func grip(i: int) -> Vector3:
 	if kind == "kick":
 		if t >= c:
 			return Vector3(0.0, 0.0, 1.0)
-		if _film_ball.has(str(o["anim"])):
-			var f: Dictionary = _film_ball[str(o["anim"])]
-			var release := float(f["release"])
+		if _kick_ball.has(str(o["anim"])) or m.has("ball"):
+			var f: Dictionary = _kick_ball.get(str(o["anim"]), m.get("ball", {}))
+			var release := float(f["release"]) if f.has("release") else ((f["held"] as Array).size() - 1) / float(f["fps"])
 			left = str(f["hand"]) == "hand_l"
 			if t >= release:
 				return Vector3(0.0, 0.0, (t - release) / maxf(c - release, 0.01))
