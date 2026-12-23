@@ -615,7 +615,9 @@ def right_end(pen):
 def back_wall(pen, outer):
     """the inside of the wall behind the top row, dark, always nearer the field than the wall's outside face: that one is pale
     and drawn from both sides, and stood 3 cm in front of this in most bays. portholes.cut opens the round windows in it"""
-    x, y = np.array(outer).T; near = lambda b: min(float(back3(b)) - 0.02, float(np.interp(b, x, y)) - 0.06 if x[0] - 1 < b < x[-1] + 1 else 1e9)
+    low = {}   # that wall leans out as it goes up: its nearest point at each bearing
+    for b, r in outer: low[round(b, 2)] = min(r, low.get(round(b, 2), 1e9))
+    x, y = np.array(sorted(low.items())).T; near = lambda b: min(float(back3(b)) - 0.02, float(np.interp(b, x, y)) - 0.06 if x[0] - 1 < b < x[-1] + 1 else 1e9)
     K = [B0] + [float(b) for b in np.arange(70.5, 235.01, 0.5)] + [B1]; z0 = T0 + R * (N - 1) - 0.05
     for a, b in zip(K, K[1:]): pen.q([xyz(a, near(a), z0), xyz(b, near(b), z0), xyz(b, near(b), 30.2), xyz(a, near(a), 30.2)], 'sw_soffit', FLD(a), fit=True)
 

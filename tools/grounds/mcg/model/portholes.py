@@ -47,12 +47,13 @@ def cut(mb, frames):
         n = np.cross(P[1] - P[0], P[2] - P[0]); L = np.linalg.norm(n)
         if L < 1e-9 or abs(n[2]) / L > 0.05: continue
         wall.append([i, a, b, z0, z1])
-    inner = [w for w in wall if mb.M[w[0]] == IN_M]
-    def at(b):   # the inside face at bearing b: (radius, foot, top)
-        for i, a, c, z0, z1 in inner:
-            if a - 1e-6 <= b <= c + 1e-6:
-                P = np.array([mb.V[j] for j in mb.F[i]]); bs = np.array([_bearing(p) for p in P]); r = np.hypot(P[:, 0], P[:, 1])
-                return float(np.interp(b, [a, c], [r[bs < (a + c) / 2].mean(), r[bs >= (a + c) / 2].mean()])), z0, z1
+    face = {IN_M: [], OUT_M: []}   # each side of the wall as it stands before the cuts: first and last bearing, their radii, foot, top
+    for i, a, c, z0, z1 in wall:
+        P = np.array([mb.V[j] for j in mb.F[i]]); bs = np.array([_bearing(p) for p in P]); r = np.hypot(P[:, 0], P[:, 1])
+        face[mb.M[i]].append((a, c, r[bs < (a + c) / 2].mean(), r[bs >= (a + c) / 2].mean(), z0, z1))
+    def at(b, m=IN_M):   # the wall's face at bearing b, inside or outside: (radius, foot, top)
+        for a, c, ra, rc, z0, z1 in face[m]:
+            if a - 1e-6 <= b <= c + 1e-6: return float(np.interp(b, [a, c], [ra, rc])), z0, z1
     holes = []
     for a, c in bays:
         w = at((a + c) / 2)
@@ -86,11 +87,13 @@ def cut(mb, frames):
             UV.append([(float(p[4]), float(p[5])) for p in q] if uv is not None and n == m else None); nc += 1
     keep = [k for k in range(len(mb.F)) if k not in dead]
     mb.F = [mb.F[k] for k in keep] + F; mb.M = [mb.M[k] for k in keep] + M; mb.UV = [mb.UV[k] for k in keep] + UV
-    for b, z, r in holes: _opening(mb, b, z, r)
+    for b, z, r in holes: _opening(mb, b, z, r, at)
     nd = 0
     for b in fr:
         h = at_disc(b, holes)
-        if h: _disc(mb, b, h[1], h[0]); nd += 1
+        if not h: continue
+        e = math.degrees(DISC_D / 2 / h[0]); w = [at(b + k * e) for k in (-1, -0.5, 0, 0.5, 1)]; w = [x[0] for x in w if x]
+        _disc(mb, b, h[1], min(w) - DISC_OUT if w else h[0]); nd += 1   # on the wall behind it, not at the windows' own depth
     print('portholes: %d round windows in %d bays, %d frame discs, %d wall faces cut' % (len(holes), len(bays), nd, len(dead)))
 
 
@@ -107,23 +110,28 @@ def _ring(b, z, r, rad, n=N, half=0.0):
     return [c + u * rad * math.cos(2 * math.pi * (k + half) / n) + np.array([0, 0, rad * math.sin(2 * math.pi * (k + half) / n)]) for k in range(n)]
 
 
-def _square(b, z, r):
+def _square(b, z, r, half=HALF):
     """N points round the square, one on the ray of each point of the round opening"""
     out = []
     u = np.array([math.cos(math.radians(b)), -math.sin(math.radians(b)), 0.0]); c = np.array([r * math.sin(math.radians(b)), r * math.cos(math.radians(b)), z])
     for k in range(N):
-        a = 2 * math.pi * k / N; x, y = math.cos(a), math.sin(a); t = HALF / max(abs(x), abs(y)); out.append(c + u * x * t + np.array([0, 0, y * t]))
+        a = 2 * math.pi * k / N; x, y = math.cos(a), math.sin(a); t = half / max(abs(x), abs(y)); out.append(c + u * x * t + np.array([0, 0, y * t]))
     return out
 
 
-def _opening(mb, b, z, r):
-    n = np.array([math.sin(math.radians(b)), math.cos(math.radians(b)), 0.0]); OUT = 0.06
+def _opening(mb, b, z, r, at):
+    n = np.array([math.sin(math.radians(b)), math.cos(math.radians(b)), 0.0])
+    def on(P, off, m):   # the points put on the wall's own face there (it runs up to 11 degrees off square), off metres out
+        out = []
+        for p in P:
+            c = _bearing(p); w = at(c, m) or (at(c) and (at(c)[0] + 0.10,)) or (r,); a = math.radians(c); out.append(np.array([(w[0] + off) * math.sin(a), (w[0] + off) * math.cos(a), p[2]]))
+        return out
     def quad(P, m, toward):
         P = [np.asarray(p) for p in P]; k = np.cross(P[1] - P[0], P[2] - P[0]); mb.face(P if k @ toward > 0 else P[::-1], m)
-    for rr, m, d in ((r, IN_M, -n), (r + OUT, BAND_M, n)):   # the plate round the opening, each side
-        A, Q = _ring(b, z, rr, DIA / 2), _square(b, z, rr)
+    for side, off, m, d, hf in ((IN_M, -0.01, IN_M, -n, HALF + 0.04), (OUT_M, 0.01, BAND_M, n, HALF + 0.04)):   # the plate round the opening, each side, lapping the wall
+        A, Q = on(_ring(b, z, r, DIA / 2), off, side), on(_square(b, z, r, hf), off, side)
         for k in range(N): quad([A[k], A[(k + 1) % N], Q[(k + 1) % N], Q[k]], m, d)
-    A, B = _ring(b, z, r, DIA / 2), _ring(b, z, r + OUT + 0.05, DIA / 2); C = _ring(b, z, r + OUT + 0.05, DIA / 2 + 0.05)
+    A, B, C = on(_ring(b, z, r, DIA / 2), -0.01, IN_M), on(_ring(b, z, r, DIA / 2), 0.05, OUT_M), on(_ring(b, z, r, DIA / 2 + 0.05), 0.05, OUT_M)
     c = np.array([r * n[0], r * n[1], z])
     for k in range(N):
         j = (k + 1) % N; mid = (A[k] + A[j]) / 2 - c

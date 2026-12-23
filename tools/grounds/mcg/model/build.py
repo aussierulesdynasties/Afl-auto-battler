@@ -7712,6 +7712,30 @@ def _join_treads(mb, key):
     return out
 
 
+def _join_rakes(T, fronts):
+    """(24 Dec, photo 07 at the Ponsford's end: one straight pale parapet from the deck's front to its back) each tier's
+    rows out of T (_join_treads), from the first behind its front in fronts, each the next one's step up and back:
+    (first r, last r, z of the line through the rows' middles at r), level past the last row"""
+    out = []
+    for rr, _, zb, _ in fronts:
+        rows = []
+        while True:
+            c = [t for t in T if abs(t[0] - rows[-1][1]) < 0.01 and 0.15 < t[2] - rows[-1][2] < 0.6] if rows else \
+                [t for t in T if rr - 0.1 < t[0] < rr + 0.6 and zb + 0.2 < t[2] < zb + 0.8 and t[1] - t[0] > 0.3]
+            if not c: break
+            z = min(t[2] for t in c); r0, r1 = min(t[0] for t in c if t[2] == z), max(t[1] for t in c if t[2] == z)
+            while True:  # a row in two pieces
+                m = [t[1] for t in T if abs(t[2] - z) < 1e-3 and t[0] <= r1 + 0.01 and t[1] > r1 + 0.01]
+                if not m: break
+                r1 = max(m)
+            rows.append((r0, r1, z))
+        if len(rows) < 3: continue
+        g = rows[1][1] - rows[1][0]; X = [r0 + g / 2 for r0, _, _ in rows]; Z = [z for _, _, z in rows]; k = (Z[1] - Z[0]) / (X[1] - X[0])
+        out.append((rows[0][0], rows[-1][1], lambda r, X=X, Z=Z, k=k: float(np.interp(r, X, Z)) if r >= X[0] else Z[0] + k * (r - X[0])))
+        print('(JOIN) rake over %d rows, r %.2f-%.2f, z %.2f-%.2f' % (len(rows), rows[0][0], rows[-1][1], Z[0], Z[-1]))
+    return out
+
+
 def _join_cols(rs, W):
     """(JOIN) the interval field W(r) column by column between the sorted radii rs: (u0, u1, its intervals just inside
     u0, just inside u1); a column where the count changes is halved until it does not (under 2 mm: left out)"""
@@ -7744,10 +7768,14 @@ def slot_join(mb, secs):
             zs = [z for r0, r1, z in T if r0 <= r <= r1 and b - 0.62 <= z <= b + 0.3]
             return max(zs) if zs else None
 
-        def W(r, key=key, base=base, tread=tread):  # the wall with its parapet: stepped on the rows (L), raked over their line (R)
+        rakes = _join_rakes(T, JOIN_FRONTS[key]) if key == 'R' else []
+
+        def W(r, key=key, base=base, tread=tread, rakes=rakes):  # the wall with its parapet: stepped on the rows (L), raked over their line (R)
             out = []
             for a, b in base(r):
                 zt = tread(r, b); top = b if zt is None else max(b, (zt if key == 'L' else b) + END_PARAPET)
+                for r0, r1, line in rakes:  # (24 Dec) over the rows really built, one straight rake: the section's own line rises slower
+                    if r0 <= r <= r1 and abs(b - line(r)) < 1.6: top = max(b, line(r) + END_PARAPET)
                 for rr, zr, zb, rb in JOIN_FRONTS[key]:  # (fix round) down to the cut tier rail's top at the deck's front
                     if rr - 0.05 <= r <= rr + 2.5 and abs(top - zr) < 1.6:
                         top = max(a + 0.05, min(top, zr + max(0.0, r - rr - 0.05)))
@@ -7932,10 +7960,10 @@ def join_open(R_, bk):
             _face_to(R_, q, 'conc_light', (math.cos(m_), math.sin(m_), 0.0), uv=[(a0 * JOIN_COLR / 3.0, wk[2] / 3.0), (a1 * JOIN_COLR / 3.0, wk[2] / 3.0), (a1 * JOIN_COLR / 3.0, z_bk / 3.0), (a0 * JOIN_COLR / 3.0, z_bk / 3.0)])
         cc_ = c2
     print('(JOIN) R round column at r %.2f on the walk, z %.2f-%.2f, radius %.2f' % (float(np.hypot(*cc_)), wk[2], z_bk, JOIN_COLR))
-    # 5. the tier rails the slot cuts: each ends on a post at its cut, 3 cm into its stand
-    for key, ends in (('L', ((101.45, 4.63, 5.95), (102.66, 14.65, 15.67))), ('R', ((100.10, 4.97, 5.66), (107.81, 17.20, 17.52)))):
+    # 5. the Ponsford's tier rails the slot cuts: each ends on a post at its cut, 3 cm into its stand (the Shane Warne's: warne_deck.front)
+    for key, ends in (('R', ((100.10, 4.97, 5.66), (107.81, 17.20, 17.52))),):
         for r_, z0_, z1_ in ends: R_.beam(PK(key, r_, z0_, -0.03), PK(key, r_, z1_, -0.03), 0.05, 0.05, 'mcc_rail_k')
-    print('(JOIN) end posts on the 4 tier rails the slot cuts')
+    print('(JOIN) end posts on the 2 tier rails the slot cuts')
 
 
 def in_notch(b):
@@ -10257,7 +10285,7 @@ def bowl_all(col):
             ua, ub = k / NS, (k + 1) / NS
             mb.face([(*pol(ba, rz(ba, z0)[0]), z0), (*pol(bb_, rz(bb_, z0)[0]), z0), (*pol(bb_, rz(bb_, z1)[0]), z1),
                      (*pol(ba, rz(ba, z1)[0]), z1)], sm, uv=[(ua, 0), (ub, 0), (ub, 1), (ua, 1)])
-    junction_glass(mb, WARNE_BOWL[0], 103.8, 114.4, 12.5, skip=(-1, 103.0, 112.6))  # (w4 s5e) the Olympic/Warne join, its rows all drawn by now
+    junction_glass(mb, WARNE_BOWL[0], 106.9, 110.8, 12.5, skip=(-1, 103.0, 112.6))  # (w4 s5e) the Olympic/Warne join, its rows all drawn by now; (24 Dec) from the deck's first row; past r 110.8 the glass on the Olympic's end wall guards the light blue deck
     po_end_wall(mb, WARNE_BOWL[0], 103.0, 113.0, 9.0)  # (own F05) the Olympic L2's raked end wall past its last stair
     po_aisle_top(mb)  # (own F05e) its aisle's top two risers even
     if BANK_ON and BANK['NE'].get('on', True) and not NE_NOTCH:  # (16 Dec F10, fec7e660) the bank's L3 raked end wall (photo 03)

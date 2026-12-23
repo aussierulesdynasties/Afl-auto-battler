@@ -256,7 +256,10 @@ def concourse(pen, S):
     b0, b1, d, h = BAR; panel(b0, b1, CZ, h - 0.06, 'vom_wing', d); panel(b0, b1, h - 0.06, h, 'conc_grey', d - 0.04); k = list(np.arange(b0, b1, 2.0)) + [b1]
     for p, q in zip(k, k[1:]): pen.q([at(p, d - 0.04, h), at(q, d - 0.04, h), at(q, d + 0.7, h), at(p, d + 0.7, h)], 'conc_grey', (0, 0, 1.0))
     for b in np.arange(b0 + 0.36, b1, 0.727): pen.bar(at(b, d - 0.05, CZ), at(b, d - 0.05, h - 0.06), 0.07, 'conc_grey')
-    for b in FRIDGES: panel(b, b + 0.52, 1.94, 3.20, 'sw_day', ROOM, True)
+    for b in FRIDGES:   # a lit glass door in a dark cabinet that stands on the floor
+        p, q, d1, z1 = b - 0.03, b + 0.55, ROOM + 0.03, 3.28; panel(b, b + 0.52, 1.94, 3.20, 'sw_day', ROOM, True); panel(p, q, CZ, z1, 'walk_dark', d1)
+        pen.q([at(p, d1, z1), at(q, d1, z1), at(q, d1 + 0.7, z1), at(p, d1 + 0.7, z1)], 'walk_dark', (0, 0, 1.0), fit=True)
+        for c, g in ((p, -1), (q, 1)): pen.q([at(c, d1, CZ), at(c, d1 + 0.7, CZ), at(c, d1 + 0.7, z1), at(c, d1, z1)], 'walk_dark', np.array(xyz(c + 90 * g, 1.0, 0)), fit=True)
     for b in COLUMNS:   # square, 0.6 m
         n = next(n for n, _, c in blocks if not c or b < c.bc(n)); d = SL + GL * n + 0.35; h = math.degrees(0.30 / (float(fence(b)) + d)); z1 = min(CEIL, LIP1 + (float(fence(b)) + d + 0.3 - float(rail1(b)) - 0.40) * wd.R1 / wd.G1)
         c = [at(b - h, d - 0.3, 0), at(b + h, d - 0.3, 0), at(b + h, d + 0.3, 0), at(b - h, d + 0.3, 0)]; mid_ = np.mean(c, 0)
