@@ -225,7 +225,7 @@ func _inked(node: Node, res: Dictionary, tag: String, on_board := false) -> void
 		var points := str(int(res["goals"][side]) * 6 + int(res["behinds"][side]))
 		var head: Node = Match.box_header(self, side, node, true)
 		if on_board:
-			var shown := Match.final_score(self, side) as Label
+			var shown := Match.final_score(self, side, root) as Label
 			_check(shown != null and shown.text == points, "%s: side %d's score stands on the scoreboard (%s)" % [tag, side, points])
 			_check(shown != null and shown.is_visible_in_tree()
 					and shown.get_global_rect().end.y <= (node as Control).get_global_rect().position.y + 1.0,

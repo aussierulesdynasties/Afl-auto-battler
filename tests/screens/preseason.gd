@@ -402,7 +402,9 @@ static func practice_side(t: SceneTree, i: int, under: Node = null, hidden := fa
 
 
 static func practice_stood(t: SceneTree, i: int, under: Node = null, hidden := false) -> Control:
-	return S.find(t, "PracticeStood_%d" % i, under, hidden)
+	# His row is a button that opens his profile: his name is the label on it.
+	var row := S.find(t, "PracticeStood_%d" % i, under, hidden)
+	return S.find(t, "PlayerName", row, hidden) if row is Button else row
 
 
 static func practice_seen(t: SceneTree, i: int, under: Node = null, hidden := false) -> Control:

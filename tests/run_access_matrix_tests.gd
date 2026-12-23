@@ -129,6 +129,9 @@ const HOOKS := {
 	"scripts/ui/match/GroundPacks.gd::fetch": "OP-018",
 	# The inventory names this hook in its Gotchas, not among its screen-only files.
 	"scripts/core/ScreenTransition.gd::_input": "screen: swallows input while the screen cover is up",
+	"scripts/ui/ClubTrophies.gd::Cabinet._notification": "screen: its shelves laid out at its width",
+	"scripts/ui/ClubTrophies.gd::Pennants._notification": "screen: its flags laid out at its width",
+	"scripts/ui/DealParts.gd::Capped._notification": "screen: what it holds is no wider than its most",
 	"scripts/ui/DealParts.gd::Facts._notification": "screen: a line of facts breaks between facts at its width",
 	"scripts/ui/DraftParts.gd::Crowd._notification": "screen: resize",
 	"scripts/ui/DraftParts.gd::Ends._notification": "screen: a row's two ends, the most that fits its width",
@@ -138,11 +141,14 @@ const HOOKS := {
 	"scripts/ui/DraftParts.gd::Places._notification": "screen: resize",
 	"scripts/ui/DraftParts.gd::SameLine._notification": "screen: a line that is freed no longer counts in its list",
 	"scripts/ui/FormationView.gd::_notification": "screen: resize",
+	"scripts/ui/MatchPoster.gd::CrestRoom._notification": "screen: the guernsey drawn as large as its room",
 	"scripts/ui/MatchScene.gd::_notification": "screen: resize",
+	"scripts/ui/MatchScene.gd::TwoColumns._notification": "screen: a page's parts in one column or two, by its width",
 	"scripts/ui/PagedRows.gd::_notification": "screen: resize",
 	"scripts/ui/PitchView.gd::_notification": "screen: resize",
 	"scripts/ui/ScoutingScene.gd::Reads._notification": "screen: resize",
 	"scripts/ui/SkipTap.gd::_input": "screen: long press",
+	"scripts/ui/StaffScene.gd::CardBody._notification": "screen: a card's spare lines, where its height has room for them",
 	"scripts/ui/UiKit.gd::FitLine._notification": "screen: the longest words that fit its width",
 	"scripts/ui/UiKit.gd::Page._notification": "screen: a page draws its soft edge again when it moves",
 	"scripts/ui/UiKit.gd::SectionLabel._notification": "screen: a heading opens with a rule when something stands over it",
@@ -151,6 +157,7 @@ const HOOKS := {
 	"scripts/ui/WordPress.gd::_input": "screen: long press for a word's rule",
 	"scripts/ui/match/BenchDrawer.gd::_input": "screen: drawer drag",
 	"scripts/ui/match/CallParts.gd::TileGrid._notification": "screen: tiles laid out at its width",
+	"scripts/ui/match/ScoreBug.gd::FactLines._notification": "screen: its facts on as many lines as they need",
 }
 ## The career's state fields (the Flags column of docs/architecture/data-model.md)
 ## that a backup or an earlier save brings in. The matrix's accepted deviation

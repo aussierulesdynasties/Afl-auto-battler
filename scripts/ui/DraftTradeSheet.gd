@@ -199,6 +199,7 @@ func _offers() -> void:
 		var club := str(o["club"])
 		var card := UiParts.ask_card("%s want to deal" % GameDB.club_name(club), club)
 		card.name = "Offer_%d" % i
+		Parts.hold(card.find_child("AskTitle", true, false) as Label, ["want to deal"])
 		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		card.tooltip_text = GameState.trade_offer_text(i)
 		into.add_child(card)
@@ -249,6 +250,7 @@ func _partner() -> PanelContainer:
 	var phase := GameState.club_phase(_club)
 	var cycle := UiKit.lbl("%s. %s" % [TeamRating.category(phase), str(stance.get(phase, ""))], UiKit.SECONDARY, UiKit.TEXT)
 	cycle.name = "TradeClubPhase"
+	Parts.hold(cycle, [Parts.tail(cycle.text)])
 	cycle.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	cycle.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	var change := UiKit.btn("Change club", UiKit.SECONDARY)
@@ -329,7 +331,7 @@ func _board(title: String, club: String, ids: Array, prefix: String, none: Strin
 	t.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	head.add_child(t)
 	if ids.is_empty():
-		v.add_child(UiKit.lbl(none, UiKit.SECONDARY, UiKit.MUTED))
+		v.add_child(Parts.sentence(none, UiKit.SECONDARY, UiKit.MUTED))
 	for i in ids.size():
 		if i > 0:
 			v.add_child(Deal.hairline())
@@ -393,6 +395,7 @@ func _answer(into: Container, verdict: Dictionary) -> void:
 	if empty:
 		into.add_child(said)
 		return
+	Parts.hold(said, [Parts.tail(said.text)])
 	said.set_meta("code", str(verdict.get("code", "")))
 	if verdict.has("in"):
 		into.add_child(Deal.trade_gauge(verdict, not counter.is_empty()))
@@ -405,6 +408,7 @@ func _answer(into: Container, verdict: Dictionary) -> void:
 	into.add_child(row)
 	var ask := UiKit.lbl(str(counter["say"]), UiKit.BODY, UiKit.TEXT)
 	ask.name = "TradeCounter"
+	Parts.hold(ask, [Parts.tail(ask.text)])
 	ask.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	ask.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(ask)
@@ -474,8 +478,10 @@ func _picks(into: VBoxContainer, side: String) -> void:
 	for story in told:
 		var v := UiKit.vbox(0)
 		into.add_child(v)
-		v.add_child(UiKit.lbl(_named(told[story]), UiKit.SECONDARY, UiKit.TEXT, true))
-		var how := UiKit.lbl(str(story), UiKit.SECONDARY, UiKit.MUTED)
+		var which := UiKit.lbl(_named(told[story]), UiKit.SECONDARY, UiKit.TEXT, true)
+		Parts.hold(which, [Parts.tail(which.text)])
+		v.add_child(which)
+		var how := Parts.sentence(str(story), UiKit.SECONDARY, UiKit.MUTED)
 		how.name = "PickStory_" + str(told[story][0]["id"]).replace(":", "_")
 		v.add_child(how)
 

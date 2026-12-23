@@ -156,7 +156,11 @@ static func run(walk: SceneTree, state: String) -> void:
 									"Tutorials_" + ("on" if yes else "off"), "Controversies_" + ("on" if yes else "off"),
 									"Supplements_" + ("on" if yes else "off")]:
 								var b = m._content.find_child(n, true, false)
-								if b != null:
+								# Not one of a question this start does not ask.
+								var up = b
+								while up != null and up.visible and not str(up.name).begins_with("Step_"):
+									up = up.get_parent()
+								if b != null and str(up.name).begins_with("Step_"):
 									b.pressed.emit()
 							await _wait(walk, 3)
 							var past: float = m._content.get_combined_minimum_size().y - m._page.size.y
@@ -187,8 +191,15 @@ static func run(walk: SceneTree, state: String) -> void:
 			print("WALK CUTROWS %s: %d rows whole in %d..%d, card %s" % [p[1] if p.size() > 1 else "", whole, room.position.y, room.end.y,
 					"%d..%d, row %s" % [open.get_global_rect().position.y, open.get_global_rect().end.y, (open.get_parent().get_child(0) as Control).get_global_rect()] if open != null else "none"])
 		"line": print("WALK LINE %s" % p[1])
+		"asked":
+			# As Choose your club's Back leaves it: the next menu opens on the setup.
+			gs.new_career_setup_requested = true
+		"win":
+			walk.root.size = Vector2i(int(p[1]), int(p[2]))
+			await _wait(walk, 8)
 		"scrolls":
-			for sc in walk.scene.find_children("*", "ScrollContainer", true, false):
+			# From the root: the button before may have changed the page, and the walk's own is gone then.
+			for sc in walk.root.find_children("*", "ScrollContainer", true, false):
 				var held := (sc as ScrollContainer).get_child(0) as Control
 				if (sc as Control).is_visible_in_tree() and held != null:
 					var by: float = held.size.y - (sc as Control).size.y

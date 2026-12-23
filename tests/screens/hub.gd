@@ -834,14 +834,14 @@ static func approach_weight(t: SceneTree, i: int, choice: String, under: Node = 
 	return S.find(t, "Approach_%d_%s_weight" % [i, choice], under, hidden)
 
 
-static func answer_approach(t: SceneTree, i: int, choice: String) -> String:
-	return await S.tap(t, "Approach_%d_%s" % [i, choice])
+static func answer_approach(t: SceneTree, i: int, choice: String, under: Node = null) -> String:
+	return await S.tap(t, "Approach_%d_%s" % [i, choice], under)
 
 
-## A PC's home page asks about every offer in one line: the week's big call, a job of its own, or
-## (with no jobs left) a line over the page. The one that is up opens the first offer's sheet.
+## A PC's home page asks about every offer in one line: the week's big call, or a job of its own.
+## The one that is up opens the first offer's sheet.
 static func offers_line(t: SceneTree, under: Node = null, hidden := false) -> Control:
-	for called in ["WeekJob_approach", "OffersLine", "BigCall"]:
+	for called in ["WeekJob_approach", "BigCall"]:
 		var line := S.find(t, called, under, hidden)
 		if line != null:
 			return line
@@ -852,16 +852,16 @@ static func offer_sheet(t: SceneTree, under: Node = null, hidden := false) -> Co
 	return S.find(t, "OfferSheet", under, hidden)
 
 
-static func offer_later(t: SceneTree) -> String:
-	return await S.tap(t, "OfferLater")
+static func offer_later(t: SceneTree, under: Node = null) -> String:
+	return await S.tap(t, "OfferLater", under)
 
 
-static func offer_next(t: SceneTree) -> String:
-	return await S.tap(t, "OfferNext")
+static func offer_next(t: SceneTree, under: Node = null) -> String:
+	return await S.tap(t, "OfferNext", under)
 
 
-static func offer_done(t: SceneTree) -> String:
-	return await S.tap(t, "OfferDone")
+static func offer_done(t: SceneTree, under: Node = null) -> String:
+	return await S.tap(t, "OfferDone", under)
 
 
 # --- the rival's letter -----------------------------------------------------
