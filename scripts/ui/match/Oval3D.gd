@@ -237,6 +237,13 @@ var _gather_from := Vector3.ZERO
 var _gather_t := -1.0
 ## Seconds the ball takes into a new holder's hands: 6 frames at the game's 1x.
 const GATHER_TIME := 0.2
+## The man a handball is going to, or has just reached (-1 when nobody): until his hands are out for it the ball
+## stays at his front. It flies to the middle of him, and between two hanging hands is inside him too.
+var _meeting := -1
+## How far (m) the ball's middle keeps from his spine then: the front of him, and half the ball.
+const MEET_CLEAR := 0.27
+## How fast (per second) it comes round to his front from where it met him.
+const MEET_ROUND := 8.0
 ## Where the ball left his hands on its fall to the turf.
 var _drop_from := Vector3.ZERO # where it left his hands
 ## Seconds into its fall to the turf; -1 when not falling.
@@ -455,6 +462,11 @@ func sync(dt: float) -> void:
 		var was := ball.global_position
 		_carry_ball(holder)
 		_gather(holder, was, dt)
+		if holder == _meeting:
+			var at_him := ball.global_position
+			ball.global_position = _clear_of(players[holder], at_him, was, dt)
+			if _gather_t < 0.0 and ball.global_position == at_him:
+				_meeting = -1   # his hands have it, out in front of him
 		_in_hands = true
 		_on_turf = false
 		_drop_t = -1.0
@@ -517,6 +529,9 @@ func sync(dt: float) -> void:
 			_drop_from = ball.position
 			_drop_t = 0.0
 		_in_hands = false
+		_meeting = int(director.ball.get("hand_to", -1)) if mode == "flight" else -1
+		if _meeting >= 0 and _meeting < players.size():
+			to = to_local(_clear_of(players[_meeting], to_global(to), ball.global_position, dt))
 		if _drop_t >= 0.0 and dt > 0.0:
 			_drop_t += dt
 			var u := clampf(_drop_t / DROP_T, 0.0, 1.0)
@@ -702,6 +717,25 @@ func _gather(holder: int, was: Vector3, dt: float) -> void:
 	ball.global_position = _gather_from.lerp(ball.global_position, w)
 	if w >= 1.0:
 		_gather_t = -1.0
+
+
+## `at`, moved off his spine to MEET_CLEAR when it is nearer than that: along the way the ball was from him
+## (`was`), coming round to his front. Nothing at MEET_CLEAR itself, so it neither jumps in nor out.
+func _clear_of(p: Dictionary, at: Vector3, was: Vector3, dt: float) -> Vector3:
+	var skel: Skeleton3D = p["skel"]
+	var gt := skel.global_transform
+	var low := gt * skel.get_bone_global_pose(skel.find_bone("pelvis")).origin
+	var high := gt * skel.get_bone_global_pose(skel.find_bone("neck_01")).origin
+	var spine := low.lerp(high, clampf((at.y - low.y) / maxf(high.y - low.y, 0.1), 0.0, 1.0))
+	var off := Vector2(at.x - spine.x, at.z - spine.z)
+	if off.length() >= MEET_CLEAR:
+		return at
+	var yaw := global_rotation.y + anim.hips_yaw(p)
+	var way := Vector2(was.x - spine.x, was.z - spine.z).normalized()
+	way = Vector2.from_angle(lerp_angle(way.angle(), Vector2(sin(yaw), cos(yaw)).angle(), 1.0 - exp(-MEET_ROUND * dt)))
+	var on := off.dot(way)
+	off += way * (sqrt(on * on + MEET_CLEAR * MEET_CLEAR - off.length_squared()) - on)
+	return Vector3(spine.x + off.x, at.y, spine.z + off.y)
 
 
 ## The crowd's clock, and each moment the director shows, as he shows it: the crowd reacts to

@@ -11,10 +11,13 @@ const MARKER := "Perryman"
 const LAND := Vector2(26.0, 6.0)
 const FROM := Vector2(0.0, 3.5)
 ## His lead: how far off the ball's line he runs onto it (deg, negative: across to his right), as the man in the
-## footage did, from how far (m), and how hard he goes before the ball is kicked (MatchMotion's urgency).
-const LEAD := -36.0
-const LEAD_FROM := 7.9
-const LEAD_PACE := 0.2
+## footage did, from how far (m), and the pace (m/s) he is already going at as the clearing man gets the ball, the
+## footage's own. From a standing start he was at 6 m/s 1.5 m short of the ball with time in hand, and braked to
+## 2.7 in the air; the distance is the one that has him meet the ball on the take's foot.
+const LEAD := -32.0
+const LEAD_FROM := 9.25
+const LEAD_RUN := 4.1
+const LEAD_PACE := 0.6
 ## The clearing man follows his kick up to here and watches.
 const FOLLOW := Vector2(12.0, 6.0)
 ## Once his handball is away the marker jogs on, getting going at this many m/s each second (the director's own).
@@ -30,6 +33,8 @@ var to := Vector2.ZERO       # where the teammate takes the handball
 var off := Vector2.ZERO      # where the marker is as it leaves his fist
 var lead := LEAD             # deg: the line he runs onto the ball on
 var lead_from := LEAD_FROM   # m: from how far
+var lead_pace := LEAD_PACE   # how hard he goes at first
+var lead_run := LEAD_RUN     # m/s he is already leading at as the clearing man gets it (0: from a stand)
 var early := false           # he is moving straight away, gets there first and is pulling up as the ball comes
 var _back := Vector2.ZERO
 var _placed := false
@@ -103,6 +108,8 @@ func step(dt: float) -> bool:
 		_put(ids[1], LAND - on * lead_from)
 		if early:
 			d.tokens[ids[1]]["move_rest"] = 1.0
+		elif lead_run > 0.0:
+			d.tokens[ids[1]]["vel"] = on * lead_run
 		_put(ids[2], to)
 		for id in range(d.tokens.size()):
 			var tag := "%d %d" % [int(d.tokens[id]["side"]), int(d.tokens[id]["num"])]
@@ -123,7 +130,9 @@ func step(dt: float) -> bool:
 	_in_take = _in_take or taking
 	if _placed and str(d.ball["mode"]) == "held" and int(d._beat.get("k", -1)) == 0:
 		# He is on his lead before the ball is kicked to him.
-		motion.set_goal(him, LAND, LEAD_PACE, true)
+		motion.set_goal(him, LAND, lead_pace, true)
+		if lead_run > 0.0 and not early:
+			him["cap"] = lead_run
 	d.advance(dt)
 	if oval != null:
 		if _placed:

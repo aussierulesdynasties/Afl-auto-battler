@@ -22,7 +22,7 @@ extends SceneTree
 
 const DT := 1.0 / 60.0
 const GROUND := "M.C.G."
-const AFTER := 0.75    # s filmed after his handball leaves: he is away, and nobody has yet run past the lens
+const AFTER := 1.0    # s filmed after his handball leaves: he is away, and nobody has yet run past the lens
 ## The front camera stands this far (deg) round to his left from where the ball comes, half way round his turn: he
 ## takes the ball three-quarters on to it, turns through it and handballs three-quarters on to it, with no cut.
 const FRONT_WAY := 65.0

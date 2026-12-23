@@ -119,7 +119,7 @@ func _joins() -> void:
 			var was: Vector3 = _ran[i - 1][1][foot]
 			if maxf(now.y, was.y) < 0.035:
 				jumped = maxf(jumped, Vector2(now.x - was.x, now.z - was.z).length())
-	_check(jumped < 0.15, "No boot he has down jumps as he sets off and runs to it (%.2f m in a frame at most)" % jumped)
+	_check(jumped < 0.15, "No boot he has down jumps as he runs to it (%.2f m in a frame at most)" % jumped)
 	var jerk := 0.0
 	for i in range(2, a):
 		jerk = maxf(jerk, _hips_jerk(i))
@@ -136,6 +136,7 @@ func _joins() -> void:
 		var by: Vector3 = _ran[i][1][0] - _ran[i - 1][1][0]
 		slowest = minf(slowest, Vector2(by.x, by.z).length() / DT / load("res://scripts/ui/match/MatchDirector.gd").TEMPO)
 	_check(slowest > 2.8, "He runs onto the ball and never pulls up for it (%.1f m/s at the slowest)" % slowest)
+	_check(_brakes(a) < 1.6, "Nor brakes on his way to it (%.1f m/s off his pace in four frames at most)" % _brakes(a))
 	var slid := 0.0
 	for i in range(b + 1, b + 16):
 		for foot in [1, 2]:
@@ -145,6 +146,29 @@ func _joins() -> void:
 				slid += Vector2(now.x - was.x, now.z - was.z).length()
 	_check(slid < 0.15, "The boot he has down as it ends stays down (it slid %.2f m)" % slid)
 	_never_wild(b)
+
+
+## The most pace (m/s) his hips lose in four frames on the way to the take and into it: from a standing start he was
+## going 6 with time in hand, and lost 2.9 with both boots off the turf (2026-12-23).
+func _brakes(a: int) -> float:
+	var pace := []
+	for i in range(12, a + 18):
+		var by: Vector3 = _ran[i][1][0] - _ran[i - 1][1][0]
+		pace.append(Vector2(by.x, by.z).length() / DT / load("res://scripts/ui/match/MatchDirector.gd").TEMPO)
+	var most := 0.0
+	for i in range(4, pace.size()):
+		most = maxf(most, float(pace[i - 4]) - float(pace[i]))
+	return most
+
+
+## How far (m, over the ground) the ball is from the spine of man `who`.
+func _off_spine(st, who: int) -> float:
+	var skel: Skeleton3D = st.oval.players[who]["skel"]
+	var low: Vector3 = skel.global_transform * skel.get_bone_global_pose(skel.find_bone("pelvis")).origin
+	var high: Vector3 = skel.global_transform * skel.get_bone_global_pose(skel.find_bone("neck_01")).origin
+	var ball: Vector3 = st.oval.ball.global_position
+	var by := low.lerp(high, clampf((ball.y - low.y) / (high.y - low.y), 0.0, 1.0))
+	return Vector2(ball.x - by.x, ball.z - by.z).length()
 
 
 ## He never whips round in one frame (he spun 159 degrees as the take ended, when it had broken into a stop) and
@@ -244,12 +268,21 @@ func _test_one_take() -> void:
 		_check(jump < 0.45, "It never jumps (%.2f m in a frame at most)" % jump)
 		_check(absf(left_at - rel) < 0.06, "It leaves as his fist goes through it (%.2f s, the clip's %.2f)" % [left_at, rel])
 	var got := false
+	var paces := [INF, 0.0]
+	var inside := INF
 	for i in 60:
+		var was: Vector3 = st.oval.ball.position
 		st.step(DT)
 		_note(st, who, clip)
 		got = got or int(st.d.ball["holder"]) == st.ids[2]
+		inside = minf(inside, _off_spine(st, st.ids[2]))
+		if i in range(2, 20):
+			var pace: float = st.oval.ball.position.distance_to(was) / DT / load("res://scripts/ui/match/MatchDirector.gd").TEMPO
+			paces = [minf(paces[0], pace), maxf(paces[1], pace)]
 	_check(got, "His teammate has it")
+	_check(inside > 0.25, "The ball meets him at his front and is never inside him (%.2f m from his spine)" % inside)
 	if here:
+		_check(paces[0] > 11.0 and paces[1] < 13.0, "It leaves at the footage's pace (%.1f to %.1f m/s)" % paces)
 		_joins()
 		_sizes(st, clip, rel)
 	st.oval.queue_free()

@@ -1045,6 +1045,8 @@ const TURN_PAST := 4.0
 ## Within this (m) of where the take opens, as it opens, his token goes on along its path. Farther off (he was
 ## there early and waits under the ball, or is late) he goes to the ball itself, or he would run past it.
 const TURN_NEAR := 1.0
+## How fast (m/s) the ball leaves his fist in that take, as the footage has it: its last 0.65 s, 11.3 to 12.1.
+const TURN_BALL := 11.7
 
 
 ## Where the man who marks event k, the ball coming from `from` to `land`, is when he handballs it,
@@ -1227,6 +1229,10 @@ func _possession_phases(k: int) -> Array:
 	if hb:
 		flight["hang"] = HANDBALL_HANG_MAX
 		flight["how"] = "handball"
+		var giver := _actor_id(prev)
+		if giver >= 0 and str((tokens[giver].get("move", {}) as Dictionary).get("name", "")) == TURN_MOVE:
+			# Off his fist in the take: at the footage's own pace, and up as high as gravity says for that long.
+			flight.merge({"dur": d / TURN_BALL, "apex": _gravity_apex(d / TURN_BALL), "hang": 1.0}, true)
 	if not prev.is_empty() and int(prev.get("side", -1)) != int(ev.get("side", -1)):
 		# Possession changed hands without an event (the chain broke down):
 		# show the ball won in a contest.
@@ -3566,6 +3572,7 @@ func _enter(p: Dictionary) -> void:
 					_contest(to, recv, 1.0)
 			var h0 := float(p.get("h0", 1.0 if int(ball["holder"]) >= 0 else float(ball["h"])))
 			_ball_flight(from, to, h0, float(p.get("h1", 1.0)), float(p.get("apex", 2.0)), dur)
+			ball["hand_to"] = recv if str(p.get("how", "")) == "handball" else -1
 			_struct_ball = to
 			mode = str(p.get("mode", "open"))
 			p["dur"] = dur
@@ -4463,6 +4470,7 @@ const TOSS_SPEED := 8.0
 func _ball_flight(from: Vector2, to: Vector2, h0: float, h1: float, apex: float, dur: float) -> void:
 	ball["mode"] = "flight"
 	ball["holder"] = -1
+	ball["hand_to"] = -1   # who a handball is to
 	ball["from"] = from
 	ball["to"] = to
 	ball["h0"] = h0

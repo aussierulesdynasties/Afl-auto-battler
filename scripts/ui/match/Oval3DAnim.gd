@@ -1834,6 +1834,11 @@ func _hips_world(p: Dictionary) -> Transform3D:
 	return (p["node"] as Node3D).transform * _rig * (p["skel"] as Skeleton3D).get_bone_global_pose(_pelvis)
 
 
+## The way his hips face (yaw on the ground, 0 along +Z).
+func hips_yaw(p: Dictionary) -> float:
+	return _yaw_of(_hips_world(p).basis)
+
+
 ## A take's hips at clip time c, in the figure's own space (read off the clip, not played).
 func _clip_hips(ap: AnimationPlayer, anim: String, c: float) -> Transform3D:
 	if not _hips.has(anim):
