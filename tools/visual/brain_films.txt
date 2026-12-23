@@ -1,25 +1,23 @@
 COL|BRL|MCG|42308||Playmaker: Nick Daicos takes Darcy Cameron's tap, runs on and kicks it forward
 COL|BRL|MCG|42292||Playmaker: Will Ashcroft takes Sam Draper's tap, runs on and kicks it forward
 COL|BRL|MCG|42091||Contested Bull: Will Ashcroft wins it and feeds his playmaker, Lachie Neale
-SYD|MEL|MCG|47031|Tom Sparrow>Errol Gulden@IR|Contested Bull: Isaac Heeney wins it and feeds his playmaker, Chad Warner
-SYD|MEL|MCG|48175||Contested Bull: Isaac Heeney goes in, wins the loose ball and feeds Chad Warner
+SYD|MEL|MCG|47213|Tom Sparrow>Errol Gulden@IR|Contested Bull: Isaac Heeney wins it and feeds his playmaker, Chad Warner
 SYD|MEL|MCG|47073|Tom Sparrow>Errol Gulden@IR|Mobile Ruck: Max Gawn goes in and wins the spill
-COL|BRL|MCG|42164||Mobile Ruck: Sam Draper goes in, wins the loose ball and feeds Lachie Neale
+SYD|MEL|MCG|48362||Mobile Ruck: Brodie Grundy goes in, wins the ball and feeds Errol Gulden
 SYD|MEL|MCG|47209|Tom Sparrow>Errol Gulden@IR|Tagger: Tom Sparrow stays with Errol Gulden and gets it first
 SYD|MEL|MCG|47193|Tom Sparrow>Errol Gulden@IR|Tagger: Tom Sparrow stays with Errol Gulden
-SYD|MEL|MCG|48349||Two Way Runner: Jack Viney comes in to back up Trent Rivers's tackle on Joel Amartey
-COL|BRL|MCG|42106||Two Way Runner: Jack Crisp comes in to back up Darcy Cameron's tackle on Sam Draper
+SYD|MEL|MCG|47100|Tom Sparrow>Errol Gulden@IR|Tagger: Tom Sparrow stays with Errol Gulden
 SYD|MEL|MCG|47218|Tom Sparrow>Errol Gulden@IR|Tap Ruck: Brodie Grundy taps it to Isaac Heeney. Interceptor: Daniel Turner leaves his man for the kick
 COL|BRL|MCG|42137||Interceptor: Darragh Joyce leaves his man for Nick Daicos's kick
-COL|BRL|MCG|42006||Darcy Cameron taps it to Scott Pendlebury
-COL|BRL|MCG|42006||Darcy Cameron taps it to Scott Pendlebury|TAPDEG=8
-COL|BRL|MCG|42006||Darcy Cameron taps it to Scott Pendlebury|TAPDEG=24
-COL|BRL|MCG|42122||Sam Draper taps it to Hugh McCluggage
-COL|BRL|MCG|42122||Sam Draper taps it to Hugh McCluggage|TAPDEG=8
-COL|BRL|MCG|42122||Sam Draper taps it to Hugh McCluggage|TAPDEG=24
+COL|BRL|MCG|42045||Darcy Cameron taps it to Scott Pendlebury
+COL|BRL|MCG|42045||Darcy Cameron taps it to Scott Pendlebury|TAPDEG=8
+COL|BRL|MCG|42045||Darcy Cameron taps it to Scott Pendlebury|TAPDEG=24
+COL|BRL|MCG|42115||Sam Draper taps it to Lachie Neale
+COL|BRL|MCG|42115||Sam Draper taps it to Lachie Neale|TAPDEG=8
+COL|BRL|MCG|42115||Sam Draper taps it to Lachie Neale|TAPDEG=24
 COL|BRL|MCG|42046||Darcy Cameron taps it to Nick Daicos
 COL|BRL|MCG|42046||Darcy Cameron taps it to Nick Daicos|TAPDEG=8
 COL|BRL|MCG|42046||Darcy Cameron taps it to Nick Daicos|TAPDEG=24
-COL|BRL|MCG|42055||Sam Draper taps it to Lachie Neale
-COL|BRL|MCG|42055||Sam Draper taps it to Lachie Neale|TAPDEG=8
-COL|BRL|MCG|42055||Sam Draper taps it to Lachie Neale|TAPDEG=24
+COL|BRL|MCG|42158||Sam Draper taps it to Hugh McCluggage
+COL|BRL|MCG|42158||Sam Draper taps it to Hugh McCluggage|TAPDEG=8
+COL|BRL|MCG|42158||Sam Draper taps it to Hugh McCluggage|TAPDEG=24
