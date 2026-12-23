@@ -1,7 +1,7 @@
 extends SceneTree
 ## Films the run-down tackle that knocks the ball loose (run_down_stage.gd: no match is played), prints a line a picture:
 ##   godot --path . --fixed-fps 60 --script tools/visual/film_run_down.gd -- [--out DIR] [--views game,stay,close,front,side,behind] [--side 0|1]
-##         [--held] [--pace X] [--run M] [--rolls M] [--across M] [--behind M] [--from S] [--to S] [--size WxH]
+##         [--held] [--pace X] [--run M] [--rolls M] [--across M] [--behind M] [--clear M] [--from S] [--to S] [--size WxH]
 ## Headless, or without --out, it only prints. Pictures go to DIR/<view>_NNNN.png, 30 a second of play:
 ##   game    the match's own coverage (Oval3DBroadcast)       front   ahead of the two of them, looking back at them
 ##   stay    the match's own until the contact, then from there it stays on the two of them (the match's goes with the ball)
@@ -17,6 +17,7 @@ extends SceneTree
 ## --run: metres the man with the ball runs before he is caught. --rolls: metres past that spot the ball stops, --across: how far
 ## across the ground (he is caught at 3).
 ## --behind: metres behind him the tackler starts the chase (without it, wherever the match has him).
+## --clear: metres the other men are kept away from the two of them (without it, wherever the match has them).
 ## The other men are hidden in every view but "game" and "stay", or they stand in front of the two; so is the ball once one of
 ## them has picked it up, or it floats by with nobody at it.
 
@@ -49,6 +50,7 @@ func _run() -> void:
 	for pass_ in range(2):
 		var s = load("res://tools/visual/run_down_stage.gd").new()
 		s.pace_of_film = float(_opt(args, "--pace", "0"))
+		s.clear = float(_opt(args, "--clear", "0"))
 		s.stage(int(_opt(args, "--side", "0")), not "--held" in args, float(_opt(args, "--run", "14")),
 				float(_opt(args, "--rolls", "12")), Vector2(float(_opt(args, "--behind", "0")), 0.0), float(_opt(args, "--across", "1")))
 		var world := SubViewport.new()

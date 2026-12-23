@@ -9,6 +9,8 @@ const DT := 1.0 / FPS
 ## The tackle's event in events, and the pick-up's.
 const TACKLE := 2
 const PICKUP := 3
+## Metres the two of them go on from where he is caught, in the film.
+const SLIDE := 6.0
 
 var director: MatchDirector
 var oval: Oval3D
@@ -22,6 +24,14 @@ var _off := Vector2.ZERO
 ## them get up twice as fast. To show the director the difference; no match plays so.
 var pace_of_film := 0.0
 var _up := 0.0
+## Metres every other man is kept from the strip the two of them run, fall and get up on, 0.0 for as the match has them: it
+## leaves the other 34 on the ground, and one of them ran into the carrier at 10 m/s just before he was caught.
+var clear := 0.0
+## The share of the way left to the strip's edge a man may still cover in a second: he slows up to it and goes round.
+const CLEAR_SLOWS := 4.0
+## The furthest up the ground they are when they get up, m.
+var _ends_x := 0.0
+var _others_at := {}
 
 
 ## The tackle: a man of `p_side` (0 home) runs the other side's man down after `run` metres
@@ -55,6 +65,7 @@ func stage(p_side := 0, spills := true, run := 14.0, rolls := 12.0, off := Vecto
 	who = director._token_by_pid(str(tackler["id"]))
 	victim = director._token_by_pid(str(carrier["id"]))
 	_off = off
+	_ends_x = MatchMotion.gx(fp) + on * SLIDE
 
 
 ## The 3D view of it, in `parent`.
@@ -77,6 +88,8 @@ var _taken := false
 func step(dt := DT) -> void:
 	var h := dt * (MatchDirector.PAUSE_PLAY if director.pausing() and pace_of_film == 0.0 else 1.0)
 	director.advance(h)
+	if clear > 0.0 and oval != null and beat() >= TACKLE:
+		_keep_clear(dt)
 	if _off != Vector2.ZERO and beat() == TACKLE and phase() == "chase":
 		var way := ((director._phases[director._pi]["to"] as Vector2) - at(victim)).normalized()
 		director.tokens[who]["pos"] = at(victim) - way * _off.x + way.orthogonal() * _off.y
@@ -90,6 +103,28 @@ func step(dt := DT) -> void:
 			(director.tokens[i] as Dictionary).erase("move")
 			if take(i) == "":
 				half_way[i] = str(oval.players[i]["anim"].current_animation) == drawn_move
+
+
+func _keep_clear(dt: float) -> void:
+	var strips := []
+	for m in [who, victim]:
+		var hips := bone(m, "pelvis")
+		var to := maxf(hips.x, _ends_x) if _ends_x > 0.0 else minf(hips.x, _ends_x)
+		strips.append([Vector2(hips.x, hips.z), Vector2(to, hips.z)])
+	for i in director.tokens.size():
+		if i == who or i == victim:
+			continue
+		var t: Dictionary = director.tokens[i]
+		var p: Vector2 = t["pos"]
+		for w in strips:
+			var on := Geometry2D.get_closest_point_to_segment(p, w[0], w[1])
+			var was: Vector2 = _others_at.get(i, p)
+			var least := was.distance_to(Geometry2D.get_closest_point_to_segment(was, w[0], w[1])) - clear
+			least = clear + (least * exp(-CLEAR_SLOWS * dt) if least > 0.0 else minf(least + CLEAR_SLOWS * dt, 0.0))
+			if p.distance_to(on) < least:
+				p = on + (p - on).normalized() * least
+		t["pos"] = p
+		_others_at[i] = p
 
 
 func _put_move() -> Array:
