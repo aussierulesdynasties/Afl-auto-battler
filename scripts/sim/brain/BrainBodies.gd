@@ -14,8 +14,8 @@ extends RefCounted
 ## the way, and Neale 44. With no Strengths given, each gives half.
 ##
 ## How one step is settled, once every man has run it: the two men deepest inside
-## one another are parted first, along the line between them, half each, and so on
-## until nobody is inside anybody. Nobody is listed first in this, so no side and
+## one another are parted first, along the line between them, each his share, and so
+## on until nobody is inside anybody. Nobody is listed first in this, so no side and
 ## no position gains. Two men who ran through each other inside one step are put
 ## back the way they came.
 ##
@@ -32,8 +32,9 @@ extends RefCounted
 ##   whoever runs into him gives it all;
 ## - nobody steps round anybody here: that is the men's own doing (BrainPlayer._go_round,
 ##   gap S-avoidance). A man who does not, his eyes on a loose ball, is hardly held up
-##   at the point of another's shoulder, but running almost dead straight at a man who
-##   stands his ground he leans on him first, for seconds the straighter he runs.
+##   at the point of another's shoulder, but running almost dead straight at a man in
+##   his way he leans on him first: up to half a second at a run, longer when he has
+##   only just set off, and longer again when that man keeps getting in front of him.
 
 ## A millimetre, the closest two middles are settled to, and the partings tried
 ## in one step before the rest waits for the next. Settings of the arithmetic, not

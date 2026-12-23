@@ -68,6 +68,10 @@ func _run() -> void:
 		var st := 0
 		var cable: Array = []
 		var worst := ""
+		var did: Array = []     # [seconds from the throw, what the tagger was doing, who had it]
+		var worst_at := 0.0
+		var close_at := 0.0     # when he was last within 1.5 m of his man before the widest
+		var close_was := 0.0
 		var after_hit := false
 		var by := ""
 		while w.ok() and w.over == "" and st < 1200:
@@ -76,8 +80,16 @@ func _run() -> void:
 			var pos: Callable = func(i): return w.men[i]["move"].pos
 			if tagger >= 0:
 				cable.append(pos.call(tagger).distance_to(pos.call(tagged)))
+				if float(cable[-1]) < 1.5:
+					close_was = w.now() - w.throw_step * 0.025
+				var who := int(w.ball.holder) if int(w.ball.mode) == 4 else -1
+				var doing := "%s/%s" % [ms[tagger].job, "loose" if who < 0 else ("his man" if who == tagged else ("himself" if who == tagger else ("ours" if (who < 18) == (tagger < 18) else "theirs")))]
+				if did.is_empty() or str(did[-1][1]) != doing:
+					did.append([w.now() - w.throw_step * 0.025, doing, cable[-1]])
 				if cable[-1] >= float(cable.max()):
 					var has := int(w.ball.holder) if int(w.ball.mode) == 4 else -1
+					worst_at = w.now() - w.throw_step * 0.025
+					close_at = close_was
 					worst = "at %.2f job %s ball %s: %s" % [w.now() - w.throw_step * 0.025, ms[tagger].job, "loose" if has < 0 else ("his man" if has == tagged else ("himself" if has == tagger else ("ours" if (has < 18) == (tagger < 18) else "theirs"))), str(ms[tagger].why).left(80)]
 			while heard < w.happenings.size():
 				var h: Dictionary = w.happenings[heard]
@@ -119,6 +131,12 @@ func _run() -> void:
 		if tagger >= 0:
 			var at_most: float = cable.max()
 			print("TAGGED %d worst gap %.2f %s" % [from + k, at_most, worst])
+			var line := ""
+			for e in did.size():
+				var until: float = did[e + 1][0] if e + 1 < did.size() else INF
+				if until > close_at - 0.7 and float(did[e][0]) <= worst_at:
+					line += " | %.2f %s (%.1f m)" % did[e]
+			print("BEFORE %d last close %.2f%s" % [from + k, close_at, line])
 		if not w.ok():
 			print("BAD %d %s" % [from + k, str(w.problems)])
 		print("END %d %s %.2f" % [from + k, w.over, w.now() - w.throw_step * 0.025])
