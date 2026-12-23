@@ -1830,9 +1830,10 @@ func _test_forge_signings_cost_picks() -> void:
 	var mine_rows := 0
 	for n in passing:
 		var row := DraftBoard.history_pass_why(self, int(n), ui, true) as Label
-		if row != null and row.text == "passed: list full":
+		if row != null and row.text in ["passed: list full", "list full"]:
 			mine_rows += 1
-	# The log pages its rows: the newest come first, so look at every page.
+	# The log pages its rows: the newest come first, so look at every page. A narrow row says
+	# the reason alone ("list full").
 	var more := DraftBoard.earlier_picks(self, ui, true)
 	while more != null and mine_rows < passing.size():
 		(more as Button).emit_signal("pressed")
@@ -1840,7 +1841,7 @@ func _test_forge_signings_cost_picks() -> void:
 		mine_rows = 0
 		for n in passing:
 			var row := DraftBoard.history_pass_why(self, int(n), ui, true) as Label
-			if row != null and row.text == "passed: list full":
+			if row != null and row.text in ["passed: list full", "list full"]:
 				mine_rows += 1
 		more = DraftBoard.earlier_picks(self, ui, true)
 	_check(mine_rows == passing.size(),

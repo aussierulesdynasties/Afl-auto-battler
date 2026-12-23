@@ -7,7 +7,7 @@ extends Control
 ## club stripes (the premiership ceremony's lean): across the top of a phone, down
 ## the left of a wide screen. Medals hang from its head, cups and statues stand on
 ## its foot. The award's name comes first; his name stamps in at 1.0 s; his club
-## and his guernsey, on the stage's edge, at 1.2 s; his number counts up from
+## and his guernsey, at the stage's edge, at 1.2 s; his number counts up from
 ## 1.4 s; the line comes at 2.8 s. The All-Australian team is the night's finale
 ## (spec 4.3): its four lines land one at a time, then the captains and how many
 ## of ours were picked.
@@ -33,8 +33,10 @@ const PAD := [16.0, 40.0]
 ## The buttons' height, and one's greatest width on a wide screen.
 const BTN_H := 48.0
 const BTN_W := 260.0
-## The words' greatest width.
+## The winner's words' greatest width.
 const WORDS_W := 620.0
+## The sizes the team's names are set in, the largest that fits first.
+const TEAM_FS := [24, 22, 20, 18, 16]
 ## A phone's stage: the least worth drawing, and the most.
 const STAGE_H := [84.0, 420.0]
 ## A wide screen's stage: its share of the width along the top (an award's, the team's),
@@ -45,7 +47,7 @@ const LEAN := 0.26
 const FLOOR := 0.86
 ## The trophy's greatest height on a wide screen.
 const ART_MAX := 480.0
-## The winner's guernsey on the stage's edge: a phone's, and a wide screen's.
+## The winner's guernsey: a phone's, under the stage, and a wide screen's, on its edge.
 const CREST := [88.0, 124.0]
 ## The winner's name in the display cut, shrunk to fit a long name: a phone's size, a wide
 ## screen's, and the least.
@@ -93,15 +95,17 @@ var _wipe_s := 0.0
 var _wipe_to := 0.0
 ## The stage's floor and its edge, drawn over the stripes.
 var _rim: Control
-## The occasion, how far the night is, and the award's name.
+## The occasion, how far the night is ("2 of 6"), and the award's name.
 var _head: VBoxContainer
+var _when: Label
+var _far: Label
 ## The column of the winner's words.
 var _col: VBoxContainer
 ## The art.
 var _art: Control
 ## The award's name.
 var _title: Label
-## The winner's guernsey on the stage's edge.
+## The winner's guernsey.
 var _crest: Control
 ## The winner's name.
 var _name: Label
@@ -113,8 +117,9 @@ var _figure: Label
 var _unit: Label
 ## The line of football context.
 var _line: Label
-## The finale's lines, the captains and the ours line, in order.
+## The finale's lines, the captains and the ours line, in order, and the size of their names.
 var _team: Array[Control] = []
+var _team_fs := 0
 ## Continue.
 var _continue: Button
 ## Skip the night.
@@ -147,13 +152,13 @@ func is_team() -> bool:
 
 
 ## The finale's line `heading` (or a results sheet's): the heading, then each man's
-## guernsey and name in his club's ink, ours on a wash of our colour, flowing onto as many
-## rows as it needs. `lead_w` puts the heading beside them in a column that wide (0: over them);
-## `clubs` writes each man's club after his name.
-static func team_line(heading: String, rows: Array, lead_w := 0.0, clubs := false) -> Control:
+## guernsey and name (at size `fs`) in his club's ink, ours on a wash of our colour, flowing
+## onto as many rows as it needs. `lead_w` puts the heading beside them in a column that wide
+## (0: over them); `clubs` writes each man's club after his name.
+static func team_line(heading: String, rows: Array, lead_w := 0.0, clubs := false, fs := UiKit.BODY) -> Control:
 	var out: BoxContainer = UiKit.hbox(UiKit.Space.PAD) if lead_w > 0.0 else UiKit.vbox(UiKit.Space.SLIM)
 	out.name = "TeamLine_" + heading.replace(" ", "")
-	var h := UiKit.lbl(heading, UiKit.BODY, UiKit.HEAD, true)
+	var h := UiKit.lbl(heading, fs, UiKit.HEAD, true)
 	if lead_w > 0.0:
 		h.custom_minimum_size.x = lead_w
 		h.size_flags_horizontal = Control.SIZE_FILL
@@ -165,23 +170,25 @@ static func team_line(heading: String, rows: Array, lead_w := 0.0, clubs := fals
 	flow.add_theme_constant_override("h_separation", UiKit.Space.PAD)
 	flow.add_theme_constant_override("v_separation", UiKit.Space.SLIM)
 	for r in rows:
-		flow.add_child(_team_man(r, clubs))
+		flow.add_child(_team_man(r, clubs, fs))
 	out.add_child(flow)
 	return out
 
 
 ## One man of the team: his club's guernsey and his name (and with `clubs` his club); ours
 ## stands on our wash.
-static func _team_man(r: Dictionary, clubs: bool) -> Control:
+static func _team_man(r: Dictionary, clubs: bool, fs: int) -> Control:
 	var club := str(r.get("club", ""))
 	var ours := club != "" and club == GameState.my_club
 	var h := UiKit.hbox(UiKit.Space.TIGHT)
-	h.add_child(StatsSide.guernsey(club, 0, float(UiKit.px(20))))
-	var l := UiKit.line(GameState.award_name(r), UiKit.BODY, UiKit.club_name_colour(UiKit.club_ink(club)), true)
+	h.add_child(StatsSide.guernsey(club, 0, float(UiKit.px(fs + 4))))
+	var l := UiKit.line(GameState.award_name(r), fs, UiKit.club_name_colour(UiKit.club_ink(club)), true)
 	l.name = "Ours" if ours else "Name"
 	h.add_child(l)
 	if clubs:
-		h.add_child(StatsSide.club_line(club))
+		var where := StatsSide.club_line(club)
+		UiKit.set_font_size(where, _club_fs(fs))
+		h.add_child(where)
 	if not ours:
 		return h
 	var plate := PanelContainer.new()
@@ -191,6 +198,51 @@ static func _team_man(r: Dictionary, clubs: bool) -> Control:
 	plate.add_theme_stylebox_override("panel", face)
 	plate.add_child(h)
 	return plate
+
+
+## A man's club beside his name: a size under it.
+static func _club_fs(fs: int) -> int:
+	return UiKit.BODY if fs >= 20 else UiKit.SECONDARY
+
+
+## The width of the headings' column where they stand beside the names.
+static func _lead_w(lines: Array, fs: int) -> float:
+	var w := 0.0
+	for ln in lines:
+		w = maxf(w, ceilf(StatsSide.wide(str(ln[0]), fs)) + 2.0)
+	return w
+
+
+## The largest of TEAM_FS at which `lines` (each [heading, men]) stand in `area`, `gap` px
+## apart, with their headings over the names or (`beside`) in a column of their own.
+static func team_size(lines: Array, area: Vector2, gap: float, clubs := false, beside := false) -> int:
+	for fs in TEAM_FS:
+		var row := maxf(ceilf(UiKit.BOLD.get_height(UiKit.px(fs))), float(UiKit.px(fs + 4)))
+		var room := area.x - (_lead_w(lines, fs) + UiKit.Space.PAD if beside else 0.0)
+		var used := gap * (lines.size() - 1)
+		var widest := 0.0
+		for ln in lines:
+			var deep := 1
+			var across := 0.0
+			for r in ln[1]:
+				var club := str((r as Dictionary).get("club", ""))
+				var w := float(UiKit.px(fs + 4)) + UiKit.Space.TIGHT + StatsSide.wide(GameState.award_name(r), fs)
+				if clubs:
+					w += UiKit.Space.TIGHT + StatsSide.wide(GameDB.club_short(club), _club_fs(fs))
+				if club == GameState.my_club:
+					w += UiKit.Space.EASY + UiKit.Space.CLOSE
+				widest = maxf(widest, w)
+				if across > 0.0 and across + UiKit.Space.PAD + w > room:
+					deep += 1
+					across = w
+				else:
+					across += w + (UiKit.Space.PAD if across > 0.0 else 0)
+			used += deep * row + (deep - 1) * UiKit.Space.SLIM
+			if not beside:
+				used += ceilf(UiKit.BOLD.get_height(UiKit.px(fs))) + UiKit.Space.SLIM
+		if used <= area.y and widest <= room:
+			return fs
+	return TEAM_FS[-1]
 
 
 # --- The build ------------------------------------------------------------------
@@ -267,24 +319,23 @@ func _build_head() -> void:
 	add_child(_head)
 	var row := UiKit.hbox(UiKit.Space.PAD)
 	_head.add_child(row)
-	var when := UiKit.line(str(data.get("eyebrow", "%d AFL Awards" % year)), UiKit.BODY, UiKit.TEXT, true)
-	when.name = "BeatOccasion"
-	row.add_child(when)
+	_when = UiKit.line(str(data.get("eyebrow", "%d AFL Awards" % year)), UiKit.BODY, UiKit.TEXT, true)
+	_when.name = "BeatOccasion"
+	row.add_child(_when)
 	if of > 1:
 		var steps := Steps.new(at, of)
 		steps.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		steps.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		row.add_child(steps)
-		var far := UiKit.line("%d of %d" % [at, of], UiKit.BODY, UiKit.TEXT, true)
-		far.name = "BeatStep"
-		row.add_child(far)
+		_far = UiKit.line("%d of %d" % [at, of], UiKit.BODY, UiKit.TEXT, true)
+		_far.name = "BeatStep"
+		row.add_child(_far)
 	_title = UiKit.heading(str(data.get("award", "")), UiKit.HEADING_MAX)
 	_title.name = "BeatAward"
 	_head.add_child(_title)
 
 
-## The winner: his guernsey for the stage's edge, his name, his club, his number and what
-## it is, and the line.
+## The winner: his guernsey, his name, his club, his number and what it is, and the line.
 func _build_winner(club: String) -> void:
 	var ink := UiKit.club_name_colour(UiKit.club_ink(club))
 	_crest = Control.new()
@@ -318,25 +369,25 @@ func _build_winner(club: String) -> void:
 		_col.add_child(_line)
 
 
-## The finale: the team in its lines, the captains and how many of ours were picked. A
-## wide screen (`split`) puts each line's heading beside its names, a phone over them.
-func _build_team(split: bool) -> void:
+## The finale: the team in its lines, their names at size `fs`, the captains and how many of
+## ours were picked. A wide screen (`split`) puts each line's heading beside its names, a
+## phone over them.
+func _build_team(split: bool, fs: int) -> void:
 	UiKit.clear(_col)
 	_team.clear()
-	var lead_w := 0.0
-	if split:
-		for ln in data.get("lines", []):
-			lead_w = maxf(lead_w, ceilf(StatsSide.wide(str(ln[0]), UiKit.BODY)) + 2.0)
-	for ln in data.get("lines", []):
-		_team.append(team_line(str(ln[0]), ln[1], lead_w))
+	_team_fs = fs
+	var lines: Array = data.get("lines", [])
+	var lead_w := _lead_w(lines, fs) if split else 0.0
+	for ln in lines:
+		_team.append(team_line(str(ln[0]), ln[1], lead_w, false, fs))
 	for key in ["captains", "ours_line"]:
 		var s := str(data.get(key, ""))
 		if s == "":
 			continue
-		var l := UiKit.lbl(s, UiKit.BODY, StatsSide.mine_ink() if key == "ours_line" else UiKit.TEXT, key == "ours_line")
+		var l := UiKit.lbl(s, UiKit.NAME if split else UiKit.BODY, StatsSide.mine_ink() if key == "ours_line" else UiKit.TEXT, key == "ours_line")
 		l.name = "Team_" + key
 		_team.append(l)
-	_col.add_theme_constant_override("separation", UiKit.Space.CLOSE)
+	_col.add_theme_constant_override("separation", UiKit.Space.ROOM if split else UiKit.Space.CLOSE)
 	for c in _team:
 		_col.add_child(c)
 	_quiet(_col)
@@ -372,17 +423,36 @@ func _layout() -> void:
 	if size.x <= 0.0 or size.y <= 0.0:
 		return
 	var split := size.x >= SPLIT_W
-	if is_team() and (_team.is_empty() or split != _split):
-		_build_team(split)
+	var turned := split != _split
 	_split = split
+	_size_words()
 	var safe := ScreenLayout.safe_insets()
+	_cw = size.x - float(PAD[0]) * 2.0 - safe.x - safe.z
 	if split:
-		_cw = minf(size.x - floorf(size.x * float(STAGE_W[1 if is_team() else 0])) - UiKit.Space.GUTTER - float(PAD[1]) - safe.z, WORDS_W)
+		_cw = size.x - floorf(size.x * float(STAGE_W[1 if is_team() else 0])) - UiKit.Space.GUTTER - float(PAD[1]) - safe.z
+		if not is_team():
+			_cw = minf(_cw, WORDS_W)
+	if is_team():
+		var fs := _finale_size(safe) if split else UiKit.BODY
+		if _team.is_empty() or turned or fs != _team_fs:
+			_build_team(split, fs)
+	if split:
 		_fit_words(_cw, HORIZONTAL_ALIGNMENT_LEFT, NAME_FS[1])
 	else:
-		_cw = size.x - float(PAD[0]) * 2.0 - safe.x - safe.z
 		_fit_words(_cw, HORIZONTAL_ALIGNMENT_LEFT if is_team() else HORIZONTAL_ALIGNMENT_CENTER, NAME_FS[0])
 	_place()
+
+
+## The size of the finale's names on a wide screen: what its height has room for, with the
+## award's name over them and the captains and ours under them.
+func _finale_size(safe: Vector4) -> int:
+	var tall := size.y - safe.y - safe.w - UiKit.Space.GUTTER - BTN_H - UiKit.Space.COLUMN - UiKit.Space.PAD * 2.0
+	tall -= _head.get_combined_minimum_size().y
+	for key in ["captains", "ours_line"]:
+		var s := str(data.get(key, ""))
+		if s != "":
+			tall -= s.get_slice_count("\n") * ceilf(UiKit.FONT.get_height(UiKit.px(UiKit.NAME))) + UiKit.Space.ROOM
+	return team_size(data.get("lines", []), Vector2(_cw, tall), UiKit.Space.ROOM, false, true)
 
 
 ## Everything in its place round the words' height.
@@ -397,8 +467,8 @@ func _place() -> void:
 	_rim.queue_redraw()
 
 
-## A phone: the head, the stage across the page, the winner's guernsey over its foot, and
-## the words centred under it.
+## A phone: the head, the stage across the page, the winner's guernsey under its foot, clear
+## of the trophy, and the words centred under that.
 func _place_phone() -> void:
 	var safe := ScreenLayout.safe_insets()
 	var pad: float = PAD[0]
@@ -411,8 +481,8 @@ func _place_phone() -> void:
 	var top := _head.position.y + _head.size.y + UiKit.Space.CLOSE
 	var words := _col.get_combined_minimum_size().y
 	var crest: float = CREST[0] if _crest != null and _pictured() else 0.0
-	# What the words, the guernsey's lower half and their gaps leave is the stage's.
-	var under := crest * 0.5 + UiKit.Space.CLOSE
+	# What the words, the guernsey over them and their gaps leave is the stage's.
+	var under := UiKit.Space.EASY + (crest + UiKit.Space.CLOSE if crest > 0.0 else 0.0)
 	var room := foot - UiKit.Space.PAD - words - under - top
 	var stage := clampf(room, 0.0, STAGE_H[1])
 	if stage < STAGE_H[0]:
@@ -422,12 +492,10 @@ func _place_phone() -> void:
 	_stripes.visible = stage > 0.0
 	_wipe_to = 1e6
 	_put_art(Rect2(0.0, top, size.x, stage), stage - UiKit.Space.CLOSE)
-	var y := top + stage + under
+	var y := top + stage + under + maxf(0.0, room - stage) * 0.5
 	if crest > 0.0:
-		if stage <= 0.0:
-			y += crest * 0.5
-		_put_crest(Vector2(size.x / 2.0, y - under), crest)
-	_col.position = Vector2(x, y + maxf(0.0, room - stage) * 0.5)
+		_put_crest(Vector2(size.x / 2.0, y - UiKit.Space.CLOSE - crest * 0.5), crest)
+	_col.position = Vector2(x, y)
 	_col.size = Vector2(cw, words)
 
 
@@ -466,6 +534,14 @@ func _place_buttons(x: float, y: float, cw: float) -> void:
 	_skip.size = Vector2(half, BTN_H)
 	_continue.position = Vector2(x if is_solo() else x + half + UiKit.GAP, y)
 	_continue.size = Vector2(cw if is_solo() else half, BTN_H)
+
+
+## The lines round the winner's name: a step larger on a wide screen.
+func _size_words() -> void:
+	for pair in [[_when, UiKit.NAME, UiKit.BODY], [_far, UiKit.NAME, UiKit.BODY], [_club, UiKit.HEADING, UiKit.NAME],
+			[_unit, UiKit.SECTION_HEAD, UiKit.HEADING], [_line, UiKit.HEADING, UiKit.NAME]]:
+		if pair[0] != null:
+			UiKit.set_font_size(pair[0], int(pair[1 if _split else 2]))
 
 
 ## The words fitted to a column `cw` px wide and lined up `align`: the winner's name at the

@@ -280,7 +280,7 @@ func _head(pages: Array) -> Control:
 			(t as Control).size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		return tabs if StatsSide.tighten(tabs, _full_width()) else UiKit.strip(tabs)
 	var room := content_width()
-	var seat := StatsSide.page_head(_finish(room - tabs.get_combined_minimum_size().x - UiKit.Space.SPREAD), tabs, room, BAR_GUTTER)
+	var seat := StatsSide.page_head(_finish(room - StatsSide.tabs_wide(tabs) - UiKit.Space.SPREAD), tabs, room, BAR_GUTTER)
 	seat.name = "ReviewHead"
 	return seat
 
@@ -297,7 +297,7 @@ func _actions(foot: Container) -> void:
 	if GameState.is_sacked():
 		draft_text = "Back"
 	elif not letter.is_empty():
-		draft_text = "Read the letter from %s" % GameDB.club_short(str(letter["code"]))
+		draft_text = "Read the letter from the %s" % GameDB.club_short(str(letter["code"]))
 	var draft_btn := UiKit.btn(draft_text, UiKit.NAME, true)
 	draft_btn.name = "NationalDraft"
 	draft_btn.pressed.connect(_on_intake_draft)
@@ -443,7 +443,7 @@ func _finish(room: float) -> Control:
 	rec.name = "SeasonRecord"
 	var left := room - crest - UiKit.Space.PAD
 	if across:
-		left -= rec.get_combined_minimum_size().x + UiKit.Space.PAD
+		left -= StatsSide.wide(say.call(pts), UiKit.NAME) + UiKit.Space.PAD
 	var pos := GameState.my_position()
 	var words := func(n: int) -> String: return "Finished %s" % _ordinal(n)
 	var fs := UiKit.HEADING_MAX
@@ -502,7 +502,7 @@ func _run(mine: Array, stats: Dictionary, w: float) -> Control:
 		fin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		fin.size_flags_vertical = Control.SIZE_SHRINK_END
 		head.add_child(fin)
-		if head.get_combined_minimum_size().x > w:
+		if StatsSide.wide(what.text, UiKit.BODY) + UiKit.GAP + StatsSide.wide(fl, UiKit.SECONDARY) > w:
 			head.vertical = true
 			head.add_theme_constant_override("separation", 0)
 			fin.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

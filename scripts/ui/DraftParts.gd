@@ -296,17 +296,15 @@ static func line_plate(figure: String, caption: String, lit := false) -> PanelCo
 	return p
 
 
-## Stands a title bar's title at its left, beside the back arrow, where the bar holds the
-## screen's pages as well.
+## Stands a title bar's title at its left, beside the back arrow, where the bar holds more
+## than the title.
 static func title_left(bar: HBoxContainer) -> void:
-	var stack := bar.get_node_or_null("TopBarTitle")
-	if stack == null:
-		return
-	var title := stack.get_child(0) as Label
-	var rule := stack.get_node("TopBarRule") as Control
+	var stack := bar.get_node_or_null("TopBarTitle")   # none before a club is ours: the title alone
+	var title := (bar.get_child(1) if stack == null else stack.get_child(0)) as Label
 	var place := func() -> void:
 		title.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-		rule.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		if stack != null:
+			(stack.get_node("TopBarRule") as Control).size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	bar.resized.connect(place)
 	place.call()
 
@@ -347,6 +345,15 @@ static func cell(text: String, fs: int, colour: Color, bold: bool, w: int, right
 	if right:
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	return l
+
+
+## Makes a button low enough for a table's row: less room over and under its word.
+static func slim(b: Button) -> void:
+	for state in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
+		var face := b.get_theme_stylebox(state).duplicate() as StyleBox
+		face.content_margin_top = UiKit.Space.HAIR
+		face.content_margin_bottom = UiKit.Space.HAIR
+		b.add_theme_stylebox_override(state, face)
 
 
 ## A button that turns a list's page.

@@ -315,10 +315,16 @@ func _show_season_wrap() -> void:
 	var league := _wrap_league(w, room)
 	if ours.get_child_count() > 0 and league.get_child_count() > 0:
 		league.visible = false
-		v.add_child(UiKit.segmented("WrapTabs", [["ours", "Our club"], ["league", "The league"]], "ours", func(key: String) -> void:
+		var tabs := UiKit.segmented("WrapTabs", [["ours", "Our club"], ["league", "The league"]], "ours", func(key: String) -> void:
 			ours.visible = key == "ours"
 			league.visible = key == "league"
-			(v.get_parent() as ScrollContainer).scroll_vertical = 0))
+			(v.get_parent() as ScrollContainer).scroll_vertical = 0)
+		if not wide:
+			for b: Button in tabs.get_children():
+				b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		v.add_child(tabs)
+		UiKit.under_tabs(ours)
+		UiKit.under_tabs(league)
 	v.add_child(ours)
 	v.add_child(league)
 	# With a pre-season to come, the wrap leads into it; a career saved at the
@@ -336,7 +342,6 @@ func _show_season_wrap() -> void:
 	var go := UiKit.btn("Start the pre-season" if GameState.preseason_active() else "Start the season", UiKit.NAME, true)
 	go.name = "BeginSeason"
 	go.pressed.connect(_begin_from_wrap)
-	_sheet_air(box)
 	UiParts.foot(box["footer"], story, [alm, go], wide)
 
 
@@ -345,24 +350,16 @@ func _show_season_wrap() -> void:
 func _large_fact(caption: String, words: String, node_name := "") -> Control:
 	var v := UiKit.vbox(0)
 	v.add_child(UiKit.lbl(caption, UiKit.SECONDARY, UiKit.HEAD, true))
-	var l := UiKit.lbl(words, UiKit.NAME, UiKit.TEXT, true)
+	var l := UiKit.lbl(_opened(words), UiKit.NAME, UiKit.TEXT, true)
 	if node_name != "":
 		l.name = node_name
 	v.add_child(l)
 	return v
 
 
-## The end of a sheet's scroll, where its buttons begin: air and a soft edge, so a row is eased
-## out under them and never sliced. `box` is UiKit.modal_box's; call it before the buttons.
-func _sheet_air(box: Dictionary) -> void:
-	var air := _bar_air(UiKit.PANEL, (box["body"] as Control).get_parent() as ScrollContainer)
-	# The fade ends exactly on the scroll's clip edge (8 px above the footer) and is solid there.
-	var edge: TextureRect = air.get_node("BarFade")
-	edge.offset_top = -48
-	edge.offset_bottom = -8
-	(edge.texture as GradientTexture2D).height = 48
-	(edge.texture as GradientTexture2D).gradient.set_color(1, UiKit.PANEL)
-	box["footer"].add_child(air)
+## `words` with a capital first letter, for a line that stands on its own.
+static func _opened(words: String) -> String:
+	return words.left(1).to_upper() + words.substr(1)
 
 
 ## The wrap's page on our club: a list of who came, one of who went, and the free agents and
@@ -427,7 +424,7 @@ func _wrap_men(title: String, rows: Array, prefix: String) -> Control:
 		who.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 		row.add_child(who)
 		var how := str(r["how"])
-		var said := NameInk.label(how.left(1).to_upper() + how.substr(1), _club_names(), UiKit.BODY, UiKit.TEXT)
+		var said := NameInk.label(_opened(how), _club_names(), UiKit.BODY, UiKit.TEXT)
 		said.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(said)
 		v.add_child(row)
@@ -521,7 +518,8 @@ func _wrap_card(node_name: String, text: String, ours: bool) -> PanelContainer:
 
 
 ## A club and what is said of it: its guernsey, its name in its colours in a column `club_w`
-## wide (a tap opens its page), then the words, each name in them in its club's colours.
+## wide (a tap opens its page), then the words, each name in them in its club's colours. At
+## the largest text on a phone the words stand under the club, so no name breaks in two.
 func _club_line(code: String, words: String, names: Dictionary, club_w: float) -> Control:
 	var row := UiKit.hbox(UiKit.Space.CLOSE)
 	var crest := UiKit.club_marker(code, 22.0)
@@ -532,11 +530,16 @@ func _club_line(code: String, words: String, names: Dictionary, club_w: float) -
 	club.custom_minimum_size.x = club_w
 	club.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	row.add_child(ClubLink.tappable(club, code))
-	var got := NameInk.label(words.left(1).to_upper() + words.substr(1), names, UiKit.BODY, UiKit.TEXT, false, true)
+	var got := NameInk.label(_opened(words), names, UiKit.BODY, UiKit.TEXT, false, true)
 	got.name = "Got"
 	got.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_child(got)
-	return row
+	if not UiParts.one_column():
+		row.add_child(got)
+		return row
+	var v := UiKit.vbox(0)
+	v.add_child(row)
+	v.add_child(got)
+	return v
 
 
 ## How wide a column of these clubs' short names is.
@@ -629,12 +632,14 @@ func _build() -> void:
 		# The jobs on offer and the record run past a phone's height: it scrolls.
 		var sp := UiKit.vbox(UiKit.SECTION)
 		_root.add_child(UiKit.scroll(sp))
+		sp.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		# What happened comes first. The league's night still runs without a club
+		# (spec 4.1): its button too.
+		sp.add_child(_with_night(_sacked_card()))
 		# A finished career (retired, or no second chance left) has one job:
 		# the record. The club's standing, pick and board mean nothing now.
 		if not ClubMoves.career_over(GameState):
 			sp.add_child(_standing_card())
-		# The league's night still runs without a club (spec 4.1): its button too.
-		sp.add_child(_with_night(_sacked_card()))
 		return
 
 	# One page that scrolls: this week first, then your season, the news and
@@ -702,7 +707,7 @@ func _build() -> void:
 				third.add_child(_news_card())
 			right.add_child(third)
 	if _narrow():
-		_root.add_child(_bar_air(UiKit.BG, page_scroll))
+		_root.add_child(UiKit.spacer(UiKit.Space.ROOM))
 		# The decision stays in view whatever the week has to say above it: the
 		# poster leads, the facts follow and Play match never drops off the phone.
 		var actions := _week_actions(season)
@@ -715,7 +720,7 @@ func _build() -> void:
 		# On a wide screen the rest of the club stays pinned, but only under
 		# the ladder column, not stretched across the page (director: no
 		# full-width bars on PC).
-		_root.add_child(_bar_air(UiKit.BG, page_scroll))
+		_root.add_child(UiKit.spacer(UiKit.Space.ROOM))
 		var foot := UiKit.hbox(UiKit.Space.SPREAD)
 		foot.name = "HubFooterWide"
 		_root.add_child(foot)
@@ -1154,18 +1159,41 @@ static func _sack_reason() -> String:
 	return "The board ran out of patience."
 
 
+## How wide the board that ends a career stands on a wide screen.
+const END_W := 920.0
+
+
 ## The card when you are sacked or retired: why, the clubs with a job open or your record, and
-## the ways on.
+## the ways on. A finished career on a wide screen is one board in the middle of the page: what
+## happened and the ways on at its left, the record at its right.
 func _sacked_card() -> Control:
 	var wide := not _narrow()
-	var card := UiKit.panel(UiKit.PANEL, UiKit.Space.LOOSE)
-	card.name = "SackedCard"
-	var v := UiKit.vbox(UiKit.Space.LOOSE)
-	card.add_child(v)
 	var retired := ClubMoves.retired(GameState)
 	var jobs := ClubMoves.offers(GameState)
-	var head := UiKit.vbox(UiKit.Space.SLIM)
+	var ends := wide and jobs.is_empty()
+	var card := UiKit.panel(UiKit.PANEL, UiKit.Space.GUTTER if ends else UiKit.Space.LOOSE)
+	card.name = "SackedCard"
+	var v := UiKit.vbox(UiKit.Space.LOOSE)
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var record_at := v
+	if ends:
+		card.custom_minimum_size.x = minf(END_W * UiKit.text_scale, _content_width() - SCROLL_LANE)
+		card.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		card.size_flags_vertical = Control.SIZE_EXPAND + Control.SIZE_SHRINK_CENTER
+		var cols := UiKit.hbox(UiKit.Space.APART)
+		card.add_child(cols)
+		cols.add_child(v)
+		record_at = UiKit.vbox(0)
+		record_at.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		cols.add_child(record_at)
+	else:
+		card.add_child(v)
+	var head := UiKit.vbox(UiKit.Space.CLOSE if ends else UiKit.Space.SLIM)
 	v.add_child(head)
+	if ends:
+		var crest := UiKit.club_marker(GameState.my_club, 72.0)
+		crest.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		head.add_child(crest)
 	head.add_child(UiKit.lbl("You have retired" if retired else "You have been sacked", UiKit.TITLE, UiKit.TEXT if retired else UiKit.BAD, true))
 	var club := GameDB.club_name(GameState.my_club)
 	var why := "%s Your time at %s is over." % [_sack_reason(), club]
@@ -1175,7 +1203,7 @@ func _sacked_card() -> Control:
 		why += " You had used your second chance. That's the end of your coaching career."
 	head.add_child(UiKit.lbl(why, UiKit.BODY, UiKit.TEXT))
 	if jobs.is_empty():
-		_record(v)
+		_record(record_at)
 	else:
 		_job_offers(v, jobs, wide)
 	var review := _nav_button("Season review", func(): Router.go("season_review"))
@@ -1190,6 +1218,11 @@ func _sacked_card() -> Control:
 		retire.name = "RetireCoach"
 		(ways if wide else v).add_child(retire)
 	ways.add_child(menu)
+	if ends:
+		var gap := Control.new()
+		gap.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		v.add_child(gap)
 	v.add_child(ways)
 	return card
 
@@ -1767,16 +1800,19 @@ func _skip_show(step: int) -> void:
 	UiParts.foot(box["footer"], null, [back, next], wide)
 
 
-## One of your calls read back before the skip: what was asked, and your answer in bold.
+## One of your calls read back before the skip: what was asked, and your answer in bold,
+## beside it or, at the largest text on a phone, under it.
 func _skip_call(node_name: String, said: String) -> Control:
-	var row := UiKit.hbox(UiKit.Space.PAD)
+	var under := UiParts.one_column()
+	var row: BoxContainer = UiKit.vbox(0) if under else UiKit.hbox(UiKit.Space.PAD)
 	row.name = node_name
 	row.set_meta("plain", said)
 	var cut := said.find(": ")
 	var asked := UiKit.lbl(said.left(cut), UiKit.BODY, UiKit.TEXT)
 	asked.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(asked)
-	row.add_child(UiKit.line(said.substr(cut + 2), UiKit.BODY, UiKit.TEXT, true))
+	var answer := said.substr(cut + 2)
+	row.add_child(UiKit.lbl(answer, UiKit.BODY, UiKit.TEXT, true) if under else UiKit.line(answer, UiKit.BODY, UiKit.TEXT, true))
 	return row
 
 
@@ -2216,59 +2252,6 @@ func _sim_round_button() -> Button:
 	var sim := _nav_button("Sim the week", _on_sim_round_pressed)
 	sim.name = "SimRound"
 	return _with_bulk_skip(sim, GameState.season)
-
-
-## A little air above a pinned bar and a soft fade over the clip edge, so scrolled
-## content never reads as cut mid-button by the bar (phone and PC). Given the scroll
-## it sits under, the fade says only that there is more: it thins as the end comes
-## into view and is gone at the end, so it never hides the last real row (director,
-## 2026-11-07: "the bottom row is faded by the UI effect").
-func _bar_air(col: Color = UiKit.BG, sc: ScrollContainer = null) -> Control:
-	var air := Control.new()
-	air.custom_minimum_size = Vector2(0, 10)
-	air.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var fade := TextureRect.new()
-	fade.name = "BarFade"
-	var grad := Gradient.new()
-	grad.set_color(0, Color(col.r, col.g, col.b, 0.0))
-	grad.set_color(1, Color(col.r, col.g, col.b, 0.92))
-	var gt := GradientTexture2D.new()
-	gt.gradient = grad
-	gt.fill_from = Vector2(0, 0)
-	gt.fill_to = Vector2(0, 1)
-	gt.width = 4
-	gt.height = 28
-	fade.texture = gt
-	fade.stretch_mode = TextureRect.STRETCH_SCALE
-	fade.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	fade.anchor_left = 0.0
-	fade.anchor_right = 1.0
-	fade.anchor_top = 0.0
-	fade.anchor_bottom = 0.0
-	fade.offset_top = -28
-	fade.offset_bottom = 0
-	air.add_child(fade)
-	if sc != null:
-		_fade_follows(fade, sc)
-	return air
-
-
-## The fade's strength follows what is left below: full while more than its own
-## height is hidden, nothing at the scroll's end (or when nothing scrolls).
-func _fade_follows(fade: Control, sc: ScrollContainer) -> void:
-	var bar := sc.get_v_scroll_bar()
-	var follow := func() -> void:
-		if not is_instance_valid(fade) or not is_instance_valid(bar):
-			return
-		var left := bar.max_value - bar.page - bar.value
-		var span := maxf(1.0, fade.size.y if fade.size.y > 0.0 else 28.0)
-		fade.modulate.a = clampf(left / span, 0.0, 1.0)
-	bar.value_changed.connect(follow.unbind(1))
-	bar.changed.connect(follow)
-	sc.resized.connect(follow)
-	fade.resized.connect(follow)
-	follow.call()
 
 
 ## Everything else, one quiet row pinned under the page.
@@ -3063,8 +3046,7 @@ func _show_results(results: Array) -> void:
 		_show_week_ask())
 	foot.append(ok)
 	if not others.is_empty():
-		_sheet_air(box)
-	UiParts.foot(box["footer"], null, foot, wide)
+		UiParts.foot(box["footer"], null, foot, wide)
 
 
 ## Your match in the round popup: how it went, both scores on a scoreboard, what turned

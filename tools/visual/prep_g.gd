@@ -125,6 +125,16 @@ static func run(walk: SceneTree, state: String) -> void:
 			for n in p.slice(1):
 				var c := walk.scene.find_child(n, true, false) as Control
 				print("RECT %s %s" % [n, c.get_global_rect() if c != null else "none"])
+		"cutrows":
+			# The list cut on a phone: the rows wholly on screen, and where the open card stands in the list's room.
+			var room: Rect2 = walk.scene._scroll.get_global_rect()
+			var whole := 0
+			for b in walk.scene.find_children("MergerRow_*", "Button", true, false):
+				if room.encloses((b as Control).get_global_rect()):
+					whole += 1
+			var open := walk.scene.find_child("MergerCard", true, false) as Control
+			print("WALK CUTROWS %s: %d rows whole in %d..%d, card %s" % [p[1] if p.size() > 1 else "", whole, room.position.y, room.end.y,
+					"%d..%d, row %s" % [open.get_global_rect().position.y, open.get_global_rect().end.y, (open.get_parent().get_child(0) as Control).get_global_rect()] if open != null else "none"])
 		"scrolls":
 			for sc in walk.scene.find_children("*", "ScrollContainer", true, false):
 				var held := (sc as ScrollContainer).get_child(0) as Control

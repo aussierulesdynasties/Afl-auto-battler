@@ -389,9 +389,9 @@ const FIGURE_BESIDE := 460.0
 
 ## One honour: its trophy at `side` px, what it is, its winner with his guernsey and club,
 ## his `figure` over its `unit` ("": none is shown) and what is said of him (`said`), on a
-## card `room` px wide. A large trophy's words are a size up, and his name is as large as its
-## longest word has room for. A tap opens his profile; a coach (no id, his `r` gives his
-## name) has none.
+## card `room` px wide. A large trophy's words are a size up, and his name is as large as two
+## lines have room for; where even the smallest has none beside his figure, the figure goes
+## under him. A tap opens his profile; a coach (no id, his `r` gives his name) has none.
 static func _honour(host: Control, award: String, r: Dictionary, figure: String, unit: String, art: String, lead: bool,
 		side: float, said: String, room: float) -> Button:
 	var id := str(r.get("id", ""))
@@ -424,30 +424,17 @@ static func _honour(host: Control, award: String, r: Dictionary, figure: String,
 	var what := UiKit.lbl(award, int(fs[0]), UiKit.HEAD, true)
 	what.name = "Award"
 	words.add_child(what)
-	var figs: BoxContainer = null
-	var under := lead and narrow
-	var left := room - StatsSide.EDGE - 2.0 * UiKit.Space.PAD - side - gap
-	if figure != "":
-		figs = UiKit.hbox(UiKit.Space.CLOSE) if under else UiKit.vbox(0)
-		figs.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		var fig := UiKit.figure(figure, UiKit.HERO if lead and not under else UiKit.RATING)
-		fig.name = "Figure"
-		fig.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		figs.add_child(fig)
-		var u := UiKit.line(unit, UiKit.SECONDARY, UiKit.TEXT)
-		u.name = "Unit"
-		u.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		if unit.contains(" ") and not under:
-			# "intercept marks": two short lines under the number, no wider than its longest word.
-			u.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			u.custom_minimum_size.x = ceilf(_longest(unit, UiKit.SECONDARY)) + UiKit.Space.TIGHT
-		figs.add_child(u)
-		if not under:
-			left -= figs.get_combined_minimum_size().x + gap
 	var name := GameState.award_name(r) if id != "" else str(r.get("name", ""))
+	var left := room - StatsSide.EDGE - 2.0 * UiKit.Space.PAD - side - gap
+	# "intercept marks": two short lines under the number, no wider than they need.
+	var unit_w := _two_lines(unit, UiKit.SECONDARY) + UiKit.Space.TIGHT
+	var figure_w := maxf(unit_w, _figure_wide(figure, UiKit.HERO if lead else UiKit.RATING)) + gap
+	var under := figure != "" and ((lead and narrow) or _two_lines(name, UiKit.NAME) > left - figure_w)
+	if figure != "" and not under:
+		left -= figure_w
 	var size := int(fs[1])
 	for smaller in [UiKit.TITLE, UiKit.SECTION_HEAD, UiKit.NAME]:
-		if _longest(name, size) > left:
+		if _two_lines(name, size) > left:
 			size = mini(size, int(smaller))
 	words.add_child(UiKit.name_label(name, size, UiKit.TEXT, true))
 	var his := UiKit.hbox(UiKit.Space.CLOSE)
@@ -464,10 +451,32 @@ static func _honour(host: Control, award: String, r: Dictionary, figure: String,
 		var how := UiKit.lbl(said, UiKit.BODY)
 		how.name = "Said"
 		words.add_child(how)
-	if figs != null:
-		if under:
+	if figure != "":
+		var figs: BoxContainer = UiKit.hbox(UiKit.Space.CLOSE) if under else UiKit.vbox(0)
+		figs.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		var fig := UiKit.figure(figure, UiKit.HERO if lead and not under else UiKit.RATING)
+		fig.name = "Figure"
+		fig.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		figs.add_child(fig)
+		var u := UiKit.line(unit, UiKit.SECONDARY, UiKit.TEXT)
+		u.name = "Unit"
+		figs.add_child(u)
+		if not under:
+			u.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			if unit.contains(" "):
+				u.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+				u.custom_minimum_size.x = unit_w
+			b.row.add_child(figs)
+		elif float(fs[3]) + StatsSide.wide(side_name.text, int(fs[2])) + _figure_wide(figure, UiKit.RATING) \
+				+ StatsSide.wide(unit, UiKit.SECONDARY) + 3.0 * UiKit.Space.CLOSE <= left:
 			side_name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		(his if under else b.row).add_child(figs)
+			his.add_child(figs)
+		else:
+			# No room on his club's line either: the figure has the next.
+			u.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			u.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			u.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			words.add_child(figs)
 	for c in b.find_children("*", "Control", true, false):
 		c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	if id == "":
@@ -478,12 +487,18 @@ static func _honour(host: Control, award: String, r: Dictionary, figure: String,
 	return b
 
 
-## The width of a name's longest word at a type size: under it the name cannot be shown whole.
-static func _longest(name: String, fs: int) -> float:
-	var most := 0.0
-	for word in name.split(" ", false):
-		most = maxf(most, StatsSide.wide(word, fs))
-	return most
+## The least width that sets `text` whole on no more than two lines at a type size.
+static func _two_lines(text: String, fs: int) -> float:
+	var all := text.split(" ", false)
+	var least := StatsSide.wide(text, fs)
+	for i in range(1, all.size()):
+		least = minf(least, maxf(StatsSide.wide(" ".join(all.slice(0, i)), fs), StatsSide.wide(" ".join(all.slice(i)), fs)))
+	return ceilf(least)
+
+
+## A figure's width in the painted cut.
+static func _figure_wide(figure: String, fs: int) -> float:
+	return UiKit.DISPLAY.get_string_size(figure, HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.px(fs)).x
 
 
 # ---------------------------------------------------------------------------

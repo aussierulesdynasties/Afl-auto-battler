@@ -335,6 +335,16 @@ static func text(t: SceneTree, under: Node = null, hidden := false) -> Control:
 	return S.find(t, "Text", under, hidden)
 
 
+## What a stake says: its words, then how likely it is or when it holds (UiParts.stake).
+static func stake_words(t: SceneTree, stake: Node) -> String:
+	var said := PackedStringArray()
+	for part in ["Words", "When"]:
+		var l := S.find(t, part, stake, true) as Label
+		if l != null:
+			said.append(l.text)
+	return ", ".join(said)
+
+
 ## The week card's heading, which counts the jobs left ("This week  ·  2 to do").
 static func jobs_left(t: SceneTree, under: Node = null, hidden := false) -> Control:
 	return S.find(t, "WeekJobsHead", under, hidden)
@@ -562,9 +572,19 @@ static func results_continue(t: SceneTree, under: Node = null, hidden := false) 
 	return S.find(t, "ResultsContinue", under, hidden)
 
 
-## The fade above Continue, so no row is sliced by the button.
-static func bar_fade(t: SceneTree, under: Node = null, hidden := false) -> Control:
-	return S.find(t, "BarFade", under, hidden)
+## The page or sheet that `what` stands on: the scroll nearest above it.
+static func page_of(what: Node) -> ScrollContainer:
+	var n := what
+	while n != null and not n is ScrollContainer:
+		n = n.get_parent()
+	return n as ScrollContainer
+
+
+## How strongly the soft edge shows at the foot of the page `what` stands on, 0 to 1 (0 = all of
+## it is in view, or its end is). Without a page, -1.
+static func soft_foot(what: Node) -> float:
+	var page := page_of(what)
+	return -1.0 if page == null else float(load("res://scripts/ui/UiKit.gd").soft_foot(page))
 
 
 ## One game on the list, `i` from 0; -1 = the first.

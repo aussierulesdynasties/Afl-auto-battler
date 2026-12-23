@@ -1112,16 +1112,22 @@ func _pc_group() -> Control:
 	cols.name = "BulkColumns"
 	cols.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	v.add_child(cols)
-	var men: Array = []
-	for id in _bulk_selected:
-		var p := GameState.list_player(str(id))
-		if not p.is_empty():
-			men.append(p)
+	var men := _picked_men()
 	_detail_scroll = UiKit.scroll(_group_choices(men))
 	_detail_scroll.name = "FocusScroll"
 	cols.add_child(_detail_scroll)
 	cols.add_child(_group_men(men))
 	return panel
+
+
+## The players picked for the group, in the order they were picked.
+func _picked_men() -> Array:
+	var men: Array = []
+	for id in _bulk_selected:
+		var p := GameState.list_player(str(id))
+		if not p.is_empty():
+			men.append(p)
+	return men
 
 
 ## What all of `men` can train as, each with what it does; the one they are all on is marked.
@@ -1141,7 +1147,7 @@ func _group_choices(men: Array) -> Control:
 	for raw in _bulk_plans():
 		var key := str(raw)
 		if key.begins_with(GameState.LEARN_PREFIX):
-			learn.append([key, _group_button_word(key)])
+			learn.append([key, "Learn " + str(GameState.LEARN_JOBS[key.trim_prefix(GameState.LEARN_PREFIX)]["word"])])
 			continue
 		var b := UiParts.RowButton.new()
 		b.name = "GroupPlan_" + key
@@ -1164,8 +1170,9 @@ func _group_choices(men: Array) -> Control:
 	if men.size() > free:
 		v.add_child(UiKit.lbl("Only the first %s: a club trains %d new positions at a time." % [
 				"one starts" if free == 1 else "%d start" % free, GameState.PROJECT_MAX], UiKit.SECONDARY, UiKit.TEXT, true))
-	var grid := UiKit.choice_grid("GroupPlan", learn, "", 2, _apply_bulk_plan, _keys_of(learn))
-	_pc_choices(grid)
+	var grid := UiKit.choice_grid("GroupPlan", learn, "", 1 if UiParts.one_column() else 2, _apply_bulk_plan, _keys_of(learn))
+	if _wide:
+		_pc_choices(grid)
 	v.add_child(grid)
 	return v
 
@@ -1224,47 +1231,81 @@ func _bulk_notice() -> Label:
 	return note
 
 
-## Grid: the group bar on one row. The count, one button per plan he
-## can all take, Clear; it wraps only if the plans do not fit across.
+## The group's bar: how many are picked and who, Clear, and the button that opens what they
+## can all train as (_open_group). What the last choice did stands under them.
 func _bulk_bar() -> Control:
 	var panel := UiKit.panel(UiKit.SURFACE, UiKit.Space.CLOSE)
 	panel.name = "BulkTraining"
+	panel.custom_minimum_size.y = BAR_SLOT
 	var v := UiKit.vbox(UiKit.Space.TIGHT)
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
 	panel.add_child(v)
-	panel.custom_minimum_size.y = BAR_SLOT
-	var flow := HFlowContainer.new()
-	flow.name = "BulkRow"
-	flow.add_theme_constant_override("h_separation", UiKit.Space.TIGHT)
-	flow.add_theme_constant_override("v_separation", UiKit.Space.TIGHT)
-	v.add_child(flow)
-	var count := _bulk_selected.size()
-	var head := UiKit.line("%d picked" % count, UiKit.BODY, UiKit.TEXT, true)
-	head.custom_minimum_size = Vector2(0, GRID_TOUCH)
-	head.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	flow.add_child(head)
-	for key in _bulk_plans():
-		var b := UiKit.btn(_group_button_word(str(key)), UiKit.SECONDARY)
-		b.name = "GroupPlan_%s" % str(key)
-		b.custom_minimum_size.y = GRID_TOUCH
-		b.pressed.connect(_apply_bulk_plan.bind(str(key)))
-		flow.add_child(b)
-	flow.add_child(_clear_bulk(GRID_TOUCH))
+	var row := UiKit.hbox(UiKit.GAP)
+	row.name = "BulkBar"
+	v.add_child(row)
+	var said := UiKit.vbox(0)
+	said.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	said.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_child(said)
+	var names := PackedStringArray()
+	for p: Dictionary in _picked_men():
+		names.append(UiKit.name_forms(GameDB.player_display_name(p))[-1])
+	var count := UiKit.line("%d picked" % _bulk_selected.size(), UiKit.BODY, UiKit.TEXT, true)
+	count.name = "BulkCount"
+	said.add_child(count)
+	# As many of their names as fit, then how many more.
+	var ways := PackedStringArray([", ".join(names)])
+	for n in range(names.size() - 1, 0, -1):
+		ways.append("%s, %d more" % [", ".join(names.slice(0, n)), names.size() - n])
+	ways.append("")
+	var who := UiKit.fit_line(ways, UiKit.SECONDARY, UiKit.MUTED)
+	who.name = "BulkNames"
+	said.add_child(who)
+	row.add_child(_clear_bulk(GRID_TOUCH))
+	var open := UiKit.btn("Set training", UiKit.BODY, true)
+	open.name = "BulkOpen"
+	open.custom_minimum_size.y = GRID_TOUCH
+	open.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	open.pressed.connect(_open_group)
+	row.add_child(open)
 	if _notice != "":
 		v.add_child(_bulk_notice())
 	return panel
 
 
-## What a group button says: "By position" as it is; a role plan as the job
-## it is, "Train as ruck", so it cannot be read as "set them to Ruck"; a new position
-## as his own page says it, "Learn key forward".
-func _group_button_word(key: String) -> String:
-	var label := GameState.train_plan_label(key)
-	if key == "position":
-		return label
-	if key.begins_with(GameState.LEARN_PREFIX):
-		return "Learn " + str(GameState.LEARN_JOBS[key.trim_prefix(GameState.LEARN_PREFIX)]["word"])
-	return "Train as %s" % label.to_lower()
+## How wide the group's sheet is: on a phone, and on a PC with everyone picked beside the choices.
+const GROUP_W := [560.0, 880.0]
+
+
+## What the picked players can all train as, on a sheet over the list. A choice sets it for
+## every one of them and closes the sheet.
+func _open_group() -> void:
+	_notice = ""
+	var box := UiKit.modal_box(self, GROUP_W[1 if _wide else 0], 0.0)
+	_overlay = box["overlay"]
+	_overlay.name = "GroupSheet"
+	UiKit.close_on_outside_tap(box)
+	var v: VBoxContainer = box["body"]
+	var men := _picked_men()
+	v.add_child(UiKit.sheet_title("Training for %d %s" % [men.size(), "player" if men.size() == 1 else "players"]))
+	if _wide:
+		var cols := UiKit.hbox(UiKit.Space.GUTTER)
+		v.add_child(cols)
+		cols.add_child(_group_choices(men))
+		cols.add_child(_group_men(men))
+	else:
+		v.add_child(_group_choices(men))
+	var shut := UiKit.btn("Close", UiKit.NAME)
+	shut.name = "GroupClose"
+	shut.pressed.connect(_shut_group)
+	UiParts.foot(box["footer"], null, [shut], _wide)
+
+
+## Closes the group's sheet, if it is open.
+func _shut_group() -> void:
+	if is_instance_valid(_overlay) and _overlay.name == &"GroupSheet":
+		_overlay.queue_free()
+		_overlay = null
 
 
 ## The plans every player in the group can take.
@@ -1302,6 +1343,7 @@ func _apply_bulk_plan(key: String) -> void:
 	_notice = "%s set for %d %s." % [label, changed, "player" if changed == 1 else "players"]
 	if spent > 0:
 		_notice += " Banked development went straight into it."
+	_shut_group()
 	if is_inside_tree():
 		_build()
 
@@ -1607,8 +1649,8 @@ func _wash_head(panel: Control) -> void:
 	panel.draw.connect(func() -> void:
 		var w := panel.size.x
 		var h := minf(panel.size.y * 0.6, 150.0)
-		var top := Color(lead, float(UiKit.TINT_SHARE["story"]))
-		var none := Color(lead, 0.0)
+		var top := UiKit.tinted("story", lead)
+		var none := Color(top, 0.0)
 		panel.draw_polygon(PackedVector2Array([Vector2(0, 0), Vector2(w, 0), Vector2(w, h), Vector2(0, h)]),
 				PackedColorArray([top, top, none, none])))
 

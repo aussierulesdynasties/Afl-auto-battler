@@ -167,7 +167,11 @@ static func markup(text: String, index: Dictionary, clubs := true, as_club := fa
 		# player's name: his club's ink (player_ink), or with `as_club` exactly his
 		# club's name colour.
 		var col := ClubLink.colour(str(s[2])) if id.begins_with(ClubLink.SCHEME) or as_club else player_ink(str(s[2]))
-		var ink := _escape(shown).replace(" ", NBSP)
+		# A name never splits over two lines, except a club's of three words (Greater Western
+		# Sydney), which is wider than a narrow column and would break inside a word.
+		var ink := _escape(shown)
+		if shown.count(" ") < 2 or not id.begins_with(ClubLink.SCHEME):
+			ink = ink.replace(" ", NBSP)
 		if not flat:
 			ink = "[color=#%s]%s[/color]" % [col.to_html(false), ink]
 		out += NameLink.url(ink, id) if id != "" else ink
@@ -347,6 +351,7 @@ static func rich(fs := UiKit.BODY, color := UiKit.AUTO_COLOUR, bold := false, wr
 	UiKit.set_font_size(r, fs, "normal_font_size", scaled)
 	UiKit.set_font_size(r, fs, "bold_font_size", scaled)
 	r.add_theme_color_override("default_color", color)
+	r.add_theme_constant_override("line_separation", UiKit.LINE_AIR)
 	return r
 
 
@@ -382,6 +387,7 @@ static func dress_button(b: Button, index: Dictionary) -> void:
 	var fs := b.get_theme_font_size("font_size")
 	var r := rich(fs, b.get_theme_color("font_color"), false, b.autowrap_mode != TextServer.AUTOWRAP_OFF, true)
 	r.add_theme_font_override("normal_font", b.get_theme_font("font"))
+	r.add_theme_constant_override("line_separation", b.get_theme_constant("line_spacing"))
 	r.text = bb
 	r.set_meta("plain", b.text)
 	# Set as the button sets its own words (centred, as a plain answer is).

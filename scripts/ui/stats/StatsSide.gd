@@ -51,7 +51,7 @@ static func row_surfaces(code: String) -> Array:
 		out.append(b)
 		out.append(b.lerp(UiKit.TEXT, 0.06))
 		if code == GameState.my_club:
-			out.append(b.lerp(UiKit.club_ink(code), MINE))
+			out.append(b.blend(UiKit.row_wash(UiKit.club_ink(code), MINE)))
 	return out
 
 
@@ -79,7 +79,7 @@ static func row_style(club: String, band := false, mine := false) -> StyleBoxFla
 	flat.border_width_left = EDGE
 	flat.border_color = UiKit.club_ink(club)
 	if mine:
-		flat.bg_color = Color(UiKit.club_ink(club), MINE)
+		flat.bg_color = UiKit.row_wash(UiKit.club_ink(club), MINE)
 	return flat
 
 
@@ -100,7 +100,7 @@ static func dress(b: Button, club: String, band := false, mine := false) -> void
 static func wash(b: Button, club: String) -> void:
 	for s in [["normal", 0.0], ["hover", 0.05], ["pressed", 0.12], ["hover_pressed", 0.12]]:
 		var sb := (b.get_theme_stylebox(str(s[0])) as StyleBoxFlat).duplicate() as StyleBoxFlat
-		sb.bg_color = Color(UiKit.club_ink(club), MINE).blend(Color(UiKit.TEXT, float(s[1])))
+		sb.bg_color = UiKit.row_wash(UiKit.club_ink(club), MINE).blend(Color(UiKit.TEXT, float(s[1])))
 		b.add_theme_stylebox_override(str(s[0]), sb)
 
 
@@ -296,11 +296,33 @@ static func page_head(stand: Control, tabs: Control, room: float, gutter: float)
 	head.add_child(stand)
 	head.add_child(tabs)
 	seat.add_child(head)
-	if head.get_combined_minimum_size().x > room:
-		head.vertical = true
-		head.add_theme_constant_override("separation", UiKit.GAP)
 	head.custom_minimum_size.x = room
+	measured(head, func() -> void:
+		var need := stand.get_combined_minimum_size().x + tabs.get_combined_minimum_size().x + UiKit.Space.SPREAD
+		if need > room:
+			head.vertical = true
+			head.add_theme_constant_override("separation", UiKit.GAP))
 	return seat
+
+
+## Runs `fn` once `part` has joined the page, where its type has its true size: before that
+## a control measures its words at the default one. A part joins as it is added, so this
+## runs before anything is drawn.
+static func measured(part: Control, fn: Callable) -> void:
+	if part.is_node_ready():
+		fn.call()
+	else:
+		part.ready.connect(fn, CONNECT_ONE_SHOT)
+
+
+## The width of a row of tabs (UiKit.segmented) before it joins the page: its words and
+## their padding.
+static func tabs_wide(tabs: BoxContainer) -> float:
+	var w := float(tabs.get_theme_constant("separation") * maxi(0, tabs.get_child_count() - 1))
+	for t in tabs.get_children():
+		var sb := (t as Button).get_theme_stylebox("normal")
+		w += wide((t as Button).text, UiKit.BODY) + sb.content_margin_left + sb.content_margin_right
+	return w
 
 
 ## A row of tabs that has to share `room` px (a phone): when their words and the kit's

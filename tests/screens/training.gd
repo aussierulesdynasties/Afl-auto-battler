@@ -130,10 +130,21 @@ static func ticks(t: SceneTree, under: Node = null, hidden := false) -> Array:
 	return _all(t, "Ticked", under, "Control", hidden)
 
 
-# --- group plans (the bulk row) --------------------------------------------------------
+# --- group plans (the group's bar, and the sheet or the PC page it opens) ---------------
 
+## What the picked players can all train as: on the sheet the bar opens, or the PC's page.
 static func bulk_row(t: SceneTree, under: Node = null, hidden := false) -> Control:
 	return S.find(t, "BulkRow", under, hidden)
+
+
+## The bar under the list: how many are picked, Clear and Set training.
+static func bulk_bar(t: SceneTree, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "BulkBar", under, hidden)
+
+
+## The bar's Set training button, which opens the sheet.
+static func bulk_open_button(t: SceneTree, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "BulkOpen", under, hidden)
 
 
 static func group_plan(t: SceneTree, key: String, under: Node = null) -> Control:
@@ -398,8 +409,11 @@ static func choose_learn(t: SceneTree, key: String, under: Node = null) -> Strin
 	return await S.tap(t, "PlayerLearn_" + key, under)
 
 
-## A plan for every ticked player, and Clear.
+## A plan for every ticked player (its sheet opened first where the choices are not on the
+## page), and Clear.
 static func set_group_plan(t: SceneTree, key: String, under: Node = null) -> String:
+	if bulk_row(t, under) == null and bulk_open_button(t, under) != null:
+		await S.tap(t, "BulkOpen", under)
 	return await S.tap(t, "GroupPlan_" + key, under)
 
 
