@@ -128,14 +128,22 @@ static func _columns(left: Array, right: Array, gap: int) -> HBoxContainer:
 ## The sheet's title and its tabs, which stay while a page is read: one over the other on a phone,
 ## in one line on a wide window. Opens the first page.
 static func _top(pages: Array, page: ScrollContainer, wide: bool) -> BoxContainer:
+	var tabs: Array = []
 	var turn := func(key: String) -> void:
 		for p in pages:
 			(p[2] as Control).visible = str(p[0]) == key
 		page.scroll_vertical = 0
+		if not wide:
+			# Six tabs share a phone's width: less air beside their words, which each turn paints anew.
+			for b in tabs:
+				var face := (b as Button).get_theme_stylebox("normal") as StyleBoxFlat
+				face.content_margin_left = UiKit.Space.TIGHT
+				face.content_margin_right = UiKit.Space.TIGHT
 	var row := UiKit.segmented("SettingsPart", pages.map(func(p): return [p[0], p[1]]), str(pages[0][0]), turn)
+	tabs.append_array(row.get_children())
 	turn.call(str(pages[0][0]))
 	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	for b in row.get_children():
+	for b in tabs:
 		(b as Control).size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		if not wide:
 			UiKit.set_font_size(b, UiKit.SECONDARY)
@@ -296,9 +304,9 @@ static func _pair(a: Button, b: Button) -> HFlowContainer:
 	return row
 
 
-## What a setting does, in the small print under it.
+## What a setting does, under it: what you pick by, so in the page's own ink.
 static func _note(words: String) -> Label:
-	return UiKit.lbl(words, UiKit.SECONDARY, UiKit.MUTED)
+	return UiKit.lbl(words, UiKit.SECONDARY)
 
 
 ## Help: whether the first-visit notes open, a way to report a problem, and the version.
@@ -517,7 +525,7 @@ const BACKUP_INFO := "Back up writes your career to a file you keep. Use it to m
 ## Backups and earlier saves (row 57): write the career to a file the coach keeps, load one back,
 ## or go back to one of the last few saves. Loading or restoring keeps the career it replaces as an
 ## earlier save, so each can be undone from the same list. The backup, then the earlier saves when
-## there are any, and only then what is said of their list.
+## there are any, what becomes of the career replaced said over them.
 static func _saves(overlay: Control, host: Control) -> Array:
 	var box := UiKit.vbox(UiKit.GAP)
 	box.name = "SettingsSaves"
@@ -552,16 +560,16 @@ static func _saves(overlay: Control, host: Control) -> Array:
 			_open_saved(overlay, say)))
 	box.add_child(_pair(backup_btn, import_btn))
 	box.add_child(status)
-	# In two short paragraphs: what a backup is for, then what becomes of the career replaced.
+	# What a backup is for stands under its keys; what becomes of the career replaced, over the list it goes to.
 	var then := BACKUP_INFO.find("Loading")
 	box.add_child(_note(BACKUP_INFO.left(then).strip_edges()))
 	var earlier := GameState.saved_career_history()
 	if earlier.is_empty():
 		return [box]
-	box.add_child(_note(BACKUP_INFO.substr(then)))
 	var list := UiKit.vbox(UiKit.Space.CLOSE)
 	list.name = "EarlierSaves"
 	list.add_child(UiKit.section("Earlier saves"))
+	list.add_child(_note(BACKUP_INFO.substr(then)))
 	for meta in earlier:
 		var slot := int(meta["slot"])
 		list.add_child(_earlier_save(meta, locked, func():

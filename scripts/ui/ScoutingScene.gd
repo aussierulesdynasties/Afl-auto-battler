@@ -6,7 +6,8 @@ extends Control
 ## where it stood when he went on faint behind it, so a look says how far it has closed in.
 ## Facts only: no order of preference beyond the recruiters' own ranking. A phone scrolls one
 ## page (two side by side when it lies flat); a PC has the list's eight places beside the
-## class as a table whose pages turn.
+## class as a table whose pages turn, or one of the two at a time where larger text leaves a
+## small one no room for both.
 
 ## The pieces the draft room's screens share.
 const Parts := preload("res://scripts/ui/DraftParts.gd")
@@ -24,7 +25,9 @@ const PLACE_GAP := UiKit.Space.TIGHT
 ## A place this tall has room for a third line.
 const PLACE_TALL := 62
 ## The least a place is tall: two lines.
-const PLACE_LEAST := 44
+const PLACE_LEAST := 40
+## A row of the class on a wide PC (px), its button as tall as a small one's whole row.
+const ROW_TALL := 35.0
 ## The table's columns: his rank, his positions, his age, a rating, the button.
 const RANK_W := 34
 const TAG_W := 62
@@ -57,6 +60,12 @@ var _room: Control
 var _pager: HBoxContainer
 ## The class table's page.
 var _page := 0
+## How wide the class's ranks are, the widest of them (_build).
+var _rank_wide := 0.0
+## Where a PC shows one part at a time (_one_part): the part up ("list" or "class"), and how
+## many of the list's places are taken, in the title bar.
+var _part := "list"
+var _count: HBoxContainer
 
 
 ## Builds the screen over the club's backdrop and rebuilds it when the window takes another
@@ -97,6 +106,23 @@ func _on_pc() -> bool:
 	return _built == "pc" or _built == "small"
 
 
+## Whether a PC's page shows the list and the class one at a time: a small one with its text
+## set larger, where side by side neither has room for a man's name.
+func _one_part() -> bool:
+	return _built == "small" and UiKit.text_scale > 1.0
+
+
+## Whether a phone's cards have little width for their words: the largest text, upright or with
+## the two parts side by side. His rank goes with his age, and his plates one over the other.
+func _tight() -> bool:
+	return UiParts.one_column() or (_built == "wide" and UiKit.text_scale > 1.2)
+
+
+## How tall a row of the class is on a PC.
+func _row_h() -> float:
+	return maxf(ROW_TALL if _built == "pc" else Parts.ROW, Parts.row_h())
+
+
 ## Fills the page with the scouting list and the next draft class (or a line saying that class
 ## is not out yet), keeping scroll places.
 func _build() -> void:
@@ -111,7 +137,10 @@ func _build() -> void:
 		_margin.add_theme_constant_override("margin_left", int(side))
 		_margin.add_theme_constant_override("margin_right", int(side))
 	_class = ScoutingList.pool(GameState).duplicate()
-	var bar := UiKit.top_bar("Scouting list", true, _intro() if _on_pc() and not _class.is_empty() else null)
+	var right: Control = null
+	if _on_pc() and not _class.is_empty() and _one_part():
+		right = _part_switch()
+	var bar := UiKit.top_bar("Scouting list", true, right)
 	_root.add_child(bar)
 	if _on_pc():
 		Parts.title_left(bar)
@@ -122,6 +151,7 @@ func _build() -> void:
 	_fit = DraftFit.marks(_class, GameState.coach_arch.get("held", {}), GameState.my_club,
 			GameState.prospect_read_seed(), GameState.recruiting_uncertainty_mult())
 	_class.sort_custom(func(a, b): return _rank(a) < _rank(b))
+	_rank_wide = _widest_rank()
 	_mine = UiKit.vbox(UiKit.GAP)
 	_mine.name = "ScoutListed"
 	_rest = UiKit.vbox(UiKit.GAP)
@@ -136,12 +166,14 @@ func _build() -> void:
 			panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
 			panel.add_child(part)
 			body.add_child(panel)
-			if part == _mine:
+			if part == _mine and not _one_part():
 				panel.custom_minimum_size.x = LIST_SMALL_W if _built == "small" else LIST_W
 			else:
 				panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		_fill_mine()
 		_class_table()
+		if _one_part():
+			_show_part()
 		return
 	if _built == "wide":
 		_root.add_child(body)
@@ -160,6 +192,36 @@ func _build() -> void:
 	UiKit.restore_places(_root, places)
 
 
+## Where a PC shows one part at a time: how many places are taken, and the two parts to turn
+## between.
+func _part_switch() -> HBoxContainer:
+	var h := UiKit.hbox(UiKit.Space.GUTTER)
+	_count = UiKit.hbox(UiKit.GAP)
+	_count.name = "ScoutCount"
+	h.add_child(_count)
+	h.add_child(UiKit.segmented("ScoutPart", [["list", "On your list"], ["class", "The class"]], _part,
+			func(key: String) -> void:
+		_part = key
+		_show_part()))
+	return h
+
+
+## Shows the part that is up and puts the other away.
+func _show_part() -> void:
+	(_mine.get_parent() as Control).visible = _part == "list"
+	(_rest.get_parent() as Control).visible = _part == "class"
+
+
+## How wide the ranks' column is: its usual width, or the widest rank's, so every name starts on
+## one line.
+func _widest_rank() -> float:
+	var w := float(UiKit.px(RANK_W))
+	var fs := UiKit.px(UiKit.SECONDARY if _on_pc() else UiKit.BODY)
+	for p in _class:
+		w = maxf(w, ceilf(UiKit.BOLD.get_string_size(PreSeason.ordinal(_rank(p)), HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x))
+	return w
+
+
 ## `what` in a scroll of its own that fills the room it is given; the last one made is where
 ## the class is.
 func _scrolling(what: Control) -> ScrollContainer:
@@ -174,10 +236,6 @@ func _intro() -> Label:
 	var l := UiKit.lbl("Your scouts watch every player on this list each week, so their read of him narrows faster. Room for %d."
 			% ScoutingList.LIMIT, UiKit.SECONDARY, UiKit.TEXT)
 	l.name = "ScoutIntro"
-	if _on_pc():
-		l.custom_minimum_size.x = minf(610.0, UiKit.view_width(self) * 0.62)
-		l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	return l
 
 
@@ -222,11 +280,19 @@ func _fill_mine() -> void:
 			_low = minf(_low, float((read.get("overall", [100, 100]) as Array)[0]))
 	_low = maxf(0.0, floorf(_low / 10.0) * 10.0 - 5.0)
 	var full := listed.size() >= ScoutingList.LIMIT
-	var head := UiKit.section_row("On your list", "%d of %d%s" % [listed.size(), ScoutingList.LIMIT,
-			", list full" if full and _on_pc() else ""], "%d of %d" % [listed.size(), ScoutingList.LIMIT])
-	(head.get_child(head.get_child_count() - 1) as Container).add_child(_places(listed.size()))
-	_mine.add_child(head)
+	var taken := "%d of %d" % [listed.size(), ScoutingList.LIMIT]
+	var told := taken + (", list full" if full and _on_pc() else "")
+	if _one_part():
+		UiKit.clear(_count)
+		_count.add_child(UiKit.line(told, UiKit.SECONDARY, UiKit.TEXT))
+		_count.add_child(_places(listed.size()))
+	else:
+		var head := UiKit.section_row("On your list", told, taken)
+		(head.get_child(head.get_child_count() - 1) as Container).add_child(_places(listed.size()))
+		_mine.add_child(head)
 	if _on_pc():
+		if not _one_part():
+			_mine.add_child(_intro())
 		_list_places(listed)
 		return
 	_mine.add_child(_intro())
@@ -379,13 +445,14 @@ func _moved(id: String, entry: Dictionary) -> String:
 ## takes him off, and his fit marks.
 func _listed_card(p: Dictionary, entry: Dictionary) -> PanelContainer:
 	var id := str(p["id"])
-	var card := _card(p, "ScoutRow_" + id, UiKit.GAP)
+	# With no rank before them the class's names stand at their card's edge: so do these.
+	var card := _card(p, "ScoutRow_" + id, UiKit.Space.CLOSE if _tight() else UiKit.GAP)
 	var v := UiKit.vbox(UiKit.Space.CLOSE)
 	card.add_child(v)
 	var top := UiKit.hbox(UiKit.GAP)
 	v.add_child(top)
 	top.add_child(_who(p, PackedStringArray([_age(p), "Ranked " + PreSeason.ordinal(_rank(p))])))
-	top.add_child(Parts.read_plates(_range(id, "overall"), _range(id, "potential"), UiParts.one_column()))
+	top.add_child(Parts.read_plates(_range(id, "overall"), _range(id, "potential"), _tight()))
 	v.add_child(_drawn(id, entry))
 	var foot := UiKit.hbox(UiKit.GAP)
 	v.add_child(foot)
@@ -412,20 +479,21 @@ func _drawn(id: String, entry: Dictionary) -> Reads:
 ## button that puts him on the list, and his fit marks.
 func _class_card(p: Dictionary) -> PanelContainer:
 	var id := str(p["id"])
+	var tight := _tight()
 	var card := _card(p, "ClassRow_" + id, UiKit.Space.CLOSE)
 	var v := UiKit.vbox(UiKit.Space.TIGHT)
 	card.add_child(v)
 	var h := UiKit.hbox(UiKit.Space.CLOSE)
 	v.add_child(h)
 	var rank := PreSeason.ordinal(_rank(p))
-	if not UiParts.one_column():
+	if not tight:
 		var no := UiKit.line(rank, UiKit.BODY, UiKit.TEXT, true)
 		no.name = "Rank"
-		no.custom_minimum_size.x = UiKit.px(RANK_W)
+		no.custom_minimum_size.x = _rank_wide
 		no.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		h.add_child(no)
-	h.add_child(_who(p, PackedStringArray([rank, _age(p)] if UiParts.one_column() else [_age(p)]), false))
-	h.add_child(Parts.read_plates(_range(id, "overall"), _range(id, "potential"), UiParts.one_column()))
+	h.add_child(_who(p, PackedStringArray([rank, _age(p)] if tight else [_age(p)]), false))
+	h.add_child(Parts.read_plates(_range(id, "overall"), _range(id, "potential"), tight))
 	var b := _act(id, true)
 	b.custom_minimum_size.x = 52
 	h.add_child(b)
@@ -433,9 +501,9 @@ func _class_card(p: Dictionary) -> PanelContainer:
 	# The player he plays like has the card's whole width, under his name.
 	if PlaysLike.line(p) != "":
 		var in_line := UiKit.hbox(UiKit.Space.CLOSE)
-		if not UiParts.one_column():
+		if not tight:
 			var lead := Control.new()
-			lead.custom_minimum_size.x = UiKit.px(RANK_W)
+			lead.custom_minimum_size.x = _rank_wide
 			in_line.add_child(lead)
 		in_line.add_child(_like(p))
 		v.add_child(in_line)
@@ -448,8 +516,10 @@ func _class_card(p: Dictionary) -> PanelContainer:
 # as a table whose pages turn. Nothing scrolls.
 # ---------------------------------------------------------------------------
 ## The list's places on a PC: everyone on it, then the ones still free. Where the window has no
-## room for all eight they turn pages, and the free ones are left out.
+## room for all eight they turn pages, and the free ones are left out; shown by itself, the
+## list has its use at its foot and turns its pages there.
 func _list_places(listed: Array) -> void:
+	var one := _one_part()
 	var rows := PagedRows.new()
 	rows.name = "ListRows"
 	rows.gap = PLACE_GAP
@@ -457,23 +527,24 @@ func _list_places(listed: Array) -> void:
 	_mine.add_child(rows)
 	var pager := UiKit.hbox(UiKit.GAP)
 	pager.name = "ListPager"
-	pager.visible = false
+	pager.visible = one
 	_mine.add_child(pager)
 	var back := Parts.turn("Previous", "ListPrev")
 	back.pressed.connect(rows.prev_page)
 	var more := Parts.turn("Next", "ListNext")
 	more.pressed.connect(rows.next_page)
-	var push := Control.new()
+	var push: Control = _intro() if one else Control.new()
 	push.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	push.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	for c in [push, back, more]:
 		pager.add_child(c)
 	rows.paged.connect(func():
 		back.visible = rows.can_prev()
 		more.visible = rows.can_next()
-		pager.visible = back.visible or more.visible)
+		pager.visible = one or back.visible or more.visible)
 	var fill := func() -> void:
 		var tall := floorf((rows.size.y - PLACE_GAP * (ScoutingList.LIMIT - 1)) / ScoutingList.LIMIT)
-		if pager.visible or tall == float(rows.get_meta("tall", -1.0)) or rows.size.y <= 0.0:
+		if (pager.visible and not one) or tall == float(rows.get_meta("tall", -1.0)) or rows.size.y <= 0.0:
 			return
 		rows.set_meta("tall", tall)
 		for c in rows.get_children():
@@ -510,22 +581,32 @@ func _free_place(says: Label) -> PanelContainer:
 
 
 ## A listed prospect on a PC: who he is, his read in figures either side of its line, how far
-## it has moved, and the button that takes him off. With no room for a `third` line, who he
-## plays like and what suits your coach are in the row's tip.
+## it has moved, and the button that takes him off. Who he plays like is a `third` line under
+## him, or a column of its own where the list has the whole page; with room for neither it is in
+## the row's tip, as what suits your coach is.
 func _listed_line(p: Dictionary, entry: Dictionary, third: bool) -> PanelContainer:
 	var id := str(p["id"])
+	var one := _one_part()
+	var usual := _built == "pc" and UiKit.text_scale <= 1.0
 	var card := _card(p, "ScoutRow_" + id, UiKit.Space.TIGHT)
 	card.tooltip_text = _tip(p, entry)
-	var h := UiKit.hbox(UiKit.Space.PAD)
+	var h := UiKit.hbox(UiKit.Space.PAD if usual or one else UiKit.GAP)
 	card.add_child(h)
 	var rank := PreSeason.ordinal(_rank(p))
-	var who := _who(p, PackedStringArray([_age(p), "Ranked " + rank] if _built == "pc" else [rank, _age(p)]), third, UiKit.BODY)
+	var facts := PackedStringArray([_age(p), "Ranked " + rank] if usual or one else [rank, _age(p)])
+	var who := _who(p, facts, third and not one, UiKit.BODY)
 	h.add_child(who)
 	var suits := _suits(id)
 	if suits != null:
 		who.get_child(0).add_child(suits)
+	if one and PlaysLike.line(p) != "":
+		var like := _like(p)
+		like.size_flags_stretch_ratio = 0.8
+		like.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		h.add_child(like)
 	var read := UiKit.vbox(UiKit.Space.HAIR)
-	read.custom_minimum_size.x = UiKit.px(228 if _built == "pc" else 214)
+	# Narrower as the text grows on a wide PC, for his second line to keep all it says.
+	read.custom_minimum_size.x = UiKit.px(228 if usual or one else (200 if _built == "pc" else 214))
 	read.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	h.add_child(read)
 	var line := UiKit.hbox(UiKit.Space.CLOSE)
@@ -572,7 +653,8 @@ func _suits(id: String) -> Label:
 ## The class on a PC: its heading, the table's captions, and the room its rows fill over the
 ## line that turns the pages.
 func _class_table() -> void:
-	_rest.add_child(UiKit.section_row("The class", "by your recruiters' ranking"))
+	if not _one_part():
+		_rest.add_child(UiKit.section_row("The class", "by your recruiters' ranking"))
 	var table := UiKit.vbox(UiKit.Space.HAIR)
 	table.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_rest.add_child(table)
@@ -580,12 +662,12 @@ func _class_table() -> void:
 	caps.name = "ClassCaptions"
 	table.add_child(caps)
 	var lead := Control.new()
-	lead.custom_minimum_size.x = UiKit.px(RANK_W) + UiKit.px(TAG_W) + UiKit.GAP
+	lead.custom_minimum_size.x = _rank_wide + UiKit.px(TAG_W) + UiKit.GAP
 	caps.add_child(lead)
 	var over_name := Control.new()
 	over_name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	caps.add_child(over_name)
-	if _built == "pc":
+	if _whole_table():
 		caps.add_child(Parts.cell("Age", UiKit.FINE, UiKit.MUTED, false, AGE_W, true))
 		var like := UiKit.line("Plays like", UiKit.FINE, UiKit.MUTED)
 		like.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -610,6 +692,11 @@ func _class_table() -> void:
 	_fill_table()
 
 
+## Whether the table has columns for a man's age and the player he plays like.
+func _whole_table() -> bool:
+	return _built == "pc" or _one_part()
+
+
 ## The table's page: as many of the class as the room holds, and the line under them.
 func _fill_table() -> void:
 	if not is_instance_valid(_room) or _room.size.y <= 0.0:
@@ -619,13 +706,14 @@ func _fill_table() -> void:
 			box.remove_child(c)
 			c.queue_free()
 	var rest := _class.filter(func(p): return not ScoutingList.has(GameState, str(p["id"])))
-	var per := maxi(1, int(_room.size.y / Parts.row_h()))
+	var per := maxi(1, int(_room.size.y / _row_h()))
 	_page = clampi(_page, 0, maxi(0, ceili(float(rest.size()) / per) - 1))
 	var first := _page * per
 	var last := mini(rest.size(), first + per)
 	for p in rest.slice(first, last):
 		_rows.add_child(_class_line(p))
-	var info := UiKit.line("%d-%d of %d" % [first + 1, last, rest.size()], UiKit.SECONDARY, UiKit.MUTED)
+	var info := UiKit.line("%d-%d of %d%s" % [first + 1, last, rest.size(),
+			", by your recruiters' ranking" if _one_part() else ""], UiKit.SECONDARY, UiKit.MUTED)
 	info.name = "ClassPageInfo"
 	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	info.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -646,12 +734,13 @@ func _class_line(p: Dictionary) -> PanelContainer:
 	row.name = "ClassRow_" + id
 	row.mouse_filter = Control.MOUSE_FILTER_PASS
 	row.tooltip_text = _tip(p)
-	row.custom_minimum_size.y = Parts.row_h()
+	row.custom_minimum_size.y = _row_h()
 	row.add_theme_stylebox_override("panel", UiKit.line_row(false))
 	var h := UiKit.hbox(UiKit.GAP)
 	row.add_child(h)
 	var no := Parts.cell(PreSeason.ordinal(_rank(p)), UiKit.SECONDARY, UiKit.TEXT, true, RANK_W, true)
 	no.name = "Rank"
+	no.custom_minimum_size.x = _rank_wide
 	h.add_child(no)
 	h.add_child(Parts.cell(Ratings.role_tag(p), UiKit.SECONDARY, Parts.role_ink(p), true, TAG_W))
 	var who := UiKit.hbox(UiKit.Space.CLOSE)
@@ -664,7 +753,7 @@ func _class_line(p: Dictionary) -> PanelContainer:
 	var suits := _suits(id)
 	if suits != null:
 		who.add_child(suits)
-	if _built == "pc":
+	if _whole_table():
 		h.add_child(Parts.cell(str(int(float(p.get("age", 18.0)))), UiKit.SECONDARY, UiKit.TEXT, false, AGE_W, true))
 		var like := UiKit.fit_line(UiKit.name_forms(PlaysLike.name_of(p)), UiKit.SECONDARY, UiKit.TEXT)
 		like.name = "PlaysLike_" + id
@@ -674,7 +763,7 @@ func _class_line(p: Dictionary) -> PanelContainer:
 	h.add_child(Parts.cell(_range(id, "overall"), UiKit.BODY, UiKit.TEXT, true, READ_W, true))
 	h.add_child(Parts.cell(_range(id, "potential"), UiKit.BODY, UiKit.TEXT, false, READ_W, true))
 	var b := _act(id, true)
-	b.custom_minimum_size = Vector2(UiKit.px(ACT_W), Parts.row_h() - UiKit.Space.TIGHT)
+	b.custom_minimum_size = Vector2(UiKit.px(ACT_W), _row_h() - UiKit.Space.TIGHT)
 	Parts.slim(b)
 	h.add_child(b)
 	return row

@@ -89,8 +89,8 @@ static func awards_for(y: int) -> Dictionary:
 # --- What each beat shows -------------------------------------------------------
 ## Every beat of season `y`'s night, in order. An award beat: {kind "award",
 ## award, art, club, name, num (-1 for none), post (after the number), unit,
-## line, ours}. The finale: {kind "team", award, art, lines [[heading, rows]],
-## captains, ours_line}.
+## line, ours}. The finale: {kind "team", award, art, lines [[heading, rows]], ours_line}
+## (a row says who captains the team: captain, vice).
 static func beats(y: int) -> Array:
 	var aw := awards_for(y)
 	var out: Array = []
@@ -166,26 +166,19 @@ static func _player_beat(award: String, art: String, row: Dictionary, num: int, 
 			"line": line, "ours": ours}
 
 
-## The All-Australian finale: the team in its four lines, the captain and
-## vice-captain (a line each), and how many of ours were picked.
+## The All-Australian finale: the team in its four lines, and how many of ours were picked.
 static func _team_beat(team: Array) -> Dictionary:
 	var lines: Array = []
 	for tl in TEAM_LINES:
 		var rows: Array = team.filter(func(r: Variant) -> bool: return (tl[1] as Array).has(str((r as Dictionary).get("slot", ""))))
 		if not rows.is_empty():
 			lines.append([tl[0], rows])
-	var parts: Array = []
-	for pair in [["captain", "Captain"], ["vice", "Vice-captain"]]:
-		for r in team:
-			if bool((r as Dictionary).get(pair[0], false)):
-				parts.append("%s: %s, %s" % [pair[1], GameState.award_name(r), GameDB.club_name(str(r.get("club", "")))])
-				break
 	var ours_line := ""
 	if GameState.my_club != "":
 		var n := team.filter(func(r: Variant) -> bool: return str((r as Dictionary).get("club", "")) == GameState.my_club).size()
 		ours_line = "None of ours selected." if n == 0 else "%d of ours selected." % n
 	return {"kind": "team", "award": "All-Australian team", "art": "all_australian", "lines": lines,
-			"captains": "\n".join(parts), "ours_line": ours_line}
+			"ours_line": ours_line}
 
 
 ## The first of an award's rows, or {} when nobody won it.
@@ -336,7 +329,7 @@ func leave() -> void:
 
 # --- The results sheet ------------------------------------------------------------
 ## One page, scrolling if it must: the year's heading, each award's trophy with its winner
-## and his number, the team in its four lines with the captains, and Done.
+## and his number, the team in its four lines, and Done.
 func _results_sheet() -> Control:
 	var page := Control.new()
 	page.name = "AwardsNightResults"
@@ -445,28 +438,22 @@ func _award_card(d: Dictionary, w: float, side: float) -> Control:
 	return b
 
 
-## The All-Australian team on the results sheet: the captains, each line with its men in
-## their clubs' colours, as large as a wide screen has the height for, and how many are ours.
+## The All-Australian team on the results sheet: each line with its men in their clubs'
+## colours, as large as a wide screen has the height for, and how many are ours.
 func _team_block(d: Dictionary, w: float) -> Control:
 	var v := _column(str(d.get("award", "")), w)
 	v.name = "Result_all_australian"
 	v.add_theme_constant_override("separation", UiKit.Space.PAD)
 	var lines: Array = d.get("lines", [])
-	var said := []
-	for key in ["captains", "ours_line"]:
-		var s := str(d.get(key, ""))
-		said.append(null if s == "" else UiKit.lbl(s, UiKit.BODY, StatsSide.mine_ink() if key == "ours_line" else UiKit.TEXT, key == "ours_line"))
-	var fs := UiKit.BODY
+	var ours := str(d.get("ours_line", ""))
+	var fs := UiKit.NAME
 	if wide():
 		var tall := UiKit.view_height(self) - FRAME_H * UiKit.text_scale
-		for l in said:
-			if l != null:
-				tall -= (l as Label).text.get_slice_count("\n") * ceilf(UiKit.FONT.get_height(UiKit.px(UiKit.BODY))) + UiKit.Space.PAD
+		if ours != "":
+			tall -= ceilf(UiKit.BOLD.get_height(UiKit.px(UiKit.NAME))) + UiKit.Space.PAD
 		fs = AwardBeat.team_size(lines, Vector2(w, tall), UiKit.Space.PAD)
-	if said[0] != null:
-		v.add_child(said[0])
 	for ln in lines:
-		v.add_child(AwardBeat.team_line(str(ln[0]), ln[1], 0.0, false, fs))
-	if said[1] != null:
-		v.add_child(said[1])
+		v.add_child(AwardBeat.team_line(str(ln[0]), ln[1], w, 0.0, false, fs))
+	if ours != "":
+		v.add_child(UiKit.lbl(ours, UiKit.NAME, StatsSide.mine_ink(), true))
 	return v

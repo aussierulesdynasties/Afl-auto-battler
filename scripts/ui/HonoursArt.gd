@@ -22,7 +22,7 @@ const DIR := "res://assets/honours/"
 ## The manifest file listing each honour's picture.
 const MANIFEST := DIR + "honours.json"
 
-## The winner's guernsey in an award's empty frame (frame()), as a share of its height.
+## The guernsey in an award's frame (frame()), as a share of its height.
 const FRAMED := 0.6
 
 ## The shadow under a standing piece runs on to its picture's edge and stops there in a
@@ -125,10 +125,17 @@ static func view(id: String, height: float, club: String, year: int, name: Strin
 	return slot
 
 
-## An award with no picture of its own: an empty frame, `side` px high, where its winner's
-## guernsey hangs (FRAMED).
-static func frame(side: float) -> Control:
-	return Frame.new(side)
+## An award with no picture of its own: a frame, `side` px high, round its winner's guernsey
+## (`hung`, FRAMED of its height). Until he is named a plain dark one keeps the place.
+static func frame(side: float, hung: Control = null) -> Control:
+	var f := Frame.new(side)
+	var g := hung if hung != null else UiKit.colour_marker([Frame.SHADE], roundf(side * FRAMED))
+	if hung == null:
+		g.name = "Waiting"
+	f.add_child(g)
+	g.size = g.custom_minimum_size
+	g.position = ((f.custom_minimum_size - g.size) * 0.5).round()
+	return f
 
 
 ## The tint for a masked honour, or null to show it as drawn.

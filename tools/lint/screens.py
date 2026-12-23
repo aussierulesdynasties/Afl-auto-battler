@@ -70,6 +70,7 @@ COLOUR_CUES = {
         ["mor_c := UiKit.BAD", "the morale word beside the number (ClubLife.mood)", 1],
         ["form_c = UiKit.GOOD", "the form number beside the season's number", 1],
         ["form_c = UiKit.BAD", "the form number beside the season's number", 1]],
+    "ClubForgeScene.gd": [["UiKit.GOOD if side == \"strengths\"", "the key says Strength or Weakness and is ticked", 1]],
     "DraftSpotsSheet.gd": [
         ["str(line[2]) == \"bad\"", "the line says who will pass", 1],
         ["UiKit.BAD if passes", "will pass / has a spot, under the figure", 1]],

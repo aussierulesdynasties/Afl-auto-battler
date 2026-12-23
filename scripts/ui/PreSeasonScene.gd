@@ -433,7 +433,7 @@ func _papers_row(i: int, code: String, why: String, names: Dictionary) -> BoxCon
 	head.add_child(pos)
 	var mark := UiKit.club_marker(code, 24.0 if wide else 36.0)
 	head.add_child(mark)
-	var nm := UiKit.lbl(GameDB.club_name(code), UiKit.NAME, UiKit.club_ink(code), true)
+	var nm := UiKit.lbl(GameDB.club_name(code), UiKit.NAME, UiKit.club_name_colour(UiKit.club_ink(code)), true)
 	nm.name = "PapersClub_%d" % i
 	nm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var note: Control = null

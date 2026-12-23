@@ -264,15 +264,15 @@ class Locker extends PanelContainer:
 	var words := UiKit.vbox(UiKit.GAP)
 	var buttons := UiKit.hbox(UiKit.GAP)
 
-	## The guernsey `crest` on a wall `wide` across.
-	func _init(crest: GuernseyCrest, wide: float) -> void:
+	## The guernsey `crest` on a wall `wide` across, `clear` from the window's edge.
+	func _init(crest: GuernseyCrest, wide: float, clear: float) -> void:
 		size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		# Two lockers in a row are the same width, whatever is in them.
 		custom_minimum_size.x = 1.0
 		add_theme_stylebox_override("panel", UiKit.style(UiKit.PANEL, 0, UiKit.RADIUS, Color.TRANSPARENT))
 		var row := UiKit.hbox(0)
 		add_child(row)
-		row.add_child(Peg.new(crest, wide))
+		row.add_child(Peg.new(crest, wide, clear))
 		var pad := MarginContainer.new()
 		pad.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		for side in ["left", "right", "top", "bottom"]:
@@ -290,11 +290,13 @@ class Peg extends Control:
 	## The post at its right edge, and the rail's depth.
 	const POST := 6.0
 	const RAIL := 8.0
-	## The guernsey.
+	## The guernsey, and how far the wall stands from the window's edge.
 	var crest: GuernseyCrest
+	var _clear := 0.0
 
-	## The guernsey `what` on a wall `wide` across.
-	func _init(what: GuernseyCrest, wide: float) -> void:
+	## The guernsey `what` on a wall `wide` across, `clear` from the window's edge.
+	func _init(what: GuernseyCrest, wide: float, clear: float) -> void:
+		_clear = clear
 		clip_contents = true
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 		custom_minimum_size.x = wide
@@ -302,9 +304,10 @@ class Peg extends Control:
 		add_child(crest)
 		resized.connect(_lay)
 
-	## The guernsey as big as the wall takes, a little above its middle.
+	## The guernsey as big as the wall takes, a little above its middle. Its square is wider than the wall,
+	## but never than the window.
 	func _lay() -> void:
-		var s := floorf(minf((size.x - POST) * 0.88 / 0.64, size.y * 0.72 / 0.91))
+		var s := floorf(minf(minf((size.x - POST) * 0.88 / 0.64, size.x - POST + 2.0 * _clear), size.y * 0.72 / 0.91))
 		crest.custom_minimum_size = Vector2.ZERO
 		crest.size = Vector2(s, s)
 		crest.position = Vector2(roundf((size.x - POST - s) / 2.0), roundf((size.y - RAIL - 12.0 - 0.91 * s) * 0.45 + RAIL + 12.0 - 0.045 * s))
@@ -375,6 +378,34 @@ class Swatch extends Button:
 			draw_polyline(PackedVector2Array([mid + Vector2(-7, 0), mid + Vector2(-2, 5), mid + Vector2(7, -6)]), ink, 3.0, true)
 
 
+## A guernsey on a card, as tall as it is told to stand. Its square's clear sides are left out, so a
+## card is no wider than the guernsey on it.
+class Hung extends Control:
+	## The guernsey.
+	var crest: GuernseyCrest
+
+	## `what`, `tall` from its collar to its hem.
+	func _init(what: GuernseyCrest, tall: float) -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		crest = what
+		crest.custom_minimum_size = Vector2.ZERO
+		add_child(crest)
+		resized.connect(_lay)
+		stand(tall)
+
+	## Makes it `tall`.
+	func stand(tall: float) -> void:
+		var s := tall / 0.91
+		crest.size = Vector2(s, s)
+		custom_minimum_size = Vector2(ceilf(0.66 * s), ceilf(tall))
+		_lay()
+
+	func _lay() -> void:
+		var s := crest.size.x
+		crest.position = Vector2((size.x - s) / 2.0, (size.y - 0.91 * s) / 2.0 - 0.045 * s)
+		crest.queue_redraw()
+
+
 ## A card you pick from, outlined like every other choice (UiKit.paint_choice), as tall as what is
 ## in it.
 class Card extends UiParts.RowButton:
@@ -399,8 +430,9 @@ class Card extends UiParts.RowButton:
 ## A part of the guernsey and the colour it wears now: a bar of the paint, what the part is, and the
 ## colour's name.
 class Part extends Card:
-	## The bar of paint, and the colour's name.
+	## The bar of paint, what the part is, and the colour's name.
 	var _bar := Panel.new()
+	var _what := UiKit.lbl("", UiKit.SECONDARY)
 	var _worn := UiKit.lbl("", UiKit.SECONDARY, UiKit.TEXT, true)
 
 	## The part called `words`.
@@ -414,10 +446,16 @@ class Part extends Card:
 		var v := UiKit.vbox(0)
 		v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		v.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		v.add_child(UiKit.lbl(words, UiKit.SECONDARY))
+		_what.text = words
+		v.add_child(_what)
 		v.add_child(_worn)
 		hold(v)
 		paint(false)
+
+	## Sets its words at `fs`.
+	func letter(fs: int) -> void:
+		for l in [_what, _worn]:
+			UiKit.set_font_size(l, fs)
 
 	## Dresses it in the colour called `colour`.
 	func wear(colour: String, ink: Color) -> void:
@@ -427,29 +465,94 @@ class Part extends Card:
 		_bar.add_theme_stylebox_override("panel", chip)
 
 
-## A place to come from, with a guernsey in the colours its football wears.
-static func place(words: String, crest: GuernseyCrest) -> Card:
+## A place to come from, with a guernsey in the colours its football wears; its name at `fs`.
+static func place(words: String, hung: Hung, fs: int) -> Card:
 	var b := Card.new()
-	b.row.add_theme_constant_override("separation", UiKit.Space.SLIM)
-	b.inset(UiKit.Space.CLOSE, UiKit.Space.CLOSE, UiKit.Space.THIN)
-	b.hold(crest)
-	var l := UiKit.lbl(words, UiKit.CHOICE)
+	b.row.add_theme_constant_override("separation", UiKit.Space.CLOSE)
+	b.inset(UiKit.Space.CLOSE, UiKit.Space.TIGHT, UiKit.Space.THIN)
+	b.hold(hung)
+	var l := UiKit.lbl(words, fs)
 	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	b.hold(l)
 	return b
 
 
-## A guernsey design: the guernsey in the club's colours, its name under it.
-static func design(words: String, crest: GuernseyCrest) -> Card:
+## A guernsey design: the guernsey in the club's colours, its name at `fs` under it.
+static func design(words: String, hung: Hung, fs: int) -> Card:
 	var b := Card.new()
 	b.inset(UiKit.Space.TIGHT, UiKit.Space.TIGHT, UiKit.Space.CLOSE)
-	crest.size_flags_horizontal = Control.SIZE_EXPAND | Control.SIZE_SHRINK_CENTER
-	b.hold(crest)
-	var l := UiKit.lbl(words, UiKit.CHOICE)
+	hung.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	b.hold(hung)
+	var l := UiKit.lbl(words, fs)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	b.hold(l, true)
 	return b
+
+
+## A fact a line: what it is, then in bold what it says, every one of them starting at the same place.
+## Each of `rows` is [the answer's node name, what it is, the answer], the answer a list of lines where
+## there is more than one of the thing. `room` is how wide it all stands: a list with a line wider than
+## its share of that goes under what it is, with the whole width. `big` sets it a size larger.
+static func facts(rows: Array, room: float, big: bool) -> VBoxContainer:
+	var fs := UiKit.BODY if big else UiKit.SECONDARY
+	var says := UiKit.NAME if big else UiKit.BODY
+	var across := 0.0
+	for r in rows:
+		across = maxf(across, UiKit.FONT.get_string_size(str(r[1]), HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.px(fs)).x)
+	across = ceilf(across) + 1.0
+	var v := UiKit.vbox(UiKit.Space.CLOSE if big else UiKit.Space.TIGHT)
+	for r in rows:
+		var lines: Array = r[2] if r[2] is Array else [r[2]]
+		var broad := 0.0
+		for words in lines:
+			broad = maxf(broad, UiKit.BOLD.get_string_size(str(words), HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.px(says)).x)
+		var under: bool = r[2] is Array and broad > room - across - UiKit.Space.ROOM
+		var what := UiKit.line(str(r[1]), fs, UiKit.MUTED)
+		what.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		what.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+		what.custom_minimum_size = Vector2(across, ceilf(UiKit.BOLD.get_height(UiKit.px(says))))
+		var said := UiKit.lbl("\n".join(PackedStringArray(lines)), says, UiKit.TEXT, true)
+		said.name = str(r[0])
+		said.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var row: BoxContainer = UiKit.vbox(0) if under else UiKit.hbox(UiKit.Space.ROOM)
+		row.add_child(what)
+		row.add_child(said)
+		v.add_child(row)
+	return v
+
+
+## Lays `c` and all that is in it out at the width it has, at once, as the engine does over the next
+## frames: how tall it needs to be can be read straight after.
+static func lay_out(c: Control) -> void:
+	# Twice: a line's height is only known once its width is.
+	for i in 2:
+		_sort(c)
+
+
+## One pass of it, from `c` down.
+static func _sort(c: Control) -> void:
+	if not c.visible:
+		return
+	if c is Container:
+		c.notification(Container.NOTIFICATION_SORT_CHILDREN)
+	for child in c.get_children():
+		if child is Control:
+			_sort(child)
+	if c is Button and (c as Button).autowrap_mode != TextServer.AUTOWRAP_OFF:
+		c.custom_minimum_size.y = maxf(c.custom_minimum_size.y, _words_h(c))
+	if c is Label:
+		c.update_minimum_size()
+	if c is UiParts.RowButton:
+		# Setting it measures the row again.
+		(c as UiParts.RowButton).least = (c as UiParts.RowButton).least
+
+
+## How tall a key stands for its words at the width it has: it only knows itself once it is drawn.
+static func _words_h(b: Button) -> float:
+	var box := b.get_theme_stylebox("normal").get_minimum_size()
+	return ceilf(b.get_theme_font("font").get_multiline_string_size(b.text, HORIZONTAL_ALIGNMENT_LEFT, b.size.x - box.x,
+			b.get_theme_font_size("font_size")).y + box.y)
 
 
 ## A yes to one side of a trait: the word on an outlined key, filled in the side's own ink and
