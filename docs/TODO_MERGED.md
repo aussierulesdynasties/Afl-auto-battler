@@ -452,3 +452,4 @@ What has landed toward each open row of docs/TODO.md (and rows since closed), on
 - 198: Merged #2783: Seven approved clips: lead mark, don't argue, speccy, jogging handball, chase-down, ruck contest, mark and drop punt.
 - 198: Merged #2785: Walk and run loops from the pack, the mark-turn-handball, and the second chase-down.
 - 202: Merged #2787: 3D 1.0 plan: seven approved clips, walk and run loops, guernseys with arms up.
+- 202: Merged #2789: 3D 1.0 plan: ball in both hands, own movement, Heeney speccy.
