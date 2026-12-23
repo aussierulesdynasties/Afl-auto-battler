@@ -66,6 +66,10 @@ const FEND_OFF_GLB := {"res://assets/oval3d/fend_off_01.glb": ["fend_off_01_carr
 ## off a man's back (director 23 Dec 2026: "i want this speccy by kozzy", "Looks right"). On the players and ready; nothing
 ## in a match plays them yet. On the MetaHuman skeleton, so private like the rest; without a file its two clips are missing.
 const SPECCY_GLB := {"res://assets/oval3d/speccy_back.glb": ["speccy_back_leaper", "speccy_back_under"]}
+## The jogging handball, solved off footage (director 2026-12-23), put in by tools/oval3d/add_film_clip.py. Private as
+## the others. Every man has it, but nothing plays it yet: a handball on the run is still handball_on_run_01.
+const HANDBALL_GLB := "res://assets/oval3d/handball_clips.glb"
+const HANDBALL_CLIPS := ["handball_jog_01"]
 ## The centre-bounce ruck contest's two moves, in place (MatchMotion.RUCK_JSON has their ground paths):
 ## an AnimationLibrary baked by tools/oval3d/gaits/bake_ruck_moves.gd. Private as the clips.
 const RUCK_RES := "res://assets/oval3d/ruck_clips.res"
@@ -3321,6 +3325,7 @@ static func _loop_anims(skel_path: NodePath) -> Dictionary:
 		_read_loops(file, FEND_OFF_GLB[file], key, out, false)
 	for file in SPECCY_GLB:
 		_read_loops(file, SPECCY_GLB[file], key, out, false)
+	_read_loops(HANDBALL_GLB, HANDBALL_CLIPS, key, out, false)
 	_loops[key] = out
 	return out
 

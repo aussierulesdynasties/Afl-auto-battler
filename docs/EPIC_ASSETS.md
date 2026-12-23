@@ -22,6 +22,7 @@ private repo (`gabebartolo-spec/ard-asset-pipeline`, branch `epic-assets`, same 
 | `assets/oval3d/lead_mark_clips.glb`, `assets/oval3d/lead_mark_clips.moves.json` | a key forward's uncontested mark on the lead (solved off film, 2026-12-23) and its ground path, on the MetaHuman skeleton, private like the body; its ball in his hand is numbers, public (`lead_mark_ball.json`) |
 | `assets/oval3d/fend_off_01.glb` | the don't argue, palm to chest, both men (solved off footage, 2026-12-23; `tools/oval3d/film_fend_off.py`), on the MetaHuman skeleton, private like the body. Its times, places, contacts and filmed ball are numbers and public: `assets/oval3d/fend_off_pairs.json` |
 | `assets/oval3d/speccy_back.glb` | Kysaiah Pickett's speccy off a man's back, both men (solved off footage, 2026-12-23; `tools/oval3d/film_speccy.py`), on the MetaHuman skeleton, private like the body. Its times, places, contacts and filmed ball are numbers and public: `assets/oval3d/speccy_pairs.json` |
+| `assets/oval3d/handball_clips.glb` | the jogging handball, solved off footage onto the MetaHuman skeleton (`tools/oval3d/add_film_clip.py`), private like the body (2026-12-23) |
 | `assets/oval3d/ruck_clips.res`, `assets/oval3d/ruck_clips.moves.json` | the ruck contest: the winning jump (a take on the MetaHuman body) and the losing swat (Mixamo), baked with their ground paths: private like the clips they come from (2026-12-05) |
 
 Their `.import` files stay here (Godot's import settings only). Measurements we took from the body
