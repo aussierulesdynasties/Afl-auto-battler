@@ -14,7 +14,8 @@ extends SceneTree
 ## without it the two men are up in the match's own 1.5 s (see the stage).
 ## --run: metres the man with the ball runs before he is caught. --rolls: metres past that spot the ball stops.
 ## --behind: metres behind him the tackler starts the chase (without it, wherever the match has him).
-## The other men are hidden in every view but the match's own, or they stand in front of the two.
+## The other men are hidden in every view but the match's own, or they stand in front of the two; so is the ball once one of
+## them has picked it up, or it floats by with nobody at it.
 
 const FAR := 9.0
 ## Metres across the picture at the two of them in the "close" view.
@@ -55,6 +56,8 @@ func _run() -> void:
 		s.build(world)
 		var tv = load("res://scripts/ui/match/Oval3DBroadcast.gd").new(s.oval)
 		var n := 0
+		var loose := false      # knocked out of his hands
+		var gone := false       # and picked up by one of the others
 		for f in range(1800):
 			await process_frame      # one physics tick
 			s.step()
@@ -68,6 +71,9 @@ func _run() -> void:
 					way = Vector3(hips.x - last.x, 0.0, hips.z - last.z).normalized()
 					break
 				continue
+			if f > hit:
+				loose = loose or s.director.ball["mode"] == "loose"
+				gone = loose and (gone or s.director.ball["mode"] != "loose")
 			if f < hit - int(before * s.FPS) or (f - hit) % 2 != 0:
 				continue
 			if f > hit + int(after * s.FPS):
@@ -81,7 +87,7 @@ func _run() -> void:
 				for v in views:
 					DirAccess.make_dir_recursive_absolute(out)
 					var look := Vector3(hips.x, 0.8, hips.z)
-					_others(s, v == "game")
+					_others(s, v == "game", gone)
 					if v == "close":
 						c.look_at(look, Vector3.UP)
 						c.fov = rad_to_deg(2.0 * atan(CLOSE * 0.5 * world.size.y / world.size.x / c.global_position.distance_to(look)))
@@ -109,8 +115,8 @@ func _run() -> void:
 	quit()
 
 
-## Hides everybody but the tackler and his man, or shows those it hid again.
-func _others(s, shown: bool) -> void:
+## Hides everybody but the tackler and his man (and the ball, if one of the others has it), or shows those it hid again.
+func _others(s, shown: bool, ball := false) -> void:
 	if shown:
 		for m in _hid:
 			m.visible = true
@@ -121,6 +127,9 @@ func _others(s, shown: bool) -> void:
 		if m.visible and p != s.oval.players[s.who] and p != s.oval.players[s.victim]:
 			m.visible = false
 			_hid.append(m)
+	if ball and s.oval.ball.visible:
+		s.oval.ball.visible = false
+		_hid.append(s.oval.ball)
 
 
 ## How much of the box round the tackler and his man is behind other men's bodies, from camera c (0 to 1).
