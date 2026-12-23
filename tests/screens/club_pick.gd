@@ -8,13 +8,18 @@ static func has(t: SceneTree, code: String) -> bool:
 	return S.find(t, "Choose_" + code) != null
 
 
-## A tap on the club's tile, staying on the draft screen (where a coach with no
-## interview due goes straight to the board).
+## Picks a club with two taps: one on its guernsey, which brings its strip up at the foot,
+## and one on "Take <club>" there. A club that joins in a later year opens its own sheet at
+## the first tap (wait_sheet) and is taken from that. Stays on the draft screen (where a
+## coach with no interview due goes straight to the board).
 static func tap_club(t: SceneTree, code: String) -> String:
-	return await S.tap(t, "Choose_" + code)
+	var why := await S.tap(t, "Choose_" + code)
+	if why != "" or wait_sheet(t) != null:
+		return why
+	return await S.tap(t, "TakeClub")
 
 
-## A tap on the club's tile, then wait to leave the draft screen (the press
+## The club taken (tap_club), then wait to leave the draft screen (the press
 ## interview comes next on a new career).
 static func choose(t: SceneTree, code: String) -> String:
 	var why := await tap_club(t, code)
@@ -52,6 +57,11 @@ static func tiles(t: SceneTree, under: Node = null) -> Array:
 
 static func tile(t: SceneTree, code: String, under: Node = null, hidden := false) -> Control:
 	return S.find(t, "Choose_" + code, under, hidden)
+
+
+## "Take <club>", in the strip of the club whose guernsey was tapped.
+static func take_button(t: SceneTree, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "TakeClub", under, hidden)
 
 
 ## "Start with <club> in <year>?": the sheet a tile of a club not yet in the

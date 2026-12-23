@@ -7290,7 +7290,7 @@ func plan_fit_line(ground: Array, plan: String) -> String:
 	var names := PackedStringArray()
 	for p in PlanFit.carriers(ground, plan).slice(0, 4):
 		names.append(GameDB.player_display_name(p))
-	return "Your %s are %s: %s." % [str(PlanFit.NEEDS[plan]["word"]), PlanFit.fit_word(ground, plan), ", ".join(names)]
+	return "Our %s are %s: %s." % [str(PlanFit.NEEDS[plan]["word"]), PlanFit.fit_word(ground, plan), ", ".join(names)]
 
 
 ## The same facts in two short parts for the game plan panel: how good
@@ -7301,7 +7301,7 @@ func plan_fit_short(ground: Array, plan: String) -> Dictionary:
 	var names := PackedStringArray()
 	for p in PlanFit.carriers(ground, plan).slice(0, 3):
 		names.append(GameDB.player_display_name(p))
-	var judged := "Your %s are %s." % [str(PlanFit.NEEDS[plan]["word"]), PlanFit.fit_word(ground, plan)]
+	var judged := "Our %s are %s." % [str(PlanFit.NEEDS[plan]["word"]), PlanFit.fit_word(ground, plan)]
 	return {"judged": judged, "names": ", ".join(names)}
 
 

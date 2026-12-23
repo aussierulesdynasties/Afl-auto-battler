@@ -1,18 +1,20 @@
 class_name FinalsBracket
 extends VBoxContainer
-## The finals series as an event (director, 2026-10-07: a bespoke Finals hub,
-## wildcard included): the finalists' road to the Grand Final in the season's
-## own finals system (SeasonRules.BRACKETS: the wildcard round from 2026, the
-## AFL final eight 2000-2025, the McIntyre final eight, the final six or the
-## McIntyre final five before that), read from the season's own bracket
-## (Season.finals) - results where played, this week's matches, and later
-## matches named by the slot they wait on ("Winner of Semi Final 1"), never a
-## simulated outcome.
-## A wide screen shows every stage side by side, the cup at the end; a phone
-## shows one stage at a time. A tap on a match calls `on_match` with it.
+## The finals series as one drawing (director, 2026-10-07: a bespoke Finals hub,
+## wildcard included): every final of the season's own finals system
+## (SeasonRules.BRACKETS: the wildcard round from 2026, the AFL final eight
+## 2000-2025, the McIntyre final eight, the final six or the McIntyre final five
+## before that), joined by the roads its results take, with the cup at the end.
+## Read from the season's own bracket (Season.finals): results where played, this
+## week's matches, and later matches named by the slot they wait on ("Winner of
+## Semi Final 1"), never a simulated outcome.
+## A phone draws the road upwards, the first week at the foot and the cup at the
+## top; a wide screen draws it from left to right. Over it one final stands as a
+## board, its ground and its scores in full: yours this week, until another is
+## tapped. A tap also calls `on_match` with the match.
 ## Reads; changes nothing.
 
-## Each week's short name for the phone's stage tabs, by its full name.
+## Each week's short name, for where its full name does not fit.
 const SHORT := {"Wildcard Round": "Wildcard", "Qualifying and Elimination Finals": "Qualifying",
 		"Qualifying Finals": "Qualifying", "Semi Finals": "Semis", "Preliminary Finals": "Prelims",
 		"Preliminary Final": "Prelim", "Grand Final": "Grand Final"}
@@ -44,21 +46,49 @@ static func routes_for(format: String) -> Array:
 	return out
 
 
-## The view width (px) from which every stage shows side by side.
+## The view width (px) from which the series is drawn from left to right.
 const WIDE := 900.0
-## A final's box width (px) in the stage list.
-const NODE_W := 168.0
-## A final's box height (px).
-const NODE_H := 70.0
+
+## How each finals system is drawn. "wide": a column a week, each final [tag, how far
+## down it stands, 0 to 1]. "tall": rows from the first week up, a left and a right place
+## in each ("" for an empty one, a single final in the middle). Set out so the roads
+## cross only where the draw itself crosses (the semi finals' winners).
+const DRAWN := {
+	"wildcard10": {
+		"wide": [[["WC2", 0.375], ["WC1", 0.625]],
+				[["QF1", 0.125], ["EF1", 0.375], ["EF2", 0.625], ["QF2", 0.875]],
+				[["SF1", 0.25], ["SF2", 0.75]], [["PF1", 0.36], ["PF2", 0.64]], [["GF", 0.5]]],
+		"tall": [["WC2", "WC1"], ["EF1", "EF2"], ["QF1", "QF2"], ["SF1", "SF2"], ["PF1", "PF2"], ["GF"]]},
+	"afl8": {
+		"wide": [[["QF1", 0.125], ["EF1", 0.375], ["EF2", 0.625], ["QF2", 0.875]],
+				[["SF1", 0.25], ["SF2", 0.75]], [["PF1", 0.36], ["PF2", 0.64]], [["GF", 0.5]]],
+		"tall": [["EF1", "EF2"], ["QF1", "QF2"], ["SF1", "SF2"], ["PF1", "PF2"], ["GF"]]},
+	"mcintyre8": {
+		"wide": [[["QF1", 0.125], ["QF2", 0.375], ["QF3", 0.625], ["QF4", 0.875]],
+				[["SF1", 0.25], ["SF2", 0.75]], [["PF2", 0.3], ["PF1", 0.7]], [["GF", 0.5]]],
+		"tall": [["QF3", "QF4"], ["QF1", "QF2"], ["SF1", "SF2"], ["PF2", "PF1"], ["GF"]]},
+	"final6": {
+		"wide": [[["QF", 0.17], ["EF1", 0.5], ["EF2", 0.83]], [["SF1", 0.25], ["SF2", 0.72]],
+				[["PF", 0.72]], [["GF", 0.45]]],
+		"tall": [["EF1", "EF2"], ["QF", ""], ["SF1", "SF2"], ["", "PF"], ["GF"]]},
+	"mcintyre5": {
+		"wide": [[["QF", 0.25], ["EF", 0.75]], [["SF2", 0.25], ["SF1", 0.75]], [["PF", 0.75]], [["GF", 0.5]]],
+		"tall": [["QF", "EF"], ["SF2", "SF1"], ["", "PF"], ["GF"]]},
+}
 
 ## The season whose finals show.
 var _season: Season
 ## The player's club code.
 var _me := ""
-## Called with a final's details when its box is tapped.
+## Called with a final's details when it is tapped.
 var _on_match: Callable
-## The stage shown on a phone; -1 is this week.
-var _stage := -1          # the stage shown on a phone; -1 = this week
+## The final on the board; "" until one is chosen (_lead).
+var _picked := ""
+## Where the board stands.
+var _stand: Control
+## The drawn series, and what stands over it.
+var _series: Series
+var _over: Control
 
 
 ## Sets the season, the player's club and the tap handler, and builds when in the tree.
@@ -67,7 +97,7 @@ func setup(season: Season, my_club: String, on_match: Callable = Callable()) -> 
 	_me = my_club
 	_on_match = on_match
 	name = "FinalsBracket"
-	add_theme_constant_override("separation", UiKit.GAP)
+	add_theme_constant_override("separation", UiKit.Space.ROOM)
 	if is_inside_tree():
 		_build()
 	return self
@@ -87,6 +117,12 @@ func _week() -> int:
 ## This season's finals weeks (weeks_for its format).
 func _weeks() -> Array:
 	return weeks_for(_season.finals_format())
+
+
+## How this season's finals system is drawn (DRAWN; 1991's final six as the final six).
+func _drawn() -> Dictionary:
+	var format := _season.finals_format()
+	return DRAWN.get("final6" if format == "final6_1991" else format, DRAWN["wildcard10"])
 
 
 ## The routes results take this season: the draw's own, and each ranked slot
@@ -113,31 +149,88 @@ func _routes() -> Array:
 	return out
 
 
-## Builds the page: a waiting line before the finals, else the status and either every stage
-## side by side (wide) or one stage at a time.
+## How tall the page stands before the finals.
+const WAITING_TALL := 320.0
+
+
+## Builds the page: the ground waiting for the finals before they start; else where you stand,
+## the board, and the series drawn under them.
 func _build() -> void:
 	UiKit.clear(self)
 	if _season == null or _season.finals.is_empty():
-		add_child(UiKit.lbl("The finals start after the last home-and-away round.", UiKit.BODY, UiKit.MUTED))
+		add_child(UiParts.nothing_yet("No finals yet", "The finals start after the last home-and-away round.",
+				WAITING_TALL, "FinalsEmpty"))
 		return
-	add_child(_status())
-	if UiKit.view_width(self) >= WIDE:
-		add_child(_wide())
-	else:
-		add_child(_narrow())
+	var wide := UiKit.view_width(self) >= WIDE
+	if _picked == "":
+		_picked = _lead()
+	var top: BoxContainer = UiKit.hbox(UiKit.Space.SPREAD) if wide else UiKit.vbox(UiKit.GAP)
+	add_child(top)
+	_over = top
+	var stands := _status(wide)
+	stands.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top.add_child(stands)
+	_stand = MarginContainer.new()
+	_stand.name = "FinalsPoster"
+	_stand.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top.add_child(_stand)
+	_series = Series.new()
+	_series.name = "FinalsColumns" if wide else "FinalsRoad"
+	add_child(_series)
+	_series.setup(self, wide)
+	_show_board(wide)
 
 
-## Where you stand, in a line; the premiers once it's decided.
-func _status() -> Control:
+## The final that stands on the board first: the Grand Final once it is won, else your own
+## this week, else the week's first.
+func _lead() -> String:
+	if bool(_season.finals.get("done", false)):
+		return "GF"
+	var weeks := _weeks()
+	var week: Array = weeks[clampi(_week(), 1, weeks.size()) - 1][2]
+	for m in week:
+		if _me != "" and (_slot(str(m[2])) == _me or _slot(str(m[3])) == _me):
+			return str(m[0])
+	return str(week[0][0])
+
+
+## Puts the final chosen on the board and lights it in the series.
+func _show_board(wide: bool) -> void:
+	UiKit.clear(_stand)
+	var f := _final(_picked)
+	_stand.visible = not f.is_empty() and str(f["home"]) != "" and str(f["away"]) != ""
+	if _stand.visible:
+		_stand.add_child(_poster(f, wide))
+	_series.light(_picked)
+
+
+## A tap on a final: it takes the board, and `on_match` hears of it.
+func _pick(tag: String) -> void:
+	_picked = tag
+	_show_board(UiKit.view_width(self) >= WIDE)
+	if _on_match.is_valid():
+		var f := _final(tag)
+		_on_match.call({"tag": tag, "label": f["label"], "home": f["home"], "away": f["away"],
+				"week": f["week"], "res": f["res"]})
+
+
+## Where you stand: this week by name and your own finish in a line, or the premiers once it
+## is decided.
+func _status(wide: bool) -> Control:
 	var v := UiKit.vbox(UiKit.Space.TIGHT)
 	v.name = "FinalsStatus"
-	v.alignment = BoxContainer.ALIGNMENT_CENTER
 	var f: Dictionary = _season.finals
-	if bool(f.get("done", false)):
-		v.add_child(_premiers(str(f.get("premier", ""))))
+	var done := bool(f.get("done", false))
+	if done:
+		v.add_child(_premiers(str(f.get("premier", "")), wide))
+	else:
+		var weeks := _weeks()
+		var full := str(weeks[clampi(_week(), 1, weeks.size()) - 1][0])
+		var week := UiKit.fit_line(PackedStringArray([full, str(SHORT.get(full, full))]), UiKit.HEADING, UiKit.TEXT, true)
+		week.name = "FinalsWeek"
+		v.add_child(week)
 	var top: Array = f.get("top", [])
 	var words := ""
-	var done := bool(f.get("done", false))
 	if not top.has(_me):
 		words = "You missed the top %d." % _season.finalists() + ("" if done else " The series plays on week by week.")
 	else:
@@ -149,7 +242,7 @@ func _status() -> Control:
 				if str(f["slots"].get("L_" + str(m[0]), "")) == _me \
 						and not _season.loser_goes_on(str(m[0]), _me):
 					out_in = str(m[1])
-		if bool(f.get("done", false)) and str(f.get("premier", "")) == _me:
+		if done and str(f.get("premier", "")) == _me:
 			words = ""   # the cup over this line already says it
 		elif out_in != "":
 			words = "Your season ended in the %s." % out_in + ("" if done else " The series plays on.")
@@ -160,25 +253,29 @@ func _status() -> Control:
 	var l := UiKit.lbl(words, UiKit.BODY, UiKit.TEXT)
 	l.name = "FinalsYou"
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(l)
 	return v
 
 
-## The premiers' cup size (px) on a phone.
-const HERO_CUP_NARROW := 150.0
-## The premiers' cup size (px) on a wide screen.
-const HERO_CUP_WIDE := 132.0
-## The cup over the Grand Final on a phone, before it is decided.
+## The premiers' cup size (px).
+const HERO_CUP := 132.0
+## The cup between the two Grand Finalists on a phone, before it is decided.
 const STAGE_CUP := 120.0
+## What a phone's sheet keeps for its own edges, either side of this page.
+const SHEET_EDGES := 56.0
+
+
+## The premiers over the drawn series, as large as the sheet lets them be.
+func _premiers(prem: String, wide: bool) -> Control:
+	return premiers(prem, "Premiers", UiKit.view_width(self) * (0.45 if wide else 1.0) - SHEET_EDGES)
 
 
 ## The premiers, as the occasion it is (director, 2026-10-14: the cup big, in
 ## the winner's colours): the cup standing in the premier's colour under a
-## soft light, the club's name in the scoreboard face. The cup stays silver;
-## the colour is the room it stands in.
-func _premiers(prem: String) -> Control:
-	var wide := UiKit.view_width(self) >= WIDE
+## soft light, the club's name beside it as large as it fits (under it where it does
+## not). The cup stays silver; the colour is the room it stands in. `said` goes over the
+## name and `under` (when there is any) beneath it; `width` is the board's own.
+static func premiers(prem: String, said: String, width: float, cup_h := HERO_CUP, under := "") -> Control:
 	var p := PanelContainer.new()
 	p.name = "FinalsHero"
 	p.add_theme_stylebox_override("panel", UiKit.style(Color(0, 0, 0, 0), 0, UiKit.RADIUS))
@@ -198,68 +295,51 @@ func _premiers(prem: String) -> Control:
 	var m := MarginContainer.new()
 	m.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	for e in ["left", "right", "top", "bottom"]:
-		m.add_theme_constant_override("margin_" + e, 14)
+		m.add_theme_constant_override("margin_" + e, UiKit.Space.LOOSE)
 	p.add_child(m)
-	var row: BoxContainer = UiKit.hbox(UiKit.Space.WIDE) if wide else UiKit.vbox(UiKit.Space.LOOSE)
+	# One name for the premiers on every screen: the name the series under it uses.
+	var name_text := GameDB.club_short(prem)
+	var room := width - 3.0 * UiKit.Space.LOOSE - cup_h
+	var size_fits := 0
+	for fs in [UiKit.HERO, 46, 40, UiKit.HEADING_MAX]:
+		if StatsSide.wide(name_text, int(fs)) <= room:
+			size_fits = int(fs)
+			break
+	var beside := size_fits > 0
+	var row: BoxContainer = UiKit.hbox(UiKit.Space.LOOSE) if beside else UiKit.vbox(UiKit.GAP)
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	m.add_child(row)
-	var cup := _cup(HERO_CUP_WIDE if wide else HERO_CUP_NARROW)
+	var cup := _cup(cup_h)
 	cup.name = "FinalsHeroCup"
 	# The premiers' ribbons on the handles, in the club's two colours (director,
 	# 2026-10-14: the silver cup with the premier's ribbon). Drawn in the cup
 	# art's own square, so they lie straight over it.
-	var ribbons := _ribbons(prem, HERO_CUP_WIDE if wide else HERO_CUP_NARROW)
+	var ribbons := _ribbons(prem, cup_h)
 	if ribbons != null:
 		cup.add_child(ribbons)
 	cup.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	row.add_child(cup)
 	var t := UiKit.vbox(0)
 	t.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	var said := UiKit.line("Premiers", UiKit.BODY, Color.WHITE)
-	ClubDuel.on_colour(said)
-	# One name for the premiers on every screen: the name the bracket under it uses.
-	var who := UiKit.figure(GameDB.club_short(prem), UiKit.HERO, Color.WHITE)
+	var who := UiKit.figure(name_text, size_fits if beside else UiKit.HEADING_MAX, Color.WHITE)
 	who.name = "FinalsPremier"
-	ClubDuel.on_colour(who)
-	if not wide:
-		said.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		who.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		who.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	t.add_child(said)
-	t.add_child(who)
+	var lines := [UiKit.line(said, UiKit.HEADING, Color.WHITE, true), who]
+	if under != "":
+		lines.append(UiKit.lbl(under, UiKit.BODY, Color.WHITE, true))
+		if beside:
+			t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	for l in lines:
+		ClubDuel.on_colour(l)
+		if not beside:
+			(l as Label).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		t.add_child(l)
 	row.add_child(t)
 	return p
 
 
-## The cup art's own shadow runs to the picture's edge, which shows as a box
-## on a colour: here it fades out before the edge. The cup itself is untouched.
-const CUP_SHADER := """
-shader_type canvas_item;
-void fragment() {
-	vec4 c = texture(TEXTURE, UV);
-	float shadow = 1.0 - step(0.012, max(c.r, max(c.g, c.b)));
-	float keep = smoothstep(0.0, 0.2, min(UV.x, 1.0 - UV.x)) * smoothstep(0.0, 0.05, 1.0 - UV.y);
-	c.a *= mix(1.0, keep, shadow);
-	COLOR = c * COLOR;
-}
-"""
-static var _cup_mat: ShaderMaterial
-
-
 ## The premiership cup `height` tall, silver as drawn (never tinted).
 static func _cup(height: float) -> Control:
-	var cup := HonoursArt.view("premiership_cup", height, "", 0, "Premiership cup")
-	var art := cup.find_child("Art_premiership_cup", true, false) as TextureRect
-	if art == null and cup.get_child_count() > 0:
-		art = cup.get_child(0) as TextureRect
-	if art != null:
-		if _cup_mat == null:
-			_cup_mat = ShaderMaterial.new()
-			var sh := Shader.new()
-			sh.code = CUP_SHADER
-			_cup_mat.shader = sh
-		art.material = _cup_mat
-	return cup
+	return HonoursArt.view("premiership_cup", height, "", 0, "Premiership cup")
 
 
 ## The premiers' ribbons: not an honour, so not in honours.json. Drawn in the
@@ -327,238 +407,623 @@ class Wash extends Control:
 		draw_rect(Rect2(Vector2.ZERO, size), Color(1, 1, 1, 0.10), false, 1.0)
 
 
-## The cup the two Grand Finalists play for, over their match on a phone:
-## between both clubs' colours once both are known, on the page until then.
-func _stage_cup() -> Control:
-	var cup := _cup(STAGE_CUP)
-	cup.name = "FinalsCup"
-	var c := CenterContainer.new()
-	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	c.add_child(cup)
-	var gf: Array = _weeks()[-1][2][0]
-	var home := _slot(str(gf[2]))
-	var away := _slot(str(gf[3]))
-	if home == "" or away == "":
-		return c
-	var band := ClubDuel.band(home, away, c, 10, 0.35)
-	band.name = "FinalsCupBand"
+# ---------------------------------------------------------------------------
+# The board
+# ---------------------------------------------------------------------------
+## How a board stands its two clubs: either side of the totals on one line, upright (the
+## guernsey over its name), or upright with the cup between them.
+enum Look { LINE, STAND, CUP }
+
+
+## The final on the board: which it is and its ground, over its two clubs. In Grand Final
+## week a phone stands the cup between them.
+func _poster(f: Dictionary, wide: bool) -> Control:
+	var cup := str(f["tag"]) == "GF" and not wide and not bool(_season.finals.get("done", false))
+	var said := str(f["label"]) + ("  ·  " + str(f["venue"]) if str(f["venue"]) != "" else "")
+	# Beside the premiers, on a wide screen, it stands as tall as they do.
+	var stands := wide and bool(_season.finals.get("done", false))
+	var out := board(said, f, Look.CUP if cup else (Look.STAND if stands else Look.LINE), wide)
+	out.name = "FinalsCupBand" if cup else "FinalsBoard"
+	return out
+
+
+## A final as a board in both clubs' colours: `said` over each club with its goals and
+## behinds and the totals between them ("v" before it is played). `f` holds home, away and
+## res (its score, goals and behinds, home first; {} before it is played).
+static func board(said: String, f: Dictionary, look: Look, wide: bool) -> Control:
+	var res: Dictionary = f["res"]
+	var played := not res.is_empty()
+	var cup := look == Look.CUP
+	var v := UiKit.vbox(UiKit.Space.TIGHT)
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var head := UiKit.lbl(said, UiKit.SECONDARY, Color.WHITE, true)
+	head.name = "FinalsPosterHead"
+	head.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	ClubDuel.on_colour(head)
+	v.add_child(head)
+	var row := UiKit.hbox(UiKit.Space.CLOSE)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.add_child(row)
+	row.add_child(_poster_side(f, 0, look, wide))
+	if cup:
+		var stage := _cup(STAGE_CUP)
+		stage.name = "FinalsCup"
+		row.add_child(stage)
+	elif played:
+		for i in range(2):
+			var total := UiKit.figure(str(int(res["score"][i])), UiKit.RATING if look == Look.STAND else UiKit.SCORE, Color.WHITE)
+			total.name = "Total_%d" % i
+			ClubDuel.on_colour(total)
+			total.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			row.add_child(total)
+			if i == 0:
+				var dash := UiKit.line("–", UiKit.NAME, Color.WHITE)
+				ClubDuel.on_colour(dash)
+				dash.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+				row.add_child(dash)
+	else:
+		var versus := UiKit.line("v", UiKit.NAME, Color.WHITE)
+		ClubDuel.on_colour(versus)
+		versus.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		row.add_child(versus)
+	row.add_child(_poster_side(f, 1, look, wide))
+	var band := ClubDuel.band(str(f["home"]), str(f["away"]), v, UiKit.Space.ROOM, 0.35)
 	band.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return band
 
 
-## The Grand Final box height (px) on a wide screen.
-const GF_H := 92.0
-## The cup's size (px) over the Grand Final on a wide screen.
-const CUP_H := 130.0
+## One club on the board, at its own end: its guernsey, its name and its goals and behinds.
+static func _poster_side(f: Dictionary, i: int, look: Look, wide: bool) -> Control:
+	var stacked := look != Look.LINE
+	var code := str(f["home"] if i == 0 else f["away"])
+	var res: Dictionary = f["res"]
+	var side: BoxContainer = UiKit.vbox(UiKit.Space.TIGHT) if stacked else UiKit.hbox(UiKit.Space.CLOSE)
+	side.alignment = BoxContainer.ALIGNMENT_CENTER
+	side.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	side.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var words := UiKit.vbox(0)
+	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	words.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var align := HORIZONTAL_ALIGNMENT_CENTER if stacked else (HORIZONTAL_ALIGNMENT_LEFT if i == 0 else HORIZONTAL_ALIGNMENT_RIGHT)
+	var who := UiKit.fit_line(PackedStringArray([GameDB.club_short(code), code]), UiKit.NAME if wide else UiKit.BODY, Color.WHITE, true)
+	who.horizontal_alignment = align
+	ClubDuel.on_colour(who)
+	words.add_child(who)
+	if not res.is_empty():
+		var kicked := UiKit.line("%d.%d" % [int(res["goals"][i]), int(res["behinds"][i])], UiKit.SECONDARY, Color.WHITE)
+		kicked.name = "Goals_%d" % i
+		kicked.horizontal_alignment = align
+		ClubDuel.on_colour(kicked)
+		words.add_child(kicked)
+	# At the largest text a phone's board gives the guernsey's room to the name.
+	var crest: Control = null
+	if stacked or wide or UiKit.text_scale < 1.2:
+		crest = UiKit.club_marker(code, 44.0 if stacked or wide else 34.0)
+		crest.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		crest.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	if crest != null and (stacked or i == 0):
+		side.add_child(crest)
+	side.add_child(words)
+	if crest != null and not stacked and i == 1:
+		side.add_child(crest)
+	return side
 
 
-## Every stage side by side, the first week to the Grand Final, centred on the
-## screen, joined by the routes results take; the premiers' road drawn in
-## their colour.
-func _wide() -> Control:
-	var c := BracketCanvas.new()
-	c.name = "FinalsColumns"
-	c.call("setup", self)
-	return c
+# ---------------------------------------------------------------------------
+# The series
+# ---------------------------------------------------------------------------
+## The guernsey beside a club's name in a final.
+const CREST := 20.0
+## The room at a final's own edges.
+const PAD := 4.0
 
 
-## Every stage side by side, with lines along the routes results take.
-class BracketCanvas extends Control:
-	## The bracket it draws for.
+## The series drawn: a box for every final with its name over it, the roads its results take
+## between them, and the cup over the Grand Final until it is won.
+class Series extends Control:
+	## A phone's lane down each side, for a road that goes round a row.
+	const LANE := 9.0
+	## A phone's gutter between the two places of a row.
+	const GUTTER := 18.0
+	## Where a road leaves a phone's box, in from its inner edge.
+	const TURN := 22.0
+	## The room for a road between one row (or column) and the next.
+	const ROAD := 11.0
+	const ROAD_WIDE := 32.0
+	## The Grand Final is this much wider than the others on a phone.
+	const GRAND := 1.28
+	## The cup over the Grand Final: a wide screen's, and a phone's before its week.
+	const CUP_WIDE := 130.0
+	const CUP_TALL := 54.0
+
+	## The page it draws for.
 	var _fb: FinalsBracket
-	## Each final's box by tag, and the cup under "_cup".
-	var _nodes := {}        # tag -> Button
-	## The stage headings.
-	var _heads: Array = []  # stage headings
-	## The finals weeks.
-	var _weeks: Array = []  # FinalsBracket._weeks()
-	## The Grand Final's column.
-	var _last := 0          # the Grand Final's column
+	## From left to right (a wide screen), else upwards.
+	var _wide := false
+	## Each final by its tag: what it is (FinalsBracket._final), its box, its name.
+	var _finals := {}
+	var _boxes := {}
+	var _names := {}
+	## The rows or columns, the first week's first: [[tag, how far down], ...] or [tag, ...].
+	var _steps: Array = []
+	## The step each final stands on.
+	var _step_of := {}
+	## The cup over the Grand Final; null once it is won or when it is on the board.
+	var _cup: Control
+	## How the clubs' rows are set (_look), and a row's height.
+	var _look := {}
+	var _row_h := 24.0
+	## The width it was last set out for, and the height of what stood over it.
+	var _laid := -1.0
+	var _under := -1.0
+	## A wide screen's drawing is this tall at most, and leaves the rest of its sheet this
+	## much: the title, the lines over it and the button.
+	const TALLEST := 420.0
+	const SHEET := 220.0
 
-	## Makes each stage's heading and final boxes, and the cup until the flag is decided.
-	func setup(fb: FinalsBracket) -> void:
+	## Makes a box and a name for every final, and the cup until it is won.
+	func setup(fb: FinalsBracket, wide: bool) -> void:
 		_fb = fb
+		_wide = wide
 		size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		custom_minimum_size = Vector2(0, 4.0 * (FinalsBracket.NODE_H + 18.0) + 70.0)
-		_weeks = _fb._weeks()
-		_last = _weeks.size() - 1
-		for w in range(_weeks.size()):
-			var cur := w + 1 == _fb._week()
-			var h := UiKit.heading(str(_weeks[w][0]), UiKit.H2 if w == _last else UiKit.BODY)
-			h.add_theme_color_override("font_color", UiKit.TEXT if cur or w == _last else UiKit.MUTED)
-			h.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			h.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			add_child(h)
-			_heads.append(h)
-			for m in _weeks[w][2]:
-				var n := _fb._node(w + 1, m)
-				_nodes[str(m[0])] = n
-				add_child(n)
-		if not bool(_fb._season.finals.get("done", false)):
-			var cup := FinalsBracket._cup(FinalsBracket.CUP_H)
-			cup.name = "FinalsCup"
-			add_child(cup)
-			_nodes["_cup"] = cup
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_steps = _fb._drawn()["wide" if wide else "tall"]
+		for s in range(_steps.size()):
+			for place in _steps[s]:
+				var tag := str(place[0]) if wide else str(place)
+				if tag != "":
+					_step_of[tag] = s
+		var stage := Control.new()
+		stage.name = "FinalsStage"
+		stage.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(stage)
+		stage.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		var weeks := _fb._weeks()
+		var done := bool(_fb._season.finals.get("done", false))
+		for w in range(weeks.size()):
+			var now := w + 1 == _fb._week() and not done
+			var week := Control.new()
+			week.name = "Week_%d" % (w + 1)
+			week.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			stage.add_child(week)
+			for m in weeks[w][2]:
+				var tag := str(m[0])
+				var f := _fb._final(tag)
+				_finals[tag] = f
+				var full := str(f["label"])
+				var said := PackedStringArray([full, full.replace("Preliminary", "Prelim"), full.replace(" Final ", " ").replace("Preliminary", "Prelim")])
+				if wide and str(f["venue"]) != "":
+					said.insert(0, full + "  ·  " + str(f["venue"]))
+				var l := UiKit.fit_line(said, UiKit.FINE, UiKit.label_ink() if now else UiKit.MUTED, now)
+				l.name = "Label"
+				week.add_child(l)
+				_names[tag] = l
+				var b := Button.new()
+				b.name = "Final_" + tag
+				b.disabled = str(f["home"]) == "" or str(f["away"]) == ""
+				UiKit.feel(b, "tick")
+				b.pressed.connect(func() -> void: _fb._pick(tag))
+				add_child(b)
+				_boxes[tag] = b
+		# On a phone in Grand Final week the cup is on the board, between the two clubs.
+		if not done and (wide or _fb._picked != "GF"):
+			_cup = FinalsBracket._cup(CUP_WIDE if wide else CUP_TALL)
+			_cup.name = "FinalsCup"
+			add_child(_cup)
 		resized.connect(_place)
-
-	## Lays the boxes out.
-	func _ready() -> void:
+		_fb._over.resized.connect(_place)
 		_place()
 
-	## Each column's left edge, centred, and the column width (150 to 230 px).
-	func _cols() -> Array:
-		var w := size.x
-		var gap := 28.0
-		var cols := float(_weeks.size())
-		var nw := clampf((w - (cols - 1.0) * gap) / cols, 150.0, 230.0)
-		var total := cols * nw + (cols - 1.0) * gap
-		var left := maxf(0.0, (w - total) / 2.0)
-		var out := []
-		for i in range(_weeks.size()):
-			out.append(left + float(i) * (nw + gap))
-		return [out, nw]
+	## Lights the final on the board.
+	func light(tag: String) -> void:
+		for t in _boxes:
+			var b: Button = _boxes[t]
+			var on: bool = str(t) == tag and not b.disabled
+			var face := StyleBoxFlat.new()
+			face.set_corner_radius_all(4)
+			face.bg_color = UiKit.SURFACE if on else UiKit.PANEL_ALT
+			if on:
+				face.set_border_width_all(2)
+				face.border_color = UiKit.TEXT
+			elif b.disabled:
+				# Its clubs are still to come: an empty place.
+				face.bg_color = Color.TRANSPARENT
+				face.set_border_width_all(1)
+				face.border_color = UiKit.LINE
+			b.add_theme_stylebox_override("normal", face)
+			b.add_theme_stylebox_override("disabled", face)
+			for state in [["hover", 0.05], ["pressed", 0.12], ["hover_pressed", 0.12]]:
+				var lit := face.duplicate() as StyleBoxFlat
+				lit.bg_color = face.bg_color.blend(Color(UiKit.TEXT, float(state[1])))
+				b.add_theme_stylebox_override(str(state[0]), lit)
+			b.add_theme_stylebox_override("focus", UiKit.focus_ring())
 
-	## Places the headings, each stage's boxes spread down its column and the cup above the Grand Final.
+	## Sets every box out for the width there is, fills them the first time and when the
+	## width changes, and takes the height the drawing needs.
 	func _place() -> void:
-		if _fb == null:
+		if _fb == null or size.x < 100.0:
 			return
-		var cw: Array = _cols()
-		var xs: Array = cw[0]
-		var nw: float = cw[1]
-		var top := 44.0
-		var body := size.y - top
-		for w in range(_weeks.size()):
-			var head: Control = _heads[w]
-			head.position = Vector2(xs[w], 0)
-			head.size = Vector2(nw, 40)
-			var ms: Array = _weeks[w][2]
-			var nh := FinalsBracket.GF_H if w == _last else FinalsBracket.NODE_H
-			for i in range(ms.size()):
-				var n: Control = _nodes[str(ms[i][0])]
-				var cy := top + body * (float(i) + 0.5) / float(ms.size())
-				n.position = Vector2(xs[w], cy - nh / 2.0)
-				n.size = Vector2(nw, nh)
-				n.custom_minimum_size = Vector2(nw, nh)
-		if _nodes.has("_cup"):
-			var cup: Control = _nodes["_cup"]
-			var gf: Control = _nodes["GF"]
-			cup.position = Vector2(xs[_last] + (nw - cup.get_combined_minimum_size().x) / 2.0,
-					gf.position.y - FinalsBracket.CUP_H - 10.0)
+		var over := _fb._over.size.y
+		if is_equal_approx(size.x, _laid) and is_equal_approx(over, _under):
+			queue_redraw()
+			return
+		_laid = size.x
+		_under = over
+		var columns := float(_steps.size())
+		var box_w := clampf(floorf((size.x - ROAD_WIDE * (columns - 1.0)) / columns), 140.0, 230.0) if _wide \
+				else floorf((size.x - 2.0 * LANE - GUTTER) / 2.0)
+		_look = _fb._rows_look(box_w - 2.0 * FinalsBracket.PAD, _wide)
+		_row_h = float(_look["tall"])
+		for tag in _boxes:
+			_fill(str(tag))
+		if _wide:
+			_across(box_w)
+		else:
+			_upwards(box_w)
 		queue_redraw()
 
-	## Draws each route as a stepped line: the premiers' road in their colour, the player's club's
-	## brighter, losers' routes fainter.
+	## Puts a final's two clubs in its box.
+	func _fill(tag: String) -> void:
+		var b: Button = _boxes[tag]
+		UiKit.clear(b)
+		var v := UiKit.vbox(0)
+		b.add_child(v)
+		for i in range(2):
+			v.add_child(_fb._club_row(_finals[tag], i, _look, _row_h))
+		StatsFixture._ignore(v)
+		v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, int(FinalsBracket.PAD))
+
+	## How tall a final's box is, and its name over it.
+	func _box_h() -> float:
+		return 2.0 * _row_h + 2.0 * FinalsBracket.PAD
+	func _name_h() -> float:
+		return ceilf(UiKit.FONT.get_height(UiKit.px(UiKit.FINE))) + 1.0
+
+	## A phone's drawing: from the cup at the top down to the first week at the foot, two
+	## places a row. A final's name stands over its outer half, so the roads up from it are
+	## clear of it.
+	func _upwards(box_w: float) -> void:
+		var box_h := _box_h()
+		var name_h := _name_h()
+		var y := 0.0
+		if _cup != null:
+			_cup.position = Vector2((size.x - _cup.get_combined_minimum_size().x) / 2.0, 0.0)
+			y += CUP_TALL
+		for s in range(_steps.size() - 1, -1, -1):
+			y += name_h
+			var row: Array = _steps[s]
+			for i in range(row.size()):
+				var tag := str(row[i])
+				if tag == "":
+					continue
+				var alone := row.size() == 1
+				var w := floorf(minf(size.x - 2.0 * LANE, box_w * GRAND)) if alone else box_w
+				var x := (size.x - w) / 2.0 if alone else (LANE if i == 0 else size.x - LANE - w)
+				_set_box(tag, Rect2(x, y, w, box_h))
+				var l: Label = _names[tag]
+				var clear := 0.0 if alone else TURN + 6.0
+				l.position = Vector2(x + 2.0 + (clear if i == 1 else 0.0), y - name_h)
+				l.size = Vector2(w - 4.0 - clear, name_h)
+				l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER if alone else (HORIZONTAL_ALIGNMENT_RIGHT if i == 1 else HORIZONTAL_ALIGNMENT_LEFT)
+			y += box_h + ROAD
+		_take(y - ROAD)
+
+	## A wide screen's drawing: a column a week, the cup over the Grand Final.
+	func _across(box_w: float) -> void:
+		var box_h := _box_h()
+		var name_h := _name_h()
+		var block := box_h + name_h
+		var most := 0
+		for column in _steps:
+			most = maxi(most, (column as Array).size())
+		var tall := clampf(UiKit.view_height(self) - SHEET - _under, float(most) * (block + UiKit.Space.SNUG), TALLEST)
+		var total := box_w * _steps.size() + ROAD_WIDE * (_steps.size() - 1)
+		var x := floorf(maxf(0.0, (size.x - total) / 2.0))
+		for column in _steps:
+			for place in column:
+				var tag := str(place[0])
+				var top := floorf(tall * float(place[1]) - block / 2.0)
+				_set_box(tag, Rect2(x, top + name_h, box_w, box_h))
+				var l: Label = _names[tag]
+				l.position = Vector2(x + 2.0, top)
+				l.size = Vector2(box_w - 4.0, name_h)
+			x += box_w + ROAD_WIDE
+		if _cup != null:
+			# As big as the room over the Grand Final lets it stand.
+			var gf: Button = _boxes["GF"]
+			var over := gf.position.y - name_h - UiKit.Space.TIGHT
+			var scale_to := minf(1.0, over / CUP_WIDE)
+			_cup.scale = Vector2(scale_to, scale_to)
+			_cup.position = Vector2(gf.position.x + (gf.size.x - _cup.get_combined_minimum_size().x * scale_to) / 2.0,
+					over - CUP_WIDE * scale_to)
+		_take(tall)
+
+	## Puts a final's box in its place.
+	func _set_box(tag: String, at: Rect2) -> void:
+		var b: Button = _boxes[tag]
+		b.custom_minimum_size = at.size
+		b.position = at.position
+		b.size = at.size
+
+	## Asks for the height the drawing takes.
+	func _take(tall: float) -> void:
+		if not is_equal_approx(custom_minimum_size.y, tall):
+			custom_minimum_size.y = tall
+
+	## Draws the roads: the ones still open faint, the ones taken plainer, and over them your
+	## own and, once it is won, the premiers', in their inks. A second chance is dashed.
 	func _draw() -> void:
+		if _laid < 0.0:
+			return
 		var slots: Dictionary = _fb._season.finals.get("slots", {})
 		var prem := str(_fb._season.finals.get("premier", ""))
+		var roads := []
 		for r in _fb._routes():
-			var a: Control = _nodes.get(str(r[0]))
-			var b: Control = _nodes.get(str(r[1]))
-			if a == null or b == null:
+			if not _boxes.has(str(r[0])) or not _boxes.has(str(r[1])):
 				continue
 			var who := str(slots.get(str(r[2]) + "_" + str(r[0]), ""))
-			var p0 := Vector2(a.position.x + a.size.x, a.position.y + a.size.y / 2.0)
-			var p1 := Vector2(b.position.x, b.position.y + b.size.y / 2.0)
-			var mid := p1.x - 14.0
-			var col := UiKit.LINE
-			var wdt := 1.5
-			if who != "" and who == prem:
-				col = UiKit.score_colour(prem)
-				wdt = 3.0
-			elif who != "" and who == _fb._me:
-				col = UiKit.TEXT
-				wdt = 2.0
-			elif str(r[2]) == "L":
-				col = Color(UiKit.LINE, 0.6)
-			var pts := PackedVector2Array([p0, Vector2(mid, p0.y), Vector2(mid, p1.y), p1])
-			draw_polyline(pts, col, wdt, true)
+			var road := {"route": r, "who": who, "order": 0, "ink": Color(UiKit.TEXT, 0.24), "thick": 2.0}
+			if who != "":
+				road.merge({"order": 1, "ink": Color(UiKit.TEXT, 0.5)}, true)
+				if who == prem:
+					road.merge({"order": 3, "ink": UiKit.club_ink(prem), "thick": 4.0}, true)
+				elif who == _fb._me:
+					road.merge({"order": 2, "ink": UiKit.club_ink(who), "thick": 3.0 if prem != "" else 4.0}, true)
+			roads.append(road)
+		roads.sort_custom(func(a, b): return int(a["order"]) < int(b["order"]))
+		for road in roads:
+			var way := _way(road["route"], str(road["who"]))
+			if str(road["route"][2]) == "L":
+				_dashes(way, road["ink"], float(road["thick"]))
+			else:
+				draw_polyline(way, road["ink"], float(road["thick"]), true)
+
+	## The line one result takes from its final to the next.
+	func _way(route: Array, who: String) -> PackedVector2Array:
+		var from := str(route[0])
+		var to := str(route[1])
+		var into: Dictionary = _finals[to]
+		var side := 0 if str(into["home_slot"]) == str(route[2]) + "_" + from else 1
+		if who != "":
+			side = 0 if str(into["home"]) == who else 1
+		# From his own row to his row in the next, once he is known.
+		var a: Control = _boxes[from]
+		var b: Control = _boxes[to]
+		var leaves := a.position.y + a.size.y / 2.0
+		if who != "":
+			leaves = _row_y(a, 0 if str((_finals[from] as Dictionary)["home"]) == who else 1)
+		var enters := _row_y(b, side)
+		if _wide:
+			return _way_across(from, to, Vector2(a.position.x + a.size.x, leaves), Vector2(b.position.x, enters))
+		return _way_up(from, to, leaves, enters)
+
+	## The height a club's row stands at in a box.
+	func _row_y(b: Control, side: int) -> float:
+		return b.position.y + FinalsBracket.PAD + _row_h * (float(side) + 0.5)
+
+	## A road from left to right: bends between the columns, and passes a column between them
+	## clear of its finals.
+	func _way_across(from: String, to: String, p: Vector2, q: Vector2) -> PackedVector2Array:
+		var at := [p]
+		for s in range(int(_step_of[from]) + 1, int(_step_of[to])):
+			var lane := _clear_y(s, p.y)
+			var beside: Control = _boxes[str(_steps[s][0][0])]
+			at.append(Vector2(beside.position.x - 5.0, lane))
+			at.append(Vector2(beside.position.x + beside.size.x + 5.0, lane))
+		at.append(q)
+		var out := PackedVector2Array()
+		for i in range(0, at.size(), 2):
+			out.append_array(_bend(at[i], at[i + 1], true))
+		return out
+
+	## The height nearest `y` at which a road passes a column clear of its finals.
+	func _clear_y(step: int, y: float) -> float:
+		var name_h := _name_h()
+		var best := y
+		var gap := INF
+		var blocked := false
+		var tries := []
+		for place in _steps[step]:
+			var b: Control = _boxes[str(place[0])]
+			var top := b.position.y - name_h - 5.0
+			var foot := b.position.y + b.size.y + 6.0
+			blocked = blocked or (y > top and y < foot)
+			tries.append_array([top, foot])
+		if not blocked:
+			return y
+		for t in tries:
+			if absf(float(t) - y) < gap:
+				gap = absf(float(t) - y)
+				best = float(t)
+		return best
+
+	## A road up a phone's drawing: straight up from the inner half of its box; where a row of
+	## its own side is in the way, round the outside for a club that skips a week, else up
+	## the middle.
+	func _way_up(from: String, to: String, leaves: float, enters: float) -> PackedVector2Array:
+		var a: Control = _boxes[from]
+		var b: Control = _boxes[to]
+		var left := a.position.x + a.size.x / 2.0 < size.x / 2.0
+		var x := a.position.x + a.size.x - TURN if left else a.position.x + TURN
+		var b_mid := b.position.x + b.size.x / 2.0
+		var alone := absf(b_mid - size.x / 2.0) < 2.0
+		var b_left := b_mid < size.x / 2.0
+		var first := int(_step_of[from])
+		var last := int(_step_of[to])
+		if last - first == 1 or _clear_up(first + 1, last - 1, x):
+			var end := x if alone else (b.position.x + b.size.x - TURN if b_left else b.position.x + TURN)
+			end = clampf(end, b.position.x + 12.0, b.position.x + b.size.x - 12.0)
+			var out := PackedVector2Array([Vector2(x, a.position.y)])
+			if last - first > 1:
+				var under: Control = _boxes[_first_tag(last - 1)]
+				out.append(Vector2(x, under.position.y))
+			out.append_array(_bend(out[-1], Vector2(end, b.position.y + b.size.y), false))
+			return out
+		var weeks := absi(int((_finals[to] as Dictionary)["week"]) - int((_finals[from] as Dictionary)["week"]))
+		var outside := weeks > 1 and left == b_left and not alone
+		var out_left := left == outside   # leaves by its left edge
+		var ax := a.position.x if out_left else a.position.x + a.size.x
+		var bx := b.position.x if (left if outside else not b_left) else b.position.x + b.size.x
+		var lane := ax + (-5.0 if out_left else 5.0)
+		return _rounded([Vector2(ax, leaves), Vector2(lane, leaves), Vector2(lane, enters), Vector2(bx, enters)], 5.0)
+
+	## The first final standing on a step.
+	func _first_tag(step: int) -> String:
+		for t in _steps[step]:
+			if str(t) != "":
+				return str(t)
+		return ""
+
+	## Whether a road straight up at `x` passes these steps clear of their finals.
+	func _clear_up(first: int, last: int, x: float) -> bool:
+		for s in range(first, last + 1):
+			for t in _steps[s]:
+				if str(t) == "":
+					continue
+				var b: Control = _boxes[str(t)]
+				if x > b.position.x - 4.0 and x < b.position.x + b.size.x + 4.0:
+					return false
+		return true
+
+	## A smooth bend from p to q, leaving and arriving along the way the drawing runs.
+	static func _bend(p: Vector2, q: Vector2, across: bool) -> PackedVector2Array:
+		var pull := Vector2((q.x - p.x) * 0.55, 0.0) if across else Vector2(0.0, (q.y - p.y) * 0.55)
+		var out := PackedVector2Array()
+		for i in range(15):
+			out.append(p.bezier_interpolate(p + pull, q - pull, q, float(i) / 14.0))
+		return out
+
+	## A line through these points with its corners rounded.
+	static func _rounded(at: Array, radius: float) -> PackedVector2Array:
+		var out := PackedVector2Array([at[0]])
+		for i in range(1, at.size() - 1):
+			var corner: Vector2 = at[i]
+			var r := minf(radius, minf(corner.distance_to(at[i - 1]), corner.distance_to(at[i + 1])) / 2.0)
+			var from: Vector2 = corner.move_toward(at[i - 1], r)
+			var to: Vector2 = corner.move_toward(at[i + 1], r)
+			for k in range(5):
+				var t := float(k) / 4.0
+				out.append(from.lerp(corner, t).lerp(corner.lerp(to, t), t))
+		out.append(at[-1])
+		return out
+
+	## A dashed line along these points.
+	func _dashes(way: PackedVector2Array, ink: Color, thick: float) -> void:
+		var on := 6.0
+		var off := 5.0
+		var left := on
+		var drawing := true
+		for i in range(way.size() - 1):
+			var p := way[i]
+			var q := way[i + 1]
+			while p.distance_to(q) > 0.01:
+				var step := minf(left, p.distance_to(q))
+				var r := p.move_toward(q, step)
+				if drawing:
+					draw_line(p, r, ink, thick, true)
+				p = r
+				left -= step
+				if left <= 0.01:
+					drawing = not drawing
+					left = on if drawing else off
 
 
-## One stage at a time; the picker opens on this week.
-func _narrow() -> Control:
-	var v := UiKit.vbox(UiKit.GAP)
-	var opts := []
+## How the clubs' rows are set in finals this wide: the same in every one, so the names line
+## up. The largest name that fits, goals and behinds beside the total where there is room
+## (a wide screen; the board always has them), and the club's letters where no name does.
+func _rows_look(width: float, wide: bool) -> Dictionary:
+	var total := StatsSide.wide("188", UiKit.BODY)
+	var goals := StatsSide.wide("18.18", UiKit.FINE) + UiKit.Space.SNUG
+	var tries := [[UiKit.BODY, false], [UiKit.SECONDARY, false]]
+	if wide:
+		tries = [[UiKit.BODY, true], [UiKit.SECONDARY, true]] + tries
+	var room := width - CREST - UiKit.Space.SNUG - total - UiKit.Space.TIGHT - 2.0 * UiKit.Space.THIN
+	var look := {"name": UiKit.BODY, "goals": false, "letters": true, "total": total}
+	for t in tries:
+		var most := 0.0
+		for code in _season.finals.get("top", []):
+			most = maxf(most, StatsSide.wide(GameDB.club_short(str(code)), int(t[0])))
+		if most + (goals if bool(t[1]) else 0.0) <= room:
+			look.merge({"name": int(t[0]), "goals": bool(t[1]), "letters": false}, true)
+			break
+	look["tall"] = ceilf(maxf(CREST + 2.0, UiKit.FONT.get_height(UiKit.px(UiKit.BODY)) + 1.0))
+	return look
+
+
+## One club in a final: its guernsey, its name and its score once played, the winner in
+## bold and your own club in a wash of its ink. A slot still to be decided says what it
+## waits on.
+func _club_row(f: Dictionary, i: int, look: Dictionary, tall: float) -> Control:
+	var code := str(f["home"] if i == 0 else f["away"])
+	var res: Dictionary = f["res"]
+	var p := PanelContainer.new()
+	p.name = "Home" if i == 0 else "Away"
+	p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	p.custom_minimum_size.y = tall
+	var face := StyleBoxFlat.new()
+	face.bg_color = Color(UiKit.club_ink(code), StatsSide.MINE) if code != "" and code == _me else Color.TRANSPARENT
+	face.set_corner_radius_all(2)
+	face.content_margin_left = UiKit.Space.THIN
+	face.content_margin_right = UiKit.Space.THIN
+	p.add_theme_stylebox_override("panel", face)
+	var h := UiKit.hbox(UiKit.Space.SNUG)
+	p.add_child(h)
+	if code == "":
+		var waits := UiKit.fit_line(_waiting(str(f["home_slot"] if i == 0 else f["away_slot"])), UiKit.FINE, UiKit.MUTED)
+		waits.name = "Waits"
+		waits.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		h.add_child(waits)
+		return p
+	var win := str((_season.finals["slots"] as Dictionary).get("W_" + str(f["tag"]), ""))
+	var beaten := win != "" and win != code
+	var ink := UiKit.MUTED if beaten and code != _me else UiKit.TEXT
+	var crest := UiKit.club_marker(code, CREST)
+	crest.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	h.add_child(crest)
+	var who := UiKit.line(code if bool(look["letters"]) else GameDB.club_short(code), int(look["name"]), ink, not beaten)
+	who.name = "Name"
+	who.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	who.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	h.add_child(who)
+	if res.is_empty():
+		return p
+	if bool(look["goals"]):
+		var kicked := UiKit.line("%d.%d" % [int(res["goals"][i]), int(res["behinds"][i])], UiKit.FINE, ink)
+		kicked.name = "Goals"
+		kicked.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		h.add_child(kicked)
+	var total := UiKit.line(str(int(res["score"][i])), UiKit.BODY, ink, not beaten)
+	total.name = "Total"
+	total.custom_minimum_size.x = ceilf(float(look["total"]))
+	total.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	total.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	h.add_child(total)
+	return p
+
+
+## What final `tag` is: its name, its week, both clubs (or the slots they come from), its
+## ground once a home side is known, and its result. {} for a tag not in the draw.
+func _final(tag: String) -> Dictionary:
 	var weeks := _weeks()
 	for w in range(weeks.size()):
-		opts.append([str(w + 1), str(weeks[w][1])])
-	var shown := mini(_stage, weeks.size()) if _stage > 0 else mini(_week(), weeks.size())
-	# The weeks as one line of underline tabs (audit §8 Phase 1.3); the week
-	# shown is named in full underneath.
-	var pick := UiKit.segmented("FinalsStage", opts, str(shown), func(k):
-		_stage = int(k)
-		_build.call_deferred())
-	v.add_child(UiKit.strip(pick))
-	v.add_child(UiKit.lbl(str(weeks[shown - 1][0]), UiKit.NAME, UiKit.TEXT, true))
-	if shown == weeks.size() and not bool(_season.finals.get("done", false)):
-		v.add_child(_stage_cup())
-	for m in weeks[shown - 1][2]:
-		var n := _node(shown, m)
-		n.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		v.add_child(n)
-	return v
-
-
-## A match: its label and venue, then each club - a strip in its colours,
-## its name, its score once played. The winner in weight with his score in
-## his colour; the side that went out, muted. A slot still to be decided
-## says what it waits on.
-func _node(week: int, m: Array) -> Control:
-	var tag := str(m[0])
-	var res := _result(week, tag)
-	var home := _slot(str(m[2]))
-	var away := _slot(str(m[3]))
-	var home_slot := str(m[2])
-	var away_slot := str(m[3])
-	# A final ordered by the ladder (a past year's preliminary or Grand Final)
-	# lists the higher-placed club first, as Season plays it.
-	if m.size() > 4 and bool(m[4]) and home != "" and away != "" and _season._seed_of(away) < _season._seed_of(home):
-		var t := home
-		home = away
-		away = t
-		home_slot = str(m[3])
-		away_slot = str(m[2])
-	var b := Button.new()
-	b.name = "Final_" + tag
-	b.custom_minimum_size = Vector2(NODE_W, NODE_H)
-	b.clip_contents = true
-	var mine := home == _me or away == _me
-	var sb := UiKit.style(UiKit.PANEL_ALT if tag == "GF" else UiKit.PANEL, 8, UiKit.RADIUS,
-			UiKit.TEXT if mine else UiKit.AUTO_COLOUR)
-	for st in ["normal", "hover", "pressed", "disabled", "focus"]:
-		b.add_theme_stylebox_override(st, sb)
-	var v := UiKit.vbox(UiKit.Space.THIN)
-	v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 8)
-	var venue := GameDB.ground_shown(_season.finals_venue({"tag": tag, "home": home, "away": away}), _season.year) if home != "" else ""
-	v.add_child(UiKit.ellipsis(str(m[1]) + (("  ·  " + venue) if venue != "" else ""), UiKit.SMALL, UiKit.MUTED))
-	var win := str(_season.finals["slots"].get("W_" + tag, ""))
-	for side in [0, 1]:
-		var code := home if side == 0 else away
-		var h := UiKit.hbox(UiKit.GAP)
-		if code == "":
-			h.add_child(UiKit.ellipsis(_waiting(home_slot if side == 0 else away_slot), UiKit.SMALL, UiKit.FAINT))
-		else:
-			var out := win != "" and win != code
-			var strip := ColorRect.new()
-			strip.color = Color(UiKit.score_colour(code), 0.45 if out else 1.0)
-			strip.custom_minimum_size = Vector2(4, 0)
-			strip.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			h.add_child(strip)
-			var fs := UiKit.NAME if tag == "GF" else UiKit.BODY
-			h.add_child(UiKit.ellipsis(GameDB.club_short(code), fs, UiKit.MUTED if out else UiKit.TEXT, win == code))
-			if not res.is_empty():
-				var sc := UiKit.line(UiKit.scoreline(int(res["goals"][side]), int(res["behinds"][side])),
-						UiKit.SMALL, UiKit.score_colour(code) if win == code else UiKit.MUTED, win == code)
-				h.add_child(sc)
-		v.add_child(h)
-	b.add_child(v)
-	for n in b.find_children("*", "Control", true, false):
-		(n as Control).mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var ready := home != "" and away != ""
-	b.disabled = not ready
-	if ready and _on_match.is_valid():
-		var md := {"tag": tag, "label": str(m[1]), "home": home, "away": away, "week": week, "res": res}
-		b.pressed.connect(func(): _on_match.call(md))
-	return b
+		for m in weeks[w][2]:
+			if str(m[0]) != tag:
+				continue
+			var slots := [str(m[2]), str(m[3])]
+			var clubs := [_slot(slots[0]), _slot(slots[1])]
+			# A final ordered by the ladder (a past year's preliminary or Grand Final)
+			# lists the higher-placed club first, as Season plays it.
+			if m.size() > 4 and bool(m[4]) and str(clubs[0]) != "" and str(clubs[1]) != "" \
+					and _season._seed_of(str(clubs[1])) < _season._seed_of(str(clubs[0])):
+				slots.reverse()
+				clubs.reverse()
+			var venue := ""
+			if str(clubs[0]) != "":
+				venue = GameDB.ground_shown(_season.finals_venue({"tag": tag, "home": clubs[0], "away": clubs[1]}), _season.year)
+			return {"tag": tag, "label": str(m[1]), "week": w + 1, "home": clubs[0], "away": clubs[1],
+					"home_slot": slots[0], "away_slot": slots[1], "venue": venue, "res": _result(tag)}
+	return {}
 
 
 ## The club code in a slot, or "".
@@ -566,29 +1031,36 @@ func _slot(slot: String) -> String:
 	return _season.finals_slot(slot)
 
 
-## What an undecided slot waits on, in a coach's words.
-const RANKED := {"HI_EF": "Higher-placed elimination final winner", "LO_EF": "Lower-placed elimination final winner",
-		"RW1": "Highest-placed qualifying final winner", "RW2": "2nd-highest qualifying final winner",
-		"RW3": "3rd-highest qualifying final winner", "RW4": "Lowest-placed qualifying final winner",
-		"RL1": "Highest-placed qualifying final loser", "RL2": "2nd-highest qualifying final loser"}
+## What an undecided ranked slot waits on, in a coach's words, the full words first.
+const RANKED := {"HI_EF": ["Higher-placed elimination final winner", "Higher-placed EF winner", "Higher EF winner"],
+		"LO_EF": ["Lower-placed elimination final winner", "Lower-placed EF winner", "Lower EF winner"],
+		"RW1": ["Highest-placed qualifying final winner", "Highest-placed QF winner", "Highest QF winner"],
+		"RW2": ["2nd-highest qualifying final winner", "2nd-highest QF winner"],
+		"RW3": ["3rd-highest qualifying final winner", "3rd-highest QF winner"],
+		"RW4": ["Lowest-placed qualifying final winner", "Lowest-placed QF winner", "Lowest QF winner"],
+		"RL1": ["Highest-placed qualifying final loser", "Highest-placed QF loser", "Highest QF loser"],
+		"RL2": ["2nd-highest qualifying final loser", "2nd-highest QF loser"]}
 
 
-## What an undecided slot waits on: a ranked slot's words, else the winner or loser of the final it
-## comes from.
-func _waiting(slot: String) -> String:
+## What an undecided slot waits on, the full words first and shorter ones for a small box: a
+## ranked slot's words, else the winner or loser of the final it comes from.
+func _waiting(slot: String) -> PackedStringArray:
 	if RANKED.has(slot):
-		return str(RANKED[slot])
+		return PackedStringArray(RANKED[slot])
 	var tag := slot.substr(2)
 	for w in _weeks():
 		for m in w[2]:
 			if str(m[0]) == tag:
-				return ("Winner of " if slot.begins_with("W_") else "Loser of ") + str(m[1])
-	return "To be decided"
+				var won := slot.begins_with("W_")
+				var short := str(m[1]).replace(" Final", "").replace("Preliminary", "Prelim")
+				return PackedStringArray([("Winner of " if won else "Loser of ") + str(m[1]),
+						short + (" winner" if won else " loser")])
+	return PackedStringArray(["To be decided"])
 
 
 ## Final `tag`'s result: the last time it was played, so a drawn final shows
 ## its replay (a replay is a week of its own in Season.finals["weeks"]).
-func _result(_week: int, tag: String) -> Dictionary:
+func _result(tag: String) -> Dictionary:
 	var out := {}
 	for wk in _season.finals.get("weeks", []):
 		for r in wk:

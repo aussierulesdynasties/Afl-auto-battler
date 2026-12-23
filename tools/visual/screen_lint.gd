@@ -9,9 +9,11 @@ extends SceneTree
 ## a pair of disagreeing counts to the screen, to prove the lint catches them.
 ## Checks: (1) tap targets under 44 px at phone width, (2) text under 13 px, (3) the same fact drawn twice
 ## and counts that disagree, (4) text contrast under 4.5:1, (5) banned copy from scripts/core/CopyRules.gd
-## (the copy voice, style guide §5.1; "!" is allowed in the match feed, whose nodes are named *Feed*). Contrast method: headless has no rendered frame,
-## so each label is compared with the colours of its ancestors' styleboxes and ColorRects, blended up from the
-## first opaque one (the page colour UiKit.BG when none is opaque). It cannot see colour that _draw() paints.
+## (the copy voice, style guide §5.1; "!" is allowed in the match feed, whose nodes are named *Feed*). With a sheet
+## open only the sheet is read: the page dimmed behind it takes no tap and says nothing new. Contrast method: headless
+## has no rendered frame, so each label, and each coloured name inside a line, is compared with the colours of its
+## ancestors' styleboxes and ColorRects, blended up from the first opaque one (the page colour UiKit.BG when none is
+## opaque). It cannot see colour that _draw() paints.
 ## Exit code 1 when any FIX is found. Never touches a real save.
 
 const MIN_TAP := 44.0
@@ -126,7 +128,7 @@ func _frames(n: int) -> void:
 
 
 func _visible(c: CanvasItem) -> bool:
-	if not c.is_visible_in_tree():
+	if not c.is_visible_in_tree() or c.self_modulate.a < 0.05:
 		return false
 	var n: Node = c
 	while n != null:
@@ -148,6 +150,80 @@ func _text_of(c: Node) -> String:
 	return ""
 
 
+## What a label states, for the same fact drawn twice. A figure's caption (the kit's "Caption" beside its
+## "Value") states nothing without its figure, so it is read with it: "12 team rating". A club's outlook
+## ("Phase") is read with whose it is. A choice's heading over what it gains or costs (a "Mark") is no
+## fact: it stands on every choice, so it states "".
+func _states(c: Node, text: String) -> String:
+	var said := text.strip_edges().to_lower()
+	var part := String(c.name)
+	if part == "Mark" or part.begins_with("EventGainMark") or part.begins_with("EventCostMark"):
+		return ""
+	if part.begins_with("Caption"):
+		var figure := c.get_parent().find_child("Value*", true, false)
+		if figure != null:
+			said = _text_of(figure).to_lower() + " " + said
+	elif part == "Phase":
+		said = String(c.get_parent().name).to_lower() + " " + said
+	return said
+
+
+## True when these labels each stand in a row of their own (their nearest button): the rows of a list
+## each say what kind of man theirs is, in the same words.
+func _one_a_row(labels: Array) -> bool:
+	var rows := {}
+	for l in labels:
+		var n: Node = (l as Node).get_parent()
+		while n != null and not (n is BaseButton):
+			n = n.get_parent()
+		if n == null or rows.has(n):
+			return false
+		rows[n] = true
+	return true
+
+
+## True when these labels stand at the same place in the like cards of one list (three job offers, each
+## with "10 players"): going up from them step by step they stay the same kind of box until they meet in
+## one, and each card says something of its own besides.
+func _one_a_card(labels: Array) -> bool:
+	var level: Array = labels
+	var cards: Array = []
+	while level.size() > 1:
+		var up: Array = []
+		for n: Node in level:
+			if n.get_class() != (level[0] as Node).get_class() or n.get_parent() == null:
+				return false
+			if not up.has(n.get_parent()):
+				up.append(n.get_parent())
+		if level.size() == labels.size():
+			cards = level
+		level = up
+	if cards.is_empty() or cards[0] == labels[0]:
+		return false
+	var said := {}
+	for i in range(cards.size()):
+		var words := ""
+		for c in (cards[i] as Node).find_children("*", "Control", true, false):
+			if c != labels[i] and _visible(c as Control):
+				words += _text_of(c) + " "
+		if words.strip_edges() == "" or said.has(words):
+			return false
+		said[words] = true
+	return true
+
+
+## Every control on show, in the order they are drawn: with a sheet open (UiKit.cover: a see-through
+## ColorRect over the whole window that stops taps), only the front one's and what stands over it.
+func _on_show() -> Array:
+	var all := root.find_children("*", "Control", true, false).filter(func(c: Node) -> bool: return _visible(c as Control))
+	for i in range(all.size() - 1, -1, -1):
+		var veil := all[i] as ColorRect
+		if veil != null and veil.mouse_filter == Control.MOUSE_FILTER_STOP and veil.color.a >= 0.3 \
+				and veil.size.x >= _w - 1.0 and veil.size.y >= _h - 1.0:
+			return all.slice(i)
+	return all
+
+
 func _font_size(c: Control) -> int:
 	if c is RichTextLabel:
 		return c.get_theme_font_size("normal_font_size")
@@ -164,6 +240,15 @@ func _text_colour(c: Control) -> Color:
 		col = c.get_theme_color("font_color")
 	col.a *= c.self_modulate.a
 	return col
+
+
+## The colours a line's words are in: its own, and each name's inside it ([color=#...]).
+func _inks(c: Control) -> Array:
+	var out: Array = [_text_colour(c)]
+	if c is RichTextLabel and (c as RichTextLabel).bbcode_enabled:
+		for m in RegEx.create_from_string("\\[color=#([0-9a-fA-F]{6,8})\\]").search_all((c as RichTextLabel).text):
+			out.append(Color(m.get_string(1)))
+	return out
 
 
 ## The colour this ancestor paints behind its children, or null.
@@ -225,10 +310,8 @@ func _lint(screen: String) -> void:
 	var low: Array = []
 	var banned: Array = []
 	var phone := _w < 700
-	for c in root.find_children("*", "Control", true, false):
+	for c in _on_show():
 		var ctl := c as Control
-		if not _visible(ctl):
-			continue
 		var tappable := false
 		if ctl is BaseButton:
 			tappable = ctl.mouse_filter != Control.MOUSE_FILTER_IGNORE
@@ -240,15 +323,16 @@ func _lint(screen: String) -> void:
 		if t == "" or not (ctl is Label or ctl is RichTextLabel or ctl is Button):
 			continue
 		texts.append({"node": ctl, "text": t})
-		var bad: Array = CopyRules.check(t, str(ctl.get_path()).contains("Feed"))
+		# Auto-pick is the name of Team selection's button (director, 2026-11-12), so a line may name it.
+		var bad: Array = CopyRules.check(t.replace("Auto-pick", ""), str(ctl.get_path()).contains("Feed"))
 		if not bad.is_empty():
 			banned.append("   %s  %s  \"%s\"" % [_where(ctl), ", ".join(PackedStringArray(bad)), _flat(t).left(40)])
 		if _font_size(ctl) < MIN_FONT:
 			small.append(ctl)
-		var fg := _text_colour(ctl)
 		var bg := _background(ctl)
-		var fg_flat := bg.lerp(Color(fg.r, fg.g, fg.b, 1.0), fg.a)
-		var r: float = ui.contrast(fg_flat, bg)
+		var r := INF
+		for fg: Color in _inks(ctl):
+			r = minf(r, ui.contrast(bg.lerp(Color(fg.r, fg.g, fg.b, 1.0), fg.a), bg))
 		if r < MIN_CONTRAST:
 			low.append([ctl, r])
 	print("SCREEN LINT  screen=%s  size=%dx%d  contrast method: ancestor style colours (no rendered frame)" % [screen, _w, _h])
@@ -264,15 +348,19 @@ func _lint(screen: String) -> void:
 	_list(sl)
 	var by_text := {}
 	for e in texts:
-		var key: String = String(e.text).strip_edges().to_lower()
+		var key: String = _states(e.node, String(e.text))
 		if key.length() < 8:
 			continue
 		if not by_text.has(key):
 			by_text[key] = []
 		by_text[key].append(e.node)
 	var dup_lines: Array = []
+	var row_words := 0
 	for k in by_text:
 		if by_text[k].size() >= 2:
+			if _one_a_row(by_text[k]) or _one_a_card(by_text[k]):
+				row_words += 1
+				continue
 			var paths: Array = []
 			for n in by_text[k]:
 				paths.append(_where(n))
@@ -317,6 +405,7 @@ func _lint(screen: String) -> void:
 					maybes.append(line)
 	print("3. Same fact drawn twice: %d" % dup_lines.size())
 	_list(dup_lines)
+	print("   Words every row of a list says of its own (not counted as FIX): %d" % row_words)
 	print("   Same words, different numbers (list rows legitimately repeat a pattern; eyeball, not counted as FIX): %d" % conflicts.size())
 	_list(conflicts)
 	print("   Counts that may disagree (a shared word, different numbers; eyeball, not counted as FIX): %d" % maybes.size())

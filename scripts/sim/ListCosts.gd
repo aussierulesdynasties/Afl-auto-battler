@@ -23,15 +23,15 @@ const HAGGLE_COST_PART := "if he signs, his morale is %s lower all season (%s at
 ## Upside of an offer under his floor.
 const HAGGLE_SHORT_GAIN := "none: he won't sign for under %s"
 ## Downside of an offer under his floor.
-const HAGGLE_SHORT_COST := "it uses 1 of your %d offers left"
+const HAGGLE_SHORT_COST := "it uses 1 of our %d offers left"
 ## Downside of an insulting offer.
-const HAGGLE_INSULT_COST := "he's insulted: it uses %d of your %d offers left and his morale drops %s"
+const HAGGLE_INSULT_COST := "he's insulted: it uses %d of our %d offers left and his morale drops %s"
 ## Release upside.
 const RELEASE_GAIN := "a list spot, and %s a season off our books"
 ## Release downside with contract left.
-const RELEASE_COST := "%s of his remaining contract (%s) stays on your cap next season"
+const RELEASE_COST := "%s of his remaining contract (%s) stays on our cap next season"
 ## Release downside with his contract up.
-const RELEASE_COST_NONE := "nothing stays on your cap: his contract is up"
+const RELEASE_COST_NONE := "nothing stays on our cap: his contract is up"
 ## Ask-again upside.
 const ASK_GAIN := "%s chance he says yes and plays one more season"
 ## Ask-again upside when he won't say yes.

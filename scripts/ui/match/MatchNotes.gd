@@ -49,24 +49,6 @@ static func lead_text(home: String, away: String, score: Array, name: Callable) 
 	return "%s by %d" % [str(name.call(home if h > a else away)), absi(h - a)]
 
 
-## A full score sentence for a break: "Melbourne 4.2 (26) lead Collingwood
-## 3.1 (19) by 7." Never "defeated": that is for a final result only.
-## `short` uses the short club names (Bulldogs, Saints), so the line holds on
-## one line of a phone's banner.
-static func break_score(home: String, away: String, goals: Array, behinds: Array, short := false) -> String:
-	var hs := int(goals[0]) * 6 + int(behinds[0])
-	var aws := int(goals[1]) * 6 + int(behinds[1])
-	var h_name := GameDB.club_short(home) if short else GameDB.club_name(home)
-	var a_name := GameDB.club_short(away) if short else GameDB.club_name(away)
-	var h_line := "%s %s" % [h_name, UiKit.scoreline(int(goals[0]), int(behinds[0]))]
-	var a_line := "%s %s" % [a_name, UiKit.scoreline(int(goals[1]), int(behinds[1]))]
-	if hs == aws:
-		return "%s and %s: scores level." % [h_line, a_line]
-	if hs > aws:
-		return "%s lead %s by %d." % [h_line, a_line, hs - aws]
-	return "%s lead %s by %d." % [a_line, h_line, aws - hs]
-
-
 ## Why a clanger went astray, short enough to sit over the player on the oval
 ## (MatchSim.clanger_why's causes). "" for no cause: the oval says nothing.
 const CLANGER_CAPTIONS := {"wet": "Slippery ball", "wind": "Blown off line"}
@@ -83,6 +65,21 @@ static func clanger_caption(why: String) -> String:
 static func goal_head(who: String, club: String) -> String:
 	var short := GameDB.club_short(club)
 	return "Goal  " + ("%s (%s)" % [who, short] if who != "" else short)
+
+
+## A goal's headline in the forms one line of a phone can hold, longest first: his name shortened as
+## names are, then without his club (the row's edge and ink are his club's).
+static func goal_heads(who: String, club: String) -> PackedStringArray:
+	var out := PackedStringArray()
+	if who == "":
+		out.append(goal_head(who, club))
+		return out
+	var forms := UiKit.name_forms(who)
+	for f in forms:
+		out.append(goal_head(f, club))
+	for f in forms.slice(maxi(0, forms.size() - 2)):
+		out.append("Goal  " + f)
+	return out
 
 
 ## The feed line for an event, or {} to leave it to the oval.
@@ -107,6 +104,9 @@ static func feed_line(ev: Dictionary, home: String, away: String) -> Dictionary:
 			var by := who if who != "" else "rushed"
 			return {"text": "Behind: %s (%s)" % [by, GameDB.club_short(club)], "tier": "play"}
 		"moment":
+			# Nothing was called and nothing changed: nothing happened to tell.
+			if str(ev.get("text", "")).begins_with("Coach's call: No call"):
+				return {}
 			return {"text": _call_words(str(ev.get("text", ""))), "tier": "play"}
 		"switch":
 			# The midfield pillar moved in from another line (MatchSim._pillar_switch).
@@ -134,32 +134,6 @@ static func substitute_words(ev: Dictionary, home: String, away: String) -> Stri
 	var club := home if int(ev.get("side", -1)) == 0 else away
 	return "%s: %s on for %s (%s)" % ["Medical sub" if bool(ev.get("medical", false)) else "Substitute",
 			str(ev.get("name", "")), str(ev.get("off_name", "")), GameDB.club_short(club)]
-
-
-## The tone of a feed line to the coach: a goal for his club is "good", one against
-## is "bad", everything else (behinds, breaks, calls) "neutral" (row 9).
-static func feed_tone(ev: Dictionary, my_side: int) -> String:
-	if str(ev.get("kind", "")) != "goal" or my_side < 0:
-		return "neutral"
-	return "good" if int(ev.get("side", -1)) == my_side else "bad"
-
-
-## A feed line's colour on the feed's panel (row 161, director 2026-11-10: "your
-## club's colour, not blue"): our goals in our club's ink, goals against in red,
-## every other line grey, each line one colour throughout (director 2026-12-06).
-## A club ink that looks like the red (UiKit.INK_CLASH, as ruling V-R2 keeps a club's
-## button clear of BAD) shows its second ink: Hawthorn's goals in its gold, not its
-## brown (director 2026-12-06). `my_code` is the coach's club.
-static func feed_ink(tone: String, my_code: String) -> Color:
-	match tone:
-		"good":
-			var ink := UiKit.club_ink(my_code, UiKit.PANEL)
-			if UiKit.colour_distance(ink, UiKit.BAD) < UiKit.INK_CLASH:
-				ink = UiKit.club_ink_second(my_code, UiKit.PANEL)
-			return ink
-		"bad":
-			return UiKit.BAD
-	return UiKit.MUTED
 
 
 ## The result in words: "a draw", or "<club> win by <n>".
@@ -397,7 +371,9 @@ static func _burst_label(kind: String) -> String:
 ## {"kind": "tagged", "who": your tagger} or {"kind": "tag"} - so a player
 ## hurting you is named with the lever that reaches him, and one no call
 ## reaches is stated as a fact.
-static func quarter_facts(res: Dictionary, my_side: int, q: int, answers := {}) -> Array:
+## shown: the team stats (MatchSim's keys) the page already shows as figures for the
+## quarter, whose own sentence gives its place to a fact that is not on the page.
+static func quarter_facts(res: Dictionary, my_side: int, q: int, answers := {}, shown := []) -> Array:
 	var snaps: Array = res.get("quarter_teams", [])
 	if q < 1 or snaps.size() < q:
 		return []
@@ -415,14 +391,18 @@ static func quarter_facts(res: Dictionary, my_side: int, q: int, answers := {}) 
 
 	var clr_m := int(mine.get("clearances", 0.0))
 	var clr_t := int(theirs.get("clearances", 0.0))
-	if clr_t - clr_m >= CLEARANCE_EDGE:
+	if shown.has("clearances"):
+		pass
+	elif clr_t - clr_m >= CLEARANCE_EDGE:
 		out.append("Their midfield is on top at the stoppages: clearances %d to %d." % [clr_t, clr_m])
 	elif clr_m - clr_t >= CLEARANCE_EDGE:
 		out.append("Our midfield is winning the stoppages: clearances %d to %d." % [clr_m, clr_t])
 
 	var i50_m := int(mine.get("inside50", 0.0))
 	var i50_t := int(theirs.get("inside50", 0.0))
-	if i50_t - i50_m >= INSIDE50_EDGE:
+	if shown.has("inside50"):
+		pass
+	elif i50_t - i50_m >= INSIDE50_EDGE:
 		out.append("They have had most of the ball going forward: %d inside 50s to %d." % [i50_t, i50_m])
 	elif i50_m - i50_t >= INSIDE50_EDGE:
 		out.append("We have had most of the ball going forward: %d inside 50s to %d." % [i50_m, i50_t])
@@ -520,6 +500,12 @@ static func _standout(res: Dictionary, now: Dictionary, was: Dictionary, side: i
 		"tag":
 			return "%s is hurting you: %s this quarter. He can be tagged." % [who, did]
 	return "%s was their best this quarter: %s." % [who, did]
+
+
+## Whether a quarter's fact is about their side or one of theirs: its point then wears their colour.
+static func about_them(line: String) -> bool:
+	return line.begins_with("Their ") or line.begins_with("They ") or line.contains(" is hurting you") \
+			or line.contains(" was their best ") or line.contains(" as their loose defender")
 
 
 ## The note under the calls' lines on the break screen.
@@ -1366,6 +1352,18 @@ const VOTE_STATS := [
 	["pressure_acts", "pressure act", "pressure acts", 20.0], ["spoils", "spoil", "spoils", 6.0],
 	["intercepts", "intercept", "intercepts", 8.0], ["rebounds", "rebound 50", "rebound 50s", 6.0],
 	["inside50", "inside 50", "inside 50s", 6.0]]
+
+
+## His best `most` numbers besides goals, the furthest above a good game first ("19 disposals"): what a
+## goalkicker's row says after his goals.
+static func other_deeds(st: Dictionary, most: int) -> PackedStringArray:
+	var ranked := []
+	for row in VOTE_STATS:
+		var n := int(float(st.get(row[0], 0.0)))
+		if n > 0 and str(row[0]) != "goals":
+			ranked.append([float(n) / float(row[3]), "%d %s" % [n, row[1] if n == 1 else row[2]]])
+	ranked.sort_custom(func(a, b): return a[0] > b[0])
+	return PackedStringArray(ranked.slice(0, most).map(func(r): return str(r[1])))
 
 
 ## A player's game as exactly his two best numbers, best first: "3 goals, 12

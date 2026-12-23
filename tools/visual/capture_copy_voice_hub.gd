@@ -7,6 +7,7 @@ extends SceneTree
 ## grand_final, approach, rookie_draft, season_wrap, options.
 
 const CLUB := "FRE"
+const Sheets := preload("res://tests/screens/sheets.gd")
 var _out := "copy_voice_hub"
 var _only: PackedStringArray = []
 var _state: Node
@@ -131,13 +132,14 @@ func _run() -> void:
 		await _hub(false)
 		await _shot("season_wrap")
 
-	# Settings, scrolled to the sim setting.
+	# Settings, at the sim setting's page.
 	if _want("options"):
 		_fresh()
 		var host: Node = await _hub()
 		var sheet: Control = load("res://scripts/ui/OptionsSheet.gd").open(host, true)
 		await _frames(10)
 		var row: Control = sheet.find_child("SettingsSimConfirm", true, false)
+		await Sheets.turn_to(self, row)
 		var sc := row.get_parent() if row != null else null
 		while sc != null and not (sc is ScrollContainer):
 			sc = sc.get_parent()

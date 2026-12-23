@@ -161,6 +161,41 @@ class Cross extends Control:
 			draw_line(c - k * 5.5, c + k * 5.5, UiKit.TEXT, 2.0, true)
 
 
+## How far up a short ladder a thing is, drawn as blocks: `lit` of `of` of them in `ink`.
+class Steps extends Control:
+	## How many are lit; a part of one fills that much of its block.
+	var lit := 1.0
+	## How many there are.
+	var of := 4
+	## The lit blocks' colour.
+	var ink := Color.WHITE
+	## A block's size.
+	var block := Vector2(9, 9)
+	## True when the blocks share the width it is given: a bar in that many parts.
+	var across := false
+	## Between two blocks.
+	const BETWEEN := 2.0
+
+	func _init(how_many: float, out_of: int, the_ink: Color, size_of := Vector2(9, 9)) -> void:
+		name = "Steps"
+		lit = how_many
+		of = out_of
+		ink = the_ink
+		block = size_of
+		custom_minimum_size = Vector2(of * block.x + (of - 1) * BETWEEN, block.y)
+		size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func _draw() -> void:
+		var wide := (size.x - (of - 1) * BETWEEN) / of if across else block.x
+		for i in of:
+			var at := Vector2(i * (wide + BETWEEN), 0)
+			draw_rect(Rect2(at, Vector2(wide, block.y)), UiKit.INK)
+			var share := clampf(lit - i, 0.0, 1.0)
+			if share > 0.0:
+				draw_rect(Rect2(at, Vector2(wide * share, block.y)), ink)
+
+
 ## A thin line between two things on one face.
 static func hairline() -> ColorRect:
 	var r := ColorRect.new()
@@ -337,13 +372,14 @@ static func trade_gauge(verdict: Dictionary, one_change: bool) -> Control:
 ## Every other club to deal with, `across` to a row: its guernsey, its name and where it is
 ## in its cycle, `current` ticked. `on_pick` is called with the club's code. With `says`, a
 ## call that takes a club's code, each says that under its name instead, and the rows share out
-## the height they are given. The grid is "TradeClubChoice", a club "TradeClubChoice_<code>".
-static func club_choice(current: String, across: int, on_pick: Callable, says := Callable()) -> GridContainer:
+## the height they are given. The grid is `node`, a club "<node>_<code>".
+static func club_choice(current: String, across: int, on_pick: Callable, says := Callable(), node := "TradeClubChoice") -> GridContainer:
 	var grid := GridContainer.new()
-	grid.name = "TradeClubChoice"
+	grid.name = node
 	grid.columns = across
-	grid.add_theme_constant_override("h_separation", UiKit.Space.CLOSE)
-	grid.add_theme_constant_override("v_separation", UiKit.Space.CLOSE)
+	var gap := UiKit.Space.CLOSE if UiKit.text_scale < 1.2 else UiKit.Space.TIGHT
+	grid.add_theme_constant_override("h_separation", gap)
+	grid.add_theme_constant_override("v_separation", gap)
 	var more := says.is_valid()
 	if more:
 		grid.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -351,7 +387,7 @@ static func club_choice(current: String, across: int, on_pick: Callable, says :=
 		if code == GameState.my_club:
 			continue
 		var b := UiParts.RowButton.new()
-		b.name = "TradeClubChoice_" + code
+		b.name = "%s_%s" % [node, code]
 		b.dress(UiKit.club_ink(code, UiKit.PANEL_ALT), UiKit.PANEL_ALT, UiKit.GAP)
 		b.least = 50.0
 		if more:

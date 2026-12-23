@@ -381,8 +381,8 @@ func _test_left_game_opens_facts(sz: Vector2i) -> void:
 	var one := row.duplicate()
 	one["games"] = 1
 	one["goals"] = 1
-	var head: String = _cp._facts_head(one)
-	_check(head.ends_with(": 1 game, 1 goal") and str(_cp._facts_head(row)).ends_with(": 160 games, 10 goals"),
+	var head := _figures(_cp._facts_head(one))
+	_check(head.ends_with("1 Game 1 Goal") and _figures(_cp._facts_head(row)).ends_with("160 Games 10 Goals"),
 			"The facts heading counts one game and one goal in the singular (%s)" % head)
 	_router.handle_back()
 	await _settle()
@@ -493,7 +493,7 @@ func _test_club_tap(sz: Vector2i) -> void:
 			_check(not txt.contains(banned), "%s: a rival's page never shows '%s'" % [tag, banned])
 		_check(CopyRules.words_in(txt).is_empty(), "%s: a rival's page keeps the copy rules: %s" % [tag, CopyRules.words_in(txt)])
 		_check(Sheets.honour_board_button(self, page, true) == null, "%s: a rival's page has no honour board" % tag)
-		_check(txt.contains("Players swapped") and txt.contains("Played 160 for you"),
+		_check(txt.contains("Players swapped") and txt.contains("Played 160 for us"),
 				"%s: the page names the player you swapped with them" % tag)
 		_check(Sheets.club_name(self, page, true).get_global_rect().size.x <= float(sz.x),
 				"%s: the club's name fits the screen" % tag)
@@ -514,7 +514,9 @@ func _test_club_tap(sz: Vector2i) -> void:
 			_cl.open(screen, "FRE")
 			await _settle()
 			p2 = _page(screen)
-		_check(_text_of(p2).contains("Senior coach  You"), "%s: your own page names you as senior coach" % tag)
+		var coach := Sheets.senior_coach(self, p2, true)
+		_check(coach != null and coach.is_visible_in_tree() and coach.get_parsed_text() == "Senior coach\nYou",
+				"%s: your own page names you as senior coach (%s)" % [tag, coach.get_parsed_text() if coach != null else "no coach row"])
 		_check(Sheets.honour_board_button(self, p2, true) != null, "%s: your page leads to the honour board" % tag)
 		# The close button, a real tap.
 		var why2: String = await Tap.tap(Sheets.close_club_button(self, p2, true))
@@ -787,6 +789,20 @@ func _test_drag_over_club(sz: Vector2i) -> void:
 	await _settle()
 
 
+## The figures at the head of a career's facts, each with its word ("160 Games 10 Goals").
+func _figures(strip: Control) -> String:
+	var out := PackedStringArray()
+	for l in strip.find_children("*", "Label", true, false):
+		out.append((l as Label).text)
+	strip.free()
+	return " ".join(out)
+
+
+## A club link's words without the mark that says it opens.
+func _named(l: Control) -> String:
+	return (l as Label).text.trim_suffix("›").strip_edges() if l is Label else ""
+
+
 ## The player's profile names his club on one line, readable, and the name is
 ## a tap.
 func _test_profile_club_line(sz: Vector2i, code := "MEL") -> void:
@@ -798,7 +814,7 @@ func _test_profile_club_line(sz: Vector2i, code := "MEL") -> void:
 	var prof: Control = _nl.open(screen, str(p["id"]))
 	await _settle()
 	var cl: Control = Sheets.profile_club(self, prof, true) if prof != null else null
-	_check(cl != null and (cl as Label).text == _db.club_name(code), "%s: a profile names his club" % tag)
+	_check(cl != null and _named(cl) == _db.club_name(code), "%s: a profile names his club" % tag)
 	if cl != null:
 		_club_line_ok(prof, cl as Label, tag)
 		var why: String = await _tap_words(cl as Label)
@@ -985,7 +1001,7 @@ func _sheet_club_tap(prof: Control, tag: String) -> void:
 	for c in _gs.season.lists:
 		for q in _gs.season.lists[c]:
 			var named: bool = name_l != null and _db.player_display_name(q) == name_l.text
-			if named and cl != null and str(q.get("club", "")) == str(c) and _db.club_name(str(c)) == cl.text:
+			if named and cl != null and str(q.get("club", "")) == str(c) and _db.club_name(str(c)) == _named(cl):
 				code = str(c)
 	_check(code != "", "%s: his profile names his club ('%s', '%s')" % [
 			tag, name_l.text if name_l != null else "none", cl.text if cl != null else "none"])
