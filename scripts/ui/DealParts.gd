@@ -90,7 +90,8 @@ class MoneyBar extends Control:
 			draw_rect(Rect2(roundf(line) - 1.0, 0, 2, size.y), UiKit.TEXT)
 
 
-## A band of zones with a word in each and a pointer standing over it: where an answer lies.
+## A band of zones with a word in each and a pointer standing over it: where an answer lies. It
+## is never so narrow that a zone cuts its word.
 class Gauge extends Control:
 	## The zones, left to right: [[words, colour, share of the width], ...].
 	var zones: Array = []
@@ -102,7 +103,11 @@ class Gauge extends Control:
 	func _init(the_zones: Array, the_pointer: float) -> void:
 		zones = the_zones
 		pointer = the_pointer
-		custom_minimum_size = Vector2(200, HEAD + UiKit.px(UiKit.FINE) + UiKit.Space.NEAT)
+		var least := 200.0
+		for z in zones:
+			if float(z[2]) > 0.0:
+				least = maxf(least, (UiKit.mark_w(str(z[0]), UiKit.FINE) + 2.0 * UiKit.Space.THIN) / float(z[2]))
+		custom_minimum_size = Vector2(ceilf(least), HEAD + UiKit.px(UiKit.FINE) + UiKit.Space.NEAT)
 		size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 
@@ -161,6 +166,43 @@ class Cross extends Control:
 			draw_line(c - k * 5.5, c + k * 5.5, UiKit.TEXT, 2.0, true)
 
 
+## How far up a short ladder a thing is, drawn as blocks: `lit` of `of` of them in `ink`.
+class Steps extends Control:
+	## How many are lit; a part of one fills that much of its block.
+	var lit := 1.0
+	## How many there are.
+	var of := 4
+	## The lit blocks' colour.
+	var ink := Color.WHITE
+	## A block's size.
+	var block := Vector2(9, 9)
+	## True when the blocks share the width it is given: a bar in that many parts.
+	var across := false
+	## Between two blocks.
+	const BETWEEN := 2.0
+
+	func _init(how_many: float, out_of: int, the_ink: Color, size_of := Vector2(9, 9)) -> void:
+		name = "Steps"
+		lit = how_many
+		of = out_of
+		ink = the_ink
+		block = size_of
+		custom_minimum_size = Vector2(of * block.x + (of - 1) * BETWEEN, block.y)
+		size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func _draw() -> void:
+		var wide := (size.x - (of - 1) * BETWEEN) / of if across else block.x
+		for i in of:
+			var at := Vector2(i * (wide + BETWEEN), 0)
+			# The ones not lit show on every ground, a near-black club's too.
+			draw_rect(Rect2(at, Vector2(wide, block.y)), UiKit.INK)
+			draw_rect(Rect2(at + Vector2(0.5, 0.5), Vector2(wide - 1.0, block.y - 1.0)), Color(UiKit.TEXT, 0.3), false, 1.0)
+			var share := clampf(lit - i, 0.0, 1.0)
+			if share > 0.0:
+				draw_rect(Rect2(at, Vector2(wide * share, block.y)), ink)
+
+
 ## A thin line between two things on one face.
 static func hairline() -> ColorRect:
 	var r := ColorRect.new()
@@ -192,6 +234,27 @@ class ShareRow extends MarginContainer:
 	func _draw() -> void:
 		draw_rect(Rect2(0, size.y - 1.0, size.x, 1), UiKit.LINE)
 		draw_rect(Rect2(0, size.y - thick, roundf(size.x * clampf(share, 0.0, 1.0)), thick), ink)
+
+
+## Holds one control at its left, no wider than `most`: on a wide window what belongs together
+## stays together, with the spare room after it.
+class Capped extends Container:
+	## The widest it lets what it holds be.
+	var most := 0.0
+
+	func _init(held: Control, widest: float) -> void:
+		most = widest
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		add_child(held)
+
+	func _get_minimum_size() -> Vector2:
+		return (get_child(0) as Control).get_combined_minimum_size() if get_child_count() > 0 else Vector2.ZERO
+
+	func _notification(what: int) -> void:
+		if what == NOTIFICATION_SORT_CHILDREN and get_child_count() > 0:
+			var held := get_child(0) as Control
+			fit_child_in_rect(held, Rect2(0.0, 0.0, minf(size.x, maxf(most, held.get_combined_minimum_size().x)), size.y))
 
 
 ## A figure over its word, both from the left: what a man is on, what he wants. The parts
@@ -237,20 +300,6 @@ static func who(p: Dictionary, club: String, detail: Array, pot := "", with_plat
 		h.add_child(plates(p, pot))
 	NameLink.tappable(h, id)
 	return h
-
-
-## Rows of a word and its figure, the figures in a column at the right ("A bench spot   $94k").
-## Long words wrap in their own column. `facts` is [[words, figure], ...].
-static func fact_rows(facts: Array, fs := UiKit.SECONDARY) -> VBoxContainer:
-	var v := UiKit.vbox(UiKit.Space.THIN)
-	for f in facts:
-		var h := UiKit.hbox(UiKit.Space.PAD)
-		var what := UiKit.lbl(str(f[0]), fs, UiKit.TEXT)
-		what.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		h.add_child(what)
-		h.add_child(UiKit.line(str(f[1]), fs, UiKit.TEXT, true))
-		v.add_child(h)
-	return v
 
 
 ## A rating on one small line over its bar, for many side by side: what it is, its figure, and
@@ -323,27 +372,30 @@ static func card_foot(figures: Array, actions: Control) -> HFlowContainer:
 static func trade_gauge(verdict: Dictionary, one_change: bool) -> Control:
 	var at := 0.15
 	if bool(verdict["ok"]):
-		at = 0.83
+		at = 0.85
 	elif one_change:
 		at = 0.5
 	elif str(verdict.get("code", "")) == "trade_value_close":
-		at = 0.29
-	var g := Gauge.new([["Says no", UiKit.BAD.darkened(0.45), 1.0 / 3.0], ["Wants a change", UiKit.KEY, 1.0 / 3.0],
-			["Says yes", UiKit.GOOD.darkened(0.45), 1.0 / 3.0]], at)
+		at = 0.26
+	# The longest words have the widest zone.
+	var g := Gauge.new([["Says no", UiKit.BAD.darkened(0.45), 0.3], ["Wants a change", UiKit.KEY, 0.4],
+			["Says yes", UiKit.GOOD.darkened(0.45), 0.3]], at)
 	g.name = "TradeGauge"
 	return g
 
 
 ## Every other club to deal with, `across` to a row: its guernsey, its name and where it is
 ## in its cycle, `current` ticked. `on_pick` is called with the club's code. With `says`, a
-## call that takes a club's code, each says that under its name instead, and the rows share out
-## the height they are given. The grid is "TradeClubChoice", a club "TradeClubChoice_<code>".
-static func club_choice(current: String, across: int, on_pick: Callable, says := Callable()) -> GridContainer:
+## call that takes a club's code, each says that under its name instead (words, or a line made
+## already), and the rows share out the height they are given. The grid is `node`, a club
+## "<node>_<code>".
+static func club_choice(current: String, across: int, on_pick: Callable, says := Callable(), node := "TradeClubChoice") -> GridContainer:
 	var grid := GridContainer.new()
-	grid.name = "TradeClubChoice"
+	grid.name = node
 	grid.columns = across
-	grid.add_theme_constant_override("h_separation", UiKit.Space.CLOSE)
-	grid.add_theme_constant_override("v_separation", UiKit.Space.CLOSE)
+	var gap := UiKit.Space.CLOSE if UiKit.text_scale < 1.2 else UiKit.Space.TIGHT
+	grid.add_theme_constant_override("h_separation", gap)
+	grid.add_theme_constant_override("v_separation", gap)
 	var more := says.is_valid()
 	if more:
 		grid.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -351,13 +403,16 @@ static func club_choice(current: String, across: int, on_pick: Callable, says :=
 		if code == GameState.my_club:
 			continue
 		var b := UiParts.RowButton.new()
-		b.name = "TradeClubChoice_" + code
+		b.name = "%s_%s" % [node, code]
 		b.dress(UiKit.club_ink(code, UiKit.PANEL_ALT), UiKit.PANEL_ALT, UiKit.GAP)
 		b.least = 50.0
 		if more:
 			b.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		if code == current:
 			UiKit.paint_choice(b, true)
+		if more:
+			# Six rows of them stand in a low window.
+			b.inset(UiKit.Space.ROOM, UiKit.GAP, UiKit.Space.TIGHT)
 		b.row.add_theme_constant_override("separation", UiKit.Space.PAD if more else UiKit.GAP)
 		b.row.add_child(UiKit.club_marker(code, 40.0 if more else 30.0))
 		var v := UiKit.vbox(UiKit.Space.HAIR if more else 0)
@@ -366,7 +421,8 @@ static func club_choice(current: String, across: int, on_pick: Callable, says :=
 		b.row.add_child(v)
 		v.add_child(UiKit.fit_line([GameDB.club_name(code), GameDB.club_short(code)], UiKit.NAME if more else UiKit.BODY, UiKit.TEXT, true))
 		if more:
-			v.add_child(UiKit.lbl(str(says.call(code)), UiKit.SECONDARY, UiKit.TEXT))
+			var said: Variant = says.call(code)
+			v.add_child(said if said is Control else UiKit.lbl(str(said), UiKit.SECONDARY, UiKit.TEXT))
 		else:
 			v.add_child(UiKit.ellipsis(TeamRating.category(GameState.club_phase(code)), UiKit.SECONDARY, UiKit.TEXT))
 		NewsFront._ignore_mouse(b.row)
@@ -427,8 +483,7 @@ static func stakes(gain: Array, cost: Array, beside := true) -> BoxContainer:
 ## [[icon, words, when], ...]. Every fact in it is kept: what moves is said first, and what
 ## that hangs on ("if he signs", "30% chance") goes under it.
 static func stake_lines(sentence: String) -> Array:
-	# The rules speak to the coach ("your cap"); a card speaks for the club.
-	var t := sentence.strip_edges().replace(" your ", " our ")
+	var t := sentence.strip_edges()
 	for mark in ["Gain: ", "Consequence: ", "Cost: "]:
 		t = t.trim_prefix(mark)
 	var out := []

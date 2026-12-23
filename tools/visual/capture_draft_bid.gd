@@ -47,6 +47,8 @@ func _run() -> void:
 	for club in clubs:
 		var t0 := Time.get_ticks_msec()
 		state.reset()
+		for key in load("res://scripts/ui/FirstVisitIntro.gd").TEXT:
+			state.set_setting("seen_%s_intro" % key, true)
 		state.replay_seed = seed
 		state.start_season(str(club), db.club_list(str(club)))
 		var guard := 0

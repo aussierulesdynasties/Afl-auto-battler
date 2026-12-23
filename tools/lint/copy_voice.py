@@ -245,7 +245,7 @@ MATCH_NEW = [
     "can run away with it. The further ahead, the more of the ball it wins. The run lasts longer and takes more goals to turn.",
     "Momentum swings with each goal and fades with time. The side on top wins a little more of the ball. %s it for more.",
     "\"What our calls did\"", "\"Our calls\"", "\"Our side\"", "\"Assistant's pick\"",
-    "An even quarter. None of our calls shifted the margin by a point.", "Our tag on %s: %d disposal%s, %d goal%s.",
+    "An even quarter.", "None of our calls shifted the margin by a point.", "Our tag on %s: %d disposal%s, %d goal%s.",
     "\"Back to our calls\"", "\"Our plan: \"", "\"Our best: %s\"", "\"Why we won\"", "\"Why we lost\"",
     "\"Our calls by quarter\"", "Finish the match first. Skip to full time jumps ahead.",
 ]
