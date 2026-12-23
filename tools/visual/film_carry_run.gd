@@ -223,6 +223,9 @@ func _oppose(d: Object, who: int, held: float, near: float, headon: bool) -> voi
 	var him: Dictionary = d.tokens[_opponent(d)]
 	him["pos"] = at
 	him["vel"] = vel
+	# The match wants him elsewhere, and had him start a turn about over and over as he was held here.
+	him["goal"] = at + vel
+	him.erase("move")
 
 
 ## Where his clip and his arms on the ball put his hands, before anything else moves his bones.
