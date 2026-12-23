@@ -89,7 +89,10 @@ class Body:
 	var least := 0.0
 	var full := 0.0
 	var bone := -1
-	## Its middle in the bone's own frame, m.
+	## The bone its shape ends at where his back bends in between (his hips' body, at his chest), or -1: it is laid along the
+	## line to that bone in every picture (Draw).
+	var tip := -1
+	## Its middle in the bone's own frame (laid along that line, where there is a tip), m.
 	var mid := Vector3.ZERO
 	## The body above it (its place in Man.bodies; -1 for the pelvis), the pin to it, and where that
 	## pin sits in the upper body's frame.
@@ -194,6 +197,9 @@ class Draw:
 			made = false
 			b.at = w
 			var turn := w.basis.orthonormalized()
+			if b.tip >= 0:
+				var line := (g * skel.get_bone_global_pose(b.tip)).origin - w.origin
+				turn = Basis(Quaternion((turn * b.mid).normalized(), line.normalized())) * turn
 			b.here = Transform3D(turn, w.origin + turn * b.mid)
 			if not seen:
 				b.was = b.here
@@ -377,7 +383,10 @@ func _build(p: Dictionary) -> Man:
 		b.node = _solid(kg * float(part[3]), skin)
 		b.rid = b.node.get_rid()
 		m.own[b.rid] = b
-		var shape := _shape(b, part, skel, pose)
+		var shape := _shape(b, part, skel)
+		var tip := skel.find_bone(str(part[1])) if str(part[1]) != "" else -1
+		if tip >= 0 and skel.get_bone_parent(tip) != bone:
+			b.tip = tip
 		b.node.add_child(shape)
 		home.add_child(b.node)
 		b.node.global_transform = skel.global_transform.orthonormalized() \
@@ -449,20 +458,23 @@ func _solid(kg: float, skin: PhysicsMaterial) -> RigidBody3D:
 
 
 ## The shape of PARTS row `part` for body `b`, and the body's middle: midway along the bone, the
-## shape's long axis (y) along it.
-func _shape(b: Body, part: Array, skel: Skeleton3D, pose: Array) -> CollisionShape3D:
+## shape's long axis (y) along it. From how he is made (his skeleton at rest, at his own size: Oval3DBuild), never from
+## what he is doing as somebody first comes near him: made while he lay curled up, his hips' body missed his chest by up
+## to 13 cm for the rest of the match, and the next touch drew him up to 21 cm off his clip (23 Dec 2026). His back bends
+## with what he does, so that body is his own size and is laid from his hips to his chest in each picture (Body.tip).
+func _shape(b: Body, part: Array, skel: Skeleton3D) -> CollisionShape3D:
 	var shape := CollisionShape3D.new()
-	var g: Transform3D = pose[b.bone]
+	var g := skel.get_bone_global_rest(b.bone)
 	var from := g.origin
 	var to: Vector3
 	if str(part[1]) == "":
-		from += (from - (pose[skel.find_bone("neck_01")] as Transform3D).origin).normalized() * HEAD_UP
+		from += (from - skel.get_bone_global_rest(skel.find_bone("neck_01")).origin).normalized() * HEAD_UP
 		var ball := SphereShape3D.new()
 		ball.radius = float(part[2])
 		shape.shape = ball
 		to = from
 	else:
-		to = (pose[skel.find_bone(str(part[1]))] as Transform3D).origin
+		to = skel.get_bone_global_rest(skel.find_bone(str(part[1]))).origin
 		var cap := CapsuleShape3D.new()
 		cap.radius = float(part[2])
 		cap.height = from.distance_to(to) + 2.0 * float(part[2])

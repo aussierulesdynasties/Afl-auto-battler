@@ -15,6 +15,7 @@ const LEAN := 0.45
 ## A clip that takes his hips metres on from the spot it began at; the picture it starts in, and how many later his boot
 ## meets the ball.
 const KICK := "drop_punt_run_01"
+const RUN := "jog"
 const START := {CLIP: 40, CLIP_PRESSED: 100}
 const TO_BALL := 10
 ## [name, m between two men's lines, speed of each m/s (the second runs at the first)]; they meet after 1.5 s
@@ -37,6 +38,11 @@ const CASES := [["pass", 0.9, 5.0, 5.0], ["abreast", 1.25, 7.0, 7.0], ["head on"
 ## way (Oval3DBodies.BEND, and 15 for what the clip itself moves in the picture)]. A knee only bends: 15 deg round or past
 ## straight.
 const JOINTS := [["pelvis", "thigh", "calf", 60.0], ["thigh", "calf", "foot", 15.0], ["calf", "foot", "ball", 45.0]]
+## What the same tall man is doing as somebody first comes near him (_meet), and for how long (pictures) another then walks
+## into him.
+const DOING := ["standing", "running", "bent over", "lying curled up"]
+const TALL := {"height_cm": 203.0, "weight_kg": 105.0}
+const MEET := 70
 ## Bones measured, and the bodies as they are drawn: [bone, end bone, radius m] (Oval3DBodies.PARTS).
 const BONES := ["pelvis", "spine_03", "neck_01", "head", "thigh_l", "calf_l", "foot_l", "ball_l", "thigh_r", "calf_r",
 	"foot_r", "ball_r", "upperarm_l", "lowerarm_l", "hand_l", "upperarm_r", "lowerarm_r", "hand_r"]
@@ -65,6 +71,12 @@ var _on := {}
 var _bent := {}
 var _ended := {}
 var _reach := {}
+## Per DOING: his bodies as they were made, [his bone, one end, the other end] in the bone's own frame, and what they should
+## be (_shapes); m from the far end of his hips' body to his chest as he does it; and per picture where his bones are drawn as the other man walks into him, from the spot he stands on.
+var _bodies := []
+var _made_for := []
+var _from_chest := []
+var _met := []
 
 
 ## Reads a man's bones before the contact changes them: first in the row of modifiers on his skeleton, or last (drawn).
@@ -141,6 +153,10 @@ func _run() -> void:
 		_t("_test_an_umpire_run_into_is_pushed_on")
 		_t("_test_a_push_in_a_clip_is_run_off")
 		_t("_test_a_push_moves_a_man_on_the_ball_once")
+	_end = "whatever he was doing"
+	await _meet()
+	_t("_test_his_bodies_are_his_own_size_whatever_he_was_doing")
+	_t("_test_he_is_moved_the_same_whatever_he_was_doing")
 	print(Ran.line("Body contact", self))
 	quit(0 if _failures.is_empty() else 1)
 
@@ -291,6 +307,97 @@ func _play(sign: float) -> void:
 		(_oval.umpires[k]["node"] as Node3D).position = homes[k]
 
 
+## The same man four times over, each on his own strip with another man beside him, and all four at something else as their
+## bodies are made (DOING). Then everybody goes out of sight, comes back standing, and the other man walks into him.
+func _meet() -> void:
+	var gdb = root.get_node("GameDB")
+	var build = load("res://scripts/ui/match/Oval3DBuild.gd")
+	var glb: String = _oval.player_glb
+	for p in _oval.players + _oval.umpires:
+		(p["node"] as Node3D).visible = false
+	for f in range(3):
+		await process_frame
+		_oval.bodies.synced()
+	var kit = _oval._kit(gdb.club_guernsey("COL"))
+	var men := []
+	for k in range(DOING.size()):
+		for side in range(2):
+			var i := k + 18 * side
+			var p: Dictionary = _oval._player(load(glb), kit, gdb.club_colours("COL"), "COL")
+			build.apply(p, glb, TALL if side == 0 else {}, "")
+			(p["node"] as Node3D).position = Vector3(-30.0 + 20.0 * k, 0.0, 1.5 * side)
+			_oval.players[i] = p
+			_oval.bodies._rig[i] = null
+			_oval.anim._once[i] = {"clip": "still"}  # a take holds him to his spot: he is posed here, not by the match
+			_do(p, DOING[k] if side == 0 else DOING[0])
+			men.append(p)
+	for f in range(4):
+		await process_frame
+		_oval.bodies.synced()
+	for k in range(DOING.size()):
+		var m = _oval.bodies._rig[k]
+		_bodies.append([] if m == null else m.bodies.map(func(b): return [b.bone, b.mid - b.half, b.mid + b.half]))
+		var his: Skeleton3D = _oval.players[k]["skel"]
+		_made_for.append(_shapes(his))
+		var chest := (his.global_transform * his.get_bone_global_pose(his.find_bone(str(_parts[0][1])))).origin
+		var hips = null if m == null else m.bodies[0]
+		_from_chest.append(INF if m == null else minf(chest.distance_to(hips.here * hips.half),
+				chest.distance_to(hips.here * -hips.half)))
+		_met.append([])
+	for p in men:
+		(p["node"] as Node3D).visible = false
+	for f in range(3):
+		await process_frame
+		_oval.bodies.synced()
+	for k in range(DOING.size()):
+		var skel: Skeleton3D = _oval.players[k]["skel"]
+		var node: Node3D = _oval.players[k]["node"]
+		var clip := Clip.new()
+		clip.bones = PackedInt32Array(BONES.map(func(b): return skel.find_bone(b)))
+		skel.add_child(clip)
+		skel.skeleton_updated.connect(func(): clip.set_meta("drawn", node.global_transform.affine_inverse() * clip.read()))
+		men.append(clip)
+	for p in men.slice(0, 2 * DOING.size()):
+		_do(p, DOING[0])
+		(p["node"] as Node3D).visible = true
+	for f in range(MEET):
+		await process_frame
+		for k in range(DOING.size()):
+			if f > 0:
+				_met[k].append(men[2 * DOING.size() + k].get_meta("drawn"))
+			(_oval.players[k + 18]["node"] as Node3D).position.z = maxf(1.5 - 1.5 * f * DT, 0.15)
+		_oval.bodies.synced()
+
+
+## A man posed by hand: standing and running from the match's own clips, bent over and lying curled up from how he stands.
+func _do(p: Dictionary, what: String) -> void:
+	var ap: AnimationPlayer = p["anim"]
+	var skel: Skeleton3D = p["skel"]
+	ap.play(RUN if what == "running" else "idle")
+	ap.seek(0.2, true)
+	if what == "bent over":
+		for bone in ["spine_01", "spine_02", "spine_03"]:
+			_bend(skel, bone, 28.0)
+	elif what == "lying curled up":
+		_bend(skel, "pelvis", 80.0)
+		for bone in ["spine_01", "spine_02", "spine_03", "neck_01"]:
+			_bend(skel, bone, 25.0)
+		for side in ["_l", "_r"]:
+			_bend(skel, "thigh" + side, -100.0)
+			_bend(skel, "calf" + side, 90.0)
+
+
+## A bone and all below it turned `deg` forward, about the line across him.
+func _bend(skel: Skeleton3D, bone: String, deg: float) -> void:
+	var b := skel.find_bone(bone)
+	var front := skel.get_bone_global_rest(skel.find_bone("ball_l")).origin - skel.get_bone_global_rest(skel.find_bone("foot_l")).origin
+	var over := skel.get_bone_parent(b)
+	var up := skel.get_bone_global_pose(over) if over >= 0 else Transform3D.IDENTITY
+	var at := up * skel.get_bone_pose(b)
+	at.basis = Basis(Vector3.UP.cross(Vector3(front.x, 0.0, front.z)).normalized(), deg_to_rad(deg)) * at.basis
+	skel.set_bone_pose_rotation(b, (up.basis.inverse() * at.basis).get_rotation_quaternion())
+
+
 ## The next man no case has used: one from each side in turn.
 func _fresh() -> int:
 	_next += 1
@@ -338,27 +445,32 @@ func _gap(i: int, j: int, f: int) -> float:
 
 
 ## Each part of a man (Oval3DBodies.PARTS) fixed to its own bone, as his skin is: [bone, from, to] in the bone's frame.
+## From how he is made, as his bodies are, not from what he is doing at the time. (His hips' part ends at his chest
+## wherever that is: _ends.)
 func _shapes(skel: Skeleton3D) -> Array:
 	var out := []
 	for part in _parts:
 		var bone := skel.find_bone(str(part[0]))
-		var g := skel.get_bone_global_pose(bone)
+		var g := skel.get_bone_global_rest(bone)
 		var from := g.origin
 		var to := from
 		if str(part[1]) == "":
-			from += (from - skel.get_bone_global_pose(skel.find_bone("neck_01")).origin).normalized() * 0.09
+			from += (from - skel.get_bone_global_rest(skel.find_bone("neck_01")).origin).normalized() * 0.09
 			to = from
 		else:
-			to = skel.get_bone_global_pose(skel.find_bone(str(part[1]))).origin
+			to = skel.get_bone_global_rest(skel.find_bone(str(part[1]))).origin
 		out.append([bone, g.affine_inverse() * from, g.affine_inverse() * to])
 	return out
 
 
 
+## Each part of a man as he is drawn, his bones and the ends of his parts at `at` (Clip.read): [one end, the other, radius].
+## His back bends between his hips and his chest, so his hips' part runs to where his chest is.
 func _ends(at: PackedVector3Array) -> Array:
 	var out := []
 	for k in range(_parts.size()):
 		out.append([at[BONES.size() + 2 * k], at[BONES.size() + 2 * k + 1], _parts[k][2]])
+	out[0][1] = at[BONES.find(str(_parts[0][1]))]
 	return out
 
 
@@ -571,3 +683,34 @@ func _test_back_on_the_clip_when_clear() -> void:
 		_check(clear > 20, "%s: they met and got clear of each other (%d pictures clear)" % [CASES[c][0], clear])
 		_check(worst < 0.005, "%s: a third of a second clear, each is back on his clip (%.1f cm off)"
 				% [CASES[c][0], worst * 100.0])
+
+
+## His bodies are the man himself: each runs from its bone to the next one as he is made, whatever he was doing when somebody
+## first came near him (23 Dec 2026: made while he lay curled up, his hips' body missed his chest by 11 to 17 cm for the
+## rest of the match).
+func _test_his_bodies_are_his_own_size_whatever_he_was_doing() -> void:
+	for k in range(DOING.size()):
+		_check(_bodies[k].size() == _parts.size(), "%s: he has all his bodies (%d)" % [DOING[k], _bodies[k].size()])
+		var worst := 0.0
+		for n in range(_bodies[k].size()):
+			var his: Array = _bodies[k][n]
+			var should: Array = _made_for[k][n]
+			var a: float = maxf((his[1] as Vector3).distance_to(should[1]), (his[2] as Vector3).distance_to(should[2]))
+			var b: float = maxf((his[2] as Vector3).distance_to(should[1]), (his[1] as Vector3).distance_to(should[2]))
+			worst = maxf(worst, minf(a, b))
+		_check(worst < 0.001, "%s: his bodies are as long as he is (%.1f cm out)" % [DOING[k], worst * 100.0])
+		_check(_from_chest[k] < 0.03, "%s: his hips' body reaches his chest (%.1f cm off)" % [DOING[k], _from_chest[k] * 100.0])
+
+
+## The same man walks into him standing: it moves him the same, whatever he was doing when his bodies were made.
+func _test_he_is_moved_the_same_whatever_he_was_doing() -> void:
+	var moved := 0.0
+	for at: PackedVector3Array in _met[0]:
+		moved = maxf(moved, at[0].distance_to(_met[0][0][0]))
+	_check(moved > 0.05, "he is walked into and his hips are moved (%.1f cm)" % (moved * 100.0))
+	for k in range(1, DOING.size()):
+		var worst := 0.0
+		for f in range(_met[k].size()):
+			for n in range(BONES.size()):
+				worst = maxf(worst, (_met[k][f][n] as Vector3).distance_to(_met[0][f][n]))
+		_check(worst < 0.005, "%s: walked into, he is drawn as the man made standing is (%.1f cm off)" % [DOING[k], worst * 100.0])
