@@ -13,10 +13,11 @@ extends SceneTree
 ##   hurt:3          my_list[3] is out for three weeks
 ##   open:<key>      a Router.SCENES screen
 ##   press:<node>    press the button of that name; "@3" is my_list[3]'s id, "@best", "@young"
+##   nth:<start>=<n> press the n-th button whose name starts so (0 = the first)
 ##   say:<words>     press the first button that reads exactly that ("_" for a space)
 ##   scroll:<node>   that node to the top of its page
 ##   foot            the page scrolled to its foot
-##   call:<method>   call it on the screen (call:_go=2 passes a whole number)
+##   call:<method>   call it on the screen (call:_go=2 passes a whole number, call:_pick=@MID1 the second midfielder's id)
 ##   shot:<name>     check, and photograph to PREFIX_<name>.png
 var gs; var db; var out := "walk"; var club := "GEE"; var W := 390; var H := 844
 var scene: Control
@@ -79,6 +80,9 @@ func _who(s: String) -> String:
 	var tag := s.get_slice("@", 1)
 	var Rate = load("res://scripts/sim/Rating.gd")
 	var pick: Dictionary = gs.my_list[int(tag)] if tag.is_valid_int() else gs.my_list[0]
+	for role in ["RUCK", "MID", "DEF", "FWD"]:
+		if tag.begins_with(role):
+			return s.get_slice("@", 0) + str(gs.my_list.filter(func(q): return str(q.get("role", "")) == role)[int(tag.trim_prefix(role))]["id"])
 	for p in gs.my_list:
 		if tag == "best" and Rate.ovr(p) > Rate.ovr(pick):
 			pick = p
@@ -114,7 +118,7 @@ func _step(verb: String, arg: String) -> void:
 			root.add_child(scene)
 			current_scene = scene
 			await _wait(70 if DisplayServer.get_name() != "headless" else 10)
-		"press", "say":
+		"press", "say", "nth":
 			var b := _button(verb, arg)
 			if b == null:
 				faults += 1
@@ -144,7 +148,9 @@ func _step(verb: String, arg: String) -> void:
 					(s as ScrollContainer).scroll_vertical = 100000
 			await _wait(8)
 		"call":
-			if arg.contains("="):
+			if arg.contains("=") and arg.contains("@"):
+				scene.call(arg.get_slice("=", 0), _who(arg.get_slice("=", 1)))
+			elif arg.contains("="):
 				scene.call(arg.get_slice("=", 0), int(arg.get_slice("=", 1)))
 			else:
 				scene.call(arg)
@@ -165,10 +171,43 @@ func _button(verb: String, arg: String) -> Button:
 			if (b as Button).is_visible_in_tree():
 				return b
 		return null
+	if verb == "nth":
+		var seen := 0
+		for b in root.find_children(arg.get_slice("=", 0) + "*", "Button", true, false):
+			if (b as Button).is_visible_in_tree():
+				if seen == int(arg.get_slice("=", 1)):
+					return b
+				seen += 1
+		return null
 	for b in root.find_children("*", "Button", true, false):
 		if (b as Button).is_visible_in_tree() and (b as Button).text == arg.replace("_", " "):
 			return b
 	return null
+
+
+## On a PC: what stands under the window's foot with no scroll bar in sight to say so.
+func _below(s: Node) -> void:
+	if W < 680:
+		return
+	var foot := root.get_visible_rect().size.y; var n := 0; var first := ""
+	for c in s.find_children("*", "Control", true, false):
+		var k := c as Control
+		if not (k is Label or k is Button) or not k.is_visible_in_tree() or k.size.y <= 0 or _first(k) == "" and not k is Button:
+			continue
+		if k.get_global_rect().end.y <= foot + 1.5:
+			continue
+		var up := k.get_parent(); var said := false
+		while up != null and up is Control:
+			if up is ScrollContainer and (up as ScrollContainer).get_v_scroll_bar().visible:
+				said = true
+				break
+			up = up.get_parent()
+		if not said:
+			n += 1
+			if first == "": first = "%s '%s' ends at %.0f of %.0f" % [k.name, _first(k), k.get_global_rect().end.y, foot]
+	if n > 0:
+		faults += 1
+		print("BELOW %dx%d: %d past the foot with no bar: %s" % [W, H, n, first])
 
 
 func _wait(n: int) -> void:
@@ -213,7 +252,13 @@ func _look(tag: String) -> void:
 		if l != null and l.text != "" and l.is_visible_in_tree() and l.get_combined_minimum_size().y > l.size.y + 3.0 and l.text_overrun_behavior == TextServer.OVERRUN_NO_TRIMMING and not l.clip_text:
 			lap += 1
 			if lap <= 5: print("LAP %s: %s needs %.0f tall has %.0f '%s'" % [at, l.name, l.get_combined_minimum_size().y, l.size.y, l.text.left(50)])
+		# What stands taller than the row or card that holds it: printed over the next one.
+		var up := k.get_parent() as Control
+		if up != null and (up is Container or up is Button) and not up is ScrollContainer and not up.clip_contents and not k.top_level and k.position.y + k.size.y > up.size.y + 1.5:
+			lap += 1
+			if lap <= 5: print("LAP %s: %s in %s ends at %.0f of %.0f '%s'" % [at, k.name, up.name, k.position.y + k.size.y, up.size.y, _first(k)])
 	faults += over + tight + cut + lap
+	_below(s)
 	print("LOOKED %s: over %d edge %d cut %d small %d lap %d" % [at, over, tight, cut, small, lap])
 
 

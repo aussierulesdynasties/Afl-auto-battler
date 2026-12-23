@@ -8,12 +8,24 @@ extends RefCounted
 ##   prep:fa/<n>             talks with the n-th free agent on the list; fa/best the one with most offers
 ##   prep:pay/<share>        the offer at that share of his ask, in percent (pay/70)
 ##   prep:term/<years>/<shape>   the offer's seasons and shape
+##   prep:money/<extra>/...   the budget page with our money: tight, low, top, up, yes or no (what the board says)
 ##   prep:answer/<club>/<yes|change|close|no>   a one-for-one (or player for player and pick) trade they answer that way
 ##   prep:deal/<club>/<mine>/<theirs>   the trade built: my_list / their list places, "-" for none, "p0" for the first pick
 ##   prep:asked/<n>          every club's answer about our n-th best man (the trade tab open)
 ##   prep:clubs              the list of clubs to trade with
+##   prep:pre/<stop>/<extra>/...   the pre-season at a stop: meetings, plan, week, trial, story or papers. For a week:
+##                           w<n> the week we are in (w3), <plan> our fitness plan (peak, develop, ...), split (the
+##                           forwards drill a plan of their own). For the papers: finish, pressure or breakout
+##   prep:job/<run|drill|bond>   this week's job picked (no page needs to be open)
+##   prep:staff/<state>/...  our staff with any of: reasons (a mark behind everybody's loyalty), low (one near walking
+##                           out, one restless), loyal (one on our side), promise (one promised the next job, one let
+##                           down), up (two whose terms end; the season over first), vacant (the midfield job open),
+##                           vacant2 (the development job too), first (a made club before its first staff), hired (two
+##                           of those five jobs filled)
+##   prep:warned             the board on its last warning
 ##   prep:measure            prints how wide the page's words are
 ##   prep:fits               prints how far each list on show goes past its window
+##   prep:tree/<node>/<n>    prints the sizes of that node and of what is in it, n levels down
 
 
 static func run(walk: SceneTree, state: String) -> void:
@@ -35,6 +47,7 @@ static func run(walk: SceneTree, state: String) -> void:
 			await _wait(walk, 6)
 		"deal": await _deal(walk, p[1], p[2], p[3])
 		"answer": await _answer(walk, p[1], p[2])
+		"money": await _money(walk, p.slice(1))
 		"asked":
 			var Rate = load("res://scripts/sim/Rating.gd")
 			var men: Array = walk.gs.my_list.duplicate()
@@ -47,8 +60,24 @@ static func run(walk: SceneTree, state: String) -> void:
 			walk.scene._choosing_club = true
 			walk.scene._build()
 			await _wait(walk, 8)
+		"pre": await _pre(walk, p.slice(1))
+		"job":
+			walk.gs.set_preseason_action(p[1])
+			if walk.scene != null and walk.scene.has_method("_build"):
+				walk.scene._build()
+				await _wait(walk, 6)
+		"staff": await _staff(walk, p.slice(1))
+		"warned":
+			walk.gs.board["confidence"] = 24
+			walk.gs.board["warned"] = true
 		"measure": _measure()
 		"fits": _fits(walk)
+		"tree":
+			var top := walk.root.find_child(p[1], true, false) as Control
+			if top == null:
+				print("TREE no " + p[1])
+			else:
+				_tree(top, int(p[2]), 0)
 
 
 static func _wait(walk: SceneTree, n: int) -> void:
@@ -247,3 +276,154 @@ static func _fits(walk: SceneTree) -> void:
 		var inner := sc.get_child(0) as Control
 		print("FITS %s in %s: window %.0fx%.0f, words %.0f, over by %.0f" % [sc.name, sc.get_parent().name, sc.size.x, sc.size.y,
 				inner.size.y, inner.get_combined_minimum_size().y - sc.size.y])
+
+
+## A control's place, size and least size, then what is in it, `deep` levels down.
+static func _tree(c: Control, deep: int, at: int) -> void:
+	var said := str(c.get("text")).replace("\n", " / ").left(60) if c.get("text") != null else ""
+	print("TREE %s%s %s at %.0f,%.0f size %.0fx%.0f least %.0fx%.0f %s" % ["  ".repeat(at), c.name, c.get_class(), c.global_position.x, c.global_position.y,
+			c.size.x, c.size.y, c.get_combined_minimum_size().x, c.get_combined_minimum_size().y, said])
+	if deep <= 0:
+		return
+	for n in c.get_children():
+		if n is Control and (n as Control).visible:
+			_tree(n, deep - 1, at + 1)
+
+
+## Our football money for the budget page: "tight" (coaches paid all we have, so nothing can be
+## raised), "low" (every department at Minimal), "top" (one at Elite), "asked/yes" and
+## "asked/no" (the board has answered), "up" (a coach out of contract).
+static func _money(walk: SceneTree, extras: Array) -> void:
+	var gs = walk.gs
+	var year: int = gs.money_year()
+	var Money = load("res://scripts/sim/ClubMoney.gd")
+	for extra in extras:
+		match str(extra):
+			"low":
+				for area in gs.department_budget:
+					gs.department_budget[area] = 0
+			"top":
+				gs.department_budget = {"recruiting": 0, "development": 0, "high_performance": 3}
+			"tight":
+				var staff: Dictionary = gs.club_staff(gs.my_club)
+				var left := int(Money.book(gs, gs.my_club, year)["left"])
+				for job in staff:
+					staff[job]["wage"] = int(staff[job]["wage"]) + maxi(0, int(left * 0.55 / staff.size() / 5000.0) * 5000)
+			"yes", "no":
+				# The board's roll is the season's own: the confidence is set to the side of it asked for.
+				var rng := RandomNumberGenerator.new()
+				rng.seed = hash(["board_pitch", gs.career_seed, int(gs.season_year) + 1, str(gs.my_club)])
+				var roll := rng.randi_range(1, 100)
+				gs.board["confidence"] = clampi(roll, 62, 100) if str(extra) == "yes" else clampi(roll - 1, 1, 62)
+				gs.pitch_board()
+			"up":
+				for job in gs.club_staff(gs.my_club):
+					if job != "SC":
+						gs.club_staff(gs.my_club)[job]["contract_to"] = int(gs.season_year)
+						break
+	walk.scene._tab = "budget"
+	walk.scene._build()
+	await _wait(walk, 8)
+
+
+## The pre-season moved on to a stop, our weeks taken as the plan's running first and then drills
+## and bonding in turn.
+static func _pre(walk: SceneTree, bits: Array) -> void:
+	var gs = walk.gs
+	var stop := str(bits[0])
+	var extras: Array = bits.slice(1)
+	var upto := 1
+	var plan := "develop"
+	for e in extras:
+		if str(e).begins_with("w") and str(e).substr(1).is_valid_int():
+			upto = int(str(e).substr(1))
+		elif load("res://scripts/sim/Conditioning.gd").valid_plan(str(e)):
+			plan = str(e)
+	gs.set_setting("seen_weekly_loop_intro", true)
+	gs.preseason = {}
+	gs.open_preseason(false)
+	var guard := 0
+	while gs.preseason_active() and guard < 40:
+		guard += 1
+		var at: String = gs.preseason_stop()
+		if at == stop and (stop != "week" or gs.preseason_week() + 1 >= upto):
+			break
+		match at:
+			"meetings": gs.preseason_meetings_done()
+			"plan": gs.set_preseason_plan(plan)
+			"week":
+				var open: Array = gs.preseason_actions()
+				var week: int = gs.preseason_week()
+				var want := "run" if open.has("run") else ("bond" if stop == "story" or week % 3 == 2 else "drill")
+				gs.set_preseason_action(want if open.has(want) else str(open[0]))
+				gs.preseason_advance()
+			_: gs.preseason_advance()
+	if extras.has("split"):
+		gs.set_preseason_action("drill")
+		gs.set_preseason_drills(["attacking"])
+		gs.set_preseason_drills(["contest"], "FWD")
+	if stop == "papers":
+		var rec: Dictionary = gs.papers_record()
+		for kind in ["finish", "pressure", "breakout"]:
+			if extras.has(kind):
+				rec["kind"] = kind
+				rec["claim"] = 0
+				rec["answered"] = false
+				rec["result"] = ""
+				rec["pid"] = gs._papers_breakout() if kind == "breakout" else ""
+	print("PRE %s: stop %s week %d actions %s next %s story %s" % [stop, gs.preseason_stop(), gs.preseason_week(), gs.preseason_actions(),
+			gs.preseason_next(), gs.week_events[0].get("tid", "") if not gs.week_events.is_empty() else ""])
+
+
+## Our staff in a state: see the list at the top.
+static func _staff(walk: SceneTree, extras: Array) -> void:
+	var gs = walk.gs
+	var Council = load("res://scripts/sim/Council.gd")
+	var Opinion = load("res://scripts/sim/Opinion.gd")
+	var Market = load("res://scripts/sim/CoachMarket.gd")
+	for extra in extras:
+		match str(extra):
+			"first":
+				gs.reset()
+				gs.career_seed = 4402
+				for key in load("res://scripts/ui/FirstVisitIntro.gd").TEXT.keys():
+					gs.set_setting("seen_%s_intro" % key, true)
+				gs.create_club({"name": "Port Melbourne", "short": "Borough", "code": "PMB", "location": "port-melbourne",
+						"primary": "#1B3A8C", "secondary": "#C8102E", "accent": "#FFFFFF", "design": "hoops", "kit": "p/s/a"})
+				gs.start_season("PMB", walk.db.club_list("CAR").duplicate(true))
+				gs.tutorials = false
+				gs.week_events = []
+			"hired":
+				for job in ["SA", "MID"]:
+					gs.appoint_staff(job, str(gs.staff_shortlist(job)[1]["cid"]))
+			"reasons":
+				for m in Council.members(gs, gs.my_club):
+					Opinion.add(gs.relations, str(m["key"]), "advice_overruled", gs.season_year, "Round 1", gs.my_club)
+			"low", "loyal":
+				var at := 0
+				for m in Council.members(gs, gs.my_club):
+					var want: int = ([-34, -17] if str(extra) == "low" else [0, 0, 22])[at] if at < (2 if str(extra) == "low" else 3) else 0
+					at += 1
+					if want != 0:
+						Opinion.add_raw(gs.relations, str(m["key"]), "walk_" + str(at), float(want), 1.0, "",
+								"You overruled him in a final" if want < 0 else "You backed his advice", gs.season_year, "Round 1", gs.my_club)
+			"promise":
+				var staff: Dictionary = gs.club_staff(gs.my_club)
+				Market.make_promise(staff["MID"], gs.season_year)
+				staff["FWD"]["broken"] = {str(gs.my_club): 1}
+			"up":
+				var n := 0
+				for job in ["MID", "DEV", "FWD"]:
+					if gs.club_staff(gs.my_club).has(job) and n < 2:
+						gs.club_staff(gs.my_club)[job]["contract_to"] = int(gs.season_year)
+						n += 1
+			"vacant", "vacant2":
+				for job in (["MID"] if str(extra) == "vacant" else ["MID", "DEV"]):
+					var c: Dictionary = gs.club_staff(gs.my_club).get(job, {})
+					if c.is_empty():
+						continue
+					var who: String = walk.db.player_display_name(c)
+					Market.release(gs.coaches, str(c["cid"]), gs.season_year)
+					gs.staff_vacancies.append({"job": job, "reason": "%s has walked out." % who})
+	print("STAFF ", extras, " open ", gs.staff_vacancies.map(func(v): return v["job"]), " can release ", gs.can_release_staff())
+	await _wait(walk, 2)

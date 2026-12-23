@@ -7,6 +7,9 @@ extends SceneTree
 ## (Settings from the main menu) and settings_hub_<size>.png (Settings in a
 ## Fremantle career). Dark theme. Never touches a real save or settings file.
 
+const Sheets := preload("res://tests/screens/sheets.gd")
+const NewCareer := preload("res://tests/screens/new_career.gd")
+
 var _w := 390
 var _h := 844
 var _out := "real_names"
@@ -58,17 +61,12 @@ func _run() -> void:
 	await _frames(20)
 	print("NEW CAREER TEXT: ", _text(menu).replace("\n", " | "))
 	_save("new_career")
-	# On a phone the setup scrolls: the last rows too.
+	# On a phone the setup is pages: the last one too.
 	var last: Control = menu.find_child("Canberra", true, false)
-	var sc: Node = last.get_parent() if last != null else null
-	while sc != null and not (sc is ScrollContainer):
-		sc = sc.get_parent()
-	if sc != null:
-		(sc as ScrollContainer).scroll_vertical = 100000
+	if last != null and not last.is_visible_in_tree():
+		NewCareer.turn_to(self, last)
 		await _frames(6)
-		print("NEW CAREER scrolls by ", (sc as ScrollContainer).scroll_vertical, " units")
-		if (sc as ScrollContainer).scroll_vertical > 0:
-			_save("new_career_scrolled")
+		_save("new_career_canberra")
 	menu.queue_free()
 	await _frames(4)
 
@@ -78,8 +76,7 @@ func _run() -> void:
 	await _frames(20)
 	var sheet: Control = load("res://scripts/ui/OptionsSheet.gd").open(menu, false, true)
 	await _frames(12)
-	print("SETTINGS (MENU) TEXT: ", _text(sheet).replace("\n", " | "))
-	_save("settings_menu")
+	await _settings(sheet, "MENU", "settings_menu")
 	menu.queue_free()
 	await _frames(4)
 
@@ -92,9 +89,18 @@ func _run() -> void:
 	await _frames(20)
 	sheet = load("res://scripts/ui/OptionsSheet.gd").open(hub, true)
 	await _frames(12)
-	print("SETTINGS (HUB) TEXT: ", _text(sheet).replace("\n", " | "))
-	_save("settings_hub")
+	await _settings(sheet, "HUB", "settings_hub")
 	quit(0)
+
+
+## Each page of Settings: its words printed, and its picture.
+func _settings(sheet: Control, from: String, name: String) -> void:
+	for tab in sheet.find_children("SettingsPart_*", "Button", true, false):
+		tab.emit_signal("pressed")
+		await _frames(12)
+		var key := str(tab.name).trim_prefix("SettingsPart_")
+		print("SETTINGS (%s, %s) TEXT: " % [from, key], _text(sheet).replace("\n", " | "))
+		_save("%s_%s" % [name, key])
 
 
 func _frames(n: int) -> void:

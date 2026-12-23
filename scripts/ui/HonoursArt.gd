@@ -22,6 +22,9 @@ const DIR := "res://assets/honours/"
 ## The manifest file listing each honour's picture.
 const MANIFEST := DIR + "honours.json"
 
+## The winner's guernsey in an award's empty frame (frame()), as a share of its height.
+const FRAMED := 0.6
+
 static var _manifest = null
 
 
@@ -103,6 +106,12 @@ static func view(id: String, height: float, club: String, year: int, name: Strin
 	return slot
 
 
+## An award with no picture of its own: an empty frame, `side` px high, where its winner's
+## guernsey hangs (FRAMED).
+static func frame(side: float) -> Control:
+	return Frame.new(side)
+
+
 ## The tint for a masked honour, or null to show it as drawn.
 static func _tint(e: Dictionary, club: String) -> Material:
 	var mask_png := str(e.get("mask", ""))
@@ -122,10 +131,41 @@ static func _tint(e: Dictionary, club: String) -> Material:
 
 ## The honour's name in the picture's place: a square of quiet type.
 static func _stand_in(id: String, height: float, name: String) -> Control:
-	var l := UiKit.lbl(name, UiKit.SMALL if height < 160.0 else UiKit.H2, UiKit.MUTED, true)
+	var l := UiKit.lbl(name, UiKit.SECONDARY if height < 160.0 else UiKit.HEADING, UiKit.TEXT, true)
 	l.name = "StandIn_" + id
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	l.custom_minimum_size = Vector2(height * (0.75 if id == "premiership_flag" else 1.0), height)
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return l
+
+
+## A timber frame with a gold bead round a cream mount, as a club room hangs a guernsey.
+class Frame extends Control:
+	## Its width and its timber, as shares of its height.
+	const WIDE := 0.86
+	const TIMBER := 0.07
+	## The timber where the light falls and in its own shade, and the bead.
+	const LIT := Color("8a5f3a")
+	const WOOD := Color("6b4527")
+	const SHADE := Color("422a17")
+	const BEAD := Color("d0aa5f")
+
+	## A frame `side` px high.
+	func _init(side: float) -> void:
+		name = "Frame"
+		custom_minimum_size = Vector2(roundf(side * WIDE), roundf(side))
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	## Four mitred lengths of timber, the bead inside them, and the mount.
+	func _draw() -> void:
+		var w := custom_minimum_size.x
+		var h := custom_minimum_size.y
+		var t := roundf(h * TIMBER)
+		draw_colored_polygon(PackedVector2Array([Vector2.ZERO, Vector2(w, 0), Vector2(w - t, t), Vector2(t, t)]), LIT)
+		draw_colored_polygon(PackedVector2Array([Vector2.ZERO, Vector2(t, t), Vector2(t, h - t), Vector2(0, h)]), WOOD)
+		draw_colored_polygon(PackedVector2Array([Vector2(w, 0), Vector2(w, h), Vector2(w - t, h - t), Vector2(w - t, t)]), WOOD)
+		draw_colored_polygon(PackedVector2Array([Vector2(0, h), Vector2(t, h - t), Vector2(w - t, h - t), Vector2(w, h)]), SHADE)
+		var bead := maxf(1.0, roundf(h * 0.014))
+		draw_rect(Rect2(t, t, w - 2.0 * t, h - 2.0 * t), BEAD)
+		draw_rect(Rect2(t + bead, t + bead, w - 2.0 * (t + bead), h - 2.0 * (t + bead)), UiKit.HEAD.darkened(0.1))

@@ -13,13 +13,22 @@ extends RefCounted
 ##                       fan (a big win); <n> is how he stands with you, -2 to 2
 ##   pressall            prints how tall the answers page is for every question with a fourth answer
 ##   scenes/<on|off>     Settings' Scenes
+##   phone/<on|off>      stands in for a phone (its browser), so Settings shows what a phone has
 ##   interview           the appointment interview is still to be sat
+##   merger/<what>       your list is over the season's spots: fit (Fitzroy's best have come across to the Bears),
+##                       held (the same, one of the lowest rated talked round to play on), 1994 (no merger)
 ## On the open screen:
+##   pick/<n>            the merger cut's Delist pressed on the n lowest rated who can go (all: as many as must)
+##   type/<node>/<words> types into that field, _ for a space
 ##   seated              waits until the coach is seated and the question is up
+##   cover/<words>       holds the loading screen up with that line on it (cover/off takes it down)
 ##   splash              saves the boot splash: the ground and the board alone, on the splash's own colour
 ##   rects/<a>/<b>       prints where the named controls sit, for a gap or a target's size
 ##   tree/<a>            prints that control and all in it: place, size, least size, words
+##   scrolls/<word>      prints every scroll on the screen: how much it holds in how much room
 ##   note/<which>        the menu's line after a restore (restored) or a browser's refusal (storage)
+##   intro/<key>         that screen's first-visit tip over it (FirstVisitIntro.TEXT's key)
+##   bay                 prints how a Club Forge page fills its window: the wall, the page, what is left
 
 
 static func _wait(walk: SceneTree, n: int) -> void:
@@ -68,10 +77,21 @@ static func run(walk: SceneTree, state: String) -> void:
 		"forge": _forge(gs, p[1])
 		"press": _press(gs, p[1], int(p[2]) if p.size() > 2 else 0)
 		"scenes": gs.set_vignettes_on(p[1] == "on")
+		"phone":
+			load("res://scripts/ui/Feel.gd").force_phone = p[1] == "on"
+			load("res://scripts/core/ScreenLayout.gd").force_web_phone = p[1] == "on"
 		"pressall": await _press_all(walk)
+		"merger": _merger(walk, p[1])
+		"pick": await _pick(walk, p[1])
 		"interview":
 			gs.interview_due = true
 			gs.coach_arch = {}
+			gs.coach_name = ""
+		"type":
+			var box := walk.scene.find_child(p[1], true, false) as LineEdit
+			box.text = p[2].replace("_", " ")
+			box.text_changed.emit(box.text)
+			await _wait(walk, 3)
 		"seated":
 			for i in 900:
 				var up := walk.scene.find_child("MediaPrompt", true, false) as Control
@@ -80,10 +100,39 @@ static func run(walk: SceneTree, state: String) -> void:
 				await walk.process_frame
 			await _wait(walk, 8)
 		"splash": await _splash(walk)
+		"intro":
+			load("res://scripts/ui/FirstVisitIntro.gd").show(walk.scene, p[1])
+			await _wait(walk, 6)
+		"bay":
+			await _wait(walk, 6)
+			var f = walk.scene
+			var step = f._steps[f._page]
+			print("WALK BAY %s: wall %s%s, page needs %d in %d, foot %s" % [f._page, f._bay.size.round(), " slim" if f._bay.slim else "",
+					step.get_combined_minimum_size().y, f._scroll.size.y, f._low.size.round()])
+		"cover":
+			var over := walk.root.get_node("ScreenTransition")
+			if p[1] == "off":
+				over._done()
+			else:
+				over._fit()
+				over._mat.set_shader_parameter("base_color", UiKit.PANEL_ALT)
+				over._rect.visible = true
+				over._phase = over.Phase.HELD
+				over._set_factor(1.0)
+				over.show_line(p[1].replace("_", " "))
+				await _wait(walk, 45)
 		"rects":
 			for n in p.slice(1):
 				var c := walk.scene.find_child(n, true, false) as Control
 				print("RECT %s %s" % [n, c.get_global_rect() if c != null else "none"])
+		"scrolls":
+			for sc in walk.scene.find_children("*", "ScrollContainer", true, false):
+				var held := (sc as ScrollContainer).get_child(0) as Control
+				if (sc as Control).is_visible_in_tree() and held != null:
+					var by: float = held.size.y - (sc as Control).size.y
+					var name := str(sc.get_parent().name) + "/" + str(sc.name)
+					print("WALK SCROLL %s: %s holds %d in %d%s" % [p[1] if p.size() > 1 else "", name.right(40), held.size.y, (sc as Control).size.y,
+							" OVER BY %d" % by if by > 0.5 else ""])
 		"measure":
 			for sc in walk.scene.find_children("*", "ScrollContainer", true, false):
 				var kid := (sc as ScrollContainer).get_child(0) as Control
@@ -214,7 +263,7 @@ static func _forge(gs, what: String) -> void:
 				break
 	if what in ["player", "both"]:
 		gs.set_forge_player({"first": "Jarrod", "last": "Whitfield", "nickname": "Whitto", "role": "FWD", "height_cm": 185,
-				"style": "small_forward", "strengths": ["goalkicking"], "weaknesses": ["kicking"], "foot": "L", "dna": []})
+				"style": "small_forward", "strengths": ["goalkicking"], "weaknesses": ["kicking"], "foot": "L", "dna": ["Goalsneak", "Mosquito"]})
 
 
 ## `n` rounds of made-up scores, my club winning more than it loses.
@@ -298,3 +347,62 @@ static func _splash(walk: SceneTree) -> void:
 		img.resize(PX, PX, Image.INTERPOLATE_LANCZOS)
 		img.save_png("%s_boot.png" % walk.out)
 	view.queue_free()
+
+
+## Your list over the season's spots, as tests/run_merger_cut_tests.gd sets it up.
+static func _merger(walk: SceneTree, what: String) -> void:
+	var gs = walk.gs
+	var db = walk.root.get_node("GameDB")
+	var Legacy = load("res://scripts/state/LegacyRollover.gd")
+	var off: bool = gs.autosave_enabled
+	gs.autosave_enabled = false
+	gs.reset("1990")
+	gs.begin_real_lists()
+	gs.choose_real_club("BRL")
+	gs.finish_intake_draft()
+	gs.set_setting("seen_weekly_loop_intro", true)
+	gs.media_conference = {}
+	if what == "1994":
+		gs.merger_cut_due = false
+		gs.season_year = 1994
+		db.apply_era(1994)
+		gs._flag_list_cut()
+	else:
+		gs.legacy = {"fitzroy": "merged"}
+		gs.season_year = Legacy.TALKS_YEAR + 1
+		db.apply_era(Legacy.TALKS_YEAR + 1)
+		gs._era_trim("BRL", false)
+		Legacy._merge(gs, false)
+		gs.merger_cut_due = true
+		if what == "held":
+			_lowest(gs)[1]["play_on"] = int(gs.season_year)
+	gs.autosave_enabled = off
+	print("MERGER %s: %s to go of %d" % [what, str(gs.merger_cut_needs()), gs.season.lists[gs.my_club].size()])
+
+
+## Your list, the lowest rated first.
+static func _lowest(gs) -> Array:
+	var R = load("res://scripts/sim/Rating.gd")
+	var list: Array = gs.season.lists[gs.my_club].duplicate()
+	list.sort_custom(func(a, b):
+		if int(R.ovr(a, 0)) != int(R.ovr(b, 0)):
+			return int(R.ovr(a, 0)) < int(R.ovr(b, 0))
+		return str(a["id"]) < str(b["id"]))
+	return list
+
+
+static func _pick(walk: SceneTree, how_many: String) -> void:
+	var gs = walk.gs
+	var scene: Node = walk.current_scene if walk.current_scene != null else walk.scene
+	var all: int = gs.merger_cut_left()
+	var want := all if how_many == "all" else int(how_many)
+	var going: Array = scene.get("_going")
+	for p in _lowest(gs):
+		if going.size() >= want:
+			break
+		if int(p.get("play_on", 0)) == int(gs.season_year) or going.has(str(p["id"])):
+			continue
+		if scene.get("_side") != null:
+			scene.call("_show_man", str(p["id"]))
+		scene.call("_mark", str(p["id"]))
+	await _wait(walk, 4)

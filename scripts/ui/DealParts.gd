@@ -181,6 +181,8 @@ class ShareRow extends MarginContainer:
 	var share := 0.0
 	## The drawn part's colour.
 	var ink := Color.TRANSPARENT
+	## How tall the drawn part is.
+	var thick := 3.0
 
 	func _init(the_share := 0.0, the_ink := UiKit.AUTO_COLOUR) -> void:
 		share = the_share
@@ -189,7 +191,7 @@ class ShareRow extends MarginContainer:
 
 	func _draw() -> void:
 		draw_rect(Rect2(0, size.y - 1.0, size.x, 1), UiKit.LINE)
-		draw_rect(Rect2(0, size.y - 3.0, roundf(size.x * clampf(share, 0.0, 1.0)), 3), ink)
+		draw_rect(Rect2(0, size.y - thick, roundf(size.x * clampf(share, 0.0, 1.0)), thick), ink)
 
 
 ## A figure over its word, both from the left: what a man is on, what he wants. The parts
@@ -257,7 +259,7 @@ static func rating_line(what: String, value: int, ink: Color) -> ShareRow:
 	var r := ShareRow.new(float(value) / 100.0, ink)
 	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	r.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	r.add_theme_constant_override("margin_bottom", UiKit.Space.THIN)
+	r.add_theme_constant_override("margin_bottom", UiKit.Space.SNUG)
 	var h := UiKit.hbox(UiKit.Space.TIGHT)
 	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	r.add_child(h)
@@ -272,12 +274,14 @@ static func rating_line(what: String, value: int, ink: Color) -> ShareRow:
 
 
 ## His rating on its plate, and his potential in words beside it: a rival's is a range, set
-## smaller so both plates still fit beside his name.
+## smaller so both plates still fit beside his name, on a plate as tall as the other.
 static func plates(p: Dictionary, pot := "") -> HBoxContainer:
 	var both := UiParts.rating_plates(int(Rating.ovr(p)))
 	if pot != "":
 		var t := UiKit.plate(pot, "POT", false, UiKit.NUMBER if pot.length() < 4 else UiKit.H2, UiKit.MUTED)
 		t.name = "RowPot"
+		t.size_flags_vertical = Control.SIZE_FILL
+		(t.get_child(0) as BoxContainer).alignment = BoxContainer.ALIGNMENT_END
 		both.add_child(t)
 	return both
 
@@ -312,6 +316,89 @@ static func card_foot(figures: Array, actions: Control) -> HFlowContainer:
 	return f
 
 
+## Another club's answer to a trade they weighed (GameState.evaluate_trade's `verdict`), drawn
+## in the offer gauge's own terms: no, yes with one change (`one_change`, when there is one
+## that would do it), or yes. Within "Says no" the pointer stands near the line when their
+## words say it is close. No value of theirs is shown: only their answer.
+static func trade_gauge(verdict: Dictionary, one_change: bool) -> Control:
+	var at := 0.15
+	if bool(verdict["ok"]):
+		at = 0.83
+	elif one_change:
+		at = 0.5
+	elif str(verdict.get("code", "")) == "trade_value_close":
+		at = 0.29
+	var g := Gauge.new([["Says no", UiKit.BAD.darkened(0.45), 1.0 / 3.0], ["Wants a change", UiKit.KEY, 1.0 / 3.0],
+			["Says yes", UiKit.GOOD.darkened(0.45), 1.0 / 3.0]], at)
+	g.name = "TradeGauge"
+	return g
+
+
+## Every other club to deal with, `across` to a row: its guernsey, its name and where it is
+## in its cycle, `current` ticked. `on_pick` is called with the club's code. With `says`, a
+## call that takes a club's code, each says that under its name instead, and the rows share out
+## the height they are given. The grid is "TradeClubChoice", a club "TradeClubChoice_<code>".
+static func club_choice(current: String, across: int, on_pick: Callable, says := Callable()) -> GridContainer:
+	var grid := GridContainer.new()
+	grid.name = "TradeClubChoice"
+	grid.columns = across
+	grid.add_theme_constant_override("h_separation", UiKit.Space.CLOSE)
+	grid.add_theme_constant_override("v_separation", UiKit.Space.CLOSE)
+	var more := says.is_valid()
+	if more:
+		grid.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	for code in GameDB.active_clubs(GameState.season_year):
+		if code == GameState.my_club:
+			continue
+		var b := UiParts.RowButton.new()
+		b.name = "TradeClubChoice_" + code
+		b.dress(UiKit.club_ink(code, UiKit.PANEL_ALT), UiKit.PANEL_ALT, UiKit.GAP)
+		b.least = 50.0
+		if more:
+			b.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		if code == current:
+			UiKit.paint_choice(b, true)
+		b.row.add_theme_constant_override("separation", UiKit.Space.PAD if more else UiKit.GAP)
+		b.row.add_child(UiKit.club_marker(code, 40.0 if more else 30.0))
+		var v := UiKit.vbox(UiKit.Space.HAIR if more else 0)
+		v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		v.alignment = BoxContainer.ALIGNMENT_CENTER
+		b.row.add_child(v)
+		v.add_child(UiKit.fit_line([GameDB.club_name(code), GameDB.club_short(code)], UiKit.NAME if more else UiKit.BODY, UiKit.TEXT, true))
+		if more:
+			v.add_child(UiKit.lbl(str(says.call(code)), UiKit.SECONDARY, UiKit.TEXT))
+		else:
+			v.add_child(UiKit.ellipsis(TeamRating.category(GameState.club_phase(code)), UiKit.SECONDARY, UiKit.TEXT))
+		NewsFront._ignore_mouse(b.row)
+		b.pressed.connect(on_pick.bind(code))
+		grid.add_child(b)
+	return grid
+
+
+## A small picture of what a line is about (StakeIcons), `side` px across at the normal text.
+static func icon(what: String, side: int, ink: Color) -> TextureRect:
+	var t := TextureRect.new()
+	t.name = "Icon"
+	t.texture = StakeIcons.texture(what, UiKit.px(side), ink, UiParts.STAKE_STROKE)
+	t.custom_minimum_size = Vector2.ONE * float(UiKit.px(side))
+	t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	t.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	t.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	t.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return t
+
+
+## UiParts.stakes() with each of its lines named: `gain` and `cost` are
+## [[icon, words, when, node name], ...].
+static func named_stakes(gain: Array, cost: Array, beside := true) -> BoxContainer:
+	var box := UiParts.stakes(gain, cost, beside)
+	for side in [["Gain", gain], ["Cost", cost]]:
+		for i in (side[1] as Array).size():
+			box.get_node(str(side[0])).get_child(i + 1).name = str(side[1][i][3])
+	return box
+
+
 ## A choice's two sides from the rules' own sentences: `gain` and `cost` are
 ## [[sentence, node name], ...]. The first line a sentence makes carries its name.
 static func stakes(gain: Array, cost: Array, beside := true) -> BoxContainer:
@@ -340,7 +427,8 @@ static func stakes(gain: Array, cost: Array, beside := true) -> BoxContainer:
 ## [[icon, words, when], ...]. Every fact in it is kept: what moves is said first, and what
 ## that hangs on ("if he signs", "30% chance") goes under it.
 static func stake_lines(sentence: String) -> Array:
-	var t := sentence.strip_edges()
+	# The rules speak to the coach ("your cap"); a card speaks for the club.
+	var t := sentence.strip_edges().replace(" your ", " our ")
 	for mark in ["Gain: ", "Consequence: ", "Cost: "]:
 		t = t.trim_prefix(mark)
 	var out := []

@@ -25,6 +25,26 @@ extends RefCounted
 ## the stored winner. A season without the whole record keeps the
 ## winner-by-winner reveal (rule 8.79: no count is rebuilt from totals).
 
+## A night's sheet: a phone's width, and a wide screen's, where the winner stands beside what
+## is said of him and the count's round beside its board.
+const SHEET_W := 580.0
+const WIDE_W := 1120.0
+## A screen this wide has the wide sheet.
+const SPLIT_W := 880.0
+## Each award's picture (HonoursArt), by what it is counted in.
+const ART := {"votes": "league_bnf_medal", "goals": "leading_goalkicker_medal", "rising": "rising_star",
+		"fist": "golden_fist", "": "all_australian", "bf": "club_bnf"}
+## An award's picture beside its name, over its result.
+const HEAD_ART := 60.0
+## The winner's name in the display cut, shrunk to fit a long one: a phone's size, a wide
+## screen's, and the least.
+const NAME_FS := [38, 50]
+const NAME_MIN := 26
+## The least the winner's walk-on is high, on a phone and on a wide screen: it takes all
+## the height the rest of its page leaves.
+const STAGE_H := [180.0, 130.0]
+
+
 ## Opens a night over host and returns it, or null when it has nothing to show
 ## (a sacked coach's post-season night). is_replay: Brownlow night or your
 ## club's night from its start, writing nothing. on_done: called after Done,
@@ -41,9 +61,11 @@ static func open(host: Control, mode := "season", is_replay := false, on_done :=
 	var stages: Array = night["stages"]
 	if stages.is_empty():
 		return null
-	# A count fills the screen's height, so the controls never jump as the
+	# A night fills the screen's height, so the controls never jump as the
 	# board grows round by round.
-	var box := UiKit.modal_box(host, 580.0, 0.0, UiKit.AUTO_COLOUR, false, counted)
+	var wide := UiKit.view_width(host) >= SPLIT_W
+	var max_w := WIDE_W if wide else SHEET_W
+	var box := UiKit.modal_box(host, max_w, 0.0, UiKit.AUTO_COLOUR, false, true)
 	var overlay: Control = box["overlay"]
 	overlay.name = "SeasonAwards"
 	# Over the season review a tap outside leaves the night; Brownlow night and
@@ -54,7 +76,14 @@ static func open(host: Control, mode := "season", is_replay := false, on_done :=
 	# Replay awards picks it up there.
 	overlay.set_meta("keeps_place", counted)
 	var body: VBoxContainer = box["body"]
+	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	var footer: VBoxContainer = box["footer"]
+	# What a page has over the buttons: the sheet's inside width, and the height left.
+	var area := func() -> Vector2:
+		var shell: Control = box["shell"]
+		var chrome := shell.get_combined_minimum_size().y - (body.get_parent() as Control).get_combined_minimum_size().y
+		return Vector2(minf(max_w, UiKit.view_width(host) - 24.0) - 2.0 * UiKit.Space.COLUMN,
+				maxf(0.0, UiKit.view_height(host) - 24.0 - chrome))
 	# A replay starts again from Round 1 and writes nothing; a night left part
 	# way resumes where it was left.
 	var replay := is_replay if own else bool(aw.get("presentation_seen", false))
@@ -121,14 +150,17 @@ static func open(host: Control, mode := "season", is_replay := false, on_done :=
 	if counted:
 		# A night of its own skips with the count's Skip to the result.
 		if not own:
-			var skip := UiKit.text_action("Skip to season review", UiKit.SECONDARY)
+			var skip := UiKit.text_action("Skip to season review", UiKit.BODY)
 			skip.name = "AwardsSkip"
 			skip.custom_minimum_size.y = 48
-			skip.add_theme_color_override("font_color", UiKit.MUTED)
 			skip.pressed.connect(done)
 			footer.add_child(skip)
-		var controls := UiKit.vbox(UiKit.Space.CLOSE)
+		# A phone has them two by two, a wide screen in one row.
+		var controls := BoxContainer.new()
 		controls.name = "CountControls"
+		controls.vertical = not wide
+		controls.alignment = BoxContainer.ALIGNMENT_END
+		controls.add_theme_constant_override("separation", UiKit.Space.CLOSE)
 		var top := UiKit.hbox(UiKit.Space.CLOSE)
 		var bottom := UiKit.hbox(UiKit.Space.CLOSE)
 		controls.add_child(top)
@@ -136,12 +168,15 @@ static func open(host: Control, mode := "season", is_replay := false, on_done :=
 		for pair in [[top, watch], [top, skip_round], [bottom, skip_all], [bottom, next]]:
 			var b: Button = pair[1]
 			b.custom_minimum_size.y = 48
-			b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			if wide:
+				b.custom_minimum_size.x = floorf(minf(260.0, ((area.call() as Vector2).x - UiKit.Space.CLOSE * 3.0) / 4.0))
+			else:
+				b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			b.clip_text = true
 			(pair[0] as HBoxContainer).add_child(b)
 		footer.add_child(controls)
 	else:
-		var skip := UiKit.btn("Skip to the result" if own else "Skip to season review", UiKit.SECONDARY)
+		var skip := UiKit.btn("Skip to the result" if own else "Skip to season review", UiKit.NAME)
 		skip.name = "AwardsSkip"
 		skip.custom_minimum_size.y = 48
 		if own:
@@ -180,6 +215,7 @@ static func open(host: Control, mode := "season", is_replay := false, on_done :=
 		if count != "" and not bool(state["revealed"]):
 			var view := _count_view(count, stage, aw, GameState.award_counts)
 			view.name = "AwardsCount"
+			view.fit(area.call())
 			view.restore(state["resume"] as Dictionary)
 			state["resume"] = {}
 			body.add_child(view)
@@ -191,34 +227,17 @@ static func open(host: Control, mode := "season", is_replay := false, on_done :=
 			sync.call()
 			return
 		sync.call()
-		body.add_child(UiKit.sheet_title(str(stage[0])))
-		body.add_child(_words(str(stage[1]), UiKit.MUTED))
 		var rows: Array = stage[2]
 		var metric := str(stage[3])
+		var has: Vector2 = area.call()
 		if not bool(state["revealed"]):
-			body.add_child(_words("%d season awards" % year, UiKit.MUTED))
+			body.add_child(AwardsCountView.card(str(ART.get(metric, "")), str(stage[0]), str(stage[1]),
+					["%d season awards" % year], has, wide))
 			next.text = "Reveal team" if metric == "" else "Reveal winner"
 			return
 		var last := int(state["stage"]) == stages.size() - 1
 		next.text = last_text if last else "Next award"
-		if rows.is_empty() and metric != "votes":
-			body.add_child(_words("No result recorded.", UiKit.MUTED))
-		elif metric == "":
-			var mine := 0
-			for row in rows:
-				if str(row.get("club", "")) == GameState.my_club:
-					mine += 1
-			body.add_child(_words("%d %s %s selected." % [mine, GameDB.club_name(GameState.my_club),
-					"player" if mine == 1 else "players"], StatsSide.mine_ink(), 15, true))
-			for row in rows:
-				var line := "%s · %s · %s" % [GameState.award_name(row),
-					GameDB.club_short(str(row.get("club", ""))), str({"RUCK": "Ruck", "MID": "Midfield", "DEF": "Defence", "FWD": "Forward", "BENCH": "Interchange"}.get(str(row.get("slot", "")), ""))]
-				# Each in his club's colour where it reads; yours in bold.
-				var club_code := str(row.get("club", ""))
-				body.add_child(_words(line, StatsSide.ink(club_code), 15, club_code == GameState.my_club))
-		elif metric == "votes":
-			_brownlow_reveal(body, overlay, aw, rows, state, next, last, last_text, count == "")
-		elif metric == "bf" and mode == "club":
+		if metric == "bf" and mode == "club":
 			# Your club's winner gets his own beat over the night, then the
 			# top three (spec 4.5).
 			if not bool(state["beat_done"]) and not rows.is_empty():
@@ -235,24 +254,27 @@ static func open(host: Control, mode := "season", is_replay := false, on_done :=
 					(state["build"] as Callable).call(), CONNECT_ONE_SHOT)
 				beat.start()
 				return
-			_club_top(body, rows)
+			_club_top(body, stage, rows, has, wide)
+			return
+		# The winner at the left and what is said of him at the right, or all in one column.
+		var cols := _columns(body, wide)
+		(cols[0] as Control).add_child(_stage_head(stage))
+		if rows.is_empty() and metric != "votes":
+			(cols[0] as Control).add_child(_words("No result recorded.", UiKit.TEXT))
+		elif metric == "":
+			_team(cols, rows)
+		elif metric == "votes":
+			_brownlow_reveal(cols, overlay, aw, rows, state, next, last, last_text, count == "", has, wide)
 		else:
 			# The stored order already includes the engine's tiebreak. Do not
 			# invent shared medals by looking only at a tied displayed total.
 			var winner: Dictionary = rows[0]
-			var code := str(winner.get("club", GameState.my_club))
-			_winner(body, winner, code, metric, state)
+			_winner(cols[0], winner, str(winner.get("club", GameState.my_club)), metric, state, has, wide)
 			# A counted award has just shown its final count; the placings
-			# follow only the winner-by-winner reveal.
+			# follow only the winner-by-winner reveal. The Golden Fist names
+			# its top three, each with his own counts.
 			if metric not in ["goals", "rising"] and rows.size() > 1 and count == "":
-				body.add_child(_words("Final placings", UiKit.TEXT, 15, true))
-				# The Golden Fist names its top three, each with his own counts.
-				var others := rows.filter(func(r): return str(r.get("id", "")) != str(winner.get("id", "")))
-				for i in range(mini(2 if metric == "fist" else 4, others.size())):
-					var row: Dictionary = others[i]
-					var rc := str(row.get("club", ""))
-					body.add_child(_words("%d. %s · %s" % [i + 2, GameState.award_name(row), _figure(row, metric)],
-							StatsSide.ink(rc), 15, rc == GameState.my_club))
+				_placings(cols[1], rows, [winner], metric, 2 if metric == "fist" else 4)
 	# The winner's beat rebuilds the page when it is done.
 	state["build"] = build
 	watch.pressed.connect(func() -> void:
@@ -306,6 +328,11 @@ static func open(host: Control, mode := "season", is_replay := false, on_done :=
 		if is_instance_valid(scene) and not scene._done:
 			scene.finish_now())
 	build.call()
+	# A window changed in size keeps the count where it is, laid out again.
+	overlay.resized.connect(func() -> void:
+		var view = state["view"]
+		if is_instance_valid(view) and (view as AwardsCountView).fit(area.call()):
+			(view as AwardsCountView).render())
 	# Without a count its controls never join the page. They go with the
 	# overlay, not before: the lambdas above hold them, and a lambda whose
 	# captured node was freed fails on every call.
@@ -403,24 +430,25 @@ static func _medallists(aw: Dictionary) -> Array:
 ## another under "Joint medallists"; the 24 gold sparkles play once, after the
 ## last walk-on. An ineligible top poller is named under him. A season revealed
 ## winner by winner (no count shown) lists the placings after the last walk-on.
-static func _brownlow_reveal(body: VBoxContainer, overlay: Control, aw: Dictionary, rows: Array,
-		state: Dictionary, next: Button, last: bool, last_text: String, placings: bool) -> void:
+static func _brownlow_reveal(at: Array, overlay: Control, aw: Dictionary, rows: Array,
+		state: Dictionary, next: Button, last: bool, last_text: String, placings: bool, has: Vector2, wide: bool) -> void:
 	var medallists := _medallists(aw)
 	var most := _most_votes_line(rows, medallists)
+	var body: VBoxContainer = at[0]
 	if medallists.is_empty():
-		body.add_child(_words("No medal awarded this year.", UiKit.TEXT, 18, true))
+		body.add_child(_words("No medal awarded this year.", UiKit.TEXT, UiKit.NAME, true))
 		if most != "":
-			body.add_child(_words(most, UiKit.MUTED))
+			body.add_child(_words(most, UiKit.TEXT))
 		return
 	var i := clampi(int(state["medallist"]), 0, medallists.size() - 1)
 	state["medallist"] = i
 	if medallists.size() > 1:
-		var joint := _words("Joint medallists", UiKit.TEXT, 18, true)
+		var joint := _words("Joint medallists", UiKit.TEXT, UiKit.NAME, true)
 		joint.name = "JointMedallists"
 		body.add_child(joint)
 	var winner: Dictionary = medallists[i]
 	var code := str(winner.get("club", GameState.my_club))
-	_winner(body, winner, code, "votes", state)
+	_winner(body, winner, code, "votes", state, has, wide)
 	var final_walk := i == medallists.size() - 1
 	if not final_walk:
 		next.text = "Next medallist"
@@ -429,20 +457,25 @@ static func _brownlow_reveal(body: VBoxContainer, overlay: Control, aw: Dictiona
 	else:
 		next.text = last_text
 	if most != "":
-		var ml := _words(most, UiKit.MUTED)
+		var ml := _words(most, UiKit.TEXT)
 		ml.name = "MostVotes"
 		body.add_child(ml)
+	# The medallist's story, from his draft to tonight (CareerTale; director
+	# 2026-11-10). Nothing when his career has no story yet.
+	var story := _medallist_story(code, str(winner.get("id", "")))
+	if not story.is_empty():
+		var told := UiKit.vbox(UiKit.Space.CLOSE)
+		told.name = "WinnerStory"
+		for s in story:
+			told.add_child(_words(str((s as Dictionary)["text"]), UiKit.TEXT, UiKit.NAME if wide else UiKit.BODY))
+		var side: VBoxContainer = at[1]
+		if wide:
+			side.add_child(UiKit.section("His career"))
+		var bar := UiKit.club_section_body(code, told, UiKit.club_ink(code))
+		bar.name = "WinnerStoryBox"
+		side.add_child(bar)
 	if final_walk and placings:
-		var ids := medallists.map(func(m): return str(m.get("id", "")))
-		var others := rows.filter(func(r): return str(r.get("id", "")) not in ids)
-		if not others.is_empty():
-			body.add_child(_words("Final placings", UiKit.TEXT, 15, true))
-		for k in range(mini(4, others.size())):
-			var row: Dictionary = others[k]
-			var rc := str(row.get("club", ""))
-			body.add_child(_words("%d. %s · %s%s" % [medallists.size() + k + 1, GameState.award_name(row), _figure(row, "votes"),
-					" (ineligible)" if not bool(row.get("brownlow_eligible", true)) else ""],
-					StatsSide.ink(rc), 15, rc == GameState.my_club))
+		_placings(at[1], rows, medallists, "votes", 4)
 	# The sparkles, once, after the last walk-on (vignettes off: at once).
 	if final_walk:
 		var scene = state["vignette"]
@@ -478,48 +511,172 @@ static func _club_beat(winner: Dictionary, year: int) -> Dictionary:
 			"line": "", "ours": true, "eyebrow": "%d %s" % [year, GameDB.club_name(GameState.my_club)], "solo": true}
 
 
-## After the winner's beat: your club's top three, a line each.
-static func _club_top(body: VBoxContainer, rows: Array) -> void:
+## After the winner's beat: the award, large, and your club's top three, a row each with his
+## votes and a bar on the winner's scale, under it (beside it on a wide screen).
+static func _club_top(body: VBoxContainer, stage: Array, rows: Array, has: Vector2, wide: bool) -> void:
 	var box := UiKit.vbox(UiKit.Space.CLOSE)
 	box.name = "ClubTopThree"
-	body.add_child(box)
+	var most := maxi(1, int((rows[0] as Dictionary).get("bf", 0))) if not rows.is_empty() else 1
 	for i in range(mini(3, rows.size())):
 		var row: Dictionary = rows[i]
-		var rc := str(row.get("club", GameState.my_club))
-		box.add_child(_words("%d. %s · %s" % [i + 1, GameState.award_name(row), _figure(row, "bf")],
-				StatsSide.ink(rc), 18 if i == 0 else 15, i == 0))
+		var b := _man(row, "bf", i + 1, i % 2 == 1, most, i == 0)
+		box.add_child(b)
+	var tall := has.y
+	if not wide:
+		tall -= box.get_combined_minimum_size().y + UiKit.GAP
+	var card := AwardsCountView.card("club_bnf", str(stage[0]), str(stage[1]), [], Vector2(has.x, tall), false)
+	if not wide:
+		body.add_child(card)
+		body.add_child(box)
+		return
+	var h := UiKit.hbox(UiKit.Space.BROAD)
+	body.add_child(h)
+	for c in [card, box]:
+		(c as Control).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		h.add_child(c)
+	box.alignment = BoxContainer.ALIGNMENT_CENTER
 
 
-## A winner on stage (vignettes on) with his name, club and figure; the
-## Brownlow medallist's career story under it.
-static func _winner(body: VBoxContainer, winner: Dictionary, code: String, metric: String, state: Dictionary) -> void:
+## A result's page: [the winner's column, what is said of him]: two on a wide screen, the
+## same one twice on a phone.
+static func _columns(body: VBoxContainer, wide: bool) -> Array:
+	if not wide:
+		return [body, body]
+	var h := UiKit.hbox(UiKit.Space.BROAD)
+	h.name = "NightColumns"
+	h.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	body.add_child(h)
+	var out := []
+	for share in [1.15, 1.0]:
+		var v := UiKit.vbox(UiKit.Space.PAD)
+		v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		v.size_flags_stretch_ratio = share
+		h.add_child(v)
+		out.append(v)
+	return out
+
+
+## Over a result: the award's picture, its name and what it is for.
+static func _stage_head(stage: Array) -> Control:
+	var h := UiKit.hbox(UiKit.Space.PAD)
+	h.name = "NightHead"
+	var id := str(ART.get(str(stage[3]), ""))
+	if HonoursArt.has_art(id):
+		var pic := HonoursArt.view(id, HEAD_ART, GameState.my_club, 0, "")
+		pic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		h.add_child(pic)
+	var words := UiKit.vbox(0)
+	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	words.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	words.add_child(UiKit.sheet_title(str(stage[0])))
+	words.add_child(_words(str(stage[1]), UiKit.TEXT))
+	h.add_child(words)
+	return h
+
+
+## A winner on stage (his guernsey, large, with vignettes off), then his name, his club and
+## his figure.
+static func _winner(v: VBoxContainer, winner: Dictionary, code: String, metric: String, state: Dictionary,
+		has: Vector2, wide: bool) -> void:
+	var id := str(winner.get("id", ""))
+	var num := int(StatsAwards._find(id).get("num", 0))
+	var least: float = STAGE_H[1 if wide else 0]
 	# Vignettes off (Settings): the winner without the stage.
 	if GameState.vignettes_on():
 		var scene := AwardWinnerVignette.new()
 		scene.name = "AwardWinner"
-		scene.custom_minimum_size = Vector2(0, 240)   # the stage and the room in front of it
-		body.add_child(scene)
-		var jumper := 0
-		for p in GameState.season.lists.get(code, []) if GameState.season != null else []:
-			if str(p.get("id", "")) == str(winner.get("id", "")):
-				jumper = int(p.get("num", 0))
-		scene.setup_winner(code, jumper, str(winner.get("id", "")))
+		scene.custom_minimum_size = Vector2(0, least)
+		scene.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		v.add_child(scene)
+		scene.setup_winner(code, num, id)
 		state["vignette"] = scene
+	else:
+		var stand := CenterContainer.new()
+		stand.add_child(StatsSide.guernsey(code, num, clampf(has.y * 0.3, least, 200.0)))
+		v.add_child(stand)
 	# The winner leads, in his club's colour where it reads.
-	body.add_child(_words(GameState.award_name(winner), StatsSide.ink(code), 24, true))
-	body.add_child(_words("%s · %s" % [GameDB.club_name(code), _figure(winner, metric)], UiKit.TEXT))
-	# The medallist's story, from his draft to tonight (CareerTale; director
-	# 2026-11-10). Nothing when his career has no story yet.
-	if metric == "votes":
-		var story := _medallist_story(code, str(winner.get("id", "")))
-		if story != "":
-			body.add_child(UiKit.spacer(UiKit.Space.TIGHT))
-			var sl := _words(story, UiKit.TEXT)
-			sl.name = "WinnerStory"
-			var sb := UiKit.club_section_body(code, sl, StatsSide.ink(code))
-			sb.name = "WinnerStoryBox"
-			body.add_child(sb)
-			body.add_child(UiKit.spacer(UiKit.Space.CLOSE))
+	var room := (has.x - UiKit.Space.BROAD) * 1.15 / 2.15 if wide else has.x
+	var full := GameState.award_name(winner)
+	var fs: int = NAME_FS[1 if wide else 0]
+	while fs > NAME_MIN and UiKit.DISPLAY.get_string_size(full, HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.px(fs)).x > room:
+		fs -= 2
+	var who := UiKit.figure(full, fs, UiKit.club_name_colour(UiKit.club_ink(code)))
+	who.name = "WinnerName"
+	who.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	v.add_child(who)
+	var row := UiKit.hbox(UiKit.Space.PAD)
+	v.add_child(row)
+	if GameState.vignettes_on():
+		row.add_child(StatsSide.guernsey(code, num, 44.0))
+	var club := _words(GameDB.club_name(code), StatsSide.code_ink(code), UiKit.NAME, true)
+	club.name = "WinnerClub"
+	club.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	club.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(club)
+	var said := _figure(winner, metric)
+	if metric in ["fist", "rising"]:
+		v.add_child(_words(said, UiKit.TEXT, UiKit.NAME))
+		return
+	# "31 votes": the number large beside its word.
+	var figure := UiKit.figure(said.get_slice(" ", 0), UiKit.HERO)
+	figure.name = "WinnerFigure"
+	row.add_child(figure)
+	var unit := UiKit.line(said.get_slice(" ", 1), UiKit.HEADING, UiKit.TEXT, true)
+	unit.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(unit)
+
+
+## Under a result: the men who came next to the `winners`, up to `most` of them.
+static func _placings(v: VBoxContainer, rows: Array, winners: Array, metric: String, most: int) -> void:
+	var ids := winners.map(func(m): return str(m.get("id", "")))
+	var others := rows.filter(func(r): return str(r.get("id", "")) not in ids)
+	if others.is_empty():
+		return
+	v.add_child(UiKit.section("Final placings"))
+	var list := UiKit.vbox(0)
+	list.name = "Placings"
+	v.add_child(list)
+	var top := maxi(1, int((rows[0] as Dictionary).get(metric, 0)))
+	for k in range(mini(most, others.size())):
+		list.add_child(_man(others[k], metric, winners.size() + k + 1, k % 2 == 0, top))
+
+
+## One man of a count: his place, his guernsey, his name and club, his votes and a bar on the
+## leader's scale (`top`); a defender's counts in words instead.
+static func _man(row: Dictionary, metric: String, place: int, band: bool, top: int, first := false) -> Control:
+	var club := str(row.get("club", GameState.my_club))
+	var m := {"club": club, "num": int(StatsAwards._find(str(row.get("id", ""))).get("num", 0)),
+			"name": GameState.award_name(row), "place": place, "place_w": 28.0, "band": band, "first": first, "crest": 36.0}
+	if metric == "fist":
+		m["line"] = _words(_figure(row, metric), UiKit.TEXT, UiKit.SECONDARY)
+	else:
+		var n := int(row.get(metric, 0))
+		m["figure"] = n
+		m["under"] = "vote" if n == 1 else "votes"
+		m["share"] = float(n) / top
+		if metric == "votes":
+			var about := UiKit.hbox(UiKit.Space.CLOSE)
+			about.add_child(StatsSide.club_line(club))
+			if not bool(row.get("brownlow_eligible", true)):
+				about.add_child(UiKit.line("(ineligible)", UiKit.SECONDARY, UiKit.TEXT))
+			m["line"] = about
+	var b := StatsSide.man_row(m)
+	# Read, not tapped: the night's own buttons are the only ones on the sheet.
+	b.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	b.focus_mode = Control.FOCUS_NONE
+	return b
+
+
+## The All-Australian team: how many are yours, then its lines, each man in his club's
+## colour, two columns of them on a wide screen.
+static func _team(at: Array, rows: Array) -> void:
+	var mine := rows.filter(func(r): return str(r.get("club", "")) == GameState.my_club).size()
+	(at[0] as Control).add_child(_words("%d %s %s selected." % [mine, GameDB.club_name(GameState.my_club),
+			"player" if mine == 1 else "players"], StatsSide.mine_ink(), UiKit.NAME, true))
+	var lines: Array = AwardsNight._team_beat(rows)["lines"]
+	for i in range(lines.size()):
+		var into: Control = at[0 if i * 2 < lines.size() else 1]
+		into.add_child(AwardBeat.team_line(str(lines[i][0]), lines[i][1], 0.0, true))
 
 
 ## The count for a stage: the Brownlow's rounds, or your club's games.
@@ -572,18 +729,18 @@ static func _figure(row: Dictionary, metric: String) -> String:
 
 
 ## A word-wrapped label of text in this colour and size.
-static func _words(text: String, colour: Color, font_size := 15, bold := false) -> Label:
+static func _words(text: String, colour: Color, font_size := UiKit.BODY, bold := false) -> Label:
 	var label := UiKit.lbl(text, font_size, colour, bold)
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	return label
 
 
-## The Brownlow medallist's career story as one passage, "" for none.
-static func _medallist_story(code: String, id: String) -> String:
+## The Brownlow medallist's career story (CareerTale.tell), a sentence each, [] for none.
+static func _medallist_story(code: String, id: String) -> Array:
 	var lists: Dictionary = GameState.season.lists if GameState.season != null else {}
 	for p in lists.get(code, []):
 		if str(p.get("id", "")) == id:
 			var ctx := CareerTale.context()
 			ctx["name"] = GameDB.player_display_name(p)
-			return CareerTale.text(CareerTale.tell(p, ctx))
-	return ""
+			return CareerTale.tell(p, ctx)
+	return []

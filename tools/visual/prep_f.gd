@@ -200,6 +200,31 @@ const KEPT := "D:/Temp/claude/s/306454430378/scratchpad/capbranch/prep/cache_f/"
 static func run(walk: SceneTree, state: String) -> void:
 	var gs = walk.gs
 	var bits := state.split(".")
+	if bits[0] == "look":
+		_measure(walk, bits.slice(1))
+		return
+	if bits[0] == "least":
+		# What makes a node as wide as it is: `least.<node>`.
+		for n in walk.root.find_children(str(bits[1]), "Control", true, false):
+			if (n as Control).is_visible_in_tree():
+				_least(n, (n as Control).get_combined_minimum_size().x - 30.0, 0)
+		return
+	if bits[0] == "at":
+		# Brownlow night left part way: `at.<rounds read>.<games read of the next>`.
+		gs.awards_nights["brownlow_at"] = {"round": int(bits[1]), "match": int(bits[2]) if bits.size() > 2 else 0}
+		return
+	if bits[0] == "clubat":
+		gs.awards_nights["club_at"] = {"round": int(bits[1]), "match": 0}
+		return
+	if bits[0] == "old":
+		# A save from before the season had awards nights: every award over the review;
+		# `old.bare` without its votes round by round, winner by winner.
+		gs.awards_nights = {}
+		gs.season_awards.erase("presentation_seen")
+		gs.season_awards.erase("count_at")
+		if bits.size() > 1:
+			gs.award_counts = {}
+		return
 	var t := Time.get_ticks_msec()
 	if gs.honour_roll.is_empty() and gs.season.round_index == 0:
 		gs.set_meta("prep_key", gs.my_club)
@@ -214,6 +239,63 @@ static func run(walk: SceneTree, state: String) -> void:
 		gs.set_meta("prep_key", key)
 	print("PREP %s: %d, round %d, %s, %s, %.1f s" % [state, gs.season_year, gs.season.round_index, gs.my_record(),
 			gs.ordinal(gs.my_position()), (Time.get_ticks_msec() - t) / 1000.0])
+
+
+## `prep:look[.<node>...]`: how much of the page on show is out of sight, and where the named nodes stand.
+static func _measure(walk: SceneTree, names: Array) -> void:
+	for sc in walk.root.find_children("*", "ScrollContainer", true, false):
+		if not (sc as Control).is_visible_in_tree():
+			continue
+		var bar := (sc as ScrollContainer).get_v_scroll_bar()
+		if bar.max_value > bar.page + 0.5:
+			print("LOOKED scroll %s: %d out of sight (shows %d of %d)" % [sc.name, bar.max_value - bar.page, bar.page, bar.max_value])
+		else:
+			var h := 0.0
+			for c in sc.get_children():
+				h = maxf(h, (c as Control).get_combined_minimum_size().y)
+			print("LOOKED scroll %s: fits, %d of %d used" % [sc.name, h, (sc as Control).size.y])
+	for n in names:
+		for c in walk.root.find_children(str(n), "Control", true, false):
+			if (c as Control).is_visible_in_tree():
+				var r := (c as Control).get_global_rect()
+				var least := (c as Control).get_combined_minimum_size()
+				print("LOOKED at %s: x %d to %d, y %d to %d (%d x %d, least %d x %d)" % [c.name, r.position.x, r.end.x, r.position.y, r.end.y, r.size.x, r.size.y, least.x, least.y])
+	_cut(walk)
+
+
+## The controls in `n` that need at least `w` px across, one under the other.
+static func _least(n: Control, w: float, deep: int) -> void:
+	var need := n.get_combined_minimum_size()
+	if not n.visible or need.x < w or deep > 9:
+		return
+	print("LOOKED least %s%s %s: %d (own %d)%s" % ["  ".repeat(deep), n.get_class(), n.name, need.x, n.custom_minimum_size.x,
+			" '%s'" % (n as Label).text.left(50) if n is Label else (" down" if n is BoxContainer and (n as BoxContainer).vertical else "")])
+	# A row's width is the sum of its parts: each is shown.
+	var row := n is BoxContainer and not (n as BoxContainer).vertical
+	for c in n.get_children():
+		if c is Control:
+			_least(c, 1.0 if row else w, deep + 1)
+
+
+## Every label on show whose words are cut with "...": a word wider than its column, more
+## lines than it may show, or a one-liner with no room. The walk does not see these.
+static func _cut(walk: SceneTree) -> void:
+	for c in walk.root.find_children("*", "Label", true, false):
+		var l := c as Label
+		if not l.is_visible_in_tree() or l.text.strip_edges() == "" or l.text_overrun_behavior == TextServer.OVERRUN_NO_TRIMMING:
+			continue
+		var fs := l.get_theme_font_size("font_size")
+		var font := l.get_theme_font("font")
+		var need := 0.0
+		if l.autowrap_mode == TextServer.AUTOWRAP_OFF:
+			need = font.get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+		else:
+			for word in l.text.replace("\n", " ").split(" ", false):
+				need = maxf(need, font.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x)
+		if need > l.size.x + 1.0:
+			print("LOOKED cut: '%s' at %d px needs %d has %d (%s)" % [l.text.left(60), fs, need, l.size.x, l.get_parent().get_parent().name])
+		elif l.max_lines_visible > 0 and l.get_line_count() > l.max_lines_visible:
+			print("LOOKED cut: '%s' at %d px takes %d lines of %d (%s)" % [l.text.left(60), fs, l.get_line_count(), l.max_lines_visible, l.get_parent().get_parent().name])
 
 
 ## Writes the career to the kept folder, or opens it from there.

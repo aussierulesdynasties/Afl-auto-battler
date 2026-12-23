@@ -684,6 +684,8 @@ func _test_league_draft_tap() -> void:
 	await _settle()
 	var choose := ClubPick.tile(self, "FRE", ui, true) as Button
 	var missed: String = await Tap.tap(choose)
+	await _settle()
+	missed += await Tap.tap(ClubPick.take_button(self, ui, true))
 	_check(missed == "", "A real tap chooses Fremantle (%s)" % missed)
 	await _settle()
 	var rows := DraftBoard.inspect_buttons(self, ui, true)

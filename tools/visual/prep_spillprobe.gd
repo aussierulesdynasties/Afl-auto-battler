@@ -85,6 +85,45 @@ static func run(walk: SceneTree, state: String) -> void:
 				last = c
 		print("STACKS ", n)
 		return
+	if state == "boxes":
+		var out := 0
+		for c: Control in walk.root.find_children("*", "Control", true, false):
+			var up := c.get_parent() as Control
+			if up == null or not c.is_visible_in_tree() or c.top_level or up is ScrollContainer or c is ScrollBar:
+				continue
+			if c.position.y + c.size.y > up.size.y + 1.0 and (up is Container or up is Button):
+				out += 1
+				if out <= 16:
+					print("BOX %s in %s: ends %.1f of %.1f | child h %.1f min %.1f | up min %.1f custom %.1f" % [walk.root.get_path_to(c), up.get_class(), c.position.y + c.size.y, up.size.y, c.size.y, c.get_combined_minimum_size().y, up.get_combined_minimum_size().y, up.custom_minimum_size.y])
+		print("BOXES ", out)
+		return
+	if state == "lowoff":
+		OS.low_processor_usage_mode = false
+		return
+	if state == "still":
+		load("res://scripts/ui/Feel.gd").set("reduced", true)
+		return
+	if state.begins_with("pics="):
+		var nm := state.get_slice("=", 1)
+		if DisplayServer.get_name() == "headless":
+			return
+		var snap := func(tag: String) -> void:
+			walk.root.get_viewport().get_texture().get_image().save_png("%s_%s_%s.png" % [walk.out, nm, tag])
+		print("PICS drawn ", Engine.get_frames_drawn(), " frame ", Engine.get_process_frames())
+		snap.call("a")
+		RenderingServer.force_draw()
+		snap.call("b_forced")
+		for c: CanvasItem in walk.root.find_children("*", "CanvasItem", true, false):
+			c.queue_redraw()
+		for i in 4:
+			await walk.process_frame
+		snap.call("c_redrawn")
+		for c: Container in walk.root.find_children("*", "Container", true, false):
+			c.queue_sort()
+		for i in 8:
+			await walk.process_frame
+		snap.call("d_resorted")
+		return
 	if state == "words":
 		for l: Label in walk.root.find_children("Words", "Label", true, false):
 			if l.is_visible_in_tree():

@@ -1,29 +1,40 @@
 class_name StatsCoach
 extends RefCounted
 ## Season stats > Coach: your own record (P-39, director "Yes" 2026-10-18).
-## Your seasons in charge as figures on a board, the players you drafted who won your
-## best and fairest or made the All-Australian team, and the board's verdict
-## on each season down a line of years. Everything is read from what the career recorded
-## (CoachLedger); nothing is estimated, and an empty part says so plainly.
+## Your seasons in charge as figures on a board, the flags you have won, the players you
+## drafted who won your best and fairest or made the All-Australian team, and the board's
+## verdict on each season, with that season's results as a bar, down a line of years.
+## Everything is read from what the career recorded (CoachLedger, Almanac); nothing is
+## estimated, and an empty part says so plainly.
 
 ## A drafted player's guernsey, and the honours drawn beside him.
 const CREST := 40.0
 const ART := 34.0
+## A premiership flag, on a phone and on a wide screen.
+const FLAG := [92.0, 148.0]
 ## The year's column down the board's verdicts, before its text size.
 const YEAR_W := 72.0
+## A season's row in the verdicts on a wide screen: they share the height the page has,
+## between these two.
+const SEASON_ROW := [84.0, 140.0]
 
 
-## The Coach page: your record and the players you drafted, and the board's verdicts
-## (beside them on a wide screen).
+## The Coach page: your record, your honours and the players you drafted, and the board's
+## verdicts (beside them on a wide screen).
 static func build(host: Control) -> Control:
 	var wide := bool(host.call("wide"))
-	var v: BoxContainer = UiKit.hbox(UiKit.Space.BROAD) if wide else UiKit.vbox(UiKit.Space.LOOSE)
+	var v: BoxContainer = UiKit.hbox(UiKit.Space.WIDE) if wide else UiKit.vbox(UiKit.Space.LOOSE)
 	v.name = "StatsCoach"
+	var seasons := Almanac.rows(GameState.almanac, GameState.honour_roll)
 	var you := UiKit.vbox(UiKit.GAP)
-	_record(you)
+	_record(you, seasons, wide)
+	_honours(you, seasons, wide)
 	_draftees(host, you)
 	var board := UiKit.vbox(UiKit.GAP)
-	_board(board)
+	var room := 0.0
+	if wide and host.has_method("content_height"):
+		room = float(host.call("content_height")) - UiKit.px(UiKit.SECTION_HEAD) * 1.5 - UiKit.GAP
+	_board(board, seasons, room)
 	for c in [you, board]:
 		(c as Control).size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		v.add_child(c)
@@ -32,29 +43,32 @@ static func build(host: Control) -> Control:
 
 ## Your seasons, won, lost and drawn, finals and premierships (Almanac.coach_record): the
 ## record large over a bar of what you won, the rest beneath it.
-static func _record(v: Control) -> void:
+static func _record(v: Control, seasons: Array, wide: bool) -> void:
 	v.add_child(UiKit.section("Your record"))
-	var t := Almanac.coach_record(Almanac.rows(GameState.almanac, GameState.honour_roll))
+	var t := Almanac.coach_record(seasons)
 	var n := int(t["seasons"])
 	if n == 0:
-		v.add_child(_para("Your record starts when your first season ends.", "CoachRecordEmpty"))
+		var start := UiKit.hbox(UiKit.Space.PAD)
+		start.add_child(StatsSide.guernsey(GameState.my_club, 0, 88.0 if wide else 56.0))
+		start.add_child(_para("Your record starts when your first season ends.", "CoachRecordEmpty"))
+		v.add_child(start)
 		return
 	var box := UiKit.vbox(UiKit.Space.CLOSE)
 	box.name = "CoachRecord"
 	v.add_child(box)
 	var top := UiKit.hbox(UiKit.Space.PAD)
 	box.add_child(top)
-	top.add_child(StatsSide.guernsey(GameState.my_club, 0, 56.0))
+	top.add_child(StatsSide.guernsey(GameState.my_club, 0, 88.0 if wide else 56.0))
 	var figs := UiKit.vbox(0)
 	figs.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	figs.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	top.add_child(figs)
-	var rec := UiKit.figure("%d-%d-%d" % [int(t["w"]), int(t["l"]), int(t["d"])], UiKit.RATING, UiKit.club_vivid(GameState.my_club))
+	var rec := UiKit.figure(_won_lost(t), UiKit.HERO if wide else UiKit.RATING, UiKit.club_ink(GameState.my_club))
 	rec.name = "CoachWonLost"
 	figs.add_child(rec)
-	figs.add_child(UiKit.line("Won, lost, drawn", UiKit.SECONDARY, UiKit.TEXT))
-	var games := int(t["w"]) + int(t["l"]) + int(t["d"])
-	if games > 0:
-		var bar := WonBar.new(float(t["w"]) / games, float(t["d"]) / games)
+	figs.add_child(UiKit.line("Won, lost, drawn", UiKit.BODY if wide else UiKit.SECONDARY, UiKit.TEXT))
+	if _games(t) > 0:
+		var bar := WonBar.new(t, 20.0 if wide else 12.0)
 		bar.name = "CoachWonBar"
 		box.add_child(bar)
 	var finals := int(t["finals_years"])
@@ -64,8 +78,32 @@ static func _record(v: Control) -> void:
 			[str(flags), "Premiership" if flags == 1 else "Premierships"]])
 	strip.name = "CoachRecordStrip"
 	box.add_child(strip)
-	# Coach of the Year (CoachOfYear.gd): the seasons you won it.
+
+
+## The flags you have won, each in the colours of the club you won it with over its year,
+## and the seasons you were Coach of the Year. Nothing where there are none.
+static func _honours(v: Control, seasons: Array, wide: bool) -> void:
+	var flags := seasons.filter(func(e): return bool(e.get("flag", false)))
 	var years := GameState.my_coach_of_year_years()
+	if flags.is_empty() and years.is_empty():
+		return
+	v.add_child(UiKit.section("Your honours"))
+	var row := HFlowContainer.new()
+	row.name = "CoachFlags"
+	row.add_theme_constant_override("h_separation", UiKit.Space.LOOSE)
+	row.add_theme_constant_override("v_separation", UiKit.GAP)
+	for e in flags:
+		var one := UiKit.vbox(0)
+		one.name = "CoachFlag_%d" % int(e["year"])
+		one.tooltip_text = "%s, %d premiers" % [GameDB.club_name(str(e["club"])), int(e["year"])]
+		one.add_child(HonoursArt.view("premiership_flag", FLAG[1 if wide else 0], str(e["club"]), 0, "Premiership"))
+		var when := UiKit.figure(str(int(e["year"])), UiKit.NUMBER)
+		when.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		one.add_child(when)
+		row.add_child(one)
+	if row.get_child_count() > 0:
+		v.add_child(row)
+	# Coach of the Year (CoachOfYear.gd): the seasons you won it.
 	if not years.is_empty():
 		var won := UiKit.card(UiKit.label_ink(), UiKit.Space.PAD)
 		var lines := UiKit.vbox(UiKit.Space.SLIM)
@@ -74,15 +112,26 @@ static func _record(v: Control) -> void:
 		v.add_child(won)
 
 
-## Every game you have coached as one bar: won, then drawn, then lost.
+## A record as it is written, "13-10-0": won, lost, drawn.
+static func _won_lost(t: Dictionary) -> String:
+	return "%d-%d-%d" % [int(t.get("w", 0)), int(t.get("l", 0)), int(t.get("d", 0))]
+
+
+## How many games a record holds.
+static func _games(t: Dictionary) -> int:
+	return int(t.get("w", 0)) + int(t.get("l", 0)) + int(t.get("d", 0))
+
+
+## A record's games as one bar: won, then drawn, then lost.
 class WonBar extends Control:
 	var _won := 0.0
 	var _drawn := 0.0
 
-	func _init(won: float, drawn: float) -> void:
-		_won = won
-		_drawn = drawn
-		custom_minimum_size.y = 12.0
+	func _init(t: Dictionary, tall: float) -> void:
+		var games := maxf(1.0, StatsCoach._games(t))
+		_won = int(t.get("w", 0)) / games
+		_drawn = int(t.get("d", 0)) / games
+		custom_minimum_size.y = tall
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 	func _draw() -> void:
@@ -167,32 +216,45 @@ static func _draftee_row(host: Control, r: Dictionary, band: bool) -> Control:
 
 
 ## The board's verdict on each season down a line of years, the newest first: the year
-## and club, whether its goal was met, what it said and the goal it set; or a line saying
-## the first comes at season's end.
-static func _board(v: Control) -> void:
+## and club, whether its goal was met, what it said and the goal it set, and what you won
+## and lost that year; or a line saying the first comes at season's end. `room` is the
+## height a wide screen has for them (0: as tall as they need).
+static func _board(v: Control, seasons: Array, room: float) -> void:
 	v.add_child(UiKit.section("The board's verdict"))
 	var rows := CoachLedger.verdicts(GameState.board, GameState.honour_roll, GameState.my_club,
 			GameState.season_year)
 	if rows.is_empty():
-		v.add_child(_para("The board gives its first verdict when your first season ends.", "VerdictsEmpty"))
+		# The line of years starts with the season under way.
+		var first := UiKit.hbox(UiKit.Space.ROOM)
+		first.custom_minimum_size.y = 72.0
+		var now := UiKit.figure(str(GameState.season_year), UiKit.NUMBER)
+		now.custom_minimum_size.x = YEAR_W * UiKit.text_scale
+		now.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		first.add_child(now)
+		first.add_child(GoalMark.new(false, false, false, 28.0, true))
+		first.add_child(_para("The board gives its first verdict when your first season ends.", "VerdictsEmpty"))
+		v.add_child(first)
 		return
 	var list := UiKit.vbox(0)
 	list.name = "Verdicts"
+	var tall := clampf(floorf(room / rows.size()), SEASON_ROW[0], SEASON_ROW[1]) if room > 0.0 else 0.0
+	var big := tall >= 104.0
 	for i in range(rows.size()):
 		var r: Dictionary = rows[i]
 		var club := str(r["club"])
-		var row := UiKit.hbox(UiKit.Space.ROOM)
+		var row := UiKit.hbox(UiKit.Space.LOOSE if tall > 0.0 else UiKit.Space.ROOM)
 		row.name = "Verdict_%d" % int(r["year"])
+		row.custom_minimum_size.y = tall
 		list.add_child(row)
 		var when := UiKit.vbox(0)
 		when.custom_minimum_size.x = YEAR_W * UiKit.text_scale
 		when.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		row.add_child(when)
-		var year := UiKit.figure(str(int(r["year"])), UiKit.NUMBER)
+		var year := UiKit.figure(str(int(r["year"])), UiKit.RATING if big else UiKit.NUMBER)
 		year.name = "Year"
 		when.add_child(year)
 		when.add_child(StatsSide.club_line(club))
-		var mark := GoalMark.new(bool(r["met"]), i > 0, i < rows.size() - 1)
+		var mark := GoalMark.new(bool(r["met"]), i > 0, i < rows.size() - 1, 40.0 if big else 28.0)
 		mark.name = "Met" if bool(r["met"]) else "Missed"
 		row.add_child(mark)
 		var air := MarginContainer.new()
@@ -203,28 +265,49 @@ static func _board(v: Control) -> void:
 		var col := UiKit.vbox(UiKit.Space.SLIM)
 		col.alignment = BoxContainer.ALIGNMENT_CENTER
 		air.add_child(col)
-		var said := UiKit.lbl(str(r["verdict"]), UiKit.NAME, UiKit.TEXT, true)
+		var said := UiKit.lbl(str(r["verdict"]), UiKit.HEADING if big else UiKit.NAME, UiKit.TEXT, true)
 		said.name = "Said"
 		col.add_child(said)
 		var goal := UiKit.lbl(CoachLedger.goal_line(r), UiKit.BODY)
 		goal.name = "Goal"
 		col.add_child(goal)
+		for e in seasons:
+			if int(e["year"]) == int(r["year"]) and _games(e) > 0:
+				col.add_child(_season_bar(e, 16.0 if tall > 0.0 else 9.0))
 	v.add_child(list)
 
 
-## A season's mark on the line of years: a tick on green where the board's goal was met,
-## a cross on red where it was missed, the line running on to the seasons either side.
+## A season's results: its bar (`tall` px) and the record it stands for.
+static func _season_bar(e: Dictionary, tall: float) -> Control:
+	var h := UiKit.hbox(UiKit.Space.ROOM)
+	h.name = "SeasonBar"
+	var bar := WonBar.new(e, tall)
+	bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	h.add_child(bar)
+	var rec := UiKit.figure(_won_lost(e), UiKit.HEADING)
+	rec.name = "SeasonRecord"
+	h.add_child(rec)
+	return h
+
+
+## A season's mark on the line of years, `side` px across: a tick on green where the
+## board's goal was met, a cross on red where it was missed, an open ring where it is still
+## to be judged (`open`), the line running on to the seasons either side.
 class GoalMark extends Control:
-	const SIDE := 28.0
+	var _open := false
 	var _met := false
 	var _over := false
 	var _under := false
+	var _side := 28.0
 
-	func _init(met: bool, over: bool, under: bool) -> void:
+	func _init(met: bool, over: bool, under: bool, side := 28.0, open := false) -> void:
+		_open = open
 		_met = met
 		_over = over
 		_under = under
-		custom_minimum_size = Vector2(SIDE, SIDE)
+		_side = side
+		custom_minimum_size = Vector2(side, side)
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 	func _draw() -> void:
@@ -233,13 +316,18 @@ class GoalMark extends Control:
 			draw_line(Vector2(c.x, 0), c, UiKit.LINE, 3.0)
 		if _under:
 			draw_line(c, Vector2(c.x, size.y), UiKit.LINE, 3.0)
-		draw_circle(c, SIDE / 2.0 - 1.0, UiKit.GOOD if _met else UiKit.BAD, true, -1.0, true)
+		if _open:
+			draw_circle(c, _side / 2.0 - 3.0, UiKit.MUTED, false, 3.0, true)
+			return
+		draw_circle(c, _side / 2.0 - 1.0, UiKit.GOOD if _met else UiKit.BAD, true, -1.0, true)
 		var ink := UiKit.readable_on(UiKit.GOOD if _met else UiKit.BAD)
+		var k := _side / 28.0
 		if _met:
-			draw_polyline(PackedVector2Array([c + Vector2(-6, 0.5), c + Vector2(-1.5, 5), c + Vector2(6.5, -4.5)]), ink, 3.0, true)
+			draw_polyline(PackedVector2Array([c + Vector2(-6, 0.5) * k, c + Vector2(-1.5, 5) * k, c + Vector2(6.5, -4.5) * k]),
+					ink, 3.0 * k, true)
 		else:
-			draw_line(c + Vector2(-5, -5), c + Vector2(5, 5), ink, 3.0, true)
-			draw_line(c + Vector2(5, -5), c + Vector2(-5, 5), ink, 3.0, true)
+			draw_line(c + Vector2(-5, -5) * k, c + Vector2(5, 5) * k, ink, 3.0 * k, true)
+			draw_line(c + Vector2(5, -5) * k, c + Vector2(-5, 5) * k, ink, 3.0 * k, true)
 
 
 ## "2029", "2029, 2031", "2029-2031".
@@ -262,4 +350,6 @@ static func _years(ys: Array) -> String:
 static func _para(text: String, node_name: String) -> Label:
 	var l := UiKit.lbl(text, UiKit.BODY)
 	l.name = node_name
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	return l

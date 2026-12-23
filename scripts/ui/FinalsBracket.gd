@@ -86,8 +86,9 @@ var _on_match: Callable
 var _picked := ""
 ## Where the board stands.
 var _stand: Control
-## The drawn series.
+## The drawn series, and what stands over it.
 var _series: Series
+var _over: Control
 
 
 ## Sets the season, the player's club and the tap handler, and builds when in the tree.
@@ -160,6 +161,7 @@ func _build() -> void:
 		_picked = _lead()
 	var top: BoxContainer = UiKit.hbox(UiKit.Space.SPREAD) if wide else UiKit.vbox(UiKit.GAP)
 	add_child(top)
+	_over = top
 	var stands := _status(wide)
 	stands.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(stands)
@@ -258,11 +260,17 @@ const STAGE_CUP := 120.0
 const SHEET_EDGES := 56.0
 
 
+## The premiers over the drawn series, as large as the sheet lets them be.
+func _premiers(prem: String, wide: bool) -> Control:
+	return premiers(prem, "Premiers", UiKit.view_width(self) * (0.45 if wide else 1.0) - SHEET_EDGES)
+
+
 ## The premiers, as the occasion it is (director, 2026-10-14: the cup big, in
 ## the winner's colours): the cup standing in the premier's colour under a
 ## soft light, the club's name beside it as large as it fits (under it where it does
-## not). The cup stays silver; the colour is the room it stands in.
-func _premiers(prem: String, wide: bool) -> Control:
+## not). The cup stays silver; the colour is the room it stands in. `said` goes over the
+## name and `under` (when there is any) beneath it; `width` is the board's own.
+static func premiers(prem: String, said: String, width: float, cup_h := HERO_CUP, under := "") -> Control:
 	var p := PanelContainer.new()
 	p.name = "FinalsHero"
 	p.add_theme_stylebox_override("panel", UiKit.style(Color(0, 0, 0, 0), 0, UiKit.RADIUS))
@@ -286,8 +294,7 @@ func _premiers(prem: String, wide: bool) -> Control:
 	p.add_child(m)
 	# One name for the premiers on every screen: the name the series under it uses.
 	var name_text := GameDB.club_short(prem)
-	var room := UiKit.view_width(self) * (0.45 if wide else 1.0) - SHEET_EDGES - 2.0 * UiKit.Space.LOOSE \
-			- HERO_CUP - UiKit.Space.LOOSE
+	var room := width - 3.0 * UiKit.Space.LOOSE - cup_h
 	var size_fits := 0
 	for fs in [UiKit.HERO, 46, 40, UiKit.HEADING_MAX]:
 		if StatsSide.wide(name_text, int(fs)) <= room:
@@ -297,28 +304,30 @@ func _premiers(prem: String, wide: bool) -> Control:
 	var row: BoxContainer = UiKit.hbox(UiKit.Space.LOOSE) if beside else UiKit.vbox(UiKit.GAP)
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	m.add_child(row)
-	var cup := _cup(HERO_CUP)
+	var cup := _cup(cup_h)
 	cup.name = "FinalsHeroCup"
 	# The premiers' ribbons on the handles, in the club's two colours (director,
 	# 2026-10-14: the silver cup with the premier's ribbon). Drawn in the cup
 	# art's own square, so they lie straight over it.
-	var ribbons := _ribbons(prem, HERO_CUP)
+	var ribbons := _ribbons(prem, cup_h)
 	if ribbons != null:
 		cup.add_child(ribbons)
 	cup.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	row.add_child(cup)
 	var t := UiKit.vbox(0)
 	t.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	var said := UiKit.line("Premiers", UiKit.HEADING, Color.WHITE, true)
-	ClubDuel.on_colour(said)
 	var who := UiKit.figure(name_text, size_fits if beside else UiKit.HEADING_MAX, Color.WHITE)
 	who.name = "FinalsPremier"
-	ClubDuel.on_colour(who)
-	if not beside:
-		said.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		who.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	t.add_child(said)
-	t.add_child(who)
+	var lines := [UiKit.line(said, UiKit.HEADING, Color.WHITE, true), who]
+	if under != "":
+		lines.append(UiKit.lbl(under, UiKit.BODY, Color.WHITE, true))
+		if beside:
+			t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	for l in lines:
+		ClubDuel.on_colour(l)
+		if not beside:
+			(l as Label).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		t.add_child(l)
 	row.add_child(t)
 	return p
 
@@ -422,16 +431,33 @@ class Wash extends Control:
 # ---------------------------------------------------------------------------
 # The board
 # ---------------------------------------------------------------------------
-## One final as a board in both clubs' colours: which final and its ground, then each club
-## with its goals and behinds and the totals between them ("v" before it is played). In
-## Grand Final week a phone stands the cup between the two.
+## How a board stands its two clubs: either side of the totals on one line, upright (the
+## guernsey over its name), or upright with the cup between them.
+enum Look { LINE, STAND, CUP }
+
+
+## The final on the board: which it is and its ground, over its two clubs. In Grand Final
+## week a phone stands the cup between them.
 func _poster(f: Dictionary, wide: bool) -> Control:
+	var cup := str(f["tag"]) == "GF" and not wide and not bool(_season.finals.get("done", false))
+	var said := str(f["label"]) + ("  ·  " + str(f["venue"]) if str(f["venue"]) != "" else "")
+	# Beside the premiers, on a wide screen, it stands as tall as they do.
+	var stands := wide and bool(_season.finals.get("done", false))
+	var out := board(said, f, Look.CUP if cup else (Look.STAND if stands else Look.LINE), wide)
+	out.name = "FinalsCupBand" if cup else "FinalsBoard"
+	return out
+
+
+## A final as a board in both clubs' colours: `said` over each club with its goals and
+## behinds and the totals between them ("v" before it is played). `f` holds home, away and
+## res (its score, goals and behinds, home first; {} before it is played).
+static func board(said: String, f: Dictionary, look: Look, wide: bool) -> Control:
 	var res: Dictionary = f["res"]
 	var played := not res.is_empty()
-	var cup := str(f["tag"]) == "GF" and not wide and not bool(_season.finals.get("done", false))
+	var cup := look == Look.CUP
 	var v := UiKit.vbox(UiKit.Space.TIGHT)
 	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var said := str(f["label"]) + ("  ·  " + str(f["venue"]) if str(f["venue"]) != "" else "")
+	v.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	var head := UiKit.lbl(said, UiKit.SECONDARY, Color.WHITE, true)
 	head.name = "FinalsPosterHead"
 	head.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -440,14 +466,14 @@ func _poster(f: Dictionary, wide: bool) -> Control:
 	var row := UiKit.hbox(UiKit.Space.CLOSE)
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	v.add_child(row)
-	row.add_child(_poster_side(f, 0, cup, wide))
+	row.add_child(_poster_side(f, 0, look, wide))
 	if cup:
 		var stage := _cup(STAGE_CUP)
 		stage.name = "FinalsCup"
 		row.add_child(stage)
 	elif played:
 		for i in range(2):
-			var total := UiKit.figure(str(int(res["score"][i])), UiKit.SCORE, Color.WHITE)
+			var total := UiKit.figure(str(int(res["score"][i])), UiKit.RATING if look == Look.STAND else UiKit.SCORE, Color.WHITE)
 			total.name = "Total_%d" % i
 			ClubDuel.on_colour(total)
 			total.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -462,15 +488,15 @@ func _poster(f: Dictionary, wide: bool) -> Control:
 		ClubDuel.on_colour(versus)
 		versus.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		row.add_child(versus)
-	row.add_child(_poster_side(f, 1, cup, wide))
+	row.add_child(_poster_side(f, 1, look, wide))
 	var band := ClubDuel.band(str(f["home"]), str(f["away"]), v, UiKit.Space.ROOM, 0.35)
-	band.name = "FinalsCupBand" if cup else "FinalsBoard"
 	band.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return band
 
 
 ## One club on the board, at its own end: its guernsey, its name and its goals and behinds.
-func _poster_side(f: Dictionary, i: int, stacked: bool, wide: bool) -> Control:
+static func _poster_side(f: Dictionary, i: int, look: Look, wide: bool) -> Control:
+	var stacked := look != Look.LINE
 	var code := str(f["home"] if i == 0 else f["away"])
 	var res: Dictionary = f["res"]
 	var side: BoxContainer = UiKit.vbox(UiKit.Space.TIGHT) if stacked else UiKit.hbox(UiKit.Space.CLOSE)
@@ -549,8 +575,13 @@ class Series extends Control:
 	## How the clubs' rows are set (_look), and a row's height.
 	var _look := {}
 	var _row_h := 24.0
-	## The width it was last set out for.
+	## The width it was last set out for, and the height of what stood over it.
 	var _laid := -1.0
+	var _under := -1.0
+	## A wide screen's drawing is this tall at most, and leaves the rest of its sheet this
+	## much: the title, the lines over it and the button.
+	const TALLEST := 420.0
+	const SHEET := 220.0
 
 	## Makes a box and a name for every final, and the cup until it is won.
 	func setup(fb: FinalsBracket, wide: bool) -> void:
@@ -602,6 +633,7 @@ class Series extends Control:
 			_cup.name = "FinalsCup"
 			add_child(_cup)
 		resized.connect(_place)
+		_fb._over.resized.connect(_place)
 		_place()
 
 	## Lights the final on the board.
@@ -631,11 +663,14 @@ class Series extends Control:
 	## Sets every box out for the width there is, fills them the first time and when the
 	## width changes, and takes the height the drawing needs.
 	func _place() -> void:
-		if _fb == null or size.x < 100.0 or is_equal_approx(size.x, _laid):
-			if _fb != null and size.x >= 100.0:
-				queue_redraw()
+		if _fb == null or size.x < 100.0:
+			return
+		var over := _fb._over.size.y
+		if is_equal_approx(size.x, _laid) and is_equal_approx(over, _under):
+			queue_redraw()
 			return
 		_laid = size.x
+		_under = over
 		var columns := float(_steps.size())
 		var box_w := clampf(floorf((size.x - ROAD_WIDE * (columns - 1.0)) / columns), 140.0, 230.0) if _wide \
 				else floorf((size.x - 2.0 * LANE - GUTTER) / 2.0)
@@ -703,7 +738,7 @@ class Series extends Control:
 		var most := 0
 		for column in _steps:
 			most = maxi(most, (column as Array).size())
-		var tall := clampf(UiKit.view_height(self) - 300.0, float(most) * (block + UiKit.Space.SNUG), 420.0)
+		var tall := clampf(UiKit.view_height(self) - SHEET - _under, float(most) * (block + UiKit.Space.SNUG), TALLEST)
 		var total := box_w * _steps.size() + ROAD_WIDE * (_steps.size() - 1)
 		var x := floorf(maxf(0.0, (size.x - total) / 2.0))
 		for column in _steps:

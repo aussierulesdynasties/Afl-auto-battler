@@ -199,6 +199,7 @@ static func spans_in(text: String, index: Dictionary) -> Array:
 		var key := str(k)
 		if key.begins_with("#"):
 			continue
+		var surname := not key.contains(" ") and not str(index.get("#" + key, "")).begins_with(ClubLink.SCHEME)
 		var from := 0
 		while true:
 			var i := text.find(key, from)
@@ -206,6 +207,9 @@ static func spans_in(text: String, index: Dictionary) -> Array:
 				break
 			from = i + key.length()
 			if not _edge(text, i - 1, true) or not _edge(text, i + key.length(), false):
+				continue
+			# "Caleb Serong" with Caleb off the lists is not the Serong still on one.
+			if surname and _after_first_name(text, i, index, by_word):
 				continue
 			var free := true
 			for s in spans:
@@ -216,6 +220,24 @@ static func spans_in(text: String, index: Dictionary) -> Array:
 				spans.append([i, i + key.length(), str(index[k])])
 	spans.sort_custom(func(a, b): return int(a[0]) < int(b[0]))
 	return spans
+
+
+## Whether the word just before `at` is some player's first name, so what stands at `at` is the
+## surname of someone called that. `by_word` is _by_first_word(index).
+static func _after_first_name(text: String, at: int, index: Dictionary, by_word: Dictionary) -> bool:
+	if at < 2 or text[at - 1] != " ":
+		return false
+	var start := at - 1
+	while start > 0 and _letter(text.unicode_at(start - 1)):
+		start -= 1
+	var word := text.substr(start, at - 1 - start)
+	if word == "":
+		return false
+	for k in by_word.get(word, []):
+		if str(k).begins_with(word + " ") and str(index.get(k, "")) != "" \
+				and not str(index.get("#" + str(k), "")).begins_with(ClubLink.SCHEME):
+			return true
+	return false
 
 
 ## Whether the character at `at` ends a word (so a name there is a whole word).
@@ -325,6 +347,7 @@ static func rich(fs := UiKit.BODY, color := UiKit.AUTO_COLOUR, bold := false, wr
 	UiKit.set_font_size(r, fs, "normal_font_size", scaled)
 	UiKit.set_font_size(r, fs, "bold_font_size", scaled)
 	r.add_theme_color_override("default_color", color)
+	r.add_theme_constant_override("line_separation", UiKit.LINE_AIR)
 	return r
 
 
@@ -360,6 +383,7 @@ static func dress_button(b: Button, index: Dictionary) -> void:
 	var fs := b.get_theme_font_size("font_size")
 	var r := rich(fs, b.get_theme_color("font_color"), false, b.autowrap_mode != TextServer.AUTOWRAP_OFF, true)
 	r.add_theme_font_override("normal_font", b.get_theme_font("font"))
+	r.add_theme_constant_override("line_separation", b.get_theme_constant("line_spacing"))
 	r.text = bb
 	r.set_meta("plain", b.text)
 	# Set as the button sets its own words (centred, as a plain answer is).

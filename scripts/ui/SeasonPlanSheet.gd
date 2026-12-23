@@ -87,7 +87,7 @@ static func _build(host: Control, box: Dictionary, state: Dictionary, done: Call
 	body.add_child(head)
 	var chart := SeasonLine.new().setup(shown, level, week)
 	chart.name = "SeasonLineChart"
-	chart.custom_minimum_size = Vector2(0, 132 if not wide else (96 if bool(state["short"]) else 168))
+	chart.custom_minimum_size = Vector2(0, 132 if not wide else (96 if bool(state["short"]) else 146))
 	body.add_child(chart)
 	body.add_child(SeasonLine.legend())
 

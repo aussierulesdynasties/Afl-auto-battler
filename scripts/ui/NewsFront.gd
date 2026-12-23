@@ -585,7 +585,8 @@ static func mini(items: Array, my_club: String, on_open: Callable, names := {}, 
 	var v := UiKit.vbox(UiKit.GAP)
 	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	card.add_child(v)
-	var top := UiKit.section_row("League news", str(page["dateline"]))
+	# "2027  Round 7", or the round alone where the two don't fit beside the heading.
+	var top := UiKit.section_row("League news", str(page["dateline"]), str(page["dateline"]).get_slice("  ", 1))
 	var d := top.find_child("Side", true, false) as Label
 	d.name = "Dateline"
 	var more := UiKit.chevron()
