@@ -1837,7 +1837,7 @@
 		},
 		"S-avoidance": {
 			"section": "spec",
-			"what": "How far players keep from each other when running, and how a man steps round one he can see coming: the research gives none. Two men who meet stop at shoulder width (radius_m); until there is a line, one running almost dead straight at a man standing his ground leans on him for seconds before he gets past."
+			"what": "How far players keep from each other when running, and how a man steps round one he can see coming: the research gives none. Two men who meet stop at shoulder width (radius_m); until there is a line, a man running somewhere goes past the near shoulder of whoever is in his way, by no more than their two bodies, and a man going for a loose ball has his eyes on the ball and goes round nobody."
 		},
 		"G3-soccer-clearance": {
 			"section": "G3",

@@ -791,8 +791,6 @@ func think(_i: int, view: BrainView, ground: BrainGround, dice) -> Dictionary:
 			_support(view, ground, here, out)
 			if _blocking:
 				out["block"] = true
-			else:
-				_go_round(view, here, out)
 		"tag":
 			_tag(view, ground, out)
 		"man":
@@ -809,6 +807,8 @@ func think(_i: int, view: BrainView, ground: BrainGround, dice) -> Dictionary:
 				_go_at(view, him, out)
 	if view.ball_mode == BrainBall.Mode.HELD and view.ball_holder == _me:
 		_with_the_ball(view, ground, dice, out, on_way)
+	elif job in ["man", "tag", "press", "intercept"] or (job == "support" and not _blocking):
+		_go_round(view, here, out)
 	(_shared["on"] as Dictionary)[_me] = _after
 	if _duties.has("ruck") and not _hit and (_thrown or view.ball_mode == BrainBall.Mode.DEAD):
 		out["tap"] = _taps_to(view, ground, dice)
@@ -2417,23 +2417,58 @@ func _support(view: BrainView, ground: BrainGround, here: Vector2, out: Dictiona
 	out["target"] = _clear_place(view, ground, here, from, back, off)
 
 
-## Round a man in his way and not through him, into `out`: with somebody within 2 m of him ahead
-## and nearer his line than two men can pass, he runs at that man's shoulder, on the side he is
-## nearer already, and looks again next time he thinks (a stand-in, gap S-avoidance).
+## Round a man in his way and not through him, into `out`: he looks as far ahead as he gets in two thinks and the
+## time it takes him to step a body's width aside (bend_push_mps2), and when he and somebody ahead of him, each going
+## on as he is, would come closer than two men can pass, he goes past that man's near shoulder: of the two ways that
+## clear him by no more than their two bodies, the one that turns him least. He looks again next time he thinks (a
+## stand-in, gap S-avoidance: no source says how wide a man goes). The man he is going at (_after) is not in his way,
+## nor is anybody beyond the place he runs for. A man going for a loose ball has his eyes on the ball: he meets whoever
+## gets in his way.
 func _go_round(view: BrainView, here: Vector2, out: Dictionary) -> void:
-	var to: Vector2 = out["target"]
-	var on := (to - here).normalized()
-	var left := here.distance_to(to)
-	var nearest := _clear
+	var to: Vector2 = (out["target"] as Vector2) - here
+	var goes: Vector2 = out.get("going", Vector2.ZERO)
+	var soon := 2.0 * _think_s + sqrt(4.0 * _half / _bend)
+	# Where his run has him by then: at his place and on with it, or on the way that gets him there soonest.
+	var run := to + goes * soon
+	if run.length() > _top * soon:
+		var line := to.normalized()
+		var across := (goes - line * goes.dot(line)).limit_length(_top)
+		run = (across + line * sqrt(maxf(_top * _top - across.length_squared(), 0.0))) * soon
+	var on := run.normalized()
+	var s := maxf(view.vel_of(_me).dot(on), 0.0)
+	var way := Vector2.ZERO
 	for i in view.roster.size():
 		var off := view.pos_of(i) - here
-		var ahead := off.dot(on)
-		if i == _me or ahead <= 0.0 or ahead > minf(nearest, left) or absf(on.cross(off)) >= 2.0 * _half:
+		var his := view.vel_of(i)
+		if i == _me or i == _after or off.dot(on) <= 0.0 or off.length() > 2.0 * _half + (_top + his.length()) * soon:
 			continue
-		nearest = ahead
-		var shoulder := on.orthogonal() * (2.0 * _half if on.cross(off) > 0.0 else -2.0 * _half)
-		out["target"] = here + (off + shoulder).normalized() * left
-		out["going"] = Vector2.ZERO
+		# How they come together, he at the pace he has on the way there.
+		var pace := s
+		var t := 0.0
+		for n in 2:
+			var far := (off + his * t).dot(on)
+			if far <= 0.0:
+				break
+			t = BrainMovement.secs_on(s, far, _top, float(_taus[_me]))
+			pace = far / t
+		var closes := on * pace - his
+		t = off.dot(closes) / maxf(closes.length_squared(), 1e-9)
+		if t <= 0.0 or t >= soon or pace * t > run.length() or absf(closes.cross(off)) >= 2.0 * _half * closes.length():
+			continue
+		soon = t
+		var wide := asin(minf(2.0 * _half / off.length(), 1.0))
+		var least := INF
+		for turn in [wide, -wide]:
+			var past := off.normalized().rotated(turn)
+			var along := his.dot(past)
+			var by := his + past * (sqrt(maxf(along * along + pace * pace - his.length_squared(), 0.0)) - along)
+			if absf(on.angle_to(by)) < least:
+				least = absf(on.angle_to(by))
+				way = by.normalized()
+	if way != Vector2.ZERO:
+		out["target"] = here + way * to.length()
+		out["going"] = way * goes.length()
+		out.erase("changing")
 
 
 ## The place on the ground `off` m from `from`, anywhere from `way` out to square either side of

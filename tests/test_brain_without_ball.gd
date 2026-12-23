@@ -33,6 +33,7 @@ func run() -> void:
 	_t("_test_a_chaser_drops_off_when_a_team_mate_is_sooner")
 	_t("_test_a_two_way_runner_backs_up_only_when_he_can_get_there")
 	_t("_test_nobody_joins_in_with_nothing_to_bring")
+	_t("_test_a_man_runs_round_whoever_is_in_his_way")
 	_t("_test_a_good_reader_leaves_his_man_for_the_kick")
 	_t("_test_one_man_at_most_leaves_his_man")
 	_t("_test_an_interceptor_goes_first_and_alike_at_every_tier")
@@ -558,6 +559,60 @@ func _test_a_two_way_runner_backs_up_only_when_he_can_get_there() -> void:
 		_check(hard < 0.0 and int(m._goers(v)[2]) == back and m._backs_up(v),
 				"%s has it 99 m out (worth %.2f to them), 1.5 m behind him: he backs up the tackle for the free kick" % [
 				"home" if side == 1 else "away", hard])
+
+
+## A man running somewhere goes round whoever is in his way, not into him (BrainPlayer._go_round): from a stand with a
+## man right in front of him, as a back leaving his own man has; at a run, with one standing on his line or cutting
+## across it. Going at the man with the ball he loses no more pace in a step than a man can brake by, and gets to
+## him, whom he does not go round, within a quarter second (a test setting) of when he would with nobody between them.
+func _test_a_man_runs_round_whoever_is_in_his_way() -> void:
+	var d = _d()
+	if d == null:
+		return
+	# [how it looks, 1 for a home man or -1, his pace as he sees him, how far in front of him that man is, how far off
+	# his line, how fast he cuts across it, how far off the man with the ball stands]
+	for c in [["right in front of him as he sets off", 1, 0.0, 0.84, 0.05, 0.0, 12.0],
+			["on his line at a run", -1, 7.0, 9.0, 0.1, 0.0, 16.0], ["cutting across him", 1, 6.0, 8.0, -3.75, 4.0, 16.0],
+			["cutting across him a little later", -1, 6.0, 8.0, -4.0, 4.0, 16.0]]:
+		var has := 6 if int(c[1]) == 1 else 24
+		var him := 30 - has
+		var in_way := 8 if int(c[1]) == 1 else 26
+		var out := Vector2(-float(c[1]), 0.0)
+		var there := [-1.0, -1.0]
+		var lost := 0.0
+		# With nobody in his way first (that man stands 20 m off to the side), then with him.
+		for n in 2:
+			var stands := out * float(c[3]) + Vector2(0.0, float(c[4]) if n == 1 else 20.0)
+			var w = _choice_world(has, [[has, out * float(c[6]), 70, 60], [him, Vector2.ZERO, 70, 60, 50, 60], [in_way, stands, 70, 60]])
+			if w == null:
+				return
+			# Everybody else does as he is told: the man with it stands there, the one in the way stands or runs across.
+			var plan := PlanMind.new()
+			plan.targets[in_way] = stands + Vector2(0.0, 30.0 if float(c[5]) > 0.0 else 0.0)
+			for k in 36:
+				if k != him:
+					w._minds[k] = plan
+			w._holder = has
+			w.happen("gather", has)
+			var mv = w.men[him]["move"]
+			mv.set_velocity(out * float(c[2]))
+			# At a run he is already on his way to where the man with it stands.
+			if float(c[2]) > 0.0:
+				mv.set_target(out * float(c[6]))
+			w.men[in_way]["move"].top = maxf(float(c[5]), 0.1)
+			w.men[in_way]["move"].set_velocity(Vector2(0.0, float(c[5])))
+			lost = 0.0
+			while w.ok() and w.now() < 4.0 and there[n] < 0.0:
+				var was: float = (mv.vel as Vector2).length()
+				w.step()
+				if (mv.pos as Vector2).distance_to(w.men[has]["move"].pos) <= 1.0:
+					there[n] = w.now()
+				else:
+					lost = maxf(lost, was - (mv.vel as Vector2).length())
+			_check(w.ok(), "a man %s: the world runs %s" % [c[0], str(w.problems)])
+		_check(there[0] > 0.0 and there[1] > 0.0 and there[1] <= there[0] + 0.25 and lost <= float(d.number("braking_limit")) * 0.025 + STEP_EPS,
+				"a man %s: he loses %.2f m/s in a step at most and gets to the man with it at %.2f s, with nobody there %.2f" % [
+				c[0], lost, there[1], there[0]])
 
 
 ## What the ball in a man's hands is worth to his side counts his being caught before he can do anything with it:

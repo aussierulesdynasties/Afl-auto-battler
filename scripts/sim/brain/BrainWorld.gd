@@ -136,8 +136,8 @@ extends RefCounted
 ## width, each giving way equally, and a man running past slides around. While
 ## the contest moves the two rucks (they meet chest to chest by its own rule) a
 ## man who runs into one gives all the way, as nothing yet says how a mid knocks a
-## ruck in the air. Nobody steers clear of a man he can see coming (gap
-## S-avoidance).
+## ruck in the air. A man goes round one he can see in his way, unless his eyes are on a
+## loose ball (BrainPlayer._go_round).
 ##
 ## With the ball, a mind may give back {ball, to, at, bounce} as well: what he does with it, "run",
 ## "handball" (to man `to`, one of his own) or "kick" (at the place `at`, to man `to`, one of

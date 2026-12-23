@@ -844,9 +844,10 @@ func _test_two_men_meet_shoulder_to_shoulder() -> void:
 
 ## A man whose line runs past another's shoulder slides round him and gets where
 ## he was going, and the man who was only standing there goes back to his place.
-## The straighter he runs at him the longer they lean on each other first: nobody
-## steps round a man he can see coming yet (gap S-avoidance), so the near-straight
-## lines are only held to getting past.
+## The straighter he runs at him the longer they lean on each other first: these two
+## are told where to run, and a man with his eyes on a loose ball goes round nobody
+## (BrainPlayer._go_round, which the other men do), so the near-straight lines are
+## only held to getting past.
 func _test_a_man_running_past_slides_round() -> void:
 	var d = _d()
 	if d == null or _cls("BrainBodies") == null:

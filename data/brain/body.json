@@ -553,7 +553,7 @@
 	"avoidance_m": {
 		"value": null,
 		"gap": "S-avoidance",
-		"text": "How far players keep from each other when running."
+		"text": "How far players keep from each other when running. Until there is a line, a man running somewhere goes round whoever is in his way by no more than their two bodies (radius_m)."
 	},
 	"ruck_top_speed": {
 		"text": "A ruck's top speed is the one his own Speed rating stands for, on the same scale as every player: 32.5 + (Speed - 70) / 8 km/h.",

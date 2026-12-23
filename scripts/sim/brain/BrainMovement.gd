@@ -44,7 +44,7 @@ extends RefCounted
 ##   it up clean at (near, pace; _may_go). Two men in a tackle pull up together as quickly, from
 ##   the pace they share (tied, pull_up).
 ## Two men in the same place are parted after they have moved (BrainBodies).
-## Left out (no line yet, gap S-avoidance): steering clear of other men.
+## Steering clear of other men is each man's own doing, where he heads for (BrainPlayer._go_round).
 ## A man with no Speed rating is not moved (speed_of gives NAN; no line gives
 ## a default rating). Nothing moves from a data copy the validator refused.
 
