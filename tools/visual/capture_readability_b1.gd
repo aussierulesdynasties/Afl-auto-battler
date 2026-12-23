@@ -111,6 +111,7 @@ func _one(out: String, club: String, w: int, h: int, rounds: int) -> void:
 		skip.emit_signal("pressed")
 	await _frames(12)
 	_save(prefix + "review.png")
+	await _tap(review, "ReviewView_awards")
 	var sc: ScrollContainer = null
 	for n in review.find_children("*", "ScrollContainer", true, false):
 		sc = n

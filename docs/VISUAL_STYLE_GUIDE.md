@@ -143,8 +143,10 @@ ratings, titles and the "v" between two clubs, never for body copy.
 - A page with more below eases out over its last 36 px (`UiKit.scroll`), so a row cut by the edge reads as going on, not
   as broken. The ease thins as the end comes up and is gone at the end: the last row is never faded (director, 2026-11-07).
 - Lines of a paragraph stand 3 px apart (`UiKit.LINE_AIR`), the same with coloured names in it as without.
-- The largest text is a layout, not a stretch: a bar left under 64 px beside its name runs under it
-  (`UiParts.BAR_LEAST`), and on a phone Gain stands over Consequence (`UiParts.one_column`).
+- The largest text is a layout, not a stretch: a bar with too little room beside its name runs under it
+  (`UiParts.BAR_LEAST`, `BAR_ROOMY`), and on a phone Gain stands over Consequence (`UiParts.one_column`).
+- On a PC a list of facts is one line each, read down one column: the name, its bar and figure, then what it means. The
+  words get their room first and the bar takes what they leave (a player's Stats page).
 
 ## 3. Components: the whole kit
 

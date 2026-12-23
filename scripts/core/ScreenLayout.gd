@@ -57,6 +57,9 @@ func _ready() -> void:
 func _update_scale() -> void:
 	if _updating:
 		return
+	if OS.get_environment("CAP_SCALE") != "":
+		_cap_scale(float(OS.get_environment("CAP_SCALE")))
+		return
 	_updating = true
 	var window := get_window()
 	var pixels := Vector2(window.size)
@@ -410,3 +413,27 @@ func safe_insets() -> Vector4:
 		maxf(0.0, safe.position.y - bounds.position.y) * scale.y,
 		maxf(0.0, bounds.end.x - safe.end.x) * scale.x,
 		maxf(0.0, bounds.end.y - safe.end.y) * scale.y)
+
+
+## Capture branch only: the window at CAP_SCALE times what a tool asked for, laid out at what it asked for.
+var _cap_px := Vector2i.ZERO
+var _cap_k := 1.0
+
+
+func _cap_scale(k: float) -> void:
+	var window := get_window()
+	var px := window.size
+	if px.x <= 0 or px.y <= 0:
+		return
+	if px != _cap_px:
+		_cap_k = 1.0 if float(px.x) * k > 2600.0 else k
+		_cap_px = Vector2i(Vector2(px) * _cap_k)
+		if _cap_px != px:
+			_updating = true
+			window.size = _cap_px
+			_updating = false
+	var base := Vector2(_cap_px) / _cap_k
+	var d := minf(desktop_density(base, 1.0, 0), minf(base.x, base.y) / 320.0)
+	var logical := Vector2i(roundi(base.x / d), roundi(base.y / d))
+	if window.content_scale_size != logical:
+		window.content_scale_size = logical
