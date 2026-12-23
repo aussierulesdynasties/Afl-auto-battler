@@ -13,6 +13,7 @@ extends RefCounted
 ##   moment/<kind>[/plain] on the open match at a break: a call put up by hand, with its scene or (plain) as a card:
 ##                         bounce, run, hot, set_shot
 ##   hurt                  two of the side hurt, one named in it
+##   week                  after ft: what the week adds to full time (two hurt in it, one cleared, three better)
 ##   quiet                 no first-match notes
 ##   score                 on the open match: the board shows the score the match stands at
 ##   draw/<name>           the screen written down for _mock/draw.py (this PC only)
@@ -44,6 +45,7 @@ static func run(walk: SceneTree, state: String) -> void:
 			for k in ["momentum", "coach_box", "selection", "match_preview"]:
 				walk.gs.set_setting("seen_%s_intro" % k, true)
 		"hurt": _hurt(walk)
+		"week": _week(walk)
 		"score": await _score(walk)
 		"draw": await load("D:/Temp/claude/uih/e/_mock/dump.gd").run(walk, p[1])
 		"texts": _texts(walk)
@@ -401,6 +403,23 @@ static func _hurt(walk: SceneTree) -> void:
 			var man = gs.list_player(str(ids[int(at[1])]))
 			man["injury_weeks"] = 3
 			man["injury_kind"] = "hamstring"
+
+
+## What the week adds to full time: two of ours hurt in the match, one the medical panel cleared, three better.
+static func _week(walk: SceneTree) -> void:
+	var gs = walk.gs
+	var db = walk.root.get_node("GameDB")
+	var side: Dictionary = gs.current_side()
+	gs.last_injuries = []
+	for at in [["MID", 1, "hamstring", 3], ["DEF", 3, "ankle", 1]]:
+		var ids: Array = side.get(at[0], [])
+		if ids.size() > int(at[1]):
+			gs.last_injuries.append({"id": str(ids[int(at[1])]), "club": gs.my_club, "kind": at[2], "weeks": at[3]})
+	var fwd: Array = side.get("FWD", [])
+	if fwd.size() > 1:
+		gs.last_medical = [{"club": gs.my_club, "name": db.player_display_name(gs.list_player(str(fwd[1]))), "cleared": true, "pct": 80}]
+	gs.last_training_report = {"home": gs.last_match.get("home", ""), "away": gs.last_match.get("away", ""),
+			"auto": {"rises": [{}, {}, {}]}}
 
 
 ## Every option of every call with what it gains and costs, printed (to size the option rows).

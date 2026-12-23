@@ -2091,15 +2091,20 @@ func _test_menu_and_career() -> void:
 	_press("ForgeCreatePlayer")
 	await _settle()
 	await _check_forge_preview_look()
-	# T8.Q12: one weakness is compulsory, a second optional, never a third.
+	# T8.Q12: one weakness is compulsory, a second optional, never a third. Save says what is missing,
+	# and a press turns to the page that mends it.
 	var save_b: Button = Forge.save_player_button(self, null, true)
-	_check(save_b != null and save_b.disabled and Forge.need_weakness(self, null, true) != null,
-			"Save is blocked, and says why, until he has a weakness")
+	_press("ForgeSavePlayer")
+	await _settle()
+	_check(save_b != null and save_b.text == "Pick a weakness first" and _state.forge_player().is_empty()
+			and Forge.weakness(self, "pressure", null, true).is_visible_in_tree() and Forge.need_weakness(self, null, true) != null,
+			"Save saves nothing, says why and shows the weaknesses, until he has one")
 	_press("ForgeWeakness_pressure")
 	await _settle()
-	save_b = Forge.save_player_button(self, null, true)
-	_check(save_b != null and save_b.disabled and Forge.need_weakness(self, null, true) == null
-			and Forge.need_dna(self, null, true) != null,
+	_press("ForgeSavePlayer")
+	await _settle()
+	_check(save_b.text == "Pick a DNA first" and _state.forge_player().is_empty() and Forge.need_weakness(self, null, true) == null
+			and Forge.need_dna(self, null, true) != null and Forge.dna(self, "Engine", null, true).is_visible_in_tree(),
 			"With a weakness, Save still waits for a Football DNA, and says so")
 	# Football DNA (director, 21 Dec 2026: "He picks up to 4, dormant", "He must pick one", Tagger pickable):
 	# a midfielder's five, each with his words and its boost; one to four; a position change drops what no
@@ -2121,10 +2126,9 @@ func _test_menu_and_career() -> void:
 	_press("ForgeDNA_Playmaker")
 	_press("ForgeDNA_Engine")
 	await _settle()
-	save_b = Forge.save_player_button(self, null, true)
-	_check(save_b != null and not save_b.disabled and Forge.need_weakness(self, null, true) == null
+	_check(save_b.text == "Name him first" and Forge.need_weakness(self, null, true) == null
 			and Forge.need_dna(self, null, true) == null and current_scene.get("_spec")["dna"] == ["Contested Bull"],
-			"One weakness and one Football DNA unblock Save (%s)" % str(current_scene.get("_spec")["dna"]))
+			"One weakness and one Football DNA, and Save waits for no more than his name (%s)" % str(current_scene.get("_spec")["dna"]))
 	_press("ForgeRole2_DEF")
 	await _settle()
 	_check(Forge.dna(self, "Two Way Runner", null, true) == null and Forge.dna(self, "Dasher", null, true) != null,
@@ -2218,22 +2222,23 @@ func _test_menu_and_career() -> void:
 	problem = Forge.problem(self, null, true)
 	_check(problem != null and problem.visible and _state.forge_club().is_empty(),
 			"A club without a name isn't saved, and the screen says why")
-	_choose("ForgePlace", "port-melbourne")
+	_press("ForgeState_VIC")
+	await _settle()
+	_press("ForgePlace_port-melbourne")
 	await _settle()
 	var club_name: LineEdit = Forge.club_name_field(self, null, true)
 	var club_code: LineEdit = Forge.club_code_field(self, null, true)
 	_check(club_name != null and club_name.text == "Port Melbourne" and club_code != null and club_code.text == "PM",
 			"Picking a place fills in the club's name and an abbreviation")
-	# Phone (390 px): Save club sits under the club's name, inside the name
-	# column, so "Port Melbourne" keeps the strip's width and stays one line.
+	# Phone (390 px): the club's name on its board and Save in the foot are both whole
+	# on the screen, whatever page is open.
 	var pv_name: Label = Forge.preview_name(self, null, true)
-	var save_club: Control = Forge.save_club_button(self, null, true)
-	var name_col: Control = pv_name.get_parent() if pv_name != null else null
-	var save_in_col: bool = save_club != null and name_col != null and save_club.get_parent() == name_col \
-			and name_col.get_global_rect().grow(0.5).encloses(save_club.get_global_rect())
-	_check(root.size.x == 390 and save_in_col
-			and save_club.get_global_rect().position.y >= pv_name.get_global_rect().end.y - 0.5,
-			"Phone: Save club sits inside the name column, under the club's name")
+	var save_club: Control = Forge.save_club_button(self)
+	await _settle()
+	_check(root.size.x == 390 and save_club != null and pv_name != null
+			and root.get_visible_rect().encloses(save_club.get_global_rect())
+			and root.get_visible_rect().encloses(pv_name.get_global_rect()),
+			"Phone: the club's name and Save club are both on the screen")
 	_check(pv_name != null and pv_name.text == "Port Melbourne" and pv_name.get_line_count() == 1,
 			"Phone: the club's name \"Port Melbourne\" is one line (%d)" % (pv_name.get_line_count() if pv_name != null else -1))
 	_type("ForgeClubNickname", "Borough")
@@ -2270,7 +2275,8 @@ func _test_menu_and_career() -> void:
 			and _screen_text().contains("Trim colour"), "Each part is named with its colour")
 	# The wider palette (director 2026-11-11), by finger on a phone: all of it
 	# on screen at thumb size, and a new colour paints the trim.
-	var palette: Control = Forge.palette(self, null, true)
+	var palette: Control = Forge.palette(self)
+	await _settle()
 	var swatches := palette.get_children() if palette != null else []
 	var small_sw := []
 	for s in swatches:
@@ -3472,15 +3478,15 @@ func _test_menu_and_career() -> void:
 	_check(theirs_btn != null and Offseason.trade_side(self, "mine", null, true) != null
 			and Offseason.mine_buttons(self, null, true).is_empty(),
 			"The trade builder shows one list at a time: theirs, with yours a tap away")
-	# On a phone a player row is two lines: name and position, then age and
-	# ratings, so a long position never trims his age off the end.
-	var row_lines: PackedStringArray = str((theirs_btn as Button).text).split("\n") if theirs_btn != null else PackedStringArray()
+	# On a phone a player's row has his kind and age under his name and both ratings on plates
+	# beside them, so a long position never trims his age off the end.
+	var row_says := ""
 	for n in Offseason.their_buttons(self, null, true):
 		if not str(n.name).begins_with("Their_pick_"):
-			row_lines = str((n as Button).text).split("\n")
+			row_says = Offseason.asset_words(n)
 			break
-	_check(row_lines.size() == 2 and row_lines[1].begins_with("Age ") and row_lines[1].contains(" OVR") and row_lines[1].ends_with(" POT"),
-			"A player row on a phone puts his age and ratings on a line of their own (%s)" % str(row_lines))
+	_check(RegEx.create_from_string(", [0-9]+ .*[0-9]+ OVR .*[0-9]+ POT").search(row_says) != null,
+			"A player row on a phone says his age and both his ratings (%s)" % row_says)
 	var phone_rect := Rect2(Vector2.ZERO, root.get_visible_rect().size).grow(1)
 	var builder_fits := true
 	for nm in ["TradeClub", "MakeTrade", "TradeSide_theirs", "TradeSide_mine"]:
@@ -3493,8 +3499,11 @@ func _test_menu_and_career() -> void:
 	if not theirs_now.is_empty():
 		theirs_now[0].emit_signal("pressed")
 		await _settle()
-	Offseason.trade_side(self, "mine", null, true).emit_signal("pressed")
-	await _settle()
+	# A full PC has both lists on show; a smaller window has a tab for each.
+	var to_mine = Offseason.trade_side(self, "mine", null, true)
+	if to_mine != null:
+		to_mine.emit_signal("pressed")
+		await _settle()
 	for n in Offseason.mine_buttons(self, null, true):
 		if not str(n.name).begins_with("Mine_pick_"):
 			n.emit_signal("pressed")
@@ -3519,7 +3528,7 @@ func _test_menu_and_career() -> void:
 	_check(Offseason.trade_club_phase(self, null, true) != null,
 			"The trade tab says where the other club is in its cycle")
 	var pick_btns := current_scene.find_children("Mine_pick_*", "Button", true, false)
-	_check(pick_btns.size() >= 2 and str((pick_btns[0] as Button).text).contains("first round"),
+	_check(pick_btns.size() >= 2 and Offseason.asset_words(pick_btns[0]).contains("first round"),
 			"Your draft picks, this year's and next, can go in a trade")
 	if not pick_btns.is_empty():
 		pick_btns[0].emit_signal("pressed")
@@ -3536,7 +3545,7 @@ func _test_menu_and_career() -> void:
 	await _settle()
 	var club_grid = Offseason.trade_club_choice(self, null, true)
 	_check(club_grid != null and club_grid.get_child_count() == _db.active_clubs(_state.season_year).size() - 1
-			and int(club_grid.columns) == 2, "Change club lists every other club, two to a row")
+			and int(club_grid.columns) == 3, "Change club lists every other club, three to a row on a PC")
 	_router.handle_back(true)
 	await _settle()
 	_check(_router.current() == "offseason" and Offseason.trade_club_choice(self, null, true) == null
@@ -3579,6 +3588,8 @@ func _test_menu_and_career() -> void:
 	var keep_requests: Dictionary = (_state.trade_requests as Dictionary).duplicate(true)
 	_state.trade_requests = {str(asker["id"]): {"club": rival_code, "why": "home", "to": [_state.my_club]}}
 	current_scene.call("_build")
+	await _settle()
+	await Offseason.open_requests(self)
 	await _settle()
 	var req_btn = Offseason.request_trade_button(self, "", null, true)
 	_check(Offseason.request_row(self, str(asker["id"]), null, true) != null and req_btn != null,
@@ -4607,6 +4618,8 @@ func _check_forge_preview_look() -> void:
 		return
 	var sc: ScrollContainer = current_scene.get("_scroll")
 	var taps := []
+	Forge.hair(self, "quiff")
+	await _settle()
 	for n in ["ForgeHair_quiff", "ForgeSkin_3", "ForgeHairColour_2"]:
 		var b: Control = current_scene.find_child(n, true, false)
 		if b != null and sc != null:
@@ -4664,20 +4677,6 @@ func _press(node_name: String) -> void:
 	_check(b != null, "%s is on screen" % node_name)
 	if b != null:
 		b.emit_signal("pressed")
-
-
-## Pick the option whose metadata is `value` in an OptionButton.
-func _choose(node_name: String, value: String) -> void:
-	var o = current_scene.find_child(node_name, true, false)
-	_check(o != null, "%s is on screen" % node_name)
-	if o == null:
-		return
-	for i in (o as OptionButton).item_count:
-		if str((o as OptionButton).get_item_metadata(i)) == value:
-			(o as OptionButton).select(i)
-			(o as OptionButton).item_selected.emit(i)
-			return
-	_check(false, "%s offers %s" % [node_name, value])
 
 
 func _type(node_name: String, text: String) -> void:
@@ -6951,8 +6950,8 @@ func _test_top_up_sheet_taps() -> void:
 
 ## A PC's Contracts (UI batch 5, the director's board A): the men to decide on
 ## in a list, the picked one's card beside it, and a finger on another name
-## shows his. At 960x540 his card takes turns, Contract | Ratings (the director's
-## pick 2). The whole list is a tab of its own. Neither scrolls, also once a
+## shows his, with his contract, his time with us and his ratings on it at once,
+## at 960x540 too. The whole list is a tab of its own. Neither scrolls, also once a
 ## signing grows the heading. A phone keeps Contracts as it was.
 func _test_contracts_pc(sz: Vector2i) -> void:
 	var C = load("res://scripts/sim/Contracts.gd")
@@ -7003,9 +7002,7 @@ func _test_contracts_pc(sz: Vector2i) -> void:
 	var worded := RegEx.create_from_string("^wants \\$[0-9.]+[km] for (1 season|[2-9] seasons)$")
 	_check(not wants.is_empty() and wants.all(func(t): return worded.search(t) != null),
 			"PC %s: each row says what he wants in seasons (%s)" % [tag, ", ".join(wants)])
-	# Each man's card shows his time with us and every rating, and never scrolls. A short
-	# window (960x540) has them on the card's Ratings stage, a finger beside his name.
-	var short := sz.y < 640
+	# Each man's card shows his time with us and every rating, and never scrolls.
 	var shown := 0
 	var unfit: Array = []
 	for nm in row_names:
@@ -7017,25 +7014,9 @@ func _test_contracts_pc(sz: Vector2i) -> void:
 		await _settle()
 		if _contracts_fit(scene) != "":
 			unfit.append("%s %s" % [nm, _contracts_fit(scene)])
-		var stage_on := not short
-		if short:
-			var on_card := Sheets.profile_with_us(self, scene, true) == null \
-					and Offseason.decide_ratings(self, scene, true) == null
-			var to_ratings: Button = Offseason.card_stage(self, "ratings", scene, true)
-			var why_s: String = await Tap.tap(to_ratings) if to_ratings != null else "no Ratings beside his name"
-			await _settle()
-			stage_on = on_card and why_s == "" and Offseason.contract_row(self, "*", scene, true) == null
-			if not stage_on:
-				unfit.append("%s Ratings stage (%s)" % [nm, why_s])
-		if stage_on and Sheets.profile_with_us(self, scene, true) != null \
+		if Sheets.profile_with_us(self, scene, true) != null \
 				and Offseason.decide_ratings(self, scene, true) != null:
 			shown += 1
-		if _contracts_fit(scene) != "":
-			unfit.append("%s %s" % [nm, _contracts_fit(scene)])
-		var to_contract: Button = Offseason.card_stage(self, "contract", scene, true)
-		if short and to_contract != null:
-			await Tap.tap(to_contract)
-			await _settle()
 	_check(shown == rows.size() and unfit.is_empty(),
 			"PC %s: every card shows his time with us and his ratings (%d of %d) and none scrolls (%s)"
 			% [tag, shown, rows.size(), ", ".join(unfit)])

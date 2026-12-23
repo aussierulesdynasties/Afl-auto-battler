@@ -181,6 +181,8 @@ class ShareRow extends MarginContainer:
 	var share := 0.0
 	## The drawn part's colour.
 	var ink := Color.TRANSPARENT
+	## How tall the drawn part is.
+	var thick := 3.0
 
 	func _init(the_share := 0.0, the_ink := UiKit.AUTO_COLOUR) -> void:
 		share = the_share
@@ -189,7 +191,7 @@ class ShareRow extends MarginContainer:
 
 	func _draw() -> void:
 		draw_rect(Rect2(0, size.y - 1.0, size.x, 1), UiKit.LINE)
-		draw_rect(Rect2(0, size.y - 3.0, roundf(size.x * clampf(share, 0.0, 1.0)), 3), ink)
+		draw_rect(Rect2(0, size.y - thick, roundf(size.x * clampf(share, 0.0, 1.0)), thick), ink)
 
 
 ## A figure over its word, both from the left: what a man is on, what he wants. The parts
@@ -257,7 +259,7 @@ static func rating_line(what: String, value: int, ink: Color) -> ShareRow:
 	var r := ShareRow.new(float(value) / 100.0, ink)
 	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	r.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	r.add_theme_constant_override("margin_bottom", UiKit.Space.THIN)
+	r.add_theme_constant_override("margin_bottom", UiKit.Space.SNUG)
 	var h := UiKit.hbox(UiKit.Space.TIGHT)
 	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	r.add_child(h)
@@ -425,7 +427,8 @@ static func stakes(gain: Array, cost: Array, beside := true) -> BoxContainer:
 ## [[icon, words, when], ...]. Every fact in it is kept: what moves is said first, and what
 ## that hangs on ("if he signs", "30% chance") goes under it.
 static func stake_lines(sentence: String) -> Array:
-	var t := sentence.strip_edges()
+	# The rules speak to the coach ("your cap"); a card speaks for the club.
+	var t := sentence.strip_edges().replace(" your ", " our ")
 	for mark in ["Gain: ", "Consequence: ", "Cost: "]:
 		t = t.trim_prefix(mark)
 	var out := []

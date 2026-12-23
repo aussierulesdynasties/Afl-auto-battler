@@ -1,13 +1,24 @@
 extends RefCounted
 ## The pieces the draft room's screens share (the board, the Combine, the scouting list):
 ## the star of a listed prospect, a read of him on its plates, a table's row, the words at its
-## two ends and the button that turns its page, a position's cell, and a class's results drawn
-## as a crowd. Loaded by path (Parts), as PagedRows is.
+## two ends and the button that turns its page, a position's cell, a class's results drawn
+## as a crowd, a list's places; and the men left to take, for the sheets that offer them (the
+## Rookie Draft, the mid-season one, the top-up list). Loaded by path (Parts), as PagedRows is.
 
 ## A table's row on a PC (px).
 const ROW := 30.0
 ## The line under a list that turns its pages (px).
 const PAGER := 34.0
+## How many men a sheet that offers them shows.
+const MEN_SHOWN := 8
+## How wide such a sheet is, on a PC and on a phone.
+const MEN_W := [1080.0, 560.0]
+## The least it is wide inside for a line for each man, at normal text.
+const MEN_LINES_W := 868.0
+## A man's line: its height, and how wide his name, his position and his age are (where he is
+## from and who he plays like share the rest).
+const MEN_LINE_H := 38.0
+const MEN_COLUMNS := [166.0, 112.0, 42.0]
 
 
 ## The star of a prospect on your scouting list; hollow, a place still free on it.
@@ -152,6 +163,39 @@ class Crowd extends Control:
 		draw_rect(Rect2(0, ground, size.x, 1.0), UiKit.LINE)
 
 
+## A list's places, one drawn for each: `taken` of them first, the rest open. Your club's ink
+## is on the open ones, or on the taken ones where those are what counts (`count_taken`).
+class Places extends Control:
+	## How many are taken.
+	var taken := 0
+	## How many there are.
+	var places := 1
+	## The ink of the ones that count.
+	var ink := Color.WHITE
+	## Whether the taken ones are those.
+	var count_taken := false
+
+	func _init(is_taken: int, the_places: int, the_ink: Color, taken_count := false) -> void:
+		name = "Places"
+		taken = is_taken
+		places = maxi(1, the_places)
+		ink = the_ink
+		count_taken = taken_count
+		custom_minimum_size = Vector2(80, 16)
+		size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func _notification(what: int) -> void:
+		if what == NOTIFICATION_RESIZED:
+			queue_redraw()
+
+	func _draw() -> void:
+		var step := size.x / places
+		for i in places:
+			draw_rect(Rect2(roundf(i * step), 0, maxf(2.0, floorf(step) - 2.0), size.y),
+					ink if (i < taken) == count_taken else Color(UiKit.TEXT, 0.28))
+
+
 ## A bid's price met with later picks: a block for every pick that pays, as wide as the points
 ## it is worth, its number in it. What a pick keeps past the price is faint; what the picks
 ## leave owing is a bare slot.
@@ -252,17 +296,15 @@ static func line_plate(figure: String, caption: String, lit := false) -> PanelCo
 	return p
 
 
-## Stands a title bar's title at its left, beside the back arrow, where the bar holds the
-## screen's pages as well.
+## Stands a title bar's title at its left, beside the back arrow, where the bar holds more
+## than the title.
 static func title_left(bar: HBoxContainer) -> void:
-	var stack := bar.get_node_or_null("TopBarTitle")
-	if stack == null:
-		return
-	var title := stack.get_child(0) as Label
-	var rule := stack.get_node("TopBarRule") as Control
+	var stack := bar.get_node_or_null("TopBarTitle")   # none before a club is ours: the title alone
+	var title := (bar.get_child(1) if stack == null else stack.get_child(0)) as Label
 	var place := func() -> void:
 		title.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-		rule.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		if stack != null:
+			(stack.get_node("TopBarRule") as Control).size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	bar.resized.connect(place)
 	place.call()
 
@@ -305,6 +347,15 @@ static func cell(text: String, fs: int, colour: Color, bold: bool, w: int, right
 	return l
 
 
+## Makes a button low enough for a table's row: less room over and under its word.
+static func slim(b: Button) -> void:
+	for state in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
+		var face := b.get_theme_stylebox(state).duplicate() as StyleBox
+		face.content_margin_top = UiKit.Space.HAIR
+		face.content_margin_bottom = UiKit.Space.HAIR
+		b.add_theme_stylebox_override(state, face)
+
+
 ## A button that turns a list's page.
 static func turn(text: String, node_name: String) -> Button:
 	var b := UiKit.btn(text, UiKit.SECONDARY)
@@ -341,3 +392,164 @@ static func place_cell(node_name: String, role: String, on: bool, least: float) 
 		for c in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color", "font_focus_color"]:
 			b.add_theme_color_override(c, UiKit.ROLE_COLOUR[role])
 	return b
+
+
+## Whether a sheet over `at` has a PC's room.
+static func _roomy(at: Control) -> bool:
+	return ScreenLayout.roomy(UiKit.view_width(at), UiKit.view_height(at))
+
+
+## How wide a sheet that offers men is over `host` (UiKit.modal_box's max_w).
+static func men_width(host: Control) -> float:
+	return MEN_W[0 if _roomy(host) else 1]
+
+
+## The top of such a sheet: its title over what is on offer, and its figures (null for none),
+## at the right on a PC. `into`: the sheet's body.
+static func men_head(into: Container, title: String, words: String, figures: Control = null) -> void:
+	var wide := _roomy(into)
+	var head: BoxContainer = UiKit.hbox(UiKit.Space.GUTTER) if wide else UiKit.vbox(UiKit.GAP)
+	into.add_child(head)
+	var v := UiKit.vbox(UiKit.Space.SLIM)
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	v.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	head.add_child(v)
+	v.add_child(UiKit.sheet_title(title))
+	v.add_child(UiKit.lbl(words, UiKit.BODY, UiKit.TEXT))
+	if figures == null:
+		return
+	if wide:
+		figures.custom_minimum_size.x = UiKit.px(320)
+	head.add_child(figures)
+
+
+## The men left to take: the first MEN_SHOWN of `pool`, best first, each on his position's edge
+## with a button that says `word`, is named `prefix` and his id, and tells `take` his id. A card
+## each on a phone; on a PC a line each, or two cards across in a window too narrow for that.
+## Where your challenge bars a man his button is shut and says so, and a line under him says
+## why; `challenge` false: it has no say on this sheet.
+static func men_left(into: Container, pool: Array, word: String, prefix: String, take: Callable, challenge := true) -> void:
+	var wide := _roomy(into)
+	var lines := wide and minf(MEN_W[0], UiKit.view_width(into) - 24.0) - 32.0 >= MEN_LINES_W * UiKit.text_scale
+	var men := into
+	if wide:
+		var grid := GridContainer.new()
+		grid.columns = 1 if lines else 2
+		grid.add_theme_constant_override("h_separation", UiKit.GAP)
+		grid.add_theme_constant_override("v_separation", UiKit.Space.TIGHT if lines else UiKit.GAP)
+		into.add_child(grid)
+		men = grid
+	for p in pool.slice(0, MEN_SHOWN):
+		var b := UiKit.btn(word, UiKit.BODY)
+		b.name = prefix + str(p["id"])
+		b.custom_minimum_size = Vector2(UiKit.px(68), MEN_LINE_H - UiKit.Space.CLOSE if lines else 44.0)
+		b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		# Said on the button and in a line under him, never only on hover (a phone has none).
+		var barred := Challenge.block_reason(GameState, p) if challenge else ""
+		if barred != "":
+			b.text = Challenge.short_tag(GameState, p)
+			b.disabled = true
+		b.pressed.connect(take.bind(str(p["id"])))
+		men.add_child(_man_line(p, b, barred) if lines else _man_card(p, b, barred))
+
+
+## A man left to take, on his position's edge: who he is, his rating and his button; under
+## them where he comes from, who he plays like and, when our challenge bars him, why.
+static func _man_card(p: Dictionary, button: Button, barred: String) -> PanelContainer:
+	var card := UiKit.card(role_ink(p), UiKit.GAP)
+	card.name = "Man_%s" % str(p["id"])
+	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var v := UiKit.vbox(UiKit.Space.THIN)
+	card.add_child(v)
+	var h := UiKit.hbox(UiKit.GAP)
+	v.add_child(h)
+	var who := UiKit.vbox(0)
+	who.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	who.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	h.add_child(who)
+	who.add_child(_man_name(p))
+	var kind := UiKit.hbox(UiKit.Space.CLOSE)
+	who.add_child(kind)
+	kind.add_child(_man_position(p))
+	kind.add_child(UiKit.line(_man_age(p), UiKit.SECONDARY, UiKit.TEXT))
+	h.add_child(UiParts.rating_plates(int(Rating.ovr(p, 0))))
+	h.add_child(button)
+	v.add_child(_man_from(p))
+	var like := PlaysLikeLine.make(p)
+	if like != null:
+		v.add_child(like)
+	if barred != "":
+		v.add_child(_man_barred(p, barred))
+	return card
+
+
+## The same man on one line of a PC's list.
+static func _man_line(p: Dictionary, button: Button, barred: String) -> PanelContainer:
+	var card := UiKit.card(role_ink(p), UiKit.GAP)
+	card.name = "Man_%s" % str(p["id"])
+	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var face := card.get_theme_stylebox("panel") as StyleBoxFlat
+	face.content_margin_top = 0
+	face.content_margin_bottom = 0
+	var h := UiKit.hbox(UiKit.Space.PAD)
+	h.custom_minimum_size.y = MEN_LINE_H
+	card.add_child(h)
+	var cells := [_man_name(p), _man_position(p), UiKit.line(_man_age(p), UiKit.SECONDARY, UiKit.TEXT)]
+	for i in cells.size():
+		(cells[i] as Control).custom_minimum_size.x = UiKit.px(int(MEN_COLUMNS[i]))
+		(cells[i] as Control).size_flags_horizontal = Control.SIZE_FILL
+		(cells[i] as Control).size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		h.add_child(cells[i])
+	var says := UiKit.vbox(0)
+	says.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	says.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	h.add_child(says)
+	var from := UiKit.hbox(UiKit.Space.PAD)
+	says.add_child(from)
+	from.add_child(_man_from(p))
+	var like := PlaysLikeLine.make(p)
+	if like != null:
+		from.add_child(like)
+	for c in from.get_children():
+		(c as Control).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		(c as Control).size_flags_stretch_ratio = 1.4 if c.get_index() == 0 else 1.0
+	if barred != "":
+		says.add_child(_man_barred(p, barred))
+	h.add_child(line_plate(str(int(Rating.ovr(p, 0))), "OVR", UiKit.lit_rating(Rating.ovr(p, 0))))
+	h.add_child(button)
+	return card
+
+
+## His name, shortened by the club's own forms where it must be.
+static func _man_name(p: Dictionary) -> Label:
+	var n := UiKit.person_line(GameDB.player_display_name(p))
+	n.name = "PlayerName"
+	return n
+
+
+## What he plays, in its ink ("Key defender").
+static func _man_position(p: Dictionary) -> Label:
+	var words := DraftNight.position_words(p)
+	var l := UiKit.line(words.left(1).to_upper() + words.substr(1), UiKit.SECONDARY, role_ink(p), true)
+	l.name = "Position"
+	return l
+
+
+## How old he is ("19 yo").
+static func _man_age(p: Dictionary) -> String:
+	return "%d yo" % int(p.get("age", 0))
+
+
+## Where he comes from: passed over in a National Draft, or a free agent.
+static func _man_from(p: Dictionary) -> Label:
+	var words := MidseasonDraft.from_word(GameState, p)
+	var l := UiKit.lbl(words.left(1).to_upper() + words.substr(1), UiKit.SECONDARY, UiKit.TEXT)
+	l.name = "From"
+	return l
+
+
+## Why your challenge bars him.
+static func _man_barred(p: Dictionary, barred: String) -> Label:
+	var why := UiKit.lbl(barred, UiKit.SECONDARY, UiKit.TEXT, true)
+	why.name = "ChallengeWhy_%s" % str(p["id"])
+	return why

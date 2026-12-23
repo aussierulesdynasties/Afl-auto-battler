@@ -3,7 +3,8 @@ extends VBoxContainer
 ## The box score, one design for a played match wherever it opens: at the
 ## breaks, at full time and on Season stats > Fixture (director, 2026-10-08:
 ## not a table of text). Both scores; the worm - the margin across the match
-## with each club's goals and behinds marked on the clock under it; a quarter
+## with each club's goals and behinds marked on the clock under it, or from break
+## to break where the match kept no scoring shots; a quarter
 ## or a goal tapped says what happened; the goalkickers and the best rated,
 ## each a tap from his line; and, where no team stats sit beside it, the key
 ## team numbers head to head. Reads a match result; changes nothing.
@@ -36,7 +37,7 @@ var _scores: Array = []       # [{q, min, side, goal, id, name, set}] in match o
 var _periods := 4
 ## What is picked: a quarter or a score.
 var _pick := {}               # {"q": n} or {"i": event index}; empty = nothing picked
-## The worm chart.
+## The worm chart, or null for a match that kept neither its scoring shots nor its quarters.
 var _worm: Control
 ## The line under the strip that says what the picked quarter or score was.
 var _says: Label
@@ -111,10 +112,12 @@ func _build() -> void:
 	else:
 		add_child(UiKit.reading_column(_col, READ_W))
 	_col.add_child(_header())
-	_worm = Worm.new()
-	_worm.name = "Worm"
-	_worm.call("setup", self)
-	_col.add_child(_worm)
+	_worm = null
+	if not _scores.is_empty() or not (_res.get("q_goals", []) as Array).is_empty():
+		_worm = Worm.new()
+		_worm.name = "Worm"
+		_worm.call("setup", self)
+		_col.add_child(_worm)
 	_col.add_child(_quarter_strip())
 	_says = UiKit.lbl("", UiKit.SECONDARY, UiKit.MUTED)
 	_says.name = "WormSays"
@@ -257,7 +260,8 @@ func _refresh() -> void:
 		for b in strip.get_children():
 			if b is Button:
 				UiKit.set_selected(b, str(b.name) == "BoxQuarter_%d" % int(_pick.get("q", 0)))
-	_worm.queue_redraw()
+	if _worm != null:
+		_worm.queue_redraw()
 	_say()
 
 
@@ -342,7 +346,11 @@ func _fill_players() -> void:
 		col.name = "BoxPlayers_%d" % side
 		col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		# Its first heading needs no rule: the club's own line opens the column.
-		var head := UiKit.club_heading(_codes[side], null, UiKit.NAME, 24.0, _inks()[side])
+		var head := UiKit.club_heading(_codes[side], null, UiKit.NAME, 24.0, _inks()[side], false, false)
+		var club := UiKit.fit_line(PackedStringArray([GameDB.club_name(_codes[side]), GameDB.club_short(_codes[side])]),
+				UiKit.NAME, UiKit.club_name_colour(_inks()[side]), true)
+		club.name = "ClubName"
+		head.add_child(club)
 		col.add_child(head)
 		col.add_child(UiKit.subhead("Goalkickers"))
 		var kickers := rated.filter(func(r): return int(r["stats"].get("goals", 0.0)) > 0)
@@ -463,6 +471,8 @@ class Worm extends Control:
 	const QUARTER := 30.0
 	## The box score this worm belongs to.
 	var _box: BoxScore
+	## The height of the two lanes of marks together.
+	var _lanes := 2.0 * LANE_H
 	# Emulated touch/mouse deliver one tap twice in a frame; take it once.
 	## The process frame of the last tap taken.
 	var _tap_frame := -1
@@ -471,8 +481,10 @@ class Worm extends Control:
 	func setup(box: BoxScore) -> void:
 		_box = box
 		if box.compact:
-			CHART_H = 76.0
-		custom_minimum_size = Vector2(0, CHART_H + 2.0 * LANE_H + PAD * 2.0)
+			CHART_H = 68.0
+		# No lanes of marks where the match kept none.
+		_lanes = 0.0 if box._scores.is_empty() else 2.0 * LANE_H
+		custom_minimum_size = Vector2(0, CHART_H + _lanes + PAD * 2.0)
 		mouse_filter = Control.MOUSE_FILTER_STOP
 
 	## The minutes the chart covers: every period, or longer when a score came later.
@@ -493,7 +505,44 @@ class Worm extends Control:
 		for s in _box._scores:
 			run[int(s["side"])] += 6 if bool(s["goal"]) else 1
 			most = maxf(most, absf(float(run[0] - run[1])))
+		if _box._scores.is_empty():
+			for m in _breaks():
+				most = maxf(most, absf(float(m)))
 		return most * 1.15
+
+	## The home side's margin at the start and at each break: what the line runs through where the match
+	## kept no scoring shot.
+	func _breaks() -> Array:
+		var out := [0]
+		var qg: Array = _box._res.get("q_goals", [])
+		var qb: Array = _box._res.get("q_behinds", [])
+		for i in range(mini(_box._periods, mini(qg.size(), qb.size()))):
+			out.append(int(out[-1]) + (int(qg[i][0]) - int(qg[i][1])) * 6 + int(qb[i][0]) - int(qb[i][1]))
+		return out
+
+	## The line from one break's margin to the next, in the ink of whoever leads, the ground between it
+	## and level painted in the same ink, thinner.
+	func _from_breaks(col: Array) -> void:
+		var at := _breaks()
+		var mid := _y(0.0)
+		for i in range(1, at.size()):
+			var a := float(at[i - 1])
+			var b := float(at[i])
+			# Where the lead changes hands inside the quarter the line changes ink.
+			var cuts := [0.0, 1.0] if a * b >= 0.0 else [0.0, a / (a - b), 1.0]
+			for k in range(1, cuts.size()):
+				var p0 := Vector2(_x((i - 1 + float(cuts[k - 1])) * QUARTER), _y(lerpf(a, b, float(cuts[k - 1]))))
+				var p1 := Vector2(_x((i - 1 + float(cuts[k])) * QUARTER), _y(lerpf(a, b, float(cuts[k]))))
+				var lead := lerpf(a, b, (float(cuts[k - 1]) + float(cuts[k])) / 2.0)
+				var c: Color = UiKit.MUTED if is_zero_approx(lead) else (col[0] if lead > 0.0 else col[1])
+				if not is_zero_approx(lead):
+					var ground := PackedVector2Array([p0, p1])
+					for foot in [Vector2(p1.x, mid), Vector2(p0.x, mid)]:
+						if not foot.is_equal_approx(p1) and not foot.is_equal_approx(p0):
+							ground.append(foot)
+					if ground.size() > 2:
+						draw_colored_polygon(ground, Color(c, 0.3))
+				draw_line(p0, p1, c, 2.0, true)
 
 	## The y of a margin: the home lead up, the away lead down.
 	func _y(margin: float) -> float:
@@ -515,12 +564,16 @@ class Worm extends Control:
 		if q_pick > 0:
 			var x0 := _x(float(q_pick - 1) * QUARTER)
 			var x1 := _x(float(q_pick) * QUARTER)
-			draw_rect(Rect2(x0, top, x1 - x0, CHART_H + 2.0 * LANE_H), UiKit.PANEL_ALT)
+			draw_rect(Rect2(x0, top, x1 - x0, CHART_H + _lanes), UiKit.PANEL_ALT)
 		for i in range(1, periods):
 			var x := _x(float(i) * QUARTER)
-			draw_line(Vector2(x, top), Vector2(x, bottom + 2.0 * LANE_H), UiKit.LINE, 1.0)
+			draw_line(Vector2(x, top), Vector2(x, bottom + _lanes), UiKit.LINE, 1.0)
 		var mid := _y(0.0)
 		draw_line(Vector2(PAD, mid), Vector2(size.x - PAD, mid), UiKit.LINE, 1.0)
+		if _box._scores.is_empty():
+			_from_breaks(_box._inks())
+			_sides(top, bottom, _box._inks())
+			return
 		for side in [0, 1]:
 			draw_line(Vector2(PAD, _lane_y(side) + LANE_H / 2.0), Vector2(size.x - PAD, _lane_y(side) + LANE_H / 2.0),
 					Color(UiKit.LINE, 0.5), 1.0)
@@ -585,7 +638,7 @@ class Worm extends Control:
 			return
 		_tap_frame = Engine.get_process_frames()
 		# Near the lanes, the closest mark on that side (a fingertip wide).
-		if at.y >= PAD + CHART_H - 4.0:
+		if _lanes > 0.0 and at.y >= PAD + CHART_H - 4.0:
 			var side := 0 if at.y < PAD + CHART_H + LANE_H else 1
 			var best := -1
 			var best_d := 22.0

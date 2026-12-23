@@ -17,6 +17,16 @@ extends RefCounted
 ##                           w<n> the week we are in (w3), <plan> our fitness plan (peak, develop, ...), split (the
 ##                           forwards drill a plan of their own). For the papers: finish, pressure or breakout
 ##   prep:job/<run|drill|bond>   this week's job picked (no page needs to be open)
+##   prep:staff/<state>/...  our staff with any of: reasons (a mark behind everybody's loyalty), low (one near walking
+##                           out, one restless), loyal (one on our side), promise (one promised the next job, one let
+##                           down), up (two whose terms end; the season over first), vacant (the midfield job open),
+##                           vacant2 (the development job too), first (a made club before its first staff), hired (two
+##                           of those five jobs filled)
+##   prep:warned             the board on its last warning
+##   prep:board/<state>/...  the coach board with any of: over (the season done, so its window is open), jobs (our senior
+##                           assistant's and forwards jobs open), watch (three coaches watched)
+##   prep:turn/<pattern>     turns the coach board's pages until a button of that name is on show
+##   prep:hit/<pattern>      presses the first button of that name, on show or on another page
 ##   prep:measure            prints how wide the page's words are
 ##   prep:fits               prints how far each list on show goes past its window
 ##   prep:tree/<node>/<n>    prints the sizes of that node and of what is in it, n levels down
@@ -60,6 +70,27 @@ static func run(walk: SceneTree, state: String) -> void:
 			if walk.scene != null and walk.scene.has_method("_build"):
 				walk.scene._build()
 				await _wait(walk, 6)
+		"staff": await _staff(walk, p.slice(1))
+		"board": await _board(walk, p.slice(1))
+		"turn":
+			var next := walk.root.find_child("BoardNext", true, false) as Button
+			for i in 40:
+				var on := walk.root.find_children(p[1], "Button", true, false).filter(func(b): return b.is_visible_in_tree())
+				if not on.is_empty() or next == null or next.disabled:
+					print("TURN %s: %d on show after %d pages" % [p[1], on.size(), i])
+					break
+				next.pressed.emit()
+				await _wait(walk, 3)
+		"hit":
+			for b in walk.root.find_children(p[1], "Button", true, false):
+				if not (b as Button).disabled:
+					print("HIT ", b.name)
+					(b as Button).pressed.emit()
+					break
+			await _wait(walk, 6)
+		"warned":
+			walk.gs.board["confidence"] = 24
+			walk.gs.board["warned"] = true
 		"measure": _measure()
 		"fits": _fits(walk)
 		"tree":
@@ -363,3 +394,86 @@ static func _pre(walk: SceneTree, bits: Array) -> void:
 				rec["pid"] = gs._papers_breakout() if kind == "breakout" else ""
 	print("PRE %s: stop %s week %d actions %s next %s story %s" % [stop, gs.preseason_stop(), gs.preseason_week(), gs.preseason_actions(),
 			gs.preseason_next(), gs.week_events[0].get("tid", "") if not gs.week_events.is_empty() else ""])
+
+
+## The coach board in a state: see the list at the top.
+static func _board(walk: SceneTree, extras: Array) -> void:
+	var gs = walk.gs
+	for extra in extras:
+		match str(extra):
+			"over":
+				gs.season.round_index = maxi(gs.season.round_index, gs.season.fixture.size())
+				gs.ensure_finals()
+				gs.season.finals["done"] = true
+			"jobs":
+				for job in ["SA", "FWD"]:
+					gs.release_staff(str(gs.club_staff(gs.my_club)[job]["cid"]))
+			"watch":
+				for i in [3, 40, 90]:
+					gs.set_coach_watched(str(gs.coach_board("all")[i]["cid"]), true)
+	var ways := {"sign": 0, "approach": 0, "room": 0}
+	for c in gs.coach_board("all"):
+		var cid := str(c["cid"])
+		ways["sign"] += gs.coach_sign_jobs(cid).size()
+		ways["approach"] += gs.coach_approach_jobs(cid).size()
+		ways["room"] += 1 if gs.coach_room_job(cid) != "" else 0
+	print("BOARD ", extras, " of ", gs.coach_board("all").size(), " ways ", ways, " window ", gs.coach_window_open())
+	await _wait(walk, 2)
+
+
+## Our staff in a state: see the list at the top.
+static func _staff(walk: SceneTree, extras: Array) -> void:
+	var gs = walk.gs
+	var Council = load("res://scripts/sim/Council.gd")
+	var Opinion = load("res://scripts/sim/Opinion.gd")
+	var Market = load("res://scripts/sim/CoachMarket.gd")
+	for extra in extras:
+		match str(extra):
+			"first":
+				gs.reset()
+				gs.career_seed = 4402
+				for key in load("res://scripts/ui/FirstVisitIntro.gd").TEXT.keys():
+					gs.set_setting("seen_%s_intro" % key, true)
+				gs.create_club({"name": "Port Melbourne", "short": "Borough", "code": "PMB", "location": "port-melbourne",
+						"primary": "#1B3A8C", "secondary": "#C8102E", "accent": "#FFFFFF", "design": "hoops", "kit": "p/s/a"})
+				gs.start_season("PMB", walk.db.club_list("CAR").duplicate(true))
+				gs.tutorials = false
+				gs.week_events = []
+			"hired":
+				for job in ["SA", "MID"]:
+					gs.appoint_staff(job, str(gs.staff_shortlist(job)[1]["cid"]))
+			"reasons":
+				for m in Council.members(gs, gs.my_club):
+					Opinion.add(gs.relations, str(m["key"]), "advice_overruled", gs.season_year, "Round 1", gs.my_club)
+			"low", "loyal":
+				var at := 0
+				for m in Council.members(gs, gs.my_club):
+					var want: int = ([-34, -17] if str(extra) == "low" else [0, 0, 22])[at] if at < (2 if str(extra) == "low" else 3) else 0
+					at += 1
+					if want != 0:
+						Opinion.add_raw(gs.relations, str(m["key"]), "walk_" + str(at), float(want), 1.0, "",
+								"You overruled him in a final" if want < 0 else "You backed his advice", gs.season_year, "Round 1", gs.my_club)
+			"promise":
+				var staff: Dictionary = gs.club_staff(gs.my_club)
+				Market.make_promise(staff["MID"], gs.season_year)
+				staff["FWD"]["broken"] = {str(gs.my_club): 1}
+			"up":
+				# The season is over: assistants can be released, and the ones whose term is up re-signed.
+				gs.season.round_index = maxi(gs.season.round_index, gs.season.fixture.size())
+				gs.ensure_finals()
+				gs.season.finals["done"] = true
+				var n := 0
+				for job in ["MID", "DEV", "FWD"]:
+					if gs.club_staff(gs.my_club).has(job) and n < 2:
+						gs.club_staff(gs.my_club)[job]["contract_to"] = int(gs.season_year)
+						n += 1
+			"vacant", "vacant2":
+				for job in (["MID"] if str(extra) == "vacant" else ["MID", "DEV"]):
+					var c: Dictionary = gs.club_staff(gs.my_club).get(job, {})
+					if c.is_empty():
+						continue
+					var who: String = walk.db.player_display_name(c)
+					Market.release(gs.coaches, str(c["cid"]), gs.season_year)
+					gs.staff_vacancies.append({"job": job, "reason": "%s has walked out." % who})
+	print("STAFF ", extras, " open ", gs.staff_vacancies.map(func(v): return v["job"]), " can release ", gs.can_release_staff())
+	await _wait(walk, 2)

@@ -38,6 +38,8 @@ class Ground extends Control:
 	var _wide := false
 	## How far the goal posts stand from the middle.
 	var _out := 0.0
+	## The Back arrow at the top left (null without one).
+	var _arrow: Control
 
 	func setup(height: float, ink: Color, sign: String, line: String, back: Callable) -> Ground:
 		name = "DuskGround"
@@ -53,13 +55,13 @@ class Ground extends Control:
 			hoarding = _paint_hoarding(line)
 			add_child(hoarding)
 		if back.is_valid():
-			var arrow := UiKit.top_bar("", true, Control.new(), back)
+			_arrow = UiKit.top_bar("", true, Control.new(), back)
 			# The bar's own rule belongs under a title, and the board has that.
-			var rule := arrow.find_child("TopBarRule", true, false) as Control
+			var rule := _arrow.find_child("TopBarRule", true, false) as Control
 			if rule != null:
 				rule.hide()
-			arrow.position = Vector2(UiKit.Space.COLUMN + ScreenLayout.safe_insets().x, _inset + UiKit.Space.PAD)
-			add_child(arrow)
+			_arrow.position = Vector2(UiKit.Space.COLUMN + ScreenLayout.safe_insets().x, _inset + UiKit.Space.PAD)
+			add_child(_arrow)
 		resized.connect(_fit)
 		return self
 
@@ -97,6 +99,9 @@ class Ground extends Control:
 		_out = board.size.x / 2.0 + (24.0 if _wide else 14.0)
 		if hoarding != null:
 			_out = maxf(_out, hoarding.size.x / 2.0 + 14.0)
+		# Never across the Back arrow: a hoarding wider than that hangs on the posts.
+		if _arrow != null:
+			_out = minf(_out, size.x / 2.0 - _arrow.position.x - 45.0)
 		queue_redraw()
 
 	func _draw() -> void:

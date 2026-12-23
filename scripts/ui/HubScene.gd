@@ -1,8 +1,13 @@
 extends Control
 ## Season hub: your next match, the ladder snapshot, and the round controls.
 
+const Deal := preload("res://scripts/ui/DealParts.gd")
+const Parts := preload("res://scripts/ui/DraftParts.gd")
+
 ## The names that get club ink in text, built when first needed.
 var _name_index := {}
+## The clubs alone by name, built when first needed.
+var _club_index := {}
 ## True once the hub has shown this visit, so entrances do not play again.
 var _settled := false   # the hub has shown once this visit; no more entrances
 ## Where your club sat the last time the hub showed it (this run of the game
@@ -269,109 +274,302 @@ func _close_weekly_loop_intro() -> void:
 	_show_week_ask()
 
 
-## The off-season, wrapped up before Round 1 (ARD-M6-007): who came, who
-## went, any staff change, what the board expects. Then begin the season.
+## How wide the off-season wrap is: on a phone, and on a wide screen.
+const WRAP_W := [560.0, 1080.0]
+## The least a trade's card is wide before another stands beside it.
+const TRADE_W := 300.0
+
+
+## The off-season, wrapped up before Round 1 (ARD-M6-007): what the board expects, over two
+## pages. Our club: who came, who went, the free agents who chose a rival, our coaches. The
+## league: every trade and every new senior coach. Then begin the season.
 func _show_season_wrap() -> void:
 	var w: Dictionary = GameState.season_wrap
-	var box := UiKit.modal_box(self, 520.0, 0.0)
+	var wide := not _narrow()
+	var max_w: float = WRAP_W[1 if wide else 0]
+	var box := UiKit.modal_box(self, max_w, 0.0)
 	var overlay: Control = box["overlay"]
 	overlay.name = "SeasonWrap"
 	_wrap_overlay = overlay
 	var v: VBoxContainer = box["body"]
-	v.add_child(UiKit.sheet_title("Off-season complete"))
-	v.add_child(UiKit.lbl("Our %d list is set." % int(w.get("year", GameState.season_year)), UiKit.SECONDARY, UiKit.MUTED))
+	var top: BoxContainer = UiKit.hbox(UiKit.Space.GUTTER) if wide else UiKit.vbox(UiKit.Space.ROOM)
+	v.add_child(top)
+	var head := UiKit.vbox(0)
+	head.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top.add_child(head)
+	head.add_child(UiKit.sheet_title("Off-season complete"))
+	head.add_child(UiKit.lbl("Our %d list is set." % int(w.get("year", GameState.season_year)), UiKit.BODY, UiKit.TEXT))
+	if str(w.get("goal", "")) != "":
+		var target := UiKit.card(UiKit.club_ink(GameState.my_club, UiKit.PANEL_ALT), UiKit.Space.ROOM)
+		target.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		target.size_flags_stretch_ratio = 1.8
+		top.add_child(target)
+		var tv := UiKit.vbox(0)
+		target.add_child(tv)
+		tv.add_child(_large_fact("The board expects", str(w["goal"]), "WrapGoal"))
+		if str(w.get("reason", "")) != "":
+			tv.add_child(UiKit.lbl(str(w["reason"]), UiKit.SECONDARY, UiKit.TEXT))
+	# The words' width: the sheet's, less its own sides and a phone's scroll bar.
+	var room := minf(max_w, UiKit.view_width(self) - UiKit.Space.GUTTER) - UiKit.Space.BROAD - (0.0 if wide else SCROLL_LANE)
+	var ours := _wrap_ours(w, wide)
+	var league := _wrap_league(w, room)
+	if ours.get_child_count() > 0 and league.get_child_count() > 0:
+		league.visible = false
+		var tabs := UiKit.segmented("WrapTabs", [["ours", "Our club"], ["league", "The league"]], "ours", func(key: String) -> void:
+			ours.visible = key == "ours"
+			league.visible = key == "league"
+			(v.get_parent() as ScrollContainer).scroll_vertical = 0)
+		if not wide:
+			for b: Button in tabs.get_children():
+				b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		v.add_child(tabs)
+		UiKit.under_tabs(ours)
+		UiKit.under_tabs(league)
+	v.add_child(ours)
+	v.add_child(league)
+	# With a pre-season to come, the wrap leads into it; a career saved at the
+	# wrap before pre-seasons existed begins its season as it always did.
+	# Last season's page in the club almanac.
+	var page: Dictionary = GameState.almanac.back() if not GameState.almanac.is_empty() else {}
+	var first := Almanac.first_sentence(str(page.get(Almanac.STORY_KEY, "")))
+	var story: Label = null
+	if first != "":
+		story = UiKit.lbl(first, UiKit.SECONDARY, UiKit.TEXT)
+		story.name = "WrapAlmanacStory"
+	var alm := UiKit.btn("Club almanac", UiKit.NAME)
+	alm.name = "WrapAlmanac"
+	alm.pressed.connect(func(): Router.go("almanac"))
+	var go := UiKit.btn("Start the pre-season" if GameState.preseason_active() else "Start the season", UiKit.NAME, true)
+	go.name = "BeginSeason"
+	go.pressed.connect(_begin_from_wrap)
+	UiParts.foot(box["footer"], story, [alm, go], wide)
+
+
+## A fact said large under the words for it ("The board's goal" over "Make the finals"). The
+## large line is named `node_name`.
+func _large_fact(caption: String, words: String, node_name := "") -> Control:
+	var v := UiKit.vbox(0)
+	v.add_child(UiKit.lbl(caption, UiKit.SECONDARY, UiKit.HEAD, true))
+	var l := UiKit.lbl(_opened(words), UiKit.NAME, UiKit.TEXT, true)
+	if node_name != "":
+		l.name = node_name
+	v.add_child(l)
+	return v
+
+
+## `words` with a capital first letter, for a line that stands on its own.
+static func _opened(words: String) -> String:
+	return words.left(1).to_upper() + words.substr(1)
+
+
+## The wrap's page on our club: a list of who came, one of who went, and the free agents and
+## coaches under a third heading, side by side on a wide screen. Empty when nothing changed.
+func _wrap_ours(w: Dictionary, wide: bool) -> Container:
+	var page: BoxContainer = UiKit.hbox(UiKit.Space.SPREAD) if wide else UiKit.vbox(UiKit.SECTION)
+	page.name = "WrapOurs"
 	for part in [["In", "ins", "WrapIn"], ["Out", "outs", "WrapOut"]]:
 		var rows: Array = w.get(part[1], [])
-		if rows.is_empty():
-			continue
-		v.add_child(UiKit.spacer(UiKit.Space.TIGHT))
-		v.add_child(UiKit.subhead(str(part[0])))
-		for i in range(rows.size()):
-			var r: Dictionary = rows[i]
-			var l := UiKit.lbl("%s  ·  %s" % [str(r["name"]), str(r["how"])], UiKit.SECONDARY, UiKit.TEXT)
-			l.name = "%s_%d" % [part[2], i]
-			l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			v.add_child(l)
+		if not rows.is_empty():
+			page.add_child(_wrap_men(str(part[0]), rows, str(part[2])))
+	var rest := UiKit.vbox(UiKit.Space.CLOSE)
+	rest.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	# Free agents you were after who chose a rival, and why (P-18): the
+	# rival's name in its ink. This session's market only (not saved).
+	var lost: Array = GameState.fa_lost_lines()
+	if not lost.is_empty():
+		rest.add_child(UiKit.section("Free agency" if EraRules.on("free_agency") else "Delisted players"))
+		for i in range(lost.size()):
+			var club := str(lost[i]["club"])
+			var l := NameInk.label(str(lost[i]["text"]), {GameDB.club_name(club): club}, UiKit.BODY, UiKit.TEXT)
+			l.name = "WrapFreeAgent_%d" % i
+			rest.add_child(UiParts.point(l, UiKit.club_ink(club)))
+	var staff: Array = w.get("staff", [])
+	if not staff.is_empty():
+		rest.add_child(UiKit.section("Coaching"))
+		for line in staff:
+			rest.add_child(UiParts.point(UiKit.lbl(str(line), UiKit.BODY, UiKit.TEXT)))
+	if rest.get_child_count() > 0:
+		page.add_child(rest)
+	else:
+		rest.queue_free()
+	return page
+
+
+## The men who came or went (`title` "In" or "Out"): each one's name in the colours of the club
+## he is at now, a tap opening his profile, and how beside it. Rows are named `prefix` and
+## their place in `rows`.
+func _wrap_men(title: String, rows: Array, prefix: String) -> Control:
+	var v := UiKit.vbox(UiKit.Space.CLOSE)
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	v.add_child(UiKit.section_row(title, "%d player%s" % [rows.size(), "" if rows.size() == 1 else "s"]))
+	var ids := {}
+	var widest := 0.0
+	for r in rows:
+		ids[str(r.get("id", ""))] = ""
+		widest = maxf(widest, UiKit.mark_w(str(r["name"]), UiKit.BODY) + UiKit.Space.THIN)
+	if GameState.season != null:
+		for code in GameState.season.lists:
+			for p in GameState.season.lists[code]:
+				if ids.has(str(p.get("id", ""))):
+					ids[str(p["id"])] = str(code)
+	for i in range(rows.size()):
+		var r: Dictionary = rows[i]
+		var id := str(r.get("id", ""))
+		var name := str(r["name"])
+		var row := UiKit.hbox(UiKit.Space.PAD)
+		row.name = "%s_%d" % [prefix, i]
+		# He is known by his id, so a name two players share wears the right club (row 235).
+		var who := NameInk.label(name, {name: ids[id], "#" + name: id} if str(ids[id]) != "" else {}, UiKit.BODY, UiKit.TEXT, true)
+		who.custom_minimum_size.x = widest
+		who.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+		row.add_child(who)
+		var how := str(r["how"])
+		var said := NameInk.label(_opened(how), _club_names(), UiKit.BODY, UiKit.TEXT)
+		said.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(said)
+		v.add_child(row)
+	return v
+
+
+## Every club by its name, for a line that names clubs and no one else (NameInk).
+func _club_names() -> Dictionary:
+	if _club_index.is_empty():
+		for code in GameDB.clubs:
+			_club_index[GameDB.club_name(str(code))] = str(code)
+	return _club_index
+
+
+## The wrap's page on the league: every trade, ours first, and every club with a new senior
+## coach, as cards side by side where `room` allows. Empty when there were none.
+func _wrap_league(w: Dictionary, room: float) -> Container:
+	var page := UiKit.vbox(UiKit.GAP)
+	page.name = "WrapLeague"
+	var across := clampi(int((room + UiKit.GAP) / (TRADE_W * UiKit.text_scale + UiKit.GAP)), 1, 3)
 	var trades: Array = w.get("trades", [])
 	if not trades.is_empty():
-		v.add_child(UiKit.spacer(UiKit.Space.TIGHT))
-		v.add_child(UiKit.subhead("Trade period"))
+		page.add_child(UiKit.section("Trade period"))
+		page.add_child(UiKit.lbl("Each club, and what it got.", UiKit.BODY, UiKit.TEXT))
 		# Every club and every player in the club's colours, red clubs too
 		# (director 2026-11-12, row 176). The lists are read after the trade
 		# period, so a traded player wears the club he moved to. Each line's players
 		# are known by id ("trade_ids"), so a name two players share is still
 		# coloured (row 235); a wrap saved before the ids has the names alone.
 		var trade_ids: Array = w.get("trade_ids", [])
+		var cards := []
+		var said := []
+		for text in trades:
+			said.append(trade_sides(str(text)))
+		var club_w := _widest_club(said.reduce(func(all: Array, sides: Array): return all + sides.map(func(s): return s[0]), []))
 		for i in range(trades.size()):
 			var names := _league_names()
 			if i < trade_ids.size() and trade_ids[i] is Array and GameState.season != null:
 				names = NameInk.naming(names, trade_ids[i], GameState.season.lists)
-			var l := NameInk.label(str(trades[i]), names, UiKit.SECONDARY, UiKit.TEXT, false, true)
-			l.name = "WrapTrade_%d" % i
-			if l is Label:
-				(l as Label).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			v.add_child(l)
-	# Free agents you were after who chose a rival, and why (P-18): the
-	# rival's name in its ink. This session's market only (not saved).
-	var lost: Array = GameState.fa_lost_lines()
-	if not lost.is_empty():
-		v.add_child(UiKit.spacer(UiKit.Space.TIGHT))
-		v.add_child(UiKit.subhead("Free agency" if EraRules.on("free_agency") else "Delisted players"))
-		for i in range(lost.size()):
-			var club := str(lost[i]["club"])
-			var l := NameInk.label(str(lost[i]["text"]), {GameDB.club_name(club): club}, UiKit.SECONDARY, UiKit.TEXT)
-			l.name = "WrapFreeAgent_%d" % i
-			if l is Label:
-				(l as Label).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			v.add_child(l)
-	var staff: Array = w.get("staff", [])
-	if not staff.is_empty():
-		v.add_child(UiKit.spacer(UiKit.Space.TIGHT))
-		v.add_child(UiKit.subhead("Coaching"))
-		for line in staff:
-			var l := UiKit.lbl(str(line), UiKit.SECONDARY, UiKit.TEXT)
-			l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			v.add_child(l)
+			var ours: bool = (said[i] as Array).is_empty() or (said[i] as Array).any(func(s): return s[0] == GameState.my_club)
+			var card := _wrap_card("WrapTrade_%d" % i, str(trades[i]), ours)
+			var lines: VBoxContainer = card.get_child(0)
+			for s in said[i]:
+				lines.add_child(_club_line(str(s[0]), str(s[1]), names, club_w))
+			if (said[i] as Array).is_empty():
+				lines.add_child(NameInk.label(str(trades[i]), names, UiKit.BODY, UiKit.TEXT, false, true))
+			if ours:
+				cards.insert(cards.filter(func(c): return c.get_meta("ours")).size(), card)
+			else:
+				cards.append(card)
+		page.add_child(_card_grid(cards, across))
 	var league: Array = w.get("league_coaches", [])
 	if not league.is_empty():
-		v.add_child(UiKit.spacer(UiKit.Space.TIGHT))
-		v.add_child(UiKit.subhead("New senior coaches"))
+		page.add_child(UiKit.section("New senior coaches"))
+		var cards := []
+		var by_name := _club_names()
+		var club_w := _widest_club(league.map(func(l): return by_name.get(str(l).get_slice(": ", 0), "")))
 		for i in range(league.size()):
-			var l := UiKit.lbl(str(league[i]), UiKit.SECONDARY, UiKit.TEXT)
-			l.name = "WrapLeagueCoach_%d" % i
-			l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			v.add_child(l)
-	if str(w.get("goal", "")) != "":
-		v.add_child(UiKit.spacer(UiKit.Space.TIGHT))
-		v.add_child(UiKit.subhead("The board expects"))
-		var goal := UiKit.lbl(str(w["goal"]), UiKit.NAME, UiKit.TEXT, true)
-		goal.name = "WrapGoal"
-		goal.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		v.add_child(goal)
-		var why := UiKit.lbl(str(w.get("reason", "")), UiKit.SECONDARY, UiKit.MUTED)
-		why.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		v.add_child(why)
-	# With a pre-season to come, the wrap leads into it; a career saved at the
-	# wrap before pre-seasons existed begins its season as it always did.
-	# Last season's page in the club almanac.
-	var page: Dictionary = GameState.almanac.back() if not GameState.almanac.is_empty() else {}
-	var first := Almanac.first_sentence(str(page.get(Almanac.STORY_KEY, "")))
-	if first != "":
-		var lead := UiKit.lbl(first, UiKit.SECONDARY, UiKit.MUTED)
-		lead.name = "WrapAlmanacStory"
-		lead.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		(box["footer"] as VBoxContainer).add_child(lead)
-	var alm := UiKit.btn("Club almanac", UiKit.BODY)
-	alm.name = "WrapAlmanac"
-	alm.flat = true
-	alm.pressed.connect(func(): Router.go("almanac"))
-	(box["footer"] as VBoxContainer).add_child(alm)
-	var to_preseason: bool = GameState.preseason_active()
-	var go := UiKit.btn("Start the pre-season" if to_preseason else "Start the season", UiKit.BODY, true)
-	go.name = "BeginSeason"
-	go.custom_minimum_size.y = 48
-	go.pressed.connect(_begin_from_wrap)
-	(box["footer"] as VBoxContainer).add_child(go)
+			var text := str(league[i])
+			var club := str(by_name.get(text.get_slice(": ", 0), ""))
+			var card := _wrap_card("WrapLeagueCoach_%d" % i, text, club == GameState.my_club)
+			card.get_child(0).add_child(UiKit.lbl(text, UiKit.BODY, UiKit.TEXT) if club == ""
+					else _club_line(club, text.substr(text.find(": ") + 2), {}, club_w))
+			cards.append(card)
+		page.add_child(_card_grid(cards, across))
+	return page
+
+
+## Cards in rows of `across`, each row's cards as tall as its tallest.
+func _card_grid(cards: Array, across: int) -> GridContainer:
+	var grid := GridContainer.new()
+	grid.columns = mini(across, maxi(1, cards.size()))
+	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	grid.add_theme_constant_override("h_separation", UiKit.GAP)
+	grid.add_theme_constant_override("v_separation", UiKit.GAP)
+	for c in cards:
+		(c as Control).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		grid.add_child(c)
+	return grid
+
+
+## One item of the wrap's league page: a card with a column for its lines, on our colour's edge
+## when it is `ours`. `text` is what it says, for anything that reads the words.
+func _wrap_card(node_name: String, text: String, ours: bool) -> PanelContainer:
+	var card := UiKit.card(UiKit.club_ink(GameState.my_club, UiKit.PANEL_ALT) if ours else Color.TRANSPARENT, UiKit.GAP)
+	card.name = node_name
+	card.set_meta("plain", text)
+	card.set_meta("ours", ours)
+	card.add_child(UiKit.vbox(UiKit.Space.CLOSE))
+	return card
+
+
+## A club and what is said of it: its guernsey, its name in its colours in a column `club_w`
+## wide (a tap opens its page), then the words, each name in them in its club's colours. At
+## the largest text on a phone the words stand under the club, so no name breaks in two.
+func _club_line(code: String, words: String, names: Dictionary, club_w: float) -> Control:
+	var row := UiKit.hbox(UiKit.Space.CLOSE)
+	var crest := UiKit.club_marker(code, 22.0)
+	crest.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	row.add_child(crest)
+	var club := UiKit.line(GameDB.club_short(code), UiKit.BODY, ClubLink.colour(code), true)
+	club.name = "Club"
+	club.custom_minimum_size.x = club_w
+	club.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	row.add_child(ClubLink.tappable(club, code))
+	var got := NameInk.label(_opened(words), names, UiKit.BODY, UiKit.TEXT, false, true)
+	got.name = "Got"
+	got.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	if not UiParts.one_column():
+		row.add_child(got)
+		return row
+	var v := UiKit.vbox(0)
+	v.add_child(row)
+	v.add_child(got)
+	return v
+
+
+## How wide a column of these clubs' short names is.
+func _widest_club(codes: Array) -> float:
+	var widest := 0.0
+	for code in codes:
+		if str(code) != "":
+			widest = maxf(widest, UiKit.mark_w(GameDB.club_short(str(code)), UiKit.BODY))
+	return widest + UiKit.Space.CLOSE
+
+
+## A trade's sentence as its two sides, [[club, what it got], [club, what it got]]; [] for any
+## other line (an offer turned down). The two ways the game says one: "A get X from B for Y."
+## and "A trade pick 4 to B for Y."
+static func trade_sides(text: String) -> Array:
+	var said := text.trim_suffix(".")
+	for way in [[" get ", " from "], [" trade ", " to "]]:
+		for a in GameDB.clubs:
+			var opens := GameDB.club_name(str(a)) + str(way[0])
+			if not said.begins_with(opens):
+				continue
+			var rest := said.substr(opens.length())
+			for b in GameDB.clubs:
+				var turn := "%s%s for " % [way[1], GameDB.club_name(str(b))]
+				var cut := rest.find(turn)
+				if cut > 0:
+					var first := rest.left(cut)
+					var second := rest.substr(cut + turn.length())
+					return [[str(a), first], [str(b), second]] if way[0] == " get " else [[str(a), second], [str(b), first]]
+	return []
 
 
 ## Out of the off-season wrap into the pre-season (or the season): its button,
@@ -434,12 +632,16 @@ func _build() -> void:
 		# The jobs on offer and the record run past a phone's height: it scrolls.
 		var sp := UiKit.vbox(UiKit.SECTION)
 		_root.add_child(UiKit.scroll(sp))
+		sp.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		# What happened comes first. The league's night still runs without a club
+		# (spec 4.1): its button too.
 		# A finished career (retired, or no second chance left) has one job:
 		# the record. The club's standing, pick and board mean nothing now.
-		if not ClubMoves.career_over(GameState):
-			sp.add_child(_standing_card())
-		# The league's night still runs without a club (spec 4.1): its button too.
+		if ClubMoves.career_over(GameState):
+			sp.add_child(_with_night(_career_end()))
+			return
 		sp.add_child(_with_night(_sacked_card()))
+		sp.add_child(_standing_card())
 		return
 
 	# One page that scrolls: this week first, then your season, the news and
@@ -507,7 +709,7 @@ func _build() -> void:
 				third.add_child(_news_card())
 			right.add_child(third)
 	if _narrow():
-		_root.add_child(_bar_air(UiKit.BG, page_scroll))
+		_root.add_child(UiKit.spacer(UiKit.Space.ROOM))
 		# The decision stays in view whatever the week has to say above it: the
 		# poster leads, the facts follow and Play match never drops off the phone.
 		var actions := _week_actions(season)
@@ -520,7 +722,7 @@ func _build() -> void:
 		# On a wide screen the rest of the club stays pinned, but only under
 		# the ladder column, not stretched across the page (director: no
 		# full-width bars on PC).
-		_root.add_child(_bar_air(UiKit.BG, page_scroll))
+		_root.add_child(UiKit.spacer(UiKit.Space.ROOM))
 		var foot := UiKit.hbox(UiKit.Space.SPREAD)
 		foot.name = "HubFooterWide"
 		_root.add_child(foot)
@@ -959,101 +1161,198 @@ static func _sack_reason() -> String:
 	return "The board ran out of patience."
 
 
-## The card when you are sacked or retired: why, the clubs with a job open, your record and a way
-## to retire.
-func _sacked_card() -> Control:
-	var card := UiKit.panel(UiKit.PANEL, UiKit.Space.LOOSE)
-	card.name = "SackedCard"
-	var v := UiKit.vbox(UiKit.GAP)
-	card.add_child(v)
+## The page a career ends on, on a wide screen: the most room it takes, the room round its words
+## (a short window's is the first), and how much of it the stripes have against the words.
+const END_W := 1280.0
+const END_PAD := [24, 40]
+const END_STAGE := 0.62
+## The least height the stripes keep over the words on a phone.
+const END_LEAST := 168.0
+
+
+## The page a coaching career ends on (retired, or sacked with no second chance left): your club's
+## stripes and guernsey, what happened, the record and the two ways on. It fills the page: side by
+## side on a wide screen, the stripes over the words on a phone.
+func _career_end() -> Control:
+	var wide := not _narrow()
 	var retired := ClubMoves.retired(GameState)
-	var jobs := ClubMoves.offers(GameState)
-	v.add_child(UiKit.lbl("You have retired" if retired else "You have been sacked", UiKit.TITLE, UiKit.TEXT if retired else UiKit.BAD, true))
+	var board := UiKit.panel(UiKit.PANEL, 0, 0)
+	board.name = "SackedCard"
+	board.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	if wide:
+		board.custom_minimum_size.x = minf(END_W, _content_width() - SCROLL_LANE)
+		board.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	var halves := BoxContainer.new()
+	halves.vertical = not wide
+	halves.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	halves.add_theme_constant_override("separation", 0)
+	board.add_child(halves)
+	var stage := UiParts.ClubStage.new(GameState.my_club, wide)
+	stage.size_flags_stretch_ratio = END_STAGE if wide else 1.0
+	stage.custom_minimum_size.y = END_LEAST
+	halves.add_child(stage)
+	var room := MarginContainer.new()
+	room.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	room.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var pad: int = END_PAD[0 if UiKit.view_height(self) < 640.0 else 1] if wide else UiKit.Space.COLUMN
+	for side in ["left", "right", "top", "bottom"]:
+		room.add_theme_constant_override("margin_" + side, pad)
+	halves.add_child(room)
+	var v := UiKit.vbox(UiKit.Space.LOOSE)
+	room.add_child(v)
+	var head := UiKit.vbox(UiKit.Space.CLOSE)
+	v.add_child(head)
+	var fs := UiKit.HERO if wide else UiKit.RATING
+	var told := UiKit.lbl("You have retired" if retired else "You have been sacked", fs, UiKit.TEXT if retired else UiKit.BAD, true)
+	told.add_theme_font_override("font", UiKit.DISPLAY)
+	UiKit.shade(told, fs)
+	head.add_child(told)
 	var club := GameDB.club_name(GameState.my_club)
-	var why := "%s Your time at %s is over." % [_sack_reason(), club]
+	var why := "%s Your time at %s is over. You had used your second chance. That's the end of your coaching career." % [
+			_sack_reason(), club]
 	if retired:
 		why = "Sacked by %s, you chose to retire from coaching." % club
-	elif jobs.is_empty():
-		why += " You had used your second chance. That's the end of your coaching career."
-	v.add_child(UiKit.lbl(why, UiKit.BODY, UiKit.TEXT))
-	if not jobs.is_empty():
-		_job_offers(v, jobs)
-	else:
-		_record(v)
+	head.add_child(UiKit.lbl(why, UiKit.NAME if wide else UiKit.BODY, UiKit.TEXT))
+	_record(v, true)
+	var gap := Control.new()
+	gap.size_flags_vertical = Control.SIZE_EXPAND_FILL if wide else Control.SIZE_FILL
+	gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.add_child(gap)
+	v.add_child(_sacked_ways(true))
+	return board
+
+
+## The buttons under a sacking: the season's review and the main menu, which is the main move only
+## once there is no job to choose (`over`).
+func _sacked_ways(over: bool) -> BoxContainer:
+	var ways: BoxContainer = UiKit.vbox(UiKit.GAP) if UiParts.one_column() else UiKit.hbox(UiKit.GAP)
 	var review := _nav_button("Season review", func(): Router.go("season_review"))
 	review.name = "SackedSeasonReview"
-	v.add_child(review)
-	# While he is choosing, the jobs are the main move, not the way out.
-	var menu := _nav_button("Main menu", func(): Router.to_main_menu(), jobs.is_empty())
+	ways.add_child(review)
+	var menu := _nav_button("Main menu", func(): Router.to_main_menu(), over)
 	menu.name = "SackedMainMenu"
-	v.add_child(menu)
+	ways.add_child(menu)
+	return ways
+
+
+## The card when you are sacked with jobs to choose from: why, the clubs with a job open and the
+## ways on. While he is choosing, the jobs are the main move, not the way out.
+func _sacked_card() -> Control:
+	var wide := not _narrow()
+	var card := UiKit.panel(UiKit.PANEL)
+	card.name = "SackedCard"
+	var v := UiKit.vbox(UiKit.Space.LOOSE)
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	card.add_child(v)
+	var head := UiKit.vbox(UiKit.Space.SLIM)
+	v.add_child(head)
+	head.add_child(UiKit.lbl("You have been sacked", UiKit.TITLE, UiKit.BAD, true))
+	head.add_child(UiKit.lbl("%s Your time at %s is over." % [_sack_reason(), GameDB.club_name(GameState.my_club)],
+			UiKit.BODY, UiKit.TEXT))
+	_job_offers(v, ClubMoves.offers(GameState), wide)
+	var ways := _sacked_ways(false)
+	var retire := _nav_button("Retire from coaching", _confirm_retire)
+	retire.name = "RetireCoach"
+	if wide:
+		ways.add_child(retire)
+		ways.move_child(retire, 1)
+	else:
+		v.add_child(retire)
+	v.add_child(ways)
 	return card
 
 
-## The clubs with a job open after a sacking: facts only (where they
-## finished, the list, the board's goal, why the job is open), each with its
-## own button, in ladder order. Then what the next sacking would mean, and
-## the way out: retire, with the record read out first.
-func _job_offers(v: VBoxContainer, jobs: Array) -> void:
+## The clubs with a job open after a sacking: facts only (_job_facts), each with its own
+## button, in ladder order; side by side on a wide screen. Then what the next sacking would mean.
+func _job_offers(v: VBoxContainer, jobs: Array, wide: bool) -> void:
 	var head := UiKit.section("Clubs with a job open")
 	head.name = "JobOffersHead"
 	v.add_child(head)
+	var cards := []
 	for o in jobs:
 		var code := str(o["code"])
 		var offer := UiKit.card(UiKit.club_ink(code, UiKit.PANEL_ALT), UiKit.Space.PAD)
 		offer.name = "JobOffer_%s" % code
-		var row := UiKit.vbox(UiKit.Space.CLOSE)
-		offer.add_child(row)
-		v.add_child(offer)
-		var name_row := UiKit.hbox(UiKit.GAP)
-		name_row.add_child(UiKit.club_marker(code, 28.0))
-		var nm := UiKit.lbl(str(o["name"]), UiKit.NAME, UiKit.club_name_colour(UiKit.club_ink(code, UiKit.PANEL_ALT)), true)
-		# A wrapping label in a row takes no width of its own: it fills the row.
+		var col := UiKit.vbox(UiKit.Space.ROOM)
+		offer.add_child(col)
+		cards.append(offer)
+		var who := UiKit.hbox(UiKit.Space.ROOM)
+		who.add_child(UiKit.club_marker(code, 34.0))
+		var nm := UiKit.fit_line(PackedStringArray([str(o["name"]), GameDB.club_short(code)]), UiKit.HEADING,
+				UiKit.club_name_colour(UiKit.club_ink(code, UiKit.PANEL_ALT)), true)
 		nm.name = "JobOfferName_%s" % code
-		nm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		nm.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		name_row.add_child(nm)
-		row.add_child(name_row)
-		var from_line := _offer_line(_where_from(o), UiKit.TEXT)
-		from_line.name = "JobOfferFrom_%s" % code
-		row.add_child(from_line)
-		if str(o.get("list", "")) != "":
-			row.add_child(_offer_line("The list: " + str(o["list"]), UiKit.TEXT))
-		row.add_child(_offer_line("The board's goal: " + str(o["goal"]), UiKit.TEXT))
+		nm.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		who.add_child(nm)
+		col.add_child(who)
+		_job_facts(col, o, "The board's goal", "JobOfferFrom_%s" % code)
+		# The buttons of a row of cards stand on one line, whatever each club's facts run to.
+		var gap := Control.new()
+		gap.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		col.add_child(gap)
 		var take := _nav_button("Take the job", func():
 			_move_clubs(code, func(): return ClubMoves.take_job(GameState, code)))
 		take.name = "TakeJob_%s" % code
-		row.add_child(take)
+		col.add_child(take)
+	v.add_child(_card_grid(cards, 3 if wide else 1))
 	var left := ClubMoves.reprieves(GameState) - 1
 	var line := "Take a job and it is your last chance: sacked again and your coaching career is over. A premiership earns you another." \
 			if left <= 0 else "Take a job and you still have a second chance left after it."
-	var rl := UiKit.lbl(line, UiKit.BODY, UiKit.BAD)
+	var rl := UiKit.lbl(line, UiKit.BODY, UiKit.TEXT)
 	rl.name = "ReprieveLine"
-	rl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	v.add_child(rl)
-	var retire := _nav_button("Retire from coaching", _confirm_retire)
-	retire.name = "RetireCoach"
-	v.add_child(retire)
+	v.add_child(UiParts.point(rl, UiKit.BAD))
 
 
-## A wrapping line of an offer, in colour.
-func _offer_line(text: String, colour: Color) -> Label:
-	var l := UiKit.lbl(text, UiKit.BODY, colour)
-	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	return l
+## What there is to know of a job: why it is open (named `node_name`), where the club finished
+## and how its list rates now and in three years as figures, and its board's goal under `goal`.
+func _job_facts(v: VBoxContainer, o: Dictionary, goal: String, node_name := "") -> void:
+	var why := UiKit.lbl(str(o["why_open"]), UiKit.BODY, UiKit.TEXT)
+	if node_name != "":
+		why.name = node_name
+	v.add_child(why)
+	var figures := []
+	# A club yet to play has no ladder finish.
+	if int(o.get("joins", 0)) <= 0:
+		figures.append([GameState.ordinal(int(o["finish"])), "Ladder, of %d" % int(o["clubs"])])
+	var said := str(o.get("list", ""))
+	var rates := RegEx.create_from_string("^Team rating ([0-9.]+)\\. On this list, ([0-9.]+) in three years\\.$").search(said)
+	if rates != null:
+		figures.append([rates.get_string(1), "Team rating"])
+		figures.append([rates.get_string(2), "In three years"])
+	if not figures.is_empty():
+		v.add_child(UiParts.stat_strip(figures))
+	if said != "" and rates == null:
+		v.add_child(UiKit.lbl(said, UiKit.BODY, UiKit.TEXT))
+	v.add_child(_large_fact(goal, str(o["goal"])))
 
 
-## Your coaching record, read out.
-func _record(v: VBoxContainer) -> void:
-	var rec := UiKit.vbox(UiKit.Space.THIN)
+## Your coaching record: the seasons and games as figures, the flags and finals in words, then
+## each club with its years and how you left it (ClubMoves.record_lines). `large` on the page a
+## career ends on, where it is what there is to read.
+func _record(v: VBoxContainer, large := false) -> void:
+	var rec := UiKit.vbox(UiKit.Space.ROOM)
 	rec.name = "CoachRecord"
-	rec.add_child(UiKit.section("Your record"))
-	var lines := ClubMoves.record_lines(GameState)
-	for i in range(lines.size()):
-		var l := UiKit.lbl(lines[i], UiKit.BODY if i < 2 else UiKit.SECONDARY, UiKit.TEXT if i < 2 else UiKit.MUTED, i == 0)
-		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		rec.add_child(l)
 	v.add_child(rec)
+	rec.add_child(UiKit.section("Your record"))
+	var r := ClubMoves.record(GameState)
+	var lines := ClubMoves.record_lines(GameState)
+	var figures := [[r["seasons"], "Season" if int(r["seasons"]) == 1 else "Seasons"], [r["w"], "Won"], [r["l"], "Lost"]]
+	if int(r["d"]) > 0:
+		figures.append([r["d"], "Drawn"])
+	rec.add_child(UiParts.stat_strip(figures, UiKit.RATING if large else UiKit.NUMBER))
+	rec.add_child(UiKit.lbl(lines[1], UiKit.NAME if large else UiKit.BODY, UiKit.TEXT, true))
+	for i in range((r["clubs"] as Array).size()):
+		var club: Dictionary = r["clubs"][i]
+		var row := UiKit.hbox(UiKit.Space.ROOM)
+		row.add_child(UiKit.club_marker(str(club["code"]), 40.0 if large else 28.0))
+		var said := UiKit.vbox(0)
+		said.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		said.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		said.add_child(UiKit.lbl(str(club["name"]), UiKit.NAME if large else UiKit.BODY,
+				UiKit.club_name_colour(UiKit.club_ink(str(club["code"]))), true))
+		said.add_child(UiKit.lbl(lines[2 + i].trim_prefix("%s, " % club["name"]), UiKit.BODY if large else UiKit.SECONDARY, UiKit.TEXT))
+		row.add_child(said)
+		rec.add_child(row)
 
 
 ## Retiring ends the career for good: the record is read out before he says so.
@@ -1062,23 +1361,19 @@ func _confirm_retire() -> void:
 	var overlay: Control = box["overlay"]
 	overlay.name = "RetireSheet"
 	var body: VBoxContainer = box["body"]
-	var q := UiKit.lbl("Retire from coaching?", UiKit.H2, UiKit.TEXT, true)
-	body.add_child(q)
-	var warn := UiKit.lbl("Your coaching career ends here. You can still look back over it.", UiKit.SECONDARY, UiKit.MUTED)
-	warn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	body.add_child(warn)
+	body.add_child(UiKit.sheet_title("Retire from coaching?"))
+	body.add_child(UiKit.lbl("Your coaching career ends here. You can still look back over it.", UiKit.BODY, UiKit.TEXT))
 	_record(body)
-	var row := UiKit.hbox(UiKit.GAP)
-	var no := _nav_button("Not yet", func(): overlay.queue_free())
+	var no := UiKit.btn("Not yet", UiKit.NAME)
 	no.name = "RetireNotYet"
-	var yes := _nav_button("Retire", func():
+	no.pressed.connect(func(): overlay.queue_free())
+	var yes := UiKit.danger_btn("Retire", UiKit.NAME)
+	yes.name = "RetireConfirm"
+	yes.pressed.connect(func():
 		ClubMoves.retire_coach(GameState)
 		overlay.queue_free()
-		_build(), true)
-	yes.name = "RetireConfirm"
-	row.add_child(no)
-	row.add_child(yes)
-	(box["footer"] as VBoxContainer).add_child(row)
+		_build())
+	UiParts.foot(box["footer"], null, [no, yes], not _narrow())
 
 
 ## Every club's players by name, from the season's lists (they follow trades),
@@ -1120,6 +1415,23 @@ func _show_news() -> void:
 	box["footer"].add_child(ok)
 
 
+## A club by its guernsey, `side` tall, with what it won over its name ("Premiers", "Adelaide").
+func _season_honour(what: String, code: String, side: float, fs: int) -> Control:
+	var row := UiKit.hbox(UiKit.Space.PAD)
+	if not GameDB.clubs.has(code):
+		return row
+	var crest := UiKit.club_marker(code, side)
+	crest.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(crest)
+	var words := UiKit.vbox(0)
+	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	words.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	words.add_child(UiKit.line(what, UiKit.SECONDARY, UiKit.TEXT))
+	words.add_child(UiKit.ellipsis(GameDB.club_name(code), fs, UiKit.club_name_colour(UiKit.club_ink(code)), true))
+	row.add_child(words)
+	return row
+
+
 ## This week: who you play, the two or three things worth knowing about
 ## them, anything on your side that matters, and the way into the match.
 func _week_section(season: Season) -> Control:
@@ -1138,18 +1450,15 @@ func _week_section(season: Season) -> Control:
 	var asks_at := -1
 	if season.is_season_over():
 		nv.add_child(UiKit.lbl("Season complete", UiKit.H1, UiKit.TEXT, true))
-		nv.add_child(UiKit.ellipsis("Premiers: %s" % GameDB.club_name(GameState.premier()),
-				UiKit.BODY, UiKit.TEXT))
-		var ru: String = str(season.finals.get("runner_up", ""))
-		nv.add_child(UiKit.ellipsis("Runners-up: %s" % GameDB.club_name(ru),
-				UiKit.SECONDARY, UiKit.MUTED))
+		nv.add_child(_season_honour("Premiers", GameState.premier(), 60.0, UiKit.SECTION_HEAD))
+		nv.add_child(_season_honour("Runners-up", str(season.finals.get("runner_up", "")), 40.0, UiKit.NAME))
 		var medal: Array = GameState.season_awards.get("brownlow", [])
 		var medallist: Dictionary = GameState.season_awards.get("brownlow_winner", {})
 		if medallist.is_empty() and not medal.is_empty():
 			medallist = medal[0]
 		if not medallist.is_empty():
-			nv.add_child(UiKit.ellipsis("Brownlow: %s (%d votes)" % [
-					GameState.award_name(medallist), int(medallist["votes"])], UiKit.SMALL, UiKit.TEXT))
+			nv.add_child(NameInk.label("Brownlow: %s (%d votes)" % [GameState.award_name(medallist), int(medallist["votes"])],
+					_league_names(), UiKit.BODY, UiKit.TEXT))
 	elif _regular_bye(season):
 		nv.add_child(UiKit.lbl("Bye", UiKit.H1, UiKit.TEXT, true))
 		nv.add_child(UiKit.lbl(
@@ -1477,6 +1786,11 @@ func _open_skip_confirm(to := "season") -> void:
 	_skip_show(0)
 
 
+## How wide the skip's sheets are: a question on a phone, a question on a wide screen with its
+## answers side by side, and the last sheet, which asks.
+const SKIP_W := [460.0, 1040.0, 560.0]
+
+
 ## Shows the survey at a step, or the confirm sheet after the last question.
 func _skip_show(step: int) -> void:
 	_close_skip_confirm()
@@ -1484,72 +1798,91 @@ func _skip_show(step: int) -> void:
 	var qs := GameState.skip_questions(_skip_to)
 	var year := GameState.season_year
 	var home_away := _skip_to == "home_away"
-	var box := UiKit.modal_box(self, 460.0, 0.0)
+	var wide := not _narrow()
+	var asks := step >= qs.size()
+	var box := UiKit.modal_box(self, SKIP_W[2 if asks else (1 if wide else 0)], 0.0)
 	_skip_confirm = box["overlay"]
 	var v: VBoxContainer = box["body"]
-	var footer: VBoxContainer = box["footer"]
 	var back := UiKit.btn("Cancel" if step == 0 else "Back", UiKit.NAME)
 	back.name = "SkipSeasonCancel" if step == 0 else "SkipBack"
-	back.custom_minimum_size = Vector2(0, 48)
 	back.pressed.connect(_skip_back)
-	if step >= qs.size():
+	if asks:
 		_skip_confirm.name = "SkipSeasonConfirm"
-		v.add_child(UiKit.heading("Skip the rest of the home and away?" if home_away
-				else "Skip to the end of the %d season?" % year, UiKit.H1))
+		v.add_child(UiKit.sheet_title("Skip the rest of the home and away?" if home_away
+				else "Skip to the end of the %d season?" % year))
 		for line in skip_lines(GameState.season, year, _skip_answers, _skip_to):
-			var l := UiKit.lbl(str(line[1]), UiKit.BODY if bool(line[2]) else UiKit.SECONDARY, UiKit.TEXT, bool(line[2]))
+			if str(line[0]).begins_with("SkipAnswer_"):
+				v.add_child(_skip_call(str(line[0]), str(line[1])))
+				continue
+			var l := UiKit.lbl(str(line[1]), UiKit.BODY, UiKit.TEXT, bool(line[2]))
 			l.name = str(line[0])
-			l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			v.add_child(l)
 			if bool(line[2]):
-				v.add_child(UiKit.spacer(UiKit.Space.SLIM))
-				v.add_child(UiKit.lbl("Your calls", UiKit.SECONDARY, UiKit.MUTED, true))
+				v.add_child(UiKit.subhead("Your calls"))
 		var go := UiKit.btn("Skip the home and away" if home_away else "Skip the season", UiKit.NAME, true)
 		go.name = "SkipSeasonGo"
-		go.custom_minimum_size = Vector2(0, 48)
 		go.pressed.connect(_on_skip_season)
-		footer.add_child(_skip_pair(back, go))
+		UiParts.foot(box["footer"], null, [back, go], wide)
 		return
 	_skip_confirm.name = "SkipSeasonSurvey"
 	var q: Dictionary = qs[step]
 	var key := str(q["key"])
-	var count := UiKit.lbl("Before you skip · %d of %d" % [step + 1, qs.size()], UiKit.SECONDARY, UiKit.MUTED, true)
+	var at := UiKit.hbox(UiKit.Space.ROOM)
+	var count := UiKit.line("Before you skip · %d of %d" % [step + 1, qs.size()], UiKit.SECONDARY, UiKit.TEXT)
 	count.name = "SkipStepCount"
-	v.add_child(count)
-	var head := UiKit.heading(str(q["title"]), UiKit.H1)
+	at.add_child(count)
+	at.add_child(_step_bars(step, qs.size()))
+	v.add_child(at)
+	var head := UiKit.sheet_title(str(q["title"]))
 	head.name = "SkipQuestion"
 	v.add_child(head)
 	var lead := UiKit.lbl(str(q["lead"]), UiKit.BODY, UiKit.TEXT)
 	lead.name = "SkipLead"
-	lead.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v.add_child(lead)
-	v.add_child(UiKit.spacer(UiKit.Space.SLIM))
-	var opts := UiKit.vbox(UiKit.Space.CLOSE)
+	var options: Array = q["options"]
+	var opts := _card_grid([], 1)
+	opts.columns = clampi(options.size(), 1, 3) if wide else 1
 	opts.name = "SkipOptions_" + key
 	v.add_child(opts)
-	for o in q["options"]:
+	for o in options:
 		opts.add_child(_skip_option(key, o as Dictionary, opts))
 	var next := UiKit.btn("Next", UiKit.NAME, true)
 	next.name = "SkipNext"
-	next.custom_minimum_size = Vector2(0, 48)
 	next.pressed.connect(func(): _skip_show(_skip_step + 1))
-	footer.add_child(_skip_pair(back, next))
+	UiParts.foot(box["footer"], null, [back, next], wide)
 
 
-## Back and the way on, side by side (the way on at the right), so the game
-## plan's five answers fit a phone without a scroll.
-func _skip_pair(back: Button, on: Button) -> Control:
-	var row := UiKit.hbox(UiKit.GAP)
-	row.name = "SkipButtons"
-	for b in [back, on]:
-		(b as Control).size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		(b as Control).size_flags_stretch_ratio = 1.0
-		row.add_child(b)
+## One of your calls read back before the skip: what was asked, and your answer in bold,
+## beside it or, at the largest text on a phone, under it.
+func _skip_call(node_name: String, said: String) -> Control:
+	var under := UiParts.one_column()
+	var row: BoxContainer = UiKit.vbox(0) if under else UiKit.hbox(UiKit.Space.PAD)
+	row.name = node_name
+	row.set_meta("plain", said)
+	var cut := said.find(": ")
+	var asked := UiKit.lbl(said.left(cut), UiKit.BODY, UiKit.TEXT)
+	asked.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(asked)
+	var answer := said.substr(cut + 2)
+	row.add_child(UiKit.lbl(answer, UiKit.BODY, UiKit.TEXT, true) if under else UiKit.line(answer, UiKit.BODY, UiKit.TEXT, true))
+	return row
+
+
+## How far a run of questions has got: a short bar for each, lit up to the one asked now.
+func _step_bars(at: int, of: int) -> Control:
+	var row := UiKit.hbox(UiKit.Space.TIGHT)
+	row.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	for i in of:
+		var bar := ColorRect.new()
+		bar.color = UiKit.label_ink() if i <= at else UiKit.LINE
+		bar.custom_minimum_size = Vector2(26, 5)
+		bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		row.add_child(bar)
 	return row
 
 
 ## One answer: its name, then what it does for you and what it costs; a tap
-## chooses it (outlined) and moves nothing on.
+## chooses it (outlined and ticked) and moves nothing on.
 func _skip_option(q: String, o: Dictionary, group: Control) -> Control:
 	var key := str(o["key"])
 	var wrap := MarginContainer.new()
@@ -1563,9 +1896,9 @@ func _skip_option(q: String, o: Dictionary, group: Control) -> Control:
 	var pad := MarginContainer.new()
 	pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	for side in ["left", "right"]:
-		pad.add_theme_constant_override("margin_" + side, 12)
+		pad.add_theme_constant_override("margin_" + side, UiKit.Space.PAD)
 	for side in ["top", "bottom"]:
-		pad.add_theme_constant_override("margin_" + side, 8)
+		pad.add_theme_constant_override("margin_" + side, UiKit.GAP)
 	wrap.add_child(pad)
 	var col := UiKit.vbox(UiKit.Space.SLIM)
 	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -1577,10 +1910,8 @@ func _skip_option(q: String, o: Dictionary, group: Control) -> Control:
 		var row := UiKit.hbox(UiKit.Space.CLOSE)
 		row.name = "Option" + str(part[0])
 		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var tag := UiKit.lbl(str(part[2]), UiKit.SECONDARY, UiKit.MUTED, true)
+		var tag := UiKit.line(str(part[2]), UiKit.SECONDARY, UiKit.stake_ink(str(part[2])), true)
 		tag.custom_minimum_size.x = UiKit.mark_w("Consequence")
-		tag.autowrap_mode = TextServer.AUTOWRAP_OFF
-		tag.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 		tag.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 		var words := UiKit.lbl(str(o[part[1]]), UiKit.SECONDARY, UiKit.TEXT)
 		words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -1757,40 +2088,35 @@ func _tribunal_card() -> Control:
 	panel.name = "TribunalCard"
 	var v := panel.get_node("Words") as VBoxContainer
 	for row in GameState.pending_mro_challenges():
-		var p := GameState.list_player(str(row.get("id", "")))
+		var id := str(row.get("id", ""))
+		var p := GameState.list_player(id)
 		var name := str(row.get("name", "")) if p.is_empty() else GameDB.player_display_name(p)
-		var sanction := ""
+		var sanction := "MRO fine" if EraRules.on("match_review", GameState.season_year) else "Fine"
 		if str(row.get("outcome", "")) == "suspension":
-			var w := int(row.get("weeks", 0))
-			sanction = "%d-match suspension" % w
-		else:
-			sanction = "MRO fine" if EraRules.on("match_review", GameState.season_year) else "Fine"
-		var stage := str(row.get("stage", "tribunal"))
-		var hearing := "Appeals Board" if stage == "appeal" else "Tribunal"
-		var line := NameInk.label("%s — %s. %s case: %s." % [
-				name, sanction, hearing, str(row.get("case", "Difficult"))], _league_names(), UiKit.BODY, UiKit.TEXT, true)
-		line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			sanction = "%d-match suspension" % int(row.get("weeks", 0))
+		var appeal := str(row.get("stage", "tribunal")) == "appeal"
+		var who := UiKit.vbox(UiKit.Space.SLIM)
+		v.add_child(who)
+		var line := NameInk.label(name, _league_names(), UiKit.NAME, UiKit.TEXT, true)
 		line.name = "TribunalLine"
-		v.add_child(line)
-		var status := UiKit.lbl("Brownlow: ineligible unless the %s succeeds." % (
-				"appeal" if stage == "appeal" else "challenge"), UiKit.BODY, UiKit.TEXT)
-		v.add_child(status)
+		who.add_child(line)
+		who.add_child(UiParts.fact_line([["Penalty", sanction],
+				["Appeals Board case" if appeal else "Tribunal case", str(row.get("case", "Difficult"))],
+				["Brownlow", "Ineligible"]], UiKit.BODY))
 		var gate: Array = GameState.tribunal_gate(row)
-		var b := UiParts.answer_button("Appeal to Appeals Board" if stage == "appeal" else "Challenge at Tribunal")
+		var b := UiParts.answer_button("Appeal to Appeals Board" if appeal else "Challenge at Tribunal")
 		b.pressed.connect(func():
-			var verdict: Dictionary = GameState.appeal_mro(str(row.get("id", ""))) if stage == "appeal" \
-					else GameState.challenge_mro(str(row.get("id", "")))
+			var verdict: Dictionary = GameState.appeal_mro(id) if appeal else GameState.challenge_mro(id)
 			_build.call_deferred()
 			if bool(verdict.get("ok", false)):
 				_show_tribunal_verdict(verdict))
-		v.add_child(UiParts.answer_box(b, [_stake_row(str(gate[0]), "TribunalGain"),
-				_stake_row(str(gate[1]), "TribunalCost")]))
+		v.add_child(UiParts.answer_box(b, [Deal.stakes([[str(gate[0]), "TribunalGain"]], [[str(gate[1]), "TribunalCost"]])]))
 	return panel
 
 
 ## The hearing's verdict, over the hub the moment it is decided (director,
 ## 2026-11-10: "tribunal challenge results need a popup, too difficult to tell
-## currently"): won or lost, the penalty before and after, the odds we took
+## currently"): won or lost, the penalty before and now on a board, the odds we took
 ## it on at, and what it cost. Our club's colour and the player's name in it
 ## say whose player it is.
 func _show_tribunal_verdict(verdict: Dictionary) -> void:
@@ -1803,68 +2129,75 @@ func _show_tribunal_verdict(verdict: Dictionary) -> void:
 	_tribunal_overlay = box["overlay"]
 	_tribunal_overlay.name = "TribunalVerdict"
 	var v: VBoxContainer = box["body"]
-	var where := UiKit.lbl("Appeals Board" if appeal else "Tribunal", UiKit.SECONDARY, UiKit.MUTED, true)
+	var where := UiKit.line("Appeals Board" if appeal else "Tribunal", UiKit.BODY, UiKit.TEXT)
 	where.name = "VerdictHearing"
-	# Beside the club's name, which takes the row's width: a wrapping label
-	# there gets no width and stands one letter a line down the sheet.
-	where.autowrap_mode = TextServer.AUTOWRAP_OFF
-	v.add_child(UiKit.club_heading(str(verdict.get("club", GameState.my_club)), where, UiKit.SECONDARY, 18.0))
-	var head := UiKit.heading("%s %s" % ["Appeal" if appeal else "Challenge", "won" if won else "lost"], UiKit.TITLE)
+	v.add_child(UiKit.club_heading(str(verdict.get("club", GameState.my_club)), where, UiKit.NAME, 22.0))
+	var said := UiKit.vbox(0)
+	v.add_child(said)
+	var head := UiKit.lbl("%s %s" % ["Appeal" if appeal else "Challenge", "won" if won else "lost"], UiKit.RATING,
+			UiKit.GOOD if won else UiKit.BAD, true)
 	head.name = "VerdictHead"
-	head.add_theme_color_override("font_color", UiKit.GOOD if won else UiKit.BAD)
-	v.add_child(head)
+	said.add_child(head)
+	if won:
+		UiKit.land(head, 0.12)
 	var who := NameInk.label(str(verdict.get("name", "")), _league_names(), UiKit.NAME, UiKit.TEXT, true)
 	who.name = "VerdictPlayer"
-	v.add_child(who)
-	v.add_child(UiKit.spacer(UiKit.Space.TIGHT))
-	# The penalty, before and after, as the two figures the sheet is about.
+	said.add_child(who)
+	# The penalty, before and now, as the two figures the sheet is about.
 	var weeks := int(verdict.get("weeks_before", 0))
 	var before := "Fine" if fine else "%d match%s" % [weeks, "" if weeks == 1 else "es"]
+	var board := PanelContainer.new()
+	board.name = "VerdictPenalty"
+	board.add_theme_stylebox_override("panel", UiKit.style(UiKit.INK, UiKit.Space.ROOM, 4, UiKit.INK))
+	v.add_child(board)
 	var pen := UiKit.hbox(UiKit.Space.COLUMN)
-	pen.name = "VerdictPenalty"
+	board.add_child(pen)
 	for col in [["Before", before, UiKit.TEXT, "VerdictBefore"],
 			["Now", "Cleared" if won else before, UiKit.GOOD if won else UiKit.BAD, "VerdictAfter"]]:
+		if pen.get_child_count() > 0:
+			var turn := UiKit.figure("→", UiKit.SCORE, UiKit.MUTED)
+			turn.size_flags_vertical = Control.SIZE_SHRINK_END
+			pen.add_child(turn)
 		var c := UiKit.vbox(0)
-		c.add_child(UiKit.lbl(str(col[0]), UiKit.SECONDARY, UiKit.MUTED, true))
+		c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		c.add_child(UiKit.line(str(col[0]), UiKit.SECONDARY, UiKit.MUTED, true))
 		var f := UiKit.figure(str(col[1]), UiKit.SCORE, col[2])
 		f.name = str(col[3])
 		c.add_child(f)
 		pen.add_child(c)
-	v.add_child(pen)
-	v.add_child(UiKit.spacer(UiKit.Space.TIGHT))
-	var lines := []
+	var facts := []
 	if won:
-		lines.append(["VerdictBrownlow", "Brownlow: eligible again." if bool(verdict.get("brownlow_ok", false))
+		facts.append(["VerdictBrownlow", "Brownlow: eligible again." if bool(verdict.get("brownlow_ok", false))
 				else "Brownlow: still ineligible from an earlier sanction."])
 	else:
-		lines.append(["VerdictBrownlow", "Brownlow: ineligible this season."])
-	lines.append(["VerdictOdds", "We went in at %d%% to win." % roundi(float(verdict.get("odds", 0.0)) * 100.0)])
+		facts.append(["VerdictBrownlow", "Brownlow: ineligible this season."])
+	facts.append(["VerdictOdds", "We went in at %d%% to win." % roundi(float(verdict.get("odds", 0.0)) * 100.0)])
 	if not won:
 		var next := float(verdict.get("next_odds", -1.0))
 		if next >= 0.0:
-			lines.append(["VerdictNext", "We can still appeal: %d%% to win." % roundi(next * 100.0)])
+			facts.append(["VerdictNext", "We can still appeal: %d%% to win." % roundi(next * 100.0)])
 		elif appeal:
-			lines.append(["VerdictNext", "The Appeals Board is final."])
+			facts.append(["VerdictNext", "The Appeals Board is final."])
 		else:
-			lines.append(["VerdictNext", "A fine can't go to the Appeals Board."])
-	for item in lines:
-		var l := UiKit.lbl(str(item[1]), UiKit.BODY, UiKit.TEXT)
-		l.name = str(item[0])
-		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		v.add_child(l)
-	v.add_child(UiKit.spacer(UiKit.Space.TIGHT))
-	v.add_child(UiKit.lbl("What it cost", UiKit.SECONDARY, UiKit.MUTED, true))
-	for item in [["VerdictRisked", "Risked: %s." % str(verdict.get("risked", ""))],
-			["VerdictPaid", "Paid: %s." % str(verdict.get("paid", ""))]]:
-		var l := UiKit.lbl(str(item[1]), UiKit.BODY, UiKit.TEXT)
-		l.name = str(item[0])
-		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		v.add_child(l)
+			facts.append(["VerdictNext", "A fine can't go to the Appeals Board."])
+	_points(v, facts)
+	v.add_child(UiKit.subhead("What it cost"))
+	_points(v, [["VerdictRisked", "Risked: %s." % str(verdict.get("risked", ""))],
+			["VerdictPaid", "Paid: %s." % str(verdict.get("paid", ""))]])
 	var ok := UiKit.btn("Done", UiKit.NAME, true)
 	ok.name = "TribunalVerdictDone"
-	ok.custom_minimum_size = Vector2(0, 48)
 	ok.pressed.connect(_close_tribunal_verdict)
-	(box["footer"] as VBoxContainer).add_child(ok)
+	UiParts.foot(box["footer"], null, [ok], not _narrow())
+
+
+## A short list of facts, one point a line. `facts` is [[node name, words], ...].
+func _points(v: VBoxContainer, facts: Array) -> void:
+	var list := UiKit.vbox(UiKit.Space.TIGHT)
+	v.add_child(list)
+	for fact in facts:
+		var l := UiKit.lbl(str(fact[1]), UiKit.BODY, UiKit.TEXT)
+		l.name = str(fact[0])
+		list.add_child(UiParts.point(l))
 
 
 ## Closes the tribunal verdict.
@@ -1872,25 +2205,6 @@ func _close_tribunal_verdict() -> void:
 	if _tribunal_overlay != null and is_instance_valid(_tribunal_overlay):
 		_tribunal_overlay.queue_free()
 	_tribunal_overlay = null
-
-
-## "Gain:" or "Consequence:" in its own ink (stake_ink), then the line wrapping beside it.
-func _stake_row(line: String, node_name: String) -> Control:
-	var cut := line.find(": ")
-	var item := UiKit.hbox(UiKit.Space.CLOSE)
-	item.name = node_name
-	var mk := UiKit.lbl(line.substr(0, cut + 1), UiKit.SECONDARY, UiKit.stake_ink(line), true)
-	mk.name = "Mark"
-	mk.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	# One word on one line: a wrapping mark collapses to a letter a line.
-	mk.autowrap_mode = TextServer.AUTOWRAP_OFF
-	item.add_child(mk)
-	var l := UiKit.lbl(line.substr(cut + 2), UiKit.SECONDARY, UiKit.TEXT)
-	l.name = "Text"
-	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	item.add_child(l)
-	return item
 
 
 ## The last results as painted squares, oldest first, then the form they add up to in
@@ -1990,59 +2304,6 @@ func _sim_round_button() -> Button:
 	var sim := _nav_button("Sim the week", _on_sim_round_pressed)
 	sim.name = "SimRound"
 	return _with_bulk_skip(sim, GameState.season)
-
-
-## A little air above a pinned bar and a soft fade over the clip edge, so scrolled
-## content never reads as cut mid-button by the bar (phone and PC). Given the scroll
-## it sits under, the fade says only that there is more: it thins as the end comes
-## into view and is gone at the end, so it never hides the last real row (director,
-## 2026-11-07: "the bottom row is faded by the UI effect").
-func _bar_air(col: Color = UiKit.BG, sc: ScrollContainer = null) -> Control:
-	var air := Control.new()
-	air.custom_minimum_size = Vector2(0, 10)
-	air.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var fade := TextureRect.new()
-	fade.name = "BarFade"
-	var grad := Gradient.new()
-	grad.set_color(0, Color(col.r, col.g, col.b, 0.0))
-	grad.set_color(1, Color(col.r, col.g, col.b, 0.92))
-	var gt := GradientTexture2D.new()
-	gt.gradient = grad
-	gt.fill_from = Vector2(0, 0)
-	gt.fill_to = Vector2(0, 1)
-	gt.width = 4
-	gt.height = 28
-	fade.texture = gt
-	fade.stretch_mode = TextureRect.STRETCH_SCALE
-	fade.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	fade.anchor_left = 0.0
-	fade.anchor_right = 1.0
-	fade.anchor_top = 0.0
-	fade.anchor_bottom = 0.0
-	fade.offset_top = -28
-	fade.offset_bottom = 0
-	air.add_child(fade)
-	if sc != null:
-		_fade_follows(fade, sc)
-	return air
-
-
-## The fade's strength follows what is left below: full while more than its own
-## height is hidden, nothing at the scroll's end (or when nothing scrolls).
-func _fade_follows(fade: Control, sc: ScrollContainer) -> void:
-	var bar := sc.get_v_scroll_bar()
-	var follow := func() -> void:
-		if not is_instance_valid(fade) or not is_instance_valid(bar):
-			return
-		var left := bar.max_value - bar.page - bar.value
-		var span := maxf(1.0, fade.size.y if fade.size.y > 0.0 else 28.0)
-		fade.modulate.a = clampf(left / span, 0.0, 1.0)
-	bar.value_changed.connect(follow.unbind(1))
-	bar.changed.connect(follow)
-	sc.resized.connect(follow)
-	fade.resized.connect(follow)
-	follow.call()
 
 
 ## Everything else, one quiet row pinned under the page.
@@ -2204,19 +2465,16 @@ func _letter_card() -> Control:
 	if int(l.get("joins", 0)) > 0:
 		start = "You would take over at the %d National Draft and make their picks. This off-season's contracts and trades stay yours at %s." % [
 				int(l["year"]), mine]
-	var offer := _offer_line("%s, their president, offers you the senior job. %s" % [str(l["president"]), start], UiKit.TEXT)
+	var offer := UiKit.lbl("%s, their president, offers you the senior job. %s" % [str(l["president"]), start], UiKit.BODY, UiKit.TEXT)
 	offer.name = "RivalLetterStart"
 	v.add_child(offer)
-	v.add_child(_offer_line(_where_from(l), UiKit.TEXT))
-	if str(l.get("list", "")) != "":
-		v.add_child(_offer_line("Their list: " + str(l["list"]), UiKit.TEXT))
-	v.add_child(_offer_line("Their board's goal: " + str(l["goal"]), UiKit.TEXT))
+	_job_facts(v, l, "Their board's goal")
 	var risk_head := UiKit.subhead("The risk")
 	risk_head.name = "RivalLetterRisk"
 	v.add_child(risk_head)
 	for line in ClubMoves.letter_risk(GameState):
-		v.add_child(UiParts.point(_offer_line(line, UiKit.TEXT)))
-	var row := UiKit.hbox(UiKit.GAP)
+		v.add_child(UiParts.point(UiKit.lbl(line, UiKit.BODY, UiKit.TEXT), UiKit.BAD))
+	var row: BoxContainer = UiKit.vbox(UiKit.GAP) if UiParts.one_column() else UiKit.hbox(UiKit.GAP)
 	# His answer opens the off-season (12 s on the hub, bug bash 2026-11-25):
 	# the cover and its line go up first (director, batch F).
 	var stay := _nav_button("Stay put", func():
@@ -2250,14 +2508,6 @@ func _move_clubs(code: String, sign: Callable) -> void:
 ## The cover's line while the off-season opens.
 func _offseason_line() -> String:
 	return "Playing out the %d off-season..." % int(GameState.season_year)
-
-
-## Where an offering club stands: its ladder finish and why the job is open,
-## or, for a club yet to play, the year it joins and why (ClubMoves).
-func _where_from(o: Dictionary) -> String:
-	if int(o.get("joins", 0)) > 0:
-		return str(o["why_open"])
-	return "Finished %s of %d. %s" % [GameState.ordinal(int(o["finish"])), int(o["clubs"]), str(o["why_open"])]
 
 
 ## One answer to an approach: the button, then what it gives and costs and
@@ -2646,7 +2896,7 @@ func handle_back() -> bool:
 
 
 
-## The sit-down when a run you promised ends (Backing.talk): what he did with
+## The sit-down when a run you promised ends (Backing.talk): who he is, what he did with
 ## it and how he took it, reported. Nothing to decide; Done closes it.
 func _show_backing_talk() -> void:
 	if not GameState.backing_talk_pending():
@@ -2658,19 +2908,23 @@ func _show_backing_talk() -> void:
 	_talk_overlay = box["overlay"]
 	_talk_overlay.name = "BackingTalk"
 	var v: VBoxContainer = box["body"]
-	v.add_child(UiKit.heading(str(t.get("title", "")), UiKit.TITLE))
-	var i := 0
-	for line in t.get("lines", []):
-		var l := UiKit.lbl(str(line), UiKit.BODY, UiKit.TEXT)
+	v.add_child(UiKit.sheet_title(str(t.get("title", ""))))
+	var p := GameState.list_player(str(t.get("player_id", "")))
+	if not p.is_empty():
+		var him := UiParts.player_row(p, GameState.my_club, "%s · %d years old" % [Roles.label(p), int(p.get("age", 0))])
+		him.name = "BackingTalkPlayer"
+		him.pressed.connect(func(): PlayerSheet.open(self, p))
+		v.add_child(him)
+	var lines: Array = t.get("lines", [])
+	for i in range(lines.size()):
+		# What he did first and bold, when there is a line for it; then how he took it.
+		var l := UiKit.lbl(str(lines[i]), UiKit.BODY, UiKit.TEXT, i == 0 and lines.size() > 1)
 		l.name = "BackingTalkLine_%d" % i
-		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		v.add_child(l)
-		i += 1
 	var ok := UiKit.btn("Done", UiKit.NAME, true)
 	ok.name = "BackingTalkDone"
-	ok.custom_minimum_size = Vector2(0, 48)
 	ok.pressed.connect(_close_backing_talk)
-	(box["footer"] as VBoxContainer).add_child(ok)
+	UiParts.foot(box["footer"], null, [ok], not _narrow())
 
 
 ## Under-18 carnival week (row 54): three who starred, by position and
@@ -2682,71 +2936,43 @@ func _show_carnival() -> void:
 	_midseason_overlay = box["overlay"]
 	_midseason_overlay.name = "CarnivalWeek"
 	var v: VBoxContainer = box["body"]
-	v.add_child(UiKit.heading("Under-18 championships", UiKit.TITLE))
-	var intro := UiKit.lbl("Three from this year's draft class who starred at the carnival:", UiKit.BODY, UiKit.TEXT)
-	intro.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	v.add_child(intro)
-	var i := 0
-	for line in MidseasonDraft.carnival_lines(GameState):
-		var l := UiKit.lbl(str(line), UiKit.BODY, UiKit.TEXT, true)
-		l.name = "CarnivalLine_%d" % i
-		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		v.add_child(l)
-		i += 1
+	v.add_child(UiKit.sheet_title("Under-18 championships"))
+	v.add_child(UiKit.lbl("Three from this year's draft class who starred at the carnival:", UiKit.BODY, UiKit.TEXT))
+	var lines := MidseasonDraft.carnival_lines(GameState)
+	for i in range(lines.size()):
+		var said := str(lines[i])
+		var man := UiKit.card(Color.TRANSPARENT, UiKit.Space.ROOM)
+		man.name = "CarnivalLine_%d" % i
+		man.set_meta("plain", said)
+		var col := UiKit.vbox(0)
+		man.add_child(col)
+		var cut := said.find(": ")
+		col.add_child(UiKit.lbl(said.left(cut), UiKit.NAME, UiKit.TEXT, true))
+		var what := said.substr(cut + 2).trim_suffix(".").replace(", ", " · ")
+		col.add_child(UiKit.lbl(what.left(1).to_upper() + what.substr(1), UiKit.BODY, UiKit.TEXT))
+		v.add_child(man)
 	var ok := UiKit.btn("Done", UiKit.NAME, true)
 	ok.name = "CarnivalDone"
-	ok.custom_minimum_size = Vector2(0, 48)
 	ok.pressed.connect(_close_midseason.bind(true))
-	(box["footer"] as VBoxContainer).add_child(ok)
+	UiParts.foot(box["footer"], null, [ok], not _narrow())
 
 
-## Mid-season rookie draft, your turn: the best eight left, Pick or Pass.
-## Sim the week passes an unmade pick.
-const MIDSEASON_SHOWN := 8
-
-## The mid-season rookie draft: the best eight left, each with Pick, and Pass.
+## Mid-season rookie draft, your turn: the best eight left (DraftParts.men_left), each with
+## Pick, and Pass. Sim the week passes an unmade pick.
 func _show_midseason_pick() -> void:
 	if _midseason_overlay != null and is_instance_valid(_midseason_overlay):
 		return
-	var box := UiKit.modal_box(self, 560.0, 0.0)
+	var box := UiKit.modal_box(self, Parts.men_width(self), 0.0)
 	_midseason_overlay = box["overlay"]
 	_midseason_overlay.name = "MidseasonDraft"
 	var v: VBoxContainer = box["body"]
-	v.add_child(UiKit.heading("Mid-season rookie draft", UiKit.TITLE))
-	var note := UiKit.lbl("Our pick. Whoever we take signs a rookie deal to the end of next season.\nSim the week without picking and we pass.", UiKit.BODY, UiKit.TEXT)
-	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	v.add_child(note)
-	var shown := MidseasonDraft.pool(GameState).slice(0, MIDSEASON_SHOWN)
-	for p in shown:
-		var row := HBoxContainer.new()
-		row.add_theme_constant_override("separation", UiKit.Space.PAD)
-		var txt := UiKit.lbl("%s  %d\n%s, %d, %s" % [GameDB.player_display_name(p), int(Rating.ovr(p, 0)),
-				DraftNight.position_words(p), int(p.get("age", 0)), MidseasonDraft.from_word(GameState, p)], UiKit.SECONDARY, UiKit.TEXT)
-		txt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		txt.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		row.add_child(PlaysLikeLine.under(txt, p))
-		var pick := UiKit.btn("Pick", UiKit.NAME)
-		pick.name = "MidseasonPick_%s" % str(p["id"])
-		pick.custom_minimum_size = Vector2(88, 48)
-		# Your challenge bars him: said on the button and in a line under
-		# him, never only on hover (a phone has none).
-		var barred := Challenge.block_reason(GameState, p)
-		if barred != "":
-			pick.text = Challenge.short_tag(GameState, p)
-			pick.disabled = true
-		pick.pressed.connect(_midseason_choose.bind(str(p["id"])))
-		row.add_child(pick)
-		v.add_child(row)
-		if barred != "":
-			var why := UiKit.lbl(barred, UiKit.SMALL, UiKit.MUTED)
-			why.name = "ChallengeWhy_%s" % str(p["id"])
-			why.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			v.add_child(why)
+	Parts.men_head(v, "Mid-season rookie draft", "Our pick. Whoever we take signs a rookie deal to the end of next season.")
+	Parts.men_left(v, MidseasonDraft.pool(GameState), "Pick", "MidseasonPick_", _midseason_choose)
 	var pass_btn := UiKit.btn("Pass", UiKit.NAME, true)
 	pass_btn.name = "MidseasonPass"
-	pass_btn.custom_minimum_size = Vector2(0, 48)
 	pass_btn.pressed.connect(_midseason_choose.bind(""))
-	(box["footer"] as VBoxContainer).add_child(pass_btn)
+	UiParts.foot(box["footer"], UiKit.lbl("Sim the week without picking and we pass.", UiKit.BODY, UiKit.TEXT), [pass_btn],
+			ScreenLayout.roomy(UiKit.view_width(self), UiKit.view_height(self)))
 
 
 ## Makes the pick (or passes), saves and closes the sheet.
@@ -2871,18 +3097,8 @@ func _show_results(results: Array) -> void:
 		_build()
 		_show_week_ask())
 	foot.append(ok)
-	# The list scrolls under Continue: air and a soft edge so a row is never sliced by the button.
 	if not others.is_empty():
-		var air := _bar_air(UiKit.PANEL, (box["body"] as Control).get_parent() as ScrollContainer)
-		# The fade ends exactly on the scroll's clip edge (8 px above the footer) and is fully
-		# solid there, so a row is eased out, never sliced.
-		var edge: TextureRect = air.get_node("BarFade")
-		edge.offset_top = -48
-		edge.offset_bottom = -8
-		(edge.texture as GradientTexture2D).height = 48
-		(edge.texture as GradientTexture2D).gradient.set_color(1, UiKit.PANEL)
-		box["footer"].add_child(air)
-	UiParts.foot(box["footer"], null, foot, wide)
+		UiParts.foot(box["footer"], null, foot, wide)
 
 
 ## Your match in the round popup: how it went, both scores on a scoreboard, what turned

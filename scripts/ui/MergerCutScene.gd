@@ -18,9 +18,7 @@ var _going: Array = []
 var _notice := ""
 ## How many each list kind must lose (GameState.merger_cut_needs()).
 var _needs := {}
-# A PC (UI batch 5, the director's board A): the man on the card and the
-# list's page on a narrow window.
-## The player whose card shows on a wide screen.
+## The player whose card shows: the picked one on a wide screen; on a phone the one you opened, "" for none.
 var _sel := ""
 ## The list's page on a narrow wide-screen window.
 var _page := 0
@@ -31,10 +29,12 @@ var _left: Label
 var _bar: Lengths
 ## Each list kind's "8 to go".
 var _heads := {}
-## The cards (a phone) or rows (a PC) on the page, by player id.
+## The rows on the page, by player id.
 var _shown := {}
-## The column the picked man's card stands in on a PC (null on a phone).
+## The column the picked man's card stands in on a PC (null on a phone, where it opens under his row).
 var _side: VBoxContainer
+## The phone's list, which scrolls.
+var _scroll: ScrollContainer
 ## Why the confirm failed, and the confirm.
 var _say: Label
 var _go: Button
@@ -87,8 +87,8 @@ func _wide() -> bool:
 	return ScreenLayout.roomy(UiKit.view_width(self), UiKit.view_height(self))
 
 
-## Builds the page: how many must go, pinned at its top, then on a phone every player's card under
-## why, and on a wide screen the board; the confirm at its foot.
+## Builds the page: how many must go and why, every player on a row, the picked one's card, and the confirm
+## at its foot. A wide screen sets the card beside the list, a phone under his row.
 func _build() -> void:
 	if not is_inside_tree():
 		return
@@ -102,19 +102,7 @@ func _build() -> void:
 	if _wide():
 		_build_pc()
 	else:
-		_root.add_child(_tally())
-		var body := UiKit.vbox(UiKit.Space.CLOSE)
-		body.name = "MergerRows"
-		body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		body.add_child(_lead())
-		for kind in _needs:
-			body.add_child(_heading(kind))
-			for p in _rows(kind):
-				var card := _card(p)
-				_shown[str(p["id"])] = card
-				body.add_child(card)
-		_root.add_child(UiKit.scroll(body))
-		_root.add_child(_foot(false))
+		_build_phone()
 	_refresh()
 
 
@@ -162,37 +150,41 @@ func _tally() -> PanelContainer:
 ## The lead: why players must go (the merger, or the season's spots) and what happens to them.
 func _lead() -> Control:
 	var list := _list()
-	var text := ""
-	if GameState.list_cut_after_merger():
-		var from_fit := list.filter(func(q): return str(q.get("merged_from", "")) != "").size()
-		text = "%d of %s's players have joined our list. A club can list %d senior players in %d, and we have %d." % [
-				from_fit, GameDB.club_name(LegacyRollover.MERGED),
-				RookieList.senior_spots(), GameState.season_year, RookieList.senior_count(list)]
-		if _needs.has("A"):
-			text += " We have %d Category A rookies for %d spots." % [RookieList.cat_a_count(list), RookieList.cat_a_spots()]
-		text += " The ones we delist are free to sign with any club."
-	else:
-		# One fact a line (the list, the rookies, what happens to them).
-		var lines: PackedStringArray = []
-		if _needs.has(""):
-			lines.append("A club can list %d senior players in %d, and we have %d." % [
-					RookieList.senior_spots(), GameState.season_year, RookieList.senior_count(list)])
-		if _needs.has("A"):
-			lines.append("We have %d Category A rookies for %d spots." % [RookieList.cat_a_count(list), RookieList.cat_a_spots()])
-		lines.append("The ones we delist are free to sign with any club.")
-		text = "\n".join(lines)
-	var l := UiKit.lbl(text, UiKit.BODY, UiKit.TEXT)
+	var merged := GameState.list_cut_after_merger()
+	var facts: PackedStringArray = []
+	if merged or _needs.has(""):
+		facts.append("A club can list %d senior players in %d, and we have %d." % [
+				RookieList.senior_spots(), GameState.season_year, RookieList.senior_count(list)])
+	if _needs.has("A"):
+		facts.append("We have %d Category A rookies for %d spots." % [RookieList.cat_a_count(list), RookieList.cat_a_spots()])
+	facts.append("The ones we delist are free to sign with any club.")
+	# One fact a line where a line holds a fact.
+	var l := UiKit.lbl(("\n" if _wide() and not merged else " ").join(facts), UiKit.BODY, UiKit.TEXT)
 	l.name = "MergerLead"
-	if not GameState.list_cut_after_merger():
+	if not merged:
 		return l
 	# It opens with the guernsey that stands beside each of them in the list, so the mark is explained.
+	var joined := "%d of %s's players have joined our list." % [
+			list.filter(func(q): return str(q.get("merged_from", "")) != "").size(), GameDB.club_name(LegacyRollover.MERGED)]
 	var row := UiKit.hbox(UiKit.GAP)
 	var mark := UiKit.club_marker(LegacyRollover.MERGED, 22.0)
 	mark.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	row.add_child(mark)
 	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_child(l)
-	return row
+	if _wide():
+		l.text = joined + " " + l.text
+		row.add_child(l)
+		return row
+	# A phone's lines are short: the mark leads its own sentence, and the rest has the whole width.
+	var who := UiKit.lbl(joined, UiKit.BODY, UiKit.TEXT)
+	who.name = "MergerJoined"
+	who.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	who.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(who)
+	var v := UiKit.vbox(UiKit.Space.SLIM)
+	v.add_child(row)
+	v.add_child(l)
+	return v
 
 
 ## A list kind's heading, with the order of its players and, when both lists must be cut, how many of
@@ -255,23 +247,30 @@ func _held() -> Label:
 	return l
 
 
-## One player on a phone: who he is, his best three, what he is on, which side he came from, and
-## Delist or Keep.
-func _card(p: Dictionary) -> PanelContainer:
+## What can be done with him: his profile, and Delist (or Keep) unless he was talked round to play on.
+func _acts(p: Dictionary) -> HBoxContainer:
 	var id := str(p["id"])
-	var card := Deal.man_card(p, _side_of(p), [Ratings.role_tag(p), "%d years old" % int(p.get("age", 0))],
-			str(int(p.get("potential", Rating.ovr(p, 0)))))
-	card.name = "MergerRow_" + id
-	var v := card.get_node("Card")
-	var figures := [_pay(p)]
-	var from := _from(p)
-	if from != null:
-		figures.append(from)
-	var held := ListStings.release_held(p, GameState.season_year)
-	v.add_child(Deal.card_foot(figures, null if held else _act(id)))
-	if held:
-		v.add_child(_held())
-	return card
+	var acts := UiKit.hbox(UiKit.Space.PAD)
+	var prof := UiKit.text_action("Profile ›", UiKit.BODY)
+	prof.name = "CardProfile"
+	prof.pressed.connect(func(): NameLink.open(self, id))
+	acts.add_child(prof)
+	if not ListStings.release_held(p, GameState.season_year):
+		acts.add_child(_act(id))
+	return acts
+
+
+## What delisting him does, or why he can't be.
+func _outcome(p: Dictionary) -> Control:
+	return _held() if ListStings.release_held(p, GameState.season_year) else _stakes(p)
+
+
+## His rating or his potential at the end of his row on a phone, over its word.
+func _figure(value: int, words: String, ink: Color) -> VBoxContainer:
+	var fig := Deal.pay(str(value), words, ink)
+	fig.name = "Row" + words.capitalize()
+	fig.custom_minimum_size.x = UiKit.px(FIG_W)
+	return fig
 
 
 ## Marks him to go, or takes him back.
@@ -282,6 +281,49 @@ func _mark(id: String) -> void:
 	else:
 		_going.append(id)
 	_refresh()
+
+
+## Puts one player on the card, or on a phone opens his card under his row and closes the one that was
+## open; a second tap there closes his.
+func _show_man(id: String) -> void:
+	if _side != null:
+		_sel = id
+		UiKit.clear(_side)
+		var man := _man(_player(id))
+		_side.add_child(man)
+		_side.move_child(man, 0)
+		_refresh()
+		return
+	var row := _shown[id] as Control
+	var was := row.global_position.y
+	var open := _card()
+	if open != null:
+		UiKit.drop(open)
+	_sel = "" if _sel == id else id
+	if _sel != "":
+		row.get_parent().add_child(_under(_player(id)))
+	_refresh()
+	_hold(row, was)
+
+
+## The card that shows now, or null.
+func _card() -> Control:
+	if _side != null:
+		return _side.get_child(0) if _side.get_child_count() > 0 else null
+	var row = _shown.get(_sel)
+	return row.get_parent().get_node_or_null("MergerCard") if row != null else null
+
+
+## Keeps a tapped row where the thumb found it (at `was`) when a card above it closes, then brings the
+## whole of his own card on screen, clear of the soft edge at the list's foot.
+func _hold(row: Control, was: float) -> void:
+	for i in 2:
+		await get_tree().process_frame
+		if not is_inside_tree() or not is_instance_valid(row) or not is_instance_valid(_scroll):
+			return
+	var view := _scroll.get_global_rect()
+	var below := was + (row.get_parent() as Control).size.y + UiKit.SOFT_FOOT - view.end.y
+	_scroll.scroll_vertical += roundi(row.global_position.y - was + minf(maxf(below, 0.0), was - view.position.y))
 
 
 ## Says on the open page who is marked and how many are left to pick.
@@ -300,12 +342,10 @@ func _refresh() -> void:
 		says.text = says.choices[0]
 		says.notification(NOTIFICATION_RESIZED)
 	for id in _shown:
-		if _side == null:
-			_paint_card(_shown[id], id)
-		else:
-			_paint_row(_shown[id], id)
-	if _side != null and _side.get_child_count() > 0:
-		_paint_card(_side.get_child(0), _sel)
+		_paint_row(_shown[id], id)
+	var card := _card()
+	if card != null:
+		_paint_card(card, _sel)
 	var ready := not _needs.is_empty()
 	for kind in _needs:
 		if _picked(kind) != int(_needs[kind]):
@@ -316,31 +356,20 @@ func _refresh() -> void:
 	_say.visible = _notice != ""
 
 
-## His card as he stands now: once marked, his name struck through, Keep where Delist was, and on a
-## phone what delisting him gains and costs under him (a PC's card shows it from the start).
+## His card as he stands now: once marked, Keep where Delist was, and on a PC his name struck through.
 func _paint_card(card: Control, id: String) -> void:
-	var p := _player(id)
 	var marked := _going.has(id)
-	if _side == null:
-		_strike(card.find_child("PlayerName_" + id, true, false) as Label, marked, UiKit.TEXT)
-	else:
-		_strike(card.find_child("CardName", true, false) as Label, marked, card.get_meta("name_ink"))
+	var who := card.find_child("CardName", true, false) as Label
+	if who != null:
+		_strike(who, marked, card.get_meta("name_ink"))
 	var act := (card.find_child("Keep", true, false) if card.find_child("Keep", true, false) != null
 			else card.find_child("Delist", true, false)) as Button
 	if act == null:
 		return
 	act.name = "Keep" if marked else "Delist"
 	act.text = "Keep" if marked else "Delist"
-	var kind := str(p.get("rookie_list", ""))
+	var kind := str(_player(id).get("rookie_list", ""))
 	act.disabled = not marked and _picked(kind) >= int(_needs.get(kind, 0))
-	if _side != null:
-		return
-	var says := card.find_child("DelistStakes", true, false)
-	if marked and says == null:
-		card.get_node("Card").add_child(_stakes(p))
-	elif not marked and says != null:
-		says.get_parent().remove_child(says)
-		says.queue_free()
 
 
 ## A name crossed off the list: red with a line through it, so the mark is not colour alone.
@@ -352,6 +381,81 @@ func _strike(who: Label, marked: bool, ink: Color) -> void:
 	elif not marked and line != null:
 		who.remove_child(line)
 		line.queue_free()
+
+
+# -- A phone: every player on a row of his own under why, thumb-high and no higher, so a dozen of
+# them show at once. A tap opens his card under his row, one at a time.
+
+## A row's height on a phone.
+const ROW_PHONE := 46.0
+
+
+## The phone's page: how many must go pinned over the list, the list under why, the confirm at its foot.
+func _build_phone() -> void:
+	_root.add_child(_tally())
+	var body := UiKit.vbox(UiKit.Space.CLOSE)
+	body.name = "MergerRows"
+	body.add_child(_lead())
+	for kind in _needs:
+		body.add_child(_heading(kind))
+		var men := UiKit.vbox(UiKit.Space.THIN)
+		body.add_child(men)
+		for p in _rows(kind):
+			var id := str(p["id"])
+			var man := UiKit.vbox(0)
+			man.name = "MergerMan_" + id
+			man.add_child(_line(p))
+			_shown[id] = man.get_child(0)
+			if id == _sel:
+				man.add_child(_under(p))
+			men.add_child(man)
+	_scroll = UiKit.scroll(body)
+	_root.add_child(_scroll)
+	_root.add_child(_foot(false))
+
+
+## One player on a phone, as every list shows one: his number, his name over his role and his age, the
+## guernsey of the club he came across from, his rating and his potential.
+func _line(p: Dictionary) -> UiParts.RowButton:
+	var id := str(p["id"])
+	var b := UiParts.player_row(p, _side_of(p), "%s · %d years old" % [Ratings.role_tag(p), int(p.get("age", 0))])
+	b.name = "MergerRow_" + id
+	b.find_child("PlayerName", true, false).name = "PlayerName_" + id
+	b.least = ROW_PHONE
+	b.pressed.connect(_show_man.bind(id))
+	if _side_of(p) != GameState.my_club:
+		var from := UiKit.club_marker(_side_of(p), 22.0)
+		from.name = "FromMark"
+		from.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		b.row.add_child(from)
+	b.row.add_child(_figure(int(Rating.ovr(p, 0)), "OVR", UiKit.TEXT))
+	b.row.add_child(_figure(int(p.get("potential", Rating.ovr(p, 0))), "POT", UiKit.MUTED))
+	b.row.add_child(Fold.new())
+	return b
+
+
+## A player's card on a phone, joined to his row above it, which has his name and his figures: the side he
+## came from, his best three, what he is on and Delist (or Keep), then what that gains and costs.
+func _under(p: Dictionary) -> PanelContainer:
+	var box := PanelContainer.new()
+	box.name = "MergerCard"
+	box.set_meta("id", str(p["id"]))
+	box.mouse_filter = Control.MOUSE_FILTER_PASS
+	var face := UiKit.card_box(UiKit.club_ink(_side_of(p), UiKit.SURFACE), UiKit.Space.CLOSE)
+	face.content_margin_top = UiKit.Space.ROOM
+	face.content_margin_bottom = UiKit.Space.PAD
+	face.corner_radius_top_left = 0
+	face.corner_radius_top_right = 0
+	box.add_theme_stylebox_override("panel", face)
+	var v := UiKit.vbox(UiKit.GAP)
+	box.add_child(v)
+	var from := _from(p)
+	if from != null:
+		v.add_child(from)
+	v.add_child(PlayerSheet.top_three(p, UiKit.SECONDARY, true))
+	v.add_child(Deal.card_foot([_pay(p)], _acts(p)))
+	v.add_child(_outcome(p))
+	return box
 
 
 # -- A PC (UI batch 5, the director's board A): the list in one-line rows, three
@@ -547,33 +651,27 @@ func _row(p: Dictionary, h: float) -> UiParts.RowButton:
 	return b
 
 
-## Puts one player on the card.
-func _show_man(id: String) -> void:
-	_sel = id
-	UiKit.clear(_side)
-	var man := _man(_player(id))
-	_side.add_child(man)
-	_side.move_child(man, 0)
-	_refresh()
-
-
-## A row as it stands now: lit while his card shows, his name struck through once he is marked.
+## A row as it stands now: lit while his card shows, his name struck through once he is marked. A phone's row
+## has a face of its own, so it looks like something to tap, with his side's colour down its edge.
 func _paint_row(b: UiParts.RowButton, id: String) -> void:
 	var on := id == _sel
-	b.dress(UiKit.club_ink(_side_of(_player(id)), UiKit.SURFACE) if on else Color.TRANSPARENT,
-			UiKit.SURFACE if on else Color.TRANSPARENT, UiKit.Space.CLOSE)
+	var ground := UiKit.SURFACE if on else (Color.TRANSPARENT if _side != null else UiKit.PANEL_ALT)
+	b.dress(UiKit.club_ink(_side_of(_player(id)), ground) if ground.a > 0.0 else Color.TRANSPARENT, ground, UiKit.Space.CLOSE)
 	b.inset(UiKit.Space.ROOM, UiKit.Space.CLOSE, 0)
 	_strike(b.find_child("PlayerName_" + id, true, false) as Label, _going.has(id), UiKit.TEXT)
+	var fold := b.row.get_node_or_null("Fold") as Fold
+	if fold != null:
+		fold.open = on
 
 
 ## The picked man's card: who he is and how good, his best three, what he is on and Delist (or Keep), then
 ## what that gains and costs.
 func _man(p: Dictionary) -> VBoxContainer:
-	var id := str(p["id"])
 	var side := _side_of(p)
 	var ground := UiKit.tinted("card", UiKit.club_wash(side))
 	var v := UiKit.vbox(UiKit.Space.ROOM)
 	v.name = "MergerCard"
+	v.set_meta("id", str(p["id"]))
 	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var lines := [UiKit.lbl("%d years old" % int(p.get("age", 0)), UiKit.BODY, UiKit.TEXT)]
 	var from := _from(p, ground)
@@ -584,14 +682,6 @@ func _man(p: Dictionary) -> VBoxContainer:
 	who.name = "CardName"
 	v.set_meta("name_ink", who.get_theme_color("font_color"))
 	v.add_child(head)
-	var prof := UiKit.text_action("Profile ›", UiKit.BODY)
-	prof.name = "CardProfile"
-	prof.pressed.connect(func(): NameLink.open(self, id))
-	var acts := UiKit.hbox(UiKit.Space.PAD)
-	acts.add_child(prof)
-	var held := ListStings.release_held(p, GameState.season_year)
-	if not held:
-		acts.add_child(_act(id))
 	if _narrow():
 		v.add_child(PlayerSheet.top_three(p, UiKit.SECONDARY, true))
 	else:
@@ -601,8 +691,8 @@ func _man(p: Dictionary) -> VBoxContainer:
 		for t in PlayerProfile.top_attributes(p):
 			best.add_child(UiParts.bar_row(str(t["label"]), str(t["value"]), float(t["value"]) / 100.0, UiKit.TEXT, 132.0, UiKit.SECONDARY))
 	v.add_child(UiKit.rule())
-	v.add_child(Deal.card_foot([_pay(p)], acts))
-	v.add_child(_held() if held else _stakes(p))
+	v.add_child(Deal.card_foot([_pay(p)], _acts(p)))
+	v.add_child(_outcome(p))
 	return v
 
 
@@ -659,6 +749,27 @@ class Lengths extends Control:
 		var long := (size.x - CUT * float(of - 1)) / float(of)
 		for k in of:
 			draw_rect(Rect2(float(k) * (long + CUT), 0, long, size.y), UiKit.label_ink() if k < done else UiKit.INK)
+
+
+## The mark at the end of a row that opens in place: a chevron pointing down, and up once it is open.
+class Fold extends Control:
+	## Whether what is under the row shows.
+	var open := false:
+		set(v):
+			open = v
+			queue_redraw()
+
+	func _init() -> void:
+		name = "Fold"
+		custom_minimum_size = Vector2.ONE * 14.0
+		size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func _draw() -> void:
+		var mid := size / 2.0
+		var tip := -3.0 if open else 3.0
+		draw_polyline(PackedVector2Array([mid + Vector2(-5.5, -tip), mid + Vector2(0, tip), mid + Vector2(5.5, -tip)]),
+				UiKit.TEXT if open else UiKit.MUTED, 2.5, true)
 
 
 ## The line through a name, along every line the name takes.

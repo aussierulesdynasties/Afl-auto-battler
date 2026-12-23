@@ -898,15 +898,15 @@ func _from_hub(sz: Vector2i) -> void:
 	var gain: Control = Hub.tribunal_gain(self, scene, true)
 	var cost: Control = Hub.tribunal_cost(self, scene, true)
 	_check(gain != null and cost != null and gain.is_visible_in_tree() and cost.is_visible_in_tree()
-			and (Hub.text(self, gain, true) as Label).text.begins_with("22% chance he's cleared")
-			and (Hub.text(self, cost, true) as Label).text.contains("(78%)"),
+			and Hub.stake_words(self, gain) == "He's cleared: no suspension, 22% chance"
+			and Hub.stake_words(self, cost).contains("78%"),
 			"%s: the case shows what winning gives and losing costs, with its odds" % tag)
 	var marks_whole := gain != null and cost != null
 	for row in [gain, cost]:
 		if row != null:
-			var mk := Hub.mark(self, row, true) as Label
+			var mk := Hub.mark(self, row.get_parent(), true) as Label
 			marks_whole = marks_whole and mk != null and mk.get_line_count() == 1
-	_check(marks_whole, "%s: Gain: and Consequence: each read on one line beside their words" % tag)
+	_check(marks_whole, "%s: Gain and Consequence each read on one line over their words" % tag)
 	if line != null:
 		var opened: bool = await _scan_until(line, func() -> bool: return _open_node("PlayerProfile") != null)
 		var prof := _open_node("PlayerProfile")

@@ -1,11 +1,12 @@
 extends SceneTree
-## The Settings sheet from the hub, scrolled to the Vignettes row (ROADMAP §1.11),
-## for the director's look. Needs a real renderer; capture.yml runs it:
+## The Settings sheet from the hub, at its Help page, for the director's look. Needs a real renderer; capture.yml runs it:
 ##   gh workflow run capture.yml --ref <branch> -f tool=capture_report_problem \
 ##       -f args="--size 390x844"
-## Writes <out>.png (the sheet as it opens) and <out>_vignettes.png (scrolled
-## so the Vignettes row is in view, set to Off).
+## Writes <out>_row.png (Report a problem and its note), <out>_copied.png (once
+## tapped) and <out>.txt (what it copied).
 ##   --size WxH   window size (default 390x844)
+
+const Sheets := preload("res://tests/screens/sheets.gd")
 
 var _w := 390
 var _h := 844
@@ -44,6 +45,7 @@ func _run() -> void:
 	var sheet: Control = load("res://scripts/ui/OptionsSheet.gd").open(hub, true)
 	await _frames(10)
 	var b: Button = sheet.find_child("ReportProblem", true, false)
+	await Sheets.turn_to(self, b)
 	var p := b.get_parent()
 	while p != null and not (p is ScrollContainer):
 		p = p.get_parent()
