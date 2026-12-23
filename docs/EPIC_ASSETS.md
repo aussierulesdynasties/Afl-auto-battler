@@ -22,7 +22,8 @@ private repo (`gabebartolo-spec/ard-asset-pipeline`, branch `epic-assets`, same 
 | `assets/oval3d/mark_turn_clips.glb`, `assets/oval3d/mark_turn_clips.moves.json` | the mark, turn and handball in one take, read off broadcast footage onto the MetaHuman skeleton, and his path on the ground through it, private like the body (2026-12-22) |
 | `assets/oval3d/ruck_clips.res`, `assets/oval3d/ruck_clips.moves.json` | the ruck contest: the winning jump (a take on the MetaHuman body) and the losing swat (Mixamo), baked with their ground paths: private like the clips they come from (2026-12-05) |
 
-Their `.import` files stay here (Godot's import settings only). Measurements we took from the body
+Their `.import` files stay here (Godot's import settings only). For a clip file they must say `optimizer/enabled` false and
+`animation/fps` the file's own rate: left alone, Godot drops keys as it imports and a boot was up to 2.5 cm off (`loop_clips` checks the loops). Measurements we took from the body
 (`player_mh_builds.json` joint offsets, `heads/socket.json` neck ring) are numbers, not Epic's art, and
 stay public. The Tripo heads, the retired placeholder body and crew, hair, guernsey art and turf are not Epic's
 (`tools/epic_guard_allow.txt` says where each came from).

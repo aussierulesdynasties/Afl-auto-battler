@@ -5,6 +5,7 @@ extends SceneTree
 ## across in one picture. Our conversion once pinned the swinging boot of a walk and held each loop's first pose, and a
 ## man backing off had a boot jump 0.6 m once a stride, while the bought clips were clean (23 Dec 2026,
 ## tools/oval3d/gaits/footlock.py).
+## And each has every key its file has: Godot leaves some out as it imports a clip unless the file's .import says not to.
 ## Seeded by design: the clips are read off the files and nothing random runs.
 
 const Ran := preload("res://tests/functions_ran.gd")
@@ -32,7 +33,8 @@ var _checks := 0
 var _failures: Array[String] = []
 ## Each loop: {length, gap: m its end is off its start, steps: the boots' moves (BONES after the hips) picture by picture, once round
 ## and on over the join, pace: m/s its low boots go back at, slips: [left, right] the furthest a planted boot leaves the turf's
-## speed for a few pictures in the middle of its step, m/s, planted: [left, right] pictures planted}.
+## speed for a few pictures in the middle of its step, m/s, planted: [left, right] pictures planted, keys: the fewest any of its
+## tracks has}.
 var _loops: Dictionary = {}
 
 
@@ -44,6 +46,7 @@ func _run() -> void:
 	await process_frame
 	_read()
 	_t("_test_every_loop_is_there")
+	_t("_test_no_key_is_lost_on_the_way_in")
 	_t("_test_each_loop_closes_on_itself")
 	_t("_test_nothing_jumps_as_it_comes_round")
 	_t("_test_no_boot_is_thrown")
@@ -82,6 +85,8 @@ func _read() -> void:
 	ap.add_animation_library("loops", lib)
 	for n: String in lib.get_animation_list():
 		_loops[n] = _measure(ap, skel, "loops/" + n)
+		var a := lib.get_animation(n)
+		_loops[n]["keys"] = range(a.get_track_count()).map(func(t: int) -> int: return a.track_get_key_count(t)).min()
 
 
 func _pose(ap: AnimationPlayer, skel: Skeleton3D, at: float) -> Array:
@@ -181,6 +186,32 @@ func _most(l: Dictionary, join: bool) -> float:
 func _test_every_loop_is_there() -> void:
 	for n: String in _names():
 		_check(_loops.has(n), "%s is missing: run tools/epic_assets.sh fetch, then godot --import" % n)
+
+
+## Left to itself the import thinned the bought clips, and read the sprint at half its rate: a boot was up to 2.5 cm off
+## (23 Dec 2026). `optimizer/enabled` false and `animation/fps` in the two files' .import keep every key.
+func _test_no_key_is_lost_on_the_way_in() -> void:
+	var o3 = load("res://scripts/ui/match/Oval3D.gd")
+	var file := _file_keys(o3.MOBILITY_GLB)
+	file.merge(_file_keys(o3.SPRINT_GLB))
+	for n: String in _names():
+		_check(file.has(n) and _loops.has(n) and int(_loops[n]["keys"]) >= int(file[n]),
+				"%s: a bone has %d keys in the game, the clip's file has %d" % [n, _loops.get(n, {}).get("keys", 0), file.get(n, 0)])
+
+
+## Each clip in a .glb, and the keys its fullest track has.
+func _file_keys(path: String) -> Dictionary:
+	var out := {}
+	var b := FileAccess.get_file_as_bytes(path)
+	if b.size() < 20:
+		return out
+	var gltf: Dictionary = JSON.parse_string(b.slice(20, 20 + b.decode_u32(12)).get_string_from_utf8())
+	for a: Dictionary in gltf["animations"]:
+		var most := 0
+		for s: Dictionary in a["samplers"]:
+			most = maxi(most, int(gltf["accessors"][int(s["input"])]["count"]))
+		out[str(a["name"])] = most
+	return out
 
 
 func _test_each_loop_closes_on_itself() -> void:

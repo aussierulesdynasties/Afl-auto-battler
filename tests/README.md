@@ -221,7 +221,7 @@ More suites, A to Z (one line each from the suite's header comment):
 | `legacy_players` | No real player goes missing or is axed early in a Legacy career |
 | `legacy_rollover` | Legacy rollovers (LegacyRollover): a seeded 1990 Fitzroy career drafts the real class and rolls into 1991 |
 | `list_turnover` | Every list turns over, the coach's included, over ten seasons on today's and the 1990 lists |
-| `loop_clips` | The 3D match's walk, jog, sprint, backing-off and side-step loops: each closes on itself, nothing jumps as it comes round, no boot is thrown across in one picture |
+| `loop_clips` | The 3D match's walk, jog, sprint, backing-off and side-step loops: each has every key its file has, closes on itself, nothing jumps as it comes round, no boot is thrown across in one picture |
 | `matchday_breaks` | Every break fits its sheet: three pairings at a PC and a phone size, each break of the match |
 | `match_flow` | Match flow: stoppages come from locked contests, shorter and more numerous chains |
 | `match_marks` | The oval marks the call: corridor shade and contest ring in the side's colour, under the players |
