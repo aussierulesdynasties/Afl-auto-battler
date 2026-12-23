@@ -87,7 +87,10 @@ const CLUB_GROUND := 0.9
 ## A club whose ground takes a smaller share: Hawthorn's dark brown at 0.9 read as
 ## oxblood, "not really evoking hawthorn vibes"; at a third it is a dark brown
 ## (director 2026-12-06, "C: a third": page 180f0b, panel 221712).
-const CLUB_GROUND_SHARE := {"HAW": 0.3}
+## Richmond's yellow at 0.9 turned every panel olive; at a fifth its page is the
+## guernsey's black, warm, and the yellow lives in its lines, names and buttons
+## (23 Dec 2026).
+const CLUB_GROUND_SHARE := {"HAW": 0.3, "RIC": 0.2}
 ## How much of the page's colour each step keeps. The page is the club's own deep
 ## shade; what sits on it greys as it lightens, so a card parts from the page by
 ## colour as well as by light, and words on it stay easy to read.
@@ -938,21 +941,27 @@ static func _whole_first(h: Control, head: Label) -> void:
 	head.theme_changed.connect(whole)
 
 
-## The rule over a section_row: SectionLabel's, on its own.
+## The rule over a section_row: SectionLabel's, on its own, with its clear space. The first
+## thing in its column needs neither.
 class SectionRule extends Control:
 	func _init() -> void:
-		custom_minimum_size = Vector2(0, SectionLabel.AIR)
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 
+	func _notification(what: int) -> void:
+		if what == NOTIFICATION_ENTER_TREE:
+			custom_minimum_size.y = SectionLabel.AIR if _follows() else 0.0
+
 	func _draw() -> void:
-		# The first thing in its column needs none, as SectionLabel.
-		var row: Node = self if get_parent() is Container else get_parent()
-		while row.get_index() == 0 and (row.get_parent() is HBoxContainer):
-			row = row.get_parent()
-		if not SectionLabel.follows(row):
+		if not _follows():
 			return
 		draw_rect(Rect2(0, 1, size.x, 1), UiKit.LINE)
 		draw_rect(Rect2(Vector2.ZERO, SectionLabel.TAB), UiKit.label_ink())
+
+	func _follows() -> bool:
+		var row: Node = self if get_parent() is Container else get_parent()
+		while row.get_index() == 0 and row.get_parent() is HBoxContainer:
+			row = row.get_parent()
+		return SectionLabel.follows(row)
 
 
 ## Clubs whose data order is not the colour a supporter names first. The data
@@ -1047,10 +1056,25 @@ const TINT_SHARE := {"story": 0.22, "card": 0.18, "sheet": 0.30}
 
 
 ## The colour of a club-tinted surface of `kind` (TINT_SHARE) in `tint`. Text
-## in a club's colour on it takes club_ink(code, tinted(kind, tint)).
+## in a club's colour on it takes club_ink(code, tinted(kind, tint)). A yellow
+## mixed into the dark turns olive on black and khaki on navy, so it lifts the
+## surface in the surface's own hue instead (Richmond, West Coast; 23 Dec 2026):
+## the club's yellow stays pure in the edge and the words.
 static func tinted(kind: String, tint: Color) -> Color:
 	var base := PANEL_ALT if kind == "card" else PANEL
-	return base.lerp(Color(tint, 1.0), float(TINT_SHARE[kind]))
+	var share := float(TINT_SHARE[kind])
+	if is_yellow(tint):
+		return Color.from_ok_hsl(base.ok_hsl_h, base.ok_hsl_s, minf(1.0, base.ok_hsl_l + share * YELLOW_LIFT))
+	return base.lerp(Color(tint, 1.0), share)
+
+
+## How far a yellow lifts a surface (tinted), a share of the tint in OKHSL lightness.
+const YELLOW_LIFT := 0.35
+
+
+## True for a gold or a yellow: a colour with no dark shade of its own, only olive.
+static func is_yellow(c: Color) -> bool:
+	return c.s > 0.4 and c.h > 0.10 and c.h < 0.19
 
 
 ## `colour` unchanged when it reads at 4.5:1 on `surface`; else brightened along

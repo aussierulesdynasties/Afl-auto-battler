@@ -160,7 +160,7 @@ func _tally() -> PanelContainer:
 
 
 ## The lead: why players must go (the merger, or the season's spots) and what happens to them.
-func _lead() -> Label:
+func _lead() -> Control:
 	var list := _list()
 	var text := ""
 	if GameState.list_cut_after_merger():
@@ -183,10 +183,20 @@ func _lead() -> Label:
 		text = "\n".join(lines)
 	var l := UiKit.lbl(text, UiKit.BODY, UiKit.TEXT)
 	l.name = "MergerLead"
-	return l
+	if not GameState.list_cut_after_merger():
+		return l
+	# It opens with the guernsey that stands beside each of them in the list, so the mark is explained.
+	var row := UiKit.hbox(UiKit.GAP)
+	var mark := UiKit.club_marker(LegacyRollover.MERGED, 22.0)
+	mark.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	row.add_child(mark)
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(l)
+	return row
 
 
-## A list kind's heading with how many of it are still to go.
+## A list kind's heading, with the order of its players and, when both lists must be cut, how many of
+## it are still to go.
 func _heading(kind: String) -> Control:
 	var h := UiKit.section_row("Senior list" if kind == "" else "Category A rookies", "")
 	h.name = "MergerHead_" + ("senior" if kind == "" else "rookie")
@@ -282,8 +292,11 @@ func _refresh() -> void:
 		_bar.done = _going.size()
 	for kind in _heads:
 		var says := _heads[kind] as UiKit.FitLine
-		var to_go := "%d to go" % maxi(0, int(_needs[kind]) - _picked(kind))
-		says.choices = PackedStringArray([to_go + ", lowest rated first", to_go])
+		# One list to cut: the figure over the bar says how many.
+		says.choices = PackedStringArray(["Lowest rated first"])
+		if _needs.size() > 1:
+			var to_go := "%d to go" % maxi(0, int(_needs[kind]) - _picked(kind))
+			says.choices = PackedStringArray([to_go + ", lowest rated first", to_go])
 		says.text = says.choices[0]
 		says.notification(NOTIFICATION_RESIZED)
 	for id in _shown:

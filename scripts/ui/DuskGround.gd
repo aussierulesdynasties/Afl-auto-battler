@@ -36,6 +36,8 @@ class Ground extends Control:
 	var _inset := 0.0
 	## True while it draws the wider view.
 	var _wide := false
+	## How far the goal posts stand from the middle.
+	var _out := 0.0
 
 	func setup(height: float, ink: Color, sign: String, line: String, back: Callable) -> Ground:
 		name = "DuskGround"
@@ -91,6 +93,10 @@ class Ground extends Control:
 			var need := hoarding.get_combined_minimum_size()
 			hoarding.size = Vector2(maxf(230.0 if _wide else 190.0, need.x + 32.0), need.y)
 			hoarding.position = Vector2(roundf((size.x - hoarding.size.x) / 2.0), roundf(hor + 5.0 - hoarding.size.y))
+		# The posts stand clear of the board, and of a hoarding wider than it.
+		_out = board.size.x / 2.0 + (24.0 if _wide else 14.0)
+		if hoarding != null:
+			_out = maxf(_out, hoarding.size.x / 2.0 + 14.0)
 		queue_redraw()
 
 	func _draw() -> void:
@@ -114,11 +120,10 @@ class Ground extends Control:
 			var x := board.position.x + board.size.x * float(share)
 			draw_rect(Rect2(x - 4.0, board.position.y + board.size.y - 2.0, 8.0, hor - board.position.y - board.size.y + 2.0), UiKit.BG.darkened(0.6))
 		_pickets(w, hor)
-		var out := board.size.x / 2.0 + (24.0 if _wide else 14.0)
 		for side in [-1.0, 1.0]:
-			_post(mid + side * out, -6.0, 6.4)
+			_post(mid + side * _out, -6.0, 6.4)
 			if _wide:
-				_post(mid + side * out * 1.85, hor * 0.36, 5.4)
+				_post(mid + side * _out * 1.85, hor * 0.36, 5.4)
 
 	## A band of sky from `y` to `to`, `top` fading to `foot`.
 	func _fade(y: float, to: float, w: float, top: Color, foot: Color) -> void:

@@ -20,8 +20,11 @@ const STOP_Y := 64.0
 const STOP_FADE := 16.0
 ## The share of the stripe colour mixed into the page colour at the foot.
 const FOOT_MIX := 0.30        # how much of the stripe is left at the foot of the page
-## The brightest relative luminance a stripe may have.
-const TOP_LUM := 0.034        # brightest a stripe may be (relative luminance): MUTED >= 4.5
+## The brightest relative luminance a stripe may have: MUTED keeps 5.7:1 on it.
+## 0.034 until 23 Dec 2026: a red stripe was a maroon and a teal one near black.
+const TOP_LUM := 0.05
+## A gold stripe's own cap, MUTED 4.7:1: any darker and gold is a brown.
+const GOLD_LUM := 0.07
 ## How long the stripes take to slide in (s).
 const SLIDE_SECS := 0.6       # the stripes sweep in from off-screen, eased out
 
@@ -299,7 +302,7 @@ static func lifted(c: Color, min_lum := 0.16) -> Color:
 ## The club colour at its brightest the page can carry: its OKLCH hue and
 ## chroma kept (chroma only shrinks to stay inside sRGB; yellow leans to amber),
 ## lightness lowered
-## until the stripe's luminance is TOP_LUM or less. A colour already darker
+## until the stripe's luminance is TOP_LUM or less (GOLD_LUM for a gold). A colour already darker
 ## than that keeps its own lightness, but never darker than the page itself.
 static func stripe_top(c: Color) -> Color:
 	var lab := _to_oklab(c)
@@ -307,8 +310,10 @@ static func stripe_top(c: Color) -> Color:
 	var hue := atan2(lab.z, lab.y)
 	# A yellow this dark can only be olive; leaning it to amber (OKLCH 75 deg)
 	# keeps it reading as gold (Suns, Tigers, Crows' second colour).
-	if chroma > 0.08 and hue > deg_to_rad(80.0) and hue < deg_to_rad(120.0):
+	var most := TOP_LUM
+	if chroma > 0.08 and hue > deg_to_rad(75.0) and hue < deg_to_rad(120.0):
 		hue = deg_to_rad(75.0)
+		most = GOLD_LUM
 	var floor_l := _to_oklab(UiKit.BG).x + 0.02
 	var l := lab.x
 	var guard := 0
@@ -320,7 +325,7 @@ static func stripe_top(c: Color) -> Color:
 			if col.a > 0.0:
 				break
 			cc -= 0.004
-		if col.a > 0.0 and _rel_lum(col) <= TOP_LUM:
+		if col.a > 0.0 and _rel_lum(col) <= most:
 			return col
 		l -= 0.01
 		guard += 1

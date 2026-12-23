@@ -64,6 +64,17 @@ static func side_shape(t: SceneTree, under: Node = null, hidden := false) -> Con
 	return S.find(t, "SideShape", under, hidden)
 
 
+## Its lines, a part of the ground each, and one read as words ("Midfield: strong").
+static func side_shape_lines(t: SceneTree, under: Node = null, hidden := false) -> Array:
+	return _all(t, "Shape_*", under, hidden)
+
+
+static func side_shape_words(t: SceneTree, line: Node, hidden := false) -> String:
+	var what := S.find(t, "Name", line, hidden) as Label
+	var word := S.find(t, "Word", line, hidden) as Label
+	return "" if what == null or word == null else "%s: %s" % [what.text, word.text]
+
+
 static func live_board(t: SceneTree, under: Node = null, hidden := false) -> Control:
 	return S.find(t, "LiveBoard", under, hidden)
 
@@ -242,10 +253,6 @@ static func card_name(t: SceneTree, under: Node = null) -> Control:
 	return S.find(t, "CardName", under)
 
 
-static func card_kind(t: SceneTree, under: Node = null) -> Control:
-	return S.find(t, "CardKind", under)
-
-
 static func card_facts(t: SceneTree, under: Node = null) -> Control:
 	return S.find(t, "CardFacts", under)
 
@@ -303,6 +310,18 @@ static func detail_attributes_read(t: SceneTree, under: Node = null) -> Control:
 
 static func detail_production(t: SceneTree, under: Node = null, hidden := false) -> Control:
 	return S.find(t, "DetailProduction", under, hidden)
+
+
+## His season's figures on the sheet, read as one line ("25.3 disposals · 5.1 tackles"): a
+## figure over its word each, or the one line that says there are none.
+static func production_words(t: SceneTree, under: Node = null, hidden := false) -> String:
+	var strip := detail_production(t, under, hidden)
+	if strip == null or strip is Label:
+		return "" if strip == null else (strip as Label).text
+	var said: PackedStringArray = []
+	for v in S.find_all(t, "Value", strip, "Label", hidden):
+		said.append("%s %s" % [(v as Label).text, (v.get_parent().get_node("Caption") as Label).text])
+	return " · ".join(said)
 
 
 static func detail_plays_like(t: SceneTree, under: Node = null, hidden := false) -> Control:
@@ -406,10 +425,6 @@ static func trade_picks_button(t: SceneTree, under: Node = null, hidden := false
 
 static func upcoming_picks(t: SceneTree, under: Node = null, hidden := false) -> Control:
 	return S.find(t, "UpcomingPicks", under, hidden)
-
-
-static func upcoming_why(t: SceneTree, under: Node = null) -> Control:
-	return S.find(t, "UpcomingWhy", under)
 
 
 static func your_next_pick(t: SceneTree, under: Node = null, hidden := false) -> Control:
@@ -526,14 +541,6 @@ static func earlier_picks(t: SceneTree, under: Node = null, hidden := false) -> 
 	return S.find(t, "EarlierPicks", under, hidden)
 
 
-static func latest_picks(t: SceneTree, under: Node = null) -> Control:
-	return S.find(t, "LatestPicks", under)
-
-
-static func all_picks_link(t: SceneTree, under: Node = null) -> Control:
-	return S.find(t, "AllPicks", under)
-
-
 ## Recent picks on the board: the block, every pick and trade row, the none line.
 static func recent_picks(t: SceneTree, under: Node = null, hidden := false) -> Control:
 	return S.find(t, "RecentPicks", under, hidden)
@@ -586,6 +593,15 @@ static func order(t: SceneTree, under: Node = null) -> Control:
 	return S.find(t, "DraftOrder", under)
 
 
+## The order's rows, a pick each, and what a tap on one shows: how the club got it.
+static func order_rows(t: SceneTree, under: Node = null, hidden := false) -> Array:
+	return _all(t, "OrderRow_*", under, hidden)
+
+
+static func order_story(t: SceneTree, row: Node, hidden := false) -> Control:
+	return S.find(t, "Fold", row, hidden)
+
+
 static func order_outlook(t: SceneTree, index: int, under: Node = null) -> Control:
 	return S.find(t, "OrderOutlook_%d" % index, under)
 
@@ -605,6 +621,10 @@ static func own_pick(t: SceneTree, under: Node = null) -> Control:
 ## My squad (the list so far): the block, a pick's name and his Release.
 static func my_squad(t: SceneTree, under: Node = null) -> Control:
 	return S.find(t, "MySquad", under)
+
+
+static func my_list_row(t: SceneTree, id: String, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "Mine_" + id, under, hidden)
 
 
 static func picked_name(t: SceneTree, id: String, under: Node = null, hidden := false) -> Control:
@@ -908,12 +928,7 @@ static func combine_sort_row(t: SceneTree, under: Node = null, hidden := false) 
 	return S.find(t, "CombineRow", under, hidden)
 
 
-## The latest picks under the card (LatestPick_*), and the log's Older picks
-## (LogMore).
-static func latest_pick_rows(t: SceneTree, under: Node = null, hidden := false) -> Array:
-	return _all(t, "LatestPick_*", under, hidden)
-
-
+## The log's Older picks, on a PC (LogMore).
 static func log_more_button(t: SceneTree, under: Node = null, hidden := false) -> Control:
 	return S.find(t, "LogMore", under, hidden)
 
@@ -940,6 +955,16 @@ static func their_pick_buttons(t: SceneTree, under: Node = null, hidden := false
 
 static func mine_pick_buttons(t: SceneTree, under: Node = null, hidden := false) -> Array:
 	return _all(t, "Mine_pick_*", under, hidden)
+
+
+## What a pick's plate says on its button: its number tonight, or its round in a later draft.
+static func pick_figure(t: SceneTree, button: Node, hidden := false) -> Label:
+	return S.find(t, "Value", button, hidden) as Label
+
+
+## The draft trade sheet's two pages while an offer is up: "offers" and "deal", our own.
+static func trade_page(t: SceneTree, key: String, under: Node = null, hidden := false) -> Button:
+	return S.find(t, "TradePage_" + key, under, hidden) as Button
 
 
 ## The Combine's first-visit tips and their Got it.

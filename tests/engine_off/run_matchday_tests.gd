@@ -3184,16 +3184,15 @@ func _test_press_effects_shown(db) -> void:
 		var fig_b: Control = Press.answer_odds_figure(self, i, "b", hub, true)
 		var side_a: Control = Press.answer_odds_bar(self, i, hub, true)
 		side_a = side_a.find_child("Side_a", false, false) if side_a != null else null
-		var way_a: Control = Press.answer_way(self, i, "a", hub, true)
-		var way_b: Control = Press.answer_way(self, i, "b", hub, true)
 		var line: Control = Press.answer_line(self, i, hub, true)
 		var rest: String = MC.SEP.join(parts.get("rest", PackedStringArray()))
-		var text := "" if line == null else _plain(line)
+		var text: String = MC.SEP.join(Press.answer_line_words(self, i, hub, true))
 		shown = shown and int(parts.get("chance", -1)) == c and fig_a != null and fig_a.is_visible_in_tree()
 		shown = shown and _plain(fig_a) == "%d%%" % c and fig_b != null and _plain(fig_b) == "%d%%" % (100 - c)
 		shown = shown and side_a != null and is_equal_approx(side_a.anchor_right, c / 100.0)
-		shown = shown and way_a != null and _plain(way_a) == PS.keep_figures(str(parts["a"]))
-		shown = shown and way_b != null and _plain(way_b) == PS.keep_figures(str(parts["b"]))
+		# Each way's pieces: what happens, then every size it moves.
+		shown = shown and Press.answer_way_words(self, i, "a", hub, true) == PS.way_words(str(parts["a"]))
+		shown = shown and Press.answer_way_words(self, i, "b", hub, true) == PS.way_words(str(parts["b"]))
 		shown = shown and (rest == "" or (line != null and line.is_visible_in_tree() and text == rest))
 		# The same words the one-line odds always gave, in their pieces.
 		shown = shown and _state.press_odds_line(i).begins_with("%d%% %s" % [c, str(parts["a"])])
@@ -3727,6 +3726,7 @@ func _test_vignettes_setting() -> void:
 		_check(on != null and off != null and _text(sheet).contains("Vignettes"),
 				"Settings has a Vignettes On/Off row (%s)" % tag)
 		if off != null:
+			await Sheets.turn_to(self, off)
 			_check((await Tap.tap(off)) == "", "Vignettes Off takes a real tap (%s)" % tag)
 			await _settle()
 			_check(not _state.vignettes_on(), "Off turns the vignettes off (%s)" % tag)
@@ -3734,6 +3734,7 @@ func _test_vignettes_setting() -> void:
 		# puts it back to 60.
 		if tag == "390x844":
 			var saver: Button = Sheets.setting(self, "BatterySaver", "on", sheet, true)
+			await Sheets.turn_to(self, saver)
 			var tapped: String = await Tap.tap(saver) if saver != null else "missing"
 			await _settle()
 			_check(tapped == "" and _state.battery_saver() and Engine.max_fps == _state.FPS_SAVER,
@@ -3746,6 +3747,7 @@ func _test_vignettes_setting() -> void:
 			# Graphics: a real tap on Low keeps it for the next 3D match; High is the look as built.
 			_check(_state.graphics_quality() == Oval3DQuality.HIGH, "Graphics starts at High")
 			var low: Button = Sheets.setting(self, "Graphics", "low", sheet, true)
+			await Sheets.turn_to(self, low)
 			tapped = await Tap.tap(low) if low != null else "missing"
 			await _settle()
 			_check(tapped == "" and _state.graphics_quality() == Oval3DQuality.LOW,
@@ -3771,6 +3773,7 @@ func _test_vignettes_setting() -> void:
 		await _settle()
 		on = Sheets.setting(self, "Vignettes", "on", sheet, true)
 		if on != null:
+			await Sheets.turn_to(self, on)
 			_check((await Tap.tap(on)) == "", "Vignettes On takes a real tap (%s)" % tag)
 			await _settle()
 			_check(_state.vignettes_on(), "On turns them back on (%s)" % tag)
@@ -3779,6 +3782,7 @@ func _test_vignettes_setting() -> void:
 		_check(tv != null and Sheets.setting(self, "Fullscreen", "on", sheet, true) != null,
 				"Settings has Screen size and Full screen on a desktop (%s)" % tag)
 		if tv != null:
+			await Sheets.turn_to(self, tv)
 			_check((await Tap.tap(tv)) == "", "TV takes a real tap (%s)" % tag)
 			await _settle()
 			_check(_state.screen_size() == "tv" and is_equal_approx(float(root.get_node("ScreenLayout").ui_scale), 1.6),

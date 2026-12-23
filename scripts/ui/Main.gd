@@ -54,9 +54,10 @@ var _canberra_row: VBoxContainer
 ## The coach has read and confirmed the warning for a start that plays years
 ## without him (the Tasmania 2028 and Canberra 2030 starts).
 var _sim_ahead_ok := false
-## Your Club Forge club's row, and the line that replaces it when the start
-## cannot take a created club (real 2027 lists, Rebuild).
+## The setup's questions on what comes with you from the Club Forge: your club and your prospect,
+## each null when none is made.
 var _forged_row: VBoxContainer
+var _prospect_row: VBoxContainer
 ## The setup's steps by id, their tabs, and the one shown.
 var _steps := {}
 var _tabs := {}
@@ -80,8 +81,6 @@ var _challenge_row: VBoxContainer
 var _goal_row: VBoxContainer
 ## The setup's start button, and the one that leads on to the next step.
 var _start_btn: Button
-## Over the button to your club while it waits for a goal: what it waits for.
-var _goal_first: Label
 var _next_btn: Button
 ## True when your Club Forge player comes into the career.
 var _pick_prospect := false
@@ -828,15 +827,6 @@ func _air(share: float) -> Control:
 	return c
 
 
-## The line under a new-career page's title, lined up with it: at the left on a phone, in the
-## middle of a wide window.
-func _under_title(text: String) -> Label:
-	var l := UiKit.lbl(text, UiKit.NAME, UiKit.TEXT, true)
-	if UiKit.view_width(self) - 2.0 * UiKit.Space.COLUMN >= UiKit.TITLE_CENTRED:
-		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	return l
-
-
 ## One start, the whole row one tap: its first season hung in number plates, what it is, and one
 ## line on what you take on.
 func _year_button(id: String) -> Button:
@@ -939,14 +929,16 @@ func _back_from_setup() -> void:
 const STEPS := [["league", "League"], ["challenge", "Challenge"], ["difficulty", "Difficulty"], ["extras", "Extras"]]
 ## The narrowest window that shows every step at once.
 const ALL_STEPS_W := 1180.0
-## The widest a step's column gets on such a window.
+## The widest a step's column gets on such a window, and from what height its words are body copy.
 const STEP_W := 340.0
+const ROOMY_H := 860.0
 
 ## The setup: what the league starts as, the challenge, both dials and the switches, each a
 ## question whose answers say what they change, and the button that goes on to choose your club.
 func _show_setup() -> void:
 	_mode = "setup"
-	UiKit.clear(_content)
+	for part in [_head, _content, _footer]:
+		UiKit.clear(part)
 	_content.alignment = BoxContainer.ALIGNMENT_BEGIN
 	_page.name = "SetupScroll"
 	var view := Vector2(UiKit.view_width(self), UiKit.view_height(self))
@@ -955,27 +947,29 @@ func _show_setup() -> void:
 	var bar := UiKit.top_bar("New career", true, null, func():
 		_back_from_setup()
 		return true)
-	(bar.find_children("*", "Label", true, false)[0] as Label).name = "SetupTitle"
-	_head.add_child(bar)
+	var title := bar.find_children("*", "Label", true, false)[0] as Label
+	title.name = "SetupTitle"
 	if _has_year_step():
-		var yr := _under_title("Starting in %d" % _first_season())
-		yr.name = "SetupYear"
-		_head.add_child(yr)
+		_hang_year(title, _first_season())
+	_head.add_child(bar)
 	# A plain box, not a column: each step opens its own page, so its first heading has no rule over it.
 	var form := BoxContainer.new()
 	form.vertical = not _all_steps
 	form.add_theme_constant_override("separation", UiKit.Space.GUTTER if _all_steps else 0)
 	form.name = "NewCareerSetup"
 	_steps = {}
+	var low := _all_steps and view.y < ROOMY_H
 	for step in STEPS:
 		var id := str(step[0])
-		var col := UiKit.vbox(UiKit.SECTION)
+		var col := UiKit.vbox(UiKit.Space.PAD if low else UiKit.SECTION)
 		col.name = "Step_" + id
 		col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		# Equal columns, whatever their words.
 		col.custom_minimum_size.x = 1.0
 		_steps[id] = col
 		form.add_child(col)
+	_forged_row = _club_question()
+	_prospect_row = _prospect_question()
 	_league_step(_steps["league"])
 	_challenge_step(_steps["challenge"])
 	_difficulty_step(_steps["difficulty"])
@@ -998,9 +992,33 @@ func _show_setup() -> void:
 	_refresh_start()
 
 
-## The setup's steps on the start picked: a challenge belongs to today's league.
+## Hangs a start's first season in number plates after a page's title, and keeps them with its
+## words: at the left on a phone, the two together in the middle of a wide window.
+func _hang_year(title: Label, year: int) -> void:
+	var plates := Parts.Tins.new(str(year), 26)
+	plates.name = "SetupYear"
+	plates.tooltip_text = "Starting in %d" % year
+	plates.mouse_filter = Control.MOUSE_FILTER_PASS
+	var gap := float(UiKit.Space.PAD)
+	var room := StyleBoxEmpty.new()
+	room.content_margin_right = gap + plates.custom_minimum_size.x
+	title.add_theme_stylebox_override("normal", room)
+	title.add_child(plates)
+	var place := func() -> void:
+		var words := title.get_theme_font("font").get_string_size(title.text, HORIZONTAL_ALIGNMENT_LEFT, -1,
+				title.get_theme_font_size("font_size")).x
+		var from := (title.size.x - room.content_margin_right - words) / 2.0
+		if title.horizontal_alignment != HORIZONTAL_ALIGNMENT_CENTER:
+			from = 0.0
+		plates.position = Vector2(roundf(from + words + gap), roundf((title.size.y - plates.size.y) / 2.0))
+	title.resized.connect(place)
+
+
+## The setup's steps on the start picked: a challenge belongs to today's league. Where every step
+## shows at once, what you made in the Club Forge keeps that column open on any start.
 func _step_ids() -> Array:
-	return STEPS.map(func(s): return str(s[0])).filter(func(id): return id != "challenge" or _today_start())
+	var open := _today_start() or (_all_steps and (_forged_row != null or _prospect_row != null))
+	return STEPS.map(func(s): return str(s[0])).filter(func(id): return id != "challenge" or open)
 
 
 ## Shows a step: its page and tab on a phone, every step on a window wide enough for all.
@@ -1011,6 +1029,9 @@ func _show_step(id: String) -> void:
 		(_steps[s] as Control).visible = shown.has(s) and (_all_steps or s == id)
 	for s in _tabs:
 		UiKit.paint_tab(_tabs[s], s == id)
+	if _tabs.has("league"):
+		# The first tab's words stand at the page's own edge, over the headings and the cards.
+		((_tabs["league"] as Button).get_theme_stylebox("normal") as StyleBoxFlat).content_margin_left = 0.0
 	_page.scroll_vertical = 0
 	if not is_instance_valid(_next_btn):
 		return
@@ -1029,7 +1050,7 @@ func _setup_foot() -> void:
 	var row: BoxContainer = UiKit.vbox(UiKit.Space.CLOSE) if stacked else UiKit.hbox(UiKit.GAP)
 	row.name = "SetupFoot"
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	_start_btn = UiKit.btn("Take %s" % GameDB.club_name("TAS") if _future_club() == "TAS" else "Choose your club", UiKit.H2, true)
+	_start_btn = UiKit.btn(_start_words(), UiKit.H2, true)
 	_start_btn.name = "StartCareer"
 	_start_btn.pressed.connect(_on_start)
 	_next_btn = UiKit.btn("Next", UiKit.NAME, true)
@@ -1037,10 +1058,6 @@ func _setup_foot() -> void:
 	_next_btn.pressed.connect(func() -> void:
 		var shown := _step_ids()
 		_show_step(str(shown[mini(shown.find(_step) + 1, shown.size() - 1)])))
-	_goal_first = UiKit.lbl("Pick the goal you are setting yourself.", UiKit.BODY, UiKit.TEXT, true)
-	_goal_first.name = "GoalFirst"
-	_goal_first.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_footer.add_child(_goal_first)
 	for b in [_start_btn, _next_btn]:
 		(b as Control).custom_minimum_size = Vector2(300.0 if _all_steps or _two_up else 0.0, 52.0)
 		(b as Control).size_flags_horizontal = Control.SIZE_SHRINK_CENTER if _all_steps or _two_up else Control.SIZE_EXPAND_FILL
@@ -1048,9 +1065,17 @@ func _setup_foot() -> void:
 	_footer.add_child(row)
 
 
+## The words under a question and on its cards: body copy, a step smaller where all four steps
+## stand side by side in a low window.
+func _said() -> int:
+	return UiKit.SECONDARY if _all_steps and UiKit.view_height(self) < ROOMY_H else UiKit.BODY
+
+
 ## Puts a step's questions in its column: one under the other, or on a middling window in two
-## columns, `left` and `right`.
+## columns, `left` and `right`. One that does not apply is null.
 func _lay_step(step: VBoxContainer, left: Array, right: Array) -> void:
+	left = left.filter(func(q): return q != null)
+	right = right.filter(func(q): return q != null)
 	if not _two_up or right.is_empty():
 		for q in left + right:
 			step.add_child(q)
@@ -1066,7 +1091,8 @@ func _lay_step(step: VBoxContainer, left: Array, right: Array) -> void:
 		row.add_child(col)
 
 
-## The first step: what the league starts as, Canberra, and what comes with you from the Club Forge.
+## The first step: what the league starts as, Canberra, and what comes with you from the Club Forge
+## (where every step shows at once your club stands with the challenge).
 func _league_step(step: VBoxContainer) -> void:
 	var first := int(Datasets.get_set(_pick_dataset).get("start_year", 2027))
 	_start_row = _card_choice("How the league starts", "StartMode",
@@ -1082,51 +1108,62 @@ func _league_step(step: VBoxContainer) -> void:
 		# start's question; so has the state league start.
 		var how := UiKit.vbox(UiKit.Space.CLOSE)
 		how.add_child(UiKit.section("How it starts"))
-		var note := _note("SetupYearNote")
-		note.text = _state_line() if _pick_state else _future_line()
+		var note := Parts.Facts.new("SetupYearNote", _said())
+		note.say(_state_facts() if _pick_state else _future_facts())
 		how.add_child(note)
 		left.push_front(how)
 	# Canberra, the second new club: a choice made once, here (director,
 	# 2026-10-14), asked as a question (2026-11-08), on every start (2026-12-02:
 	# "i want canberra to be optional for EVERY era"). Yes brings them in in
 	# 2030 and never moves your first season ("A: always 2030"). The Canberra
-	# start is theirs, so it does not ask. The lines are in _canberra_line.
+	# start is theirs, so it does not ask. What it means is in _canberra_facts.
 	_canberra_row = _short_choice("Canberra joins?", "Canberra", [["yes", "Yes"], ["no", "No"]],
 			"yes" if _pick_canberra else "no",
-			func(k): return _canberra_line(str(k)),
+			func(k): return _canberra_facts(str(k)),
 			func(k):
 				_pick_canberra = k == "yes"
 				_repaint_canberra())
 	_canberra_row.name = "Canberra"
 	_canberra_row.visible = _future_club() != "CANB"
 	var right := [_canberra_row]
-	# Your Club Forge club, if you made one: an extra club in this career on
-	# every start (director, 2026-11-15: "EVERY mode needs to be able to host
-	# our forge creations"). A League redraft drafts its list; real lists bring
-	# it in as a new club on the new-club package (TODO row 172).
-	_forged_row = null
-	var club := GameState.forge_club()
-	if not club.is_empty():
-		_forged_row = _short_choice("Your club", "ForgedClub", [["in", "Bring " + str(club.get("name", ""))], ["out", "Not this time"]],
-				"in" if _pick_club else "out",
-				func(_k): return _forged_line(),
-				func(k):
-					_pick_club = k == "in"
-					_repaint_canberra())
-		_forged_row.name = "ForgedClub"
+	if not _all_steps:
 		right.append(_forged_row)
-	# Your Club Forge player, if you made one: he enters this career's first
-	# National Draft like any other prospect, on every start (director
-	# 2026-11-15: "EVERY mode needs to be able to host our forge creations").
-	var forged := GameState.forge_player()
-	if not forged.is_empty():
-		var who := "%s %s" % [forged.get("first", ""), forged.get("last", "")]
-		var prospect := _short_choice("Your prospect", "Prospect", [["in", "Bring " + who], ["out", "Not this time"]],
-				"in" if _pick_prospect else "out",
-				func(_k): return _prospect_line(),
-				func(k): _pick_prospect = k == "in")
-		(left if _two_up else right).append(prospect)
+		(left if _two_up else right).append(_prospect_row)
+	elif _today_start() and _forged_row != null:
+		right.append(_prospect_row)
 	_lay_step(step, left, right)
+
+
+## Your Club Forge club, if you made one: an extra club in this career on
+## every start (director, 2026-11-15: "EVERY mode needs to be able to host
+## our forge creations"). A League redraft drafts its list; real lists bring
+## it in as a new club on the new-club package (TODO row 172).
+func _club_question() -> VBoxContainer:
+	var club := GameState.forge_club()
+	if club.is_empty():
+		return null
+	var q := _short_choice("Your club", "ForgedClub", [["in", "Bring " + str(club.get("name", ""))], ["out", "Not this time"]],
+			"in" if _pick_club else "out",
+			func(_k): return _forged_facts(),
+			func(k):
+				_pick_club = k == "in"
+				_repaint_canberra())
+	q.name = "ForgedClub"
+	return q
+
+
+## Your Club Forge player, if you made one: he enters this career's first
+## National Draft like any other prospect, on every start (director
+## 2026-11-15: "EVERY mode needs to be able to host our forge creations").
+func _prospect_question() -> VBoxContainer:
+	var forged := GameState.forge_player()
+	if forged.is_empty():
+		return null
+	var who := "%s %s" % [forged.get("first", ""), forged.get("last", "")]
+	return _short_choice("Your prospect", "Prospect", [["in", "Bring " + who], ["out", "Not this time"]],
+			"in" if _pick_prospect else "out",
+			func(_k): return _prospect_facts(),
+			func(k): _pick_prospect = k == "in")
 
 
 ## The challenge step (ruling 115): one rule for the whole career, said here before you begin,
@@ -1148,7 +1185,13 @@ func _challenge_step(step: VBoxContainer) -> void:
 				_pick_goal = k
 				_refresh_start())
 	_goal_row.visible = _pick_challenge == "goal" and _today_start()
-	_lay_step(step, [_challenge_row], [_goal_row])
+	if not _all_steps:
+		_lay_step(step, [_challenge_row], [_goal_row])
+	elif _today_start():
+		# Four challenges and a club fill this column; a prospect beside them stands with the league.
+		_lay_step(step, [_challenge_row, _goal_row, _forged_row, null if _forged_row != null else _prospect_row], [])
+	else:
+		_lay_step(step, [_forged_row, _prospect_row, _challenge_row, _goal_row], [])
 
 
 ## A challenge's rule without its name in front, which its card says already.
@@ -1175,22 +1218,26 @@ func _dial_choice(dial: String, prefix: String, current: String, on_pick: Callab
 func _extras_step(step: VBoxContainer) -> void:
 	var notes := _short_choice("Tutorials", "Tutorials", [["on", "On"], ["off", "Off"]],
 			"on" if _pick_tutorials else "off",
-			func(k): return ("A short note the first time you open each screen, saying what it shows and how to use it." if k == "on"
-					else "No notes open by themselves. You can change this later in Settings."),
+			func(k): return [["", "A short note the first time you open each screen, saying what it shows and how to use it." if k == "on"
+					else "No notes open by themselves. You can change this later in Settings."]],
 			func(k): _pick_tutorials = k == "on")
 	# The league's real scandals in a past-season career (director: real
 	# penalties land, behind a switch at game creation).
 	var scandals := _short_choice("Controversies", "Controversies", [["on", "On"], ["off", "Off"]],
 			"on" if _pick_controversies else "off",
-			func(k): return ("Drug scandals, salary cap rorts and the rest happen in their real seasons.\nThe real penalties land: fines, lost draft picks, a finals ban." if k == "on"
-					else "The league's scandals never happen: no fines, lost picks or bans."),
+			func(k): return ([["", "Drug scandals, salary cap rorts and the rest happen in their real seasons"],
+						["", "The real penalties land: fines, lost draft picks, a finals ban"]] if k == "on"
+					else [["", "The league's scandals never happen: no fines, lost picks or bans."]]),
 			func(k): _pick_controversies = k == "on")
 	# The supplements saga, its own switch (director, 2026-11-13: its "full 1
 	# year ban of list" is far more severe than the other controversies).
 	var saga := _short_choice("Supplements saga", "Supplements", [["on", "On"], ["off", "Off"]],
 			"on" if _pick_supplements else "off",
-			func(k): return ("2013: Essendon are fined $2 million, thrown out of the finals and lose four draft picks.\n2016: a dozen of their best players miss the whole season, and five more at other clubs. Essendon can sign up to ten top-up players.\nControversies does not switch this on or off." if k == "on"
-					else "The saga never happens: no 2013 penalties and no 2016 bans, whatever Controversies is set to."),
+			func(k): return ([["2013", "Essendon are fined $2 million, thrown out of the finals and lose four draft picks"],
+						["2016", "A dozen of their best players miss the whole season, and five more at other clubs"],
+						["", "Essendon can sign up to ten top-up players"],
+						["", "Controversies does not switch this on or off"]] if k == "on"
+					else [["", "The saga never happens: no 2013 penalties and no 2016 bans, whatever Controversies is set to."]]),
 			func(k): _pick_supplements = k == "on")
 	_lay_step(step, [notes, scandals], [saga])
 
@@ -1221,6 +1268,8 @@ func _on_pick_challenge(k: String) -> void:
 		(_start_row.get_meta("select") as Callable).call("real")
 	if is_instance_valid(_goal_row):
 		_goal_row.visible = k == "goal"
+		if k == "goal":
+			_show_goals(false)
 	_show_forged_row()
 	_repaint_canberra()
 	_refresh_start()
@@ -1230,38 +1279,38 @@ func _on_pick_challenge(k: String) -> void:
 ## list like everyone's; real lists bring it in as a new club playing the first
 ## season at once, on its own package (director, 2026-12-05, row 228:
 ## Expansion.FORGE_FIRST_PICK).
-func _forged_line() -> String:
+func _forged_facts() -> Array:
 	if not _pick_club:
-		return "It sits this career out and stays in the Club Forge."
+		return [["", "It sits this career out and stays in the Club Forge."]]
 	if _pick_start != "real" and _pick_challenge != "rebuild":
-		return "It joins the competition as an extra club and drafts its list in the League Draft like everyone else.\nChoose it as your club next, or coach against it."
-	var year := _today_first() if _pick_future > 0 else _first_season()
-	var tail := "Choose it as your club next, or coach against it."
+		return [["", "It joins the competition as an extra club and drafts its list in the League Draft like everyone else"],
+				["", "Choose it as your club next, or coach against it"]]
+	var tail := "Choose it as your club next, or coach against it"
 	if _pick_state:
-		tail = "Its own staff run it while you coach in the state leagues."
+		tail = "Its own staff run it while you coach in the state leagues"
 	elif _pick_challenge == "rebuild" or _future_club() == "TAS":
-		tail = "You coach against it."
+		tail = "You coach against it"
 	# A past season has no draft before it: the picks wait a year (ExpansionBuild).
 	var when := "after its first season" if _past_start() else "before it"
-	return "\n".join([
-			"It joins as a new club and plays the %d season with everyone." % year,
-			"It starts with %d players from the state leagues." % Expansion.FOUNDATION_SIZE,
-			"It has pick %d in the National Draft %s, and pick %d in each of the next %s." % [Expansion.FORGE_FIRST_PICK,
-				when, Expansion.FORGE_LATER_PICK, MatchNotes.count_word(Expansion.FORGE_LATER_DRAFTS)],
-			"It has a salary cap %d%% higher for its first %s seasons." % [int(round(Expansion.FORGE_CAP_SHARE * 100.0)),
-				MatchNotes.count_word(Expansion.FORGE_CAP_SEASONS)],
-			tail])
+	return [[str(_today_first() if _pick_future > 0 else _first_season()), "It joins as a new club and plays"],
+			[str(Expansion.FOUNDATION_SIZE), "players from the state leagues to start with"],
+			["Pick %d" % Expansion.FORGE_FIRST_PICK, "in the National Draft %s" % when],
+			["Pick %d" % Expansion.FORGE_LATER_PICK, "in each of the next %s" % MatchNotes.count_word(Expansion.FORGE_LATER_DRAFTS)],
+			["+%d%%" % int(round(Expansion.FORGE_CAP_SHARE * 100.0)),
+				"salary cap for its first %s seasons" % MatchNotes.count_word(Expansion.FORGE_CAP_SEASONS)],
+			["", tail]]
+
 
 ## Where your Forge prospect is drafted, for the start picked: the career's
 ## first National Draft. On a new club's start that draft plays out without
 ## you, and the line says so.
-func _prospect_line() -> String:
+func _prospect_facts() -> Array:
 	if not _pick_prospect:
-		return "He sits this career out and stays in the Club Forge."
-	var tail := "\nNo club is told to take him; where he goes is up to the draft."
-	if _pick_future > 0:
-		return "He enters the 2026 National Draft, which plays out without you." + tail
-	return "He enters this career's first National Draft." + tail
+		return [["", "He sits this career out and stays in the Club Forge."]]
+	return [["", "He enters the 2026 National Draft, which plays out without you" if _pick_future > 0
+				else "He enters this career's first National Draft"],
+			["", "No club is told to take him: the draft decides"]]
+
 
 ## The Forge club's row shows on every start; its line follows the start.
 func _show_forged_row() -> void:
@@ -1275,64 +1324,74 @@ func _forged_joins() -> bool:
 	return _pick_club and not GameState.forge_club().is_empty()
 
 
-## The Canberra question's rule, for the start picked (director, 2026-12-02:
-## "i want canberra to be optional for EVERY era", answered "A: always 2030"):
+## What the Canberra question's answer means for the start picked, season by season (director,
+## 2026-12-02: "i want canberra to be optional for EVERY era", answered "A: always 2030"):
 ## on Yes Canberra join in 2030 and build their first list as a new club, and
 ## your first season stays the one you picked; on No they never join. A
 ## redraft is the 2027 clubs only, Tasmania joining in 2028 (director,
 ## 2026-11-12: "Join in 2028").
-func _canberra_line(k: String) -> String:
-	var fixed := "\nIt cannot be changed once the career starts."
+func _canberra_facts(k: String) -> Array:
+	var yes := k == "yes"
 	var n := 18 + (1 if _forged_joins() else 0)
+	var build := "%s join and build their first list as a new club"
+	var tas := "%d clubs" % (n + 1)
+	var both := "%d clubs" % (n + 2)
+	var rows := []
 	if _past_start():
 		var first := _first_season()
-		if k == "yes":
-			return ("You start in %d.\nCanberra join in 2030, your %s season, and build their first list as a new club." % [
-					first, GameState.ordinal(2030 - first + 1)]) + fixed
-		return ("You start in %d.\nCanberra never join." % first) + fixed
-	if _pick_state:
-		if k == "yes":
-			return ("Canberra join the AFL in 2030 and build their first list as a new club: %d AFL clubs from 2030." % (n + 2)) + fixed
-		return ("Canberra never join: the AFL grows to %d clubs with Tasmania in 2028." % (n + 1)) + fixed
-	if _future_club() == "TAS":
-		if k == "yes":
-			return ("You take Tasmania in 2028.\nCanberra join in 2030 and build their first list as a new club: %d clubs from 2030." % (n + 2)) + fixed
-		return ("You take Tasmania in 2028.\nCanberra never join: the league stays at %d clubs." % (n + 1)) + fixed
-	if _pick_start != "real" and _pick_challenge != "rebuild":
-		if k == "yes":
-			return ("%d clubs draft in the 2027 League redraft.\nTasmania join in 2028 and Canberra in 2030, each building their first list as a new club: %d clubs from 2030.\nTo coach a new club, pick its start year." % [n, n + 2]) + fixed
-		return ("%d clubs draft in the 2027 League redraft.\nTasmania join in 2028 and build their first list as a new club: %d clubs from 2028. Canberra never join.\nTo coach Tasmania, pick the 2028 start." % [n, n + 1]) + fixed
-	if _pick_challenge == "rebuild":
-		if k == "yes":
-			return "Rebuild starts in 2027, or take Tasmania (2028) or Canberra (2030) and build from nothing.\nCanberra join in 2030: %d clubs from then." % (n + 2) + fixed
-		return "Rebuild starts in 2027, or take Tasmania (2028) and build from nothing.\nThe league stays at %d clubs." % (n + 1) + fixed
-	if k == "yes":
-		return ("You start in 2027, or take Tasmania and start in 2028, when they join.\nCanberra join in 2030 and build their first list as a new club: %d clubs from 2030.\nTo coach Canberra, pick the 2030 start." % (n + 2)) + fixed
-	return "You start in 2027, or take Tasmania and start in 2028, when they join.\nThe league stays at %d clubs." % (n + 1) + fixed
+		rows = [[str(first), "You start", "", true]]
+		rows.append(["2030", "Canberra join, in your %s season, and build their first list as a new club" % GameState.ordinal(2030 - first + 1)] if yes
+				else ["", "Canberra never join"])
+	elif _pick_state:
+		rows = [["2030", "Canberra join the AFL and build their first list as a new club", both]] if yes \
+				else [["2028", "Tasmania join the AFL", tas], ["", "Canberra never join"]]
+	elif _future_club() == "TAS":
+		rows = [["2028", "You take Tasmania", tas, true]]
+		rows.append(["2030", build % "Canberra", both] if yes else ["", "Canberra never join"])
+	elif _pick_challenge == "rebuild":
+		rows = [["2027", "Rebuild starts, in the pre-season", "", true], ["2028", "Or take Tasmania and build from nothing", tas]]
+		rows.append(["2030", "Canberra join. Or take them and build from nothing", both] if yes else ["", "Canberra never join"])
+	elif _pick_start != "real":
+		rows = [["2027", "League redraft", "%d clubs" % n, true], ["2028", build % "Tasmania", tas]]
+		rows.append(["2030", build % "Canberra", both] if yes else ["", "Canberra never join"])
+		rows.append(["", "To coach a new club, pick its start year" if yes else "To coach Tasmania, pick the 2028 start"])
+	else:
+		rows = [["2027", "You start, in the pre-season", "", true], ["2028", "Tasmania join: take them and you start here", tas]]
+		rows.append(["2030", build % "Canberra", both] if yes else ["", "Canberra never join"])
+		if yes:
+			rows.append(["", "To coach Canberra, pick the 2030 start"])
+	rows.append([Parts.Facts.LOCKED, "It cannot be changed once the career starts"])
+	return rows
 
 
-## The real-lists start in one line. Canberra's Yes never moves it (director,
-## 2026-12-02, "A: always 2030").
+## The real-lists start in one line; which season you start in is in _canberra_facts. Canberra's Yes
+## never moves it (director, 2026-12-02, "A: always 2030").
 func _real_start_line() -> String:
 	if _past_start():
 		return "Every club keeps its real %d list.%s" % [
 			int(Datasets.get_set(_pick_dataset).get("start_year", 0)), _past_coach_line()]
-	return "Every club starts on its real 2027 list, with its picks from the real 2026 National Draft. You start in the 2027 pre-season, or take Tasmania and start in 2028."
+	return "Every club starts on its real 2027 list, with its picks from the real 2026 National Draft."
 
 
-## The state league start in one line: the AFL on its real lists without you,
-## and the state club you choose next.
-func _state_line() -> String:
-	return "Every AFL club starts on its real 2027 list and is run by its own staff.\nYou choose a VFL, SANFL or WAFL club next and start in %d." % _today_first()
+## The state league start: the AFL on its real lists without you, and the state club you choose next.
+func _state_facts() -> Array:
+	return [[str(_today_first()), "You start, at a VFL, SANFL or WAFL club you choose next", "", true],
+			["", "Every AFL club starts on its real %d list and is run by its own staff" % _today_first()]]
 
 
-## A new club's start in one line: what plays without you, and what is yours.
-func _future_line() -> String:
+## A new club's start: what plays without you, and what is yours.
+func _future_facts() -> Array:
+	var rows := [[str(_today_first()), "Every club starts on its real list"]]
 	if _future_club() == "TAS":
-		return "Every club starts on its real 2027 list.\n%d plays out without you; you take over %s at the %d National Draft and build their first list." % [
-			_pick_future - 1, GameDB.club_name("TAS"), _pick_future - 1]
-	return "Every club starts on its real 2027 list.\n%d to %d play out without you; then you choose any of the %d clubs, %s included, and start in %d." % [
-		_today_first(), _pick_future - 1, 20 + (1 if _forged_joins() else 0), GameDB.club_name("CANB"), _pick_future]
+		rows.append(["", "%d plays out without you" % (_pick_future - 1)])
+		rows.append(["", "You take over %s at the %d National Draft and build their first list" % [
+				GameDB.club_name("TAS"), _pick_future - 1]])
+		rows.append([str(_pick_future), "Your first season", "", true])
+		return rows
+	rows.append(["", "%d to %d play out without you" % [_today_first(), _pick_future - 1]])
+	rows.append(["", "Then you choose any of the %d clubs, %s included" % [20 + (1 if _forged_joins() else 0), GameDB.club_name("CANB")]])
+	rows.append([str(_pick_future), "Your first season", "", true])
+	return rows
 
 
 ## Today's league's first season (2027), whichever season GameDB holds now.
@@ -1353,12 +1412,36 @@ func _repaint_canberra() -> void:
 		(_canberra_row.get_meta("select") as Callable).call("yes" if _pick_canberra else "no")
 
 
-## Choose your club waits for the data, and for a goal when you set one.
+## What the button to your club says: the goal it waits for, while Your goal has none picked.
+func _start_words() -> String:
+	if _goal_missing():
+		return "Pick a goal first"
+	return "Take %s" % GameDB.club_name("TAS") if _future_club() == "TAS" else "Choose your club"
+
+
+## Your goal is the challenge, and no goal is picked for it.
+func _goal_missing() -> bool:
+	return _pick_challenge == "goal" and _pick_goal == ""
+
+
+## The button to your club follows the picks, and waits for the data.
 func _refresh_start() -> void:
 	if not is_instance_valid(_start_btn):
 		return
-	_goal_first.visible = _pick_challenge == "goal" and _pick_goal == ""
-	_start_btn.disabled = not GameDB.loaded or _goal_first.visible
+	_start_btn.text = _start_words()
+	_start_btn.disabled = not GameDB.loaded
+
+
+## Brings the goals into view once they are laid out. `ask` brightens them, for the button that
+## waits for one.
+func _show_goals(ask: bool) -> void:
+	for i in 2:
+		await get_tree().process_frame
+	if not is_instance_valid(_goal_row) or not _goal_row.is_visible_in_tree():
+		return
+	_page.ensure_control_visible(_goal_row)
+	if ask:
+		UiKit.attention(_goal_row, 0.0)
 
 
 ## The challenge as GameState keeps it ({} for none).
@@ -1387,7 +1470,7 @@ func _card_choice(title: String, prefix: String, options: Array, current: String
 			(cards[k] as Parts.Option).paint(k == on, prefix + "Note")
 	for opt in options:
 		var key := str(opt[0])
-		var b := Parts.Option.new(str(opt[1]), str(says.call(key)))
+		var b := Parts.Option.new(str(opt[1]), str(says.call(key)), _said())
 		b.name = "%s_%s" % [prefix, key]
 		b.pressed.connect(func() -> void:
 			paint.call(key)
@@ -1400,19 +1483,19 @@ func _card_choice(title: String, prefix: String, options: Array, current: String
 
 
 ## A question with short answers side by side, the picked one filled and ticked, and under them what
-## it means ("<prefix>Note"), a sentence to a line where it says several things.
+## it means, a row to a fact ("<prefix>Note"): `says` gives a key's rows (Facts.say).
 func _short_choice(title: String, prefix: String, options: Array, current: String, says: Callable, on_pick: Callable) -> VBoxContainer:
 	var v := UiKit.vbox(UiKit.Space.CLOSE)
 	v.add_child(UiKit.section(title))
 	var row := UiKit.hbox(UiKit.Space.CLOSE)
 	v.add_child(row)
-	var note := _note(prefix + "Note")
+	var note := Parts.Facts.new(prefix + "Note", _said())
 	v.add_child(note)
 	var buttons := {}
 	var paint := func(on: String) -> void:
 		for k in buttons:
 			UiKit.paint_choice(buttons[k], k == on, true)
-		note.text = str(says.call(on))
+		note.say(says.call(on))
 	for opt in options:
 		var key := str(opt[0])
 		var b := UiKit.btn(str(opt[1]), UiKit.BODY)
@@ -1431,14 +1514,6 @@ func _short_choice(title: String, prefix: String, options: Array, current: Strin
 	return v
 
 
-## What a pick means, under its answers.
-func _note(node_name: String) -> Label:
-	var l := UiKit.lbl("", UiKit.SECONDARY, UiKit.TEXT)
-	l.name = node_name
-	l.add_theme_constant_override("paragraph_spacing", UiKit.Space.TIGHT)
-	return l
-
-
 ## Back to the menu.
 func _close_setup() -> void:
 	_mode = "home"
@@ -1446,8 +1521,12 @@ func _close_setup() -> void:
 
 
 ## Starts the career: first the warning for a start that plays years without you, then the confirm
-## when a career already exists.
+## when a career already exists. Your goal without a goal goes to the goals instead.
 func _on_start() -> void:
+	if _goal_missing():
+		_show_step("challenge")
+		_show_goals(true)
+		return
 	# A new club's start: the warning that years play out without you first,
 	# if the coach has not confirmed it for this setup.
 	if _plays_years_without_you() and not _sim_ahead_ok:
