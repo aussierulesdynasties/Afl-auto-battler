@@ -217,7 +217,8 @@ class Twin extends RefCounted:
 		var b := _things(k, view, cf)
 		var holder := _picks(k, view)
 		var whys := ["a team-mate is nearer it: going in too is worth most", "a team-mate goes for it: putting his body in the way for him is worth most",
-				"a team-mate goes for it: being the option for the handball is worth most"]
+				"a team-mate goes for it: being the option for the handball is worth most",
+				"they are first to it: minding his man is worth most"]
 		for dna in DNAS:
 			if not inner._dna.holds(inner._id, dna):
 				continue

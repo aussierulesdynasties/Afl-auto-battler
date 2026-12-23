@@ -75,8 +75,8 @@ extends RefCounted
 ## a man without it tries 10 (DIR-2026-12-21-DNA-TRIES), so he makes more of an option that is his
 ## DNA's thing, whichever way it lies, by that thing's own pull, measured to come out 12 for 10
 ## (DIR-2026-12-22-DNA-PULL), at every tier, locked or not
-## (DIR-2026-12-17-DNA-SAME, FR-1, FR-2). It moves him only where two options are close: the
-## game state comes first (FR-11).
+## (DIR-2026-12-17-DNA-SAME, FR-1, FR-2). However big the pull, a thing that would bring his side nothing
+## stays worth nothing and a loss stays a loss (_tilted, LEAST_CHANCE): the game state comes first (FR-11).
 ##
 ## With the ball in his hands he has no job. His options (options): run on with it, whichever
 ## way from straight at goal to square across is worth most (_best_run), each worth the ball in
@@ -107,10 +107,12 @@ extends RefCounted
 ## The three mids and the two rucks at the ball-up (_take_square), judged afresh at every think:
 ## - the first of his side to a loose ball goes for it, whatever his DNA ("all players must go
 ##   for ground balls sometimes", 21 Dec);
+## - one of theirs is to have it before any of his side, and he is his own man or he is on his way at him
+##   already: he goes at him (_his_to_go_at, the builder's own);
 ## - not first (_loose_ball), he goes in for it as well, puts his body in the way of the man
-##   of theirs who would beat his team-mate to it (block, DIR-2026-12-13-BLOCKS), or runs to be
-##   the option for the handball (support): whichever is worth most. Going in tilts for a
-##   Contested Bull and a Mobile Ruck ("more likely to engage the contest, get the ground ball",
+##   of theirs who would beat his team-mate to it (block, DIR-2026-12-13-BLOCKS), runs to be
+##   the option for the handball (support), or goes to his own man for when theirs win it (man): whichever
+##   is worth most. Going in tilts for a Contested Bull and a Mobile Ruck ("more likely to engage the contest, get the ground ball",
 ##   MIDROLES; "after the tap he will hunt the ball", DNA sheet), the block for a Two Way Runner
 ##   ("blocking at stoppages", DNA sheet). A man going in goes to the first place on the
 ##   ball's way he can get a hand to it, and gets there with it (_meet, DIR-2026-12-13-ONTHERUN),
@@ -1011,11 +1013,16 @@ func _take_square(view: BrainView) -> void:
 	elif _gets_there_first(view, _side) == _me:
 		job = "contest"
 		why = "he is the first of his side to it"
+	elif _his_to_go_at(view):
+		job = "contest"
+		why = "one of theirs will have it: he goes at him"
 	else:
 		var pick := _loose_ball(view)
 		job = "support" if pick == "block" else pick
 		_blocking = pick == "block"
 		match pick:
+			"man":
+				why = "they are first to it: minding his man is worth most"
 			"contest":
 				why = "a team-mate is nearer it: going in too is worth most"
 			"block":
@@ -1025,15 +1032,17 @@ func _take_square(view: BrainView) -> void:
 
 
 ## Whether a man not first to the loose ball goes in too ("contest"), puts his body in the way
-## of the opponent who would beat his team-mate to it ("block"), or runs to be the option for the
-## handball ("support"): whichever is worth most to his side, as he sees it now.
+## of the opponent who would beat his team-mate to it ("block"), runs to be the option for the
+## handball ("support"), or goes to his own man ("man"): whichever is worth most to his side, as he sees it now.
 ## - going in: how much more likely his side is to win it with him in the race as well (two men in
 ##   get there sooner than either alone, _together), times what winning it rather than losing it is worth;
 ## - blocking: the chance he is standing in that man's way before him, times what his team-mate's chance of winning
 ##   it, and of winning it in the clear, is worth with that man held up as long as a body in his way holds him
 ##   (_ways_to_block), over what it is worth with nobody in his way;
 ## - support: the chance his team-mate wins it, times what it adds to have it handballed to him
-##   where he is rather than kept where it is won.
+##   where he is rather than kept where it is won;
+## - his own man: the chance theirs win it, times how much more it is worth to them with that man let go than with him
+##   minded (_let_go), as it will be once one of them has it.
 ## It is won under pressure when one of theirs is on the winner before he can get rid of it, else in the clear (a
 ## loose ball get). Each race goes by the two men's times (_beats). Going in or blocking counts for nothing when it
 ## makes next to no difference to how it is won (LEAST_CHANCE), so nobody sets off for a ball he is 30 m from: he
@@ -1078,6 +1087,11 @@ func _loose_ball(view: BrainView) -> String:
 		most = in_too
 	if block > most:
 		best = "block"
+		most = block
+	if _opposite >= 0 and _opposite != opp:
+		var let_go := _let_go(view, opp, theirs["at"], float(view.roster[mate]["pressure"]))
+		if (1.0 - p0) * (let_go.y - let_go.x) > most:
+			best = "man"
 	return best
 
 
@@ -1165,8 +1179,7 @@ func _pushes_on(him: int, s: float, far: float, gives: float, before: float) -> 
 ## (body.json tackle_next_man_share, DIR-2026-12-13-TACKLE). So:
 ## - going brings him: he holds him x (the free kick he may win + the best they could have done with his man
 ##   let go);
-## - and costs him: the best they can do with his man let go, less the best they can with him minded:
-##   nothing when his man is the man with it, or beyond the kicking range of the man with it.
+## - and costs him: the best they can do with his man let go, less the best they can with him minded (_let_go).
 ## A Two Way Runner's DNA makes more of what his going brings ("supporting pressure"), and of nothing else:
 ## one who cannot get there in time does as anyone would, and none goes in to stop a man so deep in his
 ## own end that his side is better off held. Nobody sets off with next to no chance of getting there with
@@ -1183,6 +1196,15 @@ func _backs_up(view: BrainView) -> bool:
 	var first := float(view.roster[int(goers[0])]["pressure"])
 	var mine := float(view.roster[_me]["pressure"])
 	var holds := there * _next_man * mine / (mine + strength)
+	var let_go := _let_go(view, carrier, at, first)
+	var wins := mine / (mine + float(view.roster[carrier].get("handballing", _hb_rating))) * _ours("set", at)
+	return _pulled(holds * (wins + let_go.y), ["Two Way Runner/backs up"]) > let_go.y - let_go.x
+
+
+## The best the other side can do, in points, once man `carrier` has it at `at` with one of `first` Pressure on him:
+## (with this man's own man minded, with that man let go). The same when his man is `carrier` himself, or beyond the
+## carrier's kicking range.
+func _let_go(view: BrainView, carrier: int, at: Vector2, first: float) -> Vector2:
 	var minded := _theirs("hard", at)
 	var free := minded
 	if _opposite >= 0 and _opposite != carrier:
@@ -1198,8 +1220,7 @@ func _backs_up(view: BrainView) -> bool:
 			var on_him := keep * air / (air + float(view.roster[_me]["one_on_one"]))
 			minded = maxf(minded, on_him * _theirs("set", him) - (1.0 - on_him) * _ours("loose", him))
 			free = maxf(free, keep * _theirs("set", him) - (1.0 - keep) * _ours("loose", him))
-	var wins := mine / (mine + float(view.roster[carrier].get("handballing", _hb_rating))) * _ours("set", at)
-	return _pulled(holds * (wins + free), ["Two Way Runner/backs up"]) > free - minded
+	return Vector2(minded, free)
 
 
 ## The men of side `side`'s opponents within `m` m of `from`: his own side's men when `side` is
@@ -2349,6 +2370,14 @@ func _beaten_by(view: BrainView, soon: float) -> int:
 	if t >= soon or (mate >= 0 and mate != _me and float(_gets_to(view, mate, t + LOOK_S)["t"]) <= t):
 		return -1
 	return him
+
+
+## Whether one of theirs is to have the loose ball before any of his side and he is one to go at him, whoever else does:
+## he is his own man, or he is on his way at him already. As it will be once that man has it (_presses, _turns_to), so
+## that man taking it is nothing new to him.
+func _his_to_go_at(view: BrainView) -> bool:
+	var him := _beaten_by(view, float(_gets_to(view, _me)["t"]))
+	return him >= 0 and (him == _opposite or _on_his_way(_me, him))
 
 
 ## Off he goes on his run (_away), flat out, into `out`.

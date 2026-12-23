@@ -1,1 +1,1 @@
-Mobile Ruck/goes in=4.5,10,14,20,40;Two Way Runner/blocks=1.1,1.25,1.5,2,3,5,8
+Contested Bull/goes in=1.2,1.45,1.6;Mobile Ruck/goes in=6,10,20,30;Two Way Runner/backs up=1.4,1.7;Two Way Runner/blocks=1.5,2,3,5,8
