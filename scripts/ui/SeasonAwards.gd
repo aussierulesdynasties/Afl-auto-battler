@@ -29,6 +29,8 @@ extends RefCounted
 ## is said of him and the count's round beside its board.
 const SHEET_W := 580.0
 const WIDE_W := 1120.0
+## From this width a sheet's two buttons stand beside each other, sized to their words.
+const BESIDE_W := 480.0
 ## A screen this wide has the wide sheet.
 const SPLIT_W := 880.0
 ## Each award's picture (HonoursArt), by what it is counted in.
@@ -201,7 +203,8 @@ static func open(host: Control, mode := "season", is_replay := false, on_done :=
 			skip_reveal = skip
 		else:
 			skip.pressed.connect(done)
-		if wide:
+		# Beside each other wherever they fit: stacked, they push the winner's name off a low screen.
+		if wide or room >= BESIDE_W:
 			UiParts.foot(footer, null, [skip, next], true)
 		else:
 			footer.add_child(skip)

@@ -741,7 +741,7 @@ func _build() -> void:
 		if ladder_hugs and not beside:
 			right.size_flags_horizontal = Control.SIZE_SHRINK_END
 		if beside:
-			var third := UiKit.vbox(UiKit.SECTION if not one_view or UiKit.text_scale <= 1.2 else UiKit.Space.PAD)
+			var third := UiKit.vbox(UiKit.SECTION if not one_view or UiKit.text_scale <= 1.2 else UiKit.GAP)
 			third.name = "HubThird"
 			third.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			third.size_flags_stretch_ratio = 1.2
@@ -765,6 +765,7 @@ func _build() -> void:
 		if actions.get_child_count() > 0 or AwardsNight.due() or BrownlowNight.due() or ClubNight.due():
 			_root.add_child(_with_night(actions))
 		_root.add_child(_footer(season))
+		_clear_titles.call_deferred(page, page_scroll)
 	else:
 		# On a wide screen the rest of the club stays pinned, but only under
 		# the ladder column, not stretched across the page (director: no
@@ -1150,7 +1151,7 @@ func _event_card(index: int) -> Control:
 ## off waits as a line that opens its sheet again, so the week under it stays in view.
 func _waiting_events() -> Control:
 	var box: VBoxContainer = null
-	var as_lines := not _narrow() and GameState.event_sheets
+	var as_lines := not _narrow()
 	for i in range(GameState.week_events.size()):
 		if bool((GameState.week_events[i] as Dictionary).get("resolved", false)) or _on_sheet(i):
 			continue
@@ -1488,7 +1489,7 @@ func _job_facts(v: VBoxContainer, o: Dictionary, goal: String, node_name := "") 
 	var figures := []
 	# A club yet to play has no ladder finish.
 	if int(o.get("joins", 0)) <= 0:
-		figures.append([GameState.ordinal(int(o["finish"])), "Ladder, of %d" % int(o["clubs"])])
+		figures.append([GameState.ordinal(int(o["finish"])), "Ladder, of\u00a0%d" % int(o["clubs"])])
 	var said := str(o.get("list", ""))
 	var rates := RegEx.create_from_string("^Team rating ([0-9.]+)\\. On this list, ([0-9.]+) in three years\\.$").search(said)
 	if rates != null:
@@ -1770,12 +1771,12 @@ func _week_section(season: Season) -> Control:
 		# In one view the poster's board says who they are and how the two sides stand; this card is
 		# the football.
 		if not one_view:
-			var who := UiKit.hbox(UiKit.GAP)
+			var who := HFlowContainer.new()
+			who.add_theme_constant_override("h_separation", UiKit.GAP)
 			who.add_child(UiKit.club_marker(opp, 24.0))
-			var called := UiKit.ellipsis(GameDB.club_short(opp), UiKit.NAME,
+			var called := UiKit.line(GameDB.club_short(opp), UiKit.NAME,
 					UiKit.club_name_colour(UiKit.club_ink(opp, UiKit.PANEL_ALT)), true)
 			called.name = "OppName"
-			called.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			who.add_child(called)
 			if standing_text != "":
 				var standing := UiKit.line(standing_text, UiKit.SECONDARY, UiKit.TEXT, true)
@@ -2339,7 +2340,7 @@ func _half_a_row(text: String) -> bool:
 func _opens_here(key: String) -> Callable:
 	if key == "tribunal" and not GameState.pending_mro_challenges().is_empty():
 		return _open_tribunal_sheet
-	if key == "club" and GameState.event_sheets:
+	if key == "club" and (GameState.event_sheets or not _narrow()):
 		for i in range(GameState.week_events.size()):
 			if not bool((GameState.week_events[i] as Dictionary).get("resolved", false)):
 				return _open_event_sheet.bind(i)
@@ -2563,16 +2564,18 @@ func _close_ask() -> void:
 ## a word: green when good, red when poor, muted when steady. The letters stay on the
 ## squares, so colour is never the only signal.
 func _form_row(form: Dictionary) -> Control:
-	var row := UiKit.hbox(UiKit.GAP)
+	# A flow: in a narrow column the word goes under the squares, whole.
+	var row := HFlowContainer.new()
+	row.add_theme_constant_override("h_separation", UiKit.GAP)
+	row.add_theme_constant_override("v_separation", UiKit.Space.SLIM)
 	var last := str(form.get("last", ""))
 	if last != "":
 		var streak := UiParts.form_pills(last)
 		streak.name = "FormStreak"
 		row.add_child(streak)
-	var head := UiKit.ellipsis(str(form["label"]) if last != "" else "No games yet", UiKit.SECONDARY,
+	var head := UiKit.line(str(form["label"]) if last != "" else "No games yet", UiKit.SECONDARY,
 			_form_colour(float(form["value"])) if last != "" else UiKit.MUTED, last != "")
 	head.name = "FormLine"
-	head.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(head)
 	return row
@@ -2656,6 +2659,75 @@ func _sim_round_button() -> Button:
 	var sim := _nav_button("Sim the week", _on_sim_round_pressed)
 	sim.name = "SimRound"
 	return _with_bulk_skip(sim, GameState.season)
+
+
+## At rest on a phone the foot of the page never cuts a title (director, 2026-11-09, "peek with
+## fade"): a card there shows its whole title line clear of the fade, or starts under the edge.
+## Only the page as it opens is fitted: a player's own scroll is never moved. The page settles
+## over its first frames, so it is fitted again whenever its height changes.
+func _clear_titles(page: Control, sc: ScrollContainer) -> void:
+	if is_instance_valid(sc) and is_instance_valid(page):
+		sc.resized.connect(_fit_titles.bind(page, sc))
+		_fit_titles(page, sc)
+
+
+## Counts the fits, so only the latest one acts.
+var _title_fits := 0
+
+
+## Some frames after a layout: a card whose title the page's foot would cut goes under the edge.
+func _fit_titles(page: Control, sc: ScrollContainer) -> void:
+	_title_fits += 1
+	var fit := _title_fits
+	for wait in 3:
+		# The hub can leave the tree during a wait (a screen change).
+		if not is_inside_tree():
+			return
+		await get_tree().process_frame
+		if fit != _title_fits or not is_instance_valid(page) or not is_instance_valid(sc) or not sc.is_inside_tree():
+			return
+		if wait == 0:
+			for gap in page.find_children("EdgeGap", "", true, false):
+				gap.get_parent().remove_child(gap)
+				gap.free()
+	_under_the_edge(page, sc.get_global_rect().end.y - float(sc.scroll_vertical))
+
+
+## Puts a gap over the first card in `box` that the page's `edge` cuts through its title. True once
+## the edge is dealt with. Columns are walked into, so the gap falls between two cards. The poster
+## is a picture: its colours running under the fade say the week goes on.
+func _under_the_edge(box: Control, edge: float) -> bool:
+	var clear := edge - UiKit.SOFT_FOOT
+	for c: Node in box.get_children():
+		var card := c as Control
+		if card == null or not card.visible or card is MatchPoster:
+			continue
+		var at := card.get_global_rect()
+		if at.end.y <= clear:
+			continue
+		if at.position.y >= edge:
+			return true
+		if card is VBoxContainer:
+			if _under_the_edge(card, edge):
+				return true
+			continue
+		if _title_end(card) > clear:
+			var gap := UiKit.spacer(maxf(0.0, ceilf(edge - at.position.y) - float(box.get_theme_constant("separation"))))
+			gap.name = "EdgeGap"
+			box.add_child(gap)
+			box.move_child(gap, card.get_index())
+		return true
+	return false
+
+
+## Where a card's first line of words ends; a card without any never needs moving.
+func _title_end(card: Control) -> float:
+	if card is Label:
+		return card.get_global_rect().end.y
+	for n in card.find_children("*", "Control", true, false):
+		if (n is Label or n is RichTextLabel) and (n as Control).is_visible_in_tree():
+			return (n as Control).get_global_rect().end.y
+	return 0.0
 
 
 ## Everything else, one quiet row pinned under the page.
@@ -2919,8 +2991,8 @@ func _letter_line() -> Control:
 	var l := ClubMoves.letter(GameState)
 	if l.is_empty() or not GameState.season.is_season_over() or str(l.get("answer", "")) != "":
 		return _letter_card()
-	var line := _ask_line("LetterLine", "A letter from %s" % str(l["name"]), UiKit.club_ink(str(l["code"]), UiKit.PANEL_ALT),
-			_open_letter_sheet)
+	var edge := UiKit.club_ink(str(l["code"]), UiKit.PANEL_ALT)
+	var line := _ask_line("LetterLine", "A letter from %s" % str(l["name"]), edge, _open_letter_sheet)
 	if not _settled:
 		UiKit.attention(line)
 	return line
@@ -3526,7 +3598,7 @@ func _show_midseason_pick() -> void:
 	var v: VBoxContainer = box["body"]
 	Parts.men_head(v, "Mid-season rookie draft", "Our pick. Whoever we take signs a rookie deal to the end of next season.")
 	Parts.men_left(v, MidseasonDraft.pool(GameState), "Pick", "MidseasonPick_", _midseason_choose)
-	var pass_btn := UiKit.btn("Pass", UiKit.NAME, true)
+	var pass_btn := UiKit.btn("Pass", UiKit.NAME)
 	pass_btn.name = "MidseasonPass"
 	pass_btn.pressed.connect(_midseason_choose.bind(""))
 	UiParts.foot(box["footer"], UiKit.lbl("Sim the week without picking and we pass.", UiKit.BODY, UiKit.TEXT), [pass_btn],

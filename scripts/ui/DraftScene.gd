@@ -1270,7 +1270,7 @@ func _show_first_offseason() -> void:
 			"Every club can sign free agents, the players delisted this year among them."] if agents \
 			else ["Every club can trade players and picks, and sign the players delisted this year."]
 	points.append("They close when the National Draft starts." if not legacy
-			else "They close when the %d season starts. There is no National Draft before it." % GameState.season_year)
+			else "They close when the %d season starts. There is no National Draft before it." % GameDB.START_YEAR)
 	for words in points:
 		said.add_child(UiParts.point(Parts.sentence(str(words), UiKit.BODY)))
 	# Your challenge, said here too: free agency is where a Rebuild's rule bites.
@@ -1287,7 +1287,7 @@ func _show_first_offseason() -> void:
 	var until := trades.find_child("Detail", true, false) as Label
 	Parts.hold(until, [Parts.tail(until.text)])
 	trades.pressed.connect(func() -> void: Router.go("offseason"))
-	var start := UiKit.btn("Start the %d season" % GameState.season_year if legacy else "Start the draft", UiKit.NAME, true)
+	var start := UiKit.btn("Start the %d season" % GameDB.START_YEAR if legacy else "Start the draft", UiKit.NAME, true)
 	start.name = "FirstOffseasonStart"
 	start.custom_minimum_size = Vector2(0, 48)
 	if big:
@@ -3090,12 +3090,12 @@ func _facts_of(p: Dictionary) -> Dictionary:
 
 
 ## The row's pick button and tip as the draft stands: live on your turn, dead while the
-## others pick or with the reason he cannot be yours, gone once he is taken or the draft is
+## others pick (the board's replay of them too) or with the reason he cannot be yours, gone once he is taken or the draft is
 ## over. A row kept across a pick (_refresh_board) is brought up to date here; the rest of
 ## it does not change with a pick.
 func _set_pick_state(row: Control, b: Button, p: Dictionary) -> void:
 	var taken := _draft.has(str(p["id"]))
-	var can_pick := _draft.can_pick_player(p)
+	var can_pick := _draft.can_pick_player(p) and not replaying()
 	var text := "Pick"
 	var reason := "Draft %s for %s" % [GameDB.player_display_name(p), Contracts.money(_draft.price(p))]
 	if _draft.intake_mode:
@@ -3103,7 +3103,7 @@ func _set_pick_state(row: Control, b: Button, p: Dictionary) -> void:
 	if taken:
 		reason = "Drafted by %s at pick %d" % [GameDB.club_name(_draft.drafted_by(str(p["id"]))),
 				int(_draft.pick_details(str(p["id"])).get("pick", 0))]
-	elif not _draft.is_user_turn():
+	elif not _our_go():
 		reason = "The draft is complete." if _draft.is_finished() else "Waiting for our next pick."
 	elif not can_pick:
 		reason = _draft.pick_block_reason(p)
@@ -3389,6 +3389,7 @@ func _after_my_pick(at: int) -> void:
 	_shown_upto = at + 1
 	_stage_pick = at
 	_refresh_shown()
+	_refresh_turn()
 	_show_beat(_draft.pick_history[at])
 
 
@@ -3418,6 +3419,7 @@ func _start_replay(from: int) -> void:
 		return
 	_shown_upto = from
 	_refresh_shown()
+	_refresh_turn()
 	_replay_timer.start(REPLAY_STEP)
 
 
@@ -3433,12 +3435,32 @@ func _replay_step() -> void:
 		_replay_timer.start(REPLAY_STEP)
 	_refresh_shown(true)
 	if ended:
+		_refresh_turn()
 		_bid_if_due.call_deferred()   # a bid the replayed picks stopped at
 
 
 ## Whether the board is replaying rival picks.
 func replaying() -> bool:
 	return _shown_upto >= 0
+
+
+## Whether the board has us on the clock. The model runs ahead to our turn; while the board
+## still shows a rival's pick, nothing can be picked or passed.
+func _our_go() -> bool:
+	return _draft.is_user_turn() and not replaying()
+
+
+## Every button that picks or passes, as the board now stands: held as a replay starts, live
+## again once it is over.
+func _refresh_turn() -> void:
+	if not is_instance_valid(_status) or not is_instance_valid(_board_box):
+		return
+	_refresh_status()
+	for row in _board_box.get_children():
+		if row.has_meta("pick") and not row.is_queued_for_deletion():
+			_set_pick_state(row, row.get_meta("pick"), _player_by_id(str(row.name).trim_prefix("Player_")))
+	if _pc:
+		_pc_card_refresh()
 
 
 ## How many picks the board and the pick log show: all of them, or during a
@@ -3471,6 +3493,7 @@ func _finish_replay() -> void:
 	if _shown_upto >= 0:
 		_shown_upto = -1
 		_refresh_shown()
+		_refresh_turn()
 		if is_instance_valid(_history_box):
 			_refresh_history()
 	_bid_if_due.call_deferred()
@@ -3719,7 +3742,7 @@ func _end_beat() -> void:
 
 
 ## The stage has gone: the board moves on from your pick and replays the
-## rival picks after it; Pick for me and Pass come back.
+## rival picks after it; Pick for me and Pass come back once they are shown.
 func _release_stage() -> void:
 	var held := _stage_pick >= 0
 	_stage_pick = -1
@@ -4142,6 +4165,7 @@ func _open_player(id: String) -> void:
 	if p.is_empty():
 		return
 	var keep_all := _detail_all and id == _detail_id
+	_finish_night()   # his sheet can pick him: the board is up to date under it
 	_close_player()
 	_detail_id = id
 	if not _draft.has(id):
@@ -5723,7 +5747,8 @@ func _pick_story(index: int) -> String:
 	return "Via %s" % GameDB.club_name(origin) if origin != str(_draft.pick_sequence[index]) else ""
 
 
-## Brings the pick on the clock into view as the order opens, the two before it over it.
+## Brings the pick on the clock into view as the order opens, the two before it over it; a PC's
+## last page starts as many picks earlier as fill it.
 func _order_to_clock() -> void:
 	if not is_instance_valid(_order_box) or not _order_box.is_visible_in_tree():
 		return
@@ -5737,8 +5762,8 @@ func _order_to_clock() -> void:
 	var on := _order_box.get_node_or_null("OrderRow_%d" % clock) as Control
 	var rows := _order_box as PagedRows
 	if on != null and on.get_index() >= rows.first + rows.shown:
-		rows.first = row.get_index()
-		rows.repage()
+		rows.first = maxi(0, mini(row.get_index(), rows.total - rows.shown))
+		rows.keep(on)
 
 
 ## The mark of a row that opens where it is: pointing down while it is shut, up once open.
@@ -5811,14 +5836,15 @@ func _refresh_status() -> void:
 		_trade_btn.disabled = done or _draft.passed_clubs.has(_club) or _draft.bid_waiting()
 		_trade_btn.tooltip_text = "Offer or accept pick trades. The night waits while we deal." if not _trade_btn.disabled \
 				else "No picks of ours left to trade tonight."
-	_pick_me_btn.disabled = not my_turn
-	_pick_me_btn.tooltip_text = "Takes the best available player with this one pick." if my_turn else "Waiting for our pick."
+	var our_go := _our_go()
+	_pick_me_btn.disabled = not our_go
+	_pick_me_btn.tooltip_text = "Takes the best available player with this one pick." if our_go else "Waiting for our pick."
 	var why := ""
 	if _pass_btn != null:
-		var pass_why := _draft.pass_block_reason()
+		var pass_why := "Waiting for our pick." if replaying() else _draft.pass_block_reason()
 		_pass_btn.disabled = pass_why != ""
 		_pass_btn.tooltip_text = "We take no more players in this draft." if pass_why == "" else pass_why
-		if my_turn and pass_why != "":
+		if our_go and pass_why != "":
 			why = _no_pass_words(pass_why)
 	_finish_btn.disabled = not (done and _draft.is_valid())
 	if _draft.intake_mode:

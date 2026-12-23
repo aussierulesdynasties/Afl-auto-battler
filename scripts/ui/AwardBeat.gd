@@ -124,6 +124,9 @@ var _line: Label
 ## The finale's lines and the ours line, in order, and the size of their names.
 var _team: Array[Control] = []
 var _team_fs := 0
+## A wide screen too low for the finale's lines under each other: they stand two and two across
+## the whole page, with no stage beside them.
+var _paired := false
 ## Continue.
 var _continue: Button
 ## Skip the night.
@@ -249,27 +252,32 @@ static func _lead_w(lines: Array, fs: int) -> float:
 ## apart, with their headings over the names or (`beside`) in a column of their own.
 static func team_size(lines: Array, area: Vector2, gap: float, clubs := false, beside := false) -> int:
 	for fs in TEAM_FS:
-		var row := maxf(ceilf(UiKit.BOLD.get_height(UiKit.px(fs))), float(UiKit.px(fs + 4)))
-		var room := area.x - (_lead_w(lines, fs) + UiKit.Space.PAD if beside else 0.0)
-		var used := gap * (lines.size() - 1)
-		var widest := 0.0
-		for ln in lines:
-			var deep := 1
-			var across := 0.0
-			for r in ln[1]:
-				var w := _man_wide(r, clubs, fs, _role(r, clubs, fs, room))
-				widest = maxf(widest, w)
-				if across > 0.0 and across + UiKit.Space.PAD + w > room:
-					deep += 1
-					across = w
-				else:
-					across += w + (UiKit.Space.PAD if across > 0.0 else 0)
-			used += deep * row + (deep - 1) * UiKit.Space.SLIM
-			if not beside:
-				used += ceilf(UiKit.BOLD.get_height(UiKit.px(fs))) + UiKit.Space.SLIM
-		if used <= area.y and widest <= room:
+		if _team_fits(lines, area, gap, clubs, beside, fs):
 			return fs
 	return TEAM_FS[-1]
+
+
+## Whether `lines` stand in `area` at size `fs` (see team_size).
+static func _team_fits(lines: Array, area: Vector2, gap: float, clubs: bool, beside: bool, fs: int) -> bool:
+	var row := maxf(ceilf(UiKit.BOLD.get_height(UiKit.px(fs))), float(UiKit.px(fs + 4)))
+	var room := area.x - (_lead_w(lines, fs) + UiKit.Space.PAD if beside else 0.0)
+	var used := gap * (lines.size() - 1)
+	for ln in lines:
+		var deep := 1
+		var across := 0.0
+		for r in ln[1]:
+			var w := _man_wide(r, clubs, fs, _role(r, clubs, fs, room))
+			if w > room:
+				return false
+			if across > 0.0 and across + UiKit.Space.PAD + w > room:
+				deep += 1
+				across = w
+			else:
+				across += w + (UiKit.Space.PAD if across > 0.0 else 0)
+		used += deep * row + (deep - 1) * UiKit.Space.SLIM
+		if not beside:
+			used += ceilf(UiKit.BOLD.get_height(UiKit.px(fs))) + UiKit.Space.SLIM
+	return used <= area.y
 
 
 # --- The build ------------------------------------------------------------------
@@ -383,7 +391,7 @@ func _build_winner(club: String) -> void:
 		_figure = UiKit.figure(_say(int(data["num"])), UiKit.HERO, UiKit.TEXT)
 		_figure.name = "BeatFigure"
 		# Counting up, it keeps the room its last figure takes.
-		_figure.custom_minimum_size.x = ceilf(_figure.get_minimum_size().x)
+		_figure.custom_minimum_size.x = ceilf(StatsSide.figure_wide(_figure.text, UiKit.HERO))
 		_count.add_child(_figure)
 		if str(data.get("unit", "")) != "":
 			_unit = UiKit.line(str(data["unit"]), UiKit.HEADING, UiKit.TEXT, true)
@@ -405,15 +413,34 @@ func _build_team(split: bool, fs: int) -> void:
 	var lines: Array = data.get("lines", [])
 	var lead_w := _lead_w(lines, fs) if split else 0.0
 	for ln in lines:
-		_team.append(team_line(str(ln[0]), ln[1], _cw, lead_w, false, fs))
+		_team.append(team_line(str(ln[0]), ln[1], _pair_w() if _paired else _cw, 0.0 if _paired else lead_w, false, fs))
 	if str(data.get("ours_line", "")) != "":
 		var l := UiKit.lbl(str(data["ours_line"]), UiKit.NAME, StatsSide.mine_ink(), true)
 		l.name = "Team_ours_line"
 		_team.append(l)
 	_col.add_theme_constant_override("separation", UiKit.Space.ROOM if split else UiKit.Space.CLOSE)
-	for c in _team:
-		_col.add_child(c)
+	var sides: BoxContainer = null
+	if _paired:
+		sides = UiKit.hbox(UiKit.Space.GUTTER)
+		_col.add_child(sides)
+		for i in range(2):
+			var side := UiKit.vbox(UiKit.Space.ROOM)
+			side.custom_minimum_size.x = _pair_w()
+			sides.add_child(side)
+	for i in range(_team.size()):
+		var on: Container = _col if sides == null or i >= lines.size() else sides.get_child(0 if i < _half(lines) else 1)
+		on.add_child(_team[i])
 	_quiet(_col)
+
+
+## How many of the finale's lines stand in the first of the two columns.
+func _half(lines: Array) -> int:
+	return ceili(lines.size() / 2.0)
+
+
+## The width of each of the two columns.
+func _pair_w() -> float:
+	return floorf((_cw - UiKit.Space.GUTTER) / 2.0)
 
 
 ## The largest size up to `most` at which the name fits `cw` px on one line,
@@ -457,7 +484,11 @@ func _layout() -> void:
 			_cw = minf(_cw, WORDS_W)
 	StatsSide.balance(_title, _head_wide(), UiKit.HEADING_MAX)
 	if is_team():
+		var were := _paired
+		_paired = false
 		var fs := _finale_size(safe)
+		if were != _paired:
+			turned = true
 		if _team.is_empty() or turned or fs != _team_fs:
 			_build_team(split, fs)
 	if split:
@@ -477,7 +508,15 @@ func _finale_size(safe: Vector4) -> int:
 	if str(data.get("ours_line", "")) != "":
 		tall -= ceilf(UiKit.BOLD.get_height(UiKit.px(UiKit.NAME))) + gap
 	if _split:
-		return team_size(lines, Vector2(_cw, tall - UiKit.Space.GUTTER - UiKit.Space.COLUMN - UiKit.Space.PAD * 2.0), gap, false, true)
+		tall -= UiKit.Space.GUTTER + UiKit.Space.COLUMN + UiKit.Space.PAD * 2.0
+		var one := team_size(lines, Vector2(_cw, tall), gap, false, true)
+		if _team_fits(lines, Vector2(_cw, tall), gap, false, true, one):
+			return one
+		_paired = true
+		_cw = size.x - float(PAD[0]) * 2.0 - safe.x - safe.z
+		var half := _half(lines)
+		return mini(team_size(lines.slice(0, half), Vector2(_pair_w(), tall), gap),
+				team_size(lines.slice(half), Vector2(_pair_w(), tall), gap))
 	tall -= float(PAD[0]) + UiKit.Space.PAD * 2.0 + UiKit.Space.CLOSE + UiKit.Space.EASY
 	for stage in [TEAM_STAGE, float(STAGE_H[0]), 0.0]:
 		var fs := mini(team_size(lines, Vector2(_cw, tall - stage), gap), TEAM_PHONE)
@@ -547,8 +586,8 @@ func _place_phone() -> void:
 func _place_wide() -> void:
 	var safe := ScreenLayout.safe_insets()
 	var h := size.y
-	var edge := floorf(size.x * float(STAGE_W[1 if is_team() else 0]))
-	var x := edge + UiKit.Space.GUTTER
+	var edge := 0.0 if _paired else floorf(size.x * float(STAGE_W[1 if is_team() else 0]))
+	var x := float(PAD[0]) + safe.x if _paired else edge + UiKit.Space.GUTTER
 	var cw := _cw
 	var foot := h - safe.w - UiKit.Space.GUTTER - BTN_H
 	# The night's line over the words ends where the buttons under them do.
@@ -563,10 +602,10 @@ func _place_wide() -> void:
 	_col.size = Vector2(cw, words)
 	_stripes.position = Vector2.ZERO
 	_stripes.size = size
-	_stripes.visible = true
+	_stripes.visible = not _paired
 	_wipe_to = edge
 	var lean := h * LEAN
-	_put_art(Rect2(0.0, 0.0, edge - lean * 0.5, h * FLOOR), minf(ART_MAX, minf(h * 0.68, edge - lean * 0.72)))
+	_put_art(Rect2(0.0, 0.0, maxf(0.0, edge - lean * 0.5), h * FLOOR), maxf(0.0, minf(ART_MAX, minf(h * 0.68, edge - lean * 0.72))))
 	if _crest != null and _pictured():
 		var at_y := _col.position.y + _name.get_minimum_size().y
 		_put_crest(Vector2(edge - lean * at_y / h, at_y), CREST[1])
@@ -609,7 +648,8 @@ func _fit_words(cw: float, align: HorizontalAlignment, most: int) -> void:
 	if _count != null:
 		_count.alignment = BoxContainer.ALIGNMENT_CENTER if align == HORIZONTAL_ALIGNMENT_CENTER else BoxContainer.ALIGNMENT_BEGIN
 		if _unit != null:
-			_count.vertical = _figure.custom_minimum_size.x + UiKit.Space.ROOM + _unit.get_minimum_size().x > cw
+			_count.vertical = _figure.custom_minimum_size.x + UiKit.Space.ROOM \
+					+ StatsSide.wide(_unit.text, UiKit.SECTION_HEAD if _split else UiKit.HEADING) > cw
 			_count.add_theme_constant_override("separation", UiKit.Space.TUCK if _count.vertical else UiKit.Space.ROOM)
 	_col.size.x = cw
 

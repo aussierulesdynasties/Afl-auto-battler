@@ -407,7 +407,10 @@ static func _departments(change: Callable, short: bool, under: Array) -> HBoxCon
 		if area == SHORTEST and not more.is_empty():
 			var v := UiKit.vbox(UiKit.Space.CLOSE if short else UiKit.GAP)
 			v.add_child(d)
-			for c in more:
+			for c: Control in more:
+				if short and c is UiParts.RowButton:
+					# The ways in share what is left down to the foot of the departments beside them.
+					c.size_flags_vertical = Control.SIZE_EXPAND_FILL
 				v.add_child(c)
 			column = v
 		column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -745,7 +748,7 @@ static func _pitch_said(answer: Dictionary, year: int) -> Control:
 		words.add_child(UiKit.lbl("in %d only" % year, UiKit.SECONDARY, UiKit.TEXT))
 		v.add_child(UiKit.lbl("That season's goal: %s." % _least(str(answer.get("least", ""))), UiKit.BODY, UiKit.TEXT))
 	else:
-		words.add_child(UiKit.lbl("the board's confidence in you", UiKit.BODY, UiKit.TEXT, true))
+		words.add_child(UiKit.lbl("its confidence in you", UiKit.BODY, UiKit.TEXT, true))
 		words.add_child(UiKit.lbl("It fell from %d%% when we asked." % int(answer["chance"]), UiKit.SECONDARY, UiKit.TEXT))
 		v.add_child(UiKit.meter(left / 100.0, UiKit.label_ink(), 12.0))
 		v.add_child(UiKit.lbl("We can't ask again this off-season.", UiKit.BODY, UiKit.TEXT))
@@ -964,9 +967,14 @@ static func _club_rows(v: VBoxContainer, some: Array, most: float) -> void:
 	head.add_child(first)
 	head.add_child(UiKit.spacer(0))
 	for area in ClubBudget.AREA_ORDER:
-		var l := UiKit.fit_line(PackedStringArray(SHORT[area]), UiKit.FINE, UiKit.MUTED)
-		l.custom_minimum_size.x = col
-		head.add_child(l)
+		# Each heading keeps clear of the next: a shorter word where the column is no wider than it.
+		var over := MarginContainer.new()
+		over.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		over.add_theme_constant_override("margin_right", UiKit.Space.CLOSE)
+		over.custom_minimum_size.x = col
+		over.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		over.add_child(UiKit.fit_line(PackedStringArray(SHORT[area]), UiKit.FINE, UiKit.MUTED))
+		head.add_child(over)
 	var rows := UiKit.vbox(0)
 	rows.name = "ClubRows"
 	rows.size_flags_vertical = Control.SIZE_EXPAND_FILL

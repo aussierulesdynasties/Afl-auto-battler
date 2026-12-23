@@ -81,6 +81,7 @@ COLOUR_CUES = {
         ["UiKit.BAD if passes", "will pass / has a spot, under the figure", 1]],
     "DraftTradeSheet.gd": [["UiKit.GOOD if yes and not empty", "the club's answer in words, over the gauge's Says yes", 1]],
     "HubScene.gd": [
+        ["UiKit.BAD if v.get_child_count() == 0", "the line says where the board stands and what it wants", 1],
         ["UiKit.TEXT if ok else UiKit.BAD", "the medical panel line says cleared / not cleared", 1],
         ["\"You have retired\" if retired", "You have retired / You have been sacked", 1],
         ["UiKit.BAD if hurt", "the note names the injury", 2],
