@@ -653,8 +653,8 @@ func _test_a_tagger_stays_on_his_man() -> void:
 		while w.ok() and w.over == "" and steps < STEPS:
 			w.step()
 			steps += 1
-			# While he is on the tag: first of his side to a loose ball he goes for it, as
-			# any man does (DIR-2026-12-21-GROUNDBALL).
+			# While he is on the tag: a loose ball he is to have before any of theirs he goes
+			# for (DIR-2026-12-21-GROUNDBALL).
 			if w._jobs[j] == "tag":
 				worst = maxf(worst, w._pos(j).distance_to(w._pos(b)))
 		# Or he has won it himself and has it (no job while he has it).
