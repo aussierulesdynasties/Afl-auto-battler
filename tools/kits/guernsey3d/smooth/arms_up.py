@@ -103,6 +103,16 @@ def laid(p, t, d):
     for _ in range(2):
         L, A = slopes(now, t, .05); K = (L @ diags(1 / np.maximum(A, 1e-8)) @ L).tocsc()[free]; lu = splu(K[:, free]); now = s.copy(); now[free] = lu.solve(-(K[:, fix] @ s[fix]))
     return ids[free], lambda x: lu.solve(-(K[:, fix] @ x[ids[fix]]))
+def unslid(old, new, ids, T):
+    """new, its points ids moved in or out of the surface T and not along it: slid, the print on the cloth bends (Port's 1870).
+    The corners of a triangle that this would turn over keep the whole move."""
+    side = lambda x: np.cross(x[T[:, 1]] - x[T[:, 0]], x[T[:, 2]] - x[T[:, 0]]); n = normals(new, np.arange(len(new)), T)[ids]; d = (new - old)[ids]
+    out = new.copy(); out[ids] = old[ids] + n * (d * n).sum(1, keepdims=True)
+    for _ in range(8):
+        over = np.unique(T[((side(out) * side(new)).sum(1) < 0)]); over = over[(out[over] != new[over]).any(1)]
+        if not len(over): break
+        out[over] = new[over]
+    return out
 def step(m, count):
     """The body's own skin stands 11 mm lower where its own jumper ended. Laid smooth round the armholes (bare skin) and round the neck
     (bare skin and the cloth on it, one surface): {'skin' or 'cloth': (rows that change, [points, normals, tangents] a build)}, the furthest."""
@@ -115,7 +125,7 @@ def step(m, count):
     t = solid(w[skin]); g = coo_matrix((np.ones(2 * len(t)), (np.r_[t[:, 0], t[:, 1]], np.r_[t[:, 1], t[:, 2]])), shape=(len(p),) * 2); piece = connected_components(g, directed=False)[1]
     head = np.isin(piece, np.unique(piece[t.ravel()[p[t.ravel(), 1] > 1.7]])); d = [k.query(p)[0] for k in near]; inside = p[:, 1] > 1.4
     jobs = [laid(p, t[~head[t].any(1)], np.where(abs(p[:, 0]) > .12, d[0], 1)), laid(p, np.r_[t[head[t].all(1)], w[cloth][inside[w[cloth]].all(1)]], np.where(p[:, 1] < 1.64, d[1], 1))]
-    hit = np.zeros(len(p), bool)
+    round_neck = solid(np.r_[t[head[t].all(1)], w[cloth][inside[w[cloth]].all(1)]]); hit = np.zeros(len(p), bool)
     for ids, _ in jobs: hit[ids] = True
     # the bare skin's own hold, evened along the same line (its shares jump there: dimples with the arm up)
     bs, ws = m['skin_b'].copy(), m['skin_w'].copy(); sf, sw = weld(m['v0']); sf = worn(sf, sw, skin); W = shares(bs, ws, sf); st = solid(sw[skin]); st = st[(d[0][w[sf][st]] < BAND * 2.2).all(1) & ~head[w[sf][st]].any(1)]; use = np.unique(st); n = np.full(len(sf), -1); n[use] = np.arange(len(use))
@@ -129,6 +139,7 @@ def step(m, count):
     for k in range(count):
         x = np.concatenate([m[f'v{k}'], m[f'cv{k}']]).astype(float); y = x[f].copy(); old = y.copy()
         for ids, go in jobs: y[ids] = go(old)
+        y = unslid(old, y, jobs[1][0], round_neck)
         y[under] += ((y - old)[top][who] * share[:, :, None]).sum(1); y = np.where(hit[w][:, None], y[w], x); most = max(most, np.linalg.norm(y - x, axis=1).max())
         for nm, r, tr, c, off in parts:
             i = rows[nm] + off; was, new = normals(x, w, tr)[i], normals(y, w, tr)[i]; n0 = m[f'{c}n{k}'][rows[nm]].astype(float); side = np.sign((was * n0).sum(1, keepdims=True))
