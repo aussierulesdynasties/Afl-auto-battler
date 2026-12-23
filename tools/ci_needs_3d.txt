@@ -11,3 +11,5 @@ loop_clips     # the walk, jog, sprint and side-step loops (assets/oval3d/)
 set_shot_snap  # its drawn half prints SKIP without the private snap clip
 ball_clips     # the player, his kicks, handballs and marks (assets/oval3d/)
 guernseys      # each club's body cut and the bindings on it (assets/oval3d/player_mh.glb, cuts/)
+mark_turn      # the clip itself (mark_turn_clips.glb) is private; without it only the staging is checked
+set_off        # the starts, turns and stops themselves (moves_clips.glb) are private

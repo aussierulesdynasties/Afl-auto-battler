@@ -152,6 +152,23 @@
   "speed": 2.36,
   "start": 0.35
  },
+ "mark_turn_handball_01": {
+  "at": [
+   0.069,
+   1.399,
+   0.453
+  ],
+  "contact": 0.5,
+  "end": 2.867,
+  "hips": [
+   0.0,
+   0.0
+  ],
+  "kind": "mark",
+  "limb": "hand_r",
+  "speed": 4.09,
+  "start": 0.0
+ },
  "overhead_mark_01": {
   "at": [
    0.279,
