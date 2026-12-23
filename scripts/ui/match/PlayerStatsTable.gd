@@ -128,7 +128,7 @@ func _rebuild() -> void:
 	UiKit.clear(_tabs)
 	for side in [_me, 1 - _me]:
 		var code := str(_res["home"] if side == 0 else _res["away"])
-		var t := UiKit.tab(GameDB.club_name(code), side == _side)
+		var t := UiKit.tab(GameDB.club_name(code) if bool(_at["whole"]) else GameDB.club_short(code), side == _side)
 		t.name = "StatsTab_%d" % side
 		t.custom_minimum_size.y = 44
 		t.pressed.connect(func():
@@ -203,10 +203,21 @@ func _refit() -> void:
 		_rebuild()
 
 
-## How the table stands in `w` px: "cols", its columns, and "widths", theirs; "fs", its type size; "stack",
-## each name on a line of its own over its figures; and "wide", how much of `w` it takes. Every column at
-## BODY where they all fit beside the names, else as many as do at SECONDARY.
+## How the table stands in `w` px (_columns), and "whole": its tabs have the room for both clubs' whole
+## names side by side, else they say their nicknames.
 func _set_out(w: float) -> Dictionary:
+	var at := _columns(w)
+	var said := 0.0
+	for code in [_res.get("home", ""), _res.get("away", "")]:
+		said += UiKit.mark_w(GameDB.club_name(str(code)), UiKit.BODY) + 2.0 * UiKit.Space.ROOM
+	at["whole"] = said + UiKit.Space.SLIM <= w
+	return at
+
+
+## The table's columns in `w` px: "cols", and "widths", theirs; "fs", its type size; "stack", each name on
+## a line of its own over its figures; and "wide", how much of `w` it takes. Every column at BODY where they
+## all fit beside the names, else as many as do at SECONDARY.
+func _columns(w: float) -> Dictionary:
 	var cols := WIDE_COLUMNS.duplicate()
 	var at := _abreast(w, cols, UiKit.BODY)
 	for key in [""] + GIVE_WAY:

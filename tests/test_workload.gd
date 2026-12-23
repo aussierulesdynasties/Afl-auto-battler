@@ -477,7 +477,11 @@ func _test_ui() -> void:
 	tree.root.add_child(screen)
 	for i in range(4):
 		await tree.process_frame
-	# Selection shows his load as a number (row 183), red at Needs a break; the words are the tooltip.
+	# Selection shows his load as a number (row 183) once the switch over the oval is on fatigue, red at
+	# Needs a break; the words are the tooltip.
+	(Selection.condition_key(tree, screen, true).get_node("ConditionKey_fatigue") as Button).pressed.emit()
+	for i in range(2):
+		await tree.process_frame
 	var readiness := Selection.condition_value(tree, "Fatigue", str(p["id"]), screen, true) as Label
 	_check(readiness != null and readiness.text == "60", "Selection shows the player's fatigue as a number")
 	_check(readiness != null and readiness.get_theme_color("font_color") == UiKit.BAD,
