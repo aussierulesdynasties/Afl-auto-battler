@@ -2737,9 +2737,12 @@ static func dna_block(p: Dictionary, fs := BODY, note_fs := SMALL, wake := false
 	for d in list:
 		longest = maxf(longest, BOLD.get_string_size(PlayerDNA.name_of(d), HORIZONTAL_ALIGNMENT_LEFT, -1, px(fs)).x)
 	var grid: GridContainer = null
+	var asleep := list.filter(func(d): return not PlayerDNA.wake_parts(p, d).is_empty()) if wake and across > 1 else []
 	if across > 1:
+		if not asleep.is_empty():
+			v.add_child(_wake_rule(p, asleep, note_fs))
 		grid = GridContainer.new()
-		grid.columns = across
+		grid.columns = across if asleep.is_empty() else 1
 		grid.add_theme_constant_override("h_separation", GAP)
 		grid.add_theme_constant_override("v_separation", Space.TIGHT)
 		v.add_child(grid)
@@ -2750,13 +2753,23 @@ static func dna_block(p: Dictionary, fs := BODY, note_fs := SMALL, wake := false
 		row.name = "DNA_" + PlayerDNA.name_of(d).replace(" ", "")
 		row.custom_minimum_size.y = px(row_h)
 		var n := lbl(PlayerDNA.name_of(d), fs, MUTED if off else TEXT, not off)
-		n.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		n.custom_maximum_size.x = ceilf(longest) + LOOSE_EDGE + Space.COLUMN
+		if asleep.is_empty():
+			n.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			n.custom_maximum_size.x = ceilf(longest) + LOOSE_EDGE + Space.COLUMN
+		else:
+			n.custom_minimum_size.x = ceilf(longest) + LOOSE_EDGE + Space.TIGHT
 		n.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		row.add_child(n)
 		var tier := line(PlayerDNA.tier_of(d), fs, dna_tier_ink(d), not off)
 		tier.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		row.add_child(tier)
+		if d in asleep:
+			var stats := str(PlayerDNA.wake_parts(p, d)[0])
+			var wakes := _dna_wake(d, stats.left(1).to_upper() + stats.substr(1), note_fs)
+			wakes.add_theme_color_override("font_color", TEXT)
+			wakes.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			wakes.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			row.add_child(wakes)
 		_edge_row(row, dna_tier_ink(d))
 		TraitLink.tappable(row, PlayerDNA.key(d))
 		if grid != null:
@@ -2766,15 +2779,11 @@ static func dna_block(p: Dictionary, fs := BODY, note_fs := SMALL, wake := false
 		var w := PlayerDNA.wake_line(p, d) if wake else ""
 		if w != "":
 			v.add_child(_dna_wake(d, w, note_fs))
-	if grid == null:
-		return v
 	# One alone keeps the size it has beside another.
-	if list.size() == 1:
+	if grid != null and grid.columns > 1 and list.size() == 1:
 		var beside := Control.new()
 		beside.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		grid.add_child(beside)
-	if wake:
-		_dna_wakes(v, p, list, note_fs)
 	return v
 
 
@@ -2785,27 +2794,18 @@ static func _dna_wake(d: Dictionary, words: String, fs: int) -> Label:
 	return l
 
 
-## What wakes the dormant ones of `list`, under them all: one says it in a sentence, several share
-## the rule, said once, and name their own stats.
-static func _dna_wakes(v: VBoxContainer, p: Dictionary, list: Array, fs: int) -> void:
-	var asleep := list.filter(func(d): return not PlayerDNA.wake_parts(p, d).is_empty())
-	if asleep.size() == 1:
-		var says := PlayerDNA.wake_line(p, asleep[0])
-		v.add_child(_dna_wake(asleep[0], "%s %s" % [PlayerDNA.name_of(asleep[0]), says.left(1).to_lower() + says.substr(1)], fs))
-	if asleep.size() < 2:
-		return
+## The rule the dormant ones of a list share, over the stats each names for itself: the most of it
+## that stands on one line.
+static func _wake_rule(p: Dictionary, asleep: Array, fs: int) -> Label:
 	var ranked := str(PlayerDNA.wake_parts(p, asleep[0])[1])
-	var alike := asleep.all(func(d): return str(PlayerDNA.wake_parts(p, d)[1]) == ranked)
-	var lines := vbox(Space.THIN)
-	v.add_child(lines)
-	var rule_l := lbl("A dormant one wakes when its stats rank in the top third of %s over his last 3 seasons, with 22 games played:"
-			% [ranked if alike else "his line"], fs, MUTED)
-	rule_l.name = "DNAWakes"
-	lines.add_child(rule_l)
-	for d in asleep:
-		var wakes := PlayerDNA.wake_parts(p, d)
-		lines.add_child(_dna_wake(d, "%s: %s%s." % [PlayerDNA.name_of(d), wakes[0],
-				"" if alike else ", among %s" % wakes[1]], fs))
+	if asleep.any(func(d): return str(PlayerDNA.wake_parts(p, d)[1]) != ranked):
+		ranked = "his line"
+	var says := fit_line(PackedStringArray([
+			"A dormant one wakes when its stats rank in the top third of %s over his last 3 seasons, with 22 games played." % ranked,
+			"A dormant one wakes when its stats rank in the top third of %s over 3 seasons and 22 games." % ranked,
+			"Wakes in the top third of %s for these stats, over 3 seasons and 22 games." % ranked]), fs, MUTED)
+	says.name = "DNAWakes"
+	return says
 
 
 ## Paints an HBoxContainer as a card with an edge in `ink`: the two labels at its ends
@@ -2816,6 +2816,8 @@ static func _edge_row(row: HBoxContainer, ink: Color) -> void:
 		row.draw_rect(Rect2(0, 0, 4, row.size.y), ink))
 	for i in [0, row.get_child_count() - 1]:
 		var box := StyleBoxEmpty.new()
+		box.content_margin_top = Space.THIN
+		box.content_margin_bottom = Space.THIN
 		if i == 0:
 			box.content_margin_left = LOOSE_EDGE
 		else:

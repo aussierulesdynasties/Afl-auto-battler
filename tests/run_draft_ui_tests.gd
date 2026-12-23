@@ -139,11 +139,11 @@ func _test_subtitle_whole(sz: Vector2i) -> void:
 		for c in ui.find_children("*", "Label", true, false):
 			var l := c as Label
 			if l.is_visible_in_tree() and (l.name == "DraftSubtitle" or l.text.begins_with("Every club drafts")
-					or l.text.begins_with("Your first pick")):
+					or l.text.begins_with("Our first pick")):
 				subs.append(l)
 		if mode == "board":
 			var rule: Label = DraftBoard.order_rule(self, ui)
-			_check(rule != null and rule.text == "Snake draft: the order flips every round.",
+			_check(rule != null and rule.text.replace("\u00a0", " ") == "Snake draft: the order flips every round.",
 					"The board's order says how its rounds run (%s, %s)" % [tag, rule.text if rule != null else "not there"])
 			if rule != null:
 				subs.append(rule)
@@ -1538,7 +1538,7 @@ func _test_draft_fit() -> void:
 	var sheet_ok := why == ""
 	for m in marked.get(target, []):
 		var fl: Label = DraftBoard.detail_fit(self, str(m["arch"]), ui, true)
-		sheet_ok = sheet_ok and fl != null and fl.is_visible_in_tree() and fl.text == str(m["text"])
+		sheet_ok = sheet_ok and fl != null and fl.is_visible_in_tree() and fl.text.replace("\u00a0", " ") == str(m["text"])
 	_check(sheet_ok, "A real tap on a marked prospect opens his sheet with his marks (%s)" % why)
 	var told := 0
 	for pid in marked:
@@ -1546,7 +1546,8 @@ func _test_draft_fit() -> void:
 		await _settle()
 		for m in marked[pid]:
 			var fl: Label = DraftBoard.detail_fit(self, str(m["arch"]), ui, true)
-			told += 1 if fl != null and fl.is_visible_in_tree() and fl.text == str(m["text"]) and not _cut(fl) else 0
+			told += 1 if fl != null and fl.is_visible_in_tree() and fl.text.replace("\u00a0", " ") == str(m["text"]) \
+					and not _cut(fl) else 0
 	var in_all := 0
 	for pid in marked:
 		in_all += (marked[pid] as Array).size()

@@ -266,6 +266,9 @@ func _test_hub_tribunal(sz: Vector2i) -> void:
 	root.add_child(scene)
 	current_scene = scene
 	await _settle()
+	var case_up: String = await Hub.open_tribunal_case(self)
+	await _settle()
+	_check(case_up == "", "%s: the tribunal case opens from the home page (%s)" % [tag, case_up])
 	var line := Hub.tribunal_line(self, scene, true)
 	_check(line is RichTextLabel, "%s: the tribunal case names the player as a tap" % tag)
 	if line is RichTextLabel:

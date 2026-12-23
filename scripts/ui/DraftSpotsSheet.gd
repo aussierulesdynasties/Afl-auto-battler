@@ -69,13 +69,13 @@ static func open(host: Control, on_start: Callable) -> Control:
 	if gate != "":
 		# The gate: no start until the list meets the rule; two routes to meet it.
 		var said := UiKit.lbl(gate, UiKit.BODY, UiKit.BAD, true)
+		Parts.hold(said, [Parts.tail(gate)])
 		said.name = "DraftRoomGate"
 		now.add_child(said)
 	for line in lines(s):
 		var l := UiKit.lbl(str(line[0]), UiKit.BODY, UiKit.BAD if str(line[2]) == "bad" else UiKit.TEXT, bool(line[1]))
 		l.name = str(line[3])
-		if not bool(line[1]):
-			Parts.hold(l, [Parts.tail(l.text)])
+		Parts.hold(l, [Parts.tail(l.text)])
 		(rule if str(line[2]) == "rule" else now).add_child(l if bool(line[1]) else UiParts.point(l))
 		if l.name == &"DraftSpotsCount":
 			var counted := "list" if bool(s.get("by_44", false)) else "held"
@@ -109,17 +109,25 @@ static func open(host: Control, on_start: Callable) -> Control:
 	return overlay
 
 
-## Our picks on their plates, in order: those with a spot on the list and those that pass.
-static func _picks(s: Dictionary) -> HFlowContainer:
-	var row := HFlowContainer.new()
+## Our picks on their plates, in order: those with a spot on the list and those that pass. At the
+## largest text the plates close up, so four still stand side by side on a phone.
+static func _picks(s: Dictionary) -> Control:
+	var row := Parts.Figures.new()
 	row.name = "SpotPicks"
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	row.add_theme_constant_override("h_separation", UiKit.Space.CLOSE)
-	row.add_theme_constant_override("v_separation", UiKit.Space.CLOSE)
+	row.spread = false
+	var close := UiKit.text_scale > 1.15
+	if close:
+		row.gap = UiKit.Space.TIGHT
 	for n in s["picks"]:
 		var passes := (s["passing"] as Array).has(n)
-		row.add_child(UiKit.plate(str(int(n)), "will pass" if passes else "has a spot", not passes, UiKit.NUMBER,
-				UiKit.BAD if passes else UiKit.AUTO_COLOUR))
+		var plate := UiKit.plate(str(int(n)), "will pass" if passes else "has a spot", not passes, UiKit.NUMBER,
+				UiKit.BAD if passes else UiKit.AUTO_COLOUR)
+		if close:
+			var face := plate.get_theme_stylebox("panel")   # its own: UiKit.set_plate makes one for each
+			face.content_margin_left = UiKit.Space.TIGHT
+			face.content_margin_right = UiKit.Space.TIGHT
+		row.add_child(plate)
 	return row
 
 

@@ -280,21 +280,29 @@ class Latest extends Container:
 
 ## The figures of a strip (figures) side by side: equal shares where the longest word fits one,
 ## else each the room its words need; on as many lines as it takes for all of them to fit, what
-## is over on the last one sharing the whole of it.
+## is over on the last one sharing the whole of it. Loose ones, on no strip (`spread` off), keep
+## to the left, each as wide as the widest of them.
 class Figures extends Container:
+	## Whether they share the whole width.
+	var spread := true
+	## The gap between two of them (px).
+	var gap := float(UiKit.Space.CLOSE)
 	## How many lines they stand on.
 	var _lines := 1
 
 	func _get_minimum_size() -> Vector2:
-		return Vector2(_need().reduce(func(most, w): return maxf(most, w), 0.0), _tall() * _lines + UiKit.Space.CLOSE * (_lines - 1))
+		return Vector2(_need().reduce(func(most, w): return maxf(most, w), 0.0), _tall() * _lines + gap * (_lines - 1))
 
 	## The room each one's words need.
 	func _need() -> Array:
-		return get_children().map(func(c): return (c as Control).get_combined_minimum_size().x)
+		var need := get_children().map(func(c): return (c as Control).get_combined_minimum_size().x)
+		if not spread and not need.is_empty():
+			need.fill(need.max())
+		return need
 
 	## What is left of the width with `row` of them side by side (under 0: they don't fit).
 	func _spare(row: Array) -> float:
-		return size.x - UiKit.Space.CLOSE * (row.size() - 1) - float(row.reduce(func(sum, w): return sum + w, 0.0))
+		return size.x - gap * (row.size() - 1) - float(row.reduce(func(sum, w): return sum + w, 0.0))
 
 	## The needs as they stand on `lines` lines: [[need...]...].
 	static func _rows(need: Array, lines: int) -> Array:
@@ -311,7 +319,6 @@ class Figures extends Container:
 	func _notification(what: int) -> void:
 		if what != NOTIFICATION_SORT_CHILDREN or size.x <= 1.0 or get_child_count() == 0:
 			return
-		var gap := float(UiKit.Space.CLOSE)
 		var need := _need()
 		var lines := 1
 		while lines < need.size() and _rows(need, lines).any(func(row): return _spare(row) < 0.0):
@@ -325,7 +332,9 @@ class Figures extends Container:
 		for at in rows.size():
 			var x := 0.0
 			for w: float in rows[at]:
-				var wide: float = share.call(rows[at]) if equal else w + _spare(rows[at]) / rows[at].size()
+				var wide: float = w
+				if spread:
+					wide = share.call(rows[at]) if equal else w + _spare(rows[at]) / rows[at].size()
 				fit_child_in_rect(get_child(i), Rect2(x, (tall + gap) * at, wide, tall))
 				x += wide + gap
 				i += 1
@@ -501,9 +510,8 @@ static func halves(first: String, second: String, fs: int, room: float) -> Strin
 
 
 ## Keeps each of `parts` of what a label says on one line wherever a line has room for it: a
-## man's name, a club's, a sentence. A double-barrelled name at its end breaks at the hyphen all
-## the same, so it starts a line of its own where the words do not fit on one. To be told again
-## whenever the label says something new.
+## man's name, a club's, a sentence. One that would break at its hyphen all the same starts a
+## line of its own. To be told again whenever the label says something new.
 static func hold(l: Label, parts: Array) -> void:
 	var told := l.has_meta("held")
 	l.set_meta("held", [l.text, parts])
@@ -511,12 +519,11 @@ static func hold(l: Label, parts: Array) -> void:
 		var words := str((l.get_meta("held") as Array)[0])
 		for part in (l.get_meta("held") as Array)[1]:
 			var one := str(part)
-			if one == "" or _line_wide(l, one) > l.size.x:
+			if one == "" or line_wide(l, one) > l.size.x:
 				continue
-			var kept := bind(one)
-			words = words.replace(one, kept)
-			if one.contains("-") and words.ends_with(" " + kept) and _line_wide(l, words) > l.size.x:
-				words = words.trim_suffix(" " + kept) + "\n" + kept
+			words = words.replace(one, bind(one))
+			if one.contains("-") and _broken(l, words, bind(one)):
+				words = words.replace(" " + bind(one), "\n" + bind(one))
 		if l.text != words:
 			l.text = words
 	if not told:
@@ -524,10 +531,29 @@ static func hold(l: Label, parts: Array) -> void:
 	say.call()
 
 
+## Whether a label as wide as this one now breaks `words` inside `part` of them.
+static func _broken(l: Label, words: String, part: String) -> bool:
+	var set_words := TextParagraph.new()
+	set_words.width = l.size.x
+	set_words.break_flags = TextServer.BREAK_MANDATORY | TextServer.BREAK_WORD_BOUND | TextServer.BREAK_ADAPTIVE \
+			| l.autowrap_trim_flags
+	set_words.add_string(words, l.get_theme_font("font"), l.get_theme_font_size("font_size"))
+	var starts := words.find(part)
+	return range(set_words.get_line_count()).any(func(i):
+		var ends := set_words.get_line_range(i).y
+		return ends > starts and ends < starts + part.length())
+
+
 ## The last two words of what is said: held together (hold), they leave no word alone on a last
 ## line.
 static func tail(words: String) -> String:
 	return " ".join(words.split(" ").slice(-2))
+
+
+## Words that leave none of them alone on a last line, for a paragraph that hold can't mind
+## (NameInk's, whose names wear a club's ink).
+static func paired(words: String) -> String:
+	return words.trim_suffix(tail(words)) + bind(tail(words))
 
 
 ## Words that leave none of them alone on a last line, however wide they stand.
@@ -538,7 +564,7 @@ static func sentence(words: String, fs := UiKit.SECONDARY, ink := UiKit.AUTO_COL
 
 
 ## How wide `words` are on one line of a label.
-static func _line_wide(l: Label, words: String) -> float:
+static func line_wide(l: Label, words: String) -> float:
 	return l.get_theme_font("font").get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, l.get_theme_font_size("font_size")).x
 
 
@@ -552,9 +578,9 @@ static func facts(list: Array, fs := UiKit.BODY, ink := UiKit.AUTO_COLOUR) -> La
 		for fact in list:
 			var one := bind(str(fact))
 			var cut := str(fact).rfind(" (") + 1
-			if _line_wide(l, str(fact)) > l.size.x:
+			if line_wide(l, str(fact)) > l.size.x:
 				one = str(fact) if cut == 0 else str(fact).left(cut) + bind(str(fact).substr(cut))
-			if lines.is_empty() or _line_wide(l, lines[-1] + " · " + one) > l.size.x:
+			if lines.is_empty() or line_wide(l, lines[-1] + " · " + one) > l.size.x:
 				lines.append(one)
 			else:
 				lines[-1] += " · " + one

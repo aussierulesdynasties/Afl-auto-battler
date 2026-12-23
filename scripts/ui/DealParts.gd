@@ -305,7 +305,12 @@ static func who(p: Dictionary, club: String, detail: Array, pot := "", with_plat
 ## A rating on one small line over its bar, for many side by side: what it is, its figure, and
 ## how much of 100 it is in `ink`.
 static func rating_line(what: String, value: int, ink: Color) -> ShareRow:
-	var r := ShareRow.new(float(value) / 100.0, ink)
+	return share_line(what, str(value), float(value) / 100.0, ink)
+
+
+## A figure on one small line over its bar: what it is, the figure, and `share` of the bar in `ink`.
+static func share_line(what: String, value: String, share: float, ink: Color) -> ShareRow:
+	var r := ShareRow.new(share, ink)
 	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	r.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	r.add_theme_constant_override("margin_bottom", UiKit.Space.SNUG)
@@ -316,7 +321,7 @@ static func rating_line(what: String, value: int, ink: Color) -> ShareRow:
 	n.name = "Name"
 	n.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	h.add_child(n)
-	var v := UiKit.line(str(value), UiKit.SECONDARY, UiKit.TEXT, true)
+	var v := UiKit.line(value, UiKit.SECONDARY, UiKit.TEXT, true)
 	v.name = "Value"
 	h.add_child(v)
 	return r

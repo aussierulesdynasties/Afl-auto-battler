@@ -249,8 +249,8 @@ func _not_out() -> Control:
 	var v := UiKit.vbox(UiKit.Space.ROOM)
 	card.add_child(v)
 	v.add_child(_places(0))
-	var none := UiKit.lbl("The next draft class is not out yet. It opens once this year's National Draft is done.",
-			UiKit.BODY, UiKit.TEXT)
+	var none := Parts.sentence("The next draft class is not out yet. It opens once this year's National Draft is done.",
+			UiKit.BODY)
 	none.name = "ScoutNoClass"
 	v.add_child(none)
 	if _on_pc():
@@ -309,7 +309,7 @@ func _fill_mine() -> void:
 
 ## What an empty list says.
 func _nobody() -> Label:
-	var empty := UiKit.lbl("Nobody yet. Add a prospect from the class.", UiKit.BODY, UiKit.TEXT)
+	var empty := Parts.sentence("Nobody yet. Add a prospect from the class.", UiKit.BODY)
 	empty.name = "ScoutListEmpty"
 	return empty
 
@@ -441,7 +441,9 @@ func _age(p: Dictionary) -> String:
 func _marks(into: VBoxContainer, id: String) -> void:
 	var ink := Parts.fit_colour(GameState.my_club)
 	for m in _fit.get(id, []):
-		into.add_child(UiParts.point(UiKit.lbl(str(m.get("text", "")), UiKit.SECONDARY, ink, true), ink))
+		var mark := UiKit.lbl(str(m.get("text", "")), UiKit.SECONDARY, ink, true)
+		Parts.hold(mark, [Parts.tail(mark.text)])
+		into.add_child(UiParts.point(mark, ink))
 
 
 ## How his read has moved since he went on the list, or that it has not.
@@ -450,14 +452,15 @@ func _moved(id: String, entry: Dictionary) -> String:
 	return said if said != "" else ScoutingList.listed_when(entry) + ": the read has not moved yet"
 
 
-## How his read has moved in a paragraph's words: each figure stays on one line with its name.
+## How his read has moved in a paragraph's words: each figure stays on one line with its name,
+## and "moved yet" together while it has not.
 func _moved_words(id: String, entry: Dictionary) -> Label:
 	var moved := ScoutingList.change_text(entry, _reads.get(id, {}))
 	var l := UiKit.lbl(_moved(id, entry), UiKit.SECONDARY, UiKit.TEXT if moved != "" else UiKit.MUTED)
 	l.name = "ScoutChange_" + id
 	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	Parts.hold(l, Array(moved.get_slice(": ", 1).split(", ")))
+	Parts.hold(l, Array(moved.get_slice(": ", 1).split(", ")) if moved != "" else [Parts.tail(l.text)])
 	return l
 
 
