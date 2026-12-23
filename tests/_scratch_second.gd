@@ -29,37 +29,39 @@ func _run() -> void:
 		var ms: Array = bp.both_sides(d, sides[0], sides[1], {})
 		var w = bw.make(d, g, sides[0], sides[1], seed_at, ms, null, true)
 		var names: Array = w.men.map(func(m): return str(m["player"].get("real_name", m["player"].get("name", ""))))
-		var last := {}      # who last meant to back up a tackle, and when
-		var got := {}       # "tackle:man" -> [when, tackler, nearest he gets]
+		var open := {}     # man backing up -> [from, holder, far then, nearest since, what came of it, last seen backing up]
+		var out: Array = []
 		var heard := 0
 		var st := 0
-		var caught := -1
 		while w.ok() and w.over == "" and st < 1200:
 			w.step()
 			st += 1
+			var h: int = w._holder
 			for i in 36:
-				if "backing up" in str(ms[i].why) and str(ms[i].job) == "press":
-					last[i] = w.now()
-			for key in got:
-				var r: Array = got[key]
-				if w.now() - float(r[0]) <= 1.0:
-					r[2] = minf(r[2], (w.men[int(r[3])]["move"].pos as Vector2).distance_to(w.men[int(r[4])]["move"].pos))
+				var backs: bool = "backing up" in str(ms[i].why) and str(ms[i].job) == "press"
+				if backs and not open.has(i) and h >= 0:
+					open[i] = [w.now(), h, w._pos(i).distance_to(w._pos(h)), INF, "", w.now()]
+				if open.has(i):
+					var r: Array = open[i]
+					if backs:
+						r[5] = w.now()
+					r[3] = minf(r[3], w._pos(i).distance_to(w._pos(int(r[1]))))
+					if w.now() - float(r[5]) > 1.5:
+						out.append([i] + r)
+						open.erase(i)
 			while heard < w.happenings.size():
-				var h: Dictionary = w.happenings[heard]
+				var e: Dictionary = w.happenings[heard]
 				heard += 1
-				if str(h["kind"]) != "tackle":
-					continue
-				var by := int(h["i"])
-				var him: int = w._holder
-				for i in last:
-					if i != by and (i < 18) != (him < 18) and w.now() - float(last[i]) < 1.5:
-						got["%.2f:%d" % [w.now(), i]] = [w.now(), by, (w.men[i]["move"].pos as Vector2).distance_to(w.men[him]["move"].pos), i, him,
-								(w.men[i]["move"].pos as Vector2).distance_to(w.men[him]["move"].pos), last[i]]
+				for i in open:
+					if str(e["kind"]) in ["tackle", "broken_tackle", "handball", "kick", "spill", "free", "ball_up", "gather"]:
+						open[i][4] += " %s:%s@%.2f(%.1f)" % [e["kind"], names[int(e["i"])].get_slice(" ", names[int(e["i"])].get_slice_count(" ") - 1) if int(e["i"]) >= 0 else "-", float(e["t"]) - 0.43,
+								w._pos(i).distance_to(w._pos(int(open[i][1])))]
 		if not w.ok():
 			print("BAD %d %s" % [seed_at, str(w.problems)])
-		for key in got:
-			var r: Array = got[key]
-			print("SECOND %d %.2f %s tackles %s; %s (%s) meant to back it up from %.2f, %.1f m off then, nearest %.1f m; ends %s %.2f" % [seed_at, float(r[0]) - 0.43, names[r[1]], names[r[4]],
-					names[r[3]], "Two Way Runner" if ms[int(r[3])]._dna.holds(ms[int(r[3])]._id, "Two Way Runner") else "-", float(r[6]) - 0.43, r[5], r[2], w.over, w.now() - 0.43])
+		for i in open:
+			out.append([i] + open[i])
+		for r in out:
+			print("SECOND %d %s (%s) backs up on %s from %.2f, %.1f m off, nearest %.1f |%s | ends %s %.2f" % [seed_at, names[int(r[0])],
+					"TWR" if ms[int(r[0])]._dna.holds(ms[int(r[0])]._id, "Two Way Runner") else "-", names[int(r[2])], float(r[1]) - 0.43, r[3], r[4], r[5], w.over, w.now() - 0.43])
 		print("END %d %s %.2f" % [seed_at, w.over, w.now()])
 	quit(0)
