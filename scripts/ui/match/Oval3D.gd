@@ -272,6 +272,12 @@ var _in_hands := false         # the ball was drawn in a man's hands last frame
 var _gather_who := -1
 var _gather_from := Vector3.ZERO
 var _gather_t := -1.0
+## Whose hands have the ball (-1 nobody's), where his clip had it in the last picture (on the ground), whether it is falling
+## to his boot, and how far off his clip a touch had moved it when it left his hands.
+var _his := -1
+var _his_ball := Transform3D.IDENTITY
+var _falls := false
+var _strayed := Transform3D.IDENTITY
 ## Seconds the ball takes into a new holder's hands: 6 frames at the game's 1x.
 const GATHER_TIME := 0.2
 ## The man a handball is going to, or has just reached (-1 when nobody): until his hands are out for it the ball
@@ -491,22 +497,28 @@ func sync(dt: float) -> void:
 		_drop_t = -1.0
 	elif pending != Vector3.INF:
 		# Let go by the director a moment before his boot or fist gets there: still his.
+		_untouched(anim.launching())
 		_line_was = Vector3(bp.x, maxf(BALL_R, h), bp.y)
 		_line_u = _flight_share()
 		ball.position = pending
 		_point_ball(anim.ball_axis(anim.launching()))
+		_in_his_hands(anim.launching(), ball.global_position, dt)
 		_in_hands = true
 		_on_turf = false
 		_drop_t = -1.0
 	elif holder < 0 and anim.caught() >= 0:
 		# Marked: in his hands while the director still has him running onto it.
+		_untouched(anim.caught())
 		_carry_ball(anim.caught())
+		_in_his_hands(anim.caught(), ball.global_position, dt)
 		_in_hands = true
 		_on_turf = false
 		_drop_t = -1.0
 	elif holder >= 0 and holder < players.size():
 		var was := ball.global_position
+		_untouched(holder)
 		_carry_ball(holder)
+		var held := ball.global_position
 		_gather(holder, was, dt)
 		if holder == _meeting:
 			_meeting_at = (players[holder]["node"] as Node3D).global_position
@@ -516,6 +528,7 @@ func sync(dt: float) -> void:
 			ball.global_position = _clear_of(players[holder], at_him, was, dt)
 			if _gather_t < 0.0 and ball.global_position == at_him:
 				_meeting = -1   # his hands have it, out in front of him
+		_in_his_hands(holder, held, dt)
 		_in_hands = true
 		_on_turf = false
 		_drop_t = -1.0
@@ -643,6 +656,10 @@ func sync(dt: float) -> void:
 		else:
 			_tumble = Vector3.ZERO
 			_roll_ball(moved, dt)
+	if not _in_hands or _ump_ball:
+		_his = -1
+		if bodies != null:
+			bodies.holds(-1, Vector2.ZERO, ball.global_transform, ball.global_position, 0.0, dt)
 	_line_at = Vector3(bp.x, maxf(BALL_R, h), bp.y)
 	_umpire_let_go(dt)
 	# Followed to within a few metres of each goal line: a kick-in or a shot at the camera's own
@@ -797,6 +814,34 @@ func _hold_ball(p: Dictionary, place := true) -> void:
 	var across := r - l
 	if across.length() > 0.01:
 		ball.look_at(ball.global_position + across, Vector3.UP)
+
+
+## The ball in man `i`'s hands is where his clip has it, and someone touching him moves it with them after this
+## (Oval3DBodies.holds). Before it is set for this picture it goes back to where his clip had it in the last one.
+func _untouched(i: int) -> void:
+	if i != _his:
+		_strayed = Transform3D.IDENTITY
+		return
+	if not _falls:
+		_strayed = Transform3D(ball.basis * _his_ball.basis.inverse(), ball.position - _his_ball.origin)
+	ball.transform = _his_ball
+
+
+## The ball is where man `i`'s clip has it, on its way to where his hands hold it (`held`, in the world), or falling from
+## them to his boot: out of a hand a touch had moved, it sets out from there and is on its way by the time his boot is.
+func _in_his_hands(i: int, held: Vector3, dt: float) -> void:
+	var grip := anim.grip(i)
+	_his = i
+	_his_ball = ball.transform
+	_falls = grip.x + grip.y <= 0.0
+	if _falls:
+		var u := 1.0 - smoothstep(0.0, 1.0, grip.z)
+		ball.position += _strayed.origin * u
+		ball.basis = Basis(Quaternion.IDENTITY.slerp(_strayed.basis.get_rotation_quaternion(), u)) * ball.basis
+	if bodies == null:
+		return
+	bodies.holds(i, Vector2(grip.x, grip.y), ball.global_transform, held,
+			1.0 if _gather_t < 0.0 else smoothstep(0.0, GATHER_TIME, _gather_t), dt)
 
 
 ## A new holder's ball travels from where it was into his hands over GATHER_TIME (eased in and

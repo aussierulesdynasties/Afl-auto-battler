@@ -3,6 +3,7 @@
 # From a full run with the fetch switched off (run 46876482372, 2026-12-02): a suite that failed or printed SKIP.
 # Suites that open the match screen but pass on its stand-in models stay off (director, 2026-12-02);
 # nightly, capture and ground-shot runs still fetch the files. A new suite that needs them goes here.
+body_contact   # measures the MetaHuman body's bones on its private clips
 ground_seats   # every ground's seats and textures (assets/grounds/)
 orbit          # prints SKIP and checks nothing without Marvel's model
 grass_view     # each ground's grass-view grid against its model (assets/grounds/<slug>/*_grass_view.bin)

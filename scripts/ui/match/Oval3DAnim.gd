@@ -749,6 +749,44 @@ func _drawn(i: int) -> Vector2:
 	return Vector2(h.origin.x, h.origin.z)
 
 
+## True while a clip holds man `i` to its own ground (a pair's take, a scoop, a mark), whatever his token does
+## (Oval3DBodies). A kick or a handball goes where his token goes (_track_move): a push on that moves it too.
+func on_take(i: int) -> bool:
+	var o: Dictionary = _once[i]
+	return (not o.is_empty() and not o.has("face")) or not (_in[i] as Dictionary).is_empty()
+
+
+## The two-man takes being played by both their men whose entry says something of how the two touch: {"contacts": its rows,
+## "at": the clip second, "men": each part in it ("tackler", "tacklee") to the man who has it} (Oval3DBodies).
+func takes() -> Array:
+	var out := []
+	for i in range(_in.size()):
+		var pr: Dictionary = _in[i]
+		if pr.is_empty() or int(pr["who"]) != i:
+			continue
+		var v := int(pr["victim"])
+		if not is_same(_in[v], pr) or _mid_move(i) or _mid_move(v):
+			continue
+		var rows: Array = (_pairs[pr["name"]] as Dictionary).get("contacts", [])
+		if rows.is_empty():
+			continue
+		var men := {}
+		for k: int in pr["roles"]:
+			men[str(pr["roles"][k]["anim"]).trim_prefix(str(pr["name"]) + "_")] = k
+		out.append({"contacts": rows, "at": float(pr["c"]), "men": men})
+	return out
+
+
+## The clip that held man `i` is over and other men's bodies had moved him `by` off it (Oval3DBodies):
+## he goes on from where he was put.
+func put(i: int, by: Vector2) -> void:
+	if _back[i] != Vector2.INF:
+		_back[i] = (_back[i] as Vector2) + by
+	else:
+		_gap[i] = (_gap[i] as Vector2) + by
+		_close[i] = maxf(float(_close[i]), (_gap[i] as Vector2).length() / GAP_EASE)
+
+
 ## Gives figure `p` a look-at target and the LOOK modifiers on his neck and head.
 func _add_look(p: Dictionary) -> void:
 	var skel: Skeleton3D = p["skel"]
@@ -3046,6 +3084,39 @@ func ball_axis(i: int) -> Vector3:
 	if across.dot(lean) < 0.0:
 		across = -across
 	return across.slerp(lean, w).normalized()
+
+
+## How man `i`'s hands have the ball while it is his, for a touch to move them and it as one (Oval3DBodies.holds): how much
+## each hand is on it, 0 to 1 (left, right), and how much of its fall to his boot is gone (z: 0 in his hands, 1 at his boot).
+## Carried, both are. In a kick or a handball one hand has it to the end (the guiding hand, the holding palm); the other
+## is on it while the palms are together (HELD_GAP..FREE_GAP), and a fist by the time it goes through it.
+func grip(i: int) -> Vector3:
+	var o: Dictionary = _once[i] if i >= 0 and i < _once.size() else {}
+	var kind := str(o.get("kind", ""))
+	if not kind in ["kick", "handball"]:
+		return Vector3(1.0, 1.0, 0.0)
+	var m: Dictionary = _moments[str(o["anim"])]
+	var limb := str(m["limb"])
+	var t := float(o["t"])
+	var c := float(o["touch"])
+	# (A handball's limb is the fist; a mark that runs on into one keeps the ball in the hand that met it.)
+	var left := limb == "ball_l" if kind == "kick" else (limb == "hand_r") == (str(m["kind"]) == "handball")
+	if kind == "kick":
+		if t >= c:
+			return Vector3(0.0, 0.0, 1.0)
+		if _kick_ball.has(str(o["anim"])) or m.has("ball"):
+			var f: Dictionary = _kick_ball.get(str(o["anim"]), m.get("ball", {}))
+			var release := float(f["release"]) if f.has("release") else ((f["held"] as Array).size() - 1) / float(f["fps"])
+			left = str(f["hand"]) == "hand_l"
+			if t >= release:
+				return Vector3(0.0, 0.0, (t - release) / maxf(c - release, 0.01))
+		elif o.has("drop"):
+			return Vector3(0.0, 0.0, clampf((_clock - float(o["drop_clock"])) / float(o["drop_span"]), 0.0, 1.0))
+	var palms := _palms(players[i])
+	var other := 1.0 - smoothstep(HELD_GAP, FREE_GAP, (palms[0] as Vector3).distance_to(palms[1]))
+	if kind == "handball":
+		other = maxf(other, clampf(1.0 - (c - t) / maxf(float(o.get("rate", 1.0)), 0.05) / BLEND, 0.0, 1.0))
+	return Vector3(1.0, other, 0.0) if left else Vector3(other, 1.0, 0.0)
 
 
 ## The man who has marked the ball before the director gives it to him (see _step_once): the
