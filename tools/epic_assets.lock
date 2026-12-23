@@ -2,8 +2,9 @@
 # tools/epic_assets.sh fetch copies this commit's files into place; publish updates the pin.
 repo https://github.com/gabebartolo-spec/ard-asset-pipeline
 branch epic-assets
-commit c7ff4741e64bdc1992747368a293e64d6687f76c
+commit a719c328db2e7e7d0fef37ca917c4b9966e13892
 5179186ae3edb8d31cc5d1379319a78c875acf7ef9b9b147b4044b4e4c001104  assets/oval3d/ball_clips.glb
+731628abbbfab973f6a8b4f687e6fb94caa5114c00626976a509d965616d0351  assets/oval3d/carry_clips.glb
 cceb9376a80059c2c087629ed606cf67eae4f69e9f96c9cb817fc5816647c654  assets/oval3d/crew_mh.glb
 e5297f8b33a526e3ebd2a4813d2568db2eadb69221ef2601dfb92c28ebe3b228  assets/oval3d/crowd_set.res
 af0b32de114b5e48f73d907b0663e79ce0d73286d3dd3d2d2926e2a7039a9f28  assets/oval3d/cuts/ADE.res
