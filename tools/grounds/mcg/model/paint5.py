@@ -843,13 +843,14 @@ swglass('sw_recess_glz', [])
 # the board row over L2b's back row (07 and 05: mixed sponsor boards, mostly white, some blue, one red, on the dark
 # recess); (ORCH 21:32) raised to photo 05's height, the boards most of the recess: the row 2.5 m (build.py
 # WARNE_BRD_H), boards h 15.0-16.6 (L2b's back seats hide the row's foot); v 0-1 up the row, u by arc length
-BRD = [(3.6, (238, 238, 234)), (3.0, (40, 90, 170)), (4.2, (238, 238, 234)), (3.0, (120, 124, 128)),
-       (3.6, (238, 238, 234)), (3.0, (190, 40, 45)), (4.2, (238, 238, 234)), (3.0, (40, 90, 170))]
-BW = sum(w + 0.4 for w, _ in BRD); a, p = img(BW, 1.55, 64); a[:, :, 3] = 255; a[:, :, :3] = (21, 22, 24); u = 0.2
+# (24 Dec) by the December 2025 photos (c_stand, a_straight) and 09: the boards stand edge to edge and fill the strip's 0.8 m
+# (warne_deck.py STRIP), 2.4 to 3.6 m wide, white, near-black, blue and red ones, a thin pale line round each
+BRD_H, BRD_P = 0.80, 124
+BRD = [(3.0, (238, 238, 234)), (2.4, (30, 36, 52)), (2.6, (190, 40, 45)), (3.0, (238, 238, 234)), (2.6, (40, 90, 170)), (2.4, (30, 36, 52))]
+BW = sum(w for w, _ in BRD); a, p = img(BW, BRD_H, BRD_P); a[:, :, 3] = 255; a[:, :, :3] = (120, 124, 128); u = 0.0
 for w, c in BRD:
-    a[int(0.03 * p):int(0.70 * p), int(u * p):int((u + w) * p), :3] = c; u += w + 0.4  # (ORCH 21:52) 0.67 m: photo 05's row
-    # ~25 px over a ~55 px seat block (0.45), its foot where it was (0.85 m over hb), dark glazing over it
-save('sw_board', a, (BW, 1.55))
+    a[int(0.03 * p):int((BRD_H - 0.03) * p), int((u + 0.015) * p):int((u + w - 0.015) * p), :3] = c; u += w
+save('sw_board', a, (BW, BRD_H))
 # (e2) the slab's underside over the set-back wall: the box's true concrete (its darkness is the light's)
 a, p = img(2.0, 2.0); rows(a, p, 0, 1.0, (145, 135, 133)); save('sw_conc', a, (2.0, 2.0))
 a, p = img(1.0, 1.0); rows(a, p, 0, 1.0, (250, 248, 240)); save('sw_lamp', a, (1.0, 1.0))
@@ -1183,22 +1184,22 @@ for n in ('sw_fascia', 'sw_fascia3'): flat(n, 'BLACK')
 SWG = [((145, 135, 133), 'CONC', None), ((82, 80, 83), G, None), ((42, 41, 42), 'MULL', None), ((52, 51, 52), 'MULL', None),
        ((21, 22, 24), 'DARK', None)]
 recolour('sw_recess', SWG); recolour('sw_recess_glz', SWG)
-recolour('sw_board', [((21, 22, 24), G, None), ((238, 238, 234), 'PALE', None)])
+recolour('sw_board', [((238, 238, 234), 'PALE', None)])
 # (16 Dec F05, his "why are there random rectangles of red and blue?") the board row's boards were bare colour blocks;
 # photo 05's boards all carry lettering. Ours carry the game's own mark, no sponsor (as the slab signs and the ribbon): the
-# white boards the ringed mark and DYNASTIES in dark, the coloured ones the ringed mark alone in white. Drawn on the
-# recoloured tile, so the boards' colours stay as drawn; ship_mcg.py ships the tile at its painted 64 px a metre
+# white boards the ringed mark and DYNASTIES in dark, the near-black ones the same in white, the coloured ones the ringed mark
+# alone in white. Drawn on the recoloured tile, so the boards' colours stay as drawn; ship_mcg.py ships the tile as painted
 def mark_boards(n='sw_board'):
     from PIL import ImageDraw, ImageFont
-    im = Image.open(OUT + n + '.png').convert('RGB'); A_ = np.asarray(im); d = ImageDraw.Draw(im); p = 64
-    y0, y1 = int(0.03 * p), int(0.70 * p); hb = y1 - y0; cy = (y0 + y1) / 2; rr = 0.24 * hb; ri = 0.4 * rr
-    f = ImageFont.truetype(os.path.join(HERE, '../../../../assets/fonts/BarlowCondensed-Bold.ttf'), int(0.7 * hb))
-    u = 0.2
+    im = Image.open(OUT + n + '.png').convert('RGB'); A_ = np.asarray(im); d = ImageDraw.Draw(im); p = BRD_P
+    y0, y1 = int(0.03 * p), int((BRD_H - 0.03) * p); hb = y1 - y0; cy = (y0 + y1) / 2; rr = 0.20 * hb; ri = 0.4 * rr
+    f = ImageFont.truetype(os.path.join(HERE, '../../../../assets/fonts/BarlowCondensed-Bold.ttf'), int(0.55 * hb))
+    u = 0.0
     for w, c in BRD:
-        x0, x1 = int(u * p), int((u + w) * p); u += w + 0.4; white = c == (238, 238, 234)
+        x0, x1 = int(u * p), int((u + w) * p); u += w; white = c == (238, 238, 234)
         bg = tuple(int(v) for v in np.median(A_[y0 + 2:y1 - 2, x0 + 2:x1 - 2].reshape(-1, 3), 0))
         ink = (30, 36, 52) if white else (238, 238, 234); cx = (x0 + x1) / 2
-        if white:
+        if white or c == (30, 36, 52):
             tw = d.textlength('DYNASTIES', font=f); gap = 0.25 * hb; cx -= (2 * rr + gap + tw) / 2 - rr
             d.text((cx + rr + gap, cy), 'DYNASTIES', font=f, fill=ink, anchor='lm')
         d.ellipse((cx - rr, cy - rr, cx + rr, cy + rr), fill=ink); d.ellipse((cx - ri, cy - ri, cx + ri, cy + ri), fill=bg)

@@ -3,9 +3,10 @@ and the rails they hang on are files of their own), so a tread that moves or goe
 
     python tools/grounds/mcg/seats_on_treads.py [mcg.glb]            lists the chairs that hang (nothing within 0.55 m under
                                                                      the pan), are perched on something that is no tread
-                                                                     (a wall's cap) or are sunk in a floor
-    python tools/grounds/mcg/seats_on_treads.py [mcg.glb] --remove   takes the hanging and perched ones out, with their legs
-                                                                     and their piece of rail
+                                                                     (a wall's cap), have a beam too low over them or are
+                                                                     sunk in a floor
+    python tools/grounds/mcg/seats_on_treads.py [mcg.glb] --remove   takes all but the sunk ones out, with their legs and
+                                                                     their piece of rail
 
 Needs numpy. Run it after every model build, before the film. (22 Dec 2026: the city end's rows had stretched half a row,
 226 chairs over nothing, and the Ponsford's top row had gone from the model with its 269 chairs left behind.)
@@ -21,6 +22,7 @@ import numpy as np
 
 ASSETS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "assets", "grounds", "mcg")
 SUNK, HIGH = 0.2, 0.55   # the pan sits 0.425 over its tread; every chair of 18 Dec's model lay within 0.33-0.49
+HEAD = 2.0              # clear height over a chair's floor (tools/grounds/seat_rule.gd HEADROOM)
 STEPS = ("tread", "floor", "aisle")   # what a chair stands on, in the model's paint names; a wall's cap is none of them
 CELL = 0.5
 RAIL = (0.31, 0.6, 0.3)  # a chair's rail and posts run this far under its pan; a piece this near it across and up is its own
@@ -74,10 +76,11 @@ def floors(tris, paint):
 
 
 def under(flat, step, grid, p):
-    """How far the highest flat face under the pan `p` lies below it (inf with none), and whether it is a step."""
+    """How far the highest flat face under the pan `p` lies below it (inf with none), whether it is a step, and how far the
+    lowest one over it lies above it."""
     near = grid.get((int(p[0] // CELL), int(p[2] // CELL)))
     if not near:
-        return np.inf, False
+        return np.inf, False, np.inf
     a, b, c = (flat[near][:, k] for k in range(3))
     u, v, w = b - a, c - a, p - a
     den = u[:, 0] * v[:, 2] - v[:, 0] * u[:, 2]
@@ -85,9 +88,11 @@ def under(flat, step, grid, p):
     s = (w[:, 0] * v[:, 2] - v[:, 0] * w[:, 2]) / den
     t = (u[:, 0] * w[:, 2] - w[:, 0] * u[:, 2]) / den
     y = a[:, 1] + s * u[:, 1] + t * v[:, 1]
-    y = np.where((s >= -1e-3) & (t >= -1e-3) & (s + t <= 1.001) & (y < p[1] + 0.05), y, -np.inf)
+    hit = (s >= -1e-3) & (t >= -1e-3) & (s + t <= 1.001)
+    over = y[hit & (y > p[1] + 0.3)]
+    y = np.where(hit & (y < p[1] + 0.05), y, -np.inf)
     i = np.argmax(y)
-    return p[1] - y[i], bool(step[near[i]]) and np.isfinite(y[i])
+    return p[1] - y[i], bool(step[near[i]]) and np.isfinite(y[i]), (over.min() - p[1] if len(over) else np.inf)
 
 
 def main():
@@ -100,13 +105,14 @@ def main():
         if not len(chairs):
             continue
         at = chairs[:, [3, 7, 11]].astype(float)
-        g, on = (np.array(x) for x in zip(*(under(flat, step, grid, p) for p in at)))
+        g, on, up = (np.array(x) for x in zip(*(under(flat, step, grid, p) for p in at)))
         hang, perched = g > HIGH, (g > SUNK) & (g <= HIGH) & ~on
-        bad = hang | perched
+        low = ~hang & (g + up < HEAD)
+        bad = hang | perched | low
         total += len(at)
         colour = os.path.basename(path)[len("seats_seat_mcg_"):-4]
         b = np.degrees(np.arctan2(at[:, 0], -at[:, 2])) % 360
-        for what, k in (("hang", hang), ("perched", perched), ("sunk", g <= SUNK)):
+        for what, k in (("hang", hang), ("perched", perched), ("under a low beam", low), ("sunk", g <= SUNK)):
             if k.any():
                 print("%-14s %4d of %5d chairs %s: bearings %.1f to %.1f, heights %.2f to %.2f" % (
                     colour, k.sum(), len(at), what, b[k].min(), b[k].max(), at[k, 1].min(), at[k, 1].max()))
@@ -122,7 +128,7 @@ def main():
                 twin[~bad].tofile(legs)
             chairs[~bad].tofile(path)
     left = sum(len(x) for x in gone)
-    print("%d chairs, %d hang or perched" % (total, left))
+    print("%d chairs, %d hang, perched or under a low beam" % (total, left))
     if left and "--remove" in sys.argv:
         rails(np.concatenate(gone))
         print("taken out")

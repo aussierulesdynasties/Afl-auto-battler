@@ -493,7 +493,7 @@ def low_wall(pen, sts):
         for b, g in ((a, 1), (c, -1)): pen.q([w(0, fl)(b), w(D, fl)(b), w(D, zd)(b), w(0, zd)(b)], 'vom_wing', side(b, g))
         sheet(c, c + deg(c, 0.08), fl, zd, 'g3_soffit', -0.02)
     a, c = DARK2; sheet(a, c - deg(c, 0.42), z0, 12.22, 'sw_conc', -0.02); sheet(a, c, z0, zg, 'sw_fascia3'); sheet(c - deg(c, 0.42), c - deg(c, 0.05), fl, SOFFIT, 'vom_wing', -0.03)
-    LU = 30.8 * (z1 - z0) / 1.55   # the strip's picture keeps its own shape at this height
+    LU = 16.0 * (z1 - z0) / 0.80   # the strip's picture (paint5.py BRD) keeps its own shape at this height
     for a, c in pieces(gap):
         P0, P1 = (deg(a, 0.25) if a > B0 else 0.0), (deg(c, 0.25) if c < B1 else 0.0)
         for b, o in ((a, P0), (c, -P1)):   # a pale post at each end of a strip
