@@ -120,6 +120,13 @@ like AFL. The coach who skips the match: his result comes from the same football
   opposition were to win the contest there, he would also be positioned to protect the corridor, so it was smart
   positioning by neal bullen as well". Who does it more, how wide he stands, and how he judges his mates' chances are
   gaps to ask him about, with a worked example, before it is built.
+- **FR-44** The team's game plan shall shape every man's choices beside his DNA and what he sees, on both sides of the
+  ball, the habits of FR-42 and FR-43 included. Not built: nothing in the centre ball-up reads a plan (checked 24 Dec
+  2026; `data/brain` holds only notes, such as the Win Contest side's extra man). The director, 24 Dec 2026 (passed on
+  the same way): "please remind the brain session that team habits will also have to be subject to gameplan tendencies";
+  and 5 Dec (DIR-2026-12-05-SHAPE): "gameplan and player identity should both drive their actions, but gameplan gives it
+  shape and scope". How much each of the six plans moves each habit is not ruled (`data/brain/sources.json` lists it as
+  a gap): ask him with a worked example when it is reached.
 
 ## 3. Non-functional requirements
 
