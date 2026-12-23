@@ -530,6 +530,13 @@ static func tail(words: String) -> String:
 	return " ".join(words.split(" ").slice(-2))
 
 
+## Words that leave none of them alone on a last line, however wide they stand.
+static func sentence(words: String, fs := UiKit.SECONDARY, ink := UiKit.AUTO_COLOUR) -> Label:
+	var l := UiKit.lbl(words, fs, UiKit.TEXT if ink == UiKit.AUTO_COLOUR else ink)
+	hold(l, [tail(words)])
+	return l
+
+
 ## How wide `words` are on one line of a label.
 static func _line_wide(l: Label, words: String) -> float:
 	return l.get_theme_font("font").get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, l.get_theme_font_size("font_size")).x

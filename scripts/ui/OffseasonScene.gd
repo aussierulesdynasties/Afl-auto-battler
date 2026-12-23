@@ -161,7 +161,9 @@ func _build() -> void:
 		return
 	var body := UiKit.vbox(UiKit.Space.CLOSE)
 	_scroll_box = UiKit.scroll(body)
-	_pages[_tab] = _scroll_box
+	# Choosing a club is a page of its own: it opens at its top, whatever place the lists keep.
+	var page := "clubs" if _tab == "trade" and _choosing_club else _tab
+	_pages[page] = _scroll_box
 	_root.add_child(_scroll_box)
 	match _tab:
 		"contracts":
@@ -179,7 +181,7 @@ func _build() -> void:
 				_root.add_child(_trade_foot())
 		"budget":
 			_budget(body)
-	UiKit.restore_scroll(_scroll_box, int(_scroll_positions.get(_tab, 0)))
+	UiKit.restore_scroll(_scroll_box, int(_scroll_positions.get(page, 0)))
 	_fill_waiting()
 	if wide and _tab in ["contracts", "list"]:
 		# These pages fit their window. A scroll bar would take 10 px of width, rewrap the card's
@@ -251,8 +253,8 @@ func _cap_strip(beside: bool) -> Button:
 		(l as Label).horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		said.add_child(l)
 	if beside:
-		# Large type takes its room from the bar.
-		bar.size_flags_stretch_ratio = 1.4 if UiKit.text_scale < 1.2 else 0.7
+		# Large type and a narrow window take their room from the bar.
+		bar.size_flags_stretch_ratio = 1.4 if UiKit.text_scale < 1.2 and UiKit.view_width(self) >= 900.0 else 0.7
 		b.row.add_child(bar)
 		b.row.add_child(said)
 		b.row.add_child(UiKit.chevron())
@@ -328,7 +330,7 @@ func _close_info() -> void:
 
 
 ## A PC: what you just did, and its Undo, stand in the title's row at the right, so a signing
-## never pushes the page down. The same room at the left keeps the title in the middle.
+## never pushes the page down.
 func _news_in_bar(bar: HBoxContainer) -> void:
 	if _notice == "" and GameState.recruit_undo_last().is_empty():
 		return
@@ -338,10 +340,6 @@ func _news_in_bar(bar: HBoxContainer) -> void:
 	news.custom_minimum_size.x = w
 	_news(news)
 	bar.add_child(news)
-	var even := Control.new()
-	even.custom_minimum_size.x = w
-	bar.add_child(even)
-	bar.move_child(even, 1)
 
 
 ## A phone: what you just did, and its Undo, on a strip of their own under the cap.
@@ -836,8 +834,10 @@ func _show_talks() -> void:
 	var later := CapRules.later_line(GameState, GameState.my_club, p, _offer_salary, _offer_years, _offer_shape)
 	# His side has the room for our cap on a PC, unless his market fills it.
 	_talk_cap(ours if _talk_fa or not wide else his, p, first, on_books, over, room_after)
-	if _talk_fa and not wide:
-		_talk_market(ours)
+	if _talk_fa:
+		if not wide:
+			_talk_market(ours)
+		_market_note(ours)
 	var blocked := bool(terms.get("refuse", false)) or (_talk_fa and not RookieList.senior_spot_free(GameState.my_list))
 	var final := _talk_fa and GameState.fa_market_stage(_talk_id) == "final"
 	# At a larger text size a phone's buttons say it on two lines.
@@ -895,8 +895,9 @@ const TALKS_W := 880.0
 
 
 ## The sheet's foot. What stops an offer (`stops`, [[words, node name], ...]) is said right
-## over the buttons it greys, or beside them on a PC. A phone: our offer across it, then the
-## way out and his own terms side by side; a PC has all three on one line.
+## over the buttons it greys, or beside them on a PC where one line of words has the room. A
+## phone: our offer across it, then the way out and his own terms side by side; a PC has all
+## three on one line.
 func _talk_foot(stops: Array, meet: Button, offer: Button, wide: bool) -> void:
 	var footer: VBoxContainer = _talk_box["footer"]
 	var cancel := UiKit.btn("Cancel", UiKit.BODY)
@@ -910,10 +911,11 @@ func _talk_foot(stops: Array, meet: Button, offer: Button, wide: bool) -> void:
 		one.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		said.add_child(one)
 	if wide:
-		# One line of words stands beside the buttons; more of them stand over the row.
-		if said.get_child_count() > 1:
+		# One line of words stands beside the buttons; more of them, or larger ones, over the row.
+		var over_row := said.get_child_count() > 1 or (said.get_child_count() == 1 and UiKit.text_scale > 1.0)
+		if over_row:
 			footer.add_child(said)
-		UiParts.foot(footer, said if said.get_child_count() == 1 else null, [cancel, meet, offer], true)
+		UiParts.foot(footer, said if said.get_child_count() == 1 and not over_row else null, [cancel, meet, offer], true)
 		if said.get_child_count() == 0:
 			said.free()
 		return
@@ -1160,7 +1162,7 @@ func _talk_cap(v: VBoxContainer, p: Dictionary, first: int, on_books: int, over:
 	if over > 0 and held > 0:
 		after = "With our list filled, we end %s over the %d cap." % [Contracts.money(over), Contracts.money_year]
 	elif held > 0:
-		after += ", with %s of it held to fill our list" % Contracts.money(held)
+		after += ", %s of it held to fill our list" % Contracts.money(held)
 	var after_l := UiKit.lbl(after, UiKit.SECONDARY, UiKit.TEXT if over <= 0 else UiKit.BAD, true)
 	after_l.name = "RoomAfter"
 	box.add_child(after_l)
@@ -1234,8 +1236,8 @@ static func _bidder(row: Dictionary) -> String:
 	return "Us" if bool(row["mine"]) else GameDB.club_short(str(row["club"]))
 
 
-## What else a free agent's market has to say: how he weighs an offer besides its salary, what
-## rivals did after ours, and where the talks stand.
+## What else a free agent's market has to say: how he weighs an offer besides its salary, and
+## what rivals did after ours.
 func _talk_market(v: VBoxContainer) -> void:
 	v.add_child(_weigh_facts())
 	var log: Array = GameState.free_agent(_talk_id).get("market_log", [])
@@ -1243,6 +1245,10 @@ func _talk_market(v: VBoxContainer) -> void:
 		var said := _para("After our offer: " + " ".join(PackedStringArray(log)), UiKit.SECONDARY, UiKit.TEXT)
 		said.name = "RivalResponses"
 		v.add_child(said)
+
+
+## Where a free agent's talks stand: what our next offer is worth to him, and when he decides.
+func _market_note(v: VBoxContainer) -> void:
 	var stage := GameState.fa_market_stage(_talk_id)
 	var note := "Rivals see our offer and can answer it once. Our second offer is final." if stage == "open" \
 			else ("Our next offer is final, and can't be lower. Rivals answer, then he decides." if stage == "final" else "")
@@ -1259,12 +1265,13 @@ func _offer_row(row: Dictionary, most: int, club_w: float) -> PanelContainer:
 	var code := str(row["club"])
 	var mine := bool(row["mine"])
 	var leads := bool(row["leading"])
-	var ink := UiKit.club_ink(code, UiKit.PANEL_ALT)
+	var face := UiKit.SURFACE if mine else UiKit.PANEL_ALT
+	var ink := UiKit.club_ink(code, face)
 	var box := PanelContainer.new()
 	var draft := row.has("draft")
 	box.name = "OurOffer" if draft else "Offer_" + code
 	box.mouse_filter = Control.MOUSE_FILTER_PASS
-	box.add_theme_stylebox_override("panel", UiKit.card_box(ink, UiKit.Space.CLOSE, UiKit.SURFACE if mine else UiKit.PANEL_ALT))
+	box.add_theme_stylebox_override("panel", UiKit.card_box(ink, UiKit.Space.CLOSE, face))
 	var v := UiKit.vbox(UiKit.Space.HAIR)
 	box.add_child(v)
 	var top := UiKit.hbox(UiKit.GAP)
@@ -1303,9 +1310,9 @@ func _weigh_facts() -> VBoxContainer:
 		v.add_child(UiKit.lbl(line, UiKit.SECONDARY, UiKit.TEXT))
 		return v
 	v.add_child(UiKit.lbl("Besides salary, a season", UiKit.SECONDARY, UiKit.TEXT, true))
-	v.add_child(Deal.fact_rows([["A best-23 spot", Contracts.money(sums[0])], ["A bench spot", Contracts.money(sums[1])],
+	v.add_child(UiParts.fact_line([["A best-23 spot", Contracts.money(sums[0])], ["A bench spot", Contracts.money(sums[1])],
 			["Each season up to %d" % int(Contracts.wants(p)["years"]), Contracts.money(sums[2])],
-			["A club's finish last year, wooden spoon to flag, up to", Contracts.money(sums[3])]]))
+			["Last year's finish, wooden spoon to flag, up to", Contracts.money(sums[3])]], UiKit.SECONDARY, UiKit.TEXT))
 	return v
 
 
@@ -1354,9 +1361,12 @@ func _close_talks() -> void:
 ## and the free agents as cards, built a batch at a time (two across on a PC).
 func _agents(body: VBoxContainer) -> void:
 	var fas := GameState.free_agents.duplicate()
-	body.add_child(_agent_sort())
 	var fam := UiKit.lbl(TeamFamiliarity.signing_line(), UiKit.SECONDARY, UiKit.TEXT)
 	fam.name = "AgentsFamiliarity"
+	if fas.is_empty():
+		_no_agents(body, fam)
+		return
+	body.add_child(_agent_sort())
 	body.add_child(UiParts.point(fam))
 	fas.sort_custom(func(a, b):
 		var av: float
@@ -1377,10 +1387,6 @@ func _agents(body: VBoxContainer) -> void:
 		if av == bv:
 			return str(a.get("id", "")) < str(b.get("id", ""))
 		return av > bv if _fa_sort_desc else av < bv)
-	if fas.is_empty():
-		body.add_child(_para("No free agents right now. Rivals let players go when the season ends."
-				if EraRules.on("free_agency") else "No delisted players right now. Rivals delist players when the season ends.",
-				UiKit.BODY, UiKit.TEXT))
 	# Each card is built as it scrolls into view, not all 98 on every tap
 	# (0.3 s, bug bash 2026-11-25; director, batch F): the list looks the same.
 	var grid := GridContainer.new()
@@ -1400,6 +1406,19 @@ func _agents(body: VBoxContainer) -> void:
 	var bar := _scroll_box.get_v_scroll_bar()
 	bar.value_changed.connect(func(_v: float) -> void: _check_agents_end())
 	bar.changed.connect(_check_agents_end)
+
+
+## The Agents tab while no one is free to sign: the ground at dusk, with when they come on it and
+## what a signing costs us at first (`fam`) under that.
+func _no_agents(body: VBoxContainer, fam: Label) -> void:
+	var era := EraRules.on("free_agency")
+	var page := UiParts.nothing_yet("No free agents yet" if era else "No delisted players yet",
+			"Rivals let players go when the season ends." if era else "Rivals delist players when the season ends.", UiKit.px(260))
+	page.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	fam.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	page.add_child(fam)
+	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	body.add_child(page)
 
 
 ## What the free agents are sorted by: a row of choices, the one in use marked with the way it
@@ -1551,29 +1570,32 @@ func _trade(body: VBoxContainer) -> void:
 
 ## The Trade tab on a PC: our list at the left, the deal and their answer in the middle with
 ## what waits on us under them, their list at the right, each going up and down by itself. A
-## short window has the deal at the left and one list at a time at the right.
+## short window has the deal at the left, its boards filling what their answer leaves, and at
+## the right what there is to know of the club over one list at a time.
 func _trade_pc() -> void:
 	var cols := UiKit.hbox(UiKit.Space.COLUMN)
 	cols.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_root.add_child(cols)
 	if _short_pc():
-		var desk := _trade_column(cols, "trade_desk", 1.0, null)
-		desk.add_child(_trade_partner())
+		var desk := _trade_column(cols, "trade_desk", 1.0, _trade_partner(false))
+		desk.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		_trade_desk(desk)
 		cols.get_child(0).add_child(_trade_foot())
 		# What waits on us stands over the lists, so the deal has its side to itself.
 		var top := UiKit.vbox(UiKit.Space.CLOSE)
 		_waiting_tiles(top)
+		var them := UiKit.hbox(UiKit.Space.ROOM)
+		them.add_child(UiKit.club_marker(_trade_club, 30.0))
+		them.add_child(_partner_says())
+		top.add_child(them)
+		if not _theirs.is_empty():
+			top.add_child(_trade_familiarity())
 		top.add_child(_side_tabs())
 		_trade_list(_trade_column(cols, "trade", 1.0, top), _trade_side)
 		return
 	var head := UiKit.hbox(UiKit.GAP)
 	head.add_child(UiKit.club_marker(GameState.my_club, 34.0))
-	var name := UiKit.sheet_title("Our list")
-	name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	name.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	head.add_child(name)
-	head.add_child(_men(GameState.my_list.size()))
+	head.add_child(_titled("Our list", _players(GameState.my_list.size())))
 	_trade_list(_trade_column(cols, "trade", 1.0, head), "mine")
 	var middle := _trade_column(cols, "trade_desk", 1.3, null)
 	_trade_desk(middle)
@@ -1619,12 +1641,18 @@ func _waiting_tiles(body: VBoxContainer) -> void:
 		return
 	var row := BoxContainer.new()
 	row.name = "TradeWaiting"
-	row.vertical = UiKit.text_scale > 1.15
+	row.vertical = UiKit.text_scale > 1.15 and not _wide()
 	row.add_theme_constant_override("separation", UiKit.Space.CLOSE)
 	body.add_child(row)
 	for k in kinds:
 		var b := UiParts.link_row(str(k[1]), str(k[2]), "", UiKit.label_ink())
 		b.name = "TradeOffers" if str(k[0]) == "offers" else "TradeRequests"
+		# Where the tile is narrow it says so without "trade", which the tab over it does.
+		var title := b.find_child("Title", true, false)
+		var said := UiKit.fit_line(PackedStringArray([str(k[1]), str(k[1]).replace("trade ", "")]), UiKit.BODY, UiKit.TEXT, true)
+		said.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		title.replace_by(said)
+		title.free()
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.pressed.connect(_show_waiting.bind(str(k[0])))
 		row.add_child(b)
@@ -1698,14 +1726,7 @@ func _fill_waiting() -> void:
 	var place := UiKit.scroll_place(sc)
 	UiKit.clear(v)
 	UiKit.clear(box["footer"])
-	var head := UiKit.hbox(UiKit.GAP)
-	v.add_child(head)
-	var title := UiKit.sheet_title(_waiting_title(what))
-	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	head.add_child(title)
-	var many := UiKit.line(str(cards.size()) + (" offer" if what == "offers" else " player") + ("" if cards.size() == 1 else "s"), UiKit.BODY, UiKit.TEXT)
-	many.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	head.add_child(many)
+	v.add_child(_titled(_waiting_title(what), _players(cards.size()) if what == "requests" else ("1 offer" if cards.size() == 1 else "%d offers" % cards.size())))
 	var wide := _wide()
 	var grid := GridContainer.new()
 	grid.columns = 2 if wide else 1
@@ -1752,21 +1773,35 @@ func _trade_column(cols: HBoxContainer, key: String, share: float, head: Control
 	return list
 
 
-## "43 players" at a heading's end.
-static func _men(n: int) -> Label:
-	var l := UiKit.line(_players(n), UiKit.SECONDARY, UiKit.TEXT)
-	l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	return l
+## A sheet's or a column's title with its count beside it ("Our list  43 players"), under it
+## where the two don't fit on a line.
+static func _titled(title: String, count: String) -> HFlowContainer:
+	var h := HFlowContainer.new()
+	h.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	h.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	h.add_theme_constant_override("h_separation", UiKit.Space.PAD)
+	h.add_theme_constant_override("v_separation", UiKit.Space.SLIM)
+	var name := UiKit.sheet_title(title)
+	name.autowrap_mode = TextServer.AUTOWRAP_OFF
+	h.add_child(name)
+	var many := UiKit.line(count, UiKit.BODY, UiKit.TEXT)
+	many.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	h.add_child(many)
+	return h
 
 
-## Who we are dealing with, on their colours: the club, where it is in its cycle with its
-## rating now and in three years, how it weighs a deal, and the way to another club.
-func _trade_partner() -> PanelContainer:
+## Who we are dealing with, on their colours: the club and the way to another one, then what
+## there is to know of it, which `says` false leaves to stand elsewhere (_partner_says).
+func _trade_partner(says := true) -> PanelContainer:
 	var ground := UiKit.tinted("card", UiKit.club_wash(_trade_club))
 	var card := PanelContainer.new()
 	card.name = "TradePartner"
 	card.mouse_filter = Control.MOUSE_FILTER_PASS
-	card.add_theme_stylebox_override("panel", UiKit.card_box(UiKit.club_ink(_trade_club, ground), UiKit.Space.ROOM, ground))
+	var face := UiKit.card_box(UiKit.club_ink(_trade_club, ground), UiKit.Space.ROOM, ground)
+	if not says:
+		for side in ["top", "right", "bottom"]:
+			face.set("content_margin_" + side, float(UiKit.Space.THIN))
+	card.add_theme_stylebox_override("panel", face)
 	var v := UiKit.vbox(UiKit.Space.THIN)
 	card.add_child(v)
 	var top := UiKit.hbox(UiKit.GAP)
@@ -1778,12 +1813,23 @@ func _trade_partner() -> PanelContainer:
 	top.add_child(name)
 	var change := UiKit.btn("Change club", UiKit.SECONDARY)
 	change.name = "TradeClub"
-	change.custom_minimum_size = Vector2(0, 44)
+	change.custom_minimum_size = Vector2(0, 44 if says else 36)
 	change.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	change.pressed.connect(func():
 		_choosing_club = true
+		_scroll_positions.erase("clubs")
 		_build())
 	top.add_child(change)
+	if says:
+		v.add_child(_partner_says())
+	return card
+
+
+## What there is to know of the club we are dealing with: where it is in its cycle with its
+## rating now and in three years, and how it weighs a deal.
+func _partner_says() -> VBoxContainer:
+	var v := UiKit.vbox(UiKit.Space.SLIM)
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var outlook := GameState.team_outlook(_trade_club)
 	var phase := str(outlook.get("phase", GameState.club_phase(_trade_club)))
 	var rating := UiKit.lbl(str(outlook.get("line", "")), UiKit.SECONDARY, UiKit.TEXT, true)
@@ -1795,32 +1841,43 @@ func _trade_partner() -> PanelContainer:
 	var cycle := UiKit.lbl(str(stance.get(phase, "")), UiKit.SECONDARY, UiKit.TEXT)
 	cycle.name = "TradeClubPhase"
 	v.add_child(cycle)
-	return card
+	return v
 
 
 ## The deal being built: the two boards, what it does to our cap drawn on one bar (the wages
-## that stay, then theirs coming in), and what a player from another club can't do at first.
+## that stay, then theirs coming in), and what a player from another club can't do at first (a
+## low PC says that over the lists).
 func _trade_desk(body: VBoxContainer) -> void:
-	body.add_child(_deal(_mine, _theirs, _trade_club, true))
+	var low := _wide() and _short_pc()
+	var boards := _deal(_mine, _theirs, _trade_club, true)
+	if low:
+		boards.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	body.add_child(boards)
 	var off := _pay_of(_mine, GameState.my_club)
 	var on := _pay_of(_theirs, _trade_club)
 	if off != on:
 		var room := GameState.cap_room() + off - on
-		var after := UiKit.vbox(UiKit.Space.THIN)
+		# In a low window the bar stands beside its words.
+		var after := BoxContainer.new()
 		after.name = "TradeCapAfter"
+		after.vertical = not low
+		after.add_theme_constant_override("separation", UiKit.Space.PAD if low else UiKit.Space.THIN)
 		var said := UiKit.hbox(UiKit.GAP)
 		after.add_child(said)
-		var what := UiKit.line("Cap room after this trade", UiKit.SECONDARY, UiKit.TEXT)
-		what.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		said.add_child(what)
+		said.add_child(UiKit.line("Cap room after this trade", UiKit.SECONDARY, UiKit.TEXT))
 		said.add_child(UiKit.line(room_after_words(room), UiKit.SECONDARY, UiKit.TEXT if room >= 0 else UiKit.BAD, true))
 		after.add_child(Deal.MoneyBar.new([[GameState.my_payroll() - off, UiKit.KEY], [on, UiKit.club_ink(_trade_club)]],
 				GameState.cap_for(GameState.my_club)))
 		body.add_child(after)
-	if not _theirs.is_empty():
-		var fam := UiKit.lbl(TeamFamiliarity.signing_line(), UiKit.SECONDARY, UiKit.TEXT)
-		fam.name = "TradeFamiliarity"
-		body.add_child(UiParts.point(fam))
+	if not low and not _theirs.is_empty():
+		body.add_child(_trade_familiarity())
+
+
+## What a player from another club can't do for us at first.
+func _trade_familiarity() -> Control:
+	var fam := UiKit.lbl(TeamFamiliarity.signing_line(), UiKit.SECONDARY, UiKit.TEXT)
+	fam.name = "TradeFamiliarity"
+	return UiParts.point(fam)
 
 
 ## The wages in a side of a trade (Contracts.evaluate_trade moves them with the players).
@@ -1872,7 +1929,13 @@ func _board(title: String, club: String, ids: Array, prefix: String, none: Strin
 	t.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	head.add_child(t)
 	if ids.is_empty():
-		v.add_child(UiKit.lbl(none, UiKit.SECONDARY, UiKit.TEXT))
+		var wait := UiKit.lbl(none, UiKit.SECONDARY, UiKit.TEXT)
+		if prefix != "" and _wide() and _short_pc():
+			# The low desk's boards are as tall as the room: an empty one waits with its words in its middle.
+			wait.size_flags_vertical = Control.SIZE_EXPAND_FILL
+			wait.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+			wait.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		v.add_child(wait)
 	for i in ids.size():
 		if i > 0:
 			v.add_child(Deal.hairline())
@@ -1905,7 +1968,7 @@ func _asset(id: String, club: String, prefix: String, ids: Array) -> Control:
 		v.add_child(UiKit.person_line(GameDB.player_display_name(man), UiKit.BODY))
 		var line := UiKit.hbox(UiKit.Space.CLOSE)
 		line.add_child(UiKit.figure(str(int(man.get("num", 0))), UiKit.NAME, UiKit.club_ink(club, UiKit.PANEL_ALT)))
-		var role := UiKit.fit_line(["%s, %d" % [Roles.label(man), int(man.get("age", 0))],
+		var role := UiKit.fit_line([_kind_age(man),
 				"%s, %d" % [Ratings.role_tag(man), int(man.get("age", 0))]], UiKit.SECONDARY)
 		role.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		line.add_child(role)
@@ -1945,7 +2008,8 @@ func _pick_plate(pk: Dictionary) -> PanelContainer:
 ## list is gone through: what they would take, why they say no and what would change it, and
 ## the buttons. On a PC it stands under the boards.
 func _trade_foot() -> PanelContainer:
-	var foot := UiKit.panel(UiKit.PANEL, UiKit.Space.ROOM)
+	var low := _wide() and _short_pc()
+	var foot := UiKit.panel(UiKit.PANEL, UiKit.GAP if low else UiKit.Space.ROOM)
 	foot.name = "TradeFoot"
 	var v := UiKit.vbox(UiKit.GAP)
 	foot.add_child(v)
@@ -1989,6 +2053,7 @@ func _trade_foot() -> PanelContainer:
 		row.add_child(_foot_button("Make that change", "TradeCounterApply", func():
 			_mine = (counter["mine"] as Array).duplicate()
 			_theirs = (counter["theirs"] as Array).duplicate()
+			_to_top = ["trade_desk"]
 			_build()))
 	if buying:
 		row.add_child(_foot_button("Ask their price", "AskPrice", func():
@@ -1996,6 +2061,7 @@ func _trade_foot() -> PanelContainer:
 			_price = {"club": _trade_club, "id": str(_theirs[0]), "line": str(r["line"])}
 			if bool(r["ok"]):
 				_mine = (r["mine"] as Array).duplicate()
+			_to_top = ["trade_desk"]
 			_build()))
 	if shopping:
 		if not str(_mine[0]).begins_with("pick:"):
@@ -2015,7 +2081,7 @@ func _trade_foot() -> PanelContainer:
 		row.add_child(table)
 	var go := UiKit.btn("Make trade", UiKit.NAME, true)
 	go.name = "MakeTrade"
-	go.custom_minimum_size = Vector2(0, 48)
+	go.custom_minimum_size = Vector2(0, 40 if low else 48)
 	go.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	go.disabled = not yes
 	go.pressed.connect(func():
@@ -2041,7 +2107,7 @@ func _trade_foot() -> PanelContainer:
 func _foot_button(words: String, called: String, on_press: Callable) -> Button:
 	var b := UiKit.btn(words, UiKit.BODY)
 	b.name = called
-	b.custom_minimum_size = Vector2(0, 44)
+	b.custom_minimum_size = Vector2(0, 40 if _wide() and _short_pc() else 44)
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	b.pressed.connect(on_press)
 	return b
@@ -2336,7 +2402,8 @@ func _draft_picks(body: VBoxContainer, code: String, chosen: Array, prefix: Stri
 
 
 ## A club's players to add, best first, as rows: a tap adds him or takes him out, his
-## Profile at the end of the row opens his page.
+## Profile at the end of the row opens his page. That key stands beside the row's button in the
+## tree, not in it, where a tap on it would press the row as well.
 func _pick_grid(body: VBoxContainer, list: Array, code: String, chosen: Array, prefix: String) -> void:
 	body.add_child(UiKit.subhead("Players"))
 	var sorted := list.duplicate()
@@ -2350,7 +2417,7 @@ func _pick_grid(body: VBoxContainer, list: Array, code: String, chosen: Array, p
 		# name, and he can't be added.
 		var tag := Challenge.short_tag(GameState, p) if prefix == "Their_" else ""
 		var status := tag if tag != "" else ("Untouchable" if GameState.is_untouchable(id) else "")
-		var b := UiParts.player_row(p, code, "%s, %d" % [Roles.label(p), int(p.get("age", 0))], status)
+		var b := UiParts.player_row(p, code, _kind_age(p), status)
 		b.name = prefix + id
 		var pot := str(GameState.pot_view(p)["text"])
 		if UiKit.text_scale > 1.0:
@@ -2360,13 +2427,20 @@ func _pick_grid(body: VBoxContainer, list: Array, code: String, chosen: Array, p
 			b.row.add_child(Deal.plates(p, pot))
 		if chosen.has(id):
 			UiKit.paint_choice(b, true)
-		b.inset(UiKit.Space.ROOM, int(NameLink.PROFILE_W), UiKit.Space.CLOSE)
+		var key := UiKit.text_action("Profile", UiKit.FINE)
+		key.name = "Profile_" + id
+		key.custom_minimum_size.x = maxf(NameLink.PROFILE_W, key.get_combined_minimum_size().x)
+		key.size_flags_horizontal = Control.SIZE_SHRINK_END
+		key.add_theme_color_override("font_color", UiKit.MUTED)
+		key.pressed.connect(func(): NameLink.open(b, id))
+		b.inset(UiKit.Space.ROOM, int(key.custom_minimum_size.x), UiKit.Space.CLOSE)
 		b.disabled = tag != "" and not chosen.has(id)
-		b.pressed.connect(func():
-			if not NameLink.on_profile_tap(b):
-				_toggle(chosen, id))
-		NameLink.profile_tap(b, id)
-		body.add_child(b)
+		b.pressed.connect(_toggle.bind(chosen, id))
+		var both := MarginContainer.new()
+		both.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		both.add_child(b)
+		both.add_child(key)
+		body.add_child(both)
 
 
 ## Add or take out one player or pick; a side holds at most GameState.TRADE_MAX.
@@ -2375,6 +2449,7 @@ func _toggle(chosen: Array, id: String) -> void:
 		chosen.erase(id)
 	elif chosen.size() < GameState.TRADE_MAX:
 		chosen.append(id)
+	_to_top = ["trade_desk"]
 	_build()
 
 
@@ -2545,7 +2620,7 @@ func _contracts_pc(body: VBoxContainer) -> void:
 		list.add_child(col)
 		for i in range(c * per_col, mini(all.size(), (c + 1) * per_col)):
 			col.add_child(_decide_row(all[i], rich, cols == 1))
-	var pane := UiKit.panel(UiKit.PANEL, UiKit.Space.PAD)
+	var pane := UiKit.panel(UiKit.PANEL, UiKit.Space.ROOM if short else UiKit.Space.PAD)
 	pane.name = "DecideCard"
 	pane.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	pane.size_flags_stretch_ratio = 1.35 if UiKit.text_scale < 1.2 else 1.55
@@ -2600,7 +2675,7 @@ func _decide_man(e: Dictionary, pv: VBoxContainer) -> void:
 	if not short:
 		var split := UiKit.hbox(UiKit.Space.GUTTER)
 		more.add_child(split)
-		his = UiKit.vbox(UiKit.Space.PAD)
+		his = UiKit.vbox(UiKit.Space.ROOM)
 		his.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		split.add_child(his)
 		var right := UiKit.vbox(0)
@@ -2608,7 +2683,8 @@ func _decide_man(e: Dictionary, pv: VBoxContainer) -> void:
 		right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		right.size_flags_stretch_ratio = 1.3 if UiKit.text_scale < 1.2 else 1.9
 		split.add_child(right)
-		_ratings_grid(right, p, 2)
+		# A wider window has more of them across, so a figure stays by the name it belongs to.
+		_ratings_grid(right, p, clampi(int(UiKit.view_width(self) / (RATING_ROOM * UiKit.text_scale)), 2, 4))
 	if said.get_child_count() > 0:
 		his.add_child(said)
 	else:
@@ -2638,6 +2714,8 @@ func _decide_man(e: Dictionary, pv: VBoxContainer) -> void:
 		his.add_child(form)
 
 
+## How wide a PC window is for each rating it has side by side on the picked man's card.
+const RATING_ROOM := 560.0
 ## The men of a line, in a sentence.
 const LINE_MEN := {"MID": "midfielders", "DEF": "defenders", "FWD": "forwards", "RUCK": "rucks"}
 
@@ -2710,7 +2788,7 @@ func _ratings_grid(pv: VBoxContainer, p: Dictionary, across: int) -> void:
 	grid.name = "DecideRatings"
 	grid.columns = across
 	grid.add_theme_constant_override("h_separation", UiKit.Space.LOOSE if small else UiKit.Space.WIDE)
-	grid.add_theme_constant_override("v_separation", UiKit.Space.TIGHT if small else UiKit.Space.CLOSE)
+	grid.add_theme_constant_override("v_separation", UiKit.Space.THIN if small else UiKit.Space.CLOSE)
 	pv.add_child(grid)
 	var rows: Array = PlayerSheet.ATTR_ROWS.duplicate()
 	rows.append(["leadership", "Leadership"])
@@ -2735,7 +2813,8 @@ func _decide_row(e: Dictionary, rich: bool, roomy: bool) -> Button:
 	var p: Dictionary = e["p"]
 	var on := str(p["id"]) == _pick_id
 	var st := _status(e)
-	var ink := UiKit.club_ink(GameState.my_club, UiKit.PANEL_ALT)
+	var face := UiKit.SURFACE if on else UiKit.PANEL_ALT
+	var ink := UiKit.club_ink(GameState.my_club, face)
 	var b: UiParts.RowButton
 	if rich:
 		b = UiParts.player_row(p, GameState.my_club, " · ".join(PackedStringArray(_identity(p))), str(st[0]), st[1])
@@ -2757,14 +2836,14 @@ func _decide_row(e: Dictionary, rich: bool, roomy: bool) -> Button:
 			(l as Control).mouse_filter = Control.MOUSE_FILTER_IGNORE
 			v.add_child(l)
 		if roomy:
-			var kind := UiKit.line("%s, %d" % [Roles.label(p), int(p.get("age", 0))], UiKit.SECONDARY, UiKit.TEXT)
+			var kind := UiKit.line(_kind_age(p), UiKit.SECONDARY, UiKit.TEXT)
 			kind.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			kind.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			b.row.add_child(kind)
 		var ovr := UiKit.figure(str(int(Rating.ovr(p))), UiKit.H2)
 		ovr.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		b.row.add_child(ovr)
-	b.dress(ink, UiKit.SURFACE if on else UiKit.PANEL_ALT, UiKit.Space.CLOSE)
+	b.dress(ink, face, UiKit.Space.CLOSE)
 	b.name = "Decide_" + str(p["id"])
 	b.pressed.connect(func():
 		_pick_id = str(p["id"])
@@ -2772,28 +2851,41 @@ func _decide_row(e: Dictionary, rich: bool, roomy: bool) -> Button:
 	return b
 
 
-# -- Our whole list, by salary: a tab of its own on a PC, in three columns whose rows spread
-# to the height so it neither scrolls nor ends half way down; a sheet on a phone.
+# -- Our whole list, by salary: a tab of its own on a PC, in columns whose rows spread to the
+# height so it neither scrolls nor ends half way down; a sheet on a phone.
 
-## Our list on a PC: the list by salary in three columns, its rows spread to fill the room.
+## Our list on a PC: the list by salary in three columns, its rows spread to fill the room. A
+## wider window says what kind of player each is too, and a very wide one has four columns.
 func _whole_list(body: VBoxContainer) -> void:
 	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	var sorted := _by_salary()
-	var cols := 3
-	var per := int(ceil(float(sorted.size()) / float(cols)))
 	var short := _short_pc()
+	var between := float(UiKit.Space.WIDE if short else UiKit.Space.APART)
+	var page := UiKit.view_width(self) - 2.0 * UiKit.Space.PAD
+	var whole := _list_wide(_list_widths(short, UiKit.BODY) + _list_who(UiKit.BODY))
+	var cols := clampi(int((page + between) / (whole + between)), 3, 4)
+	var per := int(ceil(float(sorted.size()) / float(cols)))
 	var head_h := 24.0 * UiKit.text_scale
 	var row_h := clampf(floor((_room_now() - head_h - UiKit.Space.TIGHT) / float(maxi(1, per))), 20.0, 44.0)
-	var h := UiKit.hbox(UiKit.Space.WIDE if short else UiKit.Space.APART)
+	var fs := UiKit.SECONDARY if short and row_h < 32.0 else UiKit.BODY
+	var widths := _list_widths(short, fs)
+	# A row wider than its words need keeps his figures by his name, what kind of player he is
+	# between them where that fits, and leaves the rest at its end.
+	var who := _list_who(fs)
+	var room := floorf((page - between * (cols - 1)) / cols)
+	if _list_wide(widths + who) > room:
+		who.resize(1)
+		who[0] = minf(who[0], room - _list_wide(widths) - UiKit.GAP)
+	var h := UiKit.hbox(int(between))
 	h.name = "WholeList"
 	body.add_child(h)
 	for c in cols:
 		var col := UiKit.vbox(0)
 		col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		h.add_child(col)
-		col.add_child(_list_head(short))
+		col.add_child(_list_head(widths, who))
 		for i in range(c * per, mini(sorted.size(), (c + 1) * per)):
-			col.add_child(_list_row(sorted[i], int(sorted[0].get("salary", 0)), row_h, short))
+			col.add_child(_list_row(sorted[i], int(sorted[0].get("salary", 0)), row_h, fs, widths, who))
 
 
 ## Our players, the highest paid first.
@@ -2814,59 +2906,129 @@ func _show_list() -> void:
 	v.add_child(UiKit.sheet_title("Our whole list"))
 	v.add_child(UiKit.lbl("Highest paid first. Tap a name for his profile.", UiKit.SECONDARY, UiKit.TEXT))
 	v.add_child(UiKit.spacer(UiKit.GAP))
-	v.add_child(_list_head(true))
+	var widths := _list_widths(true, UiKit.BODY)
+	if UiKit.text_scale > 1.2:
+		# Large type: what is left of his contract goes under his name, which then has the line.
+		widths.resize(2)
+	v.add_child(_list_head(widths))
 	var sorted := _by_salary()
 	for p in sorted:
-		v.add_child(_list_row(p, int(sorted[0].get("salary", 0)), 40.0, true))
+		v.add_child(_list_row(p, int(sorted[0].get("salary", 0)), 40.0, UiKit.BODY, widths))
 	UiParts.foot(box["footer"], null, [_close_button()], false)
 
 
-## How wide our list's figures are: rating, pay, what is left of his contract.
+## How wide our list's figures are at the normal text size: rating, pay, what is left of his
+## contract.
 const LIST_W := [[28, 52, 86], [40, 64, 112]]
+## The words over them.
+const LIST_HEADS := ["OVR", "Pay", "Contract"]
 
 
-## The room between two of our list's figures: large type needs it for the names.
-func _list_gap() -> int:
-	return UiKit.GAP if UiKit.text_scale < 1.2 else UiKit.Space.TIGHT
+## How wide each of those is, for figures at size `fs`: set columns at the normal text size, and
+## as wide as the widest in them at a larger one, where the names need the rest.
+func _list_widths(tight: bool, fs: int) -> Array:
+	var out: Array = (LIST_W[0 if tight else 1] as Array).map(func(w): return float(w))
+	if UiKit.text_scale <= 1.0:
+		return out
+	var faces := [[UiKit.FONT, fs], [UiKit.BOLD, fs], [UiKit.FONT, UiKit.SECONDARY]]
+	for k in faces.size():
+		var said := [[LIST_HEADS[k], UiKit.FONT, UiKit.FINE]]
+		for p in GameState.my_list:
+			said.append([_list_cells(p)[k]] + faces[k])
+		out[k] = 0.0
+		for one in said:
+			out[k] = maxf(out[k], ceilf((one[1] as Font).get_string_size(str(one[0]), HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.px(one[2])).x))
+	return out
 
 
-## The headings over our list.
-func _list_head(tight: bool) -> HBoxContainer:
-	var h := UiKit.hbox(_list_gap())
+## How wide the names on our list are at size `fs`, and what kind of player each is beside them.
+func _list_who(fs: int) -> Array:
+	var out := [0.0, 0.0]
+	for p in GameState.my_list:
+		out[0] = maxf(out[0], ceilf(UiKit.BOLD.get_string_size(GameDB.player_display_name(p), HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.px(fs)).x))
+		out[1] = maxf(out[1], ceilf(UiKit.FONT.get_string_size(_kind_age(p), HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.px(UiKit.SECONDARY)).x))
+	return out
+
+
+## How wide a row of our list is with columns of those widths.
+static func _list_wide(widths: Array) -> float:
+	return widths.reduce(func(sum: float, w: float) -> float: return sum + w + UiKit.GAP, -float(UiKit.GAP))
+
+
+## What kind of player he is and how old, "Inside midfielder, 24".
+static func _kind_age(p: Dictionary) -> String:
+	return "%s, %d" % [Roles.label(p), int(p.get("age", 0))]
+
+
+## What stands beside a name on our list: his rating, his pay and what is left of his contract.
+## The season just played still counts in contract_years until the rollover (Re-signed says
+## years - 1 too).
+static func _list_cells(p: Dictionary) -> Array:
+	var left := int(p.get("contract_years", 1)) - 1
+	return [str(int(Rating.ovr(p))), Contracts.money(int(p.get("salary", 0))), "out of contract" if left <= 0 else "%s left" % _seasons(left)]
+
+
+## The headings over our list, a column each for the figures it has `widths` for. `who` is how
+## wide the names are, and what kind of player each is where the row says it; without them the
+## names have what the figures leave.
+func _list_head(widths: Array, who := []) -> HBoxContainer:
+	var h := UiKit.hbox(UiKit.GAP)
 	h.custom_minimum_size.y = 24.0 * UiKit.text_scale
-	var said := ["Player", "OVR", "Pay", "Contract"]
-	for k in said.size():
-		var l := UiKit.line(str(said[k]), UiKit.FINE, UiKit.MUTED)
-		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		if k == 0:
-			l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		else:
-			l.custom_minimum_size.x = UiKit.px(LIST_W[0 if tight else 1][k - 1])
-			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT if k < 3 else HORIZONTAL_ALIGNMENT_LEFT
+	for k in maxi(1, who.size()):
+		var l := UiKit.line(["Player", "Position, age"][k], UiKit.FINE, UiKit.MUTED)
+		_list_place(l, who, k)
 		h.add_child(l)
+	for k in widths.size():
+		var l := UiKit.line(LIST_HEADS[k], UiKit.FINE, UiKit.MUTED)
+		l.custom_minimum_size.x = widths[k]
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT if k < 2 else HORIZONTAL_ALIGNMENT_LEFT
+		h.add_child(l)
+	for l in h.get_children():
+		(l as Label).vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	return h
 
 
+## Gives column `k` of the words before our list's figures its width, or the row's spare room.
+static func _list_place(c: Control, who: Array, k: int) -> void:
+	if who.is_empty():
+		c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	else:
+		c.size_flags_horizontal = Control.SIZE_FILL
+		c.custom_minimum_size.x = who[k]
+
+
 ## One player of our list: his name (a tap opens his profile), rating, pay and what is left
-## of his contract, over a line as long as his pay is of the highest on the list.
-func _list_row(p: Dictionary, most: int, row_h: float, tight: bool) -> Control:
+## of his contract, over a line as long as his pay is of the highest on the list. With no
+## width for the last of them in `widths` it goes under his name; `who` is as in _list_head().
+func _list_row(p: Dictionary, most: int, row_h: float, fs: int, widths: Array, who := []) -> Control:
 	var row := Deal.ShareRow.new(float(int(p.get("salary", 0))) / float(maxi(1, most)))
 	row.custom_minimum_size.y = row_h
-	var h := UiKit.hbox(_list_gap())
+	var h := UiKit.hbox(UiKit.GAP)
 	row.add_child(h)
-	var fs := UiKit.SECONDARY if tight and row_h < 32.0 else UiKit.BODY
-	var who := UiKit.person_line(GameDB.player_display_name(p), fs)
-	who.name = "ListName_" + str(p["id"])
-	who.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	h.add_child(NameLink.tappable(who, str(p["id"])))
-	# The season just played still counts in contract_years until the
-	# rollover (Re-signed says years - 1 too).
-	var left := int(p.get("contract_years", 1)) - 1
-	var cells := [str(int(Rating.ovr(p))), Contracts.money(int(p.get("salary", 0))),
-			"out of contract" if left <= 0 else "%s left" % _seasons(left)]
-	for k in cells.size():
+	var cells := _list_cells(p)
+	var called := UiKit.person_line(GameDB.player_display_name(p), fs)
+	called.name = "ListName_" + str(p["id"])
+	called.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	if widths.size() < cells.size():
+		var v := UiKit.vbox(0)
+		v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		v.add_child(called)
+		v.add_child(UiKit.line(str(cells[-1]), UiKit.SECONDARY, UiKit.TEXT))
+		row.add_theme_constant_override("margin_top", UiKit.Space.THIN)
+		row.add_theme_constant_override("margin_bottom", UiKit.Space.CLOSE)
+		h.add_child(v)
+	else:
+		_list_place(called, who, 0)
+		h.add_child(called)
+	NameLink.tappable(called, str(p["id"]))
+	if who.size() > 1:
+		var kind := UiKit.line(_kind_age(p), UiKit.SECONDARY, UiKit.TEXT)
+		kind.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		_list_place(kind, who, 1)
+		h.add_child(kind)
+	for k in widths.size():
 		var l := UiKit.line(str(cells[k]), fs if k < 2 else UiKit.SECONDARY, UiKit.TEXT, k == 1)
-		l.custom_minimum_size.x = UiKit.px(LIST_W[0 if tight else 1][k])
+		l.custom_minimum_size.x = widths[k]
 		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT if k < 2 else HORIZONTAL_ALIGNMENT_LEFT
 		h.add_child(l)

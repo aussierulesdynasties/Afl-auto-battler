@@ -2722,7 +2722,10 @@ static func dna_tier_ink(d: Dictionary, surface := AUTO_COLOUR) -> Color:
 ## with an edge in the same ink; a dormant one all in MUTED with "Dormant" for its tier. A tap on a row says how that DNA plays, in the
 ## director's words (TraitLink, PlayerDNA.WORDS). Empty (no children) for a man with none.
 ## `wake` adds, under each dormant row, what wakes it (PlayerDNA.wake_line): the profile's.
-static func dna_block(p: Dictionary, fs := BODY, note_fs := SMALL, wake := false) -> VBoxContainer:
+## A tier stands beside its DNA, one under the other, however wide the block is. `across`: how many
+## stand side by side, what wakes the dormant ones in lines of their own under them all (_dna_wakes);
+## `row_h`: how tall each is.
+static func dna_block(p: Dictionary, fs := BODY, note_fs := SMALL, wake := false, across := 1, row_h := 40.0) -> VBoxContainer:
 	var v := vbox(GAP)
 	v.name = "DNA"
 	var list := PlayerDNA.of(p)
@@ -2730,13 +2733,25 @@ static func dna_block(p: Dictionary, fs := BODY, note_fs := SMALL, wake := false
 		return v
 	# "Football DNA is correct, DNA is just shorthand" (director 18 Dec 2026).
 	v.add_child(section("Football DNA") if fs >= BODY else subhead("Football DNA"))
+	var longest := 0.0
+	for d in list:
+		longest = maxf(longest, BOLD.get_string_size(PlayerDNA.name_of(d), HORIZONTAL_ALIGNMENT_LEFT, -1, px(fs)).x)
+	var grid: GridContainer = null
+	if across > 1:
+		grid = GridContainer.new()
+		grid.columns = across
+		grid.add_theme_constant_override("h_separation", GAP)
+		grid.add_theme_constant_override("v_separation", Space.TIGHT)
+		v.add_child(grid)
 	for d in list:
 		var off := PlayerDNA.dormant(d)
 		var row := hbox(GAP)
+		row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.name = "DNA_" + PlayerDNA.name_of(d).replace(" ", "")
-		row.custom_minimum_size.y = px(40)
+		row.custom_minimum_size.y = px(row_h)
 		var n := lbl(PlayerDNA.name_of(d), fs, MUTED if off else TEXT, not off)
 		n.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		n.custom_maximum_size.x = ceilf(longest) + LOOSE_EDGE + Space.COLUMN
 		n.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		row.add_child(n)
 		var tier := line(PlayerDNA.tier_of(d), fs, dna_tier_ink(d), not off)
@@ -2744,14 +2759,53 @@ static func dna_block(p: Dictionary, fs := BODY, note_fs := SMALL, wake := false
 		row.add_child(tier)
 		_edge_row(row, dna_tier_ink(d))
 		TraitLink.tappable(row, PlayerDNA.key(d))
+		if grid != null:
+			grid.add_child(row)
+			continue
 		v.add_child(row)
 		var w := PlayerDNA.wake_line(p, d) if wake else ""
 		if w != "":
-			var wl := lbl(w, note_fs, MUTED)
-			wl.name = "DNAWake_" + PlayerDNA.name_of(d).replace(" ", "")
-			wl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			v.add_child(wl)
+			v.add_child(_dna_wake(d, w, note_fs))
+	if grid == null:
+		return v
+	# One alone keeps the size it has beside another.
+	if list.size() == 1:
+		var beside := Control.new()
+		beside.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		grid.add_child(beside)
+	if wake:
+		_dna_wakes(v, p, list, note_fs)
 	return v
+
+
+## What wakes a dormant DNA, in `words`.
+static func _dna_wake(d: Dictionary, words: String, fs: int) -> Label:
+	var l := lbl(words, fs, MUTED)
+	l.name = "DNAWake_" + PlayerDNA.name_of(d).replace(" ", "")
+	return l
+
+
+## What wakes the dormant ones of `list`, under them all: one says it in a sentence, several share
+## the rule, said once, and name their own stats.
+static func _dna_wakes(v: VBoxContainer, p: Dictionary, list: Array, fs: int) -> void:
+	var asleep := list.filter(func(d): return not PlayerDNA.wake_parts(p, d).is_empty())
+	if asleep.size() == 1:
+		var says := PlayerDNA.wake_line(p, asleep[0])
+		v.add_child(_dna_wake(asleep[0], "%s %s" % [PlayerDNA.name_of(asleep[0]), says.left(1).to_lower() + says.substr(1)], fs))
+	if asleep.size() < 2:
+		return
+	var ranked := str(PlayerDNA.wake_parts(p, asleep[0])[1])
+	var alike := asleep.all(func(d): return str(PlayerDNA.wake_parts(p, d)[1]) == ranked)
+	var lines := vbox(Space.THIN)
+	v.add_child(lines)
+	var rule_l := lbl("A dormant one wakes when its stats rank in the top third of %s over his last 3 seasons, with 22 games played:"
+			% [ranked if alike else "his line"], fs, MUTED)
+	rule_l.name = "DNAWakes"
+	lines.add_child(rule_l)
+	for d in asleep:
+		var wakes := PlayerDNA.wake_parts(p, d)
+		lines.add_child(_dna_wake(d, "%s: %s%s." % [PlayerDNA.name_of(d), wakes[0],
+				"" if alike else ", among %s" % wakes[1]], fs))
 
 
 ## Paints an HBoxContainer as a card with an edge in `ink`: the two labels at its ends

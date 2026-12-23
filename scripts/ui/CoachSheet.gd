@@ -27,7 +27,7 @@ static func open(host: Control, c: Dictionary, on_close: Callable = Callable()) 
 	var stands := _standing(c)
 	if stands != null:
 		man.add_child(stands)
-	man.add_child(_skills(c, wide))
+	man.add_child(_skills(c, wide and UiKit.text_scale <= 1.0))
 	var past := UiKit.vbox(UiKit.Space.COLUMN)
 	past.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	for part in [_playing(c), _coaching(c)]:
@@ -57,7 +57,7 @@ static func _who(c: Dictionary) -> VBoxContainer:
 	var where := Parts.where(c, UiKit.PANEL, UiKit.NAME)
 	where.name = "CoachWhere"
 	v.add_child(where)
-	var facts := UiParts.fact_line([["Specialty", str(Coaches.SPEC_LABEL.get(str(c.get("spec", "")), "Whole game"))]], UiKit.BODY)
+	var facts := UiParts.fact_line([["Specialty", Parts.specialty(c)]], UiKit.BODY)
 	if bool(c.get("former_sc", false)) and str(c.get("job", "")) != "SC":
 		facts.add_child(UiKit.line("Former AFL senior coach", UiKit.BODY, UiKit.TEXT, true))
 	v.add_child(facts)
@@ -100,9 +100,9 @@ static func _standing(c: Dictionary) -> Control:
 	return p
 
 
-## What kind of coach he is: each skill's grade drawn and said with what it does, how he suits
-## his job, and what he is on.
-static func _skills(c: Dictionary, wide: bool) -> VBoxContainer:
+## What kind of coach he is: each skill's grade drawn and said with what it does (`beside` it, or
+## under it), how he suits his job, and what he is on.
+static func _skills(c: Dictionary, beside: bool) -> VBoxContainer:
 	var v := UiKit.vbox(UiKit.Space.ROOM)
 	v.name = "CoachSkills"
 	var ink := UiKit.label_ink()
@@ -114,7 +114,7 @@ static func _skills(c: Dictionary, wide: bool) -> VBoxContainer:
 		var row := Parts.grade_row(str(Coaches.SKILL_LABEL[key]), float(Coaches.skill(c, key)), ink, UiKit.BODY, room)
 		var does := UiKit.lbl(str(DOES[key]), UiKit.SECONDARY, UiKit.TEXT)
 		does.name = "Does"
-		if wide:
+		if beside:
 			does.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			does.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			does.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
@@ -130,8 +130,8 @@ static func _skills(c: Dictionary, wide: bool) -> VBoxContainer:
 		fit.name = "CoachFit"
 		v.add_child(fit)
 	var paid := []
-	if job != "" and c.has("wage") and str(c.get("club", "")) != "":
-		paid.append(["Wage", "%s a season" % ClubMoney.text(int(c["wage"]), GameState.money_year())])
+	if Parts.wage(c) != "":
+		paid.append(["Wage", Parts.wage(c)])
 	if CoachBoard.contract_line(c) != "":
 		paid.append(["Contract ends after", str(int(c["contract_to"]))])
 	if not paid.is_empty():

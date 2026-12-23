@@ -62,6 +62,8 @@ var _prospect_row: VBoxContainer
 var _steps := {}
 var _tabs := {}
 var _step := "league"
+## How far a tab's words stand from its sides.
+var _tab_side := float(UiKit.Space.ROOM)
 ## True on a window wide enough for every step at once, and on one with room for a step's
 ## questions in two columns.
 var _all_steps := false
@@ -770,9 +772,15 @@ func _first_season() -> int:
 	return _pick_future if _pick_future > 0 else int(Datasets.get_set(_pick_dataset).get("start_year", 2027))
 
 
+## How tall a start's card stands, the lowest it goes, and what the headings and the gaps take of a wide
+## window's column of four.
+const YEAR_CARD := 88.0
+const YEAR_CARD_LOW := 60.0
+const YEAR_HEADS := 96.0
+
 ## The year step: the menu's ground with the question on its fence, then today's starts, the new
 ## clubs' and the way back through the years. One column on a phone, two side by side on a wide
-## window.
+## window, where the cards are as low as it takes to see all of them at once.
 func _show_year_step() -> void:
 	_mode = "year"
 	UiKit.clear(_content)
@@ -780,7 +788,12 @@ func _show_year_step() -> void:
 	_page.name = "StartsScroll"
 	var view := Vector2(UiKit.view_width(self), UiKit.view_height(self))
 	var wide := ScreenLayout.wide_view(view.x, view.y, 700.0)
-	var ground := Dusk.hang(150.0, UiKit.team_button(), "New career", "Which season do you start in?", func():
+	var band := 130.0 if wide and view.y < 640.0 else 150.0
+	var tall := YEAR_CARD
+	if wide:
+		var room := view.y - band - UiKit.Space.PAD - UiKit.Space.COLUMN
+		tall = clampf((room / UiKit.text_scale - YEAR_HEADS) / 4.0, YEAR_CARD_LOW, YEAR_CARD)
+	var ground := Dusk.hang(band, UiKit.team_button(), "New career", "Which season do you start in?", func():
 		_close_setup()
 		return true, "Which season?")
 	# A phone keeps it in view over the list; a shorter window scrolls it with the page.
@@ -811,7 +824,7 @@ func _show_year_step() -> void:
 		if str(group[2]) != "":
 			col.add_child(UiKit.lbl(str(group[2]), UiKit.SECONDARY, UiKit.TEXT))
 		for id in on:
-			col.add_child(_year_button(str(id)))
+			col.add_child(_year_button(str(id), tall))
 	var page := _page_margin(0 if pinned else UiKit.Space.PAD, UiKit.Space.COLUMN)
 	page.add_child(UiKit.reading_column(starts, 1040.0) if wide else starts)
 	_content.add_child(page)
@@ -827,9 +840,9 @@ func _air(share: float) -> Control:
 	return c
 
 
-## One start, the whole row one tap: its first season hung in number plates, what it is, and one
-## line on what you take on.
-func _year_button(id: String) -> Button:
+## One start, the whole row one tap and at least `tall`: its first season hung in number plates, what it
+## is, and one line on what you take on.
+func _year_button(id: String, tall: float) -> Button:
 	var year := _start_year_of(id)
 	var words: Array = YEAR_WORDS.get(id, ["The %d season" % year, ""])
 	if FUTURE_STARTS.has(id):
@@ -840,7 +853,7 @@ func _year_button(id: String) -> Button:
 	b.name = "StartYear_" + id
 	b.tooltip_text = "Start in %d" % year
 	b.dress()
-	b.least = 88.0
+	b.least = tall
 	b.row.add_theme_constant_override("separation", UiKit.Space.PAD)
 	b.row.add_child(Parts.Tins.new(str(year), 40))
 	var text := UiKit.vbox(UiKit.Space.SLIM)
@@ -926,8 +939,10 @@ func _back_from_setup() -> void:
 # ---------------------------------------------------------------------------
 ## The setup's steps in order: the id and its tab. A phone shows one at a time, a wide
 ## window all of them side by side.
-const STEPS := [["league", "League"], ["challenge", "Challenge"], ["difficulty", "Difficulty"], ["extras", "Extras"]]
-## The narrowest window that shows every step at once.
+const STEPS := [["league", "League"], ["forge", "Forge"], ["challenge", "Challenge"], ["difficulty", "Difficulty"],
+		["extras", "Extras"]]
+## The narrowest window that shows every step at once, at the standard text size: larger words ask for as
+## much more, and the steps take turns there rather than scroll side by side.
 const ALL_STEPS_W := 1180.0
 ## The widest a step's column gets on such a window, and from what height its words are body copy.
 const STEP_W := 340.0
@@ -942,7 +957,7 @@ func _show_setup() -> void:
 	_content.alignment = BoxContainer.ALIGNMENT_BEGIN
 	_page.name = "SetupScroll"
 	var view := Vector2(UiKit.view_width(self), UiKit.view_height(self))
-	_all_steps = view.x >= ALL_STEPS_W
+	_all_steps = view.x >= ALL_STEPS_W * UiKit.text_scale
 	_two_up = not _all_steps and ScreenLayout.roomy(view.x, view.y)
 	var bar := UiKit.top_bar("New career", true, null, func():
 		_back_from_setup()
@@ -971,6 +986,7 @@ func _show_setup() -> void:
 	_forged_row = _club_question()
 	_prospect_row = _prospect_question()
 	_league_step(_steps["league"])
+	_forge_step(_steps["forge"])
 	_challenge_step(_steps["challenge"])
 	_difficulty_step(_steps["difficulty"])
 	_extras_step(_steps["extras"])
@@ -979,6 +995,7 @@ func _show_setup() -> void:
 	_tabs = {}
 	if not _all_steps:
 		var row := UiKit.hbox(0)
+		var long := 0.0
 		for step in STEPS:
 			if shown.has(step[0]):
 				var t := UiKit.tab(str(step[1]), false)
@@ -986,6 +1003,9 @@ func _show_setup() -> void:
 				t.pressed.connect(_show_step.bind(str(step[0])))
 				row.add_child(t)
 				_tabs[step[0]] = t
+				long += _words_w(t.text, UiKit.BODY)
+		_tab_side = clampf(floorf((UiKit.view_width(self) - 2.0 * UiKit.Space.COLUMN - long) / (2.0 * _tabs.size() - 2.0)),
+				UiKit.Space.TIGHT, UiKit.Space.ROOM)
 		_head.add_child(UiKit.strip(row))
 	_setup_foot()
 	_show_step(_step if shown.has(_step) else "league")
@@ -1004,16 +1024,8 @@ func _hang_year(bar: Control, title: Label, year: int) -> void:
 	room.content_margin_right = gap + plates.custom_minimum_size.x
 	title.add_theme_stylebox_override("normal", room)
 	title.add_child(plates)
-	# A centred title stands in the middle of its own room: as much again beside it, as the plates
-	# take, puts the title and the plates together in the middle of the window.
-	var beside := Control.new()
-	beside.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	beside.custom_minimum_size.x = room.content_margin_right - bar.get_theme_constant("separation")
-	bar.add_child(beside)
-	bar.move_child(beside, bar.get_child_count() - 2)
 	var place := func() -> void:
 		var wide := bar.size.x >= UiKit.TITLE_CENTRED
-		beside.visible = wide
 		var words := title.get_theme_font("font").get_string_size(title.text, HORIZONTAL_ALIGNMENT_LEFT, -1,
 				title.get_theme_font_size("font_size")).x
 		var from := (title.size.x - words) / 2.0 if wide else 0.0
@@ -1022,11 +1034,13 @@ func _hang_year(bar: Control, title: Label, year: int) -> void:
 	title.resized.connect(place)
 
 
-## The setup's steps on the start picked: a challenge belongs to today's league. Where every step
-## shows at once, what you made in the Club Forge keeps that column open on any start.
+## The setup's steps on the start picked: a challenge belongs to today's league, and the Forge's step to
+## what you made there. Where every step shows at once that stands with the challenge, and keeps its
+## column open on any start.
 func _step_ids() -> Array:
-	var open := _today_start() or (_all_steps and (_forged_row != null or _prospect_row != null))
-	return STEPS.map(func(s): return str(s[0])).filter(func(id): return id != "challenge" or open)
+	var made := _forged_row != null or _prospect_row != null
+	var open := {"forge": made and not _all_steps, "challenge": _today_start() or (_all_steps and made)}
+	return STEPS.map(func(s): return str(s[0])).filter(func(id): return open.get(id, true))
 
 
 ## Shows a step: its page and tab on a phone, every step on a window wide enough for all.
@@ -1037,9 +1051,10 @@ func _show_step(id: String) -> void:
 		(_steps[s] as Control).visible = shown.has(s) and (_all_steps or s == id)
 	for s in _tabs:
 		UiKit.paint_tab(_tabs[s], s == id)
-	if _tabs.has("league"):
-		# The first tab's words stand at the page's own edge, over the headings and the cards.
-		((_tabs["league"] as Button).get_theme_stylebox("normal") as StyleBoxFlat).content_margin_left = 0.0
+		# The first tab's words stand at the page's own edge, over the headings and the cards, and the last's at the other.
+		var face := (_tabs[s] as Button).get_theme_stylebox("normal") as StyleBoxFlat
+		face.content_margin_left = 0.0 if s == shown[0] else _tab_side
+		face.content_margin_right = 0.0 if s == shown[-1] else _tab_side
 	_page.scroll_vertical = 0
 	if not is_instance_valid(_next_btn):
 		return
@@ -1048,13 +1063,23 @@ func _show_step(id: String) -> void:
 	var more := not _all_steps and at < shown.size() - 1
 	_next_btn.visible = more
 	if more:
-		_next_btn.text = "Next: %s" % str(STEPS.filter(func(s): return s[0] == shown[at + 1])[0][1])
+		_next_btn.text = _next_words(STEPS.filter(func(s): return s[0] == shown[at + 1])[0])
 	UiKit.style_button(_start_btn, UiKit.NAME if more else UiKit.H2, not more)
 
 
-## The setup's foot: the button to your club, in thumb reach on every step, and Next.
+## How wide `words` are in bold at `fs`.
+func _words_w(words: String, fs: int) -> float:
+	return UiKit.BOLD.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.px(fs)).x
+
+
+## The setup's foot: the button to your club, in thumb reach on every step, and Next: one over the other
+## where a phone has no room for the two beside each other.
 func _setup_foot() -> void:
-	var stacked := UiKit.text_scale > 1.15 and not _all_steps and not _two_up
+	var stacked := false
+	if not _all_steps and not _two_up:
+		var next: Array = STEPS.filter(func(s): return _step_ids().has(s[0])).map(func(s): return _words_w(_next_words(s), UiKit.NAME))
+		stacked = _words_w(_start_words(), UiKit.NAME) + float(next.max()) + 5.0 * UiKit.GAP \
+				> UiKit.view_width(self) - 2.0 * UiKit.Space.COLUMN
 	var row: BoxContainer = UiKit.vbox(UiKit.Space.CLOSE) if stacked else UiKit.hbox(UiKit.GAP)
 	row.name = "SetupFoot"
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -1071,6 +1096,11 @@ func _setup_foot() -> void:
 		(b as Control).size_flags_horizontal = Control.SIZE_SHRINK_CENTER if _all_steps or _two_up else Control.SIZE_EXPAND_FILL
 		row.add_child(b)
 	_footer.add_child(row)
+
+
+## What the button that leads on to `step` says.
+static func _next_words(step: Array) -> String:
+	return "Next: %s" % str(step[1])
 
 
 ## The words under a question and on its cards: body copy, a step smaller where all four steps
@@ -1099,8 +1129,8 @@ func _lay_step(step: VBoxContainer, left: Array, right: Array) -> void:
 		row.add_child(col)
 
 
-## The first step: what the league starts as, Canberra, and what comes with you from the Club Forge
-## (where every step shows at once your club stands with the challenge).
+## The first step: what the league starts as, and Canberra (and your prospect, where every step shows at
+## once and your club stands with the challenge).
 func _league_step(step: VBoxContainer) -> void:
 	var first := int(Datasets.get_set(_pick_dataset).get("start_year", 2027))
 	_start_row = _card_choice("How the league starts", "StartMode",
@@ -1134,12 +1164,21 @@ func _league_step(step: VBoxContainer) -> void:
 	_canberra_row.name = "Canberra"
 	_canberra_row.visible = _future_club() != "CANB"
 	var right := [_canberra_row]
-	if not _all_steps:
-		right.append(_forged_row)
-		(left if _two_up else right).append(_prospect_row)
-	elif _today_start() and _forged_row != null:
+	if _all_steps and _today_start() and _forged_row != null:
 		right.append(_prospect_row)
 	_lay_step(step, left, right)
+
+
+## What comes with you from the Club Forge: your club, your prospect. A page of its own wherever the steps
+## take turns.
+func _forge_step(step: VBoxContainer) -> void:
+	var made := [_forged_row, _prospect_row].filter(func(q): return q != null)
+	if _all_steps or made.is_empty():
+		return
+	if _two_up and made.size() == 1:
+		# Alone it keeps to its half of the page, as it does with the other beside it.
+		made.append(Control.new())
+	_lay_step(step, made.slice(0, 1), made.slice(1))
 
 
 ## Your Club Forge club, if you made one: an extra club in this career on
@@ -1177,10 +1216,10 @@ func _prospect_question() -> VBoxContainer:
 ## The challenge step (ruling 115): one rule for the whole career, said here before you begin,
 ## and for a goal of your own which goal it is.
 func _challenge_step(step: VBoxContainer) -> void:
-	# On a phone the tab over the page says Challenge already.
-	_challenge_row = _card_choice("Challenge" if _all_steps or _two_up else "", "Challenge",
+	# Where the steps take turns the tab over the page says Challenge already.
+	_challenge_row = _card_choice("Challenge" if _all_steps else "", "Challenge",
 			[["none", "None"], ["youth", "Youth only"], ["rebuild", "Rebuild"], ["goal", "Your goal"]],
-			_pick_challenge, func(k): return _challenge_says(str(k)), _on_pick_challenge)
+			_pick_challenge, func(k): return _challenge_says(str(k)), _on_pick_challenge, _two_up)
 	# A past season: its real lists or a redraft, and no challenge (today's league only).
 	_challenge_row.visible = _today_start()
 	# Your goal: none is picked for you, and Choose your club waits for one.
@@ -1191,10 +1230,11 @@ func _challenge_step(step: VBoxContainer) -> void:
 			func(k): return Challenge.goal_detail(str(k)),
 			func(k):
 				_pick_goal = k
-				_refresh_start())
+				_refresh_start(), _two_up)
 	_goal_row.visible = _pick_challenge == "goal" and _today_start()
 	if not _all_steps:
-		_lay_step(step, [_challenge_row], [_goal_row])
+		# Two by two across a middling window, the goal's own cards in the row under them.
+		_lay_step(step, [_challenge_row, _goal_row], [])
 	elif _today_start():
 		# Four challenges and a club fill this column; a prospect beside them stands with the league.
 		_lay_step(step, [_challenge_row, _goal_row, _forged_row, null if _forged_row != null else _prospect_row], [])
@@ -1467,8 +1507,9 @@ func _challenge_state() -> Dictionary:
 ## A question answered by cards, each saying what picking it changes. The picked card's line is
 ## named "<prefix>Note", the cards "<prefix>_<key>". `says` gives a key's line; `on_pick` records a
 ## pick; another question moves this one's pick through the row's "select" (Rebuild needs the real
-## lists). No heading when `title` is "".
-func _card_choice(title: String, prefix: String, options: Array, current: String, says: Callable, on_pick: Callable) -> VBoxContainer:
+## lists). No heading when `title` is "". `pairs` stands the cards two to a row.
+func _card_choice(title: String, prefix: String, options: Array, current: String, says: Callable, on_pick: Callable,
+		pairs := false) -> VBoxContainer:
 	var v := UiKit.vbox(UiKit.Space.CLOSE)
 	if title != "":
 		v.add_child(UiKit.section(title))
@@ -1483,7 +1524,17 @@ func _card_choice(title: String, prefix: String, options: Array, current: String
 		b.pressed.connect(func() -> void:
 			paint.call(key)
 			on_pick.call(key))
-		v.add_child(b)
+		if pairs and cards.size() % 2 == 1:
+			var first := cards.values()[-1] as Parts.Option
+			first.beside = b
+			b.beside = first
+			first.get_parent().add_child(b)
+		elif pairs:
+			var row := UiKit.hbox(UiKit.Space.CLOSE)
+			row.add_child(b)
+			v.add_child(row)
+		else:
+			v.add_child(b)
 		cards[key] = b
 	paint.call(current)
 	v.set_meta("select", paint)

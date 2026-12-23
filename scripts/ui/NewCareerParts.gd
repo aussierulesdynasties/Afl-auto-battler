@@ -192,6 +192,10 @@ class Option extends Button:
 	const BETWEEN := 1.0
 	## What picking it changes.
 	var line: Label
+	## The card beside it in a row of two: both are as tall as the one with more to say.
+	var beside: Option
+	## The height its own words need.
+	var _need := 0.0
 
 	func _init(title := "", says := "", fs := UiKit.SECONDARY) -> void:
 		text = title
@@ -223,6 +227,12 @@ class Option extends Button:
 		line.size = Vector2(room, said)
 		var head := UiKit.BOLD.get_height(UiKit.px(UiKit.NAME))
 		var need := EDGE + head + BETWEEN + said + EDGE
+		var other := not is_equal_approx(need, _need)
+		_need = need
+		if beside != null:
+			need = maxf(need, beside._need)
+			if other:
+				beside.fit()
 		var face := get_theme_stylebox("normal") as StyleBoxFlat
 		face.content_margin_left = SIDE
 		face.content_margin_right = SIDE

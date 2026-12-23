@@ -26,7 +26,7 @@ const BALL_LOW := 34.0
 ## The clear edge round what is on the poster (px).
 const INSET := 14.0
 ## With a board at its foot the guernseys take the height that is left: the least and the most.
-const CREST_LEAST := 60.0
+const CREST_LEAST := 48.0
 ## The most a guernsey's box is on a poster with a board.
 const CREST_MOST := 200.0
 ## How tall such a poster gets, as a share of its width: no tower in a very tall window.

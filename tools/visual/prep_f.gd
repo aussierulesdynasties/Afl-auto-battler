@@ -229,7 +229,7 @@ static func run(walk: SceneTree, state: String) -> void:
 		# On the fixture: opens our own match of the round on show.
 		for n in walk.root.find_children("Match_*", "Button", true, false):
 			for l in (n as Node).find_children("*", "Label", true, false):
-				if (n as Control).is_visible_in_tree() and (l as Label).text == walk.db.club_short(gs.my_club):
+				if (n as Control).is_visible_in_tree() and (l as Label).text in [walk.db.club_short(gs.my_club), walk.db.club_name(gs.my_club), gs.my_club]:
 					(n as Button).pressed.emit()
 					return
 		print("MISSING mymatch")
@@ -438,6 +438,7 @@ static func _measure(walk: SceneTree, names: Array) -> void:
 	_cut(walk)
 	_lone(walk)
 	_far(walk)
+	_apart(walk)
 
 
 ## `prep:gap.<node>...`: how near the nearest two of a node's own parts stand (below 0 they
@@ -523,6 +524,60 @@ static func _far(walk: SceneTree) -> void:
 			var gap := _edge(b, false) - _edge(a, true)
 			if gap > FAR:
 				print("LOOKED far: %d px between '%s' and '%s' (%s in %s)" % [gap, (a as Label).text.left(24), b.text.left(16), h.name, h.get_parent().name])
+
+
+## The same rule measured on the screen, whatever boxes the two stand in: for every figure on show, the
+## nearest words to its left on its own line, inside the tallest thing around it that is still one row
+## (ROW_TALL). The parked suite sees two labels side by side in one box only.
+const ROW_TALL := 190.0
+static func _apart(walk: SceneTree) -> void:
+	var by := {}
+	for c in walk.root.find_children("*", "Label", true, false):
+		var l := c as Label
+		var said := l.text.strip_edges()
+		if not l.is_visible_in_tree() or said == "" or said.length() > 12 or not said.lstrip("+-\u2212\u2013=$").left(1).is_valid_int():
+			continue
+		var row: Control = l
+		while row.get_parent() is Control and (row.get_parent() as Control).size.y <= ROW_TALL:
+			row = row.get_parent()
+		if not by.has(row):
+			by[row] = []
+		(by[row] as Array).append(l)
+	var told := {}
+	for row in by:
+		var words := []
+		for w in ([row] if row is Label else []) + row.find_children("*", "Label", true, false) + row.find_children("*", "RichTextLabel", true, false):
+			if (w as Control).is_visible_in_tree() and (w as Control).size.x > 1.0:
+				var said: String = (w as Label).text if w is Label else (w as RichTextLabel).get_parsed_text()
+				if said.strip_edges() != "":
+					words.append([w, said.strip_edges(), _start(w), _end(w)])
+		for fig in by[row]:
+			var at := _start(fig)
+			var y: float = (fig as Label).global_position.y
+			var end: float = y + (fig as Label).size.y
+			var near := -INF
+			var who := ""
+			for w in words:
+				var c: Control = w[0]
+				if c == fig or minf(end, c.global_position.y + c.size.y) - maxf(y, c.global_position.y) < 4.0:
+					continue
+				if float(w[3]) <= at + 1.0 and float(w[3]) > near:
+					near = float(w[3])
+					who = str(w[1])
+			if at - near > FAR and near > -INF:
+				var line := "%s in %s" % [(fig as Label).name, row.name]
+				told[line] = told.get(line, []) + ["%d '%s'..'%s'" % [at - near, who.right(22), (fig as Label).text]]
+	for line in told:
+		print("LOOKED apart: %s: %s" % [line, " | ".join((told[line] as Array).slice(0, 4))])
+
+
+## Where a control's words start and end across the screen.
+static func _start(c: Control) -> float:
+	return _edge(c, false) if c is Label else c.global_position.x
+
+
+static func _end(c: Control) -> float:
+	return _edge(c, true) if c is Label else c.global_position.x + minf(c.size.x, float((c as RichTextLabel).get_content_width()))
 
 
 ## Where a label's words end (`last`) or start, across the screen.
