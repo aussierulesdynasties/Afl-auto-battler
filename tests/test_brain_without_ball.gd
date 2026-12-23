@@ -1301,7 +1301,7 @@ func _test_a_tagger_is_with_his_man_as_he_takes_it() -> void:
 				var hit_gap: float = w._pos(me).distance_to(w._pos(him))
 				var jobs := {}
 				var got := -1
-				for n in 80:
+				for n in 160:
 					w.step()
 					if got < 0 and int(w.ball.mode) == bb.Mode.HELD:
 						got = n
@@ -1318,7 +1318,8 @@ func _test_a_tagger_is_with_his_man_as_he_takes_it() -> void:
 				_check(jobs.has("contest") != his, "%s: he goes as %s" % [says, str(jobs.keys())])
 				if his:
 					off.append(w._pos(me).distance_to(w._pos(him)))
-	_check(off.size() == 4 and off.max() < 2.5, "he goes with him: %s m off him" % str(off))
+	# About 1.4 m; leaving him for the ball and coming back it was 2.5 m.
+	_check(off.size() == 4 and off.max() < 2.0, "he goes with him: %s m off him" % str(off))
 
 
 ## A world after the hit (or with `hit` false, with the throw up) with the men in `there` ([man, place])
