@@ -471,7 +471,7 @@ func _test_a_chaser_drops_off_when_a_team_mate_is_sooner() -> void:
 ## Nobody joins in at a loose ball for next to nothing (BrainPlayer._loose_ball): with a team-mate sooner to it, a
 ## man 20 or 40 m behind the play neither goes in after it nor sets off to put his body in the way, however strong
 ## his DNA's pull to either: he does as anyone does, and runs to be the option. Nor does a man 7 m to the side of the
-## opponent's way to it try to block him. Beside his team-mate he goes in when their man would be there as soon, and
+## opponent's way to it try to block him, whatever the pull. Beside his team-mate he goes in when their man would be there as soon, and
 ## runs to be the option when the ball is his team-mate's. Right in their man's way he blocks him, whatever his DNA;
 ## a step to the side of it only a man whose DNA leans to it does.
 func _test_nobody_joins_in_with_nothing_to_bring() -> void:
@@ -479,7 +479,7 @@ func _test_nobody_joins_in_with_nothing_to_bring() -> void:
 	# are, what he does]
 	for c in [[Vector2(-20.0, 0.0), 3.2, 1.0, 1.0, "support"], [Vector2(-20.0, 0.0), 3.2, 100.0, 100.0, "support"],
 			[Vector2(-40.0, 0.0), 3.2, 1.0, 1.0, "support"], [Vector2(-40.0, 0.0), 3.2, 100.0, 100.0, "support"],
-			[Vector2(3.0, 7.0), 4.0, 1.0, 100.0, "support"], [Vector2(-3.0, 1.2), 2.8, 1.0, 1.0, "contest"],
+			[Vector2(3.0, 7.0), 4.0, 1.0, 1000.0, "support"], [Vector2(-3.0, 1.2), 2.8, 1.0, 1.0, "contest"],
 			[Vector2(-3.0, 1.2), 4.0, 1.0, 1.0, "support"], [Vector2(3.4, 0.0), 4.0, 1.0, 1.0, "block"],
 			[Vector2(3.5, 0.8), 4.0, 1.0, 1.0, "support"], [Vector2(3.5, 0.8), 4.0, 1.0, 5.0, "block"]]:
 		for side in [1, -1]:
@@ -617,7 +617,8 @@ func _test_a_two_way_runner_backs_up_only_when_he_can_get_there() -> void:
 ## man right in front of him, as a back leaving his own man has; at a run, with one standing on his line or cutting
 ## across it. Going at the man with the ball he loses no more pace in a step than a man can brake by, and gets to
 ## him within a quarter second (a test setting) of when he would with nobody between them. The man he goes at is not
-## in his way: he runs straight at him.
+## in his way: he runs straight at him. A man with his eyes on a loose ball runs straight at it, their ruck standing
+## 3 m in front of him, and goes round him only when a step from touching him.
 func _test_a_man_runs_round_whoever_is_in_his_way() -> void:
 	var d = _d()
 	if d == null:
@@ -679,6 +680,18 @@ func _test_a_man_runs_round_whoever_is_in_his_way() -> void:
 		var goes: Dictionary = w._minds[him].think(him, w.view(him), w.ground, null)
 		_check(str(goes.get("job", "")) == "press" and (goes["target"] as Vector2).distance_to(out * 3.0) < STEP_EPS,
 				"the man with it 3 m in front of him: he goes at him, who is at %s: %s, to %s" % [str(out * 3.0), str(goes.get("job", "")), str(goes["target"])])
+	# [how far in front of him their ruck stands, whether he goes round him]
+	for c in [[3.0, false], [0.6, true]]:
+		var me := _slot_index("C")
+		var w = _after_the_hit([[me, Vector2(-6.0, 0.0)], [18 + _slot_index("RUCK"), Vector2(-6.0 + float(c[0]), 0.1)]])
+		if w == null:
+			return
+		w.ball.roll(Vector2.ZERO, Vector2(0.01, 0.0))
+		w.men[me]["move"].set_velocity(Vector2(5.0, 0.0))
+		var goes: Dictionary = w._minds[me].think(me, w.view(me), w.ground, null)
+		var turns := absf(((goes["target"] as Vector2) - Vector2(-6.0, 0.0)).angle())
+		_check(str(goes.get("job", "")) == "contest" and (turns > 0.2 if c[1] else turns < 0.01),
+				"after the loose ball with their ruck %.1f m in front of him: %s, he turns %.3f off it" % [c[0], str(goes.get("job", "")), turns])
 
 
 ## What the ball in a man's hands is worth to his side counts his being caught before he can do anything with it:

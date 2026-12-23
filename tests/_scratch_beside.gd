@@ -49,7 +49,11 @@ func _run() -> void:
 				var p = mine["player"]
 				mine["player"] = there["player"]
 				there["player"] = p
-	for k in many:
+	var only := OS.get_environment("SEEDLIST").split(",", false)
+	if not only.is_empty():
+		many = only.size()
+	for each in many:
+		var k: int = int(only[each]) - from if not only.is_empty() else each
 		var ms: Array = bp.both_sides(d, sides[0], sides[1], tags)
 		var w = bw.make(d, g, sides[0], sides[1], from + k, ms, null, true)
 		var names: Array = w.men.map(func(m): return str(m["player"].get("real_name", m["player"].get("name", ""))).get_slice(" ", 1))
@@ -63,6 +67,7 @@ func _run() -> void:
 		var got := {}      # the gather being watched
 		var st := 0
 		var cable: Array = []
+		var worst := ""
 		var after_hit := false
 		var by := ""
 		while w.ok() and w.over == "" and st < 1200:
@@ -71,6 +76,9 @@ func _run() -> void:
 			var pos: Callable = func(i): return w.men[i]["move"].pos
 			if tagger >= 0:
 				cable.append(pos.call(tagger).distance_to(pos.call(tagged)))
+				if cable[-1] >= float(cable.max()):
+					var has := int(w.ball.holder) if int(w.ball.mode) == 4 else -1
+					worst = "at %.2f job %s ball %s: %s" % [w.now() - w.throw_step * 0.025, ms[tagger].job, "loose" if has < 0 else ("his man" if has == tagged else ("himself" if has == tagger else ("ours" if (has < 18) == (tagger < 18) else "theirs"))), str(ms[tagger].why).left(80)]
 			while heard < w.happenings.size():
 				var h: Dictionary = w.happenings[heard]
 				heard += 1
@@ -110,7 +118,7 @@ func _run() -> void:
 			_say(got, from + k, names, w.over)
 		if tagger >= 0:
 			var at_most: float = cable.max()
-			print("TAGGED %d worst gap %.2f" % [from + k, at_most])
+			print("TAGGED %d worst gap %.2f %s" % [from + k, at_most, worst])
 		if not w.ok():
 			print("BAD %d %s" % [from + k, str(w.problems)])
 		print("END %d %s %.2f" % [from + k, w.over, w.now() - w.throw_step * 0.025])

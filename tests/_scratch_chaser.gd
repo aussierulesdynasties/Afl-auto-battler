@@ -33,7 +33,29 @@ func _run() -> void:
 				(c["player"] as Dictionary).erase("roles")
 				(c["player"] as Dictionary).erase("dna")
 			return c))
-	var ms: Array = bp.both_sides(d, sides[0], sides[1])
+	var tags := {}
+	var pair := OS.get_environment("TAG").replace("_", " ").replace("+", ">")
+	if pair != "":
+		var ids := ["", ""]
+		for q in 2:
+			for sd in sides:
+				for e in sd:
+					if str(e["player"].get("real_name", e["player"].get("name", ""))) == pair.get_slice("@", 0).get_slice(">", q):
+						ids[q] = str(e["player"]["id"])
+		tags[ids[0]] = ids[1]
+		for sd in sides:
+			var mine = null
+			var there = null
+			for e in sd:
+				if str(e["player"]["id"]) == ids[0]:
+					mine = e
+				if not bool(e.get("bench", false)) and str(e["slot"]["key"]) == pair.get_slice("@", 1):
+					there = e
+			if mine != null and mine != there:
+				var p = mine["player"]
+				mine["player"] = there["player"]
+				there["player"] = p
+	var ms: Array = bp.both_sides(d, sides[0], sides[1], tags)
 	if bare:
 		var t = ms[0].dna_table()
 		for th in t.pulls:

@@ -1,1 +1,1 @@
-Contested Bull/goes in=1.38,1.44;Mobile Ruck/goes in=3,4,5;Two Way Runner/backs up=1.2,1.5,3
+Contested Bull/goes in=1.38,1.45,1.6;Contested Bull/feeds his playmaker=1.06,1.09;Mobile Ruck/goes in=4.5,3,6,8;Two Way Runner/blocks=2.85,2,4,6,10;Two Way Runner/backs up=1.5,1.4,1.6
