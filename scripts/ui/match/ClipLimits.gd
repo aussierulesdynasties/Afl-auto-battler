@@ -42,15 +42,16 @@ const GAITS := ["walk", "backstep", "backpedal", "shuffle_l", "shuffle_r", "side
 const APPROVED_HANDBALL := "handball_jog_01"
 
 
-## True for a clip left exactly as it is: jog, carry, idle, APPROVED_HANDBALL, the slow gaits (GAITS), every tackle_ clip and
+## True for a clip left exactly as it is: jog, carry, idle, the slow gaits (GAITS), every tackle_ clip and
 ## the pack's starts, stops and turns (optical motion capture, as the gaits: MatchMotion.MOVES_JSON).
-## The lead mark (Oval3D.LEAD_CLIP) too: approved as it is, and the limits turned the wrist that holds the ball.
-## A fend_off_ clip too:
-## two men solved together off film and passed by the director; one bent on his own no longer meets the other.
-## clip: two men solved together off film and passed by the director; one of them bent on his own no longer touches the other.
+## So are the clips the director passed as filmed: the lead mark (Oval3D.LEAD_CLIP) and the jogging handball
+## (APPROVED_HANDBALL), whose limits turned the hands on the ball, and every fend_off_ and speccy_ clip, two men solved
+## together: one of them bent on his own no longer meets the other.
 static func kept(clip: String) -> bool:
-	return clip in ["jog", "carry", "idle", "sprint", "lead_mark_01"] or clip in GAITS or clip.begins_with("tackle_") or clip.begins_with("speccy_") or clip.begins_with("fend_off_") 			or clip.begins_with("start_jog_") or clip.begins_with("start_run_") or clip.begins_with("stop_") 			or clip.begins_with("turn_")
-	return clip in ["jog", "carry", "idle", "sprint", APPROVED_HANDBALL] or clip in GAITS or clip.begins_with("tackle_") 			or clip.begins_with("start_jog_") or clip.begins_with("start_run_") or clip.begins_with("stop_") 			or clip.begins_with("turn_")
+	return clip in ["jog", "carry", "idle", "sprint", "lead_mark_01", APPROVED_HANDBALL] or clip in GAITS \
+			or clip.begins_with("tackle_") or clip.begins_with("fend_off_") or clip.begins_with("speccy_") \
+			or clip.begins_with("start_jog_") or clip.begins_with("start_run_") or clip.begins_with("stop_") \
+			or clip.begins_with("turn_")
 
 
 ## Holds every rotation key of every limited bone inside its LIMITS, in each of ap's clips except the kept

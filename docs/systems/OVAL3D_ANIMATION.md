@@ -37,9 +37,7 @@ The picture runs `MatchDirector.TEMPO` times the director's movement clock; `Ova
 
 **Oval3DGoalUmpire.** `setup` / `set_end` stow the flags in a post's padding. `Oval3D::_goal_signals` calls `stop`/`holding`, and `Oval3D::_umpire_clip` calls `start` once his signal ends. `start` builds a step list (walk, turn, clip, stand) from `Oval3DCrew` clip names (`FLAGS_DRAW`, `GOAL_WAVE`, `FLAGS_FURL`, `BEHIND_FLAG`, `WALK_FLAGS`, `WALK`). `step` and `cloth` run each frame, and `in_replay` is called by `Oval3DBroadcast`.
 
-**ClipLimits.** `Oval3D::_player` calls `ClipLimits::apply` once per clip. It clamps the elbows, knees, hands, feet, neck and head on every clip except those `kept` (jog, carry, idle, the gaits, `tackle_*` and `fend_off_*`), per `LIMITS` and `HINGE`.
-**ClipLimits.** `Oval3D::_player` calls `ClipLimits::apply` once per clip. It clamps the elbows, knees, hands, feet, neck and head on every clip except those `kept` (jog, carry, idle, the gaits, `tackle_*` and `speccy_*`), per `LIMITS` and `HINGE`.
-**ClipLimits.** `Oval3D::_player` calls `ClipLimits::apply` once per clip. It clamps the elbows, knees, hands, feet, neck and head on every clip except those `kept` (jog, carry, idle, the gaits, `handball_jog_01`, and `tackle_*`), per `LIMITS` and `HINGE`.
+**ClipLimits.** `Oval3D::_player` calls `ClipLimits::apply` once per clip. It clamps the elbows, knees, hands, feet, neck and head on every clip except those `kept` (jog, carry, idle, sprint, the gaits, `tackle_*`, the starts, stops and turns, `lead_mark_01`, `handball_jog_01`, `fend_off_*` and `speccy_*`), per `LIMITS` and `HINGE`.
 
 **Clip sources, as the code names them.**
 - `Oval3D.LOOPS_GLB` (= `PLAYER_GLB`, `res://assets/oval3d/player_mh.glb`): `jog`, `carry`, `idle`.
