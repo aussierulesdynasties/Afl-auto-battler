@@ -109,10 +109,11 @@ func _run() -> void:
 		await _tap(scene, "RoundPicker")
 		_save(out + "_fixture_picker.png")
 	if section == "awards":
-		await _scroll_to(scene, "RisingStar")
+		await _tap(scene, "AwardsView_rising")
 		_save(out + "_awards_rising.png")
-		await _scroll_to(scene, "AllAustralian")
+		await _tap(scene, "AwardsView_aa")
 		_save(out + "_awards_aa.png")
+		await _tap(scene, "AwardsView_races")
 		await _scroll_to(scene, "CoachesAwardLeaders")
 		await _tap(scene, "Coleman_1")
 		_save(out + "_awards_player.png")
@@ -134,9 +135,9 @@ func _run() -> void:
 			await _frames(4)
 		_save(out + "_awards_awarded.png")
 	if section == "ladder":
-		await _tap(scene, "Sort_pts")
+		await _sort(scene, "Sort_pts")
 		_save(out + "_ladder_sorted.png")
-		await _tap(scene, "Filter_top10")
+		await _sort(scene, "Filter_top10")
 		_save(out + "_ladder_top10.png")
 		await _tap(scene, "ResetLadder")
 		await _tap(scene, "View_team")
@@ -146,6 +147,14 @@ func _run() -> void:
 		await _frames(10)
 		_save(out + "_ladder_side.png")
 	quit()
+
+
+## Sorts or filters the ladder: a phone's words are on the sheet its "Sorted by" button opens
+## (a choice closes it), a wide screen's stand over the table.
+func _sort(scene: Node, node_name: String) -> void:
+	if scene.find_child("SortBy", true, false) != null:
+		await _tap(scene, "SortBy")
+	await _tap(scene, node_name)
 
 
 ## Scroll the section so `node_name` sits at the top of the view.

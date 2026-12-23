@@ -844,12 +844,14 @@ func _pc_attributes(p: Dictionary, page: bool) -> Control:
 	return v
 
 
-## The least a stat's card is wide on a PC: its name whole, a bar and its figure.
-const PC_STAT_W := 296.0
+## The bar's width on a line of his stat sheet, in a short window and in any other. The words after
+## it take the rest: the longest sentence ("Reads the play. ...") stays on its line.
+const STAT_BAR_W := [96.0, 220.0]
 
 
-## His background and every stat, as the Stats button shows them: two columns down
-## then across, more (as many as fit whole) only when the box is too short for two.
+## His full page on a PC as a stat sheet: a line each, so his figures read down one column. The
+## stat, its bar and figure, then what it does; the ones that do little where he plays come last,
+## quiet, two across under a line that says so once.
 func _pc_stats(p: Dictionary) -> Control:
 	var v := UiKit.vbox(UiKit.Space.SLIM)
 	v.name = "PlayerStats"
@@ -860,56 +862,73 @@ func _pc_stats(p: Dictionary) -> Control:
 		var bl := UiKit.lbl(background, UiKit.SECONDARY, UiKit.MUTED)
 		bl.name = "BackgroundLine"
 		v.add_child(bl)
-	var g := UiKit.hbox(UiKit.GAP)
-	g.name = "StatColumns"
-	var sc := UiKit.scroll(g)
+	var list := UiKit.vbox(0)
+	list.name = "StatSheetRows"
+	list.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var sc := UiKit.scroll(list)
 	sc.name = "StatBox"
 	v.add_child(sc)
-	_fill_stats(g, p, 2)
-	sc.resized.connect(func():
-		await get_tree().process_frame
-		if not is_instance_valid(g) or sc.size.y <= 0.0:
-			return
-		var k := int(g.get_meta("columns")) + 1
-		if g.get_combined_minimum_size().y > sc.size.y + 0.5 and k <= floori(sc.size.x / PC_STAT_W):
-			_fill_stats(g, p, k)
-			sc.resized.emit())
+	var fs := UiKit.SECONDARY if _short_pc() else UiKit.BODY
+	var rows := _stat_list(p)
+	var name_w := 0.0
+	for r in rows:
+		name_w = maxf(name_w, UiKit.BOLD.get_string_size(str(r[1]), HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.px(fs)).x)
+	for r in rows.filter(func(row): return bool(row[2])):
+		list.add_child(_stat_line(p, r, fs, ceilf(name_w)))
+	var idle := rows.filter(func(row): return not bool(row[2]))
+	if idle.is_empty():
+		return v
+	var says := UiKit.lbl(_idle_words(p), fs, UiKit.TEXT, true)
+	says.name = "IdleStats"
+	says.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	says.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	list.add_child(says)
+	var pair: HBoxContainer = null
+	for i in range(idle.size()):
+		if i % 2 == 0:
+			pair = UiKit.hbox(UiKit.Space.WIDE)
+			pair.size_flags_vertical = Control.SIZE_EXPAND_FILL
+			list.add_child(pair)
+		pair.add_child(_stat_bar(p, idle[i], fs, ceilf(name_w)))
 	return v
 
 
-## Every stat of his in `k` columns, down then across: the ones that count, then the card
-## of the ones that do little, at the end of the last. Shared out so the tallest column is
-## as short as it can be.
-func _fill_stats(g: HBoxContainer, p: Dictionary, k: int) -> void:
-	UiKit.clear(g)
-	g.set_meta("columns", k)
-	var counts := _stat_list(p).filter(func(r): return bool(r[2]))
-	var idle := _idle_stats(p)
-	# How many stat cards tall the idle card is: a line, then a row for each.
-	var tall := 0.0 if idle == null else 0.5 + 0.44 * float(idle.get_child(0).get_child_count() - 1)
-	var last := 0
-	var best := INF
-	for n in range(counts.size() + 1):
-		var most := maxf(ceilf((counts.size() - n) / float(k - 1)), float(n) + tall)
-		if most < best:
-			best = most
-			last = n
-	var per := ceili((counts.size() - last) / float(k - 1))
-	for j in range(k):
-		var col := UiKit.vbox(UiKit.Space.TIGHT)
-		col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		g.add_child(col)
-		var to := counts.size() if j == k - 1 else mini((j + 1) * per, counts.size() - last)
-		for i in range(mini(j * per, counts.size() - last) if j < k - 1 else counts.size() - last, to):
-			var row := _stat_row(p, str(counts[i][0]), str(counts[i][1]))
-			# A PC card keeps its words, with less air above and below them.
-			var sb := (row.get_theme_stylebox("panel") as StyleBoxFlat).duplicate() as StyleBoxFlat
-			sb.content_margin_top = UiKit.Space.TIGHT
-			sb.content_margin_bottom = UiKit.Space.SNUG
-			row.add_theme_stylebox_override("panel", sb)
-			col.add_child(row)
-		if j == k - 1 and idle != null:
-			col.add_child(idle)
+## One line of the stat sheet: the stat's name, bar and figure, then what it does, over a rule.
+func _stat_line(p: Dictionary, r: Array, fs: int, name_w: float) -> Control:
+	var line := PanelContainer.new()
+	line.name = "StatLine_" + str(r[0])
+	line.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var sb := UiKit.style(Color.TRANSPARENT, 0, 0, UiKit.LINE)
+	sb.set_border_width_all(0)
+	sb.border_width_bottom = 1
+	line.add_theme_stylebox_override("panel", sb)
+	var h := UiKit.hbox(UiKit.Space.WIDE)
+	line.add_child(h)
+	h.add_child(_stat_bar(p, r, fs, name_w))
+	var does := UiKit.lbl(StatGuide.short(str(r[0])), fs, UiKit.TEXT)
+	does.name = "Does"
+	does.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	does.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	h.add_child(does)
+	return line
+
+
+## A stat's name, bar and figure on the stat sheet, the same width on every line. One that does
+## little where he plays is quiet.
+func _stat_bar(p: Dictionary, r: Array, fs: int, name_w: float) -> Control:
+	var key := str(r[0])
+	var cur := float((p["attr"] as Dictionary).get(key, 1))
+	var row := UiParts.bar_row(str(r[1]), PlayerProfile.attr_text(p, key), cur / 99.0,
+			PlayerSheet.attr_colour(cur) if bool(r[2]) else UiKit.FAINT, 0.0, fs)
+	var nm := row.find_child("Name", true, false) as Label
+	nm.custom_minimum_size.x = name_w
+	if bool(r[2]):
+		nm.add_theme_font_override("font", UiKit.BOLD)
+	else:
+		nm.add_theme_color_override("font_color", UiKit.MUTED)
+	var bar_w: float = STAT_BAR_W[0 if _short_pc() else 1]
+	row.custom_minimum_size = Vector2(name_w + bar_w + UiKit.px(28) + 2.0 * UiKit.Space.ROOM, UiKit.px(fs) + UiKit.Space.THIN)
+	return row
 
 
 ## The grid on a phone with the list open: one page, one scroll.
@@ -2208,6 +2227,11 @@ func _stat_row(p: Dictionary, key: String, label: String) -> Control:
 	return card
 
 
+## What the stats that do little where he plays stand under.
+func _idle_words(p: Dictionary) -> String:
+	return "Does little for a %s in a match" % ROLE_NOUN.get(str(p.get("role", "MID")), "player")
+
+
 ## The stats that do little where he plays, on one card that says so once: each his name,
 ## bar and figure, all quiet. Null when every stat counts.
 func _idle_stats(p: Dictionary) -> Control:
@@ -2218,8 +2242,7 @@ func _idle_stats(p: Dictionary) -> Control:
 	card.name = "IdleStats"
 	var v := UiKit.vbox(UiKit.Space.HAIR)
 	card.add_child(v)
-	v.add_child(UiKit.lbl("Does little for a %s in a match" % ROLE_NOUN.get(str(p.get("role", "MID")), "player"),
-			UiKit.SECONDARY, UiKit.TEXT, true))
+	v.add_child(UiKit.lbl(_idle_words(p), UiKit.SECONDARY, UiKit.TEXT, true))
 	for r in idle:
 		var key := str(r[0])
 		var row := UiParts.bar_row(str(r[1]), PlayerProfile.attr_text(p, key),

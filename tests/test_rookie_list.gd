@@ -856,7 +856,7 @@ func _test_undrafted_chance() -> void:
 	var sheet := scene.get_node_or_null(RookieDraftSheet.NAME)
 	_check(sheet != null, "The Rookie Draft sheet opens")
 	var pid := ""
-	for q in MidseasonDraft.pool(gs).slice(0, RookieDraftSheet.SHOWN):
+	for q in MidseasonDraft.pool(gs).slice(0, load("res://scripts/ui/DraftParts.gd").MEN_SHOWN):
 		if undrafted.has(str(q["id"])):
 			pid = str(q["id"])
 			break
@@ -866,11 +866,16 @@ func _test_undrafted_chance() -> void:
 		return
 	var from_line := "passed over in %d" % year
 	var who := GameDB.player_display_name(undrafted[pid])
-	var said := sheet.find_children("*", "Label", true, false).any(
-			func(l): return (l as Label).text.contains(who) and (l as Label).text.contains(from_line))
-	_check(said, "The sheet says he was %s" % from_line)
-	var rookies_before := RookieList.rookie_count(gs.my_list)
 	var btn := Sheets.rookie_pick_button(_tree, str(pid), sheet, true) as Button
+	# His card is the one round his Pick button.
+	var card: Node = btn
+	while card != null and card != sheet and not str(card.name).begins_with("Man_"):
+		card = card.get_parent()
+	var on_it := "\n".join(card.find_children("*", "Label", true, false).map(func(l): return (l as Label).text))
+	_check(on_it.contains(who) and on_it.to_lower().contains(from_line)
+			and Sheets.rookie_pick_buttons(_tree, card, true).size() == 1,
+			"His own card says he was %s (%s)" % [from_line, on_it])
+	var rookies_before := RookieList.rookie_count(gs.my_list)
 	_check(btn != null and not btn.disabled, "He has a Pick button")
 	var why: String = await Tap.tap(btn)
 	_check(why == "", "A real tap on Pick reaches it (%s)" % why)

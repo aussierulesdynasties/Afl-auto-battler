@@ -440,6 +440,11 @@ static func opp_team_outlook(t: SceneTree, under: Node = null, hidden := false) 
 	return S.find(t, "OppTeamOutlook", under, hidden)
 
 
+## The opposition's card.
+static func opp_block(t: SceneTree, under: Node = null, hidden := false) -> Control:
+	return S.find(t, "OppBlock", under, hidden)
+
+
 static func opp_form_line(t: SceneTree, under: Node = null, hidden := false) -> Control:
 	return S.find(t, "OppFormLine", under, hidden)
 

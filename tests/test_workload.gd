@@ -539,19 +539,18 @@ func _test_ui() -> void:
 			await tree.process_frame
 	var wages := Offseason.budget_part(tree, "wages", offseason, true) as Label
 	var left := Offseason.budget_part(tree, "left", offseason, true) as Label
-	var benefit := Offseason.budget_benefit(tree, "recruiting", offseason, true) as Label
-	var next_step := Offseason.budget_next(tree, "recruiting", offseason, true)
-	var next_benefit := next_step.find_child("Text", true, false) as Label if next_step != null else null
+	var now_says := Offseason.budget_says(tree, "recruiting", "Now", offseason)
+	var next_says := Offseason.budget_says(tree, "recruiting", "Up", offseason)
+	var values := Offseason.budget_values(tree, "recruiting", "Now", offseason) + Offseason.budget_values(tree, "recruiting", "Up", offseason)
 	var lower := Offseason.budget_lower_button(tree, "recruiting", offseason, true) as Button
 	var raise := Offseason.budget_raise_button(tree, "recruiting", offseason, true) as Button
 	var book := ClubMoney.book(GameState, GameState.my_club, GameState.money_year())
 	_check(wages != null and wages.text == ClubMoney.text(int(book["wages"]), GameState.money_year())
 			and left != null and left.text == ClubMoney.text(int(book["left"]), GameState.money_year()),
 			"The Budget tab states exactly what our coaches cost and what is left")
-	_check(benefit != null and benefit.text.contains("standard")
-			and next_benefit != null and next_benefit.text.contains("20% narrower"),
-			"Current and next Recruiting effects are visible before spending")
-	_check(next_benefit != null and next_benefit.autowrap_mode != TextServer.AUTOWRAP_OFF
+	_check(now_says.contains("Scouts' ranges on prospects: standard") and next_says.contains("Scouts' ranges on prospects: 20% narrower"),
+			"Current and next Recruiting effects are visible before spending (%s | %s)" % [now_says, next_says])
+	_check(values.size() == 8 and values.all(func(l): return (l as Label).autowrap_mode != TextServer.AUTOWRAP_OFF)
 			and lower != null and raise != null
 			and lower.custom_minimum_size.y >= 44 and raise.custom_minimum_size.y >= 44,
 			"Budget choices wrap cleanly and keep phone-sized touch targets")
@@ -569,10 +568,10 @@ func _test_ui() -> void:
 		await _press(hp_raise, "Raise High performance")
 		for i in range(4):
 			await tree.process_frame
-	var hp_benefit := Offseason.budget_benefit(tree, "high_performance", offseason, true) as Label
+	var hp_says := Offseason.budget_says(tree, "high_performance", "Now", offseason)
 	_check(GameState.department_budget_level("high_performance") == 2
-			and hp_benefit != null and hp_benefit.text.contains("gives 5% more of what it is built for"),
-			"Tapped to Strong, High performance states the game plan's edge it now carries")
+			and hp_says.contains("A game plan's edge (not Balanced): 5% more"),
+			"Tapped to Strong, High performance states the game plan's edge it now carries (%s)" % hp_says)
 	# What is left funds Development too, or the button is off and says why.
 	var dev_raise := Offseason.budget_raise_button(tree, "development", offseason, true) as Button
 	_check(dev_raise != null and dev_raise.disabled != GameState.can_set_department_budget("development", 2),
