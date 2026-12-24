@@ -494,14 +494,16 @@ def low_wall(pen, sts):
         sheet(c, c + deg(c, 0.08), fl, zd, 'g3_soffit', -0.02)
     a, c = DARK2; sheet(a, c - deg(c, 0.42), z0, 12.22, 'sw_conc', -0.02); sheet(c - deg(c, 0.42), c, z0, zg, 'sw_fascia3'); sheet(c - deg(c, 0.42), c - deg(c, 0.05), fl, SOFFIT, 'vom_wing', -0.03)
     LU = 16.0 * (z1 - z0) / 0.80   # the strip's picture (paint5.py BRD) keeps its own shape at this height
+    ED = [16.0 * k + e for k in range(4) for e in (0.0, 3.0, 5.4, 8.0, 11.0, 13.6)]   # where its boards meet: every strip starts and ends on one
     for a, c in pieces(gap):
         P0, P1 = (deg(a, 0.25) if a > B0 else 0.0), (deg(c, 0.25) if c < B1 else 0.0)
         for b, o in ((a, P0), (c, -P1)):   # a pale post at each end of a strip
             if o: sheet(*sorted((b, b + o)), z0 - 0.02, zg, 'conc_light', -0.06)
         for b, g in ((a, -1), (a + P0, 1), (c - P1, -1), (c, 1)): pen.q([w(-0.06, z0 - 0.02)(b), w(0, z0 - 0.02)(b), w(0, zg)(b), w(-0.06, zg)(b)], 'conc_light', side(b, g))
         a, c = a + P0, c - P1; g = [a] + [x for x in np.arange(math.ceil(B0), B1, 1.0) if a + 0.12 < x < c - 0.12] + [c]; s0 = 0.0
+        whole = sum(math.dist(w(-0.03, z0)(p), w(-0.03, z0)(q)) for p, q in zip(g, g[1:])) * 16.0 / LU; e0, e1 = min(((x, y) for x in ED[:6] for y in ED if y > x), key=lambda t: abs(math.log((t[1] - t[0]) / whole))); per = (e1 - e0) / whole / LU
         for p, q in zip(g, g[1:]):
-            L = math.dist(w(-0.03, z0)(p), w(-0.03, z0)(q)); base = math.radians(a - B0) * 105.0; u0, u1 = (base + s0) / LU, (base + s0 + L) / LU; s0 += L
+            L = math.dist(w(-0.03, z0)(p), w(-0.03, z0)(q)); u0, u1 = e0 / 16.0 + s0 * per, e0 / 16.0 + (s0 + L) * per; s0 += L
             pen.q([w(-0.03, z0)(p), w(-0.03, z0)(q), w(-0.03, z1)(q), w(-0.03, z1)(p)], 'sw_board', FLD(p), uv=[(u0, 0), (u1, 0), (u1, 1), (u0, 1)])
             pen.q([w(-0.04, z1)(p), w(-0.04, z1)(q), w(-0.04, zg)(q), w(-0.04, zg)(p)], 'conc_light', FLD(p))   # the frame's line over it
             for z, n in ((z0, (0, 0, -1.0)), (zg, (0, 0, 1.0))): pen.q([w(-0.04, z)(p), w(-0.04, z)(q), w(0, z)(q), w(0, z)(p)], 'conc_grey', n)
@@ -660,7 +662,7 @@ SEAT_U, PITCH = 0.36, 0.483     # a chair's centre behind its row's edge (m); mo
 def line_up(d, j, a, c):
     """the chairs of row j of deck d from bearing a to bearing c, evenly: [(x, y, floor z, heading the back faces, bearing)]"""
     if c <= a: return []
-    K = [a] + [x for x in np.arange(math.ceil(B0), B1, 1.0) if a < x < c] + [c]; P = [xyz(b, float(d.r(b, j)) + SEAT_U, 0) for b in K]
+    K = [a] + [x for x in np.arange(math.ceil(B0), max(B1, c), 1.0) if a < x < c] + [c]; P = [xyz(b, float(d.r(b, j)) + SEAT_U, 0) for b in K]
     S = np.cumsum([0] + [math.dist(p, q) for p, q in zip(P, P[1:])]); k = int(S[-1] / PITCH + 0.35); run = []
     if k < 1 or S[-1] / k < 0.445: k = int(S[-1] / 0.445)
     for i in range(k):

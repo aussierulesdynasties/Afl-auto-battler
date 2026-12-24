@@ -813,6 +813,9 @@ def balus_run(mb, pts, h=1.0, pitch=1.6, step=False, nopost=()):  # (RW7) step  
         e = pts[i]; mb.beam((e[0], e[1], e[2] - 0.05), (e[0], e[1], tall_.get(i, e[2] + h)), 0.045, 0.045, 'mcc_rail_k')
 
 
+import ponsford_end; ponsford_end.register(balus_run)  # (24 Dec) the Ponsford's top deck at the members' join, after mccbay's face
+
+
 def safety_rail(mb, p, q, h=1.0, post=True):  # (w4 safety) a flat edge p -> q: one balus_run, its posts every 1.6 m at most
     n = max(1, math.ceil(math.dist(p[:2], q[:2]) / 1.6))
     balus_run(mb, [tuple(p[i] + (q[i] - p[i]) * t / n for i in range(3)) for t in range(n + 1)], h)
@@ -1006,7 +1009,7 @@ SEAMF_U = ((315.5, 0.0), (317.0, 3 / 11.0), (317.5, 3 / 11.0), (321.5, 1.0))  # 
 SEAMA_ON = True  # (SEAMA) ORCH 08:20 option 2: the left block's top two rows out, its landing at 322.0's top flat
 SEAMB_ON = True  # (SEAMB) ORCH 08:53 ruling B: the top tier 311.5-321.66 on the MCC middle's grid (no landing, no fan)
 if SEAMB_ON: SEAMA_ON = False  # (SEAMB) option 2's landing off
-SEAMB_B0, SEAMB_E = 311.5, 321.66  # (SEAMB) photo 01's picket fence; the drum aisle's edge (322's flight)
+SEAMB_B0, SEAMB_E = 317.1, 321.66  # (24 Dec, his "this stand") the Ponsford's own rows, front and roof run level to the join (SEAM_B; photos 01, 02 and 2022): only the MCC's side keeps the grid; the drum aisle's edge (322's flight)
 SEAMB_LIP = 24.4575  # (SEAMB) grid row 0 above turf: the middle's L4 front, mean(L4_02) + L4_OFF (asserted there)
 SEAMB_D, SEAMB_N = 29.4, 25  # (SEAMB) the grid's front behind the fence (the MCC's L4); rows 0-24, the flat behind
 SEAMB_R25 = 316.0  # (SEAMB, ORCH 09:40, photo 02: seats right up to the glass) row 25 on the flat to here; the back over it glass
@@ -7913,8 +7916,8 @@ def join_open(R_, bk):
         if r_bk is None or z_bk - zc < 0.5: continue
         n2 = _join_n(key); n3 = (float(n2[0]), float(n2[1]), 0.0); dl_ = dlk(key); o1 = -JOIN_REC; r0_, r1_ = r_bk + 0.02, rout - 0.02
         if key == 'L':  # (24 Dec) behind the last of the rows that run on under it: from their line its floor and side stood in two rows of chairs
-            rs_ = np.linspace(r0_, r0_ + 4.0, 401); q_ = [np.array(_line_r(SLOT[key], r)) for r in rs_]
-            r0_ = float(next(r for r, p in zip(rs_, q_) if r >= float(warne_lower.PON.r(math.degrees(math.atan2(p[0], p[1])) % 360, 28)) + 0.02))
+            rs_ = np.linspace(r0_, r0_ + 9.0, 901); q_ = [np.array(_line_r(SLOT[key], r)) for r in rs_]
+            r0_ = float(next(r for r, p in zip(rs_, q_) if r >= float(warne_lower.PON.r(math.degrees(math.atan2(p[0], p[1])) % 360, warne_lower.PON.n)) + 0.02))
         fq = [PK(key, r0_, zc), PK(key, r1_, zc), PK(key, r1_, zc, o1), PK(key, r0_, zc, o1)]
         _face_to(R_, fq, 'conc_floor', (0, 0, 1), uv=[join_floor_uv(p) for p in fq])
         _face_to(R_, [(x, y, z_bk) for x, y, _ in fq], 'void_ceil', (0, 0, -1))
@@ -8411,7 +8414,7 @@ def bowl_all(col):
             w_ = backr(X['b'], max(X['rout'] - 1.5, X['S'][12][0] + 0.04))
             X['S'][13] = (w_, s13_[1], 'conc_grey') + tuple(s13_[3:])
     pcap_ = None
-    for A, Bs, cap in step_pairs(secs, [e for e, _ in MCC['left']] + ([SEAMB_B0 - 0.01] if SEAMB_ON else []) + list(WARNE_BOWL) + list(WARNE_BOX) + NB + ([PON_L1T[1], PON_L1T_N2[0], OLY_L1T[0], WAR_L1T[1], WAR_RACE[0], JW_END] if PON_L1T_ON else []) + [e for v in BANK.values() for e in v['hb'] if BANK_ON and v.get('on', True) and (e != v.get('blend', (None,))[0] or v is BANK['SW'])] + (list(NE_GAP) if NE_GAP else [])):  # every zone's end (t55: the bank's at 317.1); (e2) the box's ends; (j15) the trial's; (j15 bank) the banks'
+    for A, Bs, cap in step_pairs(secs, [e for e, _ in MCC['left']] + ([SEAMB_B0 - 0.01] if SEAMB_ON and SEAMB_B0 < SEAM_B - 0.05 else []) + list(WARNE_BOWL) + list(WARNE_BOX) + NB + ([PON_L1T[1], PON_L1T_N2[0], OLY_L1T[0], WAR_L1T[1], WAR_RACE[0], JW_END] if PON_L1T_ON else []) + [e for v in BANK.values() for e in v['hb'] if BANK_ON and v.get('on', True) and (e != v.get('blend', (None,))[0] or v is BANK['SW'])] + (list(NE_GAP) if NE_GAP else [])):  # every zone's end (t55: the bank's at 317.1); (e2) the box's ends; (j15) the trial's; (j15 bank) the banks'
         endp_ = pcap_; pcap_ = (cap, A.get('mcc'), Bs.get('mcc'))
         if cap and abs(A['b'] % 360 - OLY_L1T[0]) < 1e-6 and bool(A.get('jw')) != bool(Bs.get('jw')):
             # (j22 F03 + F35, builder 2) the join's raised underside (JW_RISE) steps down to the Olympic's lip (OLY_LIP) at
@@ -9118,7 +9121,7 @@ def bowl_all(col):
             hi_ = two_hi(hb_, k1, za, rb, zb, pf)  # (j15 b2j) a blend's own top rows (SEAMF)
             RZ, st = ([pbt_z(za, j, dV, lp0, lft, hi_) for j in range(nr)], 0) if pf is not None else row_z_kept(hb_, k1, nr, za, zb, sk)
             if pf is ROWPROF[('P', 7)] and lft > 0: pon_row0(RZ, lft)  # (b5 round 2) the stair's first step with row 0
-            lean = tn == 't3' and abs(ab - MCC_FEAT['l4aisle'][0]) < 0.01
+            lean = tn == 't3' and abs(ab - MCC_FEAT['l4aisle'][0]) < 0.01 and SEAMB_B0 < ab  # (24 Dec) in the Ponsford's own bay it is one of its aisles
             aw = L4AISLE_W if lean else WARNE_L3_AW if tn == 't3' and round(float(ab), 2) in WARNE_NORAIL else AW
             # (j15 b2j, ORCH 10:58 item 4) a bank stair's steps pale concrete in R2 and 07; ours already wore STAIR_LIGHT_PO's
             # aisle_light, but read as a dark strip: the bank's dark rows (tread_dark) showed under the first seat each side
@@ -9126,7 +9129,7 @@ def bowl_all(col):
             # gap unchanged), so the concrete beside the stair is the stair's own pale steps, as the photos'
             if tn == 't3' and bank_of(ab) is not None: aw = BANK_STAIR_W
             if side and not one_: aw = AW / 2  # (16 Dec) a split aisle's flight (a one-flight aisle keeps its whole width)
-            sqa = (tn, round(float(ab), 2)) in AISLE_SQ
+            sqa = (tn, round(float(ab), 2)) in AISLE_SQ or (tn == 't3' and not lean and abs(ab - MCC_FEAT['l4aisle'][0]) < 0.01)
             if C9_ON and lean and not side: sqa = True  # (C9) the lean stair on its rows' own fronts at its bearing (sh_)
             def sh_(r):  # (b3) a square aisle's row front at its own bearing for radius r: the rows follow the front's
                 # curve, so where the aisle reaches lower bearings they stand nearer (b 256.0: 0.14 m), and on the foot's
@@ -10339,6 +10342,7 @@ def bowl_all(col):
     if BANK_ON and BANK['NE'].get('on', True) and not NE_NOTCH:  # (16 Dec F10, fec7e660) the bank's L3 raked end wall (photo 03)
         bank_end_wall(mb, WARNE_BOWL[0], WARNE_BOWL[0] - 0.25, 109.0, 125.2, 12.0, 23.0)
     for h_, P_ in tuple((h_, tuple(q_ for q_ in P_ if not (q_[2] < 2.75 and any(t_ == 't1' and 0 <= (q_[0] - e_ + 0.02) % 360 < 0.6 for (t_, _), (e_, _) in SPL_E.items())))) for h_, P_ in G2B_RUNS):  # (G2B); (SPL) not over a stair's step
+        if P_ and warne_deck.B0 < P_[0][0] < warne_deck.B1: continue  # (24 Dec) the older top deck's: warne_deck.py draws that stand's own
         for Q6_ in a6_g2b_cut(P_):  # (A6) open along a walkway stair's own wall and rail
             for w6_, Q7_ in a6_wall_split(Q6_):  # (A6c) on the walkway's rear wall the photo's black two-rail guard, no glass
                 if w6_: a6_guard(mb, a6_wend_snap(Q7_))  # (A6S v6) on to the walkway's far end's corner

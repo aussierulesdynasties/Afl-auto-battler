@@ -33,6 +33,8 @@ RAIL_Y, RAIL_D = (-0.300, -0.205), (0.058, 0.112)   # the rail from a chair's mi
 POST, PLATE, PLATE_H, END = 0.050, 0.100, 0.006, 0.165   # a post's side, its foot plate's side and height, an end post from its chair's middle
 RAIL_COL, POST_COL = (0.035, 0.035, 0.040), (0.030, 0.030, 0.034)
 NAVY = (6, 20)      # the lower tier's navy bays: between these two of its stairs (warne_lower.STAIRS)
+PAST = 240.2        # the lower tier's last run goes past the race to the next stand's first aisle: its older chairs and rail there come out
+past = lambda b, y: (b >= deck.B1 - 0.2) & (b < PAST) & (y < 3.3)   # (that aisle: the chairs left of it end at 239.6 at the front, 237.8 at the back; right of it they start at 240.8 and 238.7)
 
 
 def matrices(rows):
@@ -59,10 +61,15 @@ def strip(out, ring, col, close):
     if close: quad(*ring[0], mid[1]); quad(*ring[-1], mid[-2])
 
 
-def rails():
-    """{sector: triangles} of the rail and posts under every run of chairs"""
+def bay(x, y, z):
+    """which of these points lie in that bay: left of the middle of the aisle, which runs back from 240.2 to 238.2"""
+    b = np.degrees(np.arctan2(x, -z)) % 360; d = np.hypot(x, z) - deck.fence(b); return past(b, y) & (b < 240.2 - 2.0 * (d - 1.8) / 25.5) & (d < 29.0)
+
+
+def rails(runs=None):
+    """{sector: triangles} of the rail and posts under every run of chairs (another stand's: runs)"""
     out = {}; up = np.array([0, 1.0, 0])
-    for _, _, run in deck.runs() + lower.runs():
+    for _, _, run in runs if runs is not None else deck.runs() + lower.runs():
         C = [np.array([x, z + SEAT, -y]) for x, y, z, _, _ in run]; h = [math.radians(q[3]) for q in run]
         back = [np.array([math.sin(a), 0, -math.cos(a)]) for a in h]; along = [np.array([math.cos(a), 0, math.sin(a)]) for a in h]
         L = out.setdefault(sector(C[0][0], C[0][2]), []); n = len(run); half = POST / 2
@@ -82,7 +89,7 @@ def rails():
 def without_this_stand(a):
     """a sector's triangles but the stand's own"""
     p = a.reshape(-1, 3, 9); b = np.degrees(np.arctan2(p[..., 0], -p[..., 2])) % 360
-    return a[~((b > deck.B0) & (b < deck.B1 + 0.03)).all(1)]
+    return a[~(((b > deck.B0) & (b < deck.B1 + 0.03)) | bay(p[..., 0], p[..., 1], p[..., 2])).all(1)]   # corner by corner: a piece may lie across the stand's end
 
 
 def main():
@@ -100,9 +107,12 @@ def main():
         path = os.path.join(ASSETS, "seats_seat_mcg_%s.bin" % name); was[name] = np.fromfile(path, "<f4").reshape(-1, 3, 4) if os.path.exists(path) else np.zeros((0, 3, 4), "<f4")
     left = lambda m: np.degrees(np.arctan2(m[:, 0, 3], -m[:, 2, 3])) % 360 < deck.B0   # the next stand's few by the left end are grey: the navy file held them while both were one paint
     was["sw_l1r"] = np.concatenate([was["sw_l1r"], was["sw_l1"][left(was["sw_l1"])]]); was["sw_l1"] = was["sw_l1"][~left(was["sw_l1"])]
+    path = os.path.join(ASSETS, "seats_seat_mcg_po_l1.bin"); m = np.fromfile(path, "<f4").reshape(-1, 3, 4); keep = m[~bay(m[:, 0, 3], m[:, 1, 3], m[:, 2, 3])]
+    if write: keep.astype("<f4").tofile(path)
+    print("%-8s %5d chairs (was %d)%s" % ("po_l1", len(keep), len(m), " written" if write else ""))
     for name, rows in files.items():
         path = os.path.join(ASSETS, "seats_seat_mcg_%s.bin" % name); m = was[name]; new = matrices(rows)
-        b = np.degrees(np.arctan2(m[:, 0, 3], -m[:, 2, 3])) % 360; new = np.concatenate([m[(b < deck.B0) | (b > deck.B1 + 0.03)], new])   # the grey file holds a few of the next stand's
+        b = np.degrees(np.arctan2(m[:, 0, 3], -m[:, 2, 3])) % 360; new = np.concatenate([m[(b < deck.B0) | ((b > deck.B1 + 0.03) & ~bay(m[:, 0, 3], m[:, 1, 3], m[:, 2, 3]))], new])   # the grey file holds a few of the next stand's
         if write: new.astype("<f4").tofile(path)
         print("%-8s %5d chairs (was %d)%s" % (name, len(new), len(m), " written" if write else ""))
     new = rails()
