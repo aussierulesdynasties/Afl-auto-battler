@@ -547,6 +547,24 @@
 			"year": "2010",
 			"url": "https://www.physics.usyd.edu.au/~cross/FootballBounce.pdf"
 		},
+		"FILM-TAPON": {
+			"kind": "behaviour",
+			"source": "AFL video of smart tap-ons, Port Adelaide v Adelaide 2020, 0:30 to 0:35 (long kick inside 50 that lands untouched), counted frame by frame at 25 a second",
+			"year": "2020",
+			"url": "https://www.youtube.com/watch?v=rwAmnH6BGn4"
+		},
+		"FILM-AKERMANIS": {
+			"kind": "behaviour",
+			"source": "AFL video of athletic moments, Jason Akermanis bouncing the ball to himself on the run, 2005, 50.40 to 51.64 s, measured frame by frame at 25 a second with the ball's own length as the ruler",
+			"year": "2005",
+			"url": "https://www.youtube.com/watch?v=HJGjahEYRuk"
+		},
+		"FILM-NAITANUI": {
+			"kind": "behaviour",
+			"source": "AFL video of athletic moments, Nic Naitanui's goal for West Coast against Carlton that lands untouched on the goal line, 2012, 848.8 to 851.2 s, measured frame by frame at 25 a second with the goal posts and lines as the ruler",
+			"year": "2012",
+			"url": "https://www.youtube.com/watch?v=HJGjahEYRuk"
+		},
 		"BALL2010": {
 			"kind": "behaviour",
 			"source": "Ball K., \"Kick impact characteristics for different rugby league kicks\", ISBS 2010 proceedings",
@@ -1611,7 +1629,28 @@
 			"date": "2026-12-24",
 			"words": "i never would have said that / question doesnt make sense at all / depends on their ruck skill / i dont understand why youre asking me these questions. what youre describing is a hitout to advantage, our game already tracks these, you can google yourself to findout how common they are for each ruckman",
 			"where": "question boxes and chat, 24 Dec 2026, after the film of the DNA ball-up",
-			"what": "Asked how often a clean tap should reach the mid the ruck wants. It depends on the ruck's skill, and the size is each ruck's real share of hit-outs to advantage (RUCK-RATES), never a question for him. It brings back DIR-2026-12-09-TAP and its size in the numbers sheet (Gawn's reach his mid about 32 in 100, Cameron's about 25) and replaces DIR-2026-12-12-AIM for where a tap goes. Built that night: how far off the ball's middle his palm meets it (body.json tap_off_cm, tap_off_per_rating_cm), which is the builder's reading of ruck skill, not his words."
+			"what": "Asked how often a clean tap should reach the mid the ruck wants. It depends on the ruck's skill, and the size is each ruck's real share of hit-outs to advantage (RUCK-RATES), never a question for him. It brings back DIR-2026-12-09-TAP and its size in the numbers sheet (Gawn's reach his mid about 32 in 100, Cameron's about 25) and replaces DIR-2026-12-12-AIM for where a tap goes. Built that night: how far off the ball's middle his palm meets it (body.json tap_off_cm, tap_off_per_rating_cm), which is the builder's reading of ruck skill, not his words. It goes by his Ruck rating, so over all 18 No. 1 rucks it comes to the real share (26.6 in 100 against 28.7), but not to each ruck's own: Draper 17 against 34."
+		},
+		"DIR-2026-12-25-LOOSE": {
+			"kind": "director",
+			"date": "2026-12-25",
+			"words": "Start it / it is difficult to pickup a moving football so players will time their grab when the ball has kicked up into an easier grabbing position / the faster player might even slap the ball onward rather than taking posession, knowing that if they posess it then they're likely to be tackled immediately, if they slap the ball forward they give themselves a chance to either get some distance from their man and collect the ball safely, or tap it forward to a teammate who can take it and go / i feel like youre describing a scripted event where the ball has a 10% chance of elevating into his hands of its own volition",
+			"where": "docs/specs/todo/footballing-brain/requirements.md FR-42 (24 Dec 2026) and chat, 25 Dec 2026",
+			"what": "How men play a loose ball. The last line answers a question about how many balls in a hundred a man should drop off the grass: there is no such number. The ball bounces by its own physics; the man reads it and times his run, and takes it as it kicks up. That he waits for the top of the hop only when it costs his side no chance of having it first is the builder's reading."
+		},
+		"DIR-2026-12-25-KNOCKON": {
+			"kind": "director",
+			"date": "2026-12-25",
+			"words": "Yes, build that",
+			"where": "question box, 25 Dec 2026",
+			"what": "Asked, with his clip of Chandler's tap on to Neal-Bullen: he weighs up grabbing it and getting tackled, or tapping it on, and does whichever keeps the ball with his side more often; his Vision decides if he spots the team-mate in time, his Handballing how straight the tap on goes. The option he picked also said an average player's would stray about as much as an average ruck's tap. He calls them tap ons or knock ons."
+		},
+		"DIR-2026-12-24-TAPSIN": {
+			"kind": "director",
+			"date": "2026-12-24",
+			"words": "Taps in now",
+			"where": "chat, 24 Dec 2026, sent a film of five ball-ups with the new taps, the two that spill marked not right yet",
+			"what": "Asked whether to build his loose-ball idea (FR-42) before the taps by ruck skill go in, told that until it is built about half the ball-ups will have players looking lost round a spilled tap. The taps go in now; the loose ball comes after."
 		},
 		"DIR-2026-12-24-FILM": {
 			"kind": "director",

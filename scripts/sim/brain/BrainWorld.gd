@@ -310,6 +310,17 @@ var _plan_at := Vector2.INF
 ## the man it was meant for (-1 for nobody).
 var _out_from := -1
 var _meant_for := -1
+## What each man means to do with his hands when the ball gets to him, as his mind last gave it: {to, at} to knock it on
+## ({} to take it), and the time he means to take it at, no sooner; the man who has just knocked it on, -1 for none, until it
+## is out of his reach, or down, or has stopped, and how often the ball had landed when he did; and how far off its middle a
+## man hits it (body.json knock_on_off_cm).
+var _knocks: Array = []
+var _grabs_at := PackedFloat64Array()
+var _off_hand := -1
+var _off_landings := 0
+var _knock_off := NAN
+var _knock_per_point := NAN
+var _hand: BrainTap = null
 ## The man who had caught him, whose arms are round him; how much an opponent reaching
 ## in on a handball counts beside the man it is meant for; and how fast a spill squirts
 ## out, [low, high] in m/s.
@@ -443,6 +454,9 @@ func _init(brain_data: BrainData, on: BrainGround, placed: Dictionary, dice: Ran
 	_heard.fill(0)
 	_blocks.resize(MEN)
 	_blocks.fill(0)
+	_knocks.resize(MEN)
+	_grabs_at.resize(MEN)
+	_new_ball()
 	_jobs.resize(MEN)
 	_first.resize(MEN)
 	for k in MEN:
@@ -704,10 +718,13 @@ func _take() -> void:
 		return
 	if ruck_contest != null and ruck_contest.result == "":
 		return
-	# Just out of a man's hands, only the man a handball is meant for is ready for it.
+	if _off_hand >= 0 and (ball.landings > _off_landings or ball.vel == Vector3.ZERO \
+			or not ball.can_touch((men[_off_hand]["move"] as BrainMovement).pos, _reach_top[_off_hand])):
+		_off_hand = -1
+	# Just out of a man's hands, only the man a handball or a knock on is meant for is ready for it.
 	var early := _out_from >= 0 and steps - _out_from < react_steps
 	if early:
-		if _meant_for < 0:
+		if _meant_for < 0 or _meant_for == _off_hand:
 			return
 		var his: BrainMovement = men[_meant_for]["move"]
 		if not ball.can_take(his.pos, his.vel, _reach_top[_meant_for]):
@@ -721,7 +738,10 @@ func _take() -> void:
 		if early and i != _meant_for and (_astray or (i < A_SIDE) == (_meant_for < A_SIDE) or i == _let_go_by):
 			continue
 		var mv: BrainMovement = men[i]["move"]
-		if ball.can_take(mv.pos, mv.vel, _reach_top[i]):
+		if i == _off_hand:
+			continue
+		if ball.can_touch(mv.pos, _reach_top[i]) if not (_knocks[i] as Dictionary).is_empty() \
+				else (now() > _grabs_at[i] - 0.5 * step_s and ball.can_take(mv.pos, mv.vel, _reach_top[i])):
 			there.append(i)
 			counts.append(_contested_now(i) * (_reach_in if early and i != _meant_for else 1.0))
 			ratings += counts[counts.size() - 1]
@@ -736,7 +756,12 @@ func _take() -> void:
 			if roll < 0.0:
 				who = there[n]
 				break
-	var by: Vector2 = (men[who]["move"] as BrainMovement).pos
+	var mover: BrainMovement = men[who]["move"]
+	if not (_knocks[who] as Dictionary).is_empty() and (_knock_on(who, _knocks[who])
+			or not ball.can_take(mover.pos, mover.vel, _reach_top[who])):
+		return
+	var by := mover.pos
+	_new_ball()
 	ball.hold(who, Vector3(by.x, by.y, ball.pos.z))
 	(men[who]["move"] as BrainMovement).got_it()
 	_holder = -1   # a new gather is a new tackle, even by the man who just lost it
@@ -746,6 +771,55 @@ func _take() -> void:
 	_plan_acts = []
 	_plan_bounce = false
 	happen("gather", who)
+
+
+## Man `who` knocks the free ball on instead of taking it (see the class notes): `how` is what his mind wants, {to, at}. A
+## team-mate he means it for is moving: he puts it where that man's run has him by then (as _tap). False when he can not hit
+## it there from where he has got to: he takes it as he would have.
+func _knock_on(who: int, how: Dictionary) -> bool:
+	var him: BrainMovement = men[who]["move"]
+	var to := int(how["to"])
+	var rolls := ball.mode == BrainBall.Mode.LOOSE
+	var aim: Vector2 = how["at"]
+	if to != who:
+		var mate: BrainMovement = men[to]["move"]
+		aim = mate.pos
+		for n in LEAD_PASSES:
+			aim = mate.pos + mate.ahead(ceili(ball.knock_secs(ball.pos, aim, rolls) / step_s), step_s)
+	var plan := _hand.knock(ball.vel, ball.knock_vel(ball.pos, aim, rolls), Vector2(ball.pos.x, ball.pos.y) - him.pos)
+	if plan.is_empty():
+		return false
+	var hands := _now(who, _handballing[who], "handballing", [])
+	var made := _hand.knocks(ball.vel, plan, knock_off_cm(hands) / 100.0, _dice)
+	var out: Vector3 = made["vel"]
+	if rolls and out.z <= 0.0:
+		ball.roll(Vector2(ball.pos.x, ball.pos.y), Vector2(out.x, out.y))
+		ball.turned_over()
+	else:
+		ball.launch(ball.pos, out, false, made["spin"])
+	_new_ball()
+	_out_from = steps
+	_meant_for = to
+	_astray = false
+	_let_go_by = -1
+	_off_hand = who
+	_off_landings = ball.landings
+	happen("knock_on", who)
+	return true
+
+
+## The ball is off somewhere new: what each man meant to do with his hands when it got to him is over.
+func _new_ball() -> void:
+	_off_hand = -1
+	for i in MEN:
+		_knocks[i] = {}
+		_grabs_at[i] = 0.0
+
+
+## How far off the ball's middle the hand of a man of `handballing` meets it as he knocks it on, as one spread in cm
+## (body.json knock_on_off_cm).
+func knock_off_cm(handballing: float) -> float:
+	return maxf(_knock_off - _knock_per_point * (handballing - _hb_rating), 0.0)
 
 
 ## The other side goes at the man with the ball (see the class notes).
@@ -832,6 +906,7 @@ func _get_rid() -> void:
 	var way := off.normalized().rotated(_dice.randf_range(-0.5 * PI, 0.5 * PI))
 	var run := _caught_pace + way * _dice.randf_range(float(_spill_pace[0]), float(_spill_pace[1]))
 	ball.launch(ball.pos, Vector3(run.x, run.y, 0.0))
+	_new_ball()
 	_out_from = steps
 	_meant_for = -1
 	happen("spill", him)
@@ -1003,6 +1078,7 @@ func _handball_to(him: int, who: int) -> bool:
 	if out == Vector3.ZERO:
 		return false
 	ball.launch(ball.pos, out)
+	_new_ball()
 	_out_from = steps
 	_meant_for = who
 	happen("handball", him)
@@ -1063,6 +1139,13 @@ func _think(k: int, seen: BrainView) -> bool:
 			return false
 		_tap_to[0 if k == HOME_RUCK else 1] = mid
 	_blocks[k] = 1 if bool((intent as Dictionary).get("block", false)) else 0
+	var knock = (intent as Dictionary).get("knock", {})
+	if not (knock is Dictionary) or not ((knock as Dictionary).is_empty() or (int(knock.get("to", -1)) >= 0 and int(knock["to"]) < MEN \
+			and (int(knock["to"]) < A_SIDE) == (k < A_SIDE) and knock.get("at") is Vector2 and (knock["at"] as Vector2).is_finite())):
+		problems.append("world: man %d's mind wants to knock the ball on to nobody of his or nowhere at %.3f s: %s" % [k, now(), str(knock)])
+		return false
+	_knocks[k] = knock
+	_grabs_at[k] = float((intent as Dictionary).get("grabs_at", 0.0))
 	var changed: bool = (intent as Dictionary).has("job") and str(intent["job"]) != _jobs[k]
 	if changed:
 		_jobs[k] = str(intent["job"])
@@ -1109,6 +1192,7 @@ func _view_of(places: PackedVector2Array, speeds: PackedVector2Array, new_to_him
 		seen.ball_meant_for = _meant_for
 		seen.ball_astray = _astray
 		seen.ball_let_go_by = _let_go_by
+		seen.ball_off_hand = _off_hand
 	if ball.mode == BrainBall.Mode.HELD and ball.holder == _holder:
 		seen.ball_ran = _ran
 		seen.ball_back_t = _back_t if ball.bouncing else -1.0
@@ -1175,6 +1259,12 @@ func _timing() -> void:
 	if is_nan(_near_m + _hb_good + _hb_rating + _hb_per_point + _hb_fault + _usual_pressure):
 		problems.append("world: no sourced pressure_radius_m, handball_good_share, handball_good_rating, handball_good_per_point, "
 				+ "handball_own_fault_share or usual_pressure")
+		return
+	_knock_off = data.need("knock_on_off_cm")
+	_knock_per_point = data.need("knock_on_off_per_rating_cm")
+	_hand = BrainTap.new(data)
+	if is_nan(_knock_off + _knock_per_point) or not _hand.ok():
+		problems.append("world: no sourced knock_on_off_cm or knock_on_off_per_rating_cm: %s" % str(_hand.problems))
 		return
 	_stray = data.need("kick_stray_deg")
 	_stray_rating = data.need("kick_stray_rating")

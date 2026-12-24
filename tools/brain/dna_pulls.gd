@@ -97,7 +97,7 @@ class Twin extends RefCounted:
 		var dstate = dice.state
 		var copy = view.get_script().new(view.t, view.steps, view.roster, view._pos.duplicate(), view._vel.duplicate(),
 				view.ball_pos, view.ball_vel, view.ball_mode, view.ball_holder, view.news)
-		for what in ["ball_bounced", "ball_out_t", "ball_meant_for", "ball_astray", "ball_let_go_by", "ball_ran",
+		for what in ["ball_bounced", "ball_out_t", "ball_meant_for", "ball_astray", "ball_let_go_by", "ball_off_hand", "ball_ran",
 				"ball_back_t"]:
 			copy.set(what, view.get(what))
 		var pulls: Dictionary = table.pulls

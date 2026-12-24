@@ -183,6 +183,17 @@ const RUN_LOOKS := 16
 const KICK_PASSES := 6
 ## The least chance he counts at all, of getting somewhere first or of changing who does: the same.
 const LEAST_CHANCE := 0.01
+## What puts a free ball somewhere new, so that a man looks up afresh for whom to knock it on to.
+const FRESH := ["throwup", "hitout", "no_hitout", "gather", "handball", "spill", "knock_on"]
+## How far on he follows the ball's way, in looks of LOOK_S (10 s, longer than any ball is loose), and how finely he looks
+## round for room to knock it on into: the ways, and how many places along each, out to as far as a handball goes. The same.
+const PATH_LOOKS := 400
+const KNOCK_WAYS_DEG := 30.0
+const KNOCK_CUTS := 4
+## How many times on its way down, or along the grass, he looks whether a man is there.
+const KNOCK_LOOKS := 3
+## Where his hand can meet the ball, across it and up or down it, in spreads of how far off its middle he is.
+const KNOCK_SPOTS: Array[Vector2] = [Vector2.ZERO, Vector2(1.7320508, 0.0), Vector2(-1.7320508, 0.0), Vector2(0.0, 1.7320508), Vector2(0.0, -1.7320508)]
 ## The standard normal curve's share below a point, to within 1.5e-7 (Abramowitz and Stegun
 ## 7.1.26): settings of the arithmetic, not football.
 const ERF_P := 0.3275911
@@ -253,6 +264,21 @@ var _miss: Array = []
 var _miss_vision: Array = []
 var _look := -1.0
 var _look_pressure := NAN
+## The same one look, for whom to knock a loose ball on to: once for each time it is loose somewhere new (FRESH).
+var _eye := -1.0
+var _eye_pressure := NAN
+## The world's dice, for that look alone; how far off its middle he hits a ball he knocks on (body.json knock_on_off_cm),
+## in m, and half the ball's width.
+var _dice = null
+var _knock_wild := NAN
+## Where he means to knock the ball on to; until when he carries the line he is on, and when the last thing he has not
+## answered happened (-1 for nothing), as he thinks.
+var _knock_at := Vector2.INF
+var _stuck_t := -INF
+var _news_t := -1.0
+## His hand on the ball (BrainTap.knock).
+var _hand: BrainTap = null
+var _ball_wide := NAN
 ## A running bounce (body.json run_bounce): how far a man may run without one, in m, the share of his
 ## top speed he has while it is out of his hands, and how far off flat he strikes it, in degrees; the
 ## world's step, in s; the most a free kick anywhere can be worth to the side it goes against, in
@@ -592,6 +618,50 @@ class Kick extends RefCounted:
 		return stays * (kept + lost) - lost
 
 
+## Where a loose ball goes from now, as every man on the ground sees it going, a look (LOOK_S) at a time: where it is, how it
+## is going, and whether it has met the grass by then (so has to be taken clean). It ends where the ball stops.
+class Path extends RefCounted:
+	var at := PackedVector3Array()
+	var vel := PackedVector3Array()
+	var hops := PackedByteArray()
+
+	func flat(n: int) -> Vector2:
+		return Vector2(at[n].x, at[n].y)
+
+
+## A knock on he is weighing: where the ball is and how it is going as he gets a hand to it (`ball`, `comes`) in `gone` s, which
+## way he is reaching for it, whether it is rolling along the grass, where he means it to go (`aim`) and how long he still
+## carries the line he is on (`stuck`); the first of theirs to the ball, and where he is and how he is going by the time he
+## has answered the knock, for he runs at the ball until then; then how it leaves his hand (`out`), whether it stays
+## on the grass (`slides`), where it comes down, or stops, and when, and how it usually comes up from there (`hop`).
+class Knock extends RefCounted:
+	var ball := Vector3.ZERO
+	var comes := Vector3.ZERO
+	var gone := 0.0
+	var reaching := Vector2.ZERO
+	var rolls := false
+	var aim := Vector2.ZERO
+	var stuck := 0.0
+	var first := -1
+	var first_at := Vector2.ZERO
+	var first_vel := Vector2.ZERO
+	var out := Vector3.ZERO
+	var slides := false
+	var at := Vector2.ZERO
+	var lands := 0.0
+	var hop := Vector3.ZERO
+
+	func from() -> Vector2:
+		return Vector2(ball.x, ball.y)
+
+	## Where it is in `t` s, on its way to `at` and, bouncing, on from there.
+	func along(t: float) -> Vector2:
+		if t > lands:
+			return at + Vector2(hop.x, hop.y) * (t - lands)
+		var share := (t - gone) / maxf(lands - gone, 0.000001)
+		return from().lerp(at, share * (2.0 - share) if slides else share)
+
+
 func _init(data: BrainData, me: int, slot: String, player: Dictionary, opposite: int) -> void:
 	_me = me
 	_side = 1 if me < BrainRules.SLOT_KEYS.size() else -1
@@ -679,6 +749,13 @@ func _init(data: BrainData, me: int, slot: String, player: Dictionary, opposite:
 	_throw_from = data.need("throw_release_m")
 	if is_nan(_throw_from) or is_nan(data.need("throw_top_ratio")):
 		problems.append("mind %d: no sourced throw_release_m or throw_top_ratio" % me)
+	_hand = BrainTap.new(data)
+	_ball_wide = data.need("ball_short_semi_m")
+	var attr = player.get("attr", {})
+	_knock_wild = maxf(data.need("knock_on_off_cm") - data.need("knock_on_off_per_rating_cm")
+			* (float((attr as Dictionary).get("handballing", _hb_rating)) - _hb_rating), 0.0) / 100.0
+	if is_nan(_ball_wide) or is_nan(_knock_wild):
+		problems.append("mind %d: no sourced ball_short_semi_m, knock_on_off_cm or knock_on_off_per_rating_cm" % me)
 	_shepherd = data.need("shepherd_ball_within_m")
 	_release = data.need_range("release_man_m")
 	_far_hand = data.need("handball_most_at_m")
@@ -716,6 +793,7 @@ func _init(data: BrainData, me: int, slot: String, player: Dictionary, opposite:
 ## happening he answers.
 func think(_i: int, view: BrainView, ground: BrainGround, dice) -> Dictionary:
 	var here := view.pos_of(_me)
+	_dice = dice
 	if not problems.is_empty():
 		return {"target": here, "job": "", "why": str(problems[0])}
 	var was := job
@@ -730,6 +808,8 @@ func think(_i: int, view: BrainView, ground: BrainGround, dice) -> Dictionary:
 	# When the ball last left a man's hands.
 	var out_at := -1.0
 	for h in view.news:
+		if str(h["kind"]) in FRESH:
+			_eye = -1.0
 		match str(h["kind"]):
 			"throwup":
 				_thrown = true
@@ -756,10 +836,17 @@ func think(_i: int, view: BrainView, ground: BrainGround, dice) -> Dictionary:
 			"handball", "spill":
 				out_at = float(h["t"])
 				_had_go.clear()
+			"knock_on":
+				# The man who knocked it on knows where it is going, when it goes where he meant it to.
+				if int(h["i"]) != _me or _knocked_to(view).distance_to(_knock_at) > _reach:
+					out_at = float(h["t"])
+				_had_go.clear()
 			"kick", "mark", "ball_up":
 				_had_go.clear()
 			"broken_tackle":
 				_had_go[int(h["i"])] = true
+	_stuck_t = float((_shared["off"] as Dictionary).get(_me, -INF))
+	_news_t = at
 	if _square():
 		_take_square(view)
 	else:
@@ -1890,16 +1977,20 @@ func _ways(here: Vector2, goal: Vector2) -> PackedVector2Array:
 ## with it in `wait` s: every man of theirs, or only those in `comes` (_worth_to_him).
 ## One who has had his go at him cannot tackle him again (_had_go), but he is still there to be on
 ## him: a kick strays by whoever is nearest (kick_strays).
-func _chasers(view: BrainView, wait: float, k := _me, comes: Variant = null) -> Array[Chaser]:
+func _chasers(view: BrainView, wait: float, k := _me, comes: Variant = null, knock: Knock = null) -> Array[Chaser]:
 	var theirs: Array[Chaser] = []
 	for j in view.roster.size():
 		if int(view.roster[j]["side"]) != int(view.roster[k]["side"]) and (comes == null or comes.has(j)):
 			var c := Chaser.new()
 			if comes != null:
 				c.waits = float(comes[j])
-			c.at = view.pos_of(j) + view.vel_of(j) * c.waits
-			c.s = view.vel_of(j).length()
-			c.head = view.vel_of(j) / c.s if c.s > 0.0 else Vector2.RIGHT
+			var his := view.vel_of(j)
+			c.at = view.pos_of(j) + his * c.waits
+			if knock != null and j == knock.first:
+				c.at = knock.first_at
+				his = knock.first_vel
+			c.s = his.length()
+			c.head = his / c.s if c.s > 0.0 else Vector2.RIGHT
 			c.top = float(_tops[j])
 			c.tau = float(_taus[j])
 			c.tackles = float(view.roster[j]["pressure"])
@@ -2501,9 +2592,26 @@ func _go_at(view: BrainView, him: int, out: Dictionary) -> void:
 ## man with it: he sees him getting there, so that man having it is nothing new to him.
 func _meet(view: BrainView, here: Vector2, out: Dictionary) -> void:
 	var first := _gets_to(view, _me)
+	var knock := _knocks_on(view, first)
+	if not knock.is_empty():
+		_meets_him = -1
+		_same_run = (knock["from"] as Vector2).distance_to(_meets_at) <= _reach
+		_meets_at = knock["from"]
+		_knock_at = knock["at"]
+		out["knock"] = knock
+		out["target"] = knock["from"]
+		out["near"] = _reach
+		out["pace"] = INF
+		out["why"] = knock["why"]
+		return
 	var soon := float(first["t"])
-	var pace := float(first["pace"])
 	var him := _beaten_by(view, soon)
+	if him < 0:
+		first = _kicked_up(view, first)
+		if float(first["t"]) > soon:
+			out["grabs_at"] = view.t + float(first["t"])
+			soon = float(first["t"])
+	var pace := float(first["pace"])
 	if him >= 0:
 		_same_run = him == _meets_him
 		_meets_him = him
@@ -2524,6 +2632,14 @@ func _meet(view: BrainView, here: Vector2, out: Dictionary) -> void:
 	out["going"] = (way / soon).limit_length(sqrt(pace * pace + 2.0 * _brake * maxf(way.length() - _reach, 0.0)))
 	out["near"] = 0.0
 	out["pace"] = 0.0
+
+
+## Where the loose ball comes down, or stops, going as it is.
+func _knocked_to(view: BrainView) -> Vector2:
+	if view.ball_mode != BrainBall.Mode.LOOSE:
+		return _comes_down(view)
+	var on := Vector2(view.ball_vel.x, view.ball_vel.y)
+	return Vector2(view.ball_pos.x, view.ball_pos.y) + on * on.length() / (2.0 * _decel)
 
 
 ## The man of theirs who is to have the loose ball before he can get a hand to it himself in `soon` s: the first
@@ -2571,48 +2687,380 @@ func _runs_onto(view: BrainView, here: Vector2) -> bool:
 	return false
 
 
-## The first place on the ball's way where man `i` can take it, how long from now, and the most he
-## can be going there to take it: {at, t, pace}. In the air it must have come down to as high as
-## he reaches; once it has come down he meets it where it lands, and rolling, along its roll or
-## where it stops; off a bounce or rolling, where he can take it clean (_clean_pace); and not
-## before the world lets him take it (_held_off). `t` is INF when that is no sooner than `before`.
-func _gets_to(view: BrainView, i: int, before := INF) -> Dictionary:
+## Where the ball goes from now (Path): through the air as it flies, then hop by hop as a ball usually comes off the
+## grass (BrainBall.usual_hop), for nobody can tell which way an oval ball will kick until it has; then along the
+## grass until it stops. Each bounce shows him the ball's real way again. Worked out once for all 36 (_shared).
+func _path(view: BrainView) -> Path:
+	var key := [view.ball_pos, view.ball_vel, view.ball_mode, view.ball_bounced]
+	if _shared.get("path_of") == key:
+		return _shared["path"]
+	var out := Path.new()
+	var p := view.ball_pos
+	var v := view.ball_vel
+	var rolling := view.ball_mode == BrainBall.Mode.LOOSE
+	var hopped := rolling or view.ball_bounced
+	for n in PATH_LOOKS:
+		out.at.append(p)
+		out.vel.append(v)
+		out.hops.append(1 if hopped else 0)
+		var left := LOOK_S
+		while left > 0.0 and not rolling:
+			var lands: Dictionary = _ball.landing(p, v)
+			var t := minf(float(lands.get("t", left)), left)
+			if t < left:
+				v = _ball.usual_hop(Vector3(v.x, v.y, v.z - _g * t), hopped)
+				p = lands["at"]
+				hopped = true
+				rolling = v.z <= 0.0
+			else:
+				p += v * t + Vector3(0.0, 0.0, -0.5 * _g * t * t)
+				v.z -= _g * t
+			left -= t
+		if rolling:
+			var pace := Vector2(v.x, v.y).length()
+			if pace <= 0.0:
+				break
+			var t := minf(left, pace / _decel)
+			p += v * (t - 0.5 * _decel * t * t / pace)
+			v *= 1.0 - _decel * t / pace if t < pace / _decel else 0.0
+	_shared["path_of"] = key
+	_shared["path"] = out
+	return out
+
+
+## The first place on the ball's way (_path) where man `i` can take it, how long from now, and the most he
+## can be going there to take it: {at, t, pace}. In the air it must have come down to as high as he reaches; once it
+## has met the grass, only where he can take it clean (_clean_pace), and where it stops at the last; and not
+## before the world lets him take it (_held_off), nor, when he has just knocked it on, before it is out of his reach or down.
+## With `touch`, the first place he can get a hand to it at all, however fast it goes by. `t` is INF when that is no
+## sooner than `before`.
+func _gets_to(view: BrainView, i: int, before := INF, touch := false) -> Dictionary:
 	var from := view.pos_of(i)
-	var flies := view.ball_mode != BrainBall.Mode.LOOSE
-	var ball := Vector2(view.ball_pos.x, view.ball_pos.y)
-	var goes := Vector2(view.ball_vel.x, view.ball_vel.y)
-	var over := float(_ball.landing(view.ball_pos, view.ball_vel).get("t", 0.0)) if flies else goes.length() / _decel
-	var wait := _held_off(view, i)
+	var path := _path(view)
 	var his := view.vel_of(i)
 	var s := his.length()
-	var closes := LOOK_S * (float(_tops[i]) + goes.length())
-	var t := wait
-	while t < over:
+	var closes := LOOK_S * (float(_tops[i]) + Vector2(view.ball_vel.x, view.ball_vel.y).length())
+	var last := path.at.size() - 1
+	var wait := _held_off(view, i)
+	var n := ceili(wait / LOOK_S - 1.0e-4)
+	if i == view.ball_off_hand:
+		while n < last and (path.hops[n] == 0 or view.ball_mode == BrainBall.Mode.LOOSE) and path.flat(n).distance_to(from + his * (LOOK_S * n)) <= _reach:
+			n += 1
+	while n < last:
+		var t := LOOK_S * n
 		if t >= before:
 			return {"at": from, "t": INF, "pace": 0.0}
-		var at := ball + (goes * t if flies else goes.normalized() * (goes.length() * t - 0.5 * _decel * t * t))
-		var short := at.distance_to(from) - _reach - _covers_of(i, s, t)
+		var off := path.flat(n) - from
+		var short := off.length() - _reach - _covers_of(i, s, t)
 		if short > 0.0:
 			# Not even running straight at it, nor until the two of them can have closed what is left.
-			for n in maxi(int(short / closes), 1):
-				t += LOOK_S
+			n += maxi(int(short / closes), 1)
 			continue
-		var high := view.ball_pos.z + view.ball_vel.z * t - 0.5 * _g * t * t if flies else 0.0
-		if high <= float(_highs[i]):
+		if path.at[n].z <= float(_highs[i]):
 			var pace := INF
-			if not flies or view.ball_bounced:
+			if path.hops[n] == 1 and not touch:
 				# He gets there somewhere between this look and the next: a pace that is clean at both. (A rolling ball
 				# slows quicker than he can: a shade too quick as he reaches it, he would run on past it.)
-				for look: float in [t, t + LOOK_S]:
-					pace = minf(pace, _clean_pace(at - from, goes, view.ball_vel.z - _g * look) if flies
-							else _clean_pace(at - from, goes.normalized() * maxf(goes.length() - _decel * look, 0.0), 0.0))
-			if pace >= 0.0 and _can_reach(i, his, at - from, _reach, t, pace):
-				return {"at": at, "t": t, "pace": pace}
-		t += LOOK_S
-	if maxf(over, wait) >= before:
+				for look in [n, n + 1]:
+					var goes := path.vel[look]
+					pace = minf(pace, _clean_pace(off, Vector2(goes.x, goes.y), goes.z))
+			if pace >= 0.0 and _can_reach(i, his, off, _reach, t, pace):
+				return {"at": path.flat(n), "t": t, "pace": pace}
+		n += 1
+	var over := maxf(LOOK_S * last, wait)
+	if over >= before:
 		return {"at": from, "t": INF, "pace": 0.0}
-	var ends := ball + (goes * over if flies else goes * 0.5 * over)
-	return {"at": ends, "t": maxf(maxf(over, wait), _secs_turn(i, his, ends - from, _reach, _clean)), "pace": _clean}
+	return {"at": path.flat(last), "t": maxf(over, _secs_turn(i, his, path.flat(last) - from, _reach, _clean)), "pace": _clean}
+
+
+## When he takes a ball he could first get his hands to at `first`: "it is difficult to pickup a moving football so
+## players will time their grab when the ball has kicked up into an easier grabbing position"
+## (DIR-2026-12-25-LOOSE). When it is coming up off the grass, or about to, he takes it at the top of that hop, higher
+## and hanging there for him, so long as waiting that long costs his side no chance of having it first (LEAST_CHANCE).
+func _kicked_up(view: BrainView, first: Dictionary) -> Dictionary:
+	var path := _path(view)
+	var last := path.at.size() - 1
+	var from := roundi(float(first["t"]) / LOOK_S)
+	if from >= last or path.hops[from] == 0:
+		return first
+	var top := from
+	while top < last - 1 and not (path.vel[top].z > 0.0 and path.vel[top + 1].z <= 0.0):
+		if path.vel[top].z == 0.0:
+			return first   # it only rolls from here
+		top += 1
+	if top >= last - 1 or path.at[top].z <= path.at[from].z:
+		return first
+	var off := path.flat(top) - view.pos_of(_me)
+	var pace := INF
+	for look in [top, top + 1]:
+		var goes := path.vel[look]
+		pace = minf(pace, _clean_pace(off, Vector2(goes.x, goes.y), goes.z))
+	var t := LOOK_S * top
+	if pace < 0.0 or not _can_reach(_me, view.vel_of(_me), off, _reach, t, pace):
+		return first
+	var opp := _gets_there_first(view, -_side)
+	var theirs := INF if opp < 0 else float(_gets_to(view, opp)["t"])
+	if _beats(float(first["t"]), theirs) - _beats(t, theirs) >= LEAST_CHANCE:
+		return first
+	return {"at": path.flat(top), "t": t, "pace": pace}
+
+
+## Whether he knocks the loose ball on when he gets to it, instead of taking it: {} to take it, else {to, at, from, why}, whom
+## for (himself for the space he runs on into) and where, and where he gets a hand to it. "knowing that if they posess it
+## then they're likely to be tackled immediately, if they slap the ball forward they give themselves a chance to either
+## get some distance from their man and collect the ball safely, or tap it forward to a teammate who can take it and go"
+## (DIR-2026-12-25-LOOSE). He weighs it as he weighs everything, once he is a reaction from it:
+## - taking it at `first`: the chance he has it before any of theirs, times what it is worth in his hands there with them
+##   as close as they are (_worth_got);
+## - knocking it on, from the first moment he can get a hand to it, however hot it is: to each team-mate, onto his run, or
+##   for himself, each way he can go every 30 degrees out to square across his run and as far as a handball goes; only
+##   where his hand can send it from there (BrainTap.knock). Everyone but him has to answer it. What it is worth is the
+##   chance the man it is for has it before any of theirs (_first_there), over how far off the middle he hits it, times
+##   what it is worth in that man's hands there, less what it is worth to them if not.
+## With a man of theirs on him his one look, by his Vision, can miss the team-mates in the clear (body.json miss_open).
+func _knocks_on(view: BrainView, first: Dictionary) -> Dictionary:
+	var touch := _gets_to(view, _me, INF, true)
+	var gone := float(touch["t"])
+	if gone > _react or _ground == null:
+		return {}
+	var opp := _gets_there_first(view, -_side)
+	if opp < 0:
+		return {}
+	var now := {}
+	var comes := {}
+	for j in view.roster.size():
+		if int(view.roster[j]["side"]) != _side:
+			now[j] = 0.0
+			comes[j] = gone + _react
+	var them := float(_gets_to(view, opp)["t"])
+	if _beats(float(first["t"]), them) > 1.0 - LEAST_CHANCE \
+			and _caught(view, _me, first["at"], float(first["t"]), _chasers(view, float(first["t"]) + _react, _me, now)).x > 1.0 - LEAST_CHANCE:
+		return {}   # nobody to beat him to it, nor to tackle him once he has it
+	var path := _path(view)
+	var look := mini(roundi(gone / LOOK_S), path.at.size() - 1)
+	var k := Knock.new()
+	k.ball = path.at[look]
+	k.comes = path.vel[look]
+	k.gone = gone
+	k.rolls = path.hops[look] == 1 and k.ball.z <= 0.0
+	k.reaching = k.from() - view.pos_of(_me)
+	k.stuck = _stuck_t - view.t
+	if _news_t >= 0.0 and (touch["at"] as Vector2).distance_to(_meets_at) > _reach:
+		k.stuck = maxf(k.stuck, _news_t + _react - view.t)
+	k.first = opp
+	k.first_vel = (k.from() - view.pos_of(opp)) / maxf(them, gone + _react)
+	k.first_at = view.pos_of(opp) + k.first_vel * (gone + _react)
+	var near := _nearest_of(view, view.pos_of(_me), _theirs_within(view, view.pos_of(_me), _crowd))
+	var missed := false
+	if near >= 0:
+		if _eye < 0.0:
+			_eye = _dice.randf() if _dice != null else 1.0
+			_eye_pressure = _pressure_of(view, near)
+		missed = _eye < miss_chance(_vision_now(view), _eye_pressure)
+	# The best place to knock it to for each team-mate and for himself, going by where it is meant to go.
+	var tries := {}
+	for i in view.roster.size():
+		if i == _me or int(view.roster[i]["side"]) != _side or (not _had and _rucks.has(i)) \
+				or (missed and _theirs_within(view, view.pos_of(i), _clear).is_empty()):
+			continue
+		var at := view.pos_of(i) + view.vel_of(i) * gone
+		for n in KICK_PASSES:
+			at = view.pos_of(i) + view.vel_of(i) * (gone + _ball.knock_secs(k.ball, at, k.rolls))
+		_tries(view, tries, i, at, k)
+	var on := view.vel_of(_me).normalized() if view.vel_of(_me) != Vector2.ZERO else k.reaching.normalized()
+	for way in range(-3, 4):
+		for cut in range(1, KNOCK_CUTS + 1):
+			_tries(view, tries, _me, k.from() + on.rotated(deg_to_rad(KNOCK_WAYS_DEG * way)) * _far_hand * cut / KNOCK_CUTS, k)
+	if tries.is_empty():
+		return {}
+	var takes := _beats(float(first["t"]), them)
+	var hold := _worth_got(view, _me, first["at"], float(first["t"]), now)
+	var sure := _beats(gone, them)
+	var lost := (1.0 - sure) * _theirs("loose", k.from())
+	var best := {}
+	# What it has to be worth, once he has a hand to it, to beat taking it.
+	var most := (takes * hold - (1.0 - takes) * _theirs("loose", first["at"]) + lost) / maxf(sure, LEAST_CHANCE)
+	for i in tries:
+		var at: Vector2 = tries[i]["at"]
+		var how: Dictionary = tries[i]["how"]
+		k.aim = at
+		# Off the ball's middle by his own spread: five places his hand can meet it stand for all of them, the middle, either
+		# side, over and under it (Gauss's rule).
+		var p := 0.0
+		var gone_to_them := 0.0
+		var due := INF
+		for spot in KNOCK_SPOTS:
+			_sent(k, how, spot * _knock_wild / _ball_wide)
+			var share := (2.0 if spot == Vector2.ZERO else 1.0) / 6.0
+			var his := _first_there(view, i, k)
+			p += share * his
+			gone_to_them += share * (1.0 - his) * _theirs("loose", k.at)
+			if spot == Vector2.ZERO:
+				due = _there_in(view, i, k)
+		if p < LEAST_CHANCE:
+			continue
+		var least := (most + gone_to_them) / p
+		var got := _worth_got(view, i, at, due, comes, k, least)
+		var worth := p * got - gone_to_them
+		if got > least and worth > most:
+			most = worth
+			best = {"to": i, "at": at, "from": touch["at"], "why": "the ball is loose: knocking it on for himself, clear of his man, is worth most" if i == _me
+					else "the ball is loose: knocking it on to a team-mate is worth most"}
+	return best
+
+
+## Put knocking it on for man `i` to `at` into `tries` (man -> {at, how, worth}) when it is on the ground, out of the reach
+## of the man who hits it, no harder than a handball, a push his hand can give it, and better for him than what is there,
+## by the chance he is there first and what the ball is worth at that place alone.
+func _tries(view: BrainView, tries: Dictionary, i: int, at: Vector2, k: Knock) -> void:
+	if at.distance_to(k.from()) <= _reach or not _ground.on_ground(at):
+		return
+	var out := _ball.knock_vel(k.ball, at, k.rolls)
+	if out.length() > _most:
+		return
+	var how := _hand.knock(k.comes, out, k.reaching)
+	if how.is_empty():
+		return
+	k.aim = at
+	_sent(k, how, Vector2.ZERO)
+	var p := _first_there(view, i, k)
+	var worth := p * _ours("loose", at) - (1.0 - p) * _theirs("loose", at)
+	if not tries.has(i) or worth > float(tries[i]["worth"]):
+		tries[i] = {"at": at, "how": how, "worth": worth}
+
+
+## Where the ball goes when his hand meets it `off` its middle (a share of its half-width) with the push `how`, into `k`.
+func _sent(k: Knock, how: Dictionary, off: Vector2) -> void:
+	k.out = _hand.hit(k.comes, _hand.off_middle(how["n"], off), how["n"] * float(how["palm"]))["vel"]
+	k.slides = k.rolls and k.out.z <= 0.0
+	k.hop = Vector3.ZERO
+	var on := Vector2(k.out.x, k.out.y)
+	if k.slides:
+		k.lands = k.gone + on.length() / _decel
+		k.at = k.from() + on * 0.5 * (k.lands - k.gone)
+		return
+	k.lands = k.gone + _hand.lands_in(k.ball, k.out)
+	k.at = k.from() + on * (k.lands - k.gone)
+	k.hop = _ball.usual_hop(Vector3(on.x, on.y, k.out.z - _g * (k.lands - k.gone)), false)
+
+
+## The chance man `i` of his side has the ball knocked on (`k`) before any of theirs.
+func _first_there(view: BrainView, i: int, k: Knock) -> float:
+	if not _ground.on_ground(k.at):
+		return 0.0
+	var them := INF
+	for j in view.roster.size():
+		if int(view.roster[j]["side"]) == _side or (not _had and _rucks.has(j)):
+			continue
+		them = minf(them, _there_in(view, j, k, them))
+	return _beats(_there_in(view, i, k), them)
+
+
+## When the ball he knocks on (`k`), running at `his`, is out of his own reach, so that he can go after it
+## (BrainWorld._take): as it lands at the latest.
+func _off_him(k: Knock, his: Vector2) -> float:
+	var off := k.reaching.limit_length(_reach)
+	var goes := Vector2(k.out.x, k.out.y) - his
+	var a := goes.length_squared()
+	if a <= 0.0:
+		return k.lands
+	var b := off.dot(goes)
+	return minf(k.gone + (-b + sqrt(maxf(b * b - a * (off.length_squared() - _reach * _reach), 0.0))) / a, k.lands)
+
+
+## When man `i` has his hands to the ball knocked on (`k`), or INF when that is no sooner than `before`: out of the air as it
+## comes down to him or as it lands, or as it dies along the grass, when the way he is going has him there, or when he has
+## answered it (reaction_s) and run there by then. The man who knocks it on has nothing to answer when it goes where he
+## meant it to, once he is free of the line he is on. When it comes down with
+## nobody there it bounces: he has it at the top of the hop it usually takes, or as that comes down, or goes on after it.
+func _there_in(view: BrainView, i: int, k: Knock, before := INF) -> float:
+	var here := view.pos_of(i)
+	var his := view.vel_of(i)
+	var top := float(_tops[i])
+	var hears := k.gone + _react
+	var starts := here + his * hears
+	if i == _me:
+		if k.at.distance_to(k.aim) <= _reach:
+			hears = maxf(k.gone, k.stuck)
+		starts = k.from() - k.reaching.limit_length(_reach) + his * (hears - k.gone)
+	elif i == k.first:
+		starts = k.first_at
+		his = k.first_vel
+		here = starts - his * hears
+	var from := k.gone
+	if not k.slides:
+		var up := k.out.z * k.out.z + 2.0 * _g * (k.ball.z - float(_highs[i]))
+		from += maxf((k.out.z + sqrt(up)) / _g, 0.0) if up > 0.0 else 0.0
+	from = clampf(maxf(from, maxf(_off_him(k, his), hears) if i == _me else hears), k.gone, k.lands)
+	var hop := k.hop.z / _g if not k.slides else 0.0
+	for q in KNOCK_LOOKS + (3 if hop > 0.0 else 1):
+		if q == 0 and i == _me:
+			continue   # it is only just out of his reach
+		var t := lerpf(from, k.lands, float(q) / KNOCK_LOOKS) if q <= KNOCK_LOOKS else k.lands + hop * (q - KNOCK_LOOKS)
+		if t >= before:
+			return INF
+		var at := k.along(t)
+		if i != _me and (here + his * t).distance_to(at) <= _reach:
+			return t
+		var off := at - starts
+		if off.length() - _reach <= top * (t - hears) and hears + _secs_turn(i, his, off, _reach) <= t:
+			return t
+	var over := k.lands + 2.0 * hop
+	var last := k.along(over)
+	if maxf(over, hears + (last.distance_to(starts) - _reach) / top) >= before:
+		return INF
+	return maxf(over, hears + _secs_turn(i, his, last - starts, _reach))
+
+
+## What the ball is worth to his side in the hands of his side's man `k`, who takes it at `at` in `due` s with the men `comes`
+## of theirs after him (man -> how long before he starts): the better of what he can do with it the moment he can do
+## anything (reaction_s), a handball in the clear or the ball in his hands (_held_worth), if he has not been tackled by
+## then, or caught, the handball he may still get away; and running on with it (_run_on), as the man with the ball weighs it.
+## `least` when it is worth no more than that.
+func _worth_got(view: BrainView, k: int, at: Vector2, due: float, comes: Dictionary, knock: Knock = null, least := -INF) -> float:
+	var strong := float(view.roster[k]["strength"])
+	var wait := due + _react
+	var from := at + view.vel_of(k) * _react
+	var theirs := _chasers(view, wait, k, comes, knock)
+	var caught := _caught(view, k, at, due, theirs)
+	var still := caught.x
+	var away := caught.y
+	var now := _held_worth(view, k, "loose", at, 0.0)
+	var close := 0.0
+	var nearest := INF
+	for i in view.roster.size():
+		if i == k or int(view.roster[i]["side"]) != _side or view.pos_of(i).distance_to(at) > _far_hand:
+			continue
+		var clear := _theirs_within(view, view.pos_of(i), _clear).is_empty()
+		var worth := _ours("directed" if clear else "hard", view.pos_of(i))
+		if clear:
+			now = maxf(now, worth)
+		if view.pos_of(i).distance_to(at) < nearest:
+			nearest = view.pos_of(i).distance_to(at)
+			close = worth
+	var best := maxf(still * now + (away - still) * maxf(close, 0.0), least)
+	var hardest := theirs.duplicate()
+	hardest.sort_custom(func(a: Chaser, b: Chaser) -> bool: return a.presses > b.presses)
+	for way in _ways(from, _attack):
+		best = maxf(best, _run_on(view, _ground, from, way, strong, wait, theirs, hardest, best, -1, k))
+	return best
+
+
+## The chance man `k`, who takes the ball at `at` in `due` s, has not been caught by `theirs` by the time he can do anything
+## with it (reaction_s), and the chance he has not or, caught, still gets a handball away (BrainWorld._tackle).
+func _caught(view: BrainView, k: int, at: Vector2, due: float, theirs: Array[Chaser]) -> Vector2:
+	var strong := float(view.roster[k]["strength"])
+	var hands := float(view.roster[k].get("handballing", _hb_rating))
+	var from := at + view.vel_of(k) * _react
+	var out := Vector2.ONE
+	for c in theirs:
+		# Not him, if flat out in a straight line he would still be late.
+		if (c.at.distance_to(from) - _tackle_m) / c.top > due + _react - c.waits + 4.0 * _race_sd:
+			continue
+		var t := BrainMovement.turn_plan(c.s, c.head, from - c.at, _tackle_m, c.top, c.tau, _bend, _brake)[0]
+		var held := _beats(t, due + _react - c.waits) * c.tackles / (c.tackles + strong)
+		out *= Vector2(1.0 - held, 1.0 - held * c.tackles / (hands + c.tackles))
+	return out
 
 
 ## The most a man coming `way` at a ball on the grass or off a bounce, going `roll` along the

@@ -14,6 +14,7 @@ one() {
     calltrace) XDG_DATA_HOME="$d" timeout 3000 "$G" --headless --path . --script tests/_scratch_calltrace.gd -- "${CLUBS%%-*}" "$(c=${CLUBS#*-}; echo "${c%%-*}")" "$(g=${CLUBS##*-}; echo "${g//_/ }")" "$s" "$PER" > "$R/$j.txt" 2>&1 ;;
     optrace) XDG_DATA_HOME="$d" timeout 3000 "$G" --headless --path . --script tests/_scratch_optrace.gd -- "${CLUBS%%-*}" "$(c=${CLUBS#*-}; echo "${c%%-*}")" "$(g=${CLUBS##*-}; echo "${g//_/ }")" "$s" "$PER" > "$R/$j.txt" 2>&1 ;;
     onrun) XDG_DATA_HOME="$d" timeout 3000 "$G" --headless --path . --script tests/_scratch_onrun.gd -- "${CLUBS%%-*}" "$(c=${CLUBS#*-}; echo "${c%%-*}")" "$(g=${CLUBS##*-}; echo "${g//_/ }")" "$s" "$PER" > "$R/$j.txt" 2>&1 ;;
+    lbj) XDG_DATA_HOME="$d" timeout 3000 "$G" --headless --path . --script tests/_scratch_lbj.gd -- "${CLUBS%%-*}" "$(c=${CLUBS#*-}; echo "${c%%-*}")" "$(g=${CLUBS##*-}; echo "${g//_/ }")" "$s" "$PER" > "$R/$j.txt" 2>&1 ;;
     loose) XDG_DATA_HOME="$d" timeout 3000 "$G" --headless --path . --script tests/_scratch_loose.gd -- "${CLUBS%%-*}" "$(c=${CLUBS#*-}; echo "${c%%-*}")" "$(g=${CLUBS##*-}; echo "${g//_/ }")" "$s" "$PER" > "$R/$j.txt" 2>&1 ;;
     script) XDG_DATA_HOME="$d" SEED0=$s SEEDS=$PER timeout 3000 "$G" --headless --path . --script tests/_scratch_$NAME.gd -- $(echo "$ARGS" | tr ',' ' ') > "$R/$j.txt" 2>&1 ;;
     one) XDG_DATA_HOME="$d" BEND=6.0 timeout 3000 "$G" --headless --path . --script tests/_scratch_one.gd > "$R/$j.txt" 2>&1 ;;
@@ -27,7 +28,7 @@ one() {
 export -f one; export G R S0 PER MODE PULLS EDGES CLUBS; export TAG="${TAG:-}"
 # OLD=BP_x,BB_y: the checks run on older copies of those files. NOGOT=1: without got_it().
 for o in $(echo "${OLD:-}" | tr ',' ' '); do
-  case "$o" in BP_*) f=BrainPlayer ;; BB_*) f=BrainBall ;; BW_*) f=BrainWorld ;; BM_*) f=BrainMovement ;; BT_*) f=BrainTap ;; esac
+  case "$o" in BP_*) f=BrainPlayer ;; BB_*) f=BrainBall ;; BW_*) f=BrainWorld ;; BM_*) f=BrainMovement ;; BT_*) f=BrainTap ;; BV_*) f=BrainView ;; esac
   cp "tools/audit/old/$o.txt" "scripts/sim/brain/$f.gd" && echo "OLD $o in $f"
 done
 if [ "${NOGOT:-}" = 1 ]; then sed -i 's/^\(\t*\)\(.*\)\.got_it()$/\1pass/' scripts/sim/brain/BrainWorld.gd; echo "got_it left in: $(grep -c 'got_it()' scripts/sim/brain/BrainWorld.gd)"; fi

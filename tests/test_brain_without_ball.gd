@@ -1436,7 +1436,7 @@ func _test_the_man_the_tap_is_meant_for_takes_it_on_the_run() -> void:
 	_check(moving.filter(func(v): return v < 1.0).size() * 10 <= hits, "he is on the move at the hit: %s" % str(moving.slice(0, 8)))
 	_check(_median(takes) > 4.0 and after.filter(func(v): return v < -0.5).size() * 10 <= his, "he takes it at a run and runs on: %.1f m/s, then %s" % [_median(takes), str(after.slice(0, 8))])
 	_check(hardest <= float(d.need("handball_most_mps")) + STEP_EPS, "no ruck means to hit it harder than a handball: %.2f m/s" % hardest)
-	_check(lands[-1] < 10.0, "none comes down 10 m or more from the hit: %.1f" % lands[-1])
+	_check(lands[-1] < 10.0, "hit with a sure hand none comes down 10 m or more from the hit: %.1f" % lands[-1])
 	var own_hits := 0
 	var own_his := 0
 	for s in TAP_SEEDS / 2:
@@ -2031,23 +2031,6 @@ func _test_a_tagger_is_with_his_man_as_he_takes_it() -> void:
 			_check(w._minds[me]._gets_there_first(w.view(me), side) == me and job == ("tag" if sooner else "contest"),
 					"%s's tagger, the first of his side to it, %s: %s (%s)" % ["home" if side == 1 else "away",
 					"another of theirs to have it before him" if sooner else "nobody of theirs near", job, w._minds[me].why])
-
-
-## A world after the hit (or with `hit` false, with the throw up) with the men in `there` ([man, place])
-## standing where it says and the rest far off, null with a failed check when it can't be built.
-func _after_the_hit(there: Array, hit := true):
-	var w = _whole(_world(_players(), WORLD_SEED), "a scene")
-	if w == null:
-		return null
-	var all: Array = there.duplicate()
-	for i in 36:
-		if not there.any(func(t): return int(t[0]) == i):
-			all.append([i, Vector2(-45.0 if i < 18 else 45.0, 24.0 - 2.5 * float(i % 18))])
-	_stand(w, all)
-	w.happen("throwup")
-	if hit:
-		w.happen("hitout", w.HOME_RUCK)
-	return w
 
 
 ## A ruck waiting to help at the tapped ball goes by the man everybody has first to it, and nobody counts on a ruck

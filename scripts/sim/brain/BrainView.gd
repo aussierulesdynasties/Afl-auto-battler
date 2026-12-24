@@ -27,12 +27,14 @@ var ball_holder := -1
 ## clean (BrainBall.can_take).
 var ball_bounced := false
 ## A ball just out of a man's hands (BrainWorld._take), as every man sees it go: when it left
-## them (-1 for none since the last gather), the man a handball is meant for (-1 for a spill),
+## them (-1 for none since the last gather), the man a handball or a knock on is meant for (-1 for a spill),
 ## whether it has gone astray to the man on him, and the tackler whose man got it away.
 var ball_out_t := -1.0
 var ball_meant_for := -1
 var ball_astray := false
 var ball_let_go_by := -1
+## The man who knocked it on and has it still within his reach, -1 for none: he cannot take it until it is out of it.
+var ball_off_hand := -1
 ## How far the man with the ball has run since he got it or it last touched the grass, in m, and,
 ## while he has it out of his hands in a running bounce, when it will be back in them (-1 while
 ## it is in them): everybody sees both.

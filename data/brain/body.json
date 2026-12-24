@@ -825,6 +825,31 @@
 			"DIR-2026-12-22-THINK"
 		]
 	},
+	"knock_on": {
+		"text": "A man at a loose ball can knock it on with his hand instead of taking it: to a team-mate, onto his run, or into space for himself. He does it when that is worth more to his side than taking it with their men as close as they are, and he can do it to a ball too quick to hold. One off the grass goes up and over with the least push that gets it there; one rolling along it is pushed on to die there. No harder than the hardest handball. Whether he sees the team-mate goes by his Vision (miss_open); how straight it goes, by his Handballing (knock_on_off_cm).",
+		"src": [
+			"DIR-2026-12-25-LOOSE",
+			"DIR-2026-12-25-KNOCKON"
+		],
+		"note": "In his clip (Chandler to Neal-Bullen) the ball hangs 1.35 s, timed off the film; the least push over the 8 m or so it went takes 1.28 s."
+	},
+	"knock_on_off_cm": {
+		"value": 3.2,
+		"unit": "cm (one spread, across the ball and up or down it)",
+		"text": "How far off the ball's middle the hand of a man of handball_good_rating meets it as he knocks it on: as far as an average No. 1 ruck's palm (tap_off_cm). Off the middle it goes off to that side and softer.",
+		"src": [
+			"DIR-2026-12-25-KNOCKON"
+		]
+	},
+	"knock_on_off_per_rating_cm": {
+		"value": 0.03,
+		"unit": "cm less for each Handballing point",
+		"text": "Each Handballing point above handball_good_rating meets the ball 0.03 cm nearer its middle, each point below 0.03 cm further off, as a Ruck point does for a tap (tap_off_per_rating_cm): Marcus Bontempelli (60) 2.8 cm, Kade Chandler (44) 3.3 cm.",
+		"src": [
+			"DIR-2026-12-25-KNOCKON"
+		],
+		"note": "The size of a point is the builder's, taken from the ruck's tap: he was told Bontempelli's would go straighter than Chandler's, not by how much."
+	},
 	"handball_aimed_mps": {
 		"range": [
 			7.1,

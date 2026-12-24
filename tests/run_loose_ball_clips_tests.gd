@@ -1,0 +1,245 @@
+extends SceneTree
+## godot --headless --path . --script tests/run_loose_ball_clips_tests.gd
+## The loose-ball moments read off footage (assets/oval3d/loose_ball_clips.json, Oval3D.LOOSE_BALL_GLB): every man's clip
+## is on every player as it is in the file, every key of it (Godot's import thins clips out unless the file's .import says
+## not to), men in one moment are on one clock, and the ball is where the hands are: in them from the second the entry
+## gives, or on the fingers that tap it. Nothing in a match plays them yet.
+## Seeded by design: the teams are made on a fixed seed and nothing random runs after that.
+
+const ENTRIES := "res://assets/oval3d/loose_ball_clips.json"
+const MAN := 4
+const OFF := 0.001                      # m: the furthest a joint may be from where the file itself has it
+const PALM := 0.2                       # m: the furthest the middle of a held ball is from the wrist that holds it
+const HANDS_APART := 0.03               # m: the most the two hands may disagree on where the ball is
+const BALL_STEP := 0.35                 # m a key: the most a ball in a running man's hands goes
+const FINGERS := 0.17                   # m: from the middle of a ball to the last joint of a finger that taps it
+## Heights and weights the hold is tried at (cm, kg): the body as it is, a small forward, a ruckman.
+const SIZES := [[], [171, 67], [201, 103]]
+
+var _checks := 0
+var _failures: Array[String] = []
+var _oval
+var _d
+var _build
+var _entries := {}
+
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+
+func _run() -> void:
+	await process_frame
+	var gdb = root.get_node("GameDB")
+	var squad = load("res://scripts/sim/Squad.gd")
+	var res: Dictionary = load("res://scripts/sim/MatchSim.gd").new(squad.new("GCS", gdb.club_list("GCS"), true, "GCS"),
+			squad.new("NTH", gdb.club_list("NTH"), false, "NTH"), 31).result()
+	_d = load("res://scripts/ui/match/MatchDirector.gd").new()
+	_d.setup(res, res["events"])
+	_oval = load("res://scripts/ui/match/Oval3D.gd").new()
+	root.add_child(_oval)
+	_oval.build(_d, "GCS", "NTH")
+	_oval.set_process(false)
+	_build = load("res://scripts/ui/match/Oval3DBuild.gd")
+	_entries = (load(ENTRIES) as JSON).data
+	_t("_test_the_entries_and_the_files")
+	for name: String in _entries:
+		_t("_test_as_filmed", [name])
+		_t("_test_the_ball_is_where_the_hands_are", [name])
+	print(Ran.line("Loose-ball clips", self))
+	quit(0 if _failures.is_empty() else 1)
+
+
+## False, said out loud and counted as the check it stands for, where the private file is not on this machine.
+func _has(name: String) -> bool:
+	if (_oval.players[0]["anim"] as AnimationPlayer).has_animation((_entries[name]["men"] as Dictionary).keys()[0]):
+		return true
+	print("SKIP: the private clips of %s are not on this machine (docs/EPIC_ASSETS.md)" % name)
+	_checks += 1
+	return false
+
+
+## Every clip that is loaded has its entry, and each entry says what whoever plays it needs, in the order it happens.
+func _test_the_entries_and_the_files() -> void:
+	var clips := []
+	for file in _oval.LOOSE_BALL_GLB:
+		clips.append_array(_oval.LOOSE_BALL_GLB[file])
+	var named := []
+	for name: String in _entries:
+		var e: Dictionary = _entries[name]
+		named.append_array((e["men"] as Dictionary).keys())
+		var at := 0.0
+		for moment in e["moments"]:
+			_check(float(e["moments"][moment]) > at, "%s: %s comes after what is before it" % [name, moment])
+			at = float(e["moments"][moment])
+		_check(at < float(e["length_s"]), "%s: all of it is over before the clip is" % name)
+		var b: Dictionary = e["ball"]
+		var keys := roundi(float(e["length_s"]) * float(b["hz"])) + 1
+		_check((b["path"] as Array).size() == keys, "%s: the ball has a place at every key (%d)" % [name, keys])
+		_check(b.has("hands") != e.has("touch"), "%s: the ball is held or tapped" % name)
+		if b.has("hands"):
+			for h in ["hand_l", "hand_r"]:
+				_check((b[h] as Array).size() == keys - roundi(float(b["from_s"]) * float(b["hz"])), "%s: and a row a key against his %s" % [name, h])
+	clips.sort()
+	named.sort()
+	_check(clips == named and not clips.is_empty(), "every loaded clip has its entry (%s, %s)" % [clips, named])
+
+
+## The clip on a player is the file's own, joint for joint and key for key: nothing between them has thinned it or bent it.
+func _test_as_filmed(name: String) -> void:
+	if not _has(name):
+		return
+	var file := ""
+	var men: Array = (_entries[name]["men"] as Dictionary).keys()
+	for f in _oval.LOOSE_BALL_GLB:
+		if (_oval.LOOSE_BALL_GLB[f] as Array).has(men[0]):
+			file = f
+	var doc := GLTFDocument.new()
+	var state := GLTFState.new()
+	_check(doc.append_from_file(ProjectSettings.globalize_path(file), state) == OK, "%s opens" % file)
+	# Every track kept, the still ones too: without its own, a finger holds the bend the clip before left it in.
+	var raw := doc.generate_scene(state, 30.0, false, false)
+	root.add_child(raw)
+	var ap: AnimationPlayer = raw.find_children("*", "AnimationPlayer", true, false)[0]
+	var sk: Skeleton3D = raw.find_children("*", "Skeleton3D", true, false)[0]
+	var p: Dictionary = _oval.players[MAN]
+	_build.apply(p, _oval.player_glb, {}, "")
+	(p["node"] as Node3D).transform = Transform3D.IDENTITY
+	var on: AnimationPlayer = p["anim"]
+	var skel: Skeleton3D = p["skel"]
+	for clip: String in men:
+		var without := 0
+		for q: Dictionary in _oval.players:
+			without += int(not (q["anim"] as AnimationPlayer).has_animation(clip))
+		_check(_oval.players.size() >= 36 and without == 0, "%s is on all %d players (%d without)" % [clip, _oval.players.size(), without])
+		var a := on.get_animation(clip)
+		_check(absf(a.length - float(_entries[name]["length_s"])) < 0.002 and a.loop_mode == Animation.LOOP_NONE, "%s is as long as its entry says and plays once" % clip)
+		var worst := 0.0
+		var where := ""
+		var keys := roundi(a.length * 30.0) + 1
+		ap.play(clip)
+		on.play(clip)
+		# Half way between keys too: a key the import drops shows there first.
+		for k in range(2 * keys - 1):
+			ap.seek(k / 60.0, true)
+			on.seek(k / 60.0, true)
+			for b in sk.get_bone_count():
+				var i := skel.find_bone(sk.get_bone_name(b))
+				var off := (sk.get_bone_global_pose(b).basis.get_rotation_quaternion()).angle_to(skel.get_bone_global_pose(i).basis.get_rotation_quaternion())
+				off = maxf(off * 0.1, sk.get_bone_global_pose(b).origin.distance_to(skel.get_bone_global_pose(i).origin))
+				if off > worst:
+					worst = off
+					where = "%s at %.3f s" % [sk.get_bone_name(b), k / 60.0]
+		print("%s: within %.2f mm of the file over %d keys (%s)" % [clip, worst * 1000.0, keys, where])
+		_check(keys > 20 and worst < OFF, "%s is the file's, every key of it (%.1f mm, %s)" % [clip, worst * 1000.0, where])
+		on.play("idle")
+	raw.queue_free()
+
+
+func _test_the_ball_is_where_the_hands_are(name: String) -> void:
+	if not _has(name):
+		return
+	if _entries[name]["ball"].has("hands"):
+		for s: Array in SIZES:
+			_held(name, s)
+	else:
+		_tapped(name)
+
+
+## Held: in the hands that hold it at three heights, one ball in both, and on the filmed path at the body's own height.
+func _held(name: String, s: Array) -> void:
+	var b: Dictionary = _entries[name]["ball"]
+	var p: Dictionary = _oval.players[MAN]
+	_build.apply(p, _oval.player_glb, {} if s.is_empty() else {"height_cm": s[0], "weight_kg": s[1]}, "")
+	(p["node"] as Node3D).transform = Transform3D.IDENTITY
+	var ap: AnimationPlayer = p["anim"]
+	var skel: Skeleton3D = p["skel"]
+	ap.play((_entries[name]["men"] as Dictionary).keys()[0])
+	var far := 0.0
+	var apart := 0.0
+	var step := 0.0
+	var off := 0.0
+	var both := 0
+	var last := Vector3.INF
+	var rows: Array = b["hands"]
+	var n := (b["hand_l"] as Array).size()
+	var first := (b["path"] as Array).size() - n
+	for k in range(n):
+		var t := (first + k) / float(b["hz"])
+		ap.seek(t, true)
+		var i := 0
+		while i < rows.size() - 2 and float(rows[i + 1][0]) <= t:
+			i += 1
+		var u := clampf(inverse_lerp(float(rows[i][0]), float(rows[i + 1][0]), t), 0.0, 1.0)
+		var at := []
+		var mid := Vector3.ZERO
+		var held := 0.0
+		for h in 2:
+			var r: Array = b[["hand_l", "hand_r"][h]][k]
+			var hand := skel.global_transform * skel.get_bone_global_pose(skel.find_bone(["hand_l", "hand_r"][h]))
+			var seat := Vector3(r[0], r[1], r[2])
+			var share := lerpf(float(rows[i][h + 1]), float(rows[i + 1][h + 1]), u)
+			at.append(hand.origin + hand.basis.orthonormalized() * seat)
+			mid += at[h] * share
+			held += share
+			if share > 0.99:
+				far = maxf(far, seat.length())
+		mid /= held
+		if held > 1.99:
+			both += 1
+			apart = maxf(apart, (at[0] as Vector3).distance_to(at[1]))
+		if s.is_empty():
+			var r: Array = b["path"][first + k]
+			off = maxf(off, mid.distance_to(Vector3(r[0], r[1], r[2])))
+		if last != Vector3.INF:
+			step = maxf(step, mid.distance_to(last))
+		last = mid
+	print("%s, %s: %.3f m from ball to wrist, %.1f mm between the hands, %.1f mm off the path" % [name, s, far, apart * 1000.0, off * 1000.0])
+	_check(n > 10 and both > 5 and far < PALM, "%s, %s: a hand that holds the ball is on it (%.3f m to the wrist, %d keys, %d in both)" % [name, s, far, n, both])
+	_check(apart < (0.001 if s.is_empty() else HANDS_APART), "%s, %s: in both hands it is one ball (%.4f m apart)" % [name, s, apart])
+	_check(off < 0.001, "%s: the ball's path runs into his hands (%.4f m off)" % [name, off])
+	_check(step < BALL_STEP, "%s, %s: it never jumps in them (%.3f m in a key)" % [name, s, step])
+	ap.play("idle")
+
+
+## Tapped: at the second the entry gives, and only about then, the ball is on the fingers of the hand that taps it.
+func _tapped(name: String) -> void:
+	var e: Dictionary = _entries[name]
+	var p: Dictionary = _oval.players[MAN]
+	_build.apply(p, _oval.player_glb, {}, "")
+	(p["node"] as Node3D).transform = Transform3D.IDENTITY
+	var ap: AnimationPlayer = p["anim"]
+	var skel: Skeleton3D = p["skel"]
+	ap.play((e["men"] as Dictionary).keys()[0])
+	var side := str(e["touch"]).right(2)
+	var path: Array = e["ball"]["path"]
+	var near := INF
+	var when := 0.0
+	for k in range(10 * (path.size() - 1)):
+		var t := k / 10.0
+		ap.seek(t / float(e["ball"]["hz"]), true)
+		var a: Array = path[int(t)]
+		var c: Array = path[int(t) + 1]
+		var ball := Vector3(a[0], a[1], a[2]).lerp(Vector3(c[0], c[1], c[2]), t - int(t))
+		for finger in ["index", "middle", "ring", "pinky"]:
+			var tip := skel.global_transform * skel.get_bone_global_pose(skel.find_bone(finger + "_03" + side)).origin
+			if tip.distance_to(ball) < near:
+				near = tip.distance_to(ball)
+				when = t / float(e["ball"]["hz"])
+	print("%s: the ball is nearest a finger at %.3f s, %.3f m" % [name, when, near])
+	_check(near < FINGERS, "%s: the ball is on the fingers that tap it (%.3f m)" % [name, near])
+	_check(absf(when - float(e["moments"]["tap_s"])) < 0.05, "%s: at the second the entry gives (%.3f s)" % [name, when])
+	ap.play("idle")
+
+
+func _check(condition: bool, message: String) -> void:
+	_checks += 1
+	if not condition:
+		_failures.append(message)
+		push_error(message)
+
+
+## Runs one test function; it must make at least one check (tests/functions_ran.gd).
+const Ran := preload("res://tests/functions_ran.gd")
+func _t(test: String, args := []) -> Variant:
+	return await Ran.one(self, test, args)

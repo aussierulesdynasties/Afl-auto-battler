@@ -118,6 +118,11 @@ global uniform float oval_night;
 uniform vec3 night_tint = vec3(1.0);
 uniform float lit_room = 0.0;
 uniform float lamps = 0.0;   // a room's own lamps, on in every look (GroundModels.DAY_LAMPS; Board 2, 15 Dec)
+uniform float day_window = 0.0;   // a window to the outside seen from indoors: the daylight in it, gone after dark (GroundModels.DAY_WINDOWS; under 0, only from level or below)
+uniform vec3 field_glass = vec3(0.0);   // glass leaning out over the field: the lit grass it mirrors by day (GroundModels.FIELD_GLASS)
+uniform vec3 field_glass_lean = vec3(0.0);   // its lean under the height z and over it (GroundModels.FIELD_GLASS_LEAN)
+uniform vec2 field_glass_fence = vec2(86.0, 76.5);   // the grass's half length and half width, to the fence
+uniform float open_deck = 0.0;   // an open steel deck from under: the daylight between its bars (GroundModels.OPEN_DECKS)
 uniform vec4 refl_zenith : source_color = vec4(0.22, 0.43, 0.78, 1.0);
 uniform vec4 refl_horizon : source_color = vec4(0.68, 0.78, 0.88, 1.0);
 uniform vec4 refl_ground : source_color = vec4(0.3, 0.3, 0.28, 1.0);
@@ -317,6 +322,33 @@ void fragment() {
 	float room = max(lamps, lit_room * oval_night);   // a room's own lamps by day, the lit rooms after dark: the larger, never the sum
 	if (room > 0.0) {
 		EMISSION += a.rgb * vec3(1.0, 0.88, 0.7) * room;
+	}
+	if (day_window < 0.0) {   // only seen from level with it or from below: from above, the dark ground through it
+		EMISSION -= a.rgb * day_window * (1.0 - oval_night) * smoothstep(-0.14, -0.06, (INV_VIEW_MATRIX * vec4(-v, 0.0)).y);
+	} else {
+		EMISSION += a.rgb * day_window * (1.0 - oval_night);
+	}
+	EMISSION += a.rgb * open_deck * step(n_y, -0.5) * (1.0 - oval_night);
+	if (field_glass.g > 0.0) {
+		vec3 to_glass = (INV_VIEW_MATRIX * vec4(-v, 0.0)).xyz;
+		vec3 out_n = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
+		out_n *= dot(out_n, to_glass) > 0.0 ? -1.0 : 1.0;
+		// no two panes hang quite alike, so the mirrored grass breaks from pane to pane (the December 2025 photo)
+		vec2 hang = fract(sin(vec2(floor(UV.x) + 3.1, floor(UV.x) + 7.7) * vec2(12.9898, 78.233)) * 43758.5453) - 0.5;
+		out_n = normalize(out_n + vec3(0.0, 0.006 * hang.x - mix(field_glass_lean.x, field_glass_lean.y, step(field_glass_lean.z, wp.y)), 0.0)
+				+ cross(out_n, vec3(0.0, 1.0, 0.0)) * 0.05 * hang.y);
+		vec3 down = reflect(to_glass, out_n);
+		vec2 lands = wp.xz + down.xz * wp.y / max(-down.y, 0.001);
+		float on_grass = 1.0 - smoothstep(0.96, 1.0, length(lands / field_glass_fence));
+		// the diamonds of the cut (Oval3DTurf.MOWING, 6.7 m bands), softened where they are finer than the picture
+		vec2 band = vec2(lands.x + lands.y, lands.y - lands.x) * 0.7071 / 6.7;
+		vec2 cut = smoothstep(-0.35, 0.35, sin(band * PI)) - 0.5;
+		float mown = 1.0 + 0.3 * (cut.x + cut.y) / (1.0 + 2.0 * max(fwidth(band.x), fwidth(band.y)));
+		float mirrored_field = on_grass * (1.0 - oval_night);
+		mown *= mix(1.0, 0.6, wet);   // the rain's duller grass
+		EMISSION = mix(EMISSION, field_glass * mown * (1.0 - 0.4 * smoothstep(0.022, 0.036, a.g)), mirrored_field);   // the mullions darker
+		ALBEDO *= 1.0 - mirrored_field;
+		SPECULAR *= 1.0 - mirrored_field;
 	}
 	if (paint_pass > 0.5) {   // the diffuse paint as drawn (texture, vertex colour, greying, wet, night tint); glass 0 (mirror, not paint x light)
 		EMISSION = glass ? vec3(0.0) : a.rgb * (1.0 - metallic_v) * paint_pass;   // paint_pass = gain
