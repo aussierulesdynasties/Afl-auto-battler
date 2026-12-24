@@ -1872,8 +1872,9 @@ func _test_world_thinks_on_time() -> void:
 	if d == null or w == null:
 		return
 	# A kick from the centre, so every view has a moving ball to get right: in
-	# the air for about two seconds, then on the grass.
-	w.ball.launch(Vector3(0.0, 0.0, 1.8), Vector3(3.0, 1.0, 9.0))
+	# the air for about two seconds, bouncing, then rolling, off to the side where
+	# nobody takes it first.
+	w.ball.launch(Vector3(0.0, 0.0, 1.8), Vector3(3.0, -1.0, 9.0))
 	var step_s := float(d.need("move_step_s"))
 	var every := roundi(float(d.need("think_s")) / step_s)
 	_check(every == 10 and absf(every * step_s - float(d.need("think_s"))) < EPS,
