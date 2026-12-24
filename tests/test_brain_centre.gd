@@ -1,4 +1,4 @@
-extends RefCounted
+extends "res://tests/brain_kit.gd"
 ## The players' brain at a centre ball-up (footballing-brain N3, TODO row 232),
 ## build steps 2-5: the ground at its real size, the one ball, a man's body
 ## moving at no more than his own rated top speed, and the legal setup before
@@ -8,7 +8,9 @@ extends RefCounted
 ## answers, and the position log piece 2 reads and measures (tests (a), (f) and
 ## (i) in the world); and step C1: the centre ball-up's throw and the two rucks'
 ## hit (BrainRuckContest), checked against the reference port it was written
-## from and in the world, with test (h). Tests (c)-(e) and (g) wait for the
+## from and in the world, with test (h); and step C2: the ball's bounce from its
+## tilt, turning and the turf, and the winner's tap from his palm, push and
+## body (BrainTap), in the world. Tests (c)-(e) and (g) wait for the
 ## steps that build them. Where a line is missing (the shape of a ground with no
 ## line, a ruck with no known weight) the classes refuse by name, and these
 ## tests check the refusal.
@@ -17,41 +19,17 @@ extends RefCounted
 ## test (40000-40199; the world's passages 40000, 7, 21 and 3003; the rucks'
 ## ball-ups 41000-41199); no match, season or draft is played.
 
-var failures: Array[String] = []
-var checks := 0
-
-const DIR := "res://scripts/sim/brain/"
-const CLASSES := ["BrainData", "BrainGround", "BrainBall", "BrainMovement", "BrainCentreSetup", "BrainWorld",
-		"BrainView", "BrainLog", "BrainRuckContest"]
 ## The position-log checker piece 2 reads with (tools only; tests may load it,
 ## the brain never does).
 const POSLOG := "res://tools/balance/poslog.gd"
 ## The behaviour probe piece 2 measures a position log with (tools only, as
 ## POSLOG).
 const PROBE := "res://tools/balance/behaviour_probe.gd"
-## Test (b)'s grounds (implementation-plan.md, N3; director 11 Dec: "trace just
-## the mcg and marvel"). Both lines are their published sizes, read like a
-## traced line (data/ground_boundaries.json): Marvel by the director's pick of
-## 29 Nov (the shut roof hides the painted line), the MCG by his words of 11 Dec
-## ("the dimensions of the ground are easily googlable").
-const GROUNDS := ["MCG", "Marvel Stadium"]
 ## The traced ground the other tests place on.
 const TRACED := "Norwood Oval"
 ## A ground with a published size and no line yet: refused by name.
 const NO_LINE := "SCG"
-## Test (b)'s seeds (implementation-plan.md, N3).
-const SEED_FROM := 40000
 const SEEDS := 200
-## Float slack for comparing a computed metre or m/s with its expected value.
-## Test-only numerical setting, not football.
-const EPS := 1e-6
-## Slack for a ball position summed over many float32 steps. Test-only
-## numerical setting, not football.
-const STEP_EPS := 1e-4
-## Slack for a distance between two placed positions (single-precision
-## Vector2) anywhere on a ground up to 80 m from the centre. Test-only
-## numerical setting, not football.
-const PLACE_EPS := 1e-4
 ## Angles sampled round a boundary to measure it here: twice BrainGround's
 ## SAMPLES, so every point it measured is measured again. Test-only numerical
 ## setting, not football.
@@ -80,92 +58,138 @@ const HAND_PIN := 0.934880891116336
 ## Step B's passage: 10 s of 1/40 s steps on the MCG, Geelong v Hawthorn, seed
 ## 40000; test (f)'s seeds, each run twice. Test settings, not football.
 const PASSAGE_STEPS := 400
-const WORLD_GROUND := "MCG"
-const WORLD_SEED := 40000
 const SAME_SEEDS := [7, 21, 3003]
-## The position log's own resolution: positions to the millimetre (poslog
-## version 1 frames come every 0.1 s). A setting of the log, not football.
-const LOG_MM := 0.001
-## The held-ball test: the height the test hands him the ball at, and where it
-## sends him. Test settings, not football.
-const HELD_Z := 1.0
 const HOLD_RUN := Vector2(0.0, 30.0)
 ## How far the reaction test sends each man. A test setting, not football.
 const RUN_M := 30.0
-## Step C1, the rucks' hit (BrainRuckContest). Six ball-ups worked out by the
-## reference port it was written from (Python, game_port.py, kept with the
-## review files in .claude/review/n3c_proto/), one of each result in each way
-## the rucks meet: the throw's top and where it comes down (x, y); each man's
-## [distance out at the release, top speed, sprint tau, height, Ruck rating,
-## weight, hitting hand], home then away; the port's [take-offs home and away,
-## first touches home and away (-1: none), met in the air, result]; a label
-## (how they meet first).
+## Step C1, the rucks' hit (BrainRuckContest). Nine ball-ups worked out by the
+## reference port it is checked against (Python: port4.py, the version the
+## director picked on 12 Dec), every result in each way the rucks meet: the
+## throw's top and where it comes down (x, y); each man's [distance out before
+## his run, top speed, sprint tau, height, Ruck rating, weight, hitting hand,
+## best leap, arms], home then away; how far off his usual jump each gets and
+## how late his hand is; how long before the release each starts his run in the
+## port, s; the port's [take-offs home and away, first touches home and away
+## (-1: none), met in the air, result]; a label (how they meet first).
 const RUCK_GOLDEN := [
-		[4.943025582528576, -0.1777798672203321, -0.078584635260526,
-			[4.384271555967536, 7.66519012348825, 0.9590425738328703, 200.72717821956763, 58.67257773842765, 97.30152758018087, "L"],
-			[3.730234937865415, 7.657908010036444, 0.9579711700612334, 197.28813997051563, 82.42096175300165, 98.94819538228694, "L"],
-			[0.8529360570886624, 0.9531563053189294, 1.3346708782856134, 1.3418346169666504, false, "home"], "shoulder home LL"],
-		[5.098499888301282, -0.18771401346312033, -0.07401087058973939,
-			[3.944824080325203, 7.9594797636369385, 0.9987265112206256, 203.6333016420586, 75.24308973099382, 100.35725917125417, "R"],
-			[4.214466801550766, 8.165627192056467, 1.0225111437010312, 208.4806068328392, 45.64740737375311, 87.72011612475518, "R"],
-			[0.9880597957253712, 0.9841661405499484, 1.3764444160579552, 1.3730813826521329, false, "away"], "shoulder away RR"],
-		[4.9, 0.0, 0.12,
-			[3.944824080325203, 7.9594797636369385, 0.9987265112206256, 203.6333016420586, 75.24308973099382, 100.35725917125417, "R"],
-			[3.944824080325203, 7.9594797636369385, 0.9987265112206256, 203.6333016420586, 75.24308973099382, 100.35725917125417, "R"],
-			[0.9240597957253712, 0.9240597957253712, 1.313260835322046, 1.313260835322046, false, "loose"], "shoulder loose RR"],
-		[4.646037015423169, -0.18394505900806113, 0.14054714793328668,
-			[4.247552438024967, 8.76748432971193, 1.074683140537247, 202.70091271487388, 84.33495280842305, 103.6938535455616, "R"],
-			[4.167162609814865, 9.165911410649915, 1.0963087995201857, 196.07380364099419, 42.139166827592966, 102.98854254858551, "L"],
-			[0.7902767934272514, 0.8242847308105878, 1.208955818841547, 1.2352923443467199, true, "home"], "chest home RL"],
-		[4.64718622558581, -0.023066522564498287, -0.2836997794310485,
-			[4.3066518886830165, 8.828378394676559, 1.078622203969521, 210.55504385238467, 61.11004579883522, 112.02507817991136, "L"],
-			[3.9374408199891286, 9.137973392433043, 1.0951047240667826, 202.09160341361218, 87.43192003530397, 102.18422495153528, "R"],
-			[0.7975724346006707, 0.7867680429964736, 1.2106694271671299, 1.2042608258334988, true, "loose"], "chest loose LR"],
-		[4.374090862619543, 0.10924386972235291, -0.16647395420060374,
-			[4.496484300694626, 8.43286437777701, 1.0487340097620228, 203.49614358751546, 79.74697191342209, 93.34488698991657, "R"],
-			[3.344498852411858, 8.86772503732283, 1.0810432038531346, 211.9267579081554, 90.4129329695717, 94.4583165104665, "L"],
-			[0.8470403392148063, 0.6407388126817419, 1.1551288159939737, 1.0619129849259994, true, "away"], "chest away RL"],
+		[3.9108807133378245, 0.051240623536576296, 0.01244856078544109,
+			[2.6873922578622627, 7.469076175277772, 0.9286078587253825, 199.20270428527786, 88.93593653990176, 106.18747024798562, "L", 0.878879444143827, 0.0],
+			[4.543803855917232, 8.050275187563976, 1.0095960440169414, 207.0258005483837, 72.74773478994047, 101.41903594964566, "L", 0.7149217255364065, 0.04],
+			[-0.029052598173058494, -0.013124614717253477], [-0.015084428146046436, 0.019256417015058667],
+			[0.06794668826908334, 0.35260320027994485], [0.662, 0.736, 0.9971793274966192, 1.0341920256044437, false, "home"], "shoulder home LL"],
+		[3.744290320600602, 0.25206487152456214, -0.15205607323295064,
+			[3.527352894888792, 8.871735035478064, 1.0812845041852097, 198.30557776500567, 72.74301877212997, 88.67540046760209, "R", 0.7708063874789618, 0.0],
+			[2.8892317960783305, 7.396994320655167, 0.9165741023246297, 209.62903398093567, 81.14164897327595, 87.91590240939085, "R", 0.9357661261020911, 0.04],
+			[-0.07335939149849889, -0.0488001681176074], [-0.011595598236046056, 0.06834524554163372],
+			[0.11336349170773341, 0.1640873322768972], [0.796, 0.56, 1.0199986668173167, 0.9372147103138264, false, "away"], "shoulder away RR, his hand late"],
+		[4.187076279827141, 0.11406728227732475, 0.25418960578431693,
+			[1.3258144618185783, 7.443488843806987, 0.9243895212870066, 196.1328171637323, 80.83809437145865, 87.93925892775594, "R", 0.7637081128083055, 0.0],
+			[1.1209059472171612, 7.507876490636749, 0.9348937483256692, 207.34351490020455, 85.2691737600367, 106.84370522540297, "R", 0.8229643080323403, 0.04],
+			[0.018800373979083095, -0.12794106170403072], [0.06400111610944602, 0.008558903554575153],
+			[-0.28104877432939235, -0.25224416910217506], [0.798, 0.7020000000000001, 1.2039760189700461, 1.1328656287591308, false, "away"], "shoulder away RR, both start after the throw"],
+		[4.378716512642526, -0.09624402173466708, 0.028862035003040798,
+			[4.339857951406039, 7.924646588842693, 0.9943884873120166, 209.7256116924122, 57.59145915561193, 92.19456153100592, "R", 0.8804758166656056, 0.0],
+			[3.885115714601632, 8.641986357588104, 1.0658161458563966, 204.23608383341355, 78.15380107697362, 103.23035959767527, "R", 0.7208766127334753, 0.0],
+			[-0.038470094799829664, -0.05781016132892923], [-0.05108821182686174, -0.02245558308693449],
+			[0.29162595946497694, 0.1816141234153842], [0.848, 0.868, 1.2018224923726843, 1.2102421339616471, false, "loose"], "shoulder loose RR, both hands early"],
+		[4.191814694340977, 0.03570491587995739, -0.09242553142989669,
+			[3.435618307055883, 9.010769388165407, 1.089037141678722, 204.98152173889213, 64.72680944846242, 107.43930943978904, "R", 0.8242116514211691, 0.0],
+			[2.3968486595869214, 9.076697170965321, 1.0923024365002907, 209.04490398204544, 64.69453148818805, 101.25048333434042, "R", 0.9159875577706451, 0.0],
+			[0.04550324806806889, 0.03724946578350423], [-0.04429082373510715, 0.04712260984832964],
+			[0.07979754102167003, -0.07698249647235211], [0.802, 0.75, 1.1239788889060645, 1.1439782168949566, false, "home"], "shoulder home RR, the away hand there first but late"],
+		[4.096642344254764, 0.05222309997749311, 0.258181585722309,
+			[2.2347453005510722, 9.465100136527157, 1.1063895673455617, 211.44548569404682, 58.24049702829781, 86.2800866227056, "R", 0.754351059902067, 0.04],
+			[2.346220939121633, 8.844331196337526, 1.0796154694690023, 196.35942253350595, 65.02944303280438, 101.86074371589956, "L", 0.8956562015993709, 0.0],
+			[0.22436083126023915, -0.0544163564273744], [0.05354772868290747, 0.04582555704814821],
+			[-0.1844772834966566, -0.14530700988173018], [0.794, 0.772, 1.1166781551444176, 1.1827553192372884, true, "home"], "chest home RL"],
+		[3.9622987260660993, -0.04244857365352306, -0.014661188621236143,
+			[2.972103042071936, 9.068936503542876, 1.091931600340264, 204.35552955957078, 69.97054118149386, 108.51235890811859, "L", 0.8196033041056575, 0.04],
+			[4.147468354070464, 9.150394431566776, 1.0956457085822717, 205.79408476716773, 69.90872255383063, 92.82160057158083, "R", 0.9340629252476196, 0.0],
+			[0.02784551673249953, -0.028120743055684915], [-0.04532926417406929, -0.04318637088860123],
+			[-0.008038913225061006, 0.22070190481260288], [0.766, 0.742, 1.034695443173323, 1.030076335756141, true, "loose"], "chest loose LR"],
+		[4.255450203531902, 0.1698409652770977, -0.02619324968516545,
+			[2.701172768753457, 8.062553700074238, 1.0110179527554202, 204.0847837904932, 52.41290881242752, 91.09274397398515, "R", 0.778757046007682, 0.04],
+			[1.601471085606304, 7.431500439066803, 0.9223929782916451, 209.8727764327956, 74.98001579558453, 101.28031069533091, "L", 0.6871719705190226, 0.04],
+			[0.04658962862719111, -0.08484421728490689], [-0.07008113343704798, -0.017513698329811693],
+			[-0.09241833090352469, -0.2941984799110853], [0.872, 0.8140000000000001, 1.1790294531658967, 1.1599541776258584, true, "away"], "chest away RL"],
+		[3.951355020857269, 0.10315859661509068, 0.1730338186829193,
+			[1.838490213636887, 9.721602130193988, 1.1110933268859937, 205.3511833318507, 50.52768694760035, 93.5801822311187, "L", 0.8946984379126528, 0.04],
+			[1.2325138627832264, 8.350607035838918, 1.0411995363834676, 200.9783541692826, 76.84284518792427, 92.35231251476135, "R", 0.8732764190413427, 0.04],
+			[0.05854542069733023, 0.0038120832159571883], [-0.16114259731057196, 0.9],
+			[-0.25810383884641785, -0.3277443209153079], [0.766, 0.6920000000000001, 1.0409986829321785, -1, true, "home"], "chest home LR, the away hand too late: the ball is down"],
 ]
 ## Slack for a take-off or touch time against the port's: both are worked in
 ## doubles from the same formulas. A test-only numerical setting, not football.
 const RUCK_EPS := 1e-8
-## A contest is over long before 10 s of 1/40 s steps. A test setting.
-const RUCK_MAX_STEPS := 400
 ## Ball-ups per share, throws per paired test, and the first seed. Test
 ## settings, not football.
 const RUCK_N := 2000
 const RUCK_PAIRS := 200
-const RUCK_SEED := 41000
 ## The rucks the port's figures use, changed one thing at a time: 205 cm, Ruck
 ## 78, Speed 34, 100 kg, right-handed. Test settings.
 const RUCK_STD := [205.0, 78.0, 34.0, 100.0]
+## The best leap those figures give every ruck, m: the stand-in for a man with
+## no line of his own.
+const RUCK_LEAP := 0.88
+## The 18 clubs' No. 1 rucks and their best leaps, cm, as the director was shown
+## them (board ruck_leap_sort, 12 Dec): club, name, leap.
+const RUCK_LEAPS := [["MEL", "Max Gawn", 70], ["HAW", "Lloyd Meek", 70], ["COL", "Darcy Cameron", 70],
+		["RIC", "Toby Nankervis", 70], ["CAR", "Marc Pittonet", 70], ["GWS", "Kieren Briggs", 78],
+		["PAD", "Jordon Sweet", 78], ["ADE", "Lachlan McAndrew", 78], ["FRE", "Luke Jackson", 90],
+		["STK", "Tom De Koning", 90], ["BRL", "Sam Draper", 90], ["GCS", "Ned Moyle", 90],
+		["NTH", "Tristan Xerri", 90], ["WBD", "Tim English", 90], ["WCE", "Bailey Williams", 94],
+		["GEE", "Mitchell Edwards", 94], ["SYD", "Brodie Grundy", 85], ["ESS", "Nick Bryan", 85]]
+## Throws the jump and the hand are measured over. A test setting.
+const RUCK_DRAWS := 4000
 ## Test (h)'s lower Ruck rating; the higher is 30 more.
 const RUCK_LOW := 60.0
-## The port's figures over 40,000 ball-ups each (port_figures.py, kept with
-## game_port.py), both men's distances drawn across ruck_at_throw_m: [home wins
-## less away wins, its standard error, the loose share, its standard error],
-## as shares of all ball-ups.
+## The nearest the paired tests stand a ruck, to try the contest from all over
+## his half of the circle (the setup stands him at its back). A test setting.
+const RUCK_NEAR_M := 1.5
+## The port's figures over 40,000 ball-ups each (port4.py and regen4.py: each
+## ruck from the back of the circle on his own timing, the handbook throw, his
+## jump and his hand varying):
+## [home wins less away wins, its standard error, the loose share, its standard
+## error], as shares of all ball-ups.
 const RUCK_REF := {
-	"equal_shoulder": [-0.000575, 0.004221299176127534, 0.287225, 0.0022623372835134463],
-	"equal_chest": [-0.0093, 0.004432165131174604, 0.21415, 0.0020511568534609926],
-	"height_211_199": [0.97895, 0.001020501071777977, 0.0, 0.0],
-	"speed_60_34": [-0.113725, 0.004023498553420269, 0.339525, 0.0023677403488083317],
-	"weight_111_84": [0.1862, 0.00436041729654399, 0.2048, 0.0020177769946156093],
+	"equal_shoulder": [0.0024, 0.00429154471024129, 0.2633, 0.0022021189227650717],
+	"equal_chest": [0.0023, 0.004297949249351369, 0.2611, 0.0021961716121469193],
+	"height_211_199": [0.55345, 0.0036713182152327793, 0.15455, 0.0018073758429004191],
+	"speed_60_34": [0.003, 0.004314774038116017, 0.2553, 0.002180148561451719],
+	"weight_111_84": [-0.000625, 0.004288428061000324, 0.264375, 0.002204999202805978],
+	"craft_83_59": [0.67275, 0.003277031574077369, 0.11785, 0.0016121521136356828],
+	"leap_94_70": [0.617375, 0.003478768134609578, 0.134775, 0.0017074154398900698],
+	"arms_4cm": [0.1635, 0.004255342965026439, 0.24895, 0.002162023921583663],
+	"gawn_edwards_shoulder": [0.41345, 0.0039352861951197395, 0.2096, 0.002035115721525437],
+	"gawn_edwards_chest": [0.43655, 0.0038846624612056064, 0.2058, 0.0020214249924248983],
 }
 ## How far (in standard errors, the port's and this run's together) a share may
 ## sit off the port's. A test-only band, not football.
 const RUCK_SES := 3.0
-## The grand final's throw-to-hit time that throw_top_m is fitted to (GF26), and
-## the slack on the middle one. The slack is a test setting.
-const GF_HIT_S := 1.24
-const HIT_SLACK_S := 0.03
+## The port's middle throw-to-hit time over the same 40,000 ball-ups of two
+## standard rucks, shoulder to shoulder and chest to chest (RUCK_STD), and the
+## slack on this run's middle one (2,000 ball-ups). The slack is a test setting.
+const RUCK_HIT_REF := {"shoulder": 1.063127257230057, "chest": 1.0703540803472502}
+const HIT_SLACK_S := 0.01
 ## The frame-rate check: 40 ball-ups (seeds 41000-41039), 3 s each. Test
 ## settings, not football.
 const FRAME_SEEDS := 40
 const FRAME_STEPS := 120
-
-var _s := {}
-var _data = null
+## Step C2: the ball-ups the tap is checked on; the ball-ups the first holder
+## is timed on, and how long after the hit to wait for him. Test settings.
+const TAP_SEEDS := 60
+## How close the push he planned must land the ball to his aim: what the
+## planner's passes leave over. A test-only slack, not football.
+const TAP_AIM_M := 0.05
+## When the step-size check looks at a turning ball: just after its first
+## bounce (at 1.1 s). Later bounces read a tilt turned in single precision
+## hundreds of times at up to 50 turns a second, so rounding grows from bounce
+## to bounce; the end is printed. A test setting, not football.
+const BOUNCE_LOOK_S := 1.2
+## How a ball runs on after it lands: how many balls, each lying its own way, and how long each is left to
+## stop. Test settings, not football.
+const RUN_ON_BALLS := 300
+const RUN_ON_S := 12.0
 
 
 func run() -> void:
@@ -178,12 +202,20 @@ func run() -> void:
 	_t("_test_ball_flies_where_gravity_says")
 	_t("_test_ball_moves_only_by_flight_roll_or_holder")
 	_t("_test_ball_roll_and_pick_up")
+	_t("_test_ball_bounces_as_the_turf_test")
+	_t("_test_a_ball_runs_on_as_far_as_a_grubber")
+	_t("_test_ball_taken_from_the_air_and_off_the_ground")
 	_t("_test_no_one_faster_than_his_rated_top_speed")
 	_t("_test_reaction_from_the_happening")
+	_t("_test_a_run_left_as_it_was_is_no_reaction")
+	_t("_test_a_man_turns_as_real_players_do")
+	_t("_test_he_pulls_up_no_harder_than_a_man_can")
 	_t("_test_static_assign_matches_the_screen")
 	_t("_test_each_man_his_own_hand")
 	_t("_test_level_mid_on_his_rucks_hand")
+	_t("_test_a_tag_moves_only_the_tagger")
 	_t("_test_legal_setup_200_seeds")
+	_t("_test_centre_men_where_the_board_puts_them")
 	_t("_test_setup_check_refuses_illegal")
 	_t("_test_world_refuses_by_name")
 	_t("_test_world_men_in_slot_order")
@@ -199,56 +231,32 @@ func run() -> void:
 	_t("_test_world_ball_in_play_logged")
 	_t("_test_world_events_reach_the_probe")
 	_t("_test_ruck_contest_matches_the_reference")
+	_t("_test_ruck_times_his_own_run")
+	_t("_test_ruck_holds_his_pace_for_a_high_ball")
 	_t("_test_ruck_hands_set_the_layout")
+	_t("_test_each_ruck_his_own_leap")
+	_t("_test_ruck_craft_sets_his_usual_jump")
+	_t("_test_ruck_jump_and_hand_vary")
+	_t("_test_ruck_hand_after_the_ball_is_down")
+	_t("_test_ruck_jump_from_a_stand")
+	_t("_test_ruck_craft_leap_and_arms_win_hits")
 	_t("_test_ruck_equal_rucks_even")
 	_t("_test_ruck_hit_time")
 	_t("_test_ruck_mirror")
 	_t("_test_ruck_height")
 	_t("_test_ruck_speed_and_weight")
 	_t("_test_world_ball_up")
+	_t("_test_the_rucks_come_down_together")
+	_t("_test_a_ruck_is_off_as_soon_as_he_lands")
 	_t("_test_world_ball_up_refuses_by_name")
+	_t("_test_no_grand_final_number_in_play")
 	_t("_test_world_ball_up_frame_rate")
+	_t("_test_tap_palm_law")
+	_t("_test_world_tap_toward_the_level_mid")
+	_t("_test_world_hit_to_first_holder")
+	_t("_test_body_runs_with_a_moving_place")
+	_t("_test_he_goes_across_with_a_man_on_the_run")
 	print(Ran.line("Brain centre", self))
-
-
-func _check(condition: bool, message: String) -> void:
-	checks += 1
-	if not condition:
-		failures.append(message)
-		push_error(message)
-
-
-const Ran := preload("res://tests/functions_ran.gd")
-func _t(test: String, args := []) -> Variant:
-	return await Ran.one(self, test, args)
-
-
-## Each class through the exists/compile guard, so a missing class fails as a
-## check, not a script error.
-func _cls(name: String):
-	if _s.has(name):
-		return _s[name]
-	var path: String = DIR + name + ".gd"
-	if not ResourceLoader.exists(path):
-		_check(false, "N3 class missing: %s does not exist yet" % path)
-		return null
-	var s = load(path)
-	if s == null or not s.can_instantiate():
-		_check(false, "N3 class %s failed to compile" % path)
-		return null
-	_s[name] = s
-	return s
-
-
-func _d():
-	if _data != null:
-		return _data
-	var bd = _cls("BrainData")
-	if bd == null:
-		return null
-	_data = bd.load_shipped()
-	_check(_data.ok(), "data/brain and the ground files read clean: %s" % str(_data.errors))
-	return _data
 
 
 func _test_classes_load() -> void:
@@ -262,33 +270,37 @@ func _test_sourced_lines_read_by_id() -> void:
 		return
 	var want := {"gravity_mps2": 9.80665, "fifty_arc_m": 50.0, "goal_post_gap_m": 6.4, "centre_square_m": 50.0,
 			"ten_metre_circle_m": 10.0, "centre_circle_m": 3.0, "mid_nearest_m": 5.0, "mid_furthest_m": 25.0,
-			"roll_decel_mps2": 6.3, "reaction_s": 0.7, "gather_reach": 0.835, "gather_speed_limit": 5.0,
-			"left_handed_share": 0.1}
+			"roll_decel_mps2": 6.3, "reaction_s": 0.7, "gather_reach": 0.835, "gather_speed_limit": 5.0, "radius_m": 0.22,
+			"left_handed_share": 0.1, "turf_test_drop_m": 2.0, "throw_release_m": 1.8, "throw_top_ratio": 2.0,
+			"throw_top_sd_m": 0.281, "palm_rebound": 1.5, "palm_friction": 0.39, "tap_arm_max_mps": 10.4,
+			"tap_arm_cv": 0.06, "ball_mass_kg": 0.433, "ball_long_semi_m": 0.143, "ball_short_semi_m": 0.09,
+			"ball_inertia_kgm2": 0.00385, "bounce_up_ratio_t00": 0.815, "bounce_kick_ratio_t50": 0.46}
 	for id in want:
 		var v = d.number(id)
 		_check(v != null and absf(float(v) - float(want[id])) < EPS, "line %s reads %s (got %s)" % [id, want[id], str(v)])
 		var src: Array = (d.line(id) as Dictionary).get("src", [])
 		_check(not src.is_empty(), "line %s carries its source" % id)
 	var ranges := {"ruck_at_throw_m": [3.0, 4.5], "mid_at_throw_m": [4.8, 8.6], "wing_at_throw_m": [24.0, 28.2],
-			"fwd_from_goal_m": [30.0, 50.0], "fwd_highest_from_goal_m": [40.0, 50.0], "bounce_back_m": [0.6, 1.0],
+			"fwd_from_goal_m": [30.0, 50.0], "fwd_highest_from_goal_m": [40.0, 50.0], "turf_test_back_m": [0.6, 1.0],
+			"turf_test_along_keep": [0.45, 0.7],
 			# The grand final's centre ball-up timings (GF26), the checks the passage is measured against.
 			"throw_to_first_kick_s": [2.5, 3.5], "throw_to_hit_s": [1.12, 1.45], "tap_lands_m": [0.75, 5.03],
 			"hit_to_holder_s": [0.04, 3.24], "hit_to_disposal_s": [1.0, 4.4]}
 	for id in ranges:
 		_check(d.range_of(id) == ranges[id], "range %s reads %s (got %s)" % [id, str(ranges[id]), str(d.range_of(id))])
 	# A gap never reads as a number, and a range-only line has no value.
-	_check(d.number("radius_m") == null, "radius_m stays a gap")
-	_check(d.number("braking_limit") == null, "braking_limit stays a gap")
-	_check(d.number("bounce_back_m") == null, "the bounce is a range only, no single value")
+	_check(d.number("avoidance_m") == null, "avoidance_m stays a gap")
+	_check(d.number("acceleration_limit") == null, "acceleration_limit stays a gap")
+	_check(d.number("braking_limit") == 6.0 and d.number("bend_push_mps2") == 6.0,
+			"the turn's figures read by id: braking %s, bend %s m/s2" % [str(d.number("braking_limit")), str(d.number("bend_push_mps2"))])
+	_check(d.number("turf_test_back_m") == null and d.number("turf_test_along_keep") == null
+			and d.number("tap_lands_m") == null, "the turf test and the grand final's taps are ranges only, no single value")
+	_check(d.number("throw_hold") == null and not (d.line("throw_hold") as Dictionary).is_empty(),
+			"how the umpire holds the ball is words, no number")
+	var tilts: Array = d.ids_starting("bounce_up_ratio_t")
+	_check(tilts.size() == 11 and tilts[0] == "bounce_up_ratio_t00" and tilts[-1] == "bounce_up_ratio_t90",
+			"Cross's table is found by its ids, sorted, 0 to 90 degrees: %s" % str(tilts))
 	_check(d.number("no_such_line") == null and d.range_of("no_such_line").is_empty(), "an unknown id reads nothing")
-
-
-func _ground(name: String):
-	var bg = _cls("BrainGround")
-	var d = _d()
-	if bg == null or d == null:
-		return null
-	return bg.named(name, d)
 
 
 func _test_ground_real_size() -> void:
@@ -392,22 +404,23 @@ func _test_ball_flies_where_gravity_says() -> void:
 	var apex_t := v.z / g
 	var steps := 0
 	var apex := 0.0
-	while int(ball.mode) == b_s.Mode.FLIGHT and steps < 1000:
+	while float(steps + 1) * step < t_land and steps < 1000:
 		ball.step(step)
 		steps += 1
 		apex = maxf(apex, float(ball.pos.z))
-		var t := minf(steps * step, t_land)
+		var t := steps * step
 		var want := from + v * t + Vector3(0.0, 0.0, -0.5 * g * t * t)
-		if steps * step < t_land:
-			_check(ball.pos.distance_to(want) < STEP_EPS, "step %d: the ball is where gravity puts it" % steps)
+		_check(ball.pos.distance_to(want) < STEP_EPS, "step %d: the ball is where gravity puts it" % steps)
+	_check(int(ball.landings) == 0 and int(ball.mode) == b_s.Mode.FLIGHT and not ball.has_bounced,
+			"it has not met the grass before %.3f s" % t_land)
+	# A float32 position is a micron or two off the sum: 2 µs past is past it.
+	ball.step(t_land - float(steps) * step + 2e-6)
 	var land := from + Vector3(v.x, v.y, 0.0) * t_land
 	land.z = 0.0
-	_check(ball.pos.distance_to(land) < STEP_EPS, "it lands where gravity says, %s (got %s)" % [str(land), str(ball.pos)])
-	_check(int(ball.mode) == b_s.Mode.LOOSE and ball.landed_unresolved,
-			"after landing it is loose and marked unresolved (no bounce line yet)")
-	_check(not ball.can_gather(ball.pos, Vector3.ZERO), "a ball that landed with no modelled bounce is never gathered")
-	ball.roll(Vector2(ball.pos.x, ball.pos.y), Vector2.ZERO)
-	_check(not ball.landed_unresolved, "a sourced roll clears the unresolved mark")
+	_check(int(ball.landings) == 1 and ball.pos.distance_to(land) < STEP_EPS,
+			"it meets the grass where gravity says, %s (got %s)" % [str(land), str(ball.pos)])
+	_check(int(ball.mode) == b_s.Mode.FLIGHT and ball.has_bounced and float(ball.vel.z) > 0.0,
+			"and bounces off it, in the air again (%s)" % str(ball.vel))
 	var top_z := from.z + v.z * apex_t - 0.5 * g * apex_t * apex_t
 	_check(apex <= top_z + EPS, "it never rises above the gravity apex %.3f m" % top_z)
 	var up = b_s.new(d)
@@ -465,6 +478,288 @@ func _test_ball_roll_and_pick_up() -> void:
 	_check(not ball.can_gather(Vector3.ZERO, Vector3.ZERO), "a dead ball is never gathered")
 
 
+## Every bounce is the P8 bounce model (BrainBall's notes), with no dice:
+## Cross's table is read by tilt, on the straight line between his tilts; a
+## ball dropped still from turf_test_drop_m at each of his tilts comes back up
+## inside turf_test_back_m (his lowest share at its low end, his highest at its
+## high end) and kicks toward the way its upper end leans at his kick share; a
+## ball landing with no turning keeps m h^2 / (I + m h^2) of its speed along the
+## ground, inside turf_test_along_keep (a check), and leaves turning as it
+## rolls; one already rolling as it first lands keeps all of it; the same landing
+## bounces the same; in flight it turns at its turning; the step size never
+## changes where it ends up; a bouncing ball settles into a roll and stops. A
+## ball whose data lacks a line of Cross's table says which.
+func _test_ball_bounces_as_the_turf_test() -> void:
+	var b_s = _cls("BrainBall")
+	var bd = _cls("BrainData")
+	var d = _d()
+	if b_s == null or bd == null or d == null:
+		return
+	var g := float(d.number("gravity_mps2"))
+	var step := float(d.number("move_step_s"))
+	var drop := float(d.number("turf_test_drop_m"))
+	var back: Array = d.range_of("turf_test_back_m")
+	var keep: Array = d.range_of("turf_test_along_keep")
+	var m := float(d.number("ball_mass_kg"))
+	var inertia := float(d.number("ball_inertia_kgm2"))
+	var a := float(d.number("ball_long_semi_m"))
+	var b := float(d.number("ball_short_semi_m"))
+	var table := {}
+	for id in d.ids_starting("bounce_up_ratio_t"):
+		var tilt := str(id).substr("bounce_up_ratio_t".length())
+		table[int(tilt)] = [float(d.number(id)), float(d.number("bounce_kick_ratio_t" + tilt))]
+	var probe = b_s.new(d)
+	_check((probe.problems as Array).is_empty() and table.size() == 11,
+			"the ball has its bounce lines and Cross's 11 tilts: %s %s" % [str(probe.problems), str(table.keys())])
+	if not (probe.problems as Array).is_empty() or table.size() != 11:
+		return
+	var bad := ""
+	var lo_c := INF
+	var hi_c := -INF
+	for t in table:
+		lo_c = minf(lo_c, float(table[t][0]))
+		hi_c = maxf(hi_c, float(table[t][0]))
+		var got: Array = probe.cross_at(float(t))
+		if absf(float(got[0]) - float(table[t][0])) > EPS or absf(float(got[1]) - float(table[t][1])) > EPS:
+			bad = "at %d degrees %s, Cross %s" % [t, str(got), str(table[t])]
+	var mid: Array = probe.cross_at(26.0)
+	_check(bad == "" and absf(float(mid[0]) - lerpf(table[20][0], table[32][0], 0.5)) < EPS
+			and absf(float(mid[1]) - lerpf(table[20][1], table[32][1], 0.5)) < EPS,
+			"Cross's shares are read at his tilts, and halfway between 20 and 32 degrees halfway between: %s %s" % [bad,
+			str(mid)])
+	_check(absf(probe.turf_up(lo_c) - sqrt(float(back[0]) / drop)) < EPS
+			and absf(probe.turf_up(hi_c) - sqrt(float(back[1]) / drop)) < EPS,
+			"Cross's lowest up share (%.3f) is the turf test's low end, his highest (%.3f) its high end" % [lo_c, hi_c])
+	# Dropped still at each of his tilts, leaning toward +x.
+	var t_drop := sqrt(2.0 * drop / g)
+	var down := g * t_drop
+	var highs := {}
+	bad = ""
+	for t in table:
+		var r := deg_to_rad(float(t))
+		var ball = b_s.new(d)
+		ball.point(Vector3(cos(r), 0.0, sin(r)))
+		ball.launch(Vector3(0.0, 0.0, drop), Vector3.ZERO)
+		ball.step(t_drop + 1e-9)
+		var up_t: float = probe.turf_up(float(table[t][0]))
+		var want := Vector3(float(table[t][1]) * up_t / float(table[t][0]) * down, 0.0, up_t * down)
+		var high := float(ball.vel.z) * float(ball.vel.z) / (2.0 * g)
+		highs[t] = snappedf(high, 0.001)
+		if bad == "" and (int(ball.landings) != 1 or not ball.has_bounced or ball.vel.distance_to(want) > STEP_EPS
+				or high < float(back[0]) - STEP_EPS or high > float(back[1]) + STEP_EPS):
+			bad = "%d degrees: %s, want %s (back up %.4f m)" % [t, str(ball.vel), str(want), high]
+	_check(bad == "" and absf(float(highs[50]) - float(back[0])) < 0.002 and absf(float(highs[0]) - float(back[1])) < 0.002,
+			"dropped still from %.1f m at each of Cross's tilts it comes back %s m up and kicks toward its upper end: %s %s" % [
+			drop, str(back), bad, str(highs)])
+	# Landing along the ground with no turning: the turf's grip.
+	var keeps: Array = []
+	bad = ""
+	for t in [0, 40, 90]:
+		var r := deg_to_rad(float(t))
+		var h := sqrt(a * a * sin(r) * sin(r) + b * b * cos(r) * cos(r))
+		var k := m * h * h / (inertia + m * h * h)
+		keeps.append(snappedf(k, 0.001))
+		var ball = b_s.new(d)
+		ball.point(Vector3(cos(r), 0.0, sin(r)))
+		ball.launch(Vector3(0.0, 0.0, 0.5), Vector3(0.0, 5.0, -3.0))
+		ball.step(0.5)
+		var fall := sqrt(9.0 + 2.0 * g * 0.5)
+		var up_t: float = probe.turf_up(float(probe.cross_at(float(t))[0]))
+		var kick := float(probe.cross_at(float(t))[1]) * up_t / float(probe.cross_at(float(t))[0]) * fall
+		var b2 = b_s.new(d)
+		b2.point(Vector3(cos(r), 0.0, sin(r)))
+		b2.launch(Vector3(0.0, 0.0, 0.5), Vector3(0.0, 5.0, -3.0))
+		b2.step(0.5)
+		var flat := Vector2(ball.vel.x, ball.vel.y)
+		var slip := flat + Vector2(-h * float(ball.spin.y), h * float(ball.spin.x))
+		if bad == "" and (int(ball.landings) != 1 or flat.distance_to(Vector2(kick, 5.0 * k)) > STEP_EPS
+				or slip.length() > STEP_EPS or ball.vel != b2.vel or ball.spin != b2.spin):
+			bad = "%d degrees: along %s (want %s), slip %s; twin %s %s" % [t, str(flat), str(Vector2(kick, 5.0 * k)),
+					str(slip), str(b2.vel), str(b2.spin)]
+	print("  the turf's grip on a ball landing with no turning: keeps %s of its speed along the ground at 0, 40 and 90 degrees (turf test %s)" % [
+			str(keeps), str(keep)])
+	_check(bad == "" and keeps.all(func(k): return float(k) >= float(keep[0]) and float(k) <= float(keep[1])),
+			"landing with no turning, the turf grips it until it rolls: it keeps %s, inside the turf test's %s, plus its kick, and the same landing bounces the same: %s" % [
+			str(keeps), str(keep), bad])
+	# Already rolling as it lands (lying flat, so no kick): the turf has nothing to grip.
+	var rolling = b_s.new(d)
+	rolling.point(Vector3(0.0, 1.0, 0.0))
+	rolling.launch(Vector3(0.0, 0.0, 0.5), Vector3(5.0, 0.0, -3.0), false, Vector3(0.0, 5.0 / b, 0.0))
+	rolling.step(0.5)
+	_check(int(rolling.landings) == 1 and absf(float(rolling.vel.x) - 5.0) < STEP_EPS and absf(float(rolling.vel.y)) < STEP_EPS,
+			"a flat ball already rolling as it lands keeps all its speed along the ground: %s" % str(rolling.vel))
+	# Turning in flight: a quarter of a turn a second about y, for half a second.
+	var turning = b_s.new(d)
+	turning.point(Vector3(1.0, 0.0, 0.0))
+	turning.launch(Vector3(0.0, 0.0, 5.0), Vector3.ZERO, false, Vector3(0.0, PI / 2.0, 0.0))
+	turning.step(0.25)
+	turning.step(0.25)
+	_check(turning.axis.distance_to(Vector3(cos(PI / 4.0), 0.0, -sin(PI / 4.0))) < STEP_EPS,
+			"in flight it turns at its turning: lying along x, a quarter turn a second about y for 0.5 s stands it 45 degrees: %s" % str(
+			turning.axis))
+	var low = b_s.new(d)
+	low.launch(Vector3(0.0, 0.0, -1e-6), Vector3(3.0, 0.0, -2.0))
+	low.step(step)
+	_check(int(low.landings) == 1 and float(low.pos.z) >= 0.0 and low.has_bounced,
+			"a step that ends a micron under the grass, still falling, bounces at once: %s, %d landings" % [
+			str(low.pos), int(low.landings)])
+	# Stepped at 1/40 s, 1/120 s and 0.4 s (several bounces in one step), looked
+	# at 1.2 s, just after its first bounce, and at 8 s.
+	var ends: Array = []
+	var firsts: Array = []
+	for n_steps in [320, 960, 20]:
+		var dt := 8.0 / float(n_steps)
+		var ball = b_s.new(d)
+		ball.point(Vector3(1.0, 0.5, 1.0))
+		ball.launch(Vector3(0.0, 0.0, 1.5), Vector3(6.0, 2.0, 4.0), false, Vector3(3.0, -8.0, 0.0))
+		for n in n_steps:
+			ball.step(dt)
+			if n + 1 == roundi(BOUNCE_LOOK_S / dt):
+				firsts.append([ball.pos, ball.vel, ball.axis, ball.spin, int(ball.landings)])
+		ends.append(ball)
+	var same := true
+	for f in firsts:
+		same = same and int(f[4]) == 1 and (f[0] as Vector3).distance_to(firsts[0][0]) < STEP_EPS
+		same = same and (f[1] as Vector3).distance_to(firsts[0][1]) < STEP_EPS and (f[2] as Vector3).distance_to(
+				firsts[0][2]) < STEP_EPS and (f[3] as Vector3).distance_to(firsts[0][3]) < STEP_EPS
+	_check(same, "stepped at 1/40 s, 1/120 s or 0.4 s it meets the grass and bounces the same: at %.1f s %s" % [
+			BOUNCE_LOOK_S, str(firsts)])
+	var widest := 0.0
+	for e in ends:
+		widest = maxf(widest, e.pos.distance_to(ends[0].pos))
+	print("  a turning ball after 8 s stepped three ways: %d bounces each, ends %.3f m apart (single-precision rounding, magnified by its turning at each bounce)" % [
+			int(ends[0].landings), widest])
+	var all_stop := true
+	var stops: Array = []
+	for e in ends:
+		all_stop = all_stop and int(e.landings) == int(ends[0].landings) and int(e.mode) == b_s.Mode.LOOSE \
+				and e.vel.length() < EPS
+		stops.append("%s after %d" % [str(e.pos), int(e.landings)])
+	_check(all_stop, "stepped three ways it bounces as often and stops: %s" % str(stops))
+	_check(int(ends[0].mode) == b_s.Mode.LOOSE and ends[0].vel.length() < EPS and int(ends[0].landings) >= 3,
+			"after %d bounces it rolls, and after 8 s it has stopped: mode %d, %s m/s" % [int(ends[0].landings),
+			int(ends[0].mode), str(ends[0].vel)])
+	var short_rules: Dictionary = (d.rules as Dictionary).duplicate(true)
+	var p8: Array = (short_rules["phases"]["P8"] as Dictionary)["facts"]
+	for f in p8.duplicate():
+		if str((f as Dictionary).get("id", "")) == "bounce_up_ratio_t50":
+			p8.erase(f)
+	var short_ball = b_s.new(bd.from_parts(short_rules, d.grounds, d.boundaries))
+	_check(str(short_ball.problems).contains("bounce_kick_ratio_t50 has no bounce_up_ratio_t50"),
+			"a ball whose data lacks a line of Cross's table says which: %s" % str(short_ball.problems))
+
+
+## A ball that lands and hops on slows as the rolling ball the director picked (DIR-2026-12-09-ROLL,
+## BALL2010's grubber: 13.7 m/s off the boot, to stop within 15 m; he was shown a tap landing at 6 m/s that
+## goes on 2.8 m). Over balls lying every way they can, in the middle of them: a grubber that hops along goes on
+## as far as one that rolls all the way (14.9 m), within a tenth;
+## a tap from 3.3 m up going 6 m/s along the ground goes on 2.8 m, give or take what its bounces kick it
+## sideways; and after its first landing a flat ball already turning as it rolls, which nothing kicks,
+## loses to the metre what it would have lost rolling all the while.
+func _test_a_ball_runs_on_as_far_as_a_grubber() -> void:
+	var b_s = _cls("BrainBall")
+	var d = _d()
+	if b_s == null or d == null:
+		return
+	var short := float(d.number("ball_short_semi_m"))
+	var dice := RandomNumberGenerator.new()
+	dice.seed = SEED_FROM
+	var goes := {}
+	for c in [["grubber", 0.05, 13.7, true], ["tap", 3.3, 6.0, false]]:
+		var on: Array = []
+		for k in RUN_ON_BALLS:
+			var ball = b_s.new(d)
+			ball.point(Vector3(dice.randfn(), dice.randfn(), dice.randfn()).normalized())
+			var turning: float = float(c[2]) / ball.middle_height(rad_to_deg(asin(minf(absf(ball.axis.z), 1.0)))) if c[3] else 0.0
+			ball.launch(Vector3(0.0, 0.0, c[1]), Vector3(c[2], 0.0, 0.0), false, Vector3(0.0, turning, 0.0))
+			while ball.landings < 1:
+				ball.step(0.005)
+			var from := Vector2(ball.pos.x, ball.pos.y)
+			ball.step(RUN_ON_S)
+			on.append(Vector2(ball.pos.x, ball.pos.y).distance_to(from))
+			if ball.vel != Vector3.ZERO:
+				on[-1] = INF
+		on.sort()
+		goes[c[0]] = [_median(on), on[int(0.1 * on.size())], on[int(0.9 * on.size())], on[-1]]
+	print("  how far a ball goes on from where it lands, middle, tenth, ninetieth and most of %d: %s" % [RUN_ON_BALLS, str(goes)])
+	var rolls := 13.7 * 13.7 / (2.0 * float(d.number("roll_decel_mps2")))
+	_check(absf(float(goes["grubber"][0]) / rolls - 1.0) < 0.1,
+			"a grubber going 13.7 m/s hops on as far as it would roll, %.1f m: %s" % [rolls, str(goes["grubber"])])
+	_check(absf(float(goes["tap"][0]) - 2.8) < 1.4, "a tap landing at 6 m/s goes on about 2.8 m: %s" % str(goes["tap"]))
+	# Lying flat across its way and turning as it rolls: no kick, and the turf has nothing to grip.
+	var flat = b_s.new(d)
+	flat.point(Vector3(0.0, 1.0, 0.0))
+	flat.launch(Vector3(0.0, 0.0, 0.5), Vector3(8.0, 0.0, 0.0), false, Vector3(0.0, 8.0 / short, 0.0))
+	while flat.landings < 1:
+		flat.step(0.005)
+	var t := 0.0
+	var bad := ""
+	var n := 1
+	while flat.mode == b_s.Mode.FLIGHT and t < RUN_ON_S:
+		flat.step(0.001)
+		t += 0.001
+		if flat.landings > n:
+			n = flat.landings
+			var want := 8.0 - float(d.number("roll_decel_mps2")) * t
+			if absf(flat.vel.x - want) > 0.02:
+				bad = "landing %d, %.2f s on: %.2f m/s, a rolling ball %.2f" % [n, t, flat.vel.x, want]
+	_check(bad == "" and n > 2, "each time it touches down it is going as fast as a ball rolling since its first landing (%d landings): %s" % [
+			n, bad])
+
+
+## Who can take the ball (BrainBall.can_take), for a man of 185 cm whose hands
+## reach ruck_standing_reach_ratio times his height: a ball in the air that has
+## not bounced he takes as a handball is, at any speed, when it is within an arm
+## of his shoulder line (the grass up to his reach less an arm); once it has
+## bounced, or along the grass, only within the clean pick-up limit; an umpire's
+## throw never, until the rucks have missed it.
+func _test_ball_taken_from_the_air_and_off_the_ground() -> void:
+	var b_s = _cls("BrainBall")
+	var d = _d()
+	if b_s == null or d == null:
+		return
+	var g := float(d.number("gravity_mps2"))
+	var reach := float(d.number("gather_reach"))
+	var limit := float(d.number("gather_speed_limit"))
+	var top := float(d.number("ruck_standing_reach_ratio")) * 1.85
+	var ball = b_s.new(d)
+	ball.launch(Vector3(0.0, 0.0, 1.2), Vector3(20.0, 0.0, -2.0))
+	_check(ball.can_take(Vector2(0.3, 0.0), Vector2.ZERO, top),
+			"a ball in the air at 20 m/s, 0.3 m from a still man, is his, as a handball is")
+	_check(not ball.can_take(Vector2(0.0, reach + 0.01), Vector2.ZERO, top),
+			"but not by a man an arm and a centimetre to the side")
+	ball.launch(Vector3(0.0, 0.0, top - 0.01), Vector3.ZERO)
+	_check(ball.can_take(Vector2.ZERO, Vector2.ZERO, top), "a ball just under his reach, straight above him, is his")
+	ball.launch(Vector3(0.0, 0.0, top + 0.01), Vector3.ZERO)
+	_check(not ball.can_take(Vector2.ZERO, Vector2.ZERO, top), "a ball just over his reach is not")
+	ball.launch(Vector3(0.0, 0.0, 2.0), Vector3(0.0, 0.0, 5.0), true)
+	_check(not ball.can_take(Vector2.ZERO, Vector2.ZERO, top), "the umpire's throw is nobody's but the rucks'")
+	ball.open_to_all()
+	_check(int(ball.mode) == b_s.Mode.FLIGHT and ball.can_take(Vector2.ZERO, Vector2.ZERO, top),
+			"a throw the rucks did not hit is anyone's within reach")
+	# Skimming in at 20 m/s from 0.3 m, point down (a ball points straight up
+	# until something turns it), it meets the grass after 0.25 s and leaves it at
+	# about 14 m/s along the grass: looked at 0.01 s after the bounce.
+	ball.launch(Vector3(0.0, 0.0, 0.3), Vector3(20.0, 0.0, 0.0))
+	ball.step(sqrt(0.6 / g) + 0.01)
+	var on := Vector2(ball.pos.x, ball.pos.y)
+	var with := Vector2(ball.vel.x, ball.vel.y)
+	_check(ball.has_bounced and int(ball.mode) == b_s.Mode.FLIGHT, "it bounced")
+	_check(not ball.can_take(on, Vector2.ZERO, top),
+			"a still man cannot take a bouncing ball going past at %.1f m/s" % ball.vel.length())
+	# Running with it, only its 1.6 m/s back up meets his hands.
+	_check(absf(float(ball.vel.z)) < limit - 1.0 and ball.can_take(on, with, top),
+			"a man running with it takes it (it meets his hands at %.2f m/s)" % absf(float(ball.vel.z)))
+	ball.roll(Vector2.ZERO, Vector2(limit - 0.1, 0.0))
+	_check(ball.can_take(Vector2(0.2, 0.0), Vector2.ZERO, top), "a ball rolling at just under the limit: his")
+	ball.roll(Vector2.ZERO, Vector2(limit + 0.1, 0.0))
+	_check(not ball.can_take(Vector2(0.2, 0.0), Vector2.ZERO, top), "rolling faster than the limit: loose")
+	ball.hold(3, Vector3.ZERO)
+	_check(not ball.can_take(Vector2.ZERO, Vector2.ZERO, top), "a held ball is not taken")
+	ball.set_dead(Vector3.ZERO)
+	_check(not ball.can_take(Vector2.ZERO, Vector2.ZERO, top), "nor a dead one")
+
+
 ## Test (i): no one runs faster than his own rated top speed.
 func _test_no_one_faster_than_his_rated_top_speed() -> void:
 	var m_s = _cls("BrainMovement")
@@ -509,7 +804,8 @@ func _test_no_one_faster_than_his_rated_top_speed() -> void:
 		var curve_mps := top * (step - tau * (exp(-t0 / tau) - exp(-t1 / tau))) / step
 		_check(fastest >= curve_mps - EPS, "Speed %d: he reaches the sprint curve's %.3f m/s at %.0f s (fastest %.3f, top %.3f)" % [
 				r, curve_mps, TURN_AT_S, fastest, top])
-		_check(int(man.instant_turns) > 0, "Speed %d: his instant turn after the carry is counted (%d)" % [r, man.instant_turns])
+		_check(int(man.brakes) + int(man.bends) > 0, "Speed %d: after the carry he turns, braking (%d steps) or bending (%d)" % [
+				r, man.brakes, man.bends])
 	var nobody = m_s.new(m_s.speed_of({"attr": {}}), d, Vector2.ZERO)
 	_check(is_nan(m_s.speed_of({"attr": {}})) and not (nobody.problems as Array).is_empty(),
 			"a man with no Speed rating gets no made-up one and is not moved")
@@ -517,10 +813,125 @@ func _test_no_one_faster_than_his_rated_top_speed() -> void:
 	straight.set_target(Vector2(100.0, 0.0))
 	for i in 25:
 		straight.step(step)
-	_check(int(straight.instant_turns) == 0, "running straight at his target is no turn")
+	_check(int(straight.bends) + int(straight.brakes) == 0, "running straight at his target is no turn")
 	var quick = m_s.new(70.0, d, Vector2.ZERO)
 	quick.set_velocity(Vector2(50.0, 0.0))
 	_check(absf(quick.vel.length() - float(quick.top)) < EPS, "a speed handed in above his top is cut to it")
+
+
+## His turn (DIR-2026-12-22-TURN, "Build it"): a running man's path bends no tighter than a
+## sideways push of bend_push_mps2 (6.0 m/s2) allows, holding his speed as he bends; to turn
+## sharper he brakes first, in his line, at up to braking_limit (6.0 m/s2), and once stopped sets
+## off any way; and each man counts his turn when he judges how long he takes. Worked, as the
+## director was shown it: Neale running east at 6.1 m/s sent west brakes for 1.0 s and goes
+## 3.1 m further east, then sets off west. At 6.5 m/s his tightest bend has a 7.0 m radius. A
+## ball 20 cm to his side 3 m on is his on the run: no turn.
+func _test_a_man_turns_as_real_players_do() -> void:
+	var m_s = _cls("BrainMovement")
+	var d = _d()
+	if m_s == null or d == null:
+		return
+	var step := float(d.number("move_step_s"))
+	var bend := float(d.number("bend_push_mps2"))
+	var brake := float(d.number("braking_limit"))
+	_check(bend == 6.0 and brake == 6.0, "the turn's figures are sourced: bend %s, brake %s m/s2" % [str(bend), str(brake)])
+	# Neale, east at 6.1 m/s, sent west.
+	var neale = m_s.new(70.0, d, Vector2.ZERO)
+	neale.set_velocity(Vector2(6.1, 0.0))
+	neale.set_target(Vector2(-100.0, 0.0))
+	var east := 0.0
+	var braking := 0
+	for n in 120:
+		neale.step(step)
+		east = maxf(east, float(neale.pos.x))
+		if (neale.vel as Vector2).x < 0.0:
+			break
+		braking = n + 1
+	var stops := 6.1 / brake
+	_check(absf(east - 6.1 * 6.1 / (2.0 * brake)) < 0.01 and absf(float(braking) * step - stops) <= step
+			and int(neale.bends) == 0 and absf(float(neale.pos.y)) < EPS,
+			"Neale brakes in his line for %.2f s (want %.2f) and goes %.2f m further east (want 3.10), then sets off west" % [
+					float(braking) * step, stops, east])
+	# A bend at 6.5 m/s: his heading turns no faster than the push allows, at the speed he holds.
+	var bender = m_s.new(70.0, d, Vector2.ZERO)
+	bender.set_velocity(Vector2(6.5, 0.0))
+	bender.set_target(Vector2(30.0, 30.0))
+	var fastest := 0.0
+	var held := true
+	for n in 20:
+		var was: Vector2 = bender.vel
+		bender.step(step)
+		fastest = maxf(fastest, absf(was.angle_to(bender.vel)) / step)
+		held = held and absf((bender.vel as Vector2).length() - 6.5) < 1e-4
+	var tightest := 6.5 / fastest
+	_check(int(bender.bends) == 20 and held and absf(tightest - 6.5 * 6.5 / bend) < 0.01,
+			"at 6.5 m/s he bends (%d of 20 steps), holding his pace (%s), no tighter than a radius of %.2f m (want %.2f)" % [
+					bender.bends, str(held), tightest, 6.5 * 6.5 / bend])
+	# Each man counts his turn: to a place 10 m behind him he is slower running than standing.
+	var top := float(neale.top)
+	var tau := float(neale.tau)
+	var running: float = m_s.turn_plan(6.1, Vector2.RIGHT, Vector2(-10.0, 0.0), 0.0, top, tau, bend, brake)[0]
+	var standing: float = m_s.turn_plan(0.0, Vector2.RIGHT, Vector2(-10.0, 0.0), 0.0, top, tau, bend, brake)[0]
+	var want: float = stops + m_s.secs_on(0.0, 10.0 + 6.1 * 6.1 / (2.0 * brake), top, tau)
+	_check(absf(running - want) < 1e-6 and running > standing + stops,
+			"10 m behind him: %.2f s running east at 6.1 m/s, %.2f s standing (braking %.2f s and back)" % [
+					running, standing, stops])
+	var reach := float(d.number("gather_reach"))
+	var by: PackedFloat64Array = m_s.turn_plan(7.0, Vector2.RIGHT, Vector2(3.0, 0.2), reach, top, tau, bend, brake)
+	_check(by[1] == -1.0 and absf(by[0] - m_s.secs_on(7.0, 3.0 - sqrt(reach * reach - 0.04), top, tau)) < 1e-6,
+			"a ball 20 cm to his side 3 m on is within his reach on the run: %.2f s, no turn" % by[0])
+
+
+## The same ruling's stops ("every turn and stop in the game is as quick as real players manage, and
+## no quicker"): he starts to brake where braking_limit has him pull up on the place, neither
+## sooner nor past it; one too near to stop on he runs by and comes back to; a ball he picks up on
+## the run he gets a hand to at the pace he can take it clean at, no slower; a man he goes at he
+## does not slow for. No step of it changes his run by more than his legs can.
+func _test_he_pulls_up_no_harder_than_a_man_can() -> void:
+	var m_s = _cls("BrainMovement")
+	var d = _d()
+	if m_s == null or d == null:
+		return
+	var step := float(d.number("move_step_s"))
+	var brake := float(d.number("braking_limit"))
+	var bend := float(d.number("bend_push_mps2"))
+	var reach := float(d.number("gather_reach"))
+	# [what, his run, the place, how near, how fast there, how fast he should be as he gets that near (-1 flat out)]
+	for c in [["a place 12 m on", Vector2(7.0, 0.0), Vector2(12.0, 0.0), 0.0, 0.0, 0.0],
+			["a place 2 m on, too near to stop at", Vector2(7.0, 0.0), Vector2(2.0, 0.0), 0.0, 0.0, 0.0],
+			["a place 8 m on and 6 m to his side", Vector2(7.0, 0.0), Vector2(8.0, 6.0), 0.0, 0.0, 0.0],
+			["a ball 10 m on he can take at 5 m/s", Vector2(7.0, 0.0), Vector2(10.0, 0.0), reach, 5.0, 5.0],
+			["a man 10 m on he goes at", Vector2(7.0, 0.0), Vector2(10.0, 0.0), reach, INF, -1.0]]:
+		var mv = m_s.new(70.0, d, Vector2.ZERO)
+		var flat_out = m_s.new(70.0, d, Vector2.ZERO)
+		for man in [mv, flat_out]:
+			man.set_velocity(c[1])
+		mv.set_target(c[2], Vector2.ZERO, Vector2.ZERO, c[3], c[4])
+		flat_out.set_target(Vector2(500.0, 0.0))
+		var hardest := 0.0
+		var there := -1.0   # how fast he is going as he gets that near
+		var flat := 0.0
+		var secs := 0.0
+		for n in 400:
+			var was: Vector2 = mv.vel
+			mv.step(step)
+			flat_out.step(step)
+			secs += step
+			# What his legs do beyond the sprint curve's own speeding up.
+			var change: Vector2 = ((mv.vel as Vector2) - was) / step
+			var way := was.normalized() if was != Vector2.ZERO else change.normalized()
+			var on := maxf((float(mv.top) - was.length()) / float(mv.tau), 0.0)
+			var along := change.dot(way)
+			hardest = maxf(hardest, Vector2(along / (on if along > 0.0 else brake), way.cross(change) / bend).length())
+			# On a place he stops at he is there once he stands on it.
+			if (mv.pos as Vector2).distance_to(c[2]) <= float(c[3]) + STEP_EPS and (float(c[3]) > 0.0 or mv.vel == Vector2.ZERO):
+				there = (mv.vel as Vector2).length()
+				flat = (flat_out.vel as Vector2).length()
+				break
+		var want := flat if float(c[5]) < 0.0 else float(c[5])
+		_check(there >= 0.0 and there <= want + STEP_EPS and there >= want - brake * step - STEP_EPS,
+				"%s: he gets there after %.2f s going %.2f m/s, %.2f wanted" % [c[0], secs, there, want])
+		_check(hardest <= 1.02, "%s: no step asks more of his legs than they have: %.3f of it" % [c[0], hardest])
 
 
 ## The director's 11 Dec ruling (DIR-2026-12-11-REACT): the 0.7 s starts only
@@ -550,10 +961,11 @@ func _test_reaction_from_the_happening() -> void:
 	turn.react(Vector2(0.0, 100.0), 0.0)
 	for i in whole:
 		turn.step(step)
-	_check(absf(float(turn.pos.y) - y0) < EPS and turn.vel == v0 and int(turn.instant_turns) == 0,
+	_check(absf(float(turn.pos.y) - y0) < EPS and turn.vel == v0 and int(turn.bends) + int(turn.brakes) == 0,
 			"for all 28 steps (0.7 s) after a tap he carries his line")
 	turn.step(step)
-	_check(float(turn.pos.y) > y0 and int(turn.instant_turns) == 1, "and on the 29th he heads for the new target")
+	_check(int(turn.bends) + int(turn.brakes) == 1 and turn.vel != v0,
+			"and on the 29th he starts his turn for the new target (%d braking, %d bending)" % [turn.brakes, turn.bends])
 	# He sees it at his next think, 0.16 s after the tap: 0.54 s more, not 0.7 s.
 	var late = running.call()
 	var lv: Vector2 = late.vel
@@ -582,6 +994,24 @@ func _test_reaction_from_the_happening() -> void:
 	_check(float(still.carry_left()) == 0.0, "a man standing still starts no carry")
 	still.step(step)
 	_check(float(still.pos.y) > 0.0, "and sets off for the new target at once")
+	# Nor has one only being jostled where he stands; one who has got going does.
+	var first = m_s.new(70.0, d, Vector2.ZERO)
+	first.set_target(Vector2(100.0, 0.0))
+	first.step(step)
+	var pace: float = first.vel.length()
+	for jostled in [true, false]:
+		var m = m_s.new(70.0, d, Vector2.ZERO)
+		m.set_velocity(Vector2(pace * (0.9 if jostled else 1.5), 0.0))
+		m.react(Vector2(0.0, 100.0), 0.0)
+		_check((float(m.carry_left()) == 0.0) == jostled, "at %.2f m/s, his first step being %.2f, he %s" % [
+				m.vel.length(), pace, "carries nothing" if jostled else "carries his line"])
+	# Nor has one who has come to a stop part-way through a reaction (a ruck down from his jump).
+	var down = m_s.new(70.0, d, Vector2.ZERO)
+	down.set_velocity(Vector2(4.0, 0.0))
+	down.react(Vector2(0.0, 100.0), 0.0)
+	down.set_velocity(Vector2.ZERO)
+	down.step(step)
+	_check(float(down.carry_left()) == 0.0 and float(down.pos.y) > 0.0, "a man brought to a stop has no line left: he is off at once")
 	# Re-reckoning with nothing new: no reaction, he turns at once.
 	var recount = running.call()
 	var ry: float = recount.pos.y
@@ -600,31 +1030,132 @@ func _test_reaction_from_the_happening() -> void:
 	_check(mid.vel == mv, "re-reckoning 0.25 s into a reaction lets it run on")
 	mid.step(step)
 	_check(float(mid.vel.y) < 0.0, "and it ends 0.7 s after the tap, toward the re-reckoned target")
-	# A second happening that changes his run again: the later of the two ends.
+	# Something newer, 0.25 s on, that changes his run again does not start his 0.7 s afresh: he
+	# answers the first 0.7 s after it happened, and the newer one 0.7 s after that did.
 	var twice = running.call()
 	var tv: Vector2 = twice.vel
 	twice.react(Vector2(0.0, 100.0), 0.0)
 	for i in 10:
 		twice.step(step)
 	twice.react(Vector2(0.0, -100.0), 0.0)
-	for i in whole:
+	_check(absf(float(twice.carry_left()) - reaction) < EPS, "he has 0.7 s to answer something newer")
+	for i in whole - 10:
 		twice.step(step)
-	_check(twice.vel == tv, "a second happening 0.25 s later carries him until 0.7 s after it")
+	_check(twice.vel == tv, "something newer 0.25 s on: he carries his line until 0.7 s after the first")
 	twice.step(step)
-	_check(float(twice.vel.y) < 0.0, "then he heads for the second target")
-	# A second happening whose 0.7 s ends sooner does not cut the first short.
+	var side: float = twice.vel.y
+	_check(twice.vel != tv and side >= 0.0, "then answers the first")
+	for i in 9:
+		twice.step(step)
+	_check(float(twice.vel.y) >= side and float(twice.carry_left()) < EPS,
+			"until 0.7 s after the newer one (%.2f m/s across)" % twice.vel.y)
+	var over: float = twice.vel.y
+	var slows: float = twice.vel.length()
+	twice.step(step)
+	_check(float(twice.vel.y) < over or float(twice.vel.length()) < slows, "then answers that")
+	# Meanwhile he goes on re-reckoning where the newer thing has him going, not where he goes now.
+	var again = running.call()
+	again.react(Vector2(0.0, 100.0), 0.0)
+	for i in 10:
+		again.step(step)
+	again.react(Vector2(0.0, -100.0), 0.0)
+	again.set_target(Vector2(0.0, -80.0))
+	for i in whole:
+		again.step(step)
+	again.step(step)
+	_check(again.target == Vector2(0.0, -80.0), "re-reckoned, the newer answer is the one that moves: %s" % str(again.target))
+	# What he would answer no sooner than something newer he never does.
 	var sooner = running.call()
 	sooner.react(Vector2(0.0, 100.0), 0.0)
-	for i in 10:
-		sooner.step(step)
-	var left: float = sooner.carry_left()
 	sooner.react(Vector2(0.0, -100.0), 0.5)
-	_check(float(sooner.carry_left()) == left, "a second happening seen 0.5 s late keeps the first one's longer carry")
+	_check(absf(float(sooner.carry_left()) - (reaction - 0.5)) < EPS,
+			"something newer to him that happened 0.5 s ago he answers in 0.2 s: %.2f" % sooner.carry_left())
+	for i in roundi((reaction - 0.5) / step) + 1:
+		sooner.step(step)
+	_check(sooner.target == Vector2(0.0, -100.0) and float(sooner.carry_left()) == 0.0, "and the older one never")
+	# He looks up every quarter second, so he may only see the newer thing once he has answered the older one. If it
+	# happened inside the 0.7 s of that he goes on with his answer to it, as if he had seen it at once; one that
+	# happened since has him carry his line as any new thing does.
+	for ago in [0.05, 0.1]:
+		var seen = running.call()
+		seen.react(Vector2(0.0, 100.0), 0.0)
+		for i in whole + 3:
+			seen.step(step)
+		var turned: float = seen.vel.angle()
+		var paced: Vector2 = seen.vel
+		seen.react(Vector2(0.0, -100.0), ago)
+		_check(absf(float(seen.carry_left()) - (reaction - ago)) < EPS, "the newer one he answers 0.7 s after it happened too")
+		for i in 8:
+			seen.step(step)
+		if ago > 0.075:
+			_check(float(seen.vel.angle()) > turned + 0.05 or float(seen.vel.length()) < paced.length() - 0.5,
+					"a ball that lands 0.1 s ago, before he turned for the tap, does not stop his turn: %s, then %s" % [paced, seen.vel])
+		else:
+			_check(seen.vel == paced, "one that lands after he turned has him carry his line: %s, then %s" % [paced, seen.vel])
+	# The same for a man standing still, who is off for the tap at once.
+	var off = m_s.new(70.0, d, Vector2.ZERO)
+	off.react(Vector2(0.0, 100.0), 0.1)
+	for i in 6:
+		off.step(step)
+	var early: float = off.vel.length()
+	off.react(Vector2(0.0, -100.0), 0.2)
+	for i in 8:
+		off.step(step)
+	_check(float(off.vel.length()) > early + 0.5, "nor does it stop a man who has only just set off: %.2f, then %.2f m/s" % [early, off.vel.length()])
+	# What he answered before a tackle is done with.
+	off.tied(Vector2(0.0, 6.0))
+	var held: Vector2 = off.vel
+	off.react(Vector2(0.0, 100.0), 0.6)
+	off.step(step)
+	_check(off.vel == held, "out of a tackle he carries his line for whatever is new: %s, then %s" % [held, off.vel])
 	# A happening that leaves his run as it is: no reaction.
 	var same = running.call()
 	var target: Vector2 = same.target
 	same.react(target, 0.0)
 	_check(float(same.carry_left()) == 0.0, "a happening that does not change where he is going starts no reaction")
+
+
+## The 0.7 s is "only for a man whose run it changes" (DIR-2026-12-11-REACT). A man after a ball that bounces on
+## ahead of him has a new place to run to at every bounce and the same run to make: he speeds up all the way, as
+## one with nothing new to him does. One it kicks off to the side for answers that, 0.7 s after it, and goes then
+## for the place the bounces since have it at.
+func _test_a_run_left_as_it_was_is_no_reaction() -> void:
+	var m_s = _cls("BrainMovement")
+	var d = _d()
+	if m_s == null or d == null:
+		return
+	var step := float(d.number("move_step_s"))
+	var whole := roundi(float(d.number("reaction_s")) / step)
+	for from in [0.5, 1.5, 4.0, 7.0]:
+		var after = m_s.new(70.0, d, Vector2.ZERO)
+		var free = m_s.new(70.0, d, Vector2.ZERO)
+		for m in [after, free]:
+			m.set_velocity(Vector2(from, 0.0))
+			m.set_target(Vector2(14.0 if m == after else 100.0, 0.0))
+		var behind := 0.0
+		for n in 80:
+			if n % 14 == 5:
+				# A bounce every 0.35 s, 3 m further on each time and a little to one side or the other.
+				after.react(Vector2(17.0 + 3.0 * float(n / 14), 0.3 if n % 28 == 5 else -0.3), 0.1)
+			after.step(step)
+			free.step(step)
+			behind = maxf(behind, free.pos.x - after.pos.x)
+		_check(behind < 0.5 and float(after.carry_left()) == 0.0,
+				"from %.1f m/s, after a ball bouncing on ahead of him, he is %.2f m behind a man just running at most" % [from, behind])
+	var off = m_s.new(70.0, d, Vector2.ZERO)
+	off.set_velocity(Vector2(5.0, 0.0))
+	off.set_target(Vector2(20.0, 0.0))
+	off.react(Vector2(6.0, 9.0), 0.0)
+	_check(absf(float(off.carry_left()) - 0.7) < EPS, "one that kicks off to the side he has 0.7 s to answer")
+	for n in 10:
+		off.step(step)
+	off.react(Vector2(7.0, 12.0), 0.0)
+	_check(absf(float(off.carry_left()) - 0.45) < EPS, "going on the way it was kicked is nothing more to answer (%.2f s left)" % off.carry_left())
+	for n in whole - 10:
+		off.step(step)
+	_check(float(off.vel.y) == 0.0 and off.target == Vector2(7.0, 12.0), "he carries his line for the 0.7 s, then goes for where it is now: %s" % str(off.target))
+	off.step(step)
+	_check(float(off.vel.y) > 0.0 or float(off.vel.length()) < 5.0, "and turns for it")
 
 
 func _test_static_assign_matches_the_screen() -> void:
@@ -641,12 +1172,6 @@ func _test_static_assign_matches_the_screen() -> void:
 		if str(placed[i]["slot"]["key"]) != str(screen[i]["slot"]["key"]) or placed[i]["player"] != screen[i]["player"]:
 			same = false
 	_check(same, "the static assign places every man where the screen does")
-
-
-func _sides() -> Array:
-	var h := Squad.new("Geelong", GameDB.club_list("GEE"), true, "GEE")
-	var a := Squad.new("Hawthorn", GameDB.club_list("HAW"), false, "HAW")
-	return [FormationView.assign(h.ground, h.bench), FormationView.assign(a.ground, a.bench)]
 
 
 ## His 9 Dec ruling (DIR-2026-12-09-HAND): a real player is right-handed
@@ -809,14 +1334,18 @@ func _new_men_by_hand(d) -> Dictionary:
 
 ## The level mid stands on the side of his ruck's own hand, on either side of
 ## the ground and for either hand, whether a source names the ruck's hand or he
-## is a new player whose hand comes from his id; the other inside mid stands
-## behind the ruck.
+## is a new player whose hand comes from his id: back over that shoulder, as far
+## behind the ball as out to the side. The other inside mid stands straight
+## behind the ruck, at least an arm's length behind the circle's edge, and the
+## mid ahead beside the other ruck, an arm's length to the side that ruck taps
+## to.
 func _test_level_mid_on_his_rucks_hand() -> void:
 	var cs = _cls("BrainCentreSetup")
 	var d = _d()
 	var g = _ground(TRACED)
 	if cs == null or d == null or g == null:
 		return
+	var arm := float(d.need("gather_reach"))
 	var new_men := _new_men_by_hand(d)
 	if not (new_men.has("L") and new_men.has("R")):
 		_check(false, "the draft classes hold a left- and a right-handed new player")
@@ -859,11 +1388,59 @@ func _test_level_mid_on_his_rucks_hand() -> void:
 			var rk: Vector2 = at["RUCK"]
 			var lv: Vector2 = at[level]
 			var bh: Vector2 = at[behind]
-			_check(absf(lv.x - rk.x) < EPS and signf(lv.y) == own * float(side),
-					"side %d, %s %s-handed ruck: %s level with him, on his %s" % [side, case[0], hand, level,
-					"left" if hand == "L" else "right"])
+			_check(absf(lv.x + float(side) * absf(lv.y)) < PLACE_EPS and signf(lv.y) == own * float(side),
+					"side %d, %s %s-handed ruck: %s where he taps it, back over his %s shoulder (%s)" % [side, case[0],
+					hand, level, "left" if hand == "L" else "right", str(lv)])
 			_check(absf(bh.y) < EPS and bh.x * float(side) < rk.x * float(side),
 					"side %d, %s %s-handed ruck: %s behind him" % [side, case[0], hand, behind])
+			var other_own := -1.0 if hands[1 - k] == "L" else 1.0
+			var c: Vector2 = at["C"]
+			_check(c.x * float(side) > 0.0 and absf(c.y - other_own * float(-side) * arm) < PLACE_EPS,
+					"side %d: C beside the other ruck, an arm's length to the side that %s-hander taps to (%s)" % [side,
+					hands[1 - k], str(c)])
+
+
+## With a man set to tag the mids still stand on the director's picked board (DIR-2026-12-12-MIDPLACE): only the
+## tagger leaves it, for the man he tags (DIR-2026-12-18-DNA-CABLE), an arm's reach from him, and the mid behind takes
+## his place where their ruck taps it when it was his. Every mid of either side on every mid of the other. Before, a tag
+## stood all six in pairs, and Sparrow set on Warner put Warner, who starts behind his ruck, where Grundy taps it.
+func _test_a_tag_moves_only_the_tagger() -> void:
+	var cs = _cls("BrainCentreSetup")
+	var dna = _cls("BrainDNA")
+	var d = _d()
+	var g = _ground(WORLD_GROUND)
+	if cs == null or dna == null or d == null or g == null:
+		return
+	var arm := float(d.need("gather_reach"))
+	var sides := _sides()
+	var by_side := {1: cs._by_slot(sides[0]), -1: cs._by_slot(sides[1])}
+	var n := 0
+	for side in [1, -1]:
+		for tagger in ["C", "IL", "IR"]:
+			for his in ["C", "IL", "IR"]:
+				var table = dna.of_match(sides[0], sides[1])
+				table.tags = {str(by_side[side][tagger]["id"]): str(by_side[-side][his]["id"])}
+				var rng := RandomNumberGenerator.new()
+				rng.seed = SEED_FROM + n
+				n += 1
+				var r: Dictionary = cs.place(g, d, sides[0], sides[1], rng, table)
+				var says := "side %d: %s set to tag %s" % [side, tagger, his]
+				var bad: Array = (r["problems"] as Array) + cs.problems_of(g, d, r["men"], r["left_out"])
+				_check(bad.is_empty() and (r["men"] as Array).size() == 36, "%s: a legal setup: %s" % [says, str(bad)])
+				var at := {1: {}, -1: {}}
+				for m in r["men"]:
+					at[int(m["side"])][str(m["slot"])] = m["at"]
+				for s in [1, -1]:
+					var level := "IL" if d.hand_of(by_side[s]["RUCK"]) == "L" else "IR"
+					for slot in ["C", "IL", "IR"]:
+						var p: Vector2 = at[s][slot]
+						var is_at := "behind" if absf(p.y) < EPS else ("ahead" if p.x * s > 0.0 else "level")
+						var wants := "ahead" if slot == "C" else ("level" if slot == level or (s == side and tagger == level) else "behind")
+						if s == side and slot == tagger:
+							_check(absf(p.distance_to(at[-s][his]) - arm) < PLACE_EPS, "%s: he stands %.2f m from him" % [
+									says, p.distance_to(at[-s][his])])
+						else:
+							_check(is_at == wants, "%s: side %d %s is %s, not %s (%s)" % [says, s, slot, wants, is_at, str(p)])
 
 
 ## Nobody is left out since the director placed the full forward in the
@@ -955,6 +1532,55 @@ func _test_legal_setup_200_seeds() -> void:
 			"MET" if total == SEEDS * GROUNDS.size() else "NOT MET", total])
 
 
+## Where the men in the middle and on the wings stand at the throw, over SEEDS
+## setups (the director's picks off c1_places_board, 12 Dec): each ruck with his
+## heels on the back of the circle every time; each mid from toes on its edge to
+## mid_back_m further back, the one behind his ruck never nearer than an arm's
+## length behind the edge, and across the seeds they use that whole stretch
+## rather than one place; each wing on the square's line level with the ball, an
+## arm's length on his own defensive side, his opponent beside him.
+func _test_centre_men_where_the_board_puts_them() -> void:
+	var cs = _cls("BrainCentreSetup")
+	var d = _d()
+	var g = _ground(WORLD_GROUND)
+	if cs == null or d == null or g == null:
+		return
+	var sides := _sides()
+	var arm := float(d.need("gather_reach"))
+	var body := float(d.need("ruck_half_width_m"))
+	var back: Array = d.need_range("mid_back_m")
+	var edge := float(d.need("mid_nearest_m")) + body
+	var half_sq := float(d.need("centre_square_m")) * 0.5
+	var lo := {}
+	var hi := {}
+	var bad: Array = []
+	for i in SEEDS:
+		var rng := RandomNumberGenerator.new()
+		rng.seed = SEED_FROM + i
+		for m in cs.place(g, d, sides[0], sides[1], rng)["men"]:
+			var slot := str(m["slot"])
+			var at: Vector2 = m["at"]
+			var s := float(m["side"])
+			if slot == "RUCK" and at.distance_to(Vector2(-s * _circle_back(d), 0.0)) > PLACE_EPS:
+				bad.append("seed %d side %d ruck at %s" % [SEED_FROM + i, int(s), str(at)])
+			elif slot in ["WL", "WR"] and (absf(at.x + s * arm) > PLACE_EPS or absf(absf(at.y) - half_sq) > PLACE_EPS):
+				bad.append("seed %d side %d %s at %s" % [SEED_FROM + i, int(s), slot, str(at)])
+			elif slot in ["C", "IL", "IR"]:
+				var key := "behind" if absf(at.y) < EPS else ("ahead" if at.x * s > 0.0 else "level")
+				var r := at.length()
+				lo[key] = minf(float(lo.get(key, INF)), r)
+				hi[key] = maxf(float(hi.get(key, 0.0)), r)
+	_check(bad.is_empty(), "every ruck on the back of the circle and every wing level with the ball: %s" % str(bad.slice(0, 4)))
+	for key in ["ahead", "level", "behind"]:
+		var from: float = edge + float(back[0]) + (arm if key == "behind" else 0.0)
+		var to: float = edge + float(back[1])
+		var near := float(lo.get(key, INF))
+		var far := float(hi.get(key, 0.0))
+		_check(near >= from - PLACE_EPS and far <= to + PLACE_EPS and far - near > 0.9 * (to - from),
+				"the mid %s stands %.2f-%.2f m from the middle over %d setups, all over his %.2f-%.2f m" % [key, near, far,
+				SEEDS, from, to])
+
+
 func _test_setup_check_refuses_illegal() -> void:
 	var cs = _cls("BrainCentreSetup")
 	var d = _d()
@@ -979,6 +1605,7 @@ func _test_setup_check_refuses_illegal() -> void:
 		["a fifth man in the centre square", "1:WR", Vector2(0.0, 15.0), "centre square"],
 		["a seventh man in a 50", "1:WL", home_goal + Vector2(-10.0, 0.0), "in the forward 50"],
 		["both wings on one side", "1:WR", Vector2(0.0, -40.0), "wing areas"],
+		["a mid standing inside a ruck", "1:C", Vector2(5.01, 0.0), "in the same place"],
 	]
 	for c in cases:
 		var copy: Array = men.duplicate(true)
@@ -990,7 +1617,7 @@ func _test_setup_check_refuses_illegal() -> void:
 	var edge: Array = men.duplicate(true)
 	for m in edge:
 		if int(m["side"]) == 1 and str(m["slot"]) == "C":
-			m["at"] = Vector2(5.0, 0.0)
+			m["at"] = Vector2(3.0, 4.0)
 	_check(cs.problems_of(g, d, edge, lo).is_empty(), "a mid on the circle's line, 5 m out, is allowed (mid_nearest_m)")
 	var no_ruck: Array = men.filter(func(m): return not (m["slot"] == "RUCK" and m["side"] == 1))
 	_check(str(cs.problems_of(g, d, no_ruck, lo)).contains("0 rucks, not 1"), "the check refuses a side with no ruck")
@@ -1002,81 +1629,6 @@ func _test_setup_check_refuses_illegal() -> void:
 
 # Step B: the world, the view, the log (n3_step_b_proposal.md rev 2, approved
 # by the director 11 Dec: "1/40 s step (Recommended)").
-
-## Step B's world on `ground_name`, from the two team sheets the game's own team
-## screen deals (Geelong v Hawthorn unless `sides` is given), its dice seeded
-## with `seed`, every man decided by `mind`, handing its frames to `log` (or to
-## nobody), starting with a centre ball-up when `ball_up`. Null when a class is
-## missing.
-func _world(mind, dice_seed := WORLD_SEED, log = null, sides := [], ground_name := WORLD_GROUND, ball_up := false):
-	var bw = _cls("BrainWorld")
-	var d = _d()
-	var g = _ground(ground_name)
-	if bw == null or d == null or g == null:
-		return null
-	var two: Array = sides if not sides.is_empty() else _sides()
-	return bw.make(d, g, two[0], two[1], dice_seed, _minds(mind), log, ball_up)
-
-
-## The same mind for all 36 men.
-func _minds(mind) -> Array:
-	var out: Array = []
-	for i in 36:
-		out.append(mind)
-	return out
-
-
-func _log():
-	var bl = _cls("BrainLog")
-	return bl.new() if bl != null else null
-
-
-## A world that built whole, else a failed check naming why (and null).
-func _whole(w, what: String):
-	if w == null:
-		return null
-	if not w.ok():
-		_check(false, "%s: the world was not built: %s" % [what, str(w.problems)])
-		return null
-	return w
-
-
-## A world's problems as they were written, one a line (str() of the list
-## escapes each apostrophe, so "man 0's mind" would never match).
-func _said(w) -> String:
-	return "\n".join(PackedStringArray(w.problems))
-
-
-## Where `key` stands in the team screen's slot order (FormationView.SLOTS).
-func _slot_index(key: String) -> int:
-	for i in FormationView.SLOTS.size():
-		if str(FormationView.SLOTS[i]["key"]) == key:
-			return i
-	return -1
-
-
-## `assigned` with the man in `slot` changed by `change` (on a copy of him; the
-## club's own list is not touched).
-func _with_change(assigned: Array, slot: String, change: Callable) -> Array:
-	var out: Array = []
-	for e in assigned:
-		var c: Dictionary = (e as Dictionary).duplicate()
-		if not bool(c.get("bench", false)) and str((c["slot"] as Dictionary)["key"]) == slot:
-			var p: Dictionary = (c["player"] as Dictionary).duplicate(true)
-			change.call(p)
-			c["player"] = p
-		out.append(c)
-	return out
-
-
-## Every man's position and speed, and the ball's, exactly.
-func _state(w) -> Array:
-	var pos := PackedVector2Array()
-	var vel := PackedVector2Array()
-	for m in w.men:
-		pos.append(m["move"].pos)
-		vel.append(m["move"].vel)
-	return [pos, vel, w.ball.pos, w.ball.vel, int(w.ball.mode), int(w.ball.holder), int(w.steps)]
 
 
 ## True when `v` is, or holds, an object.
@@ -1128,8 +1680,35 @@ func _test_world_refuses_by_name() -> void:
 	var no_speed := _with_change(sides[0], "C", func(p): (p["attr"] as Dictionary).erase("speed"))
 	cases.append(["a man with no Speed rating", bw.make(d, g, no_speed, sides[1], WORLD_SEED, minds, null),
 			"no Speed rating"])
+	for rating in [["contested_ball", "Contested ball"], ["pressure", "Pressure"], ["strength", "Strength"],
+			["handballing", "Handballing"], ["vision", "Vision"], ["kicking", "Kicking"],
+			["contested_marking", "Contested marking"], ["one_on_one", "One-on-one"], ["reading_play", "Reading the play"]]:
+		for wrong in [null, "eighty", 0, -5, NAN, INF]:
+			var no_rating := _with_change(sides[1], "IL", func(p):
+				(p["attr"] as Dictionary).erase(rating[0])
+				if wrong != null:
+					(p["attr"] as Dictionary)[rating[0]] = wrong)
+			cases.append(["a man whose %s is %s" % [rating[1], str(wrong)],
+					bw.make(d, g, sides[0], no_rating, WORLD_SEED, minds, null), "no %s rating" % rating[1]])
+	for gone in ["tackle_reach", "tackle_next_man_share", "handball_aimed_mps", "handball_most_mps",
+			"handball_aimed_to_m", "handball_firm_mps", "handball_firm_at_m", "handball_most_at_m",
+			"handball_reach_in_share", "spill_pace_mps", "handball_good_share", "handball_good_rating",
+			"handball_good_per_point", "handball_own_fault_share", "usual_pressure",
+			"kick_stray_deg", "kick_stray_rating", "kick_stray_per_point", "kick_stray_pressed",
+			"kick_adds_short_mps", "kick_adds_short_m", "kick_adds_long_mps", "kick_adds_long_m", "kick_drag", "air_density_kgm3"]:
+		var no_line: Dictionary = (d.rules as Dictionary).duplicate(true)
+		(no_line["body"] as Dictionary).erase(gone)
+		var less = bd.from_parts(no_line, d.grounds, d.boundaries)
+		cases.append(["data with no %s" % gone, bw.make(less, _cls("BrainGround").named(WORLD_GROUND, less),
+				sides[0], sides[1], WORLD_SEED, minds, null), gone])
 	var no_hand := _with_change(sides[1], "WL", func(p): p["hand"] = "X")
 	cases.append(["a man with no hand", bw.make(d, g, sides[0], no_hand, WORLD_SEED, minds, null), "hand"])
+	var no_height := _with_change(sides[0], "C", func(p): p.erase("height_cm"))
+	cases.append(["a man with no height (his reach)", bw.make(d, g, no_height, sides[1], WORLD_SEED, minds, null),
+			"has no known height_cm"])
+	var tiny := _with_change(sides[0], "C", func(p): p["height_cm"] = 50)
+	cases.append(["a man who reaches no higher than two arms", bw.make(d, g, tiny, sides[1], WORLD_SEED, minds, null),
+			"reaches no higher than two arms"])
 	cases.append(["35 minds", bw.make(d, g, sides[0], sides[1], WORLD_SEED, minds.slice(1), null), "36 minds"])
 	var dumb := minds.duplicate()
 	dumb[5] = RefCounted.new()
@@ -1197,9 +1776,11 @@ func _test_world_men_in_slot_order() -> void:
 				hands[0], hands[1], str(bad.slice(0, 4))])
 
 
-## Each man thinks every quarter second, exactly 10 steps apart; man k first at
-## the first step at or after k x 0.25 / 36 s: man 0 alone at step 0, then three
-## or four men a step; in man order, each from a view of the world as it stands
+## Each man thinks every quarter second, exactly 10 steps apart, and always at
+## the same moment as the man in his position on the other side (with the home
+## men a fixed moment earlier, identical teams were 1,066 to 934 at 2,000
+## ball-ups: the home side heard the tap first); slot k first at the first step
+## at or after k x 0.25 / 18 s; in man order, each from a view of the world as it stands
 ## at the start of the step, the ball in the air and on the ground included. A
 ## view a mind keeps is never changed by the world running on (checked at the
 ## end against what the world was at each step).
@@ -1242,7 +1823,8 @@ func _test_world_thinks_on_time() -> void:
 	var bad: Array = []
 	for k in 36:
 		var at: Array = thinks.get(k, [])
-		var first := ceili(float(k * every) / 36.0)
+		# The same moment as the man in his position on the other side.
+		var first := ceili(float((k % 18) * every) / 18.0)
 		var counted := at.filter(func(n): return n >= every and n < every * 41).size()
 		if at.is_empty() or int(at[0]) != first:
 			bad.append("man %d first thinks at step %s, not %d" % [k, str(at.slice(0, 1)), first])
@@ -1253,14 +1835,16 @@ func _test_world_thinks_on_time() -> void:
 				if int(at[j]) - int(at[j - 1]) != every:
 					bad.append("man %d thinks %d steps after his last" % [k, int(at[j]) - int(at[j - 1])])
 					break
-	_check(bad.is_empty(), "every man thinks every 10 steps from k x 0.25 / 36 s, 40 times in 400: %s" % str(
+	_check(bad.is_empty(), "every man thinks every 10 steps from k x 0.25 / 18 s (k his slot), 40 times in 400: %s" % str(
 			bad.slice(0, 4)))
-	_check(by_step[0] == [0], "man 0 thinks alone at step 0: %s" % str(by_step[0]))
-	var crowd := true
-	for n in range(1, by_step.size()):
-		if (by_step[n] as Array).size() < 3 or (by_step[n] as Array).size() > 4:
-			crowd = false
-	_check(crowd, "three or four men think on each step after the first")
+	_check(by_step[0] == [0, 18], "the two full backs think first, together: %s" % str(by_step[0]))
+	var apart := ""
+	for n in by_step.size():
+		var both: Array = by_step[n]
+		var home := both.filter(func(i): return i < 18)
+		if home.map(func(i): return i + 18) != both.filter(func(i): return i >= 18) or both.size() < 2 or both.size() > 4:
+			apart = "step %d: %s" % [n, str(both)]
+	_check(apart == "", "each man thinks with his opposite number, two or four men a step: %s" % apart)
 	_check(order_ok, "the men think in man order within a step")
 	_check(view_ok, "each mind is handed the view of the step it thinks at")
 	var kept := true
@@ -1507,8 +2091,9 @@ func _test_world_no_one_faster_than_top() -> void:
 			fastest * 100.0, str(bad.slice(0, 4))])
 
 
-## A held ball goes with the man who holds it, at the height he took it, step
-## by step, and the log says who has it.
+## A held ball goes with the man who holds it, step by step, brought steadily from
+## the height he took it to his hip (two arms below his standing reach) by the time
+## anybody can tackle him, and the log says who has it.
 func _test_world_held_ball_goes_with_holder() -> void:
 	var bb = _cls("BrainBall")
 	var mind := PlanMind.new()
@@ -1520,16 +2105,23 @@ func _test_world_held_ball_goes_with_holder() -> void:
 	var start: Vector2 = w.men[c]["move"].pos
 	w.ball.hold(c, Vector3(start.x, start.y, HELD_Z))
 	mind.targets[c] = start + HOLD_RUN
+	var d = _d()
+	var hip := float(d.number("ruck_standing_reach_ratio")) * float(w.men[c]["player"]["height_cm"]) / 100.0 \
+			- 2.0 * float(d.number("gather_reach"))
+	var last_z := HELD_Z
 	var bad := ""
 	for n in 80:
 		w.step()
 		var at: Vector2 = w.men[c]["move"].pos
 		if bad == "" and (int(w.ball.mode) != bb.Mode.HELD or int(w.ball.holder) != c
-				or Vector2(w.ball.pos.x, w.ball.pos.y) != at or w.ball.pos.z != HELD_Z):
+				or Vector2(w.ball.pos.x, w.ball.pos.y) != at or absf(w.ball.pos.z - last_z) > absf(HELD_Z - hip) / 28.0 + EPS
+				or (n > w.react_steps and absf(w.ball.pos.z - hip) > EPS)):
 			bad = "step %d: ball %s %s, holder %s at %s" % [n, str(w.ball.mode), str(w.ball.pos), str(w.ball.holder),
 					str(at)]
+		last_z = w.ball.pos.z
 	var ran: float = (w.men[c]["move"].pos as Vector2).distance_to(start)
-	_check(bad == "" and ran > 5.0, "the ball stays in the centre's hands as he runs %.1f m: %s" % [ran, bad])
+	_check(bad == "" and ran > 5.0 and hip > 0.7 and hip < 1.0, "the ball stays in the centre's hands as he runs %.1f m, and comes to his hip, %.2f m: %s" % [
+			ran, hip, bad])
 	var last: Dictionary = log.rows().back()
 	_check(str(last.get("bs")) == "held" and int(last.get("h", -1)) == c and int(last.get("poss", -1)) == 0,
 			"the log says the home centre holds it: %s" % str(last).left(120))
@@ -1583,6 +2175,8 @@ func _test_world_reaction_from_a_happening() -> void:
 	var thought_c := -1
 	var carry_c := -1.0
 	var turned_c := false
+	var turns_a := 0
+	var turned_a := 0
 	for n in whole + 2:
 		w.step()
 		if thought_a < 0 and int(mind.thought.get(a, -1)) >= at_h:
@@ -1593,16 +2187,18 @@ func _test_world_reaction_from_a_happening() -> void:
 			thought_b = int(mind.thought[b])
 			carry_b = w.men[b]["move"].carry_left()
 		if w.steps == c_at:
-			turns_c = int(w.men[c]["move"].instant_turns)
+			turns_c = int(w.men[c]["move"].bends) + int(w.men[c]["move"].brakes)
 			mind.targets[c] = (w.men[c]["move"].pos as Vector2) + Vector2(0.0, -RUN_M)
 		if thought_c < 0 and turns_c >= 0 and int(mind.thought.get(c, -1)) >= c_at:
 			thought_c = int(mind.thought[c])
 			carry_c = w.men[c]["move"].carry_left()
-			turned_c = int(w.men[c]["move"].instant_turns) > turns_c and (w.men[c]["move"].vel as Vector2).y < 0.0
+			turned_c = int(w.men[c]["move"].bends) + int(w.men[c]["move"].brakes) > turns_c
 		if w.steps == at_h + whole:
 			before = (w.men[a]["move"].vel as Vector2).normalized()
+			turns_a = int(w.men[a]["move"].bends) + int(w.men[a]["move"].brakes)
 		if w.steps == at_h + whole + 1:
 			after = (w.men[a]["move"].vel as Vector2).normalized()
+			turned_a = int(w.men[a]["move"].bends) + int(w.men[a]["move"].brakes) - turns_a
 	var heard_ok := news_a.size() == 1 and news_a.is_read_only() and (news_a[0] as Dictionary).is_read_only() \
 			and str(news_a[0]["kind"]) == "test" and float(news_a[0]["t"]) == t_h and int(news_a[0]["i"]) == -1
 	_check(heard_ok, "his view hands him the happening, read-only, at his next think: %s" % str(news_a))
@@ -1610,12 +2206,12 @@ func _test_world_reaction_from_a_happening() -> void:
 	_check(thought_a >= at_h and absf(carry_a - want) < EPS,
 			"he answers it %d steps after and carries to 0.7 s after it (%.3f s left after his step, want %.3f)" % [
 			thought_a - at_h, carry_a, want])
-	_check(before.x > 0.999 and after.y > 0.95,
-			"he holds his old line to 0.7 s after the happening, then turns (%s, then %s)" % [str(before), str(after)])
+	_check(before.x > 0.999 and turns_a == 0 and turned_a == 1,
+			"he holds his old line to 0.7 s after the happening, then starts his turn (%s, then %s)" % [str(before), str(after)])
 	_check(thought_b >= at_h and carry_b == 0.0,
 			"a man whose answer leaves his target as it was does not carry: %.3f s" % carry_b)
 	_check(thought_c > c_at - 1 and thought_c < at_h + whole and carry_c == 0.0 and turned_c,
-			"a target changed with no answer, at step %d inside the 0.7 s, turns him at once with no carry" % thought_c)
+			"a target changed with no answer, at step %d inside the 0.7 s, starts his turn at once with no carry" % thought_c)
 	# c answers the happening again at a later think: he heard it at his first.
 	mind.answers[c] = t_h
 	var every := roundi(float(d.need("think_s")) / step_s)
@@ -1633,11 +2229,13 @@ func _test_world_reaction_from_a_happening() -> void:
 		return
 	var pair: Array = []
 	for k in 36:
-		if ceili(float(k * every) / 36.0) == 4 and pair.size() < 2:
+		if ceili(float((k % 18) * every) / 18.0) == 4 and pair.size() < 2:
 			pair.append(k)
 	if pair.size() < 2:
 		_check(false, "two men first think at step 4")
 		return
+	# Out of their opponents' way: a man held up by a body has no line to carry.
+	_stand(w2, [[pair[0], Vector2(-15.0, 12.0)], [pair[1], Vector2(-15.0, -12.0)]])
 	for i in pair:
 		mind2.targets[i] = (w2.men[i]["move"].pos as Vector2) + Vector2(RUN_M, 0.0)
 	for n in 40:
@@ -1692,6 +2290,10 @@ func _test_world_stops_on_a_bad_intent() -> void:
 		["a target at infinity", {"target": Vector2(INF, 0.0)}, false],
 		["an answer to nothing that happened", {"target": Vector2.ZERO, "react_at": 0.0}, false],
 		["an answer that is not a time", {"target": Vector2.ZERO, "react_at": "0"}, true],
+		["a place he wants to be less than no distance from", {"target": Vector2.ZERO, "near": -0.5}, false],
+		["a place he need never get to", {"target": Vector2.ZERO, "near": INF}, false],
+		["a pace below a standstill", {"target": Vector2.ZERO, "near": 0.5, "pace": -1.0}, false],
+		["a pace that is not a number", {"target": Vector2.ZERO, "near": 0.5, "pace": NAN}, false],
 	]
 	for c in cases:
 		var w = _whole(_world(SameMind.new(c[1])), str(c[0]))
@@ -1736,12 +2338,14 @@ func _test_world_ball_in_play_logged() -> void:
 	var step_s := float(w.step_s)
 	var bad := ""
 	var logged := {}   # "mode:word" for each ball mode and the word the log gave it
+	# The two balls bounce alike: the same physics, no dice.
 	# A second each: the umpire's throw (in the air all of it), a kick that
-	# lands after 0.75 s, a roll that stops after 0.8 s.
+	# bounces after 0.75 s, a roll that stops after 0.8 s; the kick and the roll
+	# out wide near the boundary, where no man stands.
 	var moves := [
 		func(ball): ball.launch(Vector3(0.0, 0.0, 1.8), Vector3(0.0, 0.0, 6.0), true),
-		func(ball): ball.launch(Vector3(0.0, 0.0, 0.5), Vector3(10.0, 2.0, 3.0)),
-		func(ball): ball.roll(Vector2(7.5, 1.5), Vector2(5.0, 0.0)),
+		func(ball): ball.launch(Vector3(0.0, 55.0, 0.5), Vector3(10.0, 2.0, 3.0)),
+		func(ball): ball.roll(Vector2(7.5, 56.5), Vector2(5.0, 0.0)),
 	]
 	for move in moves:
 		move.call(w.ball)
@@ -1750,7 +2354,7 @@ func _test_world_ball_in_play_logged() -> void:
 			w.step()
 			alone.step(step_s)
 			if bad == "" and (w.ball.pos != alone.pos or w.ball.vel != alone.vel or int(w.ball.mode) != int(alone.mode)
-					or bool(w.ball.landed_unresolved) != bool(alone.landed_unresolved)):
+					or int(w.ball.landings) != int(alone.landings)):
 				bad = "step %d: the world's ball %s %s mode %d, a ball alone %s %s mode %d" % [int(w.steps),
 						str(w.ball.pos), str(w.ball.vel), int(w.ball.mode), str(alone.pos), str(alone.vel), int(alone.mode)]
 			if w.steps % 4 == 0:
@@ -1762,9 +2366,14 @@ func _test_world_ball_in_play_logged() -> void:
 					bad = "t=%s: a free ball logged with holder %s, side %s" % [str(row["t"]), str(row["h"]), str(row["poss"])]
 				logged["%d:%s" % [int(w.ball.mode), str(row["bs"])]] = true
 	_check(bad == "", "the ball in play is stepped as a ball alone would be, and each frame logs it: %s" % bad)
+	var taken: Array = (w.happenings as Array).filter(func(h): return str(h["kind"]) == "gather")
+	var landed: Array = (w.happenings as Array).filter(func(h): return str(h["kind"]) == "landing")
+	_check(taken.is_empty() and landed.size() == int(w.ball.landings) and not landed.is_empty(),
+			"nobody stood near it, so nobody took it; each time it met the grass was a landing: %s" % str(
+			w.happenings).left(200))
 	var want := ["%d:flight" % bb.Mode.UP, "%d:flight" % bb.Mode.FLIGHT, "%d:loose" % bb.Mode.LOOSE]
 	_check(logged.keys().size() == 3 and want.all(func(k): return logged.has(k)),
-			"thrown up and kicked are logged as flight, landed and rolling as loose: %s" % str(logged.keys()))
+			"thrown up, kicked and bouncing are logged as flight, rolling as loose: %s" % str(logged.keys()))
 	var away := 18 + _slot_index("C")
 	var at: Vector2 = w.men[away]["move"].pos
 	w.ball.hold(away, Vector3(at.x, at.y, HELD_Z))
@@ -1841,20 +2450,23 @@ func _test_world_events_reach_the_probe() -> void:
 # Step C1: the two rucks' hit at the centre ball-up (BrainRuckContest), on its
 # own and in the world.
 
-## A ruck for the contest: his height, Ruck rating, Speed, weight and hitting
-## hand, his sprint curve his own BrainMovement's. Empty when a class is
-## missing.
-func _ruck(height: float, rating: float, speed: float, kg: float, hand := "R") -> Dictionary:
+
+## A ruck for the contest: his height, Ruck rating, Speed, weight, hitting
+## hand, best leap and arms, his sprint curve his own BrainMovement's. Empty
+## when a class is missing.
+func _ruck(height: float, rating: float, speed: float, kg: float, hand := "R", leap := RUCK_LEAP,
+		arms := 0.0) -> Dictionary:
 	var bm = _cls("BrainMovement")
 	var d = _d()
 	if bm == null or d == null:
 		return {}
 	var mv = bm.new(speed, d, Vector2.ZERO)
-	return {"top": mv.top, "tau": mv.tau, "height_cm": height, "ruck": rating, "weight_kg": kg, "hand": hand}
+	return {"top": mv.top, "tau": mv.tau, "height_cm": height, "ruck": rating, "weight_kg": kg, "hand": hand,
+			"leap_m": leap, "arm_m": arms}
 
 
 ## The contest of `home` (from -x) v `away` (from +x), standing `out_home` and
-## `out_away` m from the middle at the release, at the world's step or
+## `out_away` m from the middle before their runs, at the world's step or
 ## `step_s`; built, not yet thrown. Null when the class is missing.
 func _contest(home: Dictionary, away: Dictionary, out_home: float, out_away: float, step_s := 0.0):
 	var rc = _cls("BrainRuckContest")
@@ -1870,6 +2482,12 @@ func _contest(home: Dictionary, away: Dictionary, out_home: float, out_away: flo
 	return rc.new(d, step_s if step_s > 0.0 else float(d.need("move_step_s")), h, a)
 
 
+## How far from the middle a ruck stands with his heels on the back of the ten
+## metre circle (DIR-2026-12-12-RUCKPLACE): half a body inside its line.
+func _circle_back(d) -> float:
+	return float(d.need("ten_metre_circle_m")) / 2.0 - float(d.need("ruck_half_width_m"))
+
+
 ## Step `rc` until the result is known and both men are down; false if that
 ## never comes.
 func _play_out(rc) -> bool:
@@ -1881,7 +2499,7 @@ func _play_out(rc) -> bool:
 
 
 ## `n` ball-ups of `home` v `away` from seed `from_seed`: each ruck where the
-## setup draws him at the throw (ruck_at_throw_m), the throw as the contest
+## setup stands him, heels on the back of the circle, the throw as the contest
 ## draws it. {home, away, loose: counts; hits: the first touches; bad: why it
 ## stopped, or ""}.
 func _ball_ups(home: Dictionary, away: Dictionary, n: int, from_seed: int) -> Dictionary:
@@ -1890,11 +2508,11 @@ func _ball_ups(home: Dictionary, away: Dictionary, n: int, from_seed: int) -> Di
 	if d == null:
 		out["bad"] = "no data"
 		return out
-	var at: Array = d.range_of("ruck_at_throw_m")
+	var back := _circle_back(d)
 	var dice := RandomNumberGenerator.new()
 	dice.seed = from_seed
 	for i in n:
-		var rc = _contest(home, away, dice.randf_range(at[0], at[1]), dice.randf_range(at[0], at[1]))
+		var rc = _contest(home, away, back, back)
 		if rc == null or not rc.ok():
 			out["bad"] = "the contest was not built: %s" % (str(rc.problems) if rc != null else "no class")
 			return out
@@ -1927,16 +2545,11 @@ func _off_ref(r: Dictionary, n: int, ref: Array) -> String:
 	return ""
 
 
-## The middle value of `values`.
-func _median(values: Array) -> float:
-	var v := values.duplicate()
-	v.sort()
-	return float(v[v.size() / 2]) if v.size() % 2 == 1 else (float(v[v.size() / 2 - 1]) + float(v[v.size() / 2])) / 2.0
-
-
-## The contest is the reference port's, line for line: six ball-ups worked out
-## in Python (one of each outcome) give the same take-offs and touches, to
-## rounding, the same meeting and the same result.
+## The contest is the reference port's, line for line: nine ball-ups worked out
+## in Python (every outcome, both ways of meeting, two men who start after the
+## throw, hands early and late, one late enough to lose a ball he had reached
+## first and one so late the ball is down) give the same run starts, take-offs
+## and touches, to rounding, the same meeting and the same result.
 func _test_ruck_contest_matches_the_reference() -> void:
 	var rc_cls = _cls("BrainRuckContest")
 	if rc_cls == null or _d() == null:
@@ -1946,27 +2559,123 @@ func _test_ruck_contest_matches_the_reference() -> void:
 		var men: Array = []
 		for k in 2:
 			var m: Array = c[3 + k]
-			men.append({"top": m[1], "tau": m[2], "height_cm": m[3], "ruck": m[4], "weight_kg": m[5], "hand": m[6]})
+			men.append({"top": m[1], "tau": m[2], "height_cm": m[3], "ruck": m[4], "weight_kg": m[5], "hand": m[6],
+					"leap_m": m[7], "arm_m": m[8]})
 		var rc = _contest(men[0], men[1], float(c[3][0]), float(c[4][0]))
 		if rc == null or not rc.ok():
 			bad.append("not built: %s" % (str(rc.problems) if rc != null else "null"))
 			continue
-		rc.throw_up_to(float(c[0]), Vector2(float(c[1]), float(c[2])))
+		rc.throw_up_to(float(c[0]), Vector2(float(c[1]), float(c[2])), c[5], c[6])
 		if not _play_out(rc):
-			bad.append("%s never ended" % str(c[6]))
+			bad.append("%s never ended" % str(c[9]))
 			continue
-		var want: Array = c[5]
+		if absf(rc.run_lead(0) - float(c[7][0])) > RUCK_EPS or absf(rc.run_lead(1) - float(c[7][1])) > RUCK_EPS:
+			bad.append("%s: they start %.9f and %.9f s before the release, port %s" % [str(c[9]), rc.run_lead(0),
+					rc.run_lead(1), str(c[7])])
+		var want: Array = c[8]
 		var got := [rc.take_off(0), rc.take_off(1), rc.touch(0), rc.touch(1)]
 		for j in 4:
 			var w := float(want[j])
 			var off: bool = (absf(float(got[j]) - w) > RUCK_EPS) if w >= 0.0 else (float(got[j]) != INF)
 			if off:
-				bad.append("%s: %s, port %s" % [str(c[6]), str(got), str(want.slice(0, 4))])
+				bad.append("%s: %s, port %s" % [str(c[9]), str(got), str(want.slice(0, 4))])
 				break
-		if rc.layout != str(c[6]).get_slice(" ", 0) or bool(rc.met) != bool(want[4]) or rc.result != str(want[5]):
-			bad.append("%s: %s, met %s, %s; port met %s, %s" % [str(c[6]), rc.layout, str(rc.met), rc.result,
+		if rc.layout != str(c[9]).get_slice(" ", 0) or bool(rc.met) != bool(want[4]) or rc.result != str(want[5]):
+			bad.append("%s: %s, met %s, %s; port met %s, %s" % [str(c[9]), rc.layout, str(rc.met), rc.result,
 					str(want[4]), str(want[5])])
 	_check(bad.is_empty(), "the ruck contest gives the reference port's take-offs, touches and results: %s" % str(bad))
+
+
+## Each ruck times his own run (ruck_run_in, DIR-2026-12-12-RUNOWN). When the
+## umpire throws it exactly as he aims, the ruck's hand meets the falling ball
+## at the very top of his usual leap, over the middle, from
+## anywhere in his half of the circle: no line says when he starts or where he
+## leaves the ground. Shoulder to shoulder that is over the middle; chest to
+## chest half a body short of it, against the other man. The ball is never met
+## on its way up. From further out, or slower, he starts earlier.
+func _test_ruck_times_his_own_run() -> void:
+	var d = _d()
+	if d == null or _cls("BrainRuckContest") == null:
+		return
+	var g := float(d.need("gravity_mps2"))
+	var bad: Array = []
+	for out in [RUCK_NEAR_M, 3.0, _circle_back(d)]:
+		for speed in [20.0, 34.0, 60.0]:
+			for height in [199.0, 211.0]:
+				for other in ["R", "L"]:
+					var man := _ruck(height, RUCK_STD[1], speed, RUCK_STD[3])
+					var rc = _contest(man, _ruck(height, RUCK_STD[1], speed, RUCK_STD[3], other), out, out)
+					rc.throw_up_to(rc.top_aim(), Vector2.ZERO)
+					var who := "%.2f m, Speed %d, %d cm, %s" % [out, int(speed), int(height), rc.layout]
+					while not rc.done() and rc.now_s() < rc.touch(0) and rc.now_s() < rc.lands_s:
+						rc.step()
+					var t: float = rc.touch(0)
+					if t == INF:
+						bad.append("%s: never gets a hand to it" % who)
+						continue
+					var up: float = float(rc.ball_vel_at(t).z)
+					var jump: float = rc.usual_jump(0)
+					var most: float = rc.reach(0) + jump
+					var want: float = 0.0 if other == "R" else float(d.need("ruck_half_width_m"))
+					# Where he is then, to a hand's width. Reaching across half a body
+					# his hand is a few centimetres under his highest.
+					var at: float = absf(rc.place(0).x)
+					if up >= 0.0 or absf(rc.ball_at(t).z - most) > 0.04 or absf(at - want) > 0.1 \
+							or absf(t - rc.take_off(0) - sqrt(2.0 * jump / g)) > 0.05:
+						bad.append("%s: hit at %.3f s, ball %.3f m up (his highest %.3f) and %s, %.2f m off the middle, %.3f s into his leap" % [
+								who, t, rc.ball_at(t).z, most, "rising" if up >= 0.0 else "falling", at, t - rc.take_off(0)])
+	_check(bad.is_empty(), "thrown as aimed, each ruck meets the falling ball at the top of his leap over the middle, or half a body short of it chest to chest: %s" % str(
+			bad.slice(0, 4)))
+	var lead := func(height: float, speed: float, out: float) -> float:
+		var man := _ruck(height, RUCK_STD[1], speed, RUCK_STD[3])
+		# Against the same standard man each time, so the umpire's aim moves only
+		# with this man's height.
+		return _contest(man, man, out, out).run_lead(0)
+	var std: float = lead.call(205.0, 34.0, _circle_back(d))
+	_check(std > 0.0 and lead.call(205.0, 34.0, 3.0) < std and lead.call(205.0, 60.0, _circle_back(d)) < std,
+			"he starts %.2f s before the throw from the back of the circle (as the umpire goes to throw, DIR-2026-12-11-RUNIN), later from nearer in (%.2f s), later when he is quicker (%.2f s)" % [
+			std, lead.call(205.0, 34.0, 3.0), lead.call(205.0, 60.0, _circle_back(d))])
+
+
+## Once it is thrown each ruck runs to the ball's own flight
+## (DIR-2026-12-12-RUNOWN): for one going up to three spreads higher than the
+## aim he holds his pace instead of getting there early, so he is never stopped
+## dead by the middle: he leaves the ground running, and his speed never drops
+## while his feet are on it. A higher ball is met later, at the same height.
+func _test_ruck_holds_his_pace_for_a_high_ball() -> void:
+	var d = _d()
+	if d == null or _cls("BrainRuckContest") == null:
+		return
+	var sd := float(d.need("throw_top_sd_m"))
+	var bad: Array = []
+	for other in ["R", "L"]:
+		for speed in [20.0, 34.0, 60.0]:
+			var last := 0.0
+			for k in 7:
+				var man := _ruck(RUCK_STD[0], RUCK_STD[1], speed, RUCK_STD[3])
+				var rc = _contest(man, _ruck(RUCK_STD[0], RUCK_STD[1], speed, RUCK_STD[3], other), _circle_back(d),
+						_circle_back(d))
+				var high := float(k) * 0.5
+				rc.throw_up_to(rc.top_aim() + high * sd, Vector2.ZERO)
+				var who := "%s, Speed %d, %.1f spreads high" % [rc.layout, int(speed), high]
+				var was := 0.0
+				for n in RUCK_MAX_STEPS:
+					rc.step()
+					if rc.done() or rc.now_s() > rc.take_off(0) - 1e-9:
+						break
+					var now: float = rc.velocity(0).length()
+					if now < was - 1e-9:
+						bad.append("%s: slows from %.2f to %.2f m/s at %.3f s" % [who, was, now, rc.now_s()])
+						break
+					was = now
+				if not rc.jumped_running(0):
+					bad.append("%s: jumps from a stand" % who)
+				if not _play_out(rc) or rc.touch(0) <= last or absf(rc.ball_at(rc.touch(0)).z - rc.reach(0) - rc.usual_jump(0)) > 0.04:
+					bad.append("%s: hit at %.3f s (the throw before %.3f), ball %.3f m up" % [who, rc.touch(0), last,
+							rc.ball_at(rc.touch(0)).z])
+				last = rc.touch(0)
+	_check(bad.is_empty(), "a ball up to three spreads (%.2f m) over the aim: each ruck holds his pace, never stops, and meets it at the top of his leap: %s" % [
+			3.0 * sd, str(bad.slice(0, 4))])
 
 
 ## Test (h): two identical rucks, each seed's throw played both ways round
@@ -1979,7 +2688,7 @@ func _test_ruck_equal_rucks_even() -> void:
 	var d = _d()
 	if d == null or _cls("BrainRuckContest") == null:
 		return
-	var at: Array = d.range_of("ruck_at_throw_m")
+	var at := [RUCK_NEAR_M, _circle_back(d)]
 	var low := _ruck(205.0, RUCK_LOW, 34.0, 100.0)
 	var high := _ruck(205.0, RUCK_LOW + 30.0, 34.0, 100.0)
 	var won := {"home": 0, "away": 0, "loose": 0}
@@ -2026,29 +2735,38 @@ func _test_ruck_equal_rucks_even() -> void:
 
 
 ## From the throw to the hit, the middle ball-up of 2,000 comes within
-## 0.03 s of the grand final's 1.24 s (GF26, the time throw_top_m is fitted
-## to), shoulder to shoulder and chest to chest.
+## HIT_SLACK_S of the port's middle (RUCK_HIT_REF), shoulder to shoulder and
+## chest to chest. The share inside the grand final's throw_to_hit_s is printed
+## (a check across many ball-ups, DIR-2026-12-12-GF), not tested.
 func _test_ruck_hit_time() -> void:
 	var std := _ruck(RUCK_STD[0], RUCK_STD[1], RUCK_STD[2], RUCK_STD[3])
 	var lefty := _ruck(RUCK_STD[0], RUCK_STD[1], RUCK_STD[2], RUCK_STD[3], "L")
-	if std.is_empty():
+	var d = _d()
+	if std.is_empty() or d == null:
 		return
-	for pair in [[std, std, "shoulder to shoulder"], [lefty, std, "chest to chest"]]:
+	var gf: Array = d.range_of("throw_to_hit_s")
+	for pair in [[std, std, "shoulder"], [lefty, std, "chest"]]:
 		var r := _ball_ups(pair[0], pair[1], RUCK_N, RUCK_SEED + 1)
-		var mid := _median(r["hits"]) if not (r["hits"] as Array).is_empty() else NAN
-		_check(r["bad"] == "" and absf(mid - GF_HIT_S) <= HIT_SLACK_S,
-				"%s, the middle hit comes %.3f s after the throw, within %.2f s of %.2f s %s" % [pair[2], mid,
-				HIT_SLACK_S, GF_HIT_S, str(r["bad"])])
+		var hits: Array = r["hits"]
+		var mid := _median(hits) if not hits.is_empty() else NAN
+		var inside := hits.filter(func(h): return float(h) >= float(gf[0]) and float(h) <= float(gf[1])).size()
+		print("  throw to hit, %s to %s: %.3f s in the middle of %d (port %.3f s); %.1f in 100 inside the grand final's %s s" % [
+				pair[2], pair[2], mid, hits.size(), float(RUCK_HIT_REF[pair[2]]),
+				100.0 * float(inside) / maxf(float(hits.size()), 1.0), str(gf)])
+		_check(r["bad"] == "" and absf(mid - float(RUCK_HIT_REF[pair[2]])) <= HIT_SLACK_S,
+				"%s to %s, the middle hit comes %.3f s after the throw, within %.2f s of the port's %.3f s %s" % [
+				pair[2], pair[2], mid, HIT_SLACK_S, float(RUCK_HIT_REF[pair[2]]), str(r["bad"])])
 
 
 ## The same ball-up turned half round (the two men's places swapped,
-## the throw coming down on the other side of the middle) gives the swapped
+## the throw coming down on the other side of the middle, the same jumps and
+## hands) gives the swapped
 ## result, with each man's take-off and touch the same, every time.
 func _test_ruck_mirror() -> void:
 	var d = _d()
 	if d == null or _cls("BrainRuckContest") == null:
 		return
-	var at: Array = d.range_of("ruck_at_throw_m")
+	var at := [RUCK_NEAR_M, _circle_back(d)]
 	var pairs := [[_ruck(208.0, 70.0, 45.0, 104.0), _ruck(201.0, 88.0, 30.0, 94.0)],
 			[_ruck(208.0, 70.0, 45.0, 104.0, "L"), _ruck(201.0, 88.0, 30.0, 94.0)]]
 	var swap := {"home": "away", "away": "home", "loose": "loose"}
@@ -2062,7 +2780,11 @@ func _test_ruck_mirror() -> void:
 			var a = _contest(pair[0], pair[1], o1, o2)
 			a.throw_up(dice)
 			var b = _contest(pair[1], pair[0], o2, o1)
-			b.throw_up_to(a.top_m, -a.drift)
+			if not a.jumped_running(0) or not a.jumped_running(1):
+				bad.append("a man jumped from a stand")
+				break
+			b.throw_up_to(a.top_m, -a.drift, [a.jump_now(1) - a.usual_jump(1), a.jump_now(0) - a.usual_jump(0)],
+					[a.hand_late(1), a.hand_late(0)])
 			if not _play_out(a) or not _play_out(b):
 				bad.append("a ball-up never ended")
 				break
@@ -2113,25 +2835,24 @@ func _test_ruck_speed_and_weight() -> void:
 			str(r["bad"])])
 
 
-## The hands set how the rucks meet. The same hitting hand (right
-## and right, or left and left) passes shoulder to shoulder with the dead-heat
-## window; opposite hands meet chest to chest with ruck_clash_chest_s, and two
-## identical rucks who meet that way send about 21 in 100 loose (RUCK-RATES:
-## the window's own sizing), the reference port's shares within three
-## standard errors. Shoulder to shoulder, identical rucks are the port's too.
+## The hands set how the rucks meet. The same hitting hand (right and right, or
+## left and left) passes shoulder to shoulder, opposite hands meet chest to
+## chest, and the ball spills on the same split second either way
+## (ruck_clash_s, DIR-2026-12-12-CLOSER: "any contest can spill"): two identical
+## rucks send the reference port's share loose, within three standard errors,
+## whichever way they meet.
 func _test_ruck_hands_set_the_layout() -> void:
 	var d = _d()
 	var r_hand := _ruck(RUCK_STD[0], RUCK_STD[1], RUCK_STD[2], RUCK_STD[3])
 	var l_hand := _ruck(RUCK_STD[0], RUCK_STD[1], RUCK_STD[2], RUCK_STD[3], "L")
 	if d == null or r_hand.is_empty():
 		return
-	var want := [[r_hand, r_hand, "shoulder", "ruck_clash_same_hands_s"], [l_hand, l_hand, "shoulder",
-			"ruck_clash_same_hands_s"], [l_hand, r_hand, "chest", "ruck_clash_chest_s"], [r_hand, l_hand, "chest",
-			"ruck_clash_chest_s"]]
-	for w in want:
+	var split := float(d.need("ruck_clash_s"))
+	for w in [[r_hand, r_hand, "shoulder"], [l_hand, l_hand, "shoulder"], [l_hand, r_hand, "chest"],
+			[r_hand, l_hand, "chest"]]:
 		var rc = _contest(w[0], w[1], 3.5, 3.5)
-		_check(rc != null and rc.ok() and rc.layout == w[2] and rc.window_s == float(d.need(w[3])),
-				"%s v %s hands meet %s, window %s" % [str(w[0]["hand"]), str(w[1]["hand"]), str(w[2]), str(w[3])])
+		_check(rc != null and rc.ok() and rc.layout == w[2] and rc.window_s == split,
+				"%s v %s hands meet %s, and spill inside %.4f s" % [str(w[0]["hand"]), str(w[1]["hand"]), str(w[2]), split])
 	var r := _ball_ups(l_hand, r_hand, RUCK_N, RUCK_SEED + 6)
 	var off := _off_ref(r, RUCK_N, RUCK_REF["equal_chest"])
 	_check(r["bad"] == "" and off == "", "identical rucks chest to chest: the reference's shares %s %s" % [off,
@@ -2142,11 +2863,271 @@ func _test_ruck_hands_set_the_layout() -> void:
 			str(r["bad"])])
 
 
+## Each ruck has his own best leap and arms (DIR-2026-12-12-LEAP): the 18 clubs'
+## No. 1 rucks carry the leaps the director was shown, found by name and birth
+## date, so the other Bailey Williams does not get West Coast's; Max Gawn's hand
+## gets 4 cm higher than his height says and nobody else's does. A man with no
+## line of his own has the middle of what is published for a ruck. Nothing is
+## written on the player. The ball-up in the world is played with them.
+func _test_each_ruck_his_own_leap() -> void:
+	var d = _d()
+	if d == null or not d.has_method("leap_of"):
+		_check(false, "the brain's data gives each man his leap")
+		return
+	var bad: Array = []
+	for row in RUCK_LEAPS:
+		var found := GameDB.club_list(row[0]).filter(func(p): return str(p["real_name"]) == row[1])
+		if found.size() != 1:
+			bad.append("%s: %d on the list" % [row[1], found.size()])
+			continue
+		var was := str(found[0])
+		if absf(d.leap_of(found[0]) - float(row[2]) / 100.0) > EPS:
+			bad.append("%s leaps %.3f m, shown as %d cm" % [row[1], d.leap_of(found[0]), row[2]])
+		if absf(d.arms_of(found[0]) - (0.04 if row[1] == "Max Gawn" else 0.0)) > EPS:
+			bad.append("%s's arms: %.3f m" % [row[1], d.arms_of(found[0])])
+		if str(found[0]) != was:
+			bad.append("%s: something was written on him" % row[1])
+	_check(bad.is_empty(), "the 18 No. 1 rucks have the leaps and arms the director was shown: %s" % str(bad))
+	var usual := float(d.need("ruck_jump_running_m"))
+	var own := 0
+	var others := 0
+	for code in ["WBD", "WCE", "GEE", "HAW"]:
+		for p in GameDB.club_list(code):
+			if RUCK_LEAPS.any(func(r): return r[0] == code and r[1] == str(p["real_name"])):
+				own += 1
+			elif d.leap_of(p) != usual or d.arms_of(p) != 0.0:
+				bad.append("%s %s" % [code, str(p["real_name"])])
+			else:
+				others += 1
+	var born := {"real_name": "Bailey Williams", "dob": "1997-10-10"}
+	_check(bad.is_empty() and own == 4 and others > 100 and d.leap_of(born) == usual and d.leap_of({}) == usual,
+			"everyone else (%d men, a namesake with another birth date, a man with no name) has the middle, %.2f m: %s" % [
+			others, usual, str(bad)])
+	var w = _whole(_world(PlanMind.new(), WORLD_SEED, null, [], WORLD_GROUND, true), "each ruck's leap")
+	if w == null:
+		return
+	_check(str(w.men[w.AWAY_RUCK]["player"]["real_name"]) == "Lloyd Meek", "Hawthorn's ruck is Lloyd Meek, who has his own leap")
+	for k in 2:
+		var p: Dictionary = w.men[[w.HOME_RUCK, w.AWAY_RUCK][k]]["player"]
+		var want: float = d.leap_of(p) * _craft(d, float(p["attr"]["ruck"]))
+		_check(absf(w.ruck_contest.usual_jump(k) - want) < EPS,
+				"in the world %s (best leap %.2f m, Ruck %d) usually gets %.3f m" % [str(p["real_name"]), d.leap_of(p),
+				int(p["attr"]["ruck"]), w.ruck_contest.usual_jump(k)])
+
+
+## The share of his best leap a ruck of `rating` usually gets, read off the
+## lines here (DIR-2026-12-12-CRAFT).
+func _craft(d, rating: float) -> float:
+	var share: Array = d.need_range("ruck_leap_share")
+	var at: Array = d.need_range("ruck_leap_share_ratings")
+	return lerpf(float(share[0]), float(share[1]), clampf(inverse_lerp(float(at[0]), float(at[1]), rating), 0.0, 1.0))
+
+
+## Craft sets how much of his best leap a ruck usually gets
+## (DIR-2026-12-12-CRAFT, "the top-rated ruck gets 82% of his best leap, the
+## lowest 62%"): straight in between, and never outside. A standing jump is the
+## two published men's 14 cm less than a running one.
+func _test_ruck_craft_sets_his_usual_jump() -> void:
+	var d = _d()
+	if d == null or _cls("BrainRuckContest") == null:
+		return
+	var bad: Array = []
+	for c in [[59.0, 0.94, 0.618], [83.0, 0.70, 0.818], [71.0, 0.88, 0.718], [30.0, 0.88, 0.618], [99.0, 0.88, 0.818]]:
+		var man := _ruck(205.0, c[0], 34.0, 100.0, "R", c[1])
+		var rc = _contest(man, man, 3.5, 3.5)
+		if absf(rc.usual_jump(0) - float(c[1]) * float(c[2])) > EPS or absf(_craft(d, c[0]) - float(c[2])) > EPS:
+			bad.append("Ruck %d, best %.2f m: usually %.4f m" % [int(c[0]), c[1], rc.usual_jump(0)])
+	_check(bad.is_empty(), "the lowest-rated ruck usually gets 61.8% of his best leap, the highest 81.8%: " + str(bad))
+	var arms = _contest(_ruck(209.0, 83.0, 34.0, 109.0, "R", 0.70, 0.04), _ruck(209.0, 83.0, 34.0, 109.0, "R", 0.70),
+			3.5, 3.5)
+	_check(absf(arms.reach(0) - arms.reach(1) - 0.04) < EPS, "arms 4 cm longer put his hand 4 cm higher (%.3f v %.3f m)" % [
+			arms.reach(0), arms.reach(1)])
+	for key in ["leap_m", "arm_m"]:
+		var bare := _ruck(205.0, 78.0, 34.0, 100.0)
+		bare.erase(key)
+		var none = _contest(bare, _ruck(205.0, 78.0, 34.0, 100.0), 3.5, 3.5)
+		_check(not none.ok() and str(none.problems).contains(key), "a ruck with no %s is refused by name: %s" % [key,
+				str(none.problems)])
+
+
+## No two jumps and no two hands are the same (DIR-2026-12-12-CRAFT,
+## DIR-2026-12-12-CLOSER). Over RUCK_DRAWS throws each man's jump is about his
+## usual, with ruck_leap_sd of his best leap as its spread; his hand is as often
+## early as late, with ruck_hand_sd_s as its spread; and neither man's has
+## anything to do with the other's. He rises as high as that jump says. An
+## early hand waits: it touches the ball the moment it comes within his reach. A
+## late one touches it exactly that much later, lower down, the ball still
+## inside his arm's length; and nobody knows of it before it happens.
+func _test_ruck_jump_and_hand_vary() -> void:
+	var d = _d()
+	if d == null or _cls("BrainRuckContest") == null:
+		return
+	var men := [_ruck(209.0, 83.0, 34.0, 109.0, "R", 0.70), _ruck(206.0, 59.0, 34.0, 89.0, "R", 0.94)]
+	var back := _circle_back(d)
+	var arm := float(d.need("gather_reach"))
+	var dice := RandomNumberGenerator.new()
+	dice.seed = RUCK_SEED + 20
+	var jumps := [[], []]
+	var hands := [[], []]
+	var bad: Array = []
+	var waited := 0
+	var lated := 0
+	for n in RUCK_DRAWS:
+		var rc = _contest(men[0], men[1], back, back)
+		rc.throw_up(dice)
+		for k in 2:
+			jumps[k].append((rc.jump_now(k) - rc.usual_jump(k)) / float(men[k]["leap_m"]))
+			hands[k].append(rc.hand_late(k))
+		if n >= RUCK_PAIRS:
+			continue
+		var most := [0.0, 0.0]
+		var early_word := false
+		while not rc.done():
+			rc.step()
+			for k in 2:
+				most[k] = maxf(most[k], rc.lift(k))
+				if rc.touch(k) < INF and rc.touch(k) > rc.now_s() + RUCK_EPS:
+					early_word = true
+				var here: bool = rc.touch(k) < INF and rc.touch(k) > rc.now_s() - 0.025 - RUCK_EPS
+				if here:
+					var ball: Vector3 = rc.ball_at(rc.touch(k))
+					var shoulder := Vector3(rc.place(k).x, 0.0, rc.reach(k) - arm + rc.lift(k))
+					# The man is where the step ended, the ball where he touched it:
+					# a step of his own movement is the slack.
+					if ball.distance_to(shoulder) > arm + 0.12:
+						bad.append("throw %d: the ball is %.2f m from his shoulder at his touch" % [n, ball.distance_to(shoulder)])
+		if early_word:
+			bad.append("throw %d: a touch was told before it happened" % n)
+		for k in 2:
+			# Sampled once a step, so up to half a step off the very top.
+			if absf(most[k] - rc.jump_now(k)) > 0.01:
+				bad.append("throw %d: he rose %.3f m, his jump %.3f" % [n, most[k], rc.jump_now(k)])
+			if rc.touch(k) == INF:
+				continue
+			if rc.hand_late(k) <= 0.0:
+				waited += 1
+				if rc.touch(k) != rc.in_reach(k):
+					bad.append("throw %d: an early hand touched it %.4f s after it came" % [n, rc.touch(k) - rc.in_reach(k)])
+			else:
+				lated += 1
+				if absf(rc.touch(k) - rc.in_reach(k) - rc.hand_late(k)) > RUCK_EPS \
+						or rc.ball_at(rc.touch(k)).z >= rc.ball_at(rc.in_reach(k)).z:
+					bad.append("throw %d: a hand %.4f s late touched it %.4f s late" % [n, rc.hand_late(k),
+							rc.touch(k) - rc.in_reach(k)])
+	_check(bad.is_empty() and waited > 100 and lated > 100,
+			"he rises as high as his jump; an early hand waits (%d), a late one gets there that much later (%d): %s" % [waited,
+			lated, str(bad.slice(0, 4))])
+	var off: Array = []
+	for row in [["home jump", jumps[0], "ruck_leap_sd"], ["away jump", jumps[1], "ruck_leap_sd"],
+			["home hand", hands[0], "ruck_hand_sd_s"], ["away hand", hands[1], "ruck_hand_sd_s"]]:
+		var m := _mean(row[1])
+		var sd := sqrt(_mean((row[1] as Array).map(func(v): return (float(v) - m) * (float(v) - m))))
+		var want := float(d.need(row[2]))
+		# Four standard errors of a mean, and of a spread, over RUCK_DRAWS.
+		if absf(m) > 4.0 * want / sqrt(RUCK_DRAWS) or absf(sd - want) > 4.0 * want / sqrt(2.0 * RUCK_DRAWS):
+			off.append("%s: middle %.4f, spread %.4f (line %.4f)" % [row[0], m, sd, want])
+	for pair in [["jumps", jumps[0], jumps[1]], ["hands", hands[0], hands[1]], ["home jump and hand", jumps[0], hands[0]]]:
+		var both: Array = []
+		for n in RUCK_DRAWS:
+			both.append(float(pair[1][n]) * float(pair[2][n]))
+		var link := _mean(both) / sqrt(_mean((pair[1] as Array).map(func(v): return float(v) * float(v))) * _mean(
+				(pair[2] as Array).map(func(v): return float(v) * float(v))))
+		if absf(link) > 4.0 / sqrt(RUCK_DRAWS):
+			off.append("%s go together: %.3f" % [pair[0], link])
+	_check(off.is_empty(), "over %d throws each jump and each hand varies by its line, on its own: %s" % [RUCK_DRAWS,
+			str(off)])
+
+
+## A hand that would get there once the ball is down never touches it: 2
+## thousandths of a second before the ball lands he still wins the hit, 2
+## after it nobody has. The landing is inside one of the world's steps each
+## time, so the step that sees it ends later than that hand would come.
+func _test_ruck_hand_after_the_ball_is_down() -> void:
+	var d = _d()
+	if d == null or _cls("BrainRuckContest") == null:
+		return
+	var step := float(d.need("move_step_s"))
+	var back := _circle_back(d)
+	var man := _ruck(205.0, 78.0, 34.0, 100.0)
+	var close := 0.002
+	var tried := 0
+	var bad: Array = []
+	for i in 40:
+		var top := 3.9 + 0.01 * i
+		var rc = _contest(man, man, back, back)
+		rc.throw_up_to(top, Vector2.ZERO)
+		while not rc.done():
+			rc.step()
+		var past := fposmod(rc.lands_s, step)
+		if past < 2.0 * close or past > step - 2.0 * close:
+			continue
+		tried += 1
+		for side in [-1.0, 1.0]:
+			var late = _contest(man, man, back, back)
+			# The other man's hand is a second late: no part of it.
+			late.throw_up_to(top, Vector2.ZERO, [0.0, 0.0], [rc.lands_s + side * close - rc.in_reach(0), 1.0])
+			while not late.done():
+				late.step()
+			if (late.touch(0) < INF) != (side < 0.0) or late.result != ("home" if side < 0.0 else "loose"):
+				bad.append("top %.2f m, hand %+.3f s from the landing: touch %.4f, %s" % [top, side * close, late.touch(0),
+						late.result])
+	_check(bad.is_empty() and tried >= 20, "a hand there before the ball is down hits it, one after does not (%d throws): %s" % [
+			tried, str(bad.slice(0, 4))])
+
+
+## From a stand every jump is the difference between the two published jumps
+## less (ruck_jump_running_m, ruck_jump_standing_m): a ruck already under the
+## ball, with no run, against one running in.
+func _test_ruck_jump_from_a_stand() -> void:
+	var d = _d()
+	if d == null or _cls("BrainRuckContest") == null:
+		return
+	var man := _ruck(205.0, 78.0, 34.0, 100.0)
+	var less := float(d.need("ruck_jump_running_m")) - float(d.need("ruck_jump_standing_m"))
+	for off in [0.0, 0.06, -0.06]:
+		var rc = _contest(man, man, 0.0, _circle_back(d))
+		rc.throw_up_to(rc.top_aim(), Vector2.ZERO, [off, off])
+		_check(less > 0.0 and not rc.jumped_running(0) and rc.jumped_running(1)
+				and absf(rc.jump_now(0) - (rc.usual_jump(0) + off - less)) < EPS
+				and absf(rc.jump_now(1) - (rc.usual_jump(1) + off)) < EPS,
+				"%+.2f m on his usual %.3f m: from a stand he gets %.3f m, running %.3f m" % [off, rc.usual_jump(0),
+				rc.jump_now(0), rc.jump_now(1)])
+
+
+func _mean(values: Array) -> float:
+	var sum := 0.0
+	for v in values:
+		sum += float(v)
+	return sum / maxf(float(values.size()), 1.0)
+
+
+## What each thing is worth, 2,000 ball-ups each, the reference port's shares
+## within three standard errors: the top Ruck rating against the lowest, a big
+## leap against a small one, arms 4 cm longer, and Max Gawn against Mitchell
+## Edwards, the pair the director was shown (both ways of meeting).
+func _test_ruck_craft_leap_and_arms_win_hits() -> void:
+	if _cls("BrainRuckContest") == null or _d() == null:
+		return
+	var std := _ruck(205.0, 78.0, 34.0, 100.0)
+	var gawn := _ruck(209.0, 83.0, 34.0, 109.0, "R", 0.70, 0.04)
+	var rows := [["craft_83_59", _ruck(205.0, 83.0, 34.0, 100.0), _ruck(205.0, 59.0, 34.0, 100.0)],
+			["leap_94_70", _ruck(205.0, 78.0, 34.0, 100.0, "R", 0.94), _ruck(205.0, 78.0, 34.0, 100.0, "R", 0.70)],
+			["arms_4cm", _ruck(205.0, 78.0, 34.0, 100.0, "R", RUCK_LEAP, 0.04), std],
+			["gawn_edwards_shoulder", gawn, _ruck(206.0, 59.0, 34.0, 89.0, "R", 0.94)],
+			["gawn_edwards_chest", gawn, _ruck(206.0, 59.0, 34.0, 89.0, "L", 0.94)]]
+	for i in rows.size():
+		var r := _ball_ups(rows[i][1], rows[i][2], RUCK_N, RUCK_SEED + 30 + i)
+		var off := _off_ref(r, RUCK_N, RUCK_REF[rows[i][0]])
+		_check(r["bad"] == "" and off == "", "%s: the reference's shares (%d, %d and %d of %d) %s %s" % [rows[i][0],
+				int(r["home"]), int(r["away"]), int(r["loose"]), RUCK_N, off, str(r["bad"])])
+
+
 ## The ball-up in the world (Geelong v Hawthorn on the MCG): before any step
-## the rucks stand back where their run starts, on their own line either side
-## of the middle, and the ball is in the umpire's hand; nobody else moves until
-## the throw, which comes ruck_runin_lead_s after the run starts, logged as the
-## throw-up, with each ruck where the setup put him at that moment; the hit is
+## the rucks stand as far out as the setup put them, half a shoulder off the
+## line through the goals, and the ball is in the umpire's hand; nobody else
+## moves until the throw, which comes as soon as the ruck who starts first has
+## had the lead he gave himself, logged as the throw-up, each ruck by then as
+## far in as his own sprint curve takes him in his own lead; the hit is
 ## told once, as a hit-out by the ruck who won it or no hit-out, at the step the
 ## contest knows it, and logged; once both rucks are down they are their own men
 ## again, no faster than their top speed.
@@ -2175,9 +3156,10 @@ func _test_world_ball_up() -> void:
 	for m in placed["men"]:
 		if str(m["slot"]) == "RUCK":
 			set_at[0 if int(m["side"]) == 1 else 1] = m["at"]
-	var lead := float(d.need("ruck_runin_lead_s"))
-	_check(int(w.throw_step) == roundi(lead / float(w.step_s)), "the throw comes %s s after the run starts, step %d" % [
-			str(lead), int(w.throw_step)])
+	var lead := float(int(w.throw_step)) * float(w.step_s)
+	var first := maxf(rc.run_lead(0), rc.run_lead(1))
+	_check(first > 0.0 and lead >= first and lead < first + float(w.step_s),
+			"the throw comes %.3f s in, the step after the first ruck's own lead of %.3f s" % [lead, first])
 	var start: Array = []
 	for i in 36:
 		start.append(w.men[i]["move"].pos)
@@ -2187,11 +3169,11 @@ func _test_world_ball_up() -> void:
 	var back := true
 	for k in 2:
 		var at: Vector2 = start[rucks[k]]
-		back = back and absf(absf(at.y) - half) < EPS and absf(at.x) > absf(set_at[k].x) + EPS \
-				and signf(at.x) == signf(set_at[k].x)
+		back = back and absf(absf(at.y) - half) < EPS and absf(at.x - set_at[k].x) < EPS
 	_check(_frame_is_world(log.rows()[0], w, bb) == "" and back and start[rucks[0]].x < 0.0
-			and int(w.ball.mode) == bb.Mode.DEAD and w.ball.pos == rc.release_at,
-			"the first frame shows the rucks back where their run starts (%s, %s; set at %s, %s), the ball in the umpire's hand" % [
+			and int(w.ball.mode) == bb.Mode.DEAD and w.ball.pos == rc.release_at and w.ball.axis == bb.STRAIGHT_UP
+			and w.ball.spin == Vector3.ZERO,
+			"the first frame shows the rucks where the setup stood them (%s, %s; set at %s, %s), the ball in the umpire's hand, point up" % [
 			str(start[rucks[0]]), str(start[rucks[1]]), str(set_at[0]), str(set_at[1])])
 	var still := true
 	var closing := true
@@ -2206,17 +3188,21 @@ func _test_world_ball_up() -> void:
 				still = false
 		for k in 2:
 			var x := absf(w.men[rucks[k]]["move"].pos.x)
-			closing = closing and x < float(last[k])
+			var off: bool = float(int(w.steps) - int(w.throw_step)) * float(w.step_s) + rc.run_lead(k) > EPS
+			closing = closing and (x < float(last[k]) if off else x == float(last[k]))
 			last[k] = x
-	_check(still and closing and not early, "before the throw nobody but the rucks moves, and they run in")
+	_check(still and closing and not early,
+			"before the throw nobody but the rucks moves, each standing until his own start and then running in")
 	var said: Array = (w.happenings as Array).map(func(h): return "%s@%.3f" % [str(h["kind"]), float(h["t"])])
 	_check(said == ["throwup@%.3f" % lead] and int(w.ball.mode) == bb.Mode.UP and w.ball.pos == rc.release_at
 			and w.ball.vel == rc.release_vel, "the umpire throws it up at %.2f s: %s" % [lead, str(said)])
 	var on_mark := true
 	for k in 2:
 		var at: Vector2 = w.men[rucks[k]]["move"].pos
-		on_mark = on_mark and absf(at.x - set_at[k].x) < PLACE_EPS and absf(absf(at.y) - half) < EPS
-	_check(on_mark, "at the throw each ruck is where the setup put him: %s, %s (set at %s, %s)" % [
+		var mv = w.men[rucks[k]]["move"]
+		var ran: float = float(mv.top) * (rc.run_lead(k) - float(mv.tau) * (1.0 - exp(-rc.run_lead(k) / float(mv.tau))))
+		on_mark = on_mark and absf(absf(at.x) - (absf(set_at[k].x) - ran)) < PLACE_EPS and absf(absf(at.y) - half) < EPS
+	_check(on_mark, "at the throw each ruck is as far in as his own start takes him: %s, %s (set at %s, %s)" % [
 			str(w.men[rucks[0]]["move"].pos), str(w.men[rucks[1]]["move"].pos), str(set_at[0]), str(set_at[1])])
 	var known_at := -1
 	w.step()
@@ -2241,7 +3227,7 @@ func _test_world_ball_up() -> void:
 			and int(hits[0]["i"]) == int(who.get(rc.result, -2)) and told_at == known_at,
 			"the hit (%s) is told once, at the step it is known (%d, told %d): %s" % [rc.result, known_at, told_at,
 			str(hits)])
-	var logged: Array = log.rows().filter(func(r): return (r as Dictionary).has("e")).map(
+	var logged: Array = log.rows().filter(func(r): return str((r as Dictionary).get("e", "")) in ["throwup", "hitout"]).map(
 			func(r): return "%s@%.3f:%s" % [str(r["e"]), float(r["t"]), str(int(r["i"])) if (r as Dictionary).has("i") else "-"])
 	var want_log := ["throwup@%.3f:-" % lead]
 	if want_kind == "hitout":
@@ -2260,10 +3246,106 @@ func _test_world_ball_up() -> void:
 			"after the contest the home ruck is his own man again, no faster than his top speed: %s" % str(before))
 
 
+## "Come down together" (DIR-2026-12-13-RUCKLAND): two right-handers (or two left-handers) go up
+## shoulder to shoulder, and from the moment the ball is settled neither goes further past the
+## other than level, or than he already was. Until then nothing stops either. Who meets first
+## moves on with both men's momentum, so the heavier one carries the lighter back.
+func _test_the_rucks_come_down_together() -> void:
+	var d = _d()
+	if d == null or _cls("BrainRuckContest") == null:
+		return
+	var wide := 2.0 * float(d.need("ruck_half_width_m"))
+	var bad: Array = []
+	var apart: Array = []
+	var met_level := 0
+	var carried := {}
+	var dice := RandomNumberGenerator.new()
+	dice.seed = RUCK_SEED + 7
+	for hand in ["R", "L"]:
+		for kilos in [[104.0, 104.0], [125.0, 85.0], [85.0, 125.0]]:
+			for s in RUCK_PAIRS:
+				var rc = _contest(_ruck(205.0, 75.0, 40.0, kilos[0], hand), _ruck(205.0, 75.0, 40.0, kilos[1], hand),
+						dice.randf_range(RUCK_NEAR_M, _circle_back(d)), dice.randf_range(RUCK_NEAR_M, _circle_back(d)))
+				rc.throw_up(dice)
+				var most := INF
+				var was := INF
+				var n := 0
+				while not rc.done() and n < RUCK_MAX_STEPS:
+					var known: bool = rc.result != ""
+					rc.step()
+					n += 1
+					var between: float = rc.place(1).x - rc.place(0).x
+					if not known:
+						most = minf(0.0, between)
+					elif between < most - PLACE_EPS:
+						bad.append("%s %d: %.3f m past each other, %.3f at the hit" % [hand, s, -between, -most])
+					elif between > was + PLACE_EPS and rc.lift(0) > 0.0 and rc.lift(1) > 0.0:
+						bad.append("%s %d: jerked back %.3f m in a step" % [hand, s, between - was])
+					if known and rc.lift(0) > 0.0 and rc.lift(1) > 0.0 and absf(between - most) < PLACE_EPS \
+							and absf(was - most) < PLACE_EPS:
+						met_level += 1
+						var way: float = rc.velocity(0).x
+						if absf(way - float(rc.velocity(1).x)) > PLACE_EPS:
+							bad.append("%s %d: body on body they go %.2f and %.2f m/s" % [hand, s, way, rc.velocity(1).x])
+						carried[kilos[0] - kilos[1]] = carried.get(kilos[0] - kilos[1], []) + [way]
+					was = between
+				apart.append(rc.place(0).distance_to(rc.place(1)))
+				if rc.met:
+					bad.append("%s %d: shoulder to shoulder is told as chest to chest" % [hand, s])
+	apart.sort()
+	_check(bad.is_empty() and met_level > 0, "from the hit on they go no further past each other (%d steps body on body): %s" % [
+			met_level, str(bad.slice(0, 4))])
+	_check(float(apart[0]) >= wide - PLACE_EPS and _median(apart) < wide + 0.1 and float(apart[-1]) < 1.5,
+			"they come down together: %.2f m apart in the middle, %.2f to %.2f" % [_median(apart), float(apart[0]), float(apart[-1])])
+	var pushed := carried.keys().map(func(k): return [k, _median(carried[k])])
+	pushed.sort()
+	_check(pushed.size() == 3 and float(pushed[0][1]) < -0.3 and float(pushed[2][1]) > 0.3,
+			"the heavier man carries the lighter back ([kilos more, m/s his way]): %s" % str(pushed))
+
+
+## Neither ruck stands flat-footed where he came down: whatever was thought while he was in the
+## air, once the contest lets him go he moves on the first step he has somewhere to go, or
+## brakes to turn for it (DIR-2026-12-22-TURN: to turn sharper than he can bend he brakes first).
+func _test_a_ruck_is_off_as_soon_as_he_lands() -> void:
+	var d = _d()
+	if d == null or _cls("BrainPlayer") == null:
+		return
+	var seen := 0
+	var stood := []
+	for s in 12:
+		var w = _whole(_world(_players(), RUCK_SEED + s, null, [], WORLD_GROUND, true), "landed rucks")
+		if w == null:
+			return
+		while w.ok() and w.ruck_contest != null and w.steps < RUCK_MAX_STEPS + 240:
+			w.step()
+		for i in [11, 29]:
+			seen += 1
+			if float(w.men[i]["move"].carry_left()) != 0.0:
+				stood.append("%s, seed %d, %.2f s to wait" % [w.men[i]["slot"], RUCK_SEED + s, w.men[i]["move"].carry_left()])
+		var turning := {}
+		for i in [11, 29]:
+			turning[i] = int(w.men[i]["move"].brakes) + int(w.men[i]["move"].bends)
+		for k in 4:
+			w.step()
+		for i in [11, 29]:
+			var mv = w.men[i]["move"]
+			# A ruck who has gathered it has his 0.7 s to react with it in his hands.
+			if int(w.ball.holder) == i:
+				continue
+			if (mv.vel as Vector2).length() < 0.2 and (mv.target as Vector2).distance_to(mv.pos) > 1.0 \
+					and int(mv.brakes) + int(mv.bends) == int(turning[i]):
+				stood.append("%s, seed %d, standing %.1f m from where he is going" % [w.men[i]["slot"], RUCK_SEED + s,
+						(mv.target as Vector2).distance_to(mv.pos)])
+	_check(seen == 24 and stood.is_empty(), "a ruck down from his jump is off at once (%d looked at): %s" % [seen, str(stood)])
+
+
 ## A ball-up needs each ruck's height, weight and Ruck rating (no line gives a
-## default): a world whose ruck has none is not built, and says which.
+## default): a world whose ruck has none is not built, and says which. (Every
+## man's height is his reach, step C2: a ruck with none is refused by name
+## before the contest is built.)
 func _test_world_ball_up_refuses_by_name() -> void:
 	var bw = _cls("BrainWorld")
+	var bd = _cls("BrainData")
 	var d = _d()
 	var g = _ground(WORLD_GROUND)
 	if bw == null or d == null or g == null:
@@ -2274,16 +3356,80 @@ func _test_world_ball_up_refuses_by_name() -> void:
 		["the home ruck with no weight", _with_change(sides[0], "RUCK", func(p): p["weight_kg"] = 0), sides[1],
 				"the home ruck has no known weight_kg"],
 		["the away ruck with no height", sides[0], _with_change(sides[1], "RUCK", func(p): p.erase("height_cm")),
-				"the away ruck has no height_cm"],
+				"(side -1 RUCK) has no known height_cm"],
 		["the home ruck with no Ruck rating", _with_change(sides[0], "RUCK", func(p): (p["attr"] as Dictionary).erase(
 				"ruck")), sides[1], "the home ruck has no ruck"],
 	]
+	var no_tap_rules: Dictionary = (d.rules as Dictionary).duplicate(true)
+	(no_tap_rules["body"] as Dictionary).erase("palm_rebound")
+	var no_tap = bd.from_parts(no_tap_rules, d.grounds, d.boundaries)
+	var no_tap_w = bw.make(no_tap, _cls("BrainGround").named(WORLD_GROUND, no_tap), sides[0], sides[1], WORLD_SEED,
+			minds, null, true)
+	_check(no_tap_w != null and not no_tap_w.ok() and _said(no_tap_w).contains("tap: no sourced palm_rebound"),
+			"no ball-up is played with no sourced palm, and it says why: %s" % (_said(no_tap_w) if no_tap_w != null else "null"))
 	for c in cases:
 		var w = bw.make(d, g, c[1], c[2], WORLD_SEED, minds, null, true)
 		_check(w != null and not w.ok() and (w.men as Array).is_empty() and _said(w).contains(str(c[3])),
 				"no ball-up is played with %s, and it says why: %s" % [c[0], _said(w) if w != null else "null"])
 	var good = bw.make(d, g, sides[0], sides[1], WORLD_SEED, minds, null, true)
 	_check(good.ok() and good.ruck_contest != null, "the same sheets whole play a ball-up: %s" % _said(good))
+
+
+## Grand final figures are checks, never settings (DIR-2026-12-12-GF, "never as
+## a value written into the code"): with every number that cites a grand final
+## taken out of the rules, the setup, the run-ins, the hit, the tap and the
+## bounce are the same to the last digit, ball-up after ball-up. It sees only
+## numbers whose line names the grand final as a source: one written into the
+## code, or into a line that does not say so, it cannot see.
+func _test_no_grand_final_number_in_play() -> void:
+	var bd = _cls("BrainData")
+	var bw = _cls("BrainWorld")
+	var bg = _cls("BrainGround")
+	var d = _d()
+	if bd == null or bw == null or bg == null or d == null:
+		return
+	var rules: Dictionary = (d.rules as Dictionary).duplicate(true)
+	var gone: Array = []
+	_drop_grand_final_numbers(rules, gone)
+	var bare = bd.from_parts(rules, d.grounds, d.boundaries)
+	_check(bare.ok() and gone.size() > 20 and gone.has("throw_to_hit_s") and gone.has("ruck_at_throw_m")
+			and bare.range_of("ruck_at_throw_m").is_empty(),
+			"%d numbers that cite a grand final are taken out: %s" % [gone.size(), str(bare.errors)])
+	var sides := _sides()
+	var bad: Array = []
+	for i in FRAME_SEEDS:
+		var ends: Array = []
+		for data in [d, bare]:
+			var w = bw.make(data, bg.named(WORLD_GROUND, data), sides[0], sides[1], RUCK_SEED + i, _minds(PlanMind.new()),
+					null, true)
+			if w == null or not w.ok():
+				bad.append("seed %d not built: %s" % [RUCK_SEED + i, _said(w) if w != null else "null"])
+				break
+			for n in FRAME_STEPS:
+				w.step()
+			ends.append([str((w.happenings as Array).map(func(h): return [h["kind"], h["t"], h["i"]])), _state(w),
+					str(w.last_tap)])
+		if ends.size() == 2 and ends[0] != ends[1]:
+			bad.append("seed %d plays differently" % (RUCK_SEED + i))
+	_check(bad.is_empty(), "with no grand final number in the rules, %d ball-ups play out exactly the same: %s" % [
+			FRAME_SEEDS, str(bad.slice(0, 4))])
+
+
+## Take the number (value or range) out of every line in `o` whose sources name
+## a grand final (GF21, GF26), leaving its words; their ids (or words) go into
+## `gone`.
+func _drop_grand_final_numbers(o, gone: Array) -> void:
+	if o is Dictionary:
+		var src = (o as Dictionary).get("src")
+		if src is Array and ((src as Array).has("GF26") or (src as Array).has("GF21")) and (o.has("value") or o.has("range")):
+			gone.append(str(o.get("id", o.get("text", ""))))
+			o.erase("value")
+			o.erase("range")
+		for k in o:
+			_drop_grand_final_numbers(o[k], gone)
+	elif o is Array:
+		for v in o:
+			_drop_grand_final_numbers(v, gone)
 
 
 ## The world stepped from a frame clock (each frame's time banked,
@@ -2307,9 +3453,9 @@ func _test_world_ball_up_frame_rate() -> void:
 				var bank := 0
 				var frame: int = 120 / int(fps)
 				var tick := roundi(float(w.step_s) * 120.0)
-				while int(w.steps) < FRAME_STEPS:
+				while int(w.steps) < FRAME_STEPS and w.over == "":
 					bank += frame
-					while bank >= tick and int(w.steps) < FRAME_STEPS:
+					while bank >= tick and int(w.steps) < FRAME_STEPS and w.over == "":
 						bank -= tick
 						w.step()
 			ends.append([str((w.happenings as Array).map(func(h): return [h["kind"], h["t"], h["i"]])), _state(w)])
@@ -2318,9 +3464,438 @@ func _test_world_ball_up_frame_rate() -> void:
 	_check(bad.is_empty(), "at 60 and 120 frames a second every ball-up plays as stepped straight: %s" % str(bad))
 
 
-## A new target in the middle of the ground at every think, from the world's own
-## dice: within 60% of the way to each goal line and 30% of the width either
-## side. Test settings, not football.
+## The palm law (BrainTap.hit) against what any hit must obey, not its own
+## formula again: along the palm the ball separates (palm_rebound - 1) times as
+## fast as they closed; about the point where they touch (on its side, a
+## half-width from its middle) the ball's turning is what the push across the
+## palm gave it (that push and the push along the palm both act through that
+## point, so they turn nothing about it); seen from the palm, the ball leaves
+## with no more energy than it came in with. A push across the palm that the
+## grip can afford ends with the ball rolling off the palm (where they touch,
+## it moves across with the palm); one it cannot afford is palm_friction times
+## the push along it. A palm moving away does nothing. A tap aimed where the
+## ball already is is refused, with no draw from the dice; a tap or a throw
+## with any of its lines missing is refused by name.
+func _test_tap_palm_law() -> void:
+	var bt = _cls("BrainTap")
+	var bd = _cls("BrainData")
+	var rc_s = _cls("BrainRuckContest")
+	var d = _d()
+	if bt == null or bd == null or rc_s == null or d == null:
+		return
+	var tapper = bt.new(d)
+	_check(tapper.ok(), "a tap can be made from the shipped lines: %s" % str(tapper.problems))
+	var k_up := float(d.number("palm_rebound"))
+	var mu := float(d.number("palm_friction"))
+	var m := float(d.number("ball_mass_kg"))
+	var r := float(d.number("ball_short_semi_m"))
+	var inertia := float(d.number("ball_inertia_kgm2"))
+	var tilt := deg_to_rad(40.0)
+	var up_n := Vector3(cos(tilt), 0.0, sin(tilt))
+	# [what, face, palm velocity, ball velocity, the grip can afford the roll-off]
+	var cases := [
+		["straight into the palm", up_n, up_n * 2.0, up_n * -1.5, true],
+		["falling past a palm pushing flat", Vector3(1.0, 0.0, 0.0), Vector3(3.0, 0.0, 0.0), Vector3(0.0, 0.0, -2.0),
+				true],
+		["falling fast past a palm barely pushing", Vector3(1.0, 0.0, 0.0), Vector3(0.2, 0.0, 0.0),
+				Vector3(0.0, 0.0, -5.0), false],
+		["across a tilted palm with his body moving", up_n, up_n * 3.0 + Vector3(-1.2, 0.4, 0.0),
+				Vector3(0.3, -0.5, -2.5), true],
+	]
+	for c in cases:
+		var n: Vector3 = c[1]
+		var palm: Vector3 = c[2]
+		var v_in: Vector3 = c[3]
+		var out: Dictionary = tapper.hit(v_in, n, palm)
+		var v_out: Vector3 = out["vel"]
+		var w: Vector3 = out["spin"]
+		var close := (palm - v_in).dot(n)
+		var apart := (v_out - palm).dot(n)
+		_check(close > 0.0 and absf(apart - (k_up - 1.0) * close) < EPS,
+				"%s: they close at %.3f m/s and separate at %.3f, palm_rebound %.2f less one times it" % [c[0], close,
+				apart, k_up])
+		var c_pt := -n * r
+		var turn_left := inertia * w - m * c_pt.cross(v_out - v_in)
+		_check(turn_left.length() < EPS, "%s: about where they touch, its turning is the push across's own (%s left over)" % [
+				c[0], str(turn_left)])
+		var e_in := 0.5 * m * (v_in - palm).length_squared()
+		var e_out := 0.5 * m * (v_out - palm).length_squared() + 0.5 * inertia * w.length_squared()
+		_check(e_out <= e_in + EPS, "%s: seen from the palm it leaves with %.4f J, came in with %.4f J" % [c[0], e_out,
+				e_in])
+		var dv := v_out - v_in
+		var dv_n := dv.dot(n)
+		var dv_t := (dv - n * dv_n).length()
+		var slip := (v_out + w.cross(c_pt)) - palm
+		slip -= n * slip.dot(n)
+		if c[4]:
+			_check(dv_t < mu * dv_n and slip.length() < EPS,
+					"%s: the grip affords it (%.3f of %.3f m/s), and it rolls off the palm (still slipping %.6f m/s)" % [
+					c[0], dv_t, mu * dv_n, slip.length()])
+		else:
+			_check(absf(dv_t - mu * dv_n) < EPS and slip.length() > 0.1,
+					"%s: the grip gives out at palm_friction times the push along (%.3f, %.3f m/s), and it slips off (%.3f m/s)" % [
+					c[0], dv_t, mu * dv_n, slip.length()])
+	var away: Dictionary = tapper.hit(Vector3(0.0, 0.0, -2.0), Vector3(1.0, 0.0, 0.0), Vector3(-1.0, 0.0, 0.0))
+	_check((away["vel"] as Vector3).is_equal_approx(Vector3(0.0, 0.0, -2.0)) and (away["spin"] as Vector3) == Vector3.ZERO,
+			"a palm moving away from the ball does nothing to it: %s" % str(away))
+	var dice := RandomNumberGenerator.new()
+	dice.seed = RUCK_SEED
+	var before := dice.state
+	var under: Dictionary = tapper.tap(Vector3(1.0, 2.0, 3.5), Vector3(0.0, 0.0, -2.0), Vector3.ZERO, Vector2(1.0, 2.0),
+			dice)
+	_check(under.is_empty() and dice.state == before,
+			"a tap aimed where the ball already is is refused, and draws nothing: %s" % str(under))
+	for id in ["gravity_mps2", "palm_rebound", "palm_friction", "tap_arm_max_mps", "tap_arm_cv", "ball_mass_kg",
+			"ball_short_semi_m", "ball_inertia_kgm2", "throw_top_ratio", "ruck_jump_running_m", "ruck_jump_standing_m",
+			"ruck_leap_share", "ruck_leap_share_ratings", "ruck_leap_sd", "ruck_hand_sd_s", "ruck_clash_s"]:
+		var rules: Dictionary = (d.rules as Dictionary).duplicate(true)
+		(rules["body"] as Dictionary).erase(id)
+		var p8: Array = (rules["phases"]["P8"] as Dictionary)["facts"]
+		for f in p8.duplicate():
+			if str((f as Dictionary).get("id", "")) == id:
+				p8.erase(f)
+		var short = bd.from_parts(rules, d.grounds, d.boundaries)
+		var said := ""
+		if id == "throw_top_ratio" or id.begins_with("ruck_"):
+			var rc = rc_s.new(short, float(d.number("move_step_s")), _ruck(205.0, 78.0, 34.0, 100.0),
+					_ruck(205.0, 78.0, 34.0, 100.0))
+			said = str(rc.problems)
+		else:
+			said = str(bt.new(short).problems)
+		_check(said.contains(id), "with no %s line it is refused by name: %s" % [id, said])
+
+
+## The tap (step C2; Geelong v Hawthorn on the MCG, TAP_SEEDS ball-ups, nobody
+## but the rucks moving): at the step the hit is known the winner's tap has left
+## from where the ball was at his touch (its velocity then, his body's then),
+## aimed at his level mid (on his own hand's side) where the mid stands, at the
+## velocity and turning the palm law gives (BrainTap's notes, worked again here
+## from palm_rebound, palm_friction and the ball's lines); the ball is where
+## that flight puts it now; his push is never past tap_arm_max_mps; the push he
+## planned lands the ball within TAP_AIM_M of his aim, so only his arm's
+## variation misses. With no winner the throw flies on as thrown, now anyone's.
+## Where the taps come down from the hit is printed beside the grand final's
+## tap_lands_m (a check across many ball-ups, DIR-2026-12-12-GF), not tested.
+func _test_world_tap_toward_the_level_mid() -> void:
+	var bb = _cls("BrainBall")
+	var bt = _cls("BrainTap")
+	var d = _d()
+	if bb == null or bt == null or d == null:
+		return
+	var tapper = bt.new(d)
+	var k_up := float(d.number("palm_rebound"))
+	var mu := float(d.number("palm_friction"))
+	var arm_max := float(d.number("tap_arm_max_mps"))
+	var m := float(d.number("ball_mass_kg"))
+	var r := float(d.number("ball_short_semi_m"))
+	var inertia := float(d.number("ball_inertia_kgm2"))
+	var gf: Array = d.range_of("tap_lands_m")
+	var bad := ""
+	var won := 0
+	var loose := 0
+	var out_of_reach := 0
+	var worst_aim := 0.0
+	var dists: Array = []
+	var misses: Array = []
+	for s in TAP_SEEDS:
+		var w = _whole(_world(PlanMind.new(), RUCK_SEED + s, null, [], WORLD_GROUND, true), "the tap")
+		if w == null:
+			return
+		var rc = w.ruck_contest
+		var n := 0
+		while rc.result == "" and n < RUCK_MAX_STEPS and w.ok():
+			w.step()
+			n += 1
+		var now := float(rc.now_s())
+		if rc.result == "loose":
+			loose += 1
+			if bad == "" and (int(w.ball.mode) != bb.Mode.FLIGHT or w.ball.pos.distance_to(rc.ball_at(now)) > STEP_EPS
+					or not (w.last_tap as Dictionary).is_empty()):
+				bad = "seed %d: loose, the ball %s mode %d, as thrown %s" % [RUCK_SEED + s, str(w.ball.pos),
+						int(w.ball.mode), str(rc.ball_at(now))]
+			continue
+		if rc.result == "":
+			bad = "seed %d: no hit in %d steps: %s" % [RUCK_SEED + s, n, _said(w)] if bad == "" else bad
+			continue
+		won += 1
+		var k := 0 if rc.result == "home" else 1
+		var ruck: int = w.HOME_RUCK if k == 0 else w.AWAY_RUCK
+		var mid: int = k * 18 + _slot_index("IL" if str(w.men[ruck]["hand"]) == "L" else "IR")
+		var lt: Dictionary = w.last_tap
+		if lt.is_empty():
+			bad = "seed %d: %s won the hit and no tap was made" % [RUCK_SEED + s, rc.result] if bad == "" else bad
+			continue
+		var t: float = rc.touch(k)
+		var from: Vector3 = rc.ball_at(t)
+		var v_in: Vector3 = rc.ball_vel_at(t)
+		var body: Vector3 = rc.body_at_touch(k)
+		var aim: Vector2 = w.men[mid]["move"].pos
+		# The palm law, worked again.
+		var nrm: Vector3 = lt["n"]
+		var palm: Vector3 = nrm * float(lt["arm"]) + body
+		var close := (palm - v_in).dot(nrm)
+		var dvn := k_up * maxf(close, 0.0)
+		var want_v := v_in + nrm * dvn
+		var rel := (palm - v_in) - nrm * close
+		var want_spin := Vector3.ZERO
+		if rel.length() > 0.0:
+			var dvt := minf(rel.length() / (1.0 + m * r * r / inertia), mu * dvn)
+			want_v += rel.normalized() * dvt
+			want_spin = rel.normalized().cross(nrm) * (dvt * m * r / inertia)
+		# The same flight from the touch, in a ball of its own.
+		var alone = bb.new(d)
+		alone.point(bb.STRAIGHT_UP)
+		alone.launch(from, want_v, false, want_spin)
+		alone.step(now - t)
+		var planned: Vector2 = tapper.lands(from, tapper.hit(v_in, nrm, nrm * float(lt["planned"]) + body)["vel"])
+		var aim_off := planned.distance_to(aim)
+		if float(lt["planned"]) >= arm_max - EPS:
+			out_of_reach += 1
+		else:
+			worst_aim = maxf(worst_aim, aim_off)
+		var lands: Vector2 = tapper.lands(from, want_v)
+		dists.append(lands.distance_to(Vector2(from.x, from.y)))
+		misses.append(lands.distance_to(aim))
+		if bad == "" and (float(lt["t"]) != t or (lt["from"] as Vector3).distance_to(from) > STEP_EPS
+				or (lt["in"] as Vector3).distance_to(v_in) > STEP_EPS or (lt["body"] as Vector3).distance_to(body) > STEP_EPS
+				or (lt["aim"] as Vector2).distance_to(aim) > PLACE_EPS or absf(nrm.length() - 1.0) > STEP_EPS
+				or (lt["vel"] as Vector3).distance_to(want_v) > STEP_EPS or (lt["spin"] as Vector3).distance_to(want_spin) > STEP_EPS
+				or float(lt["arm"]) > arm_max + EPS or float(lt["arm"]) < 0.0 or float(lt["planned"]) > arm_max + EPS
+				or int(w.ball.mode) != bb.Mode.FLIGHT or w.ball.pos.distance_to(alone.pos) > STEP_EPS
+				or w.ball.vel.distance_to(alone.vel) > STEP_EPS or w.ball.axis.distance_to(alone.axis) > STEP_EPS
+				or (float(lt["planned"]) < arm_max - EPS and aim_off > TAP_AIM_M)):
+			bad = "seed %d: %s's tap %s; touch %.4f s at %s, in %s, body %s, aim %s; palm law %s spin %s; planned lands %s (%.3f m off); ball %s, alone %s" % [
+					RUCK_SEED + s, rc.result, str(lt), t, str(from), str(v_in), str(body), str(aim), str(want_v),
+					str(want_spin), str(planned), aim_off, str(w.ball.pos), str(alone.pos)]
+	dists.sort()
+	misses.sort()
+	var inside := dists.filter(func(x): return float(x) >= float(gf[0]) and float(x) <= float(gf[1])).size()
+	print("  taps (%d ball-ups): %d hit, %d loose, %d past his fastest push; planned landings within %.3f m of the aim" % [
+			TAP_SEEDS, won, loose, out_of_reach, worst_aim])
+	if not dists.is_empty():
+		print("  where they come down from the hit: %.2f m in the middle, %.2f-%.2f m; %d of %d inside the grand final's %s m; off the aim %.2f m in the middle, %.2f m at most" % [
+				_median(dists), float(dists[0]), float(dists.back()), inside, dists.size(), str(gf), _median(misses),
+				float(misses.back())])
+	_check(bad == "" and won > 0, "%d taps each leave as the palm law says, aimed at the winner's level mid with his planned push landing within %.2f m of it, his push never past %.1f m/s; %d loose fly on as thrown: %s" % [
+			won, TAP_AIM_M, arm_max, loose, bad])
+
+
+## Hit to the first man holding the ball, over HOLD_SEEDS ball-ups, with the hitting side's level mid
+## sent from the hit to where the ball comes down and every other man holding
+## his place (ReadMind: a stand-in for the mids' jobs, step C3). Every tap is
+## held within HOLD_WAIT_S; the times are printed beside the grand final's
+## hit_to_holder_s (a check across many ball-ups, DIR-2026-12-12-GF), not
+## tested.
+func _test_world_hit_to_first_holder() -> void:
+	var bb = _cls("BrainBall")
+	var d = _d()
+	if bb == null or d == null:
+		return
+	var times: Array = []
+	var by := {"level mid": 0, "ruck": 0, "other": 0}
+	var unheld: Array = []
+	var packs := 0
+	var bad := ""
+	for s in HOLD_SEEDS:
+		var mind := ReadMind.new(float(d.number("gravity_mps2")), float(d.number("roll_decel_mps2")),
+				[bb.Mode.UP, bb.Mode.FLIGHT, bb.Mode.LOOSE])
+		var w = _whole(_world(mind, RUCK_SEED + s, null, [], WORLD_GROUND, true), "the first holder")
+		if w == null:
+			return
+		for k in 2:
+			var ruck: int = w.HOME_RUCK if k == 0 else w.AWAY_RUCK
+			mind.level[k * 18 + _slot_index("IL" if str(w.men[ruck]["hand"]) == "L" else "IR")] = ruck
+		var hit := -1.0
+		var limit := RUCK_MAX_STEPS + roundi(HOLD_WAIT_S / float(w.step_s))
+		var n := 0
+		while int(w.ball.mode) != bb.Mode.HELD and n < limit and w.ok():
+			w.step()
+			n += 1
+			if hit < 0.0:
+				for h in w.happenings:
+					if str(h["kind"]) == "hitout":
+						hit = float(h["t"])
+			if hit >= 0.0 and w.now() - hit > HOLD_WAIT_S:
+				break
+		if not w.ok():
+			bad = "seed %d: %s" % [RUCK_SEED + s, _said(w)] if bad == "" else bad
+			continue
+		if hit < 0.0:
+			continue
+		if int(w.ball.mode) != bb.Mode.HELD:
+			unheld.append(RUCK_SEED + s)
+			continue
+		packs += int(w.pack_gathers)
+		var g: Dictionary = (w.happenings as Array).filter(func(h): return str(h["kind"]) == "gather")[0]
+		times.append(float(g["t"]) - hit)
+		var who := int(g["i"])
+		if mind.level.has(who):
+			by["level mid"] += 1
+		elif who == w.HOME_RUCK or who == w.AWAY_RUCK:
+			by["ruck"] += 1
+		else:
+			by["other"] += 1
+	times.sort()
+	var mid_s: float = times[times.size() / 2] if not times.is_empty() else NAN
+	var gf: Array = d.range_of("hit_to_holder_s")
+	var inside := times.filter(func(x): return float(x) >= float(gf[0]) and float(x) <= float(gf[1])).size()
+	print("  hit to first holder (%d taps): %.2f s in the middle, %.2f-%.2f s; %d inside the grand final's %s s; by %s; %d in a pack; not held %s" % [
+			times.size(), mid_s, times[0] if not times.is_empty() else NAN, times.back() if not times.is_empty() else NAN,
+			inside, str(gf), str(by), packs, str(unheld)])
+	_check(bad == "" and unheld.is_empty() and not times.is_empty(),
+			"every tap is held within %.0f s of the hit (%d taps): %s %s" % [HOLD_WAIT_S, times.size(), bad, str(unheld)])
+
+
+## A place that moves (step C3): a man running at it catches it and then goes
+## with it at its pace, never stopping dead and never above his own top speed;
+## one slower than the place drops behind it; a place that stands still is
+## reached as before.
+func _test_body_runs_with_a_moving_place() -> void:
+	var bm = _cls("BrainMovement")
+	var d = _d()
+	if bm == null or d == null:
+		return
+	var dt := 1.0 / 40.0
+	var pace := Vector2(5.0, 0.0)
+	var mv = bm.new(70.0, d, Vector2.ZERO)
+	var place := Vector2(2.0, 1.0)
+	mv.set_target(place, pace)
+	var slowest := INF
+	var fastest := 0.0
+	var caught := -1.0
+	for n in 400:
+		# Re-reckoned every quarter second, as the world's minds do.
+		if n % 10 == 0:
+			mv.set_target(place, pace)
+		mv.step(dt)
+		place += pace * dt
+		fastest = maxf(fastest, mv.vel.length())
+		if caught < 0.0 and mv.pos.distance_to(place) < 0.01:
+			caught = float(n) * dt
+		elif caught >= 0.0:
+			slowest = minf(slowest, mv.vel.length())
+	_check(caught >= 0.0 and mv.pos.distance_to(place) < 0.01 and absf(slowest - 5.0) < 0.01 and fastest <= mv.top + EPS,
+			"he catches a place moving at 5 m/s (%.2f s) and stays in it without stopping: slowest after %.3f m/s, off it %.3f m, fastest %.2f of %.2f m/s" % [
+			caught, slowest, mv.pos.distance_to(place), fastest, mv.top])
+	var slow = bm.new(40.0, d, Vector2.ZERO)
+	var away := Vector2(1.0, 0.0)
+	var quick := Vector2(slow.top + 1.0, 0.0)
+	for n in 400:
+		slow.set_target(away, quick)
+		slow.step(dt)
+		away += quick * dt
+	_check(slow.pos.distance_to(away) > 5.0 and slow.vel.length() <= slow.top + EPS,
+			"a man slower than the place drops behind it: %.1f m after 10 s at %.2f of %.2f m/s" % [
+			slow.pos.distance_to(away), slow.vel.length(), slow.top])
+	# A place coming at him faster than he can run: he turns with it at no more
+	# than his own top speed.
+	var met = bm.new(70.0, d, Vector2.ZERO)
+	var at_him := Vector2(6.0, 0.0)
+	var rush := Vector2(-met.top - 3.0, 0.0)
+	var over := 0.0
+	var turned := false
+	for n in 40:
+		met.set_target(at_him, rush)
+		met.step(dt)
+		at_him += rush * dt
+		over = maxf(over, met.vel.length() - met.top)
+		turned = turned or met.vel.x < 0.0
+	_check(turned and over <= EPS, "a place that runs at him faster than he can go never takes him over his top speed: %.2f m/s over, turned %s" % [
+			over, str(turned)])
+	var still = bm.new(70.0, d, Vector2.ZERO)
+	still.set_target(Vector2(3.0, 0.0))
+	for n in 200:
+		still.step(dt)
+	_check(still.pos == Vector2(3.0, 0.0) and still.vel == Vector2.ZERO, "a place that stands still is reached and stood in: %s at %s" % [
+			str(still.pos), str(still.vel)])
+
+
+## Going at a man on the run (near a hand's reach, pace INF), he goes flat out: across with him, so the
+## man stays on the same bearing, and at him with all the pace that leaves (FAJW07). Told where the
+## man is and how he is going every quarter second, as a mind is, he gets near enough to tackle a
+## man of his own Speed who runs past him, who turns back inside him, and who cuts twice, from in front of
+## him; he never pushes harder than his body can; and one level with the man and behind him, no
+## quicker than he is, does not catch him. One on the heels of a man who bends away from him runs on
+## round after him: he never slows, and stays close. And one 12 m off, on a run of his own the other way when he is
+## sent at him, turns after him without going any further off than his pace takes him to pull up.
+func _test_he_goes_across_with_a_man_on_the_run() -> void:
+	var bm = _cls("BrainMovement")
+	var d = _d()
+	if bm == null or d == null:
+		return
+	var tackle := float(d.need("tackle_reach"))
+	var bend := float(d.need("bend_push_mps2"))
+	var brake := float(d.need("braking_limit"))
+	var dt := 1.0 / 40.0
+	# [what the man does, where he runs to and from when (s), where the tackler starts, whether he gets to him]
+	for c in [["runs straight past", [[0.0, Vector2(40.0, 0.0)]], Vector2(14.0, 6.0), true],
+			["turns back inside", [[0.0, Vector2(40.0, 0.0)], [1.25, Vector2(25.0, -30.0)]], Vector2(14.0, 6.0), true],
+			["cuts out, then in", [[0.0, Vector2(40.0, 0.0)], [0.75, Vector2(25.0, 20.0)], [1.75, Vector2(40.0, -20.0)]], Vector2(16.0, 0.0), true],
+			["cuts away, then back", [[0.0, Vector2(40.0, 0.0)], [0.5, Vector2(25.0, 20.0)], [1.5, Vector2(40.0, -20.0)]], Vector2(14.0, -4.0), true],
+			["runs away from him", [[0.0, Vector2(40.0, 0.0)]], Vector2(-3.0, 0.0), false]]:
+		for flip in [1.0, -1.0]:
+			var run := func(v: Vector2) -> Vector2: return Vector2(v.x, v.y * flip)
+			var man = bm.new(70.0, d, Vector2.ZERO)
+			man.set_velocity(Vector2(6.0, 0.0))
+			var him = bm.new(70.0, d, run.call(c[2]))
+			if c[3] == false:
+				him.set_velocity(Vector2(6.0, 0.0))
+			var nearest := INF
+			var hard := 0.0
+			for n in 120:
+				if n % 10 == 0:
+					for to in c[1]:
+						if float(n) * dt >= float(to[0]):
+							man.set_target(run.call(to[1]))
+					him.set_target(man.pos, man.vel, Vector2.ZERO, tackle, INF)
+				var was: Vector2 = him.vel
+				var s := was.length()
+				man.step(dt)
+				him.step(dt)
+				if s > 0.0 and him.vel != Vector2.ZERO:
+					# What the step took of him: his turn against his bend, his slowing against his braking.
+					var s2: float = him.vel.length()
+					hard = maxf(hard, Vector2(maxf(s - s2, 0.0) / dt / brake, tan(was.angle_to(him.vel)) * s2 / dt / bend).length())
+				nearest = minf(nearest, him.pos.distance_to(man.pos))
+			_check((nearest <= tackle) == bool(c[3]), "a man who %s: he %s near enough to tackle him, %.2f m off at the nearest (a tackle reaches %.2f)" % [
+					c[0], "gets" if c[3] else "never gets", nearest, tackle])
+			_check(hard <= 1.0 + STEP_EPS, "a man who %s: no step takes more push than he has: %.4f of it" % [c[0], hard])
+	for from in [Vector2(-1.5, 0.0), Vector2(-1.5, -1.5), Vector2(0.0, -1.2)]:
+		for flip in [1.0, -1.0]:
+			var man = bm.new(70.0, d, Vector2.ZERO)
+			man.set_velocity(Vector2(7.0, 0.0))
+			man.set_target(Vector2(0.0, 80.0 * flip))
+			var him = bm.new(70.0, d, Vector2(from.x, from.y * flip))
+			him.set_velocity(Vector2(7.0, 0.0))
+			var slowest := INF
+			for n in 160:
+				if n % 10 == 0:
+					him.set_target(man.pos, man.vel, Vector2.ZERO, tackle, INF)
+				man.step(dt)
+				him.step(dt)
+				slowest = minf(slowest, him.vel.length())
+			_check(slowest >= 7.0 - STEP_EPS and him.pos.distance_to(man.pos) < 3.0,
+					"from %s, the man bending away through a right angle at 7 m/s: he never slows under %.2f m/s and is %.2f m off him 4 s on" % [
+					str(from), slowest, him.pos.distance_to(man.pos)])
+	# The film's own moment (Collingwood v Brisbane, seed 42272): Neale off on his run as Nick Daicos takes the tap 12 m
+	# the other way and runs. He used to go on away from him, 18.6 m off him at the kick.
+	for flip in [1.0, -1.0]:
+		var man = bm.new(70.0, d, Vector2(12.6, 4.0 * flip))
+		man.set_velocity(Vector2(0.0, 6.0 * flip))
+		man.set_target(Vector2(12.6, 80.0 * flip))
+		var him = bm.new(70.0, d, Vector2.ZERO)
+		him.set_velocity(Vector2(-0.5, -2.4 * flip))
+		var back := 0.0
+		for n in 80:
+			if n % 10 == 0:
+				him.set_target(man.pos, man.vel, Vector2.ZERO, tackle, INF)
+			man.step(dt)
+			him.step(dt)
+			back = minf(back, him.pos.x)
+		_check(back > -0.1 and him.vel.y * flip > 4.0, "sent at a man 12.6 m off while running the other way: he goes %.2f m further off across, and is after him at %s 2 s on" % [
+				-back, str(him.vel)])
+
+
 class DiceMind extends RefCounted:
 	const ALONG := 0.6
 	const ACROSS := 0.3
@@ -2339,25 +3914,42 @@ class LogMind extends DiceMind:
 		return super.think(i, view, ground, dice)
 
 
-## Each man to the target the test sets for him (where he stands when it sets
-## none), answering the happening the test names for him at his next think
-## only; noting the step he last thought at and the news he was handed.
-class PlanMind extends RefCounted:
-	var targets := {}
-	var thought := {}
-	## Man -> the time of the happening his next think answers (used once).
-	var answers := {}
-	## Man -> the news his last think was handed.
-	var heard := {}
+## From the hit-out by his ruck, the level mid (level: man -> his ruck) runs to
+## where the ball comes down, answering the hit-out: where a ball in the air
+## first meets the grass, where a ball on the grass stops rolling; every other
+## man, and he before the hit, holds where he stands. A test stand-in for the
+## mids' jobs (step C3), on "every player reads exactly where the ball will
+## come down".
+class ReadMind extends RefCounted:
+	var level := {}
+	var going := {}
+	var _g := 0.0
+	var _decel := 0.0
+	var _free: Array = []
+
+	func _init(g: float, decel: float, free_modes: Array) -> void:
+		_g = g
+		_decel = decel
+		_free = free_modes
 
 	func think(i: int, view, _ground, _dice) -> Dictionary:
-		thought[i] = int(view.steps)
-		heard[i] = view.news
-		var out := {"target": targets.get(i, view.pos_of(i))}
-		if answers.has(i):
-			out["react_at"] = answers[i]
-			answers.erase(i)
+		var out := {"target": view.pos_of(i)}
+		if not level.has(i):
+			return out
+		for h in view.news:
+			if str(h["kind"]) == "hitout" and int(h["i"]) == int(level[i]):
+				out["react_at"] = float(h["t"])
+				going[i] = true
+		if going.has(i) and int(view.ball_mode) in _free:
+			out["target"] = _comes_down(view.ball_pos, view.ball_vel)
 		return out
+
+	func _comes_down(p: Vector3, v: Vector3) -> Vector2:
+		var flat := Vector2(v.x, v.y)
+		if p.z <= 0.0 and v.z == 0.0:
+			return Vector2(p.x, p.y) + flat.normalized() * flat.length_squared() / (2.0 * _decel)
+		var t := (v.z + sqrt(v.z * v.z + 2.0 * _g * p.z)) / _g
+		return Vector2(p.x, p.y) + flat * t
 
 
 ## Gives back the same intent at every think, whatever it is.
