@@ -8,7 +8,8 @@ FILM.json is the skill's game_clip.py on the finished clip: each man's bone turn
 and the ball. READ.json holds what was read off the film by eye and measured on it, in clip seconds:
   "from"        where the leaper comes from ("behind", "side", "front")
   "take_off_s"  his last boot leaves the turf      "touch_s"  his knee is on the other man
-  "mark_s"      the ball is in his hands           "land_s"   he is down       "up_s"  both men are up
+  "mark_s"      the ball is in his hands           "land_s"   he is down
+  "up_s"        both men are up; left out when the clip ends with the leaper still on the ground
   "hands"       who holds the ball, [clip s, left, right] each, blended in between
   "contacts"    where he rides on him, for men of other heights (nothing in the game reads it yet)
 Writes NAME_leaper and NAME_under into a .glb of their own, and NAME's entry into the .json: READ.json's rows, and
@@ -131,7 +132,7 @@ def main():
     for h in HANDS:
         at, turn = now["leaper"][h]
         held[h] = rows(np.c_[np.einsum("fji,fj->fi", turn, ball - at), np.einsum("fji,fj->fi", turn, axis)][first:])
-    entry = {x: read[x] for x in ("from", "take_off_s", "touch_s", "mark_s", "land_s", "up_s")}
+    entry = {x: read[x] for x in ("from", "take_off_s", "touch_s", "mark_s", "land_s", "up_s") if x in read}
     entry.update(length_s=round((n - 1) / fps, 3), start={r: stands(now[r], 0) for r in men}, end={r: stands(now[r], n - 1) for r in men},
                  mark=dict(zip("xyz", (round(float(x), 3) for x in caught)), yaw_deg=round(math.degrees(math.atan2(comes[0], comes[2])), 1),
                            down_deg=round(math.degrees(math.asin(-comes[1] / np.linalg.norm(comes))), 1), speed=round(float(np.linalg.norm(comes)), 1)),

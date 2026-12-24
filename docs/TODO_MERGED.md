@@ -448,3 +448,9 @@ What has landed toward each open row of docs/TODO.md (and rows since closed), on
 - 202: Merged #2776: 3D 1.0 plan: guernseys in at the waist, drop punt on the run merged.
 - 202: Merged #2778: 3D 1.0 plan: kick after a mark starts on time.
 - 202: Merged #2780: 3D 1.0 plan: set shot snap from the pocket merged.
+- 198: Merged #2772: 3D match: players run with the ball in both hands, like the real thing.
+- 198: Merged #2783: Seven approved clips: lead mark, don't argue, speccy, jogging handball, chase-down, ruck contest, mark and drop punt.
+- 198: Merged #2785: Walk and run loops from the pack, the mark-turn-handball, and the second chase-down.
+- 202: Merged #2787: 3D 1.0 plan: seven approved clips, walk and run loops, guernseys with arms up.
+- 202: Merged #2789: 3D 1.0 plan: ball in both hands, own movement, Heeney speccy.
+- 202: Merged #2794: 3D 1.0 plan: sling tackle.
