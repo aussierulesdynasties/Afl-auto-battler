@@ -2,7 +2,7 @@
 # tools/epic_assets.sh fetch copies this commit's files into place; publish updates the pin.
 repo https://github.com/gabebartolo-spec/ard-asset-pipeline
 branch epic-assets
-commit d2ad23ccde30a1e54d6be7f5309d7075ef60134e
+commit 60b1c1b78664c8c0bfa25876bad0c3dda642d581
 5179186ae3edb8d31cc5d1379319a78c875acf7ef9b9b147b4044b4e4c001104  assets/oval3d/ball_clips.glb
 731628abbbfab973f6a8b4f687e6fb94caa5114c00626976a509d965616d0351  assets/oval3d/carry_clips.glb
 cceb9376a80059c2c087629ed606cf67eae4f69e9f96c9cb817fc5816647c654  assets/oval3d/crew_mh.glb
@@ -59,4 +59,4 @@ a8775a0596fa353f2a9b0fb8e1349ebe55349b7cdec4dbe8b11d7f4c60021ce4  assets/oval3d/
 040ca73d1bf81b7458e4e0d8cc9ddb0ce2553e409d50a139a6e2e59f4b859672  assets/oval3d/speccy_back.glb
 2283c26ecd5f55916d86d8aeae78c18dc4ab275f313f7c3bd92937e1716a2a72  assets/oval3d/speccy_over.glb
 c1d664585219cacea6a967284568ae76e5e8238cba5c37a74962dc50f9188baa  assets/oval3d/sprint_clips.glb
-0af1d185f64f15fa63f7bdce436187321e59af07f9f1447f76e322323d74604f  assets/oval3d/tackle_clips.glb
+1c4de9847a851acfbc978ed21517355dfc706bb31cd48d5ee3dd12418a9505c0  assets/oval3d/tackle_clips.glb
