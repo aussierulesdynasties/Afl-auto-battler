@@ -557,12 +557,16 @@ func _test_a_block_holds_a_man_up() -> void:
 				var table = w._minds[me].dna_table()
 				table.men[w._minds[me]._id]["dna"]["Two Way Runner"] = true
 				table.pulls["Two Way Runner/blocks"] = row[3]
+			# His team-mate takes the ball where it lies and does not tap it on past them.
+			var hits = w._minds[c]._most
+			w._minds[c]._most = 0.0
 			var there := -1.0
 			var who := -1
 			while w.now() < 5.0 and w.ok() and w.over == "" and there < 0.0:
 				w.step()
-				if who < 0:
+				if who < 0 and w._holder >= 0:
 					who = w._holder
+					w._minds[c]._most = hits
 				# Where it lay, or in the hands of the man who has it.
 				if w._pos(18 + c).distance_to(w._pos(who) if who >= 0 else Vector2.ZERO) < 0.9 or who == 18 + c:
 					there = w.now()
@@ -1285,7 +1289,10 @@ func _test_every_man_his_job_at_the_ball_up() -> void:
 		if not w.ok() or land == null:
 			bad.append("seed %d: %s" % [s, _said(w)])
 			continue
+		# Until it is taken, or tapped on, when it is another ball to go for.
 		var gathered := _time_of(w, "gather")
+		if _time_of(w, "knock_on") >= 0.0:
+			gathered = _time_of(w, "knock_on") if gathered < 0.0 else minf(gathered, _time_of(w, "knock_on"))
 		var hit := maxf(_time_of(w, "hitout"), _time_of(w, "no_hitout"))
 		var thrown := _time_of(w, "throwup")
 		var had := {}
@@ -1640,9 +1647,10 @@ func _test_his_own_man_taking_it_is_new_to_all_but_a_tagger() -> void:
 					who, "he goes on after him" if tags else "news to him", str(then)])
 
 
-## Once it is hit a mid first to it (every other man stood well away) goes to
-## where the ball in the air will come down, worked
-## out here from gravity alone, answering the hit; and at a rolling ball to the
+## Once it is hit a mid first to it (every other man stood well away) sees where
+## the ball in the air will come down, worked out here from gravity alone, and
+## answering the hit goes on along its line to the first top of a hop he can be at,
+## for nobody hurries him (DIR-2026-12-25-LOOSE); and at a rolling ball to the
 ## first place on its way he can be at as soon as it is (run here with his own
 ## BrainMovement: he is there in time, and one look earlier he would be late), or
 ## where it stops when he can catch it nowhere before that.
@@ -1669,12 +1677,19 @@ func _test_mid_goes_where_the_ball_will_be() -> void:
 	w.ball.launch(from, v)
 	var fall := (v.z + sqrt(v.z * v.z + 2.0 * g * from.z)) / g
 	var want := Vector2(from.x + v.x * fall, from.y + v.y * fall)
-	var out: Dictionary = minds[mid].think(mid, w.view(mid), w.ground, Always.new())
+	var view = w.view(mid)
+	var out: Dictionary = minds[mid].think(mid, view, w.ground, Always.new())
 	# A mid in the square runs to meet it (BrainPlayer._meet): where his run takes him.
 	var goes: Vector2 = minds[mid]._meets_at if out.has("going") else out["target"]
-	_check(str(out["job"]) == "contest" and goes.distance_to(want) < STEP_EPS
+	var path = minds[mid]._path(view)
+	var lands: int = path.hops.find(1)
+	_check(absf(lands * minds[mid].LOOK_S - fall) <= minds[mid].LOOK_S and path.flat(lands).distance_to(want) < 0.15,
+			"he sees it come down %s from now at %s: %.2f s at %s" % [fall, str(want), lands * minds[mid].LOOK_S, str(path.at[lands])])
+	var look := roundi(float(out.get("grabs_at", 0.0)) / minds[mid].LOOK_S)
+	_check(str(out["job"]) == "contest" and look > lands and look < path.at.size() - 1 and path.vel[look].z > 0.0 and path.vel[look + 1].z <= 0.0
+			and goes.distance_to(path.flat(look)) < 0.05 and absf((goes - want).angle_to(Vector2(v.x, v.y))) < 0.02
 			and float(out.get("react_at", -1.0)) == w.now(),
-			"he goes to where it comes down, %s, answering the hit: %s" % [str(want), str(out)])
+			"he goes on to the top of a hop past where it comes down, %s, answering the hit: %s, %s" % [str(want), str(goes), str(out)])
 	var decel := float(d.number("roll_decel_mps2"))
 	var bad := ""
 	var meets := 0
@@ -1788,7 +1803,7 @@ func _test_a_beaten_man_goes_at_the_man_who_will_have_it() -> void:
 			for n in 120:
 				w.step()
 				if n + 1 == w.think_every:
-					goes_at = is_inf(mine.pace) and mine.target.distance_to(his.pos) < 0.5
+					goes_at = is_inf(mine.pace) and mine.target.distance_to(his.pos) < 0.5 and w._knocks[me].is_empty()
 				if got < 0 and int(w.ball.mode) == bb.Mode.HELD:
 					got = n
 				if got >= 0 and n == got + w.think_every and goes_at and mine.carry_left() > 0.0:

@@ -645,9 +645,8 @@ class Path extends RefCounted:
 
 ## A knock on he is weighing: where the ball is and how it is going as he gets a hand to it (`ball`, `comes`) in `gone` s, which
 ## way he is reaching for it, whether it is rolling along the grass, where he means it to go (`aim`) and how long he still
-## carries the line he is on (`stuck`); the first of theirs to the ball, and where he is and how he is going by the time he
-## has answered the knock, for he runs at the ball until then; then how it leaves his hand (`out`), whether it stays
-## on the grass (`slides`), where it comes down, or stops, and when, and how it usually comes up from there (`hop`).
+## carries the line he is on (`stuck`); then how it leaves his hand (`out`), whether it stays on the grass (`slides`), where
+## it comes down, or stops, and when, and how it usually comes up from there (`hop`).
 class Knock extends RefCounted:
 	var ball := Vector3.ZERO
 	var comes := Vector3.ZERO
@@ -656,9 +655,6 @@ class Knock extends RefCounted:
 	var rolls := false
 	var aim := Vector2.ZERO
 	var stuck := 0.0
-	var first := -1
-	var first_at := Vector2.ZERO
-	var first_vel := Vector2.ZERO
 	var out := Vector3.ZERO
 	var slides := false
 	var at := Vector2.ZERO
@@ -1895,7 +1891,7 @@ func _ways(here: Vector2, goal: Vector2) -> PackedVector2Array:
 ## with it in `wait` s: every man of theirs, or only those in `comes` (_worth_to_him).
 ## One who has had his go at him cannot tackle him again (_had_go), but he is still there to be on
 ## him: a kick strays by whoever is nearest (kick_strays).
-func _chasers(view: BrainView, wait: float, k := _me, comes: Variant = null, knock: Knock = null) -> Array[Chaser]:
+func _chasers(view: BrainView, wait: float, k := _me, comes: Variant = null) -> Array[Chaser]:
 	var theirs: Array[Chaser] = []
 	for j in view.roster.size():
 		if int(view.roster[j]["side"]) != int(view.roster[k]["side"]) and (comes == null or comes.has(j)):
@@ -1904,9 +1900,6 @@ func _chasers(view: BrainView, wait: float, k := _me, comes: Variant = null, kno
 				c.waits = float(comes[j])
 			var his := view.vel_of(j)
 			c.at = view.pos_of(j) + his * c.waits
-			if knock != null and j == knock.first:
-				c.at = knock.first_at
-				his = knock.first_vel
 			c.s = his.length()
 			c.head = his / c.s if c.s > 0.0 else Vector2.RIGHT
 			c.top = float(_tops[j])
@@ -2758,11 +2751,6 @@ func _knocks_on(view: BrainView, first: Dictionary) -> Dictionary:
 	k.stuck = _stuck_t - view.t
 	if _news_t >= 0.0 and (touch["at"] as Vector2).distance_to(_meets_at) > _reach:
 		k.stuck = maxf(k.stuck, _news_t + _react - view.t)
-	# He turns onto the ball until it is knocked, then carries that line, at his pace, until he has answered it.
-	var goes := view.vel_of(opp)
-	k.first = opp
-	k.first_vel = goes.move_toward((k.from() - view.pos_of(opp)).normalized() * float(_tops[opp]), _bend * gone)
-	k.first_at = view.pos_of(opp) + (goes + k.first_vel) * 0.5 * gone + k.first_vel * _react
 	var near := _nearest_of(view, view.pos_of(_me), _theirs_within(view, view.pos_of(_me), _crowd))
 	var missed := false
 	if near >= 0:
@@ -2823,11 +2811,12 @@ func _knocks_on(view: BrainView, first: Dictionary) -> Dictionary:
 						bj = j
 				note["them"] = bt
 				note["who"] = bj
-				note["first"] = k.first
+				note["first"] = opp
+				note["all"] = range(36).map(func(j): return [view.pos_of(j), view.vel_of(j)])
 		if p < LEAST_CHANCE:
 			continue
 		var least := (most + gone_to_them) / p
-		var got := _worth_got(view, i, at, due, comes, k, least)
+		var got := _worth_got(view, i, at, due, comes, least)
 		var worth := p * got - gone_to_them
 		if got > least and worth > most:
 			note.merge({"t": view.t, "p": p, "got": got, "worth": worth, "takes": takes, "hold": hold, "sure": sure, "to": i, "t_take": first["t"], "comes": k.comes, "ball": k.ball, "near": _nearest_gap(view)})
@@ -2913,10 +2902,6 @@ func _there_in(view: BrainView, i: int, k: Knock, before := INF) -> float:
 		if k.at.distance_to(k.aim) <= _reach:
 			hears = maxf(k.gone, k.stuck)
 		starts = k.from() - k.reaching.limit_length(_reach) + his * (hears - k.gone)
-	elif i == k.first:
-		starts = k.first_at
-		his = k.first_vel
-		here = starts - his * hears
 	var from := k.gone
 	if not k.slides:
 		var up := k.out.z * k.out.z + 2.0 * _g * (k.ball.z - float(_highs[i]))
@@ -2947,11 +2932,11 @@ func _there_in(view: BrainView, i: int, k: Knock, before := INF) -> float:
 ## anything (reaction_s), a handball in the clear or the ball in his hands (_held_worth), if he has not been tackled by
 ## then, or caught, the handball he may still get away; and running on with it (_run_on), as the man with the ball weighs it.
 ## `least` when it is worth no more than that.
-func _worth_got(view: BrainView, k: int, at: Vector2, due: float, comes: Dictionary, knock: Knock = null, least := -INF) -> float:
+func _worth_got(view: BrainView, k: int, at: Vector2, due: float, comes: Dictionary, least := -INF) -> float:
 	var strong := float(view.roster[k]["strength"])
 	var wait := due + _react
 	var from := at + view.vel_of(k) * _react
-	var theirs := _chasers(view, wait, k, comes, knock)
+	var theirs := _chasers(view, wait, k, comes)
 	var caught := _caught(view, k, at, due, theirs)
 	var still := caught.x
 	var away := caught.y

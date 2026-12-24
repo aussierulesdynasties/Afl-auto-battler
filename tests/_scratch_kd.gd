@@ -26,6 +26,7 @@ func _run() -> void:
 		var rows: Array = []
 		var last := {}
 		var landed := 0
+		var fores: Array = []
 		while w.ok() and w.over == "" and st < 1600:
 			var was_vel: Vector3 = w.ball.vel
 			var was_pos: Vector3 = w.ball.pos
@@ -33,6 +34,9 @@ func _run() -> void:
 			var mode: int = w.ball.mode
 			w.step()
 			st += 1
+			for f in fores:
+				if not f.has("real") and w.now() >= float(f["till"]) - 0.0125:
+					f["real"] = range(36).map(func(j): return [snappedf(w._pos(j).x, 0.01), snappedf(w._pos(j).y, 0.01)])
 			if not last.is_empty() and w.ball.landings > landed and not last.has("down"):
 				var i: int = last["by"]
 				var to: int = last["to"]
@@ -65,9 +69,14 @@ func _run() -> void:
 					for q in ["mid", "due", "lands", "gone", "stuck", "slides", "them", "who", "first", "p", "got", "worth", "takes", "hold", "sure", "t_take", "near"]:
 						last["x_" + q] = e.get(q)
 					landed = w.ball.landings
+					fores.append({"seed": last["seed"], "t": last["t"], "by": i, "first": e.get("first"), "gone": e.get("gone"), "till": float(e["t"]) + float(e["gone"]) + 0.7,
+							"ball": [e["ball"].x, e["ball"].y],
+							"all": (e["all"] as Array).map(func(a): return [a[0].x, a[0].y, a[1].x, a[1].y]), "jobs": range(36).map(func(j): return w.job_of(j))})
 					rows.append(last)
 		for r in rows:
 			print("KD " + JSON.stringify(r))
+		for f in fores:
+			print("KF " + JSON.stringify(f))
 		print("KE ", w.over)
 	print("END")
 	quit()
