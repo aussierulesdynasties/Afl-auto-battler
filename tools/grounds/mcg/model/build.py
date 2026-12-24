@@ -814,6 +814,7 @@ def balus_run(mb, pts, h=1.0, pitch=1.6, step=False, nopost=()):  # (RW7) step  
 
 
 import ponsford_end; ponsford_end.register(balus_run)  # (24 Dec) the Ponsford's top deck at the members' join, after mccbay's face
+import punt_end; punt_end.register(D['screens'][0]['setback']['z'] - D['screens'][0]['setback']['t'])  # (24 Dec) the top deck under the Punt Road screen, its glass, the gap beside it
 
 
 def safety_rail(mb, p, q, h=1.0, post=True):  # (w4 safety) a flat edge p -> q: one balus_run, its posts every 1.6 m at most
@@ -12419,7 +12420,7 @@ def screen_setback(mb, F, front, S, ea, eb, rf, zr):
     # (sb r3b, 43fdc94f 07:35 #1) a wall's front post may stand further back on the same plan line (R2's sight line, so
     # R2 is unchanged): glass_front_d per side, else the round-3 line dG (photo 1 sets the city end right wall's)
     fd = SB_.get('glass_front_d') or [dG, dG]
-    for side_, E in enumerate(edges):
+    for side_, E in () if SB_.get('panes') else enumerate(edges):  # (24 Dec) Punt Road's glass: punt_end.py, photo 03
         eF, eB = SB_['glass_front_e'][side_], E(rf); cz0 = cz[side_]; d0 = max(dG, fd[side_])
         W_ = lambda d: eF + (eB - eF) * (d - dG) / (rf - dG)
         nr = max(1, round((zU - cz0) / SB_['rail_pitch'])); nc = max(1, round((rf - d0) / SB_['bay']))
