@@ -23,6 +23,10 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import gate1  # noqa: E402  Gate 1's own ground
+import south  # noqa: E402  the stepped ramp and the street under the Shane Warne Stand
+
 ROOT = os.path.normpath(os.path.join(HERE, "..", "..", ".."))
 MODEL = os.path.join(ROOT, "assets", "grounds", "mcg", "mcg.glb")
 OUT = os.path.join(ROOT, "assets", "grounds", "mcg", "gates.glb")
@@ -68,11 +72,12 @@ def tex_concrete(base=(176, 172, 164), panel=(3.0, 1.5), px=40, tile=6.0):
     return img(a), (tile, tile)
 
 
-def tex_paving(px=24, tile=12.0, step=0.6):
-    """The plazas (Gates 1, 2, 3, 5, 7 photos): pale grey concrete pavers, faint joints, a little staining."""
+def tex_paving(px=24, tile=12.0, step=0.6, base=(170, 159, 147)):
+    """The plazas (Gates 1, 2, 3, 5, 7 photos): concrete pavers, faint joints, a little staining. Buff, with grey facets
+    let into it (Google Earth from above, 23 Jan 2026: paving.json)."""
     n = int(tile * px)
     y, x = np.mgrid[0:n, 0:n] / px
-    a = noisy(n, n, (212, 203, 194), 3.0)     # PC check 2: (186,183,176) read dark and green-teal under the open sky light
+    a = noisy(n, n, base, 3.0)
     cell = np.floor(x / step) + 53 * np.floor(y / (step * 2))
     a += ((np.sin(cell * 78.233) * 43758.5453 % 1.0)[..., None] - 0.5) * 6.0
     a[((x % step) < 0.02) | ((y % (step * 2)) < 0.02)] -= 18
@@ -208,7 +213,7 @@ def tex_ticket_booth(w, h=3.3, n=5, px=80):
 
 # (22 Dec) The game's sun lifts a paint by about half again (a grey of 130 shows as 196, 177 as 240): these, painted as
 # the photos show them, all came out pure white in the sun. Painted down so the sunlit face matches the photos instead.
-SUNLIT = {"paving": 0.62, "deck_conc": 0.7, "step": 0.7, "step_nose": 0.72, "concrete": 0.85, "concrete_pale": 0.76,
+SUNLIT = {"paving": 0.62, "paving_grey": 0.62, "paving_gravel": 0.62, "deck_conc": 0.7, "step": 0.7, "step_nose": 0.72, "concrete": 0.85, "concrete_pale": 0.76,
           "soffit": 0.62, "steel_white": 0.72, "fin_white": 0.75, "pillar_plain": 0.72}
 
 
@@ -800,12 +805,61 @@ def rail_wall(g):
         k += RAIL_PIER
 
 
+def paving_kinds():
+    """[(material, outline)] of paving.json, x east, y north; the last one that covers a spot has it."""
+    import json
+    from shapely.geometry import Polygon
+    from shapely.ops import unary_union
+    d = json.load(open(os.path.join(HERE, "paving.json")))
+    of = lambda k: unary_union([Polygon([(x, -z) for x, z in p]).buffer(0) for p in d[k]])
+    path = of("path")
+    buff, lawn = of("buff"), unary_union([of("lawn"), of("dry")])
+    return [("paving_grey", unary_union([of("grey").difference(buff), path]).difference(lawn)),
+            ("paving_gravel", of("gravel").difference(path)), ("grass_bank", lawn)]
+
+
+def cut_paving(g, Q, kinds):
+    """The paving square Q laid as what paving.json has there; False where it is buff all over. Cut along the outlines on
+    the square's own two triangles, so no crack opens between neighbours."""
+    import shapely
+    from shapely.geometry import Polygon
+    box = Polygon(Q[:, :2])
+    if not any(k.intersects(box) for _m, k in kinds):
+        return False
+    for tri in (Q[[0, 1, 2]], Q[[0, 2, 3]]):
+        left = Polygon(tri[:, :2])
+        if left.area < 1e-4:
+            continue
+        plane = np.linalg.solve(np.c_[tri[:, :2], np.ones(3)], tri[:, 2])
+        bits = []
+        for m, k in kinds:
+            bits.append((m, left.intersection(k)))
+            left = left.difference(k)
+        for m, part in bits + [("paving", left)]:
+            if m is None:
+                continue
+            tile = g.mats[m][1][0]
+            for poly in getattr(part, "geoms", [part]):
+                if poly.geom_type != "Polygon" or poly.area < 1e-4:
+                    continue
+                for t in shapely.constrained_delaunay_triangles(poly).geoms:
+                    c = np.array(t.exterior.coords)[:3]
+                    if (c[1] - c[0])[0] * (c[2] - c[0])[1] < (c[1] - c[0])[1] * (c[2] - c[0])[0]:
+                        c = c[::-1]
+                    V, U, F = g.parts.setdefault(m, [[], [], []])
+                    i = len(V)
+                    V.extend([(float(x), float(y), float(plane @ (x, y, 1.0))) for x, y in c])
+                    U.extend([(x / tile, y / tile) for x, y in c])
+                    F.append((i, i + 1, i + 2))
+    return True
+
+
 def plaza(g, walls):
     """The paved ground round the stands, laid on the real land: the model's own plaza is flat at its floor, 1.2 to
     2 m under the real concourse all round and 5 m over the land south-west (the sky showed under the Shane Warne
     Stand). Out to the paved site's edge: OpenStreetMap's site outline joined with the hard ground traced off Esri
-    (model/mcg.json plaza_poly). Where the land is steeper than 1 in 6 it is the grassed banks the photos show
-    (Gate 6, 2025-07-23), not paving. From 3 m inside the walls, so no gap shows at their foot."""
+    (model/mcg.json plaza_poly). Its lawns, gravel and grey facets are cut
+    in where Google Earth has them (paving.json). From 3 m inside the walls, so no gap shows at their foot."""
     import json
     from shapely.geometry import LineString, Polygon
     from shapely.ops import unary_union
@@ -822,8 +876,12 @@ def plaza(g, walls):
         pts = [x] if x.geom_type == "Point" else list(getattr(x, "geoms", []))
         return max(math.hypot(p.x, p.y) for p in pts)
     g.mat("paving", tex_paving(), rough=0.95)
+    g.mat("paving_grey", tex_paving(base=(143, 138, 131)), rough=0.95)
+    g.mat("paving_gravel", tex_flat((181, 146, 119), 4.0), rough=1.0)
+    # (24 Dec) the concourse is no one slab: grey facets in the buff, gravel aprons and lawns, each cut out of the paving
+    kinds = [(None, south.ground())] + paving_kinds()             # (None) south.py lays that itself
     g.mat("deck_conc", tex_concrete(base=(170, 169, 165), panel=(3.0, 3.0)), rough=0.95)  # (f30) grey concrete
-    g.mat("grass_bank", tex_flat((92, 112, 58), 4.0), rough=1.0)
+    g.mat("grass_bank", tex_flat((56, 82, 34), 4.0), rough=1.0)   # the land picture's own lawn, lit the same
     step_b, step_r = 1.0, 2.0
     bs = np.arange(0.0, 360.0, step_b)
     D = DECK
@@ -850,11 +908,11 @@ def plaza(g, walls):
         for k in range(n - 1):
             q = [P(ra[k], ta), P(ra[k + 1], ta), P(rb[k + 1], tb), P(rb[k], tb)]
             Q = np.array(q)
-            slope = abs(Q[1, 2] - Q[0, 2]) / max(1e-6, np.hypot(*(Q[1, :2] - Q[0, :2])))
-            # grass only on the south-east terraces (the Gate 6 photo's banks either side of the steps); elsewhere a
-            # fall in the land is paved ramps and steps (Gates 1 and 7 photos)
-            m = "grass_bank" if slope > 1 / 6 and 110.0 <= b <= 200.0 else "paving"
-            m = "deck_conc" if zf is on_deck and m == "paving" else m
+            # the grass is where Google Earth has it (paving.json's lawns, cut below), however steep the land
+            # (24 Dec) round Gate 1 the deck is the concourse's own paving; the walkway by the railway is grey concrete
+            m = "deck_conc" if zf is on_deck and not BANK_B[0] <= b <= BANK_B[1] else "paving"
+            if m == "paving" and cut_paving(g, Q, kinds):
+                continue
             uv = [(x / 12.0, y / 12.0) for x, y, _z in q] if m == "paving" else \
                 [(x / 6.0, y / 6.0) for x, y, _z in q] if m == "deck_conc" else [(x / 4.0, y / 4.0) for x, y, _z in q]
             g.quad(m, q, uv, out=np.array([0, 0, 1.0]))
@@ -873,15 +931,20 @@ def plaza(g, walls):
             r0a = r0b = min(r0a, r0b)  # (17 Dec C2, builder 2) in under the nearer wall: no hole at a jog in the wall
             Ea, Eb = D.E(b), D.E(bj)
             lay(ring(r0a, Ea), ring(r0b, Eb), ta, tb, b, on_deck)  # (beyond its wall the cutting: the land's own ground)
-            if not edge or edge[-1][-1][0] != b:
-                edge.append([])
-            for bb in ((b, bj) if not edge[-1] else (bj,)):
-                tt = math.radians(bb); E = D.E(bb)
-                edge[-1].append((bb, (*pol_(E, tt), D.zd(bb), on_land(E, tt), (-math.sin(tt), -math.cos(tt)))))
+            if gate1.FIRST <= b < D.gate1_last:
+                continue                       # the deck goes on here (gate1.py)
             if not D.on(b - 1.0):
                 ends.append((b, 1.0))
             if not D.on(bj + 1.0):
                 ends.append((bj, -1.0))
+            if south.OPEN[0] <= b < south.OPEN[1]:
+                continue                       # the stepped ramp opens off it here (south.py)
+            if not edge or edge[-1][-1][0] != b:
+                edge.append([])
+            for bb in ((b, bj) if not edge[-1] else (bj,)):
+                tt = math.radians(bb); E = D.E(bb)
+                zf_ = min(on_land(E, tt), south.FOOT_Z if bb in south.EDGE else gate1.PITCH_Y - 0.4 if D.gate1_last <= bb < 310 else 99.0)   # the street, the pitch
+                edge[-1].append((bb, (*pol_(E, tt), D.zd(bb), zf_, (-math.sin(tt), -math.cos(tt)))))
         else:
             lay(ring(r0a, max(r_out(b), r0a + 8.0)), ring(r0b, max(r_out(bj), r0b + 8.0)), ta, tb, b, on_land)
     print('B6 paving squared at %d wall steps: %s' % (len(B6N_), ' '.join('%g' % x_ for x_ in B6N_)))
@@ -909,41 +972,81 @@ def plaza(g, walls):
                        out=np.array([-tan_in[0], -tan_in[1], 0.0]))
 
 
-def steps(g, width=4.0, rise=0.16):
-    """OpenStreetMap's flights of steps up the south-east terraces (osm_site.json 'steps'): concrete treads and risers
-    on the land, cheek walls down each side (Gate 6 photo 2025-07-23: steps up the grassed banks to the stand)."""
+def broad_steps(g, f, tread=0.34):
+    """A broad flight up the south-east terraces as Google Earth shows it (23 Jan 2026; paving.json "flights"): two
+    halves side by side, groups of steps with a landing between, a low wall down the middle, a kerb each side, a handrail
+    down the middle of each half beside every group. Its top is the terrace's own edge: the 5 m land data rounds that
+    off, so the terrace runs level back from it on a slab."""
+    tl, tr, bl, br = (np.array((x, -z), float) for x, z in (*f["top"], *f["bottom"]))
+    at = lambda s, t: (tl + (tr - tl) * s) * (1 - t) + (bl + (br - bl) * s) * t       # s across, t down
+    L = float(np.linalg.norm(at(0.5, 1.0) - at(0.5, 0.0)))
+    w = float(np.linalg.norm(tr - tl))
+    top = f["level"]
+    low = f.get("foot", min(land(*at(s, 1.0)) for s in (0.0, 0.5, 1.0)) + 0.02)
+    n = f["bands"] * f["steps"]
+    rz = (top - low) / n
+    down = at(0.5, 1.0) - at(0.5, 0.0)
+    down = np.r_[down / np.linalg.norm(down), 0.0]
+    across = np.r_[(tr - tl) / w, 0.0]
+    up = np.array([0, 0, 1.0])
+    P = lambda s, t, z: np.array((*at(s, t), z))
+    rest = (L - n * tread) / (f["bands"] - 1)
+    halves = ((0.0, 0.485), (0.515, 1.0))
+    back = -f["back"] / L
+    q = [P(0, back, top), P(1, back, top), P(1, 0, top), P(0, 0, top)]
+    g.quad("paving", q, [(x / 12.0, y / 12.0) for x, y, _z in q], out=up)
+    z, t = top, 0.0
+    fronts = []
+    for b in range(f["bands"]):
+        start = (t, z)
+        for k in range(f["steps"]):
+            for s0, s1 in halves:                       # the riser, then the tread at its foot with its pale front edge
+                g.quad("step", [P(s0, t, z), P(s1, t, z), P(s1, t, z - rz), P(s0, t, z - rz)], out=down)
+            z -= rz
+            t1 = t + (tread if k < f["steps"] - 1 or b == f["bands"] - 1 else tread + rest) / L
+            tn = t1 - 0.05 / L
+            for s0, s1 in halves:
+                g.quad("step", [P(s0, t, z), P(s1, t, z), P(s1, tn, z), P(s0, tn, z)], out=up)
+                g.quad("step_nose", [P(s0, tn, z), P(s1, tn, z), P(s1, t1, z), P(s0, t1, z)], out=up)
+            t = t1
+        fronts.append((start, (t - (rest / L if b < f["bands"] - 1 else 0.0), z)))
+    # the middle wall and the two kerbs, their tops down with the flight
+    for s, half, h in ((0.5, 0.015 * w, 0.55), (0.0, 0.16, 0.4), (1.0, 0.16, 0.4)):
+        line = [(0.0, top)] + [p for a, b_ in fronts for p in (a, b_)] + [(1.0, z)]
+        a, c = s - half / w, s + half / w
+        for (t0, z0), (t1, z1) in zip(line, line[1:]):
+            if t1 - t0 < 1e-6:
+                continue
+            g.quad("concrete_pale", [P(a, t0, z0 + h), P(c, t0, z0 + h), P(c, t1, z1 + h), P(a, t1, z1 + h)], out=up)
+            for e, o in ((a, -1.0), (c, 1.0)):
+                g.quad("concrete_pale", [P(e, t0, z0 - 1.8), P(e, t1, z1 - 1.8), P(e, t1, z1 + h), P(e, t0, z0 + h)], out=across * o)
+        for t0, z0, o in ((0.0, top, -down), (1.0, z, down)):
+            g.quad("concrete_pale", [P(a, t0, z0 - 1.0), P(c, t0, z0 - 1.0), P(c, t0, z0 + h), P(a, t0, z0 + h)], out=o)
+
+    def bar(a, c, r=0.03):
+        d = (c - a) / np.linalg.norm(c - a)
+        u = np.cross(d, across); u /= np.linalg.norm(u)
+        v = np.cross(d, u)
+        for i in range(4):
+            o0, o1 = (u * x + v * y for x, y in (((1, 1), (-1, 1)), ((-1, 1), (-1, -1)), ((-1, -1), (1, -1)), ((1, -1), (1, 1)))[i])
+            g.quad("steel", [a + o0 * r, c + o0 * r, c + o1 * r, a + o1 * r], out=o0 + o1)
+    for (t0, z0), (t1, z1) in fronts:
+        for s in (0.24, 0.76):
+            a, c = P(s, t0, z0 + 0.95), P(s, t1, z1 + 0.95)
+            bar(a, c)
+            bar(a, a - up * 0.95)
+            bar(c, c - up * 0.95)
+
+
+def steps(g):
+    """The steps up the south-east terraces: the two broad flights (paving.json), then the stepped ramp and the street west of them."""
     import json
     g.mat("step", tex_concrete(base=(184, 181, 174), panel=(4.0, 0.32), tile=4.0), rough=0.95)
     g.mat("step_nose", tex_flat((236, 238, 234)), rough=0.95)  # (GS6) the pale front line, the stands' tone
-    for st in json.load(open(os.path.join(HERE, "osm_site.json")))["steps"]:
-        (x0, y0), (x1, y1) = st["line"][0], st["line"][-1]
-        h0, h1 = land(x0, y0), land(x1, y1)
-        if h1 < h0:
-            x0, y0, x1, y1, h0, h1 = x1, y1, x0, y0, h1, h0
-        d = np.array([x1 - x0, y1 - y0]); L = np.linalg.norm(d); d /= L
-        s = np.array([-d[1], d[0]]) * width / 2
-        n = max(1, int(round((h1 - h0) / rise)))
-        rz = (h1 - h0) / n
-        tread = L / n
-        P = lambda t, side, z: (x0 + d[0] * t + s[0] * side, y0 + d[1] * t + s[1] * side, z)
-        up = np.array([0, 0, 1.0])
-        fwd = np.array([d[0], d[1], 0.0])
-        for k in range(n):
-            t0, t1 = k * tread, (k + 1) * tread
-            z = h0 + (k + 1) * rz + 0.04
-            g.quad("step", [P(t0, -1, z - rz), P(t0, 1, z - rz), P(t0, 1, z), P(t0, -1, z)], out=-fwd)   # riser
-            tn_ = min(0.05, 0.5 * (t1 - t0))  # (GS6) the tread cut into its 0.05 m front strip and the rest
-            g.quad("step_nose", [P(t0, -1, z), P(t0, 1, z), P(t0 + tn_, 1, z), P(t0 + tn_, -1, z)], out=up)
-            tw_, th_ = g.mats["step"][1]  # (GS6) the rest keeps the whole tread's UVs: the panel joint at its front
-            # (v 0) stays under the strip, not 5 cm behind it as a dark line
-            g.quad("step", [P(t0 + tn_, -1, z), P(t0 + tn_, 1, z), P(t1, 1, z), P(t1, -1, z)], out=up,  # tread
-                   uv=[(0, tn_ / th_), (width / tw_, tn_ / th_), (width / tw_, (t1 - t0) / th_), (0, (t1 - t0) / th_)])
-            for side in (-1, 1):                                                                          # cheeks
-                sv = np.array([s[0], s[1], 0.0]) * side
-                g.quad("concrete", [P(t0, side, z - rz - 1.2), P(t1, side, z - rz - 1.2), P(t1, side, z + 0.5),
-                                    P(t0, side, z + 0.5)], out=sv)
-                g.quad("concrete", [P(t0, side * 1.08, z + 0.5), P(t1, side * 1.08, z + 0.5), P(t1, side, z + 0.5),
-                                    P(t0, side, z + 0.5)], out=up)
+    broad = json.load(open(os.path.join(HERE, "paving.json")))["flights"]
+    for f in broad:
+        broad_steps(g, f)
+    south.build(g, sys.modules[__name__])
 
 
 # ------------------------------------------------------------------ the gates
@@ -971,6 +1074,8 @@ def build():
     DECK = Deck(lambda b: face_(b) if 249.0 <= b % 360 <= 298.0 else walls(b))  # (f30) the level walkway first: the gates stand on it
     rail_line(DECK)                    # (f30/f34) its railway edge on the straight line Earth shows
     brunton_deck(DECK)                 # (16 Dec, ORCH F34) its edge on the wall along Brunton Avenue
+    gate1.tuck(DECK)                    # (24 Dec) Gate 1's deck goes on past it, over the road and round the practice pitch
+    south.edge(DECK)                   # (24 Dec) the terrace's own edge over the street to the south
     F = wall_frames()
     # (22 Dec) Gates 4 to 7 stand as measured, each between its two stair towers (model/south_wall.py); their OSM nodes
     # had put Gate 7 twenty degrees out. F: the right-hand tower's front, which carries the name and the ticket windows;
@@ -990,6 +1095,7 @@ def build():
     rail_wall(g)
     steps(g)
     footbridge(g)
+    gate1.build(g, sys.modules[__name__], DECK)
 
     def doors(Fk, a0, a1, b, m="doors", h=3.0):
         panel(g, Fk, m, a0, a1, b, 0.0, h, uv=[(0, 0), ((a1 - a0) / 1.6, 0), ((a1 - a0) / 1.6, 1), (0, 1)])
@@ -1208,17 +1314,30 @@ def brunton(g):
             g.quad(m, [(*pa, z0f(a)), (*pb, z0f(b)), (*pb, z1f(b)), (*pa, z1f(a))],
                    out=np.r_[a[3] * out_sign, 0.0])
 
-    strip("grating", -7.5, 7.2)                                     # the asphalt, kerb to kerb
+    strip("road", -7.5, 7.2)                                        # the asphalt, kerb to kerb
     strip("concrete_pale", BRUNTON_NE - 0.05, -7.5, 0.15)           # the pale kerb strip against the plaza wall
     face("concrete_pale", -7.5, lambda t: brunton_z(t[0], -7.5), lambda t: brunton_z(t[0], -7.5) + 0.15, +1)
     strip("concrete_pale", 7.2, 7.5, 0.15)                          # the rail-side kerb
     face("concrete_pale", 7.2, lambda t: brunton_z(t[0], 7.2), lambda t: brunton_z(t[0], 7.2) + 0.15, -1)
     open_ = [t for t in ST if t[0] <= s_portal]
     keep, ST = ST, open_
-    strip("grass_bank", 7.5, BRUNTON_SW, 0.15)                      # the planter (open air only)
+    strip("mulch", 7.5, BRUNTON_SW, 0.15)                           # the planter and its shrubs (open air only)
+    south.shrubs(g, lambda x, y: brunton_z(min(ST, key=lambda t: float(np.hypot(*(t[1] - (x, y)))))[0], 8.4) + 0.15, [t[1] + t[3] * 8.4 for t in ST])
     face("concrete_pale", BRUNTON_SW, lambda t: land(*(t[1] + t[3] * BRUNTON_SW)) - 0.1,
          lambda t: brunton_z(t[0], BRUNTON_SW) + 0.15, +1)
     ST = keep
+    # (24 Dec) the asphalt goes on from the road's kerb to the foot of Gate 1's deck, which swings away from it
+    if DECK is not None:
+        from shapely.geometry import LineString
+        foot = LineString([(DECK.E(b_) * math.sin(math.radians(b_)), DECK.E(b_) * math.cos(math.radians(b_))) for b_ in range(250, gate1.FIRST + 1)] + gate1.SOUTH)
+        out_ = {}
+        for t in open_:
+            hit = LineString([t[1] + t[3] * (BRUNTON_NE + 0.5), t[1] - t[3] * 40.0]).intersection(foot)
+            if not hit.is_empty:
+                out_[t[0]] = -max(float(np.hypot(*(np.array(p_) - t[1]))) for q_ in getattr(hit, "geoms", [hit]) for p_ in q_.coords) - 0.1
+        for a, b in zip(open_, open_[1:]):
+            if a[0] in out_ and b[0] in out_:
+                g.quad("road", [P(a, BRUNTON_NE, 0.14), P(b, BRUNTON_NE, 0.14), P(b, out_[b[0]], 0.14), P(a, out_[a[0]], 0.14)], out=up)
     # the lines: 0.15 m solid centre and edge lines, 0.10 m lane lines dashed 3 m on, 9 m off; 1.5 cm over the asphalt
     for o, w_, dash in ((-6.2, 0.15, False), (-3.0, 0.10, True), (0.0, 0.15, False), (3.0, 0.10, True), (6.0, 0.15, False)):
         for a, b in zip(ST, ST[1:]):
@@ -1251,7 +1370,7 @@ def brunton(g):
     if DECK is not None:
         WS = [(c + n * BRUNTON_NE, s_) for s_, c, _u, n in brunton_line(0.5) if s_ >= BRUNTON_WALL_S]
         zroad = lambda p: brunton_z(min(WS, key=lambda w: float(np.hypot(*(w[0] - p))))[1], BRUNTON_NE) - 0.1
-        for b in range(247, 266):   # from the portal's stand-side end (b247) on
+        for b in range(247, gate1.FIRST):   # from the portal's stand-side end (b247) to Gate 1's deck, whose wall is its own
             if DECK.on(b) and DECK.on(b + 1):
                 ta, tb = math.radians(b), math.radians(b + 1)
                 pa = np.array([math.sin(ta), math.cos(ta)]) * (DECK.E(b) + 0.005)
