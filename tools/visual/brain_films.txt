@@ -1,23 +1,8 @@
-COL|BRL|MCG|42308||Playmaker: Nick Daicos takes Darcy Cameron's tap, runs on and kicks it forward
-COL|BRL|MCG|42292||Playmaker: Will Ashcroft takes Sam Draper's tap, runs on and kicks it forward
-COL|BRL|MCG|42091||Contested Bull: Will Ashcroft wins it and feeds his playmaker, Lachie Neale
-SYD|MEL|MCG|47213|Tom Sparrow>Errol Gulden@IR|Contested Bull: Isaac Heeney wins it and feeds his playmaker, Chad Warner
-SYD|MEL|MCG|47073|Tom Sparrow>Errol Gulden@IR|Mobile Ruck: Max Gawn goes in and wins the spill
-SYD|MEL|MCG|48362||Mobile Ruck: Brodie Grundy goes in, wins the ball and feeds Errol Gulden
-SYD|MEL|MCG|47209|Tom Sparrow>Errol Gulden@IR|Tagger: Tom Sparrow stays with Errol Gulden and gets it first
-SYD|MEL|MCG|47193|Tom Sparrow>Errol Gulden@IR|Tagger: Tom Sparrow stays with Errol Gulden
-SYD|MEL|MCG|47100|Tom Sparrow>Errol Gulden@IR|Tagger: Tom Sparrow stays with Errol Gulden
-SYD|MEL|MCG|47218|Tom Sparrow>Errol Gulden@IR|Tap Ruck: Brodie Grundy taps it to Isaac Heeney. Interceptor: Daniel Turner leaves his man for the kick
-COL|BRL|MCG|42137||Interceptor: Darragh Joyce leaves his man for Nick Daicos's kick
-COL|BRL|MCG|42045||Darcy Cameron taps it to Scott Pendlebury
-COL|BRL|MCG|42045||Darcy Cameron taps it to Scott Pendlebury|TAPDEG=8
-COL|BRL|MCG|42045||Darcy Cameron taps it to Scott Pendlebury|TAPDEG=24
-COL|BRL|MCG|42115||Sam Draper taps it to Lachie Neale
-COL|BRL|MCG|42115||Sam Draper taps it to Lachie Neale|TAPDEG=8
-COL|BRL|MCG|42115||Sam Draper taps it to Lachie Neale|TAPDEG=24
-COL|BRL|MCG|42046||Darcy Cameron taps it to Nick Daicos
-COL|BRL|MCG|42046||Darcy Cameron taps it to Nick Daicos|TAPDEG=8
-COL|BRL|MCG|42046||Darcy Cameron taps it to Nick Daicos|TAPDEG=24
-COL|BRL|MCG|42158||Sam Draper taps it to Hugh McCluggage
-COL|BRL|MCG|42158||Sam Draper taps it to Hugh McCluggage|TAPDEG=8
-COL|BRL|MCG|42158||Sam Draper taps it to Hugh McCluggage|TAPDEG=24
+COL|BRL|MCG|42025||Darcy Cameron's tap goes straight to Nick Daicos
+SYD|MEL|MCG|47022||Max Gawn's tap goes straight to Tom Sparrow
+COL|BRL|MCG|42034||Sam Draper's tap goes astray and the other side has it at once
+COL|BRL|MCG|42030||Sam Draper's tap spills loose and Hugh McCluggage wins it
+SYD|MEL|MCG|47011||Max Gawn's tap spills loose and Chad Warner wins it
+COL|BRL|MCG|42005||Sam Draper's tap drops at their feet
+SYD|MEL|MCG|47012||Brodie Grundy's tap spills loose and Max Gawn wins it
+SYD|MEL|MCG|47003||Brodie Grundy's tap goes straight to Isaac Heeney

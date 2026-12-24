@@ -181,7 +181,7 @@ extends RefCounted
 ##
 ## One set of dice per world: the setup draws first, then the throw and how each
 ## ruck jumps and times his hand at it (a ball-up only, BrainRuckContest), then
-## the minds in man order, the tap's one draw of the winner's arm speed, one
+## the minds in man order, the tap's three draws (where the winner meets the ball, two, and his arm speed), one
 ## draw each time two or more men share a ball, and one for each go at a tackle and
 ## each try at a handball and at hanging on, how hard the handball is hit, and which way
 ## and how hard a spill squirts out, as they come. The ball's bounces draw nothing. The
