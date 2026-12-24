@@ -227,12 +227,15 @@ const SURROUNDS := {
 			"gums": "barossa_gums.glb", "far_land": "barossa_far.glb", "far": 16000.0},
 	"mcg": {"y": -0.03, "inner": 140.0, "colour": Color(0.45, 0.55, 0.27),
 			"map": "surrounds.webp", "span": 2048.0, "trees": "trees.bin", "buildings": "buildings.bin",
+			# (24 Dec, tools/grounds/mcg/suburb.py) the council's own trees by kind, each its colour; Richmond's and Jolimont's
+			# houses with their roofs; town.glb the flats and offices; precinct.glb (precinct.py) Melbourne Park's arenas,
+			# AAMI Park and the KGM centre
+			"tree_colours": "trees_col.bin", "tree_lod": true, "deep_crowns": true, "building_colours": "buildings_col.bin",
 			# gates.glb (tools/grounds/mcg/gates.py): the seven public gates, built to the 2022-26 photos
 			# rail.glb (tools/grounds/mcg/rail.py): the railway beside the south-west plaza, its tracks, masts and
 			# tunnel cuttings in 3D
-			# (22 Dec) their painted walls drew white in the sun, as the stadium's own did (MATERIAL_FIX, paint_white)
-			"building_tint": Color(0.72, 0.72, 0.72),
-			"models": ["gates.glb", "rail.glb"],
+			"building_tint": Color.WHITE,
+			"models": ["gates.glb", "rail.glb", "precinct.glb", "town.glb"],
 			"open_parts": ["gate_paving", "gate_grass_bank", "gate_step", "rail_ballast", "rail_sleeper"],
 			# The ring lies on the real land: gates.glb's plazas follow it too, from the walls out (the model's own
 			# flat plaza, hidden in BACKDROP_HIDES, was 1.2-2 m under the real concourse and 5 m over the land south-west)
@@ -1326,9 +1329,13 @@ static func _add_surrounds(root: Node3D, s: Dictionary, dir := "", fit: Array = 
 			gn.set_meta("open_ground", true)
 			root.add_child(gn)
 		if s.has("trees") and FileAccess.file_exists(dir + str(s["trees"])):
+			# `tree_colours`: each tree's own leaf colour (linear RGB floats, the list's order)
+			var tree_rgb := PackedFloat32Array()
+			if s.has("tree_colours") and FileAccess.file_exists(dir + str(s["tree_colours"])):
+				tree_rgb = FileAccess.get_file_as_bytes(dir + str(s["tree_colours"])).to_float32_array()
 			_add_trees(root, FileAccess.get_file_as_bytes(dir + str(s["trees"])).to_float32_array(), y, 5,
 					str(s.get("tree_kind", "")), bool(s.get("deep_crowns", false)), bool(s.get("tree_lod", false)),
-					relief, land, reach)
+					relief, land, reach, tree_rgb)
 		# `gum_trees`: a second list drawn as eucalypts (grey-green, pale limbs) among the ground's other trees
 		# (Norwood: the crowns the imagery shows grey-green and broad, tools/grounds/norwood/surrounds.py).
 		if s.has("gum_trees") and FileAccess.file_exists(dir + str(s["gum_trees"])):
@@ -1359,6 +1366,7 @@ static func _add_surrounds(root: Node3D, s: Dictionary, dir := "", fit: Array = 
 				for gi in extra.find_children("*", "GeometryInstance3D", true, false):
 					(gi as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 				_matte_foliage(extra)
+				_painted(extra)
 				_sign_depth(extra)
 				# `open_parts`: a model's ground (the MCG's plazas, banks and steps in gates.glb) lies in the open and
 				# takes the sky's own light, as the ring does; on the stand shader the paving read 40 levels dark.
@@ -1630,9 +1638,11 @@ const TREE_NEAR := 320.0
 ## deep: a broad tree's crown hangs down to a few metres off the ground (eucalypts seen from the side in
 ## Google Earth: one deep mass, not a ball on a bare trunk); it stays as wide as measured.
 static func _add_trees(root: Node3D, buf: PackedFloat32Array, y: float, stride := 5, kind := "", deep := false,
-		lod := false, relief := PackedFloat32Array(), land: GroundTerrain = null, reach := INF) -> void:
+		lod := false, relief := PackedFloat32Array(), land: GroundTerrain = null, reach := INF,
+		rgb := PackedFloat32Array()) -> void:
 	var gum := kind == "gum"
-	var canopy := _gum_canopy_mesh() if gum else _canopy_mesh()
+	var own := rgb.size() >= buf.size() / stride * 3 and not rgb.is_empty()   # each tree its own colour (`tree_colours`)
+	var canopy := _crown_mesh(1) if own else (_gum_canopy_mesh() if gum else _canopy_mesh())
 	var trunk := CylinderMesh.new()
 	trunk.top_radius = 0.022
 	trunk.bottom_radius = 0.035
@@ -1650,6 +1660,8 @@ static func _add_trees(root: Node3D, buf: PackedFloat32Array, y: float, stride :
 	leaf.roughness = 1.0
 	_leaf_look(leaf)
 	leaf.disable_receive_shadows = true
+	var near_leaf: Material = _crown_material(true) if own else leaf
+	var far_leaf: Material = _crown_material(false) if own else leaf
 	var bark := StandardMaterial3D.new()
 	bark.resource_name = "tree_bark"
 	# River red gum and sugar gum bark in Google Earth's Kardinia Park: pale grey, not brown.
@@ -1669,7 +1681,7 @@ static func _add_trees(root: Node3D, buf: PackedFloat32Array, y: float, stride :
 			blocks[key] = []
 		blocks[key].append(i)
 	# One far crown mesh shared by every block.
-	var far_mesh: ArrayMesh = _canopy_far_mesh() if lod else null
+	var far_mesh: ArrayMesh = (_crown_mesh(0) if own else _canopy_far_mesh()) if lod else null
 	for key: Vector2i in blocks:
 		var ids: Array = blocks[key]
 		var leaves := MultiMesh.new()
@@ -1727,16 +1739,19 @@ static func _add_trees(root: Node3D, buf: PackedFloat32Array, y: float, stride :
 				leaf_xf = Transform3D(turn.scaled(Vector3(r, half, r)), at + Vector3(0, crown, 0))
 				# Eucalypt grey-green to elm green, a little lighter or darker tree to tree.
 				leaf_rgb = Color(0.92, 0.95, 0.9).lerp(Color(1.1, 1.08, 0.95), shade) * (0.85 + 0.3 * fposmod(shade * 7.3, 1.0))
+			if own:
+				var k := i / stride * 3
+				leaf_rgb = Color(rgb[k], rgb[k + 1], rgb[k + 2])
 			leaves.set_instance_transform(j, leaf_xf)
 			leaves.set_instance_color(j, leaf_rgb)
 			if far != null:
 				far.set_instance_transform(j, leaf_xf)
 				far.set_instance_color(j, leaf_rgb)
 			stems.set_instance_transform(j, Transform3D(Basis().scaled(Vector3(h, crown, h)), at + Vector3(0, crown * 0.5, 0)))
-		var sets := [[leaves, leaf, "Trees", 0.0, 0.0], [stems, bark, "Trunks", 0.0, 0.0]]
+		var sets := [[leaves, near_leaf, "Trees", 0.0, 0.0], [stems, bark, "Trunks", 0.0, 0.0]]
 		if lod:
-			sets = [[leaves, leaf, "Trees", 0.0, TREE_NEAR], [stems, bark, "Trunks", 0.0, TREE_NEAR],
-					[far, leaf, "TreesFar", TREE_NEAR, 0.0]]
+			sets = [[leaves, near_leaf, "Trees", 0.0, TREE_NEAR], [stems, bark, "Trunks", 0.0, TREE_NEAR],
+					[far, far_leaf, "TreesFar", TREE_NEAR, 0.0]]
 		for tree_set: Array in sets:
 			var mi := MultiMeshInstance3D.new()
 			mi.name = "%s_%d_%d" % [tree_set[2], key.x, key.y]
@@ -1888,7 +1903,9 @@ static func _add_buildings(root: Node3D, buf: PackedFloat32Array, y0: float, wal
 				_solar_panels(eave, y + h, 2 if gable else 1, v, nrm, col)
 			if b % 3 == 0 and not detail.has(b):   # a brick chimney on one house in three (a traced one has none in GE)
 				var ch := cen + (foot[0] - cen) * 0.45
-				_box(Vector3(ch.x, y + h, ch.y), Vector2(0.55, 0.75), 3.6, Color(0.55, 0.32, 0.26), v, nrm, col)
+				# drawn as linear light: on a ground whose houses carry their own colours it is a real dark brick
+				var brick := Color(0.55, 0.32, 0.26) if colours.is_empty() else Color(0.26, 0.085, 0.055)
+				_box(Vector3(ch.x, y + h, ch.y), Vector2(0.55, 0.75), 3.6, brick, v, nrm, col)
 			continue
 		var mid := Vector2.ZERO
 		for p in foot:
@@ -2612,6 +2629,25 @@ vec3 lit_window(vec2 c) {
 	return on * sqrt(oval_night) * dusk_gain * mix(vec3(1.0, 0.78, 0.5), vec3(0.86, 0.9, 1.0), step(mix(1.0, 0.55, oval_night * oval_night), hash(c + vec2(1.7, 0.3))));
 }
 
+varying vec3 wpos;
+
+// Melbourne's inner suburbs from the air (photo 25, Google Earth January 2026): grey and pale sheet, slate, terracotta
+// tile, brown tile; walls render, brick and weatherboard
+vec3 roof_tone(float h) {
+	return h < 0.34 ? vec3(0.11, 0.117, 0.124) : h < 0.6 ? vec3(0.036, 0.039, 0.046) : h < 0.74 ? vec3(0.079, 0.032, 0.022)
+			: h < 0.86 ? vec3(0.053, 0.042, 0.033) : vec3(0.24, 0.247, 0.247);
+}
+
+vec3 wall_tone(float h) {
+	h = fract(h * 7.31);
+	return h < 0.35 ? vec3(0.15, 0.139, 0.117) : h < 0.65 ? vec3(0.066, 0.033, 0.024) : h < 0.85 ? vec3(0.086, 0.084, 0.079)
+			: vec3(0.21, 0.204, 0.194);
+}
+
+void vertex() {
+	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+}
+
 void fragment() {
 	// The palette is written as sRGB colours (Color8); vertex colours reach the shader unconverted, so
 	// without this the walls and roofs rendered far paler than the colours picked (2026-11-22: roofs
@@ -2620,7 +2656,24 @@ void fragment() {
 	vec3 lin = mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(0.04045, c));
 	vec3 base = lin * tint.rgb;
 	float style = COLOR.a;
-	if (style < 0.25) {
+	if (style > 0.06 && style < 0.25) {
+		// a far row of houses drawn as one block (horizon.py HOUSE_ROWS): each house its own roof and wall again, the
+		// block's colour only making the row lighter or darker (0.5 linear: as it is)
+		bool up = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y > 0.5;
+		vec2 at = up ? wpos.xz : vec2(UV.x, 0.0);
+		vec2 lot = up ? (hash(floor(at / 90.0)) < 0.5 ? vec2(8.0, 17.0) : vec2(17.0, 8.0)) : vec2(8.0, 1.0);
+		vec2 cell = at / lot;
+		vec2 w = fwidth(cell);
+		float fade = clamp(1.5 - max(w.x, w.y) * 1.6, 0.0, 1.0);
+		float h = hash(floor(cell) + 0.5);
+		vec3 house = up ? roof_tone(h) : wall_tone(h);
+		vec2 f = fract(cell);
+		if (up) {
+			house *= (lot.x < lot.y ? f.x : f.y) < 0.5 ? 0.84 : 1.16;   // the ridge: one side of a pitched roof to the sun
+		}
+		ALBEDO = 2.0 * base * mix(up ? vec3(0.145, 0.135, 0.135) : vec3(0.18, 0.15, 0.13), house, fade);
+		ROUGHNESS = 0.95;
+	} else if (style < 0.25) {
 		ALBEDO = base;
 		ROUGHNESS = 0.95;
 	} else if (style > 0.75) {
@@ -2679,6 +2732,171 @@ static func _canopy_far_mesh() -> ArrayMesh:
 	arr[Mesh.ARRAY_VERTEX] = v
 	arr[Mesh.ARRAY_TEX_UV] = null
 	arr[Mesh.ARRAY_TANGENT] = null
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	return mesh
+
+
+## A leafy crown's shader (_crown_mesh): each tree's own colour, broken into clumps of leaves by a small noise picture (red:
+## how light a clump is; green, blue: which way its leaves face), a clump the same size on a big tree and a small one. Near
+## crowns also end in leaves, not in a smooth line (the EDGE lines, left out of the far crowns' own shader).
+const CROWN_SHADER := """
+shader_type spatial;
+render_mode shadows_disabled, specular_disabled;
+uniform sampler2D leaves : filter_linear_mipmap, repeat_enable;
+const float TILE = 7.0;   // metres a repeat of the picture covers
+
+void vertex() {
+	UV = UV * length(MODEL_MATRIX[0].xyz) / TILE + MODEL_MATRIX[3].xz * 0.37;
+}
+
+void fragment() {
+	vec3 t = texture(leaves, UV).rgb;
+	vec3 b = texture(leaves, UV * 0.33).rgb;   // the big clumps, which still show from the air
+	if (t.r < 0.62 - 2.4 * dot(NORMAL, VIEW)) discard;   // EDGE
+	ALBEDO = COLOR.rgb * (0.3 + 1.4 * t.r) * (0.4 + 1.2 * b.r);
+	NORMAL = normalize(NORMAL + vec3(t.gb - 0.5, 0.0) * 1.2 + vec3(b.gb - 0.5, 0.0) * 1.2);
+	ROUGHNESS = 1.0;
+	SPECULAR = 0.0;
+	BACKLIGHT = vec3(0.12, 0.14, 0.07);
+}
+"""
+static var _crown_mats := {}
+
+
+static func _crown_material(near: bool) -> ShaderMaterial:
+	if _crown_mats.has(near):
+		return _crown_mats[near]
+	const N := 128
+	var clump := FastNoiseLite.new()
+	clump.noise_type = FastNoiseLite.TYPE_CELLULAR
+	clump.cellular_return_type = FastNoiseLite.RETURN_DISTANCE
+	clump.frequency = 0.055
+	clump.seed = 11
+	var fine := FastNoiseLite.new()
+	fine.frequency = 0.16
+	fine.seed = 5
+	var face := FastNoiseLite.new()
+	face.frequency = 0.1
+	face.seed = 23
+	var face2 := face.duplicate() as FastNoiseLite
+	face2.seed = 61
+	var a := clump.get_seamless_image(N, N).get_data()
+	var b := fine.get_seamless_image(N, N).get_data()
+	var c := face.get_seamless_image(N, N).get_data()
+	var d := face2.get_seamless_image(N, N).get_data()
+	var rgb := PackedByteArray()
+	rgb.resize(N * N * 3)
+	for k in N * N:
+		rgb[3 * k] = clampi(int(0.7 * (255 - a[k]) + 0.6 * b[k]) - 45, 0, 255)
+		rgb[3 * k + 1] = c[k]
+		rgb[3 * k + 2] = d[k]
+	var img := Image.create_from_data(N, N, false, Image.FORMAT_RGB8, rgb)
+	img.generate_mipmaps()
+	var tex := ImageTexture.create_from_image(img)
+	for edge: bool in [true, false]:
+		var sh := Shader.new()
+		var code := PackedStringArray()
+		for line in CROWN_SHADER.split("\n"):
+			if edge or not line.ends_with("// EDGE"):
+				code.append(line)
+		sh.code = "\n".join(code)
+		var m := ShaderMaterial.new()
+		m.resource_name = "tree_crown"
+		m.shader = sh
+		m.set_shader_parameter("leaves", tex)
+		_crown_mats[edge] = m
+	return _crown_mats[near]
+
+
+## A crown for a ground that gives each tree its own colour (`tree_colours`): a heap of uneven leaf clumps, radius about 1,
+## not a ball. The gaps between the clumps and its underside are darker on the vertices, so it reads as leaves from the air.
+## `steps`: how often a clump's faces are cut in four (1 near; 0 far, and there with fewer clumps and no underside).
+static func _crown_mesh(steps: int) -> ArrayMesh:
+	var t := (1.0 + sqrt(5.0)) / 2.0
+	var ball: Array[Vector3] = []
+	for p: Vector3 in [Vector3(-1, t, 0), Vector3(1, t, 0), Vector3(-1, -t, 0), Vector3(1, -t, 0), Vector3(0, -1, t), Vector3(0, 1, t),
+			Vector3(0, -1, -t), Vector3(0, 1, -t), Vector3(t, 0, -1), Vector3(t, 0, 1), Vector3(-t, 0, -1), Vector3(-t, 0, 1)]:
+		ball.append(p.normalized())
+	var f: Array = [0, 11, 5, 0, 5, 1, 0, 1, 7, 0, 7, 10, 0, 10, 11, 1, 5, 9, 5, 11, 4, 11, 10, 2, 10, 7, 6, 7, 1, 8,
+			3, 9, 4, 3, 4, 2, 3, 2, 6, 3, 6, 8, 3, 8, 9, 4, 9, 5, 2, 4, 11, 6, 2, 10, 8, 6, 7, 9, 8, 1]
+	for s in steps:
+		var mid := {}
+		var g: Array = []
+		for k in range(0, f.size(), 3):
+			var m: Array = []
+			for e in 3:
+				var a: int = f[k + e]
+				var b: int = f[k + (e + 1) % 3]
+				var key := Vector2i(mini(a, b), maxi(a, b))
+				if not mid.has(key):
+					mid[key] = ball.size()
+					ball.append((ball[a] + ball[b]).normalized())
+				m.append(mid[key])
+			g.append_array([f[k], m[0], m[2], f[k + 1], m[1], m[0], f[k + 2], m[2], m[1], m[0], m[1], m[2]])
+		f = g
+	# the clumps, set round the middle on a spiral, no two the same size or as far out
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 9
+	var count := 10 if steps > 0 else 6
+	var clumps: Array = [[Vector3(0, -0.02, 0), 0.6]]
+	for k in count:
+		var h := 0.93 - 1.38 * k / (count - 1.0)
+		var a := k * 2.39996
+		var out := sqrt(maxf(0.0, 1.0 - h * h))
+		clumps.append([Vector3(cos(a) * out, h, sin(a) * out) * rng.randf_range(0.5, 0.68), rng.randf_range(0.34, 0.47)])
+	var arr := []
+	arr.resize(Mesh.ARRAY_MAX)
+	var at := {}
+	var vert := PackedVector3Array()
+	var norm := PackedVector3Array()
+	var tint := PackedColorArray()
+	var uv := PackedVector2Array()
+	var faces := PackedInt32Array()
+	for c in clumps.size():
+		var mid: Vector3 = clumps[c][0]
+		var pos: Array[Vector3] = []
+		var hid: Array[bool] = []
+		for d in ball:
+			var p := mid + d * float(clumps[c][1]) * rng.randf_range(0.84, 1.18)
+			var inside := false
+			for o in clumps.size():
+				inside = inside or (o != c and p.distance_to(clumps[o][0]) < float(clumps[o][1]) * 0.84)
+			pos.append(p)
+			hid.append(inside)
+		for k in range(0, f.size(), 3):
+			var a: int = f[k]
+			var b: int = f[k + 1]
+			var e: int = f[k + 2]
+			if hid[a] and hid[b] and hid[e]:
+				continue
+			var n := (pos[b] - pos[a]).cross(pos[e] - pos[a])
+			if n.dot(ball[a]) < 0.0:
+				n = -n
+				var w := b
+				b = e
+				e = w
+			# far crowns go without what only looks at the ground
+			if steps == 0 and n.normalized().y < -0.55:
+				continue
+			# each face takes the leaves' picture from the side it faces most (UV, in crown radii: CROWN_SHADER)
+			var side := n.abs().max_axis_index()
+			for i: int in [a, e, b]:
+				var key := Vector3i(c, i, side)
+				if not at.has(key):
+					at[key] = vert.size()
+					var q := pos[i]
+					vert.append(q)
+					norm.append((ball[i] * 0.7 + q.normalized() * 0.3).normalized())
+					var light := lerpf(0.34, 1.16, smoothstep(0.5, 1.0, q.length())) * lerpf(0.42, 1.0, smoothstep(-0.65, 0.4, q.y))
+					tint.append(Color(light, light, light))
+					uv.append(Vector2(q.y, q.z) if side == 0 else (Vector2(q.x, q.z) if side == 1 else Vector2(q.x, q.y)))
+				faces.append(at[key])
+	arr[Mesh.ARRAY_VERTEX] = vert
+	arr[Mesh.ARRAY_NORMAL] = norm
+	arr[Mesh.ARRAY_COLOR] = tint
+	arr[Mesh.ARRAY_TEX_UV] = uv
+	arr[Mesh.ARRAY_INDEX] = faces
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
 	return mesh
@@ -3642,6 +3860,16 @@ static func _matte_foliage(model: Node) -> void:
 					own.metallic_specular = 0.0
 				done[m] = own
 			mi.set_surface_override_material(i, done[m])
+
+
+## The MCG's neighbours (tools/grounds/mcg/precinct.py, suburb.py) carry their paint on their corners; a glb does not say
+## so, and unsaid they drew white.
+static func _painted(model: Node) -> void:
+	for mi: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
+		for i in mi.mesh.get_surface_count() if mi.mesh != null else 0:
+			var m := mi.mesh.surface_get_material(i) as BaseMaterial3D
+			if m != null and (m.resource_name.begins_with("precinct_") or m.resource_name in ["town_paint", "town_glass", "town_far"]):
+				m.vertex_color_use_as_albedo = true
 
 
 ## A landmark model's signs (tools/grounds/marvel/landmarks.py, materials lm_sign_*) always write their depth. Marvel's
