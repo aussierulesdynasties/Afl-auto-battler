@@ -528,7 +528,7 @@ def dark(s):
             if np.ptp(q[:, 2]) < 0.05 and abs(q[0, 2] - 24.4) < 0.1 and y.min() > 68.3 and y.max() < WARNE + 0.02: n += 1; continue
             for w in f:
                 if math.degrees(math.atan2(V[w][0], V[w][1])) > 68.3 and math.hypot(V[w][0], V[w][1]) < 124.7 and 24 < V[w][2] < 24.8: s.V[w] = (V[w][0], V[w][1], 21.3)
-        if m == 'roof_soffit_n':      # the ceiling behind the band under the screen: its foot stood 3 cm out in front of that band, a pale line from the seats
+        if m in ('roof_soffit_n', 'roof_soffit_s3'):      # the ceiling behind the band under the screen: its foot stood 3 cm out in front of that band, a pale line from the seats
             for w in f:
                 e, d = ed(np.array(s.V[w], float))
                 if abs(d - 123.8) < 0.02 and abs(s.V[w][2] - 24.7) < 0.03 and -12.2 < e < 13.0: s.V[w] = tuple(F(e, d + 0.15, s.V[w][2] + 0.237))
