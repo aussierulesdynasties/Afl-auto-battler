@@ -23,6 +23,10 @@ func run() -> void:
 	_t("_test_the_world_taps_it_on")
 	_t("_test_he_takes_it_no_sooner_than_he_means_to")
 	_t("_test_a_ball_tapped_dead_at_his_feet_is_still_his")
+	_t("_test_too_quick_for_it_he_has_to_slow_first")
+	_t("_test_a_bounce_that_leaves_his_run_leaves_him_running")
+	_t("_test_the_man_chasing_him_runs_on")
+	_t("_test_a_ruck_counts_their_ruck")
 	_t("_test_a_tap_on_to_one_of_theirs_stops_the_world")
 	print(Ran.line("Brain loose ball", self))
 
@@ -138,19 +142,20 @@ func _level() -> Array:
 		return side)
 
 
-## Man C of `side` at a run with the ball just in front of him, their man `behind` him, his team-mate IL `mate` and two more of
-## theirs in front, all running at goal but those two, everyone else far off: what he makes of it with his one look coming
+## Man C of `side` at a run with the ball just in front of him, their man coming at it from `behind` him and to the side, his
+## team-mate IL `mate` running at goal and two more of theirs in front, everyone else far off: what he makes of it with his one look coming
 ## out on `eye` (0 misses). Places are for the side kicking to +x.
 func _at_the_ball(side: int, behind: float, mate: Vector2, eye: float, up := 0.5) -> Dictionary:
 	var own := 0 if side == 1 else 18
 	var turn := float(side)
 	var me := own + _slot_index("C")
-	var w = _after_the_hit([[me, Vector2.ZERO], [18 - own + _slot_index("C"), Vector2(-behind, 0.5) * turn], [own + _slot_index("IL"), mate * turn],
+	var w = _after_the_hit([[me, Vector2.ZERO], [18 - own + _slot_index("C"), Vector2(-0.7, 0.7) * behind * turn], [own + _slot_index("IL"), mate * turn],
 			[18 - own + _slot_index("IL"), Vector2(10.0 if behind < 20.0 else 40.0, 0.0) * turn],
 			[18 - own + _slot_index("IR"), Vector2(14.0 if behind < 20.0 else 44.0, -5.0) * turn]], true, _level())
 	if w == null:
 		return {}
-	for k in [[me, 5.0], [18 - own + _slot_index("C"), 5.5], [own + _slot_index("IL"), 5.0], [18 - own + _slot_index("IL"), -5.0]]:
+	w.men[18 - own + _slot_index("C")]["move"].set_velocity((Vector2(1.6, 0.0) - Vector2(-0.7, 0.7) * behind).normalized() * 5.5 * turn)
+	for k in [[me, 5.0], [own + _slot_index("IL"), 5.0], [18 - own + _slot_index("IL"), -5.0]]:
 		w.men[k[0]]["move"].set_velocity(Vector2(k[1] * turn, 0.0))
 	w.ball.launch(Vector3(1.6 * turn, 0.0, up), Vector3(4.0 * turn, 0.0, 1.0))
 	w.ball.has_bounced = true
@@ -185,15 +190,15 @@ func _test_alone_he_waits_for_it_to_kick_up() -> void:
 
 ## "knowing that if they posess it then they're likely to be tackled immediately, if they slap the ball forward they give
 ## themselves a chance to either get some distance from their man and collect the ball safely, or tap it forward to a
-## teammate who can take it and go" (DIR-2026-12-25-LOOSE). A man on his back: he taps it on for himself, further than he
+## teammate who can take it and go" (DIR-2026-12-25-LOOSE). A man coming at him from behind his shoulder: he taps it on for himself, further than he
 ## reaches and no nearer their goal; with a team-mate running by his shoulder, as Neal-Bullen did for Chandler, to him, onto his
 ## run. Nobody near: he takes it. With every man the same, the away side does just what the home side does.
 func _test_with_a_man_on_him_he_taps_it_on() -> void:
 	var ats := {}
 	for side: int in [1, -1]:
 		var who := "home" if side == 1 else "away"
-		for scene in [["nobody near him", 30.0, Vector2(0.0, 6.0), "takes it"], ["a man on his back", 0.6, Vector2(-40.0, 20.0), "himself"],
-				["a man on his back and a team-mate at his shoulder", 0.6, Vector2(-3.0, 5.0), "his team-mate"]]:
+		for scene in [["nobody near him", 30.0, Vector2(0.0, 6.0), "takes it"], ["a man at his shoulder", 0.6, Vector2(-40.0, 20.0), "himself"],
+				["a man at one shoulder and a team-mate at the other", 0.6, Vector2(-3.0, -5.0), "his team-mate"]]:
 			var s := _at_the_ball(side, scene[1], scene[2], 1.0)
 			if s.is_empty():
 				return
@@ -356,6 +361,110 @@ func _test_a_ball_tapped_dead_at_his_feet_is_still_his() -> void:
 		if int(w.ball.holder) == c:
 			break
 	_check(int(w.ball.holder) == c and w.now() >= stops - w.step_s, "it stops at his feet at %.2f s and he has it at %.2f s" % [stops, w.now()])
+
+
+## A man running at a ball that lies still can only pick it up once he is slow enough (gather_speed_limit), so he can not have
+## it "now" for being in reach of it: whenever he reckons he can (BrainMovement.can_reach), running there he does.
+func _test_too_quick_for_it_he_has_to_slow_first() -> void:
+	var d = _d()
+	var bm = _cls("BrainMovement")
+	if d == null or bm == null:
+		return
+	var reach := float(d.need("gather_reach"))
+	const SLOW := 5.0
+	const STEP := 0.025
+	var late := 0.0
+	var now := 0
+	for s: float in [5.5, 6.5, 7.5]:
+		for ahead: float in [0.3, 0.8, 1.2, 2.0, 3.5, 6.0]:
+			for aside: float in [0.0, 0.4]:
+				var man = bm.new(70.0, d, Vector2.ZERO)
+				man.set_velocity(Vector2(s, 0.0))
+				var off := Vector2(ahead, aside)
+				var says := 0.0
+				while says < 4.0 and not bm.can_reach(s, Vector2.RIGHT, off, reach, says, man.top, man.tau, man.bend, man.brake, SLOW):
+					says += STEP
+				if says <= 0.0:
+					now += 1
+				man.set_target(off, Vector2.ZERO, Vector2.ZERO, reach, SLOW)
+				var t := 0.0
+				while t < 4.0 and (man.pos.distance_to(off) > reach + 0.01 or man.vel.length() > SLOW + 0.05):
+					man.step(STEP)
+					t += STEP
+				late = maxf(late, t - says)
+	_check(now == 0, "%d of 36 times he reckons he can have it as he is, too quick to hold it" % now)
+	_check(late < 0.35, "the longest he is after he said he would be there: %.2f s" % late)
+
+
+## A bounce is news only to a man whose run it changes (DIR-2026-12-11-REACT), and that goes for a wing at the ball as much as for
+## a mid: he runs on at a ball that hops on the spot, and answers one that kicks away from him.
+func _test_a_bounce_that_leaves_his_run_leaves_him_running() -> void:
+	for slot: String in ["C", "WL", "HFFL"]:
+		var me := _slot_index(slot)
+		for away: bool in [false, true]:
+			var w = _after_the_hit([[me, Vector2(-5.0, 0.0)]])
+			if w == null:
+				return
+			w.men[me]["move"].set_velocity(Vector2(4.0, 0.0))
+			w.ball.launch(Vector3(0.0, 0.0, 0.1), Vector3(0.0, 0.0, 0.5))
+			w.ball.has_bounced = true
+			var m = w._minds[me]
+			for n in 2:
+				m.think(me, w.view(me), w.ground, null)
+				w._heard[me] = w.happenings.size()
+			var was := str(m.job)
+			if away:
+				w.ball.launch(Vector3(0.0, 0.0, 0.1), Vector3(0.0, 5.0, 3.0))
+			w.happen("landing", -1)
+			var out: Dictionary = m.think(me, w.view(me), w.ground, null)
+			_check(was in ["contest", "wing_join"] and out.has("react_at") == away, "%s (%s), the ball %s: %s" % [slot, was,
+					"kicks away" if away else "hops on the spot", "he answers it" if out.has("react_at") else "he runs on"])
+
+
+## The man beside him does not stop where the ball was: he runs on as he is until he has answered the tap on (_there_in), as
+## he does in the world (BrainMovement.react). Knocking it on ahead of himself is worth less with him running that way
+## too than with him running the other way.
+func _test_the_man_chasing_him_runs_on() -> void:
+	var c := _slot_index("C")
+	var chances: Array = []
+	for goes: float in [7.5, 0.0, -7.5]:
+		var w = _after_the_hit([[c, Vector2.ZERO], [18 + c, Vector2(0.0, 0.8)]], true, _level())
+		if w == null:
+			return
+		w.men[c]["move"].set_velocity(Vector2(7.0, 0.0))
+		w.men[18 + c]["move"].set_velocity(Vector2(goes, 0.0))
+		w._minds[c]._ground = w.ground
+		chances.append(w._minds[c]._first_there(w.view(c), c, _on_ahead(w, 7.0)))
+	_check(chances[0] < chances[1] - 0.05 and chances[1] <= chances[2] + 1e-6,
+			"their man beside him running with him %.2f, standing %.2f, running the other way %.2f" % chances)
+
+
+## A ball C of `w` knocks on `far` m ahead of himself from the middle, there in a second.
+func _on_ahead(w, far: float):
+	var k = w._minds[_slot_index("C")].Knock.new()
+	k.ball = Vector3(0.5, 0.0, 1.0)
+	k.reaching = Vector2(0.5, 0.0)
+	k.at = Vector2(0.5 + far, 0.0)
+	k.aim = k.at
+	k.out = Vector3(far, 0.0, 4.0)
+	k.lands = 1.0
+	return k
+
+
+## A throw neither ruck gets comes down between the two of them: weighing a tap on, each counts the other, who stands as near
+## it as he does.
+func _test_a_ruck_counts_their_ruck() -> void:
+	var r := _slot_index("RUCK")
+	var chances: Array = []
+	for theirs: Vector2 in [Vector2(1.0, 0.5), Vector2(40.0, 20.0)]:
+		var w = _after_the_hit([[r, Vector2.ZERO], [18 + r, theirs]], false)
+		if w == null:
+			return
+		var m = w._minds[r]
+		m._ground = w.ground
+		m._had = false
+		chances.append(m._first_there(w.view(r), r, _on_ahead(w, 3.0)))
+	_check(chances[0] < chances[1] - 0.1, "with their ruck beside him he gives himself %.2f, with him gone %.2f" % chances)
 
 
 ## A mind that would tap it on to one of theirs, or to nowhere, stops the world with it named.

@@ -1330,6 +1330,9 @@ func _test_every_man_his_job_at_the_ball_up() -> void:
 					var near: bool = float(land.y) * float((w.men[k]["move"]).pos.y) > 0.0
 					want = ["wing_join"] if near else ["wing_hold"]
 					joins += 1 if near else 0
+					# The first of his side to it from the hit goes for it as that (DIR-2026-12-21-GROUNDBALL).
+					if near and not names.is_empty() and names.all(func(x): return x == "contest"):
+						want = names
 					if not mine.is_empty() and float(mine[0][1]) < hit - LOG_MM:
 						bad.append("seed %d: the wing moved before the tap" % s)
 			# Where he is, not only what his job is called: a forward and the wing who
