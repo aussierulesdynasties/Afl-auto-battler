@@ -925,15 +925,17 @@ func think(_i: int, view: BrainView, ground: BrainGround, dice) -> Dictionary:
 	(_shared["on"] as Dictionary)[_me] = on_him
 	if _duties.has("ruck") and not _hit and (_thrown or view.ball_mode == BrainBall.Mode.DEAD):
 		out["tap"] = _taps_to(view, ground, dice)
+	# Whoever goes at the loose ball, a wing or a back as much as a mid.
+	var at_ball := _hit and job in ["contest", "wing_join"]
 	if same_man or (_on_way and (job == "contest" or view.ball_holder == _me)):
 		pass
-	elif at >= 0.0 and job == was and job == "contest" and _square() and _same_run:
+	elif at >= 0.0 and job == was and at_ball and _same_run:
 		pass
 	elif at >= 0.0 and job == was and job == "support" and _kept_run:
 		pass
 	elif at >= 0.0 and (job != was or job == "contest" or job == "wing_join" or job == "support" or new_man):
 		out["react_at"] = at
-	elif (job != was or (job == "contest" and _square() and _hit and not _same_run)) and out_at >= 0.0 \
+	elif (job != was or (at_ball and not _same_run)) and out_at >= 0.0 \
 			and _holding(view) == 0:
 		# The ball leaving a man's hands is news to him only when it changes his job or
 		# where he meets it: not a far-off handball (DIR 5 Dec, FR-6).
