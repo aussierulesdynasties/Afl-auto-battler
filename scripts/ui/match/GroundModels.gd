@@ -1029,7 +1029,8 @@ static func signs_r(t: float) -> float:
 
 
 ## Who sits in the first rows of the ground the match is on (Oval3DCrowd): each one where his hips are over the step he
-## has his feet on, facing +Z, by the square metre he is in. For a ball that comes down among them (BallPath).
+## has his feet on, facing +Z, and his lap where a ball would lie, by the square metre he is in. For a ball that comes
+## down among them (BallPath).
 const FIRST_ROWS := 6.0   # m up: no kick comes down in the rows over this
 static var _seated := {}
 
@@ -1038,26 +1039,27 @@ static func empty_seats() -> void:
 	_seated.clear()
 
 
-static func seat_him(at: Transform3D) -> void:
+static func seat_him(at: Transform3D, lap: Vector3) -> void:
 	if at.origin.y > FIRST_ROWS:
 		return
 	var sq := Vector2i(floori(at.origin.x), floori(at.origin.z))
 	if not _seated.has(sq):
 		_seated[sq] = []
-	_seated[sq].append(at)
+	_seated[sq].append([at, lap])
 
 
-## The one of them nearest `p` on the field and within `reach` m of it; null when nobody is.
-static func who_sits(p: Vector2, reach: float) -> Variant:
-	var him: Variant = null
+## The one of them nearest `p` on the field and within `reach` m of it, [where he sits, his lap]; empty when nobody is.
+static func who_sits(p: Vector2, reach: float) -> Array:
+	var him := []
 	var near := reach
 	for i in range(floori(p.x - reach), floori(p.x + reach) + 1):
 		for j in range(floori(p.y - reach), floori(p.y + reach) + 1):
-			for at: Transform3D in _seated.get(Vector2i(i, j), []):
-				var off := Vector2(at.origin.x, at.origin.z).distance_to(p)
+			for one: Array in _seated.get(Vector2i(i, j), []):
+				var at: Vector3 = (one[0] as Transform3D).origin
+				var off := Vector2(at.x, at.z).distance_to(p)
 				if off < near:
 					near = off
-					him = at
+					him = one
 	return him
 
 

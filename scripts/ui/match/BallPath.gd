@@ -56,15 +56,15 @@ const FENCE_THICK := 0.04
 const NUDGE := 0.05
 ## The front row's floor, over the fence behind them (m, off the SCG's model): a ball higher than this there is theirs.
 const FRONT_ROW := 1.4
-## One sitting there, over his floor (m): his lap, as high as he can reach it on his chest, how near his hips a ball on his
-## chest is, how far in front of him his hands get to one coming down in front, and his lap in front of his hips. TAKES is
-## how long it is from his hands or his chest into his lap (s).
-const LAP := 0.55
+## One sitting there, over his floor (m): his lap where nobody's own is known, as high as he can reach it on his chest, how
+## near his hips a ball on his chest is, how far in front of him his hands get to one coming down in front, and his lap in
+## front of his hips. It drops from his chest into his lap, in no less than TAKES (s).
+const LAP := 0.5
 const CHEST := 1.15
 const ON_HIM := 0.4
 const ARMS := 0.9
-const LAP_OUT := 0.25
-const TAKES := 0.3
+const LAP_OUT := 0.42
+const TAKES := 0.12
 ## The rows are this far apart at the most: nobody nearer than this, it has come down on the steps between the seats.
 const NOBODY := 2.0
 ## A shot comes down this far past the goal line (m): 6 to 8 m up as it crosses it from 25 to 50 m out. Where the fence is
@@ -451,21 +451,22 @@ func _crowd_has_it(landed: bool) -> void:
 		if landed:
 			_ball.roll(p, Vector2.ZERO)
 		return
-	var him: Variant = GroundModels.who_sits(p, NOBODY)
-	var faces := -p.normalized()
-	var hips := p - faces * ON_HIM
+	var him := GroundModels.who_sits(p, NOBODY)
+	var hips := p + p.normalized() * ON_HIM
 	var step := FRONT_ROW
-	if him != null:
-		faces = Vector2(him.basis.z.x, him.basis.z.z).normalized()
-		hips = Vector2(him.origin.x, him.origin.z)
-		step = him.origin.y
+	var lap := Vector3(hips.x, step + LAP, hips.y) - Vector3(p.x, 0.0, p.y).normalized() * LAP_OUT
+	if not him.is_empty():
+		var at: Vector3 = (him[0] as Transform3D).origin
+		hips = Vector2(at.x, at.z)
+		step = at.y
+		lap = him[1]
 	var off := p.distance_to(hips)
 	var up := _ball.pos.z - step
-	if (off < ON_HIM and up < CHEST) or (off < ARMS and up < LAP):
-		_floor = step + LAP
-		_ball.pos.z = maxf(up - LAP, 0.0)
-		var to := hips + faces * LAP_OUT
-		_ball.vel = Vector3((to.x - p.x) / TAKES, (to.y - p.y) / TAKES, 0.5 * _g * TAKES - _ball.pos.z / TAKES)
+	if (off < ON_HIM and up < CHEST) or (off < ARMS and _ball.pos.z < lap.y + BALL_R):
+		_floor = lap.y
+		_ball.pos.z = maxf(_ball.pos.z - lap.y, 0.0)
+		var secs := maxf(sqrt(2.0 * _ball.pos.z / _g), TAKES)
+		_ball.vel = Vector3((lap.x - p.x) / secs, (lap.z - p.y) / secs, 0.5 * _g * secs - _ball.pos.z / secs)
 		_ball.spin = Vector3.ZERO
 	elif up <= 0.0:
 		_floor = step

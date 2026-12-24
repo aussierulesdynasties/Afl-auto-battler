@@ -60,6 +60,11 @@ const SEAT_F := 0.40
 const SEAT_B := 0.80
 ## Metres from the row's front edge to the supporter's origin.
 const PERSON_D := 0.65
+## Where a ball lies in each body's lap as he sits (m): how far in front of his origin, clear of his belly, and how far up
+## the underside of it is, down between his thighs as far as it goes (off the baked bodies; tests/test_ball_flight.gd lays
+## one on each).
+const LAPS := {"remy": Vector2(0.42, 0.49), "brian": Vector2(0.42, 0.47), "megan": Vector2(0.42, 0.48), "kate": Vector2(0.42, 0.46),
+		"jody": Vector2(0.42, 0.52), "sophie": Vector2(0.38, 0.58), "boy": Vector2(0.40, 0.81), "girl": Vector2(0.42, 0.84)}
 ## Metres a card stands forward of the supporter's origin.
 const CARD_FWD := 0.5
 
@@ -178,11 +183,12 @@ func build_on_seats(seats: Array, tmpl: PackedVector3Array, home: Array, away: A
 			continue
 		var t: Transform3D = seats[si]
 		var at := t * spot
-		GroundModels.seat_him(to_field * at)
 		var th := fposmod(atan2(at.origin.z, at.origin.x), TAU)
 		var sector := int(th / TAU * SECTORS) % SECTORS
 		var tier := 0 if at.origin.y < cuts[0] else (1 if at.origin.y < cuts[1] else 2)
 		var e := _supporter(cs, rng, at, _side_at(lay, rng, to_field * at.origin))
+		var lap: Vector2 = LAPS.get(str((cs.bodies[e[2]] as Dictionary)["name"]), LAPS["remy"])
+		GroundModels.seat_him(to_field * at, to_field * ((e[0] as Transform3D) * Vector3(0.0, lap.y, lap.x)))
 		if not places.is_empty():
 			var k: int = places.get(t.origin, -1)
 			e.append(k)

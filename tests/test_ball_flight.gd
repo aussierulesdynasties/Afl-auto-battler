@@ -33,6 +33,7 @@ func run() -> void:
 	_t("_test_a_kick_nobody_takes_stops_where_the_play_has_it")
 	_t("_test_a_loose_ball_stops_where_the_play_has_it")
 	_t("_test_it_comes_back_off_the_fence")
+	_t("_test_it_lies_on_their_laps")
 	for which in ["lead", "over", "pack", "drive", "scrub", "missed", "rolls", "goal", "behind"]:
 		_seen[which] = _watch(which)
 	_t("_test_low_to_a_lead")
@@ -307,6 +308,48 @@ func _test_a_loose_ball_stops_where_the_play_has_it() -> void:
 
 
 ## The furthest it goes in one step between `a` and `b` s.
+## Each body in the crowd has the ball down in his lap and clear of his belly: it hung over them, by 7 cm and more (the
+## critic, 25 Dec 2026).
+func _test_it_lies_on_their_laps() -> void:
+	var bodies: Array = Oval3DCrowd.crowd_set().bodies
+	_check(bodies.size() == Oval3DCrowd.LAPS.size(), "every body has a lap (%d of %d)" % [Oval3DCrowd.LAPS.size(), bodies.size()])
+	var long := BallPath.BALL_R * Oval3D.BALL_LONG
+	for body: Dictionary in bodies:
+		var lap: Vector2 = Oval3DCrowd.LAPS.get(str(body["name"]), Vector2.ZERO)
+		var him := _sat(body)
+		# How far down it goes there before any of him is in it, lying the way he looks or up to 25 degrees off it.
+		var goes: Array[float] = []
+		for yaw in [-0.4, -0.2, 0.0, 0.2, 0.4]:
+			var down := 0.0
+			for p in him:
+				var at := Vector2(p.x, p.z - lap.x).rotated(yaw)
+				var in_it := pow(at.x / BallPath.BALL_R, 2.0) + pow(at.y / long, 2.0)
+				if in_it < 0.97:
+					down = maxf(down, p.y + BallPath.BALL_R * (sqrt(1.0 - in_it) - 1.0))
+			goes.append(down)
+		goes.sort()
+		_check(absf(goes[2] - lap.y) < 0.03, "%s has it down in his lap (%.2f m up, and it goes down to %.2f)" % [body["name"], lap.y, goes[2]])
+
+
+## Points all over a body of the crowd as he sits: +Z the way he looks, over the floor his feet are on.
+func _sat(body: Dictionary) -> PackedVector3Array:
+	var im := (body["pos_tex"] as Texture2D).get_image()
+	var arrays := (body["mesh"] as ArrayMesh).surface_get_arrays(0)
+	var uv: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV]
+	var row: int = (body["idle"] as Vector2i).x
+	var at := PackedVector3Array()
+	for v in uv:
+		var c := im.get_pixel(int(v.x), row)
+		at.append(Vector3(c.r, c.g, c.b))
+	var out := PackedVector3Array()
+	var idx: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+	for i in range(0, idx.size(), 3):
+		for a in 13:
+			for b in 13 - a:
+				out.append(at[idx[i]] + (at[idx[i + 1]] - at[idx[i]]) * a / 12.0 + (at[idx[i + 2]] - at[idx[i]]) * b / 12.0)
+	return out
+
+
 func _most_in_a_step(p: BallPath, a: float, b: float) -> float:
 	var most := 0.0
 	for i in range(int(a / DT), int(b / DT)):
@@ -324,22 +367,24 @@ func _test_it_comes_back_off_the_fence() -> void:
 	_check(p.stop().x - line.x > fence + 1.0 and p.stop().x - line.x < fence + 4.0 and p.stops() - p.lands() < 0.1,
 			"one well over the fence is the crowd's where it comes down, %.1f m past the line" % (p.stop().x - line.x))
 	# Whoever it comes down to has it in his lap: it went through him and on down through the step (the critic, 24 Dec 2026).
-	var lap := GroundModels.who_sits(p.stop(), 2.0) == null and absf(p.at(p.stops()).z - BallPath.FRONT_ROW - BallPath.LAP - BallPath.BALL_R) < 0.08
+	var lap := GroundModels.who_sits(p.stop(), 2.0).is_empty() and absf(p.at(p.stops()).z - BallPath.FRONT_ROW - BallPath.LAP - BallPath.BALL_R) < 0.08
 	_check(lap, "...%.2f m up, in somebody's lap" % p.at(p.stops()).z)
 	for him in [Vector3(1.0, 1.4, 0.2), Vector3(1.8, 1.7, -0.3), Vector3(2.6, 2.0, 0.0)]:
 		GroundModels.empty_seats()
 		# He faces the ground (+Z is the way he looks).
 		var hips := Vector3(line.x + fence + him.x, him.y, line.y + him.z)
-		GroundModels.seat_him(Transform3D(Basis.looking_at(Vector3.RIGHT), hips))
+		var his := hips + Vector3(-BallPath.LAP_OUT, 0.67, 0.0)
+		GroundModels.seat_him(Transform3D(Basis.looking_at(Vector3.RIGHT), hips), his)
 		p = BallPath.flown(line - Vector2(40, 0), 1.0, line + Vector2(fence + him.x + him.y + 0.3, 0), BallPath.BALL_R,
 				BallPath.up_secs(44.0 + fence, 38.0), BallPath.backspin(Vector2.RIGHT))
-		var had := p.at(p.stops()) - Vector3(hips.x - BallPath.LAP_OUT, hips.z, hips.y + BallPath.LAP + BallPath.BALL_R)
+		var had := p.at(p.stops()) - Vector3(his.x, his.z, his.y + BallPath.BALL_R)
 		_check(had.length() < 0.1, "a man on the step %.1f m up has it in his lap (%.2f m off it)" % [him.y, had.length()])
 		_check(_most_in_a_step(p, p.lands() - BallPath.TAKES, p.stops()) < 0.3, "...and it is never moved there at once (%.2f m in a picture)"
 				% _most_in_a_step(p, p.lands() - BallPath.TAKES, p.stops()))
 	# Nobody near, it stays on the step.
 	GroundModels.empty_seats()
-	GroundModels.seat_him(Transform3D(Basis.IDENTITY, Vector3(line.x + fence + 1.0, 1.7, line.y + 1.5)))
+	var aside := Vector3(line.x + fence + 1.0, 1.7, line.y + 1.5)
+	GroundModels.seat_him(Transform3D(Basis.IDENTITY, aside), aside + Vector3(0.0, 0.6, 0.4))
 	p = BallPath.flown(line - Vector2(40, 0), 1.0, line + Vector2(fence + 3.0, 0), BallPath.BALL_R, BallPath.up_secs(43.0 + fence, 38.0),
 			BallPath.backspin(Vector2.RIGHT))
 	_check(absf(p.at(p.stops()).z - 1.7) < 0.2, "...and between the seats it stays on the step (%.2f m up)" % p.at(p.stops()).z)

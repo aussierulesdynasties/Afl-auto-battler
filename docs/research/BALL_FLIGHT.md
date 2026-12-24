@@ -184,10 +184,12 @@ The ball comes back off the ring of signs, which stands a metre in front of the 
 the traced fence where there is one). Over their top (0.9 m) there is
 a gap about a metre wide and then the fence, 1.1 m high at the SCG with the front row's floor 1.4 m up behind it. A ball in there
 comes back off the fence and bounces about until it stops or is back over the signs. One higher than the front row's floor is the
-crowd's: whoever it comes down to takes it on his chest or in front of him and has it in his lap, 0.3 s later. The people are the
-ones drawn on the ground's own seats (`GroundModels.who_sits`); at the SCG 116 of 120 shots end in a lap and 4 on a step between
+crowd's: whoever it comes down to takes it on his chest or in front of him and it drops into his lap, down between his thighs as far
+as a ball goes on each of the eight bodies (`Oval3DCrowd.LAPS`). The people are the ones drawn on the ground's own seats
+(`GroundModels.who_sits`); at the SCG 116 of 120 shots end in a lap and 4 on a step between
 the seats. It used to stop dead the moment it came down behind the signs, out of sight of everything but the close camera, and
-then it went through the front row and the step under them (the critic of the films, 24 December).
+then it went through the front row and the step under them (the critic of the films, 24 December), and then it hung over their laps
+(the critic, 25 December).
 The match does not leave for the kick-in until the shot has come down.
 
 ## A shot at goal
