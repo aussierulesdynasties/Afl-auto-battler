@@ -459,3 +459,4 @@ What has landed toward each open row of docs/TODO.md (and rows since closed), on
 - 232: Merged #2802: Brain: a tap finds the mid by the ruck's skill.
 - 202: Merged #2803: 3D 1.0 plan: brain centre ball-up by DNA.
 - 202: Merged #2804: MCG: the fly-through pass and the director's five spots: today's stands, gates and surroundings (part of row 202).
+- 232: Merged #2805: Brain: the ball bounces off the end that lands, and never gains by it.
