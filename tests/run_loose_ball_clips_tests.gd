@@ -97,7 +97,8 @@ func _test_as_filmed(name: String) -> void:
 	var doc := GLTFDocument.new()
 	var state := GLTFState.new()
 	_check(doc.append_from_file(ProjectSettings.globalize_path(file), state) == OK, "%s opens" % file)
-	var raw := doc.generate_scene(state, 30.0)
+	# Every track kept, the still ones too: without its own, a finger holds the bend the clip before left it in.
+	var raw := doc.generate_scene(state, 30.0, false, false)
 	root.add_child(raw)
 	var ap: AnimationPlayer = raw.find_children("*", "AnimationPlayer", true, false)[0]
 	var sk: Skeleton3D = raw.find_children("*", "Skeleton3D", true, false)[0]
