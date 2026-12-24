@@ -12,7 +12,7 @@ const TAKE := "tackle_rundown_01"
 ## The second chase-down: in the files, and nothing plays it yet.
 const SECOND := "tackle_rundown_02"
 ## The other tackles read off footage: whole, on the players, and nothing plays them yet.
-const WAITING := ["tackle_sling_01"]
+const WAITING := ["tackle_sling_01", "tackle_swing_01"]
 
 var failures: Array[String] = []
 var checks := 0
@@ -85,7 +85,7 @@ func _test_every_key() -> void:
 	for clip in Oval3D.TACKLE_CLIPS:
 		var worst := 0.0
 		var where := ""
-		var pictures := int(ap[0].get_animation(clip).length * 30.0) + 1
+		var pictures := roundi(ap[0].get_animation(clip).length * 30.0) + 1
 		for k in pictures:
 			for i in 2:
 				ap[i].play(clip)
@@ -392,10 +392,10 @@ func _test_the_waiting() -> void:
 			_check(s.oval.anim._pairs.has(n) and not s.oval.anim._any_tackle(n), "%s: both men are loaded and no ordinary tackle is offered it" % n)
 			_check(absf(ap.get_animation(n + "_tackler").length - float(pairs[n]["length_s"])) < 0.001
 					and absf(ap.get_animation(n + "_tacklee").length - float(pairs[n]["length_s"])) < 0.001, "%s: both men's clips run as long as it says" % n)
-			# On a player of the game, his hand is on the ball until it goes.
+			# His hand is on the ball from the contact until it goes (in the swing it is still coming in as the clip opens).
 			var held: Dictionary = balls[n]
 			var far := 0.0
-			for off: Array in held["off"]:
+			for off: Array in (held["off"] as Array).slice(int(roundf(float(pairs[n]["contact_s"]) * float(held["hz"])))):
 				far = maxf(far, Vector3(off[0], off[1], off[2]).length())
 			_check(far < 0.25 and body.find_bone(str(held["hand"])) >= 0, "%s: the ball stays in his hand till then (%.2f m at most)" % [n, far])
 	else:
