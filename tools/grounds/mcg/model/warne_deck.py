@@ -55,7 +55,10 @@ STAIRS2 = ((76.15, None), (81.60, None), (86.85, None), (92.20, None), (97.50, N
 STAIRS1 = ((75.70, None), (81.15, None), (86.40, None), (91.75, None), (97.05, None), (102.53, -.099), (107.93, -.083), (113.35, -.089), (118.94, -.101),
            (124.61, -.110), (130.38, -.107), (136.26, -.101), (142.31, -.086), (148.48, -.081), (154.82, -.061), (161.04, -.027), (167.41, -.017), (173.85, .041),
            (180.50, .042), (186.63, .085), (193.02, .071), (199.41, .111), (205.59, .117), (211.73, .121), (217.80, .117), (223.71, .140), (229.48, .103))
-END_I = 27                               # the stair beside the city end's wall, the last on every deck
+END_I = 27                               # the stair beside the city end's wall
+LEFT_I = -1                              # the one beside the left end's
+LEFT_E, SCREEN = 16.10, 62.075          # the top deck's left end: a line square to the Punt Road end's screen, this far right of its middle, and the way that faces (photos 03 and 10 together:
+                                         # one alone can't tell how far off it stands; about 3.5 m between it and the Olympic Stand's end)
 SPLIT = (6, 20)                          # navy seats between these two stairs, grey outside them
 # breaks in the strip behind the light blue deck, in the third or so column: from, to, where its brown right part starts (0: none)
 BREAKS = ((96.87, 98.31, 0), (113.2, 114.6, 113.97), (136.2, 137.5, 136.92), (154.5, 155.7, 155.16), (179.93, 181.43, 180.66), (198.85, 200.30, 199.75))
@@ -150,6 +153,22 @@ def end_b(r, off=0.0):
     return math.degrees(math.atan2(q[0], q[1])) % 360
 
 
+def left_b(r, off=0.0):
+    """the bearing at radius r of the top deck's left end, or of the line off metres into the stand from it"""
+    return SCREEN + math.degrees(math.asin((LEFT_E + off) / r))
+
+
+ROWS_END = [True]                        # a point on bearing B0 is a row's end: not while the stairs are drawn, they stand at the end wall already
+
+
+def left(p):
+    """a point of the top deck, drawn from bearing B0 on, on to its left end's own line"""
+    if p[2] < 13.3 or p[0] < 0: return p
+    b = math.degrees(math.atan2(p[0], p[1])) % 360; r = math.hypot(p[0], p[1])
+    if b > 73 or r < 111 or (b > left_b(r) and not (ROWS_END[0] and abs(b - B0) <= 0.015)): return p
+    return np.array(xyz(left_b(r), r, p[2]))
+
+
 def end_r(f):
     """the radius at which the curve f(bearing) meets that line"""
     r = 110.0
@@ -205,15 +224,23 @@ class EndStair(Stair):
         return s.m[u]
 
 
+class LeftStair(Stair):
+    """a stair along the left end's wall, by the Punt Road end's screen (photo 03): one chair between them on the top deck, none under it"""
+    def __init__(s, deck, off): Stair.__init__(s, deck, B0, 0.0, 110.0, LEFT_I); s.off = off
+
+    def bc(s, u): r = float(s.d.r(B0, u)); return left_b(r, s.off) if s.d is TOP else B0 + math.degrees(s.off / r)
+
+
 def stairs():
-    """every stair: the top deck's, the light blue deck's, the navy tier's; the last of each by the end wall"""
-    return ([Stair(TOP, b, t, old3(b) + 9.15, i) for i, (b, t) in enumerate(STAIRS)] + [EndStair(TOP, LAST)],
-            [Stair(LOW, b, t, fence(b) + 22.1, i) for i, (b, t) in enumerate(STAIRS2)] + [EndStair(LOW, SW2 / 2)],
-            [Stair(NAVY, b, t, fence(b) + 21.1, i) for i, (b, t) in enumerate(STAIRS1)] + [EndStair(NAVY, 0.50)])
+    """every stair: the top deck's, the light blue deck's, the navy tier's; then the one by the city end's wall, and the one by the left end's"""
+    return ([Stair(TOP, b, t, old3(b) + 9.15, i) for i, (b, t) in enumerate(STAIRS)] + [EndStair(TOP, LAST), LeftStair(TOP, 1.42)],
+            [Stair(LOW, b, t, fence(b) + 22.1, i) for i, (b, t) in enumerate(STAIRS2)] + [EndStair(LOW, SW2 / 2), LeftStair(LOW, SW2 / 2 + 0.1)],
+            [Stair(NAVY, b, t, fence(b) + 21.1, i) for i, (b, t) in enumerate(STAIRS1)] + [EndStair(NAVY, 0.50), LeftStair(NAVY, 0.60)])
 
 
 def trim(P, uv):
-    """a face less what lies past the end wall's line"""
+    """a face less what lies past the end wall's line, and on the top deck's left end's"""
+    P = [left(p) for p in P]
     d = [float((np.asarray(p[:2]) - _E0) @ _EN) for p in P]
     if min(d) > -1e-4: return P, uv
     Q, W = [], []
@@ -285,6 +312,7 @@ def door(i):
     """a top deck doorway's widths at stair i: half the mouth, the walls beside it, each side's flight (metres, yellow bars or not), half the red panel"""
     if i == END_I: return dict(m=0.60, w=0.28, l=(1.20, False), r=(0.0, False), s=0.73)
     if i == END_I - 1: return dict(m=0.68, w=0.31, l=(0.80, True), r=(0.80, False), s=0.76)
+    if i == LEFT_I: return dict(m=0.93, w=0.34, l=(0.0, False), r=(0.90, True), s=1.03)   # the end wall stands where its left flight would
     return dict(m=0.93, w=0.34, l=(0.90, True), r=(0.90, True), s=1.03)
 
 
@@ -303,7 +331,9 @@ def rebuild(mb):
     n0 = len(mb.F); gone, outer = clear(mb); NEW = len(mb.F); pen = Pen(mb); k0 = pen.k
     st3, st2, st1 = stairs()
     top_rows(pen, st3)
+    ROWS_END[0] = False
     for s in st3: top_stair(pen, s); doorway(pen, s)
+    ROWS_END[0] = True
     front(pen, rail3, TOP3, T0, IN, (0.40, 0.23))
     k1 = pen.k; low_rows(pen, st2)
     for s in st2: low_stair(pen, s)
@@ -442,6 +472,7 @@ def doorway(pen, s):
     line = [P(LID + 0.12, v, z(13)) for v in np.linspace(-a, a, 4)]; pen.rail([line[0], line[-1]], (1.10, 0.75, 0.42), posts=line)
     for g, X in ((-1, L), (1, Q)):   # the rail in front of row 14, and its pale beam
         if X <= h + 0.3: continue
+        if s.i == LEFT_I and g < 0: X = 1.05   # up to the end wall
         line = [P(13.94, g * v, z(14)) for v in np.linspace(h + 0.06, X + 0.25, 3)]; pen.rail([line[0], line[-1]], (1.15, 0.80, 0.46), posts=line, foot=R)
         e = [g * (h + 0.06), g * (X + 0.25)]; pen.q([P(13.90, e[0], z(14) + 0.32), P(13.90, e[1], z(14) + 0.32), P(13.90, e[1], z(14) + 0.41), P(13.90, e[0], z(14) + 0.41)], 'conc_light', nb)
 
@@ -535,7 +566,7 @@ def navy_rows(pen, sts):
     a = math.radians(ROW11); pen.q([at(N1 - 1, z10)(ROW11), at(N1, z10)(ROW11), at(N1, z11)(ROW11), at(N1 - 1, z11)(ROW11)], 'conc_grey', (math.cos(a), -math.sin(a), 0.0))
     band(pen, at(N1 - 1, z10), at(N1, z10), [(B0 - 1.0, ROW11)], [(B0 - 1.0, ROW11)], 'conc_floor', UPW)
     band(pen, at(N1, z10), lambda b: xyz(b, float(fence(b)) + WALL1, z10), [], [], 'conc_floor', UPW)
-    for s in sts: w = h if s.i != END_I else 0.50; flight(pen, s, lambda u: F1 + R1 * u, range(1, N1 - 1), -w, w, 2, False)
+    for s in sts: w = h if s.i not in (END_I, LEFT_I) else 0.50; flight(pen, s, lambda u: F1 + R1 * u, range(1, N1 - 1), -w, w, 2, False)
 
 
 def navy_front(pen):
@@ -570,11 +601,10 @@ def navy_wall(pen):
 
 
 def left_end(pen):
-    """the decks closed at the left end, up to the older rows beside them"""
+    """the light blue deck closed at the left end, up to the older rows beside it, and the navy walk under it (the top deck's own end wall: punt_end.py)"""
     b = B0 + 0.01; nx = np.array([math.cos(math.radians(b)), -math.sin(math.radians(b)), 0.0])
-    for d, n, zf in ((TOP, 11, lambda j: T0 + R * j), (LOW, N2, lambda j: F2 + R2 * j)):
-        for j in range(n):
-            r0, r1, z = float(d.r(b, j)), float(d.r(b, j + 1)), zf(j); pen.q([xyz(b, r0, z - 0.6), xyz(b, r1, z - 0.6), xyz(b, r1, z + 0.66), xyz(b, r0, z + 0.66)], 'conc_grey', nx)
+    for j in range(N2):
+        r0, r1, z = float(LOW.r(b, j)), float(LOW.r(b, j + 1)), F2 + R2 * j; pen.q([xyz(b, r0, z - 0.6), xyz(b, r1, z - 0.6), xyz(b, r1, z + 0.66), xyz(b, r0, z + 0.66)], 'conc_grey', nx)
     r1, z1 = float(fence(b)) + WALL1, HEAD1; pen.q([xyz(b, 113.5, 5.9), xyz(b, r1, 5.9), xyz(b, r1, z1), xyz(b, 113.5, z1)], 'conc_grey', nx)   # the navy walk's end, on from the wall that stands there
 
 
@@ -686,7 +716,7 @@ def runs():
                 if c == B1:   # the run beside the end wall: two seats on the top deck, a stair's width taken on the two under it
                     if d is not TOP: continue
                     c = end_b(float(d.r(end_b(118.0), j)) + SEAT_U, 0.05)
-                run = line_up(d, j, a + (0.12 if a == B0 else 0), c)
+                run = line_up(d, j, (left_b(float(TOP.r(B0, j)) + SEAT_U, 0.25) if d is TOP else a + 0.12) if a == B0 else a, c)
                 if run: out.append((name, j, run))
     return out
 

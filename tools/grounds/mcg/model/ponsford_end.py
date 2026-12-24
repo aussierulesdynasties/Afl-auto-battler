@@ -20,6 +20,8 @@ BACK = 127.50                       # its last row's back
 POST, SLAB, TOP = 106.20, 108.90, (21.33, 22.00)   # the pale post at the members' front rows; the members' deck front; their tops
 OVER = 0.45                         # the side wall's top over the nosing line
 GUARD = 114.6                       # from here back the members' deck is more than half a metre lower
+# rails of older decks left hanging in the air, touching nothing (bearings, radii, heights over the turf's -4.2)
+LOOSE = [((306.5, 308.1), (103.7, 104.1), (15.7, 17.5)), ((317.0, 317.2), (92.1, 92.4), (0.6, 0.8))]
 OLD = ('mcc_tread', 'mcc_tread_riser', 'mcc_tread_nose', 'tier_rail_l4')
 
 
@@ -44,6 +46,20 @@ def clear(s):
     return n
 
 
+def loose(s):
+    V = np.array(s.V, float).reshape(-1, 3)
+    if not len(V): return 0
+    b = np.degrees(np.arctan2(V[:, 0], V[:, 1])) % 360; r = np.hypot(V[:, 0], V[:, 1]); z = V[:, 2]; keep = []
+    for i, (f, m) in enumerate(zip(s.F, s.M)):
+        q = np.array(f)
+        if m in ('mcc_rail_k', 'mcc_bx_gl') and any(b0 < b[q].min() and b[q].max() < b1 and r0 < r[q].min() and r[q].max() < r1 and z0 < z[q].min() and z[q].max() < z1
+                                                    for (b0, b1), (r0, r1), (z0, z1) in LOOSE): continue
+        keep.append(i)
+    n = len(s.F) - len(keep)
+    if n: s.F, s.M, s.UV = [s.F[i] for i in keep], [s.M[i] for i in keep], [s.UV[i] for i in keep]
+    return n
+
+
 def draw(s, balus_run):
     end = NOSE[0] + (TOP[1] - OVER - NOSE[1]) / NOSE[2]     # where the wall's sloping top comes up to the deck's parapet
     side = [(POST, nose(POST) - 0.5), (end, nose(end) - 0.5), (end, TOP[1]), (SLAB, TOP[1]), (SLAB, TOP[0]), (POST, TOP[0])]
@@ -61,6 +77,8 @@ def draw(s, balus_run):
 
 
 def pre_build(s):
+    k = loose(s)
+    if k: print('PONSFORD_END: %s, %d faces of rails hanging in the air taken out' % (s.name, k))
     if s.name not in ('bowl', 'h11_hoops'): return
     n = clear(s)
     if s.name == 'bowl': draw(s, BALUS[0])

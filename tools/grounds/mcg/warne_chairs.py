@@ -86,10 +86,13 @@ def rails(runs=None):
     return {k: np.array(v, "<f4").reshape(-1, 27) for k, v in out.items()}
 
 
+def west(b, y): return b < deck.B0 - np.where(y > 13.6, 0.7, 0.0)     # left of this stand's end: its top deck reaches a little past the others
+
+
 def without_this_stand(a):
     """a sector's triangles but the stand's own"""
     p = a.reshape(-1, 3, 9); b = np.degrees(np.arctan2(p[..., 0], -p[..., 2])) % 360
-    return a[~(((b > deck.B0) & (b < deck.B1 + 0.03)) | bay(p[..., 0], p[..., 1], p[..., 2])).all(1)]   # corner by corner: a piece may lie across the stand's end
+    return a[~((~west(b, p[..., 1]) & (b < deck.B1 + 0.03)) | bay(p[..., 0], p[..., 1], p[..., 2])).all(1)]   # corner by corner: a piece may lie across the stand's end
 
 
 def main():
@@ -112,7 +115,7 @@ def main():
     print("%-8s %5d chairs (was %d)%s" % ("po_l1", len(keep), len(m), " written" if write else ""))
     for name, rows in files.items():
         path = os.path.join(ASSETS, "seats_seat_mcg_%s.bin" % name); m = was[name]; new = matrices(rows)
-        b = np.degrees(np.arctan2(m[:, 0, 3], -m[:, 2, 3])) % 360; new = np.concatenate([m[(b < deck.B0) | ((b > deck.B1 + 0.03) & ~bay(m[:, 0, 3], m[:, 1, 3], m[:, 2, 3]))], new])   # the grey file holds a few of the next stand's
+        b = np.degrees(np.arctan2(m[:, 0, 3], -m[:, 2, 3])) % 360; new = np.concatenate([m[west(b, m[:, 1, 3]) | ((b > deck.B1 + 0.03) & ~bay(m[:, 0, 3], m[:, 1, 3], m[:, 2, 3]))], new])   # the grey file holds a few of the next stand's
         if write: new.astype("<f4").tofile(path)
         print("%-8s %5d chairs (was %d)%s" % (name, len(new), len(m), " written" if write else ""))
     new = rails()

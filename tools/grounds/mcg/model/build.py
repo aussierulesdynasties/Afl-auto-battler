@@ -1401,7 +1401,7 @@ def war_race(b):  # (j15 L1 span 5) in R2's race at the Warne's SW end
 # it takes the box storey's place). The photo's red ribbon (L3's lip) runs on straight to the tower: the NE bank's L3
 # (lip, its 16 rows, the walk) on the Olympic's lip line OLY_L3_LIP (it was 3.4 m higher, 25 px over the ribbon at 7.6 px/m)
 OLY_L2_DZ, OLY_L3_LIP = ((54.0, 3.0), (54.5, 1.4)), 13.8
-TILE.setdefault('oly_suite', (18.4, 1.0))  # (16 Dec F05) paint5.py paint_oly_suite: two bays a tile
+TILE.setdefault('oly_suite', (26.86, 1.0))  # (16 Dec F05) paint5.py paint_oly_suite: two bays a tile
 
 
 def oly_l2_dz(b):  # (b2t) the Olympic L2's drop at bearing b

@@ -57,6 +57,10 @@ PON_AISLE = (239.59, 239.51, 239.44, 239.37, 239.30, 239.23, 239.16, 239.09, 239
              238.12, 237.95, 237.87, 237.98, 237.93, 237.88, 237.84, 237.79)   # the last chair of each of its rows, at its first aisle
 PON_R = ((23.60, 236.55), (27.85, 236.25))      # where its own back five rows start in the model (depth, bearing): from the race to there they are drawn here
 SLOT = 1.40                                     # the passage beside the stair tower
+TOWER = 233.75, 235.6, 123.45                     # the stair tower's front beside the race: its two bearings, its radius (build.py screens_all)
+DAY = (((25.77, 26.635, 27.97, 29.30, 30.60), ((0.0, 0.75), (0.82, 3.9))), (tuple(24.24 - 0.565 * i for i in range(9)), ((0.0, 2.86),)),   # its panes with the day behind them (the 2026 photo
+       ((31.9, 33.0), ((0.0, 0.75), (0.82, 3.9))), ((33.2, 34.5, 35.85, 37.2, 38.5, 39.7), ((0.0, 0.75), (0.82, 3.9))), ((39.9, 41.0), ((0.0, 0.75), (0.82, 3.9))),   # from the boundary):
+       ((14.0, 14.72, 15.62), ((0.70, 1.62), (1.68, 2.60), (2.66, 3.45))), ((9.80, 10.42, 11.60), ((0.70, 2.10), (2.16, 3.45))))   # their levels, their sides (of 3.9); the last two its open storeys
 LID = 106.1                                     # where that passage's own floor starts (m from the middle of the ground, build.py's SLOT floor_r)
 # the small race: inside of its left wall from the stair's middle (m), its right wall's (depth, bearing); the hood's front and back (depth, height)
 PIT_L, PIT_R, HOOD = 0.85, ((3.0, 199.18), (11.7, 198.60)), ((8.4, -2.26), (11.7, -1.37))
@@ -113,7 +117,7 @@ def rebuild(mb):
     n0, gone = len(mb.F), clear(mb); pen = Pen(mb, lambda P, uv: (P, uv)); S = stairs()
     rows(pen, S); steps(pen, S); k1 = pen.k
     for s in S[1]: entrance(pen, s)
-    k2 = pen.k; concourse(pen, S); k3 = pen.k; race(pen, S[2]); pit(pen, S); left_end(pen)
+    k2 = pen.k; concourse(pen, S); k3 = pen.k; race(pen, S[2]); tower(pen); pit(pen, S); left_end(pen)
     print('WARNE_LOWER: %d old faces out of %d taken away; drawn: %d for the rows and stairs, %d for the entrances, %d for the concourse, %d for the races and ends' % (gone, n0, k1, k2 - k1, k3 - k2, pen.k - k3))
 
 
@@ -295,6 +299,15 @@ def lamp(pen, p, n, r=0.12):
     pen.q([p + x * r * math.cos(t) + np.array([0, 0, r * math.sin(t)]) for t in np.arange(8) * math.pi / 4], 'globe_lamp', n)
 
 
+def tower(pen):
+    """the day through the tower's panes and its open storeys, on its painted front (paint5.py daylight)"""
+    b0, b1, r = TOWER; A, B = (np.array(xyz(b, r, 0.0)) for b in (b0, b1)); n = -np.array(xyz(0.5 * (b0 + b1), 1.0, 0.0)); up = np.array((0, 0, 1.0))
+    for zs, us in DAY:
+        lo, hi = min(zs), max(zs); zs = sorted(zs)
+        for z0, z1 in zip(zs, zs[1:]):
+            for u0, u1 in us: p = lambda u, h: A + (B - A) * u / 3.9 + n * 0.03 + up * h; g0, g1 = z0 + (0.0 if z0 == lo else 0.035), z1 - (0.0 if z1 == hi else 0.035); pen.q([p(u0, g0), p(u1, g0), p(u1, g1), p(u0, g1)], 'scr_day', n, uv=[(0, 0), (1, 0), (1, 1), (0, 1)])
+
+
 def race(pen, s):
     """the city end's race, the Ponsford's rows right of it, the end of the rows that run on over it"""
     nb, sd, up = s.n(-1.0), s.side(), (0, 0, 1.0); Z = SL + GL * OVER; li = lambda d: s.b(U(d), H + 0.2); lo = lambda d: s.b(U(d), H); ri = race_r; ro = lambda d: min(race_r(d, 0.2), B1)
@@ -312,7 +325,8 @@ def race(pen, s):
         A, B = c(d0, li(d0), r(max(d0, 0.0))), c(d1, li(d1), r(d1)); [pen.q([at(A[i], d0, RACE_F), at(A[i + 1], d0, RACE_F), at(B[i + 1], d1, RACE_F), at(B[i], d1, RACE_F)], 'mcc_slab_d', up, fit=True) for i in (0, 1)]
     a0, a1, b0, b1 = li(Z), ri(Z), cut(li, E), cut(ri, E)
     pen.q([at(a0, Z, RACE_F), at(a1, Z, RACE_F), at(b1, E, RACE_F), at(b0, E, RACE_F)], 'walk_dark', up, fit=True); pen.q([at(a0, Z, LINTEL[0]), at(a1, Z, LINTEL[0]), at(b1, E, LINTEL[0]), at(b0, E, LINTEL[0])], 'walk_dark', (0, 0, -1.0), fit=True)
-    pen.q([at(b0, E, RACE_F), at(b1, E, RACE_F), at(b1, E, LINTEL[0]), at(b0, E, LINTEL[0])], 'walk_dark', nb, fit=True)   # photo 09: dim and lamp-lit inside, not a black hole
+    x = b0 + (b1 - b0) * 0.90; pen.q([at(b0, E, RACE_F), at(x, E, RACE_F), at(x, E, LINTEL[0]), at(b0, E, LINTEL[0])], 'race_door', nb, uv=[(0, 0), (1.5, 0), (1.5, 1), (0, 1)])   # photo 09: a brown roller door across most of it,
+    pen.q([at(x, E, RACE_F), at(b1, E, RACE_F), at(b1, E, LINTEL[0]), at(x, E, LINTEL[0])], 'walk_dark', nb, fit=True); lamp(pen, at(ri(22.6), 22.6, -2.80), -np.asarray(sd))   # dim and lamp-lit, not a black hole
     for x0, x1, g in ((a0, b0, 1), (a1, b1, -1)): pen.q([at(x0, Z, RACE_F), at(x1, E, RACE_F), at(x1, E, LINTEL[0]), at(x0, Z, LINTEL[0])], 'walk_dark', sd * g, fit=True)
     x0, x1 = lo(Z), race_r(Z, 0.2); X = [x0 + (x1 - x0) * t for t in (0, 0.25, 0.5, 0.75, 1)]; f, k = Z - 0.05, Z + 0.10   # the wall over it, a rail on that
     for p, q in zip(X, X[1:]):
@@ -320,12 +334,17 @@ def race(pen, s):
         pen.q([at(p, k, LZ(OVER)), at(q, k, LZ(OVER)), at(q, k, LINTEL[1]), at(p, k, LINTEL[1])], 'conc_grey', -np.asarray(nb))
     L = [at(b, Z + 0.02, LINTEL[1]) for b in X]; pen.rail(L, (0.27,), 0.045, posts=L)
     for d, z, side in ((4.0, -2.755, 1), (5.0, -2.455, -1), (3.6, -2.655, -1), (2.4, -2.805, -1)): lamp(pen, at(li(d) if side > 0 else ri(d), d, z), np.asarray(sd) * side)
-    d0, z, t = DECK; e = 0.12; q = lambda v, d, h: at(li(d) + (ri(d) - li(d)) * v, d, h); g = [i / 3 for i in range(4)]   # the steel deck: a pale beam along its front, two struts down to the walls
+    d0, z, t = DECK; e = 0.12; q = lambda v, d, h: at(li(d) + (ri(d) - li(d)) * v, d, h); g = [i / 3 for i in range(4)]   # the steel deck: a pale beam along its front, two struts down to the walls,
+    g8 = (0.0, 0.10, 0.18, 0.46, 0.54, 0.82, 0.90, 1.0); R0, R1, RM = z + 1.05, z - t, z + 0.55; line = [q(v, d0 - 0.06, 0) for v in (0.0, 0.5, 1.0)]   # its rail, the posts in pairs down over the beam, a board across it (photo 09)
+    for h in (R0, RM):
+        for a, b in zip(line, line[1:]): pen.bar(np.add(a, (0, 0, h)), np.add(b, (0, 0, h)), 0.055, 'steel_galv')
+    for v in g8: pen.bar(q(min(max(v, 0.006), 0.994), d0 - 0.06, R1), q(min(max(v, 0.006), 0.994), d0 - 0.06, R0), 0.06, 'steel_galv')
+    for n, y in ((nb, d0 - 0.02), (-np.asarray(nb), d0 + 0.01)): pen.q([q(0.02, y, z + 0.10), q(0.98, y, z + 0.10), q(0.98, y, z + 0.90), q(0.02, y, z + 0.90)], 'sw_board' if n is nb else 'scr_dark', n, uv=[(0.5005, 0.03), (0.8485, 0.03), (0.8485, 0.97), (0.5005, 0.97)])
     for v, w in zip(g, g[1:]):
-        pen.q([q(v, d0, z - t), q(w, d0, z - t), q(w, d0, z), q(v, d0, z)], 'conc_grey', nb); pen.q([q(v, d0, z), q(w, d0, z), q(w, Z, z), q(v, Z, z)], 'mcc_slab_d', up, fit=True)
+        pen.q([q(v, d0, z - t), q(w, d0, z - t), q(w, d0, z), q(v, d0, z)], 'steel_galv', nb); pen.q([q(v, d0, z), q(w, d0, z), q(w, Z, z), q(v, Z, z)], 'mcc_slab_d', up, fit=True)
         pen.q([q(v, d0, z - t), q(w, d0, z - t), q(w, d0 + e, z - t), q(v, d0 + e, z - t)], 'conc_grey', (0, 0, -1.0)); pen.q([q(v, d0 + e, z - t + 0.1), q(w, d0 + e, z - t + 0.1), q(w, Z, z - t + 0.1), q(v, Z, z - t + 0.1)], 'walk_dark', (0, 0, -1.0), fit=True)
         pen.q([q(v, d0 + e, z - t), q(w, d0 + e, z - t), q(w, d0 + e, z - t + 0.1), q(v, d0 + e, z - t + 0.1)], 'conc_grey', -np.asarray(nb))
-    for v, w in ((0.16, 0.0), (0.84, 1.0)): pen.bar(q(v, d0 + 0.10, z - t), q(w, d0 + 0.10, z - t - 1.15), 0.09, 'conc_grey')
+    for v, w, h in ((0.16, 0.0, 1.15), (0.84, 1.0, 1.55)): pen.bar(q(v, d0 + 0.10, z - t), q(w, d0 + 0.10, z - t - h), 0.09, 'steel_galv')
     # the Ponsford's own rows in the wedge between the race and its side, the passage's floor behind them
     pw = lambda u, z: (lambda b: xyz(b, float(PON.r(b, u)), z)); hole = lambda d: [(B0 - 1.0, race_r(d, 0.2))]; dp = lambda u: float(PON.r(233.0, u)) - float(fence(233.0))
     def on(u0, z0, u1, z1, a, c, m, n):   # a strip of one row from bearing a(u0), a(u1) to c, in quarter degrees
@@ -370,13 +389,19 @@ def pit(pen, S):
 
 
 def left_end(pen):
-    """the side towards the Olympic Stand, whose rows rise faster: a wall up to them with a rail, dark behind its walk"""
+    """the side towards the Olympic Stand, whose rows rise faster: a wall up to them and on over them, dark behind its walk"""
     b = B0 + 0.01; a = math.radians(b); nx = (math.cos(a), -math.sin(a), 0.0); P = lambda d, z: at(b, d, z); oly = lambda d: min(-4.2 + 0.2013 * (math.floor((d - 1.45) / 0.82 + 1e-6) + 1), 1.03) if d > 1.45 else -4.2
     E = 24.82; ds = sorted({0.12, E} | {SL + GL * k for k in range(1, 30) if SL + GL * k < E} | {1.45 + 0.82 * j for j in range(0, 28) if 1.45 + 0.82 * j < E})
     for d0, d1 in zip(ds, ds[1:]):
         m = 0.5 * (d0 + d1); lo, hi = LZ(max(math.floor(U(m)), 0)), oly(m) + 0.10
         if hi > lo + 0.02: pen.q([P(d0, lo - 0.02), P(d1, lo - 0.02), P(d1, hi), P(d0, hi)], 'conc_grey', nx)
-    L = [at(B0 + 0.05, d, z) for d, z in ((4.0, oly(4.0) + 0.1), (10.0, oly(10.0) + 0.1), (16.0, oly(16.0) + 0.1), (22.9, 1.10), (E, 1.10))]; pen.rail(L, (0.95, 0.5), 0.045, posts=L)
+    t = lambda d: oly(d) if d > 22.4 else -4.2 + 0.2013 * ((d - 1.45) / 0.82 + 1)      # and on it the pale wall between the two, straight up the rake, to its end short of the fence (photo 03)
+    k = [3.0, 22.4, E]; o = lambda p, w: (p[0] + nx[0] * w, p[1] + nx[1] * w, p[2])
+    for p, q in zip(k, k[1:]):
+        A, B, C, D = P(p, t(p) - 0.35), P(q, t(q) - 0.35), P(q, t(q) + 0.95), P(p, t(p) + 0.95)
+        for w, n in ((0.0, tuple(-x for x in nx)), (0.16, nx)): pen.q([o(A, w), o(B, w), o(C, w), o(D, w)], 'conc_light', n)
+        pen.q([D, C, o(C, 0.16), o(D, 0.16)], 'conc_light', (0, 0, 1))
+    A, D = P(k[0], t(k[0]) - 0.35), P(k[0], t(k[0]) + 0.95); pen.q([A, o(A, 0.16), o(D, 0.16), D], 'conc_light', (-math.sin(a), -math.cos(a), 0.0))
     s = wd.R1 / wd.G1; d0 = float(rail1(b)) + 0.40 - float(fence(b)); c = lambda d: min(CEIL, LIP1 + (d - d0) * s)
     a = d0 + max(0.0, 3.05 - LIP1) / s; pen.q([P(a, 3.05), P(E, 3.05), P(E, c(E)), P(a, c(a))], 'vom_wing', nx, fit=True)   # from where that ceiling clears the older wall
     k = [E, d0 + (CEIL - LIP1) / s, WALL]

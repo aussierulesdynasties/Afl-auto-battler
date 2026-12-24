@@ -1207,31 +1207,30 @@ def mark_boards(n='sw_board'):
 
 
 # (16 Dec F05, his "bizarre, seemingly random geometries in the glass behind the white seats") the Olympic's suite storey
-# (build.py oly_suite, BOX_FIT: v 0 at L2's back floor, 1 at L3's lip) as photo 10 (x 400-1400, y 1150-1340, row medians):
-# the glass the darkest band and even (no lit upper band: the rooms are in shade), its frames thin and dark, concrete piers
-# every 4.6 m, a plain concrete beam over the glass and a dark band under L3's lip; small plates at the beam's foot, sparse
-# (photo 10: none over most bays; a white one 1.7 m and a navy one 2.2 m, 0.4 m tall), the game's ringed mark on each (no
-# sponsor). Two bays a tile, 18.4 m. Was the stands' b2t tile (j15w/l1/paint_suite.py): a two-tone glass, pale frames every
-# 1.15 m, a white and a blue plate 2.2 m in every bay
+# (build.py oly_suite, BOX_FIT: v 0 at L2's back floor, 1 at L3's lip). (24 Dec) Measured on photo 03 from its own spot (E end)
+# and the same in photos 10 (2023) and b_wide_dec2025: ONE concrete pier a metre wide to each bay of seats (every 7.1 degrees,
+# 1.5 before the aisle), wide dark glass between, a plain wall at its foot behind the last row, a 0.85 m beam over it with
+# plates 3.7 m by 0.55 m, dark up to L3's lip. The game's ringed mark on the plates (no sponsor), two to a tile. A tile is two bays,
+# 14.2 degrees (26.86 m), its u 0 at bearing 0: piers at u 0.28 and 0.78 stand at bearings 46.6, 53.7, 60.8 and 67.9 as in photo 03.
+# Was a pier every 4.6 m and glass to the floor.
 def paint_oly_suite():
     from PIL import ImageDraw
-    W_M, H_M, PPM = 18.4, 5.4, 40; W, H = int(W_M * PPM), int(H_M * PPM); rg = np.random.default_rng(31)
-    a = np.zeros((H, W, 3)); Y = lambda v: int(round((1 - v) * H))
+    W_M, H_M, PPM = 26.86, 6.3, 40; W, H = int(W_M * PPM), int(H_M * PPM); rg = np.random.default_rng(31)
+    a = np.zeros((H, W, 3)); Y = lambda v: int(round((1 - v) * H)); FOOT, HEAD, BEAM = 0.374, 0.690, 0.826
     def band(v0, v1, c): a[Y(v1):Y(v0)] = c
-    # (ORCH j17 f05: the piers stopped over a dark floor band, part-height slashes where the floor in front shows) the
-    # glass, its frames and the piers the whole storey, down to a 0.1 m skirting on the floor
-    band(0.0, 0.02, (34, 36, 40))  # the skirting
-    g0, g1 = Y(0.575), Y(0.02); t = np.linspace(1, 0, g1 - g0)[:, None, None]
+    band(0.0, FOOT, (150, 152, 152))  # the wall behind the last row
+    g0, g1 = Y(HEAD), Y(FOOT); t = np.linspace(1, 0, g1 - g0)[:, None, None]
     a[g0:g1] = np.array((36, 41, 47)) * (1 - t) + np.array((48, 54, 60)) * t  # the glass, a little lighter at its head
-    for x in np.arange(0, W_M, 1.15): xi = int(x * PPM); a[g0:g1, xi:xi + 2] = (62, 66, 70)  # its frames
-    for x in np.arange(0, W_M, 4.6): xi = int(x * PPM); a[g0:, xi:xi + int(0.45 * PPM)] = (150, 152, 152)  # the piers, floor to beam
-    band(0.575, 0.59, (40, 42, 46))  # the glass's head, in the beam's shadow
-    band(0.59, 0.84, (150, 152, 152))  # the beam (main's concrete)
-    band(0.84, 0.86, (52, 54, 58))  # its top edge under L3's lip
-    band(0.86, 1.0, (28, 30, 34))  # dark under L3's fascia
+    for c in (0.28, 0.78):
+        for i in range(1, 5): xi = int((c + 0.1 * i) % 1.0 * W); a[g0:g1, xi:xi + 2] = (58, 62, 66)  # its frames
+    for c in (0.28, 0.78): a[g0:g1, int((c * W_M - 0.48) * PPM):int((c * W_M + 0.48) * PPM)] = (150, 152, 152)  # the piers
+    band(HEAD - 0.012, HEAD, (40, 42, 46))  # the glass's head, in the beam's shadow
+    band(HEAD, BEAM, (150, 152, 152))  # the beam (main's concrete)
+    band(BEAM, BEAM + 0.015, (52, 54, 58))  # its top edge
+    band(BEAM + 0.015, 1.0, (28, 30, 34))  # dark under L3's fascia
     im = Image.fromarray(np.clip(a + rg.normal(0, 1.5, (H, W, 1)), 0, 255).astype(np.uint8)); d = ImageDraw.Draw(im)
-    p0, p1 = Y(0.665), Y(0.59)
-    for u0, w, c, ink in ((2.0, 1.7, (232, 232, 228), (30, 36, 52)), (10.4, 2.2, (30, 44, 80), (238, 238, 234))):
+    p0 = Y(HEAD + 0.10); p1 = Y(HEAD + 0.013)
+    for u0, w, c, ink in ((9.4, 3.7, (232, 232, 228), (30, 36, 52)), (22.6, 3.7, (30, 44, 80), (238, 238, 234))):
         x0, x1 = int(u0 * PPM), int((u0 + w) * PPM); d.rectangle((x0, p0, x1 - 1, p1 - 1), fill=c)
         cx, cy = (x0 + x1) / 2, (p0 + p1) / 2; rr = 0.3 * (p1 - p0); ri = 0.4 * rr
         d.ellipse((cx - rr, cy - rr, cx + rr, cy + rr), fill=ink); d.ellipse((cx - ri, cy - ri, cx + ri, cy + ri), fill=c)
@@ -1342,5 +1341,18 @@ def warne_paints():
 
 
 warne_paints()
+
+def daylight():
+    """(24 Dec) the glass beside the two screens as photos 03, 10 (2023) and the 2026 one from the boundary show it from the field: white with the
+    day behind it (scr_day, GroundModels.DAY_WINDOWS), a dark pane seen from the air (photo 25). And the city end's tower under it, storey by storey off
+    the 2026 photo: two open storeys with the day through them, a slab and a wall between; under them the trees outside"""
+    a, p = img(1.0, 1.0, 32); rows(a, p, 0, 1.0, (59, 64, 69)); save('scr_day', a, (1.0, 1.0))
+    im = np.asarray(Image.open(OUT + 'twr_front.png').convert('RGB')).copy(); p = 48; Y = lambda z: int((41.42 - z) * p); w = int(3.9 * p); conc, dark = (im[Y(z), w // 2 + 20].copy() for z in (18.5, 13.4))
+    wall = np.clip(conc * 1.12, 0, 255)
+    for z0, z1, c in ((15.7, 17.3, conc), (13.95, 15.7, dark), (13.5, 13.95, wall), (12.3, 13.5, dark), (11.65, 12.3, wall), (9.75, 11.65, dark), (8.6, 9.75, conc), (8.1, 8.6, dark), (6.9, 8.1, (74, 84, 80)), (6.3, 6.9, dark)): im[Y(z1):Y(z0), :w] = c
+    Image.fromarray(im).save(OUT + 'twr_front.png')
+
+
+daylight()
 json.dump(TILE, open(OUT + 'tiles.json', 'w'))
 print('tier fronts painted')

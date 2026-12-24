@@ -4,6 +4,8 @@ Run it after a change to model/ponsford_end.py or to the top deck there, then pu
 
     python tools/grounds/mcg/ponsford_chairs.py MODEL [--write]
 
+    python tools/grounds/mcg/ponsford_chairs.py --end [--write]     (the middle deck's end by the city end's stair tower)
+
 MODEL is mcg.glb (or a test build's .npz: T triangles x north up, N material, names). The rows are read from it: every chair
 stands where the next bay's do, 0.30 m in front of its row's back, the aisle and the entrance keep the next bay's clear widths,
 and each run is spaced evenly. MCG_ASSETS: another folder, for a trial. Format as in warne_chairs.py.
@@ -21,6 +23,7 @@ JOIN = 317.1                 # the members' join
 FROM_BACK = 0.30             # a chair's middle in front of its row's back
 PITCH, END = 0.492, 0.38     # between chairs; the last chair's middle from the join
 FILE = "seats_seat_mcg_green.bin"
+END_FILE, GAP = "seats_seat_mcg_po_l2.bin", 1.45      # the middle deck by the stair tower (--end); from the first chair past its last stair to that stair's other edge
 
 
 def polar(x, n): return np.degrees(np.arctan2(x, n)) % 360, np.hypot(x, n)
@@ -58,7 +61,28 @@ def runs(T, paint, m):
     return out, first
 
 
+def end_bay(write):
+    """the middle deck's end by the stair tower: two chairs beside its last stair in every row, front to back (the 2026 photo from the boundary); three rows had them"""
+    path = os.path.join(wc.ASSETS, END_FILE); m = np.fromfile(path, "<f4").reshape(-1, 3, 4); b, r = polar(m[:, 0, 3], -m[:, 2, 3]); y = m[:, 1, 3] - wc.SEAT
+    here = (b > 235.2) & (b < 243) & (r > 99) & (r < 111) & (y > 4) & (y < 9); old = here & (b < 237.6); rows = np.unique(y[here & ~old].round(2)); R = []
+    for j, z in enumerate(rows):
+        k = np.where(here & ~old & (np.abs(y - z) < 0.012))[0]; k = k[np.argsort(b[k])][:2]; p, q = (np.array((m[i, 0, 3], -m[i, 2, 3]), float) for i in k); t = (p - q) / np.linalg.norm(p - q)
+        side = 0.38 + 0.14 * j / (len(rows) - 1)      # the bay widens to the back: the pair stays in its middle
+        run = [p + t * (GAP + side + PITCH * i) for i in (1, 0)]; hd = math.degrees(math.atan2(t[1], -t[0])) % 360
+        R.append(("pon", j, [(float(c[0]), float(c[1]), float(y[k[0]]), hd, float(polar(*c)[0])) for c in run]))
+    new = np.concatenate([m[~old], wc.matrices([(n, *q) for n, _, run in R for q in run])])
+    if write: new.astype("<f4").tofile(path)
+    print("%s: %d chairs out, %d in, %d in all%s" % (END_FILE, old.sum(), len(new) - (~old).sum(), len(new), " written" if write else "")); made = wc.rails(R)
+    for k in range(8):
+        path = os.path.join(wc.ASSETS, "seat_rails_%d.bin" % k); a = np.fromfile(path, "<f4").reshape(-1, 27); p = a.reshape(-1, 3, 9); pb, pr = polar(p[..., 0], -p[..., 2]); py = p[..., 1]
+        gone = ((pb > 235.2) & (pb < 238.0) & (pr > 99) & (pr < 111) & (py > 4) & (py < 9.6)).all(1); n = made.get(k, np.zeros((0, 27), "<f4"))
+        if not gone.any() and not len(n): continue
+        if write: np.concatenate([a[~gone], n]).astype("<f4").tofile(path)
+        print("rail %d: %d triangles out, %d in" % (k, gone.sum(), len(n)))
+
+
 def main():
+    if "--end" in sys.argv: return end_bay("--write" in sys.argv)
     write = "--write" in sys.argv; path = os.path.join(wc.ASSETS, FILE); m = np.fromfile(path, "<f4").reshape(-1, 3, 4); R, first = runs(*model(sys.argv[1]), m)
     z = np.array(sorted(first)); line = np.polyfit(z, [first[q] for q in z], 1); left = lambda b, y: b > np.polyval(line, y)
     b, r = polar(m[:, 0, 3], -m[:, 2, 3]); y = m[:, 1, 3] - wc.SEAT
