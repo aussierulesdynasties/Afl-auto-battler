@@ -964,7 +964,7 @@
 				"id": "turf_fast_up_ratio",
 				"value": 0.43,
 				"unit": "of its speed down",
-				"text": "What a ball standing on its end and not turning leaves the grass at. Two real landings: the long kick came down at 13.4 m/s and rose for 0.56 s, so 5.4 m/s up (0.40); the shot at goal came down at 11.9 and left at 7.1. At 0.43 ours leaves at 5.8 and 6.4: a little over the one, a little under the other. No speed off real grass has been published. A bounce faster than the turf test's keeps less, down to this and on past it.",
+				"text": "What a ball standing on its end and not turning leaves the grass at. Two real landings: the long kick came down at 13.4 m/s and rose for 0.56 s, so 5.4 m/s up (0.40); the shot at goal came down at 11.9 and left at 7.1. At 0.43 ours leaves at 5.8 and 6.5: a little over the one, a little under the other. No speed off real grass has been published. A bounce faster than the turf test's keeps less, down to this and on past it.",
 				"src": [
 					"FILM-TAPON",
 					"FILM-NAITANUI"
@@ -983,7 +983,7 @@
 				"id": "turf_fast_grip",
 				"value": 0.46,
 				"unit": "of the push up",
-				"text": "How hard the ground held it back: it went on at 9.8 m/s, up at 7.1 and turning forward at 33 rad/s. The push along was at least 0.42 of the push up; 0.46 has our ball leave at 9.7, 6.7 and 24 to 33. The ground holds a ball harder the harder it lands, from turf_grip at the turf test's speed to this; nothing harder has been measured, so no more than this.",
+				"text": "How hard the ground held it back: it went on at 9.8 m/s, up at 7.1 and turning forward at 33 rad/s. The push along was at least 0.42 of the push up; 0.46 has our ball leave at 9.8, 6.5 and 26. The ground holds a ball harder the harder it lands, from turf_grip at the turf test's speed to this; nothing harder has been measured, so no more than this.",
 				"src": [
 					"FILM-NAITANUI"
 				]

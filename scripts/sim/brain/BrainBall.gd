@@ -45,7 +45,7 @@ extends RefCounted
 ##   digs in and kicks it up, higher than it fell if it was turning fast enough, and
 ##   the one that comes down behind leaves it skidding low. Dropped straight down with
 ##   no turning it comes back up at the share above and off to the side its upper end
-##   leans, as Cross's did (0.36-0.45 of its speed down from 20 to 45 degrees; his 0.33-0.44);
+##   leans, as Cross's did (0.30-0.42 of its speed down from 20 to 45 degrees; his 0.33-0.44);
 ## - the grip holds that point still if it can, up to turf_grip of the push up;
 ##   past that the ball skids. The harder it lands the further it digs in and the more it
 ##   holds: from the turf test's speed on by the same share each time the speed doubles, to
