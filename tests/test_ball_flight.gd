@@ -40,6 +40,8 @@ func run() -> void:
 	_t("_test_to_a_pack_by_his_leg_and_who_is_under_it")
 	_t("_test_under_pressure")
 	_t("_test_shots_at_goal")
+	for shot in [["behind", false], ["goal", false], ["goal", true]]:
+		_t("_test_a_shot_is_seen_to_come_down", shot)
 	_t("_test_never_a_dead_stop")
 	_t("_test_he_gets_to_a_loose_ball")
 	for which in ["pack", "missed", "bullet", "lead"]:
@@ -474,6 +476,46 @@ func _test_shots_at_goal() -> void:
 				_check(p.spot(over).distance_to(line) < 1.0, "%s: ...%.1f m off where it was aimed" % [name, p.spot(over).distance_to(line)])
 				if reach >= d + BallPath.shot_past(line - Vector2(d, 0), line):
 					_check(p.at(over).z > 3.0 and p.at(over).z < 10.0 and over < p.lands(), "%s: ...crossing it %.1f m up" % [name, p.at(over).z])
+
+
+## The play and the picture both stay on a shot until it has been seen to come down (counted from the line, the picture cut
+## away as the ball came down in the crowd, and from there a miss sat between the big posts; film of a missed shot, 25 Dec
+## 2026), and a goal still gets its replay, from a set shot or from play.
+func _test_a_shot_is_seen_to_come_down(which: String, from_play: bool) -> void:
+	var s = load(STAGE).new()
+	s.stage(which)
+	if from_play:
+		(s.director.events[2] as Dictionary)["set_shot"] = false
+	s.build((Engine.get_main_loop() as SceneTree).root)
+	s.oval.set_process(false)
+	var tv := Oval3DBroadcast.new(s.oval)
+	var name := "a %s%s" % [which, " from play" if from_play else ""]
+	var path: BallPath
+	var gone := INF
+	var play := INF
+	var picture := INF
+	var replay := false
+	for f in 3000:
+		s.step(DT)
+		tv.frame(DT, DT)
+		if s.phase() == "celebrate" and s.director.ball["mode"] == "loose":
+			if path == null:
+				path = s.director.ball["path"]
+			gone = path.lands() - float(s.director.ball["t"])
+		elif path != null:
+			gone -= DT * MatchDirector.TEMPO
+			if play == INF:
+				play = -gone
+		if path != null and picture == INF and (tv.on_replay() if from_play else tv.shot != "goals"):
+			picture = -gone
+		replay = replay or tv.on_replay()
+		if play < INF and gone < -3.0:
+			break
+	_check(path != null and play > MatchDirector.SHOT_SEEN - 0.05 and play < 1.5, "%s: the play stays on it %.2f s after it comes down" % [name, play])
+	_check(picture < 1.0 and picture > (0.0 if from_play else Oval3DBroadcast.SHOT_TAIL * MatchDirector.TEMPO - 0.06),
+			"%s: ...and the picture %.2f s" % [name, picture])
+	_check(replay == (which == "goal"), "%s: ...%s" % [name, "then its replay" if which == "goal" else "and no replay"])
+	s.oval.queue_free()
 
 
 func _test_never_a_dead_stop() -> void:

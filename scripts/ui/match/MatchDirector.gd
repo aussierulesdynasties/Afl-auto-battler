@@ -1924,6 +1924,9 @@ func _inside50_phases(k: int) -> Array:
 const RUSH_POSTS_IN := 1.0
 ## How far past his goal line the rusher pulls up (m).
 const RUSH_OVER := 3.0
+## How long the play stays on a shot once it has come down (s): what a behind always had, when the ball came down on the
+## line. The picture stays with it (Oval3DBroadcast.SHOT_TAIL).
+const SHOT_SEEN := 0.45
 ## A rusher pulls up before he lets the ball go: below this (m/s) he puts it down, and the
 ## umpire's call waits at most DOWN_WAIT_MAX (s) past its own length for him to slow to it.
 const DOWN_SPEED := 1.0
@@ -2982,7 +2985,7 @@ func _ball_going() -> bool:
 
 
 ## True while a loose ball has not come down yet.
-func _coming_down() -> bool:
+func coming_down() -> bool:
 	return str(ball["mode"]) == "loose" and float(ball["t"]) < (ball["path"] as BallPath).lands()
 
 
@@ -4215,8 +4218,10 @@ func _done(p: Dictionary) -> bool:
 					p.erase("_down_wait")
 				else:
 					return false
-			# Never away to the kick-in with the shot still in the air (24 Dec 2026).
-			return _pt >= float(p.get("dur", 0.0)) and not _coming_down()
+			# Never away to the kick-in with the shot still in the air, nor as it comes down (24 Dec 2026).
+			if coming_down():
+				p["_down_at"] = _pt
+			return _pt >= maxf(float(p.get("dur", 0.0)), float(p.get("_down_at", -SHOT_SEEN)) + SHOT_SEEN)
 		"wait":
 			if p.has("scoop"):
 				_scrap_in(p, int(p["scoop"]))
