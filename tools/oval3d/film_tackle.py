@@ -3,6 +3,7 @@
 
   python tools/oval3d/film_tackle.py FILM.json NAME assets/oval3d/tackle_clips.glb assets/oval3d/tackle_pairs.json
       assets/oval3d/tackle_ball.json --contact KEY --knock KEY [--touch KEY] [--up-in S] [--tackler GETUP.json:WHO:START[:lie=S][:mirror]] [--tacklee ...]
+      [--whole] [--last KEY] [--when TACKLE]
 
 FILM.json is the skill's game_clip.py on the finished keys (each man's bone turns on the game's own skeleton, his
 hips, the ball). --contact is the key their bodies meet at: the game's tackle lands there. --touch is
@@ -12,7 +13,9 @@ A film that stops with a man on the ground needs his get-up from another film, r
 from START seconds in it, where he is nearest the way the first film leaves him. It is turned and moved onto him, and
 what the two are apart, in place and in speed, is given back over EASE, and an arm or a leg that would go under the grass
 on the way is lifted out of it. "lie=S" has him lie S seconds first, the join easing over the lying. With none, the pair ends where the film does and has no "up_s": it is for looking at, not for a
-match.
+match. --whole: FILM.json already has both men up and running off, as he approved it, so nothing is added; they are up from
+the key neither has his hips under UP_HIPS again, and the ball's own way to the end is kept too ("after" below).
+--last KEY leaves out what comes after it. --when names the one tackle the pair may play for ("run_down_spill" if left out).
 Writes NAME_tackler and NAME_tacklee into the .glb (its other clips are kept), NAME's entry into the first .json and the
 filmed ball into the second (see BALL below). The two clips share an origin, a clock and
 a length, the tackler starting at 0,0 and the run going along +z. The Root bone stays still: the
@@ -29,10 +32,12 @@ import numpy as np
 FPS = 30.0
 EASE = 0.4          # s: from the film's last pose into the get-up
 STANDS = 0.9        # of his full hip height: he is on his feet
+UP_HIPS = 0.8       # m: running off, his hips stay over this (the lowest of a jog's stride is 0.81)
 TAIL = 0.6          # s: at most this much of the films after both are up
 # NAME's entry in the ball file. Held: "hz", "hand" and, key by key up to the knock, "off" (m) and "axis" (the way its
 # long axis points), both against that hand. Knocked out: "out_s" (clip s), "out_at" (m), "out_vel" (m/s) and, key by key
 # until it has bounced and rolls, "out_h" (m) and "out_axis", on the clips' own ground (y up, the run along +z).
+# With --whole also "after": its place there in every key from the knock to the clip's end, [x, y, z] (m).
 BALL = ("hz", "hand", "off", "axis", "out_s", "out_at", "out_vel", "out_h", "out_axis")
 ROLLS = 0.2         # m: with its middle under this it rolls
 BALL_R = 0.09       # m: as Oval3D draws it on the turf
@@ -300,24 +305,39 @@ def main():
     ap.add_argument("--tackler", default="")
     ap.add_argument("--tacklee", default="")
     ap.add_argument("--people", default="T,C", help="the tackler's and the tackled man's letters in FILM.json")
+    ap.add_argument("--whole", action="store_true", help="FILM.json has both get-ups in it")
+    ap.add_argument("--last", type=int, help="the last key of FILM.json to use")
+    ap.add_argument("--when", default="run_down_spill")
     a = ap.parse_args()
+    if a.whole and (a.tackler or a.tacklee):
+        ap.error("--whole: the get-ups are in the film, so no --tackler or --tacklee")
     here = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
     sk = Skeleton(os.path.join(here, BODY))
     js = json.load(open(a.film))
     pel = sk.at("pelvis")
     men = {role: film(sk, js, who) for role, who in zip(("tackler", "tacklee"), a.people.split(","))}
+    if a.last is not None:
+        assert a.last < js["frames"], "the film has %d keys" % js["frames"]
+        js["frames"] = a.last + 1
+        men = {r: (P[:a.last + 1], Q[:a.last + 1]) for r, (P, Q) in men.items()}
     # The run along +z from the tackler's first step.
     run = men["tacklee"][0][int(a.knock), pel] - men["tacklee"][0][0, pel]
     R = about_up(-np.arctan2(run[0], run[2]))
     o = men["tackler"][0][0, pel] * [1, 0, 1]
     men = {r: (rot(R, P - o), mul(R, Q)) for r, (P, Q) in men.items()}
-    ball = rot(R, np.array(js["ball"]["p"]) - o)
-    axis = rot(R, np.array(js["ball"]["a"]))
+    ball = rot(R, np.array(js["ball"]["p"])[:js["frames"]] - o)
+    axis = rot(R, np.array(js["ball"]["a"])[:js["frames"]])
     fit = [sk.at(b) for b in FIT]
     up = {}
     film_end = js["frames"] - 1
     for role in men:
         P, Q = men[role]
+        if a.whole:
+            low = np.nonzero(P[:, pel, 1] < UP_HIPS)[0]
+            up[role] = int(low[-1]) + 1 if len(low) else 0
+            assert up[role] < js["frames"], "%s is not up when the film ends" % role
+            print("%s: up at %.2f s" % (role, up[role] / FPS))
+            continue
         if not getattr(a, role):
             print("%s: NO GET-UP, he ends where the film leaves him, hips %.2f m up" % (role, P[-1, pel, 1]))
             continue
@@ -359,7 +379,7 @@ def main():
         up[role] = film_end + (low[-1] + 1 if len(low) else 0)
         print("%s: get-up %s from %s s after %.2f s lying, %.3f m from the film's last pose, lifted %.3f m out of the grass on the way, up at %.2f s, hips %.2f m"
               % (role, spec[0], spec[2], lie / FPS, miss, sunk, up[role] / FPS, stand))
-    n = max(up.values()) + int(TAIL * FPS) + 1 if up else js["frames"]
+    n = max(up.values()) + int(TAIL * FPS) + 1 if up and not a.whole else js["frames"]
     # Both up, it ends with the shorter film: he would stop dead in his stride, and the other walk into him.
     n = max(min([n] + [len(P) for P, _ in men.values()]), max(up.values()) + 1) if up else n
     for r, (P, Q) in men.items():
@@ -437,7 +457,7 @@ def main():
              "length_s": round((n - 1) / FPS, 3), "root_moves": {"tackler": False, "tacklee": False},
              "tackler": spot("tackler", 0), "tacklee": spot("tacklee", 0), "end": {r: spot(r, n - 1) for r in ("tackler", "tacklee")},
              "down_s": round(float(max(np.argmax(men[r][0][:, pel, 1] < 0.3) for r in men)) / FPS, 3),
-             "approach": "behind", "when": "run_down_spill",
+             "approach": "behind", "when": a.when,
              "run": round(float(hips_c[2] - men["tacklee"][0][0, pel, 2]), 3)}
     if len(up) == 2:
         entry["up_s"] = round(max(up.values()) / FPS, 3)
@@ -466,6 +486,8 @@ def main():
     print("then bounces and turns until %.2f s: heights" % ((kn + len(high) - 1) / FPS), np.round(high, 2).tolist())
     balls[a.name] = dict(zip(BALL, (FPS, h, np.round(held[h][1], 3).tolist(), np.round(ax, 3).tolist(), round(kn / FPS, 3),
                                     np.round(ball[kn], 3).tolist(), np.round(vel, 2).tolist(), np.round(high, 3).tolist(), np.round(way, 3).tolist())))
+    if a.whole:
+        balls[a.name]["after"] = np.round(ball[kn:], 3).tolist()
     pairs = json.load(open(a.pairs))
     pairs[a.name] = entry
     out["buffers"] = [{"byteLength": len(blob)}]

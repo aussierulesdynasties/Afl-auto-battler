@@ -63,6 +63,7 @@ func _run() -> void:
 						by = "tap"
 						hit = st - 1
 						hitter = int(h["i"])
+						print("RUCK %d %s %s counts %.0f" % [int(args[3]) + k, args[0] if hitter < 18 else args[1], names[hitter], float(w._ruck_of(hitter, w.men[hitter]["player"]["attr"]))])
 						meant = int(w._tap_to[0 if int(h["i"]) == w.HOME_RUCK else 1])
 						var aim: Vector2 = w.last_tap["aim"]
 						var him = w.men[meant]["move"] if meant >= 0 else null

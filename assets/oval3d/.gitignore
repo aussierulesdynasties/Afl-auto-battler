@@ -37,6 +37,7 @@
 /injury_clips.glb
 /crowd_set.res
 /sprint_clips.glb
+/carry_clips.glb
 /mobility_clips.glb
 /moves_clips.glb
 /moves_clips.moves.json
@@ -51,6 +52,7 @@
 /lead_mark_clips.moves.json
 /fend_off_01.glb
 /speccy_back.glb
+/speccy_over.glb
 /handball_clips.glb
 /tackle_clips.glb
 /mark_punt_clips.glb

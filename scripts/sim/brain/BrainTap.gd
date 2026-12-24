@@ -29,10 +29,11 @@ extends RefCounted
 ## 2. then PASSES times in the whole ground: he turns his palm by the angle the
 ##    ball would land off the line to the aim and scales his push by the square
 ##    root of how far short or long it would land (never past his fastest).
-## Then his arm speed varies from hit to hit (tap_arm_cv, PARR09): one draw
-## from the world's dice, his push times (1 + a normal draw with that spread),
-## never below nothing nor past his fastest. That is the only way he misses. His
-## Ruck rating plays no part: it won him the hit, through reach.
+## Then the hit itself goes a little wrong, by three draws from the world's dice. His palm faces off its line,
+## round to the side and up or down, each by a normal draw whose spread is less for a better ruck (strays():
+## tap_off_deg for the average No. 1 ruck, tap_off_per_rating_deg less for each Ruck point above him, his rating as
+## it counts at the hitout; DIR-2026-12-24-TAPSKILL). And his arm speed varies from hit to hit (tap_arm_cv, PARR09):
+## his push times (1 + a normal draw with that spread), never below nothing nor past his fastest.
 ##
 ## Left out, each a gap with no line yet: air drag (the tap lands as if in
 ## still air); the ball's turning as it meets the palm (the umpire's throw does
@@ -41,7 +42,7 @@ extends RefCounted
 ## though a palm tilted well up meets the upright ball nearer its end).
 ##
 ## Settings of the arithmetic, not football: PLAN_TOP_DEG, PLAN_STEP_DEG,
-## HALVINGS, PASSES, NEAR_M.
+## HALVINGS, PASSES, NEAR_M, LEVEL_LEAST.
 
 const PLAN_TOP_DEG := 85.0
 const PLAN_STEP_DEG := 0.5
@@ -50,6 +51,9 @@ const PASSES := 12
 ## A planned landing closer than this to the ball counts as this far when he
 ## scales his push (no dividing by nothing).
 const NEAR_M := 0.1
+const UP := Vector3(0.0, 0.0, 1.0)
+## A palm facing straight up or down has no level line to tip about: less than this across counts as none.
+const LEVEL_LEAST := 1e-6
 
 ## Why no tap can be made (missing sourced numbers), [] when it can.
 var problems: Array = []
@@ -59,6 +63,9 @@ var _rebound := NAN
 var _friction := NAN
 var _arm_max := NAN
 var _arm_cv := NAN
+var _off := NAN
+var _off_per := NAN
+var _ruck_mean := NAN
 var _firmest := NAN
 var _m := NAN
 var _r := NAN
@@ -74,12 +81,16 @@ func _init(data: BrainData) -> void:
 	_friction = data.need("palm_friction")
 	_arm_max = data.need("tap_arm_max_mps")
 	_arm_cv = data.need("tap_arm_cv")
+	_off = data.need("tap_off_deg")
+	_off_per = data.need("tap_off_per_rating_deg")
+	_ruck_mean = data.need("ruck_rating_mean")
 	_firmest = data.need("handball_most_mps")
 	_m = data.need("ball_mass_kg")
 	_r = data.need("ball_short_semi_m")
 	_i = data.need("ball_inertia_kgm2")
-	for id in ["gravity_mps2", "palm_rebound", "palm_friction", "tap_arm_max_mps", "tap_arm_cv", "handball_most_mps",
-			"ball_mass_kg", "ball_short_semi_m", "ball_inertia_kgm2"]:
+	for id in ["gravity_mps2", "palm_rebound", "palm_friction", "tap_arm_max_mps", "tap_arm_cv", "tap_off_deg",
+			"tap_off_per_rating_deg", "ruck_rating_mean", "handball_most_mps", "ball_mass_kg", "ball_short_semi_m",
+			"ball_inertia_kgm2"]:
 		if data.missing.has(id):
 			problems.append("tap: no sourced %s" % id)
 
@@ -180,25 +191,31 @@ func plan(from: Vector3, v_in: Vector3, body: Vector3, aim: Vector2, by := INF) 
 	return {"n": n3, "arm": s}
 
 
-## The tap (see the class notes): his plan, then the one draw of his arm speed
-## from `dice`, then the hit. {n, planned, arm, palm, vel, spin}; {} when the
-## aim is where the ball already is (no draw is made).
-func tap(from: Vector3, v_in: Vector3, body: Vector3, aim: Vector2, dice: RandomNumberGenerator, by := INF) -> Dictionary:
+## How far off its line the palm of a ruck rated `ruck` at the hitout faces, as one spread in radians; never below nothing.
+func strays(ruck: float) -> float:
+	if OS.get_environment("TAPOFF") != "":   # TRIAL
+		return deg_to_rad(float(OS.get_environment("TAPOFF")))
+	return deg_to_rad(maxf(_off - _off_per * (ruck - _ruck_mean), 0.0))
+
+
+## The tap (see the class notes) of a ruck whose palm goes off its line by `wild` (strays()): his plan, then the draws
+## from `dice`, then the hit. {aimed, n, planned, arm, palm, vel, spin}: the face he meant and the one he got, the
+## push he meant and the one he got; {} when the aim is where the ball already is (no draw is made).
+func tap(from: Vector3, v_in: Vector3, body: Vector3, aim: Vector2, wild: float, dice: RandomNumberGenerator, by := INF) -> Dictionary:
 	var p := plan(from, v_in, body, aim, by)
 	if p.is_empty():
 		return {}
-	var n: Vector3 = p["n"]
+	var aimed: Vector3 = p["n"]
+	var n := aimed.rotated(UP, dice.randfn(0.0, wild))
+	var tips := dice.randfn(0.0, wild)
+	var level := n.cross(UP)
+	if level.length() > LEVEL_LEAST:
+		n = n.rotated(level.normalized(), tips)
 	var planned := float(p["arm"])
-	if OS.get_environment("TAPDEG") != "":   # TRIAL
-		var wild := deg_to_rad(float(OS.get_environment("TAPDEG")))
-		n = n.rotated(Vector3(0.0, 0.0, 1.0), dice.randfn(0.0, wild))
-		var level := n.cross(Vector3(0.0, 0.0, 1.0))
-		if level.length() > 1e-6:
-			n = n.rotated(level.normalized(), dice.randfn(0.0, wild))
 	var arm := clampf(planned * (1.0 + dice.randfn(0.0, _arm_cv)), 0.0, _arm_max)
 	var palm := n * arm + body
 	var out := hit(v_in, n, palm)
-	return {"n": n, "planned": planned, "arm": arm, "palm": palm, "vel": out["vel"], "spin": out["spin"]}
+	return {"aimed": aimed, "n": n, "planned": planned, "arm": arm, "palm": palm, "vel": out["vel"], "spin": out["spin"]}
 
 
 ## How far along the line to the aim (unit `e1`, from `flat`) the ball lands

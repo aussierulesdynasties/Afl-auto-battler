@@ -535,10 +535,30 @@
 	"tap_arm_cv": {
 		"value": 0.06,
 		"unit": "share of his arm speed (one spread)",
-		"text": "A ruck's arm speed varies from hit to hit by 6% (one spread), as an elite AFL player's handball does (9.8 +/- 0.6 m/s over his accurate handballs). Each ruck aims his tap allowing for all of his own leap and run-in; it misses only by this.",
+		"text": "A ruck's arm speed varies from hit to hit by 6% (one spread), as an elite AFL player's handball does (9.8 +/- 0.6 m/s over his accurate handballs). Each ruck aims his tap allowing for all of his own leap and run-in; it misses by this and by where his palm faces (tap_off_deg).",
 		"src": [
 			"PARR09",
 			"DIR-2026-12-12-AIM"
+		]
+	},
+	"tap_off_deg": {
+		"value": 24,
+		"unit": "degrees (one spread, to the side and up or down)",
+		"text": "How far off its line an average No. 1 ruck's palm faces as he hits it. FILL",
+		"src": [
+			"DIR-2026-12-24-TAPSKILL",
+			"DIR-2026-12-09-TAP",
+			"RUCK-RATES"
+		]
+	},
+	"tap_off_per_rating_deg": {
+		"value": 0.5,
+		"unit": "degrees less for each Ruck point",
+		"text": "FILL",
+		"src": [
+			"DIR-2026-12-24-TAPSKILL",
+			"DIR-2026-12-09-TAP",
+			"RUCK-RATES"
 		]
 	},
 	"radius_m": {
