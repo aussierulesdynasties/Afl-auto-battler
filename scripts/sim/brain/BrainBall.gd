@@ -34,29 +34,49 @@ extends RefCounted
 ##   becomes the share that brings a ball dropped from turf_test_drop_m back
 ##   up the low end of turf_test_back_m, his highest the high end, and those
 ##   between on the straight line;
-## - sideways: toward the way its upper end leans, at Cross's kick for that
-##   tilt (bounce_kick_ratio_tNN) times its speed down, set the same way (times
-##   the turf's up share over Cross's);
-## - along: the turf grips the ball where it touches, the height of its middle
-##   above the grass below it (h, from its half-length and half-width at that
-##   tilt), until it rolls off the grass: its speed there and its turning
-##   (ball_mass_kg, ball_inertia_kgm2) share the grip, so a ball landing with
-##   no turning keeps m h^2 / (I + m h^2) of its speed along the ground; then it
-##   turns as it rolls;
-## - on along the grass: off its first bounce it is running along the ground, and
+## - the faster it lands the less of it comes back: above the speed a ball dropped from
+##   turf_test_drop_m lands at, that share falls away, by the same share each time the
+##   speed doubles, to turf_fast_up_ratio at turf_fast_down_mps (a high kick on film,
+##   landing on its end; _keeps). Slower than the test, the test's share stands;
+## - at one point: a stiff oval ball touches the grass under its low end, ahead of
+##   its middle, behind it or to a side. The push up there and the grip along the
+##   grass both turn it (ball_mass_kg, ball_inertia_kgm2), and its own turning
+##   brings that end down harder or takes it away. So the end that comes down ahead
+##   digs in and kicks it up, higher than it fell if it was turning fast enough, and
+##   the one that comes down behind leaves it skidding low. Dropped straight down with
+##   no turning it comes back up at the share above and off to the side its upper end
+##   leans, as Cross's did (0.30-0.42 of its speed down from 20 to 45 degrees; his 0.33-0.44);
+## - the grip holds that point still if it can, up to turf_grip of the push up;
+##   past that the ball skids. The harder it lands the further it digs in and the more it
+##   holds: from the turf test's speed on by the same share each time the speed doubles, to
+##   turf_fast_grip at turf_fast_grip_down_mps (a shot at goal on film), and no more past it;
+## - over onto its next end: one still turning end over end but not sent up goes
+##   along the grass until its next end comes down hardest, and kicks up off that;
+## - on along the grass: from where it lands it is running along the ground, and
 ##   hopping along it slows as it does rolling, 6.3 m/s each second (BALL2010's
 ##   figure is a whole grubber kick's, from the boot to where it stops; the director
 ##   was shown a tap landing at 6 m/s going on 2.8 m, DIR-2026-12-09-ROLL). Nothing
-##   holds it in the air, so it loses it as it touches down: what it would have
-##   lost rolling for as long as that hop took (_hop_takes).
-## A bounce that would rise less than ROLL_BELOW_M rolls along the grass
-## instead (its turning is kept, its tilt no longer followed).
+##   holds it back in the air, so each touch takes it, the grip counted in, by how hard the
+##   grass pushes it up there: 6.3 m/s for every 9.8 of push, as when it rolls (_push_takes).
+##   So a ball that nothing kicks is going as fast at the top of each hop as one rolling since
+##   it landed. Its first touch takes it for sending it up only, not for stopping its fall;
+## - but every touch still kicks it off as fast as one dropped straight down goes, so a
+##   high hop never leaves it hopping on the spot;
+## - the touch it does not come up off takes only what its grip can, and it runs out
+##   along the grass from there: it never lands moving and is still at once;
+## A bounce that would rise less than ROLL_BELOW_M goes along the grass instead.
+## - the grass turns it over: the drag that slows it (6.3 m/s each second) pulls at the grass, the ball's round half-width
+##   under its middle, so it turns it over its front as well, by that pull on ball_mass_kg and ball_inertia_kgm2: from not
+##   turning at all, 0.17 s until it goes over its end and tumbles on (from there as above). Too slow for that, or lying
+##   across the way it goes, it only rolls: rolls() (its tilt is no longer followed). What a hop costs it turns it over the
+##   same way (_held_back). Either only up to turf_turns for each m/s it goes at, as the ball on film tumbled off the grass.
 ## The air slows a kicked ball and nothing else (body.json kick_flies, kick_drag): it pulls
 ## back along its line, harder with the square of its pace. Taken in small steps of the
 ## Runge-Kutta sum, so there too the step size does not change where it ends up.
 ## Left out, each a gap with no line yet: the air on a handball, a tap or a throw; turning about the long axis;
-## the ball's turning changing how high it bounces; a ball on real grass (Cross
-## dropped onto carpet); a held ball fumbled.
+## a ball on real grass (Cross dropped onto carpet); a held ball fumbled. A running
+## bounce comes back at Cross's own shares whatever its pace: he puts on it what brings
+## it back to him.
 ##
 ## Who can take it (can_take): an umpire's throw nobody may touch but the two
 ## rucks (BrainRuckContest), a dead or held ball nobody. A ball in the air that
@@ -75,6 +95,8 @@ const ROLL_BELOW_M := 0.01
 ## Times the search for a handball's flight halves what is left to search: a setting of
 ## the arithmetic, not football (forty take it far below a millimetre).
 const HALVINGS := 40
+## How finely the half turn onto its next end is looked over: a setting of the arithmetic too.
+const TURN_CUTS := 24
 ## The line ids of Cross's table, each followed by its tilt in whole degrees.
 const UP_PREFIX := "bounce_up_ratio_t"
 const KICK_PREFIX := "bounce_kick_ratio_t"
@@ -108,6 +130,13 @@ var holder := -1
 var has_bounced := false
 ## True while the man holding it has it out of his hands in a running bounce (see the class notes).
 var bouncing := false
+## The time left until its next end comes down as it goes over along the grass (s), 0 when it is not (see the class notes).
+var _over := 0.0
+## How fast it was going along the grass when it began to (m/s).
+var _over_pace := 0.0
+## The time left until the grass has it turning fast enough to go over its end (s), INF when it only rolls or is off the
+## grass (see the class notes).
+var _tips := INF
 ## How many times it has met the grass, ever.
 var landings := 0
 ## Why the ball cannot move (missing sourced numbers), [] when it can.
@@ -125,6 +154,14 @@ var _m := NAN
 var _i := NAN
 var _a := NAN
 var _b := NAN
+var _grip := NAN
+## The most the turf can hold back, and the power of the speed down it grows by (class notes).
+var _fast_grip := NAN
+var _holds_more := NAN
+var _turns := NAN
+## The turf test's landing speed (m/s), and how fast the share falls away above it (see the class notes).
+var _test_down := NAN
+var _falls_off := NAN
 ## Cross's table, by tilt: degrees, up share, kick share.
 var _tilts: Array = []
 var _ups: Array = []
@@ -140,7 +177,8 @@ func _init(data: BrainData) -> void:
 	if not data.ok():
 		problems.append("ball: the brain's data did not read clean: %s" % str(data.errors))
 	var ids := ["gravity_mps2", "roll_decel_mps2", "gather_reach", "gather_speed_limit", "turf_test_drop_m",
-			"turf_test_back_m", "ball_mass_kg", "ball_inertia_kgm2", "ball_long_semi_m", "ball_short_semi_m"]
+			"turf_test_back_m", "ball_mass_kg", "ball_inertia_kgm2", "ball_long_semi_m", "ball_short_semi_m", "turf_grip",
+			"turf_fast_down_mps", "turf_fast_up_ratio", "turf_fast_grip_down_mps", "turf_fast_grip", "turf_turns"]
 	_g = data.need("gravity_mps2")
 	_roll_decel = data.need("roll_decel_mps2")
 	_reach = data.need("gather_reach")
@@ -151,6 +189,12 @@ func _init(data: BrainData) -> void:
 	_i = data.need("ball_inertia_kgm2")
 	_a = data.need("ball_long_semi_m")
 	_b = data.need("ball_short_semi_m")
+	_grip = data.need("turf_grip")
+	_fast_grip = data.need("turf_fast_grip")
+	_turns = data.need("turf_turns")
+	var fast := data.need("turf_fast_down_mps")
+	var fast_up := data.need("turf_fast_up_ratio")
+	var fast_held := data.need("turf_fast_grip_down_mps")
 	for id in data.ids_starting(UP_PREFIX):
 		var tilt := str(id).substr(UP_PREFIX.length())
 		ids.append(id)
@@ -179,6 +223,16 @@ func _init(data: BrainData) -> void:
 		return
 	_turf_lo = sqrt(float(back[0]) / drop)
 	_turf_hi = sqrt(float(back[1]) / drop)
+	_test_down = sqrt(2.0 * _g * drop)
+	var on_end := turf_up(float(_ups[-1]))
+	if not (fast > _test_down and fast_up > 0.0 and fast_up < on_end):
+		problems.append("ball: the fast landing on film gives no way for the turf's share to fall away above the test's")
+		return
+	_falls_off = log(on_end / fast_up) / log(fast / _test_down)
+	if not (fast_held > _test_down and _fast_grip >= _grip and _grip > 0.0):
+		problems.append("ball: the fast landing on film gives no way for the turf's grip to grow above the test's")
+		return
+	_holds_more = log(_fast_grip / _grip) / log(fast_held / _test_down)
 
 
 ## Dead at `at`: play has stopped.
@@ -191,6 +245,8 @@ func set_dead(at: Vector3) -> void:
 	holder = -1
 	has_bounced = false
 	bouncing = false
+	_over = 0.0
+	_tips = INF
 
 
 ## Its long axis along `long_axis` (an umpire holds it point up to throw it).
@@ -211,6 +267,8 @@ func launch(from: Vector3, velocity: Vector3, thrown_up := false, turning := Vec
 	holder = -1
 	has_bounced = false
 	bouncing = false
+	_over = 0.0
+	_tips = INF
 
 
 ## Kicked from `from` at `velocity`: as launch, with the air holding it back by `held_back`
@@ -230,6 +288,8 @@ func roll(from: Vector2, velocity: Vector2) -> void:
 	holder = -1
 	has_bounced = false
 	bouncing = false
+	_over = 0.0
+	_tips = INF
 
 
 ## Held by man `id` at `at`.
@@ -242,6 +302,8 @@ func hold(id: int, at: Vector3) -> void:
 	spin = Vector3.ZERO
 	has_bounced = false
 	bouncing = false
+	_over = 0.0
+	_tips = INF
 
 
 ## The holder carries it to `at` (HELD mode only, and in his hands).
@@ -308,8 +370,8 @@ func step(dt: float) -> void:
 	if dt <= 0.0 or not problems.is_empty():
 		return
 	var left := dt
-	while left > 0.0 and (mode == Mode.UP or mode == Mode.FLIGHT or bouncing) and problems.is_empty():
-		left = _fly(left)
+	while left > 0.0 and (mode == Mode.UP or mode == Mode.FLIGHT or bouncing or _tips < INF) and problems.is_empty():
+		left = _fly(left) if _tips == INF else _tip(left)
 	if left > 0.0 and mode == Mode.LOOSE:
 		_roll(left)
 
@@ -391,6 +453,8 @@ func can_gather(hand: Vector3, hand_vel: Vector3) -> bool:
 ## Fly up to `dt` s; the time left over when it meets the grass (and bounces
 ## or starts to roll), else 0.
 func _fly(dt: float) -> float:
+	if _over > 0.0:
+		return _go_over(dt)
 	if air > 0.0:
 		return _fly_kick(dt)
 	var to_ground := landing(pos, vel)
@@ -433,42 +497,250 @@ func _turn(dt: float) -> void:
 		axis = axis.rotated(spin / w, w * dt).normalized()
 
 
-## Off the grass (see the class notes): up again, or rolling when it would rise
+## Off the grass (see the class notes): up again, over onto its next end, or rolling when it would rise
 ## less than ROLL_BELOW_M.
 func _bounce() -> void:
 	var down := absf(vel.z)
-	var tilt := rad_to_deg(asin(clampf(absf(axis.z), 0.0, 1.0)))
-	var cross := cross_at(tilt)
-	var up_share := turf_up(float(cross[0]))
-	var kick := float(cross[1]) * up_share / float(cross[0])
-	var up := up_share * down
-	var h := middle_height(tilt)
-	var flat := Vector2(vel.x, vel.y)
-	var slip := flat + Vector2(-h * spin.y, h * spin.x)
-	flat -= slip / (1.0 + _m * h * h / _i)
-	if has_bounced:
-		flat = flat.move_toward(Vector2.ZERO, _hop_takes(down))
-	var upper := axis if axis.z >= 0.0 else -axis
-	var lean := Vector2(upper.x, upper.y)
-	if lean.length_squared() > 0.0:
-		flat += lean.normalized() * kick * down
-	spin = Vector3(-flat.y / h, flat.x / h, 0.0)
+	var pace := Vector2(vel.x, vel.y).length()
+	var hopped := has_bounced
+	var his := bouncing and not hopped
+	if his:
+		_comes_back(down)
+	else:
+		_meets_grass()
 	pos.z = 0.0
-	if up * up / (2.0 * _g) < ROLL_BELOW_M:
-		vel = Vector3(flat.x, flat.y, 0.0)
-		mode = Mode.LOOSE
-		has_bounced = false
+	if _is_up():
+		if not his:
+			# Its first touch is charged for the push up alone: it had not run along the grass before it.
+			_slows_to(maxf(pace - _push_takes(vel.z + (down if hopped else 0.0)), _kicks_off(down)))
 		return
-	vel = Vector3(flat.x, flat.y, up)
+	_over = _next_end()
+	_over_pace = Vector2(vel.x, vel.y).length()
+	if _over == 0.0:
+		_lies()
+		return
+	vel.z = 0.0
 	if not bouncing:
 		mode = Mode.FLIGHT
 	has_bounced = true
 
 
-## What a hop that ends going down at `down` takes off its speed along the ground (see the class notes): it left
-## the grass going up as fast.
-func _hop_takes(down: float) -> float:
-	return _roll_decel * 2.0 * down / _g
+## The part of the turf test's share a ball landing at `down` still comes back at: all of it up to the test's own
+## landing speed (see the class notes).
+func _keeps(down: float) -> float:
+	return 1.0 if down <= _test_down else pow(_test_down / down, _falls_off)
+
+
+## How fast one coming straight down at `down` kicks off to the side, as Cross's did at this tilt.
+func _kicks_off(down: float) -> float:
+	var cross := cross_at(_tilt())
+	return float(cross[1]) * turf_up(float(cross[0])) / float(cross[0]) * _keeps(down) * down
+
+
+## No faster along the grass than `most`: the turf's grip counts toward what it loses each second.
+func _slows_to(most: float) -> void:
+	var pace := Vector2(vel.x, vel.y).length()
+	if pace <= most or pace <= 0.0:
+		return
+	var left := maxf(most, 0.0) / pace
+	vel = Vector3(vel.x * left, vel.y * left, vel.z)
+	_held_back(pace)
+
+
+## Its turning once the grass has slowed it from `pace` m/s: over its front by the same pull, up to turf_turns. One already
+## turning faster than that is held back with it (or it would go on turning on the spot).
+func _held_back(pace: float) -> void:
+	var now := Vector2(vel.x, vel.y).length()
+	if pace <= 0.0 or now >= pace:
+		return
+	if now <= 0.0:
+		spin = Vector3.ZERO
+		return
+	var front := Vector3(-vel.y, vel.x, 0.0) / now
+	var on := spin.dot(front)
+	var aside := spin - front * on
+	var most := _turns * now
+	if on < most:
+		on = minf(on + (pace - now) * middle_height(_tilt()) * _m / _i, most)
+	else:
+		on = maxf(on * now / pace, most)
+	spin = aside * now / pace + front * on
+
+
+## True when it leaves the grass; false when it would rise less than ROLL_BELOW_M.
+func _is_up() -> bool:
+	if vel.z <= 0.0 or vel.z * vel.z / (2.0 * _g) < ROLL_BELOW_M:
+		return false
+	if not bouncing:
+		mode = Mode.FLIGHT
+	has_bounced = true
+	return true
+
+
+## Along the grass from here.
+func _lies() -> void:
+	vel.z = 0.0
+	mode = Mode.LOOSE
+	has_bounced = false
+	_over = 0.0
+	turned_over()
+
+
+## Going along the grass, it is turned over by it from here on (see the class notes).
+func turned_over() -> void:
+	_tips = INF
+	var pace := Vector2(vel.x, vel.y).length()
+	if pace <= 0.0 or bouncing:
+		return
+	var front := Vector3(-vel.y, vel.x, 0.0) / pace
+	var on := spin.dot(front)
+	spin = front * on
+	var enough := _over_its_end()
+	var wait := maxf(enough - on, 0.0) / _grass_turns()
+	if _turns * (pace - _roll_decel * wait) > enough:
+		_tips = wait
+
+
+## How fast it has to turn (rad/s) to leave the grass going over its end.
+func _over_its_end() -> float:
+	return sqrt(_g * _a / (_a * _a - _b * _b))
+
+
+## How much faster the grass has it turning over its front each second (rad/s each second).
+func _grass_turns() -> float:
+	return _roll_decel * _b * _m / _i
+
+
+## True once it only rolls along the grass, or lies still.
+func rolls() -> bool:
+	return mode == Mode.LOOSE and _tips == INF
+
+
+## Up to `dt` s along the grass as it turns the ball over its front; the time left over once that is fast enough to go over
+## its end, else 0.
+func _tip(dt: float) -> float:
+	var t := minf(dt, _tips)
+	var front := Vector3(-vel.y, vel.x, 0.0).normalized()
+	var on := spin.dot(front)
+	_roll(t)
+	axis = axis.rotated(front, on * t + 0.5 * _grass_turns() * t * t).normalized()
+	spin = front * (on + _grass_turns() * t)
+	_tips -= t
+	if _tips > 0.0:
+		return 0.0
+	_tips = INF
+	_over = _next_end()
+	if _over > 0.0:
+		_over_pace = Vector2(vel.x, vel.y).length()
+		mode = Mode.FLIGHT
+		has_bounced = true
+	return dt - t
+
+
+## A running bounce off the grass: at Cross's own shares, back toward the man (see let_go).
+func _comes_back(down: float) -> void:
+	var tilt := _tilt()
+	var cross := cross_at(tilt)
+	var up_share := turf_up(float(cross[0]))
+	var h := middle_height(tilt)
+	var flat := Vector2(vel.x, vel.y)
+	flat -= (flat + Vector2(-h * spin.y, h * spin.x)) / (1.0 + _m * h * h / _i)
+	flat += _lean() * _kicks_off(down)
+	spin = Vector3(-flat.y / h, flat.x / h, 0.0)
+	vel = Vector3(flat.x, flat.y, up_share * down)
+
+
+## How far its long axis stands off flat, degrees.
+func _tilt() -> float:
+	return rad_to_deg(asin(clampf(absf(axis.z), 0.0, 1.0)))
+
+
+## The way its upper end leans along the ground; ZERO flat on or straight up.
+func _lean() -> Vector2:
+	var upper := axis if axis.z >= 0.0 else -axis
+	return Vector2(upper.x, upper.y).normalized()
+
+
+## From its middle to where it touches the grass.
+func _touches() -> Vector3:
+	var h := middle_height(_tilt())
+	var side := _lean() * (_a * _a - _b * _b) * absf(axis.z) * Vector2(axis.x, axis.y).length() / h
+	return Vector3(-side.x, -side.y, -h)
+
+
+## How hard the turf can hold back a ball that meets it going down at `down` m/s, as a share of its push up.
+func _holds(down: float) -> float:
+	return clampf(_grip * pow(down / _test_down, _holds_more), _grip, _fast_grip)
+
+
+## The push of the grass on a stiff oval ball where it touches (see the class notes): `vel` and `spin` after it.
+func _meets_grass() -> void:
+	var r := _touches()
+	var k := _i / _m
+	var there := vel + spin.cross(r)
+	if there.z >= 0.0:
+		return
+	# Straight down with no turning it has to come back at the share for its tilt.
+	var side := r.x * r.x + r.y * r.y
+	var back := (1.0 + turf_up(float(cross_at(_tilt())[0])) * _keeps(-there.z)) * (1.0 + (side + r.z * r.z) / k) / (1.0 + r.z * r.z / k)
+	var up := -back * there.z
+	# The push that stops it slipping there and sends it up.
+	var want := Vector3(-there.x, -there.y, up)
+	var push := (want + r * (r.dot(want) / k)) / (1.0 + r.length_squared() / k)
+	var along := Vector2(push.x, push.y)
+	var grip := _holds(-there.z)
+	if along.length() > grip * push.z:
+		# More than the turf can hold: it skids, held back as hard as the turf can.
+		var slip := Vector2(there.x, there.y)
+		var way := -slip.normalized() if slip.length_squared() > 0.0 else along.normalized()
+		push.z = up / (1.0 + side / k - grip * r.z * (r.x * way.x + r.y * way.y) / k)
+		push = Vector3(way.x * grip * push.z, way.y * grip * push.z, push.z)
+	vel += push
+	spin += r.cross(push) / k
+
+
+## How long until its next end comes down hardest as it turns along the grass, within half a turn; 0 when it turns too
+## slowly to leave the grass going over its end, or lies across the way it turns.
+func _next_end() -> float:
+	var w := spin.length()
+	if w < _over_its_end() * 0.999:
+		return 0.0
+	var lies := axis
+	var hardest := sqrt(2.0 * _g * ROLL_BELOW_M)
+	var best := 0
+	for n in range(1, TURN_CUTS + 1):
+		axis = lies.rotated(spin / w, PI * float(n) / float(TURN_CUTS)).normalized()
+		var down := -spin.cross(_touches()).z
+		if down > hardest:
+			hardest = down
+			best = n
+	axis = lies
+	return PI * float(best) / float(TURN_CUTS) / w
+
+
+## Up to `dt` s along the grass over onto its next end, slowing as it does rolling; the time left over once that end is
+## down, else 0.
+func _go_over(dt: float) -> float:
+	var t := minf(dt, _over)
+	_roll(t)
+	_turn(t)
+	_over -= t
+	if _over > 0.0:
+		return 0.0
+	landings += 1
+	_held_back(_over_pace)
+	var pace := Vector2(vel.x, vel.y).length()
+	_meets_grass()
+	if _is_up():
+		_slows_to(pace - _push_takes(vel.z))
+	else:
+		_lies()
+	return dt - t
+
+
+## What the grass takes off its speed along the ground as it pushes it up by `push` m/s (see the class notes).
+func _push_takes(push: float) -> float:
+	return _roll_decel * push / _g
 
 
 func _roll(dt: float) -> void:
