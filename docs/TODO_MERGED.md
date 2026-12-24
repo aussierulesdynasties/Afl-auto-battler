@@ -455,3 +455,4 @@ What has landed toward each open row of docs/TODO.md (and rows since closed), on
 - 202: Merged #2789: 3D 1.0 plan: ball in both hands, own movement, Heeney speccy.
 - 202: Merged #2794: 3D 1.0 plan: sling tackle.
 - 202: Merged #2796: 3D 1.0 plan: swing and drag tackles.
+- 232: Merged #2798: Brain: the centre ball-up, every man choosing for himself by his DNA.
