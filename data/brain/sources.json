@@ -1171,7 +1171,7 @@
 			"date": "2026-12-12",
 			"words": "is this a script or natural football ? / Natural, no link (Recommended)",
 			"where": "question box, 12 Dec 2026 04:22 and 04:47 AEDT, boards q3_rating and q3b_rating",
-			"what": "Every ruck hits by the same physics and allows for all of his own leap and run-in; his taps miss only by his arm speed varying 6% from hit to hit. His Ruck rating does not steer the tap; it wins the hit through reach. Replaces DIR-2026-12-09-TAP's 'a little, by Ruck rating' for the tap."
+			"what": "Every ruck hits by the same physics and allows for all of his own leap and run-in; his taps miss only by his arm speed varying 6% from hit to hit. His Ruck rating does not steer the tap; it wins the hit through reach. Replaces DIR-2026-12-09-TAP's 'a little, by Ruck rating' for the tap. That his taps miss only by arm speed was in the option's own text, never his words: told on 24 Dec that he had picked it he said \"i never would have said that\", and DIR-2026-12-24-TAPSKILL replaces this."
 		},
 		"DIR-2026-12-12-RUNOWN": {
 			"kind": "director",
@@ -1605,6 +1605,20 @@
 			"words": "Go at Daicos (Recommended)",
 			"where": "question box, 23 Dec 2026, about 00:04 AEDT",
 			"what": "Asked what the nearest back should do once Nick Daicos, clear with the ball, is close enough to kick the goal himself (told: every back stayed on his man, a back who went at the runner got a hand on him 7 times in 100, and in about 1 ball-up in 20 somebody ran the whole way in). The option he picked: \"Once Daicos is in kicking range, the back weighs it up and leaves his man if that's better than leaving Daicos alone. Good: Daicos has to rush his shot or give it off. Bad: the man he left is free for a handball or a short kick.\""
+		},
+		"DIR-2026-12-24-TAPSKILL": {
+			"kind": "director",
+			"date": "2026-12-24",
+			"words": "i never would have said that / question doesnt make sense at all / depends on their ruck skill / i dont understand why youre asking me these questions. what youre describing is a hitout to advantage, our game already tracks these, you can google yourself to findout how common they are for each ruckman",
+			"where": "question boxes and chat, 24 Dec 2026, after the film of the DNA ball-up",
+			"what": "Asked how often a clean tap should reach the mid the ruck wants. It depends on the ruck's skill, and the size is each ruck's real share of hit-outs to advantage (RUCK-RATES), never a question for him. It brings back DIR-2026-12-09-TAP and its size in the numbers sheet (Gawn's reach his mid about 32 in 100, Cameron's about 25) and replaces DIR-2026-12-12-AIM for where a tap goes. Not built yet: today a tap still misses only by arm speed, and that is the next change to the ball-up."
+		},
+		"DIR-2026-12-24-FILM": {
+			"kind": "director",
+			"date": "2026-12-24",
+			"words": "Yes, it does",
+			"where": "question box, 24 Dec 2026, with the film of seven ball-ups and the board of the ruck's hand",
+			"what": "Asked whether the film looks like a real centre ball-up, told that forwards and wings still stand where they start and that this version goes into the code."
 		},
 		"DIR-2026-12-21-HOLDING": {
 			"kind": "director",
