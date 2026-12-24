@@ -213,7 +213,7 @@ func tap(from: Vector3, v_in: Vector3, body: Vector3, aim: Vector2, wild: float,
 		n = n.rotated(level.normalized(), tips)
 	var planned := float(p["arm"])
 	var arm := clampf(planned * (1.0 + dice.randfn(0.0, _arm_cv)), 0.0, _arm_max)
-	var palm := n * arm + body
+	var palm := (aimed if OS.get_environment("TAPSWING") != "" else n) * arm + body   # TRIAL
 	var out := hit(v_in, n, palm)
 	return {"aimed": aimed, "n": n, "planned": planned, "arm": arm, "palm": palm, "vel": out["vel"], "spin": out["spin"]}
 
