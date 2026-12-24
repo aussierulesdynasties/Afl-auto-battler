@@ -76,8 +76,8 @@ left tumbling forwards, which needs 0.46.
 
 Port Adelaide's ball comes off that bounce tumbling: flat, upright, flat, upright in every picture for 17 pictures running, so it
 turns 90 degrees in a twenty-fifth of a second, 39 rad/s. Ours, landing the same way within 10 degrees of upright, comes up at 4.8 to
-6.3 m/s, goes on at 5.5 to 8.3 and turns at 39 to 58. The critic of the films took this quick tumble for a fault; it is what a
-real one does. Over 81 lengths a high kick turns at 32 rad/s most often as it comes off its first bounce (7 to 80 for eight in ten);
+6.3 m/s, goes on at 5.5 to 6.9 and turns at 39 to 49. The critic of the films took this quick tumble for a fault; it is what a
+real one does. Over 81 lengths a high kick turns at 32 rad/s most often as it comes off its first bounce (7 to 58 for eight in ten);
 the fastest of those are quicker than either real ball we have measured. Letting the ball squash as it lands was tried and hardly
 changed it, so it was left out.
 
@@ -108,15 +108,17 @@ Not measured anywhere we found: how fast a handball turns (drawn as a kick does)
 
 The ball is a stiff oval that touches the grass at one point under its low end. The push up and the grip act there, so they
 turn it as well as send it up, and its turning brings the next end down harder or takes it away. Cross's drops come out as he
-measured them (0.36 to 0.45 of the speed down goes sideways from 20 to 45 degrees; his 0.33 to 0.44), and so does Akermanis's:
+measured them (0.30 to 0.42 of the speed down goes sideways from 20 to 45 degrees; his 0.33 to 0.44), and so does Akermanis's:
 
 | Landing at 8.1 m/s, 0.85 m up | On film | Before | Now |
 |---|---|---|---|
 | Goes on at | 6.6 m/s | 5.2 m/s | 6.4 m/s |
 | Then | hugs the grass, an end digs in, up to 0.6 m | each hop lower than the last | hugs the grass, then kicks up by how it lies |
 
-After its first bounce each touch costs it pace by how hard the grass pushes it up: 6.3 m/s for every 9.8 of push, so 6.3 a
-second hopping as well as rolling (director, 9 December). It still kicks off to the side as Cross's did, or a high ball would
+Each touch costs it pace by how hard the grass pushes it up: 6.3 m/s for every 9.8 of push, so 6.3 a
+second hopping as well as rolling (director, 9 December): a ball that nothing kicks is going as fast at the top of each hop as one
+that rolled all the way. The first touch costs it for sending it up, not for stopping its fall. No touch leaves it with more than it
+came with; the ball before this could go off faster than it landed with a quarter more in it. It still kicks off to the side as Cross's did, or a high ball would
 end up hopping on the one spot. The touch it does not come up off takes only what its grip can, and it runs out along the
 grass from there. Taken all at once as it landed, the same loss had 12 kicks in 82 land moving (one at 5.6 m/s) and lie
 dead still a moment later, the very thing the director complained of.
@@ -124,8 +126,8 @@ dead still a moment later, the very thing the director complained of.
 | Going along the grass at | Stops, by 6.3 alone | Stops, in the game (middle of 36 ways of lying) |
 |---|---|---|
 | 6 m/s, rolling | 2.9 m on | 2.9 m on |
-| 6 m/s, a tap landing | 2.9 m on | 3.5 m on |
-| 13.7 m/s, the league grubber | 14.9 m on | 15.9 m on |
+| 6 m/s, a tap landing | 2.9 m on | 3.0 m on |
+| 13.7 m/s, the league grubber | 14.9 m on | 16.0 m on |
 
 The grass that slows it turns it over. That pull is at the grass, under the ball's middle, so it turns the ball over its front
 as well: a ball that comes down flat skids for about 0.2 s, then goes over its end and tumbles on. Up to 4.85 rad/s for each
@@ -137,12 +139,12 @@ brackets where eight in ten lie):
 
 | Kick | In the air | Lands going on at | First hop | Runs on |
 |---|---|---|---|---|
-| Low, 20 m | 1.2 s | 11 m/s | 0.5 m (0.3 to 0.9) | 14 m (12 to 16) |
+| Low, 20 m | 1.2 s | 11 m/s | 0.5 m (0.3 to 0.9) | 13 m (12 to 16) |
 | Low, 30 m | 1.7 s | 10 m/s | 0.7 m (0.3 to 1.3) | 12 m (10 to 15) |
-| Low, 40 m | 2.3 s | 8 m/s | 1.0 m (0.3 to 1.7) | 10 m (8 to 14) |
-| High, 30 m | 2.6 s | 4 m/s (1 to 8) | 1.5 m (0.8 to 1.9) | 4 m (0 to 10) |
-| High, 40 m | 3.1 s | 3 m/s (0 to 9) | 1.8 m (0.9 to 2.2) | 5 m (1 back to 10 on) |
-| High, 46 m | 3.4 s | 4 m/s (0 to 10) | 1.9 m (0.8 to 2.3) | 7 m (1 back to 12 on) |
+| Low, 40 m | 2.3 s | 8 m/s | 1.0 m (0.3 to 1.7) | 9 m (8 to 14) |
+| High, 30 m | 2.6 s | 4 m/s (1 to 7) | 1.5 m (0.8 to 1.9) | 4 m (0 to 9) |
+| High, 40 m | 3.1 s | 3 m/s (0 to 7) | 1.8 m (0.9 to 2.2) | 5 m (1 back to 9 on) |
+| High, 46 m | 3.4 s | 4 m/s (0 to 7) | 1.9 m (0.8 to 2.3) | 6 m (1 back to 9 on) |
 
 A high ball can still sit up, come straight back or run on, by how it lies as it lands: 17 of 81 come back. Before the fast landing was
 counted high kicks hopped 3.6 m; before the harder grip they hopped nearly on the spot.
