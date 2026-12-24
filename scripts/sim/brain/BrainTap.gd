@@ -29,11 +29,14 @@ extends RefCounted
 ## 2. then PASSES times in the whole ground: he turns his palm by the angle the
 ##    ball would land off the line to the aim and scales his push by the square
 ##    root of how far short or long it would land (never past his fastest).
-## Then the hit itself goes a little wrong, by three draws from the world's dice. His palm faces off its line,
-## round to the side and up or down, each by a normal draw whose spread is less for a better ruck (strays():
-## tap_off_deg for the average No. 1 ruck, tap_off_per_rating_deg less for each Ruck point above him, his rating as
-## it counts at the hitout; DIR-2026-12-24-TAPSKILL). And his arm speed varies from hit to hit (tap_arm_cv, PARR09):
-## his push times (1 + a normal draw with that spread), never below nothing nor past his fastest.
+## Then the hit itself goes a little wrong, by three draws from the world's dice. His arm swings where he means it to,
+## but his palm meets the ball off its middle, across it and up or down it, each by a normal draw whose spread is less
+## for a better ruck (strays(): tap_off_cm for the average No. 1 ruck, tap_off_per_rating_cm less for each Ruck point
+## above him, his rating as it counts at the hitout; DIR-2026-12-24-TAPSKILL). Off the middle by d, the push goes
+## through the ball the way its side faces there: turned from his line by the angle whose sine is d over the ball's
+## half-width (the ball read as round where he touches it, as in the hit), so the ball goes off to that side and
+## softer. At the half-width or past it he only brushes the ball. And his arm speed varies from hit to hit (tap_arm_cv,
+## PARR09): his push times (1 + a normal draw with that spread), never below nothing nor past his fastest.
 ##
 ## Left out, each a gap with no line yet: air drag (the tap lands as if in
 ## still air); the ball's turning as it meets the palm (the umpire's throw does
@@ -42,7 +45,7 @@ extends RefCounted
 ## though a palm tilted well up meets the upright ball nearer its end).
 ##
 ## Settings of the arithmetic, not football: PLAN_TOP_DEG, PLAN_STEP_DEG,
-## HALVINGS, PASSES, NEAR_M, LEVEL_LEAST.
+## HALVINGS, PASSES, NEAR_M.
 
 const PLAN_TOP_DEG := 85.0
 const PLAN_STEP_DEG := 0.5
@@ -52,8 +55,6 @@ const PASSES := 12
 ## scales his push (no dividing by nothing).
 const NEAR_M := 0.1
 const UP := Vector3(0.0, 0.0, 1.0)
-## A palm facing straight up or down has no level line to tip about: less than this across counts as none.
-const LEVEL_LEAST := 1e-6
 
 ## Why no tap can be made (missing sourced numbers), [] when it can.
 var problems: Array = []
@@ -81,15 +82,15 @@ func _init(data: BrainData) -> void:
 	_friction = data.need("palm_friction")
 	_arm_max = data.need("tap_arm_max_mps")
 	_arm_cv = data.need("tap_arm_cv")
-	_off = data.need("tap_off_deg")
-	_off_per = data.need("tap_off_per_rating_deg")
+	_off = data.need("tap_off_cm")
+	_off_per = data.need("tap_off_per_rating_cm")
 	_ruck_mean = data.need("ruck_rating_mean")
 	_firmest = data.need("handball_most_mps")
 	_m = data.need("ball_mass_kg")
 	_r = data.need("ball_short_semi_m")
 	_i = data.need("ball_inertia_kgm2")
-	for id in ["gravity_mps2", "palm_rebound", "palm_friction", "tap_arm_max_mps", "tap_arm_cv", "tap_off_deg",
-			"tap_off_per_rating_deg", "ruck_rating_mean", "handball_most_mps", "ball_mass_kg", "ball_short_semi_m",
+	for id in ["gravity_mps2", "palm_rebound", "palm_friction", "tap_arm_max_mps", "tap_arm_cv", "tap_off_cm",
+			"tap_off_per_rating_cm", "ruck_rating_mean", "handball_most_mps", "ball_mass_kg", "ball_short_semi_m",
 			"ball_inertia_kgm2"]:
 		if data.missing.has(id):
 			problems.append("tap: no sourced %s" % id)
@@ -191,29 +192,28 @@ func plan(from: Vector3, v_in: Vector3, body: Vector3, aim: Vector2, by := INF) 
 	return {"n": n3, "arm": s}
 
 
-## How far off its line the palm of a ruck rated `ruck` at the hitout faces, as one spread in radians; never below nothing.
+## How far off the ball's middle a ruck rated `ruck` at the hitout meets it, as one spread in m; never below nothing.
 func strays(ruck: float) -> float:
 	if OS.get_environment("TAPOFF") != "":   # TRIAL
-		return deg_to_rad(float(OS.get_environment("TAPOFF")))
-	return deg_to_rad(maxf(_off - _off_per * (ruck - _ruck_mean), 0.0))
+		return float(OS.get_environment("TAPOFF")) / 100.0
+	return maxf(_off - _off_per * (ruck - _ruck_mean), 0.0) / 100.0
 
 
-## The tap (see the class notes) of a ruck whose palm goes off its line by `wild` (strays()): his plan, then the draws
-## from `dice`, then the hit. {aimed, n, planned, arm, palm, vel, spin}: the face he meant and the one he got, the
-## push he meant and the one he got; {} when the aim is where the ball already is (no draw is made).
+## The tap (see the class notes) of a ruck who meets the ball off its middle by `wild` (strays()): his plan, then the draws
+## from `dice`, then the hit. {aimed, n, planned, arm, palm, vel, spin}: the way he meant to push the ball and the way it was
+## pushed, the arm speed he meant and the one he got; {} when the aim is where the ball already is (no draw is made).
 func tap(from: Vector3, v_in: Vector3, body: Vector3, aim: Vector2, wild: float, dice: RandomNumberGenerator, by := INF) -> Dictionary:
 	var p := plan(from, v_in, body, aim, by)
 	if p.is_empty():
 		return {}
 	var aimed: Vector3 = p["n"]
-	var n := aimed.rotated(UP, dice.randfn(0.0, wild))
-	var tips := dice.randfn(0.0, wild)
-	var level := n.cross(UP)
-	if level.length() > LEVEL_LEAST:
-		n = n.rotated(level.normalized(), tips)
+	var across := aimed.cross(UP if absf(aimed.z) < 0.9 else Vector3.RIGHT).normalized()
+	var off := (across * dice.randfn(0.0, wild) + across.cross(aimed) * dice.randfn(0.0, wild)) / _r
+	off = off.limit_length(1.0)
+	var n := (aimed * sqrt(maxf(1.0 - off.length_squared(), 0.0)) + off).normalized()
 	var planned := float(p["arm"])
 	var arm := clampf(planned * (1.0 + dice.randfn(0.0, _arm_cv)), 0.0, _arm_max)
-	var palm := (aimed if OS.get_environment("TAPSWING") != "" else n) * arm + body   # TRIAL
+	var palm := aimed * arm + body
 	var out := hit(v_in, n, palm)
 	return {"aimed": aimed, "n": n, "planned": planned, "arm": arm, "palm": palm, "vel": out["vel"], "spin": out["spin"]}
 

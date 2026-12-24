@@ -1375,7 +1375,9 @@ func _test_every_man_his_job_at_the_ball_up() -> void:
 ## TAP_SEEDS ball-ups both rucks have made their call before the umpire lets the ball go; the man it is meant for is
 ## on the move as it is hit, has it first more often than not, going at a run, and is still running half a second
 ## on. No ruck means to hit it harder than the hardest handball, and none comes down 10 m or more from the hit
-## ("theres no way a ruck tap can cause an afl ball to roll that far unimpeded", 9 Dec).
+## ("theres no way a ruck tap can cause an afl ball to roll that far unimpeded", 9 Dec). All that is with both rucks'
+## hands sure, so that it is the men who are judged. With their own hands, off line by their Ruck rating, he has it
+## first less often ("depends on their ruck skill", DIR-2026-12-24-TAPSKILL).
 func _test_the_man_the_tap_is_meant_for_takes_it_on_the_run() -> void:
 	var bb = _cls("BrainBall")
 	var d = _d()
@@ -1393,6 +1395,8 @@ func _test_the_man_the_tap_is_meant_for_takes_it_on_the_run() -> void:
 		var w = _whole(_world(_players(), RUCK_SEED + s, null, [], WORLD_GROUND, true), "the tap")
 		if w == null:
 			return
+		w._tapper._off = 0.0
+		w._tapper._off_per = 0.0
 		while w.ok() and int(w.steps) < int(w.throw_step):
 			w.step()
 		for side in [1, -1]:
@@ -1433,6 +1437,22 @@ func _test_the_man_the_tap_is_meant_for_takes_it_on_the_run() -> void:
 	_check(_median(takes) > 4.0 and after.filter(func(v): return v < -0.5).size() * 10 <= his, "he takes it at a run and runs on: %.1f m/s, then %s" % [_median(takes), str(after.slice(0, 8))])
 	_check(hardest <= float(d.need("handball_most_mps")) + STEP_EPS, "no ruck means to hit it harder than a handball: %.2f m/s" % hardest)
 	_check(lands[-1] < 10.0, "none comes down 10 m or more from the hit: %.1f" % lands[-1])
+	var own_hits := 0
+	var own_his := 0
+	for s in TAP_SEEDS / 2:
+		var w = _whole(_world(_players(), RUCK_SEED + s, null, [], WORLD_GROUND, true), "the tap by his own hand")
+		if w == null:
+			return
+		while w.ok() and w.over == "" and int(w.ball.mode) != bb.Mode.HELD:
+			w.step()
+		var tapped: Array = w.happenings.filter(func(h): return str(h["kind"]) == "hitout")
+		if tapped.is_empty():
+			continue
+		own_hits += 1
+		own_his += 1 if int(w.ball.holder) == int(w._tap_to[0 if int(tapped[0]["i"]) < 18 else 1]) else 0
+	print("  with the rucks' own hands he has it first %d times of %d" % [own_his, own_hits])
+	_check(own_hits > 0 and own_his * hits < his * own_hits, "with the rucks' own hands he has it first less often: %d of %d, and %d of %d with a sure hand" % [
+			own_his, own_hits, his, hits])
 
 
 ## The other wing of man `k`'s own side.
