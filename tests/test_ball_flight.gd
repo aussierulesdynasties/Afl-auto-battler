@@ -48,7 +48,9 @@ func run() -> void:
 	for which in ["pack", "missed", "bullet", "lead"]:
 		await _t("_test_drawn", [which])
 	for turn in [0.0, 172.0, -172.0]:
-		_t("_test_a_handball_on_the_run_goes_straight", [turn])
+		_t("_test_a_handball_on_the_run_goes_straight", [turn, 0.0])
+	for side in [100.0, -100.0]:
+		_t("_test_a_handball_on_the_run_goes_straight", [0.0, side])
 	print(Ran.line("Ball flight", self))
 
 
@@ -643,10 +645,11 @@ func _test_drawn(which: String) -> void:
 	s.oval.queue_free()
 
 
-## Off the fist of a man running flat out (out of a turn of `turn` degrees), a handball goes the way it is hit at one pace.
-## His fist is up to 0.9 m ahead of where the match starts it: made up in its first eighth of a second, that took it to
-## half its pace and swung it 30 degrees off its way (25 Dec 2026).
-func _test_a_handball_on_the_run_goes_straight(turn: float) -> void:
+## Off the fist of a man running flat out (out of a turn of `turn` degrees, given `side` degrees off his way), a handball
+## goes the way it is hit at one pace, from the picture it leaves. His fist is 0.4 to 0.7 m off where the match starts it
+## (0.6 m ahead of him): made up in its first eighth of a second, that had it leave up to 45% too fast, and one given to the
+## side swing up to 31 degrees off its way (25 Dec 2026). Let go as MatchDirector does it (its "flight" phase).
+func _test_a_handball_on_the_run_goes_straight(turn: float, side: float) -> void:
 	var s = load(STAGE).new()
 	s.stage("lead")
 	s.build((Engine.get_main_loop() as SceneTree).root)
@@ -666,38 +669,35 @@ func _test_a_handball_on_the_run_goes_straight(turn: float) -> void:
 	var least := INF
 	var most := 0.0
 	var off := 0.0
+	d.ball.merge({"mode": "held", "holder": 1}, true)
 	for f in 170:
 		if f == 45:
-			var aim: Vector2 = man["pos"] + Vector2.from_angle(deg_to_rad(turn)) * 12.0
+			var way := Vector2.from_angle(deg_to_rad(turn))
+			var aim: Vector2 = man["pos"] + way * (12.0 if turn == 0.0 else 3.0) + way.rotated(deg_to_rad(side)) * 9.0
 			if turn != 0.0:
 				MatchMotion.set_goal(man, man["pos"] + Vector2.from_angle(deg_to_rad(turn)) * 40.0, 1.0, true, true)
 			hold.merge({"dur": (0.8 if turn == 0.0 else 0.5) * MatchDirector.TEMPO, "how": "handball", "aim": aim}, true)
 			d._pt = 0.0
 		MatchMotion.step(man, DT * MatchDirector.TEMPO)
 		d._pt += DT * MatchDirector.TEMPO
-		var b: Dictionary = d.ball
-		if d._phases[0] == hold and d._pt < float(hold["dur"]):
-			b.merge({"mode": "held", "holder": 1, "pos": man["pos"], "h": 1.0}, true)
-		elif d._phases[0] == hold:
+		if d._phases[0] == hold and d._pt >= float(hold["dur"]):
 			d._phases = [{"t": "wait", "dur": 999.0}]
 			d.contacts.append({"who": 1, "kind": &"handball", "at": hold["aim"], "other": -1})
-			d._ball_flight(man["pos"], hold["aim"], 1.0, 1.0, BallPath.hand_secs((man["pos"] as Vector2).distance_to(hold["aim"])))
-		else:
-			b["t"] = float(b["t"]) + DT * MatchDirector.TEMPO
-			if float(b["t"]) > float(b["dur"]) - 0.1:
-				break
-			var at: Vector3 = b["path"].at(float(b["t"]))
-			b.merge({"pos": Vector2(at.x, at.y), "h": at.z}, true)
-		var in_hand: bool = s.oval._in_hands
+			d._update_ball(0.0)
+			var from: Vector2 = d.ball["pos"]
+			d._ball_flight(from, hold["aim"], 1.0, 1.0, BallPath.hand_secs(from.distance_to(hold["aim"])))
+		d._update_ball(DT * MatchDirector.TEMPO)
+		if d.ball["mode"] == "flight" and float(d.ball["t"]) > float(d.ball["dur"]) - 0.1 or d.ball["mode"] == "loose":
+			break
 		s.oval.sync(DT)
 		var now: Vector3 = s.oval.ball.position
-		if b["mode"] == "flight" and not in_hand and not s.oval._in_hands:
+		if d.ball["mode"] == "flight" and not s.oval._in_hands:
 			var way := Vector2(now.x - was.x, now.z - was.z)
 			least = minf(least, way.length())
 			most = maxf(most, way.length())
 			off = maxf(off, absf(way.angle_to((hold["aim"] as Vector2) - Vector2(was.x, was.z))))
 		was = now
-	_check(most > 0.0, "a handball after a turn of %.0f degrees leaves his fist" % turn)
+	_check(most > 0.0, "a handball after a turn of %.0f degrees, %.0f to the side, leaves his fist" % [turn, side])
 	_check(least > most * 0.9, "...at one pace (%.1f to %.1f m/s)" % [least / DT / MatchDirector.TEMPO, most / DT / MatchDirector.TEMPO])
 	_check(off < deg_to_rad(3.0), "...and straight for his man (%.1f degrees off at the most)" % rad_to_deg(off))
 	s.oval.free()
