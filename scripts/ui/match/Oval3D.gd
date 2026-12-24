@@ -65,20 +65,26 @@ const LEAD_CLIP := "lead_mark_01"
 const FEND_OFF_GLB := {"res://assets/oval3d/fend_off_01.glb": ["fend_off_01_carrier", "fend_off_01_defender"]}
 ## Speccies read off footage, both men of each in a file of its own (tools/oval3d/film_speccy.py; their timing, places,
 ## contacts and filmed ball are in speccy_pairs.json, apart from the tackles' so no tackle plays one): Kysaiah Pickett's
-## off a man's back (director 23 Dec 2026: "i want this speccy by kozzy", "Looks right"). On the players and ready; nothing
+## off a man's back (director 23 Dec 2026: "i want this speccy by kozzy", "Looks right"), and Isaac Heeney's over a man's
+## shoulder (director 24 Dec 2026: "Yes, put it in"), which ends with him on the ground. On the players and ready; nothing
 ## in a match plays them yet. On the MetaHuman skeleton, so private like the rest; without a file its two clips are missing.
-const SPECCY_GLB := {"res://assets/oval3d/speccy_back.glb": ["speccy_back_leaper", "speccy_back_under"]}
+const SPECCY_GLB := {"res://assets/oval3d/speccy_back.glb": ["speccy_back_leaper", "speccy_back_under"],
+		"res://assets/oval3d/speccy_over.glb": ["speccy_over_leaper", "speccy_over_under"]}
 ## The jogging handball, solved off footage (director 2026-12-23), put in by tools/oval3d/add_film_clip.py. Private as
 ## the others. Every man has it, but nothing plays it yet: a handball on the run is still handball_on_run_01.
 const HANDBALL_GLB := "res://assets/oval3d/handball_clips.glb"
 const HANDBALL_CLIPS := ["handball_jog_01"]
 ## Tackles read off footage, both men of each (tools/oval3d/film_tackle.py; their timing and places are in
 ## tackle_pairs.json with the older takes'): the chase-down that knocks the ball loose (director 23 Dec 2026:
-## "Approved for the game"; Oval3DAnim._film_tackle). On the MetaHuman skeleton, so private like the rest;
-## without it that tackle plays an older take.
+## "Approved for the game"; Oval3DAnim._film_tackle). A second chase-down, the sling (Jeremy Cameron slings a man
+## round by the jumper), the swing (Alex Neal-Bullen has a man by the jumper, nearly loses him, wraps him up and swings
+## him down) and the drag (Angus Sheldrick gets both arms round a man from behind and pulls him down on top of himself;
+## all three director 24 Dec 2026) are on the players and ready, and nothing plays them yet: their "when" is no
+## tackle's. On the MetaHuman skeleton, so private like the rest; without it that tackle plays an older take.
 const TACKLE_GLB := "res://assets/oval3d/tackle_clips.glb"
 const TACKLE_CLIPS := ["tackle_rundown_01_tackler", "tackle_rundown_01_tacklee",
-		"tackle_rundown_02_tackler", "tackle_rundown_02_tacklee"]
+		"tackle_rundown_02_tackler", "tackle_rundown_02_tacklee", "tackle_sling_01_tackler", "tackle_sling_01_tacklee",
+		"tackle_swing_01_tackler", "tackle_swing_01_tacklee", "tackle_drag_01_tackler", "tackle_drag_01_tacklee"]
 ## An uncontested mark and a drop punt on the spot, in one take off film of Logan Morris, and its mirror for
 ## left-footers (director 22 Dec 2026: "uncontested mark, drop punt on the spot"). On every figure, but nothing
 ## in play chooses it yet. Private like the rest.

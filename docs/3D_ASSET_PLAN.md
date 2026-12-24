@@ -34,6 +34,9 @@ A move the sim never produces is not made. A sim event with no animation is a ga
 
 ## The inventory
 
+The moves the players' brain already makes that still have no clip, with their sizes and the footage found, are in
+[ANIMATION_NEEDS.md](ANIMATION_NEEDS.md).
+
 "Have" names what exists today. Order: **A** the proof passage (rows 197 and 198), **B** everything a normal match
 needs, **C** ceremony, reactions and the 3D scenes. Counts are estimates to plan with.
 
@@ -56,7 +59,7 @@ needs, **C** ceremony, reactions and the 3D scenes. Counts are estimates to plan
 |---|---|---|---|
 | Stand idle loop and 6-12 idle breaks, two moods | neutral and relaxed sets (36 clips, GASP) | Rokoko | A |
 | Walk, jog, run, sprint loops, without and with the ball | mocap jog, run, carry loops (#1689, approved); with the ball, a real carrier's arms on the bought jog and sprint (23 Dec 2026) | his Rokoko | A |
-| Backpedal and side-step loops | none | Rokoko | A |
+| Backpedal and side-step loops | `backpedal`, `backstep` (`mobility_clips.glb`, bought); no side step (the old ones are out, director 23 Dec) | Rokoko | A |
 | Starts, stops, plant-and-turn 90 and 180 at walk, jog and run | stand turns 45-180 (16 clips) | Rokoko for the running turns | A |
 | Sidestep a man at pace | 12 avoid clips (GASP) | Rokoko | B |
 | Bounce on the run | run_bounce_01 | re-made on the MetaHuman body | B |
@@ -74,7 +77,7 @@ Each success has its failure (study §2.5). Left-footers use a mirror that swaps
 | ground ball, gather | standing, running, turning 90 | knock-on, fumble | ground_ball_01, _04, _run_01, _run_grimes_01 | A |
 | mark | chest, overhead, on the lead, intercept | dropped chest, dropped overhead | chest_mark_02, overhead_mark_01, dive_finals_01 | A |
 | pack (contested mark) | pack of 3-4 going up together, one marks | spilled to the ground | none | A |
-| speccy | a ride on a back, front and side | spilled speccy | speccy_back (Kysaiah Pickett's, off footage, 2026-12-23): on the players, nothing plays it yet | C |
+| speccy | a ride on a back, front and side | spilled speccy | speccy_back (Kysaiah Pickett's, off footage, 2026-12-23) and speccy_over (Isaac Heeney's, over the shoulder, off footage, 2026-12-24): on the players, nothing plays them yet | C |
 | smother | arms over a kick | | none | B |
 | spoil | punched from behind | | spoil_rance_01 | B |
 | kick-in | from the square, play on and short | | none | B |
@@ -83,7 +86,7 @@ Each success has its failure (study §2.5). Left-footers use a mirror that swaps
 
 | Sim event | Pairs and branches | Have | Order |
 |---|---|---|---|
-| tackle | front, side, behind × lead foot; branches: holding the ball, held to a ball-up, ball knocked loose, fended off | 12 tackle clips (6 pairs: behind, left, right; GASP); fended off: fend_off_01 (off footage, 2026-12-23), on the players, nothing plays it yet and the defender has no landing | A |
+| tackle | front, side, behind × lead foot; branches: holding the ball, held to a ball-up, ball knocked loose, fended off | 12 tackle clips (6 pairs: behind, left, right; GASP); fended off: fend_off_01 (off footage, 2026-12-23), on the players, nothing plays it yet and the defender has no landing; tackle_sling_01, tackle_swing_01 and tackle_drag_01 (off footage, 2026-12-24), on the players, nothing plays them yet | A |
 | pressure | chase, arms out, a corralling run | none | B |
 | bump, shepherd | bump, shepherd for a teammate | bump_contest_01, bump_finals_01 | B |
 | ruck (centre bounce, ball-up, throw-in) | run-up and leap, tap forward, to either side, grab, jostle before the bounce | ruck_jump_01 | A |
