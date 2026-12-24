@@ -261,7 +261,7 @@ const LAUNCH_FASTEST := 60.0
 var _launch_t := -1.0             # s since it did, -1 once it has joined the flight's line
 ## Seconds the ball takes from boot or fist onto the director's flight.
 const LAUNCH_EASE := 0.12         # s: from boot or fist onto the director's flight
-## Off a man running on through his handball (Oval3DAnim.TURN_CLIP), how far his fist is from the director's
+## Off a handball (Oval3DAnim.handballing), how far his fist is from the director's
 ## line, whose start is his token: made up evenly over the whole flight, so the ball leaves straight and at
 ## one pace (eased on over LAUNCH_EASE it hung at his fist, then ran to catch the line up). INF when not.
 var _launch_off := Vector3.INF
@@ -586,7 +586,7 @@ func sync(dt: float) -> void:
 					_let_go_off += gone
 				_launch_off = Vector3.INF
 				_launch_u = _line_u if _line_was != Vector3.INF else _flight_share()
-				if anim.turning(_carrier) and _launch_u < 1.0:
+				if anim.handballing(_carrier) and _launch_u < 1.0:
 					_launch_off = ball.position - (_line_was if _line_was != Vector3.INF else to)
 				_line_was = Vector3.INF
 				# (A snap: his boot met it on the director's line, so there is nothing to join.)

@@ -392,7 +392,7 @@ func _test_no_body_jumps_out_of_a_turn() -> void:
 					if director._phases[0] == hold and director._pt >= float(hold["dur"]):
 						director._phases = [{"t": "wait", "dur": 999.0}]
 						director.contacts.append({"who": who, "kind": StringName(how), "at": hold["aim"], "other": -1})
-						director._ball_flight(tok["pos"], hold["aim"], 1.0, 1.0, 6.0, 999.0)
+						director._ball_flight(tok["pos"], hold["aim"], 1.0, 1.0, 4.0)
 					elif director._phases[0] == hold:
 						director.ball.merge({"mode": "held", "holder": who, "pos": tok["pos"], "h": 1.0}, true)
 					oval.sync(DT)

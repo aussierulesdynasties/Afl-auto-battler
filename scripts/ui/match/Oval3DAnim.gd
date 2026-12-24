@@ -2947,6 +2947,11 @@ func turning(i: int) -> bool:
 	return i >= 0 and i < _once.size() and str((_once[i] as Dictionary).get("anim", "")) == TURN_CLIP
 
 
+## True while man `i`'s clip is a handball, the turn take's among them.
+func handballing(i: int) -> bool:
+	return turning(i) or i >= 0 and i < _once.size() and str((_once[i] as Dictionary).get("how", "")) == "handball"
+
+
 ## Where the ball sits in his right hand in the turn take at clip second `t` (TURN_BALL), and the way its
 ## long axis points, in the figure's space: [at, axis].
 func _turn_seat(p: Dictionary, t: float) -> Array:
