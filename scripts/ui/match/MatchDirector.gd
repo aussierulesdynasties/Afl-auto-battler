@@ -3276,10 +3276,6 @@ const FLOAT_MOST := 50.0
 const SCRUB_UP := 10.0
 ## Degrees up of a shot at goal: 45 to 50 m of it takes about 3 s, as set shots timed off footage do.
 const SHOT_UP := 38.0
-## Metres past the goal line a shot comes down when he has the leg for it: from 25 to 50 m out it crosses the line 6 to
-## 8 m up and goes over the fence, as real ones do (four measured off the posts crossed 4.5 to 7 m up;
-## docs/research/BALL_FLIGHT.md). Without the leg it lands short and bounces through.
-const SHOT_PAST := 7.5
 ## A defender this near (m) the line of a kick to a man is in its way, and gets his hands to a ball under this height:
 ## 1.333 of a 188 cm man's height and a 0.74 m standing jump (data/brain/body.json ruck_standing_reach_ratio, ruck_jump_standing_m).
 const IN_THE_WAY := 1.5
@@ -4598,7 +4594,7 @@ func _kick_goes(p: Dictionary, from: Vector2, to: Vector2, h0: float, dur: float
 	if p.has("shot"):
 		if p.get("snapped", false):
 			spin = BallPath.snapped_spin(to - from, _snap_foot(who) < 0.0)
-		var shot := BallPath.shot(from, h0, to, d + SHOT_PAST, _reach_m(who), SHOT_UP, spin)
+		var shot := BallPath.shot(from, h0, to, d + BallPath.shot_past(from, to), _reach_m(who), SHOT_UP, spin)
 		_ball_flies(shot, from, to, shot.when(d))
 		return
 	if who < 0 or p.has("bomb"):

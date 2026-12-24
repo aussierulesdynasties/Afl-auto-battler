@@ -183,9 +183,11 @@ aimed at his chest (1.3 m) and only what his hands are out by is made up: it com
 The ball comes back off the ring of signs, which stands a metre in front of the fence at every ground (`GroundModels.signs_r`,
 the traced fence where there is one). Over their top (0.9 m) there is
 a gap about a metre wide and then the fence, 1.1 m high at the SCG with the front row's floor 1.4 m up behind it. A ball in there
-comes back off the fence, or the front row over it, and bounces about until it stops or is back over the signs: of 30 shots at
-the SCG 16 ended back on the grass. One over the front row's heads (2.7 m) is the crowd's where it comes down. It used to stop dead
-the moment it came down behind the signs, out of sight of everything but the close camera (the critic of the films, 24 December).
+comes back off the fence and bounces about until it stops or is back over the signs. One higher than the front row's floor is the
+crowd's: whoever it comes down to takes it on his chest or in front of him and has it in his lap, 0.3 s later. The people are the
+ones drawn on the ground's own seats (`GroundModels.who_sits`); at the SCG 116 of 120 shots end in a lap and 4 on a step between
+the seats. It used to stop dead the moment it came down behind the signs, out of sight of everything but the close camera, and
+then it went through the front row and the step under them (the critic of the films, 24 December).
 The match does not leave for the kick-in until the shot has come down.
 
 ## A shot at goal
@@ -201,16 +203,22 @@ the goal posts as they cross the line:
 | Essendon v Bulldogs | 5.2 m |
 | Harvey | 6 to 7 m |
 
-All four go over the fence, set shots and shots on the run alike. So every shot of ours leaves at 38 degrees to come down 7.5 m past
-the line (`BallPath.shot`) and, where the fence is that near (the SCG), goes over the signs. It used to come down 3 m past the line.
+All four go over the fence, set shots and shots on the run alike. So every shot of ours leaves at 38 degrees and comes down 7.5 m
+past the line, or 2 m past the fence where that is within 8 m of the line (`BallPath.shot_past`). It used to come down 3 m past the
+line, and then 7.5 m at every ground: our traced fences stand about 7 m back, so at 33 of the 35 grounds nearly every shot fell just
+short of clearing the fence and rattled about unseen in the gap behind the signs. Of 60 shots from 22 to 47 m, up to 9 m wide, all
+60 now go into the crowd at each of those 33. At the MCG 58, and at Marvel all 60, land on the grass, hop about 1.1 m (Marvel 1.8) and run for 3 s.
 
-| Ours, from | Up as it crosses the line | In the air to there |
-|---|---|---|
-| 15 m | 4.8 m | 1.3 s |
-| 25 m | 5.8 m | 1.8 s |
-| 35 m | 6.7 m | 2.2 s |
-| 45 m | 7.5 m | 2.6 s |
-| 50 m | 7.9 m | 2.8 s |
+| Ours, from | Up as it crosses the line, fence near (SCG) | with room (MCG) | In the air to there |
+|---|---|---|---|
+| 15 m | 5.5 m | 4.8 m | 1.2 to 1.3 s |
+| 25 m | 6.9 m | 5.8 m | 1.7 to 1.8 s |
+| 35 m | 8.0 m | 6.7 m | 2.1 to 2.2 s |
+| 45 m | 9.0 m | 7.5 m | 2.5 to 2.6 s |
+| 50 m | 9.5 m | 7.9 m | 2.7 to 2.8 s |
+
+Where the fence is near, the long ones cross the line 1 to 2.5 m higher than the four on film: a ball 5 m up there at this angle
+comes down in front of a fence 7 m back. How far back the real fences in those four stand was not measured.
 
 A man without the leg for it drops it short, and it bounces through: it must get 2 m past the line and cross within 0.8 m of
 where it was aimed, or it is brought down a metre further on.
@@ -225,9 +233,21 @@ round him to his hands if it catches him from behind. He does not bend for a low
 
 How a ball lands turns on which end is down, and that on centimetres and hundredths of a second: the same kick stepped another way (without
 the picture drawn, or without waiting for each frame) lands on another end and bounces another way. Pick the kick to film by running it as
-`film_ball_flight.gd` does. Of 24 long high kicks run that way the middle one goes on at 6.8 m/s, hops 1.5 m, touches again and goes on at
-1.5 m/s, hops 1.8 m, and runs on 8.8 m in all; "missed" (to 29.0, -4) is the nearest to that.
+`film_ball_flight.gd` does. Of 41 long high kicks run that way (24 December), 3.6 s in the air:
 
+| | Middle | Half of them | "missed" (to 28.3, -4) |
+|---|---|---|---|
+| Lands going on at | 5.0 m/s | 3.1 to 5.8 | 3.8 |
+| Turning then | 42 rad/s | 27 to 52 | 27 |
+| First hop | 1.6 m | 1.1 to 2.2 | 2.1 |
+| Second hop, going on at | 1.3 m, 1.3 m/s | 0.9 to 1.7, 0.6 to 1.6 | 1.4 m, 0.9 m/s |
+| Third hop, going on at | 0.5 m, 0.8 m/s | 0.3 to 0.8, 0.3 to 1.4 | 0.5 m, 1.4 m/s |
+| Runs on in all | 5.9 m | 4.2 to 7.1 | 6.7 |
+
+The one filmed is the one with every figure in the middle half. By the third hop a high ball is out of pace, and it often bobs up nearly on
+the spot, hardly turning (51 of 90 third hops in 132 kicks: under 0.8 m/s and 8 rad/s). The touch before it does that by itself: the end that comes
+down in front digs in and turns what pace and turning it has left into height. Three rules that kept more of its pace or its turning were tried and
+taken out: they left most of those hops as they were, and two of them sent a grubber 20 m on instead of 16. No real third hop has been measured.
 
 The side view stands inside the fence: a kick at goal filmed from its usual distance was hidden behind a grandstand.
 A shot at goal's close view stands beside the goals and behind their line (`--close 78.8,2.4,-15` at the SCG), or the padded posts hide where

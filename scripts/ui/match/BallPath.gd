@@ -54,8 +54,25 @@ const FENCE_LEAN := 0.12
 const FENCE_THICK := 0.04
 ## The most a ball turning over against them is moved clear of them in a step when it is already on its way off (m).
 const NUDGE := 0.05
-## The heads of the front row sitting over the fence behind them (m, off the SCG's model: their floor is 1.4 m up).
-const FRONT_ROW := 2.7
+## The front row's floor, over the fence behind them (m, off the SCG's model): a ball higher than this there is theirs.
+const FRONT_ROW := 1.4
+## One sitting there, over his floor (m): his lap, as high as he can reach it on his chest, how near his hips a ball on his
+## chest is, how far in front of him his hands get to one coming down in front, and his lap in front of his hips. TAKES is
+## how long it is from his hands or his chest into his lap (s).
+const LAP := 0.55
+const CHEST := 1.15
+const ON_HIM := 0.4
+const ARMS := 0.9
+const LAP_OUT := 0.25
+const TAKES := 0.3
+## The rows are this far apart at the most: nobody nearer than this, it has come down on the steps between the seats.
+const NOBODY := 2.0
+## A shot comes down this far past the goal line (m): 6 to 8 m up as it crosses it from 25 to 50 m out. Where the fence is
+## no further back than FENCE_NEAR it carries on over that, to come down OVER_FENCE past it, as real ones do (four of four
+## on film; docs/research/BALL_FLIGHT.md).
+const SHOT_PAST := 7.5
+const FENCE_NEAR := 8.0
+const OVER_FENCE := 2.0
 
 static var _data: BrainData
 static var _air := 0.0
@@ -78,9 +95,11 @@ var _from := Vector2.ZERO
 var _fit := Vector2.RIGHT
 ## True when it comes back off the ground's fence.
 var _fenced := false
-## True while it is over the signs, between them and the fence behind; and once it is over the front row's heads.
+## True while it is over the signs, between them and the fence behind; and once it is over that, among the crowd.
 var _over := false
 var _in_crowd := false
+## What it comes down on (m up): the grass, or among the crowd a lap or a step.
+var _floor := 0.0
 
 
 ## The brain's numbers, read once.
@@ -203,6 +222,18 @@ static func _aim(b: BrainBall, from: Vector3, to: Vector3, secs: float, air: flo
 		if off.length() < AIM_NEAR:
 			break
 	return v
+
+
+## How far past the line at `over` a shot from `from` comes down (m).
+static func shot_past(from: Vector2, over: Vector2) -> float:
+	var way := from.direction_to(over)
+	var back := 0.0
+	while back < FENCE_NEAR:
+		var p := over + way * back
+		if p.length() > GroundModels.signs_r(p.angle()) + GroundModels.SIGNS_IN:
+			return maxf(SHOT_PAST, back + OVER_FENCE)
+		back += 0.1
+	return SHOT_PAST
 
 
 ## A shot at goal from `from` (h0 up) that crosses the line at `over`, `up` degrees off the boot: it lands `carry` m away,
@@ -361,7 +392,7 @@ func _keep() -> void:
 	var lift := BALL_R
 	if z < NEAR_GRASS and not _ball.rolls():
 		lift = lerpf(_ball.middle_height(rad_to_deg(asin(clampf(absf(_ball.axis.z), 0.0, 1.0)))), BALL_R, z / NEAR_GRASS)
-	_at.append(Vector3(_ball.pos.x, _ball.pos.y, z + lift))
+	_at.append(Vector3(_ball.pos.x, _ball.pos.y, z + lift + _floor))
 	_axes.append(_ball.axis)
 	_spins.append(_ball.spin)
 
@@ -384,8 +415,8 @@ func _follow(t: float) -> void:
 
 
 ## Low enough to meet the signs, a ball comes back off them. One over the top of them meets the fence they stand in front
-## of, or the front row over it, and bounces about in the gap until it stops or is back over the signs. One over the front
-## row's heads flies on, and the crowd has it where it comes down.
+## of, and bounces about in the gap until it stops or is back over the signs. One over that too is among the crowd, who
+## have it where it comes down.
 func _off_fence(landed: bool) -> void:
 	var r := Vector2(_ball.pos.x, _ball.pos.y).length()
 	var foot := GroundModels.signs_r(atan2(_ball.pos.y, _ball.pos.x))
@@ -397,8 +428,7 @@ func _off_fence(landed: bool) -> void:
 	var half := _ball.middle_height(rad_to_deg(asin(minf(absf(Vector2(_ball.axis.x, _ball.axis.y).dot(
 			Vector2(_ball.pos.x, _ball.pos.y) / r)), 1.0))))
 	if _in_crowd:
-		if landed:
-			_ball.roll(Vector2(_ball.pos.x, _ball.pos.y), Vector2.ZERO)
+		_crowd_has_it(landed)
 	elif not _over:
 		_over = r + half > signs and not low
 		if r + half > signs and low:
@@ -411,6 +441,35 @@ func _off_fence(landed: bool) -> void:
 		_comes_off(signs + FENCE_THICK + half - r, -1.0)
 	elif r + half < signs:
 		_over = false
+
+
+## Whoever it comes down to takes it, on his chest or in front of him, and has it in his lap. With nobody there it stays
+## on the step it comes down on. At a ground whose people are not known (GroundModels.seat_him) somebody is always there.
+func _crowd_has_it(landed: bool) -> void:
+	var p := Vector2(_ball.pos.x, _ball.pos.y)
+	if _floor > 0.0:
+		if landed:
+			_ball.roll(p, Vector2.ZERO)
+		return
+	var him: Variant = GroundModels.who_sits(p, NOBODY)
+	var faces := -p.normalized()
+	var hips := p - faces * ON_HIM
+	var step := FRONT_ROW
+	if him != null:
+		faces = Vector2(him.basis.z.x, him.basis.z.z).normalized()
+		hips = Vector2(him.origin.x, him.origin.z)
+		step = him.origin.y
+	var off := p.distance_to(hips)
+	var up := _ball.pos.z - step
+	if (off < ON_HIM and up < CHEST) or (off < ARMS and up < LAP):
+		_floor = step + LAP
+		_ball.pos.z = maxf(up - LAP, 0.0)
+		var to := hips + faces * LAP_OUT
+		_ball.vel = Vector3((to.x - p.x) / TAKES, (to.y - p.y) / TAKES, 0.5 * _g * TAKES - _ball.pos.z / TAKES)
+		_ball.spin = Vector3.ZERO
+	elif up <= 0.0:
+		_floor = step
+		_ball.roll(p, Vector2.ZERO)
 
 
 ## Back off what it has run into going `way` (1 outward, -1 inward), with the share of its speed the brain's ball keeps

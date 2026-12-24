@@ -304,6 +304,14 @@ func _test_a_loose_ball_stops_where_the_play_has_it() -> void:
 			"a dropped ball falls in %.2f s and bounces until %.2f" % [still.lands(), still.stops()])
 
 
+## The furthest it goes in one step between `a` and `b` s.
+func _most_in_a_step(p: BallPath, a: float, b: float) -> float:
+	var most := 0.0
+	for i in range(int(a / DT), int(b / DT)):
+		most = maxf(most, p.at(i * DT).distance_to(p.at((i + 1) * DT)))
+	return most
+
+
 func _test_it_comes_back_off_the_fence() -> void:
 	var line := Vector2(MatchMotion.GOAL_X, 3.0)
 	# The fence is round the boundary, which bows out behind the goals.
@@ -311,26 +319,77 @@ func _test_it_comes_back_off_the_fence() -> void:
 	# One that clears it is not stopped in the air over it: the crowd has it where it comes down.
 	var p := BallPath.flown(line - Vector2(40, 0), 1.0, line + Vector2(fence + 4.0, 0), BallPath.BALL_R, BallPath.up_secs(44.0 + fence, 38.0),
 			BallPath.backspin(Vector2.RIGHT))
-	_check(absf(p.stop().x - line.x - fence - 4.0) < 0.3 and p.stops() - p.lands() < 0.1, "one well over the fence is the crowd's where it comes down, %.1f m past the line"
-			% (p.stop().x - line.x))
-	# One just over the signs meets the fence behind them, or the front row over it, and bounces about there or comes back
-	# over them: it stopped where it came down (24 Dec 2026).
+	_check(p.stop().x - line.x > fence + 1.0 and p.stop().x - line.x < fence + 4.0 and p.stops() - p.lands() < 0.1,
+			"one well over the fence is the crowd's where it comes down, %.1f m past the line" % (p.stop().x - line.x))
+	# Whoever it comes down to has it in his lap: it went through him and on down through the step (the critic, 24 Dec 2026).
+	var lap := GroundModels.who_sits(p.stop(), 2.0) == null and absf(p.at(p.stops()).z - BallPath.FRONT_ROW - BallPath.LAP - BallPath.BALL_R) < 0.08
+	_check(lap, "...%.2f m up, in somebody's lap" % p.at(p.stops()).z)
+	for him in [Vector3(1.0, 1.4, 0.2), Vector3(1.8, 1.7, -0.3), Vector3(2.6, 2.0, 0.0)]:
+		GroundModels.empty_seats()
+		# He faces the ground (+Z is the way he looks).
+		var hips := Vector3(line.x + fence + him.x, him.y, line.y + him.z)
+		GroundModels.seat_him(Transform3D(Basis.looking_at(Vector3.RIGHT), hips))
+		p = BallPath.flown(line - Vector2(40, 0), 1.0, line + Vector2(fence + him.x + him.y + 0.3, 0), BallPath.BALL_R,
+				BallPath.up_secs(44.0 + fence, 38.0), BallPath.backspin(Vector2.RIGHT))
+		var had := p.at(p.stops()) - Vector3(hips.x - BallPath.LAP_OUT, hips.z, hips.y + BallPath.LAP + BallPath.BALL_R)
+		_check(had.length() < 0.1, "a man on the step %.1f m up has it in his lap (%.2f m off it)" % [him.y, had.length()])
+		_check(_most_in_a_step(p, p.lands() - BallPath.TAKES, p.stops()) < 0.3, "...and it is never moved there at once (%.2f m in a picture)"
+				% _most_in_a_step(p, p.lands() - BallPath.TAKES, p.stops()))
+	# Nobody near, it stays on the step.
+	GroundModels.empty_seats()
+	GroundModels.seat_him(Transform3D(Basis.IDENTITY, Vector3(line.x + fence + 1.0, 1.7, line.y + 1.5)))
+	p = BallPath.flown(line - Vector2(40, 0), 1.0, line + Vector2(fence + 3.0, 0), BallPath.BALL_R, BallPath.up_secs(43.0 + fence, 38.0),
+			BallPath.backspin(Vector2.RIGHT))
+	_check(absf(p.at(p.stops()).z - 1.7) < 0.2, "...and between the seats it stays on the step (%.2f m up)" % p.at(p.stops()).z)
+	GroundModels.empty_seats()
+	# One just over the signs meets the fence behind them, and bounces about there, comes back over them or hops up over
+	# the fence into the crowd: it stopped where it came down (24 Dec 2026).
 	GroundModels.play_at("SCG")
 	var back := 0
 	for d in range(20, 52, 3):
 		for wide in [-8.0, -5.0, 2.0]:
 			var over := Vector2(MatchMotion.GOAL_X, wide)
-			p = BallPath.shot(over - Vector2(d, 6.0), 1.0, over, Vector2(d, 6.0).length() + MatchDirector.SHOT_PAST, 62.0, MatchDirector.SHOT_UP,
+			p = BallPath.shot(over - Vector2(d, 6.0), 1.0, over, Vector2(d, 6.0).length() + BallPath.SHOT_PAST, 62.0, MatchDirector.SHOT_UP,
 					BallPath.backspin(Vector2(d, 6.0)))
 			var furthest := 0.0
+			var hop := 0.0
 			for r in _along(p, p.stops()):
 				furthest = maxf(furthest, Vector2(r.x, r.y).length() - GroundModels.signs_r(atan2(r.y, r.x)))
+			for i in range(int(p.lands() / DT) + 2, int(p.stops() / DT)):
+				hop = maxf(hop, p.at(i * DT).z)
 			var name := "a shot from %d m, %d wide" % [d, wide]
+			if p._in_crowd:
+				_check(hop > BallPath.FRONT_ROW and furthest > GroundModels.SIGNS_IN - BallPath.BALL_R, "%s: it hops %.1f m up, over the fence" % [name, hop])
+				continue
 			_check(furthest > 0.2 and furthest < GroundModels.SIGNS_IN - BallPath.BALL_R + 0.02, "%s: it is over the signs and no further than the fence (%.2f m past them)" % [name, furthest])
 			_check(p.stops() - p.lands() > 1.05 and _eases_to_a_stop(p), "%s: ...and still going %.1f s after it comes down, easing to a stop"
 					% [name, p.stops() - p.lands()])
 			back += int(p.stop().length() < GroundModels.signs_r(p.stop().angle()))
 	_check(back > 0 and back < 33, "some come back over the signs (%d of 33)" % back)
+	# So a shot is kicked over a fence that near, into the crowd, as the four on film are; one at a ground with more room
+	# comes down on the grass and bounces on through.
+	for row in [["SCG", true], ["The Gabba", true], ["Adelaide Oval", true], ["MCG", false], ["Marvel Stadium", false]]:
+		GroundModels.play_at(row[0])
+		for d in range(20, 52, 6):
+			for wide in [-6.0, 0.0, 3.0]:
+				var over := Vector2(MatchMotion.GOAL_X, wide)
+				var from := over - Vector2(d, 6.0)
+				var far := from.distance_to(over)
+				p = BallPath.shot(from, 1.0, over, far + BallPath.shot_past(from, over), 62.0, MatchDirector.SHOT_UP, BallPath.backspin(over - from))
+				var name := "%s, a shot from %d m, %d wide" % [row[0], d, wide]
+				var stop := p.stop()
+				var off := stop.length() - GroundModels.signs_r(stop.angle()) - GroundModels.SIGNS_IN
+				if row[1]:
+					var up := 0.0
+					for r in _along(p, p.lands()):
+						if Vector2(r.x, r.y).length() < GroundModels.signs_r(atan2(r.y, r.x)) + GroundModels.SIGNS_IN:
+							up = r.z
+					_check(up > BallPath.FRONT_ROW and off > 0.0 and p.at(p.stops()).z > BallPath.FRONT_ROW + BallPath.LAP,
+							"%s: it is %.1f m up over the fence, and the crowd has it %.1f m past it" % [name, up, off])
+				else:
+					_check(off < 0.0 and p.stops() - p.lands() > 1.0, "%s: it bounces on for %.1f s and stops %.1f m inside the fence"
+							% [name, p.stops() - p.lands(), -off])
+				_check(p.at(p.when(far)).z > 4.0 and p.at(p.when(far)).z < 10.0, "%s: ...crossing the line %.1f m up" % [name, p.at(p.when(far)).z])
 	GroundModels.play_at("")
 	# One that runs into it along the grass comes back.
 	p = BallPath.let_go(line, 0.2, Vector3(14.0, 0.0, 0.0))
@@ -395,7 +454,7 @@ func _test_shots_at_goal() -> void:
 	for which in ["goal", "behind"]:
 		var k: Dictionary = _seen[which]
 		_check(k["secs"] > 2.2 and k["secs"] < 3.2, "a set shot of %.0f m is %.1f s to the line" % [k["far"], k["secs"]])
-		_check(k["line_h"] > 4.0 and k["line_h"] < 8.0, "...crossing it %.1f m up" % k["line_h"])
+		_check(k["line_h"] > 4.0 and k["line_h"] < 9.5, "...crossing it %.1f m up" % k["line_h"])
 	# From anywhere, by a man with any leg: well over the line in the air if he has the leg, on through off its bounce if
 	# not, and never stopped on it ("it would well clear the line, if it stopped like that it would have bounced through",
 	# 24 Dec 2026).
@@ -403,7 +462,7 @@ func _test_shots_at_goal() -> void:
 		for d in range(12, 62, 3):
 			for spin: Vector3 in [BallPath.backspin(Vector2.RIGHT), BallPath.snapped_spin(Vector2.RIGHT, d % 2 == 0)]:
 				var line := Vector2(MatchMotion.GOAL_X, 2.0)
-				var p := BallPath.shot(line - Vector2(d, 0), 1.0, line, d + MatchDirector.SHOT_PAST, reach, MatchDirector.SHOT_UP, spin)
+				var p := BallPath.shot(line - Vector2(d, 0), 1.0, line, d + BallPath.shot_past(line - Vector2(d, 0), line), reach, MatchDirector.SHOT_UP, spin)
 				var over := p.when(d)
 				var most := 0.0
 				for r in _along(p, p.stops()):
@@ -413,8 +472,8 @@ func _test_shots_at_goal() -> void:
 				if over == INF:
 					continue
 				_check(p.spot(over).distance_to(line) < 1.0, "%s: ...%.1f m off where it was aimed" % [name, p.spot(over).distance_to(line)])
-				if reach >= d + MatchDirector.SHOT_PAST:
-					_check(p.at(over).z > 3.0 and p.at(over).z < 9.0 and over < p.lands(), "%s: ...crossing it %.1f m up" % [name, p.at(over).z])
+				if reach >= d + BallPath.shot_past(line - Vector2(d, 0), line):
+					_check(p.at(over).z > 3.0 and p.at(over).z < 10.0 and over < p.lands(), "%s: ...crossing it %.1f m up" % [name, p.at(over).z])
 
 
 func _test_never_a_dead_stop() -> void:

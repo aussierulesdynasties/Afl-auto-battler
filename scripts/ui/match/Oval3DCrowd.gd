@@ -172,11 +172,13 @@ func build_on_seats(seats: Array, tmpl: PackedVector3Array, home: Array, away: A
 	for i in range(SECTORS * SEAT_TIERS):
 		per.append([])
 	var taken := _taken(rng, seats.map(func(t: Transform3D) -> Vector3: return to_field * (t * spot).origin), lay)
+	GroundModels.empty_seats()
 	for si in range(seats.size()):
 		if not taken[si]:
 			continue
 		var t: Transform3D = seats[si]
 		var at := t * spot
+		GroundModels.seat_him(to_field * at)
 		var th := fposmod(atan2(at.origin.z, at.origin.x), TAU)
 		var sector := int(th / TAU * SECTORS) % SECTORS
 		var tier := 0 if at.origin.y < cuts[0] else (1 if at.origin.y < cuts[1] else 2)
