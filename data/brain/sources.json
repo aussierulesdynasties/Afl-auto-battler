@@ -1613,6 +1613,13 @@
 			"where": "question boxes and chat, 24 Dec 2026, after the film of the DNA ball-up",
 			"what": "Asked how often a clean tap should reach the mid the ruck wants. It depends on the ruck's skill, and the size is each ruck's real share of hit-outs to advantage (RUCK-RATES), never a question for him. It brings back DIR-2026-12-09-TAP and its size in the numbers sheet (Gawn's reach his mid about 32 in 100, Cameron's about 25) and replaces DIR-2026-12-12-AIM for where a tap goes. Built that night: how far off the ball's middle his palm meets it (body.json tap_off_cm, tap_off_per_rating_cm), which is the builder's reading of ruck skill, not his words. It goes by his Ruck rating, so over all 18 No. 1 rucks it comes to the real share (26.6 in 100 against 28.7), but not to each ruck's own: Draper 17 against 34."
 		},
+		"DIR-2026-12-24-TAPSIN": {
+			"kind": "director",
+			"date": "2026-12-24",
+			"words": "Taps in now",
+			"where": "chat, 24 Dec 2026, sent a film of five ball-ups with the new taps, the two that spill marked not right yet",
+			"what": "Asked whether to build his loose-ball idea (FR-42) before the taps by ruck skill go in, told that until it is built about half the ball-ups will have players looking lost round a spilled tap. The taps go in now; the loose ball comes after."
+		},
 		"DIR-2026-12-24-FILM": {
 			"kind": "director",
 			"date": "2026-12-24",
