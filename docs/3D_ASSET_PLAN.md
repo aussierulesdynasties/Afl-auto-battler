@@ -74,7 +74,7 @@ Each success has its failure (study §2.5). Left-footers use a mirror that swaps
 | set shot (goal, behind) | walk back, run-up, drop punt | miss wide | none | B |
 | snap, banana, torpedo, grubber, soccer off the ground | one each | | snap_ablett_01, banana_ablett_01-02, dribble_ablett_01 | B |
 | handball | from a stand, on the run, receiving one | fumbled | handball_on_run_01, handball_stand_01, handball_jog_01 (not played yet) | A |
-| ground ball, gather | standing, running, turning 90 | knock-on, fumble | ground_ball_01, _04, _run_01, _run_grimes_01 | A |
+| ground ball, gather | standing, running, turning 90 | knock-on, fumble | ground_ball_01, _04, _run_01, _run_grimes_01; loose_ball_swoop_01 (let it bounce, two hands, turn and run; off footage, 2026-12-24), on the players, nothing plays it yet | A |
 | mark | chest, overhead, on the lead, intercept | dropped chest, dropped overhead | chest_mark_02, overhead_mark_01, dive_finals_01 | A |
 | pack (contested mark) | pack of 3-4 going up together, one marks | spilled to the ground | none | A |
 | speccy | a ride on a back, front and side | spilled speccy | speccy_back (Kysaiah Pickett's, off footage, 2026-12-23) and speccy_over (Isaac Heeney's, over the shoulder, off footage, 2026-12-24): on the players, nothing plays them yet | C |

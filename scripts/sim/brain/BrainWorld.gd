@@ -181,7 +181,7 @@ extends RefCounted
 ##
 ## One set of dice per world: the setup draws first, then the throw and how each
 ## ruck jumps and times his hand at it (a ball-up only, BrainRuckContest), then
-## the minds in man order, the tap's one draw of the winner's arm speed, one
+## the minds in man order, the tap's three draws (where the winner meets the ball, two, and his arm speed), one
 ## draw each time two or more men share a ball, and one for each go at a tackle and
 ## each try at a handball and at hanging on, how hard the handball is hit, and which way
 ## and how hard a spill squirts out, as they come. The ball's bounces draw nothing. The
@@ -249,7 +249,7 @@ var freed := {}
 ## The 0.7 s reaction in steps.
 var react_steps := 0
 ## The ball-up's tap once made, for tests and films: {t (s after the release),
-## from, aim, n, planned, arm, body, in, vel, spin}; {} before it.
+## from, aim, aimed, n, planned, arm, body, in, vel, spin}; {} before it.
 var last_tap: Dictionary = {}
 
 var _dice: RandomNumberGenerator
@@ -687,12 +687,12 @@ func _tap(k: int) -> void:
 				break
 			var out: Vector3 = _tapper.hit(v_in, p["n"], (p["n"] as Vector3) * float(p["arm"]) + body)["vel"]
 			aim = him.pos + him.ahead(ceili(maxf(_tapper.lands_in(at, out) - (rc.now_s() - t), 0.0) / step_s), step_s)
-	var made := _tapper.tap(at, v_in, body, aim, _dice, by)
+	var made := _tapper.tap(at, v_in, body, aim, _tapper.strays(_ruck_of(ruck, men[ruck]["player"]["attr"])), _dice, by)
 	if made.is_empty():
 		problems.append("world: the tap at %.3f s has nowhere to go (his man is under the ball)" % now())
 		return
 	ball.launch(at, made["vel"], false, made["spin"])
-	last_tap = {"t": t, "from": at, "aim": aim, "n": made["n"], "planned": made["planned"], "arm": made["arm"],
+	last_tap = {"t": t, "from": at, "aim": aim, "aimed": made["aimed"], "n": made["n"], "planned": made["planned"], "arm": made["arm"],
 			"body": body, "in": v_in, "vel": made["vel"], "spin": made["spin"]}
 	last_tap.make_read_only()
 	ball.step(rc.now_s() - t)

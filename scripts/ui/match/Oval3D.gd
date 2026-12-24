@@ -70,6 +70,11 @@ const FEND_OFF_GLB := {"res://assets/oval3d/fend_off_01.glb": ["fend_off_01_carr
 ## in a match plays them yet. On the MetaHuman skeleton, so private like the rest; without a file its two clips are missing.
 const SPECCY_GLB := {"res://assets/oval3d/speccy_back.glb": ["speccy_back_leaper", "speccy_back_under"],
 		"res://assets/oval3d/speccy_over.glb": ["speccy_over_leaper", "speccy_over_under"]}
+## Loose-ball moments read off footage, a file each with the one or two men in it (tools/oval3d/film_loose_ball.py; their
+## moments, places and the ball's whole path are in loose_ball_clips.json): a man lets a tapped ball bounce at his boots,
+## takes it low in two hands as it kicks up, turns and runs on (director 24 Dec 2026: "Approve both"). On the players and
+## ready; nothing in a match plays them yet. On the MetaHuman skeleton, so private like the rest.
+const LOOSE_BALL_GLB := {"res://assets/oval3d/loose_ball_swoop_01.glb": ["loose_ball_swoop_01"]}
 ## The jogging handball, solved off footage (director 2026-12-23), put in by tools/oval3d/add_film_clip.py. Private as
 ## the others. Every man has it, but nothing plays it yet: a handball on the run is still handball_on_run_01.
 const HANDBALL_GLB := "res://assets/oval3d/handball_clips.glb"
@@ -3625,6 +3630,8 @@ static func _loop_anims(skel_path: NodePath) -> Dictionary:
 		_read_loops(file, FEND_OFF_GLB[file], key, out, false)
 	for file in SPECCY_GLB:
 		_read_loops(file, SPECCY_GLB[file], key, out, false)
+	for file in LOOSE_BALL_GLB:
+		_read_loops(file, LOOSE_BALL_GLB[file], key, out, false)
 	_read_loops(HANDBALL_GLB, HANDBALL_CLIPS, key, out, false)
 	_read_loops(TACKLE_GLB, TACKLE_CLIPS, key, out, false)
 	_read_loops(PUNT_GLB, PUNT_CLIPS, key, out, false)
