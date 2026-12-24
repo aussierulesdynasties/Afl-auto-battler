@@ -64,7 +64,9 @@ def main():
     b, r = polar(m[:, 0, 3], -m[:, 2, 3]); y = m[:, 1, 3] - wc.SEAT
     out = left(b, y) & (b < JOIN + 0.03) & (r > 105) & (r < 130) & (y > 16.5)
     new = np.concatenate([m[~out], wc.matrices([(n, *q) for n, _, run in R for q in run])])
-    if write: new.astype("<f4").tofile(path)
+    if write:
+        new.astype("<f4").tofile(path)
+        new.astype("<f4").tofile(os.path.join(wc.ASSETS, FILE.replace("seats_seat_mcg_", "legs_seat_mcg_pan_")))    # each chair's pan stands where the chair does
     print("%s: %d chairs out, %d in, %d in all%s" % (FILE, out.sum(), len(new) - (~out).sum(), len(new), " written" if write else ""))
     made = wc.rails(R)
     for k in (6, 7):
