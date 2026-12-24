@@ -705,6 +705,12 @@ instead.
   contradict each other here.
 - 6-6-6 (Law 13.1): 6 a side in each 50; 4 a side in the centre square, the ruck one of them; one a side in each
   shaded wing area (Diagram 2). Breach: free kick at the centre; deliberate breach, free kick and 50 m (18.2.2).
+- Holding the ball (Law 18.6): a man legally tackled gets a chance to dispose of it. If he had already had one
+  ("Prior Opportunity": balanced and steady, trying to evade or fend an opponent, after a mark or a free kick, or
+  driving his head into a man) he must kick or handball it "immediately", or it is a free kick to the tackler
+  (18.1.1(d)), taken where he or the ball is, whichever is worse for his side (18.1.2). No time is given.
+- Running with it (Law 18.13(c)): a free kick against a man who "does not bounce or touch the football on the
+  ground at least once every 15 metres", straight or not. Bouncing it he is still in possession (Part B).
 - No nominated ruck: play restarts at once; third man up still banned; the ball must hit the ground first [AFL7].
 
 ### G2. Setup and roles
@@ -767,6 +773,26 @@ instead.
   players reach 6.6-7.2 m/s² at most [VESC21].
 - **Braking:** match decelerations reach -5.7 to -6.3 m/s² against accelerations of 4.4-4.7 m/s² (soccer)
   [HARP22]; tested maxima -8.6 to -9.0 m/s² (American football) [PHIL24]. No AFL figure found.
+- **Turning:** 28 male under-20 soccer players ran a 17 m arc of 9.15 m radius at 6.45 m/s (strong side) and
+  6.27 m/s (weak side), against 6.70 m/s over a straight 17 m [LOTU20]. Those are averages from a standing start
+  0.5 m behind the line, so each man was going faster than that round most of the bend. With the start taken out by
+  the sprint curve above he settles at 7.4 m/s (strong side) and 7.0 (weak): 6.0 and 5.4 m/s² of sideways push
+  (speed² / radius). 18 youth players round bends of 7.15 and 9.15 m, worked the same way, come to 4.9-6.9 m/s²
+  [SOLL26]. The ten figures average 5.8. No AFL turning figure found.
+- **Bouncing it on the run:** 14 male professional handball players ran 10, 20 and 30 m in 2.01, 3.33 and 4.60 s
+  without the ball and 2.09, 3.49 and 4.83 s bouncing it [STAM23]: on the sprint curve above, the same start and
+  0.94 of the top speed. The bounces were not counted. 18 Australian footballers were timed over 20 m with and
+  without bounces in 1996 (Young, Hawken and McDonald), but only the abstract is open to read.
+- **How a running bounce is done:** held "around 30° upwards from the horizontal", pushed to the ground "around
+  1.5–2 metres" in front, further out the faster he runs, landing on the end furthest from him, so that it bounces
+  "directly back into their waiting hands". "Even top level players will occasionally lose the ball when it bounces
+  on its point"; how often is not given [BOUNCEWIKI].
+- **Running with a man:** over 18,088 one-on-ones in 306 professional Japanese soccer games "the defender seeks to
+  minimize their future relative speed to the attacker" [YAMA26]: he matches his man's run. No reaction time,
+  look-ahead or closing speed given; no AFL study found.
+- **Running at a man on the move:** people walking to meet a moving target keep it on the same bearing: "human
+  interception behavior is best accounted for by the constant bearing model" [FAJW07, abstract only read; walkers,
+  not footballers].
 - **Ruck reach:** running vertical jump reach (absolute) up to 362 cm; 2015 rucks 337-362 cm at 200-203 cm tall
   [TOPEND15]. Ruck standing/running jumps 70-78 / 85-91 cm (2013, 198-207 cm tall) [AFL-RUCK13]. Throw-up height
   "twice the height of your rucks" [AFLQ-UMP26], so about 4 m.
@@ -775,8 +801,9 @@ instead.
   about 0.55 side-on [ALAM12].
 - **Kicks:** foot speed 22.1 m/s for a distance kick, 17.7 m/s for a 20 m kick [PEAC17]; ball speed gained in foot
   contact 25.0 m/s (50 m kick), 22.1 m/s (30 m kick) [BALL07]; elite longest kicks 55.5-63.4 m [BALL07].
-- **Handballs:** hand speed 10.4 m/s (maximal), 9.8 m/s (accurate), one player; game handballs run from under 2 m
-  to over 10 m [PARR09].
+- **Handballs:** hand speed 10.4 m/s (to a man 10 m away, as fast as he could), 9.8 m/s (a target 6.5 m away), one
+  player; game handballs run from under 2 m to over 10 m [PARR09]. At a target 5 m away, four elite players: 7.1 m/s
+  on their hits and 7.7 on their misses [PARR12].
 - Not found: 5 and 10 m combine norms; AFL acceleration or braking in m/s²; ruck top speed against other
   positions; standing reach by position; how the ball bounces and rolls on turf; handball and hit-out ball
   speeds; how close and how slow a ground ball must be to gather; spacing in packs. `LOOSE_BALL_TRAVEL.md` gives
@@ -942,6 +969,7 @@ Notes on the evidence (second pass):
 | ESPN-R2 | ESPN, last disposal, ruck nominations, protected area | 2025 | https://www.espn.com/afl/story/_/id/46763883/afl-rule-changes-2026-last-disposal-ruck-nominations-goal-square-protected-area |
 | OR26 | AFL.com.au (Twomey), new rules cut dead time | 2026 | https://www.afl.com.au/news/1475448/new-afl-rules-cut-dead-time-despite-rise-in-match-length/amp |
 | HTB24 | AFL.com.au, holding-the-ball free kicks rise | 2024 | https://www.afl.com.au/news/1144513/sharp-rise-in-holding-the-ball-free-kicks-after-afl-rule-tweak |
+| OSH06 | O'Shaughnessy, Possession Versus Position: Strategic Evaluation in AFL (J Sports Sci Med), field equity by place and phase | 2006 | https://pmc.ncbi.nlm.nih.gov/articles/PMC3861752/ |
 | SETSHOT | Wikipedia, Set shot (30 s to start the approach) | read 2026 | https://en.wikipedia.org/wiki/Set_shot |
 | GF26 | In-repo REAL_AFL_GF2026_Q4_STUDY.md | 2026 | docs/research/ |
 | GF21 | In-repo REAL_AFL_GF2021_HIGHLIGHTS_STUDY.md | 2026 | docs/research/ |
@@ -1001,13 +1029,21 @@ Notes on the evidence (second pass):
 | VESC21 | Vescovi and Jovanovic, Sprint mechanical characteristics of female soccer players | 2021 | https://europepmc.org/article/PMC/PMC8192793 |
 | HARP22 | Harper et al., Biomechanical and neuromuscular performance requirements of horizontal deceleration | 2022 | https://europepmc.org/article/PMC/PMC9474351 |
 | PHIL24 | Philipp et al., Between-rater reliability for radar deceleration | 2024 | https://europepmc.org/article/PMC/PMC11246955 |
+| LOTU20 | Loturco et al., Curve sprinting in soccer: relationship with linear sprints and vertical jump performance (Biol Sport 37(3):277-283) | 2020 | https://europepmc.org/article/PMC/PMC7433323 |
+| SOLL26 | Solleiro-Duran et al., Does curvilinear sprint training with different radii improve multidirectional speed and sprint mechanics in youth soccer players? (Biol Sport) | 2026 | https://europepmc.org/article/PMC/PMC13217406 |
+| STAM23 | Stamenkovic et al., Correlation between linear speed, change of direction speed and dribble deficit in male handball players (Journal of Men's Health) | 2023 | https://www.jomh.org/articles/10.22514/jomh.2023.063 |
+| BOUNCEWIKI | Wikipedia, Running bounce (how it is held, struck and penalised) | read 2026 | https://en.wikipedia.org/wiki/Running_bounce |
+| YAMA26 | Yamazaki et al., A behavioral principle underlying attacker-defender interactions in soccer (arXiv 2607.05845) | 2026 | https://arxiv.org/abs/2607.05845 |
+| FAJW07 | Fajen and Warren, Behavioral dynamics of intercepting a moving target (Exp Brain Res 180(2):303-319; abstract read) | 2007 | https://pubmed.ncbi.nlm.nih.gov/17273872/ |
 | TOPEND10 | Topend Sports, 2010 AFL draft camp results | 2010 | https://www.topendsports.com/sport/afl/combine/results-2010.htm |
 | TOPEND15 | Topend Sports, 2015 AFL draft combine results | 2015 | https://www.topendsports.com/sport/afl/combine/results-2015.htm |
 | BALL07 | Ball, weighted balls and foot-ball interaction (JSSM Suppl 10) | 2007 | https://www.jssm.org/suppls/10/Suppl.10.p44-46.pdf |
 | VU-BALL | Farrow, Ball and Westerbeek, VU/AFL ball study, executive summary | ? | s.afl.com.au (AFL BALL Executive Summary; full URL not kept) |
 | ALAM12 | Alam et al., Aerodynamics of oval shaped sports balls (AFMC 2012) | 2012 | University of Melbourne AFMC 2012 proceedings, paper 346 |
+| NASA-AIR | NASA Glenn Research Center, Beginner's Guide to Aeronautics, Air properties definitions | ? | https://www.grc.nasa.gov/www/K-12/airplane/airprop.html |
 | PEAC17 | Peacock, Ball and Taylor, The impact phase of drop punt kicking | 2017 | https://europepmc.org/article/MED/28112577 |
 | PARR09 | Parrington et al., Biomechanical analysis of the handball in Australian football | 2009 | https://ojs.ub.uni-konstanz.de/cpa/article/view/3225 |
+| PARR12 | Parrington, Ball and MacMahon, Square to the target? Coaching cues and technical analysis of the Australian football handball (ISBS 2012) | 2012 | https://ojs.ub.uni-konstanz.de/cpa/article/view/5255 |
 | DDL25 | DigitallyDownloaded, AFL 26 review | 2025 | https://www.digitallydownloaded.net/2025/05/review-afl-26-sony-playstation-5.html |
 | BA23 | BigAnt forum, AFL 23 megathread | 2023 | https://board.bigant.com/t/afl-23-megathread/22?page=58 |
 | STV23 | Stevivor, AFL 23 launch issues | 2023 | https://stevivor.com/news/afl-23-launches-on-pc-ps5-with-a-series-of-issues |
@@ -1019,6 +1055,10 @@ Notes on the evidence (second pass):
 | CROSS | Cross R., "Bounce of an oval shaped football", Univ. of Sydney (likely Sports Technology) | ~2010 | https://www.physics.usyd.edu.au/~cross/FootballBounce.pdf |
 | BALL2010 | Ball K., "Kick impact characteristics for different rugby league kicks", ISBS 2010 proceedings (grubber 13.7 ± 2.4 m/s, aimed to stop within 15 m) | 2010 | https://ojs.ub.uni-konstanz.de/cpa/article/view/4492/4180 |
 | AFLCA18 | AFL & Cricket Australia, Handbook of Testing for Synthetic Turf (field standards) | 2018 | https://polytan.com.au/wp-content/uploads/2023/07/2B_AFL_CA_Testing_Manual_-_Mar_2018_f__AFL_CA_Synthetic_Field_Standards_-1.pdf |
+| MENDES13 | Mendes et al., "The Variability of the Serve Toss in Tennis Under the Influence of Artificial Crosswind", J Sports Sci Med 12(2):309-315 (toss start 180.20 cm SD 8.12, peak 297.97 cm SD 28.13) | 2013 | https://www.jssm.org/jssm-12-309.xml-Fulltext |
+| VINT04 | Vint & Hinrichs, front-row volleyball attack, ISBS 2004 Ottawa pp. 135-138 (hand 11.9 m/s, ball 19.4 m/s) | 2004 | https://ojs.ub.uni-konstanz.de/cpa/article/view/1257 |
+| COLEMAN97 | Coleman, "A three-dimensional kinematic analysis of the volleyball jump serve", ISBS 1997 (hand 16.3 m/s, ball 23.7 m/s) | 1997 | https://ojs.ub.uni-konstanz.de/cpa/article/view/3718 |
+| BUCHHOLZ88 | Buchholz, Frederick & Armstrong, "An investigation of human palmar skin friction and the effects of materials, pinch force and moisture", Ergonomics 31(3):317-325 (suede 0.39 dry) | 1988 | https://stacks.cdc.gov/view/cdc/185560/cdc_185560_DS1.pdf |
 | ISSS | Gabrielsen (NBI), Ball Roll, Int. Soc. Sports Surface Science technical meeting | 2004 | https://www.isss-sportsurfacescience.org/downloads/documents/A7ZD60AH55_Gabrielsen_Ball_Roll.pdf.pdf |
 | SALMAN19 | Salman, Kir, Avcioglu, Ozkan, Turkish J Field Crops 24(2):178-184, Table 2 | 2019 | https://dergipark.org.tr/en/download/article-file/849374 |
 | REYN04 | Reyneri & Bruno, "Effects of Wear and Turf Properties on Playing Quality for Soccer", Acta Hort 661:295-299 | 2004 | https://ishs.org/ishs-article/661_37/ |
@@ -1050,7 +1090,15 @@ Notes on the evidence (second pass):
 | SEAK23 | Seakins et al., centre bounce set-ups from 2021 tracking data (9,721 bounces), Sensors 23(10):4891 | 2023 | https://www.mdpi.com/1424-8220/23/10/4891 |
 | NIST-GN | NIST, CODATA 2022 value: standard acceleration of gravity g_n = 9.806 65 m s-2 (exact); plain physics for a ball in the air | 2022 | https://physics.nist.gov/cgi-bin/cuu/Value?gn |
 | GRYKO18 | Gryko et al., Anthropometric Variables and Somatotype of Young and Professional Male Basketball Players, Sports 6(1):9 (professional centres: 199.8 cm tall, 44.09 cm across the shoulders) | 2018 | https://www.mdpi.com/2075-4663/6/1/9 |
-| TAI20 | Tai et al., Biomechanical Characteristics of Single Leg Jump in Collegiate Basketball Players Based on Approach Technique, Applied Sciences 10(1):309 (run-in speed 3.96-4.31 m/s at touch-down; 1.47 m/s of it changes by take-off) | 2020 | https://www.mdpi.com/2076-3417/10/1/309 |
+| TAI20 | Tai et al., Biomechanical Characteristics of Single Leg Jump in Collegiate Basketball Players Based on Approach Technique, Applied Sciences 10(1):309 (run-in speed 3.96-4.31 m/s at touch-down; 1.47 m/s of it changes by take-off; run-in speed lost over upward speed gained 47.9-52.3%) | 2020 | https://www.mdpi.com/2076-3417/10/1/309 |
+| TOPEND11 | Topend Sports, 2011 AFL draft combine results (running vertical jump: Brodie Grundy 85 cm, equal seventh) | 2011 | https://www.topendsports.com/sport/afl/combine/results-2011.htm |
+| TOPEND18 | Topend Sports, 2018 AFL draft combine results (running vertical jump: Bailey Williams 94 cm, first) | 2018 | https://www.topendsports.com/sport/afl/combine/results-2018.htm |
+| TOPEND19 | Topend Sports, 2019 AFL draft combine results (running vertical jump: Nick Bryan 85 cm, equal seventh) | 2019 | https://www.topendsports.com/sport/afl/combine/results-2019.htm |
+| TOPEND23 | Topend Sports, 2023 AFL draft combine results (Mitchell Edwards: running vertical jump 94 cm, fifth; standing 78 cm) | 2023 | https://www.topendsports.com/sport/afl/combine/results-2023.htm |
+| REBELO26 | Rebelo et al., jump intensity zones in professional volleyball matches, Biology of Sport 43:647-657 (13 men, 43 matches: a jump is 61.8 +- 17.3% of his best; the very high zone 81.8 +- 4.6%) | 2026 | https://doi.org/10.5114/biolsport.2026.156230 |
+| KIM23 | Kim, Coincidence anticipation timing requirements across different stimulus speeds in various sports: a pilot study, The Sport Journal (seven university volleyballers pressing a button as a light arrives: 39.4, 49.3 and 53.8 ms out on average at 3, 6 and 9 mph) | 2023 | https://thesportjournal.org/article/coincidence-anticipation-timing-requirements-across-different-stimulus-speeds-in-various-sports-a-pilot-study/ |
+| ROCA11 | Roca, Perceptual-cognitive expertise and its acquisition in soccer, PhD thesis, Liverpool John Moores University (20 life-size clips of 11 v 11 from a central defender's place, each stopped 120 ms before the man with the ball passed, shot or ran on: professionals and semi-professionals picked right what he did, and to whom, 65.5, 68.0, 68.3 and 69.3 in 100 over four groups, SD 7.2 to 8.3; weekend players 34.9 to 37.5) | 2011 | https://researchonline.ljmu.ac.uk/id/eprint/6109/1/555808.pdf |
+| CCICADA17 | Kantor et al., Confidence Assertions in Cyber-Security for an Information-Sharing Environment, CCICADA-TR/2017-001, Rutgers (Exhibit 4-1, the FBI's likelihood scale: "Very likely / Highly probable" is 80-95%, "Likely / Probable" 55-80%) | 2017 | https://arxiv.org/pdf/2105.07937 |
 
 Notes on the register:
 - Years for the game reviews and AFLW-DEF are the year of the game or article as best read. Check them before
