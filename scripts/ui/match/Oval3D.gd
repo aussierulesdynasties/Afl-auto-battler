@@ -76,11 +76,12 @@ const HANDBALL_GLB := "res://assets/oval3d/handball_clips.glb"
 const HANDBALL_CLIPS := ["handball_jog_01"]
 ## Tackles read off footage, both men of each (tools/oval3d/film_tackle.py; their timing and places are in
 ## tackle_pairs.json with the older takes'): the chase-down that knocks the ball loose (director 23 Dec 2026:
-## "Approved for the game"; Oval3DAnim._film_tackle). On the MetaHuman skeleton, so private like the rest;
-## without it that tackle plays an older take.
+## "Approved for the game"; Oval3DAnim._film_tackle). A second chase-down and the sling (Jeremy Cameron slings a man
+## round by the jumper; director 24 Dec 2026) are on the players and ready, and nothing plays them yet: their "when" is
+## no tackle's. On the MetaHuman skeleton, so private like the rest; without it that tackle plays an older take.
 const TACKLE_GLB := "res://assets/oval3d/tackle_clips.glb"
 const TACKLE_CLIPS := ["tackle_rundown_01_tackler", "tackle_rundown_01_tacklee",
-		"tackle_rundown_02_tackler", "tackle_rundown_02_tacklee"]
+		"tackle_rundown_02_tackler", "tackle_rundown_02_tacklee", "tackle_sling_01_tackler", "tackle_sling_01_tacklee"]
 ## An uncontested mark and a drop punt on the spot, in one take off film of Logan Morris, and its mirror for
 ## left-footers (director 22 Dec 2026: "uncontested mark, drop punt on the spot"). On every figure, but nothing
 ## in play chooses it yet. Private like the rest.

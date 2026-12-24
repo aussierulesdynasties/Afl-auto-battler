@@ -302,5 +302,45 @@
   "run": 3.167,
   "up_s": 4.933,
   "up_in": 2.0
+ },
+ "tackle_sling_01": {
+  "contact_s": 0.533,
+  "touch_s": 0.467,
+  "contact": {
+   "x": 1.22,
+   "z": 5.902
+  },
+  "length_s": 4.5,
+  "root_moves": {
+   "tackler": false,
+   "tacklee": false
+  },
+  "tackler": {
+   "x": 0.0,
+   "z": 0.0,
+   "yaw_deg": 43.3
+  },
+  "tacklee": {
+   "x": 1.05,
+   "z": 1.045,
+   "yaw_deg": 0.4
+  },
+  "end": {
+   "tackler": {
+    "x": 7.607,
+    "z": 15.781,
+    "yaw_deg": 87.3
+   },
+   "tacklee": {
+    "x": 3.075,
+    "z": 20.067,
+    "yaw_deg": 2.7
+   }
+  },
+  "down_s": 1.767,
+  "approach": "behind",
+  "when": "the picker chooses it",
+  "run": 4.606,
+  "up_s": 3.8
  }
 }

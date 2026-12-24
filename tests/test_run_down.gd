@@ -11,6 +11,8 @@ const STAGE := "res://tools/visual/run_down_stage.gd"
 const TAKE := "tackle_rundown_01"
 ## The second chase-down: in the files, and nothing plays it yet.
 const SECOND := "tackle_rundown_02"
+## The other tackles read off footage: whole, on the players, and nothing plays them yet.
+const WAITING := ["tackle_sling_01"]
 
 var failures: Array[String] = []
 var checks := 0
@@ -30,6 +32,7 @@ func run() -> void:
 		await _t("_test_half_way_through_a_move", [which])
 	await _t("_test_without_the_clip")
 	_t("_test_the_second")
+	_t("_test_the_waiting")
 	print(Ran.line("Run-down", self))
 
 
@@ -351,4 +354,50 @@ func _test_the_second() -> void:
 		_check(anim._pairs.has(SECOND), "both men of the second are loaded")
 		for n in [TAKE, SECOND]:
 			_check(not anim._any_tackle(n), "%s is not offered to an ordinary tackle" % n)
+	world.queue_free()
+
+
+## The tackles that wait to be chosen are whole: both men, touch, contact, down, up and end in that order, the ball in the
+## tackled man's hand until it comes out and followed from there to the clip's end, on the turf when it stops. No tackle in a
+## match may pick one.
+func _test_the_waiting() -> void:
+	var pairs: Dictionary = (load("res://assets/oval3d/tackle_pairs.json") as JSON).data
+	var balls: Dictionary = (load(Oval3DAnim.TACKLE_BALL) as JSON).data
+	for n: String in WAITING:
+		var e: Dictionary = pairs[n]
+		var at := 0.0
+		for moment in ["touch_s", "contact_s", "down_s", "up_s", "length_s"]:
+			_check(float(e[moment]) > at, "%s: %s comes after what is before it (%.3f s)" % [n, moment, float(e[moment])])
+			at = float(e[moment])
+		_check(str(e.get("when", "")) not in ["", "run_down_spill"], "%s: no tackle's name is on it" % n)
+		var held: Dictionary = balls[n]
+		var hz := float(held["hz"])
+		_check((held["off"] as Array).size() == int(roundf(float(held["out_s"]) * hz)) + 1
+				and float(held["out_s"]) >= float(e["contact_s"]), "%s: its ball goes to the knock, after the contact" % n)
+		var after: Array = held["after"]
+		_check(after.size() == int(roundf((float(e["length_s"]) - float(held["out_s"])) * hz)) + 1, "%s: the ball is followed to the end" % n)
+		_check(range(3).all(func(i): return absf(float(after[0][i]) - float(held["out_at"][i])) < 0.002), "%s: from where it leaves his hands" % n)
+		_check(after.all(func(p): return float(p[1]) > 0.05) and absf(float(after.back()[1]) - Oval3D.BALL_R) < 0.02, "%s: never under the grass, and on it at the end" % n)
+		for role in ["tackler", "tacklee"]:
+			_check(Oval3D.TACKLE_CLIPS.has("%s_%s" % [n, role]), "%s_%s is read from the file" % [n, role])
+	var s = load(STAGE).new()
+	s.stage(0)
+	var world := SubViewport.new()
+	(Engine.get_main_loop() as SceneTree).root.add_child(world)
+	s.build(world)
+	if _have_it(s):
+		var ap: AnimationPlayer = s.oval.players[0]["anim"]
+		var body: Skeleton3D = s.oval.players[0]["skel"]
+		for n: String in WAITING:
+			_check(s.oval.anim._pairs.has(n) and not s.oval.anim._any_tackle(n), "%s: both men are loaded and no ordinary tackle is offered it" % n)
+			_check(absf(ap.get_animation(n + "_tackler").length - float(pairs[n]["length_s"])) < 0.001
+					and absf(ap.get_animation(n + "_tacklee").length - float(pairs[n]["length_s"])) < 0.001, "%s: both men's clips run as long as it says" % n)
+			# On a player of the game, his hand is on the ball until it goes.
+			var held: Dictionary = balls[n]
+			var far := 0.0
+			for off: Array in held["off"]:
+				far = maxf(far, Vector3(off[0], off[1], off[2]).length())
+			_check(far < 0.25 and body.find_bone(str(held["hand"])) >= 0, "%s: the ball stays in his hand till then (%.2f m at most)" % [n, far])
+	else:
+		print("SKIP: the private tackle clips are not on this machine (docs/EPIC_ASSETS.md)")
 	world.queue_free()
