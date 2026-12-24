@@ -2629,6 +2629,16 @@ vec3 lit_window(vec2 c) {
 	return on * sqrt(oval_night) * dusk_gain * mix(vec3(1.0, 0.78, 0.5), vec3(0.86, 0.9, 1.0), step(mix(1.0, 0.55, oval_night * oval_night), hash(c + vec2(1.7, 0.3))));
 }
 
+// The far city after dark (the MCG's horizon, 24 Dec 2026): past where single windows show, a few lit in blocks two or three
+// pixels wide on dark towers. 0 as it was: every far wall one even glow, which stood as flat beige blocks on the night sky.
+uniform float far_lights = 0.0;
+
+vec3 far_windows(vec2 cell, vec2 w, float share) {
+	vec2 c = floor(cell / exp2(ceil(log2(max(w * 1.5, vec2(1.0)))))) + vec2(0.5);
+	vec3 light = mix(vec3(1.0, 0.72, 0.42), vec3(0.8, 0.88, 1.0), step(0.62, hash(c + vec2(1.7, 0.3))));
+	return (step(1.0 - share, hash(c + vec2(5.3, 1.9))) * light * (0.12 + 0.3 * hash(c + vec2(8.1, 2.2))) + vec3(0.004, 0.005, 0.007)) * oval_night;
+}
+
 varying vec3 wpos;
 
 // Melbourne's inner suburbs from the air (photo 25, Google Earth January 2026): grey and pale sheet, slate, terracotta
@@ -2693,7 +2703,7 @@ void fragment() {
 		SPECULAR = 0.6;
 		if (oval_night > 0.0) {
 			float wall = 1.0 - smoothstep(0.3, 0.7, abs((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y));   // walls, not roofs
-			EMISSION = mix(vec3(0.09, 0.08, 0.06) * oval_night, lit_window(floor(cell)) * (1.0 - frame), fade) * WINDOW_GLOW * wall;
+			EMISSION = mix((far_lights > 0.0 ? far_windows(cell, w, 0.24) : vec3(0.09, 0.08, 0.06) * oval_night), lit_window(floor(cell)) * (1.0 - frame), fade) * WINDOW_GLOW * wall;
 		}
 	} else {
 		vec2 cell = vec2(UV.x / 3.0, UV.y / 3.4);
@@ -2709,7 +2719,7 @@ void fragment() {
 		ROUGHNESS = 0.9;
 		if (oval_night > 0.0) {
 			float wall = 1.0 - smoothstep(0.3, 0.7, abs((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y));   // walls, not roofs
-			EMISSION = mix(vec3(0.05, 0.045, 0.035) * oval_night, lit_window(floor(cell)) * win * 0.55, fade) * WINDOW_GLOW * wall;
+			EMISSION = mix((far_lights > 0.0 ? far_windows(cell, w, 0.16) : vec3(0.05, 0.045, 0.035) * oval_night), lit_window(floor(cell)) * win * 0.55, fade) * WINDOW_GLOW * wall;
 		}
 	}
 }
@@ -2753,9 +2763,12 @@ void vertex() {
 void fragment() {
 	vec3 t = texture(leaves, UV).rgb;
 	vec3 b = texture(leaves, UV * 0.33).rgb;   // the big clumps, which still show from the air
-	if (t.r < 0.62 - 2.4 * dot(NORMAL, VIEW)) discard;   // EDGE
-	ALBEDO = COLOR.rgb * (0.3 + 1.4 * t.r) * (0.4 + 1.2 * b.r);
-	NORMAL = normalize(NORMAL + vec3(t.gb - 0.5, 0.0) * 1.2 + vec3(b.gb - 0.5, 0.0) * 1.2);
+	vec3 s = vec3(0.5);   // the leaves themselves, seen from the path; from the air they even out
+	s = texture(leaves, UV * 4.3).rgb;   // EDGE
+	if (s.r * 0.7 + t.r * 0.5 < 0.7 - 2.0 * dot(NORMAL, VIEW)) discard;   // EDGE
+	if (s.r < 0.2 && t.r < 0.5) discard;   // EDGE
+	ALBEDO = COLOR.rgb * (0.3 + 1.4 * t.r) * (0.4 + 1.2 * b.r) * (0.4 + 1.2 * s.r);
+	NORMAL = normalize(NORMAL + vec3(t.gb - 0.5, 0.0) * 1.2 + vec3(b.gb - 0.5, 0.0) * 1.2 + vec3(s.gb - 0.5, 0.0) * 1.4);
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.0;
 	BACKLIGHT = vec3(0.12, 0.14, 0.07);
@@ -3397,7 +3410,7 @@ static func backdrop(slug: String, base := "") -> Node3D:
 					old.free()
 		for gi in model.find_children("*", "GeometryInstance3D", true, false):
 			(gi as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		_backdrop_materials(model, dir + slug + "_plain.webp")
+		_backdrop_materials(model, dir + slug + "_plain.webp", 1.0 if slug == "mcg" else 0.0)
 		root.add_child(model)
 	return root
 
@@ -3425,7 +3438,7 @@ const TERRAIN_SHADER := "res://scripts/ui/match/oval3d_terrain.gdshader"
 ## vertex colours; the walls and roofs (facade_*, roof_*) through oval3d_backdrop.gdshader, which
 ## leaves their glass and frames untinted; one-sided cut-out leaf cards through
 ## oval3d_backdrop_leaf.gdshader. Materials are shared, so each is made once.
-static func _backdrop_materials(model: Node, plain := "") -> void:
+static func _backdrop_materials(model: Node, plain := "", far_lights := 0.0) -> void:
 	var made := {}
 	for mi in model.find_children("*", "MeshInstance3D", true, false):
 		var mesh: Mesh = (mi as MeshInstance3D).mesh
@@ -3488,6 +3501,7 @@ static func _backdrop_materials(model: Node, plain := "") -> void:
 					var tm := ShaderMaterial.new()
 					tm.shader = _tower_shader()
 					tm.set_shader_parameter("tint", Color.WHITE)
+					tm.set_shader_parameter("far_lights", far_lights)
 					made[key] = tm
 				(mi as MeshInstance3D).set_surface_override_material(i, made[key])
 			elif key.begins_with("facade_") or key.begins_with("roof_"):
