@@ -227,10 +227,15 @@ const SURROUNDS := {
 			"gums": "barossa_gums.glb", "far_land": "barossa_far.glb", "far": 16000.0},
 	"mcg": {"y": -0.03, "inner": 140.0, "colour": Color(0.45, 0.55, 0.27),
 			"map": "surrounds.webp", "span": 2048.0, "trees": "trees.bin", "buildings": "buildings.bin",
+			# (24 Dec, tools/grounds/mcg/suburb.py) the council's own trees by kind, each its colour; Richmond's and Jolimont's
+			# houses with their roofs; town.glb the flats and offices; precinct.glb (precinct.py) Melbourne Park's arenas,
+			# AAMI Park and the KGM centre
+			"tree_colours": "trees_col.bin", "tree_lod": true, "deep_crowns": true, "building_colours": "buildings_col.bin",
 			# gates.glb (tools/grounds/mcg/gates.py): the seven public gates, built to the 2022-26 photos
 			# rail.glb (tools/grounds/mcg/rail.py): the railway beside the south-west plaza, its tracks, masts and
 			# tunnel cuttings in 3D
-			"models": ["gates.glb", "rail.glb"],
+			"building_tint": Color.WHITE,
+			"models": ["gates.glb", "rail.glb", "precinct.glb", "town.glb"],
 			"open_parts": ["gate_paving", "gate_grass_bank", "gate_step", "rail_ballast", "rail_sleeper"],
 			# The ring lies on the real land: gates.glb's plazas follow it too, from the walls out (the model's own
 			# flat plaza, hidden in BACKDROP_HIDES, was 1.2-2 m under the real concourse and 5 m over the land south-west)
@@ -327,10 +332,11 @@ const PARTS := {
 ## Faces and seats whose grass green the stand light takes out at the sky's own energy (oval3d_stand / seat full_fix),
 ## by material name or seat colour: at the ambient energy only 40% of it went. The director's fly-around f26 (16 Dec
 ## 2026): the Olympic tier front's pale band read olive (79,100,69, the same paint grey in f05) and the white seats
-## above it green on their tops (82,105,83); with this 100,100,89 and 98,105,99. Every white seat in the ground (the
-## Ponsford and Olympic tiers, the Warne's right block's L2b and its pale L3, whose chairs in f21 had green edges).
+## above it green on their tops (82,105,83); with this 100,100,89 and 98,105,99. Every pale seat in the ground (the
+## Ponsford and Olympic tiers, the Warne's grey end bays and its light blue deck, both files of it so its two halves match).
 const FULL_FIX := {
-	"mcg": ["tier_fascia", "seat_mcg_po_l2", "seat_mcg_po_l3", "seat_mcg_sw_l2br", "seat_mcg_sw_l3r"],
+	"mcg": ["tier_fascia", "seat_mcg_po_l2", "seat_mcg_po_l3", "seat_mcg_sw_l2b", "seat_mcg_sw_l2br", "seat_mcg_sw_l3r",
+			"seat_mcg_sw_l1r", "seat_mcg_ol_l1"],
 }
 
 ## Per-ground corrections to a model's materials, by material name, checked against Google Earth
@@ -369,26 +375,33 @@ const MATERIAL_FIX := {
 		"tread_light": {"albedo_color": Color(1.002, 0.997, 1.023), "metallic_specular": 0.0},
 		"tread_light_riser": {"albedo_color": Color(0.829, 0.814, 0.829), "metallic_specular": 0.0},
 		"roof_white": {"metallic": 0.0, "roughness": 0.9, "albedo_color": Color(0.84, 0.84, 0.8)},
-		"roof_grey": {"metallic": 0.0, "roughness": 0.9, "albedo_color": Color(0.8, 0.8, 0.76)},
+		"roof_grey": {"metallic": 0.0, "roughness": 0.9, "albedo_color": Color(0.72, 0.72, 0.684)},
 		"roof_teal": {"albedo_color": Color(0.72, 0.86, 0.8)},
 		# The north roof all the way round, the MCC's roof top too (Google Earth 2026): one pale band, a warm pale sheet
 		# (Earth 196, 198, 192 ponsford, 206, 205, 200 olympic) and a near-white mint inner band (191, 205, 199 and
 		# 189, 202, 197), fitted per channel on the whole band in both views (three fits); matte, so the sky's blue does not tint it at
 		# a low angle (r2: a dark blue-teal band, 108, 148, 157, over a grey-blue sheet). The walkways along the masts: the
 		# sheet's own colour, a shade darker.
-		"roof_north": {"metallic": 0.0, "roughness": 1.0, "metallic_specular": 0.2, "albedo_color": Color(1.111, 1.118, 1.171)},
-		"roof_mint": {"metallic": 0.0, "roughness": 1.0, "metallic_specular": 0.2, "albedo_color": Color(1.228, 1.164, 1.205)},
-		"roof_walk": {"metallic": 0.0, "roughness": 1.0, "metallic_specular": 0.2, "albedo_color": Color(0.944, 0.95, 0.995)},
+		"roof_north": {"metallic": 0.0, "roughness": 1.0, "metallic_specular": 0.2, "albedo_color": Color(0.733, 0.738, 0.773)},
+		"roof_mint": {"metallic": 0.0, "roughness": 1.0, "metallic_specular": 0.2, "albedo_color": Color(0.835, 0.792, 0.819)},
+		"roof_walk": {"metallic": 0.0, "roughness": 1.0, "metallic_specular": 0.2, "albedo_color": Color(0.642, 0.646, 0.677)},
 		# the north's clear band seen from below: clear sheeting, so the sky and the steel above show through it, dimmed by
 		# the sheet's colour (a multiply over what is behind: its transmission); its top (roof_mint) is drawn from above
 		# only (FRONT_ONLY) and still casts its shadow
 		"roof_soffit_c": {"transparency": BaseMaterial3D.TRANSPARENCY_ALPHA, "blend_mode": BaseMaterial3D.BLEND_MODE_MUL,
 				"shading_mode": BaseMaterial3D.SHADING_MODE_UNSHADED, "disable_fog": true, "albedo_color": Color(1.0, 1.0, 1.0)},
 		# The roof's underside sheets (roof_soffit_n, roof_soffit_s0..s3, mb.py ALIAS: main's roof_soffit paint and texture) and
-		# its steel (roof_rafter, roof_rafter_n: main's steel_dark) take no fix here. Fitted on R2 (night): held at main's
+		# its north steel (roof_rafter_n: main's steel_dark) take no fix here. Fitted on R2 (night): held at main's
 		# values until the P02 day-photo fit (43fdc94f 13 Dec 20:32). The end trusses and the hung box (roof_end, roof_pa) are
 		# main's steel_dark too (mb.py ALIAS), untinted; the guy strut and the cabinet (roof_strut, roof_cab) are main's
 		# steel_galv, its paint below copied by name.
+		# (24 Dec) The Shane Warne side's front sheets (s0, s1, then s2, s3 further in) by day: the sunlit bowl lights them
+		# (photo of December 2025: 118, 120, 121 at the front edge), more than this light gives them (44, 56, 68). Raised to
+		# the photo by day only (night_tint takes it back). For the present light: with more light under the roofs, take off.
+		"roof_soffit_s0": {"albedo_color": Color(1.80, 1.72, 1.62)}, "roof_soffit_s1": {"albedo_color": Color(1.80, 1.72, 1.62)},
+		"roof_soffit_s2": {"albedo_color": Color(1.35, 1.31, 1.26)}, "roof_soffit_s3": {"albedo_color": Color(1.35, 1.31, 1.26)},
+		# (22 Dec) the south roof's trusses are near-black blue steel in the sun too (photos 06, 07); ours caught it as pale wedges.
+		"roof_rafter": {"metallic": 0.0, "roughness": 0.9, "metallic_specular": 0.0, "albedo_color": Color(0.55, 0.58, 0.62)},
 		"roof_strut": {"metallic": 0.0, "roughness": 0.55, "albedo_color": Color(0.9, 0.9, 0.88)},
 		"roof_cab": {"metallic": 0.0, "roughness": 0.55, "albedo_color": Color(0.9, 0.9, 0.88)},
 		# The north stands' masts and ties: pale painted tubes in Google Earth, not dark galvanised.
@@ -397,7 +410,32 @@ const MATERIAL_FIX := {
 		# grey; the stair towers are raw grey precast (Gates 4, 5, 7), they rendered near white.
 		# (b2, 13 Dec) paints <= 1: was 1.8 (linear, on the white tile's 238 = 0.855 -> 1.54, above white); the tile is
 		# the paint. Refit after the light.
-		"paint_white": {"albedo_color": Color(1.0, 1.0, 1.0)},
+		# (22 Dec) Under the present light the sunlit outside drew flat white (255) on every pale paint: roof, towers,
+		# walls, steel. Filmed at 1.0, 0.75, 0.55 and 0.40 of each paint, these are the strengths that land on the 2019
+		# aerial and Google Earth: the towers' white about 225, the roof sheet about 200, no wall over about 232. The
+		# north roof's three sheets above were taken down the same way (x 0.66 and 0.68), the grey roofs x 0.9.
+		"paint_white": {"albedo_color": Color(0.68, 0.68, 0.68)},
+		"roof_fascia": {"albedo_color": Color(0.68, 0.68, 0.68)},
+		"steel_white": {"albedo_color": Color(0.72, 0.72, 0.72)},
+		"tower_steel": {"albedo_color": Color(0.72, 0.72, 0.72)},
+		"tower_num": {"albedo_color": Color(0.72, 0.72, 0.72)},
+		"backclad": {"albedo_color": Color(0.72, 0.72, 0.72)},
+		"skylight": {"albedo_color": Color(0.72, 0.72, 0.72)},
+		"mast_grey": {"albedo_color": Color(0.9, 0.9, 0.9)},
+		"deck_roof": {"albedo_color": Color(0.78, 0.78, 0.78)},
+		"conc_light": {"albedo_color": Color(0.85, 0.85, 0.85)},
+		"pon_fascia": {"albedo_color": Color(0.75, 0.75, 0.75)},
+		"fac_gate": {"albedo_color": Color(0.7, 0.7, 0.7)},
+		"fac_gate2": {"albedo_color": Color(0.7, 0.7, 0.7)},
+		"fac_neblock": {"albedo_color": Color(0.62, 0.62, 0.62)},
+		"fac_plant": {"albedo_color": Color(0.66, 0.66, 0.66)},
+		"fac_endpale": {"albedo_color": Color(0.66, 0.66, 0.66)},
+		"fac_swpale": {"albedo_color": Color(0.72, 0.72, 0.72)},
+		"fac_nwblock": {"albedo_color": Color(0.7, 0.7, 0.7)},
+		"fac_posterblk": {"albedo_color": Color(0.7, 0.7, 0.7)},
+		"fac_east": {"albedo_color": Color(0.7, 0.7, 0.7)},
+		"fac_mural": {"albedo_color": Color(0.7, 0.7, 0.7)},
+		"fac_box": {"albedo_color": Color(0.8, 0.8, 0.8)},
 		"fac_stair": {"albedo_color": Color(0.92, 0.88, 0.82)},
 		# The MCC's walls under its slabs, matched to photo 01 from its own spot (fence camera, step 1), each measured on
 		# its own pixels: glass about (69, 75, 76), the concourse's ceiling (45, 44, 45), the soffits of L3 and the lounge
@@ -615,6 +653,21 @@ const MATERIAL_FIX := {
 const RIBS := {"mcg": {"roof_soffit_s0": [0.15, 105.0, 0.0], "roof_soffit_s1": [0.15, 105.0, 0.0],
 		"roof_soffit_s2": [0.15, 105.0, 0.0], "roof_soffit_s3": [0.15, 105.0, 0.0]}}
 
+## Windows to the outside behind a stand's food bars, seen from the ground (the stand shader's day_window: their own paint times
+## this by day, nothing after dark). The Shane Warne Stand's read as white as the sky in the photo of December 2025.
+## scr_day: the glass beside the two screens, a dark pane that the day behind it turns white (photos 03, 10, 2026), dark again
+## seen from the air (photo 25): under 0, only from level with it or from below.
+const DAY_WINDOWS := {"sw_day": 1.0, "scr_day": -14.0}
+## Glass that leans out over the field and mirrors the mown grass by day wherever the mirrored line of sight lands on it (the
+## stand shader's field_glass, the grass in linear light). The Shane Warne Stand's boxes over and under its light blue deck: green
+## in every photo from the stands across (2013, December 2025), dark in the one from the boundary (2026).
+const FIELD_GLASS := {"sw_recess_glz": Vector3(0.060, 0.120, 0.042)}
+## How far that glass leans out (radians): the boxes under the height z (metres over the field), the ones over it. The only leans
+## at which the photos hold together: grass right across the 2013 one, all but the left end of the December 2025 one, past the fence from the 2026 one.
+const FIELD_GLASS_LEAN := Vector3(0.044, 0.074, 15.0)
+## Open steel decks (bars, mesh) seen from under: the daylight between the bars, as a share of their own paint (the stand
+## shader's open_deck). Photo 23 (2023) reads 112, 122, 132 under the members' gate's shelves.
+const OPEN_DECKS := {"gate_louvre": 0.65, "gate_grating": 0.65}
 ## The MCC's rooms behind the glass, lit after dark (the stand shader's lit_room: their own paint, warm, times this).
 ## mcc_glaze_b's paint is about 1.46 x mcc_glaze's (MATERIAL_FIX), so its share is smaller for the same light.
 ## (t65c) 0.42 of t65b's: there the night glass clipped to white over 27-36% of L2 and red over 63-82% (both Sonnets).
@@ -652,9 +705,12 @@ const DAY_LAMPS := {"mcc_conc": 0.547, "mcc_ceil": 0.238, "mcc_lounge": 0.547, "
 ## its own colour in MATERIAL_FIX (red over green by 1.15 or more: the soffits, ceilings, voids) taken back to grey.
 const NIGHT_GREY := Vector3(0.91, 1.06, 1.03)
 static func night_tint(mat: String) -> Vector3:
+	var fix: Dictionary = MATERIAL_FIX["mcg"].get(mat, {})
+	if mat.begins_with("roof_soffit_s") and fix.has("albedo_color"):   # raised for the day only: its own paint at night
+		var day := (fix["albedo_color"] as Color).srgb_to_linear()
+		return Vector3(1.0 / day.r, 1.0 / day.g, 1.0 / day.b)
 	if not mat.begins_with("mcc_") or LIT_ROOMS.has(mat):
 		return Vector3.ONE
-	var fix: Dictionary = MATERIAL_FIX["mcg"].get(mat, {})
 	var c: Color = fix.get("albedo_color", Color.WHITE)
 	if c.r < 1.15 * c.g:
 		return NIGHT_GREY
@@ -766,38 +822,24 @@ const SEAT_COLOURS := {
 	# (C, 43fdc94f 13 Dec 21:50) R2 is a night photo, so its medians are not seat-colour evidence: each tier main's
 	# colour for that tier (main: seat_mcg_navy lower, seat_mcg_white middle, seat_mcg_teal top)
 	# (director 14 Dec, via 43fdc94f 02:12) Ponsford lower tier "Grey, 2022 photo": (159, 152, 154), its seats only.
-	# Olympic's lower tier was in the same file; it keeps main's navy in its own (seats_seat_mcg_ol_l1.bin, b 10-70):
-	# no photo of it, not checked.
-	"seat_mcg_po_l1": Color(159.0 / 255.0, 152.0 / 255.0, 154.0 / 255.0), "seat_mcg_ol_l1": Color(0.225, 0.24, 0.33),
+	# Olympic's lower tier was in the same file; its own (seats_seat_mcg_ol_l1.bin, b 10-70) was navy with no photo of it:
+	# photo 03 and the December 2025 one show it the pale grey of the two tiers over it, right on under the screen.
+	"seat_mcg_po_l1": Color(159.0 / 255.0, 152.0 / 255.0, 154.0 / 255.0), "seat_mcg_ol_l1": Color(0.80, 0.82, 0.84),
 	"seat_mcg_po_l2": Color(0.86, 0.90, 0.97),
 	"seat_mcg_po_l3": Color(0.80, 0.82, 0.84),
-	# The Shane Warne Stand (bearings 69-239) band by band, each fitted at exposure 1 to photo 07 (the spot, same
-	# daylight) as a ratio to that photo's own sunlit turf: L3 clear mid blue under the roof, L2b bright mid blue, L2a
-	# navy. L1 pale grey-blue from photo 05 (2024, the stand's own sign in frame): (96, 103, 103) under floodlight, over
-	# its turf (79, 105, 38) a ratio of 1.50, 0.96, 7.0 in linear light, the hue 07's L1 has too (1.68, 1.23, 6.96); the
-	# navy was a 2015 photo's. The right block (r) past bearing 194 is 07's beige-tan on L2b and L1, its L3 a mauve-grey
-	# (shaded rows 740-815 a mean of 89, 86, 86: R 3 over G, the hue of a warm grey), and L2a navy right across (rows 925-940). A band's render
-	# is its seats over a floor of aisles and rails: game = a + b x albedo. L2b pale blue so the band as a whole (seats,
-	# navy treads and its front walkway) fits 07's pale blue-white field, one median over rows 884-900.
-	# (e1) the right block's L3 and L2b: photo R2's mauve-pink (2022, overcast), the sRGB medians of its seat patches
-	# (L3 x 120-570 y 1200-1320, L2b x 150-620 y 1520-1560), the true colour with no lift
-	# (director 15 Dec via 43fdc94f: "Follow the photos") upper tier, under the sky-light bake: left light blue, fitted at the
-	# game's own exposure to photo 07's covered box (x 100-1300 y 690-790) as a ratio to its sunlit turf, 0.229 (hue 07's;
-	# fr/b3/fit/fitpaint.py); right beige-mauve, the left's paint x photo 06's right / left in linear light (R 1.44, G 0.77,
-	# B 0.54; both blocks under the one roof). Was navy (0.02, 0.11, 0.24) and main's grey (0.80, 0.82, 0.84)
-	# (16 Dec, the director's fly-around f21: the near chairs "glow bright cyan as if lit from inside") the left block's
-	# front rows there stand in the early-afternoon sun under the roof's edge, and its paint fitted under the sky-light
-	# bake (0.713, 0.924, 1.0) clipped them to white. Now the brightest paint at which those sunlit chairs stay under white
-	# in f21's own view (their brightest quarter 148, 194, 201), which puts the shaded rows of that view at 20, 62, 76
-	# (07's covered rows 19, 44, 62). The right block keeps its paint: in f21 it reads as it did (43fdc94f 16 Dec)
-	"seat_mcg_sw_l3": Color(0.295, 0.465, 0.537), "seat_mcg_sw_l3r": Color(0.694, 0.676, 0.694),
-	"seat_mcg_sw_l2b": Color(0.25, 0.465, 0.67), "seat_mcg_sw_l2br": Color(0.86, 0.90, 0.97),
-	# (e5) the right block's L2a: photo R2's teal (2022, overcast), the sRGB median of its front rows (x 195-625 y 1783-1826:
-	# 40, 56, 75), the most open rows, as the Ponsford's middle tier took its open tiers' value; its back rows read 16, 24, 33
-	# (the ledge's and L3's shade, the light's), the whole block 24, 37, 54. Bearings 194-228 are not in R2: 07 (2013)
-	# showed blue there. The stand's main L2a (to 194) keeps 07's navy
-	"seat_mcg_sw_l2a": Color(0.03, 0.05, 0.25), "seat_mcg_sw_l2ar": Color(0.225, 0.24, 0.33),  # (C 21:50, 43fdc94f 23:56) main's colour at these seats by position: main's navy (its lower tier reaches 4.9 m; these rows sit 4.5-6.8), as R2, 05 and 07 show
-	"seat_mcg_sw_l1": Color(0.40, 0.47, 0.51), "seat_mcg_sw_l1r": Color(0.44, 0.46, 0.40),
+	# The Shane Warne Stand (bearings 69-239): all 42,000 of its seats were replaced in 2025, finished that December
+	# (sportsvenuebusiness.com 17 Dec 2025, aceseating.com.au), so every photo before that shows the old teal, tan and
+	# mauve ones. By the new photos (four of December 2025 in sun and shade, one of 8-9 September 2026): navy in the middle
+	# fourteen bays of the top and lower decks and pale blue-grey in the seven bays at each end (the "r" files hold both
+	# ends: model bearings under 108.15 and over 194 on the top deck, under the aisle at 107 and over 193.6 on the lower),
+	# the narrow deck under the top one bright light blue and the one under that navy, both from end to end. Each paint is
+	# the one that shows the straight-on photo's colours in the sun under the present light (film sRGB, paints filmed at 1,
+	# 0.9, 0.8 and 0.7: grey 187, 193, 210 on the photo's 192, 193, 206; navy 84, 128, 196 on 99, 132, 184; light blue 155,
+	# 193, 222 on 174, 193, 220). Fitted again when the light changes.
+	"seat_mcg_sw_l3": Color(0.05, 0.19, 0.41), "seat_mcg_sw_l3r": Color(0.385, 0.41, 0.51),
+	"seat_mcg_sw_l2b": Color(0.335, 0.53, 0.84), "seat_mcg_sw_l2br": Color(0.335, 0.53, 0.84),
+	"seat_mcg_sw_l2a": Color(0.05, 0.19, 0.41), "seat_mcg_sw_l2ar": Color(0.05, 0.19, 0.41),
+	"seat_mcg_sw_l1": Color(0.05, 0.19, 0.41), "seat_mcg_sw_l1r": Color(0.385, 0.41, 0.51),
 	# Marvel Stadium by level (tools/grounds/marvel/seats.py): neutral grey, as photos of the bowl show them (2026-11-22).
 	"seat_marvel_lo": Color8(110, 112, 116), "seat_marvel_mid": Color8(110, 112, 116), "seat_marvel_up": Color8(110, 112, 116),
 	# The MARVEL letters' red (outside audit 2026-11-28, "bright scarlet"): measured against the grey seats beside them,
@@ -1289,9 +1331,13 @@ static func _add_surrounds(root: Node3D, s: Dictionary, dir := "", fit: Array = 
 			gn.set_meta("open_ground", true)
 			root.add_child(gn)
 		if s.has("trees") and FileAccess.file_exists(dir + str(s["trees"])):
+			# `tree_colours`: each tree's own leaf colour (linear RGB floats, the list's order)
+			var tree_rgb := PackedFloat32Array()
+			if s.has("tree_colours") and FileAccess.file_exists(dir + str(s["tree_colours"])):
+				tree_rgb = FileAccess.get_file_as_bytes(dir + str(s["tree_colours"])).to_float32_array()
 			_add_trees(root, FileAccess.get_file_as_bytes(dir + str(s["trees"])).to_float32_array(), y, 5,
 					str(s.get("tree_kind", "")), bool(s.get("deep_crowns", false)), bool(s.get("tree_lod", false)),
-					relief, land, reach)
+					relief, land, reach, tree_rgb)
 		# `gum_trees`: a second list drawn as eucalypts (grey-green, pale limbs) among the ground's other trees
 		# (Norwood: the crowns the imagery shows grey-green and broad, tools/grounds/norwood/surrounds.py).
 		if s.has("gum_trees") and FileAccess.file_exists(dir + str(s["gum_trees"])):
@@ -1322,6 +1368,7 @@ static func _add_surrounds(root: Node3D, s: Dictionary, dir := "", fit: Array = 
 				for gi in extra.find_children("*", "GeometryInstance3D", true, false):
 					(gi as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 				_matte_foliage(extra)
+				_painted(extra)
 				_sign_depth(extra)
 				# `open_parts`: a model's ground (the MCG's plazas, banks and steps in gates.glb) lies in the open and
 				# takes the sky's own light, as the ring does; on the stand shader the paving read 40 levels dark.
@@ -1593,9 +1640,11 @@ const TREE_NEAR := 320.0
 ## deep: a broad tree's crown hangs down to a few metres off the ground (eucalypts seen from the side in
 ## Google Earth: one deep mass, not a ball on a bare trunk); it stays as wide as measured.
 static func _add_trees(root: Node3D, buf: PackedFloat32Array, y: float, stride := 5, kind := "", deep := false,
-		lod := false, relief := PackedFloat32Array(), land: GroundTerrain = null, reach := INF) -> void:
+		lod := false, relief := PackedFloat32Array(), land: GroundTerrain = null, reach := INF,
+		rgb := PackedFloat32Array()) -> void:
 	var gum := kind == "gum"
-	var canopy := _gum_canopy_mesh() if gum else _canopy_mesh()
+	var own := rgb.size() >= buf.size() / stride * 3 and not rgb.is_empty()   # each tree its own colour (`tree_colours`)
+	var canopy := _crown_mesh(1) if own else (_gum_canopy_mesh() if gum else _canopy_mesh())
 	var trunk := CylinderMesh.new()
 	trunk.top_radius = 0.022
 	trunk.bottom_radius = 0.035
@@ -1613,6 +1662,8 @@ static func _add_trees(root: Node3D, buf: PackedFloat32Array, y: float, stride :
 	leaf.roughness = 1.0
 	_leaf_look(leaf)
 	leaf.disable_receive_shadows = true
+	var near_leaf: Material = _crown_material(true) if own else leaf
+	var far_leaf: Material = _crown_material(false) if own else leaf
 	var bark := StandardMaterial3D.new()
 	bark.resource_name = "tree_bark"
 	# River red gum and sugar gum bark in Google Earth's Kardinia Park: pale grey, not brown.
@@ -1632,7 +1683,7 @@ static func _add_trees(root: Node3D, buf: PackedFloat32Array, y: float, stride :
 			blocks[key] = []
 		blocks[key].append(i)
 	# One far crown mesh shared by every block.
-	var far_mesh: ArrayMesh = _canopy_far_mesh() if lod else null
+	var far_mesh: ArrayMesh = (_crown_mesh(0) if own else _canopy_far_mesh()) if lod else null
 	for key: Vector2i in blocks:
 		var ids: Array = blocks[key]
 		var leaves := MultiMesh.new()
@@ -1690,16 +1741,19 @@ static func _add_trees(root: Node3D, buf: PackedFloat32Array, y: float, stride :
 				leaf_xf = Transform3D(turn.scaled(Vector3(r, half, r)), at + Vector3(0, crown, 0))
 				# Eucalypt grey-green to elm green, a little lighter or darker tree to tree.
 				leaf_rgb = Color(0.92, 0.95, 0.9).lerp(Color(1.1, 1.08, 0.95), shade) * (0.85 + 0.3 * fposmod(shade * 7.3, 1.0))
+			if own:
+				var k := i / stride * 3
+				leaf_rgb = Color(rgb[k], rgb[k + 1], rgb[k + 2])
 			leaves.set_instance_transform(j, leaf_xf)
 			leaves.set_instance_color(j, leaf_rgb)
 			if far != null:
 				far.set_instance_transform(j, leaf_xf)
 				far.set_instance_color(j, leaf_rgb)
 			stems.set_instance_transform(j, Transform3D(Basis().scaled(Vector3(h, crown, h)), at + Vector3(0, crown * 0.5, 0)))
-		var sets := [[leaves, leaf, "Trees", 0.0, 0.0], [stems, bark, "Trunks", 0.0, 0.0]]
+		var sets := [[leaves, near_leaf, "Trees", 0.0, 0.0], [stems, bark, "Trunks", 0.0, 0.0]]
 		if lod:
-			sets = [[leaves, leaf, "Trees", 0.0, TREE_NEAR], [stems, bark, "Trunks", 0.0, TREE_NEAR],
-					[far, leaf, "TreesFar", TREE_NEAR, 0.0]]
+			sets = [[leaves, near_leaf, "Trees", 0.0, TREE_NEAR], [stems, bark, "Trunks", 0.0, TREE_NEAR],
+					[far, far_leaf, "TreesFar", TREE_NEAR, 0.0]]
 		for tree_set: Array in sets:
 			var mi := MultiMeshInstance3D.new()
 			mi.name = "%s_%d_%d" % [tree_set[2], key.x, key.y]
@@ -1851,7 +1905,9 @@ static func _add_buildings(root: Node3D, buf: PackedFloat32Array, y0: float, wal
 				_solar_panels(eave, y + h, 2 if gable else 1, v, nrm, col)
 			if b % 3 == 0 and not detail.has(b):   # a brick chimney on one house in three (a traced one has none in GE)
 				var ch := cen + (foot[0] - cen) * 0.45
-				_box(Vector3(ch.x, y + h, ch.y), Vector2(0.55, 0.75), 3.6, Color(0.55, 0.32, 0.26), v, nrm, col)
+				# drawn as linear light: on a ground whose houses carry their own colours it is a real dark brick
+				var brick := Color(0.55, 0.32, 0.26) if colours.is_empty() else Color(0.26, 0.085, 0.055)
+				_box(Vector3(ch.x, y + h, ch.y), Vector2(0.55, 0.75), 3.6, brick, v, nrm, col)
 			continue
 		var mid := Vector2.ZERO
 		for p in foot:
@@ -2575,6 +2631,35 @@ vec3 lit_window(vec2 c) {
 	return on * sqrt(oval_night) * dusk_gain * mix(vec3(1.0, 0.78, 0.5), vec3(0.86, 0.9, 1.0), step(mix(1.0, 0.55, oval_night * oval_night), hash(c + vec2(1.7, 0.3))));
 }
 
+// The far city after dark (the MCG's horizon, 24 Dec 2026): past where single windows show, a few lit in blocks two or three
+// pixels wide on dark towers. 0 as it was: every far wall one even glow, which stood as flat beige blocks on the night sky.
+uniform float far_lights = 0.0;
+
+vec3 far_windows(vec2 cell, vec2 w, float share) {
+	vec2 c = floor(cell / exp2(ceil(log2(max(w * 1.5, vec2(1.0)))))) + vec2(0.5);
+	vec3 light = mix(vec3(1.0, 0.72, 0.42), vec3(0.8, 0.88, 1.0), step(0.62, hash(c + vec2(1.7, 0.3))));
+	return (step(1.0 - share, hash(c + vec2(5.3, 1.9))) * light * (0.12 + 0.3 * hash(c + vec2(8.1, 2.2))) + vec3(0.004, 0.005, 0.007)) * oval_night;
+}
+
+varying vec3 wpos;
+
+// Melbourne's inner suburbs from the air (photo 25, Google Earth January 2026): grey and pale sheet, slate, terracotta
+// tile, brown tile; walls render, brick and weatherboard
+vec3 roof_tone(float h) {
+	return h < 0.34 ? vec3(0.11, 0.117, 0.124) : h < 0.6 ? vec3(0.036, 0.039, 0.046) : h < 0.74 ? vec3(0.079, 0.032, 0.022)
+			: h < 0.86 ? vec3(0.053, 0.042, 0.033) : vec3(0.24, 0.247, 0.247);
+}
+
+vec3 wall_tone(float h) {
+	h = fract(h * 7.31);
+	return h < 0.35 ? vec3(0.15, 0.139, 0.117) : h < 0.65 ? vec3(0.066, 0.033, 0.024) : h < 0.85 ? vec3(0.086, 0.084, 0.079)
+			: vec3(0.21, 0.204, 0.194);
+}
+
+void vertex() {
+	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+}
+
 void fragment() {
 	// The palette is written as sRGB colours (Color8); vertex colours reach the shader unconverted, so
 	// without this the walls and roofs rendered far paler than the colours picked (2026-11-22: roofs
@@ -2583,7 +2668,24 @@ void fragment() {
 	vec3 lin = mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(0.04045, c));
 	vec3 base = lin * tint.rgb;
 	float style = COLOR.a;
-	if (style < 0.25) {
+	if (style > 0.06 && style < 0.25) {
+		// a far row of houses drawn as one block (horizon.py HOUSE_ROWS): each house its own roof and wall again, the
+		// block's colour only making the row lighter or darker (0.5 linear: as it is)
+		bool up = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y > 0.5;
+		vec2 at = up ? wpos.xz : vec2(UV.x, 0.0);
+		vec2 lot = up ? (hash(floor(at / 90.0)) < 0.5 ? vec2(8.0, 17.0) : vec2(17.0, 8.0)) : vec2(8.0, 1.0);
+		vec2 cell = at / lot;
+		vec2 w = fwidth(cell);
+		float fade = clamp(1.5 - max(w.x, w.y) * 1.6, 0.0, 1.0);
+		float h = hash(floor(cell) + 0.5);
+		vec3 house = up ? roof_tone(h) : wall_tone(h);
+		vec2 f = fract(cell);
+		if (up) {
+			house *= (lot.x < lot.y ? f.x : f.y) < 0.5 ? 0.84 : 1.16;   // the ridge: one side of a pitched roof to the sun
+		}
+		ALBEDO = 2.0 * base * mix(up ? vec3(0.145, 0.135, 0.135) : vec3(0.18, 0.15, 0.13), house, fade);
+		ROUGHNESS = 0.95;
+	} else if (style < 0.25) {
 		ALBEDO = base;
 		ROUGHNESS = 0.95;
 	} else if (style > 0.75) {
@@ -2603,7 +2705,7 @@ void fragment() {
 		SPECULAR = 0.6;
 		if (oval_night > 0.0) {
 			float wall = 1.0 - smoothstep(0.3, 0.7, abs((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y));   // walls, not roofs
-			EMISSION = mix(vec3(0.09, 0.08, 0.06) * oval_night, lit_window(floor(cell)) * (1.0 - frame), fade) * WINDOW_GLOW * wall;
+			EMISSION = mix((far_lights > 0.0 ? far_windows(cell, w, 0.24) : vec3(0.09, 0.08, 0.06) * oval_night), lit_window(floor(cell)) * (1.0 - frame), fade) * WINDOW_GLOW * wall;
 		}
 	} else {
 		vec2 cell = vec2(UV.x / 3.0, UV.y / 3.4);
@@ -2619,7 +2721,7 @@ void fragment() {
 		ROUGHNESS = 0.9;
 		if (oval_night > 0.0) {
 			float wall = 1.0 - smoothstep(0.3, 0.7, abs((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y));   // walls, not roofs
-			EMISSION = mix(vec3(0.05, 0.045, 0.035) * oval_night, lit_window(floor(cell)) * win * 0.55, fade) * WINDOW_GLOW * wall;
+			EMISSION = mix((far_lights > 0.0 ? far_windows(cell, w, 0.16) : vec3(0.05, 0.045, 0.035) * oval_night), lit_window(floor(cell)) * win * 0.55, fade) * WINDOW_GLOW * wall;
 		}
 	}
 }
@@ -2642,6 +2744,174 @@ static func _canopy_far_mesh() -> ArrayMesh:
 	arr[Mesh.ARRAY_VERTEX] = v
 	arr[Mesh.ARRAY_TEX_UV] = null
 	arr[Mesh.ARRAY_TANGENT] = null
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	return mesh
+
+
+## A leafy crown's shader (_crown_mesh): each tree's own colour, broken into clumps of leaves by a small noise picture (red:
+## how light a clump is; green, blue: which way its leaves face), a clump the same size on a big tree and a small one. Near
+## crowns also end in leaves, not in a smooth line (the EDGE lines, left out of the far crowns' own shader).
+const CROWN_SHADER := """
+shader_type spatial;
+render_mode shadows_disabled, specular_disabled;
+uniform sampler2D leaves : filter_linear_mipmap, repeat_enable;
+const float TILE = 7.0;   // metres a repeat of the picture covers
+
+void vertex() {
+	UV = UV * length(MODEL_MATRIX[0].xyz) / TILE + MODEL_MATRIX[3].xz * 0.37;
+}
+
+void fragment() {
+	vec3 t = texture(leaves, UV).rgb;
+	vec3 b = texture(leaves, UV * 0.33).rgb;   // the big clumps, which still show from the air
+	vec3 s = vec3(0.5);   // the leaves themselves, seen from the path; from the air they even out
+	s = texture(leaves, UV * 4.3).rgb;   // EDGE
+	if (s.r * 0.7 + t.r * 0.5 < 0.7 - 2.0 * dot(NORMAL, VIEW)) discard;   // EDGE
+	if (s.r < 0.2 && t.r < 0.5) discard;   // EDGE
+	ALBEDO = COLOR.rgb * (0.3 + 1.4 * t.r) * (0.4 + 1.2 * b.r) * (0.4 + 1.2 * s.r);
+	NORMAL = normalize(NORMAL + vec3(t.gb - 0.5, 0.0) * 1.2 + vec3(b.gb - 0.5, 0.0) * 1.2 + vec3(s.gb - 0.5, 0.0) * 1.4);
+	ROUGHNESS = 1.0;
+	SPECULAR = 0.0;
+	BACKLIGHT = vec3(0.12, 0.14, 0.07);
+}
+"""
+static var _crown_mats := {}
+
+
+static func _crown_material(near: bool) -> ShaderMaterial:
+	if _crown_mats.has(near):
+		return _crown_mats[near]
+	const N := 128
+	var clump := FastNoiseLite.new()
+	clump.noise_type = FastNoiseLite.TYPE_CELLULAR
+	clump.cellular_return_type = FastNoiseLite.RETURN_DISTANCE
+	clump.frequency = 0.055
+	clump.seed = 11
+	var fine := FastNoiseLite.new()
+	fine.frequency = 0.16
+	fine.seed = 5
+	var face := FastNoiseLite.new()
+	face.frequency = 0.1
+	face.seed = 23
+	var face2 := face.duplicate() as FastNoiseLite
+	face2.seed = 61
+	var a := clump.get_seamless_image(N, N).get_data()
+	var b := fine.get_seamless_image(N, N).get_data()
+	var c := face.get_seamless_image(N, N).get_data()
+	var d := face2.get_seamless_image(N, N).get_data()
+	var rgb := PackedByteArray()
+	rgb.resize(N * N * 3)
+	for k in N * N:
+		rgb[3 * k] = clampi(int(0.7 * (255 - a[k]) + 0.6 * b[k]) - 45, 0, 255)
+		rgb[3 * k + 1] = c[k]
+		rgb[3 * k + 2] = d[k]
+	var img := Image.create_from_data(N, N, false, Image.FORMAT_RGB8, rgb)
+	img.generate_mipmaps()
+	var tex := ImageTexture.create_from_image(img)
+	for edge: bool in [true, false]:
+		var sh := Shader.new()
+		var code := PackedStringArray()
+		for line in CROWN_SHADER.split("\n"):
+			if edge or not line.ends_with("// EDGE"):
+				code.append(line)
+		sh.code = "\n".join(code)
+		var m := ShaderMaterial.new()
+		m.resource_name = "tree_crown"
+		m.shader = sh
+		m.set_shader_parameter("leaves", tex)
+		_crown_mats[edge] = m
+	return _crown_mats[near]
+
+
+## A crown for a ground that gives each tree its own colour (`tree_colours`): a heap of uneven leaf clumps, radius about 1,
+## not a ball. The gaps between the clumps and its underside are darker on the vertices, so it reads as leaves from the air.
+## `steps`: how often a clump's faces are cut in four (1 near; 0 far, and there with fewer clumps and no underside).
+static func _crown_mesh(steps: int) -> ArrayMesh:
+	var t := (1.0 + sqrt(5.0)) / 2.0
+	var ball: Array[Vector3] = []
+	for p: Vector3 in [Vector3(-1, t, 0), Vector3(1, t, 0), Vector3(-1, -t, 0), Vector3(1, -t, 0), Vector3(0, -1, t), Vector3(0, 1, t),
+			Vector3(0, -1, -t), Vector3(0, 1, -t), Vector3(t, 0, -1), Vector3(t, 0, 1), Vector3(-t, 0, -1), Vector3(-t, 0, 1)]:
+		ball.append(p.normalized())
+	var f: Array = [0, 11, 5, 0, 5, 1, 0, 1, 7, 0, 7, 10, 0, 10, 11, 1, 5, 9, 5, 11, 4, 11, 10, 2, 10, 7, 6, 7, 1, 8,
+			3, 9, 4, 3, 4, 2, 3, 2, 6, 3, 6, 8, 3, 8, 9, 4, 9, 5, 2, 4, 11, 6, 2, 10, 8, 6, 7, 9, 8, 1]
+	for s in steps:
+		var mid := {}
+		var g: Array = []
+		for k in range(0, f.size(), 3):
+			var m: Array = []
+			for e in 3:
+				var a: int = f[k + e]
+				var b: int = f[k + (e + 1) % 3]
+				var key := Vector2i(mini(a, b), maxi(a, b))
+				if not mid.has(key):
+					mid[key] = ball.size()
+					ball.append((ball[a] + ball[b]).normalized())
+				m.append(mid[key])
+			g.append_array([f[k], m[0], m[2], f[k + 1], m[1], m[0], f[k + 2], m[2], m[1], m[0], m[1], m[2]])
+		f = g
+	# the clumps, set round the middle on a spiral, no two the same size or as far out
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 9
+	var count := 10 if steps > 0 else 6
+	var clumps: Array = [[Vector3(0, -0.02, 0), 0.6]]
+	for k in count:
+		var h := 0.93 - 1.38 * k / (count - 1.0)
+		var a := k * 2.39996
+		var out := sqrt(maxf(0.0, 1.0 - h * h))
+		clumps.append([Vector3(cos(a) * out, h, sin(a) * out) * rng.randf_range(0.5, 0.68), rng.randf_range(0.34, 0.47)])
+	var arr := []
+	arr.resize(Mesh.ARRAY_MAX)
+	var at := {}
+	var vert := PackedVector3Array()
+	var norm := PackedVector3Array()
+	var tint := PackedColorArray()
+	var uv := PackedVector2Array()
+	var faces := PackedInt32Array()
+	for c in clumps.size():
+		var mid: Vector3 = clumps[c][0]
+		var pos: Array[Vector3] = []
+		var hid: Array[bool] = []
+		for d in ball:
+			var p := mid + d * float(clumps[c][1]) * rng.randf_range(0.84, 1.18)
+			var inside := false
+			for o in clumps.size():
+				inside = inside or (o != c and p.distance_to(clumps[o][0]) < float(clumps[o][1]) * 0.84)
+			pos.append(p)
+			hid.append(inside)
+		for k in range(0, f.size(), 3):
+			var a: int = f[k]
+			var b: int = f[k + 1]
+			var e: int = f[k + 2]
+			if hid[a] and hid[b] and hid[e]:
+				continue
+			var n := (pos[b] - pos[a]).cross(pos[e] - pos[a])
+			if n.dot(ball[a]) < 0.0:
+				n = -n
+				var w := b
+				b = e
+				e = w
+			# far crowns go without what only looks at the ground
+			if steps == 0 and n.normalized().y < -0.55:
+				continue
+			# each face takes the leaves' picture from the side it faces most (UV, in crown radii: CROWN_SHADER)
+			var side := n.abs().max_axis_index()
+			for i: int in [a, e, b]:
+				var key := Vector3i(c, i, side)
+				if not at.has(key):
+					at[key] = vert.size()
+					var q := pos[i]
+					vert.append(q)
+					norm.append((ball[i] * 0.7 + q.normalized() * 0.3).normalized())
+					var light := lerpf(0.34, 1.16, smoothstep(0.5, 1.0, q.length())) * lerpf(0.42, 1.0, smoothstep(-0.65, 0.4, q.y))
+					tint.append(Color(light, light, light))
+					uv.append(Vector2(q.y, q.z) if side == 0 else (Vector2(q.x, q.z) if side == 1 else Vector2(q.x, q.y)))
+				faces.append(at[key])
+	arr[Mesh.ARRAY_VERTEX] = vert
+	arr[Mesh.ARRAY_NORMAL] = norm
+	arr[Mesh.ARRAY_COLOR] = tint
+	arr[Mesh.ARRAY_TEX_UV] = uv
+	arr[Mesh.ARRAY_INDEX] = faces
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
 	return mesh
@@ -2765,6 +3035,8 @@ static func slice_big_meshes(root: Node, at := [SLICE_OVER, SLICES]) -> void:
 			piece.transform = mi.transform
 			piece.material_override = mi.material_override
 			piece.cast_shadow = mi.cast_shadow
+			if mi.has_meta("faces"):   # its one-sided and shadowless sheets (FRONT_ONLY, NO_SHADOW) stay so
+				piece.set_meta("faces", mi.get_meta("faces"))
 			parent.add_child(piece)
 		parent.remove_child(mi)
 		mi.queue_free()
@@ -3140,7 +3412,7 @@ static func backdrop(slug: String, base := "") -> Node3D:
 					old.free()
 		for gi in model.find_children("*", "GeometryInstance3D", true, false):
 			(gi as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		_backdrop_materials(model, dir + slug + "_plain.webp")
+		_backdrop_materials(model, dir + slug + "_plain.webp", 1.0 if slug == "mcg" else 0.0)
 		root.add_child(model)
 	return root
 
@@ -3168,7 +3440,7 @@ const TERRAIN_SHADER := "res://scripts/ui/match/oval3d_terrain.gdshader"
 ## vertex colours; the walls and roofs (facade_*, roof_*) through oval3d_backdrop.gdshader, which
 ## leaves their glass and frames untinted; one-sided cut-out leaf cards through
 ## oval3d_backdrop_leaf.gdshader. Materials are shared, so each is made once.
-static func _backdrop_materials(model: Node, plain := "") -> void:
+static func _backdrop_materials(model: Node, plain := "", far_lights := 0.0) -> void:
 	var made := {}
 	for mi in model.find_children("*", "MeshInstance3D", true, false):
 		var mesh: Mesh = (mi as MeshInstance3D).mesh
@@ -3231,6 +3503,7 @@ static func _backdrop_materials(model: Node, plain := "") -> void:
 					var tm := ShaderMaterial.new()
 					tm.shader = _tower_shader()
 					tm.set_shader_parameter("tint", Color.WHITE)
+					tm.set_shader_parameter("far_lights", far_lights)
 					made[key] = tm
 				(mi as MeshInstance3D).set_surface_override_material(i, made[key])
 			elif key.begins_with("facade_") or key.begins_with("roof_"):
@@ -3605,6 +3878,16 @@ static func _matte_foliage(model: Node) -> void:
 			mi.set_surface_override_material(i, done[m])
 
 
+## The MCG's neighbours (tools/grounds/mcg/precinct.py, suburb.py) carry their paint on their corners; a glb does not say
+## so, and unsaid they drew white.
+static func _painted(model: Node) -> void:
+	for mi: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
+		for i in mi.mesh.get_surface_count() if mi.mesh != null else 0:
+			var m := mi.mesh.surface_get_material(i) as BaseMaterial3D
+			if m != null and (m.resource_name.begins_with("precinct_") or m.resource_name in ["town_paint", "town_glass", "town_far"]):
+				m.vertex_color_use_as_albedo = true
+
+
 ## A landmark model's signs (tools/grounds/marvel/landmarks.py, materials lm_sign_*) always write their depth. Marvel's
 ## 2024 STADIUM letters stand 1 m out from the glass fins, yet from Stadium Square's south-east corner the software
 ## renderer (lavapipe, round 18f) drew the fins behind them across the letters, whatever the letters' material; with
@@ -3629,12 +3912,13 @@ static func _sign_depth(model: Node) -> void:
 ## double-sided, so these are marked in each mesh's "faces" meta (3: front face only, its shadow from both). The MCG's
 ## clear band: its top (roof_mint, every normal up) seen from above as before, nothing from below, where the sky shows
 ## through the clear sheet's underside (roof_soffit_c, see MATERIAL_FIX).
-const FRONT_ONLY := {"mcg": ["roof_mint"]}
+## (22 Dec) nth_glass: the glazed strip under the north roof's edge, for the outside only (north_wall.py).
+const FRONT_ONLY := {"mcg": ["roof_mint", "nth_glass"]}
 ## Steel that throws no sun shadow (faces 4): the MCG's white steel standing 56-61 m up behind the roof's front edge
 ## (ray cast from the match camera, 30 May 15:15) cut the sun passing over that edge into a few big diagonal bars across
 ## open sun. The real shadow (Commons "2024 Essendon v Hawthorn", 16 Mar 2024 16:19) is a deep solid one with a fine
 ## grid along its sunward edge, so solid-only is the closer of the two (43fdc94f 15 Dec 12:05; the grid is later).
-const NO_SHADOW := {"mcg": ["steel_white"]}
+const NO_SHADOW := {"mcg": ["steel_white", "mast_grey"]}
 ## The dark bezel drawn round a big screen's lit picture, a share of its width (Oval3DScreens._Face.BEZEL where a ground
 ## sets none). 0 at the MCG: its LED face is built to R2's lit area (25.24 m) inside the housing's own dark frame, so a
 ## bezel drawn inside it as well made the lit picture small (R2: 979 v the photo's 1037 px across, ~10% short in height;

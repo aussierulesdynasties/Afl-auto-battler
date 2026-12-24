@@ -1,5 +1,8 @@
 """The MCG's surroundings from OpenStreetMap (MCG flagship, stage 6).
 
+Since 24 Dec 2026 suburb.py writes the MCG's files: do not run this one over them. Its functions still serve the other
+grounds' own surrounds.py.
+
 Paints the ground round the MCG, 2 km a side at 1 m a pixel (Yarra Park's grass, paths and car parks,
 the roads, the rail yards to the west and south-west, building footprints, water), and lists every
 tree OpenStreetMap maps there (Yarra Park's elms and gums, about 2,400) for GroundModels to stand up.
