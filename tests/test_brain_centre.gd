@@ -252,6 +252,7 @@ func run() -> void:
 	_t("_test_no_grand_final_number_in_play")
 	_t("_test_world_ball_up_frame_rate")
 	_t("_test_tap_palm_law")
+	_t("_test_a_better_ruck_taps_it_straighter")
 	_t("_test_world_tap_toward_the_level_mid")
 	_t("_test_world_hit_to_first_holder")
 	_t("_test_body_runs_with_a_moving_place")
@@ -3542,11 +3543,11 @@ func _test_tap_palm_law() -> void:
 	dice.seed = RUCK_SEED
 	var before := dice.state
 	var under: Dictionary = tapper.tap(Vector3(1.0, 2.0, 3.5), Vector3(0.0, 0.0, -2.0), Vector3.ZERO, Vector2(1.0, 2.0),
-			dice)
+			0.03, dice)
 	_check(under.is_empty() and dice.state == before,
 			"a tap aimed where the ball already is is refused, and draws nothing: %s" % str(under))
-	for id in ["gravity_mps2", "palm_rebound", "palm_friction", "tap_arm_max_mps", "tap_arm_cv", "ball_mass_kg",
-			"ball_short_semi_m", "ball_inertia_kgm2", "throw_top_ratio", "ruck_jump_running_m", "ruck_jump_standing_m",
+	for id in ["gravity_mps2", "palm_rebound", "palm_friction", "tap_arm_max_mps", "tap_arm_cv", "tap_off_cm",
+			"tap_off_per_rating_cm", "ball_mass_kg", "ball_short_semi_m", "ball_inertia_kgm2", "throw_top_ratio", "ruck_jump_running_m", "ruck_jump_standing_m",
 			"ruck_leap_share", "ruck_leap_share_ratings", "ruck_leap_sd", "ruck_hand_sd_s", "ruck_clash_s"]:
 		var rules: Dictionary = (d.rules as Dictionary).duplicate(true)
 		(rules["body"] as Dictionary).erase(id)
@@ -3565,6 +3566,39 @@ func _test_tap_palm_law() -> void:
 		_check(said.contains(id), "with no %s line it is refused by name: %s" % [id, said])
 
 
+## How often a tap finds the man it is for "depends on their ruck skill" (DIR-2026-12-24-TAPSKILL): the
+## average No. 1 ruck meets the ball tap_off_cm off its middle, a better ruck less, a worse one more, and nobody less
+## than nothing. The same TAP_SEEDS taps, draw for draw, come down nearer the aim the better the ruck; a ruck who
+## never strays misses only by his arm.
+func _test_a_better_ruck_taps_it_straighter() -> void:
+	var bt = _cls("BrainTap")
+	var d = _d()
+	if bt == null or d == null:
+		return
+	var tapper = bt.new(d)
+	var mean := float(d.number("ruck_rating_mean"))
+	var at_mean := float(d.number("tap_off_cm")) / 100.0
+	var per := float(d.number("tap_off_per_rating_cm")) / 100.0
+	_check(at_mean > 0.0 and per > 0.0 and absf(tapper.strays(mean) - at_mean) < EPS
+			and absf(tapper.strays(mean + 5.0) - (at_mean - 5.0 * per)) < EPS
+			and absf(tapper.strays(mean - 5.0) - (at_mean + 5.0 * per)) < EPS and tapper.strays(1000.0) == 0.0,
+			"the average No. 1 ruck meets the ball %.1f cm off its middle, %.3f less for each point above" % [at_mean * 100.0,
+			per * 100.0])
+	var from := Vector3(0.0, 0.0, 3.2)
+	var aim := Vector2(3.0, 4.0)
+	var off: Array = []
+	for wild in [0.0, tapper.strays(83.0), tapper.strays(71.0), tapper.strays(59.0)]:
+		var dice := RandomNumberGenerator.new()
+		dice.seed = RUCK_SEED
+		var sum := 0.0
+		for n in TAP_SEEDS:
+			var made: Dictionary = tapper.tap(from, Vector3(0.0, 0.0, -2.0), Vector3(1.0, 0.0, 0.5), aim, wild, dice, 0.7)
+			sum += tapper.lands(from, made["vel"]).distance_to(aim)
+		off.append(sum / TAP_SEEDS)
+	_check(off[0] < off[1] and off[1] < off[2] and off[2] < off[3],
+			"the better the ruck, the nearer his taps come down to where he aims: %.2f m off with a sure hand, %.2f rated 83, %.2f rated 71, %.2f rated 59" % off)
+
+
 ## The tap (step C2; Geelong v Hawthorn on the MCG, TAP_SEEDS ball-ups, nobody
 ## but the rucks moving): at the step the hit is known the winner's tap has left
 ## from where the ball was at his touch (its velocity then, his body's then),
@@ -3572,8 +3606,9 @@ func _test_tap_palm_law() -> void:
 ## velocity and turning the palm law gives (BrainTap's notes, worked again here
 ## from palm_rebound, palm_friction and the ball's lines); the ball is where
 ## that flight puts it now; his push is never past tap_arm_max_mps; the push he
-## planned lands the ball within TAP_AIM_M of his aim, so only his arm's
-## variation misses. With no winner the throw flies on as thrown, now anyone's.
+## planned, met in the middle of the ball, lands it within TAP_AIM_M of his aim,
+## so he misses only by how far off the middle he met it and by his arm's
+## variation. With no winner the throw flies on as thrown, now anyone's.
 ## Where the taps come down from the hit is printed beside the grand final's
 ## tap_lands_m (a check across many ball-ups, DIR-2026-12-12-GF), not tested.
 func _test_world_tap_toward_the_level_mid() -> void:
@@ -3632,7 +3667,8 @@ func _test_world_tap_toward_the_level_mid() -> void:
 		var aim: Vector2 = w.men[mid]["move"].pos
 		# The palm law, worked again.
 		var nrm: Vector3 = lt["n"]
-		var palm: Vector3 = nrm * float(lt["arm"]) + body
+		var meant: Vector3 = lt["aimed"]
+		var palm: Vector3 = meant * float(lt["arm"]) + body
 		var close := (palm - v_in).dot(nrm)
 		var dvn := k_up * maxf(close, 0.0)
 		var want_v := v_in + nrm * dvn
@@ -3647,7 +3683,7 @@ func _test_world_tap_toward_the_level_mid() -> void:
 		alone.point(bb.STRAIGHT_UP)
 		alone.launch(from, want_v, false, want_spin)
 		alone.step(now - t)
-		var planned: Vector2 = tapper.lands(from, tapper.hit(v_in, nrm, nrm * float(lt["planned"]) + body)["vel"])
+		var planned: Vector2 = tapper.lands(from, tapper.hit(v_in, meant, meant * float(lt["planned"]) + body)["vel"])
 		var aim_off := planned.distance_to(aim)
 		if float(lt["planned"]) >= arm_max - EPS:
 			out_of_reach += 1
@@ -3658,7 +3694,7 @@ func _test_world_tap_toward_the_level_mid() -> void:
 		misses.append(lands.distance_to(aim))
 		if bad == "" and (float(lt["t"]) != t or (lt["from"] as Vector3).distance_to(from) > STEP_EPS
 				or (lt["in"] as Vector3).distance_to(v_in) > STEP_EPS or (lt["body"] as Vector3).distance_to(body) > STEP_EPS
-				or (lt["aim"] as Vector2).distance_to(aim) > PLACE_EPS or absf(nrm.length() - 1.0) > STEP_EPS
+				or (lt["aim"] as Vector2).distance_to(aim) > PLACE_EPS or absf(nrm.length() - 1.0) > STEP_EPS or absf(meant.length() - 1.0) > STEP_EPS
 				or (lt["vel"] as Vector3).distance_to(want_v) > STEP_EPS or (lt["spin"] as Vector3).distance_to(want_spin) > STEP_EPS
 				or float(lt["arm"]) > arm_max + EPS or float(lt["arm"]) < 0.0 or float(lt["planned"]) > arm_max + EPS
 				or int(w.ball.mode) != bb.Mode.FLIGHT or w.ball.pos.distance_to(alone.pos) > STEP_EPS

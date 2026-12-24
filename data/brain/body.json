@@ -535,10 +535,30 @@
 	"tap_arm_cv": {
 		"value": 0.06,
 		"unit": "share of his arm speed (one spread)",
-		"text": "A ruck's arm speed varies from hit to hit by 6% (one spread), as an elite AFL player's handball does (9.8 +/- 0.6 m/s over his accurate handballs). Each ruck aims his tap allowing for all of his own leap and run-in; it misses only by this.",
+		"text": "A ruck's arm speed varies from hit to hit by 6% (one spread), as an elite AFL player's handball does (9.8 +/- 0.6 m/s over his accurate handballs). Each ruck aims his tap allowing for all of his own leap and run-in; it misses by this and by how far off the ball's middle he meets it (tap_off_cm).",
 		"src": [
 			"PARR09",
 			"DIR-2026-12-12-AIM"
+		]
+	},
+	"tap_off_cm": {
+		"value": 3.2,
+		"unit": "cm (one spread, across the ball and up or down it)",
+		"text": "How far off the ball's middle an average No. 1 ruck's palm meets it (ruck_rating_mean). His arm swings where he means it to, but off the middle the ball goes off to that side and softer, and drops nearer the rucks. Sized, with tap_off_per_rating_cm, so that Max Gawn's taps go straight to the mid he means (in his hands within a second of the hit) about 32 times in 100 and Darcy Cameron's about 25, as their hit-outs to advantage did in 2026. Counted over 1,575 taps at 2, 3, 4, 5 and 6 cm: 48, 29, 18, 14 and 9 in 100 go straight to him.",
+		"src": [
+			"DIR-2026-12-24-TAPSKILL",
+			"DIR-2026-12-09-TAP",
+			"RUCK-RATES"
+		]
+	},
+	"tap_off_per_rating_cm": {
+		"value": 0.03,
+		"unit": "cm less for each Ruck point",
+		"text": "Each Ruck point above the No. 1 rucks' average meets the ball 0.03 cm nearer its middle, each point below 0.03 cm further off. His rating is the one that counts at the hitout, so a Tap Ruck's boost is in it: Max Gawn (83, counting 89) meets it 2.8 cm off, Darcy Cameron (71) 3.3 cm.",
+		"src": [
+			"DIR-2026-12-24-TAPSKILL",
+			"DIR-2026-12-09-TAP",
+			"RUCK-RATES"
 		]
 	},
 	"radius_m": {
