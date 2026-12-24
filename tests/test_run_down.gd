@@ -12,7 +12,7 @@ const TAKE := "tackle_rundown_01"
 ## The second chase-down: in the files, and nothing plays it yet.
 const SECOND := "tackle_rundown_02"
 ## The other tackles read off footage: whole, on the players, and nothing plays them yet.
-const WAITING := ["tackle_sling_01", "tackle_swing_01"]
+const WAITING := ["tackle_sling_01", "tackle_swing_01", "tackle_drag_01"]
 
 var failures: Array[String] = []
 var checks := 0
