@@ -56,6 +56,16 @@ extends RefCounted
 ## takes it, no dice. It never spills: spills come with the tackle. He holds it
 ## ("gather", by him) where it was, and has it at his hip, an arm below his shoulder
 ## standing, by the time a tackler can have a go at him (a stand-in, gap S-carry-height).
+## He takes it no sooner than his mind means to (`grabs_at`: "players will time their grab when the ball has kicked up into
+## an easier grabbing position", DIR-2026-12-25-LOOSE).
+##
+## Or he knocks it on ("tap ons"; `knock`, body.json knock_on, DIR-2026-12-25-KNOCKON): a man whose hand gets to it, however
+## fast it goes by (BrainBall.can_touch), sends it on to where the team-mate he names will be, or to the place he wants it
+## for himself, with the least push that gets it there (knock_vel). His palm is behind it (BrainTap.knock): where it
+## can not send it there he takes it if he can. His hand meets it off its middle, by his Handballing, and his arm's speed
+## varies, as at a tap; from there it is the ball's. "knock_on", by him, for the minds only. As with a handball, nobody but
+## the man it is meant for is ready for it until he has had his 0.7 s; he himself can not have it again until it is out of
+## his reach, or down, or has stopped.
 ##
 ## What the man with it does (on_ball.json choices, DIR-2026-12-13-HOLDER) is his own
 ## mind's to say, and the world does it once he has had his 0.7 s to react to gathering it
@@ -143,7 +153,8 @@ extends RefCounted
 ## With the ball, a mind may give back {ball, to, at, bounce} as well: what he does with it, "run",
 ## "handball" (to man `to`, one of his own) or "kick" (at the place `at`, to man `to`, one of
 ## his own, or -1 for nobody), and running, whether he bounces it now. It stands until he thinks
-## again.
+## again. With the ball loose, what his hands do when it gets to him: {knock: {to, at}}, or {grabs_at}, the time he means to
+## take it. They stand until he thinks again or the ball is off somewhere new.
 ##
 ## His job: a mind may give back {job, why} with his target. The world keeps
 ## it, hands the log each change, and lets him answer a change as news; it never
@@ -181,7 +192,8 @@ extends RefCounted
 ##
 ## One set of dice per world: the setup draws first, then the throw and how each
 ## ruck jumps and times his hand at it (a ball-up only, BrainRuckContest), then
-## the minds in man order, the tap's three draws (where the winner meets the ball, two, and his arm speed), one
+## the minds in man order, the tap's three draws (where the winner meets the ball, two, and his arm speed), the same three
+## for each knock on, one
 ## draw each time two or more men share a ball, and one for each go at a tackle and
 ## each try at a handball and at hanging on, how hard the handball is hit, and which way
 ## and how hard a spill squirts out, as they come. The ball's bounces draw nothing. The
@@ -190,11 +202,12 @@ extends RefCounted
 ##
 ## A mind is any object with think(i, view, ground, dice) -> {target: Vector2,
 ## going: Vector2, changing: Vector2, near: float, pace: float, react_at: float, job: String,
-## why: String, ball: String, to: int, bounce: bool, tap: int} (all but the target optional). `tap` is a ruck's
+## why: String, ball: String, to: int, bounce: bool, tap: int, knock: Dictionary, grabs_at: float} (all but the target
+## optional). `tap` is a ruck's
 ## alone, before the hit: the one of his mids he means to tap it to, or -1. A mind that gives back
 ## no finite target, going or changing, no sense in near or pace, a react_at that is not the time
-## of something new to him, or something to do with the ball in his hands that cannot be done,
-## stops the world, with the problem named.
+## of something new to him, something to do with the ball in his hands that cannot be done, or a knock on to
+## nobody of his or nowhere, stops the world, with the problem named.
 
 const MEN := 36
 const A_SIDE := 18

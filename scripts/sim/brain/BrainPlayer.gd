@@ -118,6 +118,19 @@ extends RefCounted
 ##   to the first place on the ball's way he can get a hand to it, and gets there with it (_meet,
 ##   DIR-2026-12-13-ONTHERUN), or, when one of theirs is to have it before him, at that man ("one man
 ##   pressures the carrier", ABC15; _beaten_by, the builder's own);
+## - at the ball, he times his grab ("players will time their grab when the ball has kicked up into an easier grabbing
+##   position", DIR-2026-12-25-LOOSE). He sees where the ball goes (_path): in the air just as it will, off the grass as
+##   balls usually come up (BrainBall.usual_hop), for nobody can tell which end of an oval ball lands. With time to spare he
+##   waits for the top of its hop, but only while that costs his side none of its chance (LEAST_CHANCE, the builder's own).
+##   How it does come up is the ball's: no line says how often he drops one;
+## - or he knocks it on instead of taking it, a tap on (_knocks_on, DIR-2026-12-25-KNOCKON: "knowing that if they posess it
+##   then they're likely to be tackled immediately, if they slap the ball forward they give themselves a chance to either get
+##   some distance from their man and collect the ball safely, or tap it forward to a teammate who can take it and go"). He
+##   weighs what taking it brings, caught as soon as their men can be on him (_caught), against knocking it to each
+##   team-mate he sees, onto that man's run, and into the space round him for himself: who gets to it first from there
+##   (_chasers), and what they have with the men about, over where his hand may send it (KNOCK_SPOTS, by his Handballing). With
+##   nobody near enough to beat him to it or tackle him he just takes it. His one look, by his Vision, can miss the men in the
+##   clear, as when he has it: once for each time it is loose somewhere new (FRESH);
 ## - their ball: the one of his side soonest to the man with it, of those who would, goes at him
 ##   (press); the next soonest goes too when backing up the tackle is worth more than minding his
 ##   man (_backs_up), which tilts for a Two Way Runner ("supporting pressure"); the rest mind their

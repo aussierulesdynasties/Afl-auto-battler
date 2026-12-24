@@ -52,7 +52,7 @@ const SAID := {"throwup": "the umpire throws it up", "hitout": "hits it out", "n
 		"landing": "the ball comes down", "gather": "gathers it", "tackle": "tackles the man with it",
 		"broken_tackle": "misses his tackle", "spill": "spills it", "handball": "handballs it", "kick": "kicks it",
 		"mark": "marks it", "ball_up": "is held with it: ball-up", "run_bounce": "bounces it on the run",
-		"free": "gets the free kick"}
+		"free": "gets the free kick", "knock_on": "taps it on"}
 ## What a back has made up his mind to do, before the name of the man he leaves and after it.
 const LEAVES := {"reads": ["reads the kick and comes off", ""], "goes": ["leaves", " to go at the man with it"]}
 ## The things a man's DNA pulls him to or makes him better at, and the DNA they belong to; the jobs
@@ -195,7 +195,7 @@ func _play(home: String, away: String, ground_name: String, dice_seed: int, path
 		while told < w.happenings.size():
 			var h: Dictionary = w.happenings[told]
 			told += 1
-			runs = runs and not str(h["kind"]) in ["gather", "handball", "spill"]
+			runs = runs and not str(h["kind"]) in ["gather", "handball", "spill", "knock_on"]
 			_events.append(_told(w, minds, h))
 		# He has made up his mind to run on with it: said once each time he gets it.
 		var has: int = w.ball.holder if w.ball.mode == load("res://scripts/sim/brain/BrainBall.gd").Mode.HELD else -1
@@ -296,6 +296,8 @@ func _told(w, minds: Array, h: Dictionary) -> Dictionary:
 			row["dna"] = _dna_for(minds, i, "hitout")
 			if int(row["to"]) >= 0:
 				row["to_dna"] = _dna_for(minds, int(row["to"]), "runs on")
+		"knock_on":
+			row["to"] = int(w._meant_for)
 		"handball", "kick":
 			row["to"] = int(w._meant_for) if kind == "handball" else int(w.kicked["to"])
 			row["astray"] = kind == "handball" and bool(w._astray)
@@ -666,6 +668,8 @@ func _words(e: Dictionary, before: String) -> Array:
 		what = "stays on %s, whom he is set to tag" % _who(int(e["off"]))
 	elif kind == "hitout" and to >= 0:
 		what = "taps it for %s" % _who(to)
+	elif kind == "knock_on":
+		what = "taps it on for himself" if to == who else "taps it on to %s" % _who(to)
 	elif kind in ["handball", "kick"]:
 		what = "%s it %s" % ["handballs" if kind == "handball" else "kicks", "to " + _who(to) if to >= 0 else "long"]
 		if bool(e.get("astray", false)):

@@ -38,6 +38,9 @@ extends RefCounted
 ## softer. At the half-width or past it he only brushes the ball. And his arm speed varies from hit to hit (tap_arm_cv,
 ## PARR09): his push times (1 + a normal draw with that spread), never below nothing nor past his fastest.
 ##
+## Any man's hand on a loose ball he knocks on (knock, knocks; body.json knock_on, DIR-2026-12-25-KNOCKON) is the same hit:
+## BrainWorld says how the ball should leave it, and this works back to the push that sends it so.
+##
 ## Left out, each a gap with no line yet: air drag (the tap lands as if in
 ## still air); the ball's turning as it meets the palm (the umpire's throw does
 ## not turn, DIR-2026-12-12-HOLD); his palm's give; the ball's shape at the palm

@@ -862,9 +862,16 @@
 				]
 			},
 			{
+				"text": "At a loose ball he weighs taking it, with their men as close as they are, against knocking it on for himself or to a team-mate, and does whichever keeps it with his side more often (body.json knock_on). He times his grab for when it has kicked up, unless waiting could cost him the ball.",
+				"src": [
+					"DIR-2026-12-25-LOOSE",
+					"DIR-2026-12-25-KNOCKON"
+				]
+			},
+			{
 				"value": null,
 				"gap": "F11",
-				"text": "How close an opponent must be before he soccers it or knocks it on instead of picking it up."
+				"text": "How close an opponent must be before he soccers it instead of picking it up."
 			},
 			{
 				"value": 5,

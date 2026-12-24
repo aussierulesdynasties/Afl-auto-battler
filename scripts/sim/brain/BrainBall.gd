@@ -83,7 +83,8 @@ extends RefCounted
 ## has not bounced is taken by any man whose hands reach it, at any speed (as a
 ## handball is taken; a kick's mark is a later step). A bouncing or rolling
 ## ball only as a ground ball is (can_gather): within arm's reach and meeting
-## his hands at no more than gather_speed_limit.
+## his hands at no more than gather_speed_limit. One too quick for that he can still get a hand to (can_touch), to knock it on
+## (body.json knock_on).
 ## Nothing moves it from a data copy the validator refused (BrainData.ok()).
 ##
 ## Settings of the arithmetic, not football: ROLL_BELOW_M.

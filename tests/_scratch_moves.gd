@@ -51,6 +51,8 @@ func _run() -> void:
 			var ball_v := Vector2(w.ball.vel.x, w.ball.vel.y)
 			var ball_z: float = w.ball.pos.z
 			var mode: int = int(w.ball.mode)
+			var ball_was: Vector3 = w.ball.vel
+			var hopped: bool = w.ball.has_bounced
 			var loose: bool = mode == bb.Mode.LOOSE or (mode == bb.Mode.FLIGHT and w.ball.has_bounced)
 			var there := {}
 			if loose:
@@ -157,12 +159,24 @@ func _run() -> void:
 							near += 1
 					var last := ""
 					for q in range(seen - 2, -1, -1):
-						if str(w.happenings[q]["kind"]) in ["hitout", "handball", "spill", "bounce", "gather", "kick", "no_hitout"]:
+						if str(w.happenings[q]["kind"]) in ["hitout", "handball", "spill", "bounce", "gather", "kick", "no_hitout", "knock_on"]:
 							last = "%s by %s" % [str(w.happenings[q]["kind"]), "his side" if int(w.happenings[q]["i"]) >= 0 and (int(w.happenings[q]["i"]) < 18) == (i < 18) else "theirs"]
 							break
 					var run: Vector2 = w.men[i]["move"].vel
 					var flew := Vector2(ball_v.x, ball_v.y)
-					print("MV gather pace %.1f ball %.1f height %.1f mode %d near %d from %.0f who %s after %s" % [run.length(), ball_v.length(), ball_z, mode, near, absf(rad_to_deg(run.angle_to(-flew))) if run.length() > 0.5 and flew.length() > 0.5 else -1.0, "ruck" if i % 18 == 11 else "other", last])
+					print("MV gather pace %.1f ball %.1f height %.1f mode %d near %d from %.0f who %s hopped %d up %.1f meets %.1f after %s" % [run.length(), ball_v.length(), ball_z, mode, near, absf(rad_to_deg(run.angle_to(-flew))) if run.length() > 0.5 and flew.length() > 0.5 else -1.0, "ruck" if i % 18 == 11 else "other", 1 if hopped else 0, ball_was.z,
+							(ball_was - Vector3(run.x, run.y, 0.0)).length(), last])
+				elif kind == "knock_on":
+					var by_v: Vector2 = before[i]
+					var out := Vector2(w.ball.vel.x, w.ball.vel.y)
+					var nearest := INF
+					for k in 36:
+						if (k < 18) != (i < 18):
+							nearest = minf(nearest, (w.men[k]["move"].pos as Vector2).distance_to(w.men[i]["move"].pos))
+					var down: Dictionary = w.ball.landing(w.ball.pos, w.ball.vel)
+					print("MV knock pace %.1f ball %.1f height %.2f near %.1f way %.0f off %.1f lift %.1f hopped %d own %d far %.1f" % [by_v.length(), ball_v.length(), ball_z, nearest,
+							absf(rad_to_deg(by_v.angle_to(out))) if by_v.length() > 0.5 and out.length() > 0.5 else -1.0, out.length(), w.ball.vel.z, 1 if hopped else 0,
+							1 if int(w._meant_for) == i else 0, Vector2(down["at"].x, down["at"].y).distance_to(w.men[i]["move"].pos) if down.has("at") else -1.0])
 				elif kind == "handball":
 					var to: int = int(w._meant_for)
 					var hv: Vector2 = w.men[i]["move"].vel

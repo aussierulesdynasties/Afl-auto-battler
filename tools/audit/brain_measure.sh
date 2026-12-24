@@ -14,6 +14,7 @@ one() {
     calltrace) XDG_DATA_HOME="$d" timeout 3000 "$G" --headless --path . --script tests/_scratch_calltrace.gd -- "${CLUBS%%-*}" "$(c=${CLUBS#*-}; echo "${c%%-*}")" "$(g=${CLUBS##*-}; echo "${g//_/ }")" "$s" "$PER" > "$R/$j.txt" 2>&1 ;;
     optrace) XDG_DATA_HOME="$d" timeout 3000 "$G" --headless --path . --script tests/_scratch_optrace.gd -- "${CLUBS%%-*}" "$(c=${CLUBS#*-}; echo "${c%%-*}")" "$(g=${CLUBS##*-}; echo "${g//_/ }")" "$s" "$PER" > "$R/$j.txt" 2>&1 ;;
     onrun) XDG_DATA_HOME="$d" timeout 3000 "$G" --headless --path . --script tests/_scratch_onrun.gd -- "${CLUBS%%-*}" "$(c=${CLUBS#*-}; echo "${c%%-*}")" "$(g=${CLUBS##*-}; echo "${g//_/ }")" "$s" "$PER" > "$R/$j.txt" 2>&1 ;;
+    kd) XDG_DATA_HOME="$d" timeout 3000 "$G" --headless --path . --script tests/_scratch_kd.gd -- "${CLUBS%%-*}" "$(c=${CLUBS#*-}; echo "${c%%-*}")" "$(g=${CLUBS##*-}; echo "${g//_/ }")" "$s" "$PER" > "$R/$j.txt" 2>&1 ;;
     lbj) XDG_DATA_HOME="$d" timeout 3000 "$G" --headless --path . --script tests/_scratch_lbj.gd -- "${CLUBS%%-*}" "$(c=${CLUBS#*-}; echo "${c%%-*}")" "$(g=${CLUBS##*-}; echo "${g//_/ }")" "$s" "$PER" > "$R/$j.txt" 2>&1 ;;
     loose) XDG_DATA_HOME="$d" timeout 3000 "$G" --headless --path . --script tests/_scratch_loose.gd -- "${CLUBS%%-*}" "$(c=${CLUBS#*-}; echo "${c%%-*}")" "$(g=${CLUBS##*-}; echo "${g//_/ }")" "$s" "$PER" > "$R/$j.txt" 2>&1 ;;
     script) XDG_DATA_HOME="$d" SEED0=$s SEEDS=$PER timeout 3000 "$G" --headless --path . --script tests/_scratch_$NAME.gd -- $(echo "$ARGS" | tr ',' ' ') > "$R/$j.txt" 2>&1 ;;
