@@ -83,7 +83,7 @@ Each success has its failure (study §2.5). Left-footers use a mirror that swaps
 
 | Sim event | Pairs and branches | Have | Order |
 |---|---|---|---|
-| tackle | front, side, behind × lead foot; branches: holding the ball, held to a ball-up, ball knocked loose, fended off | 12 tackle clips (6 pairs: behind, left, right; GASP); fended off: fend_off_01 (off footage, 2026-12-23), on the players, nothing plays it yet and the defender has no landing; tackle_sling_01 (off footage, 2026-12-24), on the players, nothing plays it yet | A |
+| tackle | front, side, behind × lead foot; branches: holding the ball, held to a ball-up, ball knocked loose, fended off | 12 tackle clips (6 pairs: behind, left, right; GASP); fended off: fend_off_01 (off footage, 2026-12-23), on the players, nothing plays it yet and the defender has no landing; tackle_sling_01 and tackle_swing_01 (off footage, 2026-12-24), on the players, nothing plays them yet | A |
 | pressure | chase, arms out, a corralling run | none | B |
 | bump, shepherd | bump, shepherd for a teammate | bump_contest_01, bump_finals_01 | B |
 | ruck (centre bounce, ball-up, throw-in) | run-up and leap, tap forward, to either side, grab, jostle before the bounce | ruck_jump_01 | A |
