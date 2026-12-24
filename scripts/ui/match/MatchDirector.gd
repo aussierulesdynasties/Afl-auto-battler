@@ -2981,6 +2981,11 @@ func _ball_going() -> bool:
 	return str(ball["mode"]) == "loose" and float(ball["t"]) < (ball["path"] as BallPath).stops()
 
 
+## True while a loose ball has not come down yet.
+func _coming_down() -> bool:
+	return str(ball["mode"]) == "loose" and float(ball["t"]) < (ball["path"] as BallPath).lands()
+
+
 ## Where a loose ball is `s` seconds from now; a ball not loose, where it is.
 func _ball_at(s: float) -> Vector2:
 	if str(ball["mode"]) != "loose":
@@ -3144,6 +3149,10 @@ func _next_knocker(p: Dictionary) -> int:
 
 ## The longest a player is left collecting before the ball is his.
 const COLLECT_LIMIT := 6.0
+## A loose ball is his once it is this near his middle (m): an arm's length.
+const TAKE_NEAR := 0.7
+## m/s: slower than this he has been stopped short of a ball he was running to.
+const HELD_UP := 1.0
 ## He goes down for a loose ball once his hands will meet it a scoop's length ahead
 ## (_scoop_aim) with it rolling no faster than SCOOP_ROLL metres a second: it rolls into his
 ## hands, and one coming at him is taken on the run rather than waited for at his feet.
@@ -3265,10 +3274,12 @@ const FLOAT_UP := 45.0
 const FLOAT_MOST := 50.0
 ## Degrees up of a kick scrubbed off the boot with a tackler on him: it is on the grass within a few metres.
 const SCRUB_UP := 10.0
-## Degrees up of a set shot: 45 to 50 m of it takes about 3 s, as set shots timed off footage do.
-const SET_SHOT_UP := 38.0
-## Metres past the goal line a shot comes down, short of the fence behind it (GroundModels.FENCE).
-const SHOT_PAST := 3.0
+## Degrees up of a shot at goal: 45 to 50 m of it takes about 3 s, as set shots timed off footage do.
+const SHOT_UP := 38.0
+## Metres past the goal line a shot comes down when he has the leg for it: from 25 to 50 m out it crosses the line 6 to
+## 8 m up and goes over the fence, as real ones do (four measured off the posts crossed 4.5 to 7 m up;
+## docs/research/BALL_FLIGHT.md). Without the leg it lands short and bounces through.
+const SHOT_PAST := 7.5
 ## A defender this near (m) the line of a kick to a man is in its way, and gets his hands to a ball under this height:
 ## 1.333 of a 188 cm man's height and a 0.74 m standing jump (data/brain/body.json ruck_standing_reach_ratio, ruck_jump_standing_m).
 const IN_THE_WAY := 1.5
@@ -4127,7 +4138,8 @@ func _done(p: Dictionary) -> bool:
 			else:
 				var off := bool(t.get("over_line", false))
 				MatchMotion.set_goal(t, _meet(who), 1.0, true, off)
-				if d <= 1.4:
+				# A loose ball goes its own way until it is at his hands: his from further off, it flew to him.
+				if d <= (TAKE_NEAR if str(ball["mode"]) == "loose" else 1.4):
 					return true
 				# Over the line (a kick-in's ball where it went through) his goal is held inside the
 				# ground, short of it: there, it is his as soon as he reaches it, not after the 1.5 s
@@ -4138,9 +4150,10 @@ func _done(p: Dictionary) -> bool:
 			if p.has("max") and _pt >= float(p["max"]):
 				return true
 			# Never a freeze: a ball against the fence or a crowd round it can
-			# keep him just short of it. Close enough after a moment is his,
-			# and no collect lasts longer than COLLECT_LIMIT.
-			if (_pt >= 1.5 and d <= 3.0 and not p.get("pace", false)) or _pt >= COLLECT_LIMIT:
+			# keep him just short of it. Close enough after a moment is his once he
+			# is held up there (one still running in had it from 2.6 m off: film of a
+			# low kick, 24 Dec 2026), and no collect lasts longer than COLLECT_LIMIT.
+			if (_pt >= 1.5 and d <= 3.0 and not p.get("pace", false) and (t["vel"] as Vector2).length() < HELD_UP) or _pt >= COLLECT_LIMIT:
 				return true
 			if p.get("roll", false) and _pt > 0.1 and str(ball["mode"]) in ["dead", "loose"] and d > ROLL_REACH:
 				_scrap_in(p, who)
@@ -4206,7 +4219,8 @@ func _done(p: Dictionary) -> bool:
 					p.erase("_down_wait")
 				else:
 					return false
-			return _pt >= float(p.get("dur", 0.0))
+			# Never away to the kick-in with the shot still in the air (24 Dec 2026).
+			return _pt >= float(p.get("dur", 0.0)) and not _coming_down()
 		"wait":
 			if p.has("scoop"):
 				_scrap_in(p, int(p["scoop"]))
@@ -4582,12 +4596,9 @@ func _kick_goes(p: Dictionary, from: Vector2, to: Vector2, h0: float, dur: float
 		return
 	var leg := _leg(who)
 	if p.has("shot"):
-		var past := to + (to - from).normalized() * SHOT_PAST
-		var secs := BallPath.up_secs(d + SHOT_PAST, SET_SHOT_UP, leg) if str(p["shot"]) == "set" \
-				else maxf(BallPath.low_secs(d + SHOT_PAST), BallPath.drive_secs(d + SHOT_PAST, leg))
 		if p.get("snapped", false):
 			spin = BallPath.snapped_spin(to - from, _snap_foot(who) < 0.0)
-		var shot := BallPath.flown(from, h0, past, BallPath.BALL_R, secs, spin)
+		var shot := BallPath.shot(from, h0, to, d + SHOT_PAST, _reach_m(who), SHOT_UP, spin)
 		_ball_flies(shot, from, to, shot.when(d))
 		return
 	if who < 0 or p.has("bomb"):
@@ -4634,10 +4645,15 @@ func _kick_short(from: Vector2, rest: Vector2, h0: float, secs_for: Callable) ->
 	_ball_flies(path, from, path.spot(path.lands()), path.lands())
 
 
-## The hardest man `who` kicks it, m/s: what carries it as far as his Kicking does (INF for nobody's kick).
-func _leg(who: int) -> float:
+## The furthest man `who` kicks it (m): as far as his Kicking does (INF for nobody's kick).
+func _reach_m(who: int) -> float:
 	var pl = GameDB.player_by_id(str(tokens[who].get("pid", ""))) if who >= 0 else null
-	return BallPath.leg(MatchSim.kick_range(pl)) if pl is Dictionary else INF
+	return MatchSim.kick_range(pl) if pl is Dictionary else INF
+
+
+## The hardest he kicks it, m/s: what carries it that far.
+func _leg(who: int) -> float:
+	return BallPath.leg(_reach_m(who))
 
 
 ## How far off the nearest of the other side is to man `who` (m).

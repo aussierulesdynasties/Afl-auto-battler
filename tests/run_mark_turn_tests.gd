@@ -441,6 +441,7 @@ func _test_from_the_side() -> void:
 func _test_pulling_up() -> void:
 	var st = _stage.new(root, 131.0, 9.0, "plain")
 	st.early = true
+	st.lead_from = 9.35    # m: near enough to be there first
 	var who: int = st.ids[1]
 	var clip: String = st.oval.anim.TURN_CLIP
 	var here := ResourceLoader.exists(load("res://scripts/ui/match/Oval3D.gd").TURN_GLB)

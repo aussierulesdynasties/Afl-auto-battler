@@ -27,11 +27,13 @@ func run() -> void:
 	_t("_test_it_skids_then_kicks_up")
 	_t("_test_the_grass_turns_it_over")
 	_t("_test_a_high_kick_hops_as_high_as_a_real_one")
+	_t("_test_a_hard_landing_goes_on_as_real_ones_do")
+	_t("_test_a_ball_kicked_along_the_ground_stops_where_a_real_one_does")
 	_t("_test_its_bounces_can_be_read_ahead")
 	_t("_test_a_kick_nobody_takes_stops_where_the_play_has_it")
 	_t("_test_a_loose_ball_stops_where_the_play_has_it")
 	_t("_test_it_comes_back_off_the_fence")
-	for which in ["lead", "over", "pack", "drive", "scrub", "missed", "goal", "behind"]:
+	for which in ["lead", "over", "pack", "drive", "scrub", "missed", "rolls", "goal", "behind"]:
 		_seen[which] = _watch(which)
 	_t("_test_low_to_a_lead")
 	_t("_test_over_the_man_in_front")
@@ -39,6 +41,7 @@ func run() -> void:
 	_t("_test_under_pressure")
 	_t("_test_shots_at_goal")
 	_t("_test_never_a_dead_stop")
+	_t("_test_he_gets_to_a_loose_ball")
 	for which in ["pack", "missed", "bullet", "lead"]:
 		await _t("_test_drawn", [which])
 	print(Ran.line("Ball flight", self))
@@ -71,7 +74,7 @@ func _test_kicks_take_as_long_as_real_ones() -> void:
 	var up := _top(BallPath.flown(Vector2.ZERO, 1.0, Vector2(45, 0), 1.0, high))
 	_check(low < 5.0 and up > 12.0, "a bullet gets %.1f m up, a floater %.1f" % [low, up])
 	# Set shots of 45 to 50 m take about 3 s.
-	var shot := BallPath.up_secs(47.0, MatchDirector.SET_SHOT_UP)
+	var shot := BallPath.up_secs(47.0, MatchDirector.SHOT_UP)
 	_check(shot > 2.8 and shot < 3.2, "a 47 m set shot is %.2f s in the air" % shot)
 	# A man who can only just kick it that far can only float it; one with a bigger leg can drive it.
 	var weak := BallPath.drive_secs(43.0, BallPath.leg(43.0))
@@ -196,11 +199,59 @@ func _test_a_high_kick_hops_as_high_as_a_real_one() -> void:
 		var p := BallPath.flown(Vector2.ZERO, 1.0, Vector2(d, 0), BallPath.BALL_R, BallPath.up_secs(d, 48.0), BallPath.backspin(Vector2.RIGHT))
 		hops.append(p.bounces(0.0)[0]["h"])
 	hops.sort()
-	_check(hops[0] > 0.2 and hops[-1] < 2.5, "high kicks hop %.1f to %.1f m first" % [hops[0], hops[-1]])
-	_check(hops[10] > 0.7 and hops[10] < 1.8, "...the middle one %.1f m" % hops[10])
+	_check(hops[0] > 0.2 and hops[-1] < 2.9, "high kicks hop %.1f to %.1f m first" % [hops[0], hops[-1]])
+	_check(hops[10] > 1.2 and hops[10] < 2.6, "...the middle one %.1f m (1.5 and 2.6 on film)" % hops[10])
 
 
 ## Director 24 Dec 2026: "players will time their grab when the ball has kicked up into an easier grabbing position".
+## Two real balls measured off the posts, the lines and the men (docs/research/BALL_FLIGHT.md).
+func _test_a_hard_landing_goes_on_as_real_ones_do() -> void:
+	# Naitanui's goal of 2012 met the line at 17.8 m/s along and 11.9 down, its front end down, turning backward at 26 rad/s:
+	# it went on at 9.8, up at 7.1, tumbling forward at 33.
+	var b := _landing(Vector3(17.8, 0.0, -11.9), 66.0, -26.0)
+	_check(absf(b.vel.x - 9.8) < 1.0 and absf(b.vel.z - 7.1) < 1.0 and absf(b.spin.y - 33.0) < 12.0,
+			"landing as Naitanui's did it goes on at %.1f m/s (9.8), up at %.1f (7.1), turning at %.0f (33)" % [b.vel.x, b.vel.z, b.spin.y])
+	# A long kick comes up off the grass and goes on: over every way it can land, half go on at 3 m/s or better.
+	var on := []
+	for tilt in range(0, 180, 3):
+		on.append(_landing(Vector3(11.0, 0.0, -13.4), tilt, -26.0).vel.x)
+	on.sort()
+	_check(on[30] > 3.0 and on[12] > 0.0, "a long high kick goes on at %.1f m/s off the grass, four in five over %.1f" % [on[30], on[12]])
+
+
+func _test_a_ball_kicked_along_the_ground_stops_where_a_real_one_does() -> void:
+	# The rugby league grubber the director's 6.3 m/s a second comes from: 13.7 m/s off the boot, stopped within about 15 m.
+	var on := []
+	for tilt in range(0, 180, 5):
+		var b := BrainBall.new(BrainData.load_shipped())
+		b.launch(Vector3(0.0, 0.0, 0.3), Vector3(13.5, 0.0, 2.0), false, Vector3(0.0, 20.0, 0.0))
+		b.point(_leaning(tilt))
+		var landed := INF
+		for f in 900:
+			b.step(DT)
+			if b.has_bounced and landed == INF:
+				landed = b.pos.x
+			if landed < INF and b.vel.length() < 0.02:
+				break
+		on.append(b.pos.x - landed)
+	on.sort()
+	_check(on[18] > 13.0 and on[18] < 18.0, "it goes on %.1f m along the grass (13.7 m/s, stopped within 15 m)" % on[18])
+
+
+## How a ball leaves the grass that meets it at `v`, its front end down and its long axis `tilt` degrees off flat, turning
+## over its front at `turning` rad/s.
+func _landing(v: Vector3, tilt: float, turning: float) -> BrainBall:
+	var b := BrainBall.new(BrainData.load_shipped())
+	b.launch(Vector3(0.0, 0.0, 0.0005), v, false, Vector3(0.0, turning, 0.0))
+	b.point(_leaning(tilt))
+	b.step(1.0 / 2400.0)
+	return b
+
+
+func _leaning(tilt: float) -> Vector3:
+	return Vector3(-cos(deg_to_rad(tilt)), 0.0, sin(deg_to_rad(tilt)))
+
+
 func _test_its_bounces_can_be_read_ahead() -> void:
 	var p := BallPath.flown(Vector2.ZERO, 1.0, Vector2(35, 0), BallPath.BALL_R, BallPath.low_secs(35.0), BallPath.backspin(Vector2.RIGHT))
 	var hops := p.bounces(0.0)
@@ -255,18 +306,35 @@ func _test_a_loose_ball_stops_where_the_play_has_it() -> void:
 
 func _test_it_comes_back_off_the_fence() -> void:
 	var line := Vector2(MatchMotion.GOAL_X, 3.0)
-	var p := BallPath.flown(line - Vector2(40, 0), 1.0, line + Vector2(MatchDirector.SHOT_PAST, 0), BallPath.BALL_R, BallPath.low_secs(43.0),
-			BallPath.backspin(Vector2.RIGHT))
 	# The fence is round the boundary, which bows out behind the goals.
 	var fence := MatchMotion.HALF_LEN + GroundModels.FENCE - GroundModels.SIGNS_IN - line.x
-	var out := 0.0
-	for r in _along(p, p.stops()):
-		out = maxf(out, r.x - line.x)
-	_check(out < fence + BallPath.CROWD + 0.5, "a low shot gets %.1f m past the line, the fence %.1f: the front of the crowd at most"
-			% [out, fence])
+	# One that clears it is not stopped in the air over it: the crowd has it where it comes down.
+	var p := BallPath.flown(line - Vector2(40, 0), 1.0, line + Vector2(fence + 4.0, 0), BallPath.BALL_R, BallPath.up_secs(44.0 + fence, 38.0),
+			BallPath.backspin(Vector2.RIGHT))
+	_check(absf(p.stop().x - line.x - fence - 4.0) < 0.3 and p.stops() - p.lands() < 0.1, "one well over the fence is the crowd's where it comes down, %.1f m past the line"
+			% (p.stop().x - line.x))
+	# One just over the signs meets the fence behind them, or the front row over it, and bounces about there or comes back
+	# over them: it stopped where it came down (24 Dec 2026).
+	GroundModels.play_at("SCG")
+	var back := 0
+	for d in range(20, 52, 3):
+		for wide in [-8.0, -5.0, 2.0]:
+			var over := Vector2(MatchMotion.GOAL_X, wide)
+			p = BallPath.shot(over - Vector2(d, 6.0), 1.0, over, Vector2(d, 6.0).length() + MatchDirector.SHOT_PAST, 62.0, MatchDirector.SHOT_UP,
+					BallPath.backspin(Vector2(d, 6.0)))
+			var furthest := 0.0
+			for r in _along(p, p.stops()):
+				furthest = maxf(furthest, Vector2(r.x, r.y).length() - GroundModels.signs_r(atan2(r.y, r.x)))
+			var name := "a shot from %d m, %d wide" % [d, wide]
+			_check(furthest > 0.2 and furthest < GroundModels.SIGNS_IN - BallPath.BALL_R + 0.02, "%s: it is over the signs and no further than the fence (%.2f m past them)" % [name, furthest])
+			_check(p.stops() - p.lands() > 1.05 and _eases_to_a_stop(p), "%s: ...and still going %.1f s after it comes down, easing to a stop"
+					% [name, p.stops() - p.lands()])
+			back += int(p.stop().length() < GroundModels.signs_r(p.stop().angle()))
+	_check(back > 0 and back < 33, "some come back over the signs (%d of 33)" % back)
+	GroundModels.play_at("")
 	# One that runs into it along the grass comes back.
 	p = BallPath.let_go(line, 0.2, Vector3(14.0, 0.0, 0.0))
-	out = 0.0
+	var out := 0.0
 	for r in _along(p, p.stops()):
 		out = maxf(out, r.x - line.x)
 	_check(out > 1.0 and out < fence + 0.1, "a ball along the grass gets %.1f m past the line, the fence %.1f" % [out, fence])
@@ -326,8 +394,27 @@ func _test_under_pressure() -> void:
 func _test_shots_at_goal() -> void:
 	for which in ["goal", "behind"]:
 		var k: Dictionary = _seen[which]
-		_check(k["secs"] > 2.6 and k["secs"] < 3.4, "a set shot of %.0f m is %.1f s to the line" % [k["far"], k["secs"]])
-		_check(k["line_h"] > 0.1 and k["line_h"] < 6.0, "...crossing it %.1f m up" % k["line_h"])
+		_check(k["secs"] > 2.2 and k["secs"] < 3.2, "a set shot of %.0f m is %.1f s to the line" % [k["far"], k["secs"]])
+		_check(k["line_h"] > 4.0 and k["line_h"] < 8.0, "...crossing it %.1f m up" % k["line_h"])
+	# From anywhere, by a man with any leg: well over the line in the air if he has the leg, on through off its bounce if
+	# not, and never stopped on it ("it would well clear the line, if it stopped like that it would have bounced through",
+	# 24 Dec 2026).
+	for reach in [44.0, 51.0, 58.0, 65.0]:
+		for d in range(12, 62, 3):
+			for spin: Vector3 in [BallPath.backspin(Vector2.RIGHT), BallPath.snapped_spin(Vector2.RIGHT, d % 2 == 0)]:
+				var line := Vector2(MatchMotion.GOAL_X, 2.0)
+				var p := BallPath.shot(line - Vector2(d, 0), 1.0, line, d + MatchDirector.SHOT_PAST, reach, MatchDirector.SHOT_UP, spin)
+				var over := p.when(d)
+				var most := 0.0
+				for r in _along(p, p.stops()):
+					most = maxf(most, r.x - line.x)
+				var name := "%d m by a man who kicks it %d" % [d, reach]
+				_check(over < INF and most > 1.9, "%s: it gets %.1f m past the line" % [name, most])
+				if over == INF:
+					continue
+				_check(p.spot(over).distance_to(line) < 1.0, "%s: ...%.1f m off where it was aimed" % [name, p.spot(over).distance_to(line)])
+				if reach >= d + MatchDirector.SHOT_PAST:
+					_check(p.at(over).z > 3.0 and p.at(over).z < 9.0 and over < p.lands(), "%s: ...crossing it %.1f m up" % [name, p.at(over).z])
 
 
 func _test_never_a_dead_stop() -> void:
@@ -336,6 +423,13 @@ func _test_never_a_dead_stop() -> void:
 			% [k["hops"], k["ran"], _shortest_on(k["goes"])])
 	for which in _seen:
 		_check((_seen[which] as Dictionary)["stuck"] == 0.0, "%s: it never stops dead (%.2f s dead still off a flight)" % [which, _seen[which]["stuck"]])
+
+
+## A loose ball is his when he gets to it (it was his from 2.6 m off, and flew to his hands; film of a low kick, 24 Dec 2026).
+func _test_he_gets_to_a_loose_ball() -> void:
+	for which in ["scrub", "missed", "rolls"]:
+		var reach: float = _seen[which]["reach"]
+		_check(reach >= 0.0 and reach < 1.0, "%s: it is %.2f m from his middle as he takes it" % [which, reach])
 
 
 # ---------------------------------------------------------------------------
@@ -407,10 +501,11 @@ func _watch(which: String) -> Dictionary:
 	var s = load(STAGE).new()
 	s.stage(which)
 	var k := {"up": 0.0, "top": 0.0, "secs": 0.0, "far": 0.0, "taken": false, "over_him": 0.0, "lands_at": 0.0, "rest": 0.0,
-			"line_h": 0.0, "hops": 0, "ran": 0.0, "stuck": 0.0, "goes": 0.0}
+			"line_h": 0.0, "hops": 0, "ran": 0.0, "stuck": 0.0, "goes": 0.0, "reach": -1.0}
 	var from := Vector2.INF
 	var path: BallPath
 	var was := []
+	var loose := Vector2.INF
 	for f in 3000:
 		s.step(DT)
 		var b: Dictionary = s.director.ball
@@ -432,7 +527,11 @@ func _watch(which: String) -> Dictionary:
 			continue
 		if not b["mode"] in ["flight", "loose"]:
 			k["taken"] = b["mode"] == "held" and float(b["t"]) <= path.lands()
+			if b["mode"] == "held" and loose != Vector2.INF:
+				k["reach"] = (s.director.tokens[int(b["holder"])]["pos"] as Vector2).distance_to(loose)
 			break
+		if b["mode"] == "loose":
+			loose = b["pos"]
 		if b["mode"] == "loose":
 			k["ran"] = maxf(k["ran"], (b["pos"] as Vector2).distance_to(path.spot(path.lands())))
 			if was.size() == 2 and was[1] > was[0] and was[1] >= b["h"] and was[1] > 0.2:

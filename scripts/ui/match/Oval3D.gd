@@ -922,6 +922,10 @@ func _gather(holder: int, was: Vector3, turn: Quaternion, dt: float) -> void:
 		_gather_turn = turn
 		# (The turn take's hands meet the ball where it comes down: nothing to make up.)
 		_gather_t = 0.0 if was.distance_to(ball.global_position) > 0.05 and not anim.turning(holder) and not anim.taking(holder) else -1.0
+		if _gather_t == 0.0 and _meeting != holder:
+			# Taken off the grass: it comes round him to his hands, as one flown to him does, never through him.
+			_meeting = holder
+			_meet_clear = MEET_CLEAR
 	if _gather_t < 0.0:
 		return
 	_gather_t += dt

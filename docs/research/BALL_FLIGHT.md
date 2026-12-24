@@ -61,16 +61,30 @@ So the first hop is not the highest: a tumbling ball turns its turning into heig
 and skids when an end comes down behind. Cross says the same of a kicked ball that would normally come back up half a
 metre: it can rise 2 m or more, or skid below 0.1 m, by how it lies as it lands.
 
-**A high kick landing.** Port Adelaide's long ball (Smart tap-ons, 0:30 to 0:35) lands untouched, on its end and not
-turning. After 3.05 s in the air it comes down at 13.4 m/s (our gravity and air), rises for 0.56 s and tops out about
-1.5 m up, so it left the grass at 5.4 m/s: 0.40 of what it came down at. The turf test drops a ball 2 m, so it lands at
-only 6.3 m/s and keeps 0.55 to 0.71. Used for a high kick, that share sent the same ball about 4 m up.
+**A high kick landing.** Two on film land untouched. The director on ours, 24 December: "the way it bounced upon landing was
+wrong but the arc of the kick looked fine to me". Ours came down and hopped nearly on the spot.
 
-It comes off that bounce tumbling: flat, upright, flat, upright in every picture for 17 pictures running, so it turns 90 degrees
-in a twenty-fifth of a second, 39 rad/s. Ours, landing the same way, comes up at 5.4 m/s as it did and turns at 36 to 53 by how
-far off upright it stands. The critic of the films took this quick tumble for a fault; it is what a real one does. Over 81
-lengths a high kick's first hop turns at 51 rad/s most often (15 to 79 for eight in ten); the fastest of those are quicker than
-either real ball we have measured. Letting the ball squash as it lands was tried and hardly changed it (48), so it was left out.
+| | Comes down at | Turning | Comes up at | Goes on at | Then turning |
+|---|---|---|---|---|---|
+| Port Adelaide, long ball, 2020 (Smart tap-ons, 0:30 to 0:35) | 13.4 m/s | hardly | 5.4 m/s, 1.5 m high | 7 to 8 m/s | forwards, 39 rad/s |
+| Naitanui, goal that lands on the line, 2012 (HJGjahEYRuk, 14:09) | 11.9 m/s, 17.8 on | backwards, 26 rad/s | 7.1 m/s, 2.6 m high | 9.8 m/s | forwards, 33 rad/s |
+
+So a hard landing keeps 0.40 and 0.60 of its speed down, by how it lies, and more than half its speed along. The turf test drops
+a ball 2 m, so it lands at only 6.3 m/s and keeps 0.55 to 0.71 down. Used for a high kick, that share sent the same ball about 4 m up.
+The grass also grips a hard landing harder: at the 0.30 of a skid Naitanui's ball would have kept most of its backspin; it
+left tumbling forwards, which needs 0.46.
+
+Port Adelaide's ball comes off that bounce tumbling: flat, upright, flat, upright in every picture for 17 pictures running, so it
+turns 90 degrees in a twenty-fifth of a second, 39 rad/s. Ours, landing the same way within 10 degrees of upright, comes up at 4.8 to
+6.3 m/s, goes on at 5.5 to 8.3 and turns at 39 to 58. The critic of the films took this quick tumble for a fault; it is what a
+real one does. Over 81 lengths a high kick turns at 32 rad/s most often as it comes off its first bounce (7 to 80 for eight in ten);
+the fastest of those are quicker than either real ball we have measured. Letting the ball squash as it lands was tried and hardly
+changed it, so it was left out.
+
+**A ball hopping along.** One smothered off the boot (pbgRwtRZdYs) goes along at 6.2 m/s and loses 0.4 at one touch and 2.5 at the
+next: 2.1 m/s a second, and Akermanis's 3.4. Both were watched for a second at most. The league grubber the director's 6.3 comes from is a whole
+kick, from 13.7 m/s to where it stops inside 15 m, and it hops as well. With 3.4 for a hop ours went on 25 m from there; with 6.3, 16 m. So a
+hop costs 6.3 a second, as the director has it (9 December).
 
 ## The figures the ball goes by
 
@@ -81,9 +95,9 @@ either real ball we have measured. Letting the ball squash as it lands was tried
 | How far a man kicks it | 30 m and 0.35 m a point of Kicking | `MatchSim.kick_range` |
 | End-over-end turning | 26.0 rad/s, 6.7 either side | 114 kicks at 30 m: Peacock, PhD, Victoria University, table 8.1 (vuir.vu.edu.au/37861) |
 | Bounce | by its tilt and turning as it lands, 0.6-1.0 m back from a 2 m drop | director 2026-12-09, Cross 2010 (`CROSS`) |
-| Landing faster than that test | the share falls away, to 0.40 at 13.4 m/s and on past it | Port Adelaide's ball, above; no figure for a Sherrin on grass at that speed has been published |
-| How hard the grass can hold back a ball that skids | 0.30 of its push up | Cross 2010: at most 0.27 to 0.30, near 45 degrees |
-| Rolling | loses 6.3 m/s each second | director 2026-12-09 |
+| Landing faster than that test | the share falls away, to 0.43 at 13.4 m/s and on past it | between Port Adelaide's ball and Naitanui's, above; no figure for a Sherrin on grass at that speed has been published |
+| How hard the grass can hold back a ball that skids | 0.30 of its push up; more the faster it lands, 0.46 at 11.9 m/s down and past it | Cross 2010: at most 0.27 to 0.30, near 45 degrees; Naitanui's ball |
+| Rolling, or hopping along | loses 6.3 m/s each second | director 2026-12-09 |
 | Handball pace | 27 km/h to 5 m, 35 at 6.5 m, 37 at 10 m | director 2026-12-13, "Harder the further" |
 
 The match view has no numbers of its own for any of these but the boot speeds: it plays the brain's ball (`BrainBall`).
@@ -107,33 +121,31 @@ end up hopping on the one spot. The touch it does not come up off takes only wha
 grass from there. Taken all at once as it landed, the same loss had 12 kicks in 82 land moving (one at 5.6 m/s) and lie
 dead still a moment later, the very thing the director complained of.
 
-| Going along the grass at | Stops, by 6.3 alone | Stops, in the game |
+| Going along the grass at | Stops, by 6.3 alone | Stops, in the game (middle of 36 ways of lying) |
 |---|---|---|
-| 6 m/s, pushed flat | 2.9 m on | 2.9 m on |
-| 6 m/s, hopping | 2.9 m on | 3.6 m on |
-| 13.7 m/s (the league grubber 6.3 comes from, stopped inside 15 m) | 14.9 m on | 17.9 m on |
-
-On the film the ball lost about 3.4 m/s a second between its first bounce and the kick-up. Low kicks now lose that from landing
-to lying still.
+| 6 m/s, rolling | 2.9 m on | 2.9 m on |
+| 6 m/s, a tap landing | 2.9 m on | 3.5 m on |
+| 13.7 m/s, the league grubber | 14.9 m on | 15.9 m on |
 
 The grass that slows it turns it over. That pull is at the grass, under the ball's middle, so it turns the ball over its front
 as well: a ball that comes down flat skids for about 0.2 s, then goes over its end and tumbles on. Up to 4.85 rad/s for each
 m/s, as Akermanis's did (32 at 6.6). Let go as his was, ours comes off the grass at 21 to 31. Before this, the critic of the
 films saw one slide 9 m like a puck, and hops at 5 m/s that hardly turned.
 
-What a kick nobody touches does now (a drop punt landing on flat grass; which way it bounces depends on how it lies):
+What a kick nobody touches does now (a drop punt landing on flat grass; the middle of 41 kicks within 2 m of each length, and in
+brackets where eight in ten lie):
 
-| Kick | In the air | Lands going on at | Highest hop | Stops |
+| Kick | In the air | Lands going on at | First hop | Runs on |
 |---|---|---|---|---|
-| Low, 20 m | 1.2 s | 11 m/s | 0.8 m | 14 m on |
-| Low, 30 m | 1.7 s | 11 m/s | 0.7 m | 12 m on |
-| Low, 40 m | 2.2 s | 10 m/s | 0.8 m | 10 m on |
-| High, 30 m | 2.8 s | 3 m/s | 1.6 m | 5 m on |
-| High, 40 m | 3.3 s | 3 m/s | 0.9 m | 3 m on |
-| High, 46 m | 3.6 s | 7 m/s | 1.1 m | 7 m on |
+| Low, 20 m | 1.2 s | 11 m/s | 0.5 m (0.3 to 0.9) | 14 m (12 to 16) |
+| Low, 30 m | 1.7 s | 10 m/s | 0.7 m (0.3 to 1.3) | 12 m (10 to 15) |
+| Low, 40 m | 2.3 s | 8 m/s | 1.0 m (0.3 to 1.7) | 10 m (8 to 14) |
+| High, 30 m | 2.6 s | 4 m/s (1 to 8) | 1.5 m (0.8 to 1.9) | 4 m (0 to 10) |
+| High, 40 m | 3.1 s | 3 m/s (0 to 9) | 1.8 m (0.9 to 2.2) | 5 m (1 back to 10 on) |
+| High, 46 m | 3.4 s | 4 m/s (0 to 10) | 1.9 m (0.8 to 2.3) | 7 m (1 back to 12 on) |
 
-Over 81 lengths from 30 to 50 m, the first hop off a high kick is most often 1.1 m (0.7 to 1.7 for eight in ten, 2.0 at
-most); off a low one 0.7 m. Before the fast landing was counted, high kicks hopped 3.6 m, and none as low as Port's.
+A high ball can still sit up, come straight back or run on, by how it lies as it lands: 17 of 81 come back. Before the fast landing was
+counted high kicks hopped 3.6 m; before the harder grip they hopped nearly on the spot.
 
 `BallPath.bounces(t)` gives every bounce still to come: when and where it leaves the grass, and when, where and how high the
 top of that hop is.
@@ -167,9 +179,53 @@ aimed at his chest (1.3 m) and only what his hands are out by is made up: it com
 ## At the fence
 
 The ball comes back off the ring of signs, which stands a metre in front of the fence at every ground (`GroundModels.signs_r`,
-the traced fence where there is one). Over their top (0.9 m) it is in the crowd and drops.
+the traced fence where there is one). Over their top (0.9 m) there is
+a gap about a metre wide and then the fence, 1.1 m high at the SCG with the front row's floor 1.4 m up behind it. A ball in there
+comes back off the fence, or the front row over it, and bounces about until it stops or is back over the signs: of 30 shots at
+the SCG 16 ended back on the grass. One over the front row's heads (2.7 m) is the crowd's where it comes down. It used to stop dead
+the moment it came down behind the signs, out of sight of everything but the close camera (the critic of the films, 24 December).
+The match does not leave for the kick-in until the shot has come down.
+
+## A shot at goal
+
+The director on a shot of ours that dropped on the line and stopped, 24 December: "the ball wouldnt land on the line like that, it
+would well clear the line, if it stopped like that it would have bounced through". Real ones, measured against the 2.65 m padding on
+the goal posts as they cross the line:
+
+| Shot | Up as it crosses the line |
+|---|---|
+| Draper | 4.5 m |
+| Melbourne v Brisbane | 5.0 m |
+| Essendon v Bulldogs | 5.2 m |
+| Harvey | 6 to 7 m |
+
+All four go over the fence, set shots and shots on the run alike. So every shot of ours leaves at 38 degrees to come down 7.5 m past
+the line (`BallPath.shot`) and, where the fence is that near (the SCG), goes over the signs. It used to come down 3 m past the line.
+
+| Ours, from | Up as it crosses the line | In the air to there |
+|---|---|---|
+| 15 m | 4.8 m | 1.3 s |
+| 25 m | 5.8 m | 1.8 s |
+| 35 m | 6.7 m | 2.2 s |
+| 45 m | 7.5 m | 2.6 s |
+| 50 m | 7.9 m | 2.8 s |
+
+A man without the leg for it drops it short, and it bounces through: it must get 2 m past the line and cross within 0.8 m of
+where it was aimed, or it is brought down a metre further on.
+
+## Picked up
+
+A man running at a loose ball had it once he was within 1.4 m, or within 3 m if he had been running for 1.5 s, and it flew to his
+hands from there: 2.6 m on the film of a low kick. Now it goes its own way until it is an arm's length (0.7 m) from him, and comes
+round him to his hands if it catches him from behind. He does not bend for a low one yet: that needs its own footage.
 
 ## Filming it
+
+How a ball lands turns on which end is down, and that on centimetres and hundredths of a second: the same kick stepped another way (without
+the picture drawn, or without waiting for each frame) lands on another end and bounces another way. Pick the kick to film by running it as
+`film_ball_flight.gd` does. Of 24 long high kicks run that way the middle one goes on at 6.8 m/s, hops 1.5 m, touches again and goes on at
+1.5 m/s, hops 1.8 m, and runs on 8.8 m in all; "missed" (to 29.0, -4) is the nearest to that.
+
 
 The side view stands inside the fence: a kick at goal filmed from its usual distance was hidden behind a grandstand.
 A shot at goal's close view stands beside the goals and behind their line (`--close 78.8,2.4,-15` at the SCG), or the padded posts hide where

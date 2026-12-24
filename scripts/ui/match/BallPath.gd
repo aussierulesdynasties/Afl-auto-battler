@@ -43,10 +43,19 @@ const SNAP_TURNS := 5.75 * TAU
 const BOOT_SPEED_MIN := 13.0
 const BOOT_SPEED_MAX := 29.7
 const BOOT_SPEED_LEN := 50.0
-## The top of the signs along a match ground's fence (m, Oval3DScreens.SIGN_H), and how far over them (m) the crowd has
-## the ball: it drops there.
+## A shot that bounces through goes at least this far past the line (m), and crosses it within this of where it was
+## aimed (m): the posts are 6.4 apart.
+const WELL_THROUGH := 2.0
+const THROUGH_WIDE := 0.8
+## The signs along a match ground's fence, as they are drawn (m): their top, how far it leans back from the foot, and how
+## thick they are (Oval3DScreens.SIGN_H, SIGN_LEAN, _make_signs).
 const FENCE_TOP := 0.9
-const CROWD := 1.0
+const FENCE_LEAN := 0.12
+const FENCE_THICK := 0.04
+## The most a ball turning over against them is moved clear of them in a step when it is already on its way off (m).
+const NUDGE := 0.05
+## The heads of the front row sitting over the fence behind them (m, off the SCG's model: their floor is 1.4 m up).
+const FRONT_ROW := 2.7
 
 static var _data: BrainData
 static var _air := 0.0
@@ -69,8 +78,9 @@ var _from := Vector2.ZERO
 var _fit := Vector2.RIGHT
 ## True when it comes back off the ground's fence.
 var _fenced := false
-## True once it has gone over the top of it.
+## True while it is over the signs, between them and the fence behind; and once it is over the front row's heads.
 var _over := false
+var _in_crowd := false
 
 
 ## The brain's numbers, read once.
@@ -117,6 +127,8 @@ static func hand_secs(d: float) -> float:
 
 ## The hardest a man kicks it (m/s): what it takes to carry `reach` m, the furthest he can kick.
 static func leg(reach: float) -> float:
+	if reach == INF:
+		return INF
 	_load()
 	var m := roundi(reach)
 	if not _legs.has(m):
@@ -191,6 +203,21 @@ static func _aim(b: BrainBall, from: Vector3, to: Vector3, secs: float, air: flo
 		if off.length() < AIM_NEAR:
 			break
 	return v
+
+
+## A shot at goal from `from` (h0 up) that crosses the line at `over`, `up` degrees off the boot: it lands `carry` m away,
+## or as far as he can kick it (`reach`) when that is less, and then bounces on through. One that would not get through off
+## its bounce, or would come off it wide of `over`, is kicked further, for the match has scored it.
+static func shot(from: Vector2, h0: float, over: Vector2, carry: float, reach: float, up: float, turning: Vector3) -> BallPath:
+	var d := from.distance_to(over)
+	var way := (over - from) / maxf(d, 0.01)
+	var far := minf(carry, reach)
+	while true:
+		var p := flown(from, h0, from + way * far, BALL_R, up_secs(far, up, leg(reach)), turning)
+		if far >= carry or (p.when(d + WELL_THROUGH) < INF and p.spot(p.when(d)).distance_to(over) < THROUGH_WIDE):
+			return p
+		far = minf(far + 1.0, carry)
+	return null
 
 
 ## A kick nobody is there to take, from `from` (h0 up): it lands short, bounces and rolls, and stops at `rest`.
@@ -344,7 +371,7 @@ func _follow(t: float) -> void:
 		var landings := _ball.landings
 		_ball.step(STEP)
 		if _fenced:
-			_off_fence()
+			_off_fence(_ball.landings > landings)
 		_keep()
 		var now := float(_at.size() - 1) * STEP
 		if _ball.landings > landings:
@@ -356,27 +383,46 @@ func _follow(t: float) -> void:
 			_stops = now
 
 
-## Low enough to meet it, a ball comes back off the fence with the share of its speed the brain's ball keeps landing flat;
-## one over the top is in the crowd, and drops.
-func _off_fence() -> void:
+## Low enough to meet the signs, a ball comes back off them. One over the top of them meets the fence they stand in front
+## of, or the front row over it, and bounces about in the gap until it stops or is back over the signs. One over the front
+## row's heads flies on, and the crowd has it where it comes down.
+func _off_fence(landed: bool) -> void:
+	var r := Vector2(_ball.pos.x, _ball.pos.y).length()
+	var foot := GroundModels.signs_r(atan2(_ball.pos.y, _ball.pos.x))
+	if r < foot - 1.0:
+		return
+	var low := _ball.pos.z <= FENCE_TOP
+	var signs := foot + FENCE_LEAN * minf(_ball.pos.z / FENCE_TOP, 1.0)
+	# From its middle to its end nearest them, as it lies.
+	var half := _ball.middle_height(rad_to_deg(asin(minf(absf(Vector2(_ball.axis.x, _ball.axis.y).dot(
+			Vector2(_ball.pos.x, _ball.pos.y) / r)), 1.0))))
+	if _in_crowd:
+		if landed:
+			_ball.roll(Vector2(_ball.pos.x, _ball.pos.y), Vector2.ZERO)
+	elif not _over:
+		_over = r + half > signs and not low
+		if r + half > signs and low:
+			_comes_off(signs - half - r, 1.0)
+	elif r + half > foot + GroundModels.SIGNS_IN:
+		_in_crowd = _ball.pos.z > FRONT_ROW
+		if not _in_crowd:
+			_comes_off(foot + GroundModels.SIGNS_IN - half - r, 1.0)
+	elif r - half < signs + FENCE_THICK and low:
+		_comes_off(signs + FENCE_THICK + half - r, -1.0)
+	elif r + half < signs:
+		_over = false
+
+
+## Back off what it has run into going `way` (1 outward, -1 inward), with the share of its speed the brain's ball keeps
+## landing flat; and back to the face of it, `by` m, for in one step a fast ball is a hand's width into it.
+func _comes_off(by: float, way: float) -> void:
 	var p := Vector2(_ball.pos.x, _ball.pos.y)
-	var past := p.length() + BALL_R - GroundModels.signs_r(p.angle())
-	if past < 0.0:
-		return
-	if past > CROWD:
-		_ball.vel = Vector3(0.0, 0.0, minf(_ball.vel.z, 0.0))
-		_ball.spin = Vector3.ZERO
-		return
-	_over = _over or _ball.pos.z > FENCE_TOP
-	if _over:
-		return
-	# Back to their face: in one step a fast ball is a hand's width into them.
-	_ball.pos -= Vector3(p.x, p.y, 0.0).normalized() * past
-	var out := MatchMotion.fence_normal(p)
+	var out := MatchMotion.fence_normal(p) * way
 	var into := Vector2(_ball.vel.x, _ball.vel.y).dot(out)
-	if into > 0.0:
-		var back := into * (1.0 + _ball.turf_up(float(_ball.cross_at(0.0)[0])))
-		_ball.vel -= Vector3(out.x, out.y, 0.0) * back
+	_ball.pos += Vector3(p.x, p.y, 0.0).normalized() * (by if into > 0.0 else clampf(by, -NUDGE, NUDGE))
+	if into <= 0.0:
+		return
+	_ball.vel -= Vector3(out.x, out.y, 0.0) * into * (1.0 + _ball.turf_up(float(_ball.cross_at(0.0)[0])))
 
 
 ## Where it is at `t`, and how high its middle is.

@@ -286,7 +286,8 @@ func _test_clear() -> void:
 						continue
 					was = d.ball["from"] if was == Vector2.INF else was
 					for t in d.tokens:
-						if int(t["id"]) != s.who:
+						# (Over 3.3 m up it is over any man's hands: a 188 cm man's reach and a 0.74 m jump.)
+						if int(t["id"]) != s.who and float(d.ball["h"]) < 3.3:
 							var on := Geometry2D.get_closest_point_to_segment(t["pos"], was, d.ball["pos"])
 							least = minf(least, on.distance_to(t["pos"]))
 					was = d.ball["pos"]

@@ -20,9 +20,9 @@ const KICKS := {
 			"men": {"R": Vector2(43, 4), "F": Vector2(41, -2), "M": Vector2(36, 3), "N": Vector2(37, -4)}},
 	"scrub": {"from": Vector2(-22, 6), "to": Vector2(2, 0), "next": "kick", "by": "F", "men": {"F": Vector2(16, -7), "T": Vector2(-24, 7.5)}},
 	"rolls": {"from": Vector2(-22, -24), "to": Vector2(8, -28), "next": "kick", "by": "F", "clear": 20.0, "men": {"F": Vector2(52, 8), "T": Vector2(-24, -22.5)}},
-	"missed": {"from": Vector2(-22, 6), "to": Vector2(26, -4), "next": "kick", "by": "F", "clear": 14.0, "men": {"F": Vector2(-50, -42)}},
-	"behind": {"from": Vector2(34, 10), "to": Vector2(82.5, 5), "next": "behind", "by": "A", "men": {}},
-	"goal": {"from": Vector2(36, 12), "to": Vector2(82.5, 0), "next": "goal", "by": "A", "men": {}},
+	"missed": {"from": Vector2(-22, 6), "to": Vector2(29.0, -4), "next": "kick", "by": "F", "clear": 14.0, "men": {"F": Vector2(-50, -42)}},
+	"behind": {"from": Vector2(39, 10), "to": Vector2(82.5, 5), "next": "behind", "by": "A", "men": {}},
+	"goal": {"from": Vector2(39, 12), "to": Vector2(82.5, 0), "next": "goal", "by": "A", "men": {}},
 }
 
 var director: MatchDirector
