@@ -285,5 +285,9 @@ The director, 24 December 2026, in the question box:
 - Under pressure: "Depends on room". With room it is high and looping; with a tackler on top of him it is a low scrub
   along the ground.
 
+That last one is not what a low kick looks like. Of the film of it the director said: "the "low kick" is more of a grubber, a
+shank" (25 December). It leaves the boot at 5 to 8 degrees and is on the grass after 7 to 16 m, and only a man with a tackler on
+him and nobody free hits one. A low pass to a man leading leaves at 16 to 23 degrees (15 to 30 m) and gets to him on the full.
+
 The match view plays these for a kick the match has already chosen (`MatchDirector._kick_goes`). Choosing the kick is the
 brain's, and still to be built there.
