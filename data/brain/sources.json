@@ -547,6 +547,24 @@
 			"year": "2010",
 			"url": "https://www.physics.usyd.edu.au/~cross/FootballBounce.pdf"
 		},
+		"FILM-TAPON": {
+			"kind": "behaviour",
+			"source": "AFL video of smart tap-ons, Port Adelaide v Adelaide 2020, 0:30 to 0:35 (long kick inside 50 that lands untouched), counted frame by frame at 25 a second",
+			"year": "2020",
+			"url": "https://www.youtube.com/watch?v=rwAmnH6BGn4"
+		},
+		"FILM-AKERMANIS": {
+			"kind": "behaviour",
+			"source": "AFL video of athletic moments, Jason Akermanis bouncing the ball to himself on the run, 2005, 50.40 to 51.64 s, measured frame by frame at 25 a second with the ball's own length as the ruler",
+			"year": "2005",
+			"url": "https://www.youtube.com/watch?v=HJGjahEYRuk"
+		},
+		"FILM-NAITANUI": {
+			"kind": "behaviour",
+			"source": "AFL video of athletic moments, Nic Naitanui's goal for West Coast against Carlton that lands untouched on the goal line, 2012, 848.8 to 851.2 s, measured frame by frame at 25 a second with the goal posts and lines as the ruler",
+			"year": "2012",
+			"url": "https://www.youtube.com/watch?v=HJGjahEYRuk"
+		},
 		"BALL2010": {
 			"kind": "behaviour",
 			"source": "Ball K., \"Kick impact characteristics for different rugby league kicks\", ISBS 2010 proceedings",

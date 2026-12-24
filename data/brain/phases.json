@@ -943,6 +943,61 @@
 				]
 			},
 			{
+				"id": "turf_grip",
+				"value": 0.3,
+				"unit": "of the push up",
+				"text": "How hard the ground can hold back a ball that skids as it bounces: at most 0.27 to 0.30 of its push up on Cross's oval ball, near 45 degrees. A ball landing at 8.1 m/s went on at 6.6 on film (docs/research/BALL_FLIGHT.md); 0.30 gives 6.4.",
+				"src": [
+					"CROSS"
+				]
+			},
+			{
+				"id": "turf_fast_down_mps",
+				"value": 13.4,
+				"unit": "m/s down",
+				"text": "How fast the high kick on film came down: 3.05 s from the boot to the grass, about 40 m, which lands at 13.4 m/s with our own gravity and air. A ball in the turf test lands at 6.3.",
+				"src": [
+					"FILM-TAPON"
+				]
+			},
+			{
+				"id": "turf_fast_up_ratio",
+				"value": 0.43,
+				"unit": "of its speed down",
+				"text": "What a ball standing on its end and not turning leaves the grass at. Two real landings: the long kick came down at 13.4 m/s and rose for 0.56 s, so 5.4 m/s up (0.40); the shot at goal came down at 11.9 and left at 7.1. At 0.43 ours leaves at 5.8 and 6.4: a little over the one, a little under the other. No speed off real grass has been published. A bounce faster than the turf test's keeps less, down to this and on past it.",
+				"src": [
+					"FILM-TAPON",
+					"FILM-NAITANUI"
+				]
+			},
+			{
+				"id": "turf_fast_grip_down_mps",
+				"value": 11.9,
+				"unit": "m/s down",
+				"text": "How fast a real shot at goal met the grass on the goal line, going on at 17.8 m/s and turning backward at 26 rad/s (measured off the posts and the lines; docs/research/BALL_FLIGHT.md).",
+				"src": [
+					"FILM-NAITANUI"
+				]
+			},
+			{
+				"id": "turf_fast_grip",
+				"value": 0.46,
+				"unit": "of the push up",
+				"text": "How hard the ground held it back: it went on at 9.8 m/s, up at 7.1 and turning forward at 33 rad/s. The push along was at least 0.42 of the push up; 0.46 has our ball leave at 9.7, 6.7 and 24 to 33. The ground holds a ball harder the harder it lands, from turf_grip at the turf test's speed to this; nothing harder has been measured, so no more than this.",
+				"src": [
+					"FILM-NAITANUI"
+				]
+			},
+			{
+				"id": "turf_turns",
+				"value": 4.85,
+				"unit": "rad/s for each m/s",
+				"text": "How fast the ball on film tumbled over its front off the grass: 32 rad/s going on at 6.6 m/s, over half as fast as it would roll. The grass turns a ball it slows no faster than this. One ball, give or take 10%.",
+				"src": [
+					"FILM-AKERMANIS"
+				]
+			},
+			{
 				"id": "bounce_up_ratio_t00",
 				"value": 0.815,
 				"unit": "of its speed down",
