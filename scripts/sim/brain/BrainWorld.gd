@@ -1157,7 +1157,8 @@ func _think(k: int, seen: BrainView) -> bool:
 			and (int(knock["to"]) < A_SIDE) == (k < A_SIDE) and knock.get("at") is Vector2 and (knock["at"] as Vector2).is_finite())):
 		problems.append("world: man %d's mind wants to knock the ball on to nobody of his or nowhere at %.3f s: %s" % [k, now(), str(knock)])
 		return false
-	_knocks[k] = knock
+	# A ruck still in his contest has no hands for it yet: he makes up his mind afresh once he is down.
+	_knocks[k] = {} if ruck_contest != null and (k == HOME_RUCK or k == AWAY_RUCK) else knock
 	_grabs_at[k] = float((intent as Dictionary).get("grabs_at", 0.0))
 	var changed: bool = (intent as Dictionary).has("job") and str(intent["job"]) != _jobs[k]
 	if changed:

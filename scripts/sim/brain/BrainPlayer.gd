@@ -2837,6 +2837,9 @@ func _knocks_on(view: BrainView, first: Dictionary) -> Dictionary:
 	if gone > _react or _ground == null:
 		return {}
 	var opp := _gets_there_first(view, -_side)
+	if not _had and _rucks.has(_me):
+		# The ball has come down between the two rucks: theirs stands as near it as he does.
+		opp = _first_of(view, range(view.roster.size()).filter(func(i): return int(view.roster[i]["side"]) != _side))
 	if opp < 0:
 		return {}
 	var now := {}
@@ -2860,9 +2863,11 @@ func _knocks_on(view: BrainView, first: Dictionary) -> Dictionary:
 	k.stuck = _stuck_t - view.t
 	if _news_t >= 0.0 and (touch["at"] as Vector2).distance_to(_meets_at) > _reach:
 		k.stuck = maxf(k.stuck, _news_t + _react - view.t)
+	# He turns onto the ball until it is knocked, then carries that line, at his pace, until he has answered it.
+	var goes := view.vel_of(opp)
 	k.first = opp
-	k.first_vel = (k.from() - view.pos_of(opp)) / maxf(them, gone + _react)
-	k.first_at = view.pos_of(opp) + k.first_vel * (gone + _react)
+	k.first_vel = goes.move_toward((k.from() - view.pos_of(opp)).normalized() * float(_tops[opp]), _bend * gone)
+	k.first_at = view.pos_of(opp) + (goes + k.first_vel) * 0.5 * gone + k.first_vel * _react
 	var near := _nearest_of(view, view.pos_of(_me), _theirs_within(view, view.pos_of(_me), _crowd))
 	var missed := false
 	if near >= 0:
@@ -2963,7 +2968,7 @@ func _first_there(view: BrainView, i: int, k: Knock) -> float:
 		return 0.0
 	var them := INF
 	for j in view.roster.size():
-		if int(view.roster[j]["side"]) == _side or (not _had and _rucks.has(j)):
+		if int(view.roster[j]["side"]) == _side or (not _had and _rucks.has(j) and not _rucks.has(_me)):
 			continue
 		them = minf(them, _there_in(view, j, k, them))
 	return _beats(_there_in(view, i, k), them)
@@ -2990,7 +2995,8 @@ func _there_in(view: BrainView, i: int, k: Knock, before := INF) -> float:
 	var here := view.pos_of(i)
 	var his := view.vel_of(i)
 	var top := float(_tops[i])
-	var hears := k.gone + _react
+	# Standing still he has no line to carry: he is off at once (BrainMovement.react).
+	var hears := k.gone + (0.0 if _stands(view, i) else _react)
 	var starts := here + his * hears
 	if i == _me:
 		if k.at.distance_to(k.aim) <= _reach:
@@ -3004,7 +3010,7 @@ func _there_in(view: BrainView, i: int, k: Knock, before := INF) -> float:
 	if not k.slides:
 		var up := k.out.z * k.out.z + 2.0 * _g * (k.ball.z - float(_highs[i]))
 		from += maxf((k.out.z + sqrt(up)) / _g, 0.0) if up > 0.0 else 0.0
-	from = clampf(maxf(from, maxf(_off_him(k, his), hears) if i == _me else hears), k.gone, k.lands)
+	from = clampf(maxf(from, maxf(_off_him(k, his), hears) if i == _me else k.gone + _react), k.gone, k.lands)
 	var hop := k.hop.z / _g if not k.slides else 0.0
 	for q in KNOCK_LOOKS + (3 if hop > 0.0 else 1):
 		if q == 0 and i == _me:
