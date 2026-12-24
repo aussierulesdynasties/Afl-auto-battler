@@ -1436,7 +1436,7 @@ func _test_the_man_the_tap_is_meant_for_takes_it_on_the_run() -> void:
 	_check(moving.filter(func(v): return v < 1.0).size() * 10 <= hits, "he is on the move at the hit: %s" % str(moving.slice(0, 8)))
 	_check(_median(takes) > 4.0 and after.filter(func(v): return v < -0.5).size() * 10 <= his, "he takes it at a run and runs on: %.1f m/s, then %s" % [_median(takes), str(after.slice(0, 8))])
 	_check(hardest <= float(d.need("handball_most_mps")) + STEP_EPS, "no ruck means to hit it harder than a handball: %.2f m/s" % hardest)
-	_check(lands[-1] < 10.0, "none comes down 10 m or more from the hit: %.1f" % lands[-1])
+	_check(lands[-1] < 10.0, "hit with a sure hand none comes down 10 m or more from the hit: %.1f" % lands[-1])
 	var own_hits := 0
 	var own_his := 0
 	for s in TAP_SEEDS / 2:
