@@ -178,6 +178,7 @@ More suites, A to Z (one line each from the suite's header comment):
 | `awards_count` | Awards night's Brownlow count on a phone in portrait: a round at a tap, live, Watch, Pause, Skip |
 | `back_nav` | Back on every screen, opened the way a player gets to it |
 | `speccy_clips` | The speccies read off footage (assets/oval3d/speccy_pairs.json): both men's clips on every player as filmed and on one clock, no tackle plays one, the ball stays in his hands |
+| `loose_ball_clips` | The loose-ball moments read off footage (assets/oval3d/loose_ball_clips.json): every man's clip on every player as it is in the file, every key of it, and the ball in his hands from the second the entry gives, or on the fingers that tap it |
 | `ball_clips` | Kicks, handballs and marks in the 3D match (Oval3DAnim.gd): the contact pose is drawn on the touch, once; his run falls in with a kick's stride; a kick straight after his mark starts on time; the running drop punt never lurches and keeps the film's own ball and head; the jogging handball (not played yet) is on every man, its ball in his right hand until his left fist hits it |
 | `ruck_contest_clips` | The ruck contest read off footage (ruck_contest_win_01, ruck_contest_loss_01): both load on the footballer unchanged, every bone keyed on every frame, their ground paths and the tap agree with the clips. |
 | `mark_punt_clips` | The mark and drop punt clip, either foot: on the figures with every key, left as approved by the joint limits, and its catch, ball and ground path agree (Oval3D.PUNT_CLIPS) |

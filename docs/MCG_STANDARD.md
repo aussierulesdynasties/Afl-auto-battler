@@ -107,17 +107,35 @@ low roofs kept their glossy material and read white from above.
 
 ## Surroundings
 
-The ground round the stadium comes from OpenStreetMap, never from aerial imagery. It is built by
-`tools/grounds/mcg/surrounds.py` and loaded through `GroundModels.SURROUNDS`. Three parts make it up:
+The ground round the stadium comes from mapped data, never from an aerial picture's pixels. Since 24 Dec 2026
+`tools/grounds/mcg/suburb.py` makes it (`surrounds.py` is the first version; other grounds still use its
+functions), loaded through `GroundModels.SURROUNDS`:
 
-- **A painted map:** 2,048 m a side at 1 m a pixel, VRAM-compressed. It shows the grass, paths, car
-  parks, roads, rail ballast, flat roofs and the shade under each tree. Its colours are Google
-  Earth's. The map, trees and buildings take no sun shadow: past the shadow map's 160 m, the Mobile
-  renderer drew them as if in shade (blue-grey), and the trees' shade is painted in instead.
-- **Every mapped tree, plus fill:** OpenStreetMap maps only some of the parks' trees, so each park
-  is filled to Google Earth's density (one tree per 190 m² of open grass). Each is a lumpy canopy and a trunk, drawn as batches in 250 m blocks, with no
-  shadows.
-- **Buildings:** the map's footprints extruded to their tagged height, as one mesh.
+- **A painted map:** 2,048 m a side at half a metre a pixel, VRAM-compressed with mipmaps, drawn at twice that and
+  brought down so no edge is a saw's: parks, paths, kerbs, streets, rails, courts with their lines, car parks, the
+  Yarra (Overture's water), yards, the shade under each crown and at each wall's foot. The same painter fills the
+  background scene's ground picture, so nothing changes at the join 1,024 m out. The map, trees and buildings take
+  no sun shadow: past the shadow map's 160 m, the Mobile renderer drew them as if in shade (blue-grey).
+- **The MCG's own ground:** its grey, buff and gravel paving, lawns and two broad stairs, measured on Google Earth
+  (`paving.json`); `gates.py` cuts them into the modelled paving and `suburb.py` paints the same past its edge.
+- **Gate 1's deck and the south street:** `gate1.py` (the raised deck, its vents, the sunk practice pitch, the
+  covered footbridge) and `south.py` (the stepped ramp, the bank, the forecourt, Barassi Way), both called by
+  `gates.py`. The 5 m land heights smear their walls, so `gate1.py land` and then `south.py land` lower `terrain.bin`
+  under them, once a file. Run both again whenever `tools/grounds/terrain` writes a new one.
+- **Check a tracing sheet's scale before using it:** the first overhead sheet stood 2.7 % too big from the centre (5 m
+  out at the plaza's edge). Lay two OpenStreetMap steps and a second straight-down view on it first.
+- **Real trees:** round the MCG every crown is where Google Earth has it (`crowns.json`, 1,738). Beyond, the City of
+  Melbourne's own list (kind and age), OpenStreetMap's, and Meta and WRI's canopy height map (CC BY 4.0) where neither
+  has any (Richmond's yards). `trees_col.bin` gives each its own leaf colour by its kind; a crown is one
+  uneven mass of clumps (`GroundModels._crown_mesh`), plainer past 320 m, in batches of 250 m blocks.
+- **Buildings:** houses with hipped or gabled roofs, each with its own roof and wall colour (`buildings.bin`,
+  `buildings_col.bin`); flats, offices and shops with floors of windows (`town.glb`); Melbourne Park's arenas, AAMI
+  Park and the KGM Centre modelled one by one (`precinct.py`, `precinct.glb`). From 1.0 to 1.5 km the background
+  scene has the town; `suburb.py` adds the buildings it misses and brings its walls and roofs down to the photo's
+  (`TONE`, once per file).
+- **Past 1.5 km:** the city and the suburbs to the horizon (`tools/grounds/backdrop/horizon`, `mcg_horizon.glb`),
+  low blocks as rows of mixed roofs and up to 13,500 street trees off the canopy map; a phone on Low leaves both out.
+  Build it again whenever the ground's colours change: it takes its own from the join.
 
 To place a map on the model, line up the AFL pitch's centre in OpenStreetMap with the model's 0, 0.
 For the MCG, that centre is 25.3 m east and 23.5 m south of lat -37.81977, lon 144.98316.

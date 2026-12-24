@@ -151,11 +151,12 @@
 			]
 		},
 		"tap_aim": {
-			"text": "Each ruck names one of his mids before the ball goes up, so that the man is on his run as it is hit, and looks again while it is up. He taps it down onto that run, hard enough to be down before anybody can answer the hit (reaction_s) when he can, and never harder than the hardest handball (body handball_most_mps): the man takes it out of the air as he takes a handball. Of his mids not set to tag he names the one a tap is worth most to, of those it finds: near enough for that, and in the man's hands before anybody else can get one to it on its way, taking it that an opponent near enough to tackle him (body tackle_reach) goes with him: with a man tight on his playmaker he names another. The man runs the first way that is open, from straight at goal out to square across, and the tap is worth what the ball is to his side where he gets it, less with one of theirs on him there; his playmaker's worth is pulled up (dna.json Playmaker/gets the tap), so he looks for him first. When his man is shut off while the ball is up he goes to another. He can miss all that as a man with the ball misses the open man (body miss_open), by his Vision (a Tap Ruck's higher at the hitout) and the Pressure of the ruck against him, one look a throw, and then goes to the playmaker regardless, who runs the first open way such a tap can get to him on. With nobody it finds he goes to the level mid over his hitting shoulder, where the mid stands at the hit. Either way he allows for all of his own leap and run-in; the ball goes where the hit sends it, and whoever gets there first takes it. He misses only because his arm speed varies from hit to hit (body tap_arm_cv). His Ruck rating does not steer the tap: it wins the hit, through reach.",
+			"text": "Each ruck names one of his mids before the ball goes up, so that the man is on his run as it is hit, and looks again while it is up. He taps it down onto that run, hard enough to be down before anybody can answer the hit (reaction_s) when he can, and never harder than the hardest handball (body handball_most_mps): the man takes it out of the air as he takes a handball. Of his mids not set to tag he names the one a tap is worth most to, of those it finds: near enough for that, and in the man's hands before anybody else can get one to it on its way, taking it that an opponent near enough to tackle him (body tackle_reach) goes with him: with a man tight on his playmaker he names another. The man runs the first way that is open, from straight at goal out to square across, and the tap is worth what the ball is to his side where he gets it, less with one of theirs on him there; his playmaker's worth is pulled up (dna.json Playmaker/gets the tap), so he looks for him first. When his man is shut off while the ball is up he goes to another. He can miss all that as a man with the ball misses the open man (body miss_open), by his Vision (a Tap Ruck's higher at the hitout) and the Pressure of the ruck against him, one look a throw, and then goes to the playmaker regardless, who runs the first open way such a tap can get to him on. With nobody it finds he goes to the level mid over his hitting shoulder, where the mid stands at the hit. Either way he allows for all of his own leap and run-in; the ball goes where the hit sends it, and whoever gets there first takes it. He misses because his palm meets the ball off its middle, less for a better Ruck rating (body tap_off_cm, tap_off_per_rating_cm), and because his arm speed varies from hit to hit (body tap_arm_cv); a tap that misses his man is anyone's.",
 			"src": [
 				"DIR-2026-12-13-TAPWHO",
 				"DIR-2026-12-13-ONTHERUN",
 				"DIR-2026-12-12-AIM",
+				"DIR-2026-12-24-TAPSKILL",
 				"DIR-2026-12-09-HAND",
 				"DIR-2026-12-11-HIT",
 				"DIR-2026-12-22-THINK",
@@ -163,7 +164,7 @@
 				"PARR09",
 				"TW-CB"
 			],
-			"note": "The builder's readings, not the director's words: naming his man before the ball goes up; 'tight on him' as near enough to tackle him; a tap that is down inside a reaction; and none harder than a handball."
+			"note": "The builder's readings, not the director's words: naming his man before the ball goes up; 'tight on him' as near enough to tackle him; a tap that is down inside a reaction; none harder than a handball; and that a ruck's skill is how near the ball's middle he meets it."
 		},
 		"ends": [
 			{

@@ -5,6 +5,8 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 from mb import MB, rect, ccw, TILE, mat
 import roof_truss
+import gate3_blocks, north_wall, portholes, south_wall, towers
+import warne_deck, warne_lower  # (23 Dec) the Shane Warne Stand's three upper decks and its lower tier as they are since December 2025
 import mccbay; mccbay.register()  # (MCCBAY 18 Dec, ORCH 13:24) the MCC face to the director's words
 D = json.load(open(os.path.join(HERE, 'mcg.json')))
 SEAM_ON = True  # (SEAM, 18 Dec) the Ponsford carried on to the MCC's cheek on every level (photo 02: nothing at 305)
@@ -13,40 +15,11 @@ if SEAM_ON:  # (SEAM) tiers(b): the Ponsford's 304.5 row held on to the seam, th
     _t5 = [r for r in D['tiers'] if abs(r[0] - 304.5) < 1e-6][0]
     D['tiers'] = ([r for r in D['tiers'] if abs(r[0] - 305.0) > 1e-6] + [[SEAM_B - 0.1] + list(_t5[1:])] +
                   [[SEAM_B] + list(r[1:]) for r in D['tiers'] if abs(r[0] - 305.0) < 1e-6])
-# (own F31, ORCH 19:50 "exterior glass boxes folding into the roof slab (triangle sliver sticking up, striped box hanging
-# off the edge)") the 110-114 glass block (the footprint's notch) stood 3.5 m over its neighbours' 22.5 deck, its two
-# lobes beside the notch a raised triangle and its walls a fin folding into the slab: now at its neighbours' deck. The
-# 114.3 and 122.6 stair towers' roofs lay at the deck (21.9 v 22.0), 4.4 m past its edge, a lid hanging off it: now
-# 25.0 as the 76.3/83.3 towers either side of their podium, each standing over the deck as a tower
-for _s in D['facade']:
-    if _s[:2] == [110, 114]: _s[2] = 22.5
-for _b in D['blocks']:
-    if _b[:2] in ([114.3, 116.8], [122.6, 125.0]): _b[4] = 25.0
-# (18 Dec B2 B4 B5 B6 B7 B8, roof) the east side at Gates 4 and 5 as the real building (photo 22, Google Earth): three
-# recesses open to the sky with real walls (glass at their backs, the east block's end walls pale with its window bands),
-# each gate tower's flank on its recess wall (Gate 4's south tower stood 1.9 m into its recess, B6; Gate 5's north tower
-# 0.8 m short of its corner, B2 B7), 2 cm proud of it. B18 = the footprint's corners' bearings, as env_corners rounds them
-B18 = {i: round(math.degrees(math.atan2(*D['osm']['shane_warne'][i])) % 360, 4) for i in (56, 58, 59, 61, 62, 63, 65, 67, 69, 70)}
 # (18 Dec B2 B7) Gate 5's recess: its south side square to the front on the north tower's line (corner 64 lay 0.95 deg
 # short of corner 65, the side a slant of glass beside the tower), 0.001 deg inside it so the corner reads alone
-_r64 = math.hypot(*D['osm']['shane_warne'][64]); _a64 = math.radians(B18[65] - 0.001)
+_b65 = round(math.degrees(math.atan2(*D['osm']['shane_warne'][65])) % 360, 4)
+_r64 = math.hypot(*D['osm']['shane_warne'][64]); _a64 = math.radians(_b65 - 0.001)
 D['osm']['shane_warne'][64] = [_r64 * math.sin(_a64), _r64 * math.cos(_a64)]
-print('B18b corner 64 on the Gate 5 tower line: b %.4f r %.2f' % (B18[65] - 0.001, _r64))
-B18_OFF = math.degrees(0.02 / 143.0)
-_i18 = [i for i, _b in enumerate(D['blocks']) if any(abs(_b[0] - x) < 1e-6 for x in (76.3, 83.3, 79.2, 114.3, 122.6, 117.0))]
-for _b in D['blocks']:
-    if _b[:2] == [83.3, 86.0]: _b[1] = round(B18[56] + B18_OFF, 4)
-    if _b[:2] == [114.3, 116.8]: _b[0] = round(B18[65] - B18_OFF, 4)
-    if _b[:2] == [122.6, 125.0]: _b[1] = round(B18[67] + B18_OFF, 4)
-B18_BLOCKS = {(D['blocks'][i][0], D['blocks'][i][1]) for i in _i18}  # the Gate 4 and 5 towers and podiums
-B18_REC = {(round(B18[56] + B18_OFF, 4), 1), (round(B18[65] - B18_OFF, 4), -1), (round(B18[67] + B18_OFF, 4), 1)}  # towers' recess flanks
-B18_U = (0.0931, 0.9069)  # fac_stair's window bands edge to edge: the real towers' glazed bays wrap their corners
-B18_FOLD = []
-_s0 = next(i for i, s in enumerate(D['facade']) if s[:2] == [74, 86]); _s1 = next(i for i, s in enumerate(D['facade']) if s[:2] == [130.5, 139.4])
-D['facade'][_s0:_s1] = [[74, B18[56], 22.0, 'fac_eglass2'], [B18[56], B18[58], 22.0, 'backglass'], [B18[58], B18[59], 22.5, 'fac_east'],
-                        [B18[59], 91.5, 22.5, 'fac_eslot'], [91.5, 101.4, 22.5, 'fac_east'], [101.4, 102.4, 22.5, 'fac_eslot'],
-                        [102.4, B18[63], 22.5, 'fac_east'], [B18[63], B18[65], 22.0, 'backglass'], [B18[65], B18[67], 22.0, 'backglass'],
-                        [B18[67], B18[69], 22.0, 'backglass'], [B18[69], B18[70], 21.0, 'fac_se'], [B18[70], 130.5, 21.0, 'fac_eslot']]
 
 
 def clear():
@@ -67,51 +40,11 @@ def pol(b, r):
     a = math.radians(b); return (r * math.sin(a), r * math.cos(a))
 
 
-def tower(mb, T):
-    x, y = T['xy']; zt = T['top']; hh = T['head_h']; zb = zt - hh; wt, wb = T['w_top'], T['w_bot']
-    n = 16
-    # the shaft's diameter by height (mcg.json tower_shaft [[z, diameter]]): 1.90 m across where photos R2 and the rail
-    # photo see it (52-59.5 m: R2's edge read 1.90 m at 0.027 m/px, the rail's 1.81-2.01 m at 0.15 m/px; ruled 13 Dec over
-    # the page's round "two metres"), 4.2 m at the foot ("The diameter reduces from 4.2 metres at the base to two metres
-    # at the top.", mcg.org.au/about/stadium-operations/light-towers, read 13 Dec); a straight taper between
-    prof = D.get('tower_shaft') or [[0.0, 2 * T['r_base']], [zb + 1.0, 2 * T['r_top']]]
-    p = lambda a, r, z: (x + r * math.cos(a), y + r * math.sin(a), z)
-    # one even patch of the paint_white tile on every face (tile px x 656-758, y 576-678: mean 235.9 = the whole tile's,
-    # std 2.5): the tile's 2 m repeat, darker toward its foot (row means 244 -> 216), drew a ring at 54 m and a seam on
-    # each face's edge (a "collar" at T6, R2 rows 70-100, 13 Dec); R2's shaft is smooth
-    suv = [(0.65, 0.35), (0.73, 0.35), (0.73, 0.43), (0.65, 0.43)]
-    for (za, da), (zc, dc) in zip(prof, prof[1:]):
-        for k in range(n):  # tapered round mast, one ring per profile step
-            a0, a1 = 2 * math.pi * k / n, 2 * math.pi * (k + 1) / n
-            mb.face([p(a0, da / 2, za), p(a1, da / 2, za), p(a1, dc / 2, zc), p(a0, dc / 2, zc)], 'paint_white', uv=suv)
-    # head faces the field centre; tilt < 0 leans its top toward the field so the lamps point down (GE n_n: top 5 m in)
-    dx, dy = -x, -y; L = math.hypot(dx, dy); f = np.array([dx / L, dy / L, 0.0]); s = np.array([-f[1], f[0], 0.0])
-    tl = math.radians(T['tilt']); up = np.array([0, 0, 1.0]) * math.cos(tl) - f * math.sin(tl)
-    nrm = f * math.cos(tl) + np.array([0, 0, 1.0]) * math.sin(tl)
-    c0 = np.array([x, y, zb]) + f * 0.6
-    def P(u, v, d=0.0):
-        w = wb + (wt - wb) * v / hh; return c0 + s * (u * w / 2) + up * v + nrm * d
-    q = [P(-1, 0), P(1, 0), P(1, hh), P(-1, hh)]
-    qb = [P(-1, 0, -0.9), P(1, 0, -0.9), P(1, hh, -0.9), P(-1, hh, -0.9)]
-    # the head tapers, so one UV quad bends the lamp grid along its diagonal: cut it into a fine grid instead
-    NU, NV = 8, 16
-    for i in range(NU):
-        for j in range(NV):
-            u0, u1, v0, v1 = i / NU, (i + 1) / NU, j / NV, (j + 1) / NV
-            g = lambda u, v, d: P(2 * u - 1, v * hh, d)
-            mb.face([g(u0, v0, 0), g(u1, v0, 0), g(u1, v1, 0), g(u0, v1, 0)], 'lamps',
-                    uv=[(u0, v0), (u1, v0), (u1, v1), (u0, v1)])                  # field side: lamp grid
-            mb.face([g(u0, v1, -0.9), g(u1, v1, -0.9), g(u1, v0, -0.9), g(u0, v0, -0.9)], 'lamps',
-                    uv=[(1 - u0, v1), (1 - u1, v1), (1 - u1, v0), (1 - u0, v0)])  # back of the head: lamp frame
-    for i in range(4):
-        j = (i + 1) % 4; mb.face([q[j], q[i], qb[i], qb[j]], 'paint_white')
-
-
 def build_all():
     clear(); col = bpy.context.scene.collection
     mb = MB('towers')
-    for T in D['towers']:
-        tower(mb, T)
+    for i, T in enumerate(D['towers']):
+        towers.tower(mb, T, i)  # (22 Dec) towers.py: the open frames and their 86 lamps
     mb.build(col)
     bowl_all(col)
 
@@ -822,7 +755,7 @@ def race_end(mb, A, B):  # (f19) at a step between the race and its seat side: t
             balus_run(_Raw(), [bp_(rk_ + 0.05), pc_(rk_ + 0.05), pc_(104.50)], h=0.85, pitch=1.5)
             print('(C16FILL) pocket b %.3f-%.3f r %.2f-104.56 filled to %.2f, balustrade on its front' % (bw_, s['b'], rk_, SLOT['zc']))
         # (16 Dec w4, his F13 "random white overhanging structure on the left") the Warne's L2 deck ends on the slot's L line over
-        # its L1 walk (0.43; deck underside, void_ceil, 3.93): photo R2 at the slot shows a concrete column under the deck's end
+        # its L1 walk (0.43; deck underside, void_ceil, 3.10 to 3.43): photo R2 at the slot shows a concrete column under the deck's end
         # (x 630-675 of 2736), its slot-side face ~0.5 m in from the deck's end, ~1.0 m wide, on the walk behind the last row;
         # without it the deck's end read as a white slab hanging over a dark hole. Every Warne row under it sees the ground
         rc0_, rc1_ = 102.55, 103.15; rm_ = 0.5 * (rc0_ + rc1_); pL_ = _line_r(SLOT['L'], rm_)
@@ -830,7 +763,7 @@ def race_end(mb, A, B):  # (f19) at a step between the race and its seat side: t
         K_ = [pol(b_, r_) for b_, r_ in ((bs_[0], rc0_), (bs_[1], rc0_), (bs_[1], rc1_), (bs_[0], rc1_))]; C_ = np.mean(K_, 0)
         for i_ in range(4):
             p_, q_ = K_[i_], K_[(i_ + 1) % 4]; n_ = (*(0.5 * (np.array(p_) + np.array(q_)) - C_), 0.0)
-            _face_to(_Raw(), [(*p_, 0.43), (*q_, 0.43), (*q_, 3.93), (*p_, 3.93)], 'void_col', n_)
+            _face_to(_Raw(), [(*p_, 0.43), (*q_, 0.43), (*q_, 3.40), (*p_, 3.40)], 'void_col', n_)
     return zl_
 
 
@@ -878,6 +811,10 @@ def balus_run(mb, pts, h=1.0, pitch=1.6, step=False, nopost=()):  # (RW7) step  
     keep.append(len(pts) - 1)
     for i in sorted((set(keep) | set(tall_)) - {0 if j_ == 0 else len(pts) - 1 for j_ in nopost}):  # (RW7) step: the step's post, tall enough for the higher rail
         e = pts[i]; mb.beam((e[0], e[1], e[2] - 0.05), (e[0], e[1], tall_.get(i, e[2] + h)), 0.045, 0.045, 'mcc_rail_k')
+
+
+import ponsford_end; ponsford_end.register(balus_run)  # (24 Dec) the Ponsford's top deck at the members' join, after mccbay's face
+import punt_end; punt_end.register(D['screens'][0]['setback']['z'] - D['screens'][0]['setback']['t'])  # (24 Dec) the top deck under the Punt Road screen, its glass, the gap beside it
 
 
 def safety_rail(mb, p, q, h=1.0, post=True):  # (w4 safety) a flat edge p -> q: one balus_run, its posts every 1.6 m at most
@@ -998,7 +935,8 @@ WARNE_TOP_FALL = (-0.0710, 231.0, -0.0009, 229.48, 232.38)
 WARNE_L3BH = [(223.3, 30.35), (226.0, 32.8)]  # 2.33 m under the roof's soffit at r 124.2 through its ramp (223-226)
 WARNE_L3WT = [(222.99, 0.0), (223.0, 32.38), (226.0, 35.23)]  # (b3) its back wall's top there: 0.1 m into the roof's lifted soffit
 PON_LIP0 = 2  # (b3) the Ponsford's L3 front row one rise under its lip, sunk behind the balustrade (photo R2)
-PON_L3_ROWS = 35  # (s2) R2's rows from the ribbon to the parapet: the Ponsford's L3 back follows them (b250-298)
+PON_L3_ROWS = 34  # (s2) R2's rows from the ribbon to the parapet: the Ponsford's L3 back follows them (b250-298). (22 Dec) one
+# fewer: R2's 35th line is the last row's seat backs against the strip of sky, 0.8 m over their tread
 # (b3 seam) under the SW screen the rows keep the stand's own 0.65 going and run in under the housing's fascia: R2's row
 # period there is the stand's (16-17 display px at x 1700-1900; the 0.44 going that met the housing at r 120.5 drew
 # 18-19) and its seat tops meet the fascia's foot in one line (1078-1088 at x 1000-1850; the game's 1060-1066). The
@@ -1072,7 +1010,7 @@ SEAMF_U = ((315.5, 0.0), (317.0, 3 / 11.0), (317.5, 3 / 11.0), (321.5, 1.0))  # 
 SEAMA_ON = True  # (SEAMA) ORCH 08:20 option 2: the left block's top two rows out, its landing at 322.0's top flat
 SEAMB_ON = True  # (SEAMB) ORCH 08:53 ruling B: the top tier 311.5-321.66 on the MCC middle's grid (no landing, no fan)
 if SEAMB_ON: SEAMA_ON = False  # (SEAMB) option 2's landing off
-SEAMB_B0, SEAMB_E = 311.5, 321.66  # (SEAMB) photo 01's picket fence; the drum aisle's edge (322's flight)
+SEAMB_B0, SEAMB_E = 317.1, 321.66  # (24 Dec, his "this stand") the Ponsford's own rows, front and roof run level to the join (SEAM_B; photos 01, 02 and 2022): only the MCC's side keeps the grid; the drum aisle's edge (322's flight)
 SEAMB_LIP = 24.4575  # (SEAMB) grid row 0 above turf: the middle's L4 front, mean(L4_02) + L4_OFF (asserted there)
 SEAMB_D, SEAMB_N = 29.4, 25  # (SEAMB) the grid's front behind the fence (the MCC's L4); rows 0-24, the flat behind
 SEAMB_R25 = 316.0  # (SEAMB, ORCH 09:40, photo 02: seats right up to the glass) row 25 on the flat to here; the back over it glass
@@ -1286,8 +1224,6 @@ def pon_lip_taper(b):
     return 0.07
 
 
-
-
 def pon_l12_w(b):  # (b4) R2's L1/L2 section's weight at bearing b: 1 on the Ponsford bowl, 0 on the Warne and the MCC
     if not (PON_L12[0] <= b % 360 < PON_L12[1]) or warne_w(b) > 0 or in_mcc(b): return 0.0
     return 1.0 - mcc_join(b, 0.5)[0]  # the bowl's STEP (mcg.json has no 'step')
@@ -1465,7 +1401,7 @@ def war_race(b):  # (j15 L1 span 5) in R2's race at the Warne's SW end
 # it takes the box storey's place). The photo's red ribbon (L3's lip) runs on straight to the tower: the NE bank's L3
 # (lip, its 16 rows, the walk) on the Olympic's lip line OLY_L3_LIP (it was 3.4 m higher, 25 px over the ribbon at 7.6 px/m)
 OLY_L2_DZ, OLY_L3_LIP = ((54.0, 3.0), (54.5, 1.4)), 13.8
-TILE.setdefault('oly_suite', (18.4, 1.0))  # (16 Dec F05) paint5.py paint_oly_suite: two bays a tile
+TILE.setdefault('oly_suite', (26.86, 1.0))  # (16 Dec F05) paint5.py paint_oly_suite: two bays a tile
 
 
 def oly_l2_dz(b):  # (b2t) the Olympic L2's drop at bearing b
@@ -1865,18 +1801,12 @@ WARNE = dict(b=(70.24, 70.26, 235.36, 235.38),
 # (d1) L3's front measured, not fence + 27.5: the fence swells to the south-west (80.9 m at b231 against 74.4 at b168)
 # and the stand does not, so L3 stood 5.6-7.0 m too deep there. Shift (m, + outward) of L3's fascia, L2b and the
 # wall between them, per bearing. b140-193: the photo 05 + 06 pair (cameras refit on the fence and roof skyline only)
-# agrees with fence + 27.5 within its own +-0.6-0.9 m, so the model stays. b228.67-235.68: the photo 07 + R2 pair
-# (named beam corners), r 102.49-102.84. b193-228.67, not measured: L3's front r straight between the measured ends
-# (the model's 4 m bulge there was the fence's, not the stand's); past 235.68 back to the model over 10 degrees.
-# L2b moves with L3: the 07 + R2 pair puts L2b at r 97.9-101.0 at b231, the model had 105.1.
-WARNE_L3R = [(193.0, None), (228.67, 102.49), (235.68, 102.84)]  # L3 front r (m from centre; None = the model's)
-# (j17, f20 "the wall gets shorter from left to right"; 43fdc94f 05:40) L3 / L2b's shift (m) between the measured ends,
-# as knots: the straight r line pulled L2b's ledge 0.2-1.4 m in front of the wall under it across f20 (5.5 m by b228), so
-# from a high camera the wall shrank. Google Earth's 3D mesh (j17/ge, five views b198-230 at one camera geometry) keeps
-# L2b's tan band a constant 168-185 px behind L2a's lip (the straight line closes them by 5 m), and photo 07 shows the
-# recess under the ledge (columns, glazing) only from about b218 (its x ~2435): so 0.3 m in from the b199.8 stair,
-# parallel to the fence, deepening from the b218.7 stair to the measured b228.67
-WARNE_L3S = [(199.8, -0.3), (218.7, -0.3)]
+# agrees with fence + 27.5 within its own +-0.6-0.9 m, so the model stays. From the b199.8 stair to the stand's end 0.3 m in
+# from that, parallel to the fence all the way. (23 Dec 2026) The end came in up to 5 m before (r 102.49-102.84 off the 2013
+# photo with R2). Three sources say it runs parallel: Google Earth's 3D mesh (j17/ge: L2b's band a constant 168-185 px behind
+# L2a's lip over b198-230), its top view (the roof's edge and the deck's front keep 8.5-8.9 m apart to the end) and the 2026
+# long-lens photo (its round windows and the deck's front fit to 1-3 px so, 3-6 px bent in). L2b moves with L3
+WARNE_L3K = [(193.0, 0.0), (199.8, -0.3), (235.68, -0.3), (245.68, 0.0)]  # bearing, L3's and L2b's shift from fence + 27.5 (m)
 _FB = periodic(D['fence'])
 # (e1) L3's beam heights per bearing, as its r: top / bottom 18.6 / 17.6 to b200 (photo 07's band edges at the stand's
 # centre; the 05 + 06 pair's edge there is the red strip / banner top, not proven to be the beam's), 18.85 / 17.95 from
@@ -1914,24 +1844,8 @@ WARNE_L2GAP = [(200.5, 1.37), (202.0, 1.37), (207.0, 1.18), (226.0, 1.09), (229.
 WARNE_L2FACE = 0.8  # the ledge face's height from b200.5 (e2: both photos)
 WARNE_SEATTOP = 0.86  # the game seat's top over its tread (seat_tmpl.bin y 0.435 over its origin at tread + 0.425)
 WARNE_L2AB = [(152.8, 0.0), (200.5, 0.55), (230.0, 0.72), (236.0, 0.72)]  # L2a's back floor raise (m) per bearing
-# (e3) L2b's ledge face carries a plain dark ribbon board in R2 (2022; 52, 49, 51, no lettering), from R2's frame edge
-# (b227.5, the strip edge) to the box's end; 07's pale cream is 2013's fittings
-WARNE_RIBBON = (227.5, 235.37)
-# (e5) L2a's front carries a plain dark band in R2 (2022, unlit; 47, 45, 51, no lettering; photo 07's 2013 board there is
-# the same fitting lit green): 0.77-0.84 m tall within R2 (its edges at x 150-600, e5/lip.py), so 0.8 m down from L2a's
-# lip along the fascia's lean, a fitting 3 cm proud of it, in sw_ribbon (the same board; R2 reads 47, 45, 51 here, 52, 49,
-# 51 on the ledge: one paint, one draw call), from R2's frame edge (b228.2 at the lip) to the slot (235.37), started at the
-# ledge ribbon's strip edge (no strip split of its own: a split cost 406 triangles)
-WARNE_L2ARIB = (WARNE_RIBBON[0], 235.37)
-WARNE_L2ARIB_H = 0.8
-# (e6) L2a's lip at the SW end (63cd0d37: a gap within each photo to an unchanged surface; R2 wins): L2b's ledge face's
-# bottom down to L2a's lip, R2 3.79 / 3.80 / 3.83 m at b231 / 232.5 / 234 (07 4.00 / 4.02 / 3.97), the model's 4.64
-# (e5/gap2.py): the lip and the recess's foot 0.83 m up, L2a's back row unchanged. West of R2's frame only 07 reads it
-# (e5/gap3.py): its own gap 3.6-4.1 m at b208-229.5 against the model's 4.48-4.66, so the lip stands 0.39-0.90 m (mean
-# 0.62) too low there as well: the tier rose with its back floor (WARNE_L2AB, e3) and its lip was left; built as that
-# raise, up to R2's 0.83 across R2's frame (a ramp from 228.67 drew a slope where R2's band runs straight). b200-207:
-# 07's edges there could not be picked; the lip follows L2AB's measured step at b200
-WARNE_L2ALIP = [(152.8, 0.0), (200.5, 0.55), (227.5, 0.72), (229.5, 0.83), (236.0, 0.83)]
+# (23 Dec) the stand's three upper decks, their fronts and LED boards are warne_deck.py's: the rows drawn here for L2a, L2b
+# and L3 come out again there. L2a's lip runs level all the way, as in both current photos (December 2025, September 2026)
 # (e6) L2b under the box (63cd0d37: one measuring round; e5/l2b_rel3.py, eye check e5/l2b_crop.jpg), within each photo
 # from the ledge face's top (R2 wins): 6 rows (07 6, or 7 with a 2 px sliver), the front row's seat tops 0.24 m over the
 # ledge's top (07 0.18), 0.40 m rise per row (07 0.39-0.42; its rays near level, so its rise barely depends on depth).
@@ -1940,8 +1854,6 @@ WARNE_L2ALIP = [(152.8, 0.0), (200.5, 0.55), (227.5, 0.72), (229.5, 0.83), (236.
 # fascia's foot (the fascia leans 0.4 m out at its top, so a thinner parapet's tread would poke through it)
 WARNE_L2BBOX = dict(n=6, rise=0.40, seat=0.24, back=0.05)
 
-
-def warne_lip(b): return _pw(WARNE_L2ALIP, b, 1)  # (e6) L2a lip's raise (m) at bearing b
 
 
 def in_box(b): return WARNE_BOX[0] < b % 360 < WARNE_BOX[1]
@@ -1967,18 +1879,8 @@ def warne_g2(b):  # (e3) L2a's back floor (m above the turf) at bearing b
     return WARNE['L2a'][3] + _pw(WARNE_L2AB, b, 1)
 
 
-def warne_l3d(b):  # L3's shift at bearing b: measured / interpolated r minus the model's fence + 27.5; 0 elsewhere
-    b = b % 360; mod = lambda q: _FB(q)[0] + WARNE['L3'][0]
-    (b0, _), (b1, r1), (b2, r2) = WARNE_L3R; r0 = mod(b0)
-    # (j17, f20 "the wall gets shorter from left to right") between the measured ends, the line Google Earth's 3D mesh
-    # gives (j17/ge: L2b's tan band's front picked at b198-230), as knots in the shift, ending on the measured r at b1
-    if b0 < b <= b1 and WARNE_L3S:
-        K = [(b0, 0.0)] + [k for k in WARNE_L3S if b0 < k[0] < b1] + [(b1, r1 - mod(b1))]
-        return _pw(K, b, 1)
-    if b0 < b <= b1: return r0 + (r1 - r0) * (b - b0) / (b1 - b0) - mod(b)
-    if b1 < b <= b2: return r1 + (r2 - r1) * (b - b1) / (b2 - b1) - mod(b)
-    if b2 < b < b2 + 10.0: return (r2 - mod(b2)) * (1.0 - (b - b2) / 10.0)
-    return 0.0
+def warne_l3d(b):  # L3's shift at bearing b from the model's fence + 27.5 (WARNE_L3K); 0 elsewhere
+    b = b % 360; return _pw(WARNE_L3K, b, 1) if WARNE_L3K[0][0] < b < WARNE_L3K[-1][0] else 0.0
 
 
 def warne_wall3(b, h=None):  # the wall behind L2b at bearing b: its top moved with L3 (0.4 m behind L3's fascia, as
@@ -2053,8 +1955,8 @@ def warne_profile(b, rf, rtb, matat, fasc, fasc3):
     return [(rf, -5.3, None), (rf, -4.2, 'fence'), (rf + 1.5, -4.2, 'conc_grey'),
             (rf + W['L1'][0], Z(W['L1'][1]), matat('t1', b)),                    # L1
             (rf + W['floor1'], Z(W['L1'][1]), 'conc_grey'),                      # its back gangway
-            (rf + W['recess'][0], Z(W['recess'][1] + warne_lip(b)), 'sw_recess_lo'),  # the dark recess under L2a, leaning out
-            (rf + d2, Z(h2 + warne_lip(b)), fasc),                               # L2a's fascia
+            (rf + W['recess'][0], Z(W['recess'][1]), 'sw_recess_lo'),  # the dark recess under L2a, leaning out
+            (rf + d2, Z(h2), fasc),                               # L2a's fascia
             (rf + e2, Z(g2), matat('t2', b)),                                    # L2a
             (rf + dw, Z(g2), 'conc_grey'),                                       # floor under L2b
             (rf + dwt, Z(hw), 'sw_recess'),                                      # wall behind L2b, up to L3's soffit
@@ -2094,19 +1996,10 @@ def warne_extras(mb, A, Bs, seatq):
     # (d1c) where L2b moves forward, under its ledge is a real recess back to the wall on L2a's back floor (photo 07 x
     # 2790-3000, y 1065-1110: under the light ledge, the dark wall with columns and glazing, L2a's seats below), its
     # ceiling the stand's recess paint; the ledge itself keeps today's 0.4 m x 1 m shape at the moved lip
-    # (e3) that wall is R2's dark glazing (its own paint, 'sw_recess_glz'); the ledge face carries R2's dark ribbon
-    # board over WARNE_RIBBON, a fitting 3 cm proud of it
+    # (e3) that wall is R2's dark glazing (its own paint, 'sw_recess_glz')
     quad(d0(dw0), h0, d0(dw0), hw0, 'sw_recess_glz')
     if max(abs(E['s']), abs(F['s'])) > 0.01: quad(d0(dw0), hw0, s0(dw0), hw0, 'sw_recess_lo')  # (C) a ceiling: plain, not the glazing
     quad(s0(dw0), hw0, s0(dl), hl, 'sw_fascia')
-    if WARNE_RIBBON[0] - 0.01 <= ba and bb <= WARNE_RIBBON[1] + 0.01:
-        quad(s0(dw0 - 0.03), hw0, s0(dl - 0.03), hl, 'sw_ribbon')
-    # (e5) L2a's front band: on the fascia's line (section points 5 to 6, recess foot to lip), from the lip down 0.8 m
-    if WARNE_L2ARIB[0] - 0.01 <= ba and bb <= WARNE_L2ARIB[1] + 0.01:
-        (dr, hr), (df, hf) = WARNE['recess'], WARNE['L2a'][:2]; hb2 = hf - WARNE_L2ARIB_H
-        dlean = lambda h: df + (dr - df) * (hf - h) / (hf - hr) - 0.03
-        lift = lambda v: (lambda e: v + warne_lip(e['b']))  # (e6) with the lip, the lean unchanged
-        quad(d0(dlean(hb2)), lift(hb2), d0(dlean(hf)), lift(hf), 'sw_ribbon')
     # (d1c) the board row lies on the wall, leaning with it where L3 moved (upright, the leaning wall hid it from b217)
     wt = lambda v: (lambda e: e['wb'] + v)
     box = bool(A.get('box') and Bs.get('box')); X = WARNE_L2BBOX; dp, dbx = dw0 + X['back'], dw0 + X['back'] + X['n'] * ROW
@@ -2170,71 +2063,8 @@ def warne_extras(mb, A, Bs, seatq):
         wn = rf + wall(S, rf, x['bt']); new += [(wn, x['bt']), (wn, hw_)]
         for poly in (old, new):
             for tri in _tris(poly):
-                # (j17, f12) the slot's end goes to slot_walls (SLOT_CAPS): its wall fill (j16 f12) lies in this plane, and
-                # with both drawn whole they fought on f12's wall (a stepped pale patch); there only what the fill lacks
-                if abs(e['b'] - WARNE_BOX[0]) >= 1e-4: SLOT_CAPS.append([(r, Z(z)) for r, z in tri]); continue
+                if abs(e['b'] - WARNE_BOX[0]) >= 1e-4: continue  # the slot's end: slot_walls, from warne_deck.outline
                 pts = [at(r, z) for r, z in tri]; mb.raw(pts, 'conc_grey'); mb.raw(pts[::-1], 'conc_grey')
-        # (C14R) + the front rail's line (as tier_rail: s0(dl - 0.15)) and the box face's foot (warne_box: section point 9)
-        if abs(e['b'] - WARNE_BOX[0]) < 1e-4: c14_divider(mb, e['b'], old, new, rf + dp + s3, wo, rf + dl - 0.15 + s3, S[9][0])  # (C14DIV)
-
-
-def c14_divider(mb, b, old, new, ra, rb, r_fr=None, r_wall=None):  # (C14R) r_fr, r_wall: the front rail's line, the box face's foot
-    """(C14DIV, w3 17 Dec, his C14 "divide the two seating areas properly") the row-end barrier between L2b's rows
-    (profile old) and the box's (new) in the plane b (the box's start), from the box's first row (ra) to L2b's back wall
-    (rb): per stretch between any two steps of either block, glass from the higher floor beside it to 1.0 m over that
-    floor in a black shoe, a black top rail, a black post at every step and at both ends. The solid part is the two
-    blocks' own concrete ends under it"""
-    def treads(poly): return [(p[0], q[0], p[1]) for p, q in zip(poly, poly[1:]) if abs(p[1] - q[1]) < 1e-6 and q[0] > p[0] + 0.02]
-    To, Tn = treads(old), treads(new)
-    def top(T, r): z = [t for r0, r1, t in T if r0 - 1e-6 <= r <= r1 + 1e-6]; return max(z) if z else None
-    cuts = sorted(set([ra, rb] + [x for r0, r1, _ in To + Tn for x in (r0, r1) if ra + 0.03 < x < rb - 0.03]))
-    segs = []
-    for r0, r1 in zip(cuts, cuts[1:]):
-        m = 0.5 * (r0 + r1); a, c = top(To, m), top(Tn, m)
-        if r1 - r0 < 0.03 or a is None or c is None: continue
-        zh = max(a, c)
-        if segs and abs(segs[-1][1] - r0) < 1e-6 and abs(segs[-1][2] - zh) < 1e-6: segs[-1] = (segs[-1][0], r1, zh, min(segs[-1][3], a, c))
-        else: segs.append((r0, r1, zh, min(a, c)))
-    P = lambda r, h: (*pol(b, r), h - 4.2)
-    # (C14R, builder 2 18 Dec for ORCH: his "right idea but sloppy execution, those window panes look unnatural") ONE
-    # raked barrier instead of a pane a step: a low concrete kerb whose top is one straight line C14_KERB over the higher
-    # floor's step fronts, end to end, one straight black rail C14_RAIL over it, vertical posts on the
-    # kerb at even spacing (<= 1.5 m), an even glass panel between each two posts, kerb to rail (stair standard 9-10)
-    # (ORCH 00:56, both ends) the FRONT end post stands on the front rail's line (r_fr: tier_rail's own s0(dl - 0.15)),
-    # so L2b's front rail and the box's low one both end on it; the BACK end post stands against the box's face
-    # (r_wall: warne_box's section point 9). Rail and shoe stop at those two posts, even bays between
-    if segs:
-        C14_KERB, C14_RAIL, C14_T = 0.15, 0.90, 0.05  # C14_T: the chairs either side stand 3 cm off the plane; 0.05 clears every one
-        r0s = segs[0][0]; rk0 = r_fr + 0.015 if r_fr is not None and r_fr < r0s else r0s  # the kerb's front end, just behind the front rail
-        rkb = r_wall if r_wall is not None and r0s < r_wall < segs[-1][1] else segs[-1][1]  # its back end, at the wall
-        r_a, r_b = rk0 + 0.02, rkb - 0.02  # the two end posts' centres (posts 0.04 square)
-        fz = min(new[1][1], old[1][1]) - 0.03  # in front of the first stretch: just under the ledge / coping top
-        k = (segs[-1][2] - segs[0][2]) / (segs[-1][0] - segs[0][0]) if len(segs) > 1 else 0.0
-        c = max(s[2] - k * s[0] for s in segs) + C14_KERB
-        top = lambda r: k * r + c  # the kerb's top line: straight from end to end
-        kb = (segs[-1][3] - segs[0][3]) / (segs[-1][1] - segs[0][1]) if len(segs) > 1 else 0.0
-        cb = min(s[3] - kb * s[1] for s in segs) - 0.02; zf = min(s[3] for s in segs) - 0.02
-        bot = lambda r: max(kb * r + cb, zf)  # its foot: one straight line under every lower floor (inside the concrete), never under the lowest
-        rj = (zf - cb) / kb if kb > 1e-6 else r0s
-        bk = lambda r: fz if r < r0s - 1e-6 else bot(r)  # the kerb's foot at either end
-        a_ = math.radians(b); O = lambda r, h, d: (r * math.sin(a_) + d * math.cos(a_), r * math.cos(a_) - d * math.sin(a_), h - 4.2)
-        def q2(f, m): mb.face(f, m); mb.face(f[::-1], m)
-        for d in (-C14_T / 2, C14_T / 2):  # the kerb's two sides: ONE face each, no joints
-            q2([O(rkb, top(rkb), d), O(rk0, top(rk0), d)] + ([O(rk0, fz, d), O(r0s, fz, d)] if rk0 < r0s - 1e-6 else []) + [O(r0s, bot(r0s), d)]
-               + ([O(rj, zf, d)] if r0s + 0.01 < rj < rkb - 0.01 else []) + [O(rkb, bot(rkb), d)], 'conc_grey')
-        q2([O(rk0, top(rk0), -C14_T / 2), O(rkb, top(rkb), -C14_T / 2), O(rkb, top(rkb), C14_T / 2), O(rk0, top(rk0), C14_T / 2)], 'conc_grey')  # its top
-        for r in (rk0, rkb):  # its two ends
-            q2([O(r, bk(r), -C14_T / 2), O(r, bk(r), C14_T / 2), O(r, top(r), C14_T / 2), O(r, top(r), -C14_T / 2)], 'conc_grey')
-        mb.beam(P(r_a, top(r_a) + 0.03), P(r_b, top(r_b) + 0.03), 0.04, 0.06, 'mcc_rail_k')  # the shoe on the kerb: one straight line
-        mb.beam(P(r_a, top(r_a) + C14_RAIL), P(r_b, top(r_b) + C14_RAIL), 0.05, 0.05, 'mcc_rail_k')  # the top rail: one straight line
-        n = max(1, int(math.ceil((r_b - r_a) / 1.5 - 1e-6))); ps = [r_a + (r_b - r_a) * i / n for i in range(n + 1)]
-        for r in ps: mb.beam(P(r, top(r)), P(r, top(r) + C14_RAIL + 0.025), 0.04, 0.04, 'mcc_rail_k')  # vertical posts standing on the kerb
-        for p0, p1 in zip(ps, ps[1:]):  # an even glass panel between each two posts
-            g = [P(p0, top(p0) + 0.06), P(p1, top(p1) + 0.06), P(p1, top(p1) + C14_RAIL - 0.025), P(p0, top(p0) + C14_RAIL - 0.025)]
-            mb.face(g, 'mcc_bx_gl'); mb.face(g[::-1], 'mcc_bx_gl')
-        print('(C14R) raked barrier: end posts r %.3f / %.3f (front rail %s, wall %s), kerb r %.3f-%.3f %.2f thick, top %.3f -> %.3f (model y), slope %.3f, foot %.2f / %.2f -> %.2f, %d panels of %.3f m, rail top %.3f at the front post, %.3f at the back; floors high/low %s'
-              % (r_a, r_b, '%.3f' % r_fr if r_fr is not None else '-', '%.3f' % r_wall if r_wall is not None else '-', rk0, rkb, C14_T, top(rk0) - 4.2, top(rkb) - 4.2, k, fz - 4.2, bot(r0s) - 4.2, bot(rkb) - 4.2, n, (r_b - r_a) / n,
-                 top(r_a) + C14_RAIL + 0.025 - 4.2, top(r_b) + C14_RAIL + 0.025 - 4.2, ' '.join('%.2f/%.2f@%.2f-%.2f' % (s[2] - 4.2, s[3] - 4.2, s[0], s[1]) for s in segs)))
 
 
 def warne_l2bx(hl):  # (e6) L2b's rows in the box: its front and back treads (m above the turf) from the ledge's top hl
@@ -2393,8 +2223,6 @@ def a3d_wall(mb, A, Bs, ba, bb):
     for b_ in (d0_, dm_, d1_):
         if ba - 1e-6 <= b_ < bb - 1e-6:
             mb.beam(Pw_(b_, cd_ - 0.08, cf_), Pw_(b_, cd_ - 0.08, hd_ + 0.04), 0.08, 0.1, 'mcc_rail_k')
-
-
 
 
 def mcc_span(mb, E, F, sm, seatq):
@@ -4833,8 +4661,6 @@ def rcs_tread(mb, F_, Q_, m_, zf_):  # (RCS) a row's tread piece cut along the s
             mb.face(w_, 'mcc_l1wall'); mb.face(w_[::-1], 'mcc_l1wall'); RCS_LOG[1] += 1
 
 
-
-
 STD_CL, STD_CR, STD_WT, STD_GB = -0.04, 1.945, 0.12, 306.167  # (STD) the t1 305.8 flight's slot across the end wall's
 # line (m from the wall's plane: its cut's left edge, beyond the plane; its right edge, the seats' edge at the walkway
 # wall), its left wall's thickness, and the walkway wall's guard's end post's bearing (G2B_RUNS' first point there)
@@ -5488,8 +5314,6 @@ def row_z_kept(b, k, n, za, zb, skip=0, bw=None):  # (b5 round 2) row_z where th
     if L and out: out[0] = (za, out[0][1]); pon_row0(out, L)  # row 0 down with the block, as on the profile
     if SEAMA_ON and k == 11 and out and in_mcc(b) and SEAM_B - 1e-6 <= b % 360 < SEAMA_E - 1e-6: out = seama_rows(out)  # (SEAMA)
     return out, st
-
-
 
 
 # (16 Dec, ORCH 00:56, the director's fly-around: "rows straight and level along each bay, the same height at both ends of
@@ -7675,7 +7499,6 @@ def notches():
 # (z > zc) between them is cut away (ClipMB); the stands' ends are their own cross-sections along each edge.
 SLOT = dict(tower=233.75, L=((233.75, 120.9), (235.37, 100.0)), R=((235.6, 120.9), (236.98, 100.4)), rin=98.0,
             zc=1.4, floor_r=102.4, wsec=234.5, psec=236.3)
-SLOT_CAPS = []  # (j17, f12) the Warne box's end closure on the slot's L line, (r, z) triangles, for slot_walls
 if PON_L1T_ON: SLOT['floor_r'] = 106.1  # (j15 trial) the slot's floor (z 1.4) from where L1's rows reach it: the trial's
 # row 27 (rf 82.3-82.6 + 23.64), as j11's 102.4 was its rows'; at 102.4 it lay 0.14 m over five trial seats' pans
 
@@ -7761,6 +7584,11 @@ class ClipMB(MB):
         # what is left lies inside the prism: cut away
 
 
+def slot_outline(s, key):
+    """a stand's section on the slot's edge line key: the Shane Warne's with its two upper decks as warne_deck lays them"""
+    P = pon_outline(s) if s.get('l1t') else section_outline(s); return warne_deck.outline(P) if key == 'L' else P
+
+
 def slot_walls(mb, secs):
     """(k2) the slot's own faces: each stand's end as its cross-section (the section at SLOT wsec / psec) laid along
     its edge line, from rin to the tower's front, over zc, seen from both sides; the slot's floor at zc from L1's back
@@ -7771,18 +7599,10 @@ def slot_walls(mb, secs):
         # (j16 fly faults, f12) each wall filled from zc to its stand's top: the outline laid as it is left the walks and
         # the void under L2 open, and the sky showed through them out of the hollow stand (r 106-111, z 8-16)
         got = []
-        for p in join_fill(pon_outline(s) if s.get('l1t') else section_outline(s), rin, rout):  # (JOIN) the stands' sections on the slot's lines stop at their decks: the lower bowl runs on through
+        for p in join_fill(slot_outline(s, key), rin, rout):  # (JOIN) the stands' sections on the slot's lines stop at their decks: the lower bowl runs on through
             if abs(_area(p)) < 1e-3: continue
             pts = [(*_line_r(SLOT[key], r), z) for r, z in p]; got.append(p)
             mb.raw(pts, 'conc_grey'); mb.raw(pts[::-1], 'conc_grey')
-        for T in (SLOT_CAPS if key == 'L' else []):  # (j17, f12) the box's end: only where nothing in this plane is yet
-            ps = [T]
-            for Q in got:  # (_minus cuts a piece along Q's edge lines even where they don't meet: only where they do)
-                ps = [x for q in ps for x in (_minus(q, Q) if _meets(q, Q) else [q]) if len(x) >= 3 and abs(_area(x)) > 1e-4]
-                if not ps: break
-            for q in ps:
-                got.append(q); pts = [(*_line_r(SLOT[key], r), z) for r, z in q]
-                mb.raw(pts, 'conc_grey'); mb.raw(pts[::-1], 'conc_grey')
     q = slot_quad(rin=SLOT['floor_r'])
     mb.raw([(x, y, zc) for x, y in q], 'conc_floor', [join_floor_uv(p_) for p_ in q])  # (JOIN) the passage floor: one paving with the lid and the pocket in front of it
     a, b = tuple(_line_r(SLOT['L'], SLOT['floor_r'])), tuple(_line_r(SLOT['R'], SLOT['floor_r'])); z1 = zc - 0.3
@@ -7815,7 +7635,7 @@ JOIN_HR, JOIN_GS = 0.925, 0.026  # (STAIR STANDARD) rail centre over its line (t
 # the slot cuts ends (r, its top z, read off the model), the wall's top comes down to that rail's top and rises from it at 45 deg;
 # the Ponsford's deck fronts lean (tier_band 4.97 at r 100.24 to 4.14 at 100.64): its wall's end there is squared down to the
 # deck's underside (zb, from r to rb) so no block stands proud over a notch (his critic's "L-shaped cap hanging over the seats")
-JOIN_FRONTS = {'L': ((101.45, 5.93, None, None), (102.66, 15.65, None, None)), 'R': ((100.10, 5.64, 4.14, 100.64), (107.81, 17.50, 16.30, 108.35))}
+JOIN_FRONTS = {'L': warne_deck.rails(), 'R': ((100.10, 5.64, 4.14, 100.64), (107.81, 17.50, 16.30, 108.35))}
 
 
 class _JRaw:  # (JOIN) faces drawn uncut: the slot is ClipMB's cut prism
@@ -7826,7 +7646,7 @@ class _JRaw:  # (JOIN) faces drawn uncut: the slot is ClipMB's cut prism
     cyl = MB.cyl
 
 
-def join_base(P, caps=()):
+def join_base(P):
     """(JOIN fix round) an end wall's extent on its edge line from its stand's outline P ((r, z)): every deck (an
     interval starting over the passage floor) from its own underside; the stand's body behind its lower bowl (an interval
     from the ground up past JOIN_LOW over the floor) from the level of the deck's underside at the lower bowl's back; the
@@ -7843,15 +7663,28 @@ def join_base(P, caps=()):
             if b <= zc + 1e-6: continue
             if a > zc + 1e-6: out.append((a, b))
             elif r_bk is not None and r >= r_bk - 1e-9 and b > z_bk + 1e-4: out.append((z_bk, b))
-        for C in caps: out += [(a, b) for a, b in _zint(C, r) if b - a > 1e-6]
-        return _imerge(out)
+        out = _imerge(out)
+        for rc, zh, R in getattr(P, 'holes', ()):  # (24 Dec) round holes through it (photo 06's beam)
+            if abs(r - rc) < R: out = _isub(out, [_hole_z(rc, zh, R, r)])
+        return out
     return W, r_bk, z_bk
+
+
+def _hole_z(rc, zh, R, r):
+    """(24 Dec) a round hole's foot and top at r, as a 16-sided one"""
+    k = [(rc - R * math.cos(math.pi * i / 8), R * math.sin(math.pi * i / 8)) for i in range(9)]
+    h = float(np.interp(r, [x for x, _ in k], [y for _, y in k])); return (zh - h, zh + h)
+
+
+def _hole_rs(P):  # (24 Dec) the radii its corners stand at
+    return {round(rc - R * math.cos(math.pi * i / 8), 6) for rc, _, R in getattr(P, 'holes', ()) for i in range(9)}
 
 
 def join_fill(P, r0, r1):
     """(JOIN fix round) slot_walls' zero-thickness wall on an edge line: join_base's extent as convex (r, z) quads"""
     W, r_bk, z_bk = join_base(P)
     rs = sorted({r0, r1} | {round(r, 6) for r, _ in P if r0 < r < r1} | ({r_bk} if r_bk is not None and r0 < r_bk < r1 else set()))
+    rs = sorted(set(rs) | _hole_rs(P))
     F = lambda r: [z for iv in _zint(P, r) for z in iv] + ([z_bk] if z_bk is not None else [])
     return _cols(rs, F, W)
 
@@ -7897,6 +7730,30 @@ def _join_treads(mb, key):
     return out
 
 
+def _join_rakes(T, fronts):
+    """(24 Dec, photo 07 at the Ponsford's end: one straight pale parapet from the deck's front to its back) each tier's
+    rows out of T (_join_treads), from the first behind its front in fronts, each the next one's step up and back:
+    (first r, last r, z of the line through the rows' middles at r), level past the last row"""
+    out = []
+    for rr, _, zb, _ in fronts:
+        rows = []
+        while True:
+            c = [t for t in T if abs(t[0] - rows[-1][1]) < 0.01 and 0.15 < t[2] - rows[-1][2] < 0.6] if rows else \
+                [t for t in T if rr - 0.1 < t[0] < rr + 0.6 and zb + 0.2 < t[2] < zb + 0.8 and t[1] - t[0] > 0.3]
+            if not c: break
+            z = min(t[2] for t in c); r0, r1 = min(t[0] for t in c if t[2] == z), max(t[1] for t in c if t[2] == z)
+            while True:  # a row in two pieces
+                m = [t[1] for t in T if abs(t[2] - z) < 1e-3 and t[0] <= r1 + 0.01 and t[1] > r1 + 0.01]
+                if not m: break
+                r1 = max(m)
+            rows.append((r0, r1, z))
+        if len(rows) < 3: continue
+        g = rows[1][1] - rows[1][0]; X = [r0 + g / 2 for r0, _, _ in rows]; Z = [z for _, _, z in rows]; k = (Z[1] - Z[0]) / (X[1] - X[0])
+        out.append((rows[0][0], rows[-1][1], lambda r, X=X, Z=Z, k=k: float(np.interp(r, X, Z)) if r >= X[0] else Z[0] + k * (r - X[0])))
+        print('(JOIN) rake over %d rows, r %.2f-%.2f, z %.2f-%.2f' % (len(rows), rows[0][0], rows[-1][1], Z[0], Z[-1]))
+    return out
+
+
 def _join_cols(rs, W):
     """(JOIN) the interval field W(r) column by column between the sorted radii rs: (u0, u1, its intervals just inside
     u0, just inside u1); a column where the count changes is halved until it does not (under 2 mm: left out)"""
@@ -7919,33 +7776,55 @@ def slot_join(mb, secs):
     f2 = lambda q, m: (R_.face(q, m), R_.face(q[::-1], m))
     for key, bs in (('L', SLOT['wsec']), ('R', SLOT['psec'])):
         s = min(secs, key=lambda A: abs((A['b'] - bs + 180) % 360 - 180)); sec[key] = s
-        P = pon_outline(s) if s.get('l1t') else section_outline(s)
-        caps = [[(float(r), float(z)) for r, z in C] for C in (SLOT_CAPS if key == 'L' else [])]
-        T = _join_treads(mb, key); n2 = _join_n(key); n3 = (float(n2[0]), float(n2[1]), 0.0)
+        P = slot_outline(s, key); T = _join_treads(mb, key)
+        if key == 'L': T = [t_ for t_ in T if t_[2] < 3.0] + warne_deck.floors()  # its upper decks' rows go in later
+        n2 = _join_n(key); n3 = (float(n2[0]), float(n2[1]), 0.0)
         pk = lambda r, z, o=0.0, key=key, n2=n2: (*(np.array(_line_r(SLOT[key], r)) + o * n2), z)
-        base, r_bk, z_bk = join_base(P, caps); bk[key] = (r_bk, z_bk, T)  # (JOIN fix round) the walls stop at their decks
-        if caps: print('(JOIN) %s box end caps z %.2f-%.2f' % (key, min(z for C in caps for _, z in C), max(z for C in caps for _, z in C)))
+        base, r_bk, z_bk = join_base(P); bk[key] = (r_bk, z_bk, T)  # (JOIN fix round) the walls stop at their decks
 
         def tread(r, b, T=T):  # the level floor topping the wall there (a row's tread just under the rows' line, a walk)
             zs = [z for r0, r1, z in T if r0 <= r <= r1 and b - 0.62 <= z <= b + 0.3]
             return max(zs) if zs else None
 
-        def W(r, key=key, base=base, tread=tread):  # the wall with its parapet: stepped on the rows (L), raked over their line (R)
+        rakes = _join_rakes(T, JOIN_FRONTS[key]) if key == 'R' else []
+
+        def W(r, key=key, base=base, tread=tread, rakes=rakes):  # the wall with its parapet: stepped on the rows (L), raked over their line (R)
             out = []
             for a, b in base(r):
                 zt = tread(r, b); top = b if zt is None else max(b, (zt if key == 'L' else b) + END_PARAPET)
+                for r0, r1, line in warne_deck.rakes() if key == 'L' else ():  # (24 Dec, photo 06) the Shane Warne's two lower decks: straight tops
+                    if r0 <= r <= r1 and -0.2 < line(r) - b < 1.6: top = line(r)
+                for r0, r1, line in rakes:  # (24 Dec) over the rows really built, one straight rake: the section's own line rises slower
+                    if r0 <= r <= r1 and abs(b - line(r)) < 1.6: top = max(b, line(r) + END_PARAPET)
                 for rr, zr, zb, rb in JOIN_FRONTS[key]:  # (fix round) down to the cut tier rail's top at the deck's front
                     if rr - 0.05 <= r <= rr + 2.5 and abs(top - zr) < 1.6:
                         top = max(a + 0.05, min(top, zr + max(0.0, r - rr - 0.05)))
                         if zb is not None and r <= rb and zb < a < top: a = zb  # its end squared down to the underside
                 out.append((a, top))
             return _imerge(out)
-        rs = {rin, rout} | {round(r, 6) for r, _ in P if rin < r < rout} | {r for C in caps for r, _ in C if rin < r < rout}
+        rs = {rin, rout} | {round(r, 6) for r, _ in P if rin < r < rout}
         rs |= {r for r0, r1, _ in T for r in (r0, r1) if rin < r < rout} | {float(r) for r in np.arange(rin, rout, 0.25)}
+        rs |= _hole_rs(P)
+        if key == 'L': rs |= {round(r, 6) for r in (warne_deck.BEAM_R, *(x for k_ in warne_deck.rakes() for x in k_[:2]))}
         rs = sorted(rs | ({r_bk} if r_bk is not None and rin < r_bk < rout else set()))
+        Wd = lambda r: []
         if key == 'L':
-            Wg = lambda r, W=W: [(a, top - bd) for a, top in W(r) if top - bd > a + 1e-4]   # the wall under the pale band
-            Wb = lambda r, W=W: [(max(a, top - bd), top) for a, top in W(r)]                 # the band
+            rk_ = warne_deck.rakes(); r2_ = rk_[0][0]; rb_ = warne_deck.BEAM_R
+
+            def Wd(r, W=W):  # (24 Dec, photo 06) the dark beam under the light blue deck's end
+                if not r2_ <= r <= rb_: return []
+                w_ = W(r); return _isub(w_, _isub(w_, [(warne_deck.beam_foot(r), warne_deck.beam_top(r))]))
+
+            def Wb(r, W=W):  # the pale band: along each top; the whole wall beside the navy rows, down to the beam beside the light blue ones
+                o = []
+                for a, top in W(r):
+                    if r2_ <= r <= rb_ and warne_deck.beam_foot(r) < top <= warne_deck.beam_top(r): continue  # under a hole in the beam
+                    lo = top - bd
+                    if rk_[1][0] <= r <= rk_[1][1] and top < 7.2: lo = a
+                    elif r2_ <= r <= rk_[0][1] and 7.2 < top < 11.5: lo = warne_deck.beam_top(r)
+                    if top > max(a, lo) + 1e-4: o.append((max(a, lo), top))
+                return o
+            Wg = lambda r, W=W, Wb=Wb, Wd=Wd: _isub(_isub(W(r), Wb(r)), Wd(r))   # the wall under it
         else:  # (JOIN fix round, photo 07) the Ponsford's deck ends: the pale band on the raked parapet and a pale soffit band
             # JOIN_SOFF deep along each underside (the decks' thick cream edges), the wall's grey between
             Wb = lambda r, W=W: _imerge([(max(a, top - bd), top) for a, top in W(r)] + [(a, min(top, a + JOIN_SOFF)) for a, top in W(r)])
@@ -7956,7 +7835,7 @@ def slot_join(mb, secs):
         uvw = lambda q, m, o_=o_, dl_=dl_: [(float((np.array(p[:2]) - o_) @ dl_) / TILE.get(m, (6.0, 6.0))[0], p[2] / TILE.get(m, (6.0, 6.0))[1]) for p in q]
         # one mapping along each wall (a column's own restarted mapping drew a joint every 0.25 m); the Shane Warne's
         # body under its pale stepped band in its own concrete (sw_conc; its dark slate read as a hole in the recess's shade)
-        for fn, m, o, nn in ((Wg, 'sw_conc' if key == 'L' else 'conc_grey', t, n3), (Wb, 'conc_light', t, n3), (Wp, 'conc_light', 0.0, (-n3[0], -n3[1], 0.0))):
+        for fn, m, o, nn in ((Wg, 'sw_conc' if key == 'L' else 'conc_grey', t, n3), (Wd, 'vom_wing', t, n3), (Wb, 'conc_light', t, n3), (Wp, 'conc_light', 0.0, (-n3[0], -n3[1], 0.0))):
             k_ = 0
             for q in _cols(rs, Fz(fn), fn):
                 q3 = [pk(r, z, o) for r, z in q]; _face_to(R_, q3, m, nn, uv=uvw(q3, m)); k_ += 1
@@ -7964,8 +7843,9 @@ def slot_join(mb, secs):
         cols = _join_cols(rs, W)
         for u0, u1, A, B in cols:  # its top between the stand's line and its own face; its underside where it hangs over L1
             for (a0, b0), (a1, b1) in zip(A, B):
-                f2([pk(u0, b0), pk(u1, b1), pk(u1, b1, t), pk(u0, b0, t)], 'conc_light')
-                if min(a0, a1) > zc + 0.01: f2([pk(u0, a0), pk(u1, a1), pk(u1, a1, t), pk(u0, a0, t)], 'sw_conc' if key == 'L' else 'conc_light')
+                um_ = 0.5 * (u0 + u1); dk_ = lambda z: key == 'L' and any(p - 0.02 <= z <= q + 0.02 for p, q in Wd(um_))  # (24 Dec) the beam's own faces
+                f2([pk(u0, b0), pk(u1, b1), pk(u1, b1, t), pk(u0, b0, t)], 'vom_wing' if dk_(0.5 * (b0 + b1)) else 'conc_light')
+                if min(a0, a1) > zc + 0.01: f2([pk(u0, a0), pk(u1, a1), pk(u1, a1, t), pk(u0, a0, t)], 'vom_wing' if dk_(0.5 * (a0 + a1)) else 'sw_conc' if key == 'L' else 'conc_light')
         for u in sorted({c[0] for c in cols} | {c[1] for c in cols}):  # its ends and the steps' risers
             lf = [x for c in cols if abs(c[1] - u) < 1e-9 for x in c[3]]; rt = [x for c in cols if abs(c[0] - u) < 1e-9 for x in c[2]]
             tops = [b for _, b in lf + rt]; bots = [a for a, _ in lf + rt]
@@ -7983,6 +7863,7 @@ def slot_join(mb, secs):
     S = sec['R']['S']; nL_, nR_ = _join_n('L'), _join_n('R'); nl_ = 0
     PL = lambda r, z: (*(np.array(_line_r(SLOT['L'], r)) + t * nL_), z); PR = lambda r, z: (*(np.array(_line_r(SLOT['R'], r)) + t * nR_), z)
     for zf, r0, zb0, zb1, glass in ((S[7][1], S[7][0], S[7][1] - 0.60, S[7][1] + 0.30, True), (S[9][1], S[10][0], S[9][1] - JOIN_SLAB, S[10][1], False)):
+        if zf < 12.0: r0 = max(r0, warne_deck.BEAM_R + 0.05)  # (24 Dec, photo 06) the lower one starts behind the beam's end: the beam is seen clear to there
         if not (rfl < r0 < rout - 2.0): continue
         q = [PL(r0, zf), PR(r0, zf), PR(rout, zf), PL(rout, zf)]
         _face_to(R_, q, 'conc_floor', (0, 0, 1), uv=[join_floor_uv(p) for p in q])
@@ -7999,6 +7880,16 @@ def slot_join(mb, secs):
         nl_ += 1
         print('(JOIN) landing floor %.2f from r %.2f to the tower (%.2f m wide at its front), beam %.2f-%.2f, %s'
               % (zf, r0, np.hypot(*(b - a)), zb0, zb1, 'glass and rail to %.2f' % (zf + 1.0) if glass else 'rail at %.2f' % (zb1 + 0.12)))
+    # (24 Dec, photo 06) the Shane Warne's end: a black rail along both straight tops, glass and a rail across the navy tier's walk; the beam's last
+    # hole stands before a wall: dark behind it
+    pl_ = lambda r, z, o=0.5 * t: (*(np.array(_line_r(SLOT['L'], r)) + o * nL_), z); r1_, r2_ = warne_deck.rails()[0][0], warne_deck.rails()[1][0]
+    for (a, b, line), a in zip(warne_deck.rakes(), (r2_ + 0.75, r1_ + 0.75)):
+        n_ = max(2, round((b - a) / 1.5)); K = [a + (b - a) * i / n_ for i in range(n_ + 1)]
+        for u, v in zip(K, K[1:]): R_.beam(pl_(u, line(u) + 0.30), pl_(v, line(v) + 0.30), 0.045, 0.045, 'mcc_rail_k')
+        for u in K: R_.beam(pl_(u, line(u)), pl_(u, line(u) + 0.30), 0.04, 0.04, 'mcc_rail_k')
+    e_ = warne_deck.end_r(lambda b: warne_deck.fence(b) + warne_deck.WALL1); balus_run(R_, [pl_(b + (e_ - b) * i / 2, warne_deck.WALK) for i in range(3)])
+    rc, zh, hr = warne_deck.HOLES[-1]; hr += 0.15
+    f2([pl_(rc - hr, zh - hr, -0.03), pl_(rc + hr, zh - hr, -0.03), pl_(rc + hr, zh + hr, -0.03), pl_(rc - hr, zh + hr, -0.03)], 'sw_fascia3')
     # the door at the passage's end, on the tower's concrete base
     c0 = 0.5 * (np.array(pol(*SLOT['L'][0])) + np.array(pol(*SLOT['R'][0]))); ec = np.array(pol(*SLOT['R'][0])) - np.array(pol(*SLOT['L'][0]))
     ec = ec / np.hypot(*ec); nc = -c0 / np.hypot(*c0); c0 = c0 + 0.04 * nc; w_ = 1.15
@@ -8025,6 +7916,9 @@ def join_open(R_, bk):
         r_bk, z_bk, T = bk[key]
         if r_bk is None or z_bk - zc < 0.5: continue
         n2 = _join_n(key); n3 = (float(n2[0]), float(n2[1]), 0.0); dl_ = dlk(key); o1 = -JOIN_REC; r0_, r1_ = r_bk + 0.02, rout - 0.02
+        if key == 'L':  # (24 Dec) behind the last of the rows that run on under it: from their line its floor and side stood in two rows of chairs
+            rs_ = np.linspace(r0_, r0_ + 9.0, 901); q_ = [np.array(_line_r(SLOT[key], r)) for r in rs_]
+            r0_ = float(next(r for r, p in zip(rs_, q_) if r >= float(warne_lower.PON.r(math.degrees(math.atan2(p[0], p[1])) % 360, warne_lower.PON.n)) + 0.02))
         fq = [PK(key, r0_, zc), PK(key, r1_, zc), PK(key, r1_, zc, o1), PK(key, r0_, zc, o1)]
         _face_to(R_, fq, 'conc_floor', (0, 0, 1), uv=[join_floor_uv(p) for p in fq])
         _face_to(R_, [(x, y, z_bk) for x, y, _ in fq], 'void_ceil', (0, 0, -1))
@@ -8118,10 +8012,10 @@ def join_open(R_, bk):
             _face_to(R_, q, 'conc_light', (math.cos(m_), math.sin(m_), 0.0), uv=[(a0 * JOIN_COLR / 3.0, wk[2] / 3.0), (a1 * JOIN_COLR / 3.0, wk[2] / 3.0), (a1 * JOIN_COLR / 3.0, z_bk / 3.0), (a0 * JOIN_COLR / 3.0, z_bk / 3.0)])
         cc_ = c2
     print('(JOIN) R round column at r %.2f on the walk, z %.2f-%.2f, radius %.2f' % (float(np.hypot(*cc_)), wk[2], z_bk, JOIN_COLR))
-    # 5. the tier rails the slot cuts: each ends on a post at its cut, 3 cm into its stand
-    for key, ends in (('L', ((101.45, 4.63, 5.95), (102.66, 14.65, 15.67))), ('R', ((100.10, 4.97, 5.66), (107.81, 17.20, 17.52)))):
+    # 5. the Ponsford's tier rails the slot cuts: each ends on a post at its cut, 3 cm into its stand (the Shane Warne's: warne_deck.front)
+    for key, ends in (('R', ((100.10, 4.97, 5.66), (107.81, 17.20, 17.52))),):
         for r_, z0_, z1_ in ends: R_.beam(PK(key, r_, z0_, -0.03), PK(key, r_, z1_, -0.03), 0.05, 0.05, 'mcc_rail_k')
-    print('(JOIN) end posts on the 4 tier rails the slot cuts')
+    print('(JOIN) end posts on the 2 tier rails the slot cuts')
 
 
 def in_notch(b):
@@ -8290,7 +8184,7 @@ def bowl_all(col):
     STEP = D.get('step', 0.5); bs = np.arange(0, 360, STEP)
     # the top tier's back runs 8 m inside tier_back (the roof's outer line before the roof's back edge was measured
     # in from Google Earth, 7b343ff): the tiers were not remeasured, so moving the roof edge must not move them
-    tb_ = periodic(D.get('tier_back', D['roof_outer']))
+    tb_ = periodic(D.get('tier_back', D['roof_outer'])); wb_ = periodic(D['warne_back'])
     fb = periodic(D['fence']); MCC_FB[:] = [fb]; ri = periodic(D['roof_inner']); ro = periodic(D['roof_outer']); rh = periodic(D['roof_h'])
     MCC['R0'] = float(fb(333.0)[0])  # the MCC rails' one u radius (fence at the plate's centre)
     tiers = periodic(D['tiers']); mats = D['mats']; tw_ = periodic(D['roof_teal_w'])
@@ -8306,7 +8200,9 @@ def bowl_all(col):
         rf = fb(b)[0]; rin = ri(b)[0]; rout = ro(b)[0]; h = rh(b)[0] + lip(b); rtb = tb_(b)[0] - 8  # top tier's back row
         if in_mcc(b): rtb = max(rtb, rf + MCC['L4'][0] + mcc_l4grid()[0] * mcc_l4grid()[1])  # one back row (one grid)
         ww = warne_w(b)
-        if ww > 0: rtb += ww * (warne_rtb(rf, rout) - rtb)
+        # (22 Dec) the rows' own line (warne_back, the roof edge they were fitted under): read off the roof's, they stretched
+        # half a row when the edge moved out at the city end, and 226 chairs hung over nothing
+        if ww > 0: rtb += ww * (warne_rtb(rf, wb_(b)[0]) - rtb)
         d1, z1, d2, zb2, zt2, e2, z2, d3, zb3, zt3, zback, zfac = tiers(b)
         pcap = None
         l12 = pon_l12_w(b) if ww <= 0 else 0.0; zbox = z2  # (b4) item 4: R2's L1 and L2 (its weight)
@@ -8519,7 +8415,7 @@ def bowl_all(col):
             w_ = backr(X['b'], max(X['rout'] - 1.5, X['S'][12][0] + 0.04))
             X['S'][13] = (w_, s13_[1], 'conc_grey') + tuple(s13_[3:])
     pcap_ = None
-    for A, Bs, cap in step_pairs(secs, [e for e, _ in MCC['left']] + ([SEAMB_B0 - 0.01] if SEAMB_ON else []) + list(WARNE_BOWL) + list(WARNE_BOX) + NB + ([PON_L1T[1], PON_L1T_N2[0], OLY_L1T[0], WAR_L1T[1], WAR_RACE[0], JW_END] if PON_L1T_ON else []) + [e for v in BANK.values() for e in v['hb'] if BANK_ON and v.get('on', True) and (e != v.get('blend', (None,))[0] or v is BANK['SW'])] + (list(NE_GAP) if NE_GAP else [])):  # every zone's end (t55: the bank's at 317.1); (e2) the box's ends; (j15) the trial's; (j15 bank) the banks'
+    for A, Bs, cap in step_pairs(secs, [e for e, _ in MCC['left']] + ([SEAMB_B0 - 0.01] if SEAMB_ON and SEAMB_B0 < SEAM_B - 0.05 else []) + list(WARNE_BOWL) + list(WARNE_BOX) + NB + ([PON_L1T[1], PON_L1T_N2[0], OLY_L1T[0], WAR_L1T[1], WAR_RACE[0], JW_END] if PON_L1T_ON else []) + [e for v in BANK.values() for e in v['hb'] if BANK_ON and v.get('on', True) and (e != v.get('blend', (None,))[0] or v is BANK['SW'])] + (list(NE_GAP) if NE_GAP else [])):  # every zone's end (t55: the bank's at 317.1); (e2) the box's ends; (j15) the trial's; (j15 bank) the banks'
         endp_ = pcap_; pcap_ = (cap, A.get('mcc'), Bs.get('mcc'))
         if cap and abs(A['b'] % 360 - OLY_L1T[0]) < 1e-6 and bool(A.get('jw')) != bool(Bs.get('jw')):
             # (j22 F03 + F35, builder 2) the join's raised underside (JW_RISE) steps down to the Olympic's lip (OLY_LIP) at
@@ -9063,7 +8959,8 @@ def bowl_all(col):
         wa = max(wr_(A) - 1.5, sb(A)); wb = max(wr_(Bs) - 1.5, sb(Bs))
         wa = backr(A['b'], wa); wb = backr(Bs['b'], wb)  # set-back stand wall (north gate terrace)
         fz = A['zfac']
-        for za, zb, m in back_bands(A['b'], fz, stand_top(A['b'], A['h'])):
+        # (22 Dec) behind the masts the outside wall is north_wall.py's, out at the roof's measured edge
+        for za, zb, m in () if north_wall.covers(0.5 * (A['b'] + (Bs['b'] if Bs['b'] >= A['b'] else Bs['b'] + 360))) else back_bands(A['b'], fz, stand_top(A['b'], A['h'])):
             mb.face([(*pol(A['b'], wa), za), (*pol(A['b'], wa), zb), (*pol(Bs['b'], wb), zb), (*pol(Bs['b'], wb), za)], m)
         # (C8W, builder 6, 18 Dec) builder 2's C8/C8b panel (this wall's underside closed at the facade's top, z 22) came out:
         # the facade stands in this wall's plane there now (facade_all), so there is no underside to close
@@ -9093,7 +8990,7 @@ def bowl_all(col):
     slot_join(mb, secs)  # (JOIN) the stands' end walls, the recess and its landings (builder 2's block is out)
     if PON_L1T_ON:  # (16 Dec j24, ORCH sj2 2) the Warne walk's open end at the SW slot (234.961) closed floor to ceiling:
         # it read as a block hanging over the seats from the Ponsford side (his F13 'white overhanging structure')
-        bw_ = 234.961; Pw_ = [(102.553, 0.43), (104.552, 0.43), (104.552, 3.93), (101.993, 3.93)]
+        bw_ = 234.961; Pw_ = [(102.553, 0.43), (104.552, 0.43), (104.552, 3.45), (101.993, 3.12)]
         pts = [(*pol(bw_, r), z) for r, z in Pw_]; mb.face(pts, 'conc_grey'); mb.face(pts[::-1], 'conc_grey')
     facade_all(mb, secs, fb, ri, ro, rh, tiers, matat)
     mcc_features(mb, fb)
@@ -9225,7 +9122,7 @@ def bowl_all(col):
             hi_ = two_hi(hb_, k1, za, rb, zb, pf)  # (j15 b2j) a blend's own top rows (SEAMF)
             RZ, st = ([pbt_z(za, j, dV, lp0, lft, hi_) for j in range(nr)], 0) if pf is not None else row_z_kept(hb_, k1, nr, za, zb, sk)
             if pf is ROWPROF[('P', 7)] and lft > 0: pon_row0(RZ, lft)  # (b5 round 2) the stair's first step with row 0
-            lean = tn == 't3' and abs(ab - MCC_FEAT['l4aisle'][0]) < 0.01
+            lean = tn == 't3' and abs(ab - MCC_FEAT['l4aisle'][0]) < 0.01 and SEAMB_B0 < ab  # (24 Dec) in the Ponsford's own bay it is one of its aisles
             aw = L4AISLE_W if lean else WARNE_L3_AW if tn == 't3' and round(float(ab), 2) in WARNE_NORAIL else AW
             # (j15 b2j, ORCH 10:58 item 4) a bank stair's steps pale concrete in R2 and 07; ours already wore STAIR_LIGHT_PO's
             # aisle_light, but read as a dark strip: the bank's dark rows (tread_dark) showed under the first seat each side
@@ -9233,7 +9130,7 @@ def bowl_all(col):
             # gap unchanged), so the concrete beside the stair is the stair's own pale steps, as the photos'
             if tn == 't3' and bank_of(ab) is not None: aw = BANK_STAIR_W
             if side and not one_: aw = AW / 2  # (16 Dec) a split aisle's flight (a one-flight aisle keeps its whole width)
-            sqa = (tn, round(float(ab), 2)) in AISLE_SQ
+            sqa = (tn, round(float(ab), 2)) in AISLE_SQ or (tn == 't3' and not lean and abs(ab - MCC_FEAT['l4aisle'][0]) < 0.01)
             if C9_ON and lean and not side: sqa = True  # (C9) the lean stair on its rows' own fronts at its bearing (sh_)
             def sh_(r):  # (b3) a square aisle's row front at its own bearing for radius r: the rows follow the front's
                 # curve, so where the aisle reaches lower bearings they stand nearer (b 256.0: 0.14 m), and on the foot's
@@ -10421,6 +10318,7 @@ def bowl_all(col):
     # the ground's own name signs (mcg.json signs: centre bearing, length m, texture), hand-drawn in signs.py, fixed
     # 5 cm proud of the top tier's front fascia and centred on it (MCC: members' upper tier, photo commons
     # MCC 050425.jpg; Shane Warne Stand: south top-tier front)
+    led3_ = warne_deck.rebuild(mb); warne_lower.rebuild(mb)  # (23 Dec)
     for cb, SL, sm in D.get('signs', []):
         if sm == 'sign_mcc': continue  # the MCC's plate is its own face (mcc_extras)
         st, sh = TILE.get(sm, (SL, 1.2))
@@ -10429,6 +10327,9 @@ def bowl_all(col):
             for A in (secs[i0], secs[(i0 + 1) % n]):
                 (ra, za), (rb, zb) = A['S'][9][:2], A['S'][10][:2]; out.append((ra + (rb - ra) * (z - za) / (zb - za), za, zb))
             return out[0][0] * (1 - t) + out[1][0] * t - 0.05, out[0][1] * (1 - t) + out[1][1] * t, out[0][2] * (1 - t) + out[1][2] * t
+        if sm == 'sign_warne':  # (23 Dec) in line with the LED board either side of it and as tall (both photos)
+            lb_, lr_, l0_, l1_ = (np.array(v_) for v_ in zip(*led3_))
+            rz = lambda b, z: (float(np.interp(b, lb_, lr_)) - 0.02, float(np.interp(b, lb_, l0_)), float(np.interp(b, lb_, l1_)))
         _, za, zb = rz(cb, 17); zc = 0.5 * (za + zb); sh = min(sh, zb - za); z0, z1 = zc - sh / 2, zc + sh / 2
         half = math.degrees(SL / 2 / rz(cb, zc)[0]); NS = max(2, int(SL / 0.5))
         for k in range(NS):
@@ -10436,12 +10337,13 @@ def bowl_all(col):
             ua, ub = k / NS, (k + 1) / NS
             mb.face([(*pol(ba, rz(ba, z0)[0]), z0), (*pol(bb_, rz(bb_, z0)[0]), z0), (*pol(bb_, rz(bb_, z1)[0]), z1),
                      (*pol(ba, rz(ba, z1)[0]), z1)], sm, uv=[(ua, 0), (ub, 0), (ub, 1), (ua, 1)])
-    junction_glass(mb, WARNE_BOWL[0], 103.8, 114.4, 12.5, skip=(-1, 103.0, 112.6))  # (w4 s5e) the Olympic/Warne join, its rows all drawn by now
+    junction_glass(mb, WARNE_BOWL[0], 106.9, 110.8, 12.5, skip=(-1, 103.0, 112.6))  # (w4 s5e) the Olympic/Warne join, its rows all drawn by now; (24 Dec) from the deck's first row; past r 110.8 the glass on the Olympic's end wall guards the light blue deck
     po_end_wall(mb, WARNE_BOWL[0], 103.0, 113.0, 9.0)  # (own F05) the Olympic L2's raked end wall past its last stair
     po_aisle_top(mb)  # (own F05e) its aisle's top two risers even
     if BANK_ON and BANK['NE'].get('on', True) and not NE_NOTCH:  # (16 Dec F10, fec7e660) the bank's L3 raked end wall (photo 03)
         bank_end_wall(mb, WARNE_BOWL[0], WARNE_BOWL[0] - 0.25, 109.0, 125.2, 12.0, 23.0)
     for h_, P_ in tuple((h_, tuple(q_ for q_ in P_ if not (q_[2] < 2.75 and any(t_ == 't1' and 0 <= (q_[0] - e_ + 0.02) % 360 < 0.6 for (t_, _), (e_, _) in SPL_E.items())))) for h_, P_ in G2B_RUNS):  # (G2B); (SPL) not over a stair's step
+        if P_ and warne_deck.B0 < P_[0][0] < warne_deck.B1: continue  # (24 Dec) the older top deck's: warne_deck.py draws that stand's own
         for Q6_ in a6_g2b_cut(P_):  # (A6) open along a walkway stair's own wall and rail
             for w6_, Q7_ in a6_wall_split(Q6_):  # (A6c) on the walkway's rear wall the photo's black two-rail guard, no glass
                 if w6_: a6_guard(mb, a6_wend_snap(Q7_))  # (A6S v6) on to the walkway's far end's corner
@@ -10682,12 +10584,6 @@ def bowl_all(col):
             q_ = [(*pol(be2_, r0_), z_ - 0.05), (*pol(be2_, r1_), z_ - 0.05), (*pol(be2_, r1_), L2_(r1_)), (*pol(be2_, r0_), L2_(r0_))]
             mb.face(q_, 'conc_grey'); mb.face(q_[::-1], 'conc_grey')
         print('W4ACC 298.25 end walls %d: %s' % (len(E2_), [(z_, round(a_, 2), round(c_, 2)) for z_, (a_, c_) in T2_]))
-        # (W4ACC, ORCH 13:24 item 5) the Warne L2b top row (z 10.64) ended at 228.67 0.69 m over the 9.95 walk, the sloped
-        # board (sw_board) in its line: one block on the walk in front of the board, 0.5 m along, r 102.95-103.55, top 10.295:
-        # two steps of 0.345 m down from the row to the walk
-        b5a_, b5b_ = 228.67 - math.degrees(0.5 / 103.25), 228.67 - math.degrees(0.005 / 103.25)
-        mb.prism([pol(b5a_, 102.95), pol(b5b_, 102.95), pol(b5b_, 103.55), pol(b5a_, 103.55)], 9.93, 10.295, 'conc_grey', top='conc_floor')
-        print('W4ACC 228.67 step %.3f-%.3f r 102.95-103.55 top 10.295' % (b5a_, b5b_))
     # (16 Dec F26r, fec7e660) his r63 F26 'random dark rectangles': the riser behind the Olympic's L3 front row at the MCC
     # join (b 15.79-20.15, over the 13.28 front tread) showed near-black under the front row's pans; 2015 photo: pale
     # grey concrete behind the front row's seats
@@ -10789,6 +10685,7 @@ def bowl_all(col):
         if hit_: c8put_(i_, pcs_); nn_ += 1
     print('(C8W) the aisle beside the raked wall: %d faces aisle_light -> the rows\' concrete, b %.2f-%.2f r %.2f-%.2f z %.2f-%.2f; '
           '%d tops, %d with a pale front edge; %d risers, %d with its lip' % (len(ia_), *ext_, len(tops_), nn_, len(ris_), nl_))
+    portholes.cut(mb, D['trusses']['b'])  # (22 Dec) portholes.py: the south stand's round windows
     mb.build(col)
     def l2_wall(A_):  # (j15 job 2) L2's wall standing on L1's floor (S[4] -> S[5]) as the mesh draws it: not the MCC's,
         # the Ponsford's lip (l12) nor a tower notch, nor where the box storeys' recess replaces it (bx, b 54-70)
@@ -10856,16 +10753,9 @@ def bowl_all(col):
                                      (lambda s: s['rin'] + tw(s), lambda s: zr(s, s['rin'] + tw(s)), lambda s: s['rout'], lambda s: s['h'] - s['ed'][0], matat('roof', A['b'])),
                                      (lambda s: s['rout'], lambda s: s['h'] - s['ed'][0], lambda s: s['rout'], lambda s: s['h'] - s['ed'][1], 'roof_fascia')] + under:
             mr.face([ring(Ar, ra(A), za(A)), ring(Ar, rb(A), zb_(A)), ring(Bs, rb(Bs), zb_(Bs)), ring(Bs, ra(Bs), za(Bs))][::-1], m)
-        if nn and not in_mcc(A['b']) and not in_mcc(Bs['b']) and 'stand_top_drop_north' in D:  # (16 Dec F27 glare, fec7e660)
-            # photo R2's strip of sky at the stand's back is 1.8 m (wall top ~35.2 to roof ~37.0): the back fascia comes down
-            # to it, so the low sun no longer shines through the 1.6 m over it onto the far seats
-            zo_ = lambda s: stand_top(s['b'], s['h']) + 1.8
-            if zo_(A) < A['h'] - A['ed'][1] - 0.05 and zo_(Bs) < Bs['h'] - Bs['ed'][1] - 0.05:
-                q_ = [ring(A, A['rout'], A['h'] - A['ed'][1]), ring(A, A['rout'], zo_(A)), ring(Bs, Bs['rout'], zo_(Bs)), ring(Bs, Bs['rout'], Bs['h'] - Bs['ed'][1])]
-                mr.face(q_, 'roof_fascia'); mr.face(q_[::-1], 'roof_fascia')
-                if abs(A['b'] - 31.0) < 0.26: print('OWNGLARE b %.2f back fascia %.2f -> %.2f (wall top %.2f)' % (A['b'], A['h'] - A['ed'][1], zo_(A), zo_(A) - 1.8))
         ka, kb = skirt(A['b']), skirt(Bs['b'])
-        if ka and kb:  # lower outer band past the roof's back edge (GE 3D: 31-34 m out to ~128 m, 210-228 deg)
+        if ka and kb:  # lower outer band past the roof's back edge (GE 3D: 31-34 m out to ~128 m, 210-228 deg). (22 Dec) no table
+            # ships: photo 07 sees sky through those bays' windows, and both 2026 Google Earth views show the edge running on
             ta, tb_ = ring(A, A['rout'], A['h'] - A['ed'][0]), ring(Bs, Bs['rout'], Bs['h'] - Bs['ed'][0])
             oa, ob = ring(A, ka[0], ka[1]), ring(Bs, kb[0], kb[1])
             ua, ub = ring(A, ka[0], ka[1] - SKIRT_T), ring(Bs, kb[0], kb[1] - SKIRT_T)
@@ -10898,7 +10788,7 @@ def bowl_all(col):
             mr.face([(*pol(b - da, r0), zr(r0)), (*pol(b + da, r0), zr(r0)), (*pol(b + db, r1), zr(r1)), (*pol(b - db, r1), zr(r1))][::-1], 'roof_north')
         b += math.degrees(RP / max(A['rin'], 1))
     roof_under(mr, secs, n, STEP)
-    clip_end_north(mr); north_end_truss(mr, secs, n, STEP)
+    clip_end_north(mr); north_end_truss(mr, secs, n, STEP); north_wall.eaves(mr, ro)
     mr.build(col)
     struct_all(col)
     screens_all(col)
@@ -10976,7 +10866,7 @@ def facade_all(mb, secs, fb, ri, ro, rh, tiers, matat):
     corners = env_corners(); cs = set(corners)
     brk = set(np.round(np.arange(0, 360, STEP), 4)) | cs | {round(s_[0] % 360, 4) for s_ in D['facade']}
     for u in D.get('undercroft', []): brk |= {round(u[0], 4), round(u[1], 4)}
-    brk |= {round(B18[56] - 0.001, 4), round(B18[67] - 0.001, 4)}  # (18 Dec B6 B4) the recess walls radial (the corner's own bearing reads the recess's back)
+    brk |= set(south_wall.SPAN)
     brk |= set(GSS_APEX)  # the GSS block's folded point is a footprint corner too (a 14 deg turn, under the 15 deg sharp-corner test)
     fbs = np.array(sorted(brk))
     fp = np.full(len(fbs), np.nan)
@@ -10995,6 +10885,7 @@ def facade_all(mb, secs, fb, ri, ro, rh, tiers, matat):
     wb_ = np.array([s['b'] for s in secs]); wr_ = np.array([backr(s['b'], max(min(s['rfp'], s['rout']) - 1.5, s['S'][12][0])) for s in secs])
     for A in F:
         A['rdk'] = min(max(A['rout'] - 8, float(np.interp(A['b'], wb_, wr_, period=360))), A['rfp'])
+        if north_wall.covers(A['b']): A['rdk'] = min(A['rdk'], north_wall.wall_r(A['b']) - 0.1)  # (22 Dec) the decks run in to the wall behind the masts
     # (C8W, builder 6, 18 Dec) his C8 'hole', then 'bandaid patchwork. lazy' (camera -135.1 17.2 42.4): at b 248.25-249.65
     # the facade stood on the footprint (r 131.4-132.0) 5.2 m in front of the stand's upper back wall (bowl_all's wa,
     # z 22 up), a flat panel between them. The facade now stands in that wall's plane: one wall from the plaza to the top.
@@ -11038,6 +10929,16 @@ def facade_all(mb, secs, fb, ri, ro, rh, tiers, matat):
         c8m_.append((A['b'], A['rfp'])); A['rfp'] = c8wall_(A['b']); A['rdk'] = min(A['rdk'], A['rfp'])
     print('(C8W) facade in the upper wall\'s plane: turns at b %.2f (r %.3f -> %.3f); %s' % (C8W_B[0], X1_['rfp'], X2_['rfp'],
           ', '.join('b %.4f r %.3f -> %.3f' % (b_, r0_, c8wall_(b_)) for b_, r0_ in c8m_)))
+    # (22 Dec) from the north-east glass box round to the city end the building stands as measured (south_wall.py), not on
+    # the footprint: no wall, corner strip, deck or end wall of this one's there
+    own_ = lambda A_: south_wall.SPAN[0] - 1e-6 <= A_['b'] < south_wall.SPAN[1] - 1e-6
+    sb_ = lambda X: max((X.get('rw', X['rout']) if X.get('bankx') else min(X['rfp'], X['rout'])) - 1.5, X['S'][12][0] + 0.04)
+    sw_ = sorted(((X['b'], backr(X['b'], sb_(X))) for X in secs if south_wall.SPAN[0] - 1.0 <= X['b'] <= south_wall.SPAN[1] + 1.0), key=lambda x_: x_[0])
+    south_wall.trim(mb, sw_, north_wall.trim); south_wall.build(mb, sw_, pol(X1_['b'], X1_['rfp']))
+    north_wall.trim(mb, 'north wall', lambda b, z: north_wall.limit(b, z) if north_wall.covers(b) else None)
+    north_wall.behind_screen(mb, next(s for s in D['screens'] if not s.get('flagpoles')))
+    zu_ = np.array([s['h'] - s['ed'][1] for s in secs]); north_wall.build(mb, lambda b: facseg(b)[2], lambda b: float(np.interp(b, wb_, zu_, period=360)))
+    gate3_blocks.build(mb)
     n = len(F); P3 = lambda b, r, z: (*pol(b, r), z)
     for i in range(n):  # distance along the wall from each facade segment's start
         A = F[i]
@@ -11091,7 +10992,7 @@ def facade_all(mb, secs, fb, ri, ro, rh, tiers, matat):
             else: fu = lambda s_, sa=sa, sb=sb, cl=cl, cr=cr: face_u(m, s_, sa, sb, cl, cr, False)
             for k in range(fa, fz_):
                 A = F[k]; Bs = F[(k + 1) % n]; s0 = A['s']; s1 = sb if k + 1 == fz_ else Bs['s']
-                if A.get('c8w') == 1 and Bs.get('c8w') == 2: continue  # (C8W) the Ponsford end wall's face: the stand draws it
+                if own_(A) or A.get('c8w') == 1 and Bs.get('c8w') == 2: continue  # (C8W) the Ponsford end wall's face: the stand draws it
                 ua = fu(s0); ub = fu(s1)
                 a0 = P3(A['b'], A['rfp'], 0.0); b0 = P3(Bs['b'], Bs['rfp'], 0.0); a1 = P3(A['b'], A['rfp'], fz); b1 = P3(Bs['b'], Bs['rfp'], fz)
                 uc = next((u for u in D.get('undercroft', []) if u[0] <= A['b'] < u[1]), None)
@@ -11131,11 +11032,10 @@ def facade_all(mb, secs, fb, ri, ro, rh, tiers, matat):
     # wall each side of the edge, 3 cm proud of the facade, full face height (from the slab up over an open floor)
     for k in range(n):
         if round(F[k]['b'], 4) not in cs: continue
-        if 84.0 < F[k]['b'] < 131.0 and ({F[(k - 1) % n]['fm'], F[k]['fm']} & {'backglass', 'fac_eglass2'}): continue  # (18 Dec B2 B4 B7)
         Pc = F[k]; Pv = F[(k - 1) % n]; Pn = F[(k + 1) % n]; kc = pol(Pc['b'], Pc['rfp'])
         out = np.array(pol(Pc['b'], 1.0)) - np.array(pol(Pc['b'], 0.0)); out = out / np.linalg.norm(out) * 0.03
         for Q, Sd in ((Pv, Pv), (Pn, Pc)):  # Sd: the section whose face this half sits on
-            if {Q.get('c8w'), Pc.get('c8w')} == {1, 2}: continue  # (C8W) no strip on the end wall's face
+            if own_(Sd) or {Q.get('c8w'), Pc.get('c8w')} == {1, 2}: continue  # (C8W) no strip on the end wall's face
             kq = np.array(pol(Q['b'], Q['rfp'])) - np.array(kc); Lq = np.linalg.norm(kq)
             if Lq < 1e-3: continue
             e = np.array(kc) + kq / Lq * min(C / 2, Lq) + out; c0 = np.array(kc) + out
@@ -11154,7 +11054,7 @@ def facade_all(mb, secs, fb, ri, ro, rh, tiers, matat):
             mb.face(q, mm, uv=uv); mb.face(q[::-1], mm, uv=uv[::-1])
     for k in range(n):  # block roofs (decks) and the end walls where the next block is lower or higher
         A = F[k]; Bs = F[(k + 1) % n]; fz = A['zfac']; gz = Bs['zfac']
-        if A.get('c8w') == 1 and Bs.get('c8w') == 2: continue  # (C8W) one bearing: no deck between X1 and X2
+        if own_(A) or A.get('c8w') == 1 and Bs.get('c8w') == 2: continue  # (C8W) one bearing: no deck between X1 and X2
         a1 = P3(A['b'], A['rfp'], fz); b1 = P3(Bs['b'], Bs['rfp'], fz)
         c0 = P3(A['b'], A['rdk'], fz); c1 = P3(Bs['b'], Bs['rdk'], fz)
         if A['dk'] in ('solar', 'terrace'):  # panels / paving only on the front 9 m of the block roof, plain roof behind
@@ -11170,41 +11070,6 @@ def facade_all(mb, secs, fb, ri, ro, rh, tiers, matat):
             q = [P3(Bs['b'], Bs['rfp'], lo), P3(Bs['b'], Bs['rfp'], top), P3(Bs['b'], Bs['rdk'], top), P3(Bs['b'], Bs['rdk'], lo)]
             uv = [(u0, lo / tv), (u0, top / tv), (u1, top / tv), (u1, lo / tv)]
             mb.face(q, hm, uv=uv); mb.face(q[::-1], hm, uv=uv[::-1])
-    # (18 Dec B8, director "uneven randomly placed geometry", ORCH "one deck, real parapets") the east block's deck as the
-    # real one (Google Earth's plan): one level over the block between its two end walls, a 1.0 m parapet 0.25 m thick
-    # on its edge all round (end walls, front, and its two steps over the glass links' lower roofs), both ends in the
-    # stand's back wall; the recesses either side open to the sky (the 17 Dec covers came out)
-    kp_ = [k for k in range(n) if B18[58] - 1e-6 <= F[k]['b'] <= B18[63] + 1e-6]
-    fb_ = np.array([A['b'] for A in F]); fr_ = np.array([A['rfp'] for A in F])
-    po_ = [np.array(pol(F[kp_[0]]['b'], F[kp_[0]]['rdk']))] + [np.array(pol(F[k]['b'], F[k]['rfp'])) for k in kp_] + [np.array(pol(F[kp_[-1]]['b'], F[kp_[-1]]['rdk']))]
-    PZ_ = max(F[k]['zfac'] for k in kp_); sg_ = []
-    for p_, q_ in zip(po_, po_[1:]):
-        e_ = q_ - p_; L_ = np.linalg.norm(e_)
-        if L_ < 0.01: sg_.append(None); continue
-        e_ = e_ / L_; nv_ = np.array([-e_[1], e_[0]]); m_ = (p_ + q_) / 2 + nv_ * 0.5
-        bt_ = math.degrees(math.atan2(*m_)) % 360
-        if np.hypot(*m_) > float(np.interp(bt_, fb_, fr_)) - 1e-3 or facseg(bt_)[2] < PZ_ - 0.01: nv_ = -nv_  # the deck's side
-        sg_.append(nv_)
-    PT_, PH_ = 0.25, 1.0; npf_ = 0
-    for i_ in range(len(po_) - 1):
-        nv_ = sg_[i_]
-        if nv_ is None: continue
-        zt_ = PZ_; o0_, o1_ = po_[i_], po_[i_ + 1]
-        def inner_(j_, nv_=nv_):  # the inner line's corner: where this face's and its neighbour's offset lines meet
-            nb_ = sg_[j_ - 1] if 0 < j_ <= len(sg_) and j_ - 1 != i_ else (sg_[j_] if j_ < len(sg_) and j_ != i_ else None)
-            p_ = po_[j_] + nv_ * PT_
-            if nb_ is None or abs(nv_[0] * nb_[1] - nv_[1] * nb_[0]) < 1e-3: return p_
-            d1_ = np.array([-nv_[1], nv_[0]]); d2_ = np.array([-nb_[1], nb_[0]]); q_ = po_[j_] + nb_ * PT_
-            s_ = np.linalg.solve(np.array([d1_, -d2_]).T, q_ - p_); return p_ + d1_ * s_[0]
-        i0_, i1_ = inner_(i_), inner_(i_ + 1)
-        for q_, mm_ in (([(*o0_, zt_), (*o1_, zt_), (*o1_, zt_ + PH_), (*o0_, zt_ + PH_)], 'cs_fac_east'),
-                        ([(*i0_, zt_), (*i1_, zt_), (*i1_, zt_ + PH_), (*i0_, zt_ + PH_)], 'conc_light'),
-                        ([(*o0_, zt_ + PH_), (*o1_, zt_ + PH_), (*i1_, zt_ + PH_), (*i0_, zt_ + PH_)], 'conc_light')):
-            L_ = math.dist(q_[0][:2], q_[1][:2]); tq_ = TILE.get(mm_, (6.0, 6.0))
-            uv_ = [(0, q_[0][2] / tq_[1]), (L_ / tq_[0], q_[1][2] / tq_[1]), (L_ / tq_[0], q_[2][2] / tq_[1]), (0, q_[3][2] / tq_[1])]
-            mb.face(q_, mm_, uv=uv_); mb.face(q_[::-1], mm_, uv=uv_[::-1])
-        npf_ += 1
-    print('B18 east deck parapet: %d faces, b %.2f-%.2f, z %.1f, ends r %.2f %.2f' % (npf_, F[kp_[0]]['b'], F[kp_[-1]]['b'], PZ_ + PH_, F[kp_[0]]['rdk'], F[kp_[-1]]['rdk']))
     # (17 Dec B9, director's camera over the NE screen) the deck carried in to the NE screen housing's sloping back: between
     # the housing's foot (r 131.6-132.1, z 24) and the deck's front edge (r 132.1-133.5, z 27) a 0.5-1.5 m slot ran down into
     # the building's empty inside (b 56.8-67.2; from above the void, sky colour, showed through it)
@@ -11229,7 +11094,6 @@ def facade_all(mb, secs, fb, ri, ro, rh, tiers, matat):
             mb.face([(*i0_, fz), (*o0_, fz), (*o1_, fz), (*i1_, fz)][::-1], A['dk'] if A['dk'] not in ('solar', 'terrace') else 'roof_grey')
             nf_ += 1; bf_ += [b0_, b1_]
         if nf_: print('B9 deck carried in to the NE screen housing: %d pieces, b %.2f-%.2f' % (nf_, min(bf_), max(bf_)))
-    # (18 Dec B2 B7) the 110-114 recess open to the sky as the real one: its 17 Dec cover is out
     # (F08) the Ponsford L3 corner block's stair against the NE glass (b 55.77-56.90, r 110.8-122.3): a handrail down its
     # middle, 1.0 m over its nosing line, black posts each two rows, so the stair reads as the block's way in
     bh_, zr_ = 56.33, (lambda r: 14.33 + (min(r, 121.27) - 110.80) * 0.6205 + 1.0)
@@ -11267,25 +11131,6 @@ def ray_line(b, p, q):
     """distance along bearing b's ray from the centre to the infinite line through p and q"""
     d = np.array(pol(b, 1.0)); p = np.array(p, float); e = np.array(q, float) - p
     return float(np.linalg.solve(np.array([[d[0], -e[0]], [d[1], -e[1]]]), p)[0])
-
-
-def b18_box():
-    """(18 Dec B8, ORCH "plant boxes square to it") the 91-109 plant box's front parallel to the east block's front
-    (footprint 59-60-61-62), 2.0 m in from it all along; the front's two turns are its exact vertices"""
-    P = [np.array(D['osm']['shane_warne'][i], float) for i in (59, 60, 61, 62)]; L = []
-    for p, q in zip(P, P[1:]):
-        e = (q - p) / np.linalg.norm(q - p); nv = np.array([-e[1], e[0]])
-        if nv @ ((p + q) / 2) > 0: nv = -nv
-        L.append((p + 2.0 * nv, q + 2.0 * nv))
-    V = []
-    for (p1, q1), (p2, q2) in zip(L, L[1:]):
-        s = np.linalg.solve(np.array([q1 - p1, -(q2 - p2)]).T, p2 - p1); V.append(p1 + s[0] * (q1 - p1))
-    vb = [round(math.degrees(math.atan2(*v)) % 360, 4) for v in V]; B18_FOLD.extend(vb)
-    BLOCK_FRONT[(91.0, 109.0)] = lambda b, L=L, vb=vb: ray_line(b, *(L[0] if b < vb[0] else L[1] if b < vb[1] else L[2]))
-    print('B18 plant box front square to the block: turns at %s, r %.2f %.2f %.2f' % (vb, ray_line(91.0, *L[0]), ray_line(vb[1], *L[1]), ray_line(109.0, *L[2])))
-
-
-b18_box()
 
 
 def gss_fold():
@@ -11340,7 +11185,10 @@ def back_under(b):
     test, x 160-400), at y 836 at x 300, where the old 4.9 m drop put the sheet's back edge at 957 (121 px low, below
     R2's top seat backs). With the wall at r 124.2 (the stands builder's 28 rows of 0.795 m), the edge sits at z ~35.1;
     the old drop would have forced the wall to r ~117 and 0.52 m rows. Returns (w, z in model metres) or None; w ramps
-    0 -> 1 -> 0 over the run's in and out bearings. No table ships: the R2 fit at b 223-238.6 was reverted (Ground
+    0 -> 1 -> 0 over the run's in and out bearings.
+    (22 Dec) The table now lifts the whole south roof's back edge to 28.9 m in the model: photos 06 and 07 (both cameras
+    solved) show 2.7 m of wall over the top row, with the round windows in it (portholes.py); ours showed half of it.
+    Before that no table shipped: the R2 fit at b 223-238.6 was reverted (Ground
     Orchestrator, 13 Dec 23:49): R2's camera reads ~1.2 m high in that corner and no other photo sees the underside."""
     for b0, b1, b2, b3, z in D.get('roof_back_under', []):
         bb = b % 360
@@ -11384,21 +11232,24 @@ def edge0(b, mcc_old=False):
             e = (2.0 + L, 4.5 + L)
         if MCC_ROOF_NORTH and not mcc_old:  # one roof: from the north's drops at each end of the MCC to its own
             rel = mcc_rel(b); t = min(1.0, min(rel, (MCC['b1'] - MCC['b0']) % 360 - rel) / MCC_JOIN)
-            nt, nb_ = 0.8 + L, D.get('roof_under_drop_north', 4.5) + L
+            nt, nb_ = D.get('roof_drop_north', 0.8) + L, D.get('roof_under_drop_north', 4.5) + L
             e = (nt + t * (e[0] - nt), nb_ + t * (e[1] - nb_))
         return e
     # (12 Dec) the north's underside is nearly flat: photo R2 (2022) puts the sheet's back edge right of the west screen
     # at z 37.0 on the R2 camera's rays (x 1100-1300 of 1368, y 360-365), where a 4.5 m drop drew it 67 px low and
     # the clear band 55 px too tall (roof_under_drop_north)
-    if north_roof(b): return 0.8 + L, D.get('roof_under_drop_north', 4.5) + L
+    # (22 Dec) that sheet's back edge at 37.0 was lost when roof_h went up to 40: Google Earth (January 2026, four captures)
+    # shows the wings' back edge level with the Members', ours 2-3 m over it, so both drops now land there (roof_drop_north)
+    if north_roof(b): return D.get('roof_drop_north', 0.8) + L, D.get('roof_under_drop_north', 4.5) + L
     return 0.8 + L, 4.5 + L
 
 
 def stand_top(b, h):
     """The stand's top (its back wall and top tier's back) under the roof at bearing b, roof height h: the roof's back
-    underside, except on the north, where photo R2 shows an open strip of sky between the wall's top (z ~35.2) and the
-    now nearly flat roof (z ~37.0) (stand_top_drop_north; roof_under posts it)."""
-    if north_roof(b) and not in_mcc(b) and 'stand_top_drop_north' in D: return h - lip(b) - D['stand_top_drop_north']  # h has the lip in it
+    underside, except on the north, where a strip of sky shows between the last row's seats and the roof (photos 02, 10
+    and the members' one of 2022; roof_under posts it): there the wall stops just under the tops of those seats
+    (stand_top_north)."""
+    if north_roof(b) and not in_mcc(b): return periodic(D['stand_top_north'])(b)[0]
     if in_mcc(b) and 'roof_h_mcc_stand' in D and D['roof_h'] is not D['roof_h_mcc_stand']:
         # (17 Dec, R1) the MCC's roof front was raised 1.2 m level with the north's; its stand is worked out on the
         # heights it was approved on (t66d), so only the roof moves
@@ -11868,15 +11719,15 @@ def north_under(mr, at, P3, keep, deep):
                 if not ok(bl % 360) or raf_gap(bl, rg) < 1.2: continue
                 nheads.append((bl, rg - 0.71, zg - 0.6, bl))  # hung under the gantry, its face where v1's was
             ng = 3.2
-        if SF and 'stand_top_drop_north' in D and b >= sf_next:
+        if SF and b >= sf_next:
             # the open strip's glazed frame (13 Dec, round 8, 43fdc94f 19:46; R2 x 2195-2655: six mullions 92 px apart =
-            # 2.472 m at r 137.7-138.3 through R2's camera onto the posts' plane, the first at bearing 250.4975; a transom
-            # 2.32 m above the stand top, R2's line fitted at rms 0.31 px over 467 columns, z 35.92 +- 0.04 at all six)
+            # 2.472 m at r 137.7-138.3 through R2's camera onto the posts' plane, the first at bearing 250.4975; a transom,
+            # R2's line fitted at rms 0.31 px over 467 columns, z 35.92 +- 0.04 at all six)
             wa = backr(bb, max(min(A['rfp'], A['rout']) - 1.5, A['S'][12][0])); zt = stand_top(bb, A['h'])
             bm = sf_next % 360
             if good and not in_mcc(bm) and zs(wa) > zt + 0.2:  # (the MCC's strip is its own glass, mcc_strip_glass)
                 mr.beam(P3(bm, wa, zt), P3(bm, wa, zs(wa)), SF['w'], SF['w'], M)
-                zr = zt + SF['transom']; cur = P3(bm, wa, zr) if zr < zs(wa) - SF['w'] else None
+                zr = SF['transom_z']; cur = P3(bm, wa, zr) if zr < zs(wa) - SF['w'] else None
                 if cur is not None and sf_prev is not None:
                     mr.beam(sf_prev, cur, SF['w'], SF['w'], M)
                 sf_prev = cur
@@ -12479,6 +12330,7 @@ TWR_TOP = 41.42  # (b2) paint5 twr_front's top (z 6.3 at its foot): R2's glass t
 # (display 364 -> 346, y 76-220), the game's stood upright at 677. Cast on the tower's front (r 120.89, b3/tower_fit.py):
 # b 233.920 at z 40.41 rising 0.0696 deg/m to 234.32 at z 46.29, level above (49 rows, worst 0.05 deg). Its left side
 # (front, side, back, top, corner column) is cut on that line from z 40.41 up; under it the tower as it was
+SW_LOW = (123.6, 23.3)  # (22 Dec) the SW tower's back under z 23.3: within the stand's back wall (south_wall.py stands outside it)
 SW_TWR_LEAN = (40.41, 233.920, 0.0696, 46.29)
 
 
@@ -12568,7 +12420,7 @@ def screen_setback(mb, F, front, S, ea, eb, rf, zr):
     # (sb r3b, 43fdc94f 07:35 #1) a wall's front post may stand further back on the same plan line (R2's sight line, so
     # R2 is unchanged): glass_front_d per side, else the round-3 line dG (photo 1 sets the city end right wall's)
     fd = SB_.get('glass_front_d') or [dG, dG]
-    for side_, E in enumerate(edges):
+    for side_, E in () if SB_.get('panes') else enumerate(edges):  # (24 Dec) Punt Road's glass: punt_end.py, photo 03
         eF, eB = SB_['glass_front_e'][side_], E(rf); cz0 = cz[side_]; d0 = max(dG, fd[side_])
         W_ = lambda d: eF + (eB - eF) * (d - dG) / (rf - dG)
         nr = max(1, round((zU - cz0) / SB_['rail_pitch'])); nc = max(1, round((rf - d0) / SB_['bay']))
@@ -12681,10 +12533,14 @@ def screens_all(col):
             b1f, b1r = (sw_end_b(r0), sw_end_b(r1)) if skew else (b1, b1)
             Q4 = ([(b0, r0), (b1, r0)], [(b1r, r1), (b0, r1)], [(b0, r1), (b0, r0)], [(b1f, r0), (b1r, r1)])
             if slot:  # (i13) the bands cut at SW_TWR_LEAN's foot and knee: over the foot the left side leans
-                cuts = (SW_TWR_LEAN[0], SW_TWR_LEAN[3])
+                cuts = (SW_LOW[1], SW_TWR_LEAN[0], SW_TWR_LEAN[3])
                 bands = [(max(za, lo), min(zb_, hi), m) for za, zb_, m in bands for lo, hi in zip((-99,) + cuts, cuts + (99,))]
+                mb.face([(*pol(b0, SW_LOW[0]), SW_LOW[1]), (*pol(b1, SW_LOW[0]), SW_LOW[1]), (*pol(b1, r1), SW_LOW[1]), (*pol(b0, r1), SW_LOW[1])], 'scr_dark')
             for za, zb_, m in bands:
                 if zb_ <= za: continue
+                if slot:  # (22 Dec) outside it stands on the wall under it, no glass shaft down to the ground there (Google Earth)
+                    r1_ = SW_LOW[0] if zb_ <= SW_LOW[1] + 1e-6 else r1
+                    Q4 = ([(b0, r0), (b1, r0)], [(b1, r1_), (b0, r1_)], [(b0, r1_), (b0, r0)], [(b1, r0), (b1, r1_)])
                 lean_ = slot and za >= SW_TWR_LEAN[0] - 1e-6
                 Lb = lambda p, z: sw_twr_bl(z) if lean_ and abs(p - b0) < 1e-9 else p
                 if skew and b1f > b1:  # the front's strip past the atlas (its glass keeps R2's edge, x 2037): frame
@@ -12779,6 +12635,12 @@ def screens_all(col):
         for x, y in pts:
             d = x * u[0] + y * u[1]; z0 = zt - max(0.0, d - rtb) / max(rb - rtb, 1e-6) * (zt - zbk)
             mb.beam((x, y, z0), (x, y, S['post_top']), 0.25, 0.25, 'steel_galv')  # from the top, or the sloped back behind it  # poles: GE f045 (NE), f225 (SW)
+    # (22 Dec) from outside the housings and their towers are one dark cladding (Google Earth, both corners; Gate 7's
+    # photos): the light glass stays only on the faces that look at the field
+    for i, (f, m) in enumerate(zip(mb.F, mb.M)):
+        if m not in ('scr_glass', 'scr_frame', 'scr_dark'): continue
+        V = np.array([mb.V[k] for k in f]); c = V.mean(0); nn = np.cross(V[1] - V[0], V[2] - V[0]); r = math.hypot(c[0], c[1])
+        if np.linalg.norm(nn) > 1e-9 and r > 122.5 and (nn[:2] @ c[:2]) / (np.linalg.norm(nn) * r) > (0.2 if m == 'scr_dark' else -0.2): mb.M[i] = 'fac_blue'; mb.UV[i] = None
     mb.build(col)
 
 
@@ -12803,6 +12665,12 @@ def canopy_all(col, back=None):
         for a0, a1 in zip(np.linspace(b0, b1, 5), np.linspace(b0, b1, 5)[1:]):
             q = [P3(a0, r, z0), P3(a1, r, z0), P3(a1, r, z1), P3(a0, r, z1)]; mb.face(q, 'backglass'); mb.face(q[::-1], 'backglass')
             mb.face([P3(a0, r, z1), P3(a1, r, z1), P3(a1, r - 8, z1), P3(a0, r - 8, z1)], 'roof_grey')
+    for b0, b1, rt, zt, rb_, zb, m in D.get('lean_covers', []):  # (22 Dec) louvred covers leaning on the wall behind Gate 1 (photo 25)
+        bb = np.linspace(b0, b1, 6); tw_, th_ = TILE.get(m, (1, 1)); lv = math.hypot(rb_ - rt, zt - zb) / th_; pan = (b1 - b0) / 5 * math.pi / 180 * rb_ / tw_
+        for k, (a, c) in enumerate(zip(bb, bb[1:])):
+            mb.face([P3(a, rb_, zb), P3(a, rt, zt), P3(c, rt, zt), P3(c, rb_, zb)], m, uv=[(k * pan, 0), (k * pan, lv), ((k + 1) * pan, lv), ((k + 1) * pan, 0)])
+        for a, sg in ((b0, 1), (b1, -1)):
+            q = [P3(a, rb_, zb), P3(a, rt, zb), P3(a, rt, zt)]; mb.face(q[::sg], 'roof_grey'); mb.face(q[::-sg], 'roof_grey')
     for b0, b1, r0, r1, zt, fm, sm in D.get('blocks', []):  # stair towers and podiums standing out from the facade
         n = max(2, int(abs(b1 - b0) / 0.5) + 1); bb = np.linspace(b0, b1, n); kk = math.pi / 180
         rf = BLOCK_FRONT.get((b0, b1), lambda b, r1=r1: r1)  # front radius by bearing (an arc unless folded)
@@ -12822,7 +12690,7 @@ def canopy_all(col, back=None):
             print('C3 block buried, not drawn: %.1f-%.1f (front out of the facade at most %.2f m)' % (b0, b1, np.nanmax(out_)))
             continue
         if (b0, b1) in BLOCK_FRONT:  # folded front: its turn is an exact vertex, distances measured along the face
-            bb = np.array(sorted(set(bb) | {a for a in GSS_APEX + B18_FOLD if b0 < a < b1}))
+            bb = np.array(sorted(set(bb) | {a for a in GSS_APEX if b0 < a < b1}))
             sd = np.concatenate([[0.0], np.cumsum([math.dist(pol(a, rf(a)), pol(c, rf(c))) for a, c in zip(bb, bb[1:])])])
         else:
             sd = (bb - b0) * kk * r1
@@ -12830,16 +12698,11 @@ def canopy_all(col, back=None):
         whole = TILE.get(fm, (1, 1))[0] >= 0.8 * Lf; Cc = CORNER_C
         for (a0, a1), s0, s1 in zip(zip(bb, bb[1:]), sd, sd[1:]):  # front: its own whole windows, plain strip at both corners
             u0 = face_u(fm, s0, 0.0, Lf, Cc, Cc, whole); u1 = face_u(fm, s1, 0.0, Lf, Cc, Cc, whole)
-            if (b0, b1) in B18_BLOCKS and fm == 'fac_stair': u0, u1 = (B18_U[0] + (B18_U[1] - B18_U[0]) * s_ / Lf for s_ in (s0, s1))  # (18 Dec B5)
             mb.face([P3(a0, rf(a0), 0), P3(a1, rf(a1), 0), P3(a1, rf(a1), zt), P3(a0, rf(a0), zt)][::-1], fm,
                     uv=[(u0, 0), (u1, 0), (u1, zt / tv), (u0, zt / tv)][::-1])
             if rf(a0) - rb(a0) > 0.01 or rf(a1) - rb(a1) > 0.01:  # (16 Dec, f31) its roof BLOCK_ROOF_DROP under the deck
                 zq = zt - BLOCK_ROOF_DROP                                # it meets: the two in one plane strobed
-                if (b0, b1) in B18_BLOCKS:  # (18 Dec B5) the canopy's ribs run front to back, square to its front
-                    mb.face([P3(a0, rb(a0), zq), P3(a1, rb(a1), zq), P3(a1, rf(a1), zq), P3(a0, rf(a0), zq)], 'roof_grey',
-                            uv=[(s0 / 3.0, 0), (s1 / 3.0, 0), (s1 / 3.0, (rf(a1) - rb(a1)) / 3.0), (s0 / 3.0, (rf(a0) - rb(a0)) / 3.0)])
-                else:
-                    mb.face([P3(a0, rb(a0), zq), P3(a1, rb(a1), zq), P3(a1, rf(a1), zq), P3(a0, rf(a0), zq)], 'roof_grey')
+                mb.face([P3(a0, rb(a0), zq), P3(a1, rb(a1), zq), P3(a1, rf(a1), zq), P3(a0, rf(a0), zq)], 'roof_grey')
         # (j39 F31) its back from the deck it stands on up to its top, where it stands clear of the stand's back wall
         # (a tower over its deck stood open at the back: the 114.3 and 122.6 towers at 25.0 on the 22.0 deck)
         nb_ = 0; Lb_ = (b1 - b0) * kk * min(rb(b0), rb(b1))  # its windows whole, a plain strip at both corners
@@ -12852,40 +12715,9 @@ def canopy_all(col, back=None):
                     uv=[(u0, z0_ / sv), (u1, z1_ / sv), (u1, zt / sv), (u0, zt / sv)]); nb_ += 1
         if nb_: print('W4 j39 block %.1f-%.1f back closed over its deck (%d faces)' % (b0, b1, nb_))
         for b, sg in ((b0, -1), (b1, 1)):  # sides: the same, so no window sits on either vertical edge
-            sm_k = sm  # (j40 F31) the plant block's side facing the 110-114 notch: glass, as photo e06's dark blue side
-            sm = 'backglass' if (b0, b1, sg) == (91.0, 109.0, 1) else sm_k; sv = TILE.get(sm, (1, 1))[1]
             r1 = rf(b); r0_ = rb(b); q = [P3(b, r0_, 0), P3(b, r1, 0), P3(b, r1, zt), P3(b, r0_, zt)]; L = r1 - r0_
             v0, v1 = face_u(sm, 0.0, 0.0, L, Cc, Cc, False), face_u(sm, L, 0.0, L, Cc, Cc, False)
-            if (b0, b1) in B18_BLOCKS and sm == 'fac_stair': v0, v1 = B18_U  # (18 Dec B5) bands edge to edge
-            if (round(b, 4), sg) in B18_REC and sm == 'fac_stair':  # (18 Dec B2 B4 B6 B7) the flank to the recess's back glass
-                rk_ = float(polar_of_poly(D['osm']['shane_warne'], [b])[0]); zx_ = facseg(b)[2]
-                assert rk_ < r0_ - 0.05 and zx_ < zt, (b, rk_, r0_, zx_)
-                uk_ = lambda r_, rk_=rk_, r1=r1: B18_U[0] + (B18_U[1] - B18_U[0]) * (r_ - rk_) / (r1 - rk_)
-                for (ra_, rb_), (za_, zb_) in (((rk_, r1), (0.0, zx_)), ((r0_, r1), (zx_, zt))):
-                    q_ = [P3(b, ra_, za_), P3(b, rb_, za_), P3(b, rb_, zb_), P3(b, ra_, zb_)]
-                    uv_ = [(uk_(ra_), za_ / sv), (uk_(rb_), za_ / sv), (uk_(rb_), zb_ / sv), (uk_(ra_), zb_ / sv)]
-                    mb.face(q_ if sg > 0 else q_[::-1], sm, uv=uv_ if sg > 0 else uv_[::-1])
-                print('B18b tower %.2f-%.2f flank at b %.4f: r %.2f-%.2f to z %.1f (the recess back glass), %.2f-%.2f to z %.1f' % (
-                    b0, b1, b, rk_, r1, zx_, r0_, r1, zt))
-                sm = sm_k; sv = TILE.get(sm, (1, 1))[1]; continue
-            gz_ = (b0, b1) == (197.0, 200.0) and sm == 'fac_eglass2'  # (17 Dec C2, builder 2) by the metre: under a whole
-            if gz_: v0, v1 = 0.0, L / TILE.get(sm, (1, 1))[0]  # bay its u was one column, a flat face
             mb.face(q if sg > 0 else q[::-1], sm, uv=[(v0, 0), (v1, 0), (v1, zt / sv), (v0, zt / sv)] if sg > 0 else [(v0, zt / sv), (v1, zt / sv), (v1, 0), (v0, 0)])
-            if gz_:  # (17 Dec C2, builder 2) its glazing built on the paint's lines (u by the metre: a mullion each 1.5 m)
-                bo_ = b + sg * 0.04 / (r1 * kk); r1g_ = r1 - CORNER_C / 2; nm_ = 0  # 4 cm off the glass
-                for sm_ in np.arange(1.5, L, 1.5):
-                    rm_ = r0_ + sm_
-                    if rm_ > r1g_ - 0.2: continue
-                    mb.beam(P3(bo_, rm_, 0.0), P3(bo_, rm_, zt), 0.07, 0.07, 'steel_galv'); nm_ += 1
-                for zz_ in np.arange(2.5, zt - 0.3, 2.5):
-                    if abs(zz_ / 5.0 - round(zz_ / 5.0)) < 1e-6: continue  # a floor band there
-                    mb.beam(P3(bo_, r0_, zz_), P3(bo_, r1g_, zz_), 0.07, 0.07, 'steel_galv')
-                for zz_ in np.arange(5.0, zt - 0.5, 5.0):
-                    Q_ = [P3(bo_, r0_, zz_), P3(bo_, r1g_, zz_), P3(bo_, r1g_, zz_ + 0.5), P3(bo_, r0_, zz_ + 0.5)]
-                    mb.face(Q_ if sg > 0 else Q_[::-1], 'conc_light')
-                print('C2b glazing on block 197.0-200.0 side %.1f: %d mullions, r %.2f-%.2f' % (b, nm_, r0_, r1))
-            if (b0, b1) in B18_BLOCKS:  # (18 Dec B4 B5) the real gate towers have no proud corner strip
-                sm = sm_k; sv = TILE.get(sm, (1, 1))[1]; continue
             # solid strip on both faces at this front corner (director: "a solid strip at every corner")
             cp = np.array(pol(b, r1)); tg = np.array(pol(b + sg * 0.01, rf(b + sg * 0.01))) - cp; tg /= np.linalg.norm(tg)
             ro = np.array(pol(b, 1.0)) - np.array(pol(b, 0.0)); ro /= np.linalg.norm(ro); h = CORNER_C / 2
@@ -12893,7 +12725,6 @@ def canopy_all(col, back=None):
                 mm = 'cs_' + m_; tq = TILE.get(mm, (0.6, 1))[1]; o = nv * CORNER_OUT
                 q = [(*(cp + o), 0), (*(cp + o), zt), (*(cp + dirv * h + o), zt), (*(cp + dirv * h + o), 0)]
                 uv = [(0, 0), (0, zt / tq), (0.5, zt / tq), (0.5, 0)]; mb.face(q, mm, uv=uv); mb.face(q[::-1], mm, uv=uv[::-1])
-            sm = sm_k; sv = TILE.get(sm, (1, 1))[1]  # (j40 F31) the block's own side material back
     for b0, b1, rf, rb, zf, zb in D.get('lanterns', []):  # sloped glazed skylight on a block roof (NW glass block, f315)
         bb = np.linspace(b0, b1, max(2, int(abs(b1 - b0) / 0.5) + 1)); kk = math.pi / 180; L = math.hypot(rf - rb, zb - zf)
         for a0, a1 in zip(bb, bb[1:]):
@@ -12920,7 +12751,8 @@ def struct_all(col):
     # bearings 161-192), one value for all 28 (was 7.0, which stood the lattice 8-12 px above photo 07's brackets).
     feet = []
     for b in T['b']:
-        if any(S['b0'] <= b <= S['b1'] for S in D.get('screens', [])): continue  # (j1) inside a screen's housing or tower
+        if any(S['b0'] <= b <= S['b1'] for S in D.get('screens', [])) and b != T['b'][-1]: continue  # (j1) inside a screen's housing or tower; the last
+        # (22 Dec) frame stands at the Warne roof's city end, against the screen's (Google Earth: its head at b 233.96)
         o = ro(b)[0]; h = rh(b)[0]; r0 = rs(b)[0]; top = P3(b, o - 1.0, h + T['top'])
         mb.beam(P3(b, r0, zroof(b, r0) + 0.3), top, 0.9, 0.9, 'steel_blue')
         # the A-frame's feet stand on the roof: kept 0.45 m over its underside at the foot (photo R2, 2022: no blue steel
@@ -12934,6 +12766,7 @@ def struct_all(col):
         feet.append((b, o, zf, h))
     for (b1, o1, z1, h1), (b2, o2, z2, h2) in zip(feet, feet[1:]):  # V ties between neighbouring feet
         bm = 0.5 * (b1 + b2); om = 0.5 * (o1 + o2); zm = 0.5 * (h1 + h2) - T['tie']
+        zm = max(zm, min(z1, z2))  # (22 Dec) no lower than the feet, which stay over the roof's underside
         mb.beam(P3(b1 + math.degrees(T['splay'] / o1), o1 - 1.0, z1), P3(bm, om - 1.0, zm), 0.35, 0.35, 'steel_blue')
         mb.beam(P3(b2 - math.degrees(T['splay'] / o2), o2 - 1.0, z2), P3(bm, om - 1.0, zm), 0.35, 0.35, 'steel_blue')
     mb.build(col)
