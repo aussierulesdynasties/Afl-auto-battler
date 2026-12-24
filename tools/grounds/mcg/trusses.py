@@ -1,347 +1,256 @@
-"""The MCG's roof trusses as real lattice frames (MCG flagship, model rebuild).
+"""The MCG's blue roof frames (the south and east stands): twin tubes, built to the photos.
 
-The model (build.py, on the director's PC) draws each truss on the east and south roofs as three
-single beams: a mast at the roof's back edge, a boom down to the roof, a tie. From Google Earth
-they are deep steel lattices, pale grey with a blue light box on each mast. This reads each frame's
-mast and boom from the model and builds them again as square lattices, with the back stay
-Google Earth shows from each mast's head down to the stand's back wall (four chords, a zigzag brace
-on every face), writing assets/grounds/mcg/trusses.bin: per vertex x, y, z, normal, colour (float32,
-glTF metres). GroundModels.PARTS hides the model's own beams and draws these instead. The Northern Stand's white
-frame is built in the model itself (model/roof_truss.py).
+Shape measured on three photos whose cameras were solved from the light towers, the centre square and the frames
+themselves: 06 (2022, from the City End's seats: 15 frames' heads, fit within 3 px of 2016), 07 (2013, from the city
+end) and 22 (2023, from the ground outside the Shane Warne Stand: every joint of the nearest frame). Each frame is a
+pair of round tubes 1.45 m apart along the roof edge:
+
+  head   two round plates 0.56 m in from the roof's back edge, 37.0 m up, joined by a bar
+  boom   from each head in and down (0.48 m a metre) to the roof
+  post   from each head straight down to the roof's back edge, laced between the pair
+  strut  from each head out and down to a node 5.8 m past the roof's edge at 29.1 m, the two nodes joined by a bar
+  chords from each node level to the frame's plate at the roof's edge (laced), and down to the plate's foot on the wall
+  ring   a tube along the wall from plate to plate, a hub at each bay's middle, and a tube from each node to the hubs
+  cable  a thin cable from node to node
+  raker  (22 Dec, Gate 7's photo of May 2025) under the ring the frame's two plates close into one steel box that runs
+         down and in under the stand's ribs to their foot; a round post carries on down the louvres from there, and a
+         tube follows the ribs' foot from raker to raker
+
+The rakers lie on the ribs of the model's own wall, so this reads the installed mcg.glb: run it again after a new one.
+
+The model (model/build.py struct_all) still builds its older single-beam frames as the mesh `trusses`; GroundModels.PARTS
+hides that and draws assets/grounds/mcg/trusses.bin instead: per vertex x, y, z, normal, colour (float32, glTF metres).
+The Northern Stand's grey masts are in the model itself (model/roof_truss.py).
 
     python3 tools/grounds/mcg/trusses.py
 """
+import json
 import math
 import os
-import sys
 
 import numpy as np
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from glb_tris import load  # noqa: E402
+HERE = os.path.dirname(os.path.abspath(__file__))
+SPEC = os.path.join(HERE, "model", "mcg.json")
+OUT = os.path.join(HERE, "..", "..", "..", "assets", "grounds", "mcg", "trusses.bin")
+GLB = os.path.join(HERE, "..", "..", "..", "assets", "grounds", "mcg", "mcg.glb")
 
-ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..")
-GLB = os.path.join(ROOT, "assets", "grounds", "mcg", "mcg.glb")
-OUT = os.path.join(ROOT, "assets", "grounds", "mcg", "trusses.bin")
-
-# The south and east roofs' frames (Great Southern / Shane Warne Stand) are painted teal-blue: every recent photo from
-# the ground shows it (Gate 7 and Gate 4 2025-26, the south plaza 2025-07-23; sampled lit 20,110,140, overcast 38,75,96).
-# Google Earth's mesh washes them out to pale grey, which is what these were first built to (fault list 2026-11-30).
-STEEL = (0.018, 0.09, 0.15)    # painted blue (photo 22; Google Earth hue 204): (0.026, 0.135, 0.17) rendered teal, hue 189 at
-                               # value 0.53 in the olympic view (morning, 2026-12-12) where Earth reads 204 / 0.39
-NODE = STEEL                   # the plate at each boom's tip: the frame's own paint, not a separate blue box
-MAST_W = 2.0                   # lattice section, m a side
-BOOM_W = 1.6
-CHORD = 0.22
-BRACE = 0.12
-# The bracket on each frame's head. FIT on 07 (no other view measures it): photo 07 (Shane Warne roof, 2013, from the
-# city end's seats) shows each frame above the roof's front edge only as two posts and a crossbar, no diagonals,
-# standing on the edge line. Measured on the full-size photo at the 6 middle frames (bearings 161-192) and projected
-# through its camera: post centres 1.41-1.43 m apart along the roof edge, tips 5.56-5.71 m over the roof (the head,
-# mcg.json trusses.top, sits 3.51 m over it), posts ~2 px wide (0.35 m), the crossbar 1-1.5 px deep and AT the posts'
-# tips: a Π with nothing above the bar (photo 07 zoomed 10x at the frames at x 523 and 657, orchestrator 13 Dec 22:26).
-PI_GAP = 1.42      # post centres, m along the roof edge
-PI_H = 2.17        # posts' height over the frame's head
-PI_POST = 0.35
-PI_BAR = 0.25
-PI_BAR_DOWN = 0.0  # crossbar's top under the posts' tips (none: the bar is the top)
+STEEL = (0.018, 0.045, 0.085)  # what faces the field: dark slate blue, photos 06, 10 and 22 against the sky
+TEAL = (0.014, 0.095, 0.165)    # what faces out or up: teal, Gate 7's photo from the walkway (May 2025) and Google Earth
+RAKER_W, POST_D, FOOT_D = 0.95, 0.65, 0.3   # the raker's width, the post's and the foot tube's diameters (Gate 7's photo)
+HALF = 0.725        # half the gap between a frame's two tubes, m along the roof edge (07: 1.41-1.43 m; 22: 1.45)
+HEAD = (-0.56, 37.04)   # (m past the roof's back edge, height) of the heads: 06 and 07 together
+NODE = (5.8, 29.1)      # 22 reads 5.5 and 29.0, 06's strut slope 5.9-6.6 out at that height
+FOOT = (-0.4, 29.7)     # the posts' feet (22)
+PLATE_TOP = (-0.2, 29.2)
+PLATE_LOW = (0.75, 25.75)
+RING = (0.95, 25.85)    # the ring tube and its hubs (22: 1.0 out, 25.8-25.9 high)
+BOOM_DROP = 0.48        # m down a metre in (06, three frames: 0.46-0.50)
+BOOM_CLEAR = 0.25       # the boom's end stands this far over the roof's top
+TUBE, LIGHT, CABLE = 0.34, 0.14, 0.05   # diameters, m (22: main tubes ~0.34, the lacing ~0.14)
+PLATE_R, PLATE_T = 0.5, 0.12           # the heads' round plates
+MAX_BAY = 7.6           # degrees: neighbours further apart than this have a screen between them
 
 verts = []
 
 
-def box(a, b, t, col):
-    """A square beam of side t from a to b (12 triangles, flat normals)."""
-    a = np.asarray(a, float)
-    b = np.asarray(b, float)
+def paint(p, n):
+    """The steel's colour at point p, facing n: the field side is always in the roof's shade, the outside in daylight."""
+    r = math.hypot(p[0], p[2])
+    return TEAL if (p[0] * n[0] + p[2] * n[2]) / r > -0.15 or n[1] > 0.6 else STEEL
+
+
+def periodic(table):
+    t = np.array(sorted(row[:2] for row in table), float)
+    b = np.concatenate([t[:, 0] - 360, t[:, 0], t[:, 0] + 360])
+    v = np.tile(t[:, 1], 3)
+    return lambda q: float(np.interp(q % 360, b, v))
+
+
+def tube(a, b, dia, sides=6):
+    """A round tube from a to b with smooth sides, open at its ends (they end inside a plate, a hub or another tube)."""
+    a, b = np.asarray(a, float), np.asarray(b, float)
     d = b - a
-    ln = np.linalg.norm(d)
-    if ln < 1e-4:
-        return
-    d /= ln
+    d /= np.linalg.norm(d)
     up = np.array([0.0, 1.0, 0.0]) if abs(d[1]) < 0.9 else np.array([1.0, 0.0, 0.0])
     u = np.cross(d, up)
     u /= np.linalg.norm(u)
     v = np.cross(d, u)
-    h = t / 2
-    c = [a + (su * u + sv * v) * h for su, sv in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
-    c += [p + d * ln for p in c]
-    faces = [(0, 1, 5, 4, -v), (1, 2, 6, 5, u), (2, 3, 7, 6, v), (3, 0, 4, 7, -u), (3, 2, 1, 0, -d), (4, 5, 6, 7, d)]
-    for i0, i1, i2, i3, n in faces:
-        for k in (i0, i1, i2, i0, i2, i3):
-            verts.append(list(c[k]) + list(n) + list(col))
+    n = [u * math.cos(2 * math.pi * k / sides) + v * math.sin(2 * math.pi * k / sides) for k in range(sides)]
+    r = dia / 2
+    for k in range(sides):
+        m, q = n[k], n[(k + 1) % sides]
+        for p, w in ((a + m * r, m), (a + q * r, q), (b + q * r, q), (a + m * r, m), (b + q * r, q), (b + m * r, m)):
+            verts.append([*p, *w, *paint(p, w)])
 
 
-def lattice(a, b, w, col=STEEL, legged=()):
-    """A square lattice from a to b, side w: four chords and a zigzag brace on each face. legged: the corners whose
-    chord runs on down to the building (legs()); a face's lowest brace that would start on a chord cut at the roof and
-    climb to a legged one is left out (from outside it ended in mid-air at the fascia: f28, 43fdc94f 02:03)."""
-    a = np.asarray(a, float)
-    b = np.asarray(b, float)
-    d = b - a
-    ln = np.linalg.norm(d)
-    d /= ln
-    up = np.array([0.0, 1.0, 0.0]) if abs(d[1]) < 0.9 else np.array([1.0, 0.0, 0.0])
-    u = np.cross(d, up)
+def tri(a, b, c, n):
+    """One flat triangle facing n, wound counter-clockwise seen from its front."""
+    if np.dot(np.cross(b - a, c - a), n) < 0:
+        b, c = c, b
+    for p in (a, b, c):
+        verts.append([*p, *n, *paint(p, n)])
+
+
+def disc(c, normal, r, thick, sides=14):
+    """A round plate."""
+    c, n = np.asarray(c, float), np.asarray(normal, float)
+    u = np.cross(n, [0.0, 1.0, 0.0])
     u /= np.linalg.norm(u)
-    v = np.cross(d, u)
-    h = w / 2
-    corners = [(su * u + sv * v) * h for su, sv in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
-    for c in corners:
-        box(a + c, b + c, CHORD, col)
-    n = max(2, int(round(ln / w)))
-    for f in range(4):
-        c0, c1 = corners[f], corners[(f + 1) % 4]
-        for i in range(n):
-            if i == 0 and (f + 1) % 4 in legged and f not in legged:
-                continue
-            p = a + d * (ln * i / n)
-            q = a + d * (ln * (i + 1) / n)
-            if i % 2 == 0:
-                box(p + c0, q + c1, BRACE, col)
-            else:
-                box(p + c1, q + c0, BRACE, col)
+    v = np.cross(n, u)
+    ring = [u * math.cos(2 * math.pi * k / sides) + v * math.sin(2 * math.pi * k / sides) for k in range(sides)]
+    for k in range(sides):
+        a, b = ring[k], ring[(k + 1) % sides]
+        for s in (1, -1):
+            tri(c + n * s * thick / 2, c + a * r + n * s * thick / 2, c + b * r + n * s * thick / 2, n * s)
+        m = (a + b) / np.linalg.norm(a + b)
+        p = [c + a * r - n * thick / 2, c + b * r - n * thick / 2, c + b * r + n * thick / 2, c + a * r + n * thick / 2]
+        tri(p[0], p[1], p[2], m)
+        tri(p[0], p[2], p[3], m)
 
 
-def bracket(top):
-    """The bracket on a frame's head (PI_*): a plate capping the mast's lattice, two posts on it 1.42 m apart along the
-    roof edge, a crossbar between them along their tips."""
-    bb = math.atan2(top[0], -top[2])
-    t = np.array([math.cos(bb), 0.0, math.sin(bb)])  # along the roof edge (the bearing's tangent)
-    up = np.array([0.0, 1.0, 0.0])
-    box(top - up * CHORD, top, MAST_W + CHORD, STEEL)
-    feet = [top + t * s * PI_GAP / 2 for s in (-1, 1)]
-    for f in feet:
-        box(f, f + up * PI_H, PI_POST, STEEL)
-    yb = PI_H - PI_BAR_DOWN - PI_BAR / 2
-    box(feet[0] + up * yb, feet[1] + up * yb, PI_BAR, STEEL)
+def quad_box(corners, normal, thick):
+    """A flat plate: four corners in order, thick across the normal."""
+    n = np.asarray(normal, float)
+    q = [np.asarray(p, float) for p in corners]
+    mid = sum(q) / 4
+    for s in (1, -1):
+        f = [p + n * s * thick / 2 for p in q]
+        tri(f[0], f[1], f[2], n * s)
+        tri(f[0], f[2], f[3], n * s)
+    for k in range(4):
+        a, b = q[k], q[(k + 1) % 4]
+        m = np.cross(b - a, n)
+        m /= np.linalg.norm(m)
+        if np.dot(m, (a + b) / 2 - mid) < 0:
+            m = -m
+        p = [a - n * thick / 2, b - n * thick / 2, b + n * thick / 2, a + n * thick / 2]
+        tri(p[0], p[1], p[2], m)
+        tri(p[0], p[2], p[3], m)
 
 
-def frames(tris):
-    """Each truss frame of the model: (mast foot, mast top, boom foot), glTF metres."""
-    P = tris.reshape(-1, 3)
-    bear = np.degrees(np.arctan2(P[:, 0], -P[:, 2])) % 360
-    order = np.argsort(bear)
-    groups, cur = [], [order[0]]
-    for i in range(1, len(order)):
-        if bear[order[i]] - bear[order[i - 1]] > 1.0:
-            groups.append(cur)
-            cur = []
-        cur.append(order[i])
-    groups.append(cur)
-    out = []
-    for g in groups:
-        Q = P[g]
-        if Q[:, 1].max() - Q[:, 1].min() < 2.0:
-            continue        # the short ties between frames (0.35 m tall; a frame 3.8-6.7 m): kept as built (see ties())
-        r = np.hypot(Q[:, 0], Q[:, 2])
-        top = Q[np.argmax(Q[:, 1])]
-        foot = np.array([top[0], Q[:, 1].min(), top[2]])
-        front = Q[np.argmin(r)]
-        out.append((foot, top, front))
-    return out
+def rib_foot():
+    """The ribs' foot on the installed model's south wall: radius by bearing, and its height."""
+    from glb_tris import load
+    v = np.concatenate([t.reshape(-1, 3) for _, m, t in load(GLB)[1] if m == "sth_rake"])
+    return foot_line(np.stack([v[:, 0], -v[:, 2], v[:, 1]], 1))
 
 
-def ties(tris):
-    """The model's own short ties between frames, kept as they are, in the lattice's grey."""
-    for t in tris:
-        n = np.cross(t[1] - t[0], t[2] - t[0])
-        ln = np.linalg.norm(n)
-        if ln < 1e-9:
-            continue
-        for p in t:
-            verts.append(list(p) + list(n / ln) + list(STEEL))
+def foot_line(v):
+    """From the ribs' corners (x east, y north, z up)."""
+    b = np.degrees(np.arctan2(v[:, 0], v[:, 1])) % 360
+    south = (b > 67) & (b < 235)
+    v, b = v[south], b[south]
+    z = float(v[:, 2].min())
+    low = np.abs(v[:, 2] - z) < 0.02
+    o = np.argsort(b[low])
+    return b[low][o], np.hypot(v[low, 0], v[low, 1])[o], z
 
 
-class Underside:
-    """The roof's underside (its soffit faces): the height of the lowest one over a point, or None off the roof."""
-
-    def __init__(self, meshes):
-        t = np.concatenate([t for name, mat, t in meshes if str(mat).startswith("roof_soffit")])
-        self.t = t
-        self.c = t[:, :, [0, 2]].mean(1)
-
-    def at(self, p):
-        near = np.nonzero(np.hypot(*(self.c - (p[0], p[2])).T) < 4.0)[0]
-        best = None
-        for k in near:
-            a, b, c = self.t[k]
-            d = (b[0] - a[0]) * (c[2] - a[2]) - (c[0] - a[0]) * (b[2] - a[2])
-            if abs(d) < 1e-9:
-                continue
-            u = ((b[0] - p[0]) * (c[2] - p[2]) - (c[0] - p[0]) * (b[2] - p[2])) / d
-            v = ((c[0] - p[0]) * (a[2] - p[2]) - (a[0] - p[0]) * (c[2] - p[2])) / d
-            if min(u, v, 1 - u - v) < -1e-6:
-                continue
-            y = u * a[1] + v * b[1] + (1 - u - v) * c[1]
-            best = y if best is None else min(best, y)
-        return best
+def box(front, back, e):
+    """A four-sided steel box: its front and back edges as lists of (point, half width), widths along e."""
+    for (p, w), (q, x), (a, _), (c, _) in zip(front, front[1:], back, back[1:]):
+        f = [p - e * w, p + e * w, q + e * x, q - e * x]
+        n = np.cross(f[1] - f[0], f[2] - f[0])
+        n /= np.linalg.norm(n)
+        n = n if np.dot(n, p - a) > 0 else -n
+        tri(f[0], f[1], f[2], n)
+        tri(f[0], f[2], f[3], n)
+        for s in (-1, 1):
+            g = [p + e * w * s, q + e * x * s, c + e * x * s, a + e * w * s]
+            m = np.cross(g[1] - g[0], g[2] - g[0])
+            m /= np.linalg.norm(m)
+            m = m if np.dot(m, e * s) > 0 else -m
+            tri(g[0], g[1], g[2], m)
+            tri(g[0], g[2], g[3], m)
 
 
-def clear_of(under, a, b, drop):
-    """Raise end b of a lattice a->b until no chord hangs below the roof's underside, its lowest chord being drop below
-    the line (the R2 view from the seats showed teal chords under the Warne roof: booms 0.2-0.3 m through it, mast feet
-    0.8 m below it)."""
-    b = np.asarray(b, float).copy()
-    for _ in range(40):
-        low = 0.0
-        for f in np.linspace(0.0, 1.0, 25):
-            p = a + (b - a) * f
-            z = under.at(p)
-            if z is not None:
-                low = max(low, z + 0.1 - (p[1] - drop))
-        if low <= 0.0:
-            break
-        b[1] += min(low, 0.25)
-    return b
+def main(foot=None):
+    fb, fr, fz = foot or rib_foot()
+    spec = json.load(open(SPEC))
+    ro, ri, rh = (periodic(spec[k]) for k in ("roof_outer", "roof_inner", "roof_h"))
+    screens = [(s["b0"], s["b1"]) for s in spec.get("screens", [])]
+    last = spec["trusses"]["b"][-1]   # the frame at the roof's city end stands against the screen's housing
+    bearings = [b for b in spec["trusses"]["b"] if b == last or not any(a <= b <= c for a, c in screens)]
 
+    def at(b, out, z, along=0.0):
+        """A point in glTF metres: out metres past the roof's back edge at bearing b, along metres round the edge."""
+        a = math.radians(b)
+        r = ro(b) + out
+        return np.array([r * math.sin(a) + along * math.cos(a), z, -r * math.cos(a) + along * math.sin(a)])
 
-class Structure:
-    """The model's own building (every mesh but the hidden frames and the masts): where a back stay lands."""
+    def level(b, p):
+        """This bay's heights follow its own roof (the measured ones are at bearings 102-186, where roof_h is 31.2)."""
+        return (p[0], p[1] + rh(b) - 31.22)
 
-    def __init__(self, meshes):
-        t = np.concatenate([t for name, mat, t in meshes if name not in ("trusses", "masts")])
-        self.v0 = t[:, 0]
-        self.e1 = t[:, 1] - self.v0
-        self.e2 = t[:, 2] - self.v0
-        self.c = t.mean(1)
+    def wall(b, d, z):
+        """A point d metres out from the ribs' foot at bearing b."""
+        a = math.radians(b)
+        r = float(np.interp(b, fb, fr)) + d
+        return np.array([r * math.sin(a), z, -r * math.cos(a)])
 
-    def hit(self, o, d, reach):
-        """Distance along unit d from o to the first face of the building within reach, or None."""
-        k = np.nonzero(np.linalg.norm(self.c - o, axis=1) < reach + 30.0)[0]
-        v0, e1, e2 = self.v0[k], self.e1[k], self.e2[k]
-        h = np.cross(d, e2)
-        a = (e1 * h).sum(1)
-        ok = np.abs(a) > 1e-9
-        f = np.zeros_like(a)
-        f[ok] = 1.0 / a[ok]
-        s = o - v0
-        u = f * (s * h).sum(1)
-        q = np.cross(s, e1)
-        v = f * (q @ d)
-        t = f * (e2 * q).sum(1)
-        t = t[ok & (u >= 0) & (v >= 0) & (u + v <= 1) & (t > 1.0) & (t < reach)]
-        return float(t.min()) if len(t) else None
-
-
-# The back stay (photo 22, 2023, the Warne's frames from Brunton Avenue): one blue tube from each frame down and out
-# onto the stand's outside wall where it steps out below the roof (the bays), pinned there by a plate; no lattice. The
-# model's wall stands right under each frame's head and steps out 4-25 m further down: the stay aims at the first
-# step at least STAY_MIN_DEG off vertical and lands on whatever of the building its line meets first (the step's wall,
-# or a deck or plant room on the way). Where the wall never steps out under a frame there is nothing to tie to: no stay.
-STAY_W = 0.45      # the tube (photo 22: about a quarter of the frame's 2 m lattice)
-STAY_DY = (10, 30)  # m under the head searched for the wall's step
-STAY_MIN_OUT = 4.0  # m the step stands out past the head
-STAY_MIN_DEG = 18.0
-STAY_SHORT = 5.0   # m: a stay shorter than this is dropped (its line meets the wall's top under the head)
-STAY_PLATE = 1.1   # the plate it lands on, m a side
-
-
-def stay(struct, head):
-    """Where the back stay from head lands on the building: (landing point, its direction), or (None, None)."""
-    out = np.array([head[0], 0.0, head[2]])
-    out /= np.linalg.norm(out)
-    rh = math.hypot(head[0], head[2])
-    for dy in range(STAY_DY[0], STAY_DY[1] + 1):
-        o = out * (rh + 90.0) + np.array([0.0, head[1] - dy, 0.0])
-        t = struct.hit(o, -out, 120.0)  # the outermost of the building at that height
-        if t is None:
-            continue
-        w = o - out * t
-        dr = math.hypot(w[0], w[2]) - rh
-        if dr < max(STAY_MIN_OUT, dy * math.tan(math.radians(STAY_MIN_DEG))):
-            continue
-        ln = float(np.linalg.norm(w - head))
-        d = (w - head) / ln
-        tc = struct.hit(head, d, ln)
-        land = head + d * (tc if tc is not None else ln)
-        if np.linalg.norm(land - head) < STAY_SHORT:
-            return None, None
-        return land, d
-    return None, None
-
-
-# A mast's legs (photo 22, 2023, the Warne's frames from Brunton Avenue: every member ends on the concrete). A chord of
-# the mast's lattice outside the roof's outline runs on straight down onto the wall top or deck under it, if one is
-# within LEG_REACH; cut at the roof's underside it hung in mid-air in front of the stand's back wall (the director's
-# fly-around f28, 16 Dec, "beams just hanging in the air"; 43fdc94f 01:55). Under the roof a chord still stops at the
-# underside (R2 from the seats: mast feet 0.8 m below it, no legs).
-# The legs measure 2.4-7.5 m; at bearing 192 the building is 10.8 m down, a gap at the roof's back edge where a leg
-# would stand under the roof's outline in view of the seats: none there.
-LEG_REACH = 8.0
-
-
-def legs(struct, under, a, b, w):
-    """Run each chord of the mast lattice a->b (a its foot) that lies outside the roof's outline down to the building.
-    Returns the corners (lattice()'s order) that got a leg."""
-    d = (b - a) / np.linalg.norm(b - a)
-    up = np.array([0.0, 1.0, 0.0]) if abs(d[1]) < 0.9 else np.array([1.0, 0.0, 0.0])
-    u = np.cross(d, up)
-    u /= np.linalg.norm(u)
-    v = np.cross(d, u)
-    got = set()
-    for k, (su, sv) in enumerate(((-1, -1), (1, -1), (1, 1), (-1, 1))):
-        p0 = p = a + (su * u + sv * v) * w / 2
-        out = np.array([p[0], 0.0, p[2]]) / math.hypot(p[0], p[2])
-        # a chord wholly under the roof stops at its underside, behind the fascia from outside; one whose outer face
-        # stands past the roof's edge showed in front of the fascia (f28 at bearing 85.4, 43fdc94f 02:03): a leg
-        if under.at(p + out * CHORD * 0.75) is not None:
-            continue
-        # a leg right at the roof's back edge steps out (at most 0.25 m) until its inner face clears the outline; it
-        # leans out from the chord's foot to there, one straight member (a step in it showed as a kink in f28)
-        s = next((s for s in np.arange(0.0, 0.26, 0.025) if under.at(p + out * (s - CHORD * 0.75)) is None), None)
-        if s is None:
-            continue
-        p = p + out * s
-        t = struct.hit(p + np.array([0.0, -0.05, 0.0]), np.array([0.0, -1.0, 0.0]), LEG_REACH)
-        if t is not None:
-            box(p - np.array([0.0, t + 0.05 + 0.1, 0.0]), p0 + d * CHORD, CHORD, STEEL)
-            got.add(k)
-    return got
-
-
-def main():
-    _, meshes = load(GLB)
-    under = Underside(meshes)
-    struct = Structure(meshes)
-    missed = nlegs = 0
-    tris = np.concatenate([t for name, mat, t in meshes if name == "trusses"])
-    fr = frames(tris)
-    keep = []
-    bear = np.degrees(np.arctan2(tris[:, :, 0].mean(1), -tris[:, :, 2].mean(1))) % 360
-    tops = np.array([np.degrees(math.atan2(t[0], -t[2])) % 360 for _, t, _ in fr])
-    for k, t in enumerate(tris):
-        if np.min(np.abs((tops - bear[k] + 180) % 360 - 180)) > 1.0:
-            keep.append(t)
-    ties(np.array(keep))
-    for foot, top, front in fr:
-        # The mast's lattice rises from its foot to its top; the boom runs from the mast's head
-        # down to its foot on the roof; a light box caps the mast.
-        # (no end hangs below the roof's underside: under the roof the seats see it, and the photos show none)
-        # (a mast's back chords stand 1 m behind its line, where the underside is ~0.2 m lower)
-        mfoot = clear_of(under, top, foot - np.array([0.0, 4.0, 0.0]), 0.45)
-        legged = legs(struct, under, mfoot, top, MAST_W)
-        nlegs += len(legged)
-        lattice(mfoot, top, MAST_W, legged=legged)
-        head = top - np.array([0.0, MAST_W * 0.5, 0.0])
-        tip = clear_of(under, head, front, BOOM_W * 0.75)
-        lattice(head, tip, BOOM_W)
-        # The back stay: one tube from the mast's head down and out onto the stand's outside wall (stay()).
-        land, d = stay(struct, head)
-        if land is None:
-            missed += 1
-        else:
-            box(head, land + d * 0.2, STAY_W, STEEL)
-            box(land - d * 0.15, land + d * 0.1, STAY_PLATE, STEEL)
-        bracket(top)
-        # The plate at the boom's tip, seen from above as a dash at each frame: on the boom's own axis, inside its 1.6 m
-        # section (it stood 0.6 m over the model's front point, and at the frame at bearing 228.6 that put it 3.7 px over
-        # the roof's edge from photo 07's seat, where the photo shows only sky; orchestrator 13 Dec 23:2x).
-        d = (head - tip) / np.linalg.norm(head - tip)
-        box(tip - d * 0.3, tip + d * 1.2, 0.9, NODE)
+    for i, b in enumerate(bearings):
+        a = math.radians(b)
+        edge = np.array([math.cos(a), 0.0, math.sin(a)])  # along the roof's edge
+        head, node, foot, top, low, ring = (level(b, p) for p in (HEAD, NODE, FOOT, PLATE_TOP, PLATE_LOW, RING))
+        # the boom ends on the roof: its top there, from the front edge's height back to the rear's (build.py zroof)
+        run = (head[1] - (rh(b) - 0.35) - BOOM_CLEAR) / BOOM_DROP
+        run = min(run, ro(b) - ri(b) - 1.0)
+        tip = (head[0] - run, head[1] - run * BOOM_DROP)
+        P = {}
+        for s in (-1, 1):
+            h = {k: at(b, *v, s * HALF) for k, v in dict(head=head, node=node, foot=foot, top=top, low=low, tip=tip).items()}
+            P[s] = h
+            tube(h["head"], h["tip"], TUBE)
+            tube(h["head"], h["foot"], TUBE)
+            tube(h["head"], h["node"], TUBE)
+            tube(h["node"], h["top"], TUBE)
+            tube(h["node"], h["low"], TUBE)
+            disc(h["head"], edge, PLATE_R, PLATE_T)
+            # the dark plate each side of the frame at the roof's edge, from the post's foot down onto the wall
+            quad_box([at(b, top[0] + 0.5, top[1] + 0.45, s * HALF), at(b, low[0] + 0.25, low[1] - 0.3, s * HALF),
+                      at(b, -1.2, low[1] - 0.3, s * HALF), at(b, -1.2, top[1] + 0.45, s * HALF)], edge, PLATE_T)
+        # the box between the plates, narrowing under the ring into the raker down the ribs, and the post under it
+        w = RAKER_W / 2
+        ze = low[1] - 0.45
+        box([(at(b, top[0] + 0.62, 27.9), HALF), (at(b, low[0] + 0.1, low[1] + 0.35), HALF), (at(b, low[0] - 0.35, ze), w), (wall(b, 0.85, fz - 0.15), w)],
+            [(at(b, -1.2, 27.9), HALF), (at(b, -1.2, low[1] + 0.35), HALF), (wall(b, 0.6, ze), w), (wall(b, -0.1, fz - 0.15), w)], edge)
+        c = [wall(b, d, fz - 0.15) + edge * w * s for d, s in ((0.85, -1), (0.85, 1), (-0.1, 1), (-0.1, -1))]
+        tri(c[0], c[1], c[2], np.array([0.0, -1.0, 0.0]))
+        tri(c[0], c[2], c[3], np.array([0.0, -1.0, 0.0]))
+        tube(wall(b, 0.3, fz - 0.1), wall(b, 0.55, 17.0), POST_D, 10)
+        if i + 1 < len(bearings) and bearings[i + 1] - b < MAX_BAY and not any(b < q and bearings[i + 1] > r + 0.5 for q, r in screens):
+            m = 0.5 * (b + bearings[i + 1])
+            tube(wall(b, 0.4, fz - 0.2), wall(m, 0.4, fz - 0.2), FOOT_D)
+            tube(wall(m, 0.4, fz - 0.2), wall(bearings[i + 1], 0.4, fz - 0.2), FOOT_D)
+        A, B = P[-1], P[1]
+        mix = lambda p, q, t: p + (q - p) * t
+        for k in ("head", "node"):
+            tube(A[k], B[k], TUBE * 0.8)
+        tube(A["tip"], B["tip"], LIGHT)
+        # the lacing between the two posts (22: a bar at the middle, a cross over and under it)
+        mid = [mix(h["head"], h["foot"], 0.5) for h in (A, B)]
+        tube(mid[0], mid[1], LIGHT)
+        tube(A["head"], mid[1], LIGHT)
+        tube(mid[0], B["foot"], LIGHT)
+        # and between the two level chords: a zigzag of three
+        z = [A["node"], mix(B["node"], B["top"], 0.36), mix(A["node"], A["top"], 0.68), B["top"]]
+        for p, q in zip(z, z[1:]):
+            tube(p, q, LIGHT)
+        if i + 1 < len(bearings) and bearings[i + 1] - b < MAX_BAY and not any(b < c and bearings[i + 1] > d + 0.5 for d, c in screens):
+            n = bearings[i + 1]
+            m = 0.5 * (b + n)
+            hub = at(m, *level(m, RING))
+            am = math.radians(m)
+            tube(at(b, *ring, HALF), hub, TUBE)
+            tube(hub, at(n, *level(n, RING), -HALF), TUBE)
+            tube(B["node"], hub, TUBE * 0.85)
+            tube(at(n, *level(n, NODE), -HALF), hub, TUBE * 0.85)
+            disc(hub, [math.sin(am), 0.0, -math.cos(am)], 0.42, 0.3, 10)
+            tube(B["node"], at(n, *level(n, NODE), -HALF), CABLE, 4)
     a = np.array(verts, "<f4")
     a.tofile(OUT)
-    print("frames", len(fr), "triangles", len(a) // 3, "frames with no stay (no wall step to tie to)", missed,
-          "mast legs run down to the building", nlegs)
+    print("frames", len(bearings), "triangles", len(a) // 3)
 
 
 if __name__ == "__main__":

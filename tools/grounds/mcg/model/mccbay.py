@@ -627,11 +627,11 @@ FACE_ALIAS = {'mcc_white_f': 'mcc_white', 'mcc_door_frame': 'mcc_white', 'mcc_do
 def face_mat(pts, m):
     if m not in FACE_W: return m
     c = np.mean(np.array(pts, float), 0); b = math.degrees(math.atan2(c[0], c[1])) % 360
-    return FACE_W[m] if FACE_B0 <= b <= B1 else m
+    return FACE_W[m] if FACE_B0 <= b <= B1 and math.hypot(c[0], c[1]) < RBACK else m  # (24 Dec) not the columns outside the back wall
 
 
 def keep_face(pts, m):
-    if m in KEEP_M or m.startswith('roof'): return True
+    if m in KEEP_M or m.startswith(('roof', 'nth_', 'sth_')): return True  # (24 Dec) nth_, sth_: north_wall's outside wall, which runs on behind the bay
     for x, y, z in pts:  # the sign plate and its rail (bearings 326-340, d 23.9-24.5, 15.4-17.1 m)
         b = math.degrees(math.atan2(x, y)) % 360; d = math.hypot(x, y) - fb(b); zz = z - ZG
         if not (23.85 <= d <= 24.5 and 15.4 <= zz <= 17.1): return False
