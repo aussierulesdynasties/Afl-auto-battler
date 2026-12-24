@@ -52,17 +52,18 @@ extends RefCounted
 ##   turf_fast_grip at turf_fast_grip_down_mps (a shot at goal on film), and no more past it;
 ## - over onto its next end: one still turning end over end but not sent up goes
 ##   along the grass until its next end comes down hardest, and kicks up off that;
-## - each touch after the first costs it what rolling would for the same push, the grip counted
-##   in; but it still kicks off as one dropped straight down does, so a high hop never
-##   leaves it hopping on the spot;
-## - on along the grass: off its first bounce it is running along the ground, and
+## - on along the grass: from where it lands it is running along the ground, and
 ##   hopping along it slows as it does rolling, 6.3 m/s each second (BALL2010's
 ##   figure is a whole grubber kick's, from the boot to where it stops; the director
 ##   was shown a tap landing at 6 m/s going on 2.8 m, DIR-2026-12-09-ROLL). Nothing
-##   holds it back in the air, so it loses it at each touch, by how hard the grass pushes
-##   it up there: 6.3 m/s for every 9.8 of push, as when it rolls (_push_takes). The touch
-##   it does not come up off takes only what its grip can, and it runs out along the
-##   grass from there: it never lands moving and is still at once;
+##   holds it back in the air, so each touch takes it, the grip counted in, by how hard the
+##   grass pushes it up there: 6.3 m/s for every 9.8 of push, as when it rolls (_push_takes).
+##   So a ball that nothing kicks is going as fast at the top of each hop as one rolling since
+##   it landed. Its first touch takes it for sending it up only, not for stopping its fall;
+## - but every touch still kicks it off as fast as one dropped straight down goes, so a
+##   high hop never leaves it hopping on the spot;
+## - the touch it does not come up off takes only what its grip can, and it runs out
+##   along the grass from there: it never lands moving and is still at once;
 ## A bounce that would rise less than ROLL_BELOW_M goes along the grass instead.
 ## - the grass turns it over: the drag that slows it (6.3 m/s each second) pulls at the grass, the ball's round half-width
 ##   under its middle, so it turns it over its front as well, by that pull on ball_mass_kg and ball_inertia_kgm2: from not
@@ -177,7 +178,7 @@ func _init(data: BrainData) -> void:
 		problems.append("ball: the brain's data did not read clean: %s" % str(data.errors))
 	var ids := ["gravity_mps2", "roll_decel_mps2", "gather_reach", "gather_speed_limit", "turf_test_drop_m",
 			"turf_test_back_m", "ball_mass_kg", "ball_inertia_kgm2", "ball_long_semi_m", "ball_short_semi_m", "turf_grip",
-			"turf_fast_down_mps", "turf_fast_up_ratio", "turf_turns"]
+			"turf_fast_down_mps", "turf_fast_up_ratio", "turf_fast_grip_down_mps", "turf_fast_grip", "turf_turns"]
 	_g = data.need("gravity_mps2")
 	_roll_decel = data.need("roll_decel_mps2")
 	_reach = data.need("gather_reach")
@@ -191,6 +192,9 @@ func _init(data: BrainData) -> void:
 	_grip = data.need("turf_grip")
 	_fast_grip = data.need("turf_fast_grip")
 	_turns = data.need("turf_turns")
+	var fast := data.need("turf_fast_down_mps")
+	var fast_up := data.need("turf_fast_up_ratio")
+	var fast_held := data.need("turf_fast_grip_down_mps")
 	for id in data.ids_starting(UP_PREFIX):
 		var tilt := str(id).substr(UP_PREFIX.length())
 		ids.append(id)
@@ -220,14 +224,11 @@ func _init(data: BrainData) -> void:
 	_turf_lo = sqrt(float(back[0]) / drop)
 	_turf_hi = sqrt(float(back[1]) / drop)
 	_test_down = sqrt(2.0 * _g * drop)
-	var fast := data.need("turf_fast_down_mps")
 	var on_end := turf_up(float(_ups[-1]))
-	var fast_up := data.need("turf_fast_up_ratio")
 	if not (fast > _test_down and fast_up > 0.0 and fast_up < on_end):
 		problems.append("ball: the fast landing on film gives no way for the turf's share to fall away above the test's")
 		return
 	_falls_off = log(on_end / fast_up) / log(fast / _test_down)
-	var fast_held := data.need("turf_fast_grip_down_mps")
 	if not (fast_held > _test_down and _fast_grip >= _grip and _grip > 0.0):
 		problems.append("ball: the fast landing on film gives no way for the turf's grip to grow above the test's")
 		return
@@ -501,15 +502,17 @@ func _turn(dt: float) -> void:
 func _bounce() -> void:
 	var down := absf(vel.z)
 	var pace := Vector2(vel.x, vel.y).length()
-	if bouncing and not has_bounced:
+	var hopped := has_bounced
+	var his := bouncing and not hopped
+	if his:
 		_comes_back(down)
 	else:
 		_meets_grass()
 	pos.z = 0.0
-	var hopped := has_bounced
 	if _is_up():
-		if hopped:
-			_slows_to(maxf(pace - _push_takes(down + vel.z), _kicks_off(down)))
+		if not his:
+			# Its first touch is charged for the push up alone: it had not run along the grass before it.
+			_slows_to(maxf(pace - _push_takes(vel.z + (down if hopped else 0.0)), _kicks_off(down)))
 		return
 	_over = _next_end()
 	_over_pace = Vector2(vel.x, vel.y).length()
