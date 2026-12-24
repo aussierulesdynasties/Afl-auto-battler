@@ -2839,8 +2839,8 @@ func _start_move(i: int, clip: String, left: float, aim: Vector2, late: bool, fr
 			face = yaw
 		spot = land - Vector2(at.x, at.z).rotated(-yaw)
 	else:
-		# Where his token will be at the contact on the run it is making (_track_move keeps it
-		# so), his hips turned the way he faces now.
+		# Where his token would be at the contact on the run it is making now, his hips turned the way he faces: a first
+		# guess, for which way to turn (_track_move has him from here).
 		var meet := here - (_gap[i] as Vector2) + (director.tokens[i]["vel"] as Vector2) * MatchDirector.TEMPO * left
 		if kick_at != Vector2.INF:
 			meet = kick_at
@@ -2863,6 +2863,9 @@ func _start_move(i: int, clip: String, left: float, aim: Vector2, late: bool, fr
 		_once[i]["aim"] = aim
 		if kick_at != Vector2.INF:
 			_once[i]["kick_at"] = kick_at
+		else:
+			_once[i]["off"] = Vector2.ZERO
+			_go_with(i, _once[i], Vector2(hips_now.x, hips_now.z) - (here - (_gap[i] as Vector2)))
 	elif then != Vector2.INF:
 		_once[i]["face"] = face
 		_once[i]["aim"] = then
@@ -2942,18 +2945,22 @@ func _turn_seat(p: Dictionary, t: float) -> Array:
 	return [hand * (vec.call(at[a]) as Vector3).lerp(vec.call(at[b]), k - a), (hand.basis * way).normalized()]
 
 
-## A kick or handball goes where his token goes. His hips meet the ball where his token is at
-## the contact, on the run it is making now, re-aimed every frame: set once from his run as the
-## clip began, a man turning to run in for his free kick ran the other way and was drawn 6 m
-## from his token at the kick, the ball then flying sideways off his boot to the token's line
-## (seed 20, Weddle). On a steady run the spot stays put and the clip's own run carries his
-## hips there. He turns to the kick at a planted pivot (TURN_PLANTED), never in one frame;
-## after the contact the spot runs on behind his token as his follow-through does.
+## A kick or handball goes where his token goes, frame by frame (_go_with), so his hips meet the ball where his token is
+## at the contact: set once from his run as the clip began, a man turning to run in for his free kick ran the other way and
+## was drawn 6 m from his token at the kick, the ball then flying sideways off his boot to the token's line (seed 20,
+## Weddle). He turns to the kick through his run-up, never in one frame. After the contact his follow-through carries
+## him on from where he met the ball, not his token's run; whatever else moves his token (a push, a restart) moves him.
 func _track_move(i: int, o: Dictionary, pos: Vector2, vel: Vector2, dt: float) -> void:
 	var m: Dictionary = _moments[str(o["anim"])]
-	var left := (float(o["touch"]) - float(o["t"])) / maxf(float(o.get("rate", 1.0)), 0.05)
+	var rate := float(o.get("rate", 1.0))
+	var left := (float(o["touch"]) - float(o["t"])) / maxf(rate, 0.05)
+	if o.has("met"):
+		o["met"] += pos - (o["token"] as Vector2) - vel * MatchDirector.TEMPO * dt
+	elif o.has("ride") and o["arrived"] and left < 1.25 * dt:
+		o["met"] = pos    # the contact, this frame (_step_once)
+	o["token"] = pos
 	# His token is already where this frame has it; the clip is stepped on to it next (_step_once).
-	var meet: Vector2 = o.get("kick_at", pos + vel * MatchDirector.TEMPO * (left - dt))
+	var meet: Vector2 = o.get("kick_at", o.get("met", pos))
 	var aim: Vector2 = o.get("aim", Vector2.INF)
 	if aim != Vector2.INF and left > 0.0 and (aim - meet).length() > 1.0:
 		o["yaw"] = atan2((aim - meet).x, (aim - meet).y) - float(m["aim"])
@@ -2966,6 +2973,26 @@ func _track_move(i: int, o: Dictionary, pos: Vector2, vel: Vector2, dt: float) -
 		turn = miss * dt / maxf(left, dt) if left > 0.0 else TURN_PLANTED * dt
 	o["face"] = rotate_toward(float(o["face"]), float(o["yaw"]), turn)
 	o["at"] = meet - _hips_c(i, m).rotated(-float(o["face"]))
+	if o.has("ride") and not o.has("met"):
+		var r: Dictionary = o["ride"]
+		var u := clampf(inverse_lerp(float(r["t"]), float(o["touch"]), float(o["t"]) + dt * rate), 0.0, 1.0) \
+				if float(o["touch"]) > float(r["t"]) else 1.0
+		o["at"] = (o["at"] as Vector2) + ((r["lag"] as Vector2) - (r["run"] as Vector2).rotated(-float(o["face"]))) * (1.0 - u)
+
+
+## From here to the contact his hips go where his token goes, on whatever run it is making: what they are off it by now
+## (`lag`) is made up evenly on the way, and so is the ground the clip itself covers (`run`), the way he faces as he goes.
+## Put where the token's pace this picture would have had it by the contact, he was thrown up to 71 cm in one picture as a
+## turn swung that pace round (2026-12-25).
+func _go_with(i: int, o: Dictionary, lag: Vector2) -> void:
+	o["ride"] = {"t": float(o["t"]), "lag": lag,
+			"run": _clip_ground(i, str(o["anim"]), float(o["t"])) - _hips_c(i, _moments[str(o["anim"])])}
+
+
+## Where a clip has player i's hips over the ground at clip second `t`, in his own figure's space.
+func _clip_ground(i: int, clip: String, t: float) -> Vector2:
+	var h := _clip_hips(players[i]["anim"], clip, t).origin * (players[i]["skel"] as Skeleton3D).motion_scale
+	return Vector2(h.x, h.z)
 
 
 ## Before the touch, the clip's rate steers its contact onto the director's latest estimate, which is
