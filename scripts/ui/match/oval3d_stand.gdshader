@@ -118,7 +118,7 @@ global uniform float oval_night;
 uniform vec3 night_tint = vec3(1.0);
 uniform float lit_room = 0.0;
 uniform float lamps = 0.0;   // a room's own lamps, on in every look (GroundModels.DAY_LAMPS; Board 2, 15 Dec)
-uniform float day_window = 0.0;   // a window to the outside seen from indoors: the daylight in it, gone after dark (GroundModels.DAY_WINDOWS)
+uniform float day_window = 0.0;   // a window to the outside seen from indoors: the daylight in it, gone after dark (GroundModels.DAY_WINDOWS; under 0, only from level or below)
 uniform vec3 field_glass = vec3(0.0);   // glass leaning out over the field: the lit grass it mirrors by day (GroundModels.FIELD_GLASS)
 uniform vec3 field_glass_lean = vec3(0.0);   // its lean under the height z and over it (GroundModels.FIELD_GLASS_LEAN)
 uniform vec2 field_glass_fence = vec2(86.0, 76.5);   // the grass's half length and half width, to the fence
@@ -323,7 +323,11 @@ void fragment() {
 	if (room > 0.0) {
 		EMISSION += a.rgb * vec3(1.0, 0.88, 0.7) * room;
 	}
-	EMISSION += a.rgb * day_window * (1.0 - oval_night);
+	if (day_window < 0.0) {   // only seen from level with it or from below: from above, the dark ground through it
+		EMISSION -= a.rgb * day_window * (1.0 - oval_night) * smoothstep(-0.14, -0.06, (INV_VIEW_MATRIX * vec4(-v, 0.0)).y);
+	} else {
+		EMISSION += a.rgb * day_window * (1.0 - oval_night);
+	}
 	EMISSION += a.rgb * open_deck * step(n_y, -0.5) * (1.0 - oval_night);
 	if (field_glass.g > 0.0) {
 		vec3 to_glass = (INV_VIEW_MATRIX * vec4(-v, 0.0)).xyz;

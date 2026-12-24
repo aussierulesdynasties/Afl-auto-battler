@@ -336,7 +336,7 @@ const PARTS := {
 ## Ponsford and Olympic tiers, the Warne's grey end bays and its light blue deck, both files of it so its two halves match).
 const FULL_FIX := {
 	"mcg": ["tier_fascia", "seat_mcg_po_l2", "seat_mcg_po_l3", "seat_mcg_sw_l2b", "seat_mcg_sw_l2br", "seat_mcg_sw_l3r",
-			"seat_mcg_sw_l1r"],
+			"seat_mcg_sw_l1r", "seat_mcg_ol_l1"],
 }
 
 ## Per-ground corrections to a model's materials, by material name, checked against Google Earth
@@ -655,7 +655,9 @@ const RIBS := {"mcg": {"roof_soffit_s0": [0.15, 105.0, 0.0], "roof_soffit_s1": [
 
 ## Windows to the outside behind a stand's food bars, seen from the ground (the stand shader's day_window: their own paint times
 ## this by day, nothing after dark). The Shane Warne Stand's read as white as the sky in the photo of December 2025.
-const DAY_WINDOWS := {"sw_day": 1.0}
+## scr_day: the glass beside the two screens, a dark pane that the day behind it turns white (photos 03, 10, 2026), dark again
+## seen from the air (photo 25): under 0, only from level with it or from below.
+const DAY_WINDOWS := {"sw_day": 1.0, "scr_day": -14.0}
 ## Glass that leans out over the field and mirrors the mown grass by day wherever the mirrored line of sight lands on it (the
 ## stand shader's field_glass, the grass in linear light). The Shane Warne Stand's boxes over and under its light blue deck: green
 ## in every photo from the stands across (2013, December 2025), dark in the one from the boundary (2026).
@@ -820,9 +822,9 @@ const SEAT_COLOURS := {
 	# (C, 43fdc94f 13 Dec 21:50) R2 is a night photo, so its medians are not seat-colour evidence: each tier main's
 	# colour for that tier (main: seat_mcg_navy lower, seat_mcg_white middle, seat_mcg_teal top)
 	# (director 14 Dec, via 43fdc94f 02:12) Ponsford lower tier "Grey, 2022 photo": (159, 152, 154), its seats only.
-	# Olympic's lower tier was in the same file; it keeps main's navy in its own (seats_seat_mcg_ol_l1.bin, b 10-70):
-	# no photo of it, not checked.
-	"seat_mcg_po_l1": Color(159.0 / 255.0, 152.0 / 255.0, 154.0 / 255.0), "seat_mcg_ol_l1": Color(0.225, 0.24, 0.33),
+	# Olympic's lower tier was in the same file; its own (seats_seat_mcg_ol_l1.bin, b 10-70) was navy with no photo of it:
+	# photo 03 and the December 2025 one show it the pale grey of the two tiers over it, right on under the screen.
+	"seat_mcg_po_l1": Color(159.0 / 255.0, 152.0 / 255.0, 154.0 / 255.0), "seat_mcg_ol_l1": Color(0.80, 0.82, 0.84),
 	"seat_mcg_po_l2": Color(0.86, 0.90, 0.97),
 	"seat_mcg_po_l3": Color(0.80, 0.82, 0.84),
 	# The Shane Warne Stand (bearings 69-239): all 42,000 of its seats were replaced in 2025, finished that December
