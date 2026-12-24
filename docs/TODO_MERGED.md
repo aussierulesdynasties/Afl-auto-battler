@@ -458,3 +458,4 @@ What has landed toward each open row of docs/TODO.md (and rows since closed), on
 - 232: Merged #2798: Brain: the centre ball-up, every man choosing for himself by his DNA.
 - 232: Merged #2802: Brain: a tap finds the mid by the ruck's skill.
 - 202: Merged #2803: 3D 1.0 plan: brain centre ball-up by DNA.
+- 202: Merged #2804: MCG: the fly-through pass and the director's five spots: today's stands, gates and surroundings (part of row 202).
