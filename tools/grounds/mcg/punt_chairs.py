@@ -36,7 +36,7 @@ def spans(j, last):
     if j < pe.LAND: cut = [(c - pe.AW / 2 - 0.04, c + pe.AW / 2) for c in pe.AISLES]
     elif j == pe.LAND: cut = [h[3] for h in H]
     elif j < pe.LID: cut = [h[2] for h in H]
-    elif j == pe.LID: (o, a, _, _), (_, _, f, _) = H; cut = [S, (o[0] - 0.02, a[1] - 0.10), f]       # none behind the first one's sign; the crossing over the second
+    elif j == pe.LID: (_, a, _, _), (_, _, f, _) = H; cut = [(S[0], a[1] - 0.10), f]       # none behind the first one's sign, nor one alone between it and the stair; the crossing over the second
     elif j < pe.N: cut = [S, pe.PASS]
     elif j < pe.TOP: cut = [S, (pe.SW[0], far)]
     else: cut = [(S[0], far)]
