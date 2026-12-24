@@ -10,6 +10,8 @@ const DT := 1.0 / 60.0
 ## OUT is off it.
 const IN := -0.012
 const OUT := 0.035
+## Metres a body may go in one picture beyond the step of the man's own run: the sway of his hips and trunk in the clip.
+const BODY_OWN := 0.12
 const TIPS := ["thumb_03_", "index_03_", "middle_03_", "ring_03_", "pinky_03_"]
 ## Height (cm) and weight (kg): the shortest and tallest men of the lists, the lightest, the heaviest.
 const MEN := [[168, 66], [184, 80], [188, 104], [200, 108], [211, 106]]
@@ -45,6 +47,7 @@ func _run() -> void:
 	_t("_test_eyes_up")
 	_t("_test_front_end_up")
 	_t("_test_into_a_kick_or_handball")
+	_t("_test_no_body_jumps_out_of_a_turn")
 	print(Ran.line("Ball carrier", self))
 	for f in _failures:
 		print("ERROR: " + f)
@@ -336,3 +339,84 @@ func _test_into_a_kick_or_handball() -> void:
 		_check(hop < 0.10, "The ball does not hop as his %s begins (%.1f cm in a step)" % [how, hop * 100.0])
 		_check(turned < 25.0, "The ball does not flip as his %s begins (%.0f degrees in a step)" % [how, turned])
 		print("Ball carrier: into a %s the ball moves %.1f cm and turns %.0f degrees in a step at most" % [how, hop * 100.0, turned])
+
+
+## A man running with the ball who turns goes no further in one picture than his running pace allows, whether he runs on
+## out of the turn or his kick or handball starts inside it; nor does one who runs straight on and swings round to a man
+## off to his side. Up to the contact he goes where his own run takes him (his token's step), within BODY_OWN; past it his
+## follow-through stops him, and he runs back to his spot GAP_MAX faster than his own run at most. Drawn where the pace of
+## one picture would have had him by the contact, he was thrown up to 71 cm in play, and over 2 m here, as a turn swung
+## that pace round (2026-12-25).
+func _test_no_body_jumps_out_of_a_turn() -> void:
+	var motion: GDScript = load("res://scripts/ui/match/MatchMotion.gd")
+	var who := 1
+	var p: Dictionary = oval.players[who]
+	var skel: Skeleton3D = p["skel"]
+	var tok: Dictionary = director.tokens[who]
+	for k in range(director.tokens.size()):
+		if k != who:
+			director.tokens[k]["pos"] = Vector2(-60.0 + 3.0 * k, -50.0)
+	# The turn, the way he runs out of it, and how far off that his kick or handball goes (degrees).
+	for turn: Array in [["turn_run_r180", 172.0, 0.0], ["turn_run_l180", -172.0, 0.0], ["turn_run_r90", 90.0, 0.0],
+			["turn_run_l90", -90.0, 0.0], ["", 0.0, 100.0], ["", 0.0, -100.0]]:
+		var name: String = turn[0] if turn[0] != "" else "Straight on, %.0f degrees to his %s" % [absf(turn[2]), "right" if turn[2] > 0.0 else "left"]
+		for how in ["", "kick", "handball"]:
+			var worst := {"pelvis": 0.0, "spine_03": 0.0}
+			var after := 0.0
+			var turned := ""
+			var began := ""
+			for due: float in ([0.5, 0.65, 0.8] if how != "" else [99.0]):
+				for key in ["move", "move_rest"]:
+					tok.erase(key)
+				tok.merge({"pos": Vector2(-15.0, 0.0), "vel": Vector2(8.0, 0.0)}, true)
+				oval.anim._once[who] = {}
+				oval.anim._gap[who] = Vector2.ZERO
+				var hold := {"t": "hold", "who": who, "dur": 999.0, "how": "", "aim": Vector2.INF}
+				director._beat = {"k": 0, "kind": "kick"}
+				director._phases = [hold]
+				director._pi = 0
+				director._pt = 0.0
+				var way := Vector2.RIGHT.rotated(deg_to_rad(turn[1]))
+				var was := {}
+				var met := false
+				for f in range(150):
+					if f == 0:
+						motion.set_goal(tok, Vector2(60.0, 0.0), 1.0, true, true)
+					elif f == 45:
+						motion.set_goal(tok, (tok["pos"] as Vector2) + way * 40.0, 1.0, true, true)
+						hold.merge({"dur": due * director.TEMPO, "how": how, "aim": (tok["pos"] as Vector2) + way.rotated(deg_to_rad(turn[2])) * 45.0}, true)
+						director._pt = 0.0
+					var from: Vector2 = tok["pos"]
+					motion.step(tok, DT * director.TEMPO)
+					director._pt += DT * director.TEMPO
+					if director._phases[0] == hold and director._pt >= float(hold["dur"]):
+						director._phases = [{"t": "wait", "dur": 999.0}]
+						director.contacts.append({"who": who, "kind": StringName(how), "at": hold["aim"], "other": -1})
+						director._ball_flight(tok["pos"], hold["aim"], 1.0, 1.0, 6.0, 999.0)
+					elif director._phases[0] == hold:
+						director.ball.merge({"mode": "held", "holder": who, "pos": tok["pos"], "h": 1.0}, true)
+					oval.sync(DT)
+					skel.force_update_all_bone_transforms()
+					turned = str((tok.get("move", {}) as Dictionary).get("name", turned))
+					began = str((oval.anim._once[who] as Dictionary).get("how", began))
+					var own: Vector2 = (tok["pos"] as Vector2) - from
+					for bone in worst:
+						var at := (skel.global_transform * skel.get_bone_global_pose(skel.find_bone(bone))).origin
+						var now := Vector2(at.x, at.z)
+						if f > 45 and not met:
+							worst[bone] = maxf(worst[bone], (now - was[bone] - own).length())
+						elif met:
+							after = maxf(after, (now - was[bone]).length() - own.length())
+						was[bone] = now
+					var o: Dictionary = oval.anim._once[who]
+					met = met or (o.get("arrived", false) and float(o["t"]) >= float(o["touch"]))
+				_check(met == (how != ""), "%s: his %s meets the ball" % [name, how if how != "" else "run never"])
+			_check(turned == turn[0], "%s: the turn he makes (%s)" % [name, turned])
+			_check(began == how, "%s: his %s starts (%s)" % [name, how if how != "" else "run", began])
+			for bone in worst:
+				_check(worst[bone] < BODY_OWN, "%s into his %s: his %s goes with him (%.0f cm off his own step in a picture)" % [
+						name, how if how != "" else "run", "hips" if bone == "pelvis" else "chest", worst[bone] * 100.0])
+			_check(after < BODY_OWN + oval.anim.GAP_MAX * DT, "%s: after his %s he runs back to his spot, never thrown there (%.0f cm more than his own step)" % [
+					name, how, after * 100.0])
+			print("Ball carrier: %s into his %s, %.1f cm (hips) and %.1f cm (chest) off his own step in a picture at most, %.1f cm longer than it after" % [
+					name, how if how != "" else "run", worst["pelvis"] * 100.0, worst["spine_03"] * 100.0, after * 100.0])
