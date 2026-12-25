@@ -462,3 +462,4 @@ What has landed toward each open row of docs/TODO.md (and rows since closed), on
 - 232: Merged #2805: Brain: the ball bounces off the end that lands, and never gains by it.
 - 202: Merged #2808: 3D 1.0 plan: MCG fly-through fixes, tap-on, tap finds the mid.
 - 202: Merged #2809: 3D 1.0 plan: kicks on the run, ball bounce.
+- 233: Merged #2807: 3D match: the ball flies, bounces and rolls like a real one.
