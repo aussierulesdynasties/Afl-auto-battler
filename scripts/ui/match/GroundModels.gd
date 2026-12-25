@@ -193,9 +193,11 @@ const SURROUNDS := {
 			"map": "surrounds.webp", "span": 2048.0, "trees": "trees.bin",
 			"tree_colours": "trees_col.bin", "tree_lod": true, "deep_crowns": true, "buildings": "buildings.bin",
 			# Westcourt in Google Earth: white and cream weatherboard Queenslanders, pastel and grey render, some brick.
-			"walls": [Color(0.9, 0.9, 0.86), Color(0.86, 0.82, 0.7), Color(0.74, 0.8, 0.78), Color(0.9, 0.9, 0.86),
-					Color(0.62, 0.44, 0.35), Color(0.7, 0.7, 0.68), Color(0.82, 0.78, 0.66)],
+			# (linear, and dark enough for the sun not to burn them out; each roof's own tone is in roofs.bin: tools/grounds/roof_tones.py)
+			"walls": [Color(0.457, 0.457, 0.412), Color(0.412, 0.370, 0.260), Color(0.294, 0.350, 0.331), Color(0.457, 0.457, 0.412),
+					Color(0.199, 0.094, 0.058), Color(0.260, 0.260, 0.244), Color(0.370, 0.331, 0.228)],
 			# Its iron roofs from above: zincalume, off-white and grey Colorbond, a few green, red and blue.
+			"roof_colours": "roofs.bin",
 			"roofs": [Color(0.6, 0.6, 0.58), Color(0.72, 0.72, 0.69), Color(0.42, 0.43, 0.44), Color(0.6, 0.6, 0.58),
 					Color(0.32, 0.42, 0.35), Color(0.52, 0.27, 0.22), Color(0.72, 0.72, 0.69), Color(0.36, 0.42, 0.52)]},
 	# GMHBA: Kardinia Park and Geelong's streets and houses (tools/grounds/gmhba/surrounds.py); the map is
@@ -231,8 +233,8 @@ const SURROUNDS := {
 			"buildings": "buildings.bin",
 			# Norwood in Google Earth: bluestone and sandstone villa fronts, red brick, cream render, white townhouses.
 			# (linear, as the vertex colours are read; each roof's own colour is in roofs.bin)
-			"walls": [Color(0.181, 0.19, 0.199), Color(0.579, 0.428, 0.237), Color(0.349, 0.133, 0.082), Color(0.681, 0.612, 0.456),
-					Color(0.793, 0.793, 0.755), Color(0.456, 0.279, 0.164), Color(0.279, 0.106, 0.071)],
+			"walls": [Color(0.105, 0.110, 0.115), Color(0.336, 0.248, 0.137), Color(0.202, 0.077, 0.048), Color(0.395, 0.355, 0.264),
+					Color(0.460, 0.460, 0.438), Color(0.264, 0.162, 0.095), Color(0.162, 0.061, 0.041)],
 			"roof_colours": "roofs.bin",
 			# Its roofs from above: galvanised and Colorbond grey, charcoal, terracotta, red iron, pale zinc.
 			"roofs": [Color(0.6, 0.6, 0.58), Color(0.36, 0.37, 0.39), Color(0.66, 0.36, 0.28), Color(0.56, 0.26, 0.22),
@@ -372,6 +374,14 @@ const MATERIAL_FIX := {
 		"pf_mesh": {"transparency": BaseMaterial3D.TRANSPARENCY_ALPHA, "render_priority": Material.RENDER_PRIORITY_MAX, "metallic_specular": 0.0},
 		"pf_wire": {"transparency": BaseMaterial3D.TRANSPARENCY_ALPHA, "render_priority": Material.RENDER_PRIORITY_MAX, "metallic_specular": 0.0},
 		"pf_screen": {"transparency": BaseMaterial3D.TRANSPARENCY_ALPHA, "render_priority": Material.RENDER_PRIORITY_MAX, "metallic_specular": 0.0},
+	},
+	# North Hobart (26 Dec): matte ground, steps and old painted iron. Seen towards the sun their sheen turned the asphalt bank cream and
+	# the red roofs white; the 1992 aerial and the 2023 photo show dark asphalt and red roofs.
+	"north_hobart": {
+		"nh_asph": {"metallic_specular": 0.0}, "nh_hard": {"metallic_specular": 0.0}, "nh_soft": {"metallic_specular": 0.0}, "nh_plain": {"metallic_specular": 0.0}, "tread": {"metallic_specular": 0.0},
+		"tread_nt": {"metallic_specular": 0.0}, "tread_se": {"metallic_specular": 0.0}, "concrete": {"metallic_specular": 0.0}, "concrete_se": {"metallic_specular": 0.0},
+		"nh_iron": {"roughness": 0.95, "metallic_specular": 0.1}, "nh_tile": {"roughness": 0.95, "metallic_specular": 0.1},
+		"roof_gor": {"roughness": 0.95, "metallic_specular": 0.1}, "roof_iron": {"metallic": 0.0, "roughness": 0.95, "metallic_specular": 0.1},
 	},
 	# Bellerive: the roof's underside and the stands' soffits read purple once the grass's green is taken
 	# out of their light (the stand shader); Google Earth shows them a neutral dark grey. Roof sheeting matte.
@@ -921,7 +931,7 @@ const SEAT_COLOURS := {
 	# Mars Stadium (seat_blue and seat_greyblue there keep the values already here).
 	"seat_cream": Color(0.785, 0.747, 0.655), "seat_white": Color(0.815, 0.830, 0.845),
 	"seat_navyblue": Color(0.157, 0.235, 0.502), "seat_charcoal": Color(0.141, 0.165, 0.227),
-	"seat_slategrey": Color(0.361, 0.392, 0.447), "seat_lightgrey": Color(0.698, 0.714, 0.737),
+	"seat_slategrey": Color8(56, 59, 66), "seat_lightgrey": Color(0.698, 0.714, 0.737),
 	# Accor: aqua lower bowl (seat_teal there keeps the value already here).
 	"seat_aqua": Color(0.527, 0.719, 0.757),
 	# Bellerive (tools/grounds/bellerive/polish.py): sky and royal blue low down, grey-green over them in the Ponting Stand and warm grey in the David Boon Stand (May 2024
@@ -929,10 +939,10 @@ const SEAT_COLOURS := {
 	"seat_bel_blue": Color8(54, 145, 203), "seat_bel_royal": Color8(34, 64, 175), "seat_bel_green": Color8(135, 153, 148), "seat_bel_warm": Color8(163, 158, 151),
 	"seat_bel_pale": Color8(150, 168, 186), "seat_bel_dark": Color8(58, 62, 70), "seat_bel_white": Color8(206, 196, 184), "seat_bel_cream": Color8(222, 200, 180), "seat_bel_teal": Color8(110, 146, 146),
 	# Manuka, measured in the photo from the Bradman side with the media centre in it (26 Dec 2026): pale blue-green front rows with a dark green back
-	# row, the mixed stands' five colours, the Hill Stands' red, the Bradman's dark blue-grey.
+	# row, the mixed stands' five colours, the Hill Stands' red, the Bradman's pale slate blue-grey.
 	"seat_mk_sky": Color8(118, 150, 164), "seat_mk_teal": Color8(16, 64, 62), "seat_mk_blue": Color8(28, 36, 70),
 	"seat_mk_grey": Color8(134, 156, 164), "seat_mk_red": Color8(168, 34, 38), "seat_mk_orange": Color8(222, 102, 40),
-	"seat_mk_navy": Color8(52, 64, 92),
+	"seat_mk_navy": Color8(142, 149, 157),
 	# GMHBA, from photo p12: blue and white shells in pairs (tools/grounds/gmhba/post/post.py).
 	"seat_gmhba_blue": Color8(52, 60, 74), "seat_gmhba_white": Color8(172, 176, 180),
 	# The Ponsford and Olympic stands (bearings 235-305 and 16-69) by tier, l1 lower to l3 top, one pink-grey seat in
@@ -1092,6 +1102,8 @@ const SEAT_COLOURS := {
 	# and photos of the ground in daylight (2026-11-22).
 	"seat_scg_teal": Color(0.25, 0.55, 0.55), "seat_scg_maroon": Color(0.443, 0.125, 0.163), "seat_scg_black": Color(0.06, 0.065, 0.07),
 	# The seven first drafts (#1930; Jiangwan and Summit have no seats).
+	# Mars Stadium: the two 2026 stands, dark navy with mid grey above the two mountains of their pattern (photo of the finished ground, October 2026).
+	"seat_mars_navy": Color8(22, 38, 64),   # the grey is seat_slategrey, a colour only this ground has
 	# Hands Oval: the 2023 grandstand's mixed warm grey, grey and dark green seats, the orange stools along its terrace (photos of the finished stand).
 	"seat_hands": Color8(196, 186, 182), "seat_hands_grey": Color8(128, 124, 124), "seat_hands_green": Color8(52, 108, 98), "seat_hands_orange": Color8(214, 132, 40),
 	"seat_sky_gold": Color(0.778, 0.609, 0.197), "seat_sky_grey": Color(0.266, 0.281, 0.304),
@@ -1521,7 +1533,11 @@ static func _add_surrounds(root: Node3D, s: Dictionary, dir := "", fit: Array = 
 			nm.albedo_texture = near
 			var gn := MeshInstance3D.new()
 			gn.name = "SurroundsNear"
-			gn.mesh = _ring_mesh(func(i, d): return [start.call(i, d), r_near], n, y, span_near, relief, land, inner, follow)
+			# On real land (Adelaide) the near ring takes the land's own rings too: with only its two edges it was a straight
+			# ramp 150 m long, up to 2.8 m over or under the land its trees and buildings stand on (26 Dec 2026).
+			var steps := 1 if land == null else maxi(1, int((r_near - inner) / LAND_STEP))
+			gn.mesh = _ring_mesh(func(i, d): return range(steps + 1).map(func(q): return lerpf(start.call(i, d), r_near, float(q) / steps)),
+					n, y, span_near, relief, land, inner, follow)
 			gn.material_override = nm
 			gn.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			gn.set_meta("open_ground", true)
@@ -1533,7 +1549,7 @@ static func _add_surrounds(root: Node3D, s: Dictionary, dir := "", fit: Array = 
 				tree_rgb = FileAccess.get_file_as_bytes(dir + str(s["tree_colours"])).to_float32_array()
 			_add_trees(root, FileAccess.get_file_as_bytes(dir + str(s["trees"])).to_float32_array(), y, 5,
 					str(s.get("tree_kind", "")), bool(s.get("deep_crowns", false)), bool(s.get("tree_lod", false)),
-					relief, land, reach, tree_rgb)
+					relief, land, reach, tree_rgb, not slug_of(dir) in PAINTED_CROWNS)
 			if s.has("bark"):   # its photos' own trunk colour (Norwood)
 				for trunks: MultiMeshInstance3D in root.find_children("Trunks_*", "MultiMeshInstance3D", false, false):
 					(trunks.material_override as StandardMaterial3D).albedo_color = s["bark"]
@@ -1544,7 +1560,7 @@ static func _add_surrounds(root: Node3D, s: Dictionary, dir := "", fit: Array = 
 			if s.has("gum_colours") and FileAccess.file_exists(dir + str(s["gum_colours"])):
 				gum_rgb = FileAccess.get_file_as_bytes(dir + str(s["gum_colours"])).to_float32_array()
 			_add_trees(root, FileAccess.get_file_as_bytes(dir + str(s["gum_trees"])).to_float32_array(), y, 5,
-					"gum", true, bool(s.get("tree_lod", false)), relief, land, reach, gum_rgb)
+					"gum", true, bool(s.get("tree_lod", false)), relief, land, reach, gum_rgb, not slug_of(dir) in PAINTED_CROWNS)
 		if s.has("buildings") and FileAccess.file_exists(dir + str(s["buildings"])):
 			# `building_colours`: each building's wall and roof colour (6 bytes, the map's order), from
 			# OpenStreetMap's building:colour and roof:colour where mapped (Adelaide).
@@ -1700,7 +1716,7 @@ static func _add_land(root: Node3D, s: Dictionary, dir: String) -> void:
 	if s.has("tree_colours") and FileAccess.file_exists(dir + str(s["tree_colours"])):
 		_add_trees(root, buf, float(s["y"]), 6 if s.get("trees_y", false) else 5, str(s.get("tree_kind", "")),
 				bool(s.get("deep_crowns", false)), bool(s.get("tree_lod", false)), PackedFloat32Array(), null, INF,
-				FileAccess.get_file_as_bytes(dir + str(s["tree_colours"])).to_float32_array())
+				FileAccess.get_file_as_bytes(dir + str(s["tree_colours"])).to_float32_array(), not slug_of(dir) in PAINTED_CROWNS)
 		return
 	var gums := load_glb(dir + str(s["gums"])) if s.has("gums") else null
 	if gums == null:
@@ -1844,6 +1860,14 @@ const TREE_NEAR := 320.0
 ## Past this many metres a leafy crown is one small ball of 15 triangles or so: it is a few pixels wide there, and a
 ## town's trees are mostly that far off (Mars Stadium: 7,100 of its 10,200; Barossa Park has 19,200).
 const TREE_PLAIN := 800.0
+## Leaves on the trees near the camera, everywhere but the MCG (he passed its park as it is) and the grounds not looked at yet.
+const LeafSprays := preload("res://scripts/ui/match/LeafSprays.gd")
+const PAINTED_CROWNS := ["mcg", "waca", "sky", "engie", "gmhba", "accor", "jiangwan", "bruce", "football_park", "subiaco", "waverley_park"]
+
+
+## The ground a folder of ground files is (".../norwood/" -> "norwood").
+static func slug_of(dir: String) -> String:
+	return dir.trim_suffix("/").get_file()
 
 
 ## Every tree of the map (x, z, height, canopy radius, shade; model metres) as a trunk and a rounded
@@ -1852,7 +1876,7 @@ const TREE_PLAIN := 800.0
 ## Google Earth: one deep mass, not a ball on a bare trunk); it stays as wide as measured.
 static func _add_trees(root: Node3D, buf: PackedFloat32Array, y: float, stride := 5, kind := "", deep := false,
 		lod := false, relief := PackedFloat32Array(), land: GroundTerrain = null, reach := INF,
-		rgb := PackedFloat32Array()) -> void:
+		rgb := PackedFloat32Array(), sprays := false) -> void:
 	var gum := kind == "gum"
 	var own := rgb.size() >= buf.size() / stride * 3 and not rgb.is_empty()   # each tree its own colour (`tree_colours`)
 	var canopy := _crown_mesh(1) if own else (_gum_canopy_mesh() if gum else _canopy_mesh())
@@ -1873,7 +1897,8 @@ static func _add_trees(root: Node3D, buf: PackedFloat32Array, y: float, stride :
 	leaf.roughness = 1.0
 	_leaf_look(leaf)
 	leaf.disable_receive_shadows = true
-	var near_leaf: Material = _crown_material(true) if own else leaf
+	var near_leaf: Material = _crown_material(true, sprays) if own else leaf
+	var crowns := []   # [transform, colour] of each, for its leaf sprays
 	var far_leaf: Material = _crown_material(false) if own else leaf
 	var bark := StandardMaterial3D.new()
 	bark.resource_name = "tree_bark"
@@ -1965,6 +1990,8 @@ static func _add_trees(root: Node3D, buf: PackedFloat32Array, y: float, stride :
 				leaf_rgb = Color(rgb[k], rgb[k + 1], rgb[k + 2])
 			leaves.set_instance_transform(j, leaf_xf)
 			leaves.set_instance_color(j, leaf_rgb)
+			if own and sprays:
+				crowns.append([leaf_xf, leaf_rgb])
 			if far != null:
 				far.set_instance_transform(j, leaf_xf)
 				far.set_instance_color(j, leaf_rgb)
@@ -1987,6 +2014,10 @@ static func _add_trees(root: Node3D, buf: PackedFloat32Array, y: float, stride :
 			mi.visibility_range_begin = tree_set[3]
 			mi.visibility_range_end = tree_set[4]
 			root.add_child(mi)
+	if not crowns.is_empty():
+		var rng := RandomNumberGenerator.new()
+		rng.seed = 9   # _crown_mesh's own, for the same clumps
+		LeafSprays.add(root, crowns, _crown_clumps(10, rng))
 
 
 ## The map's buildings round the ground (point count, height, then the footprint's x, z): plain
@@ -2975,15 +3006,21 @@ static func _canopy_far_mesh() -> ArrayMesh:
 
 ## A leafy crown's shader (_crown_mesh): each tree's own colour, broken into clumps of leaves by a small noise picture (red:
 ## how light a clump is; green, blue: which way its leaves face), a clump the same size on a big tree and a small one. Near
-## crowns also end in leaves, not in a smooth line (the EDGE lines, left out of the far crowns' own shader).
+## crowns also end in leaves, not in a smooth line (the EDGE lines, left out of the far crowns' own shader). Where leaf sprays
+## stand over the crown (LeafSprays.gd) it is the shade behind them (the LEAFY lines).
 const CROWN_SHADER := """
 shader_type spatial;
 render_mode shadows_disabled, specular_disabled;
 uniform sampler2D leaves : filter_linear_mipmap, repeat_enable;
 const float TILE = 7.0;   // metres a repeat of the picture covers
 
+uniform float leafy = 1.0;   // LEAFY
+
 void vertex() {
 	UV = UV * length(MODEL_MATRIX[0].xyz) / TILE + MODEL_MATRIX[3].xz * 0.37;
+	float near = leafy * (1.0 - smoothstep(60.0, 90.0, distance(MODEL_MATRIX[3].xyz, CAMERA_POSITION_WORLD)));   // LEAFY
+	VERTEX *= 1.0 - 0.13 * near;   // LEAFY
+	COLOR.rgb *= 1.0 - 0.45 * near;   // LEAFY
 }
 
 void fragment() {
@@ -3003,9 +3040,10 @@ void fragment() {
 static var _crown_mats := {}
 
 
-static func _crown_material(near: bool) -> ShaderMaterial:
-	if _crown_mats.has(near):
-		return _crown_mats[near]
+static func _crown_material(near: bool, leafy := false) -> ShaderMaterial:
+	var want := int(near) + int(near and leafy)   # 0 far, 1 near, 2 near with leaf sprays over it
+	if _crown_mats.has(want):
+		return _crown_mats[want]
 	const N := 128
 	var clump := FastNoiseLite.new()
 	clump.noise_type = FastNoiseLite.TYPE_CELLULAR
@@ -3033,19 +3071,38 @@ static func _crown_material(near: bool) -> ShaderMaterial:
 	var img := Image.create_from_data(N, N, false, Image.FORMAT_RGB8, rgb)
 	img.generate_mipmaps()
 	var tex := ImageTexture.create_from_image(img)
-	for edge: bool in [true, false]:
+	for kind in 3:
 		var sh := Shader.new()
 		var code := PackedStringArray()
 		for line in CROWN_SHADER.split("\n"):
-			if edge or not line.ends_with("// EDGE"):
+			if (kind > 0 or not line.ends_with("// EDGE")) and (kind > 1 or not line.ends_with("// LEAFY")):
 				code.append(line)
 		sh.code = "\n".join(code)
 		var m := ShaderMaterial.new()
 		m.resource_name = "tree_crown"
 		m.shader = sh
 		m.set_shader_parameter("leaves", tex)
-		_crown_mats[edge] = m
-	return _crown_mats[near]
+		_crown_mats[kind] = m
+	return _crown_mats[want]
+
+
+## Leaf sprays on the near trees (LeafSprays.gd) or, on Low (Oval3DQuality), the painted crowns alone.
+static func leaf_sprays(root: Node, on: bool) -> void:
+	for g: Node3D in root.find_children("TreeSprays_*", "Node3D", true, false):
+		g.visible = on
+	if _crown_mats.has(2):
+		(_crown_mats[2] as ShaderMaterial).set_shader_parameter("leafy", float(on))
+
+
+## A crown's leaf clumps, [middle, radius] each: a big one in the middle, `count` round it.
+static func _crown_clumps(count: int, rng: RandomNumberGenerator) -> Array:
+	var clumps: Array = [[Vector3(0, -0.02, 0), 0.6]]
+	for k in count:
+		var h := 0.93 - 1.38 * k / (count - 1.0)
+		var a := k * 2.39996
+		var out := sqrt(maxf(0.0, 1.0 - h * h))
+		clumps.append([Vector3(cos(a) * out, h, sin(a) * out) * rng.randf_range(0.5, 0.68), rng.randf_range(0.34, 0.47)])
+	return clumps
 
 
 ## A crown for a ground that gives each tree its own colour (`tree_colours`): a heap of uneven leaf clumps, radius about 1,
@@ -3079,15 +3136,7 @@ static func _crown_mesh(steps: int) -> ArrayMesh:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 9
 	var count := 10 if steps > 0 else 6
-	var clumps: Array = [[Vector3(0, -0.02, 0), 0.6]]
-	if steps < 0:   # the plain crown of the far distance: one ball the size of them all
-		clumps = [[Vector3(0, 0.1, 0), 0.83]]
-		count = 0
-	for k in count:
-		var h := 0.93 - 1.38 * k / (count - 1.0)
-		var a := k * 2.39996
-		var out := sqrt(maxf(0.0, 1.0 - h * h))
-		clumps.append([Vector3(cos(a) * out, h, sin(a) * out) * rng.randf_range(0.5, 0.68), rng.randf_range(0.34, 0.47)])
+	var clumps := _crown_clumps(count, rng) if steps >= 0 else [[Vector3(0, 0.1, 0), 0.83]]   # far off, one ball the size of them all
 	var arr := []
 	arr.resize(Mesh.ARRAY_MAX)
 	var at := {}
@@ -3649,7 +3698,8 @@ static func backdrop(slug: String, base := "") -> Node3D:
 	# the scene's near trees as places (tools/grounds/leafy_trees.py lift): drawn with the leafy crowns, not as baked balls
 	if FileAccess.file_exists(dir + "backdrop_trees.bin"):
 		_add_trees(root, FileAccess.get_file_as_bytes(dir + "backdrop_trees.bin").to_float32_array(), 0.0, 6, "", true, true,
-				PackedFloat32Array(), null, INF, FileAccess.get_file_as_bytes(dir + "backdrop_trees_col.bin").to_float32_array())
+				PackedFloat32Array(), null, INF, FileAccess.get_file_as_bytes(dir + "backdrop_trees_col.bin").to_float32_array(),
+				not slug_of(dir) in PAINTED_CROWNS)
 	return root
 
 
