@@ -14,6 +14,7 @@ const DT := 1.0 / 60.0
 const ROLL_SLOWS := 6.3
 const EASES := 0.25
 const FILMED_ON := 6.6
+const LIES := 1.5
 
 var failures: Array[String] = []
 var checks := 0
@@ -30,6 +31,8 @@ func run() -> void:
 	_t("_test_a_hard_landing_goes_on_as_real_ones_do")
 	_t("_test_a_ball_kicked_along_the_ground_stops_where_a_real_one_does")
 	_t("_test_its_bounces_can_be_read_ahead")
+	_t("_test_a_drop_punt_leaves_as_real_ones_do")
+	_t("_test_a_drop_punt_kicks_off_to_a_side")
 	_t("_test_a_kick_nobody_takes_stops_where_the_play_has_it")
 	_t("_test_a_loose_ball_stops_where_the_play_has_it")
 	_t("_test_it_comes_back_off_the_fence")
@@ -285,11 +288,52 @@ func _shortest_on(pace: float) -> float:
 	return minf(pace, FILMED_ON) * minf(pace, FILMED_ON) / (2.0 * ROLL_SLOWS)
 
 
+## Off the boot they lean and turn as unevenly as the 114 measured (Peacock, PhD thesis, table 8.1): ours were all dead
+## upright and turned dead straight, so none could bounce to a side.
+func _test_a_drop_punt_leaves_as_real_ones_do() -> void:
+	var seen := {"leaning on": [], "leaning aside": [], "end over end": []}
+	for n in 600:
+		var way := Vector2.from_angle(n * 0.7)
+		var on := Vector3(way.x, way.y, 0.0)
+		var leaves := BallPath.drop_punt(way, n)
+		var aside := BallPath.backspin(way, 1.0)
+		seen["leaning on"].append(rad_to_deg(atan2(leaves[0].dot(on), leaves[0].z)))
+		seen["leaning aside"].append(rad_to_deg(asin(leaves[0].dot(aside))))
+		seen["end over end"].append(leaves[1].dot(aside))
+	for it in [["leaning on", 0.0, 11.7], ["leaning aside", 0.0, 8.5], ["end over end", 26.0, 6.7]]:
+		var all: Array = seen[it[0]]
+		var mean: float = all.reduce(func(a, b): return a + b) / all.size()
+		var spread := sqrt(all.reduce(func(a, b): return a + (b - mean) * (b - mean), 0.0) / all.size())
+		_check(absf(mean - it[1]) < 0.12 * it[2] and absf(spread / it[2] - 1.0) < 0.1,
+				"drop punts, %s: %.1f, %.1f either side (%.1f and %.1f measured)" % [it[0], mean, spread, it[1], it[2]])
+	_check(BallPath.drop_punt(Vector2.RIGHT, 5) == BallPath.drop_punt(Vector2.RIGHT, 5), "the same kick always leaves the same")
+
+
+## Left as often as right, and one that leaves dead straight stays on its line.
+func _test_a_drop_punt_kicks_off_to_a_side() -> void:
+	var left := 0
+	var asides := []
+	for n in 60:
+		var leaves := BallPath.drop_punt(Vector2.RIGHT, n)
+		var p := BallPath.flown(Vector2(-60, 0), 1.0, Vector2(-25, 0), BallPath.BALL_R, BallPath.low_secs(35.0), leaves[1], leaves[0])
+		var aside := p.stop().y
+		left += int(aside < 0.0)
+		asides.append(absf(aside))
+		var on := p.pace(p.lands() + 0.02).length()
+		_check(p.stops() - p.lands() >= _soonest_still(on), "drop punt %d: landing at %.1f m/s it goes on for %.2f s, %.2f at the least"
+				% [n, on, p.stops() - p.lands(), _soonest_still(on)])
+	asides.sort()
+	_check(left > 18 and left < 42, "of 60 drop punts %d go off to the left" % left)
+	_check(asides[30] > 0.25, "...the middle one %.1f m off its line" % asides[30])
+	var straight := BallPath.flown(Vector2(-60, 0), 1.0, Vector2(-25, 0), BallPath.BALL_R, BallPath.low_secs(35.0), BallPath.backspin(Vector2.RIGHT))
+	_check(absf(straight.stop().y) < 0.01, "a dead straight one stays on it (%.2f m)" % absf(straight.stop().y))
+
+
 func _test_a_kick_nobody_takes_stops_where_the_play_has_it() -> void:
 	for d in [8.0, 15.0, 25.0, 40.0, 55.0]:
 		for up in [MatchDirector.SCRUB_UP, 45.0]:
 			var rest := Vector2(-10, 0) + Vector2(d, 0).rotated(-0.4)
-			var p := BallPath.short(Vector2(-10, 0), 1.0, rest, func(x: float) -> float: return BallPath.up_secs(x, up))
+			var p := BallPath.short(Vector2(-10, 0), 1.0, rest, func(x: float) -> float: return BallPath.up_secs(x, up), int(d + up))
 			var on := p.pace(p.lands() + 0.02).length()
 			var least := _soonest_still(on)
 			_check(p.stop().distance_to(rest) < 0.05, "%d m at %d degrees: it stops %.2f m off" % [d, up, p.stop().distance_to(rest)])
@@ -511,9 +555,10 @@ func _test_shots_at_goal() -> void:
 	# 24 Dec 2026).
 	for reach in [44.0, 51.0, 58.0, 65.0]:
 		for d in range(12, 62, 3):
-			for spin: Vector3 in [BallPath.backspin(Vector2.RIGHT), BallPath.snapped_spin(Vector2.RIGHT, d % 2 == 0)]:
+			for leaves: Array in [[BrainBall.STRAIGHT_UP, BallPath.backspin(Vector2.RIGHT)], BallPath.drop_punt(Vector2.RIGHT, d + int(reach)),
+					[BrainBall.STRAIGHT_UP, BallPath.snapped_spin(Vector2.RIGHT, d % 2 == 0)]]:
 				var line := Vector2(MatchMotion.GOAL_X, 2.0)
-				var p := BallPath.shot(line - Vector2(d, 0), 1.0, line, d + BallPath.shot_past(line - Vector2(d, 0), line), reach, MatchDirector.SHOT_UP, spin)
+				var p := BallPath.shot(line - Vector2(d, 0), 1.0, line, d + BallPath.shot_past(line - Vector2(d, 0), line), reach, MatchDirector.SHOT_UP, leaves[1], leaves[0])
 				var over := p.when(d)
 				var most := 0.0
 				for r in _along(p, p.stops()):
@@ -575,11 +620,14 @@ func _test_never_a_dead_stop() -> void:
 		_check((_seen[which] as Dictionary)["stuck"] == 0.0, "%s: it never stops dead (%.2f s dead still off a flight)" % [which, _seen[which]["stuck"]])
 
 
-## A loose ball is his when he gets to it (it was his from 2.6 m off, and flew to his hands; film of a low kick, 24 Dec 2026).
+## A loose ball is his when he gets to it (it was his from 2.6 m off, and flew to his hands; film of a low kick, 24 Dec 2026),
+## however it bounces: there early and waiting on it, or pulled up wide of it, he had it from 1.1 to 2.4 m off, these
+## kicks among them (25 Dec 2026).
 func _test_he_gets_to_a_loose_ball() -> void:
 	for which in ["scrub", "missed", "rolls"]:
-		var reach: float = _seen[which]["reach"]
-		_check(reach >= 0.0 and reach < 1.0, "%s: it is %.2f m from his middle as he takes it" % [which, reach])
+		for kick in [-1, 3, 7, 10]:
+			var reach: float = (_seen[which] if kick < 0 else _watch(which, kick))["reach"]
+			_check(reach >= 0.0 and reach < 1.0, "%s, bouncing as kick %d does: it is %.2f m from his middle as he takes it" % [which, kick, reach])
 
 
 # ---------------------------------------------------------------------------
@@ -591,7 +639,7 @@ func _test_drawn(which: String) -> void:
 	s.stage(which)
 	s.build(tree.root)
 	s.oval.set_process(false)
-	var m := {"was": Vector3.INF, "step": Vector3.INF, "leap": 0.0, "low": INF, "turn": 0.0, "n": 0, "axis": Vector3.ZERO, "off": 0.0, "rush": 0.0}
+	var m := {"was": Vector3.INF, "step": Vector3.INF, "leap": 0.0, "low": INF, "turn": 0.0, "own": 0.0, "n": 0, "axis": Vector3.ZERO, "off": 0.0, "rush": 0.0}
 	var fly := false
 	var taken := -1.0
 	var off := 0.0
@@ -627,6 +675,8 @@ func _test_drawn(which: String) -> void:
 			if b["mode"] == "flight" and float(b["t"]) > 0.4:
 				m["n"] += 1
 				m["turn"] += acos(clampf(absf(axis.dot(m["axis"])), 0.0, 1.0))
+				var path: BallPath = b["path"]
+				m["own"] += acos(clampf(absf(path.axis(float(b["t"])).dot(path.axis(float(b["t"]) - DT * MatchDirector.TEMPO))), 0.0, 1.0))
 				m["off"] = maxf(m["off"], at.distance_to(Vector3(b["pos"].x, b["h"], b["pos"].y)) if float(b["t"]) < float(b["dur"]) - 0.6 else 0.0)
 		m["was"] = at
 		m["axis"] = axis
@@ -636,7 +686,10 @@ func _test_drawn(which: String) -> void:
 	_check(pace < 40.0, "%s: drawn, it never jumps (%.1f m/s at its fastest)" % [which, pace])
 	_check(m["low"] > 0.05, "%s: ...nor goes into the grass (%.2f m)" % [which, m["low"]])
 	var turns: float = m["turn"] / maxf(m["n"], 1.0) / DT / MatchDirector.TEMPO
-	_check(absf(turns - BallPath.TURNS) < 4.0, "%s: ...and goes end over end at %.0f rad/s (%.0f measured)" % [which, turns, BallPath.TURNS])
+	var own: float = m["own"] / maxf(m["n"], 1.0) / DT / MatchDirector.TEMPO
+	var most := BallPath.TURNS_WITHIN * BallPath.SPREAD_MOST
+	_check(absf(turns - own) < 1.5 and absf(turns - BallPath.TURNS) < most, "%s: ...and goes end over end at %.0f rad/s, its own %.0f (%.0f measured, up to %.0f either side)"
+			% [which, turns, own, BallPath.TURNS, most])
 	_check(m["off"] < 0.05, "%s: ...on the match's own line (%.2f m off)" % [which, m["off"]])
 	# (Aimed over his head and taken on his chest, it was pulled down to his hands at 2.3 times its pace, 24 Dec 2026.)
 	_check(m["rush"] < 1.5, "%s: ...and into his hands at its own pace (%.2f times it at the most)" % [which, m["rush"]])
@@ -704,8 +757,9 @@ func _test_a_handball_on_the_run_goes_straight(turn: float, side: float) -> void
 
 
 # ---------------------------------------------------------------------------
-## One staged kick watched from the boot until somebody has it or it lies still, with nothing drawn.
-func _watch(which: String) -> Dictionary:
+## One staged kick watched from the boot until somebody has it or it has lain still for LIES s, with nothing drawn. With
+## `kick`, one nobody marks leaves the boot as that drop punt does (BallPath.drop_punt).
+func _watch(which: String, kick := -1) -> Dictionary:
 	var s = load(STAGE).new()
 	s.stage(which)
 	var k := {"up": 0.0, "top": 0.0, "secs": 0.0, "far": 0.0, "taken": false, "over_him": 0.0, "lands_at": 0.0, "rest": 0.0,
@@ -714,11 +768,16 @@ func _watch(which: String) -> Dictionary:
 	var path: BallPath
 	var was := []
 	var loose := Vector2.INF
+	var still := 0.0
 	for f in 3000:
 		s.step(DT)
 		var b: Dictionary = s.director.ball
 		if path == null:
 			if s._put and b["mode"] == "flight":
+				if kick >= 0:
+					var off := (b["path"] as BallPath).at(BallPath.STEP) - (b["path"] as BallPath).at(0.0)
+					var up := maxf(rad_to_deg(atan2(off.z, Vector2(off.x, off.y).length())), MatchDirector.SCRUB_UP)
+					s.director._kick_short(kick, b["from"], (b["path"] as BallPath).stop(), b["h0"], func(x: float) -> float: return BallPath.up_secs(x, up))
 				path = b["path"]
 				from = b["from"]
 				var v := (path.at(BallPath.STEP) - path.at(0.0)) / BallPath.STEP
@@ -745,7 +804,9 @@ func _watch(which: String) -> Dictionary:
 			if was.size() == 2 and was[1] > was[0] and was[1] >= b["h"] and was[1] > 0.2:
 				k["hops"] += 1
 			if not s.director._ball_going():
-				break
+				still += DT
+				if still > LIES:
+					break
 		if was.size() > 0 and b["mode"] == "loose" and (b["vel"] as Vector2).length() < 0.01 and absf(float(b["h"]) - float(was[-1])) < 0.001 \
 				and float(b["t"]) < path.stops() - 0.1:
 			k["stuck"] += DT

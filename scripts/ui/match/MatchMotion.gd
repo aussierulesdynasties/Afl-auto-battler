@@ -517,6 +517,10 @@ static func _pick_move(t: Dictionary, to: Vector2, d: float, top: float, desired
 		var m: Dictionary = _moves[name]
 		if d > (m["end"] as Vector2).x:
 			return NO_MOVE
+		# Going for a loose ball ("reach", how near it he has to get), not for a stop that ends wide of it: he pulled up
+		# 1.1 to 1.9 m to the side of one lying still, 4 kicks in 39 (25 Dec 2026).
+		if t.has("reach") and move_off(name, vel / speed, float(m["len"])).distance_to(to) > float(t["reach"]):
+			return NO_MOVE
 		return {"name": name, "c": 0.0, "h": vel / speed, "rate": speed / maxf(float(m["vin"]), 0.1)}
 	if want <= RUN_FROM:
 		return NO_MOVE
@@ -661,6 +665,7 @@ static func step(t: Dictionary, dt: float) -> void:
 					* maxf(0.0, d - ARRIVE_STOP * 0.5)))
 			desired = to / d * speed
 			var mv := _pick_move(t, to, d, top, speed)
+			t.erase("reach")   # for this step only: whoever sends him after the ball says so on each
 			if not mv.is_empty():
 				mv["goal"] = t["goal"]
 				t["move"] = mv

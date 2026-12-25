@@ -94,6 +94,7 @@ hop costs 6.3 a second, as the director has it (9 December).
 | Hardest and softest kick | 29.7 and 13.0 m/s | high-speed video study via scitepress.org/PublishedPapers/2019/80663 (director 2026-12-04, "Measured boot speed") |
 | How far a man kicks it | 30 m and 0.35 m a point of Kicking | `MatchSim.kick_range` |
 | End-over-end turning | 26.0 rad/s, 6.7 either side | 114 kicks at 30 m: Peacock, PhD, Victoria University, table 8.1 (vuir.vu.edu.au/37861) |
+| How a drop punt leaves the boot | leaning 11.7 degrees either way along its line and 8.5 to a side; turning 5.0 rad/s to a side and 8.5 about the upright, either way (one standard deviation, none past 2.5) | the same 114 kicks, table 8.1 |
 | Bounce | by its tilt and turning as it lands, 0.6-1.0 m back from a 2 m drop | director 2026-12-09, Cross 2010 (`CROSS`) |
 | Landing faster than that test | the share falls away, to 0.43 at 13.4 m/s and on past it | between Port Adelaide's ball and Naitanui's, above; no figure for a Sherrin on grass at that speed has been published |
 | How hard the grass can hold back a ball that skids | 0.30 of its push up; more the faster it lands, 0.46 at 11.9 m/s down and past it | Cross 2010: at most 0.27 to 0.30, near 45 degrees; Naitanui's ball |
@@ -148,6 +149,25 @@ brackets where eight in ten lie):
 
 A high ball can still sit up, come straight back or run on, by how it lies as it lands: 17 of 81 come back. Before the fast landing was
 counted high kicks hopped 3.6 m; before the harder grip they hopped nearly on the spot.
+
+### To a side
+
+Until 25 December every drop punt left the boot dead upright and turned dead straight, so it could only bounce on or back. The 114
+real ones did not (above), and each of ours now leaves as one of them might (`BallPath.drop_punt`), the same kick always the
+same way. How crooked a kick is does not go by the man's Kicking: the study does not say how it would. How far off its line one
+nobody touches ends up (80 kicks each, within 2 m of the length):
+
+| Kick | Before | Now, the middle one | Eight in ten | The most |
+|---|---|---|---|---|
+| Low, 20 m | 0 m | 0.3 m | 0.1 to 0.7 m | 1.6 m |
+| Low, 30 m | 0 m | 0.4 m | 0.1 to 1.8 m | 3.4 m |
+| Low, 40 m | 0 m | 0.6 m | 0.1 to 2.3 m | 5.4 m |
+| High, 30 m | 0 m | 0.9 m | 0.1 to 3.2 m | 6.0 m |
+| High, 40 m | 0 m | 1.2 m | 0.2 to 3.2 m | 5.1 m |
+| High, 46 m | 0 m | 1.3 m | 0.2 to 4.3 m | 7.6 m |
+
+How far it runs on hardly changes. (Not measured on film: how far a real one goes to a side. The table's page has to be read as a
+picture; the text taken from the file has its figures a row out.)
 
 `BallPath.bounces(t)` gives every bounce still to come: when and where it leaves the grass, and when, where and how high the
 top of that hop is.
@@ -230,6 +250,12 @@ where it was aimed, or it is brought down a metre further on.
 A man running at a loose ball had it once he was within 1.4 m, or within 3 m if he had been running for 1.5 s, and it flew to his
 hands from there: 2.6 m on the film of a low kick. Now it goes its own way until it is an arm's length (0.7 m) from him, and comes
 round him to his hands if it catches him from behind. He does not bend for a low one yet: that needs its own footage.
+
+A ball that bounces off to a side showed two ways it still flew to him, both mended on 25 December. A man there early, standing
+on its way, was taken for one who was stuck, and had it from 1.3 to 2.4 m off (5 kicks in 36). And a man running at one lying
+still could start a filmed pull-up that ends 1.1 to 1.9 m wide of it (4 in 39): now he plays that only when it ends within his
+reach. In 78 staged pick-ups since, he has it from 0.5 to 0.8 m. He may be there early and wait: the director, 25 December: "It's ok if
+someone arrives early, it just means the kicker didn't kick it hard enough. It invites a defender to come and disrupt the mark".
 
 ## Filming it
 
