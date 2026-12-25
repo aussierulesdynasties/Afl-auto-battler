@@ -389,16 +389,29 @@ def main():
         for x0, x1 in zip(np.linspace(-XE, XE, 13)[:-1], np.linspace(-XE, XE, 13)[1:]):
             A = np.stack([np.full(19, x0), vault(HS), ZS(s, HS)], 1); B = A.copy(); B[:, 0] = x1; G.add("roofshut", "in_panel_soffit", strip(A, B)[0])
         for x in RAFTERS:
-            C = np.stack([np.full(13, x), vault(np.linspace(0, 51, 13)) - .25, ZS(s, np.linspace(0, 51, 13))], 1); G.add("roofshut", "in_rafter", poly(C, .34, .36))
-        for h, w in ((13.9, .3), (26.7, .3), (28.3, .3), (42.9, .3)):
-            y = float(vault(h)) - .6; G.add("roofshut", "in_rafter", beam((-XE, y, ZS(s, h)), (XE, y, ZS(s, h)), w, .3))
+            C = np.stack([np.full(13, x), vault(np.linspace(0, 51, 13)) - .3, ZS(s, np.linspace(0, 51, 13))], 1); G.add("roofshut", "in_rafter", poly(C, .3, .58))
+            for h0, h1 in ((5, 12.6), (16.5, 25.4), (30, 40.5), (44.4, 49.6)):      # the floodlights' shine along the beams' undersides (2022 and 2024)
+                hh = np.linspace(h0, h1, 4); G.add("roofshut", "in_glint", strip(np.stack([np.full(4, x - .15), vault(hh) - .61, ZS(s, hh)], 1), np.stack([np.full(4, x + .02), vault(hh) - .61, ZS(s, hh)], 1))[0])
+        for h, w in ((13.9, .24), (26.7, .24), (28.3, .24), (42.9, .24)):
+            y = float(vault(h)) - .5; G.add("roofshut", "in_rafter", beam((-XE, y, ZS(s, h)), (XE, y, ZS(s, h)), w, .3))
+            V = []
+            for x in RAFTERS[:-1]: V += beam((x + .5, y, ZS(s, h)), (x + 4.9, y, ZS(s, h)), w + .04, .34)      # they shine between the beams
+            G.add("roofshut", "in_glint", V)
         # wind braces: from the tube to the girders, a bay in three
         for i in range(1, len(RAFTERS) - 2, 4):
             for i0, i1 in ((i, i + 1), (i + 2, i + 1)):
                 L = [(51, RAFTERS[i0]), (42.9, (RAFTERS[i0] + RAFTERS[i1]) / 2), (28.3, RAFTERS[i1])]; G.add("roofshut", "in_rafter", poly([(x, float(vault(h)) - .9, ZS(s, h)) for h, x in L], .22))
-    G.add("roofshut", "in_midtube", beam((-XE, T_m - .6, MID), (XE, T_m - .6, MID), .7, sides=8))      # where the two halves meet: the rafters' own colour (2024)
+    for z, w in ((-.78, 1.05), (.72, .75)): G.add("roofshut", "in_midtube", beam((-XE, T_m - .85, MID + z), (XE, T_m - .85, MID + z), w, .4))      # where the two halves meet: two pale beams, a dark slot between (2024)
     for e in (1, -1):                                   # its two ends come down onto the walkway beam
         for s in (1, -1): G.add("roofshut", "in_gantry", strip(np.stack([np.full(19, e * (XE + .1)), np.full(19, 36.5), ZS(s, HS)], 1), np.stack([np.full(19, e * (XE + .1)), vault(HS) + .1, ZS(s, HS)], 1))[0])
+        # over the walkway: struts from the cross tubes down to it, its rail and two service boxes (2022)
+        x = e * (XE - .55); V = []; W = []
+        for s in (1, -1):
+            for h0, h1 in ((11.3, 13.9), (11.3, 6.2), (44.7, 42.9), (44.7, 48.2)): V += beam((x, 36.8, ZS(s, h0)), (x, float(vault(h1)) - .7, ZS(s, h1)), .26)
+            for h in np.arange(2, 50.1, 3.0): W += beam((x, 36.7, ZS(s, h)), (x, 37.8, ZS(s, h)), .06)
+            for y in (37.25, 37.8): W += beam((x, y, ZS(s, 1.5)), (x, y, ZS(s, 50.5)), .06)
+            G.add("roofshut", "in_box", box((x - e * .1, 37.75, ZS(s, 23.4)), (.25, 0, 0), (0, .85, 0), (0, 0, 1.05)))
+        G.add("roofshut", "in_rafter", V + W)
     # ---- each long side
     TY = 36.2
     for s in (1, -1):
@@ -588,8 +601,8 @@ def main():
 
     MATS = {
         # em: the floodlights' own light, thrown back up at the roof (the game lights a roof from nowhere)
-        "in_panel_soffit": dict(col=(118, 109, 95), em=.35), "in_rafter": dict(col=(130, 127, 118), rough=.7, em=.25), "in_tube": dict(col=(140, 142, 139), rough=.55, em=.25), "in_midtube": dict(col=(122, 118, 106), rough=.7, em=.25), "in_pale": dict(col=(214, 214, 208)),
-        "in_steel": dict(col=(98, 117, 105), rough=.7, em=.38), "in_deck_soffit": dict(col=(160, 148, 136), em=.2), "in_dark_soffit": dict(col=(112, 101, 92), em=.38), "in_dark": dict(col=(74, 68, 64), em=.55), "in_gantry": dict(col=(98, 102, 101), em=.35), "in_catwalk": dict(col=(74, 75, 71), em=.35),
+        "in_panel_soffit": dict(col=(85, 80, 65), em=.35), "in_rafter": dict(col=(166, 153, 135), rough=.7, em=.25), "in_glint": dict(col=(228, 228, 222), em=.35), "in_box": dict(col=(150, 147, 132), em=.3), "in_tube": dict(col=(188, 191, 193), rough=.55, em=.35), "in_midtube": dict(col=(178, 174, 160), rough=.7, em=.3), "in_pale": dict(col=(224, 224, 220), em=.45),
+        "in_steel": dict(col=(118, 114, 105), rough=.7, em=.38), "in_deck_soffit": dict(col=(160, 148, 136), em=.2), "in_dark_soffit": dict(col=(112, 101, 92), em=.38), "in_dark": dict(col=(74, 68, 64), em=.55), "in_gantry": dict(col=(112, 110, 108), em=.35), "in_catwalk": dict(col=(74, 75, 71), em=.35),
         "in_lampcase": dict(col=(70, 74, 76)), "in_conc": dict(col=(92, 94, 93)), "in_strip": dict(tex="strip"), "in_suite": dict(tex="suite", em=2.2), "in_lounge": dict(tex="lounge", em=1.3), "in_ledge": dict(tex="ledge"), "in_mark": dict(tex="mark", em=1.0),
         "in_ctrl": dict(tex="ctrl", em=0.7), "in_clock": dict(tex="clock", em=1.6), "in_5g": dict(tex="fiveg"), "in_web": dict(tex="web"), "in_kiosk": dict(tex="kiosk", em=.5), "in_navy": dict(col=(100, 101, 103)), "in_window": dict(tex="window", em=.9), "in_red": dict(col=(168, 34, 40)), "in_board": dict(col=(120, 118, 112)), "in_door": dict(col=(46, 46, 47), em=.6),
         "in_exit": dict(col=(206, 198, 146), em=0.5), "in_doorwall": dict(col=(82, 79, 75)), "in_doorfloor": dict(col=(72, 70, 67)), "in_room": dict(tex="room", em=.5), "in_room5g": dict(tex="room5g", em=.3), "in_step": dict(col=(140, 142, 134)), "ribbon": dict(tex="ribbon", em=1.2), "in_back": dict(tex="back", em=0.1), "in_frame": dict(col=(104, 98, 94), em=.25), "in_rib": dict(col=(150, 138, 128), em=.3), "in_rail": dict(col=(110, 112, 106), em=.12), "riser": dict(col=(104, 102, 98)), "tread": dict(col=(146, 145, 140)),
