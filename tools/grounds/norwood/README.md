@@ -1,5 +1,9 @@
 # Norwood Oval (Coopers Stadium), Kent Town, Adelaide
 
+**26 Dec 2026, on top of everything below:** `polish.py IN START OUT` takes the published files to the finished ones: the car park,
+drives, footpaths, gardens and kerbs as real shapes (norwood_land.glb), the east and north sides, the Wolf Blass corner and the
+real signs off the AFLW and January 2026 photos. Where it and the text below differ, it is the newer.
+
 The ground rebuilt to the MCG standard (docs/MCG_STANDARD.md), 2026-11-22.
 
 - Model origin: the centre circle, lat -34.919825, lon 138.630446 (Google Earth top-down mosaic); x east,
