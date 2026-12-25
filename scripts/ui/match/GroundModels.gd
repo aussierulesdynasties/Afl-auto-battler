@@ -894,7 +894,7 @@ const SEAT_COLOURS := {
 	# pale blue-grey on the city side and the ends (mid), dark on the members' half (mdk); the top cream on the wings (upc),
 	# blue-grey at the ends (up). One grey all round until 25 Dec 2026.
 	"seat_marvel_lo": Color8(161, 160, 154), "seat_marvel_mid": Color8(111, 123, 128), "seat_marvel_mdk": Color8(80, 78, 80),
-	"seat_marvel_up": Color8(110, 119, 124), "seat_marvel_upc": Color8(145, 134, 119),
+	"seat_marvel_up": Color8(110, 119, 124), "seat_marvel_upc": Color8(143, 135, 126),
 	# The MARVEL letters' red (outside audit 2026-11-28, "bright scarlet"): measured against the grey seats beside them,
 	# roof shut, photos read red 1.2-1.4x the grey with green and blue at about half, saturation 0.65; 196,28,36 rendered
 	# 2.05x and 0.30 (PC check 29 Nov, archive round19/seat_red). This red renders as the photos read.
