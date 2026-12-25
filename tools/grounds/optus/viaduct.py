@@ -47,7 +47,7 @@ def build(src, near, dst):
     k.bend("bg_rail_bed", "rail_bed", lower(.035, 1.0)); k.bend("bg_rails", "rail", lower(.035, 1.12)) if k.find("bg_rails", "rail") else k.bend("bg_rails", "rails", lower(.035, 1.12)); k.bend("bg_near_ground", "ground", cut)
     # its top: the traced colours, by place; past the trace's edge plain asphalt with the red middle
     im = Image.open(near).convert("RGB"); s = im.width / SPAN; x0, x1, z0, z1 = 222, 320, -118, 24; crop = im.crop([int((v + SPAN / 2) * s) for v in (x0, z0, x1, z1)]).resize((512, 742), Image.LANCZOS); o = io.BytesIO(); crop.save(o, "PNG")
-    k.paint("viaduct_top", rough=.95, tex=o.getvalue()); k.paint("viaduct_road", (108, 113, 110), .95); k.paint("viaduct_red", (172, 100, 78), .95); k.paint("viaduct_side", (176, 168, 152), .9); k.paint("viaduct_rail", (232, 232, 228), .5); k.paint("viaduct_line", (222, 222, 218), .8)
+    k.paint("viaduct_top", rough=.95, tex=o.getvalue()); k.paint("viaduct_road", (97, 98, 101), .95); k.paint("viaduct_red", (163, 101, 89), .95); k.paint("viaduct_side", (176, 168, 152), .9); k.paint("viaduct_rail", (232, 232, 228), .5); k.paint("viaduct_line", (222, 222, 218), .8)
     P = lambda q, i, dy=0.: np.array([q[i, 0], y[i] + dy, q[i, 1]]); up = lambda *q: quad(*q) if np.cross(q[1] - q[0], q[2] - q[0])[1] > 0 else quad(*q[::-1]); top, plain, red, side, rails, lines = [], [], [], [], [], []
     for i in range(N):
         j = i + 1

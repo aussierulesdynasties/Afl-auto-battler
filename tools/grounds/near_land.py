@@ -8,7 +8,7 @@ them, small specks go to their neighbour, the outlines are smoothed, and each ar
 the ground already has (so the two meet without a step). LAT LON is the model's own origin. --shift moves the aerial (metres, east and south) where it and
 the model disagree; the tool prints the shift it finds between the two maps. The alpha is 0 over water and fades at the border: there the old map shows.
 """
-import argparse, io, math, os, sys, glob, urllib.request
+import argparse, io, json, math, os, sys, glob, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 import cv2, numpy as np
 from PIL import Image
@@ -106,7 +106,7 @@ def floor(slug, x, z):
     return y
 
 
-def trees(slug, half, r, crown, lab, water, out):
+def trees(slug, half, r, crown, lab, water, out, sun=None):
     """The near trees set right by the aerial: each crown as wide as the real one, those with no real crown (on a road, a roof, a path) taken out, and a tree
     put on every real crown that has none. trees.bin (x, z, height, radius, shade) or backdrop_trees.bin (x, y, z, height, radius, shade)."""
     d = os.path.join(ROOT, "assets", "grounds", slug); own = not os.path.exists(os.path.join(d, "backdrop_trees.bin")); f = "trees.bin" if own else "backdrop_trees.bin"; n = 5 if own else 6; t = np.fromfile(os.path.join(d, f), "<f4").reshape(-1, n).astype(float); zi, hi, ri = (1, 2, 3) if own else (2, 3, 4); g = os.path.join(d, f[:-4] + "_col.bin"); col = np.fromfile(g, "<f4").reshape(-1, 3) if os.path.exists(g) else None
@@ -126,6 +126,7 @@ def trees(slug, half, r, crown, lab, water, out):
         if own: add = np.c_[new[:, 0], new[:, 1], h, new[:, 2], s]
         else: fy = floor(slug, new[:, 0], new[:, 1]); print("their feet at", np.nanpercentile(fy, [0, 25, 50, 75, 100]).round(1), "unknown", int(np.isnan(fy).sum())); add = np.c_[new[:, 0], np.where(np.isnan(fy), t[by, 1], fy), new[:, 1], h, new[:, 2], s]
         t = np.r_[t, add]
+    if sun is not None: by_shadow(t, half, r, lab[..., 0], sun, zi, hi, ri)
     os.makedirs(out, exist_ok=True); t.astype("<f4").tofile(os.path.join(out, f)); None if col is None else col.astype("<f4").tofile(os.path.join(out, f[:-4] + "_col.bin"))
 
 
@@ -134,9 +135,39 @@ def neutral(c):
     l = cv2.cvtColor(enc(np.asarray(c, "f4")).astype("f4").reshape(1, 1, 3), cv2.COLOR_RGB2Lab); l[..., 2] = np.maximum(l[..., 2], np.where((l[..., 0] < 40) & (l[..., 1] < -3), 7.0, -1.0)); return lin(cv2.cvtColor(l, cv2.COLOR_Lab2RGB).reshape(3))
 
 
+def settle(c):
+    """Colours as the ground's own photos have them from the path, not from a satellite: asphalt a true mid grey (from the air the sky's glare pales it), and all
+    but the greens a little less yellow, as the match's sun is warm; brick red paving less raw. c is linear, h x w x 3."""
+    l = cv2.cvtColor(enc(c).astype("f4"), cv2.COLOR_RGB2Lab); L, A, B = l[..., 0], l[..., 1], l[..., 2]; up = lambda v, lo, hi: np.clip((v - lo) / (hi - lo), 0, 1)
+    road = up(-np.abs(A), -6, -4) * up(-B, -8, -6) * up(L, 33, 36) * up(-L, -60, -57); dry = up(A, -6, -3) * up(L, 26, 32); red = up(A, 12, 20)
+    l[..., 0] = L * (1 - .15 * road); l[..., 1] = A * (1 - road) * (1 - .15 * red); l[..., 2] = (B - 4 * dry * (1 - road)) * (1 - .22 * red) * (1 - road) - 2.5 * road
+    return np.clip(lin(cv2.cvtColor(l, cv2.COLOR_Lab2RGB)), 0, 1)
+
+
+def by_shadow(t, half, r, L, az, zi, hi, ri):
+    """No tree taller than its shadow says: the way the shadows fall (degrees from east toward south) and a 45 degree sun. A tree whose shadow falls on its
+    neighbour takes the greatest height measured within 9 m."""
+    from scipy.spatial import cKDTree
+    sh = cv2.GaussianBlur(L, (0, 0), 1) < 33; d = np.array([np.cos(np.radians(az)), np.sin(np.radians(az))]); near = np.flatnonzero((np.abs(t[:, 0]) < half - 12) & (np.abs(t[:, zi]) < half - 12)); P = t[near]; xz = P[:, [0, zi]]; st = np.arange(0, 22, .25)
+    p = ((xz[:, None] + d * (P[:, ri, None] * .8 + st)[..., None] + half) * r).astype(int).clip(0, len(L) - 1); v = sh[p[..., 1], p[..., 0]]; D = P[:, ri] * .8
+    for i, row in enumerate(v):
+        far = gap = 0
+        for k, b in enumerate(row):
+            if b: far, gap = k, 0
+            elif gap == 6: break
+            else: gap += 1
+        D[i] += st[far]
+    h = np.maximum(D - .3 * P[:, ri], 1.1 * P[:, ri]); kd = cKDTree(xz); h2 = h.copy()
+    for i in range(len(P)):
+        for j in kd.query_ball_point(xz[i], 12):
+            w = xz[j] - xz[i]; on = w @ d
+            if j != i and on > 0 and abs(w @ [-d[1], d[0]]) < P[j, ri] * .8 and on - P[j, ri] < P[i, hi] * .9: h2[i] = max(h[kd.query_ball_point(xz[i], 9)]); break
+    new = np.minimum(P[:, hi], 1.1 * h2 + .4); print("by their shadows: %d of %d trees lower, the middle one %.1f m, was %.1f" % ((P[:, hi] - new > 1).sum(), len(P), np.median(new), np.median(P[:, hi]))); t[near, hi] = new
+
+
 def main():
     a = argparse.ArgumentParser(); a.add_argument("slug"); a.add_argument("lat", type=float); a.add_argument("lon", type=float); a.add_argument("out"); a.add_argument("--half", type=float, default=320); a.add_argument("--px", type=int, default=2048)
-    a.add_argument("--k", type=int, default=18); a.add_argument("--shift", default="0,0"); a.add_argument("--city", action="store_true", help="trees stand in paving: no bare earth under them"); a.add_argument("--trees", default="", help="also set the near trees right, written to this folder"); a.add_argument("--look", default=""); a.add_argument("--cache", default="D:/Temp/claude/gtiles20"); a = a.parse_args(); r = a.px / 2 / a.half      # r = pixels a metre
+    a.add_argument("--k", type=int, default=18); a.add_argument("--shift", default="0,0"); a.add_argument("--city", action="store_true", help="trees stand in paving: no bare earth under them"); a.add_argument("--sun", type=float, default=None, help="the way shadows fall, degrees from east toward south, when they fall at about 45 degrees: near trees no taller than their shadows"); a.add_argument("--trees", default="", help="also set the near trees right, written to this folder"); a.add_argument("--wet", default="", help="json file of polygons, metres east and south: open water there whatever the maps say"); a.add_argument("--look", default=""); a.add_argument("--cache", default="D:/Temp/claude/gtiles20"); a = a.parse_args(); r = a.px / 2 / a.half      # r = pixels a metre
     sx, sz = map(float, a.shift.split(",")); p = math.radians(a.lat); src = aerial(a.lat + sz / 110950, a.lon - sx / (111412.84 * math.cos(p)), a.half, a.px, a.cache); old = old_map(a.slug, a.half, a.px); w = cv2.createHanningWindow((a.px, a.px), cv2.CV_32F)
     shade, crown, rough = standing(src, r); out = shade | crown
     try:      # the other aerial, brought to this one's colours, where this one is in shadow
@@ -152,6 +183,8 @@ def main():
     water = ndimage.binary_closing((o[..., 1] < -5) & (o[..., 2] < 0) & (cv2.GaussianBlur(lab[..., 0], (0, 0), r) < 38) & (rough < 5), iterations=int(2 * r)); q, m = ndimage.label(water); s = np.bincount(q.ravel()); s[0] = 0; water = (s > 2500 * r * r)[q]      # both say water
     dark = ndimage.binary_opening((cv2.GaussianBlur(lab[..., 0], (0, 0), r) < 33) & (cv2.boxFilter(rough, -1, (int(4 * r) | 1,) * 2) < 2.6), iterations=int(2 * r)); q, m = ndimage.label(dark); s = np.bincount(q.ravel()); s[0] = 0; dark = (s > 5000 * r * r)[q]      # a river the old map has in another colour: smooth, dark, wide
     if dark.any(): water |= ndimage.binary_dilation(dark, iterations=int(4 * r)) & (cv2.GaussianBlur(lab[..., 0], (0, 0), .6 * r) < 36) & (rough < 6)
+    if a.wet:
+        wet = np.zeros(water.shape, "u1"); [cv2.fillPoly(wet, [np.round((np.array(g, float) + a.half) * r).astype(np.int32)], 1) for g in json.load(open(a.wet))]; water |= wet > 0
     out = ndimage.binary_dilation(ndimage.binary_opening(out, iterations=1), iterations=int(round(.7 * r))) & ~water
     ms = cv2.pyrMeanShiftFiltering(src2, int(1.6 * r), 11, maxLevel=1); f = cv2.cvtColor(ms.astype("f4") / 255, cv2.COLOR_BGR2Lab) * [.75, 1.6, 1.6]
     ok = ~out & ~water; S = f[ok]; rng = np.random.default_rng(3); S = S[rng.choice(len(S), min(len(S), 120000), replace=False)].astype("f4"); cv2.setRNGSeed(3); _, _, C = cv2.kmeans(S, a.k, None, (3, 60, .1), 4, cv2.KMEANS_PP_CENTERS)
@@ -178,10 +211,10 @@ def main():
         t = (lb == c) & core; cols.append(np.median(sl[t], 0) if t.sum() > 50 else np.median(sl[lb == c], 0) if (lb == c).any() else np.zeros(3)); cols[-1] = lin(cv2.cvtColor(np.float32([[[44, 4, 13]]]), cv2.COLOR_Lab2RGB).reshape(3)) if c == earth else cols[-1]; g = cv2.GaussianBlur((big == c).astype("f4"), (0, 0), 1.6); t = g > best; best[t] = g[t]; m2[t] = neutral(cols[-1])
     m = cv2.resize(m2, (a.px, a.px), interpolation=cv2.INTER_AREA)
     c = (np.arange(a.px) + .5) / r - a.half; X, Z = np.meshgrid(c, c); R = np.hypot(X, Z); ring = (R > 150) & (R < a.half) & ok; ol = lin(old[..., ::-1].astype("f4") / 255)
-    gain = ol[ring].mean(0) / m[ring].mean(0); g = float(gain @ [.2126, .7152, .0722]); gain = .5 * gain + .5 * g; print("tone: ours over the aerial", gain.round(3)); m = np.clip(m * gain, 0, 1)      # half its cast, all its lightness
+    gain = ol[ring].mean(0) / m[ring].mean(0); g = float(gain @ [.2126, .7152, .0722]); gain = .5 * gain + .5 * g; print("tone: ours over the aerial", gain.round(3)); m = settle(np.clip(m * gain, 0, 1))      # half its cast, all its lightness
     edge = np.minimum(a.half - np.abs(X), a.half - np.abs(Z)); al = np.clip(edge / 40, 0, 1) * (1 - cv2.GaussianBlur(water.astype("f4"), (0, 0), 1.0)); al = al * al * (3 - 2 * al)
     rgba = np.dstack([(enc(m) * 255 + .5).astype("u1"), (al * 255 + .5).astype("u1")]); Image.fromarray(rgba, "RGBA").save(a.out, "WEBP", quality=88, alpha_quality=90, method=6, exact=True); print(a.out, os.path.getsize(a.out) >> 10, "KB, areas", n)
-    if a.trees: trees(a.slug, a.half, r, crown, lab, water, a.trees)
+    if a.trees: trees(a.slug, a.half, r, crown, lab, water, a.trees, a.sun)
     if a.look:
         os.makedirs(a.look, exist_ok=True); cv2.imwrite(os.path.join(a.look, a.slug + "_aerial.jpg"), src); cv2.imwrite(os.path.join(a.look, a.slug + "_old.jpg"), old); cv2.imwrite(os.path.join(a.look, a.slug + "_near.jpg"), (rgba[..., 2::-1] * al[..., None] + old * (1 - al[..., None])).astype("u1"))
 
