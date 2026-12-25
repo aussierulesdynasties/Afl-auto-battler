@@ -1,8 +1,8 @@
 extends SceneTree
 ## godot --headless --path . --script tests/run_speccy_clips_tests.gd
 ## The speccies read off footage (assets/oval3d/speccy_pairs.json, Oval3D.SPECCY_GLB): both men's clips are on every player
-## as they were filmed and on one clock, no tackle plays one, and the ball stays in his hands from the mark to the end.
-## Nothing in a match plays them yet.
+## as they were filmed and on one clock, no tackle plays one, and the ball stays in his hands from the mark to the end, or,
+## where it spills as he lands, goes out of them and back into them on its filmed path. Nothing in a match plays them yet.
 ## Seeded by design: the teams are made on a fixed seed and nothing random runs after that.
 
 const PAIRS := "res://assets/oval3d/speccy_pairs.json"
@@ -95,6 +95,8 @@ func _test_the_entry_and_the_files() -> void:
 		var b: Dictionary = e["ball"]
 		for h in ["hand_l", "hand_r"]:
 			_check((b[h] as Array).size() == roundi((float(e["length_s"]) - float(b["from_s"])) * float(b["hz"])) + 1, "%s: the ball has a row a key against his %s" % [name, h])
+		var spills: bool = (b["hands"] as Array).any(func(r): return float(r[1]) + float(r[2]) == 0.0)
+		_check(b.has("path") == spills and (b.get("path", []) as Array).size() == (roundi(float(e["length_s"]) * float(b["hz"])) + 1 if spills else 0), "%s: a ball that gets out of his hands has a place at every key, no other needs one" % name)
 
 
 ## As they were filmed: nothing between the file and the player has bent a joint (ClipLimits), and it plays once.
@@ -113,7 +115,7 @@ func _test_on_every_player(name: String) -> void:
 	for role: String in ROLES:
 		var one: Animation = film[role]
 		clock.append(range(one.track_get_key_count(0)).map(func(k): return one.track_get_key_time(0, k)))
-	_check(clock[0].size() == roundi(film["leaper"].length * 30.0) + 1 and clock[0] == clock[1], "%s: both men are on one clock, every key of the film still there (%d, %d)" % [name, clock[0].size(), clock[1].size()])
+	_check(clock[0].size() == roundi(film["leaper"].length * float(_pairs[name]["ball"]["hz"])) + 1 and clock[0] == clock[1], "%s: both men are on one clock, every key of the film still there (%d, %d)" % [name, clock[0].size(), clock[1].size()])
 	for role: String in ROLES:
 		var clip := "%s_%s" % [name, role]
 		var without := 0
@@ -168,6 +170,7 @@ func _test_ball_in_his_hands(name: String) -> void:
 		var apart := 0.0
 		var far := 0.0
 		var step := 0.0
+		var off := 0.0
 		var last := Vector3.INF
 		var both := 0
 		var n := (b["hand_l"] as Array).size()
@@ -176,6 +179,9 @@ func _test_ball_in_his_hands(name: String) -> void:
 			ap.seek(t, true)
 			var at := _ball(p, e, t)
 			var w: Array = at[1]
+			if w[0] + w[1] < 0.01:
+				last = Vector3.INF      # out of his hands, on its path
+				continue
 			var mid: Vector3 = (at[0][0] * w[0] + at[0][1] * w[1]) / (w[0] + w[1])
 			for h in 2:
 				if w[h] > 0.99:
@@ -186,9 +192,13 @@ func _test_ball_in_his_hands(name: String) -> void:
 			if last != Vector3.INF:
 				step = maxf(step, mid.distance_to(last))
 			last = mid
+			if b.has("path") and s.is_empty():
+				var r: Array = b["path"][(b["path"] as Array).size() - n + k]
+				off = maxf(off, mid.distance_to(Vector3(r[0], r[1], r[2])))
 		_check(n > 20 and both > 5 and far < PALM, "%s, %s: a hand that holds the ball is on it (%.3f m to the wrist at most, %d keys, %d in both)" % [name, s, far, n, both])
 		_check(apart < (0.001 if s.is_empty() else HANDS_APART), "%s, %s: in both hands it is one ball (%.4f m apart)" % [name, s, apart])
 		_check(step < 0.35, "%s, %s: it never jumps from hand to hand (%.3f m in a key)" % [name, s, step])
+		_check(off < 0.001, "%s: its path goes out of his hands and back into them (%.4f m off)" % [name, off])
 		ap.play("idle")
 
 

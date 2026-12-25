@@ -65,11 +65,14 @@ const LEAD_CLIP := "lead_mark_01"
 const FEND_OFF_GLB := {"res://assets/oval3d/fend_off_01.glb": ["fend_off_01_carrier", "fend_off_01_defender"]}
 ## Speccies read off footage, both men of each in a file of its own (tools/oval3d/film_speccy.py; their timing, places,
 ## contacts and filmed ball are in speccy_pairs.json, apart from the tackles' so no tackle plays one): Kysaiah Pickett's
-## off a man's back (director 23 Dec 2026: "i want this speccy by kozzy", "Looks right"), and Isaac Heeney's over a man's
-## shoulder (director 24 Dec 2026: "Yes, put it in"), which ends with him on the ground. On the players and ready; nothing
-## in a match plays them yet. On the MetaHuman skeleton, so private like the rest; without a file its two clips are missing.
+## off a man's back (director 23 Dec 2026: "i want this speccy by kozzy", "Looks right"), Isaac Heeney's over a man's
+## shoulder (director 24 Dec 2026: "Yes, put it in"), which ends with him on the ground, and Jeremy Howe's knee on a man's
+## shoulder, the ball spilling as he lands, until he is up with it again (director 25 Dec 2026: "All anims look good btw").
+## On the players and ready; nothing in a match plays them yet. On the MetaHuman skeleton, so private like the rest;
+## without a file its two clips are missing.
 const SPECCY_GLB := {"res://assets/oval3d/speccy_back.glb": ["speccy_back_leaper", "speccy_back_under"],
-		"res://assets/oval3d/speccy_over.glb": ["speccy_over_leaper", "speccy_over_under"]}
+		"res://assets/oval3d/speccy_over.glb": ["speccy_over_leaper", "speccy_over_under"],
+		"res://assets/oval3d/speccy_shoulder.glb": ["speccy_shoulder_leaper", "speccy_shoulder_under"]}
 ## Loose-ball moments read off footage, a file each with the one or two men in it (tools/oval3d/film_loose_ball.py; their
 ## moments, places and the ball's whole path are in loose_ball_clips.json): a man lets a tapped ball bounce at his boots,
 ## takes it low in two hands as it kicks up, turns and runs on; a man in the air over another taps a high ball on with his
