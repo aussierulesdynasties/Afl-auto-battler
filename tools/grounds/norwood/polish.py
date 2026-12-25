@@ -68,11 +68,11 @@ def bricks(col, n=512, across=8, seed=3, joint=(.72, .68, .62)):
     return a * (1 + .05 * (noise(n, 200, seed) - .5)[:, :, None] * 2)
 FINE_ = [(5, .5), (30, .6), (256, .9)]
 g.paint("nw_gravel", tex=png(grain((178, 160, 132), .08, [(6, .7), (40, .6), (220, 1.), (256, .8)], seed=11, spread=(1, 1.03, 1.1))), rough=1.); g.paint("nw_asphalt", tex=png(grain((98, 96, 94), .05, FINE_, seed=21)), rough=1.)
-g.paint("nw_road", tex=png(grain((84, 84, 86), .05, FINE_, seed=23)), rough=1.); g.paint("nw_brick", tex=png(bricks((158, 98, 82))), rough=1.); g.paint("nw_brick_red", tex=png(bricks((166, 92, 74), seed=5)), rough=1.)
+g.paint("nw_road", tex=png(grain((84, 84, 86), .05, FINE_, seed=23)), rough=1.); g.paint("nw_brick", tex=png(bricks((133, 110, 104))), rough=1.); g.paint("nw_brick_red", tex=png(bricks((139, 103, 94), seed=5)), rough=1.); g.paint("nw_brick_grey", tex=png(bricks((126, 120, 110), seed=6)), rough=1.)      # dull pink-brown and grey, as January 2026 numbers 05, 11 and 17 show them in the sun
 g.paint("nw_lawn", tex=png(grain((92, 116, 56), .13, [(5, .6), (24, .7), (90, .9), (256, 1.2)], seed=31, spread=(1.15, .95, 1.1))), rough=1.); g.paint("nw_park", tex=png(grain((132, 126, 74), .13, [(5, .7), (24, .7), (90, .9), (256, 1.2)], seed=35, spread=(1, .95, 1.1))), rough=1.)
 g.paint("nw_earth", tex=png(grain((160, 124, 90), .10, [(7, .8), (40, .7), (160, .8), (256, 1.)], seed=41, spread=(1, 1.05, 1.15))), rough=1.); g.paint("nw_bed", tex=png(grain((94, 78, 58), .15, [(20, .5), (60, .8), (220, 1.)], seed=43)), rough=1.)
-g.paint("nw_conc", tex=png(grain((172, 168, 158), .035, [(6, 1), (40, .5), (220, .6)], 256, 47)), rough=1.); g.paint("nw_kerb", (164, 160, 150), 1.); g.paint("nw_line", (214, 214, 208), .95); g.paint("nw_terra", tex=png(bricks((176, 104, 76), seed=9)), rough=1.)
-SIZE = dict(nw_gravel=4.0, nw_asphalt=4.0, nw_road=4.0, nw_brick=1.84, nw_brick_red=1.84, nw_terra=1.84, nw_lawn=5.0, nw_park=5.0, nw_earth=5.0, nw_bed=3.0, nw_conc=3.0, nw_line=1.0)
+g.paint("nw_conc", tex=png(grain((172, 168, 158), .035, [(6, 1), (40, .5), (220, .6)], 256, 47)), rough=1.); g.paint("nw_kerb", (164, 160, 150), 1.); g.paint("nw_line", (214, 214, 208), .95); g.paint("nw_terra", tex=png(bricks((147, 115, 97), seed=9)), rough=1.)
+SIZE = dict(nw_gravel=4.0, nw_asphalt=4.0, nw_road=4.0, nw_brick=1.84, nw_brick_red=1.84, nw_brick_grey=1.84, nw_terra=1.84, nw_lawn=5.0, nw_park=5.0, nw_earth=5.0, nw_bed=3.0, nw_conc=3.0, nw_line=1.0)
 
 # ---------------------------------------------------------------- 1. the ground: every surface a shape with its own edge; a later one cuts the ones before it
 def foot(z): x = np.interp(z, [-150, 0, 130], [119.5, 127.0, 134.5]); return x      # Osmond Terrace's kerb, in the model's metres
@@ -94,7 +94,11 @@ plan = [  # paint, shape, raised to the surveyed land
     ("nw_lawn", E([(-57, 133.2), (-4, 133.2), (-4, 162.5), (-57, 164.5)]), False), ("nw_brick_red", E([(-4, 133.2), (13, 133.2), (13, 162), (-4, 162.5)]), False),
     ("nw_brick", PAR, False), ("nw_brick", OSM, False)]
 # the Memorial Gardens' crossing brick paths and the round of paving at the rotunda (January 2026 numbers 16 and 17)
-X4 = [[(-59.5, 135.3), (-5.4, 162.4)], [(-54.6, 162.8), (-5.4, 139.3)]]; C = LineString(X4[0]).intersection(LineString(X4[1])); plan.append(("nw_brick_red", unary_union([LineString(p).buffer(.95, cap_style=2) for p in X4] + [C.buffer(2.6)]), False))
+# traced off number 17's own camera, and the same lines on the aerial: the paving reaches the rotunda's steps, a course of grey pavers along its edges
+X4 = [[(-59.4, 133.9), (-8.0, 162.3)], [(-52.2, 163.9), (-4.0, 137.7)]]; RING = (-28.8, 150.8); PLAZA = Polygon([(-32.4, 152.5), (-32.3, 149.6), (-31.2, 148.8), (-29.6, 146.7), (-28.6, 144.3), (-24.9, 144.3), (-26.4, 147.4), (-25.5, 149.1), (-26.0, 151.2), (-25.5, 153.6), (-31.4, 153.8)])
+def paths(o): return unary_union([LineString([(a[0] - (b[0] - a[0]) * o, a[1] - (b[1] - a[1]) * o), (b[0] + (b[0] - a[0]) * o, b[1] + (b[1] - a[1]) * o)]).buffer(.85, cap_style=2) for a, b in X4] + [PLAZA])
+PINES = [(-45.0, 149.7, 12.5), (-15.7, 149.3, 12.5)]; plan += [("nw_bed", unary_union([Point(x, z).buffer(1.75) for x, z, _ in PINES]), False)]      # a flat round of bare earth at each pencil pine's foot (number 16)
+W4 = paths(0).intersection(rect(-70, 120, -6.3, 170)); LONG = paths(.05); plan += [("nw_brick_red", W4, False), ("nw_brick_grey", W4.intersection(LONG.difference(LONG.buffer(-.23, join_style=2))), False)]
 houses = unary_union([rect(*(p.V[p.keep][:, :, [0, 2]].reshape(-1, 2).min(0)), *(p.V[p.keep][:, :, [0, 2]].reshape(-1, 2).max(0))) for p in k.find("town_shed", "corr_bluegrey")])
 done = Polygon(); laid = []
 for m, w, up in reversed(plan): w = w.intersection(AREA).difference(done); done = done.union(w.buffer(.004)); laid.append((m, w, up))
@@ -129,7 +133,7 @@ print("grey garden paths out", k.drop("town_front_gardens", "concrete", lambda c
 
 # ---------------------------------------------------------------- 2. the oval's own fences, boards and sheds
 for n_, c, r in (("nf_iron", (150, 153, 152), .6), ("nf_green", (44, 62, 48), .7), ("nf_post", (58, 60, 62), .6), ("nf_galv", (150, 153, 156), .5), ("nf_white", (226, 226, 222), .7), ("nf_dark", (34, 35, 38), .8), ("nf_black", (22, 22, 24), .6), ("nf_steel", (72, 76, 80), .6), ("nf_grey", (150, 152, 150), .85),
-                 ("nf_red", (190, 42, 44), .7), ("nf_cream", (208, 204, 186), .85), ("nf_roof", (128, 130, 128), .8), ("nf_plant", (190, 192, 190), .6), ("nf_glassd", (36, 50, 60), .15), ("nf_slat", (52, 46, 42), .8), ("nf_buff", (190, 146, 96), .7), ("nf_letter", (232, 232, 230), .5), ("nf_edge", (52, 54, 58), .6)): k.paint(n_, c, r)
+                 ("nf_red", (190, 42, 44), .7), ("nf_cream", (208, 204, 186), .85), ("nf_roof", (128, 130, 128), .8), ("nf_plant", (190, 192, 190), .6), ("nf_glassd", (30, 40, 37), .15), ("nf_slat", (52, 46, 42), .8), ("nf_buff", (190, 146, 96), .7), ("nf_letter", (232, 232, 230), .5), ("nf_edge", (52, 54, 58), .6)): k.paint(n_, c, r)
 k.paint("scoreboard_n", (24, 25, 27), .5)
 def iron(line, h, m, up=True, node="yard_fence", pitch=.152, step=.018):
     """Corrugated iron on posts: a zigzag sheet following the land's top, both sides seen."""
@@ -292,9 +296,25 @@ for (x, z) in ((54.0, -59.3), (-57.0, -54.5), tuple(TW)):
 # trees standing in the boards, the fence and the hall moved clear; the spreading tree by the Covino board and scoreboard (photo 24, January 02, the aerial)
 def moved(name, table):
     t = np.fromfile(BASE + "/" + name, "<f4").reshape(-1, 5)
-    for (x, z), new in table: i = np.flatnonzero(np.hypot(t[:, 0] - x, t[:, 1] - z) < .1); assert len(i) == 1, (x, z); t[i[0], :len(new)] = new
+    t0 = t.copy()
+    for (x, z), new in table: i = np.flatnonzero(np.hypot(t0[:, 0] - x, t0[:, 1] - z) < .1); assert len(i) == 1, (x, z); t[i[0], :len(new)] = new
     t.tofile(OUT + "/" + name)
-moved("trees.bin", [((41.5, -85.5), (51.7, -86.0, 11.5, 7.2)), ((44.5, -80.5), (57.4, -80.2, 8.5, 3.4)), ((14.5, -106.5), (14.5, -109.8)), ((2.5, -107.5), (2.5, -110.2)), ((69.5, -4.5), (73.4, -4.5)), ((73.5, -35.5), (73.5, -40.2))])
+# the row along the car park: each trunk where number 17's camera sees it, its height off the same photo (old place, new place with height and crown); the eighth had no tree
+ROW = [((-50.7, 131.9), (-53.0, 132.0, 8.8, 3.1)), ((-44.7, 131.7), (-47.1, 132.1, 8.9, 3.1)), ((-38.7, 131.4), (-41.4, 132.2, 8.9, 3.15)), ((-32.9, 131.2), (-35.7, 132.4, 7.9, 3.15)), ((-27.0, 131.0), (-29.7, 132.2, 8.4, 3.1)), ((-20.5, 130.5), (-23.9, 132.1, 8.1, 3.1)), ((-14.8, 130.4), (-18.3, 132.0, 7.8, 3.0)), ((-8.5, 137.5), (-8.6, 136.7, 6.9, 2.7)), (None, (-13.1, 133.0, 7.9, 2.9))]
+moved("trees.bin", [((41.5, -85.5), (51.7, -86.0, 11.5, 7.2)), ((44.5, -80.5), (57.4, -80.2, 8.5, 3.4)), ((14.5, -106.5), (14.5, -109.8)), ((2.5, -107.5), (2.5, -110.2)), ((69.5, -4.5), (68.4, 3.0)), ((73.5, -35.5), (73.5, -40.2)),
+    ((82.5, -6.5), (74.6, 14.0)), ((92.5, -21.5), (95.4, -22.4)),      # the yard: none stands on its bare ground or its sheds
+    # the Memorial Gardens: a row of seven along the car park, nine metres tall (photo January 17), open lawn round the rotunda, the two broad trees east of it, the canopies along Edward Street and The Parade
+    *[(o_, n_) for o_, n_ in ROW if o_],
+    ((-42.5, 139.5), (-9.2, 143.5, 13.0, 5.0)), ((-12.5, 153.5), (-7.2, 154.2, 9.5, 4.1)), ((-39.5, 150.5), (3.5, 127.0, 10.0, 4.5)), ((-34.5, 158.5), (-4.5, 128.0, 10.0, 4.4)), ((-25.5, 155.5), (9.5, 137.0, 9.0, 3.6)), ((-34.5, 137.5), (-57.0, 136.5, 8.5, 3.3)), ((-34.5, 143.5), (-57.5, 141.0, 9.0, 3.6)), ((-18.5, 136.5), (-1.5, 134.5, 9.0, 3.9)),
+    ((-48.5, 145.5), (-54.5, 149.5)), ((-49.5, 151.5), (-46.0, 157.5, 9.5, 3.9)), ((-24.1, 161.1), (-21.5, 166.8, 11.0, 4.6)), ((-18.0, 160.3), (-12.5, 163.5, 10.0, 3.8)), ((-38.6, 165.0), (-44.0, 167.5, 13.0, 5.2)), ((-20.5, 120.5), (3.2, 133.5, 8.0, 3.4)), ((-33.5, 118.5), (10.5, 129.0, 9.0, 3.6))])
+# their leaves yellow-green (number 17: 111, 103, 57), and under each crown a second, lower one, so the leaves start at 2.6 m and all but meet the next tree's
+t = np.fromfile(OUT + "/trees.bin", "<f4").reshape(-1, 5); c = np.fromfile(BASE + "/trees_col.bin", "<f4").reshape(-1, 3); assert len(t) == len(c); rr_ = np.random.default_rng(17); more, tint = [], []
+for o_, n_ in ROW:
+    q = np.array([.180, .172, .048]) * rr_.uniform(.9, 1.1) * rr_.uniform(.96, 1.04, 3)
+    if o_: m_ = np.hypot(t[:, 0] - n_[0], t[:, 1] - n_[1]) < .1; assert m_.sum() == 1; c[m_] = q
+    else: more.append([*n_, .4]); tint.append(q)
+    more.append([n_[0], n_[1], min(6.4, n_[2] - .9), n_[3] - .35, rr_.uniform(0, .95)]); tint.append(q * .94)
+np.concatenate([t, np.array(more, "<f4")]).astype("<f4").tofile(OUT + "/trees.bin"); np.concatenate([c, np.array(tint, "<f4")]).astype("<f4").tofile(OUT + "/trees_col.bin")
 moved("gums.bin", [((81.5, -34.5), (82.5, -40.0)), ((89.5, -30.5), (91.5, -40.5))])
 # the Norfolk Island pine by the north-west tower, the tallest thing on the skyline of photos 02, 24 and 40: its place is where the three lines of sight
 # cross (within half a metre), its height the same off 02 and 40; branches in whorls, the crown's outline and its two gaps read off 02 and 24
@@ -316,4 +336,94 @@ while y < PH - .3:
             T1.append([p - [0, .05, 0], q - [0, .05, 0], c + [0, .26, 0]])
     y += R_.uniform(.52, .74) * (1.0 if y < 29 else .75); w += 1
 k.add("nf_pine", np.array(T1), node="pine"); k.add("nf_pine_tip", np.array(T2), node="pine"); print("pine", len(T1) + len(T2))
+
+# ---------------------------------------------------------------- 6. the Wolf Blass front and the back of the Western Stand (photo 23; its camera solved off the front's four corners and the stand's eight columns to 4 px)
+def tint(rows, n=64): return np.repeat(np.array([[np.interp(i / (n - 1), [r[0] for r in rows], [r[1][c] for r in rows]) for c in range(3)] for i in range(n)])[:, None, :], 8, 1)
+k.paint("nf_glassf", tex=png(tint([(0, (112, 134, 136)), (.10, (140, 160, 164)), (.2, (186, 204, 210)), (.7, (192, 209, 213)), (1, (182, 198, 200))])), rough=.12); k.paint("nf_soffit", (172, 168, 148), .8)
+k.paint("nf_paneg", (150, 148, 138), .85); k.paint("nf_head", (206, 198, 170), .85); k.paint("nf_beam", (142, 138, 126), .7)
+up_ = lambda a, b_, y0, y1, m, node: k.add(m, quad((a[0], y0, a[1]), (b_[0], y0, b_[1]), (b_[0], y1, b_[1]), (a[0], y1, a[1])), quad((0, 1), (1, 1), (1, 0), (0, 0)), node)
+MUL = (0.0, 0.075, 0.168, 0.262, 0.353, 0.448, 0.542, 0.636, 0.725, 0.815, 0.91, 1.0)      # the uprights, as shares of the front from its south end
+F0, F1, F2 = np.array([-45.3, 70.5]), np.array([-52.0, 47.6]), np.array([-57.5, 47.6]); fl = np.linalg.norm(F1 - F0); fe_ = (F1 - F0) / fl
+print("front", k.drop("wbcc", "curtain_glass"), k.drop("wbcc", "steel_charcoal")); k.move("wbcc_roof", "underside_dark", None, "nf_soffit")
+up_(F0, F1, 4.3, 9.3, "nf_glassf", "wbcc_front"); up_(F1, F2, 4.3, 9.3, "nf_glassf", "wbcc_front")
+for f in MUL: p = F0 + fe_ * fl * f; k.add("nf_edge", beam((p[0], 4.3, p[1]), (p[0], 9.3, p[1]), .07, .12), node="wbcc_front")
+for y in (4.34, 6.75, 9.26): k.add("nf_edge", beam((F0[0], y, F0[1]), (F1[0], y, F1[1]), .07, .12), node="wbcc_front"); k.add("nf_edge", beam((F1[0], y, F1[1]), (F2[0], y, F2[1]), .07, .12), node="wbcc_front")
+for f in np.linspace(.25, 1, 4): p = F1 + (F2 - F1) * f; k.add("nf_edge", beam((p[0], 4.3, p[1]), (p[0], 9.3, p[1]), .07, .12), node="wbcc_front")
+p0, p1 = np.array([-45.76, 70.01]), np.array([-52.12, 48.26]); up_(p0, p1, 0, 3.75, "nf_glassd", "wbcc_front")      # under the red band it is dark
+# the stand: columns at the back of the seats, a pale beam along their heads, an open walk behind the last row, a brick wall, and rooms with grey fronts and clear glass standing out of it
+print("stand's old glass and columns", k.drop("ws_boxes", ""), k.drop("ws_cols", "")); ZS = np.array([-49.04, -2.53, 47.57]); XS = np.array([-68.79, -66.29, -63.49]); LN = lambda d, z: np.array([np.interp(z, ZS, XS) - (d - 8.5), z]); roof_ = lambda d: 8.45 - .0439 * (d + .5); Y0 = 4.48; Z0_, Z1_ = -49.0, 47.5
+runs_ = lambda a, b_: [q for q in ((b_, max(a, -2.53)), (min(b_, -2.53), a)) if q[0] > q[1]]
+for u, w in runs_(Z0_, Z1_):
+    a0, a1, b0, b1 = LN(8.42, u), LN(8.42, w), LN(10.42, u), LN(10.42, w); k.add("concrete", quad((a0[0], Y0, u), (a1[0], Y0, w), (b1[0], Y0, w), (b0[0], Y0, u)), node="ws_boxes")
+    V = quad((b0[0], Y0, u), (b1[0], Y0, w), (b1[0], roof_(10.4), w), (b0[0], roof_(10.4), u)); k.add("brick_red", V, quad((0, Y0), (u - w, Y0), (u - w, 8), (0, 8)) / 2.0, "ws_boxes")
+    c0, c1 = LN(8.32, u), LN(8.32, w); k.add("nf_beam", beam((c0[0], roof_(8.3) - .17, u), (c1[0], roof_(8.3) - .17, w), .3, .1), node="ws_cols")
+def room(z1, z0, pane, dado, glass, head, bars, sides=True):
+    """A room from z1 (its south end) to z0: a wall to 5.42, glass to 7.28, a header to the roof."""
+    f1, f0, b1, b0 = LN(8.6, z1), LN(8.6, z0), LN(10.4, z1), LN(10.4, z0)
+    for a, b_, n in [(f1, f0, bars)] + ([(b1, f1, 1), (f0, b0, 1)] if sides else []):
+        up_(a, b_, Y0, 5.42, dado, "ws_boxes"); up_(a, b_, 5.42, 7.28, glass, "ws_boxes"); top = [roof_(8.6 if abs(q[0] - LN(8.6, q[1])[0]) < .2 else 10.4) for q in (a, b_)]
+        k.add(head, quad((a[0], 7.28, a[1]), (b_[0], 7.28, b_[1]), (b_[0], top[1], b_[1]), (a[0], top[0], a[1])), node="ws_boxes")
+        for f in np.linspace(0, 1, n + 1): p = a + (b_ - a) * f; k.add("nf_edge", beam((p[0], 5.42, p[1]), (p[0], 7.28, p[1]), .05, .07), node="ws_boxes")
+        for y in (5.44, 7.26): k.add("nf_edge", beam((a[0], y, a[1]), (b_[0], y, b_[1]), .05, .07), node="ws_boxes")
+k.paint("nf_glassr", tex=png(tint([(0, (128, 140, 138)), (1, (150, 160, 156))])), rough=.12)
+for z1, z0 in ((19.3, 14.0), (-3.8, -9.3), (-40.9, -46.5)): room(z1, z0, None, "nf_paneg", "nf_glassr", "nf_head", 3)
+room(-9.3, -21.3, None, "nf_dark", "nf_glassd", "nf_dark", 6)
+for z in 22.35 - 10.21 * np.arange(-2, 7):
+    c = LN(8.32, z); k.add("nf_edge", beam((c[0], Y0, z), (c[0], roof_(8.3), z), .16), node="ws_cols")
+    for zz in (z, z - 5.1):
+        if zz > Z0_ + .3: f, b_ = LN(-.2, zz), LN(10.3, zz); k.add("nf_edge", beam((f[0], roof_(-.2) - .1, zz), (b_[0], roof_(10.3) - .1, zz), .2, .12), node="ws_cols")
+
+# ---------------------------------------------------------------- 7. the gardens' rotunda at its real size (photo January 17, solved with the two cupolas behind it: roof 5.8 m across, steps 8 m) and the two cypresses (January 16, the aerial)
+rg = lambda c: (c[:, 0] > -30) & (c[:, 0] < -22) & (c[:, 2] > 138.4) & (c[:, 2] < 146.3)
+print("old rotunda", [k.drop("town_front_gardens", m, rg) for m in ("brick_red", "concrete", "timber_white", "roof_red", "underside", "steel_dark")]); GX, GZ = -26.1, 141.1; gy = float(L.at(GX, GZ, True)[0])
+def ring_(r, y, n=8, o=np.pi / 8): a = o + 2 * np.pi * np.arange(n) / n; return np.c_[GX + r * np.cos(a), np.full(n, gy + y), GZ + r * np.sin(a)]
+def skin(R0, R1, m, tile=None):
+    for i in range(len(R0)):
+        j = (i + 1) % len(R0); V = quad(R0[j], R0[i], R1[i], R1[j]); w = np.linalg.norm(R0[j] - R0[i]); h = np.linalg.norm(R1[i] - R0[i]); k.add(m, V, quad((0, h), (w, h), (w, 0), (0, 0)) / (tile or 1.0), "gardens_rotunda")
+def lid(R, y, m): c = np.array([GX, gy + y, GZ]); k.add(m, np.array([[R[i], c, R[(i + 1) % len(R)]] for i in range(len(R))]), R[:, [0, 2]][np.array([[i, i, (i + 1) % len(R)] for i in range(len(R))])] / 1.84, "gardens_rotunda")
+for r, y0, y1 in ((4.3, -.2, .16), (3.9, .16, .32)): skin(ring_(r, y0), ring_(r, y1), "brick_red", 1.84); lid(ring_(r, y1), y1, "brick_red")
+post = ring_(2.72, 0)
+for i in range(8):
+    p, q = post[i], post[(i + 1) % 8]; k.add("nf_cream", beam(p + [0, .3, 0], p + [0, 2.95, 0], .11), node="gardens_rotunda"); k.add("nf_cream", beam(p + [0, 2.82, 0], q + [0, 2.82, 0], .24, .06), node="gardens_rotunda")
+    for f0, f1 in ((0, .16), (1, .84)): k.add("nf_cream", beam(p + (q - p) * f0 + [0, 2.2, 0], p + (q - p) * f1 + [0, 2.72, 0], .06), node="gardens_rotunda")
+    if i not in (0, 5): k.add("nf_cream", beam(p + [0, 1.25, 0], q + [0, 1.25, 0], .07), node="gardens_rotunda"); [k.add("nf_cream", beam(p + (q - p) * a_ + [0, .42, 0], p + (q - p) * b_ + [0, 1.2, 0], .04), node="gardens_rotunda") for a_, b_ in ((.02, .5), (.5, .02), (.5, .98), (.98, .5))]
+skin(ring_(3.12, 2.95), ring_(.5, 4.69), "roof_red"); lid(ring_(3.1, 2.93), 2.93, "nf_cream"); skin(ring_(.52, 4.62), ring_(.34, 4.98), "nf_cream"); skin(ring_(.34, 4.98), ring_(.34, 5.4), "nf_slat"); skin(ring_(.5, 5.38), ring_(.16, 5.8), "roof_red"); skin(ring_(.16, 5.8), ring_(.02, 6.2), "roof_red")
+# a pencil pine: a straight narrow column of upright sprays from knee height, widest low down, drawn in to a point (January 2026 number 16's own outline, width by height)
+def leaves(n, seed, card, tone=(84, 102, 62)):
+    r = np.random.default_rng(seed); W_ = 2 * n; im = Image.new("RGBA", (W_, W_), (0, 0, 0, 0) if card else (24, 32, 20, 255)); d = ImageDraw.Draw(im); m = 90 if card else 5200
+    for q in np.linspace(0, 1, m):
+        lt = r.uniform(.35, 1.0) * (.55 + .45 * q); col = tuple(int(v) for v in np.array(tone) * lt) + (255,)
+        if card: f = r.normal(0, .3); y0_ = r.uniform(.30, 1.0) * W_; x0_ = W_ / 2 + f * y0_ * .12 + (W_ - y0_) * f * .55; a_ = f * 1.1 + r.normal(0, .22); l = W_ * r.uniform(.14, .27)
+        else: x0_, y0_ = r.random(2) * W_; a_ = r.normal(0, .3); l = W_ * r.uniform(.035, .085)
+        w_ = l * r.uniform(.15, .24); t_ = np.array([np.sin(a_), -np.cos(a_)]); b__ = np.array([t_[1], -t_[0]])
+        for ox in ((0,) if card else (-W_, 0, W_)):
+            for oy in ((0,) if card else (-W_, 0, W_)):
+                p_ = np.array([x0_ + ox, y0_ + oy])
+                if card or (-l < p_[0] < W_ + l and -l < p_[1] < W_ + l): d.polygon([tuple(p_ + v) for v in (0 * t_, t_ * l * .4 + b__ * w_, t_ * l, t_ * l * .4 - b__ * w_)], fill=col)
+    a = np.asarray(im.resize((n, n), Image.LANCZOS)).copy()
+    if card: v = a[..., 3] > 0; a[..., :3][~v] = (40, 50, 30); a[:3, :, 3] = 0; a[:, :3, 3] = 0; a[:, -3:, 3] = 0
+    return png(Image.fromarray(a if card else a[..., :3]))
+k.paint("nw_cypress", rough=1., tex=leaves(512, 3, False)); k.paint("nw_cypress_tip", rough=1., tex=leaves(256, 4, True), cut=True); k.paint("nw_rose", rough=1., tex=leaves(256, 8, True, (128, 146, 98)), cut=True)
+PH_, PR_ = [.035, .055, .13, .22, .32, .42, .52, .62, .72, .80, .88, .95, 1.0], [.012, .040, .052, .058, .058, .055, .052, .048, .042, .031, .017, .009, .001]
+print("raised beds out", [k.drop("town_front_gardens", m, lambda c: np.minimum(*[np.hypot(c[:, 0] - x, c[:, 2] - z) for x, z, _ in PINES]) < 2.2) for m in ("sandstone", "timber_dark")])
+for x, z, h in PINES:
+    y0 = float(L.at(x, z, True)[0]); n = 16; ts = np.r_[.035, .045, np.linspace(.06, .97, 44), 1.0]; aa = 2 * np.pi * np.arange(n) / n; rad = lambda t: h * np.interp(t, PH_, PR_)
+    R = np.array([np.c_[np.cos(aa + .5 * (i % 2) * 2 * np.pi / n) * (q := rad(t) * .93 * R_.uniform(.86, 1.1, n)) + x, np.full(n, y0 + t * h) + (R_.normal(0, .05, n) if 1 < i < 45 else 0), np.sin(aa + .5 * (i % 2) * 2 * np.pi / n) * q + z] for i, t in enumerate(ts)]); T, UV_ = [], []
+    for i in range(len(ts) - 1):
+        o = i % 2; uvp = lambda i_, j_: ((j_ + .5 * (i_ % 2)) * 3 / n, -ts[i_] * h / 1.5)
+        for j in range(n):
+            j1 = j + 1; a, b_, c_, d_ = (i, j), (i, j1), (i + 1, j), (i + 1, j1)      # two rings half a step apart: the seam between them slants the other way each time
+            for tri in (((a, b_, c_), (b_, d_, c_)) if not o else ((a, d_, c_), (a, b_, d_))): V = np.array([R[p][q % n] for p, q in tri]); w_ = np.cross(V[1] - V[0], V[2] - V[0]); u_ = np.array([uvp(*q) for q in tri]); f_ = w_ @ (V.mean(0) - [x, V[:, 1].mean(), z]) < 0; T.append(V[::-1] if f_ else V); UV_.append(u_[::-1] if f_ else u_)
+    k.add("nw_cypress", np.array(T), np.array(UV_), "pine"); T, UV_ = [], []
+    for t in np.sort(1 - R_.random(620) ** .85)[None][0]:      # loose sprays standing off the column, so its edge is leaves and not a line
+        t = .05 + .93 * t; a = R_.uniform(0, 2 * np.pi); d_ = np.array([np.cos(a), 0, np.sin(a)]); e_ = np.array([-d_[2], 0, d_[0]]); r_ = rad(t); sz = R_.uniform(.34, .55) * np.clip(r_ / .5, .35, 1); b0 = np.array([x, y0 + t * h - .3 * sz, z]) + d_ * (r_ * .90); up = Y * sz + d_ * sz * R_.uniform(.06, .3); e_ = (e_ * np.cos(tw := R_.uniform(-.9, .9)) + d_ * np.sin(tw)) * sz * .36
+        V = quad(b0 + e_, b0 - e_, b0 - e_ + up, b0 + e_ + up); T.append(V); UV_.append(quad((0, 1), (1, 1), (1, 0), (0, 0)))
+    k.add("nw_cypress_tip", np.concatenate(T), np.concatenate(UV_), "pine"); k.add("nf_trunk", tube((x, y0 - .2, z), (x, y0 + .8, z), .17, n=7), node="pine"); T, UV_ = [], []
+    for q in range(5):      # the low rose bushes round its foot
+        a = 2 * np.pi * (q + .3) / 5 + R_.normal(0, .15); c_ = np.array([x + 1.18 * np.cos(a), y0 + .03, z + 1.18 * np.sin(a)]); hb = R_.uniform(.55, .8)
+        for _ in range(26): t = R_.uniform(0, 2 * np.pi); d_ = np.array([np.cos(t), 0, np.sin(t)]); e_ = np.array([-d_[2], 0, d_[0]]); ln = R_.uniform(.05, .75); sz = hb * R_.uniform(.7, 1.05); up = (Y * np.cos(ln) + d_ * np.sin(ln)) * sz; b0 = c_ + d_ * .05; T.append(quad(b0 + e_ * sz * .3, b0 - e_ * sz * .3, b0 - e_ * sz * .3 + up, b0 + e_ * sz * .3 + up)); UV_.append(quad((0, 1), (1, 1), (1, 0), (0, 0)))
+    k.add("nw_rose", np.concatenate(T), np.concatenate(UV_), "pine")
+g.paint("nw_ring", (206, 196, 140), .9); g.paint("nw_plaque", (74, 72, 70), .7)      # the round plaque in its pale ring, in the middle of the paving (January 2026 number 17, the aerial)
+RX, RZ = RING; ry = float(L.at(RX, RZ)[0]) + .052; aa = 2 * np.pi * np.arange(33) / 32; o_ = lambda r: np.c_[RX + r * np.cos(aa), np.full(33, ry), RZ + r * np.sin(aa)]
+for i in range(32): g.add("nw_ring", quad(o_(.32)[i], o_(.32)[i + 1], o_(.63)[i + 1], o_(.63)[i]), node="land"); g.add("nw_plaque", np.array([[RX, ry, RZ], o_(.32)[i + 1], o_(.32)[i]]), node="land")
 k.save(OUT + "/norwood.glb"); g.save(OUT + "/norwood_land.glb"); shutil.copy(START + "/norwood_backdrop.glb", OUT); shutil.copy(START + "/seats_seat_nw_green.bin", OUT)
