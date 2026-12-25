@@ -11,31 +11,11 @@ The square's trees were trunks with a crown on every third one, and its beds fac
 import io, json, os, struct, sys
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
-from scipy.sparse import coo_matrix
-from scipy.sparse.csgraph import connected_components
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 from glbkit import Kit, box
 from norfolk import pines
-SRC, OUT, D = sys.argv[1:4]; rng = np.random.default_rng(91); k = Kit(SRC); WATER, TURF = -2.6, 5.4
-# open water round the piles, model metres east and south, off the aerial: up to the foot of the rocks (near_land.py --wet takes the same)
-WET = [[tuple(q) for q in p] for p in json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "harbour_wet.json")))]
-
-
-def pieces(V):
-    _, ix = np.unique(np.round(V.reshape(-1, 3) * 100).astype(np.int64), axis=0, return_inverse=True); ix = ix.ravel().reshape(-1, 3); n = ix.max() + 1
-    return connected_components(coo_matrix((np.ones(len(ix) * 2), (np.r_[ix[:, 0], ix[:, 1]], np.r_[ix[:, 1], ix[:, 2]])), shape=(n, n)), directed=False)[1][ix[:, 0]]
-
-
-def inside(p, poly):
-    p = np.atleast_2d(p); r = np.zeros(len(p), bool)
-    for (x0, z0), (x1, z1) in zip(poly, poly[1:] + poly[:1]): h = (z0 > p[:, 1]) != (z1 > p[:, 1]); r ^= h & (p[:, 0] < (x1 - x0) * (p[:, 1] - z0) / (z1 - z0 + 1e-12) + x0)
-    return r
-
-
-def away(p, poly):
-    p = np.atleast_2d(p); d = np.full(len(p), 1e9)
-    for a, b in zip(np.array(poly), np.roll(np.array(poly), -1, 0)): t = np.clip(((p - a) @ (b - a)) / ((b - a) @ (b - a)), 0, 1)[:, None]; d = np.minimum(d, np.linalg.norm(p - a - t * (b - a), axis=1))
-    return np.where(inside(p, poly), 0, d)
+from harbour_kit import pieces, inside, away, WET, WATER, TURF, SHORE, land
+SRC, OUT, D = sys.argv[1:4]; rng = np.random.default_rng(91); k = Kit(SRC)
 
 
 # ---- the land goes down to the water between the piles, and slopes up under the rocks over 4 m
@@ -65,17 +45,26 @@ for i, p in enumerate(P):
 k.add("pile_wood", W, uv=U, node="piles"); k.add("pile_cap", C, node="piles"); k.add("pile_beam", np.concatenate(B), node="piles"); print("beams", len(B))
 
 # ---- the bank of basalt rocks between the water and the quay (the photo's right hand side; the aerial shows it at all four)
-SHORE = [[(-289, -226), (-280, -197), (-270, -163)], [(-254.5, -129.5), (-247.5, -98), (-243, -80)], [(-217.5, -16), (-210, 0), (-203.5, 20), (-199.5, 32)], [(-177.5, 95), (-171.5, 118), (-166.5, 140), (-164, 154), (-170, 160), (-181, 165)]]
-CUBE = np.array([[a, b_, c_] for a in (-1, 1) for b_ in (-1, 1) for c_ in (-1, 1)], float); FACE = [(0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)]; RK = [[], [], []]
-for line in SHORE:
-    line = np.array(line, float)
-    for a, b_ in zip(line, line[1:]):
-        L = np.linalg.norm(b_ - a); e = (b_ - a) / L; o = np.array((-e[1], e[0])); o = -o if o @ np.array((1, 0.4)) < 0 else o
-        for _ in range(int(L * 5.2)):
-            u, w_ = rng.uniform(0, L), rng.uniform(-.6, 4.3); q_ = a + e * u + o * w_; r = rng.uniform(.28, .62) * (1.15 - .08 * w_); m3 = np.linalg.qr(rng.normal(size=(3, 3)))[0] * (r, r * rng.uniform(.55, .9), r * rng.uniform(.6, 1.0))
-            v = CUBE * rng.uniform(.62, 1.0, (8, 3)) @ m3.T + (q_[0], WATER - .12 + 1.55 * np.clip(w_ / 4.0, 0, 1) + rng.uniform(-.08, .12), q_[1]); RK[int(rng.integers(3)) if w_ > .8 else 0] += [v[[f_[0], f_[1], f_[2]]] for f_ in FACE] + [v[[f_[0], f_[2], f_[3]]] for f_ in FACE]
-for n_, (nm, col) in enumerate((("rock_wet", (62, 56, 50)), ("rock_grey", (104, 97, 90)), ("rock_brown", (122, 108, 93)))): k.paint(nm, col, rough=.95); k.add(nm, RK[n_], node="rocks")
-print("rocks", sum(len(r) for r in RK) // 12)
+CUBE = np.array([[a, b_, c_] for a in (-1, 1) for b_ in (-1, 1) for c_ in (-1, 1)], float); FACE = [(0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)]; RK, BD = [[], [], []], []; ground = land(D)
+TOP = {3: [(-174.1, 95), (-165.9, 118), (-158.2, 140), (-153, 155.5), (-161, 162.3), (-181, 169.8)]}      # the south bank's upper edge is the quay's kerb (kiosk.py); the others run 4.6 m up
+for n_, line in enumerate(SHORE):
+    A = np.array(line, float); e = np.gradient(A, axis=0); e /= np.linalg.norm(e, axis=1)[:, None]; o = np.c_[-e[:, 1], e[:, 0]]; o[o @ np.array((1, 0.4)) < 0] *= -1; Z = np.array(TOP[n_], float) if n_ in TOP else A + o * 4.6
+    def bed(p, w): return np.maximum(WATER - .45 + 1.5 * w, ground(p) + .07)
+    for a, b_, c_, d_ in zip(A, A[1:], Z, Z[1:]):
+        L = np.linalg.norm(b_ - a); W_ = (np.linalg.norm(c_ - a) + np.linalg.norm(d_ - b_)) / 2; at = lambda u, w: (a * (1 - u) + b_ * u) * (1 - w) + (c_ * (1 - u) + d_ * u) * w; nu, nw = max(1, int(L / 1.6)), 5
+        g = np.array([[at(i / nu, j / nw * 1.12 - .12) for j in range(nw + 1)] for i in range(nu + 1)]); y = bed(g.reshape(-1, 2), np.tile(np.arange(nw + 1) / nw * 1.12 - .12, nu + 1)).reshape(nu + 1, nw + 1); G3 = np.dstack([g[..., 0], y, g[..., 1]])
+        for i in range(nu):
+            for j in range(nw): BD += [[G3[i, j], G3[i + 1, j], G3[i + 1, j + 1]], [G3[i, j], G3[i + 1, j + 1], G3[i, j + 1]]]
+        for _ in range(int(L * W_ / .40)):
+            u, w_ = rng.uniform(0, 1), rng.uniform(-.08, .97); q_ = at(u, w_); r = rng.choice((.32, .44, .58), p=(.45, .38, .17)) * rng.uniform(.85, 1.15) * (1.08 - .2 * max(w_, 0)); m3 = np.linalg.qr(rng.normal(size=(3, 3)))[0] * (r, r * rng.uniform(.6, .9), r * rng.uniform(.65, 1.0))
+            v = CUBE * rng.uniform(.6, 1.0, (8, 3)) @ m3.T + (q_[0], float(bed(q_, w_)[0]) + r * .12 + rng.uniform(-.08, .06), q_[1]); RK[int(rng.choice(3, p=(.25, .4, .35))) if w_ > .3 else 0] += [v[[f_[0], f_[1], f_[2]]] for f_ in FACE] + [v[[f_[0], f_[2], f_[3]]] for f_ in FACE]
+BD = np.array(BD); f_ = np.cross(BD[:, 1] - BD[:, 0], BD[:, 2] - BD[:, 0])[:, 1] < 0; BD[f_] = BD[f_][:, ::-1]
+for n_, (nm, col) in enumerate((("rock_wet", (58, 52, 46)), ("rock_grey", (104, 97, 90)), ("rock_brown", (124, 106, 88)))): k.paint(nm, col, rough=.95); k.add(nm, RK[n_], node="rocks")
+k.paint("rock_bed", (66, 58, 50), rough=1.0); k.add("rock_bed", BD, node="rocks"); print("rocks", sum(len(r) for r in RK) // 12)
+# dark timbers fallen between the piles in front of the south bank, and the shaded water between the piles
+FT = [box(np.array((x, WATER + .75, z)), np.array((np.cos(t), .34, np.sin(t))) * l_ / 2, np.array((0, .14, 0)), np.array((-np.sin(t), 0, np.cos(t))) * .15) for x, z, t, l_ in ((-172.6, 126, .5, 4.6), (-171.6, 131.5, -.9, 4.0), (-169.8, 137, .8, 4.4), (-168.6, 143.5, -.4, 3.8), (-167.4, 149, 1.1, 4.4), (-172.4, 121, -.7, 3.6), (-168.0, 153.4, .3, 4.0), (-170.4, 140, 2.4, 3.8))]
+k.add("pile_beam", np.concatenate(FT), node="piles"); k.paint("dock_water", (27, 36, 40), rough=.22); from shapely.geometry import Polygon; from shapely import constrained_delaunay_triangles
+DW = np.array([[(x, WATER + .04, z) for x, z in list(t.exterior.coords)[:3]] for p_ in WET for t in constrained_delaunay_triangles(Polygon(p_).buffer(0)).geoms]); f_ = np.cross(DW[:, 1] - DW[:, 0], DW[:, 2] - DW[:, 0])[:, 1] < 0; DW[f_] = DW[f_][:, ::-1]; k.add("dock_water", DW, node="nocast_dock")
 
 # ---- the esplanade's pines run on south past the round office
 tr = [p for p in k.prims if p.mat == "pine_trunk"]; V = np.concatenate([p.V[p.keep] for p in tr]); c = pieces(V); L = []

@@ -39,7 +39,7 @@ def pines(k, P, node="pines", seed=57):
 
     def card(a, b, c, d, u, v0, v1): T.append(np.array([[a, b, c], [a, c, d]])); UV.append(np.array([[[u[0], v1], [u[1], v1], [u[1], v0]], [[u[0], v1], [u[1], v0], [u[0], v0]]]))
     for x, y, z, h in P:
-        base = np.array((x, y, z), float); z0 = h * rng.uniform(.11, .16); R = h * rng.uniform(.24, .28); n = int(rng.integers(13, 16)); a0 = rng.uniform(0, 6.28); r = h * .0135; H = np.linspace(z0, h * .95, n)
+        base = np.array((x, y, z), float); z0 = h * rng.uniform(.17, .23); R = h * rng.uniform(.24, .28); n = int(rng.integers(13, 16)); a0 = rng.uniform(0, 6.28); r = h * .0135; H = np.linspace(z0, h * .95, n)
         B += [tube(base - (0, .3, 0), base + (0, h * .55, 0), r, r * .55, 7), tube(base + (0, h * .55, 0), base + (0, h, 0), r * .55, .015, 6)]
         for i, yy in enumerate(H):
             f = 1 - (yy - z0) / (h - z0); L0 = max(.28, R * min(1, 1.12 * f ** .82)); nb = 7 if f > .55 else 6 if f > .25 else 5; a0 += np.pi / nb + rng.uniform(-.2, .2); c = base + (0, yy + rng.uniform(-.1, .1), 0)

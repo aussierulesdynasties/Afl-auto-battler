@@ -36,10 +36,11 @@ def step_tex():
     g = np.clip((c - .5) * 7 + (b - .5) * 3, 0, 1)[..., None] * .75; e = e * (1 - g) + (np.array([112, 116, 72.]) + (b[..., None] - .5) * 46) * g
     y = np.arange(h)[::-1, None] / h; kerb = (y < .17 + (b - .5) * .03)[..., None]; e = np.where(kerb, np.array([186, 181, 169.]) + (a[..., None] - .5) * 34 + (b[..., None] - .5) * 26, e)
     e = np.where(((y > .15) & (y < .20))[..., None] & ~kerb, e * .8, e)
+    e = e * np.where(kerb, .8, .76)                                                                # weathered: as dark beside the road and the roofs as on the 1997 aerial
     f = io.BytesIO(); Image.fromarray(np.clip(e, 0, 255).astype("u1")).save(f, "PNG"); return f.getvalue()
 
 
-for n, c, r, x in (("mb_grass", (255, 255, 255), .95, dict(tex=grass_tex())), ("mb_step", (255, 255, 255), .95, dict(tex=step_tex())), ("mb_kerb", (178, 173, 161), .95, {}), ("mb_white", (226, 226, 220), .8, {}), ("mb_wall", (96, 106, 118), .9, {}), ("mb_grey", (150, 153, 150), .9, {}), ("mb_dark", (34, 35, 38), .95, {}),
+for n, c, r, x in (("mb_grass", (255, 255, 255), .95, dict(tex=grass_tex())), ("mb_step", (255, 255, 255), .95, dict(tex=step_tex())), ("mb_tan", (152, 139, 122), .85, {}), ("mb_kerb", (148, 144, 134), .95, {}), ("mb_white", (226, 226, 220), .8, {}), ("mb_wall", (96, 106, 118), .9, {}), ("mb_grey", (150, 153, 150), .9, {}), ("mb_dark", (34, 35, 38), .95, {}),
                    ("mb_glass", (62, 80, 88), .22, {}), ("mb_rib", (74, 62, 55), .8, {}), ("mb_blue", (38, 58, 120), .8, {}), ("mb_rail", (44, 47, 50), .6, {}), ("mb_pipe", (150, 154, 154), .55, {}), ("mb_soffit", (58, 54, 52), .95, {}), ("mb_conc", (168, 164, 154), .92, {}), ("mb_whiteroof", (214, 218, 220), .7, {}), ("mb_asphalt", (92, 93, 94), .95, {})): k.paint(n, c, r, **x)
 TILE = dict(p_brickblock=2, roof=3, chainwire=.5)
 M = lambda P: np.stack([np.asarray(P)[..., 0], np.asarray(P)[..., 2], -np.asarray(P)[..., 1]], -1)      # x east, y north, z up -> the model's x, y up, z south
@@ -288,10 +289,10 @@ for i in range(NB):
             e = S(i, 3, 0) - S(j, 3, 0); e /= np.linalg.norm(e); lo_, hi_ = [S(x, rowS(x, .15), ZF - 1), S(x, rowS(x, 4), ZF - 1), S(x, rowS(x, 4), ZF + 4 * RISE + .9), S(x, rowS(x, .15), ZW + .05)], None
             face("mb_white", lo_, -e * o); face("mb_white", [p + e * .1 * o for p in lo_], e * o); face("mb_white", [lo_[3], lo_[2], lo_[2] + e * .1 * o, lo_[3] + e * .1 * o], UP); face("mb_white", [lo_[0], lo_[3], lo_[3] + e * .1 * o, lo_[0] + e * .1 * o], I)
             face("mb_grey", [S(x, rowS(x, 4), ZF - 1), S(x, rowS(x, 6), ZF - 1), S(x, rowS(x, 6), 5.1), S(x, rowS(x, 4), 5.1)], -e * o)
-    ZC = ZF + RISE * (NR - 1); rm = ROOMS.get(bay); w = lambda x: D[x] - 1.5; b_ = lambda x: D[x] - .15
+    ZC = ZF + RISE * (NR - 1); rm = ROOMS.get(bay); w = lambda x: D[x] - 1.5; b_ = lambda x: D[x] - .15; bk = lambda x: D[x] - .75      # the dark back stands clear of the white band, or the two flicker from far away
     if rm == "W": pair("mb_white", i, w, ZC, w, 9.1, I); pair("mb_glass", i, w, 9.1, w, 9.75, I); pair("mb_white", i, w, 9.75, w, RU, I)
     elif rm == "G": pair("mb_white", i, w, ZC, w, 8.7, I); pair("mb_glass", i, w, 8.7, w, 10.5, I); pair("mb_white", i, w, 10.5, w, RU, I)
-    else: pair("mb_dark", i, b_, ZC, b_, RU, I)
+    else: pair("mb_dark", i, bk, ZC, bk, RU, I)
     if (i % SUB == 0) and (bay in ROOMS) != (bay - 1 in ROOMS): face("mb_white", [S(i, D[i] - 1.5, ZC), S(i, D[i] - .15, ZC), S(i, D[i] - .15, RU), S(i, D[i] - 1.5, RU)], S(i + 1, 5, 0) - S(i, 5, 0) if bay - 1 in ROOMS else S(i, 5, 0) - S(i + 1, 5, 0))
     pair("mb_white", i, lambda x: D[x], 7.3, lambda x: D[x], RT, -I); u = lambda x: D[x] - 2.6      # the back: a white band over an open walk, brick and dark openings behind its columns (aerial)
     pair("mb_soffit", i, u, 7.3, lambda x: D[x], 7.3, -UP); pair("p_brickblock" if bay in (1, 2, 3, 4, 5, 6, 9, 10, 11, 12, 16, 17, 23, 24) else "mb_dark", i, u, 0, u, 7.3, -I)
@@ -357,11 +358,11 @@ for q_, (a, b) in enumerate(zip(A, A[1:])):
     for z in (1.0, .1): bar("mb_pipe", p + UP * z, q + UP * z, .05)
     face("chainwire", [p + UP * .1, q + UP * .1, q + UP * 1.0, p + UP * 1.0], IN, [(a * 78 / .5, .2), (b * 78 / .5, .2), (b * 78 / .5, 2.0), (a * 78 / .5, 2.0)])
     if q_ % 3 == 0: bar("mb_pipe", p, p + UP * 1.02, .06)
-k.move("fence", "fence_white", None, "mb_white"); k.move("ian_drake_pavilion", "p_white", None, "mb_white")
+k.move("fence", "fence_white", None, "mb_white"); k.move("ian_drake_pavilion", "p_white", None, "mb_white"); k.move("ian_drake_pavilion", "p_roof", None, "mb_tan")      # tan front slope: old-grandstands1, cream on the 1997 aerial
 go = np.arctan2(-GO[:, 2] - PC[1], GO[:, 0] - PC[0]) % TAU; gr = np.hypot(GO[:, 0] - PC[0], -GO[:, 2] - PC[1]); AS = np.arange(PA0 - .12, A1 + .06, .02)      # the asphalt behind and under the stands (aerial)
 ext = np.array([max(gr[np.abs(go - a) < .03].max(initial=0), terr(a)[2] + 2) for a in AS])
 for a, b, r, q in zip(AS, AS[1:], ext, ext[1:]): face("mb_asphalt", [at(a, terr(a)[2] - 1.5, -.02), at(b, terr(b)[2] - 1.5, -.02), at(b, q, -.02), at(a, r, -.02)], UP)
-HOLES = [(3, 33, -123, -112, -.3, "mb_grass"), (-48, -34, -116, -105, -.2, "mb_asphalt"), (-101, -83, -63, -36, -.2, "mb_asphalt"), (14, 33, 100, 107, -.25, "mb_grass"), (-52, -12, 103, 114, -.2, "mb_grass")]
+HOLES = [(3, 33, -123, -112, -.3, "mb_grass"), (-48, -34, -116, -105, -.2, "mb_asphalt"), (-101, -83, -63, -36, -.2, "mb_asphalt"), (14, 33, 100, 107, -.25, "mb_grass"), (-68, -12, 103, 115, -.2, "mb_grass")]
 for x0, x1, z0, z1, y, m in HOLES: face(m, [[x0, -z0, y], [x1, -z0, y], [x1, -z1, y], [x0, -z1, y]], UP)      # the land had gaps round the ground, down to nothing
 for n, m in (("club_sawtooth", "w_sawtooth"), ("club_rearroof", "w_rearroof")):                 # brick at the back of the club, as the aerial
     for p in k.find(n, m):
