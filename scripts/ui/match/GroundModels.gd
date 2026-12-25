@@ -207,6 +207,7 @@ const SURROUNDS := {
 				97.1, 98.1, 98.9, 99.6, 100.0, 100.2, 100.3, 100.2, 100.1, 99.2, 98.2, 97.1, 95.9, 94.5, 93.9, 92.3,
 				90.6, 89.1, 87.4, 85.6, 83.6, 81.5, 79.3, 77.1, 74.9, 72.9, 71.1, 69.6, 68.3, 67.4, 66.9, 66.8],
 			"map": "surrounds.webp", "span": 2048.0, "trees": "trees.bin", "tree_colours": "trees_col.bin", "tree_lod": true, "deep_crowns": true, "gum_trees": "gums.bin", "gum_colours": "gums_col.bin",
+			"bark": Color(0.47, 0.41, 0.35),
 			# the drives, car parks, footpaths, lawns and kerbs round it, each with its own edge (tools/grounds/norwood/polish.py)
 			"models": ["norwood_land.glb"], "open_parts": ["land"],
 			"buildings": "buildings.bin",
@@ -229,6 +230,7 @@ const SURROUNDS := {
 	"engie": {"y": -0.04, "inner": 85.0, "colour": Color(0.43, 0.46, 0.33),
 			"map": "surrounds.webp", "span": 2048.0, "trees": "trees.bin"},
 	"barossa": {"y": 0.0, "inner": 180.0, "land": "barossa_land.glb", "trees": "trees.bin", "trees_y": true,
+			"tree_colours": "trees_col.bin", "tree_kind": "gum", "deep_crowns": true, "tree_lod": true,
 			"gums": "barossa_gums.glb", "far_land": "barossa_far.glb", "far": 16000.0},
 	"mcg": {"y": -0.03, "inner": 140.0, "colour": Color(0.45, 0.55, 0.27),
 			"map": "surrounds.webp", "span": 2048.0, "trees": "trees.bin", "buildings": "buildings.bin",
@@ -1502,6 +1504,9 @@ static func _add_surrounds(root: Node3D, s: Dictionary, dir := "", fit: Array = 
 			_add_trees(root, FileAccess.get_file_as_bytes(dir + str(s["trees"])).to_float32_array(), y, 5,
 					str(s.get("tree_kind", "")), bool(s.get("deep_crowns", false)), bool(s.get("tree_lod", false)),
 					relief, land, reach, tree_rgb)
+			if s.has("bark"):   # its photos' own trunk colour (Norwood)
+				for trunks: MultiMeshInstance3D in root.find_children("Trunks_*", "MultiMeshInstance3D", false, false):
+					(trunks.material_override as StandardMaterial3D).albedo_color = s["bark"]
 		# `gum_trees`: a second list drawn as eucalypts (grey-green, pale limbs) among the ground's other trees
 		# (Norwood: the crowns the imagery shows grey-green and broad, tools/grounds/norwood/surrounds.py).
 		if s.has("gum_trees") and FileAccess.file_exists(dir + str(s["gum_trees"])):
@@ -1661,6 +1666,12 @@ static func _add_land(root: Node3D, s: Dictionary, dir: String) -> void:
 	if not s.has("trees") or not FileAccess.file_exists(dir + str(s["trees"])):
 		return
 	var buf := FileAccess.get_file_as_bytes(dir + str(s["trees"])).to_float32_array()
+	# `tree_colours`: the leafy crowns every other ground has, each tree its own colour (Barossa Park)
+	if s.has("tree_colours") and FileAccess.file_exists(dir + str(s["tree_colours"])):
+		_add_trees(root, buf, float(s["y"]), 6 if s.get("trees_y", false) else 5, str(s.get("tree_kind", "")),
+				bool(s.get("deep_crowns", false)), bool(s.get("tree_lod", false)), PackedFloat32Array(), null, INF,
+				FileAccess.get_file_as_bytes(dir + str(s["tree_colours"])).to_float32_array())
+		return
 	var gums := load_glb(dir + str(s["gums"])) if s.has("gums") else null
 	if gums == null:
 		_add_trees(root, buf, float(s["y"]), 6 if s.get("trees_y", false) else 5)
@@ -1800,6 +1811,9 @@ static func relief_at(rel: PackedFloat32Array, x: float, z: float) -> float:
 const TREE_BLOCK := 250.0
 ## Past this many metres from a tree block's middle a ground with "tree_lod" draws its crowns plain (_canopy_far_mesh).
 const TREE_NEAR := 320.0
+## Past this many metres a leafy crown is one small ball of 15 triangles or so: it is a few pixels wide there, and a
+## town's trees are mostly that far off (Mars Stadium: 7,100 of its 10,200; Barossa Park has 19,200).
+const TREE_PLAIN := 800.0
 
 
 ## Every tree of the map (x, z, height, canopy radius, shade; model metres) as a trunk and a rounded
@@ -1851,6 +1865,7 @@ static func _add_trees(root: Node3D, buf: PackedFloat32Array, y: float, stride :
 		blocks[key].append(i)
 	# One far crown mesh shared by every block.
 	var far_mesh: ArrayMesh = (_crown_mesh(0) if own else _canopy_far_mesh()) if lod else null
+	var plain_mesh: ArrayMesh = _crown_mesh(-1) if lod and own else null
 	for key: Vector2i in blocks:
 		var ids: Array = blocks[key]
 		var leaves := MultiMesh.new()
@@ -1873,6 +1888,13 @@ static func _add_trees(root: Node3D, buf: PackedFloat32Array, y: float, stride :
 			far.use_colors = true
 			far.mesh = far_mesh
 			far.instance_count = ids.size()
+		var plain: MultiMesh = null
+		if plain_mesh != null:
+			plain = MultiMesh.new()
+			plain.transform_format = MultiMesh.TRANSFORM_3D
+			plain.use_colors = true
+			plain.mesh = plain_mesh
+			plain.instance_count = ids.size()
 		for j in ids.size():
 			var i: int = ids[j]
 			var h: float = buf[i + 2 + o]
@@ -1916,11 +1938,16 @@ static func _add_trees(root: Node3D, buf: PackedFloat32Array, y: float, stride :
 			if far != null:
 				far.set_instance_transform(j, leaf_xf)
 				far.set_instance_color(j, leaf_rgb)
+			if plain != null:
+				plain.set_instance_transform(j, leaf_xf)
+				plain.set_instance_color(j, leaf_rgb)
 			stems.set_instance_transform(j, Transform3D(Basis().scaled(Vector3(h, crown, h)), at + Vector3(0, crown * 0.5, 0)))
 		var sets := [[leaves, near_leaf, "Trees", 0.0, 0.0], [stems, bark, "Trunks", 0.0, 0.0]]
 		if lod:
 			sets = [[leaves, near_leaf, "Trees", 0.0, TREE_NEAR], [stems, bark, "Trunks", 0.0, TREE_NEAR],
-					[far, far_leaf, "TreesFar", TREE_NEAR, 0.0]]
+					[far, far_leaf, "TreesFar", TREE_NEAR, TREE_PLAIN if own else 0.0]]
+			if own:
+				sets.append([plain, far_leaf, "TreesPlain", TREE_PLAIN, 0.0])
 		for tree_set: Array in sets:
 			var mi := MultiMeshInstance3D.new()
 			mi.name = "%s_%d_%d" % [tree_set[2], key.x, key.y]
@@ -2993,7 +3020,8 @@ static func _crown_material(near: bool) -> ShaderMaterial:
 
 ## A crown for a ground that gives each tree its own colour (`tree_colours`): a heap of uneven leaf clumps, radius about 1,
 ## not a ball. The gaps between the clumps and its underside are darker on the vertices, so it reads as leaves from the air.
-## `steps`: how often a clump's faces are cut in four (1 near; 0 far, and there with fewer clumps and no underside).
+## `steps`: how often a clump's faces are cut in four (1 near; 0 far, and there with fewer clumps and no underside; -1 one
+## plain ball past TREE_PLAIN, as wide and as light as the far crown it takes over from).
 static func _crown_mesh(steps: int) -> ArrayMesh:
 	var t := (1.0 + sqrt(5.0)) / 2.0
 	var ball: Array[Vector3] = []
@@ -3022,6 +3050,9 @@ static func _crown_mesh(steps: int) -> ArrayMesh:
 	rng.seed = 9
 	var count := 10 if steps > 0 else 6
 	var clumps: Array = [[Vector3(0, -0.02, 0), 0.6]]
+	if steps < 0:   # the plain crown of the far distance: one ball the size of them all
+		clumps = [[Vector3(0, 0.1, 0), 0.83]]
+		count = 0
 	for k in count:
 		var h := 0.93 - 1.38 * k / (count - 1.0)
 		var a := k * 2.39996
@@ -3059,7 +3090,7 @@ static func _crown_mesh(steps: int) -> ArrayMesh:
 				b = e
 				e = w
 			# far crowns go without what only looks at the ground
-			if steps == 0 and n.normalized().y < -0.55:
+			if steps <= 0 and n.normalized().y < -0.55:
 				continue
 			# each face takes the leaves' picture from the side it faces most (UV, in crown radii: CROWN_SHADER)
 			var side := n.abs().max_axis_index()
@@ -3070,7 +3101,7 @@ static func _crown_mesh(steps: int) -> ArrayMesh:
 					var q := pos[i]
 					vert.append(q)
 					norm.append((ball[i] * 0.7 + q.normalized() * 0.3).normalized())
-					var light := lerpf(0.34, 1.16, smoothstep(0.5, 1.0, q.length())) * lerpf(0.42, 1.0, smoothstep(-0.65, 0.4, q.y))
+					var light := lerpf(0.34, 1.16, smoothstep(0.5, 1.0, q.length())) * lerpf(0.42, 1.0, smoothstep(-0.65, 0.4, q.y)) * (0.84 if steps < 0 else 1.0)
 					tint.append(Color(light, light, light))
 					uv.append(Vector2(q.y, q.z) if side == 0 else (Vector2(q.x, q.z) if side == 1 else Vector2(q.x, q.y)))
 				faces.append(at[key])
