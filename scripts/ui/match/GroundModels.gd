@@ -61,7 +61,7 @@ const FIT := {
 	"optus": [-27.32, 5.16, 0.0, -11.07, 88.91, 69.92],   # bowl front ring from Google Earth (tools/grounds/optus/survey)
 	"scg": [0.34, 6.68, 0.05, 85.8, 84.43, 72.25],
 	"gmhba": [-9.4, 11.35, 0.02, -68.3, 93.02, 64.19],
-	"people_first": [-0.72, 0.04, 0.02, -72.6, 85.73, 71.12],   # the largest ellipse every front seat stands outside, as GMHBA's; the ground is laid on its traced boundary
+	"people_first": [-0.72, 0.04, 0.02, -72.6, 85.68, 71.12],   # the largest ellipse every front seat stands outside, as GMHBA's; the ground is laid on its traced boundary
 	# ENGIE: an ellipse through the field edge traced from Google Earth (tools/grounds/engie/fit) gives the
 	# centre and axis; its halves are a 162 x 126 m field plus FENCE, a metre inside the real 164 x 128, so
 	# the game's fence runs 0.6 m (sides) to 3.2 m (ends) outside the grass edge and clears the front rows (2026-11-22).
@@ -3752,6 +3752,20 @@ static func _detailed_land(map: Texture2D, tint: Color, called: String, slug := 
 	return m
 
 
+## Adelaide's far land (material adl_ranges): its vertex colours under the day's light. The ground's lights do not reach
+## 8 km, so after dark it goes dark with the sky. One-sided: the back of a far slope drew a black line along each ridge.
+const RANGES_SHADER := """
+shader_type spatial;
+render_mode cull_back, shadows_disabled;
+global uniform float oval_night;
+void fragment() {
+	ALBEDO = COLOR.rgb * (1.0 - 0.97 * clamp(oval_night, 0.0, 1.0));
+	ROUGHNESS = 1.0;
+	SPECULAR = 0.0;
+}
+"""
+
+
 ## The scene's materials as Blender drew them: the trees and everything else tinted by their
 ## vertex colours; the walls and roofs (facade_*, roof_*) through oval3d_backdrop.gdshader, which
 ## leaves their glass and frames untinted; one-sided cut-out leaf cards through
@@ -3825,6 +3839,13 @@ static func _backdrop_materials(model: Node, plain := "", far_lights := 0.0, det
 					tm.set_shader_parameter("tint", Color.WHITE)
 					tm.set_shader_parameter("far_lights", far_lights)
 					made[key] = tm
+				(mi as MeshInstance3D).set_surface_override_material(i, made[key])
+			elif key == "adl_ranges":   # Adelaide's plain and the Mount Lofty Ranges
+				if not made.has(key):
+					var rm := ShaderMaterial.new()
+					rm.shader = Shader.new()
+					rm.shader.code = RANGES_SHADER
+					made[key] = rm
 				(mi as MeshInstance3D).set_surface_override_material(i, made[key])
 			elif key.begins_with("facade_") or key.begins_with("roof_"):
 				if not made.has(key):
