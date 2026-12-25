@@ -286,7 +286,8 @@ func _test_clear() -> void:
 						continue
 					was = d.ball["from"] if was == Vector2.INF else was
 					for t in d.tokens:
-						if int(t["id"]) != s.who:
+						# (Over 3.3 m up it is over any man's hands: a 188 cm man's reach and a 0.74 m jump.)
+						if int(t["id"]) != s.who and float(d.ball["h"]) < 3.3:
 							var on := Geometry2D.get_closest_point_to_segment(t["pos"], was, d.ball["pos"])
 							least = minf(least, on.distance_to(t["pos"]))
 					was = d.ball["pos"]
@@ -405,8 +406,8 @@ func _test_drawn(foot: String) -> void:
 			spin = maxf(spin, absf(angle_difference(was["yaw"], now["yaw"])))
 			var went := (now["hips"] as Vector3).distance_to(was["hips"])
 			if lining:
-				# Once he has pulled up from the mark, how fast he goes back to his spot.
-				stood = i if stood < 0 and went < 0.13 else stood
+				# Once he has pulled up from the mark, and is down out of its clip, how fast he goes back to his spot.
+				stood = i if stood < 0 and went < 0.13 and s.clip() == "" else stood
 				if stood >= 0:
 					back = maxf(back, went)
 			if on:

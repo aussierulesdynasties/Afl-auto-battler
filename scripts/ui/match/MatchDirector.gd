@@ -288,7 +288,7 @@ func setup(result: Dictionary, p_events: Array) -> void:
 					"name": str(p.get("name", ""))})
 	ball = {"pos": Vector2.ZERO, "h": 0.0, "mode": "dead", "holder": -1,
 			"from": Vector2.ZERO, "to": Vector2.ZERO, "h0": 0.0, "h1": 0.0,
-			"apex": 0.0, "dur": 1.0, "t": 0.0, "vel": Vector2.ZERO, "kind": ""}
+			"apex": 0.0, "dur": 1.0, "t": 0.0, "vel": Vector2.ZERO, "kind": "", "path": null}
 	for id in range(tokens.size()):
 		var t: Dictionary = tokens[id]
 		var p := _centre_spot(t, -1)
@@ -1145,7 +1145,7 @@ func _possession_phases(k: int) -> Array:
 			return _kickin_phases(k, a, loc) + tail
 		"ballup":
 			# The ruck's tap to the player who wins it, out of the ball-up beat.
-			return [{"t": "flight", "to": loc, "dur": 0.3, "apex": 0.8, "h0": 3.0, "recv": a, "how": "ruck_tap"}] + tail
+			return [{"t": "flight", "to": loc, "dur": 0.3, "h0": 3.0, "recv": a, "how": "ruck_tap"}] + tail
 		"throwin":
 			# The boundary umpire has the ball on the line; throw it back into
 			# the pack and let the logged winner collect it.
@@ -1211,8 +1211,7 @@ func _possession_phases(k: int) -> Array:
 			# match counts (row 201 gap 7).
 			var mid := (ball["pos"] as Vector2) + ((loc - (ball["pos"] as Vector2)).normalized() * HANDBALL_DISH)
 			var hshape := _flight_shape("handball", HANDBALL_DISH)
-			return [{"t": "flight", "to": mid, "dur": hshape.x, "apex": hshape.y, "recv": a, "adapt": true,
-					"hang": HANDBALL_HANG_MAX, "how": "handball", "h1": 1.0},
+			return [{"t": "flight", "to": mid, "dur": hshape.x, "apex": hshape.y, "recv": a, "how": "handball", "h1": 1.0},
 					{"t": "collect", "who": a}, {"t": "possess", "who": a},
 					{"t": "hold", "who": a, "carry": loc, "run": true,
 						"max": (d - HANDBALL_DISH) / float(tokens[a]["top"]) * 1.6 + 0.5}] + tail
@@ -1231,12 +1230,12 @@ func _possession_phases(k: int) -> Array:
 		(tail[tail.size() - 1] as Dictionary).merge({"dur": TURN_LEAD, "carry": off, "pause": false,
 				"turn_h": back.rotated(-lean), "turn_rest": miss - lean}, true)
 	if hb:
-		flight["hang"] = HANDBALL_HANG_MAX
+		flight.erase("adapt")
 		flight["how"] = "handball"
 		var giver := _actor_id(prev)
 		if giver >= 0 and str((tokens[giver].get("move", {}) as Dictionary).get("name", "")) == TURN_MOVE:
 			# Off his fist in the take: at the footage's own pace, and up as high as gravity says for that long.
-			flight.merge({"dur": d / TURN_BALL, "apex": _gravity_apex(d / TURN_BALL), "hang": 1.0}, true)
+			flight.merge({"dur": d / TURN_BALL, "apex": _gravity_apex(d / TURN_BALL)}, true)
 	if not prev.is_empty() and int(prev.get("side", -1)) != int(ev.get("side", -1)):
 		# Possession changed hands without an event (the chain broke down):
 		# show the ball won in a contest.
@@ -1476,12 +1475,17 @@ func catch_due(who: int) -> Dictionary:
 	var p: Dictionary = _phases[_pi]
 	if str(p.get("t", "")) != "flight" or int(p.get("recv", -1)) != who:
 		return {}
-	var high: bool = float(p.get("apex", 0.0)) >= MARK_HIGH_APEX or bool(p.get("contest", false))
+	var high := _overhead(p, float(p.get("apex", 0.0)))
 	var due := {"how": "mark", "left": maxf(0.0, float(p["dur"]) - _pt) / TEMPO, "aim": p["to"],
-			"from": ball["pos"], "h": 2.4 if high else 1.3}
+			"from": ball["pos"], "h": MARK_OVERHEAD if high else MARK_CHEST}
 	if p.get("turn", false):
 		due["then"] = _loc(_next_real(int(_beat["k"])))
 	return due
+
+
+## True when the mark of a kick in phase `p` that rises `apex` m is taken overhead, false on the chest.
+func _overhead(p: Dictionary, apex: float) -> bool:
+	return apex >= MARK_HIGH_APEX or bool(p.get("contest", false))
 
 
 ## A centre bounce's phases: everyone to his centre bounce spot (the men the match had at the
@@ -1529,7 +1533,7 @@ func _centre_phases(k: int, a: int, loc: Vector2) -> Array:
 			"min": 1.1 if after_goal else 0.8, "max": 4.0, "place": not after_goal},
 		{"t": "wait", "dur": 0.3},
 		{"t": "bounce", "at": Vector2.ZERO, "recv": a, "loc": loc},
-		{"t": "flight", "to": loc, "dur": 0.3, "apex": 0.6, "h0": 3.5, "recv": a, "how": "ruck_tap"},
+		{"t": "flight", "to": loc, "dur": 0.3, "h0": 3.5, "recv": a, "how": "ruck_tap"},
 	]
 
 
@@ -1736,6 +1740,11 @@ func _run_down_step(p: Dictionary, tk: Dictionary, v: Dictionary) -> bool:
 	var on: Vector2 = vp - (tk["pos"] as Vector2)
 	var aim := vp + on.normalized() * 6.0 if gap > RUN_DOWN_REACH else vp
 	MatchMotion.set_goal(tk, aim, 1.0, true)
+	# He sets off after him once. The man he is after runs across him, so where he heads moves on and he drops that move
+	# (MatchMotion.MOVE_QUIT): beginning it again each time, he stood there 1.6 s.
+	if p.get("_set_off", false):
+		tk["move_rest"] = maxf(float(tk.get("move_rest", 0.0)), 0.1)
+	p["_set_off"] = p.get("_set_off", false) or tk.has("move")
 	return false
 
 
@@ -1886,24 +1895,27 @@ func _inside50_phases(k: int) -> Array:
 		out.append({"t": "emit"})
 		if d <= HANDBALL_REACH:
 			var hs := _flight_shape("handball", d)
-			out += [{"t": "flight", "to": loc, "dur": hs.x, "apex": hs.y, "recv": recv, "adapt": true,
-					"hang": HANDBALL_HANG_MAX, "how": "handball"}]
+			out += [{"t": "flight", "to": loc, "dur": hs.x, "apex": hs.y, "recv": recv, "how": "handball"}]
 		else:
 			# A short dish, and whoever takes it (a teammate, or a defender who reads it)
 			# runs it on to where MatchSim has his next act.
 			var mid := src + (loc - src).normalized() * HANDBALL_DISH
 			var hs := _flight_shape("handball", HANDBALL_DISH)
-			out += [{"t": "flight", "to": mid, "dur": hs.x, "apex": hs.y, "recv": recv, "adapt": true,
-					"hang": HANDBALL_HANG_MAX, "how": "handball"},
+			out += [{"t": "flight", "to": mid, "dur": hs.x, "apex": hs.y, "recv": recv, "how": "handball"},
 					{"t": "collect", "who": recv}, {"t": "possess", "who": recv, "quiet": true},
 					{"t": "hold", "who": recv, "carry": loc, "run": true,
 						"max": (d - HANDBALL_DISH) / float(tokens[recv]["top"]) * 1.6 + 0.5}]
 		return out
+	if recv >= 0 and str((events[nk] as Dictionary).get("kind", "")) == "mark":
+		# Marked: his mark's own beat flies it into his hands, as any kick to a man who marks it (_possession_phases). Flown
+		# here it came down at his feet and jumped up into them.
+		return out + [{"t": "emit"}]
 	var shape := _flight_shape("kick", d)
 	out += [{"t": "emit"},
-			{"t": "flight", "to": loc, "dur": shape.x, "apex": shape.y + 3.0, "recv": recv,
-				"adapt": true, "contest": true, "log_k": k, "mode": "shot"},
-			{"t": "wait", "dur": 0.1}]
+			{"t": "flight", "to": loc, "dur": shape.x, "apex": shape.y, "recv": recv,
+				"adapt": true, "contest": true, "log_k": k, "mode": "shot"}]
+	if recv < 0:
+		out.append({"t": "wait", "dur": 0.1})
 	return out
 
 
@@ -1912,6 +1924,9 @@ func _inside50_phases(k: int) -> Array:
 const RUSH_POSTS_IN := 1.0
 ## How far past his goal line the rusher pulls up (m).
 const RUSH_OVER := 3.0
+## How long the play stays on a shot once it has come down (s): what a behind always had, when the ball came down on the
+## line. The picture stays with it (Oval3DBroadcast.SHOT_TAIL).
+const SHOT_SEEN := 0.45
 ## A rusher pulls up before he lets the ball go: below this (m/s) he puts it down, and the
 ## umpire's call waits at most DOWN_WAIT_MAX (s) past its own length for him to slow to it.
 const DOWN_SPEED := 1.0
@@ -1986,7 +2001,8 @@ func _shot_phases(k: int) -> Array:
 		out.append({"t": "crumb", "at": target, "side": side})
 	var shot := _flight_shape("kick", d)
 	out += [{"t": "flight", "to": target, "dur": shot.x, "apex": shot.y,
-				"recv": -1, "mode": "shot"},
+				"recv": -1, "mode": "shot", "shot": "set" if set_shot else "play",
+				"snapped": not over and _snaps(k)},
 			{"t": "emit", "log": true, "flash": "goal" if goal else "behind"},
 			{"t": "celebrate", "who": s, "dur": 1.2 if goal else 0.45}]
 	return out
@@ -2076,7 +2092,7 @@ func _pack_phases(k: int) -> Array:
 	# "Keep heights, real time").
 	var bomb := clampf(8.0 + d * 0.25, 10.0, 18.0)
 	var flight := {"t": "flight", "to": at, "dur": _gravity_dur(bomb), "apex": bomb,
-			"recv": -1, "h1": 2.6, "mode": "shot"}
+			"recv": -1, "h1": 2.6, "mode": "shot", "bomb": true}
 	match outcome:
 		"through":
 			# Over every hand in the pack: the score beat carries it on.
@@ -2356,17 +2372,12 @@ func _clanger_phases(k: int) -> Array:
 	return out
 
 
-## Flight time and apex for a disposal over `d` metres.
+## Flight time and apex for a disposal over `d` metres: a kick as low and fast as a measured boot sends it that far
+## through the air (BallPath.low_secs; director 2026-12-04, "Real gravity, game speed", then "Measured boot speed"), a
+## handball at the pace ruled for its length ("Harder the further", 13 Dec 2026). A kick that goes higher is made so
+## as it leaves the boot (_kick_goes).
 func _flight_shape(kind: String, d: float) -> Vector2:
-	if kind == "handball":
-		return Vector2(0.1 + d / 45.0, 0.6 + d * 0.04)
-	# A kick flies as a real one: it leaves the boot at a measured drop punt's speed for its length
-	# and real gravity gives the arc, on the low line that reaches the spot (director 2026-12-04:
-	# "Real gravity, game speed", then "Measured boot speed"). The made-up time and height before
-	# (0.2 + d / 64 s, 2 + d / 5 m) needed 6 to 16 times gravity: a 20 m kick 6 m up in 0.51 s.
-	var v := lerpf(BOOT_SPEED_MIN, BOOT_SPEED_MAX, minf(d, BOOT_SPEED_LEN) / BOOT_SPEED_LEN)
-	var angle := 0.5 * asin(clampf(GRAVITY * d / (v * v), 0.0, 1.0))
-	var dur := 2.0 * v * sin(angle) / GRAVITY
+	var dur := BallPath.hand_secs(d) if kind == "handball" else BallPath.low_secs(d)
 	return Vector2(dur, _gravity_apex(dur))
 
 
@@ -2609,7 +2620,7 @@ func _pin_ballup(k: int) -> void:
 ## The umpire's call: the ball dead in a tackle or a pack with a ball-up next.
 ## Under Win Contest the ball-up is pinned to the ball there and then.
 func _pin_called_ballup() -> void:
-	if mode != "stoppage" or _beat.is_empty() or str(ball["mode"]) != "dead":
+	if mode != "stoppage" or _beat.is_empty() or not str(ball["mode"]) in ["dead", "loose"] or _ball_going():
 		return
 	var kind := str(_beat.get("kind", ""))
 	if kind == "ballup" or kind == "throwin":
@@ -2945,27 +2956,57 @@ func _ease_near(who: int, dr: float) -> void:
 		tokens[who]["cap"] = minf(float(tokens[who]["cap"]), pace + SCOOP_EASE - 0.05)
 
 
-## How fast a rolling ball slows: its speed falls by exp(-rate x seconds), so a push of `rate` x v
-## rolls v metres. A ball knocked loose where MatchSim logs it rolls at the rate that brings it to
-## rest in the seconds MatchSim gives it (_loose_rate); any other loose ball at 3.
-func _decay() -> float:
-	return float(ball.get("decay", 3.0))
+## The seconds the ball knocked loose at event j is loose before it is picked up, as real footage shows (MatchSim's
+## `loose_s`), on this clock (TEMPO director seconds to the real second); 0 where the match does not say.
+func _loose_secs(j: int) -> float:
+	return float((events[j] as Dictionary).get("loose_s", 0.0)) * TEMPO
 
 
-## The rate at which the ball knocked loose at event j rolls: it has rolled 99% of the way to its
-## rest spot when MatchSim's `loose_s` is up (the seconds real footage shows it loose before it is
-## picked up), on this clock (TEMPO director seconds to the real second), so it is taken there
-## (at 95% a 20 m roll was picked up 2 m short of the spot).
-func _loose_rate(j: int) -> float:
-	var secs := float((events[j] as Dictionary).get("loose_s", 0.0))
-	return log(100.0) / (maxf(secs, 0.4) * TEMPO) if secs > 0.0 else 3.0
+## The ball comes loose and goes `path`'s way: it falls, bounces and rolls until it stops.
+func _ball_loose(path: BallPath) -> void:
+	ball["mode"] = "loose"
+	ball["holder"] = -1
+	ball["path"] = path
+	ball["t"] = 0.0
+	ball["vel"] = path.pace(0.0)
 
 
-## Where a loose ball is `s` seconds from now; a ball not rolling, where it is.
+## How the ball lies as it is knocked loose at event k's `n`th touch: some way up on its point, some way across, never
+## the same twice running and always the same for the same touch (no dice: how it lies is how it bounces).
+static func _knock_axis(k: int, n := 0) -> Vector3:
+	var at := absi(hash(Vector2i(k, n)))
+	return Vector3(1.0, 0.0, 0.0).rotated(Vector3(0.0, 1.0, 0.0), -deg_to_rad(float(at % 60) + 10.0)) \
+			.rotated(Vector3(0.0, 0.0, 1.0), deg_to_rad(float((at / 60) % 360)))
+
+
+## True while a loose ball is still on the move.
+func _ball_going() -> bool:
+	return str(ball["mode"]) == "loose" and float(ball["t"]) < (ball["path"] as BallPath).stops()
+
+
+## True while a loose ball has not come down yet.
+func coming_down() -> bool:
+	return str(ball["mode"]) == "loose" and float(ball["t"]) < (ball["path"] as BallPath).lands()
+
+
+## Where a loose ball is `s` seconds from now; a ball not loose, where it is.
 func _ball_at(s: float) -> Vector2:
 	if str(ball["mode"]) != "loose":
 		return ball["pos"]
-	return (ball["pos"] as Vector2) + (ball.get("vel", Vector2.ZERO) as Vector2) * (1.0 - exp(-_decay() * s)) / _decay()
+	return (ball["path"] as BallPath).spot(float(ball["t"]) + s)
+
+
+## Where he can first be with a loose ball, running at it now: a ball still going is run onto ahead of where it is.
+func _meet(who: int) -> Vector2:
+	if not _ball_going():
+		return ball["pos"]
+	var left := (ball["path"] as BallPath).stops() - float(ball["t"])
+	var s := 0.0
+	while s < left:
+		if MatchMotion.eta(tokens[who], _ball_at(s)) <= s:
+			break
+		s += 0.1
+	return _ball_at(s)
 
 
 ## Where his hands meet a loose ball if he goes down for it now: where it will have rolled to
@@ -3006,34 +3047,32 @@ func _scoop_aim(who: int, kind := -1) -> Vector2:
 	return _ball_at(b)
 
 
-## How fast a loose ball is still rolling when his hands meet it if he goes down for it now.
+## How fast a loose ball is still going when his hands meet it if he goes down for it now: INF for one that has bounced
+## too high to be scooped up then.
 func _scoop_roll(who: int, kind := -1) -> float:
 	if str(ball["mode"]) != "loose":
 		return 0.0
 	if kind < 0:
 		kind = _sk(who)
 	var d := (tokens[who]["pos"] as Vector2).distance_to(_scoop_aim(who, kind))
-	return (ball.get("vel", Vector2.ZERO) as Vector2).length() \
-			* exp(-_decay() * (float(SCOOPS[kind]["touch"]) - scoop_from(d, kind)) * TEMPO)
+	var path: BallPath = ball["path"]
+	var touch := float(ball["t"]) + (float(SCOOPS[kind]["touch"]) - scoop_from(d, kind)) * TEMPO
+	return path.pace(touch).length() if path.at(touch).z <= SCOOP_HIGH else INF
 
 
-## Where a loose ball comes to rest (see _decay); a ball not rolling, where it is.
+## Where a loose ball comes to rest; a ball not loose, where it is.
 func _ball_rest() -> Vector2:
 	if str(ball["mode"]) != "loose":
 		return ball["pos"]
-	return (ball["pos"] as Vector2) + (ball.get("vel", Vector2.ZERO) as Vector2) / _decay()
+	return (ball["path"] as BallPath).stop()
 
 
-## The ball comes off his hands on the run, `metres` along `way`; he runs on at the
+## The ball comes off his hands on the run to stop at `to`, loose for about `secs`; he runs on at the
 ## scoop's pace to the clip's end and pulls up short of where it stops.
-func _knock_on(who: int, way: Vector2, metres: float, rate := 3.0) -> void:
+func _knock_on(who: int, to: Vector2, secs: float, axis: Vector3) -> void:
 	var t: Dictionary = tokens[who]
 	var line: Vector2 = t.get("line", _line(t))
-	ball["mode"] = "loose"
-	ball["holder"] = -1
-	# A push of rate x v rolls v metres (_decay).
-	ball["decay"] = rate
-	ball["vel"] = way.normalized() * metres * rate
+	_ball_loose(BallPath.rolled(ball["pos"], float(ball["h"]), to, secs, axis))
 	var kind := _sk(who)
 	t["vel"] = line * scoop_speed(kind)
 	t["cap"] = scoop_speed(kind)
@@ -3066,10 +3105,7 @@ func _knock_step(p: Dictionary) -> bool:
 		var last := i >= n or end - _pt < 1.5 * leg
 		p["_kn"] = n if last else i
 		var to := _rest_spot(bk) if last 				else (p["_from"] as Vector2).lerp(_rest_spot(bk), float(i + 1) / float(n + 1))
-		var way := to - (ball["pos"] as Vector2)
-		var secs := end - _pt if last else leg
-		_knock_on(kid, way if way.length() > 0.01 else _line(tokens[kid]), way.length(),
-				log(100.0) / maxf(secs, 0.4 * TEMPO))
+		_knock_on(kid, to, end - _pt if last else leg, _knock_axis(bk, i))
 		p["_kout"] = _pt + scoop_runout(_sk(kid)) / maxf(scoop_speed(_sk(kid)), 0.1)
 		return not last
 	if _pt < leg * float(i + 1) - SCOOP_S - 0.5 * TEMPO:
@@ -3116,6 +3152,10 @@ func _next_knocker(p: Dictionary) -> int:
 
 ## The longest a player is left collecting before the ball is his.
 const COLLECT_LIMIT := 6.0
+## A loose ball is his once it is this near his middle (m): an arm's length.
+const TAKE_NEAR := 0.7
+## m/s: slower than this he has been stopped short of a ball he was running to.
+const HELD_UP := 1.0
 ## He goes down for a loose ball once his hands will meet it a scoop's length ahead
 ## (_scoop_aim) with it rolling no faster than SCOOP_ROLL metres a second: it rolls into his
 ## hands, and one coming at him is taken on the run rather than waited for at his feet.
@@ -3228,25 +3268,33 @@ const RUN_THROUGH := 8.0
 ## How far behind the kicker an entry may land to stand a set-shot mark on its
 ## band's spot (T2.24); further back, it lands where the log has it.
 const SET_SPOT_BACK := 20.0
-## How much longer than its flat flight a kick may hang so its receiver gets
-## under it: a 50 m kick up to about 2.9 s, a 20 m one 1.5 s, a real long
-## kick's hang time. Defenders clearing their 50 (MatchSim D50_*) kick long to
-## a team-mate up the ground; at 1.8 the ball beat him there and play waited
-## (12 trace_collect matches: 214 collects of 1.5 s or more, 166 at 3.0, 162 on
-## main before the clearing kicks).
-const KICK_HANG_MAX := 3.0
-## m/s^2: real gravity on a kicked ball (_flight_shape, _gravity_apex).
+## m/s^2: real gravity (_gravity_apex).
 const GRAVITY := 9.81
-## m/s the ball leaves the boot, from a short kick to a long one at BOOT_SPEED_LEN m and past: the
-## range a high-speed video study measured for drop punts, 13.0 - 29.7 m/s (director 2026-12-04,
-## "Measured boot speed"; the study via scitepress.org/PublishedPapers/2019/80663).
-const BOOT_SPEED_MIN := 13.0
-const BOOT_SPEED_MAX := 29.7
-const BOOT_SPEED_LEN := 60.0
+## Degrees up off the boot of a kick floated to a pack, and the most any kick is held up for a man still getting to it:
+## 45 m at 45 degrees is 3.3 s in the air and at 50 degrees 3.6 s, the middle and the longest of the long high kicks
+## timed off footage (docs/research/BALL_FLIGHT.md).
+const FLOAT_UP := 45.0
+const FLOAT_MOST := 50.0
+## Degrees up of a kick scrubbed off the boot with a tackler on him: it is on the grass within a few metres.
+const SCRUB_UP := 10.0
+## Degrees up of a shot at goal: 45 to 50 m of it takes about 3 s, as set shots timed off footage do.
+const SHOT_UP := 38.0
+## A defender this near (m) the line of a kick to a man is in its way, and gets his hands to a ball under this height:
+## 1.333 of a 188 cm man's height and a 0.74 m standing jump (data/brain/body.json ruck_standing_reach_ratio, ruck_jump_standing_m).
+const IN_THE_WAY := 1.5
+const HANDS_UP := 3.25
+## A kick comes down in a pack when this many others, one of them the other side's, are this near (m) where it does.
+const PACK_MEN := 2
+const PACK_NEAR := 6.0
+## Seconds late a man may be to a ball still in the air and take it: any later and it is on the grass before him.
+const CATCH_LATE := 0.4
+## The highest (m) a bouncing ball's middle is for a man to scoop it up off the grass.
+const SCOOP_HIGH := 0.35
+## m/s: the most a ruck's tap carries on at, as the brain's does ("a tap landing at 6 m/s going on 2.8 m",
+## DIR-2026-12-09-ROLL).
+const TAP_PACE := 6.0
 ## A possession won closer than this to the ball (metres) has no flight.
 const FLIGHT_MIN := 1.0
-## A handball stays flat: it never hangs more than this much longer.
-const HANDBALL_HANG_MAX := 1.8
 ## Picture seconds a kick and a handball take from the ball in both hands to its leaving him
 ## (assets/oval3d/clip_moments.json: contact minus start of the clips the 3D view plays, the
 ## longest of them, so every one fits).
@@ -3254,6 +3302,9 @@ const KICK_LEAD := 0.67
 ## A kick to a mark that goes this high (m at its top) or is contested is taken overhead; a
 ## flatter one is a chest mark.
 const MARK_HIGH_APEX := 9.0
+## How high the ball is as it meets his hands in either (m).
+const MARK_OVERHEAD := 2.4
+const MARK_CHEST := 1.3
 ## The snap for a set shot (Bobby Hill's, read off footage; director 22 Dec 2026: "set shot snap from
 ## boundary, limited runup", "Put it in"; a left-footer's is the same in a mirror). SNAP_RUN: his run-up, metres to his left and ahead of the way he
 ## faces as it starts; SNAP_YAW: how far to his left of that the ball leaves; SNAP_LEAD: his hold before the
@@ -3280,13 +3331,13 @@ const SNAP_CLEAR := 2.0
 ## m/s: he goes back to where the run-up starts at a walk (drawn, under Oval3DAnim.RUN_FROM: short steps with
 ## the ball in both hands).
 const SNAP_WALK := 1.0
+## How long a man who stood waiting under a high ball is coming down with it (s) before he walks anywhere: the end of the
+## marking clips. Sent off as he caught it, he was drawn sliding back to where he should be, turning a right angle in a picture.
+const MARK_DOWN := 0.5
 ## Picture seconds a handball takes from the ball in both hands to its leaving him, as KICK_LEAD.
 const HANDBALL_LEAD := 0.3
-## A receiver still short of a ball this close gets one bobble toward him.
+## A man short of a ball no further off than this runs onto it alone; past it the men near it come at it too.
 const ROLL_REACH := 8.0
-## The share of the gap that bobble covers: it is aimed once, at release, and
-## runs straight; he runs onto the rest. The ball never steers after a player.
-const ROLL_SHARE := 0.6
 ## A handball is a short pass. When the next possession is further off than
 ## HANDBALL_REACH, the carrier runs it down first and dishes off from
 ## HANDBALL_DISH out; more than HANDBALL_RUN_MAX of running and it is drawn
@@ -3522,7 +3573,7 @@ func _enter(p: Dictionary) -> void:
 				# stays there until he has it. The man who ran it over puts it down where he stands.
 				if held_over:
 					_drop_held(ball["pos"])
-				layout[fetch] = ball["pos"]
+				layout[fetch] = _ball_rest()
 			else:
 				fetch = -1
 			for id in layout:
@@ -3558,7 +3609,7 @@ func _enter(p: Dictionary) -> void:
 			# hands THROWUP_HANG after it leaves his (the same footage: "Match the 1.4 s"), on
 			# a gravity arc. _done waits the same time.
 			p["dur"] = THROWUP_HANG
-			_ball_flight(at, at, 1.8, 3.5, _gravity_apex(THROWUP_HANG), THROWUP_HANG)
+			_ball_flight(at, at, 1.8, 3.5, THROWUP_HANG)
 			for t in tokens:
 				# (A Win Contest ring has put its rucks, or the men standing in
 				# for them, on the ball already: _pack_ring.)
@@ -3595,26 +3646,26 @@ func _enter(p: Dictionary) -> void:
 				var r: Dictionary = tokens[recv]
 				MatchMotion.set_goal(r, to, 1.0)
 				_busy[recv] = true
-				if p.get("adapt", false):
-					# Hang the ball long enough for the receiver to get there,
-					# within what a kick of that length can plausibly take
-					# (KICK_HANG_MAX).
-					dur = clampf(MatchMotion.eta(r, to) * 0.9, dur, dur * float(p.get("hang", KICK_HANG_MAX)))
-					# Held up longer for him, a kick goes higher, as gravity says it must.
-					if str(p.get("how", "")) != "handball" and not p.get("by_hand", false):
-						p["apex"] = _gravity_apex(dur)
 				if p.get("contest", false):
 					_contest(to, recv, 1.0)
 			var h0 := float(p.get("h0", 1.0 if int(ball["holder"]) >= 0 else float(ball["h"])))
-			_ball_flight(from, to, h0, float(p.get("h1", 1.0)), float(p.get("apex", 2.0)), dur)
+			if str(p.get("how", "")) == "ruck_tap":
+				# Off a palm it falls: no quicker to the man it is for than that, nor faster along.
+				dur = maxf(sqrt(2.0 * maxf(h0 - float(p.get("h1", 1.0)), 0.1) / GRAVITY), from.distance_to(to) / TAP_PACE)
+				_ball_flight(from, to, h0, float(p.get("h1", 1.0)), dur)
+			elif str(p.get("how", "kick")) == "handball" or p.get("by_hand", false):
+				_ball_flight(from, to, h0, float(p.get("h1", 1.0)), dur, BallPath.backspin(to - from))
+			else:
+				_kick_goes(p, from, to, h0, dur, recv)
 			ball["hand_to"] = recv if str(p.get("how", "")) == "handball" else -1
 			_struct_ball = to
 			mode = str(p.get("mode", "open"))
-			p["dur"] = dur
+			p["dur"] = ball["dur"]
+			p["apex"] = ball["apex"]
 		"collect":
 			var who := int(p.get("who", -1))
 			if who >= 0:
-				MatchMotion.set_goal(tokens[who], ball["pos"], 1.0, true, bool(tokens[who].get("over_line", false)))
+				MatchMotion.set_goal(tokens[who], _meet(who), 1.0, true, bool(tokens[who].get("over_line", false)))
 				_busy[who] = true
 		"possess":
 			var who2 := int(p.get("who", -1))
@@ -3761,9 +3812,7 @@ func _enter(p: Dictionary) -> void:
 				# down: to the same spot, there by the same time ("fumble" carries it on).
 				var dk := int(_beat["k"])
 				_rest_from_ball(dk)
-				ball["mode"] = "loose"
-				ball["decay"] = _loose_rate(dk)
-				ball["vel"] = (_rest_spot(dk) - (ball["pos"] as Vector2)) * _decay()
+				_ball_loose(BallPath.rolled(ball["pos"], float(ball["h"]), _rest_spot(dk), _loose_secs(dk), _knock_axis(dk)))
 		"pack":
 			mode = str(p.get("mode", "stoppage"))
 			var at2: Vector2 = p["at"]
@@ -3837,39 +3886,40 @@ func _enter(p: Dictionary) -> void:
 					MatchMotion.set_goal(t, (t["pos"] as Vector2) + (t["vel"] as Vector2) * 0.3, 0.1)
 					_busy[int(t["id"])] = true
 		"fumble":
-			var rolling: bool = str(ball["mode"]) == "loose" 					and (ball.get("vel", Vector2.ZERO) as Vector2).length() > 0.01
-			ball["mode"] = "loose"
-			ball["holder"] = -1
+			# How it was going as it came loose: with the man who had it, or on its own way.
+			var had := int(ball["holder"]) if str(ball["mode"]) == "held" else -1
+			var going := _ball_going()
 			# To where MatchSim says it comes to rest, in the seconds MatchSim says it is loose,
-			# and no further; with no spot from MatchSim it stays where it came loose, and a ball
-			# already rolling to MatchSim's spot rolls on to it (seed 42: a clanger after a tackle
+			# and no further; with no spot from MatchSim it falls and bounces where it came loose, and a ball
+			# already on its way to MatchSim's spot goes on to it (seed 42: a clanger after a tackle
 			# spill stopped the ball dead short of the spot).
 			var bk := int(_beat.get("k", -1))
-			var way := Vector2.ZERO
-			var rate := 3.0
-			var spot := bk >= 0 and (events[bk] as Dictionary).has("loose_to")
-			if spot:
+			var to := Vector2.INF
+			var secs := 0.0
+			if bk >= 0 and (events[bk] as Dictionary).has("loose_to"):
 				_rest_from_ball(bk)
-				way = _rest_spot(bk) - (ball["pos"] as Vector2)
-				rate = _loose_rate(bk)
-				p["_held"] = float((events[bk] as Dictionary).get("loose_s", 0.0)) * TEMPO
+				to = _rest_spot(bk)
+				secs = _loose_secs(bk)
+				p["_held"] = secs
 				var n := int((events[bk] as Dictionary).get("loose_touches", 0))
 				if n > 0:
 					# Knocked about on its way (_knock_step): the first leg only to the first knock.
 					p["_knocks"] = n
 					p["_kn"] = 0
 					p["_from"] = ball["pos"]
-					p["_leg"] = minf(float(p["_held"]), FUMBLE_HOLD_MAX) / float(n + 1)
-					way = (ball["pos"] as Vector2).lerp(_rest_spot(bk), 1.0 / float(n + 1)) - (ball["pos"] as Vector2)
-					rate = log(100.0) / maxf(float(p["_leg"]), 0.4 * TEMPO)
+					p["_leg"] = minf(secs, FUMBLE_HOLD_MAX) / float(n + 1)
+					to = (ball["pos"] as Vector2).lerp(to, 1.0 / float(n + 1))
+					secs = float(p["_leg"])
 			if p.has("along"):
 				# Off his hands on the run: knocked on, and he runs on after it.
-				var ft: Dictionary = tokens[int(p["along"])]
-				_knock_on(int(p["along"]), way if way.length() > 0.01 else ft.get("line", _line(ft)), way.length(), rate)
-			elif spot or not rolling:
-				# A push of rate x v rolls v metres (_decay).
-				ball["decay"] = rate
-				ball["vel"] = way * rate
+				_knock_on(int(p["along"]), to if to != Vector2.INF else ball["pos"], secs, _knock_axis(bk))
+			elif to != Vector2.INF:
+				if not (going and _ball_rest().distance_to(to) < 0.05):
+					_ball_loose(BallPath.rolled(ball["pos"], float(ball["h"]), to, secs, _knock_axis(bk)))
+			elif str(p.get("how", "")) == "spoil" or not going:
+				# A fist takes the pace off a kick; out of a man's hands it goes on with his run.
+				var run: Vector2 = tokens[had]["vel"] if had >= 0 else Vector2.ZERO
+				_ball_loose(BallPath.let_go(ball["pos"], float(ball["h"]), Vector3(run.x, run.y, 0.0), _knock_axis(bk)))
 
 
 ## A phase that starts with a touch of the ball records it in `contacts` (see there).
@@ -4086,8 +4136,9 @@ func _done(p: Dictionary) -> bool:
 					_scrap_in(p, who)
 			else:
 				var off := bool(t.get("over_line", false))
-				MatchMotion.set_goal(t, ball["pos"], 1.0, true, off)
-				if d <= 1.4:
+				MatchMotion.set_goal(t, _meet(who), 1.0, true, off)
+				# A loose ball goes its own way until it is at his hands: his from further off, it flew to him.
+				if d <= (TAKE_NEAR if str(ball["mode"]) == "loose" else 1.4):
 					return true
 				# Over the line (a kick-in's ball where it went through) his goal is held inside the
 				# ground, short of it: there, it is his as soon as he reaches it, not after the 1.5 s
@@ -4098,22 +4149,12 @@ func _done(p: Dictionary) -> bool:
 			if p.has("max") and _pt >= float(p["max"]):
 				return true
 			# Never a freeze: a ball against the fence or a crowd round it can
-			# keep him just short of it. Close enough after a moment is his,
-			# and no collect lasts longer than COLLECT_LIMIT.
-			if (_pt >= 1.5 and d <= 3.0 and not p.get("pace", false)) or _pt >= COLLECT_LIMIT:
+			# keep him just short of it. Close enough after a moment is his once he
+			# is held up there (one still running in had it from 2.6 m off: film of a
+			# low kick, 24 Dec 2026), and no collect lasts longer than COLLECT_LIMIT.
+			if (_pt >= 1.5 and d <= 3.0 and not p.get("pace", false) and (t["vel"] as Vector2).length() < HELD_UP) or _pt >= COLLECT_LIMIT:
 				return true
-			if p.get("roll", false) and _pt > 0.1 and str(ball["mode"]) != "flight" and d <= ROLL_REACH:
-				# Still short of it: one bobble his way, aimed now and straight
-				# from here on, and he runs onto it.
-				if not p.get("_bobbled", false):
-					p["_bobbled"] = true
-					ball["mode"] = "loose"
-					ball["holder"] = -1
-					# A push of 3v rolls about v metres (_decay).
-					ball["decay"] = 3.0
-					ball["vel"] = ((t["pos"] as Vector2) - (ball["pos"] as Vector2)) * ROLL_SHARE * 3.0
-					ball["h"] = maxf(float(ball["h"]), 0.3)
-			elif p.get("roll", false) and _pt > 0.1 and str(ball["mode"]) in ["dead", "loose"]:
+			if p.get("roll", false) and _pt > 0.1 and str(ball["mode"]) in ["dead", "loose"] and d > ROLL_REACH:
 				_scrap_in(p, who)
 			return false
 		"chase":
@@ -4143,10 +4184,10 @@ func _done(p: Dictionary) -> bool:
 							or _pt >= float(p["max"])
 				return (c["pos"] as Vector2).distance_to(p["carry"]) <= float(p.get("reach", 1.5)) or _pt >= float(p["max"])
 			if str(p.get("snap", "")) == "line_up":
-				# Pulled up, he walks back to his spot.
+				# Pulled up, and down out of his mark, he walks back to his spot.
 				var sn: Dictionary = tokens[int(p["who"])]
 				if not sn.has("move") and (sn["vel"] as Vector2).length() <= SNAP_WALK:
-					sn["cap"] = SNAP_WALK
+					sn["cap"] = SNAP_WALK if _pt > MARK_DOWN else 0.01
 				if _pt < float(p["dur"]) + SNAP_WAIT:
 					# ...and runs in once he and the man on the mark are each on their spot, turned and still.
 					for id in [int(p["who"]), int(p.get("on_mark", -1))]:
@@ -4177,7 +4218,10 @@ func _done(p: Dictionary) -> bool:
 					p.erase("_down_wait")
 				else:
 					return false
-			return _pt >= float(p.get("dur", 0.0))
+			# Never away to the kick-in with the shot still in the air, nor as it comes down (24 Dec 2026).
+			if coming_down():
+				p["_down_at"] = _pt
+			return _pt >= maxf(float(p.get("dur", 0.0)), float(p.get("_down_at", -SHOT_SEEN)) + SHOT_SEEN)
 		"wait":
 			if p.has("scoop"):
 				_scrap_in(p, int(p["scoop"]))
@@ -4226,7 +4270,7 @@ func _done(p: Dictionary) -> bool:
 				var nk := _next_real(int(_beat.get("k", -1)))
 				var stop := nk >= 0 and str((events[nk] as Dictionary).get("kind", "")) in ["ballup", "throwin"]
 				var v := (ball.get("vel", Vector2.ZERO) as Vector2).length()
-				if stop and v / _decay() > 0.1:
+				if stop and _ball_going():
 					return false
 				if not stop and (v > SCOOP_ROLL or _pt < float(p["_held"]) - SCOOP_S):
 					return false
@@ -4512,19 +4556,146 @@ const CARRY_SPEED := 32.0
 const TOSS_SPEED := 8.0
 
 
-## Sets the ball in flight from `from` to `to`: its heights at each end, its apex and its length
-## (at least 0.05 s).
-func _ball_flight(from: Vector2, to: Vector2, h0: float, h1: float, apex: float, dur: float) -> void:
+## Sets the ball in flight from `from` to `to`, `h0` and `h1` up, in `dur` director seconds (at least 0.05), turning at
+## `turning` rad/s; a `kicked` one with the air holding it back. Nobody taking it there, it goes on: it falls, bounces and rolls.
+func _ball_flight(from: Vector2, to: Vector2, h0: float, h1: float, dur: float, turning := Vector3.ZERO, kicked := false) -> void:
+	dur = maxf(0.05, dur)
+	_ball_flies(BallPath.flown(from, h0, to, h1, dur, turning, Vector3(0.0, 0.0, 1.0), kicked), from, to, dur)
+
+
+## The ball goes `path`'s way from `from`: in flight until `dur`, when it is at `to`, loose from there.
+func _ball_flies(path: BallPath, from: Vector2, to: Vector2, dur: float) -> void:
 	ball["mode"] = "flight"
 	ball["holder"] = -1
 	ball["hand_to"] = -1   # who a handball is to
+	ball["path"] = path
 	ball["from"] = from
 	ball["to"] = to
-	ball["h0"] = h0
-	ball["h1"] = h1
-	ball["apex"] = apex
-	ball["dur"] = maxf(0.05, dur)
+	ball["h0"] = path.at(0.0).z
+	ball["h1"] = path.at(dur).z
+	# How far over the straight line between them it rises, half way.
+	ball["apex"] = path.at(dur * 0.5).z - 0.5 * (float(ball["h0"]) + float(ball["h1"]))
+	ball["dur"] = dur
 	ball["t"] = 0.0
+
+
+## A kick leaves the boot in phase `p`, from `from` (`h0` up) for `to`, taking `dur` if it goes low: how high it goes
+## is how the man, the men round him and the men where it comes down make it (director, 24 Dec 2026):
+## - to a man leading it is low and fast, and held up only for as long as he needs to get there;
+## - over a man in its way, when the play has it reach his mate behind him;
+## - to a pack, "how good a kick": one with the leg for it floats it when it suits the tall it is for and drives it when
+##   it does not; one who can only just get it there can only float it;
+## - with a tackler already on him and nobody free it is scrubbed along the ground; with room, a full swing, high.
+## No kick leaves harder than his Kicking carries it (MatchSim.kick_range). Taken by nobody it lands short of `to`, and
+## bounces and rolls there.
+func _kick_goes(p: Dictionary, from: Vector2, to: Vector2, h0: float, dur: float, recv: int) -> void:
+	var who := int(ball["holder"]) if str(ball["mode"]) == "held" else -1
+	var d := from.distance_to(to)
+	var spin := BallPath.backspin(to - from)
+	if d < 0.5:
+		_ball_flight(from, to, h0, float(p.get("h1", 1.0)), dur)
+		return
+	var leg := _leg(who)
+	if p.has("shot"):
+		if p.get("snapped", false):
+			spin = BallPath.snapped_spin(to - from, _snap_foot(who) < 0.0)
+		var shot := BallPath.shot(from, h0, to, d + BallPath.shot_past(from, to), _reach_m(who), SHOT_UP, spin)
+		_ball_flies(shot, from, to, shot.when(d))
+		return
+	if who < 0 or p.has("bomb"):
+		# (A bomb to the goal square keeps its height: director 2026-12-04, "Keep heights, real time".)
+		if recv < 0 and str(p.get("mode", "")) == "stoppage":
+			_kick_short(from, to, h0, func(x: float) -> float: return BallPath.low_secs(x))
+		else:
+			_ball_flight(from, to, h0, float(p.get("h1", 1.0)), dur, spin, true)
+		return
+	dur = maxf(dur, BallPath.drive_secs(d, leg))
+	var longest := maxf(dur, BallPath.up_secs(d, FLOAT_MOST, leg))
+	var side := int(tokens[who]["side"])
+	var pack := _pack_at(to, side, recv)
+	if p.get("contest", false) or pack:
+		var ours := recv >= 0 and int(tokens[recv]["side"]) == side
+		if not ours and _nearest_foe(who) <= CHASE_REACH:
+			_kick_short(from, to, h0, func(x: float) -> float: return BallPath.up_secs(x, SCRUB_UP))
+			return
+		if ours or recv < 0 or not pack:
+			dur = maxf(dur, BallPath.up_secs(d, FLOAT_UP, leg))
+	elif recv >= 0:
+		dur = _over_secs(from, to, h0, float(p.get("h1", 1.0)), dur, longest, side)
+	if recv >= 0:
+		var there := MatchMotion.eta(tokens[recv], to) * 0.9
+		if p.get("adapt", false):
+			dur = clampf(there, dur, longest)
+		if there > dur + CATCH_LATE:
+			_kick_short(from, to, h0, func(x: float) -> float: return BallPath.up_secs(x, FLOAT_MOST, leg))
+			return
+	elif str(p.get("mode", "")) == "stoppage":
+		_kick_short(from, to, h0, func(x: float) -> float: return maxf(BallPath.low_secs(x), BallPath.drive_secs(x, leg)))
+		return
+	_ball_flight(from, to, h0, float(p.get("h1", 1.0)), dur, spin, true)
+	if recv >= 0 and str(_beat.get("kind", "")) == "mark" and float(p.get("h1", 1.0)) > MARK_CHEST \
+			and not p.get("turn", false) and not _overhead(p, float(ball["apex"])):
+		# Low, he takes it on his chest: it comes in there, not over his head (aimed up there it was pulled down a
+		# metre into his hands in the last three pictures, 24 Dec 2026).
+		_ball_flight(from, to, h0, MARK_CHEST, dur, spin, true)
+
+
+## Kicked for nobody to take: it lands short of `rest` and goes on along the grass to stop there. In flight until it lands.
+func _kick_short(from: Vector2, rest: Vector2, h0: float, secs_for: Callable) -> void:
+	var path := BallPath.short(from, h0, rest, secs_for)
+	_ball_flies(path, from, path.spot(path.lands()), path.lands())
+
+
+## The furthest man `who` kicks it (m): as far as his Kicking does (INF for nobody's kick).
+func _reach_m(who: int) -> float:
+	var pl = GameDB.player_by_id(str(tokens[who].get("pid", ""))) if who >= 0 else null
+	return MatchSim.kick_range(pl) if pl is Dictionary else INF
+
+
+## The hardest he kicks it, m/s: what carries it that far.
+func _leg(who: int) -> float:
+	return BallPath.leg(_reach_m(who))
+
+
+## How far off the nearest of the other side is to man `who` (m).
+func _nearest_foe(who: int) -> float:
+	var near := INF
+	for t in tokens:
+		if int(t["side"]) != int(tokens[who]["side"]) and _on_feet(int(t["id"])):
+			near = minf(near, (t["pos"] as Vector2).distance_to(tokens[who]["pos"]))
+	return near
+
+
+## True when a kick of `side`'s to `recv` comes down in a pack at `at` (PACK_MEN).
+func _pack_at(at: Vector2, side: int, recv: int) -> bool:
+	var men := 0
+	var foes := 0
+	for t in tokens:
+		if int(t["id"]) != recv and (t["pos"] as Vector2).distance_to(at) <= PACK_NEAR:
+			men += 1
+			foes += int(int(t["side"]) != side)
+	return men >= PACK_MEN and foes > 0
+
+
+## Seconds a kick takes that goes over the hands of any of the other side standing in its way: the lowest that does,
+## `dur` where nobody is and `longest` where nothing lower clears them.
+func _over_secs(from: Vector2, to: Vector2, h0: float, h1: float, dur: float, longest: float, side: int) -> float:
+	var way := (to - from).normalized()
+	var far := from.distance_to(to)
+	var men := []
+	for t in tokens:
+		var off := (t["pos"] as Vector2) - from
+		if int(t["side"]) != side and _on_feet(int(t["id"])) and absf(way.cross(off)) <= IN_THE_WAY \
+				and off.dot(way) > IN_THE_WAY and off.dot(way) < far - IN_THE_WAY:
+			men.append(off.dot(way))
+	if men.is_empty():
+		return dur
+	for n in 6:
+		var secs := lerpf(dur, longest, float(n) / 5.0)
+		var path := BallPath.flown(from, h0, to, h1, secs)
+		if men.all(func(m): return path.at(path.when(m)).z > HANDS_UP):
+			return secs
+	return longest
 
 
 ## Carries the ball toward `to` at a speed; within 0.5 m it is put there, dead.
@@ -4589,13 +4760,10 @@ func _update_ball(h: float) -> void:
 			ball["pos"] = (t["pos"] as Vector2) + off
 			ball["h"] = 1.0
 		"flight":
-			ball["t"] = float(ball["t"]) + h
-			var u := clampf(float(ball["t"]) / float(ball["dur"]), 0.0, 1.0)
-			ball["pos"] = (ball["from"] as Vector2).lerp(ball["to"], u)
-			ball["h"] = lerpf(float(ball["h0"]), float(ball["h1"]), u) \
-					+ 4.0 * float(ball["apex"]) * u * (1.0 - u)
-			if u >= 1.0:
-				ball["mode"] = "dead"
+			_ball_on(h)
+			# (A step past it: the play hears of it a step after the ball is there, and it may be in his hands by then.)
+			if float(ball["t"]) >= float(ball["dur"]) + h and h > 0.0:
+				ball["mode"] = "loose"
 		"carry":
 			var to: Vector2 = ball["to"]
 			var pos: Vector2 = ball["pos"]
@@ -4607,14 +4775,19 @@ func _update_ball(h: float) -> void:
 				ball["pos"] = pos + (to - pos).normalized() * step
 			ball["h"] = 1.2
 		"loose":
-			# Rolled exactly as _ball_at and _ball_rest say it rolls (a plain step of vel x h ran
-			# 2.5% past the spot: a smother off the pocket stopped 0.5 m beyond MatchSim's).
-			var fall := exp(-_decay() * h)
-			ball["pos"] = MatchMotion.clamp_to_oval((ball["pos"] as Vector2) + (ball["vel"] as Vector2) * (1.0 - fall) / _decay(), 1.0)
-			ball["vel"] = (ball["vel"] as Vector2) * fall
-			ball["h"] = maxf(0.0, float(ball["h"]) - 6.0 * h)
+			_ball_on(h)
 		_:
 			ball["h"] = maxf(0.0, float(ball["h"]) - 7.0 * h)
+
+
+## The ball `h` seconds further along its path.
+func _ball_on(h: float) -> void:
+	var path: BallPath = ball["path"]
+	ball["t"] = float(ball["t"]) + h
+	var at := path.at(float(ball["t"]))
+	ball["pos"] = Vector2(at.x, at.y)
+	ball["h"] = at.z
+	ball["vel"] = path.pace(float(ball["t"]))
 
 
 # ---------------------------------------------------------------------------

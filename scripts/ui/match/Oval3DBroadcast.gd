@@ -73,8 +73,8 @@ const NEAR := 20.0            # m: nobody nearer the lens is drawn (rule 2.101)
 const GOALS_WIDTH := 42.0     # m across the picture at the goal line it is kicked at
 ## How high up the goal line (m) the goals camera aims.
 const GOALS_AIM_Y := 3.3      # m up the goal line the goals camera aims
-## Seconds the goals camera holds after the ball reaches the goals.
-const SHOT_TAIL := 0.33       # s on the goals camera after the ball reaches the goals
+## Seconds the goals camera holds after the ball has come down past the goals.
+const SHOT_TAIL := 0.33       # s on the goals camera after the ball comes down past the goals
 ## A ruckman's close-up: metres across the picture at him.
 const CLOSE_WIDTH := 3.2      # m across the picture at a ruckman, close
 ## Seconds a close-up's aim is averaged over.
@@ -427,12 +427,15 @@ func _past_shot() -> bool:
 	return bk > _shot_k or (bk == _shot_k and d._pi >= d._phases.size())
 
 
-## Rule 2.102: on the goals camera from the line-up to SHOT_TAIL after the ball gets there.
+## Rule 2.102: on the goals camera from the line-up to SHOT_TAIL after the ball comes down. A shot carries on past the line
+## (24 Dec 2026): counted from the line, the picture cut away as the ball came down in the crowd, and a miss then sat
+## between the big posts (25 Dec 2026).
 func _set_shot(dt: float) -> void:
 	var s := oval.director.shot_now()
 	if shot == "main":
-		if not s.is_empty() and not bool(s["set"]) and str(s["phase"]) == "celebrate" 				and _score_t >= 0.0 and oval.director.time > _score_t + REPLAY_AFTER:
-			# A shot from general play, watched on the main camera: its replay once it is through.
+		if not s.is_empty() and not bool(s["set"]) and str(s["phase"]) == "celebrate" 				and _score_t >= 0.0 and oval.director.time > _score_t + REPLAY_AFTER \
+				and not oval.director.coming_down():
+			# A shot from general play, watched on the main camera: its replay once it is through and down.
 			_after_score()
 			return
 		if not s.is_empty() and bool(s["set"]) and str(s["phase"]) != "celebrate":
@@ -443,7 +446,7 @@ func _set_shot(dt: float) -> void:
 		return
 	if _tail < 0.0 and ((s.is_empty() and _past_shot()) or (not s.is_empty() and str(s["phase"]) == "celebrate")):
 		_tail = SHOT_TAIL
-	elif _tail >= 0.0:
+	elif _tail >= 0.0 and not oval.director.coming_down():
 		_tail -= dt
 		if _tail <= 0.0:
 			shot = "main"
@@ -570,7 +573,7 @@ func _record() -> void:
 		return  # paused
 	var s: Dictionary = d.shot_now()
 	if s.is_empty():
-		if _score_t >= 0.0 and now > _score_t + REPLAY_AFTER + SHOT_TAIL + 0.5:
+		if _score_t >= 0.0 and shot != "goals" and now > _score_t + REPLAY_AFTER + SHOT_TAIL + 0.5:
 			_score_t = -1.0  # a score with no replay (a behind): done with
 		if _score_t < 0.0:
 			_rec_k = -1

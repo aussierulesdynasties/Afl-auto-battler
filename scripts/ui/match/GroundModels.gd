@@ -14,6 +14,8 @@ extends RefCounted
 const DIR := "res://assets/grounds/"
 ## How far the fence stands outside the boundary line (Oval3D.FENCE).
 const FENCE := 6.0
+## How far in front of the fence the ring of fence signs stands (m), at every ground (Oval3DScreens).
+const SIGNS_IN := 1.0
 ## A model mesh bigger than SLICE_OVER triangles is cut into SLICES pieces round the bowl (slice_big_meshes).
 const SLICE_OVER := 200000
 ## How many pieces a big mesh is cut into round the bowl.
@@ -1052,6 +1054,55 @@ static func play_on(slug: String, half: Vector2) -> void:
 	var sh := shape_for(slug) if slug != "" else {}
 	if not sh.is_empty():
 		MatchMotion.use_shape(PackedFloat32Array(sh["boundary"]), float(sh["goal_x"]))
+	_fence_on = match_fence_shape(slug)
+	empty_seats()
+
+
+static var _fence_on := PackedFloat32Array()   # match_fence_shape of the ground the match is on
+
+
+## How far from the middle of the ground the match is on its fence signs stand, at angle `t` from the +x goal: what a
+## ball that runs to the fence meets.
+static func signs_r(t: float) -> float:
+	if MatchMotion.shaped() and not _fence_on.is_empty():
+		return MatchMotion.series_r(_fence_on, t) - SIGNS_IN
+	var f := match_fence() - Vector2(SIGNS_IN, SIGNS_IN)
+	return 1.0 / sqrt(pow(cos(t) / f.x, 2.0) + pow(sin(t) / f.y, 2.0))
+
+
+## Who sits in the first rows of the ground the match is on (Oval3DCrowd): each one where his hips are over the step he
+## has his feet on, facing +Z, and his lap where a ball would lie, by the square metre he is in. For a ball that comes
+## down among them (BallPath).
+const FIRST_ROWS := 6.0   # m up: no kick comes down in the rows over this
+static var _seated := {}
+
+
+static func empty_seats() -> void:
+	_seated.clear()
+
+
+static func seat_him(at: Transform3D, lap: Vector3) -> void:
+	if at.origin.y > FIRST_ROWS:
+		return
+	var sq := Vector2i(floori(at.origin.x), floori(at.origin.z))
+	if not _seated.has(sq):
+		_seated[sq] = []
+	_seated[sq].append([at, lap])
+
+
+## The one of them nearest `p` on the field and within `reach` m of it, [where he sits, his lap]; empty when nobody is.
+static func who_sits(p: Vector2, reach: float) -> Array:
+	var him := []
+	var near := reach
+	for i in range(floori(p.x - reach), floori(p.x + reach) + 1):
+		for j in range(floori(p.y - reach), floori(p.y + reach) + 1):
+			for one: Array in _seated.get(Vector2i(i, j), []):
+				var at: Vector3 = (one[0] as Transform3D).origin
+				var off := Vector2(at.x, at.z).distance_to(p)
+				if off < near:
+					near = off
+					him = one
+	return him
 
 
 ## The fence (grass edge) of the ground the match is on, as a Fourier radius in the match's frame, where it was
