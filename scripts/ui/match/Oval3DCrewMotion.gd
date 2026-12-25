@@ -69,10 +69,17 @@ static func arc_spot(end: float, wing: float, out := FENCE) -> Vector2:
 	return _outside(best, out)
 
 
-## p on the boundary, moved `out` metres outward along the ellipse's normal there.
+## How far (m) inside the fence signs a man stands where the ground has less room than FENCE or BENCH_OUT.
+const OFF_SIGNS := 0.7
+
+
+## p on the boundary, moved `out` metres outward along the ellipse's normal there; on a traced ground never past
+## its fence signs (People First's west is 2.5 m deep, North Hobart 3.1 m: the runner stood behind the fence).
 static func _outside(p: Vector2, out: float) -> Vector2:
 	if MatchMotion.shaped():
-		return p + MatchMotion.fence_normal(p) * out
+		var q := p + MatchMotion.fence_normal(p) * out
+		var most := maxf(GroundModels.signs_r(q.angle()) - OFF_SIGNS, p.length() + 0.5)
+		return q.limit_length(most)
 	var n := Vector2(p.x / (MatchMotion.HALF_LEN * MatchMotion.HALF_LEN), p.y / (MatchMotion.HALF_WID * MatchMotion.HALF_WID))
 	return p + n.normalized() * out if n.length() > 0.0 else p
 

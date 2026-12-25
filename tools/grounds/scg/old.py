@@ -24,6 +24,7 @@ def clear(k, k2, parts):
         kk.drop('', 'wall', lambda c: (c[:, 2] < -30) & far(c)); kk.drop('', 'brick', lambda c: (c[:, 2] < -30) & far(c) | (c[:, 0] > -36) & (c[:, 2] < -84))
         for m in ('facade', 'facade2'): kk.drop('', m, deep)
         kk.drop('', 'wall', lambda c: (c[:, 0] < -22.2) & (c[:, 0] > -30) & (c[:, 2] > 125))       # half of the old pier between the Trumper and the Churchill, left hanging as a torn sheet
+        kk.drop('', 'wall', lambda c: (c[:, 2] > 60) & (c[:, 1] > 19) & (np.abs(C['T_back'].at(c[:, [0, 2]])[1]) < 3.2) & (C['T_back'].at(c[:, [0, 2]])[0] > 11.2) & (C['T_back'].at(c[:, [0, 2]])[0] < 151))      # lay in the very plane of the Trumper's top windows, which flickered through it
         kk.drop('', 'facade', lambda c: (c[:, 0] > 102) & (np.abs(c[:, 2] + 21.6) < .4))       # what was left of the old end wall beside the screen
         kk.drop('', 'facade2', lambda c: (c[:, 0] > 84) & (c[:, 0] < 95) & (c[:, 2] > -62) & (c[:, 2] < -48))       # a fin of the old screen, left standing on its own
         for p in kk.prims:      # by its whole name: drop() goes by how a name starts, and glasst, glassd are the street glass of the two south stands
@@ -32,6 +33,10 @@ def clear(k, k2, parts):
     W = C['W_front']
     def out(V): s, d = W.at(V[:, [0, 2]]); i = (d > 14) & (d < 16.4) & (s > 74) & (s < 146) & (V[:, 1] > 9); V = V.copy(); V[i][:, 0]; n = W.N(s) * (np.where(i, 16.4 - d, 0))[:, None]; V[:, 0] += n[:, 0]; V[:, 2] += n[:, 1]; return V
     k.bend('', 'wall', out)
+    # the Trumper's street wall stops under its roof, whose back edge curves down over it
+    def low(V): s, d = C['T_back'].at(V[:, [0, 2]]); i = (V[:, 2] > 60) & (V[:, 1] > 19) & (d > -4.6) & (d < 1.6) & (s > -3) & (s < C['T_back'].L + 3); V = V.copy(); V[i, 1] = np.minimum(V[i, 1], np.interp(d[i], [-4.6, -3.2, -1.9, -.8, 0.], [25.2, 24.8, 23.8, 22.3, 20.6]) - .12); return V
+    for kk in (k, k2):
+        for m in ('glasst', 'glassblk', 'cladl', 'spand', 'wall', 'facade'): kk.bend('SCG_exterior', m, low)
     if 'outside' in parts:          # the street side of the two west stands
         B = C['W_back']
         def street(c): s, d = B.at(c[:, [0, 2]]); return (d > -7) & (d < 14) & (c[:, 2] > -9) & (s > -1) & (s < 200) & (c[:, 0] < -15)

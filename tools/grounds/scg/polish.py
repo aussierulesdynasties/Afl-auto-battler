@@ -8,7 +8,7 @@ from glbkit import Kit
 Q = 'D:/Temp/claude/s/650216572181/scratchpad/two/'; a = [x for x in sys.argv[1:] if '/' in x]; BASE, OUT = (a + [Q + 'base/scg', Q + 'scg/o/scg'][len(a):])[:2]; ONLY = [x for x in sys.argv[1:] if '/' not in x and x[0] != '-']
 PAINT = dict(s_tread=((150, 149, 144), .95), s_riser=((128, 127, 123), .95), s_step=((196, 191, 178), .95), s_floor=((140, 139, 135), .95), s_wall=((186, 183, 173), .9), s_conc=((176, 172, 162), .9), s_white=((236, 236, 232), .7), s_roof=((238, 238, 235), .75),
     s_under=((186, 188, 188), .85), s_soffit=((120, 122, 122), .95), s_panel=((210, 210, 204), .85), s_led=((20, 22, 27), .5), s_dark=((26, 27, 29), .95), s_black=((22, 22, 24), .7), s_glaz=((52, 62, 68), .25), s_glazl=((104, 126, 138), .3), s_mull=((92, 97, 99), .7), s_rail=((120, 126, 128), .5),
-    s_post=((52, 56, 60), .6), s_grey=((112, 122, 134), .8), s_bronze=((66, 54, 46), .7), s_bronzed=((44, 36, 31), .75), s_grey2=((142, 144, 144), .9), s_plant=((112, 114, 114), .95), s_deck=((166, 164, 158), .95), s_blue=((70, 170, 230), .6), s_letter=((60, 64, 68), .8), s_sgnr=((226, 66, 62), .6), s_sgnw=((240, 240, 238), .6), s_lampw=((235, 238, 240), .4),
+    s_post=((52, 56, 60), .6), s_grey=((112, 122, 134), .8), s_bronze=((66, 54, 46), .7), s_bronzed=((44, 36, 31), .75), s_grey2=((142, 144, 144), .9), s_plant=((112, 114, 114), .95), s_deck=((166, 164, 158), .95), s_blue=((70, 170, 230), .6), s_letter=((60, 64, 68), .8), s_land=((67, 66, 68), .95), s_sgnr=((226, 66, 62), .6), s_sgnw=((240, 240, 238), .6), s_lampw=((235, 238, 240), .4),
     s_green=((38, 74, 60), .8), s_olive=((74, 84, 72), .7), s_beige=((196, 184, 154), .9), s_tan=((150, 134, 104), .9), s_maroon=((106, 44, 48), .7), s_dgrey=((88, 90, 94), .85), s_brown=((92, 80, 66), .9), s_ribs=((44, 36, 34), .8), s_clad=((70, 68, 70), .8), s_orange=((178, 66, 50), .8), s_awning=((190, 40, 40), .85), s_kblue=((52, 96, 170), .7), s_timber=((150, 96, 52), .8),
     h_roof=((70, 111, 68), .6), h_sheet=((126, 158, 152), .6), h_brick=((118, 71, 59), .9), h_quoin=((192, 134, 98), .9), h_cream=((226, 214, 176), .8), h_cream2=((214, 202, 166), .9), h_red=((118, 62, 52), .75), h_dome=((84, 142, 106), .5), h_dgreen=((38, 66, 54), .7), h_gut=((150, 164, 146), .7), h_under=((74, 80, 72), .95),
     h_pale=((164, 190, 156), .7), h_yellow=((206, 176, 104), .75), h_lace=((224, 216, 188), .7), h_iron=((34, 38, 40), .7), h_inner=((122, 114, 92), .9), h_board=((112, 128, 112), .85), h_boardl=((88, 102, 90), .85), h_maroon=((104, 40, 44), .75), h_marl=((78, 28, 32), .75), h_ramp=((132, 128, 130), .95),
@@ -41,7 +41,7 @@ def tidy(seats):
 
 def merge(O, near=13.):
     """Paints that nobody could tell apart become one: every material is a draw call on the phone."""
-    N = sorted((m for m in O.t if m in PAINT and m not in ('lamp', 's_led', 's_lampw', 's_sgnr', 's_sgnw')), key=lambda m: -sum(map(len, O.t[m]))); host = []
+    N = sorted((m for m in O.t if m in PAINT and m not in ('lamp', 's_led', 's_lampw', 's_sgnr', 's_sgnw', 's_land')), key=lambda m: -sum(map(len, O.t[m]))); host = []
     for m in N:
         c, r = np.array(PAINT[m][0], float), PAINT[m][1]; h = next((x for x in host if np.linalg.norm(np.array(PAINT[x][0], float) - c) < near and abs(PAINT[x][1] - r) < .26), None)
         if h: O.t[h] += O.t.pop(m)

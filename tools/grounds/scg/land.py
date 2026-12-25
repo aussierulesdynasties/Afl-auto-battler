@@ -82,7 +82,15 @@ def churchill_side(O):
             o = s * k; O.add('s_brown', beam(p + o - UP * .1, q + o - UP * .1, 1.0, .5)); O.add('w_steel', np.concatenate([beam(p + o + s * j + UP * .5, q + o + s * j + UP * .5, .12, .9) for j in (-.62, .62)])); O.add('w_plant', beam(p + o - e * .8 + UP * .0, p + o + UP * .0, 1.4, .16))
 
 
-def build(O, text): street(O, text); churchill_side(O)
+def under(O):
+    """The ground under and between the stands: the land's own ring starts 100 m from the middle, so inside that the sky showed through behind the screen and under the street walls.
+    Asphalt from under the front rows out to just past 100 m, where it dips below the land."""
+    T = np.radians(np.arange(0, 360.1, 2.)); C = np.c_[np.cos(T), np.sin(T)]; F = plan.fence(2.4); P = np.degrees(np.arctan2(F[:, 1], F[:, 0])) % 360; o = P.argsort(); r = np.interp(np.degrees(T) % 360, P[o], np.hypot(*F[o].T), period=360)
+    g = lambda q, d: np.c_[q[:, 0], [ground(*p) + d for p in q], q[:, 1]]; I = C * np.minimum(r, 99.)[:, None]; R = [np.c_[I[:, 0], np.full(len(I), -.03), I[:, 1]], g(C * 99.9, -.03), g(C * 101.6, -.3)]
+    [O.add('s_land', quads(a[1:], a[:-1], b[:-1], b[1:])) for a, b in zip(R[:-1], R[1:])]
+
+
+def build(O, text): street(O, text); churchill_side(O); under(O)
 
 
 # ---------------------------------------------------------------------------- facades.bin
