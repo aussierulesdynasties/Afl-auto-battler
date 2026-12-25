@@ -141,9 +141,11 @@ const SURROUNDS := {
 			"map": "surrounds.webp", "span": 2048.0, "trees": "trees.bin", "buildings": "buildings.bin",
 			# Invermay in Google Earth: white and cream weatherboard, red and brown brick, grey render,
 			# pale showroom cladding.
-			"walls": [Color(0.86, 0.85, 0.8), Color(0.62, 0.42, 0.34), Color(0.78, 0.74, 0.64), Color(0.56, 0.55, 0.52),
-					Color(0.9, 0.9, 0.88), Color(0.66, 0.5, 0.4), Color(0.74, 0.76, 0.76)],
+			# (linear, and dark enough for the sun not to burn them out; each roof's own tone is in roofs.bin: tools/grounds/roof_tones.py)
+			"walls": [Color(0.412, 0.401, 0.350), Color(0.199, 0.085, 0.055), Color(0.331, 0.294, 0.213), Color(0.159, 0.153, 0.135),
+					Color(0.457, 0.457, 0.434), Color(0.228, 0.124, 0.077), Color(0.294, 0.312, 0.312)],
 			# Its roofs from above: red and terracotta, charcoal, grey and white Colorbond, teal.
+			"roof_colours": "roofs.bin",
 			"roofs": [Color(0.66, 0.3, 0.24), Color(0.36, 0.36, 0.38), Color(0.62, 0.62, 0.6), Color(0.8, 0.8, 0.78),
 					Color(0.34, 0.5, 0.5), Color(0.56, 0.3, 0.24), Color(0.46, 0.48, 0.5), Color(0.72, 0.4, 0.3)]},
 	# Bellerive: its streets and houses, Bellerive Beach, Kangaroo Bay and the Derwent
@@ -3018,7 +3020,7 @@ uniform float leafy = 1.0;   // LEAFY
 
 void vertex() {
 	UV = UV * length(MODEL_MATRIX[0].xyz) / TILE + MODEL_MATRIX[3].xz * 0.37;
-	float near = leafy * (1.0 - smoothstep(60.0, 90.0, distance(MODEL_MATRIX[3].xyz, CAMERA_POSITION_WORLD)));   // LEAFY
+	float near = leafy * NEAR;   // LEAFY
 	VERTEX *= 1.0 - 0.13 * near;   // LEAFY
 	COLOR.rgb *= 1.0 - 0.45 * near;   // LEAFY
 }
@@ -3077,7 +3079,7 @@ static func _crown_material(near: bool, leafy := false) -> ShaderMaterial:
 		for line in CROWN_SHADER.split("\n"):
 			if (kind > 0 or not line.ends_with("// EDGE")) and (kind > 1 or not line.ends_with("// LEAFY")):
 				code.append(line)
-		sh.code = "\n".join(code)
+		sh.code = "\n".join(code).replace("NEAR", LeafSprays.NEAR)
 		var m := ShaderMaterial.new()
 		m.resource_name = "tree_crown"
 		m.shader = sh

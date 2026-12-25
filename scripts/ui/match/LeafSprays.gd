@@ -2,11 +2,13 @@ extends RefCounted
 ## Leaves on the trees near the camera. A ground's crowns (GroundModels._crown_mesh) are heaps of clumps with leaves
 ## painted on: right from the stands and the air, but from 30 m they read as carved stone. Here each near crown also
 ## gets sprays of leaves, small cut-out cards set over its clumps and a few inside them; the crown behind shrinks a
-## little and goes dark, the shade between the leaves (CROWN_SHADER's LEAFY lines). Past GONE m a spray folds up to
-## nothing and the painted crown is back, so the change is never seen. Leaves take the tree's own colour.
+## little and goes dark, the shade between the leaves (CROWN_SHADER's LEAFY lines). Once a tree is small in the picture its
+## sprays fold up to nothing and the painted crown is back, so the change is never seen. Small is by how far it is and how far
+## the camera has zoomed (NEAR): at the match's own 30 degrees the leaves go between 82 and 123 m. Leaves take the tree's colour.
 
-const FULL := 60.0   # m from the camera: every leaf stands
-const GONE := 90.0   # and past this none does
+const GONE := 140.0   # m from the camera: past this no leaves, however far it zooms
+## The share of a tree's leaves that stand (CROWN_SHADER has the same line, so its crown darkens with them).
+const NEAR := "(1.0 - smoothstep(22.0, 33.0, distance(MODEL_MATRIX[3].xyz, CAMERA_POSITION_WORLD) / abs(PROJECTION_MATRIX[1][1]))) * (1.0 - smoothstep(110.0, 140.0, distance(MODEL_MATRIX[3].xyz, CAMERA_POSITION_WORLD)))"
 const CELL := 40.0   # m: the trees are drawn a cell at a time, only the cells near the camera
 const REACH := 330.0   # m from the middle: no camera goes near a tree further out
 const OUTER := 180   # sprays over a crown's clumps
@@ -19,7 +21,7 @@ render_mode cull_disabled, shadows_disabled, specular_disabled;
 uniform sampler2D spray : filter_linear_mipmap, repeat_disable;
 
 void vertex() {
-	float near = 1.0 - smoothstep(60.0, 90.0, distance(MODEL_MATRIX[3].xyz, CAMERA_POSITION_WORLD));
+	float near = NEAR;
 	VERTEX = mix(CUSTOM0.xyz, VERTEX, near);
 }
 
@@ -56,7 +58,7 @@ static func add(root: Node3D, trees: Array, clumps: Array) -> void:
 		_mat = ShaderMaterial.new()
 		_mat.resource_name = "tree_sprays"
 		_mat.shader = Shader.new()
-		_mat.shader.code = SHADER
+		_mat.shader.code = SHADER.replace("NEAR", NEAR)
 		_mat.set_shader_parameter("spray", _sheet())
 	for key: Vector2i in cells:
 		var mm := MultiMesh.new()
