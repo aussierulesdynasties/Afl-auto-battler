@@ -117,7 +117,7 @@ def lower(V):
     g = w & (y > 33); V[g, 1] = 34.4 - (36.5 - y[g]) * 2.4 / 2.6; return V
 k.bend("merged", "bowlband", lower)
 for m in ("concrete", "soffit"):          # the parapet's own cap and foot
-    k.bend("merged", m, lambda V: np.where((near(V[:, 1], 36.5) & (rad(V) > 100))[:, None], V * [1, 0, 1] + [0, 34.4, 0], np.where((near(V[:, 1], 33.9) & (rad(V) > 100))[:, None], V * [1, 0, 1] + [0, 32.0, 0], V)))
+    k.bend("merged", m, lambda V: np.where(((V[:, 1] > 34.6) & (V[:, 1] < 36.6) & (rad(V) > 100))[:, None], V * [1, 0, 1] + np.c_[0 * V[:, 0], 34.4 - (36.5 - V[:, 1]) * 2.4 / 2.6, 0 * V[:, 0]], np.where((near(V[:, 1], 33.9) & (rad(V) > 100))[:, None], V * [1, 0, 1] + [0, 32.0, 0], V)))
 print("glass", k.drop("merged", "bowlglass", lambda c: (c[:, 1] > 27.8) & (c[:, 1] < 34.5)), "ribbed wall", k.drop("merged", "upperwall"), "old struts", k.drop("merged", "teal", lambda c: (c[:, 1] > 27.6) & (c[:, 1] < 34.2) & (rad(c) > 104)))
 
 def cut(V, y):
@@ -190,7 +190,7 @@ for P0, P1 in ((W0, W1), (E0, E1)):
             a, b = P0 + e * T[i], P0 + e * T[i + 1]; y = A(0, 42.2, 0); ST += [tube(a + n * d_ + y, b + n * (d_ + 10) + y, .1, .1, 5), tube(b + n * d_ + y, a + n * (d_ + 10) + y, .1, .1, 5)]
     # the corner trusses: along the end's edge from the tip, a post 10 m in, the foot of the lattice 37.2 m up
     for tip, side in ((P0, 1), (P1, -1)):
-        u = n * (1 if True else 0); v = e * side; Lc = 50.0; pan = np.r_[0, 5, 10, np.arange(14, Lc + 1, 4)]
+        u = n * (1 if True else 0); v = e * side; Lc = 38.0; pan = np.r_[0, 5, 10, np.arange(14, Lc + 1, 4)]
         ch = lambda s: 41.7 - (41.7 - 37.2) * min(s / 10, 1); lim = lambda s: 42.25 if s < 41 else 42.25 - (s - 41) / 11 * 1.7
         t1 = [tip + u * s + v * .4 + A(0, lim(s), 0) for s in pan]; t2 = [tip + u * s + v * 5.4 + A(0, lim(s), 0) for s in pan]; bo = [tip + u * s + v * 2.9 + A(0, ch(s), 0) for s in pan]
         for c, r in ((t1, .3), (t2, .3), (bo, .34)): G += [tube(c[i], c[i + 1], r, r, 8) for i in range(len(c) - 1)]
@@ -216,7 +216,7 @@ def thin(p, big, small):
             w, e = np.linalg.eigh(np.cov((np.unique(v.round(4), axis=0) - m).T)); s = 2 * np.sqrt(max(w[0], 0)); a = e[:, 2]
             if s < big: continue
             l = ((v - m) @ a)[:, None] * a; out[t] = (m + l + (v - m - l) * small[0] / s).reshape(-1, 3, 3); done += 1
-        elif len(t) > 40:                     # a bent chord: corners in along their faces
+        elif len(t) > 12:                     # a bent chord: corners in along their faces
             I = ix[t]; cn = {}
             for j, tri in enumerate(I):
                 for g in tri:
@@ -269,6 +269,22 @@ for p in k.find("merged", "atlas1"):
     g = p.keep & near(p.V[..., 1].max(1), 24.0) & (p.V[..., 1].min(1) > 8.9)
     V = p.V[g].copy(); p.keep &= ~g; uv = wall_uv(V, 5.2, 5.0); k.add("outer_grid", V, uv=uv, node=OUT); print("mesh windows", len(V))
 
+# slate piers between the mesh windows, three windows to a quarter (Google Earth, January 2026, gate 6 corner)
+def slab(c, t, w, d, y0, y1): o = A(c[0], 0, c[2]) / np.hypot(c[0], c[2]); o = o - t * (o @ t); o /= np.linalg.norm(o); return box(A(c[0], (y0 + y1) / 2, c[2]) + o * (d / 2 - .1), t * w / 2, A(0, (y1 - y0) / 2, 0), o * d / 2)
+Q = np.concatenate([v[0] for v in k.new[(OUT, "outer_grid", False)]]).reshape(-1, 3); Q = Q[near(Q[:, 1], 24)]; V = []
+for lo_, hi__ in ((-172, -142), (108, 133), (-65, -47), (8, 38)):
+    q = Q[(az(Q) > lo_) & (az(Q) < hi__)]; q = q[np.argsort(az(q))]; q = q[np.r_[True, np.linalg.norm(np.diff(q, axis=0), axis=1) > .05]]; s_ = np.r_[0, np.cumsum(np.linalg.norm(np.diff(q, axis=0), axis=1))]
+    for f_ in (1 / 3, 2 / 3):
+        c = np.array([np.interp(s_[-1] * f_, s_, q[:, j]) for j in range(3)]); c1 = np.array([np.interp(s_[-1] * f_ + .5, s_, q[:, j]) for j in range(3)]); t = (c1 - c) * [1, 0, 1]; t /= np.linalg.norm(t); V.append(slab(c, t, 1.9, .5, 9.0, 24.1))
+V = np.concatenate(V); k.add("outer_slate", V, uv=wall_uv(V, 4.8, 8.8), node=OUT)
+# the big plain blocks have a column of windows up each outer face (same views)
+for a, b_ in ((A(-51.7, 0, 116.7), A(-40.9, 0, 132.4)), (A(-40.9, 0, 132.4), A(-27.8, 0, 128.9)), (A(107.0, 0, 69.9), A(102.1, 0, 89.7)), (A(-125.9, 0, -19.0), A(-121.9, 0, -7.7))):
+    t = (b_ - a) / np.linalg.norm(b_ - a); o = A(t[2], 0, -t[0]); o *= np.sign(o @ (a + b_)); L_ = np.linalg.norm(b_ - a)
+    for f_ in (.3, .7):
+        for y0 in np.arange(11.5, 26, 4.6):
+            c = a + t * L_ * f_ + o * .04; q = quad(c - t * .8 + A(0, y0, 0), c + t * .8 + A(0, y0, 0), c + t * .8 + A(0, y0 + 3.0, 0), c - t * .8 + A(0, y0 + 3.0, 0)); k.add("outer_black", q, node=OUT)
+            q = np.concatenate([box(c + A(0, y, 0), t * 1.0, A(0, .1, 0), o * .16) for y in (y0, y0 + 3.0)]); k.add("outer_slate", q, uv=wall_uv(q, 4.8, 8.8), node=OUT)
+
 # ---- 4. the west sign on the lowered parapet, 5.5 m tall (photo: 34.9 to 40.4 m)
 o0, o1 = A(-107.6, 0, 21.4), A(-96.4, 0, 52.9); u0 = (o1 - o0) / np.linalg.norm(o1 - o0); m0 = A(u0[2], 0, -u0[0])
 def hang(V):
@@ -283,6 +299,14 @@ def pane(mat, s0, s1, y0, y1, out, tile=None):
 pane("outer_grid", .09, .5, 20.9, 24.0, .05); pane("outer_dark", .455, .5, 24.0, 27.0, .06); pane("outer_void", .09, .5, 14.2, 20.3, .05); pane("outer_grid", .15, .42, 14.6, 19.9, .08)
 V = [box(f(s, (y0 + y1) / 2, .12), A(-.94, 0, .34) * .12, A(0, (y1 - y0) / 2, 0), (F1 - F0) / 12 * .09) for s, y0, y1 in ((.09, 14.2, 24.0), (.5, 14.2, 27.0))] + [box(f(.295, y, .14), A(-.94, 0, .34) * .14, A(0, .12, 0), (F1 - F0) * .205) for y in (20.3, 20.85, 24.0)]
 q = np.concatenate(V); k.add("outer_slate", q, uv=wall_uv(q, 4.8, 8.8), node=OUT)
+
+# the tower stands on a concrete base (photo: slate from 13.8 m up)
+for key in [x for x in k.new if x[0] == OUT and x[1] == "outer_slate"]:
+    L0 = k.new.pop(key)
+    for v, n_, uv, col in L0:
+        t = (az(v.mean(1)) > 129) & (az(v.mean(1)) < 138) & (v[..., 1].min(1) < 1) & (v[..., 1].max(1) > 28)
+        if (~t).any(): k.new.setdefault(key, []).append((v[~t], n_[~t], uv[~t], None))
+        if t.any(): lo, up_ = cut(v[t], 13.8); k.add("outer_conc", lo, uv=wall_uv(lo, 7.2, 2.4), node=OUT); k.add("outer_slate", up_, uv=wall_uv(up_, 4.8, 8.8), node=OUT)
 
 # ---- 6. the terrace: four shades and one arched awning, clear rail, strings of lights (photo positions along the west front)
 T0, T1 = A(-109.0, 0, 22.0), A(-100.0, 0, 56.0); tu = (T1 - T0) / np.linalg.norm(T1 - T0); tn = A(-.965, 0, .26)

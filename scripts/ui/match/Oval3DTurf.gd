@@ -1320,7 +1320,8 @@ var mirror: Oval3DMirror
 const WINDOWS_FROM := {"marvel": 162.0}
 ## Glass, the open strip over it and the roof's fascia, drawn from outside only (their faces look out): from inside the
 ## bowl the sky shows through them under the roof, as through the real glass (Optus, photo 2a: sky under the roof's arches).
-const ONE_SIDED := {"optus": {"glass": 1, "strip": 1, "ledge": 1, "fascia": 1, "sign_a": 1, "bronze": 1, "steel_out": 1, "white_out": 1, "optus_wingglass": 2}}
+const ONE_SIDED := {"optus": {"glass": 1, "strip": 1, "ledge": 1, "fascia": 1, "sign_a": 1, "bronze": 1, "steel_out": 1, "white_out": 1, "optus_wingglass": 2},
+	"marvel": {"in_dark_rim": 1}}
 ## Clear glass with open sky behind it, by ground and material: the share of that sky it lets through. Optus's
 ## balustrade on the upper tier's top edge (photo 2a: the strip, posts and all, reads 0.78-0.80 of the open sky under
 ## the arches beside it; drawn as plain glass it read navy 57/88/113, 0.52x the photo's 142/163/176, and left out it

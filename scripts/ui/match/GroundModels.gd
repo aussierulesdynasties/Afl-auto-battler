@@ -753,10 +753,12 @@ const NIGHT_GLOW := {"optus_lamp": Color(6.0, 6.0, 6.2), "optus_lilac": Color(0.
 		"optus_blocklamp": Color(0.7, 0.6, 0.3), "optus_glazed": Color(0.02, 0.023, 0.02), "gantry_lamp": Color(6.0, 6.0, 6.2), "sign_teal": Color(0.0, 0.41, 0.46),
 		# (26 Dec, photos 3c and 3d) the light strips on the planks; the rooms behind the street glass
 		"optus_strip": Color(2.6, 1.1, 0.3), "storey": Color(0.3, 0.215, 0.1), "pav_glass": Color(0.24, 0.18, 0.09),
-		"hall_far": Color(0.26, 0.19, 0.095), "hall_stair": Color(0.32, 0.25, 0.14), "hall_edge": Color(0.36, 0.28, 0.16)}
+		"hall_far": Color(0.26, 0.19, 0.095), "hall_stair": Color(0.32, 0.25, 0.14), "hall_edge": Color(0.36, 0.28, 0.16),
+		# Marvel (26 Dec): the terrace's strings of lamps, the lounge windows and the street front's glass
+		"outer_bulb": Color(3.0, 2.1, 1.0), "outer_black": Color(0.05, 0.044, 0.03), "fcglass": Color(0.1, 0.115, 0.1)}
 ## Letters lit from inside after dark, painted on the same picture as the wall behind them: how strongly the picture's bright parts
 ## (the letters) glow (oval3d_stand's sign_glow). Optus's name signs, white and yellow on the dark bronze (photo 3d).
-const NIGHT_SIGNS := {"sign_a": 1.5}
+const NIGHT_SIGNS := {"sign_a": 1.5, "sign_marvel": 1.2, "sign_stadium": 1.2, "sign_marvel_e": 1.2, "sign_stadium_e": 1.2, "outer_grid": 1.6}
 ## The MCC's concrete is painted warm against the day's blue sky light; under the night lamps that warmth showed as
 ## pink-lilac fascias and plum undersides (t65 night: piers, drums and the L4 fascia went x0.79 red, x0.68 green,
 ## x0.70 blue from day to night). At night each gets this back: that measured cast taken out, and a paint warmed by
@@ -3193,8 +3195,10 @@ static func slice_big_meshes(root: Node, at := [SLICE_OVER, SLICES]) -> void:
 ## they are drawn twice (`both`): lit by the lamps from inside the bowl and by the street from outside.
 const SHELL := {"marvel": {"mesh": "merged", "from": 95.0, "roof": "slab_roof",
 		"walls": ["white", "base", "bluepanel", "podiumpanel", "slate", "curtain",
-				"fcglass", "shopglass", "officeglass", "paleglass", "lobbydark", "tank", "gutter"],
-		"both": ["bowlband", "bowlglass", "upperwall"],
+				"fcglass", "shopglass", "officeglass", "paleglass", "lobbydark", "tank", "gutter",
+				"outer_slate", "outer_mint", "outer_conc", "outer_mesh", "outer_ledge", "outer_vent", "outer_frame", "outer_void", "outer_tent",
+				"outer_dark", "outer_rail", "outer_bulb", "outer_grid", "outer_green"],
+		"both": ["bowlband", "bowlglass", "upperwall", "outer_pale", "outer_black"],
 		"roof_mats": ["deck", "endroof"]}}
 ## How far a face must look outward to count as the shell's.
 const SHELL_OUTWARD := 0.35
