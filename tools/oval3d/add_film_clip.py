@@ -23,6 +23,7 @@ Then run dump_clip_bones.gd and clip_markers.py for the clip's moments, and publ
 """
 import json
 import os
+import re
 import struct
 import sys
 
@@ -47,6 +48,24 @@ def save(path, j, blob):
         f.write(struct.pack("<III", 0x46546C67, 2, 28 + len(js) + len(blob)))
         f.write(struct.pack("<II", len(js), 0x4E4F534A) + js)
         f.write(struct.pack("<II", len(blob), 0x004E4942) + bytes(blob))
+    keep_keys(path + ".import", j)
+
+
+def keep_keys(path, j):
+    """Godot's import drops keys (a new clip was 68 mm off itself) unless the .glb's .import says not to, and at what rate
+    the file has them: says both in it."""
+    said = '[remap]\n\nimporter="scene"\n\n[params]\n\nanimation/fps=30\n_subresources={}\n'
+    if os.path.exists(path):
+        with open(path, encoding="utf-8") as f:
+            said = f.read()
+    times = [j["accessors"][s["input"]] for a in j["animations"] for s in a["samplers"]]
+    fps = round(max((t["count"] - 1) / t["max"][0] for t in times if t["count"] > 1))
+    now = re.sub(r"animation/fps=\d+", "animation/fps=%d" % fps, said)
+    now = now.replace("_subresources={}\n", '_subresources={\n"nodes": {\n"PATH:AnimationPlayer": {\n"optimizer/enabled": false\n}\n}\n}\n')
+    assert '"optimizer/enabled": false' in now and "animation/fps=%d\n" % fps in now, "%s: set these two by hand" % path
+    if now != said:
+        with open(path, "w", encoding="utf-8", newline="\n") as f:
+            f.write(now)
 
 
 def read(j, b, i):
