@@ -1311,7 +1311,8 @@ const SKIRT_DROP := 0.3
 const SKIRT_GRASS := {"mcg": 3.0}
 ## Where the skirt ends at a ground whose yard lies lower than the field right behind the fence: at North Hobart the
 ## asphalt is 1.6 to 3 m down, and the skirt lay over it as dark green patches (1992 aerial, 26 Dec 2026).
-const SKIRT_END := {"north_hobart": 0.6}
+## The Gabba's ways out through its lower deck go down under the stand right behind its fence (26 Dec 2026).
+const SKIRT_END := {"north_hobart": 0.6, "gabba": 1.6}
 ## The floor under a stand: the MCG's dark blue-grey treads beside it, as the match camera sees them (fitted once in the
 ## day frame: the band read (25, 48, 38) at (0.13, 0.14, 0.15), the treads beside it (22, 33, 45)).
 const SKIRT_UNDER := Color(0.098, 0.062, 0.218)

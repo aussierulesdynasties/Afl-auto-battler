@@ -150,7 +150,25 @@ const SURROUNDS := {
 	# (tools/grounds/bellerive/surrounds.py), laid on the model's origin (the OSM pitch's centre). It starts under the
 	# apron (88 m, past the fence everywhere): under the turf it z-fought from a blimp's height (grey bars).
 	"bellerive": {"y": -0.04, "inner": 88.0, "outer": 1024.0, "colour": Color(0.5, 0.5, 0.34),
-			"map": "surrounds.webp", "span": 2048.0, "trees": "trees.bin", "buildings": "buildings.bin",
+			"map": "surrounds.webp", "span": 2048.0, "trees": "trees.bin", "tree_colours": "trees_col.bin", "buildings": "buildings.bin",
+			# The land lies on the real ground (terrain.bin) and starts where the model's own paths, lawns and hill end (tools/grounds/bellerive/polish.py, 26 Dec 2026).
+			"follow_land": true,
+			"inner_by_angle": [
+					100.7, 100.6, 100.4, 100.4, 100.3, 100.3, 100.3, 100.3, 100.4, 100.5, 100.6, 100.8, 101.0, 101.2, 101.3, 101.6, 101.8, 102.1, 102.4, 102.6, 102.6, 102.7, 102.8, 102.9,
+					102.9, 104.0, 106.2, 107.4, 108.7, 109.7, 110.2, 110.6, 110.3, 110.0, 108.5, 104.8, 104.1, 103.8, 101.7, 101.0, 101.3, 101.6, 102.0, 102.3, 102.6, 102.9, 103.2, 103.4,
+					103.7, 104.0, 104.2, 104.5, 104.7, 104.9, 105.2, 105.3, 105.5, 105.7, 105.9, 106.0, 106.1, 106.2, 106.3, 106.4, 106.5, 106.5, 106.6, 106.6, 106.6, 106.6, 106.6, 106.5,
+					106.5, 106.4, 106.3, 106.2, 106.1, 106.0, 105.8, 105.6, 105.5, 105.3, 105.1, 104.9, 104.6, 104.4, 104.1, 103.9, 103.6, 103.3, 103.0, 102.7, 102.4, 102.1, 101.8, 101.5,
+					101.1, 100.8, 100.4, 100.1, 99.7, 99.4, 101.3, 102.6, 103.9, 105.4, 106.8, 107.2, 107.2, 107.3, 107.4, 107.5, 107.8, 108.1, 108.4, 108.8, 109.2, 109.6, 110.0, 110.4,
+					110.6, 110.6, 110.7, 110.7, 110.8, 110.9, 111.2, 111.7, 111.9, 112.1, 112.4, 112.7, 112.9, 113.2, 113.5, 113.8, 113.9, 113.9, 113.9, 113.9, 114.0, 114.1, 114.2, 114.4,
+					114.5, 114.7, 114.3, 113.3, 112.3, 111.4, 109.9, 108.4, 107.1, 105.8, 104.5, 120.6, 122.4, 124.4, 126.4, 128.6, 132.3, 136.3, 140.4, 143.7, 144.3, 143.8, 142.2, 133.7,
+					132.5, 131.3, 133.3, 134.2, 135.2, 134.1, 133.1, 132.1, 131.1, 130.2, 129.1, 128.0, 127.1, 126.1, 125.2, 124.4, 123.6, 122.9, 122.2, 121.6, 121.0, 120.4, 119.9, 119.4,
+					119.0, 118.6, 118.2, 117.9, 117.6, 117.4, 117.2, 117.0, 116.9, 116.8, 116.7, 116.7, 108.8, 108.0, 107.2, 106.5, 105.9, 105.3, 105.6, 106.2, 106.8, 107.4, 108.1, 108.8,
+					110.8, 113.8, 116.3, 116.3, 116.4, 116.5, 116.7, 130.0, 130.9, 131.9, 132.9, 134.0, 135.1, 136.3, 137.3, 137.9, 138.7, 139.4, 140.3, 141.1, 138.4, 132.3, 132.2, 132.2,
+					132.2, 132.3, 132.3, 131.0, 129.1, 127.4, 125.7, 124.3, 123.1, 121.8, 120.3, 119.0, 117.7, 115.0, 112.1, 109.9, 109.4, 109.3, 109.2, 104.9, 103.7, 102.6, 101.5, 100.4,
+					99.4, 98.5, 97.6, 96.7, 95.9, 95.2, 94.4, 93.8, 93.2, 92.6, 92.1, 91.6, 91.2, 90.7, 90.3, 90.0, 90.6, 91.3, 90.8, 90.4, 90.0, 89.6, 89.3, 89.0,
+					88.7, 88.5, 88.2, 88.0, 87.9, 87.7, 87.6, 87.5, 87.5, 87.4, 87.4, 87.5, 89.1, 89.5, 89.5, 89.6, 89.8, 90.0, 90.1, 90.4, 90.6, 90.9, 91.4, 91.9,
+					92.5, 93.1, 93.7, 94.4, 95.1, 95.8, 96.6, 97.4, 98.3, 99.2, 100.2, 101.2, 102.1, 103.1, 104.2, 105.3, 106.4, 107.7, 109.0, 110.3, 111.7, 113.1, 114.6, 114.0,
+					113.4, 112.7, 112.2, 111.5, 110.9, 110.3, 109.7, 109.1, 108.6, 108.1, 107.6, 107.1, 106.7, 106.2, 105.6, 105.1, 104.6, 104.1, 103.6, 103.0, 102.4, 101.9, 101.4, 100.9],
 			# The ground close round it at 0.375 m a pixel, 768 m a side (surrounds_near.webp): at 1 m a pixel
 			# the yards and verges read as mush in close views (PC check r5).
 			"near_map": "surrounds_near.webp", "near_span": 768.0,
@@ -276,7 +294,7 @@ const SURROUNDS := {
 	"adelaide": {"y": -0.03, "inner": 105.0, "outer": 1024.0, "colour": Color(0.45, 0.55, 0.27),
 			"map": "surrounds.webp", "span": 2048.0, "trees": "trees.bin",
 			"tree_colours": "trees_col.bin", "tree_lod": true, "deep_crowns": true, "buildings": "buildings.bin",
-			"models": ["landmarks.glb"], "building_colours": "buildings_col.bin",
+			"models": ["landmarks.glb"], "building_colours": "buildings_col.bin", "facades": 700.0,
 			# The precinct and the parkland next to the stands at 4 pixels a metre (the far map's 1 m smeared
 			# the concourse and paths seen from the stands: director's fault 11).
 			"map_near": "surrounds_near.webp", "span_near": 512.0},
@@ -287,6 +305,7 @@ const SURROUNDS := {
 			"map": "surrounds.webp", "span": 2048.0, "trees": "trees.bin",
 			"tree_colours": "trees_col.bin", "tree_lod": true, "deep_crowns": true, "buildings": "buildings.bin",
 			"building_colours": "buildings_col.bin", "map_near": "surrounds_near.webp", "span_near": 512.0,
+			"building_tint": Color(0.627, 0.627, 0.627),   # roofs film at the aerial photo's colours (around.py)
 			# Vulture and Stanley Streets: road, kerbs, footpaths, lines (tools/grounds/gabba/land.py)
 			"models": ["gabba_land.glb"], "open_parts": ["land"], "facades": 600.0},
 	# The SCG in Moore Park: the park's dry grass and avenues of figs, Tramway Oval, the Entertainment
@@ -358,7 +377,7 @@ const MATERIAL_FIX := {
 	# out of their light (the stand shader); Google Earth shows them a neutral dark grey. Roof sheeting matte.
 	"bellerive": {
 		"roof_soffit": {"albedo_color": Color(1.06, 0.98, 0.9)},
-		"roof_white": {"metallic": 0.0, "roughness": 0.9},
+		"bel_roof_white": {"metallic": 0.0, "roughness": 0.9},
 		# The practice nets' veil is matte: glossy, it mirrored the sky and the roof net read as a sheet
 		# of blue from above.
 		"mesh": {"roughness": 1.0, "metallic_specular": 0.0},
@@ -750,6 +769,8 @@ const DAY_LAMPS := {"mcc_conc": 0.547, "mcc_ceil": 0.238, "mcc_lounge": 0.547, "
 ## the inner rim and along the trusses lilac, the speaker pods as pale as photo 04 has them, and a warm cream strip under the rim
 ## beam where the lamps light it.
 const NIGHT_GLOW := {
+		# Adelaide Oval (26 Dec, the April 2025 match photos at dusk): the lamps of the light towers and under the roofs, the LED ribbons and screens
+		"ao_lamp": Color(6.0, 6.0, 6.2), "ao_led": Color(0.03, 0.06, 0.3),
 		# Manuka Oval (26 Dec, the 2026 photo from behind with the lights on): the lamps of the light towers, dark by day
 		"mk_lamp": Color(6.0, 6.0, 6.2),
 		# People First Stadium (26 Dec, two night photos of 2026): the floodlights along the roof front, the west stand's blue light bands
@@ -776,7 +797,14 @@ const NIGHT_SIGNS := {"pf_led": 0.7, "pf_sign2": 0.6, "sign_a": 1.5, "sign_marve
 ## x0.70 blue from day to night). At night each gets this back: that measured cast taken out, and a paint warmed by
 ## its own colour in MATERIAL_FIX (red over green by 1.15 or more: the soffits, ceilings, voids) taken back to grey.
 const NIGHT_GREY := Vector3(0.91, 1.06, 1.03)
+## Bellerive's pale concrete, render and white steel burnt out to plain white in the day's sun (Sept 2022 photos 04 and 05: sunlit
+## concrete 208 207 207 and 213 207 190). Paints whose names begin so carry this share of their colour in the model
+## (tools/grounds/bellerive/polish.py, the same numbers) and get it back under the night lights.
+const BEL_DAY := {"bel_": Vector3(0.475, 0.525, 0.63), "belh_": Vector3(0.69, 0.725, 0.79), "belw_": Vector3(0.26, 0.295, 0.37)}
 static func night_tint(mat: String) -> Vector3:
+	for pale: String in BEL_DAY:
+		if mat.begins_with(pale):
+			return Vector3.ONE / (BEL_DAY[pale] as Vector3)
 	var fix: Dictionary = MATERIAL_FIX["mcg"].get(mat, {})
 	if mat.begins_with("roof_soffit_s") and fix.has("albedo_color"):   # raised for the day only: its own paint at night
 		var day := (fix["albedo_color"] as Color).srgb_to_linear()
@@ -896,12 +924,10 @@ const SEAT_COLOURS := {
 	"seat_slategrey": Color(0.361, 0.392, 0.447), "seat_lightgrey": Color(0.698, 0.714, 0.737),
 	# Accor: aqua lower bowl (seat_teal there keeps the value already here).
 	"seat_aqua": Color(0.527, 0.719, 0.757),
-	# Bellerive: pale grey-blue plastic all round the Boon and Ponting stands, the sunlit seats'
-	# median in Google Earth from the field (PC seat checks 2026-11-23: 72,108,146 and 100,130,158 read too blue;
-	# 108,142,160 read N 77,108,129 against GE 91,129,140 and E 56,94,123 against 58,97,113: red and green up a ninth).
-	"seat_bel_blue": Color8(120, 158, 160),
-	# The Members' front rows dark grey; the Northern Stand's and the east terrace's benches white.
-	"seat_bel_pale": Color8(150, 168, 186), "seat_bel_dark": Color8(58, 62, 70), "seat_bel_white": Color8(214, 216, 214),
+	# Bellerive (tools/grounds/bellerive/polish.py): sky and royal blue low down, grey-green over them in the Ponting Stand and warm grey in the David Boon Stand (May 2024
+	# and April 2022 photos); the members' pale blue and the media centre's dark seats; the hill's grey-white rows; cream and teal in the North East Stand.
+	"seat_bel_blue": Color8(54, 145, 203), "seat_bel_royal": Color8(34, 64, 175), "seat_bel_green": Color8(135, 153, 148), "seat_bel_warm": Color8(163, 158, 151),
+	"seat_bel_pale": Color8(150, 168, 186), "seat_bel_dark": Color8(58, 62, 70), "seat_bel_white": Color8(206, 196, 184), "seat_bel_cream": Color8(222, 200, 180), "seat_bel_teal": Color8(110, 146, 146),
 	# Manuka, measured in the photo from the Bradman side with the media centre in it (26 Dec 2026): pale blue-green front rows with a dark green back
 	# row, the mixed stands' five colours, the Hill Stands' red, the Bradman's dark blue-grey.
 	"seat_mk_sky": Color8(118, 150, 164), "seat_mk_teal": Color8(16, 64, 62), "seat_mk_blue": Color8(28, 36, 70),
@@ -1064,7 +1090,7 @@ const SEAT_COLOURS := {
 	"seat_barossa_blue": Color(0.12, 0.29, 0.62),
 	# The SCG's teal: lighter and greener than its glb material, as the seats read in Google Earth
 	# and photos of the ground in daylight (2026-11-22).
-	"seat_scg_teal": Color(0.22, 0.55, 0.49), "seat_scg_maroon": Color(0.443, 0.125, 0.163), "seat_scg_black": Color(0.06, 0.065, 0.07),
+	"seat_scg_teal": Color(0.25, 0.55, 0.55), "seat_scg_maroon": Color(0.443, 0.125, 0.163), "seat_scg_black": Color(0.06, 0.065, 0.07),
 	# The seven first drafts (#1930; Jiangwan and Summit have no seats).
 	# Hands Oval: the 2023 grandstand's mixed warm grey, grey and dark green seats, the orange stools along its terrace (photos of the finished stand).
 	"seat_hands": Color8(196, 186, 182), "seat_hands_grey": Color8(128, 124, 124), "seat_hands_green": Color8(52, 108, 98), "seat_hands_orange": Color8(214, 132, 40),
@@ -1072,8 +1098,8 @@ const SEAT_COLOURS := {
 	"seat_bt": Color(0.173, 0.18, 0.196), "seat_mp": Color(0.219, 0.25, 0.296),
 	# Adelaide Oval's stand colours, as its model paints them (tools/grounds/adelaide/export.py).
 	"seat_ao_navy": Color8(35, 55, 77), "seat_ao_charcoal": Color8(70, 70, 75),
-	"seat_ao_slate": Color8(100, 116, 114), "seat_ao_sage": Color8(95, 118, 112),
-	"seat_ao_red": Color8(150, 45, 50), "seat_ao_orange": Color8(200, 62, 36),
+	"seat_ao_slate": Color8(126, 158, 160), "seat_ao_sage": Color8(92, 128, 118),
+	"seat_ao_red": Color8(150, 38, 44), "seat_ao_orange": Color8(150, 62, 56),
 	# The Gabba's seats, dealt at random in the photos of 2017-2024 (tools/grounds/gabba/polish.py): muted teal near half, gold under a third,
 	# maroon the rest; no white ones.
 	"seat_gabba_gold": Color8(222, 158, 38), "seat_gabba_maroon": Color8(112, 30, 46),
@@ -1082,7 +1108,7 @@ const SEAT_COLOURS := {
 	# Norwood (AFLW 2025 photos 01 and 23): the Sir Edwin Smith Stand's green and blue plastic and its
 	# timber benches; the Western Stand's teal with its red blocks (Google Earth).
 	"seat_nw_green": Color8(46, 112, 74), "seat_nw_blue": Color8(38, 72, 138), "seat_nw_timber": Color8(150, 84, 50),
-	"seat_nw_teal": Color8(70, 124, 134), "seat_nw_red": Color8(168, 44, 40),
+	"seat_nw_teal": Color8(70, 124, 134), "seat_nw_red": Color8(70, 124, 134),   # Norwood's stand is all teal (photos 01, 02, 23)
 }
 
 
@@ -4069,7 +4095,7 @@ static func _after_film(root: Node3D) -> void:
 ## Paving and practice wickets a model lays on the land outside the bowl, by mesh name: lit like the
 ## land round them (the surrounds), not like a stand. Under a stand's light and its shade they read a
 ## saturated blue beside sunlit grass (Bellerive's practice nets, 2026-11-22).
-const OPEN_GROUND := {"bellerive": ["nets_ground", "forecourt"]}
+const OPEN_GROUND := {"bellerive": ["land_"]}
 
 
 ## Marks the model's meshes named in names as open ground: no shadows cast or taken, and fully rough.
