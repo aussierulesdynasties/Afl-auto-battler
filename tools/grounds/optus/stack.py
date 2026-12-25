@@ -402,13 +402,77 @@ def top(G, B, W, up):
 PODS = [0, 48, 80, 128, 176, 224, 272, 320, 368, 400, 448, 480, 528, 576, 624, 672, 720, 768]      # the speaker clusters: seven of them read in 2a, the rest by the building's two mirror lines
 
 
+def fold(G, B, W):
+    """The roof's back edge. From the seats (2a: ten arms, both sides of the ground, within 0.5 m) every arm ends just inside the last row, 36.25 m up, and the fabric between two arms in an arch
+    1.7 m over that; from there the fabric turns and climbs out to the rim over the facade (4a, 4b, 4c, 3c from outside: white bays running down and in from the rim, a triangle of the arm between them;
+    Google Earth's heights fall 2 m within 8 m of the rim). It had run on level to the rim, 12 m too far, over the columns."""
+    V = G.tris("optus", "membrane_lit_under")[0]; sdz = lambda V: (lambda P: (lambda i, f, d, ok: (i + f, d, P[:, 1], ok))(*B.where(P[:, [0, 2]])))(V.reshape(-1, 3)); s, d, z, ok = sdz(V)
+    k = np.round(s).astype(int) % B.n; di = np.full(B.n, np.inf); de = np.full(B.n, -np.inf); np.minimum.at(di, k, d); np.maximum.at(de, k, d); arm = np.arange(0, B.n, 16)
+    ze = np.array([z[(k == a) & (d > de[a] - .3)].min() for a in arm]); ze = np.interp(np.arange(B.n), np.r_[arm, B.n], np.r_[ze, ze[0]]); zi = 40.88; ZF = 36.25 + .57
+    df = np.array([.5 * (de[a] - 12.1 + B.ru(23)(a) - .6) for a in range(B.n)]); print("roof: ends at", df.min().round(2), df.max().round(2), "was", de.min().round(2), de.max().round(2))
+    def move(V, mask=None):
+        s, d, z, ok = sdz(V); ri = lambda R: np.interp(s % B.n, np.arange(B.n + 1), np.r_[R, R[0]]); a, b = ri(di), ri(de); f = np.clip((d - a) / (b - a), 0, 1.02); r = z - (zi + (ri(ze) - zi) * f)
+        r = np.where(r > .1, .1 + (r - .1) * (1 - .55 * f ** 2), r) if mask is None else r; P = V.reshape(-1, 3).copy(); q = d < a; d2 = np.where(q, d, a + f * (ri(df) - a)); z2 = np.where(q, z, zi + (ZF - zi) * f + r)
+        out = np.array([B.at(x, y, w) for x, y, w in zip(s, d2, z2)]); return out.reshape(-1, 3, 3)
+    def smooth(V):                                           # each corner's normal from every face that shares it
+        n = np.cross(V[:, 1] - V[:, 0], V[:, 2] - V[:, 0]); key = np.round(V.reshape(-1, 3), 2); _, inv = np.unique(key, axis=0, return_inverse=True); inv = inv.ravel(); S = np.zeros((inv.max() + 1, 3)); np.add.at(S, inv, np.repeat(n, 3, 0)); S /= np.maximum(np.linalg.norm(S, axis=1), 1e-9)[:, None]; return S[inv].reshape(-1, 3, 3)
+    edge = None
+    for m in ("membrane_lit_under", "roof"):
+        V, N, U = G.tris("optus", m); up = np.sign(np.median(N[..., 1])); V2 = move(V)
+        if edge is None:                                     # the arch the fabric ends in, station by station
+            s, d, z, ok = sdz(V); q = d > de[np.round(s).astype(int) % B.n] - .3; edge = np.full(B.n, np.nan); edge[np.round(s[q]).astype(int) % B.n] = V2.reshape(-1, 3)[q, 1]; bad = np.isnan(edge); edge[bad] = np.interp(np.flatnonzero(bad), np.flatnonzero(~bad), edge[~bad], period=B.n)
+        T, UV = [], []; o = 0 if m != "roof" else .12; g = lambda v: 2.3 + (.35 - 2.3) * v; nv = 6
+        for t in arm:
+            for j in range(12):
+                for a in range(nv):
+                    def pt(u, v):
+                        x = t + g(v) + (16 - 2 * g(v)) * u; x0 = t + g(0) + (16 - 2 * g(0)) * u; y0, y1 = B.ring(df, x0), B.ring(de, x) - .1; return B.at(x, y0 + (y1 - y0) * v, B.ring(edge, x0) * (1 - v) + 40.42 * v - .6 * v * (1 - v) + o)
+                    u0, u1, v0, v1 = j / 12, (j + 1) / 12, a / nv, (a + 1) / nv; P = [pt(u0, v0), pt(u1, v0), pt(u1, v1), pt(u0, v1)]; w = lambda v: (.02 + .1 * (1 - v)) if m != "roof" else 1 - (.02 + .1 * (1 - v)); q = [(u0, w(v0)), (u1, w(v0)), (u1, w(v1)), (u0, w(v1))]
+                    for c in ((0, 1, 2), (0, 2, 3)): T.append([P[x] for x in c]); UV.append([q[x] for x in c])
+        T, UV = np.array(T), np.array(UV); n = np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]); n0 = np.cross(V2[:, 1] - V2[:, 0], V2[:, 2] - V2[:, 0]); sw = np.sign(np.median(n[:, 1])) != np.sign(np.median(n0[:, 1])); T, UV = (T[:, ::-1], UV[:, ::-1]) if sw else (T, UV)
+        A = np.r_[V2, T]; Nn = np.r_[smooth(V2), smooth(T)]; Nn = Nn * (1 if np.sign(np.median(n0[:, 1])) == up else -1); G.put("optus", m, A, Nn, np.r_[U, UV])
+    for m in ("membrane_lit_truss", "membrane_lit_slot", "membrane_lit_box", "membrane_lit_panel", "membrane_lit_lattice", "membrane_lit_lilac"): V, N, U = G.tris("optus", m); G.put("optus", m, move(V), N, U)
+    V, N, U = G.tris("optus", "white"); s, d, z, ok = sdz(V); s, d, z, ok = (x.reshape(-1, 3) for x in (s, d, z, ok)); sm, dm, zm = (s[:, :1] + (s - s[:, :1] + B.n / 2) % B.n - B.n / 2).mean(1), d.mean(1), z.min(1); K = np.round(sm).astype(int) % B.n; near = abs((sm + 8) % 16 - 8) < 3
+    ln = zi + (ze[K] - zi) * np.clip((dm - di[K]) / (de[K] - di[K]), 0, 1); m = ok.all(1) & near & (dm > di[K]) & (dm < de[K] + .4) & (zm > ln - .6) & (z.max(1) < 43.7); post = ok.all(1) & near & ~m & (dm > 19) & (zm > 36.6)
+    print("roof trusses moved", m.sum(), "old posts in the window", post.sum()); V[m] = move(V[m], 1); G.put("optus", "white", V[~post], N[~post], None if U is None else U[~post])
+    for m in ("optus_strut", "strip", "ledge"): G.put("optus", m, [])      # the old legs out at the wall, and the dark back wall that closed the gap under the rim: the bays show there (4a, 4c)
+    for t in arm:                                            # each arm on from its low end: a triangle narrowing up and out to the rim, over the column's head, two legs down to the seats' back wall, a tube from there to the column's head
+        a, e = df[t], ZF - .35; L, R, H = B.at(t - 2.3, a, e), B.at(t + 2.3, a, e), B.at(t, 20.4, 39.55); h = tuple(B.at(t + o, de[t] - .25, 40.3) for o in (-.3, .3)); F = B.at(t, 13.1, 33.2)
+        for p, q in ((L, h[0]), (R, h[1])): W.add("membrane_lit_box", bar(p, q, .34))
+        up = np.array([0, .12, 0]); W.add("membrane_lit_panel", quad(L + up, R + up, h[1] + up, h[0] + up)); at = lambda v, k: (L, R)[k] * (1 - v) + h[k] * v
+        for v in (.0, .22, .44, .66): W.add("membrane_lit_lattice", bar(at(v, 0), at(v, 1), .2 if v else .3))
+        for v0, v1, k in ((.0, .22, 0), (.22, .44, 1), (.44, .66, 0)): W.add("membrane_lit_lattice", bar(at(v0, k), at(v1, 1 - k), .1))
+        for x in (t - 2.1, t + 2.1): W.add("optus_strut", tube(B.at(t + (.25 if x > t else -.25), 13.1, 33.2), B.at(x, a + .1, e - .1), .14, 8))
+        W.add("strut", tube(B.at(t, 13.4, 33.3), H, .2, 8))
+    # the lamp walkway hangs under the arm at 656, in front of the seats, side on to the pitch (2a, near right: its end at 2866, 553); it stood across the fold
+    a0, b0 = np.array([39.5, 96.5]), np.array([37.5, 107.0]); a1, b1 = B.at(664, 3.9, 0)[[0, 2]], B.at(648, 4.2, 0)[[0, 2]]; e0, e1 = (b0 - a0) / np.linalg.norm(b0 - a0), (b1 - a1) / np.linalg.norm(b1 - a1); inn = lambda p, e: (lambda n: n if n @ (B.at(656, -60, 0)[[0, 2]] - p) > 0 else -n)(np.array([-e[1], e[0]]))
+    n0, n1, c0, c1, L0, L1 = inn((a0 + b0) / 2, e0), inn((a1 + b1) / 2, e1), (a0 + b0) / 2, (a1 + b1) / 2, np.linalg.norm(b0 - a0), np.linalg.norm(b1 - a1)
+    for m in ("catwalk", "optus_lamp", "optus_lamp_case"):
+        V, N, U = G.tris("optus", m); q = V[..., [0, 2]] - c0; u, v = q @ e0, q @ n0; k = (abs(u) < L0 / 2 + 1).all(1) & (abs(v) < 1.6).all(1) & (V[..., 1].max(1) < 40.3) & (V[..., 1].min(1) > 36.9); P = c1 + u[k][..., None] * e1 * L1 / L0 + v[k][..., None] * n1; V[k] = np.stack([P[..., 0], np.minimum(V[k][..., 1] - .25, 38.2), P[..., 1]], -1)
+        nn = N[k][..., [0, 2]]; nu, nv = nn @ e0, nn @ n0; N[k] = np.stack([nu * e1[0] + nv * n1[0], N[k][..., 1], nu * e1[1] + nv * n1[1]], -1); G.put("optus", m, V, N, U); print("walkway", m, k.sum())
+    # and a rail of nine pairs of lamps between the arms at 64 and 80 (2a, far side)
+    zz = ZF - .85; W.add("strut_dark", bar(B.at(66.2, B.ring(df, 66), zz), B.at(77.8, B.ring(df, 78), zz), .16))
+    for x in np.linspace(67.6, 76.6, 9):
+        for o in (.42, -.42):
+            c = B.at(x, B.ring(df, x) - .15, zz + o); n = -B.EN[int(x)]; tn = np.array([-n[1], 0, n[0]]); fw = np.array([n[0], -.5, n[1]]); fw /= np.linalg.norm(fw); uu = np.cross(tn, fw); C = [c + tn * a * .25 + uu * b * .25 + fw * w * .18 for w in (-1, 1) for b in (-1, 1) for a in (-1, 1)]
+            W.add("strut_dark", sum([quad(*[C[i] for i in q]) for q in ((0, 1, 3, 2), (0, 1, 5, 4), (2, 3, 7, 6), (0, 2, 6, 4), (1, 3, 7, 5))], [])); W.add("optus_lamp", quad(C[4], C[5], C[7], C[6]))
+
+
 def crown(G, B, W):
     """What stands behind the last row and hangs from the roof's edge (1a, 2a): a tall balustrade with a post every 2.6 m, a round column under each truss and a shorter one midway, the
     window posts, a pipe of small blue lamps, the speakers. And a dark wall inside the facade, so nothing shows through the gaps between the levels."""
+    on = lambda s: any(-.4 < (s - o + 400) % B.n - 400 < 47.7 for o in SCREENS)
     V, N, U = G.tris("optus", "steel"); C = V.mean(1); i, f, d, ok = B.where(C[:, [0, 2]]); m = ok & (d > 20) & (V[..., 1].min(1) > 31) & (V[..., 1].max(1) < 37.6); n = np.cross(V[:, 1] - V[:, 0], V[:, 2] - V[:, 0]); out = (n[:, 0] * B.EN[i][:, 0] + n[:, 2] * B.EN[i][:, 1]) > 0
     G.like("steel_out", "steel"); G.put("optus", "steel_out", V[m & out], N[m & out], None if U is None else U[m & out]); G.put("optus", "steel", V[~m], N[~m], None if U is None else U[~m])      # the glass's own bars belong to the outside
+    # the white rail along the window's top is the facade's: from the seats 2a shows only a thin dark line there, and one pane of pale teal glass from it down to the last row
+    V, N, U = G.tris("optus", "white"); C = V.mean(1); i, f, d, ok = B.where(C[:, [0, 2]]); m = ok & (d > 20) & (V[..., 1].min(1) > 36.3) & (V[..., 1].max(1) < 37.6); n = np.cross(V[:, 1] - V[:, 0], V[:, 2] - V[:, 0]); n /= np.maximum(np.linalg.norm(n, axis=1), 1e-9)[:, None]
+    out = (n[:, 0] * B.EN[i][:, 0] + n[:, 2] * B.EN[i][:, 1] > .3) | (n[:, 1] > .7); G.like("white_out", "white"); G.put("optus", "white_out", V[m & out], N[m & out], None if U is None else U[m & out]); G.put("optus", "white", V[~m], N[~m], None if U is None else U[~m])
+    lo = np.full(B.n, np.nan); np.fmin.at(lo, i[m], V[m][..., 1].min(1)); ok = ~np.isnan(lo); lo = np.interp(np.arange(B.n), np.flatnonzero(ok), lo[ok], period=B.n); rim = lambda s: B.ring(lo, s)
+    print("the window's top rail", m.sum(), "drawn from outside", (m & out).sum(), "its foot", lo.min().round(2), lo.max().round(2), "d", d[m].min().round(2), d[m].max().round(2))
+    for a in range(0, B.n, 4): W.add("strut_dark", bar(B.at(a, 21.2, rim(a) - .02), B.at(a + 4, 21.2, rim(a + 4) - .02), .11))
+    W.add("optus_wingglass", B.band(21.32, lambda s: B.zu(22)(s) if not on(s) else 22.8, 21.32, lambda s: rim(s), 0, B.n))
     G.put("optus", "rail_pale", []) if "rail_pale" in G.name else None
-    on = lambda s: any(-.4 < (s - o + 400) % B.n - 400 < 47.7 for o in SCREENS); top = lambda s, o=0: B.zu(22)(s) + 1.97 + o; dr = lambda s: B.ru(23)(s) + .15
+    top = lambda s, o=0: B.zu(22)(s) + 1.97 + o; dr = lambda s: B.ru(23)(s) + .15
     for a in range(0, B.n, 2):
         if on(a) or on(a + 2) or on(a + 1): continue
         for o, w in ((0, .1), (-.75, .06)): W.add("strut", bar(B.at(a, dr(a), top(a, o)), B.at(a + 2, dr(a + 2), top(a + 2, o)), w))
@@ -429,8 +493,8 @@ def crown(G, B, W):
             s = t + 3.2 * j
             if not on(s): W.add("strut", bar(B.at(s, dr(s), top(s, -2.6)), B.at(s, dr(s), top(s)), .18))
         low = lambda s: 22.8 if on(s) else top(s, -2.6)
-        W.add("strut", tube(B.at(t, 20.5, low(t)), B.at(t, 20.5, 38.9), .27, 8) + tube(B.at(t + 8, 20.5, low(t + 8)), B.at(t + 8, 20.5, 38.0), .21, 8))
-        for q in (4, 12): W.add("strut_dark", bar(B.at(t + q, 21.2, low(t + q)), B.at(t + q, 21.2, 37.1), .13))
+        W.add("strut", tube(B.at(t, 20.5, low(t)), B.at(t, 20.45, 39.55), .33, 10) + tube(B.at(t + 8, 20.5, low(t + 8)), B.at(t + 8, 20.5, rim(t + 8) + .15), .21, 8))
+        for q in (4, 12): W.add("strut_dark", bar(B.at(t + q, 21.2, low(t + q)), B.at(t + q, 21.2, rim(t + q)), .13))
         for x, two in [(t, 1)] + [(t + 8 + y * g, y == 1.65) for y in (0, .85, 1.65, 2.45, 3.3, 4.1) for g in ((1,) if y == 0 else (1, -1))]:
             if on(x): continue
             for h in ((.42, .68) if two else (.42,)):
@@ -523,6 +587,6 @@ def screens(G, B, W, up):
         for x0, x1 in ((a - 5, a), (b, b + 5)):              # treads right up to the side walls
             for k in range(23): W.add("optus_tread", B.band(B.ru(k), B.zu(k, -.03), B.ru(k + 1), B.zu(k, -.03), x0, x1) + B.band(B.ru(k + 1), B.zu(k, -.03), B.ru(k + 1), B.zu(k + 1, -.03), x0, x1))
         for e in (a, b): W.add("suite_wall", B.plate(e, [(r(4)[0], r(4)[1] - .3), (r(4)[0], r(4)[1] + .75), (r(23)[0], r(23)[1] + .75), (r(23)[0], r(23)[1] - .3)], .16))
-    for mat in ("optus_wingglass", "optus_bandglass"): G.put("optus", mat, [])      # clear glass: only its frames show, the sky through them (1a, 2a)
+    for mat in ("optus_wingglass", "optus_bandglass"): G.put("optus", mat, [])      # the old panes: crown's one pane stands in the window now (1a, 2a)
     gone = ok & (up[:, 1] > 22.7) & np.any([((s - o) % B.n > .3) & ((s - o) % B.n < 47.3) for o in SCREENS], 0)      # nobody sits behind the screens
     print("chairs beside the screens", len(new), "taken from behind them", gone.sum()); return np.r_[up[~gone], np.array(new)]

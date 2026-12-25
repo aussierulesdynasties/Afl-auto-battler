@@ -1272,7 +1272,7 @@ const NIGHT_PITCH := {"optus": -75.0}
 ## "day" fitted from photo 2a's spot: sunlit turf is 3.16x the upper tier there; 1.5 gave 3.88x, 1.9 gives 3.13x, and
 ## the middle and lower tiers (below "from") don't move (12 Dec 2026).
 const ROOF_FILL := {"optus": {"from": 19.85, "mats": ["seats", "terrace", "riser", "aisle", "aisle_step",
-		"aisle_step_up", "optus_tread"],
+		"aisle_step_up", "optus_tread", "strut", "optus_strut", "portal_white", "portal_inside", "deck"],
 		"day": 1.9, "night": Vector3(0.168, 0.279, 0.552)}}
 ## How far a ground's lit membrane glows by each panel's tilt to the sun (the stand shader's through_tilt): 0 the same
 ## all over (the Gabba's sheet, tuned flat), 1 as the sun falls on the fabric's top. Under 1: the sky's light comes
@@ -1313,14 +1313,15 @@ var mirror: Oval3DMirror
 const WINDOWS_FROM := {"marvel": 162.0}
 ## Glass, the open strip over it and the roof's fascia, drawn from outside only (their faces look out): from inside the
 ## bowl the sky shows through them under the roof, as through the real glass (Optus, photo 2a: sky under the roof's arches).
-const ONE_SIDED := {"optus": {"glass": 1, "strip": 1, "ledge": 1, "fascia": 1, "sign_a": 1, "bronze": 1, "steel_out": 1}}
+const ONE_SIDED := {"optus": {"glass": 1, "strip": 1, "ledge": 1, "fascia": 1, "sign_a": 1, "bronze": 1, "steel_out": 1, "white_out": 1}}
 ## Clear glass with open sky behind it, by ground and material: the share of that sky it lets through. Optus's
 ## balustrade on the upper tier's top edge (photo 2a: the strip, posts and all, reads 0.78-0.80 of the open sky under
 ## the arches beside it; drawn as plain glass it read navy 57/88/113, 0.52x the photo's 142/163/176, and left out it
 ## showed the bare sky, 1.39x). The share is in linear light: at 0.69 the strip read 0.90-0.96 of the game's own sky
 ## beside it on screen, so 0.85 less on screen, ~0.70 in linear: 0.47. The open wall beside each big screen is the same
 ## glass (photo 2a: sky and mullions through it), so it starts at the same share.
-const CLEAR_GLASS := {"optus": {"optus_bandglass": 0.47, "optus_wingglass": 0.47}}
+## Teal (25 Dec): the strip beside the open sky in 2a at full size, per channel in linear light, 0.69 / 0.80 / 0.80 of it.
+const CLEAR_GLASS := {"optus": {"optus_bandglass": Vector3(0.48, 0.56, 0.56), "optus_wingglass": Vector3(0.48, 0.56, 0.56)}}
 
 
 ## Gives a ground model's surfaces the stands' light (called once the model is built). Surfaces the
@@ -1389,7 +1390,7 @@ func light_stands(model: Node) -> void:
 						and absf(m.roughness - 0.35) < 0.005):
 					own.set_shader_parameter("glass", true)
 					own.set_meta("glass", true)
-					own.set_shader_parameter("clear", float((CLEAR_GLASS.get(ground, {}) as Dictionary).get(m.resource_name, 0.0)))
+					own.set_shader_parameter("clear", (CLEAR_GLASS.get(ground, {}) as Dictionary).get(m.resource_name, Vector3.ZERO))
 				own.set_shader_parameter("night_tint", GroundModels.night_tint(m.resource_name))
 				own.set_shader_parameter("lit_room", float(GroundModels.LIT_ROOMS.get(m.resource_name, 0.0)))
 				own.set_shader_parameter("lamps", float(GroundModels.DAY_LAMPS.get(m.resource_name, 0.0)) if fill else 0.0)

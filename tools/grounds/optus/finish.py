@@ -25,8 +25,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import stack
 
 SEAT = 0.5                       # seat pitch along a row (build.py)
-NEW = {"suite_wall": (150, 147, 145), "front_rail": (128, 130, 124), "door_dark": (38, 34, 32), "door_sign": (22, 22, 24),
-       "rail_pale": (172, 168, 162), "strut": (150, 146, 138), "strut_dark": (84, 80, 74), "tunnel_white": (214, 210, 203), "bench_grey": (150, 148, 150), "lounge_glass": (64, 66, 38), "counter": (190, 185, 120), "hoop": (196, 195, 190), "optus_led": (120, 232, 228)}
+NEW = {"suite_wall": (150, 147, 145), "front_rail": (128, 130, 124), "door_dark": (68, 45, 33), "door_sign": (22, 22, 24),
+       "rail_pale": (172, 168, 162), "strut": (150, 146, 138), "strut_dark": (84, 80, 74), "tunnel_white": (199, 186, 178), "bench_grey": (150, 148, 150), "lounge_glass": (121, 118, 38), "counter": (190, 185, 120), "hoop": (196, 195, 190), "optus_led": (120, 232, 228)}
 
 
 # ------------------------------------------------------------------------------------------------ glb in and out
@@ -212,7 +212,7 @@ def main():
     Q = np.r_[Q, np.array(fill)]; tier = np.r_[tier, ["mid"] * len(fill)]
     for k in ("portal_white", "portal_inside", "loge_white"): G.put("portals", k, [])
     # the long sides' levels, the north-east corner, field level, the box seats
-    Q, tier, U = stack.north(G, B, W, Q, tier, U); U, Au = stack.top(G, B, W, U); Q, tier = stack.middle(G, B, W, Q, tier); Q, tier, nl = stack.loge(W, B, Q, tier); U = stack.screens(G, B, W, U); stack.crown(G, B, W); print("seats back where the old entrances stood %d, box-seat block %d" % (len(fill), nl))
+    Q, tier, U = stack.north(G, B, W, Q, tier, U); U, Au = stack.top(G, B, W, U); Q, tier = stack.middle(G, B, W, Q, tier); Q, tier, nl = stack.loge(W, B, Q, tier); U = stack.screens(G, B, W, U); stack.fold(G, B, W); stack.crown(G, B, W); print("seats back where the old entrances stood %d, box-seat block %d" % (len(fill), nl))
     # the entrances
     um = "aisle_step_up"; du = set(); n0 = len(W.cuts)
     for a in stack.TOP:
