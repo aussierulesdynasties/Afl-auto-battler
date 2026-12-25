@@ -860,7 +860,7 @@ const DETAILED_LAND := ["marvel", "optus", "gabba", "scg", "adelaide", "people_f
 ## The land close round a ground traced sharp (<slug>/near_land.webp, tools/grounds/near_land.py): how wide (m) the ground's own land map is;
 ## the traced one is NEAR_LAND_SPAN m wide and both are centred on the model's origin.
 const NEAR_LAND := {"optus": 3000.0, "marvel": 2048.0, "scg": 2048.0, "people_first": 3000.0, "york_park": 2048.0, "riverway": 3000.0, "summit": 3000.0,
-	"blacktown": 3000.0, "cazalys": 2048.0}
+	"blacktown": 3000.0, "cazalys": 2048.0, "macpoint": 3000.0}
 const NEAR_LAND_SPAN := 640.0
 ## Grounds whose seats turn into far rows (_seat_far_mesh) between SEAT_FAR_FROM and SEAT_FAR_TO m.
 const SEAT_FAR := ["bellerive"]
