@@ -21,6 +21,10 @@ extends Node3D
 const LAMP_NAME := "^(t_)?(close_)?lamps?(_face|_lens)?$"
 ## Lit from their roofs (rule 2.91): no towers.
 const ROOF_LIT := ["marvel", "optus"]
+## Their lamp faces' material, and the size of one lamp group (m): each group glows at night like the MCG's roof lamps
+## (photos: Marvel's curtain raiser, 1 July 2022, and Optus at night: a white blaze along the whole ring).
+const RING_LAMPS := {"marvel": "lamp", "optus": "optus_lamp"}
+const RING_GROUP := 3.0
 ## Lamps further apart round the ground than this start another bank.
 const BANK_GAP := deg_to_rad(9.0)
 ## The towers' light: near white, as the MCG's LEDs read on TV.
@@ -117,7 +121,13 @@ func set_rain(on: bool, glow := 1.0) -> void:
 func build(p_slug: String, model: Node3D, oval: Node3D) -> void:
 	slug = p_slug
 	name = "Towers"
-	if slug in ROOF_LIT or model == null:
+	if model == null:
+		return
+	if slug in ROOF_LIT:
+		var groups := lamp_groups(model, oval, RING_LAMPS[slug])
+		if not groups.is_empty():
+			_roofline = _head_glow(groups)
+			set_level(0.0)
 		return
 	keep_off_beams(model)
 	var pts := _lamp_points(model, oval)
@@ -419,14 +429,7 @@ func _roof_lights(model: Node3D, oval: Node3D) -> MultiMeshInstance3D:
 		# side was modelled exactly: these quads add linear light after the film, drawn at the 3D view's half size, over
 		# the picture under them (taken px by px from a night frame); rms 9 grey levels. The core (0.06 of the quad's
 		# half width, 0.18 m) lies inside the lamp's lit face, which saturates on its own; the halo makes the ring.
-		var glow := _dots(heads, HEAD_GLOW, 0.06, 0.428, 2.09)
-		var mat := glow.material_override as ShaderMaterial
-		# the web's renderer drew no lens glow at all (R2 night, 13 Dec), so the web keeps the depth-tested glow
-		if RenderingServer.get_current_rendering_method() != "gl_compatibility":
-			mat.shader = preload("res://scripts/ui/match/oval3d_glow_lens.gdshader")
-		mat.set_shader_parameter("fade_m", HEAD_GLOW_FADE)
-		mat.set_shader_parameter("near_m", HEAD_GLOW_NEAR)
-		return glow
+		return _head_glow(heads)
 	const BUCKETS := 720
 	var best := []
 	best.resize(BUCKETS)
@@ -463,6 +466,40 @@ func _roof_lights(model: Node3D, oval: Node3D) -> MultiMeshInstance3D:
 	if pts.size() < 12:
 		return null
 	return _dots(pts)
+
+
+## The roof lamps' night glow at each head (the fit is in _roof_lights).
+func _head_glow(heads: PackedVector3Array) -> MultiMeshInstance3D:
+	var glow := _dots(heads, HEAD_GLOW, 0.06, 0.428, 2.09)
+	var mat := glow.material_override as ShaderMaterial
+	# the web's renderer drew no lens glow at all (R2 night, 13 Dec), so the web keeps the depth-tested glow
+	if RenderingServer.get_current_rendering_method() != "gl_compatibility":
+		mat.shader = preload("res://scripts/ui/match/oval3d_glow_lens.gdshader")
+	mat.set_shader_parameter("fade_m", HEAD_GLOW_FADE)
+	mat.set_shader_parameter("near_m", HEAD_GLOW_NEAR)
+	return glow
+
+
+## The middle of each group of lamps (`mat` faces within RING_GROUP), in the oval's space, a little toward the field.
+static func lamp_groups(model: Node3D, oval: Node3D, mat: String) -> PackedVector3Array:
+	var to_oval := oval.global_transform.affine_inverse()
+	var sums := {}
+	for mi: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
+		var xf := to_oval * mi.global_transform
+		for si in (mi.mesh.get_surface_count() if mi.mesh != null else 0):
+			var m := mi.mesh.surface_get_material(si)
+			if m == null or m.resource_name.to_lower() != mat:
+				continue
+			for v: Vector3 in mi.mesh.surface_get_arrays(si)[Mesh.ARRAY_VERTEX]:
+				var p := xf * v
+				var k := Vector3i((p / RING_GROUP).floor())
+				var e: Array = sums.get(k, [Vector3.ZERO, 0])
+				sums[k] = [e[0] + p, e[1] + 1]
+	var out := PackedVector3Array()
+	for e: Array in sums.values():
+		var p: Vector3 = e[0] / e[1]
+		out.append(p - Vector3(p.x, 0.0, p.z).normalized() * 0.3)
+	return out
 
 
 ## The middle of each roof floodlight a model builds (ROOF_LAMP faces), in the oval's space, a little toward the

@@ -626,10 +626,10 @@ const MATERIAL_FIX := {
 		# the north suites' glass back walls by ratio to the slab fronts (photo 2a, day: glass/slab 0.064 linear; the
 		# recess paint gave 0.151; trials 0.42/0.48 sit on the render's dark floor, 0.6 gave 1.11x). Refit after the
 		# light (fec7e660).
-		"optus_suite": {"albedo_color": Color(1.6, 0.8, 0.52)},
+		"optus_suite": {"albedo_color": Color(0.947, 0.914, 0.586)},
 		# the same glass by day: the suite rooms photo 04 shows lit after dark, and the club's back
-		"optus_suitelamp": {"albedo_color": Color(0.55, 0.55, 0.55)},
-		"optus_clubback": {"albedo_color": Color(2.1, 1.0, 0.71)},
+		"optus_suitelamp": {"albedo_color": Color(0.831, 0.7, 0.598)},
+		"optus_clubback": {"albedo_color": Color(1.05, 1.06, 0.825)},
 		# the north tunnel mouth's inside (photo 04: a dark warm room, L 0.047, B/G 0.60): the concrete darkened and warmed;
 		# its floor dark (0.12 in 04; the concrete read 0.58)
 		"optus_tunroom": {"albedo_color": Color(0.5, 0.48, 0.38)},
@@ -640,24 +640,28 @@ const MATERIAL_FIX := {
 		"optus_lamp_case": {"albedo_color": Color(0.31, 0.31, 0.32)},
 		# Photo 2a's rim beam in-frame (far rim x 200-770) is 0.65 of the gantry slate's solid girder in the same camera
 		# (linear 0.08-0.09 v 0.11-0.17): the beam and the truss members on its gantry texture.
-		"optus_beam": {"albedo_color": Color(2.3, 2.1, 1.6)},
+		"optus_beam": {"albedo_color": Color(1.47, 1.45, 1.35)},
 		# (25 Dec) every part of the roof seen from the seats, each times photo 2a over the game from the photo's own spot, per
 		# channel in linear light, under today's light: warm cream fabric (157, 142, 119), its arms and boxes the same family.
-		"membrane_lit_under": {"albedo_color": Color(1.04, 0.99, 1.06)},
-		"membrane_lit_truss": {"albedo_color": Color(1.2, 1.12, 1.19)}, "membrane_lit_slot": {"albedo_color": Color(0.7, 0.64, 0.54)},
-		"membrane_lit_box": {"albedo_color": Color(2.1, 1.65, 1.05)}, "membrane_lit_panel": {"albedo_color": Color(0.6, 0.53, 0.43)},
-		"membrane_lit_lattice": {"albedo_color": Color(0.68, 0.57, 0.42)},
-		"optus_gantry": {"albedo_color": Color(2.8, 2.5, 1.9)}, "optus_lilac": {"albedo_color": Color(2.8, 2.5, 1.9)},
+		"membrane_lit_under": {"albedo_color": Color(0.932, 0.902, 0.859)},
+		"membrane_lit_truss": {"albedo_color": Color(1.03, 0.999, 0.985)}, "membrane_lit_slot": {"albedo_color": Color(0.486, 0.507, 0.496)},
+		"membrane_lit_box": {"albedo_color": Color(1.29, 1.19, 0.957)}, "membrane_lit_panel": {"albedo_color": Color(0.687, 0.666, 0.565)},
+		"membrane_lit_lattice": {"albedo_color": Color(0.752, 0.695, 0.552)},
+		"optus_gantry": {"albedo_color": Color(2.61, 2.45, 2)}, "optus_lilac": {"albedo_color": Color(2.8, 2.5, 1.9)},
 		"optus_lamp": {"albedo_color": Color(1.15, 1.18, 1.3)}, "optus_flange": {"albedo_color": Color(0.42, 0.41, 0.45)},
-		"optus_pod": {"albedo_color": Color(0.72, 0.65, 0.7)}, "catwalk": {"albedo_color": Color(2.2, 1.7, 1.1)},
+		"optus_pod": {"albedo_color": Color(0.72, 0.65, 0.7)}, "catwalk": {"albedo_color": Color(1.1, 1.02, 0.922)},
 		# and in the bowl: the dark walls under and beside the screens, the rooms behind the middle tier, the aisles' half steps
-		"screen_void": {"albedo_color": Color(7.5, 3.6, 2.1)}, "screen_pier": {"albedo_color": Color(2.9, 2.3, 2.1)},
-		"optus_recess": {"albedo_color": Color(2.2, 1.4, 0.92)},
-		"aisle_step": {"albedo_color": Color(0.33, 0.268, 0.194)}, "aisle_step_mid": {"albedo_color": Color(0.27, 0.286, 0.257)},
-		"bronze": {"metallic": 0.1, "roughness": 0.5},
+		"screen_void": {"albedo_color": Color(2.72, 2.44, 2.45)}, "screen_pier": {"albedo_color": Color(1.55, 1.52, 1.56)},
+		"optus_recess": {"albedo_color": Color(1.4, 1.4, 1.22)},
+		"aisle_step": {"albedo_color": Color(0.48, 0.41, 0.339)}, "aisle_step_mid": {"albedo_color": Color(0.444, 0.436, 0.402)},
+		"membrane_lit_rimtube": {"albedo_color": Color(0.955, 1.06, 1.19)}, "optus_strut": {"albedo_color": Color(0.537, 0.537, 0.496)}, "deck": {"albedo_color": Color(0.584, 0.618, 0.618)},
+		"portal_white": {"albedo_color": Color(0.256, 0.239, 0.232)}, "aisle_step_up": {"albedo_color": Color(0.216, 0.202, 0.184)}, "optus_tread": {"albedo_color": Color(0.881, 0.906, 0.906)},
+		"ribbon": {"albedo_color": Color(1, 0.906, 0.931)}, "white": {"albedo_color": Color(0.735, 0.735, 0.767)}, "bronze": {"metallic": 0.1, "roughness": 0.5},
 		"sign_a": {"metallic": 0.1, "roughness": 0.5},
 		# The glass storeys read blue-teal grey from outside in daylight (bronze.py glass), not sky blue.
-		"glass": {"metallic": 0.1, "roughness": 0.3},
+		"glass": {"metallic": 0.1, "roughness": 0.3, "albedo_color": Color(0.74, 0.8, 0.77)},
+		# its bars thin grey-green from the street (the west front, 25 Dec), the glazed storey under the bronze as dark as the podium there
+		"steel_out": {"albedo_color": Color(0.54, 0.6, 0.57)}, "storey": {"albedo_color": Color(0.6, 0.6, 0.58)},
 	},
 	# SCG (2026-11-22, against Google Earth): the roofs are matte pale grey, not glossy white that takes
 	# the sky's blue; the heritage stands' roofs a pale weathered sage, not bright green; the glass
@@ -889,8 +893,8 @@ const SEAT_COLOURS := {
 	# picture (Wikimedia Commons "Marvel Stadium during curtain raiser", 1 July 2022): the lower level warm grey; the middle
 	# pale blue-grey on the city side and the ends (mid), dark on the members' half (mdk); the top cream on the wings (upc),
 	# blue-grey at the ends (up). One grey all round until 25 Dec 2026.
-	"seat_marvel_lo": Color8(161, 160, 154), "seat_marvel_mid": Color8(104, 116, 123), "seat_marvel_mdk": Color8(64, 64, 68),
-	"seat_marvel_up": Color8(110, 116, 129), "seat_marvel_upc": Color8(136, 127, 117),
+	"seat_marvel_lo": Color8(161, 160, 154), "seat_marvel_mid": Color8(111, 123, 128), "seat_marvel_mdk": Color8(64, 64, 68),
+	"seat_marvel_up": Color8(110, 119, 124), "seat_marvel_upc": Color8(145, 134, 119),
 	# The MARVEL letters' red (outside audit 2026-11-28, "bright scarlet"): measured against the grey seats beside them,
 	# roof shut, photos read red 1.2-1.4x the grey with green and blue at about half, saturation 0.65; 196,28,36 rendered
 	# 2.05x and 0.30 (PC check 29 Nov, archive round19/seat_red). This red renders as the photos read.
@@ -999,9 +1003,9 @@ const SEAT_COLOURS := {
 	# orange-brown, the middle cream-white, the lower brown): each times photo over game, per channel in linear light, the
 	# mean of two sunny and two shaded boxes a tier.
 	# (the lower tier's tan chairs beside its grey ones in the shade of 2a: 1.32 / 1.12 / 0.90 of them, linear)
-	"seat_lo_grey": Color(0.56, 0.56, 0.555), "seat_lo_tan": Color(0.5, 0.4, 0.345),
+	"seat_lo_grey": Color(0.585, 0.539, 0.534), "seat_lo_tan": Color(0.522, 0.461, 0.432),
 	"seat_mid_blue": Color(0.63, 0.61, 0.6), "seat_mid_tan": Color(0.63, 0.57, 0.51),
-	"seat_up_pale": Color(0.3, 0.243, 0.19), "seat_up_dark": Color(0.135, 0.109, 0.086),
+	"seat_up_pale": Color(0.273, 0.237, 0.2), "seat_up_dark": Color(0.214, 0.181, 0.141),
 	# ENGIE Stadium: red tip-up seats on black shells with the odd orange one under the roofs, orange with
 	# some red at the open north-east end (a photo sphere in the stands, Jan 2019).
 	"seat_engie_red": Color8(206, 44, 40), "seat_engie_orange": Color8(232, 112, 36),

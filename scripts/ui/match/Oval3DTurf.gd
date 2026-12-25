@@ -810,9 +810,9 @@ func _towers() -> Oval3DTowers:
 ## Sets the ground's towers k of the way up (0 off, 1 a night game), when it has them.
 func _set_towers(k: float) -> void:
 	_tower_level = k
-	var t := _towers()
-	if t != null:
-		t.set_level(k)
+	var t = oval.get("towers")
+	if t is Oval3DTowers:   # a ground lit from its roof has no towers, but its lamps glow (RING_LAMPS)
+		(t as Oval3DTowers).set_level(k)
 
 
 ## The night's light from the ground's own towers (Oval3DTowers): they light the ground and throw
@@ -991,7 +991,7 @@ func _indoor() -> void:
 	# the lamps hang under the roof: it takes none of their light (GroundModels.ROOF_LAYER)
 	sun.light_cull_mask = 0xFFFFF & ~GroundModels.ROOF_LAYER
 	fill.light_cull_mask = 0xFFFFF & ~GroundModels.ROOF_LAYER
-	_set_towers(0.0)
+	_set_towers(1.0)   # under a shut roof the lamps are on at any hour (photos of 1 July 2022 and 26 May 2024)
 
 
 ## Every layer throws the sun's shadow (the light's own default).

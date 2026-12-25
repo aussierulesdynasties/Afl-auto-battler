@@ -18,15 +18,17 @@ stadium 01" (3 October 2026, the empty ground), both Wikimedia Commons:
   - sloping grey walls between the suites' balcony seats; a railing along the top tier's front.
 No photo pixels: plain paints.
 """
-import argparse, glob, json, math, os, struct, sys
+import argparse, glob, io, json, math, os, struct, sys
 import numpy as np
+from PIL import Image
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import bronze
 import stack
 
 SEAT = 0.5                       # seat pitch along a row (build.py)
-NEW = {"suite_wall": (150, 147, 145), "front_rail": (128, 130, 124), "door_dark": (68, 45, 33), "door_sign": (22, 22, 24),
-       "rail_pale": (172, 168, 162), "strut": (150, 146, 138), "strut_dark": (84, 80, 74), "tunnel_white": (199, 186, 178), "bench_grey": (150, 148, 150), "lounge_glass": (121, 118, 38), "counter": (190, 185, 120), "hoop": (196, 195, 190), "optus_led": (120, 232, 228)}
+NEW = {"suite_wall": (146, 145, 145), "front_rail": (149, 141, 121), "door_dark": (80, 74, 67), "door_sign": (22, 22, 24),
+       "rail_pale": (113, 107, 99), "strut": (91, 92, 89), "strut_dark": (84, 93, 80), "tunnel_white": (165, 158, 158), "bench_grey": (150, 148, 150), "lounge_glass": (99, 97, 48), "counter": (91, 89, 95), "hoop": (104, 98, 85), "optus_led": (164, 252, 248)}
 
 
 # ------------------------------------------------------------------------------------------------ glb in and out
@@ -254,6 +256,9 @@ def main():
     for f in glob.glob(os.path.join(o.out, "seats_seat_*.bin")): os.remove(f)
     for n in np.unique(names):
         m = names == n; x, y, z, fx, fz = Q[m].T; n0, n1 = np.zeros(m.sum()), np.ones(m.sum()); np.round(np.stack([-fz, n0, -fx, x, n0, n1, n0, y, fx, n0, -fz, z], 1), 3).astype("<f4").tofile(os.path.join(o.out, "seats_%s.bin" % n)); print(n, m.sum())
+    # the cladding in the real planks' colours (bronze.py repaint)
+    pic = {im["name"]: im for im in G.j["images"]}; new = bronze.repaint(Image.open(io.BytesIO(G.raw(pic["sign_a"]["bufferView"]))))
+    for k, im in new.items(): t = io.BytesIO(); im.save(t, "PNG", optimize=True); G.j["bufferViews"].append(dict(buffer=0, byteLength=t.tell(), _b=t.getvalue())); pic[k]["bufferView"] = len(G.j["bufferViews"]) - 1
     G.save(os.path.join(o.out, "optus.glb")); print("optus.glb", os.path.getsize(os.path.join(o.out, "optus.glb")), {k: len(v) for k, v in W.g.items()})
 
 
