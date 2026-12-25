@@ -33,6 +33,8 @@ func run() -> void:
 	_t("_test_its_bounces_can_be_read_ahead")
 	_t("_test_a_drop_punt_leaves_as_real_ones_do")
 	_t("_test_a_drop_punt_kicks_off_to_a_side")
+	_t("_test_every_drop_punt_leaves_that_way")
+	_t("_test_how_near_goes_with_where_he_is_going")
 	_t("_test_a_kick_nobody_takes_stops_where_the_play_has_it")
 	_t("_test_a_loose_ball_stops_where_the_play_has_it")
 	_t("_test_it_comes_back_off_the_fence")
@@ -291,7 +293,11 @@ func _shortest_on(pace: float) -> float:
 ## Off the boot they lean and turn as unevenly as the 114 measured (Peacock, PhD thesis, table 8.1): ours were all dead
 ## upright and turned dead straight, so none could bounce to a side.
 func _test_a_drop_punt_leaves_as_real_ones_do() -> void:
-	var seen := {"leaning on": [], "leaning aside": [], "end over end": []}
+	var seen := {"leaning on": [], "leaning aside": [], "end over end": [], "to a side": [], "about the upright": []}
+	# Its turning about its own length counts for less (BallPath.drop_punt): put back, it is the spin that was measured.
+	var a := BallPath._data.need("ball_long_semi_m")
+	var b := BallPath._data.need("ball_short_semi_m")
+	var less := 2.0 * b * b / (a * a + b * b)
 	for n in 600:
 		var way := Vector2.from_angle(n * 0.7)
 		var on := Vector3(way.x, way.y, 0.0)
@@ -299,14 +305,52 @@ func _test_a_drop_punt_leaves_as_real_ones_do() -> void:
 		var aside := BallPath.backspin(way, 1.0)
 		seen["leaning on"].append(rad_to_deg(atan2(leaves[0].dot(on), leaves[0].z)))
 		seen["leaning aside"].append(rad_to_deg(asin(leaves[0].dot(aside))))
-		seen["end over end"].append(leaves[1].dot(aside))
-	for it in [["leaning on", 0.0, 11.7], ["leaning aside", 0.0, 8.5], ["end over end", 26.0, 6.7]]:
+		var spin := leaves[1] + leaves[0] * leaves[1].dot(leaves[0]) * (1.0 / less - 1.0)
+		seen["end over end"].append(spin.dot(aside))
+		seen["to a side"].append(spin.dot(on))
+		seen["about the upright"].append(spin.z)
+	for it in [["leaning on", 0.0, 11.7], ["leaning aside", 0.0, 8.5], ["end over end", 26.0, 6.7], ["to a side", 0.0, 5.0],
+			["about the upright", 0.0, 8.5]]:
 		var all: Array = seen[it[0]]
 		var mean: float = all.reduce(func(a, b): return a + b) / all.size()
 		var spread := sqrt(all.reduce(func(a, b): return a + (b - mean) * (b - mean), 0.0) / all.size())
 		_check(absf(mean - it[1]) < 0.12 * it[2] and absf(spread / it[2] - 1.0) < 0.1,
 				"drop punts, %s: %.1f, %.1f either side (%.1f and %.1f measured)" % [it[0], mean, spread, it[1], it[2]])
 	_check(BallPath.drop_punt(Vector2.RIGHT, 5) == BallPath.drop_punt(Vector2.RIGHT, 5), "the same kick always leaves the same")
+
+
+## In the match, one a man marks leaves the boot that way too, and so does a set shot; a snap does not. Kick for kick it is
+## the same each time a match is watched, and not the same from one match to the next.
+func _test_every_drop_punt_leaves_that_way() -> void:
+	for which in ["lead", "pack", "goal"]:
+		var s = load(STAGE).new()
+		s.stage(which)
+		var d: MatchDirector = s.director
+		for f in 3000:
+			s.step(DT)
+			if s._put and d.ball["mode"] == "flight":
+				break
+		_check(s._put and d.ball["mode"] == "flight", "%s: he kicks it" % which)
+		var path: BallPath = d.ball["path"]
+		var leaves := BallPath.drop_punt((d.ball["to"] as Vector2) - (d.ball["from"] as Vector2), d._kick_no())
+		var off := rad_to_deg(path.axis(0.0).angle_to(leaves[0]))
+		_check(off < 1.0 and path.turning(0.0).distance_to(leaves[1]) < 0.5, "%s: it leaves the boot as that drop punt does (%.1f degrees off it)" % [which, off])
+		var now := d._kick_no()
+		_check(now == d._kick_no(), "%s: the same kick again is the same" % which)
+		d._fixture = "another match"
+		_check(now != d._kick_no(), "%s: in another match it is another" % which)
+	GroundModels.play_at("")   # off that match's ground, for the tests after it
+
+
+## How near the ball a man has to get goes with that errand: sent somewhere else, he is free of it.
+func _test_how_near_goes_with_where_he_is_going() -> void:
+	var s = load(STAGE).new()
+	s.stage("lead")
+	var t: Dictionary = s.director.tokens[0]
+	t["reach"] = MatchDirector.TAKE_NEAR
+	MatchMotion.set_goal(t, Vector2(10, 10), 1.0, true)
+	_check(not t.has("reach"), "sent somewhere new, he no longer has to get near the ball")
+	GroundModels.play_at("")
 
 
 ## Left as often as right, and one that leaves dead straight stays on its line.

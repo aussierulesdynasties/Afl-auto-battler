@@ -590,6 +590,7 @@ static func make_token(pos: Vector2, top: float, reaction: float) -> Dictionary:
 ## over his own goal line, a kick-in man fetching it from there): step() stops
 ## holding him inside until he is back on the ground with a goal on it.
 static func set_goal(t: Dictionary, goal: Vector2, urgency: float, immediate := false, past_line := false) -> void:
+	t.erase("reach")   # it went with where he was going: whoever sends him after the ball says so again
 	if past_line:
 		t["over_line"] = true
 	else:
@@ -665,7 +666,6 @@ static func step(t: Dictionary, dt: float) -> void:
 					* maxf(0.0, d - ARRIVE_STOP * 0.5)))
 			desired = to / d * speed
 			var mv := _pick_move(t, to, d, top, speed)
-			t.erase("reach")   # for this step only: whoever sends him after the ball says so on each
 			if not mv.is_empty():
 				mv["goal"] = t["goal"]
 				t["move"] = mv

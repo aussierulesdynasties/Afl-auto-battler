@@ -170,6 +170,8 @@ var _last_how := &""
 
 ## The presentation's own random stream, seeded from the fixture in setup.
 var _rng := RandomNumberGenerator.new()
+## Which match this is: the same one always plays out the same.
+var _fixture := ""
 ## Per side, shirt number to token id.
 var _ids := [{}, {}]            # side -> {num: token id}
 ## The beat running now: {k, kind}; empty between beats.
@@ -269,8 +271,8 @@ func setup(result: Dictionary, p_events: Array) -> void:
 	GroundModels.play_at(VignetteGround.ground_of(result))
 	gate = Vector2(0.0, -(MatchMotion.HALF_WID + 3.0))
 	# Presentation stream: seeded from the fixture, never from MatchSim.
-	_rng.seed = hash("%s|%s|%s|view" % [result.get("home", ""), result.get("away", ""),
-			result.get("label", "")])
+	_fixture = "%s|%s|%s|view" % [result.get("home", ""), result.get("away", ""), result.get("label", "")]
+	_rng.seed = hash(_fixture)
 	_trade = {}
 	for side_roster in result.get("roster", []):
 		for p in (side_roster as Array):
@@ -4603,7 +4605,7 @@ func _kick_goes(p: Dictionary, from: Vector2, to: Vector2, h0: float, dur: float
 	if d < 0.5:
 		_ball_flight(from, to, h0, float(p.get("h1", 1.0)), dur)
 		return
-	var which := int(_beat.get("k", -1))
+	var which := _kick_no()
 	var leaves := BallPath.drop_punt(to - from, which)
 	var axis := leaves[0]
 	var spin := leaves[1]
@@ -4653,7 +4655,12 @@ func _kick_goes(p: Dictionary, from: Vector2, to: Vector2, h0: float, dur: float
 		_ball_flight(from, to, h0, MARK_CHEST, dur, spin, true, axis)
 
 
-## Kick `which` (its event), for nobody to take: it lands short of `rest` and goes on along the grass to stop there. In flight until it lands.
+## Which drop punt the kick on now is (BallPath.drop_punt): the same one every time this match is watched, another in any other match.
+func _kick_no() -> int:
+	return hash("%s|kick|%d" % [_fixture, int(_beat.get("k", -1))])
+
+
+## Kick `which` (BallPath.drop_punt), for nobody to take: it lands short of `rest` and goes on along the grass to stop there. In flight until it lands.
 func _kick_short(which: int, from: Vector2, rest: Vector2, h0: float, secs_for: Callable) -> void:
 	var path := BallPath.short(from, h0, rest, secs_for, which)
 	_ball_flies(path, from, path.spot(path.lands()), path.lands())

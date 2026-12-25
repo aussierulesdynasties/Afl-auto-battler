@@ -42,7 +42,8 @@ const LEANS_ASIDE := 8.5
 const TURNS_WITHIN := 6.7
 const TURNS_ASIDE := 5.0
 const TURNS_ABOUT := 8.5
-## As far out as the furthest of 114 goes.
+## None further out than this many of those: the furthest of 114 kicks spread that way would be about there (the study does
+## not give its own furthest).
 const SPREAD_MOST := 2.5
 ## A set shot snap spins on a tilt, 5.75 turns a second in the film of one off a right foot: this much of it across the
 ## way it goes (end over end, its top going back), up, and along the way it goes. A left foot's is its mirror.
@@ -212,7 +213,8 @@ static func drop_punt(way: Vector2, kick: int) -> Array[Vector3]:
 			.rotated(backspin(way, 1.0), deg_to_rad(out.call(LEANS_ON)))
 	var spin: Vector3 = backspin(way, TURNS + out.call(TURNS_WITHIN)) + on * out.call(TURNS_ASIDE) \
 			+ BrainBall.STRAIGHT_UP * out.call(TURNS_ABOUT)
-	# What it turns about its own long axis carries its ends round by less: by how much easier an oval turns that way.
+	# BrainBall is as hard to turn every way; a real one turns about its own length more easily, so that part of its turning
+	# has less behind it. It is cut by as much (0.57 for this shape): worked out from the shape, not measured.
 	var a := _data.need("ball_long_semi_m")
 	var b := _data.need("ball_short_semi_m")
 	return [axis, spin - axis * spin.dot(axis) * (1.0 - 2.0 * b * b / (a * a + b * b))]

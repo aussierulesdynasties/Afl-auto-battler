@@ -94,7 +94,7 @@ hop costs 6.3 a second, as the director has it (9 December).
 | Hardest and softest kick | 29.7 and 13.0 m/s | high-speed video study via scitepress.org/PublishedPapers/2019/80663 (director 2026-12-04, "Measured boot speed") |
 | How far a man kicks it | 30 m and 0.35 m a point of Kicking | `MatchSim.kick_range` |
 | End-over-end turning | 26.0 rad/s, 6.7 either side | 114 kicks at 30 m: Peacock, PhD, Victoria University, table 8.1 (vuir.vu.edu.au/37861) |
-| How a drop punt leaves the boot | leaning 11.7 degrees either way along its line and 8.5 to a side; turning 5.0 rad/s to a side and 8.5 about the upright, either way (one standard deviation, none past 2.5) | the same 114 kicks, table 8.1 |
+| How a drop punt leaves the boot | leaning 11.7 degrees either way along its line and 8.5 to a side; turning 5.0 rad/s to a side and 8.5 about the upright, either way (one standard deviation) | the same 114 kicks, table 8.1 |
 | Bounce | by its tilt and turning as it lands, 0.6-1.0 m back from a 2 m drop | director 2026-12-09, Cross 2010 (`CROSS`) |
 | Landing faster than that test | the share falls away, to 0.43 at 13.4 m/s and on past it | between Port Adelaide's ball and Naitanui's, above; no figure for a Sherrin on grass at that speed has been published |
 | How hard the grass can hold back a ball that skids | 0.30 of its push up; more the faster it lands, 0.46 at 11.9 m/s down and past it | Cross 2010: at most 0.27 to 0.30, near 45 degrees; Naitanui's ball |
@@ -154,8 +154,21 @@ counted high kicks hopped 3.6 m; before the harder grip they hopped nearly on th
 
 Until 25 December every drop punt left the boot dead upright and turned dead straight, so it could only bounce on or back. The 114
 real ones did not (above), and each of ours now leaves as one of them might (`BallPath.drop_punt`), the same kick always the
-same way. How crooked a kick is does not go by the man's Kicking: the study does not say how it would. How far off its line one
-nobody touches ends up (80 kicks each, within 2 m of the length):
+same way, and another way in another match. How crooked a kick is does not go by the man's Kicking: the study does not say how
+it would. Marked kicks and set shots leave that way too: they come to the same spot at the same time and only turn a little
+crooked on the way, the long axis up to 19 degrees out of the upright plane on the middle one of 40, 40 on one in ten.
+
+Two parts of it are worked out, not measured. No kick is further out than 2.5 of those spreads: the study does not give its
+furthest. And what a ball turns about its own length is cut to 0.57, because an oval turns that way more easily and `BrainBall` is
+as hard to turn every way.
+
+The play already has where the ball ends up, so a kick that will go 2.5 m to the left off the grass leaves the boot aimed that much
+to the right. That goes once the brain plays the matches (row 233): there the ball ends where it ends.
+
+A second hop can be higher than the first (33 of 240 kicks; 48 when they left dead straight): coming down on its end it swaps
+turning and pace for height. No bounce of the 1,116 those kicks made left the ball with more than it came down with.
+
+How far off its line one nobody touches ends up (80 kicks each, within 2 m of the length):
 
 | Kick | Before | Now, the middle one | Eight in ten | The most |
 |---|---|---|---|---|
