@@ -76,10 +76,16 @@ const SPECCY_GLB := {"res://assets/oval3d/speccy_back.glb": ["speccy_back_leaper
 ## Loose-ball moments read off footage, a file each with the one or two men in it (tools/oval3d/film_loose_ball.py; their
 ## moments, places and the ball's whole path are in loose_ball_clips.json): a man lets a tapped ball bounce at his boots,
 ## takes it low in two hands as it kicks up, turns and runs on; a man in the air over another taps a high ball on with his
-## right hand and lands (director 24 Dec 2026: "Approve both"). On the players and ready; nothing in a match plays them
-## yet. On the MetaHuman skeleton, so private like the rest.
+## right hand and lands (director 24 Dec 2026: "Approve both"); a one-hand scoop on the run, a ball taken over the shoulder
+## in stride, one fumbled, chased and taken again, and a jumping tap-on over his own head (director 25 Dec 2026: "All anims
+## look good btw"). On the players and ready; nothing in a match plays them yet. On the MetaHuman skeleton, so private like
+## the rest.
 const LOOSE_BALL_GLB := {"res://assets/oval3d/loose_ball_swoop_01.glb": ["loose_ball_swoop_01"],
-		"res://assets/oval3d/loose_ball_leap_tap_01.glb": ["loose_ball_leap_tap_01_tapper", "loose_ball_leap_tap_01_other"]}
+		"res://assets/oval3d/loose_ball_leap_tap_01.glb": ["loose_ball_leap_tap_01_tapper", "loose_ball_leap_tap_01_other"],
+		"res://assets/oval3d/loose_ball_scoop_01.glb": ["loose_ball_scoop_01"],
+		"res://assets/oval3d/loose_ball_run_on_01.glb": ["loose_ball_run_on_01"],
+		"res://assets/oval3d/loose_ball_fumble_01.glb": ["loose_ball_fumble_01"],
+		"res://assets/oval3d/loose_ball_tap_on_01.glb": ["loose_ball_tap_on_01"]}
 ## The jogging handball, solved off footage (director 2026-12-23), put in by tools/oval3d/add_film_clip.py. Private as
 ## the others. Every man has it, but nothing plays it yet: a handball on the run is still handball_on_run_01.
 const HANDBALL_GLB := "res://assets/oval3d/handball_clips.glb"

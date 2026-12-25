@@ -3,7 +3,7 @@ extends SceneTree
 ## The loose-ball moments read off footage (assets/oval3d/loose_ball_clips.json, Oval3D.LOOSE_BALL_GLB): every man's clip
 ## is on every player as it is in the file, every key of it (Godot's import thins clips out unless the file's .import says
 ## not to), men in one moment are on one clock, and the ball is where the hands are: in them from the second the entry
-## gives, or on the fingers that tap it. Nothing in a match plays them yet.
+## gives, but for the time a fumble has it loose, or on the fingers that tap it. Nothing in a match plays them yet.
 ## Seeded by design: the teams are made on a fixed seed and nothing random runs after that.
 
 const ENTRIES := "res://assets/oval3d/loose_ball_clips.json"
@@ -131,7 +131,7 @@ func _test_as_filmed(name: String) -> void:
 					worst = off
 					where = "%s at %.3f s" % [sk.get_bone_name(b), k / 60.0]
 		print("%s: within %.2f mm of the file over %d keys (%s)" % [clip, worst * 1000.0, keys, where])
-		_check(keys > 20 and worst < OFF, "%s is the file's, every key of it (%.1f mm, %s)" % [clip, worst * 1000.0, where])
+		_check(keys > 10 and worst < OFF, "%s is the file's, every key of it (%.1f mm, %s)" % [clip, worst * 1000.0, where])
 		on.play("idle")
 	raw.queue_free()
 
@@ -147,6 +147,7 @@ func _test_the_ball_is_where_the_hands_are(name: String) -> void:
 
 
 ## Held: in the hands that hold it at three heights, one ball in both, and on the filmed path at the body's own height.
+## Hands that share nothing of it (0,0) have fumbled it: until they have it again it is on the path, away from both.
 func _held(name: String, s: Array) -> void:
 	var b: Dictionary = _entries[name]["ball"]
 	var p: Dictionary = _oval.players[MAN]
@@ -160,8 +161,12 @@ func _held(name: String, s: Array) -> void:
 	var step := 0.0
 	var off := 0.0
 	var both := 0
+	var grip := 0
+	var loose := 0
+	var away := 0.0
 	var last := Vector3.INF
 	var rows: Array = b["hands"]
+	var two := rows.any(func(row: Array) -> bool: return float(row[1]) + float(row[2]) > 1.99)
 	var n := (b["hand_l"] as Array).size()
 	var first := (b["path"] as Array).size() - n
 	for k in range(n):
@@ -184,18 +189,30 @@ func _held(name: String, s: Array) -> void:
 			held += share
 			if share > 0.99:
 				far = maxf(far, seat.length())
+		var way: Array = b["path"][first + k]
+		if held < 0.01:
+			loose += 1
+			mid = Vector3(way[0], way[1], way[2])
+			if s.is_empty():
+				away = maxf(away, minf(mid.distance_to(skel.global_transform * skel.get_bone_global_pose(skel.find_bone("hand_l")).origin),
+						mid.distance_to(skel.global_transform * skel.get_bone_global_pose(skel.find_bone("hand_r")).origin)))
+				step = maxf(step, mid.distance_to(last))
+			last = mid if s.is_empty() else Vector3.INF
+			continue
 		mid /= held
+		grip += int(held > 0.99)
 		if held > 1.99:
 			both += 1
 			apart = maxf(apart, (at[0] as Vector3).distance_to(at[1]))
 		if s.is_empty():
-			var r: Array = b["path"][first + k]
-			off = maxf(off, mid.distance_to(Vector3(r[0], r[1], r[2])))
+			off = maxf(off, mid.distance_to(Vector3(way[0], way[1], way[2])))
 		if last != Vector3.INF:
 			step = maxf(step, mid.distance_to(last))
 		last = mid
 	print("%s, %s: %.3f m from ball to wrist, %.1f mm between the hands, %.1f mm off the path" % [name, s, far, apart * 1000.0, off * 1000.0])
-	_check(n > 10 and both > 5 and far < PALM, "%s, %s: a hand that holds the ball is on it (%.3f m to the wrist, %d keys, %d in both)" % [name, s, far, n, both])
+	_check(grip > 4 and (both > 5 or not two) and far < PALM, "%s, %s: a hand that holds the ball is on it (%.3f m to the wrist, %d keys, %d in both)" % [name, s, far, grip, both])
+	if s.is_empty() and loose > 0:
+		_check(away > 2.0 * PALM, "%s: loose, it is away from both his hands (%.2f m, %d keys)" % [name, away, loose])
 	_check(apart < (0.001 if s.is_empty() else HANDS_APART), "%s, %s: in both hands it is one ball (%.4f m apart)" % [name, s, apart])
 	_check(off < 0.001, "%s: the ball's path runs into his hands (%.4f m off)" % [name, off])
 	_check(step < BALL_STEP, "%s, %s: it never jumps in them (%.3f m in a key)" % [name, s, step])

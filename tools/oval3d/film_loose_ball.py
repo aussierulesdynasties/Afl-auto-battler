@@ -9,14 +9,17 @@ FILM.json is the skill's game_clip.py on the finished clip: each man's bone turn
 and the ball. READ.json holds what was read off the film by eye and measured on it, in clip seconds:
   "moments"  what happens, in order: {"bounce_s": 0.25, "hands_s": 0.567}
   "at"       the moment the ball is met at (a name in "moments"): the way it comes is read just before it
-  "hands"    who holds the ball from then on, [clip s, left, right] each, blended in between; left out when nobody does
+  "over"     how many keys that way and speed are read over: OVER, or fewer when the ball bounces inside them
+  "hands"    who holds the ball from then on, [clip s, left, right] each, blended in between, 0,0 while it is loose again
+             after a fumble; left out when nobody does
   "touch"    for a tap: the hand that gets to it, "hand_l" or "hand_r"; the way it leaves is read just after
 Writes the clips into a .glb of their own, and NAME's entry into the .json: "moments" and "touch", and
   "men"            each man's clip, and where his hips are and the way they face at its start and end
   "comes"          the ball at "at": its place, the way it is going ("yaw_deg", "down_deg") and how fast (m/s)
   "leaves"         the same just after a tap
   "ball"           "path": the ball key by key over the whole clip, its middle (m) and its long axis, in the clip's space.
-                   With "hands", from the first row of them ("from_s"): the same against each hand, "hand_l" and "hand_r"
+                   With "hands", from the first row of them ("from_s"): the same against each hand, "hand_l" and "hand_r".
+                   While the hands' shares are 0,0 the ball is on "path"
 The first man starts at 0,0 facing +z; the other man and the ball are placed from him. The Root bone stays still: the
 hips carry the travel. The .glb is on the MetaHuman skeleton: publish it with tools/epic_assets.sh, never git add it.
 """
@@ -51,11 +54,12 @@ def placed(film, letters, root):
     return men, (np.array(film["ball"]["p"]) - start) @ turn.T, np.array(film["ball"]["a"]) @ turn.T
 
 
-def going(ball, k, fps, after=False):
+def going(ball, k, fps, over, after=False):
     """The ball where it is met (key k, between two of them), and the way it goes and how fast before it or after."""
     last = math.ceil(k) if after else int(k)
-    a, b = (last, last + OVER) if after else (last - OVER, last)
-    v = (ball[b] - ball[a]) * fps / OVER
+    a, b = (last, last + over) if after else (last - over, last)
+    assert 0 <= a and b < len(ball), "the clip has no %d keys of the ball there" % over
+    v = (ball[b] - ball[a]) * fps / over
     speed = float(np.linalg.norm(v))
     here = ball[int(k)] + (ball[math.ceil(k)] - ball[int(k)]) * (k - int(k))
     return dict(zip("xyz", (round(float(x), 3) for x in here)), yaw_deg=round(math.degrees(math.atan2(v[0], v[2])), 1),
@@ -88,13 +92,13 @@ def main():
         assert off < 1e-3, "%s: hips %.4f m off the film" % (name, off)
         print("%s: %d keys, %.3f s, hips within %.2f mm of the film" % (name, n, (n - 1) / fps, off * 1000))
 
-    met = read["moments"][read["at"]] * fps
+    met, over = read["moments"][read["at"]] * fps, read.get("over", OVER)
     entry = {"moments": read["moments"], "length_s": round((n - 1) / fps, 3),
              "men": {name: {"start": stands(now[name], 0), "end": stands(now[name], n - 1)} for name in names},
-             "comes": going(ball, met, fps)}
+             "comes": going(ball, met, fps, over)}
     held = {"hz": fps, "path": rows(np.c_[ball, axis])}
     if "touch" in read:
-        entry.update(touch=read["touch"], leaves=going(ball, met, fps, after=True))
+        entry.update(touch=read["touch"], leaves=going(ball, met, fps, over, after=True))
     if "hands" in read:
         first = round(read["hands"][0][0] * fps)
         held.update(from_s=round(first / fps, 4), hands=read["hands"])
