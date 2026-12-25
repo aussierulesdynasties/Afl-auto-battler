@@ -44,6 +44,21 @@ def standing(src, r):
     return (L < 27) | ((L < 35) & (lab[..., 2] < -4)), ((soft < 42) & (rough > 5) & (lab[..., 2] > -2)) | ((rough > 9.5) & (L < 45)), rough
 
 
+def ndimage_rough(lab, r):
+    """How much the brightness jumps about within a metre."""
+    L = lab[..., 0]; soft = cv2.GaussianBlur(L, (0, 0), 1.2 * r); return np.sqrt(np.maximum(cv2.GaussianBlur((L - soft) ** 2, (0, 0), 1.0 * r), 0))
+
+
+def canopy(lab, rough, r):
+    """The tree crowns of an aerial, whole: green, darker than a lawn, and rough; not the shade beside them (bluer) or a lawn (smooth, light). Measured on
+    the SCG's figs and lone trees, York Park's oaks, Gold Coast's car park, Optus's young gums (26 Dec 2026)."""
+    g = lambda c: cv2.GaussianBlur(c.astype("f4"), (0, 0), .8 * r); L, A, B, R = g(lab[..., 0]), g(lab[..., 1]), g(lab[..., 2]), g(rough)
+    m = (L < 46) & (A + .25 * np.minimum(B, 0) < -4.2) & (A < -4.2) & (R > 5.2) & (B > -7); m = ndimage.binary_opening(m, iterations=max(1, int(.6 * r))); w = lambda c: cv2.GaussianBlur(c.astype("f4"), (0, 0), 4 * r)
+    dome = ((L < 37) & (A < -10.5) & (B > -2) & (R > 2.6)).astype("u1"); m |= cv2.morphologyEx(dome, cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (int(4 * r) | 1,) * 2)) > 0      # smooth dark domes: Townsville's rain trees, Gold Coast's mangroves
+    bush = ((w(lab[..., 0]) < 36) & (w(rough) > 4.3) & (w(lab[..., 1]) < -1.8)).astype("u1"); m |= cv2.morphologyEx(cv2.resize(bush, None, fx=.25, fy=.25, interpolation=cv2.INTER_AREA), cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (int(4 * r) | 1,) * 2)).repeat(4, 0).repeat(4, 1)[:m.shape[0], :m.shape[1]] > 0      # grey gum bush in its own shade: dark and rough over 16 m and more (Blacktown)
+    h, _ = ndimage.label(~m); s = np.bincount(h.ravel()); return m | ((s < 15 * r * r)[h] & (h > 0))
+
+
 def uvs(k, p):
     """The texture places of a glb's part, unpacked (whole-number storage, KHR_texture_transform)."""
     i = p.src["attributes"]["TEXCOORD_0"]; t = k.acc(i); c = k.j["accessors"][i]; T = t[p.T.ravel()].astype(float)
@@ -82,6 +97,12 @@ def built(slug, half, px):
             V = p.V[(p.V[..., 1].max(1) > 2.5) & (np.abs(p.V.mean(1)[:, [0, 2]]).max(1) < half)]
             if len(V): cv2.fillPoly(M, list(((V[:, :, [0, 2]] + half) * r).astype("i4")), 1) if len(V) < 40000 else M.__setitem__(tuple(np.clip(((V.reshape(-1, 3)[:, [2, 0]] + half) * r).astype(int), 0, px - 1).T), 1)
     q, _ = ndimage.label(ndimage.binary_closing(M, iterations=4)); c = np.bincount(q.ravel()); c[0] = 0; hull = cv2.convexHull(np.argwhere(q == c.argmax())[:, ::-1].astype("i4")); cv2.fillPoly(M, [hull], 1)      # no tree inside the ground
+    g = json.load(open(os.path.join(ROOT, "data", "ground_boundaries.json"), encoding="utf-8"))["grounds"].get(slug)
+    if g:      # nor on the oval or within 10 m of its fence, where the stands leave gaps
+        w = g.get("fence") or g["boundary"]; t = np.linspace(0, 2 * np.pi, 120, endpoint=False); n = (len(w) - 1) // 2; R = w[0] + sum(w[2 * i + 1] * np.cos((i + 1) * t) + w[2 * i + 2] * np.sin((i + 1) * t) for i in range(n)) + 10; e = math.radians(g["frame"][2])
+        cv2.fillPoly(M, [((np.c_[g["frame"][0] + R * np.cos(t + e), g["frame"][1] + R * np.sin(t + e)] + half) * r).astype("i4")], 1)
+    else:
+        near = np.argwhere(M)[:, ::-1]; near = near[np.hypot(*(near - px / 2).T) < 105 * r]; cv2.fillPoly(M, [cv2.convexHull(near.astype("i4"))], 1) if len(near) > 3 else None
     return ndimage.binary_dilation(ndimage.binary_closing(M, iterations=3), iterations=int(1.5 * r))
 
 
@@ -110,23 +131,28 @@ def trees(slug, half, r, crown, lab, water, out, sun=None):
     """The near trees set right by the aerial: each crown as wide as the real one, those with no real crown (on a road, a roof, a path) taken out, and a tree
     put on every real crown that has none. trees.bin (x, z, height, radius, shade) or backdrop_trees.bin (x, y, z, height, radius, shade)."""
     d = os.path.join(ROOT, "assets", "grounds", slug); own = not os.path.exists(os.path.join(d, "backdrop_trees.bin")); f = "trees.bin" if own else "backdrop_trees.bin"; n = 5 if own else 6; t = np.fromfile(os.path.join(d, f), "<f4").reshape(-1, n).astype(float); zi, hi, ri = (1, 2, 3) if own else (2, 3, 4); g = os.path.join(d, f[:-4] + "_col.bin"); col = np.fromfile(g, "<f4").reshape(-1, 3) if os.path.exists(g) else None
-    ours = built(slug, half, crown.shape[0]); leaf = (cv2.boxFilter(lab[..., 1], -1, (int(2 * r) | 1,) * 2) < -1.0) & (cv2.boxFilter(lab[..., 2], -1, (int(2 * r) | 1,) * 2) > .5); mask = ndimage.binary_opening(crown & leaf & ~water & ~ours, iterations=1); mask = ndimage.binary_closing(mask, iterations=2); D = ndimage.distance_transform_edt(mask) / r; near = ndimage.maximum_filter(D, int(3 * r) | 1); W = mask.shape[0]
-    inn = (np.abs(t[:, 0]) < half - 2) & (np.abs(t[:, zi]) < half - 2); px = lambda v: np.clip(((v + half) * r).astype(int), 0, W - 1); real = near[px(t[:, zi]), px(t[:, 0])]; keep = ~inn | (real > .55); rad = np.where(inn, np.minimum(t[:, ri], real * 1.3 + .5), t[:, ri]); k = rad / t[:, ri]
+    ours = built(slug, half, crown.shape[0]); leaf = (cv2.boxFilter(lab[..., 1], -1, (int(2 * r) | 1,) * 2) < -1.0) & (cv2.boxFilter(lab[..., 2], -1, (int(2 * r) | 1,) * 2) > .5); mask = canopy(lab, ndimage_rough(lab, r), r) & ~water & ~ours
+    mask = cv2.morphologyEx(mask.astype("u1"), cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (int(1.8 * r) | 1,) * 2)) > 0; D = ndimage.distance_transform_edt(mask) / r; near = ndimage.maximum_filter(D, int(3 * r) | 1); W = mask.shape[0]
+    inn = (np.abs(t[:, 0]) < half - 2) & (np.abs(t[:, zi]) < half - 2); px = lambda v: np.clip(((v + half) * r).astype(int), 0, W - 1); real = near[px(t[:, zi]), px(t[:, 0])]; L0 = lab[..., 0]; o_ = (~mask).astype("f4"); wide = (int(14 * r) | 1,) * 2; ring = cv2.blur(L0 * o_, wide) / np.maximum(cv2.blur(o_, wide), 1e-3); stand = (ring - cv2.GaussianBlur(L0, (0, 0), .8 * r) > 7) | (D > 2.2) | (cv2.blur(o_, wide) < .35)      # a crown is darker than the ground round it; a mown stripe hardly is
+    keep = ~inn | ((real > .55) & (real * 1.3 + .5 > .6 * t[:, ri]) & ndimage.maximum_filter(stand, int(2 * r) | 1)[px(t[:, zi]), px(t[:, 0])]); rad = np.where(inn, np.minimum(t[:, ri], real * 1.3 + .5), t[:, ri]); k = rad / t[:, ri]
     t[:, hi] *= np.where(inn, np.maximum(k, .25) ** .8, 1); t[:, ri] = rad; went = int((~keep).sum()); t = t[keep]; col = None if col is None else col[keep]; cover = np.zeros(mask.shape, "u1")
     for q in t[(np.abs(t[:, 0]) < half) & (np.abs(t[:, zi]) < half)]: cv2.circle(cover, (int((q[0] + half) * r), int((q[zi] + half) * r)), max(1, int(q[ri] * r * 1.05)), 1, -1)
     left = mask & (cover == 0); DL = ndimage.distance_transform_edt(left) / r; peak = (DL == ndimage.maximum_filter(DL, int(2.5 * r) | 1)) & (DL > 1.0); y, x = np.nonzero(peak); o = np.argsort(-DL[y, x]); y, x = y[o], x[o]; new = []; rng = np.random.default_rng(5); taken = np.zeros(mask.shape, "u1")
     for yy, xx in zip(y, x):
-        if taken[yy, xx]: continue
-        q = min(DL[yy, xx] * 1.25 + .3, 5.5); cv2.circle(taken, (int(xx), int(yy)), max(1, int(q * r * .9)), 1, -1); new.append((xx / r - half, yy / r - half, q))
+        if taken[yy, xx] or not stand[yy, xx]: continue
+        q = min(DL[yy, xx] * 1.25 + .3, 8.5); cv2.circle(taken, (int(xx), int(yy)), max(1, int(q * r * .9)), 1, -1); new.append((xx / r - half, yy / r - half, q))
     new = np.array(new).reshape(-1, 3); print("trees: %d taken out, %d made smaller, %d added, %d now" % (went, int((k[inn] < .95).sum()), len(new), len(t) + len(new)))
     if len(new):
-        h = np.where(new[:, 2] > 2, 2.35 * new[:, 2] * rng.uniform(.85, 1.15, len(new)), 1.5 * new[:, 2]); s = rng.choice(t[:, -1], len(new))
+        h = np.where(new[:, 2] > 2, np.minimum(2.35 * new[:, 2], 7.6 + .95 * new[:, 2]) * rng.uniform(.85, 1.15, len(new)), 1.5 * new[:, 2]); s = rng.choice(t[:, -1], len(new))
         from scipy.spatial import cKDTree
         by = cKDTree(t[:, [0, zi]]).query(new[:, :2])[1]; col = None if col is None else np.r_[col, col[by] * rng.uniform(.88, 1.12, (len(new), 1))]
         if own: add = np.c_[new[:, 0], new[:, 1], h, new[:, 2], s]
         else: fy = floor(slug, new[:, 0], new[:, 1]); print("their feet at", np.nanpercentile(fy, [0, 25, 50, 75, 100]).round(1), "unknown", int(np.isnan(fy).sum())); add = np.c_[new[:, 0], np.where(np.isnan(fy), t[by, 1], fy), new[:, 1], h, new[:, 2], s]
         t = np.r_[t, add]
     if sun is not None: by_shadow(t, half, r, lab[..., 0], sun, zi, hi, ri)
+    if not own and os.path.exists(os.path.join(d, "trees.bin")):      # the ground's other list has some of them already
+        o = np.fromfile(os.path.join(d, "trees.bin"), "<f4").reshape(-1, 5); from scipy.spatial import cKDTree
+        dd, ii = cKDTree(o[:, :2]).query(t[:, [0, zi]]); two = dd < np.maximum(2.5, .9 * o[ii, 3]); print("in both lists, taken out", int(two.sum())); t = t[~two]; col = None if col is None else col[~two]
     os.makedirs(out, exist_ok=True); t.astype("<f4").tofile(os.path.join(out, f)); None if col is None else col.astype("<f4").tofile(os.path.join(out, f[:-4] + "_col.bin"))
 
 
@@ -167,9 +193,9 @@ def by_shadow(t, half, r, L, az, zi, hi, ri):
 
 def main():
     a = argparse.ArgumentParser(); a.add_argument("slug"); a.add_argument("lat", type=float); a.add_argument("lon", type=float); a.add_argument("out"); a.add_argument("--half", type=float, default=320); a.add_argument("--px", type=int, default=2048)
-    a.add_argument("--k", type=int, default=18); a.add_argument("--shift", default="0,0"); a.add_argument("--city", action="store_true", help="trees stand in paving: no bare earth under them"); a.add_argument("--sun", type=float, default=None, help="the way shadows fall, degrees from east toward south, when they fall at about 45 degrees: near trees no taller than their shadows"); a.add_argument("--trees", default="", help="also set the near trees right, written to this folder"); a.add_argument("--wet", default="", help="json file of polygons, metres east and south: open water there whatever the maps say"); a.add_argument("--look", default=""); a.add_argument("--cache", default="D:/Temp/claude/gtiles20"); a = a.parse_args(); r = a.px / 2 / a.half      # r = pixels a metre
+    a.add_argument("--k", type=int, default=28); a.add_argument("--shift", default="0,0"); a.add_argument("--city", action="store_true", help="trees stand in paving: no bare earth under them"); a.add_argument("--sun", type=float, default=None, help="the way shadows fall, degrees from east toward south, when they fall at about 45 degrees: near trees no taller than their shadows"); a.add_argument("--trees", default="", help="also set the near trees right, written to this folder"); a.add_argument("--wet", default="", help="json file of polygons, metres east and south: open water there whatever the maps say"); a.add_argument("--look", default=""); a.add_argument("--cache", default="D:/Temp/claude/gtiles20"); a = a.parse_args(); r = a.px / 2 / a.half      # r = pixels a metre
     sx, sz = map(float, a.shift.split(",")); p = math.radians(a.lat); src = aerial(a.lat + sz / 110950, a.lon - sx / (111412.84 * math.cos(p)), a.half, a.px, a.cache); old = old_map(a.slug, a.half, a.px); w = cv2.createHanningWindow((a.px, a.px), cv2.CV_32F)
-    shade, crown, rough = standing(src, r); out = shade | crown
+    shade, crown, rough = standing(src, r); crown = crown | canopy(cv2.cvtColor(src.astype("f4") / 255, cv2.COLOR_BGR2Lab), rough, r); out = shade | crown
     try:      # the other aerial, brought to this one's colours, where this one is in shadow
         e = aerial(a.lat + sz / 110950, a.lon - sx / (111412.84 * math.cos(p)), a.half, a.px, a.cache, "e"); no = (np.abs(e.astype(int) - 204).max(-1) < 3).mean()
         if no > .3: raise ValueError("no picture there at this size")
