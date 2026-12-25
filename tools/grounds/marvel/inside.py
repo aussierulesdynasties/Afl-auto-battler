@@ -338,8 +338,13 @@ def main():
     ins = lambda x, z: np.hypot(x, z) < 101
     for p in G.prims:                                   # the curtain down the closed roof's two long edges: only what shows from outside, over the side roofs
         if p[0] == "roofshut" and p[1] == "soffit": curt = p[2][(np.ptp(p[2][..., 0], 1) > 100) & (p[2][..., 1].min(1) < 36)].copy(); curt[..., 1] = np.maximum(curt[..., 1], 36.74)
+        if p[0] == "roofshut" and p[1] == "soffit": ends = p[2][(np.ptp(p[2][..., 0], 1) < 1) & (np.ptp(p[2][..., 1], 1) > 8)].copy(); ends[..., 1] = np.maximum(ends[..., 1], 36.5)      # and across its two ends
     print("roof curtain", len(curt), curt.reshape(-1, 3).min(0).round(2), curt.reshape(-1, 3).max(0).round(2))
-    G.keep("roofshut", "soffit", lambda x, y, z: np.zeros(len(x), bool)); G.add("roofshut", "soffit", curt); G.keep("roofshut", "white", lambda x, y, z: np.zeros(len(x), bool))
+    G.keep("roofshut", "soffit", lambda x, y, z: np.zeros(len(x), bool)); G.add("roofshut", "soffit", np.r_[curt, ends])
+    for e in (1, -1):                                   # a lid from the ends' curtains to the roof sheets
+        for zo, yo in ((0, 38.8), (17, 39.15), (34, 39.5)):
+            for s in (1, -1): G.add("roofshut", "deck2", quad((e * 82.9, yo, MID + s * zo), (e * 84.15, yo, MID + s * zo), (e * 84.15, yo, MID + s * (zo + 17)), (e * 82.9, yo, MID + s * (zo + 17))))
+    G.keep("roofshut", "white", lambda x, y, z: np.zeros(len(x), bool))
     G.keep(I, "white", lambda x, y, z: ~((np.abs(x) < 85) & (y < 37.35) & (np.hypot(x, z) - R_back(np.arctan2(z, x)) < 1.0)))          # the grey web under the side roofs, inside the back wall (the street sees the rest)
     for m in ("silver", "signblack", "lamp"):          # the thin lamp gantry; the two end screens' and four corner cases stay
         G.keep("merged", m, lambda x, y, z, m=m: ~((y > 27) & (y < 36.6) & ins(x, z) & (np.hypot(x, z) < 99)) if m != "signblack"
@@ -393,12 +398,12 @@ def main():
                 L = [(51, RAFTERS[i0]), (42.9, (RAFTERS[i0] + RAFTERS[i1]) / 2), (28.3, RAFTERS[i1])]; G.add("roofshut", "in_rafter", poly([(x, float(vault(h)) - .9, ZS(s, h)) for h, x in L], .22))
     G.add("roofshut", "in_midtube", beam((-XE, T_m - .6, MID), (XE, T_m - .6, MID), .7, sides=8))      # where the two halves meet: the rafters' own colour (2024)
     for e in (1, -1):                                   # its two ends come down onto the walkway beam
-        for s in (1, -1): G.add("roofshut", "soffit", strip(np.stack([np.full(19, e * (XE + .3)), np.full(19, 36.5), ZS(s, HS)], 1), np.stack([np.full(19, e * (XE + .3)), vault(HS) + .1, ZS(s, HS)], 1))[0]); G.add("roofshut", "in_gantry", strip(np.stack([np.full(19, e * (XE + .1)), np.full(19, 36.5), ZS(s, HS)], 1), np.stack([np.full(19, e * (XE + .1)), vault(HS) + .1, ZS(s, HS)], 1))[0])
+        for s in (1, -1): G.add("roofshut", "in_gantry", strip(np.stack([np.full(19, e * (XE + .1)), np.full(19, 36.5), ZS(s, HS)], 1), np.stack([np.full(19, e * (XE + .1)), vault(HS) + .1, ZS(s, HS)], 1))[0])
     # ---- each long side
     TY = 36.2
     for s in (1, -1):
         z0 = ZS(s, 51.0); zt = ZS(s, 66.0); zc = ZS(s, 79.0)
-        G.add(NC, "in_tube", beam((-XE - 1, TY, z0), (XE + 1, TY, z0), 1.5, sides=10))
+        G.add(NC, "in_tube", beam((-XE, TY, z0), (XE, TY, z0), 1.5, sides=10))
         xs = np.arange(-XE, XE - 1, 1.32); V = []
         for x in xs: V += quad((x, TY + .82, z0 - s * .42), (x + 1.0, TY + .82, z0 - s * .42), (x + 1.0, TY + 1.12, z0 - s * .30), (x, TY + 1.12, z0 - s * .30))
         G.add(NC, "in_pale", V)
@@ -446,7 +451,8 @@ def main():
         G.add(I, "in_gantry", quad((x0, 35.3, zA), (x0, 35.3, zB), (x0, 36.7, zB), (x0, 36.7, zA)) + quad((x0, 35.3, zA), (x0, 35.3, zB), (x1, 35.3, zB), (x1, 35.3, zA)) + quad((x0, 36.7, zA), (x0, 36.7, zB), (x1, 36.7, zB), (x1, 36.7, zA)) + quad((x1, 31.9, zA), (x1, 31.9, zB), (x1, 36.7, zB), (x1, 36.7, zA)))
         x2 = s * (XE + .4); G.add(I, "soffit", quad((x2, 31.6, -60), (x2, 31.6, 60), (x2, 36.9, 60), (x2, 36.9, -60)))      # and its pale outside, as the model always had it
         for sz in (1, -1):                              # the step between the side roofs and the lower end roof
-            t = _bearing(R_back, s * XE, sz); zw = at(R_back, t, 0, -.1)[2]; zi = ZS(sz, 51.0); G.add(I, "in_dark", quad((s * (XE + .12), 28.6, zi), (s * (XE + .12), 28.6, zw), (s * (XE + .12), 37.3, zw), (s * (XE + .12), 37.3, zi)))
+            t = _bearing(R_back, s * XE, sz); zw = at(R_back, t, 0, -.1)[2]; zi = ZS(sz, 51.0); G.add(I, "in_dark", quad((s * (XE + .12), 28.6, zi), (s * (XE + .12), 28.6, zw), (s * (XE + .12), 37.3, zw), (s * (XE + .12), 37.3, zi + sz * 5)) + [[(s * (XE + .12), 28.6, zi), (s * (XE + .12), 37.3, zi + sz * 5), (s * (XE + .12), 36.75, zi)]])
+            G.add(I, "soffit", quad((x2, 31.6, sz * 53), (x2, 31.6, zw), (x2, 37.25, zw), (x2, 37.25, sz * 53)))
         for z in np.arange(MID - 60, MID + 60.1, 6.0):
             if abs(z) < 15.5: continue
             for q, dy in ((-1.1, 0), (-.2, 0), (.7, 0), (-.7, .95), (.3, .95)): _lamp(G, (s * (XG - .35), 31.3 + dy, z + q), (-s, -.45, 0), .78, .62)
