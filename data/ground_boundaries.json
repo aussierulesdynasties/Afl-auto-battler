@@ -512,42 +512,50 @@
    ],
    "goal_x": 81.93,
    "boundary": [
-    70.276,
-    -0.3548,
-    -2.7987,
-    14.4082,
-    -1.1538,
-    0.3478,
-    0.7845,
-    -1.4082,
-    -0.4339,
-    -0.248,
-    0.5334,
-    -0.7432,
-    0.3971,
-    0.2232,
-    -0.3171,
-    -0.5161,
-    -0.3209,
-    0.3574,
-    -0.0664,
-    0.2981,
-    0.0799
+    69.2967,
+    -0.2425,
+    -2.7976,
+    15.0549,
+    -1.532,
+    0.0189,
+    0.0774,
+    -1.3237,
+    -0.1592,
+    0.244,
+    0.2493,
+    -0.5608,
+    0.0697,
+    0.0002,
+    -0.0919,
+    0.0742,
+    -0.0222,
+    -0.0744,
+    0.0392,
+    -0.2102,
+    -0.0531,
+    0.0224,
+    0.0947,
+    -0.2055,
+    -0.0498,
+    0.0223,
+    0.0103,
+    -0.1137,
+    0.0149
    ],
    "boundary_fit": {
-    "n": 360,
-    "order": 10,
-    "rms_m": 0.017,
-    "p95_m": 0.026,
-    "max_m": 0.031,
-    "largest_gap_deg": 1.03
+    "n": 720,
+    "order": 14,
+    "rms_m": 0.169,
+    "p95_m": 0.436,
+    "max_m": 0.84,
+    "largest_gap_deg": 0.51
    },
    "ends_vs_goal_lines_m": [
-    0.711,
-    0.06
+    0.073,
+    0.091
    ],
-   "source": "Google Earth top-down mosaic (0.2 m/px, ground level so no lean), 2026-11-22: painted line read along 1440 rays round a hand prior of 29 points read off gridded crops (50 m arc junctions, goal lines), fitted as a 10-term Fourier radius about (1, 0). Goals: middle of each goal line from the goal squares (posts lean in Google Earth, squares do not). Centre: centre square's middle. Fence: model/arena.py LOOP (OSM pitch edge shifted onto Google Earth; along the Western Stand it follows the stand's podium).",
-   "trace_error": 0.62,
+   "source": "Line read again 26 Dec 2026 off Google's 2026 satellite picture (zoom 21, 0.08 m/px, straight down): the picture unrolled round the centre and the painted line followed all the way round; the goal and behind lines straight between the behind posts. The first trace (22 Nov) left the paint by up to 5 m in five places. Goals: middle of each goal line from the goal squares (posts lean in Google Earth, squares do not). Centre: centre square's middle. Fence: model/arena.py LOOP (OSM pitch edge shifted onto Google Earth; along the Western Stand it follows the stand's podium).",
+   "trace_error": 0.3,
    "centre_vs_goals_mid_m": [
     -0.2,
     -0.005
@@ -631,8 +639,8 @@
     "largest_gap_deg": 1.77
    },
    "runoff_m": {
-    "min": 0.41,
-    "max": 9.37
+    "min": 4.36,
+    "max": 9.57
    }
   },
   "people_first": {
