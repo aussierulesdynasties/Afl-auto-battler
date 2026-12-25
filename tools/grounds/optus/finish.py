@@ -26,7 +26,7 @@ import stack
 
 SEAT = 0.5                       # seat pitch along a row (build.py)
 NEW = {"suite_wall": (150, 147, 145), "front_rail": (128, 130, 124), "door_dark": (38, 34, 32), "door_sign": (22, 22, 24),
-       "rail_pale": (172, 168, 162), "strut": (150, 146, 138), "strut_dark": (84, 80, 74), "tunnel_white": (214, 210, 203), "bench_blue": (92, 158, 205), "hoop": (196, 195, 190), "optus_led": (120, 232, 228)}
+       "rail_pale": (172, 168, 162), "strut": (150, 146, 138), "strut_dark": (84, 80, 74), "tunnel_white": (214, 210, 203), "bench_grey": (150, 148, 150), "lounge_glass": (64, 66, 38), "counter": (190, 185, 120), "hoop": (196, 195, 190), "optus_led": (120, 232, 228)}
 
 
 # ------------------------------------------------------------------------------------------------ glb in and out
@@ -212,7 +212,7 @@ def main():
     Q = np.r_[Q, np.array(fill)]; tier = np.r_[tier, ["mid"] * len(fill)]
     for k in ("portal_white", "portal_inside", "loge_white"): G.put("portals", k, [])
     # the long sides' levels, the north-east corner, field level, the box seats
-    Q, tier, U = stack.north(G, B, W, Q, tier, U); U, Au = stack.top(G, B, W, U); Q, tier, nl = stack.loge(W, B, Q, tier); U = stack.screens(G, B, W, U); stack.crown(G, B, W); print("seats back where the old entrances stood %d, box-seat block %d" % (len(fill), nl))
+    Q, tier, U = stack.north(G, B, W, Q, tier, U); U, Au = stack.top(G, B, W, U); Q, tier = stack.middle(G, B, W, Q, tier); Q, tier, nl = stack.loge(W, B, Q, tier); U = stack.screens(G, B, W, U); stack.crown(G, B, W); print("seats back where the old entrances stood %d, box-seat block %d" % (len(fill), nl))
     # the entrances
     um = "aisle_step_up"; du = set(); n0 = len(W.cuts)
     for a in stack.TOP:
@@ -241,7 +241,7 @@ def main():
     k = clear(Q[:, [0, 2]], Q[:, 1]); print("seats taken out: lower/middle %d of %d" % ((~k).sum(), len(k))); Q, tier = Q[k], tier[k]; k = clear(U[:, [0, 2]], U[:, 1]); print("top tier %d of %d" % ((~k).sum(), len(k))); U = U[k]
     ang = lambda P: np.arctan2(P[:, 1] - c[1], P[:, 0] - c[0]); g = np.random.default_rng(2018); t = ang(Q[:, [0, 2]]); r = np.hypot(*(Q[:, [0, 2]] - c).T); names = np.full(len(Q), "seat_mid_tan", "<U14")
     speck = .55 * g.random(len(Q)) + .45 * g.random((400, 4096))[(Q[:, 1] * 7).astype(int) % 400, ((t + math.pi) * r / 1.0).astype(int) % 4096]; rank = lambda m: speck[m].argsort().argsort() / max(1, m.sum())
-    lob = tier == "lob"; tier[lob] = "lo"; lo = tier == "lo"; b = np.round(np.degrees(t) / 2).astype(int); topz = {k: Q[lo & (b == k)][:, 1].max() for k in np.unique(b[lo])}; back = np.array([topz.get(k, 6.5) for k in b]); fr = np.clip((back - Q[:, 1]) / np.maximum(back - 2.0, 1), 0, 1)
+    lob = tier == "lob"; tier[lob] = "lo"; lo = tier == "lo"; b = np.round(np.degrees(t) / 2).astype(int); topz = {k: Q[lo & (b == k)][:, 1].max() for k in np.unique(b[lo])}; back = np.array([topz.get(k, 6.5) for k in b]); fr = np.clip((back - Q[:, 1]) / np.maximum(back - stack.FOOT, 1), 0, 1)
     SHARE = ([0, .1, .2, .3, .4, .5, .6, .7, .8, 1], [.62, .5, .46, .33, .26, .2, .12, .07, .02, .0])      # tan seats by place in the lower tier, back to front (three blocks of 2a)
     names[lo] = "seat_lo_grey"
     for z in np.unique(np.round(fr[lo], 2)): m = lo & (np.round(fr, 2) == z); names[np.where(m)[0][rank(m) < np.interp(z, *SHARE)]] = "seat_lo_tan"

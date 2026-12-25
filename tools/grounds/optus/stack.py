@@ -1,7 +1,9 @@
 """Optus Stadium, finish.py's second half: the levels of the long sides, to photos 2a and 04 (their solved cameras agree to
 about 0.3 m), and the parts between the tiers.
 
-  - north: the lower tier rises 0.2 m a row (it was 0.3), 20 rows to a standing strip at 6.0 m; club balcony 7.9-8.6 m,
+  - the lower tier all round: 22 rows 0.8 m deep from a wall 1.15 m high, rising 0.2-0.23 m a row (it was 0.3), its stairs,
+    tunnels, fence and the raised block over the north's middle where photos 1a and 2a show them;
+  - north: a standing strip behind the last row; club balcony 7.9-8.6 m,
     suites 12.3-13.1 and 16.0-16.9, the top tier's front 19.25-20.0 with its three front rows back (they stood 0.7-1.6 m
     higher); columns, their struts and the V struts where 2a shows them;
   - its east corner: each balcony stops where the photo's does, a set-back slab and a grey beam run on behind to the end
@@ -17,7 +19,7 @@ COL = [16.0 * k for k in range(7, 22)]                       # north columns, on
 COLS = [16.0 * k for k in range(32, 47)]                     # south columns
 A0, B0, C0 = 103.3, 111.2, 110.6                             # where the two suite levels and the club balcony stop (east)
 A1, B1, C1 = 344.8, 336.5, 337.6                             # and at the west end (04)
-EDGE = 96                                                    # the end stand's side
+EDGE = 96.7                                                  # the end stand's side
 # the top tier: an aisle midway between every two trusses, each with its entrance; open bays between four pairs of them, a
 # terrace in the middle of the north (1a, 1b, 1c; 1a's camera solved on the trusses' own spacing, 0.25 m)
 TOP = [8.0 + 16 * k for k in range(50)]
@@ -25,13 +27,23 @@ BAYS = [(120, 136), (312, 328), (520, 536), (712, 728)]
 MID = (216, 232)
 DARK = [.72, .74, .7, .65, .55, .5, .47, .48, .45, .45, .35, .25, .2, .17, .14, .08, .03, .02, .01, 0, 0, 0, 0]      # the share of dark chairs in each of its rows, front to back
 KN = ([8.6, 9.0, 9.6, 11.5, 13.6, 14.5, 15.6, 17.5, 18.4, 19.5], [7.9, 8.15, 8.6, 10.45, 12.3, 13.1, 14.2, 16.0, 16.9, 18.0])      # north heights: build.py's, the photos'
-LOUNGE, BENCH = (169.4, 281.4), (209.8, 240.0)               # the open lounge under the north's front rows, the team benches (1a)
-# the lower tier's aisles: 1a shows the north's middle, 2a the north-east and the south-east, 04 the north-west; the rest at the same spacing
-AISLES = [-37.5, -19.0, -2.5, 15.0, 34.1, 51.0, 67.3, 83.0, 97.1, 107.2, 123.1, 136.9, 153.4, 172.0, 186.7, 202.6, 217.4, 231.6, 247.3, 263.3, 278.3, 294.0, 311.2, 325.7, 342.9, 352.0, 367.5, 382.5, 397.0, 411.5, 426.5, 441.0, 455.5, 470.0, 485.0, 500.0, 515.5, 531.0, 547.0, 563.0, 579.5, 596.0, 612.5, 629.5, 646.5, 663.0, 679.5, 696.0, 714.3, 730.5, 746.0]
-BLOCK = (203, 247)                                           # raised rows behind the benches (1a)
-# field tunnels: inner sides at the front, inner sides at the back row, that row, where its lintel's foot is (row, height), its sides' height at the front
-TUNNELS = [((112.9, 123.1), (113.1, 121.7), 15.4, (12.0, 3.77), 2.0), ((327.4, 336.2), (328.2, 335.3), 13.2, (10.2, 3.75), 2.0), ((722.0, 729.9), (717.7, 724.5), 13.0, (12.0, 4.6), 2.1),
-           ((165.9, 169.4), (165.4, 169.0), 4.2, (3.0, 1.9), 2.02), ((281.4, 285.0), (281.7, 284.5), 4.0, (3.0, 1.85), 2.02)]
+# the lower tier (2a, 1a and 04, solved apart, agree): 22 rows 0.8 m deep from a wall 1.15 m high, rising 0.2-0.23 m a row by station
+FOOT, ROWS, RISE = 1.15, 22, ([0, 96, 140, 225, 310, 360, 450, 540, 624, 700, 760, 800], [.21, .21, .205, .202, .202, .205, .21, .221, .232, .226, .212, .21])
+LOUNGE, LROW, BENCH = (165.1, 280.5), 4, (206.5, 243.4)      # the open lounge under the north's first four rows, the team benches (1a)
+BLOCK, BROW, BUP = (202.2, 247.9), 13, .36                   # the raised rows behind the benches: its sides, its first row, how much higher
+# the lower tier's aisles: 1a the north, 2a the east and the south-east, 04 the north-west; the west mirrors the east, the south keeps its spacing. A pair: a stair along a tunnel's side, its place at row 0 and at row 17
+AISLES = [15.5, 34.6, 50.7, 66.7, 83.3, 93.6, 105.2, (123.7, 121.2), 135.2, 151.9, 172.0, 187.7, 203.4, 217.2, 232.4, 246.5, 263.3, 278.0, 294.0, 311.2, 325.7, 342.9, 354.2, 366.0, 381.2, 399.0, 415.0, 434.5, 450.5, 467.0, 483.5, 499.5,
+          516.3, 533.0, 549.8, 566.5, 583.3, 600.0, 616.8, 632.8, 651.0, 666.0, 682.0, 698.5, 716.1, 733.9, 750.5, 765.5, 783.0, 799.2]
+BSTAIR, BESIDE = [203.1, 218.2, 230.5, 247.0], [201.2, 248.9]      # the raised rows' own stairs, the ones beside them
+# field tunnels: inner sides at the front, at the back row, that row, the lintel's foot (row, height), the tops of the two sides (row, height), the row where the lintel stands upright
+LONG = lambda r, z: [[(0, 1.95), (r, z)]] * 2
+SMALL = [(0, 1.9), (4.5, 3.0), (8.7, 3.0)], [(0, .7), (3.4, .75), (3.6, 2.4), (4.5, 3.0), (8.7, 3.0)]
+TUNNELS = [((112.9, 122.6), (111.9, 120.4), 17, (15.5, 3.8), LONG(17, 5.0)), ((327.4, 336.2), (328.2, 335.3), 17, (15.5, 3.8), LONG(17, 5.0)), ((721.0, 728.9), (721.2, 727.6), 18.25, (17, 4.25), LONG(18.25, 5.6)),
+           ((160.9, 164.6), (160.9, 164.6), 8.7, (4.5, 1.78), SMALL, 4.5), ((281.0, 284.2), (281.0, 284.2), 8.7, (4.5, 1.78), SMALL[::-1], 4.5)]
+# the middle tier: build.py's aisles and the photos' places for them (none: one too many), the box seats' sides, the south's east wall
+MOVE = [(753.5, 760), (769.2, 776), (784.7, 792), (0.0, None), (15.3, 8), (30.5, 24), (45.7, 40), (61.0, 56), (76.4, 72), (91.9, 88), (359.8, 360), (375.0, 376), (389.9, 392), (404.7, 408), (419.3, 424), (433.9, 440), (448.4, None), (463.0, 456), (477.6, 472), (492.4, 488)] + list(zip(
+    [507.3, 522.5, 537.9, 553.7, 569.7, 586.2, 603.0, 620.0, 637.1, 654.2, 671.3, 688.2, 704.9, 721.3, 737.6], [501.5, 516.5, 531.6, 546.6, 561.7, 576.7, 591.8, 606.8, 621.9, 636.9, 685.4, 700.6, 716.1, 731.7, 746.6]))
+LOGE, SW, SUITES = (654.2, 678.9), 753.8, 746.4
 
 
 def bar(a, b, w):
@@ -74,13 +86,16 @@ class Bowl:
         """Triangles moved along the ring by some stations, their distance from its front line kept."""
         P = V.reshape(-1, 3); i, f, d, _ = self.where(P[:, [0, 2]]); return np.array([self.at(s + by, x + self.ring(self.LE, s + by) - self.ring(self.LE, s), y) for s, x, y in zip(i + f, d, P[:, 1])]).reshape(V.shape)
 
-    def soft(self, s):
-        """How steep the lower tier is at station s, of 0.3 m a row: the north rises 0.2."""
-        s = np.asarray(s, float) % self.n; return 1 - np.clip(np.minimum((s - 88) / 24, (360 - s) / 24), 0, 1) / 3
-    def cap(self, s): return 6.0 + (self.soft(s) - 2 / 3) * 1.5
+    def shift(self, V, by):
+        """Triangles moved along the ring by some stations, their distance out kept."""
+        P = V.reshape(-1, 3); i, f, d, _ = self.where(P[:, [0, 2]]); return np.array([self.at(s + by, x, y) for s, x, y in zip(i + f, d, P[:, 1])]).reshape(V.shape)
+
+    def rise(self, s): return float(np.interp(s % self.n, *RISE))
+    def tread(self, r, up=False): return lambda s: FOOT + self.rise(s) * r + (BUP if up else 0)      # the lower tier's row r
+    def rake(self, s, r): return self.tread(r, BLOCK[0] < s % self.n < BLOCK[1] and r >= BROW)(s)
+    def cap(self, s): return self.tread(ROWS)(s)
     def ru(self, r): return lambda s: self.ring(self.LE, s) + self.ring(self.row_up, s) * r      # the top tier's row r: its front edge, its height
     def zu(self, r, o=0): return lambda s: self.ring(self.ZU0, s) + (33.5 - self.ring(self.ZU0, s)) / 24 * r + o
-    def rake(self, s, r): return np.minimum(2 + .3 * r * self.soft(s), self.cap(s)) + np.where((np.asarray(s) > BLOCK[0]) & (np.asarray(s) < BLOCK[1]) & (np.asarray(r) >= 12), .5, 0)
     def ring(self, R, s): return R if np.isscalar(R) else float(np.interp(s % self.n, np.arange(self.n + 1), np.r_[R, R[0]]))
     def at(self, s, d, z): s %= self.n; i = int(s); f = s - i; j = (i + 1) % self.n; p = self.LD[i] * (1 - f) + self.LD[j] * f + d * (self.EN[i] * (1 - f) + self.EN[j] * f); return np.array([p[0], z, p[1]])
     def band(self, R0, z0, R1, z1, s0, s1):
@@ -105,54 +120,141 @@ def railing(W, B, R, z, s0, s1, h=1.05, step=1.9, off=.08, top=True, w=.045):
     W.add("front_rail", T)
 
 
-def mouth(W, B, front, back, r1, foot, z0):
-    """A field tunnel through the lower tier: two sloping concrete sides, a leaning lintel, dark inside; W.cuts takes the rows out."""
-    t = .4; P = lambda s, r, z: B.at(s, B.ring(B.LA, s) + .8 * r, z); side = lambda k, r: front[k] + (back[k] - front[k]) * r / r1; zt = float(B.rake((back[0] + back[1]) / 2, r1)) + .15; zi = foot[1]; F = [P(front[k], 0, 0) for k in (0, 1)]; K = [P(back[k], r1, 0) for k in (0, 1)]; Y = np.array([0, 1.0, 0]); N = []
+def mouth(W, B, front, back, r1, foot, tops, hd=None):
+    """A field tunnel through the lower tier: two concrete sides, a lintel over it, dark inside; W.cuts takes the rows out.
+
+    front, back: its sides' stations at the fence line and at row r1. foot: the lintel's foot (row, height). tops: each side's
+    top edge from the front, (row, height). hd: the row of the lintel's top where it stands upright (none: it leans to r1)."""
+    t = .4; P = lambda s, r, z: B.at(s, B.ring(B.LA, s) + .8 * r, z); side = lambda k, r: front[k] + (back[k] - front[k]) * r / r1; zt = tops[0][-1][1]; zi = foot[1]; F = [P(front[k], 0, 0) for k in (0, 1)]; K = [P(back[k], r1, 0) for k in (0, 1)]; Y = np.array([0, 1.0, 0]); N = []
     for k in (0, 1):
-        d = K[k] - F[k]; L = np.linalg.norm(d); d /= L; n = np.array([-d[2], 0, d[0]]); n *= np.sign((F[k] - F[1 - k]) @ n); N.append((n, d)); a = F[k] + n * t / 2; O = [a, a + Y * z0, a + d * L + Y * zt, a + d * (L + .5) + Y * zt, a + d * (L + 3)]; O.insert(4, a + d * (L + 3) + Y * (zi - .1)); T = []
-        for q in (-1, 1): Z = [o + n * q * t / 2 for o in O]; T += [[Z[0], Z[i], Z[i + 1]] for i in range(1, len(Z) - 1)]
-        for i in range(1, 4): T += quad(O[i] - n * t / 2, O[i + 1] - n * t / 2, O[i + 1] + n * t / 2, O[i] + n * t / 2)
-        W.add("tunnel_white", T + quad(O[0] - n * t / 2, O[0] + n * t / 2, O[1] + n * t / 2, O[1] - n * t / 2)); g = [a + Y * (z0 + .9), a + d * L + Y * (zt + .9)]; W.add("front_rail", bar(*g, .05) + sum([bar(a + d * L * f + Y * (z0 + (zt - z0) * f), a + d * L * f + Y * (z0 + (zt - z0) * f + .9), .045) for f in np.linspace(0, 1, max(2, int(L / 1.6)))], []))
-    r0 = foot[0]; f = [P(side(k, r0), r0, zi) for k in (0, 1)]; b = [K[k] + Y * zt for k in (0, 1)]; e = [K[k] + N[k][1] * .5 + Y * zt for k in (0, 1)]; far = [K[k] + N[k][1] * 3 for k in (0, 1)]
-    W.add("tunnel_white", quad(f[0], f[1], b[1], b[0]) + quad(b[0], b[1], e[1], e[0]) + quad(e[0] - Y * .6, e[1] - Y * .6, e[1], e[0])); W.add("door_dark", quad(f[0], f[1], far[1] + Y * zi, far[0] + Y * zi) + quad(far[0], far[1], far[1] + Y * zi, far[0] + Y * zi)); W.add("strut_dark", quad(F[0] + Y * .02, F[1] + Y * .02, far[1] + Y * .02, far[0] + Y * .02))
-    W.add("front_rail", bar(b[0] + Y * .9, b[1] + Y * .9, .05) + sum([bar(b[0] + (b[1] - b[0]) * f_, b[0] + (b[1] - b[0]) * f_ + Y * .9, .045) for f_ in np.linspace(0, 1, 5)], []))
-    dm = (N[0][1] + N[1][1]) / 2; dm /= np.linalg.norm(dm); pl = [(N[k][0], (F[k] + N[k][0] * (t - .1)) @ N[k][0]) for k in (0, 1)] + [(dm, (K[0] + K[1]) / 2 @ dm + .5), (-dm, 2.0 - (F[0] + F[1]) / 2 @ dm), (Y, 7.0)]; W.cuts.append(pl); W.mouths.append(pl)
+        d = K[k] - F[k]; L = np.linalg.norm(d); d /= L; n = np.array([-d[2], 0, d[0]]); n *= np.sign((F[k] - F[1 - k]) @ n); N.append((n, d)); a = F[k] + n * t / 2; O = [a] + [a + d * L * r / r1 + Y * z for r, z in tops[k]] + [a + d * (L + .5) + Y * zt, a + d * (L + 3) + Y * (zi - .1), a + d * (L + 3)]; T = []
+        for q in (-1, 1): Z = [o + n * q * t / 2 for o in O]; T += [[Z[0], Z[i], Z[i + 1]] for i in range(1, len(Z) - 1)] if len(tops[k]) == 2 else [x for i in range(1, len(Z) - 2) for x in quad(Z[i] * [1, 0, 1], Z[i + 1] * [1, 0, 1], Z[i + 1], Z[i])]
+        for i in range(1, len(O) - 1): T += quad(O[i] - n * t / 2, O[i + 1] - n * t / 2, O[i + 1] + n * t / 2, O[i] + n * t / 2)
+        W.add("tunnel_white", T + quad(O[0] - n * t / 2, O[0] + n * t / 2, O[1] + n * t / 2, O[1] - n * t / 2))
+        for p, q in zip(O[1:], O[2:len(tops[k]) + 1]):      # a low rail on its top
+            p, q = p + Y * .22, q + Y * .22
+            if np.linalg.norm((q - p)[[0, 2]]) > .5: W.add("front_rail", bar(p, q, .05) + sum([bar(p + (q - p) * f - Y * .22, p + (q - p) * f, .04) for f in np.linspace(.02, .98, max(2, int(np.linalg.norm(q - p) / 1.6)))], []))
+    r0 = foot[0]; hd = r1 if hd is None else hd; f = [P(side(k, r0), r0, zi) for k in (0, 1)]; h = [P(side(k, hd), hd, zt) for k in (0, 1)]; b = [K[k] + Y * zt for k in (0, 1)]; e = [K[k] + N[k][1] * .5 + Y * zt for k in (0, 1)]; far = [K[k] + N[k][1] * 3 for k in (0, 1)]
+    W.add("tunnel_white", quad(f[0], f[1], h[1], h[0]) + (quad(h[0], h[1], b[1], b[0]) if hd < r1 else []) + quad(b[0], b[1], e[1], e[0]) + quad(e[0] - Y * .6, e[1] - Y * .6, e[1], e[0])); W.add("door_dark", quad(f[0], f[1], far[1] + Y * zi, far[0] + Y * zi) + quad(far[0], far[1], far[1] + Y * zi, far[0] + Y * zi)); W.add("strut_dark", quad(F[0] + Y * .02, F[1] + Y * .02, far[1] + Y * .02, far[0] + Y * .02))
+    dm = (N[0][1] + N[1][1]) / 2; dm /= np.linalg.norm(dm); pl = [(N[k][0], (F[k] + N[k][0] * (t - .1)) @ N[k][0]) for k in (0, 1)] + [(dm, (K[0] + K[1]) / 2 @ dm + .15), (-dm, 2.0 - (F[0] + F[1]) / 2 @ dm), (Y, 7.0)]; W.cuts.append(pl); W.mouths.append(pl)
+
+
+def aisles_at(r):
+    """The gaps in row r of the lower tier, round the ring: (station, half its width in metres to the next chair's middle)."""
+    a = [(np.interp(r, [0, 17], x) if isinstance(x, tuple) else x, .73 if isinstance(x, tuple) else .83) for x in AISLES]; b0, b1 = BLOCK
+    if r < BROW: return sorted(a)
+    a = [x for x in a if not b0 < x[0] < b1] + [(x, .83) for x in BSTAIR] + [(b0, .4), (b1, .4)]
+    return sorted(a + ([(x, .83) for x in BESIDE] if r > BROW else []))
 
 
 def lower(G, B, W, Q, tier):
-    """The lower tier's aisles and chairs, laid again round the photos' aisles; the raised rows; the tunnels."""
-    V, N, U = G.tris("optus", "seats"); C = V.mean(1); i, f, d, ok = B.where(C[:, [0, 2]]); low = ok & (C[:, 1] < 8.7) & (d < -10); holes = [(110, 125), (160, 168), (318, 336)]      # the old tunnels: whole rows from beside them
-    keep = np.ones(len(V), bool); add = []
-    for a, b in holes:
-        keep &= ~(low & (i >= a) & (i < b)); g = 126 if a < 200 else 300; m = low & (i >= g) & (i < g + b - a); P = V[m].reshape(-1, 3); j, e, dd, _ = B.where(P[:, [0, 2]]); s0 = j + e; s1 = s0 - g + a; o = dd - np.array([B.ring(B.LA, x) for x in s0]); add.append((np.array([B.at(x, B.ring(B.LA, x) + q, y) for x, q, y in zip(s1, o, P[:, 1])]).reshape(-1, 3, 3), N[m], U[m]))
-    V, N, U = [np.concatenate([x[keep]] + [y[k] for y in add]) for k, x in enumerate((V, N, U))]
-    P = V.reshape(-1, 3); C = V.mean(1); i, f, d, ok = B.where(C[:, [0, 2]]); low = ok & (C[:, 1] < 8.7) & (d < -10); j, e, dd, _ = B.where(P[:, [0, 2]]); lv = np.repeat(low, 3); s = j + e
-    r = np.repeat((d - np.array([B.ring(B.LA, x) for x in i + f])) / .8, 3); blk = np.repeat((i >= BLOCK[0]) & (i < BLOCK[1]), 3) & (r > 11.97)
-    y = np.where(P[:, 1] <= 2, P[:, 1], np.minimum(2 + (P[:, 1] - 2) * B.soft(s), B.cap(s))) + np.where(blk, .5, 0); P = P.copy(); P[lv, 1] = y[lv]; V = P.reshape(-1, 3, 3)
-    a, b = LOUNGE; keep = ~(low & (i + f > a) & (i + f < b) & (V[..., 1].max(1) < 2.02) & (r[::3] < .12)); G.put("optus", "seats", V[keep], N[keep], U[keep])
+    """The lower tier, laid from the photos: 22 rows from a wall a metre high, their chairs and half steps, the raised rows
+    behind the benches, the tunnels, the wall and its fence, the standing strip behind (2a, 1a, 04: three cameras agree)."""
+    V, N, U = G.tris("optus", "seats"); C = V.mean(1); i, f, d, ok = B.where(C[:, [0, 2]]); keep = ~(ok & (C[:, 1] < 8.7) & (d < -10)); la = lambda r: (lambda s: B.ring(B.LA, s) + .8 * r); a0, a1 = LOUNGE; b0, b1 = BLOCK; nv, nu = [], []
+    def strip(R0, z0, R1, z1, s0, s1, v0, v1):      # treads and risers in the bowl's own paint: a piece every two stations
+        e = [s0] + [x for x in range(int(math.ceil(s0 / 2 + 1e-6)) * 2, int(math.ceil(s1)), 2) if s0 + .3 < x < s1 - .3] + [s1]
+        for p, q in zip(e, e[1:]): A, D, E, F = B.at(p, R0(p), z0(p)), B.at(q, R0(q), z0(q)), B.at(q, R1(q), z1(q)), B.at(p, R1(p), z1(p)); u0, u1 = p * .065625, q * .065625; nv.extend([[A, D, E], [A, E, F]]); nu.extend([[[u0, v0], [u1, v0], [u1, v1]], [[u0, v0], [u1, v1], [u0, v1]]])
+    for r in range(ROWS):
+        v = .95 - .00465 * min(r, 13)
+        for p, q in [(a1, a0 + B.n)] + ([(a0, a1)] if r >= LROW else []):
+            for x0, x1 in ([(p, b0), (b0, b1), (b1, q)] if p == a0 and r >= BROW else [(p, q)]):
+                z, y = B.tread(r, x0 == b0), B.tread(r - 1, x0 == b0 and r > BROW); strip(la(r), z, la(r + 1), z, x0, x1, v, v - .0028)
+                if r and not (p == a0 and r == LROW): strip(la(r), y, la(r), z, x0, x1, v + .0019, v)
+    nv = np.array(nv); nn = np.cross(nv[:, 1] - nv[:, 0], nv[:, 2] - nv[:, 0]); L = np.linalg.norm(nn, axis=1); g = L > 1e-9; nn = nn[g] / L[g][:, None]; nn *= np.where(nn[:, 1:2] < -.5, -1, 1); nv = nv[g]
+    side = abs(nn[:, 1]) < .5; c = nv.mean(1) - [-24.77, 0, 7.65]; nn[side] *= -np.sign((nn[side] * c[side]).sum(1))[:, None]      # treads face up, risers the ground
+    G.put("optus", "seats", np.concatenate([V[keep], nv]), np.concatenate([N[keep], np.repeat(nn[:, None], 3, 1)]), np.concatenate([U[keep], np.array(nu)[g]]))
     for t in TUNNELS: mouth(W, B, *t)
     inside = lambda p, m=.35: any(all(np.asarray(p) @ n < d + (m if n[1] == 0 else 0) for n, d in pl) for pl in W.mouths)
     # chairs and half steps
-    old = tier == "lo"; Q, tier = Q[~old], tier[~old]; new = []; S = []; en = lambda s: B.EN[int(s) % B.n]; loc = lambda s, d: np.linalg.norm(B.at(s + .5, d, 0) - B.at(s - .5, d, 0))
-    for a, b in zip(AISLES, AISLES[1:] + [AISLES[0] + B.n]):
-        for r in range(20):
-            m = (a + b) / 2; w = loc(m, B.ring(B.LA, m) + .8 * r + .42); u0, u1 = a + .83 / w, b - .83 / w; n = int(round((u1 - u0) * w / .5)) + 1
-            for x in np.linspace(u0, u1, n):
-                nn = B.N[int(x) % B.n]; z = float(B.rake(x, r))
-                if (r > 14 and not nn) or 2 + .3 * r * B.soft(x) > B.cap(x) - .1: continue
-                p = B.at(x, B.ring(B.LA, x) + .8 * r + .42, z)
-                if not inside(p): new.append([p[0], z, p[2], *(-en(x))]); tt = "lob" if BLOCK[0] < x < BLOCK[1] and r >= 12 else "lo"; S.append(tt)
-    T = []
-    for a in AISLES:
-        for r in range(20):
-            if (r > 13 and not B.N[int(a) % B.n]) or 2 + .3 * (r + 1) * B.soft(a) > B.cap(a) + .02: continue
-            d = B.ring(B.LA, a) + .8 * r; w = .6 / loc(a, d); z = float(B.rake(a, r)); h = .15 * float(B.soft(a)); c = [B.at(a + q * w, d + o, z) for o in (.4, .8) for q in (-1, 1)]; up = np.array([0, h, 0])
+    old = tier == "lo"; Q, tier = Q[~old], tier[~old]; new, S, T = [], [], []; loc = lambda s, d: np.linalg.norm(B.at(s + .5, d, 0) - B.at(s - .5, d, 0))
+    for r in range(ROWS):
+        A = aisles_at(r)
+        for (a, ga), (b, gb) in zip(A, A[1:] + [(A[0][0] + B.n, A[0][1])]):
+            m = (a + b) / 2; w = loc(m, B.ring(B.LA, m) + .8 * r + .42); u0, u1 = a + ga / w, b - gb / w
+            if u1 < u0: continue
+            for x in np.linspace(u0, u1, max(1, int((u1 - u0) * w / .497)) + 1):
+                if r < LROW and a0 - .5 < x % B.n < a1 + .5: continue
+                p = B.at(x, B.ring(B.LA, x) + .8 * r + .42, float(B.rake(x, r)))
+                if not inside(p): new.append([p[0], p[1], p[2], *(-B.EN[int(x) % B.n])]); S.append("lob" if b0 < x % B.n < b1 and r >= BROW else "lo")
+        if r == ROWS - 1: continue
+        for a, ga in A:
+            if ga < .7 or (r < LROW and a0 < a < a1) or (r == BROW - 1 and b0 < a < b1): continue
+            d = B.ring(B.LA, a) + .8 * r; w = (.5 if ga < .8 else .6) / loc(a, d); z = float(B.rake(a, r)); up = np.array([0, B.rise(a) / 2, 0]); c = [B.at(a + q * w, d + o, z) for o in (.4, .8) for q in (-1, 1)]
             if inside(c[0], .1) or inside(c[1], .1): continue
             T += quad(c[0], c[1], c[1] + up, c[0] + up) + quad(c[0] + up, c[1] + up, c[3] + up, c[2] + up) + quad(c[0], c[2], c[2] + up, c[0] + up) + quad(c[1], c[3], c[3] + up, c[1] + up)
-    G.put("aisle_steps", "aisle_step", T); a, b = BLOCK; zr = lambda r, o: (lambda s: 2 + .3 * r * float(B.soft(s)) + o); la = lambda r: (lambda s: B.ring(B.LA, s) + .8 * r)
-    W.add("suite_wall", B.band(la(11.95), zr(11, .1), la(11.95), zr(12, .8), a, b) + B.band(la(11.95), zr(12, .8), la(12.15), zr(12, .8), a, b)); railing(W, B, la(12), zr(12, .8), a, b, .45)
-    for s in (a, b): W.add("suite_wall", B.plate(s, [(la(11.95)(s), zr(12, 0)(s)), (la(11.95)(s), zr(12, .85)(s)), (la(20.5)(s), zr(20, .85)(s)), (la(20.5)(s), zr(20, 0)(s))], .25))
+    G.put("aisle_steps", "aisle_step", T)
+    # the raised rows: a wall across the lower ones, a glass front, a sloping wall at each side
+    zb = lambda o: (lambda s: FOOT + B.rise(s) * BROW + o); W.add("suite_wall", B.band(la(BROW), zb(-.25), la(BROW), zb(.63), b0, b1) + B.band(la(BROW), zb(.63), la(BROW + .2), zb(.63), b0, b1)); railing(W, B, la(BROW + .1), zb(.63), b0, b1, .52)
+    for s in (b0, b1): z = zb(0)(s); W.add("suite_wall", B.plate(s, [(la(BROW)(s), z - .3), (la(BROW)(s), z + .7), (la(ROWS)(s), z + 2.85), (la(ROWS)(s), z + 1.2)], .2))
+    hoops(W, B, [(s, BROW + .12, FOOT + B.rise(s) * BROW, 1.15) for s in BESIDE])
+    # the wall at the ground: a metre of concrete, its coping, a fence of upright bars; none across a tunnel or the lounge
+    cut = sorted([(t[0][0] - .5, t[0][1] + .5) for t in TUNNELS if not a0 - 6 < t[0][0] < a1 + 6] + [(min(t[0][0] for t in TUNNELS if a0 - 6 < t[0][0] < a1 + 6) - .5, max(t[0][1] for t in TUNNELS if a0 - 6 < t[0][0] < a1 + 6) + .5)])
+    for s0, s1 in zip([c[1] for c in cut], [c[0] for c in cut[1:]] + [cut[0][0] + B.n]):
+        W.add("suite_wall", B.band(la(0), 0, la(0), FOOT, s0, s1)); W.add("rail_pale", B.band(la(-.05), FOOT - .1, la(-.05), FOOT + .02, s0, s1) + B.band(la(-.05), FOOT + .02, la(.3), FOOT + .02, s0, s1)); fence(W, B, la(.05), lambda s: FOOT + .02, s0, s1, .86)
+    slab = lambda s: float(B.rake(s, LROW)) + .02; fence(W, B, la(LROW + .1), slab, a0, a1, .62)
+    # the lounge under the north's front rows: a slab edge, glass behind it, a low rail at the grass; the benches in its middle (1a, 2a)
+    p, q = BENCH; W.add("suite_wall", B.band(la(LROW - .05), 1.48, la(LROW - .05), slab, a0, a1) + B.band(la(LROW - .05), slab, la(LROW + .3), slab, a0, a1) + B.band(la(LROW - .05), 1.48, la(LROW + .6), 1.48, a0, a1)); W.add("rail_pale", B.band(la(LROW - .08), 1.46, la(LROW - .08), 1.52, a0, a1))
+    for s in (a0, a1): W.add("suite_wall", B.plate(s, [(la(LROW - .8)(s), 0), (la(LROW - .8)(s), 1.5), (la(LROW - .05)(s), 2.0), (la(LROW + .6)(s), 2.0), (la(LROW + .6)(s), 0)], .3))
+    for x0, x1 in ((a0, p), (q, a1)):
+        W.add("strut_dark", B.band(la(-.15), .03, la(LROW + .5), .03, x0, x1)); W.add("door_dark", B.band(la(LROW + .5), 0, la(LROW + .5), .8, x0, x1)); W.add("lounge_glass", B.band(la(LROW + .5), .8, la(LROW + .5), 1.5, x0, x1)); railing(W, B, la(-.1), lambda s: 0, x0, x1, .55, off=0, step=1.87, w=.05)
+        for s in np.arange(x0 + .7, x1, 1.4): W.add("strut_dark", bar(B.at(s, la(LROW + .45)(s), 0), B.at(s, la(LROW + .45)(s), 1.5), .08))
+    door = [(p, p + 3.3), (q - 3.4, q)]; W.add("suite_wall", B.band(la(0), 1.84, la(LROW - .05), 2.1, p, q) + B.band(la(0), 1.72, la(0), 1.84, p, q) + B.band(la(1.2), 0, la(1.2), .84, p + 3.3, q - 3.4) + B.band(la(.2), .03, la(1.2), .03, p, q)); W.add("door_dark", B.band(la(1.2), .84, la(1.2), 1.84, p + 3.3, q - 3.4) + sum([B.band(la(.15), 0, la(.15), 1.76, *x) for x in door], []))
+    for s in (p, q): W.add("suite_wall", B.plate(s, [(la(-.05)(s), 0), (la(-.05)(s), .75), (la(1.0)(s), 1.8), (la(LROW + .6)(s), 1.8), (la(LROW + .6)(s), 0)], .12))      # the benches' side walls (1a)
+    for s in (p, p + 1.7, p + 3.3, 214.6, 222.1, 227.6, 234.6, q - 3.4, q - 1.7, q): W.add("rail_pale", bar(B.at(s, la(0)(s), 0), B.at(s, la(0)(s), 1.8), .1))
+    for s in np.arange(p + 4.6, q - 3.6, 1.35): W.add("rail_pale", bar(B.at(s, la(1.17)(s), .84), B.at(s, la(1.17)(s), 1.84), .05))
+    for x0, x1 in ((p + 5, 215.4), (215.8, 221.6), (222.8, 226.9), (228.2, 233.8), (234.2, 238.9)): W.add("bench_grey", B.band(la(.35), .42, la(.8), .42, x0, x1) + B.band(la(.35), .28, la(.35), .42, x0, x1) + B.band(la(.95), .5, la(.95), .85, x0, x1))
+    # behind the last row: a standing strip to a dark concourse, drink benches where the photos show them
+    top = lambda s: B.cap(s); under = lambda s: 8.3 if B.N[int(s) % B.n] else 9.6
+    W.add("strut_dark", B.band(la(ROWS), B.tread(ROWS - 1), la(ROWS), top, 0, B.n) + B.band(la(ROWS), top, -4.0, top, 0, B.n) + B.band(la(ROWS), lambda s: top(s) + BUP, la(ROWS + 2.6), lambda s: top(s) + BUP, b0, b1) + B.band(la(ROWS), lambda s: top(s) - .3, la(ROWS), lambda s: top(s) + BUP, b0, b1)); W.add("door_dark", B.band(-4.0, 5.0, -4.0, under, 111, B.n + 96) + B.band(lambda s: B.ring(B.LX, s) if B.N[int(s) % B.n] else B.LC, lambda s: 7.95, -4.0, under, 111, B.n + 96))
+    W.add("lounge_glass", B.band(la(ROWS + 2.6), 5.5, la(ROWS + 2.6), 7.95, 209.4, 239.6)); W.add("strut_dark", sum([bar(B.at(s, la(ROWS + 2.5)(s), 5.5), B.at(s, la(ROWS + 2.5)(s), 7.95), .14) for s in np.arange(209.4, 239.7, 3.02)], []))
+    for s0, s1 in ((108.0, 119.0), (170.0, 181.0)): W.add("counter", B.band(la(ROWS + 1.4), lambda s: top(s) + 1.02, la(ROWS + 1.9), lambda s: top(s) + 1.02, s0, s1) + B.band(la(ROWS + 1.4), lambda s: top(s) + .92, la(ROWS + 1.4), lambda s: top(s) + 1.02, s0, s1)); W.add("strut_dark", sum([bar(B.at(s, la(ROWS + 1.6)(s), top(s)), B.at(s, la(ROWS + 1.6)(s), top(s) + .95), .08) for s in np.arange(s0 + .5, s1, 2.4)], []))
     new = np.array(new); return np.r_[Q, new], np.r_[tier, np.array(S, "<U6")]
+
+
+def fence(W, B, R, z, s0, s1, h):
+    """The fence at the ground: thin upright bars between posts, a rail along its top and one along its foot (1a, 2a)."""
+    n = max(1, int(round((s1 - s0) / 1.95))); E = np.linspace(s0, s1, n + 1); Y = np.array([0, 1.0, 0]); P = [B.at(s, R(s), z(s)) for s in E]; T = []
+    for p in P: T += bar(p, p + Y * h, .055)
+    for p, q in zip(P, P[1:]):
+        t = (q - p) / np.linalg.norm(q - p) * .014; T += bar(p + Y * h, q + Y * h, .05) + quad(p + Y * .07, q + Y * .07, q + Y * .11, p + Y * .11)
+        for k in range(1, 11): c = p + (q - p) * k / 11; T += quad(c - t + Y * .1, c + t + Y * .1, c + t + Y * h, c - t + Y * h)
+    W.add("front_rail", T)
+
+
+def hoops(W, B, at):
+    """White hoops: (station, rows out from the front one, floor, width)."""
+    Y = np.array([0, 1.08, 0])
+    for s, r, z, w in at: d = B.ring(B.LA, s) + .8 * r; k = w / 2 / .8; a, b = B.at(s - k, d, z), B.at(s + k, d, z); W.add("hoop", bar(a, a + Y, .05) + bar(b, b + Y, .05) + bar(a + Y, b + Y, .05))
+
+
+def middle(G, B, W, Q, tier):
+    """The middle tier's stairs and chairs, at the photos' stations (2a: the east end and the south's eastern half; 04: the west)."""
+    # the concrete wall between the south's rows and the east's stands further round: the south's treads run on to it
+    V, N, U = G.tris("optus", "seats"); C = V.mean(1); i, f, d, ok = B.where(C[:, [0, 2]]); s = i + f; m = ok & (C[:, 1] > 8.7) & (i == 746) & (d < -3.4); g = ok & (C[:, 1] > 8.7) & (C[:, 1] < 18.8) & (i >= 750) & (i < 754)
+    V, N, U = [np.concatenate([x[~g]] + [B.shift(x[m], k) if j == 0 else x[m] for k in range(4, 8)]) for j, x in enumerate((V, N, U))]; G.put("optus", "seats", V, N, U); W.add("strut_dark", B.band(-3.6, 14.7, .9, 14.7, SUITES, SW)); W.add("door_dark", B.band(.88, 14.7, .88, 18.5, SUITES, SW) + B.plate(SUITES + .1, [(-3.6, 17.55), (-3.6, 15.3), (.88, 15.3), (.88, 18.5)], .1)); W.add("suite_wall", B.plate(SUITES + .1, [(-3.61, 16.8), (-3.61, 17.6), (.8, 17.6), (.8, 16.8)], .15))
+    # steps: every aisle slides along the ring to its own place
+    mat = "aisle_step_mid"; V = G.tris("aisle_steps", mat)[0].reshape(-1, 24, 3, 3); s, d = (lambda w: (w[0] + w[1], w[2]))(B.where(V.reshape(len(V), -1, 3).mean(1)[:, [0, 2]])); keep = np.ones(len(V), bool)
+    for a, b in MOVE:
+        m = (abs((s - a + 400) % 800 - 400) < 2.2) & (V[..., 1].min((1, 2)) > 8.8) & (V[..., 1].max((1, 2)) < (14.8 if 500 < a < 750 else 18.8))
+        if b is None: keep &= ~m
+        else: V[m] = B.shift(V[m].reshape(-1, 3, 3), b - a).reshape(-1, 24, 3, 3)
+    G.put("aisle_steps", mat, V[keep].reshape(-1, 3, 3))
+    # chairs: each row again, between the aisles
+    i, f, d, ok = B.where(Q[:, [0, 2]]); s = i + f; M = tier == "mid"; new = []
+    for s0, s1, A in ((SW + .7, B.n + EDGE - .3, [b + (B.n if b < 100 else 0) for a, b in MOVE if b is not None and (b < 100 or b > SW)]), (348.2, 497.7, [b for a, b in MOVE if b and 350 < b < 500]), (498.3, SW - .4, [b for a, b in MOVE if b and 500 < b < SW])):
+        t = np.where(s < s0 - 3, s + B.n, s); m = M & (t > s0 - 2) & (t < s1 + 2); z = np.round(Q[:, 1], 2)
+        rows = [(v, np.median(d[m & (abs(z - v) < .02)])) for v in np.unique(z[m]) if (m & (abs(z - v) < .02)).sum() > 90]; rows = [x for k, x in enumerate(rows) if k == 0 or x[0] - rows[k - 1][0] > .1]
+        for v, dd in rows:
+            w = np.linalg.norm(B.at(s0 + 60.5, dd, 0) - B.at(s0 + 59.5, dd, 0)); g = [(s0, .3), (s1, .3)] + [(a, .83) for a in A] + ([(x, .55) for x in LOGE] if s0 < LOGE[0] < s1 else [])
+            g.sort()
+            for (a, ga), (b, gb) in zip(g, g[1:]):
+                if (a, b) == LOGE: continue
+                u0, u1 = a + ga / w, b - gb / w
+                if u1 < u0: continue
+                for x in np.linspace(u0, u1, max(1, int((u1 - u0) * w / .497)) + 1): p = B.at(x, dd, v); new.append([p[0], p[1], p[2], *(-B.EN[int(x) % B.n])])
+        print("middle tier %d-%d: %d rows, %d chairs before" % (s0, s1 % 800, len(rows), m.sum()), len(new))
+        Q, tier, d, s, M = Q[~m], tier[~m], d[~m], s[~m], M[~m]
+    n = np.array(new); return np.r_[Q, n], np.r_[tier, ["mid"] * len(n)]
 
 
 def north(G, B, W, Q, tier, up):
@@ -166,12 +268,14 @@ def north(G, B, W, Q, tier, up):
             if mat == "optus_slab":
                 keep &= ~(n & (hi > B.ZUF[i] - .2) & (d < -4) & (hi < B.ZUF[i] + .1)); keep &= ~(st & (hi - lo > 1.6) & (d > -6.2))                                     # the old fascia; the old columns
                 keep &= ~(ok & B.S[i] & (lo > 15.2) & (hi < 15.8) & (d < 0))                                                                                              # the south boxes' grey front
+            keep &= ~(ok & (i + f > SUITES) & (i < 752) & (lo > 14.8) & (hi < 18.7) & (d > -3.7) & (d < 1.0))
             if mat == "steel": keep &= ~(ok & B.S[i] & (lo > 16.2) & (hi < 16.4) & (d < 0))
             if mat == "concrete": keep &= ~(n & (lo > 20.4) & (hi < 22.5) & (d < -2))                                                                                    # the deck over the three front rows
             if mat in ("white", "optus_recess", "concrete", "optus_tunroom", "optus_tunfloor", "optus_tunsign", "optus_tunlamp"): keep &= ~(ok & old(i, d) & (hi < 8.65))
             if mat in ("optus_slab", "dark"): keep &= ~(ok & (i >= 316) & (i < 340) & (d < -8.5) & (hi < 8.65))
             if mat == "optus_recess": keep &= ~(ok & (i >= 97) & (i < 100) & (lo > 17.4) & (hi < 23.8))
-            if mat == "seats": keep &= ~(ends & (lo > 8.9) & (hi < 18.2)); low[:] = False      # lower() does its rows
+            if mat == "seats": keep &= ~(ends & (lo > 8.9) & (hi < 18.2))
+            if mat in ("concrete", "dark"): keep &= ~(ok & (hi < 8.3) & (d < -4) & (d > -20))      # the old concourse behind the lower tier: lower() lays the photos'
             if mat == "steel": keep &= ~(st & (hi - lo < .2) & (d < -4.5)) & ~(ok & B.S[i] & (lo > 18.4) & (hi < 18.8) & (d < -3))      # bright top rails; the photos' are thin
             if mat in ("aisle_step_mid",): keep &= ~ends
             if mat in ("ribbon", "dark"): keep &= ~(ends & (lo > 6.4) & (hi < 9.1))
@@ -181,9 +285,8 @@ def north(G, B, W, Q, tier, up):
             if mat in ("optus_recess",): keep &= ~(ok & (i >= 100) & (i < 110) & (d > -2.6) & (d < -.5) & (hi - lo < .1) & (lo > 11.4) & (lo < 15.7))
             if mat.startswith("aisle_step"): keep = np.repeat(keep.reshape(-1, 24 if mat.endswith("mid") else 12).all(1), 24 if mat.endswith("mid") else 12)      # whole steps only
             y = V[..., 1]; ii = np.repeat(i[:, None], 3, 1); V[..., 1] = np.where(st[:, None], lift(y, ii), y)
-            if low.any(): P = V[low].reshape(-1, 3); a, b, _, _ = B.where(P[:, [0, 2]]); q = a + b; P[:, 1] = np.where((P[:, 1] > 6.55) & ~B.N[a], P[:, 1], np.where(P[:, 1] <= 2, P[:, 1], np.minimum(2 + (P[:, 1] - 2) * B.soft(q), B.cap(q)))); V[low] = P.reshape(-1, 3, 3)
             if mat == "ribbon":
-                e = (i < 61) | (i >= 787); V[..., 1] = np.where(e[:, None], np.where(V[..., 1] > 8.5, 9.2, 8.45), np.where(V[..., 1] > 8.5, 8.65, 7.9)); W.add("rail_pale", B.band(B.LC, 8.65, B.LC, 9.02, 61, EDGE) + B.band(B.LC, 8.65, B.LC, 9.02, 348, 787))
+                e = (i < 63) | (i >= 787); V[..., 1] = np.where(e[:, None], np.where(V[..., 1] > 8.5, 9.2, 8.45), np.where(V[..., 1] > 8.5, 8.83, 7.95)); W.add("rail_pale", B.band(B.LC, 8.83, B.LC, 9.02, 63, EDGE) + B.band(B.LC, 8.83, B.LC, 9.02, 348, 787))
             if mat == "optus_tread":                    # the three front rows back: copies of the first kept row, stepped down and in
                 r0 = B.ZU0[i] + (33.5 - B.ZU0[i]) / 24 * B.kt[i]; h = (33.5 - B.ZU0[i]) / 24; src = n & (B.kt[i] > 0) & (lo > r0 - .05) & (hi < r0 + h + .05); add = []
                 # each vertex moves along its own station line, a row's depth a row
@@ -200,7 +303,7 @@ def north(G, B, W, Q, tier, up):
     print("carried west", W.g.pop("carried", 0))
     # chairs
     i, f, d, ok = B.where(Q[:, [0, 2]]); s = i + f; n = ok & B.N[i]; low = n & (Q[:, 1] < 8.6); club = n & (Q[:, 1] > 9.05) & (Q[:, 1] < 12); a = n & (Q[:, 1] > 18); b = n & (Q[:, 1] > 14) & (Q[:, 1] < 17); z = Q[:, 1].copy()
-    keep = ~(a & (s < A0 + .5)) & ~(b & ((s < B0 + .5) | (s > B1 - .3))) & ~(club & (s < C0 + .5)) & ~(ok & B.S[i] & (z > 15.2) & (z < 15.4)) & ~(ok & (i >= EDGE - 1) & (i < 100) & (z > 8.9))
+    keep = ~(a & (s < A0 + .5)) & ~(b & ((s < B0 + .5) | (s > B1 - .3))) & ~(club & (s < C0 + .5)) & ~(ok & B.S[i] & (z > 15.2) & (z < 15.4)) & ~(ok & (s > SUITES - .4) & (s < 751) & (z > 14.8) & (d > -4)) & ~(ok & (i >= EDGE - 1) & (i < 100) & (z > 8.9))
     Q[:, 1] = np.where(n & ~low, lift(z, i), z); tier = tier.copy(); tier[club] = "club"; tier[(a | b) | (ok & B.S[i] & (z > 17))] = "suite"; Q, tier = Q[keep], tier[keep]; i, f, d, ok = B.where(Q[:, [0, 2]]); s = i + f
     for lo, hi, a, b, by in ((15.9, 19, 338.65, 341.75, A1 - 341.7), (7.85, 12.2, 327.95, 332.75, C1 - 332.7)): m = ok & (s > a) & (s < b) & (Q[:, 1] > lo) & (Q[:, 1] < hi) & (d > -16) & (tier != "lo"); q = Q[m].copy(); q[:, :3] = B.slide(q[:, None, :3], by)[:, 0]; Q, tier = np.r_[Q, q], np.r_[tier, tier[m]]; i, f, d, ok = B.where(Q[:, [0, 2]]); s = i + f
     # the top tier's front rows
@@ -212,10 +315,12 @@ def north(G, B, W, Q, tier, up):
     for x0, x1 in ((99, 111), (336, 348)):
         for r in range(4): W.add("optus_tread", B.band(B.ru(r), B.zu(r, -.03), B.ru(r + 1), B.zu(r, -.03), x0, x1) + B.band(B.ru(r + 1), B.zu(r, -.03), B.ru(r + 1), B.zu(r + 1, -.03), x0, x1))
     W.add("door_dark", B.band(-11.6, 13.08, -2.3, 13.08, 333, 347.5) + B.band(-2.3, 16.1, -2.3, 19.9, 344, 347.5))      # the west end: a floor behind the balcony, the wall over it closed
-    # behind the lower tier: a standing strip, a dark concourse, V struts
-    W.add("strut_dark", B.band(lambda s: B.ring(B.LX, s) - .8, B.cap, -4.0, B.cap, 100, 348) + B.band(-12.6, B.cap, -1.0, B.cap, EDGE - 1, 100) + B.band(-3.0, 5.9, -3.0, 9.3, EDGE - 1, 110)); W.add("door_dark", B.band(-4.0, 5.9, -4.0, 8.2, 110, 348))
-    for s in [112 + 32 * k for k in range(3)] + [176 + 8 * k for k in range(7)] + [232 + 16 * k for k in range(7)]:
-        x = B.ring(B.LX, s) + .5; W.add("strut", tube(B.at(s - .1, x, 6.0), B.at(s - 1.7, x, 7.95), .2, 8) + tube(B.at(s + .1, x, 6.0), B.at(s + 1.7, x, 7.95), .2, 8))
+    # behind the lower tier: the corner's pale back wall, the V struts under the club balcony
+    W.add("strut_dark", B.band(-4.0, B.cap, -3.0, B.cap, EDGE - 1, 111)); W.add("suite_wall", B.band(-3.0, 5.6, -3.0, 7.7, EDGE - 1, 111)); W.add("door_dark", B.band(-3.0, 7.7, -3.0, 9.3, EDGE - 1, 111))
+    for s in (128, 144, 304, 320):
+        x = max(B.ring(B.LX, s), B.ring(B.LA, s) + .8 * ROWS) + .5; z = B.cap(s); W.add("strut", tube(B.at(s - .1, x, z), B.at(s - 1.7, x, 7.95), .2, 8) + tube(B.at(s + .1, x, z), B.at(s + 1.7, x, 7.95), .2, 8))
+    for s in [112, 160] + [176 + 8 * k for k in range(15)] + [334]:      # plain columns, one every 8 stations (1a)
+        x = B.ring(B.LA, s) + .8 * ROWS + 1.1; W.add("rail_pale", tube(B.at(s, x, B.cap(s) - .1), B.at(s, x, 7.95), .19, 10))
     # columns: club, middle, top; the top level's strut leans out to the slab above
     for s in COL:
         if s > C0: W.add("rail_pale", tube(B.at(s, B.ring(B.LE, s) + 1.6, 10.45), B.at(s, B.ring(B.LE, s) + 1.6, 12.3), .37))
@@ -226,20 +331,12 @@ def north(G, B, W, Q, tier, up):
     e = B.ring(B.LE, 104); top = lambda s: B.ring(B.ZU0, s) - .8; mz = lambda d: 9 + (d + 15.57) / 15.57 * 8.5
     W.add("suite_wall", B.band(-4.2, 12.65, -4.2, 13.86, EDGE, 111) + B.band(-4.2, 13.86, -1.4, 13.86, EDGE, 111) + B.band(-4.2, 12.65, -1.4, 12.65, EDGE, 111) + B.band(-4.2, 9.2, -4.2, 10.36, EDGE - 1, 111) + B.band(-4.2, 10.36, -1.4, 10.36, EDGE, 111) + B.band(-4.2, 9.2, -1.4, 9.2, EDGE, 111))
     W.add("door_dark", B.band(-1.5, 9.2, -1.5, 19.9, EDGE, 100) + B.band(-1.6, 10.3, -1.6, 12.7, 100, 111)); railing(W, B, lambda s: -4.2, lambda s: 13.86, EDGE + 1, 110, 1.1)
-    W.add("rail_pale", tube(B.at(103.9, e + .8, 6.0), B.at(103.9, e + .8, 16.0), .4) + tube(B.at(95.3, -2.6, 6.0), B.at(95.3, -2.6, 19.6), .42) + tube(B.at(EDGE - .2, -12.6, 6.4), B.at(EDGE, -9.4, 11.6), .36))
+    W.add("rail_pale", tube(B.at(105.4, e + .8, 5.4), B.at(105.4, e + .8, 16.0), .18) + tube(B.at(97.9, e + .8, 5.4), B.at(97.9, e + .8, 16.0), .24) + tube(B.at(95.3, -2.6, 6.0), B.at(95.3, -2.6, 19.6), .42) + tube(B.at(EDGE - .2, -12.6, 6.4), B.at(EDGE, -9.4, 11.6), .36))
     W.add("suite_wall", B.plate(EDGE, [(-15.95, 9.6), (-15.95, 7.6), (-14.6, 7.2), (-1.0, mz(-1.0) - 2.4), (-1.0, mz(-1.0) + 1.0)], .3))
     W.add("door_dark", B.plate(EDGE - .35, [(-12.6, 5.9), (-12.6, 6.9), (-1.0, mz(-1.0) - 2.4), (-1.0, 5.9)], .1)); W.add("suite_wall", B.band(-4.2, 15.86, -4.2, 16.0, EDGE, A0) + B.band(-4.2, 16.0, -1.6, 16.0, EDGE, A0))
     for s, z0, z1, d1 in ((A0, 16.0, 16.9, -1.4), (B0, 12.3, 13.1, -1.4)): W.add("suite_wall", B.plate(s + .1, [(B.ring(B.LE, s) - .5, z0), (B.ring(B.LE, s) - .5, z1), (d1, z1), (d1, z0)], .1)); railing(W, B, lambda t: B.ring(B.LE, t) - .4, lambda t: z1, s + .1, s + .2, top=False)
     W.add("suite_wall", B.plate(B1 - .1, [(B.ring(B.LE, B1) - .5, 12.3), (B.ring(B.LE, B1) - .5, 13.1), (-1.4, 13.1), (-1.4, 12.3)], .1) + B.plate(A1, [(B.ring(B.LE, A1) - .5, 16.0), (B.ring(B.LE, A1) - .5, 16.9), (-1.4, 16.9), (-1.4, 16.0)], .1)); W.add("strut_dark", B.band(-2.3, 13.0, -2.3, 16.1, B1 - .4, 350)); W.add("rail_pale", tube(B.at(343.9, B.ring(B.LE, 343.9) + 1.7, 13.9), B.at(343.9, B.ring(B.LE, 343.9) + 1.7, 16.0), .34))
     x = B.ring(B.LX, C0); W.add("suite_wall", B.plate(C0 + .1, [(x, 7.9), (x, 8.6), (x + 3.0, 10.5), (-4.0, 10.5), (-4.0, 7.9)], .1))
-    # field level
-    a, b = LOUNGE; p, q = BENCH; la = lambda o: (lambda s: B.ring(B.LA, s) + o)
-    W.add("suite_wall", B.band(la(-.3), 1.72, la(-.3), 2.34, a, b) + B.band(la(-.3), 2.34, la(.1), 2.34, a, b) + B.band(la(.1), 1.99, la(.1), 2.34, a, b) + B.band(la(-.3), 1.72, la(2.6), 1.72, a, b))
-    for s0, s1 in ((a, p), (q, b)):
-        W.add("door_dark", B.band(la(2.6), 0, la(2.6), 1.72, s0, s1) + B.band(la(0), .02, la(2.6), .02, s0, s1))
-        for s in np.arange(s0 + 2, s1 - 1, 4.2): W.add("suite_wall", tube(B.at(s, B.ring(B.LA, s) + .35, 0), B.at(s, B.ring(B.LA, s) + .35, 1.75), .13, 8))
-    W.add("bench_blue", B.band(la(.7), 0, la(.7), 1.72, p, q)); W.add("tunnel_white", B.band(la(-1.1), 2.3, la(-.3), 2.42, p, q) + B.band(la(-1.1), 2.18, la(-1.1), 2.3, p, q) + B.band(la(.2), .45, la(.65), .45, p, q) + B.band(la(.2), .1, la(.2), .45, p, q)); W.add("door_dark", B.band(la(-.3), .02, la(.7), .02, p, q))
-    for s in (a, b, p, q): W.add("suite_wall", B.plate(s, [(B.ring(B.LA, s) - .3, 0), (B.ring(B.LA, s) - .3, 2.34), (B.ring(B.LA, s) + 2.6, 2.34), (B.ring(B.LA, s) + 2.6, 0)], .2))
     Q, tier = lower(G, B, W, Q, tier); return Q, tier, up
 
 
@@ -346,26 +443,24 @@ def crown(G, B, W):
     for a, b, z in ((47.5, 398.4, 31.4), (446, 800, 31.4), (0, 47.5, 22.6), (398.4, 446, 22.6)): W.add("door_dark", B.band(20.3, 5.0, 20.3, z, a, b))
     # where the long side's middle tier meets the lower one of the south: a concrete wall up the rake (2a), the same at the far end
     V, N, U = G.tris("optus", "white"); i, f, d, ok = B.where(V.mean(1)[:, [0, 2]]); s = i + f; m = ok & (V[..., 1].min(1) > 15) & (V[..., 1].max(1) < 19) & (d > -4) & (d < .5) & ((abs(s - 750) < .6) | (abs(s - 498) < .6)); G.put("optus", "white", V[~m], N[~m], None if U is None else U[~m])
-    for s in (750.15, 498.0): W.add("suite_wall", B.plate(s, [(-15.6, 8.6), (-15.6, 9.55), (1.6, 18.95), (1.6, 13.5), (-4.0, 13.5)], .25))
+    for s in (SW, 498.0): W.add("suite_wall", B.plate(s, [(-15.6, 8.6), (-15.6, 9.55), (1.6, 18.95), (1.6, 13.5), (-4.0, 13.5)], .25) + B.plate(s, [(-15.9, 7.9), (-15.9, 9.9), (-14.2, 10.8), (-14.2, 7.9)], 1.1))
 
 
 def fronts(W, B):
     """What runs right round: hoops behind the lower tier, railings on every front, the suites' walls, the south's columns and counter."""
-    # hoops, four to a block between two aisles
-    for s0, s1 in zip(AISLES, AISLES[1:] + [AISLES[0] + B.n]):
-        m = (s0 + s1) / 2; w = (s1 - s0) * .8 - 1.6; k = 8 if s0 in (AISLES[10], 696.0) else 4 if w > 7.5 else 3 if w > 5 else 0; nn = B.N[int(m) % B.n]
-        if w > 26 or (EDGE - 4 < m < 100): continue
-        for j in range(k):
-            c = m + (j - (k - 1) / 2) * 1.62; d = (B.ring(B.LA, m) + 20.35 / 22 * (B.ring(B.LX, m) - B.ring(B.LA, m))) if nn else B.ring(B.LB, m) + .3; z = float(B.cap(m)); a, b = B.at(c - .7, d, z), B.at(c + .7, d, z); up = np.array([0, 1.08, 0]); W.add("hoop", bar(a, a + up, .055) + bar(b, b + up, .055) + bar(a + up, b + up, .055))
-    for s in [1.5 + 16.55 * k for k in range(6)] + [348.5 + 15.6 * k for k in range(29)]:      # V struts under the middle tier's front (2a: 14.9, 32.9, 51, 67.6, 84; 698, 714, 730, 746, 763, 781)
-        if s < EDGE - 3 or s > 350: x = B.ring(B.LB, s) + .5; W.add("strut_dark", tube(B.at(s - .1, x, 6.5), B.at(s - 1.6, x + .9, 8.0), .2, 6) + tube(B.at(s + .1, x, 6.5), B.at(s + 1.6, x + .9, 8.0), .2, 6))
+    # hoops along the back of the lower tier, between its stairs (1a: twelve in one block, four at each end of the raised rows)
+    A = [a for a, g in aisles_at(ROWS - 1) if g > .7]
+    for s0, s1 in zip(A, A[1:] + [A[0] + B.n]):
+        m, raised = (s0 + s1) / 2, BLOCK[0] < (s0 + s1) / 2 < BLOCK[1]; w = 1.07; k = min(int((s1 - s0 - 2.4) / w) + 1, 14)
+        if EDGE - 4 < m < 111 or 218 < m < 230 or 172 < m < 187: continue
+        c = [s0 + 1.7 + w * j for j in range(4)] if raised and s0 < 210 else [s1 - 1.7 - w * j for j in range(4)] if raised else [m + (j - (k - 1) / 2) * w for j in range(k)]
+        hoops(W, B, [(x, ROWS + .15, B.cap(x) + (BUP if raised else 0), .78) for x in c])
+    for s in [16.0 * k for k in range(6)] + [16.0 * k for k in range(22, 50)]:      # V struts under the middle tier's front, one to a column (2a)
+        x = B.ring(B.LA, s) + .8 * ROWS + .5; W.add("strut_dark", tube(B.at(s - .1, x, B.cap(s)), B.at(s - 1.7, x - 1.2, 8.1), .2, 6) + tube(B.at(s + .1, x, B.cap(s)), B.at(s + 1.7, x - 1.2, 8.1), .2, 6))
     a, b = MID[0] - 7, MID[1] + 7; railing(W, B, B.LE, B.ZU0, b, a + B.n, 1.0); railing(W, B, B.ru(1), B.zu(1), a, b, 1.0)
     railing(W, B, B.LC, lambda s: 9.0, 0, EDGE - .5, 1.0); railing(W, B, B.LC, lambda s: 9.0, 348, B.n, 1.0)
     railing(W, B, B.LX, lambda s: 8.6, C0 + .3, C1, 1.0); railing(W, B, B.LE, lambda s: 13.1, B0 + .3, B1 - .2, 1.0, off=-.4); railing(W, B, B.LE, lambda s: 16.9, A0 + .3, A1, 1.0, off=-.4)
-    S0, S1 = np.where(B.S)[0][[0, -1]]; railing(W, B, B.LS, lambda s: 17.6, S0, S1, 1.0, off=0)
-    a, b = LOUNGE; lf = lambda s: B.ring(B.LA, s) + (-.25 if a < s < b else .06)
-    cut = sorted((t[0][0] - .6, t[0][1] + .6) for t in TUNNELS)      # no fence across a tunnel
-    for s0, s1 in zip([c[1] for c in cut], [c[0] for c in cut[1:]] + [cut[0][0] + B.n]): railing(W, B, lf, lambda s: 2.34 if a < s < b else 2.0, s0, s1, 1.0, step=.9, off=0, w=.04)
+    S0, S1 = np.where(B.S)[0][0], SUITES; railing(W, B, B.LS, lambda s: 17.6, S0, S1, 1.0, off=0)
     # suite walls (2a: three to a bay, one beside each column)
     def wall(s, d0, z): W.add("suite_wall", B.plate(s, [(d0, z), (d0, z + .12), (d0 + 1.25, z + 1.3), (d0 + 2.6, z + 1.3), (d0 + 2.6, z)], .12)); return s
     out = []
@@ -379,20 +474,19 @@ def fronts(W, B):
 
 def loge(W, B, Q, tier):
     """The box seats in the south's middle tier (2a): four counters across, on every second row, between sloping white sides."""
-    H, D = 5.7 / 13, 11.96 / 13; row = lambda r: (B.LC + D * r, 9.0 + H * r); L, R = 680.8, 657.4; i, f, d, ok = B.where(Q[:, [0, 2]]); s = i + f; Q0 = Q[ok & (tier == "mid") & (s > 681.5) & (s < 687)]; old = ok & (tier == "mid") & (s > 648.9) & (s < 681.3); Q, tier = Q[~old], tier[~old]; new = []
+    H, D = 5.7 / 13, 11.96 / 13; row = lambda r: (B.LC + D * r, 9.0 + H * r); R, L = LOGE; new = []
     G = [(.0, .145), (.19, .475), (.515, .815), (.855, 1.0)]; at = lambda t: L + (R - L) * t
     def chairs(a, b, r):
         d0, z = row(r); n = int((abs(b - a) * .8 * (1 + 0 * d0)) / .5); w = .5 / (np.linalg.norm(B.at(a + 1, d0, 0) - B.at(a, d0, 0))); m = (a + b) / 2
         for k in range(n): t = m + (k - (n - 1) / 2) * w; p, q = B.at(t, d0 + .54, z), B.at(t, d0 - .46, z); v = (q - p)[[0, 2]]; new.append([p[0], z, p[2], *(v / np.linalg.norm(v))])
     for r in range(13):
-        chairs(656.6, 649.6, r)
         if r % 2 == 0:
             for a, b in G: chairs(at(a + .012), at(b - .012), r)
     for r in range(1, 13, 2):
         d0, z = row(r)
         for a, b in G:
             a, b = at(a), at(b); W.add("loge_white", B.band(d0 + .02, z + .5, d0 + .02, z + .84, b, a) + B.band(d0 + .02, z + .84, d0 + .4, z + .84, b, a) + B.plate(b, [(d0 - .75, z - H + .45), (d0 - .75, z + .5), (d0 + .02, z + .84), (d0 + .4, z + .84), (d0 + .4, z + .3), (d0, z + .3)], .12))
-    for t, w, h in ((0, .24, .75), (.33, .18, .3), (.66, .18, .3), (1, .24, 1.0)): (d0, z0), (d1, z1) = row(0), row(12.8); W.add("loge_white", B.plate(at(t), [(d0, z0), (d0, z0 + h), (d1, z1 + h), (d1, z1)], w))
+    for t, w, h in ((0, .24, .6), (.33, .18, .3), (.66, .18, .3), (1, .24, .8)): (d0, z0), (d1, z1) = row(0), row(13); W.add("loge_white", B.plate(at(t), [(d0, z0), (d0, z0 + h), (d1, z1 + min(h, .45)), (d1, z1)], w))
     n = np.array(new); return np.r_[Q, n], np.r_[tier, ["mid"] * len(n)], len(n)
 
 
