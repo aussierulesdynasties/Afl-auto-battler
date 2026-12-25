@@ -6,7 +6,7 @@ public repo.** They live in a private repo and are copied in when you build, tes
 
 ## What is private
 
-`tools/epic_assets.lock` lists every file (59 today) with its sha256, and pins one commit of the
+`tools/epic_assets.lock` lists every file (64 today) with its sha256, and pins one commit of the
 private repo (`gabebartolo-spec/ard-asset-pipeline`, branch `epic-assets`, same paths as here):
 
 | Files | What they are |
@@ -27,6 +27,7 @@ private repo (`gabebartolo-spec/ard-asset-pipeline`, branch `epic-assets`, same 
 | `assets/oval3d/speccy_shoulder.glb` | Jeremy Howe's speccy with his knee on a man's shoulder and his get-up with the ball, both men in one clip (solved off footage, 2026-12-25; `tools/oval3d/film_speccy.py`), on the MetaHuman skeleton, private like the body. Its numbers are public in the same `assets/oval3d/speccy_pairs.json` |
 | `assets/oval3d/loose_ball_swoop_01.glb` | the swoop on a tapped ball: he lets it bounce at his boots, takes it low in two hands, turns and runs on (solved off footage, 2026-12-24; `tools/oval3d/film_loose_ball.py`), on the MetaHuman skeleton, private like the body. Its moments, places and the ball's path are numbers and public: `assets/oval3d/loose_ball_clips.json` |
 | `assets/oval3d/loose_ball_leap_tap_01.glb` | the leaping tap-on, both men (solved off footage, 2026-12-24; `tools/oval3d/film_loose_ball.py`), on the MetaHuman skeleton, private like the body. Its numbers are public in the same `assets/oval3d/loose_ball_clips.json` |
+| `assets/oval3d/loose_ball_scoop_01.glb`, `loose_ball_run_on_01.glb`, `loose_ball_fumble_01.glb`, `loose_ball_tap_on_01.glb` | four more, one man each: Courtenay Dempsey's one-hand scoop on the run, Alex Neal-Bullen taking the ball over his shoulder in stride, Jason Akermanis fumbling it, chasing it and taking it again in two hands, and Kade Chandler's jumping tap-on over his own head (solved off footage, 2026-12-25; `tools/oval3d/film_loose_ball.py`), on the MetaHuman skeleton, private like the body. Their numbers are public in the same `assets/oval3d/loose_ball_clips.json` |
 | `assets/oval3d/handball_clips.glb` | the jogging handball, solved off footage onto the MetaHuman skeleton (`tools/oval3d/add_film_clip.py`), private like the body (2026-12-23) |
 | `assets/oval3d/tackle_clips.glb` | the two chase-down tackles (2026-12-23), the sling, the swing and the drag (2026-12-24), both men of each, solved off film (`tools/oval3d/film_tackle.py`), on the MetaHuman skeleton, private like the body. Their times, places and filmed ball are numbers and public: `assets/oval3d/tackle_pairs.json`, `tackle_ball.json` |
 | `assets/oval3d/mark_punt_clips.glb`, `assets/oval3d/mark_punt_clips.moves.json` | the mark and drop punt off the spot in one take and its left-foot mirror, read off footage onto the MetaHuman skeleton, and his path on the ground through it, private like the body (2026-12-22) |
