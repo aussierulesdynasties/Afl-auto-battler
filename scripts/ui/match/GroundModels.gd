@@ -848,7 +848,8 @@ const DETAILED_LAND := ["marvel", "optus", "gabba", "scg", "adelaide", "people_f
 		"ikon_park", "whitten", "windy_hill", "moorabbin", "norwood", "barossa", "summit", "hands", "riverway", "cazalys", "traeger", "mars", "blacktown"]
 ## The land close round a ground traced sharp (<slug>/near_land.webp, tools/grounds/near_land.py): how wide (m) the ground's own land map is;
 ## the traced one is NEAR_LAND_SPAN m wide and both are centred on the model's origin.
-const NEAR_LAND := {"optus": 3000.0, "marvel": 2048.0}
+const NEAR_LAND := {"optus": 3000.0, "marvel": 2048.0, "scg": 2048.0, "people_first": 2048.0, "york_park": 2048.0, "riverway": 3000.0, "summit": 3000.0,
+	"blacktown": 3000.0}
 const NEAR_LAND_SPAN := 640.0
 ## Grounds whose seats turn into far rows (_seat_far_mesh) between SEAT_FAR_FROM and SEAT_FAR_TO m.
 const SEAT_FAR := ["bellerive"]
@@ -864,6 +865,10 @@ const SEAT_NEAR_TO := {"mcg": 55.0}
 
 ## Each seat colour as the model paints it (the mean of its seat texture; sRGB).
 const SEAT_COLOURS := {
+	# Ikon Park (tools/grounds/ikon_park/polish.py): Legends blocks blue and pale by turns, Heroes and Pratt red, blue, yellow and grey, painted timber benches (photos 2017-2025).
+	"seat_ip_navy": Color8(66, 80, 108), "seat_ip_pale": Color8(178, 186, 166), "seat_ip_red": Color8(168, 52, 46), "seat_ip_blue": Color8(62, 104, 156),
+	"seat_ip_tan": Color8(196, 172, 122), "seat_ip_yellow": Color8(222, 204, 48), "seat_ip_grey": Color8(136, 130, 124), "seat_ip_bench_red": Color8(196, 40, 40), "seat_ip_bench_green": Color8(58, 92, 72),
+	"seat_ip_bench_timber": Color8(118, 112, 102), "seat_ip_bench_maroon": Color8(112, 48, 48), "seat_ip_bench_yellow": Color8(216, 204, 60),
 	# Summit Park: the lime tip-up seats of the clubroom stand (photos of 9 January 2026).
 	"seat_summit_lime": Color(0.463, 0.537, 0.204),
 	# Mars Stadium (seat_blue and seat_greyblue there keep the values already here).

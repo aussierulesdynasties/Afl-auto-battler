@@ -131,7 +131,7 @@ def trees(slug, half, r, crown, lab, water, out):
 
 def neutral(c):
     """No blue land: the sky's light on asphalt and in the shade taken off a colour (linear), its lightness kept."""
-    l = cv2.cvtColor(enc(np.asarray(c, "f4")).astype("f4").reshape(1, 1, 3), cv2.COLOR_RGB2Lab); l[..., 2] = np.maximum(l[..., 2], -1.0); return lin(cv2.cvtColor(l, cv2.COLOR_Lab2RGB).reshape(3))
+    l = cv2.cvtColor(enc(np.asarray(c, "f4")).astype("f4").reshape(1, 1, 3), cv2.COLOR_RGB2Lab); l[..., 2] = np.maximum(l[..., 2], np.where((l[..., 0] < 40) & (l[..., 1] < -3), 7.0, -1.0)); return lin(cv2.cvtColor(l, cv2.COLOR_Lab2RGB).reshape(3))
 
 
 def main():
@@ -150,6 +150,8 @@ def main():
     except Exception as x: print("no second aerial:", x); src2 = src
     o = cv2.cvtColor(old.astype("f4") / 255, cv2.COLOR_BGR2Lab); lab = cv2.cvtColor(src.astype("f4") / 255, cv2.COLOR_BGR2Lab)
     water = ndimage.binary_closing((o[..., 1] < -5) & (o[..., 2] < 0) & (cv2.GaussianBlur(lab[..., 0], (0, 0), r) < 38) & (rough < 5), iterations=int(2 * r)); q, m = ndimage.label(water); s = np.bincount(q.ravel()); s[0] = 0; water = (s > 2500 * r * r)[q]      # both say water
+    dark = ndimage.binary_opening((cv2.GaussianBlur(lab[..., 0], (0, 0), r) < 33) & (cv2.boxFilter(rough, -1, (int(4 * r) | 1,) * 2) < 2.6), iterations=int(2 * r)); q, m = ndimage.label(dark); s = np.bincount(q.ravel()); s[0] = 0; dark = (s > 5000 * r * r)[q]      # a river the old map has in another colour: smooth, dark, wide
+    if dark.any(): water |= ndimage.binary_dilation(dark, iterations=int(4 * r)) & (cv2.GaussianBlur(lab[..., 0], (0, 0), .6 * r) < 36) & (rough < 6)
     out = ndimage.binary_dilation(ndimage.binary_opening(out, iterations=1), iterations=int(round(.7 * r))) & ~water
     ms = cv2.pyrMeanShiftFiltering(src2, int(1.6 * r), 11, maxLevel=1); f = cv2.cvtColor(ms.astype("f4") / 255, cv2.COLOR_BGR2Lab) * [.75, 1.6, 1.6]
     ok = ~out & ~water; S = f[ok]; rng = np.random.default_rng(3); S = S[rng.choice(len(S), min(len(S), 120000), replace=False)].astype("f4"); cv2.setRNGSeed(3); _, _, C = cv2.kmeans(S, a.k, None, (3, 60, .1), 4, cv2.KMEANS_PP_CENTERS)
@@ -160,7 +162,7 @@ def main():
         best = np.full(lb.shape, -1.0, "f4"); res = lb.copy()
         for c in range(n): g = cv2.GaussianBlur(((lb == c) & known).astype("f4"), (0, 0), s); t = g > best; best[t] = g[t]; res[t] = c
         return res, best
-    lb0 = lb; T = C / np.array([.75, 1.6, 1.6]); wood = cv2.boxFilter((crown & ~water).astype("f4"), -1, (int(9 * r) | 1,) * 2) > (2 if a.city else .42)      # under a wood: bare earth and leaf litter, a colour of its own
+    lb0 = lb; T = C / np.array([.75, 1.6, 1.6]); bx = lambda m: cv2.boxFilter((m & ~water).astype("f4"), -1, (int(9 * r) | 1,) * 2); wood = (bx(crown) > (2 if a.city else .42)) | ((bx(crown) > (2 if a.city else .15)) & (bx(crown | shade | ((lab[..., 0] < 40) & (rough > 2.5) & (lab[..., 1] < 0))) > .55)); q, m = ndimage.label(wood); z = np.bincount(q.ravel()); z[0] = 0; wood = (z > 1500 * r * r)[q]      # under a wood: bare earth and leaf litter, a colour of its own
     C = np.vstack([C, C[:1]]); n = len(C); earth = n - 1; T = np.vstack([T, [[0, 0, 0]]]); white = T[:, 0] > 80; pale = int(np.argmin(((T - [68, 2, 9]) ** 2).sum(1) + 1e4 * white)); ok &= ~wood; lb[wood] = earth; ok |= wood
     lb, best = smooth(lb, ok, .5 * r); far = best < .02; i = ndimage.distance_transform_edt(far, return_distances=False, return_indices=True); lb = lb[tuple(i)]
     for least in (3, 9, 16):      # specks (cars, bins, people, lines) go to the land beside them
