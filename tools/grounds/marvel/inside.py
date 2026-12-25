@@ -328,7 +328,7 @@ def ledge_signs(T, spans, m_per_px):
 
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument("--src", required=True); ap.add_argument("--out", required=True); a = ap.parse_args()
-    G = Glb(os.path.join(a.src, "marvel.glb")); P = {(p[0], p[1]): p[2] for p in G.prims}
+    G = Glb(os.path.join(a.src, "marvel.glb")); _north_deck(G); P = {(p[0], p[1]): p[2] for p in G.prims}
     R_mid = ring_of(P["merged", "concrete"], 9.3, 10.5); R_up = ring_of(P["merged", "ribbon"], 13.6, 15.5); R_b0 = ring_of(P["merged", "concrete"], 24.8, 26.0); R_top = ring_of(P["merged", "tread"], 25.3, 25.5)
     R_back = lambda t: np.minimum(R_b0(t), R_top(t) + .9)                                       # the porches on the city side reach 20 m further out
     TEX = textures(); I = "slab_roof"; NC = "nocast_web"
@@ -398,19 +398,18 @@ def main():
         for x0, x1 in zip(np.linspace(-XE, XE, 13)[:-1], np.linspace(-XE, XE, 13)[1:]):
             A = np.stack([np.full(19, x0), vault(HS), ZS(s, HS)], 1); B = A.copy(); B[:, 0] = x1; G.add("roofshut", "in_panel_soffit", strip(A, B)[0])
         for x in RAFTERS:
-            C = np.stack([np.full(13, x), vault(np.linspace(0, 51, 13)) - .3, ZS(s, np.linspace(0, 51, 13))], 1); G.add("roofshut", "in_rafter", poly(C, .3, .58))
+            C = np.stack([np.full(13, x), vault(np.linspace(0, 51, 13)) - .3, ZS(s, np.linspace(0, 51, 13))], 1); G.add("roofshut", "in_rafter", poly(C, .26, .44))
             for h0, h1 in ((5, 12.6), (16.5, 25.4), (30, 40.5), (44.4, 49.6)):      # the floodlights' shine along the beams' undersides (2022 and 2024)
-                hh = np.linspace(h0, h1, 4); G.add("roofshut", "in_glint", strip(np.stack([np.full(4, x - .15), vault(hh) - .61, ZS(s, hh)], 1), np.stack([np.full(4, x + .02), vault(hh) - .61, ZS(s, hh)], 1))[0])
+                hh = np.linspace(h0, h1, 4); G.add("roofshut", "in_glint", strip(np.stack([np.full(4, x - .15), vault(hh) - .54, ZS(s, hh)], 1), np.stack([np.full(4, x + .02), vault(hh) - .54, ZS(s, hh)], 1))[0])
         for h, w in ((13.9, .12), (27.0, .12), (27.95, .12), (42.9, .12)):
             y = float(vault(h)) - .5; G.add("roofshut", "in_rafter", beam((-XE, y, ZS(s, h)), (XE, y, ZS(s, h)), w, .16))
-            V = []
-            for x in RAFTERS[:-1]: V += beam((x + .5, y, ZS(s, h)), (x + 4.9, y, ZS(s, h)), w + .04, .2)      # they shine between the beams
-            G.add("roofshut", "in_glint", V)
-        # wind braces: from the tube to the girders, a bay in three
-        for i in range(1, len(RAFTERS) - 2, 4):
-            for i0, i1 in ((i, i + 1), (i + 2, i + 1)):
-                L = [(51, RAFTERS[i0]), (42.9, (RAFTERS[i0] + RAFTERS[i1]) / 2), (28.3, RAFTERS[i1])]; G.add("roofshut", "in_rafter", poly([(x, float(vault(h)) - .9, ZS(s, h)) for h, x in L], .22))
-    for z, w in ((-.78, 1.05), (.72, .75)): G.add("roofshut", "in_midtube", beam((-XE, T_m - .85, MID + z), (XE, T_m - .85, MID + z), w, .4))      # where the two halves meet: two pale beams, a dark slot between (2024)
+            if 20 < h < 30: G.add("roofshut", "in_glint", [q for x in RAFTERS[:-1] for q in beam((x + .5, y - .07, ZS(s, h)), (x + 4.9, y - .07, ZS(s, h)), .07, .05)])      # the double one shines between the beams
+        # wind braces: from every fourth beam at the middle tube, one bay along at each girder, to the outer edge four beams on; the two ways cross at the double girder (both photos, laid flat through their solved cameras)
+        for n0 in range(-12, 13, 4):
+            for g in (-1, 1):
+                L = [(h, n0 + g * m) for h, m in ((1.0, 0), (13.9, 1), (27.5, 2), (42.9, 3), (50.4, 4)) if abs(n0 + g * m) <= 11]
+                if len(L) > 1: G.add("roofshut", "in_rafter", poly([(RAFTERS[n + 11], float(vault(h)) - .8, ZS(s, h)) for h, n in L], .2))
+    for z in (-.56, .56): G.add("roofshut", "in_midtube", beam((-XE, T_m - .85, MID + z), (XE, T_m - .85, MID + z), .42, .4))      # where the two halves meet: two pale beams, a dark slot between (2024)
     for e in (1, -1):                                   # its two ends come down onto the walkway beam
         for s in (1, -1): G.add("roofshut", "in_gantry", strip(np.stack([np.full(19, e * (XE + .1)), np.full(19, 36.5), ZS(s, HS)], 1), np.stack([np.full(19, e * (XE + .1)), vault(HS) + .1, ZS(s, HS)], 1))[0])
         # over the walkway: struts from the cross tubes down to it, its rail and two service boxes (2022)
@@ -552,7 +551,7 @@ def main():
 
     # ---- seats: the city side's middle tier runs on up; every aisle's doorway; colours by side
     M = {t: np.fromfile(os.path.join(a.src, "seats_seat_marvel_%s.bin" % t), "<f4").reshape(-1, 12).astype(float) for t in ("lo", "mid", "up", "mred", "mwhite")}
-    pos = lambda S: m2w(S[:, [3, 7, 11]]); pl = pos(M["lo"]); fr_ = pl[np.abs(pl[:, 1] - .56) < .06]; R_lo = lambda t: float(np.hypot(*fr_[np.argmin(np.abs(np.angle(np.exp(1j * (np.arctan2(fr_[:, 2], fr_[:, 0]) - t)))))][[0, 2]])); bear = lambda S: np.arctan2(pos(S)[:, 2], pos(S)[:, 0])
+    _north_seats(M); pos = lambda S: m2w(S[:, [3, 7, 11]]); pl = pos(M["lo"]); fr_ = pl[np.abs(pl[:, 1] - .56) < .06]; R_lo = lambda t: float(np.hypot(*fr_[np.argmin(np.abs(np.angle(np.exp(1j * (np.arctan2(fr_[:, 2], fr_[:, 0]) - t)))))][[0, 2]])); bear = lambda S: np.arctan2(pos(S)[:, 2], pos(S)[:, 0])
     top = M["mid"][np.abs(pos(M["mid"])[:, 1] - 9.96) < .05]; tb = bear(top); top = top[(tb > TN + .012) & (tb < TS - .012)]; DR, DY, EX = .82, .4375, 7; new = []
     pm = pos(top); out_ = np.stack([top[:, 2], top[:, 10]], 1); out_ /= np.linalg.norm(out_, axis=1, keepdims=True)      # each seat's own back, in the model's frame
     for k in range(1, EX + 1):
@@ -579,9 +578,9 @@ def main():
     _suite5g(G, M, pos)
     _dugouts(G, M, pos)
     _booth(G, M, pos, R_mid, math.radians(-140.0), 5.8, 9.5, 12.0, 13.1, "in_kiosk")       # the café box, north-east (2022 photo)
-    for t in (151.7, -155.2): _race(G, M, pos, R_lo, math.radians(t))                       # the players' races, north-west and north-east
-    # behind the flat block of rows at the north goals: the dark concourse, where the model was open to the street
-    q = np.radians(np.linspace(170.5, 192, 44)); bk_, rk_ = np.arctan2(pl[:, 2], pl[:, 0]), np.hypot(pl[:, 0], pl[:, 2]); ro = lambda t: np.array([rk_[np.abs(np.angle(np.exp(1j * (bk_ - x)))) < .016].max() + .55 for x in np.atleast_1d(t)]); G.add("merged", "in_dark", strip(at(ro, q, 1.9), at(ro, q, 8.4))[0])
+    for z in ((34.6, 40.6), (-41.6, -36.2)): _race(G, M, pos, *z)                             # the players' races, north-west and north-east
+    # behind the rows at the north goals: the dark concourse, where the model was open to the street
+    q = np.radians(np.linspace(170.5, 192, 44)); bk_, rk_ = np.arctan2(pl[:, 2], pl[:, 0]), np.hypot(pl[:, 0], pl[:, 2]); ro = lambda t: np.array([rk_[np.abs(np.angle(np.exp(1j * (bk_ - x)))) < .016].max() + .55 for x in np.atleast_1d(t)]); G.add("merged", "in_dark", strip(at(ro, q, 5.9), at(ro, q, 8.4))[0])
     # the backs of the two end screens (2022 photo, top right): pale cabinets behind a steel frame, lattice sides
     for sx, z0, z1 in ((-1, MID - 13.3, MID + 13.3), (1, MID - 13.3, MID + 13.3)):
         xb = sx * 82.46; y0, y1 = 27.05, 34.25; G.add("merged", "in_back", quad((xb, y0, z0), (xb, y0, z1), (xb, y1, z1), (xb, y1, z0)), quv(0, .216 - (y1 - y0) / 3.84, 20.5, .216)); xo = sx * 83.9; V = []
@@ -795,15 +794,51 @@ def _booth(G, M, pos, R, t, half, y0, yh, yt, mat):
     G.add("merged", "in_doorwall", V)
 
 
-def _race(G, M, pos, R_lo, t):
-    """The players' way out: a dark opening 5.8 m wide through the lower tier, plain walls either side, a header over its back."""
-    r = R_lo(t) - 1.1; d = np.array([math.cos(t), math.sin(t)]); n = np.array([-d[1], d[0]]); P0 = d * r; half, L = 2.9, 12.0; _clear(G, M, pos, ["lo"], P0, d, half, -1.5, L, -.6, 6.9, over=lambda v: 5.1 + .6 * np.maximum(v - 3.1, 0))
-    f = lambda u, v, y: np.array([P0[0] + n[0] * u + d[0] * v, y, P0[1] + n[1] * u + d[1] * v]); V = []; top = lambda v: 1.5 + max(0.0, v) * .47
-    for s in (-1, 1):
-        for u in (half, half + .25): V += quad(f(s * u, 0, -.3), f(s * u, L, -.3), f(s * u, L, top(L)), f(s * u, 0, top(0)))
-        V += quad(f(s * half, 0, top(0)), f(s * (half + .25), 0, top(0)), f(s * (half + .25), L, top(L)), f(s * half, L, top(L))) + quad(f(s * half, 0, -.3), f(s * (half + .25), 0, -.3), f(s * (half + .25), 0, top(0)), f(s * half, 0, top(0)))
-    G.add("merged", "in_doorwall", V); G.add("merged", "in_doorfloor", quad(f(-half, -.4, -.06), f(half, -.4, -.06), f(half, L, -.06), f(-half, L, -.06)))
-    G.add("merged", "in_dark", quad(f(-half, 6.2, 2.9), f(half, 6.2, 2.9), f(half, 6.2, 5.6), f(-half, 6.2, 5.6)) + quad(f(-half, 6.2, 2.9), f(half, 6.2, 2.9), f(half, L, 2.9), f(-half, L, 2.9))); G.add("merged", "in_door", quad(f(-half, L, -.3), f(half, L, -.3), f(half, L, 7.2), f(-half, L, 7.2)))
+def _race(G, M, pos, z0, z1):
+    """The players' way out at the north end's corner: straight in along the ground's length, plain walls rising with the rows, a white-framed
+    doorway at its back under a dark beam, the roof over the tunnel flat behind the beam (both photos: walls at z 40.6 and 34.6, frame 3.4 high, beam 3.6 to 4.8)."""
+    zc, half, xb, top, yr = (z0 + z1) / 2, (z1 - z0) / 2, -87.6, 3.5, 4.75; pl = pos(M["lo"]); fl = pl[(pl[:, 0] < 0) & (pl[:, 1] < .3)]
+    xf = {z: float(fl[np.abs(fl[:, 2] - z) < 1.2][:, 0].max()) + .62 for z in (z0, z1)}; x0 = max(xf.values()); L = x0 - xb; back = 5.4
+    _clear(G, M, pos, ["lo", "mred", "mwhite"], (x0, zc), (-1, 0), half + .1, -1.0, L + back, -.6, 4.45, steps=False); _clear(G, M, pos, [], (x0, zc), (-1, 0), half + .02, -1.0, L + back, -.6, yr, over=lambda v: yr + .02)
+    V = []; h = lambda x, z: 1.25 + (4.25 - 1.25) * (xf[z] - x) / (xf[z] - xb)
+    for z, o in ((z0, -.24), (z1, .24)):
+        a, b = xf[z], xb; e = b - back
+        for u in (z, z + o): V += quad((a, -.3, u), (b, -.3, u), (b, h(b, z), u), (a, h(a, z), u))
+        V += quad((a, h(a, z), z), (a, h(a, z), z + o), (b, h(b, z), z + o), (b, h(b, z), z)) + quad((a, -.3, z), (a, -.3, z + o), (a, h(a, z), z + o), (a, h(a, z), z)) + quad((b, -.3, z + o), (e, -.3, z + o), (e, yr, z + o), (b, yr, z + o))
+        G.add("merged", "in_doorwall", quad((b, -.3, z), (e, -.3, z), (e, top, z), (b, top, z)))
+    a, b = z0 - .24, z1 + .24; e = xb - back; G.add("merged", "in_conc", V + quad((xb - .3, yr, a), (xb - .3, yr, b), (e, yr, b), (e, yr, a)))
+    G.add("merged", "in_doorfloor", quad((x0, -.06, z0), (x0, -.06, z1), (e, -.06, z1), (e, -.06, z0)))
+    G.add("merged", "in_dark", box((xb - .1, (top + .1 + yr) / 2, zc), (.25, 0, 0), (0, (yr - top - .1) / 2, 0), (0, 0, half + .3)) + quad((xb, top, z0), (xb, top, z1), (e, top, z1), (e, top, z0))); G.add("merged", "in_door", quad((e, -.3, z0), (e, -.3, z1), (e, top, z1), (e, top, z0)))
+    G.add("merged", "in_pale", beam((xb + .1, top, z0 + .05), (xb + .1, top, z1 - .05), .2) + beam((xb + .1, -.05, z0 + .12), (xb + .1, top, z0 + .12), .2) + beam((xb + .1, -.05, z1 - .12), (xb + .1, top, z1 - .12), .2))
+
+
+# ------------------------------------------------------------------------------------------------ the rows behind the north goals
+NW0, NW1 = 169.0, 193.0             # the bearings between which the model had them too low
+
+
+def _half(a, sgn):
+    """The half-space of bearings past a (sgn 1) or short of it (-1), for cut()."""
+    t = math.radians(a); return (np.array([math.sin(t), 0, -math.cos(t)]) * sgn, 0.0)
+
+
+def _north_deck(G):
+    """The lower rows behind the north goals climbed at half their neighbours' slope and stopped 3 m short of the tier above; both photos show them
+    running on level with either side. The two ends are the same shape, so the south end's rows are turned round for them."""
+    for p in G.prims:
+        if p[0] != "merged" or p[1] not in ("riser", "tread", "soffit", "concrete"): continue
+        m = p[2].mean(1); r = np.hypot(m[:, 0], m[:, 2]); low = (r > 84) & (r < 104) & (p[2][..., 1].max(1) < 6.75); b = np.degrees(np.arctan2(m[:, 2], m[:, 0])) % 360
+        k = low & (np.abs(b - 181) < 20); q = low & (np.abs((b + 1 + 180) % 360 - 180) < 20); V, U, N = p[2][q][:, ::-1] * [-1, 1, 1], p[4][q][:, ::-1], p[3][q][:, ::-1] * [-1, 1, 1]
+        for pl in (_half(NW0, -1), _half(NW1, 1)): V, U, N = cut(V, U, N, [pl])
+        A = cut(p[2][k], p[4][k], p[3][k], [_half(NW0, 1), _half(NW1, -1)]); print("north rows", p[1], k.sum(), "->", len(A[0]), "+", len(V))
+        p[2], p[4], p[3] = np.r_[p[2][~k], A[0], V], np.r_[p[4][~k], A[1], U], np.r_[p[3][~k], A[2], N]
+
+
+def _north_seats(M):
+    pos = lambda S: m2w(S[:, [3, 7, 11]]); C = np.array([[CO, 0, SI], [0, 1, 0], [-SI, 0, CO]]); F = np.diag([-1.0, 1, 1]); new = []
+    for t in ("lo", "mred", "mwhite"):
+        p = pos(M[t]); b = np.degrees(np.arctan2(p[:, 2], p[:, 0])); S = M[t][(p[:, 0] > 0) & (180 - b > NW0) & (180 - b < NW1)]; R = S.reshape(-1, 3, 4).copy()
+        R[:, :, 3] = w2m(pos(S) * [-1, 1, 1]); R[:, :, :3] = C.T @ F @ C @ R[:, :, :3] @ F; new.append(R.reshape(-1, 12)); b %= 360; k = (p[:, 0] < 0) & (b > NW0) & (b < NW1); M[t] = M[t][~k]; print("north seats", t, k.sum(), "->", len(S))
+    M["lo"] = np.concatenate([M["lo"], *new])
 
 
 def _dugouts(G, M, pos):

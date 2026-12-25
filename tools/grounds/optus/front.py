@@ -14,7 +14,7 @@ from PIL import Image
 import shape as SH
 
 HERE = os.path.dirname(os.path.abspath(__file__)); FJ = json.load(open(os.path.join(HERE, "facade.json")))
-NEW = {"front_glass": (67, 56, 45), "front_door": (64, 54, 48), "front_canopy": (113, 97, 95), "gate_wall": (100, 83, 80), "gate_lip": (108, 98, 100), "front_apron": (150, 128, 112), "gate_roof": (168, 170, 174), "gate_glass": (26, 26, 28),
+NEW = {"front_glass": (56, 52, 50), "hall_stair": (118, 124, 128), "hall_far": (102, 110, 114), "hall_edge": (140, 147, 148), "front_door": (64, 54, 48), "front_canopy": (113, 97, 95), "gate_wall": (100, 83, 80), "gate_lip": (108, 98, 100), "front_apron": (150, 128, 112), "gate_roof": (168, 170, 174), "gate_glass": (26, 26, 28),
        "gate_screen": (20, 20, 24), "gate_fence": (52, 50, 52), "arbour_white": (214, 208, 200), "arbour_gold": (176, 128, 62), "arbour_brown": (104, 74, 42),
        "facade_rail": (62, 65, 66), "facade_lip": (150, 156, 152), "facade_column": (186, 194, 190)}
 
@@ -136,7 +136,16 @@ def entrance(G, W, edge):
         S = st(a0, a1)
         for a, b in zip(S, S[1:]): W.setdefault(m, []).extend(quad(at(a, z0, d0), at(b, z0, d0), at(b, z1, d1), at(a, z1, d1)))
     zs = [LOW - .3] + list(np.arange(5.2, 19.9, 2.0)) + [20.3]
-    for z0, z1 in zip(zs, zs[1:]): w = half(z0) + 1.2; band("front_glass", MID - w, MID + w, z0, -.6, z1, -.6)
+    for z0, z1 in zip(zs, zs[1:]): w = half(z0) + 3.0; band("front_glass", MID - w, MID + w, z0, -2.9, z1, -2.9)      # the dark hall behind the glass
+
+    def flat(m, P, d, deep):                                                           # a pale shape in the hall: its face, and its edges running back
+        S = [q for (a0, z0), (a1, z1) in zip(P, P[1:] + P[:1]) for q in ((a0 + (a1 - a0) * f, z0 + (z1 - z0) * f) for f in np.linspace(0, 1, max(1, int(abs(a1 - a0) / 1.25)) + 1)[:-1])]
+        c = (sum(a for a, _ in P) / len(P), sum(z for _, z in P) / len(P))
+        for (a0, z0), (a1, z1) in zip(S, S[1:] + S[:1]): W.setdefault(m, []).append([at(*c, d), at(a0, z0, d), at(a1, z1, d)]); W[m].extend(quad(at(a0, z0, d), at(a1, z1, d), at(a1, z1, d - deep), at(a0, z0, d - deep)))
+    # the two big flights that cross behind the glass, their landings, the floor's white edge either side of them (photo 4a, solved through its camera)
+    flat("hall_stair", [(4.5, 11.25), (3.75, 13.0), (-2.96, 3.5), (-.7, 3.5)], -1.4, .5); flat("hall_far", [(-1.25, 11.4), (-.25, 13.0), (5.9, 3.5), (3.7, 3.5)], -2.3, .4)
+    flat("hall_edge", [(5.75, 11.5), (5.75, 13.0), (5.4, 14.5), (4.0, 14.5), (3.75, 13.0), (4.5, 11.5)], -1.9, .6); flat("hall_edge", [(-1.25, 14.5), (-3.25, 14.5), (-4.25, 13.25), (-4.25, 11.6), (-1.25, 11.6)], -1.9, .6)
+    for P in ([(11.8, 11.5), (11.8, 13.0), (5.75, 13.0), (5.75, 11.5)], [(-4.25, 11.6), (-4.25, 13.2), (-9.4, 13.2), (-9.4, 11.6)], [(9.25, 3.5), (9.25, 6.75), (7.6, 6.75), (6.6, 5.6), (6.6, 3.5)], [(-4.25, 3.5), (-4.25, 5.6), (-5.0, 6.75), (-6.6, 6.75), (-6.6, 3.5)]): flat("hall_far", P, -2.0, .5)
     for i, j, g, z0, z1 in edge: p = lambda z, d: FP(i, z, d) * (1 - g) + FP(j, z, d) * g; W.setdefault("gate_wall", []).extend(quad(p(z0, .02), p(z1, .06), p(z1, -.62), p(z0, -.62)))
     for (h, w), (_, w2) in zip(STEP, STEP[1:]):                                       # undersides where a row steps out over the opening
         if w2 > w:

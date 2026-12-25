@@ -24,11 +24,11 @@ from PIL import Image
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bronze
-import stack, front
+import stack, gantry, front
 
 SEAT = 0.5                       # seat pitch along a row (build.py)
 NEW = {"suite_wall": (146, 145, 145), "front_rail": (149, 141, 121), "door_dark": (80, 74, 67), "door_sign": (22, 22, 24),
-       "rail_pale": (113, 107, 99), "strut": (91, 92, 89), "strut_dark": (84, 93, 80), "tunnel_white": (165, 158, 158), "bench_grey": (150, 148, 150), "lounge_glass": (99, 97, 48), "counter": (91, 89, 95), "hoop": (104, 98, 85), "optus_led": (164, 252, 248)}
+       "rail_pale": (113, 107, 99), "strut": (91, 92, 89), "strut_dark": (84, 93, 80), "tunnel_white": (165, 158, 158), "bench_grey": (150, 148, 150), "lounge_glass": (99, 97, 48), "counter": (91, 89, 95), "hoop": (104, 98, 85), "optus_led": (164, 252, 248), "sign_teal": (52, 132, 142), "gantry_lamp": (178, 180, 184)}
 
 
 # ------------------------------------------------------------------------------------------------ glb in and out
@@ -220,14 +220,16 @@ def main():
     Q = np.r_[Q, np.array(fill)]; tier = np.r_[tier, ["mid"] * len(fill)]
     for k in ("portal_white", "portal_inside", "loge_white"): G.put("portals", k, [])
     # the long sides' levels, the north-east corner, field level, the box seats
-    Q, tier, U = stack.north(G, B, W, Q, tier, U); U, Au = stack.top(G, B, W, U); Q, tier = stack.middle(G, B, W, Q, tier); Q, tier, nl = stack.loge(W, B, Q, tier); U = stack.screens(G, B, W, U); stack.fold(G, B, W); stack.crown(G, B, W); print("seats back where the old entrances stood %d, box-seat block %d" % (len(fill), nl))
+    Q, tier, U = stack.north(G, B, W, Q, tier, U); U, Au = stack.top(G, B, W, U); Q, tier = stack.middle(G, B, W, Q, tier); Q, tier, nl = stack.loge(W, B, Q, tier); U = stack.screens(G, B, W, U); stack.fold(G, B, W); stack.crown(G, B, W); gantry.build(W, B); print("seats back where the old entrances stood %d, box-seat block %d" % (len(fill), nl))
     # the entrances
     um = "aisle_step_up"; du = set(); n0 = len(W.cuts)
     for a in stack.TOP:
         q = [r for r in Au if r["a"] == a]
         if len(q) >= 15 and q[0]["door"]: entrance(W, q, 4, 5, um, du); q = [r for r in q if not 4 <= r["r"] <= 8]              # its floor on the fifth row, its landing on the tenth (1a, 1c)
         for r in q: m = (r["F"] + r["K"]) / 2; t = np.array([-r["d"][1], r["d"][0]]); L = np.linalg.norm(r["K"] - r["F"]); W.add(um, box8(lambda u, v, y: np.array([m[0] + t[0] * u + r["d"][0] * v, y, m[1] + t[1] * u + r["d"][1] * v]), -.62, .62, 0, L / 2, r["z"], r["z"] + r["h"] / 2))
-    nu = len(W.cuts) - n0; G.j["materials"][G.name.index("aisle_step_mid")]["pbrMetallicRoughness"]["baseColorFactor"] = [.225, .212, .198, 1.0]; mm = "aisle_step_mid"; Vm = G.tris("aisle_steps", mm)[0]; Am = aisles(step_rows(Vm, c, 24)); dm = set()
+    nu = len(W.cuts) - n0; G.j["materials"][G.name.index("aisle_step_mid")]["pbrMetallicRoughness"]["baseColorFactor"] = [.225, .212, .198, 1.0];
+    for m_, c_ in (("optus_glassbox", [.075, .066, .052, 1.0]), ("optus_blocklamp", [.16, .13, .095, 1.0])): G.j["materials"][G.name.index(m_)]["pbrMetallicRoughness"] = dict(baseColorFactor=c_, metallicFactor=0.0, roughnessFactor=.6)      # the north-west corner's glass and doorways: dark by day
+    mm = "aisle_step_mid"; Vm = G.tris("aisle_steps", mm)[0]; Am = aisles(step_rows(Vm, c, 24)); dm = set()
     for a in Am:
         if len(a) >= 14 and abs(a[0]["h"] - .5) < .02: entrance(W, a, 0, 5, mm, dm)
     G.put("aisle_steps", um, np.array(W.g.pop(um)).reshape(-1, 3, 3))

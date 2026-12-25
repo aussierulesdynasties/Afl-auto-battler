@@ -659,7 +659,7 @@ const MATERIAL_FIX := {
 		"ribbon": {"albedo_color": Color(1, 0.906, 0.931)}, "white": {"albedo_color": Color(0.735, 0.735, 0.767)}, "bronze": {"metallic": 0.1, "roughness": 0.5},
 		"sign_a": {"metallic": 0.1, "roughness": 0.5},
 		# The glass storeys read blue-teal grey from outside in daylight (bronze.py glass), not sky blue.
-		"glass": {"metallic": 0.1, "roughness": 0.3, "albedo_color": Color(0.74, 0.8, 0.77)},
+		"glass": {"metallic": 0.1, "roughness": 0.3, "albedo_color": Color(0.95, 0.71, 0.61)},
 		# its bars thin grey-green from the street (the west front, 25 Dec), the glazed storey under the bronze as dark as the podium there
 		"steel_out": {"albedo_color": Color(0.54, 0.6, 0.57)}, "storey": {"albedo_color": Color(0.6, 0.6, 0.58)},
 	},
@@ -745,9 +745,9 @@ const NIGHT_GLOW := {"optus_lamp": Color(6.0, 6.0, 6.2), "optus_lilac": Color(0.
 		"membrane_lit_lilac": Color(0.45, 0.18, 1.1),
 		"optus_pod": Color(1.1, 1.12, 1.15), "optus_led": Color(0.35, 0.6, 5.0), "optus_rimlight": Color(1.3, 1.2, 0.95), "optus_suite": Color(0.048, 0.046, 0.032),
 		"optus_suitelamp": Color(0.15, 0.125, 0.075), "optus_clubback": Color(0.016, 0.024, 0.013),
-		"optus_tunroom": Color(0.03, 0.032, 0.018), "optus_glassbox": Color(0.045, 0.05, 0.034),
+		"optus_tunroom": Color(0.03, 0.032, 0.018), "optus_glassbox": Color(0.09, 0.075, 0.045),
 		"optus_tunsign": Color(0.26, 0.09, 0.05), "optus_tunlamp": Color(0.1, 0.08, 0.035),
-		"optus_blocklamp": Color(0.7, 0.6, 0.3), "optus_glazed": Color(0.02, 0.023, 0.02)}
+		"optus_blocklamp": Color(0.7, 0.6, 0.3), "optus_glazed": Color(0.02, 0.023, 0.02), "gantry_lamp": Color(6.0, 6.0, 6.2), "sign_teal": Color(0.05, 0.5, 0.58)}
 ## The MCC's concrete is painted warm against the day's blue sky light; under the night lamps that warmth showed as
 ## pink-lilac fascias and plum undersides (t65 night: piers, drums and the L4 fascia went x0.79 red, x0.68 green,
 ## x0.70 blue from day to night). At night each gets this back: that measured cast taken out, and a paint warmed by

@@ -314,7 +314,7 @@ def north(G, B, W, Q, tier, up):
     for a, b, k in ((100, MID[0] - 7, 0), (MID[0] - 7, MID[1] + 7, 1), (MID[1] + 7, 348, 0)): W.add("optus_slab", B.band(B.ru(k), B.zu(k, -.75), B.ru(k), B.zu(k), a, b))
     for x0, x1 in ((99, 111), (336, 348)):
         for r in range(4): W.add("optus_tread", B.band(B.ru(r), B.zu(r, -.03), B.ru(r + 1), B.zu(r, -.03), x0, x1) + B.band(B.ru(r + 1), B.zu(r, -.03), B.ru(r + 1), B.zu(r + 1, -.03), x0, x1))
-    W.add("door_dark", B.band(-11.6, 13.08, -2.3, 13.08, 333, 347.5) + B.band(-2.3, 16.1, -2.3, 19.9, 344, 347.5))      # the west end: a floor behind the balcony, the wall over it closed
+    W.add("door_dark", B.band(-5.7, 13.08, -2.3, 13.08, 333, 347.9) + B.band(-2.3, 16.1, -2.3, 19.9, 344, 347.5))      # the west end: a floor behind the balcony, the wall over it closed
     # behind the lower tier: the corner's pale back wall, the V struts under the club balcony
     W.add("strut_dark", B.band(-4.0, B.cap, -3.0, B.cap, EDGE - 1, 111)); W.add("suite_wall", B.band(-3.0, 5.6, -3.0, 7.7, EDGE - 1, 111)); W.add("door_dark", B.band(-3.0, 7.7, -3.0, 9.3, EDGE - 1, 111))
     for s in (128, 144, 304, 320):
@@ -335,9 +335,32 @@ def north(G, B, W, Q, tier, up):
     W.add("suite_wall", B.plate(EDGE, [(-15.95, 9.6), (-15.95, 7.6), (-14.6, 7.2), (-1.0, mz(-1.0) - 2.4), (-1.0, mz(-1.0) + 1.0)], .3))
     W.add("door_dark", B.plate(EDGE - .35, [(-12.6, 5.9), (-12.6, 6.9), (-1.0, mz(-1.0) - 2.4), (-1.0, 5.9)], .1)); W.add("suite_wall", B.band(-4.2, 15.86, -4.2, 16.0, EDGE, A0) + B.band(-4.2, 16.0, -1.6, 16.0, EDGE, A0))
     for s, z0, z1, d1 in ((A0, 16.0, 16.9, -1.4), (B0, 12.3, 13.1, -1.4)): W.add("suite_wall", B.plate(s + .1, [(B.ring(B.LE, s) - .5, z0), (B.ring(B.LE, s) - .5, z1), (d1, z1), (d1, z0)], .1)); railing(W, B, lambda t: B.ring(B.LE, t) - .4, lambda t: z1, s + .1, s + .2, top=False)
-    W.add("suite_wall", B.plate(B1 - .1, [(B.ring(B.LE, B1) - .5, 12.3), (B.ring(B.LE, B1) - .5, 13.1), (-1.4, 13.1), (-1.4, 12.3)], .1) + B.plate(A1, [(B.ring(B.LE, A1) - .5, 16.0), (B.ring(B.LE, A1) - .5, 16.9), (-1.4, 16.9), (-1.4, 16.0)], .1)); W.add("strut_dark", B.band(-2.3, 13.0, -2.3, 16.1, B1 - .4, 350)); W.add("rail_pale", tube(B.at(343.9, B.ring(B.LE, 343.9) + 1.7, 13.9), B.at(343.9, B.ring(B.LE, 343.9) + 1.7, 16.0), .34))
+    W.add("suite_wall", B.plate(B1 - .1, [(B.ring(B.LE, B1) - .5, 12.3), (B.ring(B.LE, B1) - .5, 13.1), (-1.4, 13.1), (-1.4, 12.3)], .1) + B.plate(A1, [(B.ring(B.LE, A1) - .5, 16.0), (B.ring(B.LE, A1) - .5, 16.9), (-1.4, 16.9), (-1.4, 16.0)], .1)); W.add("strut_dark", B.band(-2.3, 13.0, -2.3, 16.1, B1 - .4, 350)); W.add("rail_pale", tube(B.at(343.9, B.ring(B.LE, 343.9) + 1.7, 5.4), B.at(343.9, B.ring(B.LE, 343.9) + 1.7, 16.0), .32))
+    west(G, B, W)
     x = B.ring(B.LX, C0); W.add("suite_wall", B.plate(C0 + .1, [(x, 7.9), (x, 8.6), (x + 3.0, 10.5), (-4.0, 10.5), (-4.0, 7.9)], .1))
     Q, tier = lower(G, B, W, Q, tier); return Q, tier, up
+
+
+def d3(V, B): return B.where(V.reshape(-1, 3)[:, [0, 2]])[2].reshape(-1, 3)
+
+
+def west(G, B, W):
+    """The north-west corner: build.py closed it with a solid block out at the club balcony's front. Photo 1c looks down on it:
+    the club's deck runs on to the end stand, its edge 10.6 m in from the back line, a dark glass wall 5 m behind that under the
+    suites; 04, from across the ground: over that wall the suites' floor, open behind a rail, then a glazed wall two storeys
+    high beside the upper balcony's end; under the deck the concourse's pale back wall with two lit doorways."""
+    a, b, dk, bk = C1, 347.95, -10.6, -5.7
+    for mat in ("optus_slab", "dark", "optus_glazed", "optus_glassbox", "optus_blocklamp", "optus_recess"):
+        V, N, U = G.tris("optus", mat); i, f, d, ok = B.where(V.mean(1)[:, [0, 2]]); s = i + f; lo, hi = V[..., 1].min(1), V[..., 1].max(1); out = mat.startswith("optus_g") or mat == "optus_blocklamp"
+        if mat == "optus_recess": out = ((hi - lo > 3) & (np.ptp(d3(V, B), axis=1) > 3) & (lo > 7.5) & (s < 343)) | ((hi - lo < .1) & (lo > 13.9) & (lo < 14.5) & (s > B1))      # the rooms' old end walls, across the balconies as they are now; a floor on the terrace's
+        drop = ok & (s > 332.6) & (s < 348.05) & ((d < -5.0) | (mat == "optus_recess")) & ((lo > 9.3) & (hi < 10.6) & (d < -11.5) if mat == "optus_slab" else (lo > 7.8) & (hi < 13.2) & ~((hi < 8.2) & (s < a)) if mat == "dark" else out); G.put("optus", mat, V[~drop], N[~drop], None if U is None else U[~drop])
+    W.add("suite_wall", B.band(dk, 9.2, dk, 10.36, a, b) + B.band(dk, 10.36, bk, 10.36, a, b) + B.band(dk, 9.2, -4.05, 9.2, a, b) + B.band(bk - .05, 12.95, bk - .05, 13.1, 333, b) + B.band(-4.05, 5.0, -4.05, 8.25, a, b))
+    W.add("optus_glazed", B.band(bk, 10.36, bk, 13.0, a, b) + B.plate(a, [(bk, 10.4), (bk, 13.0), (-1.4, 13.0), (-1.4, 10.4)], .1)); x = B.ring(B.LX, a); W.add("suite_wall", B.plate(a + .1, [(x, 7.9), (x, 8.6), (x + 3.0, 10.5), (bk, 10.5), (bk, 7.9)], .1))
+    railing(W, B, dk, 10.36, a + .4, b - .2, 1.1); railing(W, B, bk, 13.1, B1 + .3, b - .2, 1.1)
+    W.add("optus_glassbox", B.band(-2.36, 13.1, -2.36, 16.0, B1 + .1, A1 + .1)); W.add("strut_dark", sum([bar(B.at(s, -2.42, 13.1), B.at(s, -2.42, 16.0), .09) for s in np.arange(B1 + 1.6, A1, 1.6)], []))
+    W.add("optus_glassbox", B.band(-4.5, 13.1, -4.5, lambda s: B.ring(B.ZU0, s) - .8, A1 + .2, b)); W.add("strut_dark", B.plate(A1 + .15, [(-4.5, 13.1), (-4.5, 19.6), (-2.2, 19.6), (-2.2, 13.1)], .08) + B.band(-4.55, 15.9, -4.55, 16.1, A1 + .2, b)
+          + sum([bar(B.at(s, -4.56, 13.1), B.at(s, -4.56, B.ring(B.ZU0, s) - .8), .09) for s in np.arange(A1 + .3, b, .78)], []))
+    for s in (341.2, 347.0): W.add("optus_blocklamp", B.band(-4.11, 5.05, -4.11, 7.75, s - .7, s + .7))
 
 
 def top(G, B, W, up):
@@ -444,12 +467,10 @@ def fold(G, B, W):
         for v0, v1, k in ((.0, .22, 0), (.22, .44, 1), (.44, .66, 0)): W.add("membrane_lit_lattice", bar(at(v0, k), at(v1, 1 - k), .1))
         for x in (t - 2.1, t + 2.1): W.add("optus_strut", tube(B.at(t + (.25 if x > t else -.25), 13.1, 33.2), B.at(x, a + .1, e - .1), .14, 8))
         W.add("strut", tube(B.at(t, 13.4, 33.3), H, .2, 8))
-    # the lamp walkway hangs under the arm at 656, in front of the seats, side on to the pitch (2a, near right: its end at 2866, 553); it stood across the fold
-    a0, b0 = np.array([39.5, 96.5]), np.array([37.5, 107.0]); a1, b1 = B.at(664, 3.9, 0)[[0, 2]], B.at(648, 4.2, 0)[[0, 2]]; e0, e1 = (b0 - a0) / np.linalg.norm(b0 - a0), (b1 - a1) / np.linalg.norm(b1 - a1); inn = lambda p, e: (lambda n: n if n @ (B.at(656, -60, 0)[[0, 2]] - p) > 0 else -n)(np.array([-e[1], e[0]]))
-    n0, n1, c0, c1, L0, L1 = inn((a0 + b0) / 2, e0), inn((a1 + b1) / 2, e1), (a0 + b0) / 2, (a1 + b1) / 2, np.linalg.norm(b0 - a0), np.linalg.norm(b1 - a1)
+    # build.py's 13 m of lamp walkway goes: gantry.py lays the whole one
+    a0, b0 = np.array([39.5, 96.5]), np.array([37.5, 107.0]); L0 = np.linalg.norm(b0 - a0); e0 = (b0 - a0) / L0; n0 = np.array([-e0[1], e0[0]])
     for m in ("catwalk", "optus_lamp", "optus_lamp_case"):
-        V, N, U = G.tris("optus", m); q = V[..., [0, 2]] - c0; u, v = q @ e0, q @ n0; k = (abs(u) < L0 / 2 + 1).all(1) & (abs(v) < 1.6).all(1) & (V[..., 1].max(1) < 40.3) & (V[..., 1].min(1) > 36.9); P = c1 + u[k][..., None] * e1 * L1 / L0 + v[k][..., None] * n1; V[k] = np.stack([P[..., 0], np.minimum(V[k][..., 1] - .25, 38.2), P[..., 1]], -1)
-        nn = N[k][..., [0, 2]]; nu, nv = nn @ e0, nn @ n0; N[k] = np.stack([nu * e1[0] + nv * n1[0], N[k][..., 1], nu * e1[1] + nv * n1[1]], -1); G.put("optus", m, V, N, U); print("walkway", m, k.sum())
+        V, N, U = G.tris("optus", m); q = V[..., [0, 2]] - (a0 + b0) / 2; k = (abs(q @ e0) < L0 / 2 + 1).all(1) & (abs(q @ n0) < 1.6).all(1) & (V[..., 1].max(1) < 40.3) & (V[..., 1].min(1) > 36.9); G.put("optus", m, V[~k], N[~k], None if U is None else U[~k]); print("walkway out", m, k.sum())
     # and a rail of nine pairs of lamps between the arms at 64 and 80 (2a, far side)
     zz = ZF - .85; W.add("strut_dark", bar(B.at(66.2, B.ring(df, 66), zz), B.at(77.8, B.ring(df, 78), zz), .16))
     for x in np.linspace(67.6, 76.6, 9):
