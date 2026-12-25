@@ -24,7 +24,7 @@ from PIL import Image
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bronze
-import stack
+import stack, front
 
 SEAT = 0.5                       # seat pitch along a row (build.py)
 NEW = {"suite_wall": (146, 145, 145), "front_rail": (149, 141, 121), "door_dark": (80, 74, 67), "door_sign": (22, 22, 24),
@@ -76,6 +76,12 @@ class Glb:
         at = dict(POSITION=self._add(A[:, :3].copy(), "VEC3", 5126, 34962, True), NORMAL=self._add(A[:, 3:6].copy(), "VEC3", 5126, 34962))
         if UV is not None: at["TEXCOORD_0"] = self._add(A[:, 6:8].copy(), "VEC2", 5126, 34962)
         m.append(dict(attributes=at, indices=self._add(inv.astype("<u4" if big else "<u2"), "SCALAR", 5125 if big else 5123, 34963), material=self.name.index(mat)))
+
+    def drop(self, node, mat, go):
+        """Triangles out of a primitive, its points and all it carries (vertex colours too) left as they are."""
+        m, k = self.prim(node, mat); i = self.acc(m[k]["indices"]).reshape(-1, 3)[~go]
+        if len(i): m[k]["indices"] = self._add(i.ravel().copy(), "SCALAR", self.j["accessors"][m[k]["indices"]]["componentType"], 34963)
+        else: del m[k]
 
     def like(self, new, old):
         """A material of its own name with another's look."""
@@ -256,7 +262,7 @@ def main():
     for f in glob.glob(os.path.join(o.out, "seats_seat_*.bin")): os.remove(f)
     for n in np.unique(names):
         m = names == n; x, y, z, fx, fz = Q[m].T; n0, n1 = np.zeros(m.sum()), np.ones(m.sum()); np.round(np.stack([-fz, n0, -fx, x, n0, n1, n0, y, fx, n0, -fz, z], 1), 3).astype("<f4").tofile(os.path.join(o.out, "seats_%s.bin" % n)); print(n, m.sum())
-    stack.slim(G)
+    stack.slim(G); front.build(G, NEW)
     # the cladding in the real planks' colours (bronze.py repaint)
     pic = {im["name"]: im for im in G.j["images"]}; new = bronze.repaint(Image.open(io.BytesIO(G.raw(pic["sign_a"]["bufferView"]))))
     for k, im in new.items(): t = io.BytesIO(); im.save(t, "PNG", optimize=True); G.j["bufferViews"].append(dict(buffer=0, byteLength=t.tell(), _b=t.getvalue())); pic[k]["bufferView"] = len(G.j["bufferViews"]) - 1
