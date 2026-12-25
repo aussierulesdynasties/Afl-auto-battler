@@ -8,6 +8,9 @@ render_mode shadows_disabled;
 uniform sampler2D map : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform sampler2D grain : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform vec3 tint = vec3(1.0);
+// the nearest 640 m traced sharp (tools/grounds/near_land.py), laid over the map where its alpha says so; near_scale: the map's width over its width, 0 = none
+uniform sampler2D near_map : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
+uniform float near_scale = 0.0;
 
 varying vec2 xz;
 
@@ -20,6 +23,10 @@ void fragment() {
 	// the map's soft pixel edges wander a little, as a lawn's edge does
 	vec2 at = UV + (broad.ra - 0.5) * 0.0004;
 	vec3 c = texture(map, at).rgb;
+	if (near_scale > 0.0) {
+		vec4 n = texture(near_map, (UV - 0.5) * near_scale + 0.5 + (broad.ra - 0.5) * 0.0006);
+		c = mix(c, n.rgb, n.a);
+	}
 	float top = max(c.r, max(c.g, c.b));
 	float low = min(c.r, min(c.g, c.b));
 	float lum = dot(c, vec3(0.2126, 0.7152, 0.0722));

@@ -3,8 +3,7 @@
     python esplanade.py LANDMARKS_IN.glb LANDMARKS_OUT.glb               # needs numpy, scipy, pillow
 
 The pines were stacks of solid wedges. The 2023 harbour photo (Wikimedia Commons "Docklands Stadium, Melbourne, southwest view
-20230219 1") shows open whorls about 0.9 m apart, five to seven branches each, every branch a feather of needles that lifts to
-its tip, sky between the whorls, the lowest fifth of the trunk bare. The register's places and heights stay.
+20230219 1") shows open whorls of boughs on a thin trunk (norfolk.py). The register's places and heights stay.
 The round office stood 22 m tall as a plain drum. In that photo it is 34 m: six storeys and a crown over an open undercroft on
 raking concrete legs, dark louvre blades round every floor, dark and mint panes, pale strips and yellow fins.
 The plaza's round clumps go to the game's own leafy crowns (backdrop_trees.bin).
@@ -42,43 +41,10 @@ leaf.keep &= ~gone[c]; print("plaza trees", len(rows), "heights", np.round([x[3]
 f = os.path.join(D, "backdrop_trees.bin"); R = np.array(rows); lin = lambda c: (np.array(c) / 255.0) ** 2.2
 np.c_[R, rng.random(len(R)) * .98].astype("<f4").tofile(f); (lin((58, 68, 42)) * rng.uniform(.88, 1.15, (len(R), 1))).astype("<f4").tofile(f.replace(".bin", "_col.bin"))
 
-# ---- a branch: a feather of needles, stem along u, tip at u = 1
-W, H = 1024, 512; S = 2; im = Image.new("RGBA", (W, H), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
-def stroke(a, b, w, col): d.line([tuple(a), tuple(b)], fill=col + (255,), width=w)
-def green(t): t = np.clip(t, 0, 1); a, b = np.array((44, 58, 30)), np.array((104, 124, 62)); return tuple((a + (b - a) * t).astype(int))
-stems = []
-for s in np.linspace(.03, .97, 34):
-    for sg in (-1, 1):
-        L = (.94 - .55 * s) * min(1, .45 + s * 3) * rng.uniform(.82, 1.06) * H * .52; th = np.radians(rng.uniform(46, 58) - 22 * s); a = np.array([s * W, H / 2 + sg * 3]); pts = [a]
-        for q in range(9): th_ = th - q * np.radians(3.2); pts.append(pts[-1] + np.array([np.cos(th_), sg * np.sin(th_)]) * L / 9)
-        stems.append((rng.random(), pts))
-for _, pts in sorted(stems, key=lambda x: x[0]):
-    tone = rng.uniform(.1, .5); pts = np.array(pts); stroke(pts[0], pts[-1], 4, green(tone * .5))
-    for q in np.linspace(0, .999, 46):
-        j = int(q * 9); p = pts[j] + (pts[j + 1] - pts[j]) * (q * 9 - j); u = (pts[j + 1] - pts[j]); u = u / np.linalg.norm(u); v = np.array([-u[1], u[0]]); l = 15 * (1.05 - .5 * q)
-        for sg in (-1, 1): stroke(p, p + (u * .75 + v * sg * .8) * l * rng.uniform(.8, 1.2), 4, green(tone + .45 * q + rng.uniform(-.12, .12)))
-stroke((0, H / 2), (W * .97, H / 2), 7, (70, 58, 42))
-a = np.asarray(im).copy(); al = a[..., 3:4] / 255.0; bl = np.asarray(Image.fromarray(a).filter(ImageFilter.GaussianBlur(9))).astype(float); fill = bl[..., :3] / np.maximum(bl[..., 3:4], 1) * 255    # the colour runs on past the edge: no dark rim
-a[..., :3] = np.where(a[..., 3:4] > 0, a[..., :3], np.where(bl[..., 3:4] > 2, np.clip(fill, 0, 255), (60, 76, 40))).astype("u1"); b = io.BytesIO(); Image.fromarray(a).resize((512, 256), Image.LANCZOS).save(b, "PNG")
-k.paint("pine_card_leaf", rough=1.0, tex=b.getvalue(), cut=True)
-
-T, UV = [], []
-def card(p0, p1, e0, e1, u0, u1, v0, v1):
-    T.append(np.array([[p0, p1, p1 + e1], [p0, p1 + e1, p0 + e0]])); UV.append(np.array([[[u0, v0], [u1, v0], [u1, v1]], [[u0, v0], [u1, v1], [u0, v1]]]))
-for x, y, z, h in PINES:
-    base = np.array((x, y, z)); z0 = h * rng.uniform(.17, .23); gap = np.clip(h * .062, .62, 1.0); nt = int((h - .5 - z0) / gap); RR = h * rng.uniform(.2, .25); a0 = rng.uniform(0, 6.28)
-    for i in range(nt + 1):
-        f = 1 - i / max(nt, 1); r = .35 + (RR - .35) * f ** .8; nb = 7 if f > .5 else 6 if f > .2 else 5; a0 += np.pi / nb + rng.uniform(-.25, .25); yy = z0 + gap * i + rng.uniform(-.12, .12)
-        for j in range(nb):
-            a = a0 + 2 * np.pi * j / nb + rng.uniform(-.14, .14); q = np.array((np.cos(a), 0, np.sin(a))); s = np.array((-q[2], 0, q[0])); L = r * rng.uniform(.85, 1.1); rise = (.02 if f > .75 else .16 + .5 * (1 - f)) + rng.uniform(-.05, .06)
-            p = [base + np.array((0, yy, 0)), base + q * L * .5 + np.array((0, yy + L * rise * .35, 0)), base + q * L + np.array((0, yy + L * (rise + .1), 0))]; w = max(.3, .34 * L) * np.array((1.0, 1.0, .9)); up = np.array((0, .42, 0))
-            for t in (0, 1):
-                u0, u1 = t * .5, t * .5 + .5
-                for sg in (-1, 1): card(p[t], p[t + 1], (s * sg + up) * w[t], (s * sg + up) * w[t + 1], u0, u1, .5, .5 + .5 * sg)
-            card(p[0] + s * 0, p[2], np.array((0, .5, 0)) * w[1], np.array((0, .5, 0)) * w[2], 0, 1, .5, .02)
-    t = base + np.array((0, h - .6, 0))
-    for q in ((1, 0, 0), (0, 0, 1)): q = np.array(q, float); card(t - q * .3, t - q * .3 + np.array((0, 1.3, 0)), q * .6, q * .6, 0, 1, 0, 1)
-k.add("pine_card_leaf", np.concatenate(T), uv=np.concatenate(UV), node="pines"); print("pines", len(PINES), "triangles", 2 * len(T))
+# ---- the pines (norfolk.py), and the six by the tram stop the register missed (Google aerial, 10 cm a pixel)
+from norfolk import pines
+y0 = float(np.median([p[1] for p in PINES])); PINES = [(x, y, z, min(h, 14.5)) for x, y, z, h in PINES if h > 3] + [(x, y0, z, h) for x, z, h in ((-116.3, 106.5, 11.0), (-113.7, 115.8, 10.5), (-119.9, 119.9, 11.0), (-115.3, 126.1, 10.0), (-101.8, 155.7, 10.5), (-107.0, 157.7, 11.0))]
+bark.keep &= False; pines(k, PINES)
 
 # ---- the round office: its own ring (from the old drum), floors read off the photo with its solved camera
 at2 = next(p for p in k.prims if p.mat == "atlas2"); m = at2.V.mean(1); old = (m[:, 0] > -128) & (m[:, 0] < -70) & (m[:, 2] > 90) & (m[:, 2] < 150) & (at2.V[..., 1].max(1) > 14); at2.keep &= ~old

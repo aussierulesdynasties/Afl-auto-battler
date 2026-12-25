@@ -37,7 +37,7 @@ def panel(col, w, h, vs, hs, joint, px=48, noise=2.0, light=None):
 
 
 # ---- paints
-k.paint("outer_slate", rough=.75, tex=panel((96, 101, 138), 4.8, 8.8, (0, 2.4), (0, 4.4), (66, 70, 102)))
+k.paint("outer_slate", rough=.75, tex=panel((98, 98, 118), 4.8, 8.8, (0, 2.4), (0, 4.4), (68, 68, 86)))
 k.paint("outer_mint", rough=.55, tex=panel((150, 198, 183), 2.4, 2.2, (0, 1.2), (0, 1.1), (112, 158, 142)))
 k.paint("outer_pale", rough=.7, tex=panel((196, 197, 201), 7.2, 3.6, (0, 3.6), (0, .9, 1.8, 2.7), (160, 161, 166)))
 k.paint("outer_conc", rough=.9, tex=panel((206, 201, 190), 7.2, 1.2, (0,), (), (170, 165, 154), noise=3.0))
