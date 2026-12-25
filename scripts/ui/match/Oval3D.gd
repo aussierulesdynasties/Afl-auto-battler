@@ -1309,6 +1309,9 @@ const SKIRT_DROP := 0.3
 ## "grass under a grandstand reads as a hole"). The MCG's model meets its fence within 2 m (its turf's
 ## apron ends 1.9 m past it, measured from the match camera); the cut showed the skirt 4.5 to 6.6 m out.
 const SKIRT_GRASS := {"mcg": 3.0}
+## Where the skirt ends at a ground whose yard lies lower than the field right behind the fence: at North Hobart the
+## asphalt is 1.6 to 3 m down, and the skirt lay over it as dark green patches (1992 aerial, 26 Dec 2026).
+const SKIRT_END := {"north_hobart": 0.6}
 ## The floor under a stand: the MCG's dark blue-grey treads beside it, as the match camera sees them (fitted once in the
 ## day frame: the band read (25, 48, 38) at (0.13, 0.14, 0.15), the treads beside it (22, 33, 45)).
 const SKIRT_UNDER := Color(0.098, 0.062, 0.218)
@@ -1318,7 +1321,7 @@ const SKIRT_UNDER := Color(0.098, 0.062, 0.218)
 ## no ground drawn between the turf's edge and its wall, and the sky under the world showed through
 ## as a white strip at the foot of the fence. A ring of the turf's apron, from just inside the
 ## match's fence to SKIRT_OUT past it, lies under the model's ground and fills that gap with grass
-## (at a ground in SKIRT_GRASS, grass to there and the stand's floor beyond).
+## (at a ground in SKIRT_GRASS, grass to there and the stand's floor beyond; in SKIRT_END, only that far).
 func _apron_skirt(shape := PackedFloat32Array(), slug := "") -> void:
 	var f := GroundModels.match_fence()
 	var n := 180 if shape.is_empty() else 720
@@ -1340,7 +1343,8 @@ func _apron_skirt(shape := PackedFloat32Array(), slug := "") -> void:
 			for k in [0, 1, 2, 0, 2, 3]:
 				st.add_vertex(p[k])
 		return st.commit()
-	var grass := minf(float(SKIRT_GRASS.get(slug, SKIRT_OUT)), SKIRT_OUT)
+	var out := float(SKIRT_END.get(slug, SKIRT_OUT))
+	var grass := minf(float(SKIRT_GRASS.get(slug, out)), out)
 	var mi := MeshInstance3D.new()
 	mi.name = "ApronSkirt"
 	mi.mesh = band.call(-1.0, grass)
@@ -1351,10 +1355,10 @@ func _apron_skirt(shape := PackedFloat32Array(), slug := "") -> void:
 	mi.material_override = sm
 	add_child(mi)
 	turf.follow(sm)
-	if grass < SKIRT_OUT:
+	if grass < out:
 		var under := MeshInstance3D.new()
 		under.name = "ApronSkirtUnder"
-		under.mesh = band.call(grass, SKIRT_OUT)
+		under.mesh = band.call(grass, out)
 		under.position.y = -SKIRT_DROP
 		var um := StandardMaterial3D.new()
 		um.albedo_color = SKIRT_UNDER
