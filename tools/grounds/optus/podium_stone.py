@@ -68,7 +68,7 @@ def build(src, dst):
     ab = np.array([at(a, 0), at(b, 0)]); cam = np.array([259.73, 0, 173.86]); r = np.cross(ab[1] - ab[0], [0, 1, 0]) @ (cam - ab[0]) > 0      # the letters read left to right from outside
     fu = np.array([[0, 1], [1, 1], [1, 0], [0, 0]], float); fu = fu if r else fu * [-1, 1] + [1, 0]
     k.add("gate1_board", np.concatenate([np.array([[f[0], f[1], f[2]], [f[0], f[2], f[3]]]), *[q(f[i], bk[i], bk[(i + 1) % 4], f[(i + 1) % 4]) for i in range(4)]]), node="optus_podium", uv=np.concatenate([np.array([[fu[0], fu[1], fu[2]], [fu[0], fu[2], fu[3]]]), np.zeros((8, 3, 2)) + .02]))
-    thin(k); k.save(dst)
+    thin(k); k.save(dst); __import__("face_right").fix(dst)      # the bottom tier's steps were drawn from underneath
 
 
 if __name__ == "__main__": build(*sys.argv[1:3])

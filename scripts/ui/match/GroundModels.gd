@@ -61,7 +61,7 @@ const FIT := {
 	"optus": [-27.32, 5.16, 0.0, -11.07, 88.91, 69.92],   # bowl front ring from Google Earth (tools/grounds/optus/survey)
 	"scg": [0.34, 6.68, 0.05, 85.8, 84.43, 72.25],
 	"gmhba": [-9.4, 11.35, 0.02, -68.3, 93.02, 64.19],
-	"people_first": [-0.72, 0.04, 0.02, -72.6, 89.11, 72.26],
+	"people_first": [-0.72, 0.04, 0.02, -72.6, 85.73, 71.12],   # the largest ellipse every front seat stands outside, as GMHBA's; the ground is laid on its traced boundary
 	# ENGIE: an ellipse through the field edge traced from Google Earth (tools/grounds/engie/fit) gives the
 	# centre and axis; its halves are a 162 x 126 m field plus FENCE, a metre inside the real 164 x 128, so
 	# the game's fence runs 0.6 m (sides) to 3.2 m (ends) outside the grass edge and clears the front rows (2026-11-22).
@@ -206,7 +206,9 @@ const SURROUNDS := {
 				62.8, 63.2, 63.8, 64.7, 66.0, 68.1, 70.8, 73.9, 77.7, 82.2, 86.2, 86.6, 87.6, 90.1, 92.4, 95.4,
 				97.1, 98.1, 98.9, 99.6, 100.0, 100.2, 100.3, 100.2, 100.1, 99.2, 98.2, 97.1, 95.9, 94.5, 93.9, 92.3,
 				90.6, 89.1, 87.4, 85.6, 83.6, 81.5, 79.3, 77.1, 74.9, 72.9, 71.1, 69.6, 68.3, 67.4, 66.9, 66.8],
-			"map": "surrounds.webp", "span": 2048.0, "trees": "trees.bin", "tree_colours": "trees_col.bin", "tree_lod": true, "deep_crowns": true, "gum_trees": "gums.bin",
+			"map": "surrounds.webp", "span": 2048.0, "trees": "trees.bin", "tree_colours": "trees_col.bin", "tree_lod": true, "deep_crowns": true, "gum_trees": "gums.bin", "gum_colours": "gums_col.bin",
+			# the drives, car parks, footpaths, lawns and kerbs round it, each with its own edge (tools/grounds/norwood/polish.py)
+			"models": ["norwood_land.glb"], "open_parts": ["land"],
 			"buildings": "buildings.bin",
 			# Norwood in Google Earth: bluestone and sandstone villa fronts, red brick, cream render, white townhouses.
 			# (linear, as the vertex colours are read; each roof's own colour is in roofs.bin)
@@ -283,7 +285,8 @@ const SURROUNDS := {
 			"map": "surrounds.webp", "span": 2048.0, "trees": "trees.bin",
 			"tree_colours": "trees_col.bin", "tree_lod": true, "deep_crowns": true, "buildings": "buildings.bin",
 			"building_colours": "buildings_col.bin", "map_near": "surrounds_near.webp", "span_near": 512.0,
-			"facades": 600.0},
+			# Vulture and Stanley Streets: road, kerbs, footpaths, lines (tools/grounds/gabba/land.py)
+			"models": ["gabba_land.glb"], "open_parts": ["land"], "facades": 600.0},
 	# The SCG in Moore Park: the park's dry grass and avenues of figs, Tramway Oval, the Entertainment
 	# Quarter, Paddington's streets and Allianz Stadium's concourse from OpenStreetMap
 	# (tools/grounds/scg/surrounds.py), and Allianz Stadium itself in 3D (tools/grounds/scg/allianz.py). Painted for the same match light as Optus's map.
@@ -317,22 +320,12 @@ const PARTS := {
 			{"mesh": "seat_rails_5.bin", "name": "SeatRails5"},
 			{"mesh": "seat_rails_6.bin", "name": "SeatRails6"},
 			{"mesh": "seat_rails_7.bin", "name": "SeatRails7"}],
-	# The SCG's boxes: a pale parapet and dark glass from each stand's top row to its roof, where the
-	# model showed the back of a blank wall from the field (tools/grounds/scg/boxes.py).
-	"scg": [{"mesh": "boxes.bin", "name": "Boxes"},
-			# The north stands' two tier fronts: parapet, walkway and the dark void under the tier above
-			# (tools/grounds/scg/tiers.py).
-			{"mesh": "tiers.bin", "name": "TierFronts"},
-			# The pale stair tower where the north stands meet the Members' (tools/grounds/scg/join.py).
-			{"mesh": "join.bin", "name": "JoinTower"},
-			# The buildings nearest the ground with real facades, windows set into piers and floor edges
-			# (tools/grounds/scg/facades.py; they are out of buildings.bin).
-			{"mesh": "facades.bin", "name": "Facades"},
+	# The SCG's neighbours: the buildings nearest the ground with real facades, the old Showground hall, the curved
+	# studio block with its clock tower and the red-tiled house (tools/grounds/scg/facades.py, land.py). The stands
+	# themselves are all in scg_part2.glb now (tools/grounds/scg/polish.py).
+	"scg": [{"mesh": "facades.bin", "name": "Facades"},
 			# Moore Park's footbridges over Anzac Parade (tools/grounds/scg/bridges.py).
-			{"mesh": "bridges.bin", "name": "Bridges"},
-			# The four big roofs (north, east, south, west), rebuilt on the front and back edges and the
-			# heights measured on Google Earth (tools/grounds/scg/stand_roofs.py, qa/roof_ge.json).
-			{"mesh": "roofs.bin", "name": "Roofs"}],
+			{"mesh": "bridges.bin", "name": "Bridges"}],
 }
 
 ## Faces and seats whose grass green the stand light takes out at the sky's own energy (oval3d_stand / seat full_fix),
@@ -350,6 +343,13 @@ const FULL_FIX := {
 ## it mirrored the blue sky and read white-blue where the real roof reads warm grey; the tints bring
 ## its sunlit tops to Google Earth's colours (north 189,188,181, east 148,150,145).
 const MATERIAL_FIX := {
+	# People First Stadium (26 Dec): the chain-link fence, the gates' mesh and the clear panels behind the top row, see-through and
+	# drawn after the film (it repaints the screen as it was before any see-through surface, so drawn before it they vanished).
+	"people_first": {
+		"pf_mesh": {"transparency": BaseMaterial3D.TRANSPARENCY_ALPHA, "render_priority": Material.RENDER_PRIORITY_MAX, "metallic_specular": 0.0},
+		"pf_wire": {"transparency": BaseMaterial3D.TRANSPARENCY_ALPHA, "render_priority": Material.RENDER_PRIORITY_MAX, "metallic_specular": 0.0},
+		"pf_screen": {"transparency": BaseMaterial3D.TRANSPARENCY_ALPHA, "render_priority": Material.RENDER_PRIORITY_MAX, "metallic_specular": 0.0},
+	},
 	# Bellerive: the roof's underside and the stands' soffits read purple once the grass's green is taken
 	# out of their light (the stand shader); Google Earth shows them a neutral dark grey. Roof sheeting matte.
 	"bellerive": {
@@ -745,7 +745,12 @@ const DAY_LAMPS := {"mcc_conc": 0.547, "mcc_ceil": 0.238, "mcc_lounge": 0.547, "
 ## (photo 3a, night): the floodlight heads round the roof's inner edge a near-continuous white ring, the LED strips on
 ## the inner rim and along the trusses lilac, the speaker pods as pale as photo 04 has them, and a warm cream strip under the rim
 ## beam where the lamps light it.
-const NIGHT_GLOW := {"optus_lamp": Color(6.0, 6.0, 6.2), "optus_lilac": Color(0.45, 0.18, 1.1),
+const NIGHT_GLOW := {
+		# Manuka Oval (26 Dec, the 2026 photo from behind with the lights on): the lamps of the light towers, dark by day
+		"mk_lamp": Color(6.0, 6.0, 6.2),
+		# People First Stadium (26 Dec, two night photos of 2026): the floodlights along the roof front, the west stand's blue light bands
+		"pf_lamp": Color(6.0, 6.0, 6.2), "pf_ledw": Color(0.02, 0.12, 0.26),
+		"optus_lamp": Color(6.0, 6.0, 6.2), "optus_lilac": Color(0.45, 0.18, 1.1),
 		"membrane_lit_lilac": Color(0.45, 0.18, 1.1),
 		"optus_pod": Color(0.29, 0.36, 0.39), "optus_led": Color(0.35, 0.6, 5.0), "optus_rimlight": Color(1.3, 1.2, 0.95), "optus_suite": Color(0.048, 0.046, 0.032),
 		"optus_suitelamp": Color(0.15, 0.125, 0.075), "optus_clubback": Color(0.016, 0.024, 0.013),
@@ -756,10 +761,12 @@ const NIGHT_GLOW := {"optus_lamp": Color(6.0, 6.0, 6.2), "optus_lilac": Color(0.
 		"optus_strip": Color(2.6, 1.1, 0.3), "storey": Color(0.3, 0.215, 0.1), "pav_glass": Color(0.24, 0.18, 0.09),
 		"hall_far": Color(0.26, 0.19, 0.095), "hall_stair": Color(0.32, 0.25, 0.14), "hall_edge": Color(0.36, 0.28, 0.16),
 		# Marvel (26 Dec): the terrace's strings of lamps, the lounge windows and the street front's glass
-		"outer_bulb": Color(3.0, 2.1, 1.0), "outer_black": Color(0.05, 0.044, 0.03), "fcglass": Color(0.1, 0.115, 0.1)}
+		"outer_bulb": Color(3.0, 2.1, 1.0), "outer_black": Color(0.05, 0.044, 0.03), "fcglass": Color(0.1, 0.115, 0.1),
+		# The Gabba (26 Dec, photos lv10 and tg_v): the gate boxes lit through their ribs, the halls and shops behind them
+		"gb_box_y": Color(0.5, 0.33, 0.04), "gb_box_t": Color(0.02, 0.24, 0.42), "gb_box_p": Color(0.13, 0.14, 0.36), "gb_foyer": Color(0.3, 0.28, 0.24), "gb_shopglass": Color(0.14, 0.11, 0.06)}
 ## Letters lit from inside after dark, painted on the same picture as the wall behind them: how strongly the picture's bright parts
 ## (the letters) glow (oval3d_stand's sign_glow). Optus's name signs, white and yellow on the dark bronze (photo 3d).
-const NIGHT_SIGNS := {"sign_a": 1.5, "sign_marvel": 1.2, "sign_stadium": 1.2, "sign_marvel_e": 1.2, "sign_stadium_e": 1.2, "outer_grid": 1.6}
+const NIGHT_SIGNS := {"pf_led": 0.7, "pf_sign2": 0.6, "sign_a": 1.5, "sign_marvel": 1.2, "sign_stadium": 1.2, "sign_marvel_e": 1.2, "sign_stadium_e": 1.2, "outer_grid": 1.6, "gb_lit": 1.5}
 ## The MCC's concrete is painted warm against the day's blue sky light; under the night lamps that warmth showed as
 ## pink-lilac fascias and plum undersides (t65 night: piers, drums and the L4 fascia went x0.79 red, x0.68 green,
 ## x0.70 blue from day to night). At night each gets this back: that measured cast taken out, and a paint warmed by
@@ -848,8 +855,8 @@ const DETAILED_LAND := ["marvel", "optus", "gabba", "scg", "adelaide", "people_f
 		"ikon_park", "whitten", "windy_hill", "moorabbin", "norwood", "barossa", "summit", "hands", "riverway", "cazalys", "traeger", "mars", "blacktown"]
 ## The land close round a ground traced sharp (<slug>/near_land.webp, tools/grounds/near_land.py): how wide (m) the ground's own land map is;
 ## the traced one is NEAR_LAND_SPAN m wide and both are centred on the model's origin.
-const NEAR_LAND := {"optus": 3000.0, "marvel": 2048.0, "scg": 2048.0, "people_first": 2048.0, "york_park": 2048.0, "riverway": 3000.0, "summit": 3000.0,
-	"blacktown": 3000.0}
+const NEAR_LAND := {"optus": 3000.0, "marvel": 2048.0, "scg": 2048.0, "people_first": 3000.0, "york_park": 2048.0, "riverway": 3000.0, "summit": 3000.0,
+	"blacktown": 3000.0, "cazalys": 2048.0}
 const NEAR_LAND_SPAN := 640.0
 ## Grounds whose seats turn into far rows (_seat_far_mesh) between SEAT_FAR_FROM and SEAT_FAR_TO m.
 const SEAT_FAR := ["bellerive"]
@@ -865,12 +872,20 @@ const SEAT_NEAR_TO := {"mcg": 55.0}
 
 ## Each seat colour as the model paints it (the mean of its seat texture; sRGB).
 const SEAT_COLOURS := {
+	# People First Stadium (tools/grounds/people_first/polish.py): red, pale grey and slate, by rows as in the 2026 photos from the field.
+	"seat_pf_red": Color8(178, 29, 37), "seat_pf_grey": Color8(138, 141, 142), "seat_pf_slate": Color8(80, 84, 90),
+	# Windy Hill (tools/grounds/windy_hill/polish.py): dark slatted benches under the roofs, weathered timber in the open (Essendon Historical Society and The Holy Boot photos).
+	"seat_wh_bench_dark": Color8(62, 60, 58), "seat_wh_bench_pale": Color8(112, 108, 100),
+	# Moorabbin Oval (tools/grounds/moorabbin/polish.py): blue seats before the Huggins Stand, green and bare timber benches (austadiums photos).
+	"seat_mb_blue": Color8(64, 96, 150), "seat_mb_green": Color8(58, 96, 74), "seat_mb_bench_green": Color8(54, 94, 68), "seat_mb_bench_timber": Color8(134, 124, 110),
 	# Ikon Park (tools/grounds/ikon_park/polish.py): Legends blocks blue and pale by turns, Heroes and Pratt red, blue, yellow and grey, painted timber benches (photos 2017-2025).
 	"seat_ip_navy": Color8(66, 80, 108), "seat_ip_pale": Color8(178, 186, 166), "seat_ip_red": Color8(168, 52, 46), "seat_ip_blue": Color8(62, 104, 156),
 	"seat_ip_tan": Color8(196, 172, 122), "seat_ip_yellow": Color8(222, 204, 48), "seat_ip_grey": Color8(136, 130, 124), "seat_ip_bench_red": Color8(196, 40, 40), "seat_ip_bench_green": Color8(58, 92, 72),
 	"seat_ip_bench_timber": Color8(118, 112, 102), "seat_ip_bench_maroon": Color8(112, 48, 48), "seat_ip_bench_yellow": Color8(216, 204, 60),
 	# Summit Park: the lime tip-up seats of the clubroom stand (photos of 9 January 2026).
 	"seat_summit_lime": Color(0.463, 0.537, 0.204),
+	# Traeger Park: the grandstand's navy tip-up seats, the three front rows faded pale by the sun with some slate ones between (October 2025 photos).
+	"seat_tr_pale": Color8(196, 200, 206), "seat_tr_slate": Color8(112, 124, 146), "seat_tr_navy": Color8(44, 54, 80),
 	# Mars Stadium (seat_blue and seat_greyblue there keep the values already here).
 	"seat_cream": Color(0.785, 0.747, 0.655), "seat_white": Color(0.815, 0.830, 0.845),
 	"seat_navyblue": Color(0.157, 0.235, 0.502), "seat_charcoal": Color(0.141, 0.165, 0.227),
@@ -883,12 +898,11 @@ const SEAT_COLOURS := {
 	"seat_bel_blue": Color8(120, 158, 160),
 	# The Members' front rows dark grey; the Northern Stand's and the east terrace's benches white.
 	"seat_bel_pale": Color8(150, 168, 186), "seat_bel_dark": Color8(58, 62, 70), "seat_bel_white": Color8(214, 216, 214),
-	# Manuka (Google Earth from the field, 2026-11-22): pale grey front terraces, white Bradman, red east terraces,
-	# and the A-frame stands' scattered reds, oranges, blues, greys, teals and yellows.
-	"seat_mk_sky": Color8(118, 150, 164), "seat_mk_sea": Color8(84, 140, 140),
-	"seat_mk_pale": Color8(196, 198, 196), "seat_mk_white": Color8(226, 228, 226), "seat_mk_red": Color8(176, 40, 42),
-	"seat_mk_orange": Color8(214, 108, 42), "seat_mk_blue": Color8(44, 84, 150), "seat_mk_grey": Color8(112, 116, 122),
-	"seat_mk_teal": Color8(38, 128, 138), "seat_mk_yellow": Color8(222, 182, 44),
+	# Manuka, measured in the photo from the Bradman side with the media centre in it (26 Dec 2026): pale blue-green front rows with a dark green back
+	# row, the mixed stands' five colours, the Hill Stands' red, the Bradman's dark blue-grey.
+	"seat_mk_sky": Color8(118, 150, 164), "seat_mk_teal": Color8(16, 64, 62), "seat_mk_blue": Color8(28, 36, 70),
+	"seat_mk_grey": Color8(134, 156, 164), "seat_mk_red": Color8(168, 34, 38), "seat_mk_orange": Color8(222, 102, 40),
+	"seat_mk_navy": Color8(52, 64, 92),
 	# GMHBA, from photo p12: blue and white shells in pairs (tools/grounds/gmhba/post/post.py).
 	"seat_gmhba_blue": Color8(52, 60, 74), "seat_gmhba_white": Color8(172, 176, 180),
 	# The Ponsford and Olympic stands (bearings 235-305 and 16-69) by tier, l1 lower to l3 top, one pink-grey seat in
@@ -1011,9 +1025,9 @@ const SEAT_COLOURS := {
 	"seat_blue": Color(0.2, 0.318, 0.467), "seat_paleblue": Color(0.482, 0.612, 0.714),
 	"seat_mint": Color(0.502, 0.706, 0.655), "seat_dkgreen": Color(0.039, 0.243, 0.125),
 	"seat_greyblue": Color(0.361, 0.471, 0.525),
-	"s_blue": Color(0.211, 0.28, 0.448), "s_orange": Color(0.785, 0.426, 0.158),
-	"s_grey": Color(0.64, 0.648, 0.663), "s_maroon": Color(0.443, 0.129, 0.16),
-	"s_gold": Color(0.863, 0.649, 0.129), "s_teal": Color(0.135, 0.479, 0.456),
+	"s_blue": Color(0.10, 0.47, 0.80), "s_orange": Color(0.87, 0.60, 0.17),
+	"s_grey": Color(0.80, 0.82, 0.82), "s_maroon": Color(0.34, 0.12, 0.13),
+	"s_gold": Color(0.87, 0.60, 0.17), "s_teal": Color(0.46, 0.55, 0.55),
 	# Optus, fitted to photo 2a's empty seats from the photo's own spot. Middle tier: each seat grey-blue or tan
 	# (optus build.py), peach-tan overall. Upper tier under the roof: pale sand seats with the odd dark one
 	# (optus/seat_classes.py: the real bays' dark-seat motif, read seat by seat from a held-out photo). The dark seats
@@ -1046,19 +1060,20 @@ const SEAT_COLOURS := {
 	"seat_barossa_blue": Color(0.12, 0.29, 0.62),
 	# The SCG's teal: lighter and greener than its glb material, as the seats read in Google Earth
 	# and photos of the ground in daylight (2026-11-22).
-	"seat_scg_teal": Color(0.22, 0.55, 0.49), "seat_scg_maroon": Color(0.443, 0.125, 0.163),
+	"seat_scg_teal": Color(0.22, 0.55, 0.49), "seat_scg_maroon": Color(0.443, 0.125, 0.163), "seat_scg_black": Color(0.06, 0.065, 0.07),
 	# The seven first drafts (#1930; Jiangwan and Summit have no seats).
-	"seat_hands": Color(0.151, 0.319, 0.502),
+	# Hands Oval: the 2023 grandstand's mixed warm grey, grey and dark green seats, the orange stools along its terrace (photos of the finished stand).
+	"seat_hands": Color8(196, 186, 182), "seat_hands_grey": Color8(128, 124, 124), "seat_hands_green": Color8(52, 108, 98), "seat_hands_orange": Color8(214, 132, 40),
 	"seat_sky_gold": Color(0.778, 0.609, 0.197), "seat_sky_grey": Color(0.266, 0.281, 0.304),
 	"seat_bt": Color(0.173, 0.18, 0.196), "seat_mp": Color(0.219, 0.25, 0.296),
 	# Adelaide Oval's stand colours, as its model paints them (tools/grounds/adelaide/export.py).
 	"seat_ao_navy": Color8(35, 55, 77), "seat_ao_charcoal": Color8(70, 70, 75),
 	"seat_ao_slate": Color8(100, 116, 114), "seat_ao_sage": Color8(95, 118, 112),
 	"seat_ao_red": Color8(150, 45, 50), "seat_ao_orange": Color8(200, 62, 36),
-	# The Gabba's seats (tools/grounds/gabba/build.py v7, from a 2019 photo sphere on the ground): gold above all,
-	# maroon in whole blocks, some white; and its steel seat legs.
-	"seat_gabba_gold": Color8(226, 168, 30), "seat_gabba_maroon": Color8(112, 30, 46),
-	"seat_gabba_white": Color8(236, 236, 230),
+	# The Gabba's seats, dealt at random in the photos of 2017-2024 (tools/grounds/gabba/polish.py): muted teal near half, gold under a third,
+	# maroon the rest; no white ones.
+	"seat_gabba_gold": Color8(222, 158, 38), "seat_gabba_maroon": Color8(112, 30, 46),
+	"seat_gabba_teal": Color8(88, 128, 134),
 	"gabba_steel": Color(0.45, 0.46, 0.47),
 	# Norwood (AFLW 2025 photos 01 and 23): the Sir Edwin Smith Stand's green and blue plastic and its
 	# timber benches; the Western Stand's teal with its red blocks (Google Earth).
@@ -1490,8 +1505,11 @@ static func _add_surrounds(root: Node3D, s: Dictionary, dir := "", fit: Array = 
 		# `gum_trees`: a second list drawn as eucalypts (grey-green, pale limbs) among the ground's other trees
 		# (Norwood: the crowns the imagery shows grey-green and broad, tools/grounds/norwood/surrounds.py).
 		if s.has("gum_trees") and FileAccess.file_exists(dir + str(s["gum_trees"])):
+			var gum_rgb := PackedFloat32Array()
+			if s.has("gum_colours") and FileAccess.file_exists(dir + str(s["gum_colours"])):
+				gum_rgb = FileAccess.get_file_as_bytes(dir + str(s["gum_colours"])).to_float32_array()
 			_add_trees(root, FileAccess.get_file_as_bytes(dir + str(s["gum_trees"])).to_float32_array(), y, 5,
-					"gum", true, bool(s.get("tree_lod", false)), relief, land, reach)
+					"gum", true, bool(s.get("tree_lod", false)), relief, land, reach, gum_rgb)
 		if s.has("buildings") and FileAccess.file_exists(dir + str(s["buildings"])):
 			# `building_colours`: each building's wall and roof colour (6 bytes, the map's order), from
 			# OpenStreetMap's building:colour and roof:colour where mapped (Adelaide).
@@ -3485,6 +3503,8 @@ const BACKDROP_RANGE := {
 		"manuka": [32000.0, 70000.0],
 		# Bellerive reaches kunanyi / Mount Wellington, 11 km across the Derwent, which a Hobart crowd sees clearly.
 		"bellerive": [20000.0, 60000.0],
+		# North Hobart: the same mountain 7 km off, clear and blue-grey behind the stands in every photo; the standard haze hid it.
+		"north_hobart": [14000.0, 60000.0],
 		# Cazaly's reaches the ranges behind Cairns and the sea, which the crowd sees clearly, blue with the distance.
 		"cazalys": [56000.0, 150000.0],
 		"norwood": [23000.0, 60000.0],
