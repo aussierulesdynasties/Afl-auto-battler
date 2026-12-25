@@ -127,7 +127,7 @@ print("shelter", len([0 for q in k.find("others", "roof_white") for _ in q.V]));
 k.bend("others", "soffit", lambda V: V - np.where(shed(V)[:, None], [0, .16, 0], 0))      # its lining lay in the roof sheet itself
 for m in ("roof_white", "white_render"): k.bend("others", m, sl)
 print("house on the lawn", l.drop("houses", "", lambda c: (c[:, 0] > 18) & (c[:, 0] < 44) & (c[:, 2] > 98) & (c[:, 2] < 122)))
-t0 = np.fromfile(BASE + "/trees.bin", "<f4").reshape(-1, 6); g_ = shapely.points(t0[:, 0], t0[:, 2])
+t0 = np.fromfile(BASE + "/trees.bin", "<f4").reshape(-1, 6).copy(); t0[:, 1] += lift_(t0[:, 0], t0[:, 2]); q_ = (np.abs(t0[:, [0, 2]]) < 179).all(1); t0[q_, 1] = at(t0[q_][:, [0, 2]]) - .05; g_ = shapely.points(t0[:, 0], t0[:, 2])
 REAL = [(-47, -185, 5), (-34, -174, 5), (-26, -166, 5), (-43, -164, 5), (-39, -154, 5), (-17.5, -157, 5), (-30, -148, 5), (-9, -151, 5), (-22, -139, 5), (-2.5, -140, 5), (7.5, -132.5, 5), (17.5, -125, 5), (26, -108, 9), (37, -102, 10), (47, -93, 9), (33, -88, 5), (39, -88, 6), (59, -82.5, 5), (67.5, -73, 4.5), (76, -64, 5.5), (85, -56, 5), (94, -48, 6),
         (102.5, -40, 5), (110, -31, 6), (121, -19, 7), (130, -11, 6), (147, 4, 6.5), (159, 17, 6.5), (173, 30, 6), (120, 8, 5.5), (78, 52, 6), (-7, 123, 12), (7, 128, 9), (-15, 117, 6), (-112, 30, 8), (-102, 38, 9), (-97, 47, 8), (-83, 57, 5), (138, 90, 9), (137, 142, 11)]      # off the 2025 aerial: x, z, crown's radius
 corr = Polygon(E([(-80, -215), (-8, -140), (105, -28), (215, 82), (190, 105), (140, 60), (150, 175), (60, 178), (10, 142), (-62, 82), (-128, 26), (-128, -24), (-110, -84), (-118, -160), (-90, -215)])).union(LineString(E(p.BVW)).buffer(19)); gone = shapely.contains(corr, g_) | shapely.contains(done.buffer(1.0), g_)
@@ -135,3 +135,5 @@ r2 = np.random.default_rng(16); new = []
 for x, z, r in REAL:
     x, z = x + .54, z + .8; new.append((x, at([(x, z)])[0] - .1, z, min(17.5, 5.5 + r * 1.35) * r2.uniform(.94, 1.06), r * .93, r2.random()))
 np.concatenate([t0[~gone], np.array(new, "<f4")]).astype("<f4").tofile(OUT + "/trees.bin"); print("trees", len(t0), "out", int(gone.sum()), "in", len(new))
+n_t = int((~gone).sum()) + len(new); r3 = np.random.default_rng(31); u = r3.random((n_t, 1)); c_t = (np.array([56, 64, 40.]) * (1 - u) + np.array([70, 66, 34.]) * u) * np.exp(r3.normal(0, .13, (n_t, 1))) / 255      # each gum its own olive (aerial and builder's photos: 40 to 110 over the crowns)
+np.where(c_t <= .04045, c_t / 12.92, ((c_t + .055) / 1.055) ** 2.4).astype("<f4").tofile(OUT + "/trees_col.bin")

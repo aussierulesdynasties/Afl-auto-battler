@@ -8,16 +8,27 @@ import numpy as np, shapely
 from PIL import Image, ImageDraw, ImageFont
 from shapely.geometry import LineString, Point, Polygon, box as rect
 from shapely.ops import unary_union
-HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [HERE, os.path.dirname(HERE)]
+HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [HERE, os.path.dirname(HERE), os.path.join(os.path.dirname(HERE), "terrain")]
 from glbkit import Kit, quad, box, beam, tube, pipe
 import plan2025 as p
 from plan2025 import E
 from plan import RING, interp, offsets, club, polar
-from precinct import upper_level
+from precinct import upper_level, box as cbox, TENNIS_SURFACE, NETBALL_NORTH, NETBALL_SOUTH
+import terrain
+from scipy.ndimage import gaussian_filter, map_coordinates
+from scipy.interpolate import LinearNDInterpolator
 BASE, OUT = sys.argv[1:3]; os.makedirs(OUT, exist_ok=True)
 k = Kit(BASE + "/barossa.glb"); l = Kit(BASE + "/barossa_land.glb"); Y = np.array([0, 1., 0])
 def polys_(w): return [w] if w.geom_type == "LineString" else list(w.geoms)
 def polys(w): return [] if w.is_empty else [w] if w.geom_type == "Polygon" else [r for x in getattr(w, "geoms", []) for r in polys(x)]
+
+# ---------------------------------------------------------------- the north-west lifted to the land's real height (5 m LiDAR, tools/grounds/terrain): the courts, their pavilion, the second oval and the paddocks behind stood up to 5 m too low
+LID = terrain.load("barossa"); s_ = k.find("site")[0].V.reshape(-1, 3); s_ = s_[(s_[:, 0] % 4 == 0) & (s_[:, 2] % 4 == 0)]; q_ = l.find("land")[0].V.reshape(-1, 3); q_ = q_[((np.abs(q_[:, 0]) > 180) | (np.abs(q_[:, 2]) > 180)) & (q_[:, 0] > -640) & (q_[:, 0] < 140) & (q_[:, 2] > -680) & (q_[:, 2] < 60)]
+b_ = np.unique(np.r_[s_, q_].round(2), axis=0); GX, GZ = np.arange(-600, 101, 6.0), np.arange(-640, 1, 6.0); MX, MZ = np.meshgrid(GX, GZ); LIFT = LID.height(MX, -MZ) - LinearNDInterpolator(b_[:, [0, 2]], b_[:, 1])(MX, MZ)
+ss = lambda t: np.clip(t, 0, 1) ** 2 * (3 - 2 * np.clip(t, 0, 1)); LIFT = gaussian_filter(np.maximum(np.nan_to_num(LIFT), 0), 2.0) * ss((-MZ - 80) / 24) * ss((22 - MX) / 34) * ss((440 - np.hypot(MX + 110, MZ + 130)) / 210)
+lift_ = lambda x, z: map_coordinates(LIFT, [(np.asarray(z) + 640) / 6, (np.asarray(x) + 600) / 6], order=1, cval=0.0)
+def up_(V): V[:, 1] += lift_(V[:, 0], V[:, 2]); return V
+k.bend("", "", up_); l.bend("", "", up_); print("north-west lifted by up to", LIFT.max().round(1))
 
 # ---------------------------------------------------------------- the site's surface: its own 2 m grid, two levels where the south-west wall stands
 S = k.find("site")[0]; G = np.arange(-180, 181, 2.0); H = np.zeros((181, 181)); V = S.V.reshape(-1, 3); H[np.rint((V[:, 2] + 180) / 2).astype(int), np.rint((V[:, 0] + 180) / 2).astype(int)] = V[:, 1]
@@ -26,6 +37,23 @@ sw = (b > 172) & (b < 239.5) & (off > 0); HI = np.where(sw & (off > 5) & (off < 
 side = (off > 0) & (b >= 236) & (ZZ > 15); HI = np.where(side & (off > 4), np.maximum(HI, 3.0), HI); LO = np.where(side & (XX > -93), .15, LO)      # behind the pavilion and at its foot
 # behind the terraces, the plant room and the machine shed the paving is the terraces' top, up to the deck's level at the plant room (builder's photos 2 and 6): the model had it one to four metres lower
 deck = np.where(XX < -103, np.interp(ZZ, [-28, -24, 14, 30], [0, 1, 1, 0]), np.interp(ZZ, [-46, -28, 14, 30], [0, 1, 1, 0])) * np.interp(XX, [-126, -112], [0, 1]) * (XX < -81); HI = HI * (1 - deck) + np.maximum(HI, np.interp(ZZ, [-14, -4], [4.35, 3.2])) * deck; LO = np.where((XX > -92) & (XX < -60) & (ZZ > -18) & (ZZ <= 15) & (off > 0), .15, LO)
+# each court one flat slab at its own level (built.com.au 0, aus_air: flush with the forecourt and the car park), the land graded to it: (its corners, level, flat strip and slope beyond it to the west, east, north, south)
+COURTS = {"court_netball_s": (NETBALL_SOUTH, -.1, (5.5, .3), (6, .09), (0, .5), (1.5, .35)), "court_netball_n": (NETBALL_NORTH, -.6, (5.5, .3), (6, .09), (8, .3), (0, .5)), "court_tennis": (TENNIS_SURFACE, 1.8, (1.5, .4), (0, 9.), (2, .2), (1, .5))}
+CPOLY = {n: Polygon([(x, -z) for x, z in cbox(*c[0])]) for n, c in COURTS.items()}; pv = np.concatenate([q.V.reshape(-1, 3) for q in k.find("others") if q.mat in ("white_render", "clad_dark", "roof_dark")]); pv = pv[(pv[:, 2] < -125) & (pv[:, 0] < -100)]; PAV = rect(pv[:, 0].min(), pv[:, 2].min(), pv[:, 0].max(), pv[:, 2].max())
+H0 = H.copy(); PADS = [(CPOLY[n], *c[1:]) for n, c in COURTS.items()] + [(PAV, -.55, (2, .3), (0, .3), (3, .3), (3, .3))]
+def graded(A):
+    for w, lev, fw, fe, fn, fs in PADS:
+        x0, z0, x1, z1 = w.bounds; dx, dz = np.maximum(np.maximum(x0 - XX, XX - x1), 0), np.maximum(np.maximum(z0 - ZZ, ZZ - z1), 0)
+        g_ = np.maximum(x0 - XX - fw[0], 0) * fw[1] + np.maximum(XX - x1 - fe[0], 0) * fe[1] + np.maximum(z0 - ZZ - fn[0], 0) * fn[1] + np.maximum(ZZ - z1 - fs[0], 0) * fs[1]; m = (np.abs(XX) < 179) & (np.abs(ZZ) < 179); y = lev - .05; A = np.where(m, np.clip(A, y - g_, y + g_), A)
+    for w, lev, *_ in PADS[:3]: m = shapely.contains_xy(w.buffer(.6), XX, ZZ); A = np.where(m, lev - .05, A)
+    return A
+HI, LO = graded(HI), graded(LO)
+def on(A, x, z): return map_coordinates(A, [(np.asarray(z) + 180) / 2, (np.asarray(x) + 180) / 2], order=1, mode="nearest")
+def courts_(V):
+    """Fences, nets and posts of the courts: from the old land under them to the new; on a slab, to the slab."""
+    y = on(np.where(shapely.contains_xy(UPPER, XX, ZZ), HI, LO), V[:, 0], V[:, 2])
+    for w, lev, *_ in PADS[:3]: y = np.where(shapely.contains_xy(w.buffer(.7), V[:, 0], V[:, 2]), lev, y)
+    V[:, 1] += y - on(H0, V[:, 0], V[:, 2]); return V
 WALL = p.smooth(E(p.WALLPATH_IN), 1); WALL = WALL[WALL[:, 0] < -3.0]; END = np.array(E([(-3.4, 91.0), (-4.2, 96.8)])); TOPS = np.array([q for q in ((polar(x, 17.9)[0], -polar(x, 17.9)[1]) for x in np.arange(240, 300, 1.0)) if -14.6 < q[1] < 13.0]); TOPS = TOPS[np.argsort(TOPS[:, 1])]; HEAD = np.array([(-83.3, 13.1), (-81.0, 17.2), (-81.0, 19.4), (-76.2, 34.2)]); LINE = np.r_[HEAD, WALL, END]      # terraces' end, pavilion's back, then the wall itself
 CL = np.array([(x, -z) for x, z in (club(u, v) for u, v in ((21, 6), (-5, 6), (-5, 15)))]); UPPER = Polygon(np.r_[CL, [[-85.6, -15.0]], TOPS, LINE, [[-4, 125], [-60, 125], [-130, 60], [-130, -46]]]).buffer(0)      # what lies at the wall's top
 gx = np.arange(180); a_, c_ = np.meshgrid(gx, gx); a_, c_ = a_.ravel(), c_.ravel(); X0, Z0 = G[a_], G[c_]
@@ -109,7 +137,7 @@ PLAN = [("bz_bark", p.SANDPLAY.convex_hull.union(p.P([(-172, -80), (-157, -101),
         ("bz_way", p.WAY.intersection(rect(-180, -180, 180, 180).buffer(2))), ("bz_road", p.ASPHALT.union(p.APRON).difference(p.WAY)), ("bz_conc", unary_union([p.WESTFRONT, p.WALLPATH, p.CROSSPATH, p.TOWERPAD])), ("bz_sand", p.LOOP.difference(unary_union([p.CROSSPATH, p.RING])))]
 ISL = unary_union([p.BEDS.intersection(p.NORTHLOT), p.BEDS.intersection(p.COURTWALK)]); PLAN.append(("bz_bed", ISL))
 courts = unary_union([rect(-106.8, -157, -61.8, -120), Polygon([(x, z) for x, z in ((-107.8, -119.6), (-62.6, -122), (-60.8, -84), (-105.6, -84))])])
-PLAN = [(m, w.difference(p.FIELD)) for m, w in PLAN]; done = Polygon(); laid = []
+PLAN = [(m, w.difference(p.FIELD)) for m, w in PLAN]; CUTC = unary_union([w.buffer(-.02) for w in CPOLY.values()]); done = CUTC; laid = []
 for m, w in reversed(PLAN): w = w.difference(done).buffer(-.005).buffer(.005); done = done.union(w); laid.append((m, w))
 cnt = 0
 def put(m, V, node="site"):
@@ -117,7 +145,14 @@ def put(m, V, node="site"):
 for m, w in laid: put(m, lay(w))
 C = S.V.mean(1); S.keep[:] = shapely.contains(p.FIELD.buffer(-.01), shapely.polygons(S.V[:, [0, 1, 2, 0]][:, :, [0, 2]]))      # inside the fence the grass stays as it is
 kept = unary_union(list(shapely.polygons(S.V[S.keep][:, [0, 1, 2, 0]][:, :, [0, 2]]))).buffer(1e-4); V = lay(BOX.difference(done.buffer(-1e-4)).difference(kept), far=False); cnt += len(V); k.add("bz_earth", V, (V[:, :, [0, 2]] + 180) / 360, "site"); print("site", cnt, "triangles, grass kept", int(S.keep.sum()))
-put("bz_line", lay(p.MARKS.intersection(done).difference(ISL), .012), "site_lines")
+put("bz_line", lay(p.MARKS.intersection(done).difference(ISL).difference(CUTC), .012), "site_lines")
+for m in ("mesh_fence", "net", "steel_white"): k.bend("others", m, courts_)
+for n, w in CPOLY.items():
+    lev = COURTS[n][1]; k.bend("others", n, lambda V: np.c_[V[:, 0], np.full(len(V), lev), V[:, 2]]); P_ = np.array(w.exterior.segmentize(2.0).coords); bt = np.minimum(on(LO, P_[:, 0], P_[:, 1]), np.minimum(on(HI, P_[:, 0], P_[:, 1]), lev)) - .4
+    for i in range(len(P_) - 1): k.add("bz_conc", quad((P_[i, 0], bt[i], P_[i, 1]), (P_[i + 1, 0], bt[i + 1], P_[i + 1, 1]), (P_[i + 1, 0], lev, P_[i + 1, 1]), (P_[i, 0], lev, P_[i, 1])), quad((0, 1), (1, 1), (1, 0), (0, 0))[:, :, :2] if False else np.zeros((2, 3, 2)), "others")
+inpav = lambda V: shapely.contains_xy(PAV.buffer(1.0), V[:, 0], V[:, 2]) & (V[:, 2] < -125); pt = pv[:, 1].max(); wt_ = max(q.V[q.V[:, :, 2].mean(1) < -125][:, :, 1].max() for q in k.find("others", "white_render")); dy = -.55 + 3.6 - wt_; print("courts' pavilion up by", round(dy, 2), "its box", np.round(PAV.bounds, 1))
+for m in ("white_render", "clad_dark", "roof_dark", "soffit"): k.bend("others", m, lambda V: V + np.where(inpav(V)[:, None], [0, dy, 0], 0))
+l.bend("land", "land", lambda V: V - np.where(((np.abs(V[:, 0]) < 168) & (np.abs(V[:, 2]) < 168))[:, None], [0, 4., 0], 0))      # the coarse land under the site well below it
 
 # kerbs: round every made road where it does not run on into another surface at the same level
 road = unary_union([p.RING, p.MOUTH.difference(p.WAY), p.DRIVE, p.BOWLS, p.EASTLOT, p.WESTLOT, p.NORTHLOT]).difference(p.WAY).buffer(.01); flush = unary_union([p.WAY.buffer(.6), p.COURTWALK.buffer(.2), p.CROSSPATH.buffer(.4), p.WESTFRONT.buffer(.2), p.SANDY.buffer(.2)])
