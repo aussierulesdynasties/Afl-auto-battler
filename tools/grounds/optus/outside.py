@@ -32,7 +32,7 @@ def build(k):
     def lift(V): i, d = loc(V); V[:, 1] += (-.3 - R[i]) * np.clip(1 + d / 9.0, 0, 1); return V
     for m in ("roof", "membrane_lit_under"): k.bend("optus", m, lift)
     # 1 the clear glass
-    k.clone("glass", "glass_top", baseColorFactor=[.2, .25, .28, .8], roughnessFactor=.12, alphaMode="BLEND", doubleSided=False)
+    k.clone("glass", "glass_top", baseColorFactor=[.25, .33, .38, .8], roughnessFactor=.12, alphaMode="BLEND", doubleSided=False)
     print("clear glass", k.move("optus", "glass", lambda c: (lambda i, d: c[:, 1] > F.HB[i] - .6)(*loc(c)), "glass_top"))
     # 2 the trusses' street ends
     for m, c in (("membrane_lit_box", (152, 162, 167)), ("membrane_lit_panel", (160, 170, 176)), ("membrane_lit_lattice", (146, 155, 160))):
