@@ -256,6 +256,7 @@ def main():
     for f in glob.glob(os.path.join(o.out, "seats_seat_*.bin")): os.remove(f)
     for n in np.unique(names):
         m = names == n; x, y, z, fx, fz = Q[m].T; n0, n1 = np.zeros(m.sum()), np.ones(m.sum()); np.round(np.stack([-fz, n0, -fx, x, n0, n1, n0, y, fx, n0, -fz, z], 1), 3).astype("<f4").tofile(os.path.join(o.out, "seats_%s.bin" % n)); print(n, m.sum())
+    stack.slim(G)
     # the cladding in the real planks' colours (bronze.py repaint)
     pic = {im["name"]: im for im in G.j["images"]}; new = bronze.repaint(Image.open(io.BytesIO(G.raw(pic["sign_a"]["bufferView"]))))
     for k, im in new.items(): t = io.BytesIO(); im.save(t, "PNG", optimize=True); G.j["bufferViews"].append(dict(buffer=0, byteLength=t.tell(), _b=t.getvalue())); pic[k]["bufferView"] = len(G.j["bufferViews"]) - 1

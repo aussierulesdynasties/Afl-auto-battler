@@ -56,6 +56,7 @@ class Glb:
                 I = self._acc(p["indices"]).ravel(); a = p["attributes"]
                 V, N, U = (self._acc(a[k])[I].reshape(-1, 3, c).astype(float) for k, c in
                            (("POSITION", 3), ("NORMAL", 3), ("TEXCOORD_0", 2)))
+                if "TEXCOORD_1" in a: U = np.concatenate([U, self._acc(a["TEXCOORD_1"])[I].reshape(-1, 3, 2)], 2)      # which picture of the sheet (atlas1)
                 r = np.stack([CO * N[..., 0] + SI * N[..., 2], N[..., 1], -SI * N[..., 0] + CO * N[..., 2]], -1)
                 self.prims.append([nd["name"], names[p["material"]], m2w(V), r, U])
 
@@ -118,12 +119,12 @@ class Glb:
             pr = []
             for p in self.prims:
                 if p[0] != nd or not len(p[2]): continue
-                V = w2m(p[2]).reshape(-1, 3); N = p[3].reshape(-1, 3); N = np.stack([CO * N[:, 0] - SI * N[:, 2], N[:, 1], SI * N[:, 0] + CO * N[:, 2]], 1); U = p[4].reshape(-1, 2)
+                V = w2m(p[2]).reshape(-1, 3); N = p[3].reshape(-1, 3); N = np.stack([CO * N[:, 0] - SI * N[:, 2], N[:, 1], SI * N[:, 0] + CO * N[:, 2]], 1); U = p[4].reshape(-1, p[4].shape[2])
                 K = np.c_[np.round(V, 4), np.round(N, 3), np.round(U, 5)]; _, a, inv = np.unique(K, axis=0, return_index=True, return_inverse=True); inv = inv.ravel()
                 V, N, U = V[a].astype("<f4"), N[a].astype("<f4"), U[a].astype("<f4"); it = "<u2" if len(V) < 65535 else "<u4"
                 def acc(A, typ, ct, tgt, mm=False):
                     accs.append(dict(bufferView=view(A.tobytes(), tgt), componentType=ct, count=len(A), type=typ, **(dict(min=A.min(0).tolist(), max=A.max(0).tolist()) if mm else {}))); return len(accs) - 1
-                pr.append(dict(attributes=dict(POSITION=acc(V, "VEC3", 5126, 34962, True), NORMAL=acc(N, "VEC3", 5126, 34962), TEXCOORD_0=acc(U, "VEC2", 5126, 34962)),
+                pr.append(dict(attributes=dict(POSITION=acc(V, "VEC3", 5126, 34962, True), NORMAL=acc(N, "VEC3", 5126, 34962), TEXCOORD_0=acc(U[:, :2], "VEC2", 5126, 34962), **({"TEXCOORD_1": acc(U[:, 2:], "VEC2", 5126, 34962)} if U.shape[1] > 2 else {})),
                                indices=acc(inv.astype(it), "SCALAR", 5123 if it == "<u2" else 5125, 34963), material=mid[p[1]]))
             meshes.append(dict(name=nd, primitives=pr)); nodes.append(dict(name=nd, mesh=len(meshes) - 1))
         while len(out) % 4: out.append(0)
@@ -335,8 +336,11 @@ def main():
 
     # ---- out with what no photo shows
     ins = lambda x, z: np.hypot(x, z) < 101
-    G.keep("roofshut", "soffit", lambda x, y, z: np.zeros(len(x), bool)); G.keep("roofshut", "white", lambda x, y, z: np.zeros(len(x), bool))
-    G.keep(I, "white", lambda x, y, z: ~((np.abs(x) < 85) & (y < 37.35)))          # the grey web under the side roofs
+    for p in G.prims:                                   # the curtain down the closed roof's two long edges: only what shows from outside, over the side roofs
+        if p[0] == "roofshut" and p[1] == "soffit": curt = p[2][(np.ptp(p[2][..., 0], 1) > 100) & (p[2][..., 1].min(1) < 36)].copy(); curt[..., 1] = np.maximum(curt[..., 1], 36.74)
+    print("roof curtain", len(curt), curt.reshape(-1, 3).min(0).round(2), curt.reshape(-1, 3).max(0).round(2))
+    G.keep("roofshut", "soffit", lambda x, y, z: np.zeros(len(x), bool)); G.add("roofshut", "soffit", curt); G.keep("roofshut", "white", lambda x, y, z: np.zeros(len(x), bool))
+    G.keep(I, "white", lambda x, y, z: ~((np.abs(x) < 85) & (y < 37.35) & (np.hypot(x, z) - R_back(np.arctan2(z, x)) < 1.0)))          # the grey web under the side roofs, inside the back wall (the street sees the rest)
     for m in ("silver", "signblack", "lamp"):          # the thin lamp gantry; the two end screens' and four corner cases stay
         G.keep("merged", m, lambda x, y, z, m=m: ~((y > 27) & (y < 36.6) & ins(x, z) & (np.hypot(x, z) < 99)) if m != "signblack"
                else ~((y > 27) & (y < 34) & ((np.abs(np.abs(z - MID) - 51) < 4) | (np.abs(x) > 80.4) & (np.abs(z) < 51) & ~((np.abs(z) < 14) & (y < 33.6)))))
@@ -580,8 +584,8 @@ def main():
         # em: the floodlights' own light, thrown back up at the roof (the game lights a roof from nowhere)
         "in_panel_soffit": dict(col=(118, 109, 95), em=.35), "in_rafter": dict(col=(130, 127, 118), rough=.7, em=.25), "in_tube": dict(col=(140, 142, 139), rough=.55, em=.25), "in_midtube": dict(col=(122, 118, 106), rough=.7, em=.25), "in_pale": dict(col=(214, 214, 208)),
         "in_steel": dict(col=(98, 117, 105), rough=.7, em=.38), "in_deck_soffit": dict(col=(160, 148, 136), em=.2), "in_dark_soffit": dict(col=(112, 101, 92), em=.38), "in_dark": dict(col=(74, 68, 64), em=.55), "in_gantry": dict(col=(98, 102, 101), em=.35), "in_catwalk": dict(col=(74, 75, 71), em=.35),
-        "in_lampcase": dict(col=(70, 74, 76)), "in_conc": dict(col=(92, 94, 93)), "in_strip": dict(tex="strip"), "in_suite": dict(tex="suite", em=0.8), "in_lounge": dict(tex="lounge", em=1.3), "in_ledge": dict(tex="ledge"), "in_mark": dict(tex="mark", em=1.0),
-        "in_ctrl": dict(tex="ctrl", em=0.7), "in_clock": dict(tex="clock", em=1.6), "in_5g": dict(tex="fiveg"), "in_web": dict(tex="web"), "in_kiosk": dict(tex="kiosk", em=.5), "in_navy": dict(col=(100, 101, 103)), "in_window": dict(tex="window", em=.9), "in_red": dict(col=(168, 34, 40)), "in_board": dict(col=(120, 118, 112)), "in_door": dict(col=(26, 26, 27)),
+        "in_lampcase": dict(col=(70, 74, 76)), "in_conc": dict(col=(92, 94, 93)), "in_strip": dict(tex="strip"), "in_suite": dict(tex="suite", em=2.2), "in_lounge": dict(tex="lounge", em=1.3), "in_ledge": dict(tex="ledge"), "in_mark": dict(tex="mark", em=1.0),
+        "in_ctrl": dict(tex="ctrl", em=0.7), "in_clock": dict(tex="clock", em=1.6), "in_5g": dict(tex="fiveg"), "in_web": dict(tex="web"), "in_kiosk": dict(tex="kiosk", em=.5), "in_navy": dict(col=(100, 101, 103)), "in_window": dict(tex="window", em=.9), "in_red": dict(col=(168, 34, 40)), "in_board": dict(col=(120, 118, 112)), "in_door": dict(col=(46, 46, 47), em=.6),
         "in_exit": dict(col=(206, 198, 146), em=0.5), "in_doorwall": dict(col=(82, 79, 75)), "in_doorfloor": dict(col=(72, 70, 67)), "in_room": dict(tex="room", em=.5), "in_room5g": dict(tex="room5g", em=.3), "in_step": dict(col=(140, 142, 134)), "ribbon": dict(tex="ribbon", em=1.2), "in_back": dict(tex="back", em=0.1), "in_frame": dict(col=(104, 98, 94), em=.25), "in_rib": dict(col=(150, 138, 128), em=.3), "in_rail": dict(col=(110, 112, 106), em=.12), "riser": dict(col=(104, 102, 98)), "tread": dict(col=(146, 145, 140)),
     }
     G.save(os.path.join(a.out, "marvel.glb"), MATS, TEX)
@@ -688,7 +692,7 @@ def _lamp(G, c, d, w, h):
     G.add("nocast_web", "in_lampcase", V)
 
 
-def _clear(G, M, pos, tiers, c, d, half, depth0, depth1, y0, y1, steps=True):
+def _clear(G, M, pos, tiers, c, d, half, depth0, depth1, y0, y1, steps=True, over=None):
     """Takes the seats (and the steps) out of a block: middle c (x, z), outward d, half its width, depths along d."""
     c, d = np.asarray(c, float), np.asarray(d, float); n = np.array([-d[1], d[0]])
     for t in tiers:
@@ -697,7 +701,9 @@ def _clear(G, M, pos, tiers, c, d, half, depth0, depth1, y0, y1, steps=True):
         N3, D3 = np.array([n[0], 0, n[1]]), np.array([d[0], 0, d[1]]); c3 = np.array([c[0], 0, c[1]]); Y = np.array([0, 1.0, 0])
         PL = [(N3, N3 @ c3 + half), (-N3, -(N3 @ c3) + half), (D3, D3 @ c3 + depth1), (-D3, -(D3 @ c3) - depth0), (Y, y1 + .05), (-Y, -y0 - .02)]
         for p in G.prims:
-            if p[0] == "merged" and p[1] in ("riser", "tread", "soffit", "in_step") and len(p[2]): p[2], p[4], p[3] = cut(p[2], p[4], p[3], PL)
+            if p[0] == "merged" and p[1] in ("riser", "tread", "soffit", "in_step") and len(p[2]):
+                k = np.zeros(len(p[2]), bool) if over is None else (p[2][..., 1] > over(p[2][..., [0, 2]] @ d - c @ d)).all(1)      # the deck above the opening stays whole
+                X = cut(p[2][~k], p[4][~k], p[3][~k], PL); p[2], p[4], p[3] = np.r_[X[0], p[2][k]], np.r_[X[1], p[4][k]], np.r_[X[2], p[3][k]]
 
 
 def _doorway(G, M, pos, tier, t, y0, y1, dy, dr, R_up, R_mid):
@@ -763,7 +769,7 @@ def _booth(G, M, pos, R, t, half, y0, yh, yt, mat):
 
 def _race(G, M, pos, R_lo, t):
     """The players' way out: a dark opening 5.8 m wide through the lower tier, plain walls either side, a header over its back."""
-    r = R_lo(t) - 1.1; d = np.array([math.cos(t), math.sin(t)]); n = np.array([-d[1], d[0]]); P0 = d * r; half, L = 2.9, 12.0; _clear(G, M, pos, ["lo"], P0, d, half, -1.5, L, -.6, 6.9)
+    r = R_lo(t) - 1.1; d = np.array([math.cos(t), math.sin(t)]); n = np.array([-d[1], d[0]]); P0 = d * r; half, L = 2.9, 12.0; _clear(G, M, pos, ["lo"], P0, d, half, -1.5, L, -.6, 6.9, over=lambda v: 5.1 + .6 * np.maximum(v - 3.1, 0))
     f = lambda u, v, y: np.array([P0[0] + n[0] * u + d[0] * v, y, P0[1] + n[1] * u + d[1] * v]); V = []; top = lambda v: 1.5 + max(0.0, v) * .47
     for s in (-1, 1):
         for u in (half, half + .25): V += quad(f(s * u, 0, -.3), f(s * u, L, -.3), f(s * u, L, top(L)), f(s * u, 0, top(0)))

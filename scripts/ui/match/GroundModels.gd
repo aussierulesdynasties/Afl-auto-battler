@@ -893,7 +893,7 @@ const SEAT_COLOURS := {
 	# picture (Wikimedia Commons "Marvel Stadium during curtain raiser", 1 July 2022): the lower level warm grey; the middle
 	# pale blue-grey on the city side and the ends (mid), dark on the members' half (mdk); the top cream on the wings (upc),
 	# blue-grey at the ends (up). One grey all round until 25 Dec 2026.
-	"seat_marvel_lo": Color8(161, 160, 154), "seat_marvel_mid": Color8(111, 123, 128), "seat_marvel_mdk": Color8(64, 64, 68),
+	"seat_marvel_lo": Color8(161, 160, 154), "seat_marvel_mid": Color8(111, 123, 128), "seat_marvel_mdk": Color8(80, 78, 80),
 	"seat_marvel_up": Color8(110, 119, 124), "seat_marvel_upc": Color8(145, 134, 119),
 	# The MARVEL letters' red (outside audit 2026-11-28, "bright scarlet"): measured against the grey seats beside them,
 	# roof shut, photos read red 1.2-1.4x the grey with green and blue at about half, saturation 0.65; 196,28,36 rendered
@@ -1002,8 +1002,8 @@ const SEAT_COLOURS := {
 	# Refit 25 Dec 2026 to today's match light, the same photo and spot (the light has moved since: the upper seats drew
 	# orange-brown, the middle cream-white, the lower brown): each times photo over game, per channel in linear light, the
 	# mean of two sunny and two shaded boxes a tier.
-	# (the lower tier's tan chairs beside its grey ones in the shade of 2a: 1.32 / 1.12 / 0.90 of them, linear)
-	"seat_lo_grey": Color(0.585, 0.539, 0.534), "seat_lo_tan": Color(0.522, 0.461, 0.432),
+	# (the lower tier's grey chairs are lilac beside its tan ones: red over blue 1.10 against 1.28 in the sun of 2a)
+	"seat_lo_grey": Color(0.553, 0.54, 0.572), "seat_lo_tan": Color(0.59, 0.515, 0.47),
 	"seat_mid_blue": Color(0.63, 0.61, 0.6), "seat_mid_tan": Color(0.63, 0.57, 0.51),
 	"seat_up_pale": Color(0.273, 0.237, 0.2), "seat_up_dark": Color(0.214, 0.181, 0.141),
 	# ENGIE Stadium: red tip-up seats on black shells with the odd orange one under the roofs, orange with

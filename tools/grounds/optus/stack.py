@@ -134,7 +134,7 @@ def mouth(W, B, front, back, r1, foot, tops, hd=None):
         for p, q in zip(O[1:], O[2:len(tops[k]) + 1]):      # a low rail on its top
             p, q = p + Y * .22, q + Y * .22
             if np.linalg.norm((q - p)[[0, 2]]) > .5: W.add("front_rail", bar(p, q, .05) + sum([bar(p + (q - p) * f - Y * .22, p + (q - p) * f, .04) for f in np.linspace(.02, .98, max(2, int(np.linalg.norm(q - p) / 1.6)))], []))
-    r0 = foot[0]; hd = r1 if hd is None else hd; f = [P(side(k, r0), r0, zi) for k in (0, 1)]; h = [P(side(k, hd), hd, zt) for k in (0, 1)]; b = [K[k] + Y * zt for k in (0, 1)]; e = [K[k] + N[k][1] * .5 + Y * zt for k in (0, 1)]; far = [K[k] + N[k][1] * 3 for k in (0, 1)]
+    r0 = foot[0]; hd = r1 if hd is None else hd; f = [P(side(k, r0), r0, zi) for k in (0, 1)]; h = [P(side(k, hd), hd, zt) for k in (0, 1)]; b = [K[k] + Y * zt for k in (0, 1)]; e = [K[k] + N[k][1] * .2 + Y * zt for k in (0, 1)]; far = [K[k] + N[k][1] * 3 for k in (0, 1)]
     W.add("tunnel_white", quad(f[0], f[1], h[1], h[0]) + (quad(h[0], h[1], b[1], b[0]) if hd < r1 else []) + quad(b[0], b[1], e[1], e[0]) + quad(e[0] - Y * .6, e[1] - Y * .6, e[1], e[0])); W.add("door_dark", quad(f[0], f[1], far[1] + Y * zi, far[0] + Y * zi) + quad(far[0], far[1], far[1] + Y * zi, far[0] + Y * zi)); W.add("strut_dark", quad(F[0] + Y * .02, F[1] + Y * .02, far[1] + Y * .02, far[0] + Y * .02))
     dm = (N[0][1] + N[1][1]) / 2; dm /= np.linalg.norm(dm); pl = [(N[k][0], (F[k] + N[k][0] * (t - .1)) @ N[k][0]) for k in (0, 1)] + [(dm, (K[0] + K[1]) / 2 @ dm + .15), (-dm, 2.0 - (F[0] + F[1]) / 2 @ dm), (Y, 7.0)]; W.cuts.append(pl); W.mouths.append(pl)
 
@@ -520,7 +520,7 @@ def fronts(W, B):
         c = [s0 + 1.7 + w * j for j in range(4)] if raised and s0 < 210 else [s1 - 1.7 - w * j for j in range(4)] if raised else [m + (j - (k - 1) / 2) * w for j in range(k)]
         hoops(W, B, [(x, ROWS + .15, B.cap(x) + (BUP if raised else 0), .78) for x in c])
     for s in [16.0 * k for k in range(6)] + [16.0 * k for k in range(22, 50)]:      # V struts under the middle tier's front, one to a column (2a)
-        x = B.ring(B.LA, s) + .8 * ROWS + .5; W.add("strut_dark", tube(B.at(s - .1, x, B.cap(s)), B.at(s - 1.7, x - 1.2, 8.1), .2, 6) + tube(B.at(s + .1, x, B.cap(s)), B.at(s + 1.7, x - 1.2, 8.1), .2, 6))
+        x = B.ring(B.LA, s) + .8 * ROWS + .5; W.add("strut_dark", tube(B.at(s - .15, x + .15, B.cap(s)), B.at(s - 1.7, x - .05, 8.1), .28, 6) + tube(B.at(s + .15, x + .15, B.cap(s)), B.at(s + 1.7, x - .05, 8.1), .28, 6))
     a, b = MID[0] - 7, MID[1] + 7; railing(W, B, B.LE, B.ZU0, b, a + B.n, 1.0); railing(W, B, B.ru(1), B.zu(1), a, b, 1.0)
     railing(W, B, B.LC, lambda s: 9.0, 0, EDGE - .5, 1.0); railing(W, B, B.LC, lambda s: 9.0, 348, B.n, 1.0)
     railing(W, B, B.LX, lambda s: 8.6, C0 + .3, C1, 1.0); railing(W, B, B.LE, lambda s: 13.1, B0 + .3, B1 - .2, 1.0, off=-.4); railing(W, B, B.LE, lambda s: 16.9, A0 + .3, A1, 1.0, off=-.4)
@@ -531,7 +531,7 @@ def fronts(W, B):
     for z, e, w in ((13.1, B0, B1), (16.9, A0, A1)): out += [(wall(s, B.ring(B.LE, s) + .02, z), z) for s in np.arange(COL[0] - .5, w - 1, 16 / 3) if s > e + 1]
     out += [(wall(s, B.LS + .02, 17.6), 17.6) for s in np.arange(COLS[0] + 1, S1, 16 / 3) if s > S0 + 1]
     for s in COLS:
-        if S0 < s < S1: W.add("rail_pale", tube(B.at(s, B.LS + 2.5, 18.5), B.at(s, B.LS + 2.5, 20.6), .37) + tube(B.at(s, B.LS + 2.2, 18.5), B.at(s, B.LS + .6, 19.9), .14, 8) + tube(B.at(s, B.LS + .5, 14.7), B.at(s, B.LS + .5, 16.85), .36))
+        if S0 < s < S1: W.add("rail_pale", tube(B.at(s, B.LS + 2.5, 18.5), B.at(s, B.LS + 2.5, 20.6), .37) + tube(B.at(s, B.LS + 2.2, 18.6), B.at(s, B.LS + .6, 20.0), .14, 8) + tube(B.at(s, B.LS + .5, 14.7), B.at(s, B.LS + .5, 16.85), .36))
     for s in np.arange(S0 + 3, S1 - 12, 15.2): W.add("rail_pale", B.band(B.LS + .05, 15.52, B.LS + .45, 15.52, s, s + 11) + B.band(B.LS + .05, 15.36, B.LS + .05, 15.52, s, s + 11) + sum([bar(B.at(t, B.LS + .25, 14.7), B.at(t, B.LS + .25, 15.4), .05) for t in np.arange(s, s + 11.1, 2.2)], []))
     return out
 
@@ -590,3 +590,29 @@ def screens(G, B, W, up):
     for mat in ("optus_wingglass", "optus_bandglass"): G.put("optus", mat, [])      # the old panes: crown's one pane stands in the window now (1a, 2a)
     gone = ok & (up[:, 1] > 22.7) & np.any([((s - o) % B.n > .3) & ((s - o) % B.n < 47.3) for o in SCREENS], 0)      # nobody sits behind the screens
     print("chairs beside the screens", len(new), "taken from behind them", gone.sum()); return np.r_[up[~gone], np.array(new)]
+
+
+def slim(G):
+    """The roof's tubes, light strips and top cloth in longer pieces (the phone's triangle budget): they were cut every 0.2 m and 0.9 m. Runs of up to `most` quads that share their
+    ends become one, wherever every corner taken out lies within `tol` metres of the straight line; the cloth's underside, seen from the seats, stays as it was."""
+    def run(V, N, U, most, tol, turn):
+        n = len(V) // 2; a, b = V[0:2 * n:2], V[1:2 * n:2]; ok = (np.abs(b[:, 0] - a[:, 0]).max(1) < 1e-3) & (np.abs(b[:, 1] - a[:, 2]).max(1) < 1e-3)
+        C = lambda X: np.stack([X[0:2 * n:2, 0], X[0:2 * n:2, 1], X[0:2 * n:2, 2], X[1:2 * n:2, 2]], 1); Q = [C(X) for X in (V, N, U)]
+        if turn: Q = [np.roll(X, -1, 1) for X in Q]                     # chains the other way across the sheet
+        k = lambda p, q: (np.round(np.c_[p, q] * 200)).astype(int); head = {tuple(x): i for i, x in enumerate(k(Q[0][:, 0], Q[0][:, 1])) if ok[i]}; nxt = [head.get(tuple(x), -1) if ok[i] else -1 for i, x in enumerate(k(Q[0][:, 3], Q[0][:, 2]))]
+        first = np.ones(n, bool); first[[j for j in nxt if j >= 0]] = False; out = [[], [], []]; done = ~ok
+        for i in np.r_[np.flatnonzero(first), np.arange(n)]:
+            while i >= 0 and not done[i]:
+                g = [i]; done[i] = True; j = nxt[i]
+                while j >= 0 and not done[j] and len(g) < most:
+                    P = Q[0][g + [j]]; far = 0.
+                    for x, y in ((0, 3), (1, 2)): A, B_ = P[0, x], P[-1, y]; e = (B_ - A) / max(np.linalg.norm(B_ - A), 1e-9); M = P[1:, x] - A; far = max(far, np.linalg.norm(M - (M @ e)[:, None] * e, axis=1).max())
+                    if far > tol: break
+                    g.append(j); done[j] = True; j = nxt[j]
+                for o, X in zip(out, Q): q = [X[g[0], 0], X[g[0], 1], X[g[-1], 2], X[g[-1], 3]]; q = q[-1:] + q[:-1] if turn else q; o += [[q[0], q[1], q[2]], [q[0], q[2], q[3]]]
+                i = j
+        odd = np.r_[np.repeat(~ok, 2), np.ones(len(V) - 2 * n, bool)]; return [np.r_[np.array(o).reshape(-1, *X.shape[1:]), X[odd]] for o, X in zip(out, (V, N, U))]
+    for m, most, tol, both in (("membrane_lit_truss", 5, .015, 0), ("membrane_lit_lilac", 5, .015, 0), ("roof", 2, .04, 1)):
+        V, N, U = G.tris("optus", m); u = U is None; U = np.zeros((len(V), 3, 2)) if u else U; was = len(V); V, N, U = run(V, N, U, most, tol, 0)
+        if both: V, N, U = run(V, N, U, most, tol, 1)
+        G.put("optus", m, V, N, None if u else U); print("slim", m, was, "->", len(V))
