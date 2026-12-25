@@ -299,6 +299,8 @@ const SURROUNDS := {
 			"map": "surrounds.webp", "span": 2048.0, "trees": "trees.bin",
 			"tree_colours": "trees_col.bin", "tree_lod": true, "deep_crowns": true, "buildings": "buildings.bin",
 			"models": ["landmarks.glb"], "building_colours": "buildings_col.bin", "facades": 700.0,
+			# The roofs film at the satellite picture's colours (city.py writes them for this tint); the trees by the gates (node land_trees) lie in the open.
+			"building_tint": Color(0.627, 0.627, 0.627), "open_parts": ["land"],
 			# The precinct and the parkland next to the stands at 4 pixels a metre (the far map's 1 m smeared
 			# the concourse and paths seen from the stands: director's fault 11).
 			"map_near": "surrounds_near.webp", "span_near": 512.0},
@@ -317,7 +319,8 @@ const SURROUNDS := {
 	# (tools/grounds/scg/surrounds.py), and Allianz Stadium itself in 3D (tools/grounds/scg/allianz.py). Painted for the same match light as Optus's map.
 	# inner 100: the stands' backs reach in to 100-110 m from the middle; at 120 the sky showed through
 	# a gap between them and the land, a pale blue ring round the ground from above.
-	"scg": {"y": -0.03, "inner": 100.0, "colour": Color(0.55, 0.56, 0.48),
+	# outer: the land runs on under the city's towers (scg_backdrop.glb stands them where they are, 2 to 4 km north-west)
+	"scg": {"y": -0.03, "inner": 100.0, "outer": 7000.0, "colour": Color(0.55, 0.56, 0.48),
 			# Every building has modelled facades: those within 350 m in full (PARTS "Facades"), the rest
 			# with recessed window ribbons in city.glb (tools/grounds/scg/facades.py; buildings.bin is its source).
 			"map": "surrounds.webp", "span": 2048.0, "trees": "trees.bin",
@@ -325,7 +328,8 @@ const SURROUNDS := {
 			# The land rises 5-11 m east of the turf (Google Earth's own heights, tools/grounds/scg/relief.py);
 			# the buildings, bridges and Allianz Stadium are stood on it by their tools, the trees here.
 			"relief": "relief.bin",
-			"models": ["allianz.glb", "city.glb"], "tint": Color(0.86, 0.84, 0.82)},
+			# tint: in the sun the land films at about twice its paint; with this it has the aerial's own tones (26 Dec 2026)
+			"models": ["allianz.glb", "city.glb"], "tint": Color(0.5, 0.49, 0.5)},
 }
 
 ## Parts of a model drawn again from a build tool's own mesh (per vertex x, y, z, normal, colour;
@@ -719,6 +723,14 @@ const MATERIAL_FIX := {
 		# map paints the forecourts beyond it (tools/grounds/scg/surrounds.py CONCOURSE), not near-white.
 		"conc": {"metallic": 0.0, "roughness": 1.0, "albedo_color": Color(0.6, 0.56, 0.5)},
 		"podium": {"metallic": 0.0, "roughness": 1.0, "albedo_color": Color(0.62, 0.58, 0.52)},
+		# painted iron, matte: with the sun ahead of the camera its sheen filmed the pavilions' green roofs white (every photo: green)
+		"h_roof": {"roughness": 1.0, "metallic_specular": 0.05}, "h_sheet": {"roughness": 1.0, "metallic_specular": 0.05},
+		"h_dgreen": {"roughness": 1.0, "metallic_specular": 0.05}, "h_dome": {"roughness": 0.95, "metallic_specular": 0.1},
+		"h_gut": {"roughness": 1.0, "metallic_specular": 0.05}, "h_corb": {"roughness": 1.0, "metallic_specular": 0.05},
+		"h_pale": {"roughness": 1.0, "metallic_specular": 0.05}, "h_red": {"roughness": 1.0, "metallic_specular": 0.05},
+		"s_white": {"roughness": 0.95, "metallic_specular": 0.1}, "s_roof": {"roughness": 0.95, "metallic_specular": 0.1},
+		"s_panel": {"roughness": 0.95, "metallic_specular": 0.1}, "w_slab": {"roughness": 0.95, "metallic_specular": 0.1},
+		"w_sheet": {"roughness": 0.95, "metallic_specular": 0.1},
 	},
 }
 
@@ -923,7 +935,7 @@ const SEAT_COLOURS := {
 	# Moorabbin Oval (tools/grounds/moorabbin/polish.py): blue seats before the Huggins Stand, green and bare timber benches (austadiums photos).
 	"seat_mb_blue": Color8(64, 96, 150), "seat_mb_green": Color8(58, 96, 74), "seat_mb_bench_green": Color8(54, 94, 68), "seat_mb_bench_timber": Color8(134, 124, 110),
 	# Ikon Park (tools/grounds/ikon_park/polish.py): Legends blocks blue and pale by turns, Heroes and Pratt red, blue, yellow and grey, painted timber benches (photos 2017-2025).
-	"seat_ip_navy": Color8(66, 80, 108), "seat_ip_pale": Color8(178, 186, 166), "seat_ip_red": Color8(168, 52, 46), "seat_ip_blue": Color8(62, 104, 156),
+	"seat_ip_navy": Color8(66, 80, 108), "seat_ip_pale": Color8(114, 126, 112), "seat_ip_red": Color8(168, 52, 46), "seat_ip_blue": Color8(62, 104, 156),
 	"seat_ip_tan": Color8(196, 172, 122), "seat_ip_yellow": Color8(222, 204, 48), "seat_ip_grey": Color8(136, 130, 124), "seat_ip_bench_red": Color8(196, 40, 40), "seat_ip_bench_green": Color8(58, 92, 72),
 	"seat_ip_bench_timber": Color8(118, 112, 102), "seat_ip_bench_maroon": Color8(112, 48, 48), "seat_ip_bench_yellow": Color8(216, 204, 60),
 	# Summit Park: the lime tip-up seats of the clubroom stand (photos of 9 January 2026).
@@ -1112,7 +1124,7 @@ const SEAT_COLOURS := {
 	"seat_bt": Color(0.173, 0.18, 0.196), "seat_mp": Color(0.219, 0.25, 0.296),
 	# Adelaide Oval's stand colours, as its model paints them (tools/grounds/adelaide/export.py).
 	"seat_ao_navy": Color8(35, 55, 77), "seat_ao_charcoal": Color8(70, 70, 75),
-	"seat_ao_slate": Color8(126, 158, 160), "seat_ao_sage": Color8(92, 128, 118),
+	"seat_ao_slate": Color8(150, 178, 182), "seat_ao_sage": Color8(114, 142, 132),
 	"seat_ao_red": Color8(150, 38, 44), "seat_ao_orange": Color8(150, 62, 56),
 	# The Gabba's seats, dealt at random in the photos of 2017-2024 (tools/grounds/gabba/polish.py): muted teal near half, gold under a third,
 	# maroon the rest; no white ones.
@@ -3611,6 +3623,8 @@ const BACKDROP_FAR := 7000.0
 const BACKDROP_FAR_AT := {"whitten": 9000.0, "windy_hill": 9500.0, "north_hobart": 14000.0, "macpoint": 14000.0}
 ## Grounds whose backdrop runs further, [camera far, haze end] in m.
 const BACKDROP_RANGE := {
+		# Adelaide Oval: the Mount Lofty Ranges stand blue over the eastern stand 8 to 16 km out (afl04_2025); at 7 km they were cut off.
+		"adelaide": [20000.0, 60000.0],
 		# Manuka: the Brindabellas stand on Canberra's western skyline 25 km out, Black Mountain's tower 5.4 km.
 		"manuka": [32000.0, 70000.0],
 		# Bellerive reaches kunanyi / Mount Wellington, 11 km across the Derwent, which a Hobart crowd sees clearly.

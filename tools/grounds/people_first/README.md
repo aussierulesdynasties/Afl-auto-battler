@@ -4,6 +4,17 @@ Row 202 2b. The ground the director passed (#1853, #1860, #1889) rebuilt from it
 (docs/MCG_STANDARD.md): checked against Google Earth 3D from the same cameras, details modelled and never painted on,
 and the ground set in its surroundings. Looks only: nothing here reads back into play.
 
+**26 Dec 2026, on top of everything below:** where this and the tables below differ, this is the newer.
+
+1. `python polish_land.py IN.webp near_land.webp`: `near_land.py`'s picture with the lawns, beds and paving by their outlines on the current
+   aerial, and the asphalt in one tone. Goes to `assets/grounds/people_first` first, the next step reads it there.
+2. `<np venv python> polish.py BASE_DIR OUT_DIR`: builds the bowl, the west stand, the roof and its trusses, the gates and the north end again from
+   the photos (`polish_west.py`, `polish_trees.py`, numbers in `polish_geo.json`) and writes the seats. BASE_DIR holds the files as they
+   were before the polish.
+3. Copy OUT_DIR to `assets/grounds/people_first`, import, `bake_grass_view.gd`, `seat_clear.py` (dry: 0 in a wall, 0 out),
+   then `seat_check.gd` (22,621 seats, none may fail) and
+   `face_right.py --check` (none to turn).
+
 ## Pipeline
 
     tools/grounds/people_first/src/build.sh /tmp/pf.glb          # Blender 5.2, or pip bpy 5.2.4 (no render)
