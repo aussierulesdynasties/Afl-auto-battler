@@ -6,20 +6,24 @@
       --man tapper=G --man other=N          two: their clips are NAME_tapper and NAME_other
 
 FILM.json is the skill's game_clip.py on the finished clip: each man's bone turns on the game's own skeleton, his hips
-and the ball. READ.json holds what was read off the film by eye and measured on it, in clip seconds:
+and the ball, if it is in the clip: a man who only watches it has none, and his entry is "length_s" and "men" (READ.json
+is {}). READ.json holds what was read off the film by eye and measured on it, in clip seconds:
   "moments"  what happens, in order: {"bounce_s": 0.25, "hands_s": 0.567}
   "at"       the moment the ball is met at (a name in "moments"): the way it comes is read just before it
   "over"     how many keys that way and speed are read over: OVER, or fewer when the ball bounces inside them
   "hands"    who holds the ball from then on, [clip s, left, right] each, blended in between, 0,0 while it is loose again
              after a fumble; left out when nobody does
-  "touch"    for a tap: the hand that gets to it, "hand_l" or "hand_r"; the way it leaves is read just after
-Writes the clips into a .glb of their own, and NAME's entry into the .json: "moments" and "touch", and
+  "touch"    for a tap or a smother: the hand that gets to it, "hand_l" or "hand_r"; the way it leaves is read just after
+  "kick"     for a kick at "kick_s" in "moments": the boot, "foot_l" or "foot_r"; the way it leaves is read just after
+  "seen_s"   the film shows the ball only from then on: it has no place before that
+Writes the clips into a .glb of their own, and NAME's entry into the .json: "moments", "touch" and "kick", and
   "men"            each man's clip, and where his hips are and the way they face at its start and end
   "comes"          the ball at "at": its place, the way it is going ("yaw_deg", "down_deg") and how fast (m/s)
-  "leaves"         the same just after a tap
+  "leaves"         the same just after a tap or a kick
   "ball"           "path": the ball key by key over the whole clip, its middle (m) and its long axis, in the clip's space.
                    With "hands", from the first row of them ("from_s"): the same against each hand, "hand_l" and "hand_r".
-                   While the hands' shares are 0,0 the ball is on "path"
+                   While the hands' shares are 0,0 the ball is on "path". A ball the film shows late: "path_from_s", the
+                   clip second of "path"'s first row
 The first man starts at 0,0 facing +z; the other man and the ball are placed from him. The Root bone stays still: the
 hips carry the travel. The .glb is on the MetaHuman skeleton: publish it with tools/epic_assets.sh, never git add it.
 """
@@ -51,6 +55,8 @@ def placed(film, letters, root):
         q, hips = np.array(man["q"], float), (np.array(man["at"]) - start) @ turn.T
         q[:, pelvis] = quat(own.T @ turn @ own @ mat(q[:, pelvis]))
         men.append({"q": q, "at": hips, "hip": (hips - at) @ own})
+    if "ball" not in film:
+        return men, None, None
     return men, (np.array(film["ball"]["p"]) - start) @ turn.T, np.array(film["ball"]["a"]) @ turn.T
 
 
@@ -78,7 +84,6 @@ def main():
     clips, ib = skeleton(SKELETON)
     root = next(x for x in clips["nodes"] if x["name"] == "Root")
     men, ball, axis = placed(film, [m.split("=")[-1] for m in a.man], root)
-    axis /= np.linalg.norm(axis, axis=1, keepdims=True)
     blob = Blob(clips, ib)
     for name, man in zip(names, men):
         add(clips, blob, name, film, man)
@@ -92,13 +97,23 @@ def main():
         assert off < 1e-3, "%s: hips %.4f m off the film" % (name, off)
         print("%s: %d keys, %.3f s, hips within %.2f mm of the film" % (name, n, (n - 1) / fps, off * 1000))
 
+    entry = {"moments": read.get("moments", {}), "length_s": round((n - 1) / fps, 3),
+             "men": {name: {"start": stands(now[name], 0), "end": stands(now[name], n - 1)} for name in names}}
+    if ball is None:
+        write(a.json, a.name, entry)
+        return
+    axis /= np.linalg.norm(axis, axis=1, keepdims=True)
     met, over = read["moments"][read["at"]] * fps, read.get("over", OVER)
-    entry = {"moments": read["moments"], "length_s": round((n - 1) / fps, 3),
-             "men": {name: {"start": stands(now[name], 0), "end": stands(now[name], n - 1)} for name in names},
-             "comes": going(ball, met, fps, over)}
-    held = {"hz": fps, "path": rows(np.c_[ball, axis])}
+    entry["comes"] = going(ball, met, fps, over)
+    seen = round(read.get("seen_s", 0) * fps)
+    held = {"hz": fps, "path": rows(np.c_[ball, axis][seen:])}
+    if seen:
+        held["path_from_s"] = round(seen / fps, 4)
+        assert met - over >= seen, "the ball is not on the film yet where the way it comes is read"
     if "touch" in read:
         entry.update(touch=read["touch"], leaves=going(ball, met, fps, over, after=True))
+    if "kick" in read:
+        entry.update(kick=read["kick"], leaves=going(ball, read["moments"]["kick_s"] * fps, fps, over, after=True))
     if "hands" in read:
         first = round(read["hands"][0][0] * fps)
         held.update(from_s=round(first / fps, 4), hands=read["hands"])
@@ -106,8 +121,8 @@ def main():
             at, turn = now[names[0]][h]
             held[h] = rows(np.c_[np.einsum("fji,fj->fi", turn, ball - at), np.einsum("fji,fj->fi", turn, axis)][first:])
     write(a.json, a.name, dict(entry, ball=held))
-    print("ball: comes at %.1f m/s%s" % (entry["comes"]["speed"], ", leaves at %.1f" % entry["leaves"]["speed"] if "touch" in read
-                                          else ", in his hands from key %d" % first))
+    print("ball: comes at %.1f m/s%s%s" % (entry["comes"]["speed"], ", in his hands from key %d" % first if "hands" in read else "",
+                                            ", leaves at %.1f" % entry["leaves"]["speed"] if "leaves" in entry else ""))
 
 
 if __name__ == "__main__":

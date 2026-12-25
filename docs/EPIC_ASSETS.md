@@ -6,7 +6,7 @@ public repo.** They live in a private repo and are copied in when you build, tes
 
 ## What is private
 
-`tools/epic_assets.lock` lists every file (64 today) with its sha256, and pins one commit of the
+`tools/epic_assets.lock` lists every file (68 today) with its sha256, and pins one commit of the
 private repo (`gabebartolo-spec/ard-asset-pipeline`, branch `epic-assets`, same paths as here):
 
 | Files | What they are |
@@ -28,6 +28,7 @@ private repo (`gabebartolo-spec/ard-asset-pipeline`, branch `epic-assets`, same 
 | `assets/oval3d/loose_ball_swoop_01.glb` | the swoop on a tapped ball: he lets it bounce at his boots, takes it low in two hands, turns and runs on (solved off footage, 2026-12-24; `tools/oval3d/film_loose_ball.py`), on the MetaHuman skeleton, private like the body. Its moments, places and the ball's path are numbers and public: `assets/oval3d/loose_ball_clips.json` |
 | `assets/oval3d/loose_ball_leap_tap_01.glb` | the leaping tap-on, both men (solved off footage, 2026-12-24; `tools/oval3d/film_loose_ball.py`), on the MetaHuman skeleton, private like the body. Its numbers are public in the same `assets/oval3d/loose_ball_clips.json` |
 | `assets/oval3d/loose_ball_scoop_01.glb`, `loose_ball_run_on_01.glb`, `loose_ball_fumble_01.glb`, `loose_ball_tap_on_01.glb` | four more, one man each: Courtenay Dempsey's one-hand scoop on the run, Alex Neal-Bullen taking the ball over his shoulder in stride, Jason Akermanis fumbling it, chasing it and taking it again in two hands, and Kade Chandler's jumping tap-on over his own head (solved off footage, 2026-12-25; `tools/oval3d/film_loose_ball.py`), on the MetaHuman skeleton, private like the body. Their numbers are public in the same `assets/oval3d/loose_ball_clips.json` |
+| `assets/oval3d/loose_ball_smother_01.glb`, `loose_ball_snap_01.glb`, `loose_ball_wait_01.glb`, `loose_ball_watch_01.glb` | four more: a diving smother, the diver and the kicker; Eddie Betts' 2015 goal, one man, from the ground ball to the snap; and one man waiting at a contest and one watching a high ball in, with no ball of their own (solved off footage, 2026-12-25; `tools/oval3d/film_loose_ball.py`), on the MetaHuman skeleton, private like the body. Their numbers are public in the same `assets/oval3d/loose_ball_clips.json` |
 | `assets/oval3d/handball_clips.glb` | the jogging handball, solved off footage onto the MetaHuman skeleton (`tools/oval3d/add_film_clip.py`), private like the body (2026-12-23) |
 | `assets/oval3d/tackle_clips.glb` | the two chase-down tackles (2026-12-23), the sling, the swing and the drag (2026-12-24), both men of each, solved off film (`tools/oval3d/film_tackle.py`), on the MetaHuman skeleton, private like the body. Their times, places and filmed ball are numbers and public: `assets/oval3d/tackle_pairs.json`, `tackle_ball.json` |
 | `assets/oval3d/mark_punt_clips.glb`, `assets/oval3d/mark_punt_clips.moves.json` | the mark and drop punt off the spot in one take and its left-foot mirror, read off footage onto the MetaHuman skeleton, and his path on the ground through it, private like the body (2026-12-22) |
@@ -36,7 +37,7 @@ private repo (`gabebartolo-spec/ard-asset-pipeline`, branch `epic-assets`, same 
 | `assets/oval3d/ruck_contest_clips.res`, `assets/oval3d/ruck_contest_clips.moves.json` | the centre-bounce ruck contest, both men, read off footage (2026-12-23; `tools/oval3d/gaits/bake_ruck_pair.py`), each run-up the end of a MoCap Online start: private like the clips they come from. Loaded; nothing plays it yet |
 
 Their `.import` files stay here (Godot's import settings only). For a clip file they must say `optimizer/enabled` false and
-`animation/fps` the file's own rate: left alone, Godot drops keys as it imports and a boot was up to 2.5 cm off (`loop_clips` checks the loops). Measurements we took from the body
+`animation/fps` the file's own rate (the film tools in `tools/oval3d/` write both beside every .glb they save): left alone, Godot drops keys as it imports and a boot was up to 2.5 cm off (`loop_clips` checks the loops). Measurements we took from the body
 (`player_mh_builds.json` joint offsets, `heads/socket.json` neck ring) are numbers, not Epic's art, and
 stay public. The Tripo heads, the retired placeholder body and crew, hair, guernsey art and turf are not Epic's
 (`tools/epic_guard_allow.txt` says where each came from).
