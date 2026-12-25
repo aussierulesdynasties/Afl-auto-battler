@@ -352,6 +352,15 @@ def main():
     G.keep("merged", "deck", lambda x, y, z: np.zeros(len(x), bool)); G.keep("merged", "fascia", lambda x, y, z: np.zeros(len(x), bool))
     G.keep("merged", "concrete", lambda x, y, z: ~((y > 9.35) & (y < 13.9) & (np.hypot(x, z) < 100.5) & (np.hypot(x, z) < R_up(np.arctan2(z, x)) + 1)))
     G.keep("merged", "ribbon", lambda x, y, z: y < 12)
+    # The band between the tiers is a board .95 m tall that hides the front row's feet (photos 2022 and 2024: .84 to 1.05 m); it was 1.7 m, all of it hanging below the floor
+    R_rib = ring_of(P["merged", "ribbon"], 5.0, 7.0); tr = None
+    for p in G.prims:
+        if p[0] == "merged" and p[1] in ("ribbon", "soffit"):
+            v = p[2]; near = np.abs(np.hypot(v[..., 0], v[..., 2]) - R_rib(np.arctan2(v[..., 2], v[..., 0]))) < .15; k = near & (np.abs(v[..., 1] - 5.2) < .03)
+            if p[1] == "ribbon": tr = np.unique(np.round(np.arctan2(v[..., 2], v[..., 0]), 4)); v[..., 1] = np.where(k, 6.35, 7.3)
+            else: v[..., 1][k] = 6.1
+    tr = np.r_[tr, tr[0] + 2 * math.pi]
+    G.add("merged", "in_dark_soffit", strip(at(R_rib, tr, 6.1), at(R_rib, tr, 6.35))[0]); G.add("merged", "in_conc", strip(at(R_rib, tr, 7.3), at(R_rib, tr, 7.3, .1))[0]); G.add("merged", "in_conc", strip(at(R_rib, tr, 7.3, .1), at(R_rib, tr, 6.88, .1))[0])
     G.keep("merged", "soffit", lambda x, y, z: ~((y > 29) & (y < 34) & (np.abs(x) > 78) & (np.abs(x) < 90) & (np.abs(z) < 60)))      # the old lamp gantry's underside
     dr = lambda R, x, z: np.hypot(x, z) - R(np.arctan2(z, x))
     G.keep("merged", "glass", lambda x, y, z: ~((y > 9.4) & (y < 14) & (np.abs(dr(R_up, x, z)) < 2)))      # a blank blue wall where the suites are
@@ -678,10 +687,10 @@ def steps(G, stp, dy, front=-.03, back=.36, wide=1.3):
 
 
 def letters(b0=242.4, word="MARVEL", wide=(15, 14, 13, 14, 12, 12)):
-    """The seat letters: one to a bay (chairs counted in the 2022 photo), over one red row and as tall as the ribbon lets a row be seen from across the ground."""
+    """The seat letters: one to a bay (chairs counted in the 2022 photo), over one red row and up to the last row seen under the band from across the ground."""
     M = {}
     for i, (c, w) in enumerate(zip(word, wide)):
-        im = Image.new("L", (900, 900), 0); d = ImageDraw.Draw(im); d.text((450, 450), c, font=font(600), fill=255, anchor="mm"); a = np.asarray(im.crop(im.getbbox()).resize((w, 9), Image.BOX)) > 118; M[i] = a[::-1]
+        im = Image.new("L", (900, 900), 0); d = ImageDraw.Draw(im); d.text((450, 450), c, font=font(600), fill=255, anchor="mm", stroke_width=14); a = np.asarray(im.crop(im.getbbox()).resize((w, 11), Image.BOX)) > 118; M[i] = a[::-1]
     return M
 
 
