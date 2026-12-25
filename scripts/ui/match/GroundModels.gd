@@ -345,6 +345,8 @@ const FULL_FIX := {
 ## it mirrored the blue sky and read white-blue where the real roof reads warm grey; the tints bring
 ## its sunlit tops to Google Earth's colours (north 189,188,181, east 148,150,145).
 const MATERIAL_FIX := {
+	# The Gabba (26 Dec): the dark mesh over gates 7 and 9, see-through and drawn after the film, as People First's below.
+	"gabba": {"gb_mesh": {"transparency": BaseMaterial3D.TRANSPARENCY_ALPHA, "render_priority": Material.RENDER_PRIORITY_MAX, "metallic_specular": 0.0}},
 	# People First Stadium (26 Dec): the chain-link fence, the gates' mesh and the clear panels behind the top row, see-through and
 	# drawn after the film (it repaints the screen as it was before any see-through surface, so drawn before it they vanished).
 	"people_first": {
@@ -1345,6 +1347,8 @@ static func instantiate(slug: String, base := "") -> Node3D:
 			and not files(slug + "_backdrop", dir).is_empty()):
 		_add_surrounds(root, SURROUNDS[slug], dir, FIT.get(slug, []),
 				GroundTerrain.load_for(dir, FIT.get(slug, [])))
+	if not slug in SEE_THROUGH_HELD:
+		_after_film(root)
 	var bd := backdrop(slug, dir)
 	if bd != null:
 		root.add_child(bd)
@@ -4045,6 +4049,21 @@ static func _plain_alpha(model: Node) -> void:
 			var mat := mesh.surface_get_material(i) as BaseMaterial3D
 			if mat != null and mat.transparency == BaseMaterial3D.TRANSPARENCY_ALPHA_DEPTH_PRE_PASS:
 				mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+
+
+## Grounds whose see-through parts wait for a look before _after_film draws them (Macquarie Point: its roof's skin).
+const SEE_THROUGH_HELD := ["macpoint"]
+
+
+## A ground's see-through parts (glass, wire mesh, pickets) drawn after the film. The film (Oval3D's full-screen pass,
+## priority MAX - 1) redraws the screen as it was copied before any see-through surface, so a blended part drawn before it
+## vanished: Optus's glass band, Traeger's rails, Cazaly's fence and name signs (26 Dec 2026; the MCC's panes first, t21).
+static func _after_film(root: Node3D) -> void:
+	for mi: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false):
+		for i in (mi.mesh.get_surface_count() if mi.mesh != null else 0):
+			var mat := mi.get_active_material(i) as BaseMaterial3D
+			if mat != null and mat.transparency in [BaseMaterial3D.TRANSPARENCY_ALPHA, BaseMaterial3D.TRANSPARENCY_ALPHA_DEPTH_PRE_PASS]:
+				mat.render_priority = Material.RENDER_PRIORITY_MAX
 
 
 ## Paving and practice wickets a model lays on the land outside the bowl, by mesh name: lit like the

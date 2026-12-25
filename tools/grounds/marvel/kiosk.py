@@ -129,4 +129,15 @@ for x, z in ((-162.0, 97.5), (-150.9, 123.6), (-143.5, 153.5)): LP += [tube((x, 
 k.paint("lamp_dark", (52, 55, 60), rough=.6); k.add("lamp_dark", np.concatenate(LP), node="tram")
 # ---- the crowns drawn on the bed's low shrubs and on the rocks out
 f = os.path.join(D, "backdrop_trees.bin"); O = np.fromfile(f, "<f4").reshape(-1, 6); fc = f.replace(".bin", "_col.bin"); OC = np.fromfile(fc, "<f4").reshape(len(O), 3); wk = Polygon(np.r_[E_ + (-14, -4), I_[::-1] + (3.5, 0)]).buffer(1.5); bad = np.array([wk.contains(Point(x, z)) for x, z in O[:, [0, 2]]]); O[~bad].tofile(f); OC[~bad].tofile(fc); print("crowns on shrubs and rocks out", int(bad.sum()))
+# the esplanade's footpaths and roads are sheets laid a hand above the land: a kerb face down from every open edge, or a low eye sees under them
+from collections import Counter
+KQ = []
+for p in k.prims:
+    if p.node == "merged" and p.mat == "atlas2":
+        V = np.asarray(p.V); c = V.mean(1); n = np.cross(V[:, 1] - V[:, 0], V[:, 2] - V[:, 0]); W = V[(np.abs(n[:, 1]) > .95 * np.linalg.norm(n, axis=1)) & (c[:, 1] < -.3) & (c[:, 1] > -1.3) & (c[:, 0] < -112) & (c[:, 0] > -245)]
+        E = Counter(tuple(sorted((tuple(t[a]), tuple(t[b])))) for t in (W * 100).round().astype(int).tolist() for a, b in ((0, 1), (1, 2), (2, 0)))
+        for (a, b), m in E.items():
+            a, b = np.array(a) / 100., np.array(b) / 100.
+            if m == 1 and np.hypot(*(a - b)[[0, 2]]) > .8: d = np.array([0, -.32, 0]); KQ += [[a, b, b + d], [a, b + d, a + d]]
+k.paint("path_kerb", (150, 147, 141), rough=.95); k.add("path_kerb", np.array(KQ, "f4"), node="kiosk"); print("kerb faces", len(KQ))
 k.save(OUT)
