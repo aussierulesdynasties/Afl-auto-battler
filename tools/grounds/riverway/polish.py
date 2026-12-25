@@ -272,10 +272,25 @@ def leaves(name, c):
 leaves("hedge_dark", (52, 74, 38)); leaves("hedge_lime", (92, 108, 46))
 for b0, b1, m in ((342, 369.6, "hedge_dark"), (375.3, 418, "hedge_dark"), (467, 490, "hedge_dark"), (531.5, 588, "hedge_lime")): hedge(b0, b1, m)
 
+# ---- the fence stands on the real fence line traced off the aerials (data/ground_boundaries.json), not on the first draft's ellipse, which ran up to 2 m inside it along the stand:
+# the game's boards keep 1 m inside the real line, so there the mesh hung in front of them and greyed their names
+import json
+D_ = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "data", "ground_boundaries.json")))["grounds"]["riverway"]; FR_, FC_, TU_ = D_["frame"], D_["fence"], math.radians(D_["frame"][2])
+def outby(p):      # how far (x, z) must go out from the middle to stand on the real line
+    x, z = p[..., 0] - FR_[0], p[..., 2] - FR_[1]; t = np.arctan2(-x * math.sin(TU_) + z * math.cos(TU_), x * math.cos(TU_) + z * math.sin(TU_))
+    return FC_[0] + sum(FC_[2 * i - 1] * np.cos(i * t) + FC_[2 * i] * np.sin(i * t) for i in range(1, (len(FC_) + 1) // 2)) - np.hypot(x, z)
+def push(V, by): r = np.hypot(V[..., 0] - FR_[0], V[..., 2] - FR_[1]); V = V.copy(); V[..., 0] += (V[..., 0] - FR_[0]) / r * by; V[..., 2] += (V[..., 2] - FR_[1]) / r * by; return V
+way = lambda V: np.arctan2(V[..., 2] - FR_[1], V[..., 0] - FR_[0])
+g_ = mz.reshape(-1, 3); g_ = g_[g_[:, 1] < .01]; o_ = np.argsort(way(g_)); wa_, ou_ = way(g_)[o_], outby(g_)[o_]
+in_ = ou_ > np.convolve(np.r_[ou_[-30:], ou_, ou_[:30]], np.ones(61) / 61, "valid") ; wa_, ou_ = wa_[in_], ou_[in_]      # the fence has two faces 12 cm apart: one push a bearing, the inner face's, so it keeps its width
+for m in ("mesh", "conc_wall"): k.bend("mesh", m, lambda V: push(V, np.interp(way(V), wa_, ou_, period=2 * math.pi)))
+print("fence moved out by", ou_.min().round(2), "to", ou_.max().round(2), "m")
+
 # ---- the fence across the part the old gate left open (its own mesh and posts)
 
 for z0, z1 in ((-2.75, Z0), (Z1, 5.75)):
     n = max(1, round((z1 - z0) / 1.4)); Q = [np.array([el(z), 0, z]) for z in np.linspace(z0, z1, n + 1)]; Q[-1 if z1 == Z0 else 0][0] = XG
+    Q = [push(q, outby(q)) for q in Q]
     for a, b in zip(Q[:-1], Q[1:]): w = np.linalg.norm(b - a) / 1.38; k.add("mesh", quad(a, b, b + up * 1.1, a + up * 1.1), uv=[[(0, 1), (w, 1), (w, 0)], [(0, 1), (w, 0), (0, 0)]], node="mesh"); add("steel_galv", tube(a, a + up * 1.1, .03, n=6), tube(b, b + up * 1.1, .03, n=6), pipe([a + up * 1.1, b + up * 1.1], .025, 6))
 
 for m, T in out.items():
