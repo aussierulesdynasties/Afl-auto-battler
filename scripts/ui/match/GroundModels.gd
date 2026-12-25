@@ -846,6 +846,10 @@ const LAND_SHADER := "res://scripts/ui/match/land_detail.gdshader"
 const LAND_GRAIN := "res://assets/oval3d/turf/land_detail.png"
 const DETAILED_LAND := ["marvel", "optus", "gabba", "scg", "adelaide", "people_first", "manuka", "york_park", "bellerive", "north_hobart", "macpoint",
 		"ikon_park", "whitten", "windy_hill", "moorabbin", "norwood", "barossa", "summit", "hands", "riverway", "cazalys", "traeger", "mars", "blacktown"]
+## The land close round a ground traced sharp (<slug>/near_land.webp, tools/grounds/near_land.py): how wide (m) the ground's own land map is;
+## the traced one is NEAR_LAND_SPAN m wide and both are centred on the model's origin.
+const NEAR_LAND := {"optus": 3000.0, "marvel": 2048.0}
+const NEAR_LAND_SPAN := 640.0
 ## Grounds whose seats turn into far rows (_seat_far_mesh) between SEAT_FAR_FROM and SEAT_FAR_TO m.
 const SEAT_FAR := ["bellerive"]
 ## Where (m) the seats start turning into far rows.
@@ -860,6 +864,8 @@ const SEAT_NEAR_TO := {"mcg": 55.0}
 
 ## Each seat colour as the model paints it (the mean of its seat texture; sRGB).
 const SEAT_COLOURS := {
+	# Summit Park: the lime tip-up seats of the clubroom stand (photos of 9 January 2026).
+	"seat_summit_lime": Color(0.463, 0.537, 0.204),
 	# Mars Stadium (seat_blue and seat_greyblue there keep the values already here).
 	"seat_cream": Color(0.785, 0.747, 0.655), "seat_white": Color(0.815, 0.830, 0.845),
 	"seat_navyblue": Color(0.157, 0.235, 0.502), "seat_charcoal": Color(0.141, 0.165, 0.227),
@@ -1449,7 +1455,7 @@ static func _add_surrounds(root: Node3D, s: Dictionary, dir := "", fit: Array = 
 			sm.set_shader_parameter("near_span", float(s.get("near_span", 768.0)))
 			mat = sm
 		elif dir.get_base_dir().get_file() in DETAILED_LAND:
-			mat = _detailed_land(map, mm.albedo_color, "surrounds")
+			mat = _detailed_land(map, mm.albedo_color, "surrounds", dir.get_base_dir().get_file())
 		var g := MeshInstance3D.new()
 		g.name = "Surrounds"
 		g.mesh = mesh
@@ -3581,13 +3587,16 @@ const TERRAIN_SHADER := "res://scripts/ui/match/oval3d_terrain.gdshader"
 
 
 ## The painted map `map` with the land's close-up grain (LAND_SHADER).
-static func _detailed_land(map: Texture2D, tint: Color, called: String) -> ShaderMaterial:
+static func _detailed_land(map: Texture2D, tint: Color, called: String, slug := "") -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = load(LAND_SHADER)
 	m.resource_name = called
 	m.set_shader_parameter("map", map)
 	m.set_shader_parameter("grain", load(LAND_GRAIN))
 	m.set_shader_parameter("tint", Vector3(tint.r, tint.g, tint.b))
+	if NEAR_LAND.has(slug) and ResourceLoader.exists(DIR + slug + "/near_land.webp"):
+		m.set_shader_parameter("near_map", load(DIR + slug + "/near_land.webp"))
+		m.set_shader_parameter("near_scale", float(NEAR_LAND[slug]) / NEAR_LAND_SPAN)
 	return m
 
 
@@ -3632,7 +3641,7 @@ static func _backdrop_materials(model: Node, plain := "", far_lights := 0.0, det
 			var key := mat.resource_name
 			if detailed and key in ["ground", "town_ground"] and mat.albedo_texture != null:
 				if not made.has(key):
-					made[key] = _detailed_land(mat.albedo_texture, mat.albedo_color, key)
+					made[key] = _detailed_land(mat.albedo_texture, mat.albedo_color, key, plain.get_base_dir().get_file() if key == "ground" else "")
 				(mi as MeshInstance3D).set_surface_override_material(i, made[key])
 			elif mat.transparency == BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR and mat.cull_mode == BaseMaterial3D.CULL_BACK \
 					and not key.begins_with("tree_"):
