@@ -1,6 +1,6 @@
 """Leafy trees for a ground whose trees are round balls (the MCG's crowns, GroundModels._crown_mesh, for every ground).
 
-    python leafy_trees.py colours SLUG            trees_col.bin beside the ground's own trees.bin: each tree its own green
+    python leafy_trees.py colours SLUG            trees_col.bin beside the ground's own trees.bin (or the lifted trees' own colours): each tree its own green
     python leafy_trees.py lift SLUG IN.glb OUT.glb [REACH]
         a ground whose trees are baked into its backdrop: every tree within REACH m (700) is taken out of the glb and
         written as places instead (backdrop_trees.bin: x, y, z, height, crown radius, shade; backdrop_trees_col.bin:
@@ -19,6 +19,17 @@ KINDS = {
     "gabba": [((50, 62, 35), .4), ((60, 64, 41), .35), ((44, 55, 33), .25)],       # figs, gums, mango and jacaranda yards
     "adelaide": [((64, 65, 46), .5), ((56, 68, 40), .3), ((42, 50, 36), .2)],      # river red gums, planes, pines
     "marvel": [((56, 67, 39), .5), ((61, 63, 44), .4), ((44, 52, 36), .1)],        # Docklands' planes and gums
+    "norwood": [((54, 65, 38), .45), ((60, 63, 44), .35), ((42, 50, 34), .2)],     # The Parade's planes, street gums, garden pines
+    "mars": [((50, 60, 37), .4), ((61, 64, 46), .4), ((40, 48, 34), .2)],          # Ballarat's elms, gums, cypress rows
+    "cazalys": [((45, 63, 32), .5), ((58, 68, 38), .3), ((40, 53, 31), .2)],       # Westcourt's mangoes, palms, figs
+    "ikon_park": [((50, 61, 36), .5), ((60, 63, 43), .3), ((42, 51, 33), .2)],     # Princes Park's elms, gums, figs
+    "whitten": [((58, 63, 43), .5), ((52, 62, 37), .3), ((43, 51, 35), .2)],       # Footscray's street gums, planes, pines
+    "windy_hill": [((54, 64, 38), .45), ((60, 63, 44), .35), ((42, 50, 34), .2)],  # Essendon's planes, gums, garden pines
+    "moorabbin": [((60, 64, 44), .5), ((52, 62, 38), .3), ((43, 50, 34), .2)],     # Bayside tea tree and gums, planes, pines
+    "summit": [((61, 65, 45), .7), ((52, 59, 39), .3)],                            # Mount Barker's stringybarks and red gums
+    "hands": [((59, 65, 43), .7), ((50, 60, 37), .3)],                             # Bunbury's peppermints and tuarts
+    "blacktown": [((58, 64, 44), .7), ((50, 57, 39), .3)],                         # Doonside's grey box and ironbark
+    "riverway": [((45, 63, 33), .55), ((59, 66, 42), .45)],                        # Townsville's mangoes, river gums
 }
 
 
@@ -36,12 +47,13 @@ def noise(x, z, m, seed):
 
 
 def colours(slug):
-    d = os.path.join(ROOT, slug); t = np.fromfile(os.path.join(d, "trees.bin"), "<f4").reshape(-1, 5)
+    d = os.path.join(ROOT, slug); own = os.path.exists(os.path.join(d, "trees.bin"))      # else the ones lifted out of its backdrop
+    t = np.fromfile(os.path.join(d, "trees.bin" if own else "backdrop_trees.bin"), "<f4").reshape(-1, 5 if own else 6)[:, [0, 1] if own else [0, 2]]
     kinds = KINDS[slug]; rng = np.random.default_rng(5)
     f = noise(t[:, 0], t[:, 1], 45.0, 21) + rng.normal(0, .12, len(t)); rank = np.argsort(np.argsort(f)) / len(t)
     k = np.searchsorted(np.cumsum([w for _, w in kinds])[:-1], rank)
     c = np.array([lin(c) for c, _ in kinds])[k] * rng.uniform(.84, 1.18, (len(t), 1)) * (1 + rng.normal(0, .03, (len(t), 3)))
-    c.astype("<f4").tofile(os.path.join(d, "trees_col.bin")); print(slug, len(t), "trees", np.bincount(k))
+    c.astype("<f4").tofile(os.path.join(d, "trees_col.bin" if own else "backdrop_trees_col.bin")); print(slug, len(t), "trees", np.bincount(k))
 
 
 def lift(slug, src, out, reach=700.0):

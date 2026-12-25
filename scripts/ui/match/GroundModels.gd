@@ -172,7 +172,8 @@ const SURROUNDS := {
 	# Cazaly's: Westcourt and Parramatta Park, Mulgrave Road, Moody Creek (tools/grounds/cazalys/surr/surrounds.py),
 	# laid on the model's origin (the OSM pitch's centroid); the ranges and the sea are its backdrop (surr/backdrop.py).
 	"cazalys": {"y": -0.04, "inner": 95.0, "outer": 1024.0, "colour": Color(0.41, 0.47, 0.28),
-			"map": "surrounds.webp", "span": 2048.0, "trees": "trees.bin", "buildings": "buildings.bin",
+			"map": "surrounds.webp", "span": 2048.0, "trees": "trees.bin",
+			"tree_colours": "trees_col.bin", "tree_lod": true, "deep_crowns": true, "buildings": "buildings.bin",
 			# Westcourt in Google Earth: white and cream weatherboard Queenslanders, pastel and grey render, some brick.
 			"walls": [Color(0.9, 0.9, 0.86), Color(0.86, 0.82, 0.7), Color(0.74, 0.8, 0.78), Color(0.9, 0.9, 0.86),
 					Color(0.62, 0.44, 0.35), Color(0.7, 0.7, 0.68), Color(0.82, 0.78, 0.66)],
@@ -205,7 +206,7 @@ const SURROUNDS := {
 				62.8, 63.2, 63.8, 64.7, 66.0, 68.1, 70.8, 73.9, 77.7, 82.2, 86.2, 86.6, 87.6, 90.1, 92.4, 95.4,
 				97.1, 98.1, 98.9, 99.6, 100.0, 100.2, 100.3, 100.2, 100.1, 99.2, 98.2, 97.1, 95.9, 94.5, 93.9, 92.3,
 				90.6, 89.1, 87.4, 85.6, 83.6, 81.5, 79.3, 77.1, 74.9, 72.9, 71.1, 69.6, 68.3, 67.4, 66.9, 66.8],
-			"map": "surrounds.webp", "span": 2048.0, "trees": "trees.bin", "gum_trees": "gums.bin", "deep_crowns": true,
+			"map": "surrounds.webp", "span": 2048.0, "trees": "trees.bin", "tree_colours": "trees_col.bin", "tree_lod": true, "deep_crowns": true, "gum_trees": "gums.bin",
 			"buildings": "buildings.bin",
 			# Norwood in Google Earth: bluestone and sandstone villa fronts, red brick, cream render, white townhouses.
 			# (linear, as the vertex colours are read; each roof's own colour is in roofs.bin)
@@ -218,7 +219,7 @@ const SURROUNDS := {
 	# Mars: Ballarat North painted from OSM (tools/grounds/mars/surrounds/data.py), the canopy model's trees; its
 	# houses, the workshops' chimney and the land out to the ranges are mars_part2.glb (build_bpy.py).
 	"mars": {"y": -0.06, "inner": 95.0, "outer": 1900.0, "colour": Color(0.48, 0.5, 0.34),
-			"map": "surrounds.webp", "span": 3840.0, "trees": "trees.bin"},
+			"map": "surrounds.webp", "span": 3840.0, "trees": "trees.bin", "tree_colours": "trees_col.bin", "tree_lod": true, "deep_crowns": true},
 	# ENGIE: the showground, Olympic Boulevard and its plazas, the Brickpit and the parklands to Haslams Creek
 	# painted from OpenStreetMap with every mapped tree (tools/grounds/engie/surrounds/surrounds.py); its
 	# buildings are modelled in engie_part2.glb (surrounds/landmarks.py), so none are stood up here. It starts
@@ -843,7 +844,8 @@ const SURROUNDS_SHADER := "res://scripts/ui/match/surrounds_ground.gdshader"
 ## The land's close-up grain (land_detail.gdshader), at the grounds it was looked at on (26 Dec 2026).
 const LAND_SHADER := "res://scripts/ui/match/land_detail.gdshader"
 const LAND_GRAIN := "res://assets/oval3d/turf/land_detail.png"
-const DETAILED_LAND := ["marvel", "optus", "gabba", "scg", "adelaide", "people_first", "manuka"]
+const DETAILED_LAND := ["marvel", "optus", "gabba", "scg", "adelaide", "people_first", "manuka", "york_park", "bellerive", "north_hobart", "macpoint",
+		"ikon_park", "whitten", "windy_hill", "moorabbin", "norwood", "barossa", "summit", "hands", "riverway", "cazalys", "traeger", "mars", "blacktown"]
 ## Grounds whose seats turn into far rows (_seat_far_mesh) between SEAT_FAR_FROM and SEAT_FAR_TO m.
 const SEAT_FAR := ["bellerive"]
 ## Where (m) the seats start turning into far rows.
