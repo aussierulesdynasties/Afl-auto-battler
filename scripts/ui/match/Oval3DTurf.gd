@@ -1264,16 +1264,20 @@ const NIGHT_LIGHT := {"optus": Vector3(0.853, 1.048, 0.992)}
 const NIGHT_PITCH := {"optus": -75.0}
 ## The seating bowl under a translucent roof (its seats, and the model's materials named in "mats") takes the light the
 ## lit membrane above it gives off, as a share of what lights the membrane: by day the sun through the fabric
-## (`through`), after dark the floodlit bowl off its underside ("night", linear: photo 3a's cool grey-white). Only higher than "from" m,
+## (`through`), after dark the floodlit bowl off its underside ("night", linear). Only higher than "from" m,
 ## the tier open to the membrane (Optus: the middle tier's seats end at 19.7 m, the upper tier's start at 20; the middle
 ## tier sits under the upper one, and lit as well it washed out pale pink). The engine lights
 ## a seat from the sky and the sun alone, so in the roof's shadow the upper tier read near black (Optus from photo 3a's
 ## spot by day, upper tier to sunlit turf 0.017; the 2021 and 2025 day photos from high up show every row, 0.15 to 0.30).
 ## "day" fitted from photo 2a's spot: sunlit turf is 3.16x the upper tier there; 1.5 gave 3.88x, 1.9 gives 3.13x, and
 ## the middle and lower tiers (below "from") don't move (12 Dec 2026).
+## "night" fitted from photo 04's spot (25 Dec 2026): the top tier's empty seats are plain grey there and in photo 3a, 0.6 to
+## 0.75 of the bottom tier's, and ours were 0.25 of them and blue; the light is bluish because the night's film is warm.
+## "part": the share a thing takes that hangs out in the open (the speaker boxes, photos 1a and 2a; the letters, 1c).
 const ROOF_FILL := {"optus": {"from": 19.85, "mats": ["seats", "terrace", "riser", "aisle", "aisle_step",
-		"aisle_step_up", "optus_tread", "strut", "optus_strut", "portal_white", "portal_inside", "deck"],
-		"day": 1.9, "night": Vector3(0.168, 0.279, 0.552)}}
+		"aisle_step_up", "optus_tread", "strut", "optus_strut", "portal_white", "portal_inside", "deck",
+		"sign_teal", "gantry_lamp", "optus_pod"],
+		"day": 1.9, "night": Vector3(1.157, 1.849, 2.2), "part": {"optus_pod": 0.38, "sign_teal": 0.43}}}
 ## How far a ground's lit membrane glows by each panel's tilt to the sun (the stand shader's through_tilt): 0 the same
 ## all over (the Gabba's sheet, tuned flat), 1 as the sun falls on the fabric's top. Under 1: the sky's light comes
 ## through too, from every way at once. Optus 0.3: photo 2a at full resolution shows each vault panel evenly lit across
@@ -2151,7 +2155,7 @@ func _roof_fill() -> void:
 		m.set_shader_parameter("roof_fill", lit)
 	for m in _stand_mats:
 		if (fill_at["mats"] as Array).has(m.resource_name):
-			m.set_shader_parameter("roof_fill", lit)
+			m.set_shader_parameter("roof_fill", lit * float((fill_at["part"] as Dictionary).get(m.resource_name, 1.0)))
 			m.set_shader_parameter("roof_from", float(fill_at["from"]))
 
 

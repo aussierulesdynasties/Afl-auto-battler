@@ -649,7 +649,7 @@ const MATERIAL_FIX := {
 		"membrane_lit_lattice": {"albedo_color": Color(0.752, 0.695, 0.552)},
 		"optus_gantry": {"albedo_color": Color(2.61, 2.45, 2)}, "optus_lilac": {"albedo_color": Color(2.8, 2.5, 1.9)},
 		"optus_lamp": {"albedo_color": Color(1.15, 1.18, 1.3)}, "optus_flange": {"albedo_color": Color(0.42, 0.41, 0.45)},
-		"optus_pod": {"albedo_color": Color(0.72, 0.65, 0.7)}, "catwalk": {"albedo_color": Color(1.1, 1.02, 0.922)},
+		"optus_pod": {"albedo_color": Color(0.7, 0.7, 0.75)}, "catwalk": {"albedo_color": Color(1.1, 1.02, 0.922)},
 		# and in the bowl: the dark walls under and beside the screens, the rooms behind the middle tier, the aisles' half steps
 		"screen_void": {"albedo_color": Color(2.72, 2.44, 2.45)}, "screen_pier": {"albedo_color": Color(1.55, 1.52, 1.56)},
 		"optus_recess": {"albedo_color": Color(1.4, 1.4, 1.22)},
@@ -739,15 +739,15 @@ const DAY_LAMPS := {"mcc_conc": 0.547, "mcc_ceil": 0.238, "mcc_lounge": 0.547, "
 
 ## A material's own light after dark, linear (the stand shader's night_glow, times oval_night): none by day. Optus
 ## (photo 3a, night): the floodlight heads round the roof's inner edge a near-continuous white ring, the LED strips on
-## the inner rim and along the trusses lilac, the speaker pods bright white, and a warm cream strip under the rim
+## the inner rim and along the trusses lilac, the speaker pods as pale as photo 04 has them, and a warm cream strip under the rim
 ## beam where the lamps light it.
 const NIGHT_GLOW := {"optus_lamp": Color(6.0, 6.0, 6.2), "optus_lilac": Color(0.45, 0.18, 1.1),
 		"membrane_lit_lilac": Color(0.45, 0.18, 1.1),
-		"optus_pod": Color(1.1, 1.12, 1.15), "optus_led": Color(0.35, 0.6, 5.0), "optus_rimlight": Color(1.3, 1.2, 0.95), "optus_suite": Color(0.048, 0.046, 0.032),
+		"optus_pod": Color(0.29, 0.36, 0.39), "optus_led": Color(0.35, 0.6, 5.0), "optus_rimlight": Color(1.3, 1.2, 0.95), "optus_suite": Color(0.048, 0.046, 0.032),
 		"optus_suitelamp": Color(0.15, 0.125, 0.075), "optus_clubback": Color(0.016, 0.024, 0.013),
 		"optus_tunroom": Color(0.03, 0.032, 0.018), "optus_glassbox": Color(0.09, 0.075, 0.045),
 		"optus_tunsign": Color(0.26, 0.09, 0.05), "optus_tunlamp": Color(0.1, 0.08, 0.035),
-		"optus_blocklamp": Color(0.7, 0.6, 0.3), "optus_glazed": Color(0.02, 0.023, 0.02), "gantry_lamp": Color(6.0, 6.0, 6.2), "sign_teal": Color(0.05, 0.5, 0.58)}
+		"optus_blocklamp": Color(0.7, 0.6, 0.3), "optus_glazed": Color(0.02, 0.023, 0.02), "gantry_lamp": Color(6.0, 6.0, 6.2), "sign_teal": Color(0.0, 0.41, 0.46)}
 ## The MCC's concrete is painted warm against the day's blue sky light; under the night lamps that warmth showed as
 ## pink-lilac fascias and plum undersides (t65 night: piers, drums and the L4 fascia went x0.79 red, x0.68 green,
 ## x0.70 blue from day to night). At night each gets this back: that measured cast taken out, and a paint warmed by
