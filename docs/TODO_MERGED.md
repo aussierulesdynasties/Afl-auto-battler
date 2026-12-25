@@ -463,3 +463,4 @@ What has landed toward each open row of docs/TODO.md (and rows since closed), on
 - 202: Merged #2808: 3D 1.0 plan: MCG fly-through fixes, tap-on, tap finds the mid.
 - 202: Merged #2809: 3D 1.0 plan: kicks on the run, ball bounce.
 - 233: Merged #2807: 3D match: the ball flies, bounces and rolls like a real one.
+- 202: Merged #2812: 3D 1.0 plan: ball flies, bounces and rolls like a real one.
