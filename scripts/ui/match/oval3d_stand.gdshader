@@ -86,6 +86,8 @@ uniform vec3 under_light = vec3(0.0);
 uniform vec3 under_from = vec3(0.0);
 // A material's own light after dark (GroundModels.NIGHT_GLOW, linear): floodlight heads, LED strips. None by day.
 uniform vec3 night_glow = vec3(0.0);
+// Letters lit after dark on a picture of a sign (GroundModels.NIGHT_SIGNS): its bright parts glow in their own colour.
+uniform float sign_glow = 0.0;
 // A shut roof's top in daylight (Oval3DTurf._roof_top): the day's sun on the faces seen turned up (NORMAL faces the
 // camera on either side here, cull_disabled), which the roof's own lamps below leave unlit; faces seen from below
 // (its underside) take none of it.
@@ -377,6 +379,7 @@ void fragment() {
 		SPECULAR *= 1.0 - mirrored_field;
 	}
 	EMISSION += night_glow * oval_night;
+	EMISSION += a.rgb * smoothstep(0.35, 0.55, max(a.r, max(a.g, a.b))) * sign_glow * oval_night;
 	if (paint_pass > 0.5) {   // the diffuse paint as drawn (texture, vertex colour, greying, wet, night tint); glass 0 (mirror, not paint x light)
 		EMISSION = glass ? vec3(0.0) : a.rgb * (1.0 - metallic_v) * paint_pass;   // paint_pass = gain
 		ALBEDO = vec3(0.0); SPECULAR = 0.0; ROUGHNESS = 1.0; METALLIC = 0.0; AO = 0.0;

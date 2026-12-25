@@ -1293,6 +1293,9 @@ const THROUGH_TILT := {"optus": 0.3}
 ## 115, linear x0.952, 1.255, 1.494): 0.545, 1.024, 1.936 before.
 const UNDER_NIGHT := {"optus": Vector3(0.572, 0.816, 1.296)}
 const UNDER_FROM := Vector3(0.0, -60.0, 0.0)
+## The membrane's street side after dark (parts named membrane_lit_*_rim and _street): lamps on the top walkway shine
+## straight up at it (photos 3c and 3d, Optus: a bright white ring over a black wall), this many times the bowl's light.
+const RIM_NIGHT := 2.2
 ## The share of the night's fill an open roof's top keeps, in red, green and blue: measured to a neutral grey through
 ## the night's camera (lavapipe, 2026-12-01: the fill as it is read olive (50, 55, 43); this reads (50, 50, 50)).
 const NIGHT_ROOF_TINT := Vector3(1.0, 0.95, 1.07)
@@ -1317,7 +1320,7 @@ var mirror: Oval3DMirror
 const WINDOWS_FROM := {"marvel": 162.0}
 ## Glass, the open strip over it and the roof's fascia, drawn from outside only (their faces look out): from inside the
 ## bowl the sky shows through them under the roof, as through the real glass (Optus, photo 2a: sky under the roof's arches).
-const ONE_SIDED := {"optus": {"glass": 1, "strip": 1, "ledge": 1, "fascia": 1, "sign_a": 1, "bronze": 1, "steel_out": 1, "white_out": 1}}
+const ONE_SIDED := {"optus": {"glass": 1, "strip": 1, "ledge": 1, "fascia": 1, "sign_a": 1, "bronze": 1, "steel_out": 1, "white_out": 1, "optus_wingglass": 2}}
 ## Clear glass with open sky behind it, by ground and material: the share of that sky it lets through. Optus's
 ## balustrade on the upper tier's top edge (photo 2a: the strip, posts and all, reads 0.78-0.80 of the open sky under
 ## the arches beside it; drawn as plain glass it read navy 57/88/113, 0.52x the photo's 142/163/176, and left out it
@@ -1405,6 +1408,7 @@ func light_stands(model: Node) -> void:
 					own.set_shader_parameter("open_deck", float(GroundModels.OPEN_DECKS.get(m.resource_name, 0.0)))
 				var glow: Color = GroundModels.NIGHT_GLOW.get(m.resource_name, Color.BLACK)
 				own.set_shader_parameter("night_glow", Vector3(glow.r, glow.g, glow.b))
+				own.set_shader_parameter("sign_glow", float(GroundModels.NIGHT_SIGNS.get(m.resource_name, 0.0)))
 				own.set_shader_parameter("lit_windows", windows)
 				own.set_shader_parameter("windows_from", float(WINDOWS_FROM.get(ground, 0.0)))
 				own.set_shader_parameter("full_fix", m.resource_name in (GroundModels.FULL_FIX.get(ground, []) as Array))
@@ -2134,8 +2138,9 @@ func _membrane_sun() -> void:
 		if m.resource_name.begins_with("membrane_lit"):
 			var night := slot == VignetteKickoff.NIGHT and UNDER_NIGHT.has(ground)
 			m.set_shader_parameter("through", Vector3.ZERO if night else Vector3.ONE * MEMBRANE_THROUGH * sun_e)
-			m.set_shader_parameter("under_light", UNDER_NIGHT[ground] if night else Vector3.ZERO)
-			m.set_shader_parameter("under_from", UNDER_FROM)
+			var street := m.resource_name.ends_with("_rim") or m.resource_name.ends_with("_street")
+			m.set_shader_parameter("under_light", UNDER_NIGHT[ground] * (RIM_NIGHT if street else 1.0) if night else Vector3.ZERO)
+			m.set_shader_parameter("under_from", Vector3(0.0, -9000.0, 0.0) if street else UNDER_FROM)
 			m.set_shader_parameter("sun_to", to_sun)
 			m.set_shader_parameter("through_tilt", float(THROUGH_TILT.get(ground, 0.0)))
 	_roof_fill()

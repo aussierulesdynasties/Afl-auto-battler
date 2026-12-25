@@ -247,7 +247,7 @@ const SURROUNDS := {
 	# round it from OpenStreetMap (tools/grounds/marvel/surrounds.py), and the Bolte Bridge's towers and
 	# deck in 3D (tools/grounds/marvel/bridges.py).
 	"marvel": {"y": -0.03, "inner": 120.0, "colour": Color(0.42, 0.43, 0.43),
-			"map": "surrounds.webp", "span": 2048.0, "trees": "trees.bin", "buildings": "buildings.bin",
+			"map": "surrounds.webp", "span": 2048.0, "trees": "trees.bin", "tree_colours": "trees_col.bin", "tree_lod": true, "deep_crowns": true, "buildings": "buildings.bin",
 			# gates.glb (tools/grounds/marvel/gates.py): the real gates, built to the 2019-26 photos
 			# No `tint`: its 0.84 is in the map (surrounds.py MAP_GAIN), so the land is drawn as the backdrop's is (#2347)
 			# bridges_far.glb: the bridges and viaducts from the ring out to 1,650 m (tools/grounds/marvel/far_bridges.py, #2347)
@@ -269,7 +269,8 @@ const SURROUNDS := {
 	# (tools/grounds/adelaide/landmarks.py). The map starts under the stands (inner 105 m): the model's
 	# own ground stops there, and inside it the match's turf and the model's floor take over.
 	"adelaide": {"y": -0.03, "inner": 105.0, "outer": 1024.0, "colour": Color(0.45, 0.55, 0.27),
-			"map": "surrounds.webp", "span": 2048.0, "trees": "trees.bin", "buildings": "buildings.bin",
+			"map": "surrounds.webp", "span": 2048.0, "trees": "trees.bin",
+			"tree_colours": "trees_col.bin", "tree_lod": true, "deep_crowns": true, "buildings": "buildings.bin",
 			"models": ["landmarks.glb"], "building_colours": "buildings_col.bin",
 			# The precinct and the parkland next to the stands at 4 pixels a metre (the far map's 1 m smeared
 			# the concourse and paths seen from the stands: director's fault 11).
@@ -278,7 +279,8 @@ const SURROUNDS := {
 	# Brisbane houses and yards, Kangaroo Point and the river, the CBD's towers to the north-west
 	# (tools/grounds/gabba/surrounds.py).
 	"gabba": {"y": -0.03, "inner": 100.0, "colour": Color(0.45, 0.55, 0.27),
-			"map": "surrounds.webp", "span": 2048.0, "trees": "trees.bin", "buildings": "buildings.bin",
+			"map": "surrounds.webp", "span": 2048.0, "trees": "trees.bin",
+			"tree_colours": "trees_col.bin", "tree_lod": true, "deep_crowns": true, "buildings": "buildings.bin",
 			"building_colours": "buildings_col.bin", "map_near": "surrounds_near.webp", "span_near": 512.0,
 			"facades": 600.0},
 	# The SCG in Moore Park: the park's dry grass and avenues of figs, Tramway Oval, the Entertainment
@@ -290,6 +292,7 @@ const SURROUNDS := {
 			# Every building has modelled facades: those within 350 m in full (PARTS "Facades"), the rest
 			# with recessed window ribbons in city.glb (tools/grounds/scg/facades.py; buildings.bin is its source).
 			"map": "surrounds.webp", "span": 2048.0, "trees": "trees.bin",
+			"tree_colours": "trees_col.bin", "tree_lod": true, "deep_crowns": true,
 			# The land rises 5-11 m east of the turf (Google Earth's own heights, tools/grounds/scg/relief.py);
 			# the buildings, bridges and Allianz Stadium are stood on it by their tools, the trees here.
 			"relief": "relief.bin",
@@ -747,7 +750,13 @@ const NIGHT_GLOW := {"optus_lamp": Color(6.0, 6.0, 6.2), "optus_lilac": Color(0.
 		"optus_suitelamp": Color(0.15, 0.125, 0.075), "optus_clubback": Color(0.016, 0.024, 0.013),
 		"optus_tunroom": Color(0.03, 0.032, 0.018), "optus_glassbox": Color(0.09, 0.075, 0.045),
 		"optus_tunsign": Color(0.26, 0.09, 0.05), "optus_tunlamp": Color(0.1, 0.08, 0.035),
-		"optus_blocklamp": Color(0.7, 0.6, 0.3), "optus_glazed": Color(0.02, 0.023, 0.02), "gantry_lamp": Color(6.0, 6.0, 6.2), "sign_teal": Color(0.0, 0.41, 0.46)}
+		"optus_blocklamp": Color(0.7, 0.6, 0.3), "optus_glazed": Color(0.02, 0.023, 0.02), "gantry_lamp": Color(6.0, 6.0, 6.2), "sign_teal": Color(0.0, 0.41, 0.46),
+		# (26 Dec, photos 3c and 3d) the light strips on the planks; the rooms behind the street glass
+		"optus_strip": Color(2.6, 1.1, 0.3), "storey": Color(0.3, 0.215, 0.1), "pav_glass": Color(0.24, 0.18, 0.09),
+		"hall_far": Color(0.26, 0.19, 0.095), "hall_stair": Color(0.32, 0.25, 0.14), "hall_edge": Color(0.36, 0.28, 0.16)}
+## Letters lit from inside after dark, painted on the same picture as the wall behind them: how strongly the picture's bright parts
+## (the letters) glow (oval3d_stand's sign_glow). Optus's name signs, white and yellow on the dark bronze (photo 3d).
+const NIGHT_SIGNS := {"sign_a": 1.5}
 ## The MCC's concrete is painted warm against the day's blue sky light; under the night lamps that warmth showed as
 ## pink-lilac fascias and plum undersides (t65 night: piers, drums and the L4 fascia went x0.79 red, x0.68 green,
 ## x0.70 blue from day to night). At night each gets this back: that measured cast taken out, and a paint warmed by
@@ -829,6 +838,10 @@ const SEAT_FAR_SHADER := "res://scripts/ui/match/seat_far.gdshader"
 const SEAT_NEAR_SHADER := "res://scripts/ui/match/seat_near.gdshader"
 ## The surrounds' ground shader.
 const SURROUNDS_SHADER := "res://scripts/ui/match/surrounds_ground.gdshader"
+## The land's close-up grain (land_detail.gdshader), at the grounds it was looked at on (26 Dec 2026).
+const LAND_SHADER := "res://scripts/ui/match/land_detail.gdshader"
+const LAND_GRAIN := "res://assets/oval3d/turf/land_detail.png"
+const DETAILED_LAND := ["marvel", "optus", "gabba", "scg", "adelaide", "people_first", "manuka"]
 ## Grounds whose seats turn into far rows (_seat_far_mesh) between SEAT_FAR_FROM and SEAT_FAR_TO m.
 const SEAT_FAR := ["bellerive"]
 ## Where (m) the seats start turning into far rows.
@@ -857,6 +870,7 @@ const SEAT_COLOURS := {
 	"seat_bel_pale": Color8(150, 168, 186), "seat_bel_dark": Color8(58, 62, 70), "seat_bel_white": Color8(214, 216, 214),
 	# Manuka (Google Earth from the field, 2026-11-22): pale grey front terraces, white Bradman, red east terraces,
 	# and the A-frame stands' scattered reds, oranges, blues, greys, teals and yellows.
+	"seat_mk_sky": Color8(118, 150, 164), "seat_mk_sea": Color8(84, 140, 140),
 	"seat_mk_pale": Color8(196, 198, 196), "seat_mk_white": Color8(226, 228, 226), "seat_mk_red": Color8(176, 40, 42),
 	"seat_mk_orange": Color8(214, 108, 42), "seat_mk_blue": Color8(44, 84, 150), "seat_mk_grey": Color8(112, 116, 122),
 	"seat_mk_teal": Color8(38, 128, 138), "seat_mk_yellow": Color8(222, 182, 44),
@@ -1430,6 +1444,8 @@ static func _add_surrounds(root: Node3D, s: Dictionary, dir := "", fit: Array = 
 			sm.set_shader_parameter("span", span)
 			sm.set_shader_parameter("near_span", float(s.get("near_span", 768.0)))
 			mat = sm
+		elif dir.get_base_dir().get_file() in DETAILED_LAND:
+			mat = _detailed_land(map, mm.albedo_color, "surrounds")
 		var g := MeshInstance3D.new()
 		g.name = "Surrounds"
 		g.mesh = mesh
@@ -3530,8 +3546,12 @@ static func backdrop(slug: String, base := "") -> Node3D:
 					old.free()
 		for gi in model.find_children("*", "GeometryInstance3D", true, false):
 			(gi as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		_backdrop_materials(model, dir + slug + "_plain.webp", 1.0 if slug == "mcg" else 0.0)
+		_backdrop_materials(model, dir + slug + "_plain.webp", 1.0 if slug == "mcg" else 0.0, slug in DETAILED_LAND)
 		root.add_child(model)
+	# the scene's near trees as places (tools/grounds/leafy_trees.py lift): drawn with the leafy crowns, not as baked balls
+	if FileAccess.file_exists(dir + "backdrop_trees.bin"):
+		_add_trees(root, FileAccess.get_file_as_bytes(dir + "backdrop_trees.bin").to_float32_array(), 0.0, 6, "", true, true,
+				PackedFloat32Array(), null, INF, FileAccess.get_file_as_bytes(dir + "backdrop_trees_col.bin").to_float32_array())
 	return root
 
 
@@ -3554,11 +3574,22 @@ const BACKDROP_LEAF_SHADER := "res://scripts/ui/match/oval3d_backdrop_leaf.gdsha
 const TERRAIN_SHADER := "res://scripts/ui/match/oval3d_terrain.gdshader"
 
 
+## The painted map `map` with the land's close-up grain (LAND_SHADER).
+static func _detailed_land(map: Texture2D, tint: Color, called: String) -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = load(LAND_SHADER)
+	m.resource_name = called
+	m.set_shader_parameter("map", map)
+	m.set_shader_parameter("grain", load(LAND_GRAIN))
+	m.set_shader_parameter("tint", Vector3(tint.r, tint.g, tint.b))
+	return m
+
+
 ## The scene's materials as Blender drew them: the trees and everything else tinted by their
 ## vertex colours; the walls and roofs (facade_*, roof_*) through oval3d_backdrop.gdshader, which
 ## leaves their glass and frames untinted; one-sided cut-out leaf cards through
 ## oval3d_backdrop_leaf.gdshader. Materials are shared, so each is made once.
-static func _backdrop_materials(model: Node, plain := "", far_lights := 0.0) -> void:
+static func _backdrop_materials(model: Node, plain := "", far_lights := 0.0, detailed := false) -> void:
 	var made := {}
 	for mi in model.find_children("*", "MeshInstance3D", true, false):
 		var mesh: Mesh = (mi as MeshInstance3D).mesh
@@ -3593,7 +3624,11 @@ static func _backdrop_materials(model: Node, plain := "", far_lights := 0.0) -> 
 			if mat == null:
 				continue
 			var key := mat.resource_name
-			if mat.transparency == BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR and mat.cull_mode == BaseMaterial3D.CULL_BACK \
+			if detailed and key in ["ground", "town_ground"] and mat.albedo_texture != null:
+				if not made.has(key):
+					made[key] = _detailed_land(mat.albedo_texture, mat.albedo_color, key)
+				(mi as MeshInstance3D).set_surface_override_material(i, made[key])
+			elif mat.transparency == BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR and mat.cull_mode == BaseMaterial3D.CULL_BACK \
 					and not key.begins_with("tree_"):
 				# one-sided leaf cards (Traeger's gums): through oval3d_backdrop_leaf.gdshader, as the
 				# standard material's alpha scissor drew them black
