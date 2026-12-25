@@ -465,3 +465,4 @@ What has landed toward each open row of docs/TODO.md (and rows since closed), on
 - 233: Merged #2807: 3D match: the ball flies, bounces and rolls like a real one.
 - 202: Merged #2812: 3D 1.0 plan: ball flies, bounces and rolls like a real one.
 - 233: Merged #2815: 3D match: a kick nobody marks bounces off to a side.
+- 202: Merged #2817: 3D 1.0 plan: side bounce, Jeremy Howe speccy.
