@@ -513,6 +513,7 @@ def main():
     # one set of aisles straight up all three tiers, with their steps
     LN = aisle_lines(R_up); print("aisles", len(LN), [round(l[0], 1) for l in LN]); lo_all = np.concatenate([M[k] for k in ("lo", "mred", "mwhite")]); st = {}
     M["up"], _, st["up"] = relay(M["up"], LN); M["mid"], _, st["mid"] = relay(M["mid"], LN); lo_all, bay, st["lo"] = relay(lo_all, LN)
+    k = M["up"][:, 7] > 30.7; M["up"][k, 3] -= M["up"][k, 2] * .28; M["up"][k, 11] -= M["up"][k, 10] * .28       # the last row clear of the wall behind it, on its own step
     for k, dy in (("up", .5), ("mid", DY), ("lo", .335)): steps(G, st[k], dy); print(k, "aisle steps", len(st[k]))
     # MARVEL in white on red seats, a letter to a bay
     i0 = int(np.argmin([abs(l[0] - 242.4) for l in LN])); LT = letters(); y = pos(lo_all)[:, 1]; row = np.round((y - .24) / .335).astype(int); cell = np.zeros(len(lo_all), int)
@@ -529,7 +530,7 @@ def main():
     _booth(G, M, pos, R_mid, math.radians(-140.0), 5.8, 9.5, 12.0, 13.1, "in_kiosk")       # the café box, north-east (2022 photo)
     for t in (151.7, -155.2): _race(G, M, pos, R_lo, math.radians(t))                       # the players' races, north-west and north-east
     # behind the flat block of rows at the north goals: the dark concourse, where the model was open to the street
-    q = np.radians(np.linspace(170.5, 192, 23)); ro = lambda t: np.full(np.shape(t), 100.25); G.add("merged", "in_dark", strip(at(ro, q, 1.9), at(ro, q, 8.4))[0])
+    q = np.radians(np.linspace(170.5, 192, 44)); bk_, rk_ = np.arctan2(pl[:, 2], pl[:, 0]), np.hypot(pl[:, 0], pl[:, 2]); ro = lambda t: np.array([rk_[np.abs(np.angle(np.exp(1j * (bk_ - x)))) < .016].max() + .55 for x in np.atleast_1d(t)]); G.add("merged", "in_dark", strip(at(ro, q, 1.9), at(ro, q, 8.4))[0])
     # the backs of the two end screens (2022 photo, top right): pale cabinets behind a steel frame, lattice sides
     for sx, z0, z1 in ((-1, -13.15, 13.85), (1, -14.25, 13.15)):
         xb = sx * 82.46; y0, y1 = 26.2, 35.1; G.add("merged", "in_back", quad((xb, y0, z0), (xb, y0, z1), (xb, y1, z1), (xb, y1, z0)), quv(0, 0, 9, 1)); xo = sx * 83.2; V = []
@@ -593,7 +594,8 @@ def relay(S, LN, hw=.9, pitch=.5):
     from scipy.sparse import coo_matrix
     from scipy.sparse.csgraph import connected_components
     P = m2w(S[:, [3, 7, 11]]); th = np.arctan2(S[:, 2], S[:, 0]); r = m2w(np.stack([np.cos(th), 0 * th, -np.sin(th)], 1)) - m2w(np.zeros(3))
-    ij = cKDTree(P).query_pairs(2.35, output_type="ndarray"); d = P[ij[:, 1]] - P[ij[:, 0]]; l = np.linalg.norm(d, axis=1); ok = (np.abs(d[:, 1]) < .03) & (np.abs((d * r[ij[:, 0]]).sum(1)) > .9 * l)
+    ij = cKDTree(P).query_pairs(2.35, output_type="ndarray"); d = P[ij[:, 1]] - P[ij[:, 0]]; l = np.linalg.norm(d, axis=1); al = np.abs((d * r[ij[:, 0]]).sum(1)); k = (l < .75) & (al > .85 * l) & (np.abs(d[:, 1]) > .03); hill = np.zeros(len(S), bool); hill[ij[k].ravel()] = True;      # rows that climb along their own length (beside the low block at the north goals) stay as they were
+    rm = r[ij[:, 0]] + r[ij[:, 1]]; am = (d * rm).sum(1) / np.linalg.norm(rm, axis=1); ok = (np.abs(d[:, 1]) < .03) & (al > .9 * l) & (l * l - am * am < .30) & ~(hill[ij[:, 0]] | hill[ij[:, 1]])      # never across to the row behind
     _, lab = connected_components(coo_matrix((np.ones(ok.sum()), (ij[ok, 0], ij[ok, 1])), (len(S), len(S))), False); out, meta, stp = [], [], []
     for c in range(lab.max() + 1):
         k = np.where(lab == c)[0]
