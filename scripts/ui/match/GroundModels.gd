@@ -880,12 +880,12 @@ const SEAT_COLOURS := {
 	# picture (Wikimedia Commons "Marvel Stadium during curtain raiser", 1 July 2022): the lower level warm grey; the middle
 	# pale blue-grey on the city side and the ends (mid), dark on the members' half (mdk); the top cream on the wings (upc),
 	# blue-grey at the ends (up). One grey all round until 25 Dec 2026.
-	"seat_marvel_lo": Color8(161, 160, 154), "seat_marvel_mid": Color8(120, 132, 143), "seat_marvel_mdk": Color8(60, 64, 71),
-	"seat_marvel_up": Color8(118, 128, 143), "seat_marvel_upc": Color8(136, 127, 117),
+	"seat_marvel_lo": Color8(161, 160, 154), "seat_marvel_mid": Color8(104, 116, 123), "seat_marvel_mdk": Color8(64, 64, 68),
+	"seat_marvel_up": Color8(110, 116, 129), "seat_marvel_upc": Color8(136, 127, 117),
 	# The MARVEL letters' red (outside audit 2026-11-28, "bright scarlet"): measured against the grey seats beside them,
 	# roof shut, photos read red 1.2-1.4x the grey with green and blue at about half, saturation 0.65; 196,28,36 rendered
 	# 2.05x and 0.30 (PC check 29 Nov, archive round19/seat_red). This red renders as the photos read.
-	"seat_marvel_mred": Color8(134, 48, 47), "seat_marvel_mwhite": Color8(232, 232, 228),
+	"seat_marvel_mred": Color8(190, 60, 57), "seat_marvel_mwhite": Color8(250, 248, 243),
 	# The MCC (north-west; each tier to its own aisle: lower 286.7-8.2, middle 287.0-7.7, top 288.9-8.0), one teal-green
 	# seat in the director's photo of the MCC tiers under the MELBOURNE CRICKET CLUB sign (10 Dec). By level, each fitted to photo 01's seat-coloured pixels (people masked out, step1/seatfit.py): the
 	# light differs level to level (L1 in the sun, L2 and L3 under the slab above, L4 open), and the photo's seats read

@@ -372,7 +372,7 @@ def main():
         for i in range(1, len(RAFTERS) - 2, 4):
             for i0, i1 in ((i, i + 1), (i + 2, i + 1)):
                 L = [(51, RAFTERS[i0]), (42.9, (RAFTERS[i0] + RAFTERS[i1]) / 2), (28.3, RAFTERS[i1])]; G.add("roofshut", "in_rafter", poly([(x, float(vault(h)) - .9, ZS(s, h)) for h, x in L], .22))
-    G.add("roofshut", "in_tube", beam((-XE, T_m - .75, MID), (XE, T_m - .75, MID), 1.0, sides=8))
+    G.add("roofshut", "in_midtube", beam((-XE, T_m - .6, MID), (XE, T_m - .6, MID), .7, sides=8))      # where the two halves meet: the rafters' own colour (2024)
     for e in (1, -1):                                   # its two ends come down onto the walkway beam
         for s in (1, -1): G.add("roofshut", "soffit", strip(np.stack([np.full(19, e * (XE + .3)), np.full(19, 36.5), ZS(s, HS)], 1), np.stack([np.full(19, e * (XE + .3)), vault(HS) + .1, ZS(s, HS)], 1))[0]); G.add("roofshut", "in_gantry", strip(np.stack([np.full(19, e * (XE + .1)), np.full(19, 36.5), ZS(s, HS)], 1), np.stack([np.full(19, e * (XE + .1)), vault(HS) + .1, ZS(s, HS)], 1))[0])
     # ---- each long side
@@ -552,11 +552,11 @@ def main():
 
     MATS = {
         # em: the floodlights' own light, thrown back up at the roof (the game lights a roof from nowhere)
-        "in_panel_soffit": dict(col=(118, 109, 95), em=.35), "in_rafter": dict(col=(172, 168, 156), rough=.7, em=.25), "in_tube": dict(col=(206, 209, 211), rough=.55, em=.25), "in_pale": dict(col=(214, 214, 208)),
+        "in_panel_soffit": dict(col=(118, 109, 95), em=.35), "in_rafter": dict(col=(172, 168, 156), rough=.7, em=.25), "in_tube": dict(col=(206, 209, 211), rough=.55, em=.25), "in_midtube": dict(col=(158, 155, 138), rough=.7, em=.25), "in_pale": dict(col=(214, 214, 208)),
         "in_steel": dict(col=(122, 142, 130), rough=.7, em=.38), "in_deck_soffit": dict(col=(160, 148, 136), em=.2), "in_dark_soffit": dict(col=(112, 101, 92), em=.38), "in_dark": dict(col=(66, 60, 57), em=.55), "in_gantry": dict(col=(74, 78, 78), em=.35), "in_catwalk": dict(col=(112, 114, 108), em=.35),
-        "in_lampcase": dict(col=(70, 74, 76)), "in_conc": dict(col=(150, 147, 140)), "in_strip": dict(tex="strip"), "in_suite": dict(tex="suite", em=.35), "in_lounge": dict(tex="lounge", em=.8), "in_ledge": dict(tex="ledge"), "in_mark": dict(tex="mark", em=1.0),
-        "in_ctrl": dict(tex="ctrl", em=.35), "in_clock": dict(tex="clock", em=1.6), "in_5g": dict(tex="fiveg"), "in_web": dict(tex="web"), "in_kiosk": dict(tex="kiosk", em=.5), "in_navy": dict(col=(58, 60, 62)), "in_window": dict(tex="window", em=.9), "in_red": dict(col=(168, 34, 40)), "in_board": dict(col=(120, 118, 112)), "in_door": dict(col=(26, 26, 27)),
-        "in_exit": dict(col=(228, 206, 96), em=.8), "in_doorwall": dict(col=(82, 79, 75)), "in_doorfloor": dict(col=(72, 70, 67)), "in_room": dict(tex="room", em=.5), "in_room5g": dict(tex="room5g", em=.3), "in_step": dict(col=(158, 155, 148)), "ribbon": dict(tex="ribbon", em=1.2), "in_back": dict(tex="back", em=.25), "in_frame": dict(col=(104, 98, 94), em=.25), "in_rib": dict(col=(150, 138, 128), em=.3), "in_rail": dict(col=(110, 112, 106), em=.12), "riser": dict(col=(104, 102, 98)), "tread": dict(col=(146, 145, 140)),
+        "in_lampcase": dict(col=(70, 74, 76)), "in_conc": dict(col=(114, 115, 113)), "in_strip": dict(tex="strip"), "in_suite": dict(tex="suite", em=.35), "in_lounge": dict(tex="lounge", em=.8), "in_ledge": dict(tex="ledge"), "in_mark": dict(tex="mark", em=1.0),
+        "in_ctrl": dict(tex="ctrl", em=.35), "in_clock": dict(tex="clock", em=1.6), "in_5g": dict(tex="fiveg"), "in_web": dict(tex="web"), "in_kiosk": dict(tex="kiosk", em=.5), "in_navy": dict(col=(86, 87, 88)), "in_window": dict(tex="window", em=.9), "in_red": dict(col=(168, 34, 40)), "in_board": dict(col=(120, 118, 112)), "in_door": dict(col=(26, 26, 27)),
+        "in_exit": dict(col=(228, 206, 96), em=.8), "in_doorwall": dict(col=(82, 79, 75)), "in_doorfloor": dict(col=(72, 70, 67)), "in_room": dict(tex="room", em=.5), "in_room5g": dict(tex="room5g", em=.3), "in_step": dict(col=(140, 142, 134)), "ribbon": dict(tex="ribbon", em=1.2), "in_back": dict(tex="back", em=.25), "in_frame": dict(col=(104, 98, 94), em=.25), "in_rib": dict(col=(150, 138, 128), em=.3), "in_rail": dict(col=(110, 112, 106), em=.12), "riser": dict(col=(104, 102, 98)), "tread": dict(col=(146, 145, 140)),
     }
     G.save(os.path.join(a.out, "marvel.glb"), MATS, TEX)
     print("marvel.glb", os.path.getsize(os.path.join(a.out, "marvel.glb")), "triangles", sum(len(p[2]) for p in G.prims), {p[0] + "/" + p[1]: len(p[2]) for p in G.prims if p[1].startswith("in_")})
