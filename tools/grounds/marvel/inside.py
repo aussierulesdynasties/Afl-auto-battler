@@ -613,8 +613,9 @@ def main():
         "in_steel": dict(col=(118, 114, 105), rough=.7, em=.38), "in_deck_soffit": dict(col=(160, 148, 136), em=.2), "in_dark_soffit": dict(col=(112, 101, 92), em=.38), "in_dark": dict(col=(74, 68, 64), em=.55), "in_gantry": dict(col=(112, 110, 108), em=.35), "in_catwalk": dict(col=(74, 75, 71), em=.35),
         "in_lampcase": dict(col=(70, 74, 76)), "in_conc": dict(col=(92, 94, 93)), "in_strip": dict(tex="strip"), "in_suite": dict(tex="suite", em=3.6), "in_lounge": dict(tex="lounge", em=1.3), "in_ledge": dict(tex="ledge"), "in_mark": dict(tex="mark", em=1.0),
         "in_ctrl": dict(tex="ctrl", em=0.7), "in_clock": dict(tex="clock", em=1.6), "in_5g": dict(tex="fiveg"), "in_web": dict(tex="web"), "in_kiosk": dict(tex="kiosk", em=.5), "in_navy": dict(col=(100, 101, 103)), "in_window": dict(tex="window", em=.9), "in_red": dict(col=(168, 34, 40)), "in_board": dict(col=(120, 118, 112)), "in_door": dict(col=(70, 70, 69), em=.6),
-        "in_exit": dict(col=(206, 198, 146), em=0.5), "in_doorwall": dict(col=(82, 79, 75)), "in_doorfloor": dict(col=(72, 70, 67)), "in_room": dict(tex="room", em=.5), "in_room5g": dict(tex="room5g", em=.3), "in_step": dict(col=(140, 142, 134)), "ribbon": dict(tex="ribbon", em=1.2), "in_back": dict(tex="back", em=0.1), "in_frame": dict(col=(104, 98, 94), em=.25), "in_rib": dict(col=(150, 138, 128), em=.3), "in_rail": dict(col=(110, 112, 106), em=.12), "riser": dict(col=(104, 102, 98)), "tread": dict(col=(146, 145, 140)),
+        "in_exit": dict(col=(206, 198, 146), em=0.5), "in_doorwall": dict(col=(82, 79, 75)), "in_doorfloor": dict(col=(72, 70, 67)), "in_raceframe": dict(col=(134, 129, 121)), "in_room": dict(tex="room", em=.5), "in_room5g": dict(tex="room5g", em=.3), "in_step": dict(col=(140, 142, 134)), "ribbon": dict(tex="ribbon", em=1.2), "in_back": dict(tex="back", em=0.1), "in_frame": dict(col=(104, 98, 94), em=.25), "in_rib": dict(col=(150, 138, 128), em=.3), "in_rail": dict(col=(110, 112, 106), em=.12), "riser": dict(col=(104, 102, 98)), "tread": dict(col=(146, 145, 140)),
     }
+    _behind_boards(G)
     G.save(os.path.join(a.out, "marvel.glb"), MATS, TEX)
     print("marvel.glb", os.path.getsize(os.path.join(a.out, "marvel.glb")), "triangles", sum(len(p[2]) for p in G.prims), {p[0] + "/" + p[1]: len(p[2]) for p in G.prims if p[1].startswith("in_")})
 
@@ -795,7 +796,7 @@ def _booth(G, M, pos, R, t, half, y0, yh, yt, mat):
 
 
 def _race(G, M, pos, z0, z1):
-    """The players' way out at the north end's corner: straight in along the ground's length, plain walls rising with the rows, a white-framed
+    """The players' way out at the north end's corner: straight in along the ground's length, plain walls rising with the rows, a pale steel-framed
     doorway at its back under a dark beam, the roof over the tunnel flat behind the beam (both photos: walls at z 40.6 and 34.6, frame 3.4 high, beam 3.6 to 4.8)."""
     zc, half, xb, top, yr = (z0 + z1) / 2, (z1 - z0) / 2, -87.6, 3.5, 4.75; pl = pos(M["lo"]); fl = pl[(pl[:, 0] < 0) & (pl[:, 1] < .3)]
     xf = {z: float(fl[np.abs(fl[:, 2] - z) < 1.2][:, 0].max()) + .62 for z in (z0, z1)}; x0 = max(xf.values()); L = x0 - xb; back = 5.4
@@ -808,8 +809,8 @@ def _race(G, M, pos, z0, z1):
         G.add("merged", "in_doorwall", quad((b, -.3, z), (e, -.3, z), (e, top, z), (b, top, z)))
     a, b = z0 - .24, z1 + .24; e = xb - back; G.add("merged", "in_conc", V + quad((xb - .3, yr, a), (xb - .3, yr, b), (e, yr, b), (e, yr, a)))
     G.add("merged", "in_doorfloor", quad((x0, -.06, z0), (x0, -.06, z1), (e, -.06, z1), (e, -.06, z0)))
-    G.add("merged", "in_dark", box((xb - .1, (top + .1 + yr) / 2, zc), (.25, 0, 0), (0, (yr - top - .1) / 2, 0), (0, 0, half + .3)) + quad((xb, top, z0), (xb, top, z1), (e, top, z1), (e, top, z0))); G.add("merged", "in_door", quad((e, -.3, z0), (e, -.3, z1), (e, top, z1), (e, top, z0)))
-    G.add("merged", "in_pale", beam((xb + .1, top, z0 + .05), (xb + .1, top, z1 - .05), .2) + beam((xb + .1, -.05, z0 + .12), (xb + .1, top, z0 + .12), .2) + beam((xb + .1, -.05, z1 - .12), (xb + .1, top, z1 - .12), .2))
+    G.add("merged", "in_dark", box((xb - .1, (top + .1 + yr) / 2, zc), (.25, 0, 0), (0, (yr - top - .1) / 2, 0), (0, 0, half + .3)) + quad((xb, top, z0), (xb, top, z1), (e, top, z1), (e, top, z0))); G.add("merged", "in_dark", quad((e, -.3, z0), (e, -.3, z1), (e, top, z1), (e, top, z0)))
+    G.add("merged", "in_raceframe", beam((xb + .1, top, z0 + .05), (xb + .1, top, z1 - .05), .2) + beam((xb + .1, -.05, z0 + .12), (xb + .1, top, z0 + .12), .2) + beam((xb + .1, -.05, z1 - .12), (xb + .1, top, z1 - .12), .2))
 
 
 # ------------------------------------------------------------------------------------------------ the rows behind the north goals
@@ -831,6 +832,23 @@ def _north_deck(G):
         for pl in (_half(NW0, -1), _half(NW1, 1)): V, U, N = cut(V, U, N, [pl])
         A = cut(p[2][k], p[4][k], p[3][k], [_half(NW0, 1), _half(NW1, -1)]); print("north rows", p[1], k.sum(), "->", len(A[0]), "+", len(V))
         p[2], p[4], p[3] = np.r_[p[2][~k], A[0], V], np.r_[p[4][~k], A[1], U], np.r_[p[3][~k], A[2], N]
+
+
+def _behind_boards(G, gap=.12):
+    """The game stands its ring of advertising boards 1 m in from the fence (GroundModels.SIGNS_IN); the front row's concrete reached up to
+    .8 m past it at both ends and cut the boards. All of it ends just behind them."""
+    c = json.load(open(os.path.join(ROOT, "data", "ground_boundaries.json")))["grounds"]["marvel"]["fence"]; turn = math.radians(FR[2])
+    ring = lambda t: c[0] + sum(c[2 * k - 1] * np.cos(k * t) + c[2 * k] * np.sin(k * t) for k in range(1, (len(c) - 1) // 2 + 1)) - 1.0 + gap
+    ax, az = (m2w(np.array([[FR[0] + q[0], FLOOR, FR[1] + q[1]]]))[0] - m2w(np.array([[FR[0], FLOOR, FR[1]]]))[0] for q in ((math.cos(turn), math.sin(turn)), (-math.sin(turn), math.cos(turn)))); o = m2w(np.array([[FR[0], FLOOR, FR[1]]]))[0]
+    for p in G.prims:
+        if p[0] != "merged" or p[1] not in ("riser", "tread", "soffit", "concrete", "in_conc", "in_doorwall"): continue
+        q = p[2] - o; x, z = q @ ax, q @ az; t = np.arctan2(z, x); k = ((ring(t) - np.hypot(x, z)).max(1) > 0) & (p[2][..., 1].min(1) < 1.6) & (p[2][..., 1].max(1) > .05)
+        if not k.any(): continue
+        V, U, N = [p[2][~k]], [p[4][~k]], [p[3][~k]]
+        for i in np.where(k)[0]:
+            m = math.atan2(z[i].mean(), x[i].mean()); e = 1e-3; pt = lambda s: (ax * math.cos(s) + az * math.sin(s)) * ring(s) + o; d = pt(m + e) - pt(m - e); n = np.cross(d, [0, 1.0, 0]); n /= np.linalg.norm(n); n *= np.sign(n @ (pt(m) - o))
+            a_, b_, c_ = cut(p[2][i:i + 1], p[4][i:i + 1], p[3][i:i + 1], [(n, float(n @ pt(m)))]); V.append(a_); U.append(b_); N.append(c_)
+        p[2], p[4], p[3] = np.concatenate(V), np.concatenate(U), np.concatenate(N); print("behind the boards", p[1], int(k.sum()), "->", len(p[2]) - int((~k).sum()))
 
 
 def _north_seats(M):

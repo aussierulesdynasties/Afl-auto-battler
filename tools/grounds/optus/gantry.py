@@ -5,6 +5,7 @@ seats' line, its foot 35.2-35.4 m up, a rail each side, about thirty lamps on th
 the same place. Photo 3a, taken from behind the east goals, shows the south one as its mirror image, lamp for lamp (photo
 2a has its east end; the model had 13 m of it). The letters are not there in 2018; 1c (October 2026), 04, 3a and 3b show
 them on both sides, under the gantry's middle. Their shapes are 1c's, squared up.
+All in "strut", which the roof's own light reaches (Oval3DTurf ROOF_FILL): the photos have it pale grey.
 A place is (station, d outward, height), as in stack.py; x in the letters runs left to right for someone on the ground.
 """
 import math
@@ -69,22 +70,22 @@ def build(W_, B):
         # the gantry: two girders, the deck between them, a rail each side, its hangers up to the trusses, a cage at each end
         for d in (NEAR, FAR):
             o = .06 if d == NEAR else -.06
-            for z0, z1, e in ((FOOT, FOOT + .45, 0), ): add("rail_pale", B.band(d, z0, d, z1, s0, s1) + B.band(d + o, z0, d + o, z1, s0, s1) + B.band(d - 2 * o, z0, d + 3 * o, z0, s0, s1) + B.band(d - 2 * o, z1, d + 3 * o, z1, s0, s1))
+            for z0, z1, e in ((FOOT, FOOT + .45, 0), ): add("strut", B.band(d, z0, d, z1, s0, s1) + B.band(d + o, z0, d + o, z1, s0, s1) + B.band(d - 2 * o, z0, d + 3 * o, z0, s0, s1) + B.band(d - 2 * o, z1, d + 3 * o, z1, s0, s1))
             n = int(round((s1 - s0) / 1.9)); P = [B.at(s, d, FOOT + .45) for s in np.linspace(s0, s1, n + 1)]
-            for p in P: add("front_rail", bar(p, p + [0, 1.1, 0], .05))
+            for p in P: add("strut", bar(p, p + [0, 1.1, 0], .05))
             for h in (.55, 1.1):
-                for p, q in zip(P, P[1:]): add("front_rail", bar(p + [0, h, 0], q + [0, h, 0], .05))
-        add("strut_dark", B.band(NEAR, FOOT + .3, FAR, FOOT + .3, s0, s1)); add("rail_pale", sum([bar(B.at(s, NEAR, FOOT + .1), B.at(s, FAR, FOOT + .1), .08) for s in np.arange(s0 + 1, s1, 2.0)], []))
-        for s in (s0, s1): add("rail_pale", bar(B.at(s, NEAR, FOOT + .22), B.at(s, FAR, FOOT + .22), .4))
+                for p, q in zip(P, P[1:]): add("strut", bar(p + [0, h, 0], q + [0, h, 0], .05))
+        add("strut", B.band(NEAR, FOOT + .3, FAR, FOOT + .3, s0, s1)); add("strut", sum([bar(B.at(s, NEAR, FOOT + .1), B.at(s, FAR, FOOT + .1), .08) for s in np.arange(s0 + 1, s1, 2.0)], []))
+        for s in (s0, s1): add("strut", bar(B.at(s, NEAR, FOOT + .22), B.at(s, FAR, FOOT + .22), .4))
         for t in np.arange(round(s0 / 16) * 16, s1 + 1, 16.0):
             for d in (NEAR, FAR):
                 for k in (-1, 1):
-                    add("rail_pale", tube(B.at(min(max(t + k * .9, s0 + .1), s1 - .1), d, FOOT + .2), B.at(t + k * 2.0, d, 38.1), .08, 6))
+                    add("strut", tube(B.at(min(max(t + k * .9, s0 + .1), s1 - .1), d, FOOT + .2), B.at(t + k * 2.0, d, 38.1), .08, 6))
         for s, k in ((s0, 1), (s1, -1)):
             for d in (NEAR, FAR):
-                for x in (0, 1.7): add("rail_pale", bar(B.at(s + k * x, d, FOOT + .4), B.at(s + k * x, d, 38.2), .07))
-                add("rail_pale", bar(B.at(s, d, 37.9), B.at(s + k * 1.7, d, 37.9), .07))
-            add("rail_pale", bar(B.at(s, NEAR, 37.9), B.at(s, FAR, 37.9), .07) + sum([bar(B.at(s + k * 1.7, 2.75, z), B.at(s + k * 1.7, 3.25, z), .04) for z in np.arange(36.1, 38.2, .3)], []) + bar(B.at(s + k * 1.7, 2.75, 35.8), B.at(s + k * 1.7, 2.75, 38.2), .05) + bar(B.at(s + k * 1.7, 3.25, 35.8), B.at(s + k * 1.7, 3.25, 38.2), .05))
+                for x in (0, 1.7): add("strut", bar(B.at(s + k * x, d, FOOT + .4), B.at(s + k * x, d, 38.2), .07))
+                add("strut", bar(B.at(s, d, 37.9), B.at(s + k * 1.7, d, 37.9), .07))
+            add("strut", bar(B.at(s, NEAR, 37.9), B.at(s, FAR, 37.9), .07) + sum([bar(B.at(s + k * 1.7, 2.75, z), B.at(s + k * 1.7, 3.25, z), .04) for z in np.arange(36.1, 38.2, .3)], []) + bar(B.at(s + k * 1.7, 2.75, 35.8), B.at(s + k * 1.7, 2.75, 38.2), .05) + bar(B.at(s + k * 1.7, 3.25, 35.8), B.at(s + k * 1.7, 3.25, 38.2), .05))
         for x in LAMPS:
             s = 258.5 - (x - 45) * 66.3 / 1545; s = s if s0 < 400 else 848 - s; p = B.at(s, NEAR - .1, FOOT + 1.0); n = -B.EN[int(s) % B.n]; t = np.array([-n[1], 0, n[0]]); f = np.array([n[0], -.45, n[1]]); f /= np.linalg.norm(f); u = np.cross(t, f)
             C = [p + t * a * .29 + u * b * .24 + f * w * .1 for w in (-1, 1) for b in (-1, 1) for a in (-1, 1)]
@@ -99,7 +100,7 @@ def build(W_, B):
                 P = list(r.coords)
                 for a, b in zip(P, P[1:]): add("sign_teal", quad(at(*[a[0]], NEAR - .27, a[1]), at(b[0], NEAR - .27, b[1]), at(b[0], NEAR, b[1]), at(a[0], NEAR, a[1])))
         for x in POSTS:
-            p = at(x, NEAR + .08, 165); add("rail_pale", bar(p, np.array([p[0], FOOT + .1, p[2]]), .09))
+            p = at(x, NEAR + .08, 165); add("strut", bar(p, np.array([p[0], FOOT + .1, p[2]]), .09))
         for y in (75, 155):
             P = [at(x, NEAR + .05, y) for x in np.linspace(-20, 1838, 14)]
-            for p, q in zip(P, P[1:]): add("rail_pale", bar(p, q, .05))
+            for p, q in zip(P, P[1:]): add("strut", bar(p, q, .05))
