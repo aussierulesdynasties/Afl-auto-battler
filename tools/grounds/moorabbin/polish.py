@@ -3,7 +3,9 @@ OUT/seats_*.bin and OUT/seat_tmpl*.bin. The plan (fence, long stand's edges, ban
 
 Rebuilt from photos: the club building between the long stand and the G.G. Huggins Stand (last game panorama, 1993; old-grandstands2;
 its roof read off the matched aerial), the Huggins Stand (old-grandstands1: 55.5 m long on the aerial, decks back under the roof), the
-long stand's section, ends and back, the terraces (concrete edges with earth and grass between), the fence in front of the stands."""
+long stand's section, ends and back, the terraces (concrete edges with earth and grass between), the fence in front of the stands.
+
+After it, in tools/grounds: far_land.py moorabbin -37.9380475 145.0437128 DIR, ikon_park/paint_fit.py and ikon_park/land_colour.py moorabbin IN OUT (once each: its own glb; its backdrop_part1), face_right.py on the glbs, then seat_clear.py --write moorabbin."""
 import sys, os, json, math, io
 import numpy as np
 from PIL import Image
@@ -298,7 +300,7 @@ for i in range(NB):
     pair("mb_soffit", i, u, 7.3, lambda x: D[x], 7.3, -UP); pair("p_brickblock" if bay in (1, 2, 3, 4, 5, 6, 9, 10, 11, 12, 16, 17, 23, 24) else "mb_dark", i, u, 0, u, 7.3, -I)
     if i % SUB == 0 or i == NB - 1:
         x = i if i % SUB == 0 else NB; e = (RR[x] - FF[x]) / D[x]; s = np.array([-e[1], e[0]]) * (.14 if x == 0 else -.14 if x == NB else 0); s = np.r_[s * np.sign(s @ (RR[min(x + 1, NB)] - RR[max(x - 1, 0)]) * (1 if x == 0 else -1) or 1), 0] if x in (0, NB) else 0
-        p, q = S(x, -.6, RT + .15) + s, S(x, D[x], RT + .4) + s; bar("mb_rib", p, q, .22, .3); bar("mb_rib", S(x, D[x] - .15, 0) + s, S(x, D[x] - .15, 7.3) + s, .26); bar("mb_rib", S(x, D[x] - 3.3, ZC) + s, S(x, D[x] - 3.3, RU) + s, .16)
+        p, q = S(x, -.6, RT + .15) + s, S(x, D[x], RT + .4) + s; bar("mb_rib", p, q, .22, .3); bar("mb_rib", S(x, D[x] - .15, 0) + s, S(x, D[x] - .15, 7.3) + s, .26); bar("mb_rib", S(x, D[x] - 3.05, ZC) + s, S(x, D[x] - 3.05, RU) + s, .16)
 def run(col, P, inward):
     """seats along a bent row, the back of its tread through the points P"""
     P = np.array(P); d = np.linalg.norm(np.diff(P, axis=0), axis=1); st = np.r_[0, np.cumsum(d)]; n = int((st[-1] - .1) / .5)
@@ -306,7 +308,11 @@ def run(col, P, inward):
         u = min(int(np.searchsorted(st, x)) - 1, len(d) - 1); e = (P[u + 1] - P[u]) / d[u]; p = P[u] + e * (x - st[u]); f = np.array([-e[1], e[0], 0]); f *= np.sign(f[:2] @ (PC - p[:2])); zz = M(f); yy = np.array([0, 1.0, 0]); SEATS.setdefault(col, []).append(np.c_[np.cross(yy, zz), yy, zz, M(p)].ravel())
 for b in range(0, NB, ST):
     g = list(range(b + 1, min(b + ST, NB) + 1)); col = "seat_mb_bench_green" if b < ST * 4 else "seat_mb_bench_timber"      # the four blocks at the club end are green, the rest bare grey timber (old-grandstands2, 200503-1)
-    for q in range(NR): run(col, [S(i, rowS(i, q + 1) - .02, ZF + RISE * q) for i in g], None)
+    for q in range(NR):
+        L_ = [S(i, rowS(i, q + 1) - .02, ZF + RISE * q) for i in g]
+        for v_, x, y in ((b, 0, 1), (b + ST, -1, -2)):                                         # beside a way in the row stops clear of its white side wall
+            if v_ in VOM and q < 5: L_[x] = L_[x] + (L_[y] - L_[x]) * .2 / np.linalg.norm(L_[y] - L_[x])
+        run(col, L_, None)
 def slope(i, out, gap):
     """an end of the stand: a white wall raked with the rows, plain wall below, the rooms' end above; gap: a way through at the front row"""
     s0, s9 = rowS(i, 0), D[i] - 3.2; t = [(SF - .05 if not gap else rowS(i, 1) + .25, ZW), (s9, ZF + RISE * NR + .75), (D[i] - 1.5, ZF + RISE * NR + .75)]; low = [(x, z - 1.5) for x, z in t]

@@ -4,7 +4,9 @@ OUT/seats_*.bin and OUT/seat_tmpl*.bin. The plan (fence, roof edges, annexes) is
 Heights: Google Earth's own (tools/grounds/legacy/ikon_park/README.md) and the 1994 aerial, whose camera was solved again: with the
 old model's 28 m Pratt roof the painted centre square came out 48.6 m and the fence 9 m out; with 13-20 m it is 46 m (45.7 was the size
 then) and 4.75 m, as measured. Sections: Legends from Wikimedia "Princes Park 03 02 17" (horizon and scale off the players and
-the fence), Pratt and the benches from the ground photo I2, Heroes and Gardiner from the 2025 photos."""
+the fence), Pratt and the benches from the ground photo I2, Heroes and Gardiner from the 2025 photos.
+
+After it, in tools/grounds: ikon_park/land_fill.py ikon_park OUT, far_land.py ikon_park -37.7839538 144.961459 DIR, ikon_park/paint_fit.py and ikon_park/land_colour.py ikon_park IN OUT (once each: its own glb; its backdrop_part1), face_right.py on the glbs, then seat_clear.py --write ikon_park."""
 import sys, os, json, math
 import numpy as np
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
@@ -103,12 +105,13 @@ def lowseat(n, i):
     return BLUE if n == "west" or a > 140 else BGRN if a > 110 else PALE
 
 
+LEAD = .2       # the first row behind a parapet is this much deeper, or its seats stand against the wall
 def rows(o, z, n, tread, rise, seat, tier="", front=None, par=None, cap=None):
     """n treads from offset o and height z up; cap(o_middle, o_back): the highest a tread there may be."""
     L = []
     for q in range(n):
         if cap and z > cap(o + tread * .5, o + tread): break
-        L.append(T(o, o + tread, z, seat, tier, front if q == 0 and front else "concrete", par if q == 0 else None)); o += tread; z += rise
+        w = tread + (LEAD if q == 0 and par else 0); L.append(T(o, o + w, z, seat, tier, front if q == 0 and front else "concrete", par if q == 0 else None)); o += w; z += rise
     return L, o, z - rise
 
 
@@ -121,22 +124,22 @@ def section(i):
     S["low"].append(T(.12, 1.8, .12))
     L, o, z = rows(1.8, .45, 8, .8, .17, s); S["low"] += L
     if n == "legends":
-        S["low"].append(T(o, o + 1.8, z + .05)); o += 1.8; m = min(18, int((fit("") - o) / .8))
+        S["low"].append(T(o, o + 1.8 - LEAD, z + .05)); o += 1.8 - LEAD; m = min(18, int((fit("") - o - LEAD) / .8))
         L, o, z = rows(o, 2.2, m, .8, .34, NAVY if block(i) % 2 else PALE, front="ip_board", par=.75, cap=cap("")); S["low"] += L; S["wall"] = (o, z, "", "ip_wall")
     elif n == "heroes":
-        S["low"].append(T(o, o + 2.0, z + .05)); o += 2.0; S["low"].append(T(o, 17.2, 7.4, front=None)); L, o, z = rows(17.2, 9.0, 10, .85, .38, RED, front="ip_board", par=.95, cap=cap("")); S["low"] += L; S["wall"] = (o, z, "", "concrete")
+        S["low"].append(T(o, o + 2.0, z + .05)); o += 2.0; S["low"].append(T(o, 17.2 - LEAD, 7.4, front=None)); L, o, z = rows(17.2 - LEAD, 9.0, 10, .85, .38, RED, front="ip_board", par=.95, cap=cap("")); S["low"] += L; S["wall"] = (o, z, "", "concrete")
     elif n == "gardiner":
         g = SH["g"]; S["low"].append(T(o, 99, z + .05)); L, o, z = rows(0, 4.3, 14, .8, .25, pick(a, [(104, BTIM), (112, BMAR), (120, BTIM), (128, BGRN), (140, BTIM)]), "g", front="ip_fence", par=.85, cap=cap("g")); S["low"] += L; S["wall"] = (o, z, "g", "ip_slat")
     elif n == "west":
-        L, o, z = rows(o, z + .17, 12, .8, .17, s); S["low"] += L; S["low"].append(T(o, o + 1.8, z + .05)); o += 1.8; m = int((fit("") - o) / .8)
+        L, o, z = rows(o, z + .17, 12, .8, .17, s); S["low"] += L; S["low"].append(T(o, o + 1.8 - LEAD, z + .05)); o += 1.8 - LEAD; m = int((fit("") - o - LEAD) / .8)
         L, o, z = rows(o, z + .55, m, .8, .25, BLUE, front="concrete", par=.8, cap=cap("")); S["low"] += L; S["wall"] = (o, z, "", "ip_wall")
     elif n == "pratt":
-        S["low"].append(T(o, o + 1.6, z + .05)); o += 1.6; m = int((min(SH["p"](c) for c in inn) + 3.2 - o) / .8) - (2 if a < -146 else 0); L, o, z = rows(o, z + .5, m, .8, .3, s, front="ip_board", par=.8); S["low"] += L; S["lwall"] = (o, z)
+        S["low"].append(T(o, o + 1.6 - LEAD, z + .05)); o += 1.6 - LEAD; m = int((min(SH["p"](c) for c in inn) + 3.2 - o - LEAD) / .8) - (2 if a < -146 else 0); L, o, z = rows(o, z + .5, m, .8, .3, s, front="ip_board", par=.8); S["low"] += L; S["lwall"] = (o, z)
         top = pick(a, [(-140, NAVY), (-127, RED), (-60, NAVY)]); mid = pick(a, [(-124, GREY), (-116, TAN), (-60, NAVY)])
         if a < -112:
             L, o, z = rows(0.0, 8.1, 14, .8, .33, mid, "p", front="ip_board", par=.8, cap=cap("p")); S["up"] += L
             if len(L) == 14 and z + .4 < cap("p")(o + 1.6, o + 1.6):
-                S["up"].append(T(o, o + 1.6, z + .05, tier="p")); o += 1.6; m = int((fit("p") - o) / .8); L, o, z = rows(o, z + .65, m, .8, .36, top, "p", par=.8, cap=cap("p")); S["up"] += L
+                S["up"].append(T(o, o + 1.6 - LEAD, z + .05, tier="p")); o += 1.6 - LEAD; m = int((fit("p") - o - LEAD) / .8); L, o, z = rows(o, z + .65, m, .8, .36, top, "p", par=.8, cap=cap("p")); S["up"] += L
             S["wall"] = (o, z, "p", "ip_wall")
         else: S["up"].append(T(0.0, 4.0, 8.1, tier="p", front="ip_board", par=.8)); S["wall"] = (4.0, 8.1, "p", "ip_wall"); S["office"] = True
     else:
@@ -220,14 +223,14 @@ for i, S in enumerate(SEC):
     if S["wall"]:
         o, z, tier, m = S["wall"]; r = [fen(x) + SH[tier](x) + o for x in (c, c + 1)]; t = [R[S["n"]].under(x, q) + .02 for x, q in zip((c, c + 1), r)]
         face(m, [at(c, r[0], z), at(c + 1, r[1], z), at(c + 1, r[1], t[1]), at(c, r[0], t[0])], IN)
-        if i % 4 == 0 and not S.get("office"): p = at(c, r[0] - .16); bar("steeldark", [p[0], p[1], z], [p[0], p[1], t[0]], .28)
+        if i % 4 == 0 and not S.get("office"): p = at(c, r[0] + .08); bar("steeldark", [p[0], p[1], z], [p[0], p[1], t[0]], .24)      # half in the wall: the back row sits .1 m off it
     if S["up"]:                                                                            # under the Pratt Stand's deck: its underside, and the lower tier's back wall with the rooms' windows
         r0 = [S["up"][0].r(x, 0) for x in (c, c + 1)]; o, z = S["lwall"]; rw = [fen(x) + o for x in (c, c + 1)]; mid = [q + 3.0 for q in r0]; IND = -UP
         face("ip_soffit", [at(c, r0[0], 7.5), at(c + 1, r0[1], 7.5), at(c + 1, mid[1], 7.5), at(c, mid[0], 7.5)], IND)
         if min(w - m for w, m in zip(rw, mid)) > .01: face("ip_soffit", [at(c, mid[0], 7.5), at(c + 1, mid[1], 7.5), at(c + 1, rw[1], soffit(S, c + 1, rw[1])), at(c, rw[0], soffit(S, c, rw[0]))], IND)
         for z0, z1, m in ((z, z + .9, "ip_board"), (z + .9, z + 2.6, "ip_glass"), (z + 2.6, None, "ip_wall")):
             t = [soffit(S, x, q) + .02 if z1 is None else z1 for x, q in zip((c, c + 1), rw)]; face(m, [at(c, rw[0], z0), at(c + 1, rw[1], z0), at(c + 1, rw[1], t[1]), at(c, rw[0], t[0])], IN)
-        if i % 4 == 0: p = at(c, rw[0] - .2); bar("concrete", [p[0], p[1], z], [p[0], p[1], soffit(S, c, rw[0])], .4)
+        if i % 4 == 0: p = at(c, rw[0] + .22); bar("concrete", [p[0], p[1], z], [p[0], p[1], soffit(S, c, rw[0])], .4)
     if S.get("end"):                                                                      # low parts between the stands: a paling fence behind the path
         o, z = S["end"]; r = (f[0] + o, f[1] + o); ring("wood", c, r, 0, r, z + 1.9, -IN); r2 = (r[0] - .1, r[1] - .1); ring("wood", c, r2, z, r2, z + 1.9, IN); ring("wood", c, r2, z + 1.9, r, z + 1.9, UP)
     # sides: where the outline changes between this sector and the one before it
@@ -310,10 +313,10 @@ for i, S in enumerate(SEC):
             r = (f[0] + w + o, f[1] + w + o); ring(m, c, r, z0, r, z1, IN)
             if o: ring("ip_board", c, (f[0] + w, f[1] + w), z0, r, z0, UP); ring("ip_board", c, (f[0] + w, f[1] + w), z1, r, z1, -UP)
         for z0, z1 in ((3.3, 4.9), (6.0, 7.2)): p = at(c, f[0] + w + .42); bar("ip_board", [p[0], p[1], z0], [p[0], p[1], z1], .12)
-        a0, a1 = (f[0] + 8.7, f[1] + 8.7), (f[0] + 17.15, f[1] + 17.15); ring("ip_awning", c, a0, 7.5, a1, 9.1, UP); ring("ip_awning", c, a0, 7.4, a1, 8.95, -UP); ring("ip_awning", c, a0, 7.4, a0, 7.5, IN)
+        a0, a1 = (f[0] + 8.7, f[1] + 8.7), (f[0] + 17.15 - LEAD, f[1] + 17.15 - LEAD); ring("ip_awning", c, a0, 7.5, a1, 9.1, UP); ring("ip_awning", c, a0, 7.4, a1, 8.95, -UP); ring("ip_awning", c, a0, 7.4, a0, 7.5, IN)
         if i % 8 == 4: p = at(c, f[0] + 8.95); bar("ip_iron", [p[0], p[1], S["low"][9].z], [p[0], p[1], 7.45], .14)
         if owner(i - 180 - .5) != "heroes" or owner(i - 180 + 1.5) != "heroes":
-            cc = c if owner(i - 180 - .5) != "heroes" else c + 1; F = fen(cc); face("ip_awning", [at(cc, F + 8.7, 7.4), at(cc, F + 17.15, 8.95), at(cc, F + 17.15, 9.1), at(cc, F + 8.7, 7.5)], at(cc + (1 if cc > c else -1), 100) - at(cc, 100))
+            cc = c if owner(i - 180 - .5) != "heroes" else c + 1; F = fen(cc); face("ip_awning", [at(cc, F + 8.7, 7.4), at(cc, F + 17.15 - LEAD, 8.95), at(cc, F + 17.15 - LEAD, 9.1), at(cc, F + 8.7, 7.5)], at(cc + (1 if cc > c else -1), 100) - at(cc, 100))
         o, zz = S["wall"][:2]; r = (f[0] + o - .04, f[1] + o - .04); ring("ip_glass", c, r, zz + 1.1, r, zz + 2.3, IN)
     if S["n"] == "gardiner" and i % 4 == 3 and R["gardiner"].a0 + 180 <= c <= R["gardiner"].a1 + 180:
         for o in (.35, 6.75):                                                             # cast-iron columns at the front and half-way back (photo: Gardiner Stand side)

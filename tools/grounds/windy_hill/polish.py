@@ -3,7 +3,9 @@ plan.json: the outlines read off the 1984 aerial through its fitted camera (the 
 
 The posts along the front of the R.S. Reynolds Stand: real, but not where they stood. Photos (Essendon Historical Society; cricket 2 and 3; 1990 match frames) show one slim brown
 post a bay standing in the seats, a third of the way back, nothing at the roof's edge. The photo's camera was solved with the 1984 plan: roof edge 12.7 m up, posts 4.8 m in, their feet
-3.6 m up, seats from 2.5 to 7.5 m, brick to 9.8 m, sheet above. The A.F. Showers Stand, the Allan T. Hird Stand and the W.H. Cookson Stand rebuilt from their own photos the same way."""
+3.6 m up, seats from 2.5 to 7.5 m, brick to 9.8 m, sheet above. The A.F. Showers Stand, the Allan T. Hird Stand and the W.H. Cookson Stand rebuilt from their own photos the same way.
+
+After it, in tools/grounds: far_land.py windy_hill -37.7520471 144.9195828 DIR, ikon_park/paint_fit.py and ikon_park/land_colour.py windy_hill IN OUT (once each: its own glb; its backdrop_part1), face_right.py on the glbs, then seat_clear.py --write windy_hill."""
 import sys, os, json, math, io
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
@@ -316,7 +318,7 @@ for i, (a, b) in enumerate(zip(AN, AN[1:])):                                    
     face("wh_white", [p3(p, .06), p3(q, .06), p3(q, .98), p3(p, .98)], IN); face("wh_white", [p3(p2, .06), p3(q2, .06), p3(q2, .98), p3(p2, .98)], [*(p - C), 0]); bar("wh_white", p3(p, 1.0), p3(q, 1.0), .07); bar("wh_white", p3(ring(a, .6), 0), p3(ring(a, .6), 1.0), .06)
 
 # ------------------------------------------------------------------------------------------ out
-SEATS["seat_wh_bench_dark"] = [q for q in SEATS["seat_wh_bench_dark"] if np.hypot(q[3] + 86.32, q[11] - 18.06) > .15]      # the one seat the raking end wall runs over
+SEATS["seat_wh_bench_dark"] = [q for q in SEATS["seat_wh_bench_dark"] if np.hypot(q[3] + 86.32, q[11] - 18.06) > .15 and np.hypot(q[3] + 85.19, q[11] - 20.68) > .15]      # the two seats the raking end wall runs over
 def tmpl(parts): return np.concatenate([box(np.array([(x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2]), [(x1 - x0) / 2, 0, 0], [0, (y1 - y0) / 2, 0], [0, 0, (z1 - z0) / 2]) for x0, x1, y0, y1, z0, z1 in parts]).astype("<f4")
 bench = tmpl(((-.25, .25, .42, .46, .30, .60), (-.25, .25, .64, .80, .15, .18), (-.02, .02, 0, .80, .18, .22), (-.02, .02, 0, .42, .48, .52)))
 nrm = np.cross(bench[:, 1] - bench[:, 0], bench[:, 2] - bench[:, 0]); mm = bench.mean(1); bench = bench[~((np.abs(nrm[:, 0]) > np.abs(nrm[:, 1:]).max(1)) & (np.abs(np.abs(mm[:, 0]) - .25) < 1e-3))]

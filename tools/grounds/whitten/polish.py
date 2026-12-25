@@ -2,7 +2,9 @@
 
 The streets round the ground as the 1986 aerial shows them (e86_l.jpg, the camera of cam.json): every corner below is a pixel of that picture put on the ground through the fitted camera.
 The stands' posts as two photos of the empty ground show them: none along the main stand's front, thin dark ones up in the seats of the other two.
-"""
+
+
+After it, in tools/grounds: ikon_park/land_fill.py whitten OUT, far_land.py whitten -37.8007917 144.8852738 DIR, ikon_park/paint_fit.py and ikon_park/land_colour.py whitten IN OUT (once each: its own glb; its backdrop_part1), face_right.py on the glbs."""
 import os, sys, json
 import numpy as np, shapely
 from shapely.geometry import Polygon, LineString, Point
@@ -19,8 +21,15 @@ def at(u, v, y=0.0):
 
 # ================================================================================================ the stands
 g = Kit(BASE + "/whitten.glb"); fence = [p for p in g.prims if p.node == "boundary_fence"]
-for n_, c_ in (("plain", (255, 255, 255)),): g.paint(n_, c_, rough=.85)
-g.paint("ms_brick", (255, 255, 255), rough=.95, tex=brick()); g.paint("ms_sheet", (168, 168, 164), rough=.8, tex=ribs()); g.paint("ms_rust", (142, 66, 50), rough=.9, tex=ribs()); g.paint("bank_earth", (156, 138, 116), rough=1.0, tex=tile("soft")); g.paint("bank_grass", (104, 112, 66), rough=1.0, tex=tile("soft"))      # the game shows a picture without the corner colours, so these carry their own
+_add, _own = g.add, []
+def _paint(mat, V, uv=None, node="polish", col=None):
+    """The game shows a ground's own model without its corner colours (they came out pure white, film of 26 Dec): each colour is a paint of its own."""
+    if col is not None and mat == "plain":
+        near = [q for q in _own if max(abs(a - b) for a, b in zip(q, col)) < 14]; q = near[0] if near else tuple(int(v) for v in col); mat = "wo_%02x%02x%02x" % q      # a near enough paint is used again
+        if not near: _own.append(q); g.paint(mat, q, rough=.85)
+    _add(mat, V, uv=uv, node=node)
+g.add = _paint
+g.paint("ms_brick", (255, 255, 255), rough=.95, tex=brick()); g.paint("ms_sheet", (168, 168, 164), rough=.8, tex=ribs()); g.paint("ms_rust", (112, 60, 48), rough=.9, tex=ribs()); g.paint("bank_earth", (156, 138, 116), rough=1.0, tex=tile("soft")); g.paint("bank_grass", (104, 112, 66), rough=1.0, tex=tile("soft"))      # the game shows a picture without the corner colours, so these carry their own
 STEEL, NAVY, CONC = (92, 96, 98), (46, 58, 84), (150, 144, 136)
 add = lambda V, c, m="plain", uv=None, node="polish": g.add(m, V, uv=uv, node=node, col=c)
 
@@ -123,6 +132,7 @@ for i in range(m_ - 1): add(quad(w3(NH[i], 0), w3(NH[i + 1], 0), w3(NH[i + 1], 2
 # --- the asphalt inside the gates darker and greyer, the bare bank behind the north-west steps (photos)
 for m in g.j["materials"]:
     if m["name"] == "apron_mat": m["pbrMetallicRoughness"]["baseColorFactor"] = [.62, .60, .60, 1]
+    if m["name"] in ("north_wall_1_mat", "north_wall_2_mat"): m["pbrMetallicRoughness"]["baseColorFactor"] = [.46, .54, .54, 1]      # weathered, not bright red (1986 aerial)
     if m["name"] == "south_bank_mat": m["pbrMetallicRoughness"]["baseColorFactor"] = [.74, .72, .71, 1]
 for L, c, y in (([(690, 392), (712, 322), (735, 318), (764, 330), (790, 345), (790, 372), (765, 398), (735, 402)], (156, 138, 116), .07), ([(738, 372), (770, 355), (790, 362), (786, 384), (757, 398)], (104, 112, 66), .09)):
     q = Polygon([at(u_, v_) for u_, v_ in L]).buffer(3).buffer(-3).intersection(footprint(g, skip=("boundary_fence",)).buffer(-.5)); 
