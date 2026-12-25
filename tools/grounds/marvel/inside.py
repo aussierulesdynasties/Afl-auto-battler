@@ -349,9 +349,18 @@ def main():
     for n in ("merged", I): G.keep(n, "gutter", lambda x, y, z: ~((y > 25) & (dr(R_back, x, z) < .2)))
     G.keep(I, "white", lambda x, y, z: ~((np.abs(x) > 84) & (dr(R_back, x, z) < 1.5) & (y < 32.6 - (np.abs(x) - 84) * .0897)))
     G.keep("merged", "teal", lambda x, y, z: ~((y > 2.9) & (y < 9.5) & (np.hypot(x, z) < 101)))
-    for p in G.prims:                                  # the end screens hang 1.6 m higher
-        if p[0] == "merged" and p[1] in ("screen", "signblack", "silver"):
-            m = p[2].mean(1); p[2][(np.abs(m[:, 0]) > 76) & (np.abs(m[:, 0]) < 84) & (np.abs(m[:, 2] - MID) < 16.5) & (m[:, 1] > 23.5) & (m[:, 1] < 36), :, 1] += 1.6
+    # The two end screens: 26.8 m by 7.3 m, 27.0 m up, centred on the roof's middle line (2022: the near one's back corner solves to z 11.7, its foot to 27.0; Dec 2022: the far one's lit face is 3.7 times as
+    # wide as high). They hung 0.9 m lower, 9 m high, centred on the pitch, 3 m
+    # out in front of their own frame.
+    end = lambda x, y, z: (np.abs(x) > 76) & (np.abs(x) < 84) & (np.abs(z - MID) < 16.5) & (y > 23.5) & (y < 36)
+    for p in G.prims:
+        if p[0] != "merged" or p[1] != "screen": continue
+        m = p[2].mean(1)
+        for sx in (-1, 1):                              # the picture itself, its own mapping kept
+            k = end(*m.T) & (m[:, 0] * sx > 0); V = p[2][k]
+            if len(V): V[..., 2] = MID + ((V[..., 2] - V[..., 2].min()) / np.ptp(V[..., 2]) * 2 - 1) * 13.15; V[..., 1] = 27.1 + (V[..., 1] - V[..., 1].min()) / np.ptp(V[..., 1]) * 7.1; V[..., 0] = sx * 82.16; p[2][k] = V
+    G.keep("merged", "signblack", lambda x, y, z: ~end(x, y, z))
+    for sx in (-1, 1): G.add("merged", "signblack", box((sx * 82.31, 30.65, MID), (.12, 0, 0), (0, 3.65, 0), (0, 0, 13.4)))
     for p in G.prims:
         if p[0] == "merged" and p[1] == "soffit":      # the top tier's front is the strip's height only: 14.7, not 13.7
             y = p[2][..., 1]; k = (y > 13.6) & (y < 13.8) & (dr(R_up, p[2][..., 0], p[2][..., 2]) < .6); y[k] = 14.7
@@ -412,11 +421,15 @@ def main():
     XG = XE - 2.3                                        # its front; the back line is the end roof's own edge, so nothing of it stands outside
     for s in (1, -1):
         for x, dz in ((s * XG, 0.0), (s * (XG + 2.0), 1.75)):
-            zz = np.arange(MID - 66, MID + 66.1, 3.5); G.add(NC, "in_steel", beam((x, 35.0, zz[0]), (x, 35.0, zz[-1]), .4) + beam((x, 30.4, zz[0]), (x, 30.4, zz[-1]), .4)); V = []
-            for i, z in enumerate(zz[:-1]): V += beam((x, 30.4, z), (x, 35.0, z + 1.75), .24) + beam((x, 35.0, z + 1.75), (x, 30.4, z + 3.5), .24)
+            zz = np.arange(MID - 66, MID + 66.1, 3.5); V = beam((x, 35.0, zz[0]), (x, 35.0, zz[-1]), .4); sc = (MID - 13.6, MID + 13.6) if dz == 0 else (0, 0)      # the truss's front stops at the screen, which hangs in it
+            for q in ((zz[0], sc[0]), (sc[1], zz[-1])): V += beam((x, 30.4, q[0]), (x, 30.4, q[1]), .4)
+            if dz == 0: V += beam((x, 30.4, sc[0]), (x, 35.0, sc[0]), .3) + beam((x, 30.4, sc[1]), (x, 35.0, sc[1]), .3)
+            for z in zz[:-1]:
+                for q in ((30.4, z, 35.0, z + 1.75), (35.0, z + 1.75, 30.4, z + 3.5)):
+                    if not (q[1] < sc[1] - .1 and q[3] > sc[0] + .1): V += beam((x, q[0], q[1]), (x, q[2], q[3]), .24)
             G.add(NC, "in_steel", V)
         V = []
-        for z in np.arange(MID - 66, MID + 66.1, 7.0): V += beam((s * XG, 30.4, z), (s * (XG + 2.0), 30.4, z), .2) + beam((s * XG, 35.0, z), (s * (XG + 2.0), 35.0, z), .2)
+        for z in np.arange(MID - 66, MID + 66.1, 7.0): V += (beam((s * XG, 30.4, z), (s * (XG + 2.0), 30.4, z), .2) if abs(z - MID) > 13.6 else []) + beam((s * XG, 35.0, z), (s * (XG + 2.0), 35.0, z), .2)
         G.add(NC, "in_steel", V)
         # the dark walkway beam that closes the gap from the truss up to the sliding roof and the end roof behind
         x0, x1 = s * (XG - .3), s * (XE + .1); zA, zB = MID - 52, MID + 52
@@ -532,13 +545,20 @@ def main():
     # behind the flat block of rows at the north goals: the dark concourse, where the model was open to the street
     q = np.radians(np.linspace(170.5, 192, 44)); bk_, rk_ = np.arctan2(pl[:, 2], pl[:, 0]), np.hypot(pl[:, 0], pl[:, 2]); ro = lambda t: np.array([rk_[np.abs(np.angle(np.exp(1j * (bk_ - x)))) < .016].max() + .55 for x in np.atleast_1d(t)]); G.add("merged", "in_dark", strip(at(ro, q, 1.9), at(ro, q, 8.4))[0])
     # the backs of the two end screens (2022 photo, top right): pale cabinets behind a steel frame, lattice sides
-    for sx, z0, z1 in ((-1, -13.15, 13.85), (1, -14.25, 13.15)):
-        xb = sx * 82.46; y0, y1 = 26.2, 35.1; G.add("merged", "in_back", quad((xb, y0, z0), (xb, y0, z1), (xb, y1, z1), (xb, y1, z0)), quv(0, 0, 9, 1)); xo = sx * 83.2; V = []
-        for z in np.linspace(z0 + .2, z1 - .2, 10): V += beam((sx * 82.7, y0, z), (sx * 82.7, y1, z), .34)
-        for y in np.linspace(y0 + .1, y1 - .1, 5): V += beam((sx * 82.65, y, z0), (sx * 82.65, y, z1), .14)
+    for sx, z0, z1 in ((-1, MID - 13.3, MID + 13.3), (1, MID - 13.3, MID + 13.3)):
+        xb = sx * 82.46; y0, y1 = 27.05, 34.25; G.add("merged", "in_back", quad((xb, y0, z0), (xb, y0, z1), (xb, y1, z1), (xb, y1, z0)), quv(0, .216 - (y1 - y0) / 3.84, 20.5, .216)); xo = sx * 83.9; V = []
+        for k in range(8):                                      # a heavy post every 4 m, five light ones between, as the photo spaces them
+            for o, w in ((0, .3), (.57, .12), (1.46, .12), (1.9, .12), (2.86, .12), (3.25, .12)):
+                z = 12.62 - 4.0 * k - o
+                if z0 + .1 < z < z1 - .1: V += beam((sx * (82.5 + w / 2), y0, z), (sx * (82.5 + w / 2), y1, z), w)
+        for r in range(8):                                      # a rail over and under every dark gap between two rows of cabinets
+            for o in (-.24, .22):
+                y = 27.88 + .96 * r + o
+                if y < y1: V += beam((sx * 82.62, y, z0), (sx * 82.62, y, z1), .1)
+        for y in (y0 + .13, y1 - .13): V += beam((sx * 82.65, y, z0), (sx * 82.65, y, z1), .28)
         for z in (z0 - .1, z1 + .1):
-            V += beam((xo, y0, z), (xo, y1, z), .2); Y = np.linspace(y0, y1, 6)
-            for i in range(5): V += beam((xb, Y[i], z), (xo, Y[i + 1], z), .09) + beam((xo, Y[i], z), (xo, Y[i + 1], z), .12)
+            V += beam((xo, y0, z), (xo, y1, z), .16) + beam((xb, y0, z), (xb, y1, z), .16); Y = np.linspace(y0, y1, 6)
+            for i in range(6): V += beam((xb, Y[i], z), (xo, Y[i], z), .1) + (beam((xo, Y[i], z), (xb, Y[i + 1], z), .1) if i < 5 else [])
         G.add("merged", "in_frame", V)
     # corners: two screens (north-west, south-east), two control boxes (north-east, south-west)
     _corners(G, M, pos, R_up)
