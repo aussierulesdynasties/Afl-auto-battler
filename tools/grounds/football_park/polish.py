@@ -48,12 +48,12 @@ W3 = (255,) * 3
 CARS = [(222, 222, 220), (222, 222, 220), (214, 216, 214), (38, 48, 84), (44, 56, 104), (70, 84, 118), (168, 34, 34), (150, 150, 152), (112, 116, 120), (38, 40, 44), (196, 176, 130), (112, 30, 40), (24, 28, 34), (16, 17, 19)]      # the last two: windows, tyres
 pal = np.zeros((16, 16 * len(CARS), 3))
 for i, c in enumerate(CARS): pal[:, i * 16:i * 16 + 16] = c
-for n, c, r, x in (("fp_conc", W3, .95, dict(tex=flat((114, 111, 108), 30, 22))), ("fp_step", W3, .96, dict(tex=flat((110, 106, 104), 34, 22, seed=11))), ("fp_wall", W3, .95, dict(tex=flat((108, 105, 100), 26, 18, seed=21))), ("fp_asphalt", W3, .97, dict(tex=flat((92, 92, 94), 30, 24, seed=31))),
+for n, c, r, x in (("fp_conc", W3, .95, dict(tex=flat((114, 111, 108), 30, 22))), ("fp_step", W3, .96, dict(tex=flat((112, 108, 106), 34, 22, seed=11))), ("fp_riser", W3, .97, dict(tex=flat((78, 75, 73), 24, 18, seed=71))), ("fp_block", (152, 145, 126), .95, dict(tex=ribs(.84, 12))), ("fp_wall", W3, .95, dict(tex=flat((108, 105, 100), 26, 18, seed=21))), ("fp_asphalt", W3, .97, dict(tex=flat((92, 92, 94), 30, 24, seed=31))),
                    ("fp_road", W3, .97, dict(tex=flat((104, 104, 106), 26, 22, seed=41))), ("fp_brick", W3, .96, dict(tex=brick((112, 92, 90)))), ("fp_paver", W3, .96, dict(tex=brick((128, 106, 106)))), ("fp_grass", W3, 1.0, dict(tex=flat((68, 80, 42), 40, 26, (2, 5, 11), (40, 128), 51, 512))), ("fp_turf", W3, 1.0, dict(tex=flat((38, 94, 18), 10, 14, seed=61))),
                    ("fp_tan", (158, 152, 114), .8, dict(tex=ribs(.86))), ("fp_grey", (130, 134, 152), .7, dict(tex=ribs(.86))), ("fp_blue", (110, 134, 164), .7, dict(tex=ribs(.86))), ("fp_seam", (176, 178, 186), .7, {}), ("fp_tseam", (128, 120, 90), .8, {}), ("fp_under", (74, 72, 70), .95, dict(tex=ribs(.7))),
                    ("fp_steel", (92, 94, 98), .8, {}), ("fp_white", (166, 167, 164), .75, {}), ("fp_cream", (156, 152, 138), .85, {}), ("fp_fence", (158, 159, 155), .8, {}), ("fp_pipe", (138, 140, 142), .6, {}), ("fp_dark", (30, 31, 34), .95, {}), ("fp_glass", (34, 42, 50), .25, {}), ("fp_pane", (120, 140, 150), .2, dict(alpha=.35)), ("fp_red", (168, 34, 40), .8, {}),
                    ("fp_mast", (188, 189, 187), .6, {}), ("fp_lamp", (150, 156, 164), .35, {}), ("screen", (18, 20, 22), .5, {}), ("fp_cars", W3, .35, dict(tex=png(pal)))): k.paint(n, c, r, **x)
-TILE = dict(fp_conc=4.0, fp_step=3.0, fp_wall=3.5, fp_asphalt=9.0, fp_road=8.0, fp_brick=2.6, fp_paver=2.6, fp_grass=26.0, fp_turf=5.0, fp_tan=6.5, fp_grey=6.5, fp_blue=5.4, fp_under=4.0)
+TILE = dict(fp_conc=4.0, fp_step=3.0, fp_riser=3.0, fp_block=2.8, fp_wall=3.5, fp_asphalt=9.0, fp_road=8.0, fp_brick=2.6, fp_paver=2.6, fp_grass=26.0, fp_turf=5.0, fp_tan=6.5, fp_grey=6.5, fp_blue=5.4, fp_under=4.0)
 
 # ------------------------------------------------------------------------------------------ shapes along the ring
 def cuts(a, b, extra=(), step=3.3):
@@ -87,6 +87,10 @@ def block(mat, s0, s1, d0, d1, y0, y1, node="bowl", step=3.3, bottom=False, top=
     if bottom: strip(mat, s, d0, y0, d1, y0, "n", node)
     g = lambda v, x: v(x) if callable(v) else v
     for x, sg in ((s0, -1), (s1, 1)): cross(mat, x, [(g(d0, x), g(y0, x)), (g(d1, x), g(y0, x)), (g(d1, x), g(y1, x)), (g(d0, x), g(y1, x))], sg, node)
+def slab(mat, s, w, O, node="bowl"):
+    """a piece w thick standing across the ring at s, its outline O [(d, y)]"""
+    g = shapely.geometry.polygon.orient(Polygon(O)); O = list(g.exterior.coords)[:-1]; o = out_at(s); T = TILE.get(mat, 3.0); a, b = s - w / 2, s + w / 2; cross(mat, a, O, -1, node); cross(mat, b, O, 1, node)
+    for (d0, y0), (d1, y1) in zip(O, O[1:] + O[:1]): L = math.hypot(d1 - d0, y1 - y0); quads(mat, P([a], d0, y0), P([b], d0, y0), P([b], d1, y1), P([a], d1, y1), (o * (y1 - y0) - UP * (d1 - d0))[None], [np.array([q]) / T for q in ((0, 0.), (w, 0.), (w, L), (0, L))], node)
 def bar(mat, a, b, w, h=None, node="steel"): k.add(mat, beam(np.asarray(a, float), np.asarray(b, float), w, h), node=node)
 def pole(mat, a, b, r, r2=None, n=8, node="steel"): k.add(mat, tube(np.asarray(a, float), np.asarray(b, float), r, r2, n), node=node)
 def rail(P_, h=1.0, mat="fp_pipe", post=1.5, w=.05, bars=(1.0, .5)):
@@ -117,16 +121,16 @@ strip("fp_fence", cuts(0, PER, (), 2.6), 0, -.6, 0, 1.0, "i"); strip("fp_fence",
 strip("fp_turf", cuts(0, PER, (), 2.6), -6.0, 0, 0, 0, "u")      # the grass runs to the foot of the fence (every photo); the game's own turf ends short of it at the four corners
 strip("fp_conc", SC, .07, 0, D0, 0, "u")
 for i in range(NR):
-    d, y = D0 + TR * i, .15 + RI * i; strip("fp_step", SC, d, y - (RI if i else .15), d, y, "i"); strip("fp_step", SC, d, y, d + TR, y, "u")
+    d, y = D0 + TR * i, .15 + RI * i; strip("fp_riser", SC, d, y - (RI if i else .15), d, y, "i"); strip("fp_step", SC, d, y, d + TR, y, "u")
     for a, b in between(S0 + .25, S1 - .25, AH): plant("seat_fp_timber" if i < 6 else "seat_fp_silver", a, b, d + TR, y)
-strip("fp_step", SC, WD, WY - RI, WD, WY, "i"); strip("fp_conc", SC, WD, WY, WALL, WY, "u")
+strip("fp_riser", SC, WD, WY - RI, WD, WY, "i"); strip("fp_conc", SC, WD, WY, WALL, WY, "u")
 # the vehicle ramp through it, down to the grass at the south-east corner
 RY = lambda d: 3.0 * min(1.0, max(0.0, (d - .07) / 21.9)); rk = lambda d: max(.15, .15 + RI * (d - D0) / TR)
 for d0, d1 in ((.07, 11), (11, 22), (22, 30.5)): strip("fp_asphalt", list(RAMP), d0, RY(d0), d1, RY(d1), "u")
 for s0, s1 in ((RAMP[0] - .02, RAMP[0] + .25), (RAMP[1] - .25, RAMP[1] + .02)): rwall("fp_wall", s0, s1, [(.07, 1.05), (WD, rk(WD) + 1.05), (WALL + .2, WY + 1.1), (WALL + .2, 0), (.07, 0)], "fp_conc", n=2)
 
 # ------------------------------------------------------------------------------------------ the back terrace behind the walkway: wall, stairs, hooded openings, slots, nine rows
-BD, BT, BR, BN, BY = 20.85, .95, .27, 9, 5.7; BB = BD + BT * BN; WT = 6.25; by = lambda d: BY + BR * min(BN - 1, max(0, math.floor((d - BD) / BT + 1e-6)))
+BD, BT, BR, BN, BY = 20.85, .95, .27, 9, 5.7; BB = BD + BT * BN; WT = 6.25; RH = .36; WM = 5.25; by = lambda d: BY + BR * min(BN - 1, max(0, math.floor((d - BD) / BT + 1e-6)))
 G0, G1 = 68.2, 55.4 + PER                                                # it stops at the ramp's portal
 ST = [a for a in AIS if a not in (51,)]; ST = sorted(a + (PER if a < G0 else 0) for a in ST); ST = [a for a in ST if G0 + .8 < a < G1 - .8]
 SL = [a + 5.3 for i, a in enumerate(ST) if i % 2 == 0 and a + 7.2 < G1]; SLH = [(a - 1.2, a + 1.2) for a in SL]; SH = [(a - .6, a + .6) for a in ST]
@@ -139,36 +143,42 @@ def runs(ok):
         elif c: r.append(np.array(c)); c = None
     return r + ([np.array(c)] if c else [])
 inn = lambda m, H, g=0.0: any(a - g < m < b + g for a, b in H)
-for s in runs(lambda m: not inn(m, SLH, .2) and not inn(m, SH)): strip("fp_wall", s, WALL, WY, WALL, WT, "i"); strip("fp_conc", s, WALL, WT, WALL + .2, WT, "u"); strip("fp_wall", s, WALL + .2, BY, WALL + .2, WT, "o"); strip("fp_step", s, WALL + .2, BY, BD, BY, "u")
+HD = [a + 2.45 for a in ST if not inn(a + 2.45, SLH, 1.0) and a + 2.45 <= G1 - 1.6]; HH = [(m - .95, m + .95) for m in HD]; HY = WY + .95; HB = WALL + 1.3      # the hoods' middles, their openings, the openings' tops and backs
+for a, b in ((s[0], s[-1]) for s in runs(lambda m: not inn(m, SLH, .2) and not inn(m, SH))):
+    for u, v in between(a, b, HH): c_ = cuts(u, v); strip("fp_wall", c_, WALL, WY, WALL, WM, "i"); strip("fp_wall", c_, WALL - .05, WM, WALL - .05, WT, "i"); strip("fp_dark", c_, WALL - .05, WM, WALL, WM, "n")
+for a, b in HH: strip("fp_wall", [a, b], WALL - .05, HY, WALL - .05, WT, "i")
+for s in runs(lambda m: not inn(m, SLH, .2) and not inn(m, SH)): strip("fp_conc", s, WALL - .05, WT, WALL + .2, WT, "u"); strip("fp_wall", s, WALL + .2, BY, WALL + .2, WT, "o"); strip("fp_step", s, WALL + .2, BY, BD, BY, "u")
+for s in runs(lambda m: not inn(m, SLH, .2) and not inn(m, SH)):      # a thick pipe on short posts along the wall's top (both photos of 1974)
+    if s[-1] - s[0] < 1.0: continue
+    q = np.linspace(s[0] + .25, s[-1] - .25, max(2, int((s[-1] - s[0]) / 2.4) + 1)); e = P(q, WALL + .1, WT); [bar("fp_pipe", a + UP * RH, b + UP * RH, .075) for a, b in zip(e, e[1:])]; [bar("fp_pipe", a, a + UP * RH, .06) for a in e]
 CUT = 2                                                                    # the stairs land on the third row
 for i in range(BN):
     d, y = BD + BT * i, BY + BR * i
     for s in runs(lambda m: not inn(m, SLH) and not (i < CUT and inn(m, SH))):
-        if i: strip("fp_step", s, d, y - BR, d, y, "i")
+        if i: strip("fp_riser", s, d, y - BR, d, y, "i")
         strip("fp_step", s, d, y, d + BT, y, "u")
     if i >= CUT and i < BN - 1:
-        for a, b in SH: strip("fp_step", [a, b], d + BT / 2, y, d + BT / 2, y + BR / 2, "i"); strip("fp_step", [a, b], d + BT / 2, y + BR / 2, d + BT, y + BR / 2, "u"); [cross("fp_step", x, [(d + BT / 2, y), (d + BT, y), (d + BT, y + BR / 2), (d + BT / 2, y + BR / 2)], g) for x, g in ((a, -1), (b, 1))]
+        for a, b in SH: strip("fp_riser", [a, b], d + BT / 2, y, d + BT / 2, y + BR / 2, "i"); strip("fp_step", [a, b], d + BT / 2, y + BR / 2, d + BT, y + BR / 2, "u"); [cross("fp_step", x, [(d + BT / 2, y), (d + BT, y), (d + BT, y + BR / 2), (d + BT / 2, y + BR / 2)], g) for x, g in ((a, -1), (b, 1))]
     for a, b in between(G0 + .3, G1 - .3, [(x - .2, y_ + .2) for x, y_ in SLH] + [((x - .15, y_ + .15) if i < CUT else (x, y_)) for x, y_ in SH]): plant("seat_fp_silver", a, b, d + BT, y)
 YC = BY + BR * CUT; DC = BD + BT * CUT; nst = 9
 for a, b in SH:
-    for q in range(nst): t = (DC - WALL) / (nst - 1); d, y = WALL + t * q, WY + (YC - WY) * (q + 1) / nst; strip("fp_step", [a, b], d, y - (YC - WY) / nst, d, y, "i"); (q < nst - 1) and strip("fp_step", [a, b], d, y, d + t, y, "u")
+    for q in range(nst): t = (DC - WALL) / (nst - 1); d, y = WALL + t * q, WY + (YC - WY) * (q + 1) / nst; strip("fp_riser", [a, b], d, y - (YC - WY) / nst, d, y, "i"); (q < nst - 1) and strip("fp_step", [a, b], d, y, d + t, y, "u")
     for x, x2 in ((a - .15, a), (b, b + .15)): rwall("fp_wall", x, x2, [(WALL - .02, WT + .02), (DC, WT + .02), (DC, WY - .1), (WALL - .02, WY - .1)], "fp_conc", n=1)
-for a in ST:                                                               # the hooded openings beside the stairs, standing out from the wall
-    m = a + 2.45
-    if inn(m, SLH, 1.0) or m > G1 - 1.6: continue
-    F = [(-1.45, WY), (1.45, WY), (.62, WT + .22), (-.62, WT + .22)]; Hh = [(-.72, WY), (.72, WY), (.2, WY + .95), (-.2, WY + .95)]; f, bk = WALL - .55, WALL + .2
-    g = Polygon(F).difference(Polygon(Hh))
+for m in HD:                                                               # the hooded openings beside the stairs, standing out from the wall, dark inside
+    F = [(-1.45, WY), (1.45, WY), (.62, WT + .22), (-.62, WT + .22)]; Hh = [(-.95, WY), (.95, WY), (.36, HY), (-.36, HY)]; f, bk = WALL - .55, WALL + .2
+    g = Polygon(F).difference(Polygon(Hh)); q_ = [P(m + u, WALL - .3, y) for u, y in ((-1.62, WY + .35), (-.82, WT + .55), (.82, WT + .55), (1.62, WY + .35))]; [bar("fp_pipe", a, b, .065) for a, b in zip(q_, q_[1:])]; [bar("fp_pipe", P(m + u, WALL - .3, WT + .2), P(m + u, WALL - .3, WT + .55), .05) for u in (-.5, .5)]
     for q in shapely.get_parts(shapely.constrained_delaunay_triangles(g)): c = np.array(q.exterior.coords)[:3]; V = np.array([P(m + u, f, y) for u, y in c]); V = V if np.cross(V[1] - V[0], V[2] - V[0]) @ -out_at(m) > 0 else V[::-1]; k.add("fp_conc", V[None], (c / 4)[None], node="bowl")
-    for O, mt, inward in ((F, "fp_conc", 1), (Hh, "fp_dark", -1)):
+    for O, inward, parts in ((F, 1, (("fp_conc", f, bk),)), (Hh, -1, (("fp_wall", f, WALL), ("fp_dark", WALL, HB)))):
         c0 = np.mean(O, 0)
         for (u0, y0), (u1, y1) in zip(O, O[1:] + O[:1]):
             if y0 == y1 == WY: continue
-            n = np.array([y1 - y0, u0 - u1]); n = n * (1 if n @ (np.array([(u0 + u1) / 2, (y0 + y1) / 2]) - c0) > 0 else -1) * inward; ref = tan_at(m) * n[0] + UP * n[1]; quads(mt, *[np.array([P(m + u, d, y)]) for u, d, y in ((u0, f, y0), (u1, f, y1), (u1, bk, y1), (u0, bk, y0))], ref[None], [np.array([[0, 0.]]), np.array([[1, 0.]]), np.array([[1, .3]]), np.array([[0, .3]])], "bowl")
-    k.add("fp_dark", np.array([[P(m + u, bk - .02, y) for u, y in t] for t in ((Hh[0], Hh[1], Hh[2]), (Hh[0], Hh[2], Hh[3]))]), node="bowl")
+            n = np.array([y1 - y0, u0 - u1]); n = n * (1 if n @ (np.array([(u0 + u1) / 2, (y0 + y1) / 2]) - c0) > 0 else -1) * inward; ref = tan_at(m) * n[0] + UP * n[1]
+            for mt, e0, e1 in parts: quads(mt, *[np.array([P(m + u, d, y)]) for u, d, y in ((u0, e0, y0), (u1, e0, y1), (u1, e1, y1), (u0, e1, y0))], ref[None], [np.array([[0, 0.]]), np.array([[1, 0.]]), np.array([[1, .3]]), np.array([[0, .3]])], "bowl")
+    b_ = np.array([P(m + u, HB, y) for u, y in Hh]); quads("fp_dark", b_[[0]], b_[[1]], b_[[2]], b_[[3]], -out_at(m)[None], [np.zeros((1, 2))] * 4, "bowl"); b_ = [P([m + u], d, WY + .004) for u, d in ((-.95, WALL - .02), (.95, WALL - .02), (.95, HB), (-.95, HB))]; quads("fp_dark", *b_, UP[None], [np.zeros((1, 2))] * 4, "bowl")
 top = lambda d: by(d) + .95
 for a, b in SLH:                                                           # the slots: from the walkway down to the promenade
     strip("fp_conc", [a, b], WALL, WY, 22.4, WY, "u"); n = 10; t = .3
-    for q in range(n): d, y = 22.4 + t * q, WY - (WY - 3.0) * (q + 1) / n; strip("fp_step", [a, b], d, y, d, y + (WY - 3.0) / n, "o"); strip("fp_step", [a, b], d, y, d + t, y, "u")
+    for q in range(n): d, y = 22.4 + t * q, WY - (WY - 3.0) * (q + 1) / n; strip("fp_riser", [a, b], d, y, d, y + (WY - 3.0) / n, "o"); strip("fp_step", [a, b], d, y, d + t, y, "u")
     strip("fp_conc", [a, b], 22.4 + n * t, 3.0, BB + .3, 3.0, "u")
     for x, x2 in ((a - .2, a), (b, b + .2)): rwall("fp_wall", x, x2, [(WALL - .02, WT + .45), (BD + .5, WT + .45), (BB, BY + BR * (BN - 1) + 1.0), (BB, 2.9), (22.4, 2.9), (22.4, WY - .1), (WALL - .02, WY - .1)], "fp_conc", n=2)
     for x in (a - .1, b + .1): rail([P(x, d, y) for d, y in ((WALL + .1, WT + .45), (BD + .5, WT + .45), (BB - .1, BY + BR * (BN - 1) + 1.0))], .28, post=1.5, bars=(1.0,))
@@ -207,10 +217,11 @@ for x in np.linspace(R0 + .3, R1 - .3, n + 1):
     pole("fp_mast", P(x, 33.6 if e < 33 else 35.4, 2.95), P(x, e - .35, TY(e) - .5), .17); pole("fp_mast", P(x, BB - .1, BWT - .1), P(x, BB - .1, TY(BB) - .6), .12)
 block("fp_white", 332, 339, 24.2, 25.6, TY(24) - .05, TY(24) + 1.15, "ringroof")      # the long white box on it at the north-west end (1997)
 
-# ------------------------------------------------------------------------------------------ the members' stand along the west: an upper deck over the back terrace, on raking legs
-M0, M1 = 200.2, 327.4; UD, UT, UR, UN, UY = 23.4, .8, .31, 16, 10.4; UB = UD + UT * UN; YU = UY + UR * (UN - 1)
-MA = [M0 + .9] + list(np.linspace(M0, M1, 13)[1:-1]) + [M1 - .9]; MH = [(a - .6, a + .6) for a in MA]; VO = [(a + .6, a + 2.7) for a in MA[1:-1:2]]; NV = 7
-mc = cuts(M0, M1, [x for h in MH + VO for x in h]); mm = (mc[:-1] + mc[1:]) / 2
+# ------------------------------------------------------------------------------------------ the members' stand along the west: an upper deck over the back terrace, nineteen rows up to a closed back, on frames whose legs rake out over the rooms behind (the construction photo of 1973, its
+# camera solved on the roof beams, the parapet and the wall below; the ends' glass from the photos of 1974 and 2004, the outside from the aerial of the 2000s and the photo at its wall)
+M0, M1 = 200.2, 327.4; UD, UT, UR, UN, UY = 24.2, .814, .335, 19, 10.45; UB = UD + UT * UN; YU = UY + UR * (UN - 1); FR = list(np.linspace(M0 + .6, M1 - .6, 20))
+MA = [M0 + .9] + FR[1:-1] + [M1 - .9]; MH = [(a - .5, a + .5) for a in MA]; VO = [((a + b) / 2 - 1.05, (a + b) / 2 + 1.05) for a, b in list(zip(FR, FR[1:]))[::2]]; NV = 7; RM0, RM1, RMY = 32.9, 44.8, 11.2
+mc = cuts(M0, M1, [x for h in MH + VO for x in h]); mm = (mc[:-1] + mc[1:]) / 2; deck = lambda d: UY + UR * (d - UD) / UT; soff = lambda d: deck(d) - .55
 def mruns(ok):
     r, c = [], None
     for i, m in enumerate(mm):
@@ -221,31 +232,38 @@ strip("fp_cream", mc, 22.8, 9.7, 22.8, 11.4, "i", "members"); strip("fp_wall", m
 for i in range(UN):
     d, y = UD + UT * i, UY + UR * i
     for s in mruns(lambda m: not (i < NV and inn(m, VO))):
-        if i: strip("fp_step", s, d, y - UR, d, y, "i", "members")
+        if i: strip("fp_riser", s, d, y - UR, d, y, "i", "members")
         strip("fp_step", s, d, y, d + UT, y, "u", "members")
     if i < UN - 1:
-        for a, b in MH: strip("fp_step", [a, b], d + UT / 2, y, d + UT / 2, y + UR / 2, "i", "members"); strip("fp_step", [a, b], d + UT / 2, y + UR / 2, d + UT, y + UR / 2, "u", "members"); [cross("fp_step", x, [(d + UT / 2, y), (d + UT, y), (d + UT, y + UR / 2), (d + UT / 2, y + UR / 2)], g, "members") for x, g in ((a, -1), (b, 1))]
+        for a, b in MH: strip("fp_riser", [a, b], d + UT / 2, y, d + UT / 2, y + UR / 2, "i", "members"); strip("fp_step", [a, b], d + UT / 2, y + UR / 2, d + UT, y + UR / 2, "u", "members"); [cross("fp_step", x, [(d + UT / 2, y), (d + UT, y), (d + UT, y + UR / 2), (d + UT / 2, y + UR / 2)], g, "members") for x, g in ((a, -1), (b, 1))]
     for a, b in between(M0 + .35, M1 - .35, MH + ([(x - .15, z + .15) for x, z in VO] if i <= NV else [])): plant("seat_fp_silver", a, b, d + UT, y)
-soff = lambda d: UY + UR * (d - UD) / UT - .55
 for s in mruns(lambda m: not inn(m, VO)): strip("fp_under", s, UD + 1.0, soff(UD + 1.0), UD + UT * NV, soff(UD + UT * NV), "n", "members")
 strip("fp_under", mc, UD + UT * NV, soff(UD + UT * NV), UB, soff(UB), "n", "members"); strip("fp_wall", mc, UB, soff(UB), UB, YU + .3, "o", "members")
-strip("fp_conc", mc, 23.0, 10.18, 39.4, 10.18, "u", "members"); strip("fp_under", mc, 22.8, 9.7, 23.4, 9.7, "n", "members"); strip("fp_under", mc, 23.4, 9.7, 23.4, 9.98, "o", "members"); strip("fp_under", mc, 23.4, 9.98, 39.4, 9.98, "n", "members")      # the floor behind the deck's openings
+strip("fp_conc", mc, 23.0, 10.18, RM0, 10.18, "u", "members"); strip("fp_under", mc, 22.8, 9.7, 23.4, 9.7, "n", "members"); strip("fp_under", mc, 23.4, 9.7, 23.4, 9.98, "o", "members"); strip("fp_under", mc, 23.4, 9.98, RM0, 9.98, "n", "members")      # the floor behind the deck's openings
+WF = UD + UT * 3 + .15                                                     # the openings' side walls stand from the fourth row up
 for a, b in VO:
     e = UD + UT * NV; h = UY + UR * NV; strip("fp_conc", [a, b], UD, UY, UD + .9, UY, "u", "members"); strip("fp_step", [a, b], UD + .9, 10.18, UD + .9, UY, "o", "members"); strip("fp_conc", [a, b], e, h - .5, e, h + .85, "i", "members"); strip("fp_conc", [a, b], e, h + .85, e + .15, h + .85, "u", "members"); strip("fp_conc", [a, b], e + .15, h, e + .15, h + .85, "o", "members")
-    for x, x2 in ((a - .15, a), (b, b + .15)): rwall("fp_wall", x, x2, [(UD + .2, UY + .95), (e + .15, UY + UR * NV + .85), (e + .15, soff(e)), (UD + .2, 10.0)], "fp_conc", "members", n=1)
-for x, g in ((M0, -1), (M1, 1)): O = [(22.8, 11.45), (UD, 11.45), (UB, YU + 1.1), (UB, soff(UB)), (UD + .6, 9.7), (22.8, 9.7)]; w = -.3 * g; rwall("fp_cream", min(x, x + w), max(x, x + w), O, "fp_white", "members", n=2)
-block("fp_wall", M0, M1, 31.5, 39.4, 2.9, 10.1, "members")                      # the rooms under it, as high as the floor
-strip("fp_glass", mc, 31.46, 3.9, 31.46, 5.6, "i", "members"); rail([P(x, 39.2, 10.18) for x in cuts(M0 + .3, M1 - .3, step=6)], 1.0, post=1.5)
+    for x, x2 in ((a - .15, a), (b, b + .15)):
+        rwall("fp_wall", x, x2, [(WF, deck(WF) + .95), (e + .15, h + .85), (e + .15, soff(e)), (WF, 10.0)], "fp_conc", "members", n=1)
+        for i in range(3): d = UD + UT * i; rwall("fp_step", x, x2, [(d, UY + UR * i + .004), (min(d + UT, WF) + (.01 if i < 2 else .15), UY + UR * i + .004), (min(d + UT, WF) + (.01 if i < 2 else .15), 10.0), (d, 10.0)], None, "members", n=1)
+for x, g in ((M0, -1), (M1, 1)):                                           # its ends: a solid raking beam, the wall up the side of the rows, a column under it, and glass from the wall to the roof over the back half
+    w = -.3 * g; O = [(22.8, 11.45), (23.3, 11.7), (UB + .1, 17.4), (40.4, 16.4), (40.1, 15.5), (32.85, 11.6), (32.85, 9.88), (22.8, 9.88)]; rwall("fp_cream", min(x, x + w), max(x, x + w), O, "fp_white", "members", n=2); rwall("fp_cream", min(x, x + w), max(x, x + w), [(31.3, 9.7), (32.85, 9.7), (32.85, 2.9), (31.3, 2.9)], None, "members", n=0)
+    wt = lambda d: 11.7 + 5.7 * (d - 23.3) / (UB - 23.2); ry_ = lambda d: 21.35 - .078 * (d - 23.8) - .2
+    for sg in (1, -1): cross("fp_pane", x + w / 2, [(33.1, wt(33.1)), (UB, wt(UB)), (UB, ry_(UB)), (33.1, ry_(33.1))], sg, "mroof")
+    for d in (33.1, 34.75, 36.4, 38.05): bar("fp_steel", P(x + w / 2, d, wt(d) - .05), P(x + w / 2, d, ry_(d)), .09)
+OP = (FR[14] + .3, FR[15] - .3); [block("fp_block", a, b, RM0, RM1, 2.4, RMY, "members", top="fp_conc") for a, b in ((M0, OP[0]), (OP[1], M1))]; block("fp_block", *OP, RM0, RM1, 2.4, 7.6, "members", top="fp_conc"); block("fp_block", *OP, RM0, RM1, 10.2, RMY, "members", bottom=True, top="fp_conc"); strip("fp_dark", list(OP), RM1 - 2.5, 7.6, RM1 - 2.5, 10.2, "o", "members"); strip("fp_white", mc, RM1 + .1, RMY - .5, RM1 + .1, RMY + .1, "o", "members"); strip("fp_white", mc, RM1 - .15, RMY + .1, RM1 + .1, RMY + .1, "u", "members"); strip("fp_white", mc, RM1 - .15, RMY, RM1 - .15, RMY + .1, "i", "members"); strip("fp_white", mc, RM1, RMY - .5, RM1 + .1, RMY - .5, "n", "members")      # the rooms under it and behind it, their roof an open terrace
+strip("fp_glass", mc, RM0 - .04, 3.9, RM0 - .04, 5.6, "i", "members"); rail([P(x, RM1 - .3, RMY) for x in cuts(M0 + .3, M1 - .3, step=6)], 1.0, post=1.5)
 MF, MB = 23.8, 40.4; ry = lambda d: 21.35 - .078 * (d - MF); s = cuts(M0 - .6, M1 + .6)
-strip("fp_grey", s, MF, ry(MF), MB, ry(MB), "u", "mroof"); strip("fp_under", s, MF, ry(MF) - .16, MB, ry(MB) - .16, "n", "mroof"); strip("fp_steel", s, MF, ry(MF) - .85, MF, ry(MF) + .05, "i", "mroof"); strip("fp_steel", s, MF + .08, ry(MF) - .85, MF + .08, ry(MF), "o", "mroof"); strip("fp_steel", s, MF, ry(MF) - .85, MF + .08, ry(MF) - .85, "n", "mroof"); strip("fp_steel", s, MB, ry(MB) - .5, MB, ry(MB) + .05, "o", "mroof")
+strip("fp_grey", s, MF, ry(MF), MB, ry(MB), "u", "mroof"); strip("fp_under", s, MF, ry(MF) - .16, MB, ry(MB) - .16, "n", "mroof"); strip("fp_steel", s, MF, ry(MF) - .85, MF, ry(MF) + .05, "i", "mroof"); strip("fp_steel", s, MF + .08, ry(MF) - .85, MF + .08, ry(MF), "o", "mroof"); strip("fp_steel", s, MF, ry(MF) - .85, MF + .08, ry(MF) - .85, "n", "mroof"); strip("fp_white", s, MB, ry(MB) - .5, MB, ry(MB) + .05, "o", "mroof")
 for x, g in ((M0 - .6, -1), (M1 + .6, 1)): cross("fp_seam", x, [(MF, ry(MF) - .85), (MF + 2, ry(MF + 2) - .55), (MB, ry(MB) - .5), (MB, ry(MB) + .08), (MF, ry(MF) + .08)], g, "mroof"); a, b = P(x - g * .15, MF, ry(MF) + .04), P(x - g * .15, MB, ry(MB) + .04); bar("fp_seam", a, b, .3, .1)
 for d in np.arange(25.6, 40, 2.0): strip("fp_steel", cuts(M0 - .5, M1 + .5, step=5), d, ry(d) - .38, d, ry(d) - .16, "i", "mroof")
-n = round((M1 - M0) / 6.5)
-for i, x in enumerate(np.linspace(M0 + .6, M1 - .6, n + 1)):
-    bar("fp_seam", P(x, MF + .1, ry(MF) + .03), P(x, MB - .1, ry(MB) + .03), .22, .07)
-    a, b, c = P(x, MF + .2, ry(MF) - .45), P(x, UB + .5, ry(UB) - .95), P(x, MB - .3, ry(MB) - .6); bar("fp_steel", a, b, .3, .62); bar("fp_steel", b, c, .3, .9)
-    bar("fp_wall", P(x, UB + .45, YU - .6), P(x, UB + .45, ry(UB) - 1.2), .5, .7); bar("fp_wall", P(x, 39.0, 10.18), P(x, UB + .5, YU + .2), .5, .8)      # the piers behind the top row, and the raking legs
-for a, b in zip(np.linspace(M0 + .6, M1 - .6, n + 1), np.linspace(M0 + .6, M1 - .6, n + 1)[1:]): strip("fp_pane", [a + .3, (a + b) / 2, b - .3], UB + .3, YU + .3, UB + .3, YU + 2.6, "i", "mroof"); bar("fp_steel", P(a, UB + .3, YU + 2.6), P(b, UB + .3, YU + 2.6), .08)
+for x in FR:
+    bar("fp_seam", P(x, MF + .1, ry(MF) + .03), P(x, MB - .1, ry(MB) + .03), .22, .07); slab("fp_steel", x, .3, [(MF + .1, ry(MF) - .2), (MB - .05, ry(MB) - .2), (MB - .05, ry(MB) - .75), (UB, ry(UB) - 1.15), (MF + .1, ry(MF) - .72)], "mroof")
+    slab("fp_cream", x, .5, [(UB - .25, YU - .3), (UB + .3, 15.7), (40.9, 15.55), (41.5, 16.85), (41.5, 18.5), (MB, ry(MB) - .7), (UB - .25, ry(UB) - 1.1)], "mroof")      # the pier behind the top row, and the leg from it down over the rooms to the ground
+    slab("fp_cream", x, .5, [(40.9, 15.55), (41.5, 16.85), (43.55, 11.35), (46.7, 2.4), (45.4, 2.4), (42.3, 11.35)], "members"); slab("fp_cream", x, .5, [(36.0, soff(36) + .1), (37.05, soff(37.05) + .1), (37.6, RMY), (36.6, RMY)], "members")
+    if x not in (FR[0], FR[-1]): slab("fp_cream", x, .5, [(31.3, soff(31.3) + .1), (UB, soff(UB) + .1), (40.1, 15.5), (32.85, 11.6), (31.3, 11.0)], "members"); slab("fp_cream", x, .5, [(31.3, 2.9), (RM0, 2.9), (RM0, 11.6), (31.3, 11.0)], "members")
+for a, b in zip(FR, FR[1:]):                                               # the back closed with dark sheet from pier to pier, up to the roof
+    for d, r in ((UB + .02, "i"), (UB + .1, "o")): strip("fp_under", [a + .2, (a + b) / 2, b - .2], d, YU - .05, d, ry(UB) - .16, r, "mroof")
 sl = lambda y: lambda x: y - (x - 327.6) * .8; strip("fp_grey", [327.6, 329.6], 23.5, sl(12.9), 33.5, sl(12.4), "u", "mroof"); strip("fp_under", [327.6, 329.6], 23.5, sl(12.7), 33.5, sl(12.2), "n", "mroof"); strip("fp_white", [327.6, 329.6], 23.5, sl(12.7), 23.5, sl(12.9), "i", "mroof"); cross("fp_white", 327.6, [(23.5, 12.7), (33.5, 12.2), (33.5, 12.4), (23.5, 12.9)], -1, "mroof"); block("fp_white", 328.9, 329.55, 22.5, 34, 9.3, 12.0, "mroof")      # between it and the tan roof
 
 # ------------------------------------------------------------------------------------------ the rooms along the south: a glazed floor over the back terrace, its roof hung from masts
@@ -253,9 +271,23 @@ Q0, Q1 = 71.0, 196.0; IE = lambda s: float(np.interp(s, [71, 95, 130, 180, 200],
 strip("fp_white", qc, lambda x: IE(x) + .5, 9.9, lambda x: IE(x) + .5, 11.5, "i", "suites"); strip("fp_white", qc, lambda x: IE(x) + .5, 11.5, lambda x: IE(x) + .75, 11.5, "u", "suites"); strip("fp_wall", qc, lambda x: IE(x) + .75, 10.35, lambda x: IE(x) + .75, 11.5, "o", "suites"); strip("fp_conc", qc, lambda x: IE(x) + .75, 10.4, lambda x: IE(x) + 2.6, 10.4, "u", "suites"); strip("fp_under", qc, lambda x: IE(x) + .5, 9.9, OE, 10.05, "n", "suites")
 strip("fp_glass", qc, lambda x: IE(x) + 2.6, 10.4, lambda x: IE(x) + 2.6, 14.3, "i", "suites"); strip("fp_white", qc, IE, 14.2, IE, 15.85, "i", "suites"); strip("fp_under", qc, IE, 14.2, OE, 14.2, "n", "suites"); strip("fp_white", qc, IE, 15.85, lambda x: IE(x) + .5, 15.85, "u", "suites"); strip("fp_blue", qc, lambda x: IE(x) + .5, 15.8, OE, 15.6, "u", "suites")
 for x in np.arange(Q0 + 2.7, Q1, 5.4): bar("fp_white", P(x, IE(x) + 2.54, 10.4), P(x, IE(x) + 2.54, 14.25), .12); bar("fp_seam", P(x, IE(x) + .5, 15.83), P(x, OE - .1, 15.63), .1, .04)
-strip("fp_white", qc, OE, 9.9, OE, 15.7, "o", "suites"); strip("fp_wall", qc, OE - .3, 2.9, OE - .3, 9.9, "o", "suites")
-for x, g in ((Q0, -1), (Q1, 1)): cross("fp_white", x, [(IE(x), 14.2), (IE(x), 15.85), (OE, 15.65), (OE, 9.9), (IE(x) + .5, 9.9), (IE(x) + .5, 11.5), (IE(x) + 2.6, 11.5), (IE(x) + 2.6, 14.2)], g, "suites"); cross("fp_wall", x, [(BB + .25, 2.9), (OE - .3, 2.9), (OE - .3, 9.9), (BB + .25, 9.9)], g, "suites")
-for a, b, d in ((71.0, 76.0, 50), (102.5, 106.5, 50), (117.5, 135.0, 53), (160.5, 164.5, 50.5)): block("fp_wall", a, b, OE - .05, d, 2.9, 9.9, "suites"); block("fp_white", a, b, OE - .05, d, 9.9, 15.55, "suites", top="fp_blue")
+BLK = ((71.0, 76.0, 50), (102.5, 106.5, 50), (117.5, 135.0, 53), (160.5, 164.5, 50.5)); QB = [Q0 + .3] + [x for x in np.arange(Q0 + 1.9, Q1 - .8, 5.4) if x > Q0 + 3] + [Q1 - .3]      # the outside: the old ring's columns, a bay to a mast, a pale panel in the top of each bay, some bays filled with a doorway in them, and the open promenade behind (the 1982 photo of the ring); the rooms' white wall over it, in the same bays
+strip("fp_white", qc, OE, 9.9, OE, 15.7, "o", "suites"); strip("fp_white", qc, OE - .3, 9.9, OE, 9.9, "n", "suites"); free = lambda x, g=.2: not any(u - g < x < v + g for u, v, _ in BLK)
+for x in QB:
+    if free(x): slab("fp_cream", x, .45, [(OE - .55, 2.9), (OE - .1, 2.9), (OE - .1, 9.9), (OE - .55, 9.9)], "suites"); slab("fp_white", x, .34, [(OE - .02, 9.9), (OE + .13, 9.9), (OE + .13, 15.7), (OE - .02, 15.7)], "suites")
+def leaf(mat, a, b, y0, y1):
+    """a panel 8 cm thick standing in the bays between the columns"""
+    s = cuts(a, b); strip(mat, s, OE - .22, y0, OE - .22, y1, "o", "suites"); strip(mat, s, OE - .3, y0, OE - .3, y1, "i", "suites"); strip(mat, s, OE - .3, y0, OE - .22, y0, "n", "suites"); [cross(mat, x, [(OE - .3, y0), (OE - .22, y0), (OE - .22, y1), (OE - .3, y1)], g, "suites") for x, g in ((a, -1), (b, 1))]
+for a, b in between(Q0, Q1, [(u, v) for u, v, _ in BLK]): leaf("fp_white", a, b, 7.9, 9.9); strip("fp_seam", cuts(a, b), OE, 9.8, OE + .06, 10.1, "o", "suites")
+FILL = [(a, b) for a, b in zip(QB, QB[1:]) if free(a, .5) and free(b, .5) and b - a > 5 and not any(a - 1.5 < x < b + 1.5 for x in SL)]
+for i, (a, b) in enumerate(FILL):
+    if i % 2: continue
+    m = (a + b) / 2; [leaf("fp_block", u, v, 2.9, 7.9) for u, v in ((a + .2, m - .95), (m + .95, b - .2))]; leaf("fp_block", m - .95, m + .95, 5.2, 7.9)
+print("bays filled", len(FILL[::2]), "of", len(QB) - 1)
+for x in (117.5 + .3, 117.5 + 5.83, 117.5 + 11.66, 135 - .3): slab("fp_cream", x, .45, [(52.95, 2.5), (53.14, 2.5), (53.14, 9.9), (52.95, 9.9)], "suites"); slab("fp_white", x, .34, [(53.1, 9.9), (53.25, 9.9), (53.25, 15.55), (53.1, 15.55)], "suites")
+for u, v, d in BLK: strip("fp_seam", cuts(u, v), d + .12, 9.8, d + .18, 10.1, "o", "suites"); strip("fp_seam", cuts(u, v), d, 9.8, d + .18, 9.8, "n", "suites")
+for x, g in ((Q0, -1), (Q1, 1)): cross("fp_white", x, [(IE(x), 14.2), (IE(x), 15.85), (OE, 15.65), (OE, 9.9), (IE(x) + .5, 9.9), (IE(x) + .5, 11.5), (IE(x) + 2.6, 11.5), (IE(x) + 2.6, 14.2)], g, "suites"); cross("fp_block", x, [(BB + .25, 2.9), (OE - .3, 2.9), (OE - .3, 9.9), (BB + .25, 9.9)], g, "suites"); cross("fp_block", x - g * .25, [(BB + .25, 2.9), (OE - .3, 2.9), (OE - .3, 9.9), (BB + .25, 9.9)], -g, "suites")
+for a, b, d in BLK: block("fp_block", a, b, OE - .3, d, 2.5, 9.9, "suites"); block("fp_white", a, b, OE - .05, d + .12, 9.9, 15.55, "suites", bottom=True, top="fp_blue")
 strip("fp_white", [Q1, M0], 22.6, 9.9, 22.6, 11.45, "i", "suites"); strip("fp_white", [Q1, M0], 22.6, 11.45, 22.85, 11.45, "u", "suites"); strip("fp_wall", [Q1, M0], 22.85, 10.4, 22.85, 11.45, "o", "suites"); strip("fp_conc", [Q1, M0], 22.85, 10.4, OE, 10.4, "u", "suites"); strip("fp_under", [Q1, M0], 22.6, 9.9, OE, 9.9, "n", "suites"); strip("fp_white", [Q1, M0], 31.4, 10.4, 31.4, 13.6, "i", "suites"); strip("fp_wall", [Q1, M0], OE - .3, 2.9, OE - .3, 13.6, "o", "suites"); strip("fp_conc", [Q1, M0], 31.4, 13.6, OE - .3, 13.6, "u", "suites")      # the join to the members' stand
 ms = [x for x in np.arange(Q0 + 1.9, Q1 - .8, 5.4)]; foot, tie, tip = [P(x, 32.5, 15.7) for x in ms], [P(x, 32.5, 20.5) for x in ms], [P(x, 32.5, 26.3) for x in ms]
 for i in range(len(ms)):
@@ -353,7 +385,7 @@ for a, b, f in ((388, 401, .8), (372, 385.5, .9), (404.5, 407, .9), (411, 421, .
     for s in np.arange(a, b, 2.15 if b < 460 else 2.2):
         if rng.random() < f: q = P(s, 48.5 if s > 360 else 49.5); o = out_at(s); PARK.append((q[0], q[2], math.atan2(o[2], o[0]) + (math.pi if rng.random() < .3 else 0)))
 for r in ((-44, 159, -37, 219), (-26, 162, -19, 218), (-9, 163, -2, 217), (9, 166, 12.5, 214), (27, 160, 32, 196), (55, 152, 61, 214), (70, 144, 79, 209), (90, 133, 95, 209), (-145, 168, -140, 200), (-130, 165, -125, 214), (-116, 162, -106, 217), (-147, 144, -98, 129), (-147, 159, -90, 143)): carrow(*r)      # south and south-west
-for r in ((104, 138, 106, 163), (116, 129, 126, 122), (-141, 127, -120, 120), (-154, 86, -154, 104), (-103, -70, -99, -90)): carrow(*r, 1, .85)
+for r in ((104, 138, 106, 163), (116, 129, 126, 122), (-141, 127, -120, 120), (-154, 86, -154, 104), (-106.6, -71.4, -102.6, -91.4)): carrow(*r, 1, .85)
 carrow(-142, 53, -121, 94); carrow(-144.5, 72, -133, 108, 1); carrow(-133, 104, -127, 107, 2)
 PQ = np.array(PARK); keep = shapely.contains(REG.buffer(-3), shapely.points(PQ[:, :2])); PQ = PQ[keep]; Y = ht(PQ[:, :2])
 for (x, z, a), y in zip(PQ, Y): car(x, z, a, y + .01)
@@ -404,10 +436,16 @@ print("far trees", len(FAR_T))
 A_ = np.r_[tr[~go], np.array([q for q, _ in new])].astype("<f4"); C_ = np.r_[tc[~go], np.array([c for _, c in new])].astype("<f4"); A_.tofile(OUT + "/backdrop_trees.bin"); C_.tofile(OUT + "/backdrop_trees_col.bin"); print("trees", len(tr), "->", len(A_))
 
 # ------------------------------------------------------------------------------------------ the benches, and out
-def tmpl(parts): return np.concatenate([box(np.array([(x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2]), [(x1 - x0) / 2, 0, 0], [0, (y1 - y0) / 2, 0], [0, 0, (z1 - z0) / 2]) for x0, x1, y0, y1, z0, z1 in parts]).astype("<f4")
-bench = tmpl(((-.25, .25, .395, .44, -.15, .15), (-.03, .03, 0, .395, -.03, .03), (-.03, .03, .34, .395, -.12, .12)))
+def tmpl(parts, marks=()):
+    """boxes as the game reads a seat: wound its way, and every face with corners of its own (a hair out), or it rounds the edges off; then the marks, points it does not draw but sits people by"""
+    T = np.concatenate([box(np.array([(x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2]), [(x1 - x0) / 2, 0, 0], [0, (y1 - y0) / 2, 0], [0, 0, (z1 - z0) / 2]) for x0, x1, y0, y1, z0, z1 in parts]); n = np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]); n /= np.linalg.norm(n, axis=1)[:, None]
+    return np.concatenate([(T + n[:, None] * .0004)[:, ::-1]] + [np.tile(np.array(m, float), (1, 3, 1)) for m in marks]).astype("<f4")
+bench = tmpl([(-.2505, .2505, .355, .435, -.15, .15)], [(0, 0, 0), (0, .435, -.15), (0, .435, .15), (0, .87, -.2)]); post = tmpl([(-.025, .025, -.01, .355, -.09, .07)])
 for f in os.listdir(OUT):
-    if f.startswith("seats_") or f.startswith("seat_tmpl"): os.remove(OUT + "/" + f)
-bench.tofile(OUT + "/seat_tmpl.bin")
-for col, Q in SEATS.items(): np.concatenate(Q).astype("<f4").tofile(OUT + "/seats_%s.bin" % col); bench.tofile(OUT + "/seat_tmpl_%s.bin" % col)
-k.save(OUT + "/football_park.glb"); print({c: sum(len(q) for q in v) for c, v in SEATS.items()})
+    if f.startswith(("seats_", "seat_tmpl", "legs_", "leg_tmpl")): os.remove(OUT + "/" + f)
+bench.tofile(OUT + "/seat_tmpl.bin"); post.tofile(OUT + "/leg_tmpl.bin"); LEG = []
+for col, Q in SEATS.items():
+    np.concatenate(Q).astype("<f4").tofile(OUT + "/seats_%s.bin" % col); bench.tofile(OUT + "/seat_tmpl_%s.bin" % col)
+    for q in Q: n = len(q); LEG.append(q[np.unique(np.round(np.linspace(min(1, n - 1), max(n - 2, 0), max(2, round((n - 2) / 4) + 1))).astype(int))])
+np.concatenate(LEG).astype("<f4").tofile(OUT + "/legs_seat_fp_post.bin"); print("posts", sum(map(len, LEG)))
+k.save(OUT + "/football_park.glb"); print({c: sum(len(q) for q in v) for c, v in SEATS.items()}, sum(len(q) for v in SEATS.values() for q in v))
