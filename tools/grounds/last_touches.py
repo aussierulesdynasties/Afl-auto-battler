@@ -34,5 +34,5 @@ elif slug == "riverway":
         global n; g = (V[:, 0] > -74.6) & (V[:, 0] < -71.85) & (V[:, 1] < 2.7) & (((V[:, 2] > -1.82) & (V[:, 2] < .42)) | ((V[:, 2] > 5.53) & (V[:, 2] < 7.77))); n += g.sum(); V[g] += D; return V
     k.bend("stands", "steel_dk", posts); print("moved", n)
 elif slug == "cazalys":
-    k.paint("lt_sill", (118, 121, 124), .7); print("sills", k.move("club", "cz_black", lambda c: (c[:, 0] > 71.8) & (c[:, 0] < 73.4) & (c[:, 2] > 62.6) & (c[:, 2] < 64.9) & (c[:, 1] > 2.3) & (c[:, 1] < 2.6), "lt_sill"))
+    k.paint("lt_sill", (72, 74, 77), .7); print("sills", k.move("club", "cz_black", lambda c: (c[:, 0] > 71.8) & (c[:, 0] < 73.4) & (c[:, 2] > 62.6) & (c[:, 2] < 64.9) & (c[:, 1] > 2.3) & (c[:, 1] < 2.6), "lt_sill"))
 k.save(OUT)
