@@ -166,9 +166,9 @@ SC = np.array([2.34, 17.54])      # the Sherrin Stand's centre: every row, frame
 def S(a, r): a = np.radians(a); return SC + np.asarray(r, float) * np.array([np.cos(a), np.sin(a)])
 BA = np.array([-61.55, -43.82]); BU = np.array([.778, -.628]); BW = np.array([-.628, -.778])      # the Bob Rose Stand: along its canopy's front edge, and back from it
 def B(u, v): return BA + BU * u + BW * v
-RK = np.array([[-24.1, -56.96, -29.81, -71.91], [-18.95, -58.74, -23.64, -74.03], [-13.69, -60.15, -17.33, -75.74], [-8.34, -61.21, -10.92, -77.0], [-2.93, -61.91, -4.45, -77.84], [2.53, -62.25, 2.02, -78.25],
-               [8.02, -62.26, 8.48, -78.25], [13.52, -61.95, 14.87, -77.89], [19.03, -61.33, 21.2, -77.19], [24.52, -60.45, 27.43, -76.18], [30.0, -59.32, 33.56, -74.91], [35.45, -57.96, 39.59, -73.42], [40.87, -56.41, 45.52, -71.72],
-               [46.27, -54.69, 51.35, -69.86], [51.63, -52.81, 57.09, -67.86], [56.98, -50.81, 62.75, -65.73]])      # the Ryder Stand's sixteen frames, one a post: the roof's front edge and a point 16 m behind it
+RK = np.array([[-24.18, -59.52, -29.45, -73.76], [-19.22, -60.9, -23.59, -75.4], [-14.27, -62.29, -17.73, -77.04], [-9.31, -63.67, -11.87, -78.68], [-3.83, -63.95, -5.44, -79.06], [1.65, -64.23, 0.98, -79.44],
+               [7.13, -64.51, 7.41, -79.82], [12.66, -63.79, 13.73, -79.03], [18.19, -63.07, 20.05, -78.24], [23.72, -62.35, 26.37, -77.44], [29.27, -60.94, 32.49, -75.86], [34.83, -59.52, 38.6, -74.29],
+               [40.38, -58.11, 44.72, -72.71], [45.6, -56.32, 50.3, -70.77], [50.83, -54.53, 55.87, -68.83], [56.06, -52.73, 61.45, -66.9]])      # the Ryder Stand's sixteen frames, one a post: the roof's front edge and a point 16 m behind it; five straight lengths of three bays, off the aerial with its lean taken out (photo 62 says the same)
 def R(s, d):
     """Bay s (0 at the west end, 15 at the east; a post at every whole number, 5.82 m apart), d metres back from the roof's front edge; straight between the frames."""
     i = min(max(int(np.floor(s + 1e-9)), 0), 14); t = s - i; p = RK[i] + (RK[i + 1] - RK[i]) * t; return p[:2] + (p[2:] - p[:2]) * (d / 16)

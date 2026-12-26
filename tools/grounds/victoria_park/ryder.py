@@ -48,7 +48,7 @@ def build(k, Z):
 
 def front(k, Z):
     k.node = "ryder"; N = [W0, *range(1, 15), W1]; at = lambda s, d: R(s, d)
-    k.P("vp_dkboard", tex=boards((44, 47, 52), 256, 8, 81), size=1.4, rough=.75); k.P("vp_dkbeam", (58, 54, 48), .85); k.P("vp_dkfloor", tex=grain((78, 82, 90), .04, [(6, 1), (50, .7)], 256, 83), size=3.0, rough=.8); k.P("vp_dkconc", tex=grain((126, 122, 115), .09, [(7, .8), (40, .8)], 256, 85), size=2.4, rough=.95); k.P("vp_dugroof2", (150, 156, 160), .6)
+    k.P("vp_dkboard", tex=boards((44, 47, 52), 256, 8, 81), size=1.4, rough=.75); k.P("vp_dkbeam", (58, 54, 48), .85); k.P("vp_dkfloor", tex=grain((78, 82, 90), .04, [(6, 1), (50, .7)], 256, 83), size=3.0, rough=.8); k.P("vp_dkconc", tex=grain((126, 122, 115), .09, [(7, .8), (40, .8)], 256, 85), size=2.4, rough=.95); k.P("vp_dugroof2", (150, 156, 160), .6); k.P("vp_oldpipe", (128, 70, 66), .8)
     # ------------ floors: the front walkway and its wide part, twelve steps with white edges, the back walkway
     k.sweep("vp_dkconc", at, N, [(2.55, FL), (ROW(0), FL), (ROW(0), STEPUP(0))]); k.sweep("vp_dkfloor", at, [3.79, *range(4, 9), 8.71], [(.4, FL + .004), (2.6, FL + .004)])
     for j in range(12): k.sweep("vp_dkconc", at, N, [(ROW(j), STEPUP(j)), (ROW(j + 1), STEPUP(j)), (ROW(j + 1), STEPUP(j + 1) if j < 11 else TOP)], "terraces")
@@ -85,19 +85,24 @@ def front(k, Z):
     for i in range(15):
         lo, hi = (W0 if i == 0 else i), (W1 if i == 14 else i + 1); a, b = R(lo, 2.62), R(hi, 2.62); L = np.hypot(*(b - a)); f = lambda s: (s - lo) / (hi - lo) * L
         openwall(k, "vp_brick", a, b, [(0, .2), (L, .2), (L, 1.8), (0, 1.8)], [(f(u), f(v), 1.34, 1.72, "vp_glass", 2) for u, v in glz if lo <= u < v <= hi], -out3(i)[[0, 2]])
-    for a, b in ((.1, .9), (2.3, 3.4), (10.45, 11.1), (11.55, 12.3)): line(k, "vp_timber_grey", a, b, 2.1, 1.62, .3, .05, "benches"); [k.add("vp_black", beam(V(s, 2.1, 1.1), V(s, 2.1, 1.6), .06, .06), node="benches") for s in np.arange(a + .03, b, .3)]
+    for a, b in ((.1, .9), (2.3, 3.4), (10.46, 11.1), (11.55, 12.3)): k.add("vp_oldpipe", pipe([V(a, 2.36, 1.3), V(a + .02, 2.36, 1.68), V(b, 2.36, 1.62)], .08, n=8), node="plant")      # the old water pipes along the foot of the wall
     for i, (a, b) in enumerate(STAIR):      # yellow steps from the path up to the walkway
         d1 = 2.5; n = 7; rise = (FL - 1.2) / n
         for t in range(n): d = d1 - .29 * (n - t); crate(k, "vp_plinth", a, b, d, d1, 1.1 if t == 0 else 1.2 + rise * t, 1.2 + rise * (t + 1) - .012, "vp_yellow", "steps")
-        for s in (a, b): k.rail([V(s, d1 - .29 * n - .1, 1.2), V(s, d1 + .05, FL)], .95, gap=1.0, mids=(.35, .65), m="vp_black")
-        if i in (3, 4): s = a - .02; p, q = R(s, .55), R(s, 2.55); k.wall("vp_dkboard", p, q, 1.9, 3.3); k.block("vp_brick", R(s - .03, .5), R(s - .03, 2.55), .35, .9, 1.95, top="vp_dkconc"); k.add("vp_black", box(V(s, .55, 2.62), along(s) * .05, UP * .72, out3(s) * .05))
+        for s in (a, b): k.rail([V(s, d1 - .29 * n - .1, 1.2), V(s, d1 + .05, FL)], .75, gap=2.0, mids=(), m="vp_galv")
+    # the small brick entrance beside the exit sign (photos 62 and 85): a low wall with a pipe guard on it, black boards closing its east end
+    k.block("vp_brick", R(9.5, 1.36), R(10.46, 1.36), .24, .9, 2.26); k.block("vp_brick", R(10.44, 1.25), R(10.44, 2.55), .22, .9, 2.16, top="vp_dkconc"); k.wall("vp_dkboard", R(10.46, 1.70), R(10.46, 2.52), 2.16, 3.2); k.wall("vp_dkboard", R(10.45, 1.70), R(10.45, 2.52), 2.16, 3.2)
+    k.put("vp_dkfloor", quad(*[V(s, d, 1.95) for s, d in ((10.30, 1.48), (10.44, 1.48), (10.44, 2.55), (10.30, 2.55))])); k.put("vp_dark", quad(*[V(s, d, 1.0) for s, d in ((9.5, 1.48), (10.30, 1.48), (10.30, 2.55), (9.5, 2.55))])); k.wall("vp_dark", R(9.5, 1.36), R(9.5, 2.55), .9, 2.26)
+    hoop = lambda s: pipe([V(s, 1.38, 2.26), V(s, 1.38, 3.18), V(s, 1.67, 3.18), V(s, 1.67, 2.0)], .034, n=6)
+    for s in (10.44, 10.14): k.add("vp_black", hoop(s), node="rails"); k.add("vp_black", tube(V(s, 1.38, 2.72), V(s, 1.67, 2.72), .03, n=6), node="rails")
+    k.add("vp_black", tube(V(10.14, 1.38, 3.18), V(10.44, 1.38, 3.18), .034, n=6), node="rails")
     # the two entrances under the walkway
     for s0, s1, d0, h0, h1, m in ((1.23, 1.72, .8, 2.62, 3.1, "vp_plinth"), (1.72, 2.12, .8, 2.62, 3.1, "vp_dkboard"), (12.41, 12.54, .6, 2.5, 2.5, "vp_plinth"), (12.92, 13.0, .6, 2.5, 2.5, "vp_plinth")):
         for p, q, a, b in ((R(s0, d0), R(s1, d0), h0, h0), (R(s0, d0), R(s0, 2.5), h0, h1), (R(s1, d0), R(s1, 2.5), h0, h1)): k.wall(m, p, q, .9, a, y1b=b)
     k.put("vp_plinth", quad(V(1.2, .68, 2.66), V(2.15, .68, 2.66), V(2.15, 2.5, 3.16), V(1.2, 2.5, 3.16))); k.add("vp_plinth", box(V(12.72, 1.5, 2.56), along(12.7) * 2.1, UP * .06, out3(12.7) * 1.05)); k.put("vp_dark", quad(V(12.54, 1.6, .9), V(12.92, 1.6, .9), V(12.92, 1.6, 2.5), V(12.54, 1.6, 2.5))); k.add("vp_steeldark", box(V(12.70, 1.5, 1.7), along(12.7) * .05, UP * .8, out3(12.7) * .05))
     c = V(1.48, .76, 1.75); k.add("vp_steeldark", tube(c, c - out3(1.5) * .02, .30, n=20))
     for s in (3.86, 8.45): k.add("vp_red", box(V(s, .2, 2.92), along(s) * .44, UP * .5, out3(s) * .15))
-    c = V(10.21, 2.5, 1.95); k.sign("vp_w_exit2", words("EXIT", (28, 62, 140), (238, 240, 240), px=80, pad=.6), c - out3(10.2) * .02, along(10.2), .42, w=.72)
+    c = np.array([32.13, 2.08, -52.0]); k.add("vp_galv", tube((31.96, .2, -52.04), (31.96, 2.34, -52.04), .025, n=6), node="plant"); k.sign("vp_w_exit2", words("EXIT", (28, 62, 140), (238, 240, 240), px=80, pad=.6), c - out3(10.2) * .02, along(10.2), .52, w=.64)
     # the ramp: down from the platform to the east, round the landing, back to the path
     a0, a1, y1 = 6.15, 7.83, 1.92; I = [(5.5, FL), (a0, FL), *[(s, FL + (y1 - FL) * (s - a0) / (a1 - a0)) for s in (7.0, a1)], (8.24, y1)]; O = [(8.24, y1), (a1, y1), *[(s, 1.22 + (y1 - 1.22) * (s - 5.64) / (a1 - 5.64)) for s in (7.0, 6.0, 5.64)]]
     for Q, d0, d1 in ((I, -.98, .4), (O, -2.42, -1.02)):

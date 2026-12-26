@@ -113,7 +113,7 @@ def build(k, S):
     # ------------ dugouts
     a, b = P3(226.05, .15, 0), P3(227.95, .15, 0); o = up(E(227, 1) - E(227, 0), 0); o /= np.linalg.norm(o); r = (b - a) / np.linalg.norm(b - a); c = (a + b) / 2 + o * .75; w = np.linalg.norm(b - a) / 2
     k.add("vp_black", np.concatenate([box(c + UP * .74 - r * w, r * .03, UP * .74, o * .75), box(c + UP * .74 + r * w, r * .03, UP * .74, o * .75), box(c + o * .75 + UP * .74, r * w, UP * .74, o * .03), box(c + UP * 1.5, r * (w + .1), UP * .05, o * .95), box(c - o * .7 + UP * .72, r * w, UP * .38, o * .02)]), node="dugouts")
-    dugout(k, 253.6, 259.75, 1.4, 3.85, .06, "Victoria Park", bays=7); dugout(k, 277.05, 280.35, 1.4, 3.75, .06, "CITY OF YARRA", bays=4); dugout(k, 295.35, 301.45, 1.3, 3.75, .06, bays=7)
+    dugout(k, 253.6, 259.75, 1.4, 3.85, .06, "Victoria Park", bays=7); dugout(k, 277.05, 280.35, 1.4, 3.75, .06, "CITY OF YARRA", bays=5); dugout(k, 295.35, 301.45, 1.3, 3.75, .06, bays=7)
     # ------------ the caged ramp before the Ryder Stand, white inside
     k.floor("vp_conc", Polygon([E(272.8, .1), E(275.2, .1), E(275.2, 6.6), E(272.8, 6.6)]), lambda x, z: np.array([.03 + .17 * max(0, tk(a, b)[1] - .1) for a, b in zip(np.atleast_1d(x), np.atleast_1d(z))]), "races"); k.floor("vp_conc", Polygon([E(272.8, 6.6), E(275.2, 6.6), E(275.2, 8.2), E(272.8, 8.2)]), 1.18, "races")
     for t in (272.8, 275.2): k.block("vp_white", E(t, .2), E(t, 6.6), .16, -.3, 1.22, "races"); q = [P3(t, d, 1.22) for d in (.3, 2.4, 4.5, 6.5)]; k.rail(q, 1.05, gap=2.1); k.mesh(q, .04, 1.03)
