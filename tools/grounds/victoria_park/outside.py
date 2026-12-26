@@ -71,6 +71,21 @@ class Land:
 # ---------------------------------------------------------------- the shapes, first to last: what comes later lies on top
 def shapes():
     A = []; add = lambda m, *P: A.append((m, unary_union([p if hasattr(p, "area") else L(p).buffer(0) for p in P]).buffer(0)))
+    # the four streets round the block: asphalt kerb to kerb, the pale kerbs, the parking bays square to them, the dashes down the middle (satellite picture)
+    N_ = [(-91, -91.5), (-64, -91), (-45, -89), (-30, -87.4), (0, -83.4), (20, -81.2), (40, -79.6), (60, -78), (76, -77), (92, -76)]; N2 = [(93, -93), (60, -96), (40, -97.6), (0, -101), (-40, -103), (-90, -105.5)]
+    S_ = [(-112, 103.6), (-97, 105.6), (-60, 110), (-30, 113.4), (0, 116.4), (40, 121.2), (60, 123), (70, 125.8), (90, 127), (107, 127.9), (111, 124.4)]; S2 = [(168, 151), (130, 147), (80, 141.5), (40, 137.5), (0, 133), (-40, 128), (-80, 122), (-119, 117)]
+    E_ = [(120.4, 33), (120, 48), (117, 65), (115, 80), (113.4, 100), (111.9, 115), (111, 124.4)]; E2 = [(128.2, 126), (128.6, 115), (130.8, 90), (132.8, 70), (134.4, 45), (135, 33)]
+    W_ = [(-91, -91.5), (-94.5, -70), (-97.5, -48), (-101, -30), (-104.4, 0), (-104.6, 20), (-106.4, 35), (-108.2, 50), (-109.6, 70), (-110.8, 80), (-112.6, 95), (-112, 103.6)]; W2 = [(-119, 117), (-119.4, 80), (-117.6, 55), (-115.4, 38), (-112.4, 10), (-110, -12), (-106.6, -40), (-103.6, -62), (-99.6, -92), (-98.6, -106)]
+    add("vp_foot", N_ + [(98, -72), (104, -58), (110, -40), (117, -22), (121, -14)] + E_ + S_[::-1] + W_[::-1])
+    add("vp_road", N_ + N2, S_ + [(128.2, 126), (140, 131), (168, 134)] + S2, E_ + E2, W_ + W2, [(-98.6, -106), (-90, -105.5), (-91, -91.5), (-99.6, -92)], Point(102.5, -83.5).buffer(11.5)); add("vp_foot", Point(102.5, -81.5).buffer(3.8)); add("vp_kerb", ls(Point(102.5, -81.5).buffer(3.8).exterior.coords, .3))
+    for q in (N_, N2, S_, S2, E_, E2, W_, W2, [(128.2, 126), (140, 131), (168, 134)]): add("vp_kerb", ls(q, .32))
+    def bays(K, a, b, out, d, w=2.55):
+        g = LineString(K); o = []
+        for t in np.arange(a, b, w): p, q = np.array(g.interpolate(t).coords[0]), np.array(g.interpolate(t + .5).coords[0]); n = np.array([-(q - p)[1], (q - p)[0]]) / .5 * out; o.append(ls([p, p + n * d], .1))
+        return o
+    dash = lambda K, a=2.0, b=9.0: [ls([LineString(K).interpolate(t), LineString(K).interpolate(t + a)], .12) for t in np.arange(3, LineString(K).length - 3, b)]
+    mid = lambda P, Q, f, n=24: [tuple(np.array(LineString(P).interpolate(u, True).coords[0]) * (1 - f) + np.array(LineString(Q[::-1]).interpolate(u, True).coords[0]) * f) for u in np.linspace(.03, .97, n)]
+    A.append(("vp_line_w", unary_union(bays(N_, 66, 158, -1, 5.0) + bays(S_, 16, 48, 1, 5.2) + bays(S_, 54, 90, 1, 5.2) + bays(S_, 96, 132, 1, 5.2) + bays(S_, 142, 178, 1, 5.2) + bays(S_, 190, 212, 1, 5.2) + bays(E_, 12, 26, -1, 4.9) + bays(E_, 30, 84, -1, 4.9) + dash(mid(N_, N2, .62)) + dash(mid(S_[:-1], S2[1:], .62)) + dash(mid(E_, E2, .6)) + dash(mid(W_, W2, .55)))))
     # the block out to its kerbs
     add("vp_foot", [(-88.5, -90), (-64, -90.5), (-45, -88.5), (-30, -87), (0, -83), (20, -80.8), (40, -79.2), (60, -77.6), (76, -76.6), (92, -75.6), (98, -72), (104, -58), (110, -40), (117, -22), (121, -14), (119.5, 28), (119.5, 48), (116.5, 65), (114.5, 80), (113, 100), (111.5, 115), (110.3, 124), (107, 127.5), (90, 126.6), (70, 125.4), (60, 122.6), (40, 120.8), (0, 116), (-30, 113), (-60, 109.6), (-97, 105.2), (-105, 103.8), (-111, 103), (-112.2, 95), (-110.4, 80), (-109.2, 70), (-107.8, 50), (-106, 35), (-104, 20), (-101.5, 0), (-99, -20), (-95, -36), (-92, -50), (-90.5, -62), (-89, -75)])
     # south-west: asphalt forecourt, bed along Lulie Street, the red gravel plaza
@@ -258,8 +273,8 @@ def build(k, S):
     # benches on the plaza: iron frames, timber slats
     for (x, z), a in (((-77, 43.5), 72), ((-75, 48), 72), ((-72.5, 76), 40)):
         g = float(G.at(x, z)[0]) + .05; r = np.array([np.cos(np.radians(a)), 0, np.sin(np.radians(a))]); o = np.array([-r[2], 0, r[0]]); c = np.array([x, g, z])
-        for i in range(5): k.add("vp_timber_grey", box(c + UP * .44 + o * (-.2 + .1 * i), r * .9, UP * .015, o * .04), node="benches")
-        for i in range(4): k.add("vp_timber_grey", box(c + UP * (.54 + .1 * i) + o * (.24 + .03 * i), r * .9, UP * .04, o * .015), node="benches")
-        for s in (-.8, .8): k.add("vp_steeldark", np.concatenate([beam(c + r * s - o * .2, c + r * s - o * .2 + UP * .62, .05, .05), beam(c + r * s + o * .2, c + r * s + o * .33 + UP * .88, .05, .05), beam(c + r * s - o * .2 + UP * .62, c + r * s + o * .26 + UP * .62, .05, .04)]), node="benches")
+        for i in range(5): k.add("vp_slat", box(c + UP * .44 + o * (-.2 + .1 * i), r * .9, UP * .015, o * .04), node="benches")
+        for i in range(4): k.add("vp_slat", box(c + UP * (.54 + .1 * i) + o * (.24 + .03 * i), r * .9, UP * .04, o * .015), node="benches")
+        for s in (-.8, .8): k.add("vp_bench", np.concatenate([beam(c + r * s - o * .2, c + r * s - o * .2 + UP * .62, .05, .05), beam(c + r * s + o * .2, c + r * s + o * .33 + UP * .88, .05, .05), beam(c + r * s - o * .2 + UP * .62, c + r * s + o * .26 + UP * .62, .05, .04)]), node="benches")
     # the park's sign posts
     for x, z in ((-97.9, 74.5), (76.6, 80.6)): g = float(G.at(x, z)[0]); k.add("vp_steeldark", box(up((x, z), g + 1.0), np.array([.3, 0, .1]), UP * 1.0, np.array([-.03, 0, .08])), node="notices")

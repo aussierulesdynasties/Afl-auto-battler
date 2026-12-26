@@ -26,13 +26,13 @@ def noise(n, m, seed):
     return (a(i, i) * (1 - t) + a(i, i + 1) * t) * (1 - t)[:, None] + (a(i + 1, i) * (1 - t) + a(i + 1, i + 1) * t) * t[:, None]
 def grain(col, amp, sizes, n=256, seed=1, spread=(1, 1, 1)):
     a = sum((noise(n, m, seed + j) - .5) * w for j, (m, w) in enumerate(sizes)); return np.asarray(col, float) * (1 + amp * (a / a.std())[:, :, None] * np.asarray(spread))
-def bricks(col, n=512, across=8, seed=3, joint=(.74, .72, .70), amp=.09):
+def bricks(col, n=512, across=8, seed=3, amp=.06):
     """Bricks 230 x 86 mm with their joints: a tile of 1.84 m, 8 long and 21 deep."""
     r = np.random.default_rng(seed); a = np.zeros((n, n, 3)); rows = 20; w = n // across
     for i in range(rows):
         y0, y1 = i * n // rows, (i + 1) * n // rows
         for j in range(across):
-            x = j * w + (i % 2) * w // 2; c = np.asarray(col, float) * (1 + amp * r.normal()) * (1 + .03 * r.normal(size=3)); xs = np.arange(x, x + w) % n; a[y0:y1, xs] = c; m = 60 + .55 * np.asarray(col); a[y0:y0 + 3, xs] = m * joint[0] * 1.2; a[y0:y1, xs[:3]] = m * joint[0] * 1.2
+            x = j * w + (i % 2) * w // 2; c = np.asarray(col, float) * (1 + amp * r.normal()) * (1 + .03 * r.normal(size=3)); xs = np.arange(x, x + w) % n; a[y0:y1, xs] = c; m = .45 * np.asarray(col) + .55 * np.array([188., 176, 160]); a[y0:y0 + 3, xs] = m; a[y0:y1, xs[:3]] = m      # pale mortar on all four sides (photo 39) * 1.2; a[y0:y1, xs[:3]] = m * joint[0] * 1.2
     return a * (1 + .05 * (noise(n, 128, seed) - .5)[:, :, None] * 2)
 def ribs(col, n=256, across=8, dark=.80, light=1.06, amp=.03, seed=5):
     """Corrugated or ribbed sheet: the ribs run up the picture."""
@@ -139,7 +139,7 @@ def paints(k):
     k.P("vp_mesh", tex=np.asarray(meshpic()), size=.48, rough=.6, alpha=1.0); k.P("vp_net", tex=np.asarray(netpic()), size=1.6, rough=.9, alpha=.75); k.P("vp_red", (188, 34, 38), .6); k.P("vp_orange", (206, 112, 66), .7); k.P("vp_blueseat", (42, 92, 205), .6)
     k.P("vp_gravel", tex=grain((128, 86, 74), .07, [(6, .6), (60, .7), (128, 1.)], 256, 41), size=4.0, rough=1.); k.P("vp_lawn", tex=grain((92, 112, 54), .12, [(5, .6), (24, .7), (64, .9), (128, 1.1)], 256, 43, (1.15, .95, 1.1)), size=5.0, rough=1.)
     k.P("vp_asphalt", tex=grain((94, 93, 92), .05, [(5, .5), (30, .6), (128, .9)], 256, 45), size=4.0, rough=1.); k.P("vp_pave", tex=grain((124, 117, 114), .04, [(6, .6), (128, .8)], 256, 47), size=3.0, rough=.95); k.P("vp_mulch", tex=grain((134, 108, 84), .14, [(20, .5), (60, .8), (128, 1.)], 256, 49), size=3.0, rough=1.)
-    k.P("vp_line", (214, 213, 206), .9); k.P("vp_panel", (22, 26, 44), .12, metal=.4); k.P("vp_oldwall", tex=grain((176, 168, 152), .07, [(6, .8), (40, .8)], 256, 51), size=2.4, rough=.95); k.P("vp_redroof", (172, 56, 52), .7); k.P("vp_weather", tex=boards((222, 216, 192), 256, 10, 53, .015, .7, False), size=1.5, rough=.8)
+    k.P("vp_line", (214, 213, 206), .9); k.P("vp_road", tex=grain((92, 94, 98), .05, [(3, 1), (30, .5), (90, .5)], 256, 78), size=4.0, rough=.95); k.P("vp_kerb", (168, 166, 158), .9); k.P("vp_slat", (112, 80, 68), .8); k.P("vp_bench", (42, 72, 62), .6); k.P("vp_slab", tex=grain((150, 140, 130), .035, [(5, 1), (30, .6)], 128, 77), size=2.4, rough=.95); k.P("vp_panel", (22, 26, 44), .12, metal=.4); k.P("vp_oldwall", tex=grain((176, 168, 152), .07, [(6, .8), (40, .8)], 256, 51), size=2.4, rough=.95); k.P("vp_redroof", (172, 56, 52), .7); k.P("vp_weather", tex=boards((222, 216, 192), 256, 10, 53, .015, .7, False), size=1.5, rough=.8)
     k.P("vp_backboard", tex=boards((132, 104, 66), 128, 3, 63, .06, .7, False), size=.6, rough=.85); k.P("vp_backboard_old", tex=boards((84, 68, 52), 128, 3, 65, .08, .7, False), size=.6, rough=.9); k.P("vp_num_old", tex=numbers((84, 66, 50), 67), size=1.0, rough=.9)
     k.P("vp_tier", tex=grain((146, 141, 132), .055, ag, 256, 57), size=2.6, rough=.95); k.P("vp_num", tex=numbers((166, 132, 80)), size=1.0, rough=.85); k.P("vp_num_black", tex=numbers((44, 45, 48), 71), size=1.0, rough=.7); k.P("vp_turf", tex=grain((84, 112, 50), .08, [(5, .6), (30, .7), (128, 1.)], 256, 55), size=5.0, rough=1.)
 
@@ -181,10 +181,12 @@ class Seats:
     def row(self, col, P, y, back, legs="vp_strap", every=2, gap=()):
         """People 0.5 m apart along the plan line P (n, 2); back(p) the way they lean; gap: (point, radius) to leave clear. Returns the places used."""
         P = np.asarray(P, float); L = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]; n = int(L[-1] / .5 + 1e-6); t = (np.arange(n) + .5) * .5 + (L[-1] - n * .5) / 2; Q = np.c_[np.interp(t, L, P[:, 0]), np.interp(t, L, P[:, 1])]; out = []
+        at = lambda u: np.c_[np.interp(u, L, P[:, 0]), np.interp(u, L, P[:, 1])]; T = at(np.minimum(t + .3, L[-1])) - at(np.maximum(t - .3, 0))      # the plank runs along the row: turned to back() alone, each half metre stood across it like a saw's teeth
         for i, q in enumerate(Q):
             if any(np.hypot(*(q - c)) < r for c, r in gap): continue
-            self.one(self.s, col, q, y, back(q)); out.append(q)
-            if legs and i % every == 0: self.one(self.l, legs, q, y, back(q))
+            b = np.array([-T[i][1], T[i][0]]); b = b if b @ np.asarray(back(q), float) > 0 else -b
+            self.one(self.s, col, q, y, b); out.append(q)
+            if legs and i % every == 0: self.one(self.l, legs, q, y, b)
         return out
     def save(self, d):
         for pre, D in (("seats_", self.s), ("legs_", self.l)):

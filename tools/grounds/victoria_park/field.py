@@ -130,11 +130,16 @@ def build(k, S):
     # ------------ rails on the terraces, the notice posts
     for t0, t1 in ((229.6, 236.4), (240.5, 250.0)): k.rail([P3(t, D(t) + .55, 1.09) for t in np.linspace(t0, t1, 5)], 1.0, gap=2.0)
     for t, d in ((215.7, 7.6), (236.3, 9.4), (247.7, 7.1), (152.0, 8.6), (72.3, 6.9), (201.2, 6.6), (120.5, 9.2)):
-        p = P3(t, d, .9 if 198 < t < 212 else 1.05); o = up(E(t, 1) - E(t, 0), 0); o /= np.linalg.norm(o); k.add("vp_black", box(p + UP * .95, np.cross(o, UP) * .28, UP * .97, o * .07), node="notices")
+        p = P3(t, d, .9 if 198 < t < 212 else 1.05); o = up(E(t, 1) - E(t, 0), 0); o /= np.linalg.norm(o); k.add("vp_black", box(p + UP * .95, o * .28, UP * .97, np.cross(o, UP) * .07), node="notices")      # they face along the terrace (photos 35, 54)
     # ------------ the net behind the west goals
-    N = [(-66.8, 25.2, 9.5), (-67.5, 9.9, 9.5), (-64.4, -5.5, 9.4)]
-    for x, z, h in N: c = up((x, z), 0); k.add("vp_pole", tube(c - UP * .3, c + UP * h, .10, .08, n=8), node="net"); k.add("vp_black", tube(c, c + UP * 2.0, .17, n=8), node="net")
-    for (x0, z0, h0), (x1, z1, h1) in zip(N[:-1], N[1:]):
-        L = np.hypot(x1 - x0, z1 - z0); s = np.linspace(0, 1, 11); top = [np.array([x0 + (x1 - x0) * q, h0 + (h1 - h0) * q - .9 * 4 * q * (1 - q) * .6 - .1, z0 + (z1 - z0) * q]) for q in s]; k.add("vp_black", pipe(top, .012, n=4), node="net"); z = k.size["vp_net"]
-        for a, b, u, v in zip(top[:-1], top[1:], s[:-1] * L, s[1:] * L): p, q = a * [1, 0, 1] + UP * .1, b * [1, 0, 1] + UP * .1; k.add("vp_net", quad(p, q, b, a), np.array([[[u, 0], [v, 0], [v, b[1]]], [[u, 0], [v, b[1]], [u, a[1]]]]) / z, "net_mesh")
+    for N in ([(-66.8, 25.2, 9.5), (-67.5, 9.9, 9.5), (-64.4, -5.5, 9.4)], [(105.18, 12.6, 9.2), (105.29, 24.9, 9.2), (103.2, 38.8, 9.2)]):
+        for x, z, h in N: c = up((x, z), 0); k.add("vp_pole", tube(c - UP * .3, c + UP * h, .10, .08, n=8), node="net"); k.add("vp_black", tube(c, c + UP * 2.0, .17, n=8), node="net")
+        for (x0, z0, h0), (x1, z1, h1) in zip(N[:-1], N[1:]):
+            L = np.hypot(x1 - x0, z1 - z0); s = np.linspace(0, 1, 11); top = [np.array([x0 + (x1 - x0) * q, h0 + (h1 - h0) * q - .9 * 4 * q * (1 - q) * .6 - .1, z0 + (z1 - z0) * q]) for q in s]; k.add("vp_black", pipe(top, .012, n=4), node="net"); z = k.size["vp_net"]
+            for a, b, u, v in zip(top[:-1], top[1:], s[:-1] * L, s[1:] * L): p, q = a * [1, 0, 1] + UP * .1, b * [1, 0, 1] + UP * .1; k.add("vp_net", quad(p, q, b, a), np.array([[[u, 0], [v, 0], [v, b[1]]], [[u, 0], [v, b[1]], [u, a[1]]]]) / z, "net_mesh")
     for x, z in ((-26.5, -50), (71, -40), (-63.5, 49), (86, 67)): mast(k, x, z)
+    # ------------ the phone mast at the Sherrin Stand's north corner (photo 86, the satellite picture)
+    c = up((-80.3, -48.5), -.8); k.add("vp_galv", tube(c, c + UP * 18.4, .19, .15, n=10), node="phone_mast"); k.add("vp_white", box(c + np.array([.3, 1.1, 1.6]), (.45, 0, 0), UP * .9, (0, 0, .35)), node="phone_mast")
+    for y0, y1, rr, n in ((16.1, 18.05, .95, 6), (14.1, 15.95, 1.4, 9)):
+        for i in range(n):
+            t = 2 * np.pi * i / n + .3; o = np.array([np.cos(t), 0, np.sin(t)]); w = np.array([-o[2], 0, o[0]]); m = up((-80.3, -48.5), (y0 + y1) / 2) + o * rr; k.add("vp_weather" if i % 3 == 1 else "vp_white", box(m, w * .15, UP * (y1 - y0) / 2, o * .07), node="phone_mast"); k.add("vp_galv", beam(m - o * .1, m * [0, 1, 0] + up((-80.3, -48.5), 0) * [1, 0, 1], .05, .05), node="phone_mast")

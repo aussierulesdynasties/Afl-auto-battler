@@ -120,7 +120,9 @@ def build(k, Z):
     for a in FR:
         for (r0, y0), (r1, y1) in zip(rake[:-1], rake[1:]): k.add("vp_steel", beam(P(a, r0, y0 - .16), P(a, r1, y1 - .22), .14, .34), node="back")
         k.add("vp_steel", beam(P(a, 96.9, -1.2), P(a, 96.9, 4.75), .3, .3), node="back")
-    k.sweep("vp_brick", at, ang(A0, A1), [(97.3, -1.4), (97.3, 4.1)], "street_wall"); k.sweep("vp_brick", at, ang(A0, A1), [(97.0, -1.4), (97.0, 4.1)], "street_wall"); k.sweep("vp_brick", at, ang(A0, A1), [(97.0, 4.1), (97.3, 4.1)], "street_wall")
+    k.sweep("vp_brick", at, ang(A0, A1), [(101.5, -1.6), (101.5, 3.05)], "street_wall"); k.sweep("vp_brick", at, ang(A0, A1), [(101.2, -1.6), (101.2, 3.05)], "street_wall"); k.sweep("vp_oldwall", at, ang(A0, A1), [(101.14, 3.05), (101.14, 3.2), (101.56, 3.2), (101.56, 3.05)], "street_wall")
+    for a in (A0, A1): k.put("vp_brick", quad(P(a, 101.2, -1.6), P(a, 101.5, -1.6), P(a, 101.5, 3.05), P(a, 101.2, 3.05)), node="street_wall"); k.put("vp_oldwall", quad(P(a, 101.14, 3.05), P(a, 101.56, 3.05), P(a, 101.56, 3.2), P(a, 101.14, 3.2)), node="street_wall")
+    k.rail([P(A0 + .1, r, -.95) for r in (92.2, 96.8, 101.1)], 2.5, gap=2.3, mids=(.5,), m="vp_black", bars=.13)      # the black gate between the street wall and the brick (photos 5 and 99)
     # ------------------------------------------------ the ends
     ends(k)
     # ------------------------------------------------ panels on the roof, the name, floodlights and horns on the front edge
@@ -158,27 +160,34 @@ def ends(k):
         q, q2 = [P(a, r, y) for r, y in top], [P(a + th, r, y) for r, y in top]
         for i in range(2): k.put("vp_oldwall", quad(q[i], q2[i], q2[i + 1], q[i + 1]), node="ends")
         k.put("vp_oldwall", quad(P(a, top[0][0], -.3), P(a + th, top[0][0], -.3), P(a + th, *top[0]), P(a, *top[0])), node="ends"); side(k, "vp_oldwall", a + th, [(80.6, 1.0), (82.4, 1.5), (82.4, -.4), (80.6, -.4)], "ends")
-        st = [(82.4, -1.3)]; r = 82.4
-        while r < 91.9: y = 1.62 + (r - 82.4) * .272; st += [(r, y), (min(r + .78, 92.0), y)]; r += .78
-        side(k, "vp_brick", a + th * .98, st + [(92.0, -1.3)], "ends"); k.put("vp_brick", quad(P(a, 92, -1.3), P(a + th, 92, -1.3), P(a + th, 92, 4.3), P(a, 92, 4.3)), node="ends"); k.rail([P(a + th / 2, *p) for p in top], .55, gap=2.2, mids=())
+        st = [(82.4, -1.3)]; r = 82.4; rb = 91.35 if sg < 0 else 92.0
+        while r < rb - .1: y = 1.66 + (r - 82.4) * .272; st += [(r, y), (min(r + .78, rb), y)]; r += .78
+        side(k, "vp_brick", a + th * 1.08, st + [(rb, -1.3)], "ends"); k.put("vp_brick", quad(P(a, rb, -1.3), P(a + th, rb, -1.3), P(a + th, rb, 4.3), P(a, rb, 4.3)), node="ends"); k.rail([P(a + th / 2, *p) for p in top], .55, gap=2.2, mids=())
         # the upper tier's end: raking concrete with stepped upright panels over it, and the glass
         a2 = a + th * 1.05
         if sg < 0:
-            sill = lambda r: 5.6 + (r - 91.5) * .353; foot = lambda r: np.interp(r, [91.5, 95.9, 103.6], [4.35, 5.05, 7.75])
-            for t in (0, th): side(k, "vp_oldwall", a + t, [(91.5, foot(91.5)), (91.5, sill(91.5)), (103.6, sill(103.6)), (103.6, foot(103.6)), (95.9, foot(95.9))], "ends")
-            e = np.linspace(91.5, 103.6, 19)
-            for i, (u, v) in enumerate(zip(e[:-1], e[1:])): d = .035 * (1 + i % 2); w = a2 + np.degrees(-d / 96); side(k, "vp_plinth", w, [(u + .05, foot(u) - .12), (u + .05, sill(u) - .04), (v - .05, sill(u) - .04), (v - .05, foot(u) - .12)], "ends")
-            glass(k, a + th * .5, 91.5, 103.6, sill)
+            # every height here is measured in photo 5 on the plane of the end: slabs a little under a metre wide with dark joints, the deep steel girder under them
+            sill = lambda r: np.interp(r, [91.4, 94.4, 103.6], [5.52, 6.02, 9.92]); foot = lambda r: np.interp(r, [91.4, 96.0, 103.6], [4.42, 4.93, 8.36])
+            for t in (0, th): side(k, "vp_dark", a + t, [(91.4, foot(91.4)), (91.4, sill(91.4) - .06), (94.4, sill(94.4) - .06), (103.6, sill(103.6) - .06), (103.6, foot(103.6)), (96.0, foot(96.0))], "ends")
+            e = np.linspace(91.42, 103.6, 15)
+            for u, v in zip(e[:-1], e[1:]):
+                w = a + th + np.degrees(-.15 / 96); u, v = u + .075, v - .075; q = [(u, foot(u) - .05), (u, sill(u)), (v, sill(v)), (v, foot(v) - .05)]; side(k, "vp_slab", w, q, "ends")
+                for i, ((r0, y0), (r1, y1)) in enumerate(zip(q, q[1:] + q[:1])): k.put("vp_slab" if i % 2 else "vp_dark", quad(P(w, r0, y0), P(w, r1, y1), P(a + th, r1, y1), P(a + th, r0, y0)), node="ends")
+            g0, g1 = a + th * 1.15, a - th * .15; G = [(103.5, foot(103.5)), (103.5, 7.53), (98.88, 5.57), (96.62, 3.74), (95.68, 3.74), (93.5, 4.14), (91.4, 3.44), (91.4, foot(91.4)), (96.0, foot(96.0))]
+            for t in (g0, g1): side(k, "vp_steel", t, G, "ends")
+            for (r0, y0), (r1, y1) in zip(G[1:7], G[2:8]): k.put("vp_steel", quad(P(g0 - .05, r0, y0), P(g1 + .05, r0, y0), P(g1 + .05, r1, y1), P(g0 - .05, r1, y1)), node="ends")
+            for p, q in (((98.88, 5.57), (98.6, foot(98.6))), ((96.62, 3.74), (97.3, foot(97.3))), ((95.68, 3.74), (95.68, foot(95.68))), ((93.5, 4.14), (93.7, foot(93.7))), ((96.62, 3.74), (95.68, 3.74))): k.add("vp_steel", beam(P(g0 - .02, *p), P(g0 - .02, *q), .05, .05), node="ends")
+            for r0, r1, y1, m in ((95.7, 96.6, 3.76, "vp_steel"), (91.42, 91.75, 3.62, "vp_steeldark")):
+                for t in (g0, g1): side(k, m, t, [(r0, -1.3), (r0, y1), (r1, y1), (r1, -1.3)], "ends")
+                for r in (r0, r1): k.put(m, quad(P(g0, r, -1.3), P(g1, r, -1.3), P(g1, r, y1), P(g0, r, y1)), node="ends")
+            glass(k, a + th * .5, 91.4, 103.6, sill)
         else:
             for t in (0, th): side(k, "vp_oldwall", a + t, [(95.9, 4.6), (95.9, 6.6), (103.6, 9.2), (103.6, 7.4), (99.2, 5.3)], "ends")
             glass(k, a + th * .5, 99.6, 103.6, lambda r: 6.6 + (r - 95.9) * .34)
-        # the roof's end beam, panelled white
+        # the roof's end beam, steel blue under a pale edge strip (photo 5)
+        for t0 in (-.8, .8): k.put("vp_endbeam", np.concatenate([quad(P(a + th * t0, r0, roof(r0) + .08), P(a + th * t0, r1, roof(r1) + .08), P(a + th * t0, r1, roof(r1) - .1), P(a + th * t0, r0, roof(r0) - .1)) for r0, r1 in ((80.75, 92.0), (92.0, 104.0))]), node="ends")
         for t0 in (-.35, .35):
-            q = [P(a + th * t0 * 2, r, y) for r, y in ((80.8, roof(80.8) + .06), (103.95, roof(103.95) + .06), (103.95, roof(103.95) - .34), (96.4, roof(96.4) - .92), (80.8, roof(80.8) - .42))]; k.put("vp_endbeam", np.array([[q[0], q[1], q[2]], [q[0], q[2], q[3]], [q[0], q[3], q[4]]]), node="ends")
-        # the V of steel that carries it, and the way round the back
-        if sg < 0:
-            f = P(a2, 96.3, -1.2); m = P(a2, 96.3, 4.5)
-            for p, q, w in ((f, m, .42), (m, P(a2, 103.4, 7.55), .34), (m, P(a2, 92.1, 4.15), .34)): k.add("vp_steel", beam(p, q, w, w), node="ends")
+            q = [P(a + th * t0 * 2, r, y) for r, y in ((80.8, roof(80.8) + .06), (103.95, roof(103.95) + .06), (103.95, roof(103.95) - .34), (96.4, roof(96.4) - .92), (80.8, roof(80.8) - .42))]; k.put("vp_steel", np.array([[q[0], q[1], q[2]], [q[0], q[2], q[3]], [q[0], q[3], q[4]]]), node="ends")
 
 
 def glass(k, a, r0, r1, sill):

@@ -112,8 +112,8 @@ def build(k, Z):
     # the white wall: three lengths, the middle one set back and taller, then up beside the Ryder Stand
     for i, (y, w) in enumerate(((2.92, .22), (3.2, .22), (3.22, .22), (3.2, .22), (2.95, .22))): k.block("vp_white", BF[i], BF[i + 1], w, .6, y, "whitewall")
     hi = FOOT + RISE * n; L0, L1 = np.array(BF[0]), terr(n * STEP)[0]; k.block("vp_white", L0, L1, .22, -.4, 2.92, "whitewall", y1b=hi + .75)
-    f = (L1 - L0) / np.hypot(*(L1 - L0)); g = np.array([-f[1], f[0]]); g = g if g @ [1, -1] < 0 else -g; c = L0 + f * 1.35 + g * .13; k.sign("vp_w_exit", exitsign(), (c[0], 2.32, c[1]), (-f[0], 0, -f[1]), .92)
-    c = E(213.6, 8.9); k.add("vp_galv", tube((c[0], .9, c[1]), (c[0], 2.75, c[1]), .035, n=6), node="notices"); w = E(213.6, 1) - E(213.6, 0); k.sign("vp_w_ladies", ladies(), (c[0] - w[0] * .05, 2.4, c[1] - w[1] * .05), (w[1] * -1, 0, w[0]), .74)
+    f = (L1 - L0) / np.hypot(*(L1 - L0)); g = np.array([-f[1], f[0]]); g = g if g @ [1, -1] < 0 else -g; c = L0 + f * .72 + g * .13; k.sign("vp_w_exit", exitsign(), (c[0], 2.52, c[1]), (-f[0], 0, -f[1]), .8)      # photo 35: half a metre across, right under the wall's top at the corner
+    c = E(214.4, 7.24); k.add("vp_galv", tube((c[0], .9, c[1]), (c[0], 2.75, c[1]), .035, n=6), node="notices"); w = np.array([.09, -.995]); k.sign("vp_w_ladies", ladies(), (c[0] - w[0] * .05, 2.28, c[1] - w[1] * .05), (-w[1], 0, w[0]), .56)
     pts = [np.array([*(L0 + (L1 - L0) * f)[:1], 2.92 + (hi + .75 - 2.92) * f, (L0 + (L1 - L0) * f)[1]]) for f in (.0, .25, .5, .75, 1)]; k.rail(pts, .85, gap=2.9, mids=(), m="vp_steeldark"); k.mesh(pts, .02, .85)
     R0, R1, R2 = np.array(BF[-1]), np.array((-36.0, -68.0)), np.array((-39.6, -66.9)); k.block("vp_white", R0, R1, .22, 1.2, 2.95, "whitewall", y1b=5.1); k.block("vp_white", R1, R2, .22, 3.4, 5.1, "whitewall")
     k.wall("vp_dark", R0 + (R1 - R0) * .25, R1, -1.2, 3.4, "whitewall"); k.wall("vp_dark", R1, R2, -1.2, 3.4, "whitewall"); k.block("vp_white", R0, R0 + (R1 - R0) * .25, .22, -.6, 1.3, "whitewall")
