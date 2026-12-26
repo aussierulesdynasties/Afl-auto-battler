@@ -715,11 +715,12 @@ def prism(mat, top, pts, h0, h1, under=None, edge=None, eh=.5, skip=()):
     if top: cap(top, p, h1)
     if under: cap(under, p, h0, False)
 def ribbed(mat, pts, h0, h1, pitch=.42, d=.09):
-    """Folded sheet round an outline: every fold a real one."""
+    """Folded sheet round an outline: every fold a real one. The raised faces are `mat`, the grooves and the folds' sides `mat`2: lit from behind at night the
+    real boxes glow in stripes (tg_v, lv10), which one paint all over drowned."""
     p = [np.array(q, float) for q in pts]; p = p if area(p) > 0 else p[::-1]
     for a, b in zip(p, p[1:] + p[:1]):
         v = b - a; L = np.linalg.norm(v); v /= L; o = np.array([v[1], -v[0]]); n = max(2, int(L / pitch)); q = [a + v * L * (k + f) / n + o * g for k in range(n) for f, g in ((0, 0), (.35, 0), (.5, d), (.85, d))] + [b]
-        for x, y in zip(q[:-1], q[1:]): wall(mat, x, y, h0, h1, tuple(o))
+        for i, (x, y) in enumerate(zip(q[:-1], q[1:])): wall(mat if i % 4 == 2 or not mat.startswith("gb_box") else mat + "2", x, y, h0, h1, tuple(o))
 def fins(a, b, h0, h1, out, n=6, blade="gb_silver"):
     """A dark window behind a row of deep grey upright blades, under a grey hood."""
     a, b, o = np.array(a, float), np.array(b, float), np.array(out, float); wall("gb_glass", a + o * .04, b + o * .04, h0, h1, out)
@@ -917,7 +918,7 @@ def gates():
     for h in (1.28, 1.85, 2.45, 3.05): rod("gb_steel", XZ(f(0, -.42), h), XZ(f(4.6, -.42), h), .035, 4)
     flight((54., 99.86), (71.1, 101.98), 2.05, DECK, 2.52, ((7.6, 1.6),), (.5, .5))
     tr = [(54., 98.72), (69.2, 100.4), (68., 97.4), (73.4, 95.), Q(21.3, 3.9), Q(20.7, 3.9), Q(20.1, 3.9)]; prism("gb_conc", "gb_floor", tr, 0, DECK); parapet([(54., 98.6), (69.2, 100.28)], DECK - .2, 12.2); put("gb_silver", quads((56.6, 12.2, 98.96), (69.2, 12.2, 100.36), (69.2, 13.7, 100.36), (56.6, 12.5, 98.96), [0, 0, 1.])); put("gb_silver", quads((56.6, 12.2, 98.86), (69.2, 12.2, 100.26), (69.2, 13.7, 100.26), (56.6, 12.5, 98.86), [0, 0, -1.]))
-    g = [W(46.3), W(54.1), W(54.1, 1.5), W(46.3, 1.5)]; ribbed("gb_box_t", g, 4.9, 8.3); cap("gb_dark", g, 8.32); prism("gb_dark", None, g, 3.87, 4.9, "gb_dark"); sign("10", XZ(W(53., 1.57), 4.38), np.cross([0, 1., 0], [O[0], 0, O[1]]), 1.5, .92)
+    g = [W(46.3), W(54.1), W(54.1, 1.5), W(46.3, 1.5)]; ribbed("gb_box_g", g, 4.9, 8.3); cap("gb_dark", g, 8.32); prism("gb_dark", None, g, 3.87, 4.9, "gb_dark"); sign("10", XZ(W(53., 1.57), 4.38), np.cross([0, 1., 0], [O[0], 0, O[1]]), 1.5, .92)
     for x, y in ((39.2, 7.9), (44.2, 8.4), (44.2, 1.5)): porthole(XZ(W(x, .02), y), tuple(O), .55)
     louvre(W(44.4), W(45.6), 9.9, 10.8, O); louvre(W(61.6, .02), W(62.6, .02), 2.25, 3.3, O); louvre(W(63.6, .02), W(64.4, .02), 2.35, 3.38, O); louvre(W(54.65, .02), W(55.5, .02), 5.5, 6.95, O)
     sail([tuple(P(*q)) for q in ((20.06, 6.75, 17.55), (21.01, 6.95, 17.55), (22.05, 4.95, 19.), (22.99, 6.75, 17.55), (23.94, 6.4, 17.55))], [tuple(P(20., 2.1, 16.6)), (67.8, 17.1, 98.), (82.2, 14.4, 95.8), (87.5, 17., 80.2), tuple(P(24., 2.1, 16.4))], 1.2, 2.4, .9)
@@ -1044,7 +1045,8 @@ def main(base, out):
     p("gb_conc", tex=conc, rough=.9); p("gb_tread", tex=tread, rough=.92); p("gb_tread_r", (128, 125, 118), .92); p("gb_aisle", (182, 175, 156), .9); p("gb_nose", (214, 184, 84), .8); p("gb_floor", (138, 135, 128), .93); p("gb_soffit", (176, 160, 136), .92)
     p("gb_pale", (206, 205, 200), .7); p("gb_board", (22, 28, 58), .45); p("gb_yellow", (246, 192, 30), .7); p("gb_rail", (172, 175, 178), .45, .4); p("gb_white", (222, 223, 220), .5); p("gb_steel", (74, 77, 80), .55, .2); p("gb_black", (30, 31, 33), .6); p("gb_grey", (140, 142, 143), .5, .2); p("lamps", (225, 230, 236), .25)
     p("gb_dark", (52, 53, 55), .85); p("gb_glass", (34, 42, 48), .12, .1); p("gb_glassrail", (120, 142, 148), .15, .1); p("gb_glassroof", (150, 164, 168), .2, .1); p("gb_slat", (206, 203, 194), .6, .1); p("gb_louvre", (228, 230, 232), .55, .05); p("gb_panel", (188, 190, 192), .7); p("gb_wall", (70, 72, 75), .85)
-    p("gb_fence", (60, 62, 66), .6); p("gb_nums", tex=nums, rough=.6); p("membrane_gb", (222, 220, 214), .75); p("membrane_lit_gb", (214, 206, 190), .85); p("gantry_lamp", (236, 238, 240), .3); f_ = io.BytesIO(); SHEET.save(f_, "PNG"); p("gb_signs", tex=f_.getvalue(), rough=.5, cut=True); p("gb_lit", tex=f_.getvalue(), rough=.5); p("gb_box_y", (240, 190, 40), .6, .1); p("gb_box_t", (16, 126, 138), .5, .1); p("gb_box_p", (128, 130, 172), .5, .1); p("gb_mesh", (24, 28, 33), .6, .1, alpha=.62); p("gb_foyer", (206, 204, 196), .8); p("gb_shopglass", (58, 68, 74), .15, .1); p("gb_teal", (16, 126, 138), .5, .1); p("gb_maroon", (120, 30, 48), .6); p("gb_navy", (18, 52, 98), .45); p("gb_silver", (186, 190, 194), .45, .2); p("gb_roofgrey", (178, 180, 180), .8)
+    p("gb_fence", (60, 62, 66), .6); p("gb_nums", tex=nums, rough=.6); p("membrane_gb", (222, 220, 214), .75); p("membrane_lit_gb", (214, 206, 190), .85); p("gantry_lamp", (236, 238, 240), .3); f_ = io.BytesIO(); SHEET.save(f_, "PNG"); p("gb_signs", tex=f_.getvalue(), rough=.5, cut=True); p("gb_lit", tex=f_.getvalue(), rough=.5); p("gb_box_y", (240, 190, 40), .6, .1); p("gb_box_t", (16, 126, 138), .5, .1); p("gb_box_p", (128, 130, 172), .5, .1); p("gb_box_y2", (214, 166, 32), .6, .1); p("gb_box_t2", (12, 104, 116), .5, .1); p("gb_box_p2", (96, 96, 138), .5, .1); p("gb_box_g", (98, 108, 104), .55, .1); p("gb_box_g2", (56, 62, 60), .6, .1);          # gate 10's box has no light in it
+    p("gb_mesh", (24, 28, 33), .6, .1, alpha=.62); p("gb_foyer", (206, 204, 196), .8); p("gb_shopglass", (58, 68, 74), .15, .1); p("gb_teal", (16, 126, 138), .5, .1); p("gb_maroon", (120, 30, 48), .6); p("gb_navy", (18, 52, 98), .45); p("gb_silver", (186, 190, 194), .45, .2); p("gb_roofgrey", (178, 180, 180), .8)
     p("gb_step", (150, 142, 122), .92); p("gb_green", (62, 96, 78), .95); p("gb_brown", (84, 66, 52), .15, .1); p("gb_trunk", (124, 112, 96), .95); p("gb_palm", (74, 104, 48), .85); p("screen", (18, 19, 22), .4)
     node = {"membrane_gb": "roof", "membrane_lit_gb": "roof", "gb_steel": "frame", "gb_white": "frame", "gb_louvre": "frame", "gb_rail": "nocast_rails", "gb_nose": "nocast_rails", "gb_nums": "nocast_rails", "screen": "screens", "lamps": "towers", "gb_grey": "frame", "gb_palm": "outside", "gb_trunk": "outside", "gb_mesh": "nocast_mesh"}
     for m, parts in A.items():

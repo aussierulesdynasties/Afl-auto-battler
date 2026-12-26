@@ -823,7 +823,8 @@ const NIGHT_GLOW := {
 		# Marvel (26 Dec): the terrace's strings of lamps, the lounge windows and the street front's glass
 		"outer_bulb": Color(3.0, 2.1, 1.0), "outer_black": Color(0.05, 0.044, 0.03), "fcglass": Color(0.1, 0.115, 0.1),
 		# The Gabba (26 Dec, photos lv10 and tg_v): the gate boxes lit through their ribs, the halls and shops behind them
-		"gb_box_y": Color(0.5, 0.33, 0.04), "gb_box_t": Color(0.02, 0.24, 0.42), "gb_box_p": Color(0.13, 0.14, 0.36), "gb_foyer": Color(0.3, 0.28, 0.24), "gb_shopglass": Color(0.14, 0.11, 0.06)}
+		"gb_box_y": Color(0.5, 0.33, 0.04), "gb_box_y2": Color(0.2, 0.13, 0.015), "gb_box_t": Color(0.012, 0.15, 0.27), "gb_box_t2": Color(0.004, 0.05, 0.1),
+		"gb_box_p": Color(0.1, 0.11, 0.24), "gb_box_p2": Color(0.02, 0.018, 0.07), "gb_foyer": Color(0.15, 0.135, 0.105), "gb_shopglass": Color(0.14, 0.11, 0.06)}
 ## Letters lit from inside after dark, painted on the same picture as the wall behind them: how strongly the picture's bright parts
 ## (the letters) glow (oval3d_stand's sign_glow). Optus's name signs, white and yellow on the dark bronze (photo 3d).
 const NIGHT_SIGNS := {"pf_led": 0.7, "pf_sign2": 0.6, "sign_a": 1.5, "sign_marvel": 1.2, "sign_stadium": 1.2, "sign_marvel_e": 1.2, "sign_stadium_e": 1.2, "outer_grid": 1.6, "gb_lit": 1.5}
