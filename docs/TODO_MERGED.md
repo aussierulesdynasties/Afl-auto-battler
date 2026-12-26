@@ -469,3 +469,4 @@ What has landed toward each open row of docs/TODO.md (and rows since closed), on
 - 202: Merged #2819: 3D 1.0 plan: four pick-ups.
 - 202: Merged #2822: 3D 1.0 plan: smother, Eddie's goal and two more clips.
 - 202: Merged #2824: 3D 1.0 plan: older clips play as filmed.
+- 202: Merged #2828: 3D 1.0 plan: ruck contest at a ball-up.
