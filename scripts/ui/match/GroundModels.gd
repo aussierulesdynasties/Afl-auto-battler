@@ -865,7 +865,7 @@ const DAY_WINDOWS := {
 		"mr_under": 0.45, "mr_black": 1.0, "mr_steel": 0.7, "mr_bracket": 0.8, "mr_deckedge": 0.6, "mr_blockdark": 0.6, "mr_dark": 0.6, "mr_slab": 0.35, "mr_planter": 0.4,
 		"mr_clad": 0.2, "mr_lcpane": 0.4, "mr_panel": 0.3, "mr_terr": 0.25, "mr_white": 0.12, "mr_col": 0.25, "mr_block": 0.3, "mr_blockgrey": 0.25, "mr_weather": 0.25, "mr_louvre": 0.3,
 		"mr_cream": 0.15, "mr_cream2": 0.25, "mr_sheetgrey": 0.3, "mr_brownframe": 0.35, "mr_timber": 0.4, "mr_navy": 0.3, "mr_screen2": 0.6, "mr_conc": 0.12, "mr_step": 0.12,
-		"mr_fascia": 0.6, "mr_ceil": 0.15, "mr_cwall": 0.2, "mr_ply": 0.2, "mr_navylo": 0.3,
+		"mr_fascia": 0.28, "mr_ceil": 0.15, "mr_cwall": 0.2, "mr_ply": 0.2, "mr_navylo": 0.3, "mr_gfront": 0.6, "mr_s_name": 0.28, "mr_s_tiostad": 0.3,
 		"sw_day": 1.0, "scr_day": -14.0}
 ## Glass that leans out over the field and mirrors the mown grass by day wherever the mirrored line of sight lands on it (the
 ## stand shader's field_glass, the grass in linear light). The Shane Warne Stand's boxes over and under its light blue deck: green
@@ -914,14 +914,14 @@ const DAY_LAMPS := {"mcc_conc": 0.547, "mcc_ceil": 0.238, "mcc_lounge": 0.547, "
 ## the inner rim and along the trusses lilac, the speaker pods as pale as photo 04 has them, and a warm cream strip under the rim
 ## beam where the lamps light it.
 const NIGHT_GLOW := {
+		# Football Park (tools/grounds/football_park/polish.py): the lamps of the four light towers, dark by day.
+		"fp_lamp": Color(6.0, 6.0, 6.2),
 		# ENGIE: the small lights in the roofs over the back rows (photos of 2018 and March 2024).
 		"engie_down": Color(3.4, 2.9, 2.0),
 		# GMHBA (26 Dec, the night photo of 2024 and the entrance at dusk): the rooms behind the entrance glass.
-		"nw_glass": Color(0.11, 0.085, 0.045), "nw_slat": Color(0.05, 0.025, 0.01), "membrane_lit_nw": Color(0.42, 0.28, 0.12),
+		"nw_glass": Color(0.028, 0.025, 0.017), "nw_glass_top": Color(0.085, 0.057, 0.018), "nw_slat": Color(0.05, 0.025, 0.01), "membrane_lit_nw": Color(0.165, 0.112, 0.034),
 		# and its roofs from below, lit by the lamps of the ground itself: the white fabric, the grey sheets behind it.
-		"membrane_lit_gm": Color(0.32, 0.36, 0.32), "zinc_under": Color(0.04, 0.038, 0.043),
-		# Football Park (tools/grounds/football_park/polish.py): the lamps of the four light towers, dark by day.
-		"fp_lamp": Color(6.0, 6.0, 6.2),
+		"membrane_lit_gm": Color(0.045, 0.047, 0.042), "zinc_under": Color(0.009, 0.009, 0.01),
 		# Bruce Stadium (tools/grounds/bruce/polish.py): the lamps of the four light towers, dark by day.
 		"br_flood": Color(6.0, 6.0, 6.2),
 		# Accor Stadium (26 Dec, the 2025 grand final at night): the lamps under the roof edge and on the arches.
@@ -1066,13 +1066,13 @@ const SEAT_NEAR_TO := {"mcg": 55.0}
 
 ## Each seat colour as the model paints it (the mean of its seat texture; sRGB).
 const SEAT_COLOURS := {
+	# Football Park (tools/grounds/football_park/polish.py): bare aluminium benches, the front rows old timber (1997 aerial, the empty bays).
+	"seat_fp_silver": Color8(152, 153, 157), "seat_fp_timber": Color8(134, 121, 102), "seat_fp_post": Color8(80, 77, 75),
 	# Waverley Park (tools/grounds/waverley_park/polish.py): painted timber benches, a colour to a block (1996 aerial).
 	"seat_wv_blue": Color8(74, 88, 134), "seat_wv_dkgreen": Color8(42, 68, 50), "seat_wv_dusk": Color8(136, 102, 98), "seat_wv_green": Color8(54, 118, 82),
 	"seat_wv_maroon": Color8(112, 50, 56), "seat_wv_navy": Color8(34, 38, 60), "seat_wv_red": Color8(176, 42, 48), "seat_wv_rose": Color8(186, 86, 84),
 	"seat_wv_rust": Color8(140, 78, 66), "seat_wv_sage": Color8(122, 142, 116), "seat_wv_timber": Color8(116, 102, 90), "seat_wv_white": Color8(176, 170, 166),
-	"seat_wv_yellow": Color8(206, 156, 62), "seat_wv_post": Color8(150, 152, 150),
-	# Football Park (tools/grounds/football_park/polish.py): bare aluminium benches, the front rows old timber (1997 aerial, the empty bays).
-	"seat_fp_silver": Color8(152, 153, 157), "seat_fp_timber": Color8(134, 121, 102),
+	"seat_wv_yellow": Color8(206, 156, 62), "seat_wv_post": Color8(88, 82, 78),
 	# Bruce Stadium (tools/grounds/bruce/polish.py): one orange-brown everywhere (two photos of 18 April 1990).
 	"seat_br_orange": Color8(190, 104, 42),
 	# Subiaco Oval (tools/grounds/subiaco/polish.py): the dark green seats of all its stands (level photo from the south seats).
