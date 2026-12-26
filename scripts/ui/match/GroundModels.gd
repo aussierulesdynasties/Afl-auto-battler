@@ -397,6 +397,8 @@ const MATERIAL_FIX := {
 		# The practice nets' veil is matte: glossy, it mirrored the sky and the roof net read as a sheet
 		# of blue from above.
 		"mesh": {"roughness": 1.0, "metallic_specular": 0.0},
+		# The grass hill, beds and practice turf are matte: seen low from the stand their sheen turned the lawn olive-brown.
+		"grass_bank": {"metallic_specular": 0.0}, "scrub": {"metallic_specular": 0.0}, "turf_dark": {"metallic_specular": 0.0}, "mulch": {"metallic_specular": 0.0},
 	},
 	# GMHBA (Google Earth 3D, 2026-11-22): the treads under the roofs were painted dark ("_d") and then shaded
 	# again by the real roof, so they read near-black where the real rows read mid grey; the shade is the
