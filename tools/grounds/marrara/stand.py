@@ -29,18 +29,23 @@ def ar(a, b, R, y, step=ST / 4): return [P3(t, R, y) for t in np.linspace(a, b, 
 def signed(k, name, im, t, R, y, h, w=None, node="signs", em=None, right=None):
     """A sign on the arc wall R, read from the field: its words run north to south's right hand (from the field, south is on the left)."""
     c = P3(t, R - .03 - (0 if right is not None else (w or h * im.width / im.height) ** 2 / (8 * R)), y); a = np.radians(t); k.sign(name, im, c, (-np.sin(a), 0, -np.cos(a)) if right is None else right, h, w, node=node, em=em)
+def arcsign(k, name, im, t, R, y0, y1, node="signs", step=ST / 4):
+    """An opaque board laid along the arc wall R from t[0] (its left end seen from the field, the south) to t[1], y0 to y1, bent as the wall is."""
+    if name not in k.size: k.size[name] = 1.0; k.paint(name, tex=png(im), rough=.7)
+    n = max(1, int(np.ceil(abs(t[1] - t[0]) / step))); q = np.linspace(t[0], t[1], n + 1); u = np.linspace(0, 1, n + 1); V, U = [], []
+    for a, b, c, e in zip(q[:-1], q[1:], u[:-1], u[1:]): V.append(quad(P3(a, R, y0), P3(b, R, y0), P3(b, R, y1), P3(a, R, y1))); U.append(np.array([[[c, 1], [e, 1], [e, 0]], [[c, 1], [e, 0], [c, 0]]], float))
+    k.add(name, np.concatenate(V), np.concatenate(U), node)
 def back(t): a = np.radians(t); return np.array([-np.cos(a), np.sin(a)])
 
 
-def tio(px=110, bg=(255, 255, 255), stadium=None, col=(255, 255, 255), base=None):
-    """The TiO badge: a pale square, its T and O blue and its i red; `stadium` adds the word beside it."""
-    S = px * 4; im = Image.new("RGBA", (int(S * 1.28), S), (0, 0, 0, 0)); d = ImageDraw.Draw(im); d.rounded_rectangle([S * .03, S * .05, S * 1.25, S * .95], S * .16, fill=bg + (255,)); f = ImageFont.truetype(FONT + "arialbd.ttf", int(S * .62))
-    for ch, x, c in (("T", .30, (24, 72, 138)), ("i", .60, (206, 34, 40)), ("O", .92, (24, 72, 138))): d.text((S * x, S * .5), ch, font=f, fill=c + (255,), anchor="mm")
-    im = im.resize((int(px * 1.28), px), Image.LANCZOS)
-    if stadium is None and base is None: return im
-    w = words(stadium, col, None, "arial.ttf", int(px * .62), 0.02) if stadium else None; W = im.width + (int(px * .25) + w.width if w else 0); out = Image.new("RGBA", (W + 2 * int(px * .2), px + 2 * int(px * .12)), (tuple(base) + (255,)) if base else (0, 0, 0, 0)); out.alpha_composite(im, (int(px * .2), int(px * .12)))
-    if w: out.alpha_composite(w, (int(px * .2) + im.width + int(px * .25), int(px * .12) + (px - w.height) // 2 + int(px * .04)))
-    return out
+def tio(px=110, bg=(236, 236, 226), stadium=None, col=(244, 246, 246), wide=1.6):
+    """The TiO badge traced from the gates' own (photo 03): a pale plate rounded at two corners, a blue T, a red i, the Territory in a blue O; `stadium` adds the word beside it."""
+    S = px * 4; W = S * wide; im = Image.new("RGBA", (int(W), S), bg + (0,)); d = ImageDraw.Draw(im); X = lambda v: (v - 345) / 403 * W; Y = lambda v: (v - 408) / 227 * S; bl, rd = (26, 74, 150), (196, 40, 48); r = S * .24
+    d.rounded_rectangle([0, 0, W - 1, S - 1], r, fill=bg + (255,)); d.rectangle([0, 0, r, r], fill=bg + (255,)); d.rectangle([W - r, S - r, W, S], fill=bg + (255,))
+    for c, q in ((bl, (371, 436, 481, 488)), (bl, (401, 486, 451, 605)), (rd, (493, 435, 545, 485)), (rd, (493, 497, 545, 605))): d.rectangle([X(q[0]), Y(q[1]), X(q[2]), Y(q[3])], fill=c + (255,))
+    d.ellipse([X(555), Y(433), X(716), Y(603)], fill=bl + (255,)); d.polygon([(X(a), Y(b)) for a, b in ((595, 575), (595, 487), (606, 456), (622, 446), (634, 456), (656, 448), (659, 474), (676, 490), (676, 575))], fill=bg + (255,)); im = im.resize((int(px * wide), px), Image.LANCZOS)
+    if stadium is None: return im
+    w = words(stadium, col, None, "seguisb.ttf", px, 0.0); w = w.resize((int(px * 3.35), int(px * .71)), Image.LANCZOS); out = Image.new("RGBA", (im.width + int(px * .24) + w.width, px), tuple(col) + (0,)); out.alpha_composite(im, (0, 0)); out.alpha_composite(w, (im.width + int(px * .24), int(px * .13))); return out
 def ad(w, h, bg, items, border=None):
     """A flat board w by h pixels: items (words, x, y middle as a part of the board, size as a part of its height, colour, font)."""
     im = Image.new("RGB", (w, h), bg); d = ImageDraw.Draw(im)
@@ -135,79 +140,130 @@ def decks(k):
             q = P(sd * (a * .22 + b * .78), 139.12)
             for y in (2.2, 2.85): k.add("mr_white", box((q[0], y, q[1]), np.r_[back(0)[0], 0, 0] * .18, (0, .29, 0), (0, 0, .42)), node="stand"); k.add("mr_black", box((q[0] - .19, y, q[1]), (.005, 0, 0), (0, .22, 0), (0, 0, .24)), node="stand")
         sw(k, "mr_cream", *s(12.5, ENDT), [(139.55, 4.55), (140.45, 3.95), (140.42, 3.9), (139.5, 4.45)], "stand")
-        # the boxes on the deck
-        for i, (a, b) in enumerate(((12.45, 16.6), (16.6, 20.75))):
-            u, v = s(a, b); sw(k, "mr_deckedge", u, v, [(134.6, UP_), (134.6, 8.85)], "stand"); sw(k, "mr_glass", u, v, [(134.66, 8.85), (134.66, 11.0)], "glass"); sw(k, "mr_navy" if sd > 0 and i else "mr_deckedge", u, v, [(134.6, 11.0), (134.6, 12.85)], "stand"); sw(k, "mr_deckedge", u, v, [(134.6, 12.85), (138.6, 12.4)], "stand"); fr = []
-            for t in np.linspace(u, v, 9): fr.append(beam(P3(t, 134.62, 8.85), P3(t, 134.62, 11.0), .06))
-            for y in (8.85, 11.0): fr.append(pipe(ar(u, v, 134.62, y), .035, 4))
+        # the boxes on the deck: a dark strip of glass, the long boards over it, open under the roof
+        y2, top = (10.72, 12.35) if sd > 0 else (10.75, 12.0)
+        for i, (a, b) in enumerate(((13.2, 17.05), (17.05, 20.9)) if sd > 0 else ((12.45, 16.6), (16.6, 20.75))):
+            u, v = s(a, b); sw(k, "mr_fascia", u, v, [(134.6, UP_), (134.6, 8.85)], "stand"); sw(k, "mr_gfront", u, v, [(134.66, 8.85), (134.66, y2)], "glass"); sw(k, "mr_navy" if sd > 0 and i else "mr_fascia", u, v, [(134.6, y2), (134.6, top)], "stand"); sw(k, "mr_deckedge", u, v, [(134.6, top), (138.6, 12.0)], "stand"); fr = []
+            for t in np.linspace(u, v, 6 if sd > 0 else 8): fr.append(beam(P3(t, 134.62, 8.85), P3(t, 134.62, y2), .05))
+            for y in (8.85, y2): fr.append(pipe(ar(u, v, 134.62, y), .03, 4))
             k.add("mr_white", np.concatenate(fr), node="frames")
             if sd > 0 and i == 0: sw(k, "mr_navy", u, v, [(138.6, UP_), (138.6, 12.5)], "stand")
             elif sd > 0: sw(k, "mr_cream", u, v, [(138.6, UP_), (138.6, 10.5)], "stand"); sw(k, "mr_navy", u, v, [(138.6, 10.5), (138.6, 12.5)], "stand")
             else: sw(k, "mr_cream", u, v, [(138.6, UP_), (138.6, 12.5)], "stand")
-        for t in (12.45, 20.75): openwall(k, "mr_deckedge", P(sd * t, 134.6), P(sd * t, 138.6), [(0, UP_), (4, UP_), (4, 12.45), (0, 12.85)], (), None, node="stand")
+        for t in (13.2, 20.9) if sd > 0 else (12.45, 20.75): openwall(k, "mr_deckedge", P(sd * t, 134.6), P(sd * t, 138.6), [(0, UP_), (4, UP_), (4, 12.0), (0, top)], (), None, node="stand")
+        if sd > 0: sw(k, "mr_deckedge", 12.45, 13.2, [(136.0, UP_), (136.0, 12.3)], "stand"); sw(k, "mr_navy", 12.45, 13.2, [(138.6, UP_), (138.6, 12.5)], "stand")
         # the rooms at the edge of the concourse and behind it
-        kiosk(k, *s(15.4, 16.95), 132.85, 135.3, 4.95, 7.9, "mr_white", (5.75, 7.05), sd); u, v = s(21.35, 22.5); hut(k, u, v, sd); sw(k, "mr_deckedge", u - .2, v + .2, [(132.4, 7.66), (132.4, 7.74), (135.5, 7.92), (135.5, 7.84), (132.4, 7.66)], "stand", 1)
-        for a, b, m in ((14.95, 16.5, "mr_block"), (19.9, 21.4, "mr_block")):
-            u, v = s(a, b); sw(k, m, u, v, [(137.0, CON), (137.0, 7.9)], "stand"); sw(k, m, u, v, [(139.35, CON), (139.35, 7.9)], "stand"); rw(k, m, u, 137.0, 139.35, CON, 7.9, "stand"); rw(k, m, v, 137.0, 139.35, CON, 7.9, "stand")
+        kiosk(k, *s(15.4, 16.95), 132.85, 135.3, 4.95, 7.9, "mr_col", (5.75, 7.05), sd); u, v = s(21.35, 22.5); hut(k, u, v, sd); sw(k, "mr_deckedge", u - .2, v + .2, [(132.4, 7.66), (132.4, 7.74), (135.5, 7.92), (135.5, 7.84), (132.4, 7.66)], "stand", 1)
+        for a, b, Ra, Rb in ((14.95, 16.5, 136.0, 138.1), (19.9, 21.4, 135.75, 137.2)):      # the room behind the kiosk; the store behind the grey hut, which hides it from the seats (06, 16): daylight between and beyond them
+            u, v = s(a, b); [sw(k, "mr_block", u, v, [(R, CON), (R, 7.9)], "stand") for R in (Ra, Rb)]; [rw(k, "mr_block", t, Ra, Rb, CON, 7.9, "stand") for t in (u, v)]
+        o = np.radians(sd * 16.5); s_ = np.array([np.sin(o), 0, np.cos(o)]) * sd; r = np.array([-np.cos(o), 0, np.sin(o)]); c = P3(sd * 16.5, 137.0, 7.47) + s_ * .19      # on its end: the blue door, the air conditioner over it (10, 16)
+        k.add("mr_white", box(c, r * .45, UP * .36, s_ * .17), node="stand"); k.add("mr_dark", tube(c - r * .12 + s_ * .165, c - r * .12 + s_ * .185, .27, .27, 14), node="stand"); rw(k, "mr_door", sd * 16.52, 136.6, 137.35, CON, 7.15, "stand")
     for i in range(-8, 9):      # the concrete columns, front and back
         t = min(max(ST * i, -32.35), 32.35)
-        for R in (135.0, 138.75) if abs(i) > 2 else (135.0,): a = np.radians(t); c = P3(t, R, (CON + 7.9) / 2); k.add("mr_col", box(c, np.array([np.cos(a), 0, -np.sin(a)]) * .3, UP * (7.9 - CON) / 2, np.array([np.sin(a), 0, np.cos(a)]) * .27), node="stand")
-        if abs(i) in (3, 4, 5, 6, 7): signed(k, "mr_s_nosmoke", nosmoke(), t, 134.68, 6.95, .55); signed(k, "mr_s_great" if i % 2 else "mr_s_blue", great() if i % 2 else bluepost(), t, 134.68, 6.2, .75)
-def nosmoke():
-    im = Image.new("RGB", (120, 130), (238, 238, 234)); d = ImageDraw.Draw(im); d.ellipse([32, 14, 88, 70], outline=(200, 30, 36), width=8); d.rectangle([44, 38, 76, 46], fill=(30, 30, 30)); d.line([42, 24, 78, 60], fill=(200, 30, 36), width=7)
-    for y in (84, 96, 108): d.rectangle([22, y, 98, y + 4], fill=(90, 90, 92))
-    return im
-def great(): return ad(150, 190, (206, 188, 146), [("GREAT", .5, .62, .16, (44, 46, 36), "arialbd.ttf"), ("NORTHERN", .5, .78, .13, (44, 46, 36), "arialbd.ttf")], (90, 84, 60))
-def bluepost(): return ad(150, 190, (66, 122, 172), [("TiO", .5, .28, .22, (240, 244, 248), "arialbd.ttf"), ("STADIUM", .5, .55, .12, (240, 244, 248), "arial.ttf")])
+        for R in (135.3, 138.2 if abs(i) == 3 else 138.75) if abs(i) > 2 else (135.3,): a = np.radians(t); c = P3(t, R, (CON + 7.9) / 2); k.add("mr_col", box(c, np.array([np.cos(a), 0, -np.sin(a)]) * .25, UP * (7.9 - CON) / 2, np.array([np.sin(a), 0, np.cos(a)]) * .22), node="stand")
+        for sd, m in ((-1, POST_N.get(i)), (1, POST_S.get(i))):      # the notices hang on the columns' two sides, not on the face to the field (16, 17 and 21 from the north, 10 and 11 from the south)
+            if m is None: continue
+            for nm, im, y, h in (("mr_s_nosmoke", nosmoke, 7.33, .52), ("mr_s_" + m, *{"blue": (bluepost, 6.52, 1.10), "great": (great, 6.70, .68), "green": (greenpost, 6.64, .78)}[m])):
+                a = np.radians(t); k.sign(nm, im(), P3(t, 135.3, y) + np.array([np.sin(a), 0, np.cos(a)]) * .24 * sd, np.array([np.cos(a), 0, -np.sin(a)]) * sd, h, .44, node="signs")
+POST_N = {-6: "great", -4: "blue", -3: "great", -2: "blue", -1: "great", 0: "green", 1: "blue", 2: "great", 3: "blue"}; POST_S = {4: "blue", 3: "great", 2: "blue", -1: "blue"}
+def card(w, h, bg, f):
+    im = Image.new("RGB", (w * 2, h * 2), bg); d = ImageDraw.Draw(im); T = lambda t, x, y, z, c, b="arialbd.ttf": d.text((x * 2, y * 2), t, font=ImageFont.truetype(FONT + b, int(z * 2)), fill=c, anchor="mm"); f(d, T, lambda *q: [v * 2 for v in q]); return im.resize((w, h), Image.LANCZOS)
+def nosmoke():      # photo 17: white, the barred cigarette in a black ring, small print over and under it
+    def f(d, T, R): d.ellipse(R(40, 34, 92, 86), outline=(28, 30, 32), width=10); d.rectangle(R(48, 56, 84, 63), fill=(28, 30, 32)); d.line(R(48, 43, 84, 78), fill=(28, 30, 32), width=9); [d.rectangle(R(18, y, 114, y + 3), fill=(120, 122, 124)) for y in (12, 20, 102, 112, 122)]
+    return card(132, 148, (232, 232, 228), f)
+def great():        # photo 17: a buff card, the leaping fish, the two words
+    def f(d, T, R): c = (44, 40, 30); d.polygon(R(30, 78, 46, 52, 76, 34, 92, 22, 88, 40, 104, 62, 96, 78, 84, 64, 60, 66, 44, 84), fill=c); T("GREAT", 67, 112, 31, c); T("NORTHERN", 67, 140, 20, c)
+    return card(134, 200, (186, 164, 118), f)
+def bluepost():     # photo 17: the blue beer notice, its words over and under a tilted can
+    def f(d, T, R): w = (232, 240, 246); T("LOWER CARB", 66, 16, 19, w); T("LOWER CARB", 66, 306, 19, w); [d.line(R(8, y, 124, y), fill=(74, 134, 190), width=3) for y in range(34, 296, 14)]; d.polygon(R(34, 74, 88, 58, 108, 226, 54, 244), fill=(22, 62, 122)); d.polygon(R(35, 82, 89, 66, 91, 82, 37, 98), fill=(206, 214, 222)); T("DRY", 70, 128, 27, w); d.polygon(R(54, 172, 76, 150, 92, 168, 84, 206, 64, 212), fill=w)
+    return card(132, 336, (52, 112, 170), f)
+def greenpost():    # photo 17: green, a dark panel over two pale marks
+    def f(d, T, R): d.rectangle(R(24, 20, 110, 92), fill=(18, 34, 34)); [d.rectangle(R(38, y, 96, y + 5), fill=(170, 186, 180)) for y in (38, 50)]; d.polygon(R(30, 160, 60, 148, 68, 206, 38, 216), fill=(226, 234, 224)); d.polygon(R(76, 150, 100, 158, 92, 212, 70, 204), fill=(196, 216, 190))
+    return card(134, 244, (30, 128, 98), f)
 
 
 # ---------------------------------------------------------------------------------------------------------- the glazed middle
+FB, GB, GT, BT, RB = 7.95, 8.98, 11.05, 11.7, 136.2      # foot of the dark edge, foot and top of the glass, top of the dark band over it; the blue wall's own arc (solved from photos 16, 17 and 10)
 def middle(k):
-    f = 133.3
-    for a, b in ((-8.1, 4.25), (4.75, 12.45)):
-        sw(k, "mr_deckedge", a, b, [(f, 7.9), (f, 8.95)], "stand"); sw(k, "mr_glass", a, b, [(f + .05, 8.95), (f + .05, 11.1)], "glass"); sw(k, "mr_deckedge", a, b, [(f, 11.1), (f, 12.4)], "stand"); fr = []; n = int(round((b - a) / .62))
-        for t in np.linspace(a, b, n + 1): fr.append(beam(P3(t, f + .01, 8.95), P3(t, f + .01, 11.1), .05))
-        for y in (8.95, 11.1): fr.append(pipe(ar(a, b, f + .01, y), .035, 4))
-        k.add("mr_white", np.concatenate(fr), node="frames"); rw(k, "mr_deckedge", a, f, 134.7, 7.9, 12.4, "stand"); rw(k, "mr_deckedge", b, f, 134.7, 7.9, 12.4, "stand")
-    sw(k, "mr_black", 4.2, 4.8, [(134.6, 7.9), (134.6, 12.4)], "stand", 1)                                        # the dark slot and the small hanging balcony before it
-    slab(k, 3.45, 5.65, 132.0, f, 7.86, 7.98, "mr_black", "mr_black", "mr_black"); rail(k, [P3(3.45, f, 7.98), *ar(3.45, 5.65, 132.03, 7.98), P3(5.65, f, 7.98)], 1.0, .13, 1.4, "mr_black")
-    # Da Silva Hebron's box at the north end of the strip: its balcony runs on from the boxes
-    sw(k, "mr_glass", -12.45, -8.1, [(134.66, UP_), (134.66, 11.0)], "glass"); sw(k, "mr_deckedge", -12.45, -8.1, [(134.6, 11.0), (134.6, 12.4)], "stand"); k.add("mr_white", np.concatenate([beam(P3(t, 134.6, UP_), P3(t, 134.6, 11.0), .06) for t in np.linspace(-12.4, -8.15, 8)] + [pipe(ar(-12.45, -8.1, 134.6, 11.0), .035, 4)]), node="frames")
-    sw(k, "mr_slab", -12.45, 12.45, [(f - .02, 7.9), (139.6, 7.9)], "stand"); sw(k, "mr_black", -12.45, 12.45, [(f, 12.4), (139.6, 12.4)], "stand")
-    # over it: the room with its window, the open terrace, the blue wall with the ground's name
-    roof = lambda R: CY(R) - .14
-    sw(k, "mr_deckedge", 8.6, 12.3, [(133.9, 12.4), (133.9, 12.8)], "stand"); sw(k, "mr_deckedge", 8.6, 12.3, [(133.9, 14.1), (133.9, roof(133.9))], "stand"); sw(k, "mr_glassdark", 8.6, 12.3, [(133.96, 12.8), (133.96, 14.1)], "glass"); fr = [beam(P3(t, 133.9, 12.8), P3(t, 133.9, 14.1), .07) for t in np.linspace(8.6, 12.3, 5)] + [pipe(ar(8.6, 12.3, 133.9, y), .04, 4) for y in (12.8, 14.1)]; k.add("mr_white", np.concatenate(fr), node="frames")
-    for t in (8.6, 12.3): openwall(k, "mr_deckedge", P(t, 133.9), P(t, 139.6), [(0, 12.4), (5.7, 12.4), (5.7, roof(139.6)), (0, roof(133.9))], (), None, node="stand")
-    rail(k, ar(4.3, 8.55, 133.5, 12.4), 1.0, .13, 1.6, "mr_steel"); sw(k, "mr_navy", -8.05, 8.6, [(137.0, 12.4), (137.0, roof(137))], "stand"); openwall(k, "mr_cream", P(-8.05, 137.0), P(-8.05, 139.6), [(0, 12.4), (2.6, 12.4), (2.6, roof(139.6)), (0, roof(137))], (), None, node="stand")
-    sw(k, "mr_deckedge", -12.3, -8.05, [(139.55, 12.4), (139.55, roof(139.55))], "stand")
-    for a, b in ((9.0, 12.4), (4.6, 7.6), (-3.6, .1), (-7.2, -4.6), (-12.4, -8.2)): sw(k, "mr_block", a, b, [(139.45, CON), (139.45, 7.9)], "stand"); sw(k, "mr_block", a, b, [(139.6, CON), (139.6, 7.9)], "stand"); rw(k, "mr_block", a, 139.45, 139.6, CON, 7.9, "stand"); rw(k, "mr_block", b, 139.45, 139.6, CON, 7.9, "stand")
+    f = 133.3; BY = ST / 6
+    for a, b, bars in ((-8.1, 4.25, None), (4.75, 12.45, (11.35, 10.45, 9.7, 9.0, 8.5, 7.9, 7.0, 5.85, 5.1))):
+        sw(k, "mr_fascia", a, b, [(f, FB), (f, GB)], "stand"); sw(k, "mr_gfront", a, b, [(f + .05, GB), (f + .05, GT)], "glass", BY); sw(k, "mr_fascia", a, b, [(f, GT), (f, BT)], "stand"); sw(k, "mr_edge", a, b, [(f - .03, BT - .02), (f - .03, BT + .03), (f + .15, BT + .03)], "stand")
+        if bars is None: k.add("mr_joint", np.concatenate([beam(P3(t, f + .03, GB), P3(t, f + .03, GT), .028) for t in np.arange(-2 * ST + BY, b - .2, BY)]), node="frames")      # six panes to a bay, hair joints (17)
+        else: k.add("mr_joint", np.concatenate([beam(P3(t, f + .02, GB), P3(t, f + .02, GT), .035) for t in bars]), node="frames")
+        k.add("mr_white", np.concatenate([beam(P3(t, f + .01, GB), P3(t, f + .01, GT), .05) for t in (a + .03, b - .03)] + [pipe(ar(a, b, f + .01, y), .024, 4) for y in (GB, GT)]), node="frames"); rw(k, "mr_fascia", a, f, 134.7, FB, BT, "stand"); rw(k, "mr_fascia", b, f, 134.7, FB, BT, "stand")
+    sw(k, "mr_black", 4.2, 4.8, [(134.6, FB), (134.6, BT)], "stand", 1)                                        # the dark slot and the small hanging balcony before it
+    slab(k, 3.5, 5.65, 131.95, f, 7.5, 7.6, "mr_black", "mr_black", "mr_grey"); sw(k, "mr_dark", 3.5, 5.65, [(132.02, 7.6), (132.02, 8.35)], "stand", 1); [rw(k, "mr_dark", t, 132.02, f, 7.6, 8.35, "stand") for t in (3.52, 5.63)]; rail(k, [P3(3.5, f, 7.6), *ar(3.5, 5.65, 131.97, 7.6), P3(5.65, f, 7.6)], .98, None, 1.2, "mr_steel", mids=(.5,))
+    # De Silva Hebron's box at the north end of the strip: its balcony runs on from the boxes
+    sw(k, "mr_gfront", -12.45, -8.1, [(134.66, UP_), (134.66, 10.75)], "glass"); sw(k, "mr_fascia", -12.45, -8.1, [(134.6, 10.75), (134.6, BT)], "stand"); k.add("mr_white", np.concatenate([beam(P3(t, 134.6, UP_), P3(t, 134.6, 10.75), .05) for t in np.linspace(-12.4, -8.4, 8)] + [pipe(ar(-12.45, -8.4, 134.6, 10.75), .03, 4)]), node="frames")
+    sw(k, "mr_ceil", -12.45, 12.45, [(f - .02, 7.92), (139.6, 7.92)], "stand"); sw(k, "mr_slab", -12.45, 12.45, [(f - .02, FB), (f + .3, FB)], "stand"); sw(k, "mr_black", -8.1, 12.45, [(f, BT), (139.6, BT)], "stand"); sw(k, "mr_black", -12.45, -8.1, [(134.6, BT), (139.6, BT)], "stand")
+    # over it: the room with its window, the open terrace with its dark back wall, the blue wall with the ground's name between the roof beams
+    roof = lambda R: CY(R) - .10; g = 133.6
+    sw(k, "mr_fascia", 8.6, 12.4, [(g, BT), (g, 12.5)], "stand"); sw(k, "mr_fascia", 8.6, 12.4, [(g, 13.95), (g, roof(g))], "stand"); sw(k, "mr_gfront", 8.6, 12.4, [(g + .06, 12.5), (g + .06, 13.95)], "glass"); k.add("mr_white", np.concatenate([beam(P3(t, g, 12.5), P3(t, g, 13.95), .07) for t in (8.63, 11.2, 12.37)] + [pipe(ar(8.6, 12.4, g, y), .035, 4) for y in (12.5, 13.95)]), node="frames")
+    for t in (8.6, 12.4): openwall(k, "mr_fascia", P(t, g), P(t, 139.6), [(0, BT), (6, BT), (6, roof(139.6)), (0, roof(g))], (), None, node="stand")
+    rail(k, ar(4.3, 8.55, 133.5, BT), 1.0, None, 1.6, "mr_steel", mids=(.35, .68)); sw(k, "mr_deckedge", ST, 8.6, [(RB, BT), (RB, roof(RB))], "stand"); sm = 13.93
+    for a, b in ((-8.05, -ST), (0, ST)): sw(k, "mr_navylo", a, b, [(RB, BT), (RB, sm)], "stand"); sw(k, "mr_navy", a, b, [(RB, sm), (RB, roof(RB))], "stand")
+    for i in (-2, -1, 0, 1): t = ST * i + (.1 if i == -2 else 0); a = np.radians(t); k.add("mr_navy", box(P3(t, RB - .06, (BT + roof(RB)) / 2), np.array([np.cos(a), 0, -np.sin(a)]) * .12, UP * (roof(RB) - BT) / 2, np.array([np.sin(a), 0, np.cos(a)]) * .16), node="stand")
+    im = Image.new("RGB", (1020, 288), (21, 46, 88)); h = 288 / (roof(RB) - BT); d = ImageDraw.Draw(im); d.rectangle([0, int((roof(RB) - sm) * h), 1020, 288], fill=(45, 74, 118)); b = tio(int(1.46 * h), stadium="Stadium"); b = b.resize((int(1020 * 3.33 / ST), int(1.46 * h)), Image.LANCZOS); im.paste(b, (int(1020 * .10 / ST), int((roof(RB) - 14.24) * h)), b); arcsign(k, "mr_s_tiostad", im, (0, -ST), RB, BT, roof(RB))
+    k.add("mr_white", box(P3(-7.45, RB - .02, 13.85), np.array([1, 0, 0]) * .02, UP * .25, np.array([np.sin(np.radians(-7.45)), 0, np.cos(np.radians(-7.45))]) * .6), node="frames"); k.add("mr_glassdark", box(P3(-7.45, RB - .05, 13.85), np.array([1, 0, 0]) * .02, UP * .19, np.array([np.sin(np.radians(-7.45)), 0, np.cos(np.radians(-7.45))]) * .54), node="frames")      # its one small window (G, 16, 17)
+    c = P3(-8.15, RB + .1, 0); k.add("mr_cream", tube(c + UP * BT, c + UP * roof(RB), .33, n=12), node="stand"); openwall(k, "mr_cream", P(-8.2, RB + .3), P(-8.2, 139.6), [(0, BT), (3.1, BT), (3.1, roof(139.6)), (0, roof(RB))], (), None, node="stand")
+    concourse(k)
+def concourse(k):
+    """Behind the last row (photos 16 and 17): dark concrete ceiling on beams from column to column, pipes and tube lights under it; the block walls of the rooms each side with
+    their doors and signs, the boarded wall with its double door before the stair between them."""
+    y = 7.92; W = 138.2; hw = lambda t: (np.sin(np.radians(t)), 0, np.cos(np.radians(t)))
+    for i in range(-3, 4):
+        a, b = P3(ST * i, 134.6, y - .18), P3(ST * i, 141.0 if abs(i) < 2 else W, y - .18); k.add("mr_ceil", beam(a, b, .32, .36), node="stand")
+    for R, r, m in ((134.35, .05, "mr_brown"), (136.3, .035, "mr_brown"), (137.3, .06, "mr_brown")): k.add(m, pipe(ar(-12.3, 12.3, R, y - .5 - r, ST / 2), r, 5), node="stand")
+    for t, R in ((-3.0, 136.0), (-1.1, 137.2), (1.6, 136.0), (2.9, 137.2), (-6.3, 136.4), (6.4, 136.4)): k.add("mr_white", box(P3(t, R, y - .42), np.array(hw(t)) * .62, UP * .035, np.array([1, 0, 0]) * .07), node="stand")
+    sw(k, "mr_ceil", -4.7, 5.6, [(139.6, 7.92), (141.05, 7.92)], "stand"); sw(k, "mr_dark", -4.7, 5.6, [(141.0, 7.6), (141.0, 7.92)], "stand")
+    for a, b in ((-12.45, -4.7), (5.6, 12.45)): sw(k, "mr_cwall", a, b, [(W, CON), (W, y)], "stand"); sw(k, "mr_cwall", a, b, [(139.6, CON), (139.6, y)], "stand"); [rw(k, "mr_cwall", t, W, 141.0 if abs(t) < 6 else 139.6, CON, y, "stand") for t in (a, b)]
+    def panel(m, a, b, y0, y1, R=W, o=.03): sw(k, m, a, b, [(R - o, y0), (R - o, y1)], "stand", max(.2, b - a))
+    for m, a, b, R in (("mr_ply", -4.7, 1.02, 141.0), ("mr_ply", 2.75, 3.7, 141.0)): panel(m, a, b, CON, 7.6, R, 0)
+    panel("mr_dark", 3.7, 5.6, CON, y, 141.0, 0); panel("mr_dark", 1.02, 2.75, CON, 7.5, 141.0, -.25); fr = [beam(P3(t, 140.98, CON), P3(t, 140.98, 7.5), .10) for t in (1.05, 1.9, 2.72)] + [beam(P3(1.02, 140.98, 7.5), P3(2.75, 140.98, 7.5), .10)]; k.add("mr_white", np.concatenate(fr), node="frames")
+    k.add("mr_white", np.concatenate([beam(P3(t, 140.98, CON), P3(t, 140.98, 7.45), .09) for t in (-2.95, -1.95)] + [beam(P3(-2.95, 140.98, 7.45), P3(-1.95, 140.98, 7.45), .09)]), node="frames")
+    panel("mr_dark", 4.75, 5.55, 6.55, 7.45); panel("mr_white", 4.6, 5.6, 6.2, 6.5, W, .25)      # the dark hatch and its white counter by the south wall's end
+    for t, m in ((-8.75, "mr_dark"), (-11.6, "mr_dark"), (11.9, "mr_door"), (10.45, "mr_door"), (6.72, "mr_dark")): panel(m, t - .21, t + .21, CON, 7.25); k.add("mr_grey", np.concatenate([beam(P3(q, W - .03, CON), P3(q, W - .03, 7.28), .06) for q in (t - .22, t + .22)] + [beam(P3(t - .22, W - .03, 7.28), P3(t + .22, W - .03, 7.28), .06)]), node="frames")
+    im = Image.new("RGB", (150, 64), (232, 234, 234)); d = ImageDraw.Draw(im); [(d.ellipse([x - 7, 8, x + 7, 22], fill=(24, 30, 40)), d.polygon([(x - 10, 26), (x + 10, 26), (x + 6, 56), (x - 6, 56)], fill=(24, 30, 40))) for x in (28, 74, 122)]
+    for t in (-7.35, 11.1): signed(k, "mr_s_wc", im, t, W - .02, 7.05, .36)
+    signed(k, "mr_s_entry", ad(150, 90, (236, 236, 230), [("ENTRY", .5, .56, .34, (168, 34, 34), "arialbd.ttf")]), -8.75, W - .02, 7.55, .42)
+    signed(k, "mr_s_exit", ad(120, 60, (24, 132, 74), [("EXIT", .5, .5, .55, (240, 246, 242), "arialbd.ttf")]), -.55, 135.6, 7.3, .2)
 
 
+def hebron(w, h, bg):
+    """De Silva Hebron's board (photo 17): a gold D whose tail runs into an A, the two lines beside it."""
+    S = 4; g = (228, 196, 84); im = Image.new("RGB", (w * S, h * S), bg); d = ImageDraw.Draw(im); H = h * S; X = lambda v: int(H * v); L = int(H * .055)
+    d.arc([X(.02), X(.14), X(.66), X(.84)], 250, 82, fill=g, width=L); d.line([(X(.38), X(.20)), (X(.30), X(.86))], fill=g, width=L); d.line([(X(.46), X(.84)), (X(.80), X(.24)), (X(.86), X(.84))], fill=g, width=L, joint="curve"); d.line([(X(.60), X(.62)), (X(.90), X(.62))], fill=g, width=L // 2)
+    f = lambda t, n, y, s, b: d.text((X(b), X(y)), t, font=ImageFont.truetype(FONT + n, int(H * s)), fill=(240, 226, 150), anchor="lm"); f("De Silva Hebron", "calibrib.ttf", .38, min(.58, .105 * w / h), .57 + .10 * w / h); f("Barristers & Solicitors", "calibri.ttf", .74, min(.33, .062 * w / h), .67 + .10 * w / h); return im.resize((w, h), Image.LANCZOS)
+def spaced(t, col, edge, font, px):
+    """The stand's name as photo 17 shows it: tall serif capitals set apart, each with a paler edge."""
+    f = ImageFont.truetype(FONT + font, px); e = px // 40; gap = px * .11; x = [e]
+    for c in t: x.append(x[-1] + f.getlength(c) * (1. if c != " " else .9) + gap)
+    b = f.getbbox("MD"); im = Image.new("RGBA", (int(x[-1] - gap) + e, b[3] - b[1] + 2 * e), edge + (0,)); d = ImageDraw.Draw(im); [d.text((u, e - b[1]), c, font=f, fill=col + (255,), stroke_width=e, stroke_fill=edge + (255,)) for u, c in zip(x, t)]; return im
 def signs(k):
     w = (244, 246, 248); nv = (18, 58, 120)
-    signed(k, "mr_s_name", words("MAURICE RIOLI STAND", (216, 84, 48), None, "timesbd.ttf", 72, .06), -2.5, 133.3, 8.42, .62)
-    signed(k, "mr_s_tiostad", tio(120, stadium="Stadium"), -1.9, 137.0, 13.55, 1.5)
-    signed(k, "mr_s_tio", tio(150), 18.6, 134.6, 11.95, 1.45)
-    signed(k, "mr_s_aflnt", ad(640, 150, (236, 238, 238), [("aflnt.com.au", .60, .52, .62, (40, 44, 52), "arial.ttf"), ("AFL", .11, .40, .34, (24, 44, 96), "arialbd.ttf"), ("NORTHERN TERRITORY", .11, .74, .13, (40, 44, 52), "arialbd.ttf")]), 14.5, 134.6, 11.92, 1.72, 8.8)
+    a, b = .80, -4.24; h = 170; im = Image.new("RGB", (int(h * (a - b) * np.pi / 180 * 133.3 / (GB - FB - .06)), h), (78, 71, 66)); t = spaced("MAURICE RIOLI STAND", (236, 116, 92), (250, 172, 150), "timesbd.ttf", 300); g = (GB - FB - .06) / h; t = t.resize((int(4.80 * np.pi / 180 * 133.3 / g), int(.69 / g)), Image.LANCZOS); im.paste(t, ((im.width - t.width) // 2, int(.14 / g)), t); im = im.resize((2048, int(2048 * h / im.width)), Image.LANCZOS)
+    arcsign(k, "mr_s_name", im, (a, b), 133.25, FB + .01, GB - .05)      # the name in salmon serifs on its own dark board, bent with the wall and 5 cm clear of it
+    signed(k, "mr_s_tio", tio(150), 19.45, 134.6, 11.5, 1.36)
+    signed(k, "mr_s_aflnt", ad(640, 110, (236, 238, 238), [("aflnt.com.au", .60, .55, .80, (40, 44, 52), "arial.ttf"), ("AFL", .11, .36, .40, (24, 44, 96), "arialbd.ttf"), ("NORTHERN TERRITORY", .11, .74, .15, (40, 44, 52), "arialbd.ttf")]), 15.12, 134.6, 11.54, 1.55, 8.9)
     # the balcony boards: south, a row of badges then the league's; north, the clubs' and sponsors' long boards
-    im = Image.new("RGB", (900, 90), (40, 92, 168)); b = tio(58)
-    for i in range(8): im.paste(b, (28 + i * 109, 16), b)
+    im = Image.new("RGB", (900, 90), (40, 92, 168)); b = tio(56)
+    for i in range(8): im.paste(b, (12 + i * 112, 17), b)
     Rb = 132.6
-    def board(name, im, a, b, y=8.27, h=.78): signed(k, name, im, (a + b) / 2, Rb - .02, y, h, 2 * Rb * np.sin(np.radians(abs(b - a) / 2)))
+    def board(name, im, a, b, y=8.2, h=.62): signed(k, name, im, (a + b) / 2, Rb - .02, y, h, 2 * Rb * np.sin(np.radians(abs(b - a) / 2)))
     board("mr_b_tio", im.crop((0, 0, 450, 90)), 18.75, 20.8); board("mr_b_tio2", im.crop((450, 0, 900, 90)), 16.65, 18.7)
     board("mr_b_aflnt", ad(900, 90, (238, 240, 240), [("AFL", .07, .5, .5, (24, 44, 96), "arialbd.ttf"), ("aflnt.com.au", .42, .5, .62, (40, 44, 52), "arial.ttf"), ("f", .76, .5, .62, (40, 80, 160), "arialbd.ttf"), ("X", .85, .5, .55, (20, 20, 22), "arialbd.ttf"), ("O", .94, .5, .55, (200, 60, 110), "arialbd.ttf")]), 12.6, 16.6)
-    board("mr_b_hebron", ad(600, 90, (54, 66, 40), [("Mindil Beach", .5, .5, .5, (150, 204, 60), "arialbd.ttf")]), -11.4, -8.3); board("mr_b_n2", ad(420, 90, (232, 234, 230), [("Clinic", .5, .5, .4, (60, 80, 110), "arial.ttf")]), -13.4, -11.45)
+    board("mr_b_hebron", hebron(620, 84, (78, 128, 88)), -10.05, -8.12); board("mr_b_mindil", ad(420, 80, (78, 84, 70), [("Mindil Beach", .5, .5, .5, (196, 214, 70), "arialbd.ttf")]), -11.42, -10.08); board("mr_b_n2", ad(420, 90, (232, 234, 230), [("Clinic", .5, .5, .4, (60, 80, 110), "arial.ttf")]), -13.4, -11.45)
     board("mr_b_n3", ad(360, 90, (92, 158, 176), []), -15.0, -13.45); board("mr_b_caz", ad(640, 90, (230, 236, 238), [("CAZALYS", .30, .42, .46, (40, 58, 74), "timesbd.ttf"), ("PALMERSTON CLUB", .30, .80, .18, (40, 58, 74), "times.ttf"), ("Playing a difference", .74, .5, .26, (40, 58, 74), "ariali.ttf")]), -18.0, -15.05)
     board("mr_b_vsca", ad(560, 90, (206, 228, 234), [("VSCA", .28, .5, .52, (30, 60, 66), "arialbd.ttf"), ("VSCA", .74, .5, .52, (30, 60, 66), "arialbd.ttf")]), -20.8, -18.05)
-    P2 = lambda name, im, a, b, y0=11.05, y1=12.8: signed(k, name, im, (a + b) / 2, 134.6, (y0 + y1) / 2, y1 - y0, 2 * 134.6 * np.sin(np.radians(abs(b - a) / 2)))
-    P2("mr_p_heb", ad(300, 130, (24, 92, 42), [("De Silva Hebron", .58, .36, .22, (236, 226, 96), "ariali.ttf"), ("Barristers & Solicitors", .58, .68, .14, (236, 226, 96), "arial.ttf")]), -10.35, -8.25, 11.05, 12.3); P2("mr_p_n1", ad(300, 200, (236, 234, 232), [("Palms City", .62, .34, .13, (90, 66, 120), "timesbd.ttf"), ("Resort", .62, .56, .13, (90, 66, 120), "timesbd.ttf")]), -14.5, -12.5)
+    P2 = lambda name, im, a, b, y0=10.8, y1=11.97: signed(k, name, im, (a + b) / 2, 134.6, (y0 + y1) / 2, y1 - y0, 2 * 134.6 * np.sin(np.radians(abs(b - a) / 2)))
+    P2("mr_p_heb", hebron(520, 122, (18, 84, 34)), -10.4, -8.42, 10.8, 11.9); P2("mr_p_n1", ad(300, 200, (236, 234, 232), [("Palms City", .62, .34, .13, (90, 66, 120), "timesbd.ttf"), ("Resort", .62, .56, .13, (90, 66, 120), "timesbd.ttf")]), -14.5, -12.5)
     P2("mr_p_mindil", ad(320, 200, (16, 66, 54), [("MINDIL BEACH", .5, .44, .22, (196, 206, 196), "times.ttf"), ("CASINO RESORT", .5, .70, .11, (196, 206, 196), "times.ttf")]), -16.55, -14.55); P2("mr_p_caz", ad(320, 200, (232, 234, 234), [("CAZALYS", .5, .42, .28, (30, 34, 40), "timesbd.ttf"), ("PALMERSTON CLUB", .5, .70, .12, (30, 34, 40), "times.ttf")]), -18.65, -16.65)
     P2("mr_p_vsca", ad(320, 200, (232, 236, 234), [("VSCA", .60, .5, .30, (28, 32, 38), "arialbd.ttf"), ("V", .30, .48, .36, (36, 130, 84), "arialbd.ttf")]), -20.7, -18.7)
     k.sign("mr_s_tioback", tio(150), P3(18.9, 138.66, 11.5), tuple(np.array([np.sin(np.radians(18.9)), 0, np.cos(np.radians(18.9))])), 1.25)
 
 
 # ---------------------------------------------------------------------------------------------------------- the roofs
-WY = lambda R: 14.8 - .165 * (R - 125.1); CY = lambda R: 16.9 - .198 * (R - 124.6)
+WY = lambda R: 14.8 - .165 * (R - 125.1); CY = lambda R: 16.9 - .186 * (R - 124.6)
 def lamp(k, t, R, y, tilt=35, w=.5, h=.38, d=.24, face="mr_lamp", body="mr_grey", node="floods"):
     a, b = np.radians(t), np.radians(tilt); o = np.array([np.cos(a), 0, -np.sin(a)]); s = np.array([np.sin(a), 0, np.cos(a)]); n = o * np.cos(b) - UP * np.sin(b); u = np.cross(s, n); u = u if u[1] > 0 else -u; c = P3(t, R, y)
     k.add(body, box(c, s * w / 2, u * h / 2, n * d / 2), node=node); f = c + n * (d / 2 + .006); k.add(face, quad(f - s * w * .44 - u * h * .42, f + s * w * .44 - u * h * .42, f + s * w * .44 + u * h * .42, f - s * w * .44 + u * h * .42), node="lamps_roof")
@@ -253,7 +309,7 @@ def roofs(k):
             c = P3(sd * t, 141.3, 0); k.add("mr_white", np.concatenate([tube(c - UP * .6, c + UP * 11.2, .13, n=10), tube(c + UP * 11.2, c + UP * 11.75, .13, .3, 10), *[beam(P3(sd * t, 141.3, y), P3(sd * t, 139.5, y), .16, .2) for y in (4.95, 8.3)]]), node="roof")
     sheet(-12.3, 12.3, 124.6, 139.75, CY, "mr_roofg")
     for i in range(-3, 4):
-        t = min(max(ST * i, -12.15), 12.15); frame(t, 124.8, 139.7, CY); k.add("mr_steel", np.concatenate([tube(P3(t, 133.6, 12.4), P3(t, 128.9, CY(128.9) - .85), .11, n=8)]), node="frames_roof")
+        t = min(max(ST * i, -12.15), 12.15); frame(t, 124.8, 139.7, CY); k.add("mr_steel", np.concatenate([tube(P3(t, 133.2, 11.35), P3(t, 128.9, CY(128.9) - .85), .11, n=8)]), node="frames_roof")
         hung(k, t, 124.55, CY(124.55) - 1.5)
     for t in (1.5, 4.55, 7.55, 10.6):
         for sd in (-1, 1):
@@ -296,6 +352,8 @@ def stairs(k):
 def build(k, S):
     k.node = "stand"; S.places = []; rows(k, S); cuts(k); decks(k); middle(k); signs(k); roofs(k); stairs(k)
     f = os.path.join(HERE, "seat_colours.txt"); L = [l.strip() for l in open(f)] if os.path.exists(f) else None; n = {}; ix = {"B": "seat_mr_blue", "O": "seat_mr_orange", "P": "seat_mr_purple"}
-    for i, t, r, y in sorted(S.places, key=lambda q: (q[0], q[1])):
-        j = n.get(i, 0); n[i] = j + 1; c = ix[L[i][j]] if L else "seat_mr_blue"; q = P(t, r); S.one(S.s, c, q, y, back(t))
-        if j % 2 == 0: S.one(S.l, "mr_strap", q, y, back(t))
+    Q_ = sorted(S.places, key=lambda q: (q[0], q[1])); run = 0
+    for m, (i, t, r, y) in enumerate(Q_):
+        j = n.get(i, 0); n[i] = j + 1; c = ix[L[i][j]] if L else "seat_mr_blue"; q = P(t, r); S.one(S.s, c, q, y, back(t)); near = lambda a, b: 0 <= a and b < len(Q_) and Q_[a][0] == Q_[b][0] and (Q_[b][1] - Q_[a][1]) * np.pi / 180 * r < .6
+        run = run + 1 if near(m - 1, m) else 0      # a leg stands under every second pair of neighbours; an odd chair at the end shares the pair before it
+        if run % 2 == 0: e = Q_[m] if near(m, m + 1) or not near(m - 1, m) else Q_[m - 1]; S.one(S.l, "mr_strap", P(e[1], r), y, back(e[1]))

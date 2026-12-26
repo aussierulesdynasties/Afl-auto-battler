@@ -5,6 +5,7 @@ from parts import *
 from field import V
 from shapely.geometry import LineString, Point, box as rect
 from shapely.ops import unary_union
+import shapely.affinity
 import json
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(HERE))); AS = os.path.join(ROOT, "assets", "grounds", "marrara"); L = Polygon; ls = lambda P, w: LineString(P).buffer(w / 2, cap_style=2, join_style=2)
 FENCE = L(E(np.arange(0, 360, .5), 0.0)); OUT = L(E(np.arange(0, 360, .5), .16)); STAND = L(np.r_[[P(t, 118.0) for t in np.arange(-36.6, 36.7, .5)], [P(t, 122.6) for t in np.arange(36.6, -36.7, -.5)]]); SEATS_ = L(np.r_[[P(t, 122.0) for t in np.arange(-36, 36.1, 1)], [P(t, 137.0) for t in np.arange(36, -36.1, -1)]]); EDGE = unary_union([L(E(np.arange(0, 360, .5), 1.7)), STAND]).buffer(1.5).buffer(-1.5)      # its two inner corners at the ends of the stand rounded off: the land, laid by angle, left a hole there
@@ -58,6 +59,23 @@ class Land:
         return np.concatenate(out) if out else np.zeros((0, 3, 3))
 
 
+# ---------------------------------------------------------------- the car park before the southern garden, off the satellite picture
+PITCH = 2.5      # one bay
+def oval(x, z, w=10.9, h=6.4, t=-3.3): return shapely.affinity.rotate(LineString([(x - (w - h) / 2, z), (x + (w - h) / 2, z)]).buffer(h / 2), -t)
+def carpark():
+    """Its one even asphalt with the lane beside it, the sandy islands under the trees, and the bay lines."""
+    isl = [L([(-141.4, 80.4), (-138.6, 80.4), (-136.4, 82.1), (-136.3, 84.3), (-137.9, 86.1), (-140.4, 86.4), (-141.1, 88.6), (-142.1, 105.7), (-143, 122.1), (-143.6, 133.6), (-140.7, 133.9), (-138.7, 135.7), (-138.7, 138.2), (-140.7, 139.9), (-145, 139.9), (-147.1, 137.1), (-146.6, 124), (-146, 110), (-145.6, 95), (-145.3, 87), (-144.3, 81.4)]).buffer(.6).buffer(-.6), oval(-124.5, 84.1), oval(-107.5, 84.9), oval(-91, 85.6), oval(-127.1, 137.1), oval(-110.1, 138.2), oval(-93.2, 138.8), oval(-114.8, 150.2, 6.2, 2.9, 86)]
+    lot = L([(-157.9, 60.6), (-151.4, 64.3), (-147.1, 69.3), (-145, 72.9), (-140, 74.4), (-135, 74.3), (-130.4, 69), (-92.1, 69.8), (-84, 76), (-79.8, 81), (-72.1, 87.1), (-78.2, 91), (-79.1, 94.3), (-77.9, 97.1), (-74.6, 98.2), (-75.4, 100), (-75.4, 119.6), (-75.9, 122), (-75.9, 128.2), (-79.9, 128.4), (-81.4, 130.7), (-80.7, 132.1), (-79.2, 133.9), (-67.5, 135), (-64.2, 137), (-62, 141.5), (-61, 150), (-60.5, 158.6), (-66.4, 159.4), (-66.4, 157), (-64.8, 154.2), (-65, 149.2), (-65.8, 143.3), (-67.5, 139.2), (-70, 138.8), (-74.2, 139.6), (-78.3, 142.5), (-83.3, 146.7), (-86.7, 148.2), (-92.1, 149), (-93.3, 150.4), (-93.3, 153),
+             (-116.7, 151.8), (-136.7, 150.9), (-140.7, 150.8), (-140.8, 147.9), (-142.5, 145.7), (-145.8, 145.8), (-149.2, 147.9), (-149.6, 149.6), (-150, 152), (-147, 160.3), (-162.8, 160.3), (-160.5, 158.6), (-158.3, 155.5), (-157.5, 152), (-158, 148.5), (-160, 145.2), (-163.4, 144.3), (-163.3, 139.5), (-156.5, 138), (-155.4, 120), (-154.6, 100), (-153.7, 90), (-153.1, 80), (-153.4, 74.3), (-154.3, 73), (-156.5, 70.2), (-160.5, 69.6)]).buffer(0)
+    ln = lambda a, b: LineString([a, b]).buffer(.055, cap_style=2); n = []; k = .058      # the whole of it stands 3.3 degrees off square
+    for j in range(18): z = 88.8 + PITCH * j; x = -140.9 - (z - 88.6) * .0556; n.append(ln((x, z), (x + 4.1, z + 4.1 * k)))
+    for x, z, a, b, m, e in ((-124.75, 89.6, 87.4, 133.9, 0, 18), (-107.65, 90.5, 88.2, 134.9, 0, 18), (-90.6, 91.4, 88.9, 135.6, 0, 18)):
+        f = lambda v: x - (v - z) * .0545
+        n.append(ln((f(a), a), (f(b), b))); n += [ln((f(z + PITCH * j) - 5.4, z + PITCH * j - 5.4 * k), (f(z + PITCH * j) + 5.4, z + PITCH * j + 5.4 * k)) for j in range(m, e)]
+    n += [ln((-80.2, 100.4 + PITCH * j), (-75.6 if j < 8 else -76.1, 100.6 + PITCH * j)) for j in range(11)] + [ln((-130.4 + PITCH * j, 70.2), (-130.6 + PITCH * j, 75.3)) for j in range(15)] + [ln((-138.3 + PITCH * j, 146.0 + .0925 * j), (-138.5 + PITCH * j, 150.8 + .0925 * j)) for j in range(18)]
+    I = unary_union(isl); return lot.difference(I), I, unary_union(n).intersection(lot).difference(I.buffer(.1))
+
+
 # ---------------------------------------------------------------- the shapes, first to last: what comes later lies on top
 def shapes():
     A = []; add = lambda m, *P: A.append((m, unary_union([p if hasattr(p, "area") else L(p).buffer(0) for p in P]).buffer(0)))
@@ -91,7 +109,8 @@ def build(k, S):
     k.P("mr_brownpave", tex=grain((112, 100, 94), .05, ag, 256, 165), size=4.0, rough=1.); k.P("mr_mulch", tex=grain((104, 82, 60), .14, [(9, .8), (60, 1.), (128, 1.2)], 256, 167), size=3.0, rough=1.)
     G = Land(); json.dump([round(float(v), 2) for v in G.by], open(os.path.join(HERE, "inner.json"), "w"))
     if os.environ.get("MR_RING"): T = np.c_[G.P[:, 0], G.y, G.P[:, 1]][G.T]; k.P("mr_ring", (128, 120, 96), 1.); k.put("mr_ring", T, node="zz_ring"); k.P("mr_turf", (92, 122, 58), 1.); k.floor("mr_turf", FENCE.buffer(-.55), -.05, "zz_ring")      # for looking only: the match draws this land and turf itself
-    A = shapes(); done = L()
+    lot, isl, bays = carpark(); rim = isl.difference(isl.buffer(-.18)); A = [("mr_lot", lot), ("mr_earth", isl.buffer(-.18)), ("mr_kerb", rim)] + shapes(); done = L(); top = unary_union([w for _, w in A[3:]])
+    k.P("mr_lot", tex=grain((98, 95, 95), .03, [(40, .5), (128, 1.)], 256, 173), size=6.0, rough=1.); k.P("mr_bayline", (168, 168, 164), 1.); T = G.lay(bays.difference(top), .075); k.put("mr_bayline", T, node="outside_land"); print("car park", round(lot.area), "m2, lines", len(T), "triangles")
     # the gaps the shapes leave between them (the match's own land showed there as odd grey patches): each goes to the shape that borders it most
     U = unary_union([EDGE, *[w for _, w in A]]).buffer(.02).buffer(-.02); gaps = [Polygon(h) for g in polys(U) for h in g.interiors if Polygon(h).area < 60]
     for h in gaps: i = max(range(len(A)), key=lambda j: A[j][1].buffer(.05).intersection(h.exterior).length); print("gap", [round(c, 1) for c in h.centroid.coords[0]], round(h.area, 2), "to", A[i][0]); A[i] = (A[i][0], A[i][1].union(h.buffer(.05)))

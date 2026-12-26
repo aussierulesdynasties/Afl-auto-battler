@@ -128,8 +128,10 @@ def paints(k):
     k.P("mr_steel", (50, 44, 40), .6); k.P("mr_roofw", tex=ribs((184, 184, 181), across=8, dark=.88), size=1.52, rough=.55); k.P("mr_roofg", tex=ribs((152, 155, 155), across=8, dark=.88), size=1.52, rough=.55)
     k.P("mr_under", tex=ribs((112, 98, 86), across=8, dark=.62), size=1.52, rough=.9); k.P("mr_flash", (176, 177, 175), .6); k.P("mr_gutter", (176, 166, 148), .35, metal=.35); k.P("mr_bracket", (42, 37, 34), .7)
     k.P("mr_rail", (226, 104, 78), .6); k.P("mr_orange", (232, 128, 40), .8); k.P("mr_drum", tex=grain((226, 108, 22), .05, [(5, 1), (40, .5)], 128, 39), size=3.0, rough=.85); k.P("mr_blue", tex=grain((52, 126, 190), .03, [(5, 1), (40, .5)], 128, 41), size=3.0, rough=.8)
-    k.P("mr_navy", tex=boards((22, 62, 128), 256, 2, 43, .04, .75), size=2.4, rough=.35); k.P("mr_glass", (96, 118, 132), .06, metal=.55); k.P("mr_glassdark", (34, 42, 48), .08, metal=.4); k.P("mr_glassclear", (170, 186, 190), .08, alpha=.25)
-    k.P("mr_louvre", tex=boards((104, 108, 106), 256, 10, 45, .03, .28, False), size=1.5, rough=.7); k.P("mr_weather", tex=boards((158, 160, 152), 256, 12, 47, .015, .62, False), size=1.6, rough=.8)
+    k.P("mr_navy", tex=boards((21, 46, 88), 256, 2, 43, .04, .75), size=2.4, rough=.4); k.P("mr_glass", (96, 118, 132), .06, metal=.55); k.P("mr_glassdark", (34, 42, 48), .08, metal=.4); k.P("mr_gfront", tex=np.roll(boards((78, 86, 86), 384, 6, 61, .07, 1.), -14, 1), size=9.6, rough=.05, metal=.85); k.P("mr_joint", (112, 118, 122), .5); k.P("mr_fascia", tex=boards((78, 71, 66), 256, 2, 95, .02, .82), size=4.6, rough=.8)      # the stand's own glass, dark and mirroring, its joints, the dark metal over and under it (photos 16 and 17)
+    k.P("mr_ceil", tex=grain((70, 55, 40), .10, [(5, 1), (24, .8), (90, .8)], 256, 97), size=4.0, rough=1.); k.P("mr_cwall", tex=bricks((122, 118, 100), 512, 4, 99, (.88, .88, .86), .014, 8, .003), size=1.6, rough=.95); k.P("mr_ply", tex=grain((150, 124, 84), .05, [(2, 1), (30, .6)], 256, 101), size=2.4, rough=.9)
+    k.P("mr_navylo", tex=boards((45, 74, 118), 256, 2, 43, .03, .82), size=2.4, rough=.4); k.P("mr_glassclear", (170, 186, 190), .08, alpha=.25)
+    k.P("mr_louvre", tex=boards((104, 108, 106), 256, 10, 45, .03, .28, False), size=1.5, rough=.7); k.P("mr_weather", tex=boards((134, 130, 118), 256, 16, 47, .012, .66, False), size=1.6, rough=.8)
     k.P("mr_grey", (150, 154, 158), .7); k.P("mr_planter", tex=grain((80, 75, 73), .05, [(5, 1), (40, .6)], 128, 49), size=3.0, rough=.85); k.P("mr_galv", (150, 150, 144), .5, metal=.3); k.P("mr_pole", (206, 208, 206), .55, metal=.1)
     k.P("mr_mesh", tex=np.asarray(meshpic(col=(128, 126, 116))), size=.48, rough=.7, alpha=1.0); k.P("mr_net", tex=np.asarray(netpic(col=(52, 56, 58))), size=1.6, rough=.9, alpha=.75); k.P("mr_bin", (24, 48, 39), .7); k.P("mr_binlid", (30, 38, 34), .6); k.P("mr_nose", (206, 178, 96), .85)
     k.P("mr_glassblock", tex=boards((150, 158, 156), 128, 4, 51, .08, .45), size=.8, rough=.3); k.P("mr_door", (52, 92, 124), .7); k.P("mr_red", (190, 34, 40), .6); k.P("mr_hydrant", (200, 70, 52), .6); k.P("mr_edge", (92, 94, 94), .9); k.P("mr_lid", (71, 70, 63), .95); k.P("mr_cheek", tex=grain((92, 82, 68), .12, [(5, 1.), (24, .8), (64, .6)], 256, 91), size=2.4, rough=1.); k.P("mr_tread", tex=grain((158, 140, 110), .06, [(6, 1), (60, .8)], 256, 93), size=2.4, rough=1.); k.P("mr_sail", (112, 92, 78), .95); k.P("mr_lamp", (236, 238, 232), .3); k.P("mr_tan", (196, 176, 134), .8)
@@ -171,23 +173,37 @@ class Seats:
 
 def bx(x0, x1, y0, y1, z0, z1): return box(((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2), ((x1 - x0) / 2, 0, 0), (0, (y1 - y0) / 2, 0), (0, 0, (z1 - z0) / 2))
 def fan(P): return np.array([[P[0], P[i], P[i + 1]] for i in range(1, len(P) - 1)], float)
-def lens(rows, nx):
-    """A closed moulded shell: rows (y, half width, front z in its middle, back z in its middle, z at its edges) from the bottom up, nx columns wide."""
-    u = np.linspace(-1, 1, nx + 1); G = [np.array([[[w * a, y, e + (m - e) * (1 - a * a)] for a in u] for y, w, f, b, e in rows for m in [f if side else b]], float) for side in (1, 0)]; T = []
-    for g, turn in zip(G, (0, 1)):
-        for a in range(len(rows) - 1):
-            for b in range(nx): q = [g[a, b], g[a, b + 1], g[a + 1, b + 1], g[a + 1, b]]; q = q[::-1] if turn else q; T += [[q[0], q[2], q[1]], [q[0], q[3], q[2]]]
-    for a, turn in ((0, 0), (-1, 1)):
-        for b in range(nx): q = [G[0][a, b], G[0][a, b + 1], G[1][a, b + 1], G[1][a, b]]; q = q[::-1] if turn else q; T += [[q[0], q[1], q[2]], [q[0], q[2], q[3]]]
-    T = np.array(T, float); return T[np.linalg.norm(np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]), axis=1) > 1e-7]
+def skin(F, B, cols=(), rows=()):
+    """A closed moulded shell from two point grids (rows from the top down, columns left to right): its front, its back, its top edge and its two sides; cols, rows: where the front has a hard fold."""
+    F, B = np.asarray(F, float), np.asarray(B, float); T = []; o = [0.]      # each of its faces a tenth of a millimetre off the next, so the game rounds the light within a face and keeps the edges between them crisp
+    def sheet(g, h, k, j, way):
+        for q in ((g, h, k), (g, k, j)):
+            q = np.array(q) + o[0]; n = np.cross(q[1] - q[0], q[2] - q[0])
+            if np.linalg.norm(n) > 1e-7: T.append(q if n @ np.asarray(way, float) > 0 else q[::-1])
+    for G, w in ((F, (0, 0, -1)), (B, (0, 0, 1))):
+        o[0] += 1e-4
+        for i in range(len(G) - 1):
+            for j in range(len(G[0]) - 1):
+                e = 1e-4 * (sum(j >= c for c in cols) + 3 * sum(i >= c for c in rows)) if G is F else 0; o[0] += e; sheet(G[i][j], G[i][j + 1], G[i + 1][j + 1], G[i + 1][j], w); o[0] -= e
+    o[0] += 2e-3; at = lambda G, i, j: np.array([np.interp(i / (len(F) - 1), np.linspace(0, 1, len(G)), G[:, j, c]) for c in range(3)])
+    for j in range(len(F[0]) - 1): m = B[0] if len(B[0]) == len(F[0]) else np.c_[F[0][:, :2], np.full(len(F[0]), B[0][0][2])]; sheet(F[0][j], F[0][j + 1], m[j + 1], m[j], (0, 1, 0))
+    for j, w in ((0, -1), (-1, 1)):
+        for i in range(len(F) - 1): sheet(F[i][j], at(B, i, j), at(B, i + 1, j), F[i + 1][j], (w, 0, 0))
+    return np.array(T)
 def templates():
-    """The stand's tip-up seat, folded as it stands empty (photos 11 and 16): a round-topped moulded back, and the deep tapering pan up against it that hides
-    the rail; two of three share a steel leg. The three equal points at the end draw nothing: they tell the game where the floor and the open pan are, for its crowd."""
-    back = lens([(.47, .185, .115, .150, .100), (.58, .212, .140, .190, .115), (.70, .218, .172, .228, .150), (.775, .165, .200, .240, .185), (.805, .080, .222, .232, .222)], 4)
-    pan = lens([(.135, .105, .060, .105, .085), (.33, .165, .000, .060, .045), (.52, .200, -.040, .015, .010), (.625, .212, -.062, -.012, -.010)], 3)
+    """The stand's tip-up seat, folded as it stands empty. Measured on photo 16 once its camera was solved with the seats' own edges: 0.47 m apart and as wide, the back 0.76 m high
+    with a low arch, the pan's lip 0.61, its foot 0.24. A back 3.5 cm thick leaning away; before it the folded pan: the arched lip, a flat plate that narrows to a ridge, a wing
+    each side falling away behind it. Low before each pan the grey end of its bracket, on the rail that carries the row. The three equal points at the end draw nothing: they tell
+    the game where the floor and the open pan are, for its crowd."""
+    f = [(.757, .090, .262), (.745, .160, .258), (.718, .215, .248), (.682, .238, .235), (.60, .242, .206), (.34, .206, .116)]
+    back = skin([[(-w, y, z - .016), (0, y, z), (w, y, z - .016)] for y, w, z in f], [[(-w, y, z + .022), (w, y, z + .022)] for y, w, z in f])
+    m = lambda *q: [(-x, y, z) for x, y, z in q[:0:-1]] + list(q)
+    pan = [m((0, .628, -.058), (.178, .612, -.044), (.240, .592, .014)), m((0, .602, -.034), (.166, .588, -.024), (.234, .570, .028)), m((0, .47, -.052), (.106, .47, -.050), (.222, .46, .070)), m((0, .36, -.078), (.036, .36, -.078), (.206, .35, .090)),
+           m((0, .236, .006), (.090, .234, .024), (.184, .262, .098))]
+    rear = [m((0, .628, .004), (.240, .592, .026)), m((0, .236, .060), (.184, .262, .110))]
     marks = np.array([[p] * 3 for p in ((0, 0, -.10), (0, .41, -.29), (0, .41, .09))], float)
-    leg = np.concatenate([beam((0, 0, .16), (0, .42, .14), .035, .05), beam((-.25, .40, .15), (.25, .40, .15), .04, .04)])
-    return {"seat_tmpl.bin": np.concatenate([back, pan, marks]), "leg_tmpl.bin": leg}
+    leg = np.concatenate([beam((-.25, .165, .070), (.75, .165, .070), .045, .045), beam((.25, 0, .070), (.25, .145, .070), .045, .045), *[beam((x, .15, .040), (x, .305, .004), .030, .030) for x in (-.14, .36)]])
+    return {"seat_tmpl.bin": np.concatenate([back, skin(pan, rear, (1, 3), (1, 3)), marks]), "leg_tmpl.bin": leg}
 
 
 def arc(f, a, b, step): n = max(1, int(np.ceil(abs(b - a) / step))); return [f(x) for x in np.linspace(a, b, n + 1)]
