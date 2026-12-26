@@ -62,6 +62,7 @@ JI = [(-16.7, -83.73), (-10.7, -85.65), (-4.43, -87.1), (2.07, -87.96), (8.46, -
 JA = [(-25.2, -95.2), (-17.52, -95.8), (-10.23, -98.06), (-2.75, -99.43), (4.81, -100.2), (12.36, -100.15), (19.95, -99.3), (27.27, -97.83), (34.6, -95.66), (41.64, -92.76), (48.33, -89.03), (54.6, -84.82), (60.53, -80.05), (65.96, -74.74), (70.98, -69.02), (75.25, -62.75), (78.91, -56.12)]
 hT = [26.4, 26.9, 27.7, 27.9, 28.2, 28.7, 28.9, 28.9, 28.9, 28.9, 29.1, 28.6, 28.2, 27.7, 27.0, 26.0, 25.4]; hI = [22.7, 23.8, 24.4, 24.8, 25.1, 25.4, 25.7, 25.9, 25.8, 25.7, 25.5, 25.2, 24.8, 24.3, 23.9, 23.2, 22.5]
 hM = [24.2, 25.0, 25.8, 26.1, 26.6, 26.8, 26.9, 27.0, 27.0, 26.9, 27.0, 26.8, 26.2, 25.7, 25.0, 24.0, 23.3]; hA = [22.4, 23.3, 24.0, 24.2, 24.7, 24.9, 25.1, 25.2, 25.3, 25.2, 25.1, 24.9, 24.7, 24.2, 24.0, 23.3, 22.4]
+hI = [h - .7 for h in hI]; hM = [h - .4 for h in hM]; hA = [h - .7 for h in hA]      # the front edge: 27 Dec, the June 2024 photo from the south end
 hN = [21.4] + [(a + b) / 2 - (5.1 if i < 8 else 5.7) for i, (a, b) in enumerate(zip(hT, hT[1:]))] + [20.8]
 # the ring round the west and south: fold -1 starts under the north stand's west end; tips, low corners, front ends, tents' starts
 RT = [(-36.1, -106.3), (-45.2, -102.2), (-54.55, -95.3), (-62.5, -88.85), (-70.45, -81.05), (-77.65, -73.2), (-83.95, -64.5), (-89.5, -55.55), (-94.85, -46.1), (-99.3, -37.1), (-103.05, -28.05), (-106.3, -18.7), (-109.55, -8.6), (-111.6, 1.0), (-113.85, 12.2), (-114.8, 22.2), (-115.65, 32.9), (-115.1, 43.9), (-113.85, 53.9), (-112.45, 64.45), (-109.95, 75), (-106.05, 85.8), (-100.9, 95.5), (-94.6, 105), (-87.4, 113.7), (-79.2, 121.3), (-69.65, 127.5), (-59.85, 133.3), (-49.35, 137.5), (-38.4, 140.5), (-27.25, 142.4), (-16.1, 142.85), (-4.9, 142.15), (6.25, 139.9)]
@@ -105,7 +106,7 @@ def fold(T, Mh, I, NL, AL, NR, AR, tent=None, solar=(0, 0), last=5.0, louvre=Fal
 def tent(A, Il, Ir, louvre=False):
     """The white fabric between two ridges' front ends: a low peak on a hanging post in its middle, cables from the post's foot."""
     if louvre:
-        d = ((Il + Ir) / 2 - A); r = Ir - Il; r /= np.linalg.norm(r); d /= np.linalg.norm(d); T = np.array([[A, Il, Ir]]); add("louvre", T, np.stack([T @ r, T @ d], -1) / [1, 1.6], "roofs"); ROOF.append(T); return
+        T = np.array([[A, Il, Ir]]); add("membrane_lit_gm", T, node="roofs"); [add("rf_steel", beam(Il + (A - Il) * f - UP * .08, Ir + (A - Ir) * f - UP * .08, .14, .12), node="roofs") for f in (.16, .34, .52, .7)]; ROOF.append(T); return
     base = lambda a, b, c: A * a + Il * b + Ir * c; F = base(.3, .35, .35) + UP * 1.05; m = 5; R = []
     for p, q in ((A, Il), (Il, Ir), (Ir, A)):
         for i in range(m):
@@ -116,7 +117,7 @@ def tent(A, Il, Ir, louvre=False):
     for p in (A, Il, Ir): add("edge_dark", beam(g, p - UP * .35, .045, .045), node="roofs")
 
 
-N0 = [lean(p, h) for p, h in zip(JT, hT)]; NN = [lean(p, h) for p, h in zip(JN, hN)]; NI = [lean(p, h) for p, h in zip(JI, hI)]; NA = [lean(p, h) for p, h in zip(JA, hA)] + [lean((82.5, -49.25), 22.2)]; JE = lean((-24.25, -80.75), 22.4)
+N0 = [lean(p, h) for p, h in zip(JT, hT)]; NN = [lean(p, h) for p, h in zip(JN, hN)]; NI = [lean(p, h) for p, h in zip(JI, hI)]; NA = [lean(p, h) for p, h in zip(JA, hA)] + [lean((82.5, -49.25), 21.5)]; JE = lean((-24.25, -80.75), 21.95)
 walk = []
 for i in range(17):
     both = 1 <= i <= 11; M = fold(N0[i], hM[i], NI[i], NN[i], NA[i], NN[i + 1], NA[i + 1], solar=(3.9 if i >= 1 else 0, 3.9 if i <= 12 else 0), last=5.2 if i else 6.5)
@@ -129,10 +130,12 @@ W0 = [lean(p, h) for p, h in zip(RT, rT)]; WN = [lean((-30.5, -105), 20.0)] + [l
 WA[-1][1] = 20.6
 for i in range(n_):
     fold(W0[i], None, WI[i], WN[i], WA[i], WN[i + 1], WA[i + 1])
-    if i: tent(WA[i], WI[i - 1], WI[i], louvre=i in (12, 20))
-FRONT = [[JE] + NI, WI]
+    if i: tent(WA[i], WI[i - 1], WI[i], louvre=i in (13, 21))
+b_ = lambda t: NN[0] + (NA[0] - NN[0]) * t; z_ = (WN[0][2] - NN[0][2]) / (NA[0][2] - NN[0][2])      # the ring runs on into the north stand: the narrow sheet between their two edges (it stood open, sky showed beside the scoreboard)
+for q in ([WN[0], b_(z_), NA[0], WA[0]], [WA[0], NA[0], JE, WI[0]]): V = quad(*q); add("zinc", V + UP * .01, node="roofs"); add("zinc_under", V - UP * TH, node="roofs")
+FRONT = [[WI[0], JE] + NI, WI]
 # where the real floodlights hang, metres along each edge (traced from the photos of June 2024 and December 2025): bunched beside the Reg Hickey, none behind the two goals, a long run down the west
-LAMPS = [[2.1, 3.7, 6.4, 7.9, 9.2, 10.5, 12.5, 14.1, 15.4, 16.7, 19.2, 20.5, 84.6, 86.0, 88.5, 89.8, 90.9, 92.2, 93.7, 96.0, 97.2, 98.5, 100.8, 102.0, 103.2, 104.4, 105.6, 106.9, 108.5],
+LAMPS = [[L_ + 1.4 for L_ in (2.1, 3.7, 6.4, 7.9, 9.2, 10.5, 12.5, 14.1, 15.4, 16.7, 19.2, 20.5, 84.6, 86.0, 88.5, 89.8, 90.9, 92.2, 93.7, 96.0, 97.2, 98.5, 100.8, 102.0, 103.2, 104.4, 105.6, 106.9, 108.5)],
          [1.4, 9.0, 15.4, 17.6, 21.5, 24.2, 32.0, 35.0, 44.0, 50.2, 52.2, 58.5, 66.5, 68.5, 74.9, 77.2, 81.4, 90.3, 97.5, 100.8, 106.5, 111.9, 115.0, 120.7, 125.9, 128.6, 132.0, 134.6, 136.1, 138.7, 141.5, 144.4, 147.1, 150.0, 152.4,
           154.9, 158.0, 160.5, 163.2, 166.4, 169.0, 170.9, 172.7, 177.3, 178.6, 179.8, 181.1, 183.5, 186.1, 188.7, 191.7, 194.0, 196.3, 197.5, 255.8, 257.7, 258.9, 260.2, 262.8, 264.0, 265.2, 266.4]]
 for F, AT in zip(FRONT, LAMPS):                                                          # the front edge: a dark round gutter, the floodlights hung under it
@@ -269,8 +272,9 @@ def seat_row(a, b, n, y, paint=None):
     """Seats between s = a and s = b on the row whose middle is n and floor y, square to the row."""
     k = 1 + n / 95; L = (b - a) * k; m = int(L / PITCH)
     if m < 2: return
-    q = (a + b) / 2 + (np.arange(m) - (m - 1) / 2) * min(L / m, .56) / k; p = Pn(q, n + .09, y); t = Pn(q + .3, n, y) - Pn(q - .3, n, y); t /= np.linalg.norm(t, axis=1)[:, None]; g = np.sign(np.dot(np.cross(t[0], UP), out(q[0])))
-    for u, v, w in zip(q, p, t): o = np.cross(w, UP) * g; nm = paint(u, n) if paint else ("seat_gmhba_blue" if rng.rand() < .5 else "seat_gmhba_white"); SEATS_.setdefault(nm, []).append([-o[2], 0, -o[0], v[0], 0, 1, 0, v[1] + .42, o[0], 0, -o[2], v[2]])
+    q = (a + b) / 2 + (np.arange(m) - (m - 1) / 2) * min(L / m, .56) / k; p = Pn(q, n + .05, y); t = Pn(q + .3, n, y) - Pn(q - .3, n, y); t /= np.linalg.norm(t, axis=1)[:, None]; g = np.sign(np.dot(np.cross(t[0], UP), out(q[0])))
+    kj = -11 < np.degrees(np.arctan2(p[:, 0].mean() + 7.57, 12.33 - p[:, 2].mean())) < 55; bl = rng.rand() < .5; dk = "seat_gmhba_kj" if kj else "seat_gmhba_blue"      # runs of 1.6 seats on the average in the stands of 2017 and before (107 seats counted in the February 2019 photo), 2.2 in the Joel Selwood stand and its brighter blue (January 2025)
+    for u, v, w in zip(q, p, t): o = np.cross(w, UP) * g; bl ^= rng.rand() < (.45 if kj else .62); nm = paint(u, n) if paint else (dk if bl else "seat_gmhba_white"); SEATS_.setdefault(nm, []).append([o[2], 0, o[0], v[0], 0, 1, 0, v[1] + .42, -o[0], 0, o[2], v[2]])      # across the row, up, away from the field
 
 
 def tier(lo, hi, R, aisles=(), doors=(), holes=(), lead=None, clear=.14, aw=1.25, seats=True, paint=None, sub=.19, rails=False, keep=()):
@@ -538,7 +542,7 @@ def sign(txt, c, t, h, y, bg=(214, 214, 208), fg=(30, 36, 48), o=None, name=None
     t = A3(t[0], 0, t[1]); t /= np.linalg.norm(t); W = h * wpx / 128; p = A3(c[0], y, c[1]); T = quad(p - t * W / 2 - UP * h / 2, p + t * W / 2 - UP * h / 2, p + t * W / 2 + UP * h / 2, p - t * W / 2 + UP * h / 2); addb(nm, T, np.array([(0, 1), (1, 1), (1, 0), (0, 1), (1, 0), (0, 0)], float).reshape(2, 3, 2))
 def on(b, n, y): s = sb(b if b >= B0 else b + 360); p = Pn(s, n, y); t = along(s); r = p - A3(C0[0], 0, C0[1]); right = np.cross(r * [1, 0, 1], UP) ; return p[[0, 2]], (t * np.sign(t @ right))[[0, 2]]
 p, t = on(111.3, BW - .12, 0); im = Image.new("RGB", (1024, 96), (206, 202, 178)); TXT_ = Image.new("L", (1024, 96)); ImageDraw.Draw(TXT_).text((512, 48), "REG HICKEY STAND", font=ImageFont.truetype("C:/Windows/Fonts/impact.ttf", 82), fill=255, anchor="mm"); im.paste((26, 28, 32), mask=TXT_.transform((1024, 96), Image.AFFINE, (1, .2, -9.6, 0, 1, 0), Image.BICUBIC)); K.paint("gm_reg_hickey_", rough=.7, tex=png(im)); t = A3(t[0], 0, t[1]); p = A3(p[0], 18.04, p[1]); addb("gm_reg_hickey_", quad(p - t * 5.1 - UP * .47, p + t * 5.1 - UP * .47, p + t * 5.1 + UP * .47, p - t * 5.1 + UP * .47), np.array([(0, 1), (1, 1), (1, 0), (0, 1), (1, 0), (0, 0)], float).reshape(2, 3, 2))      # black slanted capitals on a pale board (photo of December 2025)
-FONT = "C:/Windows/Fonts/arialbd.ttf"; p, t = on(22, nbJ - .25, 0); sign("JOEL SELWOOD STAND", p, t, 1.0, RJ[-1][1] + 1.35, (30, 40, 62), (236, 238, 240)); p, t = on(252, 16.02, 0); sign("PREMIERSHIP STAND", p, t, .5, 10.95, (60, 66, 78), (240, 240, 240)); p, t = on(200.5, nbS - .2, 0); sign("PLAYERS STAND", p, t, .95, RS_[-1][1] + 1.7, (52, 56, 64), (232, 232, 230))
+FONT = "C:/Windows/Fonts/arialbd.ttf"; p, t = on(22, nbJ - .25, 0); sign("JOEL SELWOOD STAND", p, t, 1.0, RJ[-1][1] + 3.0, (30, 40, 62), (236, 238, 240)); p, t = on(252, 16.02, 0); sign("PREMIERSHIP STAND", p, t, .5, 10.95, (60, 66, 78), (240, 240, 240)); p, t = on(200.5, nbS - .2, 0); sign("PLAYERS STAND", p, t, .95, RS_[-1][1] + 1.7, (52, 56, 64), (232, 232, 230))
 for x_, z_ in ((60.66, 23.65), (56.39, 35.32), (51.51, 47.07)): addb("horn", beam(A3(x_, 18.6, z_), A3(x_, 25.9, z_), .075, .075))      # three thin masts on the roof behind the sign (photos of 2024 and December 2025, the two agree to 0.2 m)
 print("old roof sign out", K.drop("gmhba", "sign")); K.paint("gm_teal", (26, 160, 204), rough=.6); a, b = np.array([57.0, 24.8]), np.array([53.55, 33.9]); c, d = np.array([53.4, 34.4]), np.array([50.1, 42.0])
 im = Image.new("RGB", (512, 128), (26, 160, 204)); D_ = ImageDraw.Draw(im); D_.rectangle((22, 36, 78, 92), outline="white", width=9); D_.rectangle((44, 48, 56, 80), fill="white"); D_.rectangle((34, 58, 66, 70), fill="white"); D_.text((292, 66), "GMHBA", font=ImageFont.truetype(FONT, 104), fill="white", anchor="mm"); K.paint("gm_roofsign", rough=.6, tex=png(im)); im = Image.new("RGBA", (512, 96), (255, 255, 255, 0)); ImageDraw.Draw(im).text((256, 50), "STADIUM", font=ImageFont.truetype(FONT, 104), fill=(246, 246, 244, 255), anchor="mm"); K.paint("gm_roofword", rough=.6, tex=png(im), cut=True)
@@ -793,20 +797,30 @@ for x0, x1, z0, z1, y0, y1, m in ((-117.5, -111.5, -26.5, -12.0, 15.0, 20.8, "gf
 # ------------------------------------------------------------------------------------------------ the west side: the Cats wall, the hanging striped front, the stair
 print("old west side out", {m: K.drop("gmhba", m, lambda c: (c[:, 0] < -98) & (c[:, 2] > -2) & (c[:, 2] < 79.5)) for m in ("beige", "wall", "slats", "strut", "recess", "beam", "fascia")})
 cr = Image.open(io.BytesIO(next(K.raw(s["bufferView"]) for s in [K.j["images"][(lambda t: t.get("source", t.get("extensions", {}).get("EXT_texture_webp", {}).get("source")))(K.j["textures"][next(m for m in K.j["materials"] if m["name"] == "beige")["pbrMetallicRoughness"]["baseColorTexture"]["index"]])]]))).convert("RGB")
-w_, h_ = cr.size; cr = cr.crop((int(w_ * .222), int(h_ * .228), int(w_ * .4), int(h_ * .528))); q = np.asarray(cr).astype(int); mk = (np.abs(q - np.median(q[:6].reshape(-1, 3), 0)).sum(2) > 46); mk = np.maximum.accumulate(mk, 1) & np.maximum.accumulate(mk[:, ::-1], 1)[:, ::-1]                     # the club's badge, off the model's own old wall
-wl = Image.fromarray(np.clip(np.ones((410, 1024, 3)) * (190, 182, 168) + np.random.RandomState(3).randn(410, 1024, 1) * 3, 0, 255).astype("u1")); s_ = 178; bd = cr.resize((int(s_ * cr.size[0] / cr.size[1]), s_), Image.LANCZOS); wl.paste(bd, (int(1024 * .31) - bd.size[0] // 2, 96), Image.fromarray((mk * 255).astype("u1")).resize(bd.size, Image.LANCZOS)); K.paint("cats_wall", tex=png(wl), rough=.85); K.paint("cats_plain", (190, 182, 168), rough=.85)
-CW, CT_ = -119.3, 18.0; T = quad(A3(CW, 0, 5.3), A3(CW, 0, 50), A3(CW, CT_, 50), A3(CW, CT_, 5.3)); addb("cats_wall", T, np.array([(0, 1), (1, 1), (1, 0), (0, 1), (1, 0), (0, 0)], float).reshape(2, 3, 2)); wallp("cats_plain", [(CW, 50), (-113.4, 50)], 0, CT_); wallp("cats_plain", [(CW, 5.3), (-111.6, 5.3)], 0, CT_)
+w_, h_ = cr.size; cr = cr.crop((int(w_ * .222), int(h_ * .228), int(w_ * .4), int(h_ * .528))); q = np.asarray(cr).astype(int); mk = (q[..., 2] - q[..., 0] > 26) | (q.mean(2) > 205); mk = np.maximum.accumulate(mk, 1) & np.maximum.accumulate(mk[:, ::-1], 1)[:, ::-1]                     # the club's badge, off the model's own old wall
+K.paint("cats_clad", tex=ribs(64, 32, (210, 204, 190), (186, 180, 167), 16, 2, noise=2), rough=.85); TILE["cats_clad"] = (1.2, 1.2); K.paint("cats_plain", (184, 178, 164), rough=.85); K.paint("cats_band", (52, 66, 98), rough=.7); K.paint("cats_door", (206, 205, 199), rough=.7)
+im = Image.new("RGBA", (512, 476), (40, 50, 82, 0)); bd = cr.resize((482, 430), Image.LANCZOS); im.paste(bd, (15, 6), Image.fromarray((mk * 255).astype("u1")).resize(bd.size, Image.LANCZOS)); t_ = Image.new("RGBA", (400, 190), (0, 0, 0, 0)); ImageDraw.Draw(t_).text((200, 95), "CATS", font=ImageFont.truetype("C:/Windows/Fonts/ariblk.ttf", 150), fill=(38, 46, 74, 255), stroke_width=5, stroke_fill=(150, 156, 170, 255), anchor="mm"); t_ = t_.crop(t_.getbbox()).resize((304, 126), Image.LANCZOS); im.paste(t_, (104, 346), t_); K.paint("cats_badge", rough=.7, tex=png(im), cut=True)      # the badge 7.9 m wide, CATS across its foot
+CW, CT_, CB = -119.3, 18.0, 4.0; addb("cats_clad", quad(A3(CW, CB, 5.3), A3(CW, CB, 50), A3(CW, CT_, 50), A3(CW, CT_, 5.3))); wallp("cats_clad", [(CW, 50), (-113.4, 50)], CB, CT_); wallp("cats_clad", [(CW, 5.3), (-111.6, 5.3)], CB, CT_); wallp("cats_plain", [(CW + .45, 50), (-113.4, 50)], 0, CB); wallp("cats_plain", [(CW + .45, 5.3), (-111.6, 5.3)], 0, CB); flat("cats_plain", [(CW, 5.3), (CW, 50), (CW + .5, 50), (CW + .5, 5.3)], CB)
+zc = 5.3 + 44.7 * .318; addb("cats_badge", quad(A3(CW - .22, 5.9, zc - 4.2), A3(CW - .22, 5.9, zc + 4.2), A3(CW - .22, 13.7, zc + 4.2), A3(CW - .22, 13.7, zc - 4.2)), np.array([(0, 1), (1, 1), (1, 0), (0, 1), (1, 0), (0, 0)], float).reshape(2, 3, 2))
+CX = CW + .45; wallp("cats_band", [(CX, 5.3), (CX, 33.0)], 2.95, CB); wallp("cats_band", [(CX, 49.4), (CX, 50)], 2.95, CB); im = Image.new("RGB", (1024, 64), (52, 66, 98)); t_ = Image.new("L", (1400, 120), 0); ImageDraw.Draw(t_).text((700, 60), "PREMIERSHIP  STAND", font=ImageFont.truetype(FONT, 96), fill=255, anchor="mm"); t_ = t_.crop(t_.getbbox()).resize((984, 44), Image.LANCZOS); im.paste((236, 238, 240), (20, 10), t_); K.paint("cats_name", rough=.6, tex=png(im)); addb("cats_name", quad(A3(CX, 2.95, 33.0), A3(CX, 2.95, 49.4), A3(CX, CB, 49.4), A3(CX, CB, 33.0)), np.array([(0, 1), (1, 1), (1, 0), (0, 1), (1, 0), (0, 0)], float).reshape(2, 3, 2))
+addb("cats_plain", box(A3(CX - .12, 2.88, 27.65), A3(.2, 0, 0), A3(0, 0, 22.35), UP * .08))                                                      # the thin ledge under the band
+wallp("cats_plain", [(CX, 5.3), (CX, 23.1)], -.3, 2.95); wallp("cats_plain", [(CX, 31.5), (CX, 50)], -.3, 2.95); wallp("cats_plain", [(CX, 23.1), (CX + 1.6, 23.1), (CX + 1.6, 31.5), (CX, 31.5)], -.3, 2.95); flat("bowl_soffit", [(CX, 23.1), (CX, 31.5), (CX + 1.6, 31.5), (CX + 1.6, 23.1)], 2.94)
+dr = lambda m, z0, z1, h, x=CX, y0=.05: (addb(m, quad(A3(x - .03, y0, z0), A3(x - .03, y0, z1), A3(x - .03, h, z1), A3(x - .03, h, z0))), [addb("nw_edge", beam(p_, q_, .06, .06)) for p_, q_ in ((A3(x - .04, y0, z0), A3(x - .04, h, z0)), (A3(x - .04, h, z0), A3(x - .04, h, z1)), (A3(x - .04, h, z1), A3(x - .04, y0, z1)))])
+for z0, z1 in ((5.6, 7.4), (8.6, 9.6), (12.5, 13.7), (13.7, 14.9), (15.9, 17.7), (17.8, 19.6), (19.8, 20.7)): dr("cats_door", z0, z1, 2.15)
+dr("bowl_dark", 26.7, 29.8, 2.4, CX + 1.6); dr("nw_glass", 36.0, 38.8, 2.6); dr("nw_glass", 43.2, 44.8, 2.6)
 for p, q in (((CW, 5.3), (CW, 50)), ((CW, 50), (-117, 50)), ((CW, 5.3), (-111.7, 5.3))):                    # its parapet, white on top
-    p, q = A3(p[0], CT_, p[1]), A3(q[0], CT_, q[1]); d = (q - p) / np.linalg.norm(q - p); s = np.cross(d, UP); s *= np.sign(s @ (C3 + [0, 0, 16] - p)); addb("bowl_white", quad(p, q, q + s * .8, p + s * .8)); addb("cats_plain", quad(p + s * .8, q + s * .8, q + s * .8 - UP * 1.4, p + s * .8 - UP * 1.4))
+    p, q = A3(p[0], CT_, p[1]), A3(q[0], CT_, q[1]); d = (q - p) / np.linalg.norm(q - p); s = np.cross(d, UP); s *= np.sign(s @ (C3 + [0, 0, 16] - p)); addb("bowl_white", quad(p, q, q + s * .8, p + s * .8)); addb("cats_clad", quad(p + s * .8, q + s * .8, q + s * .8 - UP * 1.4, p + s * .8 - UP * 1.4))
 ed = [RT[13]] + [p for i in range(13, 18) for p in (RV[i], RT[i + 1])]; ed = [tuple(np.array(p) + (C0 - p) * .02) for p in ed]; flat("zinc", [(-118.6, 5.4), (-118.6, 49.9)] + ed[::-1], 16.7)
 for p, q in zip(ed, ed[1:]):                                              # the folds' open ends over this roof, shut
     for u, v in zip(np.linspace(0, 1, 5), np.linspace(0, 1, 5)[1:]): a_, b_ = np.array(p) + (np.array(q) - p) * u, np.array(p) + (np.array(q) - p) * v; ha, hb = (min(over(*k), 22) - .3 for k in (a_, b_)); addb("bowl_dark", quad(A3(a_[0], 16.7, a_[1]), A3(b_[0], 16.7, b_[1]), A3(b_[0], hb, b_[1]), A3(a_[0], ha, a_[1])))
 for x, z, w, d in ((-114.7, 16.6, 1.1, 2.0), (-114.7, 26.8, 1.1, 2.0), (-114.6, 39.2, 1.2, 1.8)): addb("bowl_pale", box(A3(x, 17.6, z), A3(w, 0, 0), A3(0, 0, d), UP * .9))
 flat("bowl_conc", [(-117.5, .4), (-117.5, 5.2), (-111.8, 5.2), (-111.8, .4)], 9.0); wallp("bowl_dark", [(-111.7, .3), (-111.4, 5.3)], 9.0, 20.8); wallp("nw_conc", [(-117.5, .3), (-117.5, 5.3)], 0, 9.0)
 # the striped front: blue and white fins hung from the roof's edge, open under it
-FL = [(-113.5, 50.2), (-113.3, 54.2), (-112.7, 64.4), (-110.4, 70.4), (-107.2, 75.4)]; yF, yT = 6.3, 19.2; wallp("nw_louvre", FL, yF, yT); flat("zinc", FL + [(-105.0, 78.9)] + [tuple(np.array(RV[i]) + (C0 - RV[i]) * .01) for i in (20, 19, 18, 17)], yT + .02); fq = np.array(FL); fs = np.r_[0, np.cumsum(np.linalg.norm(np.diff(fq, axis=0), axis=1))]; K.paint("fin_blue", (56, 84, 138), rough=.6); K.paint("fin_white", (206, 212, 222), rough=.6)
-for i, u in enumerate(np.arange(.25, fs[-1], .5)):
-    p = np.array([np.interp(u, fs, fq[:, k]) for k in (0, 1)]); r = np.array([np.interp(u + .2, fs, fq[:, k]) for k in (0, 1)]) - np.array([np.interp(u - .2, fs, fq[:, k]) for k in (0, 1)]); r /= np.linalg.norm(r); o_ = np.array([-r[1], r[0]]); o_ *= np.sign(o_ @ (p - C0)); c = A3(p[0] + o_[0] * .2, (yF + yT) / 2, p[1] + o_[1] * .2); addb("fin_white" if i % 4 == 1 else "fin_blue", box(c, A3(r[0], 0, r[1]) * .06, A3(o_[0], 0, o_[1]) * .2, UP * (yT - yF) / 2)[:10])
+FL = [(-113.5, 50.2), (-113.3, 54.2), (-112.7, 64.4), (-110.4, 70.4), (-107.2, 75.4)]; yF, yT = 6.3, 19.2; wallp("nw_louvre", FL, yF, yT); flat("zinc", FL + [(-105.0, 78.9)] + [tuple(np.array(RV[i]) + (C0 - RV[i]) * .01) for i in (20, 19, 18, 17)], yT + .02); fq = np.array(FL); fs = np.r_[0, np.cumsum(np.linalg.norm(np.diff(fq, axis=0), axis=1))]; FC = dict(w=(214, 216, 216), g=(156, 164, 172), s=(88, 156, 200), b=(66, 100, 152), n=(36, 44, 68)); [K.paint("fin_" + k_, c_, rough=.6) for k_, c_ in FC.items()]; FIN = "wgnsbwsngwsswgwnsbswgnwsswsws"
+for i, u in enumerate(np.arange(.2, fs[-1], .42)):
+    p = np.array([np.interp(u, fs, fq[:, k]) for k in (0, 1)]); r = np.array([np.interp(u + .2, fs, fq[:, k]) for k in (0, 1)]) - np.array([np.interp(u - .2, fs, fq[:, k]) for k in (0, 1)]); r /= np.linalg.norm(r); o_ = np.array([-r[1], r[0]]); o_ *= np.sign(o_ @ (p - C0)); c = A3(p[0] + o_[0] * .2, (yF + yT) / 2, p[1] + o_[1] * .2); kf = FIN[i % len(FIN)]; lo_ = yF - (.12, 0, .2, .05, .16)[i % 5]; c[1] = (lo_ + yT) / 2; addb("fin_" + kf, box(c, A3(r[0], 0, r[1]) * (.1 if kf in "ws" else .07), A3(o_[0], 0, o_[1]) * (.24 if kf in "wn" else .16), UP * (yT - lo_) / 2)[:10])      # white, grey, light blue, blue and navy, no two groups alike (same photo)
+for i, (z_, kf) in enumerate(zip(np.linspace(.62, 5.05, 12), "wswwngswgnww")): lo_ = (9.5, 8.5, 7.4, 6.8)[min(i, 3)]; addb("fin_" + kf, box(A3(-118.75, (lo_ + 15.2) / 2, z_), A3(0, 0, .09), A3(.2, 0, 0), UP * (15.2 - lo_) / 2))      # the same fins north of the wall, the first three shorter
+for y_ in (12.1, 14.6): addb("rf_steel", beam(A3(-118.5, y_, .35), A3(-118.5, y_, 5.3), .08, .08))
 inn = [(-110.0, 50.2), (-109.4, 64.0), (-105.6, 70.6), (-103.2, 74.6)]; flat("bowl_soffit", FL + inn[::-1], yF); wallp("bowl_dark", inn, 0, yF); wallp("nw_edge", FL, yF - .35, yF)
 wallp("cats_plain", [FL[-1], (-105.0, 78.9), (-100.4, 76.2)], yF, yT); wallp("cats_plain", [(-103.2, 74.6), (-100.4, 76.2)], 0, yT); wallp("cats_plain", [(-100.4, 76.2), (-97.6, 80.6)], 10.0, yT - .3); wallp("bowl_dark", [(-100.4, 76.2), (-97.6, 80.6)], 0, 10.0)
 for f_, tops in (((-109.6, 75.6), ((-111.6, 67.6), (-107.6, 74.8))), ((-113.0, 64.0), ((-113.1, 58.5), (-112.0, 66.4)))): [addb("nw_edge", beam(A3(f_[0], 0, f_[1]), A3(x, yF - .2, z), .45, .45)) for x, z in tops]
@@ -971,6 +985,50 @@ def pine(x, z, h, seed):
     addb("st_pine", np.concatenate(T))
 for i, (x, z, h) in enumerate(((58.7, 80.8, 14.1), (63.7, 67.9, 10.8), (69.4, 50.8, 15.1), (76.6, 32, 13.9), (82.9, 16.4, 10.3), (86.6, 3.6, 15.2))): pine(x, z, h, 20 + i)      # where the aerial has them; heights off the photo
 
+# ------------------------------------------------------------------------------------------------ the forecourt of gate 1 (Populous' photo from the street, camera fitted on the folds and the gate's frame, eye 4.6 m up; places off the aerial)
+NODE = "outside"; K.paint("gate_rust", (124, 70, 46), rough=.9); K.paint("gate_wall", (176, 173, 166), rough=.9); K.paint("gate_soil", (104, 86, 66), rough=1.); K.paint("gate_tuft", (118, 130, 66), rough=.95); K.paint("gate_rock", (140, 116, 92), rough=.95); K.paint("palm_trunk", tex=ribs(32, 64, (124, 102, 78), (78, 62, 48), 16, 6, 1, 12), rough=.95); TILE["palm_trunk"] = (1.2, 1.1); K.paint("gate_table", (206, 170, 40), rough=.6)
+gr = np.random.RandomState(8); im = Image.new("RGBA", (128, 256), (78, 98, 44, 0)); d_ = ImageDraw.Draw(im); d_.line([(64, 0), (64, 256)], fill=(120, 128, 66, 255), width=5)
+for y_ in range(4, 256, 7):
+    for e_ in (0, 128): g_ = int(gr.uniform(-14, 18)); L_ = 60 * min(1, (y_ + 24) / 90) * min(1, (276 - y_) / 60); d_.line([(64, min(y_ + 26, 255)), (64 + np.sign(e_ - 1) * L_, y_)], fill=(78 + g_, 100 + g_, 44 + g_ // 2, 255), width=5)
+K.paint("palm_leaf", tex=png(im), cut=True, rough=.8)
+def palm(x, z, h, seed):
+    """A Canary Island date palm: a thick trunk, old leaf stubs under the crown, sixty arching fronds."""
+    r = np.random.RandomState(seed); o = A3(x, land_at(x, z) - .1, z); top = o + UP * h; addb("palm_trunk", tube(o, top, .5, .42, 12)); addb("palm_trunk", tube(top - UP * .7, top + UP * .5, .46, .8, 12)); T, UV_ = [], []
+    for i in range(64):
+        a = i * 2.39996 + r.uniform(-.1, .1); e0 = np.radians(82 - 88 * (i / 64) ** .9 + r.uniform(-5, 5)); d = A3(np.cos(a), 0, np.sin(a)); w = np.cross(d, UP); p = top + UP * .45 + d * .3; L_ = r.uniform(3.9, 4.7); q, el = [p], e0
+        for k in range(5): q.append(q[-1] + (d * np.cos(el) + UP * np.sin(el)) * L_ / 5); el -= r.uniform(.24, .36)
+        W_ = [.35, .62, .66, .6, .42, .08]
+        for k in range(5):
+            for sg in (-1, 1): a_, b_ = q[k], q[k + 1]; T.append(quad(a_, b_, b_ + w * sg * W_[k + 1] - UP * W_[k + 1] * .32, a_ + w * sg * W_[k] - UP * W_[k] * .32)); v0, v1, u1 = 1 - k / 5, 1 - (k + 1) / 5, .5 + sg * .48; UV_.append([[(.5, v0), (.5, v1), (u1, v1)], [(.5, v0), (u1, v1), (u1, v0)]])
+    addb("palm_leaf", np.concatenate(T), np.concatenate([np.array(v) for v in UV_]))
+palm(126.8, -116.0, 5.0, 1); palm(131.8, -139.0, 5.4, 2); palm(115.6, -95.2, 4.8, 3)
+pa, pb = np.array([119.4, -123.1]), np.array([126.0, -117.0]); pd = (pb - pa) / np.linalg.norm(pb - pa); gy = land_at(*((pa + pb) / 2)); pl = np.linalg.norm(pb - pa); X3 = lambda p, y: A3(p[0], y, p[1]); D3 = A3(pd[0], 0, pd[1]); O3 = np.cross(D3, UP)
+for u in np.linspace(.1, pl - .1, 28): addb("gate_rust", box(X3(pa + pd * u, gy + 2.05), D3 * .045, O3 * .09, UP * 1.75))      # the screen: 28 rust-brown posts, .35 m apart, to 3.8 m
+m_ = (pa + pb) / 2; addb("gate_wall", box(X3(m_, gy + .1), D3 * (pl / 2 + .15), O3 * .17, UP * .35))
+def tuft(P, n, y, w=(.2, .42), h=(.3, .62)):
+    P = np.array(P, float); lo, hi = P.min(0), P.max(0); T = []; e = np.roll(P, -1, 0) - P; sg = np.sign(np.sum(P[:, 0] * np.roll(P[:, 1], -1) - np.roll(P[:, 0], -1) * P[:, 1]))
+    while len(T) < n * 9:
+        c = gr.uniform(lo, hi); k_ = sg * (e[:, 0] * (c[1] - P[:, 1]) - e[:, 1] * (c[0] - P[:, 0])) / np.linalg.norm(e, axis=1)
+        if k_.min() < .28: continue
+        for i in range(9): a = gr.uniform(0, 6.283); r_ = gr.uniform(*w); d = A3(np.cos(a), 0, np.sin(a)); v = np.cross(d, UP) * .045; o = A3(c[0], y, c[1]) + d * .05; T.append(np.array([o - v, o + v, o + d * r_ + UP * gr.uniform(*h)]))
+    addb("gate_tuft", np.array(T))
+def bed(P, hw=.5, n=40, walls=None, soil=.12):
+    """A planting bed: concrete walls hw high round it (or along the named sides), earth, grasses."""
+    c = np.mean(P, 0); y = land_at(*c); flat("gate_soil", P, y + (hw - .1 if walls is None else soil))
+    for i, (a, b) in enumerate(zip(P, P[1:] + P[:1])):
+        if walls is not None and i not in walls: continue
+        a, b = np.array(a, float), np.array(b, float); d = (b - a) / np.linalg.norm(b - a); addb("gate_wall", box(X3((a + b) / 2, y + hw / 2 - .15), A3(d[0], 0, d[1]) * (np.linalg.norm(b - a) / 2 + .1), np.cross(A3(d[0], 0, d[1]), UP) * .1, UP * (hw / 2 + .15)))
+    tuft(P, n, y + (hw - .12 if walls is None else soil - .02))
+for a, b in (((96.6, -104.3), (105.6, -113.0)), ((108.4, -115.6), (118.3, -124.8))): a, b = np.array(a), np.array(b); d = (b - a) / np.linalg.norm(b - a); o_ = np.array([-d[1], d[0]]) * .95; bed([tuple(a + o_), tuple(b + o_), tuple(b - o_), tuple(a - o_)], .55, 44)
+FB = [(120.0, -127.5), (128.3, -135.2), (131.6, -132.4), (131.0, -126.6), (126.9, -121.3)]; bed(FB, .55, 150, walls=(0, 4), soil=.1)      # the bed by the street, walls along the paths, rocks in it
+for x, z, r_ in ((121.9, -126.9, .5), (123.0, -125.9, .62), (124.1, -124.9, .55), (125.2, -124.2, .45), (126.6, -123.4, .5), (129.4, -128.2, .5), (128.4, -132.4, .55), (124.8, -129.6, .4), (121.6, -114.6, .5), (120.7, -113.7, .42), (121.8, -112.7, .45), (120.2, -112.4, .35), (122.6, -114.0, .4)):
+    th = np.linspace(0, 2 * np.pi, 8)[:-1]; c = A3(x, land_at(x, z) - .05, z); lo_, md, hi_ = ([c + A3(np.cos(t), 0, np.sin(t)) * r_ * f_ * gr.uniform(.8, 1.2) + UP * r_ * y_ * gr.uniform(.85, 1.15) for t in th] for f_, y_ in ((1.05, 0), (1., .62), (.5, 1.05)))
+    for i in range(7): j_ = (i + 1) % 7; addb("gate_rock", np.concatenate([quad(lo_[i], lo_[j_], md[j_], md[i]), quad(md[i], md[j_], hi_[j_], hi_[i]), np.array([[hi_[i], hi_[j_], c + UP * r_ * 1.12]])]))
+c = X3((113.4, -111.6), land_at(113.4, -111.6)); u_, v_ = A3(.8, 0, .6), A3(-.6, 0, .8); addb("gate_table", box(c + UP * .74, u_ * 1.2, v_ * .38, UP * .03)); [addb("gate_table", box(c + UP * .45 + v_ * .68 * k_, u_ * 1.2, v_ * .15, UP * .025)) for k_ in (-1, 1)]; [addb("gm_case", beam(c + u_ * a_ + v_ * b_, c + u_ * a_ * .8 + UP * .72 + v_ * b_ * .3, .05, .05)) for a_ in (-.9, .9) for b_ in (-.6, .6)]
+for x, z in ((114.0, -125.4), (106.9, -119.0), (100.0, -112.6), (124.9, -115.6)): y_ = land_at(x, z); q_ = A3(-.68, 0, -.73) if z != -115.6 else A3(-.7, 0, .7); addb("gm_case", tube(A3(x, y_ - .1, z), A3(x, y_ + 6.6, z), .075, .055, 6)); addb("gm_case", box(A3(x, y_ + 6.6, z) + q_ * .5, q_ * .55, np.cross(q_, UP) * .09, UP * .04))      # the path's thin black lamps
+# --- the street fronts of the first row round the ground (near_doors.py places them by the buildings, the land and the streets)
+D_ = np.load(os.path.join(os.path.dirname(os.path.abspath(__file__)), "doors.npz")); NODE = "outside"; K.paint("street_door", (92, 74, 62), rough=.7); K.paint("street_white", (206, 205, 200), rough=.8); K.paint("street_glass", (54, 62, 68), rough=.3); K.paint("street_awning", (142, 146, 148), rough=.7)
+for k_, m_ in (("door", "street_door"), ("white", "street_white"), ("glass", "street_glass"), ("awning", "street_awning")): addb(m_, D_[k_].astype(float))
 K.save(os.path.join(OUT, "gmhba.glb"))
 def clear(rows, prims):
     """Leaves out every seat with a wall or a rail through it (rays across, along and beside its own box) or no floor under it."""
@@ -979,12 +1037,15 @@ def clear(rows, prims):
     for k in rows:
         s = np.array(rows[k], float); c, X, Z = s[:, [3, 7, 11]], s[:, [0, 4, 8]], s[:, [2, 6, 10]]; bad = np.zeros(len(s), bool)
         for h in (.02, .2, .36):
-            for o, d, L in ((-X * .24, X, .48), (-Z * .2, Z, .4), (X * .18 - Z * .2, Z, .4), (-X * .18 - Z * .2, Z, .4)):
+            for o, d, L in ((-X * .24, X, .48), (-X * .2 + Z * .2, X, .4)) + tuple((X * e - Z * (.26 if h < .2 else 0), Z, .41 if h < .2 else .19 if h < .3 else .21) for e in (0, .2, -.2)):      # the pan .26 in front, the back .15 behind at its foot, .22 at its top
                 O = c + o + [0, h, 0]; _, i, q = R.intersects_id(O, d, return_locations=True, multiple_hits=False); bad[i[np.linalg.norm(q - O[i], axis=1) < L]] = True
-        for o in (0 * X, X * .2, -X * .2, Z * .15): O = c + o + [0, .1, 0]; _, i, q = R.intersects_id(O, np.tile([0, -1., 0], (len(O), 1)), return_locations=True, multiple_hits=False); ok = np.zeros(len(s), bool); ok[i[O[i][:, 1] - q[:, 1] < .9]] = True; bad |= ~ok      # a floor under it
+        for o in (0 * X, X * .2, -X * .2, -Z * .15): O = c + o + [0, .1, 0]; _, i, q = R.intersects_id(O, np.tile([0, -1., 0], (len(O), 1)), return_locations=True, multiple_hits=False); ok = np.zeros(len(s), bool); ok[i[O[i][:, 1] - q[:, 1] < .9]] = True; bad |= ~ok      # a floor under it
         rows[k] = [r for r, b in zip(rows[k], bad) if not b]; out_ += int(bad.sum())
     print("seats taken out of walls", out_)
 clear(SEATS_, Kit(os.path.join(OUT, "gmhba.glb")).prims)
+t_ = np.fromfile(os.path.join(BASE, "seat_tmpl.bin"), "<f4").reshape(-1, 3); w_ = t_[np.abs(t_[:, 1]) < .03]; fr = w_[:, [0, 2]].mean(0) - t_[t_[:, 1] > .4][:, [0, 2]].mean(0); w_ = np.unique(w_.round(3), axis=0); fr = max((np.array([d[1], -d[0]]) / np.linalg.norm(d) * s_ for d in [(w_[i] - w_[j])[[0, 2]] for i in range(len(w_)) for j in range(i)] if .42 < np.linalg.norm(d) < .46 for s_ in (1, -1)), key=lambda q: q @ fr)      # the way the chair looks in its own axes: square to the pan's long edge, away from the backrest
+Q_ = np.array([[-fr[1], 0, fr[0]], [0, 1, 0], [-fr[0], 0, -fr[1]]]); print("the chair looks", fr.round(3), "in its own axes")
+for nm in SEATS_: L = np.array(SEATS_[nm], float).reshape(-1, 3, 4); L[:, :, :3] = L[:, :, :3] @ Q_; SEATS_[nm] = L.reshape(-1, 12)
 for nm, L in SEATS_.items(): np.array(L, "<f4").tofile(os.path.join(OUT, "seats_%s.bin" % nm))
 print("seats", {k: len(v) for k, v in SEATS_.items()}, sum(len(v) for v in SEATS_.values()))
 

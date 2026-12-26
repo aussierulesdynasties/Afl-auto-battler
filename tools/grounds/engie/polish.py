@@ -146,7 +146,13 @@ def picture(name, w, h, bg, texts, rough=.6, em=None):
     b = io.BytesIO(); im.save(b, "PNG"); K.paint(name, rough=rough, tex=b.getvalue(), em=em)
 
 
-K.paint("cover_orange", (198, 82, 34), rough=.75); K.paint("lit_white", (238, 236, 226), rough=.7, em=.45); K.paint("brick_brown", (112, 72, 54)); K.paint("shop_orange", (214, 118, 44), rough=.7); K.paint("bench_orange", (226, 98, 38), rough=.6); K.paint("sign_yellow", (228, 170, 32), rough=.6)
+def letter_g(w=512, h=320, bg=(198, 82, 34)):
+    """The orange tunnel roof with the club's white G, its outline read off R18 2026 with the roof laid flat."""
+    q = [(750, 84), (640, 130), (585, 175), (380, 182), (310, 242), (400, 248), (425, 222), (535, 218), (512, 268), (480, 335), (456, 415), (440, 492), (385, 486), (320, 452), (255, 400), (205, 330), (184, 265), (200, 205), (255, 148), (330, 101), (410, 77), (520, 75)]
+    im = Image.new("RGB", (w * 4, h * 4), bg); ImageDraw.Draw(im).polygon([(x * w / 256, y * h / 160) for x, y in q], fill=(236, 234, 230)); b = io.BytesIO(); im.resize((w, h), Image.LANCZOS).save(b, "PNG"); return b.getvalue()
+
+
+K.paint("cover_giants", rough=.75, tex=letter_g()); K.paint("cover_orange", (198, 82, 34), rough=.75); K.paint("lit_white", (238, 236, 226), rough=.7, em=.45); K.paint("brick_brown", (112, 72, 54)); K.paint("shop_orange", (214, 118, 44), rough=.7); K.paint("bench_orange", (226, 98, 38), rough=.6); K.paint("sign_yellow", (228, 170, 32), rough=.6)
 K.paint("tower_plate", (150, 34, 28), rough=.6); K.paint("cream_panel", (205, 199, 184)); K.paint("pit_white", (226, 228, 226), rough=.6)
 picture("board_blue", 1024, 88, (30, 86, 160), [(256, "ENGIE", 52, (232, 240, 248)), (768, "ENGIE", 52, (232, 240, 248))]); picture("band_blue", 1024, 80, (34, 92, 168), [(170, "ENGIE", 48, (226, 236, 246)), (682, "ENGIE", 48, (226, 236, 246))], em=.12)
 picture("vom_sign", 256, 150, (38, 120, 190), [(128, "ENGIE", 60, (232, 242, 250))]); STANDS = {}
@@ -314,7 +320,7 @@ def race(s0, s1, num=None, clear=4.9, back=22.):
 
 NODE = "races"
 race(*R1, num="1"); race(*R3, num="3"); race(*RN1, clear=4.3); m = sum(R3) / 2; ribbon("sign_yellow", m - 1.6, m + 1.6, [(9.37, 4.72), (9.37, 4.95)])
-ribbon("cover_orange", *R3, [(9.35, FC + .12), (3.6, G + 3.55)]); ribbon("cover_orange", *R3, [(3.6, G + 3.55), (3.62, G + 3.35)]); plate("cover_orange", R3[0] + .03, [(.4, G), (9.3, G), (9.3, FC), (8.7, FC), (.4, G + 2.0)])     # the club's orange cover over the players' race
+ribbon("cover_giants", *R3, [(3.6, G + 3.55), (9.35, FC + .12)], uvs=(0, 1)); ribbon("cover_orange", *R3, [(3.6, G + 3.55), (3.62, G + 3.35)]); plate("cover_orange", R3[0] + .03, [(.4, G), (9.3, G), (9.3, FC), (8.7, FC), (.4, G + 2.0)])     # the club's orange cover over the players' race
 a = R3[0] + (R3[1] - R3[0]) * .52; ribbon("board_blue", a, R3[1], [(.75, G), (.75, G + 1.3)], uvs=(0, .3)); slab("conc_light", a, R3[1], .76, .95, G, G + 1.32); rail(line(a, R3[1], .85, G + 1.32), .65, 1.5, 3)
 # race 2 is a low portal with six rows carried over it
 ribbon("race_floor", *R2, [(FR, G + .03), (22, G + .03)]); n = MAIN[6][0] - .4; slab("conc_light", *R2, n - .55, n, G + 2.2, G + 3.25); ribbon("vom_conc", *R2, [(n, G + 2.2), (22, G + 2.2)]); ribbon("vom_dark", *R2, [(22, G), (22, G + 2.2)]); rail(line(R2[0] + .1, R2[1] - .1, n - .45, G + 3.25), 1.05, 1.4, 6)
@@ -356,11 +362,19 @@ def sheet(s0, s1, hf, hb, step=1.6):
     for s in (s0, s1): plate("fascia", s, [(RF, hf(s) - RT), (RB, hb(s) - RT), (RB, hb(s)), (RF, hf(s))], "roofs")
 
 
+def ribs(s0, s1, hf, hb, step, rafters):
+    """The purlins along a roof's underside and the rafters across it (R18 2026: eleven lines between the front gutter and the back wall)."""
+    for n in np.linspace(RF + 1.6, RB - 2.2, 11):
+        f = lambda s, n=n: hf(s) + (hb(s) - hf(s)) * (n - RF) / (RB - RF) - RT; ribbon("purlin", s0, s1, lambda s: [(n - .07, f(s)), (n - .07, f(s) - .16), (n + .07, f(s) - .16), (n + .07, f(s))], step, "roofs")
+    for s in rafters: L = [P(s, n, hf(s) + (hb(s) - hf(s)) * (n - RF) / (RB - RF) - RT - .08) for n in (RF + .4, RB - .6)]; add("purlin", beam(L[0], L[1], .14, .18), node="roofs")
+
+
+K.paint("purlin", (122, 116, 114), rough=.75)
 ROOF = {}
 def height(k, s, n): hf, hb = ROOF[k]; return hf(s) + (hb(s) - hf(s)) * (n - RF) / (RB - RF)
 for k in OLD:
     a, b = S[k]; q = np.linspace(a, b, 6); hf = lambda s, q=q: float(np.interp(s, q, [HV, HV + 2.7, HV + 3.75, HV + 3.75, HV + 2.7, HV])); hb = lambda s, q=q: float(np.interp(s, q, [HB, HB + .95, HB + 1.35, HB + 1.35, HB + .95, HB]))
-    ROOF[k] = (hf, hb); [sheet(c, d, hf, hb, 3.2) for c, d in zip(q, q[1:])]
+    ROOF[k] = (hf, hb); [sheet(c, d, hf, hb, 3.2) for c, d in zip(q, q[1:])]; ribs(a, b, hf, hb, 4., np.linspace(a, b, 11)[1:-1])
     for j, (h1, h2) in enumerate(((4.4, 3.2), (2.3, 1.6), (2.3, 1.6), (4.4, 3.2))):   # the posts on the sheet that carry the cables
         for n, h in ((4., h1), (12.5, h2)): p = P(q[j + 1], n, height(k, q[j + 1], n)); add("steel_white", tube(p, p + [0, h, 0], .13, .11, 8), node="roofs"); add("steel_white", tube(p + [0, h, 0], p + [0, h + .12, 0], .2, .2, 8), node="roofs")
     for n, hh in ((4., (4.4, 2.3, 2.3, 4.4)), (12.5, (3.2, 1.6, 1.6, 3.2))):
@@ -372,7 +386,7 @@ hE = (lambda s: float(np.interp(BE(s), [72, 98, 108, 125, 134], [19.6, 20.1, 20.
 hN = (lambda s: float(np.interp((BE(s) - 300) % 360, [15, 31, 45, 55, 62], [HV, 20.95, 20.8, 20.4, 20.0])), lambda s: float(np.interp((BE(s) - 300) % 360, [15, 25, 62], [HB, 18.45, 18.2])))
 ROOF["E"], ROOF["N"] = hE, hN; TRUSS = {}
 for k in ("E", "N"):
-    a, b = S[k]; sheet(a, b, *ROOF[k], 2.4); N_ = int(round((b - a) / 7.6)); TRUSS[k] = np.linspace(a + 1.2, b - 1.2, N_ + 1)
+    a, b = S[k]; sheet(a, b, *ROOF[k], 2.4); ribs(a, b, *ROOF[k], 4., np.linspace(a + 1.2, b - 1.2, int(round((b - a) / 7.6)) + 1)); N_ = int(round((b - a) / 7.6)); TRUSS[k] = np.linspace(a + 1.2, b - 1.2, N_ + 1)
     for s in TRUSS[k]:
         z = lambda n: P(s, n, height(k, s, n)); top = z(17.5) + [0, 3.6, 0]; add("steel_white", tube(z(17.5), top + [0, .5, 0], .22, .2, 8), node="roofs"); add("steel_white", beam(top - [0, .3, 0], z(2.4) + [0, .25, 0], .26, .4), node="roofs")
         for n, f in ((12.6, .33), (8.2, .62)): c = top - [0, .3, 0] + (z(2.4) + [0, .25, 0] - top + [0, .3, 0]) * f; [add("steel_white", beam(c, z(n + dn), .12, .12), node="roofs") for dn in (-1., 1.)]
@@ -406,21 +420,26 @@ def glazed(m, a, b, n, y0, y1, every=1.6, frame="steel_dark"):
     for y in (y0, y1): L = line(a, b, n - .03, y); [add(frame, beam(x, z, .1, .08)) for x, z in zip(L, L[1:])]
 
 
-def vomitory(vs0, vs1, n0, f0, rise, i0, i1, back, down_to, wall=.2, sign=None, open_side=0, headh=2.25):
-    """A mouth in an upper tier: rows i0..i1 taken out between vs0 and vs1, a landing at row i0's floor, then the stair going DOWN under the stand to down_to.
-    Side walls with their tops up the rake, a head beam under the row behind, rails; open_side: -1, 1 or 0 (both), where the aisle's landing walks in."""
-    F = f0 + rise * i0; na = n0 + .8 * i0 - .4; nb = n0 + .8 * (i1 + 1) - .4; a, b = vs0 + wall, vs1 - wall; H = F + headh
-    ribbon("tread", vs0, vs1, [(na, F), (nb + .4, F)]); R = int(np.ceil((F - down_to) / .172)); g = .28; h = (F - down_to) / R; n1 = nb + .4
-    for j in range(R): slab_ = [(n1 + g * j, F - h * j), (n1 + g * j, F - h * (j + 1)), (n1 + g * (j + 1), F - h * (j + 1))]; ribbon("step_edge", a, b, slab_)
-    n2 = n1 + g * R; ribbon("vom_conc", a, b, [(n1, F - .35), (n2, down_to - .3)]); ribbon("tread", a, b, [(n2, down_to), (min(back, n2 + 1.6), down_to)])
-    rk = lambda n: f0 + rise * max(0, (n - n0 + .4) / .8) + .92; walk = na + .95
-    for s, sg in ((vs0 + wall / 2, -1), (vs1 - wall / 2, 1)):
-        n_ = walk if open_side in (0, sg) else na
-        plate("vom_conc", s, [(n_, F - .3), (nb, F - .3), (nb, rk(nb)), (n_, rk(n_))], th=wall); plate("vom_conc", s, [(nb, F - .3), (n1, F - .3), (n2, down_to - .3), (n2, H), (nb, H)], th=wall)
-        add("steel_galv", beam(P(s - sg * (wall / 2 + .06), n1 - .3, F + .95), P(s - sg * (wall / 2 + .06), n2, down_to + .95), .05, .05), node="rails"); L = [P(s, n_, rk(n_)), P(s, nb, rk(nb))]; add("steel_galv", beam(L[0] + [0, .12, 0], L[1] + [0, .12, 0], .05, .05), node="rails")
-    ribbon("vom_conc", vs0, vs1, [(nb, H), (nb, rk(nb) - .1), (nb + .14, rk(nb) - .1), (nb + .14, f0 + rise * (i1 + 1))]); ribbon("vom_conc", a, b, [(nb, H), (n2, H)])
+def wide(s, w, n=15.5): return w / float(np.linalg.norm(P(s + .5, n, 0) - P(s - .5, n, 0)))      # w metres at n behind the front, as a stretch of the front's own curve
+def vomitory(vs0, vs1, n0, f0, rise, i0, i1, back, down_to, wall=.3, sign=None, open_side=0, headh=2.25, start=None, far=1.6, lip=.92):
+    """A mouth in an upper tier: rows i0..i1 taken out between vs0 and vs1, a landing at row i0's floor. down_to a number: a stair going DOWN under the stand to it, from
+    `start` m behind the landing's front; None: a level way through to the gallery behind the stand. Side walls with their tops up the rake, a head beam under the row
+    behind, rails; open_side: -1, 1 or 0 (both), where the aisle's landing walks in; on the other side the wall starts `far` m back."""
+    F = f0 + rise * i0; na = n0 + .8 * i0 - .4; nb = n0 + .8 * (i1 + 1) - .4; tw = wide(vs0, wall); a, b = vs0 + tw, vs1 - tw; H = F + headh; rk = lambda n: f0 + rise * max(0, (n - n0 + .4) / .8) + lip
+    if down_to is None: n1 = n2 = nb; ribbon("tread", vs0, vs1, [(na, F), (nb, F)]); foot = [(nb, F - .3)]
+    else:
+        R = int(np.ceil((F - down_to) / .172)); g = .28; h = (F - down_to) / R; n1 = na + start if start else nb + .4; ribbon("tread", vs0, vs1, [(na, F), (n1, F)])
+        for j in range(R): ribbon("step_edge", a, b, [(n1 + g * j, F - h * j), (n1 + g * j, F - h * (j + 1)), (n1 + g * (j + 1), F - h * (j + 1))])
+        n2 = n1 + g * R; ribbon("vom_conc", a, b, [(n1, F - .35), (n2, down_to - .3)]); ribbon("tread", a, b, [(n2, down_to), (min(back, n2 + 1.6), down_to)]); foot = [(n1, F - .3), (n2, down_to - .3), (n2, H)]
+    for s, sg in ((vs0 + tw / 2, -1), (vs1 - tw / 2, 1)):
+        n_ = na + (.95 if open_side in (0, sg) else far)
+        plate("vom_conc", s, [(n_, F - .3)] + foot + [(nb, H), (nb, rk(nb)), (n_, rk(n_))], th=wall)
+        if down_to is not None: add("steel_galv", beam(P(s - sg * (tw / 2 + .06), n1 - .3, F + .95), P(s - sg * (tw / 2 + .06), n2, down_to + .95), .05, .05), node="rails")
+        L = [P(s, n_, rk(n_)), P(s, nb, rk(nb))]; e = np.array([0, .12 if lip > .5 else .95 - lip, 0]); add("steel_galv", beam(L[0] + e, L[1] + e, .05, .05), node="rails"); [add("steel_galv", beam(L[0] + (L[1] - L[0]) * f_, L[0] + (L[1] - L[0]) * f_ + e, .045, .045), node="rails") for f_ in ((0, .33, .67, 1) if lip < .5 else ())]
+    ribbon("vom_conc", vs0, vs1, [(nb, H), (nb, rk(nb) - .1), (nb + .14, rk(nb) - .1), (nb + .14, f0 + rise * (i1 + 1))])
+    if down_to is not None: ribbon("vom_conc", a, b, [(nb, H), (n2, H)])
+    if lip < .5: L = [P(vs0, nb + .07, rk(nb) - .1), P(vs1, nb + .07, rk(nb) - .1)]; e = np.array([0, .8, 0]); add("steel_galv", beam(L[0] + e, L[1] + e, .05, .05), node="rails"); add("steel_galv", beam(L[0] + e / 2, L[1] + e / 2, .035, .035), node="rails"); [add("steel_galv", beam(L[0] + (L[1] - L[0]) * f_, L[0] + (L[1] - L[0]) * f_ + e, .045, .045), node="rails") for f_ in (0, .5, 1)]
     if sign: ribbon(sign, a + .05, b - .05, [(nb - .03, H + .04), (nb - .03, rk(nb) - .14)], uvs=(0, 1))
-    rail(line(a, b, na + .06, F), 1.0, 1.2, 1)
     return (vs0, vs1, set(range(i0, i1 + 1)))
 
 
@@ -431,27 +450,45 @@ def under(m, A, B, p, q, holes, F, headh):
     for a, b in c: ribbon(m, a, b, [(n, F + headh), q])
 
 
+GAL, GAO = 18.5, 25.6; OPEN_ = ("VF", "SI")                                # the gallery behind the old stands' openings, at row two's floor; open to the street behind the two stands the main entrance's photo shows
 for k in OLD:
-    A, B = S[k]; NODE = "stand_" + k; q = bays(k); side = -1 if k in ("MA", "SI") else 1; name = dict(MA="MA", SI="SI", VF="VF", SU="SU", ME="ME")[k]
-    holes, aisles = [], [A + .75, B - .75]
+    A, B = S[k]; NODE = "stand_" + k; q = bays(k); side = -1 if k in ("MA", "SI") else 1; name = dict(MA="MA", SI="SI", VF="VF", SU="SU", ME="ME")[k]; m_ = lambda w: wide((A + B) / 2, w)
+    # one bay, counted in the photo of the Martin and Angus Stand (R18 2026): a 1.25 m aisle, a 2.4 m opening beside it with walls .3 m thick, thirteen seats, then the next aisle. Before the
+    # opening a landing at row two's floor, three seats' width past it (the wheelchair places), and from its end the few steps to the front row, which runs on before it.
+    holes, bay, aisles, low_, land = [], [], [A + m_(.75), B - m_(.75)], [], []
     for j, s in enumerate(q[1:-1]):
-        sd = side if k != "VF" else (-1 if j < 2 else 1)                  # -1: the aisle on the lower-bearing side of the mouth
-        v = (s - .05, s + 2.35) if sd < 0 else (s - 2.35, s + .05); aisles.append(s - .7 if sd < 0 else s + .7)
-        holes.append(vomitory(*v, UN0, UF0, UR, 1, 6, 25.5, 9.2, open_side=sd))
-    rows(A, B, UN0, UF0, UR, UN, holes); ribbon("tread", A, B, [(12.4, UF0), (UN0 - .4, UF0)])
-    for s in aisles: steps(s, 1.2, UN0, UF0, UR, 0, 10, 3); aisle_rail(s + .45, UN0, UF0, UR, 2, 10)
+        sd = side if k != "VF" else (-1 if j < 2 else 1); t_ = lambda x: s + sd * -m_(x); span = lambda x, y: tuple(sorted((t_(x), t_(y))))       # t_: metres from the bay's line, away from the aisle
+        aisles.append(t_(-.68)); v = span(0, 2.4); holes.append(vomitory(*v, UN0, UF0, UR, 1, 6, 25.5, None, open_side=sd, headh=2.6, lip=.2)); c = span(2.4, 3.95); bay.append((*c, {2})); low_.append(t_(4.55)); land.append((span(-1.35, 5.2), span(-1.35, 3.95), v))
+        F = uf(1); ribbon("tread", *c, [(UN0 + 1.2, F), (UN0 + 2.0, F)]); ribbon("riser", *c, [(UN0 + 2.0, F), (UN0 + 2.0, uf(3))]); plate("riser", t_(3.95), [(UN0 + 1.2, F), (UN0 + 2.0, F), (UN0 + 2.0, uf(2)), (UN0 + 1.2, uf(2))])
+        rail(line(*span(-1.35, 3.95), UN0 + .46, F), 1.05, 1.5, 4); rail([P(t_(3.95), UN0 + .46, F), P(t_(3.95), UN0 + 1.2, F)], 1.05, 1.0, 4)
+    rows(A, B, UN0, UF0, UR, UN, holes + bay); ribbon("tread", A, B, [(12.4, UF0), (UN0 - .4, UF0)])
+    for i_, s in enumerate(aisles): steps(s, 1.22, UN0, UF0, UR, 1 if i_ > 1 else 0, 10, 3); aisle_rail(s + m_(.45), UN0, UF0, UR, 2, 10)
+    for s in low_: steps(s, 1.1, UN0, UF0, UR, 0, 1, 3); rail([P(s, UN0 + .1, UF0 + .02), P(s, UN0 + .75, uf(1))], .9, .9, 1)
     for i in range(UN):
-        cut = [(s - .62, s + .62) for s in aisles] + [(a - .04, b + .04) for a, b, r in holes if i in r]
+        w_ = m_(.4) if i == 10 else m_(.64); cut = [(s - w_, s + w_) for s in (aisles if i else aisles[:2])] + [(a - .04, b + .04) for a, b, r in holes + bay if i in r] + ([l_[0] for l_ in land] if i == 1 else []) + ([(s - m_(.6), s + m_(.6)) for s in low_] if i == 0 else [])
         for a, b in minus(A + .15, B - .15, cut): seat_row(a + .02, b - .02, UN0 + .8 * i, uf(i), "seat_engie_red")
+    # the gallery: its floor, the wall between it and the tier with a way through at each opening, lights, and at the two stands of the photo the back wide open
+    F = uf(1); slab("conc_light", A, B, GAL, GAO + .3, F - .3, F, "soffit"); mth = [h_[:2] for h_ in holes]
+    for a, b in minus(A + 1.2, B - 1.2, mth): ribbon("cream_panel", a, b, [(GAL + .1, F), (GAL + .1, 14.35)])
+    for a, b in mth: ribbon("cream_panel", a, b, [(GAL + .1, F + 2.6), (GAL + .1, 14.9)]) if F + 2.6 < 14.9 else None
+    for s in (A, B): rail([P(s, 20.3, F), P(s, GAO + .2, F)], 1.05, 1.5, 3)
+    if k in OPEN_:
+        eave = lambda s, k=k: height(k, s, RB - .3) - RT
+        if k == "VF": ribbon("cream_panel", A, B, [(GAO + .3, F - .3), (GAO + .3, F + 1.1), (GAO + .15, F + 1.1), (GAO + .15, F)]); m = (A + B) / 2; w = m_(5.6); ribbon("name_VF", m - w, m + w, [(GAO + .33, F + .2), (GAO + .33, F + 1.0)], uvs=(1, 0)) 
+        else: ribbon("conc_light", A, B, [(GAO + .3, F - .3), (GAO + .3, F + .25), (GAO + .15, F + .25), (GAO + .15, F)]); rail(line(A, B, GAO + .22, F + .25), .85, 1.8, 2)
+        Q_ = np.linspace(A + .4, B - .4, 11); ch = lambda s: P(s, 24.6, eave(s) - 3.3)                                    # the raking truss under the roof's back edge: a lower chord, its zigzag, a leg to the gallery at each bay
+        for c, d in zip(Q_, Q_[1:]): m = (c + d) / 2; add("steel_white", beam(ch(c), ch(d), .2, .2), node="roofs"); [add("steel_white", beam(ch(e), P(m, RB - .3, eave(m)), .16, .16), node="roofs") for e in (c, d)]
+        for s in Q_[::2]: add("steel_white", tube(P(s, GAO, F), ch(s), .13, None, 8), node="roofs"); add("steel_white", beam(ch(s), P(s, 21.9, eave(s) - 1.2), .16, .16), node="roofs")
+        for s in np.arange(A + 2.4, B - 1, wide((A + B) / 2, 5.4)): c = P(s, 23.2, height(k, s, 23.2) - RT - .03); add("engie_down", quad(c - along(s) * .3 - out(s) * .3, c + along(s) * .3 - out(s) * .3, c + along(s) * .3 + out(s) * .3, c - along(s) * .3 + out(s) * .3), node="roofs")
     # the front: its band with the stand's name, a low rail over it
     ribbon("cream_panel", A, B, [(12.35, 11.6), (12.35, 12.42), (12.5, 12.42), (12.5, UF0)]); m, w = (A + B) / 2, 7.9; ribbon("name_" + name, m - w, m + w, [(12.33, 11.62), (12.33, 12.4)], uvs=(0, 1)); L = line(A, B, 12.42, 12.42)
     [add("steel_galv", beam(x + [0, .45, 0], z + [0, .45, 0], .05, .05), node="rails") for x, z in zip(L, L[1:])]; [add("steel_galv", beam(x, x + [0, .45, 0], .05, .05), node="rails") for x in line(A, B, 12.42, 12.42, 1.8)]
-    ribbon("soffit", A, B, [(12.35, 11.6), (14.6, 11.6)]); under("soffit", A, B, (14.6, 11.6), (UB + .3, uf(10) - .45), holes, uf(1), 2.25); ribbon("cream_panel", A + 1.3, B - 1.3, lambda s, k=k: [(UB + .1, uf(10)), (UB + .1, height(k, s, UB + .1) - RT)])
+    ribbon("soffit", A, B, [(12.35, 11.6), (14.6, 11.6)]); under("soffit", A, B, (14.6, 11.6), (UB + .3, uf(10) - .45), holes, uf(1), 2.6); ribbon("cream_panel", A + 1.3, B - 1.3, lambda s, k=k: [(UB + .1, uf(10)), (UB + .1, height(k, s, UB + .1) - RT)])
     for s in np.linspace(A + 1.3, B - 1.3, 11): bx("conc_light", s, UB, uf(10), height(k, s, UB) - RT, .25, .3)
     for s, sg in ((A, -1), (B, 1)):                                       # the raked end walls and their rails
         plate("conc_light", s + sg * .16, [(12.35, 11.3), (14.7, 11.3), (22.2, 16.5), (22.2, 18.05), (14.9, 13.55), (14.9, 12.29), (12.35, 12.29)], th=.32); L = [P(s + sg * .16, n, y) for n, y in ((14.95, 13.6), (22.1, 18.05))]; [add("steel_galv", beam(x + [0, .5, 0], z + [0, .5, 0], .05, .05), node="rails") for x, z in (L,)]
         [add("steel_galv", beam(L[0] + (L[1] - L[0]) * f, L[0] + (L[1] - L[0]) * f + [0, .5, 0], .045, .045), node="rails") for f in np.linspace(0, 1, 6)]
-        p = P(s - sg * .7, 13.9, FC); add("conc_light", tube(p, p + [0, 11.6 - FC, 0], .34, None, 12)); plate("conc_light", s + sg * .16, [(20.6, FC), (22.2, FC), (22.2, 16.6), (20.6, 15.5)], th=.32); plate("clad_charcoal", s - sg * 1.1, [(15.2, FC), (22.2, FC), (22.2, 16.5), (15.2, 11.7)], th=.15)
+        p = P(s - sg * .7, 13.9, FC); add("conc_light", tube(p, p + [0, 11.6 - FC, 0], .34, None, 12)); plate("conc_light", s + sg * .16, [(20.6, FC), (22.2, FC), (22.2, 16.6), (20.6, 15.5)], th=.32); [plate("clad_charcoal", s - sg * 1.1, o_, th=.15) for o_ in ([(15.2, FC), (22.2, FC), (22.2, uf(1) - .3), (15.95, uf(1) - .3), (15.2, 11.7)], [(16.6, uf(1) - .2), (18.6, uf(1) - .2), (18.6, 13.85)], [(20.3, uf(1)), (22.2, uf(1)), (22.2, 16.5), (20.3, 15.15)])]
     # level 2: a balcony with two rows over the blue band, or the Members' glazed rooms
     gl = [] if k not in ("SU", "ME") else [(A, B)] if k == "ME" else [((A + B) / 2, B)]; ba = minus(A, B, gl)
     for a, b in ba:
@@ -507,14 +544,14 @@ for g, (a, b) in enumerate(GAPS):
 
 # ------------------------------------------------------------------------------------------------ the 2012 east stand
 NODE = "stand_E"; A, B = S["E"][0] + .9, ES; EN0, EF0, ER, EN = 6.6, 8.8, .39, 17; ef = lambda i: EF0 + ER * i; EB = EN0 + .8 * EN - .4; holes = []; full = []; short = []
-for s in EV: holes.append(vomitory(s - .1, s + 2.8, EN0, EF0, ER, 3, 11, 25.5, FC, .25, "vom_sign", 0, 2.4)); full.append(s - .8); short.append(s + 3.4)
+for s in EV: w_ = lambda x: wide(s, x, 11.); holes.append(vomitory(s, s + w_(2.6), EN0, EF0, ER, 3, 8, 25.5, FC, .3, "vom_sign", 0, .8, 1.5)); full.append(s - w_(.72)); short.append(s + w_(3.2))      # R18 2026: three rows before it, its head at the tenth
 rows(A, B, EN0, EF0, ER, EN, holes); ribbon("tread", A, B, [(6.1, EF0), (EN0 - .4, EF0)])
 for s in full: steps(s, 1.3, EN0, EF0, ER, 0, 16, 2); aisle_rail(s - .5, EN0, EF0, ER, 4, 16)
 for s in short: steps(s, 1.1, EN0, EF0, ER, 0, 3, 2); rail([P(s - .5, EN0 + .8 * 4 - .4, ef(4)), P(s + .5, EN0 + .8 * 4 - .4, ef(4))], .95, 1.0, 2)
 for i in range(EN):
     cut = [(s - .67, s + .67) for s in full] + ([(s - .57, s + .57) for s in short] if i < 4 else []) + [(a - .04, b + .04) for a, b, r in holes if i in r]
-    for a, b in minus(A + .15, B - .15, cut): seat_row(a + .02, b - .02, EN0 + .8 * i, ef(i), "seat_engie_red")
-ribbon("band_blue", A, B, [(6.0, 7.95), (6.0, 8.92)], uvs=(0, round((B - A) / 12))); ribbon("steel_grey", A, B, [(6.0, 8.92), (6.14, 8.92), (6.14, EF0)]); rail(line(A, B, 6.12, 8.9), .5, 1.8, 0); ribbon("conc_back", A, B, [(6.0, 7.95), (7.2, 7.95)]); under("conc_back", A, B, (7.2, 7.95), (EB, ef(16) - .55), holes, ef(3), 2.4); ribbon("conc_back", A, B, [(EB, ef(16) - .55), (EB, ef(16) + 1.05), (EB + .15, ef(16) + 1.05), (EB + .15, ef(16) - .5)])
+    for a, b in minus(A + .15, B - .15, cut): seat_row(a + .02, b - .02, EN0 + .8 * i, ef(i), lambda s: (lambda u: "seat_engie_orange" if u < .07 else "seat_engie_pale" if u < .11 else "seat_engie_red")(rng.rand() / max(.12, float(np.interp(s, [A, A + 40], [1.2, .12])))))      # sun-paled chairs through its northern half (R18 2026)
+ribbon("band_blue", A, B, [(6.0, 7.95), (6.0, 8.92)], uvs=(0, round((B - A) / 12))); ribbon("steel_grey", A, B, [(6.0, 8.92), (6.14, 8.92), (6.14, EF0)]); rail(line(A, B, 6.12, 8.9), .5, 1.8, 0); ribbon("conc_back", A, B, [(6.0, 7.95), (7.2, 7.95)]); under("conc_back", A, B, (7.2, 7.95), (EB, ef(16) - .55), holes, ef(3), .8); ribbon("conc_back", A, B, [(EB, ef(16) - .55), (EB, ef(16) + 1.05), (EB + .15, ef(16) + 1.05), (EB + .15, ef(16) - .5)])
 for s, sg in ((A, -1), (B, 1)):
     plate("conc_light", s + sg * .18, [(6.0, 7.95), (7.2, 7.95), (EB + .15, ef(16) - .6), (EB + .15, ef(16) + 1.15), (6.0, 8.95)], th=.36); L = [P(s + sg * .18, 6.1, 8.95), P(s + sg * .18, EB, ef(16) + 1.12)]; rail(L, .4, 1.8, 0)
 for s in np.arange(A + .3, B, 1.27): p = P(s, EB + .08, ef(16) + 1.05); add("steel_dark", beam(p, P(s, EB + .08, height("E", s, EB) - RT), .07, .09))
@@ -618,9 +655,62 @@ print("gap blocks out", K.drop("facades", "", in_gap)); K.drop("facades", "deck_
 print("open end's old walls", K.drop("facades", "", lambda c: np.array([s < S["E"][0] - 2 or s > S["N"][1] + 3 for s, _ in nofP(c)])))
 old = lambda top, to: (lambda V: np.c_[V[:, 0], STREET - .1 + np.maximum(V[:, 1], 0) * (to - STREET + .1) / top, V[:, 2]])
 K.bend("facades", "clad_charcoal", old(17.1, 14.9)); [K.bend("facades", p.mat, old(19.0, 18.25)) for p in K.find("facades") if not p.mat.startswith("clad_charcoal")]; K.bend("scoreboard", "", lambda V: V + [0, STREET, 0]); K.bend("apron", "", lambda V: V + [0, STREET, 0])
+def behind(q): return np.array([any(S[k][0] - .2 < s < S[k][1] + .2 for k in OPEN_) for s, _ in q])
+for m in ("clad_grey", "win_frame", "glass_dark"): print("open backs", m, K.drop("facades", m, lambda c, m=m: behind(nofP(c)) & ((c[:, 1] > 7.8) | (m == "clad_grey"))))
+def lower(V): i = behind(nofP(V)); W = V.copy(); W[i, 1] = np.minimum(W[i, 1], 7.9); return W
+K.bend("facades", "precast", lower)
+for k in OPEN_: NODE = "facades"; ribbon("clad_grey", S[k][0], S[k][1], [(26.02, 12.0), (26.02, 7.85)]); ribbon("precast", S[k][0], S[k][1], [(26.02, 7.9), (24.0, 7.9)])
 K.drop("apron", "", lambda c: np.array([n < (24.5 if S["E"][0] < s < S["N"][1] else 10.5) for s, n in nofP(c)]))
 NODE = "street"                                                          # the paving carried in to the back of the seats at the open end, to the walls elsewhere
 def edge(s): return 26.5 if S["E"][0] - .1 <= s <= S["N"][1] + .1 else 11.
+
+# ------------------------------------------------------------------------------------------------ the main entrance, south-west: two tent sails on leaning poles, flagpoles, lamp posts, the blue signs, the lit board on the roof's edge
+# places from today's aerial, heights from the entrance photo (its camera solved from five light towers and the two peaks)
+NODE = "entrance"; K.paint("sail_cream", (226, 214, 190), rough=.8); K.paint("lamp_post", (92, 94, 98), rough=.5); K.paint("post_lamp", (250, 240, 214), rough=.5, em=.6)
+picture("entry_sign", 128, 384, (30, 74, 150), [(64, "GIANTS", 26, (236, 242, 250))]); picture("roof_board", 1024, 198, (244, 243, 238), [(512, "ENGIE STADIUM", 92, (28, 70, 146))], em=.1)
+PK_ = np.array([(-118.25, 105.5), (-111.45, 111.25)]); HEM = np.array([(-118.6, 99.1, 2.6), (-114.1, 100.1, 2.9), (-111.9, 104.6, 2.7), (-107, 106, 2.9), (-105.1, 110.25, 2.6), (-106.4, 115.25, 2.9), (-111, 117.5, 1.5), (-115.75, 116.25, 2.8), (-118, 111.9, 1.5), (-122.9, 110.4, 2.8), (-124.4, 105.9, 1.5), (-123.25, 101.1, 2.9)]); TOP = 7.15
+
+
+def sail(rings=11, seg=6):
+    """The fabric: pinned at the two peaks and round the hem, slack between them, solved as a net with even pull (a soap film's shape)."""
+    J1, J2 = HEM[2], HEM[8]; mid = np.array([*(J1[:2] + J2[:2]) / 2, 4.1]); f = np.linspace(0, 1, seg + 1)[:, None]
+    def hem(a, b, c): q = a + (b - a) * f; w = 4 * f * (1 - f); L = np.linalg.norm(b[:2] - a[:2]); d = c - (a[:2] + b[:2]) / 2; q[:, :2] += w * d / np.linalg.norm(d) * L * .13; q[:, 2:] += w * .55; return q[:-1]
+    tents = [([8, 9, 10, 11, 0, 1, 2], PK_[0]), ([2, 3, 4, 5, 6, 7, 8], PK_[1])]; V, fix, T, key = [], [], [], {}
+    def node(p, fixed):
+        k = tuple(np.round(p[:2], 3))
+        if k not in key: key[k] = len(V); V.append(p); fix.append(fixed)
+        return key[k]
+    for ids, c in tents:
+        rim = np.concatenate([hem(HEM[i], HEM[j], c) for i, j in zip(ids, ids[1:])]); seam = np.concatenate([[HEM[ids[-1]]], [HEM[ids[-1]] + (HEM[ids[0]] - HEM[ids[-1]]) * u for u in np.linspace(0, 1, 2 * seg + 1)[1:-1]]]); R_ = [(p, True) for p in rim] + [(p, i == 0) for i, p in enumerate(seam)]
+        R_[len(rim) + seg] = (mid, False); top = np.array([*c, TOP]); G_ = []
+        for t in np.linspace(0, 1, rings) ** 1.25:
+            G_.append([node(top * (1 - t) + p * t if t < 1 else p, fx if t == 1 else t == 0) for p, fx in R_])
+        for a, b in zip(G_, G_[1:]):
+            for i in range(len(a)): j = (i + 1) % len(a); T += [t for t in ((a[i], b[i], b[j]), (a[i], b[j], a[j])) if len(set(t)) == 3]
+    V, fix, T = np.array(V, float), np.array(fix), np.array(T); n = len(V); A = np.zeros((n, n))
+    for t in T:                                                          # pull across each edge (cotangents), stronger toward the peaks, as a tent is cut
+        q = V[t, :2]; r_ = max(.3, min(np.linalg.norm(q.mean(0) - c) for c in PK_)) ** -.3
+        for i in range(3): a, b, c = q[i], q[(i + 1) % 3], q[(i + 2) % 3]; u, v = b - a, c - a; w = max(.02, float(u @ v) / max(1e-6, abs(u[0] * v[1] - u[1] * v[0]))) * r_ / 2; j, k = t[(i + 1) % 3], t[(i + 2) % 3]; A[j, k] += w; A[k, j] += w
+    Lp = np.diag(A.sum(1)) - A; fr = ~fix; V[fr, 2] = np.linalg.solve(Lp[np.ix_(fr, fr)], -Lp[np.ix_(fr, fix)] @ V[fix, 2]); W = np.c_[V[:, 0], STREET + V[:, 2], V[:, 1]]; print('saddle', V[key[tuple(np.round(mid[:2], 3))]].round(2)); return W, T
+
+
+W_, T_ = sail(); add("sail_cream", W_[T_]); add("sail_cream", (W_ - [0, .03, 0])[T_][:, ::-1]); g3 = lambda q, h: np.array([q[0], STREET + h, q[1]])
+for i, j, pk in ((10, None, 0), (8, None, 0), (8, None, 1), (6, None, 1)):   # the four leaning poles in front, over the fabric to its peaks
+    d = HEM[i, :2] - PK_[pk]; foot = PK_[pk] + d * 1.27; b = g3(PK_[pk] - d * .03, TOP + .55); add("lamp_post", tube(g3(foot, 0), b, .085, None, 8)); add("conc_light", box(g3(foot, .08), [.3, 0, 0], [0, .08, 0], [0, 0, .3]))
+for i in range(12):                                                       # a short post or a guy at each corner of the hem
+    q = HEM[i]; c = PK_[np.linalg.norm(PK_ - q[:2], axis=1).argmin()]; d = (q[:2] - c) / np.linalg.norm(q[:2] - c)
+    if i in (0, 1, 2, 3, 4): add("lamp_post", tube(g3(q[:2] + d * .25, 0), g3(q[:2] + d * .1, q[2] + .15), .06, None, 8))
+    else: add("cable", beam(g3(q[:2], q[2]), g3(q[:2] + d * 1.0, 0), .03, .03), node="entrance")
+for x, z, h in ((-136.3, 103.7, 16.2), (-104.6, 127.7, 17.8)): add("steel_white", tube(g3((x, z), 0), g3((x, z), h), .11, .06, 10)); add("conc_light", box(g3((x, z), .1), [.35, 0, 0], [0, .1, 0], [0, 0, .35]))
+for x, z in ((-118.6, 125.7), (-132.3, 113.7), (-150, 131.9), (-133.7, 146.3)):
+    add("lamp_post", tube(g3((x, z), 0), g3((x, z), 6.1), .09, .07, 8))
+    for a in (0, 1, 2, 3): c, s = np.cos(a * np.pi / 2 + .35), np.sin(a * np.pi / 2 + .35); e = g3((x + c * .85, z + s * .85), 6.05); add("lamp_post", beam(g3((x, z), 5.95), e, .05, .05)); add("lamp_post", box(e + [0, .05, 0], np.array([c, 0, s]) * .24, [0, .05, 0], np.array([-s, 0, c]) * .13)); add("post_lamp", quad(*[e - [0, .015, 0] + np.array([c, 0, s]) * u * .2 + np.array([-s, 0, c]) * v * .11 for u, v in ((-1, -1), (1, -1), (1, 1), (-1, 1))]))
+fw = np.array([-.72, 0, .69]); sw = np.array([.69, 0, .72])                # they face the plaza
+for x, z in ((-118.0, 121.2), (-114.6, 124.0), (-112.8, 125.6)):
+    c = g3((x, z), 0); add("vom_dark", box(c + [0, 2.05, 0], sw * .48, [0, 2.05, 0], fw * .1)); q = [c + fw * .115 + sw * u * .46 + [0, y, 0] for u, y in ((-1, 1.7), (1, 1.7), (1, 3.55), (-1, 3.55))]; add("entry_sign", quad(*q), np.array([[(0, 1), (1, 1), (1, 0)], [(0, 1), (1, 0), (0, 0)]], float))
+BU_ = (.46, .70); a_, b_ = BD_ = [S["VF"][0] + (S["VF"][1] - S["VF"][0]) * u for u in BU_]; hb_ = lambda s: height("VF", s, RB)
+ribbon("roof_board", a_, b_, lambda s: [(RB + .18, STREET + 12.0), (RB + .18, STREET + 14.65)], uvs=(1, 0)); ribbon("steel_grey", a_, b_, [(RB + .16, STREET + 12.0), (RB + .02, STREET + 12.0), (RB + .02, STREET + 14.65), (RB + .16, STREET + 14.65)])
+print("sails", len(T_) * 2, "board", a_, b_, "roof edge", hb_(a_))
 for nd in {p.node for p in K.prims}: K.bend(nd, "", lambda V: V - [0, G, 0])
 K.save(os.path.join(OUT, "engie_part1.glb"))
 J = Kit(os.path.join(BASE, "engie_part2.glb")); J.bend("", "", lambda V: V + [0, STREET - G, 0]); J.save(os.path.join(OUT, "engie_part2.glb"))
@@ -636,11 +726,26 @@ def clear(rows, prims):
             for o, d, L in ((-X * .24, X, .48), (-Z * .2, Z, .4), (X * .18 - Z * .2, Z, .4), (-X * .18 - Z * .2, Z, .4)):
                 O = c + o + [0, h, 0]; _, i, q = R.intersects_id(O, d, return_locations=True, multiple_hits=False); bad[i[np.linalg.norm(q - O[i], axis=1) < L]] = True
         rows[k] = [r for r, b in zip(rows[k], bad) if not b]; out_ += int(bad.sum())
+    C_ = np.array([[r[3], r[7], r[11]] for v in rows.values() for r in v]); lone = lambda r: (np.linalg.norm(C_ - [r[3], r[7], r[11]], axis=1) < .95).sum() < 2
+    for k in rows: n = len(rows[k]); rows[k] = [r for r in rows[k] if not lone(r)]; out_ += n - len(rows[k])      # and one left alone by it
     print("seats taken out of walls", out_)
 clear(SEATS, Kit(os.path.join(OUT, "engie_part1.glb")).prims)
 for k, v in SEATS.items(): np.array(v, "<f4").tofile(os.path.join(OUT, "seats_%s.bin" % k))
+def chair():
+    """The real chair (photo 02 and the 2018 panorama): one moulded shell in its colour, back and pan, round at the top corners, on a dark bracket. Closed, wound for the game."""
+    w = .215; F = [(-.075, .86, .15), (-.066, .80, w), (.03, .50, w), (.10, .445, w), (.40, .462, w), (.425, .405, .19)]; B = [(-.112, .852, .15), (-.103, .79, w), (-.006, .485, w), (.085, .405, w), (.385, .422, w), (.41, .40, .19)]
+    r = [[(-c, y, z), (c, y, z), (d, v, u), (-d, v, u)] for (z, y, c), (u, v, d) in zip(F, B)]; T = [t_ for p, q in zip(r, r[1:]) for j in range(4) for t_ in ((p[j], p[(j + 1) % 4], q[(j + 1) % 4]), (p[j], q[(j + 1) % 4], q[j]))]
+    T += [(r[0][0], r[0][2], r[0][1]), (r[0][0], r[0][3], r[0][2]), (r[-1][0], r[-1][1], r[-1][2]), (r[-1][0], r[-1][2], r[-1][3])]; return np.array(T, float)
+
+
+def inward(T):
+    """The game's front face winds clockwise."""
+    m = T.reshape(-1, 3).mean(0); return T if np.einsum("ij,ij->i", T[:, 0] - m, np.cross(T[:, 1] - m, T[:, 2] - m)).sum() < 0 else T[:, [0, 2, 1]]
+shell_ = np.concatenate([inward(chair()), np.zeros((1, 3, 3))])                  # the point at its foot tells the crowd where the floor is (GroundModels._seat_mesh leaves it out of the mesh)
+grip = np.array([[(-.035, .800, -.058), (.035, .800, -.058), (.035, .825, -.064)], [(-.035, .800, -.058), (.035, .825, -.064), (-.035, .825, -.064)]]); grip = grip if np.cross(grip[0, 1] - grip[0, 0], grip[0, 2] - grip[0, 0])[2] < 0 else grip[:, [0, 2, 1]]
+np.concatenate([inward(np.asarray(box(np.array([0, .205, .06]), [.045, 0, 0], [0, .205, 0], [0, 0, .05])).reshape(-1, 3, 3)), grip]).astype("<f4").tofile(os.path.join(OUT, "leg_tmpl.bin"))
 np.array([r for v in SEATS.values() for r in v], "<f4").tofile(os.path.join(OUT, "legs_seat_engie_shell.bin"))
-for k in SEATS: open(os.path.join(OUT, "seat_tmpl_%s.bin" % k), "wb").write(open(os.path.join(BASE, "seat_tmpl_seat_engie_red.bin"), "rb").read())
+for k in SEATS: shell_.astype("<f4").tofile(os.path.join(OUT, "seat_tmpl_%s.bin" % k))
 print("seats", {k: len(v) for k, v in SEATS.items()}, sum(map(len, SEATS.values())))
 # where the land outside starts, a value every 3.75 degrees from +x toward +z (GroundModels SURROUNDS inner_by_angle)
 R = []
