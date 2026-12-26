@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Puts a loose-ball moment read off footage (the footage-to-anim skill) into the game: one man or two, and the ball.
+"""Puts a loose-ball moment read off footage (the footage-to-anim skill) into the game: one man or more, and the ball.
 
   python tools/oval3d/film_loose_ball.py FILM.json READ.json NAME assets/oval3d/NAME.glb assets/oval3d/loose_ball_clips.json
       --man S                               one man: his clip is NAME
-      --man tapper=G --man other=N          two: their clips are NAME_tapper and NAME_other
+      --man tapper=G --man other=N          two or more: NAME_tapper, NAME_other and so on
 
 FILM.json is the skill's game_clip.py on the finished clip: each man's bone turns on the game's own skeleton, his hips
 and the ball, if it is in the clip: a man who only watches it has none, and his entry is "length_s" and "men" (READ.json
@@ -26,7 +26,7 @@ Writes the clips into a .glb of their own, and NAME's entry into the .json: "mom
                    With "hands", from the first row of them ("from_s"): the same against each hand, "hand_l" and "hand_r".
                    While the hands' shares are 0,0 the ball is on "path". A ball the film shows late: "path_from_s", the
                    clip second of "path"'s first row
-The first man starts at 0,0 facing +z; the other man and the ball are placed from him. The Root bone stays still: the
+The first man starts at 0,0 facing +z; the other men and the ball are placed from him. The Root bone stays still: the
 hips carry the travel. The .glb is on the MetaHuman skeleton: publish it with tools/epic_assets.sh, never git add it.
 """
 import argparse
