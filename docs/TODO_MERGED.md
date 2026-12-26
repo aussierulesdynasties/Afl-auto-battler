@@ -467,3 +467,4 @@ What has landed toward each open row of docs/TODO.md (and rows since closed), on
 - 233: Merged #2815: 3D match: a kick nobody marks bounces off to a side.
 - 202: Merged #2817: 3D 1.0 plan: side bounce, Jeremy Howe speccy.
 - 202: Merged #2819: 3D 1.0 plan: four pick-ups.
+- 202: Merged #2822: 3D 1.0 plan: smother, Eddie's goal and two more clips.
