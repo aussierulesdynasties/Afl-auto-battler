@@ -14,6 +14,8 @@ is {}). READ.json holds what was read off the film by eye and measured on it, in
   "hands"    who holds the ball from then on, [clip s, left, right] each, blended in between, 0,0 while it is loose again
              after a fumble; left out when nobody does
   "touch"    for a tap or a smother: the hand that gets to it, "hand_l" or "hand_r"; the way it leaves is read just after
+  "off"      for a tap the ball stays on the fingers through: the moment it is off them (a name in "moments"), and the
+             way it leaves is read just after that instead
   "kick"     for a kick at "kick_s" in "moments": the boot, "foot_l" or "foot_r"; the way it leaves is read just after
   "seen_s"   the film shows the ball only from then on: it has no place before that
 Writes the clips into a .glb of their own, and NAME's entry into the .json: "moments", "touch" and "kick", and
@@ -111,7 +113,8 @@ def main():
         held["path_from_s"] = round(seen / fps, 4)
         assert met - over >= seen, "the ball is not on the film yet where the way it comes is read"
     if "touch" in read:
-        entry.update(touch=read["touch"], leaves=going(ball, met, fps, over, after=True))
+        gone = read["moments"][read["off"]] * fps if "off" in read else met
+        entry.update(touch=read["touch"], leaves=going(ball, gone, fps, over, after=True))
     if "kick" in read:
         entry.update(kick=read["kick"], leaves=going(ball, read["moments"]["kick_s"] * fps, fps, over, after=True))
     if "hands" in read:

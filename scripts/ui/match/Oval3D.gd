@@ -79,9 +79,10 @@ const SPECCY_GLB := {"res://assets/oval3d/speccy_back.glb": ["speccy_back_leaper
 ## right hand and lands (director 24 Dec 2026: "Approve both"); a one-hand scoop on the run, a ball taken over the shoulder
 ## in stride, one fumbled, chased and taken again, a jumping tap-on over his own head, a kick smothered by a diving man, and
 ## a loose ball picked up, turned with and snapped off the left boot, and two men with no ball, one waiting at a contest and
-## one watching a high ball in (director 25 Dec 2026: "All anims
-## look good btw"). On the players and ready; nothing in a match plays them yet. On the MetaHuman skeleton, so private like
-## the rest.
+## one watching a high ball in (director 25 Dec 2026: "All anims look good btw"), and a ruck contest at a ball-up, won off
+## the fingertips so that the ball drops at their feet (director 26 Dec 2026: "Bulldogs ruck looks good"; the
+## centre-bounce contest is RUCK_CONTEST_RES). On the players and ready; nothing in a match plays them yet. On the
+## MetaHuman skeleton, so private like the rest.
 const LOOSE_BALL_GLB := {"res://assets/oval3d/loose_ball_swoop_01.glb": ["loose_ball_swoop_01"],
 		"res://assets/oval3d/loose_ball_leap_tap_01.glb": ["loose_ball_leap_tap_01_tapper", "loose_ball_leap_tap_01_other"],
 		"res://assets/oval3d/loose_ball_scoop_01.glb": ["loose_ball_scoop_01"],
@@ -91,7 +92,8 @@ const LOOSE_BALL_GLB := {"res://assets/oval3d/loose_ball_swoop_01.glb": ["loose_
 		"res://assets/oval3d/loose_ball_smother_01.glb": ["loose_ball_smother_01_diver", "loose_ball_smother_01_kicker"],
 		"res://assets/oval3d/loose_ball_snap_01.glb": ["loose_ball_snap_01"],
 		"res://assets/oval3d/loose_ball_wait_01.glb": ["loose_ball_wait_01"],
-		"res://assets/oval3d/loose_ball_watch_01.glb": ["loose_ball_watch_01"]}
+		"res://assets/oval3d/loose_ball_watch_01.glb": ["loose_ball_watch_01"],
+		"res://assets/oval3d/loose_ball_ruck_fingertips_01.glb": ["loose_ball_ruck_fingertips_01_tapper", "loose_ball_ruck_fingertips_01_other"]}
 ## The jogging handball, solved off footage (director 2026-12-23), put in by tools/oval3d/add_film_clip.py. Private as
 ## the others. Every man has it, but nothing plays it yet: a handball on the run is still handball_on_run_01.
 const HANDBALL_GLB := "res://assets/oval3d/handball_clips.glb"
