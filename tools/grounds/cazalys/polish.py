@@ -567,5 +567,7 @@ def ranges(V):
     for dr in (-.5, -.25, 0, .25, .5):                                         # the highest land in each corner's own cell, so a crest between two rings is not lost
         for db in (-.2, 0, .2): q = rs + dr * (rs * .02 + 6); t = b + math.radians(db); top = np.fmax(top, real(q * np.sin(t), q * np.cos(t)))
     new = top + 24 * np.clip((top - 50) / 50, 0, 1) - rs ** 2 / (2 * 6371000.); w = np.clip((top - 30) / 40, 0, 1) * np.clip((rs - 1500) / 300, 0, 1) * np.clip((13000 - rs) / 3000, 0, 1); d = (new - V[s, 1]) * w
-    print("ranges: corners moved", int((np.abs(d) > 1).sum()), "by", np.percentile(d[np.abs(d) > 1], (5, 50, 95)).round(1)); V[s, 1] += d; return V
+    print("ranges: corners moved", int((np.abs(d) > 1).sum()), "by", np.percentile(d[np.abs(d) > 1], (5, 50, 95)).round(1)); V[s, 1] += d
+    bad = (top > -90) & (V[s, 1] > top - rs ** 2 / (2 * 6371000.) + 45); V[s[bad], 1] = (top - rs ** 2 / (2 * 6371000.))[bad]      # three corners of the old land were bad heights, 217, 102 and 60 m over the airport's flats and the mangroves (nothing stands there: green spikes on the skyline)
+    print("ranges: bad corners taken down", sorted(set(map(tuple, V[s[bad]].round().astype(int).tolist())))); return V
 kb.bend("", "", ranges); kb.j.setdefault("materials", []); kb.save(OUT + "/cazalys_backdrop.glb")
