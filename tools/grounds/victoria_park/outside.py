@@ -17,10 +17,13 @@ YARD = L([(59.5, -42), (63, -42.8), (66.5, -51.5), (69, -54), (72, -77), (57, -7
 
 
 # ---------------------------------------------------------------- the land
+CX, CZ = 18.4, 17.4      # the centre circle (GroundModels.FIT): the land's heights are measured from it, not from the model's middle
+
+
 def shape():
     """The survey's 5 m land with the ground's own levels put in: the path behind the terraces, the yards, the forecourts."""
     src = os.path.join(AS, "terrain.bin"); raw = os.path.join(HERE, "..", "terrain", "grids", "victoria_park.npz"); b = open(src, "rb").read(); H = np.frombuffer(b, "f4", 8); n = int(H[2]); g = np.load(raw, allow_pickle=True)["h_cm"] / 100.0; q = (g.shape[0] - n) // 2
-    F = g[q:q + n, q:q + n].astype(float) - .12; ax = np.arange(n) * H[1] - H[0]; X, N = np.meshgrid(ax, ax); Zz = -N; near = np.argwhere(np.hypot(X - 18, Zz - 17) < 170)
+    F = g[q:q + n, q:q + n].astype(float); ax = np.arange(n) * H[1] - H[0]; X, N = np.meshgrid(ax, ax); X = X + CX; Zz = CZ - N; near = np.argwhere(np.hypot(X - 18, Zz - 17) < 170)
     for j, i in near:
         x, z = X[j, i], Zz[j, i]; t, k = tk(x, z); y0 = F[j, i]; ss = lambda a, b, v: float(np.clip((v - a) / (b - a), 0, 1)) ** 2 * (3 - 2 * float(np.clip((v - a) / (b - a), 0, 1)))
         if k < -4: F[j, i] = -.4; continue
@@ -47,7 +50,7 @@ class Land:
         self.y = self.real(X, Zz).ravel(); self.P = np.c_[X.ravel(), Zz.ravel()]; m = R.shape[1]; I = np.arange((N + 1) * m).reshape(N + 1, m); a0, a1, b0, b1 = I[:-1, :-1].ravel(), I[:-1, 1:].ravel(), I[1:, :-1].ravel(), I[1:, 1:].ravel(); self.T = np.concatenate([np.c_[a0, a1, b0], np.c_[a1, b1, b0]])
         self.tri = shapely.polygons(self.P[self.T][:, [0, 1, 2, 0]]); self.tree = shapely.STRtree(self.tri); self.edge = L(np.c_[np.cos(a) * r0, np.sin(a) * r0][:-1]); self.top = {}
     def real(self, x, z):
-        F, h, s, n = self.F, self.h, self.s, self.n; px = np.clip((np.asarray(x, float) + h) / s, 0, n - 1.001); py = np.clip((-np.asarray(z, float) + h) / s, 0, n - 1.001); a = px.astype(int); c = py.astype(int); u = px - a; v = py - c
+        F, h, s, n = self.F, self.h, self.s, self.n; px = np.clip((np.asarray(x, float) - CX + h) / s, 0, n - 1.001); py = np.clip((CZ - np.asarray(z, float) + h) / s, 0, n - 1.001); a = px.astype(int); c = py.astype(int); u = px - a; v = py - c
         return F[c, a] * (1 - u) * (1 - v) + F[c, a + 1] * u * (1 - v) + F[c + 1, a] * (1 - u) * v + F[c + 1, a + 1] * u * v - .03
     def plane(self, t): return np.linalg.solve(np.c_[self.P[self.T[t]], np.ones(3)], self.y[self.T[t]])
     def at(self, x, z):

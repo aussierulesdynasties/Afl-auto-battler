@@ -14,7 +14,7 @@ def terrace(k, t0, t1, n, h0, h1, first=0, node="terraces"):
     S = np.linspace(t0, t1, max(2, int((t1 - t0) / 2.0) + 2)); h = lambda j: h0 + (h1 - h0) * j / n
     for j in range(first, n):      # tread j, then the riser at its back
         k.sweep("vp_conc", rel, S, [(j / n + (0 if j > first else (.03 if j == 0 else 0)), h(j)), ((j + 1) / n, h(j))], node); k.sweep("vp_conc_old", rel, S, [((j + 1) / n, h(j)), ((j + 1) / n, h(j + 1))], node)
-        w = .075 / float(np.mean(D(S))); k.sweep("vp_yellow", rel, S, [((j + 1) / n, h(j + 1) - .035), ((j + 1) / n, h(j + 1) + .004), ((j + 1) / n + w, h(j + 1) + .004)], "lines")
+        w = (.17 if j == n - 1 and t0 < 60 else .075) / float(np.mean(D(S))); k.sweep("vp_yellow", rel, S, [((j + 1) / n, h(j + 1) - .035), ((j + 1) / n, h(j + 1) + .004), ((j + 1) / n + w, h(j + 1) + .004)], "lines")
     for t, s in ((t0, 1), (t1, -1)):      # the ends, down to the ground
         for j in range(first, n): a, b = rel(t, j / n), rel(t, (j + 1) / n); k.wall("vp_conc_old", a, b, -.3, h(j), node)
 

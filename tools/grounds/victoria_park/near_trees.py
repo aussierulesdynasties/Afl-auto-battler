@@ -29,9 +29,14 @@ if __name__ == "__main__":
         D[n] = [np.fromfile("D:/Temp/claude/vicpark/town_" + n + ".bin", "<f4").reshape(-1, 5), np.fromfile("D:/Temp/claude/vicpark/town_" + n + "_col.bin", "<f4").reshape(-1, 3)]
     base = np.median(D["gums"][1], 0); new = {"trees": [[], []], "gums": [[], []]}
     for q in T.replace("\n", ";").split(";"):
-        x, z, r, h, c = q.split(); x, z, r, h = map(float, (x, z, r, h)); n = "trees" if c == "d" else "gums"; s = float(rng.uniform(0, 1)); col = base * TINT[c] * rng.uniform(.88, 1.14) * (1 + .04 * rng.normal(size=3)); low = 1.4 if c in "Dd" else 2.4; y, i = h, 0
-        while i == 0 or y - 1.45 * r > low:      # a tall crown is two or three lumps, one over the other: the game's crown alone is as broad as it is high
-            f = (.8, 1., .92, .8)[min(i, 3)] if h > 2.6 * r else 1.; o = rng.normal(size=2) * .13 * r * (i > 0); new[n][0].append([x + o[0], z + o[1], y, r * f, (s + .37 * i) % 1]); new[n][1].append(col * (1. - .05 * i)); y -= 1.08 * r; i += 1
+        x, z, r, h, c = q.split(); x, z, r, h = map(float, (x, z, r, h)); n = "trees" if c == "d" else "gums"; s = float(rng.uniform(0, 1)); col = base * TINT[c] * rng.uniform(.88, 1.14) * (1 + .04 * rng.normal(size=3)); low = 1.2 if c in "Dd" else 1.7; y, i, end = h, 0, False
+        while not end:      # a tall crown is two or three lumps, one over the other: the game's crown alone is as broad as it is high. Straight over each other, so their trunks are one
+            f = (.8, 1., .92, .8)[min(i, 3)] if h > 2.6 * r else 1.
+            under = lambda t: t - 1.67 * max(.7 * r * f, .5 * (t - min(max(.25 * t, 2), 4)))      # where the game's crown for a tree t high ends below (GroundModels._add_trees)
+            end = under(y) <= low + .5 or i > 5
+            if end and i:      # the last one hangs to where the photos have the leaves end
+                y = min(np.linspace(1.2 * low, y + r, 90), key=lambda t: abs(under(t) - low)); f *= .85
+            new[n][0].append([x, z, y, r * f, (s + .37 * i) % 1]); new[n][1].append(col * (1. - .05 * i)); y -= 1.08 * r; i += 1
     for n, (a, c) in D.items():
         keep = np.array([not any(p.contains(Point(q[0], q[1])) for p in OUT) for q in a]); b, d = np.array(new[n][0], "<f4"), np.array(new[n][1], "<f4"); print(n, len(a), "out", int((~keep).sum()), "in", len(b))
         np.concatenate([a[keep], b]).astype("<f4").tofile(A + n + ".bin"); np.concatenate([c[keep], d]).astype("<f4").tofile(A + n + "_col.bin")

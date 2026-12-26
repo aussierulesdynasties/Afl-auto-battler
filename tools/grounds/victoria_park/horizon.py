@@ -18,7 +18,7 @@ def survey():
     b = open(os.path.join(G, "..", "..", "assets", "grounds", "victoria_park", "terrain.bin"), "rb").read(); h = struct.unpack("<8f", b[:32]); n, m = int(h[2]), int(h[5]); A = np.frombuffer(b, "<i2", n * n, 32).reshape(n, n) / 100.; B = np.frombuffer(b, "<i2", m * m, 32 + 2 * n * n).reshape(m, m) / 100.
     def at(x, z):
         def s(H, half, st): u, v = np.clip((x + half) / st, 0, len(H) - 1.001), np.clip((-z + half) / st, 0, len(H) - 1.001); i, j = u.astype(int), v.astype(int); a, c = u - i, v - j; return H[j, i] * (1 - a) * (1 - c) + H[j, i + 1] * a * (1 - c) + H[j + 1, i] * (1 - a) * c + H[j + 1, i + 1] * a * c
-        x, z = np.asarray(x, float), np.asarray(z, float); f = np.maximum(abs(x), abs(z)); return np.where(f < h[0], s(A, h[0], h[1]), s(B, h[3], h[4]))
+        x, z = np.asarray(x, float) - 18.4, np.asarray(z, float) - 17.4; f = np.maximum(abs(x), abs(z)); return np.where(f < h[0], s(A, h[0], h[1]), s(B, h[3], h[4]))
     return at, h[3]
 
 
