@@ -886,6 +886,98 @@
     "max": 7.78
    }
   },
+  "victoria_park": {
+   "frame": [
+    17.55,
+    16.8,
+    5.3
+   ],
+   "goal_x": 79.902,
+   "boundary": [
+    72.844,
+    -0.8205,
+    1.4494,
+    7.8846,
+    0.0807,
+    1.0859,
+    0.037,
+    -0.1036,
+    -0.2027,
+    -0.0395,
+    0.2051,
+    -0.1135,
+    0.2529,
+    -0.1892,
+    -0.1262,
+    -0.1237,
+    0.004,
+    -0.0692,
+    -0.0844,
+    -0.0552,
+    -0.0581,
+    -0.0239,
+    -0.0308,
+    -0.081,
+    0.041,
+    0.0353,
+    -0.0401
+   ],
+   "boundary_fit": {
+    "n": 720,
+    "order": 13,
+    "rms_m": 0.096,
+    "p95_m": 0.246,
+    "max_m": 0.374,
+    "largest_gap_deg": 0.51
+   },
+   "ends_vs_goal_lines_m": [
+    0.329,
+    0.371
+   ],
+   "source": "Google's satellite picture (zoom 21, 0.075 m/px, straight down) shows no painted boundary line, so none is traced. Goals: the four posts at the Lulie Street end read off the picture; the other end laid at the measured 159.8 m along the same axis. Line: through the goal and behind posts at both ends, 5.5 m inside the measured fence along the flanks, which gives the published 160 m by 130 m. Fence: measured off the same picture (victoria_park/parts.py E).",
+   "trace_error": 1.0,
+   "centre_vs_goals_mid_m": [
+    0.0,
+    0.0
+   ],
+   "fence": [
+    78.5315,
+    -0.6696,
+    1.4632,
+    8.24,
+    0.0641,
+    1.203,
+    0.0809,
+    0.1889,
+    -0.2269,
+    0.0549,
+    0.2727,
+    0.1064,
+    0.2287,
+    -0.1311,
+    -0.0574,
+    0.027,
+    -0.0142,
+    -0.0414,
+    -0.0236,
+    0.0458,
+    -0.0694,
+    -0.0167,
+    0.0171
+   ],
+   "fence_fit": {
+    "n": 360,
+    "order": 11,
+    "rms_m": 0.042,
+    "p95_m": 0.098,
+    "max_m": 0.131,
+    "largest_gap_deg": 1.02
+   },
+   "runoff_m": {
+    "min": 5.4,
+    "max": 7.31
+   }
+  },
   "marvel": {
    "frame": [
     -0.02,

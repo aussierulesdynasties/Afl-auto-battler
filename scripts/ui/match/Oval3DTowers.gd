@@ -21,7 +21,8 @@ extends Node3D
 const LAMP_NAME := "^(t_)?(close_)?lamps?(_face|_lens)?$"
 ## Grounds whose tower heads carry another paint: the towers' mesh and that paint (the same paint is on other lamps there).
 const TOWER_LAMPS := {"manuka": ["light_towers", "mk_lamp"], "adelaide": ["ao_towers", "ao_lamp"], "cazalys": ["towers", "clubw_glass"],
-	"norwood": ["arena_tower", "lamp_glass"], "barossa": ["light_towers", "led"]}
+	"norwood": ["arena_tower", "lamp_glass"], "barossa": ["light_towers", "led"],
+	"victoria_park": ["lamps", "vp_lamp"]}
 ## Lit from their roofs (rule 2.91): no towers.
 const ROOF_LIT := ["marvel", "optus"]
 ## Their lamp faces' material, and the size of one lamp group (m): each group glows at night like the MCG's roof lamps

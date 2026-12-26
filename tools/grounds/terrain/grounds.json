@@ -101,8 +101,8 @@
   "licence": "Geoscience Australia, DEM of Australia derived from LiDAR 5 Metre Grid, CC BY 4.0"
  },
  "victoria_park": {
-  "lat": -37.79766,
-  "lon": 144.99228,
+  "lat": -37.7981,
+  "lon": 144.9965,
   "zoom": 14,
   "far_zoom": 12,
   "step": 5.0,

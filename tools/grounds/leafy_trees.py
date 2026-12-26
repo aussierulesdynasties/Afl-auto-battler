@@ -15,6 +15,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.join(HERE, "..", "..", "assets", "grounds")
 # crown colours as the eye reads them (sRGB) and how common each is: the kinds that stand round each ground
 KINDS = {
+    "engie": [((62, 66, 47), .45), ((50, 60, 38), .3), ((54, 65, 40), .25)],       # the Showground's gums, figs, planes
+    "gmhba": [((66, 70, 50), .4), ((52, 62, 40), .35), ((58, 68, 42), .25)],       # Kardinia Park's gums, elms, planes
     "scg": [((44, 55, 34), .45), ((60, 62, 43), .3), ((53, 65, 38), .25)],         # Moore Park's figs, gums, planes
     "gabba": [((50, 62, 35), .4), ((60, 64, 41), .35), ((44, 55, 33), .25)],       # figs, gums, mango and jacaranda yards
     "adelaide": [((64, 65, 46), .5), ((56, 68, 40), .3), ((42, 50, 36), .2)],      # river red gums, planes, pines

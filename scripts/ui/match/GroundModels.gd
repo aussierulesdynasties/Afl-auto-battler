@@ -42,7 +42,7 @@ const GROUNDS := {
 	"Jiangwan Stadium": "jiangwan", "Hands Oval": "hands",
 	"Blacktown International Sportspark": "blacktown", "Summit Park": "summit",
 	"Macquarie Point Stadium": "macpoint", "Adelaide Oval": "adelaide", "The Gabba": "gabba",
-	"Traeger Park": "traeger",
+	"Traeger Park": "traeger", "Victoria Park": "victoria_park",
 	"Mars Stadium": "mars",
 }
 
@@ -76,6 +76,7 @@ const FIT := {
 	# smallest worst miss: goals and centre square 2.4 m east of the real ones, flanks within 0.6 m
 	# between the 50 m arcs, pockets 5-12 m inside the real line.
 	"norwood": [2.4, 0.2, 0.0, 88.5, 87.93, 60.25],
+	"victoria_park": [18.4, 17.4, 0.0, 7.5, 87.0, 70.5],   # its fence off the satellite picture (tools/grounds/victoria_park/parts.py)
 	"waverley_park": [-1.08, 5.64, 0.0, -34.6, 92.9, 71.99],
 	"windy_hill": [6.01, -11.01, 0.05, 1.4, 78.42, 67.69],
 	"moorabbin": [0.88, -2.15, 0.0, -57.5, 86.73, 69.48],
@@ -205,7 +206,7 @@ const SURROUNDS := {
 	# GMHBA: Kardinia Park and Geelong's streets and houses (tools/grounds/gmhba/surrounds.py); the map is
 	# laid on the model's origin, the stadium's own footprint painted plain under the model.
 	"gmhba": {"y": -0.04, "inner": 60.0, "outer": 1024.0, "fence_margin": 4.0, "colour": Color(0.48, 0.49, 0.33),
-			"map": "surrounds.webp", "span": 2048.0, "trees": "trees.bin", "tree_kind": "gum", "buildings": "buildings.bin",
+			"map": "surrounds.webp", "span": 2048.0, "trees": "trees.bin", "tree_colours": "trees_col.bin", "tree_lod": true, "deep_crowns": true, "tree_kind": "gum", "buildings": "buildings.bin",
 			# Geelong's walls in Google Earth: red and brown brick, cream render, grey block, weatherboard.
 			"walls": [Color(0.62, 0.42, 0.34), Color(0.74, 0.7, 0.62), Color(0.55, 0.53, 0.5), Color(0.68, 0.5, 0.4),
 					Color(0.8, 0.78, 0.72), Color(0.6, 0.6, 0.6), Color(0.52, 0.36, 0.3)]},
@@ -218,6 +219,34 @@ const SURROUNDS := {
 			"walls": [Color(0.82, 0.8, 0.74), Color(0.72, 0.62, 0.52), Color(0.6, 0.6, 0.58), Color(0.88, 0.86, 0.82),
 					Color(0.66, 0.5, 0.42), Color(0.74, 0.72, 0.68)]},
 	# Norwood: Kent Town and Norwood's streets, villas, cottages and townhouses (tools/grounds/norwood/surrounds.py),
+	# Victoria Park as it stands since the 2010-11 rebuild (tools/grounds/victoria_park).
+	"victoria_park": {"y": -0.04, "inner": 60.0, "outer": 1024.0, "colour": Color(0.33, 0.33, 0.31), "follow_land": true,
+			# The ground's own paving, lawns and gravel end here, a value a degree (outside.py inner()).
+			"inner_by_angle": [
+				103.6, 104.3, 105.1, 105.8, 106.5, 107.2, 107.8, 108.3, 108.8, 109.3, 109.8, 110.2, 110.6, 111, 111.4, 111.7, 112, 112.2, 112.4, 112.6,
+				112.8, 113, 113.3, 113.5, 113.7, 113.8, 113.9, 114, 114.1, 114.1, 114, 113.9, 113.7, 113.5, 113.4, 113.5, 113.7, 113.5, 112.9, 112,
+				111.2, 110.3, 109.4, 110, 111, 110.9, 110.7, 110.6, 110.4, 110.2, 110, 109.7, 109.5, 109.3, 109.1, 108.8, 108.6, 108.3, 107.9, 107.5,
+				107.1, 106.7, 106.3, 105.9, 105.6, 105.2, 104.8, 104.4, 104.1, 103.7, 103.4, 103, 102.7, 102.3, 102, 101.6, 101.2, 100.9, 100.6, 100.2,
+				99.9, 99.6, 99.3, 99, 98.7, 98.4, 98.1, 97.8, 97.5, 97.3, 97, 96.8, 96.5, 96.3, 96.1, 95.9, 95.7, 95.5, 95.3, 95.1,
+				94.9, 94.7, 94.6, 94.4, 94.2, 94.1, 94, 93.8, 93.7, 93.5, 93.4, 93.2, 93.1, 92.9, 92.8, 92.6, 92.5, 92.3, 92.2, 92,
+				91.9, 91.8, 91.6, 91.4, 91.3, 91.1, 91, 90.8, 90.6, 90.5, 90.3, 90.1, 89.9, 89.7, 89.5, 89.3, 89.1, 88.9, 88.7, 88.4,
+				88.2, 88, 87.8, 87.6, 87.3, 87.1, 86.9, 86.6, 86.4, 86.1, 85.9, 85.7, 85.4, 85.2, 85, 83.7, 83.2, 82.9, 82.7, 81.6,
+				79.3, 79, 78.8, 78.5, 78.2, 78, 77.7, 77.4, 77.2, 76.9, 76.6, 76.3, 76, 75.7, 75.4, 75.1, 74.8, 74.5, 74.2, 73.9,
+				73.6, 73.3, 73, 72.7, 72.4, 72.1, 71.8, 71.5, 71.2, 70.9, 70.6, 70.3, 70, 69.8, 69.5, 69.2, 68.9, 68.6, 68.3, 68,
+				67.8, 67.5, 67.2, 66.9, 66.7, 66.4, 66.2, 66, 66.2, 66.4, 66.5, 66.6, 66.4, 66.2, 66, 65.8, 65.6, 65.5, 65.3, 65.1,
+				64.9, 64.8, 64.6, 64.5, 64.4, 64.3, 64.2, 64, 63.9, 63.8, 63.7, 63.6, 63.5, 63.4, 63.3, 63.2, 63, 62.9, 62.8, 62.7,
+				62.6, 62.6, 62.5, 62.4, 62.4, 62.3, 62.2, 62.2, 62.2, 62.1, 62.1, 62.1, 62.1, 62.1, 62.1, 62.1, 62.1, 62.1, 62.1, 62.1,
+				62.1, 62.1, 62.1, 62.1, 62.1, 62, 62, 62, 62.1, 62.1, 62.2, 62.2, 62.3, 62.4, 62.4, 62.5, 62.6, 62.7, 62.7, 62.8,
+				62.8, 62.9, 63, 63.1, 63.2, 63.3, 63.4, 63.5, 63.7, 63.9, 64.1, 64.3, 64.6, 64.8, 65.1, 65.3, 65.6, 65.9, 66.2, 66.5,
+				66.8, 67.1, 67.5, 67.8, 68.2, 68.5, 68.9, 69.3, 69.8, 70.2, 70.8, 71.3, 71.9, 72.6, 73.2, 73.9, 74.5, 75.2, 76, 76.7,
+				77.5, 78.3, 78, 76.4, 74.8, 75.1, 76.1, 77, 78, 78.9, 79.8, 80.7, 81.6, 82.5, 83.4, 84.1, 84.8, 85.5, 86.3, 87,
+				87.7, 88.4, 89.2, 89.9, 90.8, 91.7, 92.5, 93.4, 94.2, 95.1, 95.9, 96.7, 97.5, 98.2, 99, 99.8, 100.6, 101.3, 102.1, 102.8],
+			"map": "surrounds.webp", "span": 2048.0, "trees": "trees.bin", "tree_colours": "trees_col.bin", "tree_lod": true, "deep_crowns": true, "gum_trees": "gums.bin", "gum_colours": "gums_col.bin",
+			"bark": Color(0.47, 0.41, 0.35), "buildings": "buildings.bin", "facades": 330.0,
+			# Abbotsford and Collingwood: painted render, red and brown brick, weatherboard, bluestone (linear; each roof's own colour is in roofs.bin).
+			"walls": [Color(0.42, 0.39, 0.33), Color(0.19, 0.078, 0.05), Color(0.33, 0.32, 0.3), Color(0.26, 0.13, 0.08), Color(0.5, 0.49, 0.46),
+					Color(0.14, 0.065, 0.045), Color(0.3, 0.27, 0.22), Color(0.11, 0.115, 0.12)],
+			"roof_colours": "roofs.bin"},
 	# laid on the model's origin (the centre circle). The houses that face the ground are in the model itself.
 	"norwood": {"y": -0.04, "inner": 60.0, "outer": 1024.0, "colour": Color(0.5, 0.49, 0.38),
 			# The venue's own edge (the back of its walk) every 3.75 degrees (tools/grounds/norwood/model/arena.py).
@@ -250,7 +279,7 @@ const SURROUNDS := {
 	# buildings are modelled in engie_part2.glb (surrounds/landmarks.py), so none are stood up here. It starts
 	# under the stands (85 m), the stadium's paved site drawn over it by the model.
 	"engie": {"y": -0.04, "inner": 85.0, "colour": Color(0.43, 0.46, 0.33),
-			"map": "surrounds.webp", "span": 2048.0, "trees": "trees.bin"},
+			"map": "surrounds.webp", "span": 2048.0, "trees": "trees.bin", "tree_colours": "trees_col.bin", "tree_lod": true, "deep_crowns": true},
 	"barossa": {"y": 0.0, "inner": 180.0, "land": "barossa_land.glb", "trees": "trees.bin", "trees_y": true,
 			"tree_colours": "trees_col.bin", "tree_kind": "gum", "deep_crowns": true, "tree_lod": true,
 			"gums": "barossa_gums.glb", "far_land": "barossa_far.glb", "far": 16000.0},
@@ -923,11 +952,12 @@ const SURROUNDS_SHADER := "res://scripts/ui/match/surrounds_ground.gdshader"
 const LAND_SHADER := "res://scripts/ui/match/land_detail.gdshader"
 const LAND_GRAIN := "res://assets/oval3d/turf/land_detail.png"
 const DETAILED_LAND := ["marvel", "optus", "gabba", "scg", "adelaide", "people_first", "manuka", "york_park", "bellerive", "north_hobart", "macpoint",
-		"ikon_park", "whitten", "windy_hill", "moorabbin", "norwood", "barossa", "summit", "hands", "riverway", "cazalys", "traeger", "mars", "blacktown"]
+		"ikon_park", "whitten", "windy_hill", "moorabbin", "norwood", "barossa", "summit", "hands", "riverway", "cazalys", "traeger", "mars", "blacktown", "victoria_park",
+		"engie", "gmhba", "sky", "waca", "football_park", "subiaco", "waverley_park", "bruce", "jiangwan", "accor"]
 ## The land close round a ground traced sharp (<slug>/near_land.webp, tools/grounds/near_land.py): how wide (m) the ground's own land map is;
 ## the traced one is NEAR_LAND_SPAN m wide and both are centred on the model's origin.
 const NEAR_LAND := {"optus": 3000.0, "marvel": 2048.0, "scg": 2048.0, "people_first": 3000.0, "york_park": 2048.0, "riverway": 3000.0, "summit": 3000.0,
-	"blacktown": 3000.0, "cazalys": 2048.0, "macpoint": 3000.0}
+	"blacktown": 3000.0, "cazalys": 2048.0, "macpoint": 3000.0, "victoria_park": 2048.0, "engie": 2048.0, "gmhba": 2048.0, "sky": 3000.0, "jiangwan": 3000.0}
 const NEAR_LAND_SPAN := 640.0
 ## Grounds whose seats turn into far rows (_seat_far_mesh) between SEAT_FAR_FROM and SEAT_FAR_TO m.
 const SEAT_FAR := ["bellerive"]
@@ -1150,6 +1180,10 @@ const SEAT_COLOURS := {
 	# timber benches; the Western Stand's teal with its red blocks (Google Earth).
 	"seat_nw_green": Color8(46, 112, 74), "seat_nw_blue": Color8(38, 72, 138), "seat_nw_timber": Color8(150, 84, 50),
 	"seat_nw_teal": Color8(70, 124, 134), "seat_nw_red": Color8(70, 124, 134),   # Norwood's stand is all teal (photos 01, 02, 23)
+	# Victoria Park (tools/grounds/victoria_park, photos of 2026): the terraces' weathered planks, the Ryder Stand's varnished timber,
+	# its old rows, the black plastic seats and their galvanised straps.
+	"seat_vp_terrace": Color8(122, 108, 90), "seat_vp_timber": Color8(158, 124, 72), "seat_vp_old": Color8(104, 88, 70),
+	"seat_vp_black": Color8(40, 41, 44), "vp_strap": Color8(150, 153, 155),
 }
 
 
@@ -1894,7 +1928,7 @@ const TREE_NEAR := 320.0
 const TREE_PLAIN := 800.0
 ## Leaves on the trees near the camera, everywhere but the MCG (he passed its park as it is) and the grounds not looked at yet.
 const LeafSprays := preload("res://scripts/ui/match/LeafSprays.gd")
-const PAINTED_CROWNS := ["mcg", "waca", "sky", "engie", "gmhba", "accor", "jiangwan", "bruce", "football_park", "subiaco", "waverley_park"]
+const PAINTED_CROWNS := ["mcg"]
 
 
 ## The ground a folder of ground files is (".../norwood/" -> "norwood").
@@ -3370,7 +3404,7 @@ const SHELL := {"marvel": {"mesh": "merged", "from": 95.0, "roof": "slab_roof",
 		"walls": ["white", "base", "bluepanel", "podiumpanel", "slate", "curtain",
 				"fcglass", "shopglass", "officeglass", "paleglass", "lobbydark", "tank", "gutter",
 				"outer_slate", "outer_mint", "outer_conc", "outer_mesh", "outer_ledge", "outer_vent", "outer_frame", "outer_void", "outer_tent",
-				"outer_dark", "outer_rail", "outer_bulb", "outer_grid", "outer_green"],
+				"outer_dark", "outer_rail", "outer_bulb", "outer_grid", "outer_green", "walls_sheet1", "walls_sheet2", "walls_sheet3", "walls_sheet4", "walls_sheet5", "walls_sheet6"],
 		"both": ["bowlband", "bowlglass", "upperwall", "outer_pale", "outer_black"],
 		"roof_mats": ["deck", "endroof"]}}
 ## How far a face must look outward to count as the shell's.
@@ -3710,9 +3744,9 @@ static func has_horizon(slug: String, base := "") -> bool:
 static func backdrop(slug: String, base := "") -> Node3D:
 	var dir := base if base != "" else DIR + slug + "/"
 	var paths := files(slug + "_backdrop", dir)
-	if paths.is_empty():
-		return null
 	var horizon := has_horizon(slug, base)
+	if paths.is_empty() and not horizon:
+		return null
 	if horizon:
 		paths.append(horizon_path(slug, base))
 	var root := Node3D.new()
