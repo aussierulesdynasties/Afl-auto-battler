@@ -66,7 +66,7 @@ def mast(k, x, z, h=30.3):
 
 
 def build(k, S):
-    k.P("vp_dugroof", (128, 132, 136), .55); k.P("vp_lamp", (236, 238, 240), .4)
+    k.P("vp_dugroof", (72, 76, 82), .55); k.P("vp_lamp", (236, 238, 240), .4)
     T = np.arange(0, 360.01, 1.5)
     # ------------ the fence, all the way round: a concrete kerb, galvanised posts and rails, chain mesh
     kerb = lambda t: .10 + .22 * np.clip(min(t - 172, 306 - t) / 2, 0, 1)

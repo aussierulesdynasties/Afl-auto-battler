@@ -184,7 +184,7 @@ def ends(k):
 def glass(k, a, r0, r1, sill):
     """The end's glass wall: steel mullions a metre and a bit apart, up to the roof."""
     n = max(2, int(round((r1 - r0) / .62))); e = np.linspace(r0, r1, n + 1); top = lambda r: roof(r) - .45
-    for u, v in zip(e[:-1], e[1:]): k.put("vp_glass_clear", quad(P(a, u, sill(u)), P(a, v, sill(v)), P(a, v, top(v)), P(a, u, top(u))), node="glass")
+    for u, v in zip(e[:-1], e[1:]): k.put("vp_glass_end", quad(P(a, u, sill(u)), P(a, v, sill(v)), P(a, v, top(v)), P(a, u, top(u))), node="glass")
     for r in e: k.add("vp_mullion", beam(P(a, r, sill(r)), P(a, r, top(r)), .06, .06), node="ends")
     for y in np.arange(sill(r0) + .1, top(r0), 1.25):
         q = [r for r in np.linspace(r0, r1, 40) if sill(r) <= y]
