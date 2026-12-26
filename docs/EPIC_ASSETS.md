@@ -37,7 +37,10 @@ private repo (`gabebartolo-spec/ard-asset-pipeline`, branch `epic-assets`, same 
 | `assets/oval3d/ruck_contest_clips.res`, `assets/oval3d/ruck_contest_clips.moves.json` | the centre-bounce ruck contest, both men, read off footage (2026-12-23; `tools/oval3d/gaits/bake_ruck_pair.py`), each run-up the end of a MoCap Online start: private like the clips they come from. Loaded; nothing plays it yet |
 
 Their `.import` files stay here (Godot's import settings only). For a clip file they must say `optimizer/enabled` false and
-`animation/fps` the file's own rate (the film tools in `tools/oval3d/` write both beside every .glb they save): left alone, Godot drops keys as it imports and a boot was up to 2.5 cm off (`loop_clips` checks the loops). Measurements we took from the body
+`animation/fps` the file's own rate (the film tools in `tools/oval3d/` write both beside every .glb they save): left alone, Godot drops keys as it imports and a boot was up to 2.5 cm off (`loop_clips` checks the loops).
+Two older files are left alone on purpose (measured 2026-12-26): `player_mh.glb` (24 keys a second read at 30, joints up to 112 mm off for
+an instant), because its six old tackles have a one-key hop of their own at 1.5 to 1.75 s that gets worse read straight; and
+`crew_clips.glb` (up to 12 mm off), because putting it right costs about 6 MB of memory. Measurements we took from the body
 (`player_mh_builds.json` joint offsets, `heads/socket.json` neck ring) are numbers, not Epic's art, and
 stay public. The Tripo heads, the retired placeholder body and crew, hair, guernsey art and turf are not Epic's
 (`tools/epic_guard_allow.txt` says where each came from).
