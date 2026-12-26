@@ -850,6 +850,17 @@ def boxes(G, L, M, a, b, r0, y1, n=3):
             m = max(3, int((s1 - s0 - .9) / .5)); s = (s0 + s1) / 2 + (np.arange(m) - (m - 1) / 2) * .5; p = L.at(s, d + 1.15, y); N = L.nrm(s); T = np.stack([-N[:, 2], 0 * N[:, 0], N[:, 0]], 1); T = -T if np.linalg.det(np.stack([T[0], UP, N[0]], 1)) < 0 else T; G.seat(M.seatc, p, N, T)
 
 
+def chair():
+    """the red tier's tip-up chair with nobody in it (riverbank_2026): a back with a round top and the pan folded up before it, shorter and narrower, gaps between the
+    chairs; 48 triangles, where seat_tmpl.bin's moulded shell stands (that one still says where people sit)"""
+    def slab(o, z0, z1, y0, y1, th, lean):
+        n = len(o); u, v = np.array(o, float).T; f = np.stack([u, y0 + (y1 - y0) * v, z0 + (z1 - z0) * v ** lean], 1); b = f - [0, 0, th]; i = np.arange(1, n - 1); k = np.arange(n); q = (k + 1) % n
+        T = np.concatenate([np.stack([f[0 * i], f[i], f[i + 1]], 1), np.stack([b[0 * i], b[i + 1], b[i]], 1), np.stack([f[k], b[k], b[q]], 1), np.stack([f[k], b[q], f[q]], 1)]); return T
+    B = slab([(-.19, 0), (.19, 0), (.232, .5), (.212, .8), (.12, .98), (-.12, .98), (-.212, .8), (-.232, .5)], -.665, -.765, .335, .84, .035, 1.3)
+    P = slab([(-.15, 0), (.15, 0), (.2, .45), (.14, 1), (-.14, 1), (-.2, .45)], -.60, -.615, .39, .77, -.075, 1)[:, ::-1]
+    return np.concatenate([B, P]).astype("<f4")
+
+
 M0, MR, MT = 6.2, .28, .98          # the red tier: its first floor, its rise, its tread
 M_TOP = M0 + 15 * MR + .34
 
@@ -903,18 +914,25 @@ def east(G):
     band(G, L, 1.45, L.L - 1.8, 9.8, 0, 17.35, .3, (74, 70, 66))
 
 
+def partition(G, L, M, s):
+    """the grey metal wall between the nine higher rows and the open boxes beside them (riverbank_2026): one panel a row, as high as the chairs, on pale posts, a rail over it"""
+    O = L.at(s, 0, 0); U = L.at(s, 1, 0) - O; W = L.tan(s) * .05; d0, d1 = M.d(7) + .05, M.d(16) - .05; f = lambda d, h: M.y(7) + (d - M.d(7)) * M.ri / M.tr + h; P = lambda d, h: L.at(s, d, f(d, h)); D = np.linspace(d0, d1, 10)
+    for a, b in zip(D, D[1:]): G.add("ao_paint", plate([(a + .03, f(a, -.42)), (b - .03, f(b, -.42)), (b - .03, f(b, .92)), (a + .03, f(a, .92))], O - W / 2, U, UP, W), (142, 138, 132), plain=True)
+    G.add("ao_steel", [beam(P(d, -.45), P(d, 1.12), .07) for d in D] + [beam(P(d0, 1.12), P(d1, 1.12), .06)], (204, 203, 198))
+
+
 def east_red(G, L):
     """the red tier: seven rows, a step and nine more behind them between the third door and the eighth; toward both ends ten rows with open boxes behind, and plain rows in the corners"""
     f0, f1 = lambda d: -.018 * d, lambda d: L.L - .045 * d; at = lambda s: (lambda d: s); doors = (6.54, 22.4, 38.9, 55.75, 73.0, 90.3, 107.55, 124.5, 141.1, 157.3); A_, B_ = 34.9, 128.4
     MS = [(f0, at(A_), 10, doors[:2]), (at(A_), at(B_), 7, doors[2:8]), (at(B_), f1, 10, doors[8:])]
     for lo, hi, jr, q in MS:
         M = Tier(G, L, -10.05, M0, 16, MT, MR, lo, hi, MAROON, (), (), tread=TREAD, rise=RISER, step=STEP, pitch=.52, jump=(jr, .34)); X = {}; bx = []
-        for s in q: M.doors.append(dict(s=s, w=2.0, r0=0, r1=6, drop=.45, head=1.98, board=1.0, th=.28, cheek=1.0, cross=(s - 1.4, s + 1.4))); M.aisles += [dict(s0=s, s1=s, w=1.3, a=6, hoops=False)] + [dict(s0=s + k * 1.95, s1=s + k * 1.95, w=1.2, a=1, b=8, hoops=False) for k in (-1, 1)]; X.setdefault(6, []).append((s - 1.6, s + 1.6, 1))
+        for s in q: M.doors.append(dict(s=s, w=2.0, r0=0, r1=6, drop=.45, head=1.98, board=1.0, th=.28, cheek=1.0, cross=(s - 1.4, s + 1.4))); M.aisles += [dict(s0=s, s1=s, w=1.3, a=6, hoops=jr == 7, side=(-1 if s > L.L / 2 else 1,))] + [dict(s0=s + k * 1.95, s1=s + k * 1.95, w=1.2, a=1, b=8, hoops=False) for k in (-1, 1)]; X.setdefault(6, []).append((s - 1.6, s + 1.6, 1))
         if jr == 10:
             bx, more = (((10.3, 13.75), (15.05, 21.9), (23.05, 30.05), (31.3, 34.75)), (14.4, 30.65)) if lo is f0 else (((128.55, 131.8), (133.15, 139.7), (141.75, 148.0), (149.25, 156.2)), (132.5, 148.6)); M.aisles += [dict(s0=s, s1=s, w=1.2, a=8, hoops=False) for s in more]
             X.update({i: [(a, b) for a, b in bx] for i in range(10, 16)})
         if lo is f0: X.setdefault(15, []).append((-9., 2.0, 0))
-        M.clear = lambda i, X=X: X.get(i, []); M.edge = (.35 if lo is f0 else .12, .35 if hi is f1 else .12); M.floors().sit()
+        M.clear = lambda i, X=X: X.get(i, []); M.edge = (.35 if lo is f0 else .12, .35 if hi is f1 else .12); M.floors().sit().hoops(every=2, col=(196, 196, 192), run=1.05)
         for d in M.doors: M.door(d); G.add("ao_steel", [beam(L.at(d["s"] + k * .55, M.d(0) + .1, M.y(0) - .45), L.at(d["s"] + k * .55, M.d(0) + .1, M.y(0) + .6), .05) for k in (-1, 1)] + [beam(L.at(d["s"] - .55, M.d(0) + .1, M.y(0) + h), L.at(d["s"] + .55, M.d(0) + .1, M.y(0) + h), .05) for h in (.1, .6)], (170, 172, 170))
         for a, b in bx: boxes(G, L, M, a, b, 10, M_TOP - .1)
         a, b = M.lo(M.d(0)), M.hi(M.d(0)); M.frontrail(a + .1, b - .1, h=.95, d=.05)
@@ -924,7 +942,7 @@ def east_red(G, L):
                 handrail(G, L.at(np.linspace(p + .05, r - .05, 20), M.d(jr) - .02, M.y(jr) - .3), 1.15, (120, 118, 114), 1.8)
                 if jr == 7: e = M.d(jr) - .05; h = M.y(jr) - .3; G.add("ao_paint", [L.strip(p + .05, r - .05, e, h, e, h + .82), L.strip(p + .05, r - .05, e + .05, h, e + .05, h + .82)], (136, 130, 122), plain=True); G.add("ao_paint", L.strip(p + .05, r - .05, e - .01, h + .82, e + .06, h + .82), (198, 194, 186), plain=True)
         if jr == 7:         # the side of the higher rows, seen past the boxes
-            for s in (A_, B_): O = L.at(s, 0, 0); U = L.at(s, 1, 0) - O; G.add("ao_paint", plate([(M.d(7), M.y(7) - .7), (M.d(10), M.y(9) - .4), (M.d(10), M.y(9) + .1), (M.d(7), M.y(7) + .1)], O, U, UP, L.tan(s) * .06), RISER, plain=True)
+            for s in (A_, B_): partition(G, L, M, s)
     band(G, L, .2, L.L + .4, -10.2, 5.6, 6.6, .3, BEIGE); band(G, L, .35, L.L + .25, -10.32, 5.67, 6.56, .12, LED, "ao_led")
     G.add("ao_paint", L.strip((.2, 0), (L.L + .4, L.L - .5), -9.95, 5.65, 9.8, 5.65), (112, 108, 102)); props(G, L, [(a + b) / 2 for a, b in zip(doors, doors[1:])], [-5.6] + [-6.2] * 8, 3.4, 5.66, 1.95, 3.4)
     for s in doors: hung(G, L, s, -5.0, 5.66)
@@ -1135,7 +1153,10 @@ def south(G, L, back, y0, sl, t):
     q = (w_ >= 49.79) & (w_ <= 74.31); P0, P1 = X(.35, 10.4)[a:b + 1][q], X(.35, 18.8)[a:b + 1][q]; G.add("ao_glass", grid(np.stack([P0, P1])), (30, 36, 36), plain=True); G.add("ao_paint", [quad(P0[i_], gl[q][i_], gh[q][i_], P1[i_]) for i_ in (0, -1)], (34, 34, 36), plain=True)
     u = np.linspace(49.8, 74.3, 17); G.add("ao_steel", [beam(f(x, 10.4, .28), f(x, 18.8, .28), .09, .12) for x in u] + [pipe(np.array([f(x, y, .3) for x in u]), .045, 4) for y in (12.0, 14.6, 17.5)], (58, 62, 62))
     for s0, s1 in ((51.2, 45.2), (80.3, 74.6)):        # the two screens
-        A, B, C = f(s0, 11.35, .7), f(s1, 11.35, .7), f(s0, 17.9, .7); r = B - A; v = C - A; n_ = np.cross(r, v); n_ = n_ / np.linalg.norm(n_) * np.sign(n_ @ L.nrm(c)); G.add("ao_steel", plate([(-.03, -.03), (1.03, -.03), (1.03, 1.03), (-.03, 1.03)], A, r, v, -n_ * .28), (24, 24, 26)); G.add("ao_glass", quad(A + n_ * .03, B + n_ * .03, B + v + n_ * .03, A + v + n_ * .03), (14, 15, 18), plain=True)
+        A, B, C = f(s0, 11.35, .7), f(s1, 11.35, .7), f(s0, 17.9, .7); r = B - A; v = C - A; n_ = np.cross(r, v); n_ = n_ / np.linalg.norm(n_) * np.sign(n_ @ L.nrm(c)); G.add("ao_steel", plate([(-.03, -.03), (1.03, -.03), (1.03, 1.03), (-.03, 1.03)], A, r, v, -n_ * .28), (24, 24, 26)); Q_ = lambda x, y, o=.03: A + r * x + v * y + n_ * o; pane = lambda x0, x1, y0_, y1_, o, col: G.add("ao_paint", quad(Q_(x0, y0_, o), Q_(x1, y0_, o), Q_(x1, y1_, o), Q_(x0, y1_, o)), col, plain=True)
+        pane(0, 1, 0, 1, .03, (16, 17, 20)); pane(.03, .97, .1, .97, .04, (150, 150, 139)); R_, V_ = np.linalg.norm(r), np.linalg.norm(v)          # switched on, in the plain tone of its picture, with the only words that stay the same: the ground's name
+        g = word("ADELAIDE OVAL", k_); x0, y0_, x1, y1_ = g.bounds; k0 = .42 * R_ / (x1 - x0); G.add("ao_paint", plate(shapely.affinity.translate(g, -(x0 + x1) / 2, -y0_), Q_(.5, .34, .07), r / R_ * k0, v / V_ * k0 * 1.35, -n_ * .03), wt, plain=True)
+        for x in (.1, .86): G.add("ao_paint", box(Q_(x, 1.078, .2), r / R_ * .3, v / V_ * .24, n_ * .2), (22, 22, 24), plain=True)
     m = np.linspace(c - hw + 1.2, c + hw - 1.2, 30); q = L.at(m, 46.4, 22.05); G.add("ao_steel", [beam(p, p + UP * 1.1, .05) for p in q], (150, 158, 158)); clear(G, grid(np.stack([q, q + UP * 1.05]))); G.add("ao_steel", pipe(q + UP * 1.1, .035, 5), (196, 206, 206))
     for a_, b_ in ((86.0, 92.0), (33.0, 39.2)): band(G, L, a_, b_, 38.6, 0, 20.6, -.3, (50, 58, 70))
     # the forecourt: paving that climbs two metres to the gate, solved from the bollards of outside_2026
@@ -1563,4 +1584,4 @@ if __name__ == "__main__":
     G = Ground(os.path.join(BASE, "adelaide.glb")); G.k.paint("ao_led", (255, 255, 255), rough=.45); G.k.paint("scoreboard", (255, 255, 255), rough=.45); G.k.paint("ao_mirror", (255, 255, 255), rough=.12, metal=.45); G.k.paint("ao_glass_", (255, 255, 255), rough=.5) if 0 else None; next(m for m in G.k.j["materials"] if m["name"] == "ao_glass")["pbrMetallicRoughness"].update(metallicFactor=0., roughnessFactor=.42); west_tones(G); G.k.paint("ao_lamp", (255, 255, 255), rough=.45); G.k.paint("ao_clear", (255, 255, 255), rough=.12, alpha=.17); clear_out(G); poles(G); stair_tower(G)
     HO.build(G, EL)
     for n, f in (("ao_west", west), ("ao_east", east), ("ao_river", river), ("ao_low", lower), ("ao_corners", lambda G: (screens(G), old_end(G), corner(G)))): G.node = n; f(G); print(n, G.count.get(n))
-    G.save(OUT); seat_rule(OUT)
+    G.save(OUT); chair().tofile(os.path.join(OUT, "seat_tmpl_seat_ao_orange.bin")); seat_rule(OUT)

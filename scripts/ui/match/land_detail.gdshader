@@ -11,11 +11,16 @@ uniform vec3 tint = vec3(1.0);
 // the nearest 640 m traced sharp (tools/grounds/near_land.py), laid over the map where its alpha says so; near_scale: the map's width over its width, 0 = none
 uniform sampler2D near_map : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform float near_scale = 0.0;
+// a hill standing over the ground goes dark with the sky after sunset: land this many metres up and more; 0 = none (GroundModels.DARK_HILLS)
+uniform float hills_from = 0.0;
+global uniform float oval_night;
 
 varying vec2 xz;
+varying float up;
 
 void vertex() {
 	xz = VERTEX.xz;
+	up = VERTEX.y;
 }
 
 void fragment() {
@@ -40,6 +45,9 @@ void fragment() {
 	g += (texture(grain, xz / 4.8).b - 0.5) * paving;
 	g += (broad.a - 0.5) * (green + earth) * 0.8;
 	ALBEDO = c * tint * (1.0 + 2.0 * g);
+	if (hills_from > 0.0) {
+		ALBEDO *= 1.0 - 0.95 * clamp(oval_night, 0.0, 1.0) * smoothstep(hills_from, hills_from * 3.0, up);
+	}
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.0;
 }

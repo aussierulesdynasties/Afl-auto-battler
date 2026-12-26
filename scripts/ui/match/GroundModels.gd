@@ -3651,6 +3651,8 @@ const BACKDROP_RANGE := {
 		# Cazaly's reaches the ranges behind Cairns and the sea, which the crowd sees clearly, blue with the distance.
 		"cazalys": [56000.0, 150000.0],
 		"norwood": [23000.0, 60000.0],
+		# Riverway: Mount Stuart, 6 km off, stands dark and clear behind the south-east boundary in every photo.
+		"riverway": [14000.0, 60000.0],
 		# York Park reaches the hills round Launceston out to Mount Barrow.
 		"york_park": [26000.0, 70000.0],
 		# Traeger Park's runs to the MacDonnell Ranges' ridges 20 km east and west in clear desert air.
@@ -3755,6 +3757,11 @@ const BACKDROP_LEAF_SHADER := "res://scripts/ui/match/oval3d_backdrop_leaf.gdsha
 const TERRAIN_SHADER := "res://scripts/ui/match/oval3d_terrain.gdshader"
 
 
+## Hills inside a backdrop's painted near land that go dark after sunset, from this many metres up: the lights of the ground do not
+## reach them. Riverway: the spur of Mount Stuart, a kilometre off (tools/grounds/riverway/mount.py).
+const DARK_HILLS := {"riverway": 12.0}
+
+
 ## The painted map `map` with the land's close-up grain (LAND_SHADER).
 static func _detailed_land(map: Texture2D, tint: Color, called: String, slug := "") -> ShaderMaterial:
 	var m := ShaderMaterial.new()
@@ -3763,6 +3770,7 @@ static func _detailed_land(map: Texture2D, tint: Color, called: String, slug := 
 	m.set_shader_parameter("map", map)
 	m.set_shader_parameter("grain", load(LAND_GRAIN))
 	m.set_shader_parameter("tint", Vector3(tint.r, tint.g, tint.b))
+	m.set_shader_parameter("hills_from", float(DARK_HILLS.get(slug, 0.0)))
 	if NEAR_LAND.has(slug) and ResourceLoader.exists(DIR + slug + "/near_land.webp"):
 		m.set_shader_parameter("near_map", load(DIR + slug + "/near_land.webp"))
 		m.set_shader_parameter("near_scale", float(NEAR_LAND[slug]) / NEAR_LAND_SPAN)
@@ -3775,12 +3783,14 @@ const RANGES_SHADER := """
 shader_type spatial;
 render_mode cull_back, shadows_disabled;
 global uniform float oval_night;
+uniform float dark_near = 1300.0;   // m from the middle: where the night starts to take the land
+uniform float dark_far = 2600.0;    // m: where it has it all
 varying vec3 at;
 void vertex() {
 	at = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 }
 void fragment() {
-	float dark = mix(0.3, 0.97, smoothstep(1300.0, 2600.0, length(at.xz)));
+	float dark = mix(0.3, 0.97, smoothstep(dark_near, dark_far, length(at.xz)));
 	ALBEDO = COLOR.rgb * (1.0 - dark * clamp(oval_night, 0.0, 1.0));
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.0;
@@ -3867,6 +3877,9 @@ static func _backdrop_materials(model: Node, plain := "", far_lights := 0.0, det
 					var rm := ShaderMaterial.new()
 					rm.shader = Shader.new()
 					rm.shader.code = RANGES_SHADER
+					if DARK_HILLS.has(plain.get_base_dir().get_file()):
+						rm.set_shader_parameter("dark_near", 200.0)
+						rm.set_shader_parameter("dark_far", 1200.0)
 					made[key] = rm
 				(mi as MeshInstance3D).set_surface_override_material(i, made[key])
 			elif key.begins_with("facade_") or key.begins_with("roof_"):
