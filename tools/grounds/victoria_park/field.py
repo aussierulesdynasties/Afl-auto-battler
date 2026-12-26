@@ -43,7 +43,7 @@ def cage(k, t0, t1, d0, d1, y0, y1, step=1.6, top=True, wall=.0):
 
 def dugout(k, t0, t1, d0, d1, y, name=None, h=2.15, bays=7):
     """An interchange box: black steel posts, a grey sheet roof falling to the back, clear sides, the red-stripped bench inside."""
-    A, B, C, Dd = P3(t0, d0, y), P3(t1, d0, y), P3(t1, d1, y), P3(t0, d1, y); fr = lambda s: A + (B - A) * s; bk = lambda s: Dd + (C - Dd) * s; o = (Dd - A) / np.linalg.norm(Dd - A); r = (B - A) / np.linalg.norm(B - A)
+    A, B = P3(t0, d0, y), P3(t1, d0, y); o = np.cross(UP, B - A); o = o / np.linalg.norm(o) * (d1 - d0); o = o if o @ (P3(t0, d1, y) - A) > 0 else -o; C, Dd = B + o, A + o; fr = lambda s: A + (B - A) * s; bk = lambda s: Dd + (C - Dd) * s; o = (Dd - A) / np.linalg.norm(Dd - A); r = (B - A) / np.linalg.norm(B - A)
     for s in np.linspace(0, 1, bays + 1): k.add("vp_black", np.concatenate([beam(bk(s), bk(s) + UP * (h - .35), .06, .06, o), beam(fr(s) + UP * h, bk(s) + UP * (h - .35), .06, .09)]), node="dugouts")
     for s in (0, .33, .67, 1): k.add("vp_black", beam(fr(s), fr(s) + UP * h, .07, .07, o), node="dugouts")
     a, b = fr(0) - r * .15 - o * .3 + UP * (h + .09), fr(1) + r * .15 - o * .3 + UP * (h + .09); c, d = bk(1) + r * .15 + o * .15 + UP * (h - .29), bk(0) - r * .15 + o * .15 + UP * (h - .29)
@@ -79,7 +79,7 @@ def build(k, S):
     for s in np.arange(0, L[-1] - 1, L[-1] / round(L[-1] / 3.0)): t = np.interp(s, L, T); k.add("vp_galv", tube(P3(t, 0, 0), P3(t, 0, 1.13), .032, n=6), node="fence")
     # ------------ terraces
     for t0, t1, n, h0, h1 in TERR: terrace(k, t0, t1, n, h0, h1)
-    for t0, t1, d, h1 in ((252.9, 260.3, 5.2, 1.12), (276.6, 281.0, 4.0, 1.2), (294.6, 302.2, 4.0, 1.2)):      # behind the dugouts the steps start higher
+    for t0, t1, d, h1 in ((252.9, 260.3, 4.4, 1.12), (276.6, 281.0, 4.0, 1.2), (294.6, 302.2, 4.0, 1.2)):      # behind the dugouts the steps start higher
         n = 10; terrace(k, t0, t1, n, .06, h1, int(round(d / D((t0 + t1) / 2) * n))); k.floor("vp_path", Polygon([*arc(lambda t: E(t, .1), t0, t1, 1.0), *arc(lambda t: E(t, d), t1, t0, 1.0)]), .05, "terraces")
     # ------------ slatted benches on the front steps
     for d, L in ((1.25, [(67.2, 69.5), (70.3, 74), (75, 78.7), (79.7, 83.8), (84.9, 88.5), (89.5, 92.7), (93.7, 98.3), (99.2, 103.6), (104.5, 109), (110, 112.3), (113.6, 114.6), (115.4, 120.1), (121, 125.2), (126, 130.1), (131, 135.2), (136, 140), (140.8, 144.9), (145.7, 149.6), (150.2, 154), (155, 157.3), (161.2, 163.6), (164.4, 168.9)]),
@@ -113,7 +113,7 @@ def build(k, S):
     # ------------ dugouts
     a, b = P3(226.05, .15, 0), P3(227.95, .15, 0); o = up(E(227, 1) - E(227, 0), 0); o /= np.linalg.norm(o); r = (b - a) / np.linalg.norm(b - a); c = (a + b) / 2 + o * .75; w = np.linalg.norm(b - a) / 2
     k.add("vp_black", np.concatenate([box(c + UP * .74 - r * w, r * .03, UP * .74, o * .75), box(c + UP * .74 + r * w, r * .03, UP * .74, o * .75), box(c + o * .75 + UP * .74, r * w, UP * .74, o * .03), box(c + UP * 1.5, r * (w + .1), UP * .05, o * .95), box(c - o * .7 + UP * .72, r * w, UP * .38, o * .02)]), node="dugouts")
-    dugout(k, 253.4, 260.0, .25, 4.2, .06, "Victoria Park", bays=7); dugout(k, 277.0, 280.5, .25, 3.6, .06, "CITY OF YARRA", bays=4); dugout(k, 295.2, 301.8, .25, 3.8, .06, bays=7)
+    dugout(k, 253.6, 259.75, 1.4, 3.85, .06, "Victoria Park", bays=7); dugout(k, 277.05, 280.35, 1.4, 3.75, .06, "CITY OF YARRA", bays=4); dugout(k, 295.35, 301.45, 1.3, 3.75, .06, bays=7)
     # ------------ the caged ramp before the Ryder Stand, white inside
     k.floor("vp_conc", Polygon([E(272.8, .1), E(275.2, .1), E(275.2, 6.6), E(272.8, 6.6)]), lambda x, z: np.array([.03 + .17 * max(0, tk(a, b)[1] - .1) for a, b in zip(np.atleast_1d(x), np.atleast_1d(z))]), "races"); k.floor("vp_conc", Polygon([E(272.8, 6.6), E(275.2, 6.6), E(275.2, 8.2), E(272.8, 8.2)]), 1.18, "races")
     for t in (272.8, 275.2): k.block("vp_white", E(t, .2), E(t, 6.6), .16, -.3, 1.22, "races"); q = [P3(t, d, 1.22) for d in (.3, 2.4, 4.5, 6.5)]; k.rail(q, 1.05, gap=2.1); k.mesh(q, .04, 1.03)

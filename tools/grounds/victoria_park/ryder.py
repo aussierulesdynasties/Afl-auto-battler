@@ -43,7 +43,7 @@ def build(k, Z):
         for part in parts[before.get(q, 0):]: v = part[0]; v[..., 1] += lift(v[..., 0], v[..., 1], v[..., 2])
     for q, rows in Z.s.items():
         for r in rows[seats.get(q, 0):]: r[7] += float(lift(np.float64(r[3]), np.float64(r[7]), np.float64(r[11])))
-    sheds(k)
+    sheds(k); path(k)
 
 
 def front(k, Z):
@@ -181,3 +181,19 @@ def sheds(k):
     for P, h, m, t in (([(-26.7, -84.9), (-10.7, -82.8), (-11.3, -80.7), (-27.3, -77.6)], 2.0, "vp_brick", "vp_beige"), ([(49.5, -75.2), (56.4, -74.9), (56.0, -71.4), (49.3, -73.6)], 1.6, "vp_brick", "vp_beige"), ([(56.6, -74.6), (68.5, -73.0), (68.2, -69.8), (56.3, -71.3)], 1.5, "vp_steeldark", "vp_dugroof2")):
         for p, q in zip(P, P[1:] + P[:1]): k.wall(m, p, q, -1.6, h, "sheds")
         k.floor(t, Polygon(P).buffer(.15, join_style=2), h + .02, "sheds")
+
+
+def path(k):
+    """The asphalt between the terraces' top step and the stand, level with that step, and the way down beside the stand's west end."""
+    from field import D
+    from bobrose import BF
+    H = [(226, 1.10), (252.9, 1.10), (253, 1.12), (260.2, 1.12), (260.4, 1.18), (272.8, 1.18), (275.2, 1.2), (304, 1.2)]; k.node = "paths"; C0 = np.array(BF[-1]); C1 = np.array((-36.0, -68.0)); W = R(W0, 2.62); g = np.array([-28.9, -57.75]); far = R(W0, 10.5); f1 = C0 + (C1 - C0) * .66
+    y = lambda x, z: np.array([float(np.interp(t, *zip(*H)) + (1.2 - np.interp(t, *zip(*H))) * np.clip((d - D(t)) / 3, 0, 1)) - .004 for t, d in (tk(a, b) for a, b in zip(np.atleast_1d(x), np.atleast_1d(z)))])
+    inner = arc(lambda t: E(t, D(t)), 252.4, 303.9, 1.0); front_ = [R(s, 2.66) for s in np.arange(15.12, 0, -.5)]; first = [B(33.8, -9.5), g, W]
+    k.floor("vp_asphalt", Polygon([*inner, (58.2, -50.2), (57.6, -52.4), *front_, *first[::-1]]).buffer(0), y, "paths")
+    # the way down: from the gap at the white wall's end along the low white wall, then north between the two stands
+    P = lambda u, v: (1 - v) * ((1 - u) * C0 + u * W) + v * ((1 - u) * f1 + u * far); Y = lambda u, v: (1 - v) * (1.08 - 1.33 * u) + v * -.36; n = 6
+    for i in range(n):
+        for j in range(n): q = [(i / n, j / n), ((i + 1) / n, j / n), ((i + 1) / n, (j + 1) / n), (i / n, (j + 1) / n)]; k.put("vp_asphalt", quad(*[(P(*e)[0], Y(*e), P(*e)[1]) for e in q]), node="paths")
+    k.block("vp_white", g, W, .2, -.4, 1.95, "whitewall"); w = (W - g) / np.hypot(*(W - g)); o = np.array([w[1], -w[0]]); o = o if o @ (far - W) > 0 else -o
+    a, b = g + o * .2, W + o * .2 - w * .3; k.add("vp_galv", tube((a[0], 1.86, a[1]), (b[0], .72, b[1]), .026, n=6), node="rails"); k.add("vp_yellow", np.concatenate([tube((p[0], h, p[1]), (p[0] + e * w[0] * .22, h - e * .06, p[1] + e * w[1] * .22), .03, n=6) for p, h, e in ((a, 1.86, -1), (b, .72, 1))]), node="rails")
