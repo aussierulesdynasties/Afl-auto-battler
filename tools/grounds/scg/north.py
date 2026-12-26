@@ -1,7 +1,7 @@
 """The north side: Messenger, Bradman and Noble stands under the white crescent roof (photos: MLB opening day 2014, w_04 2025, the 2014 and 2015 aerials)."""
 import numpy as np, math
 from rake import *
-import plan
+import plan, roofs
 from glbkit import box, beam, tube, pipe, quad
 NU = Arc((5.22, -19.66), 76.3)          # the second tier's front; every upper part is set out from it
 W, E_, UW, WS = -23.7, 59., -23.5, -23.3            # its two ends (degrees), the upper tier's west end, the bronze shaft's edge
@@ -126,7 +126,7 @@ def rail(O, pts, h, post=.035):
 def roof(O, text):
     U = np.linspace(0, 1, 73); F = FC.P(1.6 + U * (FC.L - 1.6)); sb = 1.8 + U * (BC.L - 1.8); B = BC.P(sb, np.interp(sb, [0, 98, 112, 126, 148, 157, 165], [0, 0, 1.0, 2., 2., 1.2, .2]) * OUTW) + (-.18, -.49); n = len(U)        # the outline was read off the overhead for an edge 31.0 up; it is 33.0 (w_04: sky under it at the top of the frame)
     w = np.sin(np.pi * np.clip(U, .02, .98)) ** .55
-    def y(u, t): return (1 - t) * 31.3 + t * 33.0 + 2.7 * np.sin(np.pi * np.clip(t, 0, 1)) ** .9 * np.sin(np.pi * np.clip(u, .02, .98)) ** .55
+    def y(u, t): return (1 - t) * 31.3 + t * (33.0 - 1.7 * np.clip(((1 - u) - .8) / .2, 0, 1) + 2.7 * np.sin(np.pi * np.clip((u - .06) / .88, 0, 1)) ** .8) + (2.7 - 1.1 * t) * np.sin(np.pi * np.clip(t, 0, 1)) ** .9 * np.sin(np.pi * np.clip(u, .02, .98)) ** .55
     D = np.hypot(*(B - F).T); tb = 2.0 / D
     # where the solid roof starts: the glass line crossing each front-to-back line
     tg = []
@@ -136,7 +136,10 @@ def roof(O, text):
     col = lambda ts, dy=0.: np.array([pt(i, ts[i], dy) for i in range(n)]); sh = lambda A, C: quads(A[:-1], A[1:], C[1:], C[:-1])
     lip = [col(np.zeros(n), -.38), col(np.zeros(n)), col(tb)]; O.add('s_roof', sh(lip[0], lip[1])); O.add('s_roof', sh(lip[1], lip[2])); K = 9
     ti = 1 - 1.9 / D; rows = [col(tg + (ti - tg) * k / K) for k in range(K + 1)]; gut, edge = col(ti, -.3), col(np.ones(n)); O.add('s_plant', sh(rows[-1], gut)); O.add('s_roof', sh(gut, edge))
-    for a, b in zip(rows[:-1], rows[1:]): O.add('s_roof', sh(a, b))
+    tone = np.array([1, 1, 2, 1, 1, 0, 1, 1, 1, 2, 1, 0])        # the sheets: long narrow ribs with a slight change of tone from one to the next (overhead picture)
+    for k, (a, b) in enumerate(zip(rows[:-1], rows[1:])):
+        for v, m_ in enumerate(roofs.TONE): g = tone[(np.arange(n - 1) * 5 + (k // 4) * 7) % 12] == v; O.add(m_, quads(a[:-1][g], a[1:][g], b[1:][g], b[:-1][g]))
+    for h_ in np.arange(1., n - 1): i_ = int(h_); q_ = np.array([r[i_] + (r[min(i_ + 1, n - 1)] - r[i_]) * (h_ - i_) for r in rows]) + UP * .05; w_ = rows[5][min(i_ + 1, n - 1)] - rows[5][i_ if i_ < n - 1 else i_ - 1]; w_ = w_ / np.linalg.norm(w_) * .06; O.add('s_roofd', quads(q_[:-1] - w_, q_[:-1] + w_, q_[1:] + w_, q_[1:] - w_))
     rows += [edge]; under = [col(tg + (1 - tg) * k / 4, 0) - UP * (1.55 * (1 - k / 4) ** .7 + .32) for k in range(5)]
     for a, b in zip(under[:-1], under[1:]): O.add('s_under', sh(a, b))
     O.add('s_roof', sh(rows[-1], under[-1])); O.add('s_white', sh(rows[0], under[0]))
@@ -199,19 +202,26 @@ def frame(O, R):
 
 # the north-west building (satellite less its lean, front corner between that, w_04 and the 2020 Members photo): front left, front right, then round the back from the west
 FL, FR = np.array([-35.2, -104.4]), np.array([-24.7, -111.])
-NWB = [(-45.9, -127.5), (-43., -133.6), (-22., -143.), (-15., -145.6), (-10.4, -133.), (-11.5, -125.9), (-24.1, -120.2)]
+NWB = [(-45.9, -127.5), (-43.2, -134.8), (-22., -144.7), (-15.6, -147.4), (-10.4, -133.), (-11.5, -125.9), (-24.1, -120.2)]
 NMID = [(15.5, -131), (18, -138), (22.5, -144.5), (27, -144.5), (52, -137.5), (54, -133), (53.8, -118.5), (45, -121)]
 NEB = [(61, -113.3), (67.2, -126), (69.8, -130), (74, -130), (79., -124.4), (80.9, -105), (81.3, -97.), (79.2, -97.)]
 OUTW = 1.
 WTOW = [(-49.8, -107.), (-42.6, -110.6), (-38.7, -102.8), (-45.8, -98.8)]        # satellite; the bearings of the 2020 Members photo agree within .3 m
 
 
-def ribbed(O, Pg, y0, y1, mat='s_bronze', rib='s_bronzed', pitch=1.05, d=.12, closed=True, sg=0):
+def ribbed(O, Pg, y0, y1, mat='s_bronzed', rib='s_bronzer', pitch=.42, d=.12, closed=True, sg=0):
     """Metal cladding on upright ribs."""
     Pg = np.asarray(Pg, float); O.add(mat, walls(Pg, y0, y1, closed)); Q = np.roll(Pg, -1, 0) if closed else Pg[1:]; ar = .5 * np.sum(Pg[:, 0] * np.roll(Pg[:, 1], -1) - np.roll(Pg[:, 0], -1) * Pg[:, 1]); sg = sg or (1 if ar > 0 else -1)
     for a, b in zip(Pg, Q):
         L = np.hypot(*(b - a)); u = (b - a) / L; n = np.array([u[1], -u[0]]) * sg
         for s in np.arange(pitch / 2, L, pitch): q = a + u * s; O.add(rib, strip4(q, u * .07, n * d, y0, y1))
+
+
+def belt(O, Pg, ys, mat, sg=0):
+    """The level joints round a clad building, a hand proud of its ribs."""
+    Pg = np.asarray(Pg, float); closed = not sg; Q = np.roll(Pg, -1, 0) if closed else Pg[1:]; ar = .5 * np.sum(Pg[:, 0] * np.roll(Pg[:, 1], -1) - np.roll(Pg[:, 0], -1) * Pg[:, 1]); sg = sg or (1 if ar > 0 else -1); d = Q - Pg[: len(Q)]; d /= np.hypot(*d.T)[:, None]; n = np.c_[d[:, 1], -d[:, 0]] * sg
+    m = (n + np.roll(n, 1, 0)) if closed else np.r_[n[:1], n[1:] + n[:-1], n[-1:]]; m /= np.hypot(*m.T)[:, None]; R = Pg + m * .16
+    for y in ys: O.add(mat, walls(R, y - .1, y + .1, closed)); J = np.roll(np.arange(len(R)), -1) if closed else np.arange(1, len(R)); I = np.arange(len(J)); [O.add(mat, quads(v3(Pg[I], h), v3(Pg[J], h), v3(R[J], h), v3(R[I], h))) for h in (y - .1, y + .1)]
 
 
 def strip4(q, u, n, y0, y1):
@@ -234,26 +244,35 @@ def outside(O, top, y2):
     al = np.r_[[FL], rd, [FR]]; sg = 1 if np.sum(al[:, 0] * np.roll(al[:, 1], -1) - np.roll(al[:, 0], -1) * al[:, 1]) > 0 else -1; wd = (rd[0] - FL) / np.hypot(*(rd[0] - FL)); wo = np.array([wd[1], -wd[0]]); wo *= np.sign(wo @ (FL - al.mean(0))); ws = FL + wd * 6.; mulls = lambda p, q, w: O.add('s_mull', np.concatenate([post4(np.r_[p[0], yd, p[1]] + np.r_[q[0] - p[0], 0, q[1] - p[1]] * f, b0 - yd, w) for f in np.linspace(0, 1, max(2, int(np.hypot(*(q - p)) / 2.4) + 1))]))
     # its west side from the front (close-ups w_08, w_09): a bare concrete end wall 2.8 m deep, a dark slot with steel gratings, then the bronze
     e = FL + wd * 2.8; O.add('s_conc', walls(np.array([FL, e]), 0, b1, False)); O.add('s_conc', prism(np.array([e, e + wd * .3, e + wd * .3 - wo * .9, e - wo * .9]), 0, b1 - .5)); O.add('s_dark', walls(np.array([e - wo * .9, ws - wo * .9, ws]), 0, b1, False)); [O.add('s_grey', prism(np.array([e, ws, ws - wo * .85, e - wo * .85]), y, y + .22)) for y in (7.2, 18.4, 19.3, 23.6, 24.6)]
-    ribbed(O, [ws] + list(rd[:4]), 0, b1, closed=False, sg=sg); c = rd[7] + (rd[8] - rd[7]) * .65; gl = list(rd[3:8]) + [c]
-    ribbed(O, gl, 0, yd, closed=False, sg=sg); ribbed(O, gl, b0, b1, closed=False, sg=sg); O.add('s_glass', walls(np.array(gl), yd, b0, False)); mulls(rd[7], c, .06); ribbed(O, [c] + list(rd[8:]) + [FR], 0, b1, closed=False, sg=sg)
-    O.add('s_bronze', flat(al, b1)); O.add('s_soffit', flat(al, b0)); O.add('s_floor', flat(al, yd)); ov = np.r_[[FL + inn * 3, *rd, FR + inn * 3]]; ov = ov.mean(0) + (ov - ov.mean(0)) * .88; O.add('s_bronzed', walls(ov, b1, b2)); O.add('s_grey2', flat(ov, b2))
+    # its street side (an_0_1.jpeg through its own camera, an_3_5.jpeg): bronze round both ends, five storeys of glass between them, the west half behind open fins and down to the ground, the rest over a stone base with a deep opening in it
+    fd = (rd[8] - rd[7]) / np.hypot(*(rd[8] - rd[7])); fi = np.array([-fd[1], fd[0]]); fi *= np.sign(fi @ (al.mean(0) - rd[7])); at = lambda s, i=0.: rd[7] + fd * s + fi * i; e1, e2, k1, k0 = at(15.4), at(12.6), at(5.9), at(5.2); wg = list(rd[4:8]) + [k0]; east = [e1] + list(rd[8:]) + [FR]; W = lambda m, p, y0, y1: O.add(m, walls(np.array(p), y0, y1, False))
+    ribbed(O, [ws] + list(rd[:5]), 0, b1, closed=False, sg=sg); ribbed(O, east, 6.9, b1, closed=False, sg=sg)
+    for g_, y0 in ((wg, 0), ([k1, e1], 6.9)): W('s_glaz', g_, y0, yd); W('s_glass', g_, yd, b0); W('s_glaz', g_, b0, b1)
+    W('s_stone', [k0, k1], 0, b1); mq = [k0 + fd * .02] + [at(s) for s in (3.4, 1.45, -.4)] + [rd[6], rd[5]] + [at(s) for s in np.arange(7.85, 15.2, 1.95)]; tn = np.array([fd * .045, -fi * .1]); O.add('s_mull', np.concatenate([strip4(q, *tn, 0 if n < 6 else 6.9, b1) for n, q in enumerate(mq)]))
+    # the open fins before the glass: blades a foot deep, all turned one way. From the north-west you look straight along them (an_0_1), from the street front they close up to a bronze wall (an_3_5)
+    for g_, y0, y1 in ((wg, 3.9, b1 + .1), ([k1, e1], 6.9, b1 - .05)):
+        for a, b in zip(g_[:-1], g_[1:]):
+            h_ = np.hypot(*(b - a)); u_ = (b - a) / h_; bl = (np.array([u_[1], -u_[0]]) * sg * .9 - u_ * .44) * .3; O.add('s_bronzer', np.concatenate([strip4(a + u_ * s + bl * .3, u_ * .018, bl, y0, y1) for s in np.arange(.2, h_, .42)]))
+    belt(O, wg, (7.1, 14.95), 's_mull', sg); belt(O, [k1, e1], (6.95, 14.95), 's_mull', sg); belt(O, list(rd[4:14]), (10.65, 20.75), 's_dark', sg); belt(O, wg[:-1] + [e1], (b1 - .1,), 's_dark', sg)
+    W('s_stone', [e2, k1], 0, 6.9); W('s_stone', [e1] + list(rd[8:11]) + [(-20.1, -145.), (-19.2, -144.3), (-17.8, -143.3), (-14.3, -144.)], 0, 6.9); W('s_stone', [e1, e1 + fi * 4.], 0, 6.9); W('s_stone', [e2, e2 + fi * 4.], 0, 6.9); W('s_dgrey', [e2 + fi * 4., e1 + fi * 4.], 0, 6.9); O.add('s_soffit', flat([e1, e1 + fi * 4., e2 + fi * 4., e2], 6.9)); O.add('s_soffit', flat(east + [(-23.2, -140.1)], 6.9))
+    O.add('s_bronze', flat(al, b1)); O.add('s_soffit', flat(al, b0)); O.add('s_floor', flat(al, yd)); ov = np.r_[[FL + inn * 3, *rd, FR + inn * 3]]; ov = ov.mean(0) + (ov - ov.mean(0)) * .88; O.add('s_bronzed', walls(ov, b1, b2)); O.add('s_grey', flat(ov, b2))
     for w, h in (([(-28.6, -135.3), (-21.8, -138.), (-19.2, -132.8), (-26., -129.6)], .25), ([(-24.4, -123.7), (-15.6, -127.8), (-14.7, -125.8), (-23., -121.8)], 1.1), ([(-21.6, -141.4), (-17.6, -142.9), (-13.9, -134.4), (-17.7, -132.9)], .5), ([(-18.3, -131.6), (-15.8, -132.6), (-14., -128.9), (-15.9, -127.9)], .9)): O.add('s_plant', flat(w, b2 + h)); O.add('s_plant', walls(w, b2 - .05, b2 + h))      # its plant, off the satellite: the pale slab, the hut on the stand's side, the machine yard at the east end
     ribbed(O, [FR, FL], b0, b1, closed=False, sg=sg); O.add('s_glass', walls(np.array([FL + fu * pc, FR]), yd, b0, False)); mulls(FL + fu * pc, FR, .05)
     # a pale column up to the glass room, the bronze shaft between it and the second tier with the deck's glass along its top
     q_ = [FL, FL + fu * 1.15, FL + fu * 1.15 - inn * 1.9, FL - inn * 1.9]; O.add('s_conc', prism(np.array(q_), 0, 23.2)); ribbed(O, [SR, FL + fu * pc], 0, yd + .1, closed=False, sg=sg); O.add('s_white', prism(np.array([FL + fu * pc - inn * .25, SR - inn * .25, SR + inn * .15, FL + fu * pc + inn * .15]), yd + .1, yd + .3))
     we = NU.P(WS, EB)[0]; O.add('s_glazl', walls(np.array([we, SR]), top, yd - .4, False)); rail(O, v3(np.array([SR + (NU.P(WS, Eu4)[0] - SR) * f for f in np.linspace(0, 1, 4)]), yd), 1.1)
     # deck outline
-    dk = [(84.4, -70), (81.3, -97), (79.2, -97), (61, -113.3), (67.2, -126), (54, -133), (53.8, -118.5), (45, -121), (15.5, -131), (22, -147), (22, -151), (-17.8, -151), (-17.8, -144.6), (-15., -145.6), (-10.4, -133.), (-11.5, -125.9), (-24.1, -120.2), tuple(FR), tuple(SR)] + [tuple(q) for q in NU.P(np.linspace(WS, 62.5, 14), EB)]
+    dk = [(84.4, -70), (81.3, -97), (79.2, -97), (61, -113.3), (67.2, -126), (54, -133), (53.8, -118.5), (45, -121), (15.5, -131), (22, -147), (22, -151), (-17.8, -151), (-17.8, -146.5), (-15.6, -147.4), (-10.4, -133.), (-11.5, -125.9), (-24.1, -120.2), tuple(FR), tuple(SR)] + [tuple(q) for q in NU.P(np.linspace(WS, 62.5, 14), EB)]
     O.add('s_deck', flat(dk, yd)); O.add('s_soffit', flat(dk, yd - .4))
-    ep = [(84.4, -70), (81.3, -97)]; ribbed(O, ep, 0, yd, 's_panel', 's_panel', 1.6, .1, False)
-    for q in ([(54, -133), (67.2, -126)], [(22, -151), (-17.8, -151)], [(15.5, -131), (22, -147), (22, -151)], [(-17.8, -151), (-17.8, -145)]): O.add('s_panel', walls(q, 0, yd, False))
-    for q in (ep, [(67.2, -126), (54, -133)], [(15.5, -131), (22, -147), (22, -151), (-17.8, -151), (-17.8, -145)]):
+    ep = [(84.4, -70), (81.3, -97)]; ribbed(O, ep, 0, yd, 's_grey2', 's_grey2', 1.6, .1, False)
+    O.add('s_grey2', walls([(54, -133), (67.2, -126)], 0, yd, False)); __import__('front').build(O)
+    for q in (ep, [(67.2, -126), (54, -133)], [(15.5, -131), (22, -147), (22, -151), (-17.8, -151), (-17.8, -146.5)]):
         for a, b in zip(q[:-1], q[1:]): a, b = np.array(a, float), np.array(b, float); m = max(2, int(np.hypot(*(b - a)) / 2)); rail(O, v3(a + (b - a) * np.linspace(0, 1, m + 1)[:, None], yd), 1.1, .025)
     for Pg, h in ((NMID, 25.4), (NEB, 25.4)):
         r = round_off(Pg, 3. if Pg is NMID else 2.2); O.add('s_blue', walls(r + (r - r.mean(0)) / np.hypot(*(r - r.mean(0)).T)[:, None] * .22, h - .34, h - .06)); c = r.mean(0); ri = r - (r - c) / np.hypot(*(r - c).T)[:, None] * .3; O.add('s_plant', flat(ri, h - 1.3)); O.add('s_bronzed', walls(ri, h - 1.3, h)); j = np.roll(np.arange(len(r)), -1); O.add('s_bronzed', quads(v3(r, h), v3(r[j], h), v3(ri[j], h), v3(ri, h)))
-        if Pg is NMID: ribbed(O, r, 0, h)
+        if Pg is NMID: ribbed(O, r, 7.1, h); O.add('s_stone', walls(r, 0, 7.1)); belt(O, r, (10.65, 20.6), 's_grey2')
         else:       # its south end is clad in the stand's own pale panels, the rest dark; a slate wedge and a pale plant room inside the rim (2014 aerial, satellite)
-            e = np.flatnonzero((r[:, 0] > 80.5) & (r[:, 1] > -105.5)); k = [np.array([80.9, -105.])] + [r[i] for i in e if r[i][1] > -104.9]; ribbed(O, k, 0, h, 's_panel', 's_panel', 1.6, .1, False)
+            e = np.flatnonzero((r[:, 0] > 80.5) & (r[:, 1] > -105.5)); k = [np.array([80.9, -105.])] + [r[i] for i in e if r[i][1] > -104.9]; ribbed(O, k, 0, h, 's_grey2', 's_grey2', 1.6, .1, False)
             m = max(e); ribbed(O, np.concatenate([np.roll(r, -m, 0), [k[0]]])[:-1][: len(r) - len(k) + 1].tolist() + [k[0].tolist()], 0, h, closed=False)
             for z in (-107.1, -112.7, -118.5): x = np.interp(z, [-124.4, -105], [79., 80.9]); O.add('s_rail', post4(np.array([x + .22, 7., z]), 12., .09))
             w = [(80.7, -97.3), (79.4, -97.3), (66.6, -107.9), (80.2, -108.6)]; O.add('s_grey2', flat(w, h - .2)); O.add('s_dgrey', walls(w, h - 1.3, h - .2))
@@ -261,7 +280,8 @@ def outside(O, top, y2):
         for dx, dz, sx, sz, hh in ((-6, -3, 5, 2.2, 1.6), (6, -4, 3, 2.5, 2.0), (2, 4, 6, 2, 1.4), (-8, 4, 2.5, 2, 1.8), (11, 3, 2, 3, 1.5)) if Pg is NMID else ((3.2, -6, 1.6, 2.4, 1.5), (4.2, 0, 1.4, 3.6, 1.2)):
             p = c + np.array([dx, dz]); O.add('s_panel', box((p[0], h - 1.3 + hh / 2, p[1]), (sx / 1.6, 0, 0), (0, hh / 2, 0), (0, 0, sz / 1.6)))
     # the white marquee on the north deck
-    q = np.array([(-6, -144), (11, -144), (11, -129), (-6, -129)], float); O.add('s_white', flat(q, yd + 4.2)); O.add('s_white', walls(q, yd + 3.4, yd + 4.2)); [O.add('s_white', post4(np.r_[x, yd, z], 3.4, .08)) for x, z in q]
+    q = np.array([(-6, -144), (11, -144), (11, -129), (-6, -129)], float); O.add('s_white', np.array([[np.r_[q[i][0], yd + 3.9, q[i][1]], np.r_[q[(i + 1) % 4][0], yd + 3.9, q[(i + 1) % 4][1]], np.r_[q.mean(0)[0], yd + 5.6, q.mean(0)[1]]] for i in range(4)])); O.add('s_white', walls(q, yd + 3.4, yd + 3.9));      # four slopes to one point in the middle (overhead picture)
+    [O.add('s_white', post4(np.r_[x, yd, z], 3.4, .08)) for x, z in q]
     for x, z in ((-11.3, -146.7), (-5.8, -146.7), (12.7, -146.7), (18.2, -146.7)):
         c = np.array([x, yd + 3.1, z]); rg = np.array([[x + 2.5 * math.cos(t), yd + 2.45, z + 2.5 * math.sin(t)] for t in np.arange(6) * math.pi / 3]); O.add('s_white', np.array([[c, rg[(i + 1) % 6], rg[i]] for i in range(6)])); O.add('s_white', post4(np.array([x, yd, z]), 3.1, .04))
     for x, z, hx, hz, w in ((-11., -140.7, 2.2, 2.2, -.45), (-7.6, -133.2, 1.7, 2.9, 0.), (16.2, -139.2, 1.9, 2.3, .4)):

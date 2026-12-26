@@ -2,7 +2,7 @@
 import numpy as np
 from rake import *
 from common import *
-import plan
+import plan, roofs
 FE = Line(plan.FE)
 SP = 79.0                       # where its lower rows meet the Trumper's (metres along the fence line)
 # doorway, aisle through the lower rows, aisle through the upper rows
@@ -56,14 +56,20 @@ def build(O, text):
     O.add('s_white', band(FE, a, b, 26.05, 26.2, 18.35, 18.55)); O.add('s_white', band(FE, a, b, 26.08, 26.2, 15.95, 16.5)); O.add('s_panel', band(FE, 43.2, 48., 24.3, 26.2, 15.95, 20.45))
     for s in (a, b): O.add('s_dgrey', crosswall(FE, s, 24.2, 26.2, 15.2, hs(s, 25) + .05)); O.add('s_led', crosswall(FE, s, 22., 25.2, 15.12, 16.06, .1))
     # its end behind the round column, shut from the glazed street side back to the pale wall (as the old model's end wall did; no photo shows it from the street)
-    u = np.linspace(0, 1, 5)[:, None]; w = np.array([95.9, -26.55]) * (1 - u) + np.array([103.75, -21.62]) * u; hw = np.minimum(R.h(w), 20.6) + .05; O.add('s_conc', quads(v3(w[:-1], -.1), v3(w[1:], -.1), v3(w[1:], hw[1:]), v3(w[:-1], hw[:-1])))
+    u = np.linspace(0, 1, 5)[:, None]; ob = plan.RC['O_back']; w = np.array([95.9, -26.55]) * (1 - u) + ob.P([ob.at(np.array([[103.75, -21.62]]))[0][0]], .1)[0] * u; hw = np.minimum(R.h(w), 20.6) + .05; O.add('s_conc', quads(v3(w[:-1], -.1), v3(w[1:], -.1), v3(w[1:], hw[1:]), v3(w[:-1], hw[:-1])))
     # ---- roof
-    O.add('s_roof', R.shell(R.top)); O.add('s_under', R.shell(R.und)); O.add('s_white', R.ends()); F = Line(plan.RC['O_front'])
-    for s in np.arange(4, 78, 7.4): arm(O, F, s, .6, 22.2); 
+    roofs.cover(O, R, 'O'); O.add('s_under', R.shell(R.und)); O.add('s_panel', R.ends()); F = Line(plan.RC['O_front'])
+    roofs.across(O, R, roofs.SHEETS['O']['s'][2:-1:2], 's_roofd', .1, .04); roofs.across(O, R, (19.8, 59.3), 'w_seam', .3, .06)
+    roofs.path(O, R, [(15.5, .67), (21., .63), (28., .596), (39.6, .582), (50., .60), (59.4, .667), (70., .77), (79.5, .866)], 'w_seam', .32, .1); roofs.path(O, R, [(.3, .895), (79.6, .895)], 'w_seam', .16, .05)
+    roofs.path(O, R, [(26., .06), (57., .06), (55.5, .82)], 'w_seam', .12, .05)
+    for a, b in ((14.8, 26.), (55.6, 65.6)):          # two rows of dark lights let into it
+        for s in np.arange(a, b, 1.03): roofs.path(O, R, [(s, .832), (s, .862)], 's_glaz', .78, .07)
+    for s in (27.2, 33.6, 40.1, 46.7, 53.2): arm(O, F, s, .6, 22.2)
+
     for s in np.arange(6, 78, 9.5): p = at(F, s, 3.2, 20.55); O.add('s_black', box(p, (.45, 0, 0), (0, .55, 0), (0, 0, .45)))
     letters(O, text, F, "BILL O'REILLY STAND", 29.5, 40.2, -.02, 21.62, .42)
     # its gutter, two small groups of machines at the screen's end, the lift tower's hut over the back edge (satellite; the hut also in the 2015 aerials)
-    s = np.linspace(4, 74, 30); from outside import hroof; rh = lambda e: v3(F.P(s, e), np.array([hroof(R, p) for p in F.P(s, e)]) + .05); a, b = rh(12.9), rh(13.45); O.add('w_seam', quads(a[:-1], a[1:], b[1:], b[:-1]))
+    from outside import hroof
     for x, z, sx, sz, h in ((93.4, -26.4, 1.1, 1.5, 1.), (94.9, -24.6, .9, 1.7, .7), (94.2, -22.2, 1.3, .8, .9), (96.2, -10.6, .8, 1.6, .9), (97.6, -8., 1., 1.2, 1.1), (96.8, -5.8, 1.3, .7, .7)): y = hroof(R, (x, z)); O.add('s_panel', box((x, y + h / 2 - .05, z), (sx, 0, 0), (0, h / 2, 0), (0, 0, sz)))
     q = np.array([(99.6, 29.4), (103.6, 27.4), (106.6, 31.4), (107.1, 39.4), (104.6, 41.4), (100.6, 39.9)]); O.add('s_panel', walls(q, 21., 26.2)); O.add('s_grey2', flat(q, 26.2)); O.add('s_panel', walls(q, 26.2, 26.6))
     return R

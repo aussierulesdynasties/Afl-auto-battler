@@ -2,6 +2,13 @@
 import numpy as np
 
 
+def bays(kk, p, g, TB):
+    """The triangles g of p once more, eleven metres nearer the corner."""
+    from glbkit import Prim
+    r = Prim(); r.key = (p.key[0], 'bays%d' % len(kk.prims)); r.node, r.mat, r.T, r.M, r.keep, r.src = p.node, p.mat, p.T, p.M, g.copy(), dict(p.src); W = np.zeros((p.T.max() + 1, 3)); W[p.T.ravel()] = p.V.reshape(-1, 3); u = np.zeros(len(W), bool); u[p.T[g].ravel()] = True; s, d = TB.at(W[u][:, [0, 2]]); lo = 11 * 1.0475; q = np.array([TB.P([max(a - lo, 0.)], b)[0] for a, b in zip(s, d)]); W[u] = np.c_[q[:, 0], W[u][:, 1], q[:, 1]]
+    P = kk.acc(p.src['attributes']['POSITION']).astype(float) if p.at is None else p.at.copy(); i = np.linalg.inv(p.M); L = W @ i[:3, :3].T + i[:3, 3]; P = P.copy(); P[:len(W)][u] = L[u]; r.at = P; r.V = (P @ p.M[:3, :3].T + p.M[:3, 3])[r.T.ravel()].reshape(-1, 3, 3); kk.prims.append(r)
+
+
 def clear(k, k2, parts):
     import plan
     from shapely.geometry import Polygon
@@ -33,8 +40,22 @@ def clear(k, k2, parts):
     W = C['W_front']
     def out(V): s, d = W.at(V[:, [0, 2]]); i = (d > 14) & (d < 16.4) & (s > 74) & (s < 146) & (V[:, 1] > 9); V = V.copy(); V[i][:, 0]; n = W.N(s) * (np.where(i, 16.4 - d, 0))[:, None]; V[:, 0] += n[:, 0]; V[:, 2] += n[:, 1]; return V
     k.bend('', 'wall', out)
+    # the corner by the O'Reilly: the old model carried the O'Reilly's glass twelve metres on into the Trumper and left the Trumper's own street wall short. The overhead picture has the O'Reilly ending at the Trumper's end wall, and the Trumper's street wall running to its corner: the old pieces out, that wall's own next bays laid again up to the corner (its end wall and the small tower beside it are in trumper.py)
+    TB = C['T_back']
+    def corner(c): s, d = TB.at(c[:, [0, 2]]); return (c[:, 0] > 92) & (c[:, 0] < 112) & (c[:, 2] > 57.7 + .446 * (c[:, 0] - 78.7)) & (c[:, 2] < 84) & ~((np.abs(d) < 2.6) & (s > 11.1))
+    OB = C['O_back']; SE = 94.64      # and the O'Reilly's street wall stood from one to four and a half metres outside its own roof, and higher than it: under the roof's edge, as the overhead picture has it, and up to that end wall
+    def under(V):
+        s, d = OB.at(V[:, [0, 2]]); i = (V[:, 0] > 86) & (V[:, 2] > -34) & (V[:, 2] < 78) & (s > -4) & (d > -2.6) & (d < 7) & (np.abs(TB.at(V[:, [0, 2]])[1]) > 2.6); V = V.copy(); q = OB.P(np.minimum(s[i], SE), 0.) + OB.N(np.minimum(s[i], SE)) * (d[i] + .1 - np.interp(s[i], [-4, 6, 16, 26, 36, 46, 56, 66, 76, 86, 99], [.6, .8, 1.2, 1.6, 2.0, 2.3, 2.6, 3.2, 4.4, 4.7, 4.3]))[:, None]; V[i, 0], V[i, 2] = q[:, 0], q[:, 1]; V[i, 1] = np.minimum(V[i, 1], 19.38); return V
+    for kk in (k, k2):
+        for p in list(kk.prims):
+            if p.node.startswith('SCG_exterior'): kk.drop(p.node, p.mat, corner); kk.drop(p.node, p.mat, lambda c: (OB.at(c[:, [0, 2]])[0] > SE + .4) & (np.abs(OB.at(c[:, [0, 2]])[1]) < 7) & (c[:, 0] > 92) & (c[:, 2] < 78) & (np.abs(TB.at(c[:, [0, 2]])[1]) > 2.6))
+        for m in ('wall', 'facade', 'conc', 'dark', 'spand', 'cladl', 'glassm', 'glassblk', 'slab'): kk.bend('SCG_exterior', m, under)
+        for p in list(kk.prims):
+            if not p.node.startswith('SCG_exterior') or not p.keep.any(): continue
+            c = p.V.mean(1); s, d = TB.at(c[:, [0, 2]]); g = p.keep & (np.abs(d) < 2.6) & (s > 11.4) & (s < 22.95) & (c[:, 2] > 50)
+            if g.any(): bays(kk, p, g, TB)
     # the Trumper's street wall stops under its roof, whose back edge curves down over it
-    def low(V): s, d = C['T_back'].at(V[:, [0, 2]]); i = (V[:, 2] > 60) & (V[:, 1] > 19) & (d > -4.6) & (d < 1.6) & (s > -3) & (s < C['T_back'].L + 3); V = V.copy(); V[i, 1] = np.minimum(V[i, 1], np.interp(d[i], [-4.6, -3.2, -1.9, -.8, 0.], [25.2, 24.8, 23.8, 22.3, 20.6]) - .12); return V
+    def low(V): s, d = C['T_back'].at(V[:, [0, 2]]); i = (V[:, 2] > 60) & (V[:, 1] > 19) & (d > -4.6) & (d < 1.6) & (s > -3) & (s < C['T_back'].L + 3); V = V.copy(); V[i, 1] = np.minimum(V[i, 1], np.interp(d[i], [-4., -2.9, -1.8, -.8, 0.], [25.2, 24.75, 23.85, 22.4, 20.6]) - .12); return V
     for kk in (k, k2):
         for m in ('glasst', 'glassblk', 'cladl', 'spand', 'wall', 'facade'): kk.bend('SCG_exterior', m, low)
     if 'outside' in parts:          # the street side of the two west stands

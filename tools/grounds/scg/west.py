@@ -3,7 +3,7 @@ import numpy as np
 from rake import *
 from common import *
 from trumper import race
-import plan
+import plan, roofs
 FE = Line(plan.FE); W = Line(plan.RC['W_front']); L1 = 142.4
 LOW = (175.7, 189.8, 203.6, 218., 233.3, 248.7, 262.6, 276.9)
 F_AIS = (3.5, 20.9, 39.6, 58.1, 67.1, 86.1, 105., 124.4, 139.); U_AIS = (3.5, 38.5, 51.5, 58.2, 77.5, 95.5, 115., 134.); DOOR = (9.3, 29.8, 48.6, 67.1, 86.1, 105., 124.4)
@@ -69,7 +69,7 @@ def build(O, text):
     q1('s_black', f(g0, 0, y0 - .3), f(g1, 0, y0 - .3), f(g1, dd, y0 - .3), f(g0, dd, y0 - .3)); q1('s_dark', f(g0, dd, 13.5), f(g1, dd, 13.5), f(g1, dd, y0), f(g0, dd, y0))
     for u, k in ((g0, -1), (g1, 1)): O.add('s_beige', np.concatenate([box((f(u + k * .1, 3., 0) + UP * ((15.2 + top) / 2)), (f(1, 0, 0) - f(0, 0, 0)) * .1, UP * (top - 15.2) / 2, (f(0, 3., 0) - f(0, 0, 0)))]))
     # ---- roof
-    O.add('s_roof', R.shell(R.top)); O.add('s_under', R.shell(R.und)); O.add('s_white', R.ends()); F = W
+    roofs.cover(O, R, 'W'); O.add('s_under', R.shell(R.und)); O.add('s_panel', R.ends()); F = W; roofs.across(O, R, [s for s in roofs.SHEETS['W']['s'][1:-1]], 's_roofd', .1, .04, f0=.045)
     for s in (28.6, 34.7, 46.9, 53, 65.1, 71.1, 77.4, 83.7, 89.7): arm(O, F, s, .8, 23.05)
     for s in np.arange(5, 140, 9.6): p = at(F, s, 3., 20.35); O.add('s_black', box(p, (.45, 0, 0), (0, .5, 0), (0, 0, .45)))
     letters(O, text, F, 'CLIVE CHURCHILL STAND', 23.3, 28.4, .1, 21.75, .4); letters(O, text, F, 'BREWONGLE STAND', 97.7, 102.2, .1, 21.75, .4); rails(O, F, 129.5, 142, 1.6, 23.0, 1.1, 's_white', bars=2, post=2.8)

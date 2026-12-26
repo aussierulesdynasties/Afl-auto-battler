@@ -6,7 +6,7 @@ import numpy as np, math
 from rake import *
 from common import *
 from glbkit import box, beam, tube, pipe
-import plan
+import plan, roofs
 C = Line(plan.RC['W_back']); L1 = 181.6
 FIN = (173.6, 150.1, 126.5, 103.6); LAND = ((158.2, 165.2), (135.1, 142.4), (112.3, 118.9)); SHADE = ((174.0, 180.75), (165.7, 172.5), (150.7, 157.6), (142.6, 149.2)); OPEN = ((159.42, 161.98, -10.9), (135.12, 137.61, -10.42), (112.63, 115.0, -10.6)); WALL, BOX, BAL = -2.4, -1.7, -1.15        # the open landings; behind each the doorway of the rows upstairs (from, to, how far in)
 F = lambda s, e, y: v3(C.P(s, e), y)[0]
@@ -122,16 +122,17 @@ def roof(O, R):
     for s in FIN[:3] + (104.4,):
         a = C.P([s], -.6)[0]; f0 = Wf.at(a[None])[0][0]; b = Wf.P([f0], 4.2)[0]; strip('s_roof', [a, (a + b) / 2, b], .55, .32)
     for e, w in ((4.3, .35), (4.95, .16)): strip('w_seam', Wf.P(np.linspace(62, 138, 28), e), w, .05)
-    for e, w in ((17.4, .5), (18.3, .18), (4.6, .12)): strip('w_seam', Wf.P(np.linspace(4, 58, 20), e), w, .05)
-    a, b = Wf.P([58.5], 4.6)[0], Wf.P([58.5], 14.)[0]; strip('w_seam', [a, (a + b) / 2, b], .3, .05)
-    for s in np.arange(6., 56., 5.3): strip('s_white', [Wf.P([s], e)[0] for e in (1.2, 9., 17.1)], .16, .06)
+    for o in (0., .032): roofs.path(O, R, [(.3, .5 + o), (6.6, .52 + o), (12.8, .595 + o), (18.9, .55 + o), (60.9 + 20 * o, .55 + o), (60.9 + 20 * o, .15), (62.6, .15)], 'w_seam', .34 - 5 * o, .05)
+    roofs.across(O, R, .6 + 6.22 * np.arange(10), 's_panel', .26, .12, f0=.05, f1=.985, sides=True)      # the pale ribs, one every 6.2 metres
+    for a, b, f0, f1, w in ((65.2, 66.2, .19, .56, .45), (82.9, 83.9, .19, .66, .45), (115.9, 115.6, .19, .66, .45), (128., 128., .19, .6, .16)): roofs.path(O, R, [(a, f0), (b, f1)], 's_plant', w, .06)
+    for s, f in ((85.3, .73), (112.2, .74), (115.8, .74), (127.6, .69)): p, q = roofs.spot(R, [s, s + .5], f); d = q - p; d[1] = 0; d *= 1.1 / np.linalg.norm(d); O.add('w_plant', box(p + UP * .45, d, (0, .5, 0), (-d[2] * .8, 0, d[0] * .8)))      # the small machines on the Brewongle's bays
     for (x, z, rx, rz, y0, y1) in ((-104.4, 14.6, 1.5, 2.6, 22.0, 24.0), (-104.6, 19.5, 1.3, 1.6, 22.0, 23.2)): O.add('w_plant', box((x, (y0 + y1) / 2, z), (rx, 0, 0), (0, (y1 - y0) / 2, 0), (0, 0, rz)))
     for x, z in ((-103.3, 13.2), (-103.3, 16.)): O.add('w_sheet', tube((x, 23.9, z), (x, 24.6, z), .8, n=14)); O.add('s_dark', np.array([[(x, 24.5, z), (x + .7 * math.cos(t), 24.5, z + .7 * math.sin(t)), (x + .7 * math.cos(t + .5), 24.5, z + .7 * math.sin(t + .5))] for t in np.arange(0, 6.3, .5)]))
     # the machines on the Churchill roof: an open-topped tank room, a white block against it and two pairs of white cubes (satellite, the 2015 aerials)
-    def cube(c, d, a, b, h, m='s_panel'): d = np.array(d, float) / np.hypot(*d); n = np.array([-d[1], d[0]]); q = np.array([np.array(c) + d * i * a / 2 + n * j * b / 2 for i, j in ((-1, -1), (1, -1), (1, 1), (-1, 1))]); y = min(hroof(R, p) for p in q); O.add(m, prism(q, y - .1, y + .1 + h)); return q, y
+    def cube(c, d, a, b, h, m='s_panel'): d = np.array(d, float) / np.hypot(*d); n = np.array([-d[1], d[0]]); q = np.array([np.array(c) + d * i * a / 2 + n * j * b / 2 for i, j in ((-1, -1), (1, -1), (1, 1), (-1, 1))]); y = min(hroof(R, p) for p in q); O.add('s_grey2', walls(q, y - .1, y + .1 + h)); O.add(m, flat(q, y + .1 + h)); return q, y      # photo 016: white lids, grey sides
     for c, d in (((-61.1, 107.7), (.86, .5)), ((-56.7, 110.3), (.86, .5)), ((-38.5, 120.2), (.92, .4)), ((-35.7, 121.4), (.92, .4))): cube(c, d, 2.6, 3.3, 2.1)
     cube((-50.2, 114.2), (.9, .44), 2.4, 3., 1.8); q = np.array([(-48.2, 113.7), (-42.5, 117.2), (-44.5, 121.5), (-50.5, 118.7)]); y = min(hroof(R, p) for p in q); qi = q.mean(0) + (q - q.mean(0)) * .92
-    O.add('s_panel', np.concatenate([walls(q, y - .1, y + 2.5), walls(qi, y - .1, y + 2.5), quads(v3(q, y + 2.5), v3(np.roll(q, -1, 0), y + 2.5), v3(np.roll(qi, -1, 0), y + 2.5), v3(qi, y + 2.5))])); O.add('s_plant', flat(qi, y + .25))
+    O.add('s_panel', np.concatenate([walls(q, y - .1, y + 2.5), walls(qi, y - .1, y + 2.5), quads(v3(q, y + 2.5), v3(np.roll(q, -1, 0), y + 2.5), v3(np.roll(qi, -1, 0), y + 2.5), v3(qi, y + 2.5))])); O.add('s_dark', flat(qi, y + .25))
     for u, v, h in ((-1.3, -.9, 1.5), (.6, -.6, 1.7), (-.3, 1.3, 1.2)): c = q.mean(0) + np.array([.85, .52]) * u + np.array([-.52, .85]) * v; O.add('s_grey2', box((c[0], y + .25 + h / 2, c[1]), (.72, 0, .44), (0, h / 2, 0), (-.36, 0, .59)))
     # the old drum and block of plant on the Churchill roof
     c = C.P([88.2], -2.6)[0]; O.add('s_conc', np.concatenate([tube((c[0], 0, c[1]), (c[0], 27.8, c[1]), 2.1, n=16), [[(c[0], 27.8, c[1]), (c[0] + 2.1 * math.cos(t), 27.8, c[1] + 2.1 * math.sin(t)), (c[0] + 2.1 * math.cos(t + .3927), 27.8, c[1] + 2.1 * math.sin(t + .3927))] for t in np.arange(16) * .3927]]))

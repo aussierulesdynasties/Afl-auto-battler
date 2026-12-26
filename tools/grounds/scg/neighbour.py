@@ -48,8 +48,21 @@ def shell():
     return {m: np.concatenate(v) for m, v in G.items()}
 
 
+def stand_in(src, tmp):
+    """The outer wall, its fins, glass and the upper tier brought under the roof's own edge: the wall followed a map outline that takes in the plaza, so it stood up to 14 m outside the roof on the SCG's side,
+    over the paving the overhead shows between the two grounds. The lower bowl and the pitch stay; from the bowl's back outward everything is moved along its bearing from the middle."""
+    from glbkit import Kit
+    K = Kit(src); ring = lambda m, f: (lambda V: V[np.unique(V.round(2), axis=0, return_index=True)[1]])(np.concatenate([p.V.reshape(-1, 3) for p in K.prims if p.mat == m and f(p.V)])[:, [0, 2]])
+    W = ring('allianz_wall', lambda V: True); B = ring('allianz_slab', lambda V: True); out = dense(OUTER, 144, 1) - LEAN * HO; R = lambda P, a: np.hypot(*(at(P, a) - C).T)
+    def fn(V):
+        d = V[:, [0, 2]] - C; r = np.hypot(*d.T); a = np.arctan2(d[:, 1], d[:, 0]); r0, r1, r2 = R(B, a), R(W, a), R(out, a) - 1.3; k = np.where(r > r0, (r0 + (r - r0) * (r2 - r0) / (r1 - r0)) / np.maximum(r, 1e-6), 1.); V[:, [0, 2]] = C + d * k[:, None]; return V
+    K.bend('', '', fn); K.save(tmp)
+
+
 def build(src, out):
+    stand_in(src, out + '.tmp'); src = out + '.tmp'
     b = open(src, 'rb').read(); n = struct.unpack_from('<I', b, 12)[0]; j = json.loads(b[20:20 + n]); raw = bytearray(b[28 + n:]); G = shell(); mats = [m['name'] for m in j['materials']]
+    j['materials'][mats.index('allianz_roof')]['pbrMetallicRoughness'].update(baseColorFactor=[.462, .491, .552, 1.], roughnessFactor=1.)      # the same pale silver as the SCG's own sheets: the overhead shows the two roofs alike; .84 filmed flat white
     def put(a, comp, typ, tgt):
         while len(raw) % 4: raw.append(0)
         j['bufferViews'].append(dict(buffer=0, byteOffset=len(raw), byteLength=a.nbytes, target=tgt)); d = dict(bufferView=len(j['bufferViews']) - 1, componentType=comp, count=len(a) if typ != 'SCALAR' else a.size, type=typ); raw.extend(a.tobytes())
@@ -72,7 +85,7 @@ def build(src, out):
         if 'mesh' in x: x['mesh'] = new[x['mesh']]
     while len(raw) % 4: raw.append(0)
     j['buffers'][0]['byteLength'] = len(raw); t = json.dumps(j, separators=(',', ':')).encode(); t += b' ' * (-len(t) % 4)
-    open(out, 'wb').write(struct.pack('<4sII', b'glTF', 2, 28 + len(t) + len(raw)) + struct.pack('<I4s', len(t), b'JSON') + t + struct.pack('<I4s', len(raw), b'BIN\0') + bytes(raw)); print('allianz.glb', {m: len(T) for m, T in G.items()})
+    open(out, 'wb').write(struct.pack('<4sII', b'glTF', 2, 28 + len(t) + len(raw)) + struct.pack('<I4s', len(t), b'JSON') + t + struct.pack('<I4s', len(raw), b'BIN\0') + bytes(raw)); os.remove(src); print('allianz.glb', {m: len(T) for m, T in G.items()})
 
 
 if __name__ == '__main__': build(*sys.argv[1:3])

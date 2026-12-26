@@ -69,4 +69,7 @@ def bowl(src, out, glb):
     from glbkit import Kit
     from scipy.spatial import ConvexHull
     r = np.fromfile(src, '<f4'); N, span = int(r[0]), float(r[1]); G = r[2:].reshape(N, N).copy(); W = np.concatenate([p.V.reshape(-1, 3)[:, [0, 2]] for p in Kit(glb).prims if p.mat == 'allianz_wall']); h = ConvexHull(W); c = (np.arange(N) / (N - 1) - .5) * span; X, Z = np.meshgrid(c, c)
-    d = -(h.equations[:, 0] * X[..., None] + h.equations[:, 1] * Z[..., None] + h.equations[:, 2]).max(-1); t = np.clip((d - 2.) / 16., 0, 1); low = np.minimum(G, .2); G = G * (1 - t) + low * t; r[2:] = G.ravel(); r.astype('<f4').tofile(out); print('relief.bin: %d heights brought down inside Allianz Stadium' % (t > 0).sum())
+    d = -(h.equations[:, 0] * X[..., None] + h.equations[:, 1] * Z[..., None] + h.equations[:, 2]).max(-1); t = np.clip((d - 2.) / 16., 0, 1); low = np.minimum(G, .2); G = G * (1 - t) + low * t
+    # the paving between the two grounds: one reading there was off the north stand's deck, and the land stood 12 m high against its street front. The photo of that front (front.py) puts the street 17.3 m under the deck, level from one end to the other
+    lev = np.interp(X, [-60, -30, -18, 55, 75], [1.3, 2.2, 3.23, 3.23, 4.2]); f = np.clip(np.minimum((X + 62) / 12, (82 - X) / 12), 0, 1) * np.clip(np.minimum((Z + 190) / 8, (-98 - Z) / 8), 0, 1); G = G - np.maximum(G - lev, 0) * f; k = (X > -16) & (X < 52) & (Z > -162) & (Z < -142); G[k] = 3.23
+    r[2:] = G.ravel(); r.astype('<f4').tofile(out); print('relief.bin: %d heights brought down inside Allianz Stadium' % (t > 0).sum())
