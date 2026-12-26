@@ -11,9 +11,31 @@ and the ground set in its surroundings. Looks only: nothing here reads back into
 2. `<np venv python> polish.py BASE_DIR OUT_DIR`: builds the bowl, the west stand, the roof and its trusses, the gates and the north end again from
    the photos (`polish_west.py`, `polish_trees.py`, numbers in `polish_geo.json`) and writes the seats. BASE_DIR holds the files as they
    were before the polish.
-3. Copy OUT_DIR to `assets/grounds/people_first`, import, `bake_grass_view.gd`, `seat_clear.py` (dry: 0 in a wall, 0 out),
-   then `seat_check.gd` (22,621 seats, none may fail) and
+3. Copy OUT_DIR to `assets/grounds/people_first`, import, `bake_grass_view.gd`, `seat_clear.py` (dry only: 0 in a wall; the 38 it would take out as
+   "nobody round them" are the 19 raised pairs below, so never `--write` here), then `seat_check.gd` (22,402 seats, none may fail) and
    `face_right.py --check` (none to turn).
+
+The crowd fence is one line for the model and the match: `fence` in `polish_geo.json` and people_first's `fence` in
+`data/ground_boundaries.json` are the same series, so change both together. It is the thin dark line behind the pale kerb on the
+current aerial; under the west roof it comes from photos 00, 14 and 16 (good to about 0.5 m there). The boards stand 0.94 m inside it, just
+behind the ring of club signs the game draws and where the ball stops; the first seats stand 0.92 m behind it, all rows following its bends.
+It is galvanised pipe and grey chain-link on a low kerb, its top rail at 1.04 m, 0.02 m under the boards' top (photo 13 at full size looks straight down
+on it), so from the field the boards hide it; a gate stands at the foot of the aisle at 210.7, the one those photos show. No crowd-fence rail, post or gate goes over the boards.
+Between the boards and the fence the ground is dark and bare, not lawn (photo 13).
+`tools/grounds/boundary/traced/people_first.json` holds the same line and how it was traced: `fit_boundary.py` writes it again to 0.0001 m.
+
+Rows in the lower tier, by bay (degrees anticlockwise from east), counted on photos 13 and 14 at full size (AFLW final, 8 Nov 2026): 291-298 seven,
+298-327 nine, 327-355 seven, 355-384 nine, 384-397 seven. Behind a seven-row bay the steps go on up to the walkway with raised pairs of
+red seats on the walkway's edge (three or four a bay) in front of a low rail; behind a nine-row bay there is a higher barrier with blue end posts and no pairs. The other
+bays are counted on the aerial. The photos also show a chair by itself at 329 and at 353: left out, no chair stands alone in the game.
+
+The lower tier's aisles, road walls, races and team benches stand square to the rows, not on lines from the centre (`square` in `polish.py`; every
+aisle on the aerial, and photo 14, which looks straight down its own aisle: half a degree off square). Their bearings are counted at the fence's
+foot. Between 203.6 and 276.8 the front row's walk is 0.08 m over the turf and there is one riser more up to the floor behind (photo 14: walk
+0.05 to 0.09 m, 0.229 m a row); everywhere else it starts at 0.38 m (photos 13 and 14, far side).
+On those aisles each step and half step has a worn amber line 0.04 m wide, and a tread plate 0.19 m wide runs down the middle (photo 14 at full size).
+The palette in `polish.py` is `PS` x `PS` colours: add one more than fits and it shows another part's colour.
+Photos 13 and 14 were taken from seats 6.2 m behind the fence at 211 degrees: eye (-76.9, 2.76, 45.6), the same within 8 cm from either photo.
 
 ## Pipeline
 

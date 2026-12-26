@@ -11,7 +11,7 @@ def stair_aisle(a, ds, ys, w=.55):      # half steps up an aisle: ds the rows' f
     for k in range(1, len(ds)):
         f, y, r = ds[k], ys[k], ys[k] - ys[k - 1]
         pc('tread', quad(q(-w, f - .38, y - r / 2), q(w, f - .38, y - r / 2), q(w, f, y - r / 2), q(-w, f, y - r / 2)), quad(q(-w, f - .38, y - r), q(w, f - .38, y - r), q(w, f - .38, y - r / 2), q(-w, f - .38, y - r / 2)))
-        for e, yy in ((f, y), (f - .38, y - r / 2)): pc('nosing', quad(q(-w, e - .004, yy + .006), q(w, e - .004, yy + .006), q(w, e + .06, yy + .006), q(-w, e + .06, yy + .006)))
+        for e, yy in ((f, y), (f - .38, y - r / 2)): pc('nosing', quad(q(-w, e - .004, yy + .006), q(w, e - .004, yy + .006), q(w, e + .036, yy + .006), q(-w, e + .036, yy + .006)))
 def endrail(a, dy, h=1.0):       # an open rail up the end of a stepped tier
     q = np.array(dy, float); fa = a if callable(a) else (lambda d: a + 0 * np.asarray(d, float))
     for k in ((1., .66, .33) if h > .6 else (1.,)): pc('steel', pipe(P(fa(q[:, 0]), q[:, 0], q[:, 1] + h * k), .024, 4))
@@ -239,7 +239,7 @@ def north():
 def lrail(L, y, h=1.0):      # a steel rail along plan points (x, north)
     L = np.array([[p[0], y, -p[1]] for p in L]); pc('steel', pipe(L + [0, h, 0], .03, 5), pipe(L + [0, h * .55, 0], .022, 4), pipe(L + [0, h * .2, 0], .022, 4), *[beam(lerp(a, b, t), lerp(a, b, t) + [0, h, 0], .045) for a, b in zip(L, L[1:]) for t in np.linspace(0, 1, max(2, int(round(np.linalg.norm(b - a) / 2.1)) + 1))])
 def rowsback(a0, a1, n, k=.05):      # plan points along the back of the rows
-    with plain(): return [tuple((P(a, float(KF(a)) + LP * n + k, 0) * [1, 1, -1])[[0, 2]]) for a in np.linspace(a0, a1, max(2, int((a1 - a0) / 1.2)))]
+    with squared(): return [tuple((P(a, float(KF(a)) + LP * n + k, 0) * [1, 1, -1])[[0, 2]]) for a in np.linspace(a0, a1, max(2, int((a1 - a0) / 1.2)))]
 def walk():      # the wide paved walk round the north end, its steps, its long ramp and the lawn's bank; the open roads through the rows (aerial)
     y = 2.05; I_ = rowsback(45.3, 97.9, 10); prism('conc', I_ + [(-14.8, 98.5), (-12.6, 98.6), (-6.6, 99.6), (8, 101.3), (11, 102), (20.2, 108.9), (25, 106.4), (46, 100.1), (48.4, 94.4), (48.4, 91.8), (59., 81.9), (60.4, 80.2), (68.5, 69.6), (65.6, 66.1)], .03, y, 'pave')
     lrail([I_[-1], (-14.7, 98.4), (-12.7, 98.5)], y); lrail([(-6.5, 99.5), (8, 101.2), (11, 101.9), (20.1, 108.8)], y); lrail([(25, 106.3), (45.9, 100), (48.3, 94.4), (48.2, 92.0)], y); lrail([I_[0], (65.4, 66.0)], y); lrail([(59., 81.7), (60.3, 80.3)], y)
@@ -249,11 +249,11 @@ def walk():      # the wide paved walk round the north end, its steps, its long 
     flat('pave', [(64.6, 76.2), (67.5, 79.4), (71.2, 75.7), (68.0, 72.0)], .05)
     e = lambda a, d: tuple((P(a, d, 0) * [1, 1, -1])[[0, 2]])
     with plain():
-        flat('asph', [e(a, 1.1) for a in np.linspace(97.9, 102.9, 5)] + [e(102.9, 9.8), (-21.4, 90.2), (-25.2, 101.8), (-26.7, 107.2), (-14.2, 107.2), (-14.8, 98.5), e(97.9, 9.8)], .035); flat('asph', [e(41., 1.1), e(43.2, 1.1), e(45.3, 1.1), (65.5, 66.0), (69.7, 60.2)], .035)
-        flat('asph', [e(a, 1.1) for a in np.linspace(276.8, 281., 4)] + [e(281., 8.), e(282.7, 36.5), e(279.3, 36.5), e(278.3, 11.), e(276.8, 8.)], .035)
-        # the navy board on the walk's side, facing the road (photo 14)
-        a, b = np.array([-13.05, 0, -93.2]), np.array([-11.95, 0, -88.5]); a, b = a + [-.16, 0, 0], b + [-.16, 0, 0]
-    signquad('panel', a + [0, 1.0, 0], b + [0, 1.0, 0], b + [0, 3.0, 0], a + [0, 3.0, 0]); pc('steeld', *[beam(p_ + [.05, .9, 0], p_ + [.05, 3.0, 0], .08) for p_ in (a, b)])
+        flat('asph', [e(a, float(FX(a)) - .2) for a in np.linspace(97.9, 102.9, 5)] + [e(_s(102.9, 3.), 3.), e(_s(102.9, 7.), 7.), e(_s(102.9, 9.8), 9.8), (-21.4, 90.2), (-25.2, 101.8), (-26.7, 107.2), (-14.2, 107.2), (-14.8, 98.5), e(_s(97.9, 9.8), 9.8), e(_s(97.9, 7.), 7.)], .035); flat('asph', [e(41., float(FX(41.)) - .2), e(43.2, float(FX(43.2)) - .2), e(45.3, float(FX(45.3)) - .2), (65.5, 66.0), (69.7, 60.2), e(_s(41., 7.9), 7.9)], .035)
+        flat('asph', [e(a, float(FX(a)) - .2) for a in np.linspace(276.8, 281., 4)] + [e(_s(281., 8.), 8.), e(_s(281., 9.6), 9.6), e(282.7, 36.5), e(279.3, 36.5), e(278.3, 11.), e(_s(276.8, 9.6), 9.6), e(_s(276.8, 8.), 8.)], .035)
+        # the navy board on the road wall's face, cut along the wall's slope (photo 14)
+        G_ = lambda d: P(_s(97.9, d) + step(97.9, d, .13), d, 0.); f0, f1 = G_(3.9), G_(7.); F_ = lambda d, y: f0 + (f1 - f0) * (d - 3.9) / 3.1 + [0, y, 0]; u0, u1, t0, t1 = cell('panel'); tp = lambda d: min(2.6, .7 + (d + 1.895) / 8.9 * 2.33 - .06); uv = lambda d, y: (u0 + (u1 - u0) * (8.6 - d) / 4.7, t1 + (t0 - t1) * (y - .9) / 1.7)
+        for d0, d1 in ((8.6, 5.59), (5.59, 3.9)): q_ = [(d0, .9), (d1, .9), (d1, tp(d1)), (d0, tp(d0))]; put('pf_sign2', quad(*[F_(d, y) for d, y in q_]), np.array([[uv(*q_[k]) for k in t] for t in ((0, 1, 2), (0, 2, 3))]))
 
 # ------------------------------------------------------------------------------------------------ outside, west: the fin walls, the dark club block, the podium roofs, the red drum (aerial, photo 84)
 FINT = 'BWRYWBYR'; FINN = {'R': 'B', 'B': 'Y', 'Y': 'W', 'W': 'R'}; FINC = dict(R='finr', B='finb', Y='finy', W='finw')       # photo 84: four colours in turn down each blade, the first one by the blade's place, the joints stepping up and down by a sixth
@@ -306,7 +306,7 @@ def podium():
     # the plaza between the rows and the terrace, its steps, the kiosk and the ramp that curls up to it (aerial; the floor's height from photo 14)
     y = 2.41; cr = lambda p, q: p[0] * q[1] - p[1] * q[0]; TV = (T0[0] - TQ[0], T0[1] - TQ[1]); fr = lambda a: cr(TQ, TV) / cr((math.cos(math.radians(a)), math.sin(math.radians(a))), TV); g_ = lambda a: (fr(a) * math.cos(math.radians(a)), fr(a) * math.sin(math.radians(a)))
     I_ = rowsback(102.9, 121., 10); prism('conc', I_ + [g_(121.), T0, T1, (-50.3, 99.9), (-46.9, 102.6), (-43.4, 106.3), (-41.2, 107.8), (-39.8, 107.9), (-38.4, 107.2), (-37.5, 105.6), (-34.2, 107.6), (-32.9, 104.6), (-31.4, 99.7), (-25.2, 101.8), (-21.4, 90.2)], .03, y, 'pave')
-    with plain(): az = np.linspace(121., 128.6, 8); sw('pave', az, [(KF(az) + LP * 10 + .02, HF(az)), (np.array([fr(a) for a in az]) - rg(az) + 1.0, HF(az))])
+    with plain(): az = np.linspace(121., _s(128.3, 9.) + .06, 8); sw('pave', az, [(KF(az) + LP * 10 + .02, HF(az)), (np.array([fr(a) for a in az]) - rg(az) + 1.0, HF(az))])
     lrail([I_[0], (-21.3, 90.2), (-25.1, 101.7)], y); lrail([(-31.4, 99.8), (-32.9, 104.6), (-34.2, 107.5)], y); flight((-31.4, 99.7), (-25.2, 101.8), (-32.9, 104.6), (-26.6, 106.9), y, -.05)
     kc = [(-43.2, 102.6), (-37.6, 104.8), (-35.0, 98.1), (-40.3, 96.0)]; prism('slate', kc, y, 5.2, 'taupe'); aw = [(-35.9, 102.0), (-33.2, 103.4), (-31.6, 98.9), (-34.4, 97.6)]; prism('cream', aw, 4.6, 4.75, 'cream'); pc('steeld', *[beam(np.array([x, y, -n]), np.array([x, 4.6, -n]), .09) for x, n in (aw[1], aw[2])])
     ramp([(-34.2, 107.6), (-36.2, 109.6), (-38.7, 111.2), (-41.6, 111.5), (-44.1, 110.6), (-50.0, 104.7), (-53.4, 101.5), (-64.4, 91.0)], [(-37.5, 105.6), (-38.4, 107.2), (-39.8, 107.9), (-41.2, 107.8), (-43.4, 106.3), (-47.6, 101.9), (-50.7, 99.4), (-62.5, 88.5)], y)
@@ -506,10 +506,11 @@ def sign2_tex():       # the boards' lettering, redrawn from photos 13, 14, 16 (
     done(t, b)
     t, b = cellim('mac'); w_, h_ = t.size; g = np.linspace(0, 1, h_)[:, None, None]; t = Image.fromarray(np.broadcast_to((np.array([150, 224, 150]) * (1 - g) + np.array([84, 206, 214]) * g), (h_, w_, 3)).astype('uint8').copy()); fit(t, 'DISCOVERMACKAY.COM.AU', F(100, 'segoeui'), (36, 42, 828, 104), (38, 120, 128)); done(t, b)
     t, b = cellim('hsign'); d = ImageDraw.Draw(t); d.rectangle((0, 0, *t.size), fill=(26, 34, 70)); [d.rectangle((x, 8, x + w - 6, 103), fill=(110, 190, 232)) for x0 in (8, 780) for x, w in ((x0, 112), (x0 + 118, 100), (x0 + 224, 60))]; fit(t, 'PeopleFirstStadium', F(100), (330, 26, 750, 86), (246, 248, 252)); done(t, b)
-    for nm, m_, a_, b_ in (('bank2', (150, 48, 84), (256, 44, 452, 96), (256, 104, 336, 146)), ('door', (34, 58, 92), (112, 46, 322, 104), (112, 112, 206, 158)), ('panel', (110, 100, 150), (268, 104, 860, 220), (268, 228, 500, 322))):
+    for nm, m_, a_, b_ in (('bank2', (150, 48, 84), (256, 44, 452, 96), (256, 104, 336, 146)), ('door', (34, 58, 92), (112, 46, 322, 104), (112, 112, 206, 158))):
         t, b = cellim(nm); d = ImageDraw.Draw(t); d.rectangle((0, 0, *t.size), fill=(42, 42, 88)); mark(d, *m_); fit(t, 'PeopleFirst', F(140), a_, (246, 248, 252)); fit(t, 'Bank', F(140), b_, (246, 248, 252))
         if nm == 'bank2': [d.arc((cx - 40, cy - 40, cx + 40, cy + 40), s0, s0 + 90, fill=(110, 122, 170), width=9) for cx, cy, s0 in ((20, 60, 0), (100, 60, 90), (20, 130, 270), (100, 130, 180))]
         done(t, b)
+    t, b = cellim('panel'); d = ImageDraw.Draw(t); d.rectangle((0, 0, *t.size), fill=(42, 42, 88)); l = Image.new('RGB', (240, 300), (42, 42, 88)); mark(ImageDraw.Draw(l), 0, 0, 300); t.paste(l.resize((136, 300), Image.LANCZOS), (62, 178)); fit(t, 'PeopleFirst', F(140), (232, 184, 830, 318), (246, 248, 252)); fit(t, 'Stadium', F(140), (240, 366, 672, 486), (246, 248, 252)); done(t, b)      # photo 14 at full size
     return png(im)
 def ledw_tex():
     im = Image.new('RGB', (64, 64), (196, 200, 203)); d = ImageDraw.Draw(im)

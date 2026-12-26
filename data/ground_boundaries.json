@@ -720,7 +720,7 @@
     0.374,
     0.232
    ],
-   "source": "Two pictures, both with the AFL markings: (1) Queensland Government aerial (State Remotely Sensed Image Library, latest public State program), about 0.1 m; (2) Esri World Imagery Wayback release 13192, satellite dated 2025-10-01, 0.34 m, which sees the west side that the aerial has under the roof's shadow. Painted line traced in each as the ridge of a thin bright line with lit grass 1.5 m either side, along 1440 rays. The satellite picture was laid on the aerial by its own goals and goal midpoint (painted, ground level), then the seen points of both were fitted with one 12-term Fourier radius about the goals' midpoint. Goals: middle of each goal line (goal-square template) from the aerial; 50 m arcs found at 50.1 and 50.2 m in the aerial and 50.2 and 50.4 m in the satellite picture. Aerial placed on Google Earth by ground-level edges 130-280 m out (shift -0.36 E, -0.35 N).",
+   "source": "Two pictures, both with the AFL markings: (1) Queensland Government aerial (State Remotely Sensed Image Library, latest public State program), about 0.1 m; (2) Esri World Imagery Wayback release 13192, satellite dated 2025-10-01, 0.34 m, which sees the west side that the aerial has under the roof's shadow. Painted line traced in each as the ridge of a thin bright line with lit grass 1.5 m either side, along 1440 rays. The satellite picture was laid on the aerial by its own goals and goal midpoint (painted, ground level), then the seen points of both were fitted with one 12-term Fourier radius about the goals' midpoint. Goals: middle of each goal line (goal-square template) from the aerial; 50 m arcs found at 50.1 and 50.2 m in the aerial and 50.2 and 50.4 m in the satellite picture. Aerial placed on Google Earth by ground-level edges 130-280 m out (shift -0.36 E, -0.35 N). Crowd fence: traced again on 26 Dec 2026, see fence_how in tools/grounds/boundary/traced/people_first.json.",
    "trace_error": {
     "line_rms_to_fit": 0.1,
     "seen_share": 0.89,
@@ -739,64 +739,67 @@
      ]
     },
     "placement_on_google_earth": "about 1 m: the Queensland aerial and Google Earth agree to 0.5 m overall",
-    "model_check": "Rebuilt model (#2019) in a match top-down render: painted line within 0.05 m of the trace from -60 to +180 deg; on the shadowed north side the render's paint is too dark for the check to find (offsets there are the stand). Model fence rail within about 1.5 m of the traced fence on the north, 0.3-0.5 m elsewhere."
+    "model_check": "Rebuilt model (#2019) in a match top-down render: painted line within 0.05 m of the trace from -60 to +180 deg; on the shadowed north side the render's paint is too dark for the check to find (offsets there are the stand). Crowd fence, 26 Dec 2026: the model's stands within 0.01 m of this file's.",
+    "fence": {
+     "points": 1981,
+     "rms_to_fit": 0.056,
+     "p95": 0.111,
+     "max": 0.288,
+     "seen_share": 0.77,
+     "longest_unseen_arc_deg": 69.0,
+     "unseen_part_good_to": 0.5
+    }
    },
    "centre_vs_goals_mid_m": [
     0.005,
     -0.002
    ],
    "fence": [
-    78.3366,
-    0.1478,
-    0.4763,
-    6.9962,
-    0.3915,
-    0.5657,
-    0.1502,
-    -0.7435,
-    -0.5925,
-    -0.4492,
-    -0.3262,
-    -0.2651,
-    0.187,
-    0.1986,
-    0.1736,
-    -0.0102,
-    0.1653,
-    0.1423,
-    -0.1453,
-    -0.0236,
-    -0.1843,
-    -0.2039,
-    0.0069
+    80.0279,
+    0.1472,
+    0.269,
+    6.7193,
+    0.0411,
+    0.0511,
+    0.0232,
+    -0.9419,
+    -0.022,
+    -0.0348,
+    0.0151,
+    0.2034,
+    0.0236,
+    -0.0103,
+    0.0137,
+    -0.0373,
+    0.0473,
+    0.0599,
+    -0.033,
+    -0.0607,
+    -0.0843,
+    -0.0856,
+    0.0044,
+    0.0322,
+    0.0946,
+    0.0609,
+    -0.0314,
+    -0.009,
+    -0.0541,
+    -0.0284,
+    0.009,
+    0.0033,
+    0.0441
    ],
    "fence_fit": {
-    "n": 319,
-    "order": 11,
-    "rms_m": 0.245,
-    "p95_m": 0.452,
-    "max_m": 0.904,
-    "left_out": [
-     {
-      "at": [
-       -41.2,
-       -62.5
-      ],
-      "off_m": 1.49
-     },
-     {
-      "at": [
-       -43.6,
-       -61.3
-      ],
-      "off_m": 1.28
-     }
-    ],
-    "largest_gap_deg": 22.01
+    "n": 720,
+    "order": 16,
+    "rms_m": 0.0,
+    "p95_m": 0.0,
+    "max_m": 0.0,
+    "largest_gap_deg": 0.5
    },
    "runoff_m": {
-    "min": 1.31,
-    "max": 5.72
+    "min": 3.4,
+    "max": 7.04
    }
   },
   "riverway": {

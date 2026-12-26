@@ -5,7 +5,7 @@
 The bowl, the west stand, the roof, the outside steel, the north end and the west podium are built again from the numbers measured on the
 photos (cameras of photos 00, 13, 14, 16, 18, 67 and the current aerial solved together; polish_geo.json holds the fence line, the 38 roof ribs
 and how far the stands really lie from the fence line).
-Kept from the base: the grass apron, the sheds round the ground, the light towers (moved to where the photos put them) and the south sign.
+The base's grass apron is out: the game's own turf runs to the crowd fence. Kept from the base: the sheds round the ground, the light towers (moved to where the photos put them) and the south sign.
 Places are az (degrees, anticlockwise from east), d (metres out from the fence line) and y (metres up): P(az, d, y). The stands are written in
 an even frame (band at 6.5, back wall at 28); P moves each place to where the aerial and the photos have it. Inside `with plain():` it does not."""
 import sys, os, io, json, math
@@ -30,7 +30,7 @@ class plain:
 class slid(plain):      # the bowl's west end draws back from the field, up to 5.4 m at its last bay (photos 16, 67, 00): inside this the stand slides out along its aisles
     def __enter__(self): SLID[0] += 1
     def __exit__(self, *a): SLID[0] -= 1
-SLID = [0]
+SLID = [0]; SQ = [0]
 from scipy.interpolate import PchipInterpolator as _PI
 _cb = _PI([205.4, 206.3, 212.7, 219.0, 225.3, 231.6, 238., 244.5, 251.], [5.35, 5.2, 4.2, 3.4, 2.6, 1.8, 1.1, .45, 0.]); CB = lambda a: np.where(np.asarray(a, float) < 251, _cb(np.clip(a, 205.4, 251.)), 0.)
 def _wt(a):       # how much of the bowl's and of the west stand's shift holds at an azimuth
@@ -48,6 +48,7 @@ def warp(a, d, y):
 def P(a, d, y):
     a, d, y = np.broadcast_arrays(np.asarray(a, float), np.asarray(d, float), np.asarray(y, float))
     if not PLAIN[0]: a, d, y = warp(a, d, y)
+    if SQ[0]: a, d = square(a, d)
     r = rg(a) + d; t = np.radians(a); return np.stack([r * np.cos(t), y, -r * np.sin(t)], -1)
 def R(a, d): p = P(a, d, 0.); return np.hypot(p[..., 0], p[..., 2])
 def out_dir(a, d=8.):      # unit vector away from the field, square to the fence line, in plan
@@ -70,11 +71,11 @@ for i in range(11, 39):      # the hubs of ribs 11 to 38 stand a metre or so out
 ribaz = lambda i, d: lerp(S[i][0], VL[i][0], (d - S[i][1]) / (VL[i][1] - S[i][1]))
 
 # ------------------------------------------------------------------------------------------------ paints
-PAL = dict(goldu=(136, 92, 32), corrs=(98, 97, 94), groof=(80, 93, 108), gold=(226, 158, 36), goldd=(178, 114, 32), conc=(178, 176, 170), concd=(118, 118, 116), tread=(150, 152, 154), riser=(128, 130, 132), nosing=(206, 170, 84), cheq=(204, 206, 206), white=(236, 236, 232),
+PAL = dict(goldu=(136, 92, 32), corrs=(98, 97, 94), groof=(80, 93, 108), gold=(226, 158, 36), goldd=(178, 114, 32), conc=(178, 176, 170), concd=(118, 118, 116), tread=(150, 152, 154), riser=(128, 130, 132), nosing=(184, 154, 114), cheq=(204, 206, 206), white=(236, 236, 232),
     red=(178, 30, 34), redd=(112, 22, 26), blue=(38, 88, 166), taupe=(146, 136, 122), wsky=(74, 150, 206), navy=(28, 32, 70), black=(24, 24, 27), dark=(56, 59, 66), grey=(104, 101, 96), steel=(172, 176, 180), steeld=(92, 95, 98), bred=(198, 44, 54), bblue=(40, 48, 192),
     teal=(118, 214, 196), clubr=(164, 153, 140), bank=(104, 118, 66), slat=(120, 98, 76), cream=(226, 216, 186), lilac=(198, 206, 236), orange=(226, 92, 58), green=(24, 78, 52), sky=(58, 134, 196), pink=(226, 120, 170), roofp=(174, 171, 168), corr=(206, 202, 196), corrd=(176, 173, 168), asph=(99, 99, 96), ddeck=(78, 82, 92), finb=(38, 88, 146), finy=(243, 178, 92), finw=(226, 229, 232), finr=(206, 44, 40), gtop=(54, 60, 74), pave=(168, 168, 168),
     fred=(214, 42, 38), forg=(236, 92, 44), fyel=(242, 178, 66), fblu=(44, 112, 172), fpal=(200, 206, 210), fdrk=(112, 22, 32), fgry=(92, 112, 112), amber=(206, 150, 40), wood=(150, 118, 92), grass=(112, 134, 74), pole=(214, 216, 214), lawn=(140, 138, 86), kerb=(196, 190, 176), steelt=(204, 208, 210), panel=(224, 227, 228), mgreen=(38, 74, 58), ink=(38, 41, 48), fback=(196, 192, 188), ltree=(70, 84, 46), nblue=(66, 76, 116), slate=(82, 80, 88), nblue2=(36, 58, 132))
-PN = list(PAL); PS = 8
+PAL['under'] = (42, 42, 39); PN = list(PAL); PS = 9      # PS x PS colours fit: more would show another's
 def pal_png():
     im = Image.new('RGB', (PS * 16, PS * 16))
     for i, n in enumerate(PN): im.paste(PAL[n], (i % PS * 16, i // PS * 16, i % PS * 16 + 16, i // PS * 16 + 16))
@@ -151,12 +152,21 @@ LP, L0Y, FL = .835, .38, 2.03      # row pitch; the front tread; the concourse f
 OPEN = [(41.0, 45.3), (97.9, 102.9), (276.8, 281.0)]                                   # open roads through the lower rows, at the ground
 RACE = [(152.5, 154.2), (181.9, 184.2), (194.1, 196.8)]                                # the players' races in the west, under the walk behind the rows (photos 00, 16)
 DUG = [(155.0, 167.0), (185.4, 193.8)]                                                 # the two teams' benches, let into the first five rows (photos 00, 16)
-SECT = [(45.3, 97.9, 10), (102.9, 128.3, 10), (128.3, 203.6, 9), (203.6, 276.8, 8), (281.0, 304.34, 8), (304.34, 369.64, 9), (369.64, 383.24, 10), (383.24, 397.2, 7)]      # from, to, rows
-AIS = [49.7, 56.3, 62.6, 68.9, 75.3, 81.6, 88.1, 94.3, 107.4, 113.7, 120.2, 128.95, 136.9, 145.5, 158.1, 165.3, 171.5, 178.2, 188.6, 198.5, 204.4, 210.7, 217.0, 223.3, 229.4, 235.6, 241.8, 248.0, 254.1, 260.3, 266.5, 272.7, 285.2, 291.6, 298.2, 304.8, 311.6, 318.5, 326.7, 335.8, 345.3, 354.6, 363.0, 370.1, 377.0, 383.7, 390.2]
+SECT = [(45.3, 97.9, 10), (102.9, 128.3, 10), (128.3, 203.6, 9), (203.6, 276.8, 8), (281.0, 291.14, 8), (291.14, 397.2, 9)]      # from, to, steps
+SHORT = [(291.6, 297.87, [292.7, 295.05, 297.4]), (326.34, 335.58, [331.1, 333.17, 335.05]), (335.58, 345.3, [338.1, 340.13, 342.19, 344.26]), (345.3, 354.89, [347.2, 349.2, 351.28]), (383.7, 390.2, [384.77, 386.73, 388.69]), (390.2, 397.2, [391.42, 393.31, 395.24])]      # the bays with seven rows of seats: on their last two steps only the raised pairs stand, where photos 13 and 14 show them (the photos also have a chair by itself at 329.3 and at 353.2: left out, the seat rule has no chair alone); every other bay from 291.6 to 383.7 has nine rows and none
+AIS = [49.9, 56.3, 62.6, 68.9, 75.3, 81.6, 88.1, 94.3, 107.0, 113.45, 120.2, 128.95, 136.9, 145.5, 158.1, 165.3, 171.5, 178.2, 188.6, 198.5, 204.4, 210.7, 217.0, 223.3, 229.4, 235.75, 241.8, 248.0, 254.1, 260.3, 266.5, 272.7, 285.2, 291.6, 297.87, 304.56, 311.16, 318.2, 326.34, 335.58, 345.3, 354.89, 363.0, 370.1, 377.0, 383.7, 390.2]
 GREY = [(226.2, 232.3), (269.6, 275.3)]                                                # the two sections of grey seats
-from scipy.interpolate import PchipInterpolator as _PC
-_ka = np.array([37, 45, 50, 57, 68.9, 75, 88, 94, 100, 107, 113, 125, 135, 196, 204, 220, 236, 250, 266, 280, 296, 310, 326, 344, 362, 377, 390]); _kd = np.array([-1, -.6, .6, .3, -.8, .8, -1.9, -1.8, -.7, 0, .9, 1.2, 1.2, 1.4, 2.0, 2.3, 2.6, 2.3, 1.9, 1.2, 1.0, 1.2, 1.4, 1.3, 1.8, 3.4, 1.0])
-_kf = _PC(np.r_[_ka[-3:] - 360, _ka, _ka[:3] + 360], np.r_[_kd[-3:], _kd, _kd[:3]]); KF = lambda a: np.maximum(_kf(np.mod(a, 360.) + np.where(np.mod(a, 360.) < 31, 360, 0)), 1.45)      # the front row's kerb, metres out from the fence line, never nearer than the crowd fence
+FXT = np.array(G['fence']); FX = lambda a: (lambda f: FXT[f.astype(int) % 1440] * (1 - f + np.floor(f)) + FXT[(f.astype(int) + 1) % 1440] * (f - np.floor(f)))((np.asarray(a, float) % 360) * 4)      # the crowd fence, metres out from the even line: traced on the current aerial (kerb and dark line), under the west roof from photos 00, 14 and 16; data/ground_boundaries.json holds the same line
+KF = lambda a: np.where((np.asarray(a) > 383.2) & (np.asarray(a) < 397.3), np.maximum(FX(a) + .45, 1.5), FX(a) + .45)      # the front row's kerb: the first seats stand 0.9 m behind the fence (aerial); beside the north-east road the rows start further back, behind a wide pale floor
+_ta = np.radians(3.); _fr = lambda a: rg(a) + FX(a); _tq = np.arange(1440) / 4.; _tv = (_fr(_tq + 3.) * np.cos(_ta) - _fr(_tq - 3.) * np.cos(_ta)) / ((_fr(_tq + 3.) + _fr(_tq - 3.)) * np.sin(_ta)); _tv = np.convolve(np.r_[_tv[-8:], _tv, _tv[:8]], np.ones(17) / 17, 'valid'); SQT = _tv / np.hypot(1, _tv)
+def square(a, d):      # a place counted at the fence foot's bearing, d out -> its true bearing and distance: straight back, square to the rows, as far as the last one
+    a, d = np.broadcast_arrays(np.asarray(a, float), np.asarray(d, float)); g = d - FX(a); m = np.interp(np.mod(a, 360.), np.arange(1441) / 4., np.r_[SQT, SQT[0]]) * np.clip(g, 0, 9.5) * np.interp(g, [9.5, 14.], [1., 0.])
+    b = a - np.degrees(m / (rg(a) + d)); return b, d + np.where(g > .44, (KF(b) - KF(a)) * np.interp(g, [9.5, 14.], [1., 0.]), np.where(g > 0, FX(b) - FX(a), 0.))
+
+class squared(plain):      # inside this the lower tier's places are counted at the fence foot
+    def __init__(self, on=1): self.on = on
+    def __enter__(self): self.was = SQ[0]; SQ[0] = self.on; PLAIN[0] += 1
+    def __exit__(self, *a): SQ[0] = self.was; PLAIN[0] -= 1
 HF = lambda a: np.interp(np.where(np.asarray(a, float) < 30, np.asarray(a, float) + 360, a), [45.3, 97.9, 98, 121, 127.8, 195.5, 203.3, 400], [2.05, 2.05, 2.41, 2.41, 2.18, 2.18, FL, FL])      # the floor behind the last row
 def spans(a0, a1, cuts=OPEN):
     o = []; x = a0
@@ -166,7 +176,11 @@ def spans(a0, a1, cuts=OPEN):
         x = h
     if x < a1: o.append((x, a1))
     return o
+LOW = (203.6, 276.8, .08)      # that section: from, to, its front tread
+def tread(l, n):      # a section's front tread, and how many risers from it to the floor behind
+    return (LOW[2], n) if abs(l - LOW[0]) < 1e-6 else (L0Y, n - 1)
 def nrow(a): a = a if a > 30 else a + 360; return next((n for l, h, n in SECT if l - 1e-6 <= a <= h + 1e-6), 7)
+BK = lambda c, n: (lambda a: np.maximum(c, KF(a) + LP * n + .06))      # the floor behind the rows: to c, or just past the last row
 RB_ = lambda a: float(KF(a)) + LP * nrow(a)       # the back edge of the last row
 
 # the upper aisles run up to the hub posts, a little to one side of the ribs' lines; each doorway stands beside its aisle (photos 13 and 14 agree within half a metre)
@@ -180,49 +194,61 @@ CONE = lambda a: 31. + np.interp(a, [197.9, 199., 200.6, 202., 203., 204., 204.9
 CE = lambda a: DW(a, CONE(a))      # the same, metres out from the fence line itself
 FOOT = lambda i: 29.
 STAIRG = [(201.0, 204.45), (226.2, 231.4), (247.5, 251.0)]       # where the steps and the ramps come up (aerial)
-SR0 = lambda d: np.interp(d, [8, 11, 33], [276.8, 278.3, 279.4]); SR1 = lambda d: np.interp(d, [8, 33], [281.0, 282.6])      # the south road runs out between two of the roof's columns (aerial), a little narrower behind the rows
+_s = lambda a, d: float(square(a, d)[0]); SR0 = lambda d: np.interp(d, [1.2, 8, 9.6, 11, 33], [276.8, _s(276.8, 8.), _s(276.8, 9.6), 278.3, 279.4]); SR1 = lambda d: np.interp(d, [1.2, 8, 9.6, 33], [281.0, _s(281., 8.), _s(281., 9.6), 282.6])      # the south road runs out between two of the roof's columns (aerial), a little narrower behind the rows
 greyred = lambda s: np.where(sum(((s % 360 > l) & (s % 360 < h)).astype(int) for l, h in GREY) > 0, 'pf_grey', 'pf_red')
 
+GATE = 210.7      # the gate in the crowd fence that photos 13 and 14 look down on, at the foot of this aisle
+
 def lower():
-    with plain(): lower_()
+    with squared(): lower_()
 def lower_():
     CUT = OPEN + RACE + DUG
-    # LED boards on the fence line: red and blue in turn, black behind, black padded top (photos 13, 14: AFLW finals, Nov 2026)
+    # LED boards a metre inside the crowd fence, where the ball stops, just behind the ring of club signs the game draws: red and blue in turn, black behind, black padded top (photos 13, 14: AFLW finals, Nov 2026)
     for l, h in spans(30, 390, RACE + DUG):
         n = max(1, int(round(math.radians(h - l) * 80 / 8.5))); e = np.linspace(l, h, n + 1)
         for k in range(n):
-            az = A(e[k], e[k + 1], 1.6); g = sweep(az, [(.06, .06), (.10, .98)]); put('pf_led', g.reshape(-1, 3, 3), np.broadcast_to(UVC['bred' if k % 2 else 'bblue'], (g.size // 9, 3, 2)))
-        az = A(l, h, 1.6); sw(None, az, [(.10, .98), (.10, 1.06), (.34, 1.06), (.34, .03)], ['black'] * 3)
-    # the crowd fence behind the boards: concrete upstand with a yellow edge, galvanised posts and rails, dark chain-link (photo 14); gates of the same mesh across the races
+            az = A(e[k], e[k + 1], .8); f_ = FX(az); g = sweep(az, [(f_ - .94, .06), (f_ - .84, .88)]); put('pf_led', g.reshape(-1, 3, 3), np.broadcast_to(UVC['bred' if k % 2 else 'bblue'], (g.size // 9, 3, 2)))
+        az = A(l, h, .8); f_ = FX(az); sw(None, az, [(f_ - .84, .88), (f_ - .82, 1.06), (f_ - .6, 1.06), (f_ - .6, .03)], ['black'] * 3)
+    # the crowd fence behind the boards: concrete upstand, galvanised pipe posts and rails, grey chain-link, its rail 0.02 m under the boards' top; a gate at the foot of the aisle where the photos show one (13 and 14 at full size); the same mesh across the races
     def mesh(l, h, y0, y1, posts):
-        az = A(l, h, 1.6); [pc('steel', pipe(P(az, 1.30, y), .026, 5)) for y in (y0, y1)]; pc('steel', *[beam(P(a, 1.30, y0 - .14), P(a, 1.30, y1), .05) for a in posts])
-        g = sweep(az, [(1.30, y0), (1.30, y1)]); s = np.radians(az - l) * 82 / .6; U = np.stack([np.stack([s, 0 * s], 1), np.stack([s, 0 * s + 1.5], 1)], 1); a, b, c, d = U[:-1, :-1], U[1:, :-1], U[1:, 1:], U[:-1, 1:]
+        az = A(l, h, 1.2); [pc('steel', pipe(P(az, FX(az), y), .026, 6)) for y in (y0, y1)]; pc('steel', *[pipe(np.stack([P(a, FX(a), y0 - .1), P(a, FX(a), y1)]), .028, 6) for a in posts])
+        wire(l, h, y0, y1)
+    def wire(l, h, y0, y1):
+        az = A(l, h, 1.2); g = sweep(az, [(FX(az), y0), (FX(az), y1)]); s = np.radians(az - l) * 82 / .6; U = np.stack([np.stack([s, 0 * s], 1), np.stack([s, 0 * s + (y1 - y0) / .6], 1)], 1); a, b, c, d = U[:-1, :-1], U[1:, :-1], U[1:, 1:], U[:-1, 1:]
         put('pf_mesh', g.reshape(-1, 3, 3), np.stack([np.stack([a, b, c], 2), np.stack([a, c, d], 2)], 2).reshape(-1, 3, 2))
-    for l, h in spans(30, 390, CUT):
-        az = A(l, h, 1.6); sw(None, az, [(1.18, .03), (1.18, .36), (1.24, .40), (1.40, .40)], ['conc', 'nosing', 'conc']); mesh(l, h, .52, 1.42, np.linspace(l, h, int(math.radians(h - l) * 81 / 2.4) + 1))
-    for l, h in OPEN + RACE: mesh(l, h, .17, 1.42, np.linspace(l, h, max(3, int(round(math.radians(h - l) * 81 / 1.6)) + 1)))
+    TOP = 1.06 - .02 - .026; g_ = GATE + step(GATE, 0, 1.) * np.array([-.65, .65]); gi = GATE + step(GATE, 0, 1.) * np.array([-.58, .58])
+    KB = lambda l, h: .20 if LOW[0] - .01 < (l + h) / 2 < LOW[1] + .01 else .40; brk = lambda S_: [p_ for l, h in S_ for p_ in (((l, LOW[0]), (LOW[0], h)) if l < LOW[0] - .01 and h > LOW[0] + .01 else ((l, h),))]
+    for l, h in brk(spans(30, 390, CUT)): az = A(l, h, 1.2); f_ = FX(az); kb = KB(l, h); sw(None, az, [(f_ - .12, .03), (f_ - .12, kb - .04), (f_ - .06, kb), (f_ + .10, kb)] + [(f_ + .10, LOW[2] - .01)] * (kb < .3), ['conc'] * 3 + ['concd'] * (kb < .3))
+    for l, h in spans(30, 390, RACE + DUG): az = A(l, h, 1.2); f_ = FX(az); sw('under', az, [(f_ - .61, .05), (f_ - .11, .05)])
+    pc('steel', *[pipe(np.stack([P(a, FX(a), .17), P(a, FX(a), 1.06)]), .03, 8) for a in g_], *[pipe(np.stack([P(a, FX(a), y) for y in (1.03, 1.05, 1.06)]), np.array([.035, .035, .002]), 8) for a in g_])      # the gate's own two posts, a cap on each
+    bend = [(step(GATE, 0, .08) * (1 - math.cos(t)), TOP - .12 + .08 * math.sin(t)) for t in np.radians([0, 30, 60, 90])]; q_ = [(gi[0], .24)] + [(gi[0] + x, y) for x, y in bend] + [(gi[1] - x, y) for x, y in bend[::-1]] + [(gi[1], .24), (gi[0], .24)]; pc('steel', *[pipe(np.stack([P(a, FX(a), x), P(b, FX(b), y)]), .021, 6) for (a, x), (b, y) in zip(q_, q_[1:])]); wire(*gi, .24, TOP - .04)
+    az = np.linspace(*gi, 3); pc('amber', grid(np.stack([P(az, FX(az) + .102, .10), P(az, FX(az) + .102, .204), P(az, FX(az) + .03, .204)], 1)).reshape(-1, 3, 3))
+    for l, h in brk(spans(30, 390, CUT + [tuple(g_)])):
+        mesh(l, h, KB(l, h) + .07, TOP, np.linspace(l, h, int(math.radians(h - l) * 81 / 2.4) + 1))
+    for l, h in OPEN + RACE: mesh(l, h, .17, TOP, np.linspace(l, h, max(3, int(round(math.radians(h - l) * 81 / 1.6)) + 1)))
     # the rows
     def rows(l, h, n, i0=0, back=None, cols_=('tread', 'riser'), ais=AIS, colf=greyred, ends=True):
-        az = A(l, h, 1.1, [120.99, 121., 127.8]); K = KF(az); r = (HF(az) - L0Y) / (n - 1); prof = [(1.40 if i0 == 0 else K + LP * i0, L0Y + r * i0)]; cols = []
+        L0, nr = tread(l, n)
+        az = A(l, h, 1.1, [120.99, 121., 127.8, 304.34, 304.36]); K = KF(az); r = (HF(az) - L0) / nr; prof = [(FX(az) + .10 if i0 == 0 else K + LP * i0, L0 + r * i0)]; cols = []
         for i in range(i0, n):
-            y = L0Y + r * i; prof += [(K + LP * (i + 1), y)]; cols += [cols_[0]]
-            if i < n - 1: prof += [(K + LP * (i + 1), y + r)]; cols += [cols_[1]]
+            y = L0 + r * i; prof += [(K + LP * (i + 1), y)]; cols += [cols_[0]]
+            if i < nr: prof += [(K + LP * (i + 1), y + r)]; cols += [cols_[1]]
         if back is not None: prof += [(back(az), HF(az))]; cols += ['pave']
-        sw(None, az, prof, cols); ra = lambda a: float(HF(a) - L0Y) / (n - 1)
+        sw(None, az, prof, cols); ra = lambda a: float(HF(a) - L0) / nr
         if colf:
-            for i in range(i0, n): seat_row(l + .3, h - .3, lambda a, i=i: KF(a) + .47 + LP * i, lambda a, i=i: L0Y + (HF(a) - L0Y) / (n - 1) * i, [(a, .62) for a in ais], colf)
+            for i in range(i0, n): seat_row(l + .3, h - .3, lambda a, i=i: KF(a) + .47 + LP * i, lambda a, i=i: L0 + (HF(a) - L0) / nr * i, [(a, .62) for a in ais] + [((x + y) / 2, (y - x) / 2 / step((x + y) / 2, float(KF((x + y) / 2)) + .47 + LP * i, 1.)) for x, y, *_ in SHORT if i > 6 and l < x < h], colf)
         for a in ais:      # the aisle: a half step at each row, amber edge, a pale tread plate
             if not l < a < h: continue
             w = step(a, 4, .6); k = float(KF(a)); rise = ra(a)
-            for i in range(i0 + 1, n):
-                y = L0Y + rise * i; f = k + LP * i; q = lambda da, d, yy: P(a + da, d + float(KF(a + da)) - k, yy)
+            for i in range(i0 + 1, nr + 1):
+                y = L0 + rise * i; f = k + LP * i; q = lambda da, d, yy: P(a + da, d + float(KF(a + da)) - k, yy)
                 pc('tread', quad(q(-w, f - .34, y - rise / 2), q(w, f - .34, y - rise / 2), q(w, f, y - rise / 2), q(-w, f, y - rise / 2)), quad(q(-w, f - .34, y - rise), q(w, f - .34, y - rise), q(w, f - .34, y - rise / 2), q(-w, f - .34, y - rise / 2)))
-                for e, yy in ((f, y), (f - .34, y - rise / 2)): pc('nosing', quad(q(-w, e - .004, yy + .006), q(w, e - .004, yy + .006), q(w, e + .06, yy + .006), q(-w, e + .06, yy + .006)))
-                pc('cheq', quad(q(-w * .3, f + .1, y + .006), q(w * .3, f + .1, y + .006), q(w * .3, f + .38, y + .006), q(-w * .3, f + .38, y + .006)))
+                for e, yy in ((f, y), (f - .34, y - rise / 2)): pc('nosing', quad(q(-w, e - .004, yy + .006), q(w, e - .004, yy + .006), q(w, e + .036, yy + .006), q(-w, e + .036, yy + .006)))
+                pc('cheq', quad(q(-w * .16, f - .002, y + .012), q(w * .16, f - .002, y + .012), q(w * .16, f + .48, y + .012), q(-w * .16, f + .48, y + .012)))
     def cheek(a, n, back=None, th=.16):      # the raking wall at a race
-        k, y = float(KF(a)), float(HF(a)); b = k + LP * n if back is None else back; endwall('conc', a, [(1.2, .03), (1.2, .7), (k + LP * n, y + .98), (b, y + .98), (b, .03)] if b > k + LP * n + .05 else [(1.2, .03), (1.2, .7), (k + LP * n, y + .98), (k + LP * n, .03)], th)
+        k, y, f_ = float(KF(a)), float(HF(a)), float(FX(a)) - .1; b = k + LP * n if back is None else back; endwall('conc', a, [(f_, .03), (f_, .7), (k + LP * n, y + .98), (b, y + .98), (b, .03)] if b > k + LP * n + .05 else [(f_, .03), (f_, .7), (k + LP * n, y + .98), (k + LP * n, .03)], th)
     for l, h, n in SECT:
-        west_ = l == 128.3; bk_ = (lambda a: np.where(np.asarray(a) > CON0, 12.6, DW(a, 13.0) + .05)) if west_ else (lambda a: 0 * a + 9.6) if h == 276.8 or l == 281.0 else (lambda a: 0 * a + 12.6) if l > 200 else (lambda a: KF(a) + LP * 10 + .1)
+        west_ = l == 128.3; bk_ = (lambda a: np.where(np.asarray(a) > CON0, 12.6, DW(a, 13.0) + .05)) if west_ else BK(0, n) if l > 200 else (lambda a: KF(a) + LP * 10 + .1)
         if not west_: rows(l, h, n, 0, bk_)
         else:
             for x, y in spans(l, h, RACE + DUG): rows(x, y, n, 0, bk_)
@@ -230,54 +256,77 @@ def lower_():
             for x, y in RACE: rows(x, y, n, n - 1, bk_, ais=(), colf=None)
     for (l0, h0, n0), (l1, h1, n1) in zip(SECT, SECT[1:]):      # where the number of rows changes: a low stepped kerb between the two
         if h0 != l1: continue
-        a = h0; k, y = float(KF(a)), float(HF(a)); m = max(n0, n1); q = [(1.42, .03), (1.42, L0Y + .06)]
-        for i in range(1, m): t = max((min(i, nn - 1)) / (nn - 1) for nn in (n0, n1)); q += [(k + LP * i - .02, q[-1][1]), (k + LP * i - .02, L0Y + (y - L0Y) * t + .06)]
+        a = h0; k, y = float(KF(a)), float(HF(a)); m = max(n0, n1); f_ = float(FX(a)) + .12; q = [(f_, .03), (f_, L0Y + .06)]
+        for i in range(1, m): t = max((lambda q0, nr: q0 + (y - q0) * min(i, nn - 1) / nr)(*tread(l_, nn)) for l_, nn in ((l0, n0), (l1, n1))); q += [(k + LP * i - .02, q[-1][1]), (k + LP * i - .02, t + .06)]
         endwall('conc', a, q + [(k + LP * (m - 1) + .1, y + .06), (k + LP * (m - 1) + .1, .03)], .12)
     for a in (45.3, 97.9, 102.9): cheek(a, 10)
-    for a, fn, parts in ((276.8, SR0, (8., 11.)), (281.0, SR1, (8.,))):      # each wall in flat pieces, one either side of every bend
-        k = float(KF(a)) + LP * 8; e = float(CE(a)); top = lambda d: float(np.interp(d, [1.2, k], [.7, FL + .98])); ds = [1.2, *parts, e]
-        for d0, d1 in zip(ds, ds[1:]): fwall('conc', lambda d, a0=float(fn(d0)), a1=float(fn(d1)), d0=d0, d1=d1: a0 + (np.asarray(d, float) - d0) / (d1 - d0) * (a1 - a0), [(d0, .03), (d0, top(d0))] + ([(k, top(k))] if d0 < k - .05 < d1 - .1 else []) + [(d1, top(d1)), (d1, .03)], .2)
-    k = float(KF(280.9)) + 8 * LP; e = float(CE(280.9)); f = lambda d, y: P(float(SR1(d)) - .1, d, y); pc('dark', quad(f(k, .03), f(e, .03), f(e, FL + .9), f(k, FL + .9)))       # its east side is dark (aerial)
+    for a, fn, parts in ((276.8, SR0, (8., 9.6, 11.)), (281.0, SR1, (8., 9.6))):      # each wall in flat pieces, one either side of every bend
+        k = float(KF(a)) + LP * 8; e = float(CE(a)); f_ = float(FX(a)) - .1; top = lambda d: float(np.interp(d, [f_, k], [.7, FL + .98])); ds = [f_, *parts, e]
+        for d0, d1 in zip(ds, ds[1:]):
+          with squared(0): fwall('conc', lambda d, a0=float(fn(d0)), a1=float(fn(d1)), d0=d0, d1=d1: a0 + (np.asarray(d, float) - d0) / (d1 - d0) * (a1 - a0), [(d0, .03), (d0, top(d0))] + ([(k, top(k))] if d0 < k - .05 < d1 - .1 else []) + [(d1, top(d1)), (d1, .03)], .2)
+    with squared(0): k = float(KF(280.9)) + 8 * LP; e = float(CE(280.9)); f = lambda d, y: P(float(SR1(d)) - .1, d, y); pc('dark', quad(f(k, .03), f(e, .03), f(e, FL + .9), f(k, FL + .9)))       # its east side is dark (aerial)
     # the players' races: side walls, a door under the walk, a rail over it
     for l, h in RACE:
         k = float(KF((l + h) / 2)) + LP * 8; m = (l + h) / 2; y = float(HF(m)); w = step(m, k, .95); a2 = np.array([l, h])
-        for a in (l, h): endwall('conc', a, [(1.45, .03), (1.45, .75), (k + .1, y + 1.0), (k + .1, .03)], .18)
+        for a in (l, h): endwall('conc', a, [(float(FX(a)) + .15, .03), (float(FX(a)) + .15, .75), (k + .1, y + 1.0), (k + .1, .03)], .18)
         for x0, x1 in ((l, m - w), (m + w, h)): sw('conc', np.array([x0, x1]), [(k, .03), (k, y)])
         a3 = np.array([m - w, m + w]); sw(None, a3, [(k + 1.6, .03), (k + 1.6, y - .12), (k, y - .12), (k, y)], ['navy', 'concd', 'conc']); [pc('grey', quad(P(a, k, .03), P(a, k + 1.6, .03), P(a, k + 1.6, y - .12), P(a, k, y - .12))) for a in a3]
-        sw('conc', a2, [(1.2, .035), (k + 1.6, .035)]); rail(np.linspace(l, h, 3), k + .04, y, 1.05, mid=3, every=1.4)
+        sw('conc', a2, [(FX(a2) - .1, .035), (k + 1.6, .035)]); rail(np.linspace(l, h, 3), k + .04, y, 1.05, mid=3, every=1.4)
     # the teams' benches: a dark roof on thin posts, side walls, a blue back with a white band, one row of seats
     for l, h in DUG:
         az = A(l, h, 1.1); K = KF(az); b = K + LP * 5 - .02; r = (HF(az) - L0Y) / 8
-        sw(None, az, [(1.2, .035), (3.9, .035), (3.9, .16), (b, .16), (b, 1.5), (b, 2.1), (b, 2.28)], ['conc', 'conc', 'conc', 'fblu', 'white', 'fblu']); sw(None, az, [(b + .1, L0Y + r * 5), (b + .1, 2.6), (1.35, 2.62), (1.35, 2.24), (b, 2.28)], ['conc', 'slate', 'ink', 'dark'])
-        for a in (l, h): k = float(KF(a)) + LP * 5; endwall('conc', a, [(1.45, .03), (1.45, 1.1), (2.6, 2.6), (k + .08, 2.6), (k + .08, .03)], .16)
-        for a in np.linspace(l, h, max(3, int(math.radians(h - l) * 85 / 3.6)) + 1)[1:-1]: pc('steeld', beam(P(a, 1.55, .03), P(a, 1.55, 2.26), .08))
+        f_ = FX(az); sw(None, az, [(f_ - .1, .035), (f_ + 2.6, .035), (f_ + 2.6, .16), (b, .16), (b, 1.5), (b, 2.1), (b, 2.28)], ['conc', 'conc', 'conc', 'fblu', 'white', 'fblu']); sw(None, az, [(b + .1, L0Y + r * 5), (b + .1, 2.6), (f_ + .05, 2.62), (f_ + .05, 2.24), (b, 2.28)], ['conc', 'slate', 'ink', 'dark'])
+        for a in (l, h): k, q = float(KF(a)) + LP * 5, float(FX(a)); endwall('conc', a, [(q + .15, .03), (q + .15, 1.1), (q + 1.3, 2.6), (k + .08, 2.6), (k + .08, .03)], .16)
+        for a in np.linspace(l, h, max(3, int(math.radians(h - l) * 85 / 3.6)) + 1)[1:-1]: pc('steeld', beam(P(a, FX(a) + .25, .03), P(a, FX(a) + .25, 2.26), .08))
         seat_row(l + .4, h - .4, lambda a: KF(a) + LP * 5 - .75, .16, [], lambda s: np.full(len(s), 'bench'))
     B = np.concatenate(SEAT.pop('bench')).reshape(-1, 3, 4); pc('red', (np.einsum('nij,tvj->ntvi', B[:, :, :3], seat_tmpl()) + B[:, None, None, :, 3]).reshape(-1, 3, 3))      # the team benches' own seats are part of the model: no crowd sits there
     # a blue parapet with a white rail behind the last row over the northern benches (photos 00, 16)
     for l, h in ((155.6, 158.1 - .5), (158.1 + .5, 165.3 - .5), (165.3 + .5, 170.9)):
         az = A(l, h, 1.1); d = KF(az) + LP * 9 + .3; y = HF(az); sw(None, az, [(d, y), (d, y + 1.0), (d + .1, y + 1.0), (d + .1, y)], ['blue', 'white', 'blue']); pc('white', pipe(P(az, d + .05, y + 1.12), .04, 5)); [endwall('blue', a, [(float(KF(a)) + LP * 9 + .3, float(HF(a))), (float(KF(a)) + LP * 9 + .3, float(HF(a)) + 1.), (float(KF(a)) + LP * 9 + .4, float(HF(a)) + 1.), (float(KF(a)) + LP * 9 + .4, float(HF(a)))], .04) for a in (l, h)]
-    # pairs of red seats on the concourse behind the last row, four a bay, the bay's two ends clear (photo 13, the oblique aerial)
-    e_ = sorted(a for a in AIS if a > 204)
-    for l, h in zip(e_, e_[1:]):
-        if any(l < c0 < h or l < c1 < h for c0, c1 in OPEN) or h - l > 12: continue
-        for f_ in (.16, .42, .68, .92):
-            a = lerp(l, h, f_); w_ = step(a, 9, .57)
-            if a < 236 and 8.05 + float(CB(a)) < RB_(a) + 2.3 and min(abs(a - v) for v in VOM.values()) < step(a, 9, 3.2): continue      # clear of the doorway stairs and the rakers' braces, where the stand sits right over them
-            seat_row(a - w_, a + w_, lambda s: 0 * s + RB_(a) + .77, FL, [], allred)
+    # pairs of red seats on the concourse behind the last row, four a bay, the bay's two ends clear (the oblique aerial); from 291.6 round to the north-east road the measured ones, on the last step in front of the rail
+    with squared(0):
+        e_ = sorted(_s(a, RB_(a) + .5) for a in AIS if a > 204); brc = [float(warp(v + t_ * step(v, 9.3, 1.24 if j == 11 and t_ < 0 else 1.7), 9.3, FL)[0]) for j, v in VOM.items() for t_ in (-1, 1)]; dw_ = [float(warp(v, 10.4, FL)[0]) for v in VOM.values()]
+        for l, h in zip(e_, e_[1:]):
+            if any(l < c0 < h or l < c1 < h for c0, c1 in OPEN) or h - l > 12 or l > 291.9: continue
+            put_ = []
+            for f_ in (.16, .42, .68, .92):
+                a = lerp(l, h, f_); w_ = step(a, 9, .57)
+                if a < 236 and 8.05 + float(CB(a)) < RB_(a) + 2.3 and min(abs(a - v) for v in VOM.values()) < step(a, 9, 3.2): continue      # clear of the doorway stairs and the rakers' braces, where the stand sits right over them
+                q_ = next((v for v in sorted(np.arange(-1.6, 1.61, .1), key=abs) if min(abs(a + step(a, 9, v) - b_) for b_ in brc) > step(a, 9, 1.05) and (8.05 + float(CB(a)) > RB_(a) + 2.3 or min(abs(a + step(a, 9, v) - b_) for b_ in dw_) > step(a, 9, 1.8)) and l + step(a, 9, 1.35) < a + step(a, 9, v) < h - step(a, 9, 1.35) and all(abs(a + step(a, 9, v) - o_) > step(a, 9, 1.3) for o_ in put_)), None)      # each pair slides along to stand clear of the rakers' front braces and the doorway stairs
+                if q_ is None: continue
+                a += step(a, 9, q_); put_.append(a)
+                seat_row(a - w_, a + w_, lambda s: 0 * s + RB_(a) + .77, FL, [], allred)
+        for *_, two in SHORT:
+            for a in two: w_ = step(a, 9, .57); seat_row(a - w_, a + w_, lambda s: KF(s) + .47 + LP * 8, FL, [], allred)
     # the rails behind the last rows, open at the aisles
     for l, h, n in SECT:
         if l == 45.3: continue
+        if l == 291.14:      # photos 13 and 14: a plain low rail behind the raised pairs, a taller barrier between blue posts behind the nine rows
+            e_ = [l + .1] + [a for a in AIS if l + 1 < a < h] + [h - .1]
+            for x, y in zip(e_, e_[1:]):
+                x, y = [v + s_ * step(v, 8, .7) if v in AIS else v for v, s_ in ((x, 1), (y, -1))]
+                if y - x < 1: continue
+                az = A(x, y, 1.4); d = lambda a: KF(a) + LP * n + .33
+                if any(x < (p + q) / 2 < y for p, q, *_ in SHORT): rail(az, d, HF(az), .88, every=4.4, mid=0)
+                else:
+                    rail(az, d, HF(az), 1.33, every=1.05, mid=0); pc('blue', *[beam(P(a, float(d(a)), FL), P(a, float(d(a)), FL + 1.36), .11) for a in (x, y)])
+            continue
         cut = [(155.4, 171.1)] if l == 128.3 else []
         for x, y in spans(l + .1, h - .1, cut):
             az = A(x, y, 1.4); rail(az, KF(az) + LP * n + .33, HF(az), .95, gaps=[(a, .7) for a in AIS])
     # behind the lower rows of the ordinary stands: one open floor at 2.03 m, no wall along it, right out to its edge (photos 90, 78; aerial)
-    for l, h in spans(CON0, CON1, OPEN):
-        az = A(l, h, 1.6, *([304.34, 304.36] if l == 281.0 else [])); e = CE(az); y = HF(az); pf = [(np.where((h == 276.8) | ((l == 281.0) & (az < 304.35)), 9.6, 12.6), y), (np.full(len(az), 12.6), y), (e - .6, np.minimum(y, FL + .1)), (e, FL), (e, FL - .35), (e + .02, .9), (e + 2.4, .04)]
-        ed = lambda d: az + (np.clip((az - h + 4) / 4, 0, 1) * (SR0(d) - 276.8) if h == 276.8 else 0) + (np.clip((l + 4 - az) / 4, 0, 1) * (SR1(d) - 281.) if l == 281. else 0)      # the floor stops at the road's walls
-        g = grid(np.stack([P(ed(d), d, yy) for d, yy in pf], 1)); [pc(c, g[:, j].reshape(-1, 3, 3)) for j, c in enumerate(['pave', 'pave', 'pave', 'conc', 'concd', 'bank'])]
-        for x, y in spans(l, h, STAIRG): rail(A(x, y, 1.6), lambda a: CE(a) - .15, FL, 1.05, mid=3)
+    with squared(0):
+        for l, h in spans(CON0, CON1, OPEN):
+            ag = np.linspace(l - 3, h + 3, 500); sg = np.array([_s(a, 8.6) for a in ag]); iv = lambda a: np.interp(a, sg, ag); jn = [_s(v, 8.6) + o for v in ((291.34, 397.2) if l == 281.0 else (203.4,) if h == 276.8 else ()) for o in (-.01, .01)]
+            az = A(l, h + .06 * (l == 281.), 1.1, *jn); e = CE(az); y = HF(az); ia = iv(az); rb = np.where((l == 281.) & (ia > 397.2), 7.9, KF(az) + LP * np.where((h == 276.8) & (ia > 203.4) | (l == 281.) & (ia < 291.34), 8, 9) + .06); pf = [(rb - .10, y - .012), (rb + .10, y), (np.maximum(rb + .12, 9.6), y), (np.maximum(rb + .14, 11.), y), (0 * e + 12.6, y), (e - .6, np.minimum(y, FL + .1)), (e, FL), (e, FL - .35), (e + .02, .9), (e + 2.4, .04)]
+            ed = lambda d: az + (np.clip((az - h + 4) / 4, 0, 1) * (SR0(d) - 276.8) if h == 276.8 else 0) + (np.clip((l + 4 - az) / 4, 0, 1) * (SR1(d) - 281.) if l == 281. else 0)      # the floor stops at the road's walls
+            g = grid(np.stack([P(ed(d), d, yy) for d, yy in pf], 1)); [pc(c, g[:, j].reshape(-1, 3, 3)) for j, c in enumerate(['pave', 'pave', 'pave', 'pave', 'pave', 'conc', 'concd', 'bank'])]
+            for x, y in spans(l, h, STAIRG): rail(A(x, y, 1.6), lambda a: CE(a) - .15, FL, 1.05, mid=3)
     # the dark green steps between the north-east race and the east stand's last aisle: turf on every tread, no seats, a pale stair at their south end (photos 13, 14; aerial)
     rows(37.2, 41.0, 7, 0, lambda a: np.interp(a, [37.34, 40.41], [7.95, 7.95]), ('mgreen', 'mgreen'), (37.62,), None); cheek(41.0, 7, 7.95)
+    f_, k, q = float(FX(37.2)) + .1, float(KF(37.2)), []      # their stepped edge beside the seats, which start further back
+    for i in range(7): q += [((k + LP * i - .02) if i else f_, q[-1][1] if q else .03), ((k + LP * i - .02) if i else f_, L0Y + (FL - L0Y) / 6 * i + .06)]
+    x_ = k + LP * 8 + .1; endwall('conc', 37.2, q + [(x_, FL + .06), (x_, .03)], .12); endwall('conc', 37.2, [(x_, FL - .012), (float(CE(37.2)) - .1, FL - .012), (float(CE(37.2)) - .1, .03), (x_, .03)], .1)      # and on under the floor's open end
     az = A(37.2, 38.0, .4)      # the pale stair's own treads
     for i in range(7): y = L0Y + (FL - L0Y) / 6 * i; k = KF(az) + LP * i; sw(None, az, [(k, y - .27 if i else .03), (k, y + .004), (k + LP, y + .004)], ['conc', 'conc'])
 
@@ -400,7 +449,7 @@ def upper_():
         for k in range(i0, i1):
             y, f = UYr(k), UF(k); r = lambda x, d, yy: P(ax_(d) + step(ax_(d), d, 1.) * x, d, yy)
             pc('tread', quad(r(x0, f - .38, y - UR / 2), r(x1, f - .38, y - UR / 2), r(x1, f, y - UR / 2), r(x0, f, y - UR / 2)), quad(r(x0, f - .38, y - UR), r(x1, f - .38, y - UR), r(x1, f - .38, y - UR / 2), r(x0, f - .38, y - UR / 2)))
-            for e_, yy in ((f, y), (f - .38, y - UR / 2)): pc('nosing', quad(r(x0, e_ - .004, yy + .006), r(x1, e_ - .004, yy + .006), r(x1, e_ + .06, yy + .006), r(x0, e_ + .06, yy + .006)))
+            for e_, yy in ((f, y), (f - .38, y - UR / 2)): pc('nosing', quad(r(x0, e_ - .004, yy + .006), r(x1, e_ - .004, yy + .006), r(x1, e_ + .036, yy + .006), r(x0, e_ + .036, yy + .006)))
     for i, a in VOM.items():
         w = step(a, 9.5, 1.); q = lambda x, d, y: P(a + x * w, d, y); H = HW; o3 = P(a, 1, 0) - P(a, 0, 0); X3 = q(1., 9.5, 0) - q(0, 9.5, 0)
         for s in (-1, 1):
@@ -555,15 +604,15 @@ def wire_tex():       # welded mesh: thin upright and cross wires, open between
     for k in range(0, 128, 32): d.line((0, k, 128, k), fill=(170, 174, 178, 200), width=2)
     return png(im)
 def mesh_tex():
-    im = Image.new('RGBA', (128, 128), (38, 40, 42, 0)); d = ImageDraw.Draw(im)
-    for k in range(-128, 256, 16): d.line((k, 0, k + 128, 128), fill=(38, 40, 42, 235), width=2); d.line((k + 128, 0, k, 128), fill=(38, 40, 42, 235), width=2)
+    im = Image.new('RGBA', (128, 128), (158, 162, 166, 0)); d = ImageDraw.Draw(im)
+    for k in range(-128, 256, 16): d.line((k, 0, k + 128, 128), fill=(158, 162, 166, 235), width=2); d.line((k + 128, 0, k, 128), fill=(158, 162, 166, 235), width=2)
     return png(im)
 
 if __name__ == '__main__':
     lower(); upper(); steel(); roof(); west(); north(); walk(); podium(); ground(); towers(); signlamps()
     os.makedirs(OUT, exist_ok=True); tot = 0
     K1, K2 = Kit(os.path.join(BASE, 'people_first_part1.glb')), Kit(os.path.join(BASE, 'people_first_part2.glb'))
-    keep1 = ('apron', 'render', 'roof_'); keep2 = ('roof_', 'pfsign')
+    keep1 = ('render', 'roof_'); keep2 = ('roof_', 'pfsign')
     for k, kp in ((K1, keep1), (K2, keep2)):
         for p in k.prims:
             if not p.mat.startswith(kp): p.keep[:] = False
