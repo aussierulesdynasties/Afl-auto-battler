@@ -348,7 +348,13 @@ func apply(p_weather: String, p_slot: String) -> void:
 		apron = VignetteWeather.grass(turf_w, [VignetteGround.APRON], turf_slot)[0]
 	if ground in APRON_AS_TURF:
 		apron = (g[0] as Color).lerp(g[1], 0.5)
-	mat.set_shader_parameter("apron_col", apron * _tint)
+	apron *= _tint
+	# the shader takes a share of the field's colour toward grey and leaves the apron alone: greener past the line than
+	# inside it (GMHBA 117, 193, 55 against 144, 202, 81). The MCG's look is approved as it stands.
+	if ground in APRON_AS_TURF and ground != "mcg":
+		var grey := apron.r * 0.3 + apron.g * 0.59 + apron.b * 0.11
+		apron = Color(grey, grey, grey).lerp(apron, _num(_turf_param("saturation"), 0.72))
+	mat.set_shader_parameter("apron_col", apron)
 	var worn: Color = VignetteGround.WORN[1]
 	mat.set_shader_parameter("worn_col", VignetteWeather.daylit(Color(worn.r, worn.g, worn.b), turf_slot))
 	mat.set_shader_parameter("wet", 1.0 if wet else 0.0)
@@ -923,7 +929,8 @@ const WET_STRIPE_CONTRAST := 0.1
 const STRIPE_FIT := {"optus": {"day": 2.5, "twilight": 2.5, "night": 0.4}, "mcg": {"day": 2.5, "twilight": 2.5}}
 ## Grounds whose grass past the boundary is the field's own green (the MCG: photos 03, 10 and 11 show one colour from the
 ## line to the fence; the shared apron drew a darker ring there, 22 Dec 2026).
-const APRON_AS_TURF := ["mcg"]
+const APRON_AS_TURF := ["mcg", "victoria_park", "engie", "gmhba", "sky", "waca", "football_park", "subiaco", "waverley_park", "bruce",
+	"jiangwan", "accor", "marrara"]
 ## A dry ground's turf colour in each look, fitted to its photos from their own spots (oval3d_ground.gdshader turf_fit:
 ## a multiplier on red, green and blue with the brightness kept; slots VignetteKickoff's). Turf medians, sRGB red/green
 ## and blue/green, game before -> photo: MCG day 0.71, 0.39 -> 0.86, 0.57 (photo R1, taken 35 min after sunset under the

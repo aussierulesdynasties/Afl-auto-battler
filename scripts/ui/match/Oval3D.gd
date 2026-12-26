@@ -1333,7 +1333,10 @@ func _apron_skirt(shape := PackedFloat32Array(), slug := "") -> void:
 		if shape.is_empty():
 			return Vector3(u.x * f.x * 0.97, 0.0, u.z * f.y * 0.97) if o < 0.0 else Vector3(u.x * (f.x + o), 0.0, u.z * (f.y + o))
 		return u * (MatchMotion.series_r(shape, a) + (-2.0 if o < 0.0 else o))
-	var band := func(o0: float, o1: float) -> ArrayMesh:
+	# up: wound to face the sky. The grass faced the ground, so the renderer turned its normal down and it drew near black,
+	# worst under lights (GMHBA at night, 26 Dec 2026). The MCG's look is approved as it stands, and the floor under a
+	# stand keeps the winding its colour was fitted with.
+	var band := func(o0: float, o1: float, up: bool) -> ArrayMesh:
 		var st := SurfaceTool.new()
 		st.begin(Mesh.PRIMITIVE_TRIANGLES)
 		st.set_normal(Vector3.UP)
@@ -1341,14 +1344,14 @@ func _apron_skirt(shape := PackedFloat32Array(), slug := "") -> void:
 			var a0 := TAU * i / n
 			var a1 := TAU * (i + 1) / n
 			var p := [edge.call(a0, o0), edge.call(a1, o0), edge.call(a1, o1), edge.call(a0, o1)]
-			for k in [0, 1, 2, 0, 2, 3]:
+			for k in ([0, 2, 1, 0, 3, 2] if up else [0, 1, 2, 0, 2, 3]):
 				st.add_vertex(p[k])
 		return st.commit()
 	var out := float(SKIRT_END.get(slug, SKIRT_OUT))
 	var grass := minf(float(SKIRT_GRASS.get(slug, out)), out)
 	var mi := MeshInstance3D.new()
 	mi.name = "ApronSkirt"
-	mi.mesh = band.call(-1.0, grass)
+	mi.mesh = band.call(-1.0, grass, slug != "mcg")
 	mi.position.y = -SKIRT_DROP
 	var sm := _turf_mat.duplicate() as ShaderMaterial
 	sm.set_shader_parameter("fence_clip", Vector2.ZERO)
@@ -1359,7 +1362,7 @@ func _apron_skirt(shape := PackedFloat32Array(), slug := "") -> void:
 	if grass < out:
 		var under := MeshInstance3D.new()
 		under.name = "ApronSkirtUnder"
-		under.mesh = band.call(grass, out)
+		under.mesh = band.call(grass, out, false)
 		under.position.y = -SKIRT_DROP
 		var um := StandardMaterial3D.new()
 		um.albedo_color = SKIRT_UNDER
