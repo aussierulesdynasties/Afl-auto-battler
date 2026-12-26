@@ -19,6 +19,9 @@ extends Node3D
 
 ## A lamp surface: its material's name in the ground model (each ground's builder named its own).
 const LAMP_NAME := "^(t_)?(close_)?lamps?(_face|_lens)?$"
+## Grounds whose tower heads carry another paint: the towers' mesh and that paint (the same paint is on other lamps there).
+const TOWER_LAMPS := {"manuka": ["light_towers", "mk_lamp"], "adelaide": ["ao_towers", "ao_lamp"], "cazalys": ["towers", "clubw_glass"],
+	"norwood": ["arena_tower", "lamp_glass"], "barossa": ["light_towers", "led"]}
 ## Lit from their roofs (rule 2.91): no towers.
 const ROOF_LIT := ["marvel", "optus"]
 ## Their lamp faces' material, and the size of one lamp group (m): each group glows at night like the MCG's roof lamps
@@ -302,13 +305,14 @@ func _lamp_points(model: Node3D, oval: Node3D) -> PackedVector3Array:
 	var re := RegEx.create_from_string(LAMP_NAME)
 	var out := PackedVector3Array()
 	var to_oval := oval.global_transform.affine_inverse()
+	var own: Array = TOWER_LAMPS.get(slug, ["", ""])
 	for mi: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
 		if mi.mesh == null:
 			continue
 		var xf := to_oval * mi.global_transform
 		for si in mi.mesh.get_surface_count():
 			var m := mi.mesh.surface_get_material(si)
-			if m == null or re.search(m.resource_name.to_lower()) == null:
+			if m == null or not (re.search(m.resource_name.to_lower()) != null or (m.resource_name == own[1] and str(mi.name).begins_with(own[0]))):
 				continue
 			_lamps.append([mi, si, _lit(m)])
 			var verts: PackedVector3Array = mi.mesh.surface_get_arrays(si)[Mesh.ARRAY_VERTEX]

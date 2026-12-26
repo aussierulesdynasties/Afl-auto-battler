@@ -372,6 +372,14 @@ const FULL_FIX := {
 ## it mirrored the blue sky and read white-blue where the real roof reads warm grey; the tints bring
 ## its sunlit tops to Google Earth's colours (north 189,188,181, east 148,150,145).
 const MATERIAL_FIX := {
+	# Barossa Park (26 Dec): what faces down over the forecourt is lit by the lawn alone and filmed grey-green (88, 103, 86); the builder's photos show the
+	# roof's lining cream white (205, 189, 164) over pale concrete. The lift hut's glass see-through and drawn after the film, as People First's below.
+	"barossa": {
+		"bz_soffit": {"albedo_color": Color(2.52, 2.43, 2.19), "metallic_specular": 0.0}, "bz_ceil": {"albedo_color": Color(1.67, 1.54, 1.30), "metallic_specular": 0.0},
+		"bz_zinc_u": {"albedo_color": Color(1.80, 1.70, 1.48), "metallic_specular": 0.0}, "bz_purlin": {"metallic_specular": 0.0},
+		"bz_inner": {"albedo_color": Color(0.98, 0.85, 0.75)}, "bz_door": {"albedo_color": Color(0.88, 0.78, 0.70)}, "bz_fascia": {"albedo_color": Color(1.05, 0.94, 0.87)},
+		"bz_clear": {"transparency": BaseMaterial3D.TRANSPARENCY_ALPHA, "render_priority": Material.RENDER_PRIORITY_MAX},
+	},
 	# The Gabba (26 Dec): the dark mesh over gates 7 and 9, see-through and drawn after the film, as People First's below.
 	"gabba": {"gb_mesh": {"transparency": BaseMaterial3D.TRANSPARENCY_ALPHA, "render_priority": Material.RENDER_PRIORITY_MAX, "metallic_specular": 0.0}},
 	# People First Stadium (26 Dec): the chain-link fence, the gates' mesh and the clear panels behind the top row, see-through and
@@ -827,7 +835,10 @@ const NIGHT_GREY := Vector3(0.91, 1.06, 1.03)
 ## Bellerive's pale concrete, render and white steel burnt out to plain white in the day's sun (Sept 2022 photos 04 and 05: sunlit
 ## concrete 208 207 207 and 213 207 190). Paints whose names begin so carry this share of their colour in the model
 ## (tools/grounds/bellerive/polish.py, the same numbers) and get it back under the night lights.
-const BEL_DAY := {"bel_": Vector3(0.475, 0.525, 0.63), "belh_": Vector3(0.69, 0.725, 0.79), "belw_": Vector3(0.26, 0.295, 0.37)}
+const BEL_DAY := {"bel_": Vector3(0.475, 0.525, 0.63), "belh_": Vector3(0.69, 0.725, 0.79), "belw_": Vector3(0.26, 0.295, 0.37),
+	# Barossa Park (26 Dec): linings and ceilings raised for the day in MATERIAL_FIX, taken back under the lamps (measured in both films)
+	"bz_soffit": Vector3(2.85, 3.26, 4.05), "bz_zinc_u": Vector3(4.1, 4.1, 4.0), "bz_ceil": Vector3(2.81, 2.74, 2.6),
+	"bz_inner": Vector3(1.11, 0.93, 1.05), "bz_door": Vector3(1.11, 0.93, 1.05), "bz_fascia": Vector3(1.05, 0.92, 1.02)}
 static func night_tint(mat: String) -> Vector3:
 	for pale: String in BEL_DAY:
 		if mat.begins_with(pale):

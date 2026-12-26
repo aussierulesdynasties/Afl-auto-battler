@@ -11,6 +11,7 @@ from shapely.ops import unary_union
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [HERE, os.path.dirname(HERE), os.path.join(os.path.dirname(HERE), "terrain")]
 from glbkit import Kit, quad, box, beam, tube, pipe
 import plan2025 as p
+import south as so
 from plan2025 import E
 from plan import RING, interp, offsets, club, polar
 from precinct import upper_level, box as cbox, TENNIS_SURFACE, NETBALL_NORTH, NETBALL_SOUTH
@@ -35,8 +36,8 @@ S = k.find("site")[0]; G = np.arange(-180, 181, 2.0); H = np.zeros((181, 181)); 
 XX, ZZ = np.meshgrid(G, G); b, off = offsets(XX, -ZZ); up = np.array([upper_level(x) for x in np.arange(0, 360.5, .5)])[np.clip((b * 2).astype(int), 0, 720)]; ring = np.array([interp(RING, x) for x in np.arange(0, 360.5, .5)]); road1 = np.where((b > 225) & (b < 245), 19.5, ring[np.clip((b * 2).astype(int), 0, 720), 2])
 sw = (b > 172) & (b < 239.5) & (off > 0); HI = np.where(sw & (off > 5) & (off < road1 + 10), np.maximum(up, .15), H); LO = np.where(sw & (off < road1 + 3), .15 + .06 * np.clip(off, 0, 12), H)
 side = (off > 0) & (b >= 236) & (ZZ > 15); HI = np.where(side & (off > 4), np.maximum(HI, 3.0), HI); LO = np.where(side & (XX > -93), .15, LO)      # behind the pavilion and at its foot
-# behind the terraces, the plant room and the machine shed the paving is the terraces' top, up to the deck's level at the plant room (builder's photos 2 and 6): the model had it one to four metres lower
-deck = np.where(XX < -103, np.interp(ZZ, [-28, -24, 14, 30], [0, 1, 1, 0]), np.interp(ZZ, [-46, -28, 14, 30], [0, 1, 1, 0])) * np.interp(XX, [-126, -112], [0, 1]) * (XX < -81); HI = HI * (1 - deck) + np.maximum(HI, np.interp(ZZ, [-14, -4], [4.35, 3.2])) * deck; LO = np.where((XX > -92) & (XX < -60) & (ZZ > -18) & (ZZ <= 15) & (off > 0), .15, LO)
+# behind the terraces, the plant room, the garden and the shed the ground is the deck's own level, rising a little to the west (builder's photos 2, 6 and 8): the model had it one to four metres lower, its car park on a slope
+deck = np.where(XX < -103, np.interp(ZZ, [-28, -24], [0, 1]), np.interp(ZZ, [-46, -28], [0, 1])) * (1 - ss(shapely.distance(so.FLAT, shapely.points(XX, ZZ)) / 14)) * (XX < -74); HI = HI * (1 - deck) + so.upper(XX, ZZ) * deck; LO = np.where((XX > -92) & (XX < -60) & (ZZ > -18) & (ZZ <= 15) & (off > 0), .15, LO); LO = LO + np.maximum(so.G - LO, 0) * ss((off - 1.0) / 4) * (off > 0) * (XX < -55) * ss((ZZ + 20) / 4) * ss((44 - ZZ) / 6)      # and the concourse under them
 # each court one flat slab at its own level (built.com.au 0, aus_air: flush with the forecourt and the car park), the land graded to it: (its corners, level, flat strip and slope beyond it to the west, east, north, south)
 COURTS = {"court_netball_s": (NETBALL_SOUTH, -.1, (5.5, .3), (6, .09), (0, .5), (1.5, .35)), "court_netball_n": (NETBALL_NORTH, -.6, (5.5, .3), (6, .09), (8, .3), (0, .5)), "court_tennis": (TENNIS_SURFACE, 1.8, (1.5, .4), (0, 9.), (2, .2), (1, .5))}
 CPOLY = {n: Polygon([(x, -z) for x, z in cbox(*c[0])]) for n, c in COURTS.items()}; pv = np.concatenate([q.V.reshape(-1, 3) for q in k.find("others") if q.mat in ("white_render", "clad_dark", "roof_dark")]); pv = pv[(pv[:, 2] < -125) & (pv[:, 0] < -100)]; PAV = rect(pv[:, 0].min(), pv[:, 2].min(), pv[:, 0].max(), pv[:, 2].max())
@@ -47,15 +48,18 @@ def graded(A):
         g_ = np.maximum(x0 - XX - fw[0], 0) * fw[1] + np.maximum(XX - x1 - fe[0], 0) * fe[1] + np.maximum(z0 - ZZ - fn[0], 0) * fn[1] + np.maximum(ZZ - z1 - fs[0], 0) * fs[1]; m = (np.abs(XX) < 179) & (np.abs(ZZ) < 179); y = lev - .05; A = np.where(m, np.clip(A, y - g_, y + g_), A)
     for w, lev, *_ in PADS[:3]: m = shapely.contains_xy(w.buffer(.6), XX, ZZ); A = np.where(m, lev - .05, A)
     return A
-HI, LO = graded(HI), graded(LO)
+# the forecourt rises from the fence to the clubrooms' bays and round their north end (builder's photo 7: its floor 3.85 m under the deck; the slope gentle, 1 in 16)
+O_ = np.array(club(0, 0)); PB = np.dstack([XX, -ZZ]) - O_; UB, VB = PB @ (np.array(club(1, 0)) - O_), PB @ (np.array(club(0, 1)) - O_)
+LO = LO + np.maximum(.55 - LO, 0) * ss((off - 1.2) / 6.5) * (off > 0) * ss((UB + 6.5) / 8) * ss((67 - UB) / 7) * ss((VB + 14) / 8) * ss((52 - VB) / 14) * np.maximum(ss((UB - 38) / 6), ss((VB - 14) / 3))
+LO = np.where((XX < -112) & (ZZ > -60) & (ZZ < 70), HI, LO); w_ = ss((XX + 22) / 14) * ss((18 - XX) / 14) * ss((ZZ - 84) / 6) * (off > 0); print('step at the wall\'s south end', np.round((HI - LO)[(np.abs(XX + 4) < 1.1) & (ZZ > 88) & (ZZ < 126)], 2)); HI, LO = HI + (LO - HI) * w_ * ss((101 - ZZ) / 6), LO + (HI - LO) * w_ * ss((ZZ - 95) / 6); HI, LO = graded(HI), graded(LO)      # (west of the shed and the bed there is only the one level)
 def on(A, x, z): return map_coordinates(A, [(np.asarray(z) + 180) / 2, (np.asarray(x) + 180) / 2], order=1, mode="nearest")
 def courts_(V):
     """Fences, nets and posts of the courts: from the old land under them to the new; on a slab, to the slab."""
     y = on(np.where(shapely.contains_xy(UPPER, XX, ZZ), HI, LO), V[:, 0], V[:, 2])
     for w, lev, *_ in PADS[:3]: y = np.where(shapely.contains_xy(w.buffer(.7), V[:, 0], V[:, 2]), lev, y)
     V[:, 1] += y - on(H0, V[:, 0], V[:, 2]); return V
-WALL = p.smooth(E(p.WALLPATH_IN), 1); WALL = WALL[WALL[:, 0] < -3.0]; END = np.array(E([(-3.4, 91.0), (-4.2, 96.8)])); TOPS = np.array([q for q in ((polar(x, 17.9)[0], -polar(x, 17.9)[1]) for x in np.arange(240, 300, 1.0)) if -14.6 < q[1] < 13.0]); TOPS = TOPS[np.argsort(TOPS[:, 1])]; HEAD = np.array([(-83.3, 13.1), (-81.0, 17.2), (-81.0, 19.4), (-76.2, 34.2)]); LINE = np.r_[HEAD, WALL, END]      # terraces' end, pavilion's back, then the wall itself
-CL = np.array([(x, -z) for x, z in (club(u, v) for u, v in ((21, 6), (-5, 6), (-5, 15)))]); UPPER = Polygon(np.r_[CL, [[-85.6, -15.0]], TOPS, LINE, [[-4, 125], [-60, 125], [-130, 60], [-130, -46]]]).buffer(0)      # what lies at the wall's top
+WALL = p.smooth(E(p.WALLPATH_IN), 1); WALL = WALL[WALL[:, 0] < -3.0]; END = np.array(E([(-3.4, 91.0), (-4.2, 96.8)])); HEAD, WALL = so.edge(WALL); LINE = np.r_[WALL, END]      # the upper level's edge as far as the pavilion's back; then the wall itself
+UPPER = Polygon(np.r_[HEAD, LINE, [[-4, 125], [-60, 125], [-130, 60], [-130, -46]]]).buffer(0)      # what lies at the wall's top
 gx = np.arange(180); a_, c_ = np.meshgrid(gx, gx); a_, c_ = a_.ravel(), c_.ravel(); X0, Z0 = G[a_], G[c_]
 CELL = shapely.box(X0, Z0, X0 + 2, Z0 + 2); first = {}      # which way each cell of the grid is halved, as the site has it
 for t in S.V[:, :, [0, 2]]: first.setdefault((int(np.floor((t[:, 0].mean() + 180) / 2)), int(np.floor((t[:, 1].mean() + 180) / 2))), t)
@@ -110,10 +114,17 @@ def dry(green, straw, share, n=1024, seed=1):
     return (np.asarray(green, float) * (1 - t) + np.asarray(straw, float) * t) * f
 FINE = [(5, .5), (30, .6), (256, .9)]; SIZE = {}
 def surf(name, tex, size, rough=1.): k.paint(name, tex=png(tex), rough=rough); SIZE[name] = size
-surf("bz_road", grain((74, 75, 78), .05, FINE, seed=21), 4.0); surf("bz_way", grain((92, 91, 90), .05, FINE, seed=23), 4.0); surf("bz_conc", grain((206, 196, 180), .035, [(6, 1), (40, .5), (220, .6)], seed=47), 4.0)
+surf("bz_road", grain((74, 75, 78), .05, FINE, seed=21), 4.0); surf("bz_way", grain((92, 91, 90), .05, FINE, seed=23), 4.0); surf("bz_conc", grain((198, 180, 162), .035, [(6, 1), (40, .5), (220, .6)], seed=47), 4.0)
 surf("bz_sand", grain((196, 172, 140), .06, [(6, .7), (40, .6), (220, 1.)], seed=11, spread=(1, 1.03, 1.1)), 4.0); surf("bz_bed", grain((110, 84, 68), .13, [(20, .5), (60, .8), (220, 1.)], seed=43), 3.0); surf("bz_bark", grain((150, 124, 98), .10, [(9, .8), (40, .6), (200, 1.)], seed=45), 4.0)
 surf("bz_lawn", dry((92, 120, 58), (150, 140, 92), .12, seed=31), 26.0); surf("bz_lawn_dry", dry((98, 122, 62), (176, 152, 106), .42, seed=52), 46.0); surf("bz_green", grain((126, 142, 88), .05, [(4, 1.), (12, .8), (200, .5)], seed=61), 36.0)
-surf("bz_ballast", grain((138, 120, 102), .12, [(12, .5), (90, .8), (256, 1.2)], seed=71), 3.0); surf("bz_pink", grain((192, 160, 136), .07, [(6, .7), (40, .6), (220, 1.)], seed=73), 4.0); k.paint("bz_line", (214, 214, 208), .95); k.paint("bz_kerb", (176, 170, 158), 1.)
+def pavers(n=1024, size=9.6):
+    """Terrazzo slabs, .8 by .4 m, light ones and grey ones in no order (photo 6)."""
+    r_ = np.random.default_rng(66); m = round(size / .4); a = np.zeros((n, n, 3)); e = np.linspace(0, n, m + 1).astype(int); LG = r_.random((m // 3, m // 3)) < .42
+    for j in range(m):
+        for i in range(m // 2):
+            x0, x1 = e[(2 * i + j % 2) % m], e[(2 * i + j % 2) % m] + n * 2 // m + 1; c = np.array((174, 158, 152.) if LG[j // 3, ((2 * i + j % 2) % m) // 3] else (155, 141, 136)) * r_.uniform(.97, 1.03); I = np.arange(x0, x1) % n; a[e[j]:e[j + 1], I] = c; a[e[j]:e[j + 1], I[:1]] = c * .92; a[e[j]:e[j] + 1, I] = c * .92
+    return a * (1 + .05 * (noise(n, 340, 67) - .5)[:, :, None] * 2)
+surf("bz_pave", pavers(), 9.6); surf("bz_ballast", grain((138, 120, 102), .12, [(12, .5), (90, .8), (256, 1.2)], seed=71), 3.0); surf("bz_pink", grain((192, 160, 136), .07, [(6, .7), (40, .6), (220, 1.)], seed=73), 4.0); k.paint("bz_line", (214, 214, 208), .95); k.paint("bz_kerb", (176, 170, 158), 1.)
 k.paint("bz_white", (232, 230, 222), .7); k.paint("bz_wall", tex=png(grain((190, 184, 172), .035, [(6, 1), (30, .8), (200, .5)], seed=49)), rough=.95); k.paint("bz_black", (30, 31, 33), .5, .3)
 
 # ---------------------------------------------------------------- the open ground's picture: the old roads, slabs and stains taken out of it, its own earth carried across them
@@ -135,6 +146,14 @@ CLUB = unary_union([Polygon([(x, -z) for x, z in (club(u, v) for u, v in ((-9, 0
 VERGE = unary_union([p.FIELD.buffer(0), p.out(2.3)])
 PLAN = [("bz_bark", p.SANDPLAY.convex_hull.union(p.P([(-172, -80), (-157, -101), (-140, -103), (-112, -104), (-108, -84)]))), ("bz_bed", p.BEDS), ("bz_green", p.HALFCOURT), ("bz_lawn", p.LAWNS.difference(p.LAWN_E)), ("bz_lawn_dry", p.LAWN_E), ("bz_ballast", p.BALLAST), ("bz_sand", unary_union([p.CYCLE, p.SANDY, p.SANDPLAY])), ("bz_pink", unary_union([p.PINK, p.GREENWALK])), ("bz_green", p.GREENS),
         ("bz_way", p.WAY.intersection(rect(-180, -180, 180, 180).buffer(2))), ("bz_road", p.ASPHALT.union(p.APRON).difference(p.WAY)), ("bz_conc", unary_union([p.WESTFRONT, p.WALLPATH, p.CROSSPATH, p.TOWERPAD])), ("bz_sand", p.LOOP.difference(unary_union([p.CROSSPATH, p.RING])))]
+# the beds by the clubrooms and the car park's edge (builder's photos 0 and 7), in the building's frame and in the ground's
+CU = lambda pts: Polygon([(x, -z) for x, z in (club(u, v) for u, v in pts)]).buffer(0); ROUND = p.smooth([(43.8, 28.15), (44.6, 28.6), (45.4, 28.6), (46.15, 28.1), (46.45, 27.4), (46.25, 26.4), (45.3, 24.9), (43.6, 23.8), (41.7, 23.5), (40.95, 24.2), (41.0, 25.5), (42.2, 27.1)], 2, True); PIERBEDS = (1.3, 10.68, 18.94, 26.92, 34.96); NBEDS = (8.92, 4.4, .4, -4.2)
+LONGBED = [(50.2, 23.2), (49.55, 24.6), (49.6, 26.2), (50.6, 27.7), (51.6, 28.6), (52.5, 28.98), (53.2, 29.34), (53.92, 29.4), (54.55, 29.2), (55.1, 28.86), (55.6, 28.5), (56.3, 28.1), (51.0, 23.2)]; TOWERBED = [(53.2, 20.6), (58.45, 25.7), (58.85, 24.9), (59.0, 23.9), (57.5, 17.5), (56.7, 16.4), (55.4, 15.9), (53.8, 16.05), (53.6, 17.2)]
+NW_ = lambda v, o: (53.52 + (v - 15.26) * .2394 + o * .9725, v - o * .2328); NB = [CU([NW_(v - .58, 0), NW_(v + .58, 0), NW_(v + .58, 1.85), NW_(v - .58, 1.85)]) for v in NBEDS]
+FORE = Polygon([(-62, -80), (-59.0, -86.3), (-52.8, -86.4), (-50.2, -86.3), (-47.9, -85.3), (-45.9, -83.8), (-44.4, -82.5), (-39.7, -78.3), (-37.5, -76.5), (-30, -70), (-45, -60), (-62, -60)]); DISAB = Polygon([(-39.7, -78.3), (-44.4, -82.5), (-39.2, -88.0), (-34.1, -83.6)]); CPBED = Polygon([(-42.7, -75.0), (-47.6, -78.2), (-44.4, -82.5), (-39.7, -78.1), (-41.3, -77.1), (-42.2, -76.3)]); CPGOLD = Polygon([(-42.7, -75.0), (-43.8, -74.6), (-45.6, -75.0), (-47.0, -75.9), (-47.7, -77.0), (-47.6, -78.2)]); CPNE = Polygon([(-52.9, -86.4), (-52.9, -85.0), (-53.4, -83.8), (-54.5, -83.1), (-56, -83), (-57.2, -83.5), (-57.6, -86.4)])
+PLAN += [("bz_conc", FORE), ("bz_road", DISAB), ("bz_bark", CPGOLD), ("bz_bed", unary_union([CPBED, CPNE, CU(LONGBED), CU(TOWERBED), CU(ROUND), Point(*[c * s for c, s in zip(club(49.17, 38.47), (1, -1))]).buffer(.75), *NB, *[CU([(u - .6, 23.2), (u + .6, 23.2), (u + .6, 25.12), (u - .6, 25.12)]) for u in PIERBEDS]]))]
+Q_ = lambda pts: Polygon([so.xz(q) for q in pts]).buffer(0); FRONTS = Polygon([(-78, 14), (-66, 10), (-55, 30), (-60.5, 41.8), (-65.4, 36.6), so.pq(0, .3), so.pq(so.PLEN, -.5)]).buffer(0)
+PLAN += [("bz_conc", so.PLAZA), ("bz_conc", FRONTS), ("bz_pave", so.PAVERS), ("bz_bed", so.BED), ("bz_lawn", so.LAWN.union(so.LENS)), ("bz_bed", so.MULCH), ("bz_conc", so.STRIP), ("bz_bed", unary_union([Point(*q).buffer(.62) for q in so.LAWNTREES]))]      # the garden, the shed's edge and the pavers (photos 2, 8 and 6)
 ISL = unary_union([p.BEDS.intersection(p.NORTHLOT), p.BEDS.intersection(p.COURTWALK)]); PLAN.append(("bz_bed", ISL))
 courts = unary_union([rect(-106.8, -157, -61.8, -120), Polygon([(x, z) for x, z in ((-107.8, -119.6), (-62.6, -122), (-60.8, -84), (-105.6, -84))])])
 PLAN = [(m, w.difference(p.FIELD)) for m, w in PLAN]; CUTC = unary_union([w.buffer(-.02) for w in CPOLY.values()]); done = CUTC; laid = []
@@ -174,7 +193,7 @@ def wall(P, t=.3, over=.12):
         A, B, A2, B2 = P[i] - N[i] * t / 2, P[i + 1] - N[i + 1] * t / 2, P[i] + N[i] * t / 2, P[i + 1] + N[i + 1] * t / 2; L_ = np.hypot(*(P[i + 1] - P[i])); u0, u1 = s / 3, (s + L_) / 3; s += L_
         for (a, c) in ((A, B), (B2, A2)): k.add("bz_wall", quad((a[0], lo[i] - .5, a[1]), (c[0], lo[i + 1] - .5, c[1]), (c[0], hi[i + 1] + over, c[1]), (a[0], hi[i] + over, a[1])), quad((u0, .8), (u1, .8), (u1, 0), (u0, 0)), "kerbs")
         k.add("bz_wall", quad((A[0], hi[i] + over, A[1]), (B[0], hi[i + 1] + over, B[1]), (B2[0], hi[i + 1] + over, B2[1]), (A2[0], hi[i] + over, A2[1])), quad((u0, 0), (u1, 0), (u1, .1), (u0, .1)), "kerbs")
-wall(np.array(LineString(LINE[3:]).segmentize(2.0).coords)); wall(np.array(LineString(HEAD[:2]).segmentize(1.0).coords)); wall(TOPS[TOPS[:, 1] < -2], over=0)
+wall(np.array(LineString(np.r_[HEAD[-1:], LINE]).segmentize(2.0).coords))
 def rails(line, h=1.1, m="bz_black", gap=.13):
     P = np.array(LineString(line).segmentize(2.4).coords); y = at(P, True)
     for i in range(len(P)): k.add(m, beam((P[i, 0], y[i] - .1, P[i, 1]), (P[i, 0], y[i] + h, P[i, 1]), .06), node="kerbs")
