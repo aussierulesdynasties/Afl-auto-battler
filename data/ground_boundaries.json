@@ -1412,6 +1412,91 @@
     "max": 10.0
    },
    "source": "The line: the published 160 x 118 m oval; the painted one in the solved photo of the AFL game of 2011 measures the same to 1 m or 2. Fence: a superellipse fitted to that photo and to the front rows on today's aerial (half axes 84.35 and 64.40 m, power 2.45; tools/grounds/accor/fence.py), so the boards stand on the real fence at the corners."
+  },
+  "waverley_park": {
+   "frame": [
+    -1.08,
+    5.64,
+    -34.6
+   ],
+   "goal_x": 86.9,
+   "boundary": [
+    75.3696,
+    -0.0,
+    0.0,
+    10.3323,
+    0.0,
+    -0.0,
+    0.0,
+    1.0607,
+    -0.0,
+    0.0,
+    0.0,
+    0.1209,
+    0.0,
+    -0.0,
+    -0.0,
+    0.0145,
+    0.0,
+    0.0,
+    0.0,
+    0.0018,
+    -0.0,
+    0.0,
+    -0.0,
+    0.0002,
+    -0.0
+   ],
+   "boundary_fit": {
+    "order": 12,
+    "rms_m": 0.0,
+    "max_m": 0.0
+   },
+   "fence": [
+    81.5694,
+    -0.0027,
+    -0.0025,
+    10.3021,
+    0.0225,
+    -0.0978,
+    -0.0623,
+    1.0259,
+    -0.0721,
+    0.2789,
+    0.0277,
+    -0.151,
+    -0.0349,
+    0.123,
+    0.0585,
+    -0.0727,
+    0.0687,
+    0.1055,
+    0.0676,
+    -0.0403,
+    0.0506,
+    0.0253,
+    0.0552,
+    0.0015,
+    0.055,
+    0.0389,
+    0.0401,
+    0.0288,
+    0.0293,
+    -0.0098,
+    0.0255,
+    0.0119,
+    0.0322
+   ],
+   "fence_fit": {
+    "order": 16,
+    "rms_m": 0.148,
+    "max_m": 0.446
+   },
+   "runoff_m": {
+    "min": 5.31,
+    "max": 6.95
+   },
+   "source": "Boundary not traced: the line the match already played on, kept as it was (GroundModels.FIT waverley_park less 6 m, an ellipse 173.8 x 132 m). Fence: the inner face of the model's own wall, whose line was solved on the 1996 and late 1990s aerials (tools/grounds/waverley_park/polish.py), so the boards stand on it all the way round."
   }
  }
 }
