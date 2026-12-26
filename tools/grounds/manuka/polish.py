@@ -299,13 +299,13 @@ def paints(k):
     for i in range(8):
         for j in range(-1, 9): x = j * 30 + (15 if i % 2 else 0); y = i * 86 // 8; br[y + 1:(i + 1) * 86 // 8, max(0, x + 1):max(0, x + 29)] = np.array((124, 66, 50)) * r.uniform(.82, 1.14)
     k.paint("mk_brick", rough=.9, tex=png(Image.fromarray(br.clip(0, 255).astype("u1")))); k.paint("mk_tan", rough=.9, tex=png(Image.fromarray((br * [1.4, 1.86, 1.5]).clip(0, 172).astype("u1"))))          # and tan ones (January 2026_06)
-    rib = np.full((8, 210, 3), (84, 87, 84), float); u = np.arange(210) % 30; rib *= np.select([u == 0, u == 1, u == 2, u == 3], [.62, 1.24, 1.3, .7], 1.0 + .02 * np.sin(u / 30 * 6.283))[None, :, None]; k.paint("mk_rib", rough=.7, tex=png(Image.fromarray(rib.clip(0, 255).astype("u1"))))          # dark sheet walls: flat pans, a thin rib every 236 mm (January 2026_12)
+    rib = np.full((8, 210, 3), (84, 87, 84), float); u = np.arange(210) % 30; rib *= np.select([u == 0, u == 1, u == 2, u == 3], [.62, 1.24, 1.3, .7], 1.0 + .02 * np.sin(u / 30 * 6.283))[None, :, None]; k.paint("mk_rib", rough=.7, tex=png(Image.fromarray(rib.clip(0, 255).astype("u1")).resize((256, 64), Image.LANCZOS)))          # dark sheet walls: flat pans, a thin rib every 236 mm (January 2026_12)
     a = np.full((128, 128), 92.) + r.normal(0, 7, (128, 128)); a = (a + np.roll(a, 1, 0) + np.roll(a, 1, 1)) / 3; k.paint("mk_asphalt", rough=.95, tex=png(Image.fromarray(np.stack([a, a * .985, a * .96], -1).clip(0, 255).astype("u1"))))
     bl = np.full((96, 128, 3), (62, 62, 60), float)          # weathered grey blocks, 400 x 200 mm
     for i in range(4):
         for j in range(-1, 3): x = j * 64 + (32 if i % 2 else 0); bl[i * 24 + 1:(i + 1) * 24, max(0, x + 1):max(0, x + 63)] = np.array((112, 111, 106)) * r.uniform(.8, 1.12)
     bl *= 1 + r.normal(0, .06, (96, 128))[..., None]; k.paint("mk_block", rough=.95, tex=png(Image.fromarray(bl.clip(0, 255).astype("u1"))))
-    w = np.full((8, 96, 3), (116, 142, 114), float); w *= (.86 + .2 * (.5 + .5 * np.sin(np.arange(96) / 96 * 2 * np.pi * 8)))[None, :, None]; k.paint("mk_wave", rough=.7, tex=png(Image.fromarray(w.clip(0, 255).astype("u1"))))          # the scoreboard's green corrugated base
+    w = np.full((8, 96, 3), (116, 142, 114), float); w *= (.86 + .2 * (.5 + .5 * np.sin(np.arange(96) / 96 * 2 * np.pi * 8)))[None, :, None]; k.paint("mk_wave", rough=.7, tex=png(Image.fromarray(w.clip(0, 255).astype("u1")).resize((128, 64), Image.LANCZOS)))          # (the engine cannot shrink a picture 8 px high) the scoreboard's green corrugated base
     def specks(n, base, var, dots, tone=0.0, soft=3):          # a ground of soft patches with stones or blades on it
         q = r.normal(0, 1, (n, n, 1)); w = sum(np.asarray(Image.fromarray(r.normal(0, 1, (c, c))).resize((n, n), Image.BICUBIC))[..., None] for c in (5, 11, 27)) / 1.7; im = Image.fromarray((np.array(base) * (1 + var * w + .05 * q)).clip(0, 255).astype("u1")); d = ImageDraw.Draw(im)
         for col, count, a, b in dots:
