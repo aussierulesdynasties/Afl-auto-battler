@@ -296,6 +296,7 @@ for z0, z1 in ((-2.75, Z0), (Z1, 5.75)):
 for m, T in out.items():
     T = np.concatenate(T); T = T[np.linalg.norm(np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]), axis=1) > 1e-7]; ax = np.abs(np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0])); k.add(m, T, node="stands")
 k.save(OUT + "/riverway.glb")
+import sign_backs; sign_backs.run(OUT + "/riverway.glb", ["sign_symonds", "sign_home", "sign_away"])      # their backs are plain: the match camera sees them from behind
 
 # ---- the seats: ten rows a block, each row's colour read off the photo (blocks 0-2, north to south; the south two repeat the pattern), five royal blue ones over the race
 import glob
