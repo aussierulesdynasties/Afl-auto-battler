@@ -3,7 +3,7 @@
     python tools/grounds/waca/polish.py ORIGINAL.glb OUTDIR [PART1.glb PART2.glb backdrop_trees.bin]
     # writes waca.glb and seats_*.bin there; with the last three also the land round it (car parks, bays, cars, map colours, street trees)
 
-ORIGINAL.glb is the ground as build.py left it: its scoreboard is kept, all else is taken out and built here.
+ORIGINAL.glb is the ground as build.py left it: all of it is taken out and built here (the paints are kept).
 Plan and heights: three 1987 aerials and the 1992 one solved together (towers, wicket square, aisles, roof corners; about
 half a metre), then the 1987 photo from the field for the two northern stands (cameras and points: README.md). Plan metres
 x east, y north, z up; the model has z = -y. Lillee-Marsh Stand (1988): the 1992 aerial and today's aerial.
@@ -17,10 +17,8 @@ from glbkit import Kit, quad
 
 rng = np.random.default_rng(7)
 k = Kit(sys.argv[1]); OUT = Path(sys.argv[2])
-OLD_KEEP = lambda c: (c[:, 0] > 119.5) & (c[:, 2] > 13) & (c[:, 2] < 34)       # the scoreboard
 for p in {(p.node, p.mat) for p in k.prims}:
-    if p[1] in ("land", "road", "path"): continue
-    k.drop(p[0], p[1], (lambda c: ~OLD_KEEP(c)) if p[1] in ("board", "crownred", "sbcrown", "sbface", "white", "yellow", "concrete") else None)
+    if p[1] not in ("land", "road", "path"): k.drop(*p)
 
 # ------------------------------------------------------------------------------------------------ paints
 def noise(col, amp=7, size=256, blot=3):
@@ -43,6 +41,9 @@ k.paint("wa_glass", (52, 60, 68), rough=.15, metal=.35)
 k.paint("wa_shaft", tex=noise((170, 174, 181), 4, blot=4), rough=.85)
 k.paint("wa_ebrick", tex=noise((166, 114, 76), 7, blot=4), rough=.9)      # the Inverarity Stand's tan brick
 k.paint("wa_eband", (150, 149, 153), rough=.8)                         # and the grey sheets under its eaves
+k.paint("wa_red", (190, 38, 48), rough=.6); k.paint("wa_black", (46, 47, 48), rough=.8); k.paint("wa_slot", (20, 20, 22), rough=.8); k.paint("wa_plate", (72, 74, 70), rough=.7); k.paint("wa_frame", (118, 108, 98), rough=.7)      # the scoreboard
+k.paint("wa_box", (184, 194, 194), rough=.7)      # the box fronts
+k.paint("wa_slab", tex=noise((204, 187, 160), 5, blot=6), rough=.95)      # the pale slab it stands on
 k.paint("lamp_lens", (236, 240, 242), rough=.25)
 
 G = {}
@@ -145,6 +146,23 @@ def rows(M, a, b, d0, z0, n, p, r, aisles, col, aw=1.4, mat="wa_step", pitch=.52
             for m in set(c): seat(m, P[c == m], N[c == m])
     return d0 + n * p, z0 + (n - 1) * r
 
+def wall(M, a, b, d, z0, z1, holes, mat, node, back="wa_glass", rec=.18, bars=0.):
+    """an upright wall at depth d with real openings [(s0, s1, z0, z1), ...], each with its sides and a pane rec behind; bars: an upright every so many metres"""
+    S_ = sorted({a, b} | {v for h in holes for v in h[:2]}); Z_ = sorted({z0, z1} | {v for h in holes for v in h[2:]})
+    for u, v in zip(S_, S_[1:]):
+        for p, q in zip(Z_, Z_[1:]):
+            m = ((u + v) / 2, (p + q) / 2)
+            if not any(h[0] < m[0] < h[1] and h[2] < m[1] < h[3] for h in holes): sweep(M, u, v, [(d, p), (d, q)], mat, node)
+    for u, v, p, q in holes:
+        sweep(M, u, v, [(d + rec, p), (d + rec, q)], back, node); sweep(M, u, v, [(d, p), (d + rec, p)], mat, node); sweep(M, u, v, [(d, q), (d + rec, q)], mat, node)
+        for x in (u, v): end(M, x, [(d, p), (d + rec, p), (d + rec, q), (d, q)], mat, node)
+        if bars: [bx(M, x - .035, x + .035, d + rec - .07, d + rec, p, q, "wa_panel", node, 9) for x in np.linspace(u, v, max(2, round((v - u) / bars) + 1))[1:-1]]
+def face(M, poly, d0, d1, mat, node):
+    """the outline poly [(s, z), ...] seen from the front, from d0 back to d1"""
+    T = ears(poly)
+    for d in (d0, d1): emit(mat, pts(M, T[..., 0], np.full(T.shape[:2], d), T[..., 1]), node)
+    q = np.array(list(poly) + [poly[0]], float); A, B = pts(M, q[:, 0], np.full(len(q), d0), q[:, 1]), pts(M, q[:, 0], np.full(len(q), d1), q[:, 1]); emit(mat, np.concatenate([quad(A[i], A[i + 1], B[i + 1], B[i]) for i in range(len(q) - 1)]), node)
+
 # ------------------------------------------------------------------------------------------------ the bowl
 R = Ring(); print("fence off the traced points by at most %.2f m, %.1f m round" % (R.err, R.L)); S = R.of
 D0, Z0, P, RR = 1.35, .34, .84, .17
@@ -160,7 +178,7 @@ def terrace(a, b, aisles, n, col, wall=1.1, wallmat="wa_panel", ground=1.2, gaps
     if wall: sweep(R, a, b, [(d + 1.6, ground), (d + 1.6, z + wall), (d + 1.76, z + wall), (d + 1.76, ground)], wallmat, "rows")
     for q in aisles: rail(R, [(q + .62, D0 + P * 1.5, Z0 + RR), (q + .62, D0 + P * (n - .5), Z0 + RR * (n - 1))], .95, posts=2.5) if n > 6 and False else None
     return d, z
-def ramp(a, b, d1, z1, mat="wa_panel"):
+def ramp(a, b, d1, z1, mat="wa_step"):
     """a pale flat way up through the terrace, with a rail each side"""
     sweep(R, a, b, [(D0 - .3, .09), (d1, z1), (d1 + 1.6, z1)], mat, "rows")
     for q in (a + .08, b - .08): sweep(R, q - .07, q + .07, [(D0, -.1), (D0, .5), (d1, z1 + .35), (d1, -.1)], "wa_panel", "rows"); end(R, q, [(D0, -.1), (D0, .5), (d1, z1 + .35), (d1, -.1)], "wa_panel", "rows"); rail(R, [(q, D0, .1), (q, d1, z1)], 1.05, posts=2.2)
@@ -197,7 +215,7 @@ def lillee():
         for t in (-.85, .85): end(R, q + t, [(d - 3.4, Z0 + 9 * RR), (d - 3.4, Z0 + 9 * RR + .95), (d - .6, z + 1.35), (d - .6, z)], "wa_panel", N, .14)
     # the upper deck: 14 rows, a doorway through it on every second aisle
     n, p, r, zf = 14, .8, .375, 5.0; VO = list(AI[::2]) if len(AI) % 2 else list(AI)
-    rows(R, a2, b2, F + .25, zf, n, p, r, list(AI), "seat_wa_navy", skip=lambda s, i: 2 <= i <= 6 and min(abs(s - v) for v in VO) < 1.35, mat="wa_step")
+    rows(R, a2, b2, F + .25, zf, n, p, r, list(AI), "seat_wa_navy", skip=lambda s, i: (2 <= i <= 6 and min(abs(s - v) for v in VO) < 1.35) or (i >= 12 and .25 < (s - a) / L < .65), mat="wa_step")
     for v in VO:
         q0, q1 = F + .25 + 2 * p, F + .25 + 7 * p
         for t in (-1.2, 1.2): end(R, v + t, [(q0, zf + 2 * r), (q0, zf + 2 * r + 1.0), (q1, zf + 7 * r + .9), (q1, zf + 6 * r)], "wa_beige", N, .14)
@@ -206,11 +224,16 @@ def lillee():
     sweep(R, a, b, [(F, 4.35), (F, 5.55), (F + .16, 5.55), (F + .16, 4.35)], "wa_panel", N, close=True); rail(R, [(q, F + .08, 5.55) for q in R.cuts(a, b, 6)], .35, "wa_rail", 3, mid=False)
     sweep(R, a, b, [(F + .1, 4.4), (F + 5.5, 4.75), (db, zb - .45), (db + .2, zb - .45)], "wa_beige", N)      # its underside
     sweep(R, a, b, [(db, zb), (db + 1.4, zb)], "wa_step", N); g = db + 1.4
-    sweep(R, a, b, [(g, zb), (g, zb + .95)], "wa_beige", N); sweep(R, a, b, [(g, zb + .95), (g, 14.4)], "wa_glass", N); sweep(R, a, b, [(g, 14.4), (g, 15.2)], "wa_beige", N)
-    for q in R.cuts(a, b, 4.6): bx(R, q - .12, q + .12, g - .12, g, zb, 15.2, "wa_panel", N, 9)
-    m0, m1 = a + L * .33, a + L * .72; sweep(R, m0, m1, [(g - 1.3, zb + 1.0), (g - 1.3, zb + 1.9), (g, zb + 1.9)], "wa_panel", N)      # the media box's sill and front
+    # the wall behind the walk (December 2004 photos): white, a low dark strip at its eastern end, five windows at the western, a glass strip under the roof, and the glazed media box standing forward over the walk
+    at = lambda t: a + L * t; zw = [(at(t) - .85, at(t) + .85, zb + 1.15, zb + 2.25) for t in (.718, .757, .804, .85, .975)]
+    wall(R, a, b, g, zb, 15.25, [(at(.02), at(.23), zb + .95, zb + 2.1), (at(.27), at(.78), 13.0, 14.45)] + zw, "wa_panel", N, bars=2.4)
+    b0, b1, f, zf_ = at(.27), at(.645), db - 2 * p + .05, zb - 2 * r; wall(R, b0, b1, f, zf_, zb + 2.95, [(b0 + .15, b1 - .15, zb + .75, zb + 2.8)], "wa_panel", N, rec=.1, bars=2.2); sweep(R, b0, b1, [(f - .12, zb + 2.95), (f - .12, zb + 3.12), (g, zb + 3.12), (g, zb + 2.95)], "wa_panel", N, close=True)
+    for q in (b0, b1): end(R, q, [(f, zf_), (f, zb + 2.95), (g, zb + 2.95), (g, zf_)], "wa_panel", N, .12)
+    t0, t1, dt = at(.43), at(.595), f - .5; q = np.linspace(t0, t1, 11); lo, hi = pts(R, q, 0 * q + dt, 0 * q + 13.05), pts(R, q, 0 * q + dt, 0 * q + 13.75)      # the white lattice hung before it
+    for i in range(10): [bar(u[i], u[i + 1], .11, .11, "wa_panel", N) for u in (lo, hi)]; bar(*((lo[i], hi[i + 1]) if i % 2 else (hi[i], lo[i + 1])), .07, .07, "wa_panel", N)
+    for i in (0, 5, 10): bar(lo[i], (*hi[i][:2], 15.0), .1, .1, "wa_panel", N)
     # roof: white, falling a little to the back, tapered beams under it, the raised middle
-    RF, RBK = 8.0, 28.4; zr = lambda d: 15.75 - (d - RF) * .05
+    RF, RBK = 8.0, 28.4; zr = lambda d: 16.6 - (d - RF) * .092
     sweep(R, a - .5, b + .5, [(RF, zr(RF)), (RBK, zr(RBK))], "roof", N); sweep(R, a - .5, b + .5, [(RF, zr(RF) - .5), (g, zr(g) - .5)], "wa_under", N); sweep(R, a - .5, b + .5, [(RF, zr(RF)), (RF, zr(RF) - .5)], "wa_panel", N)
     for q in (a - .5, b + .5): end(R, q, [(RF, zr(RF) - .5), (RF, zr(RF)), (RBK, zr(RBK)), (RBK, zr(RBK) - .5)], "wa_panel", N)
     for q in R.cuts(a + .4, b - .4, 7.2): end(R, q, [(RF + .3, zr(RF) - .52), (RF + .3, zr(RF) - .8), (g, zr(g) - 1.5), (g, zr(g) - .52)], "wa_panel", N, .25)
@@ -304,18 +327,47 @@ def prindiville():
     sweep(M, 0, L, [(F2, 7.35), (.9, 7.35), (7.4, 7.35)], "wa_beige", N); sweep(M, 0, L, [(d2, z2), (7.4, z2)], "wa_step", N); sweep(M, 0, L, [(7.4, z2), (7.4, 12.35)], "wa_panel", N); sweep(M, 0, L, [(7.4, 12.35), (7.4, 14.2)], "wa_glass", N)
     for u in CO: bx(M, u - .3, u + .3, 6.9, 7.5, z2, 14.2, "wa_panel", N)
     for u in np.arange(0, L, 2.25): bx(M, u - .04, u + .04, 7.33, 7.42, 12.35, 14.2, "wa_steel", N)
-    # level 3: two rows of dark seats, then white stepped boxes up to the glass under the roof
-    F3 = 2.4; AT = [7.2, 20.4, 34.0]; d3, z3 = rows(M, .15, L - .15, F3 + .2, 14.05, 2, .86, .42, AT, "seat_wa_maroon", aw=1.2); bx(M, 0, L, F3 - .02, F3 + .16, 13.65, 14.85, "wa_panel", N); rail(M, [(0, F3 + .07, 14.85), (L, F3 + .07, 14.85)], .2, "wa_rail", 2.2, .06, False)
+    # level 3 (1987 and November 2021 photos): five full rows, a walk, a white wall, then four rows of boxes, each a pale front in pairs with an aisle between, up to the glass doors under the roof
+    F3 = 2.4; AT = [7.2, 20.4, 34.0]; d3, z3 = rows(M, .15, L - .15, F3 + .2, 14.05, 5, .82, .42, AT, "seat_wa_maroon", aw=1.2); bx(M, 0, L, F3 - .02, F3 + .16, 13.65, 14.85, "wa_panel", N); rail(M, [(0, F3 + .07, 14.85), (L, F3 + .07, 14.85)], .2, "wa_rail", 2.2, .06, False)
     sweep(M, 0, L, [(F3, 13.65), (F3 + 1, 13.65), (7.4, 14.2), (12.5, 14.2)], "wa_beige", N)
-    nb, pb, rb = 8, .84, .6; d4, z4 = rows(M, .15, L - .15, d3, z3 + rb, nb, pb, rb, AT, "seat_wa_maroon", aw=1.2, mat="wa_panel", pitch=.56)
-    cut = [.15] + [v for q in AT for v in (q - .6, q + .6)] + [L - .15]
-    for i in range(nb):
-        for j, (u, v) in enumerate(zip(cut[::2], cut[1::2])):
-            m = max(1, round((v - u) / 3.3)); e = np.linspace(u, v, m + 1)
-            for t in range(m):
-                if (i * 3 + t * 2 + j) % 5 == 4: continue      # the gaps that show dark in the photo
-                bx(M, e[t], e[t + 1] - .04, d3 + i * pb - .02, d3 + i * pb + .05, z3 + rb * i, z3 + rb * (i + 1) + .9, "wa_panel", N)
-    sweep(M, 0, L, [(d4, z4), (12.5, z4)], "wa_step", N); sweep(M, 0, L, [(12.5, z4), (12.5, z4 + .9)], "wa_panel", N); sweep(M, 0, L, [(12.5, z4 + .9), (12.5, 22.9)], "wa_glass", N)
+    for q in AT: rail(M, [(q - .52, F3 + .9, 14.05), (q - .52, d3 - .5, z3)], .9, "wa_rail", 1.7, .05)
+    B0, BP, BR, zb = 7.6, 1.15, .75, 16.9; GP = [2.05 + 5.2 * i for i in range(8)]; WE, ww = [10.35, 31.15], .7; fl = lambda i: zb + BR * i
+    sweep(M, .15, L - .15, [(d3, z3), (B0, z3)], "wa_step", N); pc = sorted([.15, L - .15] + [v for q in GP for v in (q - .55, q + .55)])
+    wc = [.15] + [v for q in WE for v in (q - ww, q + ww)] + [L - .15]
+    for u, v in zip(wc[::2], wc[1::2]): sweep(M, u, v, [(B0, z3), (B0, zb), (B0 + BP, zb), (B0 + BP, fl(1)), (B0 + 2 * BP, fl(1)), (B0 + 2 * BP, fl(2))], "wa_panel", N)
+    sweep(M, .15, L - .15, [(B0 + 2 * BP, fl(2)), (B0 + 3 * BP, fl(2)), (B0 + 3 * BP, fl(3)), (12.5, fl(3))], "wa_panel", N)
+    for q in WE:      # the two ways up from below: open through the first two rows, a door at the end
+        for x in (q - ww, q + ww): end(M, x, [(B0, z3), (B0, fl(0) + .5), (B0 + BP, fl(1) + .5), (B0 + 2 * BP, fl(1) + .5), (B0 + 2 * BP, fl(2) - .22), (10.9, fl(2) - .22), (10.9, z3)], "wa_panel", N, .1)
+        sweep(M, q - ww, q + ww, [(B0, z3), (10.9, z3)], "wa_step", N); sweep(M, q - ww, q + ww, [(B0 + 2 * BP, fl(2)), (B0 + 2 * BP, fl(2) - .22), (10.9, fl(2) - .22)], "wa_panel", N); sweep(M, q - ww, q + ww, [(10.88, z3), (10.88, fl(2) - .22)], "wa_dark", N)
+        rail(M, [(q - ww, B0 + .04, zb + .5), (q - ww, B0 + 2 * BP, fl(1) + .5)], .3, "wa_rail", 1.1, .05, False); rail(M, [(q + ww, B0 + .04, zb + .5), (q + ww, B0 + 2 * BP, fl(1) + .5)], .3, "wa_rail", 1.1, .05, False)
+    for i in range(4):
+        d0, f0 = B0 + BP * i, fl(i)
+        for u, v in zip(pc[::2], pc[1::2]):
+            if v - u < .8: continue
+            part = [(u, v)]
+            if i < 2:
+                for q in WE:
+                    if u < q < v: part = [(u, q - ww - .05), (q + ww + .05, v)]
+            for x, y in part: bx(M, x, y, d0 - .03, d0 + .05, f0 - .02, f0 + .5, "wa_box", N); bx(M, x, y, d0 - .04, d0 + .06, f0 + .5, f0 + .53, "wa_rail", N); s = M.spread(x + .12, y - .12, 0, .54); mid = (u + v) / 2; s = s[(abs(s - mid) > .34) | (v - u < 3)] if len(s) and y - x > 1.3 else s[:0]; seat("seat_wa_maroon", np.stack([*M.at(s, np.full(len(s), d0 + .34))[0].T, np.full(len(s), f0)], 1), M.at(s, d0 + .34 + 0 * s)[1]) if len(s) else None
+            if v - u > 3 and not (i < 2 and any(u < q < v for q in WE)): end(M, (u + v) / 2, [(d0, f0), (d0, f0 + .5), (d0 + BP - .02, f0 + 1.1), (d0 + BP - .02, f0)], "wa_box", N, .05)      # the low sloping screen between two boxes
+        for q in GP:
+            if i == 0: rail(M, [(q - .55, d0 + .1, f0), (q + .55, d0 + .1, f0)], .95, "wa_rail", 1.1, .05)
+            elif i == 3: bx(M, q - .55, q + .55, d0 - .03, d0 + .05, f0 - .02, f0 + .5, "wa_box", N); bx(M, q - .55, q + .55, d0 - .04, d0 + .06, f0 + .5, f0 + .53, "wa_rail", N)      # the last row's front runs through
+            else: [bx(M, q - .55, q + .55, d0 - .27 * (3 - j), d0, fl(i - 1) + BR / 4 * j, fl(i - 1) + BR / 4 * (j + 1), "wa_step", N) for j in range(3)]
+    for u, v in ((.15, WE[0] - 3.2), (WE[0] + 6.6, WE[1] - 3.2)):      # the white wall stands higher between the two ways up, its ends sloping down
+        a_, b_ = u if u < 1 else u - 1.5, v + 1.5; face(M, [(a_, zb - .05), (b_, zb - .05), (v, zb + .33), (u, zb + .33)], B0 - .1, B0 - .03, "wa_panel", N)
+    for q in WE:
+        for x in (q - ww - 1.0, q + 4.4): bx(M, x - .36, x + .36, B0 - .06, B0 - .01, 16.12, 16.62, "wa_panel", N); bx(M, x - .28, x + .28, B0 - .07, B0 - .055, 16.2, 16.54, "wa_dark", N)      # the small windows beside them
+        for u, v in ((q - 3.2, q - ww), (q + ww, min(q + 6.6, L - .2))): rail(M, [(u, B0 - .02, zb), (v, B0 - .02, zb)], .85, "wa_rail", 1.6, .05)
+    d4, z4 = B0 + 4 * BP, fl(3); DR = [(CO[i] + CO[i + 1]) / 2 + x for i in range(6) for x in (-.55, .55)]
+    sweep(M, 0, L, [(12.5, z4), (12.5, 22.9)], "wa_glass", N)      # glass to the floor, a pair of white-framed doors in each bay and a sloping screen each side of them
+    for q in DR:
+        for x in (q - .47, q + .47): bx(M, x - .05, x + .05, 12.4, 12.5, z4, 21.35, "wa_panel", N)
+        bx(M, q - .47, q + .47, 12.4, 12.5, 21.25, 21.35, "wa_panel", N)
+    for i in range(6):
+        for x in ((CO[i] + CO[i + 1]) / 2, CO[i] if i else None):
+            if x is not None: end(M, x, [(B0 + 3 * BP + .5, z4), (B0 + 3 * BP + .5, z4 + .5), (12.4, z4 + 1.5), (12.4, z4)], "wa_box", N, .05)
+    sweep(M, 0, L, [(12.44, 22.25), (12.44, 22.9)], "wa_beige", N)
     for u in CO: bx(M, u - .25, u + .25, 12.1, 12.6, z4, 22.8, "wa_panel", N)
     # roof: up and forward from the glass, flat behind, posts with stays over it
     zr = lambda d: 25.75 - (d - .8) * .205 if d < 12.6 else 23.33 + (d - 12.6) * .06
@@ -328,7 +380,7 @@ def prindiville():
     # white stepped end walls
     V = 19.9
     for u in (0, L):
-        end(M, u, [(.9, YARD - .3), (.9, 7.35), (F2, 7.35), (F2, 8.4), (6.2, z2 + 1.0), (7.4, z2 + 1.3), (7.4, 13.65), (F3, 13.65), (F3, 14.85), (d4, z4 + 1.0), (12.5, z4 + 1.0), (12.5, 22.9), (V, 23.2), (V, YARD - .3)], "wa_panel", N, .24)
+        end(M, u, [(.9, YARD - .3), (.9, 7.35), (F2, 7.35), (F2, 8.4), (6.2, z2 + 1.0), (7.4, z2 + 1.3), (7.4, 13.65), (F3, 13.65), (F3, 14.85), (d4, z4 + 1.05), (12.5, z4 + 1.05), (12.5, 22.9), (V, 23.2), (V, YARD - .3)], "wa_panel", N, .24)
     # street side: bays of windows, balconies and the two stair towers (1992 aerial, bands as measured in north.py)
     k_ = 40.5 / 59; Q = lambda s: s * k_
     MAIN = [(1.0, 1.8, "wa_glass", 1.7), (1.8, 3.1, "wa_panel", 1.7), (3.1, 8.1, "wa_panel", 1.0), (8.1, 10.1, "wa_glass", 1.0), (10.1, 11.5, "wa_panel", 0), (11.5, 13.1, "wa_glass", .7), (13.1, 16.3, "wa_panel", 0), (16.3, 17.9, "wa_glass", .7), (17.9, 20.2, "wa_panel", 1.0), (20.2, 21.5, "wa_panel", 0), (21.5, 22.6, "wa_glass", .7), (22.6, 23.6, "wa_panel", 0)]
@@ -394,7 +446,46 @@ def street():
     for a, b in (((0, 124.5), (-36, 117)), ((-43.5, 116), (-51, 115.2)), ((-64.4, 109.6), (-92, 101.5)), ((-92, 101.5), (-95.2, 89)), ((-95.2, 89), (-97.3, 78)), ((-99.5, 60.5), (-100.3, 51))):
         W = Rect(b, a); bx(W, 0, W.L, -.15, .15, .4, 3.1, "wa_brick", N); bx(W, -.03, W.L + .03, -.2, .2, 3.1, 3.2, "wa_brick", N)
         for u in np.arange(0, W.L + .1, W.L / max(1, round(W.L / 4))): bx(W, u - .22, u + .22, -.24, .24, .4, 3.3, "wa_brick", N)
-pavilion(); farley(); shed(); street()
+def scoreboard():
+    """the hand-worked board at the south-east end (1987 and 1992 aerials, photos of 2004 and 2005): black number board in a white and red building, clock gable, flagpoles; the game's live score is its middle. No sponsor's name (director 2026-11-18)."""
+    M = Rect((124.4, -13.6), (121.5, -34.1)); L = M.L; N = "scoreboard"; D = 4.7; gz = .7
+    for d in (.35, D - .35):
+        P_ = np.linspace(.35, L - .35, 7)
+        for u in P_: x = M.at(u, d)[0]; bar((*x, gz), (*x, 2.3), .22, .22, "wa_steel", N)
+        for u, v in zip(P_[::2], P_[1::2]): p, q = M.at(u, d)[0], M.at(v, d)[0]; bar((*p, gz + .3), (*q, 2.1), .08, .08, "wa_steel", N); bar((*p, 2.1), (*q, gz + .3), .08, .08, "wa_steel", N)
+    bx(M, 0, L, 0, D, 2.2, 2.4, "wa_panel", N); bx(M, -.03, L + .03, -.08, 0, 2.2, 3.2, "wa_red", N)
+    O = (6.2, 14.5, 3.6, 11.3); SL = []      # the live score's opening
+    for c0 in (.5, 14.95):
+        for i in range(11): z = 3.55 + i * .7; bx(M, c0, c0 + 3.35, -.04, .01, z, z + .5, "wa_plate", N); SL += [(c0 + 3.55, c0 + 4.3, z, z + .5), (c0 + 4.5, c0 + 5.25, z, z + .5)]
+    for u, v, p, q in ((0, O[0], 3.2, 11.6), (O[1], L, 3.2, 11.6), (O[0], O[1], 3.2, O[2]), (O[0], O[1], O[3], 11.6)): wall(M, u, v, 0, p, q, [h for h in SL if u <= h[0] < v and q - p > 5], "wa_black", N, back="wa_slot", rec=.12)
+    face(M, [(O[0], O[2]), (O[1], O[2]), (O[1], O[3]), (O[0], O[3])], .27, .4, "sbface", N)
+    for u, v in ((O[0], O[0] + .02), (O[1] - .02, O[1])): bx(M, u, v, 0, .3, O[2], O[3], "wa_black", N)
+    for z in O[2:]: sweep(M, O[0], O[1], [(0, z), (.3, z)], "wa_black", N)
+    W = Rect(M.at(0, D)[0], M.at(0, 0)[0]); wall(W, 0, D, 0, 2.2, 13.0, [(1.7, 3.0, 6.9, 8.1)], "wa_panel", N, bars=.65)      # the north side, its one window
+    end(M, L, [(0, 2.2), (D, 2.2), (D, 12.9), (0, 13.2)], "wa_panel", N); sweep(M, 0, L, [(D, 2.2), (D, 12.9)], "wa_panel", N)
+    e = .45; bx(M, -e, L + e, -e, .02, 11.6, 13.5, "wa_red", N)      # the red band, stepping down round the sides
+    for u, v in ((-e, .01), (L - .01, L + e)): bx(M, u, v, .02, 1.7, 11.6, 13.5, "wa_red", N); bx(M, u, v, 1.7, 3.3, 11.6, 13.2, "wa_red", N); bx(M, u, v, 3.3, D + .05, 11.6, 12.9, "wa_red", N)
+    sweep(M, 0, L, [(0, 13.3), (D / 2, 13.75), (D + .15, 12.85)], "roof", N); [end(M, u, [(0, 12.9), (0, 13.3), (D / 2, 13.75), (D, 12.9)], "wa_panel", N) for u in (0, L)]
+    def cap(s0, s1, up, side):      # a white curved top on the band, edged red
+        t = np.linspace(0, 1, 13); top = [(s0 + (s1 - s0) * q, 13.5 + side + (up - side) * np.sin(np.pi * q) ** .8) for q in t]; face(M, [(s0, 13.3), (s1, 13.3)] + top[::-1], -e - .05, -e + .12, "wa_red", N)
+        c = (s0 + s1) / 2; face(M, [(c + (x - c) * .972, 13.42 if i < 2 else z - .13) for i, (x, z) in enumerate([(s0, 0), (s1, 0)] + top[::-1])], -e - .09, -e - .05, "wa_panel", N)
+    cap(.6, 7.3, .85, .25); cap(L - 6.0, L, .85, .25)
+    c = 11.1; q = np.linspace(0, 1, 7); H = 13.5; half = [(3.2 - 2.1 * v, H + .25 + 1.1 * np.sin(np.pi / 2 * v)) for v in q] + [(.95 - .95 * v, H + 1.35 + .55 * np.sin(np.pi / 2 * v)) for v in q]      # the clock's gable
+    g = [(c - 3.2, H - .2), (c + 3.2, H - .2)] + [(c + x, z) for x, z in half] + [(c - x, z) for x, z in half[::-1][1:]]; face(M, g, -e - .12, -e + .3, "wa_red", N); face(M, [(c + (x - c) * .955, H - .1 if z < H else z - .14) for x, z in g], -e - .17, -e - .12, "wa_panel", N)
+    zc = H + 1.0; disc = lambda r, n=28: [(c + r * np.cos(t), zc + r * np.sin(t)) for t in np.arange(n) * 2 * np.pi / n]; face(M, disc(.78), -e - .24, -e - .17, "wa_black", N); face(M, disc(.71), -e - .27, -e - .24, "wa_panel", N); fd = -e - .29
+    def tick(r0, r1, ang, w): p, q = (pts(M, c + r * np.sin(ang), fd, zc + r * np.cos(ang)) for r in (r0, r1)); bar(p, q, w, w if w < .04 else .03, "wa_black", N)
+    for i in range(12): tick(.52, .66, i * np.pi / 6, .07 if i % 3 == 0 else .045)
+    tick(-.08, .36, 2 * np.pi * (1 + 5 / 60) / 12, .08); tick(-.1, .56, 2 * np.pi * 5 / 60, .055)
+    for sg in (-1, 1):      # the scrolls each side of it
+        for r0, cx, cz, a0, a1 in ((.42, 1.75, .72, -.5, 4.6), (.24, 2.45, .42, 3.6, -1.6)):
+            t = np.linspace(a0, a1, 12); rr = r0 * np.linspace(1, .35, 12); p = pts(M, c + sg * (cx + rr * np.cos(t)), 0 * t - e - .2, H + cz + rr * np.sin(t)); [bar(u, v, .05, .05, "wa_black", N) for u, v in zip(p, p[1:])]
+    for s_ in (2.2, 4.4, 7.1, 9.6, 12.7, 14.2, 16.4, 18.7): x = M.at(s_, .25)[0]; bar((*x, 13.2), (*x, 17.6), .09, .09, "wa_steel", N)
+    # the two white boards on the hills beside it (1987 and 1992 aerials), blank
+    for a, b in (((118.7, -43.2), (112, -55.2)), ((110.6, -57), (103.5, -68.4))):
+        B = Rect(a, b); bx(B, 0, B.L, 0, .2, 4.0, 10.05, "wa_panel", "scoreboard")
+        for u, v, p, q in ((-.18, .18, 3.85, 10.2), (B.L - .18, B.L + .18, 3.85, 10.2), (0, B.L, 3.85, 4.15), (0, B.L, 9.9, 10.2)): bx(B, u, v, -.06, .26, p, q, "wa_frame", N)
+        for u in np.linspace(.6, B.L - .6, 5): p, q = B.at(u, .35)[0], B.at(u, 2.6)[0]; bar((*p, .4), (*p, 9.9), .2, .2, "wa_steel", N); bar((*q, .4), (*p, 7.6), .14, .14, "wa_steel", N)
+pavilion(); farley(); shed(); street(); scoreboard()
 
 # ------------------------------------------------------------------------------------------------ the six light towers (lattice heads from the 1987 photo)
 TW = [(-94.8, 68.1), (-40.3, 107.7), (94.8, 76.4), (122.4, -37.0), (63.1, -95.8), (-66.5, -74.0)]
@@ -419,30 +510,9 @@ def tower(x, y, H=50.5):
 for q in TW: tower(*q)
 
 # ------------------------------------------------------------------------------------------------ the yard: the ground between the stands and the streets, tied to the streets' own height
-def clip(T, C):
-    """a flat polygon T (n, 3) cut to the convex polygon C (m, 2), counter-clockwise"""
-    for a, b in zip(C, C[1:] + C[:1]):
-        o = [(b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0]) for p in T]; out = []
-        for i in range(len(T)):
-            p, q, u, v = T[i - 1], T[i], o[i - 1], o[i]
-            if (u >= 0) != (v >= 0): out.append(p + (q - p) * u / (u - v))
-            if v >= 0: out.append(q)
-        T = out
-        if len(T) < 3: return []
-    return T
-PREC = [(-103.2, 8), (-60, -20), (60, -20), (113, -16), (121, 20), (119, 56), (98, 88), (66, 110), (30, 123), (2, 126), (-20, 122.5), (-55, 116), (-66, 110.5), (-93, 102), (-101, 84), (-103.4, 60)]      # the members' yard to the street
 def yard():
-    H = np.load(Path(__file__).resolve().parent / "yard.npz"); X, Y, Z, D = H["x"], H["y"], H["z"], H["d"]; T = []
-    for i in range(len(Y) - 1):
-        for j in range(len(X) - 1):
-            if D[i:i + 2, j:j + 2].min() < 8.5: continue
-            q = [np.array((X[b], Y[a], Z[a, b]), float) for a, b in ((i, j), (i, j + 1), (i + 1, j + 1), (i + 1, j))]
-            for t in ((q,) if H["draw"][i, j] else ([q[0], q[1], q[2]], [q[0], q[2], q[3]])):
-                t = t if H["draw"][i, j] else clip(t, PREC)
-                T += [[t[0], t[a], t[a + 1]] for a in range(1, len(t) - 1)]
-    emit("wa_yard", T, "yard", tile=6)
-    for a, b in ((S(-74, 6) - .3, E1 + 3.3), (E9 - 5.3, S(46.6, -62) if S(46.6, -62) > E9 else E9 + 1), (S(-34, -62), S(-50, -55) + .3)):
-        sweep(R, a, b, [(DB - .3, YARD - .03), (DB + 5, YARD - .03)], "wa_yard", "yard")      # the walk behind the terraces
+    """bitumen and the pale slab at the scoreboard: clean outlines, every corner on the land's own height (region.py; the lawn beside them goes with the land round the ground)"""
+    H = np.load(Path(__file__).resolve().parent / "yard.npz"); emit("wa_yard", H["A"], "yard", tile=6); emit("wa_slab", H["S"], "yard", tile=5)
 yard()
 
 def prune():
@@ -465,6 +535,50 @@ np.save(OUT / "fence.npy", R.p[::20])
 # ------------------------------------------------------------------------------------------------ the land round the ground (polish.py ORIGINAL.glb OUTDIR PART1.glb PART2.glb backdrop_trees.bin)
 # Everything below was read off the 1992 aerial p92.png laid flat on the land (pixel -> plan with the solved camera), its colours set against the white stand in the same photo.
 EYE = [np.array([-237.417, 306.644, 64.804]), np.array([0.632696, -0.770467, -0.077955]), np.array([-0.772595, -0.634885, 0.004361]), np.array([0.052852, -0.057468, 0.996947]), 3130.143]; PP = [-100.4, -379.79]      # the 1992 aerial's camera: eye, ahead, right, up, focal length in px of p92.png; its middle
+HQP, ANX = [], [(-120, -90), (-16.5, -127.5), (-17.5, -139), (-124.5, -102)]      # plan of the two buildings across the street, filled by hq
+def hq(k):
+    """the police headquarters behind the Lillee-Marsh Stand: eleven bays between concrete fins, gently curved, and its long glazed front building along the street (1987 and 1992 aerials together, today's aerial for the plan, December 2004 photos)"""
+    from glbkit import beam
+    for n, c in (("hq_conc", (184, 178, 165)), ("hq_glass", (44, 49, 52)), ("hq_roof", (150, 146, 136)), ("hq_pale", (214, 208, 198)), ("hq_dark", (30, 32, 33))): k.paint(n, c, rough=.35 if n == "hq_glass" else .85)
+    print("old block out", [k.drop(n, "", lambda c: (c[:, 0] > -70) & (c[:, 0] < 25) & (c[:, 2] > 130) & (c[:, 2] < 172)) for n in ("bg_bld_tower_glass", "bg_bld_tower_slabs")])
+    G_ = {}; W3 = lambda p, z: np.array([p[0], z, -p[1]]); put = lambda m, *t: G_.setdefault(m, []).extend(t)
+    def wal(m, p, q, z0, z1): put(m, *quad(W3(p, z0), W3(q, z0), W3(q, z1), W3(p, z1)))
+    def prism(m, P, z0, z1, top=None):
+        for a, b in zip(P, P[1:] + P[:1]): wal(m, a, b, z0, z1)
+        for z, mm in ((z0, m), (z1, top or m)): put(mm, *[[W3(P[0], z), W3(P[i], z), W3(P[i + 1], z)] for i in range(1, len(P) - 1)])
+    cN, rN, cS, rS = np.array([-19.5, -245.7]), 99.1, np.array([-22.35, -233.9]), 70.2; an = lambda c, p: np.arctan2(p[1] - c[1], p[0] - c[0]); tN, tS = np.linspace(an(cN, (-71, -161)), an(cN, (9.5, -151)), 12), np.linspace(an(cS, (-61, -175)), an(cS, (2, -168)), 12)
+    at = lambda c, r, t: c + r * np.array([np.cos(t), np.sin(t)]); Z0, Z1, FL = 4.7, 28.3, 2.95
+    for c, r, T, sg in ((cN, rN, tN, 1), (cS, rS, tS, -1)):
+        for t in T: h = .575 / r; prism("hq_conc", [at(c, r, t - h), at(c, r, t + h), at(c, r - sg * 1.1, t + h), at(c, r - sg * 1.1, t - h)], Z0, Z1)
+        for t0, t1 in zip(T, T[1:]):
+            g0, g1 = at(c, r - sg, t0), at(c, r - sg, t1); wal("hq_glass", g0, g1, Z0, Z1); o = (at(c, r, (t0 + t1) / 2) - at(c, r - sg, (t0 + t1) / 2)); slab = lambda z0, z1, w: prism("hq_conc", [tuple(g0), tuple(g1), tuple(g1 + o * w), tuple(g0 + o * w)], z0, z1)
+            for i in range(9): slab(Z0 + FL * i - (.22 if i else 0), Z0 + FL * i + (0 if i else .3), .5 if i in (0, 8) else .16)
+            for i in range(1, 8): prism("hq_dark", [tuple(g0), tuple(g1), tuple(g1 + o * .04), tuple(g0 + o * .04)], Z0 + FL * i + .0, Z0 + FL * i + .62)      # the dark sheet under each row of panes
+            for u in np.linspace(0, 1, 8)[1:-1]: m = g0 + (g1 - g0) * u; e = (g1 - g0) / np.hypot(*(g1 - g0)) * .05; prism("hq_conc", [tuple(m - e), tuple(m + e), tuple(m + e + o * .12), tuple(m - e + o * .12)], Z0 + .3, Z1 - .7)
+    N_, S_ = [at(cN, rN - .55, t) for t in np.interp(np.linspace(0, 11, 23), range(12), tN)], [at(cS, rS + .55, t) for t in np.interp(np.linspace(0, 11, 23), range(12), tS)]
+    for i in range(22):
+        for z, m in ((Z1, "hq_pale" if i > 15 or i < 7 else "hq_roof"), (Z0, "hq_conc")): put(m, *quad(W3(N_[i], z), W3(N_[i + 1], z), W3(S_[i + 1], z), W3(S_[i], z)))
+        q = lambda p, s, f: p + (s - p) * f; wal("hq_conc", q(N_[i], S_[i], .1), q(N_[i + 1], S_[i + 1], .1), .3, Z0); wal("hq_conc", q(N_[i], S_[i], .9), q(N_[i + 1], S_[i + 1], .9), .3, Z0)
+        for P in (N_, S_): wal("hq_pale", P[i], P[i + 1], Z1, Z1 + .3)
+    for i in (0, 22): wal("hq_conc", N_[i], S_[i], Z0, Z1 + .3); wal("hq_conc", N_[i] + (S_[i] - N_[i]) * .1, N_[i] + (S_[i] - N_[i]) * .9, .3, Z0)
+    prism("hq_dark", [(-41.5, -150.6), (-26.8, -149.2), (-17, -151.5), (-17.5, -160.2), (-27, -158.6), (-40.5, -159.6)], Z1, Z1 + 2.4, "hq_roof")
+    st = []
+    for j in range(3): a = j * 2.094 + .5; st.append(beam((-35.6 + 1.7 * np.cos(a), Z1, 153.6 + 1.7 * np.sin(a)), (-35.6, Z1 + 6.5, 153.6), .3, .3))
+    st.append(beam((-35.6, Z1 + 6.3, 153.6), (-35.6, Z1 + 18.5, 153.6), .24, .24)); [st.append(beam((x, Z1, z), (x, Z1 + 4.2, z), .12, .12)) for x, z in ((-11.8, 160.8), (-8.4, 154.2), (-13, 155.3))]; G_.setdefault("hq_pale", []).extend(np.concatenate(st))
+    print("house on the scoreboard's slab out", [k.drop(n, "", lambda c: (c[:, 0] > 124) & (c[:, 0] < 152) & (c[:, 2] > 8) & (c[:, 2] < 42)) for n in ("bg_bld_house_joined", "bg_bld_house_joined.001", "bg_roof_house_metal_joined", "bg_roof_house_tile_joined")])      # a bare slab in 1987
+    print("later office out", [k.drop(n, "", lambda c: (c[:, 0] > -135) & (c[:, 0] < -105) & (c[:, 2] > 88) & (c[:, 2] < 140)) for n in ("bg_bld_block_joined", "bg_roof_block_flat_joined", "bg_roof_plant")])      # built since; the 1987 aerial has a low pale shed
+    k.paint("hq_shed", (150, 162, 146), rough=.8); prism("hq_conc", [(-126.3, -127.6), (-133.7, -125.4), (-139, -141.7), (-131.5, -144)], 1.1, 4.1); prism("hq_shed", [(-125.8, -127.1), (-134.2, -124.7), (-139.5, -142.2), (-131, -144.6)], 4.1, 4.4)
+    # the front building: two storeys of dark glass in white lines, white roof edge, two raised lengths of roof
+    E, W, B0, B1 = (np.array(p, float) for p in (ANX[1], ANX[0], ANX[2], ANX[3])); T0 = 10.0; prism("hq_glass", [tuple(p) for p in (E, W, B1, B0)], 1.6, T0 - .5, "hq_roof"); e = (E - W) / np.hypot(*(E - W)); L = np.hypot(*(E - W)); n = np.array([-e[1], e[0]])
+    prism("hq_conc", [tuple(p) for p in (E - n * .5 - e * .5, W - n * .5 + e * .5, B1 + n * .5 + e * .5, B0 + n * .5 - e * .5)], .3, 1.6); prism("hq_pale", [tuple(p) for p in (E + n * .25 + e * .25, W + n * .25 - e * .25, B1 - n * .25 - e * .25, B0 - n * .25 + e * .25)], T0 - .5, T0, "hq_roof")
+    for p, q, k_ in ((W, E, 17), (B1, B0, 17), (E, B0, 1), (W, B1, 1)):
+        d = (q - p) / np.hypot(*(q - p)); s = np.array([-d[1], d[0]]); s *= np.sign(s @ ((p + q) / 2 - (E + W + B0 + B1) / 4))
+        for i in range(k_ + 1): m = p + (q - p) * i / k_; prism("hq_pale", [tuple(m - d * .09), tuple(m + d * .09), tuple(m + d * .09 + s * .14), tuple(m - d * .09 + s * .14)], 1.6, T0 - .5)
+        for z in (1.6, 5.5): prism("hq_pale", [tuple(p), tuple(q), tuple(q + s * .1), tuple(p + s * .1)], z, z + .12)
+        if k_ == 1: prism("hq_pale", [tuple(p), tuple(q), tuple(q + s * .06), tuple(p + s * .06)], 1.6, T0 - .5)      # its two end walls are plain
+    F = lambda u, d: tuple(W + e * u - n * d); prism("hq_pale", [F(1.2, 1), F(17.5, 1), F(17.5, 9.5), F(1.2, 9.5)], T0, T0 + .06); prism("hq_conc", [F(18, 3), F(32, 3), F(32, 10.5), F(18, 10.5)], T0, T0 + 2.4, "hq_roof"); prism("hq_conc", [F(32, 3), F(68, 3), F(68, 10.5), F(32, 10.5)], T0, T0 + 1.3, "hq_roof")
+    for m, t in G_.items(): k.add(m, np.array(t), node="bg_bld_police_hq")
+    HQP[:] = [tuple(p) for p in N_ + S_[::-1]]; print("police headquarters", sum(map(len, G_.values())))
 def land(p1, p2, trees):
     from glbkit import beam
     lin = lambda c: np.where(np.asarray(c, float) / 255 <= .04045, np.asarray(c, float) / 255 / 12.92, ((np.asarray(c, float) / 255 + .055) / 1.055) ** 2.4)
@@ -481,6 +595,20 @@ def land(p1, p2, trees):
             u = ((b[:, 2] - c[:, 2]) * (x - c[:, 0]) + (c[:, 0] - b[:, 0]) * (z - c[:, 2])) / d; v = ((c[:, 2] - a[:, 2]) * (x - c[:, 0]) + (a[:, 0] - c[:, 0]) * (z - c[:, 2])) / d; w = 1 - u - v; ok = (u >= -1e-4) & (v >= -1e-4) & (w >= -1e-4)
             return float((u * a[:, 1] + v * b[:, 1] + w * c[:, 1])[ok].max()) if ok.any() else np.nan
         return h
+    # the land under the yard cut to one clean outline, the lawn beside it, the torn bits of street mended (region.py)
+    YG = np.load(Path(__file__).resolve().parent / 'yard.npz'); key = lambda a: {tuple(v) for v in np.round(np.asarray(a, float) * 50).astype(int).tolist()}; UL = YG['U']
+    def within(P, x, y):
+        o = np.zeros(len(x), bool)
+        for a, b in zip(P, np.roll(P, -1, 0)): o ^= ((a[1] > y) != (b[1] > y)) & (x < (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1] + 1e-12) + a[0])
+        return o
+    def gone(name):
+        K = key(YG[name]); return lambda c: np.array([any((a + i, b + j) in K for i in (0, -1, 1) for j in (0, -1, 1)) for a, b in np.round(c[:, [0, 2]] * 50).astype(int)])
+    M3 = lambda T: np.stack([T[..., 0], T[..., 2], -T[..., 1]], -1); LN = np.concatenate([M3(YG['Lnew']), M3(YG['B'])]).astype(float); dn = np.cross(LN[:, 1] - LN[:, 0], LN[:, 2] - LN[:, 0])[:, 1] < 0; LN[dn] = LN[dn][:, ::-1]; g_ = k.drop('bg_near_ground', '', gone('Lold')); r_ = k.drop('bg_roads', '', gone('Rold')); print('land cut', g_, 'of', len(YG['Lold']), '| street bits', r_, 'of', len(YG['Rold']))
+    assert g_ == len(YG['Lold']) and r_ == len(YG['Rold'])
+    hq(k)
+    k.add('ground', LN, uv=LN[..., [0, 2]] / 3000 + .5, node='bg_near_ground'); RP = k.find('bg_roads', '')[0]; rc = np.median(k.acc(RP.src['attributes']['COLOR_0'])[RP.T][:, 0, :3], 0) / 65535; RN = M3(YG['Rnew']).astype(float); dn = np.cross(RN[:, 1] - RN[:, 0], RN[:, 2] - RN[:, 0])[:, 1] < 0; RN[dn] = RN[dn][:, ::-1]; k.add('road_asphalt', RN, uv=RN[..., [0, 2]] / 6, node='bg_roads', col=np.where(rc <= .0031308, rc * 12.92, 1.055 * rc ** (1 / 2.4) - .055) * 255)
+    for n in ('bg_road_lines', 'bg_road_kerbs', 'bg_plaza'): k.drop(n, '', lambda c: within(UL, c[:, 0], -c[:, 2]))
+    for n in ('bg_pool_coping', 'bg_pool_deck', 'bg_pool_floorlines', 'bg_pool_lanes', 'bg_pool_water'): k.drop(n, '', lambda c: (abs(c[:, 0]) < 110) & (abs(c[:, 2]) < 110))      # a pool the ground has only had since 2024
     near = lambda V, r=420: V[(np.abs(V.mean(1)[:, [0, 2]]) < r).all(1)]
     cph, gnd = heights(near(CP.V)), heights(near(NG.V)); H = lambda x, y: cph(x, -y); G2 = lambda x, y: gnd(x, -y)
     HP = CP.V[(np.abs(CP.V.mean(1)[:, 0] + 116) < 114) & (np.abs(CP.V.mean(1)[:, 2] + 200) < 62)]; hp = heights(HP)      # the land's own dark patches came up through the two parks: kept under them
@@ -545,7 +673,7 @@ def land(p1, p2, trees):
     Q = k.find("bg_cars", "")[0]; V = Q.V.reshape(-1, 20, 3, 3); CC = k.acc(Q.src["attributes"]["COLOR_0"])[Q.T].reshape(-1, 20, 3, 4)[..., :3]; assert CC[:, 10:18].max() < 2000
     COL = dict(white=(222, 222, 218), cream=(206, 190, 158), blue=(38, 78, 146), navy=(24, 36, 78), red=(178, 28, 26), maroon=(82, 22, 26), yellow=(226, 172, 38), slate=(108, 120, 140), brown=(66, 44, 36), green=(28, 104, 74), lime=(150, 190, 40), turq=(44, 138, 156), orange=(214, 120, 34), tan=(168, 128, 84), black=(30, 32, 34), sky=(70, 140, 206))
     pal = ["white"] * 34 + ["cream"] * 5 + ["blue"] * 9 + ["navy"] * 6 + ["red"] * 9 + ["maroon"] * 6 + ["yellow"] * 9 + ["slate"] * 8 + ["brown"] * 5 + ["green"] * 2 + ["orange"] * 2 + ["tan"] * 3 + ["turq"]     # counted off the photo
-    r = np.random.default_rng(92); mid = V.mean((1, 2)); stay = ~((mid[:, 0] > -228) & (mid[:, 0] < -4) & (mid[:, 2] < -138) & (mid[:, 2] > -262)); cars = [(v, pal[r.integers(len(pal))]) for v in V[stay]]
+    r = np.random.default_rng(92); mid = V.mean((1, 2)); stay = ~within(HQP, mid[:, 0], -mid[:, 2]) & ~within(ANX, mid[:, 0], -mid[:, 2]) & ~((mid[:, 0] > -228) & (mid[:, 0] < -4) & (mid[:, 2] < -138) & (mid[:, 2] > -262)); cars = [(v, pal[r.integers(len(pal))]) for v in V[stay]]
     v = V[np.argmin(np.hypot(mid[:, 0] + 160, mid[:, 2] + 200))]; o = v[:8].mean((0, 1)); o[1] = v[:8, :, 1].min(); ax = np.unique(v[8:10].reshape(-1, 3).round(3), axis=0); ax = ax - ax.mean(0); ax[:, 1] = 0; e = np.linalg.svd(ax, full_matrices=False)[2][0]; e /= np.linalg.norm(e); w = np.cross((0, 1, 0), e); loc = np.stack([(v - o) @ e, (v - o)[..., 1], (v - o) @ w], -1); print("a car is %.1f x %.1f x %.1f m" % tuple(np.ptp(loc.reshape(-1, 3), 0)))
     def car(x, y, dx, dy, col, flip=0, lift=0., high=1.):
         h = H(x, y); h = G2(x, y) if h != h else h; h = float(YZ[np.argmin(abs(YY - y)), np.argmin(abs(YX - x))]) if h != h else h      # (behind the wall: the yard's own height)
@@ -601,7 +729,7 @@ def land(p1, p2, trees):
         for a, b in zip(P, np.roll(P, -1, 0)): o ^= ((a[1] > y) != (b[1] > y)) & (x < (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1] + 1e-12) + a[0])
         return o
     SEEN = [(-232, 262), (-232, 150), (-118, 133), (-105, 118), (-108, 60), (-60, 60), (-20, 104), (60, 106), (72, 130), (10, 170), (-4, 205), (-40, 262)]      # what the photo looks down on: streets, parks, the street front
-    out = inside(SEEN, t[:, 0], -t[:, 2]); new = []; nc = []
+    out = inside(SEEN, t[:, 0], -t[:, 2]) | inside(HQP, t[:, 0], -t[:, 2]) | inside(ANX, t[:, 0], -t[:, 2]) | inside([(120, -11), (131, -12), (129, -37), (118, -36)], t[:, 0], -t[:, 2]); new = []; nc = []
     for u, v, top, wide, kd in ((103, 944, 790, 118, "mid"), (232, 960, 803, 112, "mid"), (395, 990, 815, 126, "mid"), (415, 872, 785, 92, "olive"), (276, 830, 757, 118, "dark"), (608, 990, 795, 222, "dark"), (922, 1080, 975, 128, "dark"), (712, 1235, 1047, 124, "gum"), (905, 1190, 1112, 70, "gum"), (1180, 1128, 1007, 78, "gum"), (1318, 1092, 1007, 82, "olive"),
                                (605, 1345, 1220, 182, "mid"), (805, 1445, 1288, 178, "mid"), (985, 1490, 1322, 262, "mid"), (1430, 892, 672, 150, "gum"), (1370, 885, 760, 90, "gum"), (1865, 876, 762, 138, "dark"), (1962, 915, 845, 86, "gold"), (2352, 1156, 1040, 82, "gum"), (2562, 1186, 1045, 98, "gum"), (2955, 1285, 1180, 90, "gum"), (1650, 872, 775, 88, "olive")):
         q = ray(u, v)

@@ -86,7 +86,7 @@ paint("jw_iron", .5, tex=iron(), rough=.6, metal=.3, cut=True)
 paint("jw_grille", 1.0, tex=grille(), rough=.7, metal=.1, cut=True)
 paint("jw_dark", col=(30, 29, 30), rough=.9)
 paint("jw_beige", 4.0, tex=noise((186, 172, 146), 3), rough=.9)                        # inside the ways in
-paint("jw_plaster", 4.0, tex=noise((196, 190, 174), 3), rough=.95)      # the porch walls on the street side
+paint("jw_plaster", 4.0, tex=noise((226, 223, 212), 3), rough=.95)      # the porch walls on the street side
 paint("jw_pane", col=(38, 46, 50), rough=.15, metal=.3)
 paint("jw_roof", 4.0, tex=noise((58, 58, 66), 3, blot=3), rough=.7)                    # the west stand's flat roof
 paint("jw_under", col=(44, 45, 50), rough=.8)
@@ -307,7 +307,7 @@ class Out:
     def k(self, s, d): return 1.0
     def cuts(self, a, b, step=0): n = max(1, int(np.ceil((b - a) / 2.6))); return np.linspace(a, b, n + 1)
 O = Out()
-OUTF = [(WC, 27.6), (EC, 27.6), (SN, 9.6), (SS, 14.4)]      # where the stands and gates stand in the brick wall: middle, half width
+OUTF = [(WC, 26.4), (EC, 27.6), (SN, 9.6), (SS, 14.4)]      # where the stands and gates stand in the brick wall: middle, half width
 def outer():
     """an arch at every way in, the others spaced evenly between"""
     E = np.sort(O.of(ENT)); B = []
@@ -343,6 +343,144 @@ def way_in(e):
     for u, v in ((-1.47, 0), (1.47, 1.45)): P0, P1 = M.pt(u, 17.35 if v == 0 else 17.35), M.pt(v, 17.35 if v == 0 else 16.1); l = np.hypot(*(P1 - P0)); emit("jw_iron", [[q(P0, .16), q(P1, .16), q(P1, 2.1)], [q(P0, .16), q(P1, 2.1), q(P0, 2.1)]], "arcade", uv=[[(0, 0), (l, 0), (l, 1.94)], [(0, 0), (l, 1.94), (0, 1.94)]])
 terrace(); seats(); outer()
 
+# ------------------------------------------------------------------------------------------------ the main entrance: the west stand's street front (2021 photo square on, 3450 pixels wide, 63.4 to the metre on this wall)
+def shade(H, blur=5, deep=3.2, lift=.5):
+    """a relief (0..1) as light and dark: the hollows beside every edge darker, the edges themselves a little lighter; tiles sideways"""
+    from PIL import ImageFilter
+    h, w = H.shape; W = np.concatenate([H] * 3, 1); f = lambda r: np.asarray(Image.fromarray((W * 255).astype("u1")).filter(ImageFilter.GaussianBlur(r)), float)[:, w:2 * w] / 255; a = f(blur) - H; return (1 - deep * np.maximum(a, 0) * .5 + lift * np.maximum(-a, 0) * .5).clip(.38, 1.15)
+def scroll(col, n=3, W=1024, Hh=512):
+    """the band round the arches: a running spiral with buds between a round moulding and a plain fillet (1 m wide, n scrolls to 2 m)"""
+    im = Image.new("L", (W * 3, Hh), 60); d = ImageDraw.Draw(im); p = W / n; q = Hh
+    for y0, y1, c in ((0, .17 * q, 150), (.82 * q, q, 190), (.79 * q, .82 * q, 20), (.17 * q, .2 * q, 30)): d.rectangle((0, y0, W * 3, y1), fill=c)
+    for i in range(-1, 3 * n + 1):
+        cx, cy = (i + .5) * p, .5 * q; t = np.linspace(0, 3.6 * np.pi, 70); r = .235 * q * (1 - t / t[-1] * .83); X = np.stack([cx + r * np.cos(t + 2.2), cy + r * np.sin(t + 2.2)], 1); d.line([tuple(v) for v in X], fill=205, width=int(.05 * q), joint="curve"); d.ellipse((cx - 15, cy - 15, cx + 15, cy + 15), fill=215)
+        t = np.linspace(0, 1, 30); Y = np.stack([cx + .16 * p + t * .78 * p, cy + .235 * q * np.cos(np.pi * t) * (1 if i % 2 else 1)], 1); d.line([tuple(v) for v in Y], fill=205, width=int(.045 * q), joint="curve")
+        for x, y in ((.5, .30), (.5, -.29), (.38, .24), (.62, -.23)): x, y = cx + x * p, cy + y * q * .8; d.ellipse((x - 17, y - 17, x + 17, y + 17), fill=215)
+    H = np.asarray(im.crop((W, 0, 2 * W, Hh)).resize((W // 2, Hh // 2), 1), float) / 255; return pic(np.array(col, float) * shade(H)[..., None], 2)
+def rose(col, n=128):
+    """a flower in low relief on a plain ground (0.6 m square)"""
+    N = n * 4; y, x = (np.mgrid[:N, :N] + .5) / N * .6 - .3; r = np.hypot(x, y); a = np.arctan2(y, x); H = np.full((N, N), .12)
+    H = np.where(r < .245 + .018 * np.cos(9 * a), .5 + .25 * np.cos(9 * a), H); H = np.where(r < .185, .2, H); H = np.where(r < .165 + .014 * np.cos(7 * a + 1), .7 + .2 * np.cos(7 * a + 1), H); H = np.where(r < .095, .25, H); H = np.where(r < .075, .55 + .4 * np.cos(5 * a), H); H = np.where(r < .03, 1, H)
+    H = np.asarray(Image.fromarray((H.clip(0, 1) * 255).astype("u1")).resize((n, n), 1), float) / 255; return pic(np.array(col, float) * shade(H, 4)[..., None], 2)
+def stars():
+    """the middle gate: a dark lattice of six-armed stars, the light of the field between"""
+    c = (30, 30, 32); im = Image.new("RGBA", (256, 256), (*c, 0)); d = ImageDraw.Draw(im); q = 64
+    for i in range(-6, 12):
+        d.line((0, i * q, 255, i * q), fill=(*c, 255), width=9)
+        for s in (-1, 1): d.line((i * q, 0, i * q + s * 128, 256), fill=(*c, 255), width=9)
+        for j in range(5): x, y = i * q + (j % 2) * q / 2, j * q; d.ellipse((x - 12, y - 12, x + 12, y + 12), fill=(*c, 255))
+    return png(im)
+CARVED = (184, 180, 170)
+paint("jw_ring", 2.0, tex=scroll(CARVED), rough=.92); paint("jw_rose", .6, tex=rose(CARVED), rough=.92); paint("jw_star", 1.0, tex=stars(), rough=.6, metal=.2, cut=True)
+paint("jw_dado", 2.4, tex=masonry((74, 76, 72), 4, 2, 256, 2, .8, 4, 5), rough=.8); paint("jw_beam", 4.0, tex=noise((62, 48, 38), 3), rough=.9)
+paint("jw_ashlar", 4.8, tex=masonry((178, 175, 166), 10, 5, vary=4, dark=.66), rough=.92); paint("jw_gold", col=(240, 208, 108), rough=.45, metal=.1); paint("jw_fair", 4.0, tex=noise((174, 170, 161), 4, blot=7), rough=.92); paint("jw_groove", 4.0, tex=noise((78, 72, 62), 3), rough=.95); paint("jw_tiles", 4.0, tex=noise((128, 125, 115), 5, blot=8), rough=.9); paint("jw_pale", col=(150, 158, 150), rough=.4)
+class raised:
+    """everything drawn inside stands that much higher"""
+    def __init__(self, h): self.h = h
+    def __enter__(self): self.n = {q: len(v) for q, v in G.items()}
+    def __exit__(self, *a):
+        for q, v in G.items():
+            for P, _ in v[self.n.get(q, 0):]: P[..., 1] += self.h
+def cutup(o, h):
+    """an outline with holes as plain outlines: cut apart through each hole"""
+    from shapely.geometry import Polygon, box
+    from shapely.ops import unary_union
+    p = [Polygon(o, h).buffer(0)]
+    for q in h:
+        x = float(np.mean(np.array(q)[:, 0])); n = []
+        for g in p: n += [v for bb in (box(-99, -99, x, 99), box(x, -99, 99, 99)) for v in getattr(g.intersection(bb), "geoms", [g.intersection(bb)]) if v.geom_type == "Polygon" and v.area > 1e-5]
+        p = n
+    return [list(g.exterior.coords)[:-1] for v in p for g in getattr(v, "geoms", [v]) if g.geom_type == "Polygon"]
+def plate(M, poly, d0, d1, mat, node="stands", uv=None, holes=()):
+    """a flat piece on a wall: the outline [(along, height), ...], its face at d0, back to d1"""
+    T = np.concatenate([ears(p) for p in (cutup(poly, holes) if holes else [poly])]); emit(mat, pts(M, T[..., 0], np.full(T.shape[:2], float(d0)), T[..., 1]), node, uv=T if uv is None else uv(T))
+    for o in (poly, *holes):
+        o = np.array(list(o) + [o[0]], float); A, B = [pts(M, o[:, 0], np.full(len(o), float(d)), o[:, 1]) for d in (d0, d1)]; l = np.r_[0, np.hypot(*np.diff(o, axis=0).T).cumsum()]; w = d1 - d0
+        emit(mat, np.concatenate([quad(A[i], A[i + 1], B[i + 1], B[i]) for i in range(len(o) - 1)]), node)
+BASE, CR = 2.2, 5.5; SP = CR - 2.33
+def foot(M, a, b, d, ends=(True, True), inner=None):
+    """the moulded base course round the whole front, 2.2 m high: a square coping, a neck, the plain band, the spreading foot"""
+    p = [(d + .02, 1.97), (d - .30, 1.97), (d - .30, 1.66), (d - .22, 1.62), (d - .22, 1.46), (d - .15, 1.42), (d - .15, 1.0), (d - .19, .96), (d - .34, .60), (d - .34, .14), (d - .42, .14), (d - .42, -.3)]; p = [(x, z * BASE / 1.97 if z > .2 else z) for x, z in p]; sweep(M, a, b, p, "jw_fair")
+    for e, s in zip(ends, (a, b)): end(M, s, p + [((inner or d + .02), -.3), ((inner or d + .02), BASE)], "jw_fair") if e else None
+    if inner: flat(M, a, b, d, inner, BASE, "jw_fair")
+def lamp(p):
+    """the bronze lantern on its stone foot, on each pylon's pedestal"""
+    lathe(p, [(.46, 1.97), (.46, 2.03), (.38, 2.12), (.36, 2.32), (.42, 2.38), (.42, 2.46), (0, 2.46)], "jw_granite", 8); lathe(p, [(.17, 2.46), (.16, 2.85), (.08, 2.95), (.08, 3.22), (.2, 3.34), (.25, 3.38), (.25, 3.44), (.22, 3.46)], "jw_urn", 8)
+    lathe(p, [(.215, 3.44), (.215, 4.3)], "jw_pale", 8); [bar((*(p + .225 * np.array([np.cos(t), np.sin(t)])), 3.44), (*(p + .225 * np.array([np.cos(t), np.sin(t)])), 4.32), .05, .05, "jw_urn") for t in np.arange(8) * np.pi / 4]
+    lathe(p, [(.22, 4.28), (.35, 4.33), (.33, 4.39), (.14, 4.6), (.05, 4.66), (.05, 4.76), (0, 4.8)], "jw_urn", 8)
+def dougong(B, x):
+    """one of the five stone brackets under each eave: a low bowed arm on the wall, a second one further out carrying the beam, the piece between them"""
+    f = lambda q: [(x + s * a, z) for s, L_ in ((1, q), (-1, q[::-1])) for a, z in L_]
+    plate(B, f([(.13, 12.0), (.17, 12.18), (.31, 12.21), (.45, 12.34), (.52, 12.54), (.52, 12.68), (.3, 12.68), (.27, 12.52), (.14, 12.40)]), .28, .48, "jw_fair"); bx(B, x - .11, x + .11, -.02, .58, 12.44, 12.74, "jw_fair")
+    plate(B, f([(.2, 12.72), (.42, 12.79), (.52, 12.94), (.52, 13.13), (.3, 13.13), (.3, 12.99), (.11, 12.99), (.11, 13.13)]), -.14, .08, "jw_fair"); bx(B, x - .09, x + .09, .48, .58, 12.02, 12.44, "jw_fair")
+def cloudlet(B, x): plate(B, [(x - .36, 11.98), (x + .36, 11.98), (x + .3, 12.12), (x + .2, 12.2), (x + .2, 12.38), (x + .08, 12.46), (x + .02, 12.6), (x - .16, 12.58), (x - .14, 12.4), (x - .24, 12.26)], .5, .58, "jw_fair")
+def edge(o):      # the dark line behind each gold stroke
+    from shapely.geometry import Polygon
+    g = Polygon(o).buffer(.022, join_style=2); return list(getattr(g, "geoms", [g]))
+def frieze(B, x, w, lettered):
+    """the carved panel over an arch, 3.3 m high and as wide as its bay: two bands of flowers and long sunk tablets, between them six coffers, or the gold inscription"""
+    F, W_ = .5, .6; ops = [] if lettered else [win(x + (i - 2.5) * 1.34, .97, 9.83, 10.6, .07, "jw_fair") for i in range(6)]; band = ((8.60, 9.46), (10.96, 11.80))
+    ops += [win(x, 3.30, a + .13, b - .13, .05, "jw_fair") for a, b in band]; wall(B, x - w, x + w, F, 8.55, 11.86, ops, "jw_fair", inner="jw_groove"); flat(B, x - w, x + w, F, W_, 8.55, "jw_fair")
+    for o in ops:      # the hollows' own dark edge
+        for x0, x1, z0, z1 in ((o["x0"], o["x1"], o["z1"] - .055, o["z1"]), (o["x0"], o["x1"], o["z0"], o["z0"] + .03), (o["x0"], o["x0"] + .03, o["z0"], o["z1"]), (o["x1"] - .03, o["x1"], o["z0"], o["z1"])): e = F + o["deep"] - .004; emit("jw_groove", quad(*pts(B, [x0, x1, x1, x0], [e] * 4, [z0, z0, z1, z1])))
+    rs = lambda c, z0: (lambda T: (T - (c, z0)) + .3)
+    for a, b in band:
+        m = (a + b) / 2
+        for s in (-1, 1):
+            for t in (-1, 1): plate(B, [(x + s * 1.66, m + t * (b - a - .26) / 2), (x + s * 1.36, m + t * (b - a - .26) / 2), (x + s * 1.66, m)], F, F + .05, "jw_fair")      # the tablet's pointed ends
+            for t in (-1, 1): q = [np.array([*B.pt(x + s * h, F - .008), z]) for h, z in ((1.53, m + t * (b - a) / 2), (1.82, m))]; bar(*q, .045, .045, "jw_fair")
+            c = x + s * 2.62; t = np.linspace(0, 2 * np.pi, 19)[:-1]; plate(B, [(c + .27 * np.cos(v), m + .27 * np.sin(v)) for v in t], F - .045, F, "jw_rose", uv=rs(c, m))
+            for i in (-1, 1):
+                for j, z0 in ((1, a), (-1, b)): u = np.linspace(0, np.pi, 10); plate(B, [(c + i * .53 + .25 * np.cos(v), z0 + j * .25 * np.sin(v)) for v in u], F - .035, F, "jw_rose", uv=rs(c + i * .53, z0))
+            for h, g in ((3.38, .05), (3.52, .05), (3.70, .10), (w - .04, .08)): bx(B, x + s * h - g / 2, x + s * h + g / 2, F - .025, F + .01, a, b, "jw_fair")
+    for z in (9.50, 10.92): bx(B, x - w, x + w, F - .02, F + .01, z - .02, z + .02, "jw_fair")
+    bx(B, x - w, x + w, F - .07, F + .1, 11.86, 11.92, "jw_fair"); bx(B, x - w, x + w, F - .02, F + .1, 11.92, 12.0, "jw_fair")
+    for s in (-1, 1):      # its two lower corners come down in a scroll with a waved edge
+        plate(B, [(x + s * h, z) for h, z in ((w, 8.55), (2.20, 8.55), (2.32, 8.10), (2.52, 8.13), (2.74, 8.09), (2.94, 8.03), (3.08, 7.97), (3.28, 8.01), (3.48, 7.95), (3.70, 7.99), (w, 7.94))], F - .01, W_, "jw_ring", uv=lambda T: np.stack([T[..., 0] * .95, -(.36 + (8.55 - T[..., 1]) / .6 * 1.25)], -1))
+    if lettered:
+        import json
+        for o, h in json.loads(HERE.with_name("sign.json").read_text()): plate(B, o, F - .07, F, "jw_gold", holes=h); [plate(B, list(g.exterior.coords)[:-1], F - .012, F, "jw_groove") for g in edge(o)]
+def west_front(M, yb):
+    """three great arches between two pylons and the towers, under a tiled eave (seen from the street, b along it to the right, d inwards)"""
+    B = M.back(yb); X = (-11.7, 0, 11.7); D = .6; A = [arch(x, 4.66, CR, 0, 1.2, None, 1.03, "jw_ring", 26) for x in X]; wall(B, -15.8, 15.8, D, -.4, 14.5, A, "jw_ashlar")
+    for x in X:
+        for s in (-1, 1):      # the band runs on down to the base; the stops cut into the arch's inner edge
+            q = np.array([(x + s * 2.33, 2.15), (x + s * 3.36, 2.15), (x + s * 3.36, SP), (x + s * 2.33, SP)]); p = pts(B, q[:, 0], np.full(4, D - .05), q[:, 1]); u = np.array([(0, 0), (0, -2), (1.05, -2), (1.05, 0)]); emit("jw_ring", [p[[0, 1, 2]], p[[0, 2, 3]]], uv=[u[[0, 1, 2]], u[[0, 2, 3]]])
+            for h in (2.33, 3.36): bx(B, x + s * h - .002, x + s * h + .002, D - .05, D, 2.15, SP, "jw_fair")
+            for t in (3.0, 47.0, 85.5): t = np.radians(t); e = np.array([s * np.cos(t), np.sin(t)]); n = np.array([-e[1], e[0]]); c = np.array([x, SP]); plate(B, [tuple(c + e * r + n * h) for r, h in ((2.36, -.13), (2.28, -.10), (2.20, -.05), (2.22, .02), (2.27, .05), (2.36, .13))], D - .05, D + .5, "jw_fair")
+    # the base course between the arches, its ends the arches' feet
+    for a, b in ((-15.8, -13.8), (-9.6, -7.6), (-4.2, -2.1), (2.1, 4.2), (7.6, 9.6), (13.8, 15.8)): foot(B, a, b, D, (abs(a) < 15 and abs(abs(a) - 4.2) > .1 and abs(abs(a) - 7.6) > .1, abs(b) < 15 and abs(abs(b) - 4.2) > .1 and abs(abs(b) - 7.6) > .1), inner=1.8)
+    for c in [x + s * 3.0 for x in X for s in (-1, 1)]: plate(B, [(c - .22, 1.13), (c + .22, 1.13), (c + .22, 1.57), (c - .22, 1.57)], D - .165, D - .14, "jw_rose", uv=lambda T, c=c: (T - (c, 1.35)) + .3)
+    # the porch: white plaster over a dark dado, a dark timber ceiling, three gates in dark stone rings
+    wall(B, -14.6, 14.6, 5.4, -.1, 4.3, [arch(x, 3.0, 3.25, 0, 1.2, None if x == 0 else "jw_dark", .73, "jw_dado", 18) for x in X], "jw_plaster", inner="jw_dado"); flat(B, -14.6, 14.6, 0, 6.6, .16, "jw_granite"); bx(B, -14.6, 14.6, 5.15, 5.42, 4.27, 5.62, "jw_beam"); flat(B, -14.6, 14.6, 1.78, 5.45, 5.6, "jw_beam")
+    for x in np.arange(-13.6, 14, 1.7): bx(B, x - .11, x + .11, 1.8, 5.2, 5.28, 5.6, "jw_beam")
+    [end(B, s * 14.6, [(1.8, -.1), (5.45, -.1), (5.45, 5.62), (1.8, 5.62)], "jw_plaster") for s in (-1, 1)]; wall(B, -14.6, 14.6, 1.8, 0, 5.62, [arch(x, 4.66, CR, 0, .01, None, 0, n=18) for x in X], "jw_plaster")
+    for a, b in ((-14.6, -13.2), (-10.2, -1.5), (1.5, 10.2), (13.2, 14.6)): bx(B, a, b, 5.34, 5.41, .16, 1.42, "jw_dado")
+    for x in X:
+        for s in (-1, 1): a, b = sorted((x + s * 1.5, x + s * 2.23)); bx(B, a, b, 5.35, 5.41, 1.42, 1.78, "jw_dado")
+        if x: gate(B, x, 3.0, 3.25, 6.3, .16, 14); bx(B, x - .05, x + .05, 6.24, 6.32, .16, 3.22, "jw_urn")
+    # the middle gate looks through to the field: a passage under the stand to the podium's middle arch
+    wall(B, -1.6, 1.6, 6.55, .1, 3.35, [arch(0, 2.2, 2.75, .70, .05, None, 0, n=14)], "jw_urn"); gate(B, 0, 2.2, 2.75, 6.58, .70, 12, "jw_star"); bx(B, -.05, .05, 6.5, 6.6, .16, 2.75, "jw_urn"); y = yb - 3.2
+    for s in (-1, 1): end(B, s * 1.6, [(6.6, -.1), (y, -.1), (y, 3.35), (6.6, 3.35)], "jw_beige")
+    flat(B, -1.6, 1.6, 6.6, y, .03, "jw_granite"); flat(B, -1.6, 1.6, 6.6, y, 3.35, "jw_beige"); wall(M, -2.1, 2.1, 3.2, -.3, 3.6, [arch(0, 3.2, 3.35, 0, .02, None, 0, n=12)], "jw_beige")
+    for x, w in ((-11.7, 4.05), (0, 4.12), (11.7, 4.05)):
+        a, b = x - w, x + w
+        with raised(.2):
+            frieze(B, x, w, x == 0); sweep(B, a, b, [(.58, 11.98), (.58, 13.3)], "jw_recess"); [dougong(B, x + i * 1.66) for i in range(-2, 3)]; [cloudlet(B, x + i * 1.66 + .83) for i in range(-2, 2)]; bx(B, a, b, -.2, .12, 13.13, 13.27, "jw_fair")
+        # the eave: two rows of stone rafters, rolls of tile, the parapet with its stepped end blocks
+            sweep(B, a, b, [(.6, 13.27), (-.3, 13.3), (-.3, 13.42), (-.62, 13.46), (-.62, 13.66), (.5, 14.62), (.62, 14.62)], "jw_tiles"); n = 31
+            for i in range(n): c = a + (i + .5) * (b - a) / n; bx(B, c - .055, c + .055, -.42, .1, 13.29, 13.40, "jw_fair"); bx(B, c - .055, c + .055, -.74, -.25, 13.46, 13.57, "jw_fair"); bar((*B.pt(c, -.68), 13.67), (*B.pt(c, .5), 14.66), .13, .12, "jw_tiles")
+        with raised(.38):
+            bx(B, a, b, .42, .95, 14.35, 14.52, "jw_fair"); bx(B, a, b, .48, .95, 14.5, 15.0, "jw_stone"); bx(B, a, b, .40, 1.0, 15.0, 15.14, "jw_fair")
+            for s in (-1, 1):
+                for u, z0, z1, o in ((1.15, 14.42, 15.02, .1), (.82, 15.0, 15.42, .1), (.42, 15.4, 15.62, .1)): c, e = sorted((x + s * w, x + s * (w - u))); bx(B, c, e, .48 - o, 1.05, z0, z1, "jw_fair")
+                c = x + s * (w - .45); [bx(B, c - h, c + h, .33, .4, z, z + .07, "jw_fair") for h, z in ((.3, 14.62), (.22, 14.86), (.3, 15.1))]
+    for s in (-1, 1):
+        a, b = sorted((s * 4.17, s * 7.63)); t = 16.3; bx(B, a, b, -.8, 1.5, -.4, t - .5, "jw_ashlar"); bx(B, a - .06, b + .06, -.86, 1.56, t - .5, t, "jw_fair"); p = B.pt(s * 5.9, .3); bar((*p, t), (*p, 20.9), .1, .1, "jw_steel")
+        foot(B, a - .1, b + .1, -.8, inner=.9); c = s * 5.9; foot(B, c - 1.05, c + 1.05, -2.05, inner=-1.0); 
+        with raised(BASE - 1.97): lamp(B.pt(c, -1.5))
+        foot(B, *sorted((s * 15.75, s * 23.2)), 0); C = M.back(yb - 1.0); foot(C, *sorted((s * 22.9, s * 26.6)), 0)
+
 
 # ------------------------------------------------------------------------------------------------ the two stone stands
 MW = Rect(lo(.5, 70.45), lo(1.5, 70.45)); ME = Rect(lo(0, -70.7), lo(-1, -70.7))      # a along the front seen from the field, y back from it
@@ -352,7 +490,7 @@ def urn(p, z, r, h, turn):
     for q in (-1, 1): a = (*(p + turn * q * r * .9), z + .6 * h); b = (*(p + turn * q * r * 1.24), z + .7 * h); c = (*(p + turn * q * r * 1.2), z + h); bar(a, b, .14, .14, "jw_urn"); bar(b, c, .14, .14, "jw_urn")
 def tower(M, a0, a1, y0, y1, z0, z1, steps, zu, hu, front, back):
     """a square tower: moulded head with its little brackets, stepped roof, urn; front and back its windows"""
-    wall(M, a0, a1, y0, z0, z1, front, "jw_stone"); B = M.back(y1); wall(B, -a1, -a0, 0, -.4, z1, back, "jw_stone")
+    wall(M, a0, a1, y0, z0, z1, front, "jw_stone"); B = M.back(y1); wall(B, -a1, -a0, 0, -.4, z1, back, "jw_ashlar" if len(steps) == 5 else "jw_stone")
     for a in (a0, a1): end(M, a, [(y0, -.4), (y1, -.4), (y1, z1), (y0, z1)], "jw_stone")
     P = Path([M.pt(a0, y0), M.pt(a1, y0), M.pt(a1, y1), M.pt(a0, y1)][::-1], True)      # clockwise from above would face in: d < 0 is outside... kept to the left
     s = 1 if ((P.at(0, 1)[0] - M.pt((a0 + a1) / 2, (y0 + y1) / 2)) ** 2).sum() > ((P.at(0, 0)[0] - M.pt((a0 + a1) / 2, (y0 + y1) / 2)) ** 2).sum() else -1
@@ -362,7 +500,7 @@ def tower(M, a0, a1, y0, y1, z0, z1, steps, zu, hu, front, back):
         for t in np.linspace(u0 + .5, u1 - .5, n): bx(P, t - .24, t + .24, 0, s * .09, z1 - 1.5, z1 - .55, "jw_carve")
     c = ((a0 + a1) / 2, (y0 + y1) / 2); w, h = (a1 - a0) / 2, (y1 - y0) / 2; z = z1
     for i, dz in enumerate(steps):
-        f = .93 - .60 * (i / (len(steps) - 1)) ** .8; bx(M, c[0] - w * f, c[0] + w * f, c[1] - h * f, c[1] + h * f, z - .05, z + dz, "jw_worn"); z += dz
+        f = (.93 if len(steps) < 5 else .80) - (.60 if len(steps) < 5 else .47) * (i / (len(steps) - 1)) ** .8; bx(M, c[0] - w * f, c[0] + w * f, c[1] - h * f, c[1] + h * f, z - .05, z + dz, "jw_worn"); z += dz
     bx(M, c[0] - .62, c[0] + .62, c[1] - .62, c[1] + .62, z - .05, zu + .02, "jw_worn"); urn(M.pt(*c), zu, .98 if hu > 1.4 else .82, hu, M.e)
 def rowsteps(M, a, b, y, z, dy, dz, n, mat): sweep(M, a, b, [q for i in range(n) for q in ((y + dy * i, z + dz * i), (y + dy * i, z + dz * (i + 1)))] + [(y + dy * n, z + dz * n)], mat)
 def benches(M, a, b, y, z, node="stands"):
@@ -374,11 +512,11 @@ def gate(M, x, w, crown, y, z, n=16, mat="jw_iron"):
     c = np.linspace(-w / 2, w / 2, n + 1); t = np.maximum(np.minimum(crown - w / 2 + np.sqrt(np.maximum(w * w / 4 - c ** 2, 0)), crown), z + .05); f = lambda i, h: (*M.pt(x + c[i], y), h)
     for i in range(n): emit(mat, [[f(i, z), f(i + 1, z), f(i + 1, t[i + 1])], [f(i, z), f(i + 1, t[i + 1]), f(i, t[i])]], uv=[[(c[i], 0), (c[i + 1], 0), (c[i + 1], t[i + 1])], [(c[i], 0), (c[i + 1], t[i + 1]), (c[i], t[i])]])
 def stand(M, west):
-    if west: pod, st0, st1, dv0, dv1, dk, y0, n, P, H, ta, zt, yt, yb, zp, zw, zl, zm = 20.1, 20.2, 21.9, 22.0, 22.4, 4.0, 6.5, 14, .75, .4357, (15.8, 22.65), 16.4, 17.5, 25.8, 5.45, 4.83, 2.5, 4.44
+    if west: pod, st0, st1, dv0, dv1, dk, y0, n, P, H, ta, zt, yt, yb, zp, zw, zl, zm = 20.1, 20.2, 21.9, 22.0, 22.4, 4.0, 6.5, 14, .75, .4357, (15.8, 23.1), 16.5, 17.5, 25.8, 5.45, 4.83, 2.5, 4.44
     else: pod, st0, st1, dv0, dv1, dk, y0, n, P, H, ta, zt, yt, yb, zp, zw, zl, zm = 21.3, 21.5, 23.2, 23.3, 23.9, 4.3, 7.3, 13, .745, .35, (15.8, 23.0), 14.6, 17.0, 24.6, 5.35, 5.05, 2.7, 4.40
     bars_ = 5.72; zt0 = dk + n * H; Y = y0 + n * P; low = 17.6 if west else 18.6
     # the podium: a flat middle with three arches, a rounded shoulder and a wing each side
-    ops = [arch(x, w, cr, 0, 3.2, "jw_dark", .62, "jw_carve", 14) for x, w, cr in ((-bars_, 3.8, 3.3), (0, 4.1, 3.55), (bars_, 3.8, 3.3))]; wall(M, -9.75, 9.75, 0, -.3, dk, ops, "jw_stone", inner="jw_stone")
+    ops = [arch(x, w, cr, 0, 3.2, None if west and x == 0 else "jw_dark", .62, "jw_carve", 14) for x, w, cr in ((-bars_, 3.8, 3.3), (0, 4.1, 3.55), (bars_, 3.8, 3.3))]; wall(M, -9.75, 9.75, 0, -.3, dk, ops, "jw_stone", inner="jw_stone")
     if not west: [(gate(M, x, w, cr, .3, -.05, mat="jw_grille"), bx(M, x - .06, x + .06, .26, .34, -.05, cr - .02, "jw_press")) for x, w, cr in ((-bars_, 3.8, 3.3), (0, 4.1, 3.55), (bars_, 3.8, 3.3))]
     t = np.linspace(0, np.pi, 9); sh = [(11.6 - 1.85 * np.cos(q), .72 - .72 * np.sin(q)) for q in t]
     F = [(-pod, .85)] + [(-a, y) for a, y in sh[::-1]][:-1] + [(-9.75, 0), (9.75, 0)] + sh[1:] + [(pod, .85)]; F = Path([M.pt(a, y) for a, y in F]); i0, i1 = F.s[1], F.s[9]
@@ -420,11 +558,11 @@ def stand(M, west):
     for s in (-1, 1):
         q = lambda a, b: tuple(sorted((s * a, s * b)))
         if west:
-            fr = [win(s * 19.5, .8, 12.0, 13.3, .3)]; bk = [win(-s * 19.2, .65, a, b, .3) for a, b in ((2.1, 3.66), (7.0, 8.4), (11.55, 12.96))]
-            tower(M, *q(*ta), yt, yb, 8.6, zt, (.36,) * 5, 18.2, 1.6, fr, bk)
-            wall(M, *q(ta[1], 27.7), 17.5, 8.6, 13.5, [win(s * 25.0, .7, 10.6, 11.7, .3)], "jw_stone"); B = M.back(24.8); wall(B, *sorted((-s * ta[1], -s * 27.7)), 0, -.4, 13.5, [], "jw_stone"); end(M, s * 27.7, [(17.5, -.4), (24.8, -.4), (24.8, 13.5), (17.5, 13.5)], "jw_stone"); flat(M, *q(ta[1], 27.7), 17.5, 24.8, 13.1, "jw_bench")
-            for u0, u1, y in ((ta[1], 27.8, 17.44), (ta[1], 27.8, 24.56)): bx(M, *q(u0, u1), y, y + .3, 13.2, 13.62, "jw_plain")
-            bx(M, *q(27.5, 27.82), 17.44, 24.86, 13.2, 13.62, "jw_plain"); bx(M, *q(st0 + .1, st0 + 1.2), yt - .02, yt + .03, 9.5, 11.6, "jw_dark")
+            fr = [win(s * 19.5, .8, 12.0, 13.3, .3)]; bk = [win(-s * 20.0, .65, a, b, .3, "jw_lattice") for a, b in ((2.5, 4.1), (7.6, 9.0), (12.35, 13.8))]
+            tower(M, *q(*ta), yt, yb, 8.6, zt, (.34,) * 5, 18.2, 1.6, fr, bk)
+            wall(M, *q(ta[1], 26.5), 17.5, 8.6, 12.75, [win(s * 24.8, .7, 10.6, 11.7, .3)], "jw_stone"); B = M.back(24.8); wall(B, *sorted((-s * ta[1], -s * 26.5)), 0, -.4, 12.75, [], "jw_ashlar"); end(M, s * 26.5, [(17.5, -.4), (24.8, -.4), (24.8, 12.75), (17.5, 12.75)], "jw_stone"); flat(M, *q(ta[1], 26.5), 17.5, 24.8, 12.4, "jw_bench")
+            for u0, u1, y in ((ta[1], 26.6, 17.44), (ta[1], 26.6, 24.56)): bx(M, *q(u0, u1), y, y + .3, 12.45, 12.87, "jw_plain")
+            bx(M, *q(26.3, 26.62), 17.44, 24.86, 12.45, 12.87, "jw_plain"); bx(M, *q(st0 + .1, st0 + 1.2), yt - .02, yt + .03, 9.5, 11.6, "jw_dark")
         else:
             tower(M, *q(*ta), yt, yb, 8.4, zt, (.42,) * 4, 16.6, 1.2, [win(s * 19.8, .72, 10.1, 11.65, .3)], [win(-s * 19.4, .65, a, b, .3) for a, b in ((2.1, 3.6), (6.6, 8.0), (10.4, 11.8))])
 def west_top(M, Y, z, yt, yb):
@@ -438,7 +576,7 @@ def west_top(M, Y, z, yt, yb):
     sweep(M, -18.25, 18.25, [(5.1, 13.62), (5.1, 14.06), (5.3, 14.06), (5.3, 13.62)], "jw_roof", close=True)
     for x in np.linspace(-17.6, 17.6, 12): bar(M.pt(x, 5.4).tolist() + [13.62], M.pt(x, 17.3).tolist() + [13.42], .12, .3, "jw_under"); bar(M.pt(x, 17.3).tolist() + [12.8 if abs(x) < 15.6 else 13.3], M.pt(x, 10.8).tolist() + [13.55], .1, .14, "jw_under")
     for y in (9.2, 13.2): bar(M.pt(-18, y).tolist() + [13.6], M.pt(18, y).tolist() + [13.6], .1, .16, "jw_under")
-    front_wall(M, yb)
+    west_front(M, yb)
 def east_top(M, Y, z, yt, yb):
     """the plain wall behind the last row, its windows and doors, the two flag poles"""
     flat(M, -15.8, 15.8, Y - .02, yt + .05, z, "jw_bench"); w = [win(s * x, .72, 10.1, 11.65, .3) for s in (-1, 1) for x in (3.2, 6.4, 9.5, 12.6)] + [win(0, .72, 10.1, 11.65, .3)] + [win(s * 15.0, .95, z + .02, z + 2.5, .35, "jw_dark") for s in (-1, 1)]
@@ -582,6 +720,75 @@ def works():
         if W > 60: bx(M, .3, W / 2 - 5.2, D * .55, D * .55 + .1, .04, 3.7, "jw_navy", "hired"); bx(M, W / 2 + 5.2, W - .3, D * .55, D * .55 + .1, .04, 3.7, "jw_navy", "hired")
 gates(); masts(); ground(); works()
 
+# ------------------------------------------------------------------------------------------------ before the main entrance: the paved square, five lawns stepping down between flights of steps, the sunken plaza below
+PL = Rect(lo(0, 0), lo(1, 0)); PZ, LOW, GR = .13, -5.1, .15      # along u (north), d = v (west); heights: the square, the sunken plaza, the streets around
+PIT = [(-23.1, 33.4, 95.9, 163.9), (-33, 36, 163.9, 216), (-10, 10, 216, 231)]      # where the flat land is cut away for them: u from, to, v from, to
+def pavers(cols, rows, per, size=512, joint=2, dark=.6, vary=6, turn=False, stack=False):
+    """paving in even courses, each stone its own shade"""
+    a = np.zeros((size, size, 3)); h, w = size / rows, size / per
+    for r in range(rows):
+        y0, y1 = round(r * h), round((r + 1) * h)
+        for c in range(per): o = 0 if stack else r % 2 / 2; x = np.arange(round((c + o) * w), round((c + 1 + o) * w)) % size; a[y0:y1, x] = np.array(cols[rng.integers(len(cols))], float) + rng.normal(0, vary); a[y0:y1, x[:joint]] *= dark + .15
+        a[y0:y0 + joint] *= dark
+    return pic(np.swapaxes(a, 0, 1) if turn else a, 2.5)
+paint("jw_setts", 3.2, tex=pavers([(90, 87, 85), (84, 82, 80), (95, 90, 88), (87, 85, 80)], 16, 8, turn=True, vary=5), rough=.95)      # 0.2 by 0.4 m, lying away from the building
+paint("jw_slabs", 2.64, tex=pavers([(118, 105, 95), (112, 101, 91), (123, 108, 98)], 2, 6, 384, 2, .78, 4, stack=True), rough=.95)
+paint("jw_lawn", 6.0, tex=noise((58, 76, 32), 7, blot=6), rough=1.0); paint("jw_band", 2.0, tex=pavers([(72, 68, 67), (77, 72, 70), (68, 64, 64)], 10, 5, 256, 1, .8, 4), rough=.95); paint("jw_flight", 2.4, tex=pavers([(152, 132, 115), (144, 123, 107), (158, 138, 122), (137, 118, 103)], 20, 4, 512, 3, .62, 6), rough=.95)
+paint("jw_black", 2.4, tex=pavers([(58, 64, 62), (64, 70, 68), (54, 60, 58)], 4, 2, 256, 1, .8, 3), rough=.55); paint("jw_low", 4.8, tex=pavers([(96, 96, 94), (103, 103, 100), (90, 91, 90), (80, 82, 82), (99, 98, 95)], 16, 6, 512, 1, .82, 4), rough=.9)
+def forecourt():
+    N = "forecourt"; f = lambda *a: flat(PL, *a, N); b = lambda *a: bx(PL, *a, N); W0, W1, U0, U1 = -22.7, 24.2, -15.5, 16.5; base = LOW - .3
+    f(-23.1, 24.5, 95.9, 100.7, PZ, "jw_slabs"); f(U0, U1, 100.7, 112.6, PZ, "jw_setts"); f(U0, U1, 112.6, 112.86, PZ, "jw_black"); f(U0, U1, 112.86, 118.8, PZ, "jw_setts"); f(U0, U1, 118.8, 120.55, PZ, "jw_slabs"); b(U0, U1, 120.55, 120.8, base, PZ + .02, "jw_granite")
+    for u0, u1 in ((-23.1, U0), (U1, 24.5)):      # the striped ways down both sides: pale slab, dark setts, then two low steps
+        for i in range(10): v = 100.7 + 1.99 * i; f(u0, u1, v, v + .95, PZ, "jw_slabs"); f(u0, u1, v + .95, v + 1.99, PZ, "jw_band")
+        n = 21; p, h = 43.3 / n, (PZ - LOW) / (2 * n)
+        for i in range(n): v, z = 120.6 + p * i, PZ - 2 * h * i; b(u0 + .4 if u0 < 0 else u0, u1 if u0 < 0 else u1 - .3, v, v + .95, base, z, "jw_slabs"); b(u0 + .4 if u0 < 0 else u0, u1 if u0 < 0 else u1 - .3, v + .95, v + p, base, z - h, "jw_band")
+    F = [((-14.7, -10.9), (-7.8, -6.2), (-.3, 3.7), (12.7, 14.2)), ((-12.9, -10.8), (-5.8, -1.4), (6.6, 10.1), (14.4, 16.4)), ((-9.4, -6.9), (-1.6, 2.6), (6.6, 8.9), (12.7, 16.4)), ((-15.2, -13), (-6.4, -4.2), (-3.7, -1.6), (5.2, 9.7), (12.6, 14.7))]
+    for k_ in range(5):
+        v, z = 120.8 + 8.68 * k_, PZ - 1.0 * k_; g = [(v, base), (v, z), (v + 5.2, z - .16), (v + 5.2, base)]; sweep(PL, U0, U1, g, "jw_lawn", N); [end(PL, e, g, "jw_granite", N) for e in (U0, U1)]; b(U0, U1, v + 5.2, v + 5.4, base, z - .13, "jw_black")      # a lawn, its dark kerb
+        n = 7 if k_ < 4 else 8; t, r = (3.28 / n, .84 / n) if k_ < 4 else (3.0 / n, (z - .16 - LOW) / n); sweep(PL, U0, U1, [q for i in range(n) for q in ((v + 5.4 + t * i, z - .16 - r * i), (v + 5.4 + t * i, z - .16 - r * (i + 1)))][1:] + [(v + 5.4 + t * n, z - .16 - r * n)], "jw_flight", N)
+        for a, c in F[k_] if k_ < 4 else (): b(a + .3 * k_, min(c + .3 * k_, U1), v + 6.3, v + 7.4, z - 1.0, z - .16 + .02, "jw_black")      # dark granite seats let into the flight
+    b(-5.1, 6.9, 159.6, 164.0, base, LOW + .75, "jw_black")      # the low dark stage at the foot
+    for k_ in range(5): v, z = 120.6 + 8.66 * k_, PZ - 1.0 * k_; b(24.5, 33.1, v, v + 8.66, base, z - .12, "jw_lawn"); b(24.2, 24.5, v, v + 8.66, base, z + .12, "jw_plain"); b(24.5, 33.1, v + 8.4, v + 8.66, base, z + .06, "jw_plain")      # the boxed lawns on the north side
+    b(24.5, 33.1, 120.35, 120.6, base, GR + .3, "jw_plain"); f(24.5, 33.4, 95.9, 120.4, PZ, "jw_low")
+    def edge(M, a, c, node=N): bx(M, a, c, 0, .35, base, GR + .12, "jw_plain", node); rail(M, [(a, .17, GR + .1), (c, .17, GR + .1)], h=1.05, posts=1.8, node=node)      # a wall that holds the street back, a rail on it
+    E = lambda u0, v0, u1, v1: Rect(lo(u0, v0), lo(u1, v1)); Lw = lambda u0, v0, u1, v1: edge(E(u0, v0, u1, v1), 0, float(np.hypot(u1 - u0, v1 - v0)))
+    Lw(-22.75, 118.0, -22.75, 163.9); Lw(33.45, 163.9, 33.45, 118.0) if False else Lw(33.05, 118.0, 33.05, 163.9); Lw(-33.0, 163.55, -22.7, 163.55); Lw(33.0, 163.55, 36.0, 163.55); Lw(-32.65, 163.6, -32.65, 216.3); Lw(36.35, 163.6, 36.35, 216.3); Lw(-33, 216, -10, 216); Lw(10, 216, 36.3, 216); Lw(-9.7, 216, -9.7, 231); Lw(10.0, 216, 10.0, 231)
+    b(-26.0, -17.3, 159.6, 163.85, base, GR + .55, "jw_ashlar"); b(-26.1, -17.2, 159.5, 163.95, GR + .5, GR + .75, "jw_plain"); rail(PL, [(-25.9, 159.7, GR + .7), (-17.4, 159.7, GR + .7), (-17.4, 163.7, GR + .7), (-25.9, 163.7, GR + .7), (-25.9, 159.7, GR + .7)], h=.95, posts=1.4, node=N)      # the stone block at the south corner
+    f(-33, 36, 163.8, 216, LOW, "jw_low"); f(-10, 7, 168, 216, LOW + .01, "jw_slabs"); n = 34; t, r = 10.2 / n, (GR - LOW) / n
+    f(-10, 10, 216, 231 - 10.2, LOW, "jw_slabs"); sweep(PL, -10, 10, [q for i in range(n) for q in ((231 - 10.2 + t * i, LOW + r * i), (231 - 10.2 + t * i, LOW + r * (i + 1)))] + [(231, GR)], "jw_flight", N); [rail(PL, [(u, 231 - 10.2, LOW), (u, 231, GR)], h=.95, posts=2.6, node=N) for u in (-9.3, -4.6, 4.9, 9.6)]
+    for i in range(24): v = 166 + 2.07 * i; f(17, 24, v, v + .95, LOW + .01, "jw_slabs"); f(17, 24, v + .95, v + 2.07, LOW + .01, "jw_band")
+forecourt()
+TREES = [(-27, v, GR, 6.5) for v in (122, 128, 134, 141, 150, 157)] + [(12.4, v, LOW, 7.0) for v in (169, 173.5, 178.5, 183.5, 187)] + [(12.8, v, LOW, 6.6) for v in (195, 200.5, 206, 211.5)] + [(-28.4, v, LOW, 7.2) for v in np.arange(170, 214, 5.6)] + [(28.4, v, LOW, 6.5) for v in (171, 176.5, 183, 190)] + [(28.7, v, z, 4.2) for v, z in ((125, 0), (134, -1), (143, -2), (152, -3), (160, -4))]
+def cut_land(path):
+    """the flat land and its paving taken out where the square and the pit are: every triangle clipped along the rectangles"""
+    q = Kit(path); tot = 0
+    def out(T, box):      # what is left of triangles T (n, 3, 3: u, v, y) outside the box
+        keep, now = [], [t for t in T]
+        for ax, val, sg in ((0, box[0], -1), (0, box[1], 1), (1, box[2], -1), (1, box[3], 1)):
+            nxt = []
+            for P in now:
+                d = sg * (P[:, ax] - val); o, i = [], []
+                for a in range(len(P)):
+                    c = (a + 1) % len(P); (o if d[a] > 0 else i).append(P[a])
+                    if (d[a] > 0) != (d[c] > 0): x = P[a] + (P[c] - P[a]) * d[a] / (d[a] - d[c]); o.append(x); i.append(x)
+                if len(o) > 2: keep.append(np.array(o))
+                if len(i) > 2: nxt.append(np.array(i))
+            now = nxt
+        return [np.array([p[0], p[j], p[j + 1]]) for p in keep for j in range(1, len(p) - 1)]
+    for p in list(q.prims):
+        if p.node not in ("bg_near_ground", "bg_near_ground_foot", "bg_plaza", "bg_roads", "bg_road_lines", "bg_road_kerbs", "bg_carparks_plain", "bg_far_water"): continue
+        V = p.V.reshape(-1, 3, 3); P = np.stack([V[..., 0], -V[..., 2]], -1) - C0; T = np.stack([P @ EU, P @ EV, V[..., 1]], -1); hit = np.zeros(len(T), bool)
+        for b in PIT: hit |= (T[..., 0].max(1) > b[0]) & (T[..., 0].min(1) < b[1]) & (T[..., 1].max(1) > b[2]) & (T[..., 1].min(1) < b[3])
+        hit &= p.keep.reshape(-1) if p.keep.size == len(T) else True
+        if not hit.any(): continue
+        S = list(T[hit])
+        for b in PIT: S = out(S, b)
+        p.keep[hit] = False; tot += int(hit.sum())
+        cl = None
+        if p.node == "bg_far_water": x = q.acc(p.src["attributes"]["COLOR_0"]); x = x[p.T[hit].ravel(), :3].astype(float).mean(0) / (1.0 if x.dtype.kind == "f" else np.iinfo(x.dtype).max); cl = 255 * np.where(x < .0031308, x * 12.92, 1.055 * x ** (1 / 2.4) - .055)
+        if p.node.startswith(("bg_near", "bg_far")) and S: S = np.array(S); xy = C0 + S[..., :1] * EU + S[..., 1:2] * EV; W = np.stack([xy[..., 0], S[..., 2], -xy[..., 1]], -1); e = np.cross(W[:, 1] - W[:, 0], W[:, 2] - W[:, 0])[:, 1] < 0; W[e] = W[e][:, ::-1]; q.add(p.mat, W, uv=W[..., [0, 2]] / 3000 + .5, node=p.node, col=cl)
+    q.save(path); print("land triangles recut round the square:", tot)
+
 def prune():
     """the paints nothing uses any more, and their pictures, out of the file"""
     use = {p.mat for p in k.prims if p.keep.any()} | {m for _, m in G}; j = k.j; old = j["materials"]; keep = [i for i, m in enumerate(old) if m["name"] in use]; at = {i: n for n, i in enumerate(keep)}; j["materials"] = [old[i] for i in keep]
@@ -652,5 +859,7 @@ if len(sys.argv) > 3:      # the surroundings stood 1.55 m too high (over the ar
             h = json.dumps(j, separators=(",", ":")).encode(); h += b" " * (-len(h) % 4); b = struct.pack("<III", 0x46546C67, 2, 20 + len(h) + len(r)) + struct.pack("<II", len(h), 0x4E4F534A) + h + r
         else:      # the near trees' places: x, height of the foot, z, ...; none within two metres of the walls and masts, none on the open garden before the west front
             t = np.frombuffer(b, "<f4").reshape(-1, 6).copy(); t[:, 1] -= DROP; c = np.fromfile(os.path.join(os.path.dirname(f), "backdrop_trees_col.bin"), "<f4").reshape(len(t), -1); p = np.stack([t[:, 0], -t[:, 2]], 1) - C0; u, v = p @ EU, p @ EV; d = np.hypot(np.maximum(np.abs(u) - 78.3, 0), v) - 70.75
-            bad = (d < 20) | ((np.abs(u) < 30) & (np.abs(v) < 101)) | ((np.abs(v) < 17) & (np.abs(u) < 176)) | ((np.abs(u) < 27) & (v > 60) & (v < 196)) | (np.min([np.hypot(u - a, v - b_) for a, b_ in MAST], 0) < 5); print("trees", len(t), "taken out", bad.sum()); t = t[~bad]; c[~bad].tofile(OUT / "backdrop_trees_col.bin"); b = t.tobytes()
+            bad = (d < 20) | ((np.abs(u) < 30) & (np.abs(v) < 101)) | ((np.abs(v) < 17) & (np.abs(u) < 176)) | np.any([(u > b[0] - 1) & (u < b[1] + 1) & (v > min(b[2], 163 if j else b[2]) - 1) & (v < b[3] + 1) for j, b in enumerate(PIT)], 0) | ((np.abs(u) < 34) & (v > 60) & (v < 164)) | (np.min([np.hypot(u - a, v - b_) for a, b_ in MAST], 0) < 5); print("trees", len(t), "taken out", bad.sum()); t, c = t[~bad], c[~bad]
+            X = np.array([(*(lo(u, v) * (1, -1)), y, h) for u, v, y, h in TREES]); g = np.random.default_rng(5); t = np.concatenate([t, np.stack([X[:, 0], X[:, 2], X[:, 1], X[:, 3] * g.uniform(.9, 1.1, len(X)), X[:, 3] * .8, g.uniform(0, 3, len(X))], 1).astype("<f4")]); c = np.concatenate([c, np.array([[.05, .07, .04]], "<f4").repeat(len(X), 0)]); c.tofile(OUT / "backdrop_trees_col.bin"); b = t.tobytes()      # the ones round the square, from the aerial
         open(OUT / name, "wb").write(b)
+        if name == "jiangwan_backdrop_part1.glb": cut_land(str(OUT / name))

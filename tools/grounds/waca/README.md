@@ -14,7 +14,7 @@ no sponsor boards, no lettering (director 2026-11-18). Own fence kept.
 ## The model in the game (26 Dec 2026): `polish.py`
 
 `python polish.py ORIGINAL.glb OUTDIR [PART1.glb PART2.glb backdrop_trees.bin]` rebuilds the ground on a measured plan with stepped rows and real seats and writes
-`waca.glb` and `seats_*.bin`. ORIGINAL.glb is the model `build.py` left (only its scoreboard is kept).
+`waca.glb` and `seats_*.bin`. ORIGINAL.glb is the model `build.py` left (none of it is kept).
 
 - Plan: three 1987 State Library aerials and the 1992 one solved together on the towers, wicket square, aisles and roof
   corners (about half a metre). The camera warning above is about `cam92f.json` only; that camera is not used here.
@@ -23,7 +23,9 @@ no sponsor boards, no lettering (director 2026-11-18). Own fence kept.
 - With the last three files (the surroundings as they were before) it also does the land round the ground as in the 1992
   aerial: asphalt car parks with their bay lines, the cars in their own bays and colours, the white rail, dry verges, the
   street trees, the map's lawn and dry-grass colours; four houses the photo does not have are taken out.
-- `yard.npz` + `yardh.py`: the ground between the stands and the street, and its heights.
+- `yard.npz` + `region.py`: the bitumen, the scoreboard's slab and the lawn between the stands and the streets, and the land cut to meet them.
+- Scoreboard (27 Dec): the hand-worked board of 1990-2005 with its clock gable; the game's live score is its middle (`sbface`). The two boards beside it are blank.
+- Behind the Lillee-Marsh Stand: the police headquarters and its street front, from the 1987 and 1992 aerials.
 
 ## The first model (18 Nov 2026)
 

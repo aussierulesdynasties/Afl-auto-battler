@@ -49,6 +49,7 @@ def plates():
         d.rectangle((x, y, x + 169, y + 92), fill=c[0]); d.polygon([(x, y), (x + 46, y), (x + 20, y + 40), (x, y + 92)] if n % 2 else [(x + 169, y), (x + 110, y + 92), (x + 169, y + 92)], fill=c[1]); d.text((x + 85, y + 22), str(n + 1), font=small, fill=(236, 236, 240), anchor="mm")
         d.rectangle((x, y + 96, x + 90, y + 169), fill=(34, 38, 52)); d.text((x + 45, y + 133), str(n + 1), font=big, fill=(226, 228, 232), anchor="mm")
     return png(im)
+for n, c in dict(sky_sign_blue=(38, 56, 108), sky_sign_red=(208, 52, 58), sky_roof_blue=(74, 104, 172), sky_roof_red=(222, 112, 96)).items(): k.paint(n, col=c, rough=.6)      # the lettering, on the wall (2024 photo) and on the roof (aerial)
 k.paint("sky_step", tex=noise((126, 128, 131), 6), rough=.95)          # the rows' concrete
 k.paint("sky_stair", tex=noise((176, 180, 184), 4), rough=.9)          # aisle steps
 k.paint("sky_wall", tex=noise((178, 180, 180), 5, blot=5), rough=.9)   # pale precast wall at the field, balcony front
@@ -253,8 +254,8 @@ def seats():
         for v in (-4.5, -1.5, 1.5, 4.5): q = np.array([U(m, v + e, 8.8) for e in (-.28, .28)]); Q, nn = R.at(q, np.full(2, df(10) + .06)); put("seat_sky_gold", np.c_[Q, np.full(2, zf(10))], nn)
 LEGS = []
 def put(col, P, nn):
-    """seats, each with the bracket it stands on"""
-    seat(col, P, nn); e = np.stack([nn[:, 1], -nn[:, 0]], 1); c = P[:, :2] + nn * .40; f = lambda w, z: np.c_[c + e * w, P[:, 2] + z]; A, B, C, D = f(-.05, 0), f(.05, 0), f(.05, .44), f(-.05, .44); LEGS.append(np.concatenate([np.stack([A, B, C], 1), np.stack([A, C, D], 1)]))
+    """seats, each with the dark bracket in the gap beside it"""
+    seat(col, P, nn); e = np.stack([nn[:, 1], -nn[:, 0]], 1); c = P[:, :2] + nn * .50; f = lambda w, z: np.c_[c + e * w, P[:, 2] + z]; A, B, C, D = f(.228, 0), f(.272, 0), f(.272, .52), f(.228, .52); LEGS.append(np.concatenate([np.stack([A, B, C], 1), np.stack([A, C, D], 1)]))
 def tile(M, u0, u1, d, z0, z1, n, top, lean=0.):
     """a board or a number of the plates picture, facing the field"""
     x, y = (n - 1) % 6 / 6, (n - 1) // 6 / 6; w, h, o = (170 / 1020, 93 / 1020, 0) if top else (91 / 1020, 74 / 1020, 96 / 1020); p = [pts(M, np.array(u), np.array(dd), np.array(z)) for u, dd, z in ((u0, d, z0), (u1, d, z0), (u1, d + lean, z1), (u0, d + lean, z1))]
@@ -306,7 +307,7 @@ def front():
         for u in (-.6, .6): bx(M, u - .04, u + .04, -1.33, -1.25, 0, Z0 - .1, "sky_steel", "rails")
     for t in TU:       # a tunnel through the lower rows: walls, the board over it, a curtain inside, a pipe gate at the field
         M = loc(t); z8 = zf(8); wl = [(-.4, -.1), (-.4, 1.5), (.35, 1.5)] + [(df(i), zf(i) + .12) for i in range(1, 8)] + [(6.75, z8 + .12), (6.75, z8), (14, z8), (14, -.1)]
-        for sg in (-1, 1): end(M, sg * 2.15, wl, "sky_wall", "rows", th=.2)
+        for sg in (-1, 1): end(M, sg * 2.15, wl, "sky_edge", "rows", th=.2); rail(M, [(sg * 2.15, -.3, 1.5), (sg * 2.15, .35, 1.5)] + [(sg * 2.15, df(i), zf(i) + .12) for i in range(1, 8)] + [(sg * 2.15, 6.7, z8 + .12)], .75, "sky_steel", posts=1.3, w=.045)
         sweep(M, -2.05, 2.05, [(-.4, .01), (14, .01)], "sky_edge", "rows"); sweep(M, -2.05, 2.05, [(14, 0), (14, 3.9), (6.75, 3.9)], "sky_dark", "rows"); sweep(M, -2.25, 2.25, [(6.75, 3.9), (6.75, z8)], "sky_edge", "rows"); bx(M, -2.05, 2.05, 6.62, 6.74, 3.9, 4.45, "sky_board", "rows")
         bx(M, -2.0, 2.0, 11.9, 12, .85, 2.75, "sky_blue", "rows"); rail(M, [(-2.2, 6.68, z8), (2.2, 6.68, z8)], .85, "sky_steel", posts=1.5, w=.045)
         for sg in (-1, 1): rail(M, [(sg * 2.02, -.3, 0), (sg * .04, -.3, 0)], 1.05, "sky_steel", posts=.66, w=.05)
@@ -378,6 +379,29 @@ def roof():
     bx(R, 12, 23.2, 25, 34, 21.6, 24.7, "sky_roof", "roof"); bx(R, 244.6, 253.3, 26, 33.6, 21.6, 24.3, "sky_roof", "roof")
     for u in (8.0, 11.7): bx(R, u, u + .2, 25, 34, 21.6, 24.7, "sky_roof", "roof")
     for d in (25, 33.8): bx(R, 8.0, 11.9, d, d + .2, 21.6, 24.7, "sky_roof", "roof")
+S_ = np.linspace(0, R.L, 2401); U_ = np.r_[0, np.hypot(*np.diff(R.at(S_, 0 * S_ + 35.6)[0], axis=0).T).cumsum()]      # metres along the outside wall
+at_u = lambda u: np.interp(np.asarray(u) % U_[-1], U_, S_)
+def signs():
+    """the lettering of the Sky Stadium years, from the ground's own mark (sign.json: outlines in the mark's units, 244 wide): on the north wall at the place and
+    size measured on the 2024 photo (35.8 m wide, letters .25 deep on level rails), and painted on the roof, west and east, letter by letter off the aerial"""
+    L = json.loads(HERE.with_name("sign.json").read_text()); tri = lambda q: ears(q["o"]) if not q["h"] else np.concatenate([ears(p) for p in split(q)])
+    def split(q):      # a letter with a hole, cut in two through the hole
+        from shapely.geometry import Polygon, box
+        p = Polygon(q["o"], q["h"]); x = float(np.mean(np.array(q["h"][0])[:, 0])); return [list(g.exterior.coords)[:-1] for bb in (box(-9, -9, x, 99), box(x, -9, 299, 99)) for g in getattr(p.intersection(bb), "geoms", [p.intersection(bb)]) if g.area > .01]
+    k_, base, left = .147, 12.93, 359.8; W = lambda x, y, d: pts(R, at_u(left - np.asarray(x) * k_), np.asarray(d) + 0. * np.asarray(x), base + (49.3 - np.asarray(y)) * k_)
+    for n, m in (("sky", "sky_sign_blue"), ("stadium", "sky_sign_red")):
+        for q in L[n]:
+            T = tri(q); V = W(T[..., 0], T[..., 1], 36.15); V[(np.cross(V[:, 1] - V[:, 0], V[:, 2] - V[:, 0])[:, :2] * V[:, 0, :2]).sum(1) < 0] = V[(np.cross(V[:, 1] - V[:, 0], V[:, 2] - V[:, 0])[:, :2] * V[:, 0, :2]).sum(1) < 0][:, ::-1]; emit(m, V, "drum")
+            for o in [q["o"], *q["h"]]: o = np.array(o + o[:1]); A, B = W(o[:, 0], o[:, 1], 36.15), W(o[:, 0], o[:, 1], 35.9); emit(m, np.concatenate([quad(A[i], A[i + 1], B[i + 1], B[i]) for i in range(len(A) - 1)]), "drum")
+    for ys, x0, x1 in (((18.5, 23.7, 28.8, 33.9, 39.2, 44.3), 0, 98), ((28.8, 33.9, 39.2, 44.3), 98, 243)):
+        for y in ys: x = np.arange(x0, x1 + 1, 7.); A = W(x, 0 * x + y, 35.8); [bar(A[i], A[i + 1], .12, .12, "sky_edge", "drum") for i in range(len(x) - 1)]
+    # the roof: metres along the curve 22 m out from the field edge, falling; sky's scale .167, STADIUM the same letters set wider
+    T22 = np.r_[0, np.hypot(*np.diff(R.at(S_, 0 * S_ + 22.)[0], axis=0).T).cumsum()]; zr = lambda d: np.interp(d, [20.1, 27, 33.5, 35.2], [21.65, 22.0, 22.3, 22.2]) + .08
+    for c in (185.19 + 11.0, 457.78 + 40.15):      # where the s begins, west and east
+        F = lambda x, y, m: pts(R, np.interp(c - np.asarray(x), T22, S_), 20.65 + np.asarray(y) * .168, zr(20.65 + np.asarray(y) * .168))
+        def flat(m, P): e = np.cross(P[:, 1] - P[:, 0], P[:, 2] - P[:, 0])[:, 2] < 0; P[e] = P[e][:, ::-1]; emit(m, P, "roof")
+        for q in L["sky"]: T = tri(q); flat("sky_roof_blue", F(T[..., 0] * .1636, T[..., 1], 0))
+        for q, x in zip(L["stadium"], (0, 3.95, 7.8, 12.95, 16.65, 20.1, 25.35)): T = tri(q); cx = (min(p[0] for p in q["o"]) + max(p[0] for p in q["o"])) / 2; flat("sky_roof_red", F((T[..., 0] - cx) * .163 + 19.0 + x, T[..., 1] - 2.7, 0))
 def drum():
     ext = lambda s: np.interp(s, [4.5, 40, 60, 80, 100], [46.0, 45.0, 43.5, 40.3, 36.9])      # the lower roof's outer edge, south to west (aerial)
     def wall(a, b, dw, top, n):
@@ -387,10 +411,11 @@ def drum():
             w = q if a <= q <= b else None
             if w is None: continue
             M = loc(w); dd = float(dw(np.array(w))); bx(M, -.35, .35, dd - .8, dd - .1, -.05, 3.4, "sky_edge", "drum")
-        for i in range(43):      # four rows of slots, each about 16.5 m apart (rail yard photo)
-            for z, o in ((19.5, 0), (14.9, .35), (10.4, .67), (5.9, 0)):
-                w = (i + o) * R.L / 43
-                if a + 1 < w < b - 1 and z < top - 1: bx(loc(w), -.95, .95, (dd := float(dw(np.array(w)))) - .02, dd + .05, z, z + .42, "sky_dark", "drum")
+        for i in range(36):      # four rows of slots, one of each to a bay (every one measured on the 2024 photo from the north)
+            for z, o in ((19.2, 0), (14.9, -6.4), (10.3, 6.45), (5.7, 0)):
+                w = float(at_u(339 + i * U_[-1] / 36 + o))
+                w += R.L if w < a else 0
+                if a + 1 < w < b - 1 and z < top - 1: M = loc(w); dd = float(dw(np.array(w))); bx(M, -1.2, 1.2, dd - .02, dd + .05, z - .25, z + .25, "sky_dark", "drum")
     wall(100, R.L + 4.5, lambda s: 0 * s + 35.6, 21.0, 0); wall(4.5, 100, lambda s: ext(s) - .6, 19.9, 1)
     s = R.cuts(4.5, 100); E = ext(s); J = lambda d, z: pts(R, s, d, np.full(len(s), float(z)) if np.isscalar(z) else z); A, B, C, D = J(0 * s + 35.7, 20.7), J(E, 20.1), J(E, 19.75), J(E - .6, 19.75)
     for X, Y, m in ((A, B, "sky_roof"), (B, C, "sky_canopy"), (C, D, "sky_canopy")): emit(m, np.concatenate([quad(X[i], X[i + 1], Y[i + 1], Y[i]) for i in range(len(s) - 1)]), "drum")
@@ -440,7 +465,7 @@ def deck():
         M = Rect(a, b); L = np.linalg.norm(b - a); bx(M, -.1, L + .1, -1.3, 1.3, top + 3.5, top + 3.7, "sky_roof", "deck"); [bx(M, u - .1, u + .1, -.1, .1, top, top + 3.5, "sky_steel", "deck") for u in np.linspace(.5, L - .5, 4)]
     for x, y in ((450, 890), (518, 915), (592, 955), (655, 995)):
         c = A(150 + x / 2.2, 600 + (y - 680) / 2.2); g = np.array([.42, .91]); M = Rect(c - g * 6, c + g * 6); bx(M, 0, 12, -2, 2, top + 2.9, top + 3.1, "sky_dark", "deck"); [bx(M, u - .1, u + .1, d - .1, d + .1, top, top + 2.9, "sky_steel", "deck") for u in (.4, 6, 11.6) for d in (-1.8, 1.8)]
-bowl(); aisles(); front(); seats(); balcony(); boxes(); roof(); drum(); masts(); deck()
+bowl(); aisles(); front(); seats(); balcony(); boxes(); roof(); drum(); signs(); masts(); deck()
 def prune():
     """the paints nothing uses any more, and their pictures, out of the file"""
     use = {p.mat for p in k.prims if p.keep.any()} | {m for _, m in G}; j = k.j; old = j["materials"]; keep = [i for i, m in enumerate(old) if m["name"] in use]; at = {i: n for n, i in enumerate(keep)}; j["materials"] = [old[i] for i in keep]
@@ -451,10 +476,24 @@ def prune():
     for m in j["materials"]:
         for v in {id(v): v for v in T(m)}.values(): v["index"] = tn[v["index"]]
     j["textures"] = [dict(j["textures"][t], source=imn[j["textures"][t]["source"]]) for t in tx]; j["images"] = [j["images"][t] for t in im]
+def chair():
+    """one tip-up chair, folded as the empty ones are (2017 panorama, seen from behind; Macarthur photo, from the front): a moulded back .46 wide, nearly square,
+    its top rolled forward, the folded pan in front of it with its round end showing below. z runs back from the front of the step."""
+    def slab(o, front, back):
+        """a closed plate: outline o [(x, y)], its front and back faces' z at a height and a place across"""
+        o = [np.array(p, float) for p in o]; n = len(o); f = np.array([(x, y, front(x, y)) for x, y in o]); b = np.array([(x, y, back(x, y)) for x, y in o]); T = ears(o); area = sum(o[i - 1][0] * o[i][1] - o[i][0] * o[i - 1][1] for i in range(n)); r = range(n) if area > 0 else range(n)[::-1]; r = list(r); out = []
+        for t in T: a, c, d = [(x, y, back(x, y)) for x, y in t]; out.append((a, d, c)); a, c, d = [(x, y, front(x, y)) for x, y in t]; out.append((a, c, d))      # seen from behind and from the field
+        for i, j in zip(r, r[1:] + r[:1]): out += [(f[i], b[i], b[j]), (f[i], b[j], f[j])]
+        t = np.array(out, float); return t if np.einsum("ij,ij->i", t[:, 0], np.cross(t[:, 1], t[:, 2])).sum() < 0 else t[:, ::-1]      # clockwise from outside, as Godot draws
+    lean = lambda y: .545 + (y - .40) * .19; curl = lambda x: -.5 * x * x
+    B = slab([(-.205, .41), (0, .40), (.205, .41), (.23, .50), (.23, .82), (.20, .875), (0, .89), (-.20, .875), (-.23, .82), (-.23, .50)], lambda x, y: lean(y) - .03 + curl(x) - (.04 if y > .87 else 0), lambda x, y: lean(y) + curl(x))
+    P = slab([(-.14, .27), (.14, .27), (.20, .35), (.205, .74), (.15, .80), (-.15, .80), (-.205, .74), (-.20, .35)], lambda x, y: .425 + (y - .3) * .10, lambda x, y: .475 + (y - .3) * .10)
+    M = [np.tile([p], (3, 1)) for p in ((0, 0, .35), (0, .44, .10), (0, .44, .52))]      # marks, not drawn: the floor and the pan when it is down, where a supporter sits (Oval3DCrowd.sitting_spot)
+    np.concatenate([B, P, np.array(M, float)]).astype("<f4").tofile(OUT / "seat_tmpl.bin"); print("chair", len(B) + len(P), "triangles")
 emit("sky_leg", np.concatenate(LEGS), "seat_posts")
 prune()
 for (nd, m), q in G.items(): k.add(m, np.concatenate([a for a, _ in q]), uv=np.concatenate([b for _, b in q]), node=nd)
-OUT.mkdir(parents=True, exist_ok=True); k.save(str(OUT / "sky.glb")); tot = 0
+OUT.mkdir(parents=True, exist_ok=True); chair(); k.save(str(OUT / "sky.glb")); tot = 0
 for c, q in SEATS.items(): a = np.concatenate(q).astype("<f4"); tot += len(a); a.tofile(OUT / ("seats_%s.bin" % c)); print("%-18s %6d" % (c, len(a)))
 print("seats", tot, "| triangles", {n: sum(len(a) for (nd, _), q in G.items() if nd == n for a, _ in q) for n in {n for n, _ in G}}, sum(len(a) for q in G.values() for a, _ in q))
 if len(sys.argv) > 3:      # the surroundings: part 1, part 2, the near trees' places
