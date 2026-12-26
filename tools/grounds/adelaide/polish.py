@@ -18,6 +18,7 @@ BASE, OUT = sys.argv[1:3]
 BEIGE, CREAM, TREAD, RISER, STEP = (206, 199, 184), (222, 212, 188), (172, 168, 159), (150, 146, 138), (198, 193, 183)
 WHITE, TUBE, GREY, DARK, RAIL = (238, 238, 234), (214, 207, 192), (150, 149, 144), (62, 60, 58), (46, 48, 52)
 RIB = (176, 168, 150)
+EDGE = (180, 180, 177)          # the round white tubes along the roofs' front: under the sun they burnt out at 238
 CEIL = (190, 170, 152)
 LED, NAVY, BRICK, OCHRE, GLASS, COL = (26, 44, 132), (30, 38, 62), (172, 78, 52), (204, 158, 92), (34, 40, 38), (208, 203, 190)
 TEAL, PALE, MAROON, RED = "sage", "slate", "orange", "red"
@@ -72,14 +73,14 @@ def bays(G, F, B, rf, rb, crown, bulge, cells, twin, canopies, rail=False, first
         def f(u, v, F0=F0, F1=F1, B0=B0, B1=B1, k=k, T=T, o=o):
             u, v = np.broadcast_arrays(np.asarray(u, float), np.asarray(v, float)); u, v = u[..., None], v[..., None]; au, av = arc(u), arc(v)
             return (1 - v) * ((1 - u) * F0 + u * F1) + v * ((1 - u) * B0 + u * B1) + UP * ((1 - v) * rf[k] * au + v * rb[k] * au + RISE * av + crown[k] * au * av) + o * bulge[k] * au * v + T * LEAN * av * (1 - 2 * u)
-        S = Shell(G, f, steel=TUBE, under=(236, 233, 224)); nu, nv = cells[k]; S.fabric(nu * 3, nv * 2 + 2, puff=.1, ribs=nu); S.net(nu, nv, r=.155, col=RIB)
+        S = Shell(G, f, steel=TUBE, under=(236, 233, 224)); nu, nv = cells[k]; S.fabric(nu * 3, nv * 2 + 2, puff=.1, ribs=nu) if twin else S.sheet(nu * 3, nv * 2 + 2); S.net(nu, nv, r=.155, col=RIB)
         t = np.linspace(0, 1, 25); P = f(t, 0 * t); front = -o
         if twin:
             a, b = P - UP * .28 + front * .1, P - UP * .5 + front * 1.0; G.add("ao_steel", [pipe(a, .17, 8), pipe(b, .17, 8)], TUBE); q = np.linspace(0, 1, int(np.linalg.norm(F1 - F0) / 1.15)); a, b = f(q, 0 * q) - UP * .28 + front * .1, f(q, 0 * q) - UP * .5 + front * 1.0
             G.add("ao_steel", [beam(x, y, .07) for x, y in zip(a, b)], TUBE)
-        else: G.add("ao_steel", pipe(P - UP * .3 + front * .35, .27, 10), WHITE)
+        else: G.add("ao_steel", pipe(P - UP * .3 + front * .35, .27, 10), EDGE)
         e = 1.1 if twin else .7; lo, hi = P + front * e + UP * (-.12 if twin else .02), P + front * (e - .1) + UP * .6
-        G.add("ao_membrane", [grid(np.stack([lo, hi])), grid(np.stack([hi, P + UP * .2])), grid(np.stack([lo, P - UP * .12]))], WHITE, plain=True)
+        G.add("ao_membrane", [grid(np.stack([lo, hi])), grid(np.stack([hi, P + UP * .2])), grid(np.stack([lo, P - UP * .12]))], CLOTH, plain=True)
         G.add("ao_steel", pipe(f(t, 0 * t + 1) - UP * .3, .17, 8), TUBE)
         # the row of lamps under the front edge
         for q in np.linspace(.12, .88, 12):
@@ -95,9 +96,9 @@ def bays(G, F, B, rf, rb, crown, bulge, cells, twin, canopies, rail=False, first
     for k, side in ((0, -1), (n, 1)):
         T = F[1] - F[0] if k == 0 else F[n] - F[n - 1]; T = T * [1, 0, 1]; T = T / np.linalg.norm(T) * side; X0, X1 = F[k] + T * .5, B[k] + T * .5; tab, part = first if first and k == 0 else canopies
         v = np.linspace(0, 1, 19); C = X0 + (X1 - X0) * v[:, None]; q = lambda c: np.interp(v, tab[0], tab[c])[:, None]; out, up = q(1), q(2); sm = lambda a: np.concatenate([a[:1], (a[:-2] + 2 * a[1:-1] + a[2:]) / 4, a[-1:]]); out, up = sm(out), sm(up)
-        O = C + T * out + UP * up; A = C + T * out * part + UP * up * (.94 if part < 1 else 1); lunette(X0, X1, A, T); G.add("ao_steel", pipe(O, .2, 8), WHITE if not twin else TUBE)
+        O = C + T * out + UP * up; A = C + T * out * part + UP * up * (.94 if part < 1 else 1); lunette(X0, X1, A, T); G.add("ao_steel", pipe(O, .2, 8), EDGE if not twin else TUBE)
         if part < 1:
-            m = (A + O) / 2 + UP * .15; G.add("ao_membrane", [grid(np.stack([A, m, O])), grid(np.stack([A + UP * .14, m + UP * .16, O + UP * .14]))], (232, 229, 220), plain=True); G.add("ao_steel", [tube(A[i] - UP * .12, O[i] - UP * .12, .06, n=5) for i in range(2, 19, 2)] + [tube(A[-1], O[-1], .12, n=6)], TUBE)
+            m = (A + O) / 2 + UP * .15; q = grid(np.stack([A, m, O])); G.skin(q, q - UP, (232, 229, 220)); q = grid(np.stack([A + UP * .14, m + UP * .16, O + UP * .14])); G.skin(q, q + UP, CLOTH); G.add("ao_steel", [tube(A[i] - UP * .12, O[i] - UP * .12, .06, n=5) for i in range(2, 19, 2)] + [tube(A[-1], O[-1], .12, n=6)], TUBE)
     for k in range(n + 1):
         T = F[min(k + 1, n)] - F[max(k - 1, 0)]; T = T * [1, 0, 1]; T /= np.linalg.norm(T); a, b = F[k] + UP * .35, B[k] + UP * .35; w = T * .46
         G.add("ao_paint", [quad(a - w, a + w, b + w, b - w), quad(a - w - UP * .3, a + w - UP * .3, b + w - UP * .3, b - w - UP * .3), quad(a - w - UP * .3, a - w, a + w, a + w - UP * .3)], (196, 194, 186), plain=True)
@@ -689,7 +690,7 @@ E_EDGE = ((0, .1, .25, .35, .5, .6, .75, .9, 1), (0, .15, .5, .85, 1.5, 2.05, 3.
 
 
 def west(G):
-    bays(G, WF, WB, (2.2, 2.14, 3.0, 2.4, 2.5), (2.4, 2.5, 2.9, 2.4, 2.4), (1.6, 1.8, 2.6, 1.7, 1.7), (3, 3, 3.5, 3, 3), ((9, 6), (9, 6), (12, 6), (9, 6), (9, 6)), False, (W_EDGE, 1.0), rail=True, first=(TIP, 1.0))
+    with G.roof(): bays(G, WF, WB, (2.2, 2.14, 3.0, 2.4, 2.5), (2.4, 2.5, 2.9, 2.4, 2.4), (1.6, 1.8, 2.6, 1.7, 1.7), (3, 3, 3.5, 3, 3), ((9, 6), (9, 6), (12, 6), (9, 6), (9, 6)), False, (W_EDGE, 1.0), rail=True, first=(TIP, 1.0))
     for j in (0, 5):
         F, B = np.array(WF[j], float), np.array(WB[j], float); t = (F - np.array(WF[1 if j == 0 else 4])) * [1, 0, 1]; t /= np.linalg.norm(t); c = F + (B - F) * .62; X = F + (B - F) * .52 + t * (.5 + (2.95 if j == 0 else 2.3)) + UP * (2.4 if j == 0 else 2.15); tree(G, [-54.8, 18.9, 107.6] if j == 0 else [-91.3, 18.8, -74.35], F, B, t, 9.0 if j == 0 else 14.3, sides=(-1,), canopy=X, ve=.87, nv=.89, low=.45)
     cj = [np.array(WF[j]) + (np.array(WB[j]) - np.array(WF[j])) * .62 for j in (0, 2, 3)]; cj = [(-54.8, 107.6)] + [(c[0], c[2]) for c in cj[1:]] + [(-91.3, -74.35)]
@@ -862,7 +863,7 @@ EAST_BACK = ((3.1, 17.94), (6.08, 19.86), (8, 21.1), (9.78, 22.69), (11.7, 23.12
 def east(G):
     L = EL; ends = [L.loc(p)[0] for p in EF]; j = [L.loc((f[0] * .45 + b[0] * .55, f[2] * .45 + b[2] * .55))[0] for f, b in zip(EF, EB)]; VF = (26.9, 60.3, 102.7, 136.4)
     EO = [tuple(np.array(b) + (np.array(b) - np.array(f)) / np.hypot(b[0] - f[0], b[2] - f[2]) * 5.2) for f, b in zip(EF, EB)]
-    bays(G, EF, EO, (2.0, 2.7, 3.8, 3.05, 2.0), (2.8, 3.9, 4.8, 3.7, 2.5), (.45, 1.0, 1.15, .7, .4), (3.2, 4.3, 5.6, 4.3, 3.2), ((8, 7), (9, 7), (11, 7), (9, 7), (8, 7)), True, (E_EDGE, .6))
+    with G.roof(): bays(G, EF, EO, (2.0, 2.7, 3.8, 3.05, 2.0), (2.8, 3.9, 4.8, 3.7, 2.5), (.45, 1.0, 1.15, .7, .4), (3.2, 4.3, 5.6, 4.3, 3.2), ((8, 7), (9, 7), (11, 7), (9, 7), (8, 7)), True, (E_EDGE, .6))
     y0, tr, ri = 18.3, .8, .49; sl = ri / tr; bmax = (24.3, 26.2, 27.6, 26.0, 23.4); bj = (15.0, 13.4, 13.6, 13.6, 13.4, 15.0); moved = lambda s: np.interp(s, EL_S, EL_D); DE = 12.75
 
     bk = lambda s: np.interp(s, *np.array(EAST_BACK).T)
@@ -1012,7 +1013,8 @@ def river(G):
     for s in (e1, e2): O = L.at(s, 0, 0); U = L.at(s, 1, 0) - O; G.add("ao_paint", plate([(M.d(0) - .1, 5.75), (M.d(3) + .2, 5.75), (M.d(3) + .2, M.y(3) + .5), (M.d(0) - .1, M.y(0) + .55)], O, U, UP, (L.at(s + .15, 0, 0) - O)), BEIGE, plain=True)
     G.add("ao_paint", [L.strip(PW, PE, M.d(15), M.y(14), 7.1, M.y(14)), L.strip(0, e1, -9.3, 5.78, 8, 5.78), L.strip(e1, e2, M.d(3) - .1, 6.55, 8, 6.55), L.strip(e2, Z, -9.3, 5.78, 8, 5.78)], TREAD); G.add("ao_paint", [quad(L.at(s, M.d(3) - .1, 5.78), L.at(s, 8, 5.78), L.at(s, 8, 6.55), L.at(s, M.d(3) - .1, 6.55)) for s in (e1, e2)], TREAD); handrail(G, L.at(np.linspace(PW + 12, PE - 2, 40), M.d(15) + .3, M.y(14)), .95, (206, 208, 206), 1.7); V_ = np.arange(62.95 - 7 * 7.9, Z - 5, 7.9); up_ = (V_ > e1) & (V_ < e2); props(G, L, V_, -3.6, 3.4, np.where(up_, 6.55, 5.78), np.where(up_, 1.32, .88), 4.45)
     river_ends(G, L, rake, back, lo2, hi2); band(G, L, 2, Z - 2, 7.4, 0, 17.4, .3, (66, 63, 60))
-    river_roof(G, L, back, y0, sl); south(G, L, back, y0, sl, t)
+    with G.roof(): river_roof(G, L, back, y0, sl)
+    south(G, L, back, y0, sl, t)
 
 
 def black_rows(G, L, a, b, d0, y0, n=3, d9=6.6):
@@ -1074,7 +1076,7 @@ def river_roof(G, L, back, y0, sl):
 
     def f(u, v):          # v 1 is over the back tube, the eave goes on past it
         u, v = np.broadcast_arrays(np.asarray(u, float), np.asarray(v, float)); A, B = edge(u), K(u) + UP * .7; w = v[..., None]; h = np.clip(np.sin(np.pi * np.clip(w, 0, 1) ** 1.18), 0, None) ** .7 - np.clip(w - 1, 0, None) * 1.2; return A * (1 - w) + B * w + UP * AM(u)[..., None] * h
-    S = Shell(G, f, steel=(178, 170, 152), under=(236, 233, 224)); S.fabric(66, 24, 0, 1.045, puff=.4, ribs=22, th=.15)
+    S = Shell(G, f, white=RIVER, steel=(178, 170, 152), under=(236, 233, 224)); S.fabric(66, 24, 0, 1.045, puff=.4, ribs=22, th=.15)
     N, R = 28, 20; col = (186, 178, 160)          # ribs, rows of crossings
     for i in range(1, N): S.line(np.full(23, i / N), np.linspace(.0, 1, 23), .2, .55, 7, col)
     for k in (-1, 1):
@@ -1082,7 +1084,7 @@ def river_roof(G, L, back, y0, sl):
             t = np.arange(R + 1); u = (i + k * t) / N; m = (u > -1e-6) & (u < 1 + 1e-6)
             if m.sum() > 1: S.line(np.clip(u[m], 0, 1), t[m] / R, .135, .5, 6, col)
     u = np.linspace(0, 1, 81); lip, e = F(u), edge(u); q = inn(u)
-    G.add("ao_membrane", [grid(np.stack([lip + UP * .55, e])), grid(np.stack([lip, lip + q * 2.0 + UP * .15]))], WHITE, plain=True); G.add("ao_membrane", grid(np.stack([lip - q * .06, lip + UP * .55 - q * .06])), (214, 208, 194), plain=True); G.add("ao_membrane", pipe(e + UP * .02, .05, 5), (186, 182, 172), plain=True)
+    G.add("ao_membrane", [grid(np.stack([lip + UP * .55, e])), grid(np.stack([lip, lip + q * 2.0 + UP * .15]))], (198, 197, 190), plain=True); G.add("ao_membrane", grid(np.stack([lip - q * .06, lip + UP * .55 - q * .06])), (188, 183, 171), plain=True); G.add("ao_membrane", pipe(e + UP * .02, .05, 5), (150, 147, 139), plain=True)
     # the truss along the front: three tubes and the webs between
     w = np.linspace(.015, .985, 57); g = np.clip(a(w) * 4, 0, 1); C1, C2, C3 = F(w) + inn(w) * .5 - UP * .25, F(w) + inn(w) * 2.6 - UP * 1.35 * g, f(w, .045) - UP * .7; G.add("ao_steel", [pipe(C1, .16, 7), pipe(C2, .27, 9), pipe(C3, .16, 6)], TUBE)
     W = []

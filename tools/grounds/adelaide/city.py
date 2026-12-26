@@ -5,7 +5,7 @@ BASE holds the untouched buildings.bin, buildings_col.bin and landmarks.glb; OUT
 import json, sys, os, colorsys
 import numpy as np
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
-from glbkit import Kit, quad, box, beam, tube
+from glbkit import Kit, quad, box, beam, tube, pipe
 
 FAR, END, TALL = 700., 1750., 18.     # GroundModels' own facades (SURROUNDS "facades") do what is nearer than FAR
 HEIGHTS = {9: 73.0, 1752: 57.5, 10: 48.5, 203: 3.0}     # the InterContinental, Eos, the Riverside building, the Festival Centre's deck: metres, off the photo
@@ -141,7 +141,7 @@ def tennis(K, F, y0=-.03):
 def festival(K, y0=-.03):
     """the Festival Centre's two white faceted shells over the river (sweetlime_2024, its camera solved: slc.py). The faces to the river are the photo's corners; the far sides,
     which no photo here shows, close down to the map's outline"""
-    G3 = lambda p: np.array([p[0], y0 + p[2], p[1]]); add = lambda V, c: K.add("town_paint", np.concatenate(V), node="town", col=c); f = lambda *P: np.concatenate([np.stack([G3(P[0]), G3(P[i]), G3(P[i + 1])])[None] for i in range(1, len(P) - 1)]); W_, DK = (204, 204, 200), (50, 52, 56)
+    G3 = lambda p: np.array([p[0], y0 + p[2], p[1]]); add = lambda V, c: K.add("town_paint", np.concatenate(V), node="town", col=c); f = lambda *P: np.concatenate([np.stack([G3(P[0]), G3(P[i]), G3(P[i + 1])])[None] for i in range(1, len(P) - 1)]); W_, DK = (172, 172, 170), (50, 52, 56)
     # the playhouse, nearer the bridge
     tl, e1, e2, e3, tr = (93, 441, 4.5), (62.7, 444.7, 8), (48.9, 457.7, 8), (40.8, 480.5, 8), (45.7, 488.6, 4.5); a, b, c, d = (92.5, 466.4, 18), (78.6, 485.5, 18), (80.5, 453.4, 13.6), (62, 476.4, 13.6); k0, k1 = (120, 470, 2.8), (100, 504, 2.8)
     add([f(tl, a, c), f(tl, c, e1), f(e1, c, d, e2), f(e2, d, e3), f(c, a, b, d), f(d, b, tr), f(d, tr, e3), f(a, tl, k0), f(a, k0, k1, b), f(b, k1, tr)], W_); low = lambda q, s=.0: (q[0] + s, q[1] + s * .3, 2.5); add([f(low(p, 2), low(q, 2), (q[0] + 2, q[1] + .6, 7.6), (p[0] + 2, p[1] + .6, 7.6)) for p, q in ((e1, e2), (e2, e3))] + [f(tl, low(e1, 2), (e1[0] + 2, e1[1] + .6, 7.6)), f(tr, low(e3, 2), (e3[0] + 2, e3[1] + .6, 7.6))], DK)
@@ -195,6 +195,13 @@ def main(base, out, tones):
         K.add("town_paint", np.concatenate(G_ or [np.zeros((0, 3, 3))]), node="town", col=glass) if G_ else None; K.add("town_paint", np.concatenate(S_), node="town", col=wall if not dark else np.clip(wall * 1.25, 0, 255))
         T = ears(f); P = np.c_[f[:, 0], np.full(n, y0 + h - .5), f[:, 1]]; K.add("town_paint", P[T], node="town", col=R_[k])
     ward(K); tennis(K, F); festival(K); leaves(K, os.path.join(out, 'near_trees.json'))
+    for m, c in (("tennis_roof", (.41, .425, .455)), ("bridge_white", (.40, .42, .435))):          # linear: at .85 and .89 they burnt out in the sun; the photo's dome films (225, 225, 226)
+        next(x for x in K.j["materials"] if x["name"] == m)["pbrMetallicRoughness"]["baseColorFactor"][:3] = c
+    # the cloth's ribs across the tennis dome, eight as in sweetlime_2024; its shape is landmarks.py's TENNIS, a rounded square
+    cx, cy, a_, b_, edge, crown = -138., -103., 20., 20.5, 9., 1.2; cr, sr = np.cos(np.radians(-2.5)), np.sin(np.radians(-2.5))
+    for q in (np.arange(8) - 3.5) / 4.35:
+        w = np.linspace(-1, 1, 19) * (1 - q ** 4) ** .25 * .995; x, y = a_ * w, b_ * q + 0 * w; h = edge + crown * (1 - np.sqrt(q ** 4 + w ** 4)) + .07
+        K.add("tennis_roof", pipe(np.stack([cx + x * cr - y * sr, h, -(cy + x * sr + y * cr)], 1), .13, 4), node="tennis_ribs")
     K.save(out + "/landmarks.glb"); print("tall blocks", N, "left on the map", len(keep), "measured tones", len(ok), "dark", int(D.sum()))
     np.concatenate([np.r_[[len(F[k]), H[k]], F[k].ravel()] for k in keep]).astype("<f4").tofile(out + "/buildings.bin"); C[keep].tofile(out + "/buildings_col.bin")
 

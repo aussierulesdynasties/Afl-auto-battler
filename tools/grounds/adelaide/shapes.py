@@ -1,6 +1,6 @@
 """Parts for polish.py: one stand's plan (Line), seating tiers, doorways, plates cut from outlines, roof shells and raised letters.
 Model metres, x east, y up, z south. Everything returns or adds triangles painted by corner colour (this model is painted that way)."""
-import json, os, sys
+import contextlib, json, os, sys
 import numpy as np
 import shapely, shapely.affinity
 from shapely.geometry import Polygon
@@ -74,6 +74,14 @@ def uvs(V, mat):
 
 
 class Ground:
+    @contextlib.contextmanager
+    def roof(self):
+        """what is built inside goes in a mesh of its own, <stand>_roof: GroundModels keeps those at full detail from afar, where the engine's coarser copies of the
+        steel under a shell stand up through it"""
+        n = self.node; self.node = n + "_roof"
+        try: yield
+        finally: self.node = n
+
     def __init__(self, path):
         self.k = Kit(path); self.seats = {}; self.count = {}; self.node = "polish"
 
@@ -83,6 +91,12 @@ class Ground:
         if not len(V): return
         plain = mat == "ao_steel" if plain is None else plain
         node = node or self.node; self.k.add(mat, V, np.full((len(V), 3, 2), .06) if plain else uvs(V, mat), node, col); self.count[node] = self.count.get(node, 0) + len(V)
+
+    def skin(self, V, to, col):
+        """one side of a thin roof, drawn only from the side it faces: the two sides lie 12 cm apart, and in the engine's coarser far copies
+        the pale underside came through the top in patches"""
+        if not any(m["name"] == "ao_skin" for m in self.k.j["materials"]): self.k.clone("ao_membrane", "ao_skin", doubleSided=False)
+        self.add("ao_skin", facing(V, to)[0], col, plain=True)
 
     def seat(self, col, P, back, right):
         """seats of a colour: the middle of each on the floor, the way their backs and right hands point.
@@ -294,20 +308,49 @@ def grid(P):
 def arc(t): return 4 * t * (1 - t)
 
 
+# What the roofs are painted. A sunlit crest films at 2.3 times its paint (26 Dec film), so a paint of 240 burnt out to 255 with every rib gone; these film at the photos' sunlit
+# tones: west (221, 220, 212), east (226, 222, 212), Riverbank (242, 238, 229) in sweetlime_2024, 191-226 under cloud in chappell_2026 and afl45_2025.
+CLOTH, RIVER, SEAM = (177, 180, 185), (173, 176, 182), .32
+
+
+def facing(V, to, *more):
+    """triangles turned to face `to` (the same triangles moved the way they should look), and what goes with their corners"""
+    bad = (np.cross(V[:, 1] - V[:, 0], V[:, 2] - V[:, 0]) * (to - V).mean(1)).sum(1) < 0; out = []
+    for x in (V, *more): x = x.copy(); x[bad] = x[bad][:, ::-1]; out.append(x)
+    return out
+
+
+def seams(n=8, px=32):
+    """a sheet roof's standing seams as a tile, n seams high, a pixel a centimetre: the soft shade beside the seam, faint as in the photo (a hard line crawls in rings from across the ground)"""
+    import io; from PIL import Image
+    p = np.ones(px); p[px // 2 - 4:px // 2 + 4] = (.97, .92, .87, .84, .84, .88, .93, .97); a = np.tile(p, n); a = np.where(a <= .0031308, a * 12.92, 1.055 * a ** (1 / 2.4) - .055) * 238; b = io.BytesIO(); Image.fromarray(np.repeat(np.repeat(a.round().astype("u1")[:, None], 8, 1)[..., None], 3, 2)).save(b, "PNG"); return b.getvalue()
+
+
 class Shell:
-    """A white fabric shell over a net of steel tubes. f(u, v) gives its places, u along the front 0..1, v from the front back 0..1."""
-    def __init__(self, G, f, white=(240, 240, 236), under=(226, 222, 212), steel=(214, 207, 192)):
+    """A white shell over a net of steel tubes. f(u, v) gives its places, u along the front 0..1, v from the front back 0..1."""
+    def __init__(self, G, f, white=CLOTH, under=(226, 222, 212), steel=(214, 207, 192)):
         self.G, self.f, self.white, self.under, self.steel = G, f, white, under, steel
 
     def nrm(self, u, v, e=1e-3):
         u, v = np.broadcast_arrays(np.asarray(u, float), np.asarray(v, float)); a = self.f(np.clip(u + e, 0, 1), v) - self.f(np.clip(u - e, 0, 1), v); b = self.f(u, v + e) - self.f(u, v - e); n = np.cross(a, b); n = n / np.maximum(np.linalg.norm(n, axis=-1, keepdims=True), 1e-9)
         return np.where(n[..., 1:2] < 0, -n, n)
 
+    def sheet(self, nu, nv, th=.12, lip=.95):
+        """a steel sheet roof: smooth, its standing seams SEAM apart running the long way, the folded edge of the front lip without them"""
+        v = np.linspace(0, 1, 400); d = np.r_[0, np.cumsum(np.linalg.norm(np.diff(self.f(0 * v + .5, v), axis=0), axis=1))]; V = np.r_[0, np.linspace(np.interp(lip, d, v), 1, nv)]
+        u, w = np.meshgrid(np.linspace(0, 1, nu + 1), V, indexing="ij"); P = self.f(u, w); N = self.nrm(np.clip(u, 1e-3, 1 - 1e-3), w); t = np.interp(w, v, np.maximum(d - lip, 0)) / SEAM / 8; q = np.stack([u * 0, t, t * 0], -1)
+        if not any(m["name"] == "ao_sheet" for m in self.G.k.j["materials"]): self.G.k.paint("ao_sheet", (255, 255, 255), rough=.9, tex=seams()); self.G.k.j["materials"][-1]["doubleSided"] = False
+        V, t = facing(grid(P), grid(P + N), grid(q)); self.G.k.add("ao_sheet", V, t[..., :2], self.G.node, self.white); self.G.count[self.G.node] = self.G.count.get(self.G.node, 0) + 2 * nu * nv; self.hem(P, P - N * th, N)
+
     def fabric(self, nu, nv, v0=0., v1=1., th=.12, puff=0.0, ribs=1):
         """puff: how far the cloth stands up between its ribs"""
         u, v = np.meshgrid(np.linspace(0, 1, nu + 1), np.linspace(v0, v1, nv + 1), indexing="ij"); P = self.f(u, v); N = self.nrm(np.clip(u, 1e-3, 1 - 1e-3), v); top = P + N * (puff * np.abs(np.sin(np.pi * u * ribs)) * np.clip(np.sin(np.pi * np.clip((v - v0) / (v1 - v0), 0, 1)) * 2, 0, 1))[..., None]
-        self.G.add("ao_membrane", grid(top), self.white, plain=True); self.G.add("ao_membrane", grid(P - N * th), self.under, plain=True)
-        for q, w in ((top[0], (P - N * th)[0]), (top[-1], (P - N * th)[-1]), (top[:, 0], (P - N * th)[:, 0]), (top[:, -1], (P - N * th)[:, -1])): self.G.add("ao_membrane", grid(np.stack([q, w], 0)), self.white, plain=True)
+        self.G.skin(grid(top), grid(top + N), self.white); self.hem(top, P - N * th, N)
+
+    def hem(self, top, low, N):
+        """the underside and the edges"""
+        self.G.skin(grid(low), grid(low - N), self.under)
+        for q, w in ((top[0], low[0]), (top[-1], low[-1]), (top[:, 0], low[:, 0]), (top[:, -1], low[:, -1])): self.G.add("ao_membrane", grid(np.stack([q, w], 0)), self.white, plain=True)
 
     def line(self, U, V, r, off=.32, n=6, col=None):
         """a tube under the shell through the net places (U, V)"""

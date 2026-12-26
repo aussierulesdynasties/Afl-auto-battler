@@ -138,7 +138,7 @@ const SURROUNDS := {
 	# (tools/grounds/york_park/surrounds.py), laid on the model's origin (the OSM pitch's centroid). It starts
 	# past the fence everywhere, under the model's concourse.
 	"york_park": {"y": -0.04, "inner": 92.0, "outer": 1024.0, "colour": Color(0.52, 0.51, 0.36),
-			"map": "surrounds.webp", "span": 2048.0, "trees": "trees.bin", "buildings": "buildings.bin",
+			"map": "surrounds.webp", "span": 2048.0, "trees": "trees.bin", "tree_colours": "trees_col.bin", "tree_lod": true, "deep_crowns": true, "buildings": "buildings.bin",
 			# Invermay in Google Earth: white and cream weatherboard, red and brown brick, grey render,
 			# pale showroom cladding.
 			# (linear, and dark enough for the sun not to burn them out; each roof's own tone is in roofs.bin: tools/grounds/roof_tones.py)
@@ -730,7 +730,8 @@ const MATERIAL_FIX := {
 		"h_pale": {"roughness": 1.0, "metallic_specular": 0.05}, "h_red": {"roughness": 1.0, "metallic_specular": 0.05},
 		"s_white": {"roughness": 0.95, "metallic_specular": 0.1}, "s_roof": {"roughness": 0.95, "metallic_specular": 0.1},
 		"s_panel": {"roughness": 0.95, "metallic_specular": 0.1}, "w_slab": {"roughness": 0.95, "metallic_specular": 0.1},
-		"w_sheet": {"roughness": 0.95, "metallic_specular": 0.1},
+		"w_sheet": {"roughness": 0.95, "metallic_specular": 0.1}, "s_roofl": {"roughness": 0.95, "metallic_specular": 0.1},
+		"s_roofd": {"roughness": 0.95, "metallic_specular": 0.1}, "s_clear": {"roughness": 0.95, "metallic_specular": 0.1},
 	},
 }
 
@@ -1109,7 +1110,7 @@ const SEAT_COLOURS := {
 	"seat_engie_shell": Color8(34, 34, 36),
 	# York Park's teal-green plastic (york_park/model/paint.py), the SCG's two seat colours
 	# (their glb material colours, linear -> sRGB).
-	"seat_plastic": Color(0.255, 0.365, 0.33),
+	"seat_plastic": Color(0.34, 0.46, 0.455),
 	# Barossa Park: the bright blue seats of Gather Round's temporary stands (the 2026 match photo).
 	"seat_barossa_blue": Color(0.12, 0.29, 0.62),
 	# The SCG's teal: lighter and greener than its glb material, as the seats read in Google Earth
@@ -1383,6 +1384,9 @@ static func instantiate(slug: String, base := "") -> Node3D:
 			# sun's shadow map, its shadows broke into blue-white speckle across the roof (PC check 2026-11-23)
 			for mi in model.find_children("nocast*", "GeometryInstance3D", true, false):
 				(mi as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			if FULL_DETAIL.has(slug):
+				for mi in model.find_children(FULL_DETAIL[slug], "GeometryInstance3D", true, false):
+					(mi as GeometryInstance3D).lod_bias = 128.0
 			root.add_child(model)
 	slice_big_meshes(root, SLICE_AT.get(slug, [SLICE_OVER, SLICES]))
 	var fit: Array = FIT.get(slug, [0.0, 0.0])
@@ -3753,13 +3757,18 @@ static func _detailed_land(map: Texture2D, tint: Color, called: String, slug := 
 
 
 ## Adelaide's far land (material adl_ranges): its vertex colours under the day's light. The ground's lights do not reach
-## 8 km, so after dark it goes dark with the sky. One-sided: the back of a far slope drew a black line along each ridge.
+## 8 km, so after dark it goes dark with the sky; the suburbs' trees and houses nearer than 2.6 km fade out to it. One-sided: the back of a far slope drew a black line along each ridge.
 const RANGES_SHADER := """
 shader_type spatial;
 render_mode cull_back, shadows_disabled;
 global uniform float oval_night;
+varying vec3 at;
+void vertex() {
+	at = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+}
 void fragment() {
-	ALBEDO = COLOR.rgb * (1.0 - 0.97 * clamp(oval_night, 0.0, 1.0));
+	float dark = mix(0.3, 0.97, smoothstep(1300.0, 2600.0, length(at.xz)));
+	ALBEDO = COLOR.rgb * (1.0 - dark * clamp(oval_night, 0.0, 1.0));
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.0;
 }
@@ -4275,6 +4284,9 @@ const FRONT_ONLY := {"mcg": ["roof_mint", "nth_glass"]}
 ## open sun. The real shadow (Commons "2024 Essendon v Hawthorn", 16 Mar 2024 16:19) is a deep solid one with a fine
 ## grid along its sunward edge, so solid-only is the closer of the two (43fdc94f 15 Dec 12:05; the grid is later).
 const NO_SHADOW := {"mcg": ["steel_white", "mast_grey"]}
+## Meshes kept at full detail however far the camera is: Adelaide Oval's white shells carry a net of steel tubes 0.2 m under
+## a thin skin, and in the engine's coarser far copies (the import's LODs) that steel stood up through the skin as bright patches.
+const FULL_DETAIL := {"adelaide": "ao_*_roof*"}
 ## The dark bezel drawn round a big screen's lit picture, a share of its width (Oval3DScreens._Face.BEZEL where a ground
 ## sets none). 0 at the MCG: its LED face is built to R2's lit area (25.24 m) inside the housing's own dark frame, so a
 ## bezel drawn inside it as well made the lit picture small (R2: 979 v the photo's 1037 px across, ~10% short in height;
