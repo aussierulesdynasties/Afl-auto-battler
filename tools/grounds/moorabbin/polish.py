@@ -5,7 +5,7 @@ Rebuilt from photos: the club building between the long stand and the G.G. Huggi
 its roof read off the matched aerial), the Huggins Stand (old-grandstands1: 55.5 m long on the aerial, decks back under the roof), the
 long stand's section, ends and back, the terraces (concrete edges with earth and grass between), the fence in front of the stands.
 
-After it, in tools/grounds: far_land.py moorabbin -37.9380475 145.0437128 DIR, ikon_park/paint_fit.py and ikon_park/land_colour.py moorabbin IN OUT (once each: its own glb; its backdrop_part1), face_right.py on the glbs, then seat_clear.py --write moorabbin."""
+After it, in tools/grounds: far_land.py moorabbin -37.9380475 145.0437128 DIR, ikon_park/paint_fit.py and ikon_park/land_colour.py moorabbin IN OUT (once each: its own glb; its backdrop_part1), moorabbin/town.py IN OUT (the 1997 aerial's roofs, houses and trees), face_right.py on the glbs, then seat_clear.py --write moorabbin."""
 import sys, os, json, math, io
 import numpy as np
 from PIL import Image

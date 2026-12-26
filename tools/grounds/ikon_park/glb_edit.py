@@ -14,7 +14,7 @@ class Ed:
         q=s.j['textures'][s.mat(n)['pbrMetallicRoughness']['baseColorTexture']['index']]; return s.j['images'][q.get('source',q.get('extensions',{}).get('EXT_texture_webp',{}).get('source'))]
     def tex(s,n): return Image.open(io.BytesIO(bytes(s.v[s.img(n)['bufferView']])))
     def settex(s,n,I,q=90):
-        o=io.BytesIO(); m=s.img(n)['mimeType']; I.save(o,'WEBP',quality=q,method=4) if m.endswith('webp') else I.save(o,'JPEG',quality=q) if m.endswith('jpeg') else I.save(o,'PNG'); s.v[s.img(n)['bufferView']]=bytearray(o.getvalue())
+        o=io.BytesIO(); m=s.img(n)['mimeType']; I.save(o,'WEBP',quality=q,method=4,exact=True) if m.endswith('webp') else I.save(o,'JPEG',quality=q) if m.endswith('jpeg') else I.save(o,'PNG'); s.v[s.img(n)['bufferView']]=bytearray(o.getvalue())
     def colours(s,n):
         k=s.names().index(n); r=[]
         for m in s.j['meshes']:

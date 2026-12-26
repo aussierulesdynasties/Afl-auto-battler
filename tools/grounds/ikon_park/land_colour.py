@@ -37,7 +37,7 @@ else:
 if slug == "whitten":     # the yards and verges close round the ground (street_soft): green where the 1986 aerial shows lawn or bush there, grey concrete where it does not, no tan
     PH = np.asarray(Image.open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "whitten", "e86_l.jpg")).convert("RGB")).astype("f4"); h, w = PH.shape[:2]; cam = np.array([501.16, 357.55, -610.87]); f = np.array([453.68, 308.80, -537.60]) - cam; f /= np.linalg.norm(f)
     R0 = np.cross(f, [0, 1, 0]); R0 /= np.linalg.norm(R0); U0 = np.cross(R0, f); r = -np.radians(-6.451); R, U = R0 * np.cos(r) - U0 * np.sin(r), R0 * np.sin(r) + U0 * np.cos(r); F = h / 2 / np.tan(np.radians(15.85 / 2))
-    b = nd.uniform_filter(PH, (3, 3, 1)); veg = st(b[..., 1] - b[..., 0], -7, 2) * st(b[..., 1] - b[..., 2], 4, 14); roof = ((b[..., 0] - b[..., 1] > 26) | (b.mean(-1) > 205)).astype("f4")
+    b = nd.uniform_filter(PH, (3, 3, 1)); veg = st(b[..., 1] - b[..., 0], -12, -2) * st(b[..., 1] - b[..., 2], 8, 18); roof = ((b[..., 0] - b[..., 1] > 26) | (b.mean(-1) > 205)).astype("f4")
     veg, sure = nd.gaussian_filter(veg * (1 - roof), 1.6), nd.gaussian_filter(1 - roof, 1.6); veg = st(veg / np.maximum(sure, .05), .10, .42)
     j = e.j; k = e.names().index("street_soft"); p = next(p for m in j["meshes"] for p in m["primitives"] if p.get("material") == k); A = p["attributes"]; ix = e.acc(p["indices"]).ravel().astype(int); Q = {n: e.acc(A[n]).astype("f4")[ix].reshape(len(ix) // 3, 3, -1) for n in ("POSITION", "NORMAL", "TEXCOORD_0", "COLOR_0") if n in A}
     for _ in range(9):
