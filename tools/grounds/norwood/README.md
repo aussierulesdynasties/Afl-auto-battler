@@ -19,3 +19,7 @@ The ground rebuilt to the MCG standard (docs/MCG_STANDARD.md), 2026-11-22.
 - QA: `qa/ge_compare.py` (plan/sheet), `qa/ge_shoot.js`. Google Earth snaps a view's target to the 3D
   mesh under it, so every view targets open grass (as at Manuka).
 - Rulings kept from 2026-11-18: no sponsor boards or lettering on the model; the ground's own picket fence stays.
+
+`stand_roof.py IN OUT` (once, last before `face_right.py`): the grandstand's two cupolas on the ridge's bends, its three
+front gables in the middle of their straights, the roof lining cut to the hipped ends, and the south-west light tower
+back in the notch beside the community centre, all from the aerial and photos 01, 03 and January 17.

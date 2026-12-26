@@ -1136,7 +1136,7 @@ const SEAT_COLOURS := {
 	# Hands Oval: the 2023 grandstand's mixed warm grey, grey and dark green seats, the orange stools along its terrace (photos of the finished stand).
 	"seat_hands": Color8(196, 186, 182), "seat_hands_grey": Color8(128, 124, 124), "seat_hands_green": Color8(52, 108, 98), "seat_hands_orange": Color8(214, 132, 40),
 	"seat_sky_gold": Color(0.778, 0.609, 0.197), "seat_sky_grey": Color(0.266, 0.281, 0.304),
-	"seat_bt": Color(0.173, 0.18, 0.196), "seat_mp": Color(0.219, 0.25, 0.296),
+	"seat_bt": Color(0.29, 0.345, 0.39), "seat_mp": Color(0.219, 0.25, 0.296),
 	# Adelaide Oval's stand colours, as its model paints them (tools/grounds/adelaide/export.py).
 	"seat_ao_navy": Color8(35, 55, 77), "seat_ao_charcoal": Color8(70, 70, 75),
 	"seat_ao_slate": Color8(150, 178, 182), "seat_ao_sage": Color8(114, 142, 132),
