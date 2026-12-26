@@ -1,13 +1,20 @@
 """trees.py AERIAL.jpg BASE_DIR OUT_DIR [LOOK.jpg]: the gum trees round Accor Stadium where today's aerial has them (26 Dec 2026).
 AERIAL: the 640 m square near_land.py --look leaves (north up, its middle the model's origin). BASE_DIR: backdrop_trees.bin and backdrop_trees_col.bin as the
 backdrop had them. All trees within 316 m are set anew: the shared tool looks for dark green crowns and found 60 of the hundreds of thin grey-green gums
-round the concourse, and the backdrop's own stood on roads, roofs and the plaza."""
+round the concourse, and the backdrop's own stood on roads, roofs and the plaza.
+trees.py --hand BASE_DIR OUT_DIR: only puts the six gums of HAND after the trees BASE_DIR has (the last step; run once)."""
 import sys, os
 import numpy as np, cv2
 from scipy import ndimage
 from scipy.spatial import cKDTree
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [os.path.dirname(HERE)]
 import near_land as nl
+# the gums in the stand's shade left of the boulevard's portal (backs_065): feet and crowns from roof_above_008 and _006 through their solved cameras, the outer two from today's aerial; a yellower olive than the rest in all three photos. x, z, height, crown, turn
+HAND = np.array([(145., 101.5, 14., 4.5, .31), (148.4, 92.7, 13.8, 4.4, 2.17), (151.4, 85.5, 13.7, 5.1, .74), (152.7, 79.9, 11.5, 3.2, 2.62), (167., 82.2, 12.5, 4.0, .12), (162.8, 71.4, 11., 3.5, 2.41)])
+if sys.argv[1] == '--hand':
+    B, O = sys.argv[2:4]; t = np.fromfile(os.path.join(B, 'backdrop_trees.bin'), '<f4').reshape(-1, 6); col = np.fromfile(os.path.join(B, 'backdrop_trees_col.bin'), '<f4').reshape(-1, 3); assert np.hypot(t[:, 0] - HAND[0, 0], t[:, 2] - HAND[0, 1]).min() > .5, 'they stand there already'
+    y = nl.floor('accor', HAND[:, 0], HAND[:, 1]); os.makedirs(O, exist_ok=True); print('feet', y.round(2))
+    np.r_[t, np.c_[HAND[:, 0], y, HAND[:, 1:]]].astype('<f4').tofile(os.path.join(O, 'backdrop_trees.bin')); np.r_[col, np.tile([.080, .058, .020], (len(HAND), 1))].astype('<f4').tofile(os.path.join(O, 'backdrop_trees_col.bin')); sys.exit()
 A, B, O = sys.argv[1:4]; half = 320.; im = cv2.imread(A); W = im.shape[0]; r = W / (2 * half); lab = cv2.cvtColor(im.astype('f4') / 255, cv2.COLOR_BGR2Lab)
 g = lambda c, s: cv2.GaussianBlur(c.astype('f4'), (0, 0), s * r); L, a, b = lab[..., 0], lab[..., 1], lab[..., 2]; rough = np.sqrt(np.maximum(g((L - g(L, 1.2)) ** 2, 1.), 0)); ls, as_, bs = g(L, .7), g(a, .7), g(b, .7)
 a2, b2, l2, ro = g(a, 2.), g(b, 2.), g(L, 2.), g(rough, 1.5)

@@ -471,7 +471,7 @@ const MATERIAL_FIX := {
 	"waverley_park": {"wv_grass": {"metallic_specular": 0.0}, "wv_asph": {"metallic_specular": 0.0}, "wv_dirt": {"metallic_specular": 0.0}, "wv_pink": {"metallic_specular": 0.0},
 		"wv_roof": {"roughness": 0.95, "metallic_specular": 0.1}, "wv_roofw": {"roughness": 0.95, "metallic_specular": 0.1}, "wv_roofm": {"roughness": 0.95, "metallic_specular": 0.1}},      # weathered sheet and bare ground: no grazing shine
 	# Accor Stadium (26 Dec): the sheets seen from below let the sky through (7 April 2023 and stands_059: panes about 150, 160, 172); lit by the grass alone they filmed 75, 94, 86.
-	"accor": {"acc_soffit": {"albedo_color": Color(1.80, 1.81, 1.99), "metallic_specular": 0.0}},
+	"accor": {"acc_soffit": {"albedo_color": Color(1.80, 1.81, 1.99), "metallic_specular": 0.0}, "acc_face": {"metallic_specular": 0.0}, "acc_rib": {"metallic_specular": 0.0}, "acc_sign": {"metallic_specular": 0.0}},
 	# Marrara (26 Dec): the black steel along the stand roof's edge shone pale against the sky; dull and dark in photos 10, 11, 16 and 21 (September 2025).
 	"marrara": {"mr_steel": {"metallic_specular": 0.0, "roughness": 1.0}, "mr_bracket": {"metallic_specular": 0.0, "roughness": 1.0}, "mr_black": {"metallic_specular": 0.0, "roughness": 1.0}},
 	# Barossa Park (26 Dec): what faces down over the forecourt is lit by the lawn alone and filmed grey-green (88, 103, 86); the builder's photos show the
@@ -865,6 +865,7 @@ const DAY_WINDOWS := {
 		"mr_under": 0.45, "mr_black": 1.0, "mr_steel": 0.7, "mr_bracket": 0.8, "mr_deckedge": 0.6, "mr_blockdark": 0.6, "mr_dark": 0.6, "mr_slab": 0.35, "mr_planter": 0.4,
 		"mr_clad": 0.2, "mr_lcpane": 0.4, "mr_panel": 0.3, "mr_terr": 0.25, "mr_white": 0.12, "mr_col": 0.25, "mr_block": 0.3, "mr_blockgrey": 0.25, "mr_weather": 0.25, "mr_louvre": 0.3,
 		"mr_cream": 0.15, "mr_cream2": 0.25, "mr_sheetgrey": 0.3, "mr_brownframe": 0.35, "mr_timber": 0.4, "mr_navy": 0.3, "mr_screen2": 0.6, "mr_conc": 0.12, "mr_step": 0.12,
+		"mr_fascia": 0.6, "mr_ceil": 0.15, "mr_cwall": 0.2, "mr_ply": 0.2, "mr_navylo": 0.3,
 		"sw_day": 1.0, "scr_day": -14.0}
 ## Glass that leans out over the field and mirrors the mown grass by day wherever the mirrored line of sight lands on it (the
 ## stand shader's field_glass, the grass in linear light). The Shane Warne Stand's boxes over and under its light blue deck: green
@@ -913,14 +914,18 @@ const DAY_LAMPS := {"mcc_conc": 0.547, "mcc_ceil": 0.238, "mcc_lounge": 0.547, "
 ## the inner rim and along the trusses lilac, the speaker pods as pale as photo 04 has them, and a warm cream strip under the rim
 ## beam where the lamps light it.
 const NIGHT_GLOW := {
-		# GMHBA (26 Dec, the night photo of 2024 and the entrance at dusk): the lamps of the four towers, the rooms behind the entrance glass.
-		"gm_lamp": Color(6.0, 6.0, 6.2), "nw_glass": Color(0.16, 0.12, 0.06), "nw_cream": Color(0.2, 0.15, 0.075),
+		# ENGIE: the small lights in the roofs over the back rows (photos of 2018 and March 2024).
+		"engie_down": Color(3.4, 2.9, 2.0),
+		# GMHBA (26 Dec, the night photo of 2024 and the entrance at dusk): the rooms behind the entrance glass.
+		"nw_glass": Color(0.11, 0.085, 0.045), "nw_slat": Color(0.05, 0.025, 0.01), "membrane_lit_nw": Color(0.42, 0.28, 0.12),
+		# and its roofs from below, lit by the lamps of the ground itself: the white fabric, the grey sheets behind it.
+		"membrane_lit_gm": Color(0.32, 0.36, 0.32), "zinc_under": Color(0.04, 0.038, 0.043),
 		# Football Park (tools/grounds/football_park/polish.py): the lamps of the four light towers, dark by day.
 		"fp_lamp": Color(6.0, 6.0, 6.2),
 		# Bruce Stadium (tools/grounds/bruce/polish.py): the lamps of the four light towers, dark by day.
 		"br_flood": Color(6.0, 6.0, 6.2),
-		# Accor Stadium (26 Dec, the 2025 grand final at night): the lamps under the roof edge and on the arches, the light bands along the tiers and round the boundary.
-		"acc_lamp": Color(6.0, 6.0, 6.2), "acc_led": Color(0.03, 0.06, 0.3),
+		# Accor Stadium (26 Dec, the 2025 grand final at night): the lamps under the roof edge and on the arches.
+		"acc_lamp": Color(6.0, 6.0, 6.2),
 		# Adelaide Oval (26 Dec, the April 2025 match photos at dusk): the lamps of the light towers and under the roofs, the LED ribbons and screens
 		"ao_lamp": Color(6.0, 6.0, 6.2), "ao_led": Color(0.03, 0.06, 0.3),
 		# Manuka Oval (26 Dec, the 2026 photo from behind with the lights on): the lamps of the light towers, dark by day
@@ -944,7 +949,7 @@ const NIGHT_GLOW := {
 		"gb_box_p": Color(0.1, 0.11, 0.24), "gb_box_p2": Color(0.02, 0.018, 0.07), "gb_foyer": Color(0.15, 0.135, 0.105), "gb_shopglass": Color(0.14, 0.11, 0.06)}
 ## Letters lit from inside after dark, painted on the same picture as the wall behind them: how strongly the picture's bright parts
 ## (the letters) glow (oval3d_stand's sign_glow). Optus's name signs, white and yellow on the dark bronze (photo 3d).
-const NIGHT_SIGNS := {"gm_led": 0.7, "gm_entry": 0.8, "gm_roofword": 0.6, "acc_sign": 0.6, "pf_led": 0.7, "pf_sign2": 0.6, "sign_a": 1.5, "sign_marvel": 1.2, "sign_stadium": 1.2, "sign_marvel_e": 1.2, "sign_stadium_e": 1.2, "outer_grid": 1.6, "gb_lit": 1.5}
+const NIGHT_SIGNS := {"gm_led": 0.7, "gm_entry": 0.8, "gm_roofword": 0.6, "gm_roofsign": 0.6, "acc_sign": 0.6, "pf_led": 0.7, "pf_sign2": 0.6, "sign_a": 1.5, "sign_marvel": 1.2, "sign_stadium": 1.2, "sign_marvel_e": 1.2, "sign_stadium_e": 1.2, "outer_grid": 1.6, "gb_lit": 1.5}
 ## The MCC's concrete is painted warm against the day's blue sky light; under the night lamps that warmth showed as
 ## pink-lilac fascias and plum undersides (t65 night: piers, drums and the L4 fascia went x0.79 red, x0.68 green,
 ## x0.70 blue from day to night). At night each gets this back: that measured cast taken out, and a paint warmed by
@@ -1065,13 +1070,13 @@ const SEAT_COLOURS := {
 	"seat_wv_blue": Color8(74, 88, 134), "seat_wv_dkgreen": Color8(42, 68, 50), "seat_wv_dusk": Color8(136, 102, 98), "seat_wv_green": Color8(54, 118, 82),
 	"seat_wv_maroon": Color8(112, 50, 56), "seat_wv_navy": Color8(34, 38, 60), "seat_wv_red": Color8(176, 42, 48), "seat_wv_rose": Color8(186, 86, 84),
 	"seat_wv_rust": Color8(140, 78, 66), "seat_wv_sage": Color8(122, 142, 116), "seat_wv_timber": Color8(116, 102, 90), "seat_wv_white": Color8(176, 170, 166),
-	"seat_wv_yellow": Color8(206, 156, 62),
+	"seat_wv_yellow": Color8(206, 156, 62), "seat_wv_post": Color8(150, 152, 150),
 	# Football Park (tools/grounds/football_park/polish.py): bare aluminium benches, the front rows old timber (1997 aerial, the empty bays).
 	"seat_fp_silver": Color8(152, 153, 157), "seat_fp_timber": Color8(134, 121, 102),
 	# Bruce Stadium (tools/grounds/bruce/polish.py): one orange-brown everywhere (two photos of 18 April 1990).
 	"seat_br_orange": Color8(190, 104, 42),
 	# Subiaco Oval (tools/grounds/subiaco/polish.py): the dark green seats of all its stands (level photo from the south seats).
-	"seat_subi_green": Color8(34, 82, 70),
+	"seat_subi_green": Color8(36, 74, 72),
 	# Accor Stadium (tools/grounds/accor/polish.py): slate blue and aqua in waves, the club seats black (006, stands_050, stands_059, 7 April 2023); its seat brackets.
 	"seat_acc_slate": Color8(136, 160, 198), "seat_acc_aqua": Color8(126, 184, 200), "seat_acc_club": Color8(52, 58, 66), "acc_leg": Color8(120, 124, 128),
 	# The WACA (tools/grounds/waca/polish.py): brown and clay terraces, green, cream and old green rows, the Inverarity's orange and blue, the Prindiville's grey-brown and maroon, the Lillee-Marsh's green and navy, bare timber benches (1987 State Library photos, 1992 aerial).
@@ -1288,7 +1293,7 @@ const SEAT_COLOURS := {
 	"seat_nw_green": Color8(46, 112, 74), "seat_nw_blue": Color8(38, 72, 138), "seat_nw_timber": Color8(150, 84, 50),
 	"seat_nw_teal": Color8(70, 124, 134), "seat_nw_red": Color8(70, 124, 134),   # Norwood's stand is all teal (photos 01, 02, 23)
 	# Marrara (tools/grounds/marrara, photos of September 2025): the stand's sun-faded blue, orange and purple shells on galvanised legs.
-	"seat_mr_blue": Color8(112, 172, 208), "seat_mr_orange": Color8(232, 104, 58), "seat_mr_purple": Color8(144, 82, 124), "mr_strap": Color8(150, 153, 155),
+	"seat_mr_blue": Color8(112, 172, 208), "seat_mr_orange": Color8(232, 104, 58), "seat_mr_purple": Color8(144, 82, 124), "mr_strap": Color8(98, 103, 106),
 	# Victoria Park (tools/grounds/victoria_park, photos of 2026): the terraces' weathered planks, the Ryder Stand's varnished timber,
 	# its old rows, the black plastic seats and their galvanised straps.
 	"seat_vp_terrace": Color8(122, 108, 90), "seat_vp_timber": Color8(158, 124, 72), "seat_vp_old": Color8(104, 88, 70),
@@ -4455,7 +4460,8 @@ static func _sign_depth(model: Node) -> void:
 ## clear band: its top (roof_mint, every normal up) seen from above as before, nothing from below, where the sky shows
 ## through the clear sheet's underside (roof_soffit_c, see MATERIAL_FIX).
 ## (22 Dec) nth_glass: the glazed strip under the north roof's edge, for the outside only (north_wall.py).
-const FRONT_ONLY := {"mcg": ["roof_mint", "nth_glass"]}
+## (27 Dec) acc_soffit: the bright underside 0.26 m below Accor's roof sheet, from below only (from high up it came through the sheet in white hatching).
+const FRONT_ONLY := {"mcg": ["roof_mint", "nth_glass"], "accor": ["acc_soffit"]}
 ## Steel that throws no sun shadow (faces 4): the MCG's white steel standing 56-61 m up behind the roof's front edge
 ## (ray cast from the match camera, 30 May 15:15) cut the sun passing over that edge into a few big diagonal bars across
 ## open sun. The real shadow (Commons "2024 Essendon v Hawthorn", 16 Mar 2024 16:19) is a deep solid one with a fine

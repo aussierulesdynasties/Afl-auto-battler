@@ -3,9 +3,14 @@
 - the paving had bright tan stripes 11 m wide all over; today's aerial and the two photos from the air (roof_above_006, _008) have plum brown bricks, with
   paler bands you hardly see. Recoloured in its own picture, brick by brick.
 - the light masts along the boulevard stood in zigzags, their tops 18 m from their feet: out, polish.py builds them straight on the same feet.
+- the street south east of it ended up to 4 m short of its real kerb, with a wedge of grass between: asphalt, gutter, kerb and bricks up to it now (backs_065,
+  today's aerial).
+- face_right.py last: a few of the landmarks' faces ran against their own normals.
 Also writes work/ring.npz, the brick red road round the bowl and the grey strips beside it (r and angles read off the aerial), for polish.py to lay on it."""
-import sys, os, json, struct, io
+import sys, os, json, struct, io, math
 import numpy as np, trimesh
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from face_right import fix
 from PIL import Image
 A, O = sys.argv[1:3]; HERE = os.path.dirname(os.path.abspath(__file__)); b = open(A, 'rb').read(); n = struct.unpack('<I', b[12:16])[0]; j = json.loads(b[20:20 + n]); B = bytearray(b[28 + n:]); BV = j['bufferViews']
 lin = lambda v: np.where(np.asarray(v, float) < .04045, np.asarray(v, float) / 12.92, ((np.asarray(v, float) + .055) / 1.055) ** 2.4); enc = lambda v: np.where(v < .0031308, v * 12.92, 1.055 * np.clip(v, 0, None) ** (1 / 2.4) - .055)
@@ -29,8 +34,30 @@ v['byteOffset'], v['byteLength'] = len(B), len(q); B += q
 while len(B) % 4: B += b'\0'
 out = [i for i, x in enumerate(j['nodes']) if x.get('name') in ('bg_blvd_towers', 'bg_blvd_tower_caps', 'bg_blvd_tower_pv', 'bg_blvd_tower_bases')]; assert len(out) == 4      # the light masts stood in zigzags, their concrete feet 4 m off; polish.py towers() has both (forecourt.py: their places)
 for x in j['scenes'] + j['nodes']: k = 'nodes' if x in j['scenes'] else 'children'; x.update({k: [i for i in x[k] if i not in out]} if k in x else {})
+# the street's north kerb (today's aerial, 15 points of it within .8 m of this line): new asphalt over the whole street (the land came up through the old in patches), the gutter, the kerb 15 cm high, and bricks falling back to the plaza
+SL = -.4428; KZ = lambda x: 120.85 + SL * (x - 220); nx, nz = -SL / math.hypot(1, SL), 1 / math.hypot(1, SL); road = trimesh.util.concatenate([trimesh.Trimesh(mesh(x['name'])[1], mesh(x['name'])[3], process=False) for x in j['nodes'] if x.get('name', '').startswith('bg_roads_s')])
+kx = np.linspace(150., 294.8, 110); at = lambda d: (kx + nx * d, KZ(kx) + nz * d); ds = np.arange(.6, 11.6, .1); hit = ~np.isnan(np.array([top(road, *at(d)) for d in ds])); assert hit.any(0).all(); w0 = ds[np.argmax(hit, 0)]; w = ds[len(ds) - 1 - np.argmax(hit[::-1], 0)] - .05; print('street short of its kerb by %.1f to %.1f m; its far edge %.1f to %.1f m' % (w0.min(), w0.max(), w.min(), w.max()))
+gy = lambda d: top(g, *at(d)); y0 = np.maximum(gy(.45), gy(0.)) + .07; sm = lambda a: np.convolve(np.r_[a[0], a[0], a, a[-1], a[-1]], np.ones(5) / 5, 'valid'); y0 = np.maximum(sm(y0), y0 - .02); row = lambda d, y: np.stack([at(d)[0], y, at(d)[1]], -1)
+quads = lambda R_: np.concatenate([np.stack([np.stack([a_[:-1], b_[:-1], b_[1:]], 1), np.stack([a_[:-1], b_[1:], a_[1:]], 1)], 1).reshape(-1, 3, 3) for a_, b_ in zip(R_[:-1], R_[1:])]); f_ = np.linspace(0, 1, 12)
+def asph(f): d = .45 + (w - .45) * f; r_ = top(road, *at(d)); return y0 if f == 0 else np.fmax(np.fmax(r_ + .015, gy(d) + .04), np.where(np.isnan(r_), y0 - .1 * f, -99.))
+AS = quads([row(.45 + (w - .45) * f, asph(f)) for f in f_]); c_ = np.cross(AS[:, 1] - AS[:, 0], AS[:, 2] - AS[:, 0]); AS[c_[:, 1] < 0] = AS[c_[:, 1] < 0][:, ::-1]; c_ *= np.sign(c_[:, 1:2]); c_ /= np.linalg.norm(c_, axis=1)[:, None]
+KERB = dict(gutter=quads([row(0., y0), row(.45, y0)]), kerbface=quads([row(0., y0 - .1), row(0., y0 + .15)]), kerbtop=quads([row(0., y0 + .15), row(-.3, y0 + .16)]), edge=quads([row(-d, np.maximum(gy(-d) + .13, (y0 + .16) * (1 - f) + (gy(-d) + .13) * f)) for d, f in ((.3, 0.), (1.5, .3), (3., .65), (4.6, 1.), (6.2, 1.))]))
+def put(a, k, tg): 
+    while len(B) % 4: B.append(0)
+    BV.append(dict(buffer=0, byteOffset=len(B), byteLength=a.nbytes, target=tg)); B.extend(a.tobytes()); e = dict(bufferView=len(BV) - 1, componentType={'<f4': 5126, '<u4': 5125, '<u2': 5123}[a.dtype.str], count=len(a), type=k)
+    if k == 'VEC3': e.update(min=a.min(0).tolist(), max=a.max(0).tolist())
+    if a.dtype.str == '<u2': e['normalized'] = True
+    j['accessors'].append(e); return len(j['accessors']) - 1
+P_ = AS.reshape(-1, 3); q = [x for x in j['nodes'] if x.get('name') == 'bg_roads_s03'][0]; q = j['meshes'][q['mesh']]['primitives']; assert j['accessors'][q[0]['attributes']['COLOR_0']].get('normalized'), 'road colours'      # the backdrop's own asphalt: its picture lies flat over the land, 105 m wide
+q.append(dict(attributes=dict(POSITION=put(P_.astype('<f4'), 'VEC3', 34962), NORMAL=put(np.repeat(c_, 3, 0).astype('<f4'), 'VEC3', 34962), TEXCOORD_0=put(np.stack([P_[:, 0] * .0096 - .006, P_[:, 2] * .0095 + 1.0402], -1).astype('<f4'), 'VEC2', 34962), COLOR_0=put(np.tile(np.array([60900, 60900, 60900, 65535], '<u2'), (len(P_), 1)), 'VEC4', 34962)), indices=put(np.arange(len(P_), dtype='<u4'), 'SCALAR', 34963), material=q[0]['material']))
+_, W, o_, LF = mesh('bg_road_lines'); W = W.copy(); LF = np.asarray(LF).reshape(-1, 3); i = np.flatnonzero((np.abs(W[:, 0] - 222) < 76) & (np.abs((W[:, 2] - KZ(W[:, 0])) * nz - 6) < 7)); am = trimesh.Trimesh(P_, np.arange(len(P_)).reshape(-1, 3), process=False); y = top(am, W[i, 0], W[i, 2]); ok = ~np.isnan(y); W[i[ok], 1] = np.maximum(W[i[ok], 1], y[ok] + .025)
+LF = LF[np.isin(LF, i).all(1)]; bc = np.array([(a, b, 1 - a - b) for a in np.linspace(0, 1, 13) for b in np.linspace(0, 1, 13) if a + b < 1.001]); tw = [np.flatnonzero(np.hypot(*(W[i][:, [0, 2]] - W[k_][[0, 2]]).T) < .06) for k_ in i]      # a painted line is 5 m a piece: lifted until the asphalt between its ends is under it too
+for _ in range(6):
+    q_ = np.einsum('kc,tcx->tkx', bc, W[LF]); lack = np.nan_to_num(top(am, q_[..., 0].ravel(), q_[..., 2].ravel()).reshape(q_.shape[:2]) + .012 - q_[..., 1], nan=0.).max(1); np.maximum.at(up := np.zeros(len(W)), LF.ravel(), np.repeat(np.maximum(lack, 0), 3)); W[:, 1] += up
+    y_ = W[i, 1].copy(); W[i, 1] = [y_[t].max() for t in tw]
+print('lines still under the asphalt', int((lack > .002).sum()), 'of', len(LF)); B[o_:o_ + W.nbytes] = W.astype('<f4').tobytes(); print('lines on it', int(ok.sum()))
 j['buffers'][0]['byteLength'] = len(B); s = json.dumps(j, separators=(',', ':')).encode(); s += b' ' * (-len(s) % 4); open(O, 'wb').write(struct.pack('<4sII', b'glTF', 2, 28 + len(s) + len(B)) + struct.pack('<I4s', len(s), b'JSON') + s + struct.pack('<I4s', len(B), b'BIN\0') + bytes(B))
-m = trimesh.Trimesh(V, F, process=False); R = {}      # angles from east towards south, metres from the model's origin
+fix(O); m = trimesh.Trimesh(V, F, process=False); R = dict(KERB)      # angles from east towards south, metres from the model's origin
 for k, bits in dict(red=((178, 190, 47, 174), (178, 187, 196, 252), (155, 171, 172, 206)), grey=((171.4, 177.4, 160, 208), (171, 177, 83, 90), (171, 177, 107, 117))).items():
     T = []
     for r0, r1, t0, t1 in bits:
@@ -39,9 +66,8 @@ for k, bits in dict(red=((178, 190, 47, 174), (178, 187, 196, 252), (155, 171, 1
     R[k] = np.concatenate(T)
 q = np.arange(-320., 321.); X, Z = np.meshgrid(q, q, indexing='ij'); hp, hg = [top(o, X.ravel(), Z.ravel()).reshape(X.shape) for o in (m, g)]; h = np.where(np.isnan(hp), hg + .08, np.fmax(hp - .04, hg)); r = np.hypot(X, Z); t = np.degrees(np.arctan2(Z, X)) % 360
 no = np.isnan(hp) & (np.isnan(hg) & (r > 149) & (X < -100) & (Z < -80) | (r > 149) & (t > 47) & (t < 252) & (r < np.where(t < 174, 186, np.where(t < 196, 174.5, 183))))      # inside the ring all is paved (today's aerial); the backdrop left lawn there, and one hole with nothing in it north west of the bowl
-kx, kz = np.array([(165, 134), (193, 127.5), (200, 124.8), (210, 121), (220, 117.4), (230, 113.6), (240, 109.8), (250, 106), (260, 101.8), (270, 97.6), (280, 93), (290, 88), (300, 83.5)], float).T      # the kerb of the street south east of it (the same aerial): bricks right up to it
 rd = np.concatenate([a_[f_].reshape(-1, 3) for a_, f_ in ((mesh(x['name'])[1], mesh(x['name'])[3]) for x in j['nodes'] if x.get('name', '').startswith('bg_roads_s'))]); rd = trimesh.Trimesh(rd, np.arange(len(rd)).reshape(-1, 3), process=False); hr = top(rd, X.ravel(), Z.ravel()).reshape(X.shape)
-no |= np.isnan(hp) & np.isnan(hr) & (X > 150) & (X < 300) & (Z > 40) & (Z < np.interp(X, kx, kz)) & (r > 180)
+no |= np.isnan(hp) & np.isnan(hr) & (X > 150) & (X < 300) & (Z > 40) & (Z < KZ(X) - 4.6) & (r > 180)
 def spread(a, n, f):
     for _ in range(n): t = np.stack([np.roll(a, d, (0, 1)) for d in ((0, 0), (1, 0), (-1, 0), (0, 1), (0, -1))]); a = f(a, t)
     return a
