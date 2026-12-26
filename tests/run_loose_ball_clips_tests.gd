@@ -270,7 +270,8 @@ func _off_the_skin(skel: Skeleton3D, side: String, middle: Vector3, way: Vector3
 	return near
 
 
-## Tapped: at the second the entry gives, and only about then, the ball is on the fingers of the hand that taps it.
+## Tapped: at the second the entry gives, and only about then, the ball is on the fingers of the hand that taps it. Where
+## the entry has a second it is off them ("off_s"), it is on them all the way from the one to the other, and gone after.
 func _tapped(name: String) -> void:
 	var e: Dictionary = _entries[name]
 	var p: Dictionary = _oval.players[MAN]
@@ -283,21 +284,33 @@ func _tapped(name: String) -> void:
 	var path: Array = e["ball"]["path"]
 	var near := INF
 	var when := 0.0
+	var due := float(e["moments"]["smother_s" if e["moments"].has("smother_s") else "tap_s"])
+	var off := float(e["moments"].get("off_s", due))
+	var on_them := 0.0
+	var gone := INF
 	for k in range(10 * (path.size() - 1)):
 		var t := k / 10.0
 		ap.seek(t / float(e["ball"]["hz"]), true)
 		var a: Array = path[int(t)]
 		var c: Array = path[int(t) + 1]
 		var ball := Vector3(a[0], a[1], a[2]).lerp(Vector3(c[0], c[1], c[2]), t - int(t))
+		var now := INF
 		for finger in ["index", "middle", "ring", "pinky"]:
-			var tip := skel.global_transform * skel.get_bone_global_pose(skel.find_bone(finger + "_03" + side)).origin
-			if tip.distance_to(ball) < near:
-				near = tip.distance_to(ball)
-				when = t / float(e["ball"]["hz"])
+			now = minf(now, (skel.global_transform * skel.get_bone_global_pose(skel.find_bone(finger + "_03" + side)).origin).distance_to(ball))
+		var at := t / float(e["ball"]["hz"])
+		if now < near:
+			near = now
+			when = at
+		if at >= due and at <= off:
+			on_them = maxf(on_them, now)
+		elif at > off + 0.05:
+			gone = minf(gone, now)
 	print("%s: the ball is nearest a finger at %.3f s, %.3f m" % [name, when, near])
 	_check(near < FINGERS, "%s: the ball is on the fingers that tap it (%.3f m)" % [name, near])
-	var due := float(e["moments"]["smother_s" if e["moments"].has("smother_s") else "tap_s"])
-	_check(absf(when - due) < 0.05, "%s: at the second the entry gives (%.3f s)" % [name, when])
+	_check(when > due - 0.05 and when < off + 0.05, "%s: at the second the entry gives (%.3f s)" % [name, when])
+	if off > due:
+		print("%s: from %.3f to %.3f s it is within %.3f m of a finger, and %.3f m from them after" % [name, due, off, on_them, gone])
+		_check(on_them < FINGERS and gone > FINGERS, "%s: it is on his fingers until %.3f s (%.3f m), then off them (%.3f m)" % [name, off, on_them, gone])
 	ap.play("idle")
 
 

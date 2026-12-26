@@ -89,7 +89,7 @@ Each success has its failure (study §2.5). Left-footers use a mirror that swaps
 | tackle | front, side, behind × lead foot; branches: holding the ball, held to a ball-up, ball knocked loose, fended off | 12 tackle clips (6 pairs: behind, left, right; GASP); fended off: fend_off_01 (off footage, 2026-12-23), on the players, nothing plays it yet and the defender has no landing; tackle_sling_01, tackle_swing_01 and tackle_drag_01 (off footage, 2026-12-24), on the players, nothing plays them yet | A |
 | pressure | chase, arms out, a corralling run | none | B |
 | bump, shepherd | bump, shepherd for a teammate | bump_contest_01, bump_finals_01 | B |
-| ruck (centre bounce, ball-up, throw-in) | run-up and leap, tap forward, to either side, grab, jostle before the bounce | ruck_jump_01 | A |
+| ruck (centre bounce, ball-up, throw-in) | run-up and leap, tap forward, to either side, grab, jostle before the bounce | ruck_jump_01; loose_ball_ruck_fingertips_01 (two men at a ball-up, won off the fingertips, the ball drops at their feet; off footage, 2026-12-26), on the players, nothing plays it yet | A |
 | stoppage set-up | mids jostling at the drop, wrestles, blocks | loose_ball_wait_01 (one man waiting at a contest) and loose_ball_watch_01 (one man watching a high ball in); off footage, 2026-12-25, on the players, nothing plays them yet; no jostle, wrestle or block | A |
 | get up | from a tackle, roll left and right | getup_roll_l, _r (GASP) | A |
 
