@@ -73,16 +73,16 @@ const FEND_OFF_GLB := {"res://assets/oval3d/fend_off_01.glb": ["fend_off_01_carr
 const SPECCY_GLB := {"res://assets/oval3d/speccy_back.glb": ["speccy_back_leaper", "speccy_back_under"],
 		"res://assets/oval3d/speccy_over.glb": ["speccy_over_leaper", "speccy_over_under"],
 		"res://assets/oval3d/speccy_shoulder.glb": ["speccy_shoulder_leaper", "speccy_shoulder_under"]}
-## Loose-ball moments read off footage, a file each with the one or two men in it (tools/oval3d/film_loose_ball.py; their
+## Loose-ball moments read off footage, a file each with the one to four men in it (tools/oval3d/film_loose_ball.py; their
 ## moments, places and the ball's whole path are in loose_ball_clips.json): a man lets a tapped ball bounce at his boots,
 ## takes it low in two hands as it kicks up, turns and runs on; a man in the air over another taps a high ball on with his
 ## right hand and lands (director 24 Dec 2026: "Approve both"); a one-hand scoop on the run, a ball taken over the shoulder
 ## in stride, one fumbled, chased and taken again, a jumping tap-on over his own head, a kick smothered by a diving man, and
 ## a loose ball picked up, turned with and snapped off the left boot, and two men with no ball, one waiting at a contest and
-## one watching a high ball in (director 25 Dec 2026: "All anims look good btw"), and a ruck contest at a ball-up, won off
-## the fingertips so that the ball drops at their feet (director 26 Dec 2026: "Bulldogs ruck looks good"; the
-## centre-bounce contest is RUCK_CONTEST_RES). On the players and ready; nothing in a match plays them yet. On the
-## MetaHuman skeleton, so private like the rest.
+## one watching a high ball in (director 25 Dec 2026: "All anims look good btw"), a ruck contest at a ball-up, won off the
+## fingertips so that the ball drops at their feet (director 26 Dec 2026: "Bulldogs ruck looks good"; the centre-bounce
+## contest is RUCK_CONTEST_RES), and Jeff Farmer's mark over a pack, four men (director 26 Dec 2026: "Pack mark amazing").
+## On the players and ready; nothing in a match plays them yet. On the MetaHuman skeleton, so private like the rest.
 const LOOSE_BALL_GLB := {"res://assets/oval3d/loose_ball_swoop_01.glb": ["loose_ball_swoop_01"],
 		"res://assets/oval3d/loose_ball_leap_tap_01.glb": ["loose_ball_leap_tap_01_tapper", "loose_ball_leap_tap_01_other"],
 		"res://assets/oval3d/loose_ball_scoop_01.glb": ["loose_ball_scoop_01"],
@@ -93,7 +93,9 @@ const LOOSE_BALL_GLB := {"res://assets/oval3d/loose_ball_swoop_01.glb": ["loose_
 		"res://assets/oval3d/loose_ball_snap_01.glb": ["loose_ball_snap_01"],
 		"res://assets/oval3d/loose_ball_wait_01.glb": ["loose_ball_wait_01"],
 		"res://assets/oval3d/loose_ball_watch_01.glb": ["loose_ball_watch_01"],
-		"res://assets/oval3d/loose_ball_ruck_fingertips_01.glb": ["loose_ball_ruck_fingertips_01_tapper", "loose_ball_ruck_fingertips_01_other"]}
+		"res://assets/oval3d/loose_ball_ruck_fingertips_01.glb": ["loose_ball_ruck_fingertips_01_tapper", "loose_ball_ruck_fingertips_01_other"],
+		"res://assets/oval3d/loose_ball_pack_mark_01.glb": ["loose_ball_pack_mark_01_marker", "loose_ball_pack_mark_01_teammate",
+				"loose_ball_pack_mark_01_holder", "loose_ball_pack_mark_01_late"]}
 ## The jogging handball, solved off footage (director 2026-12-23), put in by tools/oval3d/add_film_clip.py. Private as
 ## the others. Every man has it, but nothing plays it yet: a handball on the run is still handball_on_run_01.
 const HANDBALL_GLB := "res://assets/oval3d/handball_clips.glb"
