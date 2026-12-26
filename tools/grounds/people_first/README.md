@@ -33,7 +33,7 @@ The lower tier's aisles, road walls, races and team benches stand square to the 
 aisle on the aerial, and photo 14, which looks straight down its own aisle: half a degree off square). Their bearings are counted at the fence's
 foot. Between 203.6 and 276.8 the front row's walk is 0.08 m over the turf and there is one riser more up to the floor behind (photo 14: walk
 0.05 to 0.09 m, 0.229 m a row); everywhere else it starts at 0.38 m (photos 13 and 14, far side).
-On those aisles each step and half step has a worn amber line 0.04 m wide, and a tread plate 0.19 m wide runs down the middle (photo 14 at full size).
+On every aisle of the lower tier each step and half step has a worn amber line 0.04 m wide, and a tread plate 0.19 m wide runs down the middle (photo 14 at full size).
 The palette in `polish.py` is `PS` x `PS` colours: add one more than fits and it shows another part's colour.
 Photos 13 and 14 were taken from seats 6.2 m behind the fence at 211 degrees: eye (-76.9, 2.76, 45.6), the same within 8 cm from either photo.
 
