@@ -287,7 +287,7 @@ func _test_your_staff() -> void:
 	_check(lost >= 1 and lost <= CoachMarket.MAX_POACHED_FROM_YOU, "Your assistants can be poached, at most two a year (%d)" % lost)
 	_check((out["vacancies"] as Array).size() >= lost, "Each poached job waits for you")
 	var news := " ".join(PackedStringArray(out["news"]))
-	_check(news.contains("Your "), "The news tells you who left")
+	_check(news.contains("Our "), "The news tells you who left")
 	var mine := Coaches.staff(coaches, my)
 	_check(not mine.has("SC"), "No senior coach record at your club: that is you")
 	# Shortlist, appoint, auto-fill.
