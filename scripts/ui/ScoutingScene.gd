@@ -406,23 +406,10 @@ func _who(p: Dictionary, facts: PackedStringArray, like := true, fs := UiKit.NAM
 	tag.name = "Positions"
 	kind.add_child(tag)
 	kind.add_child(UiKit.facts_line(facts, UiKit.SECONDARY, UiKit.TEXT))
-	if like and PlaysLike.line(p) != "":
-		v.add_child(_like(p))
+	var plays := PlaysLikeLine.fitted(p) if like else null
+	if plays != null:
+		v.add_child(plays)
 	return v
-
-
-## The real player he plays like at his best (director 2026-11-12) on a line of his own, that
-## player's name as short as the room asks.
-func _like(p: Dictionary) -> Label:
-	var said := PlaysLike.line(p)
-	var ways := PackedStringArray([said])
-	var from := said.find(": ") + 2
-	if from > 1:
-		for form in UiKit.name_forms(said.substr(from)):
-			ways.append(said.left(from) + str(form))
-	var l := UiKit.fit_line(ways, UiKit.SECONDARY, UiKit.TEXT)
-	l.name = "PlaysLike_" + str(p["id"])
-	return l
 
 
 ## "18 yo".
@@ -509,7 +496,7 @@ func _class_card(p: Dictionary) -> PanelContainer:
 			var lead := Control.new()
 			lead.custom_minimum_size.x = _rank_wide
 			in_line.add_child(lead)
-		in_line.add_child(_like(p))
+		in_line.add_child(PlaysLikeLine.fitted(p))
 		v.add_child(in_line)
 	_marks(v, id)
 	return card
@@ -661,7 +648,7 @@ func _listed_half(p: Dictionary, entry: Dictionary) -> PanelContainer:
 	top.add_child(read)
 	read.add_child(_read_line(id))
 	if PlaysLike.line(p) != "":
-		read.add_child(_like(p))
+		read.add_child(PlaysLikeLine.fitted(p))
 	var foot := UiKit.hbox(UiKit.GAP)
 	v.add_child(foot)
 	foot.add_child(_moved_words(id, entry))

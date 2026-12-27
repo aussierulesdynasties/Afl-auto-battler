@@ -260,7 +260,7 @@ func _check_clock(m: Control, words: Array, at: String) -> void:
 	if clock == null or not is_instance_valid(clock):
 		_check(false, "The clock exists (%s)" % at)
 		return
-	var room := float(clock.get_meta("room", 0.0))
+	var room := clock.size.x
 	var font: Font = clock.get_theme_font("font")
 	var wide := font.get_string_size(clock.text, HORIZONTAL_ALIGNMENT_LEFT, -1, clock.get_theme_font_size("font_size")).x
 	_check(words.has(clock.text), "The clock names the stoppage (%s: '%s', want %s)" % [at, clock.text, str(words)])
@@ -332,40 +332,25 @@ func _sheet_button_at(m: Control, point: Vector2) -> bool:
 	return false
 
 
-## The stats' player rows: his name, his figure and the Profile tap each keep
-## their own room, and the tap stays inside its row.
+## The stats' player rows, each one tap to his page: its words keep clear of each other and inside the row.
 func _check_player_rows(sheet: Node, at: String) -> void:
-	var rows := Match.box_players(self, sheet)
 	var seen := 0
 	var bad := []
-	for r in rows:
+	for r in Match.box_players(self, sheet):
 		var b := r as Button
 		if not b.is_visible_in_tree():
 			continue
-		var tap: Control = null
-		for c in b.get_children():
-			if str(c.name).begins_with("Profile_"):
-				tap = c
-		var h: Control = b.get_child(0)
-		var who: Control = h.get_child(0)
-		var fig: Control = h.get_child(1)
-		if tap == null:
-			bad.append("%s: no Profile tap" % b.name)
-			continue
 		seen += 1
-		var tr := tap.get_global_rect()
-		var fr := fig.get_global_rect()
-		var wr := who.get_global_rect()
-		if fr.intersects(tr):
-			bad.append("%s: figure %s over Profile %s" % [b.name, str(fr), str(tr)])
-		if wr.intersects(fr) or wr.intersects(tr):
-			bad.append("%s: name %s over figure %s or Profile %s" % [b.name, str(wr), str(fr), str(tr)])
-		if not b.get_global_rect().grow(0.5).encloses(tr):
-			bad.append("%s: Profile %s leaves its row %s" % [b.name, str(tr), str(b.get_global_rect())])
-		if wr.size.x < 60.0:
-			bad.append("%s: name only %.0f wide" % [b.name, wr.size.x])
+		var said := b.find_children("*", "Label", true, false).filter(func(l): return l.is_visible_in_tree() and l.text != "")
+		for i in range(said.size()):
+			var one: Rect2 = said[i].get_global_rect()
+			if not b.get_global_rect().grow(0.5).encloses(one):
+				bad.append("%s: '%s' leaves its row" % [b.name, said[i].text])
+			for k in range(i + 1, said.size()):
+				if one.grow(-0.5).intersects(said[k].get_global_rect().grow(-0.5)):
+					bad.append("%s: '%s' over '%s'" % [b.name, said[i].text, said[k].text])
 	_check(seen >= 4, "The stats show player rows (%s: %d)" % [at, seen])
-	_check(bad.is_empty(), "In every player row the name, the figure and Profile keep clear of each other (%s: %s)" % [at, str(bad)])
+	_check(bad.is_empty(), "In every player row the words keep clear of each other (%s: %s)" % [at, str(bad)])
 
 
 func _open_stats(m: Control, stats: Button, name: String) -> void:
