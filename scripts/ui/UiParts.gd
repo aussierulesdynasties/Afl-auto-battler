@@ -760,6 +760,10 @@ class NumberPlate extends Label:
 			if up is RowButton and (up as RowButton).row == get_parent():
 				stand_on(up)
 
+	## The room the plate holds on its right in a row whose parts stand `apart` px from each other.
+	static func held(apart: float) -> float:
+		return maxf(0.0, UiKit.Space.THIN + LEAN + AIR - apart)
+
 	## Paints the plate on `face`, under this number.
 	func stand_on(face: Control) -> void:
 		_face = face
@@ -769,7 +773,7 @@ class NumberPlate extends Label:
 		add_theme_constant_override("shadow_offset_y", 0)
 		add_theme_color_override("font_shadow_color", Color.TRANSPARENT)
 		horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		_held = maxf(0.0, UiKit.Space.THIN + LEAN + AIR - (get_parent() as Control).get_theme_constant("separation"))
+		_held = held((get_parent() as Control).get_theme_constant("separation"))
 		var room := StyleBoxEmpty.new()
 		room.content_margin_right = _held
 		add_theme_stylebox_override("normal", room)

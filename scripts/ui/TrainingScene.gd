@@ -2273,7 +2273,7 @@ func _stat_focus_panel(p: Dictionary, across := 2, pc := false) -> Control:
 		if _focus_notice != "":
 			v.add_child(UiKit.lbl(_focus_notice, UiKit.BODY, UiKit.GOOD, true))
 		return v
-	# What it is, what a pick buys and costs, the stats to pick from, then the button.
+	# What it is, what a pick buys and costs, the stats to pick from, then the button (a PC has the cost beside the button).
 	var intro := "Extra work on one stat, all season."
 	if current != "":
 		intro = "Last season's focus, %s, carries on until we lock one in for %d." % [
@@ -2297,10 +2297,14 @@ func _stat_focus_panel(p: Dictionary, across := 2, pc := false) -> Control:
 			[["slow", costs[0], costs[1]],
 			["locked", "Locked in until the %d season" % (year + 1), ""]])
 	stakes.name = "StatFocusStakes"
-	v.add_child(stakes)
+	# A PC has little height to give: what it costs and the button share the line under the stats.
+	var foot: BoxContainer = v
 	if pc:
 		v.add_child(UiParts.figure_choices("StatFocusPick", options, chosen, across, on_pick, _pc_choice_h()))
-	else:
+		foot = UiKit.hbox(UiKit.Space.WIDE)
+		v.add_child(foot)
+	foot.add_child(stakes)
+	if not pc:
 		_stat_groups(v, options, chosen, across, on_pick)
 	if chosen != "":
 		var lock := UiKit.btn("Lock in %s for %d" % [GameState.train_stat_label(chosen).to_lower(), year], UiKit.BODY, true)
@@ -2314,7 +2318,7 @@ func _stat_focus_panel(p: Dictionary, across := 2, pc := false) -> Control:
 				_focus_notice = "Banked development lifted his OVR from %d to %d." % [before, after] if after > before else ""
 			_focus_choice = ""
 			_build())
-		v.add_child(lock)
+		foot.add_child(lock)
 	return v
 
 

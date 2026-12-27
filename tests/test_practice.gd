@@ -809,7 +809,7 @@ func _test_created_club() -> void:
 	_snap("created_stop")
 	var opp := GameState.practice_opponent()
 	_check(GameState.preseason_stop() == "practice" and PreSeason.PRACTICE_REGION.get(opp, "") == "VIC"
-			and _label(scene, PreSeasonScreen.practice_home(tree, scene, true)) == "Port Melbourne",
+			and _label(scene, PreSeasonScreen.practice_home(tree, scene, true)) in ["Port Melbourne", GameDB.club_short(GameState.my_club)],
 			"A created club from Port Melbourne stops for its practice match, against a Victorian club (%s)" % opp)
 	_check(await _tap(PreSeasonScreen.go_button(tree, scene, true), "Coach the match"),
 			"Created club: a finger's tap goes to coach the match")

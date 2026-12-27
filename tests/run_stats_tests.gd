@@ -2212,7 +2212,7 @@ func _test_awards_races() -> void:
 		_check((await Stats.open_awards_view(self, "aa", s)) == "", "The All-Australian view takes a tap (%s)" % tag)
 		await _settle()
 		var proj: Label = Stats.aa_projected(self, s, true)
-		_check(proj != null and proj.text.begins_with("Projected") and proj.text.contains("2 or more games"),
+		_check(proj != null and proj.text.begins_with("Picked today") and proj.text.contains("2 or more games"),
 				"The All-Australian team is labelled projected, with its games line (%s)" % tag)
 		_check(Stats.aa_named(self, s, true) == null, "The projected team is never called named (%s)" % tag)
 		# On the oval: 18 spots and five on the bench, filled.

@@ -211,7 +211,7 @@ func _test_tinted_ink() -> void:
 	var clubs: Array = _db.club_order
 	_check(clubs.size() >= 18, "Every club is in the loop (%d)" % clubs.size())
 	var kinds: Array = UK.TINT_SHARE.keys()
-	_check(kinds.size() == 3, "Three tinted panel kinds: the news lead, a training card, a sheet's wash")
+	_check(kinds.size() == 4, "Four tinted panel kinds: the news lead, a training card, a row, a sheet's wash")
 	for kind in kinds:
 		var worst := 99.0
 		var worst_pair := ""

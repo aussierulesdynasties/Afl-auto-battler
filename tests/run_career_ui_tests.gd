@@ -3293,8 +3293,9 @@ func _test_menu_and_career() -> void:
 	var guernseys: Array = current_scene.find_children("Guernsey", "Label", true, false)
 	var all_ours := not guernseys.is_empty()
 	for g in guernseys:
-		all_ours = all_ours and mine_cols.any(func(ink: Color) -> bool:
-			return (g as Label).get_theme_color("font_color").is_equal_approx(ink))
+		# On a plate the club's ink is the plate, the figure on it black or white.
+		var worn: Color = g.get("ink") if g.get("ink") != null else (g as Label).get_theme_color("font_color")
+		all_ours = all_ours and mine_cols.any(func(ink: Color) -> bool: return worn.is_equal_approx(ink))
 	_check(all_ours, "My list: every guernsey is your club's (%d rows)" % guernseys.size())
 	var list_back: Button = Sheets.back_button(self, null, true)
 	_check(list_back != null, "My list has a back arrow")
@@ -3697,7 +3698,7 @@ func _test_menu_and_career() -> void:
 		var whole := line != null
 		for l in (line.find_children("*", "Label", true, false) if line != null else []):
 			whole = whole and (l.autowrap_mode != TextServer.AUTOWRAP_OFF or l.text_overrun_behavior == TextServer.OVERRUN_NO_TRIMMING)
-		_check(words == "%s | %.1f | Team rating | %.1f | In three years" % [o["category"], o["rating"], o["forecast"]] and whole,
+		_check(words == "%s | List | %.1f | Team rating | %.1f | In three years" % [o["category"], o["rating"], o["forecast"]] and whole,
 				"The hub's two rating rows read as the game's numbers and wrap rather than cut off (%s: %s)" % [side[0], words])
 	_state.set_confirm_sim_round(true)
 
@@ -6476,9 +6477,10 @@ func _test_skip_home_away() -> void:
 	var left: Label = Hub.skip_left(self, null, true)
 	_check(left != null and left.text == "The rest of the %d home and away season is played out without you: 3 rounds." % year,
 			"The sheet says only the rounds go (%s)" % (left.text if left != null else ""))
-	var stop: Label = Hub.skip_stop(self, null, true)
-	_check(stop != null and stop.text.contains("if you make the finals, you coach them"), "The sheet says the finals are his (%s)" % (stop.text if stop != null else ""))
-	_check(stop != null and not stop.text.contains("sacks"), "It warns of no sacking: the board only sacks after the finals")
+	var stop: Control = Hub.skip_stop(self, null, true)
+	var stop_said := _said(stop) if stop != null else ""
+	_check(stop_said.contains("if you make the finals, you coach them"), "The sheet says the finals are his (%s)" % stop_said)
+	_check(stop != null and not stop_said.contains("sacks"), "It warns of no sacking: the board only sacks after the finals")
 	var go: Button = Hub.skip_go(self, null, true)
 	_check(go != null and go.text == "Skip the home and away", "The button says what it skips")
 	why = await Tap.tap(go) if go != null else "missing"
