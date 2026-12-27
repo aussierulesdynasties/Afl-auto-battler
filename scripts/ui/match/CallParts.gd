@@ -323,6 +323,10 @@ static func odds(node_name: String, shares: Array, gc: Array) -> VBoxContainer:
 		# As wide as its words where they fit; a long line wraps inside its card.
 		var whole := UiKit.BOLD.get_string_size(str(s[1]), HORIZONTAL_ALIGNMENT_LEFT, -1, UiKit.px(UiKit.SECONDARY)).x
 		t.custom_minimum_size.x = minf(ceilf(whole) + 2.0, float(UiKit.px(ODDS_WORDS_W)))
+		# One that may wrap takes what its row has left before it does.
+		if whole > t.custom_minimum_size.x:
+			one.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		one.add_child(t)
 		words.add_child(one)
 	box.add_child(words)
