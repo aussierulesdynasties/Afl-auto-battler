@@ -2604,7 +2604,9 @@ func _form_colour(f: float) -> Color:
 ## chosen comes up chosen; the main button takes the match that way and says
 ## so (_play_label).
 func _match_way() -> Control:
-	var ways := [["watch", "Watch the match"], ["skip", "Skip to full time"]]
+	# The largest text in a small window has no room for the longer words.
+	var short := UiKit.text_scale > 1.2 and not _narrow() and UiKit.view_width(self) < 900.0
+	var ways := [["watch", "Watch" if short else "Watch the match"], ["skip", "Skip" if short else "Skip to full time"]]
 	var pick := func(key: String) -> void:
 		GameState.set_match_way(key)
 		for b in find_children("PlayMatch", "Button", true, false):

@@ -249,7 +249,7 @@ func _cap_strip(beside: bool) -> Button:
 	b.row.add_child(left)
 	var over := room < 0
 	left.add_child(UiKit.figure(Contracts.money(absi(room)), UiKit.SCORE, UiKit.BAD if over else UiKit.TEXT))
-	var word := UiKit.line("over the cap" if over else "cap room", UiKit.BODY, UiKit.BAD if over else UiKit.TEXT, true)
+	var word := UiKit.line(("over" if UiParts.one_column() else "over the cap") if over else "cap room", UiKit.BODY, UiKit.BAD if over else UiKit.TEXT, true)
 	word.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	left.add_child(word)
 	var bar := Deal.MoneyBar.new([[pay, UiKit.label_ink()]], cap)
@@ -1074,7 +1074,8 @@ func _talk_terms(v: VBoxContainer) -> void:
 		_offer_salary = maxi(least, _offer_salary - Contracts.salary_step())
 		_show_talks())
 	srow.add_child(less)
-	var mid := UiKit.hbox(UiKit.Space.CLOSE)
+	# The largest text on a phone: "a season" under the figure, not beside it.
+	var mid := (UiKit.vbox(0) if UiParts.one_column() else UiKit.hbox(UiKit.Space.CLOSE)) as BoxContainer
 	mid.alignment = BoxContainer.ALIGNMENT_CENTER
 	mid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	srow.add_child(mid)
@@ -1083,6 +1084,8 @@ func _talk_terms(v: VBoxContainer) -> void:
 	mid.add_child(amount)
 	var per := UiKit.line("a season" if _offer_shape == "even" else "on average", UiKit.BODY, UiKit.TEXT)
 	per.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	for l: Label in [amount, per]:
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	mid.add_child(per)
 	var more := UiKit.btn("+", UiKit.GLYPH)
 	more.name = "SalaryUp"
@@ -1354,7 +1357,7 @@ func _weigh_facts() -> VBoxContainer:
 	v.add_child(UiKit.lbl("Besides salary, a season", UiKit.SECONDARY, UiKit.TEXT, true))
 	v.add_child(UiParts.fact_line([["A best-23 spot", Contracts.money(sums[0])], ["A bench spot", Contracts.money(sums[1])],
 			["Each season up to %d" % int(Contracts.wants(p)["years"]), Contracts.money(sums[2])],
-			["Last year's finish, spoon to flag, up to", Contracts.money(sums[3])]], UiKit.SECONDARY, UiKit.TEXT))
+			["Last year's finish, up to" if UiParts.one_column() else "Last year's finish, spoon to flag, up to", Contracts.money(sums[3])]], UiKit.SECONDARY, UiKit.TEXT))
 	return v
 
 
@@ -2401,7 +2404,7 @@ func _request_card(id: String) -> PanelContainer:
 		_answered(said)))
 	v.add_child(odds)
 	var chance := GameState.request_stay_chance(id)
-	odds.add_child(UiParts.bar_row("One try", "%d%% chance he stays" % chance, float(chance) / 100.0, UiKit.label_ink(), 56))
+	odds.add_child(UiParts.bar_row("One try", ("%d%% he stays" if UiParts.one_column() else "%d%% chance he stays") % chance, float(chance) / 100.0, UiKit.label_ink(), 56))
 	var said := ["Opinion of you: %d out of 100." % GameState.opinion_of_you(id)]
 	match str(ask["why"]):
 		"home":

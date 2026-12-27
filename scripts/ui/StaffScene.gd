@@ -298,7 +298,8 @@ func _whose(instead := "") -> HBoxContainer:
 ## What the loyalty on our people's plates means: at the end of a PC's heading, under a phone's.
 func _context() -> Label:
 	var ctx := UiKit.fit_line(PackedStringArray(["Loyalty is out of 100. At %d or less, they leave after the season." % Council.WALK_LINE,
-			"Loyalty at %d or less: they leave after the season." % Council.WALK_LINE]), UiKit.SECONDARY, UiKit.TEXT)
+			"Loyalty at %d or less: they leave after the season." % Council.WALK_LINE,
+			"Loyalty %d or less: they leave." % Council.WALK_LINE]), UiKit.SECONDARY, UiKit.TEXT)
 	ctx.name = "StaffContext"
 	ctx.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	if _wide:
@@ -944,21 +945,29 @@ func _shortlist_page(job: String, vac: Dictionary, left: int) -> Control:
 	top.add_child(words)
 	top.add_child(_auto_fill(job))
 	v.add_child(top)
-	var men := UiKit.hbox(UiKit.GAP)
+	var list := _shortlist(job)
+	var men := GridContainer.new()
+	men.columns = _across(list)
+	men.add_theme_constant_override("h_separation", UiKit.GAP)
+	men.add_theme_constant_override("v_separation", UiKit.GAP)
 	men.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	v.add_child(men)
-	var list := _shortlist(job)
 	var parts := _longest(list, job)
 	for i in range(list.size()):
 		men.add_child(_candidate(job, list[i], i, parts))
 	return v
 
 
+## How many of a shortlist stand side by side: all of them, or two at the largest text in a small window.
+func _across(list: Array) -> int:
+	return 2 if UiKit.text_scale > 1.2 and UiKit.view_width(self) < 900.0 else maxi(1, list.size())
+
+
 ## How tall the parts the cards of a PC's shortlist share are at their longest: where he is, what
 ## he gains us and what he costs us. With them every card gives each part the same height, so
 ## the four can be read across as well as down.
 func _longest(list: Array, job: String) -> Vector3:
-	var room := (UiKit.view_width(self) - 2.0 * UiKit.Space.PAD - UiKit.GAP * (list.size() - 1.0)) / maxf(1.0, list.size()) - 2.0 * UiKit.GAP
+	var room := (UiKit.view_width(self) - 2.0 * UiKit.Space.PAD - UiKit.GAP * (_across(list) - 1.0)) / _across(list) - 2.0 * UiKit.GAP
 	var out := Vector3.ZERO
 	for c in list:
 		var said := CoachEffects.hire_lines(c, job, GameState.season_year)

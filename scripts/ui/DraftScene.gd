@@ -3003,7 +3003,8 @@ func _row_name(p: Dictionary, starred := true) -> HBoxContainer:
 	name_l.name = "PlayerName"
 	h.add_child(name_l)
 	var tag := Ratings.role_tag(p)
-	if tag.contains("/"):
+	# His name first: the narrowest phone at the largest text leaves the second position to his page.
+	if tag.contains("/") and not _narrow():
 		var both := UiKit.line(tag, UiKit.FINE, Parts.role_ink(p), true)
 		both.name = "Positions"
 		both.size_flags_vertical = Control.SIZE_SHRINK_CENTER
