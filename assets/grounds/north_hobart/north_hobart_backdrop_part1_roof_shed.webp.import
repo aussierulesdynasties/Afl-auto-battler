@@ -2,13 +2,10 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bipgpe6b6fr0n"
+uid="uid://clqx8bk6e3brv"
 path="res://.godot/imported/north_hobart_backdrop_part1_roof_shed.webp-27241d7139bcf7d2b56957392590757c.ctex"
 metadata={
 "vram_texture": false
-}
-generator_parameters={
-"md5": "ee85b9c5e85256cba7bdc78122a5c514"
 }
 
 [deps]
@@ -26,7 +23,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=true
+mipmaps/generate=false
 mipmaps/limit=-1
 roughness/mode=0
 roughness/src_normal=""

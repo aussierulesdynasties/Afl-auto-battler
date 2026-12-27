@@ -47,6 +47,7 @@ ALLOW = {
 
     "scripts/ui/FirstVisitIntro.gd": [1, "auto-pick", "kept: names the Auto-pick button (director, 2026-11-12)"],
     "scripts/ui/SelectionScene.gd": [5, "auto-pick", "kept: the Auto-pick button and the lines that name it (director, 2026-11-12)"],
+    "scripts/ui/match/LeafSprays.gd": [1, "projection", "shader code (PROJECTION_MATRIX), never shown"],
 }
 
 ## The stats and menus pass (copy voice pass 10, row 139): per file, the rewritten lines and the

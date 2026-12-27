@@ -479,11 +479,17 @@ def media(col):
         pk = floor_plan(k)
         P = ccw([tuple(q) for q in list(pk.exterior.coords)[:-1]]); n_ = len(P)
         mb.prism(P, za, zb, 'bronze_wall', top='roof_soffit', bot='roof_soffit')
+        # the glass stands 0.25 m out from the wall behind it: at 2 cm the two shared a depth from outside the ground and
+        # the bronze wall or the glass showed by chance (23 Dec 2026)
+        nrm = [facing_field(P[i], P[(i + 1) % n_])[1] for i in range(n_)]
+        def glass_at(i):
+            v = nrm[i - 1] + nrm[i]
+            return np.array(P[i]) + v * 0.25 / max(float(np.dot(v, nrm[i])), 0.5)
         for i in range(n_):
             p, q = P[i], P[(i + 1) % n_]
             front, nn, L_ = facing_field(p, q)
             if front:
-                a_, b_ = np.array(p) + nn * 0.02, np.array(q) + nn * 0.02
+                a_, b_ = glass_at(i), glass_at((i + 1) % n_)
                 mb.face([(*a_, za + 0.4), (*b_, za + 0.4), (*b_, zb), (*a_, zb)], 'glass_dark')
             elif L_ > 0.05:
                 kf = max(1, int(L_ / 0.7)); t = (np.array(q) - np.array(p)) / L_
@@ -709,6 +715,8 @@ def build_all():
 SEAT_W = 0.5
 AISLE_EVERY = 14.0
 AISLE_W = 1.1
+VOM_W = 1.7         # clear of a doorway's middle, each side
+BRAD_NEAR = (4.2, 5.2)   # the Bradman's middle aisles, metres from the south and the north doorway's middle (see seat_list)
 # Manuka's mixed seats in the A-frame stands (Google Earth from the field): reds and oranges with blues, greys
 # and a few greens, scattered seat by seat.
 MIX = [('seat_mk_red', 0.24), ('seat_mk_orange', 0.18), ('seat_mk_blue', 0.2), ('seat_mk_grey', 0.22),
@@ -724,29 +732,56 @@ def _mix():
     return MIX[-1][0]
 
 
-def _rows(out, b0, b1, d0, z0, d1, z1, n, colour, skip=lambda b, k: False):
+def _len(b0, b1, d):
+    """metres along the ring d past the fence from bearing b0 to b1 (never short of the last part-step, as ring_len is)"""
+    n = max(2, int(abs(b1 - b0) / 0.1) + 2); p = np.array([off(b, d) for b in np.linspace(b0, b1, n)])
+    return float(np.linalg.norm(np.diff(p, axis=0), axis=1).sum())
+
+
+def even_aisles(b0, b1, d):
+    """a tier's aisles: one about every AISLE_EVERY m, shared evenly along the ring d (its middle row)"""
+    Lm = _len(b0, b1, d); nb = max(1, int(round(Lm / AISLE_EVERY)))
+    return [(ring_at(b0, d, i * Lm / nb), AISLE_W) for i in range(1, nb)]
+
+
+def _rows(out, b0, b1, d0, z0, d1, z1, n, colour, skip=lambda b, k: False, bay=None, aisles=None, back=0.30):
+    """n rows of seats between bearings b0 and b1. aisles: [(bearing, width)], the same for every row, so each runs
+    straight up the rake (the fence's normal) from the front to the back; each block is filled from aisle to aisle. back: a seat's
+    middle to the riser behind it.
+    (Until 24 Dec 2026 every row worked out its own number of aisles, and where that number changed they jumped sideways.)
+    colour: a name, or a call that picks one a seat; with bay given, bay(which bay of the row, how many, the row) names it."""
+    cut = [(b0, AISLE_W)] + (even_aisles(b0, b1, 0.5 * (d0 + d1)) if aisles is None else list(aisles)) + [(b1, AISLE_W)]
     for k in range(n):
         run = (d1 - d0) / n
-        dd = d0 + (k + 1) * run - 0.30; z = z0 + (k + 1) * (z1 - z0) / n
-        Ltot = ring_len(b0, b1, dd); nb = max(1, int(round(Ltot / AISLE_EVERY)))
-        for blk in range(nb):
-            s0 = blk * Ltot / nb + AISLE_W / 2; s1 = (blk + 1) * Ltot / nb - AISLE_W / 2
-            m = int((s1 - s0) // SEAT_W)
+        dd = d0 + (k + 1) * run - back; z = z0 + (k + 1) * (z1 - z0) / n
+        for blk, ((ba, wa), (bb, wb)) in enumerate(zip(cut, cut[1:])):
+            room = _len(ba, bb, dd) - wa / 2 - wb / 2; m = int(round(room / SEAT_W))
             for i in range(m):
-                s = s0 + (s1 - s0 - m * SEAT_W) / 2 + (i + 0.5) * SEAT_W
-                b = ring_at(b0, dd, s)
+                b = ring_at(ba, dd, wa / 2 + (i + 0.5) * room / m)
                 if skip(b, k): continue
                 x, y = off(b, dd)
-                out.append((x, y, z, facing(b), colour() if callable(colour) else colour))
+                out.append((x, y, z, facing(b), bay(blk, len(cut) - 1, k) if bay else colour() if callable(colour) else colour))
 
 
 def seat_list():
     out = []
-    # the low terrace: light grey seats (the Bradman's five front rows too)
-    for b0, b1 in lower_ranges():
-        _rows(out, b0, b1, L['d0'], L['z0'], L['d1'], L['z1'], L['rows'], 'seat_mk_pale')
+    # the low terrace, from the photos of the ground with its new media centre (23 Dec 2026; the paler reading of 22 Nov came
+    # off Google Earth's washed-out seats): blue-teal seats faded by the sun, their last row, under the edge of the walk behind,
+    # still deep teal; the two bays each side of the Bradman stand a greener, newer teal. The Bradman's own five front rows
+    # are its white and pale grey.
+    for i, (b0, b1) in enumerate(lower_ranges()):
+        def low(blk, nb, k, i=i):
+            if (nb - 1 - blk if i == 0 else blk) < 2: return 'seat_mk_sea'     # the first range ends at the Bradman, the second starts there
+            return 'seat_mk_teal' if k == L['rows'] - 1 else 'seat_mk_sky'
+        _rows(out, b0, b1, L['d0'], L['z0'], L['d1'], L['z1'], L['rows'], None, bay=low)
     n5 = L['bradman_rows']; run = (L['d1'] - L['d0']) / L['rows']; rise = (L['z1'] - L['z0']) / L['rows']
-    _rows(out, B['b0'], B['b1'], L['d0'], L['z0'], L['d0'] + n5 * run, L['z0'] + n5 * rise, n5, 'seat_mk_pale')
+    # the Bradman's aisles, measured on a photo of it empty (look/ref/manuka/00.jpg, 24 Dec 2026): the two doorways' gaps run on
+    # down to the front; the outer parts have one aisle each (0.39 and 0.5 of the way along), the middle part two, one close by
+    # each doorway, with a wide block between them. The photo has them 1.6 and 3.3 m of seats off the doorways' walls.
+    dm = 0.5 * (B['d0'] + B['d1']); v0, v1 = B['voms']; mid = _len(v0, v1, dm)
+    ba = sorted([(v, 2 * VOM_W) for v in B['voms']] + [(ring_at(p, dm, m), AISLE_W) for p, m in (
+        (B['b0'], 0.39 * _len(B['b0'], v0, dm)), (v0, BRAD_NEAR[0]), (v0, mid - BRAD_NEAR[1]), (v1, 0.5 * _len(v1, B['b1'], dm)))])
+    _rows(out, B['b0'], B['b1'], L['d0'], L['z0'], L['d0'] + n5 * run, L['z0'] + n5 * rise, n5, 'seat_mk_pale', aisles=ba)
     # the A-frame stands: mixed colours; seats keep 2.6 m headroom under the roof (the seat rule)
     for name, S in ((k, v) for k, v in D['astands'].items() if not k.startswith('_')):
         def skip(b, k, S=S):
@@ -755,16 +790,17 @@ def seat_list():
             rz = S['rfz'] - 0.35 + (S['rbz'] - S['rfz']) * (dd - S['rf']) / (RB(S, b) - S['rf'])
             return rz - z < 2.6
         _rows(out, S['b0'], S['b1'], S['d0'], S['z0'], S['d1'], S['z1'], S['rows'], _mix, skip)
-    # the Bradman's upper tier: white and light grey, none in the vomitories
-    def bskip(b, k):
-        dd = B['d0'] + (k + 1) * (B['d1'] - B['d0']) / B['rows']
-        return dd > B['d0'] + 6.0 and any(abs(b - v) * per_deg(v, dd) < 1.7 for v in B['voms'])
+    # the Bradman's upper tier: white and light grey, none in the vomitories; the top row starts a seat further from each, or
+    # that seat's back shows over the doorway's roof as a stray pale sliver
+    peeps = lambda b, k: k == B['rows'] - 1 and min(_len(min(b, v), max(b, v), B['d1']) for v in B['voms']) < VOM_W + SEAT_W
     _rows(out, B['b0'], B['b1'], B['d0'], B['z0'], B['d1'], B['z1'], B['rows'],
-          lambda: 'seat_mk_white' if _rng.random() < 0.7 else 'seat_mk_pale', bskip)
-    # the east terraces: red
+          lambda: 'seat_mk_white' if _rng.random() < 0.7 else 'seat_mk_pale', peeps, aisles=ba)
+    # the east terraces: red, with the aisles traced on Google Earth and no others (a narrow block, a wide one and a narrow one
+    # in each stand, as an aerial photo of them empty shows too); far enough back that the front row's seats clear the
+    # balustrade's posts
     for b0, b1 in R_['blocks']:
         _rows(out, b0 + 0.3, b1 - 0.3, R_['d0'], R_['z0'], R_['d1'], R_['z1'], R_['rows'], 'seat_mk_red',
-              lambda b, k: any(abs(b - a) * per_deg(a, R_['d0'] + 5.0) < 0.6 for a in R_['aisles']))
+              aisles=[(a, AISLE_W) for a in R_['aisles'] if b0 < a < b1], back=0.20)
     return out
 
 

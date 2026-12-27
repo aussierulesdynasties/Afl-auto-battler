@@ -56,6 +56,13 @@ PALE = np.array([(213, 215, 215), (232, 232, 230), (190, 192, 194)], float)
 # Google Earth's), Google Earth's brightness over our capture's at 236 facade hovers 18-30 m up
 # on the 12 matched views, both lit by Google Earth's sun (survey/sun.json); the hue gap is Google Earth's haze.
 COPPER_RED = np.array([(190, 116, 101), (205, 131, 114), (169, 106, 93)], float)
+# 25 Dec 2026: the real cladding's own colours from ground photos (Commons: the west front, the south-west corner, the
+# planks from under the GATE E canopy): dark chocolate and aubergine planks, tan ones, deep maroon streaks. Google Earth's
+# haze had read them as slate grey with white and orange. The colours above stay only to lift the letters off the old sign.
+OLD_PAINT = (BASE, PALE, COPPER_RED)
+BASE = np.array([(61, 54, 49), (51, 47, 50), (73, 65, 55), (56, 47, 42)], float)
+PALE = np.array([(114, 102, 84), (127, 115, 94), (101, 90, 75)], float)
+COPPER_RED = np.array([(79, 36, 39), (89, 41, 43), (70, 32, 36)], float)
 BASE_RM = (0.55, 0.3)   # (roughness, metalness), the whole bronze
 SHADE_K = 1.1           # a streak in shade, over the base (Google Earth's shaded views: p90/p50 1.08-1.14)
 P_PALE, P_RED = 0.13, 0.08   # the share of each fin row's length that is a streak of each kind
@@ -212,6 +219,29 @@ def sign(old):
     sub = img[y0:y0 + lh, x0:x0 + lw]
     img[y0:y0 + lh, x0:x0 + lw] = sub * (1 - alpha) + col * alpha
     return Image.fromarray(img.clip(0, 255).astype(np.uint8), "RGB")
+
+
+def repaint(old_sign):
+    """The cladding's four pictures in today's colours, the letters lifted off `old_sign` (drawn in OLD_PAINT) as they are."""
+    global BASE, PALE, COPPER_RED
+    new = (BASE, PALE, COPPER_RED)
+    a = np.asarray(old_sign.convert("RGB"), float)
+    h, w = a.shape[:2]
+    s = 7.3 + (np.arange(w) + 0.5) / w * SIGN_W
+    d = (np.arange(h) + 0.5) / h * SIGN_DROP
+    BASE, PALE, COPPER_RED = OLD_PAINT
+    m = np.abs(a - colour(s, d)).max(-1) > 3
+    BASE, PALE, COPPER_RED = new
+    # a letter over a pale plank hardly differed from it: closed over the plank's height
+    mi = Image.fromarray(m.astype(np.uint8) * 255).filter(ImageFilter.MaxFilter(17)).filter(ImageFilter.MinFilter(17))
+    gap = (np.abs(np.arange(h) - 292) < 12)[:, None] & (((np.arange(w) > 246) & (np.arange(w) < 274)) | ((np.arange(w) > 363) & (np.arange(w) < 391)) | ((np.arange(w) > 424) & (np.arange(w) < 520)))[None]
+    mi = Image.fromarray(np.where(gap, np.asarray(mi), m * 255).astype(np.uint8))      # (the feet of P and T, the U)
+    al = np.asarray(mi.filter(ImageFilter.GaussianBlur(0.8)), float)[..., None] / 255.0
+    col = np.where(np.arange(w)[None, :, None] > 1370, np.array((240, 186, 40), float), np.array((244, 244, 240), float))
+    img, mr = colour(s, d) * (1 - al) + col * al, colour(s, d, True).astype(float)
+    mr[..., 0] = mr[..., 0] * (1 - al[..., 0]) + 255 * al[..., 0]
+    im = lambda x: Image.fromarray(x.clip(0, 255).astype(np.uint8), "RGB")
+    return {"bronze": tile(), "bronze_mr": tile(True), "sign_a": im(img), "sign_a_mr": im(mr)}
 
 
 GLASS_H = 30.0        # build.py GH: the glass band's UV drop from the roof's soffit (image top) downward

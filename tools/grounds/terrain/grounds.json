@@ -34,8 +34,8 @@
   "turf_note": "The LiDAR predates the stadium (built 2014-17 on raised Burswood land). Six open-road spots read a steady 2.0 m offset against Google Earth (proof/optus.md), so the turf is set 2.0 m above the data at the centre circle."
  },
  "gmhba": {
-  "lat": -38.15788,
-  "lon": 144.35274,
+  "lat": -38.1581084,
+  "lon": 144.3545909,
   "zoom": 14,
   "far_zoom": 12,
   "step": 5.0,
@@ -92,6 +92,14 @@
   "step": 5.0,
   "licence": "Geoscience Australia, DEM of Australia derived from LiDAR 5 Metre Grid, CC BY 4.0"
  },
+ "marrara": {
+  "lat": -12.3991417,
+  "lon": 130.8872844,
+  "zoom": 14,
+  "far_zoom": 12,
+  "step": 5.0,
+  "licence": "Geoscience Australia, DEM of Australia derived from LiDAR 5 Metre Grid, CC BY 4.0"
+ },
  "tio_darwin": {
   "lat": -12.3991417,
   "lon": 130.8872844,
@@ -101,8 +109,8 @@
   "licence": "Geoscience Australia, DEM of Australia derived from LiDAR 5 Metre Grid, CC BY 4.0"
  },
  "victoria_park": {
-  "lat": -37.79766,
-  "lon": 144.99228,
+  "lat": -37.7982568,
+  "lon": 144.9967089,
   "zoom": 14,
   "far_zoom": 12,
   "step": 5.0,

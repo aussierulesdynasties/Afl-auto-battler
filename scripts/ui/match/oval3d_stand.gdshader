@@ -75,6 +75,19 @@ uniform vec3 through = vec3(0.0);
 // higher than roof_from in the world (the tiers the roof covers).
 uniform vec3 roof_fill = vec3(0.0);
 uniform float roof_from = 1e6;
+// How far that glow follows the fabric's tilt to the sun (Oval3DTurf.THROUGH_TILT; 0 the same all over): the sun comes
+// through as it falls on the fabric's top, so a pillow's crest square to the sun passes the most and its flanks less.
+// sun_to is the way to the sun in the world; a level panel keeps the plain glow.
+uniform vec3 sun_to = vec3(0.0, 1.0, 0.0);
+uniform float through_tilt = 0.0;
+// After dark the floodlit field lights a membrane's underside from below (Oval3DTurf.UNDER_NIGHT; 0 by day): each face
+// takes it as it turns to under_from (a point under the field's middle), so the pillows show by their tilt to the bowl.
+uniform vec3 under_light = vec3(0.0);
+uniform vec3 under_from = vec3(0.0);
+// A material's own light after dark (GroundModels.NIGHT_GLOW, linear): floodlight heads, LED strips. None by day.
+uniform vec3 night_glow = vec3(0.0);
+// Letters lit after dark on a picture of a sign (GroundModels.NIGHT_SIGNS): its bright parts glow in their own colour.
+uniform float sign_glow = 0.0;
 // A shut roof's top in daylight (Oval3DTurf._roof_top): the day's sun on the faces seen turned up (NORMAL faces the
 // camera on either side here, cull_disabled), which the roof's own lamps below leave unlit; faces seen from below
 // (its underside) take none of it.
@@ -89,6 +102,9 @@ uniform vec3 top_light = vec3(0.0);
 // deal darker and mirror the sky in a thin film; walls darken a little where the rain runs down them.
 uniform float wet = 0.0;
 uniform bool glass = false;
+// Clear glass with open sky behind it (Oval3DTurf.CLEAR_GLASS: a balustrade against the gap under a roof): in place of
+// its own paint it shows the sky on along the view, this share of it, under the same reflection.
+uniform vec3 clear = vec3(0.0);
 // A wet square's mirror (Oval3DMirror): the square drawn again by the match camera turned over under the paving, at
 // mirror_y in the world. The film of water on the paving at that height shows it in place of the sky's plain colour.
 // The mirror's own camera stands under the paving, and draws nothing that is under it.
@@ -258,7 +274,12 @@ void fragment() {
 	}
 	fix *= 1.0 - above;
 	float top = mix(max(n_y, 0.0), clamp(0.35 + 0.65 * n_y, 0.0, 1.0), above);
-	EMISSION = fix * ao + a.rgb * through * step(n_y, 0.0) + a.rgb * top_light * top;
+	// the fabric's top faces away from the underside seen (NORMAL faces the camera)
+	vec3 top_n = -normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
+	float thr = mix(1.0, max(dot(top_n, sun_to), 0.0) / max(sun_to.y, 0.15), through_tilt);
+	vec3 under_to = normalize(under_from - (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz);
+	vec3 under = under_light * max(dot(-top_n, under_to), 0.0);
+	EMISSION = fix * ao + a.rgb * (through * thr + under) * step(n_y, 0.0) + a.rgb * top_light * top;
 	EMISSION += a.rgb * roof_fill * ao * smoothstep(roof_from - 0.3, roof_from + 0.3, wy);
 	if (wet_up > 0.0) {
 		// the film of water: the sky it faces, by Schlick's share (water's 0.02 head-on)
@@ -292,6 +313,13 @@ void fragment() {
 			mirrored = mix(mirrored, texture(facing_tex, fuv).rgb, fk);
 		}
 		EMISSION = EMISSION * (1.0 - fr) + mirrored * fr;
+		if (clear.g > 0.0) {
+			float t_y = (INV_VIEW_MATRIX * vec4(-v, 0.0)).y;   // the view ray on past the pane
+			vec3 sky_t = mix(refl_horizon.rgb, refl_zenith.rgb, smoothstep(0.0, refl_curve, max(t_y, 0.0)));
+			sky_t = mix(sky_t, refl_cloud.rgb, refl_cover * 0.6 * smoothstep(0.0, 0.15, t_y));
+			ALBEDO = vec3(0.0);
+			EMISSION = sky_t * refl_energy * clear * (1.0 - fr) + mirrored * fr;
+		}
 		SPECULAR = 0.0;
 	}
 	vec3 wp = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz;
@@ -350,6 +378,8 @@ void fragment() {
 		ALBEDO *= 1.0 - mirrored_field;
 		SPECULAR *= 1.0 - mirrored_field;
 	}
+	EMISSION += night_glow * oval_night;
+	EMISSION += a.rgb * smoothstep(0.35, 0.55, max(a.r, max(a.g, a.b))) * sign_glow * oval_night;
 	if (paint_pass > 0.5) {   // the diffuse paint as drawn (texture, vertex colour, greying, wet, night tint); glass 0 (mirror, not paint x light)
 		EMISSION = glass ? vec3(0.0) : a.rgb * (1.0 - metallic_v) * paint_pass;   // paint_pass = gain
 		ALBEDO = vec3(0.0); SPECULAR = 0.0; ROUGHNESS = 1.0; METALLIC = 0.0; AO = 0.0;

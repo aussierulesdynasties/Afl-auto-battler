@@ -96,6 +96,7 @@ static func apply_model(level: String, root: Node) -> void:
 			g.visible = level != LOW
 		elif g.has_meta("facade_plain"):
 			g.visible = level == LOW
+	GroundModels.leaf_sprays(root, level != LOW)
 	# The far horizon's low blocks and its trees past 1.5 km (tools/grounds/backdrop/horizon: city_far_low,
 	# trees_far): Low leaves them to the land's own photo. 138k of Marvel's 260k horizon triangles, a pixel
 	# high in Low's three-quarter picture.
